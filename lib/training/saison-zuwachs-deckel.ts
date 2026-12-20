@@ -11,12 +11,15 @@
  * Nur wo der Deckel greift, aendert sich ueberhaupt etwas; wer unter 30 bleibt, rechnet bit-gleich wie zuvor (Messung: docs/design/entwicklung-balance-22-11.md, Abschnitt 11).
  */
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
-import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
+import { entwicklungAlterStufeFuer, entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { entwicklungsParameterFuer } from "@/lib/training/entwicklung-neu";
 import { alterSaisonFuer, deckelNachAlterFuer } from "@/lib/training/entwicklung-alter-tag";
-import { ALTERSABBAU_BODEN } from "@/lib/training/entwicklung-alter";
+
+/** "neu7": Platzhalter fuer "kein Deckel" (Summe und Attribute sind praktisch nie so hoch). */
+const KEIN_DECKEL_NEU7 = 9999;
+import { ALTERSABBAU_BODEN, bremseFaktorNeu7 } from "@/lib/training/entwicklung-alter";
 
 /**
  * Hoechstes Netto einer Saison, je Attribut und als Summe der zwoelf Attribute (Chris, 13.12.): 30 bei den Stempeln "neu", "neu2", "neu3".
@@ -25,7 +28,9 @@ import { ALTERSABBAU_BODEN } from "@/lib/training/entwicklung-alter";
 export const SAISON_ZUWACHS_MAX = 30;
 
 /** Der Saison-Deckel DIESER Saison (aus den Entwicklungsparametern des Stempels). */
-export function saisonZuwachsMaxFuer(gameState: GameState, player?: Pick<Player, "id"> & Partial<Player>): number {
+export function saisonZuwachsMaxFuer(gameState: GameState, player?: Pick<Player, "id"> & Partial<Player>): number | null {
+  // "neu7": kein harter Deckel mehr, nur die weiche Bremse (`bremseFaktorNeu7`); die Anzeige nennt dann keine Zahl.
+  if (player && deckelNachAlterFuer(gameState, player.id) != null && entwicklungAlterStufeFuer(gameState) === "neu7") return null;
   // "neu6": der Deckel haengt am Alter des Spielers (40 / 30 / 20); ohne Spieler oder Lebenslauf gilt der Wert der Liga.
   const nachAlter = player ? deckelNachAlterFuer(gameState, player.id) : null;
   return nachAlter ?? entwicklungsParameterFuer(gameState).saisonZuwachsMax;
@@ -99,7 +104,16 @@ export function saisonRestFuer(input: {
   // "neu6" (Alter): Saison-Deckel nach Alter, weiche Bremse bei 60 % davon; wer im Abbau steht, hat einen eigenen Boden (-35) und seine Minus-Bremse
   // beginnt erst bei 60 % davon. Ohne Lebenslauf bleibt alles wie "neu5".
   const alter = alterSaisonFuer(gameState, player as Player);
-  const parameter = alter
+  const neu7 = alter != null && entwicklungAlterStufeFuer(gameState) === "neu7";
+  const parameter = neu7
+    ? {
+        // "neu7": kein harter Deckel (die Summe darf beliebig hoch, je Attribut nur die Obergrenze des Spielers), die weiche Bremse steht unten bei `faktor`.
+        ...ligaParameter,
+        saisonZuwachsMax: KEIN_DECKEL_NEU7,
+        saisonTaperStart: KEIN_DECKEL_NEU7,
+        ...(alter.imAbbau ? { saisonMinusStart: Math.round(-ALTERSABBAU_BODEN * 0.6), saisonMinusMax: -ALTERSABBAU_BODEN } : {}),
+      }
+    : alter
     ? {
         ...ligaParameter,
         saisonZuwachsMax: alter.deckel,
@@ -115,7 +129,7 @@ export function saisonRestFuer(input: {
     bisher += delta;
     jeAttribut[a] = r3(Math.max(0, max - delta));
   }
-  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(saisonBremsFaktor(bisher, parameter)), minusFaktor: r3(saisonMinusBremsFaktor(bisher, parameter)) };
+  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(neu7 && alter ? bremseFaktorNeu7(bisher, alter.alter) : saisonBremsFaktor(bisher, parameter)), minusFaktor: r3(saisonMinusBremsFaktor(bisher, parameter)) };
 }
 
 /**

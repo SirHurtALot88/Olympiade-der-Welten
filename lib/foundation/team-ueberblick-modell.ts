@@ -16,6 +16,7 @@ import { baueFinanzVergleich } from "@/lib/finance/finanz-vergleich";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import type { TeamDisciplineRankRowCore } from "@/lib/foundation/team-discipline-rank-engine";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
+import type { OvrSicht } from "@/lib/foundation/ovr-sicht";
 import { achseDerDisziplin, sichtbarerWert, type NebelStufe, type TeamAchse } from "@/lib/foundation/team-seite-modell";
 import { formatSpanne, gehaltsStufe4 } from "@/lib/foundation/team-seiten-ansichten";
 import { baueTransferChronik, chronikArt, saisonNr } from "@/lib/foundation/transfer-chronik";
@@ -40,6 +41,8 @@ export type UeberblickKaderZeile = {
   portraitUrl: string | null;
   portraitInitials: string;
   ovr: number | null;
+  /** OVR in der Liga des Teams (zweite Zahl, mit Sternchen); `null` ohne Ligatrennung. */
+  ovrLiga: number | null;
   pps: number | null;
   mvs: number | null;
   staerkste: UeberblickDisziplin | null;
@@ -99,8 +102,8 @@ export type TeamUeberblickModell = {
   kaderwert: number | null;
   kaderwertRang: number | null;
   ligaTeams: number;
-  /** Vergleichsfeld „Liga“ fuer OVR (beste sechs je Kader der eigenen Liga, `ligaFeldJeKader`); leer = keine Farbe. */
-  ovrFeld: readonly number[];
+  /** Beide OVR-Zahlen (absolut und in der Liga) mit ihren Vergleichsfeldern; leere Felder = keine Farbe. */
+  ovrSicht: OvrSicht;
   /** Zahl der Teams der eigenen Liga: Vergleichsfeld fuer die Raenge der Disziplinen (1 bis `ligaGroesse`). */
   ligaGroesse: number;
   gehalt: { exakt: boolean; text: string | null; wert: number | null };
@@ -123,8 +126,8 @@ export type TeamUeberblickEingabe = {
   meinTeamId: string | null;
   /** Der angemeldete Besitzer (`effectiveActiveOwnerId`): bestimmt, welche Kassen exakt stehen. */
   viewerOwnerId: string | null;
-  /** Vergleichsfeld „Liga“ der OVR: die besten sechs je Kader der eigenen Liga (`ligaFeldJeKader`); leer ohne Bewertungen. */
-  ovrFeld: readonly number[];
+  /** Beide OVR-Zahlen (absolut und in der Liga, `baueOvrSicht`); leer ohne Bewertungen. */
+  ovrSicht: OvrSicht;
   /** Rangzeilen der eigenen Liga je Team (`buildTeamDisciplineRankRowsFromGameState(…, "scoped")`). */
   rangLiga: ReadonlyMap<string, TeamDisciplineRankRowCore>;
   /** Disziplinen in Saisonstand-Reihenfolge. */
@@ -205,6 +208,7 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
       portraitUrl: p.portraitUrl,
       portraitInitials: p.portraitInitials,
       ovr: p.ovr,
+      ovrLiga: p.ovr != null ? (eingabe.ovrSicht.liga.get(p.playerId) ?? null) : null,
       pps: p.pps,
       mvs: p.mvs,
       staerkste: dz[0] ?? null,
@@ -260,7 +264,9 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
       mwDamals: z.mwDamals,
     }));
   const summe = chronik.find((s) => s.seasonId === null) ?? null;
-  const hatTransfers = (summe?.zeilen.length ?? 0) > 0;
+  // Saldo und Anzahl ohne Draft, Startkader und Startphase (Kaderaufbau ist kein Transfer, Chris 20.12.).
+  const echteWechsel = (summe?.zeilen ?? []).filter((z) => !z.kaderaufbau).length;
+  const hatTransfers = echteWechsel > 0;
 
   /* ---- Stärken nach Disziplin (Rang des Kaders in der eigenen Liga, bester Spieler) ---- */
   const rangZeile = eingabe.rangLiga.get(teamId) ?? null;
@@ -303,7 +309,7 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
     kaderwert: endlich(kaderwert) ? kaderwert : null,
     kaderwertRang,
     ligaTeams: ligaZeilen.length,
-    ovrFeld: eingabe.ovrFeld,
+    ovrSicht: eingabe.ovrSicht,
     ligaGroesse,
     gehalt: {
       exakt: Boolean(gehalt?.exakt),
@@ -316,7 +322,7 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
     tabelle,
     transfers,
     transferSaldo: hatTransfers ? (summe?.transferSaldo ?? null) : null,
-    transferAnzahl: summe?.zeilen.length ?? 0,
+    transferAnzahl: echteWechsel,
     staerken,
   };
 }

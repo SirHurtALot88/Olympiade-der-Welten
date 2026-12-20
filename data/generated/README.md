@@ -15,6 +15,10 @@ Diese Dateien sind nachvollziehbare Snapshots aus den aktuellen Quellen:
   - Quelle: Team- und Mapping-Import
   - Inhalt: Zaehler, Warnungen und Abweichungen des aktuellen Mapping-Laufs
 
+- `generationen-start.json`
+  - Quelle: Spielstand-Abbild (`scripts/wirtschafts-benchmark/export-start.ts`, 20.12.)
+  - Inhalt: je Spieler Alter, Lebenslauf und Luecke zum Potenzial als Start des Wirtschafts-Benchmarks
+
 ## Warnungsbedeutung
 
 - `playerWithoutTeam`: Importierter Spieler ohne autoritative Teamzuordnung

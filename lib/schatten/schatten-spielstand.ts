@@ -17,6 +17,7 @@ import { buildOrganicSeasonProgression } from "@/lib/training/organic-season-pro
 import { schattenWeltSchalter } from "@/lib/resolve/schatten-welt";
 import { auslandsAngeboteSchalter as auslandsHandelSchalter } from "@/lib/resolve/auslands-angebote";
 import { schattenHandschriftSchalter } from "@/lib/resolve/schatten-handschrift";
+import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
 import { schattenHandelsrunde } from "./auslands-kern";
@@ -203,6 +204,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
     saison,
     seed,
     passung: baueSchattenPassung(gameState),
+    geldKreislauf: geldKreislaufFuer(gameState),
   });
   // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
   // Klub der Welt (Geld bleibt in der Welt). Nur mit Stempel `auslandsAngebote` und nur, wenn der Abschluss eben gerechnet hat.
@@ -217,6 +219,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
       saison,
       kennung: `${saison}:ende`,
       seed,
+      geldKreislauf: geldKreislaufFuer(gameState),
     }).welt;
   }
   return { ...gameState, schattenWelt: weltNeu };

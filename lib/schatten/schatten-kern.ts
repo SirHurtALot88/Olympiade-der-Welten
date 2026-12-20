@@ -6,6 +6,7 @@
  * Kontinente nehmen schwaechere Spieler), Notverkauf bei Schulden, Nachfuellen nur aus dem freien Pool, nie frisches Geld.
  */
 import {
+  ABFINDUNG_FAKTOR,
   GEHALT_ANTEIL_MAX,
   GEHALT_ANTEIL_START,
   PASSUNG_AUFFUELLEN_MW,
@@ -37,12 +38,30 @@ import {
   ZINS,
 } from "./schatten-parameter";
 import { bucheKonto, kontoSaison } from "./kontobuch";
+import type { GeldKreislaufModus } from "./schatten-parameter";
 import type { KontinentId, SchattenKontinentJahr, SchattenTeam, SchattenTeamStamm, SchattenVertrag, SchattenWeltDaten } from "./schatten-typen";
 
 /** Wie viel mehr als das Durchschnitts-Budget der offenen Top-6-Plaetze ein Neuzugang kosten darf, je belegtem Platz (0 bis 5). */
 const PLATZ_FAKTOR = [2.0, 1.6, 1.4, 1.25, 1.25, 1.25] as const;
 
 export type SpielerMw = { id: string; mw: number };
+
+/**
+ * Was die Kasse erlebt, wenn ein Klub einen Spieler an den freien Pool abgibt (Ersetzen, Rueckfederung, Notverkauf).
+ * "alt": `VERKAUF_ANTEIL` x Marktwert kommen aus dem Nichts herein. "neu" (Stempel `geldKreislauf`): nichts kommt herein, ein Spieler mit
+ * laufendem Vertrag kostet eine Abfindung (`ABFINDUNG_FAKTOR` x Restgehalt, mindestens ein halbes Jahr), die an niemanden geht.
+ */
+export function poolAbgabe(
+  modus: GeldKreislaufModus,
+  alt: "pool_erloes_rueckfederung" | "pool_erloes_notverkauf" | "pool_erloes_ersetzt",
+  mwWert: number,
+  vertrag: SchattenVertrag | undefined,
+  saison: number,
+): { art: "pool_erloes_rueckfederung" | "pool_erloes_notverkauf" | "pool_erloes_ersetzt" | "abfindung"; betrag: number } {
+  if (modus !== "neu") return { art: alt, betrag: VERKAUF_ANTEIL * mwWert };
+  if (!vertrag) return { art: "abfindung", betrag: 0 };
+  return { art: "abfindung", betrag: -ABFINDUNG_FAKTOR * vertrag.g * Math.max(0.5, vertrag.e - saison) };
+}
 
 /**
  * HANDSCHRIFT (20.12., Stempel `schattenHandschrift`): eine Zahl je Klub und Spieler (0 = egal, positiv = passt zur Identität des Klubs,
@@ -231,9 +250,12 @@ export function schattenJahresabschluss(input: {
   saison: number;
   seed: string;
   passung?: PassungFn;
+  /** Stempel `geldKreislauf`: "neu" = keine 36 % vom Pool, Abfindung statt Erloes. Ohne Angabe die alte Rechnung. */
+  geldKreislauf?: GeldKreislaufModus;
 }): AbschlussErgebnis {
   if (input.welt.letzterAbschluss >= input.saison) return { welt: input.welt, freigesetzt: 0, verpflichtet: 0, verlaengert: 0 };
   kontoSaison(input.saison);
+  const modus: GeldKreislaufModus = input.geldKreislauf ?? "alt";
   const rng = zufall(saatAus(`${input.seed}:abschluss:${input.saison}`));
   const stammVon = new Map(input.stamm.map((s) => [s.id, s] as const));
   const pool: SpielerMw[] = [...input.freiePool].sort((a, b) => b.mw - a.mw || (a.id < b.id ? -1 : 1));
@@ -293,8 +315,9 @@ export function schattenJahresabschluss(input: {
     while (team.spieler.length > KADER_MIN_UEBERSTAERKE && summeBesteSechs(team.spieler.map((v) => mw(v.p))) > UEBERSTAERKE * kappeTeam) {
       const star = team.spieler.reduce((a, b) => (mw(b.p) > mw(a.p) ? b : a));
       team.spieler = team.spieler.filter((v) => v !== star);
-      bucheKonto(team.id, "pool_erloes_rueckfederung", VERKAUF_ANTEIL * mw(star.p));
-      team.kasse = runde(team.kasse + VERKAUF_ANTEIL * mw(star.p));
+      const abgabe = poolAbgabe(modus, "pool_erloes_rueckfederung", mw(star.p), star, input.saison);
+      bucheKonto(team.id, abgabe.art, abgabe.betrag);
+      team.kasse = runde(team.kasse + abgabe.betrag);
       poolLegen(star.p);
     }
     // Notverkauf: tief im Minus wird der teuerste Nicht-Kern-Spieler an den Pool abgegeben (90 % Marktwert).
@@ -303,9 +326,13 @@ export function schattenJahresabschluss(input: {
       const kandidaten = team.spieler.filter((v) => !top6.has(v.p));
       const teuerster = (kandidaten.length > 0 ? kandidaten : team.spieler).reduce((a, b) => (b.g > a.g ? b : a));
       team.spieler = team.spieler.filter((v) => v !== teuerster);
-      bucheKonto(team.id, "pool_erloes_notverkauf", VERKAUF_ANTEIL * mw(teuerster.p));
-      team.kasse = runde(team.kasse + VERKAUF_ANTEIL * mw(teuerster.p));
+      const abgabe = poolAbgabe(modus, "pool_erloes_notverkauf", mw(teuerster.p), teuerster, input.saison);
+      bucheKonto(team.id, abgabe.art, abgabe.betrag);
+      team.kasse = runde(team.kasse + abgabe.betrag);
       poolLegen(teuerster.p);
+      // Neu bringt der Abgang kein Geld herein (nur die Gehaelter der Folgejahre fallen weg): eine Entlassung je Klub und Jahr, sonst
+      // wuerde ein Klub im Minus seinen Kader bis zum Mindestkader leerraeumen.
+      if (modus === "neu") break;
     }
   }
 
@@ -327,8 +354,9 @@ export function schattenJahresabschluss(input: {
       verpflichtet += 1;
       if (ersetzt) {
         team.spieler = team.spieler.filter((v) => v !== ersetzt);
-        bucheKonto(team.id, "pool_erloes_ersetzt", VERKAUF_ANTEIL * mw(ersetzt.p));
-        team.kasse = runde(team.kasse + VERKAUF_ANTEIL * mw(ersetzt.p));
+        const abgabe = poolAbgabe(modus, "pool_erloes_ersetzt", mw(ersetzt.p), ersetzt, input.saison);
+        bucheKonto(team.id, abgabe.art, abgabe.betrag);
+        team.kasse = runde(team.kasse + abgabe.betrag);
         poolLegen(ersetzt.p);
       }
     };
@@ -359,9 +387,11 @@ export function schattenJahresabschluss(input: {
       if (budget < 5 || team.spieler.length === 0) break;
       const eigeneStaerke = (v: SchattenVertrag): number => mw(v.p) * Math.exp(PASSUNG_STARK_STAERKE * (input.passung ? input.passung(team.id, v.p) : 0));
       const schwach = team.spieler.reduce((a, b) => (eigeneStaerke(b) < eigeneStaerke(a) ? b : a));
+      // Neu kostet der Tausch zusaetzlich die Abfindung des Schwaechsten (alt: er brachte noch Geld herein).
+      const abfindungKosten = modus === "neu" ? -poolAbgabe(modus, "pool_erloes_ersetzt", mw(schwach.p), schwach, input.saison).betrag : 0;
       const kandidaten = pool.filter(
         (s) =>
-          HANDGELD_ANTEIL * gehaltZiel(s.mw, team.k) <= budget &&
+          HANDGELD_ANTEIL * gehaltZiel(s.mw, team.k) + abfindungKosten <= budget &&
           s.mw > 1.15 * mw(schwach.p) &&
           gehaltSumme() - schwach.g + gehaltZiel(s.mw, team.k) <= GEHALT_ANTEIL_MAX * plan &&
           top6Mit(s.mw, schwach.p) <= kappe,

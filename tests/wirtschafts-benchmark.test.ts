@@ -97,6 +97,21 @@ describe("Wirtschafts-Benchmark (Kurzversion, 3 Saisons)", () => {
     expect(va(alt.zeilen[4]!) / va(alt.zeilen[3]!) - 1).toBeGreaterThan(schlecht.aenderung + 0.04);
   });
 
+  it("Generationen (neu7): nach 14 Saisons liegt die Reife der Spieler und das Rating-Mittel über neu6, der Start kommt aus dem Abbild", () => {
+    const neu6 = lauf({ saisons: 14, entwicklung: "neu6" });
+    const neu7 = lauf({ saisons: 14, entwicklung: "neu7" });
+    const z6 = neu6.zeilen[13]!;
+    const z7 = neu7.zeilen[13]!;
+    expect(z7.ratingMittel).toBeGreaterThan(z6.ratingMittel);
+    expect(z7.entw.reife[3]!).toBeGreaterThan(z6.entw.reife[3]!);
+    for (const z of neu7.zeilen) expect(Math.abs(z.rest)).toBeLessThan(1e-6);
+    // Start "abbild": junge Spieler haben im echten Spiel eine grosse Luecke zum Potenzial (Reife 18 bis 20 deutlich unter der der Aelteren)
+    const start = neu7.zeilen[0]!.entw.reife;
+    expect(start[0]!).toBeLessThan(start[3]!);
+    const liste = lauf({ saisons: 1, start: "liste" }).zeilen[0]!.entw.reife;
+    expect(Math.abs(liste[0]! - liste[3]!)).toBeLessThan(Math.abs(start[0]! - start[3]!));
+  });
+
   it("Gini: gleich verteilt = 0, alles bei einem = fast 1", () => {
     expect(gini([5, 5, 5, 5])).toBeCloseTo(0, 6);
     expect(gini([0, 0, 0, 10])).toBeGreaterThan(0.7);

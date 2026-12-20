@@ -4,6 +4,10 @@
 import type { CSSProperties } from "react";
 
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
+import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
+import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import type { OvrSicht } from "@/lib/foundation/ovr-sicht";
+import { stufeFuer } from "@/lib/foundation/stufen-farbe";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { de } from "@/app/foundation/transfermarkt-modern/tm-format";
 
@@ -43,5 +47,56 @@ export function Portrait({
         fallbackLabel={initials}
       />
     </span>
+  );
+}
+
+
+/**
+ * OVR als Paar (Chris, 20.12.): VORNE und größer der **OVR Liga** (gemessen an der eigenen Liga, trägt die Stufenfarbe der Skala „Liga“),
+ * klein dahinter in Grau der **OVR Welt** („W 93“, alle Spieler im Spiel). Der Weltwert bleibt neutral: acht von zehn wären blau und
+ * die Farbe sagte nichts. EIN Hover erklärt beide Werte. Ohne Ligatrennung gibt es nur die Weltzahl, dann mit Farbe der Skala „Absolut“.
+ */
+export function OvrPaar({ ovr, ovrLiga, sicht }: { ovr: number | null; ovrLiga: number | null; sicht: OvrSicht }) {
+  const welt = ovr != null ? stufeFuer({ wert: ovr, skala: "absolut", feld: sicht.absFeld }) : null;
+  const liga = ovrLiga != null ? stufeFuer({ wert: ovrLiga, skala: "liga", feld: sicht.ligaFeld }) : null;
+  const ligaName = sicht.ligaName ?? "Liga";
+  const zeile = (erg: ReturnType<typeof stufeFuer>, wo: string) =>
+    erg ? (erg.rang && erg.n ? `${erg.name} · Platz ${erg.rang} von ${erg.n.toLocaleString("de-DE")} ${wo}` : `${erg.name} · Stufe ${erg.stufe} von 7 ${wo}`) : "Kein Vergleich möglich";
+  const inhalt =
+    ovr == null ? null : (
+      <>
+        {ovrLiga != null ? (
+          <>
+            <div className="bc-hk__kopf">
+              <b>OVR Liga {de(ovrLiga, 0)}</b>
+              <span>{ligaName}</span>
+            </div>
+            <div>{zeile(liga, `in ${ligaName}`)}</div>
+            <div className="bc-hk__klein">Gemessen an der Liga: bester Stammspieler = 100</div>
+          </>
+        ) : null}
+        <div className="bc-hk__kopf" style={ovrLiga != null ? { marginTop: "0.5em" } : undefined}>
+          <b>OVR Welt {de(ovr, 0)}</b>
+          <span>Absolut</span>
+        </div>
+        <div>{zeile(welt, "im Spiel")}</div>
+        {ovrLiga != null ? <div className="bc-hk__klein">W = Welt: alle Spieler im Spiel, nur grau</div> : null}
+      </>
+    );
+  return (
+    <HoverKarte<HTMLSpanElement> inhalt={inhalt} ausrichtung="mitte">
+      {(p) => (
+        <span {...p} className="tue-ovr2" data-testid="tue-ovr-paar">
+          {ovrLiga != null ? (
+            <>
+              <WertKaestchen ohneHover wert={ovrLiga} skala="liga" feld={sicht.ligaFeld} text={de(ovrLiga, 0)} />
+              <small className="tue-ovr2__welt">{ovr != null ? `W ${de(ovr, 0)}` : ""}</small>
+            </>
+          ) : (
+            <WertKaestchen ohneHover wert={ovr} skala="absolut" feld={sicht.absFeld} text={ovr != null ? de(ovr, 0) : "—"} />
+          )}
+        </span>
+      )}
+    </HoverKarte>
   );
 }

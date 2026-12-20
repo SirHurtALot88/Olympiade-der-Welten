@@ -4184,6 +4184,8 @@ export type SeasonSnapshotPlayerPerformanceRecord = {
   menPoints?: number | null;
   socPoints?: number | null;
   ovr?: number | null;
+  /** OVR auf der Skala unserer Liga am Saisonende (20.12., `lib/season/ovr-liga-festschreiben.ts`); fehlt in älteren Saisons. */
+  ovrLiga?: number | null;
   ovrRank?: number | null;
   pps?: number | null;
   ppsRank?: number | null;
@@ -4353,6 +4355,8 @@ export type SeasonSnapshotRecord = {
   disciplineHighlights?: DisciplineHighlightRecord[];
   playerPerformances: SeasonSnapshotPlayerPerformanceRecord[];
   playerPerformanceSnapshots?: SeasonSnapshotPlayerPerformanceRecord[];
+  /** OVR auf der Skala unserer Liga am Saisonende für Spieler OHNE Einsatzzeile (Bank, Ausland, Pool); mit Einsatz steht er in `playerPerformances[].ovrLiga`. Fehlt in älteren Saisons. */
+  ovrLigaOhneEinsatz?: Record<string, number>;
   transferSnapshots?: SeasonSnapshotTransferRecord[];
   gmAssignments?: SeasonSnapshotGeneralManagerRecord[];
   /**
@@ -4966,6 +4970,10 @@ export type SeasonState = {
    * Marktwerte der Folgesaison (Index mal Wirkung des Faktors der Folgesaison). Wird beim Saisonwechsel fortgeschrieben, fehlt ohne die Regel.
    */
   weltMarkt?: { seasonId: string; index: number; naechster: number } | null;
+  /** ENTFALTUNG_EINSATZ (20.12., lib/resolve/entfaltung-einsatz.ts): Wechselliste der laufenden Saison. */
+  entfaltungEinsatz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GELD_KREISLAUF (20.12., lib/resolve/geld-kreislauf.ts): Wechselliste der laufenden Saison. */
+  geldKreislauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_LORE_MARKT (20.12., lib/resolve/ki-lore-markt.ts): Wechselliste der laufenden Saison. */
   kiLoreMarkt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_DRAFT_TABELLE (20.12., lib/resolve/ki-draft-tabelle.ts): Wechselliste der laufenden Saison. */
@@ -5284,7 +5292,7 @@ export type SeasonState = {
    * ENTWICKLUNGSREGEL DIESER SAISON (22.11., lib/resolve/entwicklung-regel.ts): "neu" (PP-Faktor auf das Training, Ertragskurve,
    * Verfall, mittelwertneutrale Potentialdrift) oder "alt". Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel.
    */
-  entwicklungsRegel?: { seasonId: string; regel: "alt" | "neu" | "neu2" | "neu3" | "neu4" | "neu5" | "neu6" } | null;
+  entwicklungsRegel?: { seasonId: string; regel: "alt" | "neu" | "neu2" | "neu3" | "neu4" | "neu5" | "neu6" | "neu7" } | null;
   /**
    * TRAININGSVORLIEBEN DIESER SAISON (22.11., lib/resolve/trainings-vorlieben.ts): "v1" = zwei Lieblings-Disziplinen (Training x1,15, Moral +3) und eine
    * ungeliebte (x0,80, Moral -6) je Spieler gelten; "aus" = nichts davon. Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel, nie mitten in der Saison.

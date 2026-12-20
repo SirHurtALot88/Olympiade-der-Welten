@@ -5,6 +5,33 @@ import type { KarriereStart, KarriereStation } from "@/lib/foundation/spielerpro
 import { Tafel, geld, zahl } from "../bausteine";
 import { AwardZeichen, KarteZeichen, MedaillenReihe, StationsZeichen, VerletztZeichen, ZeitstrafeZeichen } from "./Zeichen";
 
+/**
+ * OVR in unserer Liga als kleine Linie (Chris, 20.12.): ein Punkt je Saison mit gespeichertem Wert, ungekappt (über 100 und unter 0 möglich).
+ * Saisons ohne gespeicherten Wert fehlen in der Linie (nichts wird erfunden); die Tabelle zeigt dort einen Strich.
+ */
+function OvrLinie({ punkte }: { punkte: KarriereStart["ovrVerlauf"] }) {
+  if (punkte.length < 2) return null;
+  const breite = 120;
+  const hoehe = 26;
+  const werte = punkte.map((p) => p.wert);
+  const tief = Math.min(...werte);
+  const hoch = Math.max(...werte);
+  const spanne = hoch - tief || 1;
+  const x = (i: number) => 3 + (i * (breite - 6)) / (punkte.length - 1);
+  const y = (w: number) => 3 + (1 - (w - tief) / spanne) * (hoehe - 6);
+  const bahn = punkte.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)} ${y(p.wert).toFixed(1)}`).join(" ");
+  return (
+    <svg className="sps-ovrlinie" viewBox={`0 0 ${breite} ${hoehe}`} role="img" aria-label={`OVR in unserer Liga, ${punkte.length} Saisons`} data-testid="spielerprofil-ovr-linie">
+      <path d={bahn} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+      {punkte.map((p, i) => (
+        <circle key={p.seasonId} cx={x(i)} cy={y(p.wert)} r={i === punkte.length - 1 ? 2.4 : 1.6} fill="currentColor">
+          <title>{`${p.name}: ${zahl(p.wert, 0)}`}</title>
+        </circle>
+      ))}
+    </svg>
+  );
+}
+
 /** So viele Plaketten zeigt die Startseite; der Rest steht im Reiter Karriere („+3 weitere“). */
 export const STATIONEN_AUF_STARTSEITE = 5;
 
@@ -53,6 +80,7 @@ export function StartKarriere({ karriere, onTab }: { karriere: KarriereStart | n
                 <th>Team</th>
                 <th>Eins.</th>
                 <th>PP</th>
+                <th title="OVR auf der Skala unserer Liga am Saisonende: 100 = unser Bester, 0 = unser Schwächster. Wer besser oder schwächer ist, liegt darüber oder darunter. Strich = für diese Saison nicht gespeichert.">OVR</th>
                 <th title="Platz dieser Saison unter allen Spielern mit PP">Platz</th>
                 <th>Medaillen · Awards</th>
                 <th>Marktwert</th>
@@ -70,6 +98,7 @@ export function StartKarriere({ karriere, onTab }: { karriere: KarriereStart | n
                   <td className="spr-t">
                     <b>{zeile.pp != null ? zahl(zeile.pp, 1) : "–"}</b>
                   </td>
+                  <td className="spr-t" data-testid="spielerprofil-ovr-zelle">{zeile.ovrLiga != null ? <b>{zahl(zeile.ovrLiga, 0)}</b> : "–"}</td>
                   <td className="spr-t">{zeile.platz ?? "–"}</td>
                   <td className="spr-t">
                     <span className="sps-medzelle">
@@ -87,6 +116,13 @@ export function StartKarriere({ karriere, onTab }: { karriere: KarriereStart | n
               ))}
             </tbody>
           </table>
+          {karriere.ovrVerlauf.length >= 2 ? (
+            <div className="sps-ovrzeile" title="OVR auf der Skala unserer Liga, je Saison am Saisonende festgeschrieben">
+              <span>OVR in unserer Liga</span>
+              <OvrLinie punkte={karriere.ovrVerlauf} />
+              <b>{zahl(karriere.ovrVerlauf[karriere.ovrVerlauf.length - 1]!.wert, 0)}</b>
+            </div>
+          ) : null}
           <h3>Laufbahn gesamt</h3>
           <div className="sps-lauf" data-testid="spielerprofil-laufbahn">
             <span>

@@ -42,7 +42,7 @@ interface Detail {
   orderSales?: { soldAt: string; qty: number; ref: string }[];
   reports: { from: string; to: string; qtySold: number; revenue: number; avgPrice: number }[];
   priceLog: { at: string; before: number; after: number }[];
-  stockLog: { at: string; before: number; after: number }[];
+  stockLog: { at: string; before: number; after: number; ek?: number | null }[];
   ekLog: { at: string; before: number; after: number }[];
   market: { avg1: number | null; avg7: number | null; avg30: number | null; trend: number | null; low: number | null; fetchedAt: string } | null;
 }
@@ -60,7 +60,7 @@ const WINDOWS = [
   { key: "all", label: "Gesamt" },
 ] as const;
 const PRICE_VERDICT: Record<PriceEffect["verdict"], string> = { schneller: "seitdem schneller", langsamer: "seitdem langsamer", unveraendert: "ohne Wirkung", zu_wenig_daten: "zu wenig Daten" };
-const MOVE_KIND = { zugang: "Zugang", abgang: "Abgang ungeklärt", abgleich: "Abgleich", einkauf: "Einkauf", verkauf: "Verkauf" } as const;
+const MOVE_KIND = { zugang: "Zugang", abgang: "Abgang ungeklärt", abgleich: "Abgleich", einkauf: "Einkauf", verkauf: "Verkauf", ekAenderung: "EK-Änderung" } as const;
 
 export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: SortimentRow; imageSrc: string | null; onClose: () => void; /** Außerhalb des Sortiments (Heute): Zeile nach einer Änderung neu laden. */ onRefresh?: () => void }) {
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -251,13 +251,13 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
 
   // Lagerbewegungen: Zugänge, Einkäufe, Verkäufe (Bestandsabgang mit passendem Verkauf oder passender Bestellung, 3 Tage davor bis 1 Tag danach)
   // und nur der Rest als ungeklärter Abgang. Neueste oben, damit der aktuelle Bestand zuerst steht (Chris, 01.12.2026).
-  type Move = { at: string; kind: (typeof MOVE_KIND)[keyof typeof MOVE_KIND]; delta: number; note: string; tip: string };
+  type Move = { at: string; kind: (typeof MOVE_KIND)[keyof typeof MOVE_KIND]; delta: number; note: string; tip: string; ek?: string };
   const moves: Move[] = detail
     ? (() => {
         const stock = classifyStockLog(detail.stockLog, [...detail.sales, ...(detail.orderSales ?? [])], row.stock).map((m): Move => {
           const note = `${m.before} → ${m.after}`;
           if (m.kind === "abgleich") return { at: m.at, kind: MOVE_KIND.abgleich, delta: 0, note, tip: "Billbee-Abgleich ohne Mengenänderung." };
-          if (m.kind === "zugang") return { at: m.at, kind: MOVE_KIND.zugang, delta: m.delta, note, tip: `Bestand laut Billbee gestiegen (Einkauf oder Korrektur)${row.currentEk != null ? `, ca. ${eur(m.delta * row.currentEk)} zum aktuellen EK` : ""}.` };
+          if (m.kind === "zugang") return { at: m.at, kind: MOVE_KIND.zugang, delta: m.delta, note, ek: m.ek != null && m.ek > 0 ? eur(m.ek) : undefined, tip: `Bestand laut Billbee gestiegen (Einkauf oder Korrektur)${row.currentEk != null ? `, ca. ${eur(m.delta * row.currentEk)} zum aktuellen EK` : ""}.` };
           if (m.kind === "verkauf") return { at: m.at, kind: MOVE_KIND.verkauf, delta: m.delta, note, tip: "Bestand laut Billbee gesunken, dazu gibt es einen Verkauf oder eine Bestellung (3 Tage davor bis 1 Tag danach)." };
           return { at: m.at, kind: MOVE_KIND.abgang, delta: m.delta, note, tip: "Bestand laut Billbee gesunken, ohne passenden Verkauf (3 Tage davor bis 1 Tag danach)." };
         });
@@ -265,12 +265,14 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
         const extra: Move[] = [];
         for (const p of detail.purchases) {
           const z = stock.find((m) => m.kind === MOVE_KIND.zugang && m.at.slice(0, 10) === p.date.slice(0, 10) && m.delta === p.qty);
-          if (z) Object.assign(z, { kind: MOVE_KIND.einkauf, note: `${z.note} · ${eur(p.unitEk)} · ${p.source}`, tip: "Bestand laut Billbee gestiegen, als Einkauf erkannt: EK je Stück und Quelle." });
-          else extra.push({ at: p.date, kind: MOVE_KIND.einkauf, delta: p.qty, note: `${eur(p.unitEk)} · ${p.source}`, tip: "Importierter Einkauf: EK je Stück und Quelle." });
+          if (z) Object.assign(z, { kind: MOVE_KIND.einkauf, note: `${z.note} · ${p.source}`, ek: eur(p.unitEk), tip: "Bestand laut Billbee gestiegen, als Einkauf erkannt: EK je Stück und Quelle." });
+          else extra.push({ at: p.date, kind: MOVE_KIND.einkauf, delta: p.qty, note: p.source, ek: eur(p.unitEk), tip: "Importierter Einkauf: EK je Stück und Quelle." });
         }
+        // EK-Änderungen (Billbee-Stamm) mit in die Zeitleiste: so steht die ganze Entwicklung des Einkaufspreises in einer Liste (Chris, 20.12.2026).
+        for (const c of detail.ekLog) extra.push({ at: c.at, kind: MOVE_KIND.ekAenderung, delta: 0, note: "", ek: `${eur(c.before)} → ${eur(c.after)}`, tip: "Einkaufspreis im Billbee-Stamm geändert." });
         return [...extra, ...stock]
           .sort((a, b) => b.at.localeCompare(a.at))
-          .slice(0, 25);
+          .slice(0, 40);
       })()
     : [];
   const bought = detail?.purchases.reduce((s, p) => s + p.qty, 0) ?? 0;
@@ -780,7 +782,7 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
               ) : (
                 <table className="bd-dt-t">
                   <thead>
-                    <tr><th>Datum</th><th>Art</th><th className="r">Stück</th><th className="r">Bestand</th></tr>
+                    <tr><th>Datum</th><th>Art</th><th className="r">Stück</th><th className="r">EK</th><th className="r">Bestand</th></tr>
                   </thead>
                   <tbody>
                     {moves.map((x, i) => (
@@ -788,6 +790,7 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
                         <td>{day(x.at)}</td>
                         <td>{x.kind}</td>
                         <td className="r" style={{ color: x.delta > 0 ? "var(--good)" : undefined }}>{x.delta === 0 ? "±0" : `${x.delta > 0 ? "+" : "−"}${Math.abs(x.delta)}`}</td>
+                        <td className="r">{x.ek ?? ""}</td>
                         <td className="r">{x.note}</td>
                       </tr>
                     ))}

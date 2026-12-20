@@ -8,14 +8,12 @@
 import type { CSSProperties } from "react";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
-import { de } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { BcPanel } from "@/components/foundation/broadcast";
-import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import type { TeamAchse } from "@/lib/foundation/team-seite-modell";
 import type { TeamKaderDisziplinen } from "@/lib/foundation/team-reiter-modell";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
-import { f1, Portrait } from "./tue-bausteine";
+import { f1, OvrPaar, Portrait } from "./tue-bausteine";
 
 const ACHSEN: ReadonlyArray<{ id: TeamAchse; kuerzel: string; name: string }> =
   [
@@ -42,7 +40,7 @@ export default function TeamKaderDisziplinen({
       wert: (z: TeamKaderDisziplinen["zeilen"][number]) => z.name,
       standard: "auf" as const,
     },
-    ovr: { wert: (z: TeamKaderDisziplinen["zeilen"][number]) => z.ovr },
+    ovr: { wert: (z: TeamKaderDisziplinen["zeilen"][number]) => z.ovrLiga ?? z.ovr },
     summe: { wert: (z: TeamKaderDisziplinen["zeilen"][number]) => z.summe },
   };
   const { sortiert, kopf } = useTabellenSortierung(kd.zeilen, spaltenSort, {
@@ -72,7 +70,7 @@ export default function TeamKaderDisziplinen({
     ...a,
     spalten: kd.spalten.filter((s) => s.achse === a.id),
   })).filter((g) => g.spalten.length > 0);
-  const rasterSpalten = `calc(12.5 * var(--tsu)) repeat(${kd.spalten.length}, minmax(0, 1fr)) calc(3.6 * var(--tsu))`;
+  const rasterSpalten = `calc(16 * var(--tsu)) repeat(${kd.spalten.length}, minmax(0, 1fr)) calc(3.6 * var(--tsu))`;
   const maxLast = Math.max(1, ...kd.gehaltslast.map((g) => g.wert));
   const jahre = kd.jahre;
 
@@ -117,8 +115,8 @@ export default function TeamKaderDisziplinen({
               {th("name", "Spieler", "Name", true)}
               {th(
                 "ovr",
-                "OVR",
-                "Gesamtwert, Farbe = Stufe im Vergleich zu allen Spielern der Liga",
+                "OVR Liga",
+                "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga. Grau dahinter: OVR Welt (W), gemessen an allen Spielern im Spiel",
               )}
             </span>
             {gruppen.flatMap((g) =>
@@ -169,13 +167,7 @@ export default function TeamKaderDisziplinen({
                     klasse={z.className}
                   />
                   <b>{z.name}</b>
-                  <WertKaestchen
-                    wert={z.ovr}
-                    skala="liga"
-                    feld={kd.ovrFeld}
-                    feldName={kd.feldName}
-                    text={z.ovr != null ? de(z.ovr, 0) : "—"}
-                  />
+<OvrPaar ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={kd.ovrSicht} />
                 </span>
                 {kd.spalten.map((s) => {
                   const w = z.pp[s.id];

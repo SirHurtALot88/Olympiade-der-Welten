@@ -1,13 +1,14 @@
 /**
  * ENTWICKLUNG NEU6, JE SPIELTAG (Scheibe A2): bindet die Zahlen aus `entwicklung-alter.ts` an Spielstand und Spieler.
  *
- * Gilt nur beim Stempel `entwicklungsRegel = "neu6"` UND wenn der Spieler einen Lebenslauf hat (Stempel `alterRegel`); sonst liefert jede Funktion `null`
+ * Gilt nur beim Stempel `entwicklungsRegel = "neu6"` oder `"neu7"` UND wenn der Spieler einen Lebenslauf hat (Stempel `alterRegel`); sonst liefert jede Funktion `null`
  * bzw. nichts, und alles rechnet wie "neu5". Alle Zahlen einer Saison haengen am Stand ZU SAISONBEGINN (`seasonTrainingAccumulator.startAttribute`), nicht am
  * laufenden Stand: der Saison-Betrag ist fuer jeden Spieltag derselbe, gebucht, Vorschau und Prognose rechnen damit dasselbe.
  */
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
-import { entwicklungAlterNeu6Fuer } from "@/lib/resolve/entwicklung-regel";
+import { entwicklungAlterNeu6Fuer, entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
+import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
 import {
   ALTERSABBAU_BODEN,
@@ -15,6 +16,8 @@ import {
   altersAbbauStreuung,
   altersZufall,
   DECKEL_NACH_ALTER,
+  einsatzFaktor,
+  einsatzQuote,
   entfaltungSaisonNetto,
   gesamtwertAusAttributen,
   verteileAltersAbbau,
@@ -66,7 +69,8 @@ export function alterSaisonFuer(gameState: GameState, player: Player): AlterSais
   const record = resolvePlayerPotentialRecordForProgression({ gameState, player });
   const gesamtwert = gesamtwertAusAttributen(start);
   const potenzial = typeof record?.hiddenPotentialScore === "number" ? record.hiddenPotentialScore : gesamtwert;
-  const entfaltung = entfaltungSaisonNetto({ alter, entwicklung: lb.entwicklung, verlauf: lb.verlauf, luecke: Math.max(0, potenzial - gesamtwert) });
+  const stufe = entwicklungAlterStufeFuer(gameState) ?? "neu6";
+  const entfaltung = entfaltungSaisonNetto({ alter, entwicklung: lb.entwicklung, verlauf: lb.verlauf, luecke: Math.max(0, potenzial - gesamtwert), potenzial, stufe });
   const abbau = altersAbbauSaisonNetto({
     alter,
     abbauStart: lb.abbauStart,
@@ -79,7 +83,7 @@ export function alterSaisonFuer(gameState: GameState, player: Player): AlterSais
     alter,
     entfaltung,
     abbau,
-    deckel: DECKEL_NACH_ALTER(alter),
+    deckel: DECKEL_NACH_ALTER(alter, stufe),
     imAbbau: alter >= lb.abbauStart && alter <= lb.karriereEnde,
     start,
   };
@@ -90,7 +94,7 @@ export function alterSaisonFuer(gameState: GameState, player: Player): AlterSais
 export function deckelNachAlterFuer(gameState: GameState, playerId: string): number | null {
   if (!entwicklungAlterNeu6Fuer(gameState)) return null;
   const alter = alterVonSpieler(gameState, playerId);
-  return alter == null ? null : DECKEL_NACH_ALTER(alter);
+  return alter == null ? null : DECKEL_NACH_ALTER(alter, entwicklungAlterStufeFuer(gameState) ?? "neu6");
 }
 
 /** Boden des Saison-Minus fuer Spieler im Abbau (-35); sonst `null` (dann gilt die weiche Bremse von "neu5"). */
@@ -100,16 +104,37 @@ export function abbauBodenFuerSpieler(gameState: GameState, player: Player): num
 }
 
 /**
- * Entfaltung EINES Spieltags je Attribut (>= 0): Saison-Betrag / Spieltage, mal `modusFaktor` (Training: Hart > Mittel > Leicht), nach Luft zur Obergrenze verteilt.
+ * Einsatzquote der Saison bis jetzt (Stempel `entfaltungEinsatz`): Spieltage mit Einsatz (`y` im Trainingsverlauf) / trainierte Spieltage, ohne den Spieltag, der gerade gebucht wird
+ * und ohne halb gebuchte Tage (`o`). Gezeigt = gebucht: Buchung, Vorschau und Prognose lesen denselben Verlauf. `null`, wenn die Regel nicht gilt.
+ */
+export function einsatzQuoteFuer(gameState: GameState, player: Player, spieltagId?: string | null): number | null {
+  if (entfaltungEinsatzFuer(gameState, spieltagId) !== "neu") return null;
+  const akku = player.seasonTrainingAccumulator;
+  const verlauf = akku && akku.seasonId === gameState.season.id ? akku.verlauf ?? [] : [];
+  let tage = 0;
+  let einsaetze = 0;
+  for (const e of verlauf) {
+    if (e.s !== "t" || e.o || (spieltagId && e.m === spieltagId)) continue;
+    tage += 1;
+    if (e.y && Object.keys(e.y).length > 0) einsaetze += 1;
+  }
+  return einsatzQuote(einsaetze, tage);
+}
+
+/**
+ * Entfaltung EINES Spieltags je Attribut (>= 0): Saison-Betrag / Spieltage, mal `modusFaktor` (Training: Hart > Mittel > Leicht), mal Einsatzfaktor (60 % fest, 40 % nach Einsatzquote,
+ * nur mit Stempel `entfaltungEinsatz`), nach Luft zur Obergrenze verteilt.
  * `jetzt` = aktueller Stand, `deckel` = Obergrenze je Attribut, `schonZugewachsen` = Trainingszuwachs des Tages (nimmt Luft weg).
  */
-export function entfaltungTag(input: { gameState: GameState; player: Player; modusFaktor: number; jetzt: Attribute; deckel: Attribute; schonZugewachsen?: Attribute }): Attribute {
+export function entfaltungTag(input: { gameState: GameState; player: Player; modusFaktor: number; jetzt: Attribute; deckel: Attribute; schonZugewachsen?: Attribute; spieltagId?: string | null }): Attribute {
   const s = alterSaisonFuer(input.gameState, input.player);
   if (!s || s.entfaltung <= 0) return {};
   const tage = Math.max(1, resolveSeasonTotalMatchdaysForProgression(input.gameState));
   const wert: Attribute = {};
   for (const a of PROGRESSION_ATTRIBUTE_ORDER) wert[a] = (input.jetzt[a] ?? 0) + (input.schonZugewachsen?.[a] ?? 0);
-  return verteileEntfaltung((s.entfaltung / tage) * input.modusFaktor, wert, input.deckel);
+  const quote = einsatzQuoteFuer(input.gameState, input.player, input.spieltagId);
+  const einsatz = quote == null ? 1 : einsatzFaktor(quote);
+  return verteileEntfaltung((s.entfaltung / tage) * input.modusFaktor * einsatz, wert, input.deckel);
 }
 
 /** Altersabbau EINES Spieltags je Attribut (>= 0): Saison-Betrag / Spieltage, nach Koerper-Gewicht verteilt (Basis: aktueller Stand). */

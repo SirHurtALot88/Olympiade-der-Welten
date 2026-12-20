@@ -20,12 +20,12 @@ function getTransferSourceLabel(source: string | null | undefined) {
   }
 
   const labels: Record<string, string> = {
-    manual_transfermarkt_buy: "Manual Buy",
-    manual_transfermarkt_sell: "Manual Sell",
-    auto_roster_fill: "Setup / Auto Roster Fill",
-    ai_roster_fill: "Setup / AI Roster Fill",
-    smoke_setup: "Smoke/Setup",
-    contract_dissolution_accepted: "Vertragsaufloesung",
+    manual_transfermarkt_buy: "Manueller Kauf",
+    manual_transfermarkt_sell: "Manueller Verkauf",
+    auto_roster_fill: "Start / Auto-Kaderauffüllung",
+    ai_roster_fill: "Start / KI-Kaderauffüllung",
+    smoke_setup: "Test-Start",
+    contract_dissolution_accepted: "Vertragsauflösung",
     nula_mascot_rule_buy: "Nula-Sonderregel (Kauf)",
     nula_mascot_rule_sell: "Nula-Sonderregel (Abgabe)",
   };

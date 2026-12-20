@@ -1,5 +1,6 @@
 "use client";
 
+import { pronomen } from "@/lib/text/pronomen";
 import { betragC, de } from "./tm-format";
 
 /**
@@ -39,6 +40,8 @@ export const VERMITTLER_GRUND: Record<string, string> = {
 
 export default function VermittlerKasten(props: {
   name: string;
+  /** Geschlecht des Spielers für die Pronomen in den Texten. */
+  gender?: string | null;
   angebot: VermittlerAngebotAnzeige | null;
   auftrag: VermittlerAuftragAnzeige | null;
   anzahl: number;
@@ -50,6 +53,7 @@ export default function VermittlerKasten(props: {
   onZurueck: () => void;
 }) {
   const { angebot, auftrag } = props;
+  const pr = pronomen(props.gender);
   const voll = props.anzahl >= props.max;
   const prozent = (f: number) => Math.round(f * 100);
   if (auftrag) {
@@ -63,7 +67,7 @@ export default function VermittlerKasten(props: {
           </small>
         ) : (
           <small data-testid="tm-vermittler-keine-angebote">
-            {auftrag.geprueftAm ? "Zurzeit hat kein Team Bedarf und Geld für ihn. Der Vermittler fragt bei jedem Spieltag neu." : "Der Vermittler fragt die Teams bis zum nächsten Spieltag."} Findet sich bis zum Fenster keins, bleibt er hier.
+            {auftrag.geprueftAm ? `Zurzeit hat kein Team Bedarf und Geld für ${pr.ihn}. Der Vermittler fragt bei jedem Spieltag neu.` : "Der Vermittler fragt die Teams bis zum nächsten Spieltag."} Findet sich bis zum Fenster keins, bleibt {pr.er} hier.
           </small>
         )}
         <div className="akt">
@@ -74,7 +78,7 @@ export default function VermittlerKasten(props: {
   }
   if (!angebot) return null;
   return (
-    <div className="vorst vermittler" data-testid="tm-vermittler" title={`Der Vermittler bietet ${props.name} im nächsten Fenster (Saisonmitte oder Saisonende) den KI-Teams an, zu einem Preis am unteren Ende des Marktwerts (heute ${betragC(angebot.mwFix)}). Er geht nur zu einem Team, das Bedarf UND Geld hat und ihn wirklich kauft. Keine Garantie: Findet sich keins, bleibt der Spieler.`}>
+    <div className="vorst vermittler" data-testid="tm-vermittler" title={`Der Vermittler bietet ${props.name} im nächsten Fenster (Saisonmitte oder Saisonende) den KI-Teams an, zu einem Preis am unteren Ende des Marktwerts (heute ${betragC(angebot.mwFix)}). ${pr.Er} geht nur zu einem Team, das Bedarf UND Geld hat und ${pr.ihn} wirklich kauft. Keine Garantie: Findet sich keins, bleibt der Spieler.`}>
       <b>Spielervermittler: {betragC(angebot.preisMin)} bis {betragC(angebot.preisMax)}</b>
       <small>
         {prozent(angebot.faktorMin)} bis {prozent(angebot.faktorMax)} % des Marktwerts ({de(angebot.restSaisons, 0)} {angebot.restSaisons === 1 ? "Saison" : "Saisons"} Vertrag). Sucht im nächsten Fenster ein Team, das ihn wirklich nimmt. Keine Garantie.

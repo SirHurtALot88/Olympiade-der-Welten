@@ -220,7 +220,7 @@ function Staerken({ data, modell, onOpenFull }: Gemeinsam & { onOpenFull: (tab: 
     : modell.experte.slice(0, 3).map((e) => ({ id: e.disziplinId, label: e.label, wert: e.wert, achse: e.achse, weg: e.weg.istPrimaer ? "Primärweg" : "Nebenweg" }));
   if (liste.length === 0) return null;
   return (
-    <Abschnitt titel="Hier ist er stark" klein={modell.nebel ? "grob gescoutet" : "beste Disziplinen"} testId="spielerkurzprofil-staerken">
+    <Abschnitt titel={`Hier ist ${pronomen(data.gender).er} stark`} klein={modell.nebel ? "grob gescoutet" : "beste Disziplinen"} testId="spielerkurzprofil-staerken">
       <div className="spr-dr-liste">
         {liste.map((eintrag) => {
           const rang = raenge?.disziplinen.get(eintrag.id);

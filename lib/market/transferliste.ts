@@ -187,6 +187,6 @@ export function kiTransferlisteAbschluss(gameState: GameState, matchdayId?: stri
 }
 
 export const TRANSFERLISTE_GRUND_TEXT: Record<TransferlisteGrund, string> = {
-  ueberzaehlig: "Kader über dem Wunschkader, er gehört nicht zum Kern.",
-  "letztes-jahr": "Nur noch eine Saison Vertrag, er gehört nicht zum Kern.",
+  ueberzaehlig: "Kader über dem Wunschkader, der Spieler gehört nicht zum Kern.",
+  "letztes-jahr": "Nur noch eine Saison Vertrag, der Spieler gehört nicht zum Kern.",
 };

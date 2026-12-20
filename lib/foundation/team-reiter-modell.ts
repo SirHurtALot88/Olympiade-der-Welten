@@ -17,6 +17,7 @@ import {
   gesamtSpieltage,
 } from "@/lib/contracts/verlaengerung-in-saison";
 import type { Discipline, GameState } from "@/lib/data/olyDataTypes";
+import type { OvrSicht } from "@/lib/foundation/ovr-sicht";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import {
@@ -81,6 +82,9 @@ export type VerlaufPp = {
   soc: number;
 };
 
+/** Platz des Teams in seiner Liga je Bereich (1 = beste PP); `von` ist die Zahl der Teams mit Aufteilung in dieser Liga und Saison. */
+export type VerlaufPpRang = { [K in keyof VerlaufPp]: number | null } & { von: number };
+
 export type VerlaufSaison = {
   seasonId: string;
   nr: number;
@@ -98,6 +102,8 @@ export type VerlaufSaison = {
   kaderwert: number | null;
   /** PP je Bereich (Quelle: Saisonarchiv, laufende Saison: Saisonstand); `null`, wenn die Aufteilung fehlt (alte Saison ohne Archiv). */
   pp: VerlaufPp | null;
+  /** Ligaplatz je Bereich (und gesamt); `null`, wenn die Aufteilung fehlt oder die Liga zu wenige Vergleichsteams hat. */
+  ppRang: VerlaufPpRang | null;
 };
 
 export type TeamVerlauf = {
@@ -157,6 +163,20 @@ export function ppAusBereichen(b: {
   return { gesamt: r1(gesamt), pow: r1(pow), spe: r1(spe), men: r1(men), soc: r1(soc) };
 }
 
+/**
+ * Platz je Bereich unter den Teams derselben Liga (Teams ohne gespeicherte PP zählen als Gegner mit 0): 1 + Zahl der Teams mit mehr PP in diesem Bereich (gleiche Werte teilen den Platz);
+ * ohne eigene PP im Bereich `null`.
+ * Quelle sind dieselben Werte wie die Tafel (Saisonarchiv bzw. Saisonstand), nichts Neues im Spielstand.
+ */
+export function ppRaenge(eigen: VerlaufPp | null, andere: ReadonlyArray<VerlaufPp | null>): VerlaufPpRang | null {
+  if (!eigen) return null;
+  const vergleich = andere.filter((x): x is VerlaufPp => x != null);
+  if (andere.length === 0) return null;
+  // Ohne eigene PP in diesem Bereich gibt es keinen Platz (sonst stünde ein „#1“ hinter einer 0, solange die Liga noch nicht gepunktet hat).
+  const platz = (k: keyof VerlaufPp) => (eigen[k] > 0 ? 1 + vergleich.filter((x) => x[k] > eigen[k]).length : null);
+  return { gesamt: platz("gesamt"), pow: platz("pow"), spe: platz("spe"), men: platz("men"), soc: platz("soc"), von: andere.length + 1 };
+}
+
 export type TeamReiterEingabe = {
   gameState: GameState;
   data: TeamDetailDrawerData;
@@ -165,8 +185,8 @@ export type TeamReiterEingabe = {
   disziplinen: readonly Discipline[];
   /** Kader aus dem Überblick (schon im Nebel des Betrachters). */
   kader: readonly UeberblickKaderZeile[];
-  /** Vergleichsfeld „Liga“ der OVR und sein Name (aus dem Überblick). */
-  ovrFeld: readonly number[];
+  /** Beide OVR-Zahlen (absolut und in der Liga) samt Vergleichsfeldern (aus dem Überblick). */
+  ovrSicht: OvrSicht;
   ligaName: string | null;
 };
 
@@ -218,6 +238,12 @@ export function baueTeamVerlauf(
         t.marketValueTotalEnd ??
         null,
       pp: ppAusBereichen(t.disciplinePointsByArea ?? {}),
+      ppRang: ppRaenge(
+        ppAusBereichen(t.disciplinePointsByArea ?? {}),
+        h.teams
+          .filter((x) => x.teamId !== teamId && (x.leagueTier ?? null) === (t.leagueTier ?? null))
+          .map((x) => ppAusBereichen(x.disciplinePointsByArea ?? {})),
+      ),
     });
   }
 
@@ -262,6 +288,12 @@ export function baueTeamVerlauf(
         men: stand.ppsMen,
         soc: stand.ppsSoc,
       }),
+      ppRang: ppRaenge(
+        ppAusBereichen({ pow: stand.ppsPow, spe: stand.ppsSpe, men: stand.ppsMen, soc: stand.ppsSoc }),
+        ligaZeilen
+          .filter((r) => r.teamId !== teamId)
+          .map((r) => ppAusBereichen({ pow: r.ppsPow, spe: r.ppsSpe, men: r.ppsMen, soc: r.ppsSoc })),
+      ),
     });
   }
   saisons.sort((a, b) => a.nr - b.nr);
@@ -303,6 +335,8 @@ export type KdZeile = {
   portraitUrl: string | null;
   portraitInitials: string;
   ovr: number | null;
+  /** OVR in der Liga (zweite Zahl, mit Sternchen); `null` ohne Ligatrennung. */
+  ovrLiga: number | null;
   /** PP je Disziplin-Id; fehlt = nicht eingesetzt. */
   pp: Record<string, number>;
   summe: number;
@@ -328,9 +362,8 @@ export type KdGehaltslast = {
 };
 
 export type TeamKaderDisziplinen = {
-  /** Vergleichsfeld „Liga“ der OVR (WertKaestchen) und dessen Name für den Hover. */
-  ovrFeld: readonly number[];
-  feldName: string;
+  /** Beide OVR-Zahlen (absolut und in der Liga) samt Vergleichsfeldern. */
+  ovrSicht: OvrSicht;
   spalten: KdSpalte[];
   zeilen: KdZeile[];
   teamSumme: number;
@@ -417,6 +450,7 @@ export function baueKaderDisziplinen(
       portraitUrl: p.portraitUrl,
       portraitInitials: p.portraitInitials,
       ovr: p.ovr,
+      ovrLiga: p.ovr != null ? (e.ovrSicht.liga.get(p.playerId) ?? null) : null,
       pp,
       summe: r1(Object.values(pp).reduce((a, b) => a + b, 0)),
       fuehrt: [],
@@ -488,8 +522,7 @@ export function baueKaderDisziplinen(
   });
 
   return {
-    ovrFeld: e.ovrFeld,
-    feldName: e.ligaName ?? "Liga",
+    ovrSicht: e.ovrSicht,
     spalten,
     zeilen,
     teamSumme: r1(spalten.reduce((a, s) => a + s.teamPp, 0)),
@@ -554,6 +587,8 @@ export type FinTransfer = {
   mwDamals: number;
   /** Mit Vorzeichen aus Sicht des Teams: Zugang negativ (Ausgabe), Abgang positiv (Erlös). */
   betrag: number;
+  /** Kaderaufbau aus dem Startbudget (Startkader, Startphase vor Spieltag 1): kein Transfer, nicht im Saldo. */
+  kaderaufbau: boolean;
 };
 
 /** Ein Punkt der Kontolinie. Zeitachse: 0 = Start Saison 1, ganze Zahl N = Ende der Saison N, die laufende Saison N läuft von N−1 bis N. */
@@ -773,9 +808,10 @@ export function baueTeamFinanzen(
       gegenueber: z.vonAn.text,
       mwDamals: z.mwDamals,
       betrag: z.art === "zugang" ? -z.abloese : (z.netto ?? z.abloese),
+      kaderaufbau: z.kaderaufbau === true,
     }));
-  // Draft und Startkader sind Kaderaufbau aus dem Startbudget, kein Transfer (Chris, 18.11.): sie stehen in der Chronik, zählen aber nicht in den Saldo.
-  const echte = transfers.filter((t) => t.art !== "Draft");
+  // Draft, Startkader und Startphase-Käufe vor Spieltag 1 sind Kaderaufbau aus dem Startbudget, kein Transfer (Chris, 18.11.): sie stehen in der Chronik, zählen aber nicht in den Saldo.
+  const echte = transfers.filter((t) => t.art !== "Draft" && !t.kaderaufbau);
   const saldoNr = new Map<number, number>();
   for (const t of echte)
     saldoNr.set(t.saisonNr, r2((saldoNr.get(t.saisonNr) ?? 0) + t.betrag));

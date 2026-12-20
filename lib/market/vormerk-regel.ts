@@ -54,7 +54,7 @@ export function vormerkGrundText(grund: string | null | undefined): string {
   if (code === "spieler_nicht_mehr_frei" || code === "spieler_nicht_frei") return "der Spieler ist inzwischen bei einem anderen Team";
   if (code === "spieler_nicht_im_team" || code === "player_not_on_team_roster") return "der Spieler ist nicht mehr im Kader";
   if (code === "budget_reicht_nicht") return "das Budget reicht nicht (abzüglich anderer Vormerkungen)";
-  if (code === "vertrag_beendet") return "sein Vertrag ist beendet, er ist schon weg";
+  if (code === "vertrag_beendet") return "der Vertrag ist beendet, der Spieler ist schon weg";
   if (code === "schon_vorgemerkt") return "ist schon vorgemerkt";
   if (code === "ueberboten") return "ein anderes Team hat für ihn mehr geboten";
   if (code === "anderes_team_zuerst") return "ein anderes Team war bei gleichem Gebot zuerst dran";
@@ -64,7 +64,7 @@ export function vormerkGrundText(grund: string | null | undefined): string {
   if (code === "kein_fenster_mehr_in_dieser_saison" || code === "kein_kauffenster_mehr_in_dieser_saison") return "in dieser Saison kommt kein Fenster mehr";
   if (code === "verkauf_nicht_moeglich") return "der Verkauf ging nicht";
   if (code === "kauf_nicht_moeglich") return "der Kauf ging nicht";
-  if (code.startsWith("player_sold_this_season_unavailable")) return "der Spieler ist nach seinem Abgang für alle Teams gesperrt (bis zum Fenster der nächsten Saison)";
+  if (code.startsWith("player_sold_this_season_unavailable")) return "der Spieler ist nach dem Abgang für alle Teams gesperrt (bis zum Fenster der nächsten Saison)";
   if (code.startsWith("phase_blocked:")) return "das Fenster war gerade nicht offen";
   if (code.includes("cash") || code.includes("budget") || code.includes("insufficient")) return "die Kasse reicht nicht";
   if (code.includes("roster_full") || code.includes("roster_max")) return "der Kader ist voll";
