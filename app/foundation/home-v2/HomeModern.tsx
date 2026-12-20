@@ -132,7 +132,7 @@ function Kopf({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) {
   const eigene = sd?.eigene ?? null;
   const kicker = [
     p.seasonName,
-    sd ? (sd.saisonEnde ? `nach Spieltag ${sd.gesamtSpieltage} von ${sd.gesamtSpieltage}` : `vor Spieltag ${sd.gespielteSpieltage + 1} von ${sd.gesamtSpieltage}`) : p.matchdayLabel,
+    sd ? (sd.saisonEnde ? `nach Spieltag ${sd.gesamtSpieltage} von ${sd.gesamtSpieltage}` : sd.spieltagKurz) : p.matchdayLabel,
     sd?.ligaName,
   ]
     .filter(Boolean)
@@ -286,7 +286,7 @@ function SpieltagKarte({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten })
   return (
     <section className="hm-pan hm-p-tag" data-testid="hm-spieltag">
       <div className="hm-pk">
-        <h2>Spieltag {n?.nummer ?? sd.gespielteSpieltage + 1}</h2>
+        <h2>{sd.spieltagLaeuft != null && (n?.nummer ?? sd.gespielteSpieltage + 1) !== sd.spieltagLaeuft ? "Nächster Spieltag" : "Spieltag"} {n?.nummer ?? sd.gespielteSpieltage + 1}</h2>
         {n?.heim != null ? <span className={`hm-marke${n.heim ? "" : " hm-g"}`}>{n.heim ? "Heimspiel" : "Auswärts"}</span> : null}
         <span className="hm-sp" />
         <button type="button" className="hm-mehr" onClick={p.onOpenLineup}>Zur Taktik <span aria-hidden="true">›</span></button>
@@ -468,7 +468,7 @@ function Kader({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) 
         <div className="hm-tfk">
           {mitForm.length > 0 || schnitt != null ? (
             <>
-              <span className="hm-gk">Team-Form</span>
+              <span className="hm-gk">Kader · Form</span>
               <span className="hm-zz">
                 {[2, 1, 0, -1, -2].map((s) => (
                   <span key={s}><BcFormPfeil stufe={s} /><b className="hm-t">{mitForm.filter((a) => a.formStufe === s).length}</b></span>
@@ -476,7 +476,7 @@ function Kader({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) 
               </span>
               {schnitt != null ? (
                 <>
-                  <span className="hm-gk">Moral Ø</span>
+                  <span className="hm-gk">Kader · Moral Ø</span>
                   <span className="hm-zz" style={{ gap: ".35rem" }}><BcMoralGesicht wert={schnitt} groesse={20} /></span>
                 </>
               ) : null}

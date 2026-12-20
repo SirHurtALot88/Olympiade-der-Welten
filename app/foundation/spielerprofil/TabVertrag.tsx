@@ -202,7 +202,7 @@ export function TabVertrag({
             <br />
             {data.boardTrust ? (
               <>
-                Vertrauen derzeit <b>{zahl(data.boardTrust.trustScore, 1)}</b>.{" "}
+                <span title="Bewertung dieses Spielers durch den Vorstand. Das Vertrauen in dein Team steht im Office.">Vertrauen in diesen Spieler</span> <b>{zahl(data.boardTrust.trustScore, 1)}</b>.{" "}
               </>
             ) : null}
           </div>

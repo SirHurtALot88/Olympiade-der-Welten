@@ -489,7 +489,7 @@ export function ReiterLeistung({ data, modell, onOpenFull }: Gemeinsam & { onOpe
           <small>
             {raenge?.ppGesamtLigaRang != null ? (
               <>
-                Rang <b>#{raenge.ppGesamtLigaRang}</b> von {raenge.ppGesamtLigaVon}
+                Rang <b>#{raenge.ppGesamtLigaRang}</b> von {raenge.ppGesamtLigaVon} mit Einsatz{raenge.ligaAktiv ? " in der Liga" : ""}
               </>
             ) : (
               "noch ohne Rang"

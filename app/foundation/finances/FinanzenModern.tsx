@@ -289,7 +289,7 @@ function Uebersicht({ m, gew, setGew }: { m: FinanzSeiteModell; gew: number; set
               : "Die GuV der ganzen Saison, hochgerechnet. Die Posten stehen im Reiter GuV."
           }
         >
-          <small>GuV Saison (Prognose)</small>
+          <small>GuV ganze Saison (Prognose)</small>
           <strong className="bc-t">{m.guvPrognose == null ? "–" : <Delta wert={m.guvPrognose} nk={1} suffix="C" schwelle={0.05} />}</strong>
         </div>
         <div
@@ -1038,8 +1038,11 @@ function GuvAnsicht({ m, salaryFactorOutlook }: { m: FinanzSeiteModell; salaryFa
         style={{ "--cols": cols } as CSSProperties}
         data-bc-tip={buildOperatingGuvHoverText({ totalIncome: f.totalIncome, totalExpenses: f.totalExpenses, transferNet: f.transfer?.net ?? null })}
       >
-        <span className="fin-nm">GuV der Saison</span>
-        <span className="fin-qu">Einnahmen {C(f.totalIncome)} − Ausgaben {C(f.totalExpenses)}</span>
+        <span className="fin-nm">GuV der ganzen Saison</span>
+        <span className="fin-qu">
+          Einnahmen {C(f.totalIncome)} − Ausgaben {C(f.totalExpenses)}
+          {m.jeSpieltag && Math.abs(m.jeSpieltagGebucht) > 0.04 ? ` · davon schon gebucht ${Cv(m.jeSpieltagGebucht)}, Rest ${Cv(f.guv - m.jeSpieltagGebucht)}` : ""}
+        </span>
         <span className="fin-bt bc-t"><Delta wert={f.guv} suffix="C" schwelle={0.05} /></span>
       </div>
       {apron ? (
@@ -1495,7 +1498,7 @@ export default function FinanzenModern({
     arena: ["Arena & Fans", "Tickets, Dauerkarten, Ausbau von Hand und Medaillen"],
     kredite: ["Kredite", "Was du schuldest, was ein neuer Kredit kostet, wie die Liga dasteht"],
   };
-  const spieltagText = m.spieltag <= 0 ? "VOR SPIELTAG 1" : `NACH SPIELTAG ${m.spieltag} VON ${m.spieltageGesamt}`;
+  const spieltagText = (m.spieltag <= 0 ? "vor Spieltag 1" : `nach Spieltag ${m.spieltag} von ${m.spieltageGesamt}${m.spieltagLaeuft != null ? ` · Tag ${m.spieltagLaeuft} läuft` : ""}`).toUpperCase();
 
   return (
     <div className="bc fin" data-testid="finanzen-modern">

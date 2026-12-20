@@ -300,7 +300,7 @@ function Detail({
             <TraitChips player={x.player} />
           </div>
           <div className="kpt-d-summe">
-            <b className="kpt-t">{vz(x.summe)}</b> Summe aller Wirkungen · Führung alt {x.fuehrungAlt.toFixed(1).replace(".", ",")}
+            <b className="kpt-t">{vz(x.summe)}</b> Summe aller Wirkungen (dieser Kandidat allein, ohne Vize) · Führung alt {x.fuehrungAlt.toFixed(1).replace(".", ",")}
             {x.fordertBinde ? <span className="kpt-fordert"> · fordert die Binde</span> : null}
           </div>
         </div>

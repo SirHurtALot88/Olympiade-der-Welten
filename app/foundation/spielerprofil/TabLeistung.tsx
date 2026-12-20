@@ -27,7 +27,7 @@ export function TabLeistung({ data, modell }: { data: PlayerDetailDrawerData; mo
             <br />
             {raenge?.ppGesamtLigaRang != null ? (
               <>
-                Rang <b>#{raenge.ppGesamtLigaRang}</b> von {raenge.ppGesamtLigaVon} {raenge.ligaAktiv ? `in der ${raenge.ligaName === "liga2" ? "Liga 2" : "Liga 1"}` : "unter allen Aktiven"}
+                Rang <b>#{raenge.ppGesamtLigaRang}</b> von {raenge.ppGesamtLigaVon} mit Einsatz {raenge.ligaAktiv ? `in der ${raenge.ligaName === "liga2" ? "Liga 2" : "Liga 1"}` : "unter allen Aktiven"}
               </>
             ) : (
               "noch ohne Rang"

@@ -12,6 +12,7 @@
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { erwarteteSpieltagBuchung } from "@/lib/finance/finanzen-je-spieltag-erwartung";
+import { spieltagStand } from "@/lib/season/spieltag-stand";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { erwartungJeHeimspiel } from "@/lib/arena/arena-guv";
 import { heimSpieltage } from "@/lib/arena/arena-stand";
@@ -53,6 +54,8 @@ export type FinanzSeiteModell = {
   saisonId: string;
   saisonNummer: number;
   spieltag: number;
+  /** Der Tag, der gerade laeuft (abgeschlossene Tage stehen in `spieltag`); null nach gewertetem Tag oder am Saisonende. */
+  spieltagLaeuft: number | null;
   spieltageGesamt: number;
   kasse: number;
   gehaltSaison: number;
@@ -120,7 +123,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const kasse = team?.cash ?? 0;
   const saisonId = gameState.season.id;
   const gesamt = Math.max(1, gameState.season.totalMatchdays ?? gameState.season.matchdayIds?.length ?? 20);
-  const aktuell = Math.max(0, Math.min(gesamt, (gameState.season.currentMatchday ?? 1) - (gameState.matchdayState?.status === "resolved" ? 0 : 1)));
+  const tagStand = spieltagStand(gameState);
+  const aktuell = tagStand.abgeschlossen;
   const kontoauszug = buildTeamKontoauszug(gameState, teamId, saisonId);
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   const f = finanzen.status === "ready" ? finanzen.team : null;
@@ -251,6 +255,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     saisonId,
     saisonNummer: saisonNummer(saisonId),
     spieltag: aktuell,
+    spieltagLaeuft: tagStand.laeuft,
     spieltageGesamt: gesamt,
     kasse: r2(kasse),
     gehaltSaison: r2(gehaltSaison),
