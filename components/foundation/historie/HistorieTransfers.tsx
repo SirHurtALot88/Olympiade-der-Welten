@@ -252,7 +252,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
   const bandEin = voll ? voll.eigeneEin : eigeneEin;
   const bandItems = kaderaufbauAnsicht
     ? [
-        { label: "Picks", wert: kaderaufbauPicks },
+        { label: "Käufe", wert: kaderaufbauPicks },
         { label: "Summe", wert: fmtC(kennzahlenSicht ? kennzahlenSicht.pickSumme : kaderaufbauAlle.filter((z) => z.type === "buy").reduce((s, z) => s + z.fee, 0), 0), klein: "C" },
         { label: "Dein Team · Ausgaben", wert: fmtC(voll ? voll.eigeneAusKaderaufbau : eigeneAus), klein: "C" },
         { label: "Transferbilanz", wert: "—" },
@@ -375,7 +375,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
               <span className="n">
                 <span>{b.teamName}</span>
                 <small>
-                  {b.deals} {kaderaufbauAnsicht ? "Picks" : "Deals"}
+                  {b.deals} {kaderaufbauAnsicht ? "Käufe" : "Deals"}
                   {kaderaufbauAnsicht ? "" : ` · ${b.kaeufe} K / ${b.verkaeufe} V`}
                 </small>
               </span>
@@ -480,7 +480,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
             <span aria-hidden="true">⚖</span>
             <span>
               <b>Das ist kein Transfer.</b> Jedes Team baut vor Saison 1 seinen Kader aus dem Startbudget. Diese Käufe zählen in keine
-              Transferbilanz; für Saison 1 steht dort überall „—“. Das erste Transferfenster ist das vor Saison 2. Pick-Nummer und Runde
+              Transferbilanz; für Saison 1 steht dort überall „—“. Das erste Transferfenster ist das vor Saison 2. Nummer der Wahl und Runde
               speichert der Draft nicht, deshalb steht die Liste nach Team gruppiert.
             </span>
           </div>
@@ -548,7 +548,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
                         <div className="trenner">
                           {namenNachId.get(teamId) ?? z.toTeamName ?? z.fromTeamName ?? teamId}
                           <span>
-                            {b?.kaeufe ?? 0} Picks · {fmtC(b?.aus ?? 0)} C
+                            {b?.kaeufe ?? 0} Käufe · {fmtC(b?.aus ?? 0)} C
                           </span>
                         </div>
                       ) : null}
@@ -638,7 +638,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
         {kaderaufbauAnsicht ? (
           <section className="pan fix">
             <div className="pk">
-              <h2>Teuerste Picks</h2>
+              <h2>Teuerste Käufe</h2>
             </div>
             <div className="pb" style={{ paddingTop: ".3rem", paddingBottom: ".3rem" }}>
               {[...zeilen]
@@ -697,7 +697,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
         )}
         <section className="pan">
           <div className="pk">
-            <h2>{kaderaufbauAnsicht ? "Pick im Blick" : "Deal im Blick"}</h2>
+            <h2>{kaderaufbauAnsicht ? "Kauf im Blick" : "Deal im Blick"}</h2>
             {blick ? <small>{zeitText(blick)} · {saisonAnzeige(blick.seasonLabel)}</small> : null}
             <span className="sp" />
             {blickArt && !kaderaufbauAnsicht ? <span className={`tg ${blickArt[1]}`}>{blickArt[0]}</span> : null}

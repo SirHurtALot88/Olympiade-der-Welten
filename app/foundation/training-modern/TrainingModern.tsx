@@ -286,11 +286,11 @@ function LegendeKnopf() {
   );
 }
 
-/** Kurzmarke eines gebremsten Attributs im Wegbalken: „voll" am Maximum, „Limit", „eng" oder „Achse". */
+/** Kurzmarke eines gebremsten Attributs im Wegbalken: „voll" am Maximum, „Limit", „knapp" oder „Achse". */
 const BREMSE_MARKE: Record<NonNullable<TransparenzAttribut["grund"]>, string> = {
   maximum: "voll",
   limit: "Limit",
-  eng: "eng",
+  eng: "knapp",
   achse: "Achse",
 };
 
