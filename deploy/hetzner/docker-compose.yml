@@ -388,6 +388,10 @@ services:
       OLY_ABLOESE_MODELL: ${OLY_ABLOESE_MODELL:-}
       # transferliste-regel (lib/resolve/transferliste-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TRANSFERLISTE: ${OLY_TRANSFERLISTE:-}
+      # kaeufer-gebot (lib/resolve/kaeufer-gebot.ts, KB1a, KI-Gebote auf Spieler fremder Teams): leer = alt (Standard); "neu" wirkt nur zusammen mit OLY_VERHANDLUNG=neu.
+      OLY_KAEUFER_GEBOT: ${OLY_KAEUFER_GEBOT:-}
+      # spielervermittler (lib/resolve/spielervermittler.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_SPIELERVERMITTLER: ${OLY_SPIELERVERMITTLER:-}
       # handgeld-regel (lib/resolve/handgeld-regel.ts): leer/"alt" = kein Handgeld (Standard), "neu" = Handgeld und Wunschlaufzeit je Staerke (nur mit OLY_VERHANDLUNG=neu).
       OLY_HANDGELD: ${OLY_HANDGELD:-}
       # kaeufer-gebot (lib/resolve/kaeufer-gebot.ts, KB1a, KI-Gebote auf Spieler fremder Teams): leer = alt (Standard); "neu" wirkt nur zusammen mit OLY_VERHANDLUNG=neu.
@@ -406,12 +410,26 @@ services:
       OLY_VERLAENGERUNG_LEISTUNG: ${OLY_VERLAENGERUNG_LEISTUNG:-neu}
       # handgeld-regel (lib/resolve/handgeld-regel.ts): leer = neu (Standard seit 19.12., Handgeld und Wunschlaufzeit je Staerke, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg (kein Handgeld).
       OLY_HANDGELD: ${OLY_HANDGELD:-neu}
+      # gehalts-modell (lib/resolve/gehalts-modell.ts, G1/G2, Forderung aus der Lage des Spielers): leer = lage (Standard seit 19.12., bisher nur Anzeige im Spielerprofil), "alt" = Rueckweg; wirkt nur zusammen mit OLY_VERHANDLUNG=neu; "alt-sofort" = Notbremse.
+      OLY_GEHALTSMODELL: ${OLY_GEHALTSMODELL:-lage}
       # schatten-welt (lib/resolve/schatten-welt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCHATTEN_WELT: ${OLY_SCHATTEN_WELT:-}
+      # auslands-angebote (lib/resolve/auslands-angebote.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_AUSLANDS_ANGEBOTE: ${OLY_AUSLANDS_ANGEBOTE:-}
       # scout-trupp (lib/resolve/scout-trupp.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCOUT_TRUPP: ${OLY_SCOUT_TRUPP:-}
+      # transfer-wechsel (lib/resolve/transfer-wechsel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TRANSFER_WECHSEL: ${OLY_TRANSFER_WECHSEL:-}
       # alter-regel (lib/resolve/alter-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ALTER: ${OLY_ALTER:-}
+      # transfer-immer (lib/resolve/transfer-immer.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TRANSFER_IMMER: ${OLY_TRANSFER_IMMER:-}
+      # ki-vormerken (lib/resolve/ki-vormerken.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_VORMERKEN: ${OLY_KI_VORMERKEN:-}
+      # kaeufer-verfuegbarkeit (lib/resolve/kaeufer-verfuegbarkeit.ts, KB1b, Verfuegbarkeit/Ersatz-Deckel/Gelegenheitskauf/Abgabedruck der KI-Gebote): leer = neu (Standard seit 19.12.), "alt" = Rueckweg; "neu" wirkt nur zusammen mit OLY_KAEUFER_GEBOT=neu und OLY_VERHANDLUNG=neu.
+      OLY_KAEUFER_VERFUEGBARKEIT: ${OLY_KAEUFER_VERFUEGBARKEIT:-neu}
+      # abloese-bracket (lib/resolve/abloese-bracket.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ABLOESE_BRACKET: ${OLY_ABLOESE_BRACKET:-}
       # schatten-handschrift (lib/resolve/schatten-handschrift.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCHATTEN_HANDSCHRIFT: ${OLY_SCHATTEN_HANDSCHRIFT:-}
     volumes:

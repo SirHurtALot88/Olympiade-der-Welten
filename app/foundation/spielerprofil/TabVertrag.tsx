@@ -11,6 +11,7 @@ import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { Tafel, geld, zahl } from "./bausteine";
 import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
+import { GehaltAusLage } from "./GehaltAusLage";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 
 export type VertragsAktionen = {
@@ -115,6 +116,7 @@ export function TabVertrag({
             {geld(data.normalSalary, 1)} <small>{geld(gehaltJeSpieltag(data.normalSalary), 2)} je Spieltag</small>
           </strong>
         </div>
+        <GehaltAusLage lage={modell.gehaltsLage} gehalt={data.salary} />
         <span className="spr-gk">Staffel je Saison</span>
         <div className="spr-staffel">
           {staffel.map((jahr) => (

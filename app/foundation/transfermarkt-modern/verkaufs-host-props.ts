@@ -28,6 +28,15 @@ export type FoundationMarketSellShellHostProps = {
   >;
   closeMarketSellModal: () => void;
   confirmTransfermarktSell: () => void | Promise<void>;
+  /** Stempel `transferImmer`: Verkauf ausserhalb des Fensters vormerken bzw. die Vormerkung zuruecknehmen. */
+  vormerkenTransfer?: (input: {
+    art: "verkauf" | "verlaengerung";
+    teamId: string;
+    activePlayerId: string;
+    playerName: string;
+    aktion?: "vormerken" | "zuruecknehmen";
+    laufzeit?: number;
+  }) => void | Promise<void>;
   /** Lädt die Verkaufsvorschau erneut (Fehlerzustand: konkreter nächster Schritt). */
   retryMarketSellPreview?: () => void;
 };

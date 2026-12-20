@@ -9,6 +9,8 @@ import { pflichtKaderFuer, resolveVorstandFreigabe } from "@/lib/finance/vorstan
 import type { TransfermarktSellPreviewSubject, TransfermarktSellSummary, UseMarketSellDerivationsInput } from "@/lib/foundation/tabs/use-market-sell-derivations";
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
+import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
+import { naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
 
 import LeistungsSpalte from "./LeistungsSpalte";
 import { betragC, de } from "./tm-format";
@@ -37,6 +39,8 @@ export type VerkaufsTischProps = {
   onRiskAcknowledgedChange: (wert: boolean) => void;
   onSchliessen: () => void;
   onVerkaufen: () => void | Promise<void>;
+  /** Stempel `transferImmer`: ist kein Fenster offen, wird vorgemerkt (oder die Vormerkung zurueckgenommen) statt gesperrt. */
+  onVormerken?: (input: { art: "verkauf"; teamId: string; activePlayerId: string; playerName: string; aktion?: "vormerken" | "zuruecknehmen" }) => void | Promise<void>;
   onNeuLaden?: () => void;
 };
 
@@ -68,7 +72,13 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
   const ackNoetig =
     coaching != null && (coaching.boardReaction.requiresStrongAcknowledgment || (coaching.gmSoftBlockStarSell && (coaching.keepIntentScore ?? 0) >= 55));
   const kannVerkaufen = !props.readOnly && Boolean(preview?.canSell) && !props.busy && (!ackNoetig || props.riskAcknowledged);
-  const sperrText = props.readOnly
+  // TRANSFERS IMMER: kein Fenster offen heisst vormerken, nicht gesperrt. Kein Sofortverkauf, kein Abschlag (Chris 18.12.).
+  const vormerkModus = Boolean(props.onVormerken) && !props.readOnly && transferImmerAktiv(gameState) && !isTransferSellPhaseOpen(gameState);
+  const vormerkFenster = VORMERK_FENSTER_ZU[naechstesVerkaufsFenster(gameState)];
+  const vorgemerkt = (gameState.seasonState.verkaufVormerkungen ?? []).some((v) => v.teamId === teamId && v.activePlayerId === subject.activePlayerId);
+  const sperrText = vormerkModus
+    ? null
+    : props.readOnly
     ? "Dieses Team ist nur zum Ansehen freigegeben."
     : sperren[0] ?? (ackNoetig && !props.riskAcknowledged ? "Bitte die Board-Warnung bestätigen." : null);
 
@@ -77,7 +87,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
       <div className="schleier" role="dialog" aria-modal="true" aria-label="Verkaufsfenster" data-testid="tm-verkaufs-tisch">
         <div className="dlg kurz">
           <div className="dk">
-            <em>Verkauf</em>
+            <em>{vormerkModus ? "Verkauf vormerken" : "Verkauf"}</em>
             <h2>{subject.playerName}</h2>
             <span className="sp" />
             <div className="schritte">
@@ -94,7 +104,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
             {/* Verkauf jetzt */}
             <div>
               <div className="dsp">
-                <h4>Verkauf jetzt</h4>
+                <h4>{vormerkModus ? `Verkauf ${vormerkFenster}` : "Verkauf jetzt"}</h4>
                 {props.busy && !preview ? <div className="hin">Vorschau lädt …</div> : null}
                 {!preview && !props.busy && props.error ? (
                   <div className="hin w" data-testid="tm-verkauf-fehler">
@@ -112,7 +122,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                     </div>
                     <h4>Angebot</h4>
                     <div className="gz" data-testid="tm-verkauf-angebot">
-                      <span>Markt · Sofortverkauf<small title={SAISON_MW_ERKLAERUNG}> Faktor {preview.saleFactor != null ? de(preview.saleFactor, 2) : "—"} auf Saison-MW</small></span>
+                      <span>{vormerkModus ? "Markt · Schätzung von heute" : "Markt · Sofortverkauf"}<small title={SAISON_MW_ERKLAERUNG}> Faktor {preview.saleFactor != null ? de(preview.saleFactor, 2) : "—"} auf Saison-MW</small></span>
                       <b className="t">{betragC(preis)}</b>
                     </div>
                   </>
@@ -131,13 +141,34 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                     ) : null}
                   </div>
                 ) : null}
+                {vormerkModus ? (
+                  <div className="hin a" data-testid="tm-verkauf-vormerk-hinweis">
+                    <b>{vorgemerkt ? `Vorgemerkt: Verkauf ${vormerkFenster}.` : "Gerade ist kein Transferfenster offen."}</b>{" "}
+                    {`${subject.playerName} bleibt im Kader, spielt weiter und wird weiter bezahlt. Er geht ${vormerkFenster} zum Wert, den er DANN hat, ohne Abschlag.`}
+                    Bis dahin lässt sich das zurücknehmen.
+                  </div>
+                ) : null}
                 {sperrText && preview ? <div className="hin w" data-testid="tm-verkauf-sperre">{sperrText}</div> : null}
                 <div className="dfuss">
                   <button type="button" className="knopf" onClick={props.onSchliessen} disabled={beschaeftigt}>Abbrechen</button>
                   <span className="sp" />
-                  <button type="button" className={`knopf haupt ${kannVerkaufen ? "" : "zu"}`} disabled={!kannVerkaufen} onClick={() => void props.onVerkaufen()} data-testid="tm-verkaufen">
-                    {preis != null ? `Für ${de(preis, 1)} C verkaufen` : "Verkaufen"}
-                  </button>
+                  {vormerkModus ? (
+                    <button
+                      type="button"
+                      className="knopf haupt"
+                      disabled={props.busy}
+                      onClick={() =>
+                        void props.onVormerken?.({ art: "verkauf", teamId, activePlayerId: subject.activePlayerId, playerName: subject.playerName, aktion: vorgemerkt ? "zuruecknehmen" : "vormerken" })
+                      }
+                      data-testid={vorgemerkt ? "tm-vormerken-zurueck" : "tm-vormerken"}
+                    >
+                      {vorgemerkt ? "Vormerkung zurücknehmen" : `${vormerkFenster[0].toUpperCase()}${vormerkFenster.slice(1)} vormerken`}
+                    </button>
+                  ) : (
+                    <button type="button" className={`knopf haupt ${kannVerkaufen ? "" : "zu"}`} disabled={!kannVerkaufen} onClick={() => void props.onVerkaufen()} data-testid="tm-verkaufen">
+                      {preis != null ? `Für ${de(preis, 1)} C verkaufen` : "Verkaufen"}
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

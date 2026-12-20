@@ -18,7 +18,7 @@ export function transferMitteAktiv(gameState: GameState): boolean {
 
 /** Der letzte Spieltag der ersten Saisonhaelfte (Anzahl der Spieltage durch zwei, abgerundet); `null` bei zu kurzer Saison. */
 export function mittelSpieltagNummer(gameState: Pick<GameState, "season">): number | null {
-  const anzahl = gameState.season.matchdayIds?.length ?? 0;
+  const anzahl = gameState.season?.matchdayIds?.length ?? 0;
   if (anzahl < 4) return null;
   return Math.floor(anzahl / 2);
 }
