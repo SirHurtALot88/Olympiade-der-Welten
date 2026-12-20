@@ -48,6 +48,7 @@ import { vorstandBaufreigabeNotbremse } from "@/lib/resolve/vorstand-baufreigabe
 import { spieltagBuchungenNochOffen, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { projectSalaryAtPlannerTarget } from "@/lib/ai/salary-projection";
 import { berechneKiRuecklage, KI_RUECKLAGE_GEHALTS_FAKTOR } from "@/lib/finance/ki-ruecklage";
+import { notReserveAktivFuer, notReserveRuecklageFaktorFuer } from "@/lib/resolve/not-reserve";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
@@ -84,6 +85,22 @@ export const VORSTAND_STUFEN: ReadonlyArray<{ stufe: VorstandStufe; abVertrauen:
   { stufe: "sparauflage", abVertrauen: -Infinity, anteil: 0.5 },
 ];
 
+/**
+ * Stempel `notReserve` (Chris, 20.12.): bei normalem Vertrauen ist alles über der kleinen Notreserve frei. 100 % ab Vertrauen 5, dann 90 / 80 / 70 % unter
+ * 5 / 3 / 1,5; die 50 % entfallen. Gleiche Stufennamen, eine Zeile weniger (die unterste heißt „Knapp“).
+ */
+export const VORSTAND_STUFEN_NEU: ReadonlyArray<{ stufe: VorstandStufe; abVertrauen: number; anteil: number }> = [
+  { stufe: "hoch", abVertrauen: 5, anteil: 1.0 },
+  { stufe: "standard", abVertrauen: 3, anteil: 0.9 },
+  { stufe: "niedrig", abVertrauen: 1.5, anteil: 0.8 },
+  { stufe: "knapp", abVertrauen: -Infinity, anteil: 0.7 },
+];
+
+/** Die Stufenleiter, die für diesen Spielstand gilt (Stempel `notReserve`). Anzeige und Buchung lesen dieselbe Tabelle. */
+export function vorstandStufenFuer(gameState: Parameters<typeof notReserveAktivFuer>[0]): ReadonlyArray<{ stufe: VorstandStufe; abVertrauen: number; anteil: number }> {
+  return notReserveAktivFuer(gameState) ? VORSTAND_STUFEN_NEU : VORSTAND_STUFEN;
+}
+
 /** A/B-Schalter: `OLY_VORSTAND_BUDGET=0` schaltet die Freigabe aus (Anteil immer 100 %). */
 export function istVorstandBudgetfreigabeAktiv(): boolean {
   return process.env.OLY_VORSTAND_BUDGET !== "0";
@@ -116,11 +133,12 @@ export function startVertrauenAusIdentitaet(gameState: GameState, teamId: string
 }
 
 /** Stufe und Anteil zu einem Vertrauenswert (reine Funktion). */
-export function stufeFuerVertrauen(vertrauen: number): { stufe: VorstandStufe; anteil: number } {
-  for (const s of VORSTAND_STUFEN) {
+export function stufeFuerVertrauen(vertrauen: number, stufen: ReadonlyArray<{ stufe: VorstandStufe; abVertrauen: number; anteil: number }> = VORSTAND_STUFEN): { stufe: VorstandStufe; anteil: number } {
+  for (const s of stufen) {
     if (vertrauen >= s.abVertrauen) return { stufe: s.stufe, anteil: s.anteil };
   }
-  return { stufe: "sparauflage", anteil: VORSTAND_STUFEN[VORSTAND_STUFEN.length - 1]!.anteil };
+  const letzte = stufen[stufen.length - 1]!;
+  return { stufe: letzte.stufe, anteil: letzte.anteil };
 }
 
 /**
@@ -134,7 +152,8 @@ export const S1_QUOTE_UNTERGRENZE = 0.8;
 export function resolveVorstandFreigabe(gameState: GameState, teamId: string): VorstandFreigabe {
   const f = resolveVorstandFreigabeRoh(gameState, teamId);
   if ((saisonNummer(gameState) ?? 1) <= 1 && f.grund === "vertrauen" && f.anteil < S1_QUOTE_UNTERGRENZE - 1e-9) {
-    return { ...f, anteil: S1_QUOTE_UNTERGRENZE, stufe: "niedrig" };
+    const stufeS1 = vorstandStufenFuer(gameState).find((x) => Math.abs(x.anteil - S1_QUOTE_UNTERGRENZE) < 1e-9)?.stufe ?? "niedrig";
+    return { ...f, anteil: S1_QUOTE_UNTERGRENZE, stufe: stufeS1 };
   }
   return f;
 }
@@ -164,25 +183,26 @@ function resolveVorstandFreigabeRoh(gameState: GameState, teamId: string): Vorst
       (o) => o.teamId === teamId && o.seasonId === gameState.season?.id && o.objectiveId === "vorstand-ruecklage-angezapft",
     );
   const wert = gespeichert + (kostenImWert ? zustand!.vertrauensKosten ?? 0 : 0);
-  const { stufe, anteil } = stufeFuerVertrauen(wert);
+  const stufenTabelle = vorstandStufenFuer(gameState);
+  const { stufe, anteil } = stufeFuerVertrauen(wert, stufenTabelle);
   // BUDGET-HEBEL (13.12.): Schritte −2 … +2 auf der Leiter 50/70/80/90/100/110 %. Ersetzt unter der Regel „Bescheiden“/„Ehrgeizig“ (je eine Stufe).
   if (zustand && zustand.seasonId === gameState.season?.id && (zustand.quoteSchritte ?? 0) !== 0 && !budgetHebelNotbremse()) {
     const i0 = QUOTEN_LEITER.findIndex((x) => Math.abs(x - anteil) < 1e-9);
     const i = Math.max(0, Math.min(QUOTEN_LEITER.length - 1, (i0 < 0 ? QUOTEN_LEITER.length - 2 : i0) + (zustand.quoteSchritte ?? 0)));
     const q = QUOTEN_LEITER[i]!;
-    const neueStufe = VORSTAND_STUFEN.find((x) => Math.abs(x.anteil - Math.min(1, q)) < 1e-9)?.stufe ?? stufe;
+    const neueStufe = stufenTabelle.find((x) => Math.abs(x.anteil - Math.min(1, q)) < 1e-9)?.stufe ?? stufe;
     return { teamId, stufe: neueStufe, anteil: q, vertrauen: wert, grund: "vertrauen" };
   }
   // Budget-Gespraech (23.11): Ambition „Bescheiden“ senkt die Quote um eine Stufe.
   if (zustand && zustand.seasonId === gameState.season?.id && (zustand.stufenSenkung ?? 0) > 0) {
     const tiefer = vorherigeQuote(anteil);
-    const neueStufe = VORSTAND_STUFEN.find((x) => Math.abs(x.anteil - tiefer) < 1e-9)?.stufe ?? stufe;
+    const neueStufe = stufenTabelle.find((x) => Math.abs(x.anteil - tiefer) < 1e-9)?.stufe ?? stufe;
     return { teamId, stufe: neueStufe, anteil: tiefer, vertrauen: wert, grund: "vertrauen" };
   }
   // Vorstandsgespraech (Office 21.11): „Freigabe anheben" gilt fuer die Saison und hebt die Quote um eine Stufe.
   if (zustand && zustand.seasonId === gameState.season?.id && (zustand.stufenAnhebung ?? 0) > 0) {
     const hoeher = naechsteQuote(anteil);
-    const neueStufe = VORSTAND_STUFEN.find((x) => Math.abs(x.anteil - hoeher) < 1e-9)?.stufe ?? stufe;
+    const neueStufe = stufenTabelle.find((x) => Math.abs(x.anteil - hoeher) < 1e-9)?.stufe ?? stufe;
     return { teamId, stufe: neueStufe, anteil: hoeher, vertrauen: wert, grund: "vertrauen" };
   }
   return { teamId, stufe, anteil, vertrauen: wert, grund: "vertrauen" };
@@ -316,6 +336,8 @@ export type VorstandBudgetStand = {
   anteil: number;
   /** Wirksame Transfer-Quote (nach Lockerung bzw. „Alles auf eine Karte“). */
   wirksamerAnteil: number;
+  /** Anteil der Verkaufserlöse, der im Fenster frei ist (1, mit Stempel `notReserve` 0,9). Anzeige und Buchung lesen dieselbe Zahl. */
+  erloesFrei: number;
   /** Vertrauen, mit dem gerechnet wird (gespeichert + noch nicht wirksame Anzapf-Kosten), oder null. */
   vertrauen: number | null;
   /** Kurzformen des Investitionstopfs (Transfermarkt und Spielerprofil). */
@@ -489,7 +511,7 @@ export function schaetzeFreigabeNaechsteSaison(
   const naechste = (saisonNummer(gameState) ?? 1) + 1;
   const gespeichert = gameState.seasonState.boardConfidence?.[teamId]?.value;
   const vertrauenRoh = optionen.vertrauen !== undefined ? optionen.vertrauen : typeof gespeichert === "number" && Number.isFinite(gespeichert) ? gespeichert : null;
-  const { stufe, anteil } = vertrauenRoh == null || !istVorstandBudgetfreigabeAktiv() ? { stufe: "hoch" as VorstandStufe, anteil: 1 } : stufeFuerVertrauen(vertrauenRoh);
+  const { stufe, anteil } = vertrauenRoh == null || !istVorstandBudgetfreigabeAktiv() ? { stufe: "hoch" as VorstandStufe, anteil: 1 } : stufeFuerVertrauen(vertrauenRoh, vorstandStufenFuer(gameState));
   const team = gameState.teams.find((t) => t.teamId === teamId);
   const kasse = optionen.kasse ?? team?.cash ?? 0;
   const identity = gameState.teamIdentities?.find((i) => i.teamId === teamId);
@@ -506,9 +528,10 @@ export function schaetzeFreigabeNaechsteSaison(
   const basis = Math.max(erwarteterSponsorFuerPlanung(gameState, teamId), zielgehalt);
   const gehaltsQuote = anteil >= 1 ? 1 : Math.max(GEHALTS_QUOTE_UNTERGRENZE, anteil);
   const gehaltBudget = gehaltsQuote * basis;
-  const erg = berechneKiRuecklage({ finances: identity?.finances, budget: Math.max(0, kasse) + kaderWert, zielgehalt, saison: naechste });
+  const erg = berechneKiRuecklage({ finances: identity?.finances, budget: Math.max(0, kasse) + kaderWert, zielgehalt, saison: naechste, faktor: notReserveRuecklageFaktorFuer(gameState) });
   const ruecklage = erg.ruecklage * (naechste === 2 ? RUECKLAGE_ERSTES_FENSTER : 1);
-  const gehaltspuffer = Math.max(0, KI_RUECKLAGE_GEHALTS_FAKTOR * gehaltBudget - ruecklage);
+  // Stempel notReserve: kein eigener Gehaltspuffer mehr, die kleine Notreserve ist die ganze Sperre.
+  const gehaltspuffer = notReserveAktivFuer(gameState) ? 0 : Math.max(0, KI_RUECKLAGE_GEHALTS_FAKTOR * gehaltBudget - ruecklage);
   const ausgebbarTransfer = anteil * Math.max(0, Math.max(0, kasse) - ruecklage - gehaltspuffer);
   return { saisonNummer: naechste, vertrauen: vertrauenRoh, stufe, anteil, ruecklage: r2(ruecklage), gehaltspuffer: r2(gehaltspuffer), kasse: r2(kasse), ausgebbarTransfer: r2(ausgebbarTransfer), gehaltBudget: r2(gehaltBudget) };
 }
@@ -602,6 +625,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
     budget: Math.max(0, anfangskasse) + kaderWert,
     zielgehalt,
     saison: saisonNr,
+    faktor: notReserveRuecklageFaktorFuer(gameState),
   });
   const gedeckelt = istVorstandBudgetfreigabeAktiv() && (saisonNr >= 2 || toepfeAbSaison1(gameState));
   // Erstes Fenster (Saison 2): nur die halbe Ruecklage. In Saison 1 hat niemand eine gehalten (halbe Draft-Ruecklage, Chris 18.11.),
@@ -615,7 +639,8 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const uebergang = hebelRuecklage != null ? hebelRuecklage : saisonNr <= 2 && !ruecklageVoll ? RUECKLAGE_ERSTES_FENSTER : 1;
   const ruecklageZiel = gedeckelt ? ruecklageErg.ruecklage * uebergang : 0;
   const s1Faktor = hebelRuecklage != null ? Math.max(saisonNr <= 1 ? 0.5 : 1, hebelRuecklage) : saisonNr <= 1 && !ruecklageVoll ? 0.5 : 1;
-  const gehaltspuffer = gedeckelt ? Math.max(0, KI_RUECKLAGE_GEHALTS_FAKTOR * s1Faktor * gehaltBudget0 - ruecklageZiel) : 0;
+  // Stempel notReserve: kein eigener Gehaltspuffer, die kleine Notreserve ist die ganze Sperre.
+  const gehaltspuffer = gedeckelt && !notReserveAktivFuer(gameState) ? Math.max(0, KI_RUECKLAGE_GEHALTS_FAKTOR * s1Faktor * gehaltBudget0 - ruecklageZiel) : 0;
 
   // Transfertopf.
   const q0 = freigabe.anteil;
@@ -626,12 +651,12 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // BUDGET-HEBEL: bei 110 % ist der Vorgriff ein Zehntel mehr aus der Ruecklage; die Kasse bleibt immer ueber 5 % (derselbe Boden wie „Alles“).
   const vorgriffBoden = Math.max(0, anfangskasse) * (1 - ALLES_PUFFER_ANTEIL);
   const gesamtBei = (q: number, verk: number) =>
-    (q > 1 + 1e-9 ? Math.min(q * (verfuegbar + angezapft), Math.max(verfuegbar + angezapft, vorgriffBoden)) : q * (verfuegbar + angezapft)) + verkaufserloeseFreiAnteil(q) * verk;
+    (q > 1 + 1e-9 ? Math.min(q * (verfuegbar + angezapft), Math.max(verfuegbar + angezapft, vorgriffBoden)) : q * (verfuegbar + angezapft)) + verkaufserloeseFreiAnteil(q, gameState) * verk;
 
   // Lockerung nach Verkaeufen (Konzept 4): einbehaltener Anteil (1 - q) x Verkaufserloes >= X -> eine Stufe mehr.
   const puffer = q0 < 1 ? (LOCKERUNG_PUFFER_ANTEIL[q0] ?? 0) * basis : 0;
-  const einbehalten = (1 - verkaufserloeseFreiAnteil(q0)) * verkaeufe;
-  const schwelle = q0 < 1 && puffer > 0 && verkaufserloeseFreiAnteil(q0) < 1 ? puffer / (1 - q0) : 0;
+  const einbehalten = (1 - verkaufserloeseFreiAnteil(q0, gameState)) * verkaeufe;
+  const schwelle = q0 < 1 && puffer > 0 && verkaufserloeseFreiAnteil(q0, gameState) < 1 ? puffer / (1 - q0) : 0;
   const rosterCount = gameState.rosters.filter((r) => r.teamId === teamId).length;
   const pflichtkredit = (gameState.seasonState?.loans ?? []).some(
     (l) => l.borrowerTeamId === teamId && l.status === "active" && l.originatedSeasonId === seasonId,
@@ -641,7 +666,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   else if (alle) lockerungSperre = "„Alles auf eine Karte“ ist aktiv.";
   else if ((zustand.stufenAnhebung ?? 0) > 0) lockerungSperre = "Die Freigabe wurde im Gespräch angehoben: eine Lockerung durch Verkäufe stapelt sich nicht darauf (es gilt die höhere der beiden).";
   else if (q0 >= 1) lockerungSperre = "Schon voll freigegeben.";
-  else if (verkaufserloeseFreiAnteil(q0) >= 1) lockerungSperre = "Im gemeinsamen Fenster sind Verkaufserlöse zu 100 % frei.";
+  else if (verkaufserloeseFreiAnteil(q0, gameState) >= 1) lockerungSperre = "Im gemeinsamen Fenster sind Verkaufserlöse zu 100 % frei.";
   else if (cash < 0) lockerungSperre = "Keine Lockerung bei Kasse im Minus.";
   else if (pflichtkredit) lockerungSperre = "Keine Lockerung mit laufendem Kredit dieses Fensters.";
   else if (rosterCount < pflichtKaderFuer(gameState)) lockerungSperre = "Der Kader muss über dem Minimum bleiben.";
@@ -749,7 +774,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const gebunden = bindAnteil > 0 ? r2(bindAnteil * Math.max(0, transferGesamt - verkaeufe)) : 0;
   const gebundenOffen = Math.max(0, gebunden - Math.max(0, gebaeude - bauVerbaut));
   const freiAbloese = Math.max(0, transferFrei - gebundenOffen);
-  const vorgriff = gedeckelt && !alle && q0 > 1 + 1e-9 ? Math.max(0, Math.min(transferGesamt - verkaeufe * verkaufserloeseFreiAnteil(q0) + umschicht - (verfuegbar + angezapft), ruecklageZiel + gehaltspuffer)) : 0;
+  const vorgriff = gedeckelt && !alle && q0 > 1 + 1e-9 ? Math.max(0, Math.min(transferGesamt - verkaeufe * verkaufserloeseFreiAnteil(q0, gameState) + umschicht - (verfuegbar + angezapft), ruecklageZiel + gehaltspuffer)) : 0;
   const hebel: VorstandHebelStand = {
     vorgriff: r2(vorgriff),
     vorgriffGedeckelt: q0 > 1 + 1e-9 && gedeckelt && !alle && (verfuegbar + angezapft) * (q0 - 1) > vorgriff + 0.005,
@@ -815,6 +840,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
     stufe: freigabe.stufe,
     anteil: freigabe.anteil,
     wirksamerAnteil,
+    erloesFrei: verkaufserloeseFreiAnteil(q0, gameState),
     vertrauen: freigabe.vertrauen,
     freigegebenGesamt: r2(transferGesamt),
     ausgegeben: r2(ausgegebenTransfer),

@@ -970,7 +970,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           cash={cash}
           teamGehalt={teamGehalt}
           kaderMin={kaderMin}
-          freigabeQuote={null /* Verkaufserlöse sind im gemeinsamen Fenster zu 100 % frei (verkaufserloeseFreiAnteil, Server-Schalter): hier keine eigene Quote rechnen */}
+          freigabeQuote={null /* Verkaufserlöse sind im gemeinsamen Fenster je nach Stempel frei (verkaufserloeseFreiAnteil): hier keine eigene Quote rechnen */}
           darfVerwalten={darfVerwalten}
           kannVerkaufen={Boolean(darfVerwalten && (transferWindow?.canSell ?? true))}
           verkaufSperre={!darfVerwalten ? "Dieses Team ist nur zum Ansehen freigegeben." : !(transferWindow?.canSell ?? true) ? `Transferfenster: ${transferWindow?.phaseLabel ?? "geschlossen"}.` : null}

@@ -1,3 +1,5 @@
+// Altregel-Test: Notreserve (Stempel notReserve) ist hier bewusst aus; die neue Regel prüft tests/not-reserve-wirkung.test.ts.
+process.env.OLY_NOT_RESERVE = "alt";
 import { describe, expect, it, vi } from "vitest";
 
 // W3: die KI fragt vor jedem `shouldBorrow: true` die gemeinsame Sperre; der Spion ruft standardmaessig die echte Pruefung.

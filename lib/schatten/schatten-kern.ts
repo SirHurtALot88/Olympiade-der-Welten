@@ -67,6 +67,7 @@ import {
   ZINS,
 } from "./schatten-parameter";
 import { bucheKonto, kontoSaison } from "./kontobuch";
+import { APRON_LINE_1_MEDIAN_FACTOR_NEU, APRON_LINE_1_MEDIAN_FACTOR_SCHARF, APRON_LINE_2_MEDIAN_FACTOR_NEU, APRON_LINE_2_MEDIAN_FACTOR_SCHARF, computeApronSettlement } from "@/lib/season/apron-service";
 import type { AuslandBuchungModus, GeldKreislaufModus, SchattenBremseModus } from "./schatten-parameter";
 import type { KontinentId, SchattenKontinentJahr, SchattenTeam, SchattenTeamStamm, SchattenVertrag, SchattenWeltDaten } from "./schatten-typen";
 
@@ -482,6 +483,10 @@ export function schattenJahresabschluss(input: {
   geldKreislauf?: GeldKreislaufModus;
   /** Stempel `schattenBremse`: "neu" = keine Top-6-Kappe (das Geld bremst), Zielkader 14/14/13/12, gute Spieler fruehzeitig verlaengern und sofort neu verpflichten. */
   bremse?: SchattenBremseModus;
+  /** Stempel `apronRegel`: "neu" = auch die Auslandsligen haben ihren Apron (Linien 1,05/1,20 x Median, je Liga eigener Topf). Ohne Angabe wie bisher keiner. */
+  apron?: "alt" | "neu";
+  /** Stempel `apronScharf` (nur mit `apron` = "neu"): Linien Median x 1,00/1,15 statt 1,05/1,20. */
+  apronScharf?: "alt" | "neu";
   /** Stempel `auslandNiveau`: weiches Zielband je Klub beim Nachfuellen, Aufruesten und bei guten Freien. Ohne Angabe die alte Rechnung. */
   niveau?: NiveauEingabe;
   /** Stempel `auslandBuchung`: "neu" = Sponsor-Topf als Einnahmen und Ersetzte werden verkauft statt in den Pool geworfen. Ohne Angabe die alte Rechnung. */
@@ -514,6 +519,38 @@ export function schattenJahresabschluss(input: {
     else pool.splice(stelle, 0, eintrag);
     freigesetzt += 1;
   };
+
+  // APRON IM AUSLAND (Stempel `apronRegel` "neu", Chris 20.12.): je Liga (Kontinent und Stufe) rechnet derselbe Apron wie bei uns (`computeApronSettlement`),
+  // Median der Jahresgehaelter, Linien 1,05/1,20, Saetze und Konjunkturhebel (Weltfaktor der Saison) wie im Spiel. Der Deckel hat im Ausland keinen Endrang, er
+  // nimmt 30 % der Einnahmen als Wertungsanteil (wie das Rechenmodell). Der Topf bleibt in der Liga (Umlauf). Vor der Saisonrechnung, damit die Gehaelter
+  // des Jahres zaehlen, die gleich gebucht werden.
+  if (input.apron === "neu") {
+    const gruppen = new Map<string, SchattenTeam[]>();
+    for (const t of teams) gruppen.set(`${t.k}-${t.liga}`, [...(gruppen.get(`${t.k}-${t.liga}`) ?? []), t]);
+    for (const schluessel of [...gruppen.keys()].sort()) {
+      const gruppe = gruppen.get(schluessel)!;
+      const gehaltVon = (t: SchattenTeam) => t.spieler.filter((v) => !input.besetzt.has(v.p) && input.mwVon(v.p) !== undefined).reduce((a, v) => a + v.g, 0);
+      const gehaelter = gruppe.map(gehaltVon).sort((a, b) => a - b);
+      if (gehaelter.length === 0) continue;
+      const mitte = Math.floor(gehaelter.length / 2);
+      const median = gehaelter.length % 2 ? gehaelter[mitte]! : (gehaelter[mitte - 1]! + gehaelter[mitte]!) / 2;
+      const erg = computeApronSettlement({
+        lines: input.apronScharf === "neu" ? { line1: median * APRON_LINE_1_MEDIAN_FACTOR_SCHARF, line2: median * APRON_LINE_2_MEDIAN_FACTOR_SCHARF } : { line1: median * APRON_LINE_1_MEDIAN_FACTOR_NEU, line2: median * APRON_LINE_2_MEDIAN_FACTOR_NEU },
+        salaryFactor: input.faktor,
+        teams: gruppe.map((t) => {
+          const stammT = stammVon.get(t.id);
+          return { teamId: t.id, salary: gehaltVon(t), rankShare: stammT ? 0.3 * einnahmenVon(stammT, input.faktor) : 0 };
+        }),
+      });
+      const konto = { gruppe: `apron:${input.saison}:${schluessel}` };
+      for (const zeile of erg.rows) {
+        const t = gruppe.find((x) => x.id === zeile.teamId)!;
+        bucheKonto(t.id, "apron_gezahlt", -zeile.abgabe, konto);
+        bucheKonto(t.id, "apron_erhalten", zeile.ausgleich, konto);
+        t.kasse = runde(t.kasse + zeile.nettoDelta);
+      }
+    }
+  }
 
   for (const team of teams) {
     const stamm = stammVon.get(team.id);
