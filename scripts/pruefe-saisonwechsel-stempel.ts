@@ -79,6 +79,7 @@ import { staffelStreckeFuer } from "@/lib/resolve/staffel-strecke";
 import { fechtenPlankeFuer } from "@/lib/resolve/fechten-planke";
 import { takeshiPoolFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
+import { tdmRollenAufstellungFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { kiDraftClaudeFuer } from "@/lib/resolve/ki-draft-claude";
 import { arenaStartFuer } from "@/lib/resolve/arena-start";
 import { startVertrauenFuer } from "@/lib/resolve/start-vertrauen";
@@ -117,6 +118,7 @@ import { dreiPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { zeitfahrenRundfahrtFuer } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteFuer } from "@/lib/resolve/strecken-abschnitte";
 import { zeitfahrenEtappenProfilFuer } from "@/lib/resolve/zeitfahren-etappen-profil";
+import { zeitfahrenEtappenLaengeFuer } from "@/lib/resolve/zeitfahren-etappen-laenge";
 import { zeitfahrenKontaktNaeheFuer } from "@/lib/resolve/zeitfahren-kontakt-naehe";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
@@ -299,6 +301,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("takeshiPool", "takeshiPool", takeshiPoolFuer(gs, md)),
     z("showcaseRegel", "showcaseRegel", showcaseRegelFuer(gs, md)),
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
+    z("tdmRollenAufstellung", "tdmRollenAufstellung", tdmRollenAufstellungFuer(gs, md)),
     z("kiDraftClaude", "kiDraftClaude", kiDraftClaudeFuer(gs, md)),
     z("transferMitte", "transferMitte", transferMitteFuer(gs, md)),
     z("verhandlungRegel", "verhandlungRegel", verhandlungRegelFuer(gs, md)),
@@ -363,6 +366,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("zeitfahrenRundfahrt", "zeitfahrenRundfahrt", zeitfahrenRundfahrtFuer(gs, md)),
     z("streckenAbschnitte", "streckenAbschnitte", streckenAbschnitteFuer(gs, md)),
     z("zeitfahrenEtappenProfil", "zeitfahrenEtappenProfil", zeitfahrenEtappenProfilFuer(gs, md)),
+    z("zeitfahrenEtappenLaenge", "zeitfahrenEtappenLaenge", zeitfahrenEtappenLaengeFuer(gs, md)),
     z("zeitfahrenKontaktNaehe", "zeitfahrenKontaktNaehe", zeitfahrenKontaktNaeheFuer(gs, md)),
     z("wertungsSkalen (pp/ergebnis/tagesanker)", "wertungsSkalen", `pp=${ppSkalaModus(gs, md)} ergebnis=${ergebnisSkalaVersionFuer(gs)} tagesanker=${ppTagesankerFuer(gs, md)}`),
     z("sponsorRegel", "sponsorRegel", sponsorRegelFuer(gs)),

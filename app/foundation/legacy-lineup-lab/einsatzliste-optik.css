@@ -856,13 +856,50 @@
 .elm .elm-feld__box[data-links="1"] .elm-geist b {
   font-weight: 700;
 }
-/* Viele Plätze je Seite (Zeitfahren, Staffel u. a.): Kachel zweizeilig und schmal, Name oben mit Auslassung, Klasse und Spanne darunter. */
+/* Bild der erwarteten Gegner (20.12.): Porträt wie bei den eigenen Karten, sonst Profilbild-Quelle, Figur oder Initialen (SpielerKreis). */
+.elm .elm-geist__por {
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.5em;
+  height: 2.5em;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 2px solid var(--bc-gast);
+  background: #111;
+  color: var(--bc-gast);
+  font-size: 1em;
+  font-weight: 700;
+}
+.elm .elm-geist__por img:not(.elm-kreis__fig) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.elm .elm-geist__txt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1px 5px;
+  min-width: 0;
+}
+/* Viele Plätze je Seite (Zeitfahren, Staffel u. a.): Kachel schmal wie bisher (Breite 8,6 em), das Bild steht oben mittig, darunter Name mit Auslassung, Klasse und Spanne. */
 .elm .elm-feld__box[data-links="1"] .elm-geist[data-schmal="1"] {
   max-width: 8.6em;
-  flex-wrap: wrap;
+  flex-direction: column;
   justify-content: center;
   padding: 4px 8px;
-  gap: 1px 6px;
+  gap: 3px;
+}
+.elm .elm-feld__box[data-links="1"] .elm-geist[data-schmal="1"] .elm-geist__por {
+  width: 2.4em;
+  height: 2.4em;
+}
+.elm .elm-feld__box[data-links="1"] .elm-geist[data-schmal="1"] .elm-geist__txt {
+  justify-content: center;
 }
 .elm .elm-feld__box[data-links="1"] .elm-geist[data-schmal="1"] b {
   flex: 1 0 100%;
