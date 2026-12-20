@@ -221,7 +221,7 @@ export function abloeseFuer(
  * Wie `abloeseFuer`, dazu die Marktwert-Stufe des Spielers (1 bis 9, `null` ohne Rangfeld). KB1a (Käufer-Bewertung) braucht die Stufe für den
  * Gebotsdeckel (Konzept 8c); die Anzeige liest weiter nur `abloeseFuer`.
  */
-export function abloeseFuerMitStufe(
+export function abloeseFuerMitStufe( // @stellschraube transfer.preise
   gameState: GameState,
   player: Player,
   rosterEntry: RosterEntry,
