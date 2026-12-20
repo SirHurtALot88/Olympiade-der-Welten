@@ -17,6 +17,7 @@ import { istWechselFensterOffen, wechselFensterLiegtVoraus } from "@/lib/market/
 import { executeLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
 import { transferImmerAktiv, vormerkGrundText } from "@/lib/market/vormerk-regel";
+import { kiVormerkenFuer } from "@/lib/resolve/ki-vormerken";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import type { PersistenceService } from "@/lib/persistence/types";
 
@@ -134,6 +135,19 @@ export function nimmKaufVormerkungZurueck(gameState: GameState, teamId: string, 
   };
 }
 
+/** Reihenfolge der Ausfuehrung: Hoechstgebot zuerst, bei Gleichstand der Mensch vor der KI, dann die Reihenfolge der Vormerkung (stabil). */
+export function sortiereNachGebot(vormerkungen: readonly KaufVormerkung[]): KaufVormerkung[] {
+  return vormerkungen
+    .map((eintrag, index) => ({ eintrag, index }))
+    .sort(
+      (a, b) =>
+        (b.eintrag.reserviert ?? 0) - (a.eintrag.reserviert ?? 0) ||
+        (a.eintrag.quelle === "ki" ? 1 : 0) - (b.eintrag.quelle === "ki" ? 1 : 0) ||
+        a.index - b.index,
+    )
+    .map((zeile) => zeile.eintrag);
+}
+
 export type KaufVormerkungAusfuehrung = {
   teamId: string;
   playerId: string;
@@ -150,11 +164,16 @@ export type KaufVormerkungAusfuehrung = {
 export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: PersistenceService }): KaufVormerkungAusfuehrung[] {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
-  const offene = save.gameState.seasonState.kaufVormerkungen ?? [];
+  const unsortiert = save.gameState.seasonState.kaufVormerkungen ?? [];
+  // KONFLIKTE (Stempel `kiVormerken`, Chris 19.12.): wollen mehrere Teams denselben Spieler, gewinnt das HOECHSTGEBOT (hoechste Reservierung),
+  // bei Gleichstand der Mensch vor der KI, dann die Reihenfolge der Vormerkung. Ohne den Stempel bleibt die Reihenfolge wie vorher.
+  const offene = kiVormerkenFuer(save.gameState) === "neu" && transferImmerAktiv(save.gameState) ? sortiereNachGebot(unsortiert) : unsortiert;
   // Ausgefuehrt wird, sobald ein Kauffenster offen ist: Saisonmitte oder Saisonwechsel (Station nach den Vertraegen, Stempel `transferWechsel`).
   if (offene.length === 0 || !(istMittelFensterOffen(save.gameState) || istWechselFensterOffen(save.gameState))) return [];
 
   const ergebnisse: KaufVormerkungAusfuehrung[] = [];
+  /** Wer in diesem Durchgang welchen Spieler bekommen hat (mit Gebot): erklaert den Verlierern, warum sie leer ausgehen. */
+  const genommen = new Map<string, number>();
   for (const vormerkung of offene) {
     const aktuell = input.persistence.getSaveById(input.saveId);
     if (!aktuell) break;
@@ -164,7 +183,10 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
       continue;
     }
     if (aktuell.gameState.rosters.some((roster) => roster.playerId === vormerkung.playerId)) {
-      ergebnisse.push({ teamId: vormerkung.teamId, playerId: vormerkung.playerId, ergebnis: "entfallen", grund: "spieler_nicht_mehr_frei" });
+      const siegerGebot = genommen.get(vormerkung.playerId);
+      const grund =
+        siegerGebot == null ? "spieler_nicht_mehr_frei" : siegerGebot > (vormerkung.reserviert ?? 0) + 1e-9 ? "ueberboten" : "anderes_team_zuerst";
+      ergebnisse.push({ teamId: vormerkung.teamId, playerId: vormerkung.playerId, ergebnis: "entfallen", grund });
       continue;
     }
     try {
@@ -175,6 +197,7 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
         playerId: vormerkung.playerId,
         idempotencyKey: `kaufvormerkung:${vormerkung.id}:${seasonId}`,
       });
+      if (kauf.activePlayerCreated) genommen.set(vormerkung.playerId, vormerkung.reserviert ?? 0);
       ergebnisse.push(
         kauf.activePlayerCreated
           ? { teamId: vormerkung.teamId, playerId: vormerkung.playerId, ergebnis: "gekauft", preis: kauf.purchasePrice ?? undefined }
@@ -199,8 +222,10 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
   const nachher = input.persistence.getSaveById(input.saveId);
   if (!nachher) return ergebnisse;
   const bearbeitet = new Set(ergebnisse.map((e) => `${e.teamId}:${e.playerId}`));
+  const kiTeamVormerkungen = new Set(offene.filter((v) => v.quelle === "ki").map((v) => `${v.teamId}:${v.playerId}`));
   const zeilen: GameLogEntry[] = ergebnisse
-    .filter((e) => e.grund !== "alte_saison")
+    // KI-Vormerkungen schreiben keine Verlaufszeile (kein Laerm; der Kauf steht in der Transferchronik).
+    .filter((e) => e.grund !== "alte_saison" && !kiTeamVormerkungen.has(`${e.teamId}:${e.playerId}`))
     .map((e) => {
       const spieler = nachher.gameState.players.find((p) => p.id === e.playerId);
       const team = nachher.gameState.teams.find((t) => t.teamId === e.teamId);
