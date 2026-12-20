@@ -2,7 +2,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { TransfermarktSellPreviewSubject } from "@/lib/foundation/tabs/use-market-sell-derivations";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
-import type { VertragsAktionen } from "./TabVertrag";
+import type { AngebotWeg, VertragsAktionen } from "./TabVertrag";
 
 /**
  * Verlängern und Verkaufen aus dem Profil: dieselben Wege wie in der Teamansicht (Verhandlungsfenster, Verkaufs-Einschätzung),
@@ -16,6 +16,8 @@ export function baueVertragsAktionen(eingabe: {
   openRenewal?: (angaben: { teamId: string; playerId: string; playerName: string; contractLength?: number | null }) => void | Promise<void>;
   openSell?: (subject: TransfermarktSellPreviewSubject, teamId?: string) => void | Promise<void>;
   nachAktion?: () => void;
+  /** Angebot an ein anderes Team (20.12.): der Weg der Shell; ohne ihn zeigt das Profil keinen Angebots-Kasten. */
+  angebotWeg?: AngebotWeg;
   /** Forderungen (O21): die vorhandenen Schreibwege; ohne sie gibt es nur die Marke. */
   forderungen?: {
     annehmen?: (f: ForderungsAnzeige) => void;
@@ -37,6 +39,7 @@ export function baueVertragsAktionen(eingabe: {
     darfHandeln,
     steuerbar,
     grundGesperrt: grund,
+    angebotWeg: readOnly ? undefined : eingabe.angebotWeg,
     forderungen: eingabe.forderungen
       ? { darfHandeln: steuerbar && !readOnly, onAnnehmen: eingabe.forderungen.annehmen, onAblehnen: eingabe.forderungen.ablehnen }
       : undefined,

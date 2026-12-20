@@ -4,13 +4,14 @@
  * Budget, gebucht wird erst bei der Ausfuehrung. Rein (Anzeige und Route lesen dieselbe Funktion).
  */
 import { verlaengerungVormerkungenFuer } from "@/lib/contracts/verlaengerung-vormerkung";
-import type { GameState } from "@/lib/data/olyDataTypes";
+import type { AngebotStatus, GameState } from "@/lib/data/olyDataTypes";
+import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer } from "@/lib/market/angebot-lesen";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { kaufReserviert, kaufVormerkungenFuer, naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
 import { vormerkungenFuer } from "@/lib/market/verkauf-vormerkung";
 import { naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
 
-export type VormerkArt = "kauf" | "verkauf" | "verlaengerung";
+export type VormerkArt = "kauf" | "verkauf" | "verlaengerung" | "angebot";
 
 export type VormerkZeile = {
   id: string;
@@ -29,6 +30,12 @@ export type VormerkZeile = {
   /** Wert beim Vormerken (Kauf: Marktwert, Verkauf: Marktwert; Verlaengerung: neue Laufzeit als Text). */
   detail: string | null;
   vorgemerktAm: string | null;
+  /** Nur Angebote an andere Teams (Stempel `angebotVorgang`): Kennung, Stand und Gegenforderung. */
+  angebotId?: string;
+  angebotStatus?: AngebotStatus;
+  gegenBetrag?: number | null;
+  /** Nur Angebote: der Verkaeufer, fuer die Anzeige „an Team X“. */
+  verkaeuferName?: string;
 };
 
 export type VormerkUebersicht = {
@@ -101,6 +108,30 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       reserviert: null,
       detail: `${l.laufzeit} ${l.laufzeit === 1 ? "Saison" : "Saisons"}`,
       vorgemerktAm: l.vorgemerktAm,
+    });
+  }
+  // ANGEBOTE AN ANDERE TEAMS (Stempel `angebotVorgang`): lebendige Vorgaenge des Teams als Kaeufer, in derselben Liste, stornierbar.
+  for (const a of angeboteVonKaeufer(gameState, teamId).filter(angebotLebt)) {
+    const verkaeufer = gameState.teams.find((team) => team.teamId === a.verkaeuferTeamId)?.name ?? a.verkaeuferTeamId;
+    zeilen.push({
+      id: a.id,
+      art: "angebot",
+      teamId,
+      playerId: a.playerId,
+      activePlayerId: a.activePlayerId,
+      spielerName: spielerName(gameState, a.playerId),
+      portraitUrl: portraitUrl(gameState, a.playerId),
+      fensterText: a.status === "angenommen" ? (kaufFenster ? VORMERK_FENSTER_ZU[kaufFenster] : "im offenen Fenster") : "nach der Antwort",
+      reserviert: a.reserviert,
+      detail:
+        a.status === "gegenforderung" && a.gegenBetrag != null
+          ? `${verkaeufer} verlangt ${deZahl(a.gegenBetrag)} C (geboten ${deZahl(a.betrag)} C)`
+          : `${deZahl(a.betrag)} C an ${verkaeufer}: ${ANGEBOT_STATUS_TEXT[a.status]}${a.grund ? `, ${angebotGrundText(a.grund)}` : ""}`,
+      vorgemerktAm: a.gestelltAm,
+      angebotId: a.id,
+      angebotStatus: a.status,
+      gegenBetrag: a.gegenBetrag ?? null,
+      verkaeuferName: verkaeufer,
     });
   }
   const reserviert = kaufReserviert(gameState, teamId);

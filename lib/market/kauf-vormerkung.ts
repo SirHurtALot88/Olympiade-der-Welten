@@ -12,6 +12,7 @@
  * der Haelfte in dieser Saison kein Kauffenster mehr.
  */
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
+import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen, wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
 import { executeLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
@@ -51,7 +52,11 @@ export function kaufVormerkungenFuer(gameState: GameState, teamId: string): Kauf
  */
 export function kaufReserviert(gameState: GameState, teamId: string): number {
   if (!transferImmerAktiv(gameState)) return 0;
-  return kaufVormerkungenFuer(gameState, teamId).reduce((summe, eintrag) => summe + Math.max(0, eintrag.reserviert ?? 0), 0);
+  // Dazu das Geld lebendiger Angebote an andere Teams (Stempel `angebotVorgang`, `lib/market/angebot-lesen.ts`): offen, Gegenforderung, angenommen.
+  return (
+    kaufVormerkungenFuer(gameState, teamId).reduce((summe, eintrag) => summe + Math.max(0, eintrag.reserviert ?? 0), 0) +
+    angebotReserviert(gameState, teamId)
+  );
 }
 
 export function istKaufVorgemerkt(gameState: GameState, teamId: string, playerId: string): boolean {
