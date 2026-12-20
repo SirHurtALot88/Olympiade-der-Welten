@@ -114,10 +114,17 @@ describe("Käufer-Bewertung KB1a, Abschluss", () => {
     expect([1, 9, 11, 19].some((n) => kaeuferGeboteFensterNach(n, 20))).toBe(false);
   });
 
-  it("Standard alt: der Abschluss lässt den Spielstand unverändert (dieselbe Referenz)", async () => {
+  it("Rückweg alt: der Abschluss lässt den Spielstand unverändert (dieselbe Referenz); Standard ist seit 19.12. neu", async () => {
     const { aktualisiereKaeuferGebote } = await import("@/lib/ai/kaeufer-gebot");
     const gs = { season: { id: "s1", matchdayIds: ["m1"] }, seasonState: { seasonId: "s1", matchdayResults: [] }, teams: [], rosters: [], players: [] } as never;
-    expect(aktualisiereKaeuferGebote(gs)).toBe(gs);
+    const vorher = process.env.OLY_KAEUFER_GEBOT;
+    process.env.OLY_KAEUFER_GEBOT = "alt";
+    try {
+      expect(aktualisiereKaeuferGebote(gs)).toBe(gs);
+    } finally {
+      if (vorher === undefined) delete process.env.OLY_KAEUFER_GEBOT;
+      else process.env.OLY_KAEUFER_GEBOT = vorher;
+    }
   });
 
   it("der Wissensgrad begrenzt auch das Nachbieten: ohne Kenntnis nie über dem Richtpreis", () => {
