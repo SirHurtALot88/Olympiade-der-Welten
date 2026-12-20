@@ -200,7 +200,14 @@ export type Parameter = {
    * (Spiel: `RELEGATION_COUNT` 3, Playoff-Regel alt). `rufRang` = Anteil, mit dem der Ruf jedes Klubs jährlich zum Platz-Ziel (90 − 3,5 je Platz) wandert (0 = Einnahmen
    * hängen nicht am Platz), `rufWechsel` = Ruf-Änderung beim Aufstieg (+) bzw. Abstieg (−). `null` = Klubs bleiben für immer in ihrer Liga (Standard, alle bisherigen Läufe).
    */
-  aufAb: null | { anzahl: number; rauschen: number; rufRang: number; rufWechsel: number };
+  /**
+   * TV-Geld (Versuch 20.12., neuer Baustein): je Klub und Saison feste Summe `l1`/`l2` (mal Geldkraft des Kontinents, unabhängig vom Weltfaktor), nach dem Tabellenplatz der Vorsaison gestaffelt:
+   * Gewicht 1 + spreiz·(1 − 2·(Platz−1)/19). Braucht `aufAb` (Tabellenplatz). `null` = aus.
+   */
+  /** Gehaltsniveau der Liga 2 (Versuch 20.12.): Faktor auf jedes Gehalt, das ein Klub der Liga 2 vereinbart (1 = wie Liga 1). */
+  lohnL2?: number;
+  tv: null | { l1: number; l2: number; spreiz: number };
+  aufAb: null | { anzahl: number; rauschen: number; rufRang: number; rufWechsel: number; /** Mehr Sponsor-Geld nach Tabellenplatz der Vorsaison: Gewicht 1 + s·(1 − 2·(Platz−1)/(n−1)), also Platz 1 = 1+s, letzter = 1−s (Versuch 20.12.); neue Auf-/Absteiger zählen neutral. 0/fehlt = aus. */ platzSpreizung?: number };
   /**
    * KONZEPT 20.12. (Gehalt und Ligageld, nur Modell): Einnahmen aller Klubs = Ligageld (TV-Geld) + eigenes Geld (Sponsoren, Fans, Marketing).
    * Ligageld je Klub = `tv1` × Kraft des Kontinents (`kraft`, fehlt = Geldkraft) × (Liga 2: `tv2Anteil`) × (`sockel` + (1 − `sockel`) × Platzgewicht); das Platzgewicht läuft
@@ -323,6 +330,7 @@ export const STANDARD: Parameter = {
   lohnKonjunktur: 0,
   tbAnteil: null,
   klubDaten: false,
+  tv: null,
   aufAb: null,
   ligageld: null,
   lohnKlassen: null,
@@ -454,9 +462,14 @@ type Klub = {
   tvPlatz?: number;
   /** Ligageld: 1 = erste, 2 = zweite Saison nach dem Abstieg (Fallschirm), sonst 0/fehlt. */
   fall?: number;
+  /** Tabellenplatz der Vorsaison (nur `aufAb`), fehlt = neutral. */
+  platz?: number;
 };
 
 export type LigaZeile = {
+  /** Anteil der Klubs mit höchstens 10 bzw. 11 Spielern am Saisonende. */
+  kaderMind10: number;
+  kaderMind11: number;
   liga: string;
   einnahmen: number;
   gehaltsquote: number;
@@ -551,6 +564,8 @@ export type WeltZeile = {
   top100Gini: number;
   top100Klubs: number;
   pool: number;
+  /** Freie Spieler mit Marktwert ab 20 am Saisonende: Anzahl, Ø Wartezeit in Saisons, Anteil über zwei Saisons frei, Ø Forderungsfaktor, Ø Marktwert. */
+  freiInfo: { n: number; warte: number; lang: number; stand: number | null; mw: number };
   poolMw40: number;
   rentner: number;
   /** Geld, das ohne Geber in Kassen kam (Pool-Verkauf, Vertragsende-Erlös). Konzept: 0. */
@@ -745,6 +760,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     return t.tAnteil * (1 + t.ticket * (f - 1)) + (1 - t.tAnteil) * Math.max(0, 1 + (f < 1 ? t.mRunter : t.mHoch) * (f - 1));
   };
   const mitF = (f: number, anteilSponsor: number) => anteilSponsor * f + (1 - anteilSponsor) * fansF(f);
+  const tvVon = (c: Klub): number => (P.tv ? (c.stufe === 1 ? P.tv.l1 : P.tv.l2) * c.gk * (1 + P.tv.spreiz * (c.platz === undefined ? 0 : 1 - (2 * (c.platz - 1)) / 19)) : 0);
   const einnMit = (c: Klub, f: number): number => {
     const G = P.ligageld;
     if (G) {
@@ -754,6 +770,9 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       const schirm = c.stufe === 2 && c.fall ? (G.fallschirm[c.fall - 1] ?? 0) * G.tv1 * kraft * (1 - G.tv2Anteil) : 0;
       return (tv + schirm) * f + G.eigen * kraft * (c.stufe === 2 ? G.sicht2 : 1) * (0.5 + c.ruf / 100) * fansF(f);
     }
+    return einnMit0(c, f) + tvVon(c);
+  };
+  const einnMit0 = (c: Klub, f: number): number => {
     if (c.oly) {
       const ruf = 0.8 + (0.4 * c.ruf) / 100;
       if (P.sponsor && c.spons !== undefined) return c.spons * f + P.sponsor.mf[c.stufe - 1]! * ruf * fansF(f);
@@ -788,7 +807,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     markt
       ? forderungMarktFuer({ grundgehalt: p.sal * li(p), geldSinn: p.geld, anspruch01: perzentil(p.mw), prestige01: prestigeVon(c), standFaktor: p.klub ? 1 : p.stand, ratingZuwachs: p.rating - p.rA2, wachstumsFaktor: wachstumVon(p) }).forderung
       : p.sal * li(p) * (p.klub ? 1 : 1 + Math.max(0, P.freiAufschlag - P.freiAbbau * p.warte));
-  const lohnBei = (p: Spieler, c: Klub) => lohnBeiRoh(p, c) * Math.pow(fGlatt, P.lohnKonjunktur);
+  const lohnBei = (p: Spieler, c: Klub) => lohnBeiRoh(p, c) * Math.pow(fGlatt, P.lohnKonjunktur) * (c.stufe === 2 ? (P.lohnL2 ?? 1) : 1);
   const lohnSumme = (c: Klub) => summe(c.kader, (p) => p.lohn);
   const finanzwert = (c: Klub) => (c.cc ? 10 : clamp(5 + 4 * Math.log2(einnBasis(c) / 76) + (c.wille - 0.5) * 2, 1, 10));
   const ruecklage = (c: Klub) => P.ruecklageFaktor * (0.05 + (0.2 * (finanzwert(c) - 1)) / 9) * lohnSumme(c);
@@ -1607,6 +1626,10 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           }
         }
       }
+      for (const x of spiele) {
+        const bewegt = zeileVon.get(x.c.i)!;
+        x.c.platz = bewegt.auf || bewegt.ab ? undefined : x.platz;
+      }
       if (A.rufRang > 0 && !G) for (const x of spiele) x.c.ruf = clamp(x.c.ruf + A.rufRang * (90 - 3.5 * (x.platz - 1) - x.c.ruf), 10, 99);
     }
   };
@@ -1644,8 +1667,10 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         let topf = (L.startsWith("OLY") ? (zweite ? (P.sponsor.satz2 ?? P.sponsor.satz) : P.sponsor.satz) : zweite ? (P.sponsorAusland!.satz2 ?? P.sponsorAusland!.satz) : P.sponsorAusland!.satz) * summe(cs, lohnSumme);
         if (P.sponsor.bremse && topfAlt[L]) topf = clamp(topf, topfAlt[L]! * (1 - P.sponsor.bremse), topfAlt[L]! * (1 + P.sponsor.bremse));
         topfAlt[L] = topf;
-        const w = summe(cs, (c) => 0.8 + (0.4 * c.ruf) / 100);
-        for (const c of cs) c.spons = (topf * (0.8 + (0.4 * c.ruf) / 100)) / w;
+        const sp = P.aufAb?.platzSpreizung ?? 0;
+        const gew = (c: Klub) => (0.8 + (0.4 * c.ruf) / 100) * (sp > 0 && c.platz !== undefined ? 1 + sp * (1 - (2 * (c.platz - 1)) / Math.max(1, cs.length - 1)) : 1);
+        const w = summe(cs, gew);
+        for (const c of cs) c.spons = (topf * gew(c)) / w;
       }
     const kasse0 = summe(klubs, (c) => c.kasse);
     halbjahr();
@@ -1900,6 +1925,8 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         investorRettungen: x.investor,
         kader: summe(cs, (c) => c.kader.length) / 20,
         kaderMin: Math.min(...cs.map((c) => c.kader.length)),
+        kaderMind10: cs.filter((c) => c.kader.length <= 10).length / cs.length,
+        kaderMind11: cs.filter((c) => c.kader.length <= 11).length / cs.length,
         kaderMax: Math.max(...cs.map((c) => c.kader.length)),
         kaderMw: summe(cs, (c) => summe(c.kader, (p) => p.mw)) / 20,
         top6: summe(cs, (c) => summe(top6(c), (p) => p.mw)) / 20,
@@ -1984,6 +2011,10 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       top100Gini: gini(klubs.map((c) => jeKlub100.get(c) ?? 0)),
       top100Klubs: jeKlub100.size,
       pool: frei().length,
+      freiInfo: (() => {
+        const fr = frei().filter((p) => p.mw >= 20);
+        return { n: fr.length, warte: fr.length ? summe(fr, (p) => Math.min(p.warte, 40)) / fr.length / 2 : 0, lang: fr.length ? fr.filter((p) => p.warte >= 4).length / fr.length : 0, stand: fr.length ? summe(fr, (p) => (markt ? p.stand : 1 + Math.max(0, P.freiAufschlag - P.freiAbbau * p.warte))) / fr.length : null, mw: fr.length ? summe(fr, (p) => p.mw) / fr.length : 0 };
+      })(),
       poolMw40: frei().filter((p) => p.mw >= 40).length,
       rentner: Tz.rentner,
       geldAusNichts: buch.nichts,
