@@ -194,7 +194,7 @@ const KAUF_VORMERK_GRUND: Record<string, string> = {
   kein_kauffenster_mehr_in_dieser_saison: "In dieser Saison kommt kein Kauffenster mehr. Gekauft wird wieder zum Saisonstart.",
   spieler_nicht_frei: "Der Spieler ist nicht mehr frei.",
   schon_vorgemerkt: "Der Spieler ist schon vorgemerkt.",
-  player_sold_this_season_unavailable: "Der Spieler ist nach seinem Abgang für alle Teams gesperrt, bis das Fenster der nächsten Saison offen ist.",
+  player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang für alle Teams gesperrt, bis das Fenster der nächsten Saison offen ist.",
   budget_reicht_nicht: "Das Budget reicht nicht: Preis von heute, abzüglich dessen, was für andere Vormerkungen schon reserviert ist.",
 };
 
@@ -1163,7 +1163,7 @@ function FokusSpieler(props: {
           <div><small>Forderung</small><strong className="t">{de(it.salary ?? 0, 1)} C</strong><em>je Saison · {de(jeSpieltag(it.salary) ?? 0, 2)} C je Spieltag</em></div>
           <div><small>≈ PP</small><strong className="t">{pp ? pp.text.replace("≈ ", "") : "—"}</strong><em>je Einsatz in {disziplinNamen[disziplin]} · Näherung</em></div>
         </div>
-        {props.kaufSperre ? <div className="hin w" title={props.vormerkenMoeglich ? `Bezahlt wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann ihn die KI holen.` : undefined}>{props.kaufSperre}</div> : props.freigabeSperre ? (
+        {props.kaufSperre ? <div className="hin w" title={props.vormerkenMoeglich ? `Bezahlt wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann die KI den Spieler holen.` : undefined}>{props.kaufSperre}</div> : props.freigabeSperre ? (
           <div className="hin w" data-testid="tm-fokus-sperre">
             <b>Gesperrt:</b> {props.freigabeSperre}
             {props.angleichPlan ? (
@@ -1183,7 +1183,7 @@ function FokusSpieler(props: {
             props.vorgemerkt ? (
               <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Nimmt den Spieler wieder von der Vormerkliste." data-testid="tm-kauf-vormerken-zurueck">Vormerkung zurücknehmen</button>
             ) : (
-              <button type="button" className="knopf haupt" onClick={props.onVormerken} title={`Gekauft wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann ihn die KI holen.`} data-testid="tm-kauf-vormerken">{props.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel vormerken" : "Zur Saisonmitte vormerken"}</button>
+              <button type="button" className="knopf haupt" onClick={props.onVormerken} title={`Gekauft wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann die KI den Spieler holen.`} data-testid="tm-kauf-vormerken">{props.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel vormerken" : "Zur Saisonmitte vormerken"}</button>
             )
           ) : null}
           {props.ueberKasse && <button type="button" className="knopf" onClick={props.onErstVerkaufen}>Erst verkaufen</button>}

@@ -23,6 +23,7 @@ import type { SaisonRest } from "@/lib/training/saison-zuwachs-deckel";
 import {
   ertragsFaktor,
   entwicklungsParameter,
+  entwicklungsParameterFuer,
   leistungsEinheit,
   leistungsFaktor,
   schwungFaktor,
@@ -347,7 +348,7 @@ export function ligaAbbauFaktor(gameState: GameState, ohneSpieltag?: string | nu
     const gesamtTage = Math.max(tage.size + 1, gameState.season.totalMatchdays ?? gameState.season.matchdayIds?.length ?? 20);
     const basisGesamt = (abbauBasis * gesamtTage) / tage.size;
     const rest = basisGesamt - abbauBasis;
-    wert = Math.max(0.6, Math.min(1.6, rest > 0 ? (gleichgewicht * basisGesamt - abbauGebucht) / rest : gleichgewicht));
+    wert = Math.max(0.6, Math.min(entwicklungsParameterFuer(gameState).ligaFaktorMax, rest > 0 ? (gleichgewicht * basisGesamt - abbauGebucht) / rest : gleichgewicht));
     // Der Faktor ist ein Thermostat, kein Sprung: gegenueber dem Faktor des zuletzt gebuchten Spieltags aendert er sich je Spieltag
     // um hoechstens `ligaFaktorSchritt` (Review 22.11.: sonst reisst eine Liga-Stichprobe den Abbau von einem Tag zum naechsten).
     const schritt = entwicklungsParameter().ligaFaktorSchritt;

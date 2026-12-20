@@ -822,8 +822,8 @@ function FoundationTeamsDetailPanel({
                   {/* Kurz halten: die Herleitung steht in der Zeile selbst und in den Tooltips.
                       Vier Zeilen Fließtext über drei Angeboten liest ohnehin niemand. */}
                   <p className="nl-market-muted teams-dissolution-intro">
-                    Er verzichtet nur <b>anteilig</b> auf seinen Rest-Buyout — wie viel, hängt an Moral und Charakter.
-                    Den Zeitpunkt suchst du dir nicht aus; lehnst du ab, bricht seine Moral deutlich ein.
+                    Der Spieler verzichtet nur <b>anteilig</b> auf den Rest-Buyout — wie viel, hängt an Moral und Charakter.
+                    Den Zeitpunkt suchst du dir nicht aus; lehnst du ab, bricht die Moral deutlich ein.
                   </p>
                   <ul className="teams-dissolution-list">
                     {contractDissolutionOffers.map((offer) => {

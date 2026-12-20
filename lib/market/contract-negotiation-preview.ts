@@ -2019,7 +2019,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       label: "Gehaltskurve",
       category: "base",
       multiplier: gehaltskurveFaktor,
-      reason: gehaltskurveFaktor > 1 ? "Je besser der Spieler im Vergleich zur Liga, desto mehr verlangt er." : "Weniger gefragte Spieler verlangen etwas weniger.",
+      reason: gehaltskurveFaktor > 1 ? "Je besser der Spieler im Vergleich zur Liga, desto mehr verlangt der Spieler." : "Weniger gefragte Spieler verlangen etwas weniger.",
     });
     pushDemandBreakdown(demandBreakdown, {
       key: "negative_fit_pressure",

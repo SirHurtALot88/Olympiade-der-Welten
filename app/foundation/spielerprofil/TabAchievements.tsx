@@ -58,7 +58,7 @@ export function TabAchievements({ data }: { data: PlayerDetailDrawerData }) {
           ))}
         </div>
         <div className="awd-leiste" data-testid="achievements-leiste">
-          <div title="Spieltage, an denen er die meisten PP beider Ligen hatte (Gleiche zählen alle)">
+          <div title={`Spieltage, an denen ${pronomen(data.gender).er} die meisten PP beider Ligen hatte (Gleiche zählen alle)`}>
             <strong>{a?.tagesbester ?? 0}×</strong>
             <span><b>Tagesbester</b><small>Bester eines Spieltags</small></span>
           </div>
@@ -68,7 +68,7 @@ export function TabAchievements({ data }: { data: PlayerDetailDrawerData }) {
           </div>
           <div data-testid="achievements-mit-dem-team">
             <AwardEmblem emblem="meister" stufe={1} label="Meisterschale" groesse={2.6} aus={!a?.mitDemTeam.meister} />
-            <span><b>Mit dem Team</b><small>Meisterschalen in seinen Vertragsjahren</small></span>
+            <span><b>Mit dem Team</b><small>Meisterschalen in {pronomen(data.gender).sein("en")} Vertragsjahren</small></span>
             <strong>{a?.mitDemTeam.meister ?? 0}</strong>
           </div>
           <div>

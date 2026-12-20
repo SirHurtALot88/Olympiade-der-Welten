@@ -27,7 +27,7 @@ export function teamAnzeige(item: Pick<TransfermarktFreeAgentItem, "transferlist
       hover: `Steht bei ${t.teamName} unter Vertrag und auf deren Transferliste.`,
     };
   }
-  return { art: "vereinslos", text: "vereinslos", hover: "Vereinslos: kein Team, kein Vertrag. Jedes Team kann ihn verpflichten." };
+  return { art: "vereinslos", text: "vereinslos", hover: "Vereinslos: kein Team, kein Vertrag. Jedes Team kann den Spieler verpflichten." };
 }
 
 export type ForderungAnzeige = {

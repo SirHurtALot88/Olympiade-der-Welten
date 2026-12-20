@@ -297,7 +297,7 @@ export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDe
   if (modell.nebel) {
     const grob = data.disciplineValues.slice(0, EXPERTEN_ANZAHL);
     return (
-      <Tafel titel="Hier ist er stark" klein="grob gescoutet" rechts={<SkalaSchild skala="liga" name={ligaName(modell)} />} testId="spielerprofil-experte">
+      <Tafel titel={`Hier ist ${pronomen(data.gender).er} stark`} klein="grob gescoutet" rechts={<SkalaSchild skala="liga" name={ligaName(modell)} />} testId="spielerprofil-experte">
         <div className="spr-exp" style={{ "--n": Math.max(grob.length, 1) } as CSSProperties}>
           {grob.map((zeile) => {
             const rangZeilen = baueRangZeilen(modell.raenge?.disziplinen.get(zeile.id), modell.raenge, true);
@@ -312,14 +312,14 @@ export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDe
               </div>
             );
           })}
-          {grob.length === 0 ? <div className="spr-leer">Noch nichts über seine Stärken bekannt.</div> : null}
+          {grob.length === 0 ? <div className="spr-leer">Noch nichts über {pronomen(data.gender).sein("e")} Stärken bekannt.</div> : null}
         </div>
       </Tafel>
     );
   }
   return (
     <Tafel
-      titel="Hier ist er stark"
+      titel={`Hier ist ${pronomen(data.gender).er} stark`}
       klein={`beste ${modell.experte.length || EXPERTEN_ANZAHL} Disziplinen`}
       rechts={<SkalaSchild skala="liga" name={ligaName(modell)} />}
       testId="spielerprofil-experte"

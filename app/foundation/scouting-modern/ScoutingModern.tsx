@@ -830,7 +830,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
           <>
             <div className="scm-vg kopfzeile">
               <span>Achse</span>
-              <span>deine Top 6 → mit ihm</span>
+              <span>deine Top 6 → mit dem Spieler</span>
               <span className="r">Wirkung</span>
             </div>
             {r.axisImpact.map((row) => (

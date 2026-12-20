@@ -363,7 +363,7 @@ export function forderungFuerTeam(eingabe: ForderungEingabe): ForderungErgebnis 
   const schmerz = Math.min(L.reiz.schmerzMax, Math.max(klein * L.reiz.schmerzKlein, t.unzufrieden ? L.reiz.schmerzUnzufrieden : 0));
   if (schmerz > 1e-9) {
     aufschlaege += schmerz;
-    zeilen.push({ schluessel: "schmerzensgeld", name: "Schmerzensgeld", anteil: prozent(schmerz), grund: klein > 0 ? "Team deutlich zu klein für ihn" : "unzufrieden bzw. will weg" });
+    zeilen.push({ schluessel: "schmerzensgeld", name: "Schmerzensgeld", anteil: prozent(schmerz), grund: klein > 0 ? "Team deutlich zu klein für den Spieler" : "unzufrieden bzw. will weg" });
   }
   // Rabatte zusammen hoechstens 20 %.
   const rabattSumme = rabatte.reduce((s, r) => s + r.wert, 0);
@@ -376,7 +376,7 @@ export function forderungFuerTeam(eingabe: ForderungEingabe): ForderungErgebnis 
   const ego = egoAufschlagFuer(p);
   const nachfrageSumme = interessenten + ego;
   const nachfrageSkala = nachfrageSumme > L.nachfrage.summeMax ? L.nachfrage.summeMax / nachfrageSumme : 1;
-  if (interessenten > 0) zeilen.push({ schluessel: "interessenten", name: "Andere Vereine wollen ihn", anteil: prozent(interessenten * nachfrageSkala), grund: `${eingabe.interessenten} Interessenten` });
+  if (interessenten > 0) zeilen.push({ schluessel: "interessenten", name: "Andere Vereine wollen den Spieler", anteil: prozent(interessenten * nachfrageSkala), grund: `${eingabe.interessenten} Interessenten` });
   if (ego > 1e-9) zeilen.push({ schluessel: "ego", name: "Ego", anteil: prozent(ego * nachfrageSkala), grund: "ehrgeizig und im Rampenlicht" });
   if (standzeitFaktor < 1) zeilen.push({ schluessel: "standzeit", name: "Ohne Angebot", anteil: prozent(standzeitFaktor - 1), grund: `seit ${runden} Marktrunden ohne Angebot` });
 
