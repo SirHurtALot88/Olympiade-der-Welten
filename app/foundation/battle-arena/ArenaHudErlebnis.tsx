@@ -8,6 +8,7 @@ import { maleFortsetzung } from "./arena-szenen-fortsetzung";
 import ArenaSpielende from "./ArenaSpielende";
 import { KampfRolleSymbol, KampfRollenLegende } from "./ArenaHudKampf";
 import ArenaHudRegie from "./ArenaHudRegie";
+import type { HudZfEinblender } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import { ZfEinblenderKarte, ZfEndKette, ZfName, ZfEtappenLeiste, ZfEtappenTafel, ZfGegenDieUhr, ZfGesamtTabelle, ZfGruppenLeiste, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
@@ -758,6 +759,20 @@ export default function ArenaHudErlebnis({
   // ihre Unterkante wird gemessen und als --zf-spur-unten ans HUD gegeben, darunter rutschen die Regie-Karte und die Tabelle (CSS), die Marke "On Fire" steht in ihrer
   // eigenen Spur links. Nur Anzeige, 7 Messungen je Sekunde und nur im Zeitfahren.
   const zfLaeuft = !!stand?.zf;
+  // EINBLENDER-SLOT (20.12.): steht die Meldung der Engine (Support, Abprall ...), wartet der Regie-Einblender (Ablösung, Duell ...) kurz im Hintergrund und erscheint
+  // danach an derselben Stelle: höchstens ein Einblender zugleich, nie zwei Karten übereinander über den Köpfen. Nur Anzeige.
+  const [zfMeldungAn, setZfMeldungAn] = useState(false);
+  const [zfEinbWarte, setZfEinbWarte] = useState<HudZfEinblender | null>(null);
+  const zfEinbLive = stand?.zf?.regie?.einb ?? null;
+  useEffect(() => {
+    if (zfMeldungAn && zfEinbLive) setZfEinbWarte((w) => (w?.id === zfEinbLive.id ? w : zfEinbLive));
+    if (!zfMeldungAn && zfEinbLive) setZfEinbWarte(null);
+  }, [zfMeldungAn, zfEinbLive]);
+  useEffect(() => {
+    if (zfMeldungAn || !zfEinbWarte) return;
+    const t = window.setTimeout(() => setZfEinbWarte(null), 2400);
+    return () => window.clearTimeout(t);
+  }, [zfMeldungAn, zfEinbWarte]);
   useEffect(() => {
     if (!ziele || !zfLaeuft) return;
     const wurzel = ziele.wurzel;
@@ -766,6 +781,7 @@ export default function ArenaHudErlebnis({
       if (wert) hud.style.setProperty("--zf-spur-unten", wert);
       else hud.style.removeProperty("--zf-spur-unten");
       hud.toggleAttribute("data-zf-meldung", !!wert);
+      setZfMeldungAn(!!wert);
     };
     const takt = window.setInterval(() => {
       const hud = ziele.overlay.querySelector<HTMLElement>(".oly-hud-erlebnis");
@@ -1673,7 +1689,7 @@ export default function ArenaHudErlebnis({
   const ratingGruppen = impactRatingGruppen(alle, { ownTeamId, heimTeamId, gastTeamId });
   // ZEITFAHR-ANZEIGE SCHEIBEN 2 UND 3 (14.12.): Rennmoment-Einblender, Gesamttabelle (Tab, Regie, Endstand), Balken „gegen die Uhr“. Alle Zahlen liefert die Engine.
   const zfRegie = stand.zf?.regie ?? null;
-  const zfEinb = zfRegie?.einb ?? null;
+  const zfEinb = zfMeldungAn ? null : zfEinbLive ?? zfEinbWarte;
   const zfPortrait = (n: string, sd: number) => <Por src={spieler.find((y) => y.n === n && y.seite === sd)?.portrait ?? null} name={n} />;
   const zfTabelleNode = (opt: { ende?: boolean; kette?: ReactNode; titel?: ReactNode; tab?: boolean }) =>
     stand.zf ? (
