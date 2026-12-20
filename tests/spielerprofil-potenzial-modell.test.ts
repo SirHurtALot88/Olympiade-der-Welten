@@ -1,106 +1,44 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  baueBereichsPotenzial,
-  baueOvrKennlinie,
-  potenzialAufOvrSkala,
-  type DeckeZeile,
-} from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { baueBereichsPotenzial, baueStaerkePotenzial, type DeckeZeile } from "@/lib/foundation/spielerprofil-potenzial-modell";
 
-/** Fähigkeit 30..80 in 1er-Schritten, OVR als Quadratwurzel-Verteilung 0..100 über dieselben Spieler (wie `ovrNormalized`). */
-function feld() {
-  const ca = Array.from({ length: 51 }, (_, i) => 30 + i);
-  const ovr = ca.map((c) => Math.sqrt((c - 30) / 50) * 100);
-  return { ca, ovr };
-}
-
-describe("Potenzial auf der Skala der Stärke", () => {
-  it("legt die Fähigkeit nach Rang auf die OVR-Skala", () => {
-    const { ca, ovr } = feld();
-    const k = baueOvrKennlinie(ca, ovr)!;
-    expect(k.vonFaehigkeit(30)).toBeCloseTo(0, 5);
-    expect(k.vonFaehigkeit(80)).toBeCloseTo(100, 5);
-    expect(k.vonFaehigkeit(55)).toBeCloseTo(Math.sqrt(0.5) * 100, 3);
-  });
-
-  it("Potenzial-Gleichwert über der Stärke gibt Luft, auch wenn die rohe Potenzialzahl unter der Stärke liegt", () => {
-    const { ca, ovr } = feld();
-    const k = baueOvrKennlinie(ca, ovr)!;
-    // Stärke 60, Fähigkeit 45, rohes Potenzial 78 (< 84 der Stärke eines Topspielers, aber auf der OVR-Skala weit über 60).
-    const r = potenzialAufOvrSkala({ ovr: 60, faehigkeit: 45, potenzial: 78, kennlinie: k })!;
-    expect(r.gleichwert).toBeCloseTo(Math.sqrt(48 / 50) * 100, 3);
-    expect(r.luft).toBeCloseTo(r.gleichwert - 60, 5);
-    expect(r.luft).toBeGreaterThan(0);
-  });
-
-  it("Stärke schon über dem Potenzial-Gleichwert (heiße Form): keine Luft, aber der Gleichwert bleibt sichtbar", () => {
-    const { ca, ovr } = feld();
-    const k = baueOvrKennlinie(ca, ovr)!;
-    const r = potenzialAufOvrSkala({ ovr: 95, faehigkeit: 45, potenzial: 62, kennlinie: k })!;
-    expect(r.luft).toBe(0);
-    expect(r.gleichwert).toBeLessThan(95);
-  });
-
-  it("das Potenzial zählt nie unter der Fähigkeit", () => {
-    const { ca, ovr } = feld();
-    const k = baueOvrKennlinie(ca, ovr)!;
-    const r = potenzialAufOvrSkala({ ovr: 10, faehigkeit: 60, potenzial: 50, kennlinie: k })!;
-    expect(r.gleichwert).toBeCloseTo(k.vonFaehigkeit(60), 5);
-  });
-
-  it("deckelt oben nicht hart: über dem besten Wert des Felds wird weitergerechnet", () => {
-    const { ca, ovr } = feld();
-    const k = baueOvrKennlinie(ca, ovr)!;
-    expect(k.vonFaehigkeit(90)).toBeGreaterThan(100);
-  });
-
-  it("ohne Kennlinie oder Quelle gibt es nichts", () => {
-    const { ca, ovr } = feld();
-    const k = baueOvrKennlinie(ca, ovr)!;
-    expect(potenzialAufOvrSkala({ ovr: 70, faehigkeit: 60, potenzial: 80, kennlinie: null })).toBeNull();
-    expect(potenzialAufOvrSkala({ ovr: null, faehigkeit: 60, potenzial: 80, kennlinie: k })).toBeNull();
-    expect(potenzialAufOvrSkala({ ovr: 70, faehigkeit: 60, potenzial: null, kennlinie: k })).toBeNull();
-    expect(baueOvrKennlinie([50], [50])).toBeNull();
-  });
+const zeile = (attribute: string, current: number, ceiling: number, min = ceiling, max = ceiling): DeckeZeile => ({
+  attribute,
+  current,
+  ceiling,
+  ceilingMin: min,
+  ceilingMax: max,
+  ceilingRevealed: min === max,
 });
+/** POW = Power, Health, Determination; SPE = Stamina, Speed, Dexterity; MEN = Awareness, Intelligence, Will; SOC = Charisma, Spirit, Torment. */
+const alle: DeckeZeile[] = [
+  zeile("power", 30, 60),
+  zeile("health", 40, 60),
+  zeile("determination", 35, 70),
+  zeile("stamina", 50, 60),
+  zeile("speed", 48, 80),
+  zeile("dexterity", 49, 80),
+  zeile("awareness", 40, 70),
+  zeile("intelligence", 40, 70),
+  zeile("will", 40, 70),
+  zeile("charisma", 30, 50),
+  zeile("spirit", 30, 50),
+  zeile("torment", 30, 50),
+];
+const werteAus = (zeilen: DeckeZeile[]) => Object.fromEntries(zeilen.map((z) => [z.attribute, z.current]));
 
 describe("Potenzial je Bereich", () => {
-  const zeile = (attribute: string, current: number, ceiling: number, min = ceiling, max = ceiling): DeckeZeile => ({
-    attribute,
-    current,
-    ceiling,
-    ceilingMin: min,
-    ceilingMax: max,
-    ceilingRevealed: min === max,
-  });
-  const alle: DeckeZeile[] = [
-    zeile("power", 30, 60),
-    zeile("health", 40, 60),
-    zeile("stamina", 35, 60),
-    zeile("speed", 50, 80),
-    zeile("dexterity", 48, 80),
-    zeile("awareness", 49, 80),
-    zeile("intelligence", 40, 70),
-    zeile("will", 40, 70),
-    zeile("determination", 40, 70),
-    zeile("charisma", 30, 50),
-    zeile("spirit", 30, 50),
-    zeile("torment", 30, 50),
-  ];
-
-  it("mittelt die Decken je Bereich wie das Profil gruppiert (heute bis maximal)", () => {
+  it("mittelt Decken und heutige Werte je Bereich wie das Profil gruppiert", () => {
     const r = baueBereichsPotenzial(alle);
     expect(r.map((b) => b.label)).toEqual(["POW", "SPE", "MEN", "SOC"]);
-    // POW = Power, Health, Determination; SPE = Stamina, Speed, Dexterity.
-    expect(r[0]).toMatchObject({ max: (60 + 60 + 70) / 3, maxBis: null });
-    expect(r[1]).toMatchObject({ max: (60 + 80 + 80) / 3 });
+    expect(r[0]).toMatchObject({ heute: 35, max: (60 + 60 + 70) / 3, maxBis: null });
+    expect(r[1]!.max).toBeCloseTo((60 + 80 + 80) / 3, 5);
   });
 
-  it("nimmt als „heute“ den Bereichswert des Profils, wenn er da ist", () => {
-    const r = baueBereichsPotenzial(alle, { pow: 35.4, spe: 48.7 });
-    expect(r[0]!.heute).toBeCloseTo(35.4, 5);
-    expect(r[1]!.heute).toBeCloseTo(48.7, 5);
-    expect(r[2]!.heute).toBeCloseTo((49 + 40 + 40) / 3, 5);
+  it("nimmt als „heute“ den gegebenen Bereichswert, wenn er da ist", () => {
+    const r = baueBereichsPotenzial(alle, { pow: 38.3 });
+    expect(r[0]!.heute).toBeCloseTo(38.3, 5);
+    expect(r[1]!.heute).toBeCloseTo((50 + 48 + 49) / 3, 5);
   });
 
   it("zeigt bei noch verdeckter Decke Untergrenze und Obergrenze", () => {
@@ -115,5 +53,53 @@ describe("Potenzial je Bereich", () => {
     expect(r[3]!.max!).toBeGreaterThanOrEqual(r[3]!.heute!);
     expect(baueBereichsPotenzial([])).toEqual([]);
     expect(baueBereichsPotenzial(null)).toEqual([]);
+  });
+});
+
+describe("Stärke und Potenzial aus den zwölf Attributen", () => {
+  it("Stärke = Mittel der zwölf Attribute, Potenzial = Mittel der zwölf Decken", () => {
+    const r = baueStaerkePotenzial(werteAus(alle), alle);
+    const mittelHeute = alle.reduce((s, z) => s + z.current!, 0) / 12;
+    const mittelDecke = alle.reduce((s, z) => s + z.ceiling!, 0) / 12;
+    expect(r.staerke).toBeCloseTo(mittelHeute, 5);
+    expect(r.potenzial).toBeCloseTo(mittelDecke, 5);
+    expect(r.luft).toBeCloseTo(mittelDecke - mittelHeute, 5);
+    expect(r.potenzialBis).toBeNull();
+    expect(r.potenzial!).toBeGreaterThanOrEqual(r.staerke!);
+  });
+
+  it("liefert Potenzial auf derselben Skala immer über der Stärke (kein 84-gegen-78-Fall)", () => {
+    // Hohe Stärke, Decken knapp darüber: das Potenzial bleibt trotzdem über der Stärke.
+    const stark = alle.map((z) => zeile(z.attribute, 84, 88));
+    const r = baueStaerkePotenzial(werteAus(stark), stark);
+    expect(r.staerke).toBeCloseTo(84, 5);
+    expect(r.potenzial).toBeCloseTo(88, 5);
+  });
+
+  it("zeigt bei verdeckter Decke eine Spanne und nie unter der Stärke", () => {
+    const verdeckt = alle.map((z) => zeile(z.attribute, z.current!, z.ceiling!, z.ceiling! - 6, z.ceiling! + 6));
+    const r = baueStaerkePotenzial(werteAus(verdeckt), verdeckt);
+    expect(r.potenzialBis!).toBeGreaterThan(r.potenzial!);
+    expect(r.potenzial!).toBeGreaterThanOrEqual(r.staerke!);
+  });
+
+  it("Decken über dem Wert: Potenzial wird nie unter die Stärke gezogen", () => {
+    const zu = alle.map((z) => zeile(z.attribute, z.current!, z.current! - 5));
+    const r = baueStaerkePotenzial(werteAus(zu), zu);
+    expect(r.potenzial).toBeCloseTo(r.staerke!, 5);
+    expect(r.luft).toBe(0);
+  });
+
+  it("ohne Decken: nur die Stärke aus den Attributwerten, kein Potenzial", () => {
+    const r = baueStaerkePotenzial(werteAus(alle), []);
+    expect(r.staerke).not.toBeNull();
+    expect(r.potenzial).toBeNull();
+    expect(r.luft).toBeNull();
+  });
+
+  it("fehlt ein Attributwert, gibt es keine Stärke", () => {
+    const luecke = werteAus(alle);
+    delete (luecke as Record<string, number>).power;
+    expect(baueStaerkePotenzial(luecke, []).staerke).toBeNull();
   });
 });

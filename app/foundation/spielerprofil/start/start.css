@@ -224,3 +224,4 @@
 .bc-hk .sps-pz > :nth-child(3) { text-align: left; }
 .bc-hk .sps-pz__max { display: inline-flex; align-items: center; gap: 5px; }
 .bc-hk .sps-pz__max small { font-size: 11px; color: var(--bc-stumm); letter-spacing: 0.08em; text-transform: uppercase; }
+.bc-hk .sps-pz.is-gesamt { margin-top: 3px; padding-top: 4px; border-top: 1px solid var(--bc-linie); }

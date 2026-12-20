@@ -23,7 +23,7 @@ export function StartEntwicklung({
   entwicklung: EntwicklungStart | null;
   onTab: (tab: "development") => void;
 }) {
-  const luft = !modell.nebel ? modell.potenzial.luft : null;
+  const luft = !modell.nebel && modell.staerkePotenzial.luft != null && modell.staerkePotenzial.luft >= 0.05 ? modell.staerkePotenzial.luft : null;
   return (
     <Tafel
       titel="Entwicklung"
@@ -61,7 +61,7 @@ export function StartEntwicklung({
                 </div>
               )}
             </HoverKarte>
-            <div title="Stärke heute bis Potenzial">
+            <div title="Stärke heute bis Potenzial (Mittel der zwölf Attribute und der zwölf Obergrenzen)">
               <small>Luft bis Potenzial</small>
               <b>{luft != null ? `+${zahl(luft, 1)}` : "–"}</b>
             </div>

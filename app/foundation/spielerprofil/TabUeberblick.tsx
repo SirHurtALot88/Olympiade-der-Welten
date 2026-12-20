@@ -4,7 +4,7 @@ import { pronomen } from "@/lib/text/pronomen";
 import { useMemo, type CSSProperties } from "react";
 
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
-import { SkalaSchild } from "@/components/foundation/broadcast/WertKaestchen";
+import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import {
@@ -41,7 +41,7 @@ import { StartRolle } from "./start/StartRolle";
 import { StartSaeulen } from "./start/StartSaeulen";
 import { useStartFelder, type ProfilSkala } from "./start/start-felder";
 import "./start/start.css";
-import { AttributBalken, AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, rangFeld, untergrenzeAusBereich } from "./stufen-anzeige";
+import { AttributBalken, AttributWert, DisziplinWert, RangKaestchen, ligaName, rangFeld, untergrenzeAusBereich } from "./stufen-anzeige";
 
 const EXPERTEN_ANZAHL = 6;
 
@@ -217,9 +217,9 @@ export function EinsatzKarte({ data, modell }: { data: PlayerDetailDrawerData; m
 
 export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell }) {
   const zeilen = new Map(data.attributeStats.map((zeile) => [zeile.key, zeile] as const));
-  // Potenzial auf der Skala der Stärke (`modell.potenzial`), nie die rohe Fähigkeitsskala neben dem OVR.
-  const potenzial = !modell.nebel ? modell.potenzial.bis : null;
-  const gesamt = !modell.nebel && data.ovr != null && data.ovr > 0 ? data.ovr : null;
+  // Stärke und Potenzial beide aus den zwölf Attributen (`modell.staerkePotenzial`); der OVR der Liga ist etwas anderes.
+  const potenzial = !modell.nebel ? modell.staerkePotenzial.potenzial : null;
+  const gesamt = !modell.nebel ? modell.staerkePotenzial.staerke : null;
   return (
     <Tafel
       titel="Attribute"
@@ -227,7 +227,7 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
         <>
           {gesamt != null ? (
             <small className="spr-atk" data-testid="spielerprofil-attribute-kopf">
-              Gesamt <OvrWert wert={gesamt} modell={modell} stellen={1} />
+              Stärke <WertKaestchen wert={gesamt} skala="fest" feldName="Fest 0 bis 100" text={zahl(gesamt, 1)} />
               {potenzial != null ? (
                 <>
                   {" · "}Potenzial bis <b className="spr-t is-pot">{zahl(potenzial, 1)}</b>
@@ -235,7 +235,7 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
               ) : null}
             </small>
           ) : null}
-          <SkalaSchild skala="absolut" />
+          <SkalaSchild skala="fest" name="Fest 0 bis 100" />
         </>
       }
       klein={gesamt == null ? "zwölf Werte in vier Achsen" : undefined}

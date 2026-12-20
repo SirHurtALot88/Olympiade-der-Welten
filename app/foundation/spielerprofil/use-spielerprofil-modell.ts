@@ -31,13 +31,7 @@ import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel"
 import { gehaltsLageFuer, type GehaltsLageErgebnis } from "@/lib/contracts/gehalts-lage-spielstand";
 import { bracketLeistungsFaktor } from "@/lib/contracts/vertragswert-spielstand";
 import { alterAnzeigeFuerSpieler, type AlterWorte, KEINE_ALTER_WORTE } from "@/lib/alter/alter-anzeige";
-import {
-  baueBereichsPotenzial,
-  faehigkeitVon,
-  ovrKennlinieFuer,
-  potenzialAufOvrSkala,
-  type BereichPotenzial,
-} from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { baueStaerkePotenzial, type StaerkePotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
 
 export type SpielerprofilModell = {
   gameState: GameState | null;
@@ -75,10 +69,10 @@ export type SpielerprofilModell = {
   /** Verlaufs- und Risiko-Wort zum Alter; nur bei voller Aufdeckung oder eigenem Spieler gefuellt (`lib/alter/alter-anzeige.ts`). */
   alterWorte: AlterWorte;
   /**
-   * Potenzial auf der Skala der Stärke (20.12.): Gleichwert, „bis“ und Luft im Kopf, dazu das Potenzial je Bereich für die Hover-Karte.
-   * Nur bei sichtbarem Potenzial (eigener Spieler mit voll aufgedecktem Potenzial); sonst leer. `bis` nur, wenn der Gleichwert über der Stärke liegt.
+   * Stärke und Potenzial aus den zwölf Attributen (20.12.): Stärke = Mittel der Attribute heute, Potenzial = Mittel der Decken, je Bereich das Mittel von drei.
+   * Das Potenzial gibt es nur bei sichtbarer Decke (eigener Spieler); im Nebel ist alles leer. Der OVR der Liga ist davon getrennt (`data.ovr`).
    */
-  potenzial: { gleichwert: number | null; bis: number | null; luft: number | null; bereiche: BereichPotenzial[] };
+  staerkePotenzial: StaerkePotenzial;
 };
 
 /**
@@ -121,22 +115,9 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
         ? gehaltsLageFuer(gameState, gehaltsSpieler, betrachterTeamId, { leistungsFaktor: bracketLeistungsFaktor(gameState, gehaltsSpieler, gehaltsEintrag) }, gehaltsEintrag)
         : null;
     const { alter, worte: alterWorte } = gameState ? alterAnzeigeFuerSpieler(gameState, data.playerId, eigen, data.revealConfidencePct) : { alter: null, worte: KEINE_ALTER_WORTE };
-    const potenzialSpieler = gameState?.players.find((eintrag) => eintrag.id === data.playerId) ?? null;
-    const kennlinie = gameState && ovrKarte ? ovrKennlinieFuer(gameState, (id) => ovrKarte.get(id)?.ovrNormalized, ovrKarte) : null;
-    const aufOvr = nebel
-      ? null
-      : potenzialAufOvrSkala({
-          ovr: data.ovr != null && data.ovr > 0 ? data.ovr : null,
-          faehigkeit: faehigkeitVon(potenzialSpieler) ?? data.developmentInsight?.currentRating ?? null,
-          potenzial: data.potential,
-          kennlinie,
-        });
-    const potenzial = {
-      gleichwert: aufOvr?.gleichwert ?? null,
-      bis: aufOvr && aufOvr.luft >= 0.05 ? aufOvr.gleichwert : null,
-      luft: aufOvr && aufOvr.luft >= 0.05 ? aufOvr.luft : null,
-      bereiche: nebel || data.potential == null ? [] : baueBereichsPotenzial(data.attributeCeilingPreview, Object.fromEntries(data.axisCards.map((karte) => [karte.id, karte.value]))),
-    };
+    const staerkePotenzial: StaerkePotenzial = nebel
+      ? { staerke: null, potenzial: null, potenzialBis: null, luft: null, bereiche: [] }
+      : baueStaerkePotenzial(werte, data.attributeCeilingPreview);
     return {
       gameState,
       nebel,
@@ -158,7 +139,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       gehaltsLage,
       alter,
       alterWorte,
-      potenzial,
+      staerkePotenzial,
     };
   }, [data, gameState, betrachterTeamId]);
 }
