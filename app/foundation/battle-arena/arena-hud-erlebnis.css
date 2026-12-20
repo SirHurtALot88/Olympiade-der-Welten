@@ -908,7 +908,7 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-hud-erlebnis:has(.sb.zf):has(.zfgl) .einb{top:calc(23.6*var(--r))}
 /* Warteschlange: eine grosse Einblendung zur Zeit. Die Regie-Karte und die Gesamttabelle rutschen unter die Meldung der Engine (--zf-spur-unten, gemessen in
    ArenaHudErlebnis), die Marke "On Fire" und die Tabelle warten, solange eine grosse Karte oder Tafel steht. */
-.oly-hud-erlebnis[data-zf-meldung] :is(.zfeinb,.zftab.auto){top:calc(var(--zf-spur-unten,0px) + .8*var(--r))}
+.oly-hud-erlebnis[data-zf-meldung] .zftab.auto{top:calc(var(--zf-spur-unten,0px) + .8*var(--r))}
 .oly-hud-erlebnis[data-zf-meldung] .zftab.auto{visibility:hidden}
 .oly-hud-erlebnis:has(.zfeinb.auf) :is(.einb,.zftab.auto),.oly-hud-erlebnis:has(.zftab) .einb,.oly-hud-erlebnis:has(.zftafel) .einb{visibility:hidden}
 /* Die Meldung der Engine (Abprall, Zieleinlauf, Support ...) bleibt schmaler als die Mitte zwischen den Spuren: sie reicht nie in die Spur der Marke. */
@@ -946,9 +946,16 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 /* ===== ZEITFAHREN, HUD-ENTZERRUNG (20.12., Sichtung Runde 3, Z2 und Z3, Rest): nie zwei grosse Karten ueber dem Rennen (nur Anzeige) =====
    Steht neben der Meldung der Engine (data-zf-meldung) auch der Einblender der Regie, wird er eine schlanke Zeile: kleines Portraet, Ueberschrift, Satz; die Zeilen
    "Uebernimmt/Fuehrte" stehen im Hover. Die Gesamttabelle am Rand zeigt die ersten fuenf Plaetze und die Fokus-Zeile (der Rest steht im Rangband und im Blatt "Leistung"). */
-.oly-hud-erlebnis[data-zf-meldung] .zfeinb{padding:calc(.25*var(--r)) calc(1*var(--r)) calc(.25*var(--r)) calc(.25*var(--r));gap:calc(.7*var(--r));min-width:0;max-width:calc(44*var(--r))}
-.oly-hud-erlebnis[data-zf-meldung] .zfeinb .por{width:calc(2.6*var(--r));height:calc(2.6*var(--r))}
-.oly-hud-erlebnis[data-zf-meldung] .zfeinb h4{font-size:calc(1.45*var(--r))}
-.oly-hud-erlebnis[data-zf-meldung] .zfeinb p{margin-top:0;font-size:calc(.9*var(--r))}
-.oly-hud-erlebnis[data-zf-meldung] .zfeinb .zfe-zeilen{display:none}
+.oly-hud-erlebnis .zfeinb:not(.letzter):not(.fest){padding:calc(.25*var(--r)) calc(1*var(--r)) calc(.25*var(--r)) calc(.25*var(--r));gap:calc(.7*var(--r));min-width:0;max-width:calc(44*var(--r))}
+.oly-hud-erlebnis .zfeinb:not(.letzter):not(.fest) .por{width:calc(2.6*var(--r));height:calc(2.6*var(--r))}
+.oly-hud-erlebnis .zfeinb:not(.letzter):not(.fest) h4{font-size:calc(1.45*var(--r))}
+.oly-hud-erlebnis .zfeinb:not(.letzter):not(.fest) p{margin-top:0;font-size:calc(.9*var(--r))}
+.oly-hud-erlebnis .zfeinb:not(.letzter):not(.fest) .zfe-zeilen{display:none}
 .oly-hud-erlebnis .zftab.auto .zt-liste>.zt-z:nth-child(n+6):not(.fokus){display:none}
+
+/* ===== ZEITFAHREN, EIN EINBLENDER-SLOT (20.12.): Meldung der Engine und Regie-Einblender liegen nie zugleich ueber den Koepfen (nur Anzeige) =====
+   Die Meldung der Engine (Support, Abprall, Zieleinlauf ...) hat den Platz direkt unter dem Rangband; der Regie-Einblender wartet (ArenaHudErlebnis, zfEinbWarte)
+   und erscheint danach am selben Platz. Die Meldung wird zweizeilig statt dreizeilig: Titelwort und Satz in einer Zeile, die Unterzeile darunter. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf] #p2 .arenaraum>.bbugcallout{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;column-gap:calc(.8*var(--r));row-gap:0}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf] #p2 .arenaraum>.bbugcallout[hidden]{display:none}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf] #p2 .arenaraum>.bbugcallout>em{flex-basis:100%}
