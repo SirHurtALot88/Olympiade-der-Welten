@@ -36,7 +36,7 @@ function modell(ueberschreiben: Partial<SaisonSpotlightModel> = {}): SaisonSpotl
         playerId: "lulu",
         playerName: "Lulu",
         netSetpoints: 1.6,
-        bestAttribute: { attribute: "power", label: "STR", fromValue: 2, toValue: 3.2, delta: 1.2 },
+        bestAttribute: { attribute: "power", label: "POW", fromValue: 2, toValue: 3.2, delta: 1.2 },
         marketValueFrom: 9.84,
         marketValueTo: 9.91,
         appearances: 8,
@@ -96,7 +96,7 @@ describe("Saison-Spotlight-Karte", () => {
     expect(markup).toContain("Bard");
     expect(markup).toContain("9,84");
     expect(markup).toContain("9,91");
-    expect(markup).toContain("STR");
+    expect(markup).toContain("POW");
   });
 
   it("haelt eine Zeile ohne Daten aus, ohne zu werfen oder Zahlen zu erfinden", () => {

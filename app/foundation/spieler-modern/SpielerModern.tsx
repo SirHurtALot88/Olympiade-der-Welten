@@ -21,6 +21,7 @@ import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
 import { getPlayerPortraitModel, getTeamLogoModel } from "@/app/foundation/foundation-page-client-exports";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { KuerzelHover, kuerzelTitel } from "@/components/ui/GameTerm";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { formatMwVkDifferenz } from "@/lib/foundation/teams-portrait-sell-value";
 import type { TransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
@@ -61,6 +62,7 @@ import {
 } from "./spieler-modell";
 import "./spieler-modern.css";
 import { PassendText } from "@/components/foundation/PassendText";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 export type SpielerModernProps = {
   /** Verzeichnis-Zeilen der Shell. Die Seite filtert selbst, sie setzt Umfang, Team und Klasse der Shell auf "alle". */
@@ -363,7 +365,7 @@ export default function SpielerModern(props: SpielerModernProps) {
         case "team":
           return z.team?.name ?? "zzz";
         case "traits":
-          return [...z.traitsPositiv, ...z.traitsNegativ.map((t) => `-${t}`)].join(", ") || null;
+          return [...z.traitsPositiv.map(traitAnzeige), ...z.traitsNegativ.map((t) => `-${traitAnzeige(t)}`)].join(", ") || null;
         case "ov":
           return nebelSortWert(z.ovr, z.stufe);
         case "best":
@@ -697,11 +699,11 @@ export default function SpielerModern(props: SpielerModernProps) {
     const alle = [...z.traitsPositiv.map((t) => ({ t, neg: false })), ...z.traitsNegativ.map((t) => ({ t, neg: true }))];
     if (!alle.length) return <span className="spm-zu">–</span>;
     return (
-      <span className="spm-traits" title={alle.map((a) => (a.neg ? `−${a.t}` : a.t)).join(", ")}>
+      <span className="spm-traits" title={alle.map((a) => (a.neg ? `−${traitAnzeige(a.t)}` : traitAnzeige(a.t))).join(", ")}>
         {alle.slice(0, 3).map((a) => (
           <em key={`${a.neg}-${a.t}`} className={a.neg ? "neg" : "pos"}>
             {a.neg ? "−" : ""}
-            {a.t}
+            {traitAnzeige(a.t)}
           </em>
         ))}
         {alle.length > 3 ? <small>+{alle.length - 3}</small> : null}
@@ -788,7 +790,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     },
     geh: { key: "geh", titel: "Gehalt / Saison", breite: W(6), rechts: true, tip: "Groß je Saison, klein je Spieltag. Fremde Spieler im Nebel in Vierer-Stufen, freie Spieler: Forderung.", zelle: gehaltZelle },
     vt: { key: "vt", titel: "Vertrag", breite: W(3.8), tip: "Restlaufzeit in Saisons. Öffentlich.", zelle: vertragZelle },
-    traits: { key: "traits", titel: "Traits", breite: `minmax(${W(7)},0.9fr)`, tip: "Positive Traits grün, negative rot (öffentlich)", zelle: traitsZelle },
+    traits: { key: "traits", titel: "Wesenszüge", breite: `minmax(${W(7)},0.9fr)`, tip: "Positive Wesenszüge grün, negative rot (öffentlich)", zelle: traitsZelle },
     ppbar: {
       key: "ppe", titel: "PP je Einsatz · Top ≈ 5", breite: W(10), tip: "Balken bis 5 = Zielmarke der PP-Skala",
       zelle: (z) => (z.ppe != null ? <span className="spm-wb"><b className="t">{de(z.ppe, 2)}</b>{balken(z.ppe, PP_ZIELLINIE)}</span> : <span className="spm-zu">kein Einsatz</span>),
@@ -816,7 +818,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     },
     a12: {
       key: "a12", titel: "", breite: `minmax(${W(30)},5fr)`,
-      kopf: <span className="a12">{ATTRIBUT_SPALTEN.map((a, i) => <span key={a.key} className={`ac${a.achse}${sort.key === `a${i}` ? " so" : ""}`} title={a.name} onClick={(e) => { e.stopPropagation(); klickSort(`a${i}`); }} role="button">{a.kuerzel}{sort.key === `a${i}` ? (sort.richtung === "ab" ? "▼" : "▲") : ""}</span>)}</span>,
+      kopf: <span className="a12">{ATTRIBUT_SPALTEN.map((a, i) => <span key={a.key} className={`ac${a.achse}${sort.key === `a${i}` ? " so" : ""}`} title={kuerzelTitel(a.kuerzel, a.name)} onClick={(e) => { e.stopPropagation(); klickSort(`a${i}`); }} role="button"><KuerzelHover kuerzel={a.kuerzel} />{sort.key === `a${i}` ? (sort.richtung === "ab" ? "▼" : "▲") : ""}</span>)}</span>,
       zelle: (z) => <span className="a12">{z.at.map((v, i) => <span key={i} className="zl">{nebelZelle(v, z, false, spalteAttribut(ATTRIBUT_SPALTEN[i]!.key))}</span>)}</span>,
     },
     kauf: { key: "kauf", titel: "Kaufpreis", breite: W(5), rechts: true, tip: "Gezahlte Ablöse. Öffentlich (Transfer-Historie).", zelle: (z) => (z.kauf ? <span className="t">{de(z.kauf)}</span> : <span className="spm-zu">–</span>) },

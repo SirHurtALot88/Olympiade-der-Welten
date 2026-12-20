@@ -7,6 +7,7 @@ import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { pronomen } from "@/lib/text/pronomen";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { scoutAuftraegeAktivFuer } from "@/lib/scouting/scout-auftraege";
+import { scoutStufenGrenzen } from "@/lib/scouting/scout-stufen-grenzen";
 import { useTrainingLook } from "@/lib/training/training-look";
 import dynamic from "next/dynamic";
 import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
@@ -2353,6 +2354,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               />
             ) : activeView === "scoutingCenterV2" ? (
               <ScoutingModern
+                stufenGrenzen={scoutStufenGrenzen(gameState, activeManagerTeamId)}
                 scoutingNebelAus={isScoutingNebelAus(gameState)}
                 activeTab={scoutingCenterTab}
                 onActiveTabChange={setScoutingCenterTab}
@@ -2360,7 +2362,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 teamName={selectedTeam?.name ?? "Kein Team"}
                 scoutingFacilityLevel={scoutingHubV2Visibility.scoutingLevel}
                 scoutingFacilityLabel={
-                  FACILITY_CATALOG.find((entry) => entry.facilityId === "scouting_office")?.label ?? "Scouting Office"
+                  FACILITY_CATALOG.find((entry) => entry.facilityId === "scouting_office")?.label ?? "Scouting-Büro"
                 }
                 recruitmentBudget={selectedStandingRow?.cash != null ? formatNlMoney(selectedStandingRow.cash) : "—"}
                 rosterCount={selectedStandingRow?.rosterCount ?? (Array.isArray(selectedRoster) ? selectedRoster.length : 0)}
@@ -2932,6 +2934,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               disciplineLeaders={seasonV2DisciplineLeaders}
               rivalTeamIds={activeTeamRivalIds}
               isLoading={seasonStandingsLoading}
+              weltQuelle={gameState}
               onChangeSeason={(seasonId) => {
                 setSeasonOverviewSeasonId(seasonId);
                 void reloadSeasonStandingsOverview(seasonId);

@@ -13,7 +13,7 @@ export const GEHALT_GELDKRAFT_MAX = 2;
 export const LIGA2_EINNAHMEN_FAKTOR = 0.85;
 
 /** Geldkraft je Kontinent (gleich `data/source/schatten-teams.json`; hier fest, damit der Kern ohne Datei rechnet). */
-export const GELDKRAFT: Record<KontinentId, number> = { AUR: 1.9, SOL: 1.6, BRU: 0.8, VES: 0.65 };
+export const GELDKRAFT: Record<KontinentId, number> = { AUR: 1.9, SOL: 1.6, BRU: 0.8, VES: 0.65 }; // @stellschraube welt.geldkraft
 
 /**
  * KAPPE auf die Top-6-Summe (Marktwert der besten sechs) je Klub, als Anteil am BESTEN eigenen Team (Konzept 11a, Leitplanke 4:
@@ -49,6 +49,8 @@ export const TOP6_GEHALT_ANTEIL = 0.75;
 export const FUELL_MW = 12;
 /** "neu": ab diesem Marktwert ist ein freier Spieler "gut": der erste Klub, der ihn bezahlen kann, holt ihn noch im selben Fenster. */
 export const GUT_MW = 40;
+/** Wer sich als Vertragsloser selbst anbietet (Stempel `vertragsloseAngebot`), zaehlt fuer die sofortige Verpflichtung schon ab diesem Anteil von `GUT_MW` als gut genug (Gewicht, kein Zwang). */
+export const SELBST_ANGEBOT_GUT_ANTEIL = 0.5;
 /** "neu": Verlaengerungs-Wahrscheinlichkeit am Vertragsende. Wertvolle Spieler fruehzeitig, Kern meist, Schwache und zu Teure laufen aus. */
 export const VERLAENGERN_GUT = 0.95;
 export const VERLAENGERN_KERN_NEU = 0.8;
@@ -175,3 +177,70 @@ export const AUSLAND_VERWEIGERT_WIEDERHOLUNG = 1.25;
 export const PASSUNG_ERSTVERTEILUNG = 1;
 export const PASSUNG_AUFFUELLEN_MW = 6;
 export const PASSUNG_STARK_STAERKE = 0.35;
+
+/* ------------------------------------------------------------------ Auslandsstaerke nach Kontinent (Stempel `auslandNiveau`, 20.12.) */
+
+/**
+ * AUSLAND_NIVEAU (Chris 20.12.): Rangfolge der Staerke AUR > SOL > unsere Liga > BRU > VES, ohne harten Deckel und mit den Kadern 14/14/13/12.
+ * Befund: der freie Pool hat Median-Marktwert 27, unsere Kader 17,5; weil der Marktwert aus dem Rang ueber ALLE Spieler kommt, kann man die Auslandsspieler
+ * nicht einfach abwerten (das verschiebt die Werte unserer Spieler mit). Stattdessen bekommt jeder Kontinent ein Zielband im Pool (Rangfolge nach
+ * Marktwert, 0 = staerkster, 1 = schwaechster Spieler ohne Kader): AUR die obere, VES die untere Haelfte. Wer zu stark fuer das Band ist, wird nur mit
+ * sinkender Wahrscheinlichkeit genommen (e^-(Abstand/Breite)^2) und bleibt frei, auch fuer unsere Teams. Wer schwaecher ist, wird kaum gebremst.
+ * Der Kern liest nie den Spielstand; der Aufrufer reicht die Rangfolge herein.
+ */
+export type AuslandNiveauModus = "alt" | "neu";
+/** Mitte des Zielbands je Kontinent (Lage im Pool, 0 = Spitze). */
+export const NIVEAU_MITTE: Record<KontinentId, number> = { AUR: 0.4, SOL: 0.44, BRU: 0.54, VES: 0.66 };
+/** Liga 2 zielt um so viel weiter unten. */
+export const NIVEAU_LIGA2_PLUS = 0.16;
+/** Hoher Ruf (100) zielt um die Haelfte dieses Werts weiter oben, niedriger Ruf (0) weiter unten. */
+export const NIVEAU_RUF_WIRKUNG = 0.1;
+/** Breite des Bands nach oben (zu starke Spieler fallen steil ab) und nach unten (schwaechere Spieler werden kaum gebremst). */
+export const NIVEAU_BREITE_OBEN = 0.12;
+export const NIVEAU_BREITE_UNTEN = 0.6;
+/** Auffuellen (Kader-Ziel): Punkte (Marktwert-Abstand zum 20er-Schnaeppchen) je Einheit des Logarithmus der Passung. */
+export const NIVEAU_AUFFUELLEN_MW = 2;
+/**
+ * SPITZENSPIELER (Chris 20.12.): „Die Ultra-Top-Stars duerfen nicht ohne Team bleiben.“ Wer zu den staerksten `NIVEAU_SPITZE` (Anteil der Spieler ohne Kader,
+ * etwa die besten 70) gehoert, zaehlt fuer das Zielband als Spieler auf der Lage `NIVEAU_SPITZE_LAGE` (Mitte des Bands der reichen Kontinente): AUR und SOL
+ * nehmen sie ohne Bremse, ARME Kontinente weiter kaum. So findet jeder Star einen Klub (Geld und Kader entscheiden), nur die naechste Stufe darunter bleibt frei.
+ */
+export const NIVEAU_SPITZE = 0.02;
+export const NIVEAU_SPITZE_LAGE = 0.41;
+/** Pflichtkader unserer Teams: ein Auslandsklub darunter nimmt bei der Erstverteilung notfalls auch zu starke Spieler (die schwaechsten der Abgelehnten). */
+export const NIVEAU_PFLICHTKADER = 10;
+/**
+ * SCHNELL-WERTUNG (T4, Stempel `schattenWertung`): Zahlen der Rechnung ohne Arena. Gemessen an UNSERER Liga (`scripts/schatten/probe-wertung.ts`, Abbild
+ * Spielstand "CF new"): der Staerkere gewinnt etwa 84 %, das Remis kommt in etwa 9 % vor, Median |Verhaeltnis| 3, PP und Eignung haengen mit r etwa 0,65 zusammen (Echtwerte: 83 bis 86 %, 9 %, 3, 0,55 bis 0,80).
+ */
+/** Relative Streuung der Tagesleistung eines Spielers (Leistung = Eignung x (1 + Streuung x z)). */
+export const WERTUNG_STREUUNG = 0.23;
+/** Mass des Punkteverhaeltnisses: Verhaeltnis = gerundet(Mass x (A - B) / Mittel(A, B)), hoechstens +-10 wie im echten Duell. */
+export const WERTUNG_MASS = 13;
+export const WERTUNG_VERHAELTNIS_MAX = 10;
+/**
+ * PP-Skala wie bei uns (Maximum 5, `PP_SKALA_MAX`). Die Kurve `PP = 5 x (L / L0) ^ gamma` wird an zwei Punkten der Verteilung UNSERER Liga festgemacht: der Median-Einsatz
+ * bekommt `WERTUNG_PP_ZIEL_P50`, das obere Zehntel beginnt bei `WERTUNG_PP_ZIEL_P90` (gemessen an den gebuchten Einsaetzen im Spielstand "CF new", 20.12., n = 1160:
+ * Median 1,09, p90 4,19, Mittel 1,60, Max 4,96).
+ */
+export const WERTUNG_PP_MAX = 5;
+export const WERTUNG_PP_ZIEL_P50 = 1.1;
+export const WERTUNG_PP_ZIEL_P90 = 4.2;
+/** Wiederholungen der Stichprobe unserer Liga je Einsatzplatz (Anker der PP-Kurve). */
+export const WERTUNG_REFERENZ_ZIEHUNGEN = 16;
+
+/* ------------------------------------------------------------------ AUSLAND_BUCHUNG (Stempel `auslandBuchung`, 20.12.) */
+/**
+ * Gleiche Buchung fuer alle 200 Klubs (Chris 20.12.). "alt" = ein ersetzter Auslandsspieler geht in den freien Pool (Abfindung) und die Einnahmen sind eine freie
+ * Formel (`einnahmenVon`). "neu" = der Ersetzte geht zuerst an einen Klub, der ihn bezahlen kann (Ablöse), und die Einnahmen folgen wie bei uns einem Sponsor-Topf.
+ * Der Kern liest nie den Spielstand, der Aufrufer reicht den Wert herein.
+ */
+export type AuslandBuchungModus = "alt" | "neu";
+/** Topf je Auslandsliga = dieser Satz x Summe der Ligagehaelter (wie unser Sponsor-Topf, Konzept 15.7). */
+export const AUSLAND_TOPF_SATZ = 1;
+/** Der Topf einer Liga aendert sich je Saison hoechstens um diesen Anteil (Bremse gegen Aufschaukeln von Gehalt und Topf). */
+export const AUSLAND_TOPF_BREMSE = 0.06;
+/** Fester Ueberschuss je Klub neben dem Topf (Fans, Marketing, Bande): Anteil an Grundwert x Geldkraft x Liga-2-Faktor x Ruf-Gewicht. Eichung am Abbild (20.12.): bei 0,26 lag die Marge der reichen Ligen bei 10 % und sie hortete (Kasse +15 % je Jahr); bei 0,18 liegt sie bei 5 bis 12 % (reich unten, schwach oben). */
+export const AUSLAND_TOPF_UEBERSCHUSS = 0.18;
+/** Elastizitaet des festen Ueberschusses gegenueber dem Weltfaktor (der Topf selbst folgt voll, wie der Sponsor bei uns; Tickets 0,6 und Marketing 0,8 im Spiel). */
+export const AUSLAND_UEBERSCHUSS_ELASTIZITAET = 0.7;

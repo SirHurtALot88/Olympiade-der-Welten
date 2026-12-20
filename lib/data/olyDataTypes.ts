@@ -4963,6 +4963,22 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERTRAGSLOSE_ANGEBOT (20.12., lib/resolve/vertragslose-angebot.ts): Wechselliste der laufenden Saison. */
+  vertragsloseAngebot?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_BUCHUNG (20.12., lib/resolve/ausland-buchung.ts): Wechselliste der laufenden Saison. */
+  auslandBuchung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ZEITFAHREN_KONTAKT_NAEHE (20.12., lib/resolve/zeitfahren-kontakt-naehe.ts): Wechselliste der laufenden Saison. */
+  zeitfahrenKontaktNaehe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_NIVEAU (20.12., lib/resolve/ausland-niveau.ts): Wechselliste der laufenden Saison. */
+  auslandNiveau?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GEHALTS_MARKT (20.12., lib/resolve/gehalts-markt.ts): Wechselliste der laufenden Saison. */
+  gehaltsMarkt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** WELT_BOERSE (20.12., lib/resolve/welt-boerse.ts): Wechselliste der laufenden Saison. */
+  weltBoerse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SCHATTEN_WERTUNG (20.12., lib/resolve/schatten-wertung.ts): Wechselliste der laufenden Saison. */
+  schattenWertung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ENTWICKLUNGSPLAETZE (20.12., lib/resolve/entwicklungsplaetze.ts): Wechselliste der laufenden Saison. */
+  entwicklungsplaetze?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCHATTEN_BREMSE (20.12., lib/resolve/schatten-bremse.ts): Wechselliste der laufenden Saison. */
   schattenBremse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ENTFALTUNG_EINSATZ (20.12., lib/resolve/entfaltung-einsatz.ts): Wechselliste der laufenden Saison. */
@@ -5037,6 +5053,34 @@ export type SeasonState = {
   /** KAEUFER_GEBOT (19.12., lib/resolve/kaeufer-gebot.ts): Wechselliste der laufenden Saison (Standard alt, wirkt nur mit verhandlungRegel neu). */
   kaeuferGebot?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KB1a (19.12., lib/ai/kaeufer-gebot.ts): die Gebote der KI-Teams des letzten Fenster-/Spieltagsabschlusses (nur mit Stempel kaeuferGebot neu). */
+  /**
+   * GEHALTSMARKT, Lernen am Markt (20.12., `lib/contracts/gehalts-markt-spielstand.ts`): Faktor der Gehaltsforderung je Vertragslosem (Spieler-ID), der von Fenster zu Fenster
+   * weich zur besten wirklichen Zahlungsbereitschaft der KI-Klubs sinkt. Nur gefüllt mit aktivem Stempel `gehaltsMarkt`; fehlt ein Spieler, startet er bei `1 + Startaufschlag`.
+   */
+  marktForderung?: { seasonId: string; fenster: number; stand: Record<string, number> } | null;
+  /**
+   * VERTRAGSLOSE BIETEN SICH SELBST AN (20.12., `lib/contracts/selbstangebot-spielstand.ts`, Stempel `vertragsloseAngebot`): Buch der Vertragslosen. `fenster` zaehlt die Fensterenden,
+   * `frei` je Spieler die Fenster seit dem Freiwerden, `gescheitert` die misslungenen Einigungen, `anbieter` wer sich gerade anbietet (Gehaltsabschlag fuer Auslandsklubs),
+   * `liste` die Angebote dieses Fensters an unsere Teams (Quelle der Postfach-Meldungen).
+   */
+  selbstAngebote?: {
+    seasonId: string;
+    fenster: number;
+    frei: Record<string, number>;
+    gescheitert: Record<string, number>;
+    anbieter: Record<string, { grund: "ohne_angebot" | "einigung_gescheitert"; abschlag: number }>;
+    liste: Array<{
+      id: string;
+      playerId: string;
+      teamId: string;
+      fenster: number;
+      grund: "ohne_angebot" | "einigung_gescheitert";
+      passung: number;
+      marktwert: number;
+      forderungNormal: number;
+      forderungJetzt: number;
+    }>;
+  } | null;
   kiGebote?: { seasonId: string; matchdayId: string | null; gebote: KiGebot[]; verloren: number; gelegenheitTeams?: string[] } | null;
   verhandlungRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFER_WECHSEL (19.12., lib/resolve/transfer-wechsel.ts): Wechselliste der laufenden Saison. */
@@ -5121,6 +5165,8 @@ export type SeasonState = {
     reserviert?: number | null;
     /** KI_VORMERKEN (19.12.): `"ki"` = vom KI-Team im Spieltagsabschluss vorgemerkt (lib/ai/ki-vormerken.ts); fehlt = Mensch. */
     quelle?: "ki";
+    /** ENTWICKLUNGSPLAETZE (20.12., lib/ai/ki-entwicklungsplaetze.ts): `"entwicklung"` = junger Spieler (bis 23) fuer einen Entwicklungsplatz; bleibt ohne Merklisten-Eintrag bestehen. */
+    zweck?: "entwicklung";
   }>;
   /**
    * VERLAENGERUNG VORMERKEN (19.12., lib/contracts/verlaengerung-vormerkung.ts, Stempel `transferImmer`): ein Vertrag, den ein Team verlaengern will, solange
@@ -5639,7 +5685,7 @@ export type SeasonEconomyFactorRecord = {
   seasonLabel: string;
   horizonIndex: number;
   factor: number;
-  source: "sheet_seed" | "rolled" | "carried";
+  source: "sheet_seed" | "rolled" | "carried" | "prognose";
   rollSeed?: string | null;
   carriedFromSeasonId?: string | null;
   generatedAt?: string;

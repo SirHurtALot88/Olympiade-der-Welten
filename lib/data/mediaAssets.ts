@@ -168,6 +168,12 @@ export function getTeamLogoBrowserUrl(teamId: string, logoPath?: string | null, 
 
   const staticTeamLogoUrl = getStaticTeamLogoUrl(teamId);
   if (staticTeamLogoUrl) {
+    // Die Wappen sind 1024 px gross (rund 280 KB). In Tabellen mit 20 bis 40 Zeilen kamen sie nicht schnell genug an und
+    // die Zellen blieben leer (Sichtung 20.12.): wer eine kleine Stufe will, bekommt sie ueber die Medien-Route
+    // (64 px bzw. 280 px, WebP, gecacht); ohne Stufe bleibt es bei der statischen Datei.
+    if (variant === "thumb" || variant === "preview") {
+      return appendMediaImageVariant(`/api/media/team-logo/${encodeURIComponent(teamId)}`, variant);
+    }
     return staticTeamLogoUrl;
   }
 

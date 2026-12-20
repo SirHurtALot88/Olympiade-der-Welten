@@ -19,6 +19,9 @@ import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
 import { BcIcon, BcSeg, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
+import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { BELASTUNG_GRENZEN_7, stufeFuer } from "@/lib/foundation/stufen-farbe";
+import { scoutStufenGrenzen } from "@/lib/scouting/scout-stufen-grenzen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { prognostiziereDisziplinTraining } from "@/lib/training/disziplin-trainings-prognose";
 import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
@@ -49,7 +52,6 @@ import {
   potenzialKurz,
   potenzialTipp,
   wunschFolge,
-  belastungsZone,
   naechsteSortierung,
   risikoProzent,
   sortiereKader,
@@ -164,7 +166,6 @@ function ModusSeg({
       optionen={MODI.map((m) => ({
         id: m.id,
         label: m.kurz,
-        heiss: m.id === "hart",
         marke: wunsch === m.id,
         titel: wunsch === m.id ? `${m.name} (Wunsch des Spielers)` : m.name,
       }))}
@@ -221,23 +222,42 @@ function WunschZeile({
   );
 }
 
+/** Belastung auf der Skala „Fest“ (Farbkonzept): weniger ist besser, Kästchen und Skalenfarben aus `stufeFuer`, nie eigene Hex-Werte. */
+const BELASTUNG_SKALA = [
+  { breite: 25, farbe: "gruen" },
+  { breite: 25, farbe: "gelb" },
+  { breite: 30, farbe: "orange" },
+  { breite: 20, farbe: "rot" },
+] as const;
+
+function BelastungKaestchen({ wert, ohneHover = false }: { wert: number; ohneHover?: boolean }) {
+  return (
+    <WertKaestchen
+      wert={wert}
+      skala="fest"
+      grenzen={BELASTUNG_GRENZEN_7}
+      wenigerIstBesser
+      ohneHover={ohneHover}
+      tip={`Belastung ${zahl(wert)} · ${zonenText(wert)} · Verletzungsrisiko ${zahl(risikoProzent(wert), 1)} %`}
+    />
+  );
+}
+
 function Belastung({ fatigue, naechste }: { fatigue: number; naechste?: number }) {
-  const zone = belastungsZone(fatigue);
   return (
     <div
       className="te-bel"
       data-bc-tip={`Belastung ${zahl(fatigue)} · ${zonenText(fatigue)} · Verletzungsrisiko ${zahl(risikoProzent(fatigue), 1)} %`}
     >
       <div className="te-bel__skala" aria-hidden="true">
-        <i style={{ width: "25%", background: "#62d394" }} />
-        <i style={{ width: "25%", background: "#c3cf5e" }} />
-        <i style={{ width: "30%", background: "#f3b54a" }} />
-        <i style={{ width: "20%", background: "#ff6058" }} />
+        {BELASTUNG_SKALA.map((z) => (
+          <i key={z.farbe} className={`sf-${z.farbe}`} style={{ width: `${z.breite}%` }} />
+        ))}
         <u style={{ left: `${Math.min(100, fatigue)}%` }} />
         {naechste != null ? <s style={{ left: `${Math.min(100, naechste)}%` }} /> : null}
       </div>
-      <span className="bc-t" style={{ color: zone.farbe }}>
-        {zahl(fatigue)}
+      <span className="bc-t te-bel__zahl">
+        <BelastungKaestchen wert={fatigue} ohneHover />
         {naechste != null ? <em> → {zahl(naechste)}</em> : null}
         <small> · {zahl(risikoProzent(fatigue), 1)} %</small>
       </span>
@@ -387,13 +407,13 @@ function TransparenzBlock({ t, rechts }: { t: SpieltagsTransparenz | null; recht
           }
           rechts={rechts}
         >
-          <span className="te-gk">Maximum</span>
+          <span className="te-gk">Maximum-Bremse</span>
         </Tipp>
         {bremse ? (
           <>
-            <b className="bc-t te-trans__faktor bc-minus">−{bremse.verlustProzent} %</b>
+            <b className="bc-t te-trans__faktor bc-minus">−{bremse.verlustProzent} % Zuwachs</b>
             <small>
-              {bremse.attribute
+              Der Weg bringt {bremse.verlustProzent} % weniger: {bremse.attribute
                 .slice(0, 3)
                 .map(
                   (a) =>
@@ -502,10 +522,8 @@ function Halle({
                     </span>
                     <span className="te-hf__last" aria-hidden="true">
                       <i
-                        style={{
-                          width: `${Math.min(100, z.fatigue)}%`,
-                          background: belastungsZone(z.fatigue).farbe,
-                        }}
+                        className={`sf-${stufeFuer({ wert: z.fatigue, skala: "fest", grenzen: BELASTUNG_GRENZEN_7, wenigerIstBesser: true })?.farbe ?? "gelb"}`}
+                        style={{ width: `${Math.min(100, z.fatigue)}%` }}
                       />
                     </span>
                     <span className="te-hf__nm">{kurzName(z.name)}</span>
@@ -964,15 +982,22 @@ function ImBlick({
 
 /* ================================================================ Spieler-Ansicht */
 
+/** Eignung in einer Disziplin als Kästchen: Skala Liga, Grenzen aus den Spielern der Kader der eigenen Liga (`scoutStufenGrenzen`). */
+function DisziplinKaestchen({ wert, disziplinId, grenzen }: { wert: number | null | undefined; disziplinId: string; grenzen: ReturnType<typeof scoutStufenGrenzen> }) {
+  return <WertKaestchen wert={wert} skala="liga" grenzen={grenzen[`d:${disziplinId}`]} feldName="Eigene Liga" text={wert != null ? zahl(wert, 1) : "–"} />;
+}
+
 type AttrZeile = TrainingZeile["row"]["attributeForecast"][number];
 
 function SpielerAnsicht({
   zeile,
   gameState,
+  teamId,
   onDetails,
 }: {
   zeile: TrainingZeile | null;
   gameState: GameState;
+  teamId: string;
   onDetails?: (id: string, entryId: string) => void;
 }) {
   const [aSort, setASort] = useState<{
@@ -986,6 +1011,7 @@ function SpielerAnsicht({
   const playerId = zeile?.playerId ?? null;
   const prognose = useMemo(() => (playerId ? prognostiziereDisziplinTraining({ gameState, playerId }) : null), [gameState, playerId]);
   const verlauf = useMemo(() => (playerId ? entpackeTrainingsVerlauf(gameState, playerId) : []), [gameState, playerId]);
+  const ligaGrenzen = useMemo(() => scoutStufenGrenzen(gameState, teamId), [gameState, teamId]);
   if (!zeile) return <div className="te-tafel te-leer">Wähle im Reiter Kader einen Spieler.</div>;
 
   const attrWert = (a: AttrZeile, s: string): number | string => {
@@ -1042,7 +1068,9 @@ function SpielerAnsicht({
     },
     {
       ...kopfA("jetzt", "Jetzt"),
-      render: (a) => <b className="bc-t te-gross">{zahl(a.before)}</b>,
+      render: (a) => (
+        <WertKaestchen wert={a.before} skala="fest" className="te-gross" tip="Attribut auf der festen Skala 0 bis 100 (Absolut)" />
+      ),
     },
     {
       ...kopfA("training", "Training"),
@@ -1122,11 +1150,11 @@ function SpielerAnsicht({
     },
     {
       ...kopfD("heute", "Heute", "minmax(0,0.8fr)"),
-      render: (d) => <span className="bc-t">{zahl(d.heute, 1)}</span>,
+      render: (d) => <DisziplinKaestchen wert={d.heute} disziplinId={d.disziplinId} grenzen={ligaGrenzen} />,
     },
     {
       ...kopfD("prognose", "Prognose", "minmax(0,0.9fr)"),
-      render: (d) => <b className="bc-t">{zahl(d.prognose, 1)}</b>,
+      render: (d) => <DisziplinKaestchen wert={d.prognose} disziplinId={d.disziplinId} grenzen={ligaGrenzen} />,
     },
     {
       ...kopfD("delta", "Zuwachs", "minmax(0,0.9fr)"),
@@ -1202,6 +1230,7 @@ function SpielerAnsicht({
         <header className="te-tafel__kopf">
           <h2>Zwölf Attribute</h2>
           <span>Engine-Prognose bis Saisonende · Spaltenkopf sortiert</span>
+          <SkalaSchild skala="absolut" />
         </header>
         <BcTable className="te-tbl" spalten={spaltenA} zeilen={attribute} zeilenKey={(a) => a.attributeKey} />
         <div className="te-verlauf">
@@ -1210,14 +1239,18 @@ function SpielerAnsicht({
             <>
               <div className="te-verlauf__balken">
                 {verlauf.map((v) => (
-                  <i
-                    key={v.matchdayId}
-                    className={v.status === "verletzt" ? "is-reha" : v.modus ? `is-${v.modus}` : ""}
-                    style={{
-                      height: `${v.status === "verletzt" ? 12 : Math.max(8, (v.summe / maxVerlauf) * 100)}%`,
-                    }}
-                    data-bc-tip={`Spieltag ${v.spieltag ?? "?"}: ${v.status === "verletzt" ? "verletzt, kein Training" : `${vz(v.summe, 2)} SP · ${v.modus ?? ""}`}`}
-                  />
+                  <span key={v.matchdayId} className="te-verlauf__tag" data-bc-tip={`Spieltag ${v.spieltag ?? "?"}: ${v.status === "verletzt" ? "verletzt, kein Training" : `${vz(v.summe, 2)} SP · ${v.modus ?? ""}`}`}>
+                    <b className={`bc-t ${v.status === "verletzt" ? "" : deltaKlasse(v.summe, 0.005)}`}>{v.status === "verletzt" ? "Reha" : vz(v.summe, 2)}</b>
+                    <span className="te-verlauf__saeule">
+                      <i
+                        className={v.status === "verletzt" ? "is-reha" : v.summe > 0.005 ? "is-plus" : ""}
+                        style={{
+                          height: `${v.status === "verletzt" ? 12 : Math.max(8, (v.summe / maxVerlauf) * 100)}%`,
+                        }}
+                      />
+                    </span>
+                    <small>ST {v.spieltag ?? "?"}</small>
+                  </span>
                 ))}
               </div>
               <p className="te-hinweis">
@@ -1234,6 +1267,7 @@ function SpielerAnsicht({
         <header className="te-tafel__kopf">
           <h2>Wirkung in 20 Disziplinen</h2>
           <span>{prognose ? `bis Saisonende, andere Spieler bleiben stehen` : "ohne vollen Attributbogen nicht berechenbar"}</span>
+          <SkalaSchild skala="liga" name="Eigene Liga" />
         </header>
         {prognose ? (
           <BcTable className="te-tbl" spalten={spaltenD} zeilen={disz} zeilenKey={(d) => d.disziplinId} />
@@ -1390,15 +1424,15 @@ export default function TrainingModern(props: TrainingModernProps) {
               ) : null}
             </div>
             <div className="te-kennzahlen">
-              <div data-bc-tip="Netto: Zuwachs durch Training minus Abbau, als Summe über den Kader bis Saisonende (Prognose). SP sind die Trainingspunkte.">
+              <div data-bc-tip="Netto: Zuwachs durch Training minus Abbau, als Summe über den Kader bis Saisonende (Prognose). SP = Skillpunkte.">
                 <em>Kader netto</em>
                 <strong className={`bc-t ${ton(kenn.nettoSumme)}`}>{vz(kenn.nettoSumme, 1)}</strong>
                 <small>SP bis Saisonende</small>
               </div>
-              <div data-testid="training-kennzahl-sp" data-bc-tip="SP (Setpoints) sind die Trainingspunkte: Summe aller Zuwächse im Kader bis Saisonende (Prognose).">
-                <em>SP Kader</em>
+              <div data-testid="training-kennzahl-sp" data-bc-tip="SP = Skillpunkte: Summe der Skillpunkte aus dem Training im Kader bis Saisonende (Prognose). Kader netto rechnet Leistung und Abbau dazu.">
+                <em>Skillpunkte</em>
                 <strong className={`bc-t ${ton(kenn.spSumme)}`}>{vz(kenn.spSumme, 1)}</strong>
-                <small>bis Saisonende</small>
+                <small>Kader, bis Saisonende</small>
               </div>
               {kenn.vorliebenAktiv ? (
                 <div className={kenn.trainierenUngeliebt > 0 ? "is-warn" : ""} data-testid="training-kennzahl-vorlieben">
@@ -1502,7 +1536,7 @@ export default function TrainingModern(props: TrainingModernProps) {
               />
             </div>
           ) : null}
-          {ansicht === "spieler" ? <SpielerAnsicht zeile={aktiv} gameState={gameState} onDetails={details} /> : null}
+          {ansicht === "spieler" ? <SpielerAnsicht zeile={aktiv} gameState={gameState} teamId={selectedTeam.teamId} onDetails={details} /> : null}
           {ansicht === "plan" ? (
             <PlanR2
               zeilen={zeilen}
@@ -1522,7 +1556,7 @@ export default function TrainingModern(props: TrainingModernProps) {
             <button type="button" className="te-link" onClick={onZurKlassik}>
               Klassische Trainingsseite
             </button>
-            <span>Einheit SP = Setpoints · Zuwächse sind Prognosen der Engine, gebucht wird je Spieltag</span>
+            <span>Einheit SP = Skillpunkte · Zuwächse sind Prognosen der Engine, gebucht wird je Spieltag</span>
           </footer>
         ) : null}
       </div>

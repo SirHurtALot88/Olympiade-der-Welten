@@ -17,6 +17,7 @@ import { ergebnisMitTabellenDifferenz } from "@/lib/foundation/battle-arena/erge
 import { ppAusBahnPodWert, resolveBahnPodSpielerPpReferenz } from "@/lib/resolve/bahn-pod-resolve";
 import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
 import { WERTUNGS_MODUS_MARKE, type WertungsModus } from "@/lib/resolve/wertungs-modus";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 /**
  * ARENA-OVERLAYS (07.12., docs/design/arena-overlays-live-07-12.md): die vier Blaetter des Arena-HUD (Spieltag, Tabelle, Leistung,
@@ -459,13 +460,13 @@ export function useMotorDetails(): MotorDetails | null {
 export function LeistungMutatorChips({ details }: { details: MotorDetails | null }) {
   if (!details || details.mutatoren.length === 0) return null;
   return (
-    <span className="ohe-mut" data-testid="arena-leistung-mutatoren" title="Mutatoren dieses Spieltags: wer den Trait trägt, tritt in dieser Disziplin mit besserer Form an (kein Score, keine PP).">
+    <span className="ohe-mut" data-testid="arena-leistung-mutatoren" title="Mutatoren dieses Spieltags: wer den Wesenszug trägt, tritt in dieser Disziplin mit besserer Form an (kein Score, keine PP).">
       <small>Mutatoren</small>
       {details.mutatoren.map((m) => {
         const treffer = details.spieler.filter((x) => x.mut.some((t) => t.toLowerCase() === m.name.toLowerCase())).length;
         return (
           <span key={m.name} className={`ohe-mc ${m.neg ? "neg" : "pos"}${treffer ? " hit" : ""}`}>
-            +{m.name}
+            +{traitAnzeige(m.name)}
             {treffer ? <b className="t">{treffer}</b> : null}
           </span>
         );
@@ -513,7 +514,7 @@ function SpielerDetail({ d: roh, spalte }: { d: MotorDetails["spieler"][number];
         ))}
         {d.mut.length ? (
           <p className="mut">
-            Mutator-Treffer: {d.mut.map((m) => `+${m}`).join(", ")}
+            Mutator-Treffer: {d.mut.map((m) => `+${traitAnzeige(m)}`).join(", ")}
           </p>
         ) : null}
       </div>

@@ -359,6 +359,8 @@ export type SeasonStandingsV2ClientProps = {
   onViewModeChange?: (mode: SeasonV2ViewMode) => void;
   onOpenRanks?: (() => void) | null;
   onOpenPrize?: (() => void) | null;
+  /** Spielstand fuer die Auslandsligen (Welt-Auswahl, nur Anzeige): ohne ihn gibt es keine Auswahl. */
+  weltQuelle?: import("@/lib/data/olyDataTypes").GameState | null;
   isLoading?: boolean;
   /** Task #159 Punkt 2: Daten für den 4. Modus "Spieltage". `null`/fehlend ⇒ Modus bleibt verborgen. */
   spieltage?: SeasonV2SpieltageBundle | null;

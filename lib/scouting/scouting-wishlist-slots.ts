@@ -273,7 +273,7 @@ export function getScoutingWishlistSlotMessage(check: ScoutingWishlistSlotCheck)
   if (check.draftSuspended) {
     return `Scouting-Slots im Draft belegt (${check.used}/${check.limit}).`;
   }
-  return `Scouting-Slots belegt (${check.used}/${check.limit}). Erst eine Beobachtung entfernen oder Scouting Office upgraden.`;
+  return `Scouting-Slots belegt (${check.used}/${check.limit}). Erst eine Beobachtung entfernen oder das Scouting-Büro ausbauen.`;
 }
 
 export function countManualScoutingWatchSlots(gameState: GameState, teamId: string) {

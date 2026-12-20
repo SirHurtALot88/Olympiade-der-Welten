@@ -14,6 +14,7 @@ import { BcHero, BcPanel } from "@/components/foundation/broadcast";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { arenaUnterhaltDerSaison } from "@/lib/arena/arena-gebaeude";
+import { computeFacilitySeasonCash } from "@/lib/finance/season-end-guv";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
@@ -91,6 +92,8 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
 
   const arena = useArenaModell(gameState, teamId, f, !readOnly, onArenaAktion);
   const portfolio = useMemo(() => berechnePortfolio(rows, beliebtheit, arenaAn ? arenaUnterhaltDerSaison(gameState, teamId) : 0), [rows, beliebtheit, arenaAn, gameState, teamId]);
+  // Gezeigt = gebucht: was in DIESER Saison als Gebäude-Unterhalt fällig ist, kommt aus derselben Funktion wie die GuV in Finanzen (ohne Gebäude, die diese Saison schon beglichen sind).
+  const faelligDieseSaison = useMemo(() => computeFacilitySeasonCash(gameState, teamId, null).paidUpkeep, [gameState, teamId]);
   const radar = useMemo(() => baueRadar(rows, f, beliebtheit), [rows, f, beliebtheit]);
 
   const [sel, setSel] = useState<string>(() => rows.find((r) => r.level > 0 && r.level < MAX_STUFE)?.id ?? rows[0]?.id ?? "steh");
@@ -190,7 +193,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
             {training ? (
               <span className="geb-stufenchips">
                 <span className="geb-tag" title="Scouting-Genauigkeit">Scouting Stufe {training.scouting.level}</span>
-                <span className="geb-tag" title="Analytics-Stufe">Analytics Stufe {training.analytics.level}</span>
+                <span className="geb-tag" title="Lagezentrum-Stufe">Lagezentrum-Stufe {training.analytics.level}</span>
               </span>
             ) : null}
             {managementLockedReason ? <span className="geb-hinweis"> · {managementLockedReason}</span> : null}
@@ -216,9 +219,15 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
               <strong className="bc-t"><Delta wert={portfolio.einnahmen} nk={1} suffix="C" /></strong>
               <small>Gebäude-Einnahmen je Saison</small>
             </div>
-            <div className="geb-kpi">
+            <div
+              className="geb-kpi"
+              title={faelligDieseSaison < portfolio.unterhalt - 0.05
+                ? `Laufender Unterhalt aller Gebäude${arenaAn ? " und Ausbau-Schritte" : ""} je Saison. In dieser Saison wird nur ${C(faelligDieseSaison)} gebucht (Finanzen, GuV): ein Gebäude, das in dieser Saison gebaut oder ausgebaut wurde, zahlt seinen Unterhalt erst ab der nächsten Saison.`
+                : undefined}
+            >
               <strong className="bc-t"><Delta wert={-portfolio.unterhalt} nk={1} suffix="C" /></strong>
               <small>Unterhalt je Saison{arenaAn ? " (inkl. Arena)" : ""}</small>
+              {faelligDieseSaison < portfolio.unterhalt - 0.05 ? <small data-testid="gebaeude-kpi-unterhalt-heute">diese Saison gebucht {C(faelligDieseSaison)}</small> : null}
             </div>
             <div className="geb-kpi">
               <strong className="bc-t"><Delta wert={portfolio.netto} nk={1} suffix="C" /></strong>
@@ -303,7 +312,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
                         "Stufe " + r.bau.zielStufe + " bezahlt"
                       ) : r.level < MAX_STUFE ? (
                         <>
-                          Stufe {r.level + 1}: <b className="bc-t" style={{ color: sperrGrund(f, r.upgradeCost ?? 0) ? "var(--bc-warn)" : "var(--bc-creme)" }}>{C(r.upgradeCost)}</b>
+                          Stufe {r.level + 1}: <b className="bc-t" style={{ color: "var(--bc-creme)" }}>{C(r.upgradeCost)}</b>
                           {r.nextBauzeit ? <> · {bauzeitText(r.nextBauzeit.spieltage)}</> : null}
                         </>
                       ) : (

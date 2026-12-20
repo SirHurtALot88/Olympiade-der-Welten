@@ -159,6 +159,8 @@ export interface AngebotOhneArtikel {
   title: string;
   price: number | null;
   quantity: number | null;
+  /** Angebotsstart laut eBay (ISO), falls geliefert. */
+  startTime?: string | null;
 }
 
 export interface AbgleichStand {
@@ -314,7 +316,7 @@ export async function runAngeboteAbgleich(prisma: PrismaClient, fetchFn: typeof 
       bilderGeladen,
       bilderFehler,
       wechsel: wechsel.slice(0, LISTEN_CAP),
-      ohneArtikel: r.plan.ohneArtikel.slice(0, LISTEN_CAP).map((l) => ({ itemId: l.itemId, title: l.title, price: l.price, quantity: l.quantity })),
+      ohneArtikel: r.plan.ohneArtikel.slice(0, LISTEN_CAP).map((l) => ({ itemId: l.itemId, title: l.title, price: l.price, quantity: l.quantity, startTime: l.startTime ?? null })),
     };
     await speichereStand(prisma, stand);
     return { ok: true, stand };

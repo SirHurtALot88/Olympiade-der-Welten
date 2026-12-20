@@ -24,6 +24,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       kampfRegel: { seasonId, regel: "neu" },
       arenaKern: wechsel("neu"),
       tdmFormat: wechsel("neu"),
+      kampfLeicht: wechsel("neu"),   // 20.12.: Server-Standard OLY_KAMPF_LEICHT=neu; ohne diese Zeile zeigte die Testansicht den Knäuel mit Heiler mittendrin, den K2/K3 gerade beheben (Halt, Rückzug, Puste)
       showcaseRegel: wechsel("neu"),
       juryRegel: wechsel("neu"),
       schiriRegel: wechsel("neu"),

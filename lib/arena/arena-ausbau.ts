@@ -39,7 +39,7 @@ export function bauArenaAus(
   schritte: Partial<Record<ArenaBereich, number>>,
   optionen?: { von?: "mensch" | "ki"; jetzt?: string },
 ): ArenaAusbauErgebnis {
-  if (!arenaAktiv(gameState)) return fehler(gameState, "arena_regel_aus", "In dieser Saison gilt noch das alte Gebäude „Arena Upgrade“.");
+  if (!arenaAktiv(gameState)) return fehler(gameState, "arena_regel_aus", "In dieser Saison gilt noch das alte Gebäude „Arena-Ausbau“.");
   if (!ausbauErlaubt(gameState)) return fehler(gameState, "phase_gesperrt", "Während der Saisonabrechnung wird nicht gebaut.");
   const team = gameState.teams.find((t) => t.teamId === teamId);
   if (!team) return fehler(gameState, "team_unbekannt", "Team nicht gefunden.");

@@ -39,6 +39,7 @@ import {
 import { leiteTrainingsVorliebenAb, vorliebeArt, vorliebeFaktor, type VorliebeArt } from "@/lib/training/trainings-vorlieben";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
+import { attributKuerzel } from "@/lib/ui/attribut-kuerzel";
 
 export type { NebelStufe };
 
@@ -76,7 +77,7 @@ export function disziplinKuerzel(disziplin: Pick<Discipline, "id" | "name">): st
 export const ATTRIBUT_SPALTEN: ReadonlyArray<{ key: string; kuerzel: string; name: string; achse: 0 | 1 | 2 | 3 }> = ACHSEN.flatMap((achse, a) =>
   achse.attribute.map((key) => ({
     key,
-    kuerzel: key === "determination" ? "DET" : key === "intelligence" ? "INT" : key.slice(0, 3).toLocaleUpperCase("de"),
+    kuerzel: attributKuerzel(key),
     name: key.charAt(0).toLocaleUpperCase("de") + key.slice(1),
     achse: a as 0 | 1 | 2 | 3,
   })),

@@ -69,6 +69,11 @@ import "./saisonstand-modern.css";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { siegRegelKurz } from "@/lib/resolve/drei-punkte";
 import { saisonAnzeige } from "@/lib/season/season-label";
+import { useWeltWahl } from "@/lib/foundation/welt-wahl";
+import { weltGewertetBis, weltKontinente, weltTabelle } from "@/lib/schatten/schatten-anzeige";
+import { WeltUmschalter, kontinentEmblem } from "@/app/foundation/welt-ansicht/WeltTeile";
+import WeltTabelle from "@/app/foundation/welt-ansicht/WeltTabelle";
+import WeltBestenliste from "@/app/foundation/welt-ansicht/WeltBestenliste";
 
 type Zeile = SeasonV2StandingsRow;
 type Ansicht = "tabelle" | "matrix" | "verlauf" | "bestenliste";
@@ -168,6 +173,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     onOpenRanks,
     onOpenPrize,
     onZurKlassik,
+    weltQuelle,
     isLoading = false,
   } = props;
 
@@ -184,6 +190,10 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const nachLiga = useMemo(() => teileNachLiga(standingsRows), [standingsRows]);
 
   const [ansicht, setAnsicht] = useState<Ansicht>("tabelle");
+  // Welt-Auswahl (20.12., nur Anzeige): die eigene Olympiade oder einer der vier Auslandskontinente; dieselbe Wahl gilt in Spielplan und Bestenliste.
+  const [weltWahl, setzeWeltWahl] = useWeltWahl();
+  const kontinente = useMemo(() => (weltQuelle ? weltKontinente(weltQuelle) : []), [weltQuelle]);
+  const fremd = kontinente.find((k) => k.id === weltWahl.welt) ?? null;
   const [liga, setLiga] = useState<LigaAnsicht | null>(null);
   const [satz, setSatz] = useState<Satz>("sport");
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "rank", dir: "asc" });
@@ -201,15 +211,24 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     }
   };
   const [verlaufModus, setVerlaufModus] = useState<"rang" | "punkte">("rang");
-  const [kontextTab, setKontextTab] = useState<"karte" | "showdown">("karte");
 
   // Die Liga des eigenen Teams ist der Einstieg; ohne Liga-Zuordnung gibt es nur „gesamt".
   const aktiveLiga: LigaAnsicht = !hatLiga ? "gesamt" : (liga ?? (eigene?.leagueTier === "liga2" ? "liga2" : eigene?.leagueTier === "liga1" ? "liga1" : "liga1"));
 
-  const kartenTeam = useMemo(
-    () => standingsRows.find((z) => z.teamId === (kartenTeamId ?? eigene?.teamId)) ?? eigene ?? standingsRows[0] ?? null,
-    [standingsRows, kartenTeamId, eigene],
+  const zeigeLiga = (l: "liga1" | "liga2") => aktiveLiga === "gesamt" || aktiveLiga === l;
+  /** In der Gesamtansicht nennt die Legende die Liga, in einer Ligaansicht ist sie klar. */
+  const ligaVor = (l: 1 | 2) => (aktiveLiga === "gesamt" ? `Liga ${l}, ` : "");
+  // Teamkarte und Kopf folgen der gewählten Liga: das eigene Team nur in seiner Liga, sonst die Spitze der gewählten Liga.
+  const ligaSpitze = useMemo(
+    () => (hatLiga && aktiveLiga !== "gesamt" ? standingsRows.filter((z) => z.leagueTier === aktiveLiga).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99))[0] ?? null : null),
+    [standingsRows, hatLiga, aktiveLiga],
   );
+  const eigeneInAktiverLiga = !eigene || aktiveLiga === "gesamt" || !hatLiga || eigene.leagueTier === aktiveLiga;
+  const kartenTeam = useMemo(() => {
+    const gewaehlt = kartenTeamId ? standingsRows.find((z) => z.teamId === kartenTeamId) : null;
+    if (gewaehlt && (aktiveLiga === "gesamt" || !hatLiga || gewaehlt.leagueTier === aktiveLiga)) return gewaehlt;
+    return (eigeneInAktiverLiga ? eigene : ligaSpitze) ?? eigene ?? standingsRows[0] ?? null;
+  }, [standingsRows, kartenTeamId, eigene, aktiveLiga, hatLiga, eigeneInAktiverLiga, ligaSpitze]);
 
   const spieltagListe = useMemo(() => (spieltage?.verfuegbar ? spieltage.matchdayOptions : []), [spieltage]);
   const naechsterSpieltag = useMemo(() => spieltagListe.find((o) => !o.gespielt) ?? null, [spieltagListe]);
@@ -378,7 +397,6 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
 
   const waehleTeam = (teamId: string) => {
     setKartenTeamId(teamId);
-    setKontextTab("karte");
     if (phone) setBlattOffen(true);
   };
 
@@ -604,17 +622,17 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       <footer className="ssm-legende">
         {hatLiga ? (
           <>
-            <span><i className="ssm-leg ssm-leg--titel" /> Titel</span>
+            {zeigeLiga("liga1") ? <span><i className="ssm-leg ssm-leg--titel" /> Titel</span> : null}
             {aufstiegPlayoff ? (
               <>
-                <span><i className="ssm-leg ssm-leg--aufstieg" /> Aufstieg (Liga 2, Plätze 1–{playoffPlaetze(ligaGroesse).liga2AufstiegBis})</span>
-                <span data-testid="ssm-leg-playoff"><i className="ssm-leg ssm-leg--playoff" /> Playoff (Liga 2, Plätze {playoffPlaetze(ligaGroesse).liga2PlayoffVon}–{playoffPlaetze(ligaGroesse).liga2PlayoffBis}, gegen Liga 1, Plätze {playoffPlaetze(ligaGroesse).liga1PlayoffVon}–{playoffPlaetze(ligaGroesse).liga1PlayoffBis}, Best of 3)</span>
-                <span><i className="ssm-leg ssm-leg--abstieg" /> Abstieg (Liga 1, Plätze {playoffPlaetze(ligaGroesse).liga1AbstiegVon}–{ligaGroesse})</span>
+                {zeigeLiga("liga2") ? <span><i className="ssm-leg ssm-leg--aufstieg" /> Aufstieg ({ligaVor(2)}Plätze 1–{playoffPlaetze(ligaGroesse).liga2AufstiegBis})</span> : null}
+                <span data-testid="ssm-leg-playoff"><i className="ssm-leg ssm-leg--playoff" /> Playoff ({aktiveLiga === "liga2" ? `Plätze ${playoffPlaetze(ligaGroesse).liga2PlayoffVon}–${playoffPlaetze(ligaGroesse).liga2PlayoffBis}, gegen Liga 1` : aktiveLiga === "liga1" ? `Plätze ${playoffPlaetze(ligaGroesse).liga1PlayoffVon}–${playoffPlaetze(ligaGroesse).liga1PlayoffBis}, gegen Liga 2` : `Liga 2, Plätze ${playoffPlaetze(ligaGroesse).liga2PlayoffVon}–${playoffPlaetze(ligaGroesse).liga2PlayoffBis}, gegen Liga 1, Plätze ${playoffPlaetze(ligaGroesse).liga1PlayoffVon}–${playoffPlaetze(ligaGroesse).liga1PlayoffBis}`}, Best of 3)</span>
+                {zeigeLiga("liga1") ? <span><i className="ssm-leg ssm-leg--abstieg" /> Abstieg ({ligaVor(1)}Plätze {playoffPlaetze(ligaGroesse).liga1AbstiegVon}–{ligaGroesse})</span> : null}
               </>
             ) : (
               <>
-                <span><i className="ssm-leg ssm-leg--aufstieg" /> Aufstieg (Liga 2, Plätze 1–{RELEGATION_COUNT})</span>
-                <span><i className="ssm-leg ssm-leg--abstieg" /> Abstieg (Liga 1, Plätze {ligaGroesse - RELEGATION_COUNT + 1}–{ligaGroesse})</span>
+                {zeigeLiga("liga2") ? <span><i className="ssm-leg ssm-leg--aufstieg" /> Aufstieg ({ligaVor(2)}Plätze 1–{RELEGATION_COUNT})</span> : null}
+                {zeigeLiga("liga1") ? <span><i className="ssm-leg ssm-leg--abstieg" /> Abstieg ({ligaVor(1)}Plätze {ligaGroesse - RELEGATION_COUNT + 1}–{ligaGroesse})</span> : null}
               </>
             )}
           </>
@@ -966,27 +984,38 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       ]
     : [];
 
-  const lage = eigene ? lagesatz(eigene, ligaDerZeile(eigene)) : null;
+  // Der Kopf gehört zur gewählten Liga: das eigene Team in seiner Liga, in der anderen Liga deren Spitze (nie die Lage aus Liga 1 über Liga 2).
+  const kopfTeam = eigeneInAktiverLiga ? eigene : ligaSpitze ?? eigene;
+  const kopfLage = !kopfTeam ? null : kopfTeam.teamId === eigene?.teamId ? lagesatz(kopfTeam, ligaDerZeile(kopfTeam)) : `Spitze Liga ${kopfTeam.leagueTier === "liga2" ? 2 : 1} · ${zahl(kopfTeam.points)} Punkte`;
   // Je Liga gerechnet (`lib/season/title-race.ts`): Titel (Liga 1), Aufstieg (Liga 2), Abstieg (Liga 1).
   const aufstiegOffen = titleRace?.leagues.find((r) => r.promotion)?.promotion;
   const abstiegOffen = titleRace?.leagues.find((r) => r.relegation)?.relegation;
   const zaehle = (m: Map<string, string> | null | undefined, wert: string) => (m ? [...m.values()].filter((v) => v === wert).length : 0);
   const rennenTeile = [
-    titleRace && titleRace.leaderId && titleRace.contenderIds.size > 1 ? `Meisterschaftskampf: ${titleRace.contenderIds.size} Teams im Rennen` : null,
-    zaehle(aufstiegOffen, "im-rennen") > 0 ? `Aufstieg: ${zaehle(aufstiegOffen, "im-rennen")} Teams im Rennen` : null,
-    zaehle(abstiegOffen, "gefaehrdet") > 0 ? `Abstieg: ${zaehle(abstiegOffen, "gefaehrdet")} Teams in Gefahr` : null,
+    zeigeLiga("liga1") && titleRace && titleRace.leaderId && titleRace.contenderIds.size > 1 ? `Meisterschaftskampf: ${titleRace.contenderIds.size} Teams im Rennen` : null,
+    zeigeLiga("liga2") && zaehle(aufstiegOffen, "im-rennen") > 0 ? `Aufstieg: ${zaehle(aufstiegOffen, "im-rennen")} Teams im Rennen` : null,
+    zeigeLiga("liga1") && zaehle(abstiegOffen, "gefaehrdet") > 0 ? `Abstieg: ${zaehle(abstiegOffen, "gefaehrdet")} Teams in Gefahr` : null,
   ].filter((t): t is string => t != null);
   const titelKampf = rennenTeile.length > 0 ? rennenTeile.join(" · ") : null;
 
+  // Auslandswelt: Kopf, Tabelle und Bestenliste kommen aus der Schnell-Wertung der Auslandsklubs (`lib/schatten/schatten-anzeige.ts`), nie aus unseren Zeilen.
+  const fremdTabelle = fremd && weltQuelle ? weltTabelle(weltQuelle, fremd.id, weltWahl.stufe) : null;
+  const fremdLiga = fremd?.ligen.find((l) => l.stufe === weltWahl.stufe) ?? null;
+  const fremdBis = weltQuelle ? weltGewertetBis(weltQuelle) : 0;
+  const fremdFuehrer = fremdTabelle?.gewertet ? fremdTabelle.zeilen[0] : null;
+  const ligaUmschalter = (
+    <WeltUmschalter kontinente={kontinente} wahl={weltWahl} setze={setzeWeltWahl} />
+  );
+
   const hero = (
     <BcHero
-      wappen={eigene?.logoUrl ?? null}
-      wappenAlt={eigene?.teamName}
-      dachzeile={<>Saisonstand · {selectedSeasonLabel}{isArchived ? " · Archiv" : ""}{gesamtSpieltage > 0 ? ` · ${isSeasonEnded || (gesamtSpieltage > 0 && gespielteAnzahl >= gesamtSpieltage) ? "Endstand" : gespielteAnzahl === 0 ? `vor Spieltag 1 von ${gesamtSpieltage}` : `nach Spieltag ${gespielteAnzahl} von ${gesamtSpieltage}${spieltage?.pause && gespielteAnzahl === spieltage.pause.nachSpieltag ? " · Pause · Regeneration" : ""}`}` : ""}</>}
-      titel={eigene?.teamName ?? "Saisonstand"}
-      untertitel={<>{lage ? <b>{lage}</b> : null}{titelKampf ? <> · {titelKampf}</> : null}</>}
+      wappen={fremd ? kontinentEmblem(fremd) : (kopfTeam?.logoUrl ?? null)}
+      wappenAlt={fremd ? fremd.name : kopfTeam?.teamName}
+      dachzeile={fremd ? <>{saisonAnzeige(selectedSeasonLabel)}{fremdBis > 0 ? ` · nach Spieltag ${fremdBis} von ${gesamtSpieltage || 20}` : " · vor Spieltag 1"}</> : <>{saisonAnzeige(selectedSeasonLabel)}{isArchived ? " · Archiv" : ""}{gesamtSpieltage > 0 ? ` · ${isSeasonEnded || (gesamtSpieltage > 0 && gespielteAnzahl >= gesamtSpieltage) ? "Endstand" : gespielteAnzahl === 0 ? `vor Spieltag 1 von ${gesamtSpieltage}` : `nach Spieltag ${gespielteAnzahl} von ${gesamtSpieltage}${spieltage?.pause && gespielteAnzahl === spieltage.pause.nachSpieltag ? " · Pause · Regeneration" : ""}`}` : ""}</>}
+      titel={fremd ? fremd.name : (kopfTeam?.teamName ?? "Saisonstand")}
+      untertitel={fremd ? <><b>{fremdLiga?.name ?? `Liga ${weltWahl.stufe}`}</b>{fremdFuehrer ? <> · Führt: {fremdFuehrer.name} · {fremdFuehrer.punkte} Punkte</> : <> · noch keine Wertung</>}</> : <>{kopfLage ? <b>{kopfLage}</b> : null}{titelKampf ? <> · {titelKampf}</> : null}</>}
       mitte={
-        hatLiga ? (
+        fremd ? ligaUmschalter : <>{kontinente.length > 0 ? ligaUmschalter : null}{hatLiga ? (
           (() => {
             // Ein Umschalter statt Dropdown oder zweiter Reiterzeile (Chris, 17./18.12.: höchstens Navigation links + eine
             // Reiterzeile). Er stellt die ganze Seite auf die Liga um; Teams werden nur innerhalb ihrer Liga verglichen.
@@ -1014,11 +1043,11 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
               </div>
             );
           })()
-        ) : null
+        ) : null}</>
       }
       rechts={
         <>
-          {naechsterGegner?.zeile ? (
+          {!fremd && naechsterGegner?.zeile ? (
             <div className="ssm-gegner" data-testid="ssm-naechster-gegner">
               <span className="bc-gk">{naechsterGegner.label} · gegen</span>
               <strong>{naechsterGegner.zeile.teamName}</strong>
@@ -1034,12 +1063,16 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     />
   );
 
-  const ansichtenReiter: Array<{ id: Ansicht; label: string }> = [
-    { id: "tabelle", label: "Tabelle" },
-    { id: "matrix", label: "Disziplin-Matrix" },
-    { id: "verlauf", label: "Saisonverlauf" },
-    { id: "bestenliste", label: "Bestenliste" },
-  ];
+  const ansichtenReiter: Array<{ id: Ansicht; label: string }> = (
+    [
+      { id: "tabelle", label: "Tabelle" },
+      { id: "matrix", label: "Disziplin-Matrix" },
+      { id: "verlauf", label: "Saisonverlauf" },
+      { id: "bestenliste", label: "Bestenliste" },
+    ] as Array<{ id: Ansicht; label: string }>
+  ).filter((a) => !fremd || a.id === "tabelle" || a.id === "bestenliste");
+  // In einer Auslandswelt gibt es Tabelle und Bestenliste (Matrix und Verlauf brauchen Duell-Buchungen, die es nur bei uns gibt).
+  const ansichtJetzt: Ansicht = fremd && ansicht !== "bestenliste" ? "tabelle" : ansicht;
 
   /* ------------------------------ Showdown (Forecast) ------------------------------ */
   const kurzVonKatalogId = useMemo(() => {
@@ -1050,7 +1083,9 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const showdownPaarungen = useMemo(() => {
     const u = naechsteUebersicht;
     if (!u || !eigene) return [];
-    const liste = u.paarungen.filter((p) => !eigene.leagueTier || p.leagueTier === eigene.leagueTier);
+    // Der Showdown gehört zur gewählten Liga (in Liga 2 zeigt er Liga 2, nicht das Spiel aus Liga 1).
+    const tier = hatLiga && aktiveLiga !== "gesamt" ? aktiveLiga : eigene.leagueTier;
+    const liste = u.paarungen.filter((p) => !tier || p.leagueTier === tier);
     const rangVon = (id: string) => standingsRows.find((z) => z.teamId === id)?.rank ?? null;
     const auswahl = waehleShowdownPaarungen(
       liste.map((p) => ({ id: p.fixtureId, rangHeim: rangVon(p.homeTeamId), rangGast: rangVon(p.awayTeamId), eigen: p.homeTeamId === eigene.teamId || p.awayTeamId === eigene.teamId })),
@@ -1059,7 +1094,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       const paarung = liste.find((p) => p.fixtureId === a.id);
       return paarung ? [{ tag: a.tag, paarung }] : [];
     });
-  }, [naechsteUebersicht, eigene, standingsRows]);
+  }, [naechsteUebersicht, eigene, standingsRows, hatLiga, aktiveLiga]);
   const hatShowdown = showdownPaarungen.length > 0;
   const showdownKarte = (tag: string, p: SpieltagsPaarung) => {
     const heim = teamKurz(p.homeTeamId);
@@ -1113,20 +1148,18 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     <div className="ssm-showdown" data-testid="ssm-showdown">
       <h3 className="bc-gk" title="Balken = Verhältnis der Kaderstärke beider Teams (Top-6-Eignung der Disziplin), kein Ergebnis und keine Prognose.">{naechsterSpieltag?.label ?? "Nächster Spieltag"} · Kaderstärke der Disziplin</h3>
       {showdownPaarungen.map(({ tag, paarung }) => showdownKarte(tag, paarung))}
-      {eigene ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend)) : null}
+      {eigene && kartenTeam?.teamId !== eigene.teamId ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend)) : null}
     </div>
   ) : null;
 
   const kontext = (
     <aside className="ssm-kontext" aria-label="Teamkarte und Showdown">
-      <BcSheet offen={blattOffen} onSchliessen={() => setBlattOffen(false)} titel={kontextTab === "showdown" && hatShowdown ? "Showdown" : kartenTeam?.teamName ?? "Team"} className="ssm-blatt">
-        {hatShowdown ? (
-          <nav className="ssm-ktabs" role="tablist" aria-label="Kontext">
-            <button type="button" role="tab" aria-selected={kontextTab === "karte"} className={kontextTab === "karte" ? "is-an" : undefined} onClick={() => setKontextTab("karte")}>Teamkarte</button>
-            <button type="button" role="tab" aria-selected={kontextTab === "showdown"} className={kontextTab === "showdown" ? "is-an" : undefined} onClick={() => setKontextTab("showdown")} data-testid="ssm-tab-showdown">Showdown</button>
-          </nav>
-        ) : null}
-        <div className="bc-pan__koerper">{kontextTab === "showdown" && showdown ? showdown : teamKarte}</div>
+      <BcSheet offen={blattOffen} onSchliessen={() => setBlattOffen(false)} titel={kartenTeam?.teamName ?? "Team"} className="ssm-blatt">
+        {/* Keine zweite Reiterzeile (Chris, 17./18.12.): Teamkarte und Showdown stehen untereinander im selben Blatt. */}
+        <div className="bc-pan__koerper">
+          {teamKarte}
+          {showdown}
+        </div>
       </BcSheet>
     </aside>
   );
@@ -1136,21 +1169,36 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       {hero}
       <nav className="ssm-ansichten" role="tablist" aria-label="Ansicht">
         {ansichtenReiter.map((a) => (
-          <button key={a.id} type="button" role="tab" aria-selected={ansicht === a.id} className={ansicht === a.id ? "is-an" : undefined} onClick={() => setAnsicht(a.id)}>
+          <button key={a.id} type="button" role="tab" aria-selected={ansichtJetzt === a.id} className={ansichtJetzt === a.id ? "is-an" : undefined} onClick={() => setAnsicht(a.id)}>
             {a.label}
           </button>
         ))}
       </nav>
       <div className="ssm-arbeit">
         <div className="ssm-haupt">
-          {ansicht === "tabelle" ? tabelle : null}
-          {ansicht === "matrix" ? matrix : null}
-          {ansicht === "verlauf" ? verlaufAnsicht : null}
-          {ansicht === "bestenliste" ? bestenliste : null}
+          {fremd && weltQuelle ? (
+            ansichtJetzt === "bestenliste" ? (
+              <WeltBestenliste gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" />
+            ) : (
+              <WeltTabelle gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} saisonText={saisonAnzeige(selectedSeasonLabel)} />
+            )
+          ) : null}
+          {!fremd && ansicht === "tabelle" ? tabelle : null}
+          {!fremd && ansicht === "matrix" ? matrix : null}
+          {!fremd && ansicht === "verlauf" ? verlaufAnsicht : null}
+          {!fremd && ansicht === "bestenliste" ? bestenliste : null}
         </div>
-        {kontext}
+        {fremd && weltQuelle ? (
+          <aside className="ssm-kontext wlt-rand" aria-label="Auslandsliga im Überblick" data-testid="welt-rand">
+            {ansichtJetzt === "bestenliste" ? (
+              <WeltTabelle gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} saisonText={saisonAnzeige(selectedSeasonLabel)} kompakt />
+            ) : (
+              <WeltBestenliste gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" limit={12} kompakt />
+            )}
+          </aside>
+        ) : fremd ? null : kontext}
       </div>
-      <div className="bc-sr" aria-live="polite">{kartenTeam ? `Teamkarte: ${kartenTeam.teamName}` : ""}</div>
+      <div className="bc-sr" aria-live="polite">{fremd ? `${fremd.name}, ${fremdLiga?.name ?? ""}` : kartenTeam ? `Teamkarte: ${kartenTeam.teamName}` : ""}</div>
     </div>
   );
 }

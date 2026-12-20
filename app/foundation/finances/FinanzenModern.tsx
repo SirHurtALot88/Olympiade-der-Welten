@@ -964,7 +964,7 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
             ))
           )}
           <div className="fin-txt">
-            Der Sponsor ist die Hauptquelle des Gehaltsbudgets: erwartet werden <b>{C(erwartet)}</b>{terms ? " (0,92 × Anker)" : ""}. Je besser der Endrang, desto
+            Der Sponsor ist die Hauptquelle des Gehaltsbudgets: als Garantie erwartet werden <b>{C(erwartet)}</b>{terms ? " (0,92 × Anker)" : ""}; der Farb-Partner-Plan kommt in der GuV obendrauf (Seite Sponsoren). Je besser der Endrang, desto
             mehr Rangbonus kommt am Saisonende.
           </div>
         </div>
@@ -1416,7 +1416,7 @@ function KontextQuelle({ m, gew }: { m: FinanzSeiteModell; gew: number }) {
           <div className="fin-rek" key={z.key}>
             <span>
               <b>{z.label}</b>
-              <small>Erwartung aus der GuV</small>
+              <small>{z.key === "sponsor" ? "Garantie plus Farb-Partner (Plan), beim aktuellen Rang" : "Erwartung aus der GuV"}</small>
             </span>
             <strong className="bc-t"><Delta wert={z.betrag} suffix="C" schwelle={0.05} /></strong>
           </div>
@@ -1449,16 +1449,12 @@ function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow
   return (
     <div className="fin-tl" data-testid="fin-liga">
       {hatLiga && eigeneLiga ? (
-        <div style={{ padding: "0 10px 8px" }}>
-          <BcSeg
-            ariaLabel="Liga wählen"
-            wert={ligaWahl}
-            onWahl={setLigaWahl}
-            optionen={[
-              { id: "eigene", label: eigeneLiga === "liga2" ? "Liga 2" : "Liga 1", titel: "Nur die Teams deiner Liga" },
-              { id: "beide", label: "Beide Ligen", titel: "Alle Teams, mit Liga-Kürzel" },
-            ]}
-          />
+        <div style={{ padding: "0 10px 8px", display: "flex", alignItems: "center", gap: 8 }}>
+          <span className="bc-gk">{ligaWahl === "eigene" ? (eigeneLiga === "liga2" ? "Liga 2" : "Liga 1") : "Beide Ligen"}</span>
+          {/* Ein Filter-Chip statt eines zweiten Umschalters unter dem Kontext-Umschalter. */}
+          <button type="button" className="fin-chip" aria-pressed={ligaWahl === "beide"} title="Alle Teams beider Ligen, mit Liga-Kürzel" onClick={() => setLigaWahl(ligaWahl === "beide" ? "eigene" : "beide")}>
+            Beide Ligen
+          </button>
         </div>
       ) : null}
       <div className="fin-th" style={{ "--cols": cols, padding: "0 10px" } as CSSProperties}>
@@ -1605,11 +1601,12 @@ export default function FinanzenModern({
             <BcReiter
               aktiv={ansicht === "sponsor"}
               onClick={() => setAnsicht("sponsor")}
-              eyebrow="Erwartung"
+              eyebrow="Garantie"
               titel="Sponsor"
               symbol={<BcIcon name="team" />}
               wert={zahl(s.herleitung.sponsorErwartung, 1)}
               wertNote="C je Saison"
+              titelAttr="Garantie des Vertrags (0,92 × Anker), ohne Farb-Partner. Die erwartete GuV zum Saisonende rechnet den Farb-Partner-Plan dazu und steht deshalb höher."
             />
             <BcReiter
               aktiv={ansicht === "kredite"}
@@ -1690,18 +1687,20 @@ export default function FinanzenModern({
           </div>
         </section>
         <aside className="fin-pan" aria-label="Kontext">
-          <div className="fin-ktabs" role="tablist">
-            {(
-              [
-                ["lage", "Lage"],
-                ["quelle", "Quelle"],
-                ["liga", "Liga"],
-              ] as Array<[KontextReiter, string]>
-            ).map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={kontext === id} className={kontext === id ? "is-an" : ""} onClick={() => setKontext(id)}>
-                {label}
-              </button>
-            ))}
+          {/* Keine zweite Reiterzeile (Chris, 17./18.12.): der Kontext wechselt über einen Umschalter im Kopf des Blatts. */}
+          <div className="fin-pk" data-testid="fin-kontext-kopf">
+            <h2>Kontext</h2>
+            <span className="fin-sp" />
+            <BcSeg
+              ariaLabel="Kontext wählen"
+              wert={kontext}
+              onWahl={(id: KontextReiter) => setKontext(id)}
+              optionen={[
+                { id: "lage" as KontextReiter, label: "Lage", titel: "Wie steht die Kasse, was kommt bis Saisonende" },
+                { id: "quelle" as KontextReiter, label: "Quelle", titel: "Die Buchungen der gewählten Station im Kassenverlauf" },
+                { id: "liga" as KontextReiter, label: "Liga", titel: "Kasse und GuV aller Teams im Vergleich" },
+              ]}
+            />
           </div>
           <div className="fin-kb">
             {kontext === "lage" ? <KontextLage m={m} /> : null}

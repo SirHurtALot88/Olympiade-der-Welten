@@ -22,6 +22,7 @@ import { figurEinpassen, useFigurHuelle } from "./figur-huelle";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import "./spielerprofil.css";
 import { KlasseUndRasse } from "@/app/foundation/ClassIcon";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 /* ------------------------------------------------------------------ kleine Helfer */
 
@@ -29,9 +30,9 @@ export function zahl(wert: number | null | undefined, stellen = 0): string {
   return wert == null || !Number.isFinite(wert) ? "—" : formatNlNumber(wert, stellen);
 }
 
-/** Geld in C mit wählbarer Nachkommastelle (Gehalt je Spieltag braucht zwei). */
+/** Geld in C mit fester Nachkommastelle (Gehalt je Spieltag braucht zwei): „6,0 C“, nie „6 C“ und nie „5,95“, überall gleich gerundet. */
 export function geld(wert: number | null | undefined, stellen = 1): string {
-  return wert == null || !Number.isFinite(wert) ? "—" : `${formatNlNumber(wert, stellen)} C`;
+  return wert == null || !Number.isFinite(wert) ? "—" : `${formatNlNumber(wert, stellen, stellen)} C`;
 }
 
 export function achseKlasse(achse: AchseId): string {
@@ -229,11 +230,11 @@ export function FigurBuehne({
       </p>
       <div className="spr-fb__tr">
         {data.traitsPositive.map((trait) => (
-          <span key={`p-${trait}`}>{trait}</span>
+          <span key={`p-${trait}`}>{traitAnzeige(trait)}</span>
         ))}
         {data.traitsNegative.map((trait) => (
           <span key={`n-${trait}`} className="is-neg">
-            {trait}
+            {traitAnzeige(trait)}
           </span>
         ))}
         {data.hiddenPositiveTraitCount + data.hiddenNegativeTraitCount > 0 ? (

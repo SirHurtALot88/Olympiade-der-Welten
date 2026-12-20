@@ -36,6 +36,7 @@ import { baueKasseDraft, kandidatSpanne, type EigenerSpieler, type KandidatEintr
 import { wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
 import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
 import { auslassenSperrGrund, betragC, de, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, pickHerkunft, picksMitSonder, rundePick, naechsterPickText, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 const ACHSEN_LABEL: Record<MarktAchse, string> = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" };
 const DISZIPLINEN = DISZIPLINEN_GEORDNET;
@@ -762,7 +763,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
         <button type="button" className={`fc${fitMin >= 0 ? " an" : ""}`} onClick={() => { setFitMin((v) => naechsteFitSchwelle(v)); setBlatt(0); }} title="Klick: Fit größer als 0, 5, 10, 15, 20, dann aus. Mercenaries bleiben als Ausnahme sichtbar." data-testid="draft-fit-min">
           Fit{fitMin >= 0 ? ` > ${fitMin}` : " > X"}
         </button>
-        <span className="gk">Achse mind.</span>
+        <span className="gk" title="Klick auf eine Achse: Mindestwert für diese Achse festlegen.">Mindestwert je Achse</span>
         {MARKT_ACHSEN.map((x) => {
           const min = achsenMin[x];
           return (
@@ -964,10 +965,10 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
               ) : null}
             </div>
             <div className="trl">
-              {z.item.traitsPositive.map((x) => <span key={x} className="tag g">{x}</span>)}
-              {z.item.traitsNegative.map((x) => <span key={x} className="tag w">{x}</span>)}
+              {z.item.traitsPositive.map((x) => <span key={x} className="tag g">{traitAnzeige(x)}</span>)}
+              {z.item.traitsNegative.map((x) => <span key={x} className="tag w">{traitAnzeige(x)}</span>)}
               {z.item.hiddenPositiveTraitCount + z.item.hiddenNegativeTraitCount > 0 ? (
-                <span className="tag" style={{ color: "var(--nebel)", borderColor: "rgba(143,180,217,.5)" }}>Traits verdeckt</span>
+                <span className="tag" style={{ color: "var(--nebel)", borderColor: "rgba(143,180,217,.5)" }}>Wesenszüge verdeckt</span>
               ) : null}
             </div>
             <div className="akt">

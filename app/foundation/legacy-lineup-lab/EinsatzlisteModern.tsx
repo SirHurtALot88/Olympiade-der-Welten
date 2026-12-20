@@ -158,7 +158,7 @@ function LastZahl({ b, gross }: { b: SlotBelastungsVorschau | null; gross?: bool
   const titel =
     b.regel === "v2" && b.teile
       ? `Last ${ZAHL.format(b.last)}: Grundlast ${ZAHL.format(b.teile.grundlast)} (Belastung ${BELASTUNGS_STUFEN_TEXT[b.teile.stufe]}, Schwelle ${b.teile.schwelle})${b.zusatzText ? `, ${b.zusatzText}` : ""}. Erschöpfung ${Math.round(b.fatigueVorher)} → ${Math.round(b.fatigueNachher)}, Verletzungsrisiko ${ZAHL.format(b.risikoProzent)} %.`
-      : `Last ${ZAHL.format(b.last)} (alte Belastungsregel dieser Saison: 16 × Trait × Einsatz, für jeden Platz gleich; die Staffelung nach Platz und Resistenz gilt ab der nächsten Saison). Erschöpfung ${Math.round(b.fatigueVorher)} → ${Math.round(b.fatigueNachher)}, Verletzungsrisiko ${ZAHL.format(b.risikoProzent)} %.`;
+      : `Last ${ZAHL.format(b.last)} (alte Belastungsregel dieser Saison: 16 × Wesenszug × Einsatz, für jeden Platz gleich; die Staffelung nach Platz und Resistenz gilt ab der nächsten Saison). Erschöpfung ${Math.round(b.fatigueVorher)} → ${Math.round(b.fatigueNachher)}, Verletzungsrisiko ${ZAHL.format(b.risikoProzent)} %.`;
   return (
     <span className={`elm-lz is-${b.ton}${gross ? " is-gross" : ""} bc-t`} data-bc-tip={titel} data-testid="elm-last-zahl">
       {ZAHL.format(b.last)}
@@ -1209,6 +1209,8 @@ export default function EinsatzlisteModern(props: Props) {
         if (geist) {
           geist.style.left = `${Math.min(W - 70, ergebnis.pos[i]!.x + W * 0.5)}px`;
           geist.style.top = `${ergebnis.pos[i]!.y}px`;
+          // Schmale Gegner-Kachel: höchstens so breit wie die Karte gegenüber, Nachbarn überdecken sich nicht.
+          if (geist.dataset.schmal === "1") geist.style.maxWidth = `${Math.max(72, Math.round(w * ergebnis.z))}px`;
         }
       }
     });
@@ -1839,7 +1841,7 @@ export default function EinsatzlisteModern(props: Props) {
                 <span>Grundlast (Stufe {stufeText})</span><b>{f1(teile.grundlast)}</b>
                 <span>{name}: {attrName(rolle.strainAttribute)} {teile.resistenz != null ? Math.round(teile.resistenz) : "–"}{teile.abstand < 0 ? `, fehlen ${Math.round(-teile.abstand)}` : teile.abstand > 0 ? `, ${Math.round(teile.abstand)} über der Schwelle` : ""}</span>
                 <b className={teile.zusatz > 0 ? "bc-delta bc-minus" : teile.zusatz < 0 ? "bc-delta bc-plus" : "bc-delta bc-null"}>{vz(teile.zusatz)}{teile.amDeckel ? " (Deckel)" : ""}</b>
-                <span>Einsatz {STUFEN.find((st) => st.id === getDisciplineIntensity(fokusSlot.disciplineSide))?.label ?? ""} und Trait</span><b>× {ZAHL.format(Number((b.last / (teile.grundlast + teile.zusatz || 1)).toFixed(2)))}</b>
+                <span>Einsatz {STUFEN.find((st) => st.id === getDisciplineIntensity(fokusSlot.disciplineSide))?.label ?? ""} und Wesenszug</span><b>× {ZAHL.format(Number((b.last / (teile.grundlast + teile.zusatz || 1)).toFixed(2)))}</b>
                 <i />
                 <span className="gr">Last dieses Einsatzes</span><b className="gr"><LastZahl b={b} gross /></b>
                 <span>aktive Erholung</span><b className="bc-plus">−{f1(b.aktiveErholung)}</b>
@@ -2517,8 +2519,12 @@ export default function EinsatzlisteModern(props: Props) {
                     const platz = form.plaetze.find((p) => p.slotIndex === slot.slotIndex);
                     const g = gegnerSeite?.slots.find((s) => s.slotIndex === slot.slotIndex);
                     if (!platz?.gegner || !g || (!g.spielerName && !geteiltFeld)) return null;
+                    // Viele Plätze (mehr als drei je Seite) auf geteiltem Feld: die Gegner-Kachel wird zweizeilig (Name über Klasse und Spanne),
+                    // damit sie schmal bleibt; `data-schmal` schaltet das in der CSS, `entzerre` begrenzt die Breite auf die Kartenbreite des Gegenübers (Runde 5: Kacheln überlappten).
+                    const gPos = geisterPos(slot, platz.gegner);
+                    const schmal = geteiltFeld && slotsJeSeite[seite].length > 3;
                     return (
-                      <div key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist bc-t" style={{ "--x": geisterPos(slot, platz.gegner).x, "--y": geisterPos(slot, platz.gegner).y } as React.CSSProperties} data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
+                      <div key={`g-${slot.key}`} data-gsk={slot.key} data-schmal={schmal ? "1" : undefined} className="elm-geist bc-t" style={{ "--x": gPos.x, "--y": gPos.y } as React.CSSProperties} data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
                         <FeldFigur spielerId={g.spielerId} blick="west" klasse="elm-geist__fig" />
                         <b>{g.spielerName ?? "Gegner ?"}</b>
                         <small className="elm-geist__pl">{kuerzelJeSlot.get(slot.key) ?? ""}</small>

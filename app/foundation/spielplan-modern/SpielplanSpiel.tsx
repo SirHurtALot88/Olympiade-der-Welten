@@ -9,6 +9,7 @@
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 
 import { BcIcon } from "@/components/foundation/broadcast";
+import { PassendText } from "@/components/foundation/PassendText";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { rohText, ticketFuer, topSpieler, type SpSlot, type SpTag, type SpTeam, type SpTopSpieler } from "@/lib/foundation/spielplan-modell";
@@ -17,6 +18,7 @@ import { getTeamRelationship } from "@/lib/rivalries/team-rivalries";
 import { istGrosseDisziplin } from "@/lib/resolve/drei-punkte";
 
 import { deZahl, DiszIcon, grosseDisziplinHinweis, ModusMarke, Wappen, type SpKontext } from "./spielplan-teile";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 /* ---------------------------------------------------------------------------------------------- Bausteine */
 
@@ -52,7 +54,7 @@ function Koepfe({ spieler, gewertet }: { spieler: SpTopSpieler[]; gewertet: bool
           ) : (
             <i className="ph">{p.initials}</i>
           )}
-          <span className="na">{p.name}</span>
+          {viele ? <PassendText as="span" className="na" mindest={0.74}>{p.name}</PassendText> : <span className="na">{p.name}</span>}
           <b className={`bc-t${p.exakt === false ? " nebel" : ""}`}>
             {p.wert ?? "–"}
             {gewertet ? <small>PP</small> : null}
@@ -76,7 +78,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
   const sg = topSpieler(modell, gast.teamId, slot.disziplinId, tag.nr, tag.gewertet, n);
   const teile = (slot.formatMarke ?? slot.name).split(" · ");
   const mut = slot.mutatoren.filter(Boolean);
-  const mutTipp = mut.length ? `Mutatoren des Spieltags: ${mut.join(" und ")}${slot.mutatorTreffer[0] != null ? ` · Treffer: ${slot.mutatorTreffer[0]} und ${slot.mutatorTreffer[1]}` : ""}` : null;
+  const mutTipp = mut.length ? `Mutatoren des Spieltags: ${mut.map(traitAnzeige).join(" und ")}${slot.mutatorTreffer[0] != null ? ` · Treffer: ${slot.mutatorTreffer[0]} und ${slot.mutatorTreffer[1]}` : ""}` : null;
   const blickHeim = ctx.blickId === heim.teamId;
 
   let zl: string;

@@ -30,18 +30,18 @@ export const TRANSFERMARKT_ATTRIBUTE_META: Record<
   TransfermarktAttributeKey,
   { abbr: string; label: string; axis: "pow" | "spe" | "men" | "soc" }
 > = {
-  power: { abbr: "STR", label: "Power", axis: "pow" },
-  health: { abbr: "VIT", label: "Health", axis: "pow" },
+  power: { abbr: "POW", label: "Power", axis: "pow" },
+  health: { abbr: "HEA", label: "Health", axis: "pow" },
   stamina: { abbr: "STA", label: "Stamina", axis: "pow" },
   intelligence: { abbr: "INT", label: "Intelligence", axis: "men" },
   awareness: { abbr: "AWA", label: "Awareness", axis: "men" },
   determination: { abbr: "DET", label: "Determination", axis: "men" },
-  speed: { abbr: "SPD", label: "Speed", axis: "spe" },
+  speed: { abbr: "SPE", label: "Speed", axis: "spe" },
   dexterity: { abbr: "DEX", label: "Dexterity", axis: "spe" },
   charisma: { abbr: "CHA", label: "Charisma", axis: "soc" },
   will: { abbr: "WIL", label: "Will", axis: "soc" },
   spirit: { abbr: "SPI", label: "Spirit", axis: "soc" },
-  torment: { abbr: "TOR", label: "Torment", axis: "soc" },
+  torment: { abbr: "TRM", label: "Torment", axis: "soc" },
 };
 
 /** Auswahl-Optionen im Dropdown (bestes Tier zuerst). `null`/"" = egal. */

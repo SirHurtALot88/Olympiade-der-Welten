@@ -28,7 +28,7 @@
 .oly-hud-erlebnis.kampf .sk .ib .sup b{font:700 calc(.9*var(--r))/1 var(--zahl);letter-spacing:0;margin-left:calc(.3*var(--r));color:var(--creme)}
 .oly-hud-erlebnis.kampf .sk .ib .sup.leer b{color:var(--stumm)}
 /* Puste-Balken (T1a): ein dünner Streifen am unteren Kartenrand, gibt der Karte keine Höhe dazu (sonst überdeckt die rechte Spalte den Regie-Kasten); Wert und Wirkung im Hover */
-.oly-hud-erlebnis.kampf .sk .ib .pu{position:absolute;left:0;right:0;bottom:0;display:block;height:calc(.36*var(--r));pointer-events:auto}
+.oly-hud-erlebnis.kampf .sk .ib .pu{position:absolute;left:0;right:0;bottom:0;display:block;height:calc(.5*var(--r));pointer-events:auto}
 .oly-hud-erlebnis.kampf .sk .ib .pu small{display:none}
 .oly-hud-erlebnis.kampf .sk .ib .pu .pb{display:block;height:100%;background:rgba(255,255,255,.1);overflow:hidden}
 .oly-hud-erlebnis.kampf .sk .ib .pu .pb i{display:block;height:100%;background:#6fb4e8;transition:width .4s ease}
@@ -77,3 +77,13 @@
 .oly-hud-erlebnis .kr-legende.kompakt .kr-liste{display:none;position:absolute;left:0;bottom:calc(100% + .4*var(--r));width:100%;box-sizing:border-box;padding:calc(.5*var(--r)) calc(.7*var(--r));z-index:9;
   background:var(--glas,rgba(10,12,18,.94));border:1px solid var(--linie-2);border-radius:calc(.5*var(--r));box-shadow:0 calc(.5*var(--r)) calc(1.4*var(--r)) rgba(0,0,0,.6)}
 .oly-hud-erlebnis .kr-legende.kompakt:hover .kr-liste,.oly-hud-erlebnis .kr-legende.kompakt:focus-within .kr-liste,.oly-hud-erlebnis .kr-legende.kompakt:focus .kr-liste{display:grid}
+
+/* ---------- T3 (20.12., Sichtung Runde 3): zwölf Karten sind zu viel auf einmal. Wie im Zeitfahren: flache Karten, nur die auffälligste Figur je Seite groß.
+   Flach bleiben Name, Rolle am Porträt, Impact, die Bilanz „Aussch. · gefallen“ und der Puste-Streifen; Slot, Support und Erwartungsbalken stehen in der großen Karte bzw. im Hover. ---------- */
+.oly-hud-erlebnis.kampf .sk{position:relative}
+.oly-hud-erlebnis.kampf .sk.flach .na span.kz:not(.zu):not(.zr):not(.eg){display:flex;font-size:calc(.7*var(--r))}
+.oly-hud-erlebnis.kampf .sk.flach .na .kz .eg,.oly-hud-erlebnis.kampf .sk.flach .na .kz .slot+.eg{display:none}
+.oly-hud-erlebnis.kampf .sk.flach .pw .kr-sym{width:calc(1.15*var(--r));height:calc(1.15*var(--r))}
+.oly-hud-erlebnis.kampf .sk.flach .ib{display:block;position:static}
+.oly-hud-erlebnis.kampf .sk.flach .ib .imb,.oly-hud-erlebnis.kampf .sk.flach .ib .sup{display:none}
+.oly-hud-erlebnis.kampf .sk.flach .du.rolle{display:none}
