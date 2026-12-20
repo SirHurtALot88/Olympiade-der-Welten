@@ -549,3 +549,10 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-slot > div:has(> .spr-kopf__name) { flex: 1 1 10.5em !important; min-width: 10.5em !important; }
 .spr-slot .spr-kopf__zustand { flex: none; }
 .spr-slot .spr-marke--band { flex: none; letter-spacing: 0.02em; }
+
+/* Gehalt aus der Lage (G2): Lücke als Kästchen in Stufenfarbe (Farbkonzept: gefüllt = stark, Rahmen = schwächer), Gründe als eingerückte Zeilen. */
+.spr .spr-lage { display: flex; flex-direction: column; margin-top: 0.4em; }
+.spr .spr-lage-grund { padding-left: 0.9em; font-size: 0.85em; color: var(--bc-leise); }
+.spr .spr-lage-kaestchen { display: inline-block; min-width: 3.2em; text-align: center; padding: 0.05em 0.45em; border-radius: 0.25em; border: 1px solid transparent; }
+.spr .spr-lage-kaestchen.is-voll { background: var(--lage-farbe); color: #0c1017; }
+.spr .spr-lage-kaestchen.is-rahmen { border-color: var(--lage-farbe); color: var(--lage-farbe); }

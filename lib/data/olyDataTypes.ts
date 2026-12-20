@@ -4919,6 +4919,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GEHALTS_MODELL (19.12., lib/resolve/gehalts-modell.ts): Wechselliste der laufenden Saison. */
+  gehaltsModell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "lage" }> } | null;
   /** ALTER_REGEL (19.12., lib/resolve/alter-regel.ts, Konzept alter/konzept.md): Wechselliste der laufenden Saison. */
   alterRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLANDSANGEBOTE an unsere Teams (T5 bis T7, 19.12., lib/schatten/auslands-angebote.ts); nur mit Stempel `auslandsAngebote` „neu“. */

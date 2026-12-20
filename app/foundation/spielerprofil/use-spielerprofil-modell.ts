@@ -25,6 +25,8 @@ import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { charakterAnzeigeFuer, type CharakterAnzeige } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
+import { gehaltsLageFuer, type GehaltsLageErgebnis } from "@/lib/contracts/gehalts-lage-spielstand";
+import { bracketLeistungsFaktor } from "@/lib/contracts/vertragswert-spielstand";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 
 export type SpielerprofilModell = {
@@ -51,6 +53,11 @@ export type SpielerprofilModell = {
    * (dann sieht das Profil aus wie bisher). Zahlen nur bei Spielern des Teams des aktiven Managers, fremde je nach Aufdeckung nur Begriff und Beiwort.
    */
   charakter: CharakterAnzeige | null;
+  /**
+   * Gehalt aus der Lage (Scheibe G2, 19.12., nur Anzeige): Marktgehalt, Forderung an das eigene Team und Gehaltslücke. `null`, solange der Stempel
+   * `gehaltsModell` nicht „lage“ ist (oder der Oberschalter fehlt) und für fremde Spieler (deren Forderung ist nicht bekannt, Scheibe N1).
+   */
+  gehaltsLage: GehaltsLageErgebnis | null;
   /** Alter in Jahren (Regel `alterRegel`); `null`, solange es keins gibt (Regel aus, Spielstand ohne Lebenslauf, kein Spielstand-Kontext). */
   alter: number | null;
 };
@@ -85,6 +92,12 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
     const spieler = regelAn ? gameState?.players.find((eintrag) => eintrag.id === data.playerId) ?? null : null;
     const eigen = Boolean(data.teamId && betrachterTeamId && data.teamId === betrachterTeamId);
     const charakter = spieler ? charakterAnzeigeFuer(spieler, eigen, data.revealConfidencePct) : null;
+    const gehaltsSpieler = gameState && eigen ? gameState.players.find((eintrag) => eintrag.id === data.playerId) ?? null : null;
+    const gehaltsEintrag = gehaltsSpieler && gameState ? gameState.rosters.find((eintrag) => eintrag.playerId === gehaltsSpieler.id && eintrag.teamId === data.teamId) ?? null : null;
+    const gehaltsLage =
+      gameState && gehaltsSpieler && gehaltsEintrag && betrachterTeamId
+        ? gehaltsLageFuer(gameState, gehaltsSpieler, betrachterTeamId, { leistungsFaktor: bracketLeistungsFaktor(gameState, gehaltsSpieler, gehaltsEintrag) }, gehaltsEintrag)
+        : null;
     const alter = gameState ? alterVonSpieler(gameState, data.playerId) : null;
     return {
       gameState,
@@ -103,6 +116,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       disziplinLabel: (id: string) => namen.get(id) ?? id,
       kaderIds,
       charakter,
+      gehaltsLage,
       alter,
     };
   }, [data, gameState, betrachterTeamId]);
