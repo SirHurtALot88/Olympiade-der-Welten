@@ -54,6 +54,9 @@ function baueGameState(gamePhase: GameState["gamePhase"]): GameState {
       teamControlSettings: { "C-C": { teamId: "C-C", controlMode: "ai" } },
       teamStrategyProfiles: {},
       matchdayResults: [],
+      // Stempel `transferWechsel` (19.12.) "alt": diese Datei haelt die Regel „am Saisonende kauft niemand“ fest. Das Fenster zum
+      // Saisonwechsel (Mensch kauft nach den Vertraegen, die KI weiter erst im Saisonstart) steht in tests/transfer-wechsel-fenster.test.ts.
+      transferWechsel: { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] },
     },
     matchdayState: { matchdayId: "matchday-1", status: "planning", pendingTeamIds: [], resolvedFixtureIds: [] },
     gamePhase,
@@ -303,6 +306,15 @@ describe("Client-Ausloeser: das KI-Kauffenster ist das Saisonstart-Setup der neu
       const status = getTransferWindowStatus(baueGameState(phase));
       expect(status.isSeasonStartSetup, `${phase} ist kein Saisonstart`).toBe(false);
       expect(status.canBuy, `${phase} darf kein Kauffenster sein`).toBe(false);
+    }
+
+    // Auch mit dem Fenster zum Saisonwechsel (Stempel neu) ist keine Saisonende-Station ein Saisonstart-Setup: der KI-Lauf-Ausloeser bleibt unberuehrt.
+    for (const phase of ["transfer_sell_phase", "transfer_buy_phase", "lineup_setup", "next_season_ready"] as const) {
+      const neu = baueGameState(phase);
+      const mitFenster = { ...neu, seasonState: { ...neu.seasonState, transferWechsel: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" as const }] } } } as GameState;
+      const status = getTransferWindowStatus(mitFenster);
+      expect(status.isSeasonStartSetup, `${phase} ist auch mit dem Wechsel-Fenster kein Saisonstart`).toBe(false);
+      expect(status.isWechselFenster, `${phase} ist das Fenster zum Saisonwechsel`).toBe(true);
     }
 
     const saisonstart = baueGameState("season_active");

@@ -412,7 +412,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
         {nebelBand}
         {queueEntries.length === 0 ? (
           <div className="scm-leer" data-testid="scouting-queue-empty">
-            <h3>Noch niemand auf der Merkliste</h3>
+            <h3>Noch niemand auf der Wunschliste</h3>
             <p>Merke Spieler im Transfermarkt vor: sie erscheinen hier und das Office scoutet sie in der Reihenfolge der Liste.</p>
           </div>
         ) : (
@@ -665,7 +665,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
       ) : (
         <div className="scm-leer">
           <h3>Kein Scouting-Ziel gewählt</h3>
-          <p>Nächster Schritt: Setze im Transfermarkt einen Spieler auf die Merkliste. Dann erscheint hier sein Kurzprofil.</p>
+          <p>Nächster Schritt: Setze im Transfermarkt einen Spieler auf die Wunschliste. Dann erscheint hier sein Kurzprofil.</p>
         </div>
       )}
     </section>
@@ -673,9 +673,9 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Report-Ansicht */
   const mini = (
-    <section className="scm-pan" data-testid="scouting-report-liste" aria-label="Merkliste">
+    <section className="scm-pan" data-testid="scouting-report-liste" aria-label="Wunschliste">
       <div className="scm-pk">
-        <h2>Merkliste</h2>
+        <h2>Wunschliste</h2>
         <span className="sp" />
         <button type="button" className="scm-lk" onClick={() => onActiveTabChange?.("overview")}>
           Übersicht ›
@@ -813,7 +813,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
       ) : (
         <div className="scm-leer" data-testid="scouting-report-empty">
           <h3>Kein Scouting-Ziel gewählt</h3>
-          <p>Nächster Schritt: Setze im Transfermarkt einen Spieler auf die Merkliste. Dann erscheint hier sein Scouting Report.</p>
+          <p>Nächster Schritt: Setze im Transfermarkt einen Spieler auf die Wunschliste. Dann erscheint hier sein Scouting Report.</p>
         </div>
       )}
     </section>
@@ -830,7 +830,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
           <>
             <div className="scm-vg kopfzeile">
               <span>Achse</span>
-              <span>deine Top 6 → mit ihm</span>
+              <span>deine Top 6 → mit dem Spieler</span>
               <span className="r">Wirkung</span>
             </div>
             {r.axisImpact.map((row) => (

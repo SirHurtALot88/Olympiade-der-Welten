@@ -1,4 +1,5 @@
 "use client";
+import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { pronomen } from "@/lib/text/pronomen";
 import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
@@ -84,6 +85,7 @@ import {
 import { computeTeamTopSixAxisStats } from "@/lib/market/transfermarkt-roster-impact";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { LOCAL_TRANSFER_WINDOW_PHASE, getTransferWindowStatus } from "@/lib/market/transfer-window-policy";
+import { transferImmerAktiv, vertragsFensterLiegtVoraus, vormerkGrundText } from "@/lib/market/vormerk-regel";
 import {
   getTransfermarktScoutingDisclosure,
   getTransfermarktScoutingVisibilityBuckets,
@@ -333,6 +335,7 @@ import {
   prefetchPlayerDirectoryData,
   prefetchSeasonStandingsData,
 } from "@/lib/foundation/foundation-panel-prefetch";
+import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import { pauseFoundationNavigationSideEffects } from "@/lib/foundation/navigation-coalescing";
 import {
   canFoundationNavigateBack,
@@ -355,12 +358,14 @@ import {
 import { useFoundationKeyboardNavigation } from "@/lib/foundation/use-foundation-keyboard-navigation";
 import { buildFoundationActivities } from "@/lib/foundation/foundation-activity-registry";
 import type { FoundationStateContextValue } from "@/lib/foundation/foundation-state-context";
+import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import { resolveDisciplinePointsLedgerView } from "@/lib/foundation/discipline-points-source";
 import { buildSeasonStandingsTopPlayersByTeam } from "@/lib/foundation/season-standings-top-players";
 import { buildSeasonFormCardBonusByTeamId } from "@/lib/foundation/season-form-card-bonus";
 import { summiereSaisonSeitenstand, summiereSaisonVerhaeltnisProBereich } from "@/lib/standings/standings-verhaeltnis";
 import { summiereSaisonBilanz } from "@/lib/standings/standings-bilanz";
 import { baueMatchwinnerListe } from "@/lib/season/saisonstand-matchwinner";
+import { besteJeDisziplinUndLiga, kandidatenLaufendeSaison, type DisziplinBesterEintrag } from "@/lib/season/saisonstand-disziplin-beste";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
 import { buildSaisonstandHoverKader } from "@/lib/foundation/saisonstand-team-hover";
 import { computeTeamBuildingUpkeepRows, computeTeamBuildingCost } from "@/lib/foundation/tabs/use-season-v2-panel-model";
@@ -911,20 +916,9 @@ function normalizeMarketTier(value: string | null | undefined): TransfermarktTie
     : null;
 }
 
-function getTeamLogoModel(team: Pick<Team, "teamId" | "name" | "logoPath">) {
-  const src =
-    [team.logoPath].find((value) => typeof value === "string" && value.length > 0 && !value.startsWith("/Users/")) ??
-    (team.logoPath?.startsWith("/Users/") ? `/api/media/team-logo/${encodeURIComponent(team.teamId)}` : null);
-
-  const initials = team.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "?";
-
-  return { src, initials };
-}
+// Hier stand eine zweite Kopie von `getTeamLogoModel`, die nur `team.logoPath` kannte und den statischen Index
+// (`public/team-logos/`) ignorierte: die 8 neuen Teams (logoPath null) hatten deshalb auf Home, Saisonstand und
+// Preisgeld nur Kürzel statt Wappen (Chris, 19.12.). Es gibt genau eine Logo-Rechenstelle: `lib/data/mediaAssets.ts`.
 
 const SEASON_TOP_PLAYER_TEAM_TAG_COLORS: Record<string, { bg: string; border: string; text: string; glow: string }> = {
   "A-A": { bg: "rgba(125, 44, 48, 0.74)", border: "rgba(236, 92, 89, 0.82)", text: "#ffe0dc", glow: "rgba(236, 92, 89, 0.28)" },
@@ -5604,6 +5598,10 @@ export function useFoundationShellRouterBodyScope({
       return;
     }
     prefetchFoundationDefaultPanels();
+    // Arena-Dateien (Hülle, Skripte, Motor ~2,5 MB) ein paar Sekunden nach dem Start im Leerlauf in den Cache holen, damit der erste
+    // Klick auf die Arena sie nicht erst dann laden muss (19.12., Arena-Start). `rel=prefetch` läuft mit niedrigster Priorität.
+    const vorladeTimer = window.setTimeout(() => vorladeArenaDateien(), 6000);
+    return () => window.clearTimeout(vorladeTimer);
   }, [activeSaveId, isFoundationBootstrapState]);
 
   useEffect(() => {
@@ -5978,8 +5976,86 @@ export function useFoundationShellRouterBodyScope({
       showTeamManagementLockedNotice(getTeamLockedName(input.teamId));
       return;
     }
+    // TRANSFERS IMMER (19.12., Stempel `transferImmer`): sind die Vertraege noch zu (letzter Spieltag gespielt bis vor den Vertraegen), gibt es kein
+    // Verhandlungsfenster, sondern eine Vormerkung zu den Vertraegen des Saisonendes (Laufzeit wie angefragt, sonst 2).
+    if (transferImmerAktiv(gameState) && vertragsFensterLiegtVoraus(gameState)) {
+      const eintrag = gameState.rosters.find((roster) => roster.teamId === input.teamId && roster.playerId === input.playerId);
+      if (eintrag) {
+        await vormerkenTransfer({
+          art: "verlaengerung",
+          teamId: input.teamId,
+          activePlayerId: eintrag.id,
+          playerName: input.playerName,
+          laufzeit: Math.min(5, Math.max(1, Math.round(input.contractLength ?? 2))),
+        });
+        return;
+      }
+    }
     setContractRenewalError(null);
     setContractRenewalNegotiation({ teamId: input.teamId, playerId: input.playerId, playerName: input.playerName });
+  }
+
+  /**
+   * TRANSFERS IMMER (19.12., Stempel `transferImmer`, Doku `docs/regeln/transfer-immer.md`): ausserhalb eines Fensters wird ein Verkauf oder eine
+   * Verlaengerung vorgemerkt statt gesperrt; ausgefuehrt wird im naechsten Fenster. Dieselben Routen wie die Vormerk-Liste (`sell-vormerken`,
+   * `vormerkungen`); der Server prueft Besitz und Regel, hier steht nur die Rueckmeldung.
+   */
+  async function vormerkenTransfer(input: {
+    art: "verkauf" | "verlaengerung";
+    teamId: string;
+    activePlayerId: string;
+    playerName: string;
+    aktion?: "vormerken" | "zuruecknehmen";
+    laufzeit?: number;
+  }) {
+    if (readMeta.readOnly || readMeta.source === "prisma") {
+      showReadOnlyNotice();
+      return;
+    }
+    if (!canManageTeamId(input.teamId)) {
+      showTeamManagementLockedNotice(getTeamLockedName(input.teamId));
+      return;
+    }
+    const zurueck = input.aktion === "zuruecknehmen";
+    const verlaengerung = input.art === "verlaengerung";
+    try {
+      const response = await fetch(verlaengerung ? "/api/transfermarkt/vormerkungen" : "/api/transfermarkt/sell-vormerken", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({
+          saveId: activeSaveId,
+          teamId: input.teamId,
+          activePlayerId: input.activePlayerId,
+          art: input.art,
+          aktion: verlaengerung ? (zurueck ? "zuruecknehmen" : "verlaengerung_vormerken") : zurueck ? "zuruecknehmen" : "vormerken",
+          laufzeit: input.laufzeit,
+          source: readMeta.source,
+        })),
+      });
+      const payload = (await response.json()) as { success?: boolean; error?: string; naechstesFenster?: "mitte" | "wechsel" };
+      if (!response.ok || payload.success === false) {
+        setFoundationActionFeedback({
+          tone: "error",
+          title: verlaengerung ? "Verlängerung nicht vorgemerkt" : "Verkauf nicht vorgemerkt",
+          detail: `${input.playerName}: ${vormerkGrundText(payload.error)}.`,
+        });
+        return;
+      }
+      setFoundationActionFeedback({
+        tone: "success",
+        title: zurueck ? "Vormerkung zurückgenommen" : verlaengerung ? "Verlängerung vorgemerkt" : "Verkauf vorgemerkt",
+        detail: zurueck
+          ? `${input.playerName} bleibt, wie er ist.`
+          : verlaengerung
+            ? `${input.playerName}: wird mit den Verträgen zum Saisonende verlängert (${input.laufzeit ?? 2} Saisons), Konditionen von dann. Bis dahin lässt es sich zurücknehmen.`
+            : `${input.playerName} bleibt im Kader und spielt weiter. Er geht ${payload.naechstesFenster === "mitte" ? "zur Saisonmitte" : "zum Saisonwechsel"} zum Wert von dann, ohne Abschlag. Bis dahin lässt es sich zurücknehmen.`,
+      });
+      setMarketSellSubject(null);
+      setFoundationPanel(null);
+      await loadSave(activeSaveId);
+    } catch {
+      setFoundationActionFeedback({ tone: "error", title: "Vormerken fehlgeschlagen", detail: "Bitte noch einmal versuchen." });
+    }
   }
 
   async function chooseTeamSponsor(
@@ -6342,6 +6418,128 @@ export function useFoundationShellRouterBodyScope({
         });
         return { ok: false, reason: payload.reason ?? "ki_kredit_anfrage_failed" };
       }
+      return { ok: true, reason: null };
+    } catch {
+      return { ok: false, reason: "network_error" };
+    }
+  }
+
+  /**
+   * Antwort auf das Angebot eines Auslandsklubs (19.12., Postfach): POST, dann den Spielstand neu laden. Immer das aktive Team des
+   * Managers; Betrag und Bedingungen liest der Server aus dem Angebot, nie vom Client.
+   */
+  async function antworteAuslandsAngebot(angebotId: string, antwort: "annehmen" | "ablehnen"): Promise<{ ok: boolean; reason: string | null }> {
+    if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
+      showReadOnlyNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    if (!canManageTeamId(activeManagerTeamId)) {
+      showTeamManagementLockedNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    try {
+      const response = await fetch("/api/market/auslands-angebot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({
+          saveId: activeSaveId,
+          teamId: activeManagerTeamId,
+          angebotId,
+          antwort,
+          source: readMeta.source,
+        })),
+      });
+      const payload = (await response.json()) as { ok?: boolean; reason?: string | null };
+      await loadSave(activeSaveId);
+      if (!response.ok || !payload.ok) {
+        setFoundationActionFeedback({
+          tone: "warning",
+          title: "Angebot nicht mehr möglich",
+          detail: "Das Angebot ist inzwischen verfallen oder der Klub kann es nicht mehr erfüllen. Der Spieler bleibt.",
+        });
+        return { ok: false, reason: payload.reason ?? "auslands_angebot_failed" };
+      }
+      return { ok: true, reason: null };
+    } catch {
+      return { ok: false, reason: "network_error" };
+    }
+  }
+
+  /**
+   * Antwort auf ein Angebot eines anderen Teams (20.12., Postfach, Stempel `angebotVorgang`): POST, dann den Spielstand neu laden. Immer das aktive Team des
+   * Managers; Betrag und Bedingungen liest der Server aus dem Vorgang, nur eine Gegenforderung bringt einen Betrag mit (der Server prueft ihn).
+   */
+  async function antworteAngebot(
+    angebotId: string,
+    antwort: "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen",
+    betrag?: number,
+  ): Promise<{ ok: boolean; reason: string | null }> {
+    if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
+      showReadOnlyNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    if (!canManageTeamId(activeManagerTeamId)) {
+      showTeamManagementLockedNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    try {
+      const response = await fetch("/api/transfermarkt/angebote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({
+          saveId: activeSaveId,
+          teamId: activeManagerTeamId,
+          aktion: antwort,
+          angebotId,
+          ...(betrag != null ? { betrag } : {}),
+          source: readMeta.source,
+        })),
+      });
+      const payload = (await response.json()) as { success?: boolean; error?: string | null };
+      await loadSave(activeSaveId);
+      if (!response.ok || !payload.success) {
+        setFoundationActionFeedback({
+          tone: "warning",
+          title: "Angebot nicht mehr möglich",
+          detail: "Das Angebot ist inzwischen verfallen, zurückgenommen oder das Budget reicht nicht mehr.",
+        });
+        return { ok: false, reason: payload.error ?? "angebot_failed" };
+      }
+      return { ok: true, reason: null };
+    } catch {
+      return { ok: false, reason: "network_error" };
+    }
+  }
+
+  /**
+   * Angebot fuer einen Spieler eines anderen Teams (20.12., Spielerprofil, Stempel `angebotVorgang`): POST, dann den Spielstand neu laden. Immer das aktive
+   * Team des Managers als Kaeufer; der Server reserviert den Betrag und prueft alles (Regel, Fenster, Budget, Grenzen).
+   */
+  async function bieteFuerSpieler(playerId: string, betrag: number): Promise<{ ok: boolean; reason: string | null }> {
+    if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
+      showReadOnlyNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    if (!canManageTeamId(activeManagerTeamId)) {
+      showTeamManagementLockedNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    try {
+      const response = await fetch("/api/transfermarkt/angebote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({
+          saveId: activeSaveId,
+          teamId: activeManagerTeamId,
+          aktion: "anbieten",
+          playerId,
+          betrag,
+          source: readMeta.source,
+        })),
+      });
+      const payload = (await response.json()) as { success?: boolean; error?: string | null };
+      await loadSave(activeSaveId);
+      if (!response.ok || !payload.success) return { ok: false, reason: payload.error ?? "angebot_failed" };
       return { ok: true, reason: null };
     } catch {
       return { ok: false, reason: "network_error" };
@@ -11663,7 +11861,8 @@ export function useFoundationShellRouterBodyScope({
   }, [activeSaveId, gameState, resolveMatchdayRankDelta, seasonStandRows, seasonV2Verlauf, selectedTeam, shouldBuildHomeV2Overview]);
   const seasonV2Matchwinner = useMemo(() => {
     if (isViewingArchivedSeason) return null;
-    return baueMatchwinnerListe(gameState, seasonOverviewSeasonId).map((eintrag) => {
+    // Ligafilter der Bestenliste: genug Einträge für beide Ligen holen, die Ansicht kürzt je Liga auf 12.
+    return baueMatchwinnerListe(gameState, seasonOverviewSeasonId, 80).map((eintrag) => {
       const player = gameState.players.find((p) => p.id === eintrag.playerId);
       return { ...eintrag, portraitUrl: player ? getPlayerPortraitModel(player).src : null };
     });
@@ -11851,28 +12050,35 @@ export function useFoundationShellRouterBodyScope({
         .sort((left, right) => (right.boardPressure ?? 0) - (left.boardPressure ?? 0) || left.teamName.localeCompare(right.teamName, "de")),
     [gameState, seasonHistorySnapshots, teamObjectiveOverview.boardConfidence],
   );
-  const seasonV2DisciplineLeaders = useMemo(
-    () =>
-      archivedSeasonDisciplineLeaderboards
-        .map((discipline) => {
-          const leader = discipline.players[0] ?? null;
-          if (!leader) {
-            return null;
-          }
-          return {
+  // DISZIPLIN-BESTE mit Liga-Filter: je Disziplin der Beste insgesamt UND der Beste jeder Liga (die Ansicht wählt je Liga aus).
+  // Archivierte Saison: aus den Bestenlisten des Saison-Abbilds; laufende Saison: aus den PP je Disziplin und den gewerteten Einsätzen.
+  const seasonV2DisciplineLeaders = useMemo(() => {
+    const ligaVon = ligaVonAusSpielstand(gameState);
+    const teamIdVonCode = new Map(gameState.teams.map((team) => [team.shortCode, team.teamId] as const));
+    const kandidaten: DisziplinBesterEintrag[] = isViewingArchivedSeason
+      ? archivedSeasonDisciplineLeaderboards.flatMap((discipline) =>
+          discipline.players.map((player) => ({
             disciplineId: discipline.disciplineId,
             disciplineName: discipline.disciplineName,
-            playerId: leader.playerId,
-            playerName: leader.playerName,
-            teamCode: leader.teamCode ?? null,
-            appearances: leader.appearances,
-            totalContribution: leader.totalContribution ?? null,
-          };
-        })
-        .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
-        .slice(0, 6),
-    [archivedSeasonDisciplineLeaderboards],
-  );
+            playerId: player.playerId,
+            playerName: player.playerName,
+            teamId: player.teamCode ? teamIdVonCode.get(player.teamCode) ?? null : null,
+            teamCode: player.teamCode ?? null,
+            appearances: player.appearances,
+            totalContribution: player.totalContribution ?? null,
+          })),
+        )
+      : kandidatenLaufendeSaison(
+          gameState,
+          seasonOverviewSeasonId,
+          new Map(
+            [...(resolveDisciplinePointsLedgerView({ playerDirectorySlice, seasonPointsLedger })?.playerSummariesByPlayerId ?? [])].map(
+              ([playerId, summary]) => [playerId, summary.pointsByDiscipline ?? {}] as const,
+            ),
+          ),
+        );
+    return besteJeDisziplinUndLiga(kandidaten, ligaVon);
+  }, [archivedSeasonDisciplineLeaderboards, gameState, isViewingArchivedSeason, playerDirectorySlice, seasonOverviewSeasonId, seasonPointsLedger]);
 
   const seasonTopPlayerRankClassMaps = useMemo(
     () => ({
@@ -13218,6 +13424,7 @@ export function useFoundationShellRouterBodyScope({
     confirmFacilityMaintenance,
     confirmFacilityUpgrade,
     confirmTransfermarktSell,
+    vormerkenTransfer,
     contractRenewalBusy,
     contractRenewalError,
     contractRenewalMessage,
@@ -13386,6 +13593,9 @@ export function useFoundationShellRouterBodyScope({
     kannVerwaltenAktivesTeam: Boolean(activeManagerTeamId && canManageTeamId(activeManagerTeamId)),
     repayLoanEarlyForActiveTeam,
     antworteKiKreditAnfrage,
+    antworteAuslandsAngebot,
+    antworteAngebot,
+    bieteFuerSpieler,
     ownerQuickSwitchTeams,
     passiveTeams,
     persistenceError,

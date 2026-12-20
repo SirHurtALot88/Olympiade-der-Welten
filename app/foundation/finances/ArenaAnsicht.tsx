@@ -250,7 +250,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
               <>
                 <div className="fin-rek"><span>Disziplin-Medaillen <small>{meineMedaillen.length} Stück</small></span><b className="bc-t plus">{vergabe?.seasonId === gameState.season.id ? C(medGeld.medaillen) : "am Saisonende"}</b></div>
                 <div className="fin-rek"><span>Farb-Meister <small>{meineFarben.map((f) => FARBE_LABEL[f.farbe]).join(", ") || "Liga 1: 3,0 · Liga 2: 2,0 C je Farbe"}</small></span><b className="bc-t plus">{vergabe?.seasonId === gameState.season.id ? C(medGeld.farbe) : "am Saisonende"}</b></div>
-                <div className="fin-txt">Je Disziplin zählen die Ergebnispunkte aus <b>zwei Duellen</b> je Saison; die Vierer-Disziplinen werten nach dem Verhältnis. Das Geld kommt aus dem Rangprämien-Topf: jede Rangprämie sinkt um {zahl((stempel?.rangAbzug ?? 0) * 100, 1)} %. Spieler mit Ehrgeiz- oder Ruhm-Trait bekommen Moral (Gold +6, Silber +4, Bronze +2). Die Hochrechnung steht unter Leaders.</div>
+                <div className="fin-txt">Je Disziplin zählen die Ergebnispunkte aus <b>zwei Duellen</b> je Saison; die Vierer-Disziplinen werten nach dem Verhältnis. Das Geld kommt aus dem Rangprämien-Topf: jede Rangprämie sinkt um {zahl((stempel?.rangAbzug ?? 0) * 100, 1)} %. Spieler mit Ehrgeiz- oder Ruhm-Trait bekommen Moral (Gold +6, Silber +4, Bronze +2). Die Hochrechnung steht in der Bestenliste.</div>
               </>
             )}
           </div>
@@ -274,18 +274,18 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
                     <td>{BEREICH_NAME[b]}</td>
                     <td className="bc-t">+{ganz(SCHRITT_GROESSE[b])}</td>
                     <td className="bc-t">{zahl(erste.bau, 1)} · {zahl(letzte.bau, 1)} C</td>
-                    <td className="bc-t">{zahl(erste.unterhalt, 2)} C</td>
-                    <td className="bc-t">{zahl(SCHRITT_GROESSE[b] * preisJePlatz(b, liga1) * heim, 2)} C</td>
-                    <td className="bc-t">{zahl(erste.nettoSchritt, 2)} C</td>
+                    <td className="bc-t">{zahl(erste.unterhalt, 1)} C</td>
+                    <td className="bc-t">{zahl(SCHRITT_GROESSE[b] * preisJePlatz(b, liga1) * heim, 1)} C</td>
+                    <td className="bc-t">{zahl(erste.nettoSchritt, 1)} C</td>
                     <td className="bc-t">{saisons(erste.bezahlt)} · {saisons(zweite.bezahlt)}</td>
                     <td className="bc-t">{ganz(stand.plaetze[b])} · {ganz(OBERGRENZE[b])}</td>
                   </tr>
                 );
               })}
               <tr className="is-su">
-                <td>Voll ausgebaut</td><td className="bc-t">{ganz(gesamtPlaetze(OBERGRENZE))}</td>
+                <td>Voll ausgebaut</td><td />
                 <td className="bc-t" colSpan={2}>{C(ARENA_BEREICHE.reduce((s, b) => s + leiterZeile(b, maxSchritte(b), liga1, heim).bauGesamt, 0), 1)} gesamt</td>
-                <td className="bc-t">{C(volleHausSaison(OBERGRENZE, liga1, heim), 1)}</td><td colSpan={3} />
+                <td className="bc-t">{C(volleHausSaison(OBERGRENZE, liga1, heim), 1)}</td><td colSpan={2} /><td className="bc-t">{ganz(gesamtPlaetze(OBERGRENZE))}</td>
               </tr>
             </tbody>
           </table>

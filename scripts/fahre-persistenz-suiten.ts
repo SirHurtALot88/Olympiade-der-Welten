@@ -187,7 +187,23 @@ function waehleShard(alle: string[]): string[] {
   return alle.filter((datei) => zuordnung.get(datei) === nr);
 }
 
-const meineSuiten = waehleShard(suiten);
+// `--auswahl=<datei>` (19.12., CI-Wartezeit): nur auf Pull Requests ohne erzwungene Volle. Die Datei nennt je Zeile
+// eine Testdatei (Ausgabe von `ci-pr-testauswahl.ts --persistenz`); gefahren wird der Schnitt mit der Erkennung oben.
+// Ohne den Schalter (main, Dispatch, Label volle-ci, Infrastruktur) laufen wie bisher alle.
+const auswahlDatei = process.argv.find((a) => a.startsWith("--auswahl="))?.slice("--auswahl=".length);
+const gewaehlteSuiten = auswahlDatei
+  ? (() => {
+      const gewuenscht = new Set(
+        readFileSync(auswahlDatei, "utf8")
+          .split("\n")
+          .map((zeile) => zeile.trim())
+          .filter(Boolean),
+      );
+      return suiten.filter((datei) => gewuenscht.has(datei));
+    })()
+  : suiten;
+
+const meineSuiten = waehleShard(gewaehlteSuiten);
 const meineSchwere = SCHWERE_DATEIEN.filter((datei) => meineSuiten.includes(datei));
 const leichteSuiten = meineSuiten.filter((datei) => !SCHWERE_DATEIEN.includes(datei));
 

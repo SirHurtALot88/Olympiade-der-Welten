@@ -83,13 +83,36 @@
     // Dreiecke aus Schritt 4 und den "ZIEL"-Schriftzug aus Schritt 5 nicht ueberdecken. Reine
     // Anzeige -- liest nur ovalSpurR()/bahnPunkt(), die die Simulation ohnehin schon fuer die
     // Wechselzonen benutzt.
+    // 20.12. (Vision-Sichtung Staffel: "Bahnzahlen klein und blass"): groesser, fast weiss, mit dunklem Rand. Nur Anzeige.
     ctx.save();
-    ctx.font="600 10px 'RaniraSeason',Georgia,'Times New Roman',serif";
+    ctx.font="700 14px 'RaniraSeason',Georgia,'Times New Roman',serif";
     ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.fillStyle="rgba(255,255,255,.5)";
+    ctx.lineWidth=3; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.8)";
+    ctx.fillStyle="rgba(255,255,255,.92)";
     for(let i=0;i<OVAL_BAHNEN;i++){
       const p=bahnPunkt(-0.045,ovalSpurR(i));
-      ctx.fillText(String(i+1),p.x,p.y);
+      ctx.strokeText(String(i+1),p.x,p.y); ctx.fillText(String(i+1),p.x,p.y);
+    }
+    ctx.restore();
+
+    // ---- 3c. WECHSELZONEN ALS FLAECHE (20.12., Vision-Sichtung Staffel: "Wechselzonen-Markierung fehlt"): ein getoenter Streifen quer ueber alle
+    // Bahnen mit zwei Randlinien und der Aufschrift WECHSELZONE ausserhalb der Bahn. Die Dreiecke aus Schritt 4 bleiben. Nur Anzeige, liest nur
+    // bahnPunkt()/ovalAmZiel(). Die Zone liegt vor und hinter der Beingrenze (Nehmer laeuft an, Geber uebergibt).
+    ctx.save();
+    for(let z=0;z<OVAL_BEINE_JE_RUNDE;z++){
+      const a=z/OVAL_BEINE_JE_RUNDE, obenZone=ovalAmZiel(a);
+      const a0=a-0.034, a1=a+0.014;
+      const pi0=bahnPunkt(a0,rInnen), pi1=bahnPunkt(a1,rInnen), po0=bahnPunkt(a0,rAussen), po1=bahnPunkt(a1,rAussen);
+      ctx.beginPath(); ctx.moveTo(pi0.x,pi0.y); ctx.lineTo(pi1.x,pi1.y); ctx.lineTo(po1.x,po1.y); ctx.lineTo(po0.x,po0.y); ctx.closePath();
+      ctx.fillStyle="rgba(255,225,120,.17)"; ctx.fill();
+      ctx.strokeStyle="rgba(255,225,120,.85)"; ctx.lineWidth=2; ctx.setLineDash([6,4]);
+      ctx.beginPath(); ctx.moveTo(pi0.x,pi0.y); ctx.lineTo(po0.x,po0.y); ctx.moveTo(pi1.x,pi1.y); ctx.lineTo(po1.x,po1.y); ctx.stroke();
+      ctx.setLineDash([]);
+      // Aufschrift links neben der Zone (rechtsbuendig an der Startlinie), ausserhalb der Bahn: so kollidiert sie nicht mit den Namensschildern der Wartenden.
+      const mx=po0.x-8, my=obenZone?Math.min(po0.y,po1.y)-8:Math.max(po0.y,po1.y)+10;
+      ctx.font="700 11px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="right"; ctx.textBaseline="middle";
+      ctx.lineWidth=3; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.fillStyle="#ffe17a";
+      ctx.strokeText("WECHSELZONE",mx,my); ctx.fillText("WECHSELZONE",mx,my);
     }
     ctx.restore();
 

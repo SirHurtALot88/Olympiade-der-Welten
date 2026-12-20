@@ -6,11 +6,10 @@
  * liest dieselben Quellen (`PlayerDetailDrawerData`, `useSpielerprofilModell`, `baueKurzEntwicklung`); nichts wird zweimal
  * gerechnet. Fremde Spieler bleiben im Scouting-Nebel (feste Stufen, keine verdeckten Zahlen).
  */
-import { useState } from "react";
-import { getGrossePortraetUrl } from "@/lib/data/mediaAssets";
+import GrossesPortraet from "./GrossesPortraet";
 import { pronomen } from "@/lib/text/pronomen";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
-import { absoluteStufenKlasse } from "@/lib/foundation/stufen-farbe";
+import { stufeFuer } from "@/lib/foundation/stufen-farbe";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
 import type { KurzEntwicklung } from "@/lib/foundation/spielerprofil-kurz-entwicklung";
@@ -22,12 +21,14 @@ import { getTrainingModePresentation } from "@/lib/training/training-mode-presen
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { BelastungsSparkline, PpBalken, achseKlasse, geld, kategorieAchse, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
+import { AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, untergrenzeAusBereich } from "./stufen-anzeige";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { VertragsAktionen } from "./TabVertrag";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
+import { saisonAnzeige } from "@/lib/season/season-label";
 
 export type KurzReiterId = "ueberblick" | "disziplinen" | "entwicklung" | "leistung" | "vertrag" | "karriere";
 
@@ -71,38 +72,24 @@ function VollerBericht({ voll, onOpenFull }: { voll: PlayerProfileTabId; onOpenF
 
 /* ------------------------------------------------------------------ Kopfteil: Porträt + Figur, Kacheln */
 
-const OVR_STUFEN = [
-  { ab: 80, klasse: "is-s" },
-  { ab: 65, klasse: "is-a" },
-  { ab: 50, klasse: "is-b" },
-  { ab: 0, klasse: "is-c" },
-];
-
-/** Großes Porträt: lädt die 1024er-Fassung, fehlt sie, bleibt das 400er (Datei aus `portraitUrl`). */
-function GrossesPortraet({ url, name }: { url: string; name: string }) {
-  const gross = getGrossePortraetUrl(url);
-  const [fehlt, setFehlt] = useState(false);
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={gross && !fehlt ? gross : url} alt={name} onError={gross && !fehlt ? () => setFehlt(true) : undefined} />
-  );
-}
-
-/** Porträt im OVR-Rahmen (Chris, Welle 3): Rahmenfarbe = Stufe des Gesamtwerts, die Zahl sitzt am unteren Rand. Im Nebel nur der Bereich. */
+/** Porträt im OVR-Rahmen (Chris, Welle 3): Rahmenfarbe = Stufe des Gesamtwerts in der Liga (Farbkonzept), die Zahl sitzt am unteren Rand. Im Nebel nur der Bereich ohne Stufenfarbe. */
 export function PortraetRahmen({ data, modell }: Gemeinsam) {
-  const stufe = OVR_STUFEN.find((eintrag) => (data.ovr ?? 0) >= eintrag.ab)?.klasse ?? "is-c";
-  const ovrText = modell.nebel ? (grobBereich(data.ovr, modell.nebelBreite) ?? "?") : zahl(data.ovr, 0);
+  const erg = modell.nebel ? null : stufeFuer({ wert: data.ovr, skala: "liga", feld: modell.liga?.ovr });
   return (
-    <div className={`spr-dr-port ${modell.nebel ? "is-c" : stufe}`} data-testid="spielerkurzprofil-portraet">
+    <div
+      className={`spr-dr-port ${erg ? "" : "is-c"}`.trim()}
+      style={erg ? ({ "--rahmen": `var(--stufe-${erg.farbe})` } as React.CSSProperties) : undefined}
+      data-testid="spielerkurzprofil-portraet"
+    >
       {data.portraitUrl ? (
-        <GrossesPortraet url={data.portraitUrl} name={data.name} />
+        <GrossesPortraet url={data.portraitUrl} name={data.name} ersatzKlasse="spr-dr-port__leer" />
       ) : (
         <span className="spr-dr-port__leer" aria-hidden="true">
           {data.name.slice(0, 1)}
         </span>
       )}
       <div className="spr-dr-port__ovr">
-        <b className="spr-t">{ovrText}</b>
+        <OvrWert wert={data.ovr} modell={modell} gross />
         <small>OVR</small>
       </div>
     </div>
@@ -113,8 +100,13 @@ export function Kennzahlen({ data, modell }: Gemeinsam) {
   const raenge = modell.raenge;
   const nebel = modell.nebel;
   const gesamt = raenge?.ppGesamt ?? data.seasonPerformance?.totalPoints ?? null;
-  const kachel = (name: string, wert: string, rang: number | null | undefined, testId: string) => (
-    <div data-testid={testId}>
+  const HINWEIS: Record<string, string> = {
+    OVR: "OVR: Gesamtstärke des Spielers",
+    MVS: "MVS (Marktwert-Score): der Marktwert, umgerechnet auf eine ligaweit vergleichbare Skala",
+    PP: "PP (Player Points): das Leistungsmaß, gebucht über die Saison",
+  };
+  const kachel = (name: string, wert: React.ReactNode, rang: number | null | undefined, testId: string) => (
+    <div data-testid={testId} title={HINWEIS[name]}>
       <strong className="spr-t">{wert}</strong>
       <small>
         {name}
@@ -124,7 +116,7 @@ export function Kennzahlen({ data, modell }: Gemeinsam) {
   );
   return (
     <div className="spr-vz" data-testid="spielerkurzprofil-kennzahlen">
-      {kachel("OVR", nebel ? (grobBereich(data.ovr, modell.nebelBreite) ?? "?") : zahl(data.ovr, 0), data.ovrRank, "spielerkurzprofil-kachel-ovr")}
+      {kachel("OVR", <OvrWert wert={data.ovr} modell={modell} gross />, data.ovrRank, "spielerkurzprofil-kachel-ovr")}
       {kachel("MVS", nebel ? (grobBereich(data.mvs, modell.nebelBreite) ?? "?") : zahl(data.mvs, 1), data.mvsRank, "spielerkurzprofil-kachel-mvs")}
       {kachel("PP", zahl(gesamt, 1), raenge?.ppGesamtLigaRang ?? data.ppsRank, "spielerkurzprofil-kachel-pp")}
     </div>
@@ -205,13 +197,11 @@ function AchsenListe({ data, modell }: Gemeinsam) {
             <div className="spr-dr-achse__att">
               {achse.attribute.map((attribut) => {
                 const zeile = zeilen.get(attribut);
-                const exakt = zeile?.value != null;
-                const anzeige = exakt ? zahl(zeile.value, 0) : (zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?");
-                // Feste Skala 0 bis 100 (Chris, 16.12.). Verdeckte Werte (Nebel) bleiben neutral grau.
-                const farbe = exakt ? absoluteStufenKlasse(zeile.value) : "";
+                const anzeige = zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?";
+                // Feste Skala 0 bis 100 (Chris, 16.12.), Kästchen aus dem Farbkonzept. Im Nebel gestrichelt mit der Untergrenze.
                 return (
-                  <span key={attribut} data-attribut={attribut} className={`spr-dr-attwert ${farbe}`.trim()}>
-                    {ATTRIBUT_LABEL[attribut]} <b className="spr-t">{anzeige}</b>
+                  <span key={attribut} data-attribut={attribut} className="spr-dr-attwert">
+                    {ATTRIBUT_LABEL[attribut]} <AttributWert wert={zeile?.value} unten={untergrenzeAusBereich(zeile?.rangeLabel)} text={anzeige} />
                   </span>
                 );
               })}
@@ -230,11 +220,12 @@ function Staerken({ data, modell, onOpenFull }: Gemeinsam & { onOpenFull: (tab: 
     : modell.experte.slice(0, 3).map((e) => ({ id: e.disziplinId, label: e.label, wert: e.wert, achse: e.achse, weg: e.weg.istPrimaer ? "Primärweg" : "Nebenweg" }));
   if (liste.length === 0) return null;
   return (
-    <Abschnitt titel="Hier ist er stark" klein={modell.nebel ? "grob gescoutet" : "beste Disziplinen"} testId="spielerkurzprofil-staerken">
+    <Abschnitt titel={`Hier ist ${pronomen(data.gender).er} stark`} klein={modell.nebel ? "grob gescoutet" : "beste Disziplinen"} testId="spielerkurzprofil-staerken">
       <div className="spr-dr-liste">
         {liste.map((eintrag) => {
           const rang = raenge?.disziplinen.get(eintrag.id);
-          const rangText = modell.nebel ? (grobeRangStufe(rang?.aktivRang, rang?.aktivVon) ?? "") : rang?.ligaRang != null ? `Liga #${rang.ligaRang}` : "";
+          const rangText = modell.nebel ? (grobeRangStufe(rang?.aktivRang, rang?.aktivVon) ?? "") : "";
+          const ligaRang = !modell.nebel && rang?.ligaRang != null ? <RangKaestchen rang={rang.ligaRang} von={rang.ligaVon} text={`Liga #${rang.ligaRang}`} feldName={ligaName(modell)} stufeVon={{ wert: eintrag.wert, feld: modell.liga?.disziplinen.get(eintrag.id) }} /> : null;
           return (
             <button key={eintrag.id} type="button" className={`spr-dr-zl ${achseKlasse(eintrag.achse)}`} onClick={() => onOpenFull("disciplines", eintrag.id)}>
               <i aria-hidden="true" />
@@ -243,8 +234,10 @@ function Staerken({ data, modell, onOpenFull }: Gemeinsam & { onOpenFull: (tab: 
                 {eintrag.label}
                 {eintrag.weg ? <small>{eintrag.weg}</small> : null}
               </span>
-              <small>{rangText}</small>
-              <b className="spr-t">{modell.nebel ? (grobBereich(eintrag.wert, modell.nebelBreite) ?? "?") : zahl(eintrag.wert, 0)}</b>
+              <small>{ligaRang ?? rangText}</small>
+              <b className="spr-t">
+                <DisziplinWert wert={eintrag.wert} disziplinId={eintrag.id} modell={modell} gross />
+              </b>
             </button>
           );
         })}
@@ -303,8 +296,12 @@ export function ReiterDisziplinen({ data, modell, onOpenFull }: Gemeinsam & { on
                 title={`${zeile.label}: im Profil erklären`}
               >
                 <span><DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.4em" />{zeile.label}</span>
-                <b className="spr-t">{nebel ? (grobBereich(zeile.value, modell.nebelBreite) ?? "?") : zahl(zeile.value, 0)}</b>
-                <small>{nebel ? (grobeRangStufe(rang?.aktivRang, rang?.aktivVon) ?? "") : rang?.ligaRang != null ? `Liga #${rang.ligaRang}` : ""}</small>
+                <b className="spr-t">
+                  <DisziplinWert wert={zeile.value} disziplinId={zeile.id} modell={modell} gross />
+                </b>
+                <small>
+                  {nebel ? (grobeRangStufe(rang?.aktivRang, rang?.aktivVon) ?? "") : rang?.ligaRang != null ? <RangKaestchen rang={rang.ligaRang} von={rang.ligaVon} text={`Liga #${rang.ligaRang}`} feldName={ligaName(modell)} stufeVon={{ wert: zeile.value, feld: modell.liga?.disziplinen.get(zeile.id) }} /> : ""}
+                </small>
               </button>
             );
           })}
@@ -493,7 +490,7 @@ export function ReiterLeistung({ data, modell, onOpenFull }: Gemeinsam & { onOpe
           <small>
             {raenge?.ppGesamtLigaRang != null ? (
               <>
-                Rang <b>#{raenge.ppGesamtLigaRang}</b> von {raenge.ppGesamtLigaVon}
+                Rang <b>#{raenge.ppGesamtLigaRang}</b> von {raenge.ppGesamtLigaVon} mit Einsatz{raenge.ligaAktiv ? " in der Liga" : ""}
               </>
             ) : (
               "noch ohne Rang"
@@ -581,8 +578,8 @@ export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: Pl
           <strong className="spr-t">{geld(data.marketValue, 1)}</strong>
         </div>
         {modell.marketability ? (
-          <div className="spr-zeile" data-testid="spielerkurzprofil-marketability" title="Marketability für dein Team (Fanprofil), Stufe nach Scouting; dieselbe Rechnung wie im Transfermarkt und im Draft">
-            <span>Marketability<small>für dein Team</small></span>
+          <div className="spr-zeile" data-testid="spielerkurzprofil-marketability" title="Vermarktbarkeit für dein Team (Fanprofil), Stufe nach Scouting; dieselbe Rechnung wie im Transfermarkt und im Draft">
+            <span>Vermarktbarkeit<small>für dein Team</small></span>
             <strong className="spr-t">{modell.marketability.text}</strong>
           </div>
         ) : null}
@@ -627,7 +624,7 @@ export function ReiterKarriere({ data, onOpenFull }: { data: PlayerDetailDrawerD
         {saisons.map((zeile) => (
           <div key={`${zeile.seasonId ?? zeile.seasonName}-${zeile.teamCode ?? ""}`} className={`spr-zeile${zeile.isActiveSeason ? " is-aktiv" : ""}`}>
             <span>
-              {zeile.seasonName}
+              {saisonAnzeige(zeile.seasonName)}
               <small>
                 {zeile.teamName ?? zeile.teamCode ?? "—"} · {formatLeagueTierShortLabel(zeile.leagueTier) ?? "—"} · {zahl(zeile.appearances, 0)} Einsätze
               </small>
@@ -644,7 +641,7 @@ export function ReiterKarriere({ data, onOpenFull }: { data: PlayerDetailDrawerD
           <div key={`${preis.seasonId}-${preis.awardId}`} className="spr-zeile">
             <span>
               {preis.icon} {preis.label}
-              <small>{preis.seasonName}</small>
+              <small>{saisonAnzeige(preis.seasonName)}</small>
             </span>
             <strong className="spr-t">{preis.value != null ? String(preis.value) : ""}</strong>
           </div>
@@ -655,7 +652,7 @@ export function ReiterKarriere({ data, onOpenFull }: { data: PlayerDetailDrawerD
         {wechsel.map((eintrag) => (
           <div key={eintrag.id} className="spr-zeile">
             <span>
-              {eintrag.transferType === "buy" ? "Kauf" : eintrag.transferType === "sell" ? "Verkauf" : "Verkauf (Vertragsende)"} · {eintrag.seasonLabel}
+              {eintrag.transferType === "buy" ? "Kauf" : eintrag.transferType === "sell" ? "Verkauf" : "Verkauf (Vertragsende)"} · {saisonAnzeige(eintrag.seasonLabel)}
               <small>{eintrag.toTeamName ?? eintrag.fromTeamName ?? "—"}</small>
             </span>
             <strong className="spr-t">{geld(eintrag.fee, 1)}</strong>

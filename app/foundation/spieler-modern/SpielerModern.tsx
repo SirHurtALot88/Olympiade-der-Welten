@@ -11,6 +11,7 @@
  * Mehrspieler: das aktive Team kommt aus `viewerTeamId` (= `activeManagerTeamId`), die Merkliste aus dem aktiven Besitzer.
  * Schrift nur ueber die Tokens `--bc-haus` / `--bc-zahl` (= `--schrift-haus` / `--schrift-zahl`).
  */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -763,7 +764,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     moral: { key: "moral", titel: "Moral", breite: W(4.2), tip: "Gesicht in Farbe plus Zahl. Unbekannt: ?, beobachtet: nur das Gesicht, gescoutet: mit Zahl.", zelle: moralZelle },
     stat: { key: "stat", titel: "Zustand", breite: W(6.4), tip: "Verletzt heißt: nicht einsetzbar", zelle: zustandZelle },
     mw: {
-      key: "mw", titel: "MW · VK", breite: W(5.6), rechts: true, tip: "Marktwert, immer exakt. Spieler mit Kader (eigene und fremde): aktueller Verkaufspreis (VK), in Klammern VK minus Marktwert; Hover zeigt den Verkaufsfaktor. Freie Spieler: Marktwert.",
+      key: "mw", titel: "MW · VK", breite: W(5.6), rechts: true, tip: "Marktwert, immer exakt. Spieler mit Kader (eigene und fremde): aktueller Verkaufspreis (VK), in Klammern VK minus Marktwert; Hover zeigt den Marktwert und den Verkaufsfaktor. Freie Spieler: Marktwert.",
       zelle: (z) => {
         if (z.mwAnzeige.zahl == null) return <span className="spm-zu">–</span>;
         const d = formatMwVkDifferenz(z.mwAnzeige.differenz);
@@ -944,10 +945,7 @@ export default function SpielerModern(props: SpielerModernProps) {
               </span>
               <span className="c">
                 <span className="spm-por">
-                  {portrait.thumbSrc ?? portrait.src ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={(portrait.thumbSrc ?? portrait.src) as string} alt="" loading="lazy" onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = "hidden")} />
-                  ) : null}
+                  <OptimizedMediaImage src={portrait.thumbSrc ?? portrait.src} alt="" className="" loading="eager" fallback={<b className="ersatz">{portrait.initials}</b>} />
                 </span>
               </span>
               <span className="c nm">
@@ -960,10 +958,7 @@ export default function SpielerModern(props: SpielerModernProps) {
               <span className="c">
                 {z.team ? (
                   <button type="button" className="spm-tm" title={`${z.team.name}${z.liga ? ` · Liga ${z.liga}` : ""} · Team öffnen`} onClick={(e) => { e.stopPropagation(); props.openTeamProfileById(z.team!.teamId); }}>
-                    {logoT?.src ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={logoT.src} alt="" loading="lazy" />
-                    ) : null}
+                    {logoT?.src ? <OptimizedMediaImage src={logoT.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
                     <span>{z.team.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase()}</span>
                   </button>
                 ) : (
@@ -1074,10 +1069,9 @@ export default function SpielerModern(props: SpielerModernProps) {
           {beste.map((z, i) => (
             <div key={z.id} className="pl" onClick={() => props.openPlayerDrawerById(z.id, z.roster?.id ?? null)}>
               <span>{i + 1}</span>
-              <span className="spm-por kl">{(getPlayerPortraitModel(z.player).thumbSrc ?? getPlayerPortraitModel(z.player).src) ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={(getPlayerPortraitModel(z.player).thumbSrc ?? getPlayerPortraitModel(z.player).src) as string} alt="" loading="lazy" />
-              ) : null}</span>
+              <span className="spm-por kl">
+                <OptimizedMediaImage src={getPlayerPortraitModel(z.player).thumbSrc ?? getPlayerPortraitModel(z.player).src} alt="" className="" loading="eager" fallback={<b className="ersatz">{getPlayerPortraitModel(z.player).initials}</b>} />
+              </span>
               <span><b>{z.name}</b><small><KlassenFarbTag className={z.klasse} mitAchse={false} /> · MW {de(z.mw ?? 0)} C</small></span>
               <strong className="t" title="Player Points je 10 C Marktwert">{de(z.ppJe10 ?? 0, 2)}<small> PP/10 C</small></strong>
             </div>
@@ -1145,10 +1139,9 @@ export default function SpielerModern(props: SpielerModernProps) {
             return (
               <span key={z.id} className="vk">
                 <button type="button" className="raus" aria-label={`${z.name} entfernen`} onClick={() => setVgl((v) => v.filter((x) => x !== z.id))}>✕</button>
-                <span className="spm-por gross">{(p.previewSrc ?? p.src) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={(p.previewSrc ?? p.src) as string} alt="" />
-                ) : null}</span>
+                <span className="spm-por gross">
+                  <OptimizedMediaImage src={p.previewSrc ?? p.src} alt="" className="" loading="eager" fallback={<b className="ersatz">{p.initials}</b>} />
+                </span>
                 <h3>{z.name}</h3>
                 <span className="zl"><KlasseTag klasse={z.klasse} /><RasseTag rasse={z.rasse} /></span>
                 <span className="zl">{z.team?.name ?? "frei"} · {NEBEL_STUFE_WORT[z.stufe]}</span>
@@ -1279,8 +1272,7 @@ export default function SpielerModern(props: SpielerModernProps) {
                     const l = getTeamLogoModel(t, { variant: "thumb" });
                     return (
                       <button key={t.teamId} type="button" className={`${filter.teams.has(t.teamId) ? "an" : ""}${t.teamId === viewerTeamId ? " ich" : ""}`} aria-pressed={filter.teams.has(t.teamId)} title={`${t.name} · ${formatLeagueTierLabel(getLeagueOf(gameState, t.teamId)) ?? ""}`} onClick={() => umschalten("teams", t.teamId)}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {l.src ? <img src={l.src} alt={t.name} loading="lazy" /> : <span>{l.initials}</span>}
+                        {l.src ? <OptimizedMediaImage src={l.src} alt={t.name} className="" loading="eager" fallback={<span>{l.initials}</span>} /> : <span>{l.initials}</span>}
                       </button>
                     );
                   })}

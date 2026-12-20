@@ -613,6 +613,18 @@
       return vorher;
     },
     basketballRangKonstante:()=>({...BB_RANG_KONSTANTE}),
+    // BASKETBALL-REBOUND "KRAFT" (19.12.) -- MESSHEBEL, Muster `basketballRang`: `basketballKraft("aus"|obj|null)`.
+    // "aus"/"alt" = reine Zweitchance im Rebound-Gerangel, Objekt = Regel an mit Ueberschreibung (flach; `kraft`, `groesse`, `rezept`),
+    // "an" = Regel mit den Spielkonstanten, null = Kader-Umschlag (`formatByDisciplineId.basketballRebound`). Liefert den vorherigen Stand.
+    basketballKraft:(r)=>{
+      const vorher={...BB_KRAFT,explizit:BB_KRAFT_EXPLIZIT};
+      BB_KRAFT_EXPLIZIT=r!=null;
+      if(r==="aus"||r==="alt")BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept},an:false};
+      else if(r&&typeof r==="object")BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept},...r};
+      else BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept}};
+      return vorher;
+    },
+    basketballKraftKonstante:()=>JSON.parse(JSON.stringify(BB_KRAFT_KONSTANTE)),
     // BASKETBALL-DREIER-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyModus`: `basketballFormat("dreier"|"standard"|obj|null)`.
     // "dreier" = der Dreier-Shootout fuer jedes Basketballspiel, "standard" = das Feldspiel, Objekt = Dreier-Shootout mit
     // Konstanten-Ueberschreibung (flach; `rezept`, `kanal`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den

@@ -27,6 +27,8 @@ export function verlaengernStatus(input: {
   inSaisonOffen: boolean;
   beschaeftigt: boolean;
   phasenHinweis: string | null;
+  /** Stempel `transferImmer`: die Vertraege sind noch zu, der Knopf merkt vor statt zu sperren. */
+  vormerken?: boolean;
 }): KnopfStatus {
   if (!input.darfVerwalten) return { aktiv: false, titel: "Nur beim eigenen, gesteuerten Team möglich" };
   if (input.restSaisons > 1) {
@@ -36,6 +38,7 @@ export function verlaengernStatus(input: {
   if (!input.aktionenFrei && !input.inSaisonOffen) {
     return { aktiv: false, titel: input.phasenHinweis ?? "Die Gehaltsverhandlung öffnet im Saisonende-Fenster" };
   }
+  if (input.vormerken) return { aktiv: true, titel: "Verlängern vormerken — wird mit den Verträgen zum Saisonende ausgeführt" };
   return { aktiv: true, titel: "Verlängern — öffnet das Verhandlungsfenster" };
 }
 
@@ -45,9 +48,12 @@ export function verkaufenStatus(input: {
   aktionenFrei: boolean;
   beschaeftigt: boolean;
   phasenHinweis: string | null;
+  /** Stempel `transferImmer`: kein Fenster offen, der Knopf merkt vor statt zu sperren. */
+  vormerken?: boolean;
 }): KnopfStatus {
   if (!input.darfVerwalten) return { aktiv: false, titel: "Nur beim eigenen, gesteuerten Team möglich" };
   if (input.beschaeftigt) return { aktiv: false, titel: "Ein Verkauf wird gerade bearbeitet" };
+  if (input.vormerken) return { aktiv: true, titel: "Verkauf vormerken — geht im nächsten Fenster zum Wert von dann, ohne Abschlag" };
   if (!input.aktionenFrei) return { aktiv: false, titel: input.phasenHinweis ?? "Verkaufen öffnet im Saisonende-Fenster" };
   return { aktiv: true, titel: "Verkaufen — öffnet das Verhandlungsfenster" };
 }

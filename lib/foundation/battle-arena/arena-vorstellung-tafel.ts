@@ -107,7 +107,7 @@ export type VorstellungZelle = {
   captainZuschlag: number | null;
   form: VorstellungFormMarke | null;
   moral: number | null;
-  /** Gebuchter Kartenwert dieses Spielers (flach, ohne Tagesform), `null` = keine Karte / nicht gebucht. */
+  /** Gebuchter Kartenwert dieses Spielers (flach, ohne Tagesform), `null` = keine Karte / nicht gebucht. Fremde Teams: erst wenn ihre Einsatzliste steht. */
   karte: { wert: number; farbbonus: boolean } | null;
   /**
    * VERLETZUNG (29.11., docs/design/verletzung-transparenz-28-11.md): verletzt sich an diesem Spieltag und tritt mit 50 % seiner
@@ -125,8 +125,8 @@ export type VorstellungZelle = {
 
 /**
  * AUFSCHLUESSELUNG DES GEGNERS (13.12., Backlog O11): nur das, was die Vorstellung auch zeigt -- rohe Eignung und Slot-Rolle, dieselben
- * Zahlen wie `roh`/`slotBonus`/`eignung` der Zelle. Form, Moral, Formkarte, Intensitaet und Mutator der Gegenseite bleiben bis zum Anpfiff
- * verdeckt (Chris 22.11.), deshalb steht hier keine Zeile dafuer.
+ * Zahlen wie `roh`/`slotBonus`/`eignung` der Zelle. Form, Moral, Intensitaet und Mutator der Gegenseite bleiben bis zum Anpfiff
+ * verdeckt (Chris 22.11.), deshalb steht hier keine Zeile dafuer. Die gelegte Karte zeigt die Zelle (`karte`), sobald die Einsatzliste des Gegners steht (Chris 19.12.).
  */
 export type VorstellungGegnerAufschluesselung = {
   basis: number;
@@ -151,6 +151,13 @@ export type VorstellungEigenInfo = {
   nichtAufgestellt: VorstellungNichtAufgestellt[];
 };
 
+/** Gelegte Karten eines GEGNERS, sichtbar erst wenn seine Einsatzliste steht (Chris 19.12.); sonst `null` = verdeckt bis zum Anpfiff. */
+export type VorstellungGegnerKarten = {
+  karten: Array<{ id: string; farbe: string; wert: number; name: string }>;
+  /** `false` = in dieser Disziplin zaehlt die gespielte Karte nicht. */
+  kartenGebucht: boolean;
+};
+
 export type VorstellungManager = { art: "mensch" | "ki"; name: string | null };
 
 export type VorstellungTeam = VorraumTeam & {
@@ -161,6 +168,8 @@ export type VorstellungTeam = VorraumTeam & {
   ohneAufstellung: boolean;
   /** Nur das eigene Team. */
   eigenInfo: VorstellungEigenInfo | null;
+  /** Nur fremde Teams: ihre Karten, sobald ihre Einsatzliste gesperrt oder gewertet ist; sonst `null` (verdeckt). */
+  gegnerKarten: VorstellungGegnerKarten | null;
 };
 
 export type VorstellungVergleich =
@@ -421,14 +430,18 @@ export function baueVorstellungsTafel(input: {
     const aufgestellt = new Set<string>();
     const eigen = team.eigen;
 
-    // Kartenwirkung nur fuers eigene Team (die gegnerische Karte bleibt verdeckt), und nur wenn die Karte gebucht wird.
+    // Einsatzliste steht (gesperrt/gewertet): ab dann kann die Aufstellung nicht mehr geaendert werden.
+    const listeSteht = entwurf != null && (entwurf.status === "locked" || entwurf.status === "resolved");
+    // Kartenwirkung: eigenes Team immer, GEGNER erst wenn seine Einsatzliste steht (Chris 19.12.: die eingesetzten Karten der Gegner zeigen;
+    // vorher bleibt die gegnerische Karte verdeckt, Chris 22.11., sonst liesse sich die eigene Karte gegen sie ausspielen). Nur wenn die Karte gebucht wird.
+    const kartenSichtbar = eigen || listeSteht;
     let wirkung: ReturnType<typeof berechneKartenWirkung> | null = null;
     let kartenFarben: string[] = [];
     let einsatz: "schonen" | "normal" | "push" = "normal";
     const seite = eintraege[0]?.disciplineSide;
     const spielerIdVon = (eintrag: (typeof eintraege)[number]) =>
       eintrag.activePlayerId ? kaderzeileZuSpieler.get(eintrag.activePlayerId) ?? eintrag.playerId : eintrag.playerId;
-    if (eigen && entwurf && (seite === "d1" || seite === "d2")) {
+    if (kartenSichtbar && entwurf && (seite === "d1" || seite === "d2")) {
       try {
         const modifiers = resolveEffectiveLineupModifiers({
           modifiers: entwurf.modifiers,
@@ -462,7 +475,6 @@ export function baueVorstellungsTafel(input: {
     // VERLETZUNG SICHTBAR erst, wenn die Einsatzliste steht (gesperrt/gewertet) oder der Wurf gebucht ist: vorher haengt er noch an der
     // Aufstellung, und die Tafel darf ihn nicht vorab verraten (sonst liesse sich der Spieler herausnehmen).
     const heuteVerletzt = (spielerId: string) => heuteVerletztSichtbar(gameState, input.verletzungsstand, team.teamId, spielerId, matchdayId);
-    const listeSteht = entwurf != null && (entwurf.status === "locked" || entwurf.status === "resolved");
     const wurfGebucht = (gameState.seasonState?.injuryEvents ?? []).some((e) => e.matchdayId === matchdayId && e.teamId === team.teamId && e.result === "injured");
     const arenaWerte = eigen
       ? baueArenaWertJeSpieler({
@@ -498,6 +510,8 @@ export function baueVorstellungsTafel(input: {
         } catch {
           // Anzeige darf an einem unvollstaendigen Spielstand nie scheitern: dann ohne Form/Moral.
         }
+      }
+      if (kartenSichtbar) {
         const z = kartenGebucht ? wirkung?.spieler.find((s) => s.playerId === spielerId) : undefined;
         if (z && kartenFarben.length > 0 && z.zerlegung.summe !== 0) {
           karte = { wert: Number(z.zerlegung.summe.toFixed(1)), farbbonus: z.zerlegung.istTraeger };
@@ -566,12 +580,27 @@ export function baueVorstellungsTafel(input: {
       };
     }
 
+    // Gegner mit stehender Einsatzliste: seine gelegten Karten (nur Karten, nichts von Form, Moral, Mutator, Intensitaet).
+    const gegnerKarten: VorstellungGegnerKarten | null =
+      !eigen && listeSteht
+        ? {
+            karten: (wirkung?.karten ?? []).map((c) => ({
+              id: c.id,
+              farbe: c.farbe,
+              wert: c.wert,
+              name: `${FARB_NAMEN[c.farbe] ?? c.farbe} ${c.wert > 0 ? "+" : ""}${c.wert}`,
+            })),
+            kartenGebucht,
+          }
+        : null;
+
     return {
       ...team,
       manager: managerVon(gameState, team.teamId),
       zellen,
       ohneAufstellung: eintraege.length === 0,
       eigenInfo,
+      gegnerKarten,
     };
   });
 

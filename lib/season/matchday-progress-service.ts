@@ -1,6 +1,11 @@
+import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
+import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
+import { fuehreAuslandsAngeboteAus } from "@/lib/schatten/auslands-angebote";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreKiTransferlisteAus } from "@/lib/market/transferliste-ki-service";
+import { fuehreKiVermittlerAus } from "@/lib/market/spielervermittler-ki-service";
+import { fuehreVermittlerSucheAus } from "@/lib/market/spielervermittler-markt";
 import { advancePlayerFormState, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import type { Fixture, GameLogEntry, GameState, LineupDraft, MatchdayAdvanceLogRecord, PlayerMoraleState } from "@/lib/data/olyDataTypes";
 import { bauKiRehaBeiSpieltagsabschluss } from "@/lib/ai/ai-reha-bau-service";
@@ -124,10 +129,14 @@ function berechneKaeuferGeboteBeimAbschluss(gameState: GameState, saveId: string
  */
 function scoutAuftraegeNachSpieltag(gameState: GameState, matchdayId: string): GameState {
   try {
-    return fuehreScoutAuftraegeMitChefscout(gameState, { matchdayId });
+    const next = fuehreScoutAuftraegeMitChefscout(gameState, { matchdayId });
+    // Ein gelungener Lauf löscht den vermerkten Fehler (nur wenn einer da war, sonst bleibt die Referenz).
+    return next.seasonState.scoutLetzterFehler ? { ...next, seasonState: { ...next.seasonState, scoutLetzterFehler: null } } : next;
   } catch (error) {
     console.warn("[scout-auftraege] Spieltag uebersprungen:", error);
-    return gameState;
+    // Nicht still schlucken (19.12.): der Grund steht im Spielstand, die Aufträge-Seite zeigt „Scouting heute nicht gelaufen“.
+    const meldung = (error instanceof Error ? error.message : String(error)).slice(0, 200);
+    return { ...gameState, seasonState: { ...gameState.seasonState, scoutLetzterFehler: { matchdayId, meldung, zeit: new Date().toISOString() } } };
   }
 }
 
@@ -527,6 +536,19 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   } catch {
     // Wie oben: der Spieltagswechsel steht bereits.
   }
+  // SPIELERVERMITTLER (19.12., Stempel `spielervermittler`): KI-Teams mit zu vollem Kader schicken ihre Ueberzaehligen zum Vermittler (Zusage, geht im
+  // naechsten Fenster raus). Nie beim Klick; ohne aktive Regel ein No-Op; ein Fehler kippt den Spieltagswechsel nicht.
+  try {
+    fuehreKiVermittlerAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben: der Spieltagswechsel steht bereits.
+  }
+  // VERMITTLER-ANGEBOTE (Chris 19.12. 23:17): wer den Vermittler beauftragt hat, bekommt die Angebote innerhalb eines Spieltags, nicht erst im Fenster.
+  try {
+    fuehreVermittlerSucheAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben: der Spieltagswechsel steht bereits.
+  }
   // VORGEMERKTE VERKAEUFE (18.12., lib/market/verkauf-vormerkung.ts, Stempel `transferMitte`): ist jetzt ein Verkaufsfenster offen (Saisonmitte
   // oder Saisonende), gehen die vorgemerkten Spieler zum Wert dieses Zeitpunkts. Die Fensterlogik der KI laeuft danach (siehe unten).
   // Ohne Vormerkung ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
@@ -538,6 +560,29 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // VORGEMERKTE KAEUFE (18.12., lib/market/kauf-vormerkung.ts): im Fenster zur Saisonmitte, nach den Verkaeufen (Kasse) und vor der KI.
   try {
     fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben.
+  }
+  // ANGEBOTE ZWISCHEN TEAMS (20.12., lib/market/angebot-vorgang.ts, Stempel `angebotVorgang`): die Verkaeufer-KI antwortet auf offene Angebote, die Fristen der
+  // Menschen laufen, und ist das Fenster offen, laufen die angenommenen Wechsel (Hoechstgebot zuerst). Vor dem KI-Lauf, damit der Kaderplatz dort schon fehlt.
+  // Ohne Regel oder ohne Vorgang ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
+  try {
+    fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true });
+  } catch {
+    // Wie oben.
+  }
+  // KI VORMERKT (19.12., lib/ai/ki-vormerken.ts, Stempel `kiVormerken`): ist KEIN Kauffenster offen, merken die KI-Teams freie Wunschziele ihrer Merkliste
+  // in derselben Liste vor wie der Mensch (gedrosselt, nie beim Klick). Ausgefuehrt wird im naechsten Fenster. Ohne Regel ein No-Op.
+  try {
+    fuehreKiVormerkenAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben.
+  }
+  // AUSLANDSANGEBOTE (T5 bis T7, 19.12., lib/schatten/auslands-angebote.ts, Stempel `auslandsAngebote`): Frist, neue Welle (KI antwortet sofort,
+  // Menschen im Postfach), angenommene Angebote im offenen Fenster vollziehen; vor dem KI-Lauf, damit der Platz im Kader dort schon fehlt.
+  // Ohne Regel oder Welt ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
+  try {
+    fuehreAuslandsAngeboteAus({ saveId: save.saveId, persistence });
   } catch {
     // Wie oben.
   }

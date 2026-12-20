@@ -29,8 +29,12 @@
  * Vertraege je Saison ohnehin teurer; der Aufschlag kommt obendrauf (am Live-Abbild: eine Saison statt zwei kostet so 30-40 % mehr je
  * Saison statt 10-15 %). Ueberlaenge kostet weniger, weil mehr Sicherheit dem Spieler auch etwas bringt.
  *
+ * TENDENZ (20.12., `laufzeit-tendenz.ts`, Stempel `laufzeitTendenz`): mit `fenster.tendenz` gibt es keine harte Ablehnung mehr; jede Saison unter der
+ * Mindestlaufzeit kostet denselben Aufschlag, und Fit und Teamruf verschieben das Fenster und skalieren den Aufschlag.
+ *
  * REIN: keine Spielstand-Lesung (die steht in `laufzeit-forderung-spielstand.ts`). Mensch und KI rufen dieselbe Funktion.
  */
+import { laufzeitTendenzGrund, type LaufzeitTendenzInfo } from "@/lib/contracts/laufzeit-tendenz";
 
 export const LAUFZEIT_FORDERUNG = {
   /** Unter dieser Festigkeit ist der Spieler flexibel (Fenster eine Saison weiter). */
@@ -64,6 +68,8 @@ export type LaufzeitFenster = {
   hoechst: number;
   festigkeit: number;
   haltung: LaufzeitHaltung;
+  /** Gesetzt, wenn der Stempel `laufzeitTendenz` gilt: keine harte Ablehnung, Fit und Teamruf wirken (siehe `laufzeit-tendenz.ts`). */
+  tendenz?: LaufzeitTendenzInfo;
 };
 
 export type LaufzeitBewertung = LaufzeitFenster & {
@@ -99,7 +105,7 @@ export function laufzeitFestigkeit(input: { mwPerzentil?: number | null; leistun
 }
 
 /** Mindest-, Wunsch- und Hoechstlaufzeit eines Spielers aus Wunschprofil und Festigkeit. */
-export function laufzeitFenster(profil: LaufzeitWunschprofil, festigkeit: number): LaufzeitFenster {
+export function laufzeitFenster(profil: LaufzeitWunschprofil, festigkeit: number, tendenz?: LaufzeitTendenzInfo | null): LaufzeitFenster {
   const { LAUFZEIT_MIN: MIN, LAUFZEIT_MAX: MAX } = LAUFZEIT_FORDERUNG;
   const fest = begrenze(typeof festigkeit === "number" && Number.isFinite(festigkeit) ? festigkeit : 0.5, 0, 1);
   const wunsch = begrenze(ganz(profil.idealLength, 2), MIN, MAX);
@@ -115,10 +121,17 @@ export function laufzeitFenster(profil: LaufzeitWunschprofil, festigkeit: number
     mindest = Math.max(mindest, wunsch - 1);
     hoechst = Math.min(hoechst, wunsch + 1);
   }
+  let wunschNeu = wunsch;
+  if (tendenz) {
+    // TENDENZ: ein cooles Team macht ihn nachgiebiger (Mindest tiefer), ein schlechtes Umfeld kurzsichtiger (Wunsch und Hoechst tiefer).
+    mindest = Math.max(MIN, mindest - tendenz.mindestMinus);
+    wunschNeu = Math.max(MIN, wunsch - tendenz.wunschMinus);
+    hoechst = Math.max(MIN, hoechst - tendenz.wunschMinus);
+  }
   // Die Wunschlaufzeit liegt immer im Fenster.
-  mindest = Math.min(mindest, wunsch);
-  hoechst = Math.max(hoechst, wunsch);
-  return { wunsch, mindest, hoechst, festigkeit: fest, haltung };
+  mindest = Math.min(mindest, wunschNeu);
+  hoechst = Math.max(hoechst, wunschNeu);
+  return { wunsch: wunschNeu, mindest, hoechst, festigkeit: fest, haltung, ...(tendenz ? { tendenz } : {}) };
 }
 
 /** Aufschlag und Ablehnung fuer eine angebotene Laufzeit. */
@@ -128,8 +141,11 @@ export function bewerteLaufzeit(fenster: LaufzeitFenster, laufzeit: number): Lau
   const ueber = Math.max(0, l - fenster.hoechst);
   const proUnter = LAUFZEIT_FORDERUNG.UNTER_GRUND + LAUFZEIT_FORDERUNG.UNTER_FEST * fenster.festigkeit;
   const proUeber = LAUFZEIT_FORDERUNG.UEBER_GRUND + LAUFZEIT_FORDERUNG.UEBER_FEST * fenster.festigkeit;
-  const abgelehnt = unter >= LAUFZEIT_FORDERUNG.ABLEHNUNG_AB;
-  const aufschlagPct = unter > 0 ? proUnter : ueber * proUeber;
+  // TENDENZ: nie eine harte Ablehnung; jede Saison darunter zaehlt, der Aufschlag skaliert mit der Anziehung des Teams.
+  const tendenz = fenster.tendenz ?? null;
+  const abgelehnt = tendenz ? false : unter >= LAUFZEIT_FORDERUNG.ABLEHNUNG_AB;
+  const faktor = tendenz ? tendenz.aufschlagFaktor : 1;
+  const aufschlagPct = (tendenz ? (unter > 0 ? unter * proUnter : ueber * proUeber) * faktor : unter > 0 ? proUnter : ueber * proUeber);
   return { ...fenster, laufzeit: l, unter, ueber, aufschlagPct: Math.round(aufschlagPct * 10000) / 10000, abgelehnt };
 }
 
@@ -139,10 +155,20 @@ export function laufzeitForderungsFaktor(fenster: LaufzeitFenster | null | undef
   return 1 + bewerteLaufzeit(fenster, laufzeit).aufschlagPct;
 }
 
-/** Laufzeiten 1..5, die der Spieler unterschreibt (nicht abgelehnt). Ohne Fenster: alle. */
+/**
+ * Bietet die KI diese Laufzeit an? Ohne Tendenz: wenn er sie nicht ablehnt. MIT Tendenz (keine harte Ablehnung mehr) behaelt die KI ihre alte
+ * Grenze, hoechstens eine Saison unter der Mindestlaufzeit: sie rechnet nach Preis und soll nicht ohne Not +30 % und mehr zahlen. Fuer den
+ * Menschen gilt die Grenze nicht, er darf mit mehr Geld ueberstimmen. Die Mindestlaufzeit selbst haengt mit Tendenz an Fit und Teamruf.
+ */
+export function kiBietetLaufzeit(fenster: LaufzeitFenster, laufzeit: number): boolean {
+  const b = bewerteLaufzeit(fenster, laufzeit);
+  return !b.abgelehnt && b.unter < LAUFZEIT_FORDERUNG.ABLEHNUNG_AB;
+}
+
+/** Laufzeiten 1..5, die der Spieler unterschreibt (nicht abgelehnt) und die die KI anbietet. Ohne Fenster: alle. */
 export function annehmbareLaufzeiten(fenster: LaufzeitFenster | null | undefined, laufzeiten: readonly number[] = [1, 2, 3, 4, 5]): number[] {
   if (!fenster) return [...laufzeiten];
-  return laufzeiten.filter((l) => !bewerteLaufzeit(fenster, l).abgelehnt);
+  return laufzeiten.filter((l) => kiBietetLaufzeit(fenster, l));
 }
 
 /**
@@ -156,21 +182,30 @@ export function naechsteAnnehmbareLaufzeit(
   erlaubt: (l: number) => boolean = () => true,
 ): number | null {
   if (!fenster) return erlaubt(laufzeit) ? laufzeit : null;
-  if (!bewerteLaufzeit(fenster, laufzeit).abgelehnt && erlaubt(laufzeit)) return laufzeit;
+  if (kiBietetLaufzeit(fenster, laufzeit) && erlaubt(laufzeit)) return laufzeit;
   for (let l = laufzeit + 1; l <= LAUFZEIT_FORDERUNG.LAUFZEIT_MAX; l += 1) {
-    if (!bewerteLaufzeit(fenster, l).abgelehnt && erlaubt(l)) return l;
+    if (kiBietetLaufzeit(fenster, l) && erlaubt(l)) return l;
   }
   for (let l = laufzeit - 1; l >= LAUFZEIT_FORDERUNG.LAUFZEIT_MIN; l -= 1) {
-    if (!bewerteLaufzeit(fenster, l).abgelehnt && erlaubt(l)) return l;
+    if (kiBietetLaufzeit(fenster, l) && erlaubt(l)) return l;
   }
   return null;
 }
 
 /** Satz fuer die Anzeige („will mindestens 3 Saisons oder geht“). */
-export function laufzeitForderungSatz(b: Pick<LaufzeitBewertung, "mindest" | "wunsch" | "hoechst" | "abgelehnt" | "unter" | "ueber" | "aufschlagPct">): string {
+export function laufzeitForderungSatz(b: Pick<LaufzeitBewertung, "mindest" | "wunsch" | "hoechst" | "abgelehnt" | "unter" | "ueber" | "aufschlagPct" | "tendenz">): string {
   const s = (n: number) => `${n} ${n === 1 ? "Saison" : "Saisons"}`;
+  // TENDENZ: kein „oder geht“, nur ein Preis; der Grund (Fit, Teamruf) steht dahinter.
+  const grund = laufzeitTendenzGrund(b.tendenz);
+  const mit = (satz: string) => (grund ? `${satz} ${grund}` : satz);
   if (b.abgelehnt) return `Will mindestens ${s(b.mindest)} oder geht.`;
-  if (b.unter > 0) return `Unter der Mindestlaufzeit (${s(b.mindest)}): +${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`;
-  if (b.ueber > 0) return `Länger als gewünscht (höchstens ${s(b.hoechst)}): +${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`;
-  return `Im Fenster ${b.mindest}–${b.hoechst} Saisons (Wunsch ${b.wunsch}).`;
+  if (b.unter > 0) {
+    return mit(
+      b.tendenz
+        ? `Er will eher ${s(b.mindest)} oder mehr: +${Math.round(b.aufschlagPct * 100)} % auf die Forderung, mit mehr Geld überstimmst du ihn.`
+        : `Unter der Mindestlaufzeit (${s(b.mindest)}): +${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`,
+    );
+  }
+  if (b.ueber > 0) return mit(`Länger als gewünscht (höchstens ${s(b.hoechst)}): +${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`);
+  return mit(`Im Fenster ${b.mindest}–${b.hoechst} Saisons (Wunsch ${b.wunsch}).`);
 }

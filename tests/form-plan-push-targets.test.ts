@@ -43,7 +43,7 @@ describe("Formplan-Panel: Team-Power raus, Push-Ziele rein", () => {
     expect(order.slice(0, 3)).toEqual(["conserve", "normal", "push"]);
     expect(panel).toContain('label: "Schonen"');
     expect(panel).toContain('label: "Normal"');
-    expect(panel).toContain('label: "Push"');
+    expect(panel).toContain('label: "Vollgas"');
   });
 
   it("bietet je Spieltag-Seite einen Schalter und zaehlt die Rest-Saison im Cockpit", () => {

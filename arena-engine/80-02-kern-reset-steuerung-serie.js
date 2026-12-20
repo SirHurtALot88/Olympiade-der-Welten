@@ -300,6 +300,8 @@
   // Wanduhr-Verzoegerung VOR dem ersten Tick: die Simulation tickt danach unveraendert, Quick-Sim
   // (schnellDurch) und Sonden laufen nicht durch spielLaeuft und warten nie.
   const FIGUREN_WARTE_MS=4000;
+  // TDM (Lader, 18.12.): dort zaehlen zusaetzlich die gemalte Buehne samt Atlas; die Wartezeit ist laenger (langsame Verbindung, Kaltstart), danach startet das Spiel trotzdem (nie haengen bleiben). Der Knopf zeigt den Fortschritt.
+  const TDM_LADE_WARTE_MS=45000;
   // ZEITFAHREN (Lader, 18.12.): dort zaehlt "bereit" zusaetzlich die gebackene Welt der ersten Etappe (zfLadeStand, 61-09) und ALLE Blaetter der Starter, nicht nur die Grundpose;
   // die Wartezeit ist laenger (langsame Verbindung, Kaltstart), danach startet das Rennen trotzdem (nie haengen bleiben). Der Knopf zeigt den Fortschritt.
   const ZF_LADE_WARTE_MS=45000;
@@ -313,13 +315,24 @@
   let figurenWartenAn=true;
   function spielLaeuft(an,ohneFigurenWarten){
     // Seit Task #165 auch die ausgelagerten Engine-Bilder (SPRITES/B_SPRITES, s. engineBild()).
-    const zfOk=()=>{ const l=zfLadeStand(false); return !l||l.bereit; };
-    const bereit=()=>pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen()&&sgzAnschlussBereit()&&zfOk();   // Staffel „Gross“: auch Boden und Requisiten der Welt (84-03), sonst immer true
+    // LADER (18.12.): die Hintergrund-Bilder (Baukasten aller Disziplinen) laufen nur noch gedrosselt; hier wird entschieden, ob dieses Spiel sie braucht
+    // (jede Disziplin ausser TDM, oder ein Kaempfer ohne PixelLab-Satz): dann alle ohne Grenze laden und darauf warten wie bisher. Sonst startet das TDM nur mit seiner Buehne und den Figuren.
+    const baukastenNoetig=()=>disc!=="tdm"||pixelFigurenFuerAnpfiff().some(n=>!PIXEL_FIGUR_AKTIV||!pixelFigurLaden(n));
+    const tdmOk=()=>{ const l=tdmLadeStand(); return !l||l.bereit; };
+    const zfOk=()=>{ const l=zfLadeStand(false); return !l||l.bereit; };   // ZEITFAHREN (Lader): gebackene Welt und alle Blaetter der Starter
+    const bereit=()=>{ if(baukastenNoetig())engineBilderHochstufen(); return pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen(true)&&sgzAnschlussBereit()&&tdmOk()&&zfOk(); };   // Staffel „Gross“: auch Boden und Requisiten der Welt (84-03), sonst immer true
     if(an&&figurenWartenAn&&!ohneFigurenWarten&&!running&&!anpfiffErfolgt&&!bereit()){
       if(figurenWarten)return;
       const start=wandMs(), meinDisc=disc;
-      const zfLade=zfLadeStand(true), maxMs=zfLade?ZF_LADE_WARTE_MS:FIGUREN_WARTE_MS;
-      const knopfText=()=>{ const l=zfLade?zfLadeStand(false):null; return l?"Lade Strecke und Figuren … "+l.prozent+" %":"Lade Figuren …"; };
+      // Fortschritt (nur TDM): geladene Buehnenbilder und Figuren-Grundposen in Prozent
+      const tdmLade=disc==="tdm"&&!!tdmLadeStand(), zfLade=zfLadeStand(true), maxMs=tdmLade?TDM_LADE_WARTE_MS:zfLade?ZF_LADE_WARTE_MS:FIGUREN_WARTE_MS;
+      const knopfText=()=>{
+        if(zfLade){ const z=zfLadeStand(false); return z?"Lade Strecke und Figuren … "+z.prozent+" %":"Lade Figuren …"; }
+        if(!tdmLade)return "Lade Figuren …";
+        const l=tdmLadeStand(); let g=l?l.gesamt:0, f=l?l.fertig:0;
+        if(PIXEL_FIGUR_AKTIV)for(const n of pixelFigurenFuerAnpfiff()){ g++; if(pixelGrundGeladen(n))f++; }
+        return "Lade Arena und Figuren … "+(g?Math.min(99,Math.floor(100*f/g)):0)+" %";
+      };
       let letzterText=knopfText();
       const pb=document.getElementById("play"); if(pb)pb.textContent=letzterText;
       figurenWarten=setInterval(()=>{
@@ -327,7 +340,7 @@
         // Sofort-Start) hat das Spiel inzwischen selbst angepfiffen.
         if(!document.getElementById("cv")||cv.isConnected===false||disc!==meinDisc||running||anpfiffErfolgt){ clearInterval(figurenWarten); figurenWarten=null; return; }
         if(bereit()||wandMs()-start>=maxMs){ clearInterval(figurenWarten); figurenWarten=null; spielLaeuft(true,true); return; }
-        if(zfLade){ const t=knopfText(); if(t!==letzterText){ letzterText=t; const k=document.getElementById("play"); if(k)k.textContent=t; } }
+        if(tdmLade||zfLade){ const t=knopfText(); if(t!==letzterText){ letzterText=t; const k=document.getElementById("play"); if(k)k.textContent=t; } }
       },60);
       return;
     }
@@ -335,6 +348,10 @@
     running=an;
     kommentarSpielLaeuft(an); // KOMMENTAR-ABSPIELER (70-02): die Stimme haelt mit dem Spiel an
     if(an)anpfiffErfolgt=true;
+    // MINI-DM OHNE ZUSATZKLICK (Chris 20.12., Testansicht): der Anpfiff ("Kampf starten") startet die Rundenshow gleich mit;
+    // vorher musste danach noch "Erste Runde aufdecken" geklickt werden. Nur Anzeige: der Klick ruft dieselbe Funktion wie der
+    // Knopf selbst (83-01), das Ergebnis steht ohnehin vorab fest. Gesperrter Knopf (nach "Alles zeigen") oder laufende Show: nichts.
+    if(an&&disc==="mini-dm"&&mdffaNaechsteRunde&&!mdffaGestartet){ const mb=document.getElementById("mdffaStart"); if(mb&&!mb.disabled)mb.click(); }
     // KEIN FRUEHER return BEIM FEHLENDEN KNOPF (Opus-Review-Fund, 03.11.): running/
     // anpfiffErfolgt sind oben schon gesetzt -- ein return hier liesse aktualisiereTdmNotizen()
     // und den Basketball-/Breaking-Ton-Sync unten aus, obwohl der Zustand laengst umgeschaltet
@@ -376,7 +393,7 @@
     // A4: Countdown nur beim ERSTEN Start dieses Spiels (nicht beim Fortsetzen nach Pause),
     // nur bei Tempo 1× (>=2× komplett uebersprungen) und nur, solange keine Sonde ihn
     // ausdruecklich abgeschaltet hat.
-    if(figurenWarten)return;   // LADER: waehrend "Lade ..." (bis 45 s beim Zeitfahren) startet ein zweiter Klick keinen weiteren Countdown
+    if(figurenWarten)return;   // LADER: waehrend "Lade ..." (bis 45 s beim TDM und Zeitfahren) startet ein zweiter Klick keinen weiteren Countdown
     const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2)?anpfiffRitualVon(disc):null;
     if(ritual){ anpfiffCountdownStarten(ritual); return; }
     spielLaeuft(!running);

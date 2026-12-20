@@ -89,6 +89,10 @@
       "hash": "0705eb643f20",
       "eintraege": 6
     },
+    "SHOWCASE-JURY": {
+      "hash": "ae0099e3ba94",
+      "eintraege": 6
+    },
     "SHOWCASE-ALT": {
       "hash": "3a83e8324b1f",
       "eintraege": 6
@@ -416,6 +420,12 @@
     "showcase/doppel/modus-anders 7": "43a4a67d0660",
     "spieleBuehneAuftritt showcase/doppel 42": "ec0c15218853",
     "showcase/doppel/modus-anders 42": "7c726be490bf",
+    "spieleBuehneAuftritt showcase/jury 1": "510696a1b091",
+    "showcase/jury/modus-anders 1": "dd7bef840cd0",
+    "spieleBuehneAuftritt showcase/jury 7": "951fd7f3c84e",
+    "showcase/jury/modus-anders 7": "269b73954c51",
+    "spieleBuehneAuftritt showcase/jury 42": "0ec24fd9a503",
+    "showcase/jury/modus-anders 42": "e291968d80fd",
     "spiele showcase/alt 1": "51ebaa884a53",
     "spieleBuehneAuftritt showcase/alt 1": "b53347fb1dfd",
     "spiele showcase/alt 7": "6a10b24c0647",

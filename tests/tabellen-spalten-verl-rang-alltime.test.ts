@@ -15,7 +15,7 @@ const HISTORIE = lies("components/foundation/historie/HistorieTeamHistorie.tsx")
 
 describe("Saisonstand modern: Spalte Verl. und Platz je Disziplin", () => {
   it("Verl. kommt aus der Zeile (`injuries`), ist sortierbar, weniger ist besser, nicht gezählt bleibt hinten", () => {
-    expect(SAISONSTAND).toMatch(/key: "verl", kopf: "Verl\."/);
+    expect(SAISONSTAND).toMatch(/key: "verl", kopf: <span[^>]*>Verl\.<\/span>/);
     expect(SAISONSTAND).toMatch(/sk\("injuries"\)/);
     expect(SAISONSTAND).toMatch(/case "injuries": return z\.injuries != null && Number\.isFinite\(z\.injuries\) \? -z\.injuries : Number\.NEGATIVE_INFINITY/);
     expect(SAISONSTAND).not.toMatch(/countTeamSeasonInjuries/);

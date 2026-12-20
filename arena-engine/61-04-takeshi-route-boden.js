@@ -504,6 +504,36 @@
     ctx.textAlign="center"; setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
   }
 
+  // ZIELBAND MIT ZEITEN (20.12., Vision-Sichtung Takeshi: "Zeiten nur im Verlauf und in der Tabelle, kein Zielband mit Zeiten im Bild"): sobald jemand ins Ziel kommt, steht
+  // sechs Sendesekunden lang oben rechts ein Band mit den bisherigen Finishern in Zielreihenfolge (Platz, Name in Teamfarbe, Zielzeit, Abstand zum Ersten).
+  // Ausgeschiedene stehen nicht darauf. Reine Anzeige: liest nur rennFertig/u.fertig, schreibt kein Laeuferfeld; Aufruf in zeichneSpurt() als
+  // `if(BA().takeshi)takeshiZielbandZeichnen();` nach den Tafeln (Bildschirmkoordinaten).
+  let tkZielbandAnzahl=0, tkZielbandSeit=-1e9;
+  function takeshiZielbandZeichnen(){
+    const fin=rennFertig.filter(o=>!o.raus&&o.fertig!=null&&o.fertig<90);
+    if(fin.length<tkZielbandAnzahl)tkZielbandSeit=-1e9;   // neues Rennen: Zaehler zurueck
+    if(fin.length>tkZielbandAnzahl)tkZielbandSeit=rennT;
+    tkZielbandAnzahl=fin.length;
+    if(!fin.length||done||(rennT-tkZielbandSeit)*zeitFaktor()>6)return;
+    const zeilen=fin.slice(-5), erster=fin[0], h=15, w=300, x0=W-w-14, y0=46, kopf=18;
+    ctx.save();
+    ctx.globalAlpha=Math.min(1,Math.max(0,6-(rennT-tkZielbandSeit)*zeitFaktor()));
+    ctx.fillStyle="rgba(8,10,14,.84)"; ctx.fillRect(x0,y0,w,kopf+zeilen.length*h+4);
+    ctx.fillStyle="#f2d75a"; ctx.fillRect(x0,y0,3,kopf+zeilen.length*h+4);
+    ctx.textBaseline="middle"; ctx.textAlign="left"; ctx.lineJoin="round";
+    setzeFont(ctx,"700 11px 'RaniraSeason',Georgia,'Times New Roman',serif");
+    ctx.fillStyle="#f2d75a"; ctx.fillText("ZIELBAND",x0+10,y0+kopf/2+1);
+    setzeFont(ctx,"600 10px 'RaniraSeason',Georgia,'Times New Roman',serif");
+    zeilen.forEach((o,i)=>{
+      const y=y0+kopf+i*h+h/2, platz=fin.indexOf(o)+1;
+      ctx.fillStyle="#dfe4ee"; ctx.textAlign="left"; ctx.fillText(platz+".",x0+10,y);
+      ctx.fillStyle=bahnSeitenFarbe(o.seite); ctx.fillText(String(o.n).length>16?String(o.n).slice(0,15)+"…":o.n,x0+30,y);
+      ctx.fillStyle="#fff"; ctx.textAlign="right"; ctx.fillText(fmtZielzeit(o.fertig),x0+w-(o===erster?10:74),y);
+      if(o!==erster){ ctx.fillStyle="#9fb0c6"; ctx.fillText("+"+fmtDauer(o.fertig-erster.fertig),x0+w-10,y); }
+    });
+    ctx.restore();
+  }
+
   // PHASE 2 SCHRITT 2 (06.12.): LESBARKEIT TAKESHI-POD, Marke in Teamfarbe bzw. Bodenring je Laeufer, aus der Laeuferschleife von
   // zeichneSpurt() gezogen, Aufruf an derselben Stelle als `if(podLesbar)takeshiPodMarkeZeichnen(u,x,y,bahnTextAus);`.
   function takeshiPodMarkeZeichnen(u,x,y,bahnTextAus){

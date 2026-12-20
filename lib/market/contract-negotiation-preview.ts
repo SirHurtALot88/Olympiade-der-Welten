@@ -1,3 +1,6 @@
+import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
+import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
+import { forderungAufschlagAnzeige, wendeForderungAufschlagAn, type ForderungAufschlagAnzeige, type ForderungAufschlagEingabe } from "@/lib/contracts/forderung-aufschlag";
 import { buildShapeWeights } from "@/lib/market/contract-shape-weights";
 import { wendeLiquiditaetUndMixAn } from "@/lib/market/contract-shape-context";
 import {
@@ -67,6 +70,16 @@ type NegotiationPreviewInput = {
    * `expectedSalary` (und damit das Standardangebot) schon den moralbereinigten Wert, den die Verlaengerung bucht.
    */
   salaryDemandFactor?: number | null;
+  /**
+   * GEHALTSKURVE (Scheibe L1, `lib/contracts/gehaltskurve.ts`): Statusfaktor nach Marktwert-Perzentil auf das Basisgehalt eines NEUEN
+   * Vertrags; `null`/1 solange der Stempel `gehaltskurve` alt ist. Steht ausserhalb der Klammer 0,5 bis 1,45 der Forderung.
+   */
+  gehaltskurveFaktor?: number | null;
+  /**
+   * FORDERUNGS-AUFSCHLAEGE (V4 Ego/Potenzial/Interessenten, L2 Leistung bei Verlaengerung; `lib/contracts/forderung-aufschlag.ts`):
+   * `null` solange die Unterstempel alt sind. Steht wie die Laufzeit-Forderung AUSSERHALB der Klammer 0,5 bis 1,45.
+   */
+  forderungAufschlag?: ForderungAufschlagEingabe | null;
   scoutingLevel?: number | null;
   priorBadExperience?: boolean;
   /**
@@ -376,6 +389,8 @@ export type ContractNegotiationPreview = {
   concededFromLastCounter?: boolean;
   /** Laufzeit-Forderung (28.11.): Fenster, Aufschlag und Absage fuer die angebotene Laufzeit; `null` ohne Regel. */
   laufzeitForderung?: LaufzeitBewertung | null;
+  /** Aufschlaege auf die Forderung (V4/L2) fuer den Hover der Verhandlung; `null` ohne Aufschlag. */
+  forderungAufschlaege?: ForderungAufschlagAnzeige | null;
   contractPreference?: PlayerContractPreference | null;
   demandBreakdown: NegotiationDemandBreakdownEntry[];
   scoreBreakdown: NegotiationScoreBreakdownEntry[];
@@ -774,6 +789,8 @@ export function recommendContractOfferForPlayer(input: {
   teamRosterOpt?: number | null;
   isFirstSeason?: boolean | null;
   boardPressure?: number | null;
+  /** GEHALTSKURVE (L1): Faktor auf das Referenzgehalt, damit die KI den echten Preis eines neuen Vertrags sieht; `null`/1 = alt. */
+  gehaltskurveFaktor?: number | null;
   /** GM archetype for direct identity hooks (culture_keeper binds good players longer). */
   gmArchetype?: string | null;
   /** Good/core player signal (e.g. rank <= 40 or high market value) — drives the culture_keeper floor. */
@@ -834,9 +851,13 @@ export function recommendContractOfferForPlayer(input: {
   const isPremiumRole = /\b(superstar|star|impact|leader|premium)\b/.test(roleSignal);
   const isCoreRole = /\b(core|starter|specialist|theme|value|axis|need|minimum|skeleton)\b/.test(roleSignal);
   const isReserveRole = /\b(cheap|fill|backup|reserve|depth|bench)\b/.test(roleSignal);
-  const salaryReference = input.player
+  const salaryReferenceRoh = input.player
     ? resolvePlayerEconomyContract({ player: input.player }).expectedSalary
     : null;
+  const salaryReference =
+    salaryReferenceRoh != null && typeof input.gehaltskurveFaktor === "number" && Number.isFinite(input.gehaltskurveFaktor) && input.gehaltskurveFaktor > 0
+      ? salaryReferenceRoh * input.gehaltskurveFaktor
+      : salaryReferenceRoh;
   const firstSeason = input.isFirstSeason === true;
   const identity = input.teamIdentity ?? null;
   const boardConfidence = identity?.boardConfidence ?? 5;
@@ -1920,8 +1941,14 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     input.player || input.rosterEntry
       ? resolvePlayerEconomyContract({ player: input.player, rosterEntry: input.rosterEntry })
       : null;
-  const baseExpectedSalary = economy?.expectedSalary ?? null;
+  const gehaltskurveFaktor =
+    typeof input.gehaltskurveFaktor === "number" && Number.isFinite(input.gehaltskurveFaktor) && input.gehaltskurveFaktor > 0
+      ? input.gehaltskurveFaktor
+      : 1;
+  const baseExpectedSalary =
+    economy?.expectedSalary != null ? roundMoney(economy.expectedSalary * gehaltskurveFaktor, 2) : null;
   let expectedSalary = baseExpectedSalary;
+  let forderungAufschlaegeAnzeige: ForderungAufschlagAnzeige | null = null;
   let offeredSalary =
     typeof input.offeredSalary === "number" && Number.isFinite(input.offeredSalary) && input.offeredSalary > 0
       ? roundMoney(input.offeredSalary, 2)
@@ -1988,6 +2015,13 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       reason: "Basisgehalt aus MW, Klasse, Traits und Salary-Logik.",
     }));
     pushDemandBreakdown(demandBreakdown, {
+      key: "gehaltskurve",
+      label: "Gehaltskurve",
+      category: "base",
+      multiplier: gehaltskurveFaktor,
+      reason: gehaltskurveFaktor > 1 ? "Je besser der Spieler im Vergleich zur Liga, desto mehr verlangt der Spieler." : "Weniger gefragte Spieler verlangen etwas weniger.",
+    });
+    pushDemandBreakdown(demandBreakdown, {
       key: "negative_fit_pressure",
       label: "Teamfit",
       category: "fit",
@@ -2046,6 +2080,26 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       });
       demandMultiplier = demandMultiplier * (1 + laufzeitBewertung.aufschlagPct);
       expectedSalary = roundMoney(baseExpectedSalary * demandMultiplier, 2);
+    }
+    // FORDERUNGS-AUFSCHLAEGE (V4/L2): Ego, Potenzial, Interessenten (zusammen hoechstens +40 % ohne Gegenangebot) und bei Verlaengerung
+    // die Leistung; auch AUSSERHALB der Klammer. Das Potenzial steht nie als Zahl im Aufschluessel (nur als Wort im Hover).
+    if (input.forderungAufschlag && expectedSalary != null) {
+      const aufschlag = wendeForderungAufschlagAn(expectedSalary, input.forderungAufschlag);
+      if (aufschlag.zeilen.length > 0) {
+        for (const zeile of aufschlag.zeilen) {
+          if (zeile.verdeckt) continue;
+          pushDemandBreakdown(demandBreakdown, {
+            key: `aufschlag_${zeile.key}`,
+            label: zeile.label,
+            category: "personality",
+            multiplier: roundMoney(1 + zeile.pct, 4) ?? 1,
+            reason: zeile.grund,
+          });
+        }
+        forderungAufschlaegeAnzeige = forderungAufschlagAnzeige(aufschlag);
+        demandMultiplier = demandMultiplier * aufschlag.faktor;
+        expectedSalary = roundMoney(baseExpectedSalary * demandMultiplier, 2);
+      }
     }
 
     if (demandMultiplier > 1.06) {
@@ -2665,6 +2719,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     pendingDefianceSurchargePct,
     concededFromLastCounter,
     laufzeitForderung: laufzeitBewertung,
+    forderungAufschlaege: forderungAufschlaegeAnzeige,
     contractPreference,
     demandBreakdown,
     scoreBreakdown,
@@ -2786,7 +2841,8 @@ export function buildTeamContractSeasonTable(input: {
         rosterAfter: Math.max(0, rosterCount - 1),
       }).breakdown;
       const marketValueAtExit = saleFactorBreakdown.baseMarketValue ?? economy.marketValue ?? null;
-      const exitValue = saleFactorBreakdown.salePrice ?? economy.marketValue ?? null;
+      // GELD_KREISLAUF (W1): gezeigt = gebucht (`buildContractExitValue`), Vertragsende ist abloesefrei.
+      const exitValue = vertragsendeBringtAbloese(input.gameState, entry) ? (saleFactorBreakdown.salePrice ?? economy.marketValue ?? null) : 0;
       const purchasePrice = normalizeVisibleRosterMoney(entry.purchasePrice, economy.purchasePrice);
       const profitLoss =
         exitValue != null && purchasePrice != null
@@ -2838,10 +2894,14 @@ export function buildTeamContractSeasonTable(input: {
          * jetzt `resolveElapsedContractSeasonsForBuyout` — fuer diese Tabelle, fuer die VK-Spalte
          * der Spielerliste und fuer den Verkauf selbst.
          */
-        buyoutCost: calculateOpenBuyoutCost(
-          yearlySalarySchedule,
-          resolveElapsedContractSeasonsForBuyout({ gameState: input.gameState, teamId: input.teamId }),
-        ),
+        // GELD_KREISLAUF (W1): der Kaeufer uebernimmt ab dem Wechsel, beim Verkauf faellt kein Restgehalt an.
+        buyoutCost:
+          geldKreislaufFuer(input.gameState) === "neu"
+            ? 0
+            : calculateOpenBuyoutCost(
+                yearlySalarySchedule,
+                resolveElapsedContractSeasonsForBuyout({ gameState: input.gameState, teamId: input.teamId }),
+              ),
         exitValue,
         saleFactor: saleFactorBreakdown.saleFactor,
         marketValueAtExit,

@@ -13,7 +13,6 @@ import { getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
 import { ACHSEN, achseVonAttribut, ATTRIBUT_LABEL, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import {
   officialDisciplineWeightLabels,
-  officialDisciplineWeightOrder,
   type OfficialDisciplineWeightId,
   type PlayerGeneratorAttributeKey,
 } from "@/lib/player-generator/official-discipline-weights";
@@ -47,6 +46,7 @@ import {
 } from "@/lib/training/training-mode-demand-service";
 import { getAttributesForAxis } from "@/lib/scouting/player-attribute-ceiling-service";
 import { DEVELOPMENT_MAX_ATTRIBUTE_VALUE } from "@/lib/training/training-levelup-service";
+import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { baueSaisonFortschritt, spBisSaisonende } from "@/lib/training/training-heatmap";
 import { nettoSeitSaisonstart, saisonZuwachsMaxFuer } from "@/lib/training/saison-zuwachs-deckel";
@@ -156,7 +156,8 @@ export type TrainingZeile = {
   /** Was er in dieser Saison schon gebucht hat (Netto seit dem ersten gebuchten Spieltag, Summe der zwoelf Attribute). */
   nettoBisher: number;
   /** Saison-Deckel dieser Saison (Summe und je Attribut), steht im Tooltip der Netto-Spalte. */
-  saisonMax: number;
+  /** Harter Saison-Deckel; `null` ab "neu7" (nur weiche Bremse). */
+  saisonMax: number | null;
   /** Zerlegung des Netto fuer die Anzeige, `null` ohne Projektion (dann ist `netto` die Saisonend-Rechnung). */
   nettoTeile: NettoTeile | null;
   /** Transparenz des nächsten Spieltags (Potenzial-Beschleuniger, Deckel-Bremse), `null` bei Verletzung/ohne Ziel. */
@@ -272,7 +273,7 @@ export function baueTrainingZeilen(input: {
       potenzialRest: gesamt != null && potenzial != null ? Math.max(0, potenzial - gesamt) : null,
       netto: saison ? Number(saison.nettoSumme.toFixed(2)) : row.organicForecast.netSetpoints,
       nettoBisher: player ? nettoSeitSaisonstart(gameState, player) : 0,
-      saisonMax: saisonZuwachsMaxFuer(gameState),
+      saisonMax: saisonZuwachsMaxFuer(gameState, player ?? undefined),
       nettoTeile: saison
         ? {
             training: saison.trainingSumme,
@@ -727,7 +728,8 @@ export function baueDisziplinKarten(input: {
     .map((r) => spieler.get(r.playerId))
     .filter((p): p is Player => Boolean(p));
   const ich = spieler.get(playerId);
-  return officialDisciplineWeightOrder.map((id) => {
+  // Standardreihenfolge (Chris, 19.12.), nicht die Reihenfolge der Gewichtstabelle.
+  return DISZIPLINEN_GEORDNET.map((id) => {
     const eignung = ich?.disciplineRatings?.[id];
     const wert = typeof eignung === "number" && Number.isFinite(eignung) ? eignung : null;
     const besser = wert == null ? 0 : kader.filter((p) => p.id !== playerId && (p.disciplineRatings?.[id] ?? 0) > wert).length;

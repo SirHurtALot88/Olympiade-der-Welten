@@ -62,6 +62,10 @@ export type ApronProjectionTeamRow = {
   gedeckelt: boolean;
   /** Empfangsberechtigt (unter der 1. Linie) — durchgereicht aus `computeApronSettlement`. */
   empfaenger: boolean;
+  /** Linien der Liga dieses Teams (bei Liga-Split je Liga eigene Linien, sonst die gemeinsamen). */
+  lines: ApronLines;
+  /** Topf und Zähler der Liga dieses Teams (bei Liga-Split je Liga eigener Topf, sonst der gemeinsame). */
+  liga: { topf: number; zahlerCount: number; empfaengerCount: number };
 };
 
 export type ApronProjection = {
@@ -134,6 +138,7 @@ export function buildApronProjection(input: {
     combinedTopf += settlement.topf;
     combinedZahlerCount += settlement.zahlerCount;
     combinedEmpfaengerCount += settlement.empfaengerCount;
+    const liga = { topf: settlement.topf, zahlerCount: settlement.zahlerCount, empfaengerCount: settlement.empfaengerCount };
     for (const row of settlement.rows) {
       byTeamId.set(row.teamId, {
         teamId: row.teamId,
@@ -147,6 +152,8 @@ export function buildApronProjection(input: {
         // einen greifenden Deckel.
         gedeckelt: row.rohAbgabe > row.deckel + 0.005 && row.rohAbgabe > 0,
         empfaenger: row.istEmpfaenger,
+        lines,
+        liga,
       });
     }
   };

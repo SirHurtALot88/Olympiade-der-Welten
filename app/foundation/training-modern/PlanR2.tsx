@@ -9,6 +9,7 @@
  */
 import { pronomen } from "@/lib/text/pronomen";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { PassendText } from "@/components/foundation/PassendText";
 import {
   useMemo,
   useState,
@@ -84,6 +85,8 @@ import {
   type NebelStufe,
 } from "@/lib/training/trainings-vorlieben-sicht";
 import { leiteTrainingsVorliebenAb } from "@/lib/training/trainings-vorlieben";
+import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
+import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 
 import "./training-r2.css";
@@ -308,9 +311,11 @@ function Kaderliste({
     text: string,
     standard: SortRichtung,
     rechts?: boolean,
+    titel?: string,
   ) => (
     <button
       type="button"
+      title={titel}
       className={`${sort.schluessel === schluessel ? "an" : ""}${rechts ? " r" : ""}`}
       onClick={() =>
         setSort((alt) => naechsteSortierung(alt, schluessel, standard))
@@ -353,7 +358,7 @@ function Kaderliste({
         {kopf("name", "Spieler", "auf")}
         <span>Ziel · Weg</span>
         {kopf("vorlieben", "Vorlieben", "ab")}
-        {kopf("sp", "SP", "ab", true)}
+        {kopf("sp", "SP", "ab", true, "SP = Skillpunkte: wie viele Skillpunkte der Spieler bis Saisonende voraussichtlich dazubekommt")}
       </div>
       <div className="kl">
         {sortiert.map((z) => {
@@ -388,7 +393,7 @@ function Kaderliste({
                 ) : null}
               </span>
               <span className="nm">
-                <b>{z.name}</b>
+                <PassendText as="b" mindest={0.8}>{z.name}</PassendText>
                 <span>
                   <KlassenFarbTag className={z.klasse} mitAchse={false} />{" "}
                   <i>
@@ -528,6 +533,35 @@ function zellenTipp(
   );
 }
 
+/** Eignung als kleines Farbkästchen (FM-Art, Chris 19.12.): Farbe und Füllung sagen, wie gut die Eignung unter allen Spielern ist. */
+function EignungKaestchen({
+  wert,
+  stufe,
+  bind,
+}: {
+  wert: number | null;
+  stufe: HeatmapZeile["eignungStufe"];
+  bind: ReturnType<typeof useTip>["bind"];
+}) {
+  if (!stufe) return <b className="t">{zahl(wert, 1)}</b>;
+  return (
+    <b
+      className={`t ek ek-${stufe.art} sf-${stufe.farbe}`}
+      data-testid="training-eignung-kaestchen"
+      data-stufe={stufe.stufe}
+      {...bind(
+        <>
+          <b>Eignung {zahl(wert, 1)}</b> · {stufe.name}
+          <br />
+          Verglichen mit allen Spielern im Spiel (Skala „Absolut“).
+        </>,
+      )}
+    >
+      {zahl(wert, 1)}
+    </b>
+  );
+}
+
 function HeatmapTafel({
   heatmap,
   mass,
@@ -640,13 +674,13 @@ function HeatmapTafel({
       {kopf}
       <div className="hm">
         {BEREICHE.map((b) => {
+          // Standardreihenfolge der Disziplinen (Chris, 19.12.): beim Umschalten des Maßes wandert keine Zeile.
           const zeilen = heatmap.zeilen
             .filter((z) => z.bereich === b.id)
             .sort(
               (x, y) =>
-                Math.max(...y.zellen.map((c) => zellenWert(c, mass))) -
-                  Math.max(...x.zellen.map((c) => zellenWert(c, mass))) ||
-                x.label.localeCompare(y.label, "de"),
+                DISZIPLINEN_GEORDNET.indexOf(x.disziplinId as never) -
+                DISZIPLINEN_GEORDNET.indexOf(y.disziplinId as never),
             );
           let bestWert = -Infinity;
           let bestName = "";
@@ -712,6 +746,7 @@ function HeatmapTafel({
                     >
                       <span
                         className="dn"
+                        data-testid="training-disz-zeile"
                         {...(art !== 0
                           ? bind(
                               art > 0 ? (
@@ -732,6 +767,14 @@ function HeatmapTafel({
                             )
                           : {})}
                       >
+                        <span className="dik" data-testid="training-disz-icon">
+                          <DisziplinIkon
+                            disciplineId={z.disziplinId}
+                            label={z.label}
+                            size="calc(var(--u)*3)"
+                            rand="0"
+                          />
+                        </span>
                         <b>
                           {art !== 0 ? (
                             <em className={`vb ${art > 0 ? "l" : "u"}`}>
@@ -746,7 +789,11 @@ function HeatmapTafel({
                           ) : null}
                         </b>
                         <span>
-                          <b className="t">{zahl(z.eignungHeute, 1)}</b>
+                          <EignungKaestchen
+                            wert={z.eignungHeute}
+                            stufe={z.eignungStufe}
+                            bind={bind}
+                          />
                           {z.rangLiga != null ? (
                             <>
                               {" "}
@@ -960,6 +1007,7 @@ function Vorschau({
     ],
   );
   const kf = klassenBereich(zeile.klasse);
+  const vorliebePr = pronomen(gameState.players.find((p) => p.id === zeile.playerId));
   const art =
     zeile.vorlieben && aktZiel
       ? zeile.vorlieben.lieblinge.includes(aktZiel.disziplinId)
@@ -1116,7 +1164,7 @@ function Vorschau({
             <p className="vtx">
               {art > 0 ? (
                 <>
-                  <b>Trainiert seine Lieblingsdisziplin:</b> +
+                  <b>Trainiert {vorliebePr.sein("e")} Lieblingsdisziplin:</b> +
                   {Math.round((VORLIEBE_FAKTOR_LIEBLING - 1) * 100)} %
                   Trainingsbudget und{" "}
                   <b className="plus">+{VORLIEBE_MORAL_LIEBLING} Moral</b>,
@@ -1125,7 +1173,7 @@ function Vorschau({
                 </>
               ) : art < 0 ? (
                 <>
-                  <b>Trainiert, was er nicht mag:</b> {MINUS}
+                  <b>Trainiert, was {vorliebePr.er} nicht mag:</b> {MINUS}
                   {Math.round((1 - VORLIEBE_FAKTOR_UNGELIEBT) * 100)} %
                   Trainingsbudget und{" "}
                   <b className="minus">
@@ -1137,7 +1185,7 @@ function Vorschau({
                 </>
               ) : (
                 <>
-                  {aktZiel ? label(aktZiel.disziplinId) : "Das Ziel"} ist {pronomen(gameState.players.find((p) => p.id === zeile.playerId)).ihm}
+                  {aktZiel ? label(aktZiel.disziplinId) : "Das Ziel"} ist {vorliebePr.ihm}{" "}
                   gleich: kein Bonus, kein Abzug. Ein Herz in der Heatmap
                   brächte +{Math.round((VORLIEBE_FAKTOR_LIEBLING - 1) * 100)} %
                   Budget und +{VORLIEBE_MORAL_LIEBLING} Moral.

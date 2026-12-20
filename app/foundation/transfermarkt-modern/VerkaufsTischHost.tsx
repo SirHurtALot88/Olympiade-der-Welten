@@ -25,6 +25,7 @@ export default function VerkaufsTischHost(props: FoundationMarketSellShellHostPr
       onRiskAcknowledgedChange={props.onMarketSellRiskAcknowledgedChange}
       onSchliessen={props.closeMarketSellModal}
       onVerkaufen={props.confirmTransfermarktSell}
+      onVormerken={props.vormerkenTransfer}
       onNeuLaden={props.retryMarketSellPreview}
     />
   );

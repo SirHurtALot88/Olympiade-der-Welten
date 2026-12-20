@@ -99,6 +99,35 @@ describe("Transferchronik: Saisons und Kasse", () => {
   });
 });
 
+describe("Transferchronik: Saldo ohne Draft und Startkader (Chris 20.12.)", () => {
+  it("Käufe und Verkäufe der Startphase von Saison 1 (vor Spieltag 1) zählen nicht in Saldo und Anzahl", () => {
+    const gs = {
+      season: { id: "season-2", name: "Season 2", year: 2, currentMatchday: 3, matchdayIds: Array.from({ length: 20 }, (_, i) => `matchday-${i + 1}`) },
+      teams: [
+        { teamId: "t1", name: "Eins", cash: 100, budget: 120 },
+        { teamId: "t2", name: "Zwei", cash: 80, budget: 80 },
+      ],
+      players: [],
+      transferHistory: [
+        // Kaderauffüllen nach dem Draft, vom Freien Markt, vor Spieltag 1
+        eintrag({ id: "1", seasonId: "season-1", transferType: "buy", toTeamId: "t1", fee: 30, matchdayId: "matchday-1", source: "ai_roster_fill" }),
+        // Startphase-Verkauf an t2 vor Spieltag 1
+        eintrag({ id: "2", seasonId: "season-1", transferType: "sell", fromTeamId: "t1", toTeamId: "t2", fee: 9, netCashImpact: 9, matchdayId: "matchday-1" }),
+        // echter Kauf in Saison 2
+        eintrag({ id: "3", seasonId: "season-2", transferType: "buy", toTeamId: "t1", fromTeamId: "t2", fee: 12 }),
+      ],
+      seasonState: {},
+    } as unknown as GameState;
+    const c = baueTransferChronik(gs, "t1", true);
+    expect(c[0]!.zeilen.every((z) => z.kaderaufbau === true)).toBe(true);
+    expect(c[0]!.transferSaldo).toBe(0);
+    expect(c[1]!.transferSaldo).toBe(-12);
+    const summe = c[c.length - 1]!;
+    expect(summe.transferSaldo).toBe(-12);
+    expect(summe.zeilen.filter((z) => !z.kaderaufbau).length).toBe(1);
+  });
+});
+
 describe("Transferchronik: Art, Fenster, Herkunft", () => {
   const z = (p: object) => ({ art: "zugang", weg: "Transfermarkt", vonAn: { teamId: "t2", text: "Zwei" }, abloese: 5, spieltag: 4, phaseText: "manual_transfer_window", saisonId: "season-1", ...p }) as never;
   it("Art in Worten", () => {

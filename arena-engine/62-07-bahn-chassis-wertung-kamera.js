@@ -65,7 +65,8 @@
   // jeder Bahn ohne `podRezept` ist R Zeichen fuer Zeichen das alte `BA().rezept`.
   function spurtWerte(p,extra){
     const a=extra||p.a, o={};
-    const R=(bahnPodKader&&BA().podRezept)?{...BA().rezept,...BA().podRezept}:BA().rezept;
+    const R0=(bahnPodKader&&BA().podRezept)?{...BA().rezept,...BA().podRezept}:BA().rezept;
+    const R=zfEpAn()?zfEpRezept(R0):R0;   // ETAPPEN-PROFIL (61-12, Stempel zeitfahrenEtappenProfil): nur in der Rundfahrt mit Umschlag-Feld, sonst R0 Zeichen fuer Zeichen
     for(const k in R)o[k]=Math.round(mische({a},R[k]));
     return o;
   }

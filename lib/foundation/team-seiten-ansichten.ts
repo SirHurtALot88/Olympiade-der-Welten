@@ -149,6 +149,8 @@ export type TransferZeile = {
   mwDamals: number;
   weg: string;
   happenedAt: string;
+  /** Kaderaufbau aus dem Startbudget (Startkader und Käufe/Verkäufe vor Spieltag 1 der ersten Saison): kein Transfer, zählt nicht in Saldo oder Anzahl. */
+  kaderaufbau?: boolean;
 };
 
 export function wegText(source: string | null | undefined, phase: string | null | undefined): string {
@@ -262,7 +264,7 @@ export function transferBilanz(zeilen: readonly TransferZeile[]): TransferBilanz
 
 /* ------------------------------------------------------------------------------------------------ Liga-Uebersicht */
 
-export type LigaSortSchluessel = "platz" | "punkte" | "kader" | "kasse" | "fans" | "arena" | "name";
+export type LigaSortSchluessel = "platz" | "punkte" | "kader" | "kaderwert" | "kasse" | "gehalt" | "apron" | "fans" | "arena" | "name";
 
 export type LigaZeile = {
   teamId: string;
@@ -278,8 +280,12 @@ export type LigaZeile = {
   kasseSpanne: GeldSpanne | null;
   /** Rang der Kasse in der Liga (Rang 1 = meiste Kasse), nur sortierend benutzt, bei fremden Teams nicht gezeigt. */
   kasseSort: number;
+  /** Kaderwert: Summe der Marktwerte (Marktwert ist immer exakt sichtbar). */
+  kaderMw: number | null;
   /** Gehaltssumme als Text: exakt beim eigenen Team, sonst in 10er-Schritten. */
   gehalt10: string | null;
+  /** Sortierschluessel der Gehaltssumme: exakt oder Mitte der Nebel-Stufe, nie der wahre Wert fremder Teams. */
+  gehaltSort?: number | null;
   fans: number | null;
   stimmung: number | null;
   plaetze: number | null;
@@ -288,6 +294,28 @@ export type LigaZeile = {
   manager: string;
   mensch: boolean;
   eigen: boolean;
+  /**
+   * Apron-Hochrechnung (19.12.): was die Luxussteuer-Linien das Team kosten oder bringen. Reine Anzeige,
+   * jede Zahl aus `buildApronProjection` (dieselbe Funktion wie die Saisonend-Buchung), nichts neu gerechnet.
+   * `null` = nicht berechenbar (kein Kader, keine Liga-Gehaelter).
+   */
+  apron?: LigaApron | null;
+};
+
+export type LigaApron = {
+  /** Verhandelte, geglaettete Gehaltssumme: die Bemessungsgrundlage gegen die Linien. */
+  gehaltsbasis: number;
+  line1: number;
+  line2: number;
+  /** Gehaltsbasis minus Linie (positiv = drueber). */
+  abstandLinie1: number;
+  abstandLinie2: number;
+  abgabe: number;
+  ausgleich: number;
+  /** Ausgleich minus Abgabe: das, was am Saisonende aufs Cash ginge. */
+  netto: number;
+  empfaenger: boolean;
+  gedeckelt: boolean;
 };
 
 export function sortiereLiga(zeilen: readonly LigaZeile[], schluessel: LigaSortSchluessel, richtung: "auf" | "ab"): LigaZeile[] {
@@ -299,8 +327,14 @@ export function sortiereLiga(zeilen: readonly LigaZeile[], schluessel: LigaSortS
         return z.punkte;
       case "kader":
         return z.kaderRangLiga;
+      case "kaderwert":
+        return z.kaderMw;
       case "kasse":
         return z.kasseSort;
+      case "gehalt":
+        return z.gehaltSort ?? null;
+      case "apron":
+        return z.apron ? z.apron.netto : null;
       case "fans":
         return z.fans;
       case "arena":

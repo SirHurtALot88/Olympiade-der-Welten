@@ -410,6 +410,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   confirmFacilityMaintenance,
   confirmFacilityUpgrade,
   confirmTransfermarktSell,
+  vormerkenTransfer,
   contractRenewalBusy,
   contractRenewalError,
   contractRenewalNegotiation,
@@ -530,6 +531,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   kannVerwaltenAktivesTeam,
   repayLoanEarlyForActiveTeam,
   antworteKiKreditAnfrage,
+  antworteAuslandsAngebot,
+  antworteAngebot,
+  bieteFuerSpieler,
   persistenceError,
   playerBracketCounts,
   playerClassFilter,
@@ -725,6 +729,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
    * Trainingsmodus setzen (`/api/training` ueber die Shell), Kapitaen ernennen (Weg der Team-Seite, nur fuer das gewaehlte Team),
    * Trainingswunsch ablehnen = Postfach-Meldung erledigen (der Wunsch bleibt bestehen). Es entsteht keine neue Spielregel.
    */
+  /** ANGEBOT AN EIN ANDERES TEAM (20.12.): Profil und Kurzprofil bieten ueber den Weg der Shell (aktives Team als Kaeufer). */
+  const angebotWeg = {
+    meinTeamId: activeManagerTeamId ?? null,
+    biete: (playerId: string, betrag: number) => bieteFuerSpieler(playerId, betrag),
+  };
   const forderungsWege = {
     annehmen: (spielerId: string, teamId: string | null | undefined, f: ForderungsAnzeige) => {
       if (f.demand.type === "training_mode" && typeof f.demand.targetValue === "string") {
@@ -832,7 +841,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const newLookBreadcrumbData =
     activeView === "trainingCompact" && trainingLook === "modern" && breadcrumbBasis
       ? { group: "Team · Training und Gebäude", view: "Entwicklung" }
-      : breadcrumbBasis;
+      : // Fremdes Team (Überblick, F1): der Seitentitel heißt „Teamprofil“, nicht nur „Team“.
+        activeView === "teamProfile" && breadcrumbBasis && !teamProfileCanManage
+        ? { ...breadcrumbBasis, view: "Teamprofil" }
+        : breadcrumbBasis;
   // Regieband (18.11.): goldene Kopfzeile (Gruppe, bei Teamseiten das Team) über dem Seitentitel.
   const newLookBreadcrumb = newLookBreadcrumbData ? (
     <nav className="foundation-shell-breadcrumb nl-breadcrumb" aria-label="Brotkrumen-Navigation" data-testid="foundation-breadcrumb">
@@ -1187,6 +1199,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         onOpenMeldungen={() => setFoundationView("inboxV2", setActiveView, { push: true })}
         subNav={
           activeView === "marketV2" ? (
+            // Eine Reiterzeile (Chris): Markt/Verkauf/Verträge/Vorgemerkt wohnen im Seiten-Slot (TransfermarktModern);
+            // die Shell zeigt nur dann einen Pfad, wenn ein Angebots- oder Verkaufsfenster offen ist.
+            foundationPanel === "offer" || foundationPanel === "sell" ? (
             <FoundationSubNav
               className="foundation-shell-subnav"
               items={[
@@ -1203,6 +1218,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 }
               }}
             />
+            ) : null
           ) : activeView === "homeV2" ? (
             <FoundationSubNav
               className="foundation-shell-subnav"
@@ -2148,6 +2164,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   syncFoundationViewInUrl("homeV2");
                 }}
                 onOpenTeam={(teamId) => openTeamProfileById(teamId)}
+                onOpenTeamTab={(teamId, tab) => {
+                  foundationTeamsViewHostProps.onSelectTeam?.(teamId);
+                  foundationTeamsViewHostProps.setSelectedTeamDetailTab?.(tab);
+                  setFoundationView("teams", setActiveView);
+                }}
                 ownerId={effectiveActiveOwnerId}
                 startDisziplin={profilStartDisziplin}
                 onStartDisziplin={setProfilStartDisziplin}
@@ -2170,6 +2191,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   manageableTeamIds: foundationManageableTeamIds,
                   openRenewal: props.openContractRenewalNegotiation,
                   openSell: props.openMarketSellPeek,
+                  angebotWeg,
                   // Forderungen (O21): Annehmen und Ablehnen gehen ueber die vorhandenen Wege (Training, Kapitaen, Postfach-Meldung).
                   forderungen: {
                     annehmen: (f) => forderungsWege.annehmen(playerProfileData.playerId, playerProfileData.teamId, f),
@@ -2205,6 +2227,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             openMarketSellPeek={props.openMarketSellPeek}
             onStartDisziplin={setProfilStartDisziplin}
             forderungsWege={forderungsWege}
+            angebotWeg={angebotWeg}
           />
           {/* Verkaufs-Einschätzung überall, auch auf der Team-Seite (29.11.): die alte Teams-Ansicht (FoundationTeamsDetailPanel) hängte die
               Einschätzung selbst ein und war deshalb hier ausgenommen; TeamModern tut das nicht, „Verkaufen“ im Kurzprofil blieb dort sonst stumm. */}
@@ -2229,8 +2252,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onClose={closeTeamProfile}
                 onOpenPlayer={(playerId, activePlayerId) => void openPlayerDrawerById(playerId, activePlayerId)}
                 leagueHeatPools={leaguePlayerHeatPools}
+                playerRatingsById={playerRatingsById}
                 darfVerwalten={Boolean(teamProfileCanManage)}
                 control={teamProfileControl ?? null}
+                standRows={foundationTeamsViewHostProps.seasonStandRows}
+                meinTeamId={activeManagerTeamId ?? null}
+                viewerOwnerId={effectiveActiveOwnerId ?? null}
                 onOpenTeamTab={(teamId, tab) => {
                   foundationTeamsViewHostProps.onSelectTeam?.(teamId);
                   foundationTeamsViewHostProps.setSelectedTeamDetailTab?.(tab);
@@ -2404,6 +2431,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onTrainingModus={(playerId: string, modus: "leicht" | "mittel" | "hart") => setPlayerTrainingMode(playerId, modus)}
                 onStatus={updateInboxItemStatus}
                 onKreditAntwort={(anfrageId: string, antwort: "annehmen" | "ablehnen") => void antworteKiKreditAnfrage(anfrageId, antwort)}
+                onAuslandsAntwort={(angebotId: string, antwort: "annehmen" | "ablehnen") => void antworteAuslandsAngebot(angebotId, antwort)}
+                onAngebotAntwort={(angebotId, antwort, betrag) => void antworteAngebot(angebotId, antwort, betrag)}
                 onOeffne={navigateToInboxItem}
                 schreibgeschuetzt={readMeta.readOnly || !selectedTeamCanManage}
               />
@@ -3018,6 +3047,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               },
               closeMarketSellModal,
               confirmTransfermarktSell,
+              vormerkenTransfer,
               retryMarketSellPreview,
             }}
           />

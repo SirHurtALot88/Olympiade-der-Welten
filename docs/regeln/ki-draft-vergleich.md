@@ -42,3 +42,9 @@ Optionen: `--lauf a|b|beide`, `--top 10`, `--modell <id>`, `--save-id <name>`, `
 ## Warum `fetch` statt SDK
 
 Das Repo hat kein `@anthropic-ai/sdk`, und der laufende Container kann keine Pakete nachladen; das Skript ruft die Messages-API deshalb direkt mit `fetch` auf (nur dieses Werkzeug, kein Spielcode, keine neue Abhängigkeit).
+
+## Lernschleife (20.12.)
+
+- `scripts/lernmass-draft-claude.ts <arbeitsordner>`: wie oft wählt die aktuelle Story-Regel denselben Spieler wie Claude (Lauf B), in Sekunden und ohne API. Details in `docs/regeln/ki-draft-story.md` (Abschnitt Lore).
+- `scripts/auswerte-draft-lauf-ab.mjs <arbeitsordner> [--team C-S,...]`: Code gegen Claude je Team, mit Merkmalen aus der Bildbeschreibung.
+- Der Schlüssel kommt aus `ANTHROPIC_API_KEY` oder `OLY_CLAUDE_KEY`; ein Claude-Lauf für 40 Teams kostet etwa 5 $ und dauert gut 17 Minuten, auch aus der Cloud.

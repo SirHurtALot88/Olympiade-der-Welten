@@ -3,7 +3,7 @@
  *
  * Festgehalten wird, was beim Bau leicht kippt:
  *  - die Engstelle misst gegen den LIGA-SCHNITT der Disziplin (nicht gegen eine feste 60), mit Klemmen;
- *  - Verletzte stehen nie in der Reihe und sind in „fehlt“ benannt (Chris 18.11.: nicht einsetzbar);
+ *  - Verletzte stehen an ihrer normalen Stelle der Reihe, markiert (Chris 18.12.), belegen aber nie einen Einsatzplatz und sind in „fehlt“ benannt (Chris 18.11.: nicht einsetzbar);
  *  - die Linie Einsatz/Bank folgt den Plaetzen der Disziplin, die Zellen sind nach Eignung geordnet;
  *  - „tragende Spieler“ zaehlen Einsatzplaetze und Top-6-Plaetze aus DERSELBEN Rangfolge wie die Reihen;
  *  - im Nebel (fremde Teams) wird nach dem unteren Rand der Stufe sortiert und gezaehlt, nie nach dem wahren Wert;
@@ -12,6 +12,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { stufeFuer } from "@/lib/foundation/stufen-farbe";
 import { formatAchsenWert, formatMvsKarte, formatPpKarte, kartenRaster, verkaufenStatus, verlaengernStatus } from "@/lib/foundation/team-seite-karten";
 import {
   FAEHIG_ANTEIL,
@@ -19,8 +20,7 @@ import {
   SCHWELLE_MIN,
   baueDepthChart,
   berechneEngstellenSchwellen,
-  eignungsFarbe,
-  ligaFarbe,
+  ligaFeldJeKader,
   ligaFelder,
   ligaRangVon,
   sichtbarerWert,
@@ -96,12 +96,13 @@ describe("Depth Chart", () => {
     stufeVon: () => stufe,
   });
 
-  it("ordnet nach Eignung, setzt die Linie nach den Plaetzen und laesst Verletzte aus der Reihe", () => {
+  it("ordnet nach Eignung, setzt die Linie nach den Plaetzen und zeigt Verletzte markiert an ihrer Stelle", () => {
     const m = baueDepthChart(eingabe());
     const hockey = m.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!;
-    expect(hockey.zellen.slice(0, 3).map((z) => z?.playerId)).toEqual(["a1", "a2", "a3"]);
-    expect(hockey.zellen.map((z) => z?.einsatzplatz)).toEqual([true, true, false, undefined, undefined, undefined]);
-    expect(hockey.zellen.some((z) => z?.playerId === "a4")).toBe(false);
+    // a4 (95) ist verletzt: er steht vorn, belegt aber keinen Einsatzplatz; a1 und a2 sind die ersten zwei Gesunden.
+    expect(hockey.zellen.slice(0, 4).map((z) => z?.playerId)).toEqual(["a4", "a1", "a2", "a3"]);
+    expect(hockey.zellen.map((z) => z?.einsatzplatz)).toEqual([false, true, true, false, undefined, undefined]);
+    expect(hockey.zellen.map((z) => z?.verletzt)).toEqual([true, false, false, false, undefined, undefined]);
     // a4 (95) waere der beste: er fehlt auf einem Einsatzplatz.
     expect(hockey.fehlt.map((f) => f.playerId)).toEqual(["a4"]);
   });
@@ -121,20 +122,24 @@ describe("Depth Chart", () => {
   it("tragende Spieler: Einsatzplaetze und Top-6 aus derselben Rangfolge wie die Reihen", () => {
     const m = baueDepthChart(eingabe());
     const alleReihen = m.tafeln.flatMap((t) => t.reihen);
-    for (const t of m.tragende) {
+    for (const t of m.tragende.filter((x) => !x.verletzt)) {
       const start = alleReihen.filter((r) => r.zellen.some((z) => z?.playerId === t.playerId && z.einsatzplatz)).length;
       const top6 = alleReihen.filter((r) => r.zellen.some((z) => z?.playerId === t.playerId)).length;
       expect(t.start).toBe(start);
       expect(t.top6).toBe(top6);
     }
-    expect(m.tragende.find((t) => t.playerId === "a4")).toMatchObject({ verletzt: true, start: 0, top6: 0 });
+    // Verletzte zaehlen mit der Stelle, die sie ohne Verletzung haetten (Chris 18.12.): a4 (95) ist in Hockey vorn.
+    const a4 = m.tragende.find((t) => t.playerId === "a4")!;
+    expect(a4.verletzt).toBe(true);
+    expect(a4.top6).toBe(alleReihen.filter((r) => r.zellen.some((z) => z?.playerId === "a4")).length);
+    expect(a4.startIn).toContain("hockey");
     // a1 ist in Hockey Platz 1: haelt dort einen Einsatzplatz.
     expect(m.tragende.find((t) => t.playerId === "a1")!.startIn).toContain("hockey");
   });
 
   it("markiert muede Spieler ab der Belastungsgrenze", () => {
     const m = baueDepthChart(eingabe());
-    const z = m.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!.zellen[0]!;
+    const z = m.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!.zellen.find((c) => c?.playerId === "a1")!;
     expect(z.playerId).toBe("a1");
     expect(z.muede).toBe(true);
   });
@@ -142,10 +147,11 @@ describe("Depth Chart", () => {
   it("Nebel: sortiert und zaehlt nach dem unteren Rand der Stufe, zeigt nie die exakte Zahl", () => {
     const m = baueDepthChart(eingabe(0));
     const hockey = m.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!;
-    expect(hockey.zellen[0]).toMatchObject({ wert: 90, text: "90–99" });
-    expect(hockey.zellen[1]).toMatchObject({ wert: 70, text: "70–79" });
+    // Zelle 0 ist der verletzte a4 (95), Zelle 1 a1 (90), Zelle 2 a2 (70).
+    expect(hockey.zellen[1]).toMatchObject({ wert: 90, text: "90–99" });
+    expect(hockey.zellen[2]).toMatchObject({ wert: 70, text: "70–79" });
     const beobachtet = baueDepthChart(eingabe(1));
-    expect(beobachtet.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!.zellen[1]).toMatchObject({ wert: 70, text: "70–74" });
+    expect(beobachtet.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!.zellen[2]).toMatchObject({ wert: 70, text: "70–74" });
     expect(sichtbarerWert(73, 2)).toEqual({ sortWert: 73, text: "73" });
   });
 
@@ -156,34 +162,32 @@ describe("Depth Chart", () => {
     expect(nachRang).toEqual([...nachRang].sort((a, b) => (a ?? 999) - (b ?? 999)));
     expect(sortiereReihen(reihen, "achse").map((r) => r.disziplinId)).toEqual(reihen.map((r) => r.disziplinId));
   });
-
-  it("Zahlenfarben bleiben absolut: ab 80 elite, ab 60 gut, ab 45 mittel, darunter schwach", () => {
-    expect([80, 79.9, 60, 59, 45, 44].map(eignungsFarbe)).toEqual(["elite", "gut", "gut", "mittel", "mittel", "schwach"]);
-  });
 });
 
 describe("Zahlenfarben relativ zur eigenen Liga (16.12.)", () => {
   // Feld 1..100: Rang 1 = 100, 100 Werte.
   const feld = Array.from({ length: 100 }, (_, i) => i + 1);
 
-  it("Perzentil-Stufen: Top 10 % elite, bis 30 % gut, Mittelfeld, untere 30 % schwach, untere 10 % sehrSchwach", () => {
-    expect([100, 91, 90].map((w) => ligaFarbe(w, feld))).toEqual(["elite", "elite", "gut"]);
-    expect([71, 70].map((w) => ligaFarbe(w, feld))).toEqual(["gut", "mittel"]);
-    expect([31, 30].map((w) => ligaFarbe(w, feld))).toEqual(["mittel", "schwach"]);
-    expect([11, 10, 1].map((w) => ligaFarbe(w, feld))).toEqual(["schwach", "sehrSchwach", "sehrSchwach"]);
+  const stufe = (w: number, f: readonly number[] | undefined) => stufeFuer({ wert: w, skala: "liga", feld: f })?.stufe ?? null;
+
+  it("Sieben Stufen nach Anteil strikt Besserer: 10/20/30/70/80/90 %", () => {
+    expect([100, 91, 90].map((w) => stufe(w, feld))).toEqual([1, 1, 2]);
+    expect([81, 80, 71, 70].map((w) => stufe(w, feld))).toEqual([2, 3, 3, 4]);
+    expect([31, 30, 21, 20].map((w) => stufe(w, feld))).toEqual([4, 5, 5, 6]);
+    expect([11, 10, 1].map((w) => stufe(w, feld))).toEqual([6, 7, 7]);
   });
 
-  it("gleicher Zahlenwert, andere Liga: andere Farbe (42 im schwachen Feld ist nicht rot)", () => {
+  it("gleicher Zahlenwert, andere Liga: andere Stufe (42 im schwachen Feld ist nicht rot)", () => {
     const schwach = Array.from({ length: 100 }, (_, i) => 20 + i * 0.4);
     const stark = Array.from({ length: 100 }, (_, i) => 40 + i * 0.6);
-    expect(ligaFarbe(42, schwach)).toBe("mittel");
-    expect(ligaFarbe(42, stark)).toBe("sehrSchwach");
+    expect(stufe(42, schwach)).toBe(4);
+    expect(stufe(42, stark)).toBe(7);
   });
 
-  it("Rang zaehlt strikt bessere; Gleichstand teilt den Rang; ohne Feld Rueckfall auf die feste Skala", () => {
+  it("Rang zaehlt strikt bessere; Gleichstand teilt den Rang; ohne Feld keine Farbe", () => {
     expect(ligaRangVon(50, [60, 50, 50, 40])).toBe(2);
-    expect(ligaFarbe(85, undefined)).toBe("elite");
-    expect(ligaFarbe(50, [50])).toBe("mittel");
+    expect(stufe(85, undefined)).toBeNull();
+    expect(stufe(50, [50])).toBeNull();
   });
 
   it("Feld = nur Kader der eigenen Liga", () => {
@@ -204,8 +208,8 @@ describe("Zahlenfarben relativ zur eigenen Liga (16.12.)", () => {
     const feld = ligaFelder(z, "A").get("hockey")!;
     expect(feld).toHaveLength(12);
     expect(Math.min(...feld)).toBe(55);
-    expect(ligaFarbe(55, feld)).toBe("schwach");
-    expect(ligaFarbe(60, feld)).toBe("elite");
+    expect(stufe(55, feld)).toBeGreaterThanOrEqual(5);
+    expect(stufe(60, feld)).toBe(1);
   });
 
   it("Depth Chart: Zelle traegt Liga-Rang nur bei exaktem Wert", () => {
@@ -273,5 +277,27 @@ describe("Kartenzahlen: MVS, PP und Achsenwerte (Fund 28.11.)", () => {
     expect(formatAchsenWert(34.04)).toBe("34");
     expect(formatAchsenWert(53.24)).toBe("53");
     expect(formatAchsenWert(null)).toBe("—");
+  });
+});
+
+describe("Vergleichsfeld Liga fuer eine Spielerzahl (Farbkonzept, ligaFeldJeKader)", () => {
+  const rosters = [
+    ...Array.from({ length: 8 }, (_, i) => ({ teamId: "t1", playerId: `a${i}` })),
+    ...Array.from({ length: 3 }, (_, i) => ({ teamId: "t2", playerId: `b${i}` })),
+  ];
+  const gs = { rosters, seasonState: {} } as unknown as Pick<GameState, "rosters" | "seasonState">;
+  const wert = (id: string) => (id.startsWith("a") ? 90 - Number(id.slice(1)) : 50 + Number(id.slice(1)));
+
+  it("nimmt je Kader nur die besten sechs, alle Kader zusammen", () => {
+    const feld = ligaFeldJeKader(gs, "t1", wert);
+    expect(feld.length).toBe(6 + 3);
+    expect(Math.max(...feld)).toBe(90);
+    expect(feld).not.toContain(83); // a7 ist nur der achte Spieler von t1
+  });
+
+  it("laesst Spieler ohne Wert aus und zaehlt jeden Spieler nur einmal", () => {
+    const doppelt = { ...gs, rosters: [...rosters, { teamId: "t2", playerId: "a0" }] } as unknown as Pick<GameState, "rosters" | "seasonState">;
+    expect(ligaFeldJeKader(doppelt, "t1", wert).length).toBe(9);
+    expect(ligaFeldJeKader(gs, "t1", (id) => (id === "a0" ? null : wert(id))).length).toBe(9);
   });
 });

@@ -98,6 +98,7 @@ Spielstand ohne Login. `server.ts` packt `/api/`-JSON mit gzip (Spielstand 15 MB
 (Schritt 2 erledigt; Schalter `OLY_BLOB_ABLAGE`, leer oder `gz` = packen), Rückweg `OLY_BLOB_ABLAGE=text`; jede Zeile trägt ihre Form selbst, Lesen versteht immer
 beides. Eigene SQL-Abfragen auf `season_states.payload_json` über `lib/persistence/blob-ablage.ts` (Python: `gzip.decompress` bei `bytes`).
 Nie auf ein Image von vor dieser Änderung zurückgehen, solange gepackte Zeilen liegen. Messung und Plan: `docs/design/spielstand-verkleinern-13-12.md`.
+Inhalt statt Ablage: vergangene Saison-Rückblicke geben ihre Einzelzeilen ab (`OLY_RUECKBLICK_KOMPAKT=alt` als Rückweg), `docs/regeln/rueckblick-kompakt.md`.
 
 **Alte Spielstände löschen (Chris, 13.12.: „alles außer CF1 kann weg“):** `bash deploy/hetzner/alte-spielstaende-loeschen.sh` (ohne Schalter nur Liste,
 `--apply` sichert, hält die App an, löscht über `deleteSaves`, entfernt Zeiger anderer Besitzer auf gelöschte Stände, `VACUUM`; `--zurueck`

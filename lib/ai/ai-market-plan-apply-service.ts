@@ -1,4 +1,5 @@
 import { vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
+import { kaufForderungsFaktorFuer } from "@/lib/contracts/forderung-aufschlag";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { randomUUID } from "node:crypto";
 
@@ -53,6 +54,7 @@ import { getContractShapeTeamContext } from "@/lib/market/contract-shape-context
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
 import { getPlayerScoutCertainty } from "@/lib/scouting/facility-scout-pipeline-service";
 import { previewSeasonEndContracts } from "@/lib/contracts/contract-renewal-service";
+import { deckeleVerkaufAnMarkt } from "@/lib/market/markt-preis-gleich";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { recommendContractOfferForPlayer } from "@/lib/market/contract-negotiation-preview";
 import {
@@ -875,7 +877,7 @@ function hasValueSellOpportunity(
 
   return roster.some((entry) => {
     const player = playersById.get(entry.playerId) ?? null;
-    const sale = buildTransfermarktSaleFactorBreakdown(gameState, player, entry);
+    const sale = deckeleVerkaufAnMarkt(gameState, buildTransfermarktSaleFactorBreakdown(gameState, player, entry), player);
     const baseValue = sale.baseMarketValue;
     const salePrice = sale.salePrice;
     if (baseValue == null || salePrice == null || baseValue <= 0) {
@@ -2120,6 +2122,7 @@ export async function applyAiMarketPlanLocally(input: AiMarketPlanApplyParams): 
         teamCash: nextResult.cashAfter ?? nextResult.cashBefore ?? team.currentState.cash,
         marketValue: candidate.price ?? candidate.marketValue,
         teamFit: candidate.teamFit ?? null,
+        gehaltskurveFaktor: kaufForderungsFaktorFuer(preflightGameState, candidatePlayer, team.teamId),
         currentTeamSalary: nextResult.salaryAfter ?? nextResult.salaryBefore ?? team.currentState.salaryTotal,
         dealRole: candidate.reason ?? candidate.needMatchLabel ?? null,
         rosterCountBefore: nextResult.rosterAfter ?? nextResult.rosterBefore ?? team.currentState.rosterCount,
@@ -2131,7 +2134,7 @@ export async function applyAiMarketPlanLocally(input: AiMarketPlanApplyParams): 
         ...getContractShapeTeamContext(preflightGameState, team.teamId),
         // Vertragswert (Stempel `vertragsPlan`): Laufzeit 1-5 und Form nach W.
         vertragswert: vertragswertKaufKontext(preflightGameState, team.teamId, candidatePlayer),
-        laufzeitFenster: laufzeitFensterFuer(preflightGameState, candidatePlayer, { profil: getTeamStrategyProfile(preflightGameState, team.teamId) }),
+        laufzeitFenster: laufzeitFensterFuer(preflightGameState, candidatePlayer, { profil: getTeamStrategyProfile(preflightGameState, team.teamId), teamId: team.teamId }),
       });
       const buyPreview = previewLocalTransfermarktBuy({
         saveId: preview.scope.saveId,

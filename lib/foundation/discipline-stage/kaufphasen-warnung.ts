@@ -1,6 +1,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getManualControlTeamIds } from "@/lib/foundation/team-control-settings";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
+import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
 
 /**
  * DIE LETZTE ANSAGE VOR EINER TÜR, DIE FÜR EINE GANZE SAISON ZUFÄLLT.
@@ -55,6 +56,11 @@ export function ermittleKaufphasenWarnung(gameState: GameState): KaufphasenWarnu
   if (gameState?.season == null || gameState.matchdayState == null) {
     return null;
   }
+  // Die Ansage gilt dem Spieltag, der ein Fenster schliesst; die Stationen der Saisonende-Kette (auch das Fenster zum Saisonwechsel, Stempel
+  // `transferWechsel`) haben keinen Spieltag, den man anstossen koennte.
+  if ((gameState.gamePhase ?? "season_active") !== "season_active") {
+    return null;
+  }
   if (!isTransferBuyPhaseOpen(gameState)) {
     return null;
   }
@@ -65,4 +71,22 @@ export function ermittleKaufphasenWarnung(gameState: GameState): KaufphasenWarnu
     return null;
   }
   return { kontostand, teamCount: meineTeams.length };
+}
+
+/**
+ * Dieselbe Ansage als Marke in der Duell-Aufstellung (19.12., Chris: der Zwischenschirm „alle Teams bereit“ ist überflüssig).
+ * Vorher stand sie auf einer eigenen Tafel „Vor dem Anpfiff“, die den Weg in die Arena um einen Klick verlängerte; jetzt
+ * steht sie dort, wo man ohnehin hinschaut, und hält nichts mehr auf. `kurz` ist die Marke, `lang` der Tooltip.
+ */
+export function kaufphasenAnsage(gameState: GameState): { kurz: string; lang: string } | null {
+  const warnung = ermittleKaufphasenWarnung(gameState);
+  if (!warnung) return null;
+  const gemeinsam = istTransferfensterGemeinsam();
+  const konto = `${warnung.kontostand.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C`;
+  return {
+    kurz: gemeinsam ? "Schließt das Transferfenster" : "Schließt die Kaufphase",
+    lang: gemeinsam
+      ? `Das Transferfenster ist noch offen. Dieser Spieltag schließt es für die ganze Saison — danach lässt sich kein Spieler mehr kaufen oder verkaufen. Auf ${warnung.teamCount === 1 ? "deinem Konto" : `deinen ${warnung.teamCount} Konten`} liegen noch ${konto}.`
+      : `Die Kaufphase ist noch offen. Dieser Spieltag schließt sie für die ganze Saison — danach lässt sich kein Spieler mehr kaufen. Auf ${warnung.teamCount === 1 ? "deinem Konto" : `deinen ${warnung.teamCount} Konten`} liegen noch ${konto}.`,
+  };
 }

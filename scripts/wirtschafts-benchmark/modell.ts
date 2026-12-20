@@ -1,0 +1,1441 @@
+/**
+ * WIRTSCHAFTS-BENCHMARK, Kern: die ganze Welt (40 unsere Teams + 160 Auslandsklubs, zehn Ligen zu 20) über viele Saisons, ohne Arena und
+ * ohne API. Geld, Spieler, Verträge und Preise laufen durch EIN Kontobuch; am Ende jeder Saison muss „Kasse neu = Kasse alt + Buchungen“
+ * stimmen (Wächter `rest`).
+ *
+ * WARUM DIESES SKRIPT SO GEBAUT IST (Chris, 20.12.): Es muss aktuell bleiben. Darum ruft es überall die ECHTEN Regelmodule aus `lib/` auf, wo
+ * eine reine Funktion existiert, und rechnet nur dort selbst, wo es im Spiel noch keinen Code gibt (dann steht ein benannter Schalter in
+ * `Parameter` und die Zeile in `ECHT_ODER_SCHALTER`). Wer eine Wirtschafts- oder Transfer-Regel ändert, zieht dieses Skript im selben PR nach
+ * (Regel: `docs/regeln/wirtschafts-benchmark.md`).
+ *
+ * Aufruf: `scripts/wirtschafts-benchmark/lauf.ts`. Vorlage der Weltrechnung: Fable-Konzept 20.12. (`welt-modell.mjs`), Abschnitt 15.
+ */
+import fs from "node:fs";
+import path from "node:path";
+
+import { erzeugeLebenslaeufe } from "@/lib/alter/lebenslauf";
+import { abloeseKern } from "@/lib/market/abloese-modell";
+import { ABFINDUNG_FAKTOR } from "@/lib/schatten/schatten-parameter";
+import { getTransfermarktBracket } from "@/lib/market/transfermarkt-fit";
+import { verkaufsfaktorFuerRang } from "@/lib/market/verkaufsfaktor-kern";
+import { berechneHandgeld } from "@/lib/contracts/handgeld";
+import { LIGA_40_TABELLE } from "@/lib/season/liga-format";
+import { KADER_MIN as AUSLAND_KADER_MIN, KADER_MIN_UEBERSTAERKE, KAPPE_LIGA2, NOTVERKAUF_AB, TOP6_KAPPE, UEBERSTAERKE } from "@/lib/schatten/schatten-parameter";
+import { APRON_LINE_1_MEDIAN_FACTOR, APRON_LINE_2_MEDIAN_FACTOR, computeApronSettlement } from "@/lib/season/apron-service";
+import { ENTWICKLUNGS_PARAMETER_NEU6, ENTWICKLUNGS_PARAMETER_NEU7 } from "@/lib/training/entwicklung-neu";
+import { ALTERSABBAU_BODEN, DECKEL_NACH_ALTER, bremseWeichNeu7, type AlterStufe, NETTO_JE_GESAMTWERT, altersAbbauSaisonNetto, altersAbbauStreuung, einsatzFaktor, entfaltungSaisonNetto } from "@/lib/training/entwicklung-alter";
+
+// ── Was ist echt, was ist Schalter? (steht auch im Bericht) ───────────────────────────────────────────────────────────────────────────
+export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" | "schalter" | "fehlt"; quelle: string }> = [
+  { baustein: "Alter, Entwicklungstyp, Verlaufstyp, Karriereende", art: "echt", quelle: "lib/alter/lebenslauf.ts (erzeugeLebenslaeufe)" },
+  { baustein: "Entfaltung (neu6 oder neu7) und Altersabbau je Saison, Ligafaktor-Grenze", art: "echt", quelle: "lib/training/entwicklung-alter.ts, ENTWICKLUNGS_PARAMETER_NEU6/NEU7 (lib/training/entwicklung-neu.ts)" },
+  { baustein: "Start der Welt: Alter, Lebenslauf und Lücke zum Potenzial je Spieler", art: "echt", quelle: "data/generated/generationen-start.json (aus dem Spielstand-Abbild, scripts/wirtschafts-benchmark/export-start.ts); Fallback `--start liste`" },
+  { baustein: "Einsatz zählt für die Entfaltung (60 % fest, 40 % nach Einsatzquote)", art: "echt", quelle: "Faktor `einsatzFaktor` (lib/training/entwicklung-alter.ts, Stempel `entfaltungEinsatz`); die Quote je Kaderrang ist Schalter (`EINSATZ_QUOTE_NACH_RANG`, Abbild 20.12., scripts/entwicklung/misst-einsatzquote.ts); `--ohne-einsatz` = Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`" },
+  { baustein: "Training (Grundentwicklung, Thermostat)", art: "schalter", quelle: "Formeln aus scripts/modell-entwicklung-neu6.ts (BASIS_MITTEL, Spreizung, Grundabbau), im Spiel liegen sie im Spieltag-Training" },
+  { baustein: "Wiedergeburt nach Karriereende (Potenzial ±15, Zug 10 % zum Schnitt, Start 55 bis 72 %, frei im Pool)", art: "schalter", quelle: "Konzept Alter Abschnitt 8 (entschieden), im Spiel noch nicht gebaut (`wiedergeburt`)" },
+  { baustein: "Ablöse-Richtpreis", art: "echt", quelle: "lib/market/abloese-modell.ts (abloeseKern) + lib/market/verkaufsfaktor-kern.ts (Preis `abloese`; `konzept` = Fable-Reservationspreis)" },
+  { baustein: "Handgeld", art: "echt", quelle: "lib/contracts/handgeld.ts (`heute`); Staffel nach Chris 20.12. ist Schalter `staffel`, noch kein Code" },
+  { baustein: "Apron (Linien 1,2/1,4 × Median, Sätze 0,8/1,6, Deckel)", art: "echt", quelle: "lib/season/apron-service.ts (computeApronSettlement)" },
+  { baustein: "Abgabe an den freien Pool (Rückfederung, Notverkauf, Ersetzen): Abfindung statt 36 % MW; Vertragsende ablösefrei; Käufer übernimmt ab dem Wechsel", art: "echt", quelle: "Stempel `geldKreislauf` (W1, lib/resolve/geld-kreislauf.ts): Rechenwege lib/schatten/schatten-kern.ts (`poolAbgabe`, Faktor `ABFINDUNG_FAKTOR`), lib/contracts/vertragsende-abloese.ts, lib/market/transfermarkt-sell-proceeds.ts; `--pool-erloes 0.36` und `--vertragsende-erloes vk` zeigen den Rückweg `OLY_GELD_KREISLAUF=alt`" },
+  { baustein: "Ruf und Liga unserer 40 Teams", art: "echt", quelle: "lib/season/liga-format.ts (LIGA_40_TABELLE)" },
+  { baustein: "Marktwert- und Gehaltskurve aus der Spielerliste", art: "echt", quelle: "data/generated/oly-player-stats.json (Kurve über Rating, wandert mit der Entwicklung)" },
+  { baustein: "Sponsor-Topf unserer Ligen", art: "schalter", quelle: "Konzept 15.7: Topf = Satz × Ligagehälter + fester Überschuss (`sponsor`); der echte Topf (lib/sponsors/sponsor-topf-modell.ts) ist nicht angeschlossen" },
+  { baustein: "Geldkraft, Lohnindex, Abfindung, Kredite zwischen Klubs, Investor-Rettung, Ausbau, Gehaltsbudget", art: "schalter", quelle: "Konzept 20.12. Abschnitt 15 bis 17, noch kein Code (W2 bis W5)" },
+  { baustein: "Weltfaktor (Salary-Faktor): Würfel 0,82 bis 1,24 je Saison, wirkt auf Sponsor, Fans, Marketing", art: "echt", quelle: "Spanne und Würfel wie lib/season/season-economy-factors.ts (`spiel`, nachgebaut, nicht aufgerufen); Elastizitäten Sponsor 1, Fans/Marketing 0,7 (Spiel: 0,8 und 0,6). Börsen-Faktor `boerse`, Angriff und Ausblick sind Schalter (Vorschlag 20.12., kein Code)" },
+  { baustein: "Ablöse in Raten, Weiterverkaufsbeteiligung, Leihe, Vorvertrag", art: "fehlt", quelle: "Konzept FM-Bausteine, nicht modelliert" },
+];
+
+/**
+ * Einsatzquote nach Rang im Kader (nach Gesamtwert, Rang 1 = Stärkster), Mittel am Abbild 20.12. (32 Teams, Spieltag 9, `scripts/entwicklung/misst-einsatzquote.ts`), leicht geglättet.
+ * Streuung je Spieler und Saison: Normalverteilung mit 0,12, auf 0 bis 1 begrenzt. Spieler ohne Team: Liga-Mittel (Faktor 1).
+ */
+export const EINSATZ_QUOTE_NACH_RANG: readonly number[] = [0.78, 0.72, 0.71, 0.7, 0.6, 0.59, 0.59, 0.58, 0.57, 0.5, 0.46, 0.45, 0.33, 0.3, 0.25, 0.1];
+
+// ── Parameter ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+export type Kontinent = "OLY" | "AUR" | "SOL" | "BRU" | "VES";
+
+export type Parameter = {
+  seed: number;
+  saisons: number;
+  /** `abloese` = echtes Modul, `konzept` = Fable-Reservationspreis (Vergleich). */
+  preis: "abloese" | "konzept";
+  /** `heute` = echtes Handgeld (Marktklasse), `staffel` = Chris 20.12. (Konzept 15.9). */
+  handgeld: "heute" | "staffel";
+  /** `oly` = Apron nur in unseren zwei Ligen (wie im Spiel), `alle` = in allen zehn, `aus`. */
+  apron: "oly" | "alle" | "aus";
+  /** Anteil des Marktwerts, den ein Klub bekommt, wenn er einen Spieler MIT laufendem Vertrag an den freien Pool abgibt (Rückfederung über der Top-6-Kappe, Notverkauf im Minus, Ersetzen beim Kauf). Rückweg `OLY_GELD_KREISLAUF=alt`: 0,36 (Geld aus dem Nichts). Standard 0 = Abfindung (W1). */
+  poolErloes: number;
+  /** Neu (Standard, `poolErloes` = 0): Abfindung = Faktor × Jahresgehalt × Restjahre (mindestens ein halbes Jahr), wer einen Spieler mit laufendem Vertrag an den Pool abgibt; an niemanden gezahlt (Senke). Der Faktor ist `ABFINDUNG_FAKTOR` des Spiels. */
+  poolAbfindung: number;
+  /** Vertragsende unserer Teams: `vk` = Verkaufswert (MW × Verkaufsfaktor) wird gutgeschrieben (Regel 07.12.), `null` = ablösefrei, 0 (Chris 20.12.). */
+  vertragsendeErloes: "null" | "vk";
+  /** Alter, Entfaltung, Abbau und Karriereende wirken (Alter-Regel). Aus = Rang bleibt, nur Rauschen wie im Fable-Modell. */
+  alter: boolean;
+  /** Einsatz zählt (Stempel `entfaltungEinsatz`): die Entfaltung hängt zu 40 % an der Einsatzquote (Rang im Kader). Aus = Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`. */
+  einsatz: boolean;
+  /** Spieler nach Karriereende werden als junge Neulinge wiedergeboren (Konzept A4), sonst schrumpft der Pool. */
+  wiedergeburt: boolean;
+  /** Start der Welt: "abbild" (Alter, Lebenslauf und Lücke zum Potenzial aus dem echten Spielstand, Standard) oder "liste" (alte Fassung aus der Spielerliste). */
+  start: "abbild" | "liste";
+  /** Stufe der Alters-Entwicklung (Stempel `entwicklungsRegel`): "neu6" (Alter, langsame Entfaltung) oder "neu7" (Standard seit 20.12.: Generationen halten die Spitze). */
+  entwicklung: AlterStufe;
+  /** Wiedergeburt: Start in Anteilen des neuen Potenzials (von, Spanne) und Potenzial-Zug zum Schnitt; Konzept: 0,55 + 0,17, Zug 0,10, Streuung ±15. */
+  wbStart: [number, number];
+  /** Obergrenze des Training-Thermostats (Faktor auf den Grundabbau, `ligaAbbauFaktor`); `null` = wie im Spiel je Stufe (neu6 1,6, neu7 2,0, `ENTWICKLUNGS_PARAMETER_NEU6/7.ligaFaktorMax`). */
+  thermostatMax: number | null;
+  wbPotZug: number;
+  wbPotStreu: number;
+  /** Grundentwicklung (Training) für Spieler im Team: Mittel und Ziel des Liga-Schnitts (neu6: 1,0 und 0). */
+  trainingMittel: number;
+  trainingZiel: number;
+  /** Geldkraft je Kontinent (nur Einnahmen, Gehalt bleibt gleich, Chris 20.12. 09:46). */
+  geldkraft: Record<Kontinent, number>;
+  grundwert: number;
+  liga2: Record<"AUR" | "SOL" | "BRU" | "VES", number>;
+  /** Einnahmen unserer Liga 1/2 ohne Sponsor-Konzept (Ø 76 wie Rechnung 18.12.). */
+  olyEinnahmen: [number, number];
+  /** Sponsor-Konzept 15.7: Topf = satz × Ligagehälter + mf je Team; bremse = höchste Änderung je Saison. `null` = olyEinnahmen fest. */
+  sponsor: { satz: number; mf: [number, number]; bremse: number } | null;
+  /** Gehaltsbudget in Anteilen der Einnahmen: unsere Liga (min, Spanne) und Ausland (min, Spanne). */
+  gehaltsbudgetOly: [number, number];
+  gehaltsbudgetAusland: [number, number];
+  lohnIndexStart: number;
+  /** Zielband der freien Spieler; der Lohnindex läuft dagegen (Konzept 15.6). */
+  poolBand: [number, number];
+  indexSchritt: number;
+  verwaltung: number;
+  handgeldJeBieter: number;
+  handgeldStaffel: Array<[number, number]>;
+  /** Kauf-Handgeld ab Marktwert (Konzept 15.9: 10 % ab MW 40). */
+  handgeldKaufAb: number;
+  handgeldKaufAnteil: number;
+  rundenMitte: number;
+  rundenEnde: number;
+  einzelBieter: number;
+  mehrBieter: number;
+  verlaengerungKern: number;
+  verlaengerungRest: number;
+  abfindung: [number, number];
+  kreditGrenze: number;
+  bankZins: number;
+  investorNach: number;
+  ausbau: number;
+  /** Aufschläge auf den Ablöse-Richtpreis für die besten 6 (Kern) und den einen Unverkäuflichen. */
+  kernAufschlag: number;
+  starAufschlag: number;
+  unverkaeuflich: number;
+  willWeg: number;
+  upgradeLust: number;
+  sichtListe: number;
+  sichtFremd: number;
+  heimAnteil: number;
+  reichweite: { liga: number; kontinent: number; welt: number };
+  marktlage: number;
+  freiAufschlag: number;
+  freiAbbau: number;
+  reichBonus: number;
+  kostenGewicht: [number, number];
+  entwicklungRauschen: number;
+  /**
+   * Weltfaktor (Salary-Faktor, Chris 20.12.): wirkt auf Sponsor (Elastizität 1), Fans und Marketing (0,7), NICHT auf Marktwert und Gehalt (wie im Spiel).
+   * `aus` = immer 1; `spiel` = je Saison gleichverteilt 0,82 bis 1,24 wie `lib/season/season-economy-factors.ts` (unabhängig, Mittel 1,03);
+   * `boerse` = Vorschlag: bleibt eine Weile (Beharrung 0,55), Streuung 0,09, dazu 12 % je Saison ein Einbruch um 0,12 bis 0,25 (Aktiendepot);
+   * Liste wie `0.8,0.85,0.9` = feste Folge ab Saison 1, danach 1 (Krisen-Szenario). Eigener Zufallsstrom, verändert nichts anderes.
+   */
+  weltfaktor: string;
+  /** Wie viel vom Weltfaktor die Budgetplanung vorab einrechnet (Spiel: Ausblick über 5 Saisons sichtbar, 1 = voll, 0 = gar nicht). */
+  ausblick: number;
+  /** Anteil Sponsor an den Einnahmen der Auslandsklubs (Rest Fans/Marketing); bei unseren Ligen aus dem Topf bestimmt. */
+  sponsorAnteilAusland: number;
+  /** Vorschlag „Angriff“: ehrgeizige Vorstände geben Kasse über der Reserve als Gehalts- und Transferbudget frei (null = aus). */
+  angriff: null | { ab: number; anteil: number; schwelle: number; sonst: number };
+  /** Elastizität von Fans und Marketing gegenüber dem Weltfaktor (Spiel: Marketing 0,8, Tickets 0,6, im Mittel etwa 0,7; Sponsor immer 1). */
+  fansElast: number;
+  /** Mitte des Börsen-Faktors (Vorschlag: so, dass der Mittelwert etwa 1,03 wie im Spiel liegt). */
+  boerseMitte: number;
+  /** Je Saison den Stand jedes Klubs mitgeben (für Auswertungen je Klub, kostet Speicher). */
+  klubDaten: boolean;
+};
+
+export const STANDARD: Parameter = {
+  seed: 1,
+  saisons: 30,
+  preis: "abloese",
+  handgeld: "staffel",
+  apron: "oly",
+  poolErloes: 0,
+  poolAbfindung: ABFINDUNG_FAKTOR,
+  vertragsendeErloes: "null",
+  alter: true,
+  einsatz: true,
+  wiedergeburt: true,
+  start: "abbild",
+  entwicklung: "neu7",
+  wbStart: [0.55, 0.17],
+  thermostatMax: null,
+  wbPotZug: 0.1,
+  wbPotStreu: 15,
+  trainingMittel: 1.0,
+  trainingZiel: 0,
+  geldkraft: { OLY: 1, AUR: 1.45, SOL: 1.22, BRU: 0.86, VES: 0.68 },
+  grundwert: 110,
+  liga2: { AUR: 0.65, SOL: 0.72, BRU: 0.85, VES: 0.88 },
+  olyEinnahmen: [84, 68],
+  sponsor: { satz: 1, mf: [25, 21], bremse: 0.06 },
+  gehaltsbudgetOly: [0.72, 0.12],
+  gehaltsbudgetAusland: [0.72, 0.12],
+  lohnIndexStart: 0.8,
+  poolBand: [380, 520],
+  indexSchritt: 0.03,
+  verwaltung: 0.02,
+  handgeldJeBieter: 0.25,
+  handgeldStaffel: [[20, 0.05], [40, 0.15], [75, 0.3], [9999, 0.5]],
+  handgeldKaufAb: 40,
+  handgeldKaufAnteil: 0.1,
+  rundenMitte: 8,
+  rundenEnde: 12,
+  einzelBieter: 0.25,
+  mehrBieter: 0.1,
+  verlaengerungKern: 0.88,
+  verlaengerungRest: 0.5,
+  abfindung: [0.25, 1.0],
+  kreditGrenze: 0.5,
+  bankZins: 0.1,
+  investorNach: 3,
+  ausbau: 0.3,
+  kernAufschlag: 1.2,
+  starAufschlag: 1.45,
+  unverkaeuflich: 1,
+  willWeg: 0.03,
+  upgradeLust: 0.8,
+  sichtListe: 30,
+  sichtFremd: 15,
+  heimAnteil: 0.5,
+  reichweite: { liga: 1.0, kontinent: 0.8, welt: 0.3 },
+  marktlage: 0.12,
+  freiAufschlag: 0.3,
+  freiAbbau: 0.1,
+  reichBonus: 0.15,
+  kostenGewicht: [0.35, 0.8],
+  entwicklungRauschen: 0.1,
+  weltfaktor: "spiel",
+  ausblick: 1,
+  sponsorAnteilAusland: 0.8,
+  angriff: null,
+  klubDaten: false,
+  fansElast: 0.7,
+  boerseMitte: 1.055,
+};
+
+// ── Kleinkram ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const hash01 = (a: number, b: number) => {
+  let h = Math.imul(a + 1, 2654435761) ^ Math.imul(b + 7, 40503);
+  h ^= h >>> 13;
+  h = Math.imul(h, 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+};
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+const summe = <T>(a: readonly T[], f: (x: T) => number) => a.reduce((s, x) => s + f(x), 0);
+export const gini = (werte: number[]): number => {
+  const w = werte.map((x) => Math.max(0, x)).sort((a, b) => a - b);
+  const n = w.length;
+  const s = summe(w, (x) => x);
+  if (n === 0 || s <= 0) return 0;
+  let g = 0;
+  w.forEach((x, i) => (g += (2 * (i + 1) - n - 1) * x));
+  return g / (n * s);
+};
+const median = (w: number[]) => {
+  if (!w.length) return 0;
+  const s = [...w].sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)]!;
+};
+
+// ── Daten ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+type Roh = { id: string; rating: number; marketValue: number; salaryDemand: number; potential: number | null };
+export function ladeSpielerliste(wurzel = process.cwd()): Roh[] {
+  const l = JSON.parse(fs.readFileSync(path.join(wurzel, "data/generated/oly-player-stats.json"), "utf8")) as Roh[];
+  return l.map((p) => ({ id: p.id, rating: p.rating, marketValue: p.marketValue, salaryDemand: p.salaryDemand, potential: p.potential ?? null }));
+}
+
+/** Abstand der Spielerlisten-Stärke („rating“, Mittel 42) zum Gesamtwert im Spiel (Mittel 59, Median beider Verteilungen am Abbild 20.12.: 16,4). Potenzial und Obergrenze 95 stehen im Spiel auf der Gesamtwert-Skala. */
+export const RATING_ZU_GESAMTWERT = 16.4;
+
+type StartZeile = { alter: number; entw: string; verlauf: string; abbauStart: number; tempo: number; karriereEnde: number; luecke: number };
+/** Start-Abbild (Alter, Lebenslauf, Lücke zum Potenzial je Spieler) aus `data/generated/generationen-start.json`; `null`, wenn die Datei fehlt. */
+export function ladeStartAbbild(wurzel = process.cwd()): Map<string, StartZeile> | null {
+  const datei = path.join(wurzel, "data/generated/generationen-start.json");
+  if (!fs.existsSync(datei)) return null;
+  const j = JSON.parse(fs.readFileSync(datei, "utf8")) as { zeilen: Array<[string, number, string, string, number, number, number, number]> };
+  return new Map(j.zeilen.map(([id, alter, entw, verlauf, abbauStart, tempo, karriereEnde, luecke]) => [id, { alter, entw, verlauf, abbauStart, tempo, karriereEnde, luecke }] as const));
+}
+
+type Entwicklung = "wunder" | "blitz" | "schnell" | "normal" | "spaet" | "langsam" | string;
+type Spieler = {
+  i: number;
+  id: string;
+  rating: number;
+  pot: number;
+  alter: number;
+  entw: Entwicklung;
+  verlauf: string;
+  abbauStart: number;
+  tempo: number;
+  karriereEnde: number;
+  mw: number;
+  sal: number;
+  klub: Klub | null;
+  lohn: number;
+  rest: number;
+  weg: boolean;
+  liste: 0 | 1 | 2;
+  warte: number;
+  geht: boolean | undefined;
+  neuling: boolean;
+};
+type Kredit = { geber: Klub | null; rest: number; zins: number; laufzeit: number };
+type Klub = {
+  i: number;
+  liga: string;
+  kont: Kontinent;
+  stufe: 1 | 2;
+  oly: boolean;
+  gk: number;
+  ruf: number;
+  wille: number;
+  kasse: number;
+  kader: Spieler[];
+  kredite: Kredit[];
+  sanierung: boolean;
+  sanJahre: number;
+  cc: boolean;
+  spons?: number;
+  tb: number;
+  kaufte: boolean;
+  /** Saisons mit neuem Kredit über den ganzen Lauf. */
+  kSais: number;
+  /** Gehalts-Zusatz aus „Angriff“ dieser Saison (Jahresbetrag). */
+  angr: number;
+};
+
+export type LigaZeile = {
+  liga: string;
+  einnahmen: number;
+  gehaltsquote: number;
+  kasse: number;
+  kasseMedian: number;
+  kasseMin: number;
+  kasseMax: number;
+  kasseGini: number;
+  schuld: number;
+  imMinus: number;
+  sanierung: number;
+  notkredite: number;
+  investorRettungen: number;
+  kader: number;
+  kaderMin: number;
+  kaderMax: number;
+  kaderMw: number;
+  top6: number;
+  alter: number;
+  gehalt: number;
+  top100: number;
+  sterne: number;
+  zugaenge: number;
+  kaeufe: number;
+  abloeseZuMw: number | null;
+  handgeld: number;
+  abfindung: number;
+  zinsen: number;
+  apronAbgabe: number;
+  geldAusNichts: number;
+  transferBudget: number;
+  kannStammspieler: number;
+  /** Klubs mit mindestens einem offenen Kredit am Saisonende. */
+  klubsMitKredit: number;
+  /** Geld in den Ausbau (Senke) je Team. */
+  ausbau: number;
+  /** Kasse ÷ Einnahmen der Liga (Wächter: Meldung über 1,2). */
+  kasseZuEinnahmen: number;
+  /** Zusatzbudget durch „Angriff“ je Team. */
+  angriffGeld: number;
+};
+
+export type WeltZeile = {
+  saison: number;
+  kasseSumme: number;
+  kasseGini: number;
+  mwMittel: number;
+  ratingMittel: number;
+  /** Mittlerer Marktwert der 100 teuersten Spieler. */
+  top100Mw: number;
+  mwInflation: number;
+  mwInflationGesamt: number;
+  gehaltMittel: number;
+  gehaltInflation: number;
+  gehaltInflationGesamt: number;
+  forderungMittel: number;
+  lohnIndex: number;
+  einnahmenSumme: number;
+  pleiten: number;
+  notkredite: number;
+  imMinus: number;
+  sanierung: number;
+  wechsel: { gesamt: number; unterKlubs: number; ausPool: number; anPool: number };
+  abloeseZuMw: number | null;
+  anteilUnter09: number;
+  anteilUeber11: number;
+  bietgefecht: number;
+  verlaengert: number;
+  ausgelaufen: number;
+  verlaengerungsquote: number;
+  aufloesungen: number;
+  laufzeitNeu: number;
+  laufzeitRest: number;
+  laufzeitVerteilung: number[];
+  kaderMittel: number;
+  kaderMin: number;
+  kaderMax: number;
+  top100JeKontinent: Record<Kontinent, number>;
+  top100Gini: number;
+  top100Klubs: number;
+  pool: number;
+  poolMw40: number;
+  rentner: number;
+  /** Geld, das ohne Geber in Kassen kam (Pool-Verkauf, Vertragsende-Erlös). Konzept: 0. */
+  geldAusNichts: number;
+  /** Spieler mit laufendem Vertrag, die an den freien Pool gingen: Rückfederung, Notverkauf, Ersetzen. */
+  poolAbgaben: { rueckfederung: number; notverkauf: number; ersetzt: number };
+  alterMittel: number;
+  alterTop100: number;
+  /** Entwicklung (Diagnose): Rating der Top-100 nach Marktwert, der 10 besten Spieler, Mittel des Potenzials aller, Alter aller, Reife (Rating ÷ Potenzial) nach Altersband 18–20, 21–23, 24–26, 27–29, 30+, Anteil der 18–23-Jährigen mit Reife ≥ 0,95, Rating der Jungen (18–23) mit Potenzial ≥ 70. */
+  entw: { ratingTop100: number; ratingTop10: number; potMittel: number; alterAlle: number; reife: number[]; reifeBand: number[]; frueh95: number; jungTalent: number; schub40: number; schub55: number; schubMax: number; talentAnzahl: number; teamNetto: number; thermostat: number; ohneThermostat: number; potTop100: number; potSd: number; ratingKader: number };
+  /** Weltfaktor dieser Saison (Sponsor, Fans, Marketing). */
+  weltFaktor: number;
+  klubs?: Array<{ i: number; liga: string; kasse: number; einn: number; lohn: number; kader: number; kSais: number; schuld: number; wille: number; ruf: number; cc: boolean }>;
+  /** Buchungen der Welt in dieser Saison (Summe 200 Klubs): Einnahmen, Gehälter, Verwaltung, Handgeld, Abfindung, Bankzins, Ausbau, Änderung der Weltkasse. */
+  buchung: { einnBasis: number; einn: number; lohn: number; verw: number; hand: number; abf: number; bankzins: number; ausbau: number; kasseDelta: number };
+  /** Klubs, die in dieser Saison einen Kredit aufnahmen, und Klubs mit offenem Kredit am Ende. */
+  kreditNeu: number;
+  klubsMitKredit: number;
+  schuldSumme: number;
+  /** Anteil der Klubs mit Kasse über 1,5 × Einnahmen am Saisonende (Horter). */
+  horter: number;
+  /** Σ(Kasse neu) − Σ(Kasse alt) − Σ(Buchungen): muss 0 sein. */
+  rest: number;
+  ligen: Record<string, LigaZeile>;
+};
+
+export type Ergebnis = { parameter: Parameter; zeilen: WeltZeile[]; sekunden: number };
+
+const KONTINENTE: Kontinent[] = ["OLY", "AUR", "SOL", "BRU", "VES"];
+const LIGEN = KONTINENTE.flatMap((k) => [1, 2].map((s) => ({ id: `${k}-${s}`, kont: k, stufe: s as 1 | 2 })));
+
+// ── Der Lauf ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] = ladeSpielerliste()): Ergebnis {
+  const t0 = Date.now();
+  const P: Parameter = { ...STANDARD, ...eingabe };
+  const R = rng(P.seed);
+  const norm = () => {
+    let u = 0;
+    for (let i = 0; i < 6; i++) u += R();
+    return (u - 3) / 0.7071;
+  };
+
+  // Kurve Rating → Marktwert und Gehaltsforderung (monoton aus der echten Liste; darüber leicht weiter).
+  const sortR = roh.map((p) => p.rating).sort((a, b) => a - b);
+  const sortM = roh.map((p) => p.marketValue).sort((a, b) => a - b);
+  const sortS = roh.map((p) => p.salaryDemand).sort((a, b) => a - b);
+  const n0 = roh.length;
+  const kurve = (rating: number, ziel: number[]) => {
+    if (rating <= sortR[0]!) return ziel[0]!;
+    if (rating >= sortR[n0 - 1]!) return ziel[n0 - 1]! * Math.exp(0.06 * (rating - sortR[n0 - 1]!));
+    let lo = 0;
+    let hi = n0 - 1;
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1;
+      if (sortR[m]! <= rating) lo = m;
+      else hi = m;
+    }
+    const f = (rating - sortR[lo]!) / Math.max(1e-9, sortR[hi]! - sortR[lo]!);
+    return ziel[lo]! + f * (ziel[hi]! - ziel[lo]!);
+  };
+
+  // Lebenslauf (echt) für alle Spieler. Start "abbild": Alter, Lebenslauf und Lücke zum Potenzial aus dem echten Spielstand (data/generated/generationen-start.json);
+  // "liste": aus der Spielerliste erzeugt (alte Fassung, Lücke überall etwa 4).
+  const abbild = P.start === "abbild" ? ladeStartAbbild() : null;
+  const leben = erzeugeLebenslaeufe({ saveId: `bench-${P.seed}`, saisonNummer: 1, spieler: roh.map((p) => ({ playerId: p.id, rating: p.rating, potenzial: p.potential })) });
+  const lebenVon = new Map(leben.map((l) => [l.playerId, l]));
+  const spieler: Spieler[] = roh.map((p, i) => {
+    const a = abbild?.get(p.id);
+    if (a) {
+      return {
+        i, id: p.id, rating: p.rating, pot: p.rating + a.luecke, alter: a.alter, entw: a.entw, verlauf: a.verlauf,
+        abbauStart: a.abbauStart, tempo: a.tempo, karriereEnde: a.karriereEnde, mw: p.marketValue, sal: p.salaryDemand,
+        klub: null, lohn: 0, rest: 0, weg: false, liste: 0, warte: 9, geht: undefined, neuling: false,
+      };
+    }
+    const l = lebenVon.get(p.id)!;
+    return {
+      i, id: p.id, rating: p.rating, pot: p.potential ?? p.rating + 10, alter: l.alterBasis, entw: l.entwicklung, verlauf: l.verlauf,
+      abbauStart: l.abbauStart, tempo: l.abbauTempo, karriereEnde: l.karriereEnde, mw: p.marketValue, sal: p.salaryDemand,
+      klub: null, lohn: 0, rest: 0, weg: false, liste: 0, warte: 9, geht: undefined, neuling: false,
+    };
+  });
+  const setzePreise = () => {
+    for (const p of spieler) {
+      p.mw = kurve(p.rating, sortM);
+      p.sal = kurve(p.rating, sortS);
+    }
+  };
+  setzePreise();
+  const mw0 = summe(spieler, (p) => p.mw) / spieler.length;
+
+  // Klubs: 5 Kontinente × 2 Ligen × 20. Unsere Teams: Liga und Ruf aus der echten Tabelle.
+  const klubs: Klub[] = [];
+  const tabelle = (l: "liga1" | "liga2") => LIGA_40_TABELLE.filter((z) => z.liga === l).sort((a, b) => b.startkasse - a.startkasse);
+  for (const L of LIGEN) {
+    const olyReihe = L.kont === "OLY" ? tabelle(L.stufe === 1 ? "liga1" : "liga2") : [];
+    for (let n = 0; n < 20; n++) {
+      const rang = olyReihe.length ? n : n;
+      const ruf = clamp(90 - rang * 3.5 + norm() * (L.kont === "OLY" ? 2 : 5), 15, 98);
+      klubs.push({ i: klubs.length, liga: L.id, kont: L.kont, stufe: L.stufe, oly: L.kont === "OLY", gk: P.geldkraft[L.kont], ruf, wille: R(), kasse: 0, kader: [], kredite: [], sanierung: false, sanJahre: 0, cc: false, tb: 0, kaufte: false, kSais: 0, angr: 0 });
+    }
+  }
+  klubs.filter((c) => c.liga === "OLY-2")[3]!.cc = true; // Cash Creators
+
+  // Weltfaktor je Saison (eigener Zufallsstrom, damit alle anderen Läufe unverändert bleiben).
+  const fRng = rng(P.seed * 7919 + 13);
+  const fNorm = () => {
+    let u = 0;
+    for (let i = 0; i < 6; i++) u += fRng();
+    return (u - 3) / 0.7071;
+  };
+  const weltFaktoren: number[] = [];
+  {
+    const liste = /^[0-9.,\s]+$/.test(P.weltfaktor) && P.weltfaktor.includes(",") ? P.weltfaktor.split(",").map(Number) : null;
+    let vorher = P.boerseMitte;
+    for (let s0 = 0; s0 < P.saisons + 2; s0++) {
+      let f = 1;
+      if (liste) f = liste[s0] ?? 1;
+      else if (P.weltfaktor === "spiel") f = 0.82 + 0.42 * fRng();
+      else if (P.weltfaktor === "boerse") {
+        f = P.boerseMitte + 0.55 * (vorher - P.boerseMitte) + 0.09 * fNorm();
+        if (fRng() < 0.12) f -= 0.12 + 0.13 * fRng();
+        f = clamp(f, 0.62, 1.4);
+        vorher = f;
+      }
+      weltFaktoren.push(Math.round(f * 100) / 100);
+    }
+  }
+  let weltF = 1;
+  let kreditNeu = 0;
+  // Elastizität: Sponsor 1, Fans/Marketing 0,7 (Spiel: Sponsor 1, Marketing 0,8, Tickets 0,6).
+  const mitF = (f: number, anteilSponsor: number) => anteilSponsor * f + (1 - anteilSponsor) * Math.pow(f, P.fansElast);
+  const einnMit = (c: Klub, f: number): number => {
+    if (c.oly) {
+      const ruf = 0.8 + (0.4 * c.ruf) / 100;
+      if (P.sponsor && c.spons !== undefined) return c.spons * f + P.sponsor.mf[c.stufe - 1]! * ruf * Math.pow(f, P.fansElast);
+      return P.olyEinnahmen[c.stufe - 1]! * ruf * mitF(f, 0.8);
+    }
+    const l2 = c.stufe === 2 ? P.liga2[c.kont as "AUR" | "SOL" | "BRU" | "VES"] : 1;
+    return P.grundwert * c.gk * (0.7 + (0.6 * c.ruf) / 100) * l2 * mitF(f, P.sponsorAnteilAusland);
+  };
+  const einn = (c: Klub): number => einnMit(c, weltF);
+  const einnBasis = (c: Klub): number => einnMit(c, 1);
+  const einnPlan = (c: Klub): number => einnMit(c, 1 + P.ausblick * (weltF - 1));
+
+  let lohnIndex = P.lohnIndexStart;
+  const lohnBei = (p: Spieler, _c: Klub) => p.sal * lohnIndex * (p.klub ? 1 : 1 + Math.max(0, P.freiAufschlag - P.freiAbbau * p.warte));
+  const lohnSumme = (c: Klub) => summe(c.kader, (p) => p.lohn);
+  const finanzwert = (c: Klub) => (c.cc ? 10 : clamp(5 + 4 * Math.log2(einnBasis(c) / 76) + (c.wille - 0.5) * 2, 1, 10));
+  const ruecklage = (c: Klub) => (0.05 + (0.2 * (finanzwert(c) - 1)) / 9) * lohnSumme(c);
+  const wb = (c: Klub) => {
+    const [mn, sp] = c.oly ? P.gehaltsbudgetOly : P.gehaltsbudgetAusland;
+    return (mn + sp * c.wille) * einnPlan(c) * (c.sanierung ? 0.9 : 1) + c.angr;
+  };
+  const ziel = (c: Klub) => clamp(Math.round(12 + 2 * c.wille + (c.stufe === 1 ? 1 : 0) + (c.kasse > 2 * ruecklage(c) ? 1 : 0)), 11, 16);
+  const schuld = (c: Klub) => summe(c.kredite, (k) => k.rest);
+  const fit = (c: Klub, p: Spieler) => 0.85 + 0.35 * hash01(c.i, p.i);
+  const top6 = (c: Klub) => [...c.kader].sort((a, b) => b.mw - a.mw).slice(0, 6);
+  const laufzeit = (c: Klub) => {
+    const x = R();
+    return x < 0.15 ? 1 : x < 0.45 ? 2 : x < 0.75 ? 3 : c.oly && x > 0.92 ? 5 : 4;
+  };
+  const frei = () => spieler.filter((p) => !p.klub);
+
+  // Kontobuch (Σ aller Buchungen einer Saison)
+  type Buch = { einn: number; lohn: number; verw: number; hand: number; abf: number; bankzins: number; bankEin: number; bankAus: number; ausbau: number; investor: number; abl: number; teamzins: number; nichts: number };
+  let buch!: Buch;
+  const neuesBuch = (): Buch => ({ einn: 0, lohn: 0, verw: 0, hand: 0, abf: 0, bankzins: 0, bankEin: 0, bankAus: 0, ausbau: 0, investor: 0, abl: 0, teamzins: 0, nichts: 0 });
+  type LB = { einn: number; lohn: number; ablRein: number; ablRaus: number; hand: number; abf: number; zins: number; tb: number; kann: number; kaeufe: number; zug: number; apron: number; preisSumme: number; preisMw: number; notkredite: number; investor: number; nichts: number; ausbau: number; angr: number };
+  let lb!: Record<string, LB>;
+  const jeLiga = (): Record<string, LB> => Object.fromEntries(LIGEN.map((l) => [l.id, { einn: 0, lohn: 0, ablRein: 0, ablRaus: 0, hand: 0, abf: 0, zins: 0, tb: 0, kann: 0, kaeufe: 0, zug: 0, apron: 0, preisSumme: 0, preisMw: 0, notkredite: 0, investor: 0, nichts: 0, ausbau: 0, angr: 0 }]));
+  type T = { gesamt: number; unterKlubs: number; ausPool: number; anPool: number; gebote: number; preisSumme: number; preisMw: number; preisN: number; unter09: number; ueber11: number; mehrBieter: number; verl: number; ende: number; aufl: number; laufN: number; laufSumme: number; laufHist: number[]; rentner: number; verlKern: number; verlKernEntscheidet: number; rueck: number; notv: number; ersetzt: number };
+  let Tz!: T;
+  const neuT = (): T => ({ gesamt: 0, unterKlubs: 0, ausPool: 0, anPool: 0, gebote: 0, preisSumme: 0, preisMw: 0, preisN: 0, unter09: 0, ueber11: 0, mehrBieter: 0, verl: 0, ende: 0, aufl: 0, laufN: 0, laufSumme: 0, laufHist: [0, 0, 0, 0, 0, 0], rentner: 0, verlKern: 0, verlKernEntscheidet: 0, rueck: 0, notv: 0, ersetzt: 0 });
+
+  const neuerVertrag = (p: Spieler, c: Klub) => {
+    const l = laufzeit(c);
+    Tz.laufN++;
+    Tz.laufSumme += l;
+    Tz.laufHist[l]!++;
+    return l;
+  };
+  const verpflichte = (p: Spieler, c: Klub) => {
+    p.geht = undefined;
+    p.lohn = lohnBei(p, c);
+    p.klub = c;
+    p.rest = neuerVertrag(p, c);
+    p.weg = false;
+    p.liste = 0;
+    c.kader.push(p);
+  };
+  const entlasse = (p: Spieler) => {
+    const c = p.klub!;
+    c.kader.splice(c.kader.indexOf(p), 1);
+    p.klub = null;
+    p.lohn = 0;
+    p.rest = 0;
+    p.liste = 0;
+    p.weg = false;
+    p.warte = 0;
+  };
+
+  // Abgabe an den freien Pool: Standard (W1) Abfindung, Rückweg `poolErloes` > 0 = Anteil am Marktwert (alt: 0,36, Geld aus dem Nichts).
+  const poolVerkauf = (p: Spieler, art: "rueck" | "notv" | "ersetzt") => {
+    const c = p.klub!;
+    if (P.poolErloes > 0) {
+      // Rückweg `OLY_GELD_KREISLAUF=alt`: Anteil am Marktwert aus dem Nichts.
+      const erloes = P.poolErloes * p.mw;
+      c.kasse += erloes;
+      buch.nichts += erloes;
+      lb[c.liga]!.nichts += erloes;
+    } else {
+      // Standard (W1): nichts kommt herein, der Klub zahlt Abfindung (Senke, kein Gegenüber).
+      const abf = P.poolAbfindung * p.lohn * Math.max(0.5, p.rest);
+      c.kasse -= abf;
+      buch.abf += abf;
+      lb[c.liga]!.abf += abf;
+    }
+    Tz[art]++;
+    Tz.anPool++;
+    entlasse(p);
+  };
+
+  // Handgeld: heute (echtes Modul) oder Staffel (Konzept).
+  let mwSortiert: number[] = [];
+  const perzentil = (mw: number) => {
+    let lo = 0;
+    let hi = mwSortiert.length;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (mwSortiert[m]! < mw) lo = m + 1;
+      else hi = m;
+    }
+    return lo / Math.max(1, mwSortiert.length);
+  };
+  const handgeldFrei = (p: Spieler, c: Klub, bieter: number) => {
+    const lohn = lohnBei(p, c);
+    if (P.handgeld === "heute") return berechneHandgeld({ perzentil: perzentil(p.mw), jahresgehalt: lohn, laufzeit: 3 }).betrag;
+    const satz = P.handgeldStaffel.find((s) => p.mw < s[0])![1];
+    return Math.min(1, satz + P.handgeldJeBieter * Math.max(0, bieter - 1)) * lohn;
+  };
+  const handgeldKauf = (p: Spieler, c: Klub) => {
+    const lohn = lohnBei(p, c);
+    if (P.handgeld === "heute") return berechneHandgeld({ perzentil: perzentil(p.mw), jahresgehalt: lohn, laufzeit: 3 }).betrag;
+    return p.mw >= P.handgeldKaufAb ? P.handgeldKaufAnteil * lohn : 0;
+  };
+
+  // Erstverteilung (wie Fable-Modell): unsere Teams Draft-Niveau, Ausland nach Einnahmen.
+  const pool0 = [...spieler].sort((a, b) => b.mw - a.mw);
+  for (const c of klubs.filter((k) => k.oly)) {
+    const n = 12 + Math.floor(R() * 4);
+    let budget = 0.96 * einn(c);
+    for (let s = 0; s < n; s++) {
+      const kand = pool0.filter((p) => !p.klub && p.mw < 70 && lohnBei(p, c) <= (budget / (n - s)) * 1.7);
+      if (!kand.length) break;
+      const p = kand[Math.floor(R() * Math.min(kand.length, 500))]!;
+      Tz = Tz ?? neuT();
+      verpflichte(p, c);
+      budget -= p.lohn;
+    }
+    c.kasse = 62;
+  }
+  const aus = klubs.filter((k) => !k.oly).sort((a, b) => einn(b) - einn(a));
+  const zielStart = new Map(aus.map((c) => [c, 12 + Math.round(2 * c.wille) + (c.stufe === 1 ? 1 : 0)]));
+  for (let runde = 0; runde < 16; runde++)
+    for (const c of aus) {
+      if (c.kader.length >= zielStart.get(c)!) continue;
+      const offen = zielStart.get(c)! - c.kader.length;
+      const rest = 0.88 * einn(c) - lohnSumme(c);
+      const grenze = rest - (offen - 1) * 1.6;
+      const p = pool0.find((q) => !q.klub && lohnBei(q, c) <= Math.max(grenze, 0) && (runde > 5 || R() < 0.75));
+      if (p) verpflichte(p, c);
+    }
+  for (const c of aus) c.kasse = 0.25 * lohnSumme(c) + 0.25 * einn(c);
+
+  const halbjahr = () => {
+    for (const c of klubs) {
+      const e = einn(c) / 2;
+      const l = lohnSumme(c) / 2;
+      const v = P.verwaltung * e;
+      c.kasse += e - l - v;
+      buch.einn += e;
+      buch.lohn += l;
+      buch.verw += v;
+      lb[c.liga]!.einn += e;
+      lb[c.liga]!.lohn += l;
+    }
+  };
+
+  const band = (mw: number) => (mw < 20 ? 0 : mw < 35 ? 1 : mw < 50 ? 2 : mw < 75 ? 3 : 4);
+  let lage = [1, 1, 1, 1, 1];
+
+  // Bracket-Rang je Spieler (für verkaufsfaktorFuerRang): Platz nach Marktwert innerhalb des Brackets, weltweit.
+  const bracketRang = new Map<Spieler, { rang: number; groesse: number; bracket: number }>();
+  const baueBrackets = () => {
+    bracketRang.clear();
+    const gruppen = new Map<number, Spieler[]>();
+    for (const p of spieler) {
+      const b = getTransfermarktBracket(p.mw);
+      if (!gruppen.has(b)) gruppen.set(b, []);
+      gruppen.get(b)!.push(p);
+    }
+    for (const [b, l] of gruppen) {
+      l.sort((a, c) => c.mw - a.mw);
+      l.forEach((p, i) => bracketRang.set(p, { rang: i, groesse: l.length, bracket: b }));
+    }
+  };
+
+  type Fenster = "mitte" | "ende";
+  let fensterArt: Fenster = "mitte";
+  const reservation = (p: Spieler, k: Klub | null): number => {
+    const c = p.klub!;
+    const t6 = top6(c);
+    const idx = t6.indexOf(p);
+    if (P.preis === "konzept") {
+      let s: number;
+      if (p.liste === 2) s = 0.65;
+      else if (p.liste === 1) s = 0.8;
+      else if (p.weg) s = 0.78;
+      else if (idx > -1 && idx < P.unverkaeuflich) s = 1.6;
+      else if (idx > -1) s = 1.35;
+      else s = 1.1;
+      if (p.rest <= 1) s *= 0.8;
+      if (c.kasse > 2 * ruecklage(c) && p.liste === 0) s += 0.05;
+      if (k && k.gk > c.gk) s *= 1 + Math.min(0.15, 0.08 * Math.log2(k.gk / c.gk));
+      if (p.liste !== 2) s *= lage[band(p.mw)]!;
+      return s * p.mw;
+    }
+    const br = bracketRang.get(p)!;
+    const sf = verkaufsfaktorFuerRang(br.bracket, br.rang, br.groesse).saleFactor;
+    const druck = p.liste === 2 ? 1 : p.liste === 1 ? 0.7 : 0;
+    const restSaisons = fensterArt === "mitte" ? Math.max(0.1, p.rest - 0.5) : p.rest;
+    let s = abloeseKern({ marktwert: p.mw, bracketFaktor: sf, restSaisons, jahresgehalt: p.lohn, nachfrage: lage[band(p.mw)]!, wechselwunsch: p.weg, abgabedruck: druck }).richtpreis;
+    if (p.liste === 0 && !p.weg) {
+      if (idx > -1 && idx < P.unverkaeuflich) s *= P.starAufschlag;
+      else if (idx > -1) s *= P.kernAufschlag;
+    }
+    if (k && k.gk > c.gk && p.liste === 0) s *= 1 + Math.min(0.15, 0.08 * Math.log2(k.gk / c.gk));
+    return s;
+  };
+  const sichtbar = (k: Klub, p: Spieler, salz: number) => {
+    const c = p.klub!;
+    const w = c.liga === k.liga ? P.reichweite.liga : c.kont === k.kont ? P.reichweite.kontinent : P.reichweite.welt;
+    return hash01(k.i * 31 + salz, p.i) < w;
+  };
+  let fensterZaehler = 0;
+
+  const fenster = (runden: number, art: Fenster) => {
+    fensterArt = art;
+    fensterZaehler++;
+    baueBrackets();
+    for (const p of spieler) if (!p.klub) p.warte++;
+    for (const c of klubs) {
+      const z = ziel(c);
+      const nachWert = [...c.kader].sort((a, b) => b.mw - a.mw);
+      nachWert.forEach((p, r) => {
+        p.liste = 0;
+        if (r >= z) p.liste = 1;
+        if (p.rest <= 1) {
+          if (p.geht === undefined) p.geht = R() >= (r < 8 ? P.verlaengerungKern : P.verlaengerungRest);
+          if (p.geht) p.liste = 1;
+        }
+      });
+      for (const p of c.kader) if (R() < P.willWeg) p.weg = true;
+      const not = c.kasse < 0 || lohnSumme(c) > 0.97 * einn(c) || c.sanierung;
+      if (not) {
+        const teuer = [...c.kader].sort((a, b) => b.lohn - a.lohn);
+        let ueber = lohnSumme(c) - 0.9 * einn(c) + Math.max(0, -c.kasse) * 0.5;
+        for (const p of teuer) {
+          if (ueber <= 0 || c.kader.length <= 10) break;
+          p.liste = 2;
+          ueber -= p.lohn;
+        }
+      }
+      c.tb = c.sanierung ? 0 : Math.max(0, c.kasse - ruecklage(c)) * (0.5 + 0.4 * c.wille);
+      if (runden === P.rundenEnde) {
+        lb[c.liga]!.tb += c.tb;
+        if (c.tb >= (top6(c)[5]?.mw ?? 0)) lb[c.liga]!.kann++;
+      }
+    }
+    for (let r = 0; r < runden; r++) {
+      const freie = frei().sort((a, b) => b.mw - a.mw);
+      const gelistet = spieler.filter((p) => p.klub && (p.liste > 0 || p.weg));
+      const gelistetKont: Record<string, Spieler[]> = {};
+      for (const p of gelistet) (gelistetKont[p.klub!.kont] ||= []).push(p);
+      type Gebot = { p: Spieler; V: number; k: Klub; tausch: Spieler | null; erloes: number };
+      const gebote = new Map<Spieler, Gebot[]>();
+      const nachfrage = [0, 0, 0, 0, 0];
+      const angebot = [0, 0, 0, 0, 0];
+      for (const p of freie) angebot[band(p.mw)]!++;
+      for (const p of gelistet) angebot[band(p.mw)]!++;
+      for (const k of klubs) {
+        if (k.sanierung && k.kader.length >= 10) continue;
+        const n = k.kader.length;
+        const z = ziel(k);
+        if (n >= 16) continue;
+        const arten: Array<"luecke" | "upg"> = [];
+        if (n < z) arten.push("luecke");
+        if (n >= Math.min(z, 13) && R() < P.upgradeLust) arten.push("upg");
+        const schonGeboten = new Set<Spieler>();
+        for (const art of arten) {
+          const upg = art === "upg";
+          const sechs = top6(k);
+          const schwelle = upg ? (sechs[5]?.mw ?? 0) * 1.08 : 0;
+          const aufsteigend = upg && n > 10 ? [...k.kader].sort((a, b) => a.mw - b.mw) : [];
+          const lohnFrei = wb(k) - lohnSumme(k);
+          const tauschFuer = (p: Spieler) => aufsteigend.find((q) => q.mw < 0.95 * p.mw && q.lohn >= lohnBei(p, k) - lohnFrei) ?? null;
+          const passt = (p: Spieler) => p.mw > schwelle && !schonGeboten.has(p) && (lohnBei(p, k) <= lohnFrei || !!tauschFuer(p));
+          const kand: Spieler[] = [];
+          const fr: Spieler[] = [];
+          for (const p of freie) {
+            if (passt(p)) {
+              fr.push(p);
+              if (fr.length >= 30) break;
+            }
+          }
+          for (let v = 0; v < 6 && fr.length; v++) kand.push(fr.splice(Math.floor(R() * fr.length), 1)[0]!);
+          for (let v = 0; v < P.sichtListe && gelistet.length; v++) {
+            const heim = gelistetKont[k.kont];
+            const quelle = heim && heim.length && R() < P.heimAnteil ? heim : gelistet;
+            const p = quelle[Math.floor(R() * quelle.length)]!;
+            if (p.klub !== k && passt(p) && sichtbar(k, p, fensterZaehler)) kand.push(p);
+          }
+          for (let v = 0; v < P.sichtFremd; v++) {
+            const p = R() < P.heimAnteil
+              ? (() => {
+                  const c2 = klubs[Math.floor(k.i / 40) * 40 + Math.floor(R() * 40)]!;
+                  return c2.kader[Math.floor(R() * c2.kader.length)] ?? spieler[0]!;
+                })()
+              : spieler[Math.floor(R() * spieler.length)]!;
+            if (p.klub && p.klub !== k && p.liste === 0 && !p.weg && passt(p) && sichtbar(k, p, fensterZaehler)) kand.push(p);
+          }
+          let best: Gebot | null = null;
+          let bestS = 0;
+          for (const p of kand) {
+            const bonus = (upg ? 0.1 : 0.05) + P.reichBonus * clamp((k.kasse - 2 * ruecklage(k)) / einn(k), 0, 1);
+            const V = p.mw * (1 + bonus) * fit(k, p);
+            const tq = lohnBei(p, k) > lohnFrei ? tauschFuer(p) : null;
+            const erloes = tq ? 0.5 * tq.mw : 0;
+            let kosten: number;
+            if (!p.klub) kosten = handgeldFrei(p, k, 1);
+            else {
+              const S = reservation(p, k);
+              if (V < S) continue;
+              kosten = S + P.einzelBieter * (V - S) + handgeldKauf(p, k);
+              const alt = p.lohn;
+              const neu = lohnBei(p, k);
+              if (neu < alt * (p.liste || p.weg ? 0.6 : 0.95)) continue;
+            }
+            if (kosten > k.tb + erloes + (p.klub ? 0 : Math.max(0, k.kasse))) continue;
+            const s = V - kosten * (upg ? P.kostenGewicht[0] : P.kostenGewicht[1]);
+            if (s > bestS) {
+              bestS = s;
+              best = { p, V, k, tausch: tq, erloes };
+            }
+          }
+          if (best) {
+            schonGeboten.add(best.p);
+            if (!gebote.has(best.p)) gebote.set(best.p, []);
+            gebote.get(best.p)!.push(best);
+            Tz.gebote++;
+          }
+        }
+      }
+      for (const [p, liste] of gebote) nachfrage[band(p.mw)]! += liste.length;
+      if (P.marktlage) lage = lage.map((l, b) => clamp(0.6 * l + 0.4 * (1 + P.marktlage * Math.log2((nachfrage[b]! * 6 + 5) / (angebot[b]! + 5))), 0.8, 1.4));
+      for (const [p, liste] of gebote) {
+        if (!p.klub) {
+          // vertragslos: bester Arbeitgeber gewinnt, Handgeld steigt mit der Zahl der Bieter
+          liste.sort((a, b) => lohnBei(p, b.k) * (0.7 + (0.6 * b.k.ruf) / 100) - lohnBei(p, a.k) * (0.7 + (0.6 * a.k.ruf) / 100));
+          const k = liste[0]!.k;
+          if (k.kader.length >= 16) continue;
+          const hg = handgeldFrei(p, k, liste.length);
+          k.kasse -= hg;
+          k.tb = Math.max(0, k.tb - hg);
+          buch.hand += hg;
+          lb[k.liga]!.hand += hg;
+          lb[k.liga]!.zug++;
+          verpflichte(p, k);
+          { const t = liste[0]!.tausch; if (t) { if (!k.oly && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
+          Tz.gesamt++;
+          Tz.ausPool++;
+          continue;
+        }
+        liste.sort((a, b) => b.V - a.V);
+        const c = p.klub;
+        const k = liste[0]!.k;
+        const S = reservation(p, k);
+        if (k.kader.length >= 16) continue;
+        if (c.kader.length <= 10) continue;
+        let preis = liste.length === 1 ? S + P.einzelBieter * (liste[0]!.V - S) : Math.max(S, liste[1]!.V) + P.mehrBieter * (liste[0]!.V - Math.max(S, liste[1]!.V));
+        const hgK = handgeldKauf(p, k);
+        if (preis + hgK > k.tb + liste[0]!.erloes) {
+          if (S + hgK <= k.tb + liste[0]!.erloes) preis = k.tb + liste[0]!.erloes - hgK;
+          else continue;
+        }
+        k.kasse -= preis + hgK;
+        k.tb = Math.max(0, k.tb - preis - hgK);
+        c.kasse += preis;
+        c.tb += 0.7 * preis;
+        buch.abl += preis; // Σ Ablöse bleibt im System (Käufer −, Verkäufer +), nur zur Statistik
+        buch.hand += hgK;
+        lb[k.liga]!.hand += hgK;
+        lb[k.liga]!.kaeufe++;
+        lb[k.liga]!.zug++;
+        lb[k.liga]!.ablRaus += preis;
+        lb[c.liga]!.ablRein += preis;
+        lb[k.liga]!.preisSumme += preis;
+        lb[k.liga]!.preisMw += p.mw;
+        k.kaufte = true;
+        Tz.gesamt++;
+        Tz.unterKlubs++;
+        Tz.preisSumme += preis;
+        Tz.preisMw += p.mw;
+        Tz.preisN++;
+        if (preis < 0.9 * p.mw) Tz.unter09++;
+        if (preis > 1.1 * p.mw) Tz.ueber11++;
+        if (liste.length > 1) Tz.mehrBieter++;
+        entlasse(p);
+        p.warte = 9;
+        verpflichte(p, k);
+        { const t = liste[0]!.tausch; if (t) { if (!k.oly && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
+      }
+    }
+    // Pflichtkader 10 aus dem Pool
+    for (const c of klubs)
+      while (c.kader.length < 10) {
+        const f = frei().sort((a, b) => b.mw - a.mw);
+        const lf = Math.max(wb(c) - lohnSumme(c), 0) / (10 - c.kader.length);
+        const p = f.find((q) => lohnBei(q, c) <= lf) ?? f[f.length - 1];
+        if (!p) break;
+        const hg = handgeldFrei(p, c, 1);
+        c.kasse -= hg;
+        buch.hand += hg;
+        lb[c.liga]!.hand += hg;
+        lb[c.liga]!.zug++;
+        verpflichte(p, c);
+        Tz.gesamt++;
+        Tz.ausPool++;
+      }
+  };
+
+  // Entwicklung: Training (Schalter) + Entfaltung und Altersabbau (echt), dann Altern, Karriereende, Wiedergeburt.
+  const formZ = (z: number) => z * (1 + 0.55 * Math.max(0, Math.abs(z) - 1));
+  const normalA = () => Math.sqrt(-2 * Math.log(Math.max(1e-12, R()))) * Math.cos(2 * Math.PI * R());
+  const GRUND_ABBAU = 6;
+  const thermostatMax = P.thermostatMax ?? (P.entwicklung === "neu7" ? ENTWICKLUNGS_PARAMETER_NEU7 : ENTWICKLUNGS_PARAMETER_NEU6).ligaFaktorMax;
+  const trainingsSpreizung = (() => {
+    const r = rng(P.seed * 7 + 3);
+    const nn = 2600;
+    const z = Array.from({ length: nn }, () => formZ(Math.sqrt(-2 * Math.log(Math.max(1e-12, r()))) * Math.cos(2 * Math.PI * r())));
+    const k = Math.max(1, Math.round((nn * 10) / 439));
+    const top = [...z].sort((a, b) => b - a).slice(0, k);
+    return (12.5 - P.trainingMittel) / (summe(top, (x) => x) / top.length);
+  })();
+  let rentnerNeu = 0;
+  let teamNettoSaison = 0;
+  let thermoF = 1;
+  let ohneT = 0;
+  let schubJungN = 0;
+  let schubN = 0;
+  let schubGrossN = 0;
+  let schubMax = 0;
+  const entwickeln = (saison: number) => {
+    rentnerNeu = 0;
+    schubJungN = 0;
+    schubN = 0;
+    schubGrossN = 0;
+    schubMax = 0;
+    // Einsatzquote dieser Saison je Spieler im Team: nach Rang im Kader (Stärke) mit Streuung.
+    const quoteVon = new Map<Spieler, number>();
+    if (P.einsatz) {
+      for (const k of klubs) {
+        [...k.kader].sort((a, b) => b.rating - a.rating).forEach((q, rang) => {
+          const mittel = EINSATZ_QUOTE_NACH_RANG[Math.min(rang, EINSATZ_QUOTE_NACH_RANG.length - 1)]!;
+          quoteVon.set(q, clamp(mittel + 0.12 * normalA(), 0, 1));
+        });
+      }
+    }
+    const zeilen = spieler.map((p) => {
+      const imTeam = !!p.klub;
+      const base = imTeam ? P.trainingMittel + trainingsSpreizung * formZ(normalA()) : 0;
+      let wachstum = 0;
+      let abbau = 0;
+      if (P.alter) {
+        const luecke = Math.max(0, p.pot - p.rating);
+        wachstum = entfaltungSaisonNetto({ alter: p.alter, entwicklung: p.entw as never, verlauf: p.verlauf as never, luecke, potenzial: p.pot + RATING_ZU_GESAMTWERT, stufe: P.entwicklung });
+        const quote = quoteVon.get(p);
+        if (quote != null) wachstum *= einsatzFaktor(quote);
+        abbau = altersAbbauSaisonNetto({ alter: p.alter, abbauStart: p.abbauStart, karriereEnde: p.karriereEnde, tempo: p.tempo, gesamtwert: p.rating, streuung: altersAbbauStreuung(R()) });
+      } else {
+        wachstum = 0;
+      }
+      return { p, base, wachstum, abbau, imTeam };
+    });
+    const imTeam = zeilen.filter((z) => z.imTeam);
+    const nettoVorher = summe(imTeam, (z) => z.p.rating);
+    const ohne = summe(imTeam, (z) => z.base + z.wachstum - z.abbau) / Math.max(1, imTeam.length);
+    const f = clamp(1 + (ohne - P.trainingZiel) / GRUND_ABBAU, 0.6, thermostatMax);
+    thermoF = f;
+    ohneT = ohne;
+    for (const z of zeilen) {
+      const grundAbbau = z.imTeam ? GRUND_ABBAU * (f - 1) : 0;
+      let netto = z.base + z.wachstum - z.abbau - grundAbbau;
+      const unten = P.alter && z.abbau > 0 ? ALTERSABBAU_BODEN : -16;
+      if (P.alter && P.entwicklung === "neu7") {
+        // neu7: kein harter Deckel, weiche Bremse (gleiche Kurve wie im Spiel)
+        netto = Math.max(unten, netto > 0 ? bremseWeichNeu7(netto, z.p.alter) : netto);
+      } else {
+        const oben = P.alter ? DECKEL_NACH_ALTER(z.p.alter, P.entwicklung) : 20;
+        netto = Math.max(unten, Math.min(oben, netto));
+      }
+      if (z.p.alter <= 21) {
+        schubJungN += 1;
+        if (netto > 40) schubN += 1;
+        if (netto > 55) schubGrossN += 1;
+        schubMax = Math.max(schubMax, netto);
+      }
+      z.p.rating = clamp(z.p.rating + netto / NETTO_JE_GESAMTWERT + (P.alter ? 0 : normalA() * P.entwicklungRauschen), 15, 99);
+    }
+    teamNettoSaison = ((summe(imTeam, (z) => z.p.rating) - nettoVorher) * NETTO_JE_GESAMTWERT) / Math.max(1, imTeam.length);
+    // Altern, Karriereende
+    const rentner: Spieler[] = [];
+    for (const p of spieler) {
+      p.alter += 1;
+      if (P.alter && p.alter > p.karriereEnde) rentner.push(p);
+    }
+    if (rentner.length) {
+      rentnerNeu = rentner.length;
+      Tz.rentner += rentner.length;
+      for (const p of rentner) if (p.klub) entlasse(p);
+      if (P.wiedergeburt) {
+        // Konzept Alter Abschnitt 8 (Chris): dieselbe Person kommt mit 18 frei in den Pool zurück. Potenzial neu = alte Obergrenze mit 10 % Zug
+        // zum Pool-Schnitt plus gleichverteilt ±15 (höchstens 95); Start bei 55 bis 72 % des neuen Potenzials; Typen neu gewürfelt.
+        const potSchnitt = summe(spieler, (q) => q.pot) / spieler.length;
+        const lebenNeu = erzeugeLebenslaeufe({ saveId: `bench-${P.seed}-n${saison}`, saisonNummer: saison + 1, spieler: rentner.map((p) => ({ playerId: `${p.id}-r${saison}`, rating: 20, potenzial: 80 })) });
+        rentner.forEach((p, i) => {
+          const l = lebenNeu[i]!;
+          p.pot = Math.min(95, p.pot + P.wbPotZug * (potSchnitt - p.pot) + (R() * 2 - 1) * P.wbPotStreu);
+          p.rating = p.pot * (P.wbStart[0] + P.wbStart[1] * R());
+          p.alter = 18;
+          p.entw = l.entwicklung;
+          p.verlauf = l.verlauf;
+          p.abbauStart = l.abbauStart;
+          p.tempo = l.abbauTempo;
+          p.karriereEnde = Math.max(l.karriereEnde, p.abbauStart + 1);
+          p.klub = null;
+          p.lohn = 0;
+          p.rest = 0;
+          p.geht = undefined;
+          p.warte = 0;
+          p.neuling = true;
+        });
+      } else {
+        for (const p of rentner) {
+          p.karriereEnde = 999;
+          p.rating = 15;
+        }
+      }
+    }
+    setzePreise();
+    mwSortiert = spieler.map((p) => p.mw).sort((a, b) => a - b);
+  };
+  mwSortiert = spieler.map((p) => p.mw).sort((a, b) => a - b);
+
+  // ── Saisonschleife ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  const zeilen: WeltZeile[] = [];
+  const topfAlt: Record<string, number> = {};
+  let gehaltStart = 0;
+  for (let s = 1; s <= P.saisons; s++) {
+    buch = neuesBuch();
+    lb = jeLiga();
+    Tz = neuT();
+    for (const c of klubs) c.kaufte = false;
+    weltF = weltFaktoren[s - 1] ?? 1;
+    kreditNeu = 0;
+    for (const c of klubs) {
+      c.angr = 0;
+      if (!P.angriff || c.sanierung) continue;
+      const ueber = c.kasse - (P.angriff.schwelle * ruecklage(c) + 0.3 * einnBasis(c));
+      if (ueber > 0) {
+        c.angr = (c.wille >= P.angriff.ab ? P.angriff.anteil : P.angriff.sonst) * ueber;
+        lb[c.liga]!.angr += c.angr;
+      }
+    }
+    if (P.sponsor)
+      for (const L of ["OLY-1", "OLY-2"]) {
+        const cs = klubs.filter((c) => c.liga === L);
+        let topf = P.sponsor.satz * summe(cs, lohnSumme);
+        if (P.sponsor.bremse && topfAlt[L]) topf = clamp(topf, topfAlt[L]! * (1 - P.sponsor.bremse), topfAlt[L]! * (1 + P.sponsor.bremse));
+        topfAlt[L] = topf;
+        const w = summe(cs, (c) => 0.8 + (0.4 * c.ruf) / 100);
+        for (const c of cs) c.spons = (topf * (0.8 + (0.4 * c.ruf) / 100)) / w;
+      }
+    const kasse0 = summe(klubs, (c) => c.kasse);
+    halbjahr();
+    fenster(P.rundenMitte, "mitte");
+    halbjahr();
+
+    // Apron (echt): Linien aus dem Liga-Median, Abgabe an alle unter der ersten Linie
+    if (P.apron !== "aus") {
+      for (const L of LIGEN) {
+        if (P.apron === "oly" && L.kont !== "OLY") continue;
+        const cs = klubs.filter((c) => c.liga === L.id);
+        const med = median(cs.map(lohnSumme));
+        const erg = computeApronSettlement({
+          lines: { line1: med * APRON_LINE_1_MEDIAN_FACTOR, line2: med * APRON_LINE_2_MEDIAN_FACTOR },
+          salaryFactor: 1,
+          teams: cs.map((c) => ({ teamId: String(c.i), salary: lohnSumme(c), rankShare: 0.3 * einn(c) })),
+        });
+        for (const row of erg.rows) {
+          const c = klubs[Number(row.teamId)]!;
+          c.kasse += row.nettoDelta;
+          lb[L.id]!.apron += row.abgabe;
+        }
+      }
+    }
+
+    // Kredite bedienen
+    for (const c of klubs) {
+      for (const k of c.kredite) {
+        const zins = k.rest * k.zins;
+        const tilg = k.rest / k.laufzeit;
+        c.kasse -= zins + tilg;
+        k.rest -= tilg;
+        k.laufzeit--;
+        lb[c.liga]!.zins += zins;
+        if (k.geber) {
+          k.geber.kasse += zins + tilg;
+          buch.teamzins += zins;
+        } else {
+          buch.bankzins += zins;
+          buch.bankAus += tilg;
+        }
+      }
+      c.kredite = c.kredite.filter((k) => k.laufzeit > 0 && k.rest > 0.01);
+    }
+
+    entwickeln(s);
+
+    // Vertragsende: verlängern oder ablösefrei in den Pool
+    baueBrackets();
+    for (const c of klubs) {
+      const nachWert = [...c.kader].sort((a, b) => b.mw - a.mw);
+      for (const p of nachWert) {
+        p.rest--;
+        if (p.rest > 0) continue;
+        const kern = nachWert.indexOf(p) < 8;
+        const neu = lohnBei(p, c);
+        const platz = lohnSumme(c) - p.lohn + neu <= wb(c) * 1.03;
+        if (p.geht === undefined) p.geht = R() >= (kern ? P.verlaengerungKern : P.verlaengerungRest);
+        if (platz && !c.sanierung && !p.geht && !p.weg) {
+          p.geht = undefined;
+          p.lohn = neu;
+          p.rest = neuerVertrag(p, c);
+          Tz.verl++;
+        } else {
+          Tz.ende++;
+          Tz.anPool++;
+          if (P.vertragsendeErloes === "vk" && c.oly) {
+            const br = bracketRang.get(p);
+            const erloes = (br ? verkaufsfaktorFuerRang(br.bracket, br.rang, br.groesse).saleFactor : 1) * p.mw;
+            c.kasse += erloes;
+            buch.nichts += erloes;
+            lb[c.liga]!.nichts += erloes;
+          }
+          entlasse(p);
+        }
+      }
+    }
+    // Rückfederung: Top-6-Summe über Überstärke × Kappe → teuerster Spieler geht in den Pool (Abfindung, Rückweg alt: 36 % MW)
+    {
+      const unserBestes6 = Math.max(...klubs.filter((c) => c.oly).map((c) => summe(top6(c), (q) => q.mw)));
+      for (const c of klubs) {
+        if (c.oly) continue;
+        const kappe = TOP6_KAPPE[c.kont as "AUR" | "SOL" | "BRU" | "VES"] * unserBestes6 * (c.stufe === 1 ? 1 : KAPPE_LIGA2) * (0.7 + (0.3 * c.ruf) / 100);
+        while (c.kader.length > KADER_MIN_UEBERSTAERKE && summe(top6(c), (q) => q.mw) > UEBERSTAERKE * kappe) poolVerkauf(top6(c)[0]!, "rueck");
+      }
+    }
+    const poolStart = frei().length;
+    fenster(P.rundenEnde, "ende");
+
+    // Auflösung gegen Abfindung
+    for (const c of klubs) {
+      let versuche = 0;
+      while ((lohnSumme(c) > wb(c) * 1.05 || (c.sanierung && lohnSumme(c) > 0.85 * einn(c))) && c.kader.length > 10 && versuche++ < 4) {
+        const p = [...c.kader].sort((a, b) => a.mw / a.lohn - b.mw / b.lohn)[0]!;
+        const f = clamp(P.abfindung[0] + (P.abfindung[1] - P.abfindung[0]) * (0.15 + 0.7 * hash01(p.i, 99) - (p.weg ? 0.2 : 0) + (p.rest <= 1 ? 0.2 : 0)), P.abfindung[0], P.abfindung[1]);
+        const abf = p.lohn * p.rest * f;
+        c.kasse -= abf;
+        buch.abf += abf;
+        lb[c.liga]!.abf += abf;
+        Tz.aufl++;
+        Tz.anPool++;
+        entlasse(p);
+      }
+    }
+    // Ausbau (Senke) und Ruf
+    for (const c of klubs) {
+      const ueber = c.kasse - 2.5 * ruecklage(c) - 0.25 * einn(c);
+      if (ueber > 0) {
+        const a = P.ausbau * ueber;
+        c.kasse -= a;
+        buch.ausbau += a;
+        lb[c.liga]!.ausbau += a;
+        c.ruf = clamp(c.ruf + (4 * a) / einn(c), 10, 99);
+      }
+      c.ruf = clamp(c.ruf + norm() * 1.5 - (c.ruf - 55) * 0.01, 10, 99);
+    }
+    // Notverkauf: tief im Minus geht der teuerste Nicht-Kern-Spieler in den Pool (neu: Abfindung, daher höchstens einer je Klub und Jahr)
+    {
+      for (const c of klubs) {
+        if (c.oly) continue;
+        while (c.kasse < NOTVERKAUF_AB * einn(c) && c.kader.length > AUSLAND_KADER_MIN) {
+          const kern6 = new Set(top6(c));
+          const kand = c.kader.filter((q) => !kern6.has(q));
+          poolVerkauf((kand.length ? kand : c.kader).reduce((a, b) => (b.lohn > a.lohn ? b : a)), "notv");
+          if (P.poolErloes <= 0) break;
+        }
+      }
+    }
+    // Kredite aufnehmen / Sanierung / Investor
+    for (const c of klubs) {
+      if (c.kasse >= 0) {
+        c.sanierung = false;
+        c.sanJahre = 0;
+        continue;
+      }
+      c.sanierung = false;
+      const bedarf = -c.kasse + 0.5 * ruecklage(c);
+      const frei2 = P.kreditGrenze * einn(c) - schuld(c);
+      if (frei2 <= 0) {
+        c.sanierung = true;
+        c.sanJahre++;
+        if (c.sanJahre >= P.investorNach) {
+          const spritze = -c.kasse + schuld(c) + 0.25 * einn(c);
+          for (const k of c.kredite) {
+            if (k.geber) k.geber.kasse += k.rest;
+            else buch.bankAus += k.rest;
+          }
+          c.kasse += spritze - schuld(c);
+          c.kredite = [];
+          buch.investor += spritze;
+          lb[c.liga]!.investor++;
+          c.sanierung = false;
+          c.sanJahre = 0;
+          c.ruf = clamp(c.ruf - 8, 10, 99);
+        }
+        continue;
+      }
+      const betrag = Math.min(bedarf, frei2);
+      const F = finanzwert(c);
+      const zinsBank = clamp(P.bankZins + (10 - F) * 0.012 - 0.004, 0.07, 0.2);
+      const geber = klubs
+        .filter((g) => g !== c && g.kasse - 2 * ruecklage(g) - 0.15 * einn(g) > betrag && summe(klubs, (x) => summe(x.kredite, (k) => (k.geber === g ? k.rest : 0))) + betrag <= 0.25 * g.kasse + 5)
+        .map((g) => [hash01(g.i * 7 + s, c.i) + (g.cc ? 0.25 : 0) + (g.kont === c.kont ? 0.2 : 0), g] as const)
+        .sort((a, b) => b[0] - a[0])[0]?.[1] ?? null;
+      if (geber) {
+        geber.kasse -= betrag;
+        c.kasse += betrag;
+        c.kredite.push({ geber, rest: betrag, zins: Math.max(0.07, zinsBank - 0.03 + (c.oly ? 0 : 0.01)), laufzeit: 2 });
+      } else {
+        c.kasse += betrag;
+        buch.bankEin += betrag;
+        c.kredite.push({ geber: null, rest: betrag, zins: zinsBank, laufzeit: 2 });
+      }
+      lb[c.liga]!.notkredite++;
+      c.kSais++;
+      kreditNeu++;
+      if (c.kasse < 0) {
+        c.sanierung = true;
+        c.sanJahre++;
+      }
+    }
+    {
+      const n = frei().length;
+      if (n > P.poolBand[1]) lohnIndex = Math.max(0.5, lohnIndex * (1 - P.indexSchritt));
+      else if (n < P.poolBand[0]) lohnIndex = Math.min(1.4, lohnIndex * (1 + P.indexSchritt));
+    }
+
+    // ── Kennzahlen dieser Saison ──
+    const kasse1 = summe(klubs, (c) => c.kasse);
+    const sollBuch = buch.einn - buch.lohn - buch.verw - buch.hand - buch.abf - buch.bankzins + buch.bankEin - buch.bankAus - buch.ausbau + buch.investor + buch.nichts;
+    const top100 = [...spieler].sort((a, b) => b.mw - a.mw).slice(0, 100);
+    const jeKlub100 = new Map<Klub, number>();
+    for (const p of top100) if (p.klub) jeKlub100.set(p.klub, (jeKlub100.get(p.klub) ?? 0) + 1);
+    const top100Kont = Object.fromEntries(KONTINENTE.map((k) => [k, top100.filter((p) => p.klub?.kont === k).length])) as Record<Kontinent, number>;
+    const imTeamSp = spieler.filter((p) => p.klub);
+    const mwMittel = summe(spieler, (p) => p.mw) / spieler.length;
+    const gehaltMittel = summe(imTeamSp, (p) => p.lohn) / Math.max(1, imTeamSp.length);
+    if (s === 1) gehaltStart = gehaltMittel;
+    const vorher = zeilen[zeilen.length - 1];
+    const ligen: Record<string, LigaZeile> = {};
+    const sterne = spieler.filter((p) => p.mw >= 75);
+    for (const L of LIGEN) {
+      const cs = klubs.filter((c) => c.liga === L.id);
+      const x = lb[L.id]!;
+      const kasseL = cs.map((c) => c.kasse);
+      ligen[L.id] = {
+        liga: L.id,
+        einnahmen: x.einn / 20,
+        gehaltsquote: x.lohn / Math.max(1e-9, x.einn),
+        kasse: summe(cs, (c) => c.kasse) / 20,
+        kasseMedian: median(kasseL),
+        kasseMin: Math.min(...kasseL),
+        kasseMax: Math.max(...kasseL),
+        kasseGini: gini(kasseL),
+        schuld: summe(cs, schuld) / 20,
+        imMinus: cs.filter((c) => c.kasse < 0).length,
+        sanierung: cs.filter((c) => c.sanierung).length,
+        notkredite: x.notkredite,
+        investorRettungen: x.investor,
+        kader: summe(cs, (c) => c.kader.length) / 20,
+        kaderMin: Math.min(...cs.map((c) => c.kader.length)),
+        kaderMax: Math.max(...cs.map((c) => c.kader.length)),
+        kaderMw: summe(cs, (c) => summe(c.kader, (p) => p.mw)) / 20,
+        top6: summe(cs, (c) => summe(top6(c), (p) => p.mw)) / 20,
+        alter: summe(cs, (c) => summe(c.kader, (p) => p.alter)) / Math.max(1, summe(cs, (c) => c.kader.length)),
+        gehalt: summe(cs, (c) => summe(c.kader, (p) => p.lohn)) / Math.max(1, summe(cs, (c) => c.kader.length)),
+        top100: top100.filter((p) => p.klub?.liga === L.id).length,
+        sterne: sterne.filter((p) => p.klub?.liga === L.id).length,
+        zugaenge: x.zug / 20,
+        kaeufe: x.kaeufe / 20,
+        abloeseZuMw: x.preisMw > 0 ? x.preisSumme / x.preisMw : null,
+        handgeld: x.hand / 20,
+        abfindung: x.abf / 20,
+        zinsen: x.zins / 20,
+        apronAbgabe: x.apron / 20,
+        geldAusNichts: x.nichts / 20,
+        transferBudget: x.tb / 20,
+        kannStammspieler: (100 * x.kann) / 20,
+        klubsMitKredit: cs.filter((c) => c.kredite.length > 0).length,
+        ausbau: x.ausbau / 20,
+        kasseZuEinnahmen: summe(cs, (c) => c.kasse) / Math.max(1e-9, x.einn),
+        angriffGeld: x.angr / 20,
+      };
+    }
+    const alleKader = klubs.map((c) => c.kader.length);
+    zeilen.push({
+      saison: s,
+      kasseSumme: kasse1,
+      kasseGini: gini(klubs.map((c) => c.kasse)),
+      mwMittel,
+      ratingMittel: summe(spieler, (p) => p.rating) / spieler.length,
+      top100Mw: summe(top100, (p) => p.mw) / 100,
+      mwInflation: vorher ? mwMittel / vorher.mwMittel - 1 : 0,
+      mwInflationGesamt: mwMittel / mw0 - 1,
+      gehaltMittel,
+      gehaltInflation: vorher ? gehaltMittel / vorher.gehaltMittel - 1 : 0,
+      gehaltInflationGesamt: gehaltStart > 0 ? gehaltMittel / gehaltStart - 1 : 0,
+      forderungMittel: summe(spieler, (p) => p.sal) / spieler.length,
+      lohnIndex,
+      einnahmenSumme: buch.einn,
+      pleiten: summe(Object.values(lb), (l) => l.investor),
+      notkredite: summe(Object.values(lb), (l) => l.notkredite),
+      imMinus: klubs.filter((c) => c.kasse < 0).length,
+      sanierung: klubs.filter((c) => c.sanierung).length,
+      wechsel: { gesamt: Tz.gesamt, unterKlubs: Tz.unterKlubs, ausPool: Tz.ausPool, anPool: Tz.anPool },
+      abloeseZuMw: Tz.preisMw > 0 ? Tz.preisSumme / Tz.preisMw : null,
+      anteilUnter09: Tz.preisN ? Tz.unter09 / Tz.preisN : 0,
+      anteilUeber11: Tz.preisN ? Tz.ueber11 / Tz.preisN : 0,
+      bietgefecht: Tz.preisN ? Tz.mehrBieter / Tz.preisN : 0,
+      verlaengert: Tz.verl,
+      ausgelaufen: Tz.ende,
+      verlaengerungsquote: Tz.verl + Tz.ende > 0 ? Tz.verl / (Tz.verl + Tz.ende) : 0,
+      aufloesungen: Tz.aufl,
+      laufzeitNeu: Tz.laufN ? Tz.laufSumme / Tz.laufN : 0,
+      laufzeitRest: summe(imTeamSp, (p) => p.rest) / Math.max(1, imTeamSp.length),
+      laufzeitVerteilung: Tz.laufHist.slice(1),
+      kaderMittel: summe(klubs, (c) => c.kader.length) / klubs.length,
+      kaderMin: Math.min(...alleKader),
+      kaderMax: Math.max(...alleKader),
+      top100JeKontinent: top100Kont,
+      top100Gini: gini(klubs.map((c) => jeKlub100.get(c) ?? 0)),
+      top100Klubs: jeKlub100.size,
+      pool: frei().length,
+      poolMw40: frei().filter((p) => p.mw >= 40).length,
+      rentner: Tz.rentner,
+      geldAusNichts: buch.nichts,
+      poolAbgaben: { rueckfederung: Tz.rueck, notverkauf: Tz.notv, ersetzt: Tz.ersetzt },
+      alterMittel: summe(imTeamSp, (p) => p.alter) / Math.max(1, imTeamSp.length),
+      alterTop100: summe(top100, (p) => p.alter) / 100,
+      entw: (() => {
+        const band = (a: number) => (a <= 20 ? 0 : a <= 23 ? 1 : a <= 26 ? 2 : a <= 29 ? 3 : 4);
+        const reife = [0, 0, 0, 0, 0];
+        const n = [0, 0, 0, 0, 0];
+        const jung = spieler.filter((p) => p.alter <= 23);
+        for (const p of spieler) {
+          reife[band(p.alter)]! += p.rating / Math.max(1, p.pot);
+          n[band(p.alter)]!++;
+        }
+        const nachRating = [...spieler].sort((a, b) => b.rating - a.rating);
+        const talent = spieler.filter((p) => p.alter <= 23 && p.pot >= 70);
+        return {
+          ratingTop100: summe(top100, (p) => p.rating) / 100,
+          ratingTop10: summe(nachRating.slice(0, 10), (p) => p.rating) / 10,
+          potMittel: summe(spieler, (p) => p.pot) / spieler.length,
+          alterAlle: summe(spieler, (p) => p.alter) / spieler.length,
+          reife: reife.map((x, i) => x / Math.max(1, n[i]!)),
+          reifeBand: n,
+          frueh95: jung.length ? jung.filter((p) => p.rating >= 0.95 * p.pot).length / jung.length : 0,
+          schub40: schubJungN ? schubN / schubJungN : 0,
+          schub55: schubJungN ? schubGrossN / schubJungN : 0,
+          schubMax,
+          jungTalent: talent.length ? summe(talent, (p) => p.rating) / talent.length : 0,
+          talentAnzahl: talent.length,
+          teamNetto: teamNettoSaison,
+          thermostat: thermoF,
+          ohneThermostat: ohneT,
+          ratingKader: summe(imTeamSp, (p) => p.rating) / Math.max(1, imTeamSp.length),
+          potTop100: summe([...spieler].sort((a, b) => b.pot - a.pot).slice(0, 100), (p) => p.pot) / 100,
+          potSd: Math.sqrt(summe(spieler, (p) => (p.pot - summe(spieler, (q) => q.pot) / spieler.length) ** 2) / spieler.length),
+        };
+      })(),
+      weltFaktor: weltF,
+      klubs: P.klubDaten ? klubs.map((c) => ({ i: c.i, liga: c.liga, kasse: c.kasse, einn: einn(c), lohn: lohnSumme(c), kader: c.kader.length, kSais: c.kSais, schuld: schuld(c), wille: c.wille, ruf: c.ruf, cc: c.cc })) : undefined,
+      buchung: { einnBasis: summe(klubs, einnBasis), einn: buch.einn, lohn: buch.lohn, verw: buch.verw, hand: buch.hand, abf: buch.abf, bankzins: buch.bankzins, ausbau: buch.ausbau, kasseDelta: kasse1 - kasse0 },
+      kreditNeu,
+      klubsMitKredit: klubs.filter((c) => c.kredite.length > 0).length,
+      schuldSumme: summe(klubs, schuld),
+      horter: klubs.filter((c) => c.kasse > 1.5 * einn(c)).length / klubs.length,
+      rest: kasse1 - kasse0 - sollBuch,
+      ligen,
+    });
+    void poolStart;
+  }
+  return { parameter: P, zeilen, sekunden: (Date.now() - t0) / 1000 };
+}

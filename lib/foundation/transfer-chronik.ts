@@ -9,7 +9,7 @@
  *  - Kasse = `team.cash`. Die Kasse frueherer Saisonenden ist `team.cash` minus die Salden der spaeteren Saisons (rueckwaerts), damit die letzte
  *    Zahl immer die Kasse des Spielstands ist.
  *
- * KEINE ERFINDUNG: Handgeld, Ausbildungsanteil und Reputationsanteil gibt es im Spielstand (noch) nicht und stehen hier nicht. Fremde Teams
+ * KEINE ERFINDUNG: Handgeld steht seit H1 als eigene Zeile (nur mit Stempel `handgeldRegel`); Ausbildungsanteil und Reputationsanteil gibt es im Spielstand (noch) nicht und stehen hier nicht. Fremde Teams
  * zeigen nur oeffentliche Zahlen (Ablösen), nie Kasse oder Betriebsergebnis (Nebel). Schatten-Klubs und Kontinent-Filter kommen spaeter;
  * `Herkunft` ist dafuer die Stelle (heute `oly` = Team unserer Olympiade, `ohne` = freier Markt oder Draft).
  */
@@ -17,6 +17,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildKontoauszuege, type KontoauszugArt } from "@/lib/finance/kontoauszug";
 import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transferbilanz-buchung";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
+import { vormerkAnzeigeFuer, type VormerkAnzeige } from "@/lib/market/vormerk-anzeige";
 import {
   transferFarbSkala,
   transferZeilen,
@@ -35,6 +36,7 @@ export type GuvGruppeId =
   | "sonstiges"
   | "gehaelter"
   | "abloeseKauf"
+  | "handgeld"
   | "kaderaufbau"
   | "gebaeude"
   | "scouting";
@@ -50,6 +52,7 @@ export const GUV_GRUPPEN: Record<GuvGruppeId, { label: string; block: GuvBlock; 
   sonstiges: { label: "Sonstiges", block: "ein", hover: "Alles, was keiner anderen Zeile zugeordnet ist." },
   gehaelter: { label: "Gehälter", block: "aus", hover: "Gehälter des Kaders über die Saison. Niedrig ist gut." },
   abloeseKauf: { label: "Ablösen (Kauf)", block: "aus", hover: "Summe der Ablösen aus der Tafel Zugänge." },
+  handgeld: { label: "Handgeld", block: "aus", hover: "Einmalige Zahlung bei der Unterschrift, zusätzlich zur Ablöse. Es kommt nicht zurück und zählt über die Vertragslaufzeit verteilt zur Luxussteuer-Basis." },
   kaderaufbau: { label: "Kaderaufbau", block: "aus", hover: "Startkader der ersten Saison, bezahlt aus dem Startbudget. Kein Transfer im engeren Sinn und nicht im Ergebnis: die Kasse zum Saisonstart ist danach gerechnet." },
   gebaeude: { label: "Gebäude und Ausbau", block: "aus", hover: "Bau, Wartung und Unterhalt der Gebäude und der Arena-Ausbau." },
   scouting: { label: "Scouting-Aufträge", block: "aus", hover: "Gebühren für bezahlte Scouting-Aufträge." },
@@ -57,7 +60,7 @@ export const GUV_GRUPPEN: Record<GuvGruppeId, { label: string; block: GuvBlock; 
 
 export const GUV_REIHENFOLGE: readonly GuvGruppeId[] = [
   "sponsoren", "arena", "preisgeld", "abloeseVerkauf", "kredite", "sonstiges",
-  "gehaelter", "abloeseKauf", "kaderaufbau", "gebaeude", "scouting",
+  "gehaelter", "abloeseKauf", "handgeld", "kaderaufbau", "gebaeude", "scouting",
 ];
 
 /** Jede Kontoauszug-Art genau einer Gruppe; neue Arten brechen hier den Typ-Check und werden so nicht verschluckt. */
@@ -65,6 +68,7 @@ const GRUPPE_VON_ART: Record<KontoauszugArt, GuvGruppeId> = {
   startkasse: "sonstiges",
   kaderaufbau: "kaderaufbau",
   transfer_kauf: "abloeseKauf",
+  handgeld: "handgeld",
   transfer_verkauf: "abloeseVerkauf",
   vertragsende_abloese: "abloeseVerkauf",
   sponsor: "sponsoren",
@@ -151,6 +155,11 @@ export type ChronikSaison = {
   abgaenge: number;
   /** Ablöse-Saldo (Erlöse minus Ablösen), für fremde Teams die einzige Ergebniszahl. */
   transferSaldo: number;
+  /**
+   * VORGEMERKT (19.12., Stempel `transferImmer`): nur die laufende Saison des EIGENEN Teams, nur wenn Käufe oder Verkäufe vorgemerkt sind.
+   * Eigene, abgesetzte Zeilen: sie stehen in keiner Summe und nicht in der Mini-GuV (gebucht ist noch nichts). Fremde Teams: nie (Nebel).
+   */
+  vorgemerkt: VormerkAnzeige | null;
 };
 
 export type Herkunft = "alle" | "oly" | "ohne";
@@ -223,6 +232,14 @@ function kontoJeSaison(gameState: GameState): KontoJeSaison {
   }
   kontoCache.set(gameState, out);
   return out;
+}
+
+/** Ablöse-Saldo (Erlöse minus Ablösen) über Transferzeilen. Kaderaufbau (Startkader, Startphase) ist kein Transfer und zählt nicht mit. */
+function transferSaldoVon(zeilen: readonly TransferZeile[]): number {
+  const echte = zeilen.filter((z) => !z.kaderaufbau);
+  const kauf = echte.filter((z) => z.art === "zugang").reduce((a, z) => a + z.abloese, 0);
+  const verkauf = echte.filter((z) => z.art !== "zugang").reduce((a, z) => a + (z.netto ?? z.abloese), 0);
+  return r2(verkauf - kauf);
 }
 
 /** Alle Buchungen der Saison, auch der Kaderaufbau (so bewegt sich die Kasse). */
@@ -304,7 +321,7 @@ export function baueTransferChronik(gameState: GameState, teamId: string, eigen:
 
   const aufbau = kaderaufbauIds(gameState);
   const jeSaison: ChronikSaison[] = ids.map((seasonId) => {
-    const zeilen = transferZeilen(gameState, teamId, seasonId).map((z) => (aufbau.has(z.id) && z.art === "zugang" ? { ...z, weg: "Draft" } : z));
+    const zeilen = transferZeilen(gameState, teamId, seasonId).map((z) => (aufbau.has(z.id) ? { ...z, kaderaufbau: true, weg: z.art === "zugang" ? "Draft" : z.weg } : z));
     const skala = transferFarbSkala(gameState, seasonId);
     const summe = konto.get(teamId)?.get(seasonId) ?? leereSumme();
     const pools = new Map<GuvGruppeId, number[]>();
@@ -326,10 +343,13 @@ export function baueTransferChronik(gameState: GameState, teamId: string, eigen:
     const verkauf = zeilen.filter((z) => z.art !== "zugang").reduce((a, z) => a + (z.netto ?? z.abloese), 0);
     const guv = baueGuv(summe, pools, poolErgebnis, poolKasse, eigen, { kauf, verkauf });
     const ende = kasseEnde.get(teamId)?.get(seasonId) ?? null;
+    const laufend = seasonId === aktuell && !gameState.season?.isCompleted;
+    const vormerk = eigen && laufend ? vormerkAnzeigeFuer(gameState, teamId) : null;
     return {
       seasonId,
       nr: saisonNr(seasonId),
-      laufend: seasonId === aktuell && !gameState.season?.isCompleted,
+      laufend,
+      vorgemerkt: vormerk && vormerk.kaeufe.length + vormerk.verkaeufe.length > 0 ? vormerk : null,
       spieltagText: seasonId === aktuell && gameState.season?.currentMatchday ? `ST ${gameState.season.currentMatchday}` : null,
       zeilen,
       skala,
@@ -338,7 +358,7 @@ export function baueTransferChronik(gameState: GameState, teamId: string, eigen:
       kasseStart: eigen && ende != null ? r2(ende - ergebnisVon(summe)) : null,
       zugaenge: zeilen.filter((z) => z.art === "zugang").length,
       abgaenge: zeilen.filter((z) => z.art !== "zugang").length,
-      transferSaldo: r2(verkauf - kauf),
+      transferSaldo: transferSaldoVon(zeilen),
     };
   });
 
@@ -365,7 +385,8 @@ export function baueTransferChronik(gameState: GameState, teamId: string, eigen:
     kasseStart: eigen ? (erste?.kasseStart ?? null) : null,
     zugaenge: alleZeilen.filter((z) => z.art === "zugang").length,
     abgaenge: alleZeilen.filter((z) => z.art !== "zugang").length,
-    transferSaldo: r2(verkauf - kauf),
+    transferSaldo: transferSaldoVon(alleZeilen),
+    vorgemerkt: null,
   };
   return [...jeSaison, summeEintrag];
 }

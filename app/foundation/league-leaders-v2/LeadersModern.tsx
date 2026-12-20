@@ -8,6 +8,7 @@
  * Reine Leseseite. Die Mehrsaison-Inhalte (Rekorde, Legenden, All-Time, Erfolge) liegen unverändert in
  * `LeagueLeadersNewLook` und sind über „Rekorde & Legenden“ im Kopf erreichbar.
  */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { BILANZ_KOPF } from "@/lib/standings/standings-bilanz";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -61,16 +62,18 @@ function Dz({ id, name }: { id: string; name: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   return src ? <img className="ld-dzi" src={src} alt="" /> : <span className="ld-dzi" />;
 }
+/** Teamwappen mit Kürzel-Ersatz (Chris 19.12.: "Logo fehlt"): nie eine leere Fläche, nie ein rohes <img>. */
+function WappenBild({ team, mitTip = false }: { team: LeadersTeam | undefined; mitTip?: boolean }) {
+  if (!team) return null;
+  return (
+    <OptimizedMediaImage src={team.logoSrc} alt="" className="" loading="eager" dataTip={mitTip ? team.name : undefined} fallback={<span className="ph" data-tip={mitTip ? team.name : undefined}>{team.initials}</span>} />
+  );
+}
 function TeamZ({ team, kurz }: { team: LeadersTeam | undefined; kurz?: boolean }) {
   if (!team) return <span className="ld-team">–</span>;
   return (
     <span className="ld-team">
-      {team.logoSrc ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={team.logoSrc} alt="" loading="lazy" />
-      ) : (
-        <span className="ph">{team.initials}</span>
-      )}
+      <WappenBild team={team} />
       <b>{kurz ? team.kuerzel : team.name}</b>
     </span>
   );
@@ -152,9 +155,12 @@ export default function LeadersModern(props: LeadersModernProps) {
   if (!m || !medaillen) return <div className="bc ld" data-testid="leaders-modern" />;
 
   const gespielt = medaillen.gespielt;
-  const ligaT = alleTeams.filter((z) => z.team.liga === eigeneLiga);
+  // Kopfkacheln folgen dem Liga-Umschalter: Liga 2 gewählt heißt bester Spieler und Führender der Liga 2 (nicht der eigenen / beider Ligen).
+  // „Beide Ligen": bester Spieler über alle, Teams bleiben je Liga getrennt (Punkte verschiedener Ligen sind nicht vergleichbar), dann die eigene.
+  const kachelLiga: number | null = aktiveLiga === "andere" && eigeneLiga != null ? 3 - eigeneLiga : eigeneLiga;
+  const ligaT = alleTeams.filter((z) => z.team.liga === kachelLiga);
   const fuehrer = [...ligaT].sort((a, b) => b.punkte - a.punkte)[0] ?? null;
-  const topSp = [...alleSpieler].sort((a, b) => b.pp - a.pp)[0] ?? null;
+  const topSp = [...alleSpieler].filter((z) => inLiga(teamVon.get(z.spieler.teamId)?.liga ?? null)).sort((a, b) => b.pp - a.pp)[0] ?? null;
   const eigMed = ownTeamId ? medaillen.jeTeam.get(ownTeamId) : null;
   const kulisse = einsatzlisteKulisseBild("basketball");
   const hatDaten = m.gespielteSpieltage.length > 0;
@@ -173,7 +179,7 @@ export default function LeadersModern(props: LeadersModernProps) {
           Leaders · {zeitName} · {ligaName}
         </>
       }
-      titel={eigenesTeam?.name ?? "Leaders"}
+      titel={eigenesTeam?.name ?? "Bestenliste"}
       kulisseUrl={kulisse}
       untertitel={
         <>
@@ -183,7 +189,7 @@ export default function LeadersModern(props: LeadersModernProps) {
       mitte={
         <>
           <BcReiter aktiv={sicht === "spieler"} onClick={() => setSicht("spieler")} eyebrow="PP-Bestenliste" titel="Spieler" symbol={<BcIcon name="team" />} wert={topSp ? z1(topSp.pp) : "–"} wertNote={topSp?.spieler.name ?? ""} />
-          <BcReiter aktiv={sicht === "teams"} onClick={() => setSicht("teams")} eyebrow="Punkte · PP" titel="Teams" symbol={<BcIcon name="team" />} wert={fuehrer ? fuehrer.punkte : "–"} wertNote={fuehrer ? `${fuehrer.team.kuerzel} führt${eigeneLiga ? ` Liga ${eigeneLiga}` : ""}` : ""} />
+          <BcReiter aktiv={sicht === "teams"} onClick={() => setSicht("teams")} eyebrow="Punkte · PP" titel="Teams" symbol={<BcIcon name="team" />} wert={fuehrer ? fuehrer.punkte : "–"} wertNote={fuehrer ? `${fuehrer.team.kuerzel} führt${kachelLiga ? ` Liga ${kachelLiga}` : ""}` : ""} />
           <BcReiter aktiv={sicht === "medaillen"} onClick={() => { setSicht("medaillen"); setZeit(0); }} eyebrow="Stand heute" titel="Medaillen" symbol={<BcIcon name="krone" />} wert={eigMed ? eigMed.gold + eigMed.silber + eigMed.bronze : "–"} wertNote={eigMed && eigenesTeam ? `${eigMed.gold} Gold für ${eigenesTeam.kuerzel}` : ""} />
         </>
       }
@@ -363,7 +369,7 @@ export default function LeadersModern(props: LeadersModernProps) {
                 <div key={z.spieler.id} className={`z5${z.spieler.teamId === ownTeamId ? " wir" : ""}`}>
                   <span className="rg t">{rg.get(z.spieler.id)}</span>
                   <span className="ld-sz"><Por s={z.spieler} /><b>{z.spieler.name}</b></span>
-                  <span className="ld-team">{teamVon.get(z.spieler.teamId)?.logoSrc ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={teamVon.get(z.spieler.teamId)!.logoSrc!} alt="" data-tip={teamVon.get(z.spieler.teamId)!.name} /> : null}</span>
+                  <span className="ld-team"><WappenBild team={teamVon.get(z.spieler.teamId)} mitTip /></span>
                   <span className="ld-sk5"><i style={{ width: `${Math.min(100, ((z.pd[id] ?? 0) / 5) * 100)}%` }} /><u /></span>
                   <span className="r t"><b>{z1(z.pd[id] ?? 0)}</b></span>
                 </div>
@@ -401,8 +407,7 @@ export default function LeadersModern(props: LeadersModernProps) {
                       <div key={z.spieler.id} className="ld-kz3">
                         <span className={`ld-med ${MED[k]}`}>{k + 1}</span>
                         <span className={`nm${z.spieler.teamId === ownTeamId ? " wir" : ""}`}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          {teamVon.get(z.spieler.teamId)?.logoSrc ? <img src={teamVon.get(z.spieler.teamId)!.logoSrc!} alt="" data-tip={teamVon.get(z.spieler.teamId)!.name} /> : null}
+                          <WappenBild team={teamVon.get(z.spieler.teamId)} mitTip />
                           <b>{z.spieler.name}</b>
                         </span>
                         <span className="w t">{z1(z.pd[d.id] ?? 0)}</span>
@@ -532,7 +537,7 @@ export default function LeadersModern(props: LeadersModernProps) {
                     {l.map((z, k) => (
                       <div key={z.team.teamId} className="ld-kz3">
                         <span className={`ld-med ${MED[k]}`}>{k + 1}</span>
-                        <span className={`nm${z.team.teamId === ownTeamId ? " wir" : ""}`}>{/* eslint-disable-next-line @next/next/no-img-element */}{z.team.logoSrc ? <img src={z.team.logoSrc} alt="" /> : null}<b>{z.team.name}</b></span>
+                        <span className={`nm${z.team.teamId === ownTeamId ? " wir" : ""}`}><WappenBild team={z.team} /><b>{z.team.name}</b></span>
                         <span className="w t">{wertungText(m, d.id, gesamt.get(z.team.teamId)!)}</span>
                       </div>
                     ))}
@@ -617,7 +622,7 @@ export default function LeadersModern(props: LeadersModernProps) {
                       return (
                         <div key={e.teamId} className="ld-kz3">
                           <span className={`ld-med ${MED[k]}`}>{k + 1}</span>
-                          <span className={`nm${e.teamId === ownTeamId ? " wir" : ""}`}>{/* eslint-disable-next-line @next/next/no-img-element */}{t?.logoSrc ? <img src={t.logoSrc} alt="" /> : null}<b>{t?.name}</b></span>
+                          <span className={`nm${e.teamId === ownTeamId ? " wir" : ""}`}><WappenBild team={t} /><b>{t?.name}</b></span>
                           <span className="w t">{wertungText(m, d.id, e.wert)}</span>
                         </div>
                       );

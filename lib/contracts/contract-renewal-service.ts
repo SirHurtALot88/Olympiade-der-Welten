@@ -1,5 +1,9 @@
+import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
 import { createHash, randomUUID } from "node:crypto";
 
+import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
+import { forderungAufschlagEingabeFuer } from "@/lib/contracts/forderung-aufschlag";
+import { verlaengerungLeistungAktivFuer } from "@/lib/resolve/verlaengerung-leistung";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import {
   getContractShapeTeamContext,
@@ -1020,7 +1024,8 @@ export function buildContractExitValue(gameState: GameState, player: Player | nu
         rosterAfter: Math.max(0, rosterCount - 1),
       }).breakdown
     : rohBreakdown;
-  const exitValue = roundMoney(saleFactorBreakdown.salePrice ?? economy.marketValue);
+  // GELD_KREISLAUF (W1): Vertragsende ist abloesefrei, nur der erste Draft-Vertrag bringt noch seinen Wert.
+  const exitValue = vertragsendeBringtAbloese(gameState, entry) ? roundMoney(saleFactorBreakdown.salePrice ?? economy.marketValue) : 0;
   // AUSDRUECKLICH vom ROHEN Breakdown: der Vergleichsmassstab darf sich nicht mitverschieben.
   // Die Policy laesst `baseMarketValue` heute ohnehin unberuehrt — hier steht es trotzdem
   // explizit, damit die Absicht im Code steht und nicht in einer Annahme ueber fremden Code.
@@ -1085,6 +1090,14 @@ function buildNegotiationPreviewForRoster(input: {
   return buildContractNegotiationPreview({
     // LAUFZEIT-FORDERUNG (28.11.): dasselbe Fenster fuer Mensch und KI (`laufzeitFensterFuer`), `null` ohne Stempel.
     laufzeitFenster: laufzeitFensterFuer(gameState, input.player, { profil: teamStrategyProfile, rosterEntry: input.rosterEntry }),
+    // GEHALTSKURVE (L1): eine Verlaengerung ist ein neuer Vertrag und fragt dieselbe Rechenstelle; 1 solange der Stempel alt ist.
+    gehaltskurveFaktor: gehaltskurveFaktorFuer(gameState, input.player),
+    // FORDERUNGS-AUFSCHLAEGE (V4) und LEISTUNG (L2, nur Verlaengerung): dieselbe Rechenstelle fuer Mensch und KI; `null` solange alt.
+    forderungAufschlag: forderungAufschlagEingabeFuer(gameState, input.player, {
+      teamId: input.rosterEntry.teamId,
+      verlaengerungLeistungsFaktor:
+        input.player && verlaengerungLeistungAktivFuer(gameState) ? bracketLeistungsFaktor(gameState, input.player, input.rosterEntry) : undefined,
+    }),
     saveId: input.save.saveId,
     seasonId: gameState.season.id,
     teamId: input.rosterEntry.teamId,
@@ -1189,7 +1202,7 @@ function buildPreviewRow(input: {
       spieler: vertragswertKontext.spieler,
       gehaltFuer: angebotsGehaltFuer({
         player,
-        basisGehalt: Math.max(0, player.salaryDemand ?? player.displaySalary ?? entry.salary ?? 0),
+        basisGehalt: Math.max(0, player.salaryDemand ?? player.displaySalary ?? entry.salary ?? 0) * gehaltskurveFaktorFuer(save.gameState, player),
         profil: teamStrategyProfile,
         laufzeitFenster,
       }),
@@ -1842,6 +1855,8 @@ export function computeSeasonEndContractTick(
           // des neuen Vertrags, nicht dessen erste Rate — `newSalary` ist genau die Zahl, aus der
           // `buildContractSalarySchedule` die Raten formt.
           negotiatedAnnualSalary: newSalary,
+          // HANDGELD (H1): eine neue Unterschrift ersetzt den Vertrag; das alte Handgeld zaehlt nicht mehr zur Apron-Basis.
+          handgeld: null,
           contractLength: renewLength,
           // Dieselbe Wahrheit wie beim Menschen — die Alterung laeuft im Saisonende-Fenster, eine
           // Unterschrift hier deckt also ab der kommenden Saison.
@@ -1886,6 +1901,8 @@ export function computeSeasonEndContractTick(
           upkeep: bridgeSalary,
           // UNTERSCHRIFTSPFAD: Brueckenverlaengerung ueber ein Jahr. Auch sie ist eine Unterschrift.
           negotiatedAnnualSalary: bridgeSalary,
+          // HANDGELD (H1): eine neue Unterschrift ersetzt den Vertrag; das alte Handgeld zaehlt nicht mehr zur Apron-Basis.
+          handgeld: null,
           contractLength: 1,
           contractEndSeasonNumber: endSaisonFuerNeuenVertrag(sourceState, 1) ?? entry.contractEndSeasonNumber,
           contractStatus: "expiring",
@@ -2132,6 +2149,8 @@ function baueErneuertenEintrag(
         upkeep: gehaltAusJahresplan(schedule, newSalary ?? entry.upkeep),
         // UNTERSCHRIFTSPFAD: Verlaengerung ueber die Vertragsaktion (Mensch wie KI).
         negotiatedAnnualSalary: newSalary ?? entry.negotiatedAnnualSalary ?? entry.salary,
+        // HANDGELD (H1): eine neue Unterschrift ersetzt den Vertrag; das alte Handgeld zaehlt nicht mehr zur Apron-Basis.
+        handgeld: null,
         contractLength: nextLength,
         /**
          * DIE ENDSAISON — ab hier die Wahrheit ueber die Laufzeit.

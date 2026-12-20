@@ -230,7 +230,7 @@ Die Zahlen in diesem Papier sind Vorschläge. **Gemessen wird erst nach Chris' J
 | R1 | Etappen-Gerüst: Stempel, Satz-Ziehung, drei Etappen nacheinander in einem Spiel, Zeiten summieren, Wertung auf die Gesamtzeit. Alle drei Etappen laufen noch im heutigen Intervall-Start. **Gebaut 14.12.**, Abschnitt 14. | Wertung, dunkel | Fingerabdruck alt gleich, neue Schutzsumme, Opus-Review |
 | R2 | Anzeige Rundfahrt: „Etappe x von 3“, Etappen-Leiste, Etappentafel, Gesamtwertung auf Tab, Endstand. **Gebaut 14.12.**, Abschnitt 16. | nur Anzeige | Abgleich mit dem Mockup |
 | R3 | Welt je Etappe: Gebiet, Belag, Start und Ziel mit Assets, Berg mit Höhenrelief (Anstieg nach hinten) | nur Anzeige, PixelLab für fehlende Beläge je Gebiet | eigene Aufnahme je Gebiet |
-| R4 | Zeitfahr-Etappe kurz mit Einzelstart (kein Paar-Start, Chris 14.12.) | Wertung | Dauer, Opus-Review |
+| R4 | Zeitfahr-Etappe kurz mit Einzelstart (kein Paar-Start, Chris 14.12.). **Schon mit R3 und S1 gebaut, am 19.12. abgenommen**, Abschnitt 21. | Wertung | Dauer, Opus-Review |
 | R5 | Massenstart, Gruppen, Windschatten spart Kraft, Führungsarbeit | Wertung | Nähe-Wächter, Opus-Review |
 | R6 | Angriff, Mitgehen, Nachjagen, Abreißen, Sprint, Fahrertypen als Etikett | Wertung | Opus-Review |
 | R7 | Anzeige Feld: Gruppenleiste, Windschatten im Bild, Einblender, Regie, Kommentar-Anschluss | nur Anzeige | Sicht-Wächter, Aufnahme jeder Aktion mit Abstand |
@@ -373,3 +373,30 @@ Nur Feld-Etappen der Rundfahrt (`zfRfR7An()` = `zfRfGridAn()`), Abschnitt R7 am 
 **Ehrliche Grenzen:** (1) Der Hauptfeld-Effekt ist spürbar, aber mäßig: größte Gruppe im Probelauf (Frostpass mit Abschnitten, 268 m) im Mittel 7,5 bis 8,5 Läufer statt 5,7 bis 5,9 nur mit R6 (gemessen vor dem Umbau der Ablösung, der Wächter-Test sichert weiterhin mindestens +0,8), Gruppenzahl 5,1 bis 5,9 → 4,2 bis 4,3; die Spreizung zwischen Erstem und Letztem im Ziel blieb etwa gleich. Ob rho und Dauer dadurch besser oder schlechter werden, ist ungemessen (R8, nur mit Chris' Ja). (2) „Gleiche Zeit im Feld“ bleibt aus (Abschnitt 18: 1,0-s-Kette gilt weiter). (3) Die Kamera-Notiz wurde nach der PM-Sichtung in die Karte verlegt (siehe oben). (4) Der Einblender zeigt bei Angriffen „Ausreißer · Ausreißer“ (Kopf und erste Zeile gleich); aus R6, nicht geändert.
 
 **Bilder aus der echten App** (1920×1080, Frostpass, Saat 7, mit Abschnitten, Produktions-Build): `/mnt/project-files/rundfahrt-r7/` (Feld mit Gruppenleiste, Ablösung, Regie Spitze/Hauptfeld/Verfolger, beide Einblender). Gesichtet gegen die PM-Checkliste: Gruppenleiste passt bei bis zu 8 Gruppen ins Band, Ablösung zeigt den Ausscherenden mit blauem Etikett neben dem, der vorbeizieht, Einblender in beiden Fällen ohne abgeschnittenen Text. Eine Nebenbeobachtung: bei einer Ablösung, die mit einem Kontakt-Nahbild zusammenfällt, steht der Einblender über den Köpfen (er liegt fest unter der Gruppenleiste); das ist die Lage des Einblenders seit R6.
+
+## 22. Etappen-Profil (19.12.)
+
+Jede Etappe liest ein eigenes Rezept je Streckentyp und Art (Stempel `zeitfahrenEtappenProfil`, Standard alt, Rückweg `OLY_ZEITFAHREN_ETAPPEN_PROFIL=alt`), damit die drei Etappen nicht mehr mit denselben Plätzen enden. Zahlen, Tabelle und Rangvergleich: `docs/design/zeitfahren-etappen-profil-19-12.md`.
+
+## 21. R4 abgenommen (19.12.): Zeitfahr-Etappe kurz mit Einzelstart
+
+R4 verlangte eine kurze Zeitfahr-Etappe mit Einzelstart statt Paarstart. Das steht seit R3 (Strecke und Startabstand, Abschnitt 17) und S1 (Startfolge nach Slots) im Code; ein eigener Bau war nicht mehr nötig. Am 19.12. wurde nur noch festgehalten und gezeigt, dass es stimmt. **Keine Änderung an Motor oder Wertung** (Fingerabdruck unberührt, kein neuer Stempel).
+
+- **Was gilt:** Zwölf Einzelstarts im festen Abstand (2,0 Sim-s, mit Strecken-Abschnitten 2,0 Anzeige-s), die beiden Teams im Wechsel; mit Abschnitten startet Slot 6 zuerst und Slot 1 zuletzt. Kein Paarstart, kein Massenstart. Windschatten, Angriffe und Hauptfeld (R5 bis R7) wirken nur in Feld-Etappen.
+- **Dauer gemessen (Node-Motor, Saat 7):** Zeitfahr-Etappe mit Abschnitten rund 14 Sim-s, also etwa 61 Zuschauersekunden (Chris' Wahl B: etwa eine Minute); ohne Abschnitte 25,9 Sim-s, etwa 113 s (zwölf Starts im Abstand 2,0 Sim-s brauchen allein 96 s). Keine Zeitlupe.
+- **Wächter:** `tests/zeitfahren-rundfahrt-r4.test.ts` (Zeitfahren als letzte Etappe, damit der Lauf deren Startzeiten meldet): Abstand der Starts gleich dem Strecken-Abstand, kein gleichzeitiger Start, Teams im Wechsel, Dauer beider Fassungen.
+- **Bilder:** `scripts/aufnahme-zeitfahren-etappe-r4.mjs <ordner> --saat=7 --abschnitte` (Motor-Seite, 1920×1080, etwa 65 s, unter `flock /tmp/oly-aufnahme.lock`): `einzelstart.jpg` (3 von 12 gestartet, 9 warten am Start) und `nach-dem-ersten-ziel.jpg` (3 im Ziel, Hot Seat mit Bestzeit), Ablage `/mnt/project-files/abnahme/r4-zeitfahr-etappe-19-12/`, dazu die Startfolge im Bericht.
+- **Fallstrick:** `scripts/abnahme-zeitfahren.mjs --rundfahrt` ist auf eine Feld-Etappe als Etappe 1 gebaut; setzt man das Zeitfahren an den Anfang, läuft die Spur über alle drei Etappen und die Sicht-Wächter-Zahlen gehören dann zu den späteren Feld-Etappen. Für die Zeitfahr-Etappe das neue Aufnahme-Skript nehmen.
+- **Sichtung:** Im Bild `einzelstart` stehen die Wartenden am Start dicht beieinander (bekannter Punkt „Startknäuel“, Abschnitt 17), und in der Zielphase überholen sich ähnlich schnelle Fahrer auf engem Raum. Beides ist kein R4-Thema. Nicht gemessen: rho und Pp der Rundfahrt (R8, nur mit Chris' Ja).
+
+## 22. Endstand und Rollen im Feld (20.12., nur Anzeige)
+
+- **Gleichstand auf die Zehntel:** Endstand-Karten (Gesamtsieg, Etappensieger) nennen „zeitgleich mit …“, in der Tabelle steht ein „=“ hinter gleichen Etappenzeiten (Hover nennt den Namen), die Etappentafel schreibt „zeitgleich“ statt „+0,0“, der Verlauf sagt beim Hot-Seat-Wechsel „zeitgleich auf die Zehntel, die genauere Zeit entscheidet“ (Text in `60-01`). Die Wertung rechnet unverändert mit der genauen Zeit.
+- **Teamgröße:** „N gegen M Fahrer“, bei ungleicher Besetzung mit dem Zusatz „(ungleich besetzt)“. In der Testansicht stehen 6 gegen 6; „3 gegen 2“ aus der Sichtung vom 20.12. war eine ungleich besetzte Prüfansicht (zählt die Starter wirklich).
+- **Rollen im Feld:** die Gruppenleiste zeigt im Punkt jedes Fahrers einen Buchstaben (K Kapitän, B Berg, S Sprint, U Untergrund) in der Rollenfarbe, rechts eine Legende (bei fünf und mehr Gruppen nur als Hover). Quelle ist `reihe[].rolle` (Stempel `streckenAbschnitte`), nichts Neues in der Engine.
+- **Etappenwechsel:** solange die Etappentafel steht, zeigt die Etappenleiste „Etappe n von 3 · gelaufen“ (die Engine ist schon bei n+1, die Tafel spricht von n), Chips bis n grün.
+- Bilder: `/mnt/project-files/abnahme/rundfahrt-endstand-20-12/`. Fingerabdruck gleich Soll.
+
+## Gruppenleiste: Typ und Beziehung je Fahrer (20.12., nur Anzeige)
+
+Vision-Folgepunkt „Persönlichkeit und Beziehungen im Rennen sichtbar“. Die Engine liefert je Fahrer in `stand.zf.feld[].mitglieder[]` das Persönlichkeitswort (`pers`) und die Freunde/Rivalen aus derselben Gruppe (`bz`, aus `zfBzInGruppe` in 61-12; gleiche Schwelle und Lesart wie die Fäden). `stand.zf.reihe[].pers` trägt das Wort für die Tabelle. Die einzeilige Gruppenleiste bleibt einzeilig: ein Strich unter dem Punkt (blau Freund/Bund, rot Rivale/Erzfeind, violett beides), dahinter höchstens ein Paar („Camille + Orinex“, „×“ bei Rivalen); Typ, Rolle und Beziehungen stehen im Hover am Punkt, der Typ auch im Hover des Namens in Tabelle und Rangband. Ohne Beziehungen im Spielstand (Testansicht) erscheint nur der Typ im Hover. Wertung und Fingerabdruck unverändert.

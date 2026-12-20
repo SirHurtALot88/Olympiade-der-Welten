@@ -73,6 +73,7 @@ import {
   type SeasonDisciplineKey,
 } from "@/lib/season/season-discipline-area-groups";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { saisonAnzeige } from "@/lib/season/season-label";
 import {
   buildLeagueAchievements,
   getLeagueAchievementGroupLabel,
@@ -320,7 +321,7 @@ const NL_LEADERS_SUBTABS: Array<{ id: NlLeagueLeadersSubTab; label: string }> = 
   { id: "leaders", label: "Liga-Leaders" },
   { id: "records", label: "Rekorde" },
   { id: "legends", label: "🏆 Legendäre Spieler" },
-  { id: "allTimeDisciplines", label: "All-Time nach Disziplin" },
+  { id: "allTimeDisciplines", label: "Ewige Bestwerte nach Disziplin" },
   { id: "achievements", label: "Erfolge" },
 ];
 
@@ -723,7 +724,7 @@ export default function LeagueLeadersNewLook({
     >
       <NlCard
         className="nl-leaders-header-card"
-        eyebrow={seasonLabel}
+        eyebrow={saisonAnzeige(seasonLabel)}
         title="Liga-Leaders"
         actions={
           returnContext && onReturnToPlayer ? (
@@ -734,8 +735,35 @@ export default function LeagueLeadersNewLook({
         }
       >
         {footprint.hasTeam ? <OwnTeamFootprintSummary footprint={footprint} onOpenPlayer={onOpenPlayer} /> : null}
+        {nurMehrsaison ? (
+          // Historie: die Shell trägt schon die EINE Reiterzeile; Ansicht und Liga stehen hier als Filter in einer Zeile.
+          <div className="nl-leaders-filterzeile" data-testid="rekorde-filterzeile">
+            <label className="nl-alltime-discipline-focus">
+              <span>Ansicht</span>
+              <select value={subTab} onChange={(event) => setSubTab(event.target.value as NlLeagueLeadersSubTab)} aria-label="Rekorde-Ansicht" data-testid="rekorde-ansicht">
+                {NL_LEADERS_SUBTABS.filter((t) => t.id !== "leaders").map((t) => (
+                  <option key={t.id} value={t.id}>{t.label.replace("🏆 ", "")}</option>
+                ))}
+              </select>
+            </label>
+            {hasLeagueSplit && (subTab === "leaders" || subTab === "allTimeDisciplines") ? (
+              <NlSubTabs
+                items={[
+                  { id: "liga1", label: "Liga 1" },
+                  { id: "liga2", label: "Liga 2" },
+                  { id: "alle", label: "Beide Ligen" },
+                ]}
+                activeId={leagueFilter}
+                onSelect={(id) => setLeagueFilter(id as LeagueTier | "alle")}
+                aria-label="Liga wählen"
+                className="nl-leaders-subtabs nl-leaders-league-tabs"
+              />
+            ) : null}
+          </div>
+        ) : (
+          <>
         <NlSubTabs
-          items={nurMehrsaison ? NL_LEADERS_SUBTABS.filter((t) => t.id !== "leaders") : NL_LEADERS_SUBTABS}
+          items={NL_LEADERS_SUBTABS}
           activeId={subTab}
           onSelect={(id) => setSubTab(id as NlLeagueLeadersSubTab)}
           aria-label="Liga-Leaders Ansicht"
@@ -754,6 +782,8 @@ export default function LeagueLeadersNewLook({
             className="nl-leaders-subtabs nl-leaders-league-tabs"
           />
         ) : null}
+          </>
+        )}
       </NlCard>
 
       {subTab === "records" ? (
@@ -981,7 +1011,7 @@ export default function LeagueLeadersNewLook({
       {pendingCategories.length > 0 ? (
         <div className="nl-leaders-pending" data-testid="nl-leaders-pending">
           <VeloPendingRanking
-            eyebrow={seasonLabel}
+            eyebrow={saisonAnzeige(seasonLabel)}
             title="Noch zu vergeben"
             note={
               seasonAwards.matchdaysPlayed > 0
@@ -1003,10 +1033,10 @@ export default function LeagueLeadersNewLook({
             <aside
               className="nl-leaders-prev-podium"
               data-testid="nl-leaders-prev-podium"
-              aria-label={`Vorsaison-Podium ${previousSeasonPodium.seasonLabel}`}
+              aria-label={`Vorsaison-Podium ${saisonAnzeige(previousSeasonPodium.seasonLabel)}`}
             >
               <span className="nl-leaders-prev-podium-eyebrow">
-                Vorsaison · Endstand {previousSeasonPodium.seasonLabel}
+                Vorsaison · Endstand {saisonAnzeige(previousSeasonPodium.seasonLabel)}
               </span>
               <ol className="nl-leaders-prev-podium-list">
                 {previousSeasonPodium.entries.map((entry) => (
@@ -1015,7 +1045,7 @@ export default function LeagueLeadersNewLook({
                       kind={entry.rank === 1 ? "gold" : entry.rank === 2 ? "silver" : "bronze"}
                       title={`Endrang ${entry.rank}${
                         formatLeagueTierLabel(entry.leagueTier) ? ` (${formatLeagueTierLabel(entry.leagueTier)})` : ""
-                      } · ${previousSeasonPodium.seasonLabel}`}
+                      } · ${saisonAnzeige(previousSeasonPodium.seasonLabel)}`}
                     />
                     <span className="nl-leaders-prev-podium-team">
                       <strong>{entry.teamName}</strong>
@@ -1056,7 +1086,7 @@ export default function LeagueLeadersNewLook({
         onClose={closeCategoryRankingDrawer}
         metricLabel={rankingDrawerCategory?.label ?? ""}
         metricKey={rankingDrawerCategory?.id}
-        subtitle={seasonLabel}
+        subtitle={saisonAnzeige(seasonLabel)}
         rows={rankingDrawerRows}
         highlightId={rankingDrawerHighlightId}
         onSelectRow={(row) => onOpenPlayer(row.id)}
@@ -1138,9 +1168,9 @@ function LeagueRecordsPanel({
     return (
       <div className="nl-records" data-testid="nl-league-records">
         {seasonBestsSection}
-        <NlCard className="nl-records-empty-card" title="All-Time-Rekorde & Hall of Fame">
+        <NlCard className="nl-records-empty-card" title="Rekorde über alle Saisons">
           <p className="nl-records-empty-text">
-            Noch keine All-Time-Rekorde — sobald die erste Saison archiviert ist, erscheinen hier ligaweite Bestmarken über alle Saisons.
+            Noch keine Rekorde: Nach der ersten abgeschlossenen Saison stehen hier die ligaweiten Bestmarken über alle Saisons.
           </p>
         </NlCard>
       </div>
@@ -1209,7 +1239,7 @@ function LeagueRecordsPanel({
           holder={records.peakSquadMarketValue ? records.peakSquadMarketValue.teamName : null}
           sub={
             records.peakSquadMarketValue
-              ? `${records.peakSquadMarketValue.teamCode} · ${records.peakSquadMarketValue.seasonLabel}`
+              ? `${records.peakSquadMarketValue.teamCode} · ${saisonAnzeige(records.peakSquadMarketValue.seasonLabel)}`
               : null
           }
           value={records.peakSquadMarketValue ? formatNlMoney(records.peakSquadMarketValue.value) : null}
@@ -1220,7 +1250,7 @@ function LeagueRecordsPanel({
           holder={records.recordTransferFee ? records.recordTransferFee.playerName : null}
           sub={
             records.recordTransferFee
-              ? `${records.recordTransferFee.fromTeamName ?? "—"} → ${records.recordTransferFee.toTeamName ?? "—"} · ${records.recordTransferFee.seasonLabel}`
+              ? `${records.recordTransferFee.fromTeamName ?? "—"} → ${records.recordTransferFee.toTeamName ?? "—"} · ${saisonAnzeige(records.recordTransferFee.seasonLabel)}`
               : null
           }
           value={records.recordTransferFee ? formatNlMoney(records.recordTransferFee.amount) : null}
@@ -1232,7 +1262,7 @@ function LeagueRecordsPanel({
           holder={records.highestBoardConfidence ? records.highestBoardConfidence.teamName : null}
           sub={
             records.highestBoardConfidence
-              ? `${records.highestBoardConfidence.gmName} · ${records.highestBoardConfidence.seasonLabel}`
+              ? `${records.highestBoardConfidence.gmName} · ${saisonAnzeige(records.highestBoardConfidence.seasonLabel)}`
               : null
           }
           value={records.highestBoardConfidence ? formatNlNumber(records.highestBoardConfidence.value, 0) : null}
@@ -1243,7 +1273,7 @@ function LeagueRecordsPanel({
           holder={records.biggestMwJump ? records.biggestMwJump.playerName : null}
           sub={
             records.biggestMwJump
-              ? `${formatNlMoney(records.biggestMwJump.fromValue)} → ${formatNlMoney(records.biggestMwJump.toValue)} · ${records.biggestMwJump.seasonLabel}`
+              ? `${formatNlMoney(records.biggestMwJump.fromValue)} → ${formatNlMoney(records.biggestMwJump.toValue)} · ${saisonAnzeige(records.biggestMwJump.seasonLabel)}`
               : null
           }
           value={records.biggestMwJump ? formatNlSignedMoney(records.biggestMwJump.delta) : null}
@@ -1266,21 +1296,21 @@ function LeagueRecordsPanel({
           <ol className="nl-records-trophy-list">
             {recentSeasonChampions.map((entry) => (
               <li key={entry.seasonId} className="nl-records-trophy-row">
-                <span className="nl-records-trophy-season">{entry.seasonLabel}</span>
+                <span className="nl-records-trophy-season">{saisonAnzeige(entry.seasonLabel)}</span>
                 <span className="nl-records-trophy-podium">
                   <span className="nl-records-trophy-slot is-gold">
-                    <NlMedalBadge kind="gold" title={`Meister ${entry.seasonLabel}`} />
+                    <NlMedalBadge kind="gold" title={`Meister ${saisonAnzeige(entry.seasonLabel)}`} />
                     {entry.goldTeamName}
                   </span>
                   {entry.silverTeamName ? (
                     <span className="nl-records-trophy-slot is-silver">
-                      <NlMedalBadge kind="silver" title={`Vize ${entry.seasonLabel}`} />
+                      <NlMedalBadge kind="silver" title={`Vize ${saisonAnzeige(entry.seasonLabel)}`} />
                       {entry.silverTeamName}
                     </span>
                   ) : null}
                   {entry.bronzeTeamName ? (
                     <span className="nl-records-trophy-slot is-bronze">
-                      <NlMedalBadge kind="bronze" title={`Dritter ${entry.seasonLabel}`} />
+                      <NlMedalBadge kind="bronze" title={`Dritter ${saisonAnzeige(entry.seasonLabel)}`} />
                       {entry.bronzeTeamName}
                     </span>
                   ) : null}
@@ -1830,7 +1860,7 @@ function AllTimeDisciplineLeadersPanel({
   if (!hasHistory && rows.length === 0) {
     return (
       <div className="nl-alltime-discipline" data-testid="nl-alltime-discipline-leaders">
-        <NlCard className="nl-records-empty-card" title="All-Time nach Disziplin">
+        <NlCard className="nl-records-empty-card" title="Ewige Bestwerte nach Disziplin">
           <p className="nl-records-empty-text">
             Noch keine Karrieredaten — sobald der erste Spieltag gerechnet ist, entsteht hier die All-Time-Bestenliste je
             Bereich und Disziplin, mit Gesamtpunkten und Punkten pro Einsatz.
@@ -1852,7 +1882,7 @@ function AllTimeDisciplineLeadersPanel({
             ? `${formatNlNumber(seasonCount, 0)} Saison${seasonCount === 1 ? "" : "en"} im Archiv · plus laufende`
             : "laufende Saison · noch nichts archiviert"
         }
-        title="All-Time nach Disziplin"
+        title="Ewige Bestwerte nach Disziplin"
       >
         <p className="nl-leaders-hint">
           Wer war über mehrere Saisons der Beste — in welchem Bereich, in welcher Disziplin? Jede Zelle zeigt
@@ -2303,7 +2333,7 @@ function SeasonBestsSection({
   return (
     <NlCard
       className="nl-records-seasonbests-card"
-      eyebrow={seasonBests.seasonLabel}
+      eyebrow={saisonAnzeige(seasonBests.seasonLabel)}
       title="Saison-Bestwerte (laufend)"
       data-testid="nl-league-season-bests"
     >

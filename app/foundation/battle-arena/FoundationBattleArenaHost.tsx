@@ -385,6 +385,7 @@ export default function FoundationBattleArenaHost({
     Map<string, Player["attributeSheetStats"]>
   >(() => new Map());
   const [ladeKader, setLadeKader] = useState(false);
+  const [galerieOffen, setGalerieOffen] = useState(false);
 
   // TESTARENA OHNE KAHLE FIGUREN (Chris, 16.12.): nur ohne Spieltag. Spieler ohne PixelLab-Figur werden gegen Spieler mit Figur aus
   // anderen Teams getauscht (arena-testfiguren.ts); deren Boegen werden mit nachgeladen. Der echte Spieltag-Kader bleibt unberuehrt.
@@ -952,6 +953,23 @@ export default function FoundationBattleArenaHost({
       setTestContainer(containerRef.current);
     }
   });
+  // Q3 (20.12.): die Hinweiszeilen zu Pods (Mini-DM, Battlefield, Takeshi's Castle, Staffel) gehoeren zur gewaehlten Disziplin. Vorher stand unter
+  // jedem Chip (z. B. I-Spy) die Vorschauzeile der Staffel. Gewaehlt = Chip der Testansicht (Motor-DOM, `data-disc`), sonst die Disziplin des Spieltags.
+  const [chipDisz, setChipDisz] = useState<string | null>(null);
+  useEffect(() => {
+    if (!testContainer) return;
+    const gedrueckt = testContainer.querySelector<HTMLElement>(".dchip[aria-pressed='true']")?.dataset.disc;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (gedrueckt) setChipDisz(gedrueckt);
+    const beiKlick = (e: Event) => {
+      const d = (e.target as HTMLElement | null)?.closest<HTMLElement>(".dchip")?.dataset.disc;
+      if (d) setChipDisz(d);
+    };
+    testContainer.addEventListener("click", beiKlick);
+    return () => testContainer.removeEventListener("click", beiKlick);
+  }, [testContainer]);
+  const zeigeDisz = chipDisz ?? spieltagDisziplinId;
+  const podZeileFuer = (d: string) => zeigeDisz == null || zeigeDisz === d;
   const onEndeRef = useRef(spieltag?.onEnde ?? null);
   onEndeRef.current = spieltag?.onEnde ?? null;
   const [spultVor, setSpultVor] = useState(false);
@@ -1660,7 +1678,7 @@ export default function FoundationBattleArenaHost({
             </span>
           </p>
         ) : null}
-        {miniDmFfaTeams ? (
+        {miniDmFfaTeams && podZeileFuer("mini-dm") ? (
           <p
             className="muted"
             style={{ margin: "8px 0 0", fontSize: "0.85rem" }}
@@ -1682,7 +1700,8 @@ export default function FoundationBattleArenaHost({
           </p>
         ) : null}
         {entwurfsGruppeTeamIds &&
-        (battlefieldPodNutzlast?.entwurf || Object.values(bahnPodNutzlast ?? {}).some((pod) => pod.entwurf)) ? (
+        (battlefieldPodNutzlast?.entwurf || Object.values(bahnPodNutzlast ?? {}).some((pod) => pod.entwurf)) &&
+        (zeigeDisz == null || ["battlefield", "takeshis-castle", "staffel"].includes(zeigeDisz)) ? (
           <p
             className="muted"
             data-testid="oly-arena-entwurf-vierergruppe"
@@ -1704,7 +1723,7 @@ export default function FoundationBattleArenaHost({
             .
           </p>
         ) : null}
-        {battlefieldPodNutzlast && !battlefieldPodNutzlast.entwurf ? (
+        {battlefieldPodNutzlast && !battlefieldPodNutzlast.entwurf && podZeileFuer("battlefield") ? (
           <p
             className="muted"
             data-testid="oly-arena-battlefield-pod"
@@ -1736,7 +1755,7 @@ export default function FoundationBattleArenaHost({
           </p>
         ) : null}
         {bahnPodNutzlast
-          ? Object.entries(bahnPodNutzlast).filter(([, pod]) => !pod.entwurf).map(([disciplineId, pod]) => (
+          ? Object.entries(bahnPodNutzlast).filter(([id, pod]) => !pod.entwurf && podZeileFuer(id)).map(([disciplineId, pod]) => (
               <p
                 key={disciplineId}
                 className="muted"
@@ -1862,7 +1881,15 @@ export default function FoundationBattleArenaHost({
           <code>/mockups/battle-mode.html</code> — dort laufen weiterhin die
           beiden Beispielkader, ganz ohne Spielstand.
         </p>
-        <FoundationBattleArenaSpriteGallery />
+        {/* LADER (18.12.): die Galerie zieht rund 1.500 Bilder (alle Figuren, Portraits, Vorschauen) und stand der Arena im Netz im Weg
+            (Prüfer: Bühne erst nach ca. 45 s). Sie lädt deshalb erst auf Knopfdruck. */}
+        {galerieOffen ? (
+          <FoundationBattleArenaSpriteGallery />
+        ) : (
+          <button type="button" className="btn" data-testid="sprite-galerie-oeffnen" style={{ marginTop: 8 }} onClick={() => setGalerieOffen(true)}>
+            Sprite-Galerie öffnen (lädt alle Figuren)
+          </button>
+        )}
       </section>
     </>
   );

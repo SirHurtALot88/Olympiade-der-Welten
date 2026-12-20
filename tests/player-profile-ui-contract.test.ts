@@ -101,12 +101,15 @@ describe("Spielerprofil-Seite (neu)", () => {
     expect(MODELL).not.toContain("Math.random");
   });
 
-  it("Vertrag: Gehalt je Spieltag und je Saison, Vorstand-Freigabe mit Platz statt erfundener Quote", () => {
+  it("Vertrag: Gehalt je Spieltag und je Saison, Vorstand-Freigabe mit Platz statt erfundener Quote", async () => {
     expect(T_VERTRAG).toContain("spielerprofil-gehalt-spieltag");
     expect(T_VERTRAG).toContain("je Saison");
     expect(T_VERTRAG).toContain("spielerprofil-freigabe");
     expect(T_VERTRAG).toContain("Verlängerung, Gehaltserhöhung und Verkauf");
-    expect(T_UEBERBLICK).toContain("spielerprofil-freigabe-platz");
+    // Startseite (Scheibe P1, 20.12.): Gehalt je Saison groß, je Spieltag klein steht im Kopf; die Vorstand-Freigabe bleibt im Reiter Vertrag.
+    const KOPF = await lies("app/foundation/spielerprofil/start/StartKopf.tsx");
+    expect(KOPF).toContain("spielerprofil-gehalt-spieltag-kurz");
+    expect(KOPF).toContain("Gehalt je Saison");
   });
 
   it("Scouting-Nebel: fremde Spieler zeigen grobe Bereiche, Ränge nur als Einordnung", () => {

@@ -1,0 +1,226 @@
+/**
+ * SCHATTEN-WELT im Spielstand (T1, 19.12., Doku `docs/regeln/schatten-welt.md`).
+ *
+ * Drei Aufgaben, alle nur am SAISONWECHSEL (nie beim Klick, nie je Spieltag):
+ *  1. `entwickleNichtGefuehrteSpieler`: alle Spieler ohne Kader (Ausland und freier Pool) entwickeln sich einmal je Saison mit derselben
+ *     Engine wie unsere Spieler (`buildOrganicSeasonProgression`), danach auf Liga-Mittel 0 nachgeregelt. Vor der Marktwert-Neuberechnung.
+ *  2. `schattenSaisonende`: Welt anlegen (erste Saison mit Stempel "neu"), Jahresabschluss der 160 Klubs, oder Welt aufloesen (Rueckweg).
+ *  3. `schattenSpielerIds`: wer im Ausland unter Vertrag steht, ist fuer unseren Markt, die KI-Kaeufe und die Auffuell-Wege nicht frei.
+ *
+ * Stempel: `seasonState.schattenWelt` (lib/resolve/schatten-welt.ts). Am Saisonwechsel gibt es den Stempel der KOMMENDEN Saison noch
+ * nicht; deshalb fragt dieser Schritt den Schalter, den der Stempel fuer die kommende Saison uebernimmt (`schattenSaisonwechselAktiv`).
+ */
+import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
+import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
+import { buildOrganicSeasonProgression } from "@/lib/training/organic-season-progression";
+import { schattenWeltSchalter } from "@/lib/resolve/schatten-welt";
+import { auslandsAngeboteSchalter as auslandsHandelSchalter } from "@/lib/resolve/auslands-angebote";
+import { schattenHandschriftSchalter } from "@/lib/resolve/schatten-handschrift";
+import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
+import schattenTeamsJson from "@/data/source/schatten-teams.json";
+
+import { schattenHandelsrunde } from "./auslands-kern";
+import { erzeugeSchattenWelt, schattenJahresabschluss, type PassungFn, type SpielerMw } from "./schatten-kern";
+import { merkmaleVon, passungVon, schattenProfil, type SchattenProfil, type SpielerMerkmale } from "./schatten-profil";
+import type { SchattenKontinentStamm, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
+
+export const SCHATTEN_STAMM: readonly SchattenTeamStamm[] = (schattenTeamsJson as unknown as { teams: SchattenTeamStamm[] }).teams;
+export const SCHATTEN_KONTINENTE: readonly SchattenKontinentStamm[] = (schattenTeamsJson as unknown as { kontinente: SchattenKontinentStamm[] }).kontinente;
+
+/** Der Schalter, den die kommende Saison als Stempel uebernimmt; nur Battle-Spielstaende (wie `stempleSchattenWelt`). */
+export function schattenSaisonwechselAktiv(gameState: Pick<GameState, "scenarioMeta">): boolean {
+  return gameState.scenarioMeta?.gameMode === "battle" && schattenWeltSchalter() === "neu";
+}
+
+/**
+ * HANDSCHRIFT (20.12.): Ist die Vorliebe beim Einkauf der Auslandsklubs an? Wie bei der Welt selbst fragt der Saisonwechsel den Schalter, den der
+ * Stempel der kommenden Saison uebernimmt (`seasonState.schattenHandschrift`), weil dieser Stempel am Saisonwechsel noch nicht existiert.
+ */
+export function schattenHandschriftSaisonwechselAktiv(gameState: Pick<GameState, "scenarioMeta">): boolean {
+  return gameState.scenarioMeta?.gameMode === "battle" && schattenHandschriftSchalter() === "neu";
+}
+
+const PROFILE: ReadonlyMap<string, SchattenProfil> = new Map(SCHATTEN_STAMM.map((stamm) => [stamm.id, schattenProfil(stamm)] as const));
+
+/** Die Passungs-Funktion fuer den Einkauf; Merkmale eines Spielers werden einmal gelesen. `undefined` ohne Handschrift. */
+export function baueSchattenPassung(gameState: Pick<GameState, "players" | "scenarioMeta">): PassungFn | undefined {
+  if (!schattenHandschriftSaisonwechselAktiv(gameState)) return undefined;
+  const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const merkmale = new Map<string, SpielerMerkmale | null>();
+  return (teamId, spielerId) => {
+    const profil = PROFILE.get(teamId);
+    if (!profil) return 0;
+    let m = merkmale.get(spielerId);
+    if (m === undefined) {
+      const p = spielerVon.get(spielerId);
+      m = p ? merkmaleVon(p) : null;
+      merkmale.set(spielerId, m);
+    }
+    return m ? passungVon(profil, m) : 0;
+  };
+}
+
+const idsNachWelt = new WeakMap<SchattenWeltDaten, ReadonlySet<string>>();
+const KEINE: ReadonlySet<string> = new Set();
+
+/** Spieler, die im Ausland unter Vertrag stehen. Ohne Welt leer. Gleiche Welt-Instanz = gleiches Ergebnis ohne Neurechnung. */
+export function schattenSpielerIds(gameState: Pick<GameState, "schattenWelt">): ReadonlySet<string> {
+  const welt = gameState.schattenWelt;
+  if (!welt) return KEINE;
+  let ids = idsNachWelt.get(welt);
+  if (!ids) {
+    ids = new Set(welt.teams.flatMap((team) => team.spieler.map((v) => v.p)));
+    idsNachWelt.set(welt, ids);
+  }
+  return ids;
+}
+
+function rosterIdsVon(gameState: GameState): Set<string> {
+  return new Set(gameState.rosters.map((entry) => entry.playerId));
+}
+
+/** Top-6-Marktwertsumme des besten eigenen Teams (Bezugsgroesse der Kappe). */
+export function unserBestes6Von(gameState: GameState): number {
+  const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
+  const jeTeam = new Map<string, number[]>();
+  for (const entry of gameState.rosters) {
+    const liste = jeTeam.get(entry.teamId) ?? [];
+    liste.push(mwVon.get(entry.playerId) ?? 0);
+    jeTeam.set(entry.teamId, liste);
+  }
+  let best = 0;
+  for (const liste of jeTeam.values()) {
+    if (liste.length < 6) continue;
+    const summe = [...liste].sort((a, b) => b - a).slice(0, 6).reduce((a, b) => a + b, 0);
+    if (summe > best) best = summe;
+  }
+  return best;
+}
+
+export type NichtGefuehrteEntwicklung = {
+  gameState: GameState;
+  /** Entwickelte Spieler (fuer die Marktwert-Neuberechnung). */
+  ids: string[];
+  /** Disziplinwerte VOR der Entwicklung (Bezug fuer die Aenderungsspalte). */
+  vorher: Map<string, Record<string, number>>;
+  /** Mittlere Aenderung der Attribut-Summe vor und nach der Nachregelung (Messung). */
+  mittelRoh: number;
+  mittelNach: number;
+};
+
+/**
+ * Entwicklung der Spieler ohne Kader. Die Engine kennt fuer sie kein Training und keine Leistung; ihr Ergebnis ist deshalb im Mittel
+ * negativ (Regression). Damit die Welt nicht leise abwertet, wird die mittlere Summenaenderung gleichmaessig auf die zwoelf Attribute
+ * zurueckgerechnet (Liga-Mittel 0, Chris 13.12.: Korridor -1 bis +1); die Streuung der Engine (Potenzial, Klasse, Eignung) bleibt.
+ */
+export function entwickleNichtGefuehrteSpieler(gameState: GameState): NichtGefuehrteEntwicklung {
+  const ros = rosterIdsVon(gameState);
+  const kandidaten = gameState.players.filter((p) => !ros.has(p.id));
+  type Zeile = { player: Player; nachher: Record<string, number>; vorher: Record<string, number>; klasse: string; summeDelta: number };
+  const zeilen: Zeile[] = [];
+  for (const player of kandidaten) {
+    const r = buildOrganicSeasonProgression({ gameState, player });
+    const vorher = r.attributesBefore as unknown as Record<string, number>;
+    const nachher = r.attributesAfter as unknown as Record<string, number>;
+    if (!vorher || !nachher || r.warnings.some((w) => w.includes("attribute_source_missing"))) continue;
+    const keys = Object.keys(nachher);
+    if (keys.length === 0) continue;
+    let summeDelta = 0;
+    for (const key of keys) summeDelta += (nachher[key] ?? 0) - (vorher[key] ?? 0);
+    zeilen.push({ player, nachher, vorher, klasse: r.classAfter, summeDelta });
+  }
+  const mittelRoh = zeilen.length > 0 ? zeilen.reduce((a, z) => a + z.summeDelta, 0) / zeilen.length : 0;
+  const verschiebung = -mittelRoh / 12;
+  const neueAttribute = new Map<string, Record<string, number>>();
+  let summeNach = 0;
+  for (const z of zeilen) {
+    const decke = resolvePlayerPotentialRecordForProgression({ gameState, player: z.player })?.hiddenAttributeCeiling ?? null;
+    const neu: Record<string, number> = {};
+    let delta = 0;
+    for (const [key, wert] of Object.entries(z.nachher)) {
+      const grenze = typeof decke?.[key as keyof typeof decke] === "number" ? Math.min(99, decke![key as keyof typeof decke] as number) : 99;
+      neu[key] = Math.round(Math.min(Math.max(wert + verschiebung, 1), Math.max(grenze, z.vorher[key] ?? 1)) * 10) / 10;
+      delta += neu[key]! - (z.vorher[key] ?? 0);
+    }
+    summeNach += delta;
+    neueAttribute.set(z.player.id, neu);
+  }
+  const klasseVon = new Map(zeilen.map((z) => [z.player.id, z.klasse] as const));
+  const vorher = new Map<string, Record<string, number>>();
+  const players = gameState.players.map((player) => {
+    const neu = neueAttribute.get(player.id);
+    if (!neu) return player;
+    vorher.set(player.id, { ...(player.disciplineRatings ?? {}) });
+    return {
+      ...player,
+      attributeSheetStats: { ...player.attributeSheetStats, ...neu },
+      className: (klasseVon.get(player.id) as Player["className"] | undefined) ?? player.className,
+    } as Player;
+  });
+  return {
+    gameState: { ...gameState, players },
+    ids: [...neueAttribute.keys()],
+    vorher,
+    mittelRoh,
+    mittelNach: zeilen.length > 0 ? summeNach / zeilen.length : 0,
+  };
+}
+
+function faktorDerSaison(gameState: GameState): number {
+  const f = gameState.seasonState.seasonEconomyFactors?.find((r) => r.seasonId === gameState.season.id)?.factor;
+  return typeof f === "number" && Number.isFinite(f) && f > 0 ? f : 1;
+}
+
+/** Mindest-Bezugsgroesse: unter diesem Wert (Spiel ohne volle Kader) wird keine Welt angelegt. */
+const MIN_BEZUG = 50;
+
+/** Saisonende, NACH der Marktwert-Neuberechnung: Welt anlegen, Jahresabschluss oder (Rueckweg) aufloesen. Rein. */
+export function schattenSaisonende(gameState: GameState): GameState {
+  if (!schattenSaisonwechselAktiv(gameState)) {
+    return gameState.schattenWelt ? { ...gameState, schattenWelt: undefined } : gameState;
+  }
+  const saison = parseSeasonNumber(gameState.season.id);
+  const welt = gameState.schattenWelt;
+  const ros = rosterIdsVon(gameState);
+  const bezug = unserBestes6Von(gameState);
+  if (bezug < MIN_BEZUG) return gameState;
+  const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
+  if (!welt) {
+    const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
+    return { ...gameState, schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState) }) };
+  }
+  const schatten = schattenSpielerIds(gameState);
+  const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
+  const freiePool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id) && !schatten.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
+  const ergebnis = schattenJahresabschluss({
+    welt,
+    stamm: SCHATTEN_STAMM,
+    mwVon: (id) => mwVon.get(id),
+    freiePool,
+    besetzt: ros,
+    unserBestes6: bezug,
+    faktor: faktorDerSaison(gameState),
+    saison,
+    seed,
+    passung: baueSchattenPassung(gameState),
+    geldKreislauf: geldKreislaufFuer(gameState),
+  });
+  // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
+  // Klub der Welt (Geld bleibt in der Welt). Nur mit Stempel `auslandsAngebote` und nur, wenn der Abschluss eben gerechnet hat.
+  const abgeschlossen = ergebnis.welt !== welt;
+  let weltNeu = ergebnis.welt;
+  if (abgeschlossen && auslandsHandelSchalter() === "neu") {
+    weltNeu = schattenHandelsrunde({
+      welt: weltNeu,
+      stamm: SCHATTEN_STAMM,
+      mwVon: (id) => mwVon.get(id),
+      unserBestes6: bezug,
+      saison,
+      kennung: `${saison}:ende`,
+      seed,
+      geldKreislauf: geldKreislaufFuer(gameState),
+    }).welt;
+  }
+  return { ...gameState, schattenWelt: weltNeu };
+}

@@ -1,36 +1,47 @@
 "use client";
 
 import { pronomen } from "@/lib/text/pronomen";
-import type { CSSProperties } from "react";
+import { useMemo, type CSSProperties } from "react";
 
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { SkalaSchild } from "@/components/foundation/broadcast/WertKaestchen";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import {
   ACHSEN,
   ATTRIBUT_LABEL,
-  PP_ZIELLINIE,
-  gehaltJeSpieltag,
-  grobBereich,
+  achseVonKategorie,
   baueRangZeilen,
+  type DisziplinRang,
   type ExperteIn,
   type RangZeile,
 } from "@/lib/foundation/spielerprofil-modell";
 import {
-  FigurBuehne,
   BelastungsSparkline,
   NebelBand,
-  PpBalken,
   Tafel,
   achseKlasse,
-  geld,
   kategorieAchse,
   kulisseStil,
   zahl,
 } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
-import { RichtpreisAbloese } from "./RichtpreisAbloese";
+import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
+import { baueEntwicklungStart, kaderPlatzNachOvr } from "@/lib/foundation/spielerprofil-start-modell";
+import { baueKarriereStart, baueLeistungStart, baueRolleStart } from "@/lib/foundation/spielerprofil-leistung-modell";
+import { saisonAnzeige } from "@/lib/season/season-label";
+import { StartAttribute } from "./start/StartAttribute";
+import { StartBild } from "./start/StartBild";
+import { StartEntwicklung } from "./start/StartEntwicklung";
+import { StartKarriere } from "./start/StartKarriere";
+import { StartKopf } from "./start/StartKopf";
+import { StartLeistung } from "./start/StartLeistung";
+import { StartRolle } from "./start/StartRolle";
+import { StartSaeulen } from "./start/StartSaeulen";
+import { useStartFelder, type ProfilSkala } from "./start/start-felder";
+import "./start/start.css";
+import { AttributBalken, AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, rangFeld, untergrenzeAusBereich } from "./stufen-anzeige";
 
 const EXPERTEN_ANZAHL = 6;
 
@@ -212,16 +223,19 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
     <Tafel
       titel="Attribute"
       rechts={
-        gesamt != null ? (
-          <small className="spr-atk" data-testid="spielerprofil-attribute-kopf">
-            Gesamt <b className="spr-t">{zahl(gesamt, 1)}</b>
-            {potenzial != null ? (
-              <>
-                {" · "}Potenzial <b className="spr-t is-pot">{zahl(potenzial, 1)}</b>
-              </>
-            ) : null}
-          </small>
-        ) : null
+        <>
+          {gesamt != null ? (
+            <small className="spr-atk" data-testid="spielerprofil-attribute-kopf">
+              Gesamt <OvrWert wert={gesamt} modell={modell} stellen={1} />
+              {potenzial != null ? (
+                <>
+                  {" · "}Potenzial <b className="spr-t is-pot">{zahl(potenzial, 1)}</b>
+                </>
+              ) : null}
+            </small>
+          ) : null}
+          <SkalaSchild skala="absolut" />
+        </>
       }
       klein={gesamt == null ? "zwölf Werte in vier Achsen" : undefined}
       testId="spielerprofil-attribute"
@@ -238,16 +252,12 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
               {achse.attribute.map((attribut) => {
                 const zeile = zeilen.get(attribut);
                 const wert = zeile?.value ?? null;
-                const note = wert != null ? (zeile?.ratingLabel ?? null) : null;
-                const anzeige = wert != null ? zahl(wert, 0) : (zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?");
+                const anzeige = zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?";
                 return (
                   <div key={attribut} className="spr-at" data-attribut={attribut}>
                     <span>{ATTRIBUT_LABEL[attribut]}</span>
-                    {note ? <em className={note.startsWith("S") ? "is-top" : ""}>{note}</em> : <em className="is-leer" aria-hidden="true" />}
-                    <b className="spr-t">{anzeige}</b>
-                    <div className="spr-bn">
-                      <i style={{ width: `${wert != null ? Math.min(100, wert) : 0}%` }} />
-                    </div>
+                    <AttributWert wert={wert} unten={untergrenzeAusBereich(zeile?.rangeLabel)} text={anzeige} />
+                    <AttributBalken wert={wert} className="spr-at__balken" />
                   </div>
                 );
               })}
@@ -287,26 +297,33 @@ export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDe
   if (modell.nebel) {
     const grob = data.disciplineValues.slice(0, EXPERTEN_ANZAHL);
     return (
-      <Tafel titel="Hier ist er stark" klein="grob gescoutet" testId="spielerprofil-experte">
+      <Tafel titel={`Hier ist ${pronomen(data.gender).er} stark`} klein="grob gescoutet" rechts={<SkalaSchild skala="liga" name={ligaName(modell)} />} testId="spielerprofil-experte">
         <div className="spr-exp" style={{ "--n": Math.max(grob.length, 1) } as CSSProperties}>
           {grob.map((zeile) => {
             const rangZeilen = baueRangZeilen(modell.raenge?.disziplinen.get(zeile.id), modell.raenge, true);
             return (
               <div key={zeile.id} className={`spr-ex ${achseKlasse(kategorieAchse(zeile.category))}`} style={kulisseStil(zeile.id)}>
                 <b className="n"><DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.2em" />{zeile.label}</b>
-                <strong>{grobBereich(zeile.value, modell.nebelBreite) ?? "?"}</strong>
+                <strong>
+                  <DisziplinWert wert={zeile.value} disziplinId={zeile.id} modell={modell} gross />
+                </strong>
                 <span className="spr-weg" title="Bereich statt Wert, Weg unbekannt">Bereich statt Wert</span>
-                <RangReihe zeilen={rangZeilen} />
+                <RangReihe zeilen={rangZeilen} rang={modell.raenge?.disziplinen.get(zeile.id)} modell={modell} disziplinId={zeile.id} wert={zeile.value} />
               </div>
             );
           })}
-          {grob.length === 0 ? <div className="spr-leer">Noch nichts über seine Stärken bekannt.</div> : null}
+          {grob.length === 0 ? <div className="spr-leer">Noch nichts über {pronomen(data.gender).sein("e")} Stärken bekannt.</div> : null}
         </div>
       </Tafel>
     );
   }
   return (
-    <Tafel titel="Hier ist er stark" klein={`beste ${modell.experte.length || EXPERTEN_ANZAHL} Disziplinen`} testId="spielerprofil-experte">
+    <Tafel
+      titel={`Hier ist ${pronomen(data.gender).er} stark`}
+      klein={`beste ${modell.experte.length || EXPERTEN_ANZAHL} Disziplinen`}
+      rechts={<SkalaSchild skala="liga" name={ligaName(modell)} />}
+      testId="spielerprofil-experte"
+    >
       <div className="spr-exp" style={{ "--n": Math.max(modell.experte.length, 1) } as CSSProperties}>
         {modell.experte.map((experte) => {
           const rangZeilen = baueRangZeilen(modell.raenge?.disziplinen.get(experte.disziplinId), modell.raenge, false);
@@ -321,9 +338,11 @@ export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDe
               data-disziplin={experte.disziplinId}
             >
               <b className="n"><DisziplinIkon disciplineId={experte.disziplinId} label={experte.label} size="1.2em" />{experte.label}</b>
-              <strong className="spr-t">{zahl(experte.wert, 0)}</strong>
+              <strong className="spr-t">
+                <DisziplinWert wert={experte.wert} disziplinId={experte.disziplinId} modell={modell} gross />
+              </strong>
               <WegText experte={experte} />
-              <RangReihe zeilen={rangZeilen} />
+              <RangReihe zeilen={rangZeilen} rang={modell.raenge?.disziplinen.get(experte.disziplinId)} modell={modell} disziplinId={experte.disziplinId} wert={experte.wert} />
             </button>
           );
         })}
@@ -333,147 +352,91 @@ export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDe
   );
 }
 
-function RangReihe({ zeilen }: { zeilen: RangZeile[] }) {
+function RangReihe({ zeilen, rang, modell, disziplinId, wert }: { zeilen: RangZeile[]; rang: DisziplinRang | undefined; modell: SpielerprofilModell; disziplinId: string; wert: number | null | undefined }) {
   if (zeilen.length === 0) return null;
   return (
     <span className="spr-rang" data-testid="spielerprofil-experte-rang">
-      {zeilen.map((zeile) => (
-        <span key={zeile.wort} className={zeile.gross ? "is-gross" : undefined}>
-          {zeile.gross ? (
-            <>
-              <b className="spr-t">{zeile.wert}</b> {zeile.wort}
-            </>
-          ) : (
-            <>
-              {zeile.wort} <b className="spr-t">{zeile.wert}</b>
-            </>
-          )}
-        </span>
-      ))}
+      {zeilen.map((zeile) => {
+        // Im Nebel stehen nur grobe Woerter („obere Gruppe“), keine Zahl: dann bleibt der Text neutral.
+        const feld = modell.nebel ? null : rangFeld(zeile.wort, rang, modell);
+        const ligaWeit = zeile.wort === "Liga" || zeile.wort === "Alle";
+        const stufeVon = ligaWeit ? { wert, feld: modell.liga?.disziplinen.get(disziplinId) } : undefined;
+        const platz = feld ? <RangKaestchen rang={feld.rang} von={feld.von} text={zeile.wert} feldName={feld.feldName} stufeVon={stufeVon} /> : <b className="spr-t">{zeile.wert}</b>;
+        return (
+          <span key={zeile.wort} className={zeile.gross ? "is-gross" : undefined}>
+            {zeile.gross ? (
+              <>
+                {platz} {zeile.wort}
+              </>
+            ) : (
+              <>
+                {zeile.wort} {platz}
+              </>
+            )}
+          </span>
+        );
+      })}
     </span>
-  );
-}
-
-/* ------------------------------------------------------------------ PP und Vertrag (Kurzfassung) */
-
-function PpTafel({ data, modell, onTab }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; onTab: (tab: "performance") => void }) {
-  const raenge = modell.raenge;
-  const gesamt = raenge?.ppGesamt ?? data.seasonPerformance?.totalPoints ?? null;
-  const achseVon = (id: string) => kategorieAchse(data.disciplineValues.find((zeile) => zeile.id === id)?.category);
-  const aktuell = modell.gameState ? Number(modell.gameState.matchdayState.matchdayId.match(/(\d+)/)?.[1] ?? NaN) || null : null;
-  return (
-    <Tafel
-      titel="Player Points"
-      klein="gebucht, laufende Saison"
-      rechts={
-        <button type="button" className="spr-kn" onClick={() => onTab("performance")}>
-          Leistung ›
-        </button>
-      }
-      testId="spielerprofil-pp"
-    >
-      <div className="spr-ppk">
-        <strong className="spr-t">{zahl(gesamt, 1)}</strong>
-        <small>
-          PP in dieser Saison
-          <br />
-          {raenge?.ppGesamtLigaRang != null ? (
-            <>
-              Rang <b>#{raenge.ppGesamtLigaRang}</b> von {raenge.ppGesamtLigaVon} {raenge.ligaAktiv ? "in der Liga" : "unter allen Aktiven"}
-            </>
-          ) : (
-            "noch ohne Rang"
-          )}
-        </small>
-      </div>
-      <PpBalken reihe={modell.ppReihe} achseVon={achseVon} aktuellerSpieltag={aktuell} />
-      <div className="spr-zeile">
-        <span>Einsätze</span>
-        <strong className="spr-t">{zahl(data.seasonPerformance?.appearances ?? modell.ppReihe.length, 0)}</strong>
-      </div>
-      <div className="spr-zeile">
-        <span>
-          Beste Disziplin<small>nach PP</small>
-        </span>
-        <strong>{data.seasonPerformance?.bestDisciplineLabel ?? "—"}</strong>
-      </div>
-      <span className="spr-gk">Ziellinie {PP_ZIELLINIE}: Top-Spieler einer Disziplin liegen um diesen Wert</span>
-    </Tafel>
-  );
-}
-
-function VertragTafel({ data, onTab }: { data: PlayerDetailDrawerData; onTab: (tab: "contract") => void }) {
-  const jeSpieltag = gehaltJeSpieltag(data.salary);
-  return (
-    <Tafel
-      titel="Vertrag"
-      klein={data.teamName ?? "vertragslos"}
-      rechts={
-        <button type="button" className="spr-kn" onClick={() => onTab("contract")}>
-          Vertrag ›
-        </button>
-      }
-      testId="spielerprofil-vertrag-kurz"
-    >
-      <div className="spr-vz">
-        <div>
-          <strong className="spr-t">{geld(data.salary, 1)}</strong>
-          <small>Gehalt je Saison</small>
-          <small data-testid="spielerprofil-gehalt-spieltag-kurz">{geld(jeSpieltag, 2)} je Spieltag</small>
-        </div>
-        <div>
-          <strong className="spr-t">{data.contractLength != null ? `${data.contractLength} J.` : "—"}</strong>
-          <small>Restlaufzeit</small>
-        </div>
-      </div>
-      <div className="spr-zeile">
-        <span>Marktwert</span>
-        <strong className="spr-t">{geld(data.marketValue, 1)}</strong>
-      </div>
-      <div className="spr-zeile">
-        <span>Kaufpreis</span>
-        <strong className="spr-t">{geld(data.purchasePrice, 1)}</strong>
-      </div>
-      <div className="spr-zeile">
-        <span>
-          Verkaufswert<small>erwartet</small>
-        </span>
-        <strong className="spr-t">{geld(data.transferContext.expectedSellValue, 1)}</strong>
-      </div>
-      <RichtpreisAbloese abloese={data.transferContext.abloese} />
-      <div className="spr-hinweis" data-testid="spielerprofil-freigabe-platz">
-        <b>Vorstand-Freigabe</b> für Verlängerung, Gehaltserhöhung und Verkauf: {data.boardTrust ? `Vertrauen ${zahl(data.boardTrust.trustScore, 1)}.` : ""}
-      </div>
-    </Tafel>
   );
 }
 
 export function TabUeberblick({
   data,
   modell,
+  skala,
   onTab,
   onOpenDisziplin,
+  onDepthChart,
 }: {
   data: PlayerDetailDrawerData;
   modell: SpielerprofilModell;
-  onTab: (tab: "performance" | "contract") => void;
+  skala: ProfilSkala;
+  onTab: (tab: "performance" | "contract" | "development" | "career") => void;
   onOpenDisziplin: (id: string) => void;
+  onDepthChart?: () => void;
 }) {
+  const felder = useStartFelder(modell, skala);
+  const entwicklung = useMemo(
+    () => (modell.gameState && !modell.nebel ? baueEntwicklungStart(modell.gameState, data.playerId) : null),
+    [modell.gameState, modell.nebel, data.playerId],
+  );
+  const kaderPlatz = useMemo(() => {
+    if (!modell.gameState || modell.nebel) return null;
+    const karte = getCachedPlayerRatingContractMap(modell.gameState);
+    return kaderPlatzNachOvr(modell.gameState, data.teamId, data.playerId, (id) => karte.get(id)?.ovrNormalized);
+  }, [modell.gameState, modell.nebel, data.teamId, data.playerId]);
+  // Scheibe P2: Leistung, Rolle im Kader und Karriere, alles aus gebuchten Zeilen (nur Anzeige).
+  const leistung = useMemo(() => {
+    if (!modell.gameState) return null;
+    const kategorie = new Map(data.disciplineValues.map((zeile) => [zeile.id, zeile.category] as const));
+    return baueLeistungStart(modell.gameState, data.playerId, (id) => achseVonKategorie(kategorie.get(id)));
+  }, [modell.gameState, data.playerId, data.disciplineValues]);
+  const rolle = useMemo(() => {
+    if (!modell.gameState || modell.nebel || !data.teamId) return null;
+    const raenge = modell.raenge?.disziplinen;
+    return baueRolleStart(modell.gameState, data.playerId, data.disciplineValues.map((zeile) => zeile.id), (id) => raenge?.get(id)?.kaderRang);
+  }, [modell.gameState, modell.nebel, modell.raenge, data.teamId, data.playerId, data.disciplineValues]);
+  const karriere = useMemo(
+    () => (modell.gameState ? baueKarriereStart(modell.gameState, { ...data, disziplinLaufbahn: data.disciplineValues.map((zeile) => zeile.laufbahn) }, modell.disziplinLabel, (name) => name.match(/(\d+)\s*$/)?.[1] ?? saisonAnzeige(name)) : null),
+    [modell.gameState, data, modell.disziplinLabel],
+  );
   return (
-    <div className="spr-tab spr-t-ueberblick" data-testid="spielerprofil-tab-ueberblick">
-      <FigurBuehne data={data} modell={modell} />
-      <div className="spr-zust">
-        <FormKarte modell={modell} />
-        <MoralKarte data={data} modell={modell} />
-        <EinsatzKarte data={data} modell={modell} />
-      </div>
-      <div className="spr-mitte">
-        <AttributeTafel data={data} modell={modell} />
-        <ExperteTafel data={data} modell={modell} onOpenDisziplin={onOpenDisziplin} />
-      </div>
-      <div className="spr-rechts">
-        <PpTafel data={data} modell={modell} onTab={onTab} />
-        <VertragTafel data={data} onTab={onTab} />
+    <div className="spr-tab spr-t-start" data-testid="spielerprofil-tab-ueberblick">
+      <StartKopf data={data} modell={modell} felder={felder} />
+      <div className="sps-unten">
+        <div className="sps-links">
+          <StartBild data={data} modell={modell} kaderPlatz={kaderPlatz} />
+          <StartAttribute data={data} modell={modell} entwicklung={entwicklung} />
+        </div>
+        <div className="sps-raster">
+          <StartSaeulen data={data} modell={modell} felder={felder} onOpenDisziplin={onOpenDisziplin} />
+          <div className="sps-paar">
+            <StartEntwicklung data={data} modell={modell} entwicklung={entwicklung} onTab={onTab} />
+            <StartRolle data={data} modell={modell} felder={felder} rolle={rolle} onDepthChart={onDepthChart} />
+          </div>
+          <StartLeistung modell={modell} felder={felder} leistung={leistung} onTab={onTab} />
+          <StartKarriere karriere={karriere} onTab={onTab} />
+        </div>
       </div>
       {modell.nebel ? (
         <div style={{ gridColumn: "1 / -1" }}>

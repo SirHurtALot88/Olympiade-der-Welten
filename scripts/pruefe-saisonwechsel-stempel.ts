@@ -52,6 +52,7 @@ import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { getDatabase } from "@/lib/persistence/sqlite";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { basketballReboundFuer } from "@/lib/resolve/basketball-rebound";
 import { basketballFormatFuer, basketballRegelFuer } from "@/lib/resolve/basketball-regel";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -72,7 +73,9 @@ import { arenaKernFuer } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer } from "@/lib/resolve/tdm-format";
 import { showcaseRegelFuer } from "@/lib/resolve/showcase-regel";
 import { staffelFormatFuer } from "@/lib/resolve/staffel-format";
+import { staffelStreckeFuer } from "@/lib/resolve/staffel-strecke";
 import { fechtenPlankeFuer } from "@/lib/resolve/fechten-planke";
+import { takeshiPoolFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
 import { kiDraftClaudeFuer } from "@/lib/resolve/ki-draft-claude";
 import { arenaStartFuer } from "@/lib/resolve/arena-start";
@@ -111,19 +114,46 @@ import { budgetHebelFuer } from "@/lib/resolve/budget-hebel";
 import { dreiPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { zeitfahrenRundfahrtFuer } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteFuer } from "@/lib/resolve/strecken-abschnitte";
+import { zeitfahrenEtappenProfilFuer } from "@/lib/resolve/zeitfahren-etappen-profil";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
 import { scoutTempoFuer } from "@/lib/resolve/scout-tempo";
+import { scoutTruppFuer } from "@/lib/resolve/scout-trupp";
 import { kiMindestkaderFuer } from "@/lib/resolve/ki-mindestkader";
 import { kiDraftKleinBudgetFuer } from "@/lib/resolve/ki-draft-klein-budget";
 import { transferMitteFuer } from "@/lib/resolve/transfer-mitte";
 import { verhandlungRegelFuer } from "@/lib/resolve/verhandlung-regel";
+import { abloeseBracketFuer } from "@/lib/resolve/abloese-bracket";
+import { handgeldRegelFuer } from "@/lib/resolve/handgeld-regel";
+import { laufzeitTendenzFuer } from "@/lib/resolve/laufzeit-tendenz";
+import { marktPreisGleichFuer } from "@/lib/resolve/markt-preis-gleich";
+import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
+import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
+import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
+import { schattenHandschriftFuer } from "@/lib/resolve/schatten-handschrift";
+import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
+import { auslandsPreisFuer } from "@/lib/resolve/auslands-preis";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
+import { spielervermittlerFuer } from "@/lib/resolve/spielervermittler";
 import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
 import { transferlisteRegelFuer } from "@/lib/resolve/transferliste-regel";
+import { alterRegelFuer } from "@/lib/resolve/alter-regel";
 import { kaeuferGebotFuer } from "@/lib/resolve/kaeufer-gebot";
+import { kaeuferVerfuegbarkeitFuer } from "@/lib/resolve/kaeufer-verfuegbarkeit";
+import { gehaltsModellFuer } from "@/lib/resolve/gehalts-modell";
+import { gehaltskurveFuer } from "@/lib/resolve/gehaltskurve";
+import { forderungAufschlagFuer } from "@/lib/resolve/forderung-aufschlag";
+import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
+import { verlaengerungLeistungFuer } from "@/lib/resolve/verlaengerung-leistung";
+import { transferWechselFuer } from "@/lib/resolve/transfer-wechsel";
+import { kiVormerkenFuer } from "@/lib/resolve/ki-vormerken";
+import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
+import { transferImmerFuer } from "@/lib/resolve/transfer-immer";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
+import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
+import { kiLoreMarktFuer } from "@/lib/resolve/ki-lore-markt";
+import { kiDraftTabelleFuer } from "@/lib/resolve/ki-draft-tabelle";
 
 const t0 = Date.now();
 const log = (m: string) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(5)}s] ${m}`);
@@ -248,19 +278,46 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("arenaStart", "arenaStart", arenaStartFuer(gs, md)),
     z("tdmFormat", "tdmFormat", tdmFormatFuer(gs, md)),
     z("staffelFormat", "staffelFormat", staffelFormatFuer(gs, md)),
+    z("staffelStrecke", "staffelStrecke", staffelStreckeFuer(gs, md)),
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
+    z("takeshiPool", "takeshiPool", takeshiPoolFuer(gs, md)),
     z("showcaseRegel", "showcaseRegel", showcaseRegelFuer(gs, md)),
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
     z("kiDraftClaude", "kiDraftClaude", kiDraftClaudeFuer(gs, md)),
     z("transferMitte", "transferMitte", transferMitteFuer(gs, md)),
     z("verhandlungRegel", "verhandlungRegel", verhandlungRegelFuer(gs, md)),
+    z("handgeldRegel", "handgeldRegel", handgeldRegelFuer(gs, md)),
+    z("laufzeitTendenz", "laufzeitTendenz", laufzeitTendenzFuer(gs, md)),
+    z("marktPreisGleich", "marktPreisGleich", marktPreisGleichFuer(gs, md)),
+    z("geldKreislauf", "geldKreislauf", geldKreislaufFuer(gs, md)),
+    z("abloeseBracket", "abloeseBracket", abloeseBracketFuer(gs, md)),
+    z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
+    z("auslandsAngebote", "auslandsAngebote", auslandsAngeboteFuer(gs, md)),
+    z("schattenHandschrift", "schattenHandschrift", schattenHandschriftFuer(gs, md)),
+    z("vorstandFensterTopf", "vorstandFensterTopf", vorstandFensterTopfFuer(gs, md)),
+    z("auslandsPreis", "auslandsPreis", auslandsPreisFuer(gs, md)),
     z("aufstiegPlayoff", "aufstiegPlayoff", aufstiegPlayoffFuer(gs, md)),
+    z("spielervermittler", "spielervermittler", spielervermittlerFuer(gs, md)),
     z("abloeseModell", "abloeseModell", abloeseModellFuer(gs, md)),
     z("transferlisteRegel", "transferlisteRegel", transferlisteRegelFuer(gs, md)),
+    z("alterRegel", "alterRegel", alterRegelFuer(gs, md)),
     z("kaeuferGebot", "kaeuferGebot", kaeuferGebotFuer(gs, md)),
+    z("kaeuferVerfuegbarkeit", "kaeuferVerfuegbarkeit", kaeuferVerfuegbarkeitFuer(gs, md)),
+    z("gehaltskurve", "gehaltskurve", gehaltskurveFuer(gs, md)),
+    z("gehaltsModell", "gehaltsModell", gehaltsModellFuer(gs, md)),
+    z("forderungAufschlag", "forderungAufschlag", forderungAufschlagFuer(gs, md)),
+    z("entfaltungEinsatz", "entfaltungEinsatz", entfaltungEinsatzFuer(gs, md)),
+    z("verlaengerungLeistung", "verlaengerungLeistung", verlaengerungLeistungFuer(gs, md)),
+    z("transferWechsel", "transferWechsel", transferWechselFuer(gs, md)),
+    z("transferImmer", "transferImmer", transferImmerFuer(gs, md)),
+    z("kiVormerken", "kiVormerken", kiVormerkenFuer(gs, md)),
+    z("angebotVorgang", "angebotVorgang", angebotVorgangFuer(gs, md)),
     z("startVertrauen", "startVertrauen", startVertrauenFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),
+    z("kiDraftLore", "kiDraftLore", kiDraftLoreFuer(gs, md)),
+    z("kiLoreMarkt", "kiLoreMarkt", kiLoreMarktFuer(gs, md)),
+    z("kiDraftTabelle", "kiDraftTabelle", kiDraftTabelleFuer(gs, md)),
     z("kiDraftKleinBudget", "kiDraftKleinBudget", kiDraftKleinBudgetFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),
     z("juryRegel", "juryRegel", juryRegelFuer(gs, md)),
@@ -271,15 +328,18 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("persoenlichkeitsRegel", "persoenlichkeitsRegel", persoenlichkeitsRegelFuer(gs, md)),
     z("breakingFormat", "breakingFormat", breakingFormatFuer(gs, md)),
     z("basketballPuste", "basketballPuste", basketballPusteFuer(gs, md)),
+    z("basketballRebound", "basketballRebound", basketballReboundFuer(gs, md)),
     z("climbingFormat", "climbingFormat", climbingFormatFuer(gs, md)),
     z("trainingsWunsch", "trainingsWunsch", trainingsWunschFuer(gs, md)),
     z("saisonZuwachsDeckel", "saisonZuwachsDeckel", saisonZuwachsDeckelFuer(gs, md)),
     z("scoutAuftragRegel", "scoutAuftragRegel", scoutAuftragRegelFuer(gs, md)),
     z("scoutTempo", "scoutTempo", scoutTempoFuer(gs, md)),
+    z("scoutTrupp", "scoutTrupp", scoutTruppFuer(gs, md)),
     z("budgetHebel", "budgetHebel", budgetHebelFuer(gs, md)),
     z("dreiPunkte", "dreiPunkte", dreiPunkteFuer(gs, md)),
     z("zeitfahrenRundfahrt", "zeitfahrenRundfahrt", zeitfahrenRundfahrtFuer(gs, md)),
     z("streckenAbschnitte", "streckenAbschnitte", streckenAbschnitteFuer(gs, md)),
+    z("zeitfahrenEtappenProfil", "zeitfahrenEtappenProfil", zeitfahrenEtappenProfilFuer(gs, md)),
     z("wertungsSkalen (pp/ergebnis/tagesanker)", "wertungsSkalen", `pp=${ppSkalaModus(gs, md)} ergebnis=${ergebnisSkalaVersionFuer(gs)} tagesanker=${ppTagesankerFuer(gs, md)}`),
     z("sponsorRegel", "sponsorRegel", sponsorRegelFuer(gs)),
     z("formkartenRegel", "formkartenRegel", formkartenRegelFuer(gs)),

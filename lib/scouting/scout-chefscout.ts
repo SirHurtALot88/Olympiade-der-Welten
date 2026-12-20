@@ -22,6 +22,7 @@
  * NIE hart ein Team: alles läuft über `gameState.teams`, Besitz nur über die Steuerung (`controlMode`), Delegation über `isBereichDelegiert`.
  */
 import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
+import { LORE_MARKT, loreMarktAktiv, loreMarktPassung } from "@/lib/ai/organic-squad/draft-story";
 import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
 import type {
   GameState,
@@ -43,6 +44,7 @@ import {
   loeseScoutBereichAuf,
   scoutAuftraegeAktivFuer,
   scoutAuftragPlaetze,
+  scoutChefscoutPlaetze,
   scoutAuftragStand,
   scoutSpieltagSchluessel,
   setzeScoutAuftragStand,
@@ -162,7 +164,7 @@ function bereiteTeamVor(gameState: GameState, teamId: string, schluessel: string
   const stand = scoutAuftragStand(gameState, teamId);
   if (stand.letzterSpieltag === schluessel) return gameState;
   const auto = chefscoutAktiv(gameState, teamId, stand);
-  const frei = scoutAuftragPlaetze(gameState, teamId) - stand.auftraege.length;
+  const frei = scoutChefscoutPlaetze(gameState, teamId) - stand.auftraege.length;
   const braucht = (auto && frei > 0) || hatBedarfsAuftrag(stand);
   if (!braucht) return gameState;
 
@@ -344,7 +346,9 @@ export function fuehreScoutAuftraegeMitChefscout(gameState: GameState, optionen:
 
   // Wer heute schon lief (Idempotenz), bekommt weder Wunschliste noch Gerücht ein zweites Mal.
   const liefHeute = new Set(teamIds.filter((id) => scoutAuftragStand(next, id).letzterSpieltag === schluessel));
-  next = fuehreScoutAuftraegeAus(next, { matchdayId: optionen.matchdayId, teamIds, jetzt });
+  // LORE-MARKT (Stempel `kiLoreMarkt`): automatische Auftraege sichten Passende der Team-Geschichte zuerst (nur Reihenfolge des Suchfelds).
+  const loreSichtung = loreMarktAktiv(next) ? (teamId: string, player: Player) => loreMarktPassung(next, teamId, player) * LORE_MARKT.sichtungPunkteJePassung : undefined;
+  next = fuehreScoutAuftraegeAus(next, { matchdayId: optionen.matchdayId, teamIds, jetzt, loreSichtung });
 
   const gelaufen = teamIds.filter((id) => !liefHeute.has(id) && scoutAuftragStand(next, id).letzterSpieltag === schluessel);
   for (const teamId of gelaufen) next = gewarnt(`Auto-Wunschliste ${teamId}`, next, () => legeAutoWunschlisteAn(next, teamId, schluessel, jetzt));

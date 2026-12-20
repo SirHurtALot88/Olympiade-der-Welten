@@ -6,7 +6,14 @@
  * gleicher Inhalt (`TeamProfil`). Die alte Fassung haengt nicht mehr im Pfad. Die anderen Reiter fuehren auf die
  * Team-Seite, mit diesem Team als gewaehltem Team.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+
+import TeamUeberblick, { type TeamProfilReiterId } from "@/app/foundation/team-ueberblick/TeamUeberblick";
+import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
+import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
+import { baueKaderDisziplinen, baueTeamFinanzen, baueTeamVerlauf } from "@/lib/foundation/team-reiter-modell";
+import { baueTeamUeberblick } from "@/lib/foundation/team-ueberblick-modell";
+import { saisonNr } from "@/lib/foundation/transfer-chronik";
 
 import TeamKopf, { type TeamReiterId } from "@/app/foundation/team-modern/TeamKopf";
 import TeamProfil from "@/app/foundation/team-modern/TeamProfil";
@@ -14,6 +21,8 @@ import "@/app/foundation/team-modern/team-modern.css";
 import "@/app/foundation/team-modern/team-ansichten.css";
 import type { GameState, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import type { LeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
+import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
+import { baueOvrSicht } from "@/lib/foundation/ovr-sicht";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
@@ -30,7 +39,10 @@ export type TeamProfileClientProps = {
   onClose: () => void;
   onOpenPlayer: (playerId: string, activePlayerId: string) => void;
   onOpenContracts?: () => void;
+  /** Wird vom Ueberblick nicht mehr gelesen (Farbkonzept: Vergleichsfeld kommt aus `playerRatingsById`); bleibt fuer den Aufrufer. */
   leagueHeatPools?: LeaguePlayerHeatPools;
+  /** Bewertungen je Spieler (OVR) fuer das Vergleichsfeld „Liga“ der Stufenfarbe im Ueberblick; ohne sie bleibt die OVR neutral. */
+  playerRatingsById?: ReadonlyMap<string, PlayerRatingContractRow>;
   /** Voller GameState; fehlt er, liefert `FoundationStateProvider` ihn. */
   gameState?: GameState | null;
   /** Der Betrachter darf dieses Team steuern (sonst stehen Betraege und Ziele nicht da). */
@@ -40,9 +52,15 @@ export type TeamProfileClientProps = {
   onOpenTeamTab?: (teamId: string, tab: "roster" | "depth" | "contracts" | "transfer" | "kapitaen" | "liga") => void;
   onOpenTeam?: (teamId: string) => void;
   onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
+  /** Saisonstand-Zeilen (Platz, Punkte, Verhältnis, Kasse, Kaderwert) für den Überblick fremder Teams. */
+  standRows?: readonly TeamManagementSnapshotRow[];
+  /** Das Team des Betrachters (`activeManagerTeamId`): bestimmt den Scouting-Nebel im Überblick. */
+  meinTeamId?: string | null;
+  /** Der angemeldete Besitzer (`effectiveActiveOwnerId`): bestimmt, welche Kassen exakt stehen. */
+  viewerOwnerId?: string | null;
 };
 
-export default function TeamProfileClient({ data, onClose, onOpenPlayer, gameState, darfVerwalten = false, control = null, onOpenTeamTab, onOpenTeam, onOpenBereich }: TeamProfileClientProps) {
+export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerRatingsById, gameState, darfVerwalten = false, control = null, onOpenTeamTab, onOpenTeam, onOpenBereich, standRows, meinTeamId = null, viewerOwnerId = null }: TeamProfileClientProps) {
   const kontext = useFoundationStateOptional();
   const gs = gameState ?? kontext?.gameState ?? null;
   const team = gs?.teams.find((t) => t.teamId === data.teamId) ?? null;
@@ -55,11 +73,68 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, gameSta
     return { liga, alle };
   }, [gs]);
 
+  // Fremdes Team (der Betrachter darf es nicht steuern): der Überblick im Mockup-Stil, ohne Teamwechsel.
+  const ueberblick = useMemo(() => {
+    if (!gs || !team || darfVerwalten || !raenge) return null;
+    return baueTeamUeberblick({
+      gameState: gs,
+      data,
+      standRows: standRows ?? [],
+      meinTeamId,
+      viewerOwnerId,
+      ovrSicht: baueOvrSicht(gs, data.teamId, playerRatingsById ?? new Map(), isLeagueSplitActive(gs) ? formatLeagueTierLabel(getLeagueOf(gs, data.teamId)) : null),
+      rangLiga: raenge.liga,
+      disziplinen: buildOrderedFoundationDisciplines(gs.disciplines),
+    });
+  }, [gs, team, darfVerwalten, raenge, data, standRows, meinTeamId, viewerOwnerId, playerRatingsById]);
+
+  // Reiter des fremden Teams; Saisonverlauf, Kader-Matrix und Finanzen werden nur gebaut, solange ihr Reiter offen ist.
+  const [reiter, setReiter] = useState<TeamProfilReiterId>("ueberblick");
+  const reiterEingabe = useMemo(
+    () =>
+      gs && ueberblick
+        ? { gameState: gs, data, standRows: standRows ?? [], viewerOwnerId, disziplinen: buildOrderedFoundationDisciplines(gs.disciplines), kader: ueberblick.kader, ovrSicht: ueberblick.ovrSicht, ligaName: ueberblick.ligaName }
+        : null,
+    [gs, ueberblick, data, standRows, viewerOwnerId],
+  );
+  const verlauf = useMemo(() => (reiterEingabe && reiter !== "kader" ? baueTeamVerlauf(reiterEingabe) : null), [reiterEingabe, reiter]);
+  const kd = useMemo(() => (reiterEingabe && reiter === "kader" ? baueKaderDisziplinen(reiterEingabe) : null), [reiterEingabe, reiter]);
+  const fin = useMemo(() => (reiterEingabe && reiter === "finanzen" ? baueTeamFinanzen(reiterEingabe) : null), [reiterEingabe, reiter]);
+
   if (!gs || !team) {
     return (
       <div className="bc tsm" data-testid="team-profil-leer">
         <p className="tsv-satz">Das Team-Profil konnte nicht geladen werden.</p>
       </div>
+    );
+  }
+
+  if (ueberblick) {
+    return (
+      <TeamUeberblick
+        modell={ueberblick}
+        reiter={reiter}
+        onReiter={setReiter}
+        verlauf={verlauf}
+        kd={kd}
+        fin={fin}
+        saisonNr={saisonNr(gs.season?.id)}
+        team={team}
+        onClose={onClose}
+        onOpenPlayer={onOpenPlayer}
+        onOpenTeam={onOpenTeam}
+        portraitVon={(playerId) => {
+          const spieler = gs.players.find((p) => p.id === playerId);
+          if (!spieler) return null;
+          const m = getPlayerPortraitMediaModel(spieler);
+          return { src: m.thumbSrc ?? m.src, initials: m.initials };
+        }}
+        logoVon={(teamId) => {
+          const t = gs.teams.find((x) => x.teamId === teamId);
+          const l = t ? getTeamLogoModel(t, { variant: "thumb" }) : null;
+          return { src: l?.src ?? null, initials: l?.initials ?? "" };
+        }}
+      />
     );
   }
 

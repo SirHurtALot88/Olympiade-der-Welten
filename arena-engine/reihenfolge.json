@@ -643,6 +643,13 @@
       "inhalt": "Showcase S3: Sabotage-Plan (Sandsack), Publikum wirft, Schiri-Urteil (Port des Kerns zwischen Marken), Gunst-Faktoren je Durchgang"
     },
     {
+      "datei": "46-09-showcase-jury.js",
+      "anker": "  // ==================== SHOWCASE S4: JURY-SCHLUSSWERTUNG",
+      "davor": 0,
+      "disziplinen": ["showcase"],
+      "inhalt": "Showcase S4: Jury-Schlusswertung (fuenf Juroren, Port des Jury-Kerns zwischen Marken, Streichwerte, Kippen knapper Ergebnisse, Lesestand fuer Bild und HUD)"
+    },
+    {
       "datei": "46-07-showcase-iso-buehne.js",
       "anker": "  // <hash-aus> SHOWCASE ISO-BUEHNE (Scheibe S1",
       "davor": 0,
@@ -990,6 +997,13 @@
       "inhalt": "Takeshi-Karteiblatt (hash-aus, reine Daten): TK_FAMILIEN, TK_HINDERNISSE O01 bis O12 (Familie, Werte in Prozent, Spanne, Rueckfall allein)"
     },
     {
+      "datei": "63-11-takeshi-mechanik.js",
+      "anker": "  // <hash-aus> TAKESHI-MECHANIK (Iso-Bau Scheibe 3a",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi-Mechanik (hash-aus, Scheibe 3a, reine Rechnung): tkPoolRennen (Wellen, Stationen O01 bis O04 je Laeufer: Zeit, Versuche, Nerven, Wartezeit, Hilfe, Weg, Zielzeit, Platz), Adapter tkPoolLaeufer, Stempel-Leser tkPoolAn, Sonden sondenTkPool (tkPoolRennen, tkPoolKarte)"
+    },
+    {
       "datei": "61-15-takeshi-iso-welt.js",
       "anker": "  // <hash-aus> TAKESHI ISO-WELT (Iso-Bau Scheibe 1",
       "davor": 0,
@@ -1009,6 +1023,27 @@
       "davor": 0,
       "disziplinen": ["takeshis-castle"],
       "inhalt": "Takeshi Iso-Stationen (hash-aus, Scheibe 2): Bildfolgen Fegearm/Bruecke/Tuer/Kanone, Boden-Effekte (Keil, Zifferblatt, Zielring, Krater), Vordergrund, Einblender je Station"
+    },
+    {
+      "datei": "61-18-takeshi-iso-rechnung.js",
+      "anker": "  // <hash-aus> TAKESHI ISO-PLANER AUS DER RECHNUNG (Iso-Bau Scheibe 3c, 18.12.): spielt das Ergebnis von tkPoolRennen (63-11) als Spuren der acht Laeufer ab; reine Rechnung, kein rr(), nichts an Spieler- oder Laeuferobjekten, nichts beim Laden; zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Iso-Planer aus der Rechnung (hash-aus, Scheibe 3c): tkiRechnungPlanBauen (Spuren, Fenster, Ereignisse, Szene, Regie aus tkPoolRennen), tkrPlanPruefen/tkrPlanAuszug, tkrEinblenderText"
+    },
+    {
+      "datei": "61-19-takeshi-iso-stationen-neu.js",
+      "anker": "  // <hash-aus> TAKESHI ISO-STATIONEN O09 O08 O11 (Iso-Bau Scheibe 4, 18.12.): Dornenhecke, Leuchtpfad, Gegenlauf-Band im langen Kurs; reine Anzeige und Planer, kein rr(), nichts an Spieler- oder Laeuferobjekten, nichts beim Laden; zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Iso-Stationen Dornenhecke, Leuchtpfad, Gegenlauf-Band (hash-aus, Scheibe 4): Planer (Schlangen, Spuren, Szene), Kulisse, Prop, Vordergrund, Einblender-Texte; nur im langen Kurs"
+    },
+    {
+      "datei": "61-20-takeshi-iso-stationen-o05-o07.js",
+      "anker": "  // <hash-aus> TAKESHI ISO-STATIONEN O07 O06 O05 (Iso-Bau Scheibe 5, 19.12.): Torwaechter, Raetseltor, Schlammgrube im langen Kurs; reine Anzeige und Planer, kein rr(), nichts an Spieler- oder Laeuferobjekten, nichts beim Laden; zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Iso-Stationen Torwaechter, Raetseltor, Schlammgrube (hash-aus, Scheibe 5): Planer (Warteschlangen, Zufluestern, Bluff), Kulisse, Prop, Vordergrund, Einblender-Texte; nur im langen Kurs"
     },
     {
       "datei": "64-06-zeitfahren-schritt.js",
@@ -1218,6 +1253,15 @@
         "staffel"
       ],
       "inhalt": "Grosse Staffel, Scheibe 3: Regie-Kamera ueber die Kern-Regie (61-10), Einblendungs-Daten, staffelGrossKommentarEreignisse, staffelGrossHudDaten (reine Funktionen); nicht angeschlossen"
+    },
+    {
+      "datei": "84-06-staffel-gross-gelaende.js",
+      "anker": "  // DIE GROSSE STAFFEL: GELAENDE-RUNDKURS (20.12.,",
+      "davor": 1,
+      "disziplinen": [
+        "staffel"
+      ],
+      "inhalt": "Grosse Staffel, Gelaende-Rundkurs (Stempel staffelStrecke): Profil je Rennsaat (Huegel, Engstellen, weite Stellen, Belag Kies/Schlamm/Sand, versetzte Wegpunkte) als reine Funktionen; Wirkung in 84-02, Zeichnung in 84-03"
     },
     {
       "datei": "90-01-sonden-einfluss.js",

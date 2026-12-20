@@ -1,0 +1,150 @@
+/**
+ * Zahlen der Schatten-Welt (T1). Eine Stelle, damit Messung, Doku und Code dieselben Werte lesen.
+ * Herkunft: `/mnt/project-files/analyse-19-12/bericht.md` (Schatten-Schaetzmodell, Szenario "Grundwert 110") und Konzept 11a.
+ */
+import type { KontinentId } from "./schatten-typen";
+
+/** Einnahmen-Grundwert je Klub in C (Konzept 11a nannte 76; das Schaetzmodell zeigte: ab ~110 gehen schwache Kontinente nicht pleite). */
+export const GRUNDWERT_EINNAHMEN = 110;
+/** Gehaltsquote: Jahresgehalt = Quote x Marktwert x Geldkraft des Kontinents (hoechstens x2). */
+export const GEHALT_QUOTE = 0.22;
+export const GEHALT_GELDKRAFT_MAX = 2;
+/** Liga 2 eines Kontinents verdient weniger. */
+export const LIGA2_EINNAHMEN_FAKTOR = 0.85;
+
+/** Geldkraft je Kontinent (gleich `data/source/schatten-teams.json`; hier fest, damit der Kern ohne Datei rechnet). */
+export const GELDKRAFT: Record<KontinentId, number> = { AUR: 1.9, SOL: 1.6, BRU: 0.8, VES: 0.65 };
+
+/**
+ * KAPPE auf die Top-6-Summe (Marktwert der besten sechs) je Klub, als Anteil am BESTEN eigenen Team (Konzept 11a, Leitplanke 4:
+ * starker Kontinent 1,0 bis 1,1, schwacher 0,7 bis 0,8). Wirkt auf jeden Kauf und auf die Erstverteilung; so ist ein Cup gegen die
+ * Starken knapp, aber nie aussichtslos, und unsere Ligen bluten nicht aus.
+ */
+export const TOP6_KAPPE: Record<KontinentId, number> = { AUR: 1.1, SOL: 1.1, BRU: 0.8, VES: 0.8 };
+/** Liga 2 und kleiner Ruf druecken die Kappe (Kappe x Liga-Faktor x (0,7 + 0,3 x Ruf/100)). */
+export const KAPPE_LIGA2 = 0.8;
+/** Ueber diesem Vielfachen der Kappe gibt der Klub seinen teuersten Spieler ab (Rueckfederung, Konzept 11a Leitplanke 4). */
+export const UEBERSTAERKE = 1.1;
+
+/** Kadergroesse je Kontinent: reiche Klubs halten groessere Kader (unsere Teams ~14), arme kleinere. Start = Erstverteilung, Ziel = Nachfuellen, Mindest = Notverkauf-Grenze. */
+export const KADER_START: Record<KontinentId, number> = { AUR: 14, SOL: 14, BRU: 12, VES: 12 };
+export const KADER_ZIEL: Record<KontinentId, number> = { AUR: 14, SOL: 14, BRU: 12, VES: 12 };
+export const KADER_MIN = 12;
+/** Bei Ueberstaerke gibt ein Klub bis zu dieser Kadergroesse Spieler ab (danach fuellt er guenstig wieder auf). */
+export const KADER_MIN_UEBERSTAERKE = 9;
+/** Anteil des freien Pools, der bei der Erstverteilung bewusst frei bleibt (~500 von ~2.400). */
+export const FREI_ANTEIL = 0.05;
+
+/** Rueckenlage: Gehaltssumme darf nie mehr als dieser Anteil der Einnahmen sein. */
+export const GEHALT_ANTEIL_MAX = 0.97;
+/** Kauf nur mit Rest nach Ruecklage (25 % der Gehaltssumme). */
+export const RUECKLAGE_ANTEIL = 0.25;
+/**
+ * Wer aus dem freien Pool kommt, ist vertragslos und kostet keine Ablöse (Chris 18.12.: Vertragsende ist ablösefrei); der Klub zahlt nur ein
+ * Handgeld in Hoehe dieses Anteils am Jahresgehalt (reiche Klubs mehr, arme weniger). Verkauft ein Klub (Notverkauf, Ueberstaerke, Tausch),
+ * bekommt er diesen Anteil am Marktwert (Befund P1a: ein Verkauf bringt im Mittel etwa 0,36 x Marktwert). Die erste Probe mit Ablöse 1,05 / 0,9
+ * (Konzeptwert) trieb 34 von 40 schwachen Klubs in die Schulden.
+ */
+export const HANDGELD_ANTEIL = 0.5;
+export const VERKAUF_ANTEIL = 0.36;
+/**
+ * GELD_KREISLAUF (Scheibe W1, Stempel `geldKreislauf`, Chris 20.12.): "neu" = ein Klub bekommt fuer Spieler, die er an den freien Pool abgibt
+ * (Ersetzen, Rueckfederung, Notverkauf), nichts mehr (kein `VERKAUF_ANTEIL`); wer einen Spieler mit laufendem Vertrag loswird, zahlt dem Spieler
+ * eine Abfindung. "alt" = bisherige Rechnung (36 % Marktwert). Der Kern liest nie den Spielstand, der Aufrufer reicht den Wert herein.
+ */
+export type GeldKreislaufModus = "alt" | "neu";
+/**
+ * Abfindung beim Loswerden eines Spielers mit laufendem Vertrag, als Anteil des Restgehalts. Konzept (Abschnitt 7): Faktor 0,25 bis 1,0 je
+ * Spieler; W1 nimmt die Mitte, die Verhandlung je Spieler kommt mit W3. Das Geld verlaesst die Welt (Senke, kein Gegenueber).
+ */
+export const ABFINDUNG_FAKTOR = 0.5;
+/** Bei der Erstverteilung und beim Nachfuellen darf die Gehaltssumme diesen Anteil der Einnahmen (Faktor 1) nicht ueberschreiten. */
+export const GEHALT_ANTEIL_START = 0.88;
+/** Startkasse = Ruecklage-Anteil x Gehaltssumme + dieser Anteil x Einnahmen. */
+export const START_KASSE_EINNAHMEN = 0.5;
+/** Notverkauf, wenn die Kasse unter diesen Anteil der Einnahmen faellt. */
+export const NOTVERKAUF_AB = -0.3;
+export const ZINS = 0.1;
+export const VERWALTUNG = 0.02;
+
+/** Wie lange ein Vertrag laeuft (Erstverteilung und Neuverpflichtung): Gewichte fuer 1..4 Saisons. */
+export const LAUFZEIT_GEWICHTE: ReadonlyArray<readonly [number, number]> = [
+  [1, 0.15],
+  [2, 0.3],
+  [3, 0.3],
+  [4, 0.25],
+];
+/** Wer in den besten acht des Klubs steht, wird mit dieser Wahrscheinlichkeit verlaengert; alle anderen gehen ablösefrei. */
+export const VERLAENGERN_KERN = 0.75;
+export const KERN_GROESSE = 8;
+
+export const VERLAUF_SAISONS = 5;
+
+/* ------------------------------------------------------------------ Auslandsangebote und Handel (T5 bis T7, 19.12.) */
+
+/** Aufschlag auf den Verkaufswert (VK) unserer Teams: starke Kontinente zahlen mehr, schwache nur den normalen Verkaufswert. */
+export const AUSLAND_PREIS_AUFSCHLAG: Record<KontinentId, number> = { AUR: 1.25, SOL: 1.15, BRU: 1.0, VES: 1.0 };
+/**
+ * Auslandspreis dynamisch (Stempel `auslandsPreis`, 20.12.): Preis = MW × (1 + Spanne(MW) × Anteil). Die Spanne kommt aus der alten Bracket-Tabelle
+ * (`SALE_FACTOR_BRACKET_RANGES`, hoechster Faktor je Marktwert-Stufe: billige Spieler 1,5, teure 1,2) mal `AUSLAND_SPANNE_ANTEIL_AN_BRACKET`:
+ * Chris 20.12. „das waeren die maximalen Faktoren, eher darunter, weil heute mehr Geld in die Liga kommt“. Der Anteil ist je Kontinent ein
+ * Grundanteil und waechst bis 1, wenn der Spieler eine Luecke im Top-6 des Kaeufers fast perfekt fuellt (knappes Angebot, Ausnahme).
+ */
+export const AUSLAND_SPANNE_ANTEIL_AN_BRACKET = 0.8;
+export const AUSLAND_ANTEIL_GRUND: Record<KontinentId, number> = { AUR: 0.4, SOL: 0.3, BRU: 0.15, VES: 0.15 };
+/** Luecken-Nutzen (Anteil des Spieler-MW, der in die Top-6-Summe des Kaeufers geht) zwischen diesen Schwellen: 0 → Grundanteil, 1 → voller Anteil. */
+export const AUSLAND_LUECKE_VON = 0.8;
+export const AUSLAND_LUECKE_BIS = 1.0;
+/** KI-Teams nehmen an, wenn der Preis um diesen Anteil der Spanne ueber dem MW liegt (alt: fest 1,4 × MW). */
+export const AUSLAND_KI_ANNAHME_ANTEIL = 0.6;
+
+/** Preis beim Handel der Auslands-Klubs untereinander: Vielfaches des Marktwerts, je nach Kontinent des KAEUFERS. */
+export const HANDEL_PREIS_FAKTOR: Record<KontinentId, number> = { AUR: 1.2, SOL: 1.1, BRU: 0.9, VES: 0.8 };
+
+/** Hoechstens so viele Verkaeufe an das Ausland je Team und Saison (angenommen oder vollzogen). */
+export const AUSLAND_MAX_VERKAUF_JE_TEAM = 1;
+/** Hoechstens so viele Angebote je Team und Saison (jeder Status), damit das Postfach nicht zuwaechst. */
+export const AUSLAND_MAX_ANGEBOTE_JE_TEAM = 2;
+/** Hoechstens so viele Verkaeufe an das Ausland in der ganzen Liga je Saison (Deckel gegen Ausbluten). */
+export const AUSLAND_MAX_VERKAUF_LIGA = 6;
+/** Hoechstens dieser Anteil der Summe aller Marktwerte unserer Kader darf je Saison ins Ausland gehen. */
+export const AUSLAND_VOLUMEN_ANTEIL = 0.03;
+/** Neue Angebote je Welle (Spieltag 3 und Fensteroeffnung zur Saisonmitte) in der ganzen Liga. */
+export const AUSLAND_WELLE_MAX = 4;
+/** Spieltage (gebuchte), an denen eine Welle entsteht: dieser Spieltag der ersten Haelfte und das Fenster zur Saisonmitte. */
+export const AUSLAND_WELLE_SPIELTAG = 3;
+/** Nur Spieler ab dieser Marktwert-Rangstufe (Anteil der besten Spieler unserer Kader) bekommen Angebote. */
+export const AUSLAND_NUR_BESTE_ANTEIL = 0.35;
+/** Unser Team muss nach dem Verkauf mindestens so viele Spieler behalten. */
+export const AUSLAND_KADER_MIN_NACH_VERKAUF = 12;
+
+/** Ein einzelner Kauf darf hoechstens diesen Anteil der freien Kasse (nach Ruecklage) des Klubs kosten. */
+export const AUSLAND_KASSE_ANTEIL_MAX = 0.5;
+/** Passung: starke Kontinente nehmen Spieler ab diesem Vielfachen des Klub-Durchschnitts je Top-6-Platz, schwache nur bis zu diesem Vielfachen. */
+export const PASSUNG_STARK_MIN = 0.9;
+export const PASSUNG_SCHWACH_MAX = 1.25;
+
+/** Handel unter den Klubs je Runde: hoechstens dieser Anteil aller Klubs kauft einen Spieler. */
+export const HANDEL_KAEUFER_ANTEIL = 0.125;
+/** Ein Verkaeufer gibt einen Top-6-Spieler nur zu mindestens diesem Vielfachen des Marktwerts ab, alle anderen zu diesem. */
+export const HANDEL_VERKAUF_MIN_TOP6 = 1.0;
+export const HANDEL_VERKAUF_MIN_REST = 0.8;
+
+/** Moral (gezeigt = gebucht, `lib/schatten/auslands-moral.ts`): Lockung durch ein offenes Grossklub-Angebot und Folge der Verweigerung. */
+export const AUSLAND_LOCKUNG_AB_GEHALTSVERHAELTNIS = 1.25;
+export const AUSLAND_LOCKUNG_MAX = 4;
+export const AUSLAND_VERWEIGERT_MIN = 2;
+export const AUSLAND_VERWEIGERT_MAX = 8;
+/** Die Folge der Verweigerung baut sich ueber so viele gebuchte Spieltage linear ab. */
+export const AUSLAND_VERWEIGERT_SPIELTAGE = 6;
+/** Wer in dieser Saison schon einmal ein Angebot verweigert hat, spuert die naechste Verweigerung um diesen Faktor staerker. */
+export const AUSLAND_VERWEIGERT_WIEDERHOLUNG = 1.25;
+
+/**
+ * HANDSCHRIFT (20.12.): Staerke der Vorliebe beim Einkauf. Erstverteilung: Gewicht eines Klubs x exp(Staerke x Passung) (Passung -2 bis +1,4 gibt
+ * Faktor 0,14 bis 4). Auffuellen auf den Zielkader: Passung 1 gleicht diese Marktwert-Punkte Abstand zum 20er-Schnaeppchen aus.
+ * Staerke-Wahl (unter Mindestkader, Aufruesten): Marktwert x exp(Staerke x Passung). Alles weich: Preis, Kappe und Kasse entscheiden zuerst.
+ */
+export const PASSUNG_ERSTVERTEILUNG = 1;
+export const PASSUNG_AUFFUELLEN_MW = 6;
+export const PASSUNG_STARK_STAERKE = 0.35;

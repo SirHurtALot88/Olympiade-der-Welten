@@ -7,22 +7,36 @@
  * Eine Vormerkung ist reine Absicht: nichts wird bezahlt, der Spieler bleibt auf dem Markt (und kann bis dahin von der KI geholt werden).
  * Sobald das Fenster zur Saisonmitte offen ist (`fuehreKaufVormerkungenAus`, gerufen nach dem Spieltagsabschluss, VOR dem KI-Lauf),
  * laeuft der normale Kaufweg zum Preis dieses Zeitpunkts mit den Standard-Konditionen. Geht es nicht, faellt die Vormerkung mit einer Zeile
- * im Verlauf weg. Vormerken geht nur in der ersten Saisonhaelfte: danach kommt in dieser Saison kein Kauffenster mehr.
+ * im Verlauf weg. Vormerken geht in der ersten Saisonhaelfte (naechstes Fenster: Saisonmitte) und, mit dem Stempel `transferWechsel`
+ * (Chris 19.12.), auch in der zweiten (naechstes Fenster: Saisonwechsel, `transfer-wechsel-fenster.ts`). Ohne den Stempel kommt nach
+ * der Haelfte in dieser Saison kein Kauffenster mehr.
  */
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
+import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
+import { istWechselFensterOffen, wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
 import { executeLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
+import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
+import { transferImmerAktiv, vormerkGrundText } from "@/lib/market/vormerk-regel";
+import { kiVormerkenFuer } from "@/lib/resolve/ki-vormerken";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import type { PersistenceService } from "@/lib/persistence/types";
 
 export type KaufVormerkung = NonNullable<GameState["seasonState"]["kaufVormerkungen"]>[number];
+
+/** Welches Kauffenster fuehrt eine Vormerkung von jetzt an als naechstes aus? `null`: keines mehr in dieser Saison. */
+export type NaechstesKaufFenster = "mitte" | "wechsel";
 
 export type KaufVormerkenAblehnung =
   | "regel_aus"
   | "fenster_offen_direkt_kaufen"
   | "kein_kauffenster_mehr_in_dieser_saison"
   | "spieler_nicht_frei"
-  | "schon_vorgemerkt";
+  | "schon_vorgemerkt"
+  /** Stempel `transferImmer`: der Spieler ist nach seinem Abgang gesperrt, bis das Fenster der naechsten Saison offen ist (Chris 22.11.). */
+  | "player_sold_this_season_unavailable"
+  /** Stempel `transferImmer`: Kasse minus bereits reservierte Betraege reicht fuer die Preisschaetzung nicht. */
+  | "budget_reicht_nicht";
 
 export type KaufVormerkenErgebnis =
   | { ok: true; gameState: GameState; vormerkung: KaufVormerkung }
@@ -30,6 +44,19 @@ export type KaufVormerkenErgebnis =
 
 export function kaufVormerkungenFuer(gameState: GameState, teamId: string): KaufVormerkung[] {
   return (gameState.seasonState.kaufVormerkungen ?? []).filter((eintrag) => eintrag.teamId === teamId);
+}
+
+/**
+ * RESERVIERT (Stempel `transferImmer`): Summe der Preisschaetzungen aller Kauf-Vormerkungen eines Teams. Gebucht wird erst bei der Ausfuehrung,
+ * aber der Betrag zaehlt schon jetzt gegen das Budget: eine weitere Vormerkung muss in Kasse minus Reserviert passen. Ohne den Stempel 0.
+ */
+export function kaufReserviert(gameState: GameState, teamId: string): number {
+  if (!transferImmerAktiv(gameState)) return 0;
+  // Dazu das Geld lebendiger Angebote an andere Teams (Stempel `angebotVorgang`, `lib/market/angebot-lesen.ts`): offen, Gegenforderung, angenommen.
+  return (
+    kaufVormerkungenFuer(gameState, teamId).reduce((summe, eintrag) => summe + Math.max(0, eintrag.reserviert ?? 0), 0) +
+    angebotReserviert(gameState, teamId)
+  );
 }
 
 export function istKaufVorgemerkt(gameState: GameState, teamId: string, playerId: string): boolean {
@@ -44,18 +71,39 @@ export function mittelFensterLiegtVoraus(gameState: GameState): boolean {
   return (gameState.season.currentMatchday ?? 1) <= mitte;
 }
 
+/** Das naechste Fenster, in dem eine jetzt gemachte Kauf-Vormerkung ausgefuehrt wuerde (`null`: keines, oder gerade offen). */
+export function naechstesKaufFenster(gameState: GameState): NaechstesKaufFenster | null {
+  if (mittelFensterLiegtVoraus(gameState) && transferMitteAktiv(gameState)) return "mitte";
+  if (wechselFensterLiegtVoraus(gameState)) return "wechsel";
+  return null;
+}
+
 /** Merkt einen freien Spieler zum Kauf vor. Rein. Im offenen Fenster wird nicht vorgemerkt, sondern direkt gekauft. */
 export function merkeKaufVor(
   gameState: GameState,
-  input: { teamId: string; playerId: string; marktwert?: number | null },
+  input: {
+    teamId: string;
+    playerId: string;
+    marktwert?: number | null;
+    /** Preisschaetzung von heute (Kaufvorschau) und Kasse des Teams: mit dem Stempel `transferImmer` wird der Preis reserviert. */
+    preisSchaetzung?: number | null;
+    kasse?: number | null;
+  },
 ): KaufVormerkenErgebnis {
-  if (!transferMitteAktiv(gameState)) return { ok: false, grund: "regel_aus" };
+  if (!transferMitteAktiv(gameState) && !wechselFensterLiegtVoraus(gameState)) return { ok: false, grund: "regel_aus" };
   if (isTransferBuyPhaseOpen(gameState)) return { ok: false, grund: "fenster_offen_direkt_kaufen" };
-  if (!mittelFensterLiegtVoraus(gameState)) return { ok: false, grund: "kein_kauffenster_mehr_in_dieser_saison" };
+  if (naechstesKaufFenster(gameState) == null) return { ok: false, grund: "kein_kauffenster_mehr_in_dieser_saison" };
   const spielerBekannt = gameState.players.some((spieler) => spieler.id === input.playerId);
   const vergeben = gameState.rosters.some((roster) => roster.playerId === input.playerId);
   if (!spielerBekannt || vergeben) return { ok: false, grund: "spieler_nicht_frei" };
   if (istKaufVorgemerkt(gameState, input.teamId, input.playerId)) return { ok: false, grund: "schon_vorgemerkt" };
+  const immer = transferImmerAktiv(gameState);
+  // Gesperrte nach Abgang (Chris 22.11., global): bis zum Fenster der naechsten Saison ginge der Kauf in jedem Fall schief, also ehrlich vorab.
+  if (immer && Array.isArray(gameState.transferHistory) && getSoldPlayerSeasonBan({ gameState, playerId: input.playerId })) return { ok: false, grund: "player_sold_this_season_unavailable" };
+  const preis = immer && input.preisSchaetzung != null && Number.isFinite(input.preisSchaetzung) ? Math.max(0, input.preisSchaetzung) : null;
+  if (immer && preis != null && input.kasse != null && preis > input.kasse - kaufReserviert(gameState, input.teamId) + 1e-9) {
+    return { ok: false, grund: "budget_reicht_nicht" };
+  }
   const vormerkung: KaufVormerkung = {
     id: `kaufvormerkung-${input.teamId}-${input.playerId}`,
     teamId: input.teamId,
@@ -63,6 +111,7 @@ export function merkeKaufVor(
     seasonId: gameState.season.id,
     vorgemerktAm: gameState.matchdayState.matchdayId ?? null,
     marktwertDamals: input.marktwert ?? null,
+    ...(preis != null ? { reserviert: Math.round(preis * 100) / 100 } : {}),
   };
   return {
     ok: true,
@@ -91,6 +140,19 @@ export function nimmKaufVormerkungZurueck(gameState: GameState, teamId: string, 
   };
 }
 
+/** Reihenfolge der Ausfuehrung: Hoechstgebot zuerst, bei Gleichstand der Mensch vor der KI, dann die Reihenfolge der Vormerkung (stabil). */
+export function sortiereNachGebot(vormerkungen: readonly KaufVormerkung[]): KaufVormerkung[] {
+  return vormerkungen
+    .map((eintrag, index) => ({ eintrag, index }))
+    .sort(
+      (a, b) =>
+        (b.eintrag.reserviert ?? 0) - (a.eintrag.reserviert ?? 0) ||
+        (a.eintrag.quelle === "ki" ? 1 : 0) - (b.eintrag.quelle === "ki" ? 1 : 0) ||
+        a.index - b.index,
+    )
+    .map((zeile) => zeile.eintrag);
+}
+
 export type KaufVormerkungAusfuehrung = {
   teamId: string;
   playerId: string;
@@ -100,17 +162,23 @@ export type KaufVormerkungAusfuehrung = {
 };
 
 /**
- * Fuehrt alle Kauf-Vormerkungen aus, sobald das Fenster zur Saisonmitte offen ist. Jede Vormerkung ist danach erledigt: gekauft oder mit
+ * Fuehrt alle Kauf-Vormerkungen aus, sobald das Fenster zur Saisonmitte oder zum Saisonwechsel offen ist. Jede Vormerkung ist danach erledigt: gekauft oder mit
  * einer Zeile im Verlauf entfallen (bis zum naechsten Kauffenster waere sie vom Marktwert und vom Kader her ohnehin veraltet).
  * Vormerkungen aus frueheren Saisons fallen still weg. Ohne offenes Fenster oder ohne Vormerkung passiert nichts.
  */
 export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: PersistenceService }): KaufVormerkungAusfuehrung[] {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
-  const offene = save.gameState.seasonState.kaufVormerkungen ?? [];
-  if (offene.length === 0 || !istMittelFensterOffen(save.gameState)) return [];
+  const unsortiert = save.gameState.seasonState.kaufVormerkungen ?? [];
+  // KONFLIKTE (Stempel `kiVormerken`, Chris 19.12.): wollen mehrere Teams denselben Spieler, gewinnt das HOECHSTGEBOT (hoechste Reservierung),
+  // bei Gleichstand der Mensch vor der KI, dann die Reihenfolge der Vormerkung. Ohne den Stempel bleibt die Reihenfolge wie vorher.
+  const offene = kiVormerkenFuer(save.gameState) === "neu" && transferImmerAktiv(save.gameState) ? sortiereNachGebot(unsortiert) : unsortiert;
+  // Ausgefuehrt wird, sobald ein Kauffenster offen ist: Saisonmitte oder Saisonwechsel (Station nach den Vertraegen, Stempel `transferWechsel`).
+  if (offene.length === 0 || !(istMittelFensterOffen(save.gameState) || istWechselFensterOffen(save.gameState))) return [];
 
   const ergebnisse: KaufVormerkungAusfuehrung[] = [];
+  /** Wer in diesem Durchgang welchen Spieler bekommen hat (mit Gebot): erklaert den Verlierern, warum sie leer ausgehen. */
+  const genommen = new Map<string, number>();
   for (const vormerkung of offene) {
     const aktuell = input.persistence.getSaveById(input.saveId);
     if (!aktuell) break;
@@ -120,7 +188,10 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
       continue;
     }
     if (aktuell.gameState.rosters.some((roster) => roster.playerId === vormerkung.playerId)) {
-      ergebnisse.push({ teamId: vormerkung.teamId, playerId: vormerkung.playerId, ergebnis: "entfallen", grund: "spieler_nicht_mehr_frei" });
+      const siegerGebot = genommen.get(vormerkung.playerId);
+      const grund =
+        siegerGebot == null ? "spieler_nicht_mehr_frei" : siegerGebot > (vormerkung.reserviert ?? 0) + 1e-9 ? "ueberboten" : "anderes_team_zuerst";
+      ergebnisse.push({ teamId: vormerkung.teamId, playerId: vormerkung.playerId, ergebnis: "entfallen", grund });
       continue;
     }
     try {
@@ -131,6 +202,7 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
         playerId: vormerkung.playerId,
         idempotencyKey: `kaufvormerkung:${vormerkung.id}:${seasonId}`,
       });
+      if (kauf.activePlayerCreated) genommen.set(vormerkung.playerId, vormerkung.reserviert ?? 0);
       ergebnisse.push(
         kauf.activePlayerCreated
           ? { teamId: vormerkung.teamId, playerId: vormerkung.playerId, ergebnis: "gekauft", preis: kauf.purchasePrice ?? undefined }
@@ -155,8 +227,10 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
   const nachher = input.persistence.getSaveById(input.saveId);
   if (!nachher) return ergebnisse;
   const bearbeitet = new Set(ergebnisse.map((e) => `${e.teamId}:${e.playerId}`));
+  const kiTeamVormerkungen = new Set(offene.filter((v) => v.quelle === "ki").map((v) => `${v.teamId}:${v.playerId}`));
   const zeilen: GameLogEntry[] = ergebnisse
-    .filter((e) => e.grund !== "alte_saison")
+    // KI-Vormerkungen schreiben keine Verlaufszeile (kein Laerm; der Kauf steht in der Transferchronik).
+    .filter((e) => e.grund !== "alte_saison" && !kiTeamVormerkungen.has(`${e.teamId}:${e.playerId}`))
     .map((e) => {
       const spieler = nachher.gameState.players.find((p) => p.id === e.playerId);
       const team = nachher.gameState.teams.find((t) => t.teamId === e.teamId);
@@ -167,7 +241,9 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
         message:
           e.ergebnis === "gekauft"
             ? `Vorgemerkter Kauf ausgefuehrt: ${wer}${e.preis != null ? ` (Preis ${e.preis.toFixed(1)} C)` : ""}.`
-            : `Vorgemerkter Kauf nicht moeglich: ${wer} (${e.grund ?? "unbekannt"}).`,
+            : transferImmerAktiv(nachher.gameState)
+              ? `Vorgemerkter Kauf entfallen: ${wer}, ${vormerkGrundText(e.grund)}.`
+              : `Vorgemerkter Kauf nicht moeglich: ${wer} (${e.grund ?? "unbekannt"}).`,
         createdAt: new Date().toISOString(),
       };
     });

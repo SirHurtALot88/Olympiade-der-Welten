@@ -14,7 +14,7 @@
  * `setzeEntwicklungsParameterFuerMessung` (`scripts/miss-entwicklung.ts`); die Umgebung wird im Spiel nie gelesen.
  */
 
-import { entwicklungKorridorNeu4Fuer, entwicklungMinusBremseNeu5Fuer, entwicklungTempoNeu3Fuer, entwicklungVerteilungFuer, type EntwicklungsRegelQuelle } from "@/lib/resolve/entwicklung-regel";
+import { entwicklungAlterNeu6Fuer, entwicklungAlterStufeFuer, entwicklungKorridorNeu4Fuer, entwicklungMinusBremseNeu5Fuer, entwicklungTempoNeu3Fuer, entwicklungVerteilungFuer, type EntwicklungsRegelQuelle } from "@/lib/resolve/entwicklung-regel";
 
 export type EntwicklungsParameter = {
   /** Gewichte Training / Leistung (Chris, 22.11.: 60 / 40) und fuer Spieler mit dem Merkmal Diligent (75 / 25). */
@@ -58,6 +58,8 @@ export type EntwicklungsParameter = {
   negativSaisonGrenze: number;
   /** Der Ligafaktor des Abbaus darf sich je Spieltag um hoechstens so viel aendern. */
   ligaFaktorSchritt: number;
+  /** Obergrenze des Ligafaktors (Thermostat auf den Abbau, `ligaAbbauFaktor`): 1,6 bis "neu6", 2,0 ab "neu7" (schnellere Entfaltung braucht mehr Spielraum, Liga-Schnitt -1 bis +1). */
+  ligaFaktorMax: number;
   /** Gewicht (in Spieltagen) der Leistungs-Erwartung aus der Vorsaison in der Prognose; mit jedem gebuchten Spieltag zaehlt die echte Saison mehr. */
   erwartungGewichtTage: number;
   /** Fokus: wer sein Trainingsziel haelt, bekommt bis zu +fokusStaerke, wer es dauernd wechselt bis zu -fokusStaerke auf das Training. */
@@ -105,6 +107,7 @@ export const ENTWICKLUNGS_PARAMETER_STANDARD: EntwicklungsParameter = {
   schwungMaxNegativ: 0.8,
   negativSaisonGrenze: 10,
   ligaFaktorSchritt: 0.1,
+  ligaFaktorMax: 1.6,
   erwartungGewichtTage: 4,
   fokusStaerke: 0.5,
   fokusMinTage: 5,
@@ -187,11 +190,25 @@ export const ENTWICKLUNGS_PARAMETER_NEU5: EntwicklungsParameter = {
   saisonMinusExponent: 2,
 };
 
+/**
+ * Stempel "neu6" (Vorgabe seit 20.12.): dieselben Parameter wie "neu5". Alter, Entfaltung, Altersabbau und der Saison-Deckel nach Alter stecken in
+ * `lib/training/entwicklung-alter.ts`, nicht hier (je Spieler statt je Liga).
+ */
+export const ENTWICKLUNGS_PARAMETER_NEU6: EntwicklungsParameter = { ...ENTWICKLUNGS_PARAMETER_NEU5 };
+
+/**
+ * Stempel "neu7" (Vorgabe seit 20.12. spaet): wie "neu6", nur der Ligafaktor darf bis 2,0 (Benchmark 40 Saisons: die schnellere Entfaltung der Jungen bringt den ersten Spieltagen
+ * der Saison ein Plus, das der Thermostat bis 1,6 nicht ganz auffaengt). Die Zahlen der Entfaltung selbst stehen in `lib/training/entwicklung-alter.ts`.
+ */
+export const ENTWICKLUNGS_PARAMETER_NEU7: EntwicklungsParameter = { ...ENTWICKLUNGS_PARAMETER_NEU6, ligaFaktorMax: 2 };
+
 let parameterCache: EntwicklungsParameter | null = null;
 let parameterNeu2Cache: EntwicklungsParameter | null = null;
 let parameterNeu3Cache: EntwicklungsParameter | null = null;
 let parameterNeu4Cache: EntwicklungsParameter | null = null;
 let parameterNeu5Cache: EntwicklungsParameter | null = null;
+let parameterNeu6Cache: EntwicklungsParameter | null = null;
+let parameterNeu7Cache: EntwicklungsParameter | null = null;
 let messUeberschreibung: Partial<EntwicklungsParameter> = {};
 
 /**
@@ -205,6 +222,8 @@ export function setzeEntwicklungsParameterFuerMessung(ueberschreibung: Partial<E
   parameterNeu3Cache = null;
   parameterNeu4Cache = null;
   parameterNeu5Cache = null;
+  parameterNeu6Cache = null;
+  parameterNeu7Cache = null;
 }
 
 export function entwicklungsParameter(): EntwicklungsParameter {
@@ -216,6 +235,14 @@ export function entwicklungsParameter(): EntwicklungsParameter {
 /** Die Parameter der Saison: Stempel "neu2" (Verteilung, 23.11.) rechnet mit `ENTWICKLUNGS_PARAMETER_NEU2`, "neu" mit dem Stand vom 22.11. */
 export function entwicklungsParameterFuer(gameState: EntwicklungsRegelQuelle): EntwicklungsParameter {
   if (!entwicklungVerteilungFuer(gameState)) return entwicklungsParameter();
+  if (entwicklungAlterStufeFuer(gameState) === "neu7") {
+    if (!parameterNeu7Cache) parameterNeu7Cache = { ...ENTWICKLUNGS_PARAMETER_NEU7, ...messUeberschreibung };
+    return parameterNeu7Cache;
+  }
+  if (entwicklungAlterNeu6Fuer(gameState)) {
+    if (!parameterNeu6Cache) parameterNeu6Cache = { ...ENTWICKLUNGS_PARAMETER_NEU6, ...messUeberschreibung };
+    return parameterNeu6Cache;
+  }
   if (entwicklungMinusBremseNeu5Fuer(gameState)) {
     if (!parameterNeu5Cache) parameterNeu5Cache = { ...ENTWICKLUNGS_PARAMETER_NEU5, ...messUeberschreibung };
     return parameterNeu5Cache;

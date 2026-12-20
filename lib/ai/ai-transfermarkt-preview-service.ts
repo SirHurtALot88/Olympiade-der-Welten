@@ -1,4 +1,5 @@
 import { vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
+import { kaufForderungsFaktorFuer } from "@/lib/contracts/forderung-aufschlag";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { evaluateAiNeeds } from "@/lib/ai/aiNeedsEngine";
 import { MARKET_BRACKET_DEFINITIONS } from "@/lib/ai/market-pick-engine/market-brackets";
@@ -1195,6 +1196,7 @@ function buildCandidatePreview(
       teamCash: cashBefore,
       marketValue: purchasePrice,
       teamFit: item.fit,
+      gehaltskurveFaktor: kaufForderungsFaktorFuer(context.gameState, player, team.teamId),
       currentTeamSalary: teamSalary,
       teamIdentity: identity,
       dealRole: item.needMatchLabel ?? null,
@@ -1203,7 +1205,7 @@ function buildCandidatePreview(
       teamRosterOpt: item.playerOpt,
       isFirstSeason: context.seasonId === "season-1",
       vertragswert: vertragswertKaufKontext(context.gameState, team.teamId, player),
-      laufzeitFenster: laufzeitFensterFuer(context.gameState, player, { profil: getTeamStrategyProfile(context.gameState, team.teamId) }),
+      laufzeitFenster: laufzeitFensterFuer(context.gameState, player, { profil: getTeamStrategyProfile(context.gameState, team.teamId), teamId: team.teamId }),
     });
     const blockingReasons: string[] = [];
 

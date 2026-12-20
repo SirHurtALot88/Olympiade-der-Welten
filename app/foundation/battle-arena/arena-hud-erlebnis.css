@@ -825,7 +825,28 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-hud-erlebnis .zfgl .dots i.att{box-shadow:0 0 0 2px #fff}
 .oly-hud-erlebnis .zfgl .dots i.fh{width:calc(.78*var(--r));height:calc(.78*var(--r));box-shadow:0 0 0 1px rgba(255,255,255,.7)}
 .oly-hud-erlebnis .zfgl .dots i.aus{box-shadow:0 0 0 2px #9ad0ff;animation:zfgl-aus .9s ease-in-out infinite alternate}
+/* Rolle im Feld (20.12.): Punkt mit Buchstaben K/B/S/U und Rahmen in der Rollenfarbe, Legende rechts in der Leiste */
+.oly-hud-erlebnis .zfgl .dots{height:calc(1.05*var(--r))}
+.oly-hud-erlebnis .zfgl .dots i.rl{width:calc(1.05*var(--r));height:calc(1.05*var(--r));display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:calc(.14*var(--r)) solid var(--rc);font-style:normal;font-size:calc(.62*var(--r));font-weight:800;line-height:1;color:#fff;text-shadow:0 0 2px rgba(0,0,0,.9)}
+.oly-hud-erlebnis .zfgl .dots i.rl.fh{width:calc(1.05*var(--r));height:calc(1.05*var(--r))}
+.oly-hud-erlebnis .zfgl .leg{flex:none;align-self:center;display:flex;flex-direction:column;gap:calc(.08*var(--r));margin-left:auto;padding-left:calc(.6*var(--r));font-size:calc(.62*var(--r));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--leise);white-space:nowrap}
+.oly-hud-erlebnis .zfgl .leg em{font-style:normal;display:flex;align-items:center;gap:calc(.3*var(--r))}
+.oly-hud-erlebnis .zfgl .leg em i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:calc(.8*var(--r));height:calc(.8*var(--r));border-radius:50%;box-sizing:border-box;border:calc(.12*var(--r)) solid var(--rc);color:#fff;font-size:calc(.5*var(--r));line-height:1}
+.oly-hud-erlebnis .zfgl.eng .leg{display:none}
+/* Gleichstand auf die Zehntel (Endstand, Etappentafel, Tabelle) */
+.oly-hud-erlebnis .zfrf-ende .eh b.nz{display:flex;align-items:baseline;gap:.3em;min-width:0;white-space:nowrap}
+.oly-hud-erlebnis .zfrf-ende .eh b.nz .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .zfrf-ende .eh b.nz i{flex:none}
+.oly-hud-erlebnis .zfrf-ende .eh em.gl{color:#9ad0ff;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .zt-z .t .zgl{font-style:normal;margin-left:calc(.2*var(--r));color:#9ad0ff;font-weight:800}
 @keyframes zfgl-aus{from{opacity:.55}to{opacity:1}}
+/* Persönlichkeit und Beziehungen in der Gruppenleiste (20.12.): Paar-Hinweis hinter den Punkten (Typ je Fahrer im Hover), Strich unter dem Punkt (blau Freund/Bund, rot Rivale/Erzfeind, beides geteilt) */
+.oly-hud-erlebnis .zfgl .gr .pw{display:block;flex:none;font-style:normal;font-size:calc(.7*var(--r));font-weight:700;letter-spacing:.04em;color:var(--creme);white-space:nowrap}
+.oly-hud-erlebnis .zfgl .dots i[data-bz]{position:relative}
+.oly-hud-erlebnis .zfgl .dots i[data-bz]::after{content:"";position:absolute;left:5%;right:5%;bottom:calc(-.26*var(--r));height:calc(.14*var(--r));border-radius:2px;background:var(--bzc,#4da3ff)}
+.oly-hud-erlebnis .zfgl .dots i[data-bz="freund"]{--bzc:#4da3ff}
+.oly-hud-erlebnis .zfgl .dots i[data-bz="rivale"]{--bzc:#e5484d}
+.oly-hud-erlebnis .zfgl .dots i[data-bz="beide"]{--bzc:#b86bd6}
 .oly-hud-erlebnis .zfgl .lue{align-self:center;font-size:calc(.95*var(--r));font-weight:700;color:var(--creme);padding:0 calc(.1*var(--r));white-space:nowrap}
 .oly-hud-erlebnis .zfgl .lue::before{content:"◂ ";color:var(--stumm)}
 .oly-hud-erlebnis .zfgl .lue::after{content:" ▸";color:var(--stumm)}
@@ -857,6 +878,11 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-hud-erlebnis .bildrate .bz-w[data-stufe="gut"]{color:var(--gut)}
 .oly-hud-erlebnis .bildrate .bz-w[data-stufe="mittel"]{color:var(--feuer)}
 .oly-hud-erlebnis .bildrate .bz-w[data-stufe="schlecht"]{color:var(--warn)}
+/* RUCKEL-AUFZEICHNER (20.12.): Knopf im Bildraten-Feld, Zusammenfassung darunter (nur Anzeige). */
+.oly-hud-erlebnis .bildrate .bz-rec{margin-left:calc(.5*var(--r));padding:calc(.05*var(--r)) calc(.45*var(--r));border-radius:calc(.25*var(--r));border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.9em;cursor:pointer;font-variant-numeric:tabular-nums}
+.oly-hud-erlebnis .bildrate .bz-rec[data-aktiv="1"]{border-color:var(--warn);color:var(--warn)}
+.oly-hud-erlebnis .bildrate .bz-bericht{position:absolute;top:100%;right:0;margin-top:calc(.3*var(--r));min-width:calc(38*var(--r));max-width:calc(60*var(--r));padding:calc(.5*var(--r)) calc(.7*var(--r));border-radius:calc(.35*var(--r));background:rgba(8,11,17,.94);white-space:normal;line-height:1.35;font-size:.9em}
+.oly-hud-erlebnis .bildrate .bz-bericht .bz-datei{color:var(--stumm);margin:calc(.2*var(--r)) 0 calc(.3*var(--r))}
 
 /* ===== ZEITFAHREN, HUD-RUNDE 1 (18.12.): weniger Wiederholung, mehr Szene, nie zwei Einblender uebereinander (nur Anzeige) =====
    Die Rangfolge steht fest im Rangband oben. Die Spalten zeigen nur die Karte, die etwas Zusaetzliches zeigt (Fokus mit Messpunkten); die uebrigen Karten
@@ -894,3 +920,25 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-arena-buehne[data-voll="1"]:has(.oly-hud-erlebnis .zfeinb.auf) .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf] #p2 .arenaraum>.bbugcallout,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf] #p2 .arenaraum>.bbugcallout{top:calc(var(--zf-ueberhang,0px) + .8*var(--r))!important}
 .oly-hud-erlebnis-bedien .ohe-knopf kbd:empty{display:none!important}
+
+/* ===== ZEITFAHREN, HUD-RUNDE 3 (19.12., Sichtung Runde 3, Z2 und Z3): schlanker, nie quer ueber dem laufenden Rennen (nur Anzeige) =====
+   Gesamttabelle der Regie: schmale Leiste am rechten Rand unter der Spielerspalte (Platz, Fahrer, Zeit, Abstand zum Ersten) statt eines breiten Fensters mitten ueber
+   Szene und Kamera. Die grosse Fassung mit allen Spalten steht weiter im Tab-Blatt, beim Etappenhalt und im Endstand. */
+.oly-hud-erlebnis .zftab.auto{left:auto;right:calc(.8*var(--r));transform:none;width:calc(24*var(--r));top:calc(16.5*var(--r));max-height:calc(100% - 16.5*var(--r) - 13.5*var(--r));pointer-events:none}
+.oly-hud-erlebnis .zftab.auto .zt-liste>.zt-z:nth-child(n+8):not(.fokus){display:none}
+.oly-hud-erlebnis .zftab.auto .zftab-i{--zfs:calc(2.3*var(--r)) minmax(0,1fr) calc(4.6*var(--r)) calc(3.8*var(--r)) !important;padding:calc(.45*var(--r)) calc(.7*var(--r)) calc(.5*var(--r))}
+.oly-hud-erlebnis .zftab.auto :is(.zt-kopf,.zt-z)>:is(:nth-child(n+3):nth-child(-n+6),:nth-child(n+9)){display:none}
+.oly-hud-erlebnis .zftab.auto .zt-teams{display:none}
+.oly-hud-erlebnis .zftab.auto .zt-kopf span{white-space:nowrap}
+.oly-hud-erlebnis .zftab.auto .zt-k h3{font-size:calc(1.35*var(--r))}
+.oly-hud-erlebnis .zftab.auto .zt-k h3 em{display:none}
+.oly-hud-erlebnis .zftab.auto .zt-z .fa b{font-size:calc(1*var(--r))}
+.oly-hud-erlebnis .zftab.auto .zt-z .fa .por{width:calc(1.3*var(--r));height:calc(1.3*var(--r))}
+.oly-hud-erlebnis .zftab.auto .zt-z{height:calc(1.65*var(--r));font-size:calc(.85*var(--r))}
+/* Gruppenleiste (Feld-Etappe): eine Zeile je Gruppe statt drei, die Namen der Gruppe stehen im Hover (title) und nur bei "loest ab" im Bild. */
+.oly-hud-erlebnis .zfgl{height:calc(2.1*var(--r));padding-top:calc(.3*var(--r))}
+.oly-hud-erlebnis .zfgl .gr{flex-direction:row;align-items:center;gap:calc(.45*var(--r));padding-bottom:calc(.12*var(--r))}
+.oly-hud-erlebnis .zfgl .gr b{display:none}
+.oly-hud-erlebnis .zfgl .gr:has(.dots i.aus) b{display:block}
+.oly-hud-erlebnis:has(.sb.zf):has(.zfgl) .einb{top:calc(22.2*var(--r))}
+.oly-hud-erlebnis:has(.zfgl) .zfeinb{top:calc(17.9*var(--r))}

@@ -10,6 +10,7 @@ import { adLabel, itemAdRate, loadAdHistory, EMPTY_AD_HISTORY, type AdHistory } 
 import { dayKey, startOfBerlinDay } from "./days";
 import { REGELBESTEUERUNG_AB } from "../tax/regime";
 import { rateOrder, type EbayPromo, type OrderLineRating, type OrderRating, type OrderShippingSettings } from "./rating";
+import { fifoKey, loadFifoEk, type FifoErgebnis } from "./fifo";
 
 export interface OrderItemView {
   articleId: string | null;
@@ -23,6 +24,8 @@ export interface OrderItemView {
   ekEstimated: boolean;
   /** EK von Hand gesetzt (Anpassung auf der Bestellseite). */
   ekManual: boolean;
+  /** EK nach FIFO aus den erfassten Einkäufen (echter Einkaufspreis, bei mehreren Zugängen der Durchschnitt). */
+  ekFifo?: boolean;
   /** Rohmarge (VK - EK) / VK, vor Gebuehren und Porto. Die echte Positionsrechnung steht in `line`. */
   marginPct: number | null;
   /** Umsatz, EK, anteilige Kosten und Gewinn dieser Position (Summe aller Positionen = Rechnung), null bei unvollstaendiger Bestellung. */
@@ -74,6 +77,8 @@ export interface OrdersContext {
   rows: Map<string, SortimentRow>;
   /** EK je Position von Hand, Schluessel `ekKey(ref, title)`. */
   ekOverrides: Map<string, number>;
+  /** EK je Position nach FIFO aus den erfassten Einkäufen, Schlüssel `fifoKey(ref, articleId)` (Chris 20.12.2026). */
+  fifoEk?: Map<string, FifoErgebnis>;
 }
 
 export const ekKey = (ref: string, title: string): string => `${ref}\u0001${title}`;
@@ -84,7 +89,7 @@ export async function loadOrdersContext(prisma: PrismaClient): Promise<OrdersCon
   const volume = computeShopVolume(windows, settings);
   const { rows: allRows } = await loadSortimentCached(prisma);
   const rows = new Map(allRows.map((r) => [r.articleId, r]));
-  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), adHistory: await loadAdHistory(prisma), shipping: await loadOrderShipping(prisma), settings, rows, ekOverrides: new Map((await prisma.orderEk.findMany()).map((e) => [ekKey(e.orderRef, e.title), e.ek])) };
+  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), adHistory: await loadAdHistory(prisma), shipping: await loadOrderShipping(prisma), settings, rows, ekOverrides: new Map((await prisma.orderEk.findMany()).map((e) => [ekKey(e.orderRef, e.title), e.ek])), fifoEk: await loadFifoEk(prisma) };
 }
 
 type OrderRow = {
@@ -148,7 +153,10 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
     const manualEk = ctx.ekOverrides.get(ekKey(o.ref, i.title)) ?? null;
     // EK zum Verkaufszeitpunkt (festgeschrieben) vor dem heutigen EK; Hand-EK hat Vorrang vor beiden.
     const frozenEk = i.ekAtSale != null && i.ekAtSale > 0 ? i.ekAtSale : null;
-    const ek = manualEk ?? frozenEk ?? realEk ?? marketValue;
+    // FIFO-EK aus den erfassten Einkäufen (echter Einkaufspreis der verkauften Stücke) vor dem festgeschriebenen und dem heutigen EK.
+    const fifo = i.articleId ? ctx.fifoEk?.get(fifoKey(o.ref, i.articleId)) ?? null : null;
+    const fifoEk = manualEk === null && fifo ? fifo.ek : null;
+    const ek = manualEk ?? fifoEk ?? frozenEk ?? realEk ?? marketValue;
     let verdict: OrderItemView["verdict"] = null;
     if (row) {
       // Der Verkauf dieser Bestellung zaehlt mit, auch wenn die Fenster erst beim naechsten vollen Abruf nachziehen.
@@ -193,7 +201,8 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
       qty: i.qty,
       unitPrice: i.unitPrice,
       ek,
-      ekEstimated: manualEk === null && frozenEk === null && realEk === null && marketValue !== null,
+      ekEstimated: manualEk === null && fifoEk === null && frozenEk === null && realEk === null && marketValue !== null,
+      ekFifo: fifoEk !== null,
       ekManual: manualEk !== null,
       marginPct: ek !== null && i.unitPrice > 0 ? (i.unitPrice - ek) / i.unitPrice : null,
       line: null,

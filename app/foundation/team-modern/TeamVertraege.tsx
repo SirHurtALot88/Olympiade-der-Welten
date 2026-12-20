@@ -9,6 +9,7 @@
  * Rechte und Phase kommen als fertige Knopf-Stati von der Team-Seite (`verlaengernStatus`, `verkaufenStatus`); hier wird nichts
  * selbst entschieden. Rechte fuer fremde Teams fehlen, die Knoepfe sind dort grau mit Hinweis.
  */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, type CSSProperties } from "react";
 
@@ -25,8 +26,10 @@ import { anteilAmGehalt, auslaufStand, formatSpanne, gehaltsSpanne10, gehaltsStu
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { Delta } from "@/components/foundation/broadcast/Delta";
+import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
+import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag } from "@/lib/market/vormerk-anzeige";
 import { de } from "../transfermarkt-modern/tm-format";
 
 export type VertragsZeile = {
@@ -36,6 +39,8 @@ export type VertragsZeile = {
   name: string;
   className: string;
   race: string | null;
+  /** Alter in Jahren (Regel `alterRegel`, `alterVonSpieler`); `null`, solange es keins gibt. */
+  alter: number | null;
   portrait: { src: string | null; initials: string };
   rest: number;
   /** Jahresgehalt (C je Saison), nur beim eigenen Team sichtbar. */
@@ -66,7 +71,7 @@ function Laufzeit({ rest }: { rest: number }) {
           <i key={i} className={i < n ? "an" : undefined} />
         ))}
       </span>
-      <span className="bc-t">{rest} S</span>
+      <span className="bc-t">{rest} {rest === 1 ? "Saison" : "Saisons"}</span>
       {rest <= 1 ? <em>läuft aus</em> : null}
     </span>
   );
@@ -89,7 +94,13 @@ export default function TeamVertraege({
   forderungBusy = false,
   onForderungAnnehmen,
   onForderungAblehnen,
+  ligaFeldMw,
+  feldName,
 }: {
+  /** Vergleichsfeld „Liga“ fuer den Marktwert (beste sechs je Kader der eigenen Liga); ohne Feld bleibt die Zahl neutral. */
+  ligaFeldMw?: ReadonlyArray<number>;
+  /** Name der Liga im Schild, zum Beispiel „Liga 1“. */
+  feldName?: string;
   /** Offene Spielerforderungen je Spieler (nur eigenes Team); leer = Spalte entfaellt. */
   forderungen?: ReadonlyMap<string, ForderungsAnzeige[]>;
   forderungenSchreibbar?: boolean;
@@ -110,6 +121,7 @@ export default function TeamVertraege({
   kasse: number | null;
 }) {
   const mitForderungen = eigenesTeam && (forderungen?.size ?? 0) > 0;
+  const mitAlter = zeilen.some((z) => z.alter != null);
   const summeGehalt = zeilen.reduce((s, z) => s + (z.gehaltRoh ?? 0), 0);
   const stand = useMemo(
     () => auslaufStand(zeilen.map((z) => ({ restSaisons: z.rest, gehalt: z.gehaltRoh, plan: z.plan }))),
@@ -117,6 +129,7 @@ export default function TeamVertraege({
   );
   const spalten = {
     name: { wert: (z: VertragsZeile) => z.name, standard: "auf" as const },
+    alter: { wert: (z: VertragsZeile) => z.alter, standard: "ab" as const },
     lz: { wert: (z: VertragsZeile) => z.rest, standard: "auf" as const },
     geh: { wert: (z: VertragsZeile) => z.gehalt, standard: "ab" as const },
     mw: { wert: (z: VertragsZeile) => z.mw },
@@ -124,10 +137,10 @@ export default function TeamVertraege({
     netto: { wert: (z: VertragsZeile) => z.netto },
   };
   const { sortiert, kopf } = useTabellenSortierung(zeilen, spalten, { key: "lz", richtung: "auf" });
-  const th = (key: keyof typeof spalten, text: string, titel: string, links = false) => {
+  const th = (key: keyof typeof spalten, text: string, titel: string, links = false, extraKlasse?: string) => {
     const k = kopf(key);
     return (
-      <th key={key} aria-sort={k.ariaSort} title={titel} className={links ? "l" : undefined}>
+      <th key={key} aria-sort={k.ariaSort} title={titel} className={[links ? "l" : "", extraKlasse ?? ""].filter(Boolean).join(" ") || undefined}>
         <button type="button" onClick={k.onKlick}>
           {text}
           {k.pfeil}
@@ -147,6 +160,8 @@ export default function TeamVertraege({
     return [...zaehler.entries()];
   }, [gameState.rosters, team.teamId]);
   const grob = useMemo(() => (eigenesTeam ? null : vertrauenGrob(berechneVorstandBudgetStand(gameState, team.teamId).vertrauen)), [eigenesTeam, gameState, team.teamId]);
+  // Marker „geht“ / „bleibt“ (Stempel `transferImmer`): nur das eigene Team, gleiche Rechenstelle wie Chronik, Finanzen und Kader.
+  const vormerkMarker = useMemo(() => (eigenesTeam ? vormerkMarkerNachEintrag(vormerkAnzeigeFuer(gameState, team.teamId)) : null), [eigenesTeam, gameState, team.teamId]);
   const maxGebunden = Math.max(1, ...stand.gebunden);
   const summeAnzeige = eigenesTeam ? de(summeGehalt) : formatSpanne(gehaltsSpanne10(summeGehalt));
 
@@ -157,6 +172,7 @@ export default function TeamVertraege({
         titel="Verträge"
         kopfInhalt={
           <>
+            {ligaFeldMw ? <SkalaSchild skala="liga" name={feldName} /> : null}
             <span className="tsm-tag">{zeilen.length} Spieler</span>
             {laufenAus > 0 ? <span className="tsm-tag w">{laufenAus} laufen aus</span> : null}
             {!eigenesTeam ? <span className="tsm-tag a" title="Fremdes Team: Laufzeiten und Marktwerte sind öffentlich, Gehälter nicht">Lesemodus</span> : null}
@@ -169,6 +185,7 @@ export default function TeamVertraege({
             <thead>
               <tr>
                 {th("name", "Spieler", "Name", true)}
+                {mitAlter ? th("alter", "Alter", "Alter in Jahren (alte zuerst)", false, "tsv-alter") : null}
                 {th("lz", "Laufzeit", "Restlaufzeit in Saisons (kurz zuerst)")}
                 {eigenesTeam ? th("geh", "Gehalt / Saison", "Gehalt je Saison, klein je Spieltag") : <th title="Gehalt je Saison: gescoutete Spieler exakt, sonst in Stufen zu 4 C">Gehalt / Saison</th>}
                 {eigenesTeam ? <th title="Anteil des Spielergehalts an der Gehaltssumme des Kaders">Anteil</th> : null}
@@ -194,14 +211,21 @@ export default function TeamVertraege({
                     <td className="l">
                       <span className="tsv-sp">
                         <span className="tsv-pt">
-                          {z.portrait.src ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={z.portrait.src} alt="" loading="lazy" onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = "hidden")} />
-                          ) : null}
+                          {z.portrait.src ? <OptimizedMediaImage src={z.portrait.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
                           <i>{z.portrait.initials}</i>
                         </span>
                         <span className="tsv-nm">
-                          <b>{z.name}</b>
+                          <b>
+                            {z.name}
+                            {(() => {
+                              const marke = vormerkMarker?.get(z.entryId);
+                              return marke ? (
+                                <span className={`tsm-tag ${marke.art === "geht" ? "a" : "g"}`} style={{ marginLeft: 8 }} title={marke.titel} data-testid="team-vertrag-vormerk-marke" data-art={marke.art}>
+                                  {marke.text}
+                                </span>
+                              ) : null;
+                            })()}
+                          </b>
                           <span className="tsm-sm">
                             <span className="tsm-kt" style={farbe ? ({ "--kf": farbe.farbe } as CSSProperties) : undefined}>
                               {ik ? (
@@ -223,6 +247,7 @@ export default function TeamVertraege({
                         </span>
                       </span>
                     </td>
+                    {mitAlter ? <td className="bc-t tsv-alter" data-testid="team-vertrag-alter">{z.alter ?? "—"}</td> : null}
                     <td>
                       <Laufzeit rest={z.rest} />
                     </td>
@@ -249,7 +274,9 @@ export default function TeamVertraege({
                     </td>
                     {eigenesTeam ? <td className="bc-t">{anteil != null ? `${de(anteil, 0)} %` : "—"}</td> : null}
                     <td>{contractShapeLabel(eintrag?.contractShape, "Ausgeglichen")}</td>
-                    <td className="bc-t">{z.mw != null ? de(z.mw) : "—"}</td>
+                    <td className="bc-t">
+                      {z.mw != null && ligaFeldMw ? <WertKaestchen wert={z.mw} skala="liga" feld={ligaFeldMw} feldName={feldName} text={de(z.mw)} /> : z.mw != null ? de(z.mw) : "—"}
+                    </td>
                     {eigenesTeam ? <td className="bc-t">{z.vk != null ? de(z.vk) : "—"}</td> : null}
                     {eigenesTeam ? (
                       <td className="bc-t">

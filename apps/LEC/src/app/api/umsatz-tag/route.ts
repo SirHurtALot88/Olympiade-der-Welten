@@ -1,0 +1,43 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { prisma } from "@/lib/db/client";
+import { loadOrdersContext, viewOrder, ORDER_INCLUDE } from "@/lib/orders/view";
+import { dayKey, startOfBerlinDay } from "@/lib/orders/days";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const DATUM = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Reine Lese-Route: Umsatz und eBay-Gebühren je Berliner Verkaufstag (Bestelldatum).
+ * GET /api/umsatz-tag?von=2026-12-01&bis=2026-12-20 (beide Tage inklusive).
+ * `verkaufskosten` = eBay-Gebühr + Anzeigengebühr (wie in der Tabelle „Verkaufskosten inkl. Shopgebühr“).
+ */
+export async function GET(req: NextRequest) {
+  const von = req.nextUrl.searchParams.get("von") ?? "";
+  const bis = req.nextUrl.searchParams.get("bis") ?? von;
+  if (!DATUM.test(von) || !DATUM.test(bis) || bis < von) {
+    return NextResponse.json({ error: "von und bis im Format JJJJ-MM-TT, bis nicht vor von" }, { status: 400 });
+  }
+  const start = startOfBerlinDay(von);
+  const ende = new Date(startOfBerlinDay(bis).getTime() + 86_400_000);
+  const ctx = await loadOrdersContext(prisma);
+  const rows = await prisma.shopOrder.findMany({ where: { placedAt: { gte: start, lt: ende } }, include: ORDER_INCLUDE });
+  const tage = new Map<string, { tag: string; bestellungen: number; umsatz: number; ebayGebuehr: number; anzeigenGebuehr: number; verkaufskosten: number }>();
+  for (const r of rows) {
+    const o = viewOrder(r, ctx);
+    const tag = dayKey(o.placedAt);
+    const t = tage.get(tag) ?? { tag, bestellungen: 0, umsatz: 0, ebayGebuehr: 0, anzeigenGebuehr: 0, verkaufskosten: 0 };
+    t.bestellungen += 1;
+    t.umsatz += o.rating.revenue;
+    t.ebayGebuehr += o.rating.fee;
+    t.anzeigenGebuehr += o.rating.adFee;
+    t.verkaufskosten += o.rating.fee + o.rating.adFee;
+    tage.set(tag, t);
+  }
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  const liste = [...tage.values()]
+    .sort((a, b) => a.tag.localeCompare(b.tag))
+    .map((t) => ({ ...t, umsatz: r2(t.umsatz), ebayGebuehr: r2(t.ebayGebuehr), anzeigenGebuehr: r2(t.anzeigenGebuehr), verkaufskosten: r2(t.verkaufskosten) }));
+  return NextResponse.json({ von, bis, tage: liste, stand: new Date().toISOString() });
+}

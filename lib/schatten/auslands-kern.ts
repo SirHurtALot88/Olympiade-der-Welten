@@ -1,0 +1,288 @@
+/**
+ * AUSLANDS-KERN (T5 bis T7, 19.12.): wer im Ausland kaufen DARF (Kassenpruefung, Kappe, Kader, Passung), wie der Kauf in der Welt
+ * gebucht wird und wie die Auslands-Klubs untereinander handeln. Rein, ohne Spielstand-Typen und ohne Zufall ausser dem Saatwert.
+ *
+ * Leitplanken (Konzept 11/11a, Chris 18.12./19.12.): nur ECHTE Kaeufer mit Kassenpruefung (kein Geister-Transfer); starke Kontinente
+ * zahlen mehr und nehmen bessere Spieler, schwache nehmen schwaechere; jeder Kauf haelt die Kappe auf die Top-6-Summe; Geld bewegt sich
+ * nur zwischen Kassen der Welt (Handel) oder als gedeckelter Zufluss in unsere Liga (Angebote, Deckel im Spielstand-Modul).
+ */
+import {
+  AUSLAND_KASSE_ANTEIL_MAX,
+  GEHALT_ANTEIL_MAX,
+  HANDEL_KAEUFER_ANTEIL,
+  HANDEL_PREIS_FAKTOR,
+  HANDEL_VERKAUF_MIN_REST,
+  HANDEL_VERKAUF_MIN_TOP6,
+  KADER_MIN_UEBERSTAERKE,
+  KADER_ZIEL,
+  PASSUNG_SCHWACH_MAX,
+  PASSUNG_STARK_MIN,
+  RUECKLAGE_ANTEIL,
+  VERLAUF_SAISONS,
+  type GeldKreislaufModus,
+} from "./schatten-parameter";
+import {
+  einnahmenVon,
+  gehaltZiel,
+  kappeVon,
+  laufzeitZiehen,
+  poolAbgabe,
+  runde,
+  saatAus,
+  summeBesteSechs,
+  zufall,
+  type TeamStammKurz,
+} from "./schatten-kern";
+import { bucheKonto, kontoSaison } from "./kontobuch";
+import type { SchattenHandelJahr, SchattenTeam, SchattenWeltDaten } from "./schatten-typen";
+
+export type KaufPruefung =
+  | { ok: true; /** Spieler, der fuer den Neuzugang geht (Kader schon voll); sonst `null`. */ ersetzt: string | null }
+  | { ok: false; grund: "kader_voll" | "kappe" | "passung" | "gehalt" | "kasse" | "mw_unbekannt" };
+
+export type KaufEingabe = {
+  team: SchattenTeam;
+  stamm: TeamStammKurz;
+  /** Marktwert des Spielers, der kommen soll. */
+  mw: number;
+  /** Ablöse in C, die der Klub zahlt. */
+  preis: number;
+  mwVon: (id: string) => number | undefined;
+  unserBestes6: number;
+};
+
+function istStark(k: SchattenTeam["k"]): boolean {
+  return k === "AUR" || k === "SOL";
+}
+
+/** Die Sicht eines Klubs auf seinen eigenen Kader, einmal gerechnet und fuer viele Kaufpruefungen benutzt (der Handel prueft Tausende). */
+export type KaeuferSicht = {
+  team: SchattenTeam;
+  kappe: number;
+  einnahmen: number;
+  gehaltAlle: number;
+  /** Kader nach Marktwert aufsteigend, mit dem Vertragsgehalt. */
+  aufsteigend: Array<{ p: string; mw: number; g: number }>;
+  voll: boolean;
+  stark: boolean;
+  /** Durchschnitt je Top-6-Platz ohne Abgang. */
+  slotSchnitt: number;
+};
+
+export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz; mwVon: (id: string) => number | undefined; unserBestes6: number }): KaeuferSicht {
+  const { team, stamm } = input;
+  const aufsteigend = team.spieler.map((v) => ({ p: v.p, mw: input.mwVon(v.p) ?? 0, g: v.g })).sort((a, b) => a.mw - b.mw);
+  const kappe = kappeVon(stamm, input.unserBestes6);
+  const mws = aufsteigend.map((v) => v.mw);
+  return {
+    team,
+    kappe,
+    einnahmen: einnahmenVon(stamm, 1),
+    gehaltAlle: team.spieler.reduce((a, v) => a + v.g, 0),
+    aufsteigend,
+    voll: team.spieler.length >= KADER_ZIEL[team.k],
+    stark: istStark(team.k),
+    slotSchnitt: mws.length > 0 ? summeBesteSechs(mws) / Math.min(6, mws.length) : kappe / 6,
+  };
+}
+
+/**
+ * Darf dieser Klub diesen Spieler zu diesem Preis kaufen? Alle Pruefungen am Stand JETZT (Kasse, Kader, Marktwerte), damit ein Kauf
+ * beim Vollzug genauso geprueft wird wie beim Angebot. Die Top-6-Kappe haelt der Klub, indem er einen schwaecheren Spieler abgibt
+ * (der geht in den freien Pool: alt gegen `VERKAUF_ANTEIL` seines Marktwerts, neu gegen eine Abfindung): gewaehlt wird der SCHWAECHSTE, mit dem alles passt (ein Klub an
+ * seiner Kappe tauscht einen fast gleich guten Spieler, er stockt nicht auf). Ein voller Kader muss ohnehin jemanden abgeben.
+ */
+export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: number): KaufPruefung {
+  if (!(mwNeu > 0)) return { ok: false, grund: "mw_unbekannt" };
+  const { team, aufsteigend } = sicht;
+  const n = aufsteigend.length;
+  // Billige Vorabpruefung der Passung (die genaue folgt mit dem Abgang): spart bei Tausenden Paaren fast alles.
+  if (sicht.stark ? mwNeu < 0.8 * PASSUNG_STARK_MIN * sicht.slotSchnitt : mwNeu > 1.3 * PASSUNG_SCHWACH_MAX * sicht.slotSchnitt) return { ok: false, grund: "passung" };
+  const gehaltNeu = gehaltZiel(mwNeu, team.k);
+  const wertungen = aufsteigend.map((v) => v.mw);
+  const abgaenge: Array<number | null> = sicht.voll ? [] : [null];
+  for (let i = 0; i < n; i += 1) {
+    if (wertungen[i]! > mwNeu) break;
+    if (n - 1 >= KADER_MIN_UEBERSTAERKE) abgaenge.push(i);
+  }
+  let letzterGrund: Extract<KaufPruefung, { ok: false }>["grund"] = sicht.voll ? "kader_voll" : "kappe";
+  for (const index of abgaenge) {
+    const rest = index == null ? wertungen : wertungen.filter((_, i) => i !== index);
+    if (summeBesteSechs([...rest, mwNeu]) > sicht.kappe) {
+      letzterGrund = "kappe";
+      continue;
+    }
+    const slotSchnitt = rest.length > 0 ? summeBesteSechs(rest) / Math.min(6, rest.length) : sicht.kappe / 6;
+    if (sicht.stark ? mwNeu < PASSUNG_STARK_MIN * slotSchnitt : mwNeu > PASSUNG_SCHWACH_MAX * slotSchnitt) {
+      letzterGrund = "passung";
+      continue;
+    }
+    const gehaltSumme = sicht.gehaltAlle - (index == null ? 0 : aufsteigend[index]!.g) + gehaltNeu;
+    if (gehaltSumme > GEHALT_ANTEIL_MAX * sicht.einnahmen) {
+      letzterGrund = "gehalt";
+      continue;
+    }
+    const ruecklage = RUECKLAGE_ANTEIL * gehaltSumme;
+    const frei = Math.max(0, team.kasse - ruecklage);
+    if (team.kasse - preis < ruecklage || preis > AUSLAND_KASSE_ANTEIL_MAX * frei) {
+      letzterGrund = "kasse";
+      continue;
+    }
+    return { ok: true, ersetzt: index == null ? null : aufsteigend[index]!.p };
+  }
+  return { ok: false, grund: letzterGrund };
+}
+
+export function pruefeKauf(e: KaufEingabe): KaufPruefung {
+  return pruefeKaufMitSicht(bereiteKaeufer({ team: e.team, stamm: e.stamm, mwVon: e.mwVon, unserBestes6: e.unserBestes6 }), e.mw, e.preis);
+}
+
+/**
+ * Bucht einen geprueften Kauf in der Welt: Spieler kommt mit neuem Vertrag in den Klub, die Ablöse verlaesst die Kasse, ein ersetzter
+ * Spieler geht in den freien Pool (alt gegen `VERKAUF_ANTEIL` seines Marktwerts, neu gegen Abfindung, siehe `poolAbgabe`). Gibt den neuen Klub und die freigesetzte Kennung zurueck.
+ */
+export function bucheKauf(input: {
+  team: SchattenTeam;
+  spielerId: string;
+  mw: number;
+  preis: number;
+  ersetzt: string | null;
+  /** Letzte Saison des neuen Vertrags (Saisonnummer, einschliesslich). */
+  vertragsEnde: number;
+  mwVon: (id: string) => number | undefined;
+  /** Nur fuer das Kontobuch (`kontobuch.ts`): Gegenseite der Ablöse und Gruppe des Umlaufs. Ohne eingeschaltetes Kontobuch ohne Wirkung. */
+  konto?: { gegenpartei: string; gruppe: string };
+  /** Stempel `geldKreislauf` (Scheibe W1): "neu" = der ersetzte Spieler bringt kein Geld vom Pool, der Klub zahlt Abfindung. Dazu gehoert `saison`. */
+  geldKreislauf?: GeldKreislaufModus;
+  saison?: number;
+}): { team: SchattenTeam; freigesetzt: string | null } {
+  const { team } = input;
+  let kasse = team.kasse - input.preis;
+  bucheKonto(team.id, "abloese_gezahlt", -input.preis, input.konto);
+  let spieler = team.spieler;
+  if (input.ersetzt) {
+    const abgabe = poolAbgabe(
+      input.geldKreislauf ?? "alt",
+      "pool_erloes_ersetzt",
+      input.mwVon(input.ersetzt) ?? 0,
+      team.spieler.find((v) => v.p === input.ersetzt),
+      input.saison ?? 0,
+    );
+    bucheKonto(team.id, abgabe.art, abgabe.betrag);
+    kasse += abgabe.betrag;
+    spieler = spieler.filter((v) => v.p !== input.ersetzt);
+  }
+  spieler = [...spieler, { p: input.spielerId, g: runde(gehaltZiel(input.mw, team.k)), e: input.vertragsEnde }];
+  return { team: { ...team, kasse: runde(kasse), spieler }, freigesetzt: input.ersetzt };
+}
+
+/** Zeile fuer die Handelsbilanz einer Saison (ersetzt oder erweitert die Zeile der Saison). */
+export function handelAddieren(welt: SchattenWeltDaten, saison: number, teil: Partial<Omit<SchattenHandelJahr, "saison">>): SchattenWeltDaten {
+  const alt = welt.handel ?? [];
+  const zeile: SchattenHandelJahr = alt.find((z) => z.saison === saison) ?? { saison, intern: 0, internVolumen: 0, vonUns: 0, vonUnsVolumen: 0 };
+  const neu: SchattenHandelJahr = {
+    saison,
+    intern: zeile.intern + (teil.intern ?? 0),
+    internVolumen: runde(zeile.internVolumen + (teil.internVolumen ?? 0)),
+    vonUns: zeile.vonUns + (teil.vonUns ?? 0),
+    vonUnsVolumen: runde(zeile.vonUnsVolumen + (teil.vonUnsVolumen ?? 0)),
+  };
+  const handel = [...alt.filter((z) => z.saison !== saison), neu].filter((z) => z.saison > saison - VERLAUF_SAISONS).sort((a, b) => a.saison - b.saison);
+  return { ...welt, handel };
+}
+
+export type HandelErgebnis = {
+  welt: SchattenWeltDaten;
+  kaeufe: number;
+  volumen: number;
+  /** Spieler, die dabei ohne Klub wurden (ersetzte Schwache): gehoeren dem freien Pool. */
+  freigesetzt: string[];
+};
+
+/**
+ * HANDEL UNTER DEN AUSLANDS-KLUBS (T7): die kassenstaerksten Klubs kaufen je einen Spieler von einem anderen Klub der Welt. Das Geld
+ * geht vom Kaeufer zum Verkaeufer (Kreislauf, nichts entsteht). Starke Kontinente zahlen mehr (HANDEL_PREIS_FAKTOR) und nehmen den
+ * besten Spieler, den sie sich leisten duerfen; schwache zahlen weniger und kommen so nur an Spieler unterhalb der Top-6-Linie ihres
+ * Verkaeufers. Jeder Klub kauft hoechstens einmal und verkauft hoechstens einmal je Runde. Genau einmal je Kennung.
+ */
+export function schattenHandelsrunde(input: {
+  welt: SchattenWeltDaten;
+  stamm: readonly TeamStammKurz[];
+  mwVon: (id: string) => number | undefined;
+  unserBestes6: number;
+  saison: number;
+  /** z. B. `3:ende` oder `3:mitte`; dieselbe Kennung rechnet nie zweimal. */
+  kennung: string;
+  seed: string;
+  /** Stempel `geldKreislauf` (Scheibe W1); ohne Angabe die alte Rechnung. */
+  geldKreislauf?: GeldKreislaufModus;
+}): HandelErgebnis {
+  if (input.welt.letzteHandelsrunde === input.kennung) return { welt: input.welt, kaeufe: 0, volumen: 0, freigesetzt: [] };
+  kontoSaison(input.saison);
+  const rng = zufall(saatAus(`${input.seed}:handel:${input.kennung}`));
+  const stammVon = new Map(input.stamm.map((s) => [s.id, s] as const));
+  const mw = (id: string) => input.mwVon(id) ?? 0;
+  const teams: SchattenTeam[] = input.welt.teams.map((t) => ({ ...t, spieler: t.spieler.map((v) => ({ ...v })) }));
+  const nachId = new Map(teams.map((t, i) => [t.id, i] as const));
+  const reihe = [...teams].sort((a, b) => b.kasse - a.kasse || (a.id < b.id ? -1 : 1));
+  const maxKaeufer = Math.round(HANDEL_KAEUFER_ANTEIL * teams.length);
+  const verkauft = new Set<string>();
+  const gekauft = new Set<string>();
+  const freigesetzt: string[] = [];
+  let kaeufe = 0;
+  let volumen = 0;
+
+  for (const kaeuferAlt of reihe) {
+    if (kaeufe >= maxKaeufer) break;
+    const stamm = stammVon.get(kaeuferAlt.id);
+    const kaeufer = teams[nachId.get(kaeuferAlt.id)!]!;
+    if (!stamm || gekauft.has(kaeufer.id)) continue;
+    const faktor = HANDEL_PREIS_FAKTOR[kaeufer.k];
+    const sicht = bereiteKaeufer({ team: kaeufer, stamm, mwVon: input.mwVon, unserBestes6: input.unserBestes6 });
+    let beste: { verkaeufer: SchattenTeam; vertragIndex: number; mw: number; preis: number; ersetzt: string | null } | null = null;
+    for (const verkaeufer of teams) {
+      if (verkaeufer.id === kaeufer.id || verkauft.has(verkaeufer.id) || verkaeufer.spieler.length - 1 < KADER_MIN_UEBERSTAERKE) continue;
+      const verkaeuferMws = verkaeufer.spieler.map((v) => mw(v.p)).sort((a, b) => b - a);
+      const top6Grenze = verkaeuferMws[Math.min(5, verkaeuferMws.length - 1)] ?? 0;
+      verkaeufer.spieler.forEach((v, index) => {
+        if (gekauft.has(v.p)) return;
+        const wert = mw(v.p);
+        if (wert <= 0 || (beste && wert <= beste.mw)) return;
+        const preis = runde(faktor * wert);
+        // Der Verkaeufer gibt einen Top-6-Spieler nur zum vollen Marktwert ab, einen Reservisten (oder einen auslaufenden Vertrag) billiger.
+        const untergrenze = wert >= top6Grenze && v.e > input.saison ? HANDEL_VERKAUF_MIN_TOP6 : HANDEL_VERKAUF_MIN_REST;
+        if (preis < untergrenze * wert) return;
+        const pruefung = pruefeKaufMitSicht(sicht, wert, preis);
+        if (!pruefung.ok) return;
+        beste = { verkaeufer, vertragIndex: index, mw: wert, preis, ersetzt: pruefung.ersetzt };
+      });
+    }
+    if (!beste) continue;
+    const b = beste as { verkaeufer: SchattenTeam; vertragIndex: number; mw: number; preis: number; ersetzt: string | null };
+    const spielerId = b.verkaeufer.spieler[b.vertragIndex]!.p;
+    const gebucht = bucheKauf({
+      team: kaeufer,
+      spielerId,
+      mw: b.mw,
+      preis: b.preis,
+      ersetzt: b.ersetzt,
+      vertragsEnde: input.saison + laufzeitZiehen(rng),
+      mwVon: input.mwVon,
+      konto: { gegenpartei: b.verkaeufer.id, gruppe: `${input.kennung}:${spielerId}` },
+      geldKreislauf: input.geldKreislauf,
+      saison: input.saison,
+    });
+    teams[nachId.get(kaeufer.id)!] = gebucht.team;
+    bucheKonto(b.verkaeufer.id, "abloese_erhalten", b.preis, { gegenpartei: kaeufer.id, gruppe: `${input.kennung}:${spielerId}` });
+    const vi = nachId.get(b.verkaeufer.id)!;
+    teams[vi] = { ...teams[vi]!, kasse: runde(teams[vi]!.kasse + b.preis), spieler: teams[vi]!.spieler.filter((v) => v.p !== spielerId) };
+    if (gebucht.freigesetzt) freigesetzt.push(gebucht.freigesetzt);
+    verkauft.add(b.verkaeufer.id);
+    gekauft.add(kaeufer.id);
+    gekauft.add(spielerId);
+    kaeufe += 1;
+    volumen += b.preis;
+  }
+  const welt = handelAddieren({ ...input.welt, teams, letzteHandelsrunde: input.kennung }, input.saison, { intern: kaeufe, internVolumen: volumen });
+  return { welt, kaeufe, volumen: runde(volumen), freigesetzt };
+}

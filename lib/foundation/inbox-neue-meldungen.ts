@@ -29,8 +29,10 @@ import {
   kiKreditAnfragenFuerGeber,
 } from "@/lib/finance/ki-kredit-anfrage-lesen";
 import { klemmeMoral, moralStufe } from "@/lib/morale/moral-anzeige";
+import { AUSLANDS_ANGEBOT_QUELLE, auslandsAngebotHoverDaten, auslandsAngebotTexte, auslandsAngeboteFuerTeam } from "@/lib/schatten/auslands-lesen";
 import { buildKiDraftClaudeDeckelMeldung } from "@/lib/foundation/inbox-ki-draft-claude";
 import { buildAufstiegPlayoffMeldung } from "@/lib/foundation/inbox-aufstieg-playoff";
+import { buildAngebotMeldungen } from "@/lib/foundation/inbox-angebote";
 import { scoutAuftraegeAktivFuer, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { scoutGeruchtText } from "@/lib/scouting/scout-geruechte-text";
 
@@ -302,6 +304,41 @@ export function buildScoutGeruechtMeldungen(input: NeueMeldungenInput): GameInbo
   return items;
 }
 
+/**
+ * Auslandsangebote (T5 bis T7, 19.12.): ein Klub aus dem Ausland will einen Spieler dieses Teams (`seasonState.auslandsAngebotListe`, Regel
+ * `lib/resolve/auslands-angebote.ts`). Offen = Handeln-Meldung mit Annehmen/Ablehnen, haelt nie einen Spieltag auf (Info-Schwere); erledigt
+ * oder von der KI beantwortet liegt sie in „Erledigt“. Die Zahlen stehen in `targetParams`, das Postfach zeigt sie als Kacheln.
+ */
+export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameInboxItem[] {
+  return auslandsAngeboteFuerTeam(input.gameState, input.team.teamId).map((angebot) => {
+    const daten = auslandsAngebotHoverDaten(input.gameState, angebot);
+    const { titel, text } = auslandsAngebotTexte(daten.spieler, angebot);
+    return {
+      ...basis(input),
+      status: angebot.status === "offen" ? ("open" as const) : ("done" as const),
+      itemId: `${AUSLANDS_ANGEBOT_QUELLE}:${input.saveId}:${angebot.id}`,
+      category: "transfer" as const,
+      severity: "info" as const,
+      playerId: angebot.playerId,
+      title: titel,
+      description: text,
+      ctaLabel: "Zum Spieler",
+      targetView: "playerProfile",
+      targetParams: {
+        team: input.team.teamId,
+        player: angebot.playerId,
+        playerId: angebot.playerId,
+        angebotId: angebot.id,
+        angebotStatus: angebot.status,
+        ...daten,
+        kontinent: angebot.kontinentName,
+        vertragsEnde: angebot.vertragsEnde,
+      },
+      source: AUSLANDS_ANGEBOT_QUELLE,
+    };
+  });
+}
+
 export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInboxItem[] {
   if (input.controlMode !== "manual") return [];
   return [
@@ -312,6 +349,8 @@ export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInbox
     ...buildVorstandFreigabeMeldung(input),
     ...buildKassensturzMeldungen(input),
     ...buildKiKreditAnfrageMeldungen(input),
+    ...buildAuslandsAngebotMeldungen(input),
+    ...buildAngebotMeldungen(input),
     ...buildKiInteresseMeldungen(input),
     ...buildScoutFundeMeldung(input),
     ...buildScoutGeruechtMeldungen(input),

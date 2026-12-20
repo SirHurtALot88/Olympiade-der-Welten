@@ -44,6 +44,7 @@ import {
 } from "@/app/foundation/facilities-v2/gebaeude-modell";
 
 import "./gebaeude-modern.css";
+import { spieltagKurz, spieltagStand } from "@/lib/season/spieltag-stand";
 
 type SortKey = "name" | "stufe" | "kosten" | "unterhalt" | "einnahmen" | "zustand";
 
@@ -164,7 +165,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
   const selRow = rows.find((r) => r.id === sel) ?? null;
   const arenaSel = istArenaBereich(sel) ? sel : null;
   const wappen = getStaticTeamLogoUrl(teamId) ?? selectedTeam.logoPath ?? null;
-  const spieltag = gameState.season?.currentMatchday;
+  const tagStand = spieltagStand(gameState);
   const saisonNr = /(\d+)/.exec(gameState.season?.id ?? "")?.[1];
   const saisonText = saisonNr ? `Saison ${saisonNr}` : seasonLabel.replace(/^Season/i, "Saison");
   const training = trainingFacilityEffectPreview;
@@ -178,13 +179,13 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
         dachzeile={
           <>
             {selectedTeam.name} · {saisonText}
-            {spieltag ? ` · Spieltag ${spieltag}` : ""}
+            {` · ${spieltagKurz(tagStand)}`}
           </>
         }
         titel="Gebäude"
         untertitel={
           <>
-            Gebäude: <b>{delegiert ? "an die KI delegiert" : "selbst gesteuert"}</b>
+            Steuerung: <b>{delegiert ? "an die KI delegiert" : "selbst gesteuert"}</b>
             {selectedTeamControlMode ? <> · {selectedTeamControlMode}</> : null}
             {training ? (
               <span className="geb-stufenchips">

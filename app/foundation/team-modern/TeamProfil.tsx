@@ -347,7 +347,7 @@ export default function TeamProfil({
                   <th>Liga</th>
                   <th>Platz</th>
                   <th>Punkte</th>
-                  <th>PP</th>
+                  <th title="PP = Leistungspunkte (PPs) der Saison">PP</th>
                 </tr>
               </thead>
               <tbody>

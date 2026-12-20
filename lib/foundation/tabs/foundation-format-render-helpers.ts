@@ -39,12 +39,12 @@ export function getTransferSourceLabel(source: string | null | undefined) {
   }
 
   const labels: Record<string, string> = {
-    manual_transfermarkt_buy: "Manual Buy",
-    manual_transfermarkt_sell: "Manual Sell",
-    auto_roster_fill: "Setup / Auto Roster Fill",
-    ai_roster_fill: "Setup / AI Roster Fill",
-    smoke_setup: "Smoke/Setup",
-    contract_dissolution_accepted: "Vertragsaufloesung",
+    manual_transfermarkt_buy: "Manueller Kauf",
+    manual_transfermarkt_sell: "Manueller Verkauf",
+    auto_roster_fill: "Start / Auto-Kaderauffüllung",
+    ai_roster_fill: "Start / KI-Kaderauffüllung",
+    smoke_setup: "Test-Start",
+    contract_dissolution_accepted: "Vertragsauflösung",
     nula_mascot_rule_buy: "Nula-Sonderregel (Kauf)",
     nula_mascot_rule_sell: "Nula-Sonderregel (Abgabe)",
   };
@@ -437,6 +437,7 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   defiance_surcharge_pending: "Trotz-Aufschlag: die letzte Runde macht dieses Angebot teurer.",
   high_priority_player_demand_failed: "Eine wichtige Spieler-Forderung ist gescheitert.",
   insufficient_cash: "Cash reicht für Kauf oder Gesamtpaket noch nicht.",
+  insufficient_cash_handgeld: "Die Kasse reicht für die Ablöse, aber nicht mehr für das Handgeld bei der Unterschrift.",
   vorstand_transferbudget_nicht_freigegeben: "Der Vorstand gibt dafür nicht genug Transferbudget frei.",
   vorstand_gehaltsbudget_nicht_freigegeben: "Das Gehalt passt nicht mehr ins freigegebene Gehaltsbudget des Vorstands.",
   local_team_not_owned_or_ai_controlled: "Dieses Team ist hier nur Ansicht und kann keine Deals schreiben.",
@@ -506,6 +507,7 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   ai_release_candidates_detected: "Die KI würde einzelne Verträge auslaufen lassen.",
   manual_renewal_decisions_required: "Offene Vertragsentscheidungen warten auf dich.",
   negotiation_verdict_rejected: "Der Spieler lehnt dieses Angebot ab.",
+  pruefer_nur_lesen: "Dieser Zugang ist nur zum Ansehen: hier kann nichts verändert werden.",
   werbeklausel_vom_spieler_abgelehnt: "Diese Werbeklausel lehnt der Spieler ab.",
   // LAUFZEIT-FORDERUNG (28.11., lib/contracts/laufzeit-forderung.ts)
   laufzeit_unter_mindestlaufzeit: "Zu kurz: mehr als eine Saison unter der Mindestlaufzeit — so kommt kein Vertrag zustande.",
@@ -541,7 +543,7 @@ export function formatNegotiationSignalLabel(value: string) {
   if (typeof console !== "undefined") {
     console.warn(`[negotiation-signal] Code ohne deutsche Übersetzung: ${value} — Eintrag in NEGOTIATION_SIGNAL_LABELS ergänzen.`);
   }
-  return "Verhandlungs-Hinweis (noch ohne Übersetzung — bitte melden).";
+  return "Dazu liegt keine genauere Erklärung vor.";
 }
 
 export function getNegotiationFactorTone(value: string, fallback: "positive" | "negative" | "neutral") {

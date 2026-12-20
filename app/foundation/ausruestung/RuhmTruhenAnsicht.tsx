@@ -37,6 +37,7 @@ import type {
 
 import "./ruhm-truhen.css";
 import "./ausruesten-ansicht.css";
+import { siegRegelKurz } from "@/lib/resolve/drei-punkte";
 
 const TRUHE_FARBE: Record<TruhenArt, string> = {
   holz: "#c98a4b",
@@ -284,7 +285,7 @@ export default function RuhmTruhenAnsicht({
                 <b>Duellpunkte</b>
                 <strong className="t">{h.punkte}</strong>
               </div>
-              <small>1 je Punkt: Sieg 2, Remis 1</small>
+              <small>1 je Punkt: {siegRegelKurz()}, Remis 1</small>
             </div>
             <div className={`quelle${sicht.regel2 ? "" : " aus"}`}>
               <div className="kopf">
@@ -327,8 +328,8 @@ export default function RuhmTruhenAnsicht({
                 </span>
                 <span className="dis" />
                 <span className="z t"><Delta wert={RUHM_ANTRITT} nk={0} /></span>
-                <span className="z null">?</span>
-                <span className="z null">?</span>
+                <span className="z null" title="Punkte und Favorit stehen erst nach dem Spieltag fest">–</span>
+                <span className="z null" title="Punkte und Favorit stehen erst nach dem Spieltag fest">–</span>
                 <span className="su t">≥ {RUHM_ANTRITT}</span>
               </div>
             ) : null}

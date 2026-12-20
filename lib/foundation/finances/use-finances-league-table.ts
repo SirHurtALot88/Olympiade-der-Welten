@@ -9,6 +9,7 @@ import { roundValue as round1 } from "@/lib/foundation/foundation-number-utils";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { baueFinanzVergleich } from "@/lib/finance/finanz-vergleich";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
+import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import type { FinanceLeagueTableRow } from "@/lib/foundation/finances/finances-types";
 
 /** Gleiche Rundung wie `use-finances-view-model.ts` (1 Nachkommastelle). */
@@ -59,6 +60,7 @@ export function buildFinancesLeagueTable(gameState: GameState, viewerOwnerId: st
   // `resolvePlayerEconomyContract`, client-safe).
   const overviewByTeamId = new Map(buildTeamSeasonOverviewRows({ gameState }).map((row) => [row.teamId, row] as const));
 
+  const ligaVon = ligaVonAusSpielstand(gameState);
   return gameState.teams.map((team) => {
     const overview = overviewByTeamId.get(team.teamId) ?? null;
 
@@ -89,6 +91,10 @@ export function buildFinancesLeagueTable(gameState: GameState, viewerOwnerId: st
       teamCode: team.shortCode,
       logoUrl: logo.src,
       logoInitials: logo.initials,
+      liga: (() => {
+        const liga = ligaVon?.(team.teamId);
+        return liga === "liga1" || liga === "liga2" ? liga : null;
+      })(),
       kasse: vergleich.byTeamId.get(team.teamId)?.kasse ?? null,
       kasseRang: vergleich.byTeamId.get(team.teamId)?.kasseRang ?? null,
       incomeAnnual,

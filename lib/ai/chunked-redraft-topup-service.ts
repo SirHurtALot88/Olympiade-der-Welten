@@ -1,4 +1,5 @@
 import { vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
+import { kaufForderungsFaktorFuer } from "@/lib/contracts/forderung-aufschlag";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import fs from "node:fs";
@@ -4340,6 +4341,7 @@ export function runChunkedRedraftTopup(params: ChunkedRedraftTopupParams) {
             teamCash: latestTeam.cash,
             marketValue: candidate.marketValue,
             teamFit: fitByPlayerId.get(candidate.player.id)?.teamFit ?? null,
+            gehaltskurveFaktor: kaufForderungsFaktorFuer(runContext.save.gameState, candidate.player, team.teamId),
             currentTeamSalary: teamRosterPlayers.reduce((sum, player) => sum + (getCalculatedPlayerSalary(player) ?? 0), 0),
             dealRole: desiredDraftRole,
             rosterCountBefore: rosterCount,
@@ -4347,7 +4349,7 @@ export function runChunkedRedraftTopup(params: ChunkedRedraftTopupParams) {
             teamRosterOpt: desiredRosterTarget,
             isFirstSeason: runContext.save.gameState.season.id === "season-1",
             vertragswert: vertragswertKaufKontext(runContext.save.gameState, team.teamId, candidate.player),
-            laufzeitFenster: laufzeitFensterFuer(runContext.save.gameState, candidate.player, { profil: getTeamStrategyProfile(runContext.save.gameState, team.teamId) }),
+            laufzeitFenster: laufzeitFensterFuer(runContext.save.gameState, candidate.player, { profil: getTeamStrategyProfile(runContext.save.gameState, team.teamId), teamId: team.teamId }),
           });
           previewCalls += 1;
           counters.buyPreviewCalls += 1;
@@ -5094,6 +5096,7 @@ export function runChunkedRedraftTopup(params: ChunkedRedraftTopupParams) {
           teamCash: latestTeam.cash,
           marketValue: candidate.marketValue,
           teamFit: fitByPlayerId.get(candidate.player.id)?.teamFit ?? null,
+          gehaltskurveFaktor: kaufForderungsFaktorFuer(runContext.save.gameState, candidate.player, team.teamId),
           currentTeamSalary: teamRosterPlayers.reduce((sum, player) => sum + (getCalculatedPlayerSalary(player) ?? 0), 0),
           dealRole: desiredDraftRole,
           rosterCountBefore: rosterCount,
@@ -5101,7 +5104,7 @@ export function runChunkedRedraftTopup(params: ChunkedRedraftTopupParams) {
           teamRosterOpt: targetPlan.desiredRosterTarget,
           isFirstSeason: runContext.save.gameState.season.id === "season-1",
           vertragswert: vertragswertKaufKontext(runContext.save.gameState, team.teamId, candidate.player),
-          laufzeitFenster: laufzeitFensterFuer(runContext.save.gameState, candidate.player, { profil: getTeamStrategyProfile(runContext.save.gameState, team.teamId) }),
+          laufzeitFenster: laufzeitFensterFuer(runContext.save.gameState, candidate.player, { profil: getTeamStrategyProfile(runContext.save.gameState, team.teamId), teamId: team.teamId }),
         });
         const result = executeLocalTransfermarktBuy({
           saveId: runContext.save.saveId,

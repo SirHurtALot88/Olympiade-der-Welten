@@ -12,7 +12,7 @@ const vipWalBrief = {
   name: "VIP Wal",
   id: "player-2984-vip-wal",
   className: "Bard",
-  race: "Fish",
+  race: "Aqua",
   alignment: "C-G",
   gender: "m",
   subclasses: ["Aquatic", "Trickster", "Lord", "Pirate"],
@@ -60,7 +60,7 @@ describe("sync catalog player to transfermarkt", () => {
       };
 
       expect(stored.className).toBe("Bard");
-      expect(stored.race).toBe("Fish");
+      expect(stored.race).toBe("Aqua");
       expect(stored.marketValue).toBe(economy.marketValue);
       expect(stored.traitsNegative).toContain("Gambler");
 
@@ -86,7 +86,7 @@ describe("sync catalog player to transfermarkt", () => {
       expect(item).toMatchObject({
         name: "VIP Wal",
         className: "Bard",
-        race: "Fish",
+        race: "Aqua",
       });
       expect(item?.marketValue).toBeCloseTo(economy.marketValue, 1);
       /**

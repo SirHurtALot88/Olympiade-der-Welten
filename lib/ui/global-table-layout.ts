@@ -145,7 +145,7 @@ export const GLOBAL_TABLE_REGISTRY: Record<GlobalTableId, GlobalTableRegistryEnt
   ranks: {
     tableId: "ranks",
     storageKey: "disciplineRanksTable",
-    label: "Ranks",
+    label: "Ränge",
     layoutVersion: GLOBAL_TABLE_LAYOUT_VERSION,
     status: "connected",
     requiresResizableColumns: true,

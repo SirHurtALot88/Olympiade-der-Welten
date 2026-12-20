@@ -5,14 +5,14 @@ Wenige, wirksame Entscheidungen: Kader aufstellen, Training als Richtung, Entwic
 
 ## Bibel-Leitplanken
 - „Manager, Eingriffe, KI“: Training gibt eine Richtung vor, der Rest passiert automatisch; Einsetzen macht man selbst, ein Assistent ist optional; Taktik-Tüfteln (Formkarten, schonen) erwünscht.
-- „Spieler und Stars“: Persönlichkeit, Beziehungen im Kader, kein Alter, Spielerakte.
+- „Spieler und Stars“: Persönlichkeit, Beziehungen im Kader, Alter (seit 18.12.), Spielerakte.
 - „Dreck-System“: Verletzungen.
 
 ## Chris-Entscheidungen
 - 18.11.: Form, Moral, Formkarten sind scharf. Eine Wahrheit für Kartenwerte (`calculateFormModifierForSide` über `formkartenZerlegungFuerSpieler`). Mutator = Form, keine Punkte.
 - 18.11.: Verletzt heißt nicht einsetzbar (nicht manuell, nicht von der KI, nicht per Auto-Auffüllen) und 50 % Basisleistung in der Verletzungs-Disziplin.
 - PP: Leistungsmaß, Top-Spieler um 5 je Disziplin; Skala C2, Ergebnisskala E1, Tagesanker.
-- Training wirkt je Spieltag, Ziel-Disziplin mit Primär-/Nebenweg; Verletzte trainieren nicht; kein Alter. Vorlieben je Saison: 2 Lieblings-, 1 ungeliebte Disziplin.
+- Training wirkt je Spieltag, Ziel-Disziplin mit Primär-/Nebenweg; Verletzte trainieren nicht; Alter gibt es (Stempel `alterRegel`). Vorlieben je Saison: 2 Lieblings-, 1 ungeliebte Disziplin.
 - 07.12.: **Leicht < Mittel < Hart immer**; der Intensitätswunsch wirkt nur klein über Moral/Team-Stimmung.
 - Entwicklung je Saison nach Verteilung 10/20/40/20/10 % (OVR-Änderung), aus Ursachen, nicht aus dem Würfel.
 - 12.12.: Beziehungen im Kader (Freund-/Feindschaften) mit Wirkung; Wohl der Spieler (Spielzeit, Verhältnis zu GM und Kapitän, Teamerfolg, Verletzungsangst, Gehalt im Vergleich).

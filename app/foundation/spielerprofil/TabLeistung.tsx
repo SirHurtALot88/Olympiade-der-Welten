@@ -27,7 +27,7 @@ export function TabLeistung({ data, modell }: { data: PlayerDetailDrawerData; mo
             <br />
             {raenge?.ppGesamtLigaRang != null ? (
               <>
-                Rang <b>#{raenge.ppGesamtLigaRang}</b> von {raenge.ppGesamtLigaVon} {raenge.ligaAktiv ? `in der ${raenge.ligaName === "liga2" ? "Liga 2" : "Liga 1"}` : "unter allen Aktiven"}
+                Rang <b>#{raenge.ppGesamtLigaRang}</b> von {raenge.ppGesamtLigaVon} mit Einsatz {raenge.ligaAktiv ? `in der ${raenge.ligaName === "liga2" ? "Liga 2" : "Liga 1"}` : "unter allen Aktiven"}
               </>
             ) : (
               "noch ohne Rang"
@@ -63,8 +63,8 @@ export function TabLeistung({ data, modell }: { data: PlayerDetailDrawerData; mo
             );
           })}
         </div>
-        <div className="spr-hinweis">
-          Die Skala wird gerade neu geeicht (Top-Spieler um {PP_ZIELLINIE} je Disziplin). Gezeigt sind die <b>echten gebuchten</b> Werte; die Linie ist nur eine Markierung.
+        <div className="spr-hinweis" title={`Gezeigt sind die echten gebuchten Werte. Die Linie bei ${PP_ZIELLINIE} ist nur eine Markierung: Top-Spieler liegen je Disziplin um diesen Wert.`}>
+          Zielmarke {PP_ZIELLINIE} PP je Disziplin
         </div>
       </Tafel>
       <Tafel titel="PP je Spieltag" klein="zwei Disziplinen je Spieltag, Farbe = Achse" testId="spielerprofil-leistung-balken">

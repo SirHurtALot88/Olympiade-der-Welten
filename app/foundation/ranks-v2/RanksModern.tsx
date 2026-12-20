@@ -8,6 +8,7 @@
  * Nebel über die sichtbare Stufe); diese Datei liest nur `sichtWert`, `baueSpielerListe`, `baueSpielerProfil`,
  * nie ein verdecktes Rohfeld. Reine Leseseite, kein Schreibweg.
  */
+import { leseRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -174,7 +175,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
   const eigenesTeam = modell.teams.find((t) => t.teamId === ownTeamId) ?? null;
   const eigeneLiga = eigenesTeam?.liga ?? null;
 
-  const [sicht, setSicht] = useState<"teams" | "spieler">("teams");
+  const [sicht, setSicht] = useState<"teams" | "spieler">(() => leseRanksEinsprung()?.sicht ?? "teams");
   const [mass, setMass] = useState<RanksMass>("staerke");
   const [zeige, setZeige] = useState<"rang" | "wert">("rang");
   const [liga, setLiga] = useState<RanksLiga>(eigeneLiga ? "eigene" : "alle");
@@ -221,8 +222,25 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
   const eigeneLigaTeams = modell.teams.filter((t) => t.liga === eigeneLiga);
   const eigRangLiga = eigenesTeam ? vergibRaenge(eigeneLigaTeams.map((t) => ({ id: t.teamId, wert: teamWert(t, "ges", "staerke") }))).get(eigenesTeam.teamId) ?? null : null;
   const eigRangAlle = eigenesTeam ? (raengeAlle.staerke.ges.get(eigenesTeam.teamId) ?? null) : null;
-  const eigPunkteLiga = eigenesTeam ? vergibRaenge(eigeneLigaTeams.map((t) => ({ id: t.teamId, wert: teamWert(t, "ges", "punkte") }))).get(eigenesTeam.teamId) ?? null : null;
-  const eigPunkteAlle = eigenesTeam ? (raengeAlle.punkte.ges.get(eigenesTeam.teamId) ?? null) : null;
+  // Tabellenplatz = der Platz des Saisonstands (`seasonState.standings[].rank`, mit Tiebreakern) — dieselbe Zahl wie auf Home und
+  // Saisonstand. Die Gleichstands-Rangvergabe der Duellpunkte (`vergibRaenge`) gab bei Punktgleichheit 15 statt 16 (Sichtung 19.12.).
+  const tabellenRang = (teamId: string): number | null => {
+    const r = (gameState.seasonState.standings as Record<string, { rank?: number | null } | undefined> | undefined)?.[teamId]?.rank;
+    return typeof r === "number" && Number.isFinite(r) ? r : null;
+  };
+  const eigTabellenRang = eigenesTeam ? tabellenRang(eigenesTeam.teamId) : null;
+  // Platz eines Teams innerhalb seiner Liga nach Tabellenrang (gleiche Quelle wie der Kopf); ohne Tabellenrang null.
+  const tabellenPlatzInLiga = (teamId: string, ligaTeams: typeof eigeneLigaTeams): number | null => {
+    const r = tabellenRang(teamId);
+    return r == null ? null : 1 + ligaTeams.filter((x) => x.teamId !== teamId && (tabellenRang(x.teamId) ?? Number.POSITIVE_INFINITY) < r).length;
+  };
+  const eigPunkteLiga =
+    eigenesTeam == null
+      ? null
+      : eigTabellenRang != null
+        ? 1 + eigeneLigaTeams.filter((t) => t.teamId !== eigenesTeam.teamId && (tabellenRang(t.teamId) ?? Number.POSITIVE_INFINITY) < eigTabellenRang).length
+        : (vergibRaenge(eigeneLigaTeams.map((t) => ({ id: t.teamId, wert: teamWert(t, "ges", "punkte") }))).get(eigenesTeam.teamId) ?? null);
+  const eigPunkteAlle = eigenesTeam ? (eigTabellenRang ?? raengeAlle.punkte.ges.get(eigenesTeam.teamId) ?? null) : null;
   const logoEigen = eigenesTeam?.logoSrc ?? null;
   const kulisse = einsatzlisteKulisseBild(sicht === "spieler" && dId ? dId : "i-spy");
 
@@ -236,7 +254,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
           Ranks · {gameState.season.id.replace("season-", "Saison ")} · {gebucht > 0 ? `nach Spieltag ${gebucht}` : "vor Spieltag 1"}
         </>
       }
-      titel={eigenesTeam?.name ?? "Ranks"}
+      titel={eigenesTeam?.name ?? "Ränge"}
       kulisseUrl={kulisse}
       untertitel={
         <>
@@ -415,7 +433,8 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
     const nL = ligaTeams.length || 1;
     const RS = teamRangTabelle(modell, ligaTeams, "staerke");
     const RP = teamRangTabelle(modell, ligaTeams, "punkte");
-    const platz = RP.ges?.get(t.teamId) ?? null;
+    // Gesamt-Punkterang = Tabellenplatz (wie Kopf, Home, Saisonstand); `RP.ges` zaehlte Duellpunkte-Gleichstaende anders (Sichtung 19.12./20.12.).
+    const platz = tabellenPlatzInLiga(t.teamId, ligaTeams) ?? RP.ges?.get(t.teamId) ?? null;
     const dl = modell.disziplinen
       .map((d) => ({ d, s: RS[d.id]?.get(t.teamId) ?? null, p: RP[d.id]?.get(t.teamId) ?? null }))
       .sort((a, b) => (a.s ?? 99) - (b.s ?? 99) || modell.disziplinen.indexOf(a.d) - modell.disziplinen.indexOf(b.d));
@@ -477,8 +496,8 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                 </span>
                 <RangChip rang={RS[k]?.get(t.teamId) ?? null} n={nL} />
                 <span className="m stumm">→</span>
-                <RangChip rang={RP[k]?.get(t.teamId) ?? null} n={nL} />
-                <Diff s={RS[k]?.get(t.teamId) ?? null} p={RP[k]?.get(t.teamId) ?? null} />
+                <RangChip rang={k === "ges" ? platz : RP[k]?.get(t.teamId) ?? null} n={nL} />
+                <Diff s={RS[k]?.get(t.teamId) ?? null} p={k === "ges" ? platz : RP[k]?.get(t.teamId) ?? null} />
               </div>
             ))}
           </div>

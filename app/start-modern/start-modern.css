@@ -180,6 +180,11 @@
 .sm-klub .sm-kn {display:flex;gap:calc(.2*var(--u))}
 .sm-klub .sm-kn button {width:calc(1.45*var(--u));height:calc(1.3*var(--u));border-radius:calc(.2*var(--u));border:1px solid var(--linie);font-size:calc(.82*var(--u));color:var(--leise);display:grid;place-items:center}
 .sm-klub .sm-kn button:hover {color:var(--gold);border-color:var(--gold)}
+/* Teamwahl (20.12.): Ausrichtung POW/SPE/MEN/SOC als vier Kaestchen in der Stufenfarbe unter allen Klubs; zweite Zeile der Kachel. */
+.sm-klub:has(.sm-ausr) {grid-template-rows:auto auto;row-gap:calc(.15*var(--u))}
+.sm-klub .sm-ausr {grid-column:1 / -1;grid-row:2;display:flex;justify-content:space-between;gap:calc(.3*var(--u));padding-bottom:calc(.15*var(--u));align-items:center;min-width:0}
+.sm-klub .sm-ausr-achse {display:inline-flex;align-items:center;gap:calc(.15*var(--u));font-size:calc(.7*var(--u))}
+.sm-klub .sm-ausr-achse i {font-style:normal;font-weight:700;letter-spacing:.04em;color:var(--leise)}
 .sm-mensch {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(.5*var(--u)) calc(.6*var(--u));align-items:center;padding:calc(.45*var(--u)) 0;border-top:1px solid var(--linie)}
 .sm-mensch:first-child {border-top:0;padding-top:0}
 .sm-mensch>i {width:calc(1.9*var(--u));height:calc(1.9*var(--u));border-radius:50%;background:var(--fb);color:#10131a;display:grid;place-items:center;font:700 calc(.95*var(--u)) var(--schrift-zahl);font-style:normal}

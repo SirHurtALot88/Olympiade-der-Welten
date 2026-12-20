@@ -13,6 +13,7 @@ import { deltaKlasse } from "@/components/foundation/broadcast/Delta";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
+import { PassendText } from "@/components/foundation/PassendText";
 import type { TrainingCompactClientProps } from "@/app/foundation/training-compact/TrainingCompactClient";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
@@ -67,6 +68,7 @@ import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
 import PlanR2 from "./PlanR2";
 import "./training-modern.css";
+import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 
 export type TrainingModernProps = TrainingCompactClientProps & {
@@ -532,7 +534,7 @@ function WunschMoral({ zeile }: { zeile: TrainingZeile }) {
 /** Zerlegung der Netto-Spalte: Training + Leistung − Abbau bis Saisonende, dazu Wunsch und Überlastung (gezeigt = gebucht). */
 function nettoTipp(z: TrainingZeile): string {
   const t = z.nettoTeile;
-  const saison = `Netto Saison ${vz(nettoSaison(z), 1)} = bisher gebucht ${vz(z.nettoBisher, 1)} + bis Saisonende ${vz(z.netto, 1)} (Summe der zwölf Attribute; mehr als ${z.saisonMax} legt kein Spieler in einer Saison zu).`;
+  const saison = `Netto Saison ${vz(nettoSaison(z), 1)} = bisher gebucht ${vz(z.nettoBisher, 1)} + bis Saisonende ${vz(z.netto, 1)} (Summe der zwölf Attribute; ${z.saisonMax == null ? "wer schon viel zugelegt hat, wächst langsamer, eine feste Obergrenze gibt es nicht" : `mehr als ${z.saisonMax} legt kein Spieler in einer Saison zu`}).`;
   if (!t) return saison;
   const teile = [
     `${saison} Die Prognose bis Saisonende: Training ${vz(t.training, 1)}`,
@@ -583,7 +585,7 @@ function KaderTabelle({
         <span className="te-sp">
           <Medaillon zeile={z} klein />
           <span>
-            <strong>{z.name}</strong>
+            <PassendText as="strong" mindest={0.6}>{z.name}</PassendText>
             <small>
               <KlasseTag klasse={z.klasse} />
               {z.gesamt != null ? <span title="Fähigkeit (absolute Skala, nicht der Liga-OVR)">{` · ${zahl(z.gesamt, 1)}`}</span> : ""}
@@ -980,7 +982,7 @@ function SpielerAnsicht({
   const [dSort, setDSort] = useState<{
     schluessel: string;
     richtung: SortRichtung;
-  }>({ schluessel: "delta", richtung: "ab" });
+  }>({ schluessel: "name", richtung: "auf" }); // Standardreihenfolge der Disziplinen (Chris, 19.12.)
   const playerId = zeile?.playerId ?? null;
   const prognose = useMemo(() => (playerId ? prognostiziereDisziplinTraining({ gameState, playerId }) : null), [gameState, playerId]);
   const verlauf = useMemo(() => (playerId ? entpackeTrainingsVerlauf(gameState, playerId) : []), [gameState, playerId]);
@@ -1076,7 +1078,8 @@ function SpielerAnsicht({
   const dWert = (d: (typeof zeilenD)[number], s: string): number | string => {
     switch (s) {
       case "name":
-        return zielLabel(d.disziplinId);
+        // „Disziplin“ sortiert nach der Standardreihenfolge (POW, SPE, MEN, SOC), nicht nach dem Alphabet.
+        return DISZIPLINEN_GEORDNET.indexOf(d.disziplinId as never);
       case "heute":
         return d.heute;
       case "prognose":
@@ -1387,12 +1390,12 @@ export default function TrainingModern(props: TrainingModernProps) {
               ) : null}
             </div>
             <div className="te-kennzahlen">
-              <div>
+              <div data-bc-tip="Netto: Zuwachs durch Training minus Abbau, als Summe über den Kader bis Saisonende (Prognose). SP sind die Trainingspunkte.">
                 <em>Kader netto</em>
                 <strong className={`bc-t ${ton(kenn.nettoSumme)}`}>{vz(kenn.nettoSumme, 1)}</strong>
                 <small>SP bis Saisonende</small>
               </div>
-              <div data-testid="training-kennzahl-sp">
+              <div data-testid="training-kennzahl-sp" data-bc-tip="SP (Setpoints) sind die Trainingspunkte: Summe aller Zuwächse im Kader bis Saisonende (Prognose).">
                 <em>SP Kader</em>
                 <strong className={`bc-t ${ton(kenn.spSumme)}`}>{vz(kenn.spSumme, 1)}</strong>
                 <small>bis Saisonende</small>

@@ -1535,6 +1535,8 @@
   function feedEreignis(side,txt,big,caption){ feed(side,txt,big,caption,undefined,undefined,undefined,"ereignis"); }
   function feed(side,txt,big,caption,kind,verzoegerungMs,akteur,stufe){
     if(stumm)return;
+    if(big&&kind==="rempler"&&typeof sgBannerAus!=="undefined"&&sgBannerAus)big=false;   // Staffel-Gelaende (84-06): kein grosses Banner, die Regie blendet eine Meldung je Kette ein
+    try{ const rm=window.__arenaRahmen; if(rm&&rm.aktiv&&typeof rm.ereignis==="function")rm.ereignis(String(txt==null?"":txt),kind); }catch{} // Ruckel-Aufzeichner (20.12.): nur Anzeige
     const f=document.getElementById("feed");
     const d=el("div");
     // Fable-Fund (Runde 2, 25.08.): jede Feed-Zeile zeigte "0:00", unabhaengig vom
@@ -1558,7 +1560,9 @@
     // Ticker eine Zeit, die der sichtbaren Kopfzeilen-Uhr klar hinterherhinkt (gemessen:
     // Hockey-Ticker "4:00 Schlusssirene" nach rund 8 Sendeminuten). Bei zeitFaktor()===1
     // (kein Dehnungsfaktor fuer diese Disziplin) aendert sich sichtbar nichts.
-    const anzeigeT=istFeldspiel(disc)?fsT*zeitFaktor():istBuehne(disc)?buehneAnzeigeT():istBahn(disc)?rennT*zeitFaktor():t*zeitFaktor();
+    // Q2 (20.12.): Wettessen stempelt die Spielzeit (Minute x von allen Gaengen, Ende = "gespielt"), nicht die Sendezeit -- vorher endete
+    // der Verlauf bei 3:00, der Kopf zeigte 6:20 (Restzeit im Gang) und der Endstand "0:00 gespielt". Nur Anzeige.
+    const anzeigeT=istFeldspiel(disc)?fsT*zeitFaktor():(istBuehne(disc)&&disc==="wettessen"&&TEILNEHMER[0])?(done?BB().rundenN:Math.max(0,TEILNEHMER[0].aktuell+1))*60:istBuehne(disc)?buehneAnzeigeT():istBahn(disc)?rennT*zeitFaktor():t*zeitFaktor();
     // MINUTENUMBRUCH (Welle-2-Fund, time-trial-einzelzeitfahren-wertung-plan-05-09.md
     // Abschnitt 1.5): vorher immer "0:"+Sekunden ohne Ueberlauf — auf der Bahn stand dort
     // "0:66"/"0:99", waehrend die Kopfzeile (updateHudBahn) korrekt "1:39" zeigt. Dieselbe
@@ -2225,11 +2229,12 @@
   // 0,25 s Abstand), Laeufer die im Schritt ins Ziel kamen (Zielpferch-Versatz) oder deren pos um mehr
   // als 0,06 sprang (Teleport nach Sturz/Sicherung).
   const viVorher=new Map();
-  let viRennT=null, viZoom=1, viCx=0, viRx=0, viRy=0;
+  let viRennT=null, viZoom=1, viCx=0, viRx=0, viRy=0, viZk=null;   // viZk: Iso-Kamera des Zeitfahrens [x,y,Massstab] (19.12.)
   function viSchnappschuss(){
     viVorher.clear();
     if(!istBahn(disc)){ viRennT=null; return; }
     viRennT=rennT; viZoom=cam.zoom; viCx=cam.cx; viRx=camR.x; viRy=camR.y;
+    viZk=zfIso()?[zfIsoK.x,zfIsoK.y,zfIsoK.T]:null;
     for(const u of LAEUFER)viVorher.set(u,{pos:u.pos,z:u.bahnZ,fertig:u.fertig!=null});
   }
   // ===================================================================================
@@ -2350,16 +2355,24 @@
     if(f<=0||Math.abs(f-1)<1e-9)return null;
     if(!(rennT>=viRennT)||rennT-viRennT>0.25)return null;
     const cr=camR, c=cam;
-    const gesichert={rennT, zoom:c.zoom, cx:c.cx, rx:cr.x, ry:cr.y, l:[]};
+    const gesichert={rennT, zoom:c.zoom, cx:c.cx, rx:cr.x, ry:cr.y, l:[], zk:null};
     const mix=(a,b)=>a+(b-a)*f;
     const rueck=()=>{
       rennT=gesichert.rennT; c.zoom=gesichert.zoom; c.cx=gesichert.cx; cr.x=gesichert.rx; cr.y=gesichert.ry;
+      if(gesichert.zk){ zfIsoK.x=gesichert.zk[0]; zfIsoK.y=gesichert.zk[1]; zfIsoK.T=gesichert.zk[2]; }
       for(const [u,p,z] of gesichert.l){u.pos=p;u.bahnZ=z;}
     };
     // Wirft das Mischen selbst (Opus-Review #1503: z. B. ein null in LAEUFER), wird der halb
     // umgeschriebene Stand sofort zurueckgesetzt, statt gemischt stehen zu bleiben.
     try{
       rennT=mix(viRennT,rennT); c.zoom=mix(viZoom,c.zoom); c.cx=mix(viCx,c.cx); cr.x=mix(viRx,cr.x); cr.y=mix(viRy,cr.y);
+      // 19.12. (Chris: "die Figuren ruckeln"): die Iso-Kamera des Zeitfahrens rechnet nur im Sim-Takt (zf-tel Sechzigstel), die Figuren wurden hier schon gemischt, die Kamera nicht:
+      // Figur und Boden liefen im Takt auseinander (Saegezahn, bei Tempo 1 etwa 15 Mal je Sekunde). Jetzt wird auch die Kamera gemischt; nicht bei freier Kamera (Maus gesetzt)
+      // und nicht bei einem Schnitt (Sprung ueber 2,5 Einheiten, dann bleibt der Schnitt hart).
+      if(viZk&&zfIso()&&!zfIsoK.frei&&zfIsoK.T!=null&&viZk[2]!=null&&Math.hypot(zfIsoK.x-viZk[0],zfIsoK.y-viZk[1])<2.5){
+        gesichert.zk=[zfIsoK.x,zfIsoK.y,zfIsoK.T];
+        zfIsoK.x=mix(viZk[0],zfIsoK.x); zfIsoK.y=mix(viZk[1],zfIsoK.y); zfIsoK.T=mix(viZk[2],zfIsoK.T);
+      }
       for(const u of LAEUFER){
         const v=viVorher.get(u); if(!v)continue;
         if(v.fertig!==(u.fertig!=null))continue;

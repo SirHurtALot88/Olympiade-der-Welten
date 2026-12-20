@@ -1,3 +1,5 @@
+import { siegRegelKurz } from "@/lib/resolve/drei-punkte";
+
 export type GameEncyclopediaEntry = {
   id: string;
   term: string;
@@ -381,7 +383,7 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     short: "Vom Vorstand gesetzte Saisonziele: auf Kurs, gefährdet oder verfehlt.",
     meaning:
       "Board-Ziele sind die Vorgaben der Vereinsführung für die Saison. Mitten in der Saison rechnet die Anzeige zum Saisonende hoch (Ist-Stand plus offene Spieltage): ein Ziel ist „auf Kurs“, wenn es erfüllt oder erreichbar ist, „gefährdet“, wenn es aktuell darunter liegt, und „verfehlt“ erst, wenn es rechnerisch nicht mehr erreichbar ist. Die Abrechnung am Saisonende gilt unverändert.",
-    factors: ["Tabellenplatz und Punkte, mit den noch möglichen Punkten der Restsaison (Duell: höchstens 4 je Spieltag)", "wirtschaftliche Vorgaben (z. B. Kasse halten) werden erst am Saisonende entschieden", "Zähler (Siege, Medaillen) sind verfehlt, wenn die Restsaison nicht mehr reicht", "verbleibende Spieltage"],
+    factors: ["Tabellenplatz und Punkte, mit den noch möglichen Punkten der Restsaison (Duell: höchstens 4 je Spieltag, bei zwei Disziplinen mit 5 oder 6 Slots 6)", "wirtschaftliche Vorgaben (z. B. Kasse halten) werden erst am Saisonende entschieden", "Zähler (Siege, Medaillen) sind verfehlt, wenn die Restsaison nicht mehr reicht", "verbleibende Spieltage"],
     usage: "Priorisiere gefährdete Ziele — sie bestimmen Vertrauen und Budgetfreigabe. Ein Ziel „auf Kurs“ ist kein Freifahrtschein, solange noch Spieltage offen sind.",
   },
   {
@@ -510,7 +512,7 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     meaning:
       "Es gibt Liga 1 und Liga 2 mit je 20 Teams (ältere Spielstände: je 16). Beide spielen parallel dieselben Disziplinen, jede Liga hat ihre eigene Tabelle. Am Saisonende steigen die drei Besten der Liga 2 auf und die drei Letzten der Liga 1 ab.",
     factors: ["2 × 20 Teams (ältere Spielstände 2 × 16), eigene Tabelle je Liga", "20 Spieltage, je Spieltag zwei Disziplinen", "drei Auf- und drei Absteiger", "Titel (Liga 1), Aufstieg (Liga 2) und Abstieg (Liga 1) sind die drei Rennen der Saison"],
-    usage: "Rechne in der zweiten Saisonhälfte mit den Linien: wer bei höchstens 4 Punkten je Spieltag rechnerisch nicht mehr herankommt, ist raus.",
+    usage: "Rechne in der zweiten Saisonhälfte mit den Linien: wer bei höchstens 4 Punkten je Spieltag (6 bei zwei Disziplinen mit 5 oder 6 Slots) rechnerisch nicht mehr herankommt, ist raus.",
   },
   {
     id: "kommerz-beliebtheit",
@@ -566,10 +568,10 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     term: "Duellpunkte",
     aliases: ["punkte", "points", "saisonpunkte", "tagespunkte", "season points", "matchday points", "bonuspunkte", "duellpunkte", "duell", "sieg", "remis", "niederlage", "tabellenpunkte", "ergebnisskala", "punkteverhältnis", "7 : 4"],
     category: "Spieltag",
-    short: "Sieg 2 Punkte, Remis 1, Niederlage 0 — je Disziplin, zwei Disziplinen je Spieltag.",
+    short: `${siegRegelKurz()}, Remis 1, Niederlage 0 — je Disziplin, zwei Disziplinen je Spieltag.`,
     meaning:
-      "Die Tabelle zählt Duellpunkte. Je Spieltag trittst du in zwei Disziplinen gegen dein Gegnerteam an; jedes Duell bringt 2 Punkte für den Sieg, 1 für ein Remis, 0 für die Niederlage. Mehr als 4 Punkte sind an einem Spieltag nicht möglich. Bei Punktgleichheit entscheidet das Punkteverhältnis. In den Vierergruppen (z. B. Mini-DM, Battlefield) bekommt Platz 1 zwei Punkte, Platz 2 einen, die übrigen keinen.",
-    factors: ["Sieg 2 · Remis 1 · Niederlage 0 je Disziplin; ein Sieg in einer Disziplin mit 5 oder 6 Slots bringt 3 Punkte (grün markiert)", "höchstens 4 Punkte je Spieltag (2 Disziplinen × 2), bei zwei Disziplinen mit 5 oder 6 Slots höchstens 6", "Ergebnisskala: je Seite 0–10, Kantersieg 10:0, ein Median-Sieg etwa 7:4; ein Remis bleibt ein Remis", "3P-2P-U-N = Siege mit 3 Punkten, Siege mit 2 Punkten, Unentschieden, Niederlagen aus den Duellen, nicht aus Spielen"],
+      "Die Tabelle zählt Duellpunkte. Je Spieltag trittst du in zwei Disziplinen gegen dein Gegnerteam an; jedes Duell bringt 2 Punkte für den Sieg (3 in einer Disziplin mit 5 oder 6 Slots), 1 für ein Remis, 0 für die Niederlage. Mehr als 4 Punkte sind an einem Spieltag nicht möglich, bei zwei Disziplinen mit 5 oder 6 Slots höchstens 6. Bei Punktgleichheit entscheidet das Punkteverhältnis. In den Vierergruppen (z. B. Mini-DM, Battlefield) bekommt Platz 1 zwei Punkte, Platz 2 einen, die übrigen keinen.",
+    factors: [`${siegRegelKurz()} · Remis 1 · Niederlage 0 je Disziplin; 5er/6er-Disziplinen sind grün markiert`, "höchstens 4 Punkte je Spieltag (2 Disziplinen × 2), bei zwei Disziplinen mit 5 oder 6 Slots höchstens 6", "Ergebnisskala: je Seite 0–10, Kantersieg 10:0, ein Median-Sieg etwa 7:4; ein Remis bleibt ein Remis", "3P-2P-U-N = Siege mit 3 Punkten, Siege mit 2 Punkten, Unentschieden, Niederlagen aus den Duellen, nicht aus Spielen"],
     usage: "Plane je Spieltag zwei Duelle, nicht ein Spiel. Der Abstand auf der Ergebnisskala zählt nur als Tiebreaker, nicht als Extrapunkte.",
   },
   {

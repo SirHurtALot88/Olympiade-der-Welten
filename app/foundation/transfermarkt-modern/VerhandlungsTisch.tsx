@@ -25,6 +25,7 @@ import LeistungsSpalte from "./LeistungsSpalte";
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
 import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { APRON_ZONE_TEXT } from "@/lib/market/apron-anzeige";
+import { handgeldHoverText } from "@/lib/contracts/handgeld";
 import { bewerteLaufzeit, laufzeitForderungSatz, type LaufzeitBewertung } from "@/lib/contracts/laufzeit-forderung";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { pronomen } from "@/lib/text/pronomen";
@@ -165,6 +166,7 @@ function sichtbareHinweise(codes: readonly string[] | null | undefined, max: num
 
 const BLOCK_TEXT: Record<string, string> = {
   insufficient_cash: "Die Kasse reicht nicht für diese Ablöse.",
+  insufficient_cash_handgeld: "Die Kasse reicht nicht für Ablöse und Handgeld zusammen.",
   roster_full: "Der Kader ist voll.",
 };
 
@@ -651,6 +653,23 @@ export default function VerhandlungsTisch(props: TischProps) {
               ) : (
                 <div className="gz"><span>Heutiges Gehalt</span><b className="t">{betragC(props.aktuellesGehalt ?? null)}<small>{betragC(jeSpieltag(props.aktuellesGehalt ?? null), 2)} je Spieltag</small></b></div>
               )}
+              {/* AUFSCHLAEGE (V4/L2): jede Zeile mit Grund im Hover; das Talent nur als Wort, nie als Zahl. Nur sichtbar, wenn die Unterstempel gelten. */}
+              {(neg.forderungAufschlaege?.zeilen ?? []).map((z) => (
+                <div className="gz" key={z.key} data-testid={`tisch-aufschlag-${z.key}`} title={z.grund}>
+                  <span>{z.label}</span>
+                  <b className="t">{z.prozent == null ? "hoch" : `${z.prozent > 0 ? "+" : "−"}${Math.abs(z.prozent)} %`}</b>
+                </div>
+              ))}
+              {neg.forderungAufschlaege?.gedeckelt ? (
+                <div className="gz" data-testid="tisch-aufschlag-deckel" title={`Ohne echtes Gegenangebot fordert ${pr.er} höchstens 40 % Aufschlag auf ${pr.sein("e")} Grundforderung.`}>
+                  <span>Aufschläge begrenzt</span><b className="t">max. +40 %</b>
+                </div>
+              ) : null}
+              {neg.forderungAufschlaege?.gegenangebot != null ? (
+                <div className="gz" data-testid="tisch-aufschlag-gegenangebot" title={`Ein anderer Verein bietet ${pr.ihm} schon so viel; mehr als dieses Gehalt fordert ${pr.er} nicht.`}>
+                  <span>Gegenangebot</span><b className="t">{betragC(neg.forderungAufschlaege.gegenangebot)}</b>
+                </div>
+              ) : null}
               {warumZeilen.length > 0 || !stand ? <h4>Warum er so reagiert</h4> : null}
               {warumZeilen.length > 0 || !stand ? <div className="mag">
                 {warumGruende
@@ -813,6 +832,12 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <div className="fw">
                   <div className="z"><span>Kasse heute</span><b className="t">{betragC(props.cash)}</b></div>
                   <div className="z"><span>Ablöse</span><b className="t minus">−{betragC(stand?.purchasePrice ?? null).replace("−", "")}</b></div>
+                  {stand?.neg.handgeld && stand.neg.handgeld.betrag > 0 ? (
+                    <div className="z" data-testid="tisch-handgeld" title={handgeldHoverText(stand.neg.handgeld)}>
+                      <span>Handgeld bei Unterschrift</span>
+                      <b className="t minus">−{betragC(stand.neg.handgeld.betrag).replace("−", "")}</b>
+                    </div>
+                  ) : null}
                   <div className={`z sum ${(stand?.cashAfter ?? 0) < 0 ? "neg" : ""}`}><span>Kasse danach</span><b className="t">{betragC(stand?.cashAfter ?? null)}</b></div>
                 </div>
               ) : (
@@ -898,7 +923,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 />
               ) : null}
               {modus === "verl" && props.raengeWennErGeht && props.raengeWennErGeht.length > 0 && (<>
-              <h4>Kaderränge, wenn er geht</h4>
+              <h4>Kaderränge, wenn {pr.er} geht</h4>
               <div className="rw" data-testid="tisch-raenge-abgang">
                 {props.raengeWennErGeht
                   .filter((w) => w.nachherBest !== w.vorher)

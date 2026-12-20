@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -11,7 +11,9 @@ import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/m
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
 import { istAusfallPflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
+import { ANGEBOT_QUELLE } from "@/lib/market/angebot-lesen";
 import { abonnierePostfachFokus, getPostfachFokus, nimmPostfachFokus } from "@/lib/foundation/postfach-fokus-store";
+import { entscheidePostfachTaste } from "@/lib/foundation/postfach-tasten";
 import { gelesenIdsFuer, inboxBesitzerFuerTeam } from "@/lib/foundation/inbox-gelesen";
 import { getInboxQuickActions } from "@/lib/foundation/inbox-quick-action-service";
 import {
@@ -21,6 +23,12 @@ import {
   kiKreditZahl,
   type KiKreditAnfrageHoverDaten,
 } from "@/lib/finance/ki-kredit-anfrage-lesen";
+import {
+  AUSLANDS_ANGEBOT_QUELLE,
+  auslandsAngebotHover,
+  auslandsZahl,
+  type AuslandsAngebotHoverDaten,
+} from "@/lib/schatten/auslands-lesen";
 import {
   POSTFACH_ABSENDER,
   baueChecklisteFuerTeam,
@@ -47,7 +55,9 @@ import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
 import "./postfach-modern.css";
 
-export type PostfachModernProps = {
+export type AngebotAntwortArt = "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen";
+
+type PostfachModernProps = {
   gameState: GameState;
   /** Alle Meldungen, die der Manager sehen darf (eigene Teams); Postfach und Zähler filtern selbst nach Team. */
   items: GameInboxItem[];
@@ -60,6 +70,10 @@ export type PostfachModernProps = {
   onStatus: (item: GameInboxItem, status: GameInboxItem["status"]) => void;
   /** Kreditanfrage eines KI-Teams beantworten (18.12.); der Schreibweg läuft über `/api/finance/ki-kredit-anfrage`. */
   onKreditAntwort?: (anfrageId: string, antwort: "annehmen" | "ablehnen") => void;
+  /** Angebot eines Auslandsklubs beantworten (19.12.); der Schreibweg läuft über `/api/market/auslands-angebot`. */
+  onAuslandsAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen") => void;
+  /** Angebot eines anderen Teams beantworten (20.12.); der Schreibweg läuft über `/api/transfermarkt/angebote`. */
+  onAngebotAntwort?: (angebotId: string, antwort: AngebotAntwortArt, betrag?: number) => void;
   onOeffne: (item: GameInboxItem) => void;
   /** Nur ansehen (fremdes Team, Spielstand schreibgeschützt): keine Aktion schreibt. */
   schreibgeschuetzt?: boolean;
@@ -167,7 +181,7 @@ type Aktion = {
   gilt: string;
   /** Erklärung nur beim Darüberfahren. */
   hover?: string;
-  art: "wunsch-erfuellen" | "wunsch-ablehnen" | "training-leicht" | "kredit-annehmen" | "kredit-ablehnen" | "oeffne";
+  art: "wunsch-erfuellen" | "wunsch-ablehnen" | "training-leicht" | "kredit-annehmen" | "kredit-ablehnen" | "auslands-annehmen" | "auslands-ablehnen" | "angebot-annehmen" | "angebot-ablehnen" | "angebot-gegenfordern" | "angebot-gegen-annehmen" | "angebot-gegen-ablehnen" | "oeffne";
 };
 
 function kreditDaten(item: GameInboxItem): (KiKreditAnfrageHoverDaten & { anfrageId: string; laufzeit: number }) | null {
@@ -183,6 +197,74 @@ function kreditDaten(item: GameInboxItem): (KiKreditAnfrageHoverDaten & { anfrag
   if (typeof p.anfrageId !== "string" || typeof p.kreditnehmer !== "string") return null;
   if (betrag == null || zins == null || zinsen == null || andererZins == null || andereZinsen == null || laufzeit == null) return null;
   return { anfrageId: p.anfrageId, kreditnehmer: p.kreditnehmer, betrag, zins, zinsen, andererZins, andereZinsen, laufzeit };
+}
+
+type AngebotDaten = {
+  angebotId: string;
+  rolle: "verkaeufer" | "kaeufer";
+  status: string;
+  betrag: number;
+  gegenBetrag: number | null;
+  gegenVorschlag: number;
+  marktwert: number;
+  kaeufer: string;
+  verkaeufer: string;
+  spieler: string;
+};
+
+function angebotDaten(item: GameInboxItem): AngebotDaten | null {
+  if (item.source !== ANGEBOT_QUELLE) return null;
+  const p = item.targetParams;
+  const zahl = (wert: unknown) => (typeof wert === "number" && Number.isFinite(wert) ? wert : null);
+  const betrag = zahl(p.betrag);
+  const marktwert = zahl(p.marktwert);
+  const gegenVorschlag = zahl(p.gegenVorschlag);
+  if (typeof p.angebotId !== "string" || (p.rolle !== "verkaeufer" && p.rolle !== "kaeufer") || typeof p.angebotStatus !== "string") return null;
+  if (betrag == null || marktwert == null || gegenVorschlag == null) return null;
+  return {
+    angebotId: p.angebotId,
+    rolle: p.rolle,
+    status: p.angebotStatus,
+    betrag,
+    gegenBetrag: zahl(p.gegenBetrag),
+    gegenVorschlag,
+    marktwert,
+    kaeufer: typeof p.kaeufer === "string" ? p.kaeufer : "",
+    verkaeufer: typeof p.verkaeufer === "string" ? p.verkaeufer : "",
+    spieler: typeof p.spieler === "string" ? p.spieler : "",
+  };
+}
+
+function cZahl(wert: number): string {
+  return wert.toFixed(1).replace(".", ",");
+}
+
+function auslandsDaten(item: GameInboxItem): (AuslandsAngebotHoverDaten & { angebotId: string; kontinent: string }) | null {
+  if (item.source !== AUSLANDS_ANGEBOT_QUELLE) return null;
+  const p = item.targetParams;
+  const zahl = (wert: unknown) => (typeof wert === "number" && Number.isFinite(wert) ? wert : null);
+  const betrag = zahl(p.betrag);
+  const vk = zahl(p.vk);
+  const restgehalt = zahl(p.restgehalt);
+  const gehaltDort = zahl(p.gehaltDort);
+  const gehaltJetzt = zahl(p.gehaltJetzt);
+  const moralAblehnen = zahl(p.moralAblehnen);
+  const lockung = zahl(p.lockung);
+  if (typeof p.angebotId !== "string" || typeof p.klub !== "string" || typeof p.spieler !== "string") return null;
+  if (betrag == null || vk == null || restgehalt == null || gehaltDort == null || gehaltJetzt == null || moralAblehnen == null || lockung == null) return null;
+  return {
+    angebotId: p.angebotId,
+    kontinent: typeof p.kontinent === "string" ? p.kontinent : "",
+    spieler: p.spieler,
+    klub: p.klub,
+    betrag,
+    vk,
+    restgehalt,
+    gehaltDort,
+    gehaltJetzt,
+    moralAblehnen,
+    lockung,
+  };
 }
 
 function zahlText(wert: number, einheit = "", nachkomma = 0) {
@@ -259,6 +341,89 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       art: "kredit-ablehnen",
     });
   }
+  const ausland = auslandsDaten(item);
+  if (ausland) {
+    const hover = auslandsAngebotHover(ausland);
+    const erloes = ausland.betrag - ausland.restgehalt;
+    aktionen.push({
+      id: "auslands-annehmen",
+      label: `An ${ausland.klub} verkaufen`,
+      detail: `${auslandsZahl(ausland.betrag)} C geboten, ${auslandsZahl(erloes)} C bleiben nach Restgehalt. Der Wechsel läuft im Fenster zur Saisonmitte.`,
+      folgen: [
+        { text: `Kasse +${auslandsZahl(erloes)} C`, ton: "p" },
+        { text: `${ausland.spieler} verlässt das Team`, ton: "n" },
+      ],
+      gilt: "Gilt im Fenster",
+      hover: hover.annehmen,
+      art: "auslands-annehmen",
+    });
+    aktionen.push({
+      id: "auslands-ablehnen",
+      label: "Ablehnen",
+      detail: `${ausland.spieler} bleibt.`,
+      folgen: [
+        ausland.moralAblehnen > 0
+          ? { text: `Moral −${auslandsZahl(ausland.moralAblehnen)}`, ton: "m" }
+          : { text: "Keine Folgen für die Moral", ton: "n" },
+      ],
+      gilt: "Gilt sofort",
+      hover: hover.ablehnen,
+      art: "auslands-ablehnen",
+    });
+  }
+  const angebot = angebotDaten(item);
+  if (angebot && angebot.rolle === "verkaeufer" && angebot.status === "offen") {
+    aktionen.push({
+      id: "angebot-annehmen",
+      label: `An ${angebot.kaeufer} verkaufen`,
+      detail: `${cZahl(angebot.betrag)} C geboten (Marktwert ${cZahl(angebot.marktwert)} C). Der Wechsel läuft im nächsten Fenster, abzüglich Restgehalt.`,
+      folgen: [
+        { text: `Kasse +${cZahl(angebot.betrag)} C im Fenster`, ton: "p" },
+        { text: `${angebot.spieler} verlässt das Team`, ton: "n" },
+      ],
+      gilt: "Gilt im Fenster",
+      hover: "Du nimmst das Angebot zum gebotenen Betrag an. Gebucht wird erst im Transferfenster, ohne Abschlag. Bis dahin kann der Käufer es noch zurücknehmen.",
+      art: "angebot-annehmen",
+    });
+    aktionen.push({
+      id: "angebot-gegenfordern",
+      label: `Gegenforderung ${cZahl(angebot.gegenVorschlag)} C`,
+      detail: `${angebot.kaeufer} bekommt deine Forderung und antwortet bis zum nächsten Spieltagsabschluss.`,
+      folgen: [{ text: "Der Spieler bleibt, bis es klappt", ton: "n" }],
+      gilt: "Gilt sofort",
+      hover: "Du verlangst mehr als das Gebot. Nimmt der Käufer an, läuft der Wechsel im nächsten Fenster zu diesem Preis.",
+      art: "angebot-gegenfordern",
+    });
+    aktionen.push({
+      id: "angebot-ablehnen",
+      label: "Ablehnen",
+      detail: `${angebot.spieler} bleibt.`,
+      folgen: [{ text: "Keine Folgen", ton: "n" }],
+      gilt: "Gilt sofort",
+      hover: "Du lehnst das Angebot ab. Der Käufer bekommt sein Geld frei.",
+      art: "angebot-ablehnen",
+    });
+  }
+  if (angebot && angebot.rolle === "kaeufer" && angebot.status === "gegenforderung" && angebot.gegenBetrag != null) {
+    aktionen.push({
+      id: "angebot-gegen-annehmen",
+      label: `${cZahl(angebot.gegenBetrag)} C zahlen`,
+      detail: `${angebot.verkaeufer} verlangt ${cZahl(angebot.gegenBetrag)} C statt ${cZahl(angebot.betrag)} C. Das Geld wird reserviert, der Wechsel läuft im nächsten Fenster.`,
+      folgen: [{ text: `Reserviert −${cZahl(angebot.gegenBetrag)} C`, ton: "m" }],
+      gilt: "Gilt im Fenster",
+      hover: "Du nimmst die Gegenforderung an. Das Budget muss reichen.",
+      art: "angebot-gegen-annehmen",
+    });
+    aktionen.push({
+      id: "angebot-gegen-ablehnen",
+      label: "Ablehnen",
+      detail: `${angebot.spieler} bleibt bei ${angebot.verkaeufer}.`,
+      folgen: [{ text: "Dein Geld wird frei", ton: "p" }],
+      gilt: "Gilt sofort",
+      hover: "Du gehst nicht auf die Forderung ein. Das Angebot ist vorbei.",
+      art: "angebot-gegen-ablehnen",
+    });
+  }
   for (const quick of getInboxQuickActions(item)) {
     if (quick.id === "open-lineup" || quick.id === "open-target") {
       aktionen.push({
@@ -296,6 +461,23 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
       { titel: "Betrag", wert: `${kiKreditZahl(kredit.betrag)} C`, unter: `${kredit.laufzeit} ${kredit.laufzeit === 1 ? "Saison" : "Saisons"}`, hover: hover.annehmen },
       { titel: "Zins bei dir", wert: kiKreditProzent(kredit.zins), unter: `sonst ${kiKreditProzent(kredit.andererZins)}`, hover: hover.anfrage },
       { titel: "Zinsen für dich", wert: `${kiKreditZahl(kredit.zinsen)} C`, unter: `sonst ${kiKreditZahl(kredit.andereZinsen)} C beim Geber`, hover: hover.anfrage },
+    ];
+  }
+  const ausland = auslandsDaten(item);
+  if (ausland) {
+    const hover = auslandsAngebotHover(ausland);
+    return [
+      { titel: "Angebot", wert: `${auslandsZahl(ausland.betrag)} C`, unter: `Verkaufswert ${auslandsZahl(ausland.vk)} C`, hover: hover.angebot },
+      { titel: "Gehalt dort", wert: `${auslandsZahl(ausland.gehaltDort)} C`, unter: `bei dir ${auslandsZahl(ausland.gehaltJetzt)} C`, hover: hover.gehalt },
+      { titel: "Nach Restgehalt", wert: `${auslandsZahl(ausland.betrag - ausland.restgehalt)} C`, unter: ausland.kontinent, hover: hover.annehmen },
+    ];
+  }
+  const angebotK = angebotDaten(item);
+  if (angebotK) {
+    return [
+      { titel: "Gebot", wert: `${cZahl(angebotK.betrag)} C`, unter: angebotK.rolle === "verkaeufer" ? `von ${angebotK.kaeufer}` : `an ${angebotK.verkaeufer}` },
+      { titel: angebotK.gegenBetrag != null ? "Gegenforderung" : "Marktwert", wert: `${cZahl(angebotK.gegenBetrag ?? angebotK.marktwert)} C`, unter: angebotK.gegenBetrag != null ? `Marktwert ${cZahl(angebotK.marktwert)} C` : "heute" },
+      { titel: "Stand", wert: angebotK.status === "offen" ? "wartet" : angebotK.status === "gegenforderung" ? "Gegenforderung" : angebotK.status, unter: "Wechsel nur im Fenster" },
     ];
   }
   if (item.source === "player_training_wish" && spieler) {
@@ -358,6 +540,8 @@ export default function PostfachModern({
   onTrainingModus,
   onStatus,
   onKreditAntwort,
+  onAuslandsAntwort,
+  onAngebotAntwort,
   onOeffne,
   schreibgeschuetzt = false,
 }: PostfachModernProps) {
@@ -440,6 +624,21 @@ export default function PostfachModern({
       if (kredit) onKreditAntwort?.(kredit.anfrageId, aktion.art === "kredit-annehmen" ? "annehmen" : "ablehnen");
       return;
     }
+    if (aktion.art === "auslands-annehmen" || aktion.art === "auslands-ablehnen") {
+      const ausland = auslandsDaten(item);
+      if (ausland) onAuslandsAntwort?.(ausland.angebotId, aktion.art === "auslands-annehmen" ? "annehmen" : "ablehnen");
+      return;
+    }
+    if (aktion.art.startsWith("angebot-")) {
+      const angebotA = angebotDaten(item);
+      if (!angebotA) return;
+      if (aktion.art === "angebot-annehmen") onAngebotAntwort?.(angebotA.angebotId, "annehmen");
+      else if (aktion.art === "angebot-ablehnen") onAngebotAntwort?.(angebotA.angebotId, "ablehnen");
+      else if (aktion.art === "angebot-gegenfordern") onAngebotAntwort?.(angebotA.angebotId, "gegenfordern", angebotA.gegenVorschlag);
+      else if (aktion.art === "angebot-gegen-annehmen") onAngebotAntwort?.(angebotA.angebotId, "gegen_annehmen");
+      else if (aktion.art === "angebot-gegen-ablehnen") onAngebotAntwort?.(angebotA.angebotId, "gegen_ablehnen");
+      return;
+    }
     if (aktion.art === "training-leicht" && item.playerId) {
       onTrainingModus(item.playerId, "leicht");
     }
@@ -459,11 +658,78 @@ export default function PostfachModern({
   const teamUngelesen = (teamId: string) => zaehleUngelesen(items.filter((item) => meldungGehoertZuTeam(item, teamId)), gelesen);
 
   const tastatur = (event: KeyboardEvent<HTMLDivElement>, eintrag: PostfachEintrag) => {
+    // Enter auf der schon gewählten Zeile öffnet das Ziel (Tastensteuerung unten); sonst wählt jede Taste die Zeile.
+    if (event.key === "Enter" && eintrag.item.itemId === gewaehlteId) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       waehle(eintrag);
     }
   };
+
+  // Tasten (20.12.): ↑/↓ oder K/J durch die Meldungen in der Reihenfolge der Bahnen, Enter öffnet das Ziel, U schaltet gelesen/ungelesen.
+  const sichtbareReihenfolge = [...modell.haelt, ...modell.vorher, ...modell.blick, ...modell.bericht];
+  const tastenStand = useRef<{ reihenfolge: PostfachEintrag[]; gewaehlteId: string | null; oeffne: () => void; ungelesen: () => void } | null>(null);
+  tastenStand.current = {
+    reihenfolge: sichtbareReihenfolge,
+    gewaehlteId,
+    oeffne: () => {
+      if (!gewaehlterEintrag) return;
+      const erste = baueAktionen(gewaehlterEintrag).find((aktion) => aktion.art === "oeffne");
+      if (erste) fuehreAus(gewaehlterEintrag, erste);
+    },
+    ungelesen: () => {
+      if (!gewaehlterEintrag || schreibgeschuetzt) return;
+      const id = gewaehlterEintrag.item.itemId;
+      const jetztUngelesen = gewaehlterEintrag.ungelesen;
+      setAbsichtlichUngelesen((alt) => {
+        const neu = new Set(alt);
+        if (jetztUngelesen) neu.delete(id);
+        else neu.add(id);
+        return neu;
+      });
+      onGelesen(aktivesTeamId, [id], jetztUngelesen);
+    },
+  };
+  useEffect(() => {
+    const beiTaste = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      const stand = tastenStand.current;
+      if (!stand) return;
+      const ziel = event.target instanceof HTMLElement ? event.target : null;
+      const knopf = ziel?.closest("button, a, [role=button]") ?? null;
+      const aktion = entscheidePostfachTaste(
+        {
+          key: event.key,
+          ctrlKey: event.ctrlKey,
+          altKey: event.altKey,
+          metaKey: event.metaKey,
+          shiftKey: event.shiftKey,
+          repeat: event.repeat,
+          targetTag: ziel?.tagName ?? null,
+          targetEditierbar: Boolean(ziel?.isContentEditable),
+          // Die Meldungszeile ist zwar ein role=button, gilt hier aber als Liste, nicht als Knopf.
+          targetIstKnopf: Boolean(knopf) && !knopf?.hasAttribute("data-meldung-id"),
+          dialogOffen: Boolean(document.querySelector('[role="dialog"][aria-modal="true"]')),
+        },
+        stand.reihenfolge.map((eintrag) => eintrag.item.itemId),
+        stand.gewaehlteId,
+      );
+      if (!aktion) return;
+      event.preventDefault();
+      if (aktion.art === "auswahl") {
+        setGewaehlt(aktion.id);
+        window.requestAnimationFrame(() => {
+          const zeileEl = document.querySelector<HTMLElement>(`[data-meldung-id="${CSS.escape(aktion.id)}"]`);
+          zeileEl?.scrollIntoView?.({ block: "nearest" });
+          // Der Fokus folgt der Auswahl, damit ein späteres Enter nicht eine alte Zeile trifft.
+          if (document.activeElement?.hasAttribute("data-meldung-id")) zeileEl?.focus({ preventScroll: true });
+        });
+      } else if (aktion.art === "oeffne") stand.oeffne();
+      else stand.ungelesen();
+    };
+    window.addEventListener("keydown", beiTaste);
+    return () => window.removeEventListener("keydown", beiTaste);
+  }, []);
 
   const { zaehler } = modell;
 
@@ -976,6 +1242,10 @@ function Brief({
           </button>
         ) : null}
         <span className="ibx-sp" />
+        <span className="ibx-tasten" data-testid="postfach-tasten-hinweis" title="Tasten im Postfach">
+          <kbd>↑</kbd>
+          <kbd>↓</kbd> Meldung · <kbd>Enter</kbd> öffnen · <kbd>U</kbd> gelesen
+        </span>
         <button type="button" className="ibx-kn ibx-gold" onClick={onNaechste} data-testid="postfach-brief-naechste">
           Nächste
           <Sym name="rechts" />

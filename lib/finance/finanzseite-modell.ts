@@ -12,11 +12,16 @@
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { erwarteteSpieltagBuchung } from "@/lib/finance/finanzen-je-spieltag-erwartung";
+import { spieltagStand } from "@/lib/season/spieltag-stand";
+import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { erwartungJeHeimspiel } from "@/lib/arena/arena-guv";
+import { heimSpieltage } from "@/lib/arena/arena-stand";
 import { istJeSpieltagSaison, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { kreditSaisonTilgungRaten } from "@/lib/finance/kredit-raten";
 import { buildTeamKontoauszug, type KontoauszugZeile, type TeamKontoauszug } from "@/lib/finance/kontoauszug";
 import { berechneVorstandBudgetStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { FinancesViewModel, TeamFinancesState } from "@/lib/foundation/finances/finances-types";
+import { vormerkAnzeigeFuer, type VormerkAnzeige } from "@/lib/market/vormerk-anzeige";
 
 export type VerlaufPunkt = {
   id: string;
@@ -31,6 +36,12 @@ export type VerlaufPunkt = {
   gebucht: boolean;
   /** Die Zeilen, die zu dieser Station gehoeren (Kontoauszug). */
   zeilen: KontoauszugZeile[];
+  /**
+   * Hoehe des Balkens in der Bewegungsleiste (19.12., Chris): beim noch ungebuchten "Ende" nur das, was zur Linie ueber den
+   * Spieltagen NOCH FEHLT (Kasse Ende minus Kasse des letzten Spieltags), weil die erwarteten Spieltagsbuchungen schon in den
+   * Spieltagsbalken stehen. Sonst gleich `bewegung`.
+   */
+  balken?: number;
   /** Nur fuer "ende": die erwarteten Posten, wenn noch nichts gebucht ist. */
   prognosePosten?: { key: string; label: string; betrag: number }[];
 };
@@ -43,6 +54,8 @@ export type FinanzSeiteModell = {
   saisonId: string;
   saisonNummer: number;
   spieltag: number;
+  /** Der Tag, der gerade laeuft (abgeschlossene Tage stehen in `spieltag`); null nach gewertetem Tag oder am Saisonende. */
+  spieltagLaeuft: number | null;
   spieltageGesamt: number;
   kasse: number;
   gehaltSaison: number;
@@ -67,6 +80,13 @@ export type FinanzSeiteModell = {
   erwartetJeSpieltag: number;
   /** Bereits je Spieltag gebuchtes Netto der Saison (Gehalt, Sponsor-Basis, Gebaeude). */
   jeSpieltagGebucht: number;
+  /**
+   * VORGEMERKTE TRANSFERS (19.12., Stempel `transferImmer`): dieselbe Rechenstelle wie Chronik, Kader und Kopfzeile (`vormerkAnzeigeFuer`).
+   * Reservierte Kaeufe und erwartete Erloese direkter Verkaeufe stehen in der Prognose; die Gehaelter nach den Vormerkungen daneben.
+   */
+  vormerk: VormerkAnzeige;
+  /** Jahresgehalt, wenn alle Vormerkungen gelaufen sind (Zugaenge dazu, Abgaenge weg); gleich `gehaltSaison` ohne Vormerkung. */
+  gehaltSaisonNachVormerk: number;
 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -103,7 +123,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const kasse = team?.cash ?? 0;
   const saisonId = gameState.season.id;
   const gesamt = Math.max(1, gameState.season.totalMatchdays ?? gameState.season.matchdayIds?.length ?? 20);
-  const aktuell = Math.max(0, Math.min(gesamt, (gameState.season.currentMatchday ?? 1) - (gameState.matchdayState?.status === "resolved" ? 0 : 1)));
+  const tagStand = spieltagStand(gameState);
+  const aktuell = tagStand.abgeschlossen;
   const kontoauszug = buildTeamKontoauszug(gameState, teamId, saisonId);
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   const f = finanzen.status === "ready" ? finanzen.team : null;
@@ -144,9 +165,9 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     lauf = r2(lauf + summe(zs));
     verlauf.push({ id: `st-${t}`, label: String(t), spieltag: t, art: "spieltag", kasse: lauf, bewegung: summe(zs), gebucht: gespielt, zeilen: zs });
   }
-  // Prognose Saisonende: gebucht = Kasse ist schon drin; sonst Kasse + erwartetes GuV ohne die schon verbuchten Transfers.
+  // Prognose Saisonende: gebucht = Kasse ist schon drin; sonst Kasse + erwartetes GuV. Die GuV zählt Transfers nicht (Abgrenzung,
+  // season-end-guv.ts), die schon verbuchten stecken in der Kasse; sie dürfen hier nicht noch einmal abgezogen werden (20.12.).
   const guv = f?.guv ?? null;
-  const transferNetto = f?.transfer?.net ?? 0;
   // FINANZEN JE SPIELTAG (22.11.): die GuV ist die GANZE Saison; was davon je Spieltag schon gebucht ist, steckt in der Kasse
   // und kommt am Saisonende nicht noch einmal. Die Prognose zeigt nur den Rest.
   const jeSpieltag = istJeSpieltagSaison(gameState);
@@ -154,7 +175,11 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   // KREDITRATEN JE SPIELTAG (22.11.): die GuV zaehlt nur den Zins, die Tilgung steht aber in der Kasse (gebucht) und kommt noch (offen).
   // Die ganze Saisontilgung zieht die Prognose deshalb zusaetzlich ab; ohne Raten-Saison ist es 0 und nichts aendert sich.
   const kreditTilgung = jeSpieltag && !saisonendeGebucht ? kreditSaisonTilgungRaten(gameState, teamId) : 0;
-  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - transferNetto - jeSpieltagGebucht - kreditTilgung);
+  // Vorgemerkte Kaeufe (reserviert) und Verkaeufe (Schaetzung): gebucht wird erst im Fenster, die Prognose rechnet sie schon ein.
+  const vormerk = vormerkAnzeigeFuer(gameState, teamId);
+  const vormerkKauf = saisonendeGebucht ? 0 : vormerk.reserviert;
+  const vormerkVerkauf = saisonendeGebucht ? 0 : vormerk.erloesErwartet;
+  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - jeSpieltagGebucht - kreditTilgung - vormerkKauf + vormerkVerkauf);
   const prognosePosten = saisonendeGebucht
     ? undefined
     : [
@@ -165,17 +190,26 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
           ? [{ key: "spieltag_gebucht", label: "Schon je Spieltag gebucht", betrag: r2(-jeSpieltagGebucht) }]
           : []),
         ...(Math.abs(kreditTilgung) > 0.004 ? [{ key: "kredittilgung", label: "Kredittilgung (Bilanz, nicht GuV)", betrag: r2(-kreditTilgung) }] : []),
+        ...(vormerkKauf > 0.004 ? [{ key: "vormerk_kauf", label: "Vorgemerkte Käufe (reserviert)", betrag: r2(-vormerkKauf) }] : []),
+        ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: "Vorgemerkte Verkäufe (Schätzung)", betrag: r2(vormerkVerkauf) }] : []),
       ];
   const prognoseEnde = saisonendeGebucht ? kasse : r2(kasse + erwartung);
   // Gespielte Spieltage nach heute tragen die heutige Kasse fort (flach), damit die Linie bis zum Ende sichtbar bleibt.
   // Im Modus je Spieltag laeuft die Linie mit der erwarteten Spieltagsbuchung weiter (Gehalt, Sponsor-Basis, Gebaeude).
-  const erwartetJeSpieltag = jeSpieltag && !saisonendeGebucht ? r2(erwarteteSpieltagBuchung(gameState, teamId).netto) : 0;
-  let offenerSpieltag = 0;
+  const erwartung1 = jeSpieltag && !saisonendeGebucht ? erwarteteSpieltagBuchung(gameState, teamId) : null;
+  const erwartetJeSpieltag = erwartung1 ? r2(erwartung1.netto) : 0;
+  // HEIMSPIEL (19.12., Chris): Tickets kommen nur an Heimspieltagen (im Mittel je Spieltag erwartet), die Linie zeigt sie deshalb
+  // an den Heimspieltagen voll und an den Auswaertsspieltagen gar nicht. Ohne Arena-Regel oder ohne Spielplan bleibt es beim Mittel.
+  const heimTage = erwartung1 && arenaAktiv(gameState) ? new Set(heimSpieltage(gameState, teamId)) : null;
+  const heimWert = heimTage && heimTage.size > 0 ? erwartungJeHeimspiel(gameState, teamId) : 0;
+  const ohneTickets = erwartung1 ? erwartung1.netto - erwartung1.tickets : 0;
+  let laufKasse = kasse;
   for (const p of verlauf) {
     if (p.art === "spieltag" && !p.gebucht) {
-      offenerSpieltag += 1;
-      p.kasse = r2(kasse + erwartetJeSpieltag * offenerSpieltag);
-      p.bewegung = erwartetJeSpieltag;
+      const heuteWert = heimTage && heimTage.size > 0 ? r2(ohneTickets + (heimTage.has(p.spieltag ?? -1) ? heimWert : 0)) : erwartetJeSpieltag;
+      laufKasse = r2(laufKasse + heuteWert);
+      p.kasse = laufKasse;
+      p.bewegung = heuteWert;
     }
   }
   verlauf.push({
@@ -185,6 +219,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     art: "ende",
     kasse: prognoseEnde,
     bewegung: saisonendeGebucht ? endeSumme : erwartung,
+    // Chris 19.12.: der Endbalken zeigt, was zur Linie noch fehlt (nicht den Rest inklusive der Spieltage, die schon als Balken stehen).
+    balken: saisonendeGebucht ? undefined : r2(prognoseEnde - laufKasse),
     gebucht: saisonendeGebucht,
     zeilen: endeZeilen,
     prognosePosten,
@@ -219,6 +255,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     saisonId,
     saisonNummer: saisonNummer(saisonId),
     spieltag: aktuell,
+    spieltagLaeuft: tagStand.laeuft,
     spieltageGesamt: gesamt,
     kasse: r2(kasse),
     gehaltSaison: r2(gehaltSaison),
@@ -239,6 +276,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     jeSpieltag,
     erwartetJeSpieltag,
     jeSpieltagGebucht: r2(jeSpieltagGebucht),
+    vormerk,
+    gehaltSaisonNachVormerk: r2(gehaltSaison + vormerk.gehaltZugang - vormerk.gehaltAbgang),
   };
 }
 

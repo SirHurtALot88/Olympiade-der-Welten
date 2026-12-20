@@ -1,6 +1,6 @@
 # Spiel-Bibel: Olympiade der Welten
 
-Stand 12.12., **von Chris am 12.12. durchgesehen** (Kern bestätigt; Kommentatoren-Stimmen seit 12.12. fest). Verdichtet aus `docs/design/spiel-bibel-interview.md`, das Chris' Antworten wörtlich enthält; im Zweifel gilt das Interview. Pflichtlektüre für jeden Konzept-, Design- und Disziplin-Auftrag. Bugfixes und kleine Teilaufträge brauchen sie nicht.
+Stand 12.12. (Alter, Wirtschaft und Grundsatz „keine Hardcaps“: 20.12. nachgezogen), **von Chris am 12.12. durchgesehen** (Kern bestätigt; Kommentatoren-Stimmen seit 12.12. fest). Verdichtet aus `docs/design/spiel-bibel-interview.md`, das Chris' Antworten wörtlich enthält; im Zweifel gilt das Interview. Pflichtlektüre für jeden Konzept-, Design- und Disziplin-Auftrag. Bugfixes und kleine Teilaufträge brauchen sie nicht.
 
 ## Kern
 
@@ -9,6 +9,17 @@ Stand 12.12., **von Chris am 12.12. durchgesehen** (Kern bestätigt; Kommentator
 3. **Dreckiger Sport mit schwarzem Humor:** Rempler, Fouls, Verletzungen, Revanche, Schiedsrichter, Bestechung und Doping. Brutal und blutig, aber ohne Permatod.
 4. **Teams und Spieler haben Identität und Geschichte:** Rivalitäten, Stars, Legenden, Zero to Hero. Die KI spielt nach denselben Regeln und mit derselben Information wie der Mensch.
 5. **Entscheiden statt Mikromanagement:** wenige, wirksame Entscheidungen, kein No-Brainer-Knopf. Eine Saison dauert etwa drei Stunden, das Saisonende mit Transfers ist der Höhepunkt.
+
+## Grundsatz: keine harten Deckel (Chris, 20.12.)
+
+- **Keine Hardcaps.** Chris mag keine Kappen nach dem Muster „so ist das halt, das ist das Maximum“. Alles ist dynamisch und über **Bremsen und Boosts** zu einem runden System ausbalanciert. Das gilt für Training, Entwicklung, Wirtschaft, Draft und Transfers.
+- **Ausreißer sind gewollt.** Wie im Football Manager gibt es wenige Wunderkinder, die explodieren, und andere, die als Wunderkind starten und nur ordentlich werden. Nicht jeder Spieler erreicht in seiner Karriere sein Potenzial.
+- **Jedes neue Spiel entwickelt sich anders.** Die Teams picken nicht jedes Mal dieselben Leute, auch der Draft hat Variation; die Welt wandelt sich von Spiel zu Spiel. Variation darf in Tests und Messungen nicht weggeglättet werden.
+- **Messen heißt Gleichgewicht prüfen, nicht deckeln.** Zielkorridore (z. B. Liga-Schnitt der Entwicklung) werden über weiche Bremsen erreicht; ein fester Deckel ist höchstens eine Übergangslösung.
+
+## App-Vision
+
+- Später kommt zusätzlich zum Browser eine **Desktop-App mit Electron**. Der Browser bleibt, beide nutzen denselben Server. Das kommt erst nach der Wirtschaft.
 
 ## Gattung, Vorbilder, Ton
 
@@ -81,7 +92,7 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
   - Spielzeit, Verhältnis zu GM und Kapitän, Teamerfolg, Verletzungsangst.
   - Gehalt im Vergleich zu Mitspielern und zur Liga. Böse Teams zahlen so im Verhältnis mehr.
 - **Beziehungen im Kader:** Freundschaften und Feindschaften mit Wirkung, z. B. schützt ein Aggro-Spieler einen Freund. Teamtaktik im Kleinen: Ein langsamer Läufer tackelt den Gegner, weil hinter ihm ein schneller Kollege kommt.
-- **Kein Alter.** Spieler gehen per Transfer. Selten und mit klarem Etikett: Sabbatical, auch ein Star, der nicht verlängert. Nie die halbe Liga auf einmal.
+- **Alter gibt es** (Chris, 18.12., ersetzt „Kein Alter“; Konzept `/mnt/project-files/alter/konzept.md`, Stempel `alterRegel`). Wachstum etwa 18 bis 23, Hochphase 24 bis 29, ab etwa 30 Abbau, Ende zwischen 32 und 40; Ausnahmen in beide Richtungen (früher Peak, Spätzünder). Alterung je Rasse und Karriereende nach Leistung kommen noch; die Rasse verschiebt nur die Tendenz des Verlaufs, nicht Marktwert oder Vertragslänge. Spieler gehen weiter per Transfer, selten mit klarem Etikett: Sabbatical, auch ein Star, der nicht verlängert. Nie die halbe Liga auf einmal.
 - **Spielerakte:** Verlauf der großen Ereignisse (verweigerte Wünsche, Gehaltsforderungen, Titel). Spieler erinnern sich. Legenden melden sich später in der Inbox.
 
 ## Teams, Welt, Rivalität
@@ -93,6 +104,19 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
 - **Fester Spielstil, den auch die KI befolgt:** die Giants brutal, die Peaches mit miesen Tricks.
 - **Rivalitätenmatrix** (−5 bis +5, gerichtet) als Startwert. Sie ist schon im Code (`lib/rivalries/team-rivalries.ts`); Chris kann sie bei Bedarf neu liefern. Rivalitäten entwickeln sich aus der Geschichte weiter und wirken künftig auch auf dem Feld. **Derbys** gegen Rivalen bekommen mehr Gewicht und Aufmachung.
 - **Ligen:** heute 2×16, langfristig eine dritte Liga und bis zu 20 Teams je Liga. Man pickt ein vorhandenes Team, keine selbst erstellten.
+
+## Geld und Märkte (Chris, 20.12., entschieden, noch nicht gebaut)
+
+Fachregel mit allen Zahlen: `docs/regeln/wirtschaftssystem-welt.md`. Vorbild ist der Football Manager.
+
+- **Die Welt hat ein geschlossenes Geldsystem.** Jeder Klub hat einen Kontoauszug, die Kasse ist im Profil sichtbar, Geld entsteht nie aus dem Nichts. Die Klubs im Ausland spielen nach denselben Regeln wie unsere.
+- **Fünf Kontinente, nach Stärke:** Aurelien, Solmara, wir, Brumeval, Vesperia. **Keine harten Kappen:** das Gleichgewicht kommt aus Gehaltsbudget, Krediten und Preisen. Kader 10 bis 16, überall.
+- **Verträge:** Vertragsende ist ablösefrei (nur der erste Draft-Vertrag bringt am Ende noch Wert). Der Käufer übernimmt den Vertrag ab dem Wechsel, der Verkäufer zahlt nichts mehr. Eine Auflösung kostet eine verhandelte Abfindung. Handgeld ist nach Marktwert gestaffelt: gute Spieler schlagen viel heraus, wenn sie ablösefrei sind, billige fast nichts.
+- **Ablöse und Erlös:** höchstens drei Raten, ein Drittel gilt sofort und kommt vom Transferbudget; Raten kosten Aufpreis. Vom Verkaufserlös fließt derselbe Anteil zurück wie bei der Budget-Freigabe des Vorstands.
+- **TV-Geld ist Sponsorengeld.** Höchstens ein Spieler je Team ist unverkäuflich. Die KI bietet über die ganze Saison verteilt, nicht gebündelt am Anfang oder vor Fensterende.
+- **Kredite:** die Bank ist am teuersten, Klubs leihen einander günstiger, die Cash Creators stehen allen offen. Ein Investor rettet nur am Limit. Die KI geht dieselben Wege wie der Mensch: erst den Vorstand um Budget bitten, dann Kredit, dann verkaufen.
+- **Gehalt ist dynamisch:** das Grundniveau gilt weltweit, die Forderung je Spieler hängt von seiner Persönlichkeit (gierig oder bescheiden) und vom Reiz des Klubs ab (Prestige gegen Geld), ohne feste Regel und nicht an Marktwert oder Ablöse gekoppelt. Wer bietet, kann den Spieler auch bekommen, es gibt keinen Schutz gegen Schein-Gebote. Kredit-Zinsen lehnen sich an die heutigen an; Cash Creators dürfen auch ins Ausland leihen, ohne leer zu laufen, und unsere Teams behalten eine Notreserve.
+- **Offen:** wie stark die Geldkraft der Kontinente auseinanderliegt und wie die Kredit-Vergabe genau läuft (nicht zu komplex). Messung ist vor jedem Scharfschalten Pflicht.
 
 ## Dreck-System
 

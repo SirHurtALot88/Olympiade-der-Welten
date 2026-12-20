@@ -7,6 +7,8 @@
  * NUR ANZEIGE: gekauft wird in dieser Scheibe nichts ueber die Liste (Angebote an Teams kommen mit V1/V7a).
  */
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
+import { endSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
 import { abloeseFuer, abloeseHoverText } from "@/lib/market/abloese-modell";
 import { TRANSFERLISTE_GRUND_TEXT, TRANSFERLISTE_MAX, alleTransferlisten, transferlisteAktiv, type TransferlisteEintrag } from "@/lib/market/transferliste";
 
@@ -24,6 +26,8 @@ export type TransferlisteMarktInfo = {
   /** Richtpreis ÷ Marktwert auf 2 Stellen; `null`, wenn der Spieler ablösefrei ist oder keinen Marktwert hat. */
   schnaeppchen: number | null;
   restSaisons: number;
+  /** Letzte Saison des Vertrags (Nummer, „bis Ende Saison N“); `null`, wo sie nicht zu bestimmen ist. Nur Anzeige. */
+  vertragBisSaison: number | null;
   /** Fertiger Hover-Text mit Team, Datum, Grund und allen Faktoren. */
   hover: string;
 };
@@ -61,6 +65,7 @@ function baueInfo(gameState: GameState, eintrag: TransferlisteEintrag, player: P
     marktwert: ergebnis.marktwert,
     schnaeppchen,
     restSaisons: ergebnis.restSaisons,
+    vertragBisSaison: endSaisonNummer(rosterEntry, gameState, { alterungBereitsGelaufen: hasSeasonEndContractTickApplied(gameState) }),
     hover: `${kopf} ${abloeseHoverText(ergebnis)}`,
   };
 }

@@ -22,6 +22,7 @@ import { useHistorieDaten, type HistorieHostBasis } from "./HistorieArchiv";
 import HistorieBlatt, { type HistorieBlattDeal } from "./HistorieBlatt";
 import HistorieZeitleiste, { ZEITLEISTE_ALLE, baueZeitleistenGlieder } from "./HistorieZeitleiste";
 import { Cv, HistorieBandKpis, HistorieSeite, Seg, ThZeile, Wappen, fmtC, fmtVz } from "./historie-bits";
+import { saisonAnzeige } from "@/lib/season/season-label";
 
 export type HistorieTransfersProps = TransferHistoryV2ClientProps & {
   gameState: GameState;
@@ -121,6 +122,8 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
       eigeneEin: eigen("ein"),
       picks: kennzahlen.get(1)?.kaderaufbauPicks ?? 0,
       pickSumme: kennzahlen.get(1)?.kaderaufbauSumme ?? 0,
+      // Eigene Kaderaufbau-Ausgaben aus der vollstaendigen Historie (die geladene Seite hat nur die ersten 100 Zeilen, nach Team gruppiert).
+      eigeneAusKaderaufbau: eigenesTeam ? kennzahlen.get(1)?.kaderaufbauJeTeam.get(eigenesTeam) ?? 0 : 0,
       // Dieselbe Trennung wie `sichtZeilen`: Kaderaufbau-Ansicht nur Kaderaufbau, sonst ohne Kaderaufbau.
       zeilen: fenster.flatMap((k) => k!.zeilen).filter((z) => (kaderaufbauAnsicht ? z.buchungsArt === "kaderaufbau" : z.buchungsArt !== "kaderaufbau")),
     };
@@ -208,7 +211,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
         id: z.transferId,
         spieler: z.playerName,
         portraitUrl: z.portraitUrl,
-        text: `${z.toTeamId === blattTeam ? "geholt" : "abgegeben"} · ${z.seasonLabel}`,
+        text: `${z.toTeamId === blattTeam ? "geholt" : "abgegeben"} · ${saisonAnzeige(z.seasonLabel)}`,
         betrag: z.fee,
       }));
   }, [filteredRows, blattTeam]);
@@ -251,7 +254,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
     ? [
         { label: "Picks", wert: kaderaufbauPicks },
         { label: "Summe", wert: fmtC(kennzahlenSicht ? kennzahlenSicht.pickSumme : kaderaufbauAlle.filter((z) => z.type === "buy").reduce((s, z) => s + z.fee, 0), 0), klein: "C" },
-        { label: "Dein Team · Ausgaben", wert: fmtC(eigeneAus), klein: "C", ton: "minus" as const },
+        { label: "Dein Team · Ausgaben", wert: fmtC(voll ? voll.eigeneAusKaderaufbau : eigeneAus), klein: "C", ton: "minus" as const },
         { label: "Transferbilanz", wert: "—" },
       ]
     : [
@@ -682,7 +685,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
                     <span className="n">
                       <b>{z.playerName}</b>
                       <small>
-                        {namenNachId.get(teamId ?? "") ?? "—"} · {z.seasonLabel}
+                        {namenNachId.get(teamId ?? "") ?? "—"} · {saisonAnzeige(z.seasonLabel)}
                       </small>
                     </span>
                     <strong>{hoehe === "guv" ? <Cv wert={z.guv} /> : `${fmtC(z.fee)} C`}</strong>
@@ -695,7 +698,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
         <section className="pan">
           <div className="pk">
             <h2>{kaderaufbauAnsicht ? "Pick im Blick" : "Deal im Blick"}</h2>
-            {blick ? <small>{zeitText(blick)} · {blick.seasonLabel}</small> : null}
+            {blick ? <small>{zeitText(blick)} · {saisonAnzeige(blick.seasonLabel)}</small> : null}
             <span className="sp" />
             {blickArt && !kaderaufbauAnsicht ? <span className={`tg ${blickArt[1]}`}>{blickArt[0]}</span> : null}
           </div>
