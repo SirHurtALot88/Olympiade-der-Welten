@@ -3,7 +3,7 @@
 Reine Anzeige, Fingerabdruck e66607abe917 gleich, kein Stempel. Regel (Chris): jede gerechnete Aktion ist sichtbar, Akteur und Ziel stehen zusammen im Bild. Steht eine Paar-Karte („DAR > GRI schiebt an“, Ablösung, Windschatten), soll man im Bild sofort sehen, welche zwei Figuren gemeint sind.
 
 ## Was gezeichnet wird
-- Ein **Ring** (Ellipse am Boden) um die Füße beider Figuren, ein **Band** (gestrichelte Linie) dazwischen, darunter ein **Schild** „AKT > ZIEL · Wort“ (Kürzel wie an den Namensschildern). Das Schild steht unter den Füßen, damit es weder Köpfe noch die Karte oben deckt.
+- Ein **Ring** (Ellipse am Boden) um die Füße beider Figuren, ein **Band** (gestrichelte Linie) dazwischen, und ein **Schild** „AKT > ZIEL · Wort“ (Kürzel wie an den Namensschildern). Das Schild sucht sich per Platzsuche einen freien Platz (unter den Füßen, tiefer, seitlich, zuletzt über den Köpfen) ohne Überlappung mit Namensschildern; weit entfernt hängt es an einer dünnen Haltelinie.
 - Farbe nach Kartentyp: Support/Hilfe grün, Ablösung und Windschatten (Hinterrad) blau, Nachjagen orange, Beziehungs-Karten in der Farbe der Beziehung (Freund blau, Rivale rot).
 - Die Marke steht genau so lange wie die Karte: Support-Karte von ihrem Takt (64-06, `zfSupK`), Regie-Einblender bis `Z.einb.bis`. Weiche Ein- und Ausblendung 0,25 Anzeige-s.
 

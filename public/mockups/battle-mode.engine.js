@@ -64245,7 +64245,7 @@
     ctx.restore();
   }
   // PAAR-MARKE (20.12., Chris-Regel "Akteur und Ziel zusammen im Bild"): solange eine Paar-Karte steht (Support: Anschieben/Hilfe; Regie-Einblender: Abloesung, Windschatten am Hinterrad, Nachjagen, Beziehung/Hilfe mit Paar),
-  // liegt ein Ring um die Fuesse der beiden gemeinten Figuren, ein Band verbindet sie, und ein Schild UNTER den Fuessen nennt "AKTEUR > ZIEL" und das Wort der Karte. Das Schild steht unter den Figuren, damit es Koepfe und Karte nicht deckt.
+  // liegt ein Ring um die Fuesse der beiden gemeinten Figuren, ein Band verbindet sie, und ein Schild nennt "AKTEUR > ZIEL" und das Wort der Karte. Das Schild sucht sich einen freien Platz (zuerst unter den Fuessen, dann tiefer oder seitlich, zuletzt ueber den Koepfen), damit es keinem Namensschild, keinem Kopf und der Karte in die Quere kommt.
   // Nur Anzeige: liest Karte und Laeuferorte, schreibt nichts in Laeufer oder Rechnung (Fingerabdruck gleich). Im Kontakt-Halt mit Stempel zeichnet schon zfKoMarkeZeichnen dasselbe Paar: dann keine zweite Marke.
   // Rueckweg-Hebel: Messhebel zfPaarMarke(false) (Sonde in 64-06); ohne Hebel immer an.
   let zfPaarMarkeQa=null, zfPaarLog=[];
@@ -64298,13 +64298,28 @@
         ctx.strokeStyle="rgba(8,10,16,0.6)"; ctx.lineWidth=lw+1.5; ctx.beginPath(); ctx.ellipse(q[0],q[1],rx,ry,0,0,Math.PI*2); ctx.stroke();
         ctx.strokeStyle=q[2]; ctx.lineWidth=lw; ctx.beginPath(); ctx.ellipse(q[0],q[1],rx,ry,0,0,Math.PI*2); ctx.stroke();
       }
-      {   // Schild unter den Fuessen (Kuerzel wie an den Namensschildern, dazu das Wort der Karte)
-        const fs=Math.max(11,Math.round(0.13*fh)), txt=(kernKuerzel(k.a)+" > "+kernKuerzel(k.b)).toUpperCase()+" · "+k.wort, mx=(ax+bx)/2, ty=Math.min(H-fs,Math.max(ay,by)+0.32*fh);
+      {   // Schild (Kuerzel wie an den Namensschildern, dazu das Wort der Karte): Platzsuche, damit es keinem Namensschild in die Quere kommt
+        const fs=Math.max(11,Math.round(0.13*fh)), txt=(kernKuerzel(k.a)+" > "+kernKuerzel(k.b)).toUpperCase()+" · "+k.wort, mx=(ax+bx)/2;
         ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-        const w=ctx.measureText(txt).width+fs*0.9;
-        ctx.fillStyle="rgba(12,14,20,0.94)"; ctx.fillRect(Math.round(mx-w/2),Math.round(ty-fs*0.62),Math.round(w),Math.round(fs*1.24));
-        ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(mx-w/2)+0.5,Math.round(ty-fs*0.62)+0.5,Math.round(w),Math.round(fs*1.24));
-        ctx.fillStyle="#f4f8ff"; ctx.fillText(txt,mx,ty+1);
+        const w=Math.round(ctx.measureText(txt).width+fs*0.9), h=Math.round(fs*1.24), unten=Math.max(ay,by), oben=Math.min(ay,by);
+        // Namensschilder aller Figuren im Bild (geschaetzt: mittig unter dem Fuss, etwa 0,08 bis 0,42 Figurenhoehen tief, 0,3 breit je Seite)
+        const namen=l.map(e=>{ const f=52.5*e[3]; return {l:e[1]-0.3*f,r:e[1]+0.3*f,o:e[2]+0.08*f,u:e[2]+0.42*f}; });
+        const treffer=(cx,cy)=>{ let n=0; for(const r of namen)if(cx+w/2>r.l&&cx-w/2<r.r&&cy+h/2>r.o&&cy-h/2<r.u)n++; return n; };
+        const kand=[]; for(const dy of [0.5,0.78,1.06,1.34])for(const dx of [0,-1,1]) kand.push([mx+dx*(0.35*fh+w/2),unten+dy*fh]);
+        for(const dy of [1.2,1.5])for(const dx of [0,-1,1]) kand.push([mx+dx*(0.35*fh+w/2),oben-dy*fh]);   // zuletzt ueber den Koepfen
+        let best=null;
+        for(const c of kand){
+          if(c[0]-w/2<2||c[0]+w/2>W-2||c[1]-h/2<2||c[1]+h/2>H-2)continue;
+          const n=treffer(c[0],c[1]); if(!best||n<best.n){ best={x:c[0],y:c[1],n}; if(n===0)break; }
+        }
+        if(!best)best={x:Math.min(W-w/2-2,Math.max(w/2+2,mx)),y:Math.min(H-h/2-2,unten+0.5*fh),n:9};
+        const tx=best.x, ty=best.y;
+        if(Math.abs(ty-unten)>0.62*fh||Math.abs(tx-mx)>w*0.2){   // weit vom Paar weg: duenne Haltelinie zur Bandmitte
+          ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.globalAlpha*=0.8; ctx.beginPath(); ctx.moveTo(tx,ty+(ty<unten?h/2:-h/2)); ctx.lineTo(mx,(ay+by)/2); ctx.stroke(); ctx.globalAlpha/=0.8;
+        }
+        ctx.fillStyle="rgba(12,14,20,0.96)"; ctx.fillRect(Math.round(tx-w/2),Math.round(ty-h/2),w,h);
+        ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(tx-w/2)+0.5,Math.round(ty-h/2)+0.5,w,h);
+        ctx.fillStyle="#f4f8ff"; ctx.fillText(txt,tx,ty+1);
       }
       ctx.restore();
     }
