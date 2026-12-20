@@ -222,8 +222,20 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
   const eigeneLigaTeams = modell.teams.filter((t) => t.liga === eigeneLiga);
   const eigRangLiga = eigenesTeam ? vergibRaenge(eigeneLigaTeams.map((t) => ({ id: t.teamId, wert: teamWert(t, "ges", "staerke") }))).get(eigenesTeam.teamId) ?? null : null;
   const eigRangAlle = eigenesTeam ? (raengeAlle.staerke.ges.get(eigenesTeam.teamId) ?? null) : null;
-  const eigPunkteLiga = eigenesTeam ? vergibRaenge(eigeneLigaTeams.map((t) => ({ id: t.teamId, wert: teamWert(t, "ges", "punkte") }))).get(eigenesTeam.teamId) ?? null : null;
-  const eigPunkteAlle = eigenesTeam ? (raengeAlle.punkte.ges.get(eigenesTeam.teamId) ?? null) : null;
+  // Tabellenplatz = der Platz des Saisonstands (`seasonState.standings[].rank`, mit Tiebreakern) — dieselbe Zahl wie auf Home und
+  // Saisonstand. Die Gleichstands-Rangvergabe der Duellpunkte (`vergibRaenge`) gab bei Punktgleichheit 15 statt 16 (Sichtung 19.12.).
+  const tabellenRang = (teamId: string): number | null => {
+    const r = (gameState.seasonState.standings as Record<string, { rank?: number | null } | undefined> | undefined)?.[teamId]?.rank;
+    return typeof r === "number" && Number.isFinite(r) ? r : null;
+  };
+  const eigTabellenRang = eigenesTeam ? tabellenRang(eigenesTeam.teamId) : null;
+  const eigPunkteLiga =
+    eigenesTeam == null
+      ? null
+      : eigTabellenRang != null
+        ? 1 + eigeneLigaTeams.filter((t) => t.teamId !== eigenesTeam.teamId && (tabellenRang(t.teamId) ?? Number.POSITIVE_INFINITY) < eigTabellenRang).length
+        : (vergibRaenge(eigeneLigaTeams.map((t) => ({ id: t.teamId, wert: teamWert(t, "ges", "punkte") }))).get(eigenesTeam.teamId) ?? null);
+  const eigPunkteAlle = eigenesTeam ? (eigTabellenRang ?? raengeAlle.punkte.ges.get(eigenesTeam.teamId) ?? null) : null;
   const logoEigen = eigenesTeam?.logoSrc ?? null;
   const kulisse = einsatzlisteKulisseBild(sicht === "spieler" && dId ? dId : "i-spy");
 

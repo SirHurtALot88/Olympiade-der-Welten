@@ -272,7 +272,7 @@ export function baueTrainingZeilen(input: {
       potenzialRest: gesamt != null && potenzial != null ? Math.max(0, potenzial - gesamt) : null,
       netto: saison ? Number(saison.nettoSumme.toFixed(2)) : row.organicForecast.netSetpoints,
       nettoBisher: player ? nettoSeitSaisonstart(gameState, player) : 0,
-      saisonMax: saisonZuwachsMaxFuer(gameState),
+      saisonMax: saisonZuwachsMaxFuer(gameState, player ?? undefined),
       nettoTeile: saison
         ? {
             training: saison.trainingSumme,

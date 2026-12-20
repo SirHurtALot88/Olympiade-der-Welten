@@ -80,15 +80,15 @@ type KontextReiter = FinanzenKontextReiter;
 
 const MINUS = "−";
 
-function zahl(v: number, stellen = 2): string {
+function zahl(v: number, stellen = 1): string {
   const n = Number.isFinite(v) ? v : 0;
   const t = Math.abs(n).toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
   return n < 0 && Number(t.replace(",", ".").replace(/[^\d.]/g, "")) !== 0 ? `${MINUS}${t}` : t;
 }
-const C = (v: number, stellen = 2) => `${zahl(v, stellen)} C`;
-function Cv(v: number, stellen = 2): string {
+const C = (v: number, stellen = 1) => `${zahl(v, stellen)} C`;
+function Cv(v: number, stellen = 1): string {
   const t = zahl(Math.abs(v), stellen);
-  if (Math.abs(v) < 0.005) return `±0 C`;
+  if (Math.abs(v) < 0.05) return `±0 C`;
   return `${v > 0 ? "+" : MINUS}${t} C`;
 }
 // Zwei Klassen (`bc-delta` + Ton), damit Seitenregeln die Farbe nicht schlucken (Delta-Baustein).
@@ -267,11 +267,11 @@ function Uebersicht({ m, gew, setGew }: { m: FinanzSeiteModell; gew: number; set
         </div>
         <div data-bc-tip={`Alle Zuflüsse dieser Saison laut Kontoauszug: ${Cv(m.einnahmenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`}>
           <small>Einnahmen bisher</small>
-          <strong className="bc-t"><Delta wert={m.einnahmenBisher} nk={2} suffix="C" schwelle={0.005} /></strong>
+          <strong className="bc-t"><Delta wert={m.einnahmenBisher} nk={1} suffix="C" schwelle={0.05} /></strong>
         </div>
         <div data-bc-tip={`Alle Abflüsse dieser Saison laut Kontoauszug: ${Cv(m.ausgabenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`}>
           <small>Ausgaben bisher</small>
-          <strong className="bc-t"><Delta wert={m.ausgabenBisher} nk={2} suffix="C" schwelle={0.005} /></strong>
+          <strong className="bc-t"><Delta wert={m.ausgabenBisher} nk={1} suffix="C" schwelle={0.05} /></strong>
         </div>
         <div
           data-bc-tip={
@@ -281,7 +281,7 @@ function Uebersicht({ m, gew, setGew }: { m: FinanzSeiteModell; gew: number; set
           }
         >
           <small>GuV Saison (Prognose)</small>
-          <strong className="bc-t">{m.guvPrognose == null ? "–" : <Delta wert={m.guvPrognose} nk={2} suffix="C" schwelle={0.005} />}</strong>
+          <strong className="bc-t">{m.guvPrognose == null ? "–" : <Delta wert={m.guvPrognose} nk={1} suffix="C" schwelle={0.05} />}</strong>
         </div>
         <div
           data-bc-tip={
@@ -450,7 +450,7 @@ function Kontoauszug({ m, gew, onZeile }: { m: FinanzSeiteModell; gew: string | 
               </span>
               <span className="fin-qu">{ART_TEXT[z.art] ?? z.art}</span>
               <span className="fin-nm">{z.text}</span>
-              <span className="fin-bt bc-t"><Delta wert={z.betrag} suffix="C" schwelle={0.005} /></span>
+              <span className="fin-bt bc-t"><Delta wert={z.betrag} suffix="C" schwelle={0.05} /></span>
             </button>
           );
         })
@@ -566,13 +566,13 @@ function BudgetsAnsicht({
                 />
                 <Zeile l="= verfügbar" w={C(h.verfuegbar)} sum />
                 <Zeile l={`× Freigabe ${q0} %`} w={C(s.anteil * (h.verfuegbar + h.angezapft))} />
-                {h.angezapft > 0.004 ? <Zeile l="+ Rücklage angezapft" w={<Delta wert={s.anteil * h.angezapft} nk={2} suffix="C" schwelle={0.005} />} /> : null}
-                <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C × ${q0} %`} w={<Delta wert={s.anteil * h.verkaufserloese} nk={2} suffix="C" schwelle={0.005} />} />
-                {lo.aktiv ? <Zeile l={`+ Lockerung auf ${pzt} %`} w={<Delta wert={lo.mehrFrei} nk={2} suffix="C" schwelle={0.005} />} /> : null}
+                {h.angezapft > 0.004 ? <Zeile l="+ Rücklage angezapft" w={<Delta wert={s.anteil * h.angezapft} nk={1} suffix="C" schwelle={0.05} />} /> : null}
+                <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C × ${q0} %`} w={<Delta wert={s.anteil * h.verkaufserloese} nk={1} suffix="C" schwelle={0.05} />} />
+                {lo.aktiv ? <Zeile l={`+ Lockerung auf ${pzt} %`} w={<Delta wert={lo.mehrFrei} nk={1} suffix="C" schwelle={0.05} />} /> : null}
               </>
             ) : alle ? (
               <>
-                <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C`} w={<Delta wert={h.verkaufserloese} nk={2} suffix="C" schwelle={0.005} />} />
+                <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C`} w={<Delta wert={h.verkaufserloese} nk={1} suffix="C" schwelle={0.05} />} />
                 <Zeile l={`− Puffer ${Math.round(ALLES_PUFFER_ANTEIL * 100)} %`} w={`${MINUS}${zahl(ALLES_PUFFER_ANTEIL * (Math.max(0, h.anfangskasse) + h.verkaufserloese))} C`} />
               </>
             ) : (
@@ -581,13 +581,13 @@ function BudgetsAnsicht({
             {Math.abs(s.umschichten.aktuell) > 0.004 ? (
               <Zeile
                 l={s.umschichten.aktuell > 0 ? "− ins Gehalt umgeschichtet" : "+ aus dem Gehalt umgeschichtet"}
-                w={<Delta wert={-s.umschichten.aktuell} nk={2} suffix="C" schwelle={0.005} />}
+                w={<Delta wert={-s.umschichten.aktuell} nk={1} suffix="C" schwelle={0.05} />}
               />
             ) : null}
             {s.kaderpflicht.text ? (
               <Zeile
                 l={<span data-testid="fin-kaderpflicht">{s.kaderpflicht.text}</span>}
-                w={<Delta wert={s.kaderpflicht.zuschlagAbloese} nk={2} suffix="C" schwelle={0.005} />}
+                w={<Delta wert={s.kaderpflicht.zuschlagAbloese} nk={1} suffix="C" schwelle={0.05} />}
               />
             ) : null}
             <Zeile l="= Transferbudget" w={C(s.investition.gesamt)} sum />
@@ -641,7 +641,7 @@ function BudgetsAnsicht({
             {Math.abs(s.umschichten.aktuell) > 0.004 ? (
               <Zeile
                 l={s.umschichten.aktuell > 0 ? "+ aus dem Transfer umgeschichtet" : "− in den Transfer umgeschichtet"}
-                w={<Delta wert={s.umschichten.aktuell} nk={2} suffix="C" schwelle={0.005} />}
+                w={<Delta wert={s.umschichten.aktuell} nk={1} suffix="C" schwelle={0.05} />}
               />
             ) : null}
             <Zeile l={<>= Gehaltsbudget<small>{zahl(s.gehalt.gesamt / nGes)} C je Spieltag</small></>} w={C(s.gehalt.gesamt)} sum />
@@ -783,7 +783,7 @@ function BudgetsAnsicht({
             <Zeile l={<>Puffer, den der Vorstand sehen will<small>{Math.round((lo.puffer / Math.max(0.01, h.tragbaresGehalt)) * 100)} % des tragbaren Gehalts</small></>} w={C(lo.puffer)} />
             <Zeile
               l={<>{lo.aktiv ? "Mehr frei durch die Lockerung" : "Mehr frei, sobald die Schwelle erreicht ist"}<small>nie mehr als verkauft</small></>}
-              w={<Delta wert={lo.mehrFrei} nk={2} suffix="C" schwelle={0.005} />}
+              w={<Delta wert={lo.mehrFrei} nk={1} suffix="C" schwelle={0.05} />}
             />
             <Zeile l="Boden: die Kasse bleibt über" w={C(lo.boden)} />
           </div>
@@ -938,7 +938,7 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
                   <b>{c.label}</b>
                   <small>{c.kind}</small>
                 </span>
-                <strong className="bc-t"><Delta wert={c.rewardCash} nk={2} suffix="C" schwelle={0.005} /></strong>
+                <strong className="bc-t"><Delta wert={c.rewardCash} nk={1} suffix="C" schwelle={0.05} /></strong>
               </div>
             ))
           )}
@@ -1021,7 +1021,7 @@ function GuvAnsicht({ m, salaryFactorOutlook }: { m: FinanzSeiteModell; salaryFa
             {p.counted ? "" : " (nicht in der GuV)"}
           </span>
           <span className="fin-qu">{p.note ?? ""}</span>
-          <span className="fin-bt bc-t"><Delta wert={p.amount} suffix="C" schwelle={0.005} /></span>
+          <span className="fin-bt bc-t"><Delta wert={p.amount} suffix="C" schwelle={0.05} /></span>
         </div>
       ))}
       <div
@@ -1031,7 +1031,7 @@ function GuvAnsicht({ m, salaryFactorOutlook }: { m: FinanzSeiteModell; salaryFa
       >
         <span className="fin-nm">GuV der Saison</span>
         <span className="fin-qu">Einnahmen {C(f.totalIncome)} − Ausgaben {C(f.totalExpenses)}</span>
-        <span className="fin-bt bc-t"><Delta wert={f.guv} suffix="C" schwelle={0.005} /></span>
+        <span className="fin-bt bc-t"><Delta wert={f.guv} suffix="C" schwelle={0.05} /></span>
       </div>
       {apron ? (
         <div className="fin-hinweis" style={{ marginTop: 8 }}>
@@ -1111,7 +1111,7 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
         </div>
         <div data-bc-tip="Erwartetes Ergebnis am Saisonende: Ausgleich minus Abgabe, bei deinem heutigen Rang. Gebucht wird am Saisonende.">
           <small>{a.gebucht ? "Apron gebucht" : "Apron erwartet"}</small>
-          <strong className="bc-t"><Delta wert={a.nettoDelta} suffix="C" schwelle={0.005} /></strong>
+          <strong className="bc-t"><Delta wert={a.nettoDelta} suffix="C" schwelle={0.05} /></strong>
         </div>
       </div>
       <div className="fin-hinweis" style={{ marginTop: 10 }} data-testid="fin-apron-kostet-bringt">
@@ -1160,7 +1160,7 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
             <span className={`fin-bt bc-t bc-delta ${r.distanceLine1 > 0 ? "bc-minus" : "bc-plus"}`}>{zahl(r.distanceLine1, 1)}</span>
             <span className="fin-bt bc-t">{r.abgabe > 0 ? zahl(r.abgabe, 1) : "—"}</span>
             <span className="fin-bt bc-t">{r.ausgleich > 0 ? zahl(r.ausgleich, 1) : "—"}</span>
-            <span className="fin-bt bc-t"><Delta wert={r.nettoDelta} nk={1} suffix="C" schwelle={0.005} /></span>
+            <span className="fin-bt bc-t"><Delta wert={r.nettoDelta} nk={1} suffix="C" schwelle={0.05} /></span>
           </>
         );
         const klasse = `fin-tz${r.teamId === eigene ? " is-gew" : ""}`;
@@ -1233,7 +1233,7 @@ function KontextLage({ m }: { m: FinanzSeiteModell }) {
               <span>
                 <b>{p.label}</b>
               </span>
-              <strong className="bc-t"><Delta wert={p.betrag} suffix="C" schwelle={0.005} /></strong>
+              <strong className="bc-t"><Delta wert={p.betrag} suffix="C" schwelle={0.05} /></strong>
             </div>
           ))
         )}
@@ -1242,7 +1242,7 @@ function KontextLage({ m }: { m: FinanzSeiteModell }) {
             <b>Saldo</b>
             <small>Kasse danach {C(ende.kasse, 1)}</small>
           </span>
-          <strong className="bc-t"><Delta wert={ende.bewegung} suffix="C" schwelle={0.005} /></strong>
+          <strong className="bc-t"><Delta wert={ende.bewegung} suffix="C" schwelle={0.05} /></strong>
         </div>
       </div>
       <div className="fin-ab2">
@@ -1283,7 +1283,7 @@ function KontextQuelle({ m, gew }: { m: FinanzSeiteModell; gew: number }) {
       <div className="fin-rech" style={{ "--n": 3 } as CSSProperties}>
         <div className="is-su">
           <small>Bewegung</small>
-          <strong className="bc-t"><Delta wert={p.bewegung} nk={1} suffix="C" schwelle={0.005} /></strong>
+          <strong className="bc-t"><Delta wert={p.bewegung} nk={1} suffix="C" schwelle={0.05} /></strong>
         </div>
         <div>
           <small>Zeilen</small>
@@ -1311,7 +1311,7 @@ function KontextQuelle({ m, gew }: { m: FinanzSeiteModell; gew: number }) {
               <b>{z.text}</b>
               <small>{ART_TEXT[z.art] ?? z.art} · aus {ledgerText(z.quelle)}</small>
             </span>
-            <strong className="bc-t"><Delta wert={z.betrag} suffix="C" schwelle={0.005} /></strong>
+            <strong className="bc-t"><Delta wert={z.betrag} suffix="C" schwelle={0.05} /></strong>
           </div>
         ))}
         {(p.prognosePosten ?? []).map((z) => (
@@ -1320,7 +1320,7 @@ function KontextQuelle({ m, gew }: { m: FinanzSeiteModell; gew: number }) {
               <b>{z.label}</b>
               <small>Erwartung aus der GuV</small>
             </span>
-            <strong className="bc-t"><Delta wert={z.betrag} suffix="C" schwelle={0.005} /></strong>
+            <strong className="bc-t"><Delta wert={z.betrag} suffix="C" schwelle={0.05} /></strong>
           </div>
         ))}
       </div>
@@ -1508,7 +1508,7 @@ export default function FinanzenModern({
             <div className="fin-hr">
               <div className="fin-frist">
                 <em>{m.saisonendeGebucht ? "Saisonabrechnung gebucht" : "Noch zu buchen bis Saisonende"}</em>
-                <strong className="bc-t"><Delta wert={ende.bewegung} suffix="C" schwelle={0.005} /></strong>
+                <strong className="bc-t"><Delta wert={ende.bewegung} suffix="C" schwelle={0.05} /></strong>
               </div>
               <button type="button" className="fin-btn" onClick={() => setAnsicht("kontoauszug")}>
                 Kontoauszug <BcIcon name="rechts" />

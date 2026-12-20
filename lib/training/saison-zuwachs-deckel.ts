@@ -15,6 +15,8 @@ import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { entwicklungsParameterFuer } from "@/lib/training/entwicklung-neu";
+import { alterSaisonFuer, deckelNachAlterFuer } from "@/lib/training/entwicklung-alter-tag";
+import { ALTERSABBAU_BODEN } from "@/lib/training/entwicklung-alter";
 
 /**
  * Hoechstes Netto einer Saison, je Attribut und als Summe der zwoelf Attribute (Chris, 13.12.): 30 bei den Stempeln "neu", "neu2", "neu3".
@@ -23,8 +25,10 @@ import { entwicklungsParameterFuer } from "@/lib/training/entwicklung-neu";
 export const SAISON_ZUWACHS_MAX = 30;
 
 /** Der Saison-Deckel DIESER Saison (aus den Entwicklungsparametern des Stempels). */
-export function saisonZuwachsMaxFuer(gameState: GameState): number {
-  return entwicklungsParameterFuer(gameState).saisonZuwachsMax;
+export function saisonZuwachsMaxFuer(gameState: GameState, player?: Pick<Player, "id"> & Partial<Player>): number {
+  // "neu6": der Deckel haengt am Alter des Spielers (40 / 30 / 20); ohne Spieler oder Lebenslauf gilt der Wert der Liga.
+  const nachAlter = player ? deckelNachAlterFuer(gameState, player.id) : null;
+  return nachAlter ?? entwicklungsParameterFuer(gameState).saisonZuwachsMax;
 }
 
 type Werte = Partial<Record<PlayerGeneratorAttributeName, number>>;
@@ -91,7 +95,18 @@ export function saisonRestFuer(input: {
   const akku = player.seasonTrainingAccumulator;
   const gebuchterStart = akku && akku.seasonId === gameState.season?.id ? akku.startAttribute : undefined;
   const start = input.saisonStart ?? gebuchterStart ?? jetzt;
-  const parameter = entwicklungsParameterFuer(gameState);
+  const ligaParameter = entwicklungsParameterFuer(gameState);
+  // "neu6" (Alter): Saison-Deckel nach Alter, weiche Bremse bei 60 % davon; wer im Abbau steht, hat einen eigenen Boden (-35) und seine Minus-Bremse
+  // beginnt erst bei 60 % davon. Ohne Lebenslauf bleibt alles wie "neu5".
+  const alter = alterSaisonFuer(gameState, player as Player);
+  const parameter = alter
+    ? {
+        ...ligaParameter,
+        saisonZuwachsMax: alter.deckel,
+        saisonTaperStart: Math.round(alter.deckel * 0.6),
+        ...(alter.imAbbau ? { saisonMinusStart: Math.round(-ALTERSABBAU_BODEN * 0.6), saisonMinusMax: -ALTERSABBAU_BODEN } : {}),
+      }
+    : ligaParameter;
   const max = parameter.saisonZuwachsMax;
   const jeAttribut: Werte = {};
   let bisher = 0;

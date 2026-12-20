@@ -46,9 +46,9 @@ afterEach(() => {
 });
 
 describe("Entwicklung neu4 (Korridor, 13.12.)", () => {
-  it("Vorgabe ist neu5, Rueckweg ueber OLY_ENTWICKLUNG=neu4, neu3 und neu2", () => {
+  it("Vorgabe ist neu6, Rueckweg ueber OLY_ENTWICKLUNG=neu5, neu4, neu3 und neu2", () => {
     delete process.env.OLY_ENTWICKLUNG;
-    expect(entwicklungsRegelSchalter()).toBe("neu5");
+    expect(entwicklungsRegelSchalter()).toBe("neu6");
     process.env.OLY_ENTWICKLUNG = "neu4";
     expect(entwicklungsRegelSchalter()).toBe("neu4");
     process.env.OLY_ENTWICKLUNG = "neu3";

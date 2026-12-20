@@ -52,6 +52,7 @@ import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { getDatabase } from "@/lib/persistence/sqlite";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { basketballReboundFuer } from "@/lib/resolve/basketball-rebound";
 import { basketballFormatFuer, basketballRegelFuer } from "@/lib/resolve/basketball-regel";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -284,6 +285,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("persoenlichkeitsRegel", "persoenlichkeitsRegel", persoenlichkeitsRegelFuer(gs, md)),
     z("breakingFormat", "breakingFormat", breakingFormatFuer(gs, md)),
     z("basketballPuste", "basketballPuste", basketballPusteFuer(gs, md)),
+    z("basketballRebound", "basketballRebound", basketballReboundFuer(gs, md)),
     z("climbingFormat", "climbingFormat", climbingFormatFuer(gs, md)),
     z("trainingsWunsch", "trainingsWunsch", trainingsWunschFuer(gs, md)),
     z("saisonZuwachsDeckel", "saisonZuwachsDeckel", saisonZuwachsDeckelFuer(gs, md)),

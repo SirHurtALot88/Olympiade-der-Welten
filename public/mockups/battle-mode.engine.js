@@ -14777,6 +14777,8 @@
       // BASKETBALL-REGEL "DEFENSE" (28.11.): Antizipation der Help Defense -- zweites Rezept auf denselben Attributen
       // (inkl. Slot-/Form-Aufschlag), in der WeakMap statt am Spielerobjekt (Fingerabdruck).
       if(bbR)bbDef(spielerNeu).antiz=mische({a:attr},bbR.antiz);
+      // BASKETBALL-REBOUND "KRAFT" (19.12.): Power/Health-Anteil des Rebound-Mischwerts (WeakMap, kein Spielerfeld).
+      if(bbKraft)BB_REBOUND.set(spielerNeu,mische({a:attr},bbKraft.rezept));
       // HOCKEY-ROLLEN (28.11.): KOERPER (Primaerweg der Defensive) -- zweites Rezept auf denselben Attributen, WeakMap.
       if(hkR)hkDef(spielerNeu).koerper=mische({a:attr},hkR.koerper)+(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&SKILL_HEBUNG.skill==="KOERPER"?SKILL_HEBUNG.plus:0);
       // HOCKEY KUERZER (05.12.): die Eignung, an der die stetige Torwart-Basis abliest (`hkK.twEig`) -- dieselbe Eignung wie `eig`, aber aus den
@@ -16151,9 +16153,63 @@
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketball;
     return f==="defense"?false:BB_RANG.an;
   }
+  // ===================================================================================
+  // BASKETBALL-REBOUND "KRAFT" (19.12., Fehlerklasse F16, docs/design/fehlerklassen-19-12.md Abschnitt 6 Punkt 4). Chris:
+  // „Rebounds gehen an den Medic, unabhaengig von seiner Staerke" -- die Zweitchance (torment 20, intelligence 24, spirit 23,
+  // awareness 22, speed 9, stamina 2) kennt weder Kraft noch Koerper, ein kleiner kluger Spieler holte Bretter wie ein Riese.
+  // Nur im Rebound-Gerangel (Lotterie in stepBasketballLive und die Aufstellung am Freiwurf) zaehlt jetzt ein MISCHWERT statt
+  // der reinen Zweitchance: `1-kraft-groesse` Zweitchance, `kraft` aus Power und Health (70 zu 30: die Matrix gibt Basketball Power 7 und Health 0, darum fuehrt Power; derselbe Attributstand
+  // wie die Zweitchance, inkl. Slot-/Form-Aufschlag), `groesse` aus der Groesse 1-10 (Chris 19.12.: „mit kleinem Anteil", auf
+  // 0-100 gestreckt; ohne Groessenangabe zaehlt der Groessenanteil neutral).
+  // ZWEITCHANCE selbst bleibt unveraendert (Screener, Alley-Oop, Matrix, Slots). Kein neuer rr()-Aufruf, die Werte stehen in einer
+  // WeakMap (kein Feld am Spieler, Fingerabdruck). Rueckweg: Stempel `seasonState.basketballRebound` (lib/resolve/basketball-rebound.ts),
+  // Umschlag `formatByDisciplineId.basketballRebound` = "kraft"; fehlt das Feld, rechnet der Motor die reine Zweitchance (Sonden,
+  // alte Spielstaende). Messhebel `basketballKraft("aus"|obj|null)`.
+  // ===================================================================================
+  const BB_KRAFT_KONSTANTE={an:true, kraft:0.20, groesse:0.10, rezept:{power:70,health:30}};
+  let BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept}};
+  let BB_KRAFT_EXPLIZIT=false;
+  let bbKraft=null;
+  let BB_REBOUND=new WeakMap();
+  function bbKraftAn(){
+    if(BB_KRAFT_EXPLIZIT)return BB_KRAFT.an;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketballRebound;
+    return f==="kraft"&&BB_KRAFT.an;
+  }
+  // Mittel und Streuung der drei Teilwerte ueber alle Spieler DIESES Spiels, einmal je Spiel beim ersten Aufruf (Kalibrierung: die Rohwerte
+  // von Power/Health und Groesse streuen weiter als die Zweitchance -- ohne Angleichung haette der Anteil `kraft` die Zweitchance
+  // verdraengt; gemessen vor dem Angleichen: Kraft-Anteil 30 % gab rho(Rebounds, Zweitchance) 0,03). Anteile 20 % Kraft und 10 % Groesse sind
+  // ein kleiner Vergleich (35 Spiele, kein Saisonlauf), keine Abnahme: Einzelspiel-rho Wert/Eignung 0,771 -> 0,725 (Rauschen etwa 0,02).
+  let BB_REB_STAT=null;
+  function bbRebStat(){
+    if(BB_REB_STAT)return BB_REB_STAT;
+    const alle=[...FSTEAM[0],...FSTEAM[1]];
+    const teil=(f)=>{ const v=alle.map(f).filter(x=>x!=null&&isFinite(x)); const m=v.reduce((a,b)=>a+b,0)/Math.max(1,v.length);
+      return {m, sd:Math.max(1,Math.sqrt(v.reduce((a,b)=>a+(b-m)*(b-m),0)/Math.max(1,v.length)))}; };
+    BB_REB_STAT={zc:teil(u=>u.ZWEITCHANCE), k:teil(u=>BB_REBOUND.get(u)), g:teil(bbGroesse100)};
+    return BB_REB_STAT;
+  }
+  const bbGroesse100=(u)=>(u.groesse!=null&&isFinite(u.groesse))?(Math.max(1,Math.min(10,u.groesse))-1)/9*100:null;
+  // Der Wert, mit dem ein Spieler ins Rebound-Gerangel geht. Ohne die Regel (bbKraft null) exakt `u.ZWEITCHANCE`. Mit der Regel: die drei
+  // Teilwerte als Abstand vom Spielmittel in Streuungen, gemischt (Zweitchance 1-kraft-groesse, Kraft, Groesse), auf die Streuung der
+  // Zweitchance zurueckgerechnet -- die Steilheit der Lotterie (rebKappa) bleibt wie vorher, nur WER vorn liegt aendert sich.
+  // Ohne Groessenangabe zaehlt dort der Groessenanteil neutral (Abstand 0).
+  function bbRebWert(u){
+    if(!bbKraft)return u.ZWEITCHANCE;
+    const k=BB_REBOUND.get(u);
+    if(k==null)return u.ZWEITCHANCE;
+    const st=bbRebStat();
+    const g=bbGroesse100(u);
+    const wz=1-bbKraft.kraft-bbKraft.groesse;
+    const z=(u.ZWEITCHANCE-st.zc.m)/st.zc.sd, zk=(k-st.k.m)/st.k.sd, zg=g==null?0:(g-st.g.m)/st.g.sd;
+    const norm=Math.sqrt(wz*wz+bbKraft.kraft*bbKraft.kraft+bbKraft.groesse*bbKraft.groesse)||1;
+    return st.zc.m+st.zc.sd*(wz*z+bbKraft.kraft*zk+bbKraft.groesse*zg)/norm;
+  }
   function bbNeuesSpiel(){
     bbR=(feldspielDisc==="basketball"&&bbRegelAn())?BB_REGEL:null;
     bbRang=(bbR&&bbRangAn())?BB_RANG:null;
+    bbKraft=(feldspielDisc==="basketball"&&bbKraftAn())?BB_KRAFT:null;
+    BB_REBOUND=new WeakMap(); BB_REB_STAT=null;
     BB_ANGESPIELT=new WeakMap();
     BB_DEF=new WeakMap(); BB_EVT=new WeakMap();
     BB_TEAM={konterPkt:[0,0], nachToPkt:[0,0], toArt:[{},{}], letzterTo:[-99,-99], konter:[0,0]};
@@ -18077,6 +18133,18 @@
       return vorher;
     },
     basketballRangKonstante:()=>({...BB_RANG_KONSTANTE}),
+    // BASKETBALL-REBOUND "KRAFT" (19.12.) -- MESSHEBEL, Muster `basketballRang`: `basketballKraft("aus"|obj|null)`.
+    // "aus"/"alt" = reine Zweitchance im Rebound-Gerangel, Objekt = Regel an mit Ueberschreibung (flach; `kraft`, `groesse`, `rezept`),
+    // "an" = Regel mit den Spielkonstanten, null = Kader-Umschlag (`formatByDisciplineId.basketballRebound`). Liefert den vorherigen Stand.
+    basketballKraft:(r)=>{
+      const vorher={...BB_KRAFT,explizit:BB_KRAFT_EXPLIZIT};
+      BB_KRAFT_EXPLIZIT=r!=null;
+      if(r==="aus"||r==="alt")BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept},an:false};
+      else if(r&&typeof r==="object")BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept},...r};
+      else BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept}};
+      return vorher;
+    },
+    basketballKraftKonstante:()=>JSON.parse(JSON.stringify(BB_KRAFT_KONSTANTE)),
     // BASKETBALL-DREIER-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyModus`: `basketballFormat("dreier"|"standard"|obj|null)`.
     // "dreier" = der Dreier-Shootout fuer jedes Basketballspiel, "standard" = das Feldspiel, Objekt = Dreier-Shootout mit
     // Konstanten-Ueberschreibung (flach; `rezept`, `kanal`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den
@@ -21856,8 +21924,8 @@
     plaetze[schuetze.id]={x:geo.linieX+geo.zumFeld*14,y:H/2};
     // Beste Rebounder zuerst an die inneren Plaetze — dieselbe Groesse, die auch den
     // Rebound-Zweikampf entscheidet (ZWEITCHANCE, s. stepBasketballLive).
-    const angreifer=FSTEAM[schuetze.side].filter(u=>u!==schuetze).sort((a,b)=>b.ZWEITCHANCE-a.ZWEITCHANCE);
-    const verteidiger=[...FSTEAM[1-schuetze.side]].sort((a,b)=>b.ZWEITCHANCE-a.ZWEITCHANCE);
+    const angreifer=FSTEAM[schuetze.side].filter(u=>u!==schuetze).sort((a,b)=>bbRebWert(b)-bbRebWert(a));
+    const verteidiger=[...FSTEAM[1-schuetze.side]].sort((a,b)=>bbRebWert(b)-bbRebWert(a));
     // GASSENABSTAND (30.08., Anti-Stacking-Runde): die Anteile lagen bei 0,25/0,65/1,05,
     // also 0,40 x zonenTiefe = 30,1px auseinander — GENAU die Breite einer gezeichneten
     // Figur. Im Screenshot (scratchpad/freiwurf-nah.png) standen die drei Rebounder je
@@ -23990,7 +24058,7 @@
           const pusteGewicht=(k)=>k.pusteMax>0?pusteFaktor(k,FB().puste.zweikampfMin):1;
           const gewinner=gewichtetesLosNach(kandidaten,
             // BASKETBALL-REGEL "RANG" (07.12.): Exponent bbRang.rebKappa statt LOS_KAPPA; ohne die Regel unveraendert.
-            k=>losGewicht(k.ZWEITCHANCE,bbRang?bbRang.rebKappa:undefined)*(k.side===f.vonSeite?1:REB_BOXOUT)
+            k=>losGewicht(bbRebWert(k),bbRang?bbRang.rebKappa:undefined)*(k.side===f.vonSeite?1:REB_BOXOUT)
               *(ankunft?Math.exp(-(ankunft.get(k)||0)/PUCK_ANKUNFT_TAU):1)*pusteGewicht(k));
           gewinner.rebounds++;
           if(duellVerloren)for(const k of kandidaten)

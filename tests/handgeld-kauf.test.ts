@@ -74,7 +74,8 @@ describe("handgeld: echter Kaufweg", () => {
     for (const n of ENV) { if (gemerkt[n] === undefined) delete process.env[n]; else process.env[n] = gemerkt[n]; }
   });
 
-  it("Standard alt: die Vorschau kennt kein Handgeld", () => {
+  it("Rueckweg alt: die Vorschau kennt kein Handgeld", () => {
+    process.env.OLY_HANDGELD = "alt";
     const persistence = inMemory(fresh(), "hg-alt");
     const save = persistence.getSaveById("hg-alt")!;
     const runContext = createLocalTransfermarktRunContext({ save, persistence });

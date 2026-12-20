@@ -15,7 +15,10 @@
  *   "neu2"  Entwicklung mit Verteilung 10/20/40/20/10 (Chris, 23.11.): wie "neu", dazu eine Trainingsguete je Spieler (Passung der Intensitaet,
  *           Vorlieben, Wunsch, Fokus, Belastung) und Entfaltung je Saison, die die Gesamtwert-Aenderung (OVR) spreizt
  *           (docs/design/entwicklung-balance-22-11.md, Abschnitt "Verteilung 10/20/40/20/10")
- *   "neu5"  VORGABE seit 14.12.: wie "neu4", dazu kein negativer Schwung mehr und eine weiche Bremse nach unten (Saison-Netto ab -10 bremst Abbau und negative Leistung, bei -16 null;
+ *   "neu6"  VORGABE seit 20.12. (Alter A2, Konzept /mnt/project-files/alter/konzept.md): wie "neu5", dazu Entfaltung junger Talente (Zuwachs nach Typ, Alter und Luft zum
+ *           Potenzial, Saison-Deckel 40/30/20 nach Alter) und Altersabbau ab dem Abbaustart (Koerper zuerst, breit gestreut, steiler ab 33, Boden -35); braucht den
+ *           Lebenslauf (`alterRegel`), ohne ihn rechnet "neu6" wie "neu5". Rechenmodell: scripts/modell-entwicklung-neu6.ts, Regeln: lib/training/entwicklung-alter.ts.
+ *   "neu5"  Vorgabe 14.12. bis 20.12.: wie "neu4", dazu kein negativer Schwung mehr und eine weiche Bremse nach unten (Saison-Netto ab -10 bremst Abbau und negative Leistung, bei -16 null;
  *           Chris 14.12.: kaum jemand unter -15, schwache Spielleistung im Schnitt etwa -6,5); Messung: docs/design/entwicklung-balance-22-11.md Abschnitt 13.
  *   "neu4"  Vorgabe vom 13.12. bis 14.12. (Korridor): wie "neu3", dazu gebremste Spitze und Saison-Deckel 20 (Chris 13.12.: Liga-Schnitt -1..+1, Top-Spieler etwa +15,
  *           +30 ist verrueckt); Messung: docs/design/entwicklung-balance-22-11.md Abschnitt 12.
@@ -37,7 +40,8 @@
  * gebuchte Spieltage bleiben, der Wechsel gilt ab dem naechsten. Nur zwischen "neu2", "neu3" und "neu4".
  *
  * SCHALTER `OLY_ENTWICKLUNG` (nur Server, deploy/hetzner/docker-compose.yml):
- *   nicht gesetzt | "neu5" | "an"   neue Saisons bekommen "neu5" (Standard seit 14.12.); eine laufende Saison mit "neu2"/"neu3"/"neu4" ab dem naechsten Spieltag ebenfalls
+ *   nicht gesetzt | "neu6" | "an"   neue Saisons bekommen "neu6" (Standard seit 20.12.); eine laufende Saison bleibt, wie gestempelt (ab dem naechsten Saisonwechsel neu6)
+ *   "neu5"                          Rueckweg auf die Fassung vom 14.12. (ohne Alter); eine laufende "neu5"-Saison bleibt, neue Saisons bekommen "neu5"; "neu2"/"neu3"/"neu4"-Saisons ab dem naechsten Spieltag "neu5"
  *   "neu4"                          Rueckweg auf die Fassung vom 13.12. (nur Bremse nach oben); laufende "neu5"-Saison ab dem naechsten Spieltag wieder "neu4"
  *   "neu3"                          Rueckweg auf die Fassung vom 07.12. (Tempo 1,5, Deckel 30); laufende "neu4"-Saison ab dem naechsten Spieltag wieder "neu3"
  *   "neu2"                          Rueckweg auf die Fassung vom 23.11. (Tempo 3,9); laufende "neu3"/"neu4"-Saison ab dem naechsten Spieltag wieder "neu2"
@@ -49,7 +53,7 @@
  */
 import type { GameState, Player, SeasonState } from "@/lib/data/olyDataTypes";
 
-export type EntwicklungsRegelVersion = "alt" | "neu" | "neu2" | "neu3" | "neu4" | "neu5";
+export type EntwicklungsRegelVersion = "alt" | "neu" | "neu2" | "neu3" | "neu4" | "neu5" | "neu6";
 
 export type EntwicklungsRegelStempel = { seasonId: string; regel: EntwicklungsRegelVersion };
 
@@ -64,11 +68,13 @@ function leseSchalter(wert: string | undefined): EntwicklungsRegelVersion | null
   if (w === "neu3") return "neu3";
   // Rueckweg auf die Fassung vom 13.12. (Bremse nur nach oben, Minus ungebremst).
   if (w === "neu4") return "neu4";
+  // Rueckweg auf die Fassung vom 14.12. (ohne Alter, Entfaltung und Altersabbau).
+  if (w === "neu5") return "neu5";
   return ENTWICKLUNGS_REGEL_VORGABE;
 }
 
-/** Die aktuelle Fassung fuer neue Saisons (seit 14.12.: "neu5" = "neu4" plus weiche Bremse nach unten; "neu4" seit 13.12.: Spitze etwa +15, Saison-Deckel 20). */
-export const ENTWICKLUNGS_REGEL_VORGABE: EntwicklungsRegelVersion = "neu5";
+/** Die aktuelle Fassung fuer neue Saisons (seit 20.12.: "neu6" = "neu5" plus Alter; "neu5" seit 14.12.: weiche Bremse nach unten; "neu4" seit 13.12.: Spitze etwa +15, Saison-Deckel 20). */
+export const ENTWICKLUNGS_REGEL_VORGABE: EntwicklungsRegelVersion = "neu6";
 
 /**
  * Nur Server-Variable: der Stempel wird auf dem Server gesetzt, der Browser liest ihn aus dem Spielstand.
@@ -171,6 +177,7 @@ export function stempleEntwicklungsRegelNachLaden<T extends LadeQuelle>(gameStat
   if (!seasonId) return gameState;
   const stempel = gameState.seasonState.entwicklungsRegel;
   if (stempel?.seasonId === seasonId) {
+    // "neu6" ist die Vorgabe, gilt aber erst ab dem naechsten Saisonwechsel (Alter wirkt je Saison): eine laufende Saison wird nie auf "neu6" umgestempelt.
     if (stempel.regel === schalter || !UMSTEMPELBAR.has(stempel.regel) || !UMSTEMPELBAR.has(schalter)) return gameState;
     if (!saisonOhneGebuchteEntwicklung(gameState, seasonId) && !aktuellerSpieltagUnberuehrt(gameState, seasonId)) return gameState;
     return { ...gameState, seasonState: { ...gameState.seasonState, entwicklungsRegel: { seasonId, regel: schalter } } };
@@ -189,13 +196,13 @@ export function entwicklungsRegelFuer(gameState: EntwicklungsRegelQuelle): Entwi
 /** Kurzform fuer die Rechenwege: gilt in dieser Saison die neue Entwicklungsregel (je Spieltag, 60/40; "neu" und "neu2")? Ohne Spielstand: nein. */
 export function entwicklungNeuFuer(gameState: EntwicklungsRegelQuelle): boolean {
   const regel = entwicklungsRegelFuer(gameState);
-  return regel === "neu" || regel === "neu2" || regel === "neu3" || regel === "neu4" || regel === "neu5";
+  return regel === "neu" || regel === "neu2" || regel === "neu3" || regel === "neu4" || regel === "neu5" || regel === "neu6";
 }
 
 /** Gilt in dieser Saison die Verteilungs-Fassung (Chris, 23.11.: 10/20/40/20/10)? Bei Stempel "neu2", "neu3" und "neu4". */
 export function entwicklungVerteilungFuer(gameState: EntwicklungsRegelQuelle): boolean {
   const regel = entwicklungsRegelFuer(gameState);
-  return regel === "neu2" || regel === "neu3" || regel === "neu4" || regel === "neu5";
+  return regel === "neu2" || regel === "neu3" || regel === "neu4" || regel === "neu5" || regel === "neu6";
 }
 
 /** Nur "neu3" (Vorgabe vom 07.12. bis 13.12.): die Fassung mit dem kleineren Tempo. */
@@ -203,13 +210,19 @@ export function entwicklungTempoNeu3Fuer(gameState: EntwicklungsRegelQuelle): bo
   return entwicklungsRegelFuer(gameState) === "neu3";
 }
 
-/** "neu4" (seit 13.12.) und "neu5" (seit 14.12.): Tempo von "neu3", dazu gebremste Spitze und Saison-Deckel 20. */
+/** "neu4" (seit 13.12.), "neu5" (seit 14.12.) und "neu6": Tempo von "neu3", dazu gebremste Spitze und Saison-Deckel 20. */
 export function entwicklungKorridorNeu4Fuer(gameState: EntwicklungsRegelQuelle): boolean {
   const regel = entwicklungsRegelFuer(gameState);
-  return regel === "neu4" || regel === "neu5";
+  return regel === "neu4" || regel === "neu5" || regel === "neu6";
 }
 
-/** Nur "neu5" (Vorgabe seit 14.12.): wie "neu4", dazu eine weiche Bremse nach unten (Chris 14.12.: kaum jemand unter -15, Schwache im Schnitt -6,5). */
+/** "neu5" (seit 14.12.) und "neu6": wie "neu4", dazu eine weiche Bremse nach unten (Chris 14.12.: kaum jemand unter -15, Schwache im Schnitt -6,5). */
 export function entwicklungMinusBremseNeu5Fuer(gameState: EntwicklungsRegelQuelle): boolean {
-  return entwicklungsRegelFuer(gameState) === "neu5";
+  const regel = entwicklungsRegelFuer(gameState);
+  return regel === "neu5" || regel === "neu6";
+}
+
+/** Nur "neu6" (Vorgabe seit 20.12.): Alter wirkt (Entfaltung junger Talente, Altersabbau, Saison-Deckel nach Alter). Braucht zusaetzlich den Lebenslauf. */
+export function entwicklungAlterNeu6Fuer(gameState: EntwicklungsRegelQuelle): boolean {
+  return entwicklungsRegelFuer(gameState) === "neu6";
 }

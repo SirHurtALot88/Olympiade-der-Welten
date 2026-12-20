@@ -20,6 +20,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { PersistenceService } from "@/lib/persistence/types";
+import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 
 const DB = path.join(os.tmpdir(), `oly-liga-draft-startwahl-${process.pid}-${Date.now()}.sqlite`);
 const REGELN = { maxRunden: 2, maxPicksJeTeam: 2 };
@@ -148,9 +149,10 @@ describe("B, D, E: spielen, Vor zu meinem Pick, Draft-Vertrag 1 Saison", () => {
     const kiRoster = gs0.rosters.find((r) => r.teamId === kiPick.teamId && r.playerId === kiPick.playerId)!;
     expect(kiRoster.contractLength).toBe(1);
     expect(kiRoster.joinedSeasonId).toBe(gs0.season.id);
-    // Festkonditionen: auch die KI bucht genau das angezeigte Gehalt (`salaryDemand`), nicht die Verhandlungsforderung.
+    // Festkonditionen: auch die KI bucht genau das angezeigte Gehalt (`salaryDemand` mal Gehaltskurve, seit 19.12. Standard), nicht die Verhandlungsforderung.
     const kiSpieler = gs0.players.find((p) => p.id === kiPick.playerId)!;
-    expect(kiRoster.salary).toBeCloseTo(kiSpieler.salaryDemand ?? kiSpieler.displaySalary ?? -1, 2);
+    const kiAngezeigt = (kiSpieler.salaryDemand ?? kiSpieler.displaySalary ?? -1) * gehaltskurveFaktorFuer(gs0, kiSpieler);
+    expect(kiRoster.salary).toBeCloseTo(kiAngezeigt, 2);
 
     const sicht = ansicht.baueLigaDraftAnsicht({ gameState: gs0, saveId: s.saveId, betrachterTeamId: s.menschTeamId, vorschau: 0 })!;
     const playerId = sicht.mein!.vorschlag[0]!;
