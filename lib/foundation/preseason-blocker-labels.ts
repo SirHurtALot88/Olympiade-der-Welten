@@ -108,5 +108,5 @@ export function formatPreseasonBlockerLabel(reason: string): string {
       `[preseason-blocker] Code ohne deutsche Übersetzung: ${trimmed} — Eintrag in PRESEASON_BLOCKER_LABELS ergänzen.`,
     );
   }
-  return `${teamPrefix}Automatik-Blocker (noch ohne Übersetzung — bitte melden).`;
+  return `${teamPrefix}Die Automatik wartet noch auf eine offene Aufgabe.`;
 }

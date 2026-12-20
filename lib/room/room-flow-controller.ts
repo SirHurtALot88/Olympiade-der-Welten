@@ -88,7 +88,7 @@ export const ROOM_FLOW_STEPS: RoomFlowStepDefinition[] = [
   // Die Entwicklung läuft organisch am Saison-Ende; der Flow geht von Facilities
   // direkt zu "training". Der Step-Literal-Typ (online-room-model TeamWriteAction /
   // RoomFlowStepId) bleibt für Alt-Reads bestehen, wird aber nicht mehr erzeugt.
-  { stepId: "training", label: "Training prüfen", cta: "Weiter: Training prüfen", targetView: "trainingV2", aiAutoStep: true },
+  { stepId: "training", label: "Training prüfen", cta: "Weiter: Training prüfen", targetView: "training", aiAutoStep: true },
   { stepId: "finalize_transfers", label: "Transfers finalisieren", cta: "Transfers finalisieren", targetView: "cockpit", aiAutoStep: true },
   { stepId: "lineup", label: "Taktik setzen", cta: "Weiter: Taktik", targetView: "lineup", aiAutoStep: true },
   { stepId: "formcards", label: "Formkarten setzen", cta: "Weiter: Formkarten", targetView: "lineup", aiAutoStep: true },
