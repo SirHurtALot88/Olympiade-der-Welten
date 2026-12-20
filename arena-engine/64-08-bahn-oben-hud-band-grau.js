@@ -1,9 +1,14 @@
   // SEITENRAND BAHN (06.12., docs/design/bahn-seitenrand-06-12.md): die Spielerkarten der App liegen links/rechts ueber der Leinwand (Host: __arena.seitenRand).
   // Die Bahnflaeche beginnt darum nicht bei H*0.14, sondern unter der Kartenunterkante plus 16 (Platz fuer die Stationsetiketten bei oben-13; hoechstens H*0.34, damit genug Bahnhoehe bleibt).
   // Ohne Karten (0/0, Pod, Motor, Tests) bleibt es H*0.14. Reine Anzeige: bahnY() und die Bodenzeichner lesen dieselbe Zahl, kein rr(), kein Laeufer-Feld.
+  // SPURT-KOPFLUFT (20.12., Sichtung: der Laeufer der obersten Bahn stand mit Kopf und Namen unter den Spielerkarten, Kamera/Sturz
+  // schnitt ihn ab): mit Karten (u>0) rutscht die Bahnflaeche im Spurt um 22 px nach unten, so dass Figur und Etiketten der obersten
+  // Bahn unter der Kartenunterkante stehen. Nur Spurt, nur mit Karten (Pod/Motor/Tests bleiben bit-gleich), reine Anzeige.
+  const SPURT_KOPFLUFT=22;
   function bahnOben(){
     const norm=H*0.14, ul=SEITEN_RAND_L>0?SEITEN_UNTEN_L:0, ur=SEITEN_RAND_R>0?SEITEN_UNTEN_R:0, u=Math.max(ul,ur);
-    return u>0?Math.max(norm,Math.min(H*0.34,u+16)):norm;
+    const luft=(u>0&&disc==="spurt")?SPURT_KOPFLUFT:0;
+    return u>0?Math.max(norm,Math.min(H*0.34+luft,u+16+luft)):norm;
   }
   const bahnY=(b)=>{const oben=bahnOben(),unten=H*0.94;return oben+(unten-oben)*((b+0.5)/BAHNEN_N());};
 

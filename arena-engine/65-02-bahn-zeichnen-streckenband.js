@@ -66,6 +66,8 @@
     // gezeichnete Box der beiden breitesten Zeilen -- Name und die Platz-/Status-Zeile --
     // damit Schwebetexte weiter unten ihnen ausweichen, statt sie zu ueberdecken.
     const bahnLabelSchwebeBoxen=[];
+    // Klassenfarben der Rollen-Marke am Namen (Spurt): dieselben vier Gruppen wie KLASSENFARBE (20-03), Farben aus der Bahn-Palette.
+    const SPURT_KLASSENTON={rot:"#e0685f",gruen:"#6fe0a0",blau:"#78beff",gelb:"#e0c46a"};
     const zfSchnaufListe=[];     // Seitenansicht: Atemwolken werden nach ALLEN Figuren gezeichnet, damit keine Nachbarfigur sie ueberdeckt
     const zfZielListe=[];        // Seitenansicht: Etiketten der Eingelaufenen, nach allen Figuren mit Kollisionsvermeidung gezeichnet (zeichneZfZielEtiketten)
     zfEtik=[];
@@ -477,6 +479,19 @@
       if(!zfLabelAus&&!zfBlase&&!(u.fertig!=null&&BA().staffel&&hudErlebnisTraegtPod())&&!(zfSeiteAn&&u.fertig!=null)&&(!istHyroxHalle()||hyroxNamenIds.has(u.id))){
       ctx.strokeText(txt,x,nameY);ctx.fillStyle=bahnSeitenFarbe(u.seite);ctx.fillText(txt,x,nameY);
       bahnLabelSchwebeBoxen.push({x,y:nameY,halbBreite:ctx.measureText(txt).width/2+4});
+      // ROLLE IM FELD (20.12., Spurt): die Klasse des Spielers (Rogue, Tank, Sprinter ...) klein in Klassenfarbe rechts neben dem Namen,
+      // dieselbe Angabe wie in der Endtabelle. Nur Spurt, nur Laufende, reine Anzeige (liest nur den Kader-Eintrag zum Namen).
+      if(disc==="spurt"&&u.fertig==null&&!istHyroxHalle()){
+        const kl=(SPIELER_NACH_NAME[u.n]||{}).c;
+        if(kl){
+          const nb=ctx.measureText(txt).width;
+          setzeFont(ctx,"600 7.5px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.textAlign="left"; ctx.lineWidth=2.5;
+          const kt=kl.toUpperCase(), kx=x+nb/2+3;
+          ctx.strokeText(kt,kx,nameY); ctx.fillStyle=SPURT_KLASSENTON[KLASSENFARBE[kl]]||"#8795A9"; ctx.fillText(kt,kx,nameY);
+          bahnLabelSchwebeBoxen.push({x:kx+ctx.measureText(kt).width/2,y:nameY,halbBreite:ctx.measureText(kt).width/2+3});
+          ctx.textAlign="center"; ctx.lineWidth=3; setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
+        }
+      }
       }
       // Der Rennplan steht dabei, damit man die Aufstellung im Rennen wiedererkennt.
       //
@@ -493,6 +508,7 @@
         ctx.strokeText(pl+zus,x,y-40-bahnLabelDy);
         ctx.fillStyle=frisch?ANSAGE_FARBE:(u.leer?"#c0504a":(u.imSchatten?"#78beff":"#8795A9"));
         ctx.fillText(pl+zus,x,y-40-bahnLabelDy);
+        if(disc==="spurt")bahnLabelSchwebeBoxen.push({x,y:y-40-bahnLabelDy,halbBreite:ctx.measureText(pl+zus).width/2+4});   // Schwebetexte weichen auch der Plan-Zeile aus
         setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
       }
       // BURGPUNKTE AM LAEUFER (Takeshi): takeshiBurgpunkteZeichnen() (61-04).
@@ -748,21 +764,31 @@
                fy=p.y-22-((1-f.life)*14); }
       }
       const halbBreite=ctx.measureText(f.txt).width/2+BAHN_FLOAT_SICHERHEIT;
+      // MITTE DES TEXTES (20.12., Sichtung Spurt: "stolpert"/"getackelt" lagen ueber Namen und Plan): `fx` ist bei rechtsbuendigem Text
+      // der RECHTE Rand (bei der Ansage der linke), die Kollisionspruefung verglich ihn aber mit den Mitten der Etiketten. Im Spurt
+      // vergleicht sie jetzt die echte Mitte; ausserhalb des Spurts bleibt die alte Rechnung (Bild dort bit-gleich).
+      const spurtF=disc==="spurt";
+      const fm=spurtF?(f.ansage?fx+halbBreite-BAHN_FLOAT_SICHERHEIT:fx-halbBreite+BAHN_FLOAT_SICHERHEIT):fx;
       let versatz=0,frei=false;
       while(!frei){
         frei=true;
         for(const p of bahnFloatPositionen){
           if(Math.abs(fy-versatz*BAHN_FLOAT_ZEILENHOEHE-p.fy)<BAHN_FLOAT_DY_TOL
-            &&Math.abs(fx-p.x)<halbBreite+p.halbBreite){frei=false;break;}
+            &&Math.abs(fm-p.x)<halbBreite+p.halbBreite){frei=false;break;}
         }
         if(frei)for(const p of bahnLabelSchwebeBoxen){
           if(Math.abs(fy-versatz*BAHN_FLOAT_ZEILENHOEHE-p.y)<BAHN_FLOAT_DY_TOL
-            &&Math.abs(fx-p.x)<halbBreite+p.halbBreite){frei=false;break;}
+            &&Math.abs(fm-p.x)<halbBreite+p.halbBreite){frei=false;break;}
         }
         if(!frei)versatz++;
+        if(spurtF&&versatz>6)break;
       }
       fy-=versatz*BAHN_FLOAT_ZEILENHOEHE;
-      bahnFloatPositionen.push({x:fx,fy,halbBreite});
+      if(spurtF)fy=Math.max(fy,bahnOben()+6);   // nie in die Stationsetiketten ueber der obersten Bahn
+      bahnFloatPositionen.push({x:fm,fy,halbBreite});
+      if(spurtF&&(f.crit||SPURT_KAM_EREIGNIS.has(f.txt))){
+        ctx.lineWidth=2.5; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.8)"; ctx.strokeText(f.txt,fx,fy);   // Kontur wie die Namen: lesbar auf Bahn und Wasser
+      }
       ctx.fillText(f.txt,fx,fy);
       ctx.globalAlpha=1;
     }
