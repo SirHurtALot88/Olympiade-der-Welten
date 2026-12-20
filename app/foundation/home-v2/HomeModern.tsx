@@ -35,6 +35,8 @@ import "./home-modern.css";
 import { PassendText } from "@/components/foundation/PassendText";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import { siegRegelKurz } from "@/lib/resolve/drei-punkte";
+import { saisonAnzeige } from "@/lib/season/season-label";
 
 const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const de = (x: number, nk = 1) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: nk, maximumFractionDigits: nk }).format(x);
@@ -131,7 +133,7 @@ function BandKacheln({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | nu
 function Kopf({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) {
   const eigene = sd?.eigene ?? null;
   const kicker = [
-    p.seasonName,
+    saisonAnzeige(p.seasonName),
     sd ? (sd.saisonEnde ? `nach Spieltag ${sd.gesamtSpieltage} von ${sd.gesamtSpieltage}` : sd.spieltagKurz) : p.matchdayLabel,
     sd?.ligaName,
   ]
@@ -641,7 +643,7 @@ function Band({ sd }: { sd: StartseiteDaten }) {
     );
   }
   if (teile.length === 0) {
-    teile.push(<span key="start">{sd.ligaName} · {sd.zeilen.length} Teams · {sd.gesamtSpieltage} Spieltage · je Spieltag <b>2 Disziplinen</b> · Sieg 2, Remis 1, Niederlage 0</span>);
+    teile.push(<span key="start">{sd.ligaName} · {sd.zeilen.length} Teams · {sd.gesamtSpieltage} Spieltage · je Spieltag <b>2 Disziplinen</b> · {siegRegelKurz()}, Remis 1, Niederlage 0</span>);
   }
   return (
     <div className="hm-ticker" data-testid="hm-band">

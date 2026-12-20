@@ -27,9 +27,9 @@ const FORM_PLAN_INTENSITY_STAGES: Array<{
   short: string;
   hint: string;
 }> = [
-  { id: "conserve", label: "Schonen", short: "S", hint: "Schonen — weniger Score, deutlich weniger Fatigue." },
+  { id: "conserve", label: "Schonen", short: "S", hint: "Schonen — weniger Punkte, deutlich weniger Erschöpfung." },
   { id: "normal", label: "Normal", short: "N", hint: "Normal — Standard-Belastung." },
-  { id: "push", label: "Push", short: "P", hint: "Push — mehr Score, dafür die höchste Fatigue- und Strain-Last." },
+  { id: "push", label: "Vollgas", short: "V", hint: "Vollgas — mehr Punkte, dafür die höchste Erschöpfung und Belastung." },
 ];
 
 type FormBoardPickCell = {
@@ -356,7 +356,7 @@ export default function FormBoardPanel({
       </div>
       <p className="legacy-lineup-form-board-hint">
         Beide Slots sind optional. F1 ± · F2 nur positiv. {farbregelNeu ? "Farbmatch (Karte = Disziplin-Bereich): voller Wert für alle, dazu ein Zusatz für Spieler dieser Klassenfarbe." : "Farbmatch (Karte = Disziplin-Bereich) verdoppelt den Kartenwert."}
-        Negative bis Saisonende abwerfen — offene Negative kosten Strafpunkte.
+        {" "}Negative bis Saisonende abwerfen — offene Negative kosten Strafpunkte.
       </p>
       {/*
         Saison-Ressourcen-Cockpit: eine Zeile, drei Budgets — Formkarten, Captain,
@@ -402,13 +402,13 @@ export default function FormBoardPanel({
         </article>
         <article className="legacy-lineup-form-resource is-captain">
           <div className="legacy-lineup-form-resource-head">
-            <span>Captain</span>
+            <span>Kapitän</span>
             <strong>{captainSeasonRemaining} von {captainSeasonLimit} übrig</strong>
           </div>
           <div
             className="legacy-lineup-form-resource-meter"
             role="img"
-            aria-label={`${captainSeasonRemaining} von ${captainSeasonLimit} Captain-Einsätzen übrig`}
+            aria-label={`${captainSeasonRemaining} von ${captainSeasonLimit} Kapitän-Einsätzen übrig`}
           >
             <span style={{ width: `${Math.round((captainSeasonRemaining / Math.max(captainSeasonLimit, 1)) * 100)}%` }} />
           </div>
@@ -416,13 +416,13 @@ export default function FormBoardPanel({
             {captainSeasonUsedWithDraft}/{captainSeasonLimit} Saison verplant · heute noch {captainDraftRemaining} möglich
           </small>
           <p className="legacy-lineup-form-resource-note">
-            Captain wird am Spieltag in der Taktik gesetzt — keine Vorausplanung pro Spieltag.
+            Der Kapitän wird am Spieltag in der Taktik gesetzt — keine Vorausplanung pro Spieltag.
           </p>
         </article>
         <article className="legacy-lineup-form-resource is-intensity">
           <div className="legacy-lineup-form-resource-head">
-            <span>Push-Ziele</span>
-            <strong>{intensityPlanBudget.counts.push} Push geplant</strong>
+            <span>Vollgas-Ziele</span>
+            <strong>{intensityPlanBudget.counts.push} Vollgas geplant</strong>
           </div>
           <div
             className="legacy-lineup-form-resource-meter"
@@ -457,7 +457,7 @@ export default function FormBoardPanel({
             ))}
           </div>
           <p className="legacy-lineup-form-resource-note">
-            Push kostet Fatigue und Strain — grob vorplanen, wo es sich lohnt. Am Spieltag selbst bleibt die
+            Vollgas kostet Erschöpfung und Belastung — grob vorplanen, wo es sich lohnt. Am Spieltag selbst bleibt die
             Taktik die letzte Instanz.
           </p>
         </article>
@@ -489,7 +489,8 @@ export default function FormBoardPanel({
                   },
                   {
                     key: "final",
-                    label: "Final",
+                    // Summe des ganzen Spieltags (beide Disziplinen), nicht der Wert dieser Disziplin (Sichtung 20.12.).
+                    label: "Spieltag gesamt",
                     value: formatNullableScore(draftIntensityPreview.finalScore),
                     tone: "positive",
                   },
@@ -705,7 +706,7 @@ export default function FormBoardPanel({
                             },
                             {
                               key: "impact",
-                              label: "Impact",
+                              label: "Wirkung",
                               value: planImpact,
                               tone: hasPlannedCards ? "positive" : "neutral",
                             },
@@ -815,7 +816,7 @@ export default function FormBoardPanel({
                           <div
                             className="legacy-lineup-form-board-cell-intensity"
                             role="group"
-                            aria-label={`Push-Ziel ${entry.matchdayLabel} ${disciplineSide.toUpperCase()}`}
+                            aria-label={`Vollgas-Ziel ${entry.matchdayLabel} ${disciplineSide.toUpperCase()}`}
                           >
                             {FORM_PLAN_INTENSITY_STAGES.map((stage) => {
                               const isActive = plannedIntensity === stage.id;

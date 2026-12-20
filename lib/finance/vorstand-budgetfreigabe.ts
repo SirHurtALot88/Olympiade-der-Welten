@@ -255,6 +255,8 @@ export type VorstandHerleitung = {
   tragbaresGehalt: number;
   /** Gehaltsbudget vor Umschichten. */
   gehaltsbudgetVorUmschichten: number;
+  /** Einmaliges Sonderbudget aus dem Vorstandsgespraech (C je Saison), 0 wenn keines. */
+  gehaltSonder: number;
 };
 
 export type VorstandUmschichten = {
@@ -824,6 +826,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       zielgehalt: r2(zielgehalt),
       tragbaresGehalt: r2(basis),
       gehaltsbudgetVorUmschichten: r2(gehaltBudget0),
+      gehaltSonder: r2(sonderGehalt),
     },
     umschichten: {
       aktuell: r2(umschicht),

@@ -63,8 +63,11 @@ import {
   type LigaAnsicht,
 } from "@/lib/season/saisonstand-modern-logik";
 import type { SpieltagsPaarung } from "@/lib/foundation/season-matchday-fixtures-overview";
+import { besteFuerTeams } from "@/lib/season/saisonstand-disziplin-beste";
 import "./saisonstand-modern.css";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
+import { siegRegelKurz } from "@/lib/resolve/drei-punkte";
+import { saisonAnzeige } from "@/lib/season/season-label";
 
 type Zeile = SeasonV2StandingsRow;
 type Ansicht = "tabelle" | "matrix" | "verlauf" | "bestenliste";
@@ -153,6 +156,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     teamStrengthRankByTeamId,
     teamStrengthValueByTeamId,
     topPlayers,
+    playerRows,
     disciplineLeaders,
     spieltage,
     verlauf,
@@ -505,13 +509,13 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     });
     return [
       { key: "rang", kopf: "#", breite: "46px", ...sk("rank", "asc"), render: rangZelle },
-      ...(phone ? [] : [{ key: "bew", kopf: "±", breite: "40px", ...sk("bew"), render: bewegungZelle } as BcTableColumn<Zeile>]),
+      ...(phone ? [] : [{ key: "bew", kopf: <span data-bc-tip="Platzveränderung seit dem letzten Spieltag">±</span>, breite: "40px", ...sk("bew"), render: bewegungZelle } as BcTableColumn<Zeile>]),
       { key: "team", kopf: "Team", breite: "minmax(0,1fr)", ...sk("team", "asc"), render: teamZelle },
       { key: "sun", kopf: BILANZ_KOPF, breite: phone ? "72px" : "84px", rechts: true, ...sk("sun"), render: bilanzZelle },
-      ...(hatVerhaeltnis && !phone ? [{ key: "verh", kopf: "Verh.", breite: "52px", rechts: true, ...sk("verh"), render: (z: Zeile) => <span className="bc-t">{z.verhaeltnis == null ? "–" : <Delta wert={z.verhaeltnis} nk={1} />}</span> } as BcTableColumn<Zeile>] : []),
+      ...(hatVerhaeltnis && !phone ? [{ key: "verh", kopf: <span data-bc-tip="Verhältnis: wie deutlich die Duelle der Saison gewonnen oder verloren wurden (nur bei Disziplinen, die nach Verhältnis werten)">Verh.</span>, breite: "52px", rechts: true, ...sk("verh"), render: (z: Zeile) => <span className="bc-t">{z.verhaeltnis == null ? "–" : <Delta wert={z.verhaeltnis} nk={1} />}</span> } as BcTableColumn<Zeile>] : []),
       ...(hatSeitenstand && !phone
         ? [{
-            key: "erg", kopf: "Σ Erg.", breite: "64px", rechts: true, ...sk("erg"),
+            key: "erg", kopf: <span data-bc-tip="Summe der Disziplin-Ergebnisse: erzielt gegen kassiert">Σ Erg.</span>, breite: "64px", rechts: true, ...sk("erg"),
             render: (z: Zeile) => (
               <span className="bc-t" title={z.erzielt != null && z.kassiert != null ? `Summe aller Disziplin-Ergebnisse: ${zahl(z.erzielt)} erzielt, ${zahl(z.kassiert)} kassiert (Diff ${zahl(z.erzielt - z.kassiert)})` : undefined}>
                 {z.erzielt == null || z.kassiert == null ? "–" : `${zahl(z.erzielt)}:${zahl(z.kassiert)}`}
@@ -520,13 +524,13 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           } as BcTableColumn<Zeile>]
         : []),
       ...(formSinnvoll ? [{ key: "form", kopf: "Form", breite: phone ? "76px" : "100px", ...sk("form"), render: formZelle } as BcTableColumn<Zeile>] : []),
-      ...(hatFormPunkte && !phone ? [{ key: "formpkt", kopf: "Formpkt.", breite: "76px", rechts: true, ...sk("formRest"), render: formPunkteZelle } as BcTableColumn<Zeile>] : []),
-      ...(hatVerletzungen && !phone ? [{ key: "verl", kopf: "Verl.", breite: "46px", rechts: true, ...sk("injuries"), render: verletzungenZelle } as BcTableColumn<Zeile>] : []),
+      ...(hatFormPunkte && !phone ? [{ key: "formpkt", kopf: <span data-bc-tip="Punkte aus Formkarten">Formpkt.</span>, breite: "76px", rechts: true, ...sk("formRest"), render: formPunkteZelle } as BcTableColumn<Zeile>] : []),
+      ...(hatVerletzungen && !phone ? [{ key: "verl", kopf: <span data-bc-tip="Verletzte Spieler im Kader">Verl.</span>, breite: "46px", rechts: true, ...sk("injuries"), render: verletzungenZelle } as BcTableColumn<Zeile>] : []),
       ...(hatSparkline && !phone ? [{ key: "verlauf", kopf: "Verlauf", breite: "92px", rechts: true, render: verlaufZelle } as BcTableColumn<Zeile>] : []),
       ...(phone ? [] : (["pow", "spe", "men", "soc"] as const).map(bereich)),
-      ...(hatGegner && !phone ? [{ key: "naech", kopf: "Nä.", breite: "40px", render: gegnerZelle } as BcTableColumn<Zeile>] : []),
-      ...(hatWertung && !phone ? [{ key: "abst", kopf: "Abst.", breite: "50px", rechts: true, ...sk("abst"), render: abstandZelle } as BcTableColumn<Zeile>] : []),
-      { key: "pkt", kopf: "Pkt", breite: "52px", rechts: true, ...sk("points"), render: (z) => <strong className="ssm-pkt bc-t">{zahl(z.points)}</strong> },
+      ...(hatGegner && !phone ? [{ key: "naech", kopf: <span data-bc-tip="Nächster Gegner">Nä.</span>, breite: "40px", render: gegnerZelle } as BcTableColumn<Zeile>] : []),
+      ...(hatWertung && !phone ? [{ key: "abst", kopf: <span data-bc-tip="Abstand zum Tabellenführer in Punkten">Abst.</span>, breite: "50px", rechts: true, ...sk("abst"), render: abstandZelle } as BcTableColumn<Zeile>] : []),
+      { key: "pkt", kopf: <span data-bc-tip="Tabellenpunkte der Saison">Pkt</span>, breite: "52px", rechts: true, ...sk("points"), render: (z) => <strong className="ssm-pkt bc-t">{zahl(z.points)}</strong> },
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phone, hatWertung, hatVerhaeltnis, hatSeitenstand, hatVerletzungen, formSinnvoll, hatFormPunkte, formPunkteVon, teamBilanzByTeamId, sort, aktiveLiga, isSeasonEnded, rivalTeamIds, formVon, bereichsRaenge, hatSparkline, hatGegner, linienJeTeam, gegnerVon, standingsRows, nachLiga, bereichWert]);
@@ -567,7 +571,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     <BcPanel
       className="ssm-tafel"
       titel={<HausZahl text={aktiveLiga === "gesamt" && hatLiga ? `Gesamt · Platz 1 bis ${ligaGroesse * 2}` : aktiveLiga === "liga2" ? "Liga 2 · Tabelle" : hatLiga ? "Liga 1 · Tabelle" : "Tabelle"} />}
-      kopfInhalt={<span className="ssm-pan-sub">{selectedSeasonLabel}</span>}
+      kopfInhalt={<span className="ssm-pan-sub">{saisonAnzeige(selectedSeasonLabel)}</span>}
       aktionen={
         <BcSeg
           ariaLabel="Spaltensatz"
@@ -727,7 +731,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       <div className="ssm-matrix-legende" aria-hidden>
         {duellMatrix && matrixModus === "punkte" ? (
           <>
-            <span>Duellpunkte · Sieg 2 · Remis 1 · Niederlage 0{staffelInMatrix > 0 ? ` · Staffel mit der ganzen Liga ${staffelLeiterSpanne(staffelInMatrix) ?? ""} nach Platz`.replace("  ", " ") : ""} — Anteil der möglichen</span>
+            <span>Duellpunkte · {siegRegelKurz()} · Remis 1 · Niederlage 0{staffelInMatrix > 0 ? ` · Staffel mit der ganzen Liga ${staffelLeiterSpanne(staffelInMatrix) ?? ""} nach Platz`.replace("  ", " ") : ""} — Anteil der möglichen</span>
             <i className="ssm-stufe-4">alle</i><i className="ssm-stufe-3">mehr als die Hälfte</i><i className="ssm-stufe-2">Hälfte</i><i className="ssm-stufe-1">weniger</i><i className="ssm-stufe-0">keine</i>
           </>
         ) : (
@@ -885,14 +889,24 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const teamKurz = (id: string) => standingsRows.find((z) => z.teamId === id);
   /* ------------------------------ Bestenliste ------------------------------ */
   const teamCode = (id: string) => standingsRows.find((z) => z.teamId === id)?.teamCode ?? "";
+  // Die Bestenliste folgt dem Liga-Umschalter: nur Spieler der angezeigten Liga (Gesamt/ohne Liga: alle), Ränge je Liga neu gezählt.
+  const bestenTeamIds = useMemo(() => (hatLiga && aktiveLiga !== "gesamt" ? new Set(zeilenFuer(aktiveLiga).map((z) => z.teamId)) : null), [hatLiga, aktiveLiga, zeilenFuer]);
+  const bestenLigaText = hatLiga && aktiveLiga !== "gesamt" ? ` · ${aktiveLiga === "liga2" ? "Liga 2" : "Liga 1"}` : "";
+  const bestenMatchwinner = useMemo(() => (matchwinner ?? []).filter((m) => !bestenTeamIds || bestenTeamIds.has(m.teamId)).slice(0, 12), [matchwinner, bestenTeamIds]);
+  const bestenDisziplinen = useMemo(() => besteFuerTeams(disciplineLeaders, bestenTeamIds).slice(0, 8), [disciplineLeaders, bestenTeamIds]);
+  const bestenSpieler = useMemo(() => {
+    const quelle = playerRows && playerRows.length > 0 ? playerRows : topPlayers;
+    const gefiltert = quelle.filter((p) => !bestenTeamIds || (p.teamId != null && bestenTeamIds.has(p.teamId))).slice(0, 10);
+    return gefiltert.map((p, i) => ({ ...p, rangAnzeige: bestenTeamIds ? i + 1 : p.rank }));
+  }, [playerRows, topPlayers, bestenTeamIds]);
   const bestenliste = (
     <div className="ssm-best" data-testid="ssm-bestenliste">
-      <BcPanel className="ssm-tafel" titel="Matchwinner" kopfInhalt={<span className="ssm-pan-sub">Teambester in einem gewonnenen Einsatz</span>}>
-        {!matchwinner || matchwinner.length === 0 ? (
-          <div className="ssm-leer">Noch keine Matchwinner — sie entstehen mit dem ersten gewerteten Einsatz.</div>
+      <BcPanel className="ssm-tafel" titel="Matchwinner" kopfInhalt={<span className="ssm-pan-sub">Teambester in einem gewonnenen Einsatz{bestenLigaText}</span>}>
+        {bestenMatchwinner.length === 0 ? (
+          <div className="ssm-leer">Noch keine Matchwinner{bestenLigaText ? " in dieser Liga" : ""} — sie entstehen mit dem ersten gewerteten Einsatz.</div>
         ) : (
           <ol className="ssm-liste">
-            {matchwinner.map((m, i) => (
+            {bestenMatchwinner.map((m, i) => (
               <li key={m.playerId}>
                 <button type="button" onClick={() => onOpenPlayer(m.playerId)}>
                   <span className="ssm-liste__rang bc-t">{i + 1}</span>
@@ -906,12 +920,12 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           </ol>
         )}
       </BcPanel>
-      <BcPanel className="ssm-tafel" titel="Disziplin-Beste" kopfInhalt={<span className="ssm-pan-sub">höchster Beitrag je Disziplin</span>}>
-        {disciplineLeaders.length === 0 ? (
-          <div className="ssm-leer">Für diese Saison liegen keine Einsatz-Daten vor.</div>
+      <BcPanel className="ssm-tafel" titel="Disziplin-Beste" kopfInhalt={<span className="ssm-pan-sub">höchster Beitrag je Disziplin{bestenLigaText}</span>}>
+        {bestenDisziplinen.length === 0 ? (
+          <div className="ssm-leer">{isArchived ? "Für diese Saison liegen keine Einsatz-Daten vor." : `Noch keine Einsatz-Daten${bestenLigaText ? " in dieser Liga" : ""} — sie entstehen mit dem ersten gewerteten Einsatz.`}</div>
         ) : (
           <ol className="ssm-liste">
-            {disciplineLeaders.map((l) => (
+            {bestenDisziplinen.map((l) => (
               <li key={l.disciplineId}>
                 <button type="button" onClick={() => onOpenPlayer(l.playerId)}>
                   <span className="ssm-liste__rang">{l.disciplineName}</span>
@@ -924,13 +938,13 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           </ol>
         )}
       </BcPanel>
-      {topPlayers.length > 0 ? (
-        <BcPanel className="ssm-tafel" titel="Spieler nach PPs">
+      {bestenSpieler.length > 0 ? (
+        <BcPanel className="ssm-tafel" titel="Spieler nach PPs" kopfInhalt={bestenLigaText ? <span className="ssm-pan-sub">{bestenLigaText.replace(" · ", "")}</span> : undefined}>
           <ol className="ssm-liste">
-            {topPlayers.slice(0, 10).map((p) => (
+            {bestenSpieler.map((p) => (
               <li key={p.playerId}>
                 <button type="button" onClick={() => onOpenPlayer(p.playerId)}>
-                  <span className="ssm-liste__rang bc-t">{p.rank}</span>
+                  <span className="ssm-liste__rang bc-t">{p.rangAnzeige}</span>
                   <Portrait url={p.portraitUrl} name={p.name} />
                   <span className="ssm-liste__name">{p.name}<em>{p.teamCode ?? ""}</em></span>
                   <strong className="bc-t">{zahl(p.pps)}</strong>

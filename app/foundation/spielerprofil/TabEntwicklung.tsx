@@ -11,6 +11,7 @@ import { ACHSEN, ATTRIBUT_LABEL, achseVonAttribut } from "@/lib/foundation/spiel
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { NebelBand, Tafel, achseKlasse, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
+import { saisonAnzeige } from "@/lib/season/season-label";
 
 export type TrainingSteuerung = {
   row: TrainingPlayerRowView | null;
@@ -206,7 +207,7 @@ export function TabEntwicklung({
             {verletzungen.map((zeile) => (
               <div key={zeile.eventId} className="spr-zeile">
                 <span>
-                  {zeile.seasonName ?? zeile.seasonId} · {zeile.matchdayLabel ?? zeile.matchdayId}
+                  {saisonAnzeige(zeile.seasonName ?? zeile.seasonId)} · {zeile.matchdayLabel ?? zeile.matchdayId}
                   <small>{zeile.disciplines.map((disziplin) => disziplin.name).join(", ") || "ohne Einsatz"}</small>
                 </span>
                 <strong className="spr-t">{zeile.matchdaysMissed} Spieltag{zeile.matchdaysMissed === 1 ? "" : "e"}</strong>

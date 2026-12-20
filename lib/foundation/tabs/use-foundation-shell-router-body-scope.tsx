@@ -358,12 +358,14 @@ import {
 import { useFoundationKeyboardNavigation } from "@/lib/foundation/use-foundation-keyboard-navigation";
 import { buildFoundationActivities } from "@/lib/foundation/foundation-activity-registry";
 import type { FoundationStateContextValue } from "@/lib/foundation/foundation-state-context";
+import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import { resolveDisciplinePointsLedgerView } from "@/lib/foundation/discipline-points-source";
 import { buildSeasonStandingsTopPlayersByTeam } from "@/lib/foundation/season-standings-top-players";
 import { buildSeasonFormCardBonusByTeamId } from "@/lib/foundation/season-form-card-bonus";
 import { summiereSaisonSeitenstand, summiereSaisonVerhaeltnisProBereich } from "@/lib/standings/standings-verhaeltnis";
 import { summiereSaisonBilanz } from "@/lib/standings/standings-bilanz";
 import { baueMatchwinnerListe } from "@/lib/season/saisonstand-matchwinner";
+import { besteJeDisziplinUndLiga, kandidatenLaufendeSaison, type DisziplinBesterEintrag } from "@/lib/season/saisonstand-disziplin-beste";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
 import { buildSaisonstandHoverKader } from "@/lib/foundation/saisonstand-team-hover";
 import { computeTeamBuildingUpkeepRows, computeTeamBuildingCost } from "@/lib/foundation/tabs/use-season-v2-panel-model";
@@ -11859,7 +11861,8 @@ export function useFoundationShellRouterBodyScope({
   }, [activeSaveId, gameState, resolveMatchdayRankDelta, seasonStandRows, seasonV2Verlauf, selectedTeam, shouldBuildHomeV2Overview]);
   const seasonV2Matchwinner = useMemo(() => {
     if (isViewingArchivedSeason) return null;
-    return baueMatchwinnerListe(gameState, seasonOverviewSeasonId).map((eintrag) => {
+    // Ligafilter der Bestenliste: genug Einträge für beide Ligen holen, die Ansicht kürzt je Liga auf 12.
+    return baueMatchwinnerListe(gameState, seasonOverviewSeasonId, 80).map((eintrag) => {
       const player = gameState.players.find((p) => p.id === eintrag.playerId);
       return { ...eintrag, portraitUrl: player ? getPlayerPortraitModel(player).src : null };
     });
@@ -12047,28 +12050,35 @@ export function useFoundationShellRouterBodyScope({
         .sort((left, right) => (right.boardPressure ?? 0) - (left.boardPressure ?? 0) || left.teamName.localeCompare(right.teamName, "de")),
     [gameState, seasonHistorySnapshots, teamObjectiveOverview.boardConfidence],
   );
-  const seasonV2DisciplineLeaders = useMemo(
-    () =>
-      archivedSeasonDisciplineLeaderboards
-        .map((discipline) => {
-          const leader = discipline.players[0] ?? null;
-          if (!leader) {
-            return null;
-          }
-          return {
+  // DISZIPLIN-BESTE mit Liga-Filter: je Disziplin der Beste insgesamt UND der Beste jeder Liga (die Ansicht wählt je Liga aus).
+  // Archivierte Saison: aus den Bestenlisten des Saison-Abbilds; laufende Saison: aus den PP je Disziplin und den gewerteten Einsätzen.
+  const seasonV2DisciplineLeaders = useMemo(() => {
+    const ligaVon = ligaVonAusSpielstand(gameState);
+    const teamIdVonCode = new Map(gameState.teams.map((team) => [team.shortCode, team.teamId] as const));
+    const kandidaten: DisziplinBesterEintrag[] = isViewingArchivedSeason
+      ? archivedSeasonDisciplineLeaderboards.flatMap((discipline) =>
+          discipline.players.map((player) => ({
             disciplineId: discipline.disciplineId,
             disciplineName: discipline.disciplineName,
-            playerId: leader.playerId,
-            playerName: leader.playerName,
-            teamCode: leader.teamCode ?? null,
-            appearances: leader.appearances,
-            totalContribution: leader.totalContribution ?? null,
-          };
-        })
-        .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
-        .slice(0, 6),
-    [archivedSeasonDisciplineLeaderboards],
-  );
+            playerId: player.playerId,
+            playerName: player.playerName,
+            teamId: player.teamCode ? teamIdVonCode.get(player.teamCode) ?? null : null,
+            teamCode: player.teamCode ?? null,
+            appearances: player.appearances,
+            totalContribution: player.totalContribution ?? null,
+          })),
+        )
+      : kandidatenLaufendeSaison(
+          gameState,
+          seasonOverviewSeasonId,
+          new Map(
+            [...(resolveDisciplinePointsLedgerView({ playerDirectorySlice, seasonPointsLedger })?.playerSummariesByPlayerId ?? [])].map(
+              ([playerId, summary]) => [playerId, summary.pointsByDiscipline ?? {}] as const,
+            ),
+          ),
+        );
+    return besteJeDisziplinUndLiga(kandidaten, ligaVon);
+  }, [archivedSeasonDisciplineLeaderboards, gameState, isViewingArchivedSeason, playerDirectorySlice, seasonOverviewSeasonId, seasonPointsLedger]);
 
   const seasonTopPlayerRankClassMaps = useMemo(
     () => ({

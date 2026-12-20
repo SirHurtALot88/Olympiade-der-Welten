@@ -534,7 +534,7 @@ function orderLegacyLineupColumns(columns: LegacyLineupTableColumn[], columnOrde
 
 function formatIntensityStageLabel(value: MatchdayIntensityStage) {
   if (value === "conserve") return "Schonen";
-  if (value === "push") return "Push";
+  if (value === "push") return "Vollgas";
   return "Normal";
 }
 
@@ -860,7 +860,7 @@ function formatFormPlanImpact(
 ) {
   const impact = getFormCardEffectiveValue(primary, disciplineColor, regeln) + getFormCardEffectiveValue(secondary, disciplineColor, regeln);
   const zusatz = kartenEffekt(primary, disciplineColor, regeln).traegerZusatz + kartenEffekt(secondary, disciplineColor, regeln).traegerZusatz;
-  const zusatzText = Math.abs(zusatz) >= 0.05 ? ` (+${formatScore(zusatz)} Farbträger)` : "";
+  const zusatzText = Math.abs(zusatz) >= 0.05 ? ` (${zusatz > 0 ? "+" : ""}${formatScore(zusatz)} Farbträger)` : "";
   if (Math.abs(impact) < 0.05) return `±0${zusatzText}`;
   return `${impact > 0 ? "+" : ""}${formatScore(impact)}${zusatzText}`;
 }
@@ -2998,7 +2998,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         ? "alle Slots"
         : "Slot wählen";
     const formatIntensityLabel = (value: MatchdayIntensityStage) =>
-      value === "conserve" ? "Schonen" : value === "push" ? "Push" : "Normal";
+      value === "conserve" ? "Schonen" : value === "push" ? "Vollgas" : "Normal";
     const tacticLabel = `D1 ${formatIntensityLabel(getDisciplineIntensity("d1"))} · D2 ${formatIntensityLabel(getDisciplineIntensity("d2"))}`;
     return [
       {

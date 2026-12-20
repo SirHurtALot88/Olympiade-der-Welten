@@ -50,6 +50,11 @@ export const SIEG_PUNKTE_GROSS = 3;
 /** Ab so vielen Slots zaehlt eine Disziplin als "gross" (5 und 6; mehr als 6 gibt es nicht). */
 export const GROSSE_DISZIPLIN_AB_SLOTS = 5;
 
+/** Kurztext der Siegregel fuer Legenden und Hover, aus den Konstanten: "Sieg 2 (3 bei 5er/6er)". Reine Anzeige, keine Buchung. */
+export function siegRegelKurz(): string {
+  return `Sieg ${SIEG_PUNKTE_NORMAL} (${SIEG_PUNKTE_GROSS} bei 5er/6er)`;
+}
+
 /** Ist ein Auftritt mit dieser Slot-Zahl eine "grosse" Disziplin (5 oder 6 Slots)? Unabhaengig von der Regel (fuer die gruene Markierung). */
 export function istGrosseDisziplin(slots: number | null | undefined): boolean {
   return typeof slots === "number" && Number.isFinite(slots) && slots >= GROSSE_DISZIPLIN_AB_SLOTS;

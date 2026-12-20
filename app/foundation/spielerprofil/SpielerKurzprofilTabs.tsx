@@ -28,6 +28,7 @@ import type { VertragsAktionen } from "./TabVertrag";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
+import { saisonAnzeige } from "@/lib/season/season-label";
 
 export type KurzReiterId = "ueberblick" | "disziplinen" | "entwicklung" | "leistung" | "vertrag" | "karriere";
 
@@ -623,7 +624,7 @@ export function ReiterKarriere({ data, onOpenFull }: { data: PlayerDetailDrawerD
         {saisons.map((zeile) => (
           <div key={`${zeile.seasonId ?? zeile.seasonName}-${zeile.teamCode ?? ""}`} className={`spr-zeile${zeile.isActiveSeason ? " is-aktiv" : ""}`}>
             <span>
-              {zeile.seasonName}
+              {saisonAnzeige(zeile.seasonName)}
               <small>
                 {zeile.teamName ?? zeile.teamCode ?? "—"} · {formatLeagueTierShortLabel(zeile.leagueTier) ?? "—"} · {zahl(zeile.appearances, 0)} Einsätze
               </small>
@@ -640,7 +641,7 @@ export function ReiterKarriere({ data, onOpenFull }: { data: PlayerDetailDrawerD
           <div key={`${preis.seasonId}-${preis.awardId}`} className="spr-zeile">
             <span>
               {preis.icon} {preis.label}
-              <small>{preis.seasonName}</small>
+              <small>{saisonAnzeige(preis.seasonName)}</small>
             </span>
             <strong className="spr-t">{preis.value != null ? String(preis.value) : ""}</strong>
           </div>
@@ -651,7 +652,7 @@ export function ReiterKarriere({ data, onOpenFull }: { data: PlayerDetailDrawerD
         {wechsel.map((eintrag) => (
           <div key={eintrag.id} className="spr-zeile">
             <span>
-              {eintrag.transferType === "buy" ? "Kauf" : eintrag.transferType === "sell" ? "Verkauf" : "Verkauf (Vertragsende)"} · {eintrag.seasonLabel}
+              {eintrag.transferType === "buy" ? "Kauf" : eintrag.transferType === "sell" ? "Verkauf" : "Verkauf (Vertragsende)"} · {saisonAnzeige(eintrag.seasonLabel)}
               <small>{eintrag.toTeamName ?? eintrag.fromTeamName ?? "—"}</small>
             </span>
             <strong className="spr-t">{geld(eintrag.fee, 1)}</strong>

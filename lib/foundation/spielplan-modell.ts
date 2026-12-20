@@ -181,7 +181,7 @@ export type SpWeg = {
   /** Beide Slots sind Vierergruppen: die Paarung ist dann nur das Heimrecht. */
   nurGruppen: boolean;
   seiten: [SpSeite, SpSeite];
-  /** Punkte des Spieltags (0 bis 4), `null`, solange nicht gewertet. */
+  /** Punkte des Spieltags (0 bis 4, bei 5er/6er-Disziplinen bis 6), `null`, solange nicht gewertet. */
   punkte: number | null;
   /** Saisonpunkte nach diesem Spieltag (Summe der gebuchten Teampunkte). */
   punkteNach: number | null;

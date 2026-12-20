@@ -11,7 +11,7 @@
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
-import { BcHero, BcReiter, BcIcon } from "@/components/foundation/broadcast";
+import { BcHero, BcReiter, BcIcon, BcSeg } from "@/components/foundation/broadcast";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { apronKonjunkturKurzhinweis } from "@/lib/finance/apron-konjunktur-hinweis";
 import { apronKostetBringtText } from "@/lib/finance/apron-kostet-bringt";
@@ -653,6 +653,18 @@ function BudgetsAnsicht({
                 w={<Delta wert={s.umschichten.aktuell} nk={1} suffix="C" schwelle={0.05} />}
               />
             ) : null}
+            {h.gehaltSonder > 0.004 ? (
+              <Zeile l="+ Sonderbudget aus dem Gespräch" w={<Delta wert={h.gehaltSonder} nk={1} suffix="C" schwelle={0.05} />} />
+            ) : null}
+            {s.hebel && Math.abs(s.hebel.gehaltAufschlag) > 0.004 ? (
+              <Zeile
+                l={s.hebel.gehaltAufschlag > 0 ? "+ Gehaltsrahmen (Zusage)" : "− Gehaltsrahmen (Zusage)"}
+                w={<Delta wert={s.hebel.gehaltAufschlag} nk={1} suffix="C" schwelle={0.05} />}
+              />
+            ) : null}
+            {s.kaderpflicht.zuschlagGehalt > 0.004 ? (
+              <Zeile l="+ Kaderpflicht (Platzpreis)" w={<Delta wert={s.kaderpflicht.zuschlagGehalt} nk={1} suffix="C" schwelle={0.05} />} />
+            ) : null}
             <Zeile l={<>= Gehaltsbudget<small>{zahl(s.gehalt.gesamt / nGes)} C je Spieltag</small></>} w={C(s.gehalt.gesamt)} sum />
           </div>
           {gUeber ? (
@@ -1079,7 +1091,15 @@ function GuvAnsicht({ m, salaryFactorOutlook }: { m: FinanzSeiteModell; salaryFa
 
 function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene: string; onOpenTeam?: (id: string) => void }) {
   const a = m.finanzen?.apron ?? null;
-  const rohLiga = useMemo(() => a?.league ?? [], [a]);
+  const alleLiga = useMemo(() => a?.league ?? [], [a]);
+  // Liga-Filter (Farbkonzept §3): Standard „meine Liga“; Linien und Topf gelten je Liga.
+  const eigeneLiga = alleLiga.find((r) => r.teamId === eigene)?.liga ?? null;
+  const hatLiga = alleLiga.some((r) => r.liga != null);
+  const [ligaWahl, setLigaWahl] = useState<"eigene" | "beide">("eigene");
+  const rohLiga = useMemo(
+    () => (hatLiga && eigeneLiga && ligaWahl === "eigene" ? alleLiga.filter((r) => r.liga === eigeneLiga) : alleLiga),
+    [alleLiga, hatLiga, eigeneLiga, ligaWahl],
+  );
   // Gehaltsbasis: weniger ist besser (günstig = Rang 1), deshalb zuerst aufsteigend.
   const { sortiert: ligaZeilen, kopf: apronKopf } = useTabellenSortierung(
     rohLiga,
@@ -1151,6 +1171,19 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
           {a.frozenLines ? "" : " Die Linien sind noch nicht eingefroren: sie wandern, solange das Kauffenster offen ist."}
         </span>
       </div>
+      {hatLiga && eigeneLiga ? (
+        <div style={{ padding: "8px 10px 0" }}>
+          <BcSeg
+            ariaLabel="Liga wählen"
+            wert={ligaWahl}
+            onWahl={setLigaWahl}
+            optionen={[
+              { id: "eigene", label: eigeneLiga === "liga2" ? "Liga 2" : "Liga 1", titel: "Nur die Teams deiner Liga: eigene Linien, eigener Topf" },
+              { id: "beide", label: "Beide Ligen", titel: "Alle Teams; Linien und Topf gelten je Liga, Abstand und Netto je Team gegen die Linie der eigenen Liga" },
+            ]}
+          />
+        </div>
+      ) : null}
       <div className="fin-th" style={{ "--cols": cols } as CSSProperties}>
         <FinKopf text="Team" kopf={apronKopf("team")} />
         <FinKopf text="Gehaltsbasis" kopf={apronKopf("basis")} re titel="Weniger Gehalt ist besser: der erste Klick sortiert aufsteigend" />
@@ -1165,6 +1198,7 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
             <span className="fin-nm">
               {r.teamName}
               {r.teamId === eigene ? " · Dein Team" : ""}
+              {hatLiga && ligaWahl === "beide" && r.liga ? <small style={{ marginLeft: 6, opacity: 0.7 }}>{r.liga === "liga1" ? "L1" : "L2"}</small> : null}
               {r.rolle === "zahler" ? <span className="fin-marke is-warn" style={{ marginLeft: 8 }}>ZAHLT</span> : null}
               {r.rolle === "empfaenger" ? <span className="fin-marke is-gut" style={{ marginLeft: 8 }}>ERHÄLT</span> : null}
             </span>
@@ -1383,8 +1417,17 @@ function KontextQuelle({ m, gew }: { m: FinanzSeiteModell; gew: number }) {
 }
 
 function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow[]; eigene: string; onOpenTeam?: (id: string) => void }) {
+  // Liga-Filter (Farbkonzept §3): Standard „meine Liga"; „Beide Ligen" zeigt alle Teams mit Liga-Kürzel. Ohne Liga-Zuordnung gibt es keinen Filter.
+  const eigeneLiga = rows.find((r) => r.teamId === eigene)?.liga ?? null;
+  const hatLiga = rows.some((r) => r.liga != null);
+  const [ligaWahl, setLigaWahl] = useState<"eigene" | "beide">("eigene");
+  const sichtbar = useMemo(
+    () => (hatLiga && eigeneLiga && ligaWahl === "eigene" ? rows.filter((r) => r.liga === eigeneLiga) : rows),
+    [rows, hatLiga, eigeneLiga, ligaWahl],
+  );
+  const ligaText = (l: FinanceLeagueTableRow["liga"]) => (l === "liga1" ? "L1" : l === "liga2" ? "L2" : "");
   const { sortiert, kopf } = useTabellenSortierung(
-    rows,
+    sichtbar,
     {
       team: { wert: (r) => r.teamName, standard: "auf" },
       kasse: { wert: (r) => r.kasse?.sortWert ?? Number.NEGATIVE_INFINITY },
@@ -1395,10 +1438,23 @@ function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow
   const cols = "minmax(0,1.6fr) minmax(54px,0.7fr) minmax(54px,0.7fr)";
   return (
     <div className="fin-tl" data-testid="fin-liga">
+      {hatLiga && eigeneLiga ? (
+        <div style={{ padding: "0 10px 8px" }}>
+          <BcSeg
+            ariaLabel="Liga wählen"
+            wert={ligaWahl}
+            onWahl={setLigaWahl}
+            optionen={[
+              { id: "eigene", label: eigeneLiga === "liga2" ? "Liga 2" : "Liga 1", titel: "Nur die Teams deiner Liga" },
+              { id: "beide", label: "Beide Ligen", titel: "Alle Teams, mit Liga-Kürzel" },
+            ]}
+          />
+        </div>
+      ) : null}
       <div className="fin-th" style={{ "--cols": cols, padding: "0 10px" } as CSSProperties}>
         <FinKopf text="Team" kopf={kopf("team")} />
         <FinKopf text="Kasse" kopf={kopf("kasse")} re />
-        <FinKopf text="GuV p.a." kopf={kopf("guv")} re />
+        <FinKopf text="GuV p.a." kopf={kopf("guv")} re titel="GuV pro Jahr: Gewinn und Verlust einer Saison (Einnahmen minus Ausgaben)" />
       </div>
       {sortiert.map((r) => {
         const inhalt = (
@@ -1406,6 +1462,7 @@ function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow
             <span className="fin-nm">
               {r.teamName}
               {r.teamId === eigene ? " · Dein Team" : ""}
+              {hatLiga && ligaWahl === "beide" && r.liga ? <small style={{ marginLeft: 6, opacity: 0.7 }}>{ligaText(r.liga)}</small> : null}
             </span>
             <span className={`fin-bt bc-t ${r.kasse?.exakt && (r.kasse.wert ?? 0) < 0 ? "bc-delta bc-minus" : ""}`} title={r.kasse && !r.kasse.exakt ? "Fremde Kasse nur als Spanne" : undefined}>
               {r.kasse ? (r.kasse.exakt ? zahl(r.kasse.wert as number, 1) : r.kasse.spanneText) : "—"}

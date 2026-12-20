@@ -2,7 +2,10 @@
  * Format-Helfer der neuen Markt-Seite. Einheit überall „C" (Chris, 18.11.), deutsche Kommas.
  */
 export function de(wert: number, nachkomma = 1): string {
-  return wert.toFixed(nachkomma).replace(".", ",");
+  // Dieselbe Rundung wie die Geld-Tafel (`transfermarkt-geld-freigabe.ts`: Math.round): `toFixed` rundet x,x5 wegen
+  // Gleitkomma einmal auf, einmal ab, und dieselbe Abloese stand dann mit zwei Werten da (Sichtung 20.12.).
+  const f = 10 ** nachkomma;
+  return (Math.round(wert * f) / f).toFixed(nachkomma).replace(".", ",");
 }
 
 export function betragC(wert: number | null | undefined, nachkomma = 1): string {
