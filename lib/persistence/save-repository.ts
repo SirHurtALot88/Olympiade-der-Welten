@@ -45,6 +45,7 @@ import { stemplePusteRegel } from "@/lib/resolve/puste-regel";
 import { stempleSchiriRegel } from "@/lib/resolve/schiri-regel";
 import { stemplePersoenlichkeitsRegel } from "@/lib/resolve/persoenlichkeits-regel";
 import { stempleAlterRegel } from "@/lib/resolve/alter-regel";
+import { stempleStaerkeAnker } from "@/lib/resolve/staerke-anker";
 import { ergaenzeLebenslaeufe } from "@/lib/alter/lebenslauf";
 import { stempleFormkartenStaerke } from "@/lib/resolve/formkarten-staerke";
 import { stempleArenaStart } from "@/lib/resolve/arena-start";
@@ -1633,7 +1634,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   mark("ensurePlayerPotentialForGameState done");
   // Sonderregel: Nula gehört immer zu Project Suicide (idempotenter Backfill für bestehende Saves).
   // ALTER (19.12., lib/alter/lebenslauf.ts): Stempel setzen, dann jedem Spieler ohne Lebenslauf einen geben (nur bei geltender Regel).
-  const gameStateMitAlter = ergaenzeLebenslaeufe(saveId, stempleAlterRegel(gameStateWithPotential));
+  const gameStateMitAlter = ergaenzeLebenslaeufe(saveId, stempleStaerkeAnker(stempleAlterRegel(gameStateWithPotential)));
   const gameStateWithNula = ensureNulaOnProjectSuicide(gameStateMitAlter);
   mark("ensureNulaOnProjectSuicide done");
   /**

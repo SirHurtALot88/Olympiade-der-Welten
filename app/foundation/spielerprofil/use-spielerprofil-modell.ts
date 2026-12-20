@@ -31,7 +31,8 @@ import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel"
 import { gehaltsLageFuer, type GehaltsLageErgebnis } from "@/lib/contracts/gehalts-lage-spielstand";
 import { bracketLeistungsFaktor } from "@/lib/contracts/vertragswert-spielstand";
 import { alterAnzeigeFuerSpieler, type AlterWorte, KEINE_ALTER_WORTE } from "@/lib/alter/alter-anzeige";
-import { baueStaerkePotenzial, type StaerkePotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { baueStaerkePotenzial, staerkeSkalaFuer, type StaerkePotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
 
 export type SpielerprofilModell = {
   gameState: GameState | null;
@@ -73,6 +74,8 @@ export type SpielerprofilModell = {
    * Das Potenzial gibt es nur bei sichtbarer Decke (eigener Spieler); im Nebel ist alles leer. Der OVR der Liga ist davon getrennt (`data.ovr`).
    */
   staerkePotenzial: StaerkePotenzial;
+  /** Vergleichsfelder der Stärke für die Stufenfarbe: alle Spieler im Spiel (Absolut) und die besten sechs je Kader der Liga (Liga). */
+  staerkeFelder: { absolut: number[]; liga: number[] };
 };
 
 /**
@@ -115,9 +118,22 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
         ? gehaltsLageFuer(gameState, gehaltsSpieler, betrachterTeamId, { leistungsFaktor: bracketLeistungsFaktor(gameState, gehaltsSpieler, gehaltsEintrag) }, gehaltsEintrag)
         : null;
     const { alter, worte: alterWorte } = gameState ? alterAnzeigeFuerSpieler(gameState, data.playerId, eigen, data.revealConfidencePct) : { alter: null, worte: KEINE_ALTER_WORTE };
+    const staerkeSkala = gameState ? staerkeSkalaFuer(gameState) : null;
+    // Potenzialwert des Spiels (Fähigkeitsskala): genau beim eigenen Spieler mit Scouting 5, sonst die Spanne des Scouts (nie der wahre Wert).
+    const bereich = data.scoutPotential?.potentialRange;
+    const potenzialWert =
+      typeof data.potential === "number" && Number.isFinite(data.potential)
+        ? { von: data.potential, bis: data.potential }
+        : bereich && Number.isFinite(bereich.min) && Number.isFinite(bereich.max)
+          ? { von: bereich.min, bis: bereich.max }
+          : null;
     const staerkePotenzial: StaerkePotenzial = nebel
-      ? { staerke: null, potenzial: null, potenzialBis: null, luft: null, bereiche: [] }
-      : baueStaerkePotenzial(werte, data.attributeCeilingPreview);
+      ? { staerke: null, staerkeRoh: null, potenzialRoh: null, potenzial: null, potenzialBis: null, luft: null, skala: null, bereiche: [] }
+      : baueStaerkePotenzial(werte, data.attributeCeilingPreview, staerkeSkala, potenzialWert);
+    const staerkeFelder = {
+      absolut: staerkeSkala?.feld ?? [],
+      liga: gameState && staerkeSkala ? ligaFeldJeKader(gameState, ligaBezug ?? "", (id) => staerkeSkala.jeSpieler.get(id)) : [],
+    };
     return {
       gameState,
       nebel,
@@ -140,6 +156,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       alter,
       alterWorte,
       staerkePotenzial,
+      staerkeFelder,
     };
   }, [data, gameState, betrachterTeamId]);
 }

@@ -227,7 +227,7 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
         <>
           {gesamt != null ? (
             <small className="spr-atk" data-testid="spielerprofil-attribute-kopf">
-              Stärke <WertKaestchen wert={gesamt} skala="fest" feldName="Fest 0 bis 100" text={zahl(gesamt, 1)} />
+              Stärke <WertKaestchen wert={gesamt} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" text={zahl(gesamt, 1)} tip="Mittel der zwölf Attribute, am Feld aller Spieler gemessen" />
               {potenzial != null ? (
                 <>
                   {" · "}Potenzial bis <b className="spr-t is-pot">{zahl(potenzial, 1)}</b>

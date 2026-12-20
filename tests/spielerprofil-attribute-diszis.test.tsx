@@ -47,7 +47,8 @@ function modell(d: PlayerDetailDrawerData, vertragslos = false, nebel = false): 
     experte: nebel ? [] : experte,
     raenge: { ligaAktiv: true, ligaName: "liga1", vertragslos, disziplinen },
     // Stärke und Potenzial aus den zwölf Attributen (das Modell rechnet sie, hier nur durchgereicht): ohne Potenzial im Profil nichts.
-    staerkePotenzial: { staerke: 60, potenzial: d.potential != null ? 70 : null, potenzialBis: null, luft: d.potential != null ? 10 : null, bereiche: [] },
+    staerkePotenzial: { staerke: 60, staerkeRoh: 50, potenzialRoh: d.potential != null ? 58 : null, potenzial: d.potential != null ? 70 : null, potenzialBis: null, luft: d.potential != null ? 10 : null, skala: null, bereiche: [] },
+    staerkeFelder: { absolut: [40, 60, 80], liga: [50, 60, 70] },
   } as unknown as SpielerprofilModell;
 }
 
