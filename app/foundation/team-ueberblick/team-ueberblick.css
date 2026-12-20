@@ -2207,27 +2207,24 @@ span.tue-th {
   white-space: nowrap;
   cursor: help;
 }
-.tue-ovr2__strich {
-  font-style: normal;
-  font-size: 0.8em;
-  color: var(--bc-leise);
+.tue-ovr2__welt {
+  min-width: 2.1em;
+  text-align: left;
+  font-size: 0.74em;
+  font-weight: 600;
+  color: var(--bc-stumm);
 }
-.tue-ovr2 .tue-ovr2__liga {
-  font-size: 0.82em;
-}
-/* Karte „Am gefährlichsten“: das OVR-Paar ist schmaler, damit „87 87*“ in die kleine Kachel passt */
+/* Karte „Am gefährlichsten“: das OVR-Paar ist schmaler, damit „87 W 87“ in die kleine Kachel passt */
 .tue-gk__ovr {
   gap: calc(0.2 * var(--tsu));
-}
-.tue-gk__ovr .tue-ovr2__strich {
-  display: none;
 }
 .tue-gk__ovr .tue-ovr2 {
   gap: calc(0.2 * var(--tsu));
 }
 .tue-gk__ovr .wk {
-  font-size: 0.82em;
+  font-size: 0.9em;
 }
-.tue-gk__ovr .tue-ovr2__liga {
-  font-size: 0.7em;
+.tue-gk__ovr .tue-ovr2__welt {
+  letter-spacing: 0;
+  font-size: 0.62em;
 }
