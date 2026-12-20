@@ -22,11 +22,9 @@ import { f1, mitVorzeichen, Portrait } from "./tue-bausteine";
 function EinAus({
   fin,
   laufendNr,
-  kasse,
 }: {
   fin: TeamFinanzen;
   laufendNr: number | null;
-  kasse: TeamFinanzen["kasse"];
 }) {
   const max = Math.max(1, ...fin.saisons.flatMap((s) => [s.ein, s.aus]));
   const spalten =
@@ -34,9 +32,7 @@ function EinAus({
   if (fin.saisons.length === 0) {
     return (
       <p className="tue-leer">
-        {fin.quellenNebel
-          ? `Noch keine abgeschlossene Saison. Die laufende Saison liegt im Nebel, die Kasse nur als Bereich (${kasse.text ?? "—"} C).`
-          : "Noch keine abgeschlossene Saison."}
+        Noch keine Zahlen (siehe Kontostand oben).
       </p>
     );
   }
@@ -345,7 +341,7 @@ export default function TeamFinanzenTransfers({
           }
         >
           <div className="tue-fp__innen">
-            <EinAus fin={fin} laufendNr={laufendNr} kasse={fin.kasse} />
+            <EinAus fin={fin} laufendNr={laufendNr} />
           </div>
         </BcPanel>
 
