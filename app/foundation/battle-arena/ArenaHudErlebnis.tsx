@@ -315,7 +315,7 @@ function ZfRangband({ zf }: { zf: HudZfStand }) {
   const etappeIdx = (zf.rundfahrt?.etappe ?? 1) - 1;
   return (
     <>
-      {zf.feld && zf.feld.length ? <ZfGruppenLeiste feld={zf.feld} /> : null}
+      {zf.feld && zf.feld.length ? <ZfGruppenLeiste feld={zf.feld} rollen={new Map(zf.reihe.map((r) => [r.id, r.rolle ?? null] as const))} /> : null}
       <div className="zfband" data-testid="arena-zf-band" title={zfBandHinweis(zf)} style={{ gridTemplateColumns: `repeat(${Math.max(1, zf.reihe.length)}, minmax(0, 1fr))` }}>
         {zf.reihe.map((r, i) => {
           // Solo (R7): Punkte stehen vorn, die Zahl in der Mitte ist die Zeit dieser Etappe (nicht die Gesamtzeit)
@@ -2167,7 +2167,7 @@ export default function ArenaHudErlebnis({
       formatText={[
         formatAnzeige?.kurzName ?? null,
         stand.zf?.rundfahrt ? `Rundfahrt · ${stand.zf.rundfahrt.von} Etappen` : null,
-        istPod ? (stand.staffelGross ? "Große Staffel" : "Vierergruppe") : zfStarter ? `${zfStarter[0]} gegen ${zfStarter[1]}` : anzahlGespielt ? `${anzahlGespielt} gegen ${anzahlGespielt}` : null,
+        istPod ? (stand.staffelGross ? "Große Staffel" : "Vierergruppe") : zfStarter ? `${zfStarter[0]} gegen ${zfStarter[1]} Fahrer${zfStarter[0] !== zfStarter[1] ? " (ungleich besetzt)" : ""}` : anzahlGespielt ? `${anzahlGespielt} gegen ${anzahlGespielt}` : null,
       ].filter(Boolean).join(" · ") || null}
       massMarke={{ zeichen: mass.zeichen, marke: mass.marke }}
       dauer={stand.zf?.rundfahrt ? null : kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
