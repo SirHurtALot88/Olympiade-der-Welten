@@ -1115,12 +1115,12 @@ function computePlayerMorale(input: {
   if (positiveTraitHits > 0) {
     const delta = Math.min(6, positiveTraitHits * 2);
     morale += delta;
-    addReason(reasons, "stable_positive_traits", "Stabile positive Traits", delta, "traits");
+    addReason(reasons, "stable_positive_traits", "Stabile positive Wesenszüge", delta, "traits");
   }
   if (negativeTraitHits > 0) {
     const delta = -Math.min(8, negativeTraitHits * 2);
     morale += delta;
-    addReason(reasons, "volatile_negative_traits", "Volatile negative Traits", delta, "traits");
+    addReason(reasons, "volatile_negative_traits", "Volatile negative Wesenszüge", delta, "traits");
   }
 
   const economy = resolvePlayerEconomyContract({ player, rosterEntry });
@@ -1143,11 +1143,11 @@ function computePlayerMorale(input: {
   if (teamIdentity) {
     if (teamIdentity.harmony >= 8 && (hasTrait(player, "diva") || hasTrait(player, "egomaniac") || hasTrait(player, "renegade"))) {
       morale -= 5;
-      addReason(reasons, "harmony_trait_friction", "Traits reiben sich an hoher Harmonie", -5, "team_identity");
+      addReason(reasons, "harmony_trait_friction", "Wesenszüge reiben sich an hoher Harmonie", -5, "team_identity");
     }
     if (teamIdentity.manners >= 8 && (hasTrait(player, "scandalous") || hasTrait(player, "gambler") || hasTrait(player, "renegade"))) {
       morale -= 5;
-      addReason(reasons, "manners_trait_friction", "Traits passen schlecht zu hohen Manieren", -5, "team_identity");
+      addReason(reasons, "manners_trait_friction", "Wesenszüge passen schlecht zu hohen Manieren", -5, "team_identity");
     }
     if (teamIdentity.ambition >= 8 && hasTrait(player, "ambitious")) {
       morale += 4;
@@ -1158,7 +1158,7 @@ function computePlayerMorale(input: {
   const profile = getTeamStrategyProfile(gameState, team.teamId);
   if ((profile?.bias?.harmonyStrictness ?? 0) >= 8 && (hasTrait(player, "diva") || hasTrait(player, "egomaniac"))) {
     morale -= 4;
-    addReason(reasons, "strict_harmony_profile", "Strenge Teamkultur reagiert auf Ego-Traits", -4, "team_strategy");
+    addReason(reasons, "strict_harmony_profile", "Strenge Teamkultur reagiert auf Diven und Selbstverliebte", -4, "team_strategy");
   }
 
   const demandDelta = applyPlayerDemandMoraleImpact({

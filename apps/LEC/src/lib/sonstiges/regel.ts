@@ -1,4 +1,5 @@
 import { stepDown } from "../pricing/priceStep";
+import { isCardArticleName } from "../parsing/cardFilter";
 
 /**
  * Artikel, die nicht zu Yu-Gi-Oh gehören (Charms, Münzen, Zubehör ...), aber bei eBay noch aktiv sind (Chris, 19.12.2026).
@@ -89,4 +90,15 @@ export function schlageVor(i: SonstigesEingabe): SonstigesVorschlag {
     satzGrund = `${tage} Tage ohne Verkauf: einen Punkt mehr für Sichtbarkeit (bis ${SONSTIGES.satzMax} %).`;
   }
   return { preisAktion, neuerPreis, preisGrund, untergrenze: untere, satzAktion, neuerSatz, satzGrund };
+}
+
+/** Andere Sammelkartenspiele und Sammlerware, die bei eBay zu „Sammelkarten“ gehören (nicht zu den Privatverkäufen). */
+const ANDERE_SAMMELKARTEN = /magic[:\s]+the[\s-]+gathering|\bmtg\b|digimon|one[\s-]?piece|lorcana|flesh and blood|dragon[\s-]?ball|star wars[:\s]+unlimited|panini|topps|weiß schwarz|weiss schwarz|sammelkarte|trading card/i;
+
+/**
+ * Privatverkauf = aktives eBay-Angebot, das nicht in den Bereich Sammelkarten fällt (Chris, 20.12.2026): kein Yu-Gi-Oh-Marker, kein Set-Code,
+ * kein Pokémon und kein anderes Kartenspiel im Titel. Die eBay-Kategorie liefert der Abruf nicht, deshalb entscheidet der Titel.
+ */
+export function istPrivatTitel(titel: string): boolean {
+  return !isCardArticleName(titel) && !ANDERE_SAMMELKARTEN.test(titel);
 }

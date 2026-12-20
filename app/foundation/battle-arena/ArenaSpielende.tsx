@@ -29,6 +29,7 @@ import {
   type VerlaufFilter,
   type WeiterEingabe,
 } from "@/lib/foundation/battle-arena/arena-spielende";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 /**
  * SPIELENDE DER ARENA (13.12., Mockup public/mockups/arena-spielende-modern-07-12.html, Erklaerung docs/design/arena-spielende-modern-07-12.md).
@@ -252,7 +253,7 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
           <>
             Mutator
             {details.mutatoren.map((m) => (
-              <em key={m.name}>{m.name}</em>
+              <em key={m.name}>{traitAnzeige(m.name)}</em>
             ))}
           </>
         ) : null}

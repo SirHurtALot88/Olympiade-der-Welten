@@ -15,6 +15,7 @@ import type { DisciplineSide, LegacyLineupKeyParams, LegacyLineupLoadedContext }
 import type { LineupDraftModifiers, LineupDraftModifierSide } from "@/lib/data/olyDataTypes";
 import { mapSaveResolutionErrorToResponse } from "@/lib/persistence/save-resolution-response";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 function parseKeyParams(request: Request): LegacyLineupKeyParams | null {
   const { searchParams } = new URL(request.url);
@@ -65,7 +66,7 @@ function buildFormReason(context: LegacyLineupLoadedContext, modifier: LineupDra
 function buildMutatorReason(side: AiLegacyLineupSuggestionSide, modifier: LineupDraftModifierSide) {
   const traits = [modifier.mutatorTrait1, modifier.mutatorTrait2].filter((entry): entry is string => Boolean(entry));
   if (traits.length === 0) return "Keine Mutatoren gewählt.";
-  return `${traits.join(" / ")} nach Trefferchance im eingesetzten Lineup. Jeder Treffer zaehlt +6.`;
+  return `${traits.map(traitAnzeige).join(" / ")} nach Trefferchance im eingesetzten Lineup. Jeder Treffer zaehlt +6.`;
 }
 
 function buildTeamPowerReason(context: LegacyLineupLoadedContext, modifier: LineupDraftModifierSide) {

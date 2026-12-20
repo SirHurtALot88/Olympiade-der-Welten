@@ -491,7 +491,7 @@ async function runLocalSeasonCompletionUnsafe(
     steps,
     {
       key: "facility_finance",
-      label: "Facility-Einnahmen (Fan-Shop/Arena)",
+      label: "Gebäude-Einnahmen (Fanshop/Arena)",
       status:
         facilityFinanceAppliedCount > 0
           ? "applied"

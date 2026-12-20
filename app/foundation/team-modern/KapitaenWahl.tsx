@@ -30,6 +30,7 @@ import { KAPITAENS_WIRKUNGEN } from "@/lib/morale/kapitaens-profil-rechner";
 import { kapitaensWechselStatus } from "@/lib/morale/team-captain-service";
 
 import "./kapitaen.css";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 type Portrait = { src: string | null; initials: string };
 
@@ -65,12 +66,12 @@ export function TraitChips({ player }: { player: Pick<Player, "traitsPositive" |
     <>
       {(player.traitsPositive ?? []).map((t) => (
         <span key={`p-${t}`} className="kpt-trait p">
-          {t}
+          {traitAnzeige(t)}
         </span>
       ))}
       {(player.traitsNegative ?? []).map((t) => (
         <span key={`n-${t}`} className="kpt-trait n">
-          {t}
+          {traitAnzeige(t)}
         </span>
       ))}
     </>
@@ -150,7 +151,7 @@ export default function KapitaenWahl({
             <h2>Kapitän wählen</h2>
             <p>
               Jeder Kandidat bringt ein eigenes <b>Profil aus acht Wirkungen</b> mit. Jede Wirkung ist eine Stufe von −2 bis +5 und entsteht als Summe aus{" "}
-              <b>Attributen, Führungsrolle, Traits und Teampassung</b>. Die Binde gilt für die Saison.
+              <b>Attributen, Führungsrolle, Wesenszügen und Teampassung</b>. Die Binde gilt für die Saison.
             </p>
           </div>
           <div className="rechts">
@@ -199,7 +200,7 @@ export default function KapitaenWahl({
                 <tr className="sp">
                   {kopf("name", "Spieler")}
                   {kopf("rolle", "Rolle")}
-                  <th>Traits</th>
+                  <th>Wesenszüge</th>
                   {KAPITAENS_WIRKUNGEN.map((w) => kopf(w.key, w.kurz, `f${GRUPPEN_START.has(w.key) ? " fg" : ""}`))}
                   {kopf("summe", "Summe", "su fg")}
                   {kopf("alt", "Führung alt", "alt")}

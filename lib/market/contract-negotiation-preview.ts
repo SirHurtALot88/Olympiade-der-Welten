@@ -1122,24 +1122,24 @@ export function recommendContractOfferForPlayer(input: {
     let seasonOneCap = 1;
     if (fit < 0 && netCommitment < 1.4) {
       seasonOneCap = 1;
-      reasons.push("Season 1: negativer Fit braucht fast immer Exit-Flexibilitaet.");
+      reasons.push("Saison 1: negativer Fit braucht fast immer Exit-Flexibilitaet.");
     } else if (market >= 70) {
       seasonOneCap = netCommitment >= 1.1 && !rosterStillBuilding ? 3 : netCommitment >= -0.2 ? 2 : 1;
-      reasons.push("Season 1 Kapitalbindung: teure Spieler bekommen nur bei starkem Gesamtpaket lange Bindung.");
+      reasons.push("Saison 1 Kapitalbindung: teure Spieler bekommen nur bei starkem Gesamtpaket lange Bindung.");
     } else if (netCommitment >= 1.45 && !cashTight && !rosterStillBuilding) {
       seasonOneCap = 3;
-      reasons.push("Season 1 Value-Bindung: Fit, Preis/Gehalt und Team-Identity rechtfertigen laengeren Deal.");
+      reasons.push("Saison 1 Value-Bindung: Fit, Preis/Gehalt und Team-Identity rechtfertigen laengeren Deal.");
     } else if (netCommitment >= 0.05 || (valueRatio >= 3.4 && fit >= 14 && !cashTight)) {
       seasonOneCap = 2;
-      reasons.push("Season 1 Mix-Deal: gutes Value/Fit-Paket bekommt zwei Seasons, aber keinen langen Lock.");
+      reasons.push("Saison 1 Mix-Deal: gutes Value/Fit-Paket bekommt zwei Saisons, aber keinen langen Lock.");
     } else {
       seasonOneCap = 1;
-      reasons.push("Season 1 Flex-Deal: Team haelt Exit und Verkaufsoption offen.");
+      reasons.push("Saison 1 Flex-Deal: Team haelt Exit und Verkaufsoption offen.");
     }
 
     if (rosterStillBuilding && market < 55 && netCommitment < 1.2) {
       seasonOneCap = Math.min(seasonOneCap, 1);
-      reasons.push("Season 1 Kaderaufbau: vor stabilem Kern keine breite Mehrjahresbindung.");
+      reasons.push("Saison 1 Kaderaufbau: vor stabilem Kern keine breite Mehrjahresbindung.");
     }
     if ((input.teamStrategyProfile?.bias.shortContractPreference ?? 0) >= 8 && netCommitment < 1.5) {
       seasonOneCap = Math.min(seasonOneCap, 1);

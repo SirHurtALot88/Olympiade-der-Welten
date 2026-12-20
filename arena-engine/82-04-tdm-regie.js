@@ -145,6 +145,14 @@
   let regieZ=null, regieR=null, regieIdx=-1, regieEv=[], regieKam=null, regieUhr=0, regieUhrLetzte=null, regieFrei=null, regieFreiSprung=false, regieEnde=null;
   let regieKamAus=false;             // QA-Schalter (window.__arena.regieKamera(false)): feste Totale
   let regieKrAbgeleitet=null, regieKrFenster=null, regieFensterRect=null, regieVerdrahtet=false, regieAnfang=[0,0];
+  // T4 (20.12.): wer gehoert zur Aktion, die die Regie gerade zeigt (Akteur und Ziel des Ereignisses) bzw. wem die freie Kamera folgt? Nur Anzeige, liest regieZ/regieEv/regieFrei.
+  function tdmRegieAktionFiguren(){
+    const m=new Set();
+    if(regieFrei&&regieFrei.figur!=null)m.add(regieFrei.figur);
+    const id=regieZ&&regieZ.aktuell?regieZ.aktuell.ereignisId:null;
+    if(id!=null){ const ev=regieEv.find(x=>x.id===id); if(ev&&ev.ort&&ev.ort.figuren)for(const i of ev.ort.figuren)m.add(i); }
+    return m;
+  }
   function tdmRegieAktiv(){ return !regieKamAus&&disc==="tdm"&&tdmReplayAktiv()&&arenaKernAktiv(); }
 
   // Kamera mit Zoom und neuem Mittelpunkt aus der Totale ableiten. Ein dauerhaftes Objekt je Zweck (Hauptbild, kleines Fenster); der Boden wird nur neu gemalt, wenn sich der Ausschnitt aendert.

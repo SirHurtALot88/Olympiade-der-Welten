@@ -955,7 +955,7 @@ describe("Inbox — keine Rohdaten im Nachrichtentext", () => {
   it("ein echter Ausbau nennt das Gebaeude beim Namen, nicht bei seiner Id", () => {
     const [item] = withFacilityEvent(1, 2);
     expect(item).toBeDefined();
-    expect(item!.title).toContain("Fan Shop");
+    expect(item!.title).toContain("Fanshop");
     expect(`${item!.title} ${item!.description}`).not.toContain("fan_shop");
   });
 
@@ -1030,6 +1030,8 @@ describe("Inbox — keine Rohdaten im Nachrichtentext", () => {
     const source = readFileSync(join(process.cwd(), "lib/foundation/game-inbox-service.ts"), "utf8");
     const staticTitles = ['"Board-Ziel verfehlt"', '"Board-Ziel gefährdet"'].filter((literal) => source.includes(literal));
     expect(staticTitles, "ein fester Board-Ziel-Titel macht mehrere Karten ununterscheidbar").toEqual([]);
-    expect(source).toContain("Board-Ziel verfehlt: ${objective.label}");
+    expect(source).toContain("${zielArt} verfehlt: ${objective.label}");
+    // Sponsor-Ziele heißen nicht „Board-Ziel“ (Sichtung 20.12.).
+    expect(source).toContain('objective.category === "sponsor" ? "Sponsor-Ziel" : "Board-Ziel"');
   });
 });

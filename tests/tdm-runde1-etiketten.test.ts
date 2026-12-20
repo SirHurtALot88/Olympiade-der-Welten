@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { mitNeuenFormaten } from "@/lib/resolve/arena-testansicht-formate";
+import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { readFileSync } from "node:fs";
@@ -29,6 +30,12 @@ describe("Testansicht-HUD: Format aus den neuen Stempeln", () => {
     const anzeige = formatAnzeigeFuer(neu, "tdm", null, "Battle Arena · Test");
     expect(anzeige?.formatId).toBe("respawn");
     expect(anzeige?.marke).not.toMatch(/Best of 3|Serie/i);
+  });
+
+  it("Testansicht rechnet das TDM mit der leichten Kampf-Regel wie der Server-Standard (Halt, Rückzug, Puste)", () => {
+    const alt = altesSpiel();
+    expect(kampfLeichtAktivFuer(alt, null)).toBe(false);
+    expect(kampfLeichtAktivFuer(mitNeuenFormaten(alt), null)).toBe(true);
   });
 
   it("der Host gibt dem Test-HUD die Kopie, im Spieltag den Spielstand", () => {

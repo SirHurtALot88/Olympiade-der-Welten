@@ -101,7 +101,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
   if (!aktiv) {
     return (
       <div className="fin-leer" data-testid="arena-aus">
-        <b>Die neue Arena gilt ab der nächsten Saison.</b> In dieser Saison zählt noch das Gebäude „Arena Upgrade“; beim Saisonwechsel wird es auf Platzarten
+        <b>Die neue Arena gilt ab der nächsten Saison.</b> In dieser Saison zählt noch das Gebäude „Arena-Ausbau“; beim Saisonwechsel wird es auf Platzarten
         (Steh, Sitz, Loge) abgebildet. Das Gebäude liegt unter Gebäude.
       </div>
     );

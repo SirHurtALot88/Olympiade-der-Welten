@@ -721,7 +721,7 @@ function ActiveContractHero({
               data-testid="nl-sponsor-axis-live"
               style={{ opacity: axisLive.belastbar ? 1 : 0.75 }}
             >
-              {`Analytics Room L${axisLive.analyticsLevel} · ${axisLive.text}`}
+              {`Lagezentrum L${axisLive.analyticsLevel} · ${axisLive.text}`}
             </small>
           ) : null}
           {specialComponent ? (
