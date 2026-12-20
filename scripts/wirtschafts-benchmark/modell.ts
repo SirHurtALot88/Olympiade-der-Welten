@@ -37,6 +37,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Ablöse-Richtpreis", art: "echt", quelle: "lib/market/abloese-modell.ts (abloeseKern) + lib/market/verkaufsfaktor-kern.ts (Preis `abloese`; `konzept` = Fable-Reservationspreis)" },
   { baustein: "Handgeld", art: "echt", quelle: "lib/contracts/handgeld.ts (`heute`); Staffel nach Chris 20.12. ist Schalter `staffel`, noch kein Code" },
   { baustein: "Apron (Linien 1,2/1,4 × Median, Sätze 0,8/1,6, Deckel)", art: "echt", quelle: "lib/season/apron-service.ts (computeApronSettlement)" },
+  { baustein: "Vereinslose ablösefrei (nur Handgeld; im Draft weiter Marktwert)", art: "echt", quelle: "Stempel `vereinslosAbloese` (lib/resolve/vereinslos-abloese.ts), Kaufpreis `vereinslosKaufpreis` (lib/market/vereinslos-kaufpreis.ts); Rückweg `OLY_VEREINSLOS_ABLOESE=alt` = `--pool-abloese 1` (Kaufpreis Marktwert, an niemanden gezahlt)" },
   { baustein: "Abgabe an den freien Pool (Rückfederung, Notverkauf, Ersetzen): Abfindung statt 36 % MW; Vertragsende ablösefrei; Käufer übernimmt ab dem Wechsel", art: "echt", quelle: "Stempel `geldKreislauf` (W1, lib/resolve/geld-kreislauf.ts): Rechenwege lib/schatten/schatten-kern.ts (`poolAbgabe`, Faktor `ABFINDUNG_FAKTOR`), lib/contracts/vertragsende-abloese.ts, lib/market/transfermarkt-sell-proceeds.ts; `--pool-erloes 0.36` und `--vertragsende-erloes vk` zeigen den Rückweg `OLY_GELD_KREISLAUF=alt`" },
   { baustein: "Auslandsklubs ohne Top-6-Kappe, Geld als Bremse (Zielkader 13 bis 14, gute Freie sofort neu verpflichten)", art: "echt", quelle: "Stempel `schattenBremse` (lib/resolve/schatten-bremse.ts, Kern lib/schatten/schatten-kern.ts); hier nur der Wegfall der Rückfederung (`--schatten-bremse alt` = Kappe), die Käufe laufen im eigenen `fenster`" },
   { baustein: "Ruf und Liga unserer 40 Teams", art: "echt", quelle: "lib/season/liga-format.ts (LIGA_40_TABELLE)" },
@@ -71,6 +72,11 @@ export type Parameter = {
   poolAbfindung: number;
   /** Vertragsende unserer Teams: `vk` = Verkaufswert (MW × Verkaufsfaktor) wird gutgeschrieben (Regel 07.12.), `null` = ablösefrei, 0 (Chris 20.12.). */
   vertragsendeErloes: "null" | "vk";
+  /**
+   * Ablöse für Vereinslose (Stempel `vereinslosAbloese`, 20.12.): Anteil des Marktwerts, den ein Klub für einen Spieler ohne Verein zahlt, an niemanden (Senke).
+   * Standard 0 = neue Regel (Vereinslose sind ablösefrei, nur Handgeld). Rückweg `OLY_VEREINSLOS_ABLOESE=alt`: 1 (Kaufpreis = Marktwert). Gebucht mit dem Handgeld.
+   */
+  poolAbloese: number;
   /** Alter, Entfaltung, Abbau und Karriereende wirken (Alter-Regel). Aus = Rang bleibt, nur Rauschen wie im Fable-Modell. */
   alter: boolean;
   /** Einsatz zählt (Stempel `entfaltungEinsatz`): die Entfaltung hängt zu 40 % an der Einsatzquote (Rang im Kader). Aus = Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`. */
@@ -187,6 +193,7 @@ export const STANDARD: Parameter = {
   handgeld: "staffel",
   apron: "oly",
   poolErloes: 0,
+  poolAbloese: 0,
   schattenBremse: "neu",
   poolAbfindung: ABFINDUNG_FAKTOR,
   vertragsendeErloes: "null",
@@ -707,9 +714,10 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   };
   const handgeldFrei = (p: Spieler, c: Klub, bieter: number) => {
     const lohn = lohnBei(p, c);
-    if (P.handgeld === "heute") return berechneHandgeld({ perzentil: perzentil(p.mw), jahresgehalt: lohn, laufzeit: 3 }).betrag;
+    const abloese = P.poolAbloese * p.mw; // 0 = neue Regel: Vereinslose kosten keine Ablöse
+    if (P.handgeld === "heute") return abloese + berechneHandgeld({ perzentil: perzentil(p.mw), jahresgehalt: lohn, laufzeit: 3 }).betrag;
     const satz = P.handgeldStaffel.find((s) => p.mw < s[0])![1];
-    return Math.min(1, satz + P.handgeldJeBieter * Math.max(0, bieter - 1)) * lohn;
+    return abloese + Math.min(1, satz + P.handgeldJeBieter * Math.max(0, bieter - 1)) * lohn;
   };
   const handgeldKauf = (p: Spieler, c: Klub) => {
     const lohn = lohnBei(p, c);

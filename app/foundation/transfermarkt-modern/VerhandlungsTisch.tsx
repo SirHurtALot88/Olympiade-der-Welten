@@ -649,7 +649,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 </div>
               </div>
               {modus === "kauf" ? (
-                <div className="gz"><span>Ablöse = Marktwert</span><b className="t">{betragC(stand?.purchasePrice ?? null)}</b></div>
+                <div className="gz"><span>{stand?.purchasePrice === 0 ? "Ablöse (vereinslos, nur Handgeld)" : "Ablöse = Marktwert"}</span><b className="t">{betragC(stand?.purchasePrice ?? null)}</b></div>
               ) : (
                 <div className="gz"><span>Heutiges Gehalt</span><b className="t">{betragC(props.aktuellesGehalt ?? null)}<small>{betragC(jeSpieltag(props.aktuellesGehalt ?? null), 2)} je Spieltag</small></b></div>
               )}

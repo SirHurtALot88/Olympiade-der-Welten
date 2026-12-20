@@ -55,6 +55,7 @@ import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
 import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
+import { vereinslosKaufpreis } from "@/lib/market/vereinslos-kaufpreis";
 import { buildTransfermarktSellCoachingView } from "@/lib/market/transfermarkt-sell-coaching-service";
 import { applySellBoardReactionToGameState } from "@/lib/market/transfermarkt-sell-board-reaction";
 import { applySellPricingPolicyToBreakdown } from "@/lib/market/transfermarkt-sell-pricing-policy";
@@ -1485,7 +1486,8 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     typeof params.purchasePriceOverride === "number" && Number.isFinite(params.purchasePriceOverride)
       ? Math.max(0, roundValue(params.purchasePriceOverride))
       : null;
-  const purchasePrice = purchasePriceOverride ?? marketValueReference;
+  // VEREINSLOS_ABLOESE (20.12.): wer keinen Verein hat, kostet ausserhalb des Drafts keine Abloese (nur Handgeld); der Marktwert bleibt Referenz.
+  const purchasePrice = purchasePriceOverride ?? vereinslosKaufpreis(gameState, marketValueReference, { draftFestkonditionen: params.draftFestkonditionen, transferSource: params.transferSource });
   // GEHALTSKURVE (L1): neue Vertraege (Kauf, Draft) tragen den Statusfaktor; 1 solange der Stempel alt ist.
   const gehaltskurveFaktor = player ? gehaltskurveFaktorFuer(gameState, player) : 1;
   const salaryOhneKurve = player ? getPlayerSalary(player) : null;
@@ -1579,7 +1581,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   if (soldBan && bypassErlaubt) {
     warnings.push(SOLD_PLAYER_SEASON_COOLDOWN_OVERRIDE_WARNING);
   }
-  if (purchasePrice == null || purchasePrice <= 0) blockingReasons.push("market_value_missing");
+  if (purchasePrice == null || (purchasePrice <= 0 && (marketValueReference == null || marketValueReference <= 0))) blockingReasons.push("market_value_missing");
   if (salary == null || salary <= 0) blockingReasons.push("salary_demand_missing");
   if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, rosterBefore, getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
   if (
@@ -2281,7 +2283,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
         affordabilityStatus:
           baseItem.marketValue == null
             ? null
-            : selectedTeam.cash >= baseItem.marketValue
+            : selectedTeam.cash >= (baseItem.transferliste ? baseItem.marketValue : (vereinslosKaufpreis(gameState, baseItem.marketValue) ?? baseItem.marketValue))
               ? "affordable"
               : "too_expensive",
         rosterPressureStatus:
@@ -2493,7 +2495,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       affordabilityStatus:
         baseItem.marketValue == null
           ? null
-          : selectedTeam.cash >= baseItem.marketValue
+          : selectedTeam.cash >= (baseItem.transferliste ? baseItem.marketValue : (vereinslosKaufpreis(gameState, baseItem.marketValue) ?? baseItem.marketValue))
             ? "affordable"
             : "too_expensive",
       rosterPressureStatus:
@@ -2681,7 +2683,10 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
     const h = handgeldFuerKauf(gameState, spieler, { jahresgehalt: item.salary, laufzeit: 1 });
     return h && h.betrag > 0 ? { ...item, handgeldRichtwert: { betrag: h.betrag, hover: handgeldHoverText(h) } } : item;
   };
-  const visibleItems = orderedItems.slice(offset, offset + boundedLimit).map((item) => mitHandgeld(applyTeamOverlay(item)));
+  // VEREINSLOS_ABLOESE (20.12.): was der Kaufweg als Abloese bucht (Vereinslose bei Stempel `neu`: 0). Nur Vereinslose; Gelistete bleiben beim Richtpreis.
+  const mitKaufpreis = (item: TransfermarktFreeAgentItem): TransfermarktFreeAgentItem =>
+    item.transferliste || item.marketValue == null ? item : { ...item, kaufpreis: vereinslosKaufpreis(gameState, item.marketValue) };
+  const visibleItems = orderedItems.slice(offset, offset + boundedLimit).map((item) => mitKaufpreis(mitHandgeld(applyTeamOverlay(item))));
 
   return {
     items: visibleItems,
@@ -2821,7 +2826,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
     typeof params.purchasePriceOverride === "number" && Number.isFinite(params.purchasePriceOverride)
       ? Math.max(0, roundValue(params.purchasePriceOverride))
       : null;
-  const purchasePrice = purchasePriceOverride ?? marketValueReference;
+  const purchasePrice = purchasePriceOverride ?? vereinslosKaufpreis(gameState, marketValueReference, { draftFestkonditionen: params.draftFestkonditionen, transferSource: params.transferSource });
   // GEHALTSKURVE (L1): neue Vertraege (Kauf, Draft) tragen den Statusfaktor; 1 solange der Stempel alt ist.
   const gehaltskurveFaktor = player ? gehaltskurveFaktorFuer(gameState, player) : 1;
   const salaryOhneKurve = player ? getPlayerSalary(player) : null;
@@ -2943,7 +2948,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   if (soldBan && bypassErlaubt) {
     warnings.push(SOLD_PLAYER_SEASON_COOLDOWN_OVERRIDE_WARNING);
   }
-  if (purchasePrice == null || purchasePrice <= 0) blockingReasons.push("market_value_missing");
+  if (purchasePrice == null || (purchasePrice <= 0 && (marketValueReference == null || marketValueReference <= 0))) blockingReasons.push("market_value_missing");
   if (salary == null || salary <= 0) blockingReasons.push("salary_demand_missing");
   if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, rosterEntries.length, getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
   if (

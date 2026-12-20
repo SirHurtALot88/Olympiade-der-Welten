@@ -138,6 +138,11 @@ export type TransfermarktFreeAgentItem = {
    * (`handgeldFuerKauf`). `null` ohne Stempel `handgeldRegel` oder ohne Handgeld (Rotation); Betrag in C, Hover fertig.
    */
   handgeldRichtwert?: { betrag: number; hover: string } | null;
+  /**
+   * KAUFPREIS DES VEREINSLOSEN (Stempel `vereinslosAbloese`, nur Anzeige und KI-Vorschau): die Ablöse, die der Kaufweg heute bucht (Handgeld extra).
+   * 0 bei Stempel `neu` außerhalb des Drafts, sonst der Marktwert; fehlt bei Gelisteten (Richtpreis) und ohne Marktwert.
+   */
+  kaufpreis?: number | null;
   currentAbilityTier: PlayerProgressionRatingTier | null;
   potentialTier: PlayerProgressionRatingTier | null;
   potentialBand: PlayerPotentialBand;
