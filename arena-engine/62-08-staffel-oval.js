@@ -407,14 +407,28 @@
       zeile2=sw.patzer?"VERPATZT · "+markeWort+" +"+fmtDauer(Math.max(0,sw.netto))
         :markeWort+" "+(sw.netto<0?"−"+fmtDauer(-sw.netto)+" GEWONNEN":"+"+fmtDauer(sw.netto));
     }
-    ctx.textAlign="center"; ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
+    // 20.12. (Vision-Sichtung Staffel: der Einblender lag ueber Figuren und Namensschildern): die Tafel steht jetzt auf einer dunklen Platte im
+    // leeren Innenfeld, auf der Seite der Mitte, die der Wechselzone GEGENUEBERLIEGT (die Wartenden stehen an der Zone, nicht dort).
+    // Die Teamfarbe steht als Balken links an der Platte. Nur Anzeige: gleiche Texte und Farben wie vorher.
+    const oben=swp.y<OVAL_CY;
+    const px=Math.max(130,Math.min(W-130,swp.x)), py=OVAL_CY+(oben?1:-1)*54;
     setzeFont(ctx,"700 11px 'RaniraSeason',Georgia,'Times New Roman',serif");
-    ctx.strokeText(zeile1,swp.x,swp.y-56); ctx.fillStyle=farbe; ctx.fillText(zeile1,swp.x,swp.y-56);
+    const breite=Math.max(ctx.measureText(zeile1).width, zeile2?(setzeFont(ctx,"600 9px 'RaniraSeason',Georgia,'Times New Roman',serif"),ctx.measureText(zeile2).width):0)+22;
+    const hoehe=zeile2?32:20;
+    ctx.save();
+    ctx.fillStyle="rgba(8,10,14,.82)"; ctx.fillRect(px-breite/2,py-hoehe/2,breite,hoehe);
+    ctx.fillStyle=farbe; ctx.fillRect(px-breite/2,py-hoehe/2,3,hoehe);
+    ctx.strokeStyle="rgba(255,255,255,.18)"; ctx.lineWidth=1; ctx.strokeRect(px-breite/2+.5,py-hoehe/2+.5,breite-1,hoehe-1);
+    ctx.restore();
+    ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
+    const y1=zeile2?py-8:py;
+    setzeFont(ctx,"700 11px 'RaniraSeason',Georgia,'Times New Roman',serif");
+    ctx.fillStyle=farbe; ctx.fillText(zeile1,px,y1);
     if(zeile2){
       setzeFont(ctx,"600 9px 'RaniraSeason',Georgia,'Times New Roman',serif");
-      ctx.strokeText(zeile2,swp.x,swp.y-44);
-      ctx.fillStyle=(sw.verpatzt||sw.patzer)?"#e0685f":(sw.netto!=null&&sw.netto<0?"#7fd18b":"#8795A9"); ctx.fillText(zeile2,swp.x,swp.y-44);
+      ctx.fillStyle=(sw.verpatzt||sw.patzer)?"#e0685f":(sw.netto!=null&&sw.netto<0?"#7fd18b":"#a9b6c8"); ctx.fillText(zeile2,px,py+8);
     }
+    ctx.textBaseline="alphabetic";
     setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
   }
 
