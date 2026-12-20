@@ -61,7 +61,7 @@ const KURZ: Record<string, string> = {
   "time-trial": "TT",
   wettessen: "WET",
 };
-const kurz = (id: string, name: string) => KURZ[id] ?? name.slice(0, 3).toUpperCase();
+export const kurz = (id: string, name: string) => KURZ[id] ?? name.slice(0, 3).toUpperCase();
 
 function Por({ portrait, name }: { portrait: Portrait; name: string }) {
   const src = portrait?.thumbSrc ?? portrait?.previewSrc ?? portrait?.src ?? null;
