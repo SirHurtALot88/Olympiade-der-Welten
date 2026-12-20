@@ -964,7 +964,16 @@ export function useFoundationCrossTabTeamsRoster(input: {
       if (scope === "full") {
         const cached = getCachedTeamProfileData(cacheKey, contentSignature);
         if (cached) {
-          return { ...cached, history };
+          // `allTimePps` und sein Rang haengen an der Live-Zeile (ligaweite Summe): wer sie aus dem Cache nimmt, zeigt
+          // "PP gesamt 0 · Rang 1 von 40", wenn der erste Aufruf vor dem Laden der Team-Uebersicht lief (Sichtung 20.12.,
+          // die Historie-Tabelle daneben zeigte da schon 5). Darum mit der frischen Historie neu setzen.
+          return {
+            ...cached,
+            history,
+            allTimePps: summiereHistorienPps(history),
+            allTimePpsRank: allTimePpsByTeamId.raenge.get(team.teamId) ?? null,
+            allTimePpsTeamCount: allTimePpsByTeamId.teamCount > 0 ? allTimePpsByTeamId.teamCount : null,
+          };
         }
       }
 
@@ -1274,6 +1283,7 @@ export function useFoundationCrossTabTeamsRoster(input: {
       input.manageableTeamIds,
       input.playerRatingsById,
       input.seasonPointsLedger,
+      allTimePpsByTeamId,
       liveSeasonStandRows,
       input.teamObjectiveOverview.boardConfidence,
       input.teamObjectiveOverview.objectives,

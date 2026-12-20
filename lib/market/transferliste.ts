@@ -12,6 +12,7 @@
  * Die KI-Seite (`kiTransferlisteAbschluss`) fasst nur Teams an, die die KI steuert: ein Menschen-Team, auch mit delegiertem Bereich,
  * pflegt seine Liste selbst.
  */
+import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -140,8 +141,10 @@ export function kiListenKandidaten(gameState: GameState, teamId: string): KiList
     if (ergebnis.length >= maxAbgabe || ergebnis.some((e) => e.activePlayerId === z.eintrag.id)) return;
     ergebnis.push({ activePlayerId: z.eintrag.id, playerId: z.eintrag.playerId, grund });
   };
-  const ueberzaehlig = Math.max(0, zeilen.length - ziele.playerOpt);
-  [...ausserhalb].reverse().slice(0, ueberzaehlig).forEach((z) => nimm(z, "ueberzaehlig"));
+  // ENTWICKLUNGSPLAETZE (20.12.): wer auf einem Entwicklungsplatz steht, zaehlt nicht zum Wunschkader und ist nie „ueberzaehlig“.
+  const entwicklung = new Set(entwicklungsKaderVon(gameState, teamId).belegtIds);
+  const ueberzaehlig = Math.max(0, zeilen.length - entwicklung.size - ziele.playerOpt);
+  [...ausserhalb].filter((z) => !entwicklung.has(z.eintrag.playerId)).reverse().slice(0, ueberzaehlig).forEach((z) => nimm(z, "ueberzaehlig"));
   let letzteJahre = 0;
   for (const z of ausserhalb.filter((x) => x.rest != null && x.rest <= 1)) {
     if (letzteJahre >= TRANSFERLISTE_MAX_LETZTES_JAHR) break;

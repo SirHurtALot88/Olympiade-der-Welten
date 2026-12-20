@@ -15,7 +15,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { LeagueLeadersClientProps } from "@/app/foundation/league-leaders-v2/LeagueLeadersClient";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
-import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
+import { BcHero, BcIcon, BcReiter, BcSeg } from "@/components/foundation/broadcast";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import {
   baueLeadersModell,
@@ -66,7 +66,7 @@ function Dz({ id, name }: { id: string; name: string }) {
 function WappenBild({ team, mitTip = false }: { team: LeadersTeam | undefined; mitTip?: boolean }) {
   if (!team) return null;
   return (
-    <OptimizedMediaImage src={team.logoSrc} alt="" className="" loading="eager" dataTip={mitTip ? team.name : undefined} fallback={<span className="ph" data-tip={mitTip ? team.name : undefined}>{team.initials}</span>} />
+    <OptimizedMediaImage src={team.logoThumb} alt="" className="" loading="eager" dataTip={mitTip ? team.name : undefined} fallback={<span className="ph" data-tip={mitTip ? team.name : undefined}>{team.initials}</span>} />
   );
 }
 function TeamZ({ team, kurz }: { team: LeadersTeam | undefined; kurz?: boolean }) {
@@ -191,33 +191,36 @@ export default function LeadersModern(props: LeadersModernProps) {
           <BcReiter aktiv={sicht === "spieler"} onClick={() => setSicht("spieler")} eyebrow="PP-Bestenliste" titel="Spieler" symbol={<BcIcon name="team" />} wert={topSp ? z1(topSp.pp) : "–"} wertNote={topSp?.spieler.name ?? ""} />
           <BcReiter aktiv={sicht === "teams"} onClick={() => setSicht("teams")} eyebrow="Punkte · PP" titel="Teams" symbol={<BcIcon name="team" />} wert={fuehrer ? fuehrer.punkte : "–"} wertNote={fuehrer ? `${fuehrer.team.kuerzel} führt${kachelLiga ? ` Liga ${kachelLiga}` : ""}` : ""} />
           <BcReiter aktiv={sicht === "medaillen"} onClick={() => { setSicht("medaillen"); setZeit(0); }} eyebrow="Stand heute" titel="Medaillen" symbol={<BcIcon name="krone" />} wert={eigMed ? eigMed.gold + eigMed.silber + eigMed.bronze : "–"} wertNote={eigMed && eigenesTeam ? `${eigMed.gold} Gold für ${eigenesTeam.kuerzel}` : ""} />
+          {eigeneLiga ? (
+            <div className="ld-liga-wahl" data-testid="leaders-liga-wahl">
+              <BcSeg
+                ariaLabel="Liga"
+                wert={aktiveLiga}
+                onWahl={(l: typeof aktiveLiga) => setLiga(l)}
+                optionen={[
+                  { id: "eigene" as typeof aktiveLiga, label: `Liga ${eigeneLiga}` },
+                  { id: "andere" as typeof aktiveLiga, label: `Liga ${3 - eigeneLiga}` },
+                  { id: "alle" as typeof aktiveLiga, label: "Beide" },
+                ]}
+              />
+            </div>
+          ) : null}
         </>
       }
       rechts={
         <div className="ld-zeit">
-          <div className="ld-seg">
-            <button type="button" aria-pressed={zeit === 0} onClick={() => setZeit(0)}>
-              Saison
-            </button>
-          </div>
-          <div className={`ld-st${zeit ? " an" : ""}`} style={medaillenAn ? { opacity: 0.35 } : undefined} data-tip={medaillenAn ? "Medaillen gibt es nur für die ganze Saison" : undefined}>
-            <button type="button" disabled={medaillenAn || (zeit || m.gebuchteSpieltage + 1) <= 1} aria-label="Spieltag zurück" onClick={() => setZeit(Math.max(1, (zeit || m.gebuchteSpieltage + 1) - 1))}>
+          {/* Ein Zeit-Schalter: Saison und Spieltag-Schritte in einem Feld (kein zweiter Umschalter neben der Liga). */}
+          <div className={`ld-st${zeit ? " an" : ""}`} style={medaillenAn ? { opacity: 0.35 } : undefined} data-tip={medaillenAn ? "Medaillen gibt es nur für die ganze Saison" : "Ganze Saison oder ein einzelner Spieltag; mit den Pfeilen blätterst du durch die Spieltage"}>
+            <button type="button" disabled={medaillenAn || m.gebuchteSpieltage < 1 || (zeit !== 0 && zeit <= 1)} aria-label="Spieltag zurück" onClick={() => setZeit(zeit ? Math.max(1, zeit - 1) : m.gebuchteSpieltage)}>
               <BcIcon name="links" />
             </button>
-            <span className="t" data-testid="leaders-zeit-spieltag" onClick={() => !medaillenAn && !zeit && m.gebuchteSpieltage > 0 && setZeit(m.gebuchteSpieltage)}>
-              {zeit ? `Spieltag ${zeit}` : "Spieltag"}
+            <span className="t" data-testid="leaders-zeit-spieltag" onClick={() => !medaillenAn && m.gebuchteSpieltage > 0 && setZeit(zeit ? 0 : m.gebuchteSpieltage)}>
+              {zeit ? `Spieltag ${zeit}` : "Ganze Saison"}
             </span>
-            <button type="button" disabled={medaillenAn || !zeit || zeit >= m.gebuchteSpieltage} aria-label="Spieltag vor" onClick={() => setZeit(Math.min(m.gebuchteSpieltage, zeit + 1))}>
+            <button type="button" disabled={medaillenAn || !zeit} aria-label="Spieltag vor" onClick={() => setZeit(zeit >= m.gebuchteSpieltage ? 0 : zeit + 1)}>
               <BcIcon name="rechts" />
             </button>
           </div>
-          {eigeneLiga ? (
-            <div className="ld-seg" role="group" aria-label="Liga">
-              <button type="button" aria-pressed={aktiveLiga === "eigene"} onClick={() => setLiga("eigene")}>Liga {eigeneLiga}</button>
-              <button type="button" aria-pressed={aktiveLiga === "andere"} onClick={() => setLiga("andere")}>Liga {3 - eigeneLiga}</button>
-              <button type="button" aria-pressed={aktiveLiga === "alle"} onClick={() => setLiga("alle")}>Beide</button>
-            </div>
-          ) : null}
           <button type="button" className="ld-btn" data-testid="leaders-zu-historie" data-tip="Rekorde, Legenden, All-Time und Erfolge über mehrere Saisons (Historie)" onClick={() => props.onOpenRekorde?.()}>
             Rekorde &amp; Legenden <BcIcon name="rechts" />
           </button>

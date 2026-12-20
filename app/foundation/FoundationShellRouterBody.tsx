@@ -7,6 +7,7 @@ import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { pronomen } from "@/lib/text/pronomen";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { scoutAuftraegeAktivFuer } from "@/lib/scouting/scout-auftraege";
+import { scoutStufenGrenzen } from "@/lib/scouting/scout-stufen-grenzen";
 import { useTrainingLook } from "@/lib/training/training-look";
 import dynamic from "next/dynamic";
 import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
@@ -2353,6 +2354,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               />
             ) : activeView === "scoutingCenterV2" ? (
               <ScoutingModern
+                stufenGrenzen={scoutStufenGrenzen(gameState, activeManagerTeamId)}
                 scoutingNebelAus={isScoutingNebelAus(gameState)}
                 activeTab={scoutingCenterTab}
                 onActiveTabChange={setScoutingCenterTab}

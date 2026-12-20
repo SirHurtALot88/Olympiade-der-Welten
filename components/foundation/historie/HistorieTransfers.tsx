@@ -254,14 +254,14 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
     ? [
         { label: "Picks", wert: kaderaufbauPicks },
         { label: "Summe", wert: fmtC(kennzahlenSicht ? kennzahlenSicht.pickSumme : kaderaufbauAlle.filter((z) => z.type === "buy").reduce((s, z) => s + z.fee, 0), 0), klein: "C" },
-        { label: "Dein Team · Ausgaben", wert: fmtC(voll ? voll.eigeneAusKaderaufbau : eigeneAus), klein: "C", ton: "minus" as const },
+        { label: "Dein Team · Ausgaben", wert: fmtC(voll ? voll.eigeneAusKaderaufbau : eigeneAus), klein: "C" },
         { label: "Transferbilanz", wert: "—" },
       ]
     : [
         { label: "Deals", wert: voll ? voll.deals : sichtZeilen.length },
         { label: "Umsatz", wert: fmtC(voll ? voll.umsatz : umsatz, 0), klein: "C" },
-        { label: "Dein Team · Ausgaben", wert: fmtC(bandAus), klein: "C", ton: "minus" as const },
-        { label: "Dein Team · Einnahmen", wert: fmtC(bandEin), klein: "C", ton: "plus" as const },
+        { label: "Dein Team · Ausgaben", wert: fmtC(bandAus), klein: "C" },
+        { label: "Dein Team · Einnahmen", wert: fmtC(bandEin), klein: "C" },
         { label: "Netto", wert: fmtVz(bandEin - bandAus), klein: "C", ton: bandEin - bandAus < 0 ? ("minus" as const) : ("plus" as const) },
       ];
 
@@ -401,7 +401,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
           {kaderaufbauAnsicht ? (
             <>
               <span>
-                <i className="z" style={{ background: "var(--gold)" }} />
+                <i className="z" style={{ background: "var(--leise)" }} />
                 Ausgaben aus dem Startbudget
               </span>
               <span className="sp" />
@@ -410,11 +410,11 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
           ) : (
             <>
               <span>
-                <i className="z" style={{ background: "var(--warn)" }} />
+                <i className="z" style={{ background: "var(--leise)" }} />
                 Ausgaben
               </span>
               <span>
-                <i className="z" style={{ background: "var(--gut)" }} />
+                <i className="z" style={{ background: "var(--creme)" }} />
                 Einnahmen
               </span>
               <span className="sp" />

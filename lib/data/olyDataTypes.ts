@@ -4965,6 +4965,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_NIVEAU (20.12., lib/resolve/ausland-niveau.ts): Wechselliste der laufenden Saison. */
   auslandNiveau?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ENTWICKLUNGSPLAETZE (20.12., lib/resolve/entwicklungsplaetze.ts): Wechselliste der laufenden Saison. */
+  entwicklungsplaetze?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCHATTEN_BREMSE (20.12., lib/resolve/schatten-bremse.ts): Wechselliste der laufenden Saison. */
   schattenBremse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ENTFALTUNG_EINSATZ (20.12., lib/resolve/entfaltung-einsatz.ts): Wechselliste der laufenden Saison. */
@@ -5121,6 +5123,8 @@ export type SeasonState = {
     reserviert?: number | null;
     /** KI_VORMERKEN (19.12.): `"ki"` = vom KI-Team im Spieltagsabschluss vorgemerkt (lib/ai/ki-vormerken.ts); fehlt = Mensch. */
     quelle?: "ki";
+    /** ENTWICKLUNGSPLAETZE (20.12., lib/ai/ki-entwicklungsplaetze.ts): `"entwicklung"` = junger Spieler (bis 23) fuer einen Entwicklungsplatz; bleibt ohne Merklisten-Eintrag bestehen. */
+    zweck?: "entwicklung";
   }>;
   /**
    * VERLAENGERUNG VORMERKEN (19.12., lib/contracts/verlaengerung-vormerkung.ts, Stempel `transferImmer`): ein Vertrag, den ein Team verlaengern will, solange

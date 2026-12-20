@@ -1533,7 +1533,8 @@ export default function ArenaHudErlebnis({
     // PROFIL KAMPF: alle Karten gleich gross (sechs je Seite), mit Rolle, Slot, Ausschaltungen und Support.
     const k = kampfAn ? kampfJeKey.get(String(x.key)) ?? null : null;
     const rolle = k ? kampfRolleVon(k.rolle) : null;
-    const flach = !k && seite(x.seite).length >= 5;
+    // TDM (T3, 20.12.): bei sechs je Seite flache Karten wie im Zeitfahren, nur die auffaelligste Figur je Seite bleibt gross (Name, Rolle, Impact, Ausschaltungen, Puste bleiben sichtbar)
+    const flach = seite(x.seite).length >= 5;
     const fokus = flach && fokusKey[x.seite] === x.key;
     const nebelText = x.nebel && !x.nebel.exakt;
     const eignungText = x.nebel ? (x.nebel.exakt ? String(Math.round(x.nebel.mitte)) : `${x.nebel.von}–${x.nebel.bis}`) : null;

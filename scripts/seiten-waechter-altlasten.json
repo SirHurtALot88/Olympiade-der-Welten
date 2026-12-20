@@ -112,9 +112,7 @@
     "fliesstext|components/foundation/historie/HistorieTeamHistorie.tsx|Punkte, PP und Awards sind offizielle Liga-Stati",
     "fliesstext|components/foundation/historie/HistorieTransfers.tsx|Jedes Team baut vor Saison 1 seinen Kader aus de",
     "platzhalter|app/foundation/ausruestung/AusruestenAnsicht.tsx|(Trank, Schleifstein, Einweg-Teile): kommt späte",
-    "reiter-ebene|app/foundation/finances/FinanzenModern.tsx|mehrere Reiterleisten",
     "reiter-ebene|app/foundation/league-leaders-v2/LeagueLeadersNewLook.tsx|mehrere Reiterleisten",
-    "reiter-ebene|app/foundation/season-v2/SeasonStandingsModern.tsx|mehrere Reiterleisten",
     "reiter-ebene|app/foundation/teams-v2/FoundationTeamsNewLook.tsx|mehrere Reiterleisten"
   ]
 }

@@ -30,7 +30,6 @@ import {
   auftragZuEntwurf,
   scoutDauer,
   baueScoutAuftraegeAnsicht,
-  scoutLigaSpieler,
   entwurfZuEingabe,
   leererScoutEntwurf,
   SCOUT_ACHSEN_NAME,
@@ -41,7 +40,8 @@ import {
 import { SCOUT_AUFTRAG_STUFEN } from "@/lib/scouting/scout-auftrag-tabelle";
 import { baueScoutKaderKontext, scoutKaderWirkung } from "@/lib/scouting/scout-kaderwirkung";
 import { potenzialText, type ScoutPotenzial } from "@/lib/scouting/scout-potenzial";
-import { ligaStufenSchwellenFuerMarkt, stufenKlasseFuer } from "@/lib/foundation/stufen-farbe";
+import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { scoutStufenGrenzen } from "@/lib/scouting/scout-stufen-grenzen";
 import { WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
 import KaderWirkungJeDisziplin from "./KaderWirkungJeDisziplin";
 import { addScoutingWatchlistEntry } from "@/lib/scouting/scouting-watchlist-service";
@@ -131,8 +131,8 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
   const [sortAuf, setSortAuf] = useState(false);
 
   const modell = useMemo(() => (teamId ? baueScoutAuftraegeAnsicht(gameState, teamId) : null), [gameState, teamId]);
-  // Farbe nach der EIGENEN LIGA (Chris, 18.12.): blau = gehört zu den Topstars der Liga, in der du spielst (Spieler in den Kadern deiner Liga).
-  const stufenSchwellen = useMemo(() => (teamId ? ligaStufenSchwellenFuerMarkt(scoutLigaSpieler(gameState, teamId), gameState.disciplines.map((d) => d.id)) : {}), [gameState, teamId]);
+  // Farbe nach der EIGENEN LIGA (Chris, 18.12.): blau = gehört zu den Topstars der Liga, in der du spielst (Spieler in den Kadern deiner Liga). Farbkonzept: sieben Stufen über `stufeFuer`.
+  const stufenGrenzen = useMemo(() => scoutStufenGrenzen(gameState, teamId), [gameState, teamId]);
   // Kaderrechnung für „Wirkung auf deinen Kader“: einmal je Spielstand und Team, nicht je Fund.
   const kaderKontext = useMemo(() => (teamId ? baueScoutKaderKontext(gameState, teamId) : null), [gameState, teamId]);
 
@@ -424,7 +424,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       <span className="sau-wis"><small>{z.wissenProzent} %</small><span className="sau-bn"><i style={{ width: `${z.wissenProzent}%` }} /></span></span>
       {ACHSEN_REIHE.map((a) => (
         <span key={a} className="sau-ak">
-          <b className={`bc-t sau-kasten${z.achsen[a].exakt ? "" : " be"} ${stufenKlasseFuer(z.achsen[a].von, a, stufenSchwellen)} sf-kante`} title={`${SCOUT_ACHSEN_NAME[a]}: ${z.achsen[a].exakt ? "genau bekannt" : "Bereich, der Scout kennt den Wert noch nicht genau"}`}>{z.achsen[a].text}</b>
+          <WertKaestchen wert={z.achsen[a].von} text={z.achsen[a].text} nebel={!z.achsen[a].exakt} skala="liga" grenzen={stufenGrenzen[a] ?? null} feldName="deiner Liga" tip={`${SCOUT_ACHSEN_NAME[a]}: ${z.achsen[a].exakt ? "genau bekannt" : "Bereich, der Scout kennt den Wert noch nicht genau (gefärbt nach der Untergrenze)"}`} />
         </span>
       ))}
       <span className="bc-t sau-heute" title={z.potenzial ? `Stärke heute: ${heuteText(z.potenzial)}${z.potenzial.heuteVon === z.potenzial.heuteBis ? "" : " (Bereich, folgt aus POW bis SOC)"}` : "Keine Stärke bekannt"}>{z.potenzial ? heuteText(z.potenzial) : "—"}</span>
@@ -522,7 +522,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
             </div>
           </div>
           <div className="scm-pb">
-            <div className="scm-ab"><b>Fähigkeiten</b><span>{aktuellerFund.achsen.pow.exakt ? "genau bekannt" : "Bereich, bis der Scout ihn voll kennt"} · oranger Strich: Schnitt deiner besten sechs</span></div>
+            <div className="scm-ab"><b>Fähigkeiten</b><span>{aktuellerFund.achsen.pow.exakt ? "genau bekannt" : "Bereich, bis der Scout ihn voll kennt"} · oranger Strich: Schnitt deiner besten sechs <SkalaSchild skala="liga" name="Liga" /></span></div>
             <div className="scm-achsen">
               {(["pow", "spe", "men", "soc"] as const).map((a) => {
                 const w = aktuellerFund.achsen[a];
@@ -530,11 +530,11 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
                   <div key={a} className={`spn a-${a}`}>
                     <em>{SCOUT_ACHSEN_NAME[a]}</em>
                     <span className="bahn">
-                      <i style={{ width: `${Math.min(100, w.von)}%` }} />
+                      <WertBalken ueber wert={w.von} skala="liga" grenzen={stufenGrenzen[a] ?? null} feldName="deiner Liga" />
                       {w.exakt ? null : <s className="sau-bandbreit" style={{ left: `${Math.min(100, w.von)}%`, width: `${Math.max(1, Math.min(100, w.bis) - w.von + 1)}%` }} />}
                       <u style={{ left: `${Math.min(100, modell.kaderSchnitt[a])}%` }} title={`Schnitt deiner besten sechs: ${Math.round(modell.kaderSchnitt[a])}`} />
                     </span>
-                    <b className={`bc-t sau-ab-wert ${stufenKlasseFuer(w.von, a, stufenSchwellen)}`}>{w.text}</b>
+                    <WertKaestchen wert={w.von} text={w.text} nebel={!w.exakt} skala="liga" grenzen={stufenGrenzen[a] ?? null} feldName="deiner Liga" />
                   </div>
                 );
               })}

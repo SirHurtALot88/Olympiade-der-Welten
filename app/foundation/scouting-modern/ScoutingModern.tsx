@@ -17,6 +17,7 @@ import { useMemo, useState } from "react";
 import DisciplineIcon from "@/app/foundation/DisciplineIcon";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
+import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { formatScoutedImpactDelta } from "@/lib/market/transfermarkt-scouting";
@@ -87,13 +88,13 @@ function tonVon(v: ScoutVerdict | null | undefined): string {
   if (!v || v.displayWholeGrade == null) return "var(--bc-stumm)";
   switch (v.recommendationTone) {
     case "elite":
-      return "#5b9bff";
+      return "var(--stufe-blau)";
     case "good":
-      return "var(--bc-gut)";
+      return "var(--stufe-gruen)";
     case "warn":
-      return "var(--bc-acht)";
+      return "var(--stufe-orange)";
     case "risk":
-      return "var(--bc-warn)";
+      return "var(--stufe-rot)";
     default:
       return "var(--bc-leise)";
   }
@@ -189,6 +190,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
     report = null,
     selectedReportPlayerId = null,
     onSelectReportPlayer,
+    stufenGrenzen = {},
   } = props;
   const ansicht = activeTab === "reports" ? "report" : "uebersicht";
 
@@ -551,7 +553,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
             <div key={k} className="spn">
               <em className={`a-${k}`}>{label}</em>
               <div className="bahn">
-                <i className={`a-${k}`} style={{ width: `${Math.max(1.2, Math.min(100, s[k]))}%` }} />
+                <WertBalken ueber wert={s[k]} skala="liga" grenzen={stufenGrenzen[k] ?? null} feldName="deiner Liga" />
                 {r.axisImpact.length ? <u title={`Schnitt deiner Top 6: ${de(r.axisImpact.find((x) => x.axis === k)?.before ?? 0, 1)}`} style={{ left: `${Math.max(0, Math.min(100, r.axisImpact.find((x) => x.axis === k)?.before ?? 0))}%` }} /> : null}
               </div>
               <b className="bc-t">{de(s[k], 0)}</b>
@@ -607,7 +609,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
           <div className="scm-pb">
             <div className="scm-ab">
               <b>Fähigkeiten</b>
-              <span>Strich: Schnitt deiner Top 6</span>
+              <span>Strich: Schnitt deiner Top 6 <SkalaSchild skala="liga" name="Liga" /></span>
             </div>
             {achsenBlock(reportGewaehlt)}
             <div className="scm-kas3">
@@ -723,7 +725,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                   <div>
                     <div className="scm-ab">
                       <b>Fähigkeiten</b>
-                      <span>Strich: Schnitt deiner Top 6</span>
+                      <span>Strich: Schnitt deiner Top 6 <SkalaSchild skala="liga" name="Liga" /></span>
                     </div>
                     {achsenBlock(r)}
                   </div>
@@ -762,7 +764,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                 </div>
                 <div className="scm-ab">
                   <b>Disziplinen</b>
-                  <span>{r.disciplineTiers.length ? "die sichtbaren Eignungen" : "ab Stufe 2 (Analysiert)"}</span>
+                  <span>{r.disciplineTiers.length ? <>die sichtbaren Eignungen <SkalaSchild skala="liga" name="Liga" /></> : "ab Stufe 2 (Analysiert)"}</span>
                 </div>
                 {r.disciplineTiers.length ? (
                   <div className="scm-dz" data-testid="scouting-report-disciplines">
@@ -771,7 +773,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                         <small>
                           <DisciplineIcon disciplineId={t.disciplineId} label={t.disciplineName} showLabel />
                         </small>
-                        <b className="bc-t">{t.displayedScore}</b>
+                        <WertKaestchen wert={t.displayedScore} skala="liga" grenzen={stufenGrenzen[`d:${t.disciplineId}`] ?? null} feldName="deiner Liga" gross />
                       </div>
                     ))}
                   </div>
