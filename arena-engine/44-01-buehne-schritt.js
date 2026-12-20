@@ -110,6 +110,9 @@
       else if(BB().schatzsuche)ispyEnthuellungMelden(u,r,versuchBig);
       else if(BB().gauntlet)gauntletEnthuellungMelden(u,r);
       else if(BB().duett)kuerEnthuellungMelden(u,r,vorherSumme);
+      // Q3 (20.12.): ein Duell-Spieler ohne Gegenbrett (u.verlauf fehlt, z. B. der ungepaarte Rest im Speed-Schach) darf nicht in
+      // den Wettessen-Zweig darunter fallen -- sonst stehen "isst sich zum Tagesbesten"-Zeilen im Schach-Verlauf. Nur Anzeige.
+      else if(BB().duell&&!BB().wettessen){ /* kein Gegenbrett, nichts zu melden */ }
       else {
         // AUFTRITT-ZWEIG: Wettessen (die Minute sammelt sich in wettBuendel, Bewertung nach der Gruppen-Schleife); auch
         // der Rueckfall fuer Showcase vor dem ersten stepShowcase() (u.vizAct noch leer). Mauer-Zeile: wettessenMauerMelden().

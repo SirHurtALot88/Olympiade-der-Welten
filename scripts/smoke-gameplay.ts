@@ -786,8 +786,7 @@ async function main() {
         const buyButtons =
           (await page.getByTestId("transfer-deal-open-button").count()) +
           (await page.getByTestId("transfer-buy-preview-button").count()) +
-          (await page.getByTestId("tm-zeile").count()) +
-          (await page.getByTestId("tm-draft-platzhalter").count());
+          (await page.getByTestId("tm-zeile").count());
         const text = await page.getByTestId("transfer-market").innerText({ timeout: Math.max(viewTimeoutMs, 15_000) }).catch(() => "");
         assertStep(step, selectedTeam, `Team auswählbar${selectedTeam ? `: ${selectedTeam}` : ""}.`);
         assertStep(

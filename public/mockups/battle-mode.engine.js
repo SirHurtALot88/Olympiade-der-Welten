@@ -23864,7 +23864,10 @@
         fsPeriodenStand.push({periode:fsLive.viertel,a:fsPunkte[0]-fsPeriodenVorPunkte[0],b:fsPunkte[1]-fsPeriodenVorPunkte[1]});
         fsPeriodenVorPunkte=[fsPunkte[0],fsPunkte[1]];
       }
-      bkSfx("buzzer.mp3",0.8); bkLoopStop();
+      // Q3 (20.12.): Schlusston je Disziplin -- der Basketball-Buzzer gehoert nur Basketball; Hockey und Football
+      // (gleicher Feldspiel-Kern) pfeifen ab ueber den Katalogeintrag `pfiff` ihrer Disziplin. Nur Ton, keine Wertung.
+      if(feldspielDisc==="basketball")bkSfx("buzzer.mp3",0.8); else sfx(feldspielDisc,"pfiff",0.8);
+      bkLoopStop();
       // Fable-Fund (Runde 2, 25.08.): das Spiel endete kommentarlos — der Feed hoerte
       // mitten im Ballbesitz auf, ohne je Sieger oder Endstand zu nennen. finish()/
       // renderEndstand() sind Kampf-spezifisch (K/T/B/CC/H/S-Spalten, "wer hat mehr
@@ -36245,6 +36248,9 @@
       else if(BB().schatzsuche)ispyEnthuellungMelden(u,r,versuchBig);
       else if(BB().gauntlet)gauntletEnthuellungMelden(u,r);
       else if(BB().duett)kuerEnthuellungMelden(u,r,vorherSumme);
+      // Q3 (20.12.): ein Duell-Spieler ohne Gegenbrett (u.verlauf fehlt, z. B. der ungepaarte Rest im Speed-Schach) darf nicht in
+      // den Wettessen-Zweig darunter fallen -- sonst stehen "isst sich zum Tagesbesten"-Zeilen im Schach-Verlauf. Nur Anzeige.
+      else if(BB().duell&&!BB().wettessen){ /* kein Gegenbrett, nichts zu melden */ }
       else {
         // AUFTRITT-ZWEIG: Wettessen (die Minute sammelt sich in wettBuendel, Bewertung nach der Gruppen-Schleife); auch
         // der Rueckfall fuer Showcase vor dem ersten stepShowcase() (u.vizAct noch leer). Mauer-Zeile: wettessenMauerMelden().
@@ -42630,7 +42636,8 @@
       // die laufende 10:00-Uhr (dieselbe Quelle wettessenRestSek() wie Bauchbinde und
       // Countdown), die Canvas-Kopfuhr ist weg (ihre Zone gehoert dem Callout). Die Minute
       // steht als kleine Zeile unter der Uhr (aktualisiereBbug(), wettessenMinuteText()).
-      const restSek=wettessenRestSek(BB());
+      // Q2 (20.12.): nach dem Ende steht die gespielte Zeit (alle Gaenge), nicht die Restzeit 0:00 -- der Endstand-Kopf sagt "GESPIELT".
+      const restSek=done?BB().rundenN*60:wettessenRestSek(BB());
       document.getElementById("clock").textContent=
         Math.floor(restSek/60)+":"+String(Math.floor(restSek%60)).padStart(2,"0");
     } else if(BB().heben&&SANDSACK_PAR_SZENE){
@@ -51102,6 +51109,7 @@
       const c=el("button","dchip",d.label);
       c.appendChild(el("em",null,d.size+"v"+d.size));
       c.setAttribute("aria-pressed",id===disc?"true":"false");
+      c.dataset.disc=id; // Q3 (20.12.): der Host zeigt Pod-Hinweiszeilen nur zur gewaehlten Disziplin (nur Anzeige)
       c.addEventListener("click",()=>{if(id!==disc)kulisseQaId=null;disc=id;sel=null;slotFokus=null;running=false;reset();renderAll();renderOpp();});
       b.appendChild(c);
     }
@@ -51123,11 +51131,20 @@
       {id:"hyrox",label:"HYROX",hinweis:"Stationen in der Halle"},
       {id:"hatz",label:"Die Hatz",hinweis:"Wellen-Ausscheidung"},
     ],
+    // BASKETBALL (Chris 20.12., Testansicht): zweiter Chip fuer das Feldspiel neben dem Dreier-Shootout. Gleiche Schnittstelle wie der
+    // Messhebel `basketballFormat` (32-02): BD_EXPLIZIT null = wie im Spiel, "standard" = Feldspiel, "dreier" = Dreier-Shootout.
+    basketball:[
+      {id:"auto",label:"Automatisch",hinweis:"wie im Spiel (nach Saat)"},
+      {id:"feld",label:"Feldspiel",hinweis:"5 gegen 5, Viertel"},
+      {id:"dreier",label:"Dreier-Shootout",hinweis:"Slot gegen Slot"},
+    ],
   };
   function formatAuswahlJetzt(){
+    if(disc==="basketball")return BD_EXPLIZIT==="dreier"?"dreier":BD_EXPLIZIT==="standard"?"feld":"auto";
     return BAHN_FLAGS.spurtFormatExplizit?BAHN_FLAGS.spurtFormat:"auto";
   }
   function formatSetzen(id){
+    if(disc==="basketball"){ BD_WM_EXPLIZIT=null; BD_REGEL=bdKopie(BD_KONSTANTE); BD_EXPLIZIT=id==="dreier"?"dreier":id==="feld"?"standard":null; return; }
     if(id==="auto"){ BAHN_FLAGS.spurtFormatExplizit=false; BAHN_FLAGS.spurtFormat="klassisch"; }
     else { BAHN_FLAGS.spurtFormat=id; BAHN_FLAGS.spurtFormatExplizit=true; }
   }
@@ -82322,6 +82339,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function feedEreignis(side,txt,big,caption){ feed(side,txt,big,caption,undefined,undefined,undefined,"ereignis"); }
   function feed(side,txt,big,caption,kind,verzoegerungMs,akteur,stufe){
     if(stumm)return;
+    try{ const rm=window.__arenaRahmen; if(rm&&rm.aktiv&&typeof rm.ereignis==="function")rm.ereignis(String(txt==null?"":txt),kind); }catch{} // Ruckel-Aufzeichner (20.12.): nur Anzeige
     const f=document.getElementById("feed");
     const d=el("div");
     // Fable-Fund (Runde 2, 25.08.): jede Feed-Zeile zeigte "0:00", unabhaengig vom
@@ -82345,7 +82363,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Ticker eine Zeit, die der sichtbaren Kopfzeilen-Uhr klar hinterherhinkt (gemessen:
     // Hockey-Ticker "4:00 Schlusssirene" nach rund 8 Sendeminuten). Bei zeitFaktor()===1
     // (kein Dehnungsfaktor fuer diese Disziplin) aendert sich sichtbar nichts.
-    const anzeigeT=istFeldspiel(disc)?fsT*zeitFaktor():istBuehne(disc)?buehneAnzeigeT():istBahn(disc)?rennT*zeitFaktor():t*zeitFaktor();
+    // Q2 (20.12.): Wettessen stempelt die Spielzeit (Minute x von allen Gaengen, Ende = "gespielt"), nicht die Sendezeit -- vorher endete
+    // der Verlauf bei 3:00, der Kopf zeigte 6:20 (Restzeit im Gang) und der Endstand "0:00 gespielt". Nur Anzeige.
+    const anzeigeT=istFeldspiel(disc)?fsT*zeitFaktor():(istBuehne(disc)&&disc==="wettessen"&&TEILNEHMER[0])?(done?BB().rundenN:Math.max(0,TEILNEHMER[0].aktuell+1))*60:istBuehne(disc)?buehneAnzeigeT():istBahn(disc)?rennT*zeitFaktor():t*zeitFaktor();
     // MINUTENUMBRUCH (Welle-2-Fund, time-trial-einzelzeitfahren-wertung-plan-05-09.md
     // Abschnitt 1.5): vorher immer "0:"+Sekunden ohne Ueberlauf — auf der Bahn stand dort
     // "0:66"/"0:99", waehrend die Kopfzeile (updateHudBahn) korrekt "1:39" zeigt. Dieselbe
@@ -85471,6 +85491,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(schnelldurchAktiv&&ts-schnelldurchLetztesBild<200){ last=ts; requestAnimationFrame(loop); return; }
     schnelldurchLetztesBild=ts;
     if(!last)last=ts;
+    // RUCKEL-AUFZEICHNER (20.12.): nur wenn die Seite window.__arenaRahmen eingehaengt und `aktiv` gesetzt hat; sonst eine Pruefung je Bild.
+    // Reine Zeitmessung (performance.now), liest und schreibt keinen Sim-Zustand, keine Zufallsziehung.
+    const rm=window.__arenaRahmen; const rmAn=!!(rm&&rm.aktiv&&typeof rm.bild==="function");
+    const rm0=rmAn?performance.now():0; let rmTicks=0, rm1=0, rm2=0, rm3=0;
     // Deckel je Bild: 0,05 s liess das Spiel bei niedriger Bildrate (schwere Seite, Headless) nicht
     // nur ruckeln, sondern in Sendezeit LANGSAMER laufen -- unter ~20 Bildern/s fehlte jedem Bild
     // Zeit, Tempo 4x wurde gemessen zu ~1,6x (Saisontest-Fund 02.11., s. schnelldurchDomGedrosselt()).
@@ -85498,7 +85522,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // mehr bei jedem Sechzigstel, sondern erst, wenn `bahnSimAcc` genug Sechzigstel
       // gesammelt hat -- `zf` bleibt deshalb unveraendert an jeden Aufruf weitergereicht.
       viSchnappAn=!schnelldurchAktiv;
-      try{ while(acc>=1/60){anzeigeSechzigstel(zf);acc-=1/60;} } finally { viSchnappAn=false; }
+      try{ while(acc>=1/60){anzeigeSechzigstel(zf);acc-=1/60;rmTicks++;} } finally { viSchnappAn=false; }
       if(!spielpauseHalt)stepFloats();
       // stepSim ruft updateHud() selbst — das gilt aber nur fuer den Kampf. Auf der Bahn
       // laeuft die Anzeige hier mit, sonst steht ueber dem Rennen dauerhaft 0:00 und 0:0.
@@ -85509,15 +85533,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(!done&&!finaleAktiv){ const z=finaleZustandLive(); if(z)finaleSchritt(finaleBedingungAus(z)); }
     }
     tempoAnzeigeAktualisieren();
+    if(rmAn)rm1=performance.now();
     // Render-Interpolation (s. viMische): nur waehrend draw(), Sim-Zustand bleibt unberuehrt.
     const viRueck=(running&&!schnelldurchAktiv&&!done)?viMische(zeitFaktor()):null;
     // Bildpuffer an die angezeigte Groesse anpassen (s. leinwandScharf()) -- nur nach Groessenaenderung.
     try{ cvScharf.pruefe(); }catch(e){}
     try{ draw(); } finally { if(viRueck)viRueck(); }
+    if(rmAn)rm2=performance.now();
     // LIVE-STAND (Welle 1): reine Anzeige, gedrosselt auf 4x/s, s. liveStandTick().
     try{ liveStandTick(ts); }catch(e){ lsWarnung("tick",e); }
     // HUD-SYSTEM (17.11.): reine Anzeige, s. HUD_PROFIL/hudSysTick().
     try{ hudSysTick(); }catch(e){ hudWarnung(e); }
+    if(rmAn){ rm3=performance.now(); try{ rm.bild({ts:ts,disc:disc,tempo:running?wirksamesTempo():0,ticks:rmTicks,simMs:rm1-rm0,drawMs:rm2-rm1,hudMs:rm3-rm2,ganzMs:rm3-rm0,schnell:!!schnelldurchAktiv}); }catch(e){} }
     requestAnimationFrame(loop);
   }
 
@@ -88845,6 +88872,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     running=an;
     kommentarSpielLaeuft(an); // KOMMENTAR-ABSPIELER (70-02): die Stimme haelt mit dem Spiel an
     if(an)anpfiffErfolgt=true;
+    // MINI-DM OHNE ZUSATZKLICK (Chris 20.12., Testansicht): der Anpfiff ("Kampf starten") startet die Rundenshow gleich mit;
+    // vorher musste danach noch "Erste Runde aufdecken" geklickt werden. Nur Anzeige: der Klick ruft dieselbe Funktion wie der
+    // Knopf selbst (83-01), das Ergebnis steht ohnehin vorab fest. Gesperrter Knopf (nach "Alles zeigen") oder laufende Show: nichts.
+    if(an&&disc==="mini-dm"&&mdffaNaechsteRunde&&!mdffaGestartet){ const mb=document.getElementById("mdffaStart"); if(mb&&!mb.disabled)mb.click(); }
     // KEIN FRUEHER return BEIM FEHLENDEN KNOPF (Opus-Review-Fund, 03.11.): running/
     // anpfiffErfolgt sind oben schon gesetzt -- ein return hier liesse aktualisiereTdmNotizen()
     // und den Basketball-/Breaking-Ton-Sync unten aus, obwohl der Zustand laengst umgeschaltet

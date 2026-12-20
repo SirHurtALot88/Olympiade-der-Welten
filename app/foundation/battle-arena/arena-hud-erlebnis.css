@@ -857,6 +857,11 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-hud-erlebnis .bildrate .bz-w[data-stufe="gut"]{color:var(--gut)}
 .oly-hud-erlebnis .bildrate .bz-w[data-stufe="mittel"]{color:var(--feuer)}
 .oly-hud-erlebnis .bildrate .bz-w[data-stufe="schlecht"]{color:var(--warn)}
+/* RUCKEL-AUFZEICHNER (20.12.): Knopf im Bildraten-Feld, Zusammenfassung darunter (nur Anzeige). */
+.oly-hud-erlebnis .bildrate .bz-rec{margin-left:calc(.5*var(--r));padding:calc(.05*var(--r)) calc(.45*var(--r));border-radius:calc(.25*var(--r));border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.9em;cursor:pointer;font-variant-numeric:tabular-nums}
+.oly-hud-erlebnis .bildrate .bz-rec[data-aktiv="1"]{border-color:var(--warn);color:var(--warn)}
+.oly-hud-erlebnis .bildrate .bz-bericht{position:absolute;top:100%;right:0;margin-top:calc(.3*var(--r));min-width:calc(38*var(--r));max-width:calc(60*var(--r));padding:calc(.5*var(--r)) calc(.7*var(--r));border-radius:calc(.35*var(--r));background:rgba(8,11,17,.94);white-space:normal;line-height:1.35;font-size:.9em}
+.oly-hud-erlebnis .bildrate .bz-bericht .bz-datei{color:var(--stumm);margin:calc(.2*var(--r)) 0 calc(.3*var(--r))}
 
 /* ===== ZEITFAHREN, HUD-RUNDE 1 (18.12.): weniger Wiederholung, mehr Szene, nie zwei Einblender uebereinander (nur Anzeige) =====
    Die Rangfolge steht fest im Rangband oben. Die Spalten zeigen nur die Karte, die etwas Zusaetzliches zeigt (Fokus mit Messpunkten); die uebrigen Karten
