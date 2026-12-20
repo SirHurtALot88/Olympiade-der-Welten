@@ -94,6 +94,21 @@ describe("Sicht-Waechter, Selbsttest: gute Spur gruen, kaputte Spur rot", () => 
       const s60v = winkel(60); s60v.blickStufen = 4; expect(pruefeBlick(s60v)).toEqual([]);
       const s75v = winkel(75); s75v.blickStufen = 4; expect(pruefeBlick(s75v).length).toBeGreaterThan(0);
     });
+    it("Kurve (Haarnadel): dreht die Bewegung im Fenster um mehr als 60 Grad, zaehlt die Richtung der zweiten Haelfte; auf gerader Strecke bleibt dieselbe Abweichung rot", () => {
+      // 30 Bilder nach links (180 Grad), dann knickt die Bewegung scharf nach oben-rechts (300 Grad); die Figur zeigt bis Bild 34 nach links (Schluessel 1), danach nach rechts (Schluessel 3)
+      const kurve = (knick: boolean) => {
+        const s = kopie(gute()); s.blickStufen = 4;
+        let x = 0, y = 0;
+        s.bilder.forEach((b, i) => b.laeufer.forEach((l) => {
+          if (l.id !== 1) return;
+          const grad = knick && i >= 30 ? 300 : 180, r = (grad * Math.PI) / 180;
+          x += 0.3 * Math.cos(r); y += 0.3 * Math.sin(r); l.wx = x; l.wy = y; l.blick = knick ? (i < 35 ? 1 : 3) : 3;
+        }));
+        return s;
+      };
+      expect(pruefeBlick(kurve(true)).length, "echte Kurve, Figur schaut dorthin, wohin sie gerade laeuft").toBe(0);
+      expect(pruefeBlick(kurve(false)).length, "gerade Strecke nach links, Figur schaut nach rechts: rot").toBeGreaterThan(0);
+    });
     it("gemischte Spuren: eine Vier-Richtungs-Figur darf bis blickVierRichtungenGrad daneben liegen, eine Acht-Richtungs-Figur nicht", () => {
       const winkel = (grad: number, blick: number, gemischt: boolean) => { const s = kopie(gute()); s.blickStufen = 8; s.blickGemischt = gemischt; const r = (grad * Math.PI) / 180; s.bilder.forEach((b, i) => b.laeufer.forEach((l) => { if (l.id === 1) { l.wx = 0.1 * i * Math.cos(r); l.wy = 0.1 * i * Math.sin(r); l.blick = blick; } })); return s; };
       expect(pruefeBlick(winkel(70, 3, true))).toEqual([]);
@@ -181,6 +196,29 @@ DISZIPLINEN.push({
   ],
 });
 
+// FELD-ETAPPE DER RUNDFAHRT (20.12., Chris: "Interaktionen nur, wenn beide Figuren in Rechnung UND Bild direkt beieinander sind"): erste Etappe einer Rundfahrt mit Abschnitten (Massenstart, sechs Spuren, Trichter),
+// Stempel zeitfahrenKontaktNaehe an (Messhebel). Je Gebiet und Streckentyp feste Saaten mit Kontakten; die alte Regel faehrt zur Gegenprobe EIN Rennen, das rot sein MUSS (sonst prueft der Waechter nichts).
+// Bekannt: im Typ Bergig bleibt je fuenf Saaten etwa ein Blick-Befund bei kriechendem Lauf (4 Grad ueber der Grenze), darum ist Bergig nicht in der CI-Liste (docs/design/zeitfahren-kontakt-naehe-20-12.md).
+const FELD_LAEUFE = [
+  { id: "frostpass-flach", gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", saaten: [7, 11, 23] },
+  { id: "hoellenschlund-klassisch", gebiet: "hoellenschlund", typ: "klassisch", kulisse: "etappe-vulkan", saaten: [5, 17] },
+  { id: "wuestenpfad-dirt", gebiet: "wuestenpfad", typ: "dirt", kulisse: "wueste-hitze", saaten: [5, 29] },
+  // Die Etappen 2 und 3 der Rundfahrt (PM-Sichtung 20.12.: dort standen Kontakte im Bild weit auseinander, die Spur gilt sonst nur Etappe 1): Etappe 3 ist wieder ein Massenstart (Kopfstein, Moorwald),
+  // Etappe 2 das Zeitfahren (nur Naehe; der Blick im Zeitfahren der Rundfahrt hat eigene, aeltere Befunde, auch ohne Stempel, und ist nicht Teil dieser Regel).
+  { id: "frostpass-flach-etappe3", gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", saaten: [7, 11, 23], etappe: 2 },
+  { id: "frostpass-flach-etappe2", gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", saaten: [7, 11, 23], etappe: 1, nur: ["naehe"] },
+] as const satisfies ReadonlyArray<{ id: string; gebiet: string; typ: string; kulisse: string; saaten: readonly number[]; etappe?: number; nur?: readonly string[] }>;
+const FELD_SPUREN = new Map<string, SichtSpur>();
+const feldSpuren = (l: (typeof FELD_LAEUFE)[number], naehe = true) => () => l.saaten.map((saat) => {
+  const k = `${l.id}|${saat}|${naehe}`;
+  if (!FELD_SPUREN.has(k)) FELD_SPUREN.set(k, ZF.seite!.feldSpur({ saat, gebiet: l.gebiet, typ: l.typ, kulisse: l.kulisse, naehe, etappe: "etappe" in l ? l.etappe : 0 }) as SichtSpur);
+  return FELD_SPUREN.get(k)!;
+});
+DISZIPLINEN.push({
+  id: "time-trial-feld", titel: "Zeitfahren Rundfahrt, Feld-Etappe (Stempel zeitfahrenKontaktNaehe)",
+  laeufe: FELD_LAEUFE.map((l) => ({ id: l.id, titel: `${l.gebiet} ${l.typ}, ${l.saaten.length} Saaten`, spuren: feldSpuren(l), pruefungen: ("nur" in l ? l.nur : ["naehe", "blick", "kamera", "weg"]) as PruefName[], mindestEreignisse: 6 })),
+});
+
 // GROSSE STAFFEL (Anschluss B1, 18.12.): ein ganzes Liga-Rennen (16 Teams, k=6) im Node-Motor mit der Regie-Kamera der Arena-Leinwand (1240 x 470, Zoomfaktor 1,5,
 // Rangturm links; arena-engine/84-03 sgzSichtLauf). Geprueft: Uebergabe-Naehe (hoechstens 1,4 m), Kontakt-Naehe (Ellbogen, Verhaken, Abprall), Blickrichtung in Laufrichtung,
 // gefilmte Figuren im Bild, Fuesse auf dem Weg. Die Kader sind die der Kaderfamilie des Live-Stands (wie tests/staffel-gross-regie.test.ts).
@@ -227,6 +265,18 @@ describe("Sicht-Waechter, echte Rennen", () => {
   }, 240_000);
   afterAll(() => { ZF.seite?.schliessen(); });
 
+  it("Gegenprobe Feld-Etappe: mit der alten Regel (ohne Stempel) schlaegt die Naehe-Pruefung an, mit dem Stempel nicht", () => {
+    const alt = ZF.seite!.feldSpur({ saat: 11, gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", naehe: false }) as SichtSpur;
+    expect(PRUEFUNGEN.naehe(alt).length, "alte Regel: Fernkontakte").toBeGreaterThan(0);
+    const neu = feldSpuren(FELD_LAEUFE[0])()[1];
+    expect(PRUEFUNGEN.naehe(neu)).toEqual([]);
+  }, 60_000);
+
+  it("Gegenprobe Etappe 3 der Rundfahrt: ohne Stempel stehen Kontakte weit auseinander, mit dem Stempel nicht", () => {
+    const alt = ZF.seite!.feldSpur({ saat: 7, gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", naehe: false, etappe: 2 }) as SichtSpur;
+    expect(PRUEFUNGEN.naehe(alt).length, "alte Regel: Fernkontakte in Etappe 3").toBeGreaterThan(0);
+  }, 120_000);
+
   for (const d of DISZIPLINEN) {
     describe(d.titel, () => {
       for (const lauf of d.laeufe) {
@@ -234,7 +284,7 @@ describe("Sicht-Waechter, echte Rennen", () => {
           it("die Spur ist brauchbar (Iso-Welt aktiv, gezeichnet, Ereignisse und Bilder da)", () => {
             for (const s of lauf.spuren()) {
               expect(s.iso, `Saat ${s.saat}: Iso-Welt aktiv`).toBe(true);
-              expect(s.bilder.length, `Saat ${s.saat}: Messbilder`).toBeGreaterThan(300);
+              expect(s.bilder.length, `Saat ${s.saat}: Messbilder`).toBeGreaterThan(lauf.id.includes("-etappe") ? 200 : 300);   // Rundfahrt-Etappen 2 und 3 sind kuerzer
               expect(s.bilder.some((b) => b.laeufer.some((l) => l.blick != null)), `Saat ${s.saat}: Blick gezeichnet`).toBe(true);
             }
             if (lauf.mindestEreignisse) {

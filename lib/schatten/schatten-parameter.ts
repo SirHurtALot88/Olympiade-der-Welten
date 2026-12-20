@@ -178,6 +178,37 @@ export const PASSUNG_ERSTVERTEILUNG = 1;
 export const PASSUNG_AUFFUELLEN_MW = 6;
 export const PASSUNG_STARK_STAERKE = 0.35;
 
+/* ------------------------------------------------------------------ Auslandsstaerke nach Kontinent (Stempel `auslandNiveau`, 20.12.) */
+
+/**
+ * AUSLAND_NIVEAU (Chris 20.12.): Rangfolge der Staerke AUR > SOL > unsere Liga > BRU > VES, ohne harten Deckel und mit den Kadern 14/14/13/12.
+ * Befund: der freie Pool hat Median-Marktwert 27, unsere Kader 17,5; weil der Marktwert aus dem Rang ueber ALLE Spieler kommt, kann man die Auslandsspieler
+ * nicht einfach abwerten (das verschiebt die Werte unserer Spieler mit). Stattdessen bekommt jeder Kontinent ein Zielband im Pool (Rangfolge nach
+ * Marktwert, 0 = staerkster, 1 = schwaechster Spieler ohne Kader): AUR die obere, VES die untere Haelfte. Wer zu stark fuer das Band ist, wird nur mit
+ * sinkender Wahrscheinlichkeit genommen (e^-(Abstand/Breite)^2) und bleibt frei, auch fuer unsere Teams. Wer schwaecher ist, wird kaum gebremst.
+ * Der Kern liest nie den Spielstand; der Aufrufer reicht die Rangfolge herein.
+ */
+export type AuslandNiveauModus = "alt" | "neu";
+/** Mitte des Zielbands je Kontinent (Lage im Pool, 0 = Spitze). */
+export const NIVEAU_MITTE: Record<KontinentId, number> = { AUR: 0.4, SOL: 0.44, BRU: 0.54, VES: 0.66 };
+/** Liga 2 zielt um so viel weiter unten. */
+export const NIVEAU_LIGA2_PLUS = 0.16;
+/** Hoher Ruf (100) zielt um die Haelfte dieses Werts weiter oben, niedriger Ruf (0) weiter unten. */
+export const NIVEAU_RUF_WIRKUNG = 0.1;
+/** Breite des Bands nach oben (zu starke Spieler fallen steil ab) und nach unten (schwaechere Spieler werden kaum gebremst). */
+export const NIVEAU_BREITE_OBEN = 0.12;
+export const NIVEAU_BREITE_UNTEN = 0.6;
+/** Auffuellen (Kader-Ziel): Punkte (Marktwert-Abstand zum 20er-Schnaeppchen) je Einheit des Logarithmus der Passung. */
+export const NIVEAU_AUFFUELLEN_MW = 2;
+/**
+ * SPITZENSPIELER (Chris 20.12.): „Die Ultra-Top-Stars duerfen nicht ohne Team bleiben.“ Wer zu den staerksten `NIVEAU_SPITZE` (Anteil der Spieler ohne Kader,
+ * etwa die besten 70) gehoert, zaehlt fuer das Zielband als Spieler auf der Lage `NIVEAU_SPITZE_LAGE` (Mitte des Bands der reichen Kontinente): AUR und SOL
+ * nehmen sie ohne Bremse, ARME Kontinente weiter kaum. So findet jeder Star einen Klub (Geld und Kader entscheiden), nur die naechste Stufe darunter bleibt frei.
+ */
+export const NIVEAU_SPITZE = 0.02;
+export const NIVEAU_SPITZE_LAGE = 0.41;
+/** Pflichtkader unserer Teams: ein Auslandsklub darunter nimmt bei der Erstverteilung notfalls auch zu starke Spieler (die schwaechsten der Abgelehnten). */
+export const NIVEAU_PFLICHTKADER = 10;
 /**
  * SCHNELL-WERTUNG (T4, Stempel `schattenWertung`): Zahlen der Rechnung ohne Arena. Gemessen an UNSERER Liga (`scripts/schatten/probe-wertung.ts`, Abbild
  * Spielstand "CF new"): der Staerkere gewinnt etwa 84 %, das Remis kommt in etwa 9 % vor, Median |Verhaeltnis| 3, PP und Eignung haengen mit r etwa 0,65 zusammen (Echtwerte: 83 bis 86 %, 9 %, 3, 0,55 bis 0,80).
