@@ -1,5 +1,6 @@
 "use client";
 
+import { altersPhase } from "@/lib/alter/lebenslauf";
 import { useEffect, useMemo } from "react";
 
 import { BcFormPfeil, BcIcon, BcMoralGesicht } from "@/components/foundation/broadcast";
@@ -12,6 +13,8 @@ import { TabEntwicklung, type TrainingSteuerung } from "./TabEntwicklung";
 import { TabKarriere } from "./TabKarriere";
 import { TabBeziehungen } from "./TabBeziehungen";
 import { CharakterSchild, TabCharakter } from "./TabCharakter";
+import { AlterWorteChips } from "./AlterWorte";
+import { alterHinweis } from "@/lib/alter/alter-anzeige";
 import { beziehungenAnzeigeFuer } from "@/lib/beziehungen/beziehungen-anzeige";
 import { TabAchievements } from "./TabAchievements";
 import { TabLeistung } from "./TabLeistung";
@@ -110,7 +113,6 @@ export default function SpielerprofilSeite({
                   <BcIcon name="ab" />
                 </button>
               </span>
-              {modell.charakter ? <CharakterSchild anzeige={modell.charakter} /> : null}
             </h2>
             <div className="spr-kopf__sub">
               {data.teamId && onOpenTeam ? (
@@ -120,11 +122,19 @@ export default function SpielerprofilSeite({
               ) : (
                 <b>{data.teamName ?? "Vertragslos"}</b>
               )}
-              {liga ? ` · ${liga}` : ""} · {[data.className, data.race].filter(Boolean).join(" · ")}
+              {liga ? ` · ${liga}` : ""}
+              {modell.alter != null ? <span data-testid="spielerprofil-alter" title={alterHinweis(modell.alter, modell.alterWorte)}> · {modell.alter} J.</span> : null} · {[data.className, data.race].filter(Boolean).join(" · ")}
+              <AlterWorteChips worte={modell.alterWorte} />
+              {modell.charakter ? <> <CharakterSchild anzeige={modell.charakter} kompakt /></> : null}
             </div>
           </div>
           <span className="spr-sp" style={{ flex: 1 }} />
           <div className="spr-kopf__zustand" data-testid="spielerprofil-zustand">
+            {modell.alter != null ? (
+              <span className="spr-marke spr-marke--band" data-testid="spielerprofil-alter-marke" title={`Regel: 18 bis 23 Wachstum, 24 bis 29 Hochphase, ab 30 Abbau. Einzelne Spieler weichen ab.`}>
+                {modell.alter} J. · {altersPhase(modell.alter)}
+              </span>
+            ) : null}
             {form?.formVerfuegbar ? (
               <span className="spr-zst" title={`Form: ${form.formWort}`}>
                 <BcFormPfeil stufe={form.formStufe} />
@@ -137,7 +147,7 @@ export default function SpielerprofilSeite({
                 {modell.verletzung.text}
               </span>
             ) : data.teamId ? (
-              <span className="spr-marke is-gruen">{modell.verletzung.genesend ? "genesen" : "einsatzbereit"}</span>
+              <span className="spr-marke is-gruen" title={modell.verletzung.genesend ? "genesen" : "einsatzbereit"}>{modell.verletzung.genesend ? "genesen" : "fit"}</span>
             ) : (
               <span className="spr-marke is-grau">vertragslos</span>
             )}

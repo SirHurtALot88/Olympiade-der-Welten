@@ -1,6 +1,8 @@
 import type { GamePhase, GameState } from "@/lib/data/olyDataTypes";
 import { verlaengerungInSaisonAktiv } from "@/lib/contracts/verlaengerung-in-saison";
 import { hasFinalMatchdayResult } from "@/lib/season/season-completion-state";
+import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
+import { transferImmerAktiv } from "@/lib/market/vormerk-regel";
 import { baufreigabeWirktFuer } from "@/lib/resolve/vorstand-baufreigabe";
 import {
   getTransferWindowStatus,
@@ -121,6 +123,11 @@ export function evaluateGamePhaseAction(gameState: GameState, action: GamePhaseA
     if (!allowed && action === "renew_contract" && phase === "season_active" && verlaengerungInSaisonAktiv()) {
       allowed = true;
       warnings.push("in_season_renewal_window");
+    }
+    // TRANSFERS IMMER (19.12., Stempel `transferImmer`): auch nach den Vertraegen des Saisonwechsels (Fenster offen) wird weiter verlaengert, kein grauer Knopf.
+    if (!allowed && action === "renew_contract" && transferImmerAktiv(gameState) && istWechselFensterOffen(gameState)) {
+      allowed = true;
+      warnings.push("transfer_immer_wechsel_fenster");
     }
     reason = allowed ? null : `phase_blocked:${action === "credit_take" ? "credit_borrow" : action}:${phase}`;
   } else if (action === "facility_build") {

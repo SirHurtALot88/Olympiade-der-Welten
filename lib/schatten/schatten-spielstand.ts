@@ -15,9 +15,13 @@ import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
 import { buildOrganicSeasonProgression } from "@/lib/training/organic-season-progression";
 import { schattenWeltSchalter } from "@/lib/resolve/schatten-welt";
+import { auslandsAngeboteSchalter as auslandsHandelSchalter } from "@/lib/resolve/auslands-angebote";
+import { schattenHandschriftSchalter } from "@/lib/resolve/schatten-handschrift";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
-import { erzeugeSchattenWelt, schattenJahresabschluss, type SpielerMw } from "./schatten-kern";
+import { schattenHandelsrunde } from "./auslands-kern";
+import { erzeugeSchattenWelt, schattenJahresabschluss, type PassungFn, type SpielerMw } from "./schatten-kern";
+import { merkmaleVon, passungVon, schattenProfil, type SchattenProfil, type SpielerMerkmale } from "./schatten-profil";
 import type { SchattenKontinentStamm, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
 
 export const SCHATTEN_STAMM: readonly SchattenTeamStamm[] = (schattenTeamsJson as unknown as { teams: SchattenTeamStamm[] }).teams;
@@ -26,6 +30,34 @@ export const SCHATTEN_KONTINENTE: readonly SchattenKontinentStamm[] = (schattenT
 /** Der Schalter, den die kommende Saison als Stempel uebernimmt; nur Battle-Spielstaende (wie `stempleSchattenWelt`). */
 export function schattenSaisonwechselAktiv(gameState: Pick<GameState, "scenarioMeta">): boolean {
   return gameState.scenarioMeta?.gameMode === "battle" && schattenWeltSchalter() === "neu";
+}
+
+/**
+ * HANDSCHRIFT (20.12.): Ist die Vorliebe beim Einkauf der Auslandsklubs an? Wie bei der Welt selbst fragt der Saisonwechsel den Schalter, den der
+ * Stempel der kommenden Saison uebernimmt (`seasonState.schattenHandschrift`), weil dieser Stempel am Saisonwechsel noch nicht existiert.
+ */
+export function schattenHandschriftSaisonwechselAktiv(gameState: Pick<GameState, "scenarioMeta">): boolean {
+  return gameState.scenarioMeta?.gameMode === "battle" && schattenHandschriftSchalter() === "neu";
+}
+
+const PROFILE: ReadonlyMap<string, SchattenProfil> = new Map(SCHATTEN_STAMM.map((stamm) => [stamm.id, schattenProfil(stamm)] as const));
+
+/** Die Passungs-Funktion fuer den Einkauf; Merkmale eines Spielers werden einmal gelesen. `undefined` ohne Handschrift. */
+export function baueSchattenPassung(gameState: Pick<GameState, "players" | "scenarioMeta">): PassungFn | undefined {
+  if (!schattenHandschriftSaisonwechselAktiv(gameState)) return undefined;
+  const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const merkmale = new Map<string, SpielerMerkmale | null>();
+  return (teamId, spielerId) => {
+    const profil = PROFILE.get(teamId);
+    if (!profil) return 0;
+    let m = merkmale.get(spielerId);
+    if (m === undefined) {
+      const p = spielerVon.get(spielerId);
+      m = p ? merkmaleVon(p) : null;
+      merkmale.set(spielerId, m);
+    }
+    return m ? passungVon(profil, m) : 0;
+  };
 }
 
 const idsNachWelt = new WeakMap<SchattenWeltDaten, ReadonlySet<string>>();
@@ -155,7 +187,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
   if (!welt) {
     const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
-    return { ...gameState, schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed }) };
+    return { ...gameState, schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState) }) };
   }
   const schatten = schattenSpielerIds(gameState);
   const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
@@ -170,6 +202,22 @@ export function schattenSaisonende(gameState: GameState): GameState {
     faktor: faktorDerSaison(gameState),
     saison,
     seed,
+    passung: baueSchattenPassung(gameState),
   });
-  return { ...gameState, schattenWelt: ergebnis.welt };
+  // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
+  // Klub der Welt (Geld bleibt in der Welt). Nur mit Stempel `auslandsAngebote` und nur, wenn der Abschluss eben gerechnet hat.
+  const abgeschlossen = ergebnis.welt !== welt;
+  let weltNeu = ergebnis.welt;
+  if (abgeschlossen && auslandsHandelSchalter() === "neu") {
+    weltNeu = schattenHandelsrunde({
+      welt: weltNeu,
+      stamm: SCHATTEN_STAMM,
+      mwVon: (id) => mwVon.get(id),
+      unserBestes6: bezug,
+      saison,
+      kennung: `${saison}:ende`,
+      seed,
+    }).welt;
+  }
+  return { ...gameState, schattenWelt: weltNeu };
 }

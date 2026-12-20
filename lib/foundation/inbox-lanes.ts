@@ -86,6 +86,8 @@ const WATCH_ONLY_SOURCES = new Set<string>([
  * gesetzt; hier steht nur, dass es überhaupt eine Handlung ist.
  */
 const ACT_SOURCES = new Set<string>([
+  // Auslandsangebot (T5 bis T7, 19.12.): der Mensch entscheidet; haelt den Spieltag nie auf (nur Info-Schwere).
+  "auslands_angebot",
   "player_health_injury",
   "lineup_drafts",
   "season_formcards",

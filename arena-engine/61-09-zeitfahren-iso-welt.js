@@ -231,9 +231,67 @@
     return {gemalt:true,erzeugt:G.erzeugt||null,laenge:+(w.len).toFixed(1),zonen,nahMin:+nah.toFixed(2),randMin:+rand.toFixed(2),
       bruecke:{bruchteil:+fb.toFixed(3),zone:zb?zb.art:null,mitte:[+S.x.toFixed(1),+S.y.toFixed(1)]},schluchtImWeg,vulkan:G.vulkan,sv:G.sv||0,start:[+w.rx[0].toFixed(1),+w.ry[0].toFixed(1)],ziel:[+w.rx[n-1].toFixed(1),+w.ry[n-1].toFixed(1)]};
   }
+  // PULK ENTZERREN (19.12., nur ANZEIGE; Benchmark-Runde 1: "im Pulk beim Massenstart verdecken sich die Figuren"). Im Massenstart der Feld-Etappe (zfRfGridAn) stehen zwoelf Laeufer auf wenigen Metern Weg, die Strasse wird
+  // nach dem Start zu drei Spuren schmal: die Fuesse liegen weniger als eine Figurenbreite auseinander, Koerper, Namen und Etiketten decken sich. zfIsoFuss (Wertung: Windschatten, Kontakt-Naehe) bleibt UNVERAENDERT; nur das, was
+  // GEZEICHNET und nach Tiefe sortiert wird (zfIsoXY, zfIsoSchluessel), nimmt zfIsoFussAnz: je Paar, das im BILD naeher als eine Figur steht (Ellipse 34 x 30 Bildpunkte je Figurengroesse), schieben beide sich in der Weltebene
+  // weich auseinander (Strecke wie Bild, kein Sprung: der Schub waechst stetig von 0 bei genau einer Figurenbreite). Grenzen: hoechstens 1,8 m laengs, quer nie weiter als Wegrand plus Randstein (0,8 m), hoechstens 3,2 m
+  // insgesamt; wer gerade ein Kontakt-Versatz hat (Rausschub, Sturz) wird nicht verschoben. Zustand nur modulweit (nie am Laeufer, Fingerabdruck), Ergebnis je Bild einmal gerechnet.
+  const ZF_ENTZ_BREIT=34, ZF_ENTZ_HOCH=30, ZF_ENTZ_LAENGS=1.8, ZF_ENTZ_RAND_PLUS=0.8, ZF_ENTZ_MAX=3.2, ZF_ENTZ_RUNDEN=10;
+  let zfEntzSchl="", zfEntzKarte=null, zfEntzAus=false;
+  function zfIsoEntzerrung(){
+    if(zfEntzAus||!zfRfGridAn())return null;
+    const w=zfIsoWelt(); if(!w.gemalt||!w.stelle||!LAEUFER||LAEUFER.length<2)return null;
+    const T=zfIsoStufe();
+    let schl=LAEUFER.length+"|"+rennT+"|"+T.toFixed(2); for(const u of LAEUFER)schl+="|"+Math.round((u.pos||0)*1e5)+(u.fertig!=null?"f":"");
+    if(schl===zfEntzSchl)return zfEntzKarte;
+    zfEntzSchl=schl; zfEntzKarte=null;
+    const a=KERN_ANSICHTEN.raute, sk=zfIsoFigur(), bx=ZF_ENTZ_BREIT*sk/T, hy=ZF_ENTZ_HOCH*sk/T, L=[];
+    for(const u of LAEUFER){
+      if(u.fertig!=null||rennFertig.indexOf(u)>=0)continue;
+      if(zfKontaktVersatz(u,1))continue;
+      const f=zfIsoFuss(u,-1), s0=Math.max(0,Math.min(w.EXT*2+w.L,w.EXT+(u.pos||0)*w.L)), r=w.stelle(s0,0), nx=-r.ty, ny=r.tx;
+      L.push({u,f,s0,r,nx,ny,x:f.gx,y:f.gy,dq:(f.gx-r.gx)*nx+(f.gy-r.gy)*ny,ds:(f.gx-r.gx)*r.tx+(f.gy-r.gy)*r.ty});
+    }
+    if(L.length<2)return null;
+    let bewegt=false;
+    for(let it=0;it<ZF_ENTZ_RUNDEN;it++){
+      const px=L.map(()=>0), py=L.map(()=>0);
+      for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+        const A=L[i], B=L[j], gx=A.x-B.x, gy=A.y-B.y;
+        let ux=a.a*gx+a.c*gy, uy=a.b*gx+a.d*gy, e=Math.hypot(ux/bx,uy/hy);
+        if(e>=1)continue;
+        if(e<1e-3){ ux=(((A.u.id||0)<(B.u.id||0))?1:-1)*bx*1e-3; uy=0; e=1e-3; }   // deckungsgleich: seitlich auseinander, Richtung nach Laeufer-Nummer (kommt praktisch nie vor)
+        const k=0.5*(1-e)/e, sx=ux*k, sy=uy*k;                          // beide je die halbe Luecke bis genau eine Figurenbreite (Bildverschiebung ohne Zoom fuer A, minus fuer B)
+        const det=a.a*a.d-a.b*a.c; if(Math.abs(det)<1e-9)continue;
+        const dgx=(a.d*sx-a.c*sy)/det, dgy=(-a.b*sx+a.a*sy)/det;      // Umkehr der Raute-Abbildung
+        px[i]+=dgx; py[i]+=dgy; px[j]-=dgx; py[j]-=dgy; bewegt=true;
+      }
+      for(let i=0;i<L.length;i++){
+        const P=L[i]; P.x+=px[i]*0.8; P.y+=py[i]*0.8;
+        // zurueck in (Weg, quer): Laengsschub und Wegrand begrenzen, insgesamt nicht weiter als ZF_ENTZ_MAX vom echten Fuss
+        let ds=(P.x-P.r.gx)*P.r.tx+(P.y-P.r.gy)*P.r.ty, dq=(P.x-P.r.gx)*P.nx+(P.y-P.r.gy)*P.ny;
+        ds=Math.max(P.ds-ZF_ENTZ_LAENGS,Math.min(P.ds+ZF_ENTZ_LAENGS,ds));
+        const m=Math.max(0.3,zfHHalbBreite(P.s0+ds)-0.7)+ZF_ENTZ_RAND_PLUS, qA=Math.max(-m,Math.min(m,P.dq)), qMin=Math.min(P.dq,-m), qMax=Math.max(P.dq,m);   // wer schon ausserhalb steht (Rausschub-Rest), bleibt dort, wird aber nicht weiter hinaus geschoben
+        dq=Math.max(qMin,Math.min(qMax,dq));
+        let x=P.r.gx+P.r.tx*ds+P.nx*dq, y=P.r.gy+P.r.ty*ds+P.ny*dq;
+        const d=Math.hypot(x-P.f.gx,y-P.f.gy); if(d>ZF_ENTZ_MAX){ x=P.f.gx+(x-P.f.gx)*ZF_ENTZ_MAX/d; y=P.f.gy+(y-P.f.gy)*ZF_ENTZ_MAX/d; }
+        P.x=x; P.y=y;
+      }
+    }
+    if(!bewegt)return null;
+    const karte=new Map(); for(const P of L)karte.set(P.u,{gx:P.x,gy:P.y,h:P.f.h});
+    zfEntzKarte=karte; return karte;
+  }
+  // Fuss FUER DIE ANZEIGE (Zeichnen, Tiefensortierung, Bildposition); die Wertung liest weiter zfIsoFuss
+  function zfIsoFussAnz(u,platz){
+    const f=zfIsoFuss(u,platz);
+    if(platz>=0)return f;
+    const k=zfIsoEntzerrung(), v=k&&k.get(u);
+    return v?{gx:v.gx,gy:v.gy,h:v.h}:f;
+  }
   // laeuferXY-Zweig: Bildposition, y so, dass die Fuesse bei y+16 stehen (wie zfSeitenXY)
   function zfIsoXY(u,platz){
-    const f=zfIsoFuss(u,platz), p=zfIsoBild(f.gx,f.gy,f.h);
+    const f=zfIsoFussAnz(u,platz), p=zfIsoBild(f.gx,f.gy,f.h);
     return {x:p[0], y:p[1]-16};
   }
   const zfIsoFigur=()=>Math.max(0.55,zfIsoStufe()*0.0285);
@@ -462,7 +520,7 @@
       if(e.k==="t")zfIsoKachelZeichnen(w,pal,e.i,e.j,true); else zfIsoRequisitZeichnen(w,pal,e);
     }
   }
-  const zfIsoSchluessel=(u,platz)=>{ const f=zfIsoFuss(u,platz); zfRLaeuferMerken(u,platz,f); return f.gx+f.gy; };
+  const zfIsoSchluessel=(u,platz)=>{ const f=zfIsoFussAnz(u,platz); zfRLaeuferMerken(u,platz,f); return f.gx+f.gy; };
 
   // Der Boden einmal: Himmel, Sockel, alle Kacheln (nur sichtbare), danach beginnt die Szene
   function zfIsoBoden(){
@@ -489,7 +547,7 @@
     zfIsoSicht=[]; zfIsoMarken=[];
   }
   // Die Reste der Szene (alles hinter dem letzten Laeufer) nach der Laeuferschleife
-  function zfIsoSzeneRest(){ if(zfIsoF){ zfIsoSzeneBis(1e9); if(zfIsoF.welt.gemalt)zfHEffekte(zfIsoF.welt); zfIsoMarkenZeichnen(); if(zfIsoF.welt.gemalt)zfHLadeHinweis(zfIsoF.welt); } }
+  function zfIsoSzeneRest(){ if(zfIsoF){ zfIsoSzeneBis(1e9); zfRGeisterZeichnen(); if(zfIsoF.welt.gemalt)zfHEffekte(zfIsoF.welt); zfIsoMarkenZeichnen(); if(zfIsoF.welt.gemalt)zfHLadeHinweis(zfIsoF.welt); } }
   // LADER (18.12.): steht der Atlas der Welt noch nicht (Platzhalter-Boden), sagt die Ansicht es, statt still eine leere Welt zu zeigen. Oben in der Mitte, ueber Szene und Requisiten; nur Anzeige.
   function zfHLadeHinweis(w){
     if(w.atlas||w.atlasFehler)return;
@@ -652,10 +710,17 @@
   // (auch Klick auf einen Laeufer als Dauerfokus) und gibt die Kamera an die Auto-Regie. Nur Bild, nichts davon beruehrt die Rechnung.
   let zfIsoKnopfHit=null;   // {x,y,b,h,text} Knopf in Leinwand-Pixeln (nur wenn gezeichnet)
   function zfIsoManuell(){ return !!zfIsoK.frei||Math.abs(zfIsoK.zoomF-1)>0.015||!bahnFokusAuto; }
-  function zfIsoZoomen(delta){
-    const k=zfIsoK, z=Math.max(ZF_ZOOM_MIN,Math.min(ZF_ZOOM_MAX,k.zoomF*Math.exp(delta*0.0015)));
+  // 19.12. (Chris: "Zoom zur Maus"): mit Mausposition (mx, my in Leinwand-Pixeln) bleibt der Boden-Punkt unter dem Zeiger beim Zoomen an seiner Stelle im Bild.
+  // Bild = ox + T*(p - c); soll p unter der Maus bleiben: c' = c + (m - o)*(1/T0 - 1/T1). Die Kamera wird dazu frei gesetzt (Regie gibt ab, nach ZF_FREI_RUHE folgt sie wieder; der Zoom bleibt).
+  // Ohne Mausposition (oder wenn der Zeiger fast in der Bildmitte steht und sich praktisch nichts verschiebt) zoomt es wie bisher um die gefuehrte Bildmitte.
+  function zfIsoZoomen(delta,mx,my){
+    const k=zfIsoK, T0=zfIsoStufe(), z=Math.max(ZF_ZOOM_MIN,Math.min(ZF_ZOOM_MAX,k.zoomF*Math.exp(delta*0.0015)));
     k.zoomF=Math.abs(z-1)<0.03?1:z;   // nahe 100 %: rastet auf die Regie-Stufe ein
     k.T=(ZF_ISO_STUFEN[k.stufe]||48)*k.zoomF;   // sofort, auch in der Pause (dann laeuft kein Kamera-Takt)
+    if(mx==null||my==null||!(T0>0)||!(k.T>0)||Math.abs(k.T-T0)<1e-6)return;
+    const f=zfIsoRahmen(), dx=(mx-f.ox)*(1/T0-1/k.T), dy=(my-f.oy)*(1/T0-1/k.T);
+    if(Math.hypot(dx,dy)<0.04&&!k.frei)return;   // Zeiger nahe der Mitte: gefuehrt bleiben
+    zfIsoFreiSetzen(k.x+dx,k.y+dy,"Zoom zur Maus");
   }
   function zfIsoGefuehrt(){
     const k=zfIsoK; k.zoomF=1; k.frei=null; k.vx=0; k.vy=0; k.vId=null; k.id=null; k.cutBis=null; k.ansage=""; k.einstellung="Verfolgerfahrt";   // id null: die Kamera springt gleich zum Laeufer der Regie (harter Schnitt statt einer Schnittsperre)
@@ -707,7 +772,7 @@
     cv.addEventListener("wheel",ev=>{
       if(!zfIso())return; ev.preventDefault();
       // 19.12. (Chris): Strg+Mausrad (und Zwei-Finger-Zoomen am Touchpad, das kommt als Strg+Rad) zoomt; ohne Strg schiebt das Rad wie bisher die Kamera
-      if(ev.ctrlKey||ev.metaKey){ zfIsoZoomen(-ev.deltaY*(ev.deltaMode===1?16:1)); return; }
+      if(ev.ctrlKey||ev.metaKey){ const rz=cv.getBoundingClientRect(); if(rz.width&&rz.height)zfIsoZoomen(-ev.deltaY*(ev.deltaMode===1?16:1),(ev.clientX-rz.left)*(W/rz.width),(ev.clientY-rz.top)*(H/rz.height)); else zfIsoZoomen(-ev.deltaY*(ev.deltaMode===1?16:1)); return; }
       const r=cv.getBoundingClientRect(); if(!r.width)return;
       const sk=W/r.width, T=zfIsoStufe(), k=zfIsoK, bx=k.frei?k.frei.x:k.x, by=k.frei?k.frei.y:k.y, f=ev.deltaMode===1?16:1;
       zfIsoFreiSetzen(bx+(ev.shiftKey?ev.deltaY:ev.deltaX)*f*sk/T,by+(ev.shiftKey?0:ev.deltaY)*f*sk/T,"Mit der Maus geführt");
@@ -900,9 +965,16 @@
     // BILDRATE (16.12.): ctx.font nur setzen, wenn sich die Schrift aendert -- derselbe Wert zum 12. Mal je Bild kostete in der App (grosse Seite) je Aufruf Millisekunden.
     const frei=[]; let marke_font=""; zfIsoMarken.sort((a,b)=>a.y-b.y||a.x-b.x);
     for(const m of zfIsoMarken){
-      const fnt="800 "+m.px+"px "+ZF_SCHRIFT; if(fnt!==marke_font){ ctx.font=fnt; marke_font=fnt; } const w=ctx.measureText(m.t).width+4; let yy=m.y;
-      for(let k=0;k<4&&frei.some(r=>Math.abs(r.x-m.x)<(r.w+w)/2&&Math.abs(r.y-yy)<m.px*0.95);k++)yy+=m.px*0.95;
-      frei.push({x:m.x,y:yy,w}); ctx.strokeText(m.t,m.x,yy); ctx.fillStyle=m.farbe; ctx.fillText(m.t,m.x,yy);
+      const fnt="800 "+m.px+"px "+ZF_SCHRIFT; if(fnt!==marke_font){ ctx.font=fnt; marke_font=fnt; } const w=ctx.measureText(m.t).width+4; let yy=m.y, xx=m.x;
+      // HUD Runde 3 (Z4): kein Schild liegt auf einem anderen. Erst nach unten (bis zu vier Stufen), dann seitlich daneben, zuletzt weiter nach unten (nur Anzeige).
+      const stoss=(x2,y2)=>frei.some(r=>Math.abs(r.x-x2)<(r.w+w)/2+2&&Math.abs(r.y-y2)<m.px*0.95);
+      for(let k=0;k<4&&stoss(xx,yy);k++)yy+=m.px*0.95;
+      if(stoss(xx,yy)){
+        const seit=[1,-1,2,-2].map(q=>q*(w*0.55+3)).find(dx=>!stoss(m.x+dx,m.y));
+        if(seit!=null){ xx=m.x+seit; yy=m.y; }
+        else for(let k=0;k<3&&stoss(xx,yy);k++)yy+=m.px*0.95;
+      }
+      frei.push({x:xx,y:yy,w}); ctx.strokeText(m.t,xx,yy); ctx.fillStyle=m.farbe; ctx.fillText(m.t,xx,yy);
     }
     ctx.restore(); zfIsoMarken=[];
   }
@@ -1650,9 +1722,24 @@
       const gx=((b[2]-a[2])*(c2[1]-a[1])-(c2[2]-a[2])*(b[1]-a[1]))/det, gy=((b[0]-a[0])*(c2[2]-a[2])-(c2[0]-a[0])*(b[2]-a[2]))/det, K=KW||9;
       return (gx*0.8+gy*0.45+K*0.9)/(Math.hypot(gx,gy,K)*1.3)-0.69; };
     const TF=new Int16Array(AW*AH), TR=new Int16Array(AW*AH), zTop=Math.max(120,w.zMax||0), tonH=ZFR_TON[w.welt]||ZFR_TON.hoellenschlund, tonT=ZFR_TAL[w.welt]||ZFR_TAL.hoellenschlund;   // Tiefenbilder Gelaende/Weg (61-10)
-    const tonung=(sg,Pp,diff,hoch)=>{
+    // Szene 19.12. (Zickzack-Dreiecke an steilen Haengen): die Hoehe (Gruen-Kanal) lief je Dreieck als EIN Wert (Mittel der drei Ecken); an steilen Haengen
+    // haben die zwei Dreiecke einer Kachel verschiedene Mittel, und die Hoehenfarbe (zfRHoehenTon) sprang im Zickzack. Jetzt ein Farbverlauf entlang der
+    // Steigung des Dreiecks (`hv` = Eckhoehen): die Hoehe stimmt je Bildpunkt, benachbarte Dreiecke gehen ineinander ueber (nur Anzeige).
+    const tonung=(sg,Pp,diff,hoch,hv)=>{
       const q=zfHK(Math.round(diff/0.04)*0.04,-0.45,0.3), cx=(Pp[0][0]+Pp[1][0]+Pp[2][0])/3, cy=(Pp[0][1]+Pp[1][1]+Pp[2][1])/3;
-      sg.fillStyle="rgb("+Math.round(128+q*300)+","+Math.round(zfHK((hoch+40)/(zTop+40),0,1)*255)+",0)"; sg.beginPath();
+      const rr=Math.round(128+q*300), gf=(h)=>Math.round(zfHK((h+40)/(zTop+40),0,1)*255);
+      sg.fillStyle="rgb("+rr+","+gf(hoch)+",0)";
+      if(hv){
+        const bx=Pp[1][0]-Pp[0][0], by=Pp[1][1]-Pp[0][1], cx2=Pp[2][0]-Pp[0][0], cy2=Pp[2][1]-Pp[0][1], det=bx*cy2-cx2*by, hLo=Math.min(hv[0],hv[1],hv[2]), hHi=Math.max(hv[0],hv[1],hv[2]);
+        if(Math.abs(det)>1e-6&&hHi-hLo>1){
+          const d1=hv[1]-hv[0], d2=hv[2]-hv[0], gx=(d1*cy2-d2*by)/det, gy=(bx*d2-cx2*d1)/det, g2=gx*gx+gy*gy;   // Hoehe je Bildpunkt: h = hv0 + gx*(x-x0) + gy*(y-y0)
+          if(g2>1e-9){
+            const hc=(hv[0]+hv[1]+hv[2])/3, a=(hLo-hc)/g2, b=(hHi-hc)/g2, gr=sg.createLinearGradient(cx+gx*a,cy+gy*a,cx+gx*b,cy+gy*b);
+            gr.addColorStop(0,"rgb("+rr+","+gf(hLo)+",0)"); gr.addColorStop(1,"rgb("+rr+","+gf(hHi)+",0)"); sg.fillStyle=gr;
+          }
+        }
+      }
+      sg.beginPath();
       for(let k=0;k<3;k++){ const dx=Pp[k][0]-cx, dy=Pp[k][1]-cy, l=Math.hypot(dx,dy)||1, x=Pp[k][0]+dx/l*0.9, y=Pp[k][1]+dy/l*0.9; k?sg.lineTo(x,y):sg.moveTo(x,y); }
       sg.closePath(); sg.fill(); };
     const schattenAnwenden=(g,sh)=>{
@@ -1668,8 +1755,8 @@
     const mw=WB*MZ, mh=HB*MZ, vz=(i,j)=>hD(i/MZ,j/MZ);
     const tri=(A,B,C)=>{
       const Pp=[A,B,C].map(v=>scr(v[0],v[1],v[2])), dz=Math.max(Math.abs(A[2]-B[2]),Math.abs(B[2]-C[2]),Math.abs(A[2]-C[2])), diff=schattenAlpha([A,B,C]), hoch=(A[2]+B[2]+C[2])/3, dk=[A[0]+A[1],B[0]+B[1],C[0]+C[1]];
-      if(dz>17){ const T=[A,B,C].map(v=>[(v[0]+v[1])*HALB+7,-v[2]+40]); if(dreieck(g,patW,Pp,T,0.8)){ tonung(sg,Pp,diff*0.6-0.22,hoch); zfRTiefeDreieck(TF,AW,AH,Pp,dk); zfRLinien(g,Pp,[A,B,C]); return; } }
-      const T=[A,B,C].map(v=>[v[0]*PPT,v[1]*PPT]); dreieck(g,patG,Pp,T,0.7); tonung(sg,Pp,diff,hoch); zfRTiefeDreieck(TF,AW,AH,Pp,dk); zfRLinien(g,Pp,[A,B,C]); };
+      if(dz>17){ const T=[A,B,C].map(v=>[(v[0]+v[1])*HALB+7,-v[2]+40]); if(dreieck(g,patW,Pp,T,0.8)){ tonung(sg,Pp,diff*0.6-0.22,hoch,[A[2],B[2],C[2]]); zfRTiefeDreieck(TF,AW,AH,Pp,dk); zfRLinien(g,Pp,[A,B,C]); return; } }
+      const T=[A,B,C].map(v=>[v[0]*PPT,v[1]*PPT]); dreieck(g,patG,Pp,T,0.7); tonung(sg,Pp,diff,hoch,[A[2],B[2],C[2]]); zfRTiefeDreieck(TF,AW,AH,Pp,dk); zfRLinien(g,Pp,[A,B,C]); };
     for(let d=0;d<=mw+mh-2;d++)for(let i=Math.max(0,d-mh+1);i<=Math.min(d,mw-1);i++){
       const j=d-i, x0=i/MZ, x1=(i+1)/MZ, y0=j/MZ, y1=(j+1)/MZ, z00=vz(i,j), z10=vz(i+1,j), z11=vz(i+1,j+1), z01=vz(i,j+1);
       tri([x0,y0,z00],[x1,y0,z10],[x1,y1,z11]); tri([x0,y0,z00],[x1,y1,z11],[x0,y1,z01]); }

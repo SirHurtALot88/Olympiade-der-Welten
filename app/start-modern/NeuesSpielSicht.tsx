@@ -44,6 +44,8 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
     budget: t.budget,
     startkasse: t.startkasse ?? t.budget,
     startRank: t.startRank,
+    ausrichtung: t.ausrichtung,
+    schwerpunkt: t.schwerpunkt,
   }));
   const liga = battle ? (z.ligaOverride ?? vorschau?.ligaByTeamId ?? null) : null;
   const liga1 = liga ? Object.values(liga).filter((l) => l === "liga1").length : 0;

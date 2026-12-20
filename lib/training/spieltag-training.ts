@@ -66,6 +66,7 @@ import type { TrainingsGuete } from "@/lib/training/trainings-guete";
 import { fokusDominanz, istDiligent, ligaAbbauFaktor } from "@/lib/training/entwicklung-tag";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { kappeZuwachsAufRest, saisonRestFuer, type SaisonRest } from "@/lib/training/saison-zuwachs-deckel";
+import { altersAbbauTag, entfaltungTag } from "@/lib/training/entwicklung-alter-tag";
 
 import { isTrainingJeSpieltagAktiv, resolveTrainingJeSpieltagFaktor, trainingJeSpieltagFuer } from "@/lib/training/training-je-spieltag-schalter";
 
@@ -310,8 +311,13 @@ export function berechneSpieltagsZuwachs(input: {
   const abbauFaktor = entNeu ? ligaAbbauFaktor(input.gameState, input.spieltagId ?? null) : 1;
   const abbau: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
   const deckelJeAttribut: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
+  // ALTER ("neu6", A2): Altersabbau des Tages (Koerper zuerst) zaehlt zum Abbau und geht mit durch den Ligafaktor.
+  const jetztStand: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
+  for (const zeile of ergebnis.attributeBreakdown) jetztStand[zeile.attribute] = zeile.before;
+  const alterAbbau = entNeu ? altersAbbauTag({ gameState: input.gameState, player: input.player, jetzt: jetztStand }) : {};
   for (const zeile of ergebnis.attributeBreakdown) {
-    if (zeile.abbauTag > 0) abbau[zeile.attribute] = rund(zeile.abbauTag * abbauFaktor * (guete?.abbauFaktor ?? 1), 3);
+    const abbauAlter = alterAbbau[zeile.attribute] ?? 0;
+    if (zeile.abbauTag > 0 || abbauAlter > 0) abbau[zeile.attribute] = rund((zeile.abbauTag + abbauAlter) * abbauFaktor * (guete?.abbauFaktor ?? 1), 3);
     deckelJeAttribut[zeile.attribute] = zeile.deckel;
   }
   let zuwachs: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
@@ -322,6 +328,14 @@ export function berechneSpieltagsZuwachs(input: {
     const delta = rund(zeile.after - zeile.before);
     if (delta > 0) zuwachs[zeile.attribute] = delta;
     if (zeile.spillover > 0 && delta > 0) nebeneffekt[zeile.attribute] = rund(Math.min(delta, zeile.spillover));
+  }
+  // ENTFALTUNG ("neu6", A2): junge Spieler mit Luft zum Potenzial legen zusaetzlich zu; Hart > Mittel > Leicht wie das Training. Geht durch denselben Saison-Deckel.
+  if (entNeu) {
+    const modusFaktor = grundbudget / getTrainingSetpointsJeSpieltag("mittel");
+    const entfaltung = entfaltungTag({ gameState: input.gameState, player: input.player, modusFaktor, jetzt: jetztStand, deckel: deckelJeAttribut, schonZugewachsen: zuwachs });
+    for (const [attribut, wert] of Object.entries(entfaltung) as Array<[PlayerGeneratorAttributeName, number]>) {
+      if (wert > 0) zuwachs[attribut] = rund((zuwachs[attribut] ?? 0) + wert);
+    }
   }
   // SAISON-DECKEL (13.12.): das Training des Tages darf den Rest der Saison nicht ueberschreiten (Stempel `saisonZuwachsDeckel`).
   const saisonRest = saisonRestFuer({ gameState: input.gameState, player: input.player, spieltagId: input.spieltagId, saisonStart: input.saisonStart });

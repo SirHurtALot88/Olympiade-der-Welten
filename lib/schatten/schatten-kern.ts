@@ -8,6 +8,9 @@
 import {
   GEHALT_ANTEIL_MAX,
   GEHALT_ANTEIL_START,
+  PASSUNG_AUFFUELLEN_MW,
+  PASSUNG_ERSTVERTEILUNG,
+  PASSUNG_STARK_STAERKE,
   START_KASSE_EINNAHMEN,
   GEHALT_GELDKRAFT_MAX,
   GEHALT_QUOTE,
@@ -39,6 +42,13 @@ import type { KontinentId, SchattenKontinentJahr, SchattenTeam, SchattenTeamStam
 const PLATZ_FAKTOR = [2.0, 1.6, 1.4, 1.25, 1.25, 1.25] as const;
 
 export type SpielerMw = { id: string; mw: number };
+
+/**
+ * HANDSCHRIFT (20.12., Stempel `schattenHandschrift`): eine Zahl je Klub und Spieler (0 = egal, positiv = passt zur Identität des Klubs,
+ * negativ = passt nicht; `lib/schatten/schatten-profil.ts`). Sie verschiebt nur Gewichte und Rangfolgen beim Einkauf, sie schließt nie aus.
+ * Ohne diese Funktion rechnet der Kern genau wie vorher (gleiche Zufallsfolge, gleiche Wahl).
+ */
+export type PassungFn = (teamId: string, spielerId: string) => number;
 export type TeamStammKurz = Pick<SchattenTeamStamm, "id" | "kontinent" | "ligaStufe" | "ruf">;
 
 export const KONTINENTE: readonly KontinentId[] = ["AUR", "SOL", "BRU", "VES"];
@@ -78,11 +88,11 @@ export function kappeVon(stamm: TeamStammKurz, unserBestes6: number): number {
   return TOP6_KAPPE[stamm.kontinent] * unserBestes6 * (stamm.ligaStufe === 1 ? 1 : KAPPE_LIGA2) * (0.7 + (0.3 * stamm.ruf) / 100);
 }
 
-function summeBesteSechs(mws: number[]): number {
+export function summeBesteSechs(mws: number[]): number {
   return [...mws].sort((a, b) => b - a).slice(0, 6).reduce((a, b) => a + b, 0);
 }
 
-function laufzeitZiehen(rng: () => number): number {
+export function laufzeitZiehen(rng: () => number): number {
   const r = rng();
   let acc = 0;
   for (const [laufzeit, gewicht] of LAUFZEIT_GEWICHTE) {
@@ -92,7 +102,7 @@ function laufzeitZiehen(rng: () => number): number {
   return LAUFZEIT_GEWICHTE[LAUFZEIT_GEWICHTE.length - 1]![0];
 }
 
-function runde(wert: number): number {
+export function runde(wert: number): number {
   return Math.round(wert * 100) / 100;
 }
 
@@ -104,6 +114,7 @@ export function erzeugeSchattenWelt(input: {
   /** Saisonnummer, NACH der die Welt entsteht; die Vertraege beginnen mit der naechsten Saison. */
   saison: number;
   seed: string;
+  passung?: PassungFn;
 }): SchattenWeltDaten {
   const rng = zufall(saatAus(`${input.seed}:erzeugen`));
   const sortiert = [...input.pool].sort((a, b) => b.mw - a.mw || (a.id < b.id ? -1 : 1));
@@ -152,6 +163,7 @@ export function erzeugeSchattenWelt(input: {
         } else {
           gewicht = 0.5 * ((KADER_START[team.stamm.kontinent] - n) / KADER_START[team.stamm.kontinent]) * (team.stamm.ruf / 100);
         }
+        if (input.passung) gewicht *= Math.exp(PASSUNG_ERSTVERTEILUNG * input.passung(team.stamm.id, spieler.id));
         kandidaten.push({ team, gewicht });
         summe += gewicht;
       }
@@ -214,6 +226,7 @@ export function schattenJahresabschluss(input: {
   faktor: number;
   saison: number;
   seed: string;
+  passung?: PassungFn;
 }): AbschlussErgebnis {
   if (input.welt.letzterAbschluss >= input.saison) return { welt: input.welt, freigesetzt: 0, verpflichtet: 0, verlaengert: 0 };
   const rng = zufall(saatAus(`${input.seed}:abschluss:${input.saison}`));
@@ -306,7 +319,11 @@ export function schattenJahresabschluss(input: {
         poolLegen(ersetzt.p);
       }
     };
-    // Auffuellen auf den Zielkader: bis zum Mindestkader der staerkste bezahlbare, danach der guenstige.
+    const passungVon = (s: SpielerMw): number => (input.passung ? input.passung(team.id, s.id) : 0);
+    // Auffuellen auf den Zielkader: bis zum Mindestkader der staerkste bezahlbare, danach der guenstige. Mit Handschrift zaehlt die Passung
+    // mit (Marktwert-Einheiten bzw. Staerke-Faktor); ohne sie sind beide Rechnungen die alten.
+    const naehe = (s: SpielerMw): number => -Math.abs(s.mw - 20) + PASSUNG_AUFFUELLEN_MW * passungVon(s);
+    const staerke = (s: SpielerMw): number => s.mw * Math.exp(PASSUNG_STARK_STAERKE * passungVon(s));
     while (team.spieler.length < KADER_ZIEL[team.k] && pool.length > 0) {
       const aktuell = gehaltSumme();
       const bezahlbar = pool.filter(
@@ -318,8 +335,8 @@ export function schattenJahresabschluss(input: {
       if (bezahlbar.length === 0) break;
       const wahl =
         team.spieler.length >= KADER_MIN
-          ? bezahlbar.reduce((a, b) => (Math.abs(b.mw - 20) < Math.abs(a.mw - 20) ? b : a))
-          : bezahlbar.reduce((a, b) => (b.mw > a.mw ? b : a));
+          ? bezahlbar.reduce((a, b) => (naehe(b) > naehe(a) ? b : a))
+          : bezahlbar.reduce((a, b) => (staerke(b) > staerke(a) ? b : a));
       nimm(wahl);
     }
     // Aufruesten: bis zu zwei Tausche des Schwaechsten gegen einen deutlich besseren, solange Kasse, Gehalt und Kappe es hergeben.
@@ -327,7 +344,8 @@ export function schattenJahresabschluss(input: {
       const ruecklage = RUECKLAGE_ANTEIL * gehaltSumme();
       const budget = 0.5 * Math.max(0, team.kasse - ruecklage);
       if (budget < 5 || team.spieler.length === 0) break;
-      const schwach = team.spieler.reduce((a, b) => (mw(b.p) < mw(a.p) ? b : a));
+      const eigeneStaerke = (v: SchattenVertrag): number => mw(v.p) * Math.exp(PASSUNG_STARK_STAERKE * (input.passung ? input.passung(team.id, v.p) : 0));
+      const schwach = team.spieler.reduce((a, b) => (eigeneStaerke(b) < eigeneStaerke(a) ? b : a));
       const kandidaten = pool.filter(
         (s) =>
           HANDGELD_ANTEIL * gehaltZiel(s.mw, team.k) <= budget &&
@@ -336,7 +354,7 @@ export function schattenJahresabschluss(input: {
           top6Mit(s.mw, schwach.p) <= kappe,
       );
       if (kandidaten.length === 0) break;
-      nimm(kandidaten.reduce((a, b) => (b.mw > a.mw ? b : a)), schwach);
+      nimm(kandidaten.reduce((a, b) => (staerke(b) > staerke(a) ? b : a)), schwach);
     }
   }
 

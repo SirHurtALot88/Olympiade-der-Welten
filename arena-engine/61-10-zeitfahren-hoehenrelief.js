@@ -175,11 +175,38 @@
     const p=zfIsoBild(f.gx,f.gy,f.h), sk=zfIsoFigur(), gf=Math.max(1,Math.min(2.2,0.65+0.12*(u.groesse||4)));
     zfRNeu={key:f.gx+f.gy,x0:p[0]-70*sk*gf,x1:p[0]+70*sk*gf,y0:p[1]-150*sk*gf,y1:p[1]+22*sk};
   }
+  // GEISTERBILD (20.12., nur Anzeige): ein Laeufer, der GANZ hinter einem Grat oder Hang steht (Feld auf dem Berg, Kamera auf der Ebene davor), wurde vollstaendig
+  // zugedeckt: nur sein Name stand noch auf dem Pflaster, die Figur fehlte (Chris 20.12.). Die Deckung bleibt wie sie war (Tiefe stimmt); zusaetzlich zeichnet
+  // zfIsoSzeneRest alle Laeufer, deren Koerper zu ZFR_GEIST_AB oder mehr hinter Gelaende liegt, am Ende noch einmal mit Deckkraft bis ZFR_GEIST_ALPHA ueber das Bild:
+  // sie scheinen durchs Gelaende. Ein spaeterer Verdeckungs-Durchgang (anderer Laeufer, Requisit) loescht nichts mehr, weil das Geisterbild erst danach kommt.
+  // Teilweise Verdeckung (Kuppe, Hangkante) bleibt hart. Requisiten werden nie als Geist gezeigt. zfRelief(undefined,true) schaltet es ab (Vergleich).
+  const ZFR_GEIST_AB=0.35, ZFR_GEIST_VOLL=0.8, ZFR_GEIST_ALPHA=0.75;
+  let zfRGeister=[], zfRNurHart=false;
+  // Anteil des KOERPERS (mittlere 20 % der Breite, 66 % bis 87 % der Rechteckhoehe: die Figur ist rund 36 Einheiten hoch, das Rechteck 172) hinter dem Gelaende
+  function zfRKoerperAnteil(n){
+    const f=zfIsoF; if(!f||!f.welt||!f.welt.atlas||!f.welt.atlas.tiefe)return 0;
+    const w=f.welt, T=f.T, z=T/48, AW=w.AW, AH=w.AH, tf=w.atlas.tiefe, schwelle=Math.round((n.key+ZFR_RAND)*ZFR_TIEFE_F);
+    const dx0=Math.round(f.ox+T*((0-w.AX0)/48-f.cx)), dy0=Math.round(f.oy+T*((0-w.AY0)/48-f.cy)), bw=n.x1-n.x0, bh=n.y1-n.y0;
+    const xa=n.x0+bw*0.4, xb=n.x0+bw*0.6, ya=n.y0+bh*0.66, yb=n.y0+bh*0.87; let k=0, v=0;
+    for(let y=ya;y<yb;y+=3){ const ay=Math.floor((y-dy0)/z); for(let x=xa;x<xb;x+=3){ const ax=Math.floor((x-dx0)/z); k++; if(ay>=0&&ay<AH&&ax>=0&&ax<AW&&tf[ay*AW+ax]>schwelle)v++; } }
+    return k?v/k:0;
+  }
+  // zeichneSprite(ctx,arg,x,y) eines Laeufers ist gerade im Spiegel-/Skalierblock gezeichnet worden (65-02): Lage und Argument fuer das Geisterbild merken
+  function zfRGeistMerken(arg,x,y){
+    const n=zfRAusstehend; if(!n||zfRNurHart)return;   // zfRRunde hat den Eintrag dieses Laeufers schon nach zfRAusstehend geschoben
+    const a=zfRKoerperAnteil(n); if(a<ZFR_GEIST_AB)return;
+    const t=Math.min(1,(a-ZFR_GEIST_AB)/(ZFR_GEIST_VOLL-ZFR_GEIST_AB)), s=t*t*(3-2*t);
+    zfRGeister.push({tr:ctx.getTransform(),arg,x,y,alpha:ZFR_GEIST_ALPHA*s*ctx.globalAlpha});
+  }
+  function zfRGeisterZeichnen(){
+    const L=zfRGeister; zfRGeister=[];
+    for(const g of L){ ctx.save(); ctx.setTransform(g.tr); ctx.globalAlpha=g.alpha; ctx.imageSmoothingEnabled=false; zeichneSprite(ctx,g.arg,g.x,g.y); ctx.restore(); }
+  }
   function zfRRunde(){
     const a=zfRAusstehend; zfRAusstehend=zfRNeu; zfRNeu=null;
     if(a&&zfIsoF&&zfIsoF.welt&&zfIsoF.welt.gemalt)zfRVerdeckung(a.key,a.x0,a.y0,a.x1,a.y1);
   }
-  function zfRZuruecksetzen(){ zfRAusstehend=null; zfRNeu=null; }
+  function zfRZuruecksetzen(){ zfRAusstehend=null; zfRNeu=null; zfRGeister=[]; }
   // ---- 4 Profil: Prozent je Steigung/Gefaelle in den Farben der Zonenpfeile, Hoehe in Metern am Zonenende ------------------------------
   // Chris 14.12.: "26 %" bei Anstieg UND Abfahrt, und das Profil sah aus wie ein langgezogener Huegel. Die Prozent kamen schon aus Hoehe/Laenge (die Zonen der
   // Rechnung haben im Klassisch-Typ wirklich dieselbe Steigung: 4 m auf 15,6 m, 2 m auf 7,8 m); neu: Laenge und Hoehe stehen dabei (Anstieg 16 m lang, Abfahrt 8 m),
@@ -195,18 +222,24 @@
       ctx.fillText(Math.abs(k-1)<0.12?"Maßstab Höhe : Länge = 1 : 1 (echte Steilheit)":"Maßstab Höhe : Länge = "+(Math.round(k*10)/10).toString().replace(".",",")+" : 1",bandX(0)+196,yT-1);
       ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="center";
     }
+    let letzteKante=-1e9;   // HUD Runde 3 (Z2): Beschriftungen stossen nie aneinander (kurze Abschnitte nur mit Prozent, ueberlappende entfallen)
     for(const z of (BA().gelaende||[])){
       if(z.art!=="steigung"&&z.art!=="abfahrt")continue;
       const d=(zfHoehe(z.bis)-zfHoehe(z.von))*ZF_ISO_HM, laenge=(z.bis-z.von)*w.L, proz=Math.round(Math.abs(d)/laenge*100), m=(z.von+z.bis)/2;
       const x=bandX(m), y=Math.max(yT+11,Math.min(profY(z.von),profY(z.bis),profY(m))-9);
-      const t=(d>0?"▲ ":"▼ ")+proz+" % · "+(d>0?"+":"−")+Math.round(Math.abs(d)*10)/10+" m auf "+Math.round(laenge)+" m"+(z.h!=null&&z.art==="steigung"?(zfRfBergStufe(z)==="berg"?" · BERG":" · Hügel"):""), tw=ctx.measureText(t).width;   // Rundfahrt: Berg und Huegel benannt (61-12)
+      const t=(d>0?"▲ ":"▼ ")+proz+" % · "+(d>0?"+":"−")+Math.round(Math.abs(d)*10)/10+" m auf "+Math.round(laenge)+" m"+(z.h!=null&&z.art==="steigung"?(zfRfBergStufe(z)==="berg"?" · BERG":" · Hügel"):""), breite=bandX(z.bis)-bandX(z.von);   // Rundfahrt: Berg und Huegel benannt (61-12)
+      let txt=t, tw=ctx.measureText(txt).width;
+      if(tw+8>breite){ txt=(d>0?"▲ ":"▼ ")+proz+" %"; tw=ctx.measureText(txt).width; }
+      if(x-tw/2-4<letzteKante+3)continue;
+      letzteKante=x+tw/2+4;
       ctx.fillStyle="rgba(8,10,14,.82)"; zfRundRechteck(x-tw/2-4,y-9,tw+8,12,3); ctx.fill();
-      ctx.fillStyle=d>0?"#f0a070":"#8fc3f5"; ctx.fillText(t,x,y);
+      ctx.fillStyle=d>0?"#f0a070":"#8fc3f5"; ctx.fillText(txt,x,y);
     }
     ctx.restore();
   }
-  function zfRProbe(alt){
-    if(alt!==undefined){ zfRAlt=!!alt; zfRTmp=null; }   // Rueckweg zum Pixel-Weg der Verdeckung (Messung/Vergleich)
+  function zfRProbe(alt,hart){
+    if(alt!==undefined&&alt!==null){ zfRAlt=!!alt; zfRTmp=null; }
+    if(hart!==undefined)zfRNurHart=!!hart;   // Rueckweg zum Pixel-Weg der Verdeckung (Messung/Vergleich)
     let w=null; try{ w=zfIsoWelt(); }catch(e){}
     return {zMax:w&&w.zMax!=null?Math.round(w.zMax):null,atlas:!!(w&&w.atlas),tiefe:!!(w&&w.atlas&&w.atlas.tiefe),pxm:ZFR_PXM,pruefungen:zfRStat.pruefungen,verdeckt:zfRStat.verdeckt,punkte:zfRStat.punkte};
   }

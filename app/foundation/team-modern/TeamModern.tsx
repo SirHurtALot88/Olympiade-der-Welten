@@ -18,6 +18,7 @@ import { formatSpanne, gehaltsSpanne10 } from "@/lib/foundation/team-seiten-ansi
 import type { GameState, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { istVerlaengernInSaisonOffen } from "@/lib/contracts/verlaengerung-in-saison";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
+import { transferImmerAktiv, vertragsFensterLiegtVoraus } from "@/lib/market/vormerk-regel";
 import { contractShapeLabel } from "@/lib/foundation/contract-shape-label";
 import type { LeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
@@ -62,6 +63,7 @@ import TeamLiga, { baueLigaZeilen } from "./TeamLiga";
 import TeamProfil from "./TeamProfil";
 import TeamTransfers from "./TeamTransfers";
 import TeamVertraege, { type VertragsZeile } from "./TeamVertraege";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { ForderungsMarke } from "@/app/foundation/shared/ForderungsMarke";
 import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
 import { offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
@@ -175,6 +177,8 @@ type KartenSpieler = {
   verletzt: boolean;
   muede: boolean;
   stufe: NebelStufe;
+  /** Alter in Jahren (Regel `alterRegel`); `null`, solange es keins gibt. */
+  alter: number | null;
 };
 
 function RangChip({ label, text, rang, tier, wert }: { label: string; text: string; rang: number | null; tier: PlayerStarTier | null; wert?: ReactNode }) {
@@ -188,7 +192,7 @@ function RangChip({ label, text, rang, tier, wert }: { label: string; text: stri
   );
 }
 
-function KlasseTag({ klasse, race }: { klasse: string; race?: string | null }) {
+function KlasseTag({ klasse, race, alter }: { klasse: string; race?: string | null; alter?: number | null }) {
   const f = klassenKartenfarbe(klasse);
   const ik = getClassIconSrc(klasse);
   const rs = getRaceIconSrc(race ?? null);
@@ -210,6 +214,7 @@ function KlasseTag({ klasse, race }: { klasse: string; race?: string | null }) {
           {race}
         </span>
       ) : null}
+      {alter != null ? <span className="tsm-al" title="Alter in Jahren" data-testid="team-karte-alter">{alter} J.</span> : null}
     </div>
   );
 }
@@ -301,6 +306,7 @@ export default function TeamModern(props: TeamModernProps) {
         verletzt: verletzt.has(player.id),
         muede: fatigue != null && fatigue >= MUEDE_AB,
         stufe,
+        alter: alterVonSpieler(gameState, player.id),
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -324,6 +330,7 @@ export default function TeamModern(props: TeamModernProps) {
 
   const spalten = {
     ovr: { wert: (s: KartenSpieler) => s.ovr },
+    alter: { wert: (s: KartenSpieler) => s.alter, standard: "ab" as const },
     pp: { wert: (s: KartenSpieler) => s.pps },
     mvs: { wert: (s: KartenSpieler) => s.mvs },
     mw: { wert: (s: KartenSpieler) => s.mwVkZahl },
@@ -356,8 +363,12 @@ export default function TeamModern(props: TeamModernProps) {
   // vor Spieltag 1 sagte der Transfermarkt „Verkauf offen“ und öffnete die Verlängerung, die Team-Seite sperrte beide Knöpfe
   // („öffnet erst am Season-End“). Nur-Ansicht sperrt weiter.
   const schreibenFrei = darfVerwalten && !props.selectedTeamReadOnly;
-  const verkaufFensterOffen = schreibenFrei && evaluateGamePhaseAction(gameState, "sell_players").allowed;
-  const verlaengernFensterOffen = schreibenFrei && evaluateGamePhaseAction(gameState, "renew_contract").allowed;
+  // TRANSFERS IMMER (19.12., Stempel `transferImmer`): kein grauer Knopf. Ist das Fenster zu, steht dort „vormerken“; ausgefuehrt wird im naechsten Fenster.
+  const immer = transferImmerAktiv(gameState);
+  const verkaufVormerken = immer && !evaluateGamePhaseAction(gameState, "sell_players").allowed;
+  const verlaengernVormerken = immer && vertragsFensterLiegtVoraus(gameState);
+  const verkaufFensterOffen = schreibenFrei && (evaluateGamePhaseAction(gameState, "sell_players").allowed || immer);
+  const verlaengernFensterOffen = schreibenFrei && (evaluateGamePhaseAction(gameState, "renew_contract").allowed || (immer && vertragsFensterLiegtVoraus(gameState)));
 
   /* ---- Reiter Vertraege, Transfers, Liga: abgeleitete Daten (nur gebaut, solange der Reiter offen ist) ---- */
   const gehaltSummeRoh = rows.reduce((summe, r) => {
@@ -378,6 +389,7 @@ export default function TeamModern(props: TeamModernProps) {
         name: player.name,
         className: player.className,
         race: player.race ?? null,
+        alter: alterVonSpieler(gameState, player.id),
         portrait: { src: portrait.src, initials: portrait.initials },
         rest: entry.contractLength,
         gehalt: s.gehalt,
@@ -458,12 +470,14 @@ export default function TeamModern(props: TeamModernProps) {
       inSaisonOffen,
       beschaeftigt: props.contractRenewalBusy != null,
       phasenHinweis: props.selectedTeamRosterActionHint,
+      vormerken: verlaengernVormerken,
     });
     const verk = verkaufenStatus({
       darfVerwalten,
       aktionenFrei: props.selectedTeamRosterActionsAvailable || verkaufFensterOffen,
       beschaeftigt: props.marketSellBusy,
       phasenHinweis: props.selectedTeamRosterActionHint,
+      vormerken: verkaufVormerken,
     });
     const gemerkt = props.gemerkteSpielerIds?.has(player.id) ?? false;
     return (
@@ -529,7 +543,7 @@ export default function TeamModern(props: TeamModernProps) {
             </span>
           </div>
           <div className="tsm-un">
-            <KlasseTag klasse={player.className} race={player.race} />
+            <KlasseTag klasse={player.className} race={player.race} alter={s.alter} />
             <h3>{player.name}</h3>
             <div className="tsm-k3">
               <RangChip
@@ -909,6 +923,7 @@ export default function TeamModern(props: TeamModernProps) {
                 inSaisonOffen,
                 beschaeftigt: props.contractRenewalBusy != null,
                 phasenHinweis: props.selectedTeamRosterActionHint,
+                vormerken: verlaengernVormerken,
               })
             }
             statusVerkaufen={() =>
@@ -917,6 +932,7 @@ export default function TeamModern(props: TeamModernProps) {
                 aktionenFrei: props.selectedTeamRosterActionsAvailable || verkaufFensterOffen,
                 beschaeftigt: props.marketSellBusy,
                 phasenHinweis: props.selectedTeamRosterActionHint,
+                vormerken: verkaufVormerken,
               })
             }
             onVerlaengern={(z) => void props.openContractRenewalNegotiation({ teamId: selectedTeam.teamId, playerId: z.playerId, playerName: z.name, contractLength: 2 })}
@@ -1104,11 +1120,11 @@ function ListenAnsicht({
   ligaFeldOvr: ReadonlyArray<number>;
   feldName: string;
   spieler: KartenSpieler[];
-  kopf: ReturnType<typeof useTabellenSortierung<KartenSpieler, "ovr" | "pp" | "mvs" | "mw" | "diff" | "geh" | "lz" | "name">>["kopf"];
+  kopf: ReturnType<typeof useTabellenSortierung<KartenSpieler, "ovr" | "alter" | "pp" | "mvs" | "mw" | "diff" | "geh" | "lz" | "name">>["kopf"];
   eigenesTeam: boolean;
   onOpen: (s: KartenSpieler) => void;
 }) {
-  const sp = (key: "ovr" | "pp" | "mvs" | "mw" | "diff" | "geh" | "lz" | "name", text: string, titel: string, links = false) => {
+  const sp = (key: "ovr" | "alter" | "pp" | "mvs" | "mw" | "diff" | "geh" | "lz" | "name", text: string, titel: string, links = false) => {
     const k = kopf(key);
     return (
       <th key={key} aria-sort={k.ariaSort} title={titel} className={links ? "l" : undefined}>
@@ -1119,6 +1135,7 @@ function ListenAnsicht({
       </th>
     );
   };
+  const mitAlter = spieler.some((s) => s.alter != null);
   return (
     <div className="tsm-liste" data-testid="team-liste">
       <table>
@@ -1127,6 +1144,7 @@ function ListenAnsicht({
             <th className="l">#</th>
             {sp("name", "Spieler", "Name", true)}
             {sp("ovr", "OVR", "Gesamtwert")}
+            {mitAlter ? sp("alter", "Alter", "Alter in Jahren (alte zuerst)") : null}
             {sp("pp", "PP", "Player Points der Saison")}
             {sp("mvs", "MVS", "Marktwert-Score")}
             {sp("mw", eigenesTeam ? "VK" : "MW", "Gezeigte Zahl: VK bei eigenen Spielern, sonst Marktwert; Klammer VK − MW")}
@@ -1145,6 +1163,7 @@ function ListenAnsicht({
               <td className="bc-t">
                 <WertKaestchen wert={s.ovr} skala="liga" feld={ligaFeldOvr} feldName={feldName} text={s.ovr != null ? de(s.ovr, 0) : "—"} />
               </td>
+              {mitAlter ? <td className="bc-t" data-testid="team-liste-alter">{s.alter ?? "—"}</td> : null}
               <td className="bc-t">{formatPpKarte(s.pps)}</td>
               <td className="bc-t">{formatMvsKarte(s.mvs)}</td>
               <td className="bc-t">
