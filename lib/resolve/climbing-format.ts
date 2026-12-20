@@ -46,6 +46,7 @@ import { zeitfahrenStreckeFuer, type ZeitfahrenStrecke } from "@/lib/resolve/zei
 import { zeitfahrenRundfahrtUmschlag, type RundfahrtEtappe } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteUmschlag } from "@/lib/resolve/strecken-abschnitte";
 import { zeitfahrenEtappenProfilUmschlag } from "@/lib/resolve/zeitfahren-etappen-profil";
+import { zeitfahrenKontaktNaeheUmschlag } from "@/lib/resolve/zeitfahren-kontakt-naehe";
 import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { takeshiKursFuer, type TakeshiKurs } from "@/lib/resolve/takeshi-kurs";
@@ -236,6 +237,8 @@ export type ArenaFormatByDisciplineId = {
   staffelStrecke?: "gelaende";
   /** ZEITFAHREN-ETAPPEN-PROFIL (19.12., lib/resolve/zeitfahren-etappen-profil.ts): eigenes Rezept je Etappe der Rundfahrt; fehlt ausser in einer Rundfahrt mit Stempel (Umschlag sonst byte-gleich). */
   zeitfahrenEtappenProfil?: "neu";
+  /** ZEITFAHREN-KONTAKT-NAEHE (20.12., lib/resolve/zeitfahren-kontakt-naehe.ts): Kontakt nur bei echter Naehe in der Rundfahrt; fehlt ausser in einer Rundfahrt mit Stempel (Umschlag sonst byte-gleich). */
+  zeitfahrenKontaktNaehe?: "neu";
   /** CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): die lange Route in drei Gebieten oder die eine Canyon-Wand ("kurz" | "lang"). */
   climbingRoute?: ClimbingRoute;
   /** TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): laengerer Parcours mit mehr Fallen ("alt" | "lang"). */
@@ -368,6 +371,7 @@ function arenaFormatOhneModus(
       ...zeitfahrenRundfahrtUmschlag(gameState, matchdayId),
       ...streckenAbschnitteUmschlag(gameState, matchdayId),
       ...zeitfahrenEtappenProfilUmschlag(gameState, matchdayId),
+      ...zeitfahrenKontaktNaeheUmschlag(gameState, matchdayId),
     };
   // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): Showcase, Wettessen, Speed-Schach -- die Blockregel der Saison.
   if (disziplin === "showcase") return { showcase: buehneInhaltFuer(gameState, "showcase", matchdayId) };
@@ -407,6 +411,7 @@ function arenaFormatOhneModus(
       ...zeitfahrenRundfahrtUmschlag(gameState, matchdayId),
       ...streckenAbschnitteUmschlag(gameState, matchdayId),
       ...zeitfahrenEtappenProfilUmschlag(gameState, matchdayId),
+      ...zeitfahrenKontaktNaeheUmschlag(gameState, matchdayId),
       takeshiKurs: takeshiKursFuer(gameState, matchdayId),
       ...staffelStreckeUmschlag(gameState, matchdayId),
       ...buehneInhaltUmschlagAlle(gameState, matchdayId),

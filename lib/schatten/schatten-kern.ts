@@ -7,6 +7,14 @@
  */
 import {
   ABFINDUNG_FAKTOR,
+  AUSLAND_KASSE_ANTEIL_MAX,
+  AUSLAND_TOPF_BREMSE,
+  AUSLAND_TOPF_SATZ,
+  AUSLAND_TOPF_UEBERSCHUSS,
+  AUSLAND_UEBERSCHUSS_ELASTIZITAET,
+  HANDEL_PREIS_FAKTOR,
+  PASSUNG_SCHWACH_MAX,
+  PASSUNG_STARK_MIN,
   FUELL_MW,
   GEHALT_ANTEIL_FUELLEN,
   GEHALT_ANTEIL_MAX,
@@ -59,7 +67,7 @@ import {
 } from "./schatten-parameter";
 import { bucheKonto, kontoSaison } from "./kontobuch";
 import { APRON_LINE_1_MEDIAN_FACTOR_NEU, APRON_LINE_2_MEDIAN_FACTOR_NEU, computeApronSettlement } from "@/lib/season/apron-service";
-import type { GeldKreislaufModus, SchattenBremseModus } from "./schatten-parameter";
+import type { AuslandBuchungModus, GeldKreislaufModus, SchattenBremseModus } from "./schatten-parameter";
 import type { KontinentId, SchattenKontinentJahr, SchattenTeam, SchattenTeamStamm, SchattenVertrag, SchattenWeltDaten } from "./schatten-typen";
 
 /** Wie viel mehr als das Durchschnitts-Budget der offenen Top-6-Plaetze ein Neuzugang kosten darf, je belegtem Platz (0 bis 5). */
@@ -118,6 +126,109 @@ export function zufall(saat: number): () => number {
 
 export function einnahmenVon(stamm: TeamStammKurz, faktor: number): number {
   return GRUNDWERT_EINNAHMEN * GELDKRAFT[stamm.kontinent] * (0.7 + (0.6 * stamm.ruf) / 100) * (stamm.ligaStufe === 1 ? 1 : LIGA2_EINNAHMEN_FAKTOR) * faktor;
+}
+
+/** Liga-Schluessel eines Auslandsklubs fuer den Sponsor-Topf: "AUR-1". */
+export function ligaSchluessel(stamm: Pick<SchattenTeamStamm, "kontinent" | "ligaStufe">): string {
+  return `${stamm.kontinent}-${stamm.ligaStufe}`;
+}
+
+/**
+ * EINNAHMEN DER AUSLANDSKLUBS (Stempel `auslandBuchung`, 20.12.): "alt" = freie Formel `einnahmenVon`. "neu" = wie bei uns ein Sponsor-Topf je Liga:
+ * Topf = `AUSLAND_TOPF_SATZ` x Summe der Ligagehaelter (hoechstens +-`AUSLAND_TOPF_BREMSE` gegen den Topf der Vorsaison), nach Ruf-Gewicht (0,8 bis 1,2) auf die
+ * Klubs verteilt, dazu ein fester Ueberschuss je Klub. Der Topf folgt dem Weltfaktor voll, der Ueberschuss mit `AUSLAND_UEBERSCHUSS_ELASTIZITAET`.
+ * `plan` = Einnahmen bei Faktor 1 (Bezug fuer Gehaltsrahmen und Rücklage), `ist` = mit dem Faktor der Saison, `topf` = neue Topfwerte je Liga (Bezug der naechsten Bremse).
+ */
+export function auslandsEinnahmen(input: {
+  teams: readonly SchattenTeam[];
+  stammVon: ReadonlyMap<string, TeamStammKurz>;
+  faktor: number;
+  topfAlt?: Record<string, number>;
+  modus: AuslandBuchungModus;
+}): { ist: Map<string, number>; plan: Map<string, number>; topf: Record<string, number> } {
+  const ist = new Map<string, number>();
+  const plan = new Map<string, number>();
+  const topf: Record<string, number> = {};
+  const gewicht = (stamm: TeamStammKurz) => 0.8 + (0.4 * stamm.ruf) / 100;
+  if (input.modus !== "neu") {
+    for (const t of input.teams) {
+      const stamm = input.stammVon.get(t.id);
+      if (!stamm) continue;
+      ist.set(t.id, einnahmenVon(stamm, input.faktor));
+      plan.set(t.id, einnahmenVon(stamm, 1));
+    }
+    return { ist, plan, topf };
+  }
+  const ligen = new Map<string, Array<{ team: SchattenTeam; stamm: TeamStammKurz }>>();
+  for (const team of input.teams) {
+    const stamm = input.stammVon.get(team.id);
+    if (!stamm) continue;
+    const schluessel = ligaSchluessel(stamm);
+    const liste = ligen.get(schluessel) ?? [];
+    liste.push({ team, stamm });
+    ligen.set(schluessel, liste);
+  }
+  for (const [schluessel, liste] of ligen) {
+    let roh = AUSLAND_TOPF_SATZ * liste.reduce((a, { team }) => a + team.spieler.reduce((b, v) => b + v.g, 0), 0);
+    const alt = input.topfAlt?.[schluessel];
+    if (alt && alt > 0) roh = Math.min(alt * (1 + AUSLAND_TOPF_BREMSE), Math.max(alt * (1 - AUSLAND_TOPF_BREMSE), roh));
+    topf[schluessel] = runde(roh);
+    const summeGewicht = liste.reduce((a, { stamm }) => a + gewicht(stamm), 0);
+    for (const { team, stamm } of liste) {
+      const sponsor = (roh * gewicht(stamm)) / summeGewicht;
+      const rest = AUSLAND_TOPF_UEBERSCHUSS * GRUNDWERT_EINNAHMEN * GELDKRAFT[stamm.kontinent] * (stamm.ligaStufe === 1 ? 1 : LIGA2_EINNAHMEN_FAKTOR) * gewicht(stamm);
+      plan.set(team.id, sponsor + rest);
+      ist.set(team.id, sponsor * input.faktor + rest * (1 + AUSLAND_UEBERSCHUSS_ELASTIZITAET * (input.faktor - 1)));
+    }
+  }
+  return { ist, plan, topf };
+}
+
+/**
+ * ERSETZTEN WEITERGEBEN (Stempel `auslandBuchung`, 20.12.): ein Auslandsklub, der aufruestet, wirft den Ersetzten nicht in den Pool (Abfindung, Geld weg), sondern verkauft
+ * ihn wie unsere Teams: der kassenstaerkste Klub, der ihn bezahlen kann (Platz im Kader, Gehalt unter dem Rahmen, Ablöse aus freier Kasse nach Rücklage, Passung), zahlt
+ * `HANDEL_PREIS_FAKTOR` x Marktwert und uebernimmt den Vertrag zum Ziel-Gehalt. Gibt `false` zurueck, wenn niemand kauft (dann bleibt der Pool mit Abfindung der letzte Weg).
+ * Nur mit `bremse` "neu" (ohne Top-6-Kappe). Aendert `teams` an Ort und Stelle (Kasse, Kader) und bucht beide Seiten im Kontobuch.
+ */
+export function vermittleErsetzten(input: {
+  teams: readonly SchattenTeam[];
+  stammVon: ReadonlyMap<string, TeamStammKurz>;
+  verkaeufer: SchattenTeam;
+  vertrag: SchattenVertrag;
+  mw: (id: string) => number;
+  einPlan: (teamId: string) => number | undefined;
+  saison: number;
+  rng: () => number;
+  bremse?: SchattenBremseModus;
+}): boolean {
+  if (input.bremse !== "neu") return false;
+  const wert = input.mw(input.vertrag.p);
+  if (!(wert > 0)) return false;
+  const reihe = [...input.teams].filter((t) => t.id !== input.verkaeufer.id).sort((a, b) => b.kasse - a.kasse || (a.id < b.id ? -1 : 1));
+  for (const kaeufer of reihe) {
+    const stamm = input.stammVon.get(kaeufer.id);
+    if (!stamm || kaeufer.spieler.length >= kaderMaxVon(kaeufer.k, input.bremse)) continue;
+    const preis = runde(HANDEL_PREIS_FAKTOR[kaeufer.k] * wert);
+    const gehaltNeu = gehaltZiel(wert, kaeufer.k);
+    const gehaltAlle = kaeufer.spieler.reduce((a, v) => a + v.g, 0);
+    const plan = input.einPlan(kaeufer.id) ?? einnahmenVon(stamm, 1);
+    if (gehaltAlle + gehaltNeu > GEHALT_ANTEIL_FUELLEN * plan) continue;
+    const ruecklage = RUECKLAGE_ANTEIL * (gehaltAlle + gehaltNeu);
+    if (kaeufer.kasse - preis < ruecklage || preis > AUSLAND_KASSE_ANTEIL_MAX * Math.max(0, kaeufer.kasse - ruecklage)) continue;
+    if (kaeufer.spieler.length > 0) {
+      const slot = summeBesteSechs(kaeufer.spieler.map((v) => input.mw(v.p))) / Math.min(6, kaeufer.spieler.length);
+      const stark = kaeufer.k === "AUR" || kaeufer.k === "SOL";
+      if (stark ? wert < PASSUNG_STARK_MIN * slot : wert > PASSUNG_SCHWACH_MAX * slot) continue;
+    }
+    const konto = { gegenpartei: input.verkaeufer.id, gruppe: `${input.saison}:ersetzt:${input.vertrag.p}` };
+    bucheKonto(kaeufer.id, "abloese_gezahlt", -preis, konto);
+    bucheKonto(input.verkaeufer.id, "abloese_erhalten", preis, { gegenpartei: kaeufer.id, gruppe: konto.gruppe });
+    kaeufer.kasse = runde(kaeufer.kasse - preis);
+    kaeufer.spieler.push({ p: input.vertrag.p, g: runde(gehaltNeu), e: input.saison + laufzeitZiehen(input.rng) });
+    input.verkaeufer.kasse = runde(input.verkaeufer.kasse + preis);
+    return true;
+  }
+  return false;
 }
 
 export function gehaltZiel(mw: number, kontinent: KontinentId): number {
@@ -375,6 +486,8 @@ export function schattenJahresabschluss(input: {
   apron?: "alt" | "neu";
   /** Stempel `auslandNiveau`: weiches Zielband je Klub beim Nachfuellen, Aufruesten und bei guten Freien. Ohne Angabe die alte Rechnung. */
   niveau?: NiveauEingabe;
+  /** Stempel `auslandBuchung`: "neu" = Sponsor-Topf als Einnahmen und Ersetzte werden verkauft statt in den Pool geworfen. Ohne Angabe die alte Rechnung. */
+  buchung?: AuslandBuchungModus;
 }): AbschlussErgebnis {
   if (input.welt.letzterAbschluss >= input.saison) return { welt: input.welt, freigesetzt: 0, verpflichtet: 0, verlaengert: 0 };
   kontoSaison(input.saison);
@@ -392,6 +505,9 @@ export function schattenJahresabschluss(input: {
   const gehaltIst = new Map<string, number>();
 
   const teams: SchattenTeam[] = input.welt.teams.map((alt) => ({ ...alt, spieler: alt.spieler.map((v) => ({ ...v })) }));
+  const buchungModus: AuslandBuchungModus = input.buchung ?? "alt";
+  // Einnahmen einmal vor dem Abschluss gerechnet (Ligagehaelter der laufenden Saison): "alt" die freie Formel, "neu" der Sponsor-Topf je Liga.
+  const einnahmen = auslandsEinnahmen({ teams, stammVon, faktor: input.faktor, topfAlt: input.welt.topf, modus: buchungModus });
   const poolLegen = (id: string) => {
     const wert = mw(id);
     const stelle = pool.findIndex((eintrag) => eintrag.mw < wert);
@@ -438,8 +554,8 @@ export function schattenJahresabschluss(input: {
     if (!stamm) continue;
     // Spieler, die bei uns gelandet oder unbekannt sind, fallen weg (kein Doppelbesitz).
     team.spieler = team.spieler.filter((v) => !input.besetzt.has(v.p) && input.mwVon(v.p) !== undefined);
-    const ein = einnahmenVon(stamm, input.faktor);
-    einPlan.set(team.id, einnahmenVon(stamm, 1));
+    const ein = einnahmen.ist.get(team.id) ?? einnahmenVon(stamm, input.faktor);
+    einPlan.set(team.id, einnahmen.plan.get(team.id) ?? einnahmenVon(stamm, 1));
     // Gehalt der laufenden Saison wird gebucht, dann werden die Gehaelter zur Haelfte an den neuen Marktwert angeglichen.
     const gehalt = team.spieler.reduce((a, v) => a + v.g, 0);
     const zins = ZINS * Math.max(0, -team.kasse);
@@ -503,14 +619,19 @@ export function schattenJahresabschluss(input: {
     verpflichtet += 1;
     if (ersetzt) {
       team.spieler = team.spieler.filter((v) => v !== ersetzt);
-      const abgabe = poolAbgabe(modus, "pool_erloes_ersetzt", mw(ersetzt.p), ersetzt, input.saison);
-      bucheKonto(team.id, abgabe.art, abgabe.betrag);
-      team.kasse = runde(team.kasse + abgabe.betrag);
-      poolLegen(ersetzt.p);
+      // Stempel `auslandBuchung` "neu": zuerst ein Kaeufer (Ablöse), nur ohne Kaeufer der Pool mit Abfindung.
+      const verkauft =
+        buchungModus === "neu" && vermittleErsetzten({ teams, stammVon, verkaeufer: team, vertrag: ersetzt, mw, einPlan: (id) => einPlan.get(id), saison: input.saison, rng, bremse: input.bremse });
+      if (!verkauft) {
+        const abgabe = poolAbgabe(modus, "pool_erloes_ersetzt", mw(ersetzt.p), ersetzt, input.saison);
+        bucheKonto(team.id, abgabe.art, abgabe.betrag);
+        team.kasse = runde(team.kasse + abgabe.betrag);
+        poolLegen(ersetzt.p);
+      }
     }
   };
   if (neu) {
-    verpflichteGuteFreie({ teams: nachKasse, stammVon, pool, mw, einPlan: (id) => einPlan.get(id), saison: input.saison, rng, modus, bremse: input.bremse, niveau: input.niveau });
+    verpflichteGuteFreie({ teams: nachKasse, stammVon, pool, mw, einPlan: (id) => einPlan.get(id), saison: input.saison, rng, modus, bremse: input.bremse, niveau: input.niveau, buchung: buchungModus });
   }
   for (const team of nachKasse) {
     const stamm = stammVon.get(team.id);
@@ -590,7 +711,7 @@ export function schattenJahresabschluss(input: {
   });
   const verlauf = [...input.welt.verlauf.filter((z) => z.saison !== input.saison), ...neueZeilen].filter((z) => z.saison > input.saison - VERLAUF_SAISONS);
   return {
-    welt: { ...input.welt, teams, verlauf, letzterAbschluss: input.saison },
+    welt: { ...input.welt, teams, verlauf, letzterAbschluss: input.saison, ...(buchungModus === "neu" ? { topf: einnahmen.topf } : {}) },
     freigesetzt,
     verpflichtet,
     verlaengert,
@@ -615,6 +736,8 @@ export function verpflichteGuteFreie(input: {
   bremse?: SchattenBremseModus;
   /** Stempel `auslandNiveau`: ein Klub, fuer den ein guter Freier zu stark ist, nimmt ihn nur mit sinkender Wahrscheinlichkeit. */
   niveau?: NiveauEingabe;
+  /** Stempel `auslandBuchung`: "neu" = ein Ersetzter wird zuerst verkauft (Ablöse), nicht in den Pool geworfen. */
+  buchung?: AuslandBuchungModus;
 }): number {
   const { pool, mw } = input;
   // Wuerfel nur mit Niveau (sonst bleibt die Zufallsfolge wie vorher): ein Klub, fuer den der Spieler zu stark ist, gibt ihn mit der Gegenwahrscheinlichkeit weiter.
@@ -629,6 +752,11 @@ export function verpflichteGuteFreie(input: {
     anzahl += 1;
     if (ersetzt) {
       team.spieler = team.spieler.filter((v) => v !== ersetzt);
+      if (
+        input.buchung === "neu" &&
+        vermittleErsetzten({ teams: input.teams, stammVon: input.stammVon, verkaeufer: team, vertrag: ersetzt, mw, einPlan: input.einPlan, saison: input.saison, rng: input.rng, bremse: input.bremse })
+      )
+        return;
       const abgabe = poolAbgabe(input.modus, "pool_erloes_ersetzt", mw(ersetzt.p), ersetzt, input.saison);
       bucheKonto(team.id, abgabe.art, abgabe.betrag);
       team.kasse = runde(team.kasse + abgabe.betrag);
@@ -687,6 +815,7 @@ export function schattenGuteFreieAmFenster(input: {
   geldKreislauf?: GeldKreislaufModus;
   bremse?: SchattenBremseModus;
   niveau?: NiveauEingabe;
+  buchung?: AuslandBuchungModus;
 }): SchattenWeltDaten {
   if (input.bremse !== "neu") return input.welt;
   const pool = [...input.freiePool].sort((a, b) => b.mw - a.mw || (a.id < b.id ? -1 : 1));
@@ -694,6 +823,7 @@ export function schattenGuteFreieAmFenster(input: {
   kontoSaison(input.saison);
   const teams: SchattenTeam[] = input.welt.teams.map((alt) => ({ ...alt, spieler: alt.spieler.map((v) => ({ ...v })) }));
   const stammVon = new Map(input.stamm.map((s) => [s.id, s] as const));
+  const planBuch = auslandsEinnahmen({ teams, stammVon, faktor: 1, topfAlt: input.welt.topf, modus: input.buchung ?? "alt" }).plan;
   const n = verpflichteGuteFreie({
     teams,
     stammVon,
@@ -701,13 +831,14 @@ export function schattenGuteFreieAmFenster(input: {
     mw: (id) => input.mwVon(id) ?? 0,
     einPlan: (id) => {
       const st = stammVon.get(id);
-      return st ? einnahmenVon(st, 1) : undefined;
+      return planBuch.get(id) ?? (st ? einnahmenVon(st, 1) : undefined);
     },
     saison: input.saison,
     rng: zufall(saatAus(`${input.seed}:gutefreie:${input.kennung}`)),
     modus: input.geldKreislauf ?? "alt",
     bremse: input.bremse,
     niveau: input.niveau,
+    buchung: input.buchung,
   });
   return n > 0 ? { ...input.welt, teams } : input.welt;
 }

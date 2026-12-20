@@ -763,7 +763,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
         <button type="button" className={`fc${fitMin >= 0 ? " an" : ""}`} onClick={() => { setFitMin((v) => naechsteFitSchwelle(v)); setBlatt(0); }} title="Klick: Fit größer als 0, 5, 10, 15, 20, dann aus. Mercenaries bleiben als Ausnahme sichtbar." data-testid="draft-fit-min">
           Fit{fitMin >= 0 ? ` > ${fitMin}` : " > X"}
         </button>
-        <span className="gk">Achse mind.</span>
+        <span className="gk" title="Klick auf eine Achse: Mindestwert für diese Achse festlegen.">Mindestwert je Achse</span>
         {MARKT_ACHSEN.map((x) => {
           const min = achsenMin[x];
           return (
