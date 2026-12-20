@@ -1535,6 +1535,7 @@
   function feedEreignis(side,txt,big,caption){ feed(side,txt,big,caption,undefined,undefined,undefined,"ereignis"); }
   function feed(side,txt,big,caption,kind,verzoegerungMs,akteur,stufe){
     if(stumm)return;
+    try{ const rm=window.__arenaRahmen; if(rm&&rm.aktiv&&typeof rm.ereignis==="function")rm.ereignis(String(txt==null?"":txt),kind); }catch{} // Ruckel-Aufzeichner (20.12.): nur Anzeige
     const f=document.getElementById("feed");
     const d=el("div");
     // Fable-Fund (Runde 2, 25.08.): jede Feed-Zeile zeigte "0:00", unabhaengig vom
