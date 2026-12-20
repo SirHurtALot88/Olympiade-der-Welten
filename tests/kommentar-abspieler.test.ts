@@ -72,7 +72,11 @@ describe("Kommentar-Abspieler", () => {
     expect(tdm).toMatch(/kommentarTdmBeobachten\(\)/);
     expect(tdm).toMatch(/kommentarTdmMelden\(e,still,takt\)/);
     expect(tdm).toMatch(/kommentarTdmEnde\(\)/);
-    expect(modul).toMatch(/KOM_DISZIPLINEN=Object\.freeze\(\["time-trial","tdm","staffel"\]\)/);
+    // Spurt (20.12.): Huelle um den Rumpf, nach jedem Tick; Sturz, Rempler und Ziel nur im Bild
+    expect(lies("arena-engine/64-02-bahn-schritt.js")).toMatch(/stepSpurtRumpf\(dt\); kommentarSpurtBeobachten\(\);/);
+    expect(modul).toMatch(/function komSpurtImBild\(u\)/);
+    expect(modul).toMatch(/kommentarEreignis\("spurt_sturz",\{name:u\.n\}\)/);
+    expect(modul).toMatch(/KOM_DISZIPLINEN=Object\.freeze\(\["time-trial","tdm","staffel","spurt"\]\)/);
     // und in der zusammengesetzten Engine
     expect(lies("public/mockups/battle-mode.engine.js")).toContain("function kommentarEreignis(key,ctx)");
   });
