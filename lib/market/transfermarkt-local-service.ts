@@ -1,3 +1,5 @@
+import { forderungMarktHoverText } from "@/lib/market/forderung-markt-text";
+import { forderungVerhaeltnisFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
 import { gelisteteMarktSpieler } from "@/lib/market/transferliste-markt";
 import { vertragsPlanAktiv, vertragswertAnzeige, vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
@@ -2681,7 +2683,13 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
     const spieler = spielerNachId?.get(item.playerId);
     if (!spieler || item.salary == null) return item;
     const h = handgeldFuerKauf(gameState, spieler, { jahresgehalt: item.salary, laufzeit: 1 });
-    return h && h.betrag > 0 ? { ...item, handgeldRichtwert: { betrag: h.betrag, hover: handgeldHoverText(h) } } : item;
+    const mitH = h && h.betrag > 0 ? { ...item, handgeldRichtwert: { betrag: h.betrag, hover: handgeldHoverText(h) } } : item;
+    // Vertragslose (Stempel `vertragsloseAngebot`): normale und heutige Forderung. Nur Anzeige, nur wenn er schon gesenkt hat.
+    if (item.transferliste) return mitH;
+    const verhaeltnis = forderungVerhaeltnisFuer(gameState, spieler);
+    if (verhaeltnis == null || verhaeltnis >= 0.995) return mitH;
+    const jetzt = Math.round(item.salary * verhaeltnis * 100) / 100;
+    return { ...mitH, forderungMarkt: { normal: item.salary, jetzt, hover: forderungMarktHoverText(item.salary, jetzt) } };
   };
   // VEREINSLOS_ABLOESE (20.12.): was der Kaufweg als Abloese bucht (Vereinslose bei Stempel `neu`: 0). Nur Vereinslose; Gelistete bleiben beim Richtpreis.
   const mitKaufpreis = (item: TransfermarktFreeAgentItem): TransfermarktFreeAgentItem =>

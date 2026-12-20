@@ -38,14 +38,14 @@ export type AusruestenErgebnis =
 
 export const AUSRUESTEN_FEHLER_TEXT: Record<AusruestenFehler, string> = {
   team_unbekannt: "Team nicht gefunden.",
-  spieler_nicht_im_kader: "Dieser Spieler gehoert nicht zu deinem Kader.",
+  spieler_nicht_im_kader: "Dieser Spieler gehört nicht zu deinem Kader.",
   teil_unbekannt: "Dieses Teil gibt es bei dir nicht.",
-  platz_ungueltig: "Ungueltiger Platz.",
-  gesperrt: "Die Einsatzliste ist abgegeben: bis nach dem Spieltag bleibt die Ausruestung, wie sie ist.",
+  platz_ungueltig: "Ungültiger Platz.",
+  gesperrt: "Die Einsatzliste ist abgegeben: bis nach dem Spieltag bleibt die Ausrüstung, wie sie ist.",
   lager_voll: "Das Lager ist voll: erst ein Teil zerlegen.",
-  familie_doppelt: "Dieser Spieler traegt schon ein Teil dieser Familie.",
+  familie_doppelt: "Dieser Spieler trägt schon ein Teil dieser Familie.",
   schon_getragen: "Dieses Teil sitzt schon dort.",
-  wirkung_aus: "Ausruesten ist in dieser Regel nicht aktiv.",
+  wirkung_aus: "Ausrüsten ist in dieser Regel nicht aktiv.",
   nichts_zu_tun: "Nichts zu tun: kein passendes Teil bringt hier etwas.",
 };
 
@@ -358,5 +358,5 @@ export function automatischAusruesten(gameState: GameState, teamId: string, opts
     angelegt += 1;
   }
   if (angelegt === 0) return fehler(gameState, "nichts_zu_tun");
-  return { ok: true, gameState: aktuell, meldung: angelegt === 1 ? "Ein Teil ausgeruestet." : `${angelegt} Teile ausgeruestet.` };
+  return { ok: true, gameState: aktuell, meldung: angelegt === 1 ? "Ein Teil ausgerüstet." : `${angelegt} Teile ausgerüstet.` };
 }

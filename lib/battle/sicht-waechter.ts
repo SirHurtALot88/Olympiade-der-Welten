@@ -25,8 +25,10 @@ export const SICHT_GRENZEN = Object.freeze({
   blickZugabeGrad: 24,
   /** Blick (nur gemischte Spuren): groesste bauartbedingte Abweichung einer Vier-Richtungs-Figur: halber Sektor 22,5 plus 10 Hysterese plus 45 Abbildung der Diagonalen auf eine Achse, aufgerundet. */
   blickVierRichtungenGrad: 78,
-  /** Blick: Bewegung ab dieser Strecke in Schirmeinheiten (ohne Kamera) je Messfenster zaehlt als "laeuft" (darunter steht die Figur). */
-  blickMinWelt: 0.5,
+  /** Blick: Bewegung ab dieser Strecke in Schirmeinheiten (ohne Kamera) je Messfenster zaehlt als "laeuft" (darunter steht die Figur). 20.12.: 0,5 auf 1,0 (kriechen am steilen Hang, zwei Einheiten je Sekunde: das seitliche Wackeln der Spur bestimmt dann die Richtung, nicht der Weg). */
+  blickMinWelt: 1.0,
+  /** Blick: dreht die Bewegung zwischen erster und zweiter Fensterhälfte um mehr als so viele Grad, ist es eine Kurve (Haarnadel): dann zählt die Richtung der zweiten Hälfte. */
+  blickKurveGrad: 60,
   /** Blick: Messfenster in Bildern (je Bild 0,05 s Rechenzeit, also 0,5 s). */
   blickFenster: 10,
   /** Blick: erst so viele aufeinanderfolgende falsche Bilder sind ein Befund (0,15 s Rechenzeit, etwa 0,65 s Anzeigezeit). */
@@ -155,7 +157,14 @@ export function pruefeBlick(spur: SichtSpur): Befund[] {
       const dx = jetzt.wx - davor.wx, dy = jetzt.wy - davor.wy;
       if (!ruhig || Math.hypot(dx, dy) < G.blickMinWelt) { schliesse(); continue; }
       const soll = (Math.atan2(dy, dx) * 180) / Math.PI, ist = BLICK_SCHLUESSEL_WINKEL[jetzt.blick];
-      const d = winkelDifferenz(soll, ist);
+      let d = winkelDifferenz(soll, ist);
+      // KURVE (20.12., Feld-Etappe, Haarnadel der Strecke): dreht die Bewegung im Fenster um mehr als blickKurveGrad, hinkt die mittlere Richtung des ganzen Fensters der gezeigten hinterher (die Figur schaut zu Recht dorthin,
+      // wohin sie gerade läuft). Dann gilt die Richtung der zweiten Fensterhälfte, wenn sie besser passt. Gerade Läufe (und jede kaputte Spur mit falscher Richtung auf gerader Strecke) bleiben streng.
+      const mitte = reihe[i - Math.floor(G.blickFenster / 2)].l;
+      if (mitte) {
+        const h1 = (Math.atan2(mitte.wy - davor.wy, mitte.wx - davor.wx) * 180) / Math.PI, h2 = (Math.atan2(jetzt.wy - mitte.wy, jetzt.wx - mitte.wx) * 180) / Math.PI;
+        if (Math.hypot(jetzt.wx - mitte.wx, jetzt.wy - mitte.wy) >= G.blickMinWelt / 2 && winkelDifferenz(h1, h2) > G.blickKurveGrad) d = Math.min(d, winkelDifferenz(h2, ist));
+      }
       // Gemischte Spuren (Grosse Staffel): Figuren ohne Diagonal-Streifen (Schluessel 0 bis 3) zeigen nur vier Richtungen und legen Diagonalen auf eine Achse (BLICK_8_AUF_4): bauartbedingt bis blickVierRichtungenGrad daneben.
       const grenzeFigur = spur.blickGemischt && jetzt.blick < 10 ? Math.max(grenze, G.blickVierRichtungenGrad) : grenze;
       if (d > grenzeFigur) { if (!folge) { erstesT = reihe[i].t; stelle = `Bewegung ${Math.round(((soll % 360) + 360) % 360)} Grad, gezeigt ${ist} Grad`; } folge++; schlimmste = Math.max(schlimmste, d); }

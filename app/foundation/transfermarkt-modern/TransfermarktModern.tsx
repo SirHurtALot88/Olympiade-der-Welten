@@ -727,7 +727,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           <section className="pan" id="m-liste" aria-label="Markt">
             <div className="fl">
               <input placeholder="Name, Klasse, Rasse" value={suche} onChange={(e) => { setSuche(e.target.value); setBlatt(0); }} aria-label="Suche" data-testid="tm-suche" />
-              <span className="diszi" title={fokusBedarf.text}><DisziplinIkon disciplineId={disziplin} label={disziplinNamen[disziplin]} size="1.3em" />{disziplinNamen[disziplin]}<small style={{ color: "var(--leise)" }}>{bedarf[disziplin] ? `${spielplanKurz(bedarf[disziplin])} · Slots ${slotsKurz(bedarf[disziplin])}` : ""}</small></span>
+              <span className="diszi" title={fokusBedarf.text}><DisziplinIkon disciplineId={disziplin} label={disziplinNamen[disziplin]} size="1.3em" />{disziplinNamen[disziplin]}<small style={{ color: "var(--leise)" }} title="Spieltage, an denen die Disziplin drankommt, und Einsatzplätze (Slots) je Auftritt">{bedarf[disziplin] ? `${spielplanKurz(bedarf[disziplin]).replace(/^ST /, "Spieltag ")} · Slots ${slotsKurz(bedarf[disziplin])}` : ""}</small></span>
               <button type="button" className={`fc${nurBezahlbar ? " an" : ""}`} onClick={() => { setNurBezahlbar((v) => !v); setBlatt(0); }}>bezahlbar</button>
               <button type="button" className={`fc${nurHebt ? " an" : ""}`} onClick={() => { setNurHebt((v) => !v); setBlatt(0); }} title="Könnte den Kaderrang heben (obere Grenze der sichtbaren Spanne)">kann meinen Rang heben</button>
               <button type="button" className={`fc${nurMerkliste ? " an" : ""}`} onClick={() => { setNurMerkliste((v) => !v); setBlatt(0); }}>★ Wunschliste</button>
@@ -747,7 +747,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               <button type="button" className="knopf klein" onClick={() => setDialog({ art: "vergleich" })} disabled={pins.length < 1} data-testid="tm-vergleich-oeffnen">Vergleich ({pins.length})</button>
             </div>
             <div className="fl">
-              <span className="gk">Achse mind.</span>
+              <span className="gk" title="Klick auf eine Achse: Mindestwert für diese Achse festlegen.">Mindestwert je Achse</span>
               {MARKT_ACHSEN.map((a) => {
                 const min = filter.achsenMin[a];
                 return (
@@ -845,7 +845,16 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                       {forderung.handgeld > 0 ? <small>+ {de(forderung.handgeld, 1)} Handgeld</small> : it.transferliste || forderung.betrag === 0 ? <small>MW {de(it.marketValue ?? 0, 1)}</small> : null}
                     </span>
                     {hatListe ? <SchnaeppchenZelle info={it.transferliste ?? null} /> : null}
-                    <span className="re"><b className="t">{de(it.salary ?? 0, 1)}</b><small style={{ display: "block", color: "var(--stumm)", fontSize: "calc(.7 * var(--u))" }}>{de(jeSpieltag(it.salary) ?? 0, 2)}/Spieltag</small></span>
+                    {it.forderungMarkt ? (
+                      <span className="re" title={it.forderungMarkt.hover} data-testid="tm-gehalt-jetzt">
+                        <b className="t">{de(it.forderungMarkt.jetzt, 1)}</b>
+                        <small style={{ display: "block", color: "var(--stumm)", fontSize: "calc(.7 * var(--u))" }}>
+                          <s>{de(it.forderungMarkt.normal, 1)}</s> · jetzt
+                        </small>
+                      </span>
+                    ) : (
+                      <span className="re"><b className="t">{de(it.salary ?? 0, 1)}</b><small style={{ display: "block", color: "var(--stumm)", fontSize: "calc(.7 * var(--u))" }}>{de(jeSpieltag(it.salary) ?? 0, 2)}/Spieltag</small></span>
+                    )}
                     <RangAnzeige w={w} />
                     <span className="ak">
                       {istFokus ? (
@@ -1164,7 +1173,11 @@ function FokusSpieler(props: {
         <div className="kost">
           <div title={forderungAnzeige(it).hover}><small>Ablöse</small><strong className={`t ${props.ueberKasse ? "minus" : ""}`}>{forderungAnzeige(it).text}{forderungAnzeige(it).betrag != null ? " C" : ""}</strong><em>{it.transferliste ? `Richtpreis · MW ${de(it.marketValue ?? 0, 1)} C` : forderungAnzeige(it).betrag === 0 ? `vereinslos · MW ${de(it.marketValue ?? 0, 1)} C` : "fest = Marktwert"}{forderungAnzeige(it).handgeld > 0 ? ` · + ${de(forderungAnzeige(it).handgeld, 1)} Handgeld` : ""}</em></div>
           <div title={vertrag.hover} data-testid="tm-fokus-vertrag"><small>Vertrag</small><strong className={`t${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`}>{vertrag.art === "vereinslos" ? "○ frei" : vertrag.bisSaison != null ? `S${vertrag.bisSaison}` : "—"}</strong><em>{vertrag.art === "vereinslos" ? "kein Vertrag, neu verhandelbar" : `bis Ende Saison ${vertrag.bisSaison ?? "?"}${vertrag.letztesJahr ? " · läuft aus" : ""}`}</em></div>
-          <div><small>Forderung</small><strong className="t">{de(it.salary ?? 0, 1)} C</strong><em>je Saison · {de(jeSpieltag(it.salary) ?? 0, 2)} C je Spieltag</em></div>
+          {it.forderungMarkt ? (
+            <div title={it.forderungMarkt.hover} data-testid="tm-fokus-forderung-jetzt"><small>Forderung jetzt</small><strong className="t">{de(it.forderungMarkt.jetzt, 1)} C</strong><em>normal <s>{de(it.forderungMarkt.normal, 1)} C</s> · je Saison</em></div>
+          ) : (
+            <div><small>Forderung</small><strong className="t">{de(it.salary ?? 0, 1)} C</strong><em>je Saison · {de(jeSpieltag(it.salary) ?? 0, 2)} C je Spieltag</em></div>
+          )}
           <div><small>≈ PP</small><strong className="t">{pp ? pp.text.replace("≈ ", "") : "—"}</strong><em>je Einsatz in {disziplinNamen[disziplin]} · Näherung</em></div>
         </div>
         {props.kaufSperre ? <div className="hin w" title={props.vormerkenMoeglich ? `Bezahlt wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann die KI den Spieler holen.` : undefined}>{props.kaufSperre}</div> : props.freigabeSperre ? (

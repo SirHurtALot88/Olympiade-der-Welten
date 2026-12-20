@@ -28,7 +28,7 @@
 .oly-hud-erlebnis.kampf .sk .ib .sup b{font:700 calc(.9*var(--r))/1 var(--zahl);letter-spacing:0;margin-left:calc(.3*var(--r));color:var(--creme)}
 .oly-hud-erlebnis.kampf .sk .ib .sup.leer b{color:var(--stumm)}
 /* Puste-Balken (T1a): ein dünner Streifen am unteren Kartenrand, gibt der Karte keine Höhe dazu (sonst überdeckt die rechte Spalte den Regie-Kasten); Wert und Wirkung im Hover */
-.oly-hud-erlebnis.kampf .sk .ib .pu{position:absolute;left:0;right:0;bottom:0;display:block;height:calc(.36*var(--r));pointer-events:auto}
+.oly-hud-erlebnis.kampf .sk .ib .pu{position:absolute;left:0;right:0;bottom:0;display:block;height:calc(.5*var(--r));pointer-events:auto}
 .oly-hud-erlebnis.kampf .sk .ib .pu small{display:none}
 .oly-hud-erlebnis.kampf .sk .ib .pu .pb{display:block;height:100%;background:rgba(255,255,255,.1);overflow:hidden}
 .oly-hud-erlebnis.kampf .sk .ib .pu .pb i{display:block;height:100%;background:#6fb4e8;transition:width .4s ease}

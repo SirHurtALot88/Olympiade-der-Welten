@@ -300,10 +300,10 @@ const strategySeedsByTeamId: Record<string, StrategySeed> = {
   }),
   "R-R": createProfile({
     strategySummary: "Aqua-/Alien-Ratio-Team. Riptide startet bewusst sparsam, drueckt Gehaelter und baut zuerst einen klaren Aqua-Kern, kann aber gezielt Alien- oder Star-Ratio-Picks binden.",
-    buyStyle: "Sucht Aqua zuerst, Alien als zweiten Vibe, und mischt Value-Picks mit punktuellen Star-/Superstar-Käufen, wenn Langfrist-Ratio und Gehalt passen.",
+    buyStyle: "Sucht Aqua zuerst, Alien als zweiten Vibe, und mischt preiswerte Käufe mit punktuellen Star-/Superstar-Käufen, wenn Langfrist-Ratio und Gehalt passen.",
     sellStyle: "Trennt sich von trockenen Fehlfits und zu teuren Core-Spielern, wenn Aqua-Quote oder Ratio kippt.",
     contractStyle: "Am Anfang gehaltsdrueckend; langfristig nur für Aqua-/Alien-Kernspieler oder Stars mit starker MW-zu-Gehalt-Ratio.",
-    rosterStyle: "Aqua-Kern mit Value-Bank, ein bis zwei teureren Ratio-Ankern und bewusster Cash-Reserve.",
+    rosterStyle: "Aqua-Kern mit preiswerter Bank, ein bis zwei teureren Ratio-Ankern und bewusster Cash-Reserve.",
     preferredArchetypes: ["aqua core", "alien river scout", "salary value aqua", "siren", "aqua mage"],
     avoidedArchetypes: ["heavy metal bruiser", "rigid crusader"],
     preferredRaces: ["aqua", "alien", "aquatic"],

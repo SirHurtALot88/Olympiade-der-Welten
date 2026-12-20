@@ -143,6 +143,11 @@ export type TransfermarktFreeAgentItem = {
    * 0 bei Stempel `neu` außerhalb des Drafts, sonst der Marktwert; fehlt bei Gelisteten (Richtpreis) und ohne Marktwert.
    */
   kaufpreis?: number | null;
+  /**
+   * VERTRAGSLOSE (Stempel `vertragsloseAngebot`, nur Anzeige): die normale Gehaltsforderung (`normal`, was er beim Freiwerden verlangte) und die heutige (`jetzt`, nach dem Lernen am Markt)
+   * in C je Saison, dazu der fertige Hover-Satz. Nur gesetzt, wenn er wirklich schon gesenkt hat; sonst `null`/fehlt.
+   */
+  forderungMarkt?: { normal: number; jetzt: number; hover: string } | null;
   currentAbilityTier: PlayerProgressionRatingTier | null;
   potentialTier: PlayerProgressionRatingTier | null;
   potentialBand: PlayerPotentialBand;
