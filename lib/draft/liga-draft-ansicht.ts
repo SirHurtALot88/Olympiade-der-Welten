@@ -17,6 +17,7 @@ import type { GameState, LigaDraftEintrag, LigaDraftZustand } from "@/lib/data/o
 import { bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
 import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufStartWahl, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
+import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { baueDraftBudgetAnsicht, type LigaDraftBudgetAnsicht } from "@/lib/draft/liga-draft-budget";
 import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
@@ -261,7 +262,8 @@ export function baueLigaDraftAnsicht(input: {
       className: spieler.className ?? null,
       race: spieler.race ?? null,
       marktwert: Math.max(0, spieler.marketValue ?? spieler.displayMarketValue ?? 0),
-      gehalt: Math.max(0, spieler.salaryDemand ?? spieler.displaySalary ?? 0),
+      // Gezeigt = gebucht: der Draft bucht das Grundgehalt MIT Gehaltskurve (Faktor 1, solange der Stempel alt ist).
+      gehalt: Math.max(0, Math.round((spieler.salaryDemand ?? spieler.displaySalary ?? 0) * gehaltskurveFaktorFuer(gameState, spieler) * 100) / 100),
       portraitUrl: getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath),
       achsenGruppen: spieler.coreStats
         ? {
