@@ -17,7 +17,7 @@ const vipWalBrief = {
   name: "VIP Wal",
   id: "player-2984-vip-wal",
   className: "Bard",
-  race: "Fish",
+  race: "Aqua",
   alignment: "C-G",
   gender: "m",
   subclasses: ["Aquatic", "Trickster", "Lord", "Pirate"],
@@ -54,7 +54,7 @@ describe("character-import-service", () => {
 
     expect(result.validationIssues).toEqual([]);
     expect(result.player.className).toBe("Bard");
-    expect(result.player.race).toBe("Fish");
+    expect(result.player.race).toBe("Aqua");
     expect(Object.keys(result.player.disciplineRatings)).toHaveLength(foundationSeedDisciplines.length);
     expect(result.player.coreStats).toMatchObject({
       pow: 74.7,
@@ -93,7 +93,7 @@ describe("character-import-service", () => {
       expect(baselineRow).toBeTruthy();
       const baseline = JSON.parse(baselineRow!.payload_json) as { className: string; race: string; marketValue: number };
       expect(baseline.className).toBe("Bard");
-      expect(baseline.race).toBe("Fish");
+      expect(baseline.race).toBe("Aqua");
       expect(baseline.marketValue).toBe(result.economy.marketValue);
 
       /**
@@ -125,7 +125,7 @@ describe("character-import-service", () => {
         playerId: "player-2984-vip-wal",
         name: "VIP Wal",
         className: "Bard",
-        race: "Fish",
+        race: "Aqua",
       });
       expect(item?.marketValue).toBeCloseTo(result.economy.marketValue, 1);
     },

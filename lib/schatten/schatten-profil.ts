@@ -92,7 +92,7 @@ export const MOTIVE: Record<MotivId, Motiv> = {
   S: {
     name: "Seefahrer",
     satz: "Sucht Seeleute: wagemutig, einfallsreich und gern mit Salz in den Haaren.",
-    gern: { rassen: ["Aqua", "Fish", "Human", "Voidborn"], klassen: ["Sprinter", "Rogue"], unter: ["Pirate", "Swashbuckler", "Wayfarer", "Viking"], eigen: ["Fearless", "Resourceful", "Flexible", "Motivated"] },
+    gern: { rassen: ["Aqua", "Human", "Voidborn"], klassen: ["Sprinter", "Rogue"], unter: ["Pirate", "Swashbuckler", "Wayfarer", "Viking"], eigen: ["Fearless", "Resourceful", "Flexible", "Motivated"] },
     meiden: { unter: ["Royalty", "Cleric"], eigen: ["Timid", "FaintHearted", "Lazy"] },
   },
   G: {
@@ -134,7 +134,7 @@ export const MOTIVE: Record<MotivId, Motiv> = {
   M: {
     name: "Wasserwesen",
     satz: "Will Wasserwesen und Gelassene, die auch bei hohem Seegang ruhig bleiben.",
-    gern: { rassen: ["Aqua", "Fish", "Animal", "Voidborn"], klassen: ["Sprinter"], unter: ["Aquatic", "Wayfarer", "Pet Master", "Beast"], eigen: ["Relaxed", "Loyal", "Flexible"] },
+    gern: { rassen: ["Aqua", "Animal", "Voidborn"], klassen: ["Sprinter"], unter: ["Aquatic", "Wayfarer", "Pet Master", "Beast"], eigen: ["Relaxed", "Loyal", "Flexible"] },
     meiden: { rassen: ["Construct", "Dragon"], unter: ["Royalty", "Lord", "Agent"], eigen: ["Obsessive", "ColdBlooded", "Egomaniac"] },
   },
   U: {
@@ -218,7 +218,7 @@ const KONTINENT_GERN: Record<KontinentId, string[]> = {
   AUR: ["Construct", "Dwarf", "Human"],
   SOL: ["Tauren", "Demon", "Human"],
   BRU: ["Elf", "Divine", "Human"],
-  VES: ["Aqua", "Fish", "Orc", "Voidborn"],
+  VES: ["Aqua", "Orc", "Voidborn"],
 };
 
 export type SchattenProfilStamm = { id: string; kontinent: KontinentId; ligaStufe: 1 | 2; ruf: number; schwerpunkt: string };
