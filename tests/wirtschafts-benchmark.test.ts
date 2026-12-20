@@ -46,7 +46,7 @@ describe("Wirtschafts-Benchmark (Kurzversion, 3 Saisons)", () => {
 
   it("Standard bringt kein Geld aus dem Nichts; Pool-Erlös 0,36 und Vertragsende-Verkaufswert schon, und das Buch stimmt weiter", () => {
     expect(e.zeilen.every((z) => z.geldAusNichts === 0)).toBe(true);
-    const alt = lauf({ poolErloes: 0.36, vertragsendeErloes: "vk" });
+    const alt = lauf({ poolErloes: 0.36, vertragsendeErloes: "vk", ersetzenListe: false, sponsorAusland: null });
     expect(alt.zeilen[0]!.geldAusNichts).toBeGreaterThan(0);
     expect(alt.zeilen[0]!.poolAbgaben.rueckfederung + alt.zeilen[0]!.poolAbgaben.ersetzt).toBeGreaterThan(0);
     for (const z of alt.zeilen) expect(Math.abs(z.rest)).toBeLessThan(1e-6);

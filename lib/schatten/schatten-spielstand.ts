@@ -19,6 +19,7 @@ import { auslandsAngeboteSchalter as auslandsHandelSchalter } from "@/lib/resolv
 import { schattenHandschriftSchalter } from "@/lib/resolve/schatten-handschrift";
 import { NIVEAU_SPITZE } from "./schatten-parameter";
 import { auslandNiveauFuer } from "@/lib/resolve/ausland-niveau";
+import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { apronRegelFuer } from "@/lib/resolve/apron-regel";
@@ -239,6 +240,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
     geldKreislauf: geldKreislaufFuer(gameState),
     bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState),
     apron: apronRegelFuer(gameState),
+    buchung: auslandBuchungFuer(gameState),
   });
   // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
   // Klub der Welt (Geld bleibt in der Welt). Nur mit Stempel `auslandsAngebote` und nur, wenn der Abschluss eben gerechnet hat.
@@ -255,6 +257,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
       seed,
       geldKreislauf: geldKreislaufFuer(gameState),
       bremse: schattenBremseFuer(gameState),
+      buchung: auslandBuchungFuer(gameState),
     }).welt;
   }
   // GUTE FREIE (Stempel `schattenBremse`): wer beim Handel ersetzt wurde und gut ist, findet noch im selben Fenster einen Klub.
@@ -269,6 +272,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
       seed,
       geldKreislauf: geldKreislaufFuer(gameState),
       bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState),
+      buchung: auslandBuchungFuer(gameState),
     });
   }
   return { ...gameState, schattenWelt: weltNeu };
