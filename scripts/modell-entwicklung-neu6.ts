@@ -41,7 +41,9 @@ const AUSGABE = path.resolve(arg("--out", "outputs/entwicklung-neu6"));
 const NETTO_JE_OVR = 7.1;
 /** Grundabbau (Abbau + Marktwertdruck) eines Spielers im Team je Saison, aus dem Abbild (CF1: 0,3 bis 0,5 je Spieltag x 20). */
 const GRUND_ABBAU = Number(arg("--grund-abbau", "6"));
-const THERMOSTAT_MAX = Number(arg("--thermostat-max", "2"));
+const THERMOSTAT_MAX = Number(arg("--thermostat-max", "2"));  // neu6 im Spiel 1,6, neu7 2,0 (ENTWICKLUNGS_PARAMETER_NEU6/NEU7)
+/** Stufe der Alters-Entwicklung, die als "neu6"-Lauf gerechnet wird: "neu6" oder "neu7" (Generationen halten die Spitze, 20.12.). */
+const STUFE = arg("--stufe", "neu6") as "neu6" | "neu7";
 
 // ── Regel neu6 (dieselben Zahlen wie `lib/training/entwicklung-alter.ts`) ──
 import { ABBAU_GEWICHT_JE_ATTRIBUT, ALTERS_FENSTER, DECKEL_NACH_ALTER, ENTFALTUNG_RATE, altersAbbauSaisonNetto, altersAbbauStreuung, entfaltungSaisonNetto, ENTFALTUNG_K } from "@/lib/training/entwicklung-alter";
@@ -185,9 +187,9 @@ async function main() {
       let wachstum = 0;
       let abbau = 0;
       const luecke = Math.max(0, s.pot - ovr(s.w));
-      const fenster = ALTERS_FENSTER(s.alter, s.verlauf as never);
+      const fenster = ALTERS_FENSTER(s.alter, s.verlauf as never, STUFE);
       if (regel === "neu6") {
-        wachstum = fenster > 0 ? entfaltungSaisonNetto({ alter: s.alter, entwicklung: s.typ as never, verlauf: s.verlauf as never, luecke }) : 0;
+        wachstum = fenster > 0 ? entfaltungSaisonNetto({ alter: s.alter, entwicklung: s.typ as never, verlauf: s.verlauf as never, luecke, potenzial: s.pot, stufe: STUFE }) : 0;
         abbau = altersAbbauSaisonNetto({ alter: s.alter, abbauStart: s.abbauStart, karriereEnde: s.karriereEnde, tempo: s.tempo, gesamtwert: ovr(s.w), streuung: altersAbbauStreuung(r()) });
       }
       return { s, base, wachstum, abbau, rnd: r() };
@@ -204,7 +206,7 @@ async function main() {
       const abbau = e.abbau;
       let netto = e.base + e.wachstum - abbau - grundAbbau;
       // Obergrenze/Boden je Alter: Altersabbau-Deckel -35, sonst weiche Grenzen wie neu5 (+20 / -16)
-      const oben = regel === "neu6" ? DECKEL_NACH_ALTER(e.s.alter) : 20;
+      const oben = regel === "neu6" ? DECKEL_NACH_ALTER(e.s.alter, STUFE) : 20;
       const unten = regel === "neu6" && e.abbau > 0 ? -35 : -16;
       netto = Math.max(unten, Math.min(oben, netto));
       return { s: e.s, netto, wachstum: e.wachstum, abbau, f };
@@ -307,8 +309,8 @@ async function main() {
     let alter = s.alter;
     for (let i = 1; i <= saisons; i += 1) {
       const luecke = Math.max(0, s.pot - ovr(w));
-      const fenster = ALTERS_FENSTER(alter, s.verlauf as never);
-      const wach = fenster > 0 ? entfaltungSaisonNetto({ alter, entwicklung: s.typ as never, verlauf: s.verlauf as never, luecke }) : 0;
+      const fenster = ALTERS_FENSTER(alter, s.verlauf as never, STUFE);
+      const wach = fenster > 0 ? entfaltungSaisonNetto({ alter, entwicklung: s.typ as never, verlauf: s.verlauf as never, luecke, potenzial: s.pot, stufe: STUFE }) : 0;
       const ab = altersAbbauSaisonNetto({ alter, abbauStart: s.abbauStart, karriereEnde: s.karriereEnde, tempo: s.tempo, gesamtwert: ovr(w), streuung: 0.9 });
       const n = Math.max(ab > 0 ? -35 : -16, wach + (s.imTeam ? BASIS_MITTEL : 0) - ab);
       const z = { s: { ...s, w, alter }, netto: n } as unknown as Zeile;

@@ -22,12 +22,14 @@ import { berechneHandgeld } from "@/lib/contracts/handgeld";
 import { LIGA_40_TABELLE } from "@/lib/season/liga-format";
 import { KADER_MIN as AUSLAND_KADER_MIN, KADER_MIN_UEBERSTAERKE, KAPPE_LIGA2, NOTVERKAUF_AB, TOP6_KAPPE, UEBERSTAERKE } from "@/lib/schatten/schatten-parameter";
 import { APRON_LINE_1_MEDIAN_FACTOR, APRON_LINE_2_MEDIAN_FACTOR, computeApronSettlement } from "@/lib/season/apron-service";
-import { ALTERSABBAU_BODEN, DECKEL_NACH_ALTER, NETTO_JE_GESAMTWERT, altersAbbauSaisonNetto, altersAbbauStreuung, entfaltungSaisonNetto } from "@/lib/training/entwicklung-alter";
+import { ENTWICKLUNGS_PARAMETER_NEU6, ENTWICKLUNGS_PARAMETER_NEU7 } from "@/lib/training/entwicklung-neu";
+import { ALTERSABBAU_BODEN, DECKEL_NACH_ALTER, bremseWeichNeu7, type AlterStufe, NETTO_JE_GESAMTWERT, altersAbbauSaisonNetto, altersAbbauStreuung, entfaltungSaisonNetto } from "@/lib/training/entwicklung-alter";
 
 // ── Was ist echt, was ist Schalter? (steht auch im Bericht) ───────────────────────────────────────────────────────────────────────────
 export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" | "schalter" | "fehlt"; quelle: string }> = [
   { baustein: "Alter, Entwicklungstyp, Verlaufstyp, Karriereende", art: "echt", quelle: "lib/alter/lebenslauf.ts (erzeugeLebenslaeufe)" },
-  { baustein: "Entfaltung und Altersabbau je Saison", art: "echt", quelle: "lib/training/entwicklung-alter.ts" },
+  { baustein: "Entfaltung (neu6 oder neu7) und Altersabbau je Saison, Ligafaktor-Grenze", art: "echt", quelle: "lib/training/entwicklung-alter.ts, ENTWICKLUNGS_PARAMETER_NEU6/NEU7 (lib/training/entwicklung-neu.ts)" },
+  { baustein: "Start der Welt: Alter, Lebenslauf und Lücke zum Potenzial je Spieler", art: "echt", quelle: "data/generated/generationen-start.json (aus dem Spielstand-Abbild, scripts/wirtschafts-benchmark/export-start.ts); Fallback `--start liste`" },
   { baustein: "Training (Grundentwicklung, Thermostat)", art: "schalter", quelle: "Formeln aus scripts/modell-entwicklung-neu6.ts (BASIS_MITTEL, Spreizung, Grundabbau), im Spiel liegen sie im Spieltag-Training" },
   { baustein: "Wiedergeburt nach Karriereende (Potenzial ±15, Zug 10 % zum Schnitt, Start 55 bis 72 %, frei im Pool)", art: "schalter", quelle: "Konzept Alter Abschnitt 8 (entschieden), im Spiel noch nicht gebaut (`wiedergeburt`)" },
   { baustein: "Ablöse-Richtpreis", art: "echt", quelle: "lib/market/abloese-modell.ts (abloeseKern) + lib/market/verkaufsfaktor-kern.ts (Preis `abloese`; `konzept` = Fable-Reservationspreis)" },
@@ -64,6 +66,16 @@ export type Parameter = {
   alter: boolean;
   /** Spieler nach Karriereende werden als junge Neulinge wiedergeboren (Konzept A4), sonst schrumpft der Pool. */
   wiedergeburt: boolean;
+  /** Start der Welt: "abbild" (Alter, Lebenslauf und Lücke zum Potenzial aus dem echten Spielstand, Standard) oder "liste" (alte Fassung aus der Spielerliste). */
+  start: "abbild" | "liste";
+  /** Stufe der Alters-Entwicklung (Stempel `entwicklungsRegel`): "neu6" (Alter, langsame Entfaltung) oder "neu7" (Standard seit 20.12.: Generationen halten die Spitze). */
+  entwicklung: AlterStufe;
+  /** Wiedergeburt: Start in Anteilen des neuen Potenzials (von, Spanne) und Potenzial-Zug zum Schnitt; Konzept: 0,55 + 0,17, Zug 0,10, Streuung ±15. */
+  wbStart: [number, number];
+  /** Obergrenze des Training-Thermostats (Faktor auf den Grundabbau, `ligaAbbauFaktor`); `null` = wie im Spiel je Stufe (neu6 1,6, neu7 2,0, `ENTWICKLUNGS_PARAMETER_NEU6/7.ligaFaktorMax`). */
+  thermostatMax: number | null;
+  wbPotZug: number;
+  wbPotStreu: number;
   /** Grundentwicklung (Training) für Spieler im Team: Mittel und Ziel des Liga-Schnitts (neu6: 1,0 und 0). */
   trainingMittel: number;
   trainingZiel: number;
@@ -147,6 +159,12 @@ export const STANDARD: Parameter = {
   vertragsendeErloes: "null",
   alter: true,
   wiedergeburt: true,
+  start: "abbild",
+  entwicklung: "neu7",
+  wbStart: [0.55, 0.17],
+  thermostatMax: null,
+  wbPotZug: 0.1,
+  wbPotStreu: 15,
   trainingMittel: 1.0,
   trainingZiel: 0,
   geldkraft: { OLY: 1, AUR: 1.45, SOL: 1.22, BRU: 0.86, VES: 0.68 },
@@ -239,6 +257,18 @@ type Roh = { id: string; rating: number; marketValue: number; salaryDemand: numb
 export function ladeSpielerliste(wurzel = process.cwd()): Roh[] {
   const l = JSON.parse(fs.readFileSync(path.join(wurzel, "data/generated/oly-player-stats.json"), "utf8")) as Roh[];
   return l.map((p) => ({ id: p.id, rating: p.rating, marketValue: p.marketValue, salaryDemand: p.salaryDemand, potential: p.potential ?? null }));
+}
+
+/** Abstand der Spielerlisten-Stärke („rating“, Mittel 42) zum Gesamtwert im Spiel (Mittel 59, Median beider Verteilungen am Abbild 20.12.: 16,4). Potenzial und Obergrenze 95 stehen im Spiel auf der Gesamtwert-Skala. */
+export const RATING_ZU_GESAMTWERT = 16.4;
+
+type StartZeile = { alter: number; entw: string; verlauf: string; abbauStart: number; tempo: number; karriereEnde: number; luecke: number };
+/** Start-Abbild (Alter, Lebenslauf, Lücke zum Potenzial je Spieler) aus `data/generated/generationen-start.json`; `null`, wenn die Datei fehlt. */
+export function ladeStartAbbild(wurzel = process.cwd()): Map<string, StartZeile> | null {
+  const datei = path.join(wurzel, "data/generated/generationen-start.json");
+  if (!fs.existsSync(datei)) return null;
+  const j = JSON.parse(fs.readFileSync(datei, "utf8")) as { zeilen: Array<[string, number, string, string, number, number, number, number]> };
+  return new Map(j.zeilen.map(([id, alter, entw, verlauf, abbauStart, tempo, karriereEnde, luecke]) => [id, { alter, entw, verlauf, abbauStart, tempo, karriereEnde, luecke }] as const));
 }
 
 type Entwicklung = "wunder" | "blitz" | "schnell" | "normal" | "spaet" | "langsam" | string;
@@ -379,6 +409,8 @@ export type WeltZeile = {
   poolAbgaben: { rueckfederung: number; notverkauf: number; ersetzt: number };
   alterMittel: number;
   alterTop100: number;
+  /** Entwicklung (Diagnose): Rating der Top-100 nach Marktwert, der 10 besten Spieler, Mittel des Potenzials aller, Alter aller, Reife (Rating ÷ Potenzial) nach Altersband 18–20, 21–23, 24–26, 27–29, 30+, Anteil der 18–23-Jährigen mit Reife ≥ 0,95, Rating der Jungen (18–23) mit Potenzial ≥ 70. */
+  entw: { ratingTop100: number; ratingTop10: number; potMittel: number; alterAlle: number; reife: number[]; reifeBand: number[]; frueh95: number; jungTalent: number; schub40: number; schub55: number; schubMax: number; talentAnzahl: number; teamNetto: number; thermostat: number; ohneThermostat: number; potTop100: number; potSd: number; ratingKader: number };
   /** Weltfaktor dieser Saison (Sponsor, Fans, Marketing). */
   weltFaktor: number;
   klubs?: Array<{ i: number; liga: string; kasse: number; einn: number; lohn: number; kader: number; kSais: number; schuld: number; wille: number; ruf: number; cc: boolean }>;
@@ -430,10 +462,20 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     return ziel[lo]! + f * (ziel[hi]! - ziel[lo]!);
   };
 
-  // Lebenslauf (echt) für alle Spieler.
+  // Lebenslauf (echt) für alle Spieler. Start "abbild": Alter, Lebenslauf und Lücke zum Potenzial aus dem echten Spielstand (data/generated/generationen-start.json);
+  // "liste": aus der Spielerliste erzeugt (alte Fassung, Lücke überall etwa 4).
+  const abbild = P.start === "abbild" ? ladeStartAbbild() : null;
   const leben = erzeugeLebenslaeufe({ saveId: `bench-${P.seed}`, saisonNummer: 1, spieler: roh.map((p) => ({ playerId: p.id, rating: p.rating, potenzial: p.potential })) });
   const lebenVon = new Map(leben.map((l) => [l.playerId, l]));
   const spieler: Spieler[] = roh.map((p, i) => {
+    const a = abbild?.get(p.id);
+    if (a) {
+      return {
+        i, id: p.id, rating: p.rating, pot: p.rating + a.luecke, alter: a.alter, entw: a.entw, verlauf: a.verlauf,
+        abbauStart: a.abbauStart, tempo: a.tempo, karriereEnde: a.karriereEnde, mw: p.marketValue, sal: p.salaryDemand,
+        klub: null, lohn: 0, rest: 0, weg: false, liste: 0, warte: 9, geht: undefined, neuling: false,
+      };
+    }
     const l = lebenVon.get(p.id)!;
     return {
       i, id: p.id, rating: p.rating, pot: p.potential ?? p.rating + 10, alter: l.alterBasis, entw: l.entwicklung, verlauf: l.verlauf,
@@ -905,6 +947,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   const formZ = (z: number) => z * (1 + 0.55 * Math.max(0, Math.abs(z) - 1));
   const normalA = () => Math.sqrt(-2 * Math.log(Math.max(1e-12, R()))) * Math.cos(2 * Math.PI * R());
   const GRUND_ABBAU = 6;
+  const thermostatMax = P.thermostatMax ?? (P.entwicklung === "neu7" ? ENTWICKLUNGS_PARAMETER_NEU7 : ENTWICKLUNGS_PARAMETER_NEU6).ligaFaktorMax;
   const trainingsSpreizung = (() => {
     const r = rng(P.seed * 7 + 3);
     const nn = 2600;
@@ -914,8 +957,19 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     return (12.5 - P.trainingMittel) / (summe(top, (x) => x) / top.length);
   })();
   let rentnerNeu = 0;
+  let teamNettoSaison = 0;
+  let thermoF = 1;
+  let ohneT = 0;
+  let schubJungN = 0;
+  let schubN = 0;
+  let schubGrossN = 0;
+  let schubMax = 0;
   const entwickeln = (saison: number) => {
     rentnerNeu = 0;
+    schubJungN = 0;
+    schubN = 0;
+    schubGrossN = 0;
+    schubMax = 0;
     const zeilen = spieler.map((p) => {
       const imTeam = !!p.klub;
       const base = imTeam ? P.trainingMittel + trainingsSpreizung * formZ(normalA()) : 0;
@@ -923,7 +977,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       let abbau = 0;
       if (P.alter) {
         const luecke = Math.max(0, p.pot - p.rating);
-        wachstum = entfaltungSaisonNetto({ alter: p.alter, entwicklung: p.entw as never, verlauf: p.verlauf as never, luecke });
+        wachstum = entfaltungSaisonNetto({ alter: p.alter, entwicklung: p.entw as never, verlauf: p.verlauf as never, luecke, potenzial: p.pot + RATING_ZU_GESAMTWERT, stufe: P.entwicklung });
         abbau = altersAbbauSaisonNetto({ alter: p.alter, abbauStart: p.abbauStart, karriereEnde: p.karriereEnde, tempo: p.tempo, gesamtwert: p.rating, streuung: altersAbbauStreuung(R()) });
       } else {
         wachstum = 0;
@@ -931,16 +985,31 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       return { p, base, wachstum, abbau, imTeam };
     });
     const imTeam = zeilen.filter((z) => z.imTeam);
+    const nettoVorher = summe(imTeam, (z) => z.p.rating);
     const ohne = summe(imTeam, (z) => z.base + z.wachstum - z.abbau) / Math.max(1, imTeam.length);
-    const f = clamp(1 + (ohne - P.trainingZiel) / GRUND_ABBAU, 0.6, 2);
+    const f = clamp(1 + (ohne - P.trainingZiel) / GRUND_ABBAU, 0.6, thermostatMax);
+    thermoF = f;
+    ohneT = ohne;
     for (const z of zeilen) {
       const grundAbbau = z.imTeam ? GRUND_ABBAU * (f - 1) : 0;
       let netto = z.base + z.wachstum - z.abbau - grundAbbau;
-      const oben = P.alter ? DECKEL_NACH_ALTER(z.p.alter) : 20;
       const unten = P.alter && z.abbau > 0 ? ALTERSABBAU_BODEN : -16;
-      netto = Math.max(unten, Math.min(oben, netto));
+      if (P.alter && P.entwicklung === "neu7") {
+        // neu7: kein harter Deckel, weiche Bremse (gleiche Kurve wie im Spiel)
+        netto = Math.max(unten, netto > 0 ? bremseWeichNeu7(netto, z.p.alter) : netto);
+      } else {
+        const oben = P.alter ? DECKEL_NACH_ALTER(z.p.alter, P.entwicklung) : 20;
+        netto = Math.max(unten, Math.min(oben, netto));
+      }
+      if (z.p.alter <= 21) {
+        schubJungN += 1;
+        if (netto > 40) schubN += 1;
+        if (netto > 55) schubGrossN += 1;
+        schubMax = Math.max(schubMax, netto);
+      }
       z.p.rating = clamp(z.p.rating + netto / NETTO_JE_GESAMTWERT + (P.alter ? 0 : normalA() * P.entwicklungRauschen), 15, 99);
     }
+    teamNettoSaison = ((summe(imTeam, (z) => z.p.rating) - nettoVorher) * NETTO_JE_GESAMTWERT) / Math.max(1, imTeam.length);
     // Altern, Karriereende
     const rentner: Spieler[] = [];
     for (const p of spieler) {
@@ -958,8 +1027,8 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         const lebenNeu = erzeugeLebenslaeufe({ saveId: `bench-${P.seed}-n${saison}`, saisonNummer: saison + 1, spieler: rentner.map((p) => ({ playerId: `${p.id}-r${saison}`, rating: 20, potenzial: 80 })) });
         rentner.forEach((p, i) => {
           const l = lebenNeu[i]!;
-          p.pot = Math.min(95, p.pot + 0.1 * (potSchnitt - p.pot) + (R() * 2 - 1) * 15);
-          p.rating = p.pot * (0.55 + 0.17 * R());
+          p.pot = Math.min(95, p.pot + P.wbPotZug * (potSchnitt - p.pot) + (R() * 2 - 1) * P.wbPotStreu);
+          p.rating = p.pot * (P.wbStart[0] + P.wbStart[1] * R());
           p.alter = 18;
           p.entw = l.entwicklung;
           p.verlauf = l.verlauf;
@@ -1302,6 +1371,38 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       poolAbgaben: { rueckfederung: Tz.rueck, notverkauf: Tz.notv, ersetzt: Tz.ersetzt },
       alterMittel: summe(imTeamSp, (p) => p.alter) / Math.max(1, imTeamSp.length),
       alterTop100: summe(top100, (p) => p.alter) / 100,
+      entw: (() => {
+        const band = (a: number) => (a <= 20 ? 0 : a <= 23 ? 1 : a <= 26 ? 2 : a <= 29 ? 3 : 4);
+        const reife = [0, 0, 0, 0, 0];
+        const n = [0, 0, 0, 0, 0];
+        const jung = spieler.filter((p) => p.alter <= 23);
+        for (const p of spieler) {
+          reife[band(p.alter)]! += p.rating / Math.max(1, p.pot);
+          n[band(p.alter)]!++;
+        }
+        const nachRating = [...spieler].sort((a, b) => b.rating - a.rating);
+        const talent = spieler.filter((p) => p.alter <= 23 && p.pot >= 70);
+        return {
+          ratingTop100: summe(top100, (p) => p.rating) / 100,
+          ratingTop10: summe(nachRating.slice(0, 10), (p) => p.rating) / 10,
+          potMittel: summe(spieler, (p) => p.pot) / spieler.length,
+          alterAlle: summe(spieler, (p) => p.alter) / spieler.length,
+          reife: reife.map((x, i) => x / Math.max(1, n[i]!)),
+          reifeBand: n,
+          frueh95: jung.length ? jung.filter((p) => p.rating >= 0.95 * p.pot).length / jung.length : 0,
+          schub40: schubJungN ? schubN / schubJungN : 0,
+          schub55: schubJungN ? schubGrossN / schubJungN : 0,
+          schubMax,
+          jungTalent: talent.length ? summe(talent, (p) => p.rating) / talent.length : 0,
+          talentAnzahl: talent.length,
+          teamNetto: teamNettoSaison,
+          thermostat: thermoF,
+          ohneThermostat: ohneT,
+          ratingKader: summe(imTeamSp, (p) => p.rating) / Math.max(1, imTeamSp.length),
+          potTop100: summe([...spieler].sort((a, b) => b.pot - a.pot).slice(0, 100), (p) => p.pot) / 100,
+          potSd: Math.sqrt(summe(spieler, (p) => (p.pot - summe(spieler, (q) => q.pot) / spieler.length) ** 2) / spieler.length),
+        };
+      })(),
       weltFaktor: weltF,
       klubs: P.klubDaten ? klubs.map((c) => ({ i: c.i, liga: c.liga, kasse: c.kasse, einn: einn(c), lohn: lohnSumme(c), kader: c.kader.length, kSais: c.kSais, schuld: schuld(c), wille: c.wille, ruf: c.ruf, cc: c.cc })) : undefined,
       buchung: { einnBasis: summe(klubs, einnBasis), einn: buch.einn, lohn: buch.lohn, verw: buch.verw, hand: buch.hand, abf: buch.abf, bankzins: buch.bankzins, ausbau: buch.ausbau, kasseDelta: kasse1 - kasse0 },
