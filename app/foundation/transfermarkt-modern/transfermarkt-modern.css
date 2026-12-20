@@ -207,10 +207,12 @@
 .tmk .wirk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(.4 * var(--u));flex:none}
 .tmk .wirk div{padding:calc(.35 * var(--u)) calc(.5 * var(--u));border:1px solid var(--linie);border-radius:calc(.4 * var(--u));background:var(--flaeche-2);font-size:calc(.8 * var(--u));color:var(--leise);white-space:nowrap;overflow:hidden}
 .tmk .wirk div b{display:block;font:400 calc(.98 * var(--u))/1.1 var(--haus);color:var(--creme);overflow:hidden;text-overflow:ellipsis}
-.tmk .kost{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(.4 * var(--u));flex:none}
+.tmk .kost{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(.4 * var(--u));flex:none}
 .tmk .kost div{line-height:1.05}
 .tmk .kost small{display:block;font-size:calc(.64 * var(--u));letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600}
 .tmk .kost strong{font-size:calc(1.45 * var(--u));color:var(--creme)}
+.tmk .kost strong.aus{color:var(--acht)}
+.tmk .kost strong.frei{color:var(--leise)}
 .tmk .kost em{font-style:normal;font-size:calc(.76 * var(--u));color:var(--stumm);display:block}
 .tmk .akt{display:flex;gap:calc(.45 * var(--u));margin-top:auto;flex:none}
 .tmk .akt .knopf.haupt{flex:1}
@@ -463,9 +465,9 @@
 @media (prefers-reduced-motion: reduce) { .tmk *, .tmk *::before, .tmk *::after { animation-duration: 0.01s !important; transition-duration: 0.01s !important; } }
 
 /* Seiten-Slot im Regieband (liegt per Portal AUSSERHALB von .tmk, deshalb eigener Block) */
-.tmk-bs { display: flex; align-items: center; gap: 1.4em; min-width: 0; }
+.tmk-bs { display: flex; align-items: center; gap: 0.5em; min-width: 0; }
 .tmk-bs-reiter { display: flex; gap: 0.2em; }
-.tmk-bs-reiter button { position: relative; padding: 0.5em 0.8em; font: 700 0.95em / 1 var(--schrift-zahl); letter-spacing: 0.1em; text-transform: uppercase; color: #9aa7ba; background: none; border: 0; cursor: pointer; white-space: nowrap; }
+.tmk-bs-reiter button { position: relative; padding: 0.5em 0.5em; font: 700 0.9em / 1 var(--schrift-zahl); letter-spacing: 0.1em; text-transform: uppercase; color: #9aa7ba; background: none; border: 0; cursor: pointer; white-space: nowrap; }
 .tmk-bs-reiter button:hover { color: #eef2f8; }
 .tmk-bs-reiter button.an { color: #f4e6c4; }
 .tmk-bs-reiter button.an::after { content: ""; position: absolute; left: 0.6em; right: 0.6em; bottom: -0.2em; height: 0.2em; background: #f0c35a; transform: skewX(-14deg); }
@@ -724,6 +726,30 @@
 .tmk .pq-k em{font-style:normal;font-size:calc(.76 * var(--u));color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tmk .pq-k .ld-tip{left:0;top:calc(100% + .2 * var(--u))}
 /* TRANSFERLISTE (TL1): Spalte Schnäppchen = Richtpreis ÷ Marktwert, darunter der Richtpreis. */
-.tmk .mz .re.sn small{display:block;color:var(--stumm);font-size:calc(.7 * var(--u))}
+.tmk .mz .re.fo small,.tmk .mz .re.sn small{display:block;color:var(--stumm);font-size:calc(.7 * var(--u))}
 .tmk .mz .re.sn.gut b{color:var(--gut)}
 .tmk .mz .re.sn.teuer b{color:var(--warn)}
+
+/* LISTE „VORGEMERKT“ (19.12., Stempel transferImmer): Kopfzahlen und eine Zeile je Vormerkung. */
+.tmk .vml{padding:calc(.8 * var(--u));min-height:0;overflow:auto}
+.tmk .vml-kopf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(.8 * var(--u));padding:calc(.8 * var(--u)) calc(1 * var(--u));border-bottom:1px solid var(--linie)}
+.tmk .vml-kopf div{display:flex;flex-direction:column;gap:calc(.2 * var(--u));min-width:0}
+.tmk .vml-kopf span{font-size:calc(.72 * var(--u));letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.tmk .vml-kopf b{font-size:calc(1.5 * var(--u))}
+.tmk .vml-liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tmk .vml-liste li{display:flex;align-items:center;gap:calc(.9 * var(--u));padding:calc(.3 * var(--u)) calc(1 * var(--u));border-bottom:1px solid var(--linie);min-width:0}
+.tmk .vml-liste li .sp{flex:1}
+.tmk .vml-liste li .tag{min-width:calc(5.2 * var(--u));text-align:center;justify-content:center;display:inline-flex;flex:none}
+.tmk .vml-bild{width:calc(2.4 * var(--u));height:calc(2.4 * var(--u));border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--linie)}
+.tmk .vml-name{font-size:calc(1.05 * var(--u));min-width:calc(12 * var(--u));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmk .vml-wann{color:var(--creme);font-size:calc(.92 * var(--u));min-width:calc(14 * var(--u))}
+.tmk .vml-detail,.tmk .vml-betrag{color:var(--leise);font-size:calc(.9 * var(--u));white-space:nowrap}
+.tmk .vml .hin{margin:calc(.8 * var(--u)) calc(1 * var(--u))}
+
+.tmk .mz .team{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(.9 * var(--u));color:var(--tinte)}
+.tmk .mz .team b{font-weight:600}
+.tmk .mz .team i{font-style:normal;color:var(--leise)}
+.tmk .mz .team{display:flex;flex-direction:column;justify-content:center}
+.tmk .mz .team .vt{display:block;overflow:hidden;text-overflow:ellipsis;font-size:calc(.7 * var(--u));color:var(--stumm);font-variant-numeric:tabular-nums}
+.tmk .mz .team .vt.aus{color:var(--acht);font-weight:600}
+.tmk .mz .team .vt.frei{color:var(--leise);font-style:italic}

@@ -18,7 +18,7 @@ type Lauf = {
   bilder: Array<{ laeufer: Array<{ pos: number }> }>;
   einblender: Einb[];
   zaehler: { abloesungen: number };
-  beziehung: { da: boolean; paare: Array<{ von: string; zu: string; wert: number; posten: number }>; zaehler: { faeden: number; einblender: number } | null; pers: Array<{ n: string; pers: string }> };
+  beziehung: { feld: Array<{ name: string; n: number; mitglieder: Array<{ n: string; pers?: string; bz?: Array<{ n: string; art: string; wort: string }> }> }> | null; da: boolean; paare: Array<{ von: string; zu: string; wert: number; posten: number }>; zaehler: { faeden: number; einblender: number } | null; pers: Array<{ n: string; pers: string }> };
 };
 const SATZ = [
   { art: "feld", typ: "flach", gebiet: "frostpass", modus: "team" },
@@ -80,6 +80,27 @@ describe("Zeitfahren: Persoenlichkeit und Beziehungen (Node-Motor)", () => {
     expect(mitZeile.length, "Einblender mit der Zeile Beziehung").toBeGreaterThan(0);
     expect((laut.beziehung.zaehler?.faeden ?? 0), "Faeden").toBeGreaterThan(0);
     expect(verlauf(laut), "die Beziehungen wirken leicht (Verlauf nicht mehr derselbe)").not.toBe(verlauf(ohne));
+  }, 240_000);
+
+  it("Gruppenleiste der Anzeige (20.12.): Typ je Fahrer immer, Beziehung zu Gruppenmitgliedern nur mit Beziehungen, Anzeige ohne Wirkung", () => {
+    const ohne = fahre(7, null, true);
+    const gr0 = ohne.beziehung.feld ?? [];
+    expect(gr0.length, "Gruppen im Feld").toBeGreaterThan(0);
+    for (const g of gr0) for (const m of g.mitglieder) {
+      expect(m.pers, m.n).toMatch(/^(Draufgänger|Duellant|Schleicher|Beschützer|Bollwerk|Opportunist)$/);
+      expect(m.bz ?? [], `${m.n} ohne Beziehungen`).toEqual([]);
+    }
+    const karte = dichteKarte(ohne.beziehung.pers.map((p) => p.n));
+    const mit = fahre(7, { karte }, true);
+    const alle = (mit.beziehung.feld ?? []).flatMap((g) => g.mitglieder);
+    const mitBz = alle.filter((m) => (m.bz ?? []).length > 0);
+    expect(mitBz.length, "Fahrer mit Beziehung in der Gruppe").toBeGreaterThan(0);
+    for (const m of mitBz) for (const b of m.bz!) {
+      expect(["freund", "rivale"]).toContain(b.art);
+      expect(["Freund", "Bund", "Rivale", "Erzfeind"]).toContain(b.wort);
+      const g = (mit.beziehung.feld ?? []).find((q) => q.mitglieder.some((x) => x.n === m.n))!;
+      expect(g.mitglieder.some((x) => x.n === b.n), `${m.n} -> ${b.n} steht in derselben Gruppe`).toBe(true);
+    }
   }, 240_000);
 
   it("Kontakt (Hebel qa) zwischen Freunden und Rivalen: eigener Einblender der Art freund/rivale, Abstand in der Zeile hoechstens 2,0 m", () => {

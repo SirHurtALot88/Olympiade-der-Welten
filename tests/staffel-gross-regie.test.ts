@@ -95,6 +95,40 @@ describe("Grosse Staffel, Regie (Scheibe 3)", () => {
     expect(r.alle.f / r.alle.n).toBeGreaterThanOrEqual(0.8);
   }, 300_000);
 
+  // STABUEBERGABE (20.12.): die Kamera zeigt die Uebergabe der Spitzenteams. Gemessen wird in dem Moment, in dem der Motor den Wechsel bucht (Ereignis "wechsel"):
+  // ist die Einstellung "Stabuebergabe" und ist das gefilmte Paar genau dieses Team, stehen Gebender und Uebernehmender beide im sichtbaren Bild, und beide stehen laut
+  // Rechnung hoechstens 1,4 m auseinander (Rechnung = Bild). Die Kamera haelt mindestens 2 s.
+  it("Stabuebergabe der Spitzenteams: Gebender und Uebernehmender zusammen im Bild, Kamera haelt drauf (Saat 11 und 12)", async () => {
+    for (const [n, saat] of [[16, 11], [20, 11], [16, 12]] as const) {
+      const r = (await seite.evaluate(([teams, saat2]: [unknown[][], number]) => {
+        const H = (window as unknown as { __arena: { staffelGross: any } }).__arena.staffelGross, R = H.regie, rg = R.neu(R.ansicht(1920, 1080));
+        let tick = 0, pos = 0, imBildN = 0, imBildMessbilder = 0; const gef: Array<{ t: number; beide: boolean; abstand: number }> = [];
+        const erg = H.lauf(teams.map((t) => t.slice(0, 6)), saat2, { k: 6, formSaat: saat2, beiSchritt: (S: any) => {
+          if (++tick % 2) return;
+          R.schritt(rg, S, 1 / 30);
+          if (rg.info.einstellung === "Stabübergabe" && !rg.info.frei) { imBildMessbilder++; if (R.imBild(rg, R.projektion(rg, S, rg.info.fokus))) imBildN++; }
+          while (pos < S.ereignisse.length) {
+            const e = S.ereignisse[pos++]; if (e.art !== "wechsel") continue;
+            if (rg.info.einstellung !== "Stabübergabe" || !(rg.anzeigeFiguren || []).includes(e.einId) || !(rg.anzeigeFiguren || []).includes(e.ausId)) continue;
+            const a = R.projektion(rg, S, e.ausId), b = R.projektion(rg, S, e.einId);
+            gef.push({ t: e.t, beide: !!(a && b && R.imBild(rg, a) && R.imBild(rg, b)), abstand: e.abstandM });
+          }
+        } });
+        const st = rg.schnitte as Array<{ t: number; name: string }>, haelt: number[] = [];
+        st.forEach((s2, i) => { if (s2.name === "Stabübergabe" && st[i + 1]) haelt.push(st[i + 1]!.t - s2.t); });
+        return { gef, haelt, nSchnitte: st.filter((s2) => s2.name === "Stabübergabe").length, imBildN, imBildMessbilder, dauer: erg.dauerGesamt };
+      }, [T.slice(0, n), saat] as never)) as { gef: Array<{ t: number; beide: boolean; abstand: number }>; haelt: number[]; nSchnitte: number; imBildN: number; imBildMessbilder: number; dauer: number };
+      // die Kamera schneidet auf Uebergaben, und jede gefilmte Uebergabe hat beide Laeufer im Bild
+      expect(r.nSchnitte).toBeGreaterThanOrEqual(3);
+      expect(r.gef.length).toBeGreaterThanOrEqual(3);
+      expect(r.gef.filter((g) => !g.beide)).toEqual([]);
+      for (const g of r.gef) expect(g.abstand).toBeLessThanOrEqual(1.4);
+      // der Gefilmte steht in der ganzen Einstellung im Bild; jede Einstellung haelt mindestens 2 s
+      expect(r.imBildN / r.imBildMessbilder).toBeGreaterThanOrEqual(0.95);
+      for (const h of r.haelt) expect(h).toBeGreaterThanOrEqual(2 - 0.05);
+    }
+  }, 300_000);
+
   it("Kommentar-Daten und HUD-Daten sind reine Funktionen des Standes", async () => {
     const r = (await seite.evaluate(([teams]: [unknown[][]]) => {
       const H = (window as unknown as { __arena: { staffelGross: any } }).__arena.staffelGross;

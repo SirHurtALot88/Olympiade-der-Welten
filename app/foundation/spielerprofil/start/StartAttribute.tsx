@@ -1,0 +1,58 @@
+"use client";
+
+import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { deltaKlasse, deltaTon, formatDelta } from "@/components/foundation/broadcast/Delta";
+import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
+import { ACHSEN, ATTRIBUT_LABEL } from "@/lib/foundation/spielerprofil-modell";
+import type { EntwicklungStart } from "@/lib/foundation/spielerprofil-start-modell";
+import type { PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
+import { Tafel, achseKlasse, zahl } from "../bausteine";
+import { AttributWert, untergrenzeAusBereich } from "../stufen-anzeige";
+import type { SpielerprofilModell } from "../use-spielerprofil-modell";
+
+/** Pfeil und Veränderung seit Saisonstart in Richtungsfarbe (nur Plus und Minus, Farbkonzept). */
+export function DeltaPfeil({ wert, nk = 1 }: { wert: number; nk?: number }) {
+  const ton = deltaTon(wert);
+  if (ton === "null") return <span className={deltaKlasse(wert)}>±{zahl(0, nk)}</span>;
+  return (
+    <span className={deltaKlasse(wert)}>
+      {wert > 0 ? "▲" : "▼"} {formatDelta(wert, nk)}
+    </span>
+  );
+}
+
+/** Attribute in vier Bereichen, zweispaltig (Power und Speed links, Mental und Social rechts), Veränderung seit Saisonstart je Attribut. */
+export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; entwicklung: EntwicklungStart | null }) {
+  const zeilen = new Map(data.attributeStats.map((zeile) => [zeile.key, zeile] as const));
+  const reihenfolge = ["pow", "men", "spe", "soc"] as const;
+  return (
+    <Tafel titel="Attribute" rechts={<SkalaSchild skala="fest" name="Fest 0 bis 100" />} testId="spielerprofil-attribute" className="sps-attribute">
+      <div className="sps-vier">
+        {reihenfolge.map((id) => {
+          const achse = ACHSEN.find((a) => a.id === id)!;
+          const karte = data.axisCards.find((eintrag) => eintrag.id === id);
+          return (
+            <div key={id} className={`sps-grp ${achseKlasse(id)}`}>
+              <div className="sps-gh">
+                <span className="sps-ach">{achse.kategorie === "power" ? "Power" : achse.kategorie === "speed" ? "Speed" : achse.kategorie === "mental" ? "Mental" : "Social"}</span>
+                {modell.nebel ? <b className="spr-t is-stumm">?</b> : <WertKaestchen wert={karte?.value ?? null} skala="fest" feldName="Fest 0 bis 100" text={zahl(karte?.value ?? null, 0)} />}
+              </div>
+              {achse.attribute.map((attribut) => {
+                const zeile = zeilen.get(attribut);
+                const wert = zeile?.value ?? null;
+                const verlauf = entwicklung?.jeAttribut.get(attribut as PlayerGeneratorAttributeName);
+                return (
+                  <div key={attribut} className="sps-az" data-attribut={attribut}>
+                    <span className="n">{ATTRIBUT_LABEL[attribut]}</span>
+                    {verlauf && !modell.nebel ? <DeltaPfeil wert={verlauf.delta} /> : null}
+                    <AttributWert wert={wert} unten={untergrenzeAusBereich(zeile?.rangeLabel)} text={zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?"} />
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </Tafel>
+  );
+}

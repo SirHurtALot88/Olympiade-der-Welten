@@ -24,6 +24,7 @@
  * (Nicht zu verwechseln mit `OLY_SHOWCASE_FORMAT`, der Blockregel "mehr Inhalt" in lib/resolve/buehne-inhalt.ts.)
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { juryRegelFuer } from "@/lib/resolve/jury-regel";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type ShowcaseRegel = "alt" | "neu";
@@ -80,4 +81,18 @@ export function showcaseDoppelbuehneAktivFuer(gameState: RegelStempelQuelle, mat
 /** Kader-Umschlag: nur der Rueckweg reist mit (`formatByDisciplineId.showcaseRegel = "alt"`); ohne Feld rechnet der Motor die Doppelbuehne. */
 export function showcaseRegelUmschlag(gameState: RegelStempelQuelle, matchdayId?: string | null): { showcaseRegel?: "alt" } {
   return showcaseDoppelbuehneAktivFuer(gameState, matchdayId) ? {} : { showcaseRegel: "alt" };
+}
+
+/**
+ * JURY-SCHLUSSWERTUNG (S4, 20.12., `arena-engine/46-09-showcase-jury.js`, Doku `docs/design/showcase-jury-bau-20-12.md`): fuenf Juroren werten am Ende jedes Team einmal, beste und schlechteste Note fallen weg, die Jury
+ * kann das Publikum-Ergebnis nur bei knappem Abstand kippen. Sie haengt an ZWEI bestehenden Stempeln, es gibt keinen dritten: die Doppelbuehne (`showcaseRegel` "neu") UND `juryRegel` "neu" (Schalter `OLY_JURY=an`,
+ * Standard aus, Rueckweg wieder leer). Ohne eines von beiden endet der Showcase wie nach S3 mit der Publikum-Gunst.
+ */
+export function showcaseJuryAktivFuer(gameState: RegelStempelQuelle, matchdayId?: string | null): boolean {
+  return showcaseDoppelbuehneAktivFuer(gameState, matchdayId) && juryRegelFuer(gameState, matchdayId) === "neu";
+}
+
+/** Kader-Umschlag: nur die neue Regel reist mit (`formatByDisciplineId.juryRegel = "neu"`); ohne Feld wertet der Motor ohne Jury (Umschlag und Hash bleiben byte-gleich). */
+export function showcaseJuryUmschlag(gameState: RegelStempelQuelle, matchdayId?: string | null): { juryRegel?: "neu" } {
+  return showcaseJuryAktivFuer(gameState, matchdayId) ? { juryRegel: "neu" } : {};
 }

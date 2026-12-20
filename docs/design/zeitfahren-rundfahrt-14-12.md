@@ -374,6 +374,10 @@ Nur Feld-Etappen der Rundfahrt (`zfRfR7An()` = `zfRfGridAn()`), Abschnitt R7 am 
 
 **Bilder aus der echten App** (1920×1080, Frostpass, Saat 7, mit Abschnitten, Produktions-Build): `/mnt/project-files/rundfahrt-r7/` (Feld mit Gruppenleiste, Ablösung, Regie Spitze/Hauptfeld/Verfolger, beide Einblender). Gesichtet gegen die PM-Checkliste: Gruppenleiste passt bei bis zu 8 Gruppen ins Band, Ablösung zeigt den Ausscherenden mit blauem Etikett neben dem, der vorbeizieht, Einblender in beiden Fällen ohne abgeschnittenen Text. Eine Nebenbeobachtung: bei einer Ablösung, die mit einem Kontakt-Nahbild zusammenfällt, steht der Einblender über den Köpfen (er liegt fest unter der Gruppenleiste); das ist die Lage des Einblenders seit R6.
 
+## 22. Etappen-Profil (19.12.)
+
+Jede Etappe liest ein eigenes Rezept je Streckentyp und Art (Stempel `zeitfahrenEtappenProfil`, Standard alt, Rückweg `OLY_ZEITFAHREN_ETAPPEN_PROFIL=alt`), damit die drei Etappen nicht mehr mit denselben Plätzen enden. Zahlen, Tabelle und Rangvergleich: `docs/design/zeitfahren-etappen-profil-19-12.md`.
+
 ## 21. R4 abgenommen (19.12.): Zeitfahr-Etappe kurz mit Einzelstart
 
 R4 verlangte eine kurze Zeitfahr-Etappe mit Einzelstart statt Paarstart. Das steht seit R3 (Strecke und Startabstand, Abschnitt 17) und S1 (Startfolge nach Slots) im Code; ein eigener Bau war nicht mehr nötig. Am 19.12. wurde nur noch festgehalten und gezeigt, dass es stimmt. **Keine Änderung an Motor oder Wertung** (Fingerabdruck unberührt, kein neuer Stempel).
@@ -392,3 +396,7 @@ R4 verlangte eine kurze Zeitfahr-Etappe mit Einzelstart statt Paarstart. Das ste
 - **Rollen im Feld:** die Gruppenleiste zeigt im Punkt jedes Fahrers einen Buchstaben (K Kapitän, B Berg, S Sprint, U Untergrund) in der Rollenfarbe, rechts eine Legende (bei fünf und mehr Gruppen nur als Hover). Quelle ist `reihe[].rolle` (Stempel `streckenAbschnitte`), nichts Neues in der Engine.
 - **Etappenwechsel:** solange die Etappentafel steht, zeigt die Etappenleiste „Etappe n von 3 · gelaufen“ (die Engine ist schon bei n+1, die Tafel spricht von n), Chips bis n grün.
 - Bilder: `/mnt/project-files/abnahme/rundfahrt-endstand-20-12/`. Fingerabdruck gleich Soll.
+
+## Gruppenleiste: Typ und Beziehung je Fahrer (20.12., nur Anzeige)
+
+Vision-Folgepunkt „Persönlichkeit und Beziehungen im Rennen sichtbar“. Die Engine liefert je Fahrer in `stand.zf.feld[].mitglieder[]` das Persönlichkeitswort (`pers`) und die Freunde/Rivalen aus derselben Gruppe (`bz`, aus `zfBzInGruppe` in 61-12; gleiche Schwelle und Lesart wie die Fäden). `stand.zf.reihe[].pers` trägt das Wort für die Tabelle. Die einzeilige Gruppenleiste bleibt einzeilig: ein Strich unter dem Punkt (blau Freund/Bund, rot Rivale/Erzfeind, violett beides), dahinter höchstens ein Paar („Camille + Orinex“, „×“ bei Rivalen); Typ, Rolle und Beziehungen stehen im Hover am Punkt, der Typ auch im Hover des Namens in Tabelle und Rangband. Ohne Beziehungen im Spielstand (Testansicht) erscheint nur der Typ im Hover. Wertung und Fingerabdruck unverändert.

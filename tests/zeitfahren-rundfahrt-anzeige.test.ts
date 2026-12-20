@@ -126,3 +126,14 @@ describe.skipIf(PFAD === null || familie === null)("Zeitfahren-Rundfahrt: Anzeig
     }
   }, 480_000);
 });
+
+describe("Gruppenleiste: Beziehungspaar (20.12.)", () => {
+  const m = (n: string, pers?: string, bz?: Array<{ n: string; art: "freund" | "rivale"; wort: string }>) => ({ id: 1, n, seite: 0, fuehrt: false, aus: false, angriff: false, kraft: 90, pers, bz });
+  it("zeigt höchstens ein Paar je Gruppe (stärkstes zuerst), jedes Paar nur einmal, ohne Beziehungen leer", async () => {
+    const { zfGruppenPaar } = await import("../app/foundation/battle-arena/ArenaHudZeitfahren");
+    const g = (ms: ReturnType<typeof m>[]) => ({ name: "Hauptfeld" as const, n: ms.length, ab: 0, abM: 0, mitglieder: ms });
+    expect(zfGruppenPaar(g([m("A", "Duellant"), m("B", "Schleicher")]))).toBe("");
+    expect(zfGruppenPaar(g([m("A", "Duellant", [{ n: "B", art: "freund", wort: "Bund" }]), m("B", "Schleicher", [{ n: "A", art: "freund", wort: "Bund" }])]))).toBe("A + B");
+    expect(zfGruppenPaar(g([m("A", "x", [{ n: "B", art: "freund", wort: "Freund" }, { n: "C", art: "rivale", wort: "Erzfeind" }]), m("B"), m("C")]))).toBe("A × C");
+  });
+});

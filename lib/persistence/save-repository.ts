@@ -80,6 +80,7 @@ import { stempleStaffelFormat } from "@/lib/resolve/staffel-format";
 import { stempleStaffelStrecke } from "@/lib/resolve/staffel-strecke";
 import { stempleFechtenPlanke } from "@/lib/resolve/fechten-planke";
 import { stempleBasketballRebound } from "@/lib/resolve/basketball-rebound";
+import { stempleTakeshiPool } from "@/lib/resolve/takeshi-pool";
 import { stempleKampfLeicht } from "@/lib/resolve/kampf-leicht";
 import { stempleSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
 import { stempleGastRueckfall } from "@/lib/resolve/gast-rueckfall";
@@ -99,14 +100,26 @@ import { stempleVerhandlungRegel } from "@/lib/resolve/verhandlung-regel";
 import { stempleAbloeseModell } from "@/lib/resolve/abloese-modell";
 import { stempleTransferlisteRegel } from "@/lib/resolve/transferliste-regel";
 import { stempleAufstiegPlayoff } from "@/lib/resolve/aufstieg-playoff";
+import { stempleSpielervermittler } from "@/lib/resolve/spielervermittler";
 import { stempleHandgeldRegel } from "@/lib/resolve/handgeld-regel";
+import { stempleLaufzeitTendenz } from "@/lib/resolve/laufzeit-tendenz";
+import { stempleMarktPreisGleich } from "@/lib/resolve/markt-preis-gleich";
+import { stempleAbloeseBracket } from "@/lib/resolve/abloese-bracket";
 import { stempleSchattenWelt } from "@/lib/resolve/schatten-welt";
+import { stempleAuslandsAngebote } from "@/lib/resolve/auslands-angebote";
 import { stempleSchattenHandschrift } from "@/lib/resolve/schatten-handschrift";
+import { stempleAuslandsPreis } from "@/lib/resolve/auslands-preis";
 import { stempleKaeuferGebot } from "@/lib/resolve/kaeufer-gebot";
+import { stempleKaeuferVerfuegbarkeit } from "@/lib/resolve/kaeufer-verfuegbarkeit";
+import { stempleGehaltsModell } from "@/lib/resolve/gehalts-modell";
 import { stempleGehaltskurve } from "@/lib/resolve/gehaltskurve";
 import { stempleForderungAufschlag } from "@/lib/resolve/forderung-aufschlag";
 import { stempleVerlaengerungLeistung } from "@/lib/resolve/verlaengerung-leistung";
+import { stempleTransferWechsel } from "@/lib/resolve/transfer-wechsel";
+import { stempleKiVormerken } from "@/lib/resolve/ki-vormerken";
+import { stempleTransferImmer } from "@/lib/resolve/transfer-immer";
 import { stempleKiDraftStory } from "@/lib/resolve/ki-draft-story";
+import { stempleKiDraftLore } from "@/lib/resolve/ki-draft-lore";
 import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
 import { stempleVorstandGespraechRegel } from "@/lib/resolve/vorstand-gespraech-regel";
 import { stempleVorstandVerhandlung } from "@/lib/resolve/vorstand-verhandlung";
@@ -1554,7 +1567,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // Saison mit den bisherigen Wegen zu Ende (quelle "standard"). Steht INNEN von stempleHockeyModus, weil der in einer Saison mit
   // Ziehung keinen Hockey-Saisonplan mehr stempelt.
   // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): ein Stempel fuer Hockey, Basketball, Gewichtheben, Hatz; ohne Stempel spielt die laufende Saison in der alten Spielzeit zu Ende.
-  const gameStateWithoutBaseline = stempleStaffelStrecke(stempleBasketballRebound(stempleStartVertrauen(stempleShowcaseRegel(stempleFormkartenStaerke(stemplePersoenlichkeitsRegel(stemplePusteRegel(stempleSchiriRegel(stempleJuryRegel(stempleSpielerBeziehungen(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stempleSchubDuellRegel(stempleFechtenPlanke(stempleRundfahrtUndAbschnitte(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleAwardsNachLaden(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleKapitaensProfilNachLaden(stempleKapitaenNachLaden(migriereSponsorNamen(stempleKreditRegelNachLaden(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleArenaKern(stempleRuhmRegel(stempleAusruestungRegel(stempleArenaNachLaden(stempleMedaillenNachLaden(stempleMarketingNachLaden(stempleFormRegelNachLaden(stempleTrainingsVorliebenNachLaden(stempleEntwicklungsRegelNachLaden(stempleSponsorRegelNachLaden(stempleFormkartenRegelNachLaden(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stelleLaufendeSaisonAufC2Um(withNegotiatedSalaryBenchmark(withNormalizedSeasonDisciplineSchedule(
+  const gameStateWithoutBaseline = stempleStaffelStrecke(stempleSpielervermittler(stempleBasketballRebound(stempleStartVertrauen(stempleShowcaseRegel(stempleFormkartenStaerke(stemplePersoenlichkeitsRegel(stemplePusteRegel(stempleSchiriRegel(stempleJuryRegel(stempleSpielerBeziehungen(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stempleSchubDuellRegel(stempleTakeshiPool(stempleFechtenPlanke(stempleRundfahrtUndAbschnitte(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleAwardsNachLaden(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleKapitaensProfilNachLaden(stempleKapitaenNachLaden(migriereSponsorNamen(stempleKreditRegelNachLaden(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleArenaKern(stempleRuhmRegel(stempleAusruestungRegel(stempleArenaNachLaden(stempleMedaillenNachLaden(stempleMarketingNachLaden(stempleFormRegelNachLaden(stempleTrainingsVorliebenNachLaden(stempleEntwicklungsRegelNachLaden(stempleSponsorRegelNachLaden(stempleFormkartenRegelNachLaden(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stelleLaufendeSaisonAufC2Um(withNegotiatedSalaryBenchmark(withNormalizedSeasonDisciplineSchedule(
     withSponsorLadderInLeagueRankSpace(
     withSponsorSalaryFactorOfCurrentSeason(
     withMigratedSponsorLadders(
@@ -1578,11 +1591,11 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
     ),
     ),
     saveId,
-  )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+  )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
-  const baselineResult = ensurePlayerBaselines(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftStory(stempleKiMindestkader(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaStart(stempleSchattenWelt(stempleSchattenHandschrift(stempleHandgeldRegel(stempleAufstiegPlayoff(gameStateWithoutBaseline))))))))))))))))))))))))), {
+  const baselineResult = ensurePlayerBaselines(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaStart(stempleAuslandsAngebote(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAufstiegPlayoff(gameStateWithoutBaseline)))))))))))))))))))))))))))))))))))), {
     sourcePlayers: loadBaselineSourcePlayers(),
     createdAt: row.created_at,
   });

@@ -551,3 +551,20 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-slot .spr-kopf__sub .spr-schild { font-size: 0.8em; margin-left: 0.3em; vertical-align: 0.05em; }
 .spr-slot .spr-kopf__zustand { flex: 0 1 auto; min-width: 0; overflow: hidden; }
 .spr-slot .spr-marke--band { flex: 0 1 auto; min-width: 0; letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; }
+
+/* Gehalt aus der Lage (G2): Lücke als Kästchen in Stufenfarbe (Farbkonzept: gefüllt = stark, Rahmen = schwächer), Gründe als eingerückte Zeilen. */
+.spr .spr-lage { display: flex; flex-direction: column; margin-top: 0.4em; }
+.spr .spr-lage-grund { padding-left: 0.9em; font-size: 0.85em; color: var(--bc-leise); }
+.spr .spr-lage-kaestchen { display: inline-block; min-width: 3.2em; text-align: center; padding: 0.05em 0.45em; border-radius: 0.25em; border: 1px solid transparent; }
+.spr .spr-lage-kaestchen.is-voll { background: var(--lage-farbe); color: #0c1017; }
+.spr .spr-lage-kaestchen.is-rahmen { border-color: var(--lage-farbe); color: var(--lage-farbe); }
+
+/* Startseite: Blättern mit Stand „5 von 13 im Kader“ und Skala-Schalter im Regieband (Mockup 19.12.) */
+.spr-slot--start { gap: 0.8em; justify-content: flex-start; padding-left: 0.4em; }
+.spr-slot--start .spr-seg button { font-size: 0.8em; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; }
+.spr-slot--start .spr-seg button.is-an { background: var(--bc-gold); color: #17120a; }
+.spr-slot--start .spr-gk { font-size: 0.7em; }
+.spr-slot .spr-blaettern--start { display: inline-flex; align-items: center; gap: 0.45em; font-size: 0.92em; color: var(--bc-leise); margin-left: 0; }
+.spr-slot .spr-blaettern--start button { font-size: 1em; }
+.spr-slot .spr-blaettern__stand { white-space: nowrap; }
+.spr-slot .spr-blaettern__stand b { color: var(--bc-tinte); }

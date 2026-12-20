@@ -25,6 +25,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
+import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
 import { buildSeasonReview } from "@/lib/season/season-review-service";
 import type { SeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
 
@@ -213,6 +214,9 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
   // mit dem Kaufen im Transferfenster der neuen Saison. Die Texte unten sagen das, statt ein Verkaufsfenster
   // zu versprechen, das es hier nicht mehr gibt.
   const gemeinsamesFenster = istTransferfensterGemeinsam();
+  // FENSTER ZUM SAISONWECHSEL (Chris 19.12., Stempel `transferWechsel`): gekauft wird schon nach den Verträgen, nicht erst in der neuen Saison.
+  const kaufImWechselFenster = transferWechselAktiv(gameState);
+  const kaufHinweis = kaufImWechselFenster ? "Gekauft wird, sobald die Verträge entschieden sind." : "Gekauft wird in der neuen Saison, vor dem 1. Spieltag.";
 
   // `buildSeasonReview` ist rein und liest nur den GameState — es gibt hier nichts zu
   // laden. Memoisiert, weil es die komplette Saison durchrechnet.
@@ -304,8 +308,8 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
        */
       detail: gemeinsamesFenster
         ? sellWindowOpen
-          ? "Freigeschaltet — du kannst jetzt Verträge verlängern und Spieler verkaufen (Kader und Spielerprofil). Gekauft wird in der neuen Saison, vor dem 1. Spieltag."
-          : "Verlängern ist bis dahin gesperrt, Verkaufen geht schon jetzt (Kader und Spielerprofil). Ein Klick schaltet den Saisonwechsel bis zum Verlängern durch. Gekauft wird in der neuen Saison, vor dem 1. Spieltag."
+          ? `Freigeschaltet — du kannst jetzt Verträge verlängern und Spieler verkaufen (Kader und Spielerprofil). ${kaufHinweis}`
+          : `Verlängern ist bis dahin gesperrt, Verkaufen geht schon jetzt (Kader und Spielerprofil). Ein Klick schaltet den Saisonwechsel bis zum Verlängern durch. ${kaufHinweis}`
         : sellWindowOpen
           ? "Freigeschaltet — du kannst jetzt Verträge verlängern und Spieler verkaufen. Gekauft wird noch nicht: die Kaufphase kommt in der neuen Saison, vor dem 1. Spieltag."
           : "Verlängern und verkaufen sind bis dahin gesperrt. Ein Klick schaltet den Saisonwechsel bis dorthin durch. Kaufen bleibt zu — das ist ein eigener Schritt in der neuen Saison.",

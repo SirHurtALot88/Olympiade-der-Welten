@@ -5,6 +5,7 @@ import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
 import { handgeldBuchung, handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
+import { handgeldHoverText } from "@/lib/contracts/handgeld";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import { forderungAufschlagCacheSchluessel, forderungAufschlagEingabeFuer } from "@/lib/contracts/forderung-aufschlag";
 import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
@@ -52,6 +53,7 @@ import {
 import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale-service";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
+import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
 import { buildTransfermarktSellCoachingView } from "@/lib/market/transfermarkt-sell-coaching-service";
 import { applySellBoardReactionToGameState } from "@/lib/market/transfermarkt-sell-board-reaction";
 import { applySellPricingPolicyToBreakdown } from "@/lib/market/transfermarkt-sell-pricing-policy";
@@ -508,7 +510,8 @@ export function localMarketContextCacheApproxBytesForTests() {
   return localMarketContextCacheApproxBytes;
 }
 
-const getPlayerMarketValue = (player: Player) => resolvePlayerEconomyContract({ player }).marketValue;
+// MARKT_PREIS_GLEICH (20.12.): der Kaufpreis am Markt und die Verkaufs-Deckelung lesen dieselbe Funktion (`lib/market/markt-preis-gleich.ts`).
+const getPlayerMarketValue = (player: Player) => marktKaufpreisFuer(player);
 const getPlayerSalary = (player: Player) => resolvePlayerEconomyContract({ player }).salary;
 
 function getQuickPotentialBand(score: number | null | undefined) {
@@ -1169,7 +1172,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   const scoutingLevel = team ? getFacilityLevel(getTeamFacilityState(gameState, team.teamId), "scouting_office") : 0;
   // LAUFZEIT-FORDERUNG (28.11.): Fenster des Spielers (Stempel `laufzeitForderung`); Draft-Festkonditionen sind ausgenommen (1 Jahr fest).
   const laufzeitFensterKauf =
-    params.draftFestkonditionen === true ? null : laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile });
+    params.draftFestkonditionen === true ? null : laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile, teamId: params.teamId });
   // GEHALTSKURVE (L1): Draft-Festkonditionen tragen sie schon im Grundgehalt der Kaufkontext-Rechnung, die Verhandlung hier in der Forderung.
   const gehaltskurveFaktorKauf = params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player);
   // FORDERUNGS-AUFSCHLAEGE (V4): Ego, Potenzial, Interessenten; Draft-Festkonditionen sind ausgenommen. `null` solange die Unterstempel alt sind.
@@ -1195,7 +1198,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     priorDefianceSurchargePct,
     lastCounterSalary ?? "-",
     lastNegotiatedSalary ?? "-",
-    laufzeitFensterKauf ? `lzf${laufzeitFensterKauf.mindest}-${laufzeitFensterKauf.hoechst}-${laufzeitFensterKauf.festigkeit}` : "-",
+    laufzeitFensterKauf ? `lzf${laufzeitFensterKauf.mindest}-${laufzeitFensterKauf.hoechst}-${laufzeitFensterKauf.festigkeit}-${laufzeitFensterKauf.wunsch}-${laufzeitFensterKauf.tendenz?.aufschlagFaktor ?? "x"}` : "-",
     gehaltskurveFaktorKauf === 1 ? "-" : `gk${gehaltskurveFaktorKauf.toFixed(4)}`,
     forderungAufschlagCacheSchluessel(forderungAufschlagKauf),
     params.saveId ?? marketContext.save.saveId,
@@ -1536,7 +1539,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     // keine und faellt genau auf diese Empfehlung zurueck.
     ...getContractShapeTeamContext(gameState, params.teamId),
     vertragswert: vertragswertKaufKontext(gameState, params.teamId, player),
-    laufzeitFenster: laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId) }),
+    laufzeitFenster: laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId), teamId: params.teamId }),
   });
   const contractLength =
     typeof params.contractLength === "number" && Number.isFinite(params.contractLength)
@@ -2667,7 +2670,15 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
         : aiPreviewMode
           ? buildAiPreviewFreeAgentSlice(filtered, Math.min(filtered.length, boundedLimit + offset))
           : buildDiverseFreeAgentSlice(filtered, Math.min(filtered.length, boundedLimit + offset));
-  const visibleItems = orderedItems.slice(offset, offset + boundedLimit).map((item) => applyTeamOverlay(item));
+  // Handgeld-Richtwert je sichtbarer Zeile (nur Anzeige der Forderungs-Spalte; Rechenstelle ist `handgeldFuerKauf`, ohne Stempel `null`).
+  const spielerNachId = compactListMode && !aiPreviewMode ? new Map(gameState.players.map((p) => [p.id, p] as const)) : null;
+  const mitHandgeld = (item: TransfermarktFreeAgentItem): TransfermarktFreeAgentItem => {
+    const spieler = spielerNachId?.get(item.playerId);
+    if (!spieler || item.salary == null) return item;
+    const h = handgeldFuerKauf(gameState, spieler, { jahresgehalt: item.salary, laufzeit: 1 });
+    return h && h.betrag > 0 ? { ...item, handgeldRichtwert: { betrag: h.betrag, hover: handgeldHoverText(h) } } : item;
+  };
+  const visibleItems = orderedItems.slice(offset, offset + boundedLimit).map((item) => mitHandgeld(applyTeamOverlay(item)));
 
   return {
     items: visibleItems,
@@ -2862,7 +2873,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
           // der gesamte Erst-Draft apron- und mixblind.
           ...getContractShapeTeamContext(gameState, params.teamId),
           vertragswert: vertragswertKaufKontext(gameState, params.teamId, player),
-          laufzeitFenster: laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId) }),
+          laufzeitFenster: laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId), teamId: params.teamId }),
         })
       : null;
   const contractLength = hasExplicitContractLength
@@ -2886,7 +2897,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
     ? resolveContractShapeSalarySurcharge({ player, teamStrategyProfile, contractLength, contractShape })
     : 0;
   // LAUFZEIT-FORDERUNG (28.11.): derselbe Aufschlag wie in der Verhandlung (Draft-Festkonditionen ausgenommen).
-  const laufzeitFensterFast = player && params.draftFestkonditionen !== true ? laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile }) : null;
+  const laufzeitFensterFast = player && params.draftFestkonditionen !== true ? laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile, teamId: params.teamId }) : null;
   const contractLengthSalaryFactor = player
     ? resolveContractLengthSalaryFactor({
         player,
@@ -3600,7 +3611,11 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
     rosterAfter: rosterAfterPreview,
   });
   const saleFactorBreakdown = priced.breakdown;
-  const salePrice = saleFactorBreakdown.salePrice ?? saleEconomy.marketValue;
+  // SPIELERVERMITTLER (19.12.): der zugesagte Preis gilt statt des normalen Verkaufspreises (nur der Ausfuehrungsweg der Vormerkung setzt ihn).
+  const salePrice =
+    params.vermittlerPreis != null && Number.isFinite(params.vermittlerPreis) && params.vermittlerPreis >= 0
+      ? params.vermittlerPreis
+      : saleFactorBreakdown.salePrice ?? saleEconomy.marketValue;
   const normalizedPurchasePrice = normalizeVisibleRosterMoney(
     activePlayer?.purchasePrice,
     saleEconomy.purchasePrice,

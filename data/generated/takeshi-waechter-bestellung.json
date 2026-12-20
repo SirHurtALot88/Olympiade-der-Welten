@@ -1,0 +1,68 @@
+{
+ "t_waechter": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a single big burly armored gate guard troll standing upright, heavy dented iron helmet and breastplate, holding a long halberd, a small stone post beside him with a large hourglass on top, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 19701,
+  "zweck": "O07 Torwaechter: stehender gepanzerter Wachposten mit Hellebarde neben einem Steinpfosten mit Sanduhr, ca. 2,2 m",
+  "gen": [
+   96,
+   128
+  ],
+  "datum": "2026-12-19T23:06:43Z",
+  "gen_vorher": 1280.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1279.032,
+  "dateien": [
+   "t_waechter.png"
+  ],
+  "groesse": [
+   96,
+   128
+  ]
+ },
+ "t_waechter2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a single big burly armored gate guard troll standing upright holding a long halberd, heavy dented iron helmet and breastplate, full body, the boots stand directly on nothing, no stone tile, no floor tile, no platform, no pedestal, no grass, no post, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no floor, no ground plate, no base, no text, no characters",
+  "saat": 19702,
+  "zweck": "O07 Torwaechter, zweiter Versuch ohne Bodenplatte und ohne Pfosten (Sanduhr wird im Spiel gezeichnet)",
+  "gen": [
+   96,
+   128
+  ],
+  "datum": "2026-12-19T23:07:20Z",
+  "gen_vorher": 1279.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1278.032,
+  "dateien": [
+   "t_waechter2.png"
+  ],
+  "groesse": [
+   96,
+   128
+  ]
+ }
+}

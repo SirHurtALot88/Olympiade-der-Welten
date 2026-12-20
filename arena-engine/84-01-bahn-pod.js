@@ -227,7 +227,8 @@
     if(staffelFuehrendeSeite==null){ staffelFuehrendeSeite=vorn.side; return; }
     if(vorn.side!==staffelFuehrendeSeite&&(rennT-bahnFuehrenderSeit)>2){
       staffelFuehrendeSeite=vorn.side; bahnFuehrenderSeit=rennT;
-      feed(vorn.side,vorn.name+" übernimmt die Führung im 4-Team-Rennen.",true,undefined,"fuehrungswechsel");
+      // 20.12. (Vision-Sichtung Staffel): in der ersten angezeigten Sekunde (Anzeige 0:00) ist es die Startaufstellung, keine echte Fuehrung -- keine Verlaufszeile. Nur Anzeige.
+      if(rennT*zeitFaktor()>=1)feed(vorn.side,vorn.name+" übernimmt die Führung im 4-Team-Rennen.",true,undefined,"fuehrungswechsel");
     }
   }
   // Das HUD-Erlebnis (Host-Seite der App) zeigt die Teams der Vierergruppe selbst; dann entfallen die Doppelungen im Bild.

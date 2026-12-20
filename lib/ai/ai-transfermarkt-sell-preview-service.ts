@@ -28,6 +28,7 @@ import { getTeamStrategyProfile, withNormalizedTeamStrategyProfiles } from "@/li
 import { normalizeTransfermarktToken } from "@/lib/market/transfermarkt-fit";
 import type { LocalTransfermarktRunContext } from "@/lib/market/transfermarkt-local-service";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
+import { deckeleVerkaufAnMarkt } from "@/lib/market/markt-preis-gleich";
 import { resolveTransfermarktSellProceeds } from "@/lib/market/transfermarkt-sell-proceeds";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { assessTeamSellRunwayPressure, estimateBuyoutLikelihood, isAttractiveProfitSell } from "@/lib/ai/team-sell-runway-pressure";
@@ -539,7 +540,8 @@ function buildExpectedSellValue(context: ResolvedPreviewContext, player: Player,
     };
   }
 
-  const saleFactorBreakdown = buildTransfermarktSaleFactorBreakdown(context.gameState, player, roster);
+  // MARKT_PREIS_GLEICH: die KI plant mit dem Preis, den die Buchung zahlt (Deckel am Kaufpreis desselben Spielers).
+  const saleFactorBreakdown = deckeleVerkaufAnMarkt(context.gameState, buildTransfermarktSaleFactorBreakdown(context.gameState, player, roster), player);
   const grossSalePrice = saleFactorBreakdown.salePrice ?? economy.marketValue ?? null;
   if (grossSalePrice == null) {
     return { grossSalePrice: null, buyoutCost: null, expectedSellValue: null };

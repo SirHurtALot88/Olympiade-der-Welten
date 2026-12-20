@@ -24,8 +24,10 @@ Nur Gerüst, **keine Spielwirkung**; nichts im Spiel ändert sich.
 - **P1a Ablöse-Modell als Anzeige** (19.12.): `docs/regeln/abloese-modell.md`, Unterstempel `abloeseModell`, Rückweg `OLY_ABLOESE_MODELL=alt`. **P1b** (19.12.): gleiche Anzeige, Formel auf N12 umgestellt (Vertrag erst unter 1 Saison, Bracket halb, Abgabedruck nur Überzählige), kein neuer Stempel.
 - **TL1 Transferliste und Spalte Schnäppchen** (19.12.): `docs/regeln/transferliste.md`, Unterstempel `transferlisteRegel`, Rückweg `OLY_TRANSFERLISTE=alt`.
 - **H1 Handgeld und Wunschlaufzeit je Stärke** (19.12.): `docs/regeln/handgeld.md`, Unterstempel `handgeldRegel`, Standard neu seit 19.12., Rückweg `OLY_HANDGELD=alt`.
+- **Laufzeit als Tendenz** (20.12.): `docs/regeln/laufzeit-tendenz.md`, Unterstempel `laufzeitTendenz` (Standard neu seit 20.12.), Rückweg `OLY_LAUFZEIT_TENDENZ=alt`. Keine harte Ablehnung durch die Laufzeit mehr, Fit und Teamruf wirken als Hebel.
 - **KB1a Käufer-Bewertung der KI-Teams** (19.12.): `docs/regeln/kaeufer-gebot.md`, Unterstempel `kaeuferGebot` (Standard neu seit 19.12.), Rückweg `OLY_KAEUFER_GEBOT=alt`.
 - **V4 Forderungs-Aufschläge und L2 Leistung bei Verlängerung** (19.12.): `docs/regeln/forderung-aufschlag.md`, Unterstempel `forderungAufschlag` (`OLY_FORDERUNG_AUFSCHLAG`) und `verlaengerungLeistung` (`OLY_VERLAENGERUNG_LEISTUNG`), Standard neu seit 19.12.
+- **G0/G1 Gehalt aus der Lage** (19.12., nur Rechenstellen, kein Spielcode): `docs/regeln/gehalts-modell.md`, Unterstempel `gehaltsModell` (Standard alt), Rückweg `OLY_GEHALTSMODELL=alt`/`alt-sofort`.
 - **T1 Schatten-Welt** (19.12.): `docs/regeln/schatten-welt.md`, Stempel `schattenWelt` (`OLY_SCHATTEN_WELT`, Standard AN, `alt` löst die Welt am Saisonwechsel auf), eigener Schalter, nicht an `OLY_VERHANDLUNG` gebunden (keine Verhandlungswirkung, nur Daten, Wirtschaft und Entwicklung).
 
 ## Standard seit 19.12. (Chris: „Wirtschaft an“, zum Testen)
@@ -34,3 +36,4 @@ Auf `neu` stehen jetzt (Code-Vorgabe **und** compose-Standard, Rückweg je Schal
 - **Wann greift es:** neues Spiel ab Saison 1; laufender Spielstand ab dem nächsten gewerteten Spieltag (gebuchte Spieltage behalten `alt`); Gehaltskurve und Forderungs-Aufschläge nur für NEUE Verträge und Verlängerungen.
 - **Noch nicht an (nicht auf main):** `transferWechsel` (#2562), `transferImmer` (#2600), `kiVormerken` (#2604), `kaeuferVerfuegbarkeit` (#2573), `gehaltsModell` (#2598, Draft), Spielervermittler (#2601), Markt-Monitor (#2608), Ruf (#2566). Sie bekommen den Standard `neu`, wenn sie gemergt sind.
 - Eine nicht leere Zeile in `deploy/hetzner/.env` auf dem Server überstimmt den compose-Standard.
+- **KB1b Verfügbarkeit, Ersatz-Deckel, Gelegenheitskauf, Abgabedruck** (19.12.): `docs/regeln/kaeufer-gebot.md` (Teil KB1b), Unterstempel `kaeuferVerfuegbarkeit` (Standard neu seit 19.12.), Rückweg `OLY_KAEUFER_VERFUEGBARKEIT=alt`.
