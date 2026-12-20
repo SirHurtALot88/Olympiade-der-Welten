@@ -129,8 +129,8 @@ export default function WeitereFilterPanel({ filter, onChange, ohneGeschlecht = 
       <ZahlFeld wert={filter.mwMax} onChange={(w) => onChange({ ...filter, mwMax: w })} label="Marktwert höchstens" platz="bis" />
       <span className="gk">Gehalt/Saison bis</span>
       <ZahlFeld wert={filter.gehaltMax} onChange={(w) => onChange({ ...filter, gehaltMax: w })} label="Gehalt höchstens" platz="max" />
-      <span className="gk" title="Value = Marktwert ÷ Gehalt">Value ab</span>
-      <ZahlFeld wert={filter.valueMin} onChange={(w) => onChange({ ...filter, valueMin: w })} label="Value mindestens" platz="min" titel="Value = Marktwert ÷ Gehalt. Komma erlaubt (z. B. 1,5), Pfeil hoch/runter oder ± in 0,5er-Schritten." />
+      <span className="gk" title="Wert/Gehalt = Marktwert ÷ Gehalt">Wert/Gehalt ab</span>
+      <ZahlFeld wert={filter.valueMin} onChange={(w) => onChange({ ...filter, valueMin: w })} label="Wert/Gehalt mindestens" platz="min" titel="Wert/Gehalt = Marktwert ÷ Gehalt. Komma erlaubt (z. B. 1,5), Pfeil hoch/runter oder ± in 0,5er-Schritten." />
       <span className="sp" />
       <span className="gk" style={{ flexBasis: "100%", display: "flex", alignItems: "center", gap: "calc(.6 * var(--u))" }}>
         Mindestnote je Attribut (nur sichtbare Werte)
