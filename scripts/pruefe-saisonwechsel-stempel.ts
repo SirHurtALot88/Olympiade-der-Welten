@@ -132,6 +132,7 @@ import { marktPreisGleichFuer } from "@/lib/resolve/markt-preis-gleich";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
+import { schattenWertungFuer } from "@/lib/resolve/schatten-wertung";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
 import { schattenHandschriftFuer } from "@/lib/resolve/schatten-handschrift";
 import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
@@ -297,6 +298,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("abloeseBracket", "abloeseBracket", abloeseBracketFuer(gs, md)),
     z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
     z("schattenBremse", "schattenBremse", schattenBremseFuer(gs, md)),
+    z("schattenWertung", "schattenWertung", schattenWertungFuer(gs, md)),
     z("auslandsAngebote", "auslandsAngebote", auslandsAngeboteFuer(gs, md)),
     z("schattenHandschrift", "schattenHandschrift", schattenHandschriftFuer(gs, md)),
     z("vorstandFensterTopf", "vorstandFensterTopf", vorstandFensterTopfFuer(gs, md)),
