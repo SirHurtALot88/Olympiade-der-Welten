@@ -31,6 +31,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       schiriRegel: wechsel("neu"),
       spielerBeziehungenRegel: wechsel("neu"),
       streckenAbschnitte: wechsel("abschnitte"),
+      zeitfahrenEtappenLaenge: wechsel("neu"),
       zeitfahrenRundfahrt: wechsel("rundfahrt"),
       zeitfahrenEtappenProfil: wechsel("neu"),
     },
