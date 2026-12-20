@@ -442,6 +442,8 @@ services:
       OLY_GELD_KREISLAUF: ${OLY_GELD_KREISLAUF:-}
       # entfaltung-einsatz (lib/resolve/entfaltung-einsatz.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ENTFALTUNG_EINSATZ: ${OLY_ENTFALTUNG_EINSATZ:-}
+      # zeitfahren-etappen-laenge (lib/resolve/zeitfahren-etappen-laenge.ts, docs/design/zeitfahren-etappen-laenge-20-12.md): Standard "neu" = lange Zeitfahr-Etappe in der Rundfahrt (Siegerzeit etwa 0:35 statt 0:14), neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel; "alt" = Rueckweg, "aus-sofort" = Notbremse. Nur mit OLY_ZEITFAHREN_RUNDFAHRT=rundfahrt.
+      OLY_ZEITFAHREN_ETAPPEN_LAENGE: ${OLY_ZEITFAHREN_ETAPPEN_LAENGE:-neu}
       # laufzeit-tendenz (lib/resolve/laufzeit-tendenz.ts, docs/regeln/laufzeit-tendenz.md): leer = neu (Standard seit 20.12.: Laufzeit als Tendenz statt harter Ablehnung, Fit und Teamruf als Hebel, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_LAUFZEIT_TENDENZ: ${OLY_LAUFZEIT_TENDENZ:-neu}
       # staffel-strecke (lib/resolve/staffel-strecke.ts): Standard "gelaende" (Rundkurs mit Steigungen, Engstellen, Belag); "alt" = Rueckweg (flaches Oval), neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel. Nicht leere Zeile in .env ueberstimmt.

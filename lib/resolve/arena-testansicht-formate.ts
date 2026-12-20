@@ -31,6 +31,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       streckenAbschnitte: wechsel("abschnitte"),
       zeitfahrenRundfahrt: wechsel("rundfahrt"),
       zeitfahrenEtappenProfil: wechsel("neu"),
+      zeitfahrenEtappenLaenge: wechsel("neu"),
     },
   };
 }

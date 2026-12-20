@@ -1,7 +1,7 @@
 // AUFNAHME ZEITFAHR-ETAPPE DER RUNDFAHRT (R4, 19.12.): zwei Bilder aus der Motor-Seite (public/mockups/battle-mode.html, 1920x1080, ohne Dev-Server), dazu bericht.json/bericht.md.
 //   1. einzelstart   die Etappe ist eine Zeitfahr-Etappe: einer nach dem anderen auf der Strecke, mindestens zwei laufen, die uebrigen warten noch am Start
 //   2. nach-dem-ersten-ziel  drei sind im Ziel (Hot Seat mit Bestzeit), die anderen noch unterwegs; die Kamera steht bei der Gruppe dahinter, nicht an der Linie
-// Aufruf: flock /tmp/oly-aufnahme.lock node scripts/aufnahme-zeitfahren-etappe-r4.mjs <ausgabeordner> [--saat=7] [--typ=flach] [--gebiet=frostpass] [--abschnitte]
+// Aufruf: flock /tmp/oly-aufnahme.lock node scripts/aufnahme-zeitfahren-etappe-r4.mjs <ausgabeordner> [--saat=7] [--typ=flach] [--gebiet=frostpass] [--abschnitte] [--lang]
 // Zeitfahr-Etappe ist hier Etappe 1 des Satzes. Reine Anzeige und Werkzeug, keine Wertung, kein Spielstand.
 import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -15,7 +15,7 @@ const PUBLIC = path.join(WURZEL, "public");
 const args = process.argv.slice(2);
 const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : d; };
 const OUT = path.resolve(args.find((a) => !a.startsWith("--")) || "/tmp/zeitfahr-etappe-r4");
-const SAAT = Number(flag("saat", "7")), TYP = flag("typ", "flach"), GEBIET = flag("gebiet", "frostpass"), MODUS = "team", ABSCHNITTE = args.includes("--abschnitte");
+const SAAT = Number(flag("saat", "7")), TYP = flag("typ", "flach"), GEBIET = flag("gebiet", "frostpass"), MODUS = "team", ABSCHNITTE = args.includes("--abschnitte"), LANG = args.includes("--lang");   // --lang (20.12.): Stempel zeitfahrenEtappenLaenge = lang (nur mit --abschnitte)
 const KULISSE = { hoellenschlund: "etappe-vulkan", frostpass: "bergzeitfahren-alpen", wuestenpfad: "wueste-hitze", moorwald: "etappe-mittelgebirge" }[GEBIET];
 const VW = 1920, VH = 1080;
 mkdirSync(OUT, { recursive: true });
@@ -29,7 +29,7 @@ const server = await new Promise((resolve) => {
 });
 const FEST = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome", "/opt/pw-browsers/chromium"].find(existsSync);
 const browser = await chromium.launch({ ...(FEST ? { executablePath: FEST } : {}), args: ["--no-sandbox", "--disable-dev-shm-usage"] });
-const T00 = Date.now(); const bericht = { saat: SAAT, typ: TYP, gebiet: GEBIET, modus: MODUS, abschnitte: ABSCHNITTE, bilder: [], konsole: [] };
+const T00 = Date.now(); const bericht = { saat: SAAT, typ: TYP, gebiet: GEBIET, modus: MODUS, abschnitte: ABSCHNITTE, lang: LANG, bilder: [], konsole: [] };
 try {
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
   const s = await ctx.newPage();
@@ -40,7 +40,7 @@ try {
   await s.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
   await s.waitForFunction(() => window.__arena && window.__arena.setDisc, null, { timeout: 60000 });
   const satz = [{ art: "zeitfahren", typ: TYP, gebiet: GEBIET, modus: MODUS }, { art: "feld", typ: "kopfstein", gebiet: GEBIET === "moorwald" ? "frostpass" : "moorwald", modus: MODUS }, { art: "feld", typ: "flach", gebiet: GEBIET === "wuestenpfad" ? "frostpass" : "wuestenpfad", modus: MODUS }];
-  await s.evaluate((a) => { const A = window.__arena; A.bahnKontakt("neu"); if (a.ab) A.streckenAbschnitte(true); A.zeitfahrenRundfahrt(a.satz); A.kulisseQa(a.kulisse); }, { satz, kulisse: KULISSE, ab: ABSCHNITTE });
+  await s.evaluate((a) => { const A = window.__arena; A.bahnKontakt("neu"); if (a.ab) A.streckenAbschnitte(true); if (a.lang) A.zeitfahrenEtappenLaenge(true); A.zeitfahrenRundfahrt(a.satz); A.kulisseQa(a.kulisse); }, { satz, kulisse: KULISSE, ab: ABSCHNITTE, lang: LANG });
   await s.evaluate(() => window.__arena.setDisc("time-trial"));
   await s.evaluate(() => document.getElementById("t2").click());
   await sendungsrahmenAus(s, { countdown: true, finale: true, nachlauf: false });
