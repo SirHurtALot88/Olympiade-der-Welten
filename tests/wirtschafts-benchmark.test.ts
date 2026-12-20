@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+
+import { ECHT_ODER_SCHALTER, fuehreBenchmarkAus, gini, ladeSpielerliste } from "../scripts/wirtschafts-benchmark/modell";
+
+// Kurzversion des Wirtschafts-Benchmarks (Chris, 20.12.): 3 Saisons, 200 Klubs, ein paar Sekunden. Der Test hält das Skript lauffähig, wenn
+// sich ein Regelmodul in lib/ ändert (er läuft über den Modulgraph mit). Regel: docs/regeln/wirtschafts-benchmark.md.
+const roh = ladeSpielerliste();
+const lauf = (extra = {}) => fuehreBenchmarkAus({ saisons: 3, seed: 5, ...extra }, roh);
+
+describe("Wirtschafts-Benchmark (Kurzversion, 3 Saisons)", () => {
+  const e = lauf();
+
+  it("rechnet 200 Klubs in zehn Ligen und liefert endliche Kennzahlen", () => {
+    expect(e.zeilen).toHaveLength(3);
+    for (const z of e.zeilen) {
+      expect(Object.keys(z.ligen)).toHaveLength(10);
+      for (const wert of [z.kasseSumme, z.mwMittel, z.gehaltMittel, z.kasseGini, z.top100Gini, z.laufzeitNeu, z.kaderMittel]) expect(Number.isFinite(wert)).toBe(true);
+      expect(z.wechsel.gesamt).toBeGreaterThan(0);
+    }
+  });
+
+  it("jede Kassenveränderung ist gebucht (geschlossenes Geldsystem)", () => {
+    for (const z of e.zeilen) expect(Math.abs(z.rest)).toBeLessThan(1e-6);
+  });
+
+  it("Kader bleiben zwischen 10 und 16 und die Top-100 liegen bei Klubs", () => {
+    for (const z of e.zeilen) {
+      expect(z.kaderMin).toBeGreaterThanOrEqual(10);
+      expect(z.kaderMax).toBeLessThanOrEqual(16);
+      expect(Object.values(z.top100JeKontinent).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it("gleicher Seed gibt gleiche Zahlen", () => {
+    const a = lauf({ seed: 9 });
+    const b = lauf({ seed: 9 });
+    expect(a.zeilen.map((z) => z.kasseSumme)).toEqual(b.zeilen.map((z) => z.kasseSumme));
+  });
+
+  it("die Schalter wirken: ohne Alter bleibt das Rating-Mittel stabiler als mit Alter", () => {
+    const mit = lauf({ saisons: 6 });
+    const ohne = lauf({ saisons: 6, alter: false });
+    const drift = (x: typeof mit) => Math.abs(x.zeilen[5]!.ratingMittel - x.zeilen[0]!.ratingMittel);
+    expect(drift(mit)).toBeGreaterThan(drift(ohne));
+  });
+
+  it("Gini: gleich verteilt = 0, alles bei einem = fast 1", () => {
+    expect(gini([5, 5, 5, 5])).toBeCloseTo(0, 6);
+    expect(gini([0, 0, 0, 10])).toBeGreaterThan(0.7);
+  });
+
+  it("die Liste Echt/Schalter nennt jedes echte Regelmodul mit Pfad", () => {
+    for (const z of ECHT_ODER_SCHALTER.filter((x) => x.art === "echt")) expect(z.quelle).toMatch(/lib\/|data\//);
+  });
+});
