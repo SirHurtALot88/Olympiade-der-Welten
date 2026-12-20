@@ -2,7 +2,7 @@
  * WIRTSCHAFTS-BENCHMARK (Chris, 20.12.): die ganze Welt (40 unsere Teams + 160 Auslandsklubs) über viele Saisons, ohne Arena, ohne API.
  *
  *   npx tsx scripts/wirtschafts-benchmark/lauf.ts [--saisons 30] [--seeds 1] [--preis abloese|konzept] [--handgeld heute|staffel]
- *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--pool-abfindung 0.5] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-einsatz] [--ohne-wiedergeburt] [--start abbild|liste] [--entwicklung neu6|neu7] [--wb-start 0.55,0.17] [--wb-pot-zug 0.1] [--wb-pot-streu 15] [--ohne-sponsor-konzept] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--ausblick 1] [--gehalts-markt alt|markt] [--gut-mw 40] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
+ *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--schatten-bremse alt|neu] [--pool-abfindung 0.5] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-einsatz] [--ohne-wiedergeburt] [--start abbild|liste] [--entwicklung neu6|neu7] [--wb-start 0.55,0.17] [--wb-pot-zug 0.1] [--wb-pot-streu 15] [--ohne-sponsor-konzept] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--ausblick 1] [--gehalts-markt alt|markt] [--gut-mw 40] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
  *
  * Schreibt `bericht.md`, `kennzahlen.json` und `ligen-saisons.csv` nach `--out` (Standard `outputs/wirtschafts-benchmark`, nicht im Repo).
  * 30 Saisons mit einer Saat dauern etwa eine halbe Minute. Regel zum Aktuellhalten: `docs/regeln/wirtschafts-benchmark.md`.
@@ -32,6 +32,7 @@ const extra: Partial<Parameter> = {
   handgeld: (arg("--handgeld") ?? STANDARD.handgeld) as Parameter["handgeld"],
   apron: (arg("--apron") ?? STANDARD.apron) as Parameter["apron"],
   poolErloes: Number(arg("--pool-erloes") ?? STANDARD.poolErloes),
+  schattenBremse: (arg("--schatten-bremse") === "alt" ? "alt" : STANDARD.schattenBremse) as "alt" | "neu",
   poolAbfindung: Number(arg("--pool-abfindung") ?? STANDARD.poolAbfindung),
   vertragsendeErloes: (arg("--vertragsende-erloes") ?? STANDARD.vertragsendeErloes) as Parameter["vertragsendeErloes"],
   gehaltsMarkt: (arg("--gehalts-markt") ?? STANDARD.gehaltsMarkt) as Parameter["gehaltsMarkt"],

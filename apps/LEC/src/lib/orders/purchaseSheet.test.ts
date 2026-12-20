@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
-import { normalizeDropboxUrl, parsePurchaseSheet, resetPurchaseSheetCache, sheetPurchaseForMonth, warmPurchaseSheet } from "./purchaseSheet";
+import { normalizeDropboxUrl, parsePurchaseSheet, refreshPurchaseSheetNow, resetPurchaseSheetCache, sheetPurchaseForMonth, warmPurchaseSheet } from "./purchaseSheet";
 
 async function book(): Promise<ArrayBuffer> {
   const wb = new ExcelJS.Workbook();
@@ -95,5 +95,33 @@ describe("Neustart: letzter Stand aus der Datenbank (07.12.2026)", () => {
     rows.set("purchaseSheetStand", JSON.stringify({ url: "https://www.dropbox.com/scl/fi/alt/A.xlsx?dl=1", at: Date.now(), data: { "2026-12": 999 } }));
     const kaputt = (async () => new Response("nein", { status: 500 })) as unknown as typeof fetch;
     expect(await sheetPurchaseForMonth(prisma, "2026-12", kaputt, 50)).toBeNull();
+  });
+});
+
+describe("Jetzt prüfen lädt die Tabelle sofort neu (20.12.2026)", () => {
+  const prisma = {
+    appSetting: {
+      findUnique: async () => ({ key: "purchaseSheet", value: JSON.stringify({ url: "https://www.dropbox.com/scl/fi/abc/D.xlsx?dl=1" }) }),
+      upsert: async () => ({}),
+    },
+  } as never;
+  beforeEach(() => resetPurchaseSheetCache());
+
+  it("umgeht den 30-Minuten-Zwischenspeicher und die Fehlerpause", async () => {
+    const buf = await book();
+    let calls = 0;
+    const ok = (async () => {
+      calls++;
+      return new Response(buf);
+    }) as unknown as typeof fetch;
+    expect(await sheetPurchaseForMonth(prisma, "2026-11", ok)).toBeCloseTo(664.63);
+    const r = await refreshPurchaseSheetNow(prisma, "2026-12", ok);
+    expect(r.linked).toBe(true);
+    expect(r.purchase).toBeCloseTo(30.97);
+    expect(calls).toBe(2);
+  });
+  it("ohne Link: linked false", async () => {
+    const leer = { appSetting: { findUnique: async () => null } } as never;
+    expect(await refreshPurchaseSheetNow(leer, "2026-12")).toEqual({ linked: false, purchase: null });
   });
 });

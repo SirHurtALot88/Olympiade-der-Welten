@@ -8,6 +8,8 @@ import { buyShippingShare, computeShopVolume } from "../pricing/costEngine";
  * wurde zum selben Preis eingekauft. Daraus entstehen ein gewogener Durchschnittspreis und eine Entwicklung des echten Einkaufspreises.
  */
 export const PURCHASE_SOURCE = "Billbee-Abgleich";
+/** Zugang mit Schätz-EK aus „Gerade nachbestellt“ (Chris 20.12.2026): vorläufig, bis Billbee den echten EK liefert. */
+export const SCHAETZUNG_SOURCE = "Schätzung";
 
 export interface StockIncrease {
   articleId: string;
@@ -21,6 +23,8 @@ export interface StockIncrease {
    * Fehlt das Feld, gilt `sinceAt` des Aufrufs.
    */
   since?: Date | null;
+  /** EK stammt aus „Gerade nachbestellt“ (Schätzung von Chris), nicht aus Billbee. */
+  schaetzung?: boolean;
 }
 
 /** Der spaetere von zwei Zeitpunkten (null zaehlt nicht). */
@@ -68,7 +72,7 @@ export async function recordPurchases(prisma: PrismaClient, increases: StockIncr
     const qty = purchasedQty(inc.before, inc.after, sold);
     if (qty === null) continue;
     perUnit ??= await loadBuyShippingPerUnit(prisma);
-    await prisma.purchase.create({ data: { articleId: inc.articleId, date: now, qty, unitEk: inc.ek, buyShipping: Math.round(qty * perUnit * 100) / 100, source: PURCHASE_SOURCE } });
+    await prisma.purchase.create({ data: { articleId: inc.articleId, date: now, qty, unitEk: inc.ek, buyShipping: Math.round(qty * perUnit * 100) / 100, source: inc.schaetzung ? SCHAETZUNG_SOURCE : PURCHASE_SOURCE } });
     written++;
   }
   return written;
@@ -86,12 +90,13 @@ export const NACHBEWERTUNG_MS = 2 * 3_600_000;
 export async function revaluePurchasesOnEkChange(prisma: PrismaClient, articleId: string, oldEk: number | null, newEk: number, now: Date): Promise<number> {
   if (oldEk === null || !(newEk > 0) || Math.abs(oldEk - newEk) <= 0.004) return 0;
   const recent = await prisma.purchase.findMany({
-    where: { articleId, source: PURCHASE_SOURCE, date: { gte: new Date(now.getTime() - NACHBEWERTUNG_MS) } },
-    select: { id: true, unitEk: true },
+    where: { articleId, OR: [{ source: PURCHASE_SOURCE, date: { gte: new Date(now.getTime() - NACHBEWERTUNG_MS) } }, { source: SCHAETZUNG_SOURCE }] },
+    select: { id: true, unitEk: true, source: true },
   });
-  const ids = recent.filter((p) => Math.abs(p.unitEk - oldEk) <= 0.004).map((p) => p.id);
+  // Schätz-Zugänge (Gerade nachbestellt) werden bei jeder EK-Änderung durch den echten Billbee-EK ersetzt, egal wie alt.
+  const ids = recent.filter((p) => p.source === SCHAETZUNG_SOURCE || Math.abs(p.unitEk - oldEk) <= 0.004).map((p) => p.id);
   if (ids.length === 0) return 0;
-  await prisma.purchase.updateMany({ where: { id: { in: ids } }, data: { unitEk: newEk } });
+  await prisma.purchase.updateMany({ where: { id: { in: ids } }, data: { unitEk: newEk, source: PURCHASE_SOURCE } });
   await prisma.stockLot.updateMany({ where: { purchaseId: { in: ids }, topfBestaetigt: null }, data: { ekBrutto: newEk } });
   return ids.length;
 }

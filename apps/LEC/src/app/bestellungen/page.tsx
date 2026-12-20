@@ -138,10 +138,10 @@ function EinkaufTiles({ ek }: { ek: EinkaufGegenPlan }) {
           <b className={ek.gap === null ? undefined : ek.gap >= 0 ? "good" : "neg"}>{ek.gap !== null ? `ca. ${sgnEur(ek.gap)}` : "offen"}</b>
           {ek.profit !== null && <small className="bst-perday">Ist {eur(ek.profit)} · Plan {eur(ek.planProfit)}</small>}
         </div>
-        <div title={`Bis heute: Plan-Einkauf bis heute ${eur(ek.planPurchaseToDate)} − schon eingekauft ${eur(ek.spent)} ± was Umsatz und Kosten bis heute gegen den Plan liegen. Bis Monatsende kommt der Plan-Einkauf der restlichen Tage dazu (${ek.frei !== null ? eur(ek.frei) : "offen"}), wenn der Rest des Monats wie geplant läuft.`}>
-          <span>Einkauf frei bis heute</span>
-          <b className={ek.freiHeute === null ? undefined : ek.freiHeute >= 0 ? undefined : "neg"}>{ek.freiHeute !== null ? eur(ek.freiHeute) : "offen"}</b>
-          <small className="bst-perday">bis Monatsende {ek.frei !== null ? eur(ek.frei) : "offen"} · Plan-Einkauf {eur(ek.planPurchase)}</small>
+        <div title={`Plan-Einkauf des Monats ${eur(ek.planPurchase)} − schon eingekauft ${eur(ek.spent)}. Anteilig bis heute wären ${eur(ek.planPurchaseToDate)} geplant (${ek.freiHeute >= 0 ? "noch " + eur(ek.freiHeute) + " Luft" : eur(-ek.freiHeute) + " vor dem Plantempo"}).`}>
+          <span>Einkauf frei im Monat</span>
+          <b className={ek.frei >= 0 ? undefined : "neg"}>{eur(ek.frei)}</b>
+          <small className="bst-perday">Plan-Einkauf {eur(ek.planPurchase)} · bis heute anteilig {eur(ek.planPurchaseToDate)}</small>
         </div>
       </div>
     </div>
