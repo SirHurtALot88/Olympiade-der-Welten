@@ -125,6 +125,7 @@ import { transferMitteFuer } from "@/lib/resolve/transfer-mitte";
 import { verhandlungRegelFuer } from "@/lib/resolve/verhandlung-regel";
 import { abloeseBracketFuer } from "@/lib/resolve/abloese-bracket";
 import { handgeldRegelFuer } from "@/lib/resolve/handgeld-regel";
+import { laufzeitTendenzFuer } from "@/lib/resolve/laufzeit-tendenz";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
 import { schattenHandschriftFuer } from "@/lib/resolve/schatten-handschrift";
@@ -276,6 +277,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("transferMitte", "transferMitte", transferMitteFuer(gs, md)),
     z("verhandlungRegel", "verhandlungRegel", verhandlungRegelFuer(gs, md)),
     z("handgeldRegel", "handgeldRegel", handgeldRegelFuer(gs, md)),
+    z("laufzeitTendenz", "laufzeitTendenz", laufzeitTendenzFuer(gs, md)),
     z("abloeseBracket", "abloeseBracket", abloeseBracketFuer(gs, md)),
     z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
     z("auslandsAngebote", "auslandsAngebote", auslandsAngeboteFuer(gs, md)),
