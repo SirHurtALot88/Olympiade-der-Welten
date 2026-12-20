@@ -155,13 +155,13 @@
     if(!zfAbsListe)return 1;
     const z=zfAbsBelagAn(u.pos); if(!z)return 1;
     const s=zfAbsStaerke(z,u.pos);
-    if(z.art==="schnee"){ const sk=(0.7*skillLesen(u,"ENDTEMPO")+0.3*skillLesen(u,"WUCHT"))/100; return 1-ZF_ABS.schnee.tempo*s*(1-sk); }
+    if(z.art==="schnee"){ const sk=(0.7*skillLesen(u,"ENDTEMPO")+0.3*skillLesen(u,"WUCHT"))/100; return 1-(zfElAn()?ZF_EL_BELAG.tempo:ZF_ABS.schnee.tempo)*s*(1-sk); }
     const e=zfAbsEis.get(u), ziel=(e&&e.z===z&&e.risiko)?1+ZF_ABS.eis.tempo:zfAbsEisSicher(u);   // vorsichtig (oder noch ohne Wahl): sicheres Tempo
     return 1+(ziel-1)*s;
   }
   function zfAbsZehr(u){
     const z=zfAbsBelagAn(u.pos); if(!z||z.art!=="schnee")return 1;
-    return 1+(ZF_ABS.schnee.zehr-1)*zfAbsStaerke(z,u.pos);
+    return 1+((zfElAn()?ZF_EL_BELAG.zehr:ZF_ABS.schnee.zehr)-1)*zfAbsStaerke(z,u.pos);
   }
   // Wer nicht neben den Vordermann passt, bleibt dahinter: Aufruf in stepSpurt direkt nach der Bewegung (vor = Position vor diesem Schritt)
   function zfAbsKlemme(u,vor){
