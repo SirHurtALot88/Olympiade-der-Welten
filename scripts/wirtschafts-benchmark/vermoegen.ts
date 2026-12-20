@@ -21,7 +21,7 @@ const saisons = Number(arg("--saisons") ?? 30);
 const ausgabe = path.resolve(arg("--out") ?? "outputs/wirtschafts-benchmark/vermoegen");
 const roh = ladeSpielerliste();
 
-const ALT: Partial<Parameter> = { weltfaktor: "spiel", markt: { runter: 0, hoch: 0 }, fansElast: 0.7 };
+const ALT: Partial<Parameter> = { weltfaktor: "spiel", markt: { runter: 0, hoch: 0 }, fansElast: 0.7, fansTeil: null };
 const NEU: Partial<Parameter> = {};
 const AUS: Partial<Parameter> = { weltfaktor: "aus", markt: { runter: 0, hoch: 0 } };
 

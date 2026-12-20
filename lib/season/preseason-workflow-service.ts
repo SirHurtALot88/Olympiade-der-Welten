@@ -56,7 +56,6 @@ import {
 } from "@/lib/season/season-snapshot-service";
 import { advanceSeasonEconomyFactorWindow, parseSalaryFactorPatternEnv } from "@/lib/season/season-economy-factors";
 import { weltBoerseUebergangAktiv } from "@/lib/resolve/welt-boerse";
-import { weltMarktNachSaisonwechsel } from "@/lib/season/welt-markt";
 import { refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-service";
 import { buildCaptainRecordForPlayer } from "@/lib/morale/team-captain-service";
 import { advanceScoutIntelTick } from "@/lib/scouting/facility-scout-pipeline-service";
@@ -647,7 +646,6 @@ function buildNextSeasonGameState(
     // Stempel weltBoerse: Boersen-Wuerfel und unscharfer Ausblick ab diesem Saisonwechsel.
     boerse: weltBoerseUebergangAktiv(),
   });
-  const weltMarkt = weltMarktNachSaisonwechsel(save.gameState, nextSeasonId, economyFactors.nextWindow);
   const scheduleWarnings = [
     ...schedulePlan.warnings,
     scheduleRerollCount > 0 ? `season_schedule_rerolled:${scheduleRerollCount}` : null,
@@ -802,7 +800,6 @@ function buildNextSeasonGameState(
           }),
     disciplineSchedule: schedulePlan.entries,
     seasonEconomyFactors: economyFactors.nextWindow,
-    weltMarkt,
     standings: buildZeroStandings(save.gameState),
     // Snapshot the outgoing season's final confidence for carry-over into the next season.
     previousSeasonBoardConfidence: save.gameState.seasonState.boardConfidence ?? {},

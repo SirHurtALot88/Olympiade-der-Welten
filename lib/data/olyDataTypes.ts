@@ -4965,11 +4965,6 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** WELT_BOERSE (20.12., lib/resolve/welt-boerse.ts): Wechselliste der laufenden Saison. */
   weltBoerse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
-  /**
-   * Marktindex der Welt-Börse (20.12., lib/season/welt-boerse.ts): `index` gilt für die Marktwerte der Saison `seasonId`, `naechster` für die
-   * Marktwerte der Folgesaison (Index mal Wirkung des Faktors der Folgesaison). Wird beim Saisonwechsel fortgeschrieben, fehlt ohne die Regel.
-   */
-  weltMarkt?: { seasonId: string; index: number; naechster: number } | null;
   /** SCHATTEN_BREMSE (20.12., lib/resolve/schatten-bremse.ts): Wechselliste der laufenden Saison. */
   schattenBremse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ENTFALTUNG_EINSATZ (20.12., lib/resolve/entfaltung-einsatz.ts): Wechselliste der laufenden Saison. */

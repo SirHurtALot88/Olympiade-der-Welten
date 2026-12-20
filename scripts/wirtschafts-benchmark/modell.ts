@@ -43,7 +43,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Marktwert- und Gehaltskurve aus der Spielerliste", art: "echt", quelle: "data/generated/oly-player-stats.json (Kurve über Rating, wandert mit der Entwicklung)" },
   { baustein: "Sponsor-Topf unserer Ligen", art: "schalter", quelle: "Konzept 15.7: Topf = Satz × Ligagehälter + fester Überschuss (`sponsor`); der echte Topf (lib/sponsors/sponsor-topf-modell.ts) ist nicht angeschlossen" },
   { baustein: "Geldkraft, Lohnindex, Abfindung, Kredite zwischen Klubs, Investor-Rettung, Ausbau, Gehaltsbudget", art: "schalter", quelle: "Konzept 20.12. Abschnitt 15 bis 17, noch kein Code (W2 bis W5)" },
-  { baustein: "Weltfaktor (Salary-Faktor) und Welt-Börse: Würfel, Ausblick, Marktwerte folgen dem Faktor, Fans/Marketing voll elastisch", art: "echt", quelle: "lib/season/welt-boerse.ts (boerseSchritt, marktIndexNach, BOERSE); Würfel `spiel` (0,82 bis 1,24 gleichverteilt, Stempel weltBoerse = alt) nachgebaut aus lib/season/season-economy-factors.ts; Elastizität Sponsor 1, Fans/Marketing 1 (alt 0,7, Spiel 0,8/0,6). Angriff (B) ist Schalter `angriff` (im Spiel: leichte Näherung in kiHebelWahl)" },
+  { baustein: "Weltfaktor (Salary-Faktor) und Welt-Börse: Würfel, Ausblick, Fans/Marketing voll elastisch", art: "echt", quelle: "lib/season/welt-boerse.ts (boerseSchritt, marktIndexNach, BOERSE); Würfel `spiel` (0,82 bis 1,24 gleichverteilt, Stempel weltBoerse = alt) nachgebaut aus lib/season/season-economy-factors.ts; Elastizität Sponsor 1, Fans/Marketing 1 (alt 0,7, Spiel 0,8/0,6). Angriff (B) ist Schalter `angriff` (im Spiel: leichte Näherung in kiHebelWahl)" },
   { baustein: "Ablöse in Raten, Weiterverkaufsbeteiligung, Leihe, Vorvertrag", art: "fehlt", quelle: "Konzept FM-Bausteine, nicht modelliert" },
 ];
 
@@ -153,7 +153,12 @@ export type Parameter = {
   angriff: null | { ab: number; anteil: number; schwelle: number; sonst: number };
   /** Elastizität von Fans und Marketing gegenüber dem Weltfaktor (Spiel: Marketing 0,8, Tickets 0,6, im Mittel etwa 0,7; Sponsor immer 1). */
   fansElast: number;
-  /** Elastizität der Marktwerte gegenüber dem Weltfaktor (Stempel `weltBoerse`: runter 0,5, hoch 1; heute 0 = Marktwerte folgen dem Faktor nicht). */
+  /**
+   * Zuschauer-, Merch- und Marketing-Einnahmen nach Chris (20.12.): Tickets Elastizität `ticket`, Marketing nach unten `mRunter`, nach oben `mHoch`;
+   * `tAnteil` = Anteil der Tickets an diesem Nicht-Sponsor-Teil (Annahme, nicht gemessen). null = alter Stand (alles mit `fansElast`).
+   */
+  fansTeil: { ticket: number; tAnteil: number; mRunter: number; mHoch: number } | null;
+  /** Elastizität der Marktwerte gegenüber dem Weltfaktor (0/0 = Marktwerte folgen dem Faktor nicht, so im Spiel seit Chris 20.12.; Versuch: 0,5/1 über `--markt`). */
   markt: { runter: number; hoch: number };
   /** Je Saison den Stand jedes Klubs mitgeben (für Auswertungen je Klub, kostet Speicher). */
   klubDaten: boolean;
@@ -233,6 +238,7 @@ export const STANDARD: Parameter = {
   angriff: null,
   klubDaten: false,
   fansElast: 1,
+  fansTeil: { ticket: 0.5, tAnteil: 0.6, mRunter: 2, mHoch: 1 },
   markt: MARKT_ELASTIZITAET,
 };
 
@@ -559,11 +565,16 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   let weltF = 1;
   let kreditNeu = 0;
   // Elastizität: Sponsor 1, Fans/Marketing 0,7 (Spiel: Sponsor 1, Marketing 0,8, Tickets 0,6).
-  const mitF = (f: number, anteilSponsor: number) => anteilSponsor * f + (1 - anteilSponsor) * Math.pow(f, P.fansElast);
+  const fansF = (f: number): number => {
+    const t = P.fansTeil;
+    if (!t) return Math.pow(f, P.fansElast);
+    return t.tAnteil * (1 + t.ticket * (f - 1)) + (1 - t.tAnteil) * Math.max(0, 1 + (f < 1 ? t.mRunter : t.mHoch) * (f - 1));
+  };
+  const mitF = (f: number, anteilSponsor: number) => anteilSponsor * f + (1 - anteilSponsor) * fansF(f);
   const einnMit = (c: Klub, f: number): number => {
     if (c.oly) {
       const ruf = 0.8 + (0.4 * c.ruf) / 100;
-      if (P.sponsor && c.spons !== undefined) return c.spons * f + P.sponsor.mf[c.stufe - 1]! * ruf * Math.pow(f, P.fansElast);
+      if (P.sponsor && c.spons !== undefined) return c.spons * f + P.sponsor.mf[c.stufe - 1]! * ruf * fansF(f);
       return P.olyEinnahmen[c.stufe - 1]! * ruf * mitF(f, 0.8);
     }
     const l2 = c.stufe === 2 ? P.liga2[c.kont as "AUR" | "SOL" | "BRU" | "VES"] : 1;

@@ -385,9 +385,12 @@ describe("Liga-Faktor fuer alle Einnahmen (Chris 07.12., nur neue Spiele)", () =
     expect(einnahmenFaktorAktiv(gs)).toBe(true);
     const mit = (f: number) => ({ ...gs, seasonState: { ...gs.seasonState, seasonEconomyFactors: [{ factor: f }] } }) as unknown as GameState;
     expect(einnahmenFaktorFuer(mit(0.8))).toBeCloseTo(0.8, 6);
-    // Stempel weltBoerse (20.12.): Fans (Arena) und Marketing folgen dem Faktor voll; mit Rueckweg OLY_WELT_BOERSE=alt gelten die alten Elastizitaeten.
-    expect(einnahmenFaktorFuer(mit(0.8), "marketing")).toBeCloseTo(0.8, 6);
-    expect(einnahmenFaktorFuer(mit(0.8), "arena")).toBeCloseTo(0.8, 6);
+    // Stempel weltBoerse (20.12., Chris): Zuschauer 0,5, Marketing nach unten 2,0 und nach oben 1,0, Sponsor 1:1; mit Rueckweg OLY_WELT_BOERSE=alt die alten Elastizitaeten.
+    expect(einnahmenFaktorFuer(mit(0.8), "marketing")).toBeCloseTo(0.6, 6);
+    expect(einnahmenFaktorFuer(mit(0.8), "arena")).toBeCloseTo(0.9, 6);
+    expect(einnahmenFaktorFuer(mit(1.2), "marketing")).toBeCloseTo(1.2, 6);
+    expect(einnahmenFaktorFuer(mit(1.2), "arena")).toBeCloseTo(1.1, 6);
+    expect(einnahmenFaktorFuer(mit(1.2))).toBeCloseTo(1.2, 6);
     process.env.OLY_WELT_BOERSE = "alt";
     expect(einnahmenFaktorFuer(mit(0.8), "marketing")).toBeCloseTo(1 - 0.2 * LIGA_FAKTOR_ELASTIZITAET.marketing, 6);
     expect(einnahmenFaktorFuer(mit(0.8), "arena")).toBeCloseTo(1 - 0.2 * LIGA_FAKTOR_ELASTIZITAET.arena, 6);

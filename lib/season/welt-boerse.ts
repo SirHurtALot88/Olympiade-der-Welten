@@ -3,22 +3,22 @@
  *
  * Chris' Wortlaut: „0,9 heißt, die Weltwirtschaft sinkt um 10 %; 1,24 heißt, sie steigt um 24 %; alle haben mehr oder weniger Geld;
  * die Inflation ist da, aber nur leicht.“ Vermögen = Kasse + Marktwerte der Kader (+ Anlagen).
+ * Chris am 20.12. später: Der Faktor hebt das CASH der Teams (Einnahmen), nicht die Marktwerte auf einen Schlag, sonst wäre es nur Inflation.
  *
- * Vier Bausteine, ein Stempel (`seasonState.weltBoerse`, Rückweg `OLY_WELT_BOERSE=alt`, gültig ab Saisonwechsel):
+ * Drei Bausteine, ein Stempel (`seasonState.weltBoerse`, Rückweg `OLY_WELT_BOERSE=alt`, gültig ab Saisonwechsel):
  *   A  Börsen-Würfel: der Faktor bleibt eine Weile (Beharrung) und hat Einbrüche, statt jede Saison unabhängig zu streuen.
  *      Fans und Marketing folgen dem Faktor voll (Elastizität 1, vorher 0,6 bis 0,8; siehe `einnahmenFaktorFuer`).
  *   B  (leicht) Ehrgeizige, reiche Vorstände greifen an, auch ohne Risiko-Charakter „aggressiv“ (`kiHebelWahl`).
  *   C  Ausblick unschärfer: nur diese und die nächste Saison stehen fest, die drei weiteren Horizonte sind eine Prognose
  *      (bedingter Erwartungswert, `source: "prognose"`). Wer vorsorgt, sieht die Krise nicht fünf Jahre voraus.
- *   M  Marktwerte folgen dem Faktor: der Index des Marktes wächst je Saison mit dem Faktor der neuen Saison. Ohne das bliebe das Vermögen
- *      (zu über 80 % Marktwerte) stehen, und ein Verkauf wäre Vermögenstausch statt Verlust.
+ *   (M, Marktwerte folgen dem Faktor, ist herausgenommen: Marktwerte wachsen normal weiter. Der Benchmark kann sie als Versuch zuschalten, `--markt`.)
  *
  * Alle Funktionen hier sind rein. Der Zufall kommt als Funktion `u()` in [0, 1) hinein (Spiel: Seed je Saison, Benchmark: eigener Strom).
  */
 
 export const BOERSE = {
-  /** Langfristiger Mittelwert des Faktors. Weil Verluste am Markt weicher wirken als Gewinne (`MARKT_ELASTIZITAET`), wächst der Marktindex damit rund 2 % je Jahr (leichte Inflation). */
-  mittel: 1.01,
+  /** Langfristiger Mittelwert des Faktors: 1 heißt, im Schnitt ändert sich nichts. */
+  mittel: 1,
   /** Wie viel vom Abstand zur Mitte in die nächste Saison mitgenommen wird (0 = unabhängig, 1 = Irrfahrt). */
   beharrung: 0.55,
   /** Streuung je Saison (Standardabweichung des Rauschens). */
@@ -65,14 +65,13 @@ export function boerseErwartung(bekannt: number, schritte: number): number {
 }
 
 /**
- * Elastizität der Marktwerte gegenüber dem Faktor der neuen Saison. Hoch: 1,24 hebt alle Marktwerte um 24 %. Runter nur 0,5: Marktwerte
- * fallen weicher als die Einnahmen, weil der Kassen-Einbruch (Einnahmen fallen, Gehälter bleiben) das Vermögen im selben Jahr ohnehin ein
- * zweites Mal trifft; so senkt 0,82 das Vermögen um etwa 18 % und 0,9 um etwa 10 % (Chris: Faktor 0,8 = Welt minus 20 %; Messung `vermoegen.ts`).
+ * Elastizität der Marktwerte gegenüber dem Faktor der neuen Saison. IM SPIEL AUS (0/0, Chris 20.12.: der Faktor wirkt auf Einnahmen und
+ * Cash, Marktwerte wachsen normal weiter). Nur der Benchmark nutzt `marktIndexNach` als Versuch (`--markt runter,hoch`, z. B. 0,5/1).
  */
-export const MARKT_ELASTIZITAET = { runter: 0.5, hoch: 1 } as const;
+export const MARKT_ELASTIZITAET = { runter: 0, hoch: 0 } as const;
 export type MarktElastizitaet = { runter: number; hoch: number };
 
-/** Marktindex nach einem Übergang: alter Index mal Wirkung des Faktors der neuen Saison (mit Elastizität). */
+/** Marktindex nach einem Übergang: alter Index mal Wirkung des Faktors der neuen Saison (mit Elastizität). Nur Versuch im Benchmark. */
 export function marktIndexNach(alterIndex: number, faktorNeueSaison: number, elastizitaet: MarktElastizitaet = MARKT_ELASTIZITAET): number {
   const f = Number.isFinite(faktorNeueSaison) && faktorNeueSaison > 0 ? faktorNeueSaison : 1;
   return alterIndex * (1 + (f < 1 ? elastizitaet.runter : elastizitaet.hoch) * (f - 1));

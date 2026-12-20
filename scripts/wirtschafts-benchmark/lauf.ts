@@ -46,6 +46,7 @@ const extra: Partial<Parameter> = {
   weltfaktor: arg("--weltfaktor") ?? (hat("--welt-alt") ? "spiel" : STANDARD.weltfaktor),
   markt: hat("--welt-alt") ? { runter: 0, hoch: 0 } : arg("--markt") ? (([r, h]) => ({ runter: r!, hoch: h ?? r! }))(arg("--markt")!.split(",").map(Number)) : STANDARD.markt,
   fansElast: Number(arg("--fans-elast") ?? (hat("--welt-alt") ? 0.7 : STANDARD.fansElast)),
+  fansTeil: hat("--welt-alt") || arg("--fans-elast") ? null : STANDARD.fansTeil,
   ausblick: Number(arg("--ausblick") ?? STANDARD.ausblick),
   angriff: arg("--angriff") ? (([ab, anteil, schwelle, sonst]) => ({ ab: ab!, anteil: anteil!, schwelle: schwelle!, sonst: sonst ?? 0 }))(arg("--angriff")!.split(",").map(Number)) : STANDARD.angriff,
 };

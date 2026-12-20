@@ -1,6 +1,5 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
-import { marktIndexFuerSaisonende } from "@/lib/season/welt-markt";
 
 import {
   resolveLeagueMarketValueMap,
@@ -14,16 +13,9 @@ export {
   resolveLeagueMarketValueMap,
 } from "@/lib/player-formulas/league-market-value-snapshot";
 
-/**
- * Die Marktwerte nach Rang, fuer die KOMMENDE Saison geschrieben (nur am Saisonende benutzt). Stempel weltBoerse: mal Marktindex
- * (`marktIndexFuerSaisonende`, lib/season/welt-markt.ts), damit das Vermoegen der Welt dem Weltfaktor folgt. Der Zwischenspeicher
- * (`persistedSeasonDerivations`) bleibt unskaliert; ohne die Regel ist der Index 1 und die Karte dieselbe wie vorher.
- */
+/** Die Marktwerte nach Rang, fuer die KOMMENDE Saison geschrieben (nur am Saisonende benutzt). Der Weltfaktor wirkt NICHT auf sie (Chris, 20.12.). */
 export function buildRankTableMarketValueMap(gameState: GameState): Map<string, number> {
-  const roh = resolveLeagueMarketValueMap(gameState);
-  const index = marktIndexFuerSaisonende(gameState);
-  if (index === 1) return roh;
-  return new Map([...roh].map(([playerId, mw]) => [playerId, Math.round(mw * index * 100) / 100] as const));
+  return resolveLeagueMarketValueMap(gameState);
 }
 
 export function applyRankTableMarketValuesToGameState(gameState: GameState): GameState {
