@@ -46,6 +46,8 @@ function modell(d: PlayerDetailDrawerData, vertragslos = false, nebel = false): 
     nebelBreite: nebel ? 10 : 0,
     experte: nebel ? [] : experte,
     raenge: { ligaAktiv: true, ligaName: "liga1", vertragslos, disziplinen },
+    // Potenzial auf der Skala der Stärke (Modell rechnet es, hier nur durchgereicht): ohne Potenzial im Profil nichts.
+    potenzial: { gleichwert: d.potential, bis: d.potential, luft: d.potential != null ? 5 : null, bereiche: [] },
   } as unknown as SpielerprofilModell;
 }
 
@@ -56,7 +58,7 @@ describe("Attribute-Panel", () => {
     expect(html.match(/class="spr-at"/g)).toHaveLength(12);
     expect(html.match(/<h4>/g)).toHaveLength(4);
     expect(html).toContain("Gesamt");
-    expect(html).toContain("Potenzial");
+    expect(html).toContain("Potenzial bis");
     // Farbkonzept: keine Notenbuchstaben neben der Zahl, die Stufe zeigen Kästchen und Balken (feste Skala).
     expect(html).not.toContain("S+");
     expect(html.match(/class="wk /g)!.length).toBeGreaterThanOrEqual(13);

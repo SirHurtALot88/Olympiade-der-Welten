@@ -217,7 +217,8 @@ export function EinsatzKarte({ data, modell }: { data: PlayerDetailDrawerData; m
 
 export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell }) {
   const zeilen = new Map(data.attributeStats.map((zeile) => [zeile.key, zeile] as const));
-  const potenzial = !modell.nebel && data.potential != null ? data.potential : null;
+  // Potenzial auf der Skala der Stärke (`modell.potenzial`), nie die rohe Fähigkeitsskala neben dem OVR.
+  const potenzial = !modell.nebel ? modell.potenzial.bis : null;
   const gesamt = !modell.nebel && data.ovr != null && data.ovr > 0 ? data.ovr : null;
   return (
     <Tafel
@@ -229,7 +230,7 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
               Gesamt <OvrWert wert={gesamt} modell={modell} stellen={1} />
               {potenzial != null ? (
                 <>
-                  {" · "}Potenzial <b className="spr-t is-pot">{zahl(potenzial, 1)}</b>
+                  {" · "}Potenzial bis <b className="spr-t is-pot">{zahl(potenzial, 1)}</b>
                 </>
               ) : null}
             </small>
@@ -431,7 +432,7 @@ export function TabUeberblick({
         <div className="sps-raster">
           <StartSaeulen data={data} modell={modell} felder={felder} onOpenDisziplin={onOpenDisziplin} />
           <div className="sps-paar">
-            <StartEntwicklung data={data} modell={modell} entwicklung={entwicklung} onTab={onTab} />
+            <StartEntwicklung modell={modell} entwicklung={entwicklung} onTab={onTab} />
             <StartRolle data={data} modell={modell} felder={felder} rolle={rolle} onDepthChart={onDepthChart} />
           </div>
           <StartLeistung modell={modell} felder={felder} leistung={leistung} onTab={onTab} />

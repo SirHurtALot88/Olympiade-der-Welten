@@ -214,3 +214,9 @@
 .sps-chip.is-mehr:hover { background: rgba(240, 195, 90, 0.08); }
 .sps-mitte { display: inline-flex; align-items: center; gap: 0.35em; margin-right: 0.6em; font-size: 0.78em; color: var(--bc-stumm); white-space: nowrap; cursor: help; }
 .sps-mitte u { display: inline-block; width: 1.1em; height: 0.12em; background: var(--bc-creme); opacity: 0.75; }
+
+/* Potenzial im Kopf: „bis …“ ist der Auslöser der Hover-Karte; die Karte hängt außerhalb der Seite an `.bc`, darum ohne `.spr`. */
+.sps-kz .w em.sps-bis { cursor: help; border-bottom: 1px dotted var(--bc-stumm); }
+.bc-hk .sps-pb { position: relative; }
+.bc-hk .sps-pb i { position: absolute; left: 0; top: 0; }
+.bc-hk .sps-pb i.max { opacity: 0.35; }

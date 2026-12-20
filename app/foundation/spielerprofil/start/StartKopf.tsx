@@ -7,12 +7,14 @@ import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
 import { RasseIkon } from "@/app/foundation/RaceIcon";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
+import type { BereichPotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { CharakterSchild } from "../TabCharakter";
 import { figurEinpassen, useFigurHuelle } from "../figur-huelle";
 import { geld, zahl, useKastenGroesse } from "../bausteine";
@@ -47,6 +49,43 @@ function KleineFigur({ playerId }: { playerId: string }) {
         style={{ left: lage.links, top: lage.oben }}
       />
     </div>
+  );
+}
+
+/** Potenzial je Bereich für die Hover-Karte: heute, Höchstwert und der Weg dazwischen (nur Anzeige, Quelle ist die Decke je Attribut). */
+function PotenzialKarte({ bereiche, gleichwert, luft }: { bereiche: BereichPotenzial[]; gleichwert: number; luft: number | null }) {
+  const zeilen = bereiche.filter((b) => b.heute != null && b.max != null);
+  return (
+    <>
+      <div className="bc-hk__kopf">
+        <b>Potenzial je Bereich</b>
+        <span>heute bis maximal</span>
+      </div>
+      {zeilen.map((b) => {
+        const heute = b.heute!;
+        const max = b.max!;
+        return (
+          <div key={b.id} className="bc-hk__zeile breit" data-testid={`spielerprofil-potenzial-${b.id}`} style={{ ["--sf-farbe" as string]: `var(--spr-${b.id})` }}>
+            <span>{b.label}</span>
+            <span className="bc-hk__balken sps-pb">
+              <i className="max" style={{ width: `${Math.min(100, max)}%` }} />
+              <i style={{ width: `${Math.min(100, heute)}%` }} />
+            </span>
+            <span>{zahl(heute, 0)}</span>
+            <span>
+              bis {zahl(max, 0)}
+              {b.maxBis != null ? `–${zahl(b.maxBis, 0)}` : ""}
+            </span>
+          </div>
+        );
+      })}
+      {zeilen.length > 0 ? <div className="bc-hk__klein">Mittel der Attribute je Bereich; der helle Teil des Balkens ist die Luft bis zur Decke.</div> : null}
+      <div className="bc-hk__klein">
+        {luft != null
+          ? `Das Potenzial entspricht einer Stärke von ${zahl(gleichwert, 1)}, das sind ${zahl(luft, 1)} mehr als heute.`
+          : `Das Potenzial entspricht einer Stärke von ${zahl(gleichwert, 1)}. Die Stärke liegt schon darüber, weil sie an PP und Form dieser Saison hängt, das Potenzial an der Fähigkeit.`}
+      </div>
+    </>
   );
 }
 
@@ -138,7 +177,18 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           unter={ligaPlatz ? <span title="Vergleichsfeld der Stärke: die besten 6 Spieler jedes Kaders der Liga. Die Leistungs-Rangliste (PP) zählt dagegen alle Spieler mit Einsatz.">{felder.skala === "liga" ? felder.feldName : (modell.liga?.name ?? "Liga")}: {ligaPlatz.platz <= ligaPlatz.von ? <><b>Platz {ligaPlatz.platz}</b> von {ligaPlatz.von}</> : <>außerhalb der besten {ligaPlatz.von}</>}</span> : nebel ? "grob gescoutet" : null}
         >
           <FeldKaestchen wert={nebel ? data.ovr : ovr} feld={felder.ovr} felder={felder} modell={modell} stellen={1} gross />
-          {!nebel && ovr != null && data.potential != null && data.potential > ovr ? <em>bis {zahl(data.potential, 1)}</em> : null}
+          {!nebel && ovr != null && modell.potenzial.gleichwert != null ? (
+            <HoverKarte<HTMLElement>
+              ausrichtung="mitte"
+              inhalt={<PotenzialKarte bereiche={modell.potenzial.bereiche} gleichwert={modell.potenzial.gleichwert} luft={modell.potenzial.luft} />}
+            >
+              {(p) => (
+                <em {...p} tabIndex={0} className="sps-bis" data-testid="spielerprofil-potenzial-bis">
+                  {modell.potenzial.bis != null ? `bis ${zahl(modell.potenzial.bis, 1)}` : "über Potenzial"}
+                </em>
+              )}
+            </HoverKarte>
+          ) : null}
         </Kennzahl>
         <Kennzahl klein="Marktwert" unter={data.purchasePrice != null ? <>gekauft für <b>{geld(data.purchasePrice, 1)}</b></> : null}>
           {zahl(data.marketValue, 1)}
