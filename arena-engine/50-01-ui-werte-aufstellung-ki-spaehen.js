@@ -980,11 +980,20 @@
       {id:"hyrox",label:"HYROX",hinweis:"Stationen in der Halle"},
       {id:"hatz",label:"Die Hatz",hinweis:"Wellen-Ausscheidung"},
     ],
+    // BASKETBALL (Chris 20.12., Testansicht): zweiter Chip fuer das Feldspiel neben dem Dreier-Shootout. Gleiche Schnittstelle wie der
+    // Messhebel `basketballFormat` (32-02): BD_EXPLIZIT null = wie im Spiel, "standard" = Feldspiel, "dreier" = Dreier-Shootout.
+    basketball:[
+      {id:"auto",label:"Automatisch",hinweis:"wie im Spiel (nach Saat)"},
+      {id:"feld",label:"Feldspiel",hinweis:"5 gegen 5, Viertel"},
+      {id:"dreier",label:"Dreier-Shootout",hinweis:"Slot gegen Slot"},
+    ],
   };
   function formatAuswahlJetzt(){
+    if(disc==="basketball")return BD_EXPLIZIT==="dreier"?"dreier":BD_EXPLIZIT==="standard"?"feld":"auto";
     return BAHN_FLAGS.spurtFormatExplizit?BAHN_FLAGS.spurtFormat:"auto";
   }
   function formatSetzen(id){
+    if(disc==="basketball"){ BD_WM_EXPLIZIT=null; BD_REGEL=bdKopie(BD_KONSTANTE); BD_EXPLIZIT=id==="dreier"?"dreier":id==="feld"?"standard":null; return; }
     if(id==="auto"){ BAHN_FLAGS.spurtFormatExplizit=false; BAHN_FLAGS.spurtFormat="klassisch"; }
     else { BAHN_FLAGS.spurtFormat=id; BAHN_FLAGS.spurtFormatExplizit=true; }
   }

@@ -348,6 +348,10 @@
     running=an;
     kommentarSpielLaeuft(an); // KOMMENTAR-ABSPIELER (70-02): die Stimme haelt mit dem Spiel an
     if(an)anpfiffErfolgt=true;
+    // MINI-DM OHNE ZUSATZKLICK (Chris 20.12., Testansicht): der Anpfiff ("Kampf starten") startet die Rundenshow gleich mit;
+    // vorher musste danach noch "Erste Runde aufdecken" geklickt werden. Nur Anzeige: der Klick ruft dieselbe Funktion wie der
+    // Knopf selbst (83-01), das Ergebnis steht ohnehin vorab fest. Gesperrter Knopf (nach "Alles zeigen") oder laufende Show: nichts.
+    if(an&&disc==="mini-dm"&&mdffaNaechsteRunde&&!mdffaGestartet){ const mb=document.getElementById("mdffaStart"); if(mb&&!mb.disabled)mb.click(); }
     // KEIN FRUEHER return BEIM FEHLENDEN KNOPF (Opus-Review-Fund, 03.11.): running/
     // anpfiffErfolgt sind oben schon gesetzt -- ein return hier liesse aktualisiereTdmNotizen()
     // und den Basketball-/Breaking-Ton-Sync unten aus, obwohl der Zustand laengst umgeschaltet
