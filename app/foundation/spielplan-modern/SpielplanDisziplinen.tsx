@@ -12,7 +12,7 @@ import { baueDiszZeilen, SP_ACHSE_KURZ, SP_ACHSE_NAME, SP_ACHSEN, type SpAchse, 
 import { WERTUNGS_MODUS_MARKE, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
-import { DiszIcon, deZahl, kuerzelVon, type SpKontext } from "./spielplan-teile";
+import { DiszIcon, deZahl, kuerzelVon, PodZeichen, type SpKontext } from "./spielplan-teile";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 type Key = "orig" | "reihenfolge" | "name" | "achse" | "format" | "wertung" | "t1" | "p1" | "t2" | "p2" | "m1" | "m2" | "rang" | "punkte" | "medaille";
@@ -133,7 +133,14 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
       case "achse":
         return <b className={`ac a-${z.disziplin.achse}`}>{SP_ACHSE_KURZ[z.disziplin.achse]}</b>;
       case "format": {
-        if (z.disziplin.pod) return <span className="spl-tag go">Vierergruppe</span>;
+        if (z.disziplin.pod) {
+          return (
+            <span className="spl-tag pod vier" data-bc-tip={z.disziplin.id === "staffel" ? "Vierergruppe: vier Teams gleichzeitig, Platz 1 bis 4. Hat die Liga 16 oder 20 Teams und gilt das große Format, startet die Staffel stattdessen mit allen Teams der Liga gemeinsam." : "Vierergruppe: vier Teams gleichzeitig, Platz 1 bis 4 (2-1-0-0 Punkte)"} tabIndex={0}>
+              <PodZeichen art="vier" />
+              Vierergruppe
+            </span>
+          );
+        }
         // FORMAT JE SPIEL (29.11.): je Termin das gezogene Format („Shootout · Feldspiel“), Varianten in Gold.
         if (z.termine.some((t) => t.formatName)) {
           return (
