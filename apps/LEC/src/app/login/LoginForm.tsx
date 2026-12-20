@@ -21,10 +21,13 @@ export default function LoginForm() {
         body: JSON.stringify({ password }),
       });
       if (!res.ok) {
+        const daten = await res.json().catch(() => null);
         setError(
           res.status === 503
             ? "Login ist nicht konfiguriert (LEC_PASSWORD/LEC_AUTH_SECRET fehlen)."
-            : "Falsches Passwort."
+            : res.status === 429
+              ? `Zu viele Versuche. Bitte in ${Math.max(1, Math.ceil((daten?.retryAfterSeconds ?? 900) / 60))} Minute(n) erneut versuchen.`
+              : "Falsches Passwort."
         );
         setLoading(false);
         return;

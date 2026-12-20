@@ -37,6 +37,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Handgeld", art: "echt", quelle: "lib/contracts/handgeld.ts (`heute`); Staffel nach Chris 20.12. ist Schalter `staffel`, noch kein Code" },
   { baustein: "Apron (Linien 1,2/1,4 × Median, Sätze 0,8/1,6, Deckel)", art: "echt", quelle: "lib/season/apron-service.ts (computeApronSettlement)" },
   { baustein: "Abgabe an den freien Pool (Rückfederung, Notverkauf, Ersetzen): Abfindung statt 36 % MW; Vertragsende ablösefrei; Käufer übernimmt ab dem Wechsel", art: "echt", quelle: "Stempel `geldKreislauf` (W1, lib/resolve/geld-kreislauf.ts): Rechenwege lib/schatten/schatten-kern.ts (`poolAbgabe`, Faktor `ABFINDUNG_FAKTOR`), lib/contracts/vertragsende-abloese.ts, lib/market/transfermarkt-sell-proceeds.ts; `--pool-erloes 0.36` und `--vertragsende-erloes vk` zeigen den Rückweg `OLY_GELD_KREISLAUF=alt`" },
+  { baustein: "Auslandsklubs ohne Top-6-Kappe, Geld als Bremse (Zielkader 13 bis 14, gute Freie sofort neu verpflichten)", art: "echt", quelle: "Stempel `schattenBremse` (lib/resolve/schatten-bremse.ts, Kern lib/schatten/schatten-kern.ts); hier nur der Wegfall der Rückfederung (`--schatten-bremse alt` = Kappe), die Käufe laufen im eigenen `fenster`" },
   { baustein: "Ruf und Liga unserer 40 Teams", art: "echt", quelle: "lib/season/liga-format.ts (LIGA_40_TABELLE)" },
   { baustein: "Marktwert- und Gehaltskurve aus der Spielerliste", art: "echt", quelle: "data/generated/oly-player-stats.json (Kurve über Rating, wandert mit der Entwicklung)" },
   { baustein: "Sponsor-Topf unserer Ligen", art: "schalter", quelle: "Konzept 15.7: Topf = Satz × Ligagehälter + fester Überschuss (`sponsor`); der echte Topf (lib/sponsors/sponsor-topf-modell.ts) ist nicht angeschlossen" },
@@ -165,6 +166,12 @@ export type Parameter = {
   boerseMitte: number;
   /** Je Saison den Stand jedes Klubs mitgeben (für Auswertungen je Klub, kostet Speicher). */
   klubDaten: boolean;
+  /**
+   * Stempel `schattenBremse` (Chris 20.12., „keine harten Deckel“): `neu` (Standard wie im Spiel) = keine Rückfederung an die Top-6-Kappe der Auslandsklubs, das Geld bremst;
+   * `alt` = Kappe 1,1/0,8 × bestes eigenes Team mit Rückfederung (Rückweg `OLY_SCHATTEN_BREMSE=alt`). Kaderziel 13 bis 14 und „gute Freie sofort neu verpflichten“ stehen
+   * im Spiel in `lib/schatten/schatten-kern.ts`; dieses Modell hat eigene Käufe (`fenster`) und bildet sie über Gehaltsbudget und Poolband ab.
+   */
+  schattenBremse: "alt" | "neu";
 };
 
 export const STANDARD: Parameter = {
@@ -174,6 +181,7 @@ export const STANDARD: Parameter = {
   handgeld: "staffel",
   apron: "oly",
   poolErloes: 0,
+  schattenBremse: "neu",
   poolAbfindung: ABFINDUNG_FAKTOR,
   vertragsendeErloes: "null",
   alter: true,
@@ -1206,7 +1214,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     {
       const unserBestes6 = Math.max(...klubs.filter((c) => c.oly).map((c) => summe(top6(c), (q) => q.mw)));
       for (const c of klubs) {
-        if (c.oly) continue;
+        if (c.oly || P.schattenBremse === "neu") continue;
         const kappe = TOP6_KAPPE[c.kont as "AUR" | "SOL" | "BRU" | "VES"] * unserBestes6 * (c.stufe === 1 ? 1 : KAPPE_LIGA2) * (0.7 + (0.3 * c.ruf) / 100);
         while (c.kader.length > KADER_MIN_UEBERSTAERKE && summe(top6(c), (q) => q.mw) > UEBERSTAERKE * kappe) poolVerkauf(top6(c)[0]!, "rueck");
       }
