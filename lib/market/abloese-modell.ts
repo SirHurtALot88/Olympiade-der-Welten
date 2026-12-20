@@ -25,6 +25,7 @@
  * NUR ANZEIGE: kein Kauf, Verkauf, Vertragsende und keine KI liest diese Zahl (der Stempelwert „scharf“ ist eine spätere Scheibe).
  * Gerechnet und gezeigt wird weiter nur unter dem Oberschalter `verhandlungNeuFuer` (alt = kein Effekt).
  */
+import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import { endSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
@@ -220,7 +221,7 @@ export function abloeseFuer(
  * Wie `abloeseFuer`, dazu die Marktwert-Stufe des Spielers (1 bis 9, `null` ohne Rangfeld). KB1a (Käufer-Bewertung) braucht die Stufe für den
  * Gebotsdeckel (Konzept 8c); die Anzeige liest weiter nur `abloeseFuer`.
  */
-export function abloeseFuerMitStufe(
+export function abloeseFuerMitStufe( // @stellschraube transfer.preise
   gameState: GameState,
   player: Player,
   rosterEntry: RosterEntry,
@@ -251,7 +252,10 @@ export function abloeseFuerMitStufe(
  * (`playerOpt`) und Maximum aus `deriveRosterTargets`. 0 für die besten 6 und alle innerhalb des Wunschkaders; gerechnet aus dem Kader, nie gewürfelt.
  */
 export function abgabedruckImKader(gameState: GameState, player: Player, rosterEntry: RosterEntry): number {
-  const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === rosterEntry.teamId);
+  // ENTWICKLUNGSPLAETZE (20.12.): Entwicklungsspieler stehen ausserhalb des Wunschkaders, kein Abgabedruck, und sie zaehlen nicht mit.
+  const entwicklung = new Set(entwicklungsKaderVon(gameState, rosterEntry.teamId).belegtIds);
+  if (entwicklung.has(player.id)) return 0;
+  const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === rosterEntry.teamId && !entwicklung.has(eintrag.playerId));
   if (kader.length === 0) return 0;
   const spielerNachId = new Map(gameState.players.map((p) => [p.id, p] as const));
   const zeilen = kader.map((eintrag) => {

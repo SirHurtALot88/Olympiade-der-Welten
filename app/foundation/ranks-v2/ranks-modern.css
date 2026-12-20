@@ -48,6 +48,11 @@
 .rk-sp { flex: 1; }
 .rk-hin { font-size: 0.84em; color: var(--bc-stumm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rk-bereich { color: var(--bc-leise); font-weight: 600; white-space: nowrap; }
+.rk-liga-wahl { display: inline-flex; align-items: center; min-width: 0; align-self: center; }
+.rk-liga-wahl .bc-seg button { font-size: 17px; padding: 6px 18px; }
+.rk-chip { height: 1.9em; padding: 0 0.8em; font-weight: 600; font-size: 0.88em; color: var(--bc-leise); border: 1px solid var(--bc-linie-2); border-radius: 7px; background: none; cursor: pointer; font-family: inherit; white-space: nowrap; }
+.rk-chip:hover { background: var(--bc-flaeche-2); color: var(--bc-tinte); }
+.rk-chip[aria-pressed="true"] { background: var(--bc-creme); color: #17120a; }
 .rk-seg { display: inline-flex; border: 1px solid var(--bc-linie-2); border-radius: 7px; overflow: hidden; flex: none; }
 .rk-seg button { text-align: center; height: 1.9em; padding: 0 0.7em; font-weight: 600; font-size: 0.88em; color: var(--bc-leise); border-right: 1px solid var(--bc-linie); white-space: nowrap; background: none; border-top: 0; border-bottom: 0; border-left: 0; cursor: pointer; font-family: inherit; }
 .rk-seg button:last-child { border-right: 0; }
@@ -85,6 +90,8 @@
 .rk-tz .rg small { display: block; font-size: 0.62em; font-weight: 500; color: var(--bc-stumm); line-height: 1; }
 .rk-tz .z { font-weight: 600; font-size: 1.05em; }
 .rk-team { display: flex; align-items: center; gap: 0.5em; min-width: 0; }
+.rk-team .wp { position: relative; display: block; width: 1.6em; height: 1.6em; flex: none; }
+.rk-team .wp img, .rk-team .wp .ph { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rk-team img, .rk-team .ph { width: 1.6em; height: 1.6em; border-radius: 0.3em; object-fit: cover; flex: none; border: 1px solid var(--bc-linie); }
 .rk-team .ph { display: grid; place-items: center; font-size: 0.6em; color: var(--bc-leise); background: var(--bc-flaeche-3); }
 .rk-team b { font-weight: 600; min-width: 0; line-height: 1.05; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }

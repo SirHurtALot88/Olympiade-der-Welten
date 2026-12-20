@@ -63920,7 +63920,7 @@
     const g=R.gruppen.find(q=>q.includes(ak)); if(!g||g.length<2)return null;
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     for(const o of g){ const q=zfIsoLaeuferZiel(o); x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
-    const T=ZF_ISO_STUFEN.mittel, passt=(x1-x0)*T<W*0.55&&(y1-y0)*T<H*0.3;
+    const T=ZF_ISO_STUFEN.mittel, passt=(x1-x0)*T<W*0.7&&(y1-y0)*T<H*0.34;   // Sichtung Runde 3 (Z5, 20.12.): bisher 0,55/0,3, danach fast immer "weit" (Figuren unter 50 px); die Gruppe darf bis 70 % der Bildbreite einnehmen und bleibt auf "mittel" (nur Kamera)
     return {x:0.5*(x0+x1),y:0.5*(y0+y1),stufe:passt?"mittel":"weit",n:g.length};
   }
   // Bild: kleines Etikett ueber dem Kopf (ABLOESUNG blau beim Ausscherenden, FUEHRT weiss beim Vordersten des Hauptfelds); sonst nichts
@@ -93325,12 +93325,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // dieses Taktes -- man sieht, wen er sich ausgesucht hat (Fokusfeuer: mehrere Linien auf denselben Gegner). Reine Zeichnung.
   function zeichneTdmZiele(){
     ctx.save(); ctx.setLineDash([5,7]); ctx.lineWidth=1.6;
+    // T4 (20.12., Sichtung Runde 3): zwoelf Striche kreuzten die halbe Buehne. Im Respawn-Gefecht stark nur fuer Akteur und Ziel der gezeigten Aktion (und die Figur der freien Kamera);
+    // alle anderen nur schwach und nur, wenn der Gegner wirklich in Reichweite steht (kein langer Strich quer ueber die Buehne).
+    const aktion=(tdmReplay&&tdmReplay.respawn&&typeof tdmRegieAktionFiguren==="function")?tdmRegieAktionFiguren():null;
     for(const u of U){
       if(u.down||!u.tgt||u.tgt.down)continue;
-      ctx.globalAlpha=0.32; ctx.strokeStyle=kampfSeitenFarbe(u.side);
+      let leise=false;
+      if(aktion){ const iu=U.indexOf(u), it=U.indexOf(u.tgt); if(!(aktion.has(iu)||aktion.has(it))){ if(Math.hypot(u.x-u.tgt.x,u.y-u.tgt.y)>(u.reach||78)+30)continue; leise=true; } }
+      ctx.globalAlpha=leise?0.16:(aktion?0.55:0.32); ctx.strokeStyle=kampfSeitenFarbe(u.side);
       // P8a: Fernkaempfer, Magier und Heiler zeigen ihre Schusslinie durchgezogen und heller (der Schuss selbst: zeichneTdmKoerper()).
       const fernZiel=tdmReplay&&tdmReplay.respawn&&tdmKoerperFern(tdmKoerperRolle(U.indexOf(u)));
-      if(fernZiel){ ctx.setLineDash([]); ctx.globalAlpha=0.5; ctx.lineWidth=2.2; } else { ctx.setLineDash([5,7]); ctx.lineWidth=1.6; }
+      if(fernZiel){ ctx.setLineDash([]); ctx.globalAlpha=leise?0.16:0.5; ctx.lineWidth=2.2; } else { ctx.setLineDash([5,7]); ctx.lineWidth=1.6; }
       const z0=kernAktuell?kernKoerper(kernAktuell,u.x,u.y):[u.x,u.y-4], z1=kernAktuell?kernKoerper(kernAktuell,u.tgt.x,u.tgt.y):[u.tgt.x,u.tgt.y-4]; // Raute (61-00) oder alte Draufsicht
       ctx.beginPath(); ctx.moveTo(z0[0],z0[1]); ctx.lineTo(z1[0],z1[1]); ctx.stroke();
     }
@@ -93807,6 +93812,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   let regieZ=null, regieR=null, regieIdx=-1, regieEv=[], regieKam=null, regieUhr=0, regieUhrLetzte=null, regieFrei=null, regieFreiSprung=false, regieEnde=null;
   let regieKamAus=false;             // QA-Schalter (window.__arena.regieKamera(false)): feste Totale
   let regieKrAbgeleitet=null, regieKrFenster=null, regieFensterRect=null, regieVerdrahtet=false, regieAnfang=[0,0];
+  // T4 (20.12.): wer gehoert zur Aktion, die die Regie gerade zeigt (Akteur und Ziel des Ereignisses) bzw. wem die freie Kamera folgt? Nur Anzeige, liest regieZ/regieEv/regieFrei.
+  function tdmRegieAktionFiguren(){
+    const m=new Set();
+    if(regieFrei&&regieFrei.figur!=null)m.add(regieFrei.figur);
+    const id=regieZ&&regieZ.aktuell?regieZ.aktuell.ereignisId:null;
+    if(id!=null){ const ev=regieEv.find(x=>x.id===id); if(ev&&ev.ort&&ev.ort.figuren)for(const i of ev.ort.figuren)m.add(i); }
+    return m;
+  }
   function tdmRegieAktiv(){ return !regieKamAus&&disc==="tdm"&&tdmReplayAktiv()&&arenaKernAktiv(); }
 
   // Kamera mit Zoom und neuem Mittelpunkt aus der Totale ableiten. Ein dauerhaftes Objekt je Zweck (Hauptbild, kleines Fenster); der Boden wird nur neu gemalt, wenn sich der Ausschnitt aendert.
@@ -94515,7 +94528,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // sonst entfaellt er. Eine neue Aktion verdraengt Status-Texte an ihrer Stelle (lieber ein Statustext weniger als ein Aktionswort unlesbar). Bereits gesetzte Texte behalten ihre Zeile (kein Springen).
   let TDM_TEXTBLASEN_EXPLIZIT=null;
   const tdmTextblasenAktiv=()=>TDM_TEXTBLASEN_EXPLIZIT!=="alt";
-  const TDM_TB=Object.freeze({max:Object.freeze({aktion:3,status:2,zahl:8}), zahlKleinAb:5, dyMax:Object.freeze({aktion:115,zahl:90,status:50}), oben:6, sicht:0.2, fusionLeben:0.35, fusionX:16, fusionY:24});
+  const TDM_TB=Object.freeze({max:Object.freeze({aktion:3,status:2,zahl:8}), zahlKleinAb:5, dyMax:Object.freeze({aktion:115,zahl:90,status:50}), oben:6, sicht:0.2, fusionLeben:0.35, fusionX:16, fusionY:24, plakettePolster:6, deckendBis:0.3});
   const TDM_TB_TXT=Object.freeze({
     "Abgefangen!":["aktion",1], "Schubser!":["aktion",1], "Spawn-Camping!":["aktion",1], "Von hinten!":["aktion",1],
     "Pappwand bricht!":["aktion",2], "taumelt":["aktion",2], "letzter Atem":["aktion",2],
@@ -94568,14 +94581,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const rang={aktion:0,zahl:1,status:2};
     const legen=()=>{
       const es=[];
-      for(const f of fl){ const I=tdmTbInfo.get(f); if(!I||I.weg)continue; I.schrift=tdmTbSchrift(f,I); I.h=parseInt(I.schrift.split(" ")[1],10); const g=geom(f,I); I.fx=g.x; I.fyB=g.fy; I.hb=g.hb; es.push({f,I}); }
+      for(const f of fl){ const I=tdmTbInfo.get(f); if(!I||I.weg)continue; I.schrift=tdmTbSchrift(f,I); I.h=parseInt(I.schrift.split(" ")[1],10); const g=geom(f,I); I.fx=g.x; I.fyB=g.fy; I.hb=g.hb+(I.k==="aktion"?TDM_TB.plakettePolster:0); es.push({f,I}); }
       es.sort((a,b)=>(b.I.platziert-a.I.platziert)||(a.I.platziert&&b.I.platziert?a.I.nr-b.I.nr:(rang[a.I.k]-rang[b.I.k]||a.I.p-b.I.p||a.I.nr-b.I.nr)));
       const belegt=[];
-      const kasten=(I,dy)=>{ const yc=I.fyB-dy; return {x0:I.fx-I.hb,x1:I.fx+I.hb,y0:yc-I.h*0.85-1,y1:yc+I.h*0.25+1,I}; };
+      const kasten=(I,dy)=>{ const yc=I.fyB-dy, pv=I.k==="aktion"?TDM_TB.plakettePolster-2:0; return {x0:I.fx-I.hb,x1:I.fx+I.hb,y0:yc-I.h*0.85-1-pv,y1:yc+I.h*0.25+1+pv,I}; };
       const schneidet=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
       for(const {f,I} of es){
-        const step=I.h+4, aktion=I.k==="aktion";
-        if(!I.platziert&&I.fyB-I.h*0.85<TDM_TB.oben)I.dy=(I.fyB-I.h*0.85)-TDM_TB.oben;   // beim ersten Setzen nie ueber den oberen Bildrand hinaus (dann nach unten)
+        const aktion=I.k==="aktion", step=I.h+4+(aktion?2*(TDM_TB.plakettePolster-2):0);
+        if(!I.platziert&&I.fyB-I.h*0.85-(aktion?TDM_TB.plakettePolster:0)<TDM_TB.oben)I.dy=(I.fyB-I.h*0.85-(aktion?TDM_TB.plakettePolster:0))-TDM_TB.oben;   // beim ersten Setzen nie ueber den oberen Bildrand hinaus (dann nach unten)
         let dy=I.dy, kb=kasten(I,dy), ok=false;
         for(;dy<=TDM_TB.dyMax[I.k];dy+=step){
           kb=kasten(I,dy);
@@ -94608,13 +94621,31 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tdmTbLetzteHind=hind;
     tdmTbPlan(floats,geom,hind);
   }
+  // EINBLENDUNGEN LESBAR (20.12.): Aktionswoerter (Abgefangen!, Pappwand bricht!, Schubser! ...) stehen auf einer dunklen Plakette mit hellem Rand in der Farbe des Worts; sie bleiben bis kurz vor Schluss voll deckend
+  // (vorher blendete schon das erste Leben aus und das rote Wort ging im Boden unter). Wurde der Text zeilenweise nach oben versetzt, haelt ein Stiel mit Punkt ihn an seiner Figur (Akteur bleibt erkennbar).
+  const tdmTbRunde=(cx,x,y,w,h,r)=>{ cx.beginPath(); if(cx.roundRect)cx.roundRect(x,y,w,h,r); else cx.rect(x,y,w,h); };
   function tdmTbZeichne(cx,f,I){
-    cx.globalAlpha=Math.max(0,f.life);
+    const aktion=I.k==="aktion"&&!I.stat&&!f.ansage;
+    const farbe=f.ansage?FOKUS_FARBE:f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):I.stat?"#cfe9cf":css("--ink");
+    cx.globalAlpha=Math.max(0,Math.min(1,f.life/(aktion?TDM_TB.deckendBis:1)));
     cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif";
-    if(I.rand||f.ansage){ cx.lineWidth=f.ansage?4:3; cx.strokeStyle="rgba(8,10,14,.85)"; cx.lineJoin="round"; cx.strokeText(I.txt,I.fx,I.fy); }
-    cx.fillStyle=f.ansage?FOKUS_FARBE:f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):I.stat?"#cfe9cf":css("--ink");
-    cx.fillText(I.txt,I.fx,I.fy); cx.globalAlpha=1;
-    if(f.life>0.15)schwebeBoxenAnzeige.push({x:I.fx,y:I.fy,hb:I.hb});
+    if(aktion){
+      const heller=f.crit?"#ff8a7a":farbe, pv=TDM_TB.plakettePolster, w=I.hb*2, x0=I.fx-I.hb, y0=I.fy-I.h*0.85-pv+2, hh=I.h*1.1+2*pv-4;
+      // Stiel zur Figur, wenn der Text nach oben versetzt wurde
+      if(I.dy>I.h*0.6){
+        cx.strokeStyle="rgba(10,12,18,.9)"; cx.lineWidth=4; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(I.fx,I.fyB+6); cx.stroke();
+        cx.strokeStyle=heller; cx.lineWidth=1.5; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(I.fx,I.fyB+6); cx.stroke();
+        cx.fillStyle=heller; cx.beginPath(); cx.arc(I.fx,I.fyB+6,2.6,0,Math.PI*2); cx.fill();
+      }
+      tdmTbRunde(cx,x0,y0,w,hh,6); cx.fillStyle="rgba(10,12,18,.88)"; cx.fill();
+      cx.lineWidth=1.5; cx.strokeStyle=heller; cx.stroke();
+      cx.fillStyle=heller; cx.fillText(I.txt,I.fx,I.fy);
+    } else {
+      if(I.rand||f.ansage){ cx.lineWidth=f.ansage?4:3; cx.strokeStyle="rgba(8,10,14,.85)"; cx.lineJoin="round"; cx.strokeText(I.txt,I.fx,I.fy); }
+      cx.fillStyle=farbe; cx.fillText(I.txt,I.fx,I.fy);
+    }
+    cx.globalAlpha=1;
+    if(f.life>0.15)schwebeBoxenAnzeige.push({x:I.fx,y:aktion?I.fy-3:I.fy,hb:I.hb});   // Plakette ist groesser als der Text: andere Einblender weichen ihr mit aus
   }
   // Lesesonde (nur Anzeige, ohne Leinwand): ordnet erfundene Schwebetexte {x,fy,txt,life,crit,status,heil} und gibt je Text zurueck, ob und wo er steht; `hind` = Rechtecke.
   function tdmTextblasenProbe(liste,hind){

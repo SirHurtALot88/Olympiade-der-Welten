@@ -132,16 +132,16 @@
 .scm-wz .in small { grid-column: 1 / -1; color: var(--bc-stumm); font-size: 0.75em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scm-wz .in b { font-size: 1.05em; }
 .scm .bal { position: relative; display: block; height: 0.5em; border-radius: 0.3em; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-.scm .bal i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bc-gast); border-radius: 0.3em; }
+.scm .bal i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bc-leise); border-radius: 0.3em; }
 .scm .bal i.g { background: var(--bc-gut); }
-.scm .bal i.b { background: var(--bc-gast); }
+.scm .bal i.b { background: var(--bc-leise); }
 .scm-wz .z { text-align: right; font-weight: 700; color: var(--bc-creme); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Sichtprüfung 07.12.: lange Sternezeilen („POW ★★★ · SPE ★★★ …“) in der Warteschlange umbrechen statt mit „…“ zu enden. */
 .scm-wz .z { white-space: normal; overflow-wrap: anywhere; line-height: 1.08; font-size: 0.86em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .scm-wz .z small { font-size: 0.72em; color: var(--bc-stumm); font-weight: 600; }
 .scm-st5 { display: inline-flex; gap: 2px; }
 .scm-st5 i { width: 0.55em; height: 1.1em; border-radius: 1px; background: rgba(255, 255, 255, 0.12); transform: skewX(-12deg); }
-.scm-st5 i.a { background: var(--bc-gold); }
+.scm-st5 i.a { background: var(--bc-leise); }
 .scm-ring { position: relative; width: 2.8em; height: 2.8em; display: inline-grid; place-items: center; flex: none; }
 .scm-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .scm-ring b { font-size: 0.95em; font-weight: 700; position: relative; }
@@ -163,7 +163,6 @@
 .scm .spn em { font-style: normal; font-weight: 700; font-size: 0.9em; }
 .scm .spn b { text-align: right; font-size: 1.1em; }
 .scm .bahn { position: relative; height: 0.7em; border-radius: 0.35em; background: rgba(255, 255, 255, 0.07); }
-.scm .bahn i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0.35em; background: currentColor; opacity: 0.8; }
 .scm .bahn u { position: absolute; top: -0.25em; bottom: -0.25em; width: 2px; background: var(--bc-heim); text-decoration: none; }
 .scm-zwei { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.2em; flex: none; }
 .scm-dz { display: grid; grid-template-columns: repeat(auto-fill, minmax(11em, 1fr)); gap: 0.4em; }

@@ -60,6 +60,7 @@ import { arenaFormatByDisciplineId, climbingFormatFuer } from "@/lib/resolve/cli
 import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
 import { formRegelFuer } from "@/lib/resolve/form-regel";
 import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
+import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { spielerBeziehungenRegelFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { juryRegelFuer } from "@/lib/resolve/jury-regel";
@@ -131,6 +132,7 @@ import { marktPreisGleichFuer } from "@/lib/resolve/markt-preis-gleich";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
+import { schattenWertungFuer } from "@/lib/resolve/schatten-wertung";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
 import { schattenHandschriftFuer } from "@/lib/resolve/schatten-handschrift";
 import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
@@ -147,6 +149,7 @@ import { gehaltsMarktFuer } from "@/lib/resolve/gehalts-markt";
 import { gehaltskurveFuer } from "@/lib/resolve/gehaltskurve";
 import { forderungAufschlagFuer } from "@/lib/resolve/forderung-aufschlag";
 import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
+import { entwicklungsplaetzeFuer } from "@/lib/resolve/entwicklungsplaetze";
 import { verlaengerungLeistungFuer } from "@/lib/resolve/verlaengerung-leistung";
 import { transferWechselFuer } from "@/lib/resolve/transfer-wechsel";
 import { kiVormerkenFuer } from "@/lib/resolve/ki-vormerken";
@@ -275,6 +278,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
         .join(", ") || "–",
     },
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
+    z("weltBoerse", "weltBoerse", weltBoerseFuer(gs, md)),
     z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),
     z("arenaStart", "arenaStart", arenaStartFuer(gs, md)),
@@ -295,6 +299,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("abloeseBracket", "abloeseBracket", abloeseBracketFuer(gs, md)),
     z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
     z("schattenBremse", "schattenBremse", schattenBremseFuer(gs, md)),
+    z("schattenWertung", "schattenWertung", schattenWertungFuer(gs, md)),
     z("auslandsAngebote", "auslandsAngebote", auslandsAngeboteFuer(gs, md)),
     z("schattenHandschrift", "schattenHandschrift", schattenHandschriftFuer(gs, md)),
     z("vorstandFensterTopf", "vorstandFensterTopf", vorstandFensterTopfFuer(gs, md)),
@@ -311,6 +316,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("gehaltsMarkt", "gehaltsMarkt", gehaltsMarktFuer(gs, md)),
     z("forderungAufschlag", "forderungAufschlag", forderungAufschlagFuer(gs, md)),
     z("entfaltungEinsatz", "entfaltungEinsatz", entfaltungEinsatzFuer(gs, md)),
+    z("entwicklungsplaetze", "entwicklungsplaetze", entwicklungsplaetzeFuer(gs, md)),
     z("verlaengerungLeistung", "verlaengerungLeistung", verlaengerungLeistungFuer(gs, md)),
     z("transferWechsel", "transferWechsel", transferWechselFuer(gs, md)),
     z("transferImmer", "transferImmer", transferImmerFuer(gs, md)),

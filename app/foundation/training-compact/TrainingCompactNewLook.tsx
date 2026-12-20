@@ -47,6 +47,7 @@ import {
   getDevelopmentTone,
   type TrainingClassGainEstimate,
 } from "@/app/foundation/training-facilities-v2/training-view-shared";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 /**
  * "Neuer Look" Training — Steuer-Tabelle (Paket T5) + Klassen-Stat-Vorschau (Paket T6).
@@ -643,8 +644,8 @@ function NlTrainingPlayerCard({
               className={`nl-training-chip is-trait${row.modifiers.traitModifierPct >= 0 ? " is-positive" : " is-negative"}`}
               title={
                 row.traitBoosts
-                  .map((entry) => `${entry.trait} ${entry.pct >= 0 ? "+" : ""}${formatNlNumber(entry.pct, 1)}%`)
-                  .join(" · ") || "Trait Training Boost"
+                  .map((entry) => `${traitAnzeige(entry.trait)} ${entry.pct >= 0 ? "+" : ""}${formatNlNumber(entry.pct, 1)}%`)
+                  .join(" · ") || "Wesenszug-Trainingsbonus"
               }
             >
               <NlTrainingGlyph kind="trait" /> {formatSignedPercent(row.modifiers.traitModifierPct)}

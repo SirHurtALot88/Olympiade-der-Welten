@@ -55,6 +55,7 @@ import {
   upsertSeasonSnapshotRecord,
 } from "@/lib/season/season-snapshot-service";
 import { advanceSeasonEconomyFactorWindow, parseSalaryFactorPatternEnv } from "@/lib/season/season-economy-factors";
+import { weltBoerseUebergangAktiv } from "@/lib/resolve/welt-boerse";
 import { refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-service";
 import { buildCaptainRecordForPlayer } from "@/lib/morale/team-captain-service";
 import { advanceScoutIntelTick } from "@/lib/scouting/facility-scout-pipeline-service";
@@ -642,6 +643,8 @@ function buildNextSeasonGameState(
     // multi-season OLY_LONG_RUN_SALARY_FACTOR_PATTERN longer than the 5-season window stay in
     // effect for every season it covers, not just the first 5.
     patternFactors: parseSalaryFactorPatternEnv(),
+    // Stempel weltBoerse: Boersen-Wuerfel und unscharfer Ausblick ab diesem Saisonwechsel.
+    boerse: weltBoerseUebergangAktiv(),
   });
   const scheduleWarnings = [
     ...schedulePlan.warnings,

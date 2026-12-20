@@ -177,8 +177,8 @@ export function getTransfermarktScoutingVisibilityBuckets(
   if (disclosure.positiveTraitsVisible > 0) {
     scouted.push(
       disclosure.positiveTraitsVisible === 1
-        ? "1 positiver Trait sichtbar"
-        : `${disclosure.positiveTraitsVisible} positive Traits sichtbar`,
+        ? "1 positiver Wesenszug sichtbar"
+        : `${disclosure.positiveTraitsVisible} positive Wesenszüge sichtbar`,
     );
   }
   if (disclosure.negativeTraitsVisible) {
@@ -197,7 +197,7 @@ export function getTransfermarktScoutingVisibilityBuckets(
 
   const hidden: string[] = [];
   if (disclosure.positiveTraitsVisible < 2) {
-    hidden.push("weitere positive Traits");
+    hidden.push("weitere positive Wesenszüge");
   }
   if (!disclosure.negativeTraitsVisible) {
     hidden.push("negative Traits");

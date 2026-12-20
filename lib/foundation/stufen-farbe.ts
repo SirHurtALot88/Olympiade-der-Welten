@@ -132,6 +132,22 @@ export function ligaStufenSchwellenFuerMarkt(
   return baueStufenSchwellen(ligaPoolsAusSpielern(spieler, disziplinIds, []));
 }
 
+/**
+ * Sieben-Stufen-Grenzen je Spalte (POW/SPE/MEN/SOC und Disziplinen) aus einem Spielerpool, fuer `stufeFuer({ grenzen })`
+ * (Farbkonzept Abschnitt 8: Markt und Scouting auf der einen Stelle). Spalten ohne Spreizung oder mit weniger als 5 Werten fehlen: dann keine Farbe.
+ */
+export function ligaStufenGrenzen7FuerMarkt(
+  spieler: ReadonlyArray<Pick<Player, "coreStats" | "disciplineRatings" | "attributeSheetStats">>,
+  disziplinIds: readonly string[],
+): Readonly<Record<string, readonly number[]>> {
+  const aus: Record<string, readonly number[]> = {};
+  for (const [spalte, pool] of Object.entries(ligaPoolsAusSpielern(spieler, disziplinIds, []))) {
+    const g = stufe7GrenzenAusFeld(pool);
+    if (g) aus[spalte] = g;
+  }
+  return aus;
+}
+
 /** Klasse fuer einen Nebel-Wert der Markt-Sicht (`SichtWert`): Untergrenze `von`, exakt ist `von === bis`. */
 export function stufenKlasseFuerSichtWert(
   wert: { von: number | null } | null | undefined,
@@ -168,6 +184,13 @@ export const STUFE7_ANTEILE: readonly number[] = [0.1, 0.2, 0.3, 0.7, 0.8, 0.9];
 
 /** Feste Untergrenzen der Stufen 1 bis 6 fuer Attribute 0 bis 100 (Chris, 16.12. 80/60/45/30, Halbstufen 70 und 38 neu). */
 export const ATTRIBUT_GRENZEN_7: readonly number[] = [80, 70, 60, 45, 38, 30];
+
+/**
+ * Belastung (Training, 0 bis 100, weniger ist besser) auf der Skala „Fest“: negierte Untergrenzen der Stufen 1 bis 6 fuer `wenigerIstBesser`.
+ * Bis 12 Spitze, bis 25 sehr stark (kein Verletzungsrisiko), bis 37 stark, bis 50 Mittelfeld, bis 65 schwaecher, bis 80 schwach, darueber sehr schwach (am Limit).
+ * Aufruf: `stufeFuer({ wert: fatigue, skala: "fest", grenzen: BELASTUNG_GRENZEN_7, wenigerIstBesser: true })`.
+ */
+export const BELASTUNG_GRENZEN_7: readonly number[] = [-12, -25, -37, -50, -65, -80];
 
 /** Die drei Skalen: `absolut` = alle Spieler im Spiel, `liga` = beste sechs je Kader der eigenen Liga bzw. die Teams der Liga, `fest` = feste Grenzen. */
 export type StufenSkala = "absolut" | "liga" | "fest";

@@ -108,6 +108,7 @@ import { stempleGeldKreislauf } from "@/lib/resolve/geld-kreislauf";
 import { stempleAbloeseBracket } from "@/lib/resolve/abloese-bracket";
 import { stempleSchattenWelt } from "@/lib/resolve/schatten-welt";
 import { stempleSchattenBremse } from "@/lib/resolve/schatten-bremse";
+import { stempleSchattenWertung } from "@/lib/resolve/schatten-wertung";
 import { stempleAuslandsAngebote } from "@/lib/resolve/auslands-angebote";
 import { stempleSchattenHandschrift } from "@/lib/resolve/schatten-handschrift";
 import { stempleAuslandsPreis } from "@/lib/resolve/auslands-preis";
@@ -118,6 +119,7 @@ import { stempleGehaltsMarkt } from "@/lib/resolve/gehalts-markt";
 import { stempleGehaltskurve } from "@/lib/resolve/gehaltskurve";
 import { stempleForderungAufschlag } from "@/lib/resolve/forderung-aufschlag";
 import { stempleEntfaltungEinsatz } from "@/lib/resolve/entfaltung-einsatz";
+import { stempleEntwicklungsplaetze } from "@/lib/resolve/entwicklungsplaetze";
 import { stempleVerlaengerungLeistung } from "@/lib/resolve/verlaengerung-leistung";
 import { stempleTransferWechsel } from "@/lib/resolve/transfer-wechsel";
 import { stempleKiVormerken } from "@/lib/resolve/ki-vormerken";
@@ -127,6 +129,7 @@ import { stempleKiDraftStory } from "@/lib/resolve/ki-draft-story";
 import { stempleKiDraftLore } from "@/lib/resolve/ki-draft-lore";
 import { stempleKiLoreMarkt } from "@/lib/resolve/ki-lore-markt";
 import { stempleKiDraftTabelle } from "@/lib/resolve/ki-draft-tabelle";
+import { stempleWeltBoerse, weltBoerseUebergangAktiv } from "@/lib/resolve/welt-boerse";
 import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
 import { stempleVorstandGespraechRegel } from "@/lib/resolve/vorstand-gespraech-regel";
 import { stempleVorstandVerhandlung } from "@/lib/resolve/vorstand-verhandlung";
@@ -383,7 +386,8 @@ function pruefeKonjunkturReihe(input: {
 
   const sortiert = fuerDieseSaison.slice().sort((links, rechts) => links.horizonIndex - rechts.horizonIndex);
   const storedFactors = sortiert.map((eintrag) => eintrag.factor);
-  const seed = getSeasonEconomyFactorWindow({ saveId: input.saveId, seasonId: input.seasonId });
+  // Stempel weltBoerse: ein gespeichertes Fenster mit Prognose-Horizonten ist ein Boersen-Fenster und wird gegen den Boersen-Seed geprueft.
+  const seed = getSeasonEconomyFactorWindow({ saveId: input.saveId, seasonId: input.seasonId, boerse: input.gespeichert.some((eintrag) => eintrag.source === "prognose") });
   const seededFactors = seed.map((eintrag) => eintrag.factor);
 
   const strukturHeil =
@@ -407,12 +411,15 @@ export function createPersistedSaveRecordForTest(gameState: GameState, saveId: s
 }
 
 function withSeededSeasonEconomyFactors(gameState: GameState, saveId: string): GameState {
+  const vorhanden = gameState.seasonState.seasonEconomyFactors ?? [];
+  // Stempel weltBoerse: ein Boersen-Fenster (Prognose-Horizonte) bleibt eines; ein neues Spiel ohne Fenster bekommt es nach dem Schalter.
+  const boerse = vorhanden.length > 0 ? vorhanden.some((eintrag) => eintrag.source === "prognose") : weltBoerseUebergangAktiv();
   const window = getSeasonEconomyFactorWindow({
     saveId,
     seasonId: gameState.season.id,
     seasonState: gameState.seasonState,
+    boerse,
   });
-  const vorhanden = gameState.seasonState.seasonEconomyFactors ?? [];
 
   const befund = pruefeKonjunkturReihe({ saveId, seasonId: gameState.season.id, gespeichert: vorhanden });
   if (befund) {
@@ -1606,7 +1613,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
-  const baselineResult = ensurePlayerBaselines(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaStart(stempleAuslandsAngebote(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleAufstiegPlayoff(stempleGeldKreislauf(stempleEntfaltungEinsatz(stempleKiLoreMarkt(gameStateWithoutBaseline))))))))))))))))))))))))))))))))))))))))))), {
+  const baselineResult = ensurePlayerBaselines(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaStart(stempleAuslandsAngebote(stempleSchattenWertung(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleAufstiegPlayoff(stempleGeldKreislauf(stempleEntwicklungsplaetze(stempleEntfaltungEinsatz(stempleKiLoreMarkt(stempleWeltBoerse(gameStateWithoutBaseline)))))))))))))))))))))))))))))))))))))))))))))), {
     sourcePlayers: loadBaselineSourcePlayers(),
     createdAt: row.created_at,
   });

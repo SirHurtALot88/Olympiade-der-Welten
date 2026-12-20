@@ -50,7 +50,7 @@ describe("Kontoauszug-Texte (O39)", () => {
   });
 
   it("übrige Zeilenarten ohne rohe Schlüssel", () => {
-    expect(gebaeudeName("recovery_center")).toBe("Recovery Center");
+    expect(gebaeudeName("recovery_center")).toBe("Reha-Zentrum");
     expect(gebaeudeName("unbekannt_haus")).toBe("Unbekannt haus");
     expect(apronText("levy")).toBe("Apron-Abgabe");
     expect(notfallKasseText("preseason_roster_repair_cash_floor")).toBe("Notfall-Kasse (Kader-Auffüllung)");

@@ -187,7 +187,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
           .filter((p) => p.counted && p.key !== "transfers" && Math.abs(p.amount) > 0.004)
           .map((p) => ({ key: p.key, label: p.label, betrag: r2(p.amount) })),
         ...(Math.abs(jeSpieltagGebucht) > 0.004
-          ? [{ key: "spieltag_gebucht", label: "Schon je Spieltag gebucht", betrag: r2(-jeSpieltagGebucht) }]
+          ? [{ key: "spieltag_gebucht", label: "Abzüglich: schon je Spieltag gebucht", betrag: r2(-jeSpieltagGebucht) }]
           : []),
         ...(Math.abs(kreditTilgung) > 0.004 ? [{ key: "kredittilgung", label: "Kredittilgung (Bilanz, nicht GuV)", betrag: r2(-kreditTilgung) }] : []),
         ...(vormerkKauf > 0.004 ? [{ key: "vormerk_kauf", label: "Vorgemerkte Käufe (reserviert)", betrag: r2(-vormerkKauf) }] : []),

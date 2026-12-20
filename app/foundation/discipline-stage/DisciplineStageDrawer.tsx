@@ -39,6 +39,7 @@ import { getPlayerStarTier } from "@/lib/foundation/player-star-tier";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { getTeamColor, teamHasSecondary, floorTeamAccent } from "@/lib/foundation/team-colors";
 import { fmt1 } from "./stage-format";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 export type DisciplineStageDrawerTarget =
   | { kind: "player"; playerId: string }
@@ -609,13 +610,13 @@ function PlayerBody({
 
       {/* Traits */}
       {hasTraits ? (
-        <Section title="Wichtigste Traits">
+        <Section title="Wichtigste Wesenszüge">
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {topPositive.map((t) => (
-              <TraitChip key={`pos-${t}`} text={t} tone="good" />
+              <TraitChip key={`pos-${t}`} text={traitAnzeige(t)} tone="good" />
             ))}
             {topNegative.map((t) => (
-              <TraitChip key={`neg-${t}`} text={t} tone="risk" />
+              <TraitChip key={`neg-${t}`} text={traitAnzeige(t)} tone="risk" />
             ))}
           </div>
         </Section>
@@ -873,7 +874,7 @@ function DisciplinePortraitCard({
               <span style={{ color: "var(--nl-mut-2)", fontWeight: 700 }}>Basis {fmt1(liveResult.base)}</span>
               {liveResult.mods.map((m, i) => (
                 <span key={i} style={{ fontWeight: 700, color: m.sign > 0 ? "var(--nl-good)" : "var(--nl-risk)" }}>
-                  {m.sign > 0 ? "+" : "−"}{fmt1(m.amt)} {m.k}
+                  {m.sign > 0 ? "+" : "−"}{fmt1(m.amt)} {traitAnzeige(m.k)}
                 </span>
               ))}
             </div>
@@ -1113,7 +1114,7 @@ function TeamBody({
                   border: "1px solid color-mix(in srgb, var(--accent2, var(--nl-accent)) 45%, var(--nl-line))",
                 }}
               >
-                {m}
+                {traitAnzeige(m)}
               </span>
             ))}
           </div>

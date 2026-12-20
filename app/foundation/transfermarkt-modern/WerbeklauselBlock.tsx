@@ -11,6 +11,7 @@ import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
 import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
 
 import { betragC, de, jeSpieltag } from "./tm-format";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 export type WerbeklauselBlockProps = {
   /** `player.gender` für „an ihn/an sie“. */
@@ -63,7 +64,7 @@ export default function WerbeklauselBlock({ geschlecht, zeilen, gewaehlt, vonKi,
             >
               <span className="wk-n">
                 <b>{z.name}</b>
-                <small>{nein ? `${ablehnungTrait ?? "Trait"} lehnt ab` : z.klausel === 1 && loyal ? "+10 Punkte, kein Aufschlag (Loyal)" : UNTER[String(z.klausel)]}</small>
+                <small>{nein ? `${ablehnungTrait ? traitAnzeige(ablehnungTrait) : "Wesenszug"} lehnt ab` : z.klausel === 1 && loyal ? "+10 Punkte, kein Aufschlag (Treu)" : UNTER[String(z.klausel)]}</small>
               </span>
               {nein || !z.ergebnis ? (
                 <span className="wk-w wk-leer">—</span>

@@ -13,6 +13,7 @@ export {
   resolveLeagueMarketValueMap,
 } from "@/lib/player-formulas/league-market-value-snapshot";
 
+/** Die Marktwerte nach Rang, fuer die KOMMENDE Saison geschrieben (nur am Saisonende benutzt). Der Weltfaktor wirkt NICHT auf sie (Chris, 20.12.). */
 export function buildRankTableMarketValueMap(gameState: GameState): Map<string, number> {
   return resolveLeagueMarketValueMap(gameState);
 }
