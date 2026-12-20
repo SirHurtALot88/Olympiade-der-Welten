@@ -1,4 +1,5 @@
 import type { PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
+import { ATTRIBUT_KUERZEL } from "@/lib/ui/attribut-kuerzel";
 
 export const PLAYER_ATTRIBUTE_CHART_KEYS = [
   "power",
@@ -12,20 +13,20 @@ export const PLAYER_ATTRIBUTE_CHART_KEYS = [
 ] as const satisfies readonly PlayerGeneratorAttributeName[];
 
 export const PLAYER_ATTRIBUTE_CHART_LABELS: Record<(typeof PLAYER_ATTRIBUTE_CHART_KEYS)[number], string> = {
-  power: "STR",
-  health: "VIT",
-  stamina: "STA",
-  intelligence: "INT",
-  awareness: "AWA",
-  determination: "DET",
-  speed: "SPD",
-  dexterity: "DEX",
+  power: ATTRIBUT_KUERZEL.power,
+  health: ATTRIBUT_KUERZEL.health,
+  stamina: ATTRIBUT_KUERZEL.stamina,
+  intelligence: ATTRIBUT_KUERZEL.intelligence,
+  awareness: ATTRIBUT_KUERZEL.awareness,
+  determination: ATTRIBUT_KUERZEL.determination,
+  speed: ATTRIBUT_KUERZEL.speed,
+  dexterity: ATTRIBUT_KUERZEL.dexterity,
 };
 
 /**
  * Kurzform eines Attributnamens, wie sie die Trainingsansichten schreiben: das Chart-Kuerzel,
- * wo es eines gibt (`power` -> `STR`), sonst die ersten drei Buchstaben in Grossschrift
- * (`torment` -> `TOR`). Lag frueher als lokale Funktion im PlayerDetailDrawer; seit das
+ * wo es eines gibt (`power` -> `POW`), sonst die ersten drei Buchstaben in Grossschrift
+ * (`torment` -> `TRM`). Lag frueher als lokale Funktion im PlayerDetailDrawer; seit das
  * Saison-Spotlight dieselbe Beschriftung braucht, steht sie hier — zwei Ansichten, die
  * Attribute unterschiedlich abkuerzen, waeren ein Fehler mit Ansage.
  */

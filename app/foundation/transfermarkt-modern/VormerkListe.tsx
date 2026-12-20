@@ -91,8 +91,8 @@ export default function VormerkListe(props: {
         </div>
         <div className="vml-kopf">
           <div title="Aktuelle Kasse des Teams"><span>Kasse</span><b className="t">{betragC(daten?.kasse ?? null)}</b></div>
-          <div title="Preise vorgemerkter Käufe und Angebote an andere Teams zählen schon jetzt gegen das Budget. Gebucht wird erst bei der Ausführung im Fenster."><span>Reserviert für Käufe und Angebote</span><b className="t minus">{reserviert > 0 ? `−${betragC(reserviert).replace("−", "")}` : betragC(0)}</b></div>
-          <div title="Kasse minus Reservierung"><span>Frei</span><b className="t plus">{betragC(daten?.frei ?? null)}</b></div>
+          <div title="Preise vorgemerkter Käufe und Angebote an andere Teams zählen schon jetzt gegen das Budget. Gebucht wird erst bei der Ausführung im Fenster."><span>Reserviert für Käufe und Angebote</span><b className="t">{reserviert > 0 ? `−${betragC(reserviert).replace("−", "")}` : betragC(0)}</b></div>
+          <div title="Kasse minus Reservierung"><span>Frei</span><b className={`t${(daten?.frei ?? 0) < 0 ? " minus" : ""}`}>{betragC(daten?.frei ?? null)}</b></div>
         </div>
         {zeilen.length === 0 ? (
           <div className="hin" data-testid="tm-vormerkliste-leer" title="Kauf, Verkauf und Verlängerung gehen jederzeit: ist gerade kein Fenster offen, wird vorgemerkt und im nächsten Fenster (Saisonmitte, Saisonwechsel) ausgeführt, zum Preis von dann, ohne Abschlag.">

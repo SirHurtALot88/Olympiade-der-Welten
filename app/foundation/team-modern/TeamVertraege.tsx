@@ -362,7 +362,11 @@ export default function TeamVertraege({
                 <i style={{ width: `${budget.investition.gesamt > 0 ? Math.max(0, Math.min(100, (budget.investition.ausgegeben / budget.investition.gesamt) * 100)) : 0}%` }} />
               </div>
               <small className="tsv-bn">
-                {de(budget.investition.ausgegeben)} von {de(budget.investition.gesamt)} C ausgegeben. {budget.grund}
+                {de(budget.investition.ausgegeben)} von {de(budget.investition.gesamt)} C ausgegeben
+                {budget.investition.ausgegeben > budget.investition.gesamt + 0.05
+                  ? ` (${de(budget.investition.ausgegeben - budget.investition.gesamt)} C über dem Topf)`
+                  : ""}
+                . {budget.grund}
               </small>
               <div className="tsv-bz">
                 <span>Gehaltstopf je Saison</span>

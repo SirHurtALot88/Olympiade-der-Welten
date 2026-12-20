@@ -12,7 +12,9 @@
  * auf der Merkliste ist; sonst fallen sie still weg. Menschen-Eintraege werden nie angefasst. NEBEL: die Merkliste ist schon nach dem Wissen
  * des Teams gerechnet, hier kommt nichts dazu. Kasse: Preis muss in Kasse minus bereits Reserviertes passen (wie beim Menschen).
  */
+import { entwicklungsVormerkungGueltig, entwicklungsWuensche, freieJungeSpieler, KI_ENTWICKLUNG_PRUEFEN_MAX } from "@/lib/ai/ki-entwicklungsplaetze";
 import { kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
+import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
@@ -63,6 +65,8 @@ export function planeKiVormerkungen(
   const kiVorher = vorhanden.filter((eintrag) => eintrag.quelle === "ki");
 
   const kiTeams = gameState.teams.filter((team) => istKiTeam(gameState, team.teamId));
+  // Entwicklungsplaetze (20.12.): junge freie Spieler einmal je Lauf ordnen, nur wenn die Regel gilt.
+  const freieJunge = entwicklungsplaetzeAnzahl(gameState) > 0 ? freieJungeSpieler(gameState, besetzt) : [];
   for (const team of kiTeams) {
     const liste = kiMerklisteFuerTeam(gameState, team.teamId);
     const freieWunschziele = liste
@@ -72,7 +76,8 @@ export function planeKiVormerkungen(
     // Bestehende KI-Vormerkungen bleiben, solange sie noch Sinn haben (gleiche Saison, Spieler frei und noch Wunschziel).
     const eigene: KaufVormerkung[] = [];
     for (const eintrag of kiVorher.filter((zeile) => zeile.teamId === team.teamId)) {
-      if (eintrag.seasonId === seasonId && wunschIds.has(eintrag.playerId)) eigene.push(eintrag);
+      const entwicklungGilt = eintrag.zweck === "entwicklung" && entwicklungsVormerkungGueltig(gameState, eintrag.playerId, besetzt);
+      if (eintrag.seasonId === seasonId && (wunschIds.has(eintrag.playerId) || entwicklungGilt)) eigene.push(eintrag);
       else entfernt += 1;
     }
     const menschlicheDesTeams = new Set(behalten.filter((zeile) => zeile.teamId === team.teamId).map((zeile) => zeile.playerId));
@@ -105,6 +110,37 @@ export function planeKiVormerkungen(
       reserviert += vormerkung.reserviert ?? 0;
       neuHier += 1;
       neu += 1;
+    }
+    // Entwicklungsplatz: hoechstens eine offene Entwicklungs-Vormerkung je Team, Preisabfragen zaehlen mit.
+    if (freieJunge.length > 0 && !eigene.some((zeile) => zeile.zweck === "entwicklung") && neuHier < KI_VORMERKEN_NEU_JE_LAUF) {
+      const wuensche = entwicklungsWuensche(gameState, team.teamId, freieJunge, eigene.length + menschlicheDesTeams.size);
+      let entwPruefen = 0;
+      for (const playerId of wuensche) {
+        if (entwPruefen >= KI_ENTWICKLUNG_PRUEFEN_MAX || pruefen >= KI_VORMERKEN_PRUEFEN_MAX + KI_ENTWICKLUNG_PRUEFEN_MAX) break;
+        if (schonDa.has(playerId) || getSoldPlayerSeasonBan({ gameState, playerId })) continue;
+        entwPruefen += 1;
+        pruefen += 1;
+        geprueft += 1;
+        const preis = preisFuer(team.teamId, playerId);
+        if (!preis || !Number.isFinite(preis.preis) || preis.preis <= 0) continue;
+        if (preis.preis > preis.kasse - reserviert + 1e-9) continue;
+        const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
+        eigene.push({
+          id: `kaufvormerkung-${team.teamId}-${playerId}`,
+          teamId: team.teamId,
+          playerId,
+          seasonId,
+          vorgemerktAm: matchdayId,
+          marktwertDamals: spieler?.marketValue ?? null,
+          reserviert: Math.round(preis.preis * 100) / 100,
+          quelle: "ki",
+          zweck: "entwicklung",
+        });
+        schonDa.add(playerId);
+        reserviert += preis.preis;
+        neu += 1;
+        break;
+      }
     }
     behalten.push(...eigene);
   }

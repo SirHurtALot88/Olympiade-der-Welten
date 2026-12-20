@@ -95,7 +95,7 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
       <section className="bc sai" data-testid="season-briefing-page">
         <header className="sai-kopf">
           <div className="sai-kopf__text">
-            <span className="sai-eyebrow">Season-Einstieg</span>
+            <span className="sai-eyebrow">Saison-Einstieg</span>
             <h1 id="season-briefing-title" className="sai-titel">{p.saisonName}</h1>
             <p className="sai-lead">Lies die Saison-Vorschau durch und markiere sie danach als erledigt.</p>
           </div>

@@ -1030,6 +1030,8 @@ describe("Inbox — keine Rohdaten im Nachrichtentext", () => {
     const source = readFileSync(join(process.cwd(), "lib/foundation/game-inbox-service.ts"), "utf8");
     const staticTitles = ['"Board-Ziel verfehlt"', '"Board-Ziel gefährdet"'].filter((literal) => source.includes(literal));
     expect(staticTitles, "ein fester Board-Ziel-Titel macht mehrere Karten ununterscheidbar").toEqual([]);
-    expect(source).toContain("Board-Ziel verfehlt: ${objective.label}");
+    expect(source).toContain("${zielArt} verfehlt: ${objective.label}");
+    // Sponsor-Ziele heißen nicht „Board-Ziel“ (Sichtung 20.12.).
+    expect(source).toContain('objective.category === "sponsor" ? "Sponsor-Ziel" : "Board-Ziel"');
   });
 });
