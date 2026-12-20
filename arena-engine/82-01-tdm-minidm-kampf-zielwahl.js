@@ -261,7 +261,10 @@
   // Jetzt eine Staffel von vorn nach hinten: Nahkampf (Front) - Fernkampf/Magie `fernHinter` hinter dem Schwerpunkt der eigenen Nahkaempfer - Heiler `heilerRuecken`; ein heilender Heiler bleibt `heilerHinter` hinter ihnen;
   // Heiler und Fernkaempfer weichen frueher aus (`heilerFlucht`, `fernGefahr`) und warten kuerzer (`warte`); die Reviere der Zweikaempfe liegen weiter auseinander (`versatz`, hoechstens `breite` Punkte in der Breite).
   // Alles Gewichte und Abstaende, keine Quoten, kein Deckel; Schaden, Reichweiten und die 2-m-Regel der Schlaege bleiben unveraendert.
-  const KZW_ROLLEN=Object.freeze({heilerRuecken:280, heilerHinter:220, fernHinter:220, heilerFlucht:250, fernGefahr:220, warte:2, versatz:300, breite:1000});
+  // T2b (20.12.): Verfolger brechen die Jagd an der gegnerischen Hinterreihe ab (`hinterZone` um einen Heiler/Fernkaempfer, `tiefe` hinter dem Schwerpunkt der gegnerischen Nahkaempfer) und gehen dafuer den naechsten Gegner an der Front an;
+  // Assassinen jagen Heiler/Fernkaempfer gezielt, aber hoechstens `jagdMax` Takte am Stueck, dann `jagdWarte` Takte Pause.
+  const KZW_ROLLEN=Object.freeze({heilerRuecken:280, heilerHinter:220, fernHinter:220, heilerFlucht:250, fernGefahr:220, warte:2, versatz:300, breite:1000, hinterZone:190, tiefe:400, jagdMax:10, jagdWarte:20, lastGewicht:200});
+  const KZW_JAGD_ASS=new Map();   // T2b: je Assassine {n: Takte am Stueck auf Heiler/Fernkaempfer, warte: Pause}; wird zu Beginn jedes Gefechts geleert
   let TDM_ROLLEN_EXPLIZIT=null;   // Messhebel `window.__arena.tdmRollen("an"|"alt"|null)`; null = der Kader-Umschlag gilt (Standard: aus)
   function tdmRollenAktiv(){
     if(TDM_ROLLEN_EXPLIZIT!=null)return TDM_ROLLEN_EXPLIZIT==="an";
@@ -586,6 +589,30 @@
     // Halt merken: ein neues Ziel gilt mindestens `halt` Takte.
     for(const x of angriffe){ const A=x.A, alt=A.kzwZiel!=null?alle[A.kzwZiel]:null; if(alt!==x.ziel)A.kzwHaltBis=t+V.halt-1; }
   }
+  // T2b ROLLEN-ZIELE (nur mit Stempel tdmRollen): nach der Zielwahl und dem Einsatz. Nahkaempfer (nicht die Assassine), die auf eine weiche Figur der Gegner zielen, einem Gegner in dessen Hinterreihe nachlaufen oder schon weit hinter der gegnerischen
+  // Front stehen, brechen ab und gehen den naechsten Gegner der Front an (`x.abbruch`, laeuft in kzwBewegen ohne Leine zum neuen Ziel zurueck). Assassinen duerfen Heiler/Fernkaempfer gezielt jagen, aber nur `jagdMax` Takte am Stueck, dann `jagdWarte` Takte Pause.
+  function kzwRollenZiele(angriffe,alle){
+    const RO=KZW_ROLLEN, weich=(k)=>{ const a=kzwKoerperArt(k); return a==="fern"||a==="heiler"; };
+    const info=new Map();
+    for(const s of new Set(alle.map(k=>k.side))){ const l=alle.filter(k=>!k.raus&&k.side===s), nah=l.filter(kzwKoerperNah); info.set(s,{hinter:l.filter(weich), cx:nah.length?nah.reduce((a,k)=>a+k.x,0)/nah.length:null}); }
+    for(const [k,j] of KZW_JAGD_ASS)if(j.warte>0)j.warte--;
+    for(const x of angriffe){
+      const A=x.A, B=x.ziel, art=kzwKoerperArt(A); if(art==="heiler"||art==="fern"||!B)continue;
+      const F=info.get(B.side); let weg=false;
+      if(art==="assassine"){
+        let j=KZW_JAGD_ASS.get(A); if(!j){ j={n:0,warte:0}; KZW_JAGD_ASS.set(A,j); }
+        if(weich(B)){ if(j.warte>0)weg=true; else if(++j.n>RO.jagdMax){ j.n=0; j.warte=RO.jagdWarte; weg=true; } }
+        else j.n=0;
+      }else{
+        const richtE=B.side%2===0?1:-1;
+        weg=weich(B)||F.hinter.some(W=>kzwDist(B,W)<RO.hinterZone)||(F.cx!=null&&(F.cx-A.x)*richtE>RO.tiefe);
+      }
+      if(!weg)continue;
+      const last=(k)=>angriffe.filter(y=>y!==x&&y.ziel===k).length*RO.lastGewicht;   // wer schon von anderen angegangen wird, ist weniger gefragt (kein gemeinsamer Pulk auf einem Gegner)
+      const alt=alle.filter(k=>!k.raus&&k.side!==A.side&&kzwKoerperNah(k)&&!F.hinter.some(W=>kzwDist(k,W)<RO.hinterZone)).sort((p,q)=>kzwDist(A,p)+last(p)-kzwDist(A,q)-last(q)||p.kzwI-q.kzwI)[0];
+      if(alt&&alt!==B){ x.ziel=alt; x.schwach=false; if(art!=="assassine")x.abbruch=true; }
+    }
+  }
   // P8c RUECKZUG: wer angeschlagen ist und einen lebenden Heiler hat, zieht sich zu ihm zurueck (Eintrag `x.rueck` = der Heiler, `x.rueckStart` im ersten Takt). Haelt hoechstens `rueckMax` Takte, danach `rueckWarte` Takte Pause.
   // Entscheidung auf dem Stand vom Taktbeginn, vor kzwUnterstuetzung (wer sich zurueckzieht, deckt niemanden).
   function kzwRueckzug(angriffe,alle){
@@ -693,7 +720,7 @@
         if(!zOrt)continue;
         const a=alt.get(x.A), basis=Math.atan2(a.y-zOrt.y,a.x-zOrt.x);
         // P8a FRONT: ein Nahkaempfer (nicht die Assassine) verlaesst die Linie nur fuer ein Ziel in Reichweite (`leine`); sonst rueckt er mit seinem Team vor und haelt seine Bahn (y), er schlaegt dabei nicht.
-        if(koerper&&!x.bez&&kzwKoerperArt(x.A)==="nah"&&kzwDist(a,zOrt)>KK.nah.leine){
+        if(koerper&&!x.bez&&!x.abbruch&&kzwKoerperArt(x.A)==="nah"&&kzwDist(a,zOrt)>KK.nah.leine){
           const richt=x.A.side%2===0?1:-1, vor=Math.min(KK.nah.vorstoss,Math.max(0,(zOrt.x-a.x)*richt-KK.nah.ring)); // nie ueber das Ziel hinaus: wer neben seinem Ziel steht, laeuft quer statt durch die Gegner
           // P8c: mit Front-Linie nimmt er seine Bahn (gleichmaessig ueber das Feld verteilt) statt auf das Ziel zu zielen
           const yZiel=front&&bahn.has(x.A)?a.y+(bahn.get(x.A)-a.y)*FF.laneZug:a.y+(zOrt.y-a.y)*(vor<KK.nah.vorstoss?0.6:0.2);
