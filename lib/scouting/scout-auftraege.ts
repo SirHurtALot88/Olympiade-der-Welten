@@ -674,6 +674,11 @@ export type ScoutAuftragLaufOptionen = {
   /** Standard: alle Teams, die einen Auftrag-Stand haben. */
   teamIds?: string[];
   jetzt?: string;
+  /**
+   * LORE-MARKT (Stempel `kiLoreMarkt`): Sortierpunkte fuer die Reihenfolge des Suchfelds automatischer Auftraege (Passung zur Team-Geschichte,
+   * schon in Punkten). Kommt vom Chefscout; hier nie importiert, weil dieser Kern auch im Browser-Bundle liegt (draft-story liest Dateien).
+   */
+  loreSichtung?: (teamId: string, player: Player) => number;
 };
 
 /**
@@ -693,11 +698,11 @@ export function fuehreScoutAuftraegeAus(gameState: GameState, optionen: ScoutAuf
   let next = gameState;
   const tempoModus = scoutTempoModusFuer(gameState, optionen.matchdayId);
   const truppAktiv = scoutTruppAktivFuer(gameState, optionen.matchdayId);
-  for (const teamId of teamIds) next = laufeTeam(next, teamId, schluessel, jetzt, nebelAus, spielerNach, tempoModus, truppAktiv);
+  for (const teamId of teamIds) next = laufeTeam(next, teamId, schluessel, jetzt, nebelAus, spielerNach, tempoModus, truppAktiv, optionen.loreSichtung);
   return next;
 }
 
-function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jetzt: string, nebelAus: boolean, spielerNach: ReadonlyMap<string, Player>, tempoModus: ScoutTempoModus, truppAktiv: boolean): GameState {
+function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jetzt: string, nebelAus: boolean, spielerNach: ReadonlyMap<string, Player>, tempoModus: ScoutTempoModus, truppAktiv: boolean, loreSichtung?: (teamId: string, player: Player) => number): GameState {
   const stand = scoutAuftragStand(gameState, teamId);
   const saisonId = gameState.season.id;
   const buero = getScoutingOfficeLevel(gameState, teamId);
@@ -801,7 +806,10 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
       for (const player of gameState.players) {
         if (schon.has(player.id)) continue;
         if (!erfuelltOeffentliches(player, bereich, auftrag.staerken, auftrag.filter, suchKontext)) continue;
-        kandidaten.push({ player, wert: suchzielWert(player, bereich, ziele, sichtKontext) });
+        // LORE-MARKT (Stempel `kiLoreMarkt`): beim Chefscout und bei der KI sichtet der Scout passende Spieler der Team-Geschichte zuerst
+        // (nur die Reihenfolge des Suchfelds; Filter, Ziel und Fund-Urteil bleiben). Eigene Auftraege des Menschen bleiben unberuehrt.
+        const lore = auftrag.quelle === "mensch" || !loreSichtung ? 0 : loreSichtung(teamId, player);
+        kandidaten.push({ player, wert: suchzielWert(player, bereich, ziele, sichtKontext) + lore });
       }
     }
     kandidaten.sort((a, b) => {

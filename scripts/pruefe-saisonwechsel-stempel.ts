@@ -150,6 +150,7 @@ import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { transferImmerFuer } from "@/lib/resolve/transfer-immer";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
+import { kiLoreMarktFuer } from "@/lib/resolve/ki-lore-markt";
 import { kiDraftTabelleFuer } from "@/lib/resolve/ki-draft-tabelle";
 
 const t0 = Date.now();
@@ -311,6 +312,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),
     z("kiDraftLore", "kiDraftLore", kiDraftLoreFuer(gs, md)),
+    z("kiLoreMarkt", "kiLoreMarkt", kiLoreMarktFuer(gs, md)),
     z("kiDraftTabelle", "kiDraftTabelle", kiDraftTabelleFuer(gs, md)),
     z("kiDraftKleinBudget", "kiDraftKleinBudget", kiDraftKleinBudgetFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),
