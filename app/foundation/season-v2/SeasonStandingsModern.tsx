@@ -201,15 +201,24 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     }
   };
   const [verlaufModus, setVerlaufModus] = useState<"rang" | "punkte">("rang");
-  const [kontextTab, setKontextTab] = useState<"karte" | "showdown">("karte");
 
   // Die Liga des eigenen Teams ist der Einstieg; ohne Liga-Zuordnung gibt es nur „gesamt".
   const aktiveLiga: LigaAnsicht = !hatLiga ? "gesamt" : (liga ?? (eigene?.leagueTier === "liga2" ? "liga2" : eigene?.leagueTier === "liga1" ? "liga1" : "liga1"));
 
-  const kartenTeam = useMemo(
-    () => standingsRows.find((z) => z.teamId === (kartenTeamId ?? eigene?.teamId)) ?? eigene ?? standingsRows[0] ?? null,
-    [standingsRows, kartenTeamId, eigene],
+  const zeigeLiga = (l: "liga1" | "liga2") => aktiveLiga === "gesamt" || aktiveLiga === l;
+  /** In der Gesamtansicht nennt die Legende die Liga, in einer Ligaansicht ist sie klar. */
+  const ligaVor = (l: 1 | 2) => (aktiveLiga === "gesamt" ? `Liga ${l}, ` : "");
+  // Teamkarte und Kopf folgen der gewählten Liga: das eigene Team nur in seiner Liga, sonst die Spitze der gewählten Liga.
+  const ligaSpitze = useMemo(
+    () => (hatLiga && aktiveLiga !== "gesamt" ? standingsRows.filter((z) => z.leagueTier === aktiveLiga).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99))[0] ?? null : null),
+    [standingsRows, hatLiga, aktiveLiga],
   );
+  const eigeneInAktiverLiga = !eigene || aktiveLiga === "gesamt" || !hatLiga || eigene.leagueTier === aktiveLiga;
+  const kartenTeam = useMemo(() => {
+    const gewaehlt = kartenTeamId ? standingsRows.find((z) => z.teamId === kartenTeamId) : null;
+    if (gewaehlt && (aktiveLiga === "gesamt" || !hatLiga || gewaehlt.leagueTier === aktiveLiga)) return gewaehlt;
+    return (eigeneInAktiverLiga ? eigene : ligaSpitze) ?? eigene ?? standingsRows[0] ?? null;
+  }, [standingsRows, kartenTeamId, eigene, aktiveLiga, hatLiga, eigeneInAktiverLiga, ligaSpitze]);
 
   const spieltagListe = useMemo(() => (spieltage?.verfuegbar ? spieltage.matchdayOptions : []), [spieltage]);
   const naechsterSpieltag = useMemo(() => spieltagListe.find((o) => !o.gespielt) ?? null, [spieltagListe]);
@@ -378,7 +387,6 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
 
   const waehleTeam = (teamId: string) => {
     setKartenTeamId(teamId);
-    setKontextTab("karte");
     if (phone) setBlattOffen(true);
   };
 
@@ -604,17 +612,17 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       <footer className="ssm-legende">
         {hatLiga ? (
           <>
-            <span><i className="ssm-leg ssm-leg--titel" /> Titel</span>
+            {zeigeLiga("liga1") ? <span><i className="ssm-leg ssm-leg--titel" /> Titel</span> : null}
             {aufstiegPlayoff ? (
               <>
-                <span><i className="ssm-leg ssm-leg--aufstieg" /> Aufstieg (Liga 2, Plätze 1–{playoffPlaetze(ligaGroesse).liga2AufstiegBis})</span>
-                <span data-testid="ssm-leg-playoff"><i className="ssm-leg ssm-leg--playoff" /> Playoff (Liga 2, Plätze {playoffPlaetze(ligaGroesse).liga2PlayoffVon}–{playoffPlaetze(ligaGroesse).liga2PlayoffBis}, gegen Liga 1, Plätze {playoffPlaetze(ligaGroesse).liga1PlayoffVon}–{playoffPlaetze(ligaGroesse).liga1PlayoffBis}, Best of 3)</span>
-                <span><i className="ssm-leg ssm-leg--abstieg" /> Abstieg (Liga 1, Plätze {playoffPlaetze(ligaGroesse).liga1AbstiegVon}–{ligaGroesse})</span>
+                {zeigeLiga("liga2") ? <span><i className="ssm-leg ssm-leg--aufstieg" /> Aufstieg ({ligaVor(2)}Plätze 1–{playoffPlaetze(ligaGroesse).liga2AufstiegBis})</span> : null}
+                <span data-testid="ssm-leg-playoff"><i className="ssm-leg ssm-leg--playoff" /> Playoff ({aktiveLiga === "liga2" ? `Plätze ${playoffPlaetze(ligaGroesse).liga2PlayoffVon}–${playoffPlaetze(ligaGroesse).liga2PlayoffBis}, gegen Liga 1` : aktiveLiga === "liga1" ? `Plätze ${playoffPlaetze(ligaGroesse).liga1PlayoffVon}–${playoffPlaetze(ligaGroesse).liga1PlayoffBis}, gegen Liga 2` : `Liga 2, Plätze ${playoffPlaetze(ligaGroesse).liga2PlayoffVon}–${playoffPlaetze(ligaGroesse).liga2PlayoffBis}, gegen Liga 1, Plätze ${playoffPlaetze(ligaGroesse).liga1PlayoffVon}–${playoffPlaetze(ligaGroesse).liga1PlayoffBis}`}, Best of 3)</span>
+                {zeigeLiga("liga1") ? <span><i className="ssm-leg ssm-leg--abstieg" /> Abstieg ({ligaVor(1)}Plätze {playoffPlaetze(ligaGroesse).liga1AbstiegVon}–{ligaGroesse})</span> : null}
               </>
             ) : (
               <>
-                <span><i className="ssm-leg ssm-leg--aufstieg" /> Aufstieg (Liga 2, Plätze 1–{RELEGATION_COUNT})</span>
-                <span><i className="ssm-leg ssm-leg--abstieg" /> Abstieg (Liga 1, Plätze {ligaGroesse - RELEGATION_COUNT + 1}–{ligaGroesse})</span>
+                {zeigeLiga("liga2") ? <span><i className="ssm-leg ssm-leg--aufstieg" /> Aufstieg ({ligaVor(2)}Plätze 1–{RELEGATION_COUNT})</span> : null}
+                {zeigeLiga("liga1") ? <span><i className="ssm-leg ssm-leg--abstieg" /> Abstieg ({ligaVor(1)}Plätze {ligaGroesse - RELEGATION_COUNT + 1}–{ligaGroesse})</span> : null}
               </>
             )}
           </>
@@ -966,25 +974,27 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       ]
     : [];
 
-  const lage = eigene ? lagesatz(eigene, ligaDerZeile(eigene)) : null;
+  // Der Kopf gehört zur gewählten Liga: das eigene Team in seiner Liga, in der anderen Liga deren Spitze (nie die Lage aus Liga 1 über Liga 2).
+  const kopfTeam = eigeneInAktiverLiga ? eigene : ligaSpitze ?? eigene;
+  const kopfLage = !kopfTeam ? null : kopfTeam.teamId === eigene?.teamId ? lagesatz(kopfTeam, ligaDerZeile(kopfTeam)) : `Spitze Liga ${kopfTeam.leagueTier === "liga2" ? 2 : 1} · ${zahl(kopfTeam.points)} Punkte`;
   // Je Liga gerechnet (`lib/season/title-race.ts`): Titel (Liga 1), Aufstieg (Liga 2), Abstieg (Liga 1).
   const aufstiegOffen = titleRace?.leagues.find((r) => r.promotion)?.promotion;
   const abstiegOffen = titleRace?.leagues.find((r) => r.relegation)?.relegation;
   const zaehle = (m: Map<string, string> | null | undefined, wert: string) => (m ? [...m.values()].filter((v) => v === wert).length : 0);
   const rennenTeile = [
-    titleRace && titleRace.leaderId && titleRace.contenderIds.size > 1 ? `Meisterschaftskampf: ${titleRace.contenderIds.size} Teams im Rennen` : null,
-    zaehle(aufstiegOffen, "im-rennen") > 0 ? `Aufstieg: ${zaehle(aufstiegOffen, "im-rennen")} Teams im Rennen` : null,
-    zaehle(abstiegOffen, "gefaehrdet") > 0 ? `Abstieg: ${zaehle(abstiegOffen, "gefaehrdet")} Teams in Gefahr` : null,
+    zeigeLiga("liga1") && titleRace && titleRace.leaderId && titleRace.contenderIds.size > 1 ? `Meisterschaftskampf: ${titleRace.contenderIds.size} Teams im Rennen` : null,
+    zeigeLiga("liga2") && zaehle(aufstiegOffen, "im-rennen") > 0 ? `Aufstieg: ${zaehle(aufstiegOffen, "im-rennen")} Teams im Rennen` : null,
+    zeigeLiga("liga1") && zaehle(abstiegOffen, "gefaehrdet") > 0 ? `Abstieg: ${zaehle(abstiegOffen, "gefaehrdet")} Teams in Gefahr` : null,
   ].filter((t): t is string => t != null);
   const titelKampf = rennenTeile.length > 0 ? rennenTeile.join(" · ") : null;
 
   const hero = (
     <BcHero
-      wappen={eigene?.logoUrl ?? null}
-      wappenAlt={eigene?.teamName}
+      wappen={kopfTeam?.logoUrl ?? null}
+      wappenAlt={kopfTeam?.teamName}
       dachzeile={<>Saisonstand · {selectedSeasonLabel}{isArchived ? " · Archiv" : ""}{gesamtSpieltage > 0 ? ` · ${isSeasonEnded || (gesamtSpieltage > 0 && gespielteAnzahl >= gesamtSpieltage) ? "Endstand" : gespielteAnzahl === 0 ? `vor Spieltag 1 von ${gesamtSpieltage}` : `nach Spieltag ${gespielteAnzahl} von ${gesamtSpieltage}${spieltage?.pause && gespielteAnzahl === spieltage.pause.nachSpieltag ? " · Pause · Regeneration" : ""}`}` : ""}</>}
-      titel={eigene?.teamName ?? "Saisonstand"}
-      untertitel={<>{lage ? <b>{lage}</b> : null}{titelKampf ? <> · {titelKampf}</> : null}</>}
+      titel={kopfTeam?.teamName ?? "Saisonstand"}
+      untertitel={<>{kopfLage ? <b>{kopfLage}</b> : null}{titelKampf ? <> · {titelKampf}</> : null}</>}
       mitte={
         hatLiga ? (
           (() => {
@@ -1050,7 +1060,9 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const showdownPaarungen = useMemo(() => {
     const u = naechsteUebersicht;
     if (!u || !eigene) return [];
-    const liste = u.paarungen.filter((p) => !eigene.leagueTier || p.leagueTier === eigene.leagueTier);
+    // Der Showdown gehört zur gewählten Liga (in Liga 2 zeigt er Liga 2, nicht das Spiel aus Liga 1).
+    const tier = hatLiga && aktiveLiga !== "gesamt" ? aktiveLiga : eigene.leagueTier;
+    const liste = u.paarungen.filter((p) => !tier || p.leagueTier === tier);
     const rangVon = (id: string) => standingsRows.find((z) => z.teamId === id)?.rank ?? null;
     const auswahl = waehleShowdownPaarungen(
       liste.map((p) => ({ id: p.fixtureId, rangHeim: rangVon(p.homeTeamId), rangGast: rangVon(p.awayTeamId), eigen: p.homeTeamId === eigene.teamId || p.awayTeamId === eigene.teamId })),
@@ -1059,7 +1071,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       const paarung = liste.find((p) => p.fixtureId === a.id);
       return paarung ? [{ tag: a.tag, paarung }] : [];
     });
-  }, [naechsteUebersicht, eigene, standingsRows]);
+  }, [naechsteUebersicht, eigene, standingsRows, hatLiga, aktiveLiga]);
   const hatShowdown = showdownPaarungen.length > 0;
   const showdownKarte = (tag: string, p: SpieltagsPaarung) => {
     const heim = teamKurz(p.homeTeamId);
@@ -1113,20 +1125,18 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     <div className="ssm-showdown" data-testid="ssm-showdown">
       <h3 className="bc-gk" title="Balken = Verhältnis der Kaderstärke beider Teams (Top-6-Eignung der Disziplin), kein Ergebnis und keine Prognose.">{naechsterSpieltag?.label ?? "Nächster Spieltag"} · Kaderstärke der Disziplin</h3>
       {showdownPaarungen.map(({ tag, paarung }) => showdownKarte(tag, paarung))}
-      {eigene ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend)) : null}
+      {eigene && kartenTeam?.teamId !== eigene.teamId ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend)) : null}
     </div>
   ) : null;
 
   const kontext = (
     <aside className="ssm-kontext" aria-label="Teamkarte und Showdown">
-      <BcSheet offen={blattOffen} onSchliessen={() => setBlattOffen(false)} titel={kontextTab === "showdown" && hatShowdown ? "Showdown" : kartenTeam?.teamName ?? "Team"} className="ssm-blatt">
-        {hatShowdown ? (
-          <nav className="ssm-ktabs" role="tablist" aria-label="Kontext">
-            <button type="button" role="tab" aria-selected={kontextTab === "karte"} className={kontextTab === "karte" ? "is-an" : undefined} onClick={() => setKontextTab("karte")}>Teamkarte</button>
-            <button type="button" role="tab" aria-selected={kontextTab === "showdown"} className={kontextTab === "showdown" ? "is-an" : undefined} onClick={() => setKontextTab("showdown")} data-testid="ssm-tab-showdown">Showdown</button>
-          </nav>
-        ) : null}
-        <div className="bc-pan__koerper">{kontextTab === "showdown" && showdown ? showdown : teamKarte}</div>
+      <BcSheet offen={blattOffen} onSchliessen={() => setBlattOffen(false)} titel={kartenTeam?.teamName ?? "Team"} className="ssm-blatt">
+        {/* Keine zweite Reiterzeile (Chris, 17./18.12.): Teamkarte und Showdown stehen untereinander im selben Blatt. */}
+        <div className="bc-pan__koerper">
+          {teamKarte}
+          {showdown}
+        </div>
       </BcSheet>
     </aside>
   );

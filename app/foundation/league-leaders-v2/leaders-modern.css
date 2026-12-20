@@ -166,6 +166,8 @@
 
 /* ---------- Leaders ---------- */
 .ld-work { grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); }
+.ld-liga-wahl { display: inline-flex; align-items: center; min-width: 0; align-self: center; }
+.ld-liga-wahl .bc-seg button { font-size: 17px; padding: 6px 18px; }
 .ld-zeit { display: flex; align-items: center; gap: 0.5em; padding-bottom: 0.85em; }
 .ld-st { display: inline-flex; align-items: center; border: 1px solid var(--bc-linie-2); border-radius: 7px; overflow: hidden; height: 1.9em; font-size: 0.88em; }
 .ld-st button { width: 1.9em; height: 100%; display: grid; place-items: center; color: var(--bc-leise); background: none; border: 0; padding: 0; cursor: pointer; }
