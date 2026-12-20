@@ -1,19 +1,32 @@
 import type { PrismaClient } from "@prisma/client";
-import { isPokemonArticleName } from "../parsing/cardFilter";
-import { schlageVor, type SonstigesVorschlag } from "./regel";
+import { ladeAbgleichStand } from "../ebay/angeboteAbgleich";
+import { dayKey } from "../orders/days";
+import { istPrivatTitel, schlageVor, type SonstigesVorschlag } from "./regel";
+import { ladeZustand, speichereZustand } from "./zustand";
 
 const TAG = 86_400_000;
 
+export interface WocheZahlen {
+  weekStart: string;
+  impressions: number;
+  clicks: number;
+  adSold: number;
+  organicSold: number;
+  revenue: number;
+  fees: number;
+  rate: number | null;
+}
+
 export interface SonstigesZeile extends SonstigesVorschlag {
-  articleId: string;
+  /** eBay-Angebotsnummer: der Schlüssel dieser Seite (nicht jedes Angebot hat einen Artikel in Billbee/LEC). */
+  itemId: string;
+  articleId: string | null;
   name: string;
-  itemId: string | null;
   bestand: number;
   preis: number | null;
   ek: number | null;
+  verkauft: number;
   verkauft30: number;
-  verkauft90: number;
-  verkauft365: number;
   letzterVerkauf: Date | null;
   eingestelltAm: Date | null;
   tageOhneVerkauf: number | null;
@@ -21,92 +34,119 @@ export interface SonstigesZeile extends SonstigesVorschlag {
   tageSeitPreisaenderung: number | null;
   satz: number | null;
   satzQuelle: "LEC" | "eBay" | null;
-  anzeigenImpressions: number | null;
-  anzeigenKlicks: number | null;
-  anzeigenVerkauft: number | null;
-  berichtTage: number | null;
+  wochen: WocheZahlen[];
+  summe: { impressions: number; clicks: number; verkauft: number; umsatz: number; gebuehr: number };
 }
 
 /**
- * Aktive Artikel, die nicht zu Yu-Gi-Oh gehören: Billbee-Artikel ohne Kartenmarker (isCard=false) und Pokémon (werden im Kartensortiment ausgeblendet).
- * Aktiv = bei eBay als aktiv gemeldet, oder (noch ohne eBay-Meldung) mit Bestand. Nur lesen.
- * `liveSaetze`: Satz je eBay-Angebotsnummer aus der laufenden Kampagne (falls abrufbar), sonst nur der in LEC gespeicherte Satz.
+ * Aktive Angebote außerhalb von Sammelkarten (Privatverkäufe, Chris 20.12.2026). Maßgeblich ist eBay: nur Angebote, die eBay als aktiv meldet
+ * (Artikel mit `ebayActive` oder Angebote ohne Artikel aus dem eBay-Abgleich), nicht Billbee-Bestand. Verkäufe und Anzeigen je Woche kommen aus dem
+ * Wochen-Tracking (je Angebotsnummer), nicht aus Billbee-Rechnungen. Nur lesen, außer dass der zuletzt gesehene Preis je Angebot gemerkt wird.
  */
 export async function ladeSonstiges(prisma: PrismaClient, now: Date = new Date(), liveSaetze: Map<string, number | null> | null = null): Promise<SonstigesZeile[]> {
-  const kandidaten = await prisma.article.findMany({
-    where: { OR: [{ isCard: false, hidden: false }, { nameRaw: { contains: "okemon" } }, { nameRaw: { contains: "okémon" } }] },
-    select: { id: true, nameRaw: true, isCard: true, stock: true, active: true, hidden: true, ebayItemId: true, ebayActive: true, ebayPrice: true, currentVk: true, currentEk: true, ebayListedAt: true },
-  });
-  const artikel = kandidaten.filter((a) => {
-    if (a.isCard && !isPokemonArticleName(a.nameRaw)) return false;
-    if (!a.active) return false;
-    return a.ebayActive === true || (a.ebayActive === null && a.stock > 0);
-  });
-  const ids = artikel.map((a) => a.id);
-  if (ids.length === 0) return [];
-  const seit365 = new Date(now.getTime() - 365 * TAG);
-  const [verkaeufe, aenderungen, saetze, berichte] = await Promise.all([
-    prisma.sale.findMany({ where: { articleId: { in: ids } }, select: { articleId: true, soldAt: true, qty: true } }),
-    prisma.priceChange.groupBy({ by: ["articleId"], where: { articleId: { in: ids } }, _max: { at: true } }),
-    prisma.adRate.findMany({ where: { articleId: { in: ids } }, orderBy: [{ since: "asc" }, { id: "asc" }], select: { articleId: true, rate: true } }),
-    prisma.adReportRow.findMany({
-      where: { articleId: { in: ids } },
-      orderBy: { report: { periodEnd: "desc" } },
-      select: { articleId: true, adImpressions: true, adClicks: true, adSold: true, organicSold: true, report: { select: { periodStart: true, periodEnd: true } } },
+  const [artikel, stand, zustand, wochenZeilen] = await Promise.all([
+    prisma.article.findMany({
+      where: { isCard: false, ebayActive: true, ebayItemId: { not: null } },
+      select: { id: true, nameRaw: true, stock: true, ebayItemId: true, ebayPrice: true, currentVk: true, currentEk: true, ebayListedAt: true },
     }),
+    ladeAbgleichStand(prisma),
+    ladeZustand(prisma),
+    prisma.adWeekRow.findMany({ select: { itemId: true, adImpressions: true, adClicks: true, adSold: true, organicSold: true, adRevenue: true, adFees: true, rate: true, week: { select: { weekStart: true } } } }),
   ]);
-  const verkJe = new Map<string, { qty30: number; qty90: number; qty365: number; letzter: Date | null }>();
-  for (const v of verkaeufe) {
-    const e = verkJe.get(v.articleId) ?? verkJe.set(v.articleId, { qty30: 0, qty90: 0, qty365: 0, letzter: null }).get(v.articleId)!;
-    const alter = now.getTime() - v.soldAt.getTime();
-    if (alter <= 30 * TAG) e.qty30 += v.qty;
-    if (alter <= 90 * TAG) e.qty90 += v.qty;
-    if (v.soldAt >= seit365) e.qty365 += v.qty;
-    if (!e.letzter || v.soldAt > e.letzter) e.letzter = v.soldAt;
-  }
-  const letzteAenderung = new Map(aenderungen.map((a) => [a.articleId, a._max.at]));
-  const lecSatz = new Map<string, number>();
-  for (const s of saetze) lecSatz.set(s.articleId, s.rate);
-  const bericht = new Map<string, (typeof berichte)[number]>();
-  for (const b of berichte) if (b.articleId && !bericht.has(b.articleId)) bericht.set(b.articleId, b);
 
-  const zeilen: SonstigesZeile[] = artikel.map((a) => {
-    const v = verkJe.get(a.id);
-    const letzter = v?.letzter ?? null;
-    const bezugsTag = letzter ?? a.ebayListedAt ?? null;
-    const tageOhne = bezugsTag ? Math.max(0, Math.floor((now.getTime() - bezugsTag.getTime()) / TAG)) : null;
-    const aenderung = letzteAenderung.get(a.id) ?? null;
-    const tageAenderung = aenderung ? Math.floor((now.getTime() - aenderung.getTime()) / TAG) : null;
-    const preis = a.ebayPrice ?? (a.currentVk && a.currentVk > 0 ? a.currentVk : null);
-    const ek = a.currentEk && a.currentEk > 0 ? a.currentEk : null;
-    const live = a.ebayItemId && liveSaetze ? (liveSaetze.get(a.ebayItemId) ?? null) : null;
-    const satz = lecSatz.get(a.id) ?? live;
-    const b = bericht.get(a.id);
-    const vorschlag = schlageVor({ preis, ek, bestand: a.stock, tageOhneVerkauf: tageOhne, tageSeitPreisaenderung: tageAenderung, satz });
-    return {
+  interface Basis { itemId: string; articleId: string | null; name: string; bestand: number; preis: number | null; ek: number | null; start: Date | null }
+  const basis = new Map<string, Basis>();
+  for (const a of artikel) {
+    if (!a.ebayItemId || !istPrivatTitel(a.nameRaw)) continue;
+    basis.set(a.ebayItemId, {
+      itemId: a.ebayItemId,
       articleId: a.id,
       name: a.nameRaw,
-      itemId: a.ebayItemId,
       bestand: a.stock,
-      preis,
-      ek,
-      verkauft30: v?.qty30 ?? 0,
-      verkauft90: v?.qty90 ?? 0,
-      verkauft365: v?.qty365 ?? 0,
-      letzterVerkauf: letzter,
-      eingestelltAm: a.ebayListedAt,
+      preis: a.ebayPrice ?? (a.currentVk && a.currentVk > 0 ? a.currentVk : null),
+      ek: a.currentEk && a.currentEk > 0 ? a.currentEk : null,
+      start: a.ebayListedAt,
+    });
+  }
+  for (const l of stand.ohneArtikel) {
+    if (basis.has(l.itemId) || !istPrivatTitel(l.title)) continue;
+    const start = l.startTime ? new Date(l.startTime) : null;
+    basis.set(l.itemId, { itemId: l.itemId, articleId: null, name: l.title, bestand: l.quantity ?? 0, preis: l.price, ek: null, start: start && Number.isFinite(start.getTime()) ? start : null });
+  }
+
+  const wochenJe = new Map<string, WocheZahlen[]>();
+  for (const w of wochenZeilen) {
+    if (!basis.has(w.itemId)) continue;
+    (wochenJe.get(w.itemId) ?? wochenJe.set(w.itemId, []).get(w.itemId)!).push({
+      weekStart: dayKey(w.week.weekStart.toISOString()),
+      impressions: w.adImpressions,
+      clicks: w.adClicks,
+      adSold: w.adSold,
+      organicSold: w.organicSold,
+      revenue: w.adRevenue,
+      fees: w.adFees,
+      rate: w.rate,
+    });
+  }
+
+  // Zuletzt gesehenen Preis merken, damit „Tage seit Preisänderung“ auch ohne Artikel in LEC stimmt (Preise setzt Chris bei eBay selbst).
+  let geaendert = false;
+  const heute = dayKey(now.toISOString());
+  for (const b of basis.values()) {
+    if (b.preis === null) continue;
+    const alt = zustand.preise[b.itemId];
+    if (!alt) {
+      zustand.preise[b.itemId] = { preis: b.preis, seit: "" };
+      geaendert = true;
+    } else if (Math.abs(alt.preis - b.preis) > 0.004) {
+      zustand.preise[b.itemId] = { preis: b.preis, seit: heute };
+      geaendert = true;
+    }
+  }
+  if (geaendert) await speichereZustand(prisma, zustand);
+
+  const zeilen: SonstigesZeile[] = [];
+  for (const b of basis.values()) {
+    const wochen = (wochenJe.get(b.itemId) ?? []).sort((x, y) => (x.weekStart < y.weekStart ? -1 : 1));
+    const verkauft = wochen.reduce((s, w) => s + w.adSold + w.organicSold, 0);
+    const letzteWoche = [...wochen].reverse().find((w) => w.adSold + w.organicSold > 0);
+    // Ende der letzten Woche mit Verkauf (Montag + 7 Tage), sonst Einstelldatum.
+    const letzter = letzteWoche ? new Date(`${letzteWoche.weekStart}T12:00:00Z`) : null;
+    const letzterVerkauf = letzter ? new Date(letzter.getTime() + 6 * TAG) : null;
+    const bezugsTag = letzterVerkauf ?? b.start;
+    const tageOhne = bezugsTag ? Math.max(0, Math.floor((now.getTime() - bezugsTag.getTime()) / TAG)) : null;
+    const seit = zustand.preise[b.itemId]?.seit;
+    const tageAenderung = seit ? Math.floor((now.getTime() - new Date(`${seit}T12:00:00Z`).getTime()) / TAG) : null;
+    const gesetzt = zustand.saetze[b.itemId];
+    const live = liveSaetze ? (liveSaetze.get(b.itemId) ?? null) : null;
+    const satz = gesetzt?.satz ?? live;
+    const verkauft30 = wochen.filter((w) => now.getTime() - new Date(`${w.weekStart}T12:00:00Z`).getTime() <= 30 * TAG).reduce((s, w) => s + w.adSold + w.organicSold, 0);
+    zeilen.push({
+      itemId: b.itemId,
+      articleId: b.articleId,
+      name: b.name,
+      bestand: b.bestand,
+      preis: b.preis,
+      ek: b.ek,
+      verkauft,
+      verkauft30,
+      letzterVerkauf,
+      eingestelltAm: b.start,
       tageOhneVerkauf: tageOhne,
-      bezug: letzter ? "Verkauf" : a.ebayListedAt ? "Einstellen" : null,
+      bezug: letzterVerkauf ? "Verkauf" : b.start ? "Einstellen" : null,
       tageSeitPreisaenderung: tageAenderung,
       satz,
-      satzQuelle: lecSatz.has(a.id) ? "LEC" : live !== null ? "eBay" : null,
-      anzeigenImpressions: b ? b.adImpressions : null,
-      anzeigenKlicks: b ? b.adClicks : null,
-      anzeigenVerkauft: b ? b.adSold : null,
-      berichtTage: b ? Math.max(1, Math.round((b.report.periodEnd.getTime() - b.report.periodStart.getTime()) / TAG)) : null,
-      ...vorschlag,
-    };
-  });
-  // Längste Flaute zuerst; Artikel ohne bekanntes Datum ans Ende.
+      satzQuelle: gesetzt ? "LEC" : live !== null ? "eBay" : null,
+      wochen,
+      summe: {
+        impressions: wochen.reduce((s, w) => s + w.impressions, 0),
+        clicks: wochen.reduce((s, w) => s + w.clicks, 0),
+        verkauft,
+        umsatz: wochen.reduce((s, w) => s + w.revenue, 0),
+        gebuehr: wochen.reduce((s, w) => s + w.fees, 0),
+      },
+      ...schlageVor({ preis: b.preis, ek: b.ek, bestand: b.bestand, tageOhneVerkauf: tageOhne, tageSeitPreisaenderung: tageAenderung, satz }),
+    });
+  }
   return zeilen.sort((x, y) => (y.tageOhneVerkauf ?? -1) - (x.tageOhneVerkauf ?? -1));
 }
