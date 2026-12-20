@@ -30,6 +30,8 @@ import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles"
 import { ermittleSpielerHoehe } from "@/lib/player-generator/provisional-height";
 import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
+import { kiDraftTabelleFuer } from "@/lib/resolve/ki-draft-tabelle";
+import { mischeRegel, TEAM_LORE_TABELLE, TEAM_STORY_TABELLE } from "./draft-story-tabelle";
 
 /** Beste Disziplin, ab der ein Spieler als einsetzbar gilt (etwa das untere 2,5 %-Perzentil des Pools, 18.12.). */
 export const EINSETZBAR_MIN = 42;
@@ -144,6 +146,11 @@ export type StoryRegel = {
   meidenGeschlecht?: string[];
   /** Eigene Look-Gewichte dieses Teams. */
   lookGewichte?: Partial<LookGewichte>;
+  /**
+   * Abstufung einzelner Einträge (Stempel `kiDraftTabelle`, `draft-story-tabelle.ts`): Name klein geschrieben (Rasse, Klasse, Unterklasse, Eigenschaft
+   * oder Wesen) -> Faktor auf das Gewicht der Kategorie. Fehlt ein Name, gilt 1.
+   */
+  faktor?: Record<string, number>;
   /** Ein Satz, woher die Regel kommt (für Bericht und Tests). */
   grund?: string;
 };
@@ -657,6 +664,10 @@ export type StoryKontext = {
   optikMeiden: string[];
   /** Look-Regeln (nur mit Stempel `kiDraftLore`, sonst leer). */
   look: { gernWesen: Set<string>; meidenWesen: Set<string>; gernWaffe: Set<string>; meidenWaffe: Set<string>; gernGeschlecht: Set<string>; meidenGeschlecht: Set<string>; w: LookGewichte };
+  /** Abstufung einzelner Einträge (Stempel `kiDraftTabelle`); leer = überall 1. */
+  faktor: Map<string, number>;
+  /** Stempel `kiDraftTabelle` neu: Bild-Wesen „Engel“ zählt bei Dämonin/Succubus/Fallen Angel nicht als Meiden (Tyriana). */
+  engelAusnahme: boolean;
   /** Hat das Team überhaupt eine Rasse in seiner Geschichte (Strategieprofil oder Tabelle)? Ohne: Merkmals-Regeln tragen. */
   hatRassenListe: boolean;
 };
@@ -676,8 +687,10 @@ export function baueStoryKontext(gameState: GameState, teamId: string): StoryKon
   const gemerkt = jeTeam.get(teamId);
   if (gemerkt) return gemerkt;
   const lore = kiDraftLoreFuer(gameState) === "neu";
-  const loreRegel = lore ? TEAM_LORE[teamId] ?? {} : {};
-  const regel = TEAM_STORY[teamId] ?? {};
+  const tabelle = kiDraftTabelleFuer(gameState) === "neu";
+  const loreBasis = lore ? TEAM_LORE[teamId] ?? {} : {};
+  const loreRegel = tabelle && lore ? mischeRegel(loreBasis, TEAM_LORE_TABELLE[teamId]) : loreBasis;
+  const regel = tabelle ? mischeRegel(TEAM_STORY[teamId], TEAM_STORY_TABELLE[teamId]) : TEAM_STORY[teamId] ?? {};
   const profil = getTeamStrategyProfile(gameState, teamId);
   const profilGern = [...liste(profil?.preferredRaces), ...liste(profil?.preferredClasses), ...liste(profil?.preferredTraits)].map(alias);
   const profilMeiden = [
@@ -722,6 +735,8 @@ export function baueStoryKontext(gameState: GameState, teamId: string): StoryKon
       meidenGeschlecht: menge(loreRegel.meidenGeschlecht),
       w: { ...W_LOOK, ...(loreRegel.lookGewichte ?? {}) },
     },
+    faktor: new Map(Object.entries({ ...(regel.faktor ?? {}), ...(loreRegel.faktor ?? {}) }).map(([k, v]) => [lc(k), v])),
+    engelAusnahme: tabelle,
     hatRassenListe: liste(profil?.preferredRaces).length > 0 || (regel.gernRassen ?? []).length > 0,
   };
   jeTeam.set(teamId, kontext);
@@ -786,20 +801,23 @@ function sammle(kontext: StoryKontext, spieler: Player, optik: Map<string, strin
   const m = merkmale(spieler);
   const posten: StoryPosten[] = [];
   const treffer = (liste_: string[], menge_: Set<string>) => liste_.filter((x) => menge_.has(x));
+  /** Faktor eines Eintrags (Stempel `kiDraftTabelle`); ohne Eintrag 1. */
+  const fk = (n: string) => kontext.faktor.get(n) ?? 1;
+  const fkSumme = (l: string[]) => l.reduce((a, n) => a + fk(n), 0);
 
-  if (kontext.gernRassen.has(m.rasse)) posten.push({ art: "gern", quelle: `Rasse ${m.rasse}`, wert: kontext.w.gernRasse });
-  if (kontext.gernKlassen.has(m.klasse)) posten.push({ art: "gern", quelle: `Klasse ${m.klasse}`, wert: kontext.w.gernKlasse });
+  if (kontext.gernRassen.has(m.rasse)) posten.push({ art: "gern", quelle: `Rasse ${m.rasse}`, wert: kontext.w.gernRasse * fk(m.rasse) });
+  if (kontext.gernKlassen.has(m.klasse)) posten.push({ art: "gern", quelle: `Klasse ${m.klasse}`, wert: kontext.w.gernKlasse * fk(m.klasse) });
   const gu = treffer(m.unter, kontext.gernUnter);
-  if (gu.length) posten.push({ art: "gern", quelle: `Unterklasse ${gu.join("/")}`, wert: Math.min(kontext.w.gernUnterMax, kontext.w.gernUnter * gu.length) });
+  if (gu.length) posten.push({ art: "gern", quelle: `Unterklasse ${gu.join("/")}`, wert: Math.min(kontext.w.gernUnterMax, kontext.w.gernUnter * fkSumme(gu)) });
   const ge = treffer(m.eigen, kontext.gernEigen);
-  if (ge.length) posten.push({ art: "gern", quelle: `Eigenschaft ${ge.join("/")}`, wert: Math.min(kontext.w.gernEigenMax, kontext.w.gernEigen * ge.length) });
+  if (ge.length) posten.push({ art: "gern", quelle: `Eigenschaft ${ge.join("/")}`, wert: Math.min(kontext.w.gernEigenMax, kontext.w.gernEigen * fkSumme(ge)) });
 
-  if (kontext.meidenRassen.has(m.rasse)) posten.push({ art: "meiden", quelle: `Rasse ${m.rasse}`, wert: kontext.w.meidenRasse });
-  if (kontext.meidenKlassen.has(m.klasse)) posten.push({ art: "meiden", quelle: `Klasse ${m.klasse}`, wert: kontext.w.meidenKlasse });
+  if (kontext.meidenRassen.has(m.rasse)) posten.push({ art: "meiden", quelle: `Rasse ${m.rasse}`, wert: kontext.w.meidenRasse * fk(m.rasse) });
+  if (kontext.meidenKlassen.has(m.klasse)) posten.push({ art: "meiden", quelle: `Klasse ${m.klasse}`, wert: kontext.w.meidenKlasse * fk(m.klasse) });
   const mu = treffer(m.unter, kontext.meidenUnter);
-  if (mu.length) posten.push({ art: "meiden", quelle: `Unterklasse ${mu.join("/")}`, wert: Math.max(kontext.w.meidenUnterMax, kontext.w.meidenUnter * mu.length) });
+  if (mu.length) posten.push({ art: "meiden", quelle: `Unterklasse ${mu.join("/")}`, wert: Math.max(kontext.w.meidenUnterMax * Math.max(1, fkSumme(mu) / mu.length), kontext.w.meidenUnter * fkSumme(mu)) });
   const me = treffer(m.eigen, kontext.meidenEigen);
-  if (me.length) posten.push({ art: "meiden", quelle: `Eigenschaft ${me.join("/")}`, wert: Math.max(kontext.w.meidenEigenMax, kontext.w.meidenEigen * me.length) });
+  if (me.length) posten.push({ art: "meiden", quelle: `Eigenschaft ${me.join("/")}`, wert: Math.max(kontext.w.meidenEigenMax * Math.max(1, fkSumme(me) / me.length), kontext.w.meidenEigen * fkSumme(me)) });
 
   if (gesinnungPasst(m.gesinnung, kontext.gernGesinnung)) posten.push({ art: "gern", quelle: `Gesinnung ${m.gesinnung}`, wert: kontext.w.gernGesinnung });
   if (gesinnungPasst(m.gesinnung, kontext.meidenGesinnung)) posten.push({ art: "meiden", quelle: `Gesinnung ${m.gesinnung}`, wert: kontext.w.meidenGesinnung });
@@ -826,8 +844,10 @@ function sammle(kontext: StoryKontext, spieler: Player, optik: Map<string, strin
   const look = ladeSpielerLook()?.get(spieler.id);
   const lk = kontext.look;
   if (look) {
-    if (lk.gernWesen.has(look.wesen)) posten.push({ art: "gern", quelle: `Wesen ${look.wesen}`, wert: lk.w.gernWesen });
-    if (lk.meidenWesen.has(look.wesen)) posten.push({ art: "meiden", quelle: `Wesen ${look.wesen}`, wert: lk.w.meidenWesen });
+    if (lk.gernWesen.has(look.wesen)) posten.push({ art: "gern", quelle: `Wesen ${look.wesen}`, wert: lk.w.gernWesen * fk(look.wesen) });
+    // Tyriana (Stempel kiDraftTabelle): das Bild „dunkler Engel“ bei Dämonin, Succubus oder Fallen Angel ist kein echter Engel
+    const dunklerEngel = kontext.engelAusnahme && look.wesen === "engel" && (m.rasse === "demon" || m.unter.includes("succubus") || m.unter.includes("fallen angel"));
+    if (lk.meidenWesen.has(look.wesen) && !dunklerEngel) posten.push({ art: "meiden", quelle: `Wesen ${look.wesen}`, wert: lk.w.meidenWesen * fk(look.wesen) });
     const gw = [...look.waffen].filter((a) => lk.gernWaffe.has(a));
     if (gw.length) posten.push({ art: "gern", quelle: `Waffe ${gw.join("/")}`, wert: Math.min(lk.w.gernWaffeMax, lk.w.gernWaffe * gw.length) });
     const mw = [...look.waffen].filter((a) => lk.meidenWaffe.has(a));
