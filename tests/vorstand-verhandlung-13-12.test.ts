@@ -1,3 +1,5 @@
+// Altregel-Test: Notreserve (Stempel notReserve) ist hier bewusst aus; die neue Regel prüft tests/not-reserve-wirkung.test.ts.
+process.env.OLY_NOT_RESERVE = "alt";
 /**
  * VORSTAND_VERHANDLUNG „neu" (13.12., Chris: der Basiswert war zu hoch, die Preise je Forderung und je Vorstands-Typ verschieden,
  * der Vorstand soll nachverhandeln): Vertrauen x1,25, Preisliste je Typ, Gegenvorschlag nach Typ-Geschmack, „kleiner“-Vorschlag,

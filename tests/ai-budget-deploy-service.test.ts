@@ -1,3 +1,5 @@
+// Altregel-Test: Notreserve (Stempel notReserve) ist hier bewusst aus; die neue Regel prüft tests/not-reserve-wirkung.test.ts.
+process.env.OLY_NOT_RESERVE = "alt";
 import { describe, expect, it } from "vitest";
 
 import {

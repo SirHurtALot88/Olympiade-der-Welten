@@ -55,7 +55,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
   const zumMw = preis != null && mw != null ? preis - mw : null;
   const freigabe = useMemo(() => resolveVorstandFreigabe(gameState, teamId), [gameState, teamId]);
   const quote = freigabe.anteil;
-  const freiAnteil = verkaufserloeseFreiAnteil(quote);
+  const freiAnteil = verkaufserloeseFreiAnteil(quote, gameState);
   const ausgebbar = netto != null ? netto * freiAnteil : null;
 
   // Rohe API-Kennungen (`phase_blocked:…`) gehören nie ins Fenster: dieselbe Übersetzung wie früher auf der Verkaufsseite.
@@ -181,7 +181,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                   <div className="z"><span>Restgehalt zahlt der Verkäufer</span><b className="t minus">−{betragC(restgehalt).replace("−", "")}</b></div>
                   <div className="z sum"><span>Netto</span><b className="t">{betragC(netto)}</b></div>
                   <div className="z" data-testid="tm-verkauf-ausgebbar">
-                    <span>{freiAnteil >= 1 && quote < 1 ? "Davon ausgebbar (Verkaufserlös zu 100 % frei)" : `Davon ausgebbar (Vorstand ${Math.round(freiAnteil * 100)} %)`}</span>
+                    <span>{freiAnteil >= 1 && quote < 1 ? "Davon ausgebbar (Verkaufserlös zu 100 % frei)" : freiAnteil < 1 && freiAnteil < quote + 1e-9 ? `Davon ausgebbar (Verkaufserlös zu ${Math.round(freiAnteil * 100)} % frei)` : `Davon ausgebbar (Vorstand ${Math.round(freiAnteil * 100)} %)`}</span>
                     <b className="t">{betragC(ausgebbar)}</b>
                   </div>
                   <div className="z"><span>Gehalt frei, zu 100 % in den Gehaltstopf</span><b className="t plus">+{betragC(gehalt).replace("−", "")}<small>je Saison</small></b></div>

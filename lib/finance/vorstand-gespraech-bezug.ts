@@ -6,7 +6,7 @@
  */
 import { lieblingFuerSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import type { GameState, VorstandBitteArt, VorstandZusageArt } from "@/lib/data/olyDataTypes";
-import { stufeFuerVertrauen, berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { stufeFuerVertrauen, berechneVorstandBudgetStand, vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import {
   gespraecheFrei,
   gespraecheLimit,
@@ -96,7 +96,7 @@ export function gegenleistungInfo(
     case "vertrauen": {
       const v = stand.vertrauen;
       const nachher = v == null ? null : v - 0.25;
-      const st = nachher == null ? null : stufeFuerVertrauen(nachher);
+      const st = nachher == null ? null : stufeFuerVertrauen(nachher, vorstandStufenFuer(gameState));
       return {
         ...basis,
         kurz: v == null ? "−0,25 Vertrauen" : `${de(v)} → ${de(nachher!, 2)} · Freigabe bleibt ${Math.round((st?.anteil ?? stand.anteil) * 100)} %`,

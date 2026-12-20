@@ -65,10 +65,10 @@ export function KampfRolleZelle({ roh }: { roh: string | null | undefined }) {
   );
 }
 
-/** Legende „Rollen“ (links unter den Karten): zu, nur die fünf Zeichen in einer Zeile; die Erklärung erscheint beim Darüberfahren (Runde 2: nahm vorher fast die halbe Spalte). */
+/** Legende „Rollen“ (links, Zeile unter der Spaltenüberschrift, über den Karten): zu, nur die fünf Zeichen in einer Zeile; die Erklärung klappt beim Darüberfahren nach unten über die Karten auf, nie über die Bühne (Runde 3 T3: lag vorher unter den Karten über der Bühne). */
 export function KampfRollenLegende() {
   return (
-    <div className="hud kr-legende kompakt glas" data-testid="arena-kampf-legende" tabIndex={0} aria-label="Rollen und woran man sie erkennt">
+    <div className="kr-legende kompakt im-kopf" data-testid="arena-kampf-legende" tabIndex={0} aria-label="Rollen und woran man sie erkennt">
       <div className="kr-zeile">
         <span className="kr-kopf">Rollen</span>
         {KAMPF_ROLLEN_REIHE.map((r) => (

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { getGameEncyclopediaEntry, getGameTermTooltip } from "@/lib/ui/game-encyclopedia";
+import { getGameEncyclopediaEntry, getGameTermShort, getGameTermTooltip } from "@/lib/ui/game-encyclopedia";
 
 export { getGameTermTooltip } from "@/lib/ui/game-encyclopedia";
 
@@ -38,6 +38,24 @@ export function GameTerm({
     >
       <span>{children ?? term}</span>
       {tooltip ? <span aria-hidden="true">?</span> : null}
+    </span>
+  );
+}
+
+/**
+ * Hover-Text eines Kürzels aus dem Lexikon (Tutorial T1, 20.12.): für Spalten- und Chipköpfe, die ihr Kürzel selbst zeichnen
+ * (POW, HEA, DET …). Eine Quelle für den Text: `lib/ui/game-encyclopedia.ts`. Ohne Lexikoneintrag gilt `fallback`.
+ */
+export function kuerzelTitel(kuerzel: string, fallback?: string): string | undefined {
+  return getGameTermShort(kuerzel) ?? fallback;
+}
+
+/** Kürzel mit gepunkteter Unterlinie und Lexikon-Hover, ohne Dauer-„?“ (kompakt in Tabellenköpfen). */
+export function KuerzelHover({ kuerzel, children, className }: { kuerzel: string; children?: ReactNode; className?: string }) {
+  const entry = getGameEncyclopediaEntry(kuerzel);
+  return (
+    <span className={`kuerzel-hover${className ? ` ${className}` : ""}`} data-game-term={entry?.id} title={kuerzelTitel(kuerzel)}>
+      {children ?? kuerzel}
     </span>
   );
 }
