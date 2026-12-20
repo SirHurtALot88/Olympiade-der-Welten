@@ -110,20 +110,24 @@ export async function persistShopOrders(
  */
 export async function applyStockChange(prisma: PrismaClient, articleId: string, before: number, after: number, hadApiRun = true, purchase?: { ek: number | null; now: Date; ekChanged?: boolean }): Promise<void> {
   if (before === after) return;
+  let schaetzung = false;
   if (purchase && after > before) {
     // Chris hat beim "Gerade nachbestellt" einen EK angegeben: er gilt für den Zugang, solange Billbee den EK nicht selbst geändert hat.
     const art = await prisma.article.findUnique({ where: { id: articleId }, select: { reorderedEk: true, currentEk: true } });
     if (art?.reorderedEk && art.reorderedEk > 0) {
       const billbeeChanged = purchase.ekChanged ?? (art.currentEk === null ? purchase.ek !== null : purchase.ek === null || Math.abs(art.currentEk - purchase.ek) > 0.004);
-      if (!billbeeChanged) purchase = { ...purchase, ek: art.reorderedEk };
+      if (!billbeeChanged) {
+        purchase = { ...purchase, ek: art.reorderedEk };
+        schaetzung = true;
+      }
     }
   }
   if (purchase && after > before && purchase.ek !== null && purchase.ek > 0) {
     // Letzte Bewegung VOR dieser: bis dahin steckten verkaufte Stueck schon im Bestand, danach nicht.
     const lastMove = await prisma.stockMovement.findFirst({ where: { articleId }, orderBy: { at: "desc" }, select: { at: true } });
     const lastApiRun = await prisma.importBatch.findFirst({ where: { kind: "billbee_artikel", fileName: "Billbee-API" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
-    await recordPurchases(prisma, [{ articleId, before, after, ek: purchase.ek, since: laterOf(lastApiRun?.createdAt, lastMove?.at) }], null, purchase.now);
+    await recordPurchases(prisma, [{ articleId, before, after, ek: purchase.ek, since: laterOf(lastApiRun?.createdAt, lastMove?.at), schaetzung }], null, purchase.now);
   }
-  if (hadApiRun) await prisma.stockMovement.create({ data: { articleId, before, after } });
+  if (hadApiRun) await prisma.stockMovement.create({ data: { articleId, before, after, ek: after > before && purchase?.ek != null && purchase.ek > 0 ? purchase.ek : null } });
   await prisma.article.update({ where: { id: articleId }, data: { stock: after, ...(after > before ? { reorderedAt: null, reorderedQty: null, reorderedEk: null } : {}) } });
 }

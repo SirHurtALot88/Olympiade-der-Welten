@@ -8,7 +8,9 @@ import ExcelJS from "exceljs";
  */
 const KEY = "purchaseSheet";
 const SHEET = "eBay Verkäufe";
-const COLUMN = "EK Cardmarket";
+const COLUMN_RE = /^(EK|Einkauf)\s*Card\s?market/i;
+/** Spalte Q, falls die Überschrift sich ändert (Chris, 20.12.2026: „Einkauf Card Market“ in Spalte Q). */
+const FALLBACK_COLUMN = 17;
 const CACHE_MS = 30 * 60_000;
 
 export async function loadPurchaseSheetUrl(prisma: PrismaClient): Promise<string | null> {
@@ -70,13 +72,16 @@ export async function parsePurchaseSheet(buf: ArrayBuffer): Promise<Map<string, 
   let col = -1;
   for (let r = 1; r <= Math.min(20, ws.rowCount) && col < 0; r++) {
     ws.getRow(r).eachCell((c, n) => {
-      if (col < 0 && String(cellValue(c.value) ?? "").trim().startsWith(COLUMN)) {
+      if (col < 0 && COLUMN_RE.test(String(cellValue(c.value) ?? "").trim())) {
         col = n;
         headRow = r;
       }
     });
   }
-  if (col < 0) return out;
+  if (col < 0) {
+    col = FALLBACK_COLUMN;
+    headRow = 1;
+  }
   for (let r = headRow + 1; r <= ws.rowCount; r++) {
     const row = ws.getRow(r);
     const m = monthOf(cellValue(row.getCell(1).value));
@@ -157,6 +162,18 @@ export async function sheetPurchaseForMonth(prisma: PrismaClient, month: string,
     else await Promise.race([p, new Promise((r) => setTimeout(r, waitMs))]);
   }
   return cache && cache.url === url ? (cache.data.get(month) ?? null) : null;
+}
+
+/**
+ * „Jetzt prüfen“: Tabelle sofort neu laden (ohne die 30-Minuten-Pause), dann den Monatswert lesen. `linked` false = kein Link gespeichert,
+ * `purchase` null = Zeile oder Wert fehlt bzw. Datei nicht lesbar.
+ */
+export async function refreshPurchaseSheetNow(prisma: PrismaClient, month: string, fetchFn: typeof fetch = fetch): Promise<{ linked: boolean; purchase: number | null }> {
+  const url = await loadPurchaseSheetUrl(prisma);
+  if (!url) return { linked: false, purchase: null };
+  failedAt = null;
+  await refresh(prisma, url, fetchFn);
+  return { linked: true, purchase: cache && cache.url === url ? (cache.data.get(month) ?? null) : null };
 }
 
 /** Hintergrund (Serverstart und alle 30 Minuten): Tabelle laden, damit keine Seite auf Dropbox warten muss. */
