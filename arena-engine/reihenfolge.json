@@ -1220,6 +1220,15 @@
       "inhalt": "Grosse Staffel, Scheibe 3: Regie-Kamera ueber die Kern-Regie (61-10), Einblendungs-Daten, staffelGrossKommentarEreignisse, staffelGrossHudDaten (reine Funktionen); nicht angeschlossen"
     },
     {
+      "datei": "84-06-staffel-gross-gelaende.js",
+      "anker": "  // DIE GROSSE STAFFEL: GELAENDE-RUNDKURS (20.12.,",
+      "davor": 1,
+      "disziplinen": [
+        "staffel"
+      ],
+      "inhalt": "Grosse Staffel, Gelaende-Rundkurs (Stempel staffelStrecke): Profil je Rennsaat (Huegel, Engstellen, weite Stellen, Belag Kies/Schlamm/Sand, versetzte Wegpunkte) als reine Funktionen; Wirkung in 84-02, Zeichnung in 84-03"
+    },
+    {
       "datei": "90-01-sonden-einfluss.js",
       "anker": "  // `saatVersatz` (Pp-Fix Time-Trial, 23.09.",
       "davor": 0,

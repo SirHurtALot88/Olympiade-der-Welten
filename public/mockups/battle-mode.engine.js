@@ -94421,10 +94421,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const sgWrapD=(a,b,L)=>{ let d=(a-b)%L; if(d>L/2)d-=L; else if(d<=-L/2)d+=L; return d; };
 
   // ---- KURS --------------------------------------------------------------------------------------------------
-  let sgKursCache=null;
-  function staffelGrossKurs(){
-    if(sgKursCache)return sgKursCache;
-    const WP=SG.wp, n=WP.length, DS=SG.ds;
+  let sgKursCache=null, sgKursGel=null;
+  // `gelaende` (20.12., Stempel staffelStrecke, 84-06): Rundkurs mit Profil je Rennsaat (leicht versetzte Wegpunkte, wechselnde Breite, Huegel, Belag). Ohne: der alte Kurs, unveraendert.
+  function staffelGrossKurs(saat,gelaende){
+    const gel=!!gelaende;
+    if(gel&&sgKursGel&&sgKursGel.saat===saat)return sgKursGel.kurs;
+    if(!gel&&sgKursCache)return sgKursCache;
+    const WP=gel?sgGelWegpunkte(saat,SG.wp):SG.wp, n=WP.length, DS=SG.ds;
     const P=(i)=>WP[((i%n)+n)%n], pts=[];
     for(let i=0;i<n;i++){
       const a=P(i-1),b=P(i),c=P(i+1),d=P(i+2);
@@ -94467,10 +94470,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const kruemmungVoraus=(s,vor)=>{ let a=0,k=0; for(let m=0;m<=vor;m+=2){ a+=kruemmungBei(s+m); k++; } return a/k; };
     // Gasse: [linieS-gasseVor, linieS+gasseNach], Raender mit Rampe
     const g0=SG.linieS-SG.gasseVor, g1=SG.linieS+SG.gasseNach, gMitte=(g0+g1)/2, gHalb=(g1-g0)/2;
+    let profil=null;
     const breiteBei=(s)=>{
       const q=Math.abs(sgWrapD(s,gMitte,len));
-      return sgLerp(SG.breiteBasis,SG.breiteGasse,1-sgSm((q-gHalb)/SG.gasseRampe));
+      return sgLerp(SG.breiteBasis+(profil?profil.dBreite(s):0),SG.breiteGasse,1-sgSm((q-gHalb)/SG.gasseRampe));
     };
+    if(gel)profil=sgGelaendeBauen(len,saat,{von:g0,bis:g1},SG.breiteBasis);
     const imGasse=(s)=>Math.abs(sgWrapD(s,gMitte,len))<=gHalb;
     const richtungBei=(s)=>{
       const p=punktBei(s), dx=p.tx-p.ty, dy=(p.tx+p.ty)/2;    // Iso-Raute wie im Mockup: (x-y, (x+y)/2)
@@ -94487,9 +94492,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Wartepunkt in der Gasse (vor der Linie, an den Raendern; zwei Reihen je Seite, je vier Teams eine Spalte, 1,5 m Abstand: 16 Plaetze = 4 Spalten, 20 = 5 Spalten bis 7,5 m vor der Wechsellinie, die Gasse ist 17 m lang). `x` ist die Wechsellinie (unverpackt).
     const wartePlatz=(i,x)=>{ const seite=(i&1)?1:-1, reihe=(i>>1)&1, spalte=i>>2;
       return {s:x-1.5-spalte*1.5, d:seite*(SG.breiteGasse-SG.rand-0.2-reihe*1.2)}; };
-    sgKursCache={laenge:len, punktBei, richtungBei, breiteBei, kruemmungBei, kruemmungVoraus, kurvenLast, ortBei, imGasse, startPlatz, wartePlatz,
+    const kursNeu={laenge:len, punktBei, richtungBei, breiteBei, kruemmungBei, kruemmungVoraus, kurvenLast, ortBei, imGasse, startPlatz, wartePlatz,
       gasse:{von:g0, bis:g1, breite:SG.breiteGasse*2}, linieS:SG.linieS, runden:SG.runden, gesamtM:len*SG.runden, maxKruemmung:maxK, kurvenAnteilMittel:meanC,
-      wp:SG.wp, breiteBasis:SG.breiteBasis};
+      wp:WP, breiteBasis:SG.breiteBasis, gelaende:profil};
+    if(gel){ sgKursGel={saat,kurs:kursNeu}; return kursNeu; }
+    sgKursCache=kursNeu;
     return sgKursCache;
   }
 
@@ -94525,13 +94532,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Baut ein Rennen. `teamKader`: Liste von Team-Kadern (ArenaSpieler[]) in Startreihenfolge (Index = Team, = Startplatz, wenn
   // opt.startFolge fehlt). Der AUFRUFER hat place/persOf/Formkarten/bahnPodKader gesetzt (staffelGrossLauf tut das).
   function staffelGrossBauen(teamKader,saat,opt){
-    const o=opt||{}, kurs=staffelGrossKurs(), L=kurs.laenge;
+    const o=opt||{}, gelAn=o.gelaende!=null?!!o.gelaende:sgGelaendeAn(), kurs=staffelGrossKurs(gelAn?normalisiereSaat(saat):undefined,gelAn), L=kurs.laenge;
     const N=teamKader.length;
     if(N<SG.minTeams||N>SG.maxTeams)throw new Error("staffelGrossBauen: Teamzahl "+N+" ausserhalb "+SG.minTeams+" bis "+SG.maxTeams+".");
     bahnDisc="staffel";
     MOTOREN.staffel.bau(saat);
     const alle=LAEUFER;
-    const S={saat:normalisiereSaat(saat), t:0, acc:0, kurs, L, N, laeufer:alle, teams:[], ereignisse:[], zufall:sgZufall(saat),
+    const S={saat:normalisiereSaat(saat), t:0, acc:0, kurs, gel:kurs.gelaende||null, abgedraengt:0, nebenStrecke:0, L, N, laeufer:alle, teams:[], ereignisse:[], zufall:sgZufall(saat),
       K:kontaktStufenVon({stufe:3}), fertig:false, sieger:null, siegerT:null, fuehrung:null, fuehrungSeit:-99, platzFolge:[], zielSchleppT:null,
       kontakte:0, stabStuerze:0, ueberrundungen:0, fuehrungswechsel:0, wechselN:0, lapDiff:null, wechselZeiten:[], sogEreignisT:new Map(),
       opt:o, maxT:o.maxT||SG.maxT, start:{}};
@@ -94596,7 +94603,26 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
 
   // ---- DER SCHRITT -------------------------------------------------------------------------------------------------
-  const sgGeschw=(vpx)=>sgKl(SG.vMitte*(1+SG.spreiz*(vpx/SG.vRef-1)),SG.vMin,SG.vMax);
+  let sgVF=1;   // Gelaende-Rundkurs (84-06): Grundgeschwindigkeit angehoben, damit die Steigungen die Renndauer nicht dehnen; 1 ohne Stempel
+  const sgGeschw=(vpx)=>sgKl(SG.vMitte*sgVF*(1+SG.spreiz*(vpx/SG.vRef-1)),SG.vMin,SG.vMax);
+  // Gelaende-Wirkung (84-06) auf Tempo und Puste an der Stelle sm: Steigung, Belag, neben der Strecke. Nur mit S.gel, kein rr().
+  function sgGelWirkung(S,u,sm){
+    const G=S.gel, g=u.sg, gr=G.steigung(sm), bel=G.belagBei(sm);
+    const wen=(u.WENDIGKEIT||0)/100, kraft=((u.STEHEN||0)+(u.WUCHT||0))/200;
+    let v=1, z=1;
+    if(gr>0){ v*=1-SGG.bergaufV*gr*(1.25-0.5*kraft); z*=1+SGG.bergaufZ*gr; }
+    else if(gr<0){ v*=1+SGG.bergabV*(-gr)*(0.7+0.6*wen); z*=1+SGG.bergabZ*gr; }
+    v*=1-(1-bel.v)*(1.15-0.5*wen); z*=bel.z;
+    if(g.neben){ v*=SGG.vOff+0.1*wen; z*=SGG.zehrOff; }
+    return {v,z};
+  }
+  // Wer ueber die gemalte Wegkante hinaus ist, ist "neben der Strecke" (Ereignis beim Verlassen und bei der Rueckkehr, nur mit S.gel).
+  function sgGelNeben(S,u,sm){
+    const g=u.sg, kante=S.kurs.breiteBei(sm)-0.25, aus=Math.abs(g.d)>kante;
+    if(aus&&!g.neben){ g.neben=true; g.nebenT0=S.t; S.nebenStrecke++; const v=g.stossVon;
+      sgEreignis(S,{art:"neben_strecke", team:u.seite, laeufer:u.n, id:u.id, von:v?v.id:null, vonName:v?v.n:null, vonTeam:v?v.team:null, dM:+Math.abs(g.d).toFixed(2), kanteM:+kante.toFixed(2)}); }
+    else if(!aus&&g.neben){ g.neben=false; sgEreignis(S,{art:"zurueck_auf_strecke", team:u.seite, laeufer:u.n, id:u.id, dauerS:+(S.t-(g.nebenT0||S.t)).toFixed(2)}); }
+  }
   function sgNeben(S,u,liste){
     // naechster Vordermann in derselben Spur, dazu freie Spuren und Windschatten (alle Positionen in Metern, Rechnung = Bild)
     const L=S.L, g=u.sg; let vorn=null, vornDl=99, hinten=null, reihe=0, sogVm=null, sogD=99;
@@ -94637,7 +94663,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 
   function sgTick(S){
     const dt=SG.dt, K=S.K, kurs=S.kurs, L=S.L, A_=BA();
-    S.t+=dt; rennT=S.t/SG.simS;
+    S.t+=dt; rennT=S.t/SG.simS; sgVF=S.gel?SGG.vFaktor:1;
     // Puste-Erholung der Nichtlaufenden (Wartende, Bank, Auslaufende): dieselbe Regel wie beim Laufen unter Plantempo (stepSpurt), je Zeit einer Referenzrunde
     for(const u of S.laeufer){
       const g=u.sg; if(g.st==="lauf"||g.st==="anlauf"||u.reserve>=u.reserveMax)continue;
@@ -94682,7 +94708,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const sm=g.sAbs;
       const wendig=Math.max(0,1-(u.WENDIGKEIT||0)/100);
       const kurve=1-kurs.kurvenLast(sm)*KURVE_KOSTEN*wendig;
-      let vZiel=sgGeschw(vpx)*kurve;
+      let vZiel=sgGeschw(vpx)*kurve, gelZ=1;
+      if(S.gel){ const w=sgGelWirkung(S,u,sm); vZiel*=w.v; gelZ=w.z; }
       // Verpasste Uebergabe: der Empfaenger steht hinter dem Gebenden, dieser bleibt stehen und wartet auf ihn
       if(team.anlauf&&team.naechster&&team.naechster.sg.st==="anlauf"&&team.naechster.sg.sAbs-g.sAbs<-0.9)vZiel=0;
       if(g.aufheben>0){ vZiel=0; g.aufheben-=dt; if(g.aufheben<=0){ g.aufheben=0; team.stab="hand"; sgEreignis(S,{art:"stab_aufgehoben", team:team.idx, laeufer:u.n, id:u.id}); } }
@@ -94723,7 +94750,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const vSeit=SG.seitV+(u.WENDIGKEIT||0)*SG.seitVWendig;
       let dd=sgKl(dz-g.d,-vSeit*dt,vSeit*dt);
       if(dd!==0&&!sgFrei(S,u,lauf.filter(o=>o!==u),g.d+dd)){ if(Math.abs(dz-g.d)>0.05)dd=0; }
-      g.d=sgKl(g.d+dd,-(kurs.breiteBei(sm)-SG.rand),kurs.breiteBei(sm)-SG.rand);
+      // Gelaende (84-06): ein Seitenstoss nach einem Ellbogen traegt den Laeufer auch ueber die Kante (Gelaende bis SGG.offBreit daneben); waehrenddessen gibt es keine Rueckkehr
+      // Ohne Stoss bleibt jeder innerhalb der Kante (wird der Weg enger, schiebt sich das Feld zusammen); nur wer gestossen wurde, darf bis SGG.offBreit daneben, bis er zurueck ist.
+      const lim0=kurs.breiteBei(sm)-SG.rand, lim=lim0+(S.gel&&(g.stossBis>S.t||g.abAus)?SGG.offBreit:0);
+      if(S.gel&&g.stossBis>S.t)dd=g.stossV*dt;
+      g.d=sgKl(g.d+dd,-lim,lim);
+      if(S.gel){ if(Math.abs(g.d)<=lim0&&!(g.stossBis>S.t))g.abAus=false; sgGelNeben(S,u,sm); }
       // Tempo: Traegheit
       let vz=Math.min(vZiel,vCap);
       if(vz>g.vAct)g.vAct=Math.min(vz,g.vAct+SG.beschl*dt); else g.vAct=Math.max(vz,g.vAct-SG.bremse*dt);
@@ -94747,6 +94779,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(u.stolper>0)zehr*=1.4;
       if(u.leer&&A_.leerSchonung)zehr*=A_.leerSchonung;
       zehr*=A_.rundePuste.zehrFaktor;
+      zehr*=gelZ;
       // Eine Runde = (k/12) eines alten Beins (s. Kopfkommentar); dtEq = Sim-Zeit des alten Beins fuer den gelaufenen Rundenanteil
       const anteil=ds/L, dtEq=(team.k/SG.runden)*anteil*((W-170)/6)/Math.max(40,vpx);
       u.reserve=Math.max(0,u.reserve-zehr*dtEq*10);
@@ -94760,7 +94793,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(blockiert&&nb.vorn&&u.tackleCd<=0&&g.blockT>0.8&&team.P<S.maxLauf*0.95){
         const o=nb.vorn, dist=Math.hypot(nb.vornDl,o.sg.d-g.d);
         if(dist<=SG.kontaktM&&o.sg.st==="lauf"){
-          const pr=kontaktProfilBahn(u,K), rate=(pr.kb/100)*0.012;
+          const pr=kontaktProfilBahn(u,K), rate=(pr.kb/100)*0.012*(S.gel?1+(SGG.engKontakt-1)*S.gel.eng(sm):1);
           if(S.zufall()<rate*dt){ sgKontakt(S,u,o,dist); }
         }
       }
@@ -94870,8 +94903,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(o.getackelt>vorTr)art="ellbogen";
     else if(verhakt)art="verhaken";
     else if(z1.foul>(z0.foul||0))art="foul";
+    // ABDRAENGEN (84-06, nur mit Gelaende-Stempel): ein echter Ellbogen (Kontakt-Regler, hoechstens kontaktM) stoesst das Ziel seitlich weg vom Akteur, hin zum naeheren Rand und ueber ihn hinaus, wenn dort kein Platz ist
+    let stossM=null;
+    if(S.gel&&art==="ellbogen"){
+      const dir=go.d>gu.d?1:(go.d<gu.d?-1:(go.d>=0?1:-1));
+      stossM=+(SGG.stossMin+(SGG.stossMax-SGG.stossMin)*sgKl(0.5+((u.WUCHT||50)-(o.ROBUST||50))/120,0,1)).toFixed(2);
+      go.abAus=true; go.stossV=dir*stossM/SGG.stossS; go.stossBis=S.t+SGG.stossS; go.stossVon={id:u.id,n:u.n,team:u.seite}; S.abgedraengt++;
+    }
     sgEreignis(S,{art, team:u.seite, laeufer:u.n, id:u.id, akteur:u.id, ziel:o.id, zielName:o.n, zielTeam:o.seite, rechnungM:+rechnungM.toFixed(2), bodenM:+dist.toFixed(2),
-      folge:art==="ellbogen"?"stolpern":(art==="verhaken"?"gebremst":null)});
+      folge:art==="ellbogen"?(stossM!=null?"abgedraengt":"stolpern"):(art==="verhaken"?"gebremst":null), ...(stossM!=null?{abgedraengt:true, stossM}:{})});
   }
 
   function sgFortschritt(S){
@@ -94983,8 +95023,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const zaehle=(art)=>S.ereignisse.filter(e=>e.art===art).length;
     const statistik={wechsel:S.wechselN, stabStuerze:S.stabStuerze, ueberrundungen:S.ueberrundungen, fuehrungswechsel:S.fuehrungswechsel, kontakte:S.kontakte,
       ellbogen:zaehle("ellbogen"), verhaken:zaehle("verhaken"), windschatten:zaehle("windschatten"),
+      ...(S.gel?{abgedraengt:S.abgedraengt, nebenStrecke:S.nebenStrecke, zurueck:zaehle("zurueck_auf_strecke")}:{}),
       maxKontaktM:Math.max(0,...S.ereignisse.filter(e=>e.bodenM!=null&&["ellbogen","verhaken","abprall","foul"].includes(e.art)).map(e=>e.bodenM))};
-    return {disziplin:"staffel", format:"gross", saat:S.saat, runden:SG.runden, rundenLaengeM:+S.L.toFixed(2), dauerSieger:S.dauerSieger??null, dauerGesamt:S.dauerGesamt,
+    return {disziplin:"staffel", format:"gross", ...(S.gel?{strecke:"gelaende"}:{}), saat:S.saat, runden:SG.runden, rundenLaengeM:+S.L.toFixed(2), dauerSieger:S.dauerSieger??null, dauerGesamt:S.dauerGesamt,
       teams, laeufer, ereignisse:S.ereignisse.slice(), statistik};
   }
 
@@ -95050,7 +95091,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     try{
       if(typeof window==="undefined")return;
       const haken=Object.freeze({kurs:staffelGrossKurs, bauen:staffelGrossBauen, schritt:staffelGrossSchritt, stand:staffelGrossStand, lauf:staffelGrossLauf,
-        punkte:staffelGrossPunkte, bilanz:staffelGrossBilanz, ergebnis:staffelGrossErgebnis, konstanten:SG});
+        punkte:staffelGrossPunkte, bilanz:staffelGrossBilanz, ergebnis:staffelGrossErgebnis, konstanten:SG,
+        // Gelaende-Rundkurs (84-06): Messhebel (true|false|null, null = Stempel des Umschlags) und Konstanten
+        gelaende:(an)=>{ const v=sgGelHebel; sgGelHebel=an==null?null:!!an; return v; }, gelaendeKonstanten:()=>SGG});
       const anhaengen=(v)=>{ if(v&&typeof v==="object"&&!Object.prototype.hasOwnProperty.call(v,"staffelGross"))Object.defineProperty(v,"staffelGross",{value:haken,enumerable:false,writable:true,configurable:true}); };
       if(window.__arena){ anhaengen(window.__arena); return; }
       let wert;
@@ -95134,7 +95177,24 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return sgLerp(sgLerp(sgzHash2(ix,iy,seed),sgzHash2(ix+1,iy,seed),u),sgLerp(sgzHash2(ix,iy+1,seed),sgzHash2(ix+1,iy+1,seed),u),v);
   }
   // Hoehe in Bildpunkten an einer Weltstelle (Weltmeter inklusive Versatz)
-  const sgzH=(x,y)=>(sgzNoise(x,y,9,4)-.5)*16;
+  // Gelaende-Rundkurs (84-06): mit Stempel kommt das Relief des Kurses (Huegel entlang der Strecke) dazu, das Rauschen ist dann flacher
+  const sgzH=(x,y)=>{ const n=(sgzNoise(x,y,9,4)-.5)*16, r=sgz.relief; return r?n*.45+sgzReliefBei(r,x,y):n; };
+  function sgzReliefBei(r,x,y){
+    const NX=SGZ.NX,NY=SGZ.NY, fx=sgKl(x,0,NX-.001), fy=sgKl(y,0,NY-.001), i=Math.floor(fx), j=Math.floor(fy), u=fx-i, v=fy-j, W=NX+1;
+    return sgLerp(sgLerp(r[j*W+i],r[j*W+i+1],u),sgLerp(r[(j+1)*W+i],r[(j+1)*W+i+1],u),v);
+  }
+  // Relief-Raster (1 m): Hoehe der Strecke an ihren Stellen (Bildpunkte), mit weichem Auslauf ins Gelaende (gewichteter Mittelwert, ueber den Weg hinaus ~10 m)
+  function sgzReliefBauen(kurs,G){
+    const NX=SGZ.NX,NY=SGZ.NY,OFF=SGZ.versatz,pts=[]; 
+    for(let s=0;s<kurs.laenge;s+=2){ const p=kurs.punktBei(s); pts.push([p.x+OFF[0],p.y+OFF[1],G.hoeheM(s)*G.vis,kurs.breiteBei(s)+3.4]); }
+    const R=new Float32Array((NX+1)*(NY+1));
+    for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){
+      let sw=0,sh=0;
+      for(const q of pts){ const dx=i-q[0],dy=j-q[1],d2=dx*dx+dy*dy,r2=q[3]*q[3]*1.1; if(d2>r2*6)continue; const w=Math.exp(-d2/r2); sw+=w; sh+=w*q[2]; }
+      R[j*(NX+1)+i]=sw>1e-6?sh/sw*sgSm(Math.min(1,sw*.9)):0;
+    }
+    return R;
+  }
   // Die eine Umrechnung Welt (Meter, Hoehe in Bildpunkten) -> Iso-Einheiten (wie das Mockup: Raute 2:1)
   const sgzIso=(x,y,z)=>[(x-y)*SGZ.HALB,(x+y)*SGZ.HALB/2-(z||0)];
   const sgzLw=(w,h)=>{ const k=document.createElement("canvas"); k.width=w; k.height=h; return k; };
@@ -95184,11 +95244,48 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     g.closePath(); g.fill(); g.setTransform(1,0,0,1,0,0);
   }
 
+  // ---- GELAENDE-RUNDKURS MALEN (84-06): Gelaendestreifen neben dem Weg, Belag, Steigungs-Pfeile, Warnstreifen an den Engstellen ----------------
+  // Gemalt wird in den flachen Boden VOR Licht und Hoehe (der Atlas projiziert ihn aufs Dreiecksnetz und beleuchtet ihn): nur Anzeige, kein rr(), nichts am Motor.
+  function sgzGelaendeMalen(g,kurs,G,rand,rp,rnd,PPT,len){
+    const hw=(s)=>kurs.breiteBei(s);
+    const pt=(s,d)=>{ const r=rp(s); return [(r.x-r.ty*d)*PPT,(r.y+r.tx*d)*PPT]; };
+    const flaeche=(s0,s1,seiteVon,seiteBis,farbe,plusA,plusB)=>{
+      g.fillStyle=farbe; g.beginPath();
+      for(let s=s0;s<=s1+.01;s+=.5){ const p=pt(s,seiteVon*(hw(s)+(plusA||0))); s===s0?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]); }
+      for(let s=s1;s>=s0-.01;s-=.5){ const p=pt(s,seiteBis*(hw(s)+(plusB||0))); g.lineTo(p[0],p[1]); }
+      g.closePath(); g.fill();
+    };
+    const punkt=(s,d,w,farbe)=>{ const p=pt(s,d); g.fillStyle=farbe; g.fillRect(p[0]-w*PPT/2,p[1]-w*PPT/2,w*PPT,w*PPT); };
+    // 1. Gelaende neben dem Weg (dort ist man deutlich langsamer): dunkler, mit Buschwerk und Geroell
+    for(const seite of [-1,1]){
+      flaeche(0,len,seite,seite,"rgba(34,26,14,.30)",0,SGG.offBreit);
+      for(let s=0;s<len;s+=.45){ const n=1+(rnd()<.5?1:0); for(let k=0;k<n;k++){ const d=seite*(hw(s)+.3+rnd()*(SGG.offBreit-.2)), hell=rnd()<.35; punkt(s+rnd()*.4,d,.1+rnd()*.16,hell?"rgba(150,128,84,.55)":"rgba(18,14,8,.6)"); } }
+    }
+    // 2. Belag: Farbe, Koernung. Kies hell mit Steinchen, Schlamm dunkel mit Pfuetzen, Sand gelb mit Rippeln.
+    for(const q of G.belagAbschn){
+      const art=SGG.belag[q.art].name, f=art==="kies"?"rgba(184,178,166,.5)":art==="schlamm"?"rgba(70,44,26,.66)":"rgba(228,192,112,.56)";
+      flaeche(q.s0-.8,q.s1+.8,-1,1,f.replace(/\.\d+\)$/,".22)"),-.1,-.1); flaeche(q.s0,q.s1,-1,1,f,-.35,-.35);
+      const n=Math.round((q.s1-q.s0)*hw(q.s0)*2*(art==="kies"?9:art==="sand"?5:3));
+      for(let k=0;k<n;k++){ const s=q.s0+rnd()*(q.s1-q.s0), d=(rnd()*2-1)*(hw(s)-.4);
+        if(art==="kies")punkt(s,d,.08+rnd()*.12,rnd()<.5?"rgba(236,232,220,.8)":"rgba(70,66,60,.75)");
+        else if(art==="sand"){ const p=pt(s,d); g.strokeStyle="rgba(150,112,52,.5)"; g.lineWidth=.07*PPT; g.beginPath(); g.moveTo(p[0],p[1]); g.lineTo(p[0]+.5*PPT,p[1]+(rnd()-.5)*.2*PPT); g.stroke(); }
+        else { const p=pt(s,d), rx=(.25+rnd()*.5)*PPT; g.fillStyle="rgba(24,14,8,.5)"; g.beginPath(); g.ellipse(p[0],p[1],rx,rx*.55,0,0,6.3); g.fill(); g.fillStyle="rgba(160,132,104,.4)"; g.beginPath(); g.ellipse(p[0]-rx*.2,p[1]-rx*.15,rx*.45,rx*.2,0,0,6.3); g.fill(); } }
+    }
+    // 3. Steigung: Pfeile in Laufrichtung, gelb bergauf, blau bergab (Richtung der Hoehe aus dem Profil)
+    for(let s=0;s<len;s+=3.4){ const gr=G.steigung(s); if(Math.abs(gr)<.045)continue;
+      const farbe=gr>0?"rgba(246,212,92,.8)":"rgba(128,206,255,.7)", n=Math.abs(gr)>.11?3:2;
+      for(let k=0;k<n;k++){ const sk=s+k*.9, a=pt(sk-.7,-1.1), b=pt(sk+.45,0), c=pt(sk-.7,1.1); g.strokeStyle=farbe; g.lineWidth=.2*PPT; g.lineCap="round"; g.lineJoin="round"; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.lineTo(c[0],c[1]); g.stroke(); } }
+    // 4. Engstellen: Warnstreifen (orange/dunkel) an beiden Kanten des verengten Stuecks
+    for(const q of G.engstellen){ const s0=q.c-q.halb-q.rampe*.6, s1=q.c+q.halb+q.rampe*.6;
+      for(const seite of [-1,1])for(let s=s0,k=0;s<s1;s+=.8,k++){ const a=pt(s,seite*(hw(s)-.15)), b=pt(s+.8,seite*(hw(s+.8)-.15)); g.strokeStyle=(k&1)?"rgba(26,20,16,.9)":"rgba(226,120,40,.92)"; g.lineWidth=.3*PPT; g.lineCap="butt"; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); } }
+  }
+
   // ---- DIE WELT: Atlas (einmal gemalt), Requisiten (sortiert), Wegpunkte ---------------------------------------------------
   // Kopie des Mockup-Aufbaus (baueWelt, Variante D): gemalter Boden (gespiegelte Kacheln, Flecken), dunkler Saum am Weg, gemalter Weg als Band,
   // Markierungen (Wechselgasse, Start/Ziel), Licht und Schatten aus der Hoehe, schraege Draufsicht mit Hoehen als Dreiecksnetz, Requisiten.
   // Welt = Motorkoordinaten + versatz (das Mockup legt den Kurs um (6|8) in die Welt).
   function sgzWeltBauen(kurs,saat){
+    const G=kurs.gelaende||null; sgz.relief=G?sgzReliefBauen(kurs,G):null;
     const NX=SGZ.NX,NY=SGZ.NY,PPT=SGZ.PPT,HALB=SGZ.HALB,TW=NX*PPT,TH=NY*PPT,rnd=sgzMul((SGZ.saat+Math.imul((saat==null?0:normalisiereSaat(saat))|0,-1640531535))|0),OFF=SGZ.versatz,len=kurs.laenge;   // Saat des Rennens: Streuung von Boden, Flecken und Requisiten je Spiel (Anzeige, kein rr())
     const rp=(s)=>{ const p=kurs.punktBei(s); return {x:p.x+OFF[0],y:p.y+OFF[1],tx:p.tx,ty:p.ty}; };
     const hw=(s)=>kurs.breiteBei(s);
@@ -95198,7 +95295,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(let i=0;i<30;i++){ const x=rnd()*TW,y=rnd()*TH,r=(5+rnd()*9)*PPT,gr=g.createRadialGradient(x,y,0,x,y,r),hell=rnd()<.35; gr.addColorStop(0,hell?"rgba(255,240,210,.09)":"rgba(0,0,0,.24)"); gr.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=gr; g.fillRect(x-r,y-r,2*r,2*r); }
     // dunkler Saum neben dem Weg: vier weiche Schichten (Ring um den Weg, gerade Fuellung), ohne Weichzeichner (der war in der Software-Zeichnung 9 s teuer)
     const rand=(s,seite,plus)=>{ const r=rp(s),h=(hw(s)+(plus||0))*seite; return [(r.x-r.ty*h)*PPT,(r.y+r.tx*h)*PPT]; };
-    for(const [aus,al] of [[1.5,.10],[1.0,.14],[.6,.18],[.25,.22]]){
+    for(const [aus,al] of (G?[[3.0,.06],[2.4,.09],[1.8,.12],[1.2,.15],[.6,.18],[.25,.22]]:[[1.5,.10],[1.0,.14],[.6,.18],[.25,.22]])){
       g.fillStyle="rgba(0,0,0,"+al+")"; g.beginPath();
       for(const seite of [1,-1]){ for(let s=0;s<=len+.01;s+=.5){ const p=rand(Math.min(s,len),seite,aus); s===0?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]); } g.closePath(); }
       g.fill("evenodd");
@@ -95208,6 +95305,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const pat=g.createPattern(st,"repeat"), ZH=weg.naturalHeight, UPT=14;
     for(let s=0;s<len-.01;s+=.5){ const s2=Math.min(len,s+.5),a=rand(s,-1),b=rand(s,1),c2=rand(s2,-1),d=rand(s2,1),u0=s*UPT,u1=s2*UPT;
       sgzDreieck(g,pat,[a,b,c2],[[u0,0],[u0,ZH],[u1,0]],.9); sgzDreieck(g,pat,[b,d,c2],[[u0,ZH],[u1,ZH],[u1,0]],.9); }
+    if(G)sgzGelaendeMalen(g,kurs,G,rand,rp,rnd,PPT,len);
     // Markierungen: Wechselgasse (Flaeche, Pfeile, Querlinien) und Start/Ziel-Linie als Schachbrett
     const M={
       flaeche(s0,s1,farbe,rein){ g.fillStyle=farbe; g.beginPath(); for(let s=s0;s<=s1+.01;s+=.5){ const p=rand(s,-1,-(rein||0)); s===s0?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]); } for(let s=s1;s>=s0-.01;s-=.5){ const p=rand(s,1,-(rein||0)); g.lineTo(p[0],p[1]); } g.closePath(); g.fill(); },
@@ -95225,12 +95323,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     M.schach(kurs.linieS,0.9);
     // Licht und Schatten aus der Hoehe (kleines Raster, weich hochgezogen), Weltrand dunkel
     const SW=NX*2,SH=NY*2,sd=sgzLw(SW,SH),sl=sgzLw(SW,SH),gd=sd.getContext("2d"),gl=sl.getContext("2d"),D=gd.createImageData(SW,SH),L=gl.createImageData(SW,SH);
-    for(let j=0;j<SH;j++)for(let i=0;i<SW;i++){ const x=i/2+.25,y=j/2+.25,hx=sgzH(x+.5,y)-sgzH(x-.5,y),hy=sgzH(x,y+.5)-sgzH(x,y-.5),l=.034*(hx*.85-hy*.5),ed=Math.min(x,y,NX-x,NY-y);
+    for(let j=0;j<SH;j++)for(let i=0;i<SW;i++){ const x=i/2+.25,y=j/2+.25,hx=sgzH(x+.5,y)-sgzH(x-.5,y),hy=sgzH(x,y+.5)-sgzH(x,y-.5),l=.034*(G?3.2:1)*(hx*.85-hy*.5),ed=Math.min(x,y,NX-x,NY-y);
       const dk=sgKl(1+l,.38,1)*(.1+.9*sgSm(ed/8)), li=sgKl(l,0,.3), o=(j*SW+i)*4; D.data[o]=D.data[o+1]=dk*255; D.data[o+2]=Math.min(255,dk*270); D.data[o+3]=255; L.data[o]=li*255; L.data[o+1]=li*225; L.data[o+2]=li*180; L.data[o+3]=255; }
     gd.putImageData(D,0,0); gl.putImageData(L,0,0);
     g.imageSmoothingEnabled=true; g.globalCompositeOperation="multiply"; g.drawImage(sd,0,0,TW,TH); g.globalCompositeOperation="lighter"; g.drawImage(sl,0,0,TW,TH); g.globalCompositeOperation="source-over";
     // schraege Draufsicht mit Hoehen (Dreiecksnetz)
-    const AX0=NY*HALB, AY0=SGZ.hMax+40, AW=(NX+NY)*HALB, AH=(NX+NY)*HALB/2+AY0+40, Wc=sgzLw(AW,AH), wg=Wc.getContext("2d"); wg.imageSmoothingEnabled=false;
+    const AX0=NY*HALB, AY0=(G?Math.ceil(G.vis*2.8)+10:SGZ.hMax)+40, AW=(NX+NY)*HALB, AH=(NX+NY)*HALB/2+AY0+40, Wc=sgzLw(AW,AH), wg=Wc.getContext("2d"); wg.imageSmoothingEnabled=false;
     // Das Netz hat 2-m-Maschen (Hoehe ist ein weiches Rauschen mit 9 m Mass; die Genauigkeit reicht, das Malen dauert ein Viertel)
     const ST=2, QX=Math.ceil(NX/ST), QY=Math.ceil(NY/ST), tp=wg.createPattern(T,"no-repeat"), hh=new Float32Array((QX+1)*(QY+1)); for(let j=0;j<=QY;j++)for(let i=0;i<=QX;i++)hh[j*(QX+1)+i]=sgzH(i*ST,j*ST);
     const P=(i,j)=>[(i-j)*ST*HALB+AX0,(i+j)*ST*HALB/2-hh[j*(QX+1)+i]+AY0], Tt=(i,j)=>[i*ST*PPT,j*ST*PPT];
@@ -95245,6 +95343,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const x=3+rnd()*(NX-6),y=3+rnd()*(NY-6); let q=rnd()*wSum,nm=verf[0][0]; for(const [n,w] of verf){ if(q<w){ nm=n; break; } q-=w; }
       if(nah(x,y,nm.startsWith("gruppe")?4.2:2.4))continue; props.push({k:"r_"+nm,x,y});
     }
+    // Engstellen (Gelaende-Rundkurs): Felsen saeumen den verengten Weg beidseitig, so sieht man, warum es dort eng ist
+    if(G){ const felsen=["fels_klein","fels_spitz","gruppe_felsen","fels_klein"].filter(n=>sgzB("r_"+n));
+      if(felsen.length)for(const q of G.engstellen){ let k=0; for(let s=q.c-q.halb-q.rampe*.7;s<=q.c+q.halb+q.rampe*.7;s+=2.2){ for(const seite of [-1,1]){ const jit=sgzHash2(Math.round(s*10),seite+3,9), p=anRoute(s,seite*(hw(s)+.75+jit*.9)); props.push({k:"r_"+felsen[(k++)%felsen.length],x:p.x,y:p.y}); } } } }
     const lS=kurs.linieS, gV=kurs.gasse.von, gB=kurs.gasse.bis;
     const fest=(k,s,d,sk)=>{ if(!sgzB("r_"+k))return; const p=anRoute(s,d); props.push({k:"r_"+k,x:p.x,y:p.y,sk}); };
     // Start/Ziel-Linie: das breite Tor des Zeitfahrens (r_tor8: zwei Pfeiler, Balken, Fahne, im Stil des Gebiets) quer ueber die ganze Gasse. Das Bild ist fuer einen Weg entlang der y-Achse
@@ -96137,6 +96238,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     g.clearRect(0,0,w,hh); g.lineJoin="round"; g.lineCap="round";
     g.strokeStyle="rgba(244,230,196,.22)"; g.lineWidth=9*e; g.beginPath(); kp.pts.forEach((p,i)=>i?g.lineTo(kx(p[0]),ky(p[1])):g.moveTo(kx(p[0]),ky(p[1]))); g.stroke();
     g.strokeStyle="rgba(244,230,196,.7)"; g.lineWidth=2*e; g.stroke();
+    // Gelaende-Rundkurs (84-06): Abschnitte farbig auf der Karte (Belag, Steigung gelb, Engstelle orange)
+    if(S.kurs.gelaende){ const G=S.kurs.gelaende, strich=(s0,s1,farbe,br)=>{ g.strokeStyle=farbe; g.lineWidth=br*e; g.beginPath(); let erst=true; for(let s=s0;s<=s1;s+=2){ const p=S.kurs.punktBei(s), a=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],0); erst?g.moveTo(kx(a[0]),ky(a[1])):g.lineTo(kx(a[0]),ky(a[1])); erst=false; } g.stroke(); };
+      for(const q of G.belagAbschn)strich(q.s0,q.s1,q.art===1?"rgba(190,186,176,.95)":q.art===2?"rgba(120,78,44,.95)":"rgba(232,196,110,.95)",4);
+      for(const q of G.huegel)strich(q.c-q.w*.8,q.c+q.w*.8,"rgba(246,212,92,.9)",2.4);
+      for(const q of G.engstellen)strich(q.c-q.halb,q.c+q.halb,"rgba(232,120,40,1)",6); }
     // Start/Ziel-Linie
     { const p=S.kurs.punktBei(SG.linieS), a=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],0); g.fillStyle="#f0c35a"; g.fillRect(kx(a[0])-2*e,ky(a[1])-7*e,4*e,14*e); }
     // Teams: das eigene groesser und zuletzt
@@ -96436,11 +96542,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           R.reakt.push({id:"k:"+idx,zeit:e.t+SGR.meldeVerzugS,ort:Object.assign(sgrOrtBei(S,R.byId.get(e.akteur)||S.laeufer[0],0),{figuren:ids,art:"k"}),wichtigkeit:w,etiketten:e.art==="verhaken"?[]:["foul"],
             text:(e.art==="ellbogen"?"Ellbogen: ":e.art==="verhaken"?"Verhakt: ":e.art==="foul"?"Foul: ":"Zusammenprall: ")+name(e.zielTeam)+" und "+name(e.team),
             grund:"es zwischen "+name(e.team)+" und "+name(e.zielTeam)+" zum Kontakt kam",ortName:"Kontakt"});
-          if(e.art==="ellbogen")tag("Ellbogen! "+name(e.zielTeam)+" fällt zurück",ids,2.4);
+          if(e.art==="ellbogen")tag(e.abgedraengt?"Abgedrängt! "+name(e.zielTeam)+" wird zur Seite gestoßen":"Ellbogen! "+name(e.zielTeam)+" fällt zurück",ids,2.4);
           else if(e.art==="verhaken")tag("Verhakt! "+name(e.zielTeam)+" und "+name(e.team)+" verlieren Tempo",ids,2.4);
           else if(e.art==="foul")tag("Foul von "+name(e.team),ids,2.2);
           else tag("Zusammenprall",ids,1.6);
           break; }
+        case "neben_strecke":    // Gelaende-Rundkurs (84-06): wer ueber die Kante hinaus ist, laeuft deutlich langsamer
+          tag("Neben der Strecke! "+name(e.team)+" verliert Tempo",e.von!=null?[e.id,e.von]:[e.id],2.4);
+          break;
         case "stab_faellt": {
           R.reakt.push({id:"sf:"+idx,zeit:e.t+SGR.meldeVerzugS,ort:Object.assign(sgrOrtBei(S,R.byId.get(e.id)||S.laeufer[0],0),{figuren:[e.id],art:"sf"}),wichtigkeit:7,etiketten:[],
             text:"Stab fällt: "+name(e.team),grund:"der Stab von "+name(e.team)+" zu Boden fällt",ortName:"Stab fällt"});
@@ -96690,6 +96799,105 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
     }catch(e){}
   })();
+  // ===================================================================================
+  // DIE GROSSE STAFFEL: GELAENDE-RUNDKURS (20.12., Stempel `staffelStrecke` = "gelaende", lib/resolve/staffel-strecke.ts).
+  //
+  // Chris 19.12.: keine Hindernisse, aber verschiedenes Terrain, bergauf und bergab, mal breiter, mal enger, damit um Positionen gekaempft wird; wer von der
+  // Strecke abgedraengt wird, ist neben der Strecke deutlich langsamer und muss sich behaupten.
+  //
+  // WAS DIESES MODUL IST: nur das PROFIL des Rundkurses als reine Funktionen der Rennsaat (kein rr(), kein Math.random, eigener Strom wie `S.zufall`):
+  //   * Hoehe (Meter) und Steigung (Anteil) entlang der Strecke: zwei Huegel, in der Wechselgasse und vor/hinter der Linie flach (der Wechsel bleibt, wie er ist);
+  //   * Breite: zwei Engstellen (halbe Breite bis auf rund 2 m) und zwei weite Stellen (bis rund 4,7 m), glatt ineinander uebergehend;
+  //   * Belag: Kies, Schlamm, Sand je ein Abschnitt (Reihenfolge je Rennen aus der Saat), mit Wirkung auf Tempo und Puste (Wendigkeit mildert);
+  //   * leicht versetzte Wegpunkte (Kurve und Laenge etwas anders je Rennen, die Wechselgerade bleibt unberuehrt).
+  // Die WIRKUNG im Rennen (Tempo, Puste, Abdraengen, mehr Kontaktversuche an Engstellen) steht in 84-02 (`sgGelWirkung`, `sgKontakt`); die ZEICHNUNG in 84-03.
+  // Ohne den Stempel baut `staffelGrossKurs()` den alten Kurs und kein Byte der Rechnung aendert sich (Fingerabdruck und Hash der alten Staffel bleiben).
+  //
+  // WAS NICHT: keine Hindernisse, keine Fallen, kein neuer Kontakt-Weg. Abdraengen ist die Folge eines ECHTEN Ellbogens des Kontakt-Reglers (20-02) bei echter Naehe
+  // (hoechstens SG.kontaktM = 1,4 m); ohne Kontakt schiebt niemand jemanden aus der Spur.
+  // ===================================================================================
+  const SGG=Object.freeze({
+    ds:0.5,
+    // Anzeige: Bildpunkte je Meter Hoehe (nur Zeichnung); Gelaende neben der Strecke, in dem man noch laufen kann (Meter)
+    vis:80, offBreit:2.4,
+    // Wirkung: neben der Strecke nur dieser Anteil des Tempos, und diese Puste-Mehrkosten
+    vOff:0.55, zehrOff:1.25,
+    // Steigung: bergauf bremst (Stehvermoegen und Zug mildern), bergab traegt (Wendigkeit nutzt es); Puste bergauf mehr, bergab weniger
+    bergaufV:0.9, bergabV:0.45, bergaufZ:2.2, bergabZ:1.0, gradMax:0.22,
+    // Belag: Tempo-Anteil und Puste-Mehrkosten (Kies, Schlamm, Sand); Wendigkeit mildert den Abzug um bis zu die Haelfte
+    belag:Object.freeze([{name:"fest",v:1,z:1},{name:"kies",v:0.955,z:1.05},{name:"schlamm",v:0.87,z:1.22},{name:"sand",v:0.9,z:1.15}]),
+    // Engstelle: Kontaktversuche je Zeit bis zu dieser Mehrung; Kontakt-Mehrung gilt nur, wo wirklich Gedraenge herrscht (blockiert)
+    engKontakt:1.9,
+    // Abdraengen: Seitenstoss nach einem Ellbogen (m), Dauer (s)
+    stossMin:1.0, stossMax:2.2, stossS:0.5,
+    // Rennlaenge: die Steigungen kosten im Schnitt Zeit; die Grundgeschwindigkeit wird so angehoben, dass die Renndauer der alten Strecke entspricht
+    vFaktor:1.04
+  });
+  let sgGelHebel=null;   // Messhebel window.__arena.staffelGross.gelaende(true|false|null)
+  function sgGelaendeAn(){
+    if(sgGelHebel!=null)return !!sgGelHebel;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.staffelStrecke;
+    return f==="gelaende";
+  }
+  function sgGelRnd(saat){
+    let z=(normalisiereSaat(saat==null?1:saat)^0x47454c41)>>>0;
+    return ()=>{ z=(z+0x6D2B79F5)>>>0; let a=z; a=Math.imul(a^(a>>>15),a|1); a^=a+Math.imul(a^(a>>>7),a|61); return ((a^(a>>>14))>>>0)/4294967296; };
+  }
+  // Versetzte Wegpunkte: die ersten vier (die Wechselgerade) bleiben, alle anderen wandern um hoechstens +-3,6 m.
+  function sgGelWegpunkte(saat,wp){
+    const R=sgGelRnd(saat^0x1f2e3d), aus=[];
+    wp.forEach((p,i)=>{ if(i<4)aus.push([p[0],p[1]]); else aus.push([p[0]+(R()-.5)*5.6,p[1]+(R()-.5)*5.6]); });
+    return aus;
+  }
+  // Das Profil. `len` = Laenge des Rundkurses, `gasse` = {von,bis}, `basisHalb` = halbe Grundbreite.
+  function sgGelaendeBauen(len,saat,gasse,basisHalb){
+    const R=sgGelRnd(saat), DS=SGG.ds, N=Math.ceil(len/DS)+1, gM=(gasse.von+gasse.bis)/2, gH=(gasse.bis-gasse.von)/2;
+    // frei: 0 in und nahe der Wechselgasse (dort bleibt alles flach, fest und weit), 1 ab 11 m dahinter
+    const frei=(s)=>sgSm((Math.abs(sgWrapD(s,gM,len))-gH-4)/6);
+    const a=gasse.bis+10, b=len+gasse.von-10, nutz=b-a;
+    const at=(f,j)=>a+nutz*f+(R()-.5)*2*j;
+    const glocke=(x,w)=>Math.abs(x)>=w?0:0.5*(1+Math.cos(Math.PI*x/w));
+    const trapez=(x,halb,rampe)=>{ const q=Math.abs(x); return q<=halb?1:q>=halb+rampe?0:sgSm(1-(q-halb)/rampe); };
+    const huegel=[
+      {c:at(.2,4), w:20+R()*6, A:1.7+R()*.5, art:"anstieg"},
+      {c:at(.64,4), w:15+R()*6, A:1.4+R()*.5, art:"anstieg"}
+    ];
+    const engstellen=[
+      {c:at(.42,4), halb:5+R()*2, rampe:6, tief:1.45+R()*.25},
+      {c:at(.88,3), halb:5+R()*2, rampe:6, tief:1.45+R()*.25}
+    ];
+    const weit=[
+      {c:at(.1,3), halb:5+R()*3, rampe:7, plus:0.9+R()*.3},
+      {c:at(.76,3), halb:5+R()*3, rampe:7, plus:0.9+R()*.3}
+    ];
+    // Belag: drei Abschnitte, Reihenfolge der Arten aus der Saat; je 15 bis 22 m
+    const arten=[1,2,3]; for(let i=2;i>0;i--){ const j=Math.floor(R()*(i+1)); const t=arten[i]; arten[i]=arten[j]; arten[j]=t; }
+    const belagAbschn=[.16,.50,.82].map((f,i)=>{ const l=15+R()*7, c=at(f,3); return {art:arten[i], s0:c-l/2, s1:c+l/2}; });
+    const hoehe=new Float32Array(N), dBreite=new Float32Array(N), eng=new Float32Array(N), bel=new Uint8Array(N), belV=new Float32Array(N), belZ=new Float32Array(N);
+    for(let i=0;i<N;i++){
+      const s=i*DS, f=frei(s); let h=0, d=0, e=0;
+      for(const q of huegel)h+=q.A*glocke(sgWrapD(s,q.c,len),q.w);
+      for(const q of engstellen){ const t=trapez(sgWrapD(s,q.c,len),q.halb,q.rampe); d-=q.tief*t; e=Math.max(e,t); }
+      for(const q of weit)d+=q.plus*trapez(sgWrapD(s,q.c,len),q.halb,q.rampe);
+      hoehe[i]=h*f; dBreite[i]=d*f; eng[i]=e*f;
+      let code=0; for(const q of belagAbschn){ if(s>=q.s0&&s<=q.s1)code=q.art; }
+      bel[i]=code*(f>0.5?1:0);
+    }
+    // Belag weich: die Wirkung geht ueber 3 m ineinander (Anzeige schneidet scharf)
+    for(let i=0;i<N;i++){ let v=0,z=0,n=0; for(let k=-3;k<=3;k++){ const c=SGG.belag[bel[(i+k+N-1)%(N-1)]]; v+=c.v; z+=c.z; n++; } belV[i]=v/n; belZ[i]=z/n; }
+    const wrapI=(s)=>{ const q=((s%len)+len)%len/DS, i=Math.min(N-2,Math.floor(q)); return {i,t:q-i}; };
+    const lin=(arr,s)=>{ const {i,t}=wrapI(s); return arr[i]+(arr[i+1]-arr[i])*t; };
+    const grad=(s)=>sgKl((lin(hoehe,s+1.5)-lin(hoehe,s-1.5))/3,-SGG.gradMax,SGG.gradMax);
+    // Abschnittsliste fuer Anzeige und Karte
+    const abschnitte=[];
+    for(const q of huegel)abschnitte.push({art:q.art,c:q.c,w:q.w,A:q.A});
+    for(const q of engstellen)abschnitte.push({art:"engstelle",c:q.c,halb:q.halb,rampe:q.rampe,tief:q.tief});
+    for(const q of weit)abschnitte.push({art:"weit",c:q.c,halb:q.halb,rampe:q.rampe,plus:q.plus});
+    for(const q of belagAbschn)abschnitte.push({art:SGG.belag[q.art].name,s0:q.s0,s1:q.s1,code:q.art});
+    return {len, vis:SGG.vis, basisHalb, hoeheM:(s)=>lin(hoehe,s), steigung:grad, dBreite:(s)=>lin(dBreite,s), eng:(s)=>lin(eng,s),
+      belagBei:(s)=>{ const {i}=wrapI(s); const code=bel[i]; return {code, name:SGG.belag[code].name, v:belV[i], z:belZ[i]}; },
+      huegel, engstellen, weit, belagAbschn, abschnitte, frei};
+  }
   // `saatVersatz` (Pp-Fix Time-Trial, 23.09., zweiter Saatstrang): additiver Parameter,
   // default 0 -> bit-identisch zum bisherigen Aufruf. Verschiebt BEIDE Seed-Reihen
   // (Formkarten und M.bau) um denselben Betrag, sodass ein zweiter Aufruf mit grossem,

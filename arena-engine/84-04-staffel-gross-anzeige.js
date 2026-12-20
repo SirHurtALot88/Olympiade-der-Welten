@@ -163,6 +163,11 @@
     g.clearRect(0,0,w,hh); g.lineJoin="round"; g.lineCap="round";
     g.strokeStyle="rgba(244,230,196,.22)"; g.lineWidth=9*e; g.beginPath(); kp.pts.forEach((p,i)=>i?g.lineTo(kx(p[0]),ky(p[1])):g.moveTo(kx(p[0]),ky(p[1]))); g.stroke();
     g.strokeStyle="rgba(244,230,196,.7)"; g.lineWidth=2*e; g.stroke();
+    // Gelaende-Rundkurs (84-06): Abschnitte farbig auf der Karte (Belag, Steigung gelb, Engstelle orange)
+    if(S.kurs.gelaende){ const G=S.kurs.gelaende, strich=(s0,s1,farbe,br)=>{ g.strokeStyle=farbe; g.lineWidth=br*e; g.beginPath(); let erst=true; for(let s=s0;s<=s1;s+=2){ const p=S.kurs.punktBei(s), a=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],0); erst?g.moveTo(kx(a[0]),ky(a[1])):g.lineTo(kx(a[0]),ky(a[1])); erst=false; } g.stroke(); };
+      for(const q of G.belagAbschn)strich(q.s0,q.s1,q.art===1?"rgba(190,186,176,.95)":q.art===2?"rgba(120,78,44,.95)":"rgba(232,196,110,.95)",4);
+      for(const q of G.huegel)strich(q.c-q.w*.8,q.c+q.w*.8,"rgba(246,212,92,.9)",2.4);
+      for(const q of G.engstellen)strich(q.c-q.halb,q.c+q.halb,"rgba(232,120,40,1)",6); }
     // Start/Ziel-Linie
     { const p=S.kurs.punktBei(SG.linieS), a=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],0); g.fillStyle="#f0c35a"; g.fillRect(kx(a[0])-2*e,ky(a[1])-7*e,4*e,14*e); }
     // Teams: das eigene groesser und zuletzt

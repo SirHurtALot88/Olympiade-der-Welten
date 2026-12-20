@@ -73,7 +73,24 @@
     return sgLerp(sgLerp(sgzHash2(ix,iy,seed),sgzHash2(ix+1,iy,seed),u),sgLerp(sgzHash2(ix,iy+1,seed),sgzHash2(ix+1,iy+1,seed),u),v);
   }
   // Hoehe in Bildpunkten an einer Weltstelle (Weltmeter inklusive Versatz)
-  const sgzH=(x,y)=>(sgzNoise(x,y,9,4)-.5)*16;
+  // Gelaende-Rundkurs (84-06): mit Stempel kommt das Relief des Kurses (Huegel entlang der Strecke) dazu, das Rauschen ist dann flacher
+  const sgzH=(x,y)=>{ const n=(sgzNoise(x,y,9,4)-.5)*16, r=sgz.relief; return r?n*.45+sgzReliefBei(r,x,y):n; };
+  function sgzReliefBei(r,x,y){
+    const NX=SGZ.NX,NY=SGZ.NY, fx=sgKl(x,0,NX-.001), fy=sgKl(y,0,NY-.001), i=Math.floor(fx), j=Math.floor(fy), u=fx-i, v=fy-j, W=NX+1;
+    return sgLerp(sgLerp(r[j*W+i],r[j*W+i+1],u),sgLerp(r[(j+1)*W+i],r[(j+1)*W+i+1],u),v);
+  }
+  // Relief-Raster (1 m): Hoehe der Strecke an ihren Stellen (Bildpunkte), mit weichem Auslauf ins Gelaende (gewichteter Mittelwert, ueber den Weg hinaus ~10 m)
+  function sgzReliefBauen(kurs,G){
+    const NX=SGZ.NX,NY=SGZ.NY,OFF=SGZ.versatz,pts=[]; 
+    for(let s=0;s<kurs.laenge;s+=2){ const p=kurs.punktBei(s); pts.push([p.x+OFF[0],p.y+OFF[1],G.hoeheM(s)*G.vis,kurs.breiteBei(s)+3.4]); }
+    const R=new Float32Array((NX+1)*(NY+1));
+    for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){
+      let sw=0,sh=0;
+      for(const q of pts){ const dx=i-q[0],dy=j-q[1],d2=dx*dx+dy*dy,r2=q[3]*q[3]*1.1; if(d2>r2*6)continue; const w=Math.exp(-d2/r2); sw+=w; sh+=w*q[2]; }
+      R[j*(NX+1)+i]=sw>1e-6?sh/sw*sgSm(Math.min(1,sw*.9)):0;
+    }
+    return R;
+  }
   // Die eine Umrechnung Welt (Meter, Hoehe in Bildpunkten) -> Iso-Einheiten (wie das Mockup: Raute 2:1)
   const sgzIso=(x,y,z)=>[(x-y)*SGZ.HALB,(x+y)*SGZ.HALB/2-(z||0)];
   const sgzLw=(w,h)=>{ const k=document.createElement("canvas"); k.width=w; k.height=h; return k; };
@@ -123,11 +140,48 @@
     g.closePath(); g.fill(); g.setTransform(1,0,0,1,0,0);
   }
 
+  // ---- GELAENDE-RUNDKURS MALEN (84-06): Gelaendestreifen neben dem Weg, Belag, Steigungs-Pfeile, Warnstreifen an den Engstellen ----------------
+  // Gemalt wird in den flachen Boden VOR Licht und Hoehe (der Atlas projiziert ihn aufs Dreiecksnetz und beleuchtet ihn): nur Anzeige, kein rr(), nichts am Motor.
+  function sgzGelaendeMalen(g,kurs,G,rand,rp,rnd,PPT,len){
+    const hw=(s)=>kurs.breiteBei(s);
+    const pt=(s,d)=>{ const r=rp(s); return [(r.x-r.ty*d)*PPT,(r.y+r.tx*d)*PPT]; };
+    const flaeche=(s0,s1,seiteVon,seiteBis,farbe,plusA,plusB)=>{
+      g.fillStyle=farbe; g.beginPath();
+      for(let s=s0;s<=s1+.01;s+=.5){ const p=pt(s,seiteVon*(hw(s)+(plusA||0))); s===s0?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]); }
+      for(let s=s1;s>=s0-.01;s-=.5){ const p=pt(s,seiteBis*(hw(s)+(plusB||0))); g.lineTo(p[0],p[1]); }
+      g.closePath(); g.fill();
+    };
+    const punkt=(s,d,w,farbe)=>{ const p=pt(s,d); g.fillStyle=farbe; g.fillRect(p[0]-w*PPT/2,p[1]-w*PPT/2,w*PPT,w*PPT); };
+    // 1. Gelaende neben dem Weg (dort ist man deutlich langsamer): dunkler, mit Buschwerk und Geroell
+    for(const seite of [-1,1]){
+      flaeche(0,len,seite,seite,"rgba(34,26,14,.30)",0,SGG.offBreit);
+      for(let s=0;s<len;s+=.45){ const n=1+(rnd()<.5?1:0); for(let k=0;k<n;k++){ const d=seite*(hw(s)+.3+rnd()*(SGG.offBreit-.2)), hell=rnd()<.35; punkt(s+rnd()*.4,d,.1+rnd()*.16,hell?"rgba(150,128,84,.55)":"rgba(18,14,8,.6)"); } }
+    }
+    // 2. Belag: Farbe, Koernung. Kies hell mit Steinchen, Schlamm dunkel mit Pfuetzen, Sand gelb mit Rippeln.
+    for(const q of G.belagAbschn){
+      const art=SGG.belag[q.art].name, f=art==="kies"?"rgba(184,178,166,.5)":art==="schlamm"?"rgba(70,44,26,.66)":"rgba(228,192,112,.56)";
+      flaeche(q.s0-.8,q.s1+.8,-1,1,f.replace(/\.\d+\)$/,".22)"),-.1,-.1); flaeche(q.s0,q.s1,-1,1,f,-.35,-.35);
+      const n=Math.round((q.s1-q.s0)*hw(q.s0)*2*(art==="kies"?9:art==="sand"?5:3));
+      for(let k=0;k<n;k++){ const s=q.s0+rnd()*(q.s1-q.s0), d=(rnd()*2-1)*(hw(s)-.4);
+        if(art==="kies")punkt(s,d,.08+rnd()*.12,rnd()<.5?"rgba(236,232,220,.8)":"rgba(70,66,60,.75)");
+        else if(art==="sand"){ const p=pt(s,d); g.strokeStyle="rgba(150,112,52,.5)"; g.lineWidth=.07*PPT; g.beginPath(); g.moveTo(p[0],p[1]); g.lineTo(p[0]+.5*PPT,p[1]+(rnd()-.5)*.2*PPT); g.stroke(); }
+        else { const p=pt(s,d), rx=(.25+rnd()*.5)*PPT; g.fillStyle="rgba(24,14,8,.5)"; g.beginPath(); g.ellipse(p[0],p[1],rx,rx*.55,0,0,6.3); g.fill(); g.fillStyle="rgba(160,132,104,.4)"; g.beginPath(); g.ellipse(p[0]-rx*.2,p[1]-rx*.15,rx*.45,rx*.2,0,0,6.3); g.fill(); } }
+    }
+    // 3. Steigung: Pfeile in Laufrichtung, gelb bergauf, blau bergab (Richtung der Hoehe aus dem Profil)
+    for(let s=0;s<len;s+=3.4){ const gr=G.steigung(s); if(Math.abs(gr)<.045)continue;
+      const farbe=gr>0?"rgba(246,212,92,.8)":"rgba(128,206,255,.7)", n=Math.abs(gr)>.11?3:2;
+      for(let k=0;k<n;k++){ const sk=s+k*.9, a=pt(sk-.7,-1.1), b=pt(sk+.45,0), c=pt(sk-.7,1.1); g.strokeStyle=farbe; g.lineWidth=.2*PPT; g.lineCap="round"; g.lineJoin="round"; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.lineTo(c[0],c[1]); g.stroke(); } }
+    // 4. Engstellen: Warnstreifen (orange/dunkel) an beiden Kanten des verengten Stuecks
+    for(const q of G.engstellen){ const s0=q.c-q.halb-q.rampe*.6, s1=q.c+q.halb+q.rampe*.6;
+      for(const seite of [-1,1])for(let s=s0,k=0;s<s1;s+=.8,k++){ const a=pt(s,seite*(hw(s)-.15)), b=pt(s+.8,seite*(hw(s+.8)-.15)); g.strokeStyle=(k&1)?"rgba(26,20,16,.9)":"rgba(226,120,40,.92)"; g.lineWidth=.3*PPT; g.lineCap="butt"; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); } }
+  }
+
   // ---- DIE WELT: Atlas (einmal gemalt), Requisiten (sortiert), Wegpunkte ---------------------------------------------------
   // Kopie des Mockup-Aufbaus (baueWelt, Variante D): gemalter Boden (gespiegelte Kacheln, Flecken), dunkler Saum am Weg, gemalter Weg als Band,
   // Markierungen (Wechselgasse, Start/Ziel), Licht und Schatten aus der Hoehe, schraege Draufsicht mit Hoehen als Dreiecksnetz, Requisiten.
   // Welt = Motorkoordinaten + versatz (das Mockup legt den Kurs um (6|8) in die Welt).
   function sgzWeltBauen(kurs,saat){
+    const G=kurs.gelaende||null; sgz.relief=G?sgzReliefBauen(kurs,G):null;
     const NX=SGZ.NX,NY=SGZ.NY,PPT=SGZ.PPT,HALB=SGZ.HALB,TW=NX*PPT,TH=NY*PPT,rnd=sgzMul((SGZ.saat+Math.imul((saat==null?0:normalisiereSaat(saat))|0,-1640531535))|0),OFF=SGZ.versatz,len=kurs.laenge;   // Saat des Rennens: Streuung von Boden, Flecken und Requisiten je Spiel (Anzeige, kein rr())
     const rp=(s)=>{ const p=kurs.punktBei(s); return {x:p.x+OFF[0],y:p.y+OFF[1],tx:p.tx,ty:p.ty}; };
     const hw=(s)=>kurs.breiteBei(s);
@@ -137,7 +191,7 @@
     for(let i=0;i<30;i++){ const x=rnd()*TW,y=rnd()*TH,r=(5+rnd()*9)*PPT,gr=g.createRadialGradient(x,y,0,x,y,r),hell=rnd()<.35; gr.addColorStop(0,hell?"rgba(255,240,210,.09)":"rgba(0,0,0,.24)"); gr.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=gr; g.fillRect(x-r,y-r,2*r,2*r); }
     // dunkler Saum neben dem Weg: vier weiche Schichten (Ring um den Weg, gerade Fuellung), ohne Weichzeichner (der war in der Software-Zeichnung 9 s teuer)
     const rand=(s,seite,plus)=>{ const r=rp(s),h=(hw(s)+(plus||0))*seite; return [(r.x-r.ty*h)*PPT,(r.y+r.tx*h)*PPT]; };
-    for(const [aus,al] of [[1.5,.10],[1.0,.14],[.6,.18],[.25,.22]]){
+    for(const [aus,al] of (G?[[3.0,.06],[2.4,.09],[1.8,.12],[1.2,.15],[.6,.18],[.25,.22]]:[[1.5,.10],[1.0,.14],[.6,.18],[.25,.22]])){
       g.fillStyle="rgba(0,0,0,"+al+")"; g.beginPath();
       for(const seite of [1,-1]){ for(let s=0;s<=len+.01;s+=.5){ const p=rand(Math.min(s,len),seite,aus); s===0?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]); } g.closePath(); }
       g.fill("evenodd");
@@ -147,6 +201,7 @@
     const pat=g.createPattern(st,"repeat"), ZH=weg.naturalHeight, UPT=14;
     for(let s=0;s<len-.01;s+=.5){ const s2=Math.min(len,s+.5),a=rand(s,-1),b=rand(s,1),c2=rand(s2,-1),d=rand(s2,1),u0=s*UPT,u1=s2*UPT;
       sgzDreieck(g,pat,[a,b,c2],[[u0,0],[u0,ZH],[u1,0]],.9); sgzDreieck(g,pat,[b,d,c2],[[u0,ZH],[u1,ZH],[u1,0]],.9); }
+    if(G)sgzGelaendeMalen(g,kurs,G,rand,rp,rnd,PPT,len);
     // Markierungen: Wechselgasse (Flaeche, Pfeile, Querlinien) und Start/Ziel-Linie als Schachbrett
     const M={
       flaeche(s0,s1,farbe,rein){ g.fillStyle=farbe; g.beginPath(); for(let s=s0;s<=s1+.01;s+=.5){ const p=rand(s,-1,-(rein||0)); s===s0?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]); } for(let s=s1;s>=s0-.01;s-=.5){ const p=rand(s,1,-(rein||0)); g.lineTo(p[0],p[1]); } g.closePath(); g.fill(); },
@@ -164,12 +219,12 @@
     M.schach(kurs.linieS,0.9);
     // Licht und Schatten aus der Hoehe (kleines Raster, weich hochgezogen), Weltrand dunkel
     const SW=NX*2,SH=NY*2,sd=sgzLw(SW,SH),sl=sgzLw(SW,SH),gd=sd.getContext("2d"),gl=sl.getContext("2d"),D=gd.createImageData(SW,SH),L=gl.createImageData(SW,SH);
-    for(let j=0;j<SH;j++)for(let i=0;i<SW;i++){ const x=i/2+.25,y=j/2+.25,hx=sgzH(x+.5,y)-sgzH(x-.5,y),hy=sgzH(x,y+.5)-sgzH(x,y-.5),l=.034*(hx*.85-hy*.5),ed=Math.min(x,y,NX-x,NY-y);
+    for(let j=0;j<SH;j++)for(let i=0;i<SW;i++){ const x=i/2+.25,y=j/2+.25,hx=sgzH(x+.5,y)-sgzH(x-.5,y),hy=sgzH(x,y+.5)-sgzH(x,y-.5),l=.034*(G?3.2:1)*(hx*.85-hy*.5),ed=Math.min(x,y,NX-x,NY-y);
       const dk=sgKl(1+l,.38,1)*(.1+.9*sgSm(ed/8)), li=sgKl(l,0,.3), o=(j*SW+i)*4; D.data[o]=D.data[o+1]=dk*255; D.data[o+2]=Math.min(255,dk*270); D.data[o+3]=255; L.data[o]=li*255; L.data[o+1]=li*225; L.data[o+2]=li*180; L.data[o+3]=255; }
     gd.putImageData(D,0,0); gl.putImageData(L,0,0);
     g.imageSmoothingEnabled=true; g.globalCompositeOperation="multiply"; g.drawImage(sd,0,0,TW,TH); g.globalCompositeOperation="lighter"; g.drawImage(sl,0,0,TW,TH); g.globalCompositeOperation="source-over";
     // schraege Draufsicht mit Hoehen (Dreiecksnetz)
-    const AX0=NY*HALB, AY0=SGZ.hMax+40, AW=(NX+NY)*HALB, AH=(NX+NY)*HALB/2+AY0+40, Wc=sgzLw(AW,AH), wg=Wc.getContext("2d"); wg.imageSmoothingEnabled=false;
+    const AX0=NY*HALB, AY0=(G?Math.ceil(G.vis*2.8)+10:SGZ.hMax)+40, AW=(NX+NY)*HALB, AH=(NX+NY)*HALB/2+AY0+40, Wc=sgzLw(AW,AH), wg=Wc.getContext("2d"); wg.imageSmoothingEnabled=false;
     // Das Netz hat 2-m-Maschen (Hoehe ist ein weiches Rauschen mit 9 m Mass; die Genauigkeit reicht, das Malen dauert ein Viertel)
     const ST=2, QX=Math.ceil(NX/ST), QY=Math.ceil(NY/ST), tp=wg.createPattern(T,"no-repeat"), hh=new Float32Array((QX+1)*(QY+1)); for(let j=0;j<=QY;j++)for(let i=0;i<=QX;i++)hh[j*(QX+1)+i]=sgzH(i*ST,j*ST);
     const P=(i,j)=>[(i-j)*ST*HALB+AX0,(i+j)*ST*HALB/2-hh[j*(QX+1)+i]+AY0], Tt=(i,j)=>[i*ST*PPT,j*ST*PPT];
@@ -184,6 +239,9 @@
       const x=3+rnd()*(NX-6),y=3+rnd()*(NY-6); let q=rnd()*wSum,nm=verf[0][0]; for(const [n,w] of verf){ if(q<w){ nm=n; break; } q-=w; }
       if(nah(x,y,nm.startsWith("gruppe")?4.2:2.4))continue; props.push({k:"r_"+nm,x,y});
     }
+    // Engstellen (Gelaende-Rundkurs): Felsen saeumen den verengten Weg beidseitig, so sieht man, warum es dort eng ist
+    if(G){ const felsen=["fels_klein","fels_spitz","gruppe_felsen","fels_klein"].filter(n=>sgzB("r_"+n));
+      if(felsen.length)for(const q of G.engstellen){ let k=0; for(let s=q.c-q.halb-q.rampe*.7;s<=q.c+q.halb+q.rampe*.7;s+=2.2){ for(const seite of [-1,1]){ const jit=sgzHash2(Math.round(s*10),seite+3,9), p=anRoute(s,seite*(hw(s)+.75+jit*.9)); props.push({k:"r_"+felsen[(k++)%felsen.length],x:p.x,y:p.y}); } } } }
     const lS=kurs.linieS, gV=kurs.gasse.von, gB=kurs.gasse.bis;
     const fest=(k,s,d,sk)=>{ if(!sgzB("r_"+k))return; const p=anRoute(s,d); props.push({k:"r_"+k,x:p.x,y:p.y,sk}); };
     // Start/Ziel-Linie: das breite Tor des Zeitfahrens (r_tor8: zwei Pfeiler, Balken, Fahne, im Stil des Gebiets) quer ueber die ganze Gasse. Das Bild ist fuer einen Weg entlang der y-Achse

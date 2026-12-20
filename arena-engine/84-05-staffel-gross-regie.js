@@ -178,11 +178,14 @@
           R.reakt.push({id:"k:"+idx,zeit:e.t+SGR.meldeVerzugS,ort:Object.assign(sgrOrtBei(S,R.byId.get(e.akteur)||S.laeufer[0],0),{figuren:ids,art:"k"}),wichtigkeit:w,etiketten:e.art==="verhaken"?[]:["foul"],
             text:(e.art==="ellbogen"?"Ellbogen: ":e.art==="verhaken"?"Verhakt: ":e.art==="foul"?"Foul: ":"Zusammenprall: ")+name(e.zielTeam)+" und "+name(e.team),
             grund:"es zwischen "+name(e.team)+" und "+name(e.zielTeam)+" zum Kontakt kam",ortName:"Kontakt"});
-          if(e.art==="ellbogen")tag("Ellbogen! "+name(e.zielTeam)+" fällt zurück",ids,2.4);
+          if(e.art==="ellbogen")tag(e.abgedraengt?"Abgedrängt! "+name(e.zielTeam)+" wird zur Seite gestoßen":"Ellbogen! "+name(e.zielTeam)+" fällt zurück",ids,2.4);
           else if(e.art==="verhaken")tag("Verhakt! "+name(e.zielTeam)+" und "+name(e.team)+" verlieren Tempo",ids,2.4);
           else if(e.art==="foul")tag("Foul von "+name(e.team),ids,2.2);
           else tag("Zusammenprall",ids,1.6);
           break; }
+        case "neben_strecke":    // Gelaende-Rundkurs (84-06): wer ueber die Kante hinaus ist, laeuft deutlich langsamer
+          tag("Neben der Strecke! "+name(e.team)+" verliert Tempo",e.von!=null?[e.id,e.von]:[e.id],2.4);
+          break;
         case "stab_faellt": {
           R.reakt.push({id:"sf:"+idx,zeit:e.t+SGR.meldeVerzugS,ort:Object.assign(sgrOrtBei(S,R.byId.get(e.id)||S.laeufer[0],0),{figuren:[e.id],art:"sf"}),wichtigkeit:7,etiketten:[],
             text:"Stab fällt: "+name(e.team),grund:"der Stab von "+name(e.team)+" zu Boden fällt",ortName:"Stab fällt"});

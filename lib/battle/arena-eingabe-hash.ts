@@ -24,6 +24,7 @@ import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { zeitfahrenRundfahrtUmschlag } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteUmschlag } from "@/lib/resolve/strecken-abschnitte";
+import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
 import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { DAUER_DISZIPLINEN, dauerRegelFuer, istDauerDisziplin, istDauerNeu2Disziplin } from "@/lib/resolve/dauer-nach-kadergroesse";
@@ -336,6 +337,8 @@ export function berechneBahnPodEingabeHash(input: {
         disciplineId: input.disciplineId,
         ...ppSkalaTeil(input.gameState, input.matchdayId),
         format: "bahn_pod",
+        // STAFFEL-STRECKE (20.12., lib/resolve/staffel-strecke.ts): nur die Staffel unter dem Stempel -- sonst bleibt der Hash wie vorher.
+        ...(input.disciplineId === "staffel" ? staffelStreckeUmschlag(input.gameState, input.matchdayId) : {}),
         playerCount: input.playerCount,
         teile,
         mutatoren,
