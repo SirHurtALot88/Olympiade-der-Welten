@@ -537,7 +537,7 @@ function FinanzenKachel({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten |
             {jeSpieltag != null ? <small className="hm-klein">{coins(jeSpieltag)} je Spieltag</small> : null}
           </strong>
         </div>
-        <div className="hm-zeile"><span>Saisonergebnis <small>GuV</small></span><strong className={`hm-t ${ton(p.guv)}`}>{p.guv == null ? "—" : `${vz(p.guv)} C`}</strong></div>
+        <div className="hm-zeile"><span>Saisonergebnis <small>GuV, ganze Saison</small></span><strong className={`hm-t ${ton(p.guv)}`}>{p.guv == null ? "—" : `${vz(p.guv)} C`}</strong></div>
         {kredit ? (
           <div className="hm-zeile"><span>Kredit <small>Rate je Saison {coins(p.loanInstallment)}</small></span><strong className="hm-t hm-minus">{coins(p.outstandingDebt)}</strong></div>
         ) : null}

@@ -32,8 +32,11 @@ const AUSBLICK: Record<string, string> = {
 
 function vorzeichen(wert: number | null | undefined, stellen = 0): string {
   if (wert == null || !Number.isFinite(wert)) return "—";
-  const text = zahl(Math.abs(wert), stellen);
-  return wert > 0 ? `+${text}` : wert < 0 ? `−${text}` : text;
+  // Erst runden, dann das Vorzeichen bestimmen: −0,04 mit 0 Stellen wurde sonst „−0“ (Sichtung 20.12.).
+  const faktor = 10 ** stellen;
+  const gerundet = Math.round(wert * faktor) / faktor;
+  const text = zahl(Math.abs(gerundet), stellen);
+  return gerundet > 0 ? `+${text}` : gerundet < 0 ? `−${text}` : text;
 }
 
 /**
