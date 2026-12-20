@@ -3,6 +3,8 @@ import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreAuslandsAngeboteAus } from "@/lib/schatten/auslands-angebote";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreKiTransferlisteAus } from "@/lib/market/transferliste-ki-service";
+import { fuehreKiVermittlerAus } from "@/lib/market/spielervermittler-ki-service";
+import { fuehreVermittlerSucheAus } from "@/lib/market/spielervermittler-markt";
 import { advancePlayerFormState, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import type { Fixture, GameLogEntry, GameState, LineupDraft, MatchdayAdvanceLogRecord, PlayerMoraleState } from "@/lib/data/olyDataTypes";
 import { bauKiRehaBeiSpieltagsabschluss } from "@/lib/ai/ai-reha-bau-service";
@@ -530,6 +532,19 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // Ohne aktive Regel ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
   try {
     fuehreKiTransferlisteAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben: der Spieltagswechsel steht bereits.
+  }
+  // SPIELERVERMITTLER (19.12., Stempel `spielervermittler`): KI-Teams mit zu vollem Kader schicken ihre Ueberzaehligen zum Vermittler (Zusage, geht im
+  // naechsten Fenster raus). Nie beim Klick; ohne aktive Regel ein No-Op; ein Fehler kippt den Spieltagswechsel nicht.
+  try {
+    fuehreKiVermittlerAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben: der Spieltagswechsel steht bereits.
+  }
+  // VERMITTLER-ANGEBOTE (Chris 19.12. 23:17): wer den Vermittler beauftragt hat, bekommt die Angebote innerhalb eines Spieltags, nicht erst im Fenster.
+  try {
+    fuehreVermittlerSucheAus({ saveId: save.saveId, persistence });
   } catch {
     // Wie oben: der Spieltagswechsel steht bereits.
   }

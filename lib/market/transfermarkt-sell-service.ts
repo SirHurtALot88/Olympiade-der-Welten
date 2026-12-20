@@ -47,6 +47,11 @@ export type TransfermarktSellParams = {
    * ausgelassen — die Vorschau davor hat sie schon gezeigt, und sie kostet mehrere Dutzend ms je Aufruf.
    */
   ohneAufstellungsProjektion?: boolean;
+  /**
+   * SPIELERVERMITTLER (19.12., lib/market/spielervermittler.ts): der zugesagte Preis ersetzt den normalen Verkaufspreis dieses Verkaufs
+   * (Restvertrag, Vorstand und Aufstellung laufen unveraendert). Nur der Ausfuehrungsweg der Vormerkung setzt ihn.
+   */
+  vermittlerPreis?: number;
 };
 
 export type TransfermarktSellPreview = {

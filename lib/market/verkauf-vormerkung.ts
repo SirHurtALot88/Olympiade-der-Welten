@@ -13,6 +13,7 @@
  */
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
+import { fuehreVermittlerAuftraegeAus } from "@/lib/market/spielervermittler-markt";
 import { executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -104,8 +105,10 @@ export function fuehreVerkaufsVormerkungenAus(input: {
 }): VormerkungAusfuehrung[] {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
-  const offene = save.gameState.seasonState.verkaufVormerkungen ?? [];
-  if (offene.length === 0 || !isTransferSellPhaseOpen(save.gameState)) return [];
+  const alle = save.gameState.seasonState.verkaufVormerkungen ?? [];
+  if (alle.length === 0 || !isTransferSellPhaseOpen(save.gameState)) return [];
+  // SPIELERVERMITTLER: die Auftraege mit Feld `vermittler` sucht `fuehreVermittlerAuftraegeAus` ein echtes Team (unten); hier laufen nur die normalen.
+  const offene = alle.filter((eintrag) => !eintrag.vermittler);
 
   const ergebnisse: VormerkungAusfuehrung[] = [];
   for (const vormerkung of offene) {
@@ -171,5 +174,7 @@ export function fuehreVerkaufsVormerkungenAus(input: {
       ),
     },
   });
+  // SPIELERVERMITTLER (19.12.): nach den normalen Verkaeufen (Kasse) sucht der Vermittler fuer seine Auftraege ein echtes KI-Team.
+  fuehreVermittlerAuftraegeAus(input);
   return ergebnisse;
 }

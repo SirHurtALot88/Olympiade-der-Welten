@@ -4927,6 +4927,8 @@ export type SeasonState = {
   auslandsAngebote?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ABLOESE_BRACKET (19.12., lib/resolve/abloese-bracket.ts): Wechselliste der laufenden Saison. */
   abloeseBracket?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SPIELERVERMITTLER (19.12., lib/resolve/spielervermittler.ts): Wechselliste der laufenden Saison. */
+  spielervermittler?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCHATTEN_WELT (19.12., lib/resolve/schatten-welt.ts): Wechselliste der laufenden Saison. */
   schattenWelt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_TRUPP (19.12., lib/resolve/scout-trupp.ts): Wechselliste der laufenden Saison. */
@@ -4982,6 +4984,23 @@ export type SeasonState = {
     vorgemerktAm: string | null;
     /** Marktwert zum Zeitpunkt des Vormerkens, nur fuer die Anzeige „Wert damals“. */
     marktwertDamals: number | null;
+    /**
+     * SPIELERVERMITTLER (19.12., lib/market/spielervermittler.ts, Stempel `spielervermittler`): gesetzt = der Vermittler sucht im naechsten Fenster
+     * ein ECHTES KI-Team, das den Spieler nimmt (Bedarf und Geld). Kein garantierter Verkauf: findet sich keins, bleibt der Spieler.
+     * Die Felder sind die Spanne zum Zeitpunkt des Beauftragens (Anzeige); gerechnet wird im Fenster mit dem dann gueltigen Marktwert.
+     */
+    vermittler?: {
+      mwFix: number;
+      faktorMin: number;
+      faktorMax: number;
+      preisMin: number;
+      preisMax: number;
+      quelle: "mensch" | "ki";
+      /** Angebote, die der Vermittler SCHON VOR dem Fenster geholt hat (innerhalb eines Spieltags nach dem Beauftragen, danach je Spieltagsabschluss neu); echte KI-Teams mit Bedarf und Geld, beste zuerst. */
+      angebote?: Array<{ teamId: string; preis: number }>;
+      /** Spieltag der letzten Suche (Anzeige „geprueft am“). */
+      geprueftAm?: string | null;
+    } | null;
   }>;
   /**
    * TRANSFERLISTE (19.12., lib/market/transferliste.ts, Stempel `transferlisteRegel`, Konzept 8b): Spieler, die ein Team abgeben will. NUR ein

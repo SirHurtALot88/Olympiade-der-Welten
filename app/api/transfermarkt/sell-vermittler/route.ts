@@ -1,0 +1,107 @@
+export const dynamic = "force-dynamic";
+
+import { NextResponse } from "next/server";
+
+import { sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
+import { bucheVermittler, vermittlerAktiv, vermittlerAngebotFuer, vermittlerAuftraegeFuer, VERMITTLER_MAX_JE_TEAM } from "@/lib/market/spielervermittler";
+import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
+import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
+import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
+import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
+import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
+
+/**
+ * SPIELERVERMITTLER (Chris 19.12., Stempel `spielervermittler`): „lesen“ liefert die Preisspanne eines Spielers und die Vermittler-Auftraege des Teams;
+ * „buchen“ beauftragt den Vermittler (er sucht im naechsten Fenster ein echtes KI-Team, keine Garantie). Schreibweg wie der Verkauf: nur das eigene Team, frisch vom Server.
+ */
+type Body = {
+  saveId?: string;
+  teamId?: string;
+  activePlayerId?: string;
+  aktion?: "lesen" | "buchen";
+  roomCode?: string | null;
+  participantId?: string | null;
+  seatToken?: string | null;
+  userId?: string | null;
+  activeManagerTeamId?: string | null;
+  controlMode?: "human" | "ai" | "passive" | "manual" | null;
+  confirmToken?: string | null;
+  expectedConfirmToken?: string | null;
+};
+
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json().catch(() => ({}))) as Body;
+    const saveId = body.saveId?.trim() ?? "";
+    const teamId = body.teamId?.trim() ?? "";
+    const activePlayerId = body.activePlayerId?.trim() ?? "";
+    const aktion = body.aktion ?? "lesen";
+    if (!saveId || !teamId || (aktion === "buchen" && !activePlayerId)) {
+      return NextResponse.json({ success: false, error: "saveId, teamId und (zum Buchen) activePlayerId sind noetig." }, { status: 400 });
+    }
+    const persistence = createPersistenceService();
+    const save = persistence.getSaveById(saveId);
+    if (!save) return NextResponse.json({ success: false, error: "save_not_found" }, { status: 404 });
+    const gameState = save.gameState;
+
+    const antwortLesen = (stand: typeof gameState) => ({
+      regelAktiv: vermittlerAktiv(stand),
+      fensterOffen: isTransferSellPhaseOpen(stand),
+      fensterZurMitteOffen: istMittelFensterOffen(stand),
+      mittelSpieltag: mittelSpieltagNummer(stand),
+      max: VERMITTLER_MAX_JE_TEAM,
+      auftraege: vermittlerAuftraegeFuer(stand, teamId).map((z) => ({
+        activePlayerId: z.activePlayerId,
+        playerId: z.playerId,
+        ...z.vermittler,
+        angebote: (z.vermittler?.angebote ?? []).map((a) => ({ ...a, teamName: stand.teams.find((t) => t.teamId === a.teamId)?.name ?? a.teamId })),
+      })),
+      angebot: activePlayerId ? vermittlerAngebotFuer(stand, activePlayerId) : null,
+    });
+
+    if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
+
+    const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
+    const writeAuth = authorizeServerRoomWrite({
+      roomCode: body.roomCode,
+      participantId: body.participantId,
+      seatToken: body.seatToken,
+      userId: body.userId,
+      saveId,
+      teamId,
+      action: "sell",
+      source: "sqlite",
+      dryRun: false,
+      confirmToken: body.confirmToken,
+      expectedConfirmToken: body.expectedConfirmToken,
+      activeManagerTeamId: body.activeManagerTeamId,
+      activeOwnerId,
+      controlMode: body.controlMode,
+    });
+    if (!writeAuth.allowed) {
+      return NextResponse.json({ success: false, error: writeAuth.reason, warnings: writeAuth.warnings }, { status: writeAuth.status });
+    }
+
+    const ergebnis = bucheVermittler(gameState, { teamId, activePlayerId, quelle: "mensch" });
+    if (!ergebnis.ok) return NextResponse.json({ success: false, error: ergebnis.grund, ...antwortLesen(gameState) }, { status: 409 });
+    // Chris 19.12. 23:17: die Angebote kommen sofort, nicht erst im Fenster (danach bei jedem Spieltagsabschluss neu).
+    const mitAngeboten = sucheVermittlerAngebote(ergebnis.gameState, saveId);
+    persistence.saveSingleplayerState(saveId, mitAngeboten, { status: save.status });
+    notifyRoomGameplayWrite(writeAuth, {
+      saveId,
+      teamId,
+      action: "transfermarkt_sell",
+      eventType: "transfer_completed",
+      affectedViews: ["team", "market"],
+      dryRun: false,
+      success: true,
+    });
+    return NextResponse.json({ success: true, ...antwortLesen(mitAngeboten) });
+  } catch (error) {
+    const koopKonflikt = koopSchreibkonfliktAntwort(error);
+    if (koopKonflikt) return koopKonflikt;
+    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : "Vermittler fehlgeschlagen." }, { status: 500 });
+  }
+}
