@@ -65870,6 +65870,8 @@
   //  8. DREI NAEHEN, ganze Faktoren: weit (Totale, 1), mittel (2), nah (3); der Zoom springt, nur Fahrten sind stufenlos.
   //  9. KEINE ZEITLUPE: die Uhr laeuft in echter Geschwindigkeit; die Regie kennt keine Dehnung.
   // 10. FREIER MODUS: die Kamera folgt dem Klick (Figur oder Karte); die Regie rechnet weiter und meldet sich im kleinen Fenster.
+  // 11. HALT (T5, 20.12., nur wenn das Ereignis `haltSek` mitbringt): die Einstellung bleibt bis Ereignis + haltSek stehen (kein Gegenschnitt, keine Fahrt weg), danach zurueck zur Totale, wenn nichts Neues kommt.
+  // 12. AKTEUR UND ZIEL ZUSAMMEN IM BILD (T5, nur wenn `ort.spanne` da ist, Bodenmeter zwischen den beiden): die Naehe wird so weit zurueckgenommen, bis beide ins Bild passen (nah, mittel, sonst Totale).
   const REGIE_REGELN=Object.freeze({
     ansageSek:1.0, vorlaufSek:0.5, minEinstellungSek:2.0, minSchnittAbstandSek:3.0,
     horizontSek:4.5,      // so weit schaut die Regie voraus; innerhalb dieses Fensters gewinnt das wichtigste Ereignis
@@ -65878,7 +65880,8 @@
     naheAb:7,             // ab dieser Wichtigkeit Nahaufnahme, darunter (ab der Schwelle) mittel
     ruheSek:3.0,          // so lange nichts Wichtiges laeuft, bevor die Kamera zur Totale zurueckkehrt
     fahrtAnteil:0.8,      // Ziel innerhalb dieses Anteils der Sichtweite derselben Naehe: Fahrt statt Schnitt
-    fensterSchwelle:3, fensterMinSek:2.0, fensterVorSek:2.5, fensterNachSek:1.5
+    fensterSchwelle:3, fensterMinSek:2.0, fensterVorSek:2.5, fensterNachSek:1.5,
+    haltRueckSek:1.5      // HALT (T5, 20.12.): Ereignisse mit `haltSek` (TDM: Ausschaltung, Schwachstellen-Treffer) halten die Einstellung bis Ereignis + haltSek; danach geht es ohne die 3 s Ruhe zurueck zur Totale
   });
   const REGIE_NAEHEN=Object.freeze({
     weit:Object.freeze({id:"weit",name:"Totale",zoom:1}),
@@ -65898,6 +65901,16 @@
   }
   // Welche Naehe ein Ereignis verdient (nur ab der Schnitt-Schwelle sinnvoll).
   function regieNaeheFuer(w){ return w>=REGIE_REGELN.naheAb?"nah":w>=REGIE_REGELN.schwelleSchnitt?"mittel":"weit"; }
+  // Die Naehe EINES Ereignisses: aus der Wichtigkeit (oder `naheMin` des Ereignisses, wenn es mehr verlangt), dann zurueckgenommen, bis Akteur und Ziel (`ort.spanne`) beide ins Bild passen.
+  function regieNaeheEreignis(ev,sicht){
+    let n=regieNaeheFuer(ev.wichtigkeit);
+    if(ev.naheMin&&REGIE_NAEHEN[ev.naheMin]&&REGIE_NAEHEN[ev.naheMin].zoom>REGIE_NAEHEN[n].zoom)n=ev.naheMin;
+    const sp=ev.ort&&ev.ort.spanne;
+    if(sp!=null&&Number.isFinite(sp)){
+      while(n!=="weit"&&sp/2>((sicht&&sicht[n])||0)*REGIE_REGELN.fahrtAnteil)n=n==="nah"?"mittel":"weit";
+    }
+    return n;
+  }
   function regieZeitText(s){ return (Math.round(Math.max(0,s)*10)/10).toFixed(1).replace(".",","); }
   function regieAbstand(a,b){ return (a&&b)?Math.hypot((a.gx||0)-(b.gx||0),(a.gy||0)-(b.gy||0)):1e9; }
 
@@ -65928,13 +65941,13 @@
     if(geplant&&knapp&&geplant.naehe!=="weit")geplant=null;
     // Ein angesagter Schnitt wird ausgefuehrt, sobald seine Zeit da ist (Zeitpunkt des Schnitts = angesagte Zeit, nicht der Bildschritt).
     if(geplant&&uhr>=geplant.cutZeit-1e-9){
-      aktuell={naehe:geplant.naehe,ziel:geplant.ziel,text:geplant.text,grund:geplant.grund,ortName:geplant.ortName,etiketten:geplant.etiketten,wichtigkeit:geplant.wichtigkeit,ereignisId:geplant.ereignisId,seit:geplant.cutZeit,art:"schnitt"};
+      aktuell={naehe:geplant.naehe,ziel:geplant.ziel,text:geplant.text,grund:geplant.grund,ortName:geplant.ortName,etiketten:geplant.etiketten,wichtigkeit:geplant.wichtigkeit,ereignisId:geplant.ereignisId,seit:geplant.cutZeit,art:"schnitt",haltBis:geplant.haltBis||0};
       letzterHart=geplant.cutZeit; geplant=null;
     }
 
     // 2) Neue Einstellung planen (nur wenn gerade nichts angesagt ist).
     if(!geplant){
-      const fruehestSchnitt=Math.max(aktuell.seit+R.minEinstellungSek,letzterHart+R.minSchnittAbstandSek);
+      const fruehestSchnitt=Math.max(aktuell.seit+R.minEinstellungSek,letzterHart+R.minSchnittAbstandSek,aktuell.haltBis||0);   // Regel 11: Halt
       if(uhr>=fruehestSchnitt-R.ansageSek-1e-9){
         const cutMin=uhr+R.ansageSek;
         const planWeit=(text,grund)=>({angesagtSeit:uhr,cutZeit:cutMin,naehe:"weit",ziel:null,text,grund,ortName:"Totale",etiketten:[],wichtigkeit:0,ereignisId:null});
@@ -65944,24 +65957,26 @@
           // Kandidaten: wichtig genug, noch vor uns (die Kamera muss `vorlaufSek` vorher da sein), im Horizont.
           const kand=evs.filter(ev=>ev.wichtigkeit>=R.schwelleSchnitt&&ev.zeit>=cutMin+R.vorlaufSek-0.05&&ev.zeit<=uhr+R.horizontSek).sort(regieVorrang);
           // Was die laufende Einstellung schon zeigt (gleiche oder naehere Einstellung, im Bild), braucht keinen Schnitt.
-          const gedeckt=(ev)=>aktuell.naehe!=="weit"&&REGIE_NAEHEN[aktuell.naehe].zoom>=REGIE_NAEHEN[regieNaeheFuer(ev.wichtigkeit)].zoom&&regieAbstand(ev.ort,aktuell.ziel)<=sichtVon(aktuell.naehe)*R.fahrtAnteil;
+          const gedeckt=(ev)=>aktuell.naehe!=="weit"&&REGIE_NAEHEN[aktuell.naehe].zoom>=REGIE_NAEHEN[regieNaeheEreignis(ev,sicht)].zoom&&regieAbstand(ev.ort,aktuell.ziel)<=sichtVon(aktuell.naehe)*R.fahrtAnteil;
           const best=kand.find(ev=>!gedeckt(ev));
           if(best){
             // Faellig, wenn die Ansage jetzt beginnen muss, damit Schnitt und Vorlauf noch vor dem Ereignis liegen.
             if(uhr+R.ansageSek+R.vorlaufSek+R.vorgriffSek>=best.zeit-1e-9){
-              const naehe=regieNaeheFuer(best.wichtigkeit);
-              const plan={angesagtSeit:uhr,cutZeit:cutMin,naehe,ziel:best.ort,text:best.text||best.grund||"wichtigstes Geschehen",grund:best.grund||"wichtigstes Geschehen",ortName:best.ortName||"",etiketten:best.etiketten||[],wichtigkeit:best.wichtigkeit,ereignisId:best.id};
-              const fahrt=naehe!=="weit"&&naehe===aktuell.naehe&&regieAbstand(best.ort,aktuell.ziel)<=sichtVon(naehe)*R.fahrtAnteil*1.6&&uhr>=aktuell.seit+R.minEinstellungSek;
+              const naehe=regieNaeheEreignis(best,sicht);
+              const plan={angesagtSeit:uhr,cutZeit:cutMin,naehe,ziel:best.ort,text:best.text||best.grund||"wichtigstes Geschehen",grund:best.grund||"wichtigstes Geschehen",ortName:best.ortName||"",etiketten:best.etiketten||[],wichtigkeit:best.wichtigkeit,ereignisId:best.id,haltBis:best.haltSek>0?best.zeit+best.haltSek:0};
+              const fahrt=naehe!=="weit"&&naehe===aktuell.naehe&&regieAbstand(best.ort,aktuell.ziel)<=sichtVon(naehe)*R.fahrtAnteil*1.6&&uhr>=aktuell.seit+R.minEinstellungSek&&uhr>=(aktuell.haltBis||0)-1e-9;   // Regel 11: keine Fahrt weg, solange der Halt laeuft
               if(fahrt){
                 // Gleiche Naehe, nahes Ziel: die Kamera faehrt, kein harter Schnitt, keine Ansage.
-                aktuell={naehe,ziel:plan.ziel,text:plan.text,grund:plan.grund,ortName:plan.ortName,etiketten:plan.etiketten,wichtigkeit:plan.wichtigkeit,ereignisId:plan.ereignisId,seit:uhr,art:"fahrt"};
+                aktuell={naehe,ziel:plan.ziel,text:plan.text,grund:plan.grund,ortName:plan.ortName,etiketten:plan.etiketten,wichtigkeit:plan.wichtigkeit,ereignisId:plan.ereignisId,seit:uhr,art:"fahrt",haltBis:plan.haltBis};
               }else geplant=plan;
             }
           }else if(aktuell.naehe!=="weit"){
             // Zurueck zur Totale, wenn eine Weile nichts Wichtiges lief und nichts Wichtiges kommt.
             let letztes=-1e9; for(const ev of evs)if(ev.wichtigkeit>=R.schwelleSchnitt&&ev.zeit<=uhr&&ev.zeit>letztes)letztes=ev.zeit;
             const kommt=kand.length>0;
-            if(!kommt&&uhr>=aktuell.seit+R.ruheSek&&uhr-letztes>=R.ruheSek)geplant=planWeit("Nichts Wichtiges in Sicht: zurück zur Lage im Überblick","nichts Wichtiges mehr in Sicht ist");
+            const ruhig=uhr>=aktuell.seit+R.ruheSek&&uhr-letztes>=R.ruheSek;
+            const haltFertig=!!aktuell.haltBis&&cutMin>=aktuell.haltBis-1e-9&&cutMin-letztes>=R.haltRueckSek-1e-9;   // Regel 11: nach dem Halt zurueck, ohne die 3 s Ruhe abzuwarten
+            if(!kommt&&(ruhig||haltFertig))geplant=planWeit("Nichts Wichtiges in Sicht: zurück zur Lage im Überblick","nichts Wichtiges mehr in Sicht ist");
           }
         }
       }
@@ -92891,6 +92906,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     schwebe({x:P.x,y:P.y-30,txt:"+"+Math.round(e.heil||0),life:1,heil:true});
     feedEreignis(H.side,H.n+" heilt "+P.n+".");
     tdmPersWort(H,"heilen");
+    { const pw=typeof persOf!=="undefined"?persOf[H.n]:null; if(pw==="beschuetzer"||pw==="bollwerk")tdmSchutzFaden(e.wer,e.ziel); }   // T6: Beschuetzer heilt: Faden zum Geschuetzten
   }
   // P8b ABFANGEN: der Schuetzer steht zwischen Schuetzling und Angreifer; ein Schildbogen blitzt an ihm in Richtung Angreifer, eine Schutzlinie verbindet ihn mit dem Schuetzling, "Abgefangen!" steht ueber ihm; den Treffer
   // selbst zeigt das folgende Treffer-Ereignis (jetzt mit ihm als Ziel).
@@ -92903,6 +92919,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     schwebeT({x:D.x,y:D.y-62,txt:"Abgefangen!",life:1.2,crit:true});
     feedEreignis(D.side,D.n+" fängt den Schlag von "+T.n+" für "+W.n+" ab.");
     tdmPersWort(D,"abfang");
+    tdmSchutzFaden(e.wer,e.ziel);   // T6: wer abfaengt, schuetzt: Faden vom Schuetzer zum Geschuetzten
   }
   // P9 HINDERNISSE (Anzeige): Zustand der Pappen und der Stachelfalle aus den Ereignissen des Protokolls (`gefecht.hind` = Lage, Ereignisse wand / wand-bricht / falle-*). Gezeichnet in 61-10
   // (Pappen tiefensortiert wie die Requisiten, Platten am Boden). Reine Anzeige: Zeitstempel der Wanduhr, nichts davon rechnet.
@@ -93106,6 +93123,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(tdmBezFx.length>24)tdmBezFx.shift();
     if(neuEinblender)feedEreignis(A.side,kopf+": "+A.n+" "+(freund?(art==="heilen"?"heilt ":"deckt "):(art==="ko"?"schaltet ":"trifft "))+B.n+(freund?" – "+TDM_BEZ_ZEILE[art]+".":(art==="ko"?" aus – Rechnung beglichen.":" – die Rechnung ist offen.")));
   }
+  // T6 (20.12.): BESCHUETZER-AKTION -- ein goldener Faden vom Beschuetzer zum Geschuetzten (Abfangen, Heilen durch Beschuetzer/Bollwerk), 1,6 s, nur bei echter Naehe wie jede Beziehung.
+  // Gleiche Liste wie der Beziehungs-Faden (zeichneTdmBeziehung), ohne Einblender; ein vorhandener Faden desselben Paars wird nur verlaengert.
+  const TDM_SCHUTZ_GOLD="#ffd27a";
+  function tdmSchutzFaden(a,b){
+    if(a==null||b==null||!tdmReplay||!tdmReplay.respawn||disc!=="tdm")return;
+    const A=U[a], B=U[b]; if(!A||!B||A===B||kzwDist(A,B)>88)return;
+    const ms=jetztMs(), schl=Math.min(a,b)+"-"+Math.max(a,b)+"s";
+    const gleiche=tdmBezFx.find(x=>x.schl===schl&&x.bis>ms);
+    if(gleiche){ gleiche.bis=Math.max(gleiche.bis,ms+1600); return; }
+    tdmBezFx.push({a,b,schl,ab:ms,bis:ms+1600,farbe:TDM_SCHUTZ_GOLD,kopf:null,zeile:null,namen:null,schutz:true});
+    if(tdmBezFx.length>24)tdmBezFx.shift();
+  }
   // Das Persoenlichkeitswort: ein kurzer Satz an der Figur, wenn sie das fuer ihre Art Typische tut (stuerzt sich rein, flieht, schuetzt). Hoechstens ein Wort je Figur und 7 Sekunden Wanduhr.
   const TDM_PERS_WORT={
     ziel:{draufgaenger:"stürzt sich rein", duellant:"fordert ihn heraus", opportunist:"nutzt die Lücke", schleicher:"schleicht heran"},
@@ -93119,7 +93148,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const w=(TDM_PERS_WORT[anlass]||{})[typeof persOf!=="undefined"?persOf[A.n]:null]; if(!w)return;
     const ms=jetztMs(), f=tdmPersZuletzt.get(A.n); if(f!=null&&ms-f<7000)return;
     tdmPersZuletzt.set(A.n,ms);
-    schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-66,txt:w,life:1.4,status:true});
+    schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-66,txt:w,life:1.8,status:true,pers:true});   // T6: `pers` = Plakette in Gold (82-05), `status` bleibt fuer den alten Weg (70-01)
   }
   function zeichneTdmBeziehung(){
     if(!tdmBezFx.length||!tdmReplay||!tdmReplay.respawn||disc!=="tdm")return;
@@ -93428,11 +93457,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tdmSchiriStand,
     tdmSchiriKern:tdmSchKernSonde,
     tdmTextblasen:(v)=>{ const vorher=TDM_TEXTBLASEN_EXPLIZIT; TDM_TEXTBLASEN_EXPLIZIT=(v==="alt"||v==="neu")?v:null; return vorher; },   // T1: Textblasen begrenzen (Messhebel; "alt" = Schwebetexte wie bisher)
-    tdmTextblasenSzene:()=>tdmTextblasenSzene(),   // T1: nur Aufnahme, stellt ein Text-Gedraenge ein
+    tdmTextblasenSzene:(m)=>tdmTextblasenSzene(m),   // T1: nur Aufnahme, stellt ein Text-Gedraenge ein
     tdmTextblasenStand:(ab)=>tdmTextblasenStand(ab),   // T1: Lesestand der gezeigten Texte je Klasse
     tdmTextblasenProbe:(l,h)=>tdmTextblasenProbe(l,h),   // T1: Lesesonde der Ordnung (ohne Leinwand)
     // </hash-aus>
-    tdmBezStand:()=>{ const ms=jetztMs(); return {fx:tdmBezFx.filter(f=>ms<f.bis).length, chips:tdmBezFx.filter(f=>f.kopf&&ms<f.bis).map(f=>({kopf:f.kopf,zeile:f.zeile,namen:f.namen,farbe:f.farbe})), schwebe:floats.filter(f=>f.life>0).map(f=>f.txt), pers:[...tdmPersZuletzt.keys()], boxen:tdmBezBoxen.map(b=>({x:Math.round(b.x),y:Math.round(b.y),bw:Math.round(b.bw),kopf:b.kopf})), leinwand:[W,H], alter:tdmBezFx.map(f=>({a:+(((tdmKoerperFrier!=null?tdmKoerperFrier:ms)-f.ab)/(f.bis-f.ab)).toFixed(2),kopf:f.kopf}))}; },
+    tdmBezStand:()=>{ const ms=jetztMs(); return {fx:tdmBezFx.filter(f=>ms<f.bis).length, schutz:tdmBezFx.filter(f=>f.schutz&&ms>=f.ab&&ms<f.bis).length, chips:tdmBezFx.filter(f=>f.kopf&&ms<f.bis).map(f=>({kopf:f.kopf,zeile:f.zeile,namen:f.namen,farbe:f.farbe})), schwebe:floats.filter(f=>f.life>0).map(f=>f.txt), pers:[...tdmPersZuletzt.keys()], boxen:tdmBezBoxen.map(b=>({x:Math.round(b.x),y:Math.round(b.y),bw:Math.round(b.bw),kopf:b.kopf})), leinwand:[W,H], alter:tdmBezFx.map(f=>({a:+(((tdmKoerperFrier!=null?tdmKoerperFrier:ms)-f.ab)/(f.bis-f.ab)).toFixed(2),kopf:f.kopf}))}; },
     // </hash-aus>
     // ARENA-KERN P1 (13.12.): Messhebel `arenaKern("alt"|"neu"|null)` (gibt den Stand davor zurueck) und die Leseschnittstelle `tdmEreignisInfo(e)` des Ereignisstroms.
     arenaKern:(r)=>{ const vorher=ARENA_KERN_EXPLIZIT; ARENA_KERN_EXPLIZIT=(r==="alt"||r==="neu")?r:null; arenaKernRollenHebel(r); return vorher; },
@@ -93675,6 +93704,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // UHR: Zuschauersekunden = Simulationszeit x zeitFaktor() (die Dehnung der Serie), damit "2 s je Einstellung" und "1,0 s Ansage" bei Tempo 1 echte Sekunden sind.
   // ORTE: Bodenmeter (gx, gy) der Kachelkarte (28 x 18); die Simulation rechnet in Leinwandpunkten (1240 x 470): gx = x * breite / W, gy = y * tiefe / H.
 
+  const TDM_REGIE_HALT_SEK=1.5;   // T5: so lange haelt die Kamera nach Ausschaltung und Schwachstellen-Treffer auf Akteur und Ziel (Regel 11 in 61-10)
   // Wann ein Ereignis im Abspielen faellt (Anteil des Taktes): dieselbe Formel wie tdmReplaySchritt() in 82-02 (dort steht sie inline; ein Test haelt beide gleich).
   function tdmRegieZeitpunkt(e,mitOrt,resp){
     // Format "respawn" (P7): dieselbe Formel wie tdmRespZeitpunkt() in 82-02 (`resp` ist die Regel des Gefechts).
@@ -93775,12 +93805,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(e.x!=null&&e.y!=null&&(e.typ==="wand"||e.typ==="wand-bricht"||e.typ==="falle"||e.typ==="falle-an"||e.typ==="falle-warn"))ps.push({gx:e.x*mx,gy:e.y*my});
         if(e.sx!=null&&e.sy!=null&&(e.typ==="foul-gelb"||e.typ==="foul-zeit"||e.typ==="foul-rot"||e.typ==="foul-frei"))ps.push({gx:e.sx*mx,gy:e.sy*my});   // P10: der Schiri neben der Szene gehoert ins Bild   // P9: Wand bzw. Platte gehoeren ins Bild
         if(ps.length)ort={gx:ps.reduce((s,p)=>s+p.gx,0)/ps.length,gy:ps.reduce((s,p)=>s+p.gy,0)/ps.length,figuren:figuren.slice()};
+        // T5: Abstand zwischen Akteur und Ziel (Bodenmeter, Stand zu Taktbeginn): die Regie nimmt die Naehe zurueck, bis beide ins Bild passen (Regel 12 in 61-10).
+        if(ort&&figuren&&figuren.length===2){ const a=pos(figuren[0]), z=pos(figuren[1]); if(a&&z)ort.spanne=Math.hypot(a.gx-z.gx,a.gy-z.gy); }
         else if(e.typ==="seite-raus"&&letzterKo)ort=Object.assign({},letzterKo.ort);
         else ort={gx:b.breite/2,gy:b.tiefe/2,figuren:figuren&&figuren.length?figuren.slice():null};
         const tx=tdmRegieTexte(e,info,namen,teams);
         const zeit=(tStart+A+ti*D+tdmRegieZeitpunkt(e,mitOrt,resp)*D)*zf;
         const eintrag={id:(ti+1)+":"+ei,zeit,ort,wichtigkeit:info.wichtigkeit,etiketten:info.etiketten.slice(),text:tx.text,grund:tx.grund,ortName:tdmRegieOrtName(ort.gx,ort.gy),
           meta:{typ:e.typ,zielSeite:e.typ==="ko"?seiten[e.ziel]:null,rueckSeite:e.typ==="rueckkehr"?seiten[e.wer]:null}};
+        // T5 (20.12.): Ausschaltung und Schwachstellen-Treffer: die Kamera haelt 1,5 s auf Akteur und Ziel (Nahaufnahme, soweit beide ins Bild passen), danach zurueck.
+        if(e.typ==="ko"||e.typ==="schwachstelle"){ eintrag.haltSek=TDM_REGIE_HALT_SEK; eintrag.naheMin="nah"; }
         aus.push(eintrag);
         if(e.typ==="ko")letzterKo=eintrag;
       });
@@ -94533,6 +94567,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     else if(t){ I.k=t[0]; I.p=t[1]; I.stat=!!t[2]||t[0]==="status"; }
     else if(f.ansage||f._schiri){ I.k="aktion"; I.p=1; }
     else if(/^Neues Ziel/.test(f.txt)){ I.k="status"; I.p=3; I.stat=true; }
+    else if(f.pers){ I.k="aktion"; I.p=4; I.pers=true; }   // T6: Persoenlichkeitswort auf der Plakette (Aktion, nach allen Aktionswoertern)
     else if(f.status){ I.k="status"; I.p=5; I.stat=true; }
     else if(f.crit){ I.k="aktion"; I.p=3; }
     else { I.k="status"; I.p=4; I.stat=true; }
@@ -94540,8 +94575,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return I;
   }
   const tdmTbSchrift=(f,I)=>{
-    if(I.k==="aktion")return f.ansage?"800 22px":f.gross?"800 23px":I.stat?"600 13px":"700 19px";
-    if(I.k==="status")return "600 12px";
+    if(I.k==="aktion")return f.ansage?"800 22px":f.gross?"800 23px":I.stat?"600 13px":I.pers?"700 16px":"700 19px";
+    if(I.k==="status")return "700 13px";   // T6: Kurzwoerter (Weicht aus, Neues Ziel, Rueckzug) etwas kraeftiger
     return I.klein?(f.crit?"700 14px":"600 12px"):(f.crit?"700 17px":"600 14px");
   };
   // Die Planung eines Bildes. `geom(f,I)` liefert {x,fy,hb} (Bildstelle ohne Versatz, halbe Breite samt Sicherheit); `hind` = Rechtecke {x0,x1,y0,y1} (Namen, Gesichtsmarken).
@@ -94613,7 +94648,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const tdmTbRunde=(cx,x,y,w,h,r)=>{ cx.beginPath(); if(cx.roundRect)cx.roundRect(x,y,w,h,r); else cx.rect(x,y,w,h); };
   function tdmTbZeichne(cx,f,I){
     const aktion=I.k==="aktion"&&!I.stat&&!f.ansage;
-    const farbe=f.ansage?FOKUS_FARBE:f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):I.stat?"#cfe9cf":css("--ink");
+    const farbe=f.ansage?FOKUS_FARBE:f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):I.pers?"#ffd987":I.stat?"#e8f7e8":css("--ink");
     cx.globalAlpha=Math.max(0,Math.min(1,f.life/(aktion?TDM_TB.deckendBis:1)));
     cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif";
     if(aktion){
@@ -94642,12 +94677,20 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return fl.map(f=>{ const I=tdmTbInfo.get(f); return {txt:f.txt,k:I.k,p:I.p,weg:!!I.weg,anzeige:I.txt,x:I.fx,fy:I.weg?null:I.fy,hb:I.hb,h:I.h}; });
   }
   // Nur fuer Aufnahmen (gleiche Szene vorher/nachher): stellt ein Gedraenge aus Schwebetexten um die sechs Figuren nahe der Mitte ein, so wie die Sichtung vom 18.12. es zeigte (Worte, Status, Zahlen); gibt die Anzahl zurueck.
-  function tdmTextblasenSzene(){
+  function tdmTextblasenSzene(modus){
     const R=tdmReplay; if(!R||!R.respawn)return 0;
-    const st=U.filter(u=>u&&!u.down&&Number.isFinite(u.x)); if(st.length<3)return 0;
+    const kr0=kernAktuell, imBild=(u)=>{ if(modus!=="pers"||!kr0)return true; const q=kernKoerper(kr0,u.x,u.y); return q[0]>90&&q[0]<W-90&&q[1]>240&&q[1]<H-150; };   // T6-Szene: nur Figuren, die im aktuellen Kamerabild stehen
+    const st=U.filter(u=>u&&!u.down&&Number.isFinite(u.x)&&imBild(u)); if(st.length<(modus==="pers"?4:3))return 0;
     const mx=st.reduce((q,u)=>q+u.x,0)/st.length, my=st.reduce((q,u)=>q+u.y,0)/st.length;
     const nah=st.slice().sort((a,b)=>Math.hypot(a.x-mx,a.y-my)-Math.hypot(b.x-mx,b.y-my)).slice(0,6), ers=(u)=>(u.n||"").split(" ")[0];
     let n=0; const leg=(o)=>{ floats.push(Object.assign({life:1.4},o)); n++; };
+    if(modus==="pers"){   // T6: nur Persoenlichkeitsworte und Kurzwoerter, wie sie im Spiel einzeln vorkommen (Plakette in Gold), dazu ein Schutz-Faden zwischen den zwei naechsten Figuren
+      const WORTE=["Beschützer: wirft sich dazwischen","Bollwerk: hält stand","stürzt sich rein","schleicht heran"];
+      nah.slice(0,4).forEach((u,i)=>{ leg({x:u.x,y:u.y-66,txt:WORTE[i],life:1.8,status:true,pers:true}); });
+      if(nah[4])leg({x:nah[4].x,y:nah[4].y-58,txt:"Weicht aus",status:true}); if(nah[5])leg({x:nah[5].x,y:nah[5].y-34,txt:"Neues Ziel: "+ers(nah[0])});
+      if(typeof tdmSchutzFaden==="function")tdmSchutzFaden(U.indexOf(nah[0]),U.indexOf(nah[1]));
+      return n;
+    }
     nah.forEach((u,i)=>{
       const v=nah[(i+1)%nah.length];
       for(let k=0;k<3;k++)leg({x:u.x+(k-1)*3,y:u.y-26,txt:"\u2212"+(1+((i*7+k*5)%13)),crit:k===2&&i%3===0});
@@ -94658,7 +94701,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(i===4)leg({x:u.x,y:u.y-30,txt:"+9",heil:true});
       leg({x:u.x,y:u.y-34,txt:"Neues Ziel: "+ers(v)});
       leg({x:u.x+30,y:u.y-58,txt:i%2?"Weicht aus":"R\u00fcckzug",status:true});
-      if(i<4)leg({x:u.x+30,y:u.y-66,txt:["schleicht heran","h\u00e4lt Abstand","bleibt au\u00dfer Reichweite","st\u00fcrzt sich rein"][i],status:true});
+      if(i<4)leg({x:u.x+30,y:u.y-66,txt:["schleicht heran","h\u00e4lt Abstand","bleibt au\u00dfer Reichweite","st\u00fcrzt sich rein"][i],status:true,pers:true});   // T6: Persoenlichkeitswort wie im Spiel (`pers`)
     });
     return n;
   }
