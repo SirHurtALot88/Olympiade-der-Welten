@@ -743,3 +743,7 @@
 .tmk .vml-wann{color:var(--creme);font-size:calc(.92 * var(--u));min-width:calc(14 * var(--u))}
 .tmk .vml-detail,.tmk .vml-betrag{color:var(--leise);font-size:calc(.9 * var(--u));white-space:nowrap}
 .tmk .vml .hin{margin:calc(.8 * var(--u)) calc(1 * var(--u))}
+
+.tmk .mz .team{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(.9 * var(--u));color:var(--tinte)}
+.tmk .mz .team b{font-weight:600}
+.tmk .mz .team i{font-style:normal;color:var(--leise)}

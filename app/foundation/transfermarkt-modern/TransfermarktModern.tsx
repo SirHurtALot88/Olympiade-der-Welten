@@ -61,6 +61,7 @@ import { baueLigaVergleich } from "@/lib/market/liga-vergleich";
 import { FitZelle } from "@/app/foundation/shared/FitMarke";
 import KaderAnsichten from "./KaderAnsichten";
 import SchnaeppchenZelle from "./SchnaeppchenZelle";
+import { teamAnzeige } from "./tm-team";
 import GeldFreigabeTafel, { type GeldZiel } from "./GeldFreigabeTafel";
 import type { AngleichPlan, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
 import VergleichDialog from "./VergleichDialog";
@@ -76,7 +77,7 @@ import { PassendText } from "@/components/foundation/PassendText";
 export type { TransfermarktModernProps } from "./tm-typen";
 
 type Ansicht = "markt" | "verkauf" | "vertraege" | "vorgemerkt" | "draft";
-type SortKey = "eignung" | "hebt" | "abloese" | "schnaeppchen" | "gehalt" | "potenzial" | "value" | "pow" | "spe" | "men" | "soc" | "fit" | "marketability" | "name" | "alter";
+type SortKey = "eignung" | "hebt" | "abloese" | "schnaeppchen" | "gehalt" | "potenzial" | "value" | "pow" | "spe" | "men" | "soc" | "fit" | "marketability" | "name" | "alter" | "team";
 type Zeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht };
 
 const SEITE = 15;
@@ -96,6 +97,7 @@ const SORT_LABEL: Record<SortKey, string> = {
   marketability: "Marketability",
   name: "Name",
   alter: "Alter",
+  team: "Team",
 };
 /** Nur diese Sortierungen stehen als Knopf in der Filterzeile; Achsen und Fit sortiert man über die Spaltenköpfe. */
 const SORT_KNOEPFE: SortKey[] = ["eignung", "hebt", "abloese", "gehalt", "alter", "potenzial", "value", "fit"];
@@ -115,6 +117,7 @@ export const TM_SPALTEN: SpaltenDef[] = [
   { id: "stern", standard: 1.3, min: 1.3, max: 1.3, fest: true },
   { id: "por", standard: 2.3, min: 1.6, max: 9 },
   { id: "nm", standard: 8, min: 5, max: 24, flex: true },
+  { id: "team", standard: 4.6, min: 3.4, max: 14 },
   { id: "alt", standard: 2.4, min: 2, max: 6 },
   { id: "eg", standard: 6.6, min: 4.5, max: 12 },
   { id: "ax", standard: 8.7, min: 8, max: 20 },
@@ -286,6 +289,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const [nurMerkliste, setNurMerkliste] = useGemerkterFilter(fk("merkliste"), false);
   // TRANSFERLISTE (TL1): nur Spieler, die ihr Team abgeben will.
   const [nurGelistet, setNurGelistet] = useGemerkterFilter(fk("gelistet"), false);
+  // Team-Spalte (Chris 19.12.): nur Vereinslose, also Spieler ohne Team.
+  const [nurVereinslos, setNurVereinslos] = useGemerkterFilter(fk("vereinslos"), false);
   // Team-Fit (Marktregel wie im alten Markt): negativer Fit ist standardmäßig ausgeblendet, Mercenaries bleiben sichtbar.
   const [fitNegativ, setFitNegativ] = useGemerkterFilter(fk("fitNegativ"), false);
   // Fit-Schwelle „Fit > X“ (Chris 21.11.): kombinierbar mit dem Schalter; `FIT_AUS` (-1) = aus.
@@ -304,7 +309,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     }
     setBlatt(0);
   };
-  const kopfPfeil = (k: SortKey) => (sortierung === k ? ((sortierung === "abloese" || sortierung === "schnaeppchen" || sortierung === "gehalt" || sortierung === "alter" || sortierung === "name") !== umgekehrt ? " ▲" : " ▼") : "");
+  const kopfPfeil = (k: SortKey) => (sortierung === k ? ((sortierung === "abloese" || sortierung === "schnaeppchen" || sortierung === "gehalt" || sortierung === "alter" || sortierung === "name" || sortierung === "team") !== umgekehrt ? " ▲" : " ▼") : "");
   const [blatt, setBlatt] = useState(0);
   const [fokusId, setFokusId] = useState<string | null>(props.initialPlayerId ?? null);
   const [pins, setPins] = useState<string[]>([]);
@@ -397,6 +402,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     });
     if (nurMerkliste) liste = liste.filter((z) => merkliste.has(z.item.playerId));
     if (nurGelistet) liste = liste.filter((z) => z.item.transferliste != null);
+    if (nurVereinslos) liste = liste.filter((z) => z.item.transferliste == null);
     if (!fitNegativ) liste = liste.filter((z) => istFitSichtbar(z.item, false));
     if (fitMin >= 0) liste = liste.filter((z) => erfuelltFitSchwelle(z.item, fitMin));
     if (zaehleAktiveFilter(filter) > 0) liste = liste.filter((z) => erfuelltFilter(z.item, z.sicht, filter));
@@ -418,17 +424,23 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
         case "marketability": return z.item.marketability?.schluessel ?? null;
         // Alter (A0): jüngste zuerst beim ersten Klick; ohne Datensatz (Regel aus) bleibt der Schlüssel leer.
         case "alter": return alterVon(z.item.playerId);
-        case "name": return 0; // alphabetisch, siehe unten
+        case "name": case "team": return 0; // alphabetisch, siehe unten
       }
     };
     // Kosten: günstig ist besser, der erste Klick auf Ablöse/Gehalt sortiert deshalb aufsteigend (Rang 1 = günstigster). Name: A–Z zuerst.
-    const aufsteigend = (sortierung === "abloese" || sortierung === "schnaeppchen" || sortierung === "gehalt" || sortierung === "alter" || sortierung === "name") !== umgekehrt;
+    const aufsteigend = (sortierung === "abloese" || sortierung === "schnaeppchen" || sortierung === "gehalt" || sortierung === "alter" || sortierung === "name" || sortierung === "team") !== umgekehrt;
+    if (sortierung === "team") {
+      // Teams A–Z zuerst, Vereinslose danach; innerhalb gleicher Teams nach Name.
+      const reihe = (z: Zeile) => (z.item.transferliste ? z.item.transferliste.teamName : "\uffff");
+      const alpha = [...liste].sort((x, y) => reihe(x).localeCompare(reihe(y), "de") || x.item.name.localeCompare(y.item.name, "de"));
+      return umgekehrt ? alpha.reverse() : alpha;
+    }
     if (sortierung === "name") {
       const alpha = [...liste].sort((x, y) => x.item.name.localeCompare(y.item.name, "de"));
       return umgekehrt ? alpha.reverse() : alpha;
     }
     return sortiereNachSicht(liste, schluessel, aufsteigend ? 1 : -1);
-  }, [zeilen, nurBezahlbar, nurHebt, nurMerkliste, nurGelistet, fitNegativ, fitMin, filter, sortierung, umgekehrt, disziplin, cash, geld, wirkungJeZeile, merkliste]);
+  }, [zeilen, nurBezahlbar, nurHebt, nurMerkliste, nurGelistet, nurVereinslos, fitNegativ, fitMin, filter, sortierung, umgekehrt, disziplin, cash, geld, wirkungJeZeile, merkliste]);
 
   const fitAusgeblendet = useMemo(() => zaehleFitAusgeblendet(feed.items), [feed.items]);
   const aktiveWeitere = zaehleAktiveFilter(filter);
@@ -716,7 +728,10 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               <button type="button" className={`fc${nurHebt ? " an" : ""}`} onClick={() => { setNurHebt((v) => !v); setBlatt(0); }} title="Könnte den Kaderrang heben (obere Grenze der sichtbaren Spanne)">kann meinen Rang heben</button>
               <button type="button" className={`fc${nurMerkliste ? " an" : ""}`} onClick={() => { setNurMerkliste((v) => !v); setBlatt(0); }}>★ Merkliste</button>
               {hatListe ? (
+                <>
                 <button type="button" className={`fc${nurGelistet ? " an" : ""}`} aria-pressed={nurGelistet} onClick={() => { setNurGelistet((v) => !v); setBlatt(0); }} title="Nur Spieler, die ihr Team auf die Transferliste gesetzt hat (zu haben). Die Liste ist ein Signal, kein Verkauf." data-testid="tm-filter-gelistet">Transferliste</button>
+                <button type="button" className={`fc${nurVereinslos ? " an" : ""}`} aria-pressed={nurVereinslos} onClick={() => { setNurVereinslos((v) => !v); setBlatt(0); }} title="Nur Spieler ohne Team und ohne Vertrag." data-testid="tm-filter-vereinslos">vereinslos</button>
+                </>
               ) : null}
               <button type="button" className={`fc${fitNegativ ? " an" : ""}`} onClick={() => { setFitNegativ((v) => !v); setBlatt(0); }} aria-pressed={fitNegativ} title="Standard: nur Spieler mit passendem Team-Fit (0 oder besser) und Mercenaries. Der Schalter blendet auch die mit negativem Fit ein." data-testid="tm-fit-negativ">
                 Negativer Fit {fitNegativ ? "eingeblendet" : "ausgeblendet"}{!fitNegativ && fitAusgeblendet > 0 ? ` · ${fitAusgeblendet}` : ""}
@@ -763,7 +778,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               ))}
               <span className="sp" />
               <button type="button" className={`fc${spalten.angepasst ? " an" : ""}`} onClick={spalten.zuruecksetzen} title="Spaltenbreiten und Porträtgröße auf Standard" data-testid="tm-spalten-zuruecksetzen">Spalten ↺</button>
-              <button type="button" className="fc" onClick={() => { setSuche(""); setNurBezahlbar(false); setNurHebt(false); setNurMerkliste(false); setNurGelistet(false); setFitNegativ(false); setFitMin(FIT_AUS); setFilter(LEERE_FILTER); setSortierung("eignung"); setUmgekehrt(false); setBlatt(0); }}>Filter zurücksetzen</button>
+              <button type="button" className="fc" onClick={() => { setSuche(""); setNurBezahlbar(false); setNurHebt(false); setNurMerkliste(false); setNurGelistet(false); setNurVereinslos(false); setFitNegativ(false); setFitMin(FIT_AUS); setFilter(LEERE_FILTER); setSortierung("eignung"); setUmgekehrt(false); setBlatt(0); }}>Filter zurücksetzen</button>
             </div>
             {weitereOffen ? <WeitereFilterPanel filter={filter} ohneGeschlecht onChange={(f) => { setFilter(f); setBlatt(0); }} /> : null}
             <div className={`mt sl${spalten.zeilenMin > 0 ? " pg" : ""}`} style={{ ["--zeilen" as string]: SEITE, ["--spalten" as string]: spalten.vorlage, ["--minbreite" as string]: `calc(${spalten.minBreite} * var(--u))`, ["--zmin" as string]: spalten.zeilenMin > 0 ? `calc(${spalten.zeilenMin} * var(--u))` : "0px", ["--pw" as string]: spalten.breiten.por }} data-testid="tm-tabelle">
@@ -771,6 +786,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 <span />
                 <span>{griff("por")}</span>
                 <span className={sortierung === "name" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Klick sortiert nach Name · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("name")} data-testid="tm-kopf-name">Spieler · Weg in {disziplinNamen[disziplin]}{kopfPfeil("name")}{griff("nm")}</span>
+                <span className={sortierung === "team" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Klick sortiert: Teams A–Z, Vereinslose danach · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("team")} data-testid="tm-kopf-team">Team{kopfPfeil("team")}{griff("team")}</span>
                 <span className={`re ${sortierung === "alter" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Alter in Jahren · Klick sortiert (jüngste zuerst), nochmal klicken dreht die Richtung" onClick={() => sortiereNach("alter")} data-testid="tm-kopf-alter">Alter{kopfPfeil("alter")}{griff("alt")}</span>
                 <span className={sortierung === "eignung" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("eignung")} data-testid="tm-kopf-eignung">Eignung{kopfPfeil("eignung")}{griff("eg")}</span>
                 <span style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", textAlign: "center" }}>{MARKT_ACHSEN.map((a) => <i key={a} role="button" title="Achsen-Summe · Klick sortiert, nochmal klicken dreht die Richtung" className={sortierung === a ? "so" : ""} style={{ fontStyle: "normal", cursor: "pointer" }} onClick={() => sortiereNach(a)} data-testid={`tm-kopf-${a}`}>{ACHSEN_LABEL[a]}{kopfPfeil(a)}</i>)}{griff("ax")}</span>
@@ -790,6 +806,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 const wert = z.sicht.disziplinen[disziplin];
                 const w = wirkungJeZeile.get(it.playerId)!;
                 const wege = bauWege(z.sicht, disziplin);
+                const teamZelle = teamAnzeige(it);
                 const teuer = cash != null && it.marketValue != null && it.marketValue > cash;
                 const bild = bildUrlVon(it);
                 const istFokus = fokus?.item.playerId === it.playerId;
@@ -801,6 +818,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                       <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen); }} data-testid="tm-profil-link">{it.name}</u></b>
                       <small><KlassenFarbTag className={it.className} mitAchse={false} /><span className="rs" title={it.race}>· {it.race}</span><span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste · {it.transferliste.teamKuerzel}</span> : null}</small>
                     </span>
+                    <span className={`team${teamZelle.art === "vereinslos" ? " frei" : ""}`} title={teamZelle.hover} data-testid="tm-team">{teamZelle.art === "team" ? <b>{teamZelle.text}</b> : <i>{teamZelle.text}</i>}</span>
                     <span className="re" title={alterVon(it.playerId) != null ? `${alterVon(it.playerId)} Jahre alt` : "Alter noch nicht bekannt"} data-testid="tm-alter"><b className="t">{alterVon(it.playerId) ?? "—"}</b></span>
                     <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text} (Scouting-Stufe ${z.sicht.stufe}); Scouten schärft das Bild`) : "unbekannt"}>
                       <b className={`t ${stufenKlasseFuerSichtWert(wert, spalteDisziplin(disziplin), props.stufenSchwellen)}${wert && !wert.exakt ? " sf-kante" : ""}`.trim()}>{eignungText(z.sicht, disziplin)}</b>
