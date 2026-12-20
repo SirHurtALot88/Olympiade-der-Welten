@@ -1,8 +1,8 @@
 // SICHTPRUEFUNG TDM T5/T6 (20.12.): Kamera-Halt auf Ausschaltung/Schwachstelle (T5), Persoenlichkeitsworte auf der Plakette und Schutz-Faden (T6). Statische Seite public/mockups/battle-mode.html
 // (kein Next-Build), Disziplin tdm, Format Respawn, Regie-Kamera an. Aufruf:
-//   flock -w 3600 /tmp/oly-aufnahme.lock node scripts/aufnahme-tdm-t5-t6.mjs <ordner> --modus=halt|faden|woerter|pers [--name=nachher] [--engine=<alte engine.js>] [--je=2] [--tempo=4]
+//   flock -w 3600 /tmp/oly-aufnahme.lock node scripts/aufnahme-tdm-t5-t6.mjs <ordner> --modus=halt|faden|woerter|pers [--faden=alt|neu] [--name=nachher] [--engine=<alte engine.js>] [--je=2] [--tempo=4]
 // halt:    wartet auf einen Schnitt der Regie auf eine Ausschaltung ("schaltet ... aus"), Tempo 1, Fotos bei 0,3 s / 1,0 s / 1,6 s / 3,2 s nach dem Ereignis; Protokoll mit Einstellung und Uhr je Bild.
-// faden:   wartet auf einen Schutz-Faden (Abfangen / Beschuetzer heilt; `tdmBezStand().schutz`), Foto sofort und nach 0,6 s.
+// faden:   wartet auf einen Schutz-Faden (Abfangen / Beschuetzer heilt; `tdmBezStand().schutz`), Foto nach 0,45 s und nach 1,0 s.
 // pers:    nur Persoenlichkeitsworte, Kurzwoerter und ein Schutz-Faden (ruhige Szene, Vorher: ohne Plakette).
 // woerter: stellt das Textgedraenge (`tdmTextblasenSzene`, mit Persoenlichkeitsworten) und fotografiert.
 // `--engine` liefert eine andere Engine-Datei statt der aktuellen (fuer "vorher").
@@ -21,7 +21,7 @@ const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")
 const OUT = args.find((a) => !a.startsWith("--"));
 if (!OUT) throw new Error("Ausgabeordner fehlt");
 fs.mkdirSync(OUT, { recursive: true });
-const MODUS = flag("modus", "halt"), NAME = flag("name", "nachher"), JE = Number(flag("je", "2")), TEMPO = Number(flag("tempo", "4")), ENGINE = flag("engine", null);
+const FADEN = flag("faden", "neu"), MODUS = flag("modus", "halt"), NAME = flag("name", "nachher"), JE = Number(flag("je", "2")), TEMPO = Number(flag("tempo", "4")), ENGINE = flag("engine", null);
 const exe = process.env.OLY_CHROME || (fs.existsSync("/opt/pw-browsers/chromium-1243/chrome-linux64/chrome") ? "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome" : undefined);
 const TYP = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".otf": "font/otf", ".jpg": "image/jpeg" };
 const server = http.createServer((q, r) => {
@@ -43,7 +43,7 @@ try {
   await seite.waitForFunction("window.__arena&&window.__arena.setDisc&&window.__arena.tdmFormat&&window.__arena.kampfLeicht&&window.__arena.regieStand", null, { timeout: 120000 });
   await sendungsrahmenAus(seite);
   const fam = pruefKader();
-  await seite.evaluate((fam) => { const a = window.__arena; if (a.arenaKern) a.arenaKern("neu"); a.tdmFormat("respawn"); a.kampfLeicht("an"); a.regieKamera(true); if (fam) a.kaderSetzen({ heim: fam.heim.slice(0, 6), gast: fam.gast.slice(0, 6) }); a.setDisc("tdm"); }, fam);
+  await seite.evaluate(({ fam, faden }) => { const a = window.__arena; if (a.arenaKern) a.arenaKern("neu"); a.tdmFormat("respawn"); a.kampfLeicht("an"); a.regieKamera(true); if (a.tdmSchutzFadenModus) a.tdmSchutzFadenModus(faden); if (fam) a.kaderSetzen({ heim: fam.heim.slice(0, 6), gast: fam.gast.slice(0, 6) }); a.setDisc("tdm"); }, { fam, faden: FADEN });
   await seite.evaluate(() => document.getElementById("t2").click());
   await seite.waitForTimeout(3000);
   await seite.evaluate(() => document.getElementById("cv").scrollIntoView({ block: "center" }));
@@ -73,9 +73,10 @@ try {
       const ok = await haltWenn("A.tdmBezStand&&A.tdmBezStand().schutz>0", 480000);
       protokoll.konsole.push("fund " + n + ": " + ok);
       if (!ok) break;
-      await foto(`faden-${n}-sofort`); await seite.waitForTimeout(500); await foto(`faden-${n}-spaeter`);
+      await seite.waitForTimeout(450); await foto(`faden-${n}-sofort`); await seite.waitForTimeout(550); await foto(`faden-${n}-spaeter`);
       await seite.waitForTimeout(2500);
     }
+    protokoll.schutzAbstaende = await seite.evaluate(() => window.__arena.tdmSchutzAbstaende());
   } else {
     // halt: Tempo 1, damit die Fotos in Sekunden des Spiels liegen
     await tempoSetzen(1); await play(true);

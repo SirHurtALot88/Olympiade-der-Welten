@@ -1547,14 +1547,43 @@
   // T6 (20.12.): BESCHUETZER-AKTION -- ein goldener Faden vom Beschuetzer zum Geschuetzten (Abfangen, Heilen durch Beschuetzer/Bollwerk), 1,6 s, nur bei echter Naehe wie jede Beziehung.
   // Gleiche Liste wie der Beziehungs-Faden (zeichneTdmBeziehung), ohne Einblender; ein vorhandener Faden desselben Paars wird nur verlaengert.
   const TDM_SCHUTZ_GOLD="#ffd27a";
+  // Schutz-Faden "neu" (20.12.): breites goldenes Band mit Schein, wandernden Perlen, Pfeil und Schild-Zeichen in der Mitte, Ringe an beiden Fuessen, 2,0 s. Hebel `tdmSchutzFadenModus("alt")` = duenner gestrichelter Faden wie bisher (1,6 s).
+  let TDM_SCHUTZ_FADEN_EXPLIZIT=null;
+  const tdmSchutzFadenNeu=()=>TDM_SCHUTZ_FADEN_EXPLIZIT!=="alt";
+  const TDM_SCHUTZ_ABSTAENDE=[];   // Sonde: Abstand (Spielfeld-Einheiten) Beschuetzer zu Geschuetztem je gelegtem Faden
   function tdmSchutzFaden(a,b){
     if(a==null||b==null||!tdmReplay||!tdmReplay.respawn||disc!=="tdm")return;
     const A=U[a], B=U[b]; if(!A||!B||A===B||kzwDist(A,B)>88)return;
-    const ms=jetztMs(), schl=Math.min(a,b)+"-"+Math.max(a,b)+"s";
+    const ms=jetztMs(), schl=Math.min(a,b)+"-"+Math.max(a,b)+"s", dauer=tdmSchutzFadenNeu()?2000:1600;
     const gleiche=tdmBezFx.find(x=>x.schl===schl&&x.bis>ms);
-    if(gleiche){ gleiche.bis=Math.max(gleiche.bis,ms+1600); return; }
-    tdmBezFx.push({a,b,schl,ab:ms,bis:ms+1600,farbe:TDM_SCHUTZ_GOLD,kopf:null,zeile:null,namen:null,schutz:true});
+    if(gleiche){ gleiche.bis=Math.max(gleiche.bis,ms+dauer); return; }
+    tdmBezFx.push({a,b,schl,ab:ms,bis:ms+dauer,farbe:TDM_SCHUTZ_GOLD,kopf:null,zeile:null,namen:null,schutz:true});
+    TDM_SCHUTZ_ABSTAENDE.push(Math.round(kzwDist(A,B))); if(TDM_SCHUTZ_ABSTAENDE.length>40)TDM_SCHUTZ_ABSTAENDE.shift();
     if(tdmBezFx.length>24)tdmBezFx.shift();
+  }
+  // Zeichnet den neuen Schutz-Faden (nur Anzeige): Bogen vom Beschuetzer (a) zum Geschuetzten (b), p0/p1 = Koerperpunkte auf dem Schirm.
+  function tdmSchutzFadenZeichnen(f,p0,p1,ms,aus,kr){
+    const dx=p1[0]-p0[0], dy=p1[1]-p0[1], len=Math.hypot(dx,dy)||1, heb=Math.min(46,10+len*0.22);
+    const cx=(p0[0]+p1[0])/2, cy=(p0[1]+p1[1])/2-heb;
+    const bz=(t)=>{ const u=1-t; return [u*u*p0[0]+2*u*t*cx+t*t*p1[0], u*u*p0[1]+2*u*t*cy+t*t*p1[1]]; };
+    const wachs=Math.min(1,(ms-f.ab)/260);   // der Faden waechst vom Beschuetzer zum Geschuetzten
+    ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round"; ctx.setLineDash([]);
+    const strecke=(breite,farbe,alpha)=>{ ctx.globalAlpha=alpha*aus; ctx.strokeStyle=farbe; ctx.lineWidth=breite; ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); for(let i=1;i<=18;i++){ const q=bz(wachs*i/18); ctx.lineTo(q[0],q[1]); } ctx.stroke(); };
+    strecke(11,"#ffb347",0.30); strecke(5.5,f.farbe,0.95); strecke(2,"#fff6d8",0.95);
+    // Perlen wandern vom Beschuetzer zum Geschuetzten
+    ctx.fillStyle="#fff6d8"; ctx.strokeStyle="#c98a1c"; ctx.lineWidth=1.5; ctx.globalAlpha=aus;
+    for(let i=0;i<4;i++){ const t=((ms/650)+i/4)%1; if(t>wachs)continue; const q=bz(t); ctx.beginPath(); ctx.arc(q[0],q[1],4.2,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+    // Pfeilspitze kurz vor dem Geschuetzten
+    if(wachs>=1){ const q=bz(0.84), r=bz(0.9), ang=Math.atan2(r[1]-q[1],r[0]-q[0]); ctx.save(); ctx.translate(r[0],r[1]); ctx.rotate(ang); ctx.fillStyle=f.farbe; ctx.strokeStyle="#7a4d0a"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(9,0); ctx.lineTo(-6,-7); ctx.lineTo(-3,0); ctx.lineTo(-6,7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    // Schild-Zeichen auf dem Scheitel des Bogens
+    { const m=bz(0.5*wachs); ctx.save(); ctx.translate(m[0],m[1]); ctx.globalAlpha=aus; ctx.fillStyle="rgba(8,10,14,.9)"; ctx.strokeStyle=f.farbe; ctx.lineWidth=2.2;
+      ctx.beginPath(); ctx.moveTo(-9,-9); ctx.lineTo(9,-9); ctx.lineTo(9,0); ctx.quadraticCurveTo(9,8,0,12); ctx.quadraticCurveTo(-9,8,-9,0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle=f.farbe; ctx.beginPath(); ctx.moveTo(0,-5); ctx.lineTo(4,-2); ctx.lineTo(4,2); ctx.quadraticCurveTo(4,5,0,7); ctx.quadraticCurveTo(-4,5,-4,2); ctx.lineTo(-4,-2); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    // Ringe an den Fuessen: klein beim Beschuetzer, pulsierend beim Geschuetzten
+    const fuss=(u)=>kr?kernPunkt(kr,u.x,u.y):[u.x,u.y], fa=fuss(U[f.a]), fb=fuss(U[f.b]), puls=1+0.12*Math.sin(ms/110);
+    ctx.lineWidth=3; ctx.strokeStyle=f.farbe; ctx.globalAlpha=0.8*aus; ctx.beginPath(); ctx.ellipse(fa[0],fa[1],17,8.5,0,0,Math.PI*2); ctx.stroke();
+    ctx.globalAlpha=0.95*aus; ctx.beginPath(); ctx.ellipse(fb[0],fb[1],27*puls,13.5*puls,0,0,Math.PI*2); ctx.stroke();
+    ctx.restore();
   }
   // Das Persoenlichkeitswort: ein kurzer Satz an der Figur, wenn sie das fuer ihre Art Typische tut (stuerzt sich rein, flieht, schuetzt). Hoechstens ein Wort je Figur und 7 Sekunden Wanduhr.
   const TDM_PERS_WORT={
@@ -1577,13 +1606,15 @@
     const pkt=(u)=>{ const p=kr?kernPunkt(kr,u.x,u.y):[u.x,u.y]; return [p[0],p[1]-hoch]; };
     // aufraeumen, dann: nur Paare, die einander noch nah sind (Faden reisst bei mehr als gut 2,4 m), hoechstens zwei zugleich (Einblender zuerst, dann die juengsten)
     for(let i=tdmBezFx.length-1;i>=0;i--)if(ms>=tdmBezFx[i].bis&&tdmKoerperFrier==null)tdmBezFx.splice(i,1);
-    const sichtbar=tdmBezFx.filter(f=>ms>=f.ab&&ms<f.bis&&U[f.a]&&U[f.b]&&kzwDist(U[f.a],U[f.b])<=110).sort((x,y)=>(y.kopf?1:0)-(x.kopf?1:0)||y.ab-x.ab).slice(0,2);
+    const sf=tdmSchutzFadenNeu();   // Schutz-Faden zuerst (er gehoert zu einer gerechneten Aktion), dann Einblender, dann die juengsten
+    const sichtbar=tdmBezFx.filter(f=>ms>=f.ab&&ms<f.bis&&U[f.a]&&U[f.b]&&kzwDist(U[f.a],U[f.b])<=110).sort((x,y)=>(sf?(y.schutz?1:0)-(x.schutz?1:0):0)||(y.kopf?1:0)-(x.kopf?1:0)||y.ab-x.ab).slice(0,2);
     if(!sichtbar.length){ tdmBezBoxen=[]; return; }
     ctx.save();
     const boxen=[];
     for(const f of sichtbar){
       const A=U[f.a], B=U[f.b], aus=Math.max(0,Math.min(1,(ms-f.ab)/220,(f.bis-ms)/320));
       const p0=pkt(A), p1=pkt(B);
+      if(f.schutz&&sf){ tdmSchutzFadenZeichnen(f,p0,p1,ms,aus,kr); continue; }
       // der Faden: gestrichelt, laeuft von A nach B, hell mit Schein
       ctx.globalAlpha=0.9*aus; ctx.strokeStyle=f.farbe; ctx.lineWidth=3; ctx.shadowColor=f.farbe; ctx.shadowBlur=10; ctx.setLineDash([9,6]); ctx.lineDashOffset=-(ms/55);
       ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur=0;
@@ -1893,6 +1924,8 @@
       if(lang){ lang.down=true; lang.downBis=t+3/zeitFaktor(); }
       return n;
     },
+    tdmSchutzFadenModus:(v)=>{ const vorher=TDM_SCHUTZ_FADEN_EXPLIZIT; TDM_SCHUTZ_FADEN_EXPLIZIT=(v==="alt"||v==="neu")?v:null; return vorher; },   // T6b: Schutz-Faden "alt" = duenn gestrichelt wie bisher
+    tdmSchutzAbstaende:()=>TDM_SCHUTZ_ABSTAENDE.slice(),   // T6b: Sonde, Abstand Beschuetzer-Geschuetzter je Faden
     tdmTextblasenSzene:(m)=>tdmTextblasenSzene(m),   // T1: nur Aufnahme, stellt ein Text-Gedraenge ein
     tdmTextblasenStand:(ab)=>tdmTextblasenStand(ab),   // T1: Lesestand der gezeigten Texte je Klasse
     tdmTextblasenProbe:(l,h,w)=>tdmTextblasenProbe(l,h,w),   // T1: Lesesonde der Ordnung (ohne Leinwand)
