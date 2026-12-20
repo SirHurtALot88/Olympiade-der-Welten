@@ -4965,6 +4965,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_TOPF (20.12., lib/resolve/ausland-topf.ts): Wechselliste der laufenden Saison. */
   auslandTopf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SCHATTEN_WERTUNG (20.12., lib/resolve/schatten-wertung.ts): Wechselliste der laufenden Saison. */
+  schattenWertung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ENTWICKLUNGSPLAETZE (20.12., lib/resolve/entwicklungsplaetze.ts): Wechselliste der laufenden Saison. */
   entwicklungsplaetze?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCHATTEN_BREMSE (20.12., lib/resolve/schatten-bremse.ts): Wechselliste der laufenden Saison. */

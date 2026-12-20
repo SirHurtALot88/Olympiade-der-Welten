@@ -117,9 +117,25 @@ Scheibe W0 des Wirtschaftssystems (Konzept `/mnt/project-files/transferwelt/wirt
 - Messung am Abbild: `OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/kontobuch.ts [--saisons=2] [--klub=AUR-1-01,...] [--json]`; Test `tests/kontobuch.test.ts`. Ohne Welt im Spielstand legt der erste Schritt sie an (Startkasse), der zweite rechnet Jahresabschluss und Handel.
 - Neue Geldbewegung im Ausland: `bucheKonto(klub, art, betrag, {gegenpartei, gruppe})` direkt neben die Kassenänderung setzen, sonst schlägt der Wächter an. Ablösen immer mit beiden Seiten und gleicher Gruppe.
 
+## Schnell-Wertung: die Auslandsligen spielen jeden Spieltag mit (T4, 20.12.2026, Stempel `schattenWertung`)
+
+Chris 20.12.: „Die Schattenligen haben ja auch eine Saison 1: sie spielen die 20 Disziplinen durch, holen Punkte, simuliert und nicht in der Arena. Schon an Spieltag 6 will ich ein anderes Team ansehen und von einem externen Team ein Angebot bekommen.“
+Seit #2710 entsteht die Welt direkt nach dem Startdraft; diese Scheibe liefert die Ergebnisse dazu. Code `lib/schatten/schatten-wertung.ts` (reiner Kern), `schatten-wertung-spielstand.ts` (Spielstand-Anbindung und **Lesefunktionen**), Stempel `lib/resolve/schatten-wertung.ts`
+(`seasonState.schattenWertung`, nur Battle, neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel, **Rückweg `OLY_SCHATTEN_WERTUNG=alt`**), Zahlen `schatten-parameter.ts` (`WERTUNG_*`), Probe `scripts/schatten/probe-wertung.ts`, Test `tests/schatten-wertung.test.ts`.
+
+- **Wann:** im Spieltagsabschluss (`matchday-progress-service.ts`), IM Speicher und im selben Schreibvorgang wie der Spieltag (`schattenWertungNachSpieltag`), also ohne zusätzliches Speichern. Rechenzeit **etwa 15 bis 20 ms je Spieltag** für 160 Klubs (Ziel unter 1 s), 20 Spieltage zusammen etwa 0,3 s. Ein Fehler kippt den Spieltagswechsel nie, ohne Welt/Stempel/Plan-Eintrag ist es dieselbe Referenz. Idempotent je Spieltag.
+- **Paarungen:** derselbe Rundenplan wie bei unseren Ligen (`buildSeasonFixtureSchedule`, je Kontinent zwei Ligen zu 20, 20 Spieltage = Doppel-Rundenplan), beide Disziplinen des Spieltags gegen denselben Gegner. Dieselbe Disziplinfolge und Platzzahl wie unser Spielplan (`seasonState.disciplineSchedule`).
+- **Aufstellung:** je Disziplin die besten Spieler nach Eignung (`disciplineRatings`), ein Spieler nur in einer der beiden Disziplinen des Tages (größere zuerst). Keine Form, Moral, Verletzung, Formkarten.
+- **Duell:** Leistung = Eignung × (1 + 0,23 × z), Teamwert = Summe der Plätze. Verhältnis = gerundet 13 × (A − B) / Mittel, höchstens ±10; über null siegt A, null ist Remis. Punkte wie bei uns über `siegPunkteFuer` (3 bei 5 oder 6 Plätzen, sonst 2; Remis 1), Bilanz **3P-2P-U-N**.
+- **PP je Spieler auf UNSERER Skala:** Kurve `PP = 5 × (L / L0)^γ`, festgemacht an zwei Punkten der Verteilung **unserer** Liga (Median-Einsatz 1,1, oberes Zehntel ab 4,2; gemessen an 1160 gebuchten Einsätzen im Abbild). Die Anker ziehen wir je Spieltag aus den Aufstellungen unserer eigenen Teams (`referenzUnsererLiga`), nicht aus den Auslandsklubs: ein schwacher Kontinent hat also niedrigere PP, ein starker höhere.
+- **Eichung** (Probe, unsere Liga durch dieselbe Rechnung): Stärkere gewinnt 84 % (echt 83 bis 86 %), Remis 9,5 % (echt etwa 9 %), Median |Verhältnis| 3 (echt 3), PP je Einsatz Mittel 1,58 / p10 0,23 / Median 1,09 / p90 4,11 / Max 5,00 (echt 1,60 / 0,19 / 1,09 / 4,19 / 4,96), r(Eignung, PP) 0,65 (echt 0,55 bis 0,80 je Disziplin).
+- **Speicher** (`gameState.schattenWelt.wertung`, klein gehalten, Klubs über ihren Index in `SCHATTEN_STAMM`): Tabelle je Klub (6 Zahlen), alle Duelle der Saison flach (5 Zahlen je Duell, 3.200 je Saison), PP je Spieler (Kennung, Summe, Einsätze, bester Einsatz). **Etwa 120 KB je Saison**; mit der neuen Saison beginnt die Tabelle bei null, von der alten bleiben nur die Plätze (`vorsaison`, 160 Zahlen).
+- **Lesen (eine Quelle für jede Anzeige):** `schattenTabelle(gameState, kontinent, ligaStufe)` (Platz, Spiele, Punkte, 3P-2P-U-N, Verhältnis, Platz der Vorsaison), `schattenErgebnisse(gameState, klubId)` (alle Duelle eines Klubs), `schattenSpielerPp(gameState, spielerId)` (Summe, Einsätze, Schnitt, bester Einsatz), `schattenPlaetze(gameState)`.
+- **Nicht gebaut:** die Anzeige (Saisonstand `SeasonStandingsModern.tsx` hat noch keine Kontinent-Auswahl, `leagueTier` kennt nur unsere zwei Ligen; Teamprofil und Spielerprofil lesen die Funktionen oben), MVS der Auslandsspieler, Auf- und Abstieg innerhalb der Kontinente, Wirkung der PP auf Marktwerte oder Auslandsangebote (die Angebote lesen weiter Marktwert und Lücke), Cup (T9).
+
 ## Offen (Folge-Scheiben)
 
-Anzeige Saisonstand/Teamprofil (S1, Mockup), Schnell-Wertung PP/MVS je Spieltag (T4), Cup (T9), Spielstandgröße
+Anzeige Saisonstand/Teamprofil (S1, Mockup; die Lesefunktionen der Schnell-Wertung stehen bereit), MVS der Auslandsspieler, Cup (T9), Spielstandgröße
 (`verlauf` ist klein, die Kader ~2.000 Verträge × 3 Zahlen), Messlauf mehrere Saisons nach Chris' Ja (`scripts/schatten/probe-welt.ts <Saisons>`).
 
 ## Auslandspreis dynamisch (20.12., Stempel `auslandsPreis`)

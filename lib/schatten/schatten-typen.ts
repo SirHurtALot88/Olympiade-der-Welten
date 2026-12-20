@@ -57,6 +57,26 @@ export type SchattenHandelJahr = {
   vonUnsVolumen: number;
 };
 
+/**
+ * SCHNELL-WERTUNG der Auslandsklubs (T4, Stempel `schattenWertung`): Tabelle, Ergebnisse und PP der Saison, nur Zahlen, bewusst klein.
+ * Klubs werden ueber ihren Index in `SCHATTEN_STAMM` (0 bis 159) angesprochen, Spieler ueber ihre Kennung.
+ */
+export type SchattenWertungDaten = {
+  version: 1;
+  /** Saisonnummer, zu der diese Zahlen gehoeren; beginnt eine neue Saison, wird die alte Tabelle zur `vorsaison` (nur Plaetze). */
+  saison: number;
+  /** Letzter gewerteter Spieltag (1 bis 20) dieser Saison, gegen doppelte Buchung. */
+  bisSpieltag: number;
+  /** Je Klub (Index in `SCHATTEN_STAMM`): [Punkte, Siege mit 3 Punkten, Siege mit 2 Punkten, Remis, Niederlagen, Punkteverhaeltnis]. */
+  tabelle: number[][];
+  /** Alle Duelle der Saison flach, je Duell fuenf Zahlen: Spieltag, Disziplin (0 oder 1 des Spieltags), Klub A, Klub B, Verhaeltnis aus Sicht von A (+ A siegt, 0 Remis). */
+  duelle: number[];
+  /** PP je Spieler der Saison: [Kennung, Summe der PP, Einsaetze, bester Einsatz]. */
+  spieler: Array<[string, number, number, number]>;
+  /** Plaetze der Vorsaison je Klub (Index in `SCHATTEN_STAMM`, Platz in der eigenen Liga, 1 = Meister). */
+  vorsaison?: { saison: number; platz: number[] };
+};
+
 export type SchattenWeltDaten = {
   version: 1;
   /** Saisonnummer, NACH deren Ende die Welt angelegt wurde (die Klubs spielen ab der naechsten mit). */
@@ -73,6 +93,8 @@ export type SchattenWeltDaten = {
   topf?: Record<string, number>;
   /** Stempel `auslandTopf` "neu": geplante Einnahmen je Klub (ohne Weltfaktor), gerechnet im letzten Abschluss; fehlt: alte Formel. */
   einPlan?: Record<string, number>;
+  /** Schnell-Wertung der laufenden Saison (T4); fehlt ohne Stempel `schattenWertung` und in Staenden vor dieser Scheibe. */
+  wertung?: SchattenWertungDaten;
 };
 
 /** Statische Angaben je Klub (`data/source/schatten-teams.json`): Name und Ruf aendern sich im Spiel nicht. */

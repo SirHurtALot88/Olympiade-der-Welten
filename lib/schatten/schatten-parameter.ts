@@ -200,3 +200,23 @@ export const AUSLAND_VERWEIGERT_WIEDERHOLUNG = 1.25;
 export const PASSUNG_ERSTVERTEILUNG = 1;
 export const PASSUNG_AUFFUELLEN_MW = 6;
 export const PASSUNG_STARK_STAERKE = 0.35;
+
+/**
+ * SCHNELL-WERTUNG (T4, Stempel `schattenWertung`): Zahlen der Rechnung ohne Arena. Gemessen an UNSERER Liga (`scripts/schatten/probe-wertung.ts`, Abbild
+ * Spielstand "CF new"): der Staerkere gewinnt etwa 84 %, das Remis kommt in etwa 9 % vor, Median |Verhaeltnis| 3, PP und Eignung haengen mit r etwa 0,65 zusammen (Echtwerte: 83 bis 86 %, 9 %, 3, 0,55 bis 0,80).
+ */
+/** Relative Streuung der Tagesleistung eines Spielers (Leistung = Eignung x (1 + Streuung x z)). */
+export const WERTUNG_STREUUNG = 0.23;
+/** Mass des Punkteverhaeltnisses: Verhaeltnis = gerundet(Mass x (A - B) / Mittel(A, B)), hoechstens +-10 wie im echten Duell. */
+export const WERTUNG_MASS = 13;
+export const WERTUNG_VERHAELTNIS_MAX = 10;
+/**
+ * PP-Skala wie bei uns (Maximum 5, `PP_SKALA_MAX`). Die Kurve `PP = 5 x (L / L0) ^ gamma` wird an zwei Punkten der Verteilung UNSERER Liga festgemacht: der Median-Einsatz
+ * bekommt `WERTUNG_PP_ZIEL_P50`, das obere Zehntel beginnt bei `WERTUNG_PP_ZIEL_P90` (gemessen an den gebuchten Einsaetzen im Spielstand "CF new", 20.12., n = 1160:
+ * Median 1,09, p90 4,19, Mittel 1,60, Max 4,96).
+ */
+export const WERTUNG_PP_MAX = 5;
+export const WERTUNG_PP_ZIEL_P50 = 1.1;
+export const WERTUNG_PP_ZIEL_P90 = 4.2;
+/** Wiederholungen der Stichprobe unserer Liga je Einsatzplatz (Anker der PP-Kurve). */
+export const WERTUNG_REFERENZ_ZIEHUNGEN = 16;
