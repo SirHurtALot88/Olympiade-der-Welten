@@ -440,6 +440,8 @@ services:
       OLY_AUSLANDS_PREIS: ${OLY_AUSLANDS_PREIS:-}
       # geld-kreislauf (lib/resolve/geld-kreislauf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_GELD_KREISLAUF: ${OLY_GELD_KREISLAUF:-}
+      # schatten-bremse (lib/resolve/schatten-bremse.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_SCHATTEN_BREMSE: ${OLY_SCHATTEN_BREMSE:-}
       # entfaltung-einsatz (lib/resolve/entfaltung-einsatz.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ENTFALTUNG_EINSATZ: ${OLY_ENTFALTUNG_EINSATZ:-}
       # entwicklungsplaetze (lib/resolve/entwicklungsplaetze.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

@@ -17,6 +17,7 @@
 import { fuehreKiBudgetGespraecheAus } from "@/lib/finance/vorstand-budget-gespraech";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { stempleDraftPicksS1 } from "@/lib/contracts/draft-pick-markierung";
+import { legeSchattenWeltBeiStart } from "@/lib/schatten/schatten-spielstand";
 import { meldeHintergrundArbeit } from "@/lib/hintergrund/hintergrund-arbeit";
 import { istKaderplanAktiv } from "@/lib/ai/organic-squad/draft-adapter";
 import { getNextWishlistPriorityRank } from "@/lib/scouting/scouting-wishlist-slots";
@@ -151,8 +152,10 @@ export function ligaDraftWarnungen(gameState: GameState, draft: LigaDraftZustand
 
 /** Schreibt den Draft-Zustand in den Spielstand des Laufkontexts (ohne zu speichern). */
 function setzeDraftImKontext(ctx: RunContext, draft: LigaDraftZustand): void {
-  const gameState = stempleDraftPicksS1(ctx.save.gameState);
+  const gameStateOhneWelt = stempleDraftPicksS1(ctx.save.gameState);
   const geordneterTeilVorbei = draft.status !== "laeuft";
+  // SCHATTEN-WELT (20.12.): ist der Startdraft ganz fertig (KI und Menschen), entsteht die Welt aus dem uebrigen Pool, nie vorher.
+  const gameState = draft.status === "fertig" ? legeSchattenWeltBeiStart({ ...gameStateOhneWelt, seasonState: { ...gameStateOhneWelt.seasonState, ligaDraft: draft, leagueSetupStatus: "ready" } }) : gameStateOhneWelt;
   ctx.save = {
     ...ctx.save,
     gameState: {
