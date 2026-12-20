@@ -12,7 +12,7 @@
  * SCHALTER (je Regel `NEXT_PUBLIC_<env>` zuerst, dann `<env>`):
  *   nicht gesetzt        -> `vorgabe`
  *   "alt" | "aus" | "0" | "false" | "nein" | "off" | "standard" (plus `zusatzAltWoerter`) -> `altWert`
- *   alles andere         -> `neuWert`
+ *   alles andere         -> `neuWert` (mit `neuWoerter`: nur diese Woerter -> `neuWert`, alles andere -> `altWert`)
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 
@@ -48,6 +48,11 @@ export type RegelStempelConfig<V extends string> = {
   /** Weitere Woerter, die den Rueckweg meinen (zusaetzlich zu alt/aus/0/false/nein/off/standard). */
   zusatzAltWoerter?: readonly string[];
   /**
+   * Strenge Lesart (18.12., Takeshi-Pool): sind hier Woerter angegeben, bedeuten NUR diese den `neuWert`; jedes andere nicht leere
+   * Wort (auch ein Tippfehler) bedeutet den `altWert`. Ohne Angabe gilt die alte Lesart "alles andere = neuWert" (alle bisherigen Regeln).
+   */
+  neuWoerter?: readonly string[];
+  /**
    * Standard false (13.12., Fehler O8): JEDER Spielstand bekommt den Stempel, auch ausserhalb des Battle-Modus; sonst las
    * `fuer()` dort bei jedem Aufruf neu aus dem Schalter und ein gebuchter Spieltag konnte nachtraeglich seinen Wert wechseln.
    * true = die Regel gilt NUR im Battle-Modus: ein Nicht-Battle-Spielstand bekommt den eindeutigen Stempel "gilt nicht"
@@ -67,12 +72,14 @@ const ALT_WOERTER = ["alt", "aus", "0", "false", "nein", "off", "standard"];
 
 export function definiereRegelStempel<V extends string>(cfg: RegelStempelConfig<V>) {
   const altWoerter = new Set([...ALT_WOERTER, ...(cfg.zusatzAltWoerter ?? []).map((w) => w.toLowerCase())]);
+  const neuWoerter = cfg.neuWoerter ? new Set(cfg.neuWoerter.map((w) => w.toLowerCase())) : null;
   const nurBattle = cfg.nurBattle === true;
   const istBattle = (gs: RegelStempelQuelle): boolean => gs?.scenarioMeta?.gameMode === "battle";
 
   function leseSchalter(wert: string | undefined): V | null {
     const w = (wert ?? "").trim().toLowerCase();
     if (w === "") return null;
+    if (neuWoerter) return neuWoerter.has(w) && !altWoerter.has(w) ? cfg.neuWert : cfg.altWert;
     return altWoerter.has(w) ? cfg.altWert : cfg.neuWert;
   }
 
