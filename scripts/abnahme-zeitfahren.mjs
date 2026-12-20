@@ -174,24 +174,27 @@ else {
       await s.evaluate(() => document.getElementById("play").click());
       await warteAufAnpfiff(s);
       if (!hat("ohne-figuren")) await s.evaluate(() => window.__arena.testKader({ heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu-T", "Akali", "Alyssa", "Amber"] }));
-      // ABPRALL-BILD (14.12.): der Angreifer taumelt nur etwa 0,4 Rennsekunden. Ein Waechter im Browser haelt das Rennen deshalb bei Ereignis+0,03 s und Ereignis+0,13 s an (Pause),
-      // das Skript macht das Bild und setzt fort. Nur bei 1920 und hoechstens so oft, wie Bilder gewollt sind (sonst bliebe das Rennen stehen).
-      if (VW === 1920) await s.evaluate((max) => {
+      // KONTAKT-BILD (14.12. fuer den Abprall, 20.12. fuer alle Kontaktarten): Das Bild muss im AUGENBLICK des Kontakts entstehen (Chris: Akteur und Ziel zusammen im Bild). Ein Waechter im Browser haelt das
+      // Rennen deshalb im ersten Bild nach dem Ereignis an (Pause; beim Abprall bei +0,03 s und zusaetzlich bei +0,13 s), das Skript macht das Bild, misst im selben Zustand und setzt fort. Frueher entstand das Bild erst nach
+      // dem naechsten Abfragetakt (bei 4x bis zu 0,5 Rennsekunden spaeter): da war der Angreifer schon weitergelaufen und Akteur und Ziel standen mehrere hundert Pixel auseinander.
+      // Nur bei 1920 und hoechstens so oft, wie Bilder gewollt sind (sonst bliebe das Rennen stehen). Das Ereignis-Log beginnt mit jeder Etappe neu.
+      if (VW === 1920) await s.evaluate(([max, arten]) => {
         const S = (window.__abp = { n: 0, ziele: [], pausiert: false, rest: max }), A = window.__arena;
         const tick = () => {
           const l = A.bahnKontaktStand().log;
-          while (S.n < l.length) { const e = l[S.n++]; if (e.art === "abprall" && S.rest > 0) { S.rest--; S.ziele.push(e.t + 0.03, e.t + 0.13); } }
+          if (l.length < S.n) S.n = 0;
+          while (S.n < l.length) { const e = l[S.n++]; if (arten.includes(e.art) && S.rest > 0) { S.rest--; S.ziele.push(e.t + (e.art === "abprall" ? 0.03 : 0)); if (e.art === "abprall") S.ziele.push(e.t + 0.13); } }
           if (S.ziele.length && !S.pausiert && A.zfProbe().rennT >= S.ziele[0]) { S.ziele.shift(); S.pausiert = true; document.getElementById("play").click(); }
           requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
-      }, MAX_EREIGNISSE);
+      }, [MAX_EREIGNISSE, Object.keys(KONTAKT_ARTEN)]);
       const tempo = () => s.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
       const stelle = async (z) => { for (let i = 0; i < 6 && !(await tempo()).includes(z); i++) await s.evaluate(() => document.getElementById("spd").click()); };
       const namenBrowser = new Map(await s.evaluate(() => window.__arena.zfProbe().laeufer.map((l) => [l.id, l.n])));
       const namenBrowserKarte = namenBrowser;
       const festeOffen = ziele.filter((z) => z.art === "fest"), gesehen = { n: 0 };
-      const LIES = () => s.evaluate(() => { const A = window.__arena, p = A.zfProbe(), i = A.zfIsoProbe(), f = A.zfFussProbe(), bl = A.zfBlickProbe(); return { rennT: p.rennT, done: p.done, log: A.bahnKontaktStand().log, pos: p.laeufer.map((l) => [l.id, l.pos]), bild: (i.bild || []).map((q) => [q.id, q.x, q.y]), einstellung: i.einstellung, fuss: (f.laeufer || []).map((l) => [l.id, l.gx, l.gy]), blick: bl.map((q) => [q.id, q.st, q.winkel, q.diag ? 10 + q.k : q.r4]) }; });
+      const LIES = () => s.evaluate(() => { const A = window.__arena, p = A.zfProbe(), i = A.zfIsoProbe(), f = A.zfFussProbe(), bl = A.zfBlickProbe(); return { namen: p.laeufer.map((l) => [l.id, l.n]), etappe: A.zeitfahrenRundfahrtStand ? (A.zeitfahrenRundfahrtStand() || {}).etappe : null, rennT: p.rennT, done: p.done, log: A.bahnKontaktStand().log, pos: p.laeufer.map((l) => [l.id, l.pos]), bild: (i.bild || []).map((q) => [q.id, q.x, q.y]), einstellung: i.einstellung, fig: i.fig, fuss: (f.laeufer || []).map((l) => [l.id, l.gx, l.gy]), blick: bl.map((q) => [q.id, q.st, q.winkel, q.diag ? 10 + q.k : q.r4]) }; });
       const schiessen = async (name, was, art, extra) => {
         await s.mouse.move(2, 2);
         const datei = `${name}${suffix}.jpg`;
@@ -212,34 +215,39 @@ else {
       while (!fertigLauf && Date.now() - t0 < 1500000) {
         const st = await LIES();
         // 1. neue Koerperkontakte der gezeigten Rennens: Bild kurz nach dem Ereignis, Zeile mit Messwerten
+        if (st.log.length < gesehen.n) gesehen.n = 0;   // neue Etappe: das Log beginnt neu
         const neue = st.log.slice(gesehen.n).filter((e) => KONTAKT_ARTEN[e.art]); gesehen.n = st.log.length;
         for (const e of neue) {
           if (VW !== 1920 || gezeigteKontakte.length >= MAX_EREIGNISSE) continue;
-          const mess = st;   // Abstaende und Blick im Augenblick des Ereignisses lesen (kurz danach fliegt der Gestossene weg und der Boden-Abstand waere verfaelscht)
           await stelle("1×");
-          if (e.art !== "abprall") await s.waitForFunction((x) => window.__arena.zfProbe().rennT >= x || window.__arena.zfProbe().done, e.t + 0.12, { timeout: 120000, polling: 20 });
-          const pauseBild = async (name, was) => {   // Abprall: Waechter hat das Rennen angehalten, Bild, dann weiter
+          const pauseBild = async (name, was) => {   // der Waechter hat das Rennen bei Ereignis+0,03 s angehalten: Bild, Messung im selben Zustand, dann weiter
             await s.waitForFunction(() => window.__abp.pausiert, null, { timeout: 60000, polling: 10 });
             const r = await schiessen(name, was, "ereignis");
             await s.evaluate(() => { window.__abp.pausiert = false; document.getElementById("play").click(); });
             return r;
           };
-          const nr = gezeigteKontakte.length + 1, nm = `ereignis-${String(nr).padStart(2, "0")}-${e.art}`, { datei, probe } = e.art === "abprall" ? await pauseBild(nm, `Ereignis ${nr} ${e.art}, Aufprall`) : await schiessen(nm, `Ereignis ${nr} ${e.art}`, "ereignis");
+          const nr = gezeigteKontakte.length + 1, nm = `ereignis-${String(nr).padStart(2, "0")}-${e.art}`, { datei, probe } = await pauseBild(nm, `Ereignis ${nr} ${e.art}`);
           if (e.art === "abprall") await pauseBild(nm + "-taumeln", `Ereignis ${nr} ${e.art}, Taumeln`);   // zweites Bild mitten im Taumeln
-          const ida = [...namenBrowserKarte].find(([, n]) => n === e.a)?.[0], idz = [...namenBrowserKarte].find(([, n]) => n === e.b)?.[0];
+          const mess = probe;   // Abstaende und Blick im Augenblick des Bildes (nicht danach)
+          const namenJetzt = new Map(probe.namen);   // die Teilnehmer wechseln mit der Etappe: Namen aus dem Zustand des Bildes
+          // Namen koennen doppelt vorkommen (Etappe 2 und 3 haben andere Teilnehmer als der Pruefkader): dann zaehlt der mit der Streckenposition des Ereignisses (e.pos = Position des Ziels)
+          const idVon = (name) => { const k = [...namenJetzt].filter(([, n]) => n === name).map(([i]) => i); if (k.length < 2) return k[0]; return k.sort((p, q) => Math.abs((mess.pos.find((x) => x[0] === p) || [0, 9])[1] - e.pos) - Math.abs((mess.pos.find((x) => x[0] === q) || [0, 9])[1] - e.pos))[0]; };
+          const ida = idVon(e.a), idz = idVon(e.b);
           const pa = mess.pos.find((x) => x[0] === ida), pz = mess.pos.find((x) => x[0] === idz), fa = mess.fuss.find((x) => x[0] === ida), fz = mess.fuss.find((x) => x[0] === idz), ba = mess.bild.find((x) => x[0] === ida), bz = mess.bild.find((x) => x[0] === idz);
-          const boden = fa && fz ? r2(Math.hypot(fa[1] - fz[1], fa[2] - fz[2])) : null, bildPx = ba && bz ? r1(Math.hypot(ba[1] - bz[1], ba[2] - bz[2])) : null;
-          // Urteil nur nach der Rechnung (steht im Ereignis-Log exakt); Boden und Bild werden erst einen Abfragetakt NACH dem Ereignis gelesen, da fliegt der Gestossene schon (Hinweis, kein Urteil)
-          const urteil = e.abstandM <= SICHT_GRENZEN.koerperlaengeM ? "nah genug" : `FEHLER: zu weit (Rechnung ${e.abstandM} m, erlaubt ${SICHT_GRENZEN.koerperlaengeM})`;
-          gezeigteKontakte.push({ nr, rennT: r2(e.t), art: e.art, akteur: e.a, ziel: e.b, abstand: { rechnungM: e.abstandM, bodenM: boden, bildPx, hinweis: "Boden/Bild nach dem Ereignis gelesen" }, positionProzent: { akteur: pa ? r1(pa[1] * 100) : null, ziel: pz ? r1(pz[1] * 100) : null, differenz: pa && pz ? r2(Math.abs(pa[1] - pz[1]) * 100) : null },
-            blick: { akteur: blickZeile(mess, ida), ziel: blickZeile(mess, idz) }, messRennT: r2(mess.rennT), beideImBild: imBild(probe, ida) && imBild(probe, idz), einstellung: probe.einstellung, naeheUrteil: urteil, bild: datei });
+          const boden = fa && fz ? r2(Math.hypot(fa[1] - fz[1], fa[2] - fz[2])) : null, bildPx = ba && bz ? r1(Math.hypot(ba[1] - bz[1], ba[2] - bz[2])) : null, bildFig = bildPx != null && probe.fig ? r2(bildPx / probe.fig) : null;
+          const beideImBild = imBild(probe, ida) && imBild(probe, idz);
+          // Urteil: Rechnung im Ereignis (exakt) UND das Bild des Augenblicks (beide im Bild, Fuesse und Bildabstand in den Grenzen des Waechters)
+          const gruende = [e.abstandM > SICHT_GRENZEN.koerperlaengeM && `Rechnung ${e.abstandM} m > ${SICHT_GRENZEN.koerperlaengeM}`, !beideImBild && "nicht beide im Bild", boden != null && boden > SICHT_GRENZEN.bodenM && `Boden ${boden} m > ${SICHT_GRENZEN.bodenM}`, bildFig != null && bildFig > SICHT_GRENZEN.bildFiguren && `Bild ${bildFig} Figuren > ${SICHT_GRENZEN.bildFiguren}`].filter(Boolean);
+          const urteil = gruende.length ? `FEHLER: zu weit (${gruende.join("; ")})` : "nah genug";
+          gezeigteKontakte.push({ nr, etappe: probe.etappe ?? null, rennT: r2(e.t), bildRennT: r2(probe.rennT), art: e.art, akteur: e.a, ziel: e.b, abstand: { rechnungM: e.abstandM, bodenM: boden, bildPx, bildFiguren: bildFig, hinweis: "Boden und Bild im Augenblick des Bildes (erstes Bild nach dem Ereignis) gelesen" }, positionProzent: { akteur: pa ? r1(pa[1] * 100) : null, ziel: pz ? r1(pz[1] * 100) : null, differenz: pa && pz ? r2(Math.abs(pa[1] - pz[1]) * 100) : null },
+            namenDoppelt: [...namenJetzt].filter(([, n]) => n === e.a || n === e.b).length > 2, blick: { akteur: blickZeile(mess, ida), ziel: blickZeile(mess, idz) }, messRennT: r2(mess.rennT), beideImBild, einstellung: probe.einstellung, naeheUrteil: urteil, bild: datei });
         }
         // 2. feste Bilder nach Rennuhr
         const z = festeOffen[0];
         const fuehrung = Math.max(0, ...st.pos.map((x) => x[1]));
         if (z && (z.pos != null ? fuehrung >= z.pos : st.rennT >= z.t)) { festeOffen.shift(); await schiessen(z.name, z.was, "fest"); continue; }
         if (st.done) { fertigLauf = true; break; }
-        if ((z && (z.pos != null ? z.pos - fuehrung < 0.03 : z.t - st.rennT < 1.2)) || KONTAKT === "qaabprall") await stelle("1×"); else await stelle("4×");   // qaabprall: immer 1×, sonst ist der kurze Abprall schon vorbei, bevor das Bild kommt
+        if ((z && (z.pos != null ? z.pos - fuehrung < 0.03 : z.t - st.rennT < 1.2)) || KONTAKT === "qaabprall" || gezeigteKontakte.length < MAX_EREIGNISSE) await stelle("1×"); else await stelle("4×");   // qaabprall: immer 1×, sonst ist der kurze Abprall schon vorbei, bevor das Bild kommt
         await s.waitForTimeout(30);
         if (!z && VW !== 1920) fertigLauf = true;   // 2560: nur die festen Bilder
         if (!z && gezeigteKontakte.length >= MAX_EREIGNISSE) fertigLauf = true;

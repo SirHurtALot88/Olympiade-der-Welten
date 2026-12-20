@@ -203,16 +203,20 @@ const FELD_LAEUFE = [
   { id: "frostpass-flach", gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", saaten: [7, 11, 23] },
   { id: "hoellenschlund-klassisch", gebiet: "hoellenschlund", typ: "klassisch", kulisse: "etappe-vulkan", saaten: [5, 17] },
   { id: "wuestenpfad-dirt", gebiet: "wuestenpfad", typ: "dirt", kulisse: "wueste-hitze", saaten: [5, 29] },
-] as const;
+  // Die Etappen 2 und 3 der Rundfahrt (PM-Sichtung 20.12.: dort standen Kontakte im Bild weit auseinander, die Spur gilt sonst nur Etappe 1): Etappe 3 ist wieder ein Massenstart (Kopfstein, Moorwald),
+  // Etappe 2 das Zeitfahren (nur Naehe; der Blick im Zeitfahren der Rundfahrt hat eigene, aeltere Befunde, auch ohne Stempel, und ist nicht Teil dieser Regel).
+  { id: "frostpass-flach-etappe3", gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", saaten: [7, 11, 23], etappe: 2 },
+  { id: "frostpass-flach-etappe2", gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", saaten: [7, 11, 23], etappe: 1, nur: ["naehe"] },
+] as const satisfies ReadonlyArray<{ id: string; gebiet: string; typ: string; kulisse: string; saaten: readonly number[]; etappe?: number; nur?: readonly string[] }>;
 const FELD_SPUREN = new Map<string, SichtSpur>();
 const feldSpuren = (l: (typeof FELD_LAEUFE)[number], naehe = true) => () => l.saaten.map((saat) => {
   const k = `${l.id}|${saat}|${naehe}`;
-  if (!FELD_SPUREN.has(k)) FELD_SPUREN.set(k, ZF.seite!.feldSpur({ saat, gebiet: l.gebiet, typ: l.typ, kulisse: l.kulisse, naehe }) as SichtSpur);
+  if (!FELD_SPUREN.has(k)) FELD_SPUREN.set(k, ZF.seite!.feldSpur({ saat, gebiet: l.gebiet, typ: l.typ, kulisse: l.kulisse, naehe, etappe: "etappe" in l ? l.etappe : 0 }) as SichtSpur);
   return FELD_SPUREN.get(k)!;
 });
 DISZIPLINEN.push({
   id: "time-trial-feld", titel: "Zeitfahren Rundfahrt, Feld-Etappe (Stempel zeitfahrenKontaktNaehe)",
-  laeufe: FELD_LAEUFE.map((l) => ({ id: l.id, titel: `${l.gebiet} ${l.typ}, ${l.saaten.length} Saaten`, spuren: feldSpuren(l), pruefungen: ["naehe", "blick", "kamera", "weg"] as PruefName[], mindestEreignisse: 6 })),
+  laeufe: FELD_LAEUFE.map((l) => ({ id: l.id, titel: `${l.gebiet} ${l.typ}, ${l.saaten.length} Saaten`, spuren: feldSpuren(l), pruefungen: ("nur" in l ? l.nur : ["naehe", "blick", "kamera", "weg"]) as PruefName[], mindestEreignisse: 6 })),
 });
 
 // GROSSE STAFFEL (Anschluss B1, 18.12.): ein ganzes Liga-Rennen (16 Teams, k=6) im Node-Motor mit der Regie-Kamera der Arena-Leinwand (1240 x 470, Zoomfaktor 1,5,
@@ -268,6 +272,11 @@ describe("Sicht-Waechter, echte Rennen", () => {
     expect(PRUEFUNGEN.naehe(neu)).toEqual([]);
   }, 60_000);
 
+  it("Gegenprobe Etappe 3 der Rundfahrt: ohne Stempel stehen Kontakte weit auseinander, mit dem Stempel nicht", () => {
+    const alt = ZF.seite!.feldSpur({ saat: 7, gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", naehe: false, etappe: 2 }) as SichtSpur;
+    expect(PRUEFUNGEN.naehe(alt).length, "alte Regel: Fernkontakte in Etappe 3").toBeGreaterThan(0);
+  }, 120_000);
+
   for (const d of DISZIPLINEN) {
     describe(d.titel, () => {
       for (const lauf of d.laeufe) {
@@ -275,7 +284,7 @@ describe("Sicht-Waechter, echte Rennen", () => {
           it("die Spur ist brauchbar (Iso-Welt aktiv, gezeichnet, Ereignisse und Bilder da)", () => {
             for (const s of lauf.spuren()) {
               expect(s.iso, `Saat ${s.saat}: Iso-Welt aktiv`).toBe(true);
-              expect(s.bilder.length, `Saat ${s.saat}: Messbilder`).toBeGreaterThan(300);
+              expect(s.bilder.length, `Saat ${s.saat}: Messbilder`).toBeGreaterThan(lauf.id.includes("-etappe") ? 200 : 300);   // Rundfahrt-Etappen 2 und 3 sind kuerzer
               expect(s.bilder.some((b) => b.laeufer.some((l) => l.blick != null)), `Saat ${s.saat}: Blick gezeichnet`).toBe(true);
             }
             if (lauf.mindestEreignisse) {

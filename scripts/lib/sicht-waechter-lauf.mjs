@@ -34,7 +34,7 @@ export async function oeffneSichtSeite(mockupVerzeichnis) {
     /**
      * Eine Spur der ERSTEN FELD-ETAPPE einer Rundfahrt (Massenstart mit Abschnitten, 12 Laeufer auf sechs Spuren; 20.12., docs/regeln/sicht-waechter.md): die Spur endet mit der Etappe.
      * `naehe: true` schaltet den Stempel zeitfahrenKontaktNaehe (Messhebel) ein, sonst faehrt die alte Regel. Alle Schalter werden zurueckgestellt.
-     * @param {{ saat?: number, gebiet: string, typ: string, kulisse: string, naehe?: boolean, schritt?: number }} opt
+     * @param {{ saat?: number, gebiet: string, typ: string, kulisse: string, naehe?: boolean, schritt?: number, etappe?: number }} opt  etappe: 0 = erste Etappe (Standard), 1 = Zeitfahren, 2 = zweite Feld-Etappe (die ersten laufen stumm vorweg)
      */
     feldSpur(opt) {
       const A = kontext.fenster.__arena;
@@ -42,7 +42,8 @@ export async function oeffneSichtSeite(mockupVerzeichnis) {
       A.setDisc("time-trial"); A.kulisseQa(opt.kulisse); A.bahnKontakt("neu"); A.streckenAbschnitte(true);
       A.zeitfahrenRundfahrt([{ art: "feld", typ: opt.typ, gebiet: opt.gebiet, modus: "team" }, { art: "zeitfahren", typ: "flach", gebiet: "wuestenpfad", modus: "team" }, { art: "feld", typ: "kopfstein", gebiet: "moorwald", modus: "team" }]);
       try {
-        return JSON.parse(JSON.stringify(A.zfSichtLauf(opt.saat ?? 1337, { kontakt: "neu", welt: opt.gebiet, schritt: opt.schritt ?? 3 })));
+        const roh = A.zfSichtLauf(opt.saat ?? 1337, opt.etappe ? { kontakt: "neu", schritt: opt.schritt ?? 3, etappe: opt.etappe } : { kontakt: "neu", welt: opt.gebiet, schritt: opt.schritt ?? 3 });
+        return JSON.parse(JSON.stringify(roh));
       } finally { A.zeitfahrenRundfahrt(null); A.streckenAbschnitte(null); A.zeitfahrenKontaktNaehe(null); }
     },
     /**

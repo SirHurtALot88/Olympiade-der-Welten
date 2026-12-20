@@ -53,4 +53,16 @@ Etwa **die Hälfte** der Kontakte entfällt (Frostpass flach, Saaten 7, 11, 23: 
 - Bergig: die zwei Befunde oben, beide an der Grenze (1 Punkt bzw. 4 Grad). Nicht in der CI-Liste, damit der Wächter nicht wegen Randwerten wackelt; ein eigener Fix wäre der gezeichnete Abstand unter der Pulk-Entzerrung (Kontakt-Paare ausnehmen) und die Blickrichtung aus dem tatsächlichen Schritt (Zustand je Läufer).
 - Höllenschlund Saat 41: ein Anschieben mit beiden nur in 83 % der Bilder im Bild.
 - Das Abnahme-Skript meldet weiter „Motor-Seite = Spur: NEIN“ (Live-Takt gegen feste 1/60 s, bekannt aus PR #2243); die Kontakte der Motor-Seite haben im Bericht alle Rechnungsabstand unter 2 m.
-- Nicht ausprobiert: Etappe 2 und 3 der Rundfahrt als Spur (die Spur gilt nur der ersten Etappe; für andere Etappen den Satz so legen, dass sie vorn steht).
+- Etappe 2 und 3 der Rundfahrt sind seit der PM-Sichtung vom 20.12. ebenfalls als Spur im CI-Wächter (siehe unten). Der **Blick im Zeitfahren der Rundfahrt (Etappe 2)** hat eigene, ältere Befunde (Figuren zeigen „oben“, laufen aber nach rechts), auch ohne Stempel (alte Regel: 18, neue: 19); sie gehören nicht zu dieser Regel und stehen nicht in der CI-Liste.
+
+## Nachbesserung nach PM-Sichtung (20.12., Punkt 1: Nähe im Bild)
+
+Die Sichtung der Ereignisbilder (Frostpass flach, Saat 11) fiel durch: im Bild standen Akteur und Ziel mehrere hundert Pixel auseinander. Befund:
+
+1. **Das Bild entstand zu spät.** Das Abnahme-Skript nahm das Bild erst nach dem nächsten Abfragetakt auf (bei 4-facher Geschwindigkeit bis zu 0,5 Rennsekunden nach dem Kontakt); der Angreifer war da schon weitergelaufen. Jetzt hält ein Wächter im Browser das Rennen im ersten Bild nach dem Ereignis an (beim Abprall bei +0,03 s und +0,13 s), das Skript macht das Bild und misst im selben Zustand (Rechnung, Boden, Bild, beide im Bild). Das Rennen läuft dafür mit 1× durch, solange noch Bilder fehlen.
+2. **Die Buchung stand nicht auf Abstand.** Alle 8 gezeigten Kontakte haben Rechnungsabstand höchstens 1,37 m, Bodenabstand höchstens 1,71 m und im Bild höchstens 0,64 Figurenhöhen.
+3. **Etappe 2 und 3 waren von der Spur nicht gedeckt** (sie gilt nur der ersten Etappe; vier der acht gezeigten Kontakte der ersten Aufnahme stammten aus Etappe 2). Die Spur nimmt jetzt `etappe` (0-basiert): die ersten Etappen laufen stumm vorweg. Etappe 3 (Feld, Frostpass flach, Saaten 7, 11, 23): alte Regel 42 Kontakte und 20 Nähe-Befunde, neue Regel 25 Kontakte und 0; Etappe 2 (Zeitfahren): Nähe 0 mit Stempel (Saaten 7, 11, 23, 5, 13), alte Regel 8. Beide stehen mit Gegenprobe in `tests/arena-sicht-waechter.test.ts`.
+4. **Im Pulk war nicht zu erkennen, wer wen trifft.** Neu (nur Anzeige, nur mit Stempel, solange die Kamera einen Kontakt hält): ein Ring unter beiden Figuren (Akteur orange, Ziel weiß), eine Linie am Boden dazwischen und ein kleines Schild „AKTEUR > ZIEL“ mit denselben Kürzeln wie an den Namensschildern (`zfKoMarkeZeichnen`, 61-12). Der Fingerabdruck der Wertung bleibt gleich Soll.
+5. Im Skript werden Namen jetzt mit der Streckenposition des Ereignisses auf Läufer abgebildet (Etappe 2 und 3 haben andere Teilnehmer als der Prüfkader, Namen können doppelt vorkommen).
+
+**Server-Standard in compose bleibt „alt“**, bis der Koordinator die Ereignisbilder freigibt (Einschalten: `OLY_ZEITFAHREN_KONTAKT_NAEHE=neu`).
