@@ -65,7 +65,7 @@ export type HandgeldInfo = {
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
 /** Handgeld eines Vertrags. Ohne brauchbares Gehalt oder Laufzeit: Betrag 0. */
-export function berechneHandgeld(input: { perzentil: number; jahresgehalt: number | null | undefined; laufzeit: number }): HandgeldInfo {
+export function berechneHandgeld(input: { perzentil: number; jahresgehalt: number | null | undefined; laufzeit: number }): HandgeldInfo { // @stellschraube transfer.handgeld
   const klasse = handgeldKlasseFuer(input.perzentil);
   const anteil = HANDGELD_ANTEIL[klasse];
   const gehalt = typeof input.jahresgehalt === "number" && Number.isFinite(input.jahresgehalt) && input.jahresgehalt > 0 ? input.jahresgehalt : 0;

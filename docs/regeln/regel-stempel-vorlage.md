@@ -34,6 +34,10 @@ Diese Stellen sind verschachtelte Ketten oder Entscheidungen, die sich nicht sic
   Fingerabdruck (alte Regel als eigene Zeilen ausserhalb GESAMT).
 - Der Regel-Kommentar (Anlass, Chris-Wortlaut) im neuen Resolver.
 
+## Tutorial-Satz nennen (Pflicht, 20.12.)
+
+Die PR nennt in einer Zeile, welcher Tour-Schritt oder Lexikon-Satz von der Regeländerung betroffen ist (Texte in `lib/tutorial/touren.ts`, `lib/ui/game-encyclopedia*.ts`, `lib/foundation/seiten-info.ts`), oder schreibt „kein Tutorial-Satz betroffen“. Der Wächter `tests/tutorial-touren.test.ts` prüft nur die Anker, nicht ob der Text noch stimmt.
+
 ## Schalter-Semantik des Kerns
 
 Leer = `vorgabe`; `alt`, `aus`, `0`, `false`, `nein`, `off`, `standard` (plus `zusatzAltWoerter`) = alter Wert; alles andere =

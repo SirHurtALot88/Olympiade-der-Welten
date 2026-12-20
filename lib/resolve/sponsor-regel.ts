@@ -29,6 +29,8 @@
  * (ohne `sponsorTopf.sterne`) rechnen bis zu ihrem Ende nach "topf".
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
+import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
+import type { RegelStempelQuelle } from "@/lib/resolve/regel-stempel-kern";
 import type { SponsorRegelStempel, SponsorRegelVersion } from "@/lib/sponsors/sponsor-topf-typen";
 import { verlaesslichkeitAusStempel } from "@/lib/sponsors/sponsor-sterne-modell";
 
@@ -66,6 +68,9 @@ export function ligaFaktorSchalter(): Schalter {
  * Bei Faktor 0,8: Sponsor −20 %, Marketing −16 %, Arena −12 %. Medaillen bleiben konstant.
  */
 export const LIGA_FAKTOR_ELASTIZITAET = { arena: 0.6, marketing: 0.8 } as const;
+
+/** Elastizitäten unter dem Stempel weltBoerse (Chris, 20.12.): wie stark eine Faktor-Änderung auf die Einnahmequelle durchschlägt. */
+export const WELT_BOERSE_ELASTIZITAET = { arena: 0.5, marketingRunter: 2, marketingHoch: 1 } as const;
 
 /** Die Version einer NEUEN Saison aus beiden Schaltern. */
 export function sponsorVersionFuerNeueSaison(): SponsorRegelVersion {
@@ -219,11 +224,17 @@ type FaktorQuelle = SponsorRegelQuelle & { seasonState?: { seasonEconomyFactors?
  * Grundwert des Stempels x Liga-Faktor der Saison (`seasonEconomyFactors[0]`): Sponsor voll, Arena und Marketing mit ihrer Elastizitaet
  * (Chris 07.12.: „trifft die bereiche unterschiedlich“), Medaillen nie („Medaillen geben immer den gleichen wert und sind konstant!“).
  */
-export function einnahmenFaktorFuer(gameState: FaktorQuelle, bereich: "sponsor" | "arena" | "marketing" = "sponsor"): number {
+export function einnahmenFaktorFuer(gameState: FaktorQuelle, bereich: "sponsor" | "arena" | "marketing" = "sponsor"): number { // @stellschraube wirtschaft.konjunktur
   if (!einnahmenFaktorAktiv(gameState)) return 1;
   const f = (gameState as { seasonState?: { seasonEconomyFactors?: Array<{ factor?: number }> | null } | null })?.seasonState?.seasonEconomyFactors?.[0]?.factor;
   const roh = typeof f === "number" && Number.isFinite(f) && f > 0 ? f : 1;
   const F = (gueltigerSponsorStempel(gameState)?.saisonfaktor ?? 1) * roh;
+  // Stempel weltBoerse (20.12., Chris): Sponsor 1:1, Zuschauer und Tickets 0,5 (Fans sind treu), Marketing nach unten 2,0 (Firmen streichen
+  // zuerst das Werbebudget) und nach oben 1,0 (im Boom nur vorsichtig mehr). Merch und Fanartikel haben im Spiel keine eigene Einnahme, sie stecken im Marketing.
+  if (weltBoerseFuer(gameState as RegelStempelQuelle) === "neu") {
+    const eNeu = bereich === "arena" ? WELT_BOERSE_ELASTIZITAET.arena : bereich === "marketing" ? (F < 1 ? WELT_BOERSE_ELASTIZITAET.marketingRunter : WELT_BOERSE_ELASTIZITAET.marketingHoch) : 1;
+    return Math.round(Math.max(0, 1 + eNeu * (F - 1)) * 1e6) / 1e6;
+  }
   const e = bereich === "sponsor" ? 1 : gueltigerSponsorStempel(gameState)?.einnahmenElastizitaet?.[bereich] ?? LIGA_FAKTOR_ELASTIZITAET[bereich];
   return Math.round((1 + e * (F - 1)) * 1e6) / 1e6;
 }

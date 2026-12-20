@@ -604,9 +604,9 @@ export default function VerhandlungsTisch(props: TischProps) {
             <div className="dsp">
               {fitZeigen ? <h4>Team-Fit</h4> : null}
               {fitZeigen ? <div className="gz" data-testid="tisch-fit" title="Der Fit zu deinem Kader fließt in den Wechselwillen und bei negativem Fit in die Forderung ein.">
-                <span>Fit zu {props.teamKuerzel || "deinem Team"}{props.mercenary ? " · Mercenary" : ""}</span>
+                <span>Fit zu {props.teamKuerzel || "deinem Team"}{props.mercenary ? " · käuflich" : ""}</span>
                 {props.fit == null ? (
-                  <b className="t">{props.mercenary ? "Merc" : fitPunkte != null ? `${fitPunkte > 0 ? "+" : ""}${de(fitPunkte, 1)}` : "—"}{fitPunkte != null && !props.mercenary ? <small>Wechselwille</small> : null}</b>
+                  <b className="t">{props.mercenary ? "Käuflich" : fitPunkte != null ? `${fitPunkte > 0 ? "+" : ""}${de(fitPunkte, 1)}` : "—"}{fitPunkte != null && !props.mercenary ? <small>Wechselwille</small> : null}</b>
                 ) : (
                   <b className="t" style={{ color: props.fit > 0 ? "var(--gut)" : props.fit < 0 ? "var(--warn)" : undefined }}>
                     {props.fit > 0 ? "+" : ""}{de(props.fit, 1)}

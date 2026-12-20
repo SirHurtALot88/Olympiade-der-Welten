@@ -30,6 +30,8 @@ import { beantworteTermineDerKi, erzeugeTermine } from "@/lib/sponsors/sponsor-t
 import { zeichneZielVerlauf } from "@/lib/sponsors/sponsor-sterne-verlauf";
 import { aktualisiereKiMerkliste } from "@/lib/ai/ki-merkliste";
 import { aktualisiereKaeuferGebote, kaeuferGeboteFensterNach } from "@/lib/ai/kaeufer-gebot";
+import { aktualisiereMarktForderung, marktForderungFensterNach } from "@/lib/contracts/gehalts-markt-spielstand";
+import { aktualisiereSelbstAngebote } from "@/lib/contracts/selbstangebot-spielstand";
 import { buildFrozenValuationSnapshot } from "@/lib/season/frozen-valuation-snapshot";
 import { isMatchdayResultFullyCommitted } from "@/lib/season/season-discipline-schedule";
 
@@ -119,6 +121,21 @@ function berechneKaeuferGeboteBeimAbschluss(gameState: GameState, saveId: string
     return aktualisiereKaeuferGebote(gameState, saveId);
   } catch (error) {
     console.warn("[kaeufer-gebot] Gebote beim Abschluss uebersprungen:", error);
+    return gameState;
+  }
+}
+
+/**
+ * GEHALTSMARKT (20.12.): Lernen am Markt am Ende der Fenster (Saisonmitte, letzter Spieltag). Nur mit Stempel `gehaltsMarkt` neu UND `OLY_VERHANDLUNG=neu`
+ * (Standard aus: dieselbe Referenz); schreibt nur `seasonState.marktForderung`. Eine Störung hält den Abschluss nie auf.
+ */
+function lerneAmMarktBeimAbschluss(gameState: GameState, spieltagNr: number): GameState {
+  try {
+    if (!marktForderungFensterNach(spieltagNr, gameState.season.matchdayIds?.length ?? 0)) return gameState;
+    // VERTRAGSLOSE BIETEN SICH SELBST AN (20.12.): nach dem Lernen am Markt, mit dem neuen Faktor (eigener Stempel `vertragsloseAngebot`, sonst dieselbe Referenz).
+    return aktualisiereSelbstAngebote(aktualisiereMarktForderung(gameState));
+  } catch (error) {
+    console.warn("[gehalts-markt] Lernen am Markt beim Abschluss uebersprungen:", error);
     return gameState;
   }
 }
@@ -446,7 +463,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // season_completed-State berechnet (noch OHNE frozenValuationSnapshot → Gates rechnen live) und
   // sorgt dafür, dass spätere Verkäufe/Roster-Änderungen die Werte der übrigen Spieler nicht mehr
   // verschieben.
-  const gameStateMitMerkliste = berechneKaeuferGeboteBeimAbschluss(berechneKiMerklisteBeimAbschluss(nextGameState, prepared.saveId), prepared.saveId, spieltagNr);
+  const gameStateMitMerkliste = lerneAmMarktBeimAbschluss(berechneKaeuferGeboteBeimAbschluss(berechneKiMerklisteBeimAbschluss(nextGameState, prepared.saveId), prepared.saveId, spieltagNr), spieltagNr);
   const finalGameState: GameState = prepared.nextMatchdayId
     ? gameStateMitMerkliste
     : {

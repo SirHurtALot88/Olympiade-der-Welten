@@ -20,6 +20,9 @@ import SpielplanKalender from "./SpielplanKalender";
 import SpielplanSaison from "./SpielplanSaison";
 import { Wappen, type SpAnsicht, type SpKontext } from "./spielplan-teile";
 import { ligaGroesseFuer } from "@/lib/season/league-split";
+import { useWeltWahl } from "@/lib/foundation/welt-wahl";
+import { weltKontinente, weltTabelle, type WeltId } from "@/lib/schatten/schatten-anzeige";
+import WeltSpielplan from "@/app/foundation/welt-ansicht/WeltSpielplan";
 import "./spielplan-modern.css";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 
@@ -89,6 +92,14 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
   const [blickId, setBlickId] = useState<string>(start.blick ?? eigenesTeam?.teamId ?? ersterTeam?.teamId ?? "");
   const [ligaWahl, setLigaWahl] = useState<1 | 2 | null>(start.liga);
 
+  // Welt-Auswahl (20.12., nur Anzeige): dieselbe Wahl wie im Saisonstand und in der Bestenliste. Auslandsligen haben Saison-Ansicht und Disziplinen, keinen Kalender.
+  const [weltWahl, setzeWeltWahl] = useWeltWahl();
+  const kontinente = useMemo(() => weltKontinente(gameState), [gameState]);
+  const fremd = kontinente.find((k) => k.id === weltWahl.welt) ?? null;
+  const [fremdBlick, setFremdBlick] = useState<string | null>(null);
+  const fremdKlubs = useMemo(() => (fremd ? weltTabelle(gameState, fremd.id, weltWahl.stufe).zeilen : []), [gameState, fremd, weltWahl.stufe]);
+  const ansichtZeige: SpAnsicht = fremd && ansicht === "kalender" ? "saison" : ansicht;
+  const fremdBlickId = fremdKlubs.find((z) => z.klubId === fremdBlick)?.klubId ?? fremdKlubs[0]?.klubId ?? null;
   const blickTeam = modell.teamVon.get(blickId) ?? eigenesTeam ?? ersterTeam;
   const liga: 1 | 2 = ligaWahl ?? blickTeam?.liga ?? eigenesTeam?.liga ?? 1;
 
@@ -152,6 +163,44 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
   const filter =
     ansicht === "disziplinen" ? null : (
       <div className="spl-fbar" role="group" aria-label="Filter" data-testid="spielplan-filter">
+        {kontinente.length > 0 ? (
+          <>
+            <span className="gk">Welt</span>
+            <span className="wahl" data-bc-tip="Unsere Olympiade oder einer der vier Auslandskontinente (nur als Zahlen gerechnet, ohne Arena)" tabIndex={0}>
+              <select className="spl-sel" aria-label="Welt" value={weltWahl.welt} onChange={(e) => setzeWeltWahl({ welt: e.target.value as WeltId })} data-testid="spielplan-welt-wahl">
+                <option value="OLY">Olympiade</option>
+                {kontinente.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.name}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </>
+        ) : null}
+        {fremd ? (
+          <>
+            <span className="gk">Liga</span>
+            <span className="seg" role="group" aria-label="Auslandsliga">
+              {fremd.ligen.map((l) => (
+                <button key={l.stufe} type="button" aria-pressed={weltWahl.stufe === l.stufe} className={weltWahl.stufe === l.stufe ? "an" : ""} onClick={() => setzeWeltWahl({ stufe: l.stufe })} data-testid={`spielplan-welt-liga-${l.stufe}`}>
+                  {l.name}
+                </button>
+              ))}
+            </span>
+            <span className="gk">Blick auf</span>
+            <span className="wahl" data-bc-tip="Der Weg dieses Klubs durch die Saison steht links" tabIndex={0}>
+              <select className="spl-sel" aria-label="Blick auf einen Klub" value={fremdBlickId ?? ""} onChange={(e) => setFremdBlick(e.target.value)} data-testid="spielplan-welt-blick">
+                {fremdKlubs.map((z) => (
+                  <option key={z.klubId} value={z.klubId}>
+                    {z.name}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </>
+        ) : (
+        <>
         <span className="gk">Liga</span>
         <span className="seg" role="group" aria-label="Liga">
           {[1, 2].map((l) => (
@@ -189,6 +238,8 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
             </span>
           </>
         ) : null}
+        </>
+        )}
       </div>
     );
 
@@ -201,8 +252,10 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
             ["kalender", "Kalender"],
             ["disziplinen", "Disziplinen"],
           ] as Array<[SpAnsicht, string]>
-        ).map(([id, text]) => (
-          <button key={id} type="button" role="tab" aria-selected={ansicht === id} className={ansicht === id ? "is-an" : undefined} onClick={() => setAnsicht(id)} data-testid={`spielplan-ansicht-${id}`}>
+        )
+          .filter(([id]) => !fremd || id !== "kalender")
+          .map(([id, text]) => (
+          <button key={id} type="button" role="tab" aria-selected={ansichtZeige === id} className={ansichtZeige === id ? "is-an" : undefined} onClick={() => setAnsicht(id)} data-testid={`spielplan-ansicht-${id}`}>
             {text}
           </button>
         ))}
@@ -215,7 +268,7 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
   return (
     <section className="bc spl" data-testid="foundation-diszis" id="foundation-diszis" data-ansicht={ansicht}>
       {hero}
-      {!modell.hatPaarungen && ansicht !== "disziplinen" ? (
+      {!fremd && !modell.hatPaarungen && ansicht !== "disziplinen" ? (
         <div className="spl-leer" data-testid="spielplan-leer">
           <h3>Noch kein Saison-Spielplan der Paarungen</h3>
           <p>Dieser Spielstand hat keine Paarungen je Spieltag. Die Disziplinen der Saison stehen in der Ansicht „Disziplinen“.</p>
@@ -225,8 +278,11 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
         </div>
       ) : (
         <div className="spl-arbeit">
-          {ansicht === "saison" ? <SpielplanSaison ctx={ctx} gameState={gameState} /> : null}
-          {ansicht === "kalender" ? <SpielplanKalender ctx={ctx} /> : null}
+          {fremd && ansicht !== "disziplinen" ? (
+            <WeltSpielplan gameState={gameState} kontinent={fremd} stufe={weltWahl.stufe} st={ctx.st} setSt={setSt} blickId={fremdBlickId} setBlick={setFremdBlick} anzahlTage={modell.anzahlTage} />
+          ) : null}
+          {!fremd && ansicht === "saison" ? <SpielplanSaison ctx={ctx} gameState={gameState} /> : null}
+          {!fremd && ansicht === "kalender" ? <SpielplanKalender ctx={ctx} /> : null}
           {ansicht === "disziplinen" ? <SpielplanDisziplinen ctx={ctx} achse={achse} setAchse={setAchse} /> : null}
         </div>
       )}

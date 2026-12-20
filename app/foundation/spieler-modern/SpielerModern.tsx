@@ -21,6 +21,7 @@ import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
 import { getPlayerPortraitModel, getTeamLogoModel } from "@/app/foundation/foundation-page-client-exports";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { KuerzelHover, kuerzelTitel } from "@/components/ui/GameTerm";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { formatMwVkDifferenz } from "@/lib/foundation/teams-portrait-sell-value";
 import type { TransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
@@ -817,7 +818,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     },
     a12: {
       key: "a12", titel: "", breite: `minmax(${W(30)},5fr)`,
-      kopf: <span className="a12">{ATTRIBUT_SPALTEN.map((a, i) => <span key={a.key} className={`ac${a.achse}${sort.key === `a${i}` ? " so" : ""}`} title={a.name} onClick={(e) => { e.stopPropagation(); klickSort(`a${i}`); }} role="button">{a.kuerzel}{sort.key === `a${i}` ? (sort.richtung === "ab" ? "▼" : "▲") : ""}</span>)}</span>,
+      kopf: <span className="a12">{ATTRIBUT_SPALTEN.map((a, i) => <span key={a.key} className={`ac${a.achse}${sort.key === `a${i}` ? " so" : ""}`} title={kuerzelTitel(a.kuerzel, a.name)} onClick={(e) => { e.stopPropagation(); klickSort(`a${i}`); }} role="button"><KuerzelHover kuerzel={a.kuerzel} />{sort.key === `a${i}` ? (sort.richtung === "ab" ? "▼" : "▲") : ""}</span>)}</span>,
       zelle: (z) => <span className="a12">{z.at.map((v, i) => <span key={i} className="zl">{nebelZelle(v, z, false, spalteAttribut(ATTRIBUT_SPALTEN[i]!.key))}</span>)}</span>,
     },
     kauf: { key: "kauf", titel: "Kaufpreis", breite: W(5), rechts: true, tip: "Gezahlte Ablöse. Öffentlich (Transfer-Historie).", zelle: (z) => (z.kauf ? <span className="t">{de(z.kauf)}</span> : <span className="spm-zu">–</span>) },

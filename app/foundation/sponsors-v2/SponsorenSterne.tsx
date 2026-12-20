@@ -18,6 +18,7 @@ import { ART_LABEL, type SterneAngebotKarte, type SterneUebersicht } from "@/lib
 import { zahlDe } from "@/lib/sponsors/sponsor-seite-modell";
 import { truheStattGeldMoeglich } from "@/lib/sponsors/sponsor-topf-termine";
 import type { SponsorFarbe, SponsorTermin, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
+import { spieltagStand } from "@/lib/season/spieltag-stand";
 
 import { SponsorWappenBild } from "./sponsoren-bits";
 import "./sponsoren-sterne.css";
@@ -79,7 +80,9 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
   const kiZweite = u.kiWahl?.farben[1] ?? null;
   const zweite = u.vertrag?.farben[1] ?? (zweiteFarbe && zweiteFarbe !== hausfarbe ? zweiteFarbe : kiZweite && kiZweite !== hausfarbe ? kiZweite : u.farben.map((f) => f.farbe).find((f) => f !== hausfarbe) ?? null);
   const wappen = getStaticTeamLogoUrl(teamId) ?? gameState.teams.find((t) => t.teamId === teamId)?.logoPath ?? null;
-  const phase = u.gebuchteSpieltage > 0 ? `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, Spieltag ${u.gebuchteSpieltage} von ${u.spieltage}` : u.eingefroren ? `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, vor Spieltag 1` : `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, vor dem Stichtag`;
+  // Gebucht = abgeschlossen: der Kopf sagt „nach Spieltag 3“ und nennt den laufenden Tag, wie Finanzen und Form-Bilanz (eine Zählung, lib/season/spieltag-stand.ts).
+  const laufenderTag = spieltagStand(gameState).laeuft;
+  const phase = u.gebuchteSpieltage > 0 ? `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, nach Spieltag ${u.gebuchteSpieltage} von ${u.spieltage}${laufenderTag != null && laufenderTag > u.gebuchteSpieltage ? ` · Tag ${laufenderTag} läuft` : ""}` : u.eingefroren ? `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, vor Spieltag 1` : `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, vor dem Stichtag`;
 
   return (
     <div className="bc st-seite" data-testid="sponsoren-sterne">
@@ -949,7 +952,7 @@ function PraemienKarte({ u }: { u: SterneUebersicht }) {
     <section className="st-karte">
       <header>
         <h2>{v?.art === "praemie" ? "Prämien-Marken" : v?.art === "leistung" ? "Platzgeld" : "Auszahlung"}</h2>
-        <span className="st-gk">{p?.rang != null ? `Rang ${p.rang} · Spieltag ${u.gebuchteSpieltage} von ${u.spieltage}` : "vor Spieltag 1"}</span>
+        <span className="st-gk">{p?.rang != null ? `Rang ${p.rang} · nach Spieltag ${u.gebuchteSpieltage} von ${u.spieltage}` : "vor Spieltag 1"}</span>
       </header>
       <div className="st-inh">
         {p ? (

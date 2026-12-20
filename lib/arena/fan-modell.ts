@@ -123,7 +123,7 @@ export function fanGruendeSaisonende(e: SaisonendeFanEingabe): FanGrund[] {
 }
 
 /** Wendet die Gruende an und haelt die Fanbasis in der Saison-Schranke (-15 % bis +30 % des Saisonstarts). Gibt die gerundeten, wirklich gebuchten Gruende zurueck. */
-export function wendeFanGruendeAn(fanbasis: number, saisonStart: number, gruende: readonly FanGrund[]): { fanbasis: number; gruende: FanGrund[]; gekappt: boolean } {
+export function wendeFanGruendeAn(fanbasis: number, saisonStart: number, gruende: readonly FanGrund[]): { fanbasis: number; gruende: FanGrund[]; gekappt: boolean } { // @stellschraube fans.wachstum
   const summe = gruende.reduce((s, g) => s + g.delta, 0);
   const roh = fanbasis + summe;
   const unten = saisonStart * FAN_KONFIG.minSaison;

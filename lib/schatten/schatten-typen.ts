@@ -91,6 +91,8 @@ export type SchattenWeltDaten = {
   letzteHandelsrunde?: string;
   /** Schnell-Wertung der laufenden Saison (T4); fehlt ohne Stempel `schattenWertung` und in Staenden vor dieser Scheibe. */
   wertung?: SchattenWertungDaten;
+  /** Sponsor-Topf je Auslandsliga (`<Kontinent>-<Stufe>`) der letzten Saison, Bezug der Bremse (nur mit Stempel `auslandBuchung`). */
+  topf?: Record<string, number>;
 };
 
 /** Statische Angaben je Klub (`data/source/schatten-teams.json`): Name und Ruf aendern sich im Spiel nicht. */

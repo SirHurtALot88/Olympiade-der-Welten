@@ -456,7 +456,7 @@ function TrainingKurz({ entwicklung }: { entwicklung: KurzEntwicklung }) {
             <span>
               Maximum-Bremse<small>{bremse ? (bremse.mitMaximum ? "Attribut am Maximum 99" : "Attribut am Limit") : "keine"}</small>
             </span>
-            <strong className={`spr-t ${bremse ? "is-minus" : "is-stumm"}`}>{bremse ? `−${bremse.verlustProzent} %` : "—"}</strong>
+            <strong className={`spr-t ${bremse ? "is-minus" : "is-stumm"}`}>{bremse ? `−${bremse.verlustProzent} % Zuwachs` : "—"}</strong>
           </div>
         </>
       )}

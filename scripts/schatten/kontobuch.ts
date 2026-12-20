@@ -2,6 +2,7 @@
  * KONTOBUCH der Welt (Scheibe W0, 20.12.2026): Kontoauszug je Klub für unsere 40 Teams und die 160 Auslandsklubs, dazu der Wächter „Geld bleibt erhalten“.
  * Aufruf (nur lesen, auf die KOPIE des Abbilds richten):
  *   OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/kontobuch.ts [--saisons=2] [--klub=AUR-1-01,VES-2-05] [--json] [--geld-kreislauf=alt|neu]
+ * `--ausland-buchung=alt|neu` setzt den Stempel `auslandBuchung` (Standard neu: Ersetzte werden verkauft, Sponsor-Topf im Ausland; alt = Rückweg).
  * `--geld-kreislauf` setzt den Stempel `geldKreislauf` der gerechneten Saison (Scheibe W1; Standard neu = der Standard im Spiel, alt = Rückweg).
  * Ablauf: erst der Stand unserer Teams (Kasse gegen Startkasse + alle Zeilen). Dann rechnet das Skript im Speicher `--saisons` Saisonenden (Standard 2:
  * Welt anlegen und EIN Jahresabschluss samt Handel; hat der Spielstand schon eine Welt, ist es nur der Abschluss) mit eingeschaltetem Kontobuch und wertet
@@ -21,6 +22,7 @@ const saisons = Number(wert("saisons") ?? 2);
 const klubs = (wert("klub") ?? "AUR-1-01,SOL-1-01,BRU-1-01,VES-2-20").split(",").filter(Boolean);
 const alsJson = args.includes("--json");
 const geldKreislauf = wert("geld-kreislauf") === "alt" ? "alt" : "neu";
+const auslandBuchung = wert("ausland-buchung") === "alt" ? "alt" : "neu";
 
 const p = createPersistenceService();
 let besterSave: { id: string; teams: number } | null = null;
@@ -52,7 +54,7 @@ for (let i = 0; i < saisons; i += 1) {
   const nr = vorher ? Math.max(Number(gs.season.id.match(/(\d+)$/)?.[1] ?? 1) + 1, vorher.letzterAbschluss + 1) : null;
   const mitNummer = nr ? ({ ...fin, season: { ...fin.season, id: `season-${nr}` } } as GameState) : fin;
   // Stempel der gerechneten Saison (wie ihn der Saisonwechsel setzt), damit die Messung dem Spiel entspricht.
-  const gesetzt = { ...mitNummer, seasonState: { ...mitNummer.seasonState, geldKreislauf: { seasonId: mitNummer.seasonState.seasonId ?? mitNummer.season.id, wechsel: [{ ab: null, format: geldKreislauf }] } } } as GameState;
+  const gesetzt = { ...mitNummer, seasonState: { ...mitNummer.seasonState, geldKreislauf: { seasonId: mitNummer.seasonState.seasonId ?? mitNummer.season.id, wechsel: [{ ab: null, format: geldKreislauf }] }, auslandBuchung: { seasonId: mitNummer.seasonState.seasonId ?? mitNummer.season.id, wechsel: [{ ab: null, format: auslandBuchung }] }, schattenBremse: { seasonId: mitNummer.seasonState.seasonId ?? mitNummer.season.id, wechsel: [{ ab: null, format: "neu" }] } } } as GameState;
   const buch = neuesKontobuch();
   gs = mitKontobuch(buch, () => schattenSaisonende(gesetzt));
   if (!gs.schattenWelt) {
@@ -64,13 +66,19 @@ for (let i = 0; i < saisons; i += 1) {
   ergebnisse.push({ saison, auswertung });
   console.log(`\n=== ${vorher ? "Jahresabschluss und Handel" : "Welt anlegen"}, Saison ${saison} (${Date.now() - t0} ms, ${buch.buchungen.length} Buchungen) ===`);
   console.log(kontobuchAlsText(auswertung, `Ausland ${saison}`));
+  // Ersetzte Spieler: wie viele wurden verkauft (Ablöse, Stempel `auslandBuchung`) und wie viele in den Pool geworfen (Abfindung)?
+  {
+    const verkauft = buch.buchungen.filter((b) => b.art === "abloese_gezahlt" && b.gruppe?.includes(":ersetzt:")).length;
+    const pool = buch.buchungen.filter((b) => b.art === "abfindung").length;
+    console.log(`  Ersetzte Spieler weitergegeben (verkauft): ${verkauft}, Abfindungs-Buchungen (Pool): ${pool}`);
+  }
   verstoesse.push(...auswertung.verstoesse.map((v) => `Ausland ${saison}: ${v}`));
   if (vorher) {
     // Je Kontinent und Liga: Einnahmen, Gehalt, Handgeld, Löcher.
-    const jeGruppe = new Map<string, { n: number; ein: number; geh: number; hand: number; loch: number; abf: number; abl: number; kasse: number }>();
+    const jeGruppe = new Map<string, { n: number; ein: number; geh: number; hand: number; loch: number; abf: number; abl: number; kasse: number; minus: number }>();
     for (const z of auswertung.auszuege) {
       const k = z.klub.split("-").slice(0, 2).join("-");
-      const g = jeGruppe.get(k) ?? { n: 0, ein: 0, geh: 0, hand: 0, loch: 0, abf: 0, abl: 0, kasse: 0 };
+      const g = jeGruppe.get(k) ?? { n: 0, ein: 0, geh: 0, hand: 0, loch: 0, abf: 0, abl: 0, kasse: 0, minus: 0 };
       g.n += 1;
       g.ein += z.jeArt.einnahmen ?? 0;
       g.geh += z.jeArt.gehalt ?? 0;
@@ -79,11 +87,12 @@ for (let i = 0; i < saisons; i += 1) {
       g.abf += z.jeArt.abfindung ?? 0;
       g.abl += (z.jeArt.abloese_gezahlt ?? 0) + (z.jeArt.abloese_erhalten ?? 0);
       g.kasse += z.kasseNach - z.kasseVor;
+      if (z.kasseNach < 0) g.minus += 1;
       jeGruppe.set(k, g);
     }
-    console.log("\n  Liga   Klubs  Einnahmen  Gehälter  Handgeld  Löcher  Abfindung  Ablöse netto  Kasse Δ");
+    console.log("\n  Liga   Klubs  Einnahmen  Gehälter  Handgeld  Löcher  Abfindung  Ablöse netto  Kasse Δ  im Minus");
     for (const [k, g] of [...jeGruppe].sort()) {
-      console.log(`  ${k.padEnd(6)} ${String(g.n).padStart(5)} ${g.ein.toFixed(0).padStart(10)} ${g.geh.toFixed(0).padStart(9)} ${g.hand.toFixed(0).padStart(9)} ${g.loch.toFixed(0).padStart(7)} ${g.abf.toFixed(0).padStart(10)} ${g.abl.toFixed(0).padStart(13)} ${g.kasse.toFixed(0).padStart(8)}`);
+      console.log(`  ${k.padEnd(6)} ${String(g.n).padStart(5)} ${g.ein.toFixed(0).padStart(10)} ${g.geh.toFixed(0).padStart(9)} ${g.hand.toFixed(0).padStart(9)} ${g.loch.toFixed(0).padStart(7)} ${g.abf.toFixed(0).padStart(10)} ${g.abl.toFixed(0).padStart(13)} ${g.kasse.toFixed(0).padStart(8)} ${String(g.minus).padStart(9)}`);
     }
     for (const id of klubs) {
       const z = auswertung.auszuege.find((a) => a.klub === id);

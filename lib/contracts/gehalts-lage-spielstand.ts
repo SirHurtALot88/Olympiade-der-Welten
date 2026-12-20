@@ -92,6 +92,11 @@ export function teamStaerkePerzentil(gameState: Zustand, teamId: string): number
   return kontextFuer(gameState).teamRang.get(teamId) ?? 0.5;
 }
 
+/** Rang-Perzentil (0 bis 1) eines Marktwerts unter allen Spielern der Liste (der „Anspruch“ des Spielers, Gehaltsmarkt). */
+export function spielerRangPerzentil(gameState: Zustand, marktwert: number): number {
+  return gehaltskurvePerzentil(kontextFuer(gameState).marktwerte, marktwert);
+}
+
 const saisonNummer = (id: string | null | undefined) => {
   const m = /(\d+)\s*$/.exec(id ?? "");
   return m ? Number(m[1]) : null;
