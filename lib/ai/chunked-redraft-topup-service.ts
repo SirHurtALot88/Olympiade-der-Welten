@@ -4349,7 +4349,7 @@ export function runChunkedRedraftTopup(params: ChunkedRedraftTopupParams) {
             teamRosterOpt: desiredRosterTarget,
             isFirstSeason: runContext.save.gameState.season.id === "season-1",
             vertragswert: vertragswertKaufKontext(runContext.save.gameState, team.teamId, candidate.player),
-            laufzeitFenster: laufzeitFensterFuer(runContext.save.gameState, candidate.player, { profil: getTeamStrategyProfile(runContext.save.gameState, team.teamId) }),
+            laufzeitFenster: laufzeitFensterFuer(runContext.save.gameState, candidate.player, { profil: getTeamStrategyProfile(runContext.save.gameState, team.teamId), teamId: team.teamId }),
           });
           previewCalls += 1;
           counters.buyPreviewCalls += 1;
@@ -5104,7 +5104,7 @@ export function runChunkedRedraftTopup(params: ChunkedRedraftTopupParams) {
           teamRosterOpt: targetPlan.desiredRosterTarget,
           isFirstSeason: runContext.save.gameState.season.id === "season-1",
           vertragswert: vertragswertKaufKontext(runContext.save.gameState, team.teamId, candidate.player),
-          laufzeitFenster: laufzeitFensterFuer(runContext.save.gameState, candidate.player, { profil: getTeamStrategyProfile(runContext.save.gameState, team.teamId) }),
+          laufzeitFenster: laufzeitFensterFuer(runContext.save.gameState, candidate.player, { profil: getTeamStrategyProfile(runContext.save.gameState, team.teamId), teamId: team.teamId }),
         });
         const result = executeLocalTransfermarktBuy({
           saveId: runContext.save.saveId,

@@ -26,7 +26,7 @@ const stampNeu = { seasonId: gs.season.id, wechsel: [{ ab: null, format: "neu" a
   const fin = finalizeSeasonEndProgressionLeagueEconomy({ gameState: ent.gameState, seasonId: gs.season.id, progressedPlayerIds: ent.ids, disciplineBaselinesBefore: ent.vorher });
   gs = schattenSaisonende(fin);
 }
-gs = { ...gs, seasonState: { ...gs.seasonState, auslandsAngebote: stampNeu } };
+gs = { ...gs, seasonState: { ...gs.seasonState, auslandsAngebote: stampNeu, auslandsPreis: stampNeu } };
 const ids = gs.season.matchdayIds ?? [];
 const mitte = Math.floor(ids.length / 2);
 // 2. Stand "nach Spieltag 3": nur drei gebuchte Spieltage.

@@ -4,6 +4,7 @@ import { calculateTransfermarktFit } from "@/lib/market/transfermarkt-fit";
 import type { TransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { getTransferWindowStatus } from "@/lib/market/transfer-window-policy";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
+import { deckeleVerkaufAnMarkt } from "@/lib/market/markt-preis-gleich";
 
 export type SellPricingPolicyBreakdown = {
   seasonStartDiscount: number;
@@ -285,14 +286,17 @@ export function applySellPricingPolicyToBreakdown(input: {
     }
   }
 
+  // MARKT_PREIS_GLEICH (20.12.): Verkaufserloes an den Markt hoechstens der Kaufpreis desselben Spielers (eine Rechenstelle, ohne Bracket-Aufschlag).
+  const breakdown = deckeleVerkaufAnMarkt(
+    input.gameState,
+    { ...input.baseBreakdown, saleFactor: flooredSaleFactor, salePrice },
+    input.player,
+  );
+
   return {
     policy,
     preFloorSalePrice,
     floorApplied,
-    breakdown: {
-      ...input.baseBreakdown,
-      saleFactor: flooredSaleFactor,
-      salePrice,
-    },
+    breakdown,
   };
 }

@@ -110,6 +110,8 @@ export type HudZfEintrag = {
   rfPunkte?: number;
   /** Strecken-Abschnitte (S3, nur mit Stempel): Kapitaen (Slot 1) und Spezialitaet (Berg, Sprint, schlechter Untergrund); sonst fehlt das Feld. Nur Anzeige. */
   rolle?: HudZfRolle | null;
+  /** Rundfahrt: Persönlichkeitswort (Draufgänger, Duellant, Schleicher, Beschützer, Bollwerk, Opportunist), nur Anzeige im Hover. */
+  pers?: string;
 };
 /** Rahmen am Namen: Kapitaen gelb, Bergfahrer rot, Sprinter gruen, Spezialist fuer schlechten Untergrund weiss (Chris 14.12.). */
 export type HudZfRolle = { kap: boolean; typ: "berg" | "sprint" | "spez" | null };
@@ -177,13 +179,15 @@ export type HudZfRegie = {
   geist: { n: string; abstand: number | null; zeit: number } | null;
   duell: { a: number; b: number } | null;
 };
+/** Beziehung eines Fahrers zu einem aus seiner Gruppe (|Wert| ab 30): Freund/Bund (blau) oder Rivale/Erzfeind (rot). Nur Anzeige. */
+export type HudZfBezug = { n: string; art: "freund" | "rivale"; wort: string };
 /** Rundfahrt, Feld-Etappe (R7): eine Gruppe auf der Strecke, von vorn nach hinten. `ab` = Abstand zur Gruppe davor in Zuschauer-Sekunden (die erste hat 0). Nur Anzeige. */
 export type HudZfGruppe = {
   name: "Spitze" | "Spitzengruppe" | "Hauptfeld" | "Feld" | "Verfolger" | "Nachzügler" | "Abgehängt" | "Gruppe";
   n: number;
   ab: number;
   abM: number;
-  mitglieder: Array<{ id: number; n: string; seite: number; fuehrt: boolean; aus: boolean; angriff: boolean; kraft: number }>;
+  mitglieder: Array<{ id: number; n: string; seite: number; fuehrt: boolean; aus: boolean; angriff: boolean; kraft: number; pers?: string; bz?: HudZfBezug[] }>;
 };
 export type HudZfMessBeste = { n: string; seite: number; zeit: number } | null;
 export type HudZfStand = {
