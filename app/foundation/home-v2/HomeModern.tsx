@@ -627,7 +627,7 @@ function Band({ sd }: { sd: StartseiteDaten }) {
         ) : null}
         {sd.spielerDesTages ? (
           <>
-            {" "}· Spieler des Tages: <b>{sd.spielerDesTages.name}</b> {sd.spielerDesTages.formStufe != null ? <BcFormPfeil stufe={sd.spielerDesTages.formStufe} /> : null}
+            {" "}· <span title="Bester Spieler deines Teams am letzten gewerteten Spieltag. Der Liga-MVP je Spieltag steht in der Bestenliste.">Dein Spieler des Tages</span>: <b>{sd.spielerDesTages.name}</b> {sd.spielerDesTages.formStufe != null ? <BcFormPfeil stufe={sd.spielerDesTages.formStufe} /> : null}
           </>
         ) : null}
       </span>,

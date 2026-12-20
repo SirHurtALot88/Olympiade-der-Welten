@@ -74,10 +74,21 @@ function Warnzeichen() {
   );
 }
 
-/** Rang 1 = geringster Wert (Rangregel: bei Schulden, Raten und Zins ist wenig besser). Gleichstand teilt den Rang. */
-function rangeNiedrigBesser<T>(liste: readonly T[], wert: (x: T) => number): Map<T, number> {
+/**
+ * Rang 1 = geringster Wert (Rangregel: bei Schulden, Raten und Zins ist wenig besser). Gleichstand im ersten Maß entscheidet das nächste
+ * (`folge`); erst wenn alle Maße gleich sind, teilen sich die Teams den Rang. Ohne Folge-Maße hätten alle schuldenfreien Teams „Rang 1“.
+ */
+function rangeNiedrigBesser<T>(liste: readonly T[], wert: (x: T) => number, folge: ReadonlyArray<(x: T) => number> = []): Map<T, number> {
+  const masse = [wert, ...folge];
+  const besser = (a: T, b: T) => {
+    for (const m of masse) {
+      const d = m(a) - m(b);
+      if (Math.abs(d) > 1e-9) return d < 0;
+    }
+    return false;
+  };
   const aus = new Map<T, number>();
-  for (const x of liste) aus.set(x, 1 + liste.filter((y) => wert(y) < wert(x) - 1e-9).length);
+  for (const x of liste) aus.set(x, 1 + liste.filter((y) => besser(y, x)).length);
   return aus;
 }
 
@@ -687,7 +698,14 @@ function LigaVergleich({ k }: { k: NonNullable<ReturnType<typeof baueKreditSeite
   const [ansicht, setAnsicht] = useState<"liga" | "alle" | "register">("liga");
   const meineLiga = k.liga.find((x) => x.teamId === k.teamId)?.liga ?? null;
   const ligaLabel = meineLiga === "liga1" ? "Liga 1" : meineLiga === "liga2" ? "Liga 2" : "Liga";
-  const zeilen = useMemo(() => (ansicht === "alle" || !meineLiga ? k.liga : k.liga.filter((x) => x.liga === meineLiga)), [k.liga, ansicht, meineLiga]);
+  // Ausgangsreihenfolge = Gleichstandsregel (Schulden, dann Bankzins): die stabile Sortierung hält gleiche Werte in dieser Reihenfolge, Rang und Zeile passen zusammen.
+  const zeilen = useMemo(
+    () =>
+      [...(ansicht === "alle" || !meineLiga ? k.liga : k.liga.filter((x) => x.liga === meineLiga))].sort(
+        (a, b) => a.schulden - b.schulden || a.bankZins - b.bankZins || a.name.localeCompare(b.name, "de"),
+      ),
+    [k.liga, ansicht, meineLiga],
+  );
   const { sortiert, zustand, kopf } = useTabellenSortierung<LigaZeile, "team" | "schuld" | "rate" | "quote" | "zins">(
     zeilen,
     {
@@ -701,8 +719,9 @@ function LigaVergleich({ k }: { k: NonNullable<ReturnType<typeof baueKreditSeite
   );
   const rk = zustand?.key && zustand.key !== "team" ? zustand.key : "schuld";
   const wertVon = (x: LigaZeile) => (rk === "schuld" ? x.schulden : rk === "rate" ? x.rateJeSaison : rk === "quote" ? x.quote : x.bankZins);
-  const rang = useMemo(() => rangeNiedrigBesser(zeilen, wertVon), [zeilen, rk]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rangAlle = useMemo(() => rangeNiedrigBesser(k.liga, (x) => x.schulden), [k.liga]);
+  // Gleichstand: erst Schulden, dann niedrigerer Bankzins (der Zins hängt am Finanzwert und trennt schuldenfreie Teams).
+  const rang = useMemo(() => rangeNiedrigBesser(zeilen, wertVon, [(x) => x.schulden, (x) => x.bankZins]), [zeilen, rk]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rangAlle = useMemo(() => rangeNiedrigBesser(k.liga, (x) => x.schulden, [(x) => x.bankZins]), [k.liga]);
   // Spalten, die für alle Teams leer wären (Schulden 0, Rate und Dienst „–“), bleiben weg. Rate und Dienst hängen am Kredit.
   const zeigeSchuld = k.liga.some((x) => x.schulden > 0);
   const zeigeRate = k.liga.some((x) => x.rateJeSaison > 0);
@@ -735,7 +754,7 @@ function LigaVergleich({ k }: { k: NonNullable<ReturnType<typeof baueKreditSeite
         <>
           <div className="kre-tbl" role="table" aria-label="Liga-Vergleich" data-testid="kre-liga">
             <div className="kre-th" style={{ "--cols": cols } as CSSProperties} role="row">
-              <span className="kre-m" title="Rang in der sortierten Spalte. Rang 1 ist der beste: geringste Schulden, kleinste Rate, niedrigster Zins.">
+              <span className="kre-m" title="Rang in der sortierten Spalte. Rang 1 ist der beste: geringste Schulden, kleinste Rate, niedrigster Zins. Bei Gleichstand entscheiden Schulden, dann Zins.">
                 #
               </span>
               <KKopf text="Team" kopf={kopf("team")} />
@@ -790,7 +809,7 @@ function LigaVergleich({ k }: { k: NonNullable<ReturnType<typeof baueKreditSeite
             })}
           </div>
           <div className="fin-kf">
-            <span>Rang 1 = geringste Schulden</span>
+            <span>Rang 1 = geringste Schulden, bei Gleichstand der niedrigere Zins</span>
             <span className="fin-sp" />
             <span>{ansicht === "liga" && meineLiga ? `klein: Rang unter allen ${k.liga.length}` : `alle ${k.liga.length} Teams`}</span>
           </div>
