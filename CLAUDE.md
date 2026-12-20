@@ -2,11 +2,15 @@
 
 ## Pflege dieser Datei
 
-- **Höchstgröße 25.000 Zeichen** (Wächter `tests/claude-md-groesse.test.ts`). Jeder Agent liest diese Datei bei jedem Auftrag komplett; was nicht jeder Auftrag braucht, steht in `docs/regeln/*.md`.
+- **Höchstgröße 25.000 Zeichen** (Wächter `tests/claude-md-groesse.test.ts`). Jeder Agent liest sie komplett; Fachliches steht in `docs/regeln/*.md`.
 - **Neue Stände ersetzen alte.** Verlauf und Überholtes wandern nach `docs/CLAUDE-ALT.md` (zum Nachschlagen, wird nie automatisch geladen).
 - **Keine Messprotokolle und keine Fingerabdruck-Historie in der Wurzel.** Fachdetails gehören in `docs/regeln/*.md`; die Wurzel hat Kurzform und Verbote.
 - **Kein `@`-Import in irgendeiner CLAUDE.md** (er würde alles wieder immer laden). Unterordner-CLAUDE.md sind 2 bis 5 Zeilen mit Verweis auf die Fachregel.
-- Neue Chris-Regel: ins passende `docs/regeln/*.md` wörtlich mit Datum, hier höchstens ein Einzeiler; neue Fachdatei im Verzeichnis ganz unten eintragen.
+- Neue Chris-Regel: wörtlich mit Datum ins passende `docs/regeln/*.md`, hier höchstens ein Einzeiler; neue Fachdatei unten ins Verzeichnis.
+
+## Grundsatz: keine harten Deckel (Chris, 20.12.)
+
+- **Keine Hardcaps.** Alles dynamisch, über Bremsen und Boosts ausbalanciert; Ausreißer sind gewollt (Wunderkinder explodieren, andere werden nur ordentlich, nicht jeder erreicht sein Potenzial). Jedes neue Spiel entwickelt sich anders, auch der Draft (`docs/design/spiel-bibel.md`, Abschnitt „Grundsatz“).
 
 ## Server und Spielstände (Details: `docs/regeln/server-betrieb.md`)
 
@@ -59,7 +63,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **PP:** Leistungsmaß, Top-Spieler um 5 je Disziplin; Skala C2, Ergebnisskala E1, Tagesanker (Stempel `seasonState.wertungsSkalen`, `ppSkalaModus(gameState)`, `ppTagesankerFuer`). Jede PP-Änderung muss alle Abnehmer kennen.
 - **Training wirkt je Spieltag**, Ziel-Disziplin mit Primär-/Nebenweg, Matrix nur gelesen; Verletzte trainieren nicht. **Alter gibt es** (Chris, 18.12.; Stempel `alterRegel`). Vorlieben: je Saison 2 Lieblings-, 1 ungeliebte Disziplin (Stempel, `trainingsVorliebenAktivFuer`). **Leicht < Mittel < Hart immer** (Chris, 07.12.): der Intensitätswunsch ist nur ein kleiner Trainingsfaktor und wirkt über Moral/Team-Stimmung (Stempel `trainingsWunsch`).
 - **Drei Punkte (Chris, 13.12.):** Ein Sieg in einer Disziplin mit 5 oder 6 Slots bringt 3 statt 2 Punkte (Remis 1, Niederlage 0); Bilanzspalte überall **3P-2P-U-N**, 5er/6er grün markiert; Stempel `dreiPunkte` (`siegPunkteFuer`), laufender Spielstand ab nächster Saison, Rückweg `OLY_DREI_PUNKTE=alt`; `docs/regeln/wertung-spieler.md`.
-- **Entwicklung** je Saison nach Verteilung 10/20/40/20/10 % (OVR-Änderung), aus Ursachen, nicht aus dem Würfel. **Korridor** (Chris, 13.12.): Liga-Schnitt der Netto-Entwicklung −1 bis +1, Spitze etwa +15, selten über +20; Stempel `entwicklungsRegel` aktuell „neu6“ (20.12., mit Alter; Rückweg `OLY_ENTWICKLUNG=neu5`/`neu4`/`neu3`/`neu2`), „neu5“ bremst auch nach unten (kaum jemand unter −15), **Saison-Deckel 20** als Sicherung (Stempel `saisonZuwachsDeckel`, Rückweg `OLY_SAISON_ZUWACHS_DECKEL=alt`); `docs/design/entwicklung-balance-22-11.md` Abschnitt 12.
+- **Entwicklung** je Saison nach Verteilung 10/20/40/20/10 % (OVR-Änderung), aus Ursachen, nicht Würfel. **Korridor** (Chris, 13.12.): Liga-Schnitt der Netto-Entwicklung −1 bis +1, Spitze etwa +15, selten über +20; Stempel `entwicklungsRegel` aktuell „neu6“ (Rückweg `OLY_ENTWICKLUNG=neu5`); der Saison-Deckel 20 (Stempel `saisonZuwachsDeckel`, Rückweg `=alt`) ist nur Übergang und wird durch weiche Bremsen ersetzt; `docs/design/entwicklung-balance-22-11.md` Abschnitt 12.
 
 ## Wirtschaft: harte Vorgaben (Details `docs/regeln/wirtschaft.md`)
 
@@ -73,13 +77,12 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Rangregel:** Rang 1 ist immer der beste (bei Kosten das günstigste Team).
 - **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren und Filtern verraten nichts Verdecktes; Marktwert immer exakt sichtbar.
 - **Scouting-Aufträge (Chris, 13.12.):** erster gratis, jeder weitere kostet je Spieltag, mit Office-Stufe günstiger; Stempel `scoutAuftragRegel`, Rückweg `OLY_SCOUT_AUFTRAEGE=aus`; Zahlen nur in `lib/scouting/scout-auftrag-tabelle.ts`.
-- **Wirtschaftssystem der Welt (Chris, 20.12., entschieden, noch nicht gebaut; `docs/regeln/wirtschaftssystem-welt.md`):** geschlossenes Geld mit Kontoauszug je Klub, 5 Kontinente, keine harten Kappen, Kader 10–16; **Käufer übernimmt den Vertrag ab dem Wechsel, Verkäufer zahlt nichts mehr** (ersetzt 25.11.); Handgeld nach MW gestaffelt; Ablöse in höchstens 3 Raten (⅓ sofort vom Transferbudget); Erlös-Anteil = Prozente der Vorstands-Freigabe; TV-Geld = Sponsorengeld; höchstens 1 Unverkäuflicher je Team. **Gehalt dynamisch** (Persönlichkeit, Klubreiz, nicht an MW gekoppelt); **offen:** Geldkraft, Kredit-Ausgestaltung. **Messung vor jedem Scharfschalten Pflicht:** `npx tsx scripts/wirtschafts-benchmark/lauf.ts`, jede Wirtschafts-PR zieht ihn nach (`docs/regeln/wirtschafts-benchmark.md`).
+- **Wirtschaftssystem der Welt (Chris, 20.12., entschieden, noch nicht gebaut; `docs/regeln/wirtschaftssystem-welt.md`):** geschlossenes Geld mit Kontoauszug je Klub, 5 Kontinente, keine harten Kappen, Kader 10–16; **Käufer übernimmt den Vertrag ab dem Wechsel, Verkäufer zahlt nichts mehr** (ersetzt 25.11.); Handgeld nach MW gestaffelt; Ablöse in höchstens 3 Raten (⅓ sofort vom Transferbudget); Erlös-Anteil = Prozente der Vorstands-Freigabe; TV-Geld = Sponsorengeld; höchstens 1 Unverkäuflicher je Team; **Gehalt dynamisch**, nicht an MW gekoppelt; offen: Geldkraft, Kredite. **Messung vor jedem Scharfschalten Pflicht:** `npx tsx scripts/wirtschafts-benchmark/lauf.ts`, jede Wirtschafts-PR zieht ihn nach (`docs/regeln/wirtschafts-benchmark.md`).
 - Test- und Messläufe: 32 KI-Teams von Anfang an, kein Preset mit nachträglich auf KI umgestelltem Menschenteam.
 - **Liga-Faktor wirkt auf alle Einnahmen, kein Kader-Ersatz** (Chris 07.12., nur neue Spiele; Rückweg `OLY_LIGA_FAKTOR=alt`).
 - **KI-Teams fragen beim Spieler Kredite an (Chris, 17.12.):** Ablehnen oder Verfall schickt es zum nächstbesten Angebot, nie wartet ein Spieltag; Stempel `kiKreditAnfrage`, Rückweg `OLY_KI_KREDIT_ANFRAGE=alt`; `docs/regeln/wirtschaft.md`.
-- **Vorstandsgespräch neu (13.12.):** Stempel `vorstandGespraechRegel`, Rückweg `OLY_VORSTAND_GESPRAECH=alt`/`alt-sofort`; `docs/design/vorstand-gespraech-bau-13-12.md`.
-- **Vorstandsgespräch Balance (Chris, 13.12.):** Vertrauen ×1,25, Preise je Vorstands-Typ; Stempel `vorstandVerhandlung`, Rückweg `OLY_VORSTAND_VERHANDLUNG=alt`/`alt-sofort`; `docs/design/vorstand-verhandlung-13-12.md`.
-- Sponsor-Topf (mit Sternen, Rückweg `OLY_SPONSOR_STERNE=alt`), Marketing, Arena-Einnahmen, Medaillen, Saisonende-Feier: je ein Stempel (`sponsorRegel`, `marketingRegel`, `arenaRegel`/`medaillenRegel`, `feierRegel`), Rückweg `OLY_SPONSOR_REGEL`, `OLY_MARKETING`, `OLY_ARENA`, `OLY_MEDAILLEN`, `OLY_FEIER` jeweils `=aus`.
+- **Vorstandsgespräch (13.12.):** Stempel `vorstandGespraechRegel` und `vorstandVerhandlung` (Vertrauen ×1,25, Preise je Typ), Rückweg `OLY_VORSTAND_GESPRAECH`/`OLY_VORSTAND_VERHANDLUNG=alt`; `docs/design/vorstand-gespraech-bau-13-12.md`, `vorstand-verhandlung-13-12.md`.
+- Sponsor-Topf (mit Sternen, Rückweg `OLY_SPONSOR_STERNE=alt`), Marketing, Arena-Einnahmen, Medaillen, Saisonende-Feier: je ein Stempel (`sponsorRegel`, `marketingRegel`, `arenaRegel`/`medaillenRegel`, `feierRegel`), Rückweg je `OLY_SPONSOR_REGEL|MARKETING|ARENA|MEDAILLEN|FEIER=aus`.
 
 ## Stil und Bau (Details `docs/regeln/ui-stil.md`)
 
