@@ -128,7 +128,7 @@ export function ArenaBlock({ a, sel, onWaehle, beliebtheit, onOpenFinances }: { 
   if (!a.aktiv) {
     return (
       <div className="geb-leer" data-testid="gebaeude-arena-aus">
-        <b>Die neue Arena gilt ab der nächsten Saison.</b> In dieser Saison zählt noch das Gebäude „Arena Upgrade“ in der Liste; beim Saisonwechsel wird es auf Steh, Sitz und Loge abgebildet.
+        <b>Die neue Arena gilt ab der nächsten Saison.</b> In dieser Saison zählt noch das Gebäude „Arena-Ausbau“ in der Liste; beim Saisonwechsel wird es auf Steh, Sitz und Loge abgebildet.
       </div>
     );
   }

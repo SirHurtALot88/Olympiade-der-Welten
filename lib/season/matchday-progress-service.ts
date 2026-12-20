@@ -2,6 +2,7 @@ import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreAuslandsAngeboteAus } from "@/lib/schatten/auslands-angebote";
+import { schattenWertungNachSpieltag } from "@/lib/schatten/schatten-wertung-spielstand";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreKiTransferlisteAus } from "@/lib/market/transferliste-ki-service";
 import { fuehreKiVermittlerAus } from "@/lib/market/spielervermittler-ki-service";
@@ -449,10 +450,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // delegierte Menschen beantworten sie sofort, wer selbst fuehrt, entscheidet auf der Sponsorenseite. Ohne Topf-Stempel dieselbe Referenz.
   // STERNE (07.12.): der Stand des Sponsorziels nach diesem Spieltag (Verlauf auf der Seite, Postfach bei 50 %, Erfuellung, Gefahr).
   const spieltagNr = (nextGameStateGebucht.season.matchdayIds ?? []).indexOf(prepared.currentMatchdayId) + 1;
-  const nextGameState: GameState = zeichneZielVerlauf(
+  const nextGameStateZiel: GameState = zeichneZielVerlauf(
     beantworteTermineDerKi(erzeugeTermine(nextGameStateGebucht, spieltagNr), { saveId: prepared.saveId }),
     spieltagNr,
   );
+  // SCHNELL-WERTUNG DER AUSLANDSKLUBS (T4, 20.12., lib/schatten/schatten-wertung-spielstand.ts, Stempel `schattenWertung`): die 160 Klubs der Schatten-Welt spielen diesen Spieltag
+  // mit, nur mit Zahlen (Tabelle, Ergebnisse, PP je Spieler). Im Speicher, im selben Schreibvorgang wie der Spieltag; ohne Welt oder Regel dieselbe Referenz, Fehler werden dort gefangen.
+  const nextGameState: GameState = schattenWertungNachSpieltag(nextGameStateZiel, prepared.currentMatchdayId);
 
   // Season-End (kein weiterer Matchday = MD10 abgeschlossen): OVR/MVS/PPs/MW + Sale-Factor-Bracket
   // über den vollen MD10-Kader-Pool EINFRIEREN. Der Snapshot wird auf dem eben gebauten

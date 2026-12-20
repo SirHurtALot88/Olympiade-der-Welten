@@ -21,6 +21,9 @@ import {
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { BcMoralGesicht } from "@/components/foundation/broadcast";
 import { deltaKlasse } from "@/components/foundation/broadcast/Delta";
+import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { BELASTUNG_GRENZEN_7, stufeFuer } from "@/lib/foundation/stufen-farbe";
+import { scoutStufenGrenzen } from "@/lib/scouting/scout-stufen-grenzen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import {
   ATTRIBUT_LABEL,
@@ -89,7 +92,9 @@ import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 
+import { ATTRIBUT_KUERZEL } from "@/lib/ui/attribut-kuerzel";
 import "./training-r2.css";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 export type Entwurf = Record<
   string,
@@ -102,20 +107,7 @@ const MODI: Array<{ id: PlayerTrainingMode; name: string }> = [
   { id: "hart", name: "Hart" },
 ];
 const MINUS = "−";
-const KURZ: Record<string, string> = {
-  power: "STR",
-  health: "VIT",
-  determination: "DET",
-  stamina: "STA",
-  speed: "SPD",
-  dexterity: "DEX",
-  awareness: "AWA",
-  intelligence: "INT",
-  will: "WIL",
-  charisma: "CHA",
-  spirit: "SPI",
-  torment: "TOR",
-};
+const KURZ = ATTRIBUT_KUERZEL;
 const MASS_TITEL: Record<HeatmapMass, string> = {
   sp: "Skillpunkte bis Saisonende",
   eignung: "Eignungszuwachs bis Saisonende",
@@ -533,32 +525,26 @@ function zellenTipp(
   );
 }
 
-/** Eignung als kleines Farbkästchen (FM-Art, Chris 19.12.): Farbe und Füllung sagen, wie gut die Eignung unter allen Spielern ist. */
+/** Eignung als Kästchen (Farbkonzept, Skala Liga): Grenzen aus den Spielern der Kader der eigenen Liga, einmal je Liga gerechnet (`scoutStufenGrenzen`). */
 function EignungKaestchen({
   wert,
-  stufe,
-  bind,
+  disziplinId,
+  grenzen,
 }: {
   wert: number | null;
-  stufe: HeatmapZeile["eignungStufe"];
-  bind: ReturnType<typeof useTip>["bind"];
+  disziplinId: string;
+  grenzen: ReturnType<typeof scoutStufenGrenzen>;
 }) {
-  if (!stufe) return <b className="t">{zahl(wert, 1)}</b>;
+  if (wert == null) return <b className="t">–</b>;
   return (
-    <b
-      className={`t ek ek-${stufe.art} sf-${stufe.farbe}`}
-      data-testid="training-eignung-kaestchen"
-      data-stufe={stufe.stufe}
-      {...bind(
-        <>
-          <b>Eignung {zahl(wert, 1)}</b> · {stufe.name}
-          <br />
-          Verglichen mit allen Spielern im Spiel (Skala „Absolut“).
-        </>,
-      )}
-    >
-      {zahl(wert, 1)}
-    </b>
+    <WertKaestchen
+      wert={wert}
+      skala="liga"
+      grenzen={grenzen[`d:${disziplinId}`]}
+      feldName="Eigene Liga"
+      text={zahl(wert, 1)}
+      className="ek"
+    />
   );
 }
 
@@ -574,8 +560,10 @@ function HeatmapTafel({
   klassenBer,
   bind,
   onFremd,
+  grenzen,
 }: {
   onFremd?: () => void;
+  grenzen: ReturnType<typeof scoutStufenGrenzen>;
   heatmap: ReturnType<typeof baueZielHeatmap>;
   mass: HeatmapMass;
   setMass: (m: HeatmapMass) => void;
@@ -597,6 +585,7 @@ function HeatmapTafel({
         {MODI.find((m) => m.id === modus)?.name}
       </small>
       <span className="sp" />
+      <SkalaSchild skala="liga" name="Eignung: eigene Liga" />
       <div className="seg" data-testid="training-heat-mass">
         {(["sp", "eignung", "luft"] as const).map((m) => (
           <button
@@ -791,8 +780,8 @@ function HeatmapTafel({
                         <span>
                           <EignungKaestchen
                             wert={z.eignungHeute}
-                            stufe={z.eignungStufe}
-                            bind={bind}
+                            disziplinId={z.disziplinId}
+                            grenzen={grenzen}
                           />
                           {z.rangLiga != null ? (
                             <>
@@ -820,7 +809,7 @@ function HeatmapTafel({
                             key={id}
                             type="button"
                             disabled={gesperrt}
-                            className={`hz${t > 0.62 && (b.id === "soc" || b.id === "spe") ? " hell" : ""}${t < 0.2 ? " kalt" : ""}${an ? " an" : ""}${best ? " best" : ""}`}
+                            className={`hz${t < 0.2 ? " kalt" : ""}${an ? " an" : ""}${best ? " best" : ""}`}
                             style={
                               {
                                 "--t": (4 + t * 90).toFixed(1),
@@ -855,9 +844,6 @@ function HeatmapTafel({
           <span>wenig</span>
           <span className="st">
             <i />
-            <i className="s2" />
-            <i className="s3" />
-            <i className="s4" />
           </span>
           <span>
             viel {mass === "luft" ? "Luft" : mass === "sp" ? "SP" : "Zuwachs"}
@@ -1037,8 +1023,8 @@ function Vorschau({
   const bremse = schritt ? bremseKurz(schritt.transparenz) : null;
   const beschleuniger = schritt?.transparenz.beschleuniger.faktor ?? 1;
   const punkte = belastung?.stufen[aktModus]?.punkte.slice(0, 6) ?? [];
-  const zoneKlasse = (w: number) =>
-    w >= 80 ? 3 : w >= 50 ? 2 : w >= 25 ? 1 : 0;
+  const belastungsFarbe = (w: number) =>
+    stufeFuer({ wert: w, skala: "fest", grenzen: BELASTUNG_GRENZEN_7, wenigerIstBesser: true })?.farbe ?? "gelb";
   return (
     <section className="pan" data-testid="training-vorschau">
       <div className="pk">
@@ -1084,7 +1070,7 @@ function Vorschau({
             <div className="kl2">
               <KlassenFarbTag className={zeile.klasse} mitAchse={false} /> <i>· {zeile.rasse}</i>
             </div>
-            <div className="tr">{zeile.traits.join(" · ")}</div>
+            <div className="tr">{zeile.traits.map(traitAnzeige).join(" · ")}</div>
           </div>
           <div className="mo">
             <span
@@ -1330,7 +1316,7 @@ function Vorschau({
                       {Math.round(a.anteil * 100)} %
                     </span>
                     <span className="ba">
-                      <i style={{ width: `${Math.min(100, a.vorher)}%` }} />
+                      <WertBalken wert={a.vorher} skala="fest" ueber tip={`${ATTRIBUT_LABEL[a.attribute]} ${zahl(a.vorher, 1)} auf der festen Skala 0 bis 100 (Absolut)`} />
                       <u
                         style={{
                           left: `${Math.min(100, a.vorher)}%`,
@@ -1434,6 +1420,7 @@ function Vorschau({
           <h4>
             Belastung · nächste 6 Spieltage
             <span className="sp" />
+            <SkalaSchild skala="fest" name="Fest" />
             <em>heute {zahl(zeile.fatigue, 0)}</em>
           </h4>
           {punkte.length > 0 ? (
@@ -1442,7 +1429,7 @@ function Vorschau({
                 {punkte.map((p) => (
                   <div
                     key={p.matchdayId}
-                    className={`s z${zoneKlasse(p.wert)}`}
+                    className="s"
                     {...bind(
                       <>
                         <b>Spieltag {p.nummer}</b>
@@ -1452,8 +1439,8 @@ function Vorschau({
                       </>,
                     )}
                   >
-                    <b className="t">{zahl(p.wert, 0)}</b>
-                    <i style={{ height: `${Math.max(4, p.wert * 0.62)}%` }} />
+                    <WertKaestchen wert={p.wert} skala="fest" grenzen={BELASTUNG_GRENZEN_7} wenigerIstBesser ohneHover />
+                    <i className={`sf-${belastungsFarbe(p.wert)}`} style={{ height: `${Math.max(4, p.wert * 0.62)}%` }} />
                   </div>
                 ))}
               </div>
@@ -1835,6 +1822,7 @@ export default function PlanR2({
   const [mass, setMass] = useState<HeatmapMass>("sp");
   const [fremd, setFremd] = useState(false);
   const [fremdTeamId, setFremdTeamId] = useState<string | null>(null);
+  const ligaGrenzen = useMemo(() => scoutStufenGrenzen(gameState, teamId), [gameState, teamId]);
   const { bind, box } = useTip();
   const zeile =
     zeilen.find((z) => z.playerId === gewaehlt) ?? zeilen[0] ?? null;
@@ -1963,6 +1951,7 @@ export default function PlanR2({
           gesperrt={gesperrt}
           klassenBer={klassenBereich(zeile.klasse)}
           bind={bind}
+          grenzen={ligaGrenzen}
         />
       )}
       {fremd ? (

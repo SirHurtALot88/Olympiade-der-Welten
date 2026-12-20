@@ -25,6 +25,7 @@ import {
   type FanListe,
   type Fanfarbe,
 } from "@/lib/marketing/marketing-daten";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 /** Stellschrauben (Konzept 4.1 bis 4.3; Teammarke und Deckel nach der Scheren-Messung vom 22.11., docs/design/marketing-bau-22-11.md). */
 export const MARKETING_KONFIG = {
@@ -229,7 +230,7 @@ export function berechneThema(
     const v = hat(profil.mag.traits, name) ? 0.5 : hat(profil.meidet.traits, name) ? -0.5 : 0;
     if (v) {
       traitSumme += v;
-      texte.push(`${name} ${v > 0 ? "+" : "−"}0,5`);
+      texte.push(`${traitAnzeige(name)} ${v > 0 ? "+" : "−"}0,5`);
     }
   }
   return { wert: klemme(rasse + klasse + klemme(traitSumme, -1, 1), -1, 1), texte };
@@ -250,7 +251,7 @@ export function berechneTeamAnteil(
     const p = TRAIT_TEAM_ANTEIL[k];
     if (p) {
       pers += p;
-      persTexte.push(`${TRAIT_TABELLE[k]?.name ?? k} ${p > 0 ? "+" : "−"}${Math.abs(p)}`);
+      persTexte.push(`${traitAnzeige(TRAIT_TABELLE[k]?.name ?? k)} ${p > 0 ? "+" : "−"}${Math.abs(p)}`);
     }
   }
   const persBegrenzt = klemme(pers, -20, 20);
@@ -264,7 +265,7 @@ export function berechneTeamAnteil(
       id: "persoenlichkeit",
       label: "Persönlichkeit",
       punkte: persBegrenzt,
-      text: persTexte.length ? persTexte.join(" · ") + (pers !== persBegrenzt ? " · begrenzt auf ±20" : "") : "kein Trait, der gibt oder nimmt",
+      text: persTexte.length ? persTexte.join(" · ") + (pers !== persBegrenzt ? " · begrenzt auf ±20" : "") : "kein Wesenszug, der gibt oder nimmt",
     },
     {
       id: "laufzeit",

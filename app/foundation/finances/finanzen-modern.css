@@ -1100,3 +1100,8 @@ button.fin-tz:hover {
 
 /* Sichtprüfung 07.12. (1710 px): „Sponsor“ im Reiter wurde zu „Spons…“; Reiter richten sich nach ihrem Text. */
 .fin .bc-reiter { flex: 1 1 auto; gap: 10px; padding: 11px 16px 12px 14px; }
+
+/* Filter-Chip (kein Umschalter): Beide Ligen im Kontext Liga */
+.fin-chip { height: 28px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--bc-linie-2); background: none; color: var(--bc-leise); font: 600 14px var(--bc-zahl); cursor: pointer; white-space: nowrap; }
+.fin-chip:hover { background: var(--bc-flaeche-2); color: var(--bc-tinte); }
+.fin-chip[aria-pressed="true"] { background: var(--bc-creme); color: #17120a; }

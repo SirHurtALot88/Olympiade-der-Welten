@@ -154,12 +154,12 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
   {
     id: "mutatoren",
     term: "Mutatoren",
-    aliases: ["mutator", "traits", "trait bonus"],
+    aliases: ["mutator", "traits", "trait bonus", "wesenszüge", "wesenszug"],
     category: "Spieltag",
     short: "Disziplin-Tags, die passende Spieler im Score belohnen.",
     meaning:
-      "Jede Disziplin kann Mutatoren haben. Eingesetzte Spieler mit passenden Traits bekommen zusätzlichen Score; das macht Teamidentität und Spezialisten wichtiger.",
-    factors: ["zwei Mutatoren pro Disziplin", "passende positive/negative Trait-Tags", "aktive eingesetzte Spieler", "Scorebonus pro Treffer"],
+      "Jede Disziplin kann Mutatoren haben. Eingesetzte Spieler mit passenden Wesenszügen bekommen zusätzlichen Score; das macht Teamidentität und Spezialisten wichtiger.",
+    factors: ["zwei Mutatoren pro Disziplin", "passende positive oder negative Wesenszüge", "aktive eingesetzte Spieler", "Scorebonus pro Treffer"],
     usage: "Nutze Mutatoren, um Spezialisten in engen Disziplinen zu finden und AI-Lineups besser zu verstehen.",
   },
   {
@@ -170,7 +170,7 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     short: "Entwicklungspunkte für Wachstum, Erhalt und Rückschritt.",
     meaning:
       "XP entsteht aus Training und Performance. Netto-XP zeigt, ob ein Spieler eher wachsen, stabil bleiben oder regressieren wird.",
-    factors: ["Trainingsmodus", "Einsätze", "MVS und gedeckelte PPs", "Gebäude", "Potential", "Trait-Bonus und Trait-Malus"],
+    factors: ["Trainingsmodus", "Einsätze", "MVS und gedeckelte PPs", "Gebäude", "Potential", "Wesenszug-Bonus und Wesenszug-Malus"],
     usage: "Nutze XP, um zu entscheiden, wer hart trainiert, wer geschont wird und wo Upgrades sinnvoll sind.",
     caveat: "Baseline und Regression können Wachstum auffressen, wenn ein Spieler wenig spielt oder schlecht passt.",
   },
@@ -260,7 +260,7 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     category: "Kader",
     short: "Wie sicher die angezeigten Scouting-Werte sind.",
     meaning:
-      "Intel (Konfidenz) ist die Scouting-Sicherheit in Prozent. Niedrige Intel bedeutet breite Wertebereiche und verdeckte Traits; hohe Intel zeigt echte Werte statt Schätzungen.",
+      "Intel (Konfidenz) ist die Scouting-Sicherheit in Prozent. Niedrige Intel bedeutet breite Wertebereiche und verdeckte Wesenszüge; hohe Intel zeigt echte Werte statt Schätzungen.",
     factors: ["Scouting-Fortschritt am Spieler", "Facility-Level Scouting", "vergangene Spieltage im Fokus"],
     usage: "Nutze Intel, um zu wissen, wie sehr du den angezeigten CA/PO trauen kannst, bevor du Geld ausgibst.",
   },
@@ -478,7 +478,7 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     short: "Verfügbares Guthaben für Transfers, Gehälter und Gebäude.",
     meaning:
       "Cash ist das liquide Geld deines Teams. Es begrenzt, was du kaufen, halten und ausbauen kannst. Wie viel davon ausgegeben werden darf, bestimmt zusätzlich die Freigabe des Vorstands.",
-    factors: ["verfügbares Guthaben für Käufe, Gehälter und Gebäude", "wächst durch Sponsor, Gebäude-Einnahmen (Arena, Fan-Shop) und Verkäufe", "sinkt durch Transferkäufe, Gehälter und Unterhalt", "Gehälter und Einnahmen werden je Spieltag gebucht"],
+    factors: ["verfügbares Guthaben für Käufe, Gehälter und Gebäude", "wächst durch Sponsor, Gebäude-Einnahmen (Arena, Fanshop) und Verkäufe", "sinkt durch Transferkäufe, Gehälter und Unterhalt", "Gehälter und Einnahmen werden je Spieltag gebucht"],
     usage: "Prüfe Cash vor Transferentscheidungen und halte Reserve für Gehälter und Gebäudeunterhalt zurück.",
   },
   {

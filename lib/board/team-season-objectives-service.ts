@@ -1365,7 +1365,7 @@ function getFacilityObjective(gameState: GameState, team: Team, profile: TeamStr
     label: developmentFocused
       ? `Trainingszentrum L${targetLevel} (Entwicklung)`
       : wantsRecovery
-        ? "Recovery Center aufbauen"
+        ? "Reha-Zentrum aufbauen"
         : "Trainingszentrum aufbauen",
     targetValue: `Level >= ${targetLevel}`,
     currentValue: level,

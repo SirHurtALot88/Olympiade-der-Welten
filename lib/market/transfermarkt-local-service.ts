@@ -25,6 +25,7 @@ import { gehaltAusJahresplan, resolvePlayerEconomyContract } from "@/lib/foundat
 import { friereKaufErwartungEin } from "@/lib/board/transfer-bilanz";
 import { buildGameStateContentSignature, getSeasonDerivations } from "@/lib/foundation/get-season-derivations";
 import { getTeamPlayerMax, deriveRosterTargets } from "@/lib/foundation/roster-limits";
+import { kaderVollFuerKauf } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { applyDefaultTrainingFieldsToRosteredPlayers } from "@/lib/training/player-training-backfill";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
@@ -1582,7 +1583,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   }
   if (purchasePrice == null || purchasePrice <= 0) blockingReasons.push("market_value_missing");
   if (salary == null || salary <= 0) blockingReasons.push("salary_demand_missing");
-  if (team && rosterBefore >= getTeamPlayerMax(team, teamIdentity)) blockingReasons.push("roster_limit_reached");
+  if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, rosterBefore, getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
   if (
     team &&
     purchasePrice != null &&
@@ -2952,7 +2953,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   }
   if (purchasePrice == null || purchasePrice <= 0) blockingReasons.push("market_value_missing");
   if (salary == null || salary <= 0) blockingReasons.push("salary_demand_missing");
-  if (team && rosterEntries.length >= getTeamPlayerMax(team, teamIdentity)) blockingReasons.push("roster_limit_reached");
+  if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, rosterEntries.length, getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
   if (
     team &&
     purchasePrice != null &&

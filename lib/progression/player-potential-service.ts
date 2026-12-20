@@ -892,7 +892,7 @@ export function buildPlayerDevelopmentInsight(input: {
       trainingForm,
       route,
       lowConfidence ? "Scout unsicher" : "Scout stabil",
-      highRiskTraits ? "Trait-Risiko" : "Trait-Fit",
+      highRiskTraits ? "Wesenszug-Risiko" : "Wesenszug-Passung",
       gap != null && gap > 8 ? "Upside" : gap != null && gap <= 1 ? "Kaum Upside" : "Stabil",
     ],
     recommendation,

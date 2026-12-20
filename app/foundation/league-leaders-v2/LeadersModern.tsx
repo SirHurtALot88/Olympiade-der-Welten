@@ -15,7 +15,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { LeagueLeadersClientProps } from "@/app/foundation/league-leaders-v2/LeagueLeadersClient";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
-import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
+import { BcHero, BcIcon, BcReiter, BcSeg } from "@/components/foundation/broadcast";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import {
   baueLeadersModell,
@@ -37,6 +37,11 @@ import {
   type TeamZeile,
 } from "@/lib/foundation/leaders-modern";
 import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
+import { useWeltWahl } from "@/lib/foundation/welt-wahl";
+import { weltGewertetBis, weltKontinente } from "@/lib/schatten/schatten-anzeige";
+import { WeltUmschalter, kontinentEmblem } from "@/app/foundation/welt-ansicht/WeltTeile";
+import WeltBestenliste from "@/app/foundation/welt-ansicht/WeltBestenliste";
+import WeltTabelle from "@/app/foundation/welt-ansicht/WeltTabelle";
 
 import "./leaders-modern.css";
 
@@ -66,7 +71,7 @@ function Dz({ id, name }: { id: string; name: string }) {
 function WappenBild({ team, mitTip = false }: { team: LeadersTeam | undefined; mitTip?: boolean }) {
   if (!team) return null;
   return (
-    <OptimizedMediaImage src={team.logoSrc} alt="" className="" loading="eager" dataTip={mitTip ? team.name : undefined} fallback={<span className="ph" data-tip={mitTip ? team.name : undefined}>{team.initials}</span>} />
+    <OptimizedMediaImage src={team.logoThumb} alt="" className="" loading="eager" dataTip={mitTip ? team.name : undefined} fallback={<span className="ph" data-tip={mitTip ? team.name : undefined}>{team.initials}</span>} />
   );
 }
 function TeamZ({ team, kurz }: { team: LeadersTeam | undefined; kurz?: boolean }) {
@@ -126,6 +131,11 @@ export default function LeadersModern(props: LeadersModernProps) {
   const [soT, setSoT] = useState<Sort>({ k: "pkt", d: -1 });
   const [soM, setSoM] = useState<Sort>({ k: "med", d: -1 });
 
+  // Welt-Auswahl (20.12., nur Anzeige): dieselbe Wahl wie im Saisonstand und im Spielplan; in einer Auslandswelt zeigt die Seite PP-Bestenliste und Tabelle der gewaehlten Liga.
+  const [weltWahl, setzeWeltWahl] = useWeltWahl();
+  const kontinente = useMemo(() => (gameState ? weltKontinente(gameState) : []), [gameState]);
+  const fremd = gameState ? (kontinente.find((k) => k.id === weltWahl.welt) ?? null) : null;
+
   const ownTeamId = useMemo(() => ownProp ?? gameState?.teams.find((t) => t.humanControlled)?.teamId ?? null, [ownProp, gameState]);
 
   const uebersichten = useMemo(() => {
@@ -172,52 +182,66 @@ export default function LeadersModern(props: LeadersModernProps) {
   const hero = (
     <BcHero
       className="ld-hero"
-      wappen={eigenesTeam?.logoSrc ?? null}
+      wappen={fremd ? kontinentEmblem(fremd) : (eigenesTeam?.logoSrc ?? null)}
       wappenAlt={eigenesTeam?.name ?? ""}
       dachzeile={
         <>
-          Leaders · {zeitName} · {ligaName}
+          Leaders · {zeitName} · {fremd ? fremd.name : ligaName}
         </>
       }
-      titel={eigenesTeam?.name ?? "Bestenliste"}
+      titel={fremd ? fremd.name : (eigenesTeam?.name ?? "Bestenliste")}
       kulisseUrl={kulisse}
       untertitel={
-        <>
-          nach Spieltag <b>{m.gebuchteSpieltage}</b> von {m.spieltageGesamt}
-        </>
+        fremd ? (
+          <>
+            nach Spieltag <b>{gameState ? weltGewertetBis(gameState) : 0}</b> von {m.spieltageGesamt}
+          </>
+        ) : (
+          <>
+            nach Spieltag <b>{m.gebuchteSpieltage}</b> von {m.spieltageGesamt}
+          </>
+        )
       }
       mitte={
+        fremd ? (
+          <WeltUmschalter kontinente={kontinente} wahl={weltWahl} setze={setzeWeltWahl} />
+        ) : (
         <>
+          {kontinente.length > 0 ? <WeltUmschalter kontinente={kontinente} wahl={weltWahl} setze={setzeWeltWahl} /> : null}
           <BcReiter aktiv={sicht === "spieler"} onClick={() => setSicht("spieler")} eyebrow="PP-Bestenliste" titel="Spieler" symbol={<BcIcon name="team" />} wert={topSp ? z1(topSp.pp) : "–"} wertNote={topSp?.spieler.name ?? ""} />
           <BcReiter aktiv={sicht === "teams"} onClick={() => setSicht("teams")} eyebrow="Punkte · PP" titel="Teams" symbol={<BcIcon name="team" />} wert={fuehrer ? fuehrer.punkte : "–"} wertNote={fuehrer ? `${fuehrer.team.kuerzel} führt${kachelLiga ? ` Liga ${kachelLiga}` : ""}` : ""} />
           <BcReiter aktiv={sicht === "medaillen"} onClick={() => { setSicht("medaillen"); setZeit(0); }} eyebrow="Stand heute" titel="Medaillen" symbol={<BcIcon name="krone" />} wert={eigMed ? eigMed.gold + eigMed.silber + eigMed.bronze : "–"} wertNote={eigMed && eigenesTeam ? `${eigMed.gold} Gold für ${eigenesTeam.kuerzel}` : ""} />
+          {eigeneLiga ? (
+            <div className="ld-liga-wahl" data-testid="leaders-liga-wahl">
+              <BcSeg
+                ariaLabel="Liga"
+                wert={aktiveLiga}
+                onWahl={(l: typeof aktiveLiga) => setLiga(l)}
+                optionen={[
+                  { id: "eigene" as typeof aktiveLiga, label: `Liga ${eigeneLiga}` },
+                  { id: "andere" as typeof aktiveLiga, label: `Liga ${3 - eigeneLiga}` },
+                  { id: "alle" as typeof aktiveLiga, label: "Beide" },
+                ]}
+              />
+            </div>
+          ) : null}
         </>
+        )
       }
       rechts={
         <div className="ld-zeit">
-          <div className="ld-seg">
-            <button type="button" aria-pressed={zeit === 0} onClick={() => setZeit(0)}>
-              Saison
-            </button>
-          </div>
-          <div className={`ld-st${zeit ? " an" : ""}`} style={medaillenAn ? { opacity: 0.35 } : undefined} data-tip={medaillenAn ? "Medaillen gibt es nur für die ganze Saison" : undefined}>
-            <button type="button" disabled={medaillenAn || (zeit || m.gebuchteSpieltage + 1) <= 1} aria-label="Spieltag zurück" onClick={() => setZeit(Math.max(1, (zeit || m.gebuchteSpieltage + 1) - 1))}>
+          {/* Ein Zeit-Schalter: Saison und Spieltag-Schritte in einem Feld (kein zweiter Umschalter neben der Liga). */}
+          {fremd ? null : <div className={`ld-st${zeit ? " an" : ""}`} style={medaillenAn ? { opacity: 0.35 } : undefined} data-tip={medaillenAn ? "Medaillen gibt es nur für die ganze Saison" : "Ganze Saison oder ein einzelner Spieltag; mit den Pfeilen blätterst du durch die Spieltage"}>
+            <button type="button" disabled={medaillenAn || m.gebuchteSpieltage < 1 || (zeit !== 0 && zeit <= 1)} aria-label="Spieltag zurück" onClick={() => setZeit(zeit ? Math.max(1, zeit - 1) : m.gebuchteSpieltage)}>
               <BcIcon name="links" />
             </button>
-            <span className="t" data-testid="leaders-zeit-spieltag" onClick={() => !medaillenAn && !zeit && m.gebuchteSpieltage > 0 && setZeit(m.gebuchteSpieltage)}>
-              {zeit ? `Spieltag ${zeit}` : "Spieltag"}
+            <span className="t" data-testid="leaders-zeit-spieltag" onClick={() => !medaillenAn && m.gebuchteSpieltage > 0 && setZeit(zeit ? 0 : m.gebuchteSpieltage)}>
+              {zeit ? `Spieltag ${zeit}` : "Ganze Saison"}
             </span>
-            <button type="button" disabled={medaillenAn || !zeit || zeit >= m.gebuchteSpieltage} aria-label="Spieltag vor" onClick={() => setZeit(Math.min(m.gebuchteSpieltage, zeit + 1))}>
+            <button type="button" disabled={medaillenAn || !zeit} aria-label="Spieltag vor" onClick={() => setZeit(zeit >= m.gebuchteSpieltage ? 0 : zeit + 1)}>
               <BcIcon name="rechts" />
             </button>
-          </div>
-          {eigeneLiga ? (
-            <div className="ld-seg" role="group" aria-label="Liga">
-              <button type="button" aria-pressed={aktiveLiga === "eigene"} onClick={() => setLiga("eigene")}>Liga {eigeneLiga}</button>
-              <button type="button" aria-pressed={aktiveLiga === "andere"} onClick={() => setLiga("andere")}>Liga {3 - eigeneLiga}</button>
-              <button type="button" aria-pressed={aktiveLiga === "alle"} onClick={() => setLiga("alle")}>Beide</button>
-            </div>
-          ) : null}
+          </div>}
           <button type="button" className="ld-btn" data-testid="leaders-zu-historie" data-tip="Rekorde, Legenden, All-Time und Erfolge über mehrere Saisons (Historie)" onClick={() => props.onOpenRekorde?.()}>
             Rekorde &amp; Legenden <BcIcon name="rechts" />
           </button>
@@ -384,9 +408,9 @@ export default function LeadersModern(props: LeadersModernProps) {
           <div className="ld-tg">{karten}</div>
           <div className="ld-hinw">
             {m.tagesanker[zeit] ? (
-              <><b>Tagesanker:</b> an diesem Spieltag gebucht. Mittel der besten drei = 5,5, weiche Kappe ab 4: der Tagesbeste liegt bei 4,8 bis 5,0.</>
+              <><b>Tagesanker:</b> an diesem Spieltag gebucht. Der Anker setzt das Mittel der besten drei auf 5,5 (vor der Kappe), die weiche Kappe ab 4 drückt sie danach zusammen: der Tagesbeste liegt bei 4,8 bis 5,0 und nie über der 5.</>
             ) : (
-              <><b>Skala C2:</b> der Strich rechts ist die 5.{klumpen.length ? ` Hier stehen ${klumpen.join(" und ")} Spieler genau auf 5,0.` : ""} <b>Ab der nächsten Saison</b> verteilt der Tagesanker neu (Mittel der besten drei = 5,5, weiche Kappe ab 4): der Tagesbeste liegt dann bei 4,8 bis 5,0 und steht allein vorn.</>
+              <><b>Skala C2:</b> der Strich rechts ist die 5.{klumpen.length ? ` Hier stehen ${klumpen.join(" und ")} Spieler genau auf 5,0.` : ""} <b>Ab der nächsten Saison</b> verteilt der Tagesanker neu (Mittel der besten drei vor der Kappe = 5,5, danach drückt die weiche Kappe ab 4 sie zusammen): der Tagesbeste liegt dann bei 4,8 bis 5,0 und steht allein vorn.</>
             )}
           </div>
         </section>
@@ -642,7 +666,12 @@ export default function LeadersModern(props: LeadersModernProps) {
   return (
     <div className="bc ld" data-testid="leaders-modern">
       {hero}
-      {hatDaten ? (
+      {fremd && gameState ? (
+        <div className="wlt-seite" data-testid="leaders-welt">
+          <WeltBestenliste gameState={gameState} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" />
+          <WeltTabelle gameState={gameState} kontinent={fremd} stufe={weltWahl.stufe} saisonText={zeitName} />
+        </div>
+      ) : hatDaten ? (
         <div className="ld-work">
           {sicht === "spieler" ? spielerLinks() : sicht === "teams" ? teamsLinks() : medaillenLinks()}
           {sicht === "spieler" ? spielerRechts() : sicht === "teams" ? teamsRechts() : medaillenRechts()}
