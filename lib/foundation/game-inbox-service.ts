@@ -211,6 +211,8 @@ const AUTO_RESOLVING_INBOX_ITEM_PREFIXES = new Set<string>([
   "board_objective_failed",
   // KI-Kreditanfrage (18.12.): offen, bis der Mensch antwortet oder der Spieltag schliesst; der Stand steht im Spielstand.
   "ki_kredit_anfrage",
+  // Auslandsangebot (T5 bis T7, 19.12.): offen, bis der Mensch antwortet oder das Fenster vorbei ist; der Stand steht im Spielstand.
+  "auslands_angebot",
 ]);
 
 function getInboxItemIdPrefix(itemId: string): string {

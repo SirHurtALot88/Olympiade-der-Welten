@@ -1,5 +1,6 @@
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
+import { fuehreAuslandsAngeboteAus } from "@/lib/schatten/auslands-angebote";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreKiTransferlisteAus } from "@/lib/market/transferliste-ki-service";
 import { advancePlayerFormState, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
@@ -550,6 +551,14 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // in derselben Liste vor wie der Mensch (gedrosselt, nie beim Klick). Ausgefuehrt wird im naechsten Fenster. Ohne Regel ein No-Op.
   try {
     fuehreKiVormerkenAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben.
+  }
+  // AUSLANDSANGEBOTE (T5 bis T7, 19.12., lib/schatten/auslands-angebote.ts, Stempel `auslandsAngebote`): Frist, neue Welle (KI antwortet sofort,
+  // Menschen im Postfach), angenommene Angebote im offenen Fenster vollziehen; vor dem KI-Lauf, damit der Platz im Kader dort schon fehlt.
+  // Ohne Regel oder Welt ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
+  try {
+    fuehreAuslandsAngeboteAus({ saveId: save.saveId, persistence });
   } catch {
     // Wie oben.
   }

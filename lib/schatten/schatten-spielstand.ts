@@ -15,8 +15,10 @@ import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
 import { buildOrganicSeasonProgression } from "@/lib/training/organic-season-progression";
 import { schattenWeltSchalter } from "@/lib/resolve/schatten-welt";
+import { auslandsAngeboteSchalter as auslandsHandelSchalter } from "@/lib/resolve/auslands-angebote";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
+import { schattenHandelsrunde } from "./auslands-kern";
 import { erzeugeSchattenWelt, schattenJahresabschluss, type SpielerMw } from "./schatten-kern";
 import type { SchattenKontinentStamm, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
 
@@ -171,5 +173,20 @@ export function schattenSaisonende(gameState: GameState): GameState {
     saison,
     seed,
   });
-  return { ...gameState, schattenWelt: ergebnis.welt };
+  // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
+  // Klub der Welt (Geld bleibt in der Welt). Nur mit Stempel `auslandsAngebote` und nur, wenn der Abschluss eben gerechnet hat.
+  const abgeschlossen = ergebnis.welt !== welt;
+  let weltNeu = ergebnis.welt;
+  if (abgeschlossen && auslandsHandelSchalter() === "neu") {
+    weltNeu = schattenHandelsrunde({
+      welt: weltNeu,
+      stamm: SCHATTEN_STAMM,
+      mwVon: (id) => mwVon.get(id),
+      unserBestes6: bezug,
+      saison,
+      kennung: `${saison}:ende`,
+      seed,
+    }).welt;
+  }
+  return { ...gameState, schattenWelt: weltNeu };
 }

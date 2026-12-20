@@ -68,3 +68,49 @@ export const VERLAENGERN_KERN = 0.75;
 export const KERN_GROESSE = 8;
 
 export const VERLAUF_SAISONS = 5;
+
+/* ------------------------------------------------------------------ Auslandsangebote und Handel (T5 bis T7, 19.12.) */
+
+/** Aufschlag auf den Verkaufswert (VK) unserer Teams: starke Kontinente zahlen mehr, schwache nur den normalen Verkaufswert. */
+export const AUSLAND_PREIS_AUFSCHLAG: Record<KontinentId, number> = { AUR: 1.25, SOL: 1.15, BRU: 1.0, VES: 1.0 };
+/** Preis beim Handel der Auslands-Klubs untereinander: Vielfaches des Marktwerts, je nach Kontinent des KAEUFERS. */
+export const HANDEL_PREIS_FAKTOR: Record<KontinentId, number> = { AUR: 1.2, SOL: 1.1, BRU: 0.9, VES: 0.8 };
+
+/** Hoechstens so viele Verkaeufe an das Ausland je Team und Saison (angenommen oder vollzogen). */
+export const AUSLAND_MAX_VERKAUF_JE_TEAM = 1;
+/** Hoechstens so viele Angebote je Team und Saison (jeder Status), damit das Postfach nicht zuwaechst. */
+export const AUSLAND_MAX_ANGEBOTE_JE_TEAM = 2;
+/** Hoechstens so viele Verkaeufe an das Ausland in der ganzen Liga je Saison (Deckel gegen Ausbluten). */
+export const AUSLAND_MAX_VERKAUF_LIGA = 6;
+/** Hoechstens dieser Anteil der Summe aller Marktwerte unserer Kader darf je Saison ins Ausland gehen. */
+export const AUSLAND_VOLUMEN_ANTEIL = 0.03;
+/** Neue Angebote je Welle (Spieltag 3 und Fensteroeffnung zur Saisonmitte) in der ganzen Liga. */
+export const AUSLAND_WELLE_MAX = 4;
+/** Spieltage (gebuchte), an denen eine Welle entsteht: dieser Spieltag der ersten Haelfte und das Fenster zur Saisonmitte. */
+export const AUSLAND_WELLE_SPIELTAG = 3;
+/** Nur Spieler ab dieser Marktwert-Rangstufe (Anteil der besten Spieler unserer Kader) bekommen Angebote. */
+export const AUSLAND_NUR_BESTE_ANTEIL = 0.35;
+/** Unser Team muss nach dem Verkauf mindestens so viele Spieler behalten. */
+export const AUSLAND_KADER_MIN_NACH_VERKAUF = 12;
+
+/** Ein einzelner Kauf darf hoechstens diesen Anteil der freien Kasse (nach Ruecklage) des Klubs kosten. */
+export const AUSLAND_KASSE_ANTEIL_MAX = 0.5;
+/** Passung: starke Kontinente nehmen Spieler ab diesem Vielfachen des Klub-Durchschnitts je Top-6-Platz, schwache nur bis zu diesem Vielfachen. */
+export const PASSUNG_STARK_MIN = 0.9;
+export const PASSUNG_SCHWACH_MAX = 1.25;
+
+/** Handel unter den Klubs je Runde: hoechstens dieser Anteil aller Klubs kauft einen Spieler. */
+export const HANDEL_KAEUFER_ANTEIL = 0.125;
+/** Ein Verkaeufer gibt einen Top-6-Spieler nur zu mindestens diesem Vielfachen des Marktwerts ab, alle anderen zu diesem. */
+export const HANDEL_VERKAUF_MIN_TOP6 = 1.0;
+export const HANDEL_VERKAUF_MIN_REST = 0.8;
+
+/** Moral (gezeigt = gebucht, `lib/schatten/auslands-moral.ts`): Lockung durch ein offenes Grossklub-Angebot und Folge der Verweigerung. */
+export const AUSLAND_LOCKUNG_AB_GEHALTSVERHAELTNIS = 1.25;
+export const AUSLAND_LOCKUNG_MAX = 4;
+export const AUSLAND_VERWEIGERT_MIN = 2;
+export const AUSLAND_VERWEIGERT_MAX = 8;
+/** Die Folge der Verweigerung baut sich ueber so viele gebuchte Spieltage linear ab. */
+export const AUSLAND_VERWEIGERT_SPIELTAGE = 6;
+/** Wer in dieser Saison schon einmal ein Angebot verweigert hat, spuert die naechste Verweigerung um diesen Faktor staerker. */
+export const AUSLAND_VERWEIGERT_WIEDERHOLUNG = 1.25;
