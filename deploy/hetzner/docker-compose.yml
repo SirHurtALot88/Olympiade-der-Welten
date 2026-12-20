@@ -438,6 +438,8 @@ services:
       OLY_KI_DRAFT_TABELLE: ${OLY_KI_DRAFT_TABELLE:-}
       # auslands-preis (lib/resolve/auslands-preis.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_AUSLANDS_PREIS: ${OLY_AUSLANDS_PREIS:-}
+      # welt-boerse (lib/resolve/welt-boerse.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_WELT_BOERSE: ${OLY_WELT_BOERSE:-}
       # geld-kreislauf (lib/resolve/geld-kreislauf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_GELD_KREISLAUF: ${OLY_GELD_KREISLAUF:-}
       # schatten-bremse (lib/resolve/schatten-bremse.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -446,6 +448,8 @@ services:
       OLY_ENTFALTUNG_EINSATZ: ${OLY_ENTFALTUNG_EINSATZ:-}
       # zeitfahren-kontakt-naehe (lib/resolve/zeitfahren-kontakt-naehe.ts, docs/design/zeitfahren-kontakt-naehe-20-12.md): Kontakte (Tackle, Sturz, Hilfe, Anschieben) in der Rundfahrt nur bei echter Naehe (Meter der echten Strecke, Seitenabstand, ein Bild ein Kontakt). SERVER-STANDARD vorerst "alt" (PM-Sichtung 20.12.: erst einschalten, wenn die Ereignisbilder passen); "neu" gilt fuer neue Saisons, laufende ab dem naechsten Saisonwechsel; Notbremse =aus-sofort.
       OLY_ZEITFAHREN_KONTAKT_NAEHE: ${OLY_ZEITFAHREN_KONTAKT_NAEHE:-alt}
+      # schatten-wertung (lib/resolve/schatten-wertung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_SCHATTEN_WERTUNG: ${OLY_SCHATTEN_WERTUNG:-}
       # entwicklungsplaetze (lib/resolve/entwicklungsplaetze.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ENTWICKLUNGSPLAETZE: ${OLY_ENTWICKLUNGSPLAETZE:-}
       # laufzeit-tendenz (lib/resolve/laufzeit-tendenz.ts, docs/regeln/laufzeit-tendenz.md): leer = neu (Standard seit 20.12.: Laufzeit als Tendenz statt harter Ablehnung, Fit und Teamruf als Hebel, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
