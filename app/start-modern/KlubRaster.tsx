@@ -1,5 +1,6 @@
 "use client";
 
+import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { ligaGroesseFuerTeamAnzahl } from "@/lib/season/league-split";
 import type { LeagueTier } from "@/lib/season/league-split";
@@ -15,7 +16,18 @@ export type KlubKachel = {
   startkasse: number;
   /** Fehlt im Warteraum (dort kennt die Seite den Rang des neuen Spiels noch nicht). */
   startRank?: number;
+  /** Ausrichtung des Klubs (Power, Speed, Mental, Social; Summe 20). Fehlt im Warteraum. */
+  ausrichtung?: { pow: number; spe: number; men: number; soc: number };
+  /** Kurzer Satz, was der Klub will (Hover der Ausrichtung). */
+  schwerpunkt?: string;
 };
+
+const ACHSEN = [
+  { key: "pow", kuerzel: "POW", name: "Power" },
+  { key: "spe", kuerzel: "SPE", name: "Speed" },
+  { key: "men", kuerzel: "MEN", name: "Mental" },
+  { key: "soc", kuerzel: "SOC", name: "Social" },
+] as const;
 
 export type KlubRasterProps = {
   klubs: KlubKachel[];
@@ -30,6 +42,8 @@ export type KlubRasterProps = {
   ohneStartkasse?: boolean;
   /** Klubs, die nur lesbar sind (Raum: nur die Teams der Online-Liste). */
   nurLesen?: (teamId: string) => boolean;
+  /** Alle Klubs der Teamwahl: Vergleichsfeld der Ausrichtungs-Kaestchen (Farbe = Stufe unter allen Klubs). */
+  feld?: Record<(typeof ACHSEN)[number]["key"], number[]>;
   /** Anzeigenamen statt der festen Namen (Warteraum: die echten Namen der Mitspieler). */
   namen?: Partial<Record<Wer, string>>;
 };
@@ -84,11 +98,34 @@ function Kachel({ k, wer, p }: { k: KlubKachel; wer: Wer; p: KlubRasterProps }) 
           </span>
         ) : null}
       </div>
+      {k.ausrichtung && p.feld ? (
+        <div className="sm-ausr" data-testid="neues-spiel-ausrichtung" aria-label="Ausrichtung: Power, Speed, Mental, Social">
+          {ACHSEN.map((a) => (
+            <span key={a.key} className="sm-ausr-achse" data-achse={a.key}>
+              <i>{a.kuerzel}</i>
+              <WertKaestchen
+                wert={k.ausrichtung![a.key]}
+                skala="liga"
+                feld={p.feld![a.key]}
+                feldName="allen Klubs"
+                tip={<>{a.name}-Anteil der Ausrichtung ({k.ausrichtung![a.key]} von 20){k.schwerpunkt ? <> · {k.schwerpunkt}</> : null}</>}
+              />
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-export function KlubRaster(p: KlubRasterProps) {
+export function KlubRaster(raw: KlubRasterProps) {
+  const feld = {
+    pow: raw.klubs.flatMap((k) => (k.ausrichtung ? [k.ausrichtung.pow] : [])),
+    spe: raw.klubs.flatMap((k) => (k.ausrichtung ? [k.ausrichtung.spe] : [])),
+    men: raw.klubs.flatMap((k) => (k.ausrichtung ? [k.ausrichtung.men] : [])),
+    soc: raw.klubs.flatMap((k) => (k.ausrichtung ? [k.ausrichtung.soc] : [])),
+  };
+  const p: KlubRasterProps = { ...raw, feld };
   const sortiert = [...p.klubs].sort((a, b) => (a.startRank ?? 0) - (b.startRank ?? 0));
   if (!p.liga) {
     return (
