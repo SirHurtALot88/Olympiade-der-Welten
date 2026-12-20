@@ -42,7 +42,7 @@
 
 /* Fundliste (Mitte) */
 .sau-tab { padding: 0.4em 0.6em 0.7em; gap: 0.3em; }
-.sau-z { display: grid; grid-template-columns: minmax(9.5em, 4fr) 3.3em 3.4em repeat(4, 3.2em) 3.6em 4.4em 3.2em minmax(4.5em, 1.3fr) 4.8em 3.4em 2.6em 0.8em; gap: 0.3em; align-items: center; padding: 0 0.6em; min-height: 3.6em; border: 1px solid transparent; border-radius: 0.45em; background: var(--bc-flaeche-2); font-weight: 600; font-size: 1.02em; text-align: right; cursor: pointer; font-variant-numeric: tabular-nums; flex: none; }
+.sau-z { display: grid; grid-template-columns: minmax(12em, 4fr) 3.3em 3.4em repeat(4, 3.1em) 3.5em 4.2em 3.1em minmax(3.8em, 0.5fr) 4.5em 3.4em 2.6em 0.8em; gap: 0.3em; align-items: center; padding: 0 0.6em; min-height: 3.6em; border: 1px solid transparent; border-radius: 0.45em; background: var(--bc-flaeche-2); font-weight: 600; font-size: 1.02em; text-align: right; cursor: pointer; font-variant-numeric: tabular-nums; flex: none; }
 .sau-z > span:first-child { text-align: left; }
 .sau-z:hover { background: var(--bc-flaeche-3); }
 .sau-z.an { border-color: var(--bc-gold); background: linear-gradient(180deg, rgba(240, 195, 90, 0.14), rgba(18, 24, 36, 0.95)); }
@@ -54,13 +54,13 @@
 .sau-z.kopf button.l { text-align: left; }
 .sau-z.kopf button:hover { color: var(--bc-creme); }
 .sau-z.kopf button.is-an { color: var(--bc-gold); }
-.sau-sp { display: flex; align-items: center; gap: 0.6em; min-width: 0; }
+.sau-sp { position: relative; display: flex; align-items: center; gap: 0.6em; min-width: 0; }
 .sau-nm { display: block; min-width: 0; }
 .sau-nm .sau-nm-t { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sau-nm b { padding-right: 0.2em; display: flex; align-items: center; gap: 0.4em; font: 400 1.1em/1.1 var(--scm-haus); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sau-nm small { display: block; font-size: 0.8em; color: var(--bc-leise); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sau-z.knapp .sau-nm b { color: var(--bc-leise); font-size: 1.02em; }
-.sau-neu-marke { font: 700 0.62em/1 var(--scm-zahl); letter-spacing: 0.1em; padding: 0.15em 0.35em; border-radius: 0.2em; background: var(--bc-gut); color: #06140c; text-decoration: none; }
+.sau-neu-marke { position: absolute; left: -0.3em; top: -0.35em; z-index: 1; font: 700 0.62em/1 var(--scm-zahl); letter-spacing: 0.1em; padding: 0.15em 0.35em; border-radius: 0.2em; background: var(--bc-gut); color: #06140c; text-decoration: none; }
 .sau-wis { display: flex; flex-direction: column; gap: 0.22em; align-items: stretch; }
 .sau-wis small { font-size: 0.8em; color: var(--bc-leise); text-align: right; }
 .sau-wis .sau-bn { grid-column: auto; }
