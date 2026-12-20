@@ -856,6 +856,22 @@
 .elm .elm-feld__box[data-links="1"] .elm-geist b {
   font-weight: 700;
 }
+/* Viele Plätze je Seite (Zeitfahren, Staffel u. a.): Kachel zweizeilig und schmal, Name oben mit Auslassung, Klasse und Spanne darunter. */
+.elm .elm-feld__box[data-links="1"] .elm-geist[data-schmal="1"] {
+  max-width: 8.6em;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 4px 8px;
+  gap: 1px 6px;
+}
+.elm .elm-feld__box[data-links="1"] .elm-geist[data-schmal="1"] b {
+  flex: 1 0 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.05;
+  text-align: center;
+}
 
 /* Der Schalenrand unter der Einsatzliste (~70px) ist im Fluss; die Haelfte davon gehoert dem Feld (kein Seitenscroll, 18.11.) */
 .elm {

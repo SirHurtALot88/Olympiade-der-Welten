@@ -146,7 +146,7 @@
     const S=zfSchiriRennen(), L=zfRfL(), luecke=Math.abs(b.pos-a.pos);
     const kp=kontaktProfilEinheit(a), schiriAbstandM=Math.abs(S.pos-b.pos)*L+ZF_SCHIRI.randM+1;
     const e={art,disziplinId:"time-trial",zeitS:+rennT.toFixed(3),aktor:{id:String(a.id),name:a.n,persoenlichkeit:kp.pers||"duellant",disziplin:kp.di},ziel:{id:String(b.id),name:b.n},
-      abstandM:luecke*ZF_KO.weltM,inRechnung:true,imBild:luecke*L<=ZF_SCHIRI.bildM,haerte:Math.min(1,ZF_SCHIRI.haerte[art]*S.hFaktor),beziehung:zfBzWert(a,b),schiriAbstandM,sicht:1,bestechung:0,zeitstrafeS:S.zeitstrafeS};
+      abstandM:luecke*zfKoMeter(),inRechnung:true,imBild:luecke*L<=ZF_SCHIRI.bildM,haerte:Math.min(1,ZF_SCHIRI.haerte[art]*S.hFaktor),beziehung:zfBzWert(a,b),schiriAbstandM,sicht:1,bestechung:0,zeitstrafeS:S.zeitstrafeS};
     S.z.kontakte++;
     const r=zfSchiriBewerte(S.schiri,S.stand,S.protokoll,e,S.saat);
     const k=r.entscheidung==="keine-interaktion"?"keineInteraktion":r.entscheidung==="nicht-gesehen"?"nichtGesehen":r.entscheidung;
@@ -168,7 +168,7 @@
     const kopf=p.symbol==="rot"?"Platzverweis":p.symbol==="zeit"?"Zeitstrafe":"Verwarnung";
     const strafe=p.symbol==="rot"?"Rot · raus aus der Etappe":p.symbol==="zeit"?"Gelb · +"+String(r.zeitstrafeS).replace(".",",")+" s":"Gelb";
     S.ereignisse.push({art:"schiri",paar:[a.id,b.id],id:"schiri|"+(S.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf,titel:p.text,
-      zeilen:[["Schiri",S.schiri.name],["Karte",strafe],["Vorfall",vorfall||"Kontakt"],["Abstand",(luecke*ZF_KO.weltM).toFixed(1).replace(".",",")+" m"]]});
+      zeilen:[["Schiri",S.schiri.name],["Karte",strafe],["Vorfall",vorfall||"Kontakt"],["Abstand",(luecke*zfKoMeter()).toFixed(1).replace(".",",")+" m"]]});
     feed(a.seite,p.text,false,"Schiedsrichter · "+S.schiri.name,"schiri");
     return true;
   }

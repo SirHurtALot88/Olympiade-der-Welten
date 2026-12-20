@@ -9,6 +9,7 @@
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 
 import { BcIcon } from "@/components/foundation/broadcast";
+import { PassendText } from "@/components/foundation/PassendText";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { rohText, ticketFuer, topSpieler, type SpSlot, type SpTag, type SpTeam, type SpTopSpieler } from "@/lib/foundation/spielplan-modell";
@@ -53,7 +54,7 @@ function Koepfe({ spieler, gewertet }: { spieler: SpTopSpieler[]; gewertet: bool
           ) : (
             <i className="ph">{p.initials}</i>
           )}
-          <span className="na">{p.name}</span>
+          {viele ? <PassendText as="span" className="na" mindest={0.74}>{p.name}</PassendText> : <span className="na">{p.name}</span>}
           <b className={`bc-t${p.exakt === false ? " nebel" : ""}`}>
             {p.wert ?? "–"}
             {gewertet ? <small>PP</small> : null}

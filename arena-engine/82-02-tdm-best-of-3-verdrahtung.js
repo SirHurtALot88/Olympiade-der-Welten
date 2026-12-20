@@ -338,6 +338,8 @@
       rueckLetzt:Math.min(takte,Math.ceil((Q.spielSek-Q.schlussSek)/D-1e-9)),
       taktWand:D, dehnung:Q.dehnung, taktSek:D/Q.dehnung, spielSek:Q.spielSek};
   }
+  // UHR OBEN MITTE (PM-Sichtung 20.12.): in der Aufnahme sitzt dort die Uhr, im Spiel das HUD; Einblender und Schilder bleiben davon weg. Leinwandpunkte, nur Anzeige.
+  function tdmUhrZone(){ return {x0:W/2-105,x1:W/2+105,y0:0,y1:58}; }
   // BEZIEHUNGEN IM TDM (B4, 15.12.): Nachlese des letzten Respawn-Gefechts -- jede Ausschaltung, Heilung und jedes Abfangen mit Namen und ABSTAND in Metern (88 Leinwandpunkte = 2 m, wie die 2-m-Regel
   // der Kontakte), damit die App daraus Spieler-Beziehungen bucht (`lib/beziehungen/begegnungen.ts`; sie prueft die Naehe noch einmal). Reine Nachlese: kein rr(), kein Feld an Kaempfer-
   // oder Protokollobjekten; wird am Anfang jedes Respawn-Gefechts geleert und von `spieleTdmGefechtMitBeziehungen` (90-03) gelesen.
@@ -1543,7 +1545,7 @@
     // Ueberdeckung (Figuren, Marken, andere Einblender, Anzeigetafeln oben, Rand), bei Gleichstand den ersten (zuerst oben). Hoechstens zwei zugleich (siehe tdmBezEreignis).
     ctx.textAlign="center"; ctx.textBaseline="middle";
     const belegt=[], OBEN=72, FIG_H=kr?kr.koerperHoch+16:64, FIG_B=22;
-    const hindernisse=[];
+    const hindernisse=[tdmUhrZone()];
     for(const u of U){ if(!u||u.down)continue; const q=kr?kernPunkt(kr,u.x,u.y):[u.x,u.y]; hindernisse.push({x0:q[0]-FIG_B,x1:q[0]+FIG_B,y0:q[1]-FIG_H,y1:q[1]+10}); }
     for(const m of (typeof gesichtsMarken!=="undefined"?gesichtsMarken:[]))hindernisse.push({x0:m.x-m.r-2,x1:m.x+m.r+2,y0:m.y-m.r-2,y1:m.y+m.r+2});
     for(const b of (typeof schwebeBoxenAnzeige!=="undefined"?schwebeBoxenAnzeige:[]))hindernisse.push({x0:b.x-b.hb,x1:b.x+b.hb,y0:b.y-13,y1:b.y+6});

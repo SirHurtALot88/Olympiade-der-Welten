@@ -10,6 +10,7 @@
  * Stempel: `seasonState.schattenWelt` (lib/resolve/schatten-welt.ts). Am Saisonwechsel gibt es den Stempel der KOMMENDEN Saison noch
  * nicht; deshalb fragt dieser Schritt den Schalter, den der Stempel fuer die kommende Saison uebernimmt (`schattenSaisonwechselAktiv`).
  */
+import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
@@ -17,13 +18,16 @@ import { buildOrganicSeasonProgression } from "@/lib/training/organic-season-pro
 import { schattenWeltSchalter } from "@/lib/resolve/schatten-welt";
 import { auslandsAngeboteSchalter as auslandsHandelSchalter } from "@/lib/resolve/auslands-angebote";
 import { schattenHandschriftSchalter } from "@/lib/resolve/schatten-handschrift";
+import { NIVEAU_SPITZE } from "./schatten-parameter";
+import { auslandNiveauFuer } from "@/lib/resolve/ausland-niveau";
+import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
 import { schattenHandelsrunde } from "./auslands-kern";
-import { erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, type PassungFn, type SpielerMw } from "./schatten-kern";
+import { erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
 import { merkmaleVon, passungVon, schattenProfil, type SchattenProfil, type SpielerMerkmale } from "./schatten-profil";
 import type { SchattenKontinentStamm, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
 
@@ -98,6 +102,33 @@ export function unserBestes6Von(gameState: GameState): number {
     if (summe > best) best = summe;
   }
   return best;
+}
+
+/**
+ * Das weiche Zielband der Auslandsklubs (nur mit Stempel `auslandNiveau` = "neu"), sonst `undefined`: `lage(mw)` = Anteil der Spieler OHNE Kader (freier Pool
+ * und Ausland zusammen), die einen hoeheren Marktwert haben. 0 = der Staerkste, 1 = der Schwaechste.
+ */
+export function niveauVon(gameState: GameState): NiveauEingabe | undefined {
+  if (auslandNiveauFuer(gameState) !== "neu") return undefined;
+  const ros = rosterIdsVon(gameState);
+  const absteigend = gameState.players.filter((p) => !ros.has(p.id)).map((p) => p.marketValue).sort((a, b) => b - a);
+  if (absteigend.length < 100) return undefined;
+  const n = absteigend.length - 1;
+  const spitzeAb = absteigend[Math.max(0, Math.floor(NIVEAU_SPITZE * n))] ?? Number.POSITIVE_INFINITY;
+  return {
+    spitze: (mw) => mw >= spitzeAb,
+    lage: (mw) => {
+      // Anzahl der Spieler mit hoeherem Marktwert (binaere Suche in der absteigenden Liste).
+      let lo = 0;
+      let hi = absteigend.length;
+      while (lo < hi) {
+        const mitte = (lo + hi) >> 1;
+        if (absteigend[mitte]! > mw) lo = mitte + 1;
+        else hi = mitte;
+      }
+      return niveauLageMitSpitze(Math.min(1, lo / n));
+    },
+  };
 }
 
 export type NichtGefuehrteEntwicklung = {
@@ -190,7 +221,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
   if (!welt) {
     const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
-    return { ...gameState, schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState) }) };
+    return { ...gameState, schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState) }) };
   }
   const schatten = schattenSpielerIds(gameState);
   const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
@@ -207,7 +238,8 @@ export function schattenSaisonende(gameState: GameState): GameState {
     seed,
     passung: baueSchattenPassung(gameState),
     geldKreislauf: geldKreislaufFuer(gameState),
-    bremse: schattenBremseFuer(gameState),
+    bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState),
+    buchung: auslandBuchungFuer(gameState),
   });
   // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
   // Klub der Welt (Geld bleibt in der Welt). Nur mit Stempel `auslandsAngebote` und nur, wenn der Abschluss eben gerechnet hat.
@@ -224,6 +256,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
       seed,
       geldKreislauf: geldKreislaufFuer(gameState),
       bremse: schattenBremseFuer(gameState),
+      buchung: auslandBuchungFuer(gameState),
     }).welt;
   }
   // GUTE FREIE (Stempel `schattenBremse`): wer beim Handel ersetzt wurde und gut ist, findet noch im selben Fenster einen Klub.
@@ -237,7 +270,9 @@ export function schattenSaisonende(gameState: GameState): GameState {
       kennung: `${saison}:ende`,
       seed,
       geldKreislauf: geldKreislaufFuer(gameState),
-      bremse: schattenBremseFuer(gameState),
+      bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState),
+      selbstAngebot: selbstAngebotAuslandFuer(gameState),
+      buchung: auslandBuchungFuer(gameState),
     });
   }
   return { ...gameState, schattenWelt: weltNeu };
@@ -271,6 +306,6 @@ export function legeSchattenWeltBeiStart(gameState: GameState): GameState {
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
   return {
     ...gameState,
-    schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison: 0, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState) }),
+    schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison: 0, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState) }),
   };
 }

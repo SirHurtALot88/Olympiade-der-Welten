@@ -22445,6 +22445,18 @@ button.selected-roster-pps-axis-sortable:focus-visible {
   line-height: 1;
 }
 
+/* Kürzel mit Lexikon-Hover (Tutorial T1): nur die gepunktete Linie als Hinweis, kein zusätzliches Zeichen. */
+.kuerzel-hover {
+  text-decoration: underline;
+  text-decoration-color: rgba(145, 185, 244, 0.32);
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+
+.kuerzel-hover:hover {
+  text-decoration-color: rgba(145, 185, 244, 0.74);
+}
+
 .game-term-help:hover {
   color: #eaf2ff;
   text-decoration-color: rgba(145, 185, 244, 0.74);
