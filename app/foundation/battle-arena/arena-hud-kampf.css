@@ -76,6 +76,9 @@
 .oly-hud-erlebnis .kr-legende.kompakt .kr-kopf{margin:0 calc(.2*var(--r)) 0 0}
 .oly-hud-erlebnis .kr-legende.kompakt .kr-liste{display:none;position:absolute;left:0;bottom:calc(100% + .4*var(--r));width:100%;box-sizing:border-box;padding:calc(.5*var(--r)) calc(.7*var(--r));z-index:9;
   background:var(--glas,rgba(10,12,18,.94));border:1px solid var(--linie-2);border-radius:calc(.5*var(--r));box-shadow:0 calc(.5*var(--r)) calc(1.4*var(--r)) rgba(0,0,0,.6)}
+/* Runde 3 T3 (20.12.): Legende sitzt als dünne Zeile über den Karten der Spalte (nicht mehr darunter über der Bühne), die Erklärung klappt nach unten über die Karten auf */
+.oly-hud-erlebnis .kr-legende.kompakt.im-kopf{position:relative;z-index:9;pointer-events:auto;flex:none;padding:0 calc(.2*var(--r));margin:calc(-.1*var(--r)) 0 calc(.05*var(--r))}
+.oly-hud-erlebnis .kr-legende.kompakt.im-kopf .kr-liste{bottom:auto;top:calc(100% + .3*var(--r));background:rgba(10,12,18,.98)}
 .oly-hud-erlebnis .kr-legende.kompakt:hover .kr-liste,.oly-hud-erlebnis .kr-legende.kompakt:focus-within .kr-liste,.oly-hud-erlebnis .kr-legende.kompakt:focus .kr-liste{display:grid}
 
 /* ---------- T3 (20.12., Sichtung Runde 3): zwölf Karten sind zu viel auf einmal. Wie im Zeitfahren: flache Karten, nur die auffälligste Figur je Seite groß.
