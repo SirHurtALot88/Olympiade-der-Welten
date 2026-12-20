@@ -646,6 +646,8 @@
     if(BA().spurt && spurtSaeule.aktiv && !istRoute() && !istHyroxHalle())spurtStationsduellTafelZeichnen();
     // ST-2: STAND NACH JEDEM WECHSEL (Staffel): staffelWechselTafelZeichnen() (62-08).
     if(BA().staffel && staffelWechselAnzeige && rennT<staffelWechselAnzeige.bis)staffelWechselTafelZeichnen();
+    // TAKESHI-ZIELBAND (20.12.): Finisher mit Zielzeit und Abstand, takeshiZielbandZeichnen() (61-04).
+    if(BA().takeshi)takeshiZielbandZeichnen();
     // TT-3: GEISTERFAHRER (Zeitfahren): zeitfahrenGeistZeichnen() (61-06).
     if(BA().startAbstand && bahnFokus!=null)zeitfahrenGeistZeichnen(zfSeiteAn,bahnLabelSchwebeBoxen);
     // AUSGEWAEHLT FUER EINE ANSAGE — und zwar ZULETZT gezeichnet, ueber allen Figuren.

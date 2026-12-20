@@ -716,7 +716,7 @@
           if(staffelFuehrendeSeite==null){ staffelFuehrendeSeite=d.seite; }
           else if(d.seite!==staffelFuehrendeSeite && (rennT-bahnFuehrenderSeit)>2){
             staffelFuehrendeSeite=d.seite; bahnFuehrenderSeit=rennT;
-            feed(d.seite,VEREIN[d.seite].name+" übernimmt die Führung.",true,undefined,"fuehrungswechsel");
+            if(rennT*zeitFaktor()>=1)feed(d.seite,VEREIN[d.seite].name+" übernimmt die Führung.",true,undefined,"fuehrungswechsel");   // 20.12.: Anzeige 0:00 = Startaufstellung, keine Verlaufszeile (nur Anzeige)
             // TEAM-FEIER 3.3: das Team, das die Fuehrung UEBERNIMMT, feiert mittel -- Anker ist
             // sein gerade laufender Laeufer. Reine Anzeige (teamFeierAusloesen schreibt nur
             // `teamFeiern`), dieselbe Flanke wie die Tickerzeile direkt darueber.

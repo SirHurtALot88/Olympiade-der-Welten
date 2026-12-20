@@ -55468,7 +55468,7 @@
           if(staffelFuehrendeSeite==null){ staffelFuehrendeSeite=d.seite; }
           else if(d.seite!==staffelFuehrendeSeite && (rennT-bahnFuehrenderSeit)>2){
             staffelFuehrendeSeite=d.seite; bahnFuehrenderSeit=rennT;
-            feed(d.seite,VEREIN[d.seite].name+" übernimmt die Führung.",true,undefined,"fuehrungswechsel");
+            if(rennT*zeitFaktor()>=1)feed(d.seite,VEREIN[d.seite].name+" übernimmt die Führung.",true,undefined,"fuehrungswechsel");   // 20.12.: Anzeige 0:00 = Startaufstellung, keine Verlaufszeile (nur Anzeige)
             // TEAM-FEIER 3.3: das Team, das die Fuehrung UEBERNIMMT, feiert mittel -- Anker ist
             // sein gerade laufender Laeufer. Reine Anzeige (teamFeierAusloesen schreibt nur
             // `teamFeiern`), dieselbe Flanke wie die Tickerzeile direkt darueber.
@@ -58952,6 +58952,36 @@
     setzeFont(ctx,"600 9px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.textAlign="left";
     ctx.strokeText(bpz,x+16,y-19-bahnLabelDy); ctx.fillStyle="#f2d75a"; ctx.fillText(bpz,x+16,y-19-bahnLabelDy);
     ctx.textAlign="center"; setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
+  }
+
+  // ZIELBAND MIT ZEITEN (20.12., Vision-Sichtung Takeshi: "Zeiten nur im Verlauf und in der Tabelle, kein Zielband mit Zeiten im Bild"): sobald jemand ins Ziel kommt, steht
+  // sechs Sendesekunden lang oben rechts ein Band mit den bisherigen Finishern in Zielreihenfolge (Platz, Name in Teamfarbe, Zielzeit, Abstand zum Ersten).
+  // Ausgeschiedene stehen nicht darauf. Reine Anzeige: liest nur rennFertig/u.fertig, schreibt kein Laeuferfeld; Aufruf in zeichneSpurt() als
+  // `if(BA().takeshi)takeshiZielbandZeichnen();` nach den Tafeln (Bildschirmkoordinaten).
+  let tkZielbandAnzahl=0, tkZielbandSeit=-1e9;
+  function takeshiZielbandZeichnen(){
+    const fin=rennFertig.filter(o=>!o.raus&&o.fertig!=null&&o.fertig<90);
+    if(fin.length<tkZielbandAnzahl)tkZielbandSeit=-1e9;   // neues Rennen: Zaehler zurueck
+    if(fin.length>tkZielbandAnzahl)tkZielbandSeit=rennT;
+    tkZielbandAnzahl=fin.length;
+    if(!fin.length||done||(rennT-tkZielbandSeit)*zeitFaktor()>6)return;
+    const zeilen=fin.slice(-5), erster=fin[0], h=15, w=300, x0=W-w-14, y0=46, kopf=18;
+    ctx.save();
+    ctx.globalAlpha=Math.min(1,Math.max(0,6-(rennT-tkZielbandSeit)*zeitFaktor()));
+    ctx.fillStyle="rgba(8,10,14,.84)"; ctx.fillRect(x0,y0,w,kopf+zeilen.length*h+4);
+    ctx.fillStyle="#f2d75a"; ctx.fillRect(x0,y0,3,kopf+zeilen.length*h+4);
+    ctx.textBaseline="middle"; ctx.textAlign="left"; ctx.lineJoin="round";
+    setzeFont(ctx,"700 11px 'RaniraSeason',Georgia,'Times New Roman',serif");
+    ctx.fillStyle="#f2d75a"; ctx.fillText("ZIELBAND",x0+10,y0+kopf/2+1);
+    setzeFont(ctx,"600 10px 'RaniraSeason',Georgia,'Times New Roman',serif");
+    zeilen.forEach((o,i)=>{
+      const y=y0+kopf+i*h+h/2, platz=fin.indexOf(o)+1;
+      ctx.fillStyle="#dfe4ee"; ctx.textAlign="left"; ctx.fillText(platz+".",x0+10,y);
+      ctx.fillStyle=bahnSeitenFarbe(o.seite); ctx.fillText(String(o.n).length>16?String(o.n).slice(0,15)+"…":o.n,x0+30,y);
+      ctx.fillStyle="#fff"; ctx.textAlign="right"; ctx.fillText(fmtZielzeit(o.fertig),x0+w-(o===erster?10:74),y);
+      if(o!==erster){ ctx.fillStyle="#9fb0c6"; ctx.fillText("+"+fmtDauer(o.fertig-erster.fertig),x0+w-10,y); }
+    });
+    ctx.restore();
   }
 
   // PHASE 2 SCHRITT 2 (06.12.): LESBARKEIT TAKESHI-POD, Marke in Teamfarbe bzw. Bodenring je Laeufer, aus der Laeuferschleife von
@@ -65326,13 +65356,36 @@
     // Dreiecke aus Schritt 4 und den "ZIEL"-Schriftzug aus Schritt 5 nicht ueberdecken. Reine
     // Anzeige -- liest nur ovalSpurR()/bahnPunkt(), die die Simulation ohnehin schon fuer die
     // Wechselzonen benutzt.
+    // 20.12. (Vision-Sichtung Staffel: "Bahnzahlen klein und blass"): groesser, fast weiss, mit dunklem Rand. Nur Anzeige.
     ctx.save();
-    ctx.font="600 10px 'RaniraSeason',Georgia,'Times New Roman',serif";
+    ctx.font="700 14px 'RaniraSeason',Georgia,'Times New Roman',serif";
     ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.fillStyle="rgba(255,255,255,.5)";
+    ctx.lineWidth=3; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.8)";
+    ctx.fillStyle="rgba(255,255,255,.92)";
     for(let i=0;i<OVAL_BAHNEN;i++){
       const p=bahnPunkt(-0.045,ovalSpurR(i));
-      ctx.fillText(String(i+1),p.x,p.y);
+      ctx.strokeText(String(i+1),p.x,p.y); ctx.fillText(String(i+1),p.x,p.y);
+    }
+    ctx.restore();
+
+    // ---- 3c. WECHSELZONEN ALS FLAECHE (20.12., Vision-Sichtung Staffel: "Wechselzonen-Markierung fehlt"): ein getoenter Streifen quer ueber alle
+    // Bahnen mit zwei Randlinien und der Aufschrift WECHSELZONE ausserhalb der Bahn. Die Dreiecke aus Schritt 4 bleiben. Nur Anzeige, liest nur
+    // bahnPunkt()/ovalAmZiel(). Die Zone liegt vor und hinter der Beingrenze (Nehmer laeuft an, Geber uebergibt).
+    ctx.save();
+    for(let z=0;z<OVAL_BEINE_JE_RUNDE;z++){
+      const a=z/OVAL_BEINE_JE_RUNDE, obenZone=ovalAmZiel(a);
+      const a0=a-0.034, a1=a+0.014;
+      const pi0=bahnPunkt(a0,rInnen), pi1=bahnPunkt(a1,rInnen), po0=bahnPunkt(a0,rAussen), po1=bahnPunkt(a1,rAussen);
+      ctx.beginPath(); ctx.moveTo(pi0.x,pi0.y); ctx.lineTo(pi1.x,pi1.y); ctx.lineTo(po1.x,po1.y); ctx.lineTo(po0.x,po0.y); ctx.closePath();
+      ctx.fillStyle="rgba(255,225,120,.17)"; ctx.fill();
+      ctx.strokeStyle="rgba(255,225,120,.85)"; ctx.lineWidth=2; ctx.setLineDash([6,4]);
+      ctx.beginPath(); ctx.moveTo(pi0.x,pi0.y); ctx.lineTo(po0.x,po0.y); ctx.moveTo(pi1.x,pi1.y); ctx.lineTo(po1.x,po1.y); ctx.stroke();
+      ctx.setLineDash([]);
+      // Aufschrift links neben der Zone (rechtsbuendig an der Startlinie), ausserhalb der Bahn: so kollidiert sie nicht mit den Namensschildern der Wartenden.
+      const mx=po0.x-8, my=obenZone?Math.min(po0.y,po1.y)-8:Math.max(po0.y,po1.y)+10;
+      ctx.font="700 11px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="right"; ctx.textBaseline="middle";
+      ctx.lineWidth=3; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.fillStyle="#ffe17a";
+      ctx.strokeText("WECHSELZONE",mx,my); ctx.fillText("WECHSELZONE",mx,my);
     }
     ctx.restore();
 
@@ -67920,14 +67973,28 @@
       zeile2=sw.patzer?"VERPATZT · "+markeWort+" +"+fmtDauer(Math.max(0,sw.netto))
         :markeWort+" "+(sw.netto<0?"−"+fmtDauer(-sw.netto)+" GEWONNEN":"+"+fmtDauer(sw.netto));
     }
-    ctx.textAlign="center"; ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
+    // 20.12. (Vision-Sichtung Staffel: der Einblender lag ueber Figuren und Namensschildern): die Tafel steht jetzt auf einer dunklen Platte im
+    // leeren Innenfeld, auf der Seite der Mitte, die der Wechselzone GEGENUEBERLIEGT (die Wartenden stehen an der Zone, nicht dort).
+    // Die Teamfarbe steht als Balken links an der Platte. Nur Anzeige: gleiche Texte und Farben wie vorher.
+    const oben=swp.y<OVAL_CY;
+    const px=Math.max(130,Math.min(W-130,swp.x)), py=OVAL_CY+(oben?1:-1)*54;
     setzeFont(ctx,"700 11px 'RaniraSeason',Georgia,'Times New Roman',serif");
-    ctx.strokeText(zeile1,swp.x,swp.y-56); ctx.fillStyle=farbe; ctx.fillText(zeile1,swp.x,swp.y-56);
+    const breite=Math.max(ctx.measureText(zeile1).width, zeile2?(setzeFont(ctx,"600 9px 'RaniraSeason',Georgia,'Times New Roman',serif"),ctx.measureText(zeile2).width):0)+22;
+    const hoehe=zeile2?32:20;
+    ctx.save();
+    ctx.fillStyle="rgba(8,10,14,.82)"; ctx.fillRect(px-breite/2,py-hoehe/2,breite,hoehe);
+    ctx.fillStyle=farbe; ctx.fillRect(px-breite/2,py-hoehe/2,3,hoehe);
+    ctx.strokeStyle="rgba(255,255,255,.18)"; ctx.lineWidth=1; ctx.strokeRect(px-breite/2+.5,py-hoehe/2+.5,breite-1,hoehe-1);
+    ctx.restore();
+    ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
+    const y1=zeile2?py-8:py;
+    setzeFont(ctx,"700 11px 'RaniraSeason',Georgia,'Times New Roman',serif");
+    ctx.fillStyle=farbe; ctx.fillText(zeile1,px,y1);
     if(zeile2){
       setzeFont(ctx,"600 9px 'RaniraSeason',Georgia,'Times New Roman',serif");
-      ctx.strokeText(zeile2,swp.x,swp.y-44);
-      ctx.fillStyle=(sw.verpatzt||sw.patzer)?"#e0685f":(sw.netto!=null&&sw.netto<0?"#7fd18b":"#8795A9"); ctx.fillText(zeile2,swp.x,swp.y-44);
+      ctx.fillStyle=(sw.verpatzt||sw.patzer)?"#e0685f":(sw.netto!=null&&sw.netto<0?"#7fd18b":"#a9b6c8"); ctx.fillText(zeile2,px,py+8);
     }
+    ctx.textBaseline="alphabetic";
     setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
   }
 
@@ -69788,7 +69855,7 @@
           wert:z=>z.rang!=null?"Rang "+z.rang+"/"+z.gelaufen:z.u.aktiv?"läuft":"wartet",
           farbe:v=>v.startsWith("Rang 1/")?"var(--ok)":null},
         {id:"eig",  kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
-      fuss:"„Etappe\" ist die Zeit für den eigenen Abschnitt, „Verl\" die dabei durch Übergaben verlorene Zeit. „Team\" ist die gemeinsame Zielzeit der ganzen Mannschaft (für alle sechs gleich). „Stand\" zeigt für jeden, der seine Etappe schon gelaufen ist, laufend seinen Rang unter allen bisher gelaufenen Läufern beider Teams — dieselbe Rangfolge, die am Ende im Endstand steht."};
+      fuss:"Kürzel: „Wechs\" = Übergaben, an denen er beteiligt war. „Verl\" = dabei verlorene Zeit. „Patz\" = gestürzt oder Übergabe verpatzt. „Weit\" = Fortschritt im eigenen Abschnitt. „Etappe\" ist die Zeit für den eigenen Abschnitt. „Team\" ist die gemeinsame Zielzeit der ganzen Mannschaft (für alle sechs gleich). „Stand\" zeigt für jeden, der seine Etappe schon gelaufen ist, laufend seinen Rang unter allen bisher gelaufenen Läufern beider Teams — dieselbe Rangfolge, die am Ende im Endstand steht."};
   }
 
   // Wie schnell einer GERADE laeuft. Antritt traegt die ersten Sekunden, danach uebernimmt
@@ -78197,6 +78264,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(BA().spurt && spurtSaeule.aktiv && !istRoute() && !istHyroxHalle())spurtStationsduellTafelZeichnen();
     // ST-2: STAND NACH JEDEM WECHSEL (Staffel): staffelWechselTafelZeichnen() (62-08).
     if(BA().staffel && staffelWechselAnzeige && rennT<staffelWechselAnzeige.bis)staffelWechselTafelZeichnen();
+    // TAKESHI-ZIELBAND (20.12.): Finisher mit Zielzeit und Abstand, takeshiZielbandZeichnen() (61-04).
+    if(BA().takeshi)takeshiZielbandZeichnen();
     // TT-3: GEISTERFAHRER (Zeitfahren): zeitfahrenGeistZeichnen() (61-06).
     if(BA().startAbstand && bahnFokus!=null)zeitfahrenGeistZeichnen(zfSeiteAn,bahnLabelSchwebeBoxen);
     // AUSGEWAEHLT FUER EINE ANSAGE — und zwar ZULETZT gezeichnet, ueber allen Figuren.
@@ -94275,7 +94344,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(staffelFuehrendeSeite==null){ staffelFuehrendeSeite=vorn.side; return; }
     if(vorn.side!==staffelFuehrendeSeite&&(rennT-bahnFuehrenderSeit)>2){
       staffelFuehrendeSeite=vorn.side; bahnFuehrenderSeit=rennT;
-      feed(vorn.side,vorn.name+" übernimmt die Führung im 4-Team-Rennen.",true,undefined,"fuehrungswechsel");
+      // 20.12. (Vision-Sichtung Staffel): in der ersten angezeigten Sekunde (Anzeige 0:00) ist es die Startaufstellung, keine echte Fuehrung -- keine Verlaufszeile. Nur Anzeige.
+      if(rennT*zeitFaktor()>=1)feed(vorn.side,vorn.name+" übernimmt die Führung im 4-Team-Rennen.",true,undefined,"fuehrungswechsel");
     }
   }
   // Das HUD-Erlebnis (Host-Seite der App) zeigt die Teams der Vierergruppe selbst; dann entfallen die Doppelungen im Bild.
@@ -99827,6 +99897,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           return e;
         })};
       if(kampf)kopf.fuss="Support ist der Teil des Impacts, der aus Helfen kommt: Schaden für einen Mitspieler abgefangen, geheilt, die Linie vor einem Schützling gehalten, einen Gegner für den Mitspieler vorbereitet. Der Helfer zahlt mit Stillstand und Puste: wer deckt oder heilt, schlägt in der Zeit nicht selbst zu.";
+      else if(disc==="staffel"&&typeof w.fuss==="string")kopf.fuss=w.fuss;   // 20.12.: Legende der Kuerzel Wechs/Verl/Patz/Weit unter der Tabelle (nur Anzeige)
       return kopf;
     }catch(e){ return null; }
   }
