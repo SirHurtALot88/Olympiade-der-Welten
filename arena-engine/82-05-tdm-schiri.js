@@ -616,6 +616,7 @@
     const hind=[];
     for(const p of namen)hind.push({x0:p.x-p.halbBreite,x1:p.x+p.halbBreite,y0:p.y-12,y1:p.y+5});
     for(const m of gesichtsMarken)hind.push({x0:m.x-m.r-2,x1:m.x+m.r+2,y0:m.y-m.r-2,y1:m.y+m.r+2});
+    hind.push(tdmUhrZone());   // Uhr oben Mitte: keine Einblendung darunter (PM-Sichtung 20.12.)
     tdmTbLetzteHind=hind;
     tdmTbPlan(floats,geom,hind);
   }

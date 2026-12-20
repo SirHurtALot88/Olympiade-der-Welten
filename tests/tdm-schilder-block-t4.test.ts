@@ -16,10 +16,19 @@ describe("TDM Schilder im Gedraenge (T4-Rest)", () => {
     });
     it(`${name}: Plakette und Faden`, () => {
       expect(text).toContain("ctx.roundRect(l.x-pw,l.y-ph,pw*2,ph*2,3)");
-      expect(text).toContain("if(wahl[0]!==0||wahl[1]>=20)l.faden=true;");
+      expect(text).toContain("if(wahl[0]!==0||wahl[1]>=28)l.faden=true;");
     });
   }
-  it("die Rollenzeile wird mit Zeile 1 vorgemerkt", () => {
-    expect(quelle).toContain('u.heiler?css("--ok"):"#a9b6c6",8.5,1)');
+  it("die Rollenzeile wird mit Zeile 1 vorgemerkt, groessere Schrift in der Raute", () => {
+    expect(quelle).toContain('u.heiler?css("--ok"):"#a9b6c6",kr?10.5:8.5,1)');
+    expect(quelle).toContain("schrift(nameTxt,nameDy,c,kr?12:9.5,0)");
+  });
+  it("die Uhr oben Mitte ist fuer Schilder und Einblender gesperrt", () => {
+    for (const t of [engine]) {
+      expect(t).toContain("function tdmUhrZone()");
+      expect(t).toContain("hind.push(tdmUhrZone());");
+      expect(t).toContain("const hindernisse=[tdmUhrZone()];");
+      expect(t).toContain('typeof tdmUhrZone==="function"');
+    }
   });
 });
