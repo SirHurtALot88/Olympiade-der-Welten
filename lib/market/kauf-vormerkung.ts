@@ -7,15 +7,21 @@
  * Eine Vormerkung ist reine Absicht: nichts wird bezahlt, der Spieler bleibt auf dem Markt (und kann bis dahin von der KI geholt werden).
  * Sobald das Fenster zur Saisonmitte offen ist (`fuehreKaufVormerkungenAus`, gerufen nach dem Spieltagsabschluss, VOR dem KI-Lauf),
  * laeuft der normale Kaufweg zum Preis dieses Zeitpunkts mit den Standard-Konditionen. Geht es nicht, faellt die Vormerkung mit einer Zeile
- * im Verlauf weg. Vormerken geht nur in der ersten Saisonhaelfte: danach kommt in dieser Saison kein Kauffenster mehr.
+ * im Verlauf weg. Vormerken geht in der ersten Saisonhaelfte (naechstes Fenster: Saisonmitte) und, mit dem Stempel `transferWechsel`
+ * (Chris 19.12.), auch in der zweiten (naechstes Fenster: Saisonwechsel, `transfer-wechsel-fenster.ts`). Ohne den Stempel kommt nach
+ * der Haelfte in dieser Saison kein Kauffenster mehr.
  */
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
+import { istWechselFensterOffen, wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
 import { executeLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import type { PersistenceService } from "@/lib/persistence/types";
 
 export type KaufVormerkung = NonNullable<GameState["seasonState"]["kaufVormerkungen"]>[number];
+
+/** Welches Kauffenster fuehrt eine Vormerkung von jetzt an als naechstes aus? `null`: keines mehr in dieser Saison. */
+export type NaechstesKaufFenster = "mitte" | "wechsel";
 
 export type KaufVormerkenAblehnung =
   | "regel_aus"
@@ -44,14 +50,21 @@ export function mittelFensterLiegtVoraus(gameState: GameState): boolean {
   return (gameState.season.currentMatchday ?? 1) <= mitte;
 }
 
+/** Das naechste Fenster, in dem eine jetzt gemachte Kauf-Vormerkung ausgefuehrt wuerde (`null`: keines, oder gerade offen). */
+export function naechstesKaufFenster(gameState: GameState): NaechstesKaufFenster | null {
+  if (mittelFensterLiegtVoraus(gameState) && transferMitteAktiv(gameState)) return "mitte";
+  if (wechselFensterLiegtVoraus(gameState)) return "wechsel";
+  return null;
+}
+
 /** Merkt einen freien Spieler zum Kauf vor. Rein. Im offenen Fenster wird nicht vorgemerkt, sondern direkt gekauft. */
 export function merkeKaufVor(
   gameState: GameState,
   input: { teamId: string; playerId: string; marktwert?: number | null },
 ): KaufVormerkenErgebnis {
-  if (!transferMitteAktiv(gameState)) return { ok: false, grund: "regel_aus" };
+  if (!transferMitteAktiv(gameState) && !wechselFensterLiegtVoraus(gameState)) return { ok: false, grund: "regel_aus" };
   if (isTransferBuyPhaseOpen(gameState)) return { ok: false, grund: "fenster_offen_direkt_kaufen" };
-  if (!mittelFensterLiegtVoraus(gameState)) return { ok: false, grund: "kein_kauffenster_mehr_in_dieser_saison" };
+  if (naechstesKaufFenster(gameState) == null) return { ok: false, grund: "kein_kauffenster_mehr_in_dieser_saison" };
   const spielerBekannt = gameState.players.some((spieler) => spieler.id === input.playerId);
   const vergeben = gameState.rosters.some((roster) => roster.playerId === input.playerId);
   if (!spielerBekannt || vergeben) return { ok: false, grund: "spieler_nicht_frei" };
@@ -100,7 +113,7 @@ export type KaufVormerkungAusfuehrung = {
 };
 
 /**
- * Fuehrt alle Kauf-Vormerkungen aus, sobald das Fenster zur Saisonmitte offen ist. Jede Vormerkung ist danach erledigt: gekauft oder mit
+ * Fuehrt alle Kauf-Vormerkungen aus, sobald das Fenster zur Saisonmitte oder zum Saisonwechsel offen ist. Jede Vormerkung ist danach erledigt: gekauft oder mit
  * einer Zeile im Verlauf entfallen (bis zum naechsten Kauffenster waere sie vom Marktwert und vom Kader her ohnehin veraltet).
  * Vormerkungen aus frueheren Saisons fallen still weg. Ohne offenes Fenster oder ohne Vormerkung passiert nichts.
  */
@@ -108,7 +121,8 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
   const offene = save.gameState.seasonState.kaufVormerkungen ?? [];
-  if (offene.length === 0 || !istMittelFensterOffen(save.gameState)) return [];
+  // Ausgefuehrt wird, sobald ein Kauffenster offen ist: Saisonmitte oder Saisonwechsel (Station nach den Vertraegen, Stempel `transferWechsel`).
+  if (offene.length === 0 || !(istMittelFensterOffen(save.gameState) || istWechselFensterOffen(save.gameState))) return [];
 
   const ergebnisse: KaufVormerkungAusfuehrung[] = [];
   for (const vormerkung of offene) {

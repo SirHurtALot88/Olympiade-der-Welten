@@ -4935,6 +4935,8 @@ export type SeasonState = {
   /** KB1a (19.12., lib/ai/kaeufer-gebot.ts): die Gebote der KI-Teams des letzten Fenster-/Spieltagsabschlusses (nur mit Stempel kaeuferGebot neu). */
   kiGebote?: { seasonId: string; matchdayId: string | null; gebote: KiGebot[]; verloren: number } | null;
   verhandlungRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TRANSFER_WECHSEL (19.12., lib/resolve/transfer-wechsel.ts): Wechselliste der laufenden Saison. */
+  transferWechsel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_TEMPO (18.12., lib/resolve/scout-tempo.ts): Wechselliste der laufenden Saison. */
   scoutTempo?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" | "schnell" }> } | null;
   /** ARENA_START (18.12., lib/resolve/arena-start.ts): Wechselliste der laufenden Saison. */

@@ -103,6 +103,7 @@ import { stempleKaeuferGebot } from "@/lib/resolve/kaeufer-gebot";
 import { stempleGehaltskurve } from "@/lib/resolve/gehaltskurve";
 import { stempleForderungAufschlag } from "@/lib/resolve/forderung-aufschlag";
 import { stempleVerlaengerungLeistung } from "@/lib/resolve/verlaengerung-leistung";
+import { stempleTransferWechsel } from "@/lib/resolve/transfer-wechsel";
 import { stempleKiDraftStory } from "@/lib/resolve/ki-draft-story";
 import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
 import { stempleVorstandGespraechRegel } from "@/lib/resolve/vorstand-gespraech-regel";
@@ -1579,7 +1580,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
-  const baselineResult = ensurePlayerBaselines(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftStory(stempleKiMindestkader(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaStart(stempleSchattenWelt(stempleHandgeldRegel(stempleAufstiegPlayoff(gameStateWithoutBaseline)))))))))))))))))))))))), {
+  const baselineResult = ensurePlayerBaselines(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftStory(stempleKiMindestkader(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaStart(stempleSchattenWelt(stempleHandgeldRegel(stempleAufstiegPlayoff(gameStateWithoutBaseline))))))))))))))))))))))))), {
     sourcePlayers: loadBaselineSourcePlayers(),
     createdAt: row.created_at,
   });

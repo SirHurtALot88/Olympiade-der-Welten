@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
+import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import type { GamePhase, GameState, SeasonTransitionState } from "@/lib/data/olyDataTypes";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
 import { runTransferWindowSession } from "@/lib/ai/ai-transfer-window-session-service";
@@ -715,11 +717,29 @@ export async function advanceSeasonTransitionStep(
       : computed.nextGameState;
   persistGameStateWithMaterializedDerivations(persistence, save.saveId, gameStateVorVerkaeufen);
 
+  /**
+   * FENSTER ZUM SAISONWECHSEL OEFFNET (19.12., Stempel `transferWechsel`, lib/market/transfer-wechsel-fenster.ts): mit dem Schritt
+   * `season_end_management` sind die Vertraege entschieden, die Phase steht jetzt auf `transfer_sell_phase`. Kauf-Vormerkungen aus der
+   * zweiten Saisonhaelfte laufen hier, zum Preis von jetzt (Ablösefreie liegen schon auf dem Markt). Ohne Vormerkung oder ohne Regel ein
+   * No-Op; ein Fehler kippt den bereits geschriebenen Schritt nicht.
+   */
+  let gameStateNachFensterOeffnung = gameStateVorVerkaeufen;
+  if (computed.appliedStep === "season_end_management" && istWechselFensterOffen(gameStateVorVerkaeufen)) {
+    try {
+      const ausfuehrungen = fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
+      if (ausfuehrungen.length > 0) {
+        gameStateNachFensterOeffnung = persistence.getSaveById(save.saveId)?.gameState ?? gameStateVorVerkaeufen;
+      }
+    } catch {
+      // Wie oben: der Schritt steht bereits.
+    }
+  }
+
   const nachVerkaeufen = await runSeasonEndAiSellsIfDue({
     saveId: save.saveId,
     appliedStep: computed.appliedStep,
     seasonId: save.gameState.season.id,
-    gameStateAfterHop: gameStateVorVerkaeufen,
+    gameStateAfterHop: gameStateNachFensterOeffnung,
     transitionAfterHop: computed.transition,
     persistence,
   });
