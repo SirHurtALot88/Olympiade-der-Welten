@@ -11,7 +11,8 @@
  * NICHT betroffen: Verkaufswert VK (Vertragsende, Draft-Vorrecht, Anzeige), Angebote zwischen Teams (Vorgang V1, eigener Preis),
  * Auslands-Angebote und Spielervermittler (eigene Preisregeln).
  */
-import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import { abloesefreiEinstand } from "@/lib/market/vereinslos-kaufpreis";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { marktPreisGleichFuer } from "@/lib/resolve/markt-preis-gleich";
 
@@ -38,7 +39,21 @@ type MitPreis = { saleFactor: number | null; salePrice: number | null; baseMarke
  * Wendet die Regel auf eine Preisaufschlüsselung an; ohne aktive Regel unverändert (dasselbe Objekt). Die Grenze ist der Kaufpreis
  * desselben Spielers (`marktKaufpreisFuer`, der laufende Marktwert), bei eingefrorenem Saison-MW der niedrigere von beiden.
  */
-export function deckeleVerkaufAnMarkt<T extends MitPreis>(gameState: GameState, breakdown: T, player?: Player | null, matchdayId?: string | null): T {
+export function deckeleVerkaufAnMarkt<T extends MitPreis>(gameState: GameState, breakdown: T, player?: Player | null, matchdayId?: string | null, rosterEntry?: RosterEntry | null): T {
+  const ersterDeckel = deckeleAnKaufpreis(gameState, breakdown, player, matchdayId);
+  // VEREINSLOS_ABLOESE (20.12.): ein ablösefrei geholter Spieler bringt am Markt höchstens Einstand (Ablöse 0 plus Handgeld), solange die Saison läuft.
+  const eintrag = rosterEntry ?? (player ? gameState.rosters?.find((r) => r.playerId === player.id) ?? null : null);
+  const einstand = abloesefreiEinstand(gameState, eintrag);
+  if (einstand == null || ersterDeckel.salePrice == null || ersterDeckel.salePrice <= einstand) return ersterDeckel;
+  const mw = ersterDeckel.baseMarketValue ?? 0;
+  return {
+    ...ersterDeckel,
+    salePrice: Number(einstand.toFixed(2)),
+    saleFactor: mw > 0 ? Number((einstand / mw).toFixed(3)) : ersterDeckel.saleFactor,
+  };
+}
+
+function deckeleAnKaufpreis<T extends MitPreis>(gameState: GameState, breakdown: T, player?: Player | null, matchdayId?: string | null): T {
   if (!marktPreisGleichAktivFuer(gameState, matchdayId)) return breakdown;
   const kauf = player ? marktKaufpreisFuer(player) : null;
   const grenze = kauf != null && kauf > 0 && breakdown.baseMarketValue != null ? Math.min(kauf, breakdown.baseMarketValue) : (kauf ?? breakdown.baseMarketValue);

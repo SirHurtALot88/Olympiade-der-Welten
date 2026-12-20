@@ -541,7 +541,7 @@ function buildExpectedSellValue(context: ResolvedPreviewContext, player: Player,
   }
 
   // MARKT_PREIS_GLEICH: die KI plant mit dem Preis, den die Buchung zahlt (Deckel am Kaufpreis desselben Spielers).
-  const saleFactorBreakdown = deckeleVerkaufAnMarkt(context.gameState, buildTransfermarktSaleFactorBreakdown(context.gameState, player, roster), player);
+  const saleFactorBreakdown = deckeleVerkaufAnMarkt(context.gameState, buildTransfermarktSaleFactorBreakdown(context.gameState, player, roster), player, null, roster);
   const grossSalePrice = saleFactorBreakdown.salePrice ?? economy.marketValue ?? null;
   if (grossSalePrice == null) {
     return { grossSalePrice: null, buyoutCost: null, expectedSellValue: null };

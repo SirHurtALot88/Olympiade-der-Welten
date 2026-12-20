@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // GELD_KREISLAUF (Scheibe W1): diese Datei prueft die ALTE Regel (Restgehalt beim Verkauf, Verkaufswert am Vertragsende), also ist der Stempel
 // auf "alt" gepinnt. Die neue Regel prueft `tests/geld-kreislauf-w1.test.ts`.
 process.env.OLY_GELD_KREISLAUF = "alt";
+// Die Kauftests dieser Datei pruefen die Buchung zum Marktwert (alter Preis); die neue Regel steht im eigenen Test unten.
+process.env.OLY_VEREINSLOS_ABLOESE = "alt";
 
 import type { GameState, Player, RosterEntry, Team, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
@@ -424,6 +426,58 @@ describe("transfermarkt local service", () => {
 
     expect(item?.topDisciplineScores.find((entry) => entry.disciplineId === "staffel")?.playerCount).toBe(6);
     expect(item?.topDisciplineScores.find((entry) => entry.disciplineId === "fechten")?.playerCount).toBe(4);
+  });
+
+  it("VEREINSLOS_ABLOESE: Vereinslose kosten keine Ablöse, im Draft weiter den Marktwert, Rückweg alt", async () => {
+    const { executeLocalTransfermarktBuy, listLocalTransfermarktFreeAgents, previewLocalTransfermarktBuy, previewLocalTransfermarktSell } = await import("@/lib/market/transfermarkt-local-service");
+    const vorher = process.env.OLY_VEREINSLOS_ABLOESE;
+    const saveId = "save-singleplayer-dev-vereinslos-abloese";
+    persistenceState.save = { saveId, gameState: { ...persistenceState.save!.gameState, gamePhase: "season_active" } };
+    const kasseVorher = persistenceState.save.gameState.teams.find((t) => t.teamId === "A-A")!.cash;
+    try {
+      process.env.OLY_VEREINSLOS_ABLOESE = "neu";
+      const basis = { saveId, seasonId: "season-1", teamId: "A-A", playerId: "fa-1", promisedRole: "rotation" as const };
+      const frei = previewLocalTransfermarktBuy(basis);
+      expect(frei.purchasePrice).toBe(0);
+      expect(frei.canBuy, frei.blockingReasons.join(",")).toBe(true);
+      expect(frei.blockingReasons).not.toContain("market_value_missing");
+      // Der Marktwert bleibt Referenz (Kader-Eintrag, Anzeige), nur die Ablöse fällt weg.
+      expect(frei.currentValue).toBe(25);
+      expect(frei.cashAfter).toBe(kasseVorher);
+
+      // Markt-Zeile: Kaufpreis 0 (nur Anzeige), Marktwert unverändert.
+      const zeile = listLocalTransfermarktFreeAgents({ saveId, seasonId: "season-1", teamId: "A-A", limit: 50 }).items.find((item) => item.playerId === "fa-1");
+      expect(zeile?.kaufpreis).toBe(0);
+      expect(zeile?.marketValue).toBe(25);
+
+      // Draft-Pick (Festkonditionen): weiter der Marktwert.
+      const draft = previewLocalTransfermarktBuy({ ...basis, draftFestkonditionen: true });
+      expect(draft.purchasePrice).toBe(25);
+      expect(draft.cashAfter).toBe(kasseVorher - 25);
+
+      // Rückweg: wieder der Marktwert.
+      process.env.OLY_VEREINSLOS_ABLOESE = "alt";
+      expect(previewLocalTransfermarktBuy(basis).purchasePrice).toBe(25);
+
+      // Buchung zu 0: Kasse unverändert, Historie mit Ablöse 0, Kadereintrag trägt 0 als gezahlte Ablöse.
+      process.env.OLY_VEREINSLOS_ABLOESE = "neu";
+      const gebucht = executeLocalTransfermarktBuy(basis);
+      expect(gebucht.canBuy, gebucht.blockingReasons.join(",")).toBe(true);
+      const nachher = persistenceState.save!.gameState;
+      expect(nachher.teams.find((t) => t.teamId === "A-A")!.cash).toBe(kasseVorher);
+      expect(nachher.rosters.find((r) => r.playerId === "fa-1")?.purchasePrice).toBe(0);
+      expect(nachher.transferHistory.find((h) => h.playerId === "fa-1" && h.transferType === "buy")?.fee).toBe(0);
+
+      // Arbitrage zu: ablösefrei geholt und sofort an den Markt verkauft bringt höchstens den Einstand (Ablöse 0 plus Handgeld), nie den Marktwert.
+      const eintrag = nachher.rosters.find((r) => r.playerId === "fa-1")!;
+      const verkauf = previewLocalTransfermarktSell({ saveId, seasonId: "season-1", teamId: "A-A", activePlayerId: eintrag.id });
+      expect(verkauf.salePrice).not.toBeNull();
+      expect(verkauf.salePrice ?? 0).toBeLessThanOrEqual(eintrag.handgeld?.betrag ?? 0);
+      expect(verkauf.salePrice ?? 0).toBeLessThan(25);
+    } finally {
+      if (vorher === undefined) delete process.env.OLY_VEREINSLOS_ABLOESE;
+      else process.env.OLY_VEREINSLOS_ABLOESE = vorher;
+    }
   });
 
   it("updates local roster, cash, salary total, market value and transfer history after a buy", async () => {
