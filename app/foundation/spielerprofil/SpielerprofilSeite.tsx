@@ -34,6 +34,8 @@ export type SpielerprofilSeiteProps = {
   /** Blättern zu einem anderen Spieler (Kollegen im Kader). */
   onNavigatePlayer?: (playerId: string) => void;
   onOpenTeam?: (teamId: string) => void;
+  /** Öffnet einen Reiter der Team-Seite (Depth Chart in „Rolle im Kader“); fehlt er, fehlt der Knopf. */
+  onOpenTeamTab?: (teamId: string, tab: "depth") => void;
   training: TrainingSteuerung;
   aktionen: VertragsAktionen;
   ownerId?: string | null;
@@ -55,6 +57,7 @@ export default function SpielerprofilSeite({
   onClose,
   onNavigatePlayer,
   onOpenTeam,
+  onOpenTeamTab,
   training,
   aktionen,
   ownerId,
@@ -208,6 +211,7 @@ export default function SpielerprofilSeite({
           modell={modell}
           skala={skala}
           onTab={onTabChange}
+          onDepthChart={onOpenTeamTab && data.teamId ? () => onOpenTeamTab(data.teamId!, "depth") : undefined}
           onOpenDisziplin={(id) => {
             onStartDisziplin?.(id);
             onTabChange("disciplines");

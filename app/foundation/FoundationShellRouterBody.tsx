@@ -2164,6 +2164,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   syncFoundationViewInUrl("homeV2");
                 }}
                 onOpenTeam={(teamId) => openTeamProfileById(teamId)}
+                onOpenTeamTab={(teamId, tab) => {
+                  foundationTeamsViewHostProps.onSelectTeam?.(teamId);
+                  foundationTeamsViewHostProps.setSelectedTeamDetailTab?.(tab);
+                  setFoundationView("teams", setActiveView);
+                }}
                 ownerId={effectiveActiveOwnerId}
                 startDisziplin={profilStartDisziplin}
                 onStartDisziplin={setProfilStartDisziplin}
