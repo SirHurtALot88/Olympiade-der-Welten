@@ -13,6 +13,7 @@ import { WERTUNGS_MODUS_MARKE, type WertungsModus } from "@/lib/resolve/wertungs
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { DiszIcon, deZahl, kuerzelVon, type SpKontext } from "./spielplan-teile";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 type Key = "orig" | "reihenfolge" | "name" | "achse" | "format" | "wertung" | "t1" | "p1" | "t2" | "p2" | "m1" | "m2" | "rang" | "punkte" | "medaille";
 
@@ -61,8 +62,8 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
       p1: { wert: (z) => termin(z, 0)?.spieler ?? null, standard: "ab" },
       t2: { wert: (z) => termin(z, 1)?.nr ?? null, standard: "auf" },
       p2: { wert: (z) => termin(z, 1)?.spieler ?? null, standard: "ab" },
-      m1: { wert: (z) => z.termine.map((t) => t.mutatoren[0]).filter(Boolean).join(" ") || null, standard: "auf" },
-      m2: { wert: (z) => z.termine.map((t) => t.mutatoren[1]).filter(Boolean).join(" ") || null, standard: "auf" },
+      m1: { wert: (z) => z.termine.map((t) => t.mutatoren[0]).filter(Boolean).map(traitAnzeige).join(" ") || null, standard: "auf" },
+      m2: { wert: (z) => z.termine.map((t) => t.mutatoren[1]).filter(Boolean).map(traitAnzeige).join(" ") || null, standard: "auf" },
       rang: { wert: (z) => z.rang, standard: "auf" },
       punkte: { wert: (z) => z.punkte, standard: "ab" },
       medaille: { wert: (z) => z.medaille, standard: "auf" },
@@ -104,11 +105,11 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
     if (labels.every((x) => !x.l)) return <span className="zu">keiner</span>;
     return (
       <span className="mut" data-bc-tip={labels
-          .map((x, i) => `${i + 1}. Durchgang: ${x.l || "keiner"}${x.h != null ? ` · ${x.h} Treffer${x.sp.length ? ` (getroffen: ${x.sp.join(", ")})` : ""}` : " · Treffer stehen nach dem Ergebnis fest"}`)
+          .map((x, i) => `${i + 1}. Durchgang: ${x.l ? traitAnzeige(x.l) : "keiner"}${x.h != null ? ` · ${x.h} Treffer${x.sp.length ? ` (getroffen: ${x.sp.join(", ")})` : ""}` : " · Treffer stehen nach dem Ergebnis fest"}`)
           .join(" · ")}>
         {labels.map((x, i) => (
           <span key={i}>
-            <em>{i + 1}.</em> {x.l || "–"}
+            <em>{i + 1}.</em> {x.l ? traitAnzeige(x.l) : "–"}
             {x.h != null && x.l ? <small className="bc-t"> {x.h}×</small> : null}
           </span>
         ))}

@@ -32,6 +32,7 @@ import {
 import { resolveMwVkAnzeige } from "@/lib/foundation/teams-portrait-sell-value";
 import { getTransfermarktBracket } from "@/lib/market/transfermarkt-fit";
 import { resolvePlayerPotentialRecordFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 export type FoundationPlayerScopeRow = {
   player: Player;
@@ -534,7 +535,7 @@ export function useFoundationCrossTabPlayerDirectory(input: {
         appearances: (row) => row.appearances ?? Number.NEGATIVE_INFINITY,
         bestDiscipline: (row) => row.bestDiscipline ?? "",
         careerLeague: (row) => row.careerLeagueStats?.totalPps ?? Number.NEGATIVE_INFINITY,
-        traits: (row) => `${row.player.traitsPositive.join(", ")} ${row.player.traitsNegative.join(", ")}`.trim(),
+        traits: (row) => `${row.player.traitsPositive.map(traitAnzeige).join(", ")} ${row.player.traitsNegative.map(traitAnzeige).join(", ")}`.trim(),
         pow: (row) => row.player.coreStats.pow ?? Number.NEGATIVE_INFINITY,
         spe: (row) => row.player.coreStats.spe ?? Number.NEGATIVE_INFINITY,
         men: (row) => row.player.coreStats.men ?? Number.NEGATIVE_INFINITY,
@@ -577,7 +578,7 @@ export function useFoundationCrossTabPlayerDirectory(input: {
       appearances: (row) => row.appearances ?? Number.NEGATIVE_INFINITY,
       bestDiscipline: (row) => row.bestDiscipline ?? "",
       careerLeague: (row) => row.careerLeagueStats?.totalPps ?? Number.NEGATIVE_INFINITY,
-      traits: (row) => `${row.player.traitsPositive.join(", ")} ${row.player.traitsNegative.join(", ")}`.trim(),
+      traits: (row) => `${row.player.traitsPositive.map(traitAnzeige).join(", ")} ${row.player.traitsNegative.map(traitAnzeige).join(", ")}`.trim(),
       pow: (row) => row.player.coreStats.pow ?? Number.NEGATIVE_INFINITY,
       spe: (row) => row.player.coreStats.spe ?? Number.NEGATIVE_INFINITY,
       men: (row) => row.player.coreStats.men ?? Number.NEGATIVE_INFINITY,

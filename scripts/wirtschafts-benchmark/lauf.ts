@@ -2,7 +2,7 @@
  * WIRTSCHAFTS-BENCHMARK (Chris, 20.12.): die ganze Welt (40 unsere Teams + 160 Auslandsklubs) über viele Saisons, ohne Arena, ohne API.
  *
  *   npx tsx scripts/wirtschafts-benchmark/lauf.ts [--saisons 30] [--seeds 1] [--preis abloese|konzept] [--handgeld heute|staffel]
- *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--schatten-bremse alt|neu] [--pool-abfindung 0.5] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-einsatz] [--ohne-wiedergeburt] [--start abbild|liste] [--entwicklung neu6|neu7] [--wb-start 0.55,0.17] [--wb-pot-zug 0.1] [--wb-pot-streu 15] [--ohne-sponsor-konzept] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--ausblick 1] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
+ *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--schatten-bremse alt|neu] [--pool-abfindung 0.5] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-einsatz] [--ohne-wiedergeburt] [--start abbild|liste] [--entwicklung neu6|neu7] [--wb-start 0.55,0.17] [--wb-pot-zug 0.1] [--wb-pot-streu 15] [--ohne-sponsor-konzept] [--entw 2,23,0.8] [--start-kader 14] [--kader-plus 0.5] [--lohnindex 0.6] [--pool-band 150,300] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--ausblick 1] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
  *
  * Schreibt `bericht.md`, `kennzahlen.json` und `ligen-saisons.csv` nach `--out` (Standard `outputs/wirtschafts-benchmark`, nicht im Repo).
  * 30 Saisons mit einer Saat dauern etwa eine halbe Minute. Regel zum Aktuellhalten: `docs/regeln/wirtschafts-benchmark.md`.
@@ -45,6 +45,11 @@ const extra: Partial<Parameter> = {
   sponsor: hat("--ohne-sponsor-konzept") ? null : STANDARD.sponsor,
   weltfaktor: arg("--weltfaktor") ?? STANDARD.weltfaktor,
   ausblick: Number(arg("--ausblick") ?? STANDARD.ausblick),
+  kaderVerschiebung: Number(arg("--kader-plus") ?? STANDARD.kaderVerschiebung),
+  startKader: arg("--start-kader") ? Number(arg("--start-kader")) : STANDARD.startKader,
+  lohnIndexStart: arg("--lohnindex") ? Number(arg("--lohnindex")) : STANDARD.lohnIndexStart,
+  poolBand: arg("--pool-band") ? (arg("--pool-band")!.split(",").map(Number) as [number, number]) : STANDARD.poolBand,
+  entw: arg("--entw") ? (([plaetze, maxAlter, lust]) => ({ plaetze: plaetze!, maxAlter: maxAlter ?? 23, lust: lust ?? 0.8, minLuecke: 8, budgetAnteil: 1, apron: "zaehlt" as const, einsatz: "bank" as const }))(arg("--entw")!.split(",").map(Number)) : STANDARD.entw,
   angriff: arg("--angriff") ? (([ab, anteil, schwelle, sonst]) => ({ ab: ab!, anteil: anteil!, schwelle: schwelle!, sonst: sonst ?? 0 }))(arg("--angriff")!.split(",").map(Number)) : STANDARD.angriff,
 };
 

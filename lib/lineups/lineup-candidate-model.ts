@@ -25,6 +25,7 @@ import {
   type MatchdaySlotRoleDefinition,
 } from "@/lib/lineups/matchday-slot-roles";
 import { getTransfermarktTierFromPoints } from "@/lib/market/transfermarkt-sheet-stats";
+import { ATTRIBUT_KUERZEL } from "@/lib/ui/attribut-kuerzel";
 
 // ---------------------------------------------------------------------------
 // Typen
@@ -185,21 +186,10 @@ export type TeamdeckCandidateGroup = {
 
 // heightIsEstimate ist Metadaten (echt/geschaetzt-Flag, s. olyDataTypes.ts), kein
 // anzeigbares Attribut wie die anderen 13 Schluessel — bewusst ausgeschlossen.
-export const attributeShortLabels: Record<Exclude<keyof PlayerAttributeSheetStats, "heightIsEstimate">, string> = {
-  power: "POW",
-  health: "HEA",
-  stamina: "STA",
-  intelligence: "INT",
-  awareness: "AWA",
-  determination: "DET",
-  speed: "SPD",
-  dexterity: "DEX",
-  charisma: "CHA",
-  will: "WIL",
-  spirit: "SPI",
-  torment: "TOR",
-  height: "HGT",
-};
+export const attributeShortLabels: Record<Exclude<keyof PlayerAttributeSheetStats, "heightIsEstimate">, string> = ATTRIBUT_KUERZEL as Record<
+  Exclude<keyof PlayerAttributeSheetStats, "heightIsEstimate">,
+  string
+>;
 
 const FATIGUE_UI_MEDIUM = 40;
 

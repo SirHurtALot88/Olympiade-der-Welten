@@ -284,32 +284,32 @@ const FACILITY_POWER_DEFINITIONS: Record<
     { threshold: 4, label: "Peak Cycle", description: "Trainingszentrum: harte Vorbereitung für den wichtigen Spieltag.", category: "flex", effectType: "self_boost", targetMode: "self", targetLimit: 0, modifier: 6 },
   ],
   recovery_center: [
-    { threshold: 2, label: "Fresh Legs", description: "Recovery Center: stabilisiert den Spieltag trotz Belastung.", category: "flex", effectType: "support_boost", targetMode: "self", targetLimit: 0, modifier: 3 },
-    { threshold: 4, label: "Second Wind", description: "Recovery Center: gibt Reserven für eine späte Leistungswelle.", category: "flex", effectType: "support_boost", targetMode: "self", targetLimit: 0, modifier: 5 },
+    { threshold: 2, label: "Fresh Legs", description: "Reha-Zentrum: stabilisiert den Spieltag trotz Belastung.", category: "flex", effectType: "support_boost", targetMode: "self", targetLimit: 0, modifier: 3 },
+    { threshold: 4, label: "Second Wind", description: "Reha-Zentrum: gibt Reserven für eine späte Leistungswelle.", category: "flex", effectType: "support_boost", targetMode: "self", targetLimit: 0, modifier: 5 },
   ],
   scouting_office: [
-    { threshold: 2, label: "Scouted Angle", description: "Scouting Office: ein kleiner Vorteil aus besserer Vorbereitung.", category: "flex", effectType: "field_debuff", targetMode: "rank_band", targetLimit: 2, modifier: 4 },
-    { threshold: 4, label: "Exploit Matchup", description: "Scouting Office: klares Ausnutzen einer erkannten Lücke.", category: "flex", effectType: "field_debuff", targetMode: "rank_band", targetLimit: 3, modifier: 6 },
+    { threshold: 2, label: "Scouted Angle", description: "Scouting-Büro: ein kleiner Vorteil aus besserer Vorbereitung.", category: "flex", effectType: "field_debuff", targetMode: "rank_band", targetLimit: 2, modifier: 4 },
+    { threshold: 4, label: "Exploit Matchup", description: "Scouting-Büro: klares Ausnutzen einer erkannten Lücke.", category: "flex", effectType: "field_debuff", targetMode: "rank_band", targetLimit: 3, modifier: 6 },
   ],
   analytics_room: [
-    { threshold: 2, label: "Forecast Edge", description: "Analytics Room: bessere Prognosen werden in Punkte übersetzt.", category: "mental", effectType: "self_boost", targetMode: "self", targetLimit: 0, modifier: 4 },
-    { threshold: 4, label: "Perfect Read", description: "Analytics Room: der Matchplan sitzt genau im richtigen Fenster.", category: "mental", effectType: "field_debuff", targetMode: "rank_band", targetLimit: 3, modifier: 6 },
+    { threshold: 2, label: "Forecast Edge", description: "Lagezentrum: bessere Prognosen werden in Punkte übersetzt.", category: "mental", effectType: "self_boost", targetMode: "self", targetLimit: 0, modifier: 4 },
+    { threshold: 4, label: "Perfect Read", description: "Lagezentrum: der Matchplan sitzt genau im richtigen Fenster.", category: "mental", effectType: "field_debuff", targetMode: "rank_band", targetLimit: 3, modifier: 6 },
   ],
   fan_shop: [
-    { threshold: 2, label: "Merch Momentum", description: "Fan Shop: Popularitaet erzeugt einen kleinen Social-Schub.", category: "social", effectType: "support_boost", targetMode: "self", targetLimit: 0, modifier: 3 },
-    { threshold: 4, label: "Fan Wave", description: "Fan Shop: die Fanbasis traegt einen Spieltag sichtbar mit.", category: "social", effectType: "support_boost", targetMode: "self", targetLimit: 0, modifier: 5 },
+    { threshold: 2, label: "Merch Momentum", description: "Fanshop: Popularitaet erzeugt einen kleinen Social-Schub.", category: "social", effectType: "support_boost", targetMode: "self", targetLimit: 0, modifier: 3 },
+    { threshold: 4, label: "Fan Wave", description: "Fanshop: die Fanbasis traegt einen Spieltag sichtbar mit.", category: "social", effectType: "support_boost", targetMode: "self", targetLimit: 0, modifier: 5 },
   ],
   arena_upgrade: [
-    { threshold: 2, label: "Arena Noise", description: "Arena Upgrade: die Kulisse drueckt das Team nach vorne.", category: "social", effectType: "support_boost", targetMode: "self", targetLimit: 0, modifier: 4 },
-    { threshold: 4, label: "Home Roar", description: "Arena Upgrade: grosser Arena-Moment für den Spieltag.", category: "social", effectType: "support_boost", targetMode: "self", targetLimit: 0, modifier: 6 },
+    { threshold: 2, label: "Arena Noise", description: "Arena-Ausbau: die Kulisse drueckt das Team nach vorne.", category: "social", effectType: "support_boost", targetMode: "self", targetLimit: 0, modifier: 4 },
+    { threshold: 4, label: "Home Roar", description: "Arena-Ausbau: grosser Arena-Moment für den Spieltag.", category: "social", effectType: "support_boost", targetMode: "self", targetLimit: 0, modifier: 6 },
   ],
   academy: [
-    { threshold: 2, label: "Academy Pattern", description: "Academy: strukturierter Nachwuchs- und Technikvorteil.", category: "mental", effectType: "self_boost", targetMode: "self", targetLimit: 0, modifier: 3 },
-    { threshold: 4, label: "Academy Call-Up", description: "Academy: die Entwicklungsschiene zahlt direkt ein.", category: "flex", effectType: "support_boost", targetMode: "self", targetLimit: 0, modifier: 5 },
+    { threshold: 2, label: "Academy Pattern", description: "Akademie: strukturierter Nachwuchs- und Technikvorteil.", category: "mental", effectType: "self_boost", targetMode: "self", targetLimit: 0, modifier: 3 },
+    { threshold: 4, label: "Academy Call-Up", description: "Akademie: die Entwicklungsschiene zahlt direkt ein.", category: "flex", effectType: "support_boost", targetMode: "self", targetLimit: 0, modifier: 5 },
   ],
   specialist_wing: [
-    { threshold: 2, label: "Specialist Package", description: "Specialist Wing: ein fokussierter Spezialisten-Impuls.", category: "flex", effectType: "self_boost", targetMode: "self", targetLimit: 0, modifier: 4 },
-    { threshold: 4, label: "Specialist Breakthrough", description: "Specialist Wing: der Spezialbereich liefert einen starken Matchday-Call.", category: "flex", effectType: "self_boost", targetMode: "self", targetLimit: 0, modifier: 6 },
+    { threshold: 2, label: "Specialist Package", description: "Spezialtrakt: ein fokussierter Spezialisten-Impuls.", category: "flex", effectType: "self_boost", targetMode: "self", targetLimit: 0, modifier: 4 },
+    { threshold: 4, label: "Specialist Breakthrough", description: "Spezialtrakt: der Spezialbereich liefert einen starken Matchday-Call.", category: "flex", effectType: "self_boost", targetMode: "self", targetLimit: 0, modifier: 6 },
   ],
 };
 

@@ -367,7 +367,7 @@ export function getLegacyMutatorSourceSummary(): LegacyModifierSourceSummary {
     selectionStatus: "ready",
     effectStatus: "ready",
     sourceLabel:
-      "Matchday-Mutatoren: 2 Traits werden einmal pro Spieltag und Disziplin-Seite für alle Teams ausgewürfelt; +6 Score pro passendem Trait je eingesetztem Spieler und +0,3 Player-PPs pro betroffenem Spieler. " +
+      "Matchday-Mutatoren: 2 Wesenszüge werden einmal pro Spieltag und Disziplin-Seite für alle Teams ausgewürfelt; +6 Score pro passendem Wesenszug je eingesetztem Spieler und +0,3 Player-PPs pro betroffenem Spieler. " +
       "Im Battle-Modus gibt ein Treffer weder Score noch PP, sondern +3,5 Form (Attributbonus im Spiel selbst).",
     warnings: [],
   };

@@ -232,7 +232,7 @@ export default function ScoutAuftragFormular({ gameState, teamId, modell, entwur
             <p>Gezählt nur nach dem, was jeder sieht: <b>Achse, Klasse, Rasse, Marktwert, Gehalt</b>. Ob einer eine Disziplin oder ein Attribut wirklich hat, findet der Scout erst beim Sichten heraus.</p>
           </div>
           <div className="sau-zwei">
-            <div className="sau-vor"><span className="sau-gk">Tempo</span><strong className="bc-t">{tempo} <small>je Spieltag</small></strong><p>{modell.trupp.aktiv ? `${tempo / modell.trupp.sichtungenJeScout} von ${modell.trupp.frei + (aendereId ? (modell.karten.find((k) => k.id === aendereId)?.scouts ?? 0) : 0)} freien Scouts` : `Office ${modell.buero > 0 ? `Stufe ${modell.buero}` : "nicht gebaut"}`}</p></div>
+            <div className="sau-vor"><span className="sau-gk">Tempo</span><strong className="bc-t">{tempo} <small>je Spieltag</small></strong><p>{modell.trupp.aktiv ? `${tempo / modell.trupp.sichtungenJeScout} von ${modell.trupp.frei + (aendereId ? (modell.karten.find((k) => k.id === aendereId)?.scouts ?? 0) : 0)} freien Scouts` : `Büro ${modell.buero > 0 ? `Stufe ${modell.buero}` : "nicht gebaut"}`}</p></div>
             <div className="sau-vor" data-testid="sau-dauer-vorschau">
               <span className="sau-gk">Nach {SCOUT_VORSCHAU_SPIELTAGE} Spieltagen</span>
               <strong className="bc-t">{dauer.nachFuenf} <small>gesichtet</small></strong>
@@ -242,11 +242,11 @@ export default function ScoutAuftragFormular({ gameState, teamId, modell, entwur
           <div className="sau-vor" data-testid="sau-kosten">
             <span className="sau-gk">Kosten</span>
             <strong className="bc-t">{modell.trupp.aktiv ? "im Trupp" : gratis ? "gratis" : `${modell.gebuehrJeSpieltag.toLocaleString("de-DE", { minimumFractionDigits: 2 })} C`} {gratis || modell.trupp.aktiv ? null : <small>je Spieltag</small>}</strong>
-            <p>{modell.trupp.aktiv ? `Kein Preis je Auftrag. Dein Trupp hat ${modell.trupp.groesse} Scouts: bis ${modell.trupp.gratisBis} gratis${modell.trupp.gebuehrJeSpieltag > 0 ? `, darüber ${modell.trupp.gebuehrJeScout.toLocaleString("de-DE", { minimumFractionDigits: 2 })} C je Scout und Spieltag (jetzt ${modell.trupp.gebuehrJeSpieltag.toLocaleString("de-DE", { minimumFractionDigits: 2 })} C)` : ""}.` : gratis ? "Der erste laufende Auftrag ist immer gratis, auch ohne Scouting Office." : `Etwa ${modell.gebuehrJeSaison.toLocaleString("de-DE", { minimumFractionDigits: 1 })} C je Saison. Je höher das Office, desto günstiger. Reicht die Kasse nicht, ruht der Auftrag an dem Spieltag.`}</p>
+            <p>{modell.trupp.aktiv ? `Kein Preis je Auftrag. Dein Trupp hat ${modell.trupp.groesse} Scouts: bis ${modell.trupp.gratisBis} gratis${modell.trupp.gebuehrJeSpieltag > 0 ? `, darüber ${modell.trupp.gebuehrJeScout.toLocaleString("de-DE", { minimumFractionDigits: 2 })} C je Scout und Spieltag (jetzt ${modell.trupp.gebuehrJeSpieltag.toLocaleString("de-DE", { minimumFractionDigits: 2 })} C)` : ""}.` : gratis ? "Der erste laufende Auftrag ist immer gratis, auch ohne Scouting-Büro." : `Etwa ${modell.gebuehrJeSaison.toLocaleString("de-DE", { minimumFractionDigits: 1 })} C je Saison. Je höher das Büro, desto günstiger. Reicht die Kasse nicht, ruht der Auftrag an dem Spieltag.`}</p>
           </div>
           {ersetzt ? <div className="sau-hinw" data-testid="sau-ersetzt">Alle Plätze sind belegt. Der neue Auftrag <b>ersetzt „{auftragTitel(gameState, ersetzt)}“</b> {ersetzt.quelle === "chefscout" ? "vom Chefscout" : "der KI"}. Dessen Funde verschwinden, das Wissen bleibt.</div> : null}
           {aendereId ? <div className="sau-hinw">Beim Ändern fangen Sichtungen und Funde dieses Auftrags neu an. „Passt nicht“ bleibt gemerkt.</div> : null}
-          {keinPlatz ? <div className="sau-hinw warn" data-testid="sau-kein-platz">Alle Plätze sind mit deinen eigenen Aufträgen belegt. Beende einen Auftrag oder baue das Scouting Office aus.</div> : null}
+          {keinPlatz ? <div className="sau-hinw warn" data-testid="sau-kein-platz">Alle Plätze sind mit deinen eigenen Aufträgen belegt. Beende einen Auftrag oder baue das Scouting-Büro aus.</div> : null}
           {meldung ? <div className="sau-hinw warn">{meldung}</div> : null}
           <div className="sau-knoepfe zwei">
             <button type="button" className="scm-kn gold" disabled={keinPlatz} onClick={onStart} data-testid="sau-start">{aendereId ? "Änderung speichern" : "Auftrag starten"}</button>

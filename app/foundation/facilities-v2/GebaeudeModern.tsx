@@ -190,7 +190,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
             {training ? (
               <span className="geb-stufenchips">
                 <span className="geb-tag" title="Scouting-Genauigkeit">Scouting Stufe {training.scouting.level}</span>
-                <span className="geb-tag" title="Analytics-Stufe">Analytics Stufe {training.analytics.level}</span>
+                <span className="geb-tag" title="Lagezentrum-Stufe">Lagezentrum-Stufe {training.analytics.level}</span>
               </span>
             ) : null}
             {managementLockedReason ? <span className="geb-hinweis"> · {managementLockedReason}</span> : null}
