@@ -5,10 +5,9 @@ import { DEPTH_PLAETZE, ligaFeldJeKader } from "@/lib/foundation/team-seite-mode
 /**
  * Zwei OVR-Zahlen je Spieler (Chris, 20.12.): der normale OVR ist ABSOLUT (alle Spieler im Spiel, `ovrNormalized`: schwächster
  * Spieler = 0, bester = 100, Wurzelkurve), der OVR „in der Liga“ (im Spiel mit Sternchen, zum Beispiel 50 / 62*) rechnet dieselbe
- * Formel, nimmt aber nur die Stammspieler der Liga als Maßstab (beste sechs je Kader, dasselbe Feld wie die Skala „Liga“):
- * schwächster Stammspieler der Liga = 0, bester = 100. Wer darunter liegt, steht bei 0.
- * Warum nicht alle Spieler der Liga: die Ligen sind gleich breit besetzt (beide haben Topspieler und Ersatzbank), damit wäre die
- * Liga-Zahl fast gleich der absoluten (gemessen 20.12.: höchstens 1,5 Punkte Unterschied).
+ * Formel, aber nur gegen die eigene Liga gemessen: 100 = bester Stammspieler (beste sechs je Kader, wie die Skala „Liga“), 0 = schwächster
+ * Spieler des Kader-Kerns (beste acht je Kader). Nur die Reserve darunter steht bei 0 (PM-Entscheid 20.12.). Gemessen: nur die besten sechs als
+ * Fuß war zu hart (viele 0*), alle Ligaspieler als Fuß fast gleich der absoluten Zahl (höchstens 1,5 Punkte Unterschied).
  * Reine Anzeige: nichts davon wird gespeichert oder gewertet.
  */
 export type OvrSicht = {
@@ -22,6 +21,9 @@ export type OvrSicht = {
 };
 
 type Zeile = { ovrNormalized: number | null; rawOvrScore?: number | null };
+
+/** Kader-Kern der Liga für den Fuß der Liga-Skala: so viele Spieler je Kader zählen (Mittelweg zwischen Stammspielern (6) und ganzem Kader (10 bis 16)). */
+const LIGA_KERN = 8;
 
 const endlich = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 
@@ -53,10 +55,12 @@ export function baueOvrSicht(
     liste.push(w);
     jeKader.set(e.teamId, liste);
   }
-  // Maßstab: die besten sechs je Kader der Liga.
-  const werte = [...jeKader.values()].flatMap((l) => l.sort((a, b) => b - a).slice(0, DEPTH_PLAETZE));
-  const min = Math.min(...werte);
-  const max = Math.max(...werte);
+  // Maßstab: 100 = bester Stammspieler der Liga (beste sechs je Kader), 0 = schwächster Spieler des Kader-Kerns (beste acht je Kader).
+  const sortiert = [...jeKader.values()].map((l) => l.sort((a, b) => b - a));
+  const kern = sortiert.flatMap((l) => l.slice(0, LIGA_KERN));
+  const werte = kern;
+  const min = Math.min(...kern);
+  const max = Math.max(...sortiert.flatMap((l) => l.slice(0, DEPTH_PLAETZE)));
   if (werte.length < 2 || !(max > min)) {
     return { absFeld, liga: new Map(), ligaFeld: [], ligaName };
   }
