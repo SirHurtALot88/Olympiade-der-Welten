@@ -166,12 +166,20 @@ export function lieblingFuerSaison(gameState: GameState, teamId: string): Liebli
   if (gespeichert && typeof gespeichert.targetValue === "string") {
     const spieler = (gameState.players ?? []).find((p) => p.id === gespeichert.targetValue);
     const m = /PP\s+([\d.,]+)/.exec(gespeichert.detail ?? "");
-    const pp = m ? Number(m[1]!.replace(",", ".")) : 0;
+    let pp = m ? Number(m[1]!.replace(",", ".")) : 0;
+    if (!Number.isFinite(pp)) pp = 0;
+    const quelle: LieblingErgebnis["quelle"] = /Vorsaison/.test(gespeichert.detail ?? "") ? "vorsaison" : /teuerster Spieler/.test(gespeichert.detail ?? "") ? "marktwert" : "aktuell";
+    // Die Wahl bleibt fest, die PP nicht: der gespeicherte Text trug die PP vom Zeitpunkt der Wahl (bei „marktwert“ also 0,0). Gezeigt wird der
+    // heutige Stand dieser Saison, derselbe wie in der Spielerakte. Bei „vorsaison“ zählt die PP der Vorsaison, die bleibt stehen.
+    if (quelle !== "vorsaison") {
+      const live = aktuellePp(gameState).get(gespeichert.targetValue);
+      if (live != null && Number.isFinite(live)) pp = Math.round(live * 100) / 100;
+    }
     return {
       playerId: gespeichert.targetValue,
       playerName: spieler?.name ?? gespeichert.targetValue,
-      pp: Number.isFinite(pp) ? pp : 0,
-      quelle: /Vorsaison/.test(gespeichert.detail ?? "") ? "vorsaison" : /teuerster Spieler/.test(gespeichert.detail ?? "") ? "marktwert" : "aktuell",
+      pp,
+      quelle,
     };
   }
   return ermittleLieblingsspieler(gameState, teamId);
@@ -216,7 +224,7 @@ export function baueLieblingsspielerZiel(gameState: GameState, teamId: string): 
     objectiveId: LIEBLING_ZIEL_ID,
     category: "player",
     label: `Lieblingsspieler ${liebling.playerName} halten`,
-    detail: `Der Vorstand hängt an ${liebling.playerName} (${liebling.quelle === "vorsaison" ? "bester Spieler der Vorsaison" : liebling.quelle === "marktwert" ? "teuerster Spieler im Kader, solange es noch keine PP gibt" : "bester Spieler dieser Saison"}, PP ${liebling.pp.toFixed(1).replace(".", ",")}). Verkauf: ${String(LIEBLING_VERKAUF_VERTRAUEN).replace(".", ",")} Vertrauen, Verlängerung: +${String(LIEBLING_VERLAENGERUNG_VERTRAUEN).replace(".", ",")}. Kein Geldabzug.`,
+    detail: `Der Vorstand hängt an ${liebling.playerName} (${liebling.quelle === "vorsaison" ? "bester Spieler der Vorsaison" : liebling.quelle === "marktwert" ? "teuerster Spieler im Kader zum Saisonstart" : "bester Spieler dieser Saison"}, PP ${liebling.pp.toFixed(1).replace(".", ",")}). Verkauf: ${String(LIEBLING_VERKAUF_VERTRAUEN).replace(".", ",")} Vertrauen, Verlängerung: +${String(LIEBLING_VERLAENGERUNG_VERTRAUEN).replace(".", ",")}. Kein Geldabzug.`,
     actionHint: freigegeben ? "Der Vorstand hat den Verkauf freigegeben." : "Verkaufen kostet Vertrauen, verlängern bringt welches.",
     // Die Spieler-Id steht im Ziel: so bleibt die Wahl fuer die Saison fest, ohne eigenen Speicher.
     targetValue: liebling.playerId,
