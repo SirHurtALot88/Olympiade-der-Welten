@@ -141,6 +141,12 @@ export type ModellParameter = {
   marktRunden: number;
   /** Anteil des erwarteten Erlöses der eigenen gelisteten Spieler, der schon im selben Fenster als Kaufbudget zählt (Tausch: erst abgeben, dann holen). 0 = aus. Nur `8c`. */
   tauschBudget: number;
+  /** 19.12. (Chris): Stärke des Bracket-Faktors im Preis des Auslands (1 = W1-Formel mit vollem Bracket, 0 = ohne Bracket, Preis wie zwischen Teams). */
+  auslandBracket: number;
+  /** 19.12. (Chris): Handgeld beim Kauf eines Vereinslosen als Anteil am Jahresgehalt (0 = Klassen-Handgeld wie bisher, sonst z. B. 0,5 bis 1,0 für alle). */
+  poolHandgeld: number;
+  /** 19.12.: Sog der Auslands-Klubs auf den freien Pool (echter Code am Abbild: MW ab 40 535 → 76 im 1. Saisonwechsel, danach −10 bis −35 %). 0 = aus (Pool bleibt voll, wie bisher im Modell), 1 = wie am Abbild. */
+  poolAbfluss: number;
   /** Stärke des Kader-Bedarfs im Nutzen N: Spieler, die in die besten 6 rücken oder eine Lücke füllen, zählen mehr (0 = Nutzen wie Version 2). Nur `8c`. */
   bedarfStaerke: number;
 };
@@ -206,6 +212,9 @@ export const STANDARD: ModellParameter = {
   bracketStaerke: 1,
   listeBasis: 0.95,
   listeUnterMin: 2,
+  auslandBracket: 1,
+  poolHandgeld: 0,
+  poolAbfluss: 0,
 };
 
 /** Spieltage je Saison und Fenster der Saisonmitte. */
@@ -283,6 +292,8 @@ export type Spieler = {
   ersterVertrag: boolean;
   /** Vertrag ohne Verlaengerung ausgelaufen: am Markt ablösefrei (nur im Modus `frei`). */
   abloesefrei: boolean;
+  /** `poolAbfluss`: Spieler steht bei einem Auslands-Klub und ist fuer die 40 Teams nicht zu haben. */
+  ausland?: boolean;
   /** Im letzten Vertragsjahr schon entschieden (verlaengert oder gelistet). */
   entschieden: boolean;
   /** Vom Team zum Verkauf gelistet (Konzept 8c: zu haben). */
@@ -744,6 +755,11 @@ export function handgeldFuer(s: Spieler, lohn: number): number {
   return runde2(q * lohn);
 }
 
+/** Handgeld beim Kauf eines Vereinslosen: Klassen-Handgeld oder (19.12.) fester Anteil am Jahresgehalt. */
+function handgeldPool(w: Welt, s: Spieler, lohn: number): number {
+  return w.parameter.poolHandgeld > 0 ? runde2(w.parameter.poolHandgeld * lohn) : handgeldFuer(s, lohn);
+}
+
 let aktuellerHebelGehalt = 1;
 let aktuellerLaufzeitRabatt = 0;
 let aktuelleKurve: { staerke: number; sortiert: number[]; norm: number } = { staerke: 0, sortiert: [], norm: 1 };
@@ -930,9 +946,9 @@ function nachkaufen(w: Welt, fenster: "start" | "mitte", reihenfolge: Team[], nu
       let beste: Spieler | null = null;
       let bestWert = -1e9;
       for (const s of w.spieler) {
-        if (s.team >= 0 || s.abgegebenVon === t.idx) continue;
+        if (s.team >= 0 || s.ausland || s.abgegebenVon === t.idx) continue;
         const preis = marktPreis(w, s);
-        const hg = w.parameter.handgeld ? handgeldFuer(s, neuerLohn(s)) : 0;
+        const hg = w.parameter.handgeld ? handgeldPool(w, s, neuerLohn(s)) : 0;
         if (preis + hg > deckel || preis + hg > t.kasse) continue;
         const wert = s.rating + 3 * w.zufall.normal() - (sparsam ? 0.6 * (preis + hg) + (sparzwang(w, t) ? 1.0 * neuerLohn(s) : 0) : pflicht ? 0.15 * (preis + hg) : 0.05 * s.lohnQuote * 100);
         if (wert > bestWert) { bestWert = wert; beste = s; }
@@ -955,7 +971,7 @@ function verpflichteVomMarkt(w: Welt, t: Team, s: Spieler, fenster: TransferZeil
   const frei = preis === 0;
   const laufzeit = zieheLaufzeit(w);
   neuerVertrag(w, s, t, preis, laufzeit);
-  const hg = w.parameter.handgeld ? handgeldFuer(s, s.lohn) : 0;
+  const hg = w.parameter.handgeld ? handgeldPool(w, s, s.lohn) : 0;
   if (preis > 0) buche(t, "kauf", -preis);
   if (hg > 0) buche(t, "handgeld", -hg);
   w.transfers.push({
@@ -999,7 +1015,7 @@ function stufenDeckel(stufe: number): number {
 function richtpreisOhneNachfrage(w: Welt, s: Spieler, f: Faktorzeile | undefined, rest: number, verf: Angebot["verfuegbar"], bedeutung: number, druck = 0, ausland = false): number {
   const nm = !ausland && w.parameter.kaeufer === "8c" && w.parameter.ablNorm === "norm";
   const nm0 = nm;
-  const bracket = nm ? 1 + w.parameter.bracketStaerke * ((f?.faktor ?? 1) - 1) : (f?.faktor ?? 1);
+  const bracket = nm ? 1 + w.parameter.bracketStaerke * ((f?.faktor ?? 1) - 1) : ausland ? 1 + w.parameter.auslandBracket * ((f?.faktor ?? 1) - 1) : (f?.faktor ?? 1);
   const vertrag = vertragsFaktor(rest, nm ? { halb: w.parameter.vertragHalb } : undefined);
   const wunsch = s.wechselwunsch ? (nm ? w.parameter.wunschFaktor : 0.75) : 1;
   // Abgabedruck (Konzept 8c, 1a): Abschlag −10 % − 40 % × A, nur fuer gelistete Spieler; der Boden faellt auf 0,25 × MW
@@ -1125,7 +1141,7 @@ function marktGebote(w: Welt, fenster: "start" | "mitte", faktoren: Map<Spieler,
     });
   }
   for (const s of w.spieler) {
-    if (s.team >= 0) continue;
+    if (s.team >= 0 || s.ausland) continue;
     const preis0 = marktPreis(w, s);
     angebote.push({ s, von: -1, richt0: preis0, verfuegbar: preis0 === 0 ? "frei" : "pool", faktor: undefined, rest: 0 });
   }
@@ -1157,7 +1173,7 @@ function marktGebote(w: Welt, fenster: "start" | "mitte", faktoren: Map<Spieler,
       const kand: Array<{ a: Angebot; nutzen: number; kosten: number; gelegenheit: boolean }> = [];
       for (const a of offen) {
         if (a.von === t.idx || a.s.abgegebenVon === t.idx) continue;
-        const hg = p.handgeld ? handgeldFuer(a.s, neuerLohn(a.s)) : 0;
+        const hg = p.handgeld ? (a.von < 0 ? handgeldPool(w, a.s, neuerLohn(a.s)) : handgeldFuer(a.s, neuerLohn(a.s))) : 0;
         const kosten = a.richt0 + hg;
         if (kosten > budgetFrei || kosten > t.kasse) continue;
         const nutzen = k8 ? nutzenFuer(w, t, a.s, r8, r6, n, g.min) : nutzenFuer(w, t, a.s, r8);
@@ -1182,7 +1198,7 @@ function marktGebote(w: Welt, fenster: "start" | "mitte", faktoren: Map<Spieler,
         }
         let zb = c.nutzen;
         if (ersatz) zb = Math.min(zb, ersatz.preis + 0.5 * Math.max(0, c.nutzen - ersatz.nutzen));
-        const hgC = p.handgeld ? handgeldFuer(c.a.s, neuerLohn(c.a.s)) : 0;
+        const hgC = p.handgeld ? (c.a.von < 0 ? handgeldPool(w, c.a.s, neuerLohn(c.a.s)) : handgeldFuer(c.a.s, neuerLohn(c.a.s))) : 0;
         zb = Math.min(zb, stufenDeckel(getTransfermarktBracket(c.a.s.mw)) * c.a.s.mw, budgetFrei - reserviert - hgC);
         // Gelegenheitskauf: ZB steigt auf den Preis, damit das Geschaeft zustande kommt (der Nutzen liegt darunter, der Schnapper lohnt trotzdem)
         if (c.gelegenheit) zb = Math.max(zb, c.a.richt0);
@@ -1233,7 +1249,7 @@ function marktGebote(w: Welt, fenster: "start" | "mitte", faktoren: Map<Spieler,
           preis = Math.min(preis, stufenDeckel(getTransfermarktBracket(s.mw)) * s.mw);
         }
         preis = runde2(preis);
-        const hg = p.handgeld ? handgeldFuer(s, a.von >= 0 ? s.lohn : neuerLohn(s)) : 0;
+        const hg = p.handgeld ? (a.von >= 0 ? handgeldFuer(s, s.lohn) : handgeldPool(w, s, neuerLohn(s))) : 0;
         if (preis + hg > Math.min(t.kasse, budgets.get(t.idx) ?? 0)) { if (a.von >= 0) zaehleTrichter(w, "ausBudget"); continue; }
         if (a.von >= 0) {
           const v0 = w.teams[a.von]!;
@@ -1489,6 +1505,17 @@ export function spieleSaison(w: Welt): void {
     });
   }
   for (const s of w.spieler) { s.entschieden = false; if (s.team >= 0) s.ersterVertrag = false; }
+  // Auslands-Sog auf den Pool (Saisonwechsel): erster Wechsel stark, danach schwächer; ein kleiner Teil kommt zurück (Klub → Pool)
+  if (w.parameter.poolAbfluss > 0) {
+    const a = w.parameter.poolAbfluss;
+    for (const s of w.spieler) {
+      if (s.team >= 0) continue;
+      if (s.ausland) { if (w.zufall.next() < 0.05 * a) s.ausland = false; continue; }
+      const stern = s.mw >= 40;
+      const p = (w.saison === 1 ? (stern ? 0.86 : 0.6) : stern ? 0.5 : 0.25) * a;
+      if (w.zufall.next() < p) s.ausland = true;
+    }
+  }
   // Entwicklung nur fuer Spieler in Kadern, MW ueber die Kurve; das Gehalt neu verlaengerter Spieler zieht den neuen MW nach
   entwickle(w);
   for (const s of w.spieler) if (s.lohnNeu && s.team >= 0) { s.lohn = neuerLohn(s); s.lohnNeu = false; }

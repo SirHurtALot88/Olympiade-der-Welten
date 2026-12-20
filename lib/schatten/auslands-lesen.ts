@@ -1,0 +1,101 @@
+/**
+ * AUSLANDSANGEBOTE LESEN (T5 bis T7, 19.12.): was das Postfach von einem Angebot zeigt. Leichtgewichtig und ohne Rechenweg (kein
+ * Import der Welt, der Kaeufer-Pruefung oder des Verkaufswegs), damit das Postfach im Browser nichts davon mitladen muss. Gebaut werden
+ * die Angebote in `lib/schatten/auslands-angebote.ts`; Regel und Stempel in `lib/resolve/auslands-angebote.ts`.
+ */
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { lockungsFolge, verweigerungsFolge, wechsellustFaktor } from "@/lib/schatten/auslands-moral";
+import type { AuslandsAngebotRecord } from "@/lib/schatten/schatten-typen";
+
+/** Quelle der Postfach-Meldung. */
+export const AUSLANDS_ANGEBOT_QUELLE = "auslands_angebot";
+
+const zahl = (wert: number) => (Math.round(wert * 10) / 10).toFixed(1).replace(".", ",");
+
+/** Angebote der laufenden Saison an dieses Team (offene und erledigte). */
+export function auslandsAngeboteFuerTeam(gameState: GameState, teamId: string): AuslandsAngebotRecord[] {
+  return (gameState.seasonState.auslandsAngebotListe ?? []).filter((a) => a.teamId === teamId && a.seasonId === gameState.season.id);
+}
+
+const ENTFALLEN_GRUND: Record<string, string> = {
+  fenster_vorbei: "Das Fenster zur Saisonmitte ist vorbei.",
+  deckel_liga: "Für dieses Jahr gehen schon genug Spieler ins Ausland.",
+  deckel_team: "Dein Team hat dieses Jahr schon einen Spieler ins Ausland abgegeben.",
+  deckel_volumen: "Für dieses Jahr ist das Geld aus dem Ausland ausgeschöpft.",
+  spieler_nicht_mehr_im_kader: "Der Spieler ist nicht mehr in deinem Kader.",
+  kader_zu_klein: "Dein Kader wäre danach zu klein.",
+  kaeufer_kasse: "Der Klub kann es sich inzwischen nicht mehr leisten.",
+  kaeufer_kappe: "Der Klub hat inzwischen keinen Platz mehr für ihn.",
+  kaeufer_kader_voll: "Der Klub hat inzwischen keinen Platz mehr für ihn.",
+  kaeufer_passung: "Der Klub sucht inzwischen etwas anderes.",
+  kaeufer_gehalt: "Der Klub kann das Gehalt inzwischen nicht mehr zahlen.",
+};
+
+/** Titel und Text der Meldung. Nur Fakten; was ein Wert heisst, steht in der Hover-Erklaerung (`auslandsAngebotHover`). */
+export function auslandsAngebotTexte(spielerName: string, a: AuslandsAngebotRecord): { titel: string; text: string } {
+  const bedingungen = `${a.kaeuferName} (${a.kontinentName}) bietet ${zahl(a.betrag)} C für ${spielerName}. Dein Verkaufswert liegt bei ${zahl(a.vk)} C. Gehalt dort ${zahl(a.gehaltDort)} C je Saison, bei dir ${zahl(a.gehaltJetzt)} C.`;
+  if (a.status === "offen") return { titel: `Angebot aus dem Ausland für ${spielerName}`, text: bedingungen };
+  const wer = a.entscheidung === "ki" ? "Die KI hat für dein Team" : "Du hast";
+  const ausgang =
+    a.status === "angenommen"
+      ? `${wer} angenommen. Der Wechsel läuft im Fenster zur Saisonmitte.`
+      : a.status === "abgelehnt"
+        ? `${wer} abgelehnt. ${spielerName} bleibt.`
+        : a.status === "verfallen"
+          ? `Unbeantwortet verfallen. ${spielerName} bleibt.`
+          : a.status === "vollzogen"
+            ? `${spielerName} ist gewechselt. Erlös nach Restgehalt ${zahl(a.erloes ?? a.betrag - a.restgehalt)} C.`
+            : `Nicht zustande gekommen. ${ENTFALLEN_GRUND[a.grund ?? ""] ?? ""}`.trim();
+  return { titel: `Angebot aus dem Ausland für ${spielerName}`, text: `${bedingungen} ${ausgang}` };
+}
+
+/** Was die Hover-Erklaerung und die Kacheln brauchen; steht auch in `targetParams` der Postfach-Meldung. */
+export type AuslandsAngebotHoverDaten = {
+  spieler: string;
+  klub: string;
+  betrag: number;
+  vk: number;
+  restgehalt: number;
+  gehaltDort: number;
+  gehaltJetzt: number;
+  /** Moral-Abzug (vor der Streckung) bei Ablehnen und die Lockung, solange es offen ist; 0 = kostet nichts. */
+  moralAblehnen: number;
+  lockung: number;
+};
+
+export function auslandsAngebotHoverDaten(gameState: GameState, a: AuslandsAngebotRecord): AuslandsAngebotHoverDaten {
+  const spieler = gameState.players.find((p) => p.id === a.playerId) ?? null;
+  const faktor = spieler ? wechsellustFaktor(spieler) : 1;
+  const frueher = (gameState.seasonState.auslandsAngebotListe ?? []).filter(
+    (x) => x.seasonId === a.seasonId && x.playerId === a.playerId && x.id !== a.id && (x.status === "abgelehnt" || x.status === "verfallen"),
+  ).length;
+  return {
+    spieler: spieler?.name ?? "Der Spieler",
+    klub: a.kaeuferName,
+    betrag: a.betrag,
+    vk: a.vk,
+    restgehalt: a.restgehalt,
+    gehaltDort: a.gehaltDort,
+    gehaltJetzt: a.gehaltJetzt,
+    moralAblehnen: verweigerungsFolge(a, faktor, frueher),
+    lockung: lockungsFolge(a, faktor),
+  };
+}
+
+/** Erklaerungen nur als Hover (Chris, 18.12.): warum das Angebot kommt und was Annehmen und Ablehnen bewirken. */
+export function auslandsAngebotHover(d: AuslandsAngebotHoverDaten) {
+  const aufschlag = d.betrag - d.vk;
+  return {
+    angebot: `${d.klub} zahlt ${zahl(d.betrag)} C. Das ist dein Verkaufswert (${zahl(d.vk)} C)${aufschlag > 0.05 ? ` plus ${zahl(aufschlag)} C Aufschlag, weil der Kontinent mehr zahlt` : " ohne Aufschlag"}. Das Restgehalt (${zahl(d.restgehalt)} C) geht wie bei jedem Verkauf ab.`,
+    gehalt: d.gehaltDort > d.gehaltJetzt * 1.25
+      ? `${d.spieler} verdient dort ${zahl(d.gehaltDort)} C statt ${zahl(d.gehaltJetzt)} C. So ein Abstand macht ihn wechselwillig: solange das Angebot offen ist, sinkt seine Moral${d.lockung > 0 ? ` um etwa ${zahl(d.lockung)}` : ""}.`
+      : `${d.spieler} verdient dort ${zahl(d.gehaltDort)} C statt ${zahl(d.gehaltJetzt)} C. Das lockt ihn nicht, er bleibt auch ohne Wechsel gelassen.`,
+    annehmen: `${d.spieler} verlässt dein Team im Fenster zur Saisonmitte (ist es schon offen, sofort). Du bekommst ${zahl(d.betrag - d.restgehalt)} C nach Restgehalt. Pro Team und Jahr geht höchstens ein Spieler ins Ausland.`,
+    ablehnen:
+      d.moralAblehnen > 0
+        ? `${d.spieler} bleibt, ist aber verärgert: seine Moral sinkt um etwa ${zahl(d.moralAblehnen)} und erholt sich über sechs Spieltage. Je ehrgeiziger, desto stärker, je treuer, desto weniger. Ohne Antwort bis zum Fenster gilt es als abgelehnt.`
+        : `${d.spieler} bleibt. Er wollte nicht unbedingt weg, das kostet keine Moral. Ohne Antwort bis zum Fenster gilt es als abgelehnt.`,
+  };
+}
+
+export { zahl as auslandsZahl };

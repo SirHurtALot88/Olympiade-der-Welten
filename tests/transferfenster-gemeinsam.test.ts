@@ -41,13 +41,18 @@ function phasenStand(input: {
   currentMatchday?: number;
   matchdayStatus?: string;
   seasonId?: string;
+  /** Stempel `transferWechsel` (19.12.): Standard "alt", damit diese Datei die Regel „am Saisonende nur Verkauf“ pinnt. */
+  wechsel?: "alt" | "neu";
 }): GameState {
   const seasonId = input.seasonId ?? "season-2";
   return {
     gamePhase: input.gamePhase,
     season: { id: seasonId, currentMatchday: input.currentMatchday ?? 1, matchdayIds: [`${seasonId}-matchday-1`] },
     matchdayState: { matchdayId: `${seasonId}-matchday-${input.currentMatchday ?? 1}`, status: input.matchdayStatus ?? "open" },
-    seasonState: { matchdayResults: [] },
+    seasonState: {
+      matchdayResults: [],
+      transferWechsel: { seasonId, wechsel: [{ ab: null, format: input.wechsel ?? "alt" }] },
+    },
   } as unknown as GameState;
 }
 
@@ -88,6 +93,21 @@ describe("Phasenpolitik — ein gemeinsames Transferfenster", () => {
       expect(isTransferMarketPhaseOpen(saisonende)).toBe(true);
       expect(getTransferWindowStatus(saisonende).label).toBe("Verkaufsfenster");
     }
+  });
+
+  it("mit dem Stempel transferWechsel neu: ab den Vertraegen auch Kaufen am Saisonende (Chris 19.12.)", () => {
+    delete process.env[SCHALTER];
+    const vorVertraegen = phasenStand({ gamePhase: "season_end_management", currentMatchday: 10, wechsel: "neu" });
+    expect(evaluateGamePhaseAction(vorVertraegen, "buy_players").allowed).toBe(false);
+    for (const gamePhase of ["transfer_sell_phase", "transfer_buy_phase"] as const) {
+      const fenster = phasenStand({ gamePhase, currentMatchday: 10, wechsel: "neu" });
+      expect(evaluateGamePhaseAction(fenster, "buy_players").allowed).toBe(true);
+      expect(evaluateGamePhaseAction(fenster, "sell_players").allowed).toBe(true);
+      expect(getTransferWindowStatus(fenster).label).toBe("Transferfenster Saisonwechsel");
+    }
+    // Mit dem alten Ablauf (Schalter 0) bleibt auch der neue Stempel ohne Wirkung: getrennte Fenster.
+    process.env[SCHALTER] = "0";
+    expect(evaluateGamePhaseAction(phasenStand({ gamePhase: "transfer_sell_phase", currentMatchday: 10, wechsel: "neu" }), "buy_players").allowed).toBe(false);
   });
 
   it("haelt waehrend der Saison alles zu", () => {

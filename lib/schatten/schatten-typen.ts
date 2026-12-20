@@ -46,6 +46,17 @@ export type SchattenKontinentJahr = {
   faktor: number;
 };
 
+/** Handel einer Saison (Anzeige und Messung): unter den Auslands-Klubs und mit unseren Teams. */
+export type SchattenHandelJahr = {
+  saison: number;
+  /** Zahl und Volumen (C) der Kaeufe unter den Auslands-Klubs. */
+  intern: number;
+  internVolumen: number;
+  /** Zahl und Volumen (C) der Kaeufe von Spielern unserer Teams. */
+  vonUns: number;
+  vonUnsVolumen: number;
+};
+
 export type SchattenWeltDaten = {
   version: 1;
   /** Saisonnummer, NACH deren Ende die Welt angelegt wurde (die Klubs spielen ab der naechsten mit). */
@@ -54,6 +65,10 @@ export type SchattenWeltDaten = {
   letzterAbschluss: number;
   teams: SchattenTeam[];
   verlauf: SchattenKontinentJahr[];
+  /** Handel der letzten Saisons (T5 bis T7); fehlt in Staenden vor dieser Scheibe. */
+  handel?: SchattenHandelJahr[];
+  /** Kennung der letzten Handelsrunde unter den Klubs (`<saison>:ende` oder `<saison>:mitte`), gegen doppeltes Rechnen. */
+  letzteHandelsrunde?: string;
 };
 
 /** Statische Angaben je Klub (`data/source/schatten-teams.json`): Name und Ruf aendern sich im Spiel nicht. */
@@ -79,4 +94,50 @@ export type SchattenKontinentStamm = {
   lore: string;
   farben: [string, string];
   ligen: Array<{ id: string; name: string; teams: number }>;
+};
+
+/**
+ * EIN AUSLANDSANGEBOT an eines unserer Teams (T5 bis T7, `seasonState.auslandsAngebotListe`). Steht im Spielstand, damit Anzeige,
+ * Moral und Vollzug dieselbe Zahl lesen (gezeigt = gebucht).
+ *
+ * Ablauf: `offen` (Postfach, Mensch entscheidet; die KI entscheidet sofort) -> `angenommen` (vorgemerkt) -> `vollzogen` im Fenster zur
+ * Saisonmitte; oder `abgelehnt` / `verfallen` (Folge: Moral) / `entfallen` (beim Vollzug ging etwas nicht mehr: Kasse, Kader, Deckel).
+ */
+export type AuslandsAngebotStatus = "offen" | "angenommen" | "abgelehnt" | "verfallen" | "vollzogen" | "entfallen";
+
+export type AuslandsAngebotRecord = {
+  id: string;
+  seasonId: string;
+  /** Unser Team (Verkaeufer), Eintrag im Kader und Spieler. */
+  teamId: string;
+  activePlayerId: string;
+  playerId: string;
+  /** Der Klub im Ausland (`data/source/schatten-teams.json`) und sein Kontinent. */
+  kaeuferId: string;
+  kontinent: KontinentId;
+  /** Anzeigenamen (Klub und Kontinent), damit das Postfach keine Stammdaten laden muss. */
+  kaeuferName: string;
+  kontinentName: string;
+  /** Gebotene Ablöse in C (Brutto, vor dem Restgehalt, das wie bei jedem Verkauf abgezogen wird). */
+  betrag: number;
+  /** Unser Verkaufswert (VK) zur Zeit des Angebots; der Aufschlag ist `betrag - vk`. */
+  vk: number;
+  /** Restgehalt (Buyout), das wie bei jedem Verkauf vom Brutto abgeht; erwarteter Erloes = `betrag - restgehalt`. */
+  restgehalt: number;
+  mw: number;
+  /** Jahresgehalt beim Auslandsklub und heutiges Gehalt bei uns (C). */
+  gehaltDort: number;
+  gehaltJetzt: number;
+  /** Letzte Saison des angebotenen Vertrags (Saisonnummer). */
+  vertragsEnde: number;
+  status: AuslandsAngebotStatus;
+  /** Gebuchte Spieltage zur Zeit der Erstellung bzw. der Entscheidung (Moral-Abbau und Verfall rechnen daran). */
+  erstelltSpieltag: number;
+  entschiedenSpieltag?: number;
+  /** Wer entschieden hat: `mensch` oder `ki`. */
+  entscheidung?: "mensch" | "ki";
+  /** Warum `entfallen` oder `abgelehnt` (nur Anzeige). */
+  grund?: string;
+  /** Tatsaechlich gebuchter Erloes nach Restgehalt (nur `vollzogen`). */
+  erloes?: number;
 };
