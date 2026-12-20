@@ -580,7 +580,7 @@
     const rang={aktion:0,zahl:1,status:2};
     const legen=()=>{
       const es=[];
-      for(const f of fl){ const I=tdmTbInfo.get(f); if(!I||I.weg)continue; I.schrift=tdmTbSchrift(f,I); I.h=parseInt(I.schrift.split(" ")[1],10); const g=geom(f,I); I.fx=g.x; I.fyB=g.fy; I.hb=g.hb+(I.k==="aktion"?TDM_TB.plakettePolster:0); es.push({f,I}); }
+      for(const f of fl){ const I=tdmTbInfo.get(f); if(!I||I.weg)continue; I.schrift=tdmTbSchrift(f,I); I.h=parseInt(I.schrift.split(" ")[1],10); const g=geom(f,I); I.fx=g.x; I.fxFig=g.x; I.fyB=g.fy; I.hb=g.hb+(I.k==="aktion"?TDM_TB.plakettePolster:0); if(I.k==="aktion"&&typeof W==="number"&&I.hb*2+8<W)I.fx=Math.max(I.hb+4,Math.min(W-I.hb-4,I.fx)); es.push({f,I}); }   // T6: Plakette nie ueber den seitlichen Bildrand hinaus (Stiel bleibt an der Figur)
       es.sort((a,b)=>(b.I.platziert-a.I.platziert)||(a.I.platziert&&b.I.platziert?a.I.nr-b.I.nr:(rang[a.I.k]-rang[b.I.k]||a.I.p-b.I.p||a.I.nr-b.I.nr)));
       const belegt=[];
       const kasten=(I,dy)=>{ const yc=I.fyB-dy, pv=I.k==="aktion"?TDM_TB.plakettePolster-2:0; return {x0:I.fx-I.hb,x1:I.fx+I.hb,y0:yc-I.h*0.85-1-pv,y1:yc+I.h*0.25+1+pv,I}; };
@@ -593,6 +593,14 @@
           kb=kasten(I,dy);
           if(hind.some(h=>schneidet(kb,h))||belegt.some(b=>schneidet(kb,b)&&!(aktion&&b.I.k==="status")))continue;
           ok=true; break;
+        }
+        if(!ok&&aktion){   // T6/T7 (20.12.): nach oben war kein Platz (z. B. unter einer Einblender-Tafel): ein Aktionswort weicht nach unten aus, solange es im Bild bleibt
+          for(dy=-step;dy>=-TDM_TB.dyMax[I.k];dy-=step){
+            kb=kasten(I,dy);
+            if(kb.y1>H-6)break;
+            if(hind.some(h=>schneidet(kb,h))||belegt.some(b=>schneidet(kb,b)&&!(aktion&&b.I.k==="status")))continue;
+            ok=true; break;
+          }
         }
         if(!ok){ I.weg=true; I.grund="platz"; continue; }
         if(aktion)for(let i=belegt.length-1;i>=0;i--){ const b=belegt[i]; if(b.I.k==="status"&&schneidet(kb,b)){ b.I.weg=true; b.I.grund="verdraengt"; belegt.splice(i,1); } }   // eine neue Aktion verdraengt Status-Texte an ihrer Stelle
@@ -612,11 +620,28 @@
     }
   }
   // Das Bild des Rautenspiels: Bildstelle und Breite je Text aus der Leinwand, Hindernisse = Namen und Gesichtsmarken.
+  // Sichtbare Tafeln ueber der Leinwand (DOM) als Rechtecke in Leinwandpunkten; ohne DOM (Node-Motor) oder ohne Tafel leer.
+  const TDM_TB_TAFELN=["hudEinblender","bbugcallout","bbug","lsBand"];
+  function tdmTbTafelHind(){
+    const aus=[]; if(typeof document==="undefined"||!document.getElementById)return aus;
+    const c=document.getElementById("cv"); if(!c||!c.getBoundingClientRect)return aus;
+    const k=c.getBoundingClientRect(); if(!k.width||!k.height)return aus;
+    const sx=W/k.width, sy=H/k.height;
+    for(const id of TDM_TB_TAFELN){
+      const e=document.getElementById(id); if(!e||e.hidden)continue;
+      const r=e.getBoundingClientRect(); if(!r.width||!r.height)continue;
+      const x0=(r.left-k.left)*sx-4, x1=(r.right-k.left)*sx+4, y0=(r.top-k.top)*sy-4, y1=(r.bottom-k.top)*sy+4;
+      if(x1<0||x0>W||y1<0||y0>H)continue;   // liegt nicht ueber der Leinwand (z. B. darunter im Fluss)
+      aus.push({x0,x1,y0,y1});
+    }
+    return aus;
+  }
   function tdmTbBild(kr,cx,namen){
     const geom=(f,I)=>{ const p=kr?kernFloatPunkt(kr,f):[f.x,f.y]; cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif"; return {x:p[0],fy:p[1],hb:cx.measureText(I.txt).width/2+7}; };
     const hind=[];
     for(const p of namen)hind.push({x0:p.x-p.halbBreite,x1:p.x+p.halbBreite,y0:p.y-12,y1:p.y+5});
     for(const m of gesichtsMarken)hind.push({x0:m.x-m.r-2,x1:m.x+m.r+2,y0:m.y-m.r-2,y1:m.y+m.r+2});
+    for(const r of tdmTbTafelHind())hind.push(r);   // T6/T7 (20.12.): Einblender-Tafeln (First Blood, Stand, Uhr) sind Hindernisse, Texte stehen nie darunter
     tdmTbLetzteHind=hind;
     tdmTbPlan(floats,geom,hind);
   }
@@ -632,9 +657,10 @@
       const heller=f.crit?"#ff8a7a":farbe, pv=TDM_TB.plakettePolster, w=I.hb*2, x0=I.fx-I.hb, y0=I.fy-I.h*0.85-pv+2, hh=I.h*1.1+2*pv-4;
       // Stiel zur Figur, wenn der Text nach oben versetzt wurde
       if(I.dy>I.h*0.6){
-        cx.strokeStyle="rgba(10,12,18,.9)"; cx.lineWidth=4; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(I.fx,I.fyB+6); cx.stroke();
-        cx.strokeStyle=heller; cx.lineWidth=1.5; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(I.fx,I.fyB+6); cx.stroke();
-        cx.fillStyle=heller; cx.beginPath(); cx.arc(I.fx,I.fyB+6,2.6,0,Math.PI*2); cx.fill();
+        const sx=I.fxFig!=null?I.fxFig:I.fx;
+        cx.strokeStyle="rgba(10,12,18,.9)"; cx.lineWidth=4; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(sx,I.fyB+6); cx.stroke();
+        cx.strokeStyle=heller; cx.lineWidth=1.5; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(sx,I.fyB+6); cx.stroke();
+        cx.fillStyle=heller; cx.beginPath(); cx.arc(sx,I.fyB+6,2.6,0,Math.PI*2); cx.fill();
       }
       tdmTbRunde(cx,x0,y0,w,hh,6); cx.fillStyle="rgba(10,12,18,.88)"; cx.fill();
       cx.lineWidth=1.5; cx.strokeStyle=heller; cx.stroke();

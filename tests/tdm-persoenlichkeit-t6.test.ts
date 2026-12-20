@@ -58,4 +58,17 @@ describe("TDM T6: Persoenlichkeitsworte und Schutz-Faden", () => {
     expect(q).toMatch(/pw==="beschuetzer"\|\|pw==="bollwerk"\)tdmSchutzFaden\(e\.wer,e\.ziel\)/);
     expect(q).toMatch(/txt:w,life:1\.8,status:true,pers:true/);
   });
+
+  it("Einblender-Tafeln sind Hindernisse (Texte stehen nie darunter) und die KO-Tafel nennt den Satz nur einmal", () => {
+    const q82_5 = readFileSync(path.join(process.cwd(), "arena-engine", "82-05-tdm-schiri.js"), "utf8");
+    expect(q82_5).toMatch(/const TDM_TB_TAFELN=\["hudEinblender","bbugcallout","bbug","lsBand"\]/);
+    expect(q82_5).toMatch(/for\(const r of tdmTbTafelHind\(\)\)hind\.push\(r\)/);
+    const q82_2 = readFileSync(path.join(process.cwd(), "arena-engine", "82-02-tdm-best-of-3-verdrahtung.js"), "utf8");
+    expect(q82_2).toMatch(/const caption=rueckSek===undefined\?waehleCaption\(CAPTION_KO,tg\.n\):undefined;/);
+    // ein gesetztes Hindernis (Tafel) haelt die Plakette fern
+    const tafel = { x0: 600, x1: 1000, y0: 60, y1: 200 };
+    const r = A.tdmTextblasenProbe([{ x: 800, fy: 150, txt: "Abgefangen!", crit: true }], [tafel]) as unknown as Array<{ weg: boolean; x: number; fy: number | null; hb: number; h: number }>;
+    const t = r[0]!;
+    if (!t.weg) expect(t.fy! - t.h * 0.85 > tafel.y1 || t.fy! + t.h * 0.25 < tafel.y0 || t.x + t.hb < tafel.x0 || t.x - t.hb > tafel.x1).toBe(true);
+  });
 });

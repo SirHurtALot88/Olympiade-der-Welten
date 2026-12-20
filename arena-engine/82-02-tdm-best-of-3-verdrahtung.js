@@ -1011,19 +1011,10 @@
     // FORMAT "RESPAWN" (P7c, reine Anzeige): `rueckSek` = Sekunden bis zur Rueckkehr, `null` = bleibt liegen (Fall in den letzten 30 s), `undefined` = kein Respawn-Format (alter Text).
     // Im Respawn-Format ist „raus aus dem Kampf“ falsch: vor 0:30 kommt die Figur zurueck.
     const text=rueckSek===undefined?tg.n+" fällt.":rueckSek==null?tg.n+" fällt — bleibt liegen.":tg.n+" fällt — kommt in "+rueckSek+" s zurück.";
-    const caption=rueckSek===undefined?waehleCaption(CAPTION_KO,tg.n)
-      :rueckSek==null?waehleCaption(CAPTION_KO_LIEGT,tg.n):waehleCaption(CAPTION_KO_ZURUECK,tg.n,rueckSek);
+    // T5/T7 (20.12.): im Respawn-Format sagt der Satz schon „fällt — kommt in n s zurück“; die zweite Zeile mit demselben Inhalt (Caption) entfällt, die Tafel nennt es nur einmal.
+    const caption=rueckSek===undefined?waehleCaption(CAPTION_KO,tg.n):undefined;
     feed(tg.side,text,big,caption,kind,undefined,von?von.n:undefined,"ereignis");
   }
-  const CAPTION_KO_ZURUECK=[
-    (s,n)=>s+" geht zu Boden — kommt in "+n+" s zurück!",
-    (s,n)=>"Kurze Pause für "+s+": in "+n+" s ist er wieder da.",
-  ];
-  const CAPTION_KO_LIEGT=[
-    (s)=>s+" geht zu Boden — in den letzten 30 Sekunden bleibt er liegen!",
-    (s)=>"Das war's für "+s+" — keine Rückkehr mehr!",
-  ];
-
   // <hash-aus> FORMAT "RESPAWN" (P7): reine Anzeige (Wartezeit, Schutzring, Uhr, Tore); kein rr(), kein Feld an Kaempfer-/Spielerobjekten, nur am Anzeige-Objekt U und an tdmReplay.
   // FORMAT "RESPAWN" (P7), ANZEIGE DER WARTE- UND SCHUTZZEIT: reine Anzeige am Anzeige-Objekt U (Felder, die es schon gibt: `downBis` fuer die Wartezeit wie im alten Echtzeit-Respawn,
   // `invuln` fuer den Schutz). Die Wertung liest nichts davon (sie steht im Protokoll).
