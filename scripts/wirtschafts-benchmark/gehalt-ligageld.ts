@@ -72,6 +72,19 @@ const VARIANTEN: Variante[] = [
   { id: "e-fest-normal", titel: "wie e-fest (Neulinge als Letzte bzw. Erste), aber Platzgeld normal", extra: { ligageld: fest(1, { sockel: 0.6, spreiz: 0.8 }), lohnKlassen: KLASSEN } },
   { id: "e-preis", titel: "Entschieden mit Preisgeld (Chris 20.12. 21:29): Platzgeld am Saisonende für den erreichten Platz, Absteiger planen als Mitte", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10 }), lohnKlassen: KLASSEN } },
   { id: "e-preis-plan", titel: "wie e-preis, dazu Kaderplan (Klubs unter 12 halten Gehalt frei)", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10 }), lohnKlassen: KLASSEN, kaderPlan: PLAN } },
+  // Suche „mindestens 40 % Klassenerhalt“ (Chris 20.12. 21:37), alle mit Preisgeld, ohne Prämie und ohne Fallschirm.
+  { id: "p-60", titel: "Preisgeld, Liga 2 bekommt 60 % statt 50 %", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, tv2Anteil: 0.6 }), lohnKlassen: KLASSEN } },
+  { id: "p-70", titel: "Preisgeld, Liga 2 bekommt 70 %", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, tv2Anteil: 0.7 }), lohnKlassen: KLASSEN } },
+  { id: "p-50-mut", titel: "Preisgeld, Liga 2 50 %, Aufsteiger plant mit Platz 14 statt 18 bis 20", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 14 }), lohnKlassen: KLASSEN } },
+  { id: "p-60-mut", titel: "Preisgeld, Liga 2 60 %, Aufsteiger plant mit Platz 14", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 14, tv2Anteil: 0.6 }), lohnKlassen: KLASSEN } },
+  { id: "p-50-mut10", titel: "Preisgeld, Liga 2 50 %, Aufsteiger plant mit Platz 10", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 10 }), lohnKlassen: KLASSEN } },
+  { id: "p-50-mut12", titel: "Preisgeld, Liga 2 50 %, Aufsteiger plant mit Platz 12", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 12 }), lohnKlassen: KLASSEN } },
+  { id: "p-50-mut14-flach", titel: "Preisgeld, Liga 2 50 %, Aufsteiger plant mit Platz 14, Platzgeld flacher (Sockel 60 %, 1,9 zu 1)", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 14, sockel: 0.6, spreiz: 0.8 }), lohnKlassen: KLASSEN } },
+  { id: "p-50-mut14-zufall", titel: "Preisgeld, Liga 2 50 %, Aufsteiger plant mit Platz 14, etwas mehr Zufall in der Tabelle", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 14 }), lohnKlassen: KLASSEN, aufAb: { ...AUFAB_GELD, rauschen: 0.1 } } },
+  { id: "p-mut10-ok", titel: "Preisgeld, Aufsteiger plant mit Platz 10, keine automatische Gehaltserhöhung beim Aufstieg", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 10, aufKlausel: 0 }), lohnKlassen: KLASSEN } },
+  { id: "p-mut12-ok", titel: "Preisgeld, Aufsteiger plant mit Platz 12, keine automatische Gehaltserhöhung beim Aufstieg", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 12, aufKlausel: 0 }), lohnKlassen: KLASSEN } },
+  { id: "p-mut10-ok-plan", titel: "wie p-mut10-ok, dazu Kaderplan (Klubs unter 12 halten Gehalt frei)", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 10, aufKlausel: 0 }), lohnKlassen: KLASSEN, kaderPlan: PLAN } },
+  { id: "p-mut10-ok-55", titel: "wie p-mut10-ok, Liga 2 bekommt 55 %", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10, neuPlatz: 10, aufKlausel: 0, tv2Anteil: 0.55 }), lohnKlassen: KLASSEN } },
   ...(JSON.parse(process.env.GL_EXTRA ?? "[]") as Variante[]),
 ].filter((v) => !nur || nur.includes(v.id));
 
