@@ -317,7 +317,7 @@ export default function FoundationPrizeV2NewLook({
           <StatChip
             label="Faktor"
             value={formatLocalePoints(prizePreviewFeed?.summary.currentFactor ?? null, 2)}
-            sub="Season aktuell"
+            sub="Saison aktuell"
             tone="accent"
           />
           <StatChip
@@ -552,7 +552,7 @@ export default function FoundationPrizeV2NewLook({
               <table className="nl-prize-forecast-table nl-tnum">
                 <thead>
                   <tr>
-                    <th>Season</th>
+                    <th>Saison</th>
                     <th>Sponsor</th>
                     <th>Gebäude</th>
                     <th>Gehalt</th>

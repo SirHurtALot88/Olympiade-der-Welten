@@ -322,7 +322,8 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
     charakter,
     sparneigung,
     stufen: VORSTAND_STUFEN.map((s) => ({
-      ab: Number.isFinite(s.abVertrauen) ? String(s.abVertrauen).replace(".", ",") : "",
+      // Unterste Stufe hat keine Untergrenze (-Infinity): „darunter“ statt leerem Text (Sichtung 20.12.).
+      ab: Number.isFinite(s.abVertrauen) ? String(s.abVertrauen).replace(".", ",") : "darunter",
       anteil: s.anteil,
       aktiv: Math.abs(s.anteil - stand.anteil) < 1e-9,
     })),

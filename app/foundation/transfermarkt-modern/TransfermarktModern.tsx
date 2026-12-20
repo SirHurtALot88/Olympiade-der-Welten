@@ -89,7 +89,7 @@ const SORT_LABEL: Record<SortKey, string> = {
   schnaeppchen: "Schnäppchen",
   gehalt: "Gehalt",
   potenzial: "Potenzial",
-  value: "Value",
+  value: "Wert/Gehalt",
   pow: "POW",
   spe: "SPE",
   men: "MEN",
