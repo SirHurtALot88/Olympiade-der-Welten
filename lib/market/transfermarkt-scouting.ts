@@ -167,10 +167,10 @@ export function getTransfermarktScoutingVisibilityBuckets(
 ): TransfermarktScoutingVisibilityBuckets {
   const disclosure = getTransfermarktScoutingDisclosure(level);
   const knowledge = [
-    "MW, Gehalt, Ratio und Potenzialband",
+    "Marktwert, Gehalt, Preis-Leistung und Potenzialband",
     "4 Attribute als grobe Bereiche",
     "Top-Diszis als grobe Slot-Fits",
-    "Deal-Vorschau für Cash, Kader und Bedarf",
+    "Kauf-Vorschau für Kasse, Kader und Bedarf",
   ];
 
   const scouted: string[] = [];

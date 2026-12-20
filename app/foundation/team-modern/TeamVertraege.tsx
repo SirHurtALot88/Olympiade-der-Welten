@@ -71,7 +71,7 @@ function Laufzeit({ rest }: { rest: number }) {
           <i key={i} className={i < n ? "an" : undefined} />
         ))}
       </span>
-      <span className="bc-t">{rest} S</span>
+      <span className="bc-t">{rest} {rest === 1 ? "Saison" : "Saisons"}</span>
       {rest <= 1 ? <em>läuft aus</em> : null}
     </span>
   );

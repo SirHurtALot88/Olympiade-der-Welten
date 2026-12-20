@@ -179,7 +179,7 @@ export default function LeadersModern(props: LeadersModernProps) {
           Leaders · {zeitName} · {ligaName}
         </>
       }
-      titel={eigenesTeam?.name ?? "Leaders"}
+      titel={eigenesTeam?.name ?? "Bestenliste"}
       kulisseUrl={kulisse}
       untertitel={
         <>

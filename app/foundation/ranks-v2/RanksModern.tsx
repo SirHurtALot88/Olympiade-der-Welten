@@ -254,7 +254,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
           Ranks · {gameState.season.id.replace("season-", "Saison ")} · {gebucht > 0 ? `nach Spieltag ${gebucht}` : "vor Spieltag 1"}
         </>
       }
-      titel={eigenesTeam?.name ?? "Ranks"}
+      titel={eigenesTeam?.name ?? "Ränge"}
       kulisseUrl={kulisse}
       untertitel={
         <>
