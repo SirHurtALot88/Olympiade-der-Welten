@@ -2,7 +2,7 @@
  * WIRTSCHAFTS-BENCHMARK (Chris, 20.12.): die ganze Welt (40 unsere Teams + 160 Auslandsklubs) über viele Saisons, ohne Arena, ohne API.
  *
  *   npx tsx scripts/wirtschafts-benchmark/lauf.ts [--saisons 30] [--seeds 1] [--preis abloese|konzept] [--handgeld heute|staffel]
- *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--pool-abfindung 0.5] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-wiedergeburt] [--ohne-sponsor-konzept] [--out ordner] [--stumm]
+ *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--pool-abfindung 0.5] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-wiedergeburt] [--ohne-sponsor-konzept] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--ausblick 1] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
  *
  * Schreibt `bericht.md`, `kennzahlen.json` und `ligen-saisons.csv` nach `--out` (Standard `outputs/wirtschafts-benchmark`, nicht im Repo).
  * 30 Saisons mit einer Saat dauern etwa eine halbe Minute. Regel zum Aktuellhalten: `docs/regeln/wirtschafts-benchmark.md`.
@@ -35,6 +35,9 @@ const extra: Partial<Parameter> = {
   alter: !hat("--ohne-alter"),
   wiedergeburt: !hat("--ohne-wiedergeburt"),
   sponsor: hat("--ohne-sponsor-konzept") ? null : STANDARD.sponsor,
+  weltfaktor: arg("--weltfaktor") ?? STANDARD.weltfaktor,
+  ausblick: Number(arg("--ausblick") ?? STANDARD.ausblick),
+  angriff: arg("--angriff") ? (([ab, anteil, schwelle, sonst]) => ({ ab: ab!, anteil: anteil!, schwelle: schwelle!, sonst: sonst ?? 0 }))(arg("--angriff")!.split(",").map(Number)) : STANDARD.angriff,
 };
 
 const laeufe: Ergebnis[] = [];
@@ -47,6 +50,33 @@ const mittel = (f: (z: WeltZeile) => number | null, s: number) => {
 const mittelL = (liga: string, f: (z: LigaZeile) => number | null, s: number) => mittel((z) => f(z.ligen[liga]!), s);
 const f = (x: number | null, d = 1) => (x == null ? "-" : x.toFixed(d));
 const p = (x: number | null, d = 1) => (x == null ? "-" : (100 * x).toFixed(d));
+
+function pearson(a: number[], b: number[]): number {
+  const n = a.length;
+  const ma = a.reduce((x, y) => x + y, 0) / n;
+  const mb = b.reduce((x, y) => x + y, 0) / n;
+  let sab = 0, saa = 0, sbb = 0;
+  for (let i = 0; i < n; i++) {
+    sab += (a[i]! - ma) * (b[i]! - mb);
+    saa += (a[i]! - ma) ** 2;
+    sbb += (b[i]! - mb) ** 2;
+  }
+  return saa > 0 && sbb > 0 ? sab / Math.sqrt(saa * sbb) : 0;
+}
+/** Korrelation und Steigung Faktor ↔ Einnahmen/Weltkasse über alle Saisons und Saaten (ab Saison 4, nach dem Einschwingen). */
+function faktorFolge(ls: Ergebnis[]) {
+  const fx: number[] = [], ein: number[] = [], dl: number[] = [];
+  let schlecht = 0, schlechtMinus = 0, gute = 0, guteBerg = 0;
+  for (const e of ls) for (let i = 3; i < e.zeilen.length; i++) {
+    const z = e.zeilen[i]!;
+    // Einnahmen relativ zum Mittel der Nachbarsaisons (nimmt den Trend heraus)
+    fx.push(z.weltFaktor); ein.push(z.buchung.einn / z.buchung.einnBasis - 1); dl.push(z.buchung.kasseDelta);
+    if (z.weltFaktor < 0.9) { schlecht++; if (z.buchung.kasseDelta < 0) schlechtMinus++; }
+    if (z.weltFaktor > 1.1) { gute++; if (z.buchung.kasseDelta > 0) guteBerg++; }
+  }
+  const steig = (x: number[], y: number[]) => { const mx = x.reduce((a, b) => a + b, 0) / x.length, my = y.reduce((a, b) => a + b, 0) / y.length; let sxy = 0, sxx = 0; for (let i = 0; i < x.length; i++) { sxy += (x[i]! - mx) * (y[i]! - my); sxx += (x[i]! - mx) ** 2; } return sxx > 0 ? sxy / sxx : 0; };
+  return { rEinn: pearson(fx, ein), rDelta: pearson(fx, dl), steigEinn: steig(fx, ein) * 1, steigDelta: steig(fx, dl) * 0.1, schlecht, schlechtMinus, gute, guteBerg };
+}
 
 const LIGEN = ["OLY-1", "OLY-2", "AUR-1", "AUR-2", "SOL-1", "SOL-2", "BRU-1", "BRU-2", "VES-1", "VES-2"];
 const zeigeSaisons = [...new Set([1, 2, 3, 5, 10, 15, 20, 25, saisons].filter((s) => s >= 1 && s <= saisons))];
@@ -64,6 +94,23 @@ for (let s = 1; s <= saisons; s++) {
   md.push(
     `| ${s} | ${f(mittel((z) => z.kasseSumme, s), 0)} | ${f(mittel((z) => z.kasseGini, s), 2)} | ${f(mittel((z) => z.ratingMittel, s))} | ${f(mittel((z) => z.mwMittel, s))} | ${p(mittel((z) => z.mwInflation, s))} | ${p(mittel((z) => z.mwInflationGesamt, s))} | ${f(mittel((z) => z.gehaltMittel, s), 2)} | ${p(mittel((z) => z.gehaltInflation, s))} | ${f(mittel((z) => z.lohnIndex, s), 2)} | ${f(mittel((z) => z.pleiten, s))} | ${f(mittel((z) => z.notkredite, s))} | ${f(mittel((z) => z.imMinus, s))} | ${f(mittel((z) => z.wechsel.gesamt, s), 0)} | ${f(mittel((z) => z.wechsel.unterKlubs, s), 0)} | ${f(mittel((z) => z.abloeseZuMw, s), 2)} | ${p(mittel((z) => z.verlaengerungsquote, s), 0)} | ${f(mittel((z) => z.laufzeitNeu, s), 2)} | ${f(mittel((z) => z.laufzeitRest, s), 2)} | ${f(mittel((z) => z.kaderMittel, s))} (${f(mittel((z) => z.kaderMin, s), 0)}–${f(mittel((z) => z.kaderMax, s), 0)}) | ${f(mittel((z) => z.top100Gini, s), 2)} | ${f(mittel((z) => z.alterMittel, s))} | ${f(mittel((z) => z.geldAusNichts, s), 0)} | ${f(mittel((z) => Math.abs(z.rest), s), 6)} |`,
   );
+}
+md.push(``);
+md.push(`## Weltfaktor und Weltkasse je Saison (Mittel der Saaten)`);
+md.push(``);
+md.push(`Der Weltfaktor (Salary-Faktor) wirkt nur auf Sponsor, Fans und Marketing. Spalte „Einn. gegen Vorjahr“ und „Δ Kasse“ sind die Zahlen, die dem Faktor folgen sollen.`);
+md.push(``);
+md.push(`| S | Weltfaktor | Einnahmen Σ | Einn. gegen Vorjahr % | Gehälter Σ | Handgeld+Abfindung | Ausbau | Δ Weltkasse | Weltkasse Σ | Notkredite | im Minus | Alter Ø |`);
+md.push(`|${" ---:|".repeat(12)}`);
+for (let s = 1; s <= saisons; s++) {
+  const e = mittel((z) => z.buchung.einn, s);
+  const e0 = s > 1 ? mittel((z) => z.buchung.einn, s - 1) : null;
+  md.push(`| ${s} | ${f(mittel((z) => z.weltFaktor, s), 2)} | ${f(e, 0)} | ${e != null && e0 ? p(e / e0 - 1) : "-"} | ${f(mittel((z) => z.buchung.lohn, s), 0)} | ${f(mittel((z) => z.buchung.hand + z.buchung.abf, s), 0)} | ${f(mittel((z) => z.buchung.ausbau, s), 0)} | ${f(mittel((z) => z.buchung.kasseDelta, s), 0)} | ${f(mittel((z) => z.kasseSumme, s), 0)} | ${f(mittel((z) => z.notkredite, s))} | ${f(mittel((z) => z.imMinus, s))} | ${f(mittel((z) => z.alterMittel, s))} |`);
+}
+{
+  const k = faktorFolge(laeufe);
+  md.push(``);
+  md.push(`**Folgt die Welt dem Faktor?** Korrelation Faktor ↔ Einnahmen (gegen Einnahmen bei Faktor 1) ${f(k.rEinn, 2)}, Faktor ↔ Änderung der Weltkasse ${f(k.rDelta, 2)}; Steigung: Einnahmen ändern sich um ${f(k.steigEinn, 2)} % je 1 % Faktor (Ziel nach Chris: 1,0), Weltkasse-Änderung um ${f(k.steigDelta, 1)} Geld je 0,1 Faktor. Saisons mit Faktor unter 0,9: Weltkasse sinkt in ${k.schlechtMinus} von ${k.schlecht}; mit Faktor über 1,1: steigt in ${k.guteBerg} von ${k.gute}.`);
 }
 md.push(``);
 md.push(`## Marktwert-Entwicklung über ${saisons} Saisons`);

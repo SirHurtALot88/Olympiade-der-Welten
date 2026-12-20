@@ -735,6 +735,8 @@ export type VerkaufsAbwaegung = {
   leistungsAnteil: number;
   /** W, wenn mit Vertragswert gerechnet wurde (sonst null). */
   vertragswert: number | null;
+  /** Lore-Verschiebung in C (Stempel `kiLoreMarkt`), schon im `vorteil` enthalten; fehlt ohne Regel oder bei Passung 0. */
+  lore?: number;
 };
 
 /** Team-Bedeutung aus dem Staerke-Verhaeltnis zum Kader-Median (siehe VERKAUFS_ABWAEGUNG). */

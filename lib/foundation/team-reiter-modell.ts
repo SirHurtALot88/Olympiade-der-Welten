@@ -43,6 +43,8 @@ import {
   type ChronikGuvZeile,
   type ChronikSaison,
 } from "@/lib/foundation/transfer-chronik";
+import { buildFinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
+import { buildFinancesViewModel } from "@/lib/foundation/finances/use-finances-view-model";
 import { leseSaisonHistorie } from "@/lib/persistence/foundation-season-history-projection";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
@@ -70,6 +72,15 @@ export type VerlaufKasse = {
   hoehe: number | null;
 };
 
+/** PP des Teams in einer Saison, aufgeteilt nach den vier Bereichen (Power, Speed, Mental, Social). */
+export type VerlaufPp = {
+  gesamt: number;
+  pow: number;
+  spe: number;
+  men: number;
+  soc: number;
+};
+
 export type VerlaufSaison = {
   seasonId: string;
   nr: number;
@@ -85,6 +96,8 @@ export type VerlaufSaison = {
   gesamt: number | null;
   kasse: VerlaufKasse;
   kaderwert: number | null;
+  /** PP je Bereich (Quelle: Saisonarchiv, laufende Saison: Saisonstand); `null`, wenn die Aufteilung fehlt (alte Saison ohne Archiv). */
+  pp: VerlaufPp | null;
 };
 
 export type TeamVerlauf = {
@@ -125,6 +138,23 @@ function kasseSicht(sicht: GeldSicht | null | undefined): VerlaufKasse {
         text: sicht.spanneText,
         hoehe: sicht.sortWert,
       };
+}
+
+/** PP je Bereich aus vier Einzelwerten; fehlt jeder Bereich oder ist alles 0, gibt es keine Aufteilung. */
+export function ppAusBereichen(b: {
+  pow?: number | null;
+  spe?: number | null;
+  men?: number | null;
+  soc?: number | null;
+}): VerlaufPp | null {
+  const w = (x: number | null | undefined) => (endlich(x) && x > 0 ? x : 0);
+  const pow = w(b.pow);
+  const spe = w(b.spe);
+  const men = w(b.men);
+  const soc = w(b.soc);
+  const gesamt = pow + spe + men + soc;
+  if (gesamt <= 0) return null;
+  return { gesamt: r1(gesamt), pow: r1(pow), spe: r1(spe), men: r1(men), soc: r1(soc) };
 }
 
 export type TeamReiterEingabe = {
@@ -187,6 +217,7 @@ export function baueTeamVerlauf(
         t.marketValueEnd ??
         t.marketValueTotalEnd ??
         null,
+      pp: ppAusBereichen(t.disciplinePointsByArea ?? {}),
     });
   }
 
@@ -225,6 +256,12 @@ export function baueTeamVerlauf(
       gesamt: ges,
       kasse: kasseSicht(sicht),
       kaderwert: stand.marketValueTotal ?? data.marketValueTotal ?? null,
+      pp: ppAusBereichen({
+        pow: stand.ppsPow,
+        spe: stand.ppsSpe,
+        men: stand.ppsMen,
+        soc: stand.ppsSoc,
+      }),
     });
   }
   saisons.sort((a, b) => a.nr - b.nr);
@@ -519,7 +556,37 @@ export type FinTransfer = {
   betrag: number;
 };
 
+/** Ein Punkt der Kontolinie. Zeitachse: 0 = Start Saison 1, ganze Zahl N = Ende der Saison N, die laufende Saison N läuft von N−1 bis N. */
+export type FinLinienPunkt = {
+  x: number;
+  /** Kassenstand (bei Nebel die Mitte der Spanne, eine Funktion der Stufe, nie des wahren Werts). */
+  wert: number;
+  /** Nur Nebel: die angezeigte Spanne. */
+  von: number | null;
+  bis: number | null;
+  art: "gebucht" | "prognose";
+  label: string;
+};
+
+export type FinTopf = { gesamt: number; ausgegeben: number; frei: number };
+
+/** Kopf der Finanzen: Kontostand, Linie mit Prognose, Einnahmen gegen Ausgaben, Transferbudget, Gehalt gegen Gehaltsbudget. */
+export type FinKopf = {
+  kasse: VerlaufKasse;
+  linie: FinLinienPunkt[];
+  /** Ende der Zeitachse (Nummer der laufenden oder letzten Saison). */
+  achseBis: number;
+  /** Prognose des Kassenstands am Saisonende, nur wenn die Kasse exakt ist und die Saison noch läuft. */
+  prognoseEnde: number | null;
+  prognoseSpanne: number | null;
+  einAus: { nr: number; laufend: boolean; ein: number; aus: number } | null;
+  /** Nur eigene Teams (die Vorstands-Freigabe fremder Teams liegt im Nebel). */
+  transferBudget: FinTopf | null;
+  gehalt: { wert: number | null; text: string | null; budget: number | null };
+};
+
 export type TeamFinanzen = {
+  kopf: FinKopf;
   saisons: FinSaison[];
   /** Laufende Saison: Quellen nach Einnahmen und Ausgaben; im Nebel nur die öffentlichen Ablösen. */
   laufendNr: number | null;
@@ -540,6 +607,96 @@ export type TeamFinanzen = {
   arena: { plaetze: number; auslastung: number | null } | null;
   sponsor: { name: string; laufzeit: number | null } | null;
 };
+
+const topfOk = (t: { gesamt: number; ausgegeben: number; frei: number } | undefined, gedeckelt: boolean): FinTopf | null =>
+  t && gedeckelt && endlich(t.gesamt) && t.gesamt > 0
+    ? { gesamt: r1(t.gesamt), ausgegeben: r1(t.ausgegeben), frei: r1(Math.max(0, t.frei)) }
+    : null;
+
+function baueFinKopf(
+  e: Pick<TeamReiterEingabe, "gameState" | "data" | "standRows" | "viewerOwnerId">,
+  kasse: VerlaufKasse,
+  exaktJetzt: boolean,
+  gehaltText: string | null,
+  saisons: FinSaison[],
+): FinKopf {
+  const { gameState, data } = e;
+  const teamId = data.teamId;
+  const verlauf = baueTeamVerlauf(e);
+  const linie: FinLinienPunkt[] = [];
+  const laufend = verlauf.saisons.find((s) => s.laufend) ?? null;
+  for (const s of verlauf.saisons) {
+    if (s.laufend || !endlich(s.kasse.wert)) continue;
+    linie.push({ x: s.nr, wert: s.kasse.wert, von: null, bis: null, art: "gebucht", label: `Ende S${s.nr}` });
+  }
+
+  let prognoseEnde: number | null = null;
+  let prognoseSpanne: number | null = null;
+  let einAus: FinKopf["einAus"] = null;
+  let transferBudget: FinTopf | null = null;
+  let gehaltWert: number | null = null;
+  let gehaltBudget: number | null = null;
+  let achseBis = Math.max(0, ...linie.map((p) => p.x));
+
+  if (laufend) {
+    achseBis = laufend.nr;
+    const von = laufend.nr - 1;
+    if (exaktJetzt) {
+      // Eigenes Team (oder Nebel aus): dieselbe Rechenstelle wie die Finanzseite, Linie je Spieltag mit Prognose bis zum Saisonende.
+      const m = buildFinanzSeiteModell(gameState, teamId, buildFinancesViewModel(gameState, teamId));
+      for (const p of m.verlauf) {
+        const x =
+          p.art === "start"
+            ? von
+            : p.art === "ende"
+              ? laufend.nr
+              : von + (p.spieltag ?? 0) / Math.max(1, m.spieltageGesamt);
+        linie.push({
+          x,
+          wert: p.kasse,
+          von: null,
+          bis: null,
+          art: p.gebucht ? "gebucht" : "prognose",
+          label: p.art === "start" ? "Start" : p.art === "ende" ? "Saisonende" : `Spieltag ${p.spieltag}`,
+        });
+      }
+      if (!m.saisonendeGebucht) {
+        prognoseEnde = m.prognoseEnde;
+        prognoseSpanne = m.prognoseSpanne;
+      }
+      einAus = { nr: laufend.nr, laufend: true, ein: r1(m.einnahmenBisher), aus: r1(Math.abs(m.ausgabenBisher)) };
+      transferBudget = topfOk(m.stand.investition, m.stand.gedeckelt);
+      gehaltWert = r1(m.gehaltSaison);
+      gehaltBudget = m.stand.gedeckelt && m.stand.gehalt.gesamt > 0 ? r1(m.stand.gehalt.gesamt) : null;
+    } else if (endlich(laufend.kasse.hoehe)) {
+      // Fremdes Team: nur ein Punkt in der Spanne der Stufe, keine Prognose, keine Vorstands-Zahlen.
+      const gesp = laufend.gespielt ?? 0;
+      const ges = Math.max(1, laufend.gesamt ?? 1);
+      linie.push({
+        x: von + Math.min(1, gesp / ges),
+        wert: laufend.kasse.hoehe,
+        von: laufend.kasse.von,
+        bis: laufend.kasse.bis,
+        art: "gebucht",
+        label: gesp > 0 ? `Spieltag ${gesp}` : "Saisonstart",
+      });
+    }
+  }
+  if (!einAus) {
+    const z = saisons.at(-1) ?? null;
+    if (z) einAus = { nr: z.nr, laufend: false, ein: r1(z.ein), aus: r1(z.aus) };
+  }
+  return {
+    kasse,
+    linie: linie.sort((a, b) => a.x - b.x),
+    achseBis: Math.max(1, achseBis),
+    prognoseEnde,
+    prognoseSpanne,
+    einAus,
+    transferBudget,
+    gehalt: { wert: gehaltWert, text: gehaltText, budget: gehaltBudget },
+  };
+}
 
 export function baueTeamFinanzen(
   e: Pick<
@@ -664,7 +821,17 @@ export function baueTeamFinanzen(
   }
   const vertragSp = getTeamSponsorContract(gameState, teamId);
 
+  const kasseModell = kasseSicht(sicht);
+  const gehaltAnzeige = sichtZeile.gehalt
+    ? sichtZeile.gehalt.exakt
+      ? sichtZeile.gehalt.wert != null
+        ? String(r1(sichtZeile.gehalt.wert)).replace(".", ",")
+        : null
+      : sichtZeile.gehalt.spanneText
+    : null;
+
   return {
+    kopf: baueFinKopf(e, kasseModell, exaktJetzt, gehaltAnzeige, saisons),
     saisons,
     laufendNr: laufendVoll ? laufendVoll.nr : null,
     quellenEin: exaktJetzt

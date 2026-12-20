@@ -48,9 +48,7 @@ export default function SpielerBildUndFigur({
         anim="pose"
         title={`${name} — Pixel-Figur`}
         fallback={
-          <span className="sbf-figur-leer" data-testid="spieler-figur-leer" aria-label="Noch keine Pixel-Figur">
-            Keine Figur
-          </span>
+          <span className="sbf-figur-leer" data-testid="spieler-figur-leer" role="img" aria-label="Noch keine Pixel-Figur" title="Noch keine Pixel-Figur" />
         }
       />
     </span>

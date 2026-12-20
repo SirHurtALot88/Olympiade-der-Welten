@@ -73,6 +73,7 @@ import { arenaKernFuer } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer } from "@/lib/resolve/tdm-format";
 import { showcaseRegelFuer } from "@/lib/resolve/showcase-regel";
 import { staffelFormatFuer } from "@/lib/resolve/staffel-format";
+import { staffelStreckeFuer } from "@/lib/resolve/staffel-strecke";
 import { fechtenPlankeFuer } from "@/lib/resolve/fechten-planke";
 import { takeshiPoolFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
@@ -150,6 +151,7 @@ import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { transferImmerFuer } from "@/lib/resolve/transfer-immer";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
+import { kiLoreMarktFuer } from "@/lib/resolve/ki-lore-markt";
 import { kiDraftTabelleFuer } from "@/lib/resolve/ki-draft-tabelle";
 
 const t0 = Date.now();
@@ -275,6 +277,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("arenaStart", "arenaStart", arenaStartFuer(gs, md)),
     z("tdmFormat", "tdmFormat", tdmFormatFuer(gs, md)),
     z("staffelFormat", "staffelFormat", staffelFormatFuer(gs, md)),
+    z("staffelStrecke", "staffelStrecke", staffelStreckeFuer(gs, md)),
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
     z("takeshiPool", "takeshiPool", takeshiPoolFuer(gs, md)),
     z("showcaseRegel", "showcaseRegel", showcaseRegelFuer(gs, md)),
@@ -311,6 +314,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),
     z("kiDraftLore", "kiDraftLore", kiDraftLoreFuer(gs, md)),
+    z("kiLoreMarkt", "kiLoreMarkt", kiLoreMarktFuer(gs, md)),
     z("kiDraftTabelle", "kiDraftTabelle", kiDraftTabelleFuer(gs, md)),
     z("kiDraftKleinBudget", "kiDraftKleinBudget", kiDraftKleinBudgetFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),

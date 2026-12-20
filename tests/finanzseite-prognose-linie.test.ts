@@ -55,4 +55,13 @@ describe("Finanzseite: Prognose-Linie", () => {
     const offen = m.verlauf.filter((p) => p.art === "spieltag" && !p.gebucht);
     expect(new Set(offen.map((p) => p.bewegung)).size).toBe(1);
   });
+
+  it("schon gebuchte Transfers werden von der Prognose nicht noch einmal abgezogen (GuV zählt sie nicht)", () => {
+    const ohne = buildFinanzSeiteModell(basis, TEAM, { status: "not_ready" });
+    const fake = { status: "ready", team: { guv: -10, guvPosten: [], transfer: { net: -300 } } } as never;
+    const mit = buildFinanzSeiteModell(basis, TEAM, fake);
+    const teamKasse = basis.teams.find((t) => t.teamId === TEAM)!.cash;
+    expect(mit.prognoseEnde - teamKasse).toBeLessThan(5);
+    expect(mit.prognoseEnde).toBeCloseTo(ohne.prognoseEnde - 10 + 0, 0);
+  });
 });
