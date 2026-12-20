@@ -1,0 +1,53 @@
+# Wirtschaftssystem der Welt (Entscheid Chris, 20.12.)
+
+Lesen: bei jeder Änderung an Transfers, Ablöse, Verträgen, Gehalt, Handgeld, Krediten, Kassen von Klubs (auch im Ausland) und beim Alter.
+Quelle der Entscheide: Konzept `wirtschaftssystem-fable-20-12.md` (Projektordner `transferwelt/`, Abschnitt 15 bis 15.9 gilt vor den älteren Abschnitten 5 und 13) und Chris' Antworten vom 20.12. Recherche zum Football Manager: `fm-bausteine-20-12.md` (dort sind die überholten Urteile als „ENTSCHIEDEN“ markiert).
+
+**Status:** Entschieden, aber noch nicht gebaut. Gebaut wird in Scheiben W0 bis W7 (Konzept Abschnitt 12 und 15.10). Bis eine Scheibe steht, gilt im Code die jeweilige alte Regel mit ihrem Stempel; neue Regeln kommen als Stempel mit Rückweg (`docs/regeln/regel-stempel-vorlage.md`). Wer eine alte Regel in `wirtschaft.md` liest, die hier ersetzt ist, folgt dieser Datei.
+
+## Fest (Chris, 20.12.)
+
+- **Geschlossenes Geldsystem mit Kontoauszug je Klub** (Kasse im Profil sichtbar). Jede Buchung hat eine Gegenseite; kein Geld aus dem Nichts (nicht die 36 % Marktwert bei Notverkauf oder Rückfederung).
+- **Fünf Kontinente, Reihenfolge der Stärke AUR > SOL > wir > BRU > VES.** Die ersten Ligen sind stärker als die zweiten.
+- **Keine harten Kappen** (nicht „6 Verkäufe und 3 %“, nicht die Top-6-Kappe). Das Gleichgewicht kommt aus Gehaltsbudget, Kredit und Preisen, dazu Wächter, die nur melden.
+- **Kader 10 bis 16 überall** (auch bei allen Auslandsklubs). Wer unter 10 fällt, füllt auf; wer 16 hat und kaufen will, schafft vorher Platz.
+- **Vertragsende ist ablösefrei, überall.** Einzige Ausnahme: der erste Vertrag aus dem Draft bringt am Ende noch seinen Wert. Das ersetzt „Vertragsende ist ein Verkauf zum Verkaufswert“ vom 07.12. Klubs verkaufen deshalb vor dem Ende.
+- **Käufer übernimmt den Vertrag ab dem Wechsel** (auch zur Saisonmitte); der Verkäufer zahlt danach nichts mehr. Das ersetzt „Restgehalt zahlt der Verkäufer“ vom 25.11. Ausnahme: eine **Auflösung** kostet eine verhandelte Abfindung (Restgehalt mal Faktor 0,25 bis 1,0, je Spieler anders, bis zu drei Verhandlungsrunden).
+- **Gehalt:** das Gehaltsniveau gilt weltweit, auch für unsere 40 Teams; neue Verträge liegen im Modell rund ein Viertel unter der heutigen Forderung, laufende Verträge bleiben. Gehalt = Forderung × Welt-Lohnindex, gleich für alle 200 Klubs. Gehaltsbudget 72 bis 84 % der Einnahmen (Ziel bei uns 78 bis 80 %, heute 96 %).
+- **Handgeld gestaffelt nach Marktwert** (Anteil an einem Jahresgehalt, gezahlt in Raten je Saison; Verkauf oder Entlassung macht den Rest fällig, will der Spieler selbst weg, verfällt er):
+
+| Fall | Handgeld |
+|---|---|
+| Verlängerung beim eigenen Klub | keins |
+| Kauf mit Ablöse | keins unter MW 40, darüber 10 % |
+| Vertragsloser, MW unter 20 | 5 % |
+| Vertragsloser, MW 20 bis 40 | 15 % |
+| Vertragsloser, MW 40 bis 75 | 30 % |
+| Vertragsloser, MW ab 75 | 50 % |
+| Mehrere Bieter | je weiterem 25 Punkte mehr, höchstens ein volles Jahresgehalt |
+
+- **Ablöse in höchstens 3 Raten.** Ein Drittel gilt sofort und wird vom Transferbudget abgezogen; vom Cash geht der Rest später trotzdem runter. **Raten kosten Aufpreis** (Höhe offen). Schutz: offene Raten belegen das Transferbudget kommender Saisons.
+- **Anteil am Verkaufserlös = gleiche Prozente wie die Vorstands-Freigaben** (Stufen nach Vertrauen, siehe `wirtschaft.md`), kein eigener Satz.
+- **TV-Geld ist Sponsorengeld.** Der Sponsor-Topf der Liga deckt die Gehälter, dazu ein fester Überschuss (Modell 25 C je Team in Liga 1, 21 C in Liga 2).
+- **KI-Gebote verteilen sich über die ganze Saison.** Kein Ballen in Spieltag 1 und 2, keine Verdichtung vor Fensterende.
+- **Höchstens 1 Spieler je Team unverkäuflich.**
+- **Kredite wie bei uns:** Bank am teuersten, Klubs leihen einander günstiger (auch über Kontinente), Cash Creators für alle offen. Wer Budget braucht, bittet zuerst den Vorstand, dann Kredit, dann Verkauf; das gilt für KI und Mensch gleich. **Investor-Rettung nur am Limit.**
+- **Preise gehen in beide Richtungen** (im Modell im Schnitt 0,92 bis 0,98 × Marktwert); ein Angebot aus einer reichen Liga ist kein Selbstläufer.
+- **Alter gibt es** (Konzept 18.12., Stempel `alterRegel`, Entwicklung `neu6`). Alterung je Rasse und Karriereende nach Leistung kommen noch; der Bibelsatz „Kein Alter“ gilt nicht mehr.
+
+## Offen (als offen führen, nicht raten)
+
+- **Geldkraft je Kontinent.** Chris' erste Werte AUR 1,7 / SOL 1,35 / OLY 1 / BRU 0,8 / VES 0,55 bis 0,6 sind überholt; Vorschlag nach dem Beschluss „gleiches Gehalt“ ist 1,45 / 1,22 / 1 / 0,86 / 0,68, Chris' Ja dazu steht aus.
+- **Aufschlag reicher Ligen.** Chris (20.12.): Spieler aus Aurelien wollen dort mehr, weil man dort bei gleichem Können mehr verdienen kann (etwa 1,1 oder 1,2, wo wir 1,0 zahlen). Das steht neben dem Beschluss „gleiches Gehalt für denselben Spieler, reiche Klubs überbieten höchstens im Bietgefecht“ (Konzept 15.6). Wie beides zusammengeht, ist noch zu klären; bis dahin kein Aufschlag im Code.
+- **Aufpreis der Ablöse-Raten.**
+- Weitere FM-Bausteine (Sell-on-Anteil, Fallschirm für Absteiger, 75/25-Verteilung des Liga-Überschusses) sind Vorschläge, nicht entschieden.
+
+## Messung ist Pflicht (Chris, 20.12.)
+
+Vor dem Scharfschalten jeder Scheibe des Wirtschaftssystems wird gemessen (mehrere Saisons, 40 Teams plus Ausland, Geld-Erhaltungs-Probe „Kasse am Ende = Kasse am Anfang + Quellen − Senken“ geht auf null auf). Teure Messläufe laufen nach der Mess-Regel in den Projektanweisungen; Rechenmodell `wirtschaftssystem-fable-20-12-skripte/welt-modell.mjs` ist der Anfang, ersetzt aber die Messung am echten Spiel nicht. Die Auswertung macht eine andere Instanz als die, die misst (Vorschlag: eine günstige Instanz misst, eine zweite wertet aus).
+
+## Was damit überholt ist
+
+- `wirtschaft.md`: „Vertragsende bucht den Verkaufswert“ und „Restgehalt zahlt der Verkäufer“ (dort mit Hinweis versehen). Die Stufen der Vorstands-Freigabe gelten weiter und bestimmen jetzt auch den Anteil am Verkaufserlös.
+- Spiel-Bibel: „Kein Alter“.
+- Konzept `ausland-wirtschaftssystem-konzept-20-12.md` (Sonnet-Entwurf) ist durch das Fable-Konzept ersetzt.
