@@ -3405,6 +3405,36 @@ export type TransferBilanzRecord = {
   ligaPunkte?: Array<[number, number]>;
 };
 
+/** Vorgang „Angebot an ein anderes Team“ (siehe `SeasonState.angebote`). */
+export type AngebotStatus = "offen" | "gegenforderung" | "angenommen" | "abgelehnt" | "verfallen" | "ausgefuehrt" | "gescheitert" | "zurueckgenommen";
+
+export type AngebotVorgangRecord = {
+  id: string;
+  seasonId: string;
+  /** Wer bietet: ein Mensch (Postfach, Profil) oder ein KI-Team (kommt mit V3). */
+  anbieterart: "mensch" | "ki";
+  kaeuferTeamId: string;
+  verkaeuferTeamId: string;
+  playerId: string;
+  /** Kader-Eintrag des Spielers beim Verkaeufer zum Zeitpunkt des Angebots. */
+  activePlayerId: string;
+  /** Der gebotene Betrag in C; nach einer angenommenen Gegenforderung der Betrag der Gegenforderung. */
+  betrag: number;
+  gestelltAm: string | null;
+  status: AngebotStatus;
+  /** Gegenforderung des Verkaeufers (nur Status `gegenforderung`). */
+  gegenBetrag?: number | null;
+  /** Code, warum es abgelehnt wurde oder nicht ausgefuehrt werden konnte (Anzeige ueber `vormerkGrundText`/`angebotGrundText`). */
+  grund?: string | null;
+  /** Im Budget des Kaeufers reservierter Betrag; nur solange der Vorgang offen, in Gegenforderung oder angenommen ist. */
+  reserviert: number;
+  /** Wie viele Spieltagsabschluesse der Vorgang noch auf eine Antwort wartet (Mensch als Verkaeufer bzw. als Kaeufer der Gegenforderung). */
+  fristAbschluesse?: number;
+  /** Der Preis, zu dem der Wechsel gebucht wurde (Status `ausgefuehrt`). */
+  preis?: number | null;
+  aktualisiertAm?: string | null;
+};
+
 export type TransferHistoryEntry = {
   id: string;
   playerId: string;
@@ -4929,6 +4959,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ANGEBOT_VORGANG (20.12., lib/resolve/angebot-vorgang.ts): Wechselliste der laufenden Saison. */
+  angebotVorgang?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_MODELL (19.12., lib/resolve/gehalts-modell.ts): Wechselliste der laufenden Saison. */
   gehaltsModell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "lage" }> } | null;
   /** SCHATTEN_HANDSCHRIFT (20.12., lib/resolve/schatten-handschrift.ts): Wechselliste der laufenden Saison. */
@@ -5036,6 +5068,12 @@ export type SeasonState = {
     /** Nur bei KI-Eintraegen: warum (fuer den Hover). */
     grund?: "ueberzaehlig" | "letztes-jahr" | null;
   }> | null;
+  /**
+   * ANGEBOTE ZWISCHEN TEAMS (20.12., lib/market/angebot-vorgang.ts, Stempel `angebotVorgang`): ein Team bietet fuer einen Spieler MIT Vertrag
+   * bei einem anderen Team. Die Verkaeufer-KI antwortet im Spieltagsabschluss (Annahme, Gegenforderung, Absage, ohne Wuerfel), ein Mensch als
+   * Verkaeufer im Postfach. Ausgefuehrt wird nur im offenen Fenster (kein Sofort, kein Abschlag). Der Betrag ist im Budget des Kaeufers reserviert.
+   */
+  angebote?: AngebotVorgangRecord[];
   /**
    * KAUF VORMERKEN (18.12., lib/market/kauf-vormerkung.ts, Stempel `transferMitte`): freie Spieler, die ein Team im Fenster zur Saisonmitte
    * holen will. Der Kauf laeuft erst, wenn dieses Fenster offen ist, zum Preis DIESES Zeitpunkts mit den Standard-Konditionen; geht er dann

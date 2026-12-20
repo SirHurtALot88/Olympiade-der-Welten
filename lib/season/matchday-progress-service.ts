@@ -1,4 +1,5 @@
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
+import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreAuslandsAngeboteAus } from "@/lib/schatten/auslands-angebote";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
@@ -559,6 +560,14 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // VORGEMERKTE KAEUFE (18.12., lib/market/kauf-vormerkung.ts): im Fenster zur Saisonmitte, nach den Verkaeufen (Kasse) und vor der KI.
   try {
     fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben.
+  }
+  // ANGEBOTE ZWISCHEN TEAMS (20.12., lib/market/angebot-vorgang.ts, Stempel `angebotVorgang`): die Verkaeufer-KI antwortet auf offene Angebote, die Fristen der
+  // Menschen laufen, und ist das Fenster offen, laufen die angenommenen Wechsel (Hoechstgebot zuerst). Vor dem KI-Lauf, damit der Kaderplatz dort schon fehlt.
+  // Ohne Regel oder ohne Vorgang ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
+  try {
+    fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true });
   } catch {
     // Wie oben.
   }

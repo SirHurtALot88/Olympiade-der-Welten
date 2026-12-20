@@ -10,6 +10,7 @@ import type { TransfermarktSellPreviewSubject } from "@/lib/foundation/tabs/use-
 import { schliesseSpielerKurzprofil, useSpielerKurzprofilAnfrage } from "@/lib/foundation/spieler-kurzprofil-store";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { baueVertragsAktionen } from "./vertrags-aktionen";
+import type { AngebotWeg } from "./TabVertrag";
 
 const SpielerKurzprofil = dynamic(() => import("./SpielerKurzprofil"), { ssr: false, loading: () => null });
 
@@ -26,6 +27,8 @@ export type SpielerKurzprofilHostProps = {
   openMarketSellPeek?: (subject: TransfermarktSellPreviewSubject, teamId?: string) => void | Promise<void>;
   /** Wird beim Wechsel der Disziplin im vollen Profil vorgewählt. */
   onStartDisziplin?: (disziplinId: string | null) => void;
+  /** Angebot an ein anderes Team (20.12., Stempel `angebotVorgang`): der Weg der Shell, aktives Team als Kaeufer. */
+  angebotWeg?: AngebotWeg;
   /** Forderungen (O21): vorhandene Wege der Shell fuer Annehmen und Ablehnen. */
   forderungsWege?: {
     annehmen: (spielerId: string, teamId: string | null | undefined, f: ForderungsAnzeige) => void;
@@ -46,6 +49,7 @@ export default function SpielerKurzprofilHost({
   openMarketSellPeek,
   onStartDisziplin,
   forderungsWege,
+  angebotWeg,
 }: SpielerKurzprofilHostProps) {
   const anfrage = useSpielerKurzprofilAnfrage();
   const kontext = useFoundationStateOptional();
@@ -93,6 +97,7 @@ export default function SpielerKurzprofilHost({
             openRenewal: openContractRenewalNegotiation,
             openSell: openMarketSellPeek,
             nachAktion: schliesseSpielerKurzprofil,
+            angebotWeg,
             forderungen: forderungsWege
               ? {
                   annehmen: (f) => forderungsWege.annehmen(data.playerId, data.teamId, f),
@@ -101,7 +106,7 @@ export default function SpielerKurzprofilHost({
               : undefined,
           })
         : null,
-    [data, gameState, nurLesen, manageableTeamIds, openContractRenewalNegotiation, openMarketSellPeek, forderungsWege],
+    [data, gameState, nurLesen, manageableTeamIds, openContractRenewalNegotiation, openMarketSellPeek, forderungsWege, angebotWeg],
   );
 
   if (!anfrage || !data || !aktionen) return null;

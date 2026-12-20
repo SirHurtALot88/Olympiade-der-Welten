@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreVerlaengerungVormerkungenAus } from "@/lib/contracts/verlaengerung-vormerkung";
@@ -749,7 +750,9 @@ export async function advanceSeasonTransitionStep(
   if (computed.appliedStep === "season_end_management" && istWechselFensterOffen(gameStateVorVerkaeufen)) {
     try {
       const ausfuehrungen = fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
-      if (ausfuehrungen.length > 0) {
+      // ANGEBOTE ZWISCHEN TEAMS (20.12., Stempel `angebotVorgang`): im Fenster zum Saisonwechsel laufen die angenommenen Wechsel nach den Kaeufen der Vormerkliste.
+      const angebotsWechsel = fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false });
+      if (ausfuehrungen.length > 0 || angebotsWechsel.length > 0) {
         gameStateNachFensterOeffnung = persistence.getSaveById(save.saveId)?.gameState ?? gameStateVorVerkaeufen;
       }
     } catch {

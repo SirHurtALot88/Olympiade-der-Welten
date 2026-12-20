@@ -128,6 +128,8 @@ const LOCAL_SYSTEM_SELL_SOURCES = new Set([
   "ai_preseason_market_sell",
   // Vorgemerkter Verkauf (Stempel `transferMitte`): laeuft, sobald das Fenster offen ist, fuer das Team des Menschen.
   "verkauf_vormerkung",
+  // Angebot zwischen Teams (Stempel `angebotVorgang`): laeuft im offenen Fenster, Verkauf zum angenommenen Betrag.
+  "angebot_vorgang",
   // Organic-squad-builder season-end sell cycle (flag OLY_ORGANIC_SQUAD_BUILDER). Like the other
   // AI-driven batch sell sources it runs inside the season_end transfer-window session, so it must
   // bypass the interactive sell-window gate — otherwise every organic sell is blocked with
