@@ -71,11 +71,12 @@
     // ---- SPURT (20.12., Vision Spurt 3): nur Ereignisse, die im Bild stehen (kommentarSpurtBeobachten prueft jeden Akteur gegen die Kamera).
     // Es gibt keine Spurt-eigenen Saetze: es lesen die Saetze der Zeitfahren-/allgemeinen Arten, die zu Huerdenlauf und Rennen passen
     // (kein "Lava", kein "Schotter", kein "Zeitfahren", keine Zehn-Sekunden-Abstaende). Ohne Beobachter-Anschluss spricht nichts.
+    // Kurzlebige Ereignisse (Rempler, Durchbruch) verfallen nach 1 s: ein Satz, der erst kommt, wenn das Ereignis im Bild vorbei ist, entfaellt (PM, 20.12.).
+    // Ein Stolpern an der Huerde bleibt stumm (kein passender Satz: "Abflug" waere zu deftig).
     spurt_ansage:{art:"allg_vor_start",prio:2,wartS:8,kuehlS:0},
-    spurt_sturz:{art:"zf_sturz",nur:["zf_sturz__gorrak_1","zf_sturz__gorrak_2","zf_sturz__vex_1","zf_sturz__vex_2","zf_sturz__vex_3"],prio:2,wartS:3,kuehlS:7,rolle:"Gestuerzter"},
-    spurt_rempler:{art:"allg_foul",prio:2,wartS:2.5,kuehlS:12,rolle:"Getackelter"},
-    spurt_durchbruch:{art:"allg_wow",nur:["allg_wow__gorrak_2","allg_wow__gorrak_3","allg_wow__vex_1","allg_wow__vex_2"],prio:3,wartS:3,kuehlS:45,rolle:"Laeufer"},
-    spurt_fuehrung:{art:"zf_einholen",nur:["zf_einholen__gorrak_2","zf_einholen__vex_3","zf_einholen__vex_4"],prio:3,wartS:3,kuehlS:14,rolle:"Neuer Fuehrender"},
+    spurt_rempler:{art:"allg_foul",prio:2,wartS:1,kuehlS:12,rolle:"Getackelter"},
+    spurt_durchbruch:{art:"allg_wow",nur:["allg_wow__gorrak_2","allg_wow__gorrak_3","allg_wow__vex_1","allg_wow__vex_2"],prio:3,wartS:1,kuehlS:45,rolle:"Laeufer"},
+    spurt_fuehrung:{art:"zf_einholen",nur:["zf_einholen__gorrak_2","zf_einholen__vex_3","zf_einholen__vex_4"],prio:3,wartS:2,kuehlS:14,rolle:"Neuer Fuehrender"},
     spurt_sprint_finale:{art:"zf_sprint_finale",prio:3,wartS:3,kuehlS:22,rolle:"Fuehrender"},
     spurt_sieger:{art:"zf_bestzeit",nur:["zf_bestzeit__gorrak_1","zf_bestzeit__vex_1","zf_bestzeit__vex_2","zf_bestzeit__vex_3"],prio:2,wartS:5,kuehlS:0,rolle:"Sieger"},
     spurt_ziel_knapp:{art:"zf_ziel_knapp",prio:2,wartS:4,kuehlS:0,rolle:"Langsamerer"}
@@ -461,7 +462,7 @@
   // ---- Spurt (20.12., Vision Spurt 3): aus dem Rennen abgelesene Ereignisse --------------------------------
   // Aufruf aus stepSpurt() (64-02, Huelle um den Rumpf, nach jedem Tick). Liest nur: Zaehler und Positionen der Laeufer, Kamera, `done`;
   // schreibt nur in eigene Variablen. Im Spurt wird nur kommentiert, was im Bild steht: jeder Akteur muss unter der aktuellen Kamera auf der
-  // Leinwand stehen (HYROX: in der Gruppe der Nahkamera). Sturz, Rempler, Durchbruch, Fuehrungswechsel, Zielgerade und Ziel nur im
+  // Leinwand stehen (HYROX: in der Gruppe der Nahkamera). Rempler, Durchbruch, Fuehrungswechsel, Zielgerade und Ziel nur im
   // klassischen Format (Huerden, gemeinsame Bahn); Hatz und HYROX bekommen Ansage und Ende (dort fehlen passende Saetze fuer Ausscheiden und Station).
   function komSpurtImBild(u){
     if(bahnHyroxAktiv)return !!(hyroxCamGruppe&&hyroxCamGruppe.has(u.id));
@@ -477,7 +478,7 @@
       komFuellerZuruecksetzen(); komSpielStartMs=wandMs();
       komSpKennung=kennung; komSpielKennung=null; komZf=null;   // Fueller gibt es im Spurt noch nicht (Lage-Funktion fehlt)
       komSeed=komSaatAus("sp|"+LAEUFER.map(u=>u.n).join("|"));
-      komSp={sturz:new Map(),rempler:new Map(),durch:new Map(),fuehrer:null,finale:new Set(),fertig:[],ende:false};
+      komSp={rempler:new Map(),durch:new Map(),fuehrer:null,finale:new Set(),fertig:[],ende:false};
       komLaden();
       kommentarEreignis("spurt_ansage",{});
     }
@@ -485,9 +486,8 @@
     if(!P.ende&&!bahnHatzAktiv&&!bahnHyroxAktiv){
       const lauf=LAEUFER.filter(u=>u.fertig==null&&!u.raus);
       for(const u of LAEUFER){
-        const st=u.gestolpert||0, ra=u.getackelt||0, du=u.durchbruch||0;
-        const stV=P.sturz.get(u.id)||0, raV=P.rempler.get(u.id)||0, duV=P.durch.get(u.id)||0;
-        if(st>stV){ P.sturz.set(u.id,st); if(komSpurtImBild(u))kommentarEreignis("spurt_sturz",{name:u.n}); }
+        const ra=u.getackelt||0, du=u.durchbruch||0;
+        const raV=P.rempler.get(u.id)||0, duV=P.durch.get(u.id)||0;
         if(ra>raV){ P.rempler.set(u.id,ra); if(komSpurtImBild(u))kommentarEreignis("spurt_rempler",{name:u.n}); }
         if(du>duV){ P.durch.set(u.id,du); if(komSpurtImBild(u))kommentarEreignis("spurt_durchbruch",{name:u.n}); }
       }
