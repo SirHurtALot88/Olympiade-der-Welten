@@ -36,6 +36,7 @@ import {
   VERWALTUNG,
   ZINS,
 } from "./schatten-parameter";
+import { bucheKonto, kontoSaison } from "./kontobuch";
 import type { KontinentId, SchattenKontinentJahr, SchattenTeam, SchattenTeamStamm, SchattenVertrag, SchattenWeltDaten } from "./schatten-typen";
 
 /** Wie viel mehr als das Durchschnitts-Budget der offenen Top-6-Plaetze ein Neuzugang kosten darf, je belegtem Platz (0 bis 5). */
@@ -186,6 +187,7 @@ export function erzeugeSchattenWelt(input: {
     uebrig = nichtVergeben;
   }
 
+  kontoSaison(input.saison);
   const teams: SchattenTeam[] = arbeit.map((team) => {
     const spieler: SchattenVertrag[] = team.kader.map((eintrag) => ({
       p: eintrag.p,
@@ -193,11 +195,13 @@ export function erzeugeSchattenWelt(input: {
       e: input.saison + laufzeitZiehen(rng),
     }));
     const gehalt = spieler.reduce((a, v) => a + v.g, 0);
+    const startkasse = runde(RUECKLAGE_ANTEIL * gehalt + START_KASSE_EINNAHMEN * einnahmenVon(team.stamm, 1));
+    bucheKonto(team.stamm.id, "startkasse", startkasse);
     return {
       id: team.stamm.id,
       k: team.stamm.kontinent,
       liga: team.stamm.ligaStufe,
-      kasse: runde(RUECKLAGE_ANTEIL * gehalt + START_KASSE_EINNAHMEN * einnahmenVon(team.stamm, 1)),
+      kasse: startkasse,
       spieler,
     };
   });
@@ -229,6 +233,7 @@ export function schattenJahresabschluss(input: {
   passung?: PassungFn;
 }): AbschlussErgebnis {
   if (input.welt.letzterAbschluss >= input.saison) return { welt: input.welt, freigesetzt: 0, verpflichtet: 0, verlaengert: 0 };
+  kontoSaison(input.saison);
   const rng = zufall(saatAus(`${input.seed}:abschluss:${input.saison}`));
   const stammVon = new Map(input.stamm.map((s) => [s.id, s] as const));
   const pool: SpielerMw[] = [...input.freiePool].sort((a, b) => b.mw - a.mw || (a.id < b.id ? -1 : 1));
@@ -260,6 +265,10 @@ export function schattenJahresabschluss(input: {
     // Gehalt der laufenden Saison wird gebucht, dann werden die Gehaelter zur Haelfte an den neuen Marktwert angeglichen.
     const gehalt = team.spieler.reduce((a, v) => a + v.g, 0);
     const zins = ZINS * Math.max(0, -team.kasse);
+    bucheKonto(team.id, "einnahmen", ein);
+    bucheKonto(team.id, "gehalt", -gehalt);
+    bucheKonto(team.id, "verwaltung", -VERWALTUNG * ein);
+    bucheKonto(team.id, "zinsen", -zins);
     team.kasse = runde(team.kasse + ein - gehalt - VERWALTUNG * ein - zins);
     einIst.set(team.id, ein);
     gehaltIst.set(team.id, gehalt);
@@ -284,6 +293,7 @@ export function schattenJahresabschluss(input: {
     while (team.spieler.length > KADER_MIN_UEBERSTAERKE && summeBesteSechs(team.spieler.map((v) => mw(v.p))) > UEBERSTAERKE * kappeTeam) {
       const star = team.spieler.reduce((a, b) => (mw(b.p) > mw(a.p) ? b : a));
       team.spieler = team.spieler.filter((v) => v !== star);
+      bucheKonto(team.id, "pool_erloes_rueckfederung", VERKAUF_ANTEIL * mw(star.p));
       team.kasse = runde(team.kasse + VERKAUF_ANTEIL * mw(star.p));
       poolLegen(star.p);
     }
@@ -293,6 +303,7 @@ export function schattenJahresabschluss(input: {
       const kandidaten = team.spieler.filter((v) => !top6.has(v.p));
       const teuerster = (kandidaten.length > 0 ? kandidaten : team.spieler).reduce((a, b) => (b.g > a.g ? b : a));
       team.spieler = team.spieler.filter((v) => v !== teuerster);
+      bucheKonto(team.id, "pool_erloes_notverkauf", VERKAUF_ANTEIL * mw(teuerster.p));
       team.kasse = runde(team.kasse + VERKAUF_ANTEIL * mw(teuerster.p));
       poolLegen(teuerster.p);
     }
@@ -311,10 +322,12 @@ export function schattenJahresabschluss(input: {
       const stelle = pool.findIndex((eintrag) => eintrag.id === spieler.id);
       if (stelle >= 0) pool.splice(stelle, 1);
       team.spieler.push({ p: spieler.id, g: runde(gehaltZiel(spieler.mw, team.k)), e: naechsteSaison + laufzeitZiehen(rng) });
+      bucheKonto(team.id, "handgeld", -HANDGELD_ANTEIL * gehaltZiel(spieler.mw, team.k));
       team.kasse = runde(team.kasse - HANDGELD_ANTEIL * gehaltZiel(spieler.mw, team.k));
       verpflichtet += 1;
       if (ersetzt) {
         team.spieler = team.spieler.filter((v) => v !== ersetzt);
+        bucheKonto(team.id, "pool_erloes_ersetzt", VERKAUF_ANTEIL * mw(ersetzt.p));
         team.kasse = runde(team.kasse + VERKAUF_ANTEIL * mw(ersetzt.p));
         poolLegen(ersetzt.p);
       }
