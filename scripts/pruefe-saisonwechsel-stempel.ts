@@ -60,6 +60,7 @@ import { arenaFormatByDisciplineId, climbingFormatFuer } from "@/lib/resolve/cli
 import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
 import { formRegelFuer } from "@/lib/resolve/form-regel";
 import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
+import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { spielerBeziehungenRegelFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { juryRegelFuer } from "@/lib/resolve/jury-regel";
@@ -145,6 +146,7 @@ import { alterRegelFuer } from "@/lib/resolve/alter-regel";
 import { kaeuferGebotFuer } from "@/lib/resolve/kaeufer-gebot";
 import { kaeuferVerfuegbarkeitFuer } from "@/lib/resolve/kaeufer-verfuegbarkeit";
 import { gehaltsModellFuer } from "@/lib/resolve/gehalts-modell";
+import { gehaltsMarktFuer } from "@/lib/resolve/gehalts-markt";
 import { gehaltskurveFuer } from "@/lib/resolve/gehaltskurve";
 import { forderungAufschlagFuer } from "@/lib/resolve/forderung-aufschlag";
 import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
@@ -277,6 +279,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
         .join(", ") || "–",
     },
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
+    z("weltBoerse", "weltBoerse", weltBoerseFuer(gs, md)),
     z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),
     z("arenaStart", "arenaStart", arenaStartFuer(gs, md)),
@@ -312,6 +315,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kaeuferVerfuegbarkeit", "kaeuferVerfuegbarkeit", kaeuferVerfuegbarkeitFuer(gs, md)),
     z("gehaltskurve", "gehaltskurve", gehaltskurveFuer(gs, md)),
     z("gehaltsModell", "gehaltsModell", gehaltsModellFuer(gs, md)),
+    z("gehaltsMarkt", "gehaltsMarkt", gehaltsMarktFuer(gs, md)),
     z("forderungAufschlag", "forderungAufschlag", forderungAufschlagFuer(gs, md)),
     z("entfaltungEinsatz", "entfaltungEinsatz", entfaltungEinsatzFuer(gs, md)),
     z("entwicklungsplaetze", "entwicklungsplaetze", entwicklungsplaetzeFuer(gs, md)),

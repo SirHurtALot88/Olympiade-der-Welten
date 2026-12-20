@@ -438,8 +438,12 @@ services:
       OLY_KI_DRAFT_TABELLE: ${OLY_KI_DRAFT_TABELLE:-}
       # auslands-preis (lib/resolve/auslands-preis.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_AUSLANDS_PREIS: ${OLY_AUSLANDS_PREIS:-}
+      # welt-boerse (lib/resolve/welt-boerse.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_WELT_BOERSE: ${OLY_WELT_BOERSE:-}
       # geld-kreislauf (lib/resolve/geld-kreislauf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_GELD_KREISLAUF: ${OLY_GELD_KREISLAUF:-}
+      # gehalts-markt (lib/resolve/gehalts-markt.ts, docs/regeln/gehalts-markt.md): Standard "neu" (Forderung nach Wesen und Klub-Reiz, Lernen am Markt fuer Vertragslose, KI-Kaeufe, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_GEHALTS_MARKT: ${OLY_GEHALTS_MARKT:-neu}
       # schatten-bremse (lib/resolve/schatten-bremse.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCHATTEN_BREMSE: ${OLY_SCHATTEN_BREMSE:-}
       # entfaltung-einsatz (lib/resolve/entfaltung-einsatz.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
