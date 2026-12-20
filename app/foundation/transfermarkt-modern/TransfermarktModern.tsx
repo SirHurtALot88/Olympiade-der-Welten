@@ -747,7 +747,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               <button type="button" className="knopf klein" onClick={() => setDialog({ art: "vergleich" })} disabled={pins.length < 1} data-testid="tm-vergleich-oeffnen">Vergleich ({pins.length})</button>
             </div>
             <div className="fl">
-              <span className="gk">Achse mind.</span>
+              <span className="gk" title="Klick auf eine Achse: Mindestwert für diese Achse festlegen.">Mindestwert je Achse</span>
               {MARKT_ACHSEN.map((a) => {
                 const min = filter.achsenMin[a];
                 return (
