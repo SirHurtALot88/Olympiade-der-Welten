@@ -8,7 +8,7 @@ import { isFiniteNumber, roundValue } from "@/lib/foundation/foundation-number-u
  * which renders as "—" for every metric column. Those rows are eligible for
  * re-derivation from the snapshot's archived raw discipline performances.
  */
-function snapshotPerformanceRowHasAxisData(row: SeasonSnapshotPlayerPerformanceRecord) {
+export function snapshotPerformanceRowHasAxisData(row: SeasonSnapshotPlayerPerformanceRecord) {
   return (
     isFiniteNumber(row.powPoints) ||
     isFiniteNumber(row.spePoints) ||
