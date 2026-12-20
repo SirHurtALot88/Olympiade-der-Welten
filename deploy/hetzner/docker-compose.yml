@@ -388,6 +388,8 @@ services:
       OLY_ABLOESE_MODELL: ${OLY_ABLOESE_MODELL:-}
       # transferliste-regel (lib/resolve/transferliste-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TRANSFERLISTE: ${OLY_TRANSFERLISTE:-}
+      # zeitfahren-etappen-profil (lib/resolve/zeitfahren-etappen-profil.ts): Standard AN seit 20.12. ("neu" = eigenes Rezept je Etappe fuer neue Saisons, nur mit Rundfahrt). "alt" = gleiches Rezept in allen Etappen (Rueckweg), "aus-sofort" = Notbremse. Eine nicht leere Zeile in deploy/hetzner/.env ueberstimmt den Standard.
+      OLY_ZEITFAHREN_ETAPPEN_PROFIL: ${OLY_ZEITFAHREN_ETAPPEN_PROFIL:-neu}
       # spielervermittler (lib/resolve/spielervermittler.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPIELERVERMITTLER: ${OLY_SPIELERVERMITTLER:-}
       # basketball-rebound (lib/resolve/basketball-rebound.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
