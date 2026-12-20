@@ -30,6 +30,8 @@ type ReihenDef = {
 
 export default function VergleichDialog(props: {
   /** Sieben-Stufen-Grenzen der eigenen Liga je Spalte (`scoutStufenGrenzen`). */
+  /** Porträt eines Spielers (wie in der Marktliste); ohne Bild die Figur. */
+  bildUrl?: (item: TransfermarktFreeAgentItem) => string | null;
   stufenGrenzen?: Readonly<Record<string, readonly number[]>>;
   zeilen: Zeile[];
   disziplinIds: string[];
@@ -117,11 +119,12 @@ export default function VergleichDialog(props: {
           </div>
           {zeilen.map((z, spalte) => {
             const sprite = getFigurSpriteForPlayer(z.item.playerId);
+            const bild = props.bildUrl?.(z.item) ?? null;
             return (
               <div key={z.item.playerId}>
                 <div className="kopfk" style={props.kulisse ? { backgroundImage: `url(${props.kulisse})` } : undefined}>
                   <button type="button" className="knopf klein" onClick={() => props.onEntfernen(z.item.playerId)}>Entfernen</button>
-                  {sprite && <img className="fig" src={figurPoseUrl(sprite, "south")} alt="" />}
+                  {bild ? <img className="por" src={bild} alt="" /> : sprite ? <img className="fig" src={figurPoseUrl(sprite, "south")} alt="" /> : null}
                   <div className="txt">
                     <h3>{z.item.name}</h3>
                     <small><KlassenFarbTag className={z.item.className} mitAchse={false} /> · {z.item.race}</small>

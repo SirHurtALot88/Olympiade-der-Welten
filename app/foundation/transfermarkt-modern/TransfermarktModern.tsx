@@ -1081,6 +1081,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           disziplinNamen={disziplinNamen}
           vorbereitung={vorbereitung}
           stufenGrenzen={props.stufenGrenzen}
+          bildUrl={bildUrlVon}
           disziplin={disziplin}
           kulisse={kulisse}
           cash={cash}

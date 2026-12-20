@@ -309,6 +309,9 @@
 .tmk .vg .kopfk::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,8,12,.2),rgba(6,8,12,.9))}
 .tmk .vg .kopfk .fig{position:absolute;right:calc(1 * var(--u));bottom:calc(.2 * var(--u));width:calc(9 * var(--u));height:calc(9 * var(--u))}
 .tmk .vg .kopfk .txt{position:absolute;left:calc(.9 * var(--u));bottom:calc(.6 * var(--u))}
+.tmk .vg .kopfk .por{position:absolute;right:calc(1 * var(--u));bottom:calc(.8 * var(--u));width:calc(6.4 * var(--u));height:calc(8 * var(--u));z-index:1;border:2px solid var(--linie-2)}
+.tmk .vg .kopfk .txt{right:calc(8.2 * var(--u));z-index:2}
+.tmk .vg .kopfk .txt .knopf{position:static;margin-top:calc(.35 * var(--u))}
 .tmk .vg .kopfk h3{margin:0;font:400 calc(1.5 * var(--u))/1 var(--haus);color:#fff}
 .tmk .vg .kopfk small{font-size:calc(.86 * var(--u));color:var(--creme)}
 .tmk .vg .kopfk .knopf{position:absolute;left:calc(.9 * var(--u));top:calc(.7 * var(--u))}
