@@ -153,7 +153,7 @@ const BEREICHE: ReadonlyArray<{
 const ppText = (x: number) => de(Math.round(x * 10) / 10, 1).replace(/,0$/, "");
 
 /**
- * PP des Teams je Saison, aufgeteilt nach den vier Bereichen: gestapelte Säulen (oben der Bereich ganz oben in der Reihenfolge POW, SPE, MEN, SOC)
+ * PP des Teams je Saison, aufgeteilt nach den vier Bereichen; hinter jedem Wert steht klein der Ligaplatz in diesem Bereich („#3“, Chris 20.12.): gestapelte Säulen (oben der Bereich ganz oben in der Reihenfolge POW, SPE, MEN, SOC)
  * und darunter eine kleine Tabelle mit denselben Zahlen. Abgeschlossene Saisons aus dem Saisonarchiv, die laufende Saison aus dem Saisonstand.
  * Saisons ohne Aufteilung (altes Archiv) bleiben leer.
  */
@@ -174,11 +174,14 @@ export function PpBereiche({ saisons }: { saisons: VerlaufSaison[] }) {
             className="tue-pp__s"
             title={
               s.pp
-                ? `${saisonText(s)}: ${ppText(s.pp.gesamt)} PP (${BEREICHE.map((b) => `${b.kuerzel} ${ppText(s.pp![b.id])}`).join(", ")})`
+                ? `${saisonText(s)}: ${ppText(s.pp.gesamt)} PP${s.ppRang?.gesamt != null ? `, Platz ${s.ppRang.gesamt} von ${s.ppRang.von} in der Liga` : ""} (${BEREICHE.map((b) => `${b.kuerzel} ${ppText(s.pp![b.id])}${s.ppRang?.[b.id] != null ? ` #${s.ppRang[b.id]}` : ""}`).join(", ")})`
                 : `${saisonText(s)}: keine Aufteilung gespeichert`
             }
           >
-            <span className="tue-pp__z bc-t">{s.pp ? ppText(s.pp.gesamt) : "—"}</span>
+            <span className="tue-pp__z bc-t">
+              {s.pp ? ppText(s.pp.gesamt) : "—"}
+              {s.ppRang?.gesamt != null ? <small className="tue-pp__rang">#{s.ppRang.gesamt}</small> : null}
+            </span>
             <div className="tue-pp__bahn">
               {s.pp ? (
                 <div
@@ -211,11 +214,12 @@ export function PpBereiche({ saisons }: { saisons: VerlaufSaison[] }) {
                 className={`bc-t r${s.laufend ? " jetzt" : ""}`}
                 title={
                   s.pp && s.pp.gesamt > 0
-                    ? `${saisonText(s)} ${b.name}: ${ppText(s.pp[b.id])} PP, ${Math.round((s.pp[b.id] / s.pp.gesamt) * 100)} % der Saison`
+                    ? `${saisonText(s)} ${b.name}: ${ppText(s.pp[b.id])} PP, ${Math.round((s.pp[b.id] / s.pp.gesamt) * 100)} % der Saison${s.ppRang?.[b.id] != null ? `, Platz ${s.ppRang[b.id]} von ${s.ppRang.von} in der Liga` : ""}`
                     : undefined
                 }
               >
                 {s.pp ? ppText(s.pp[b.id]) : "—"}
+                {s.ppRang?.[b.id] != null ? <small className="tue-pp__rang">#{s.ppRang[b.id]}</small> : null}
               </span>
             ))}
           </div>

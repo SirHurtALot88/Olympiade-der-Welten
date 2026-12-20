@@ -12,6 +12,10 @@ import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
+// GELD_KREISLAUF (Scheibe W1): diese Datei prueft die ALTE Regel (Restgehalt beim Verkauf, Verkaufswert am Vertragsende), also ist der Stempel
+// auf "alt" gepinnt. Die neue Regel prueft `tests/geld-kreislauf-w1.test.ts`.
+process.env.OLY_GELD_KREISLAUF = "alt";
+
 import {
   applyContractRenewalAction,
   applySeasonEndContractTick,

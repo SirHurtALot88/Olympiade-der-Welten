@@ -69,11 +69,11 @@ const OHNE_TRANSFER: Record<Exclude<KontoauszugArt, "transfer_kauf" | "transfer_
 export const UNS_ARTEN: Record<UnsArt, ArtInfo> = {
   ...OHNE_TRANSFER,
   kauf_intern: { klasse: "umlauf", loch: false, text: "Ablöse gezahlt an eigenes Team" },
-  verkauf_intern: { klasse: "umlauf", loch: false, text: "Ablöse erhalten von eigenem Team (nach Restgehalt)" },
-  verkauf_ausland: { klasse: "umlauf", loch: false, text: "Verkauf ins Ausland (nach Restgehalt)" },
+  verkauf_intern: { klasse: "umlauf", loch: false, text: "Ablöse erhalten von eigenem Team (ab W1 ohne Restgehalt, ältere Zeilen nach Restgehalt)" },
+  verkauf_ausland: { klasse: "umlauf", loch: false, text: "Verkauf ins Ausland (ab W1 ohne Restgehalt, ältere Zeilen nach Restgehalt)" },
   kauf_markt: { klasse: "senke", loch: false, text: "Kauf vom freien Markt: Ablöse an niemanden" },
   verkauf_markt: { klasse: "quelle", loch: true, text: "Verkauf an den freien Markt: Geld von niemandem" },
-  vertragsende: { klasse: "quelle", loch: true, text: "Vertragsende-Ablöse: Geld von niemandem" },
+  vertragsende: { klasse: "quelle", loch: true, text: "Vertragsende-Ablöse: Geld von niemandem (ab W1 nur noch der erste Draft-Vertrag)" },
   kaderaufbau: { klasse: "start", loch: false, text: "Kaderaufbau Saison 1 (aus dem Startbudget)" },
 };
 

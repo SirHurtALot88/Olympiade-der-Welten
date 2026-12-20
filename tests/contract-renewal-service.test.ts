@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
+// GELD_KREISLAUF (Scheibe W1): diese Datei prueft die ALTE Regel (Restgehalt beim Verkauf, Verkaufswert am Vertragsende), also ist der Stempel
+// auf "alt" gepinnt. Die neue Regel prueft `tests/geld-kreislauf-w1.test.ts`.
+process.env.OLY_GELD_KREISLAUF = "alt";
+
 import type { GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import {
   applyContractRenewalAction,
@@ -1152,6 +1156,31 @@ describe("contract renewal service", () => {
     // Die Historie traegt denselben Betrag wie die Gutschrift — ein Vertragsende ist ein Verkauf.
     expect(savedGameState?.transferHistory[0]?.fee).toBe(38.96);
     expect(savedGameState?.transferHistory[0]?.salary).toBe(9);
+  });
+
+  it("GELD_KREISLAUF neu: Vertragsende ist abloesefrei, die Kasse bekommt nichts und die Historie traegt 0", () => {
+    process.env.OLY_GELD_KREISLAUF = "neu";
+    try {
+      const team = createTeam({ humanControlled: true, cash: 73 });
+      const player = createPlayer("p1", { marketValue: 40, displayMarketValue: 40, salaryDemand: 9, displaySalary: 9 });
+      const save = createSave(
+        createGameState({
+          teams: [team],
+          players: [player],
+          rosters: [createRosterEntry("p1", { contractLength: 0, contractStatus: "renewal_pending", salary: 9, purchasePrice: 30, currentValue: 40 })],
+        }),
+      );
+      const persistence = createPersistenceMock();
+      const preview = previewContractRenewalAction({ save, teamId: "A-A", playerId: "p1", action: "release" });
+      const result = applyContractRenewalAction({ save, teamId: "A-A", playerId: "p1", action: "release", confirmToken: preview.confirmToken, persistence, source: "manual_player_release" });
+      const savedGameState = vi.mocked(persistence.saveSingleplayerState).mock.calls[0]?.[1];
+      expect(result.applied).toBe(true);
+      expect(savedGameState?.teams[0]?.cash).toBe(73);
+      expect(savedGameState?.seasonState.contractEvents?.[0]?.exitValue).toBe(0);
+      expect(savedGameState?.transferHistory[0]?.fee).toBe(0);
+    } finally {
+      process.env.OLY_GELD_KREISLAUF = "alt";
+    }
   });
 
   it("lets AI teams have auto-renewal candidates while human teams require manual decisions", () => {

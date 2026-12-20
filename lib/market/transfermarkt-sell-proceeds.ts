@@ -4,6 +4,7 @@ import {
   buildContractSalarySchedule,
   calculateOpenBuyoutCost,
 } from "@/lib/market/contract-negotiation-preview";
+import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 
 function roundValue(value: number, digits = 2) {
@@ -74,6 +75,9 @@ export function resolveOpenBuyoutCostForRoster(input: {
   gameState?: GameState | null;
   seasonsElapsed?: number;
 }) {
+  // GELD_KREISLAUF (W1, Chris 20.12.): der Kaeufer uebernimmt den Vertrag ab dem Wechsel, der Verkaeufer zahlt kein Restgehalt mehr.
+  // Eine Aufloesung (Abfindung) laeuft nicht hier durch. Ohne Spielstand gilt die alte Rechnung.
+  if (input.gameState && geldKreislaufFuer(input.gameState) === "neu") return 0;
   const schedule = resolveRemainingSalaryScheduleForBuyout({
     rosterEntry: input.rosterEntry,
     gameState: input.gameState ?? null,

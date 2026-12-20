@@ -22,7 +22,7 @@ import "@/app/foundation/team-modern/team-ansichten.css";
 import type { GameState, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import type { LeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
-import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
+import { baueOvrSicht } from "@/lib/foundation/ovr-sicht";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
@@ -82,7 +82,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
       standRows: standRows ?? [],
       meinTeamId,
       viewerOwnerId,
-      ovrFeld: playerRatingsById ? ligaFeldJeKader(gs, data.teamId, (id) => playerRatingsById.get(id)?.ovrNormalized) : [],
+      ovrSicht: baueOvrSicht(gs, data.teamId, playerRatingsById ?? new Map(), isLeagueSplitActive(gs) ? formatLeagueTierLabel(getLeagueOf(gs, data.teamId)) : null),
       rangLiga: raenge.liga,
       disziplinen: buildOrderedFoundationDisciplines(gs.disciplines),
     });
@@ -93,7 +93,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
   const reiterEingabe = useMemo(
     () =>
       gs && ueberblick
-        ? { gameState: gs, data, standRows: standRows ?? [], viewerOwnerId, disziplinen: buildOrderedFoundationDisciplines(gs.disciplines), kader: ueberblick.kader, ovrFeld: ueberblick.ovrFeld, ligaName: ueberblick.ligaName }
+        ? { gameState: gs, data, standRows: standRows ?? [], viewerOwnerId, disziplinen: buildOrderedFoundationDisciplines(gs.disciplines), kader: ueberblick.kader, ovrSicht: ueberblick.ovrSicht, ligaName: ueberblick.ligaName }
         : null,
     [gs, ueberblick, data, standRows, viewerOwnerId],
   );

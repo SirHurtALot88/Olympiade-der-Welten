@@ -3,7 +3,7 @@
 Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.). Lesen: bei Änderungen an Geld, Käufen, Verträgen, Vorstand, Sponsoren, Marketing, Tickets, Medaillen, Saisonende-Feier.
 Überholtes und Verlauf stehen in `docs/CLAUDE-ALT.md`.
 
-**Stand 20.12.: Das neue Wirtschaftssystem der Welt (`docs/regeln/wirtschaftssystem-welt.md`, Entscheid Chris) ersetzt zwei Regeln dieser Datei: Vertragsende ist ablösefrei (nicht mehr „Verkaufswert“, Ausnahme erster Draft-Vertrag) und der Käufer übernimmt den Vertrag ab dem Wechsel (nicht mehr „Restgehalt zahlt der Verkäufer“). Beides ist entschieden, aber noch nicht gebaut; im Code gilt bis zur jeweiligen Scheibe die alte Regel. Im Zweifel gilt die neue Fachdatei.**
+**Stand 20.12.: Das neue Wirtschaftssystem der Welt (`docs/regeln/wirtschaftssystem-welt.md`, Entscheid Chris) ersetzt zwei Regeln dieser Datei: Vertragsende ist ablösefrei (nicht mehr „Verkaufswert“, Ausnahme erster Draft-Vertrag) und der Käufer übernimmt den Vertrag ab dem Wechsel (nicht mehr „Restgehalt zahlt der Verkäufer“). Beides ist seit W1 gebaut (Stempel `geldKreislauf`, Rückweg `OLY_GELD_KREISLAUF=alt`, `docs/regeln/wirtschaftssystem-welt.md`); ältere Spielstände rechnen bis zum nächsten Saisonwechsel noch alt. Im Zweifel gilt die neue Fachdatei.**
 
 ## Finanzen und KI-Kaufverhalten: feste Vorgaben (Chris, 18.11.)
 
