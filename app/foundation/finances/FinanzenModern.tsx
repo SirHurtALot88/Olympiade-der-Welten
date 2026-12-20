@@ -1300,6 +1300,11 @@ function KontextLage({ m }: { m: FinanzSeiteModell }) {
             <div className="fin-rek" key={p.key}>
               <span>
                 <b>{p.label}</b>
+                {p.key === "sponsor" ? (
+                  <small data-testid="fin-saisonende-sponsor-erklaerung">
+                    Garantie {zahl(m.stand.herleitung.sponsorErwartung, 1)} C plus Farb-Partner-Plan {zahl(Math.max(0, p.betrag - m.stand.herleitung.sponsorErwartung), 1)} C
+                  </small>
+                ) : null}
               </span>
               <strong className="bc-t"><Delta wert={p.betrag} suffix="C" schwelle={0.05} /></strong>
             </div>

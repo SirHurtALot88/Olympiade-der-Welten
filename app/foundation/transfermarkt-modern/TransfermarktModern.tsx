@@ -30,6 +30,7 @@ import { getTransfermarktPortraitModel } from "@/lib/market/transfermarkt-lab";
 import { besteEignungMitPp } from "@/lib/market/verhandlung-eignung";
 
 import { istGrosseDisziplin } from "@/lib/resolve/drei-punkte";
+import { KuerzelHover } from "@/components/ui/GameTerm";
 import { bedarfUrteil, schnittVorkommen, sortiereDisziplinen, slotsKurz, spielplanKurz, spielplanLang } from "@/lib/market/transfermarkt-disziplin-bedarf";
 import { erfuelltFitSchwelle, FIT_AUS, fitSortWert, istFitSichtbar, naechsteFitSchwelle, zaehleFitAusgeblendet } from "@/lib/market/transfermarkt-fit";
 
@@ -673,7 +674,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 <div className="kz kopf">
                   <span title="Disziplin · bei „Standard“ nach Achse gruppiert">Disziplin</span>
                   <span title="An welchen Spieltagen die Disziplin in dieser Saison drankommt">Spieltag</span>
-                  <span title="Einsatz-Slots je Auftritt (höchstens 6)">Slots</span>
+                  <span title="Einsatz-Slots je Auftritt (höchstens 6)"><KuerzelHover kuerzel="Slots" /></span>
                   <span title="Kaderstärke: Ø der besten 6 (Skala 20 bis 90), grün = mit dem gewählten Spieler">Stärke Ø6</span>
                   <span title="Rang in der Liga · 1 = stärkstes Team">Rang</span>
                   <span title="Rang mit dem gewählten Spieler im Kader">{fokus ? "mit Zugang" : ""}</span>
@@ -727,7 +728,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           <section className="pan" id="m-liste" aria-label="Markt">
             <div className="fl">
               <input placeholder="Name, Klasse, Rasse" value={suche} onChange={(e) => { setSuche(e.target.value); setBlatt(0); }} aria-label="Suche" data-testid="tm-suche" />
-              <span className="diszi" title={fokusBedarf.text}><DisziplinIkon disciplineId={disziplin} label={disziplinNamen[disziplin]} size="1.3em" />{disziplinNamen[disziplin]}<small style={{ color: "var(--leise)" }} title="Spieltage, an denen die Disziplin drankommt, und Einsatzplätze (Slots) je Auftritt">{bedarf[disziplin] ? `${spielplanKurz(bedarf[disziplin]).replace(/^ST /, "Spieltag ")} · Slots ${slotsKurz(bedarf[disziplin])}` : ""}</small></span>
+              <span className="diszi" title={fokusBedarf.text}><DisziplinIkon disciplineId={disziplin} label={disziplinNamen[disziplin]} size="1.3em" />{disziplinNamen[disziplin]}<small style={{ color: "var(--leise)" }} title="Spieltage, an denen die Disziplin drankommt, und Einsatzplätze (Slots) je Auftritt">{bedarf[disziplin] ? <>{spielplanKurz(bedarf[disziplin]).replace(/^ST /, "Spieltag ")} · <KuerzelHover kuerzel="Slots" /> {slotsKurz(bedarf[disziplin])}</> : ""}</small></span>
               <button type="button" className={`fc${nurBezahlbar ? " an" : ""}`} onClick={() => { setNurBezahlbar((v) => !v); setBlatt(0); }}>bezahlbar</button>
               <button type="button" className={`fc${nurHebt ? " an" : ""}`} onClick={() => { setNurHebt((v) => !v); setBlatt(0); }} title="Könnte den Kaderrang heben (obere Grenze der sichtbaren Spanne)">kann meinen Rang heben</button>
               <button type="button" className={`fc${nurMerkliste ? " an" : ""}`} onClick={() => { setNurMerkliste((v) => !v); setBlatt(0); }}>★ Wunschliste</button>
