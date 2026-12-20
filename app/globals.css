@@ -60207,6 +60207,18 @@ button.foundation-team-portrait-card {
   margin-top: var(--nl-s2);
 }
 
+/* Historie · Rekorde: Ansicht-Auswahl und Liga-Filter in EINER Zeile (keine zweite Reiterzeile). */
+.is-new-look .nl-leaders-filterzeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: var(--nl-s2);
+}
+.is-new-look .nl-leaders-filterzeile .nl-leaders-subtabs {
+  margin-top: 0;
+}
+
 .is-new-look .nl-records {
   display: flex;
   flex-direction: column;

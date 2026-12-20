@@ -1199,6 +1199,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         onOpenMeldungen={() => setFoundationView("inboxV2", setActiveView, { push: true })}
         subNav={
           activeView === "marketV2" ? (
+            // Eine Reiterzeile (Chris): Markt/Verkauf/Verträge/Vorgemerkt wohnen im Seiten-Slot (TransfermarktModern);
+            // die Shell zeigt nur dann einen Pfad, wenn ein Angebots- oder Verkaufsfenster offen ist.
+            foundationPanel === "offer" || foundationPanel === "sell" ? (
             <FoundationSubNav
               className="foundation-shell-subnav"
               items={[
@@ -1215,6 +1218,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 }
               }}
             />
+            ) : null
           ) : activeView === "homeV2" ? (
             <FoundationSubNav
               className="foundation-shell-subnav"
