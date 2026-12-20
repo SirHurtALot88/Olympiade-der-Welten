@@ -2420,8 +2420,6 @@ export type FoundationPrizePreviewItem = {
   prizeMoney: number | null;
   /** Projizierte Sponsor-Einnahme beim aktuellen Rang inkl. bereits erfüllter Ziele/Quests. */
   sponsorCash?: number | null;
-  /** Davon TV-Gelder (Ligageld); fehlt ohne Ligageld. `sponsorCash` bleibt die Gesamtsumme. */
-  tvGeldCash?: number | null;
   /** Gebäude-Einnahmen netto (Einnahmen − Unterhalt). */
   facilityIncome?: number | null;
   rankChangePrize?: {

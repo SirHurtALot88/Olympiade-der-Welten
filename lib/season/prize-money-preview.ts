@@ -10,7 +10,6 @@ import {
 import { buildPrizeMoneyTable } from "@/lib/season/prize-money";
 import { getSeasonEconomyFactorWindow } from "@/lib/season/season-economy-factors";
 import { getSeasonSponsorCashByTeam } from "@/lib/sponsor/sponsor-settlement-service";
-import { tvGeldDerSaison } from "@/lib/sponsors/tv-geld";
 import { getTeamAnnualLoanInstallment } from "@/lib/finance/loan-service";
 import { calculateFacilityIncome, calculateFacilityUpkeep, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
@@ -50,8 +49,6 @@ export type PrizeMoneyPreviewItem = {
   prizeMoney: number | null;
   /** Projizierte Sponsor-Einnahme beim aktuellen Rang, inkl. bereits erfüllter Ziele/Quests (Netto positiv). */
   sponsorCash: number | null;
-  /** Davon TV-Gelder (Ligageld: Sockel + Preisgeld), `null` ohne Ligageld. `sponsorCash` bleibt die Gesamtsumme, die Anzeige zeigt die Teile getrennt. */
-  tvGeldCash?: number | null;
   /** Gebäude-Einnahmen netto (Einnahmen − Unterhalt) der Saison. */
   facilityIncome: number | null;
   rankChangePrize: PrizeMoneyRankChangePrize;
@@ -598,7 +595,6 @@ export async function buildPrizeMoneyPreview(
     }
 
     const sponsorCash = sponsorCashByTeamId.get(team.teamId) ?? null;
-    const tvGeldCash = tvGeldDerSaison(save.gameState, team.teamId)?.gesamt ?? null;
     const facilityIncome = facilityIncomeByTeamId.get(team.teamId) ?? null;
     // Reale Season-End-Einnahme des Teams (Sponsor-Settlement + Gebäude netto). Preisgeld fließt hier NICHT
     // ein — es ist reines Legacy-Benchmark und wird nie ausgezahlt.
@@ -716,7 +712,6 @@ export async function buildPrizeMoneyPreview(
       currentCash,
       prizeMoney,
       sponsorCash,
-      tvGeldCash,
       facilityIncome,
       rankChangePrize,
       projectedCash,
