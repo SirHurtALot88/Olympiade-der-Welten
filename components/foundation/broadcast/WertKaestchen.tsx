@@ -93,12 +93,12 @@ export function WertKaestchen({
 }
 
 /** Balken: Laenge ist der Wert (0 bis `max`), Fuellfarbe ist die Stufe. Nie die Bereichsfarbe, nie der Rang als Laenge. */
-export function WertBalken({ max = 100, feldName, tip, className, ...stufe }: Basis & { max?: number }) {
+export function WertBalken({ max = 100, feldName, tip, className, ueber = false, ...stufe }: Basis & { max?: number; /** Als Fuellung einer vorhandenen Bahn: liegt ueber ihr, Marken darueber bleiben sichtbar. */ ueber?: boolean }) {
   const erg = stufeFuer(stufe);
   const anteil = typeof stufe.wert === "number" && Number.isFinite(stufe.wert) ? Math.max(0, Math.min(1, stufe.wert / max)) : 0;
   return (
     <span
-      className={["wk-balken", erg ? `wk-${erg.farbe}` : "", className].filter(Boolean).join(" ")}
+      className={["wk-balken", ueber ? "wk-ueber" : "", erg ? `wk-${erg.farbe}` : "", className].filter(Boolean).join(" ")}
       title={typeof tip === "string" ? tip : stufeErklaerung(erg, stufe.skala, feldName)}
       data-stufe={erg?.stufe ?? undefined}
     >

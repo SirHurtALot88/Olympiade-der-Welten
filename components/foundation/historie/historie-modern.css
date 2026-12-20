@@ -221,10 +221,10 @@
 .hist .dv{position:relative;height:.5rem;display:grid;grid-template-columns:1fr 1fr;gap:2px;transform:skewX(-14deg)}
 .hist .dv i{display:block;height:100%;background:rgba(255,255,255,.07);position:relative}
 .hist .dv i u{position:absolute;top:0;bottom:0;border-radius:1px}
-.hist .dv i:first-child u{right:0;background:var(--warn)}
-.hist .dv i:last-child u{left:0;background:var(--gut)}
+.hist .dv i:first-child u{right:0;background:var(--leise)}
+.hist .dv i:last-child u{left:0;background:var(--creme)}
 .hist .bud{position:relative;height:.5rem;background:rgba(255,255,255,.08);transform:skewX(-14deg)}
-.hist .bud u{position:absolute;left:0;top:0;bottom:0;background:var(--gold)}
+.hist .bud u{position:absolute;left:0;top:0;bottom:0;background:var(--leise)}
 .hist .weg{display:flex;align-items:center;gap:.3rem;min-width:0;text-align:left}
 .hist .weg span{font-weight:600;font-size:.92rem;color:var(--tinte)}
 .hist .weg span.m{color:var(--stumm);font-weight:500}
