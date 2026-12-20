@@ -72248,6 +72248,10 @@
 
 
   function stepSpurt(dt){
+    // Kommentar-Abspieler (70-02, 20.12.): nach jedem Tick liest kommentarSpurtBeobachten() das Rennen (nur Ton; ausserhalb des Spurts und ohne Ton sofort zurueck).
+    stepSpurtRumpf(dt); kommentarSpurtBeobachten();
+  }
+  function stepSpurtRumpf(dt){
     if(done)return;
     // STAFFEL „GROSS“ (18.12., Anschluss B1, 84-03): das sichtbare Liga-Rennen rechnet der Motor 84-02, nicht dieser Rumpf (sonst false, alles bleibt wie vorher).
     if(sgzAnschlussAktiv()){ sgzAnschlussSchritt(dt); return; }
@@ -84043,7 +84047,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const KOM_FADE_MS=140;           // so schnell blendet ein unterbrochener Satz aus
   const KOM_MAX_WARTEND=5;
   const KOM_RING_MAX=60;           // gemerkte zuletzt gesprochene Saetze ueber Spiele hinweg (nur Browser)
-  const KOM_DISZIPLINEN=Object.freeze(["time-trial","tdm","staffel"]);   // Disziplinen mit angeschlossenen Ereignissen (tdm seit 16.12., staffel seit 18.12.: nur die Grosse Staffel, kommentarStaffelBeobachten)
+  const KOM_DISZIPLINEN=Object.freeze(["time-trial","tdm","staffel","spurt"]);   // Disziplinen mit angeschlossenen Ereignissen (tdm seit 16.12., staffel seit 18.12.: nur die Grosse Staffel, kommentarStaffelBeobachten; spurt seit 20.12., kommentarSpurtBeobachten)
   // prio: 1 = entscheidend (unterbricht Stufe 2/3 sofort), 2 = wartet kurz, 3 = verfaellt schnell (Konzept 5.2).
   // wartS: so lange darf die Meldung in der Warteschlange stehen (wirkliche Sekunden), danach verfaellt sie.
   // kuehlS: Mindestabstand zwischen zwei Meldungen derselben Art. nur: erlaubte Satz-Ids (sonst alle Varianten).
@@ -84086,7 +84090,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     sg_verhaken:{art:"allg_aufreger",nur:["allg_aufreger__gorrak_4","allg_aufreger__vex_1","allg_aufreger__vex_3","allg_aufreger__vex_4"],prio:2,wartS:3,kuehlS:20,rolle:"Laeufer"},
     sg_stab:{art:"allg_aufreger",nur:["allg_aufreger__gorrak_4","allg_aufreger__vex_1","allg_aufreger__vex_3","allg_aufreger__vex_4"],prio:2,wartS:3,kuehlS:20,rolle:"Traeger"},
     sg_fuehrung:{art:"allg_comeback",prio:2,wartS:5,kuehlS:0,rolle:"Neuer Fuehrender"},
-    sg_wechselgasse:{art:"allg_wow",nur:["allg_wow__gorrak_2","allg_wow__gorrak_3","allg_wow__vex_1","allg_wow__vex_2"],prio:3,wartS:3,kuehlS:40}
+    sg_wechselgasse:{art:"allg_wow",nur:["allg_wow__gorrak_2","allg_wow__gorrak_3","allg_wow__vex_1","allg_wow__vex_2"],prio:3,wartS:3,kuehlS:40},
+    // ---- SPURT (20.12., Vision Spurt 3): nur Ereignisse, die im Bild stehen (kommentarSpurtBeobachten prueft jeden Akteur gegen die Kamera).
+    // Es gibt keine Spurt-eigenen Saetze: es lesen die Saetze der Zeitfahren-/allgemeinen Arten, die zu Huerdenlauf und Rennen passen
+    // (kein "Lava", kein "Schotter", kein "Zeitfahren", keine Zehn-Sekunden-Abstaende). Ohne Beobachter-Anschluss spricht nichts.
+    // Kurzlebige Ereignisse (Rempler, Durchbruch) verfallen nach 1 s: ein Satz, der erst kommt, wenn das Ereignis im Bild vorbei ist, entfaellt (PM, 20.12.).
+    // Ein Stolpern an der Huerde bleibt stumm (kein passender Satz: "Abflug" waere zu deftig).
+    spurt_ansage:{art:"allg_vor_start",prio:2,wartS:8,kuehlS:0},
+    spurt_rempler:{art:"allg_foul",prio:2,wartS:1,kuehlS:12,rolle:"Getackelter"},
+    spurt_durchbruch:{art:"allg_wow",nur:["allg_wow__gorrak_2","allg_wow__gorrak_3","allg_wow__vex_1","allg_wow__vex_2"],prio:3,wartS:1,kuehlS:45,rolle:"Laeufer"},
+    spurt_fuehrung:{art:"zf_einholen",nur:["zf_einholen__gorrak_2","zf_einholen__vex_3","zf_einholen__vex_4"],prio:3,wartS:2,kuehlS:14,rolle:"Neuer Fuehrender"},
+    spurt_sprint_finale:{art:"zf_sprint_finale",prio:3,wartS:3,kuehlS:22,rolle:"Fuehrender"},
+    spurt_sieger:{art:"zf_bestzeit",nur:["zf_bestzeit__gorrak_1","zf_bestzeit__vex_1","zf_bestzeit__vex_2","zf_bestzeit__vex_3"],prio:2,wartS:5,kuehlS:0,rolle:"Sieger"},
+    spurt_ziel_knapp:{art:"zf_ziel_knapp",prio:2,wartS:4,kuehlS:0,rolle:"Langsamerer"}
   });
   // ---- Fueller und Hallensprecher (13.12.) ---------------------------------------------------------------
   // Fueller (prio 4) sprechen NUR in Luecken: nichts gesprochen, nichts gemeldet, nichts wartend, mit Mindestabstaenden; eine
@@ -84125,6 +84141,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   let komSeed=1, komSpielKennung=null;
   let komZf=null;                               // Beobachter-Zustand Zeitfahren (nur dieses Spiel)
   let komSg=null, komSgKennung=null;             // Beobachter-Zustand Grosse Staffel (nur dieses Rennen): Zeiger auf bereits gemeldete Ereignisse
+  let komSp=null, komSpKennung=null;             // Beobachter-Zustand Spurt (nur dieses Rennen): gemeldete Zaehlerstaende je Laeufer, Fuehrender, Ziel
   let komTdm=null, komTdmKennung=null;          // Beobachter-Zustand TDM (nur dieses Spiel): Stand je Seite, erste Ausschaltung, Comeback, Verlaengerung
   let komLetzteCtx=new Map(), komLetzteAny=0, komRedeEnde=0, komSpielStartMs=0, komRuheAb=0;
   let komFuellerEnde=0, komFuellerAnzahl=0, komHalleEnde=0, komHalleAnzahl=0, komArtLetzt=new Map();
@@ -84422,7 +84439,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // neues Spiel: Gedaechtnis des Spiels leeren (der Ringspeicher im Browser bleibt)
   function kommentarZuruecksetzen(){
     kommentarStopp();
-    komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[]; komZf=null; komSpielKennung=null; komTdm=null; komTdmKennung=null; komSg=null; komSgKennung=null;
+    komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[]; komZf=null; komSpielKennung=null; komTdm=null; komTdmKennung=null; komSg=null; komSgKennung=null; komSp=null; komSpKennung=null;
     komFuellerZuruecksetzen();
   }
   function komFuellerZuruecksetzen(){
@@ -84463,6 +84480,66 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       G.gemeldet.add(k);
       kommentarEreignis(e.key,e.ctx);
     }
+  }
+
+  // ---- Spurt (20.12., Vision Spurt 3): aus dem Rennen abgelesene Ereignisse --------------------------------
+  // Aufruf aus stepSpurt() (64-02, Huelle um den Rumpf, nach jedem Tick). Liest nur: Zaehler und Positionen der Laeufer, Kamera, `done`;
+  // schreibt nur in eigene Variablen. Im Spurt wird nur kommentiert, was im Bild steht: jeder Akteur muss unter der aktuellen Kamera auf der
+  // Leinwand stehen (HYROX: in der Gruppe der Nahkamera). Rempler, Durchbruch, Fuehrungswechsel, Zielgerade und Ziel nur im
+  // klassischen Format (Huerden, gemeinsame Bahn); Hatz und HYROX bekommen Ansage und Ende (dort fehlen passende Saetze fuer Ausscheiden und Station).
+  function komSpurtImBild(u){
+    if(bahnHyroxAktiv)return !!(hyroxCamGruppe&&hyroxCamGruppe.has(u.id));
+    const x=camX(Math.max(0,Math.min(1,u.pos||0)));
+    return x>=0&&x<=W;
+  }
+  function kommentarSpurtBeobachten(){
+    if(disc!=="spurt"||!LAEUFER||!LAEUFER.length||!kommentarAn())return;
+    const kennung=LAEUFER;   // ein neues Rennen baut ein neues Feld auf
+    if(!komSp||komSpKennung!==kennung){
+      kommentarStopp();
+      komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[];
+      komFuellerZuruecksetzen(); komSpielStartMs=wandMs();
+      komSpKennung=kennung; komSpielKennung=null; komZf=null;   // Fueller gibt es im Spurt noch nicht (Lage-Funktion fehlt)
+      komSeed=komSaatAus("sp|"+LAEUFER.map(u=>u.n).join("|"));
+      komSp={rempler:new Map(),durch:new Map(),fuehrer:null,finale:new Set(),fertig:[],ende:false};
+      komLaden();
+      kommentarEreignis("spurt_ansage",{});
+    }
+    const P=komSp;
+    if(!P.ende&&!bahnHatzAktiv&&!bahnHyroxAktiv){
+      const lauf=LAEUFER.filter(u=>u.fertig==null&&!u.raus);
+      for(const u of LAEUFER){
+        const ra=u.getackelt||0, du=u.durchbruch||0;
+        const raV=P.rempler.get(u.id)||0, duV=P.durch.get(u.id)||0;
+        if(ra>raV){ P.rempler.set(u.id,ra); if(komSpurtImBild(u))kommentarEreignis("spurt_rempler",{name:u.n}); }
+        if(du>duV){ P.durch.set(u.id,du); if(komSpurtImBild(u))kommentarEreignis("spurt_durchbruch",{name:u.n}); }
+      }
+      // Fuehrungswechsel (mit Spielraum, damit Gleichstand nicht flackert) nur, wenn beide im Bild stehen
+      if(lauf.length>1){
+        let spitze=lauf[0]; for(const u of lauf)if(u.pos>spitze.pos)spitze=u;
+        const alt=P.fuehrer==null?null:lauf.find(u=>u.id===P.fuehrer);
+        if(!alt)P.fuehrer=spitze.id;
+        else if(spitze.id!==alt.id&&spitze.pos>alt.pos+0.012){
+          if(alt.pos>0.08&&spitze.pos<0.9&&komSpurtImBild(spitze)&&komSpurtImBild(alt))kommentarEreignis("spurt_fuehrung",{name:spitze.n,von:alt.n});
+          P.fuehrer=spitze.id;
+        }
+        // Zielgerade des Fuehrenden im Bild (einmal je Laeufer)
+        if(spitze.pos>=0.9&&!P.finale.has(spitze.id)){ P.finale.add(spitze.id); if(komSpurtImBild(spitze))kommentarEreignis("spurt_sprint_finale",{name:spitze.n}); }
+      }
+      // Ziel: der Sieger, danach ein knapper Zweiter (nur im Bild)
+      const neu=LAEUFER.filter(u=>u.fertig!=null&&!u.raus&&P.fertig.indexOf(u.id)<0).sort((a,b)=>a.fertig-b.fertig);
+      for(const u of neu){
+        P.fertig.push(u.id);
+        if(!komSpurtImBild(u))continue;
+        if(P.fertig.length===1)kommentarEreignis("spurt_sieger",{name:u.n});
+        else if(P.fertig.length===2){
+          const erster=LAEUFER.find(x=>x.id===P.fertig[0]), real=erster?bahnRealSek(u.fertig-erster.fertig):null;
+          if(real!=null&&real<0.6)kommentarEreignis("spurt_ziel_knapp",{name:u.n});
+        }
+      }
+    }
+    // Ende: Ergebnis (nur neutrale Saetze), Verabschiedung, Silas
+    if(done&&!P.ende){ P.ende=true; kommentarEreignis("allg_ergebnis",{}); kommentarEreignis("allg_verabschiedung",{}); kommentarEreignis("hs_silas_ende",{}); }
   }
 
   // ---- Zeitfahren: aus dem Rennen abgelesene Ereignisse ----------------------------------------------

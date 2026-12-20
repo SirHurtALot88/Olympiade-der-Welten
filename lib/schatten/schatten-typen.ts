@@ -122,6 +122,9 @@ export type AuslandsAngebotRecord = {
   betrag: number;
   /** Unser Verkaufswert (VK) zur Zeit des Angebots; der Aufschlag ist `betrag - vk`. */
   vk: number;
+  /** Stempel `auslandsPreis` "neu": Preis = MW mal (1 + Spanne mal Anteil); `luecke` = Anteil des MW, der in die Top-6 des Kaeufers geht (0..1). */
+  preisRegel?: "neu";
+  luecke?: number;
   /** Restgehalt (Buyout), das wie bei jedem Verkauf vom Brutto abgeht; erwarteter Erloes = `betrag - restgehalt`. */
   restgehalt: number;
   mw: number;

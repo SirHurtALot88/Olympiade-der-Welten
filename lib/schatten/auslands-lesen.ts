@@ -33,7 +33,7 @@ const ENTFALLEN_GRUND: Record<string, string> = {
 
 /** Titel und Text der Meldung. Nur Fakten; was ein Wert heisst, steht in der Hover-Erklaerung (`auslandsAngebotHover`). */
 export function auslandsAngebotTexte(spielerName: string, a: AuslandsAngebotRecord): { titel: string; text: string } {
-  const bedingungen = `${a.kaeuferName} (${a.kontinentName}) bietet ${zahl(a.betrag)} C für ${spielerName}. Dein Verkaufswert liegt bei ${zahl(a.vk)} C. Gehalt dort ${zahl(a.gehaltDort)} C je Saison, bei dir ${zahl(a.gehaltJetzt)} C.`;
+  const bedingungen = `${a.kaeuferName} (${a.kontinentName}) bietet ${zahl(a.betrag)} C für ${spielerName}. ${a.preisRegel === "neu" ? `Der Marktwert liegt bei ${zahl(a.mw)} C.` : `Dein Verkaufswert liegt bei ${zahl(a.vk)} C.`} Gehalt dort ${zahl(a.gehaltDort)} C je Saison, bei dir ${zahl(a.gehaltJetzt)} C.`;
   if (a.status === "offen") return { titel: `Angebot aus dem Ausland für ${spielerName}`, text: bedingungen };
   const wer = a.entscheidung === "ki" ? "Die KI hat für dein Team" : "Du hast";
   const ausgang =
@@ -55,6 +55,9 @@ export type AuslandsAngebotHoverDaten = {
   klub: string;
   betrag: number;
   vk: number;
+  /** Stempel `auslandsPreis` "neu": Marktwert und Luecken-Nutzen (Anteil des MW in der Top-6 des Kaeufers) erklaeren den Preis. */
+  neuMw?: number;
+  neuLuecke?: number;
   restgehalt: number;
   gehaltDort: number;
   gehaltJetzt: number;
@@ -74,6 +77,7 @@ export function auslandsAngebotHoverDaten(gameState: GameState, a: AuslandsAngeb
     klub: a.kaeuferName,
     betrag: a.betrag,
     vk: a.vk,
+    ...(a.preisRegel === "neu" ? { neuMw: a.mw, neuLuecke: a.luecke ?? 0 } : {}),
     restgehalt: a.restgehalt,
     gehaltDort: a.gehaltDort,
     gehaltJetzt: a.gehaltJetzt,
@@ -85,8 +89,13 @@ export function auslandsAngebotHoverDaten(gameState: GameState, a: AuslandsAngeb
 /** Erklaerungen nur als Hover (Chris, 18.12.): warum das Angebot kommt und was Annehmen und Ablehnen bewirken. */
 export function auslandsAngebotHover(d: AuslandsAngebotHoverDaten) {
   const aufschlag = d.betrag - d.vk;
+  const neu = d.neuMw != null;
+  const ueberMw = neu ? d.betrag - (d.neuMw ?? 0) : 0;
+  const angebot = neu
+    ? `${d.klub} zahlt ${zahl(d.betrag)} C. Das ist der Marktwert (${zahl(d.neuMw ?? 0)} C)${ueberMw > 0.05 ? ` plus ${zahl(ueberMw)} C Aufschlag${(d.neuLuecke ?? 0) >= 0.8 ? ", weil ein Spieler wie er im Klub eine Lücke füllt" : ", weil sein Kontinent etwas mehr zahlt. Je höher der Marktwert, desto kleiner der Aufschlag"}` : " ohne Aufschlag"}. Das Restgehalt (${zahl(d.restgehalt)} C) geht wie bei jedem Verkauf ab.`
+    : `${d.klub} zahlt ${zahl(d.betrag)} C. Das ist dein Verkaufswert (${zahl(d.vk)} C)${aufschlag > 0.05 ? ` plus ${zahl(aufschlag)} C Aufschlag, weil der Kontinent mehr zahlt` : " ohne Aufschlag"}. Das Restgehalt (${zahl(d.restgehalt)} C) geht wie bei jedem Verkauf ab.`;
   return {
-    angebot: `${d.klub} zahlt ${zahl(d.betrag)} C. Das ist dein Verkaufswert (${zahl(d.vk)} C)${aufschlag > 0.05 ? ` plus ${zahl(aufschlag)} C Aufschlag, weil der Kontinent mehr zahlt` : " ohne Aufschlag"}. Das Restgehalt (${zahl(d.restgehalt)} C) geht wie bei jedem Verkauf ab.`,
+    angebot,
     gehalt: d.gehaltDort > d.gehaltJetzt * 1.25
       ? `${d.spieler} verdient dort ${zahl(d.gehaltDort)} C statt ${zahl(d.gehaltJetzt)} C. So ein Abstand macht ihn wechselwillig: solange das Angebot offen ist, sinkt seine Moral${d.lockung > 0 ? ` um etwa ${zahl(d.lockung)}` : ""}.`
       : `${d.spieler} verdient dort ${zahl(d.gehaltDort)} C statt ${zahl(d.gehaltJetzt)} C. Das lockt ihn nicht, er bleibt auch ohne Wechsel gelassen.`,
