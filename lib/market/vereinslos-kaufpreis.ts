@@ -7,7 +7,7 @@
  * EINE Frage für Kaufweg (Mensch und KI, Vorschau und Buchung), Markt-Anzeige und KI-Vorschau: `vereinslosAbloeseFrei`. Reine Funktionen ohne IO.
  * Gelistete Spieler fremder Teams (Transferliste) haben einen Verein und bleiben beim Richtpreis; sie fragen diese Funktion nie.
  */
-import type { GameState } from "@/lib/data/olyDataTypes";
+import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { ligaDraftLaeuft } from "@/lib/draft/liga-draft-modell";
 import { vereinslosAbloeseFuer } from "@/lib/resolve/vereinslos-abloese";
 import { isSeasonOneDraftBuySource } from "@/lib/season/transfer-season-policy";
@@ -36,4 +36,20 @@ export function vereinslosAbloeseFrei(gameState: GameState | null | undefined, k
 export function vereinslosKaufpreis(gameState: GameState | null | undefined, marktwert: number | null | undefined, kontext: VereinslosKaufKontext = {}): number | null {
   if (marktwert == null || !Number.isFinite(marktwert)) return null;
   return vereinslosAbloeseFrei(gameState, kontext) ? 0 : marktwert;
+}
+
+/**
+ * EINSTAND EINES ABLÖSEFREIEN ZUGANGS (gegen „ablösefrei holen, sofort an den freien Markt verkaufen“): Wer einen Vereinslosen in dieser Saison ablösefrei
+ * geholt hat, bekommt bei einem Verkauf an den Markt höchstens das, was er selbst gezahlt hat (Ablöse 0 plus Handgeld). So bleibt der Kreislauf geschlossen,
+ * Handel mit Gewinn gibt es nur zwischen echten Käufern (Angebote, Auslands-Angebote mit eigener Kasse). Gilt, solange die Regel `neu` ist, der Eintrag mit
+ * Ablöse 0 gebucht wurde (kein Draft-Pick) und der Spieler in der laufenden Saison kam, also bis zum nächsten Saisonwechsel (beide Fenster dieser Saison).
+ * Gibt die Obergrenze des Verkaufserlöses in C zurück, sonst `null` (keine Begrenzung).
+ */
+export function abloesefreiEinstand(gameState: GameState | null | undefined, entry: Pick<RosterEntry, "purchasePrice" | "handgeld" | "joinedSeasonId" | "draftPickS1"> | null | undefined): number | null {
+  if (!gameState?.seasonState || !entry) return null;
+  if (vereinslosAbloeseFuer(gameState) !== "neu") return null;
+  if (entry.draftPickS1 || entry.purchasePrice !== 0) return null;
+  if (entry.joinedSeasonId !== gameState.season?.id) return null;
+  const hg = entry.handgeld?.betrag;
+  return Math.max(0, typeof hg === "number" && Number.isFinite(hg) ? hg : 0);
 }

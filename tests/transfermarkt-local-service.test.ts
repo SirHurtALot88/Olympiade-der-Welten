@@ -429,7 +429,7 @@ describe("transfermarkt local service", () => {
   });
 
   it("VEREINSLOS_ABLOESE: Vereinslose kosten keine Ablöse, im Draft weiter den Marktwert, Rückweg alt", async () => {
-    const { executeLocalTransfermarktBuy, listLocalTransfermarktFreeAgents, previewLocalTransfermarktBuy } = await import("@/lib/market/transfermarkt-local-service");
+    const { executeLocalTransfermarktBuy, listLocalTransfermarktFreeAgents, previewLocalTransfermarktBuy, previewLocalTransfermarktSell } = await import("@/lib/market/transfermarkt-local-service");
     const vorher = process.env.OLY_VEREINSLOS_ABLOESE;
     const saveId = "save-singleplayer-dev-vereinslos-abloese";
     persistenceState.save = { saveId, gameState: { ...persistenceState.save!.gameState, gamePhase: "season_active" } };
@@ -467,6 +467,13 @@ describe("transfermarkt local service", () => {
       expect(nachher.teams.find((t) => t.teamId === "A-A")!.cash).toBe(kasseVorher);
       expect(nachher.rosters.find((r) => r.playerId === "fa-1")?.purchasePrice).toBe(0);
       expect(nachher.transferHistory.find((h) => h.playerId === "fa-1" && h.transferType === "buy")?.fee).toBe(0);
+
+      // Arbitrage zu: ablösefrei geholt und sofort an den Markt verkauft bringt höchstens den Einstand (Ablöse 0 plus Handgeld), nie den Marktwert.
+      const eintrag = nachher.rosters.find((r) => r.playerId === "fa-1")!;
+      const verkauf = previewLocalTransfermarktSell({ saveId, seasonId: "season-1", teamId: "A-A", activePlayerId: eintrag.id });
+      expect(verkauf.salePrice).not.toBeNull();
+      expect(verkauf.salePrice ?? 0).toBeLessThanOrEqual(eintrag.handgeld?.betrag ?? 0);
+      expect(verkauf.salePrice ?? 0).toBeLessThan(25);
     } finally {
       if (vorher === undefined) delete process.env.OLY_VEREINSLOS_ABLOESE;
       else process.env.OLY_VEREINSLOS_ABLOESE = vorher;

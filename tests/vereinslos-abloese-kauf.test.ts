@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { abloeseFuerKauf, forderungAnzeige } from "@/app/foundation/transfermarkt-modern/tm-team";
-import { vereinslosAbloeseFrei, vereinslosKaufpreis } from "@/lib/market/vereinslos-kaufpreis";
+import { deckeleVerkaufAnMarkt } from "@/lib/market/markt-preis-gleich";
+import { abloesefreiEinstand, vereinslosAbloeseFrei, vereinslosKaufpreis } from "@/lib/market/vereinslos-kaufpreis";
 import { stempleVereinslosAbloese } from "@/lib/resolve/vereinslos-abloese";
 
 /**
@@ -72,5 +73,35 @@ describe("vereinslos-abloese: Kaufpreis und Anzeige", () => {
     const gelistet = { marketValue: 40, kaufpreis: 0, handgeldRichtwert: null, transferliste: { schnaeppchen: 1, richtpreis: 48, marktwert: 40, teamName: "Alpha", hover: "x" } as never };
     expect(abloeseFuerKauf(gelistet)).toBe(40);
     expect(forderungAnzeige(gelistet)).toMatchObject({ betrag: 48 });
+  });
+
+  describe("Arbitrage: ablösefrei holen und an den Markt verkaufen bringt keinen Gewinn", () => {
+    const spieler = { id: "p1", marketValue: 20, displayMarketValue: 20 } as never;
+    const roh = { saleFactor: 1, salePrice: 20, baseMarketValue: 20 };
+    const eintrag = (extra: object = {}) => ({ playerId: "p1", teamId: "A-A", purchasePrice: 0, handgeld: { betrag: 2, proJahr: 2, laufzeit: 1 }, joinedSeasonId: "season-1", ...extra }) as never;
+
+    it("Verkauf an den Markt höchstens Einstand (Ablöse 0 plus Handgeld)", () => {
+      const gs = spielstand();
+      expect(abloesefreiEinstand(gs, eintrag())).toBe(2);
+      const r = deckeleVerkaufAnMarkt(gs, roh, spieler, null, eintrag());
+      expect(r.salePrice).toBe(2);
+      expect(r.saleFactor).toBe(0.1);
+      // Ohne Handgeld (Rotation) bringt der Verkauf höchstens 0.
+      expect(deckeleVerkaufAnMarkt(gs, roh, spieler, null, eintrag({ handgeld: null })).salePrice).toBe(0);
+    });
+
+    it("greift auch ohne den Deckel marktPreisGleich und findet den Eintrag im Spielstand", () => {
+      const gs = { ...(spielstand() as object), rosters: [eintrag()] } as never;
+      expect(deckeleVerkaufAnMarkt(gs, roh, spieler).salePrice).toBe(2);
+    });
+
+    it("keine Begrenzung: gekaufte mit Ablöse, Draft-Picks, Zugänge früherer Saisons, Rückweg alt", () => {
+      const gs = spielstand();
+      expect(deckeleVerkaufAnMarkt(gs, roh, spieler, null, eintrag({ purchasePrice: 20 }))).toBe(roh);
+      expect(deckeleVerkaufAnMarkt(gs, roh, spieler, null, eintrag({ draftPickS1: true }))).toBe(roh);
+      expect(deckeleVerkaufAnMarkt(spielstand("season-2"), roh, spieler, null, eintrag())).toBe(roh);
+      process.env.OLY_VEREINSLOS_ABLOESE = "alt";
+      expect(deckeleVerkaufAnMarkt(spielstand(), roh, spieler, null, eintrag())).toBe(roh);
+    });
   });
 });

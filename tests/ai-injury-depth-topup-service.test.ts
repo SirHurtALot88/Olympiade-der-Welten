@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// Diese Datei prüft die Buchung zum Marktpreis (alter Preis); die Regel „Vereinslose ablösefrei“ steht in tests/vereinslos-abloese-kauf.test.ts.
+process.env.OLY_VEREINSLOS_ABLOESE = "alt";
+
 import type { GameState, Player, PlayerInjuryHistoryRecord, RosterEntry, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { makePlayer, makeRosterEntry, makeTeam, makeTeamIdentity } from "./_fixtures/game-entity-fixtures";
 
