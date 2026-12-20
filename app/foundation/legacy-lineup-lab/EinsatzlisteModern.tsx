@@ -102,6 +102,7 @@ import { hockeyRollenAnzeigeFuer } from "@/lib/lineups/hockey-rollen-anzeige";
 import { PassendText } from "@/components/foundation/PassendText";
 import "./einsatzliste-modern.css";
 import "./einsatzliste-optik.css";
+import { saisonAnzeige } from "@/lib/season/season-label";
 
 type Props = LineupNewLookProps;
 type Karte = Props["rosterCardByActivePlayerId"] extends Map<string, infer C> ? C : never;
@@ -2113,7 +2114,7 @@ export default function EinsatzlisteModern(props: Props) {
         wappenAlt={context.team.name}
         dachzeile={<span data-testid="elm-dach" data-bc-tip={pauseHinweis ?? undefined}>Taktik · Spieltag {context.matchday.index}{pauseHinweis ? <i className="elm-dach__p"> · Pause</i> : null}</span>}
         titel={context.team.name}
-        untertitel={<><b>{context.season.name}</b> · {lineupFlowSummary.selectedCount} von {slots.length} Plätzen besetzt</>}
+        untertitel={<><b>{saisonAnzeige(context.season.name)}</b> · {lineupFlowSummary.selectedCount} von {slots.length} Plätzen besetzt</>}
         mitte={SEITEN.map((s) => {
           const d = disziplin(s);
           if (!d) return null;

@@ -66,6 +66,8 @@ import type { SpieltagsPaarung } from "@/lib/foundation/season-matchday-fixtures
 import { besteFuerTeams } from "@/lib/season/saisonstand-disziplin-beste";
 import "./saisonstand-modern.css";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
+import { siegRegelKurz } from "@/lib/resolve/drei-punkte";
+import { saisonAnzeige } from "@/lib/season/season-label";
 
 type Zeile = SeasonV2StandingsRow;
 type Ansicht = "tabelle" | "matrix" | "verlauf" | "bestenliste";
@@ -569,7 +571,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     <BcPanel
       className="ssm-tafel"
       titel={<HausZahl text={aktiveLiga === "gesamt" && hatLiga ? `Gesamt · Platz 1 bis ${ligaGroesse * 2}` : aktiveLiga === "liga2" ? "Liga 2 · Tabelle" : hatLiga ? "Liga 1 · Tabelle" : "Tabelle"} />}
-      kopfInhalt={<span className="ssm-pan-sub">{selectedSeasonLabel}</span>}
+      kopfInhalt={<span className="ssm-pan-sub">{saisonAnzeige(selectedSeasonLabel)}</span>}
       aktionen={
         <BcSeg
           ariaLabel="Spaltensatz"
@@ -729,7 +731,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       <div className="ssm-matrix-legende" aria-hidden>
         {duellMatrix && matrixModus === "punkte" ? (
           <>
-            <span>Duellpunkte · Sieg 2 · Remis 1 · Niederlage 0{staffelInMatrix > 0 ? ` · Staffel mit der ganzen Liga ${staffelLeiterSpanne(staffelInMatrix) ?? ""} nach Platz`.replace("  ", " ") : ""} — Anteil der möglichen</span>
+            <span>Duellpunkte · {siegRegelKurz()} · Remis 1 · Niederlage 0{staffelInMatrix > 0 ? ` · Staffel mit der ganzen Liga ${staffelLeiterSpanne(staffelInMatrix) ?? ""} nach Platz`.replace("  ", " ") : ""} — Anteil der möglichen</span>
             <i className="ssm-stufe-4">alle</i><i className="ssm-stufe-3">mehr als die Hälfte</i><i className="ssm-stufe-2">Hälfte</i><i className="ssm-stufe-1">weniger</i><i className="ssm-stufe-0">keine</i>
           </>
         ) : (

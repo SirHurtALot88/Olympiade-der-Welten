@@ -175,7 +175,7 @@ describe("Kachelgrid: leere Kategorien kollabieren zu EINEM VeloPendingRanking",
     expect(MARKUP).toContain('from "@/lib/foundation/ranks-previous-season-podium"');
     expect(MARKUP).toContain("buildPreviousSeasonPodium(foundationGameState)");
     expect(MARKUP).toContain("previousSeasonPodium && previousSeasonPodium.entries.length > 0");
-    expect(MARKUP).toContain("Vorsaison · Endstand {previousSeasonPodium.seasonLabel}");
+    expect(MARKUP).toContain("Vorsaison · Endstand {saisonAnzeige(previousSeasonPodium.seasonLabel)}");
   });
 
   it("VeloPendingRanking bleibt das geteilte Katalog-Primitive (kein Parallelbau)", () => {
