@@ -69,6 +69,10 @@ export type SchattenWeltDaten = {
   handel?: SchattenHandelJahr[];
   /** Kennung der letzten Handelsrunde unter den Klubs (`<saison>:ende` oder `<saison>:mitte`), gegen doppeltes Rechnen. */
   letzteHandelsrunde?: string;
+  /** Stempel `auslandTopf` "neu": Topf je Liga (`AUR-1`) am Ende des letzten Abschlusses, Grundlage der Bremse; fehlt in Staenden vor dieser Scheibe. */
+  topf?: Record<string, number>;
+  /** Stempel `auslandTopf` "neu": geplante Einnahmen je Klub (ohne Weltfaktor), gerechnet im letzten Abschluss; fehlt: alte Formel. */
+  einPlan?: Record<string, number>;
 };
 
 /** Statische Angaben je Klub (`data/source/schatten-teams.json`): Name und Ruf aendern sich im Spiel nicht. */

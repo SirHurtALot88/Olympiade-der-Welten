@@ -23,3 +23,7 @@ Die Liste steht im Code (`ECHT_ODER_SCHALTER`) und im Kopf jedes Berichts. Echt:
 ## Grenzen
 
 Die 160 Auslandsklubs sind synthetisch (Ruf aus Rang plus Streuung); die 40 unseren Teams nehmen Liga und Ruf aus `LIGA_40_TABELLE`. Marktwert und Gehaltsforderung folgen einer Kurve über das Rating (aus der echten Spielerliste), nicht den Disziplinwerten. Training ist eine Summenformel, kein Spieltag-Training. Ergebnisse sind Richtwerte zum Vergleichen von Regelständen, kein Beweis für das Verhalten im echten Spiel; teure Messläufe am echten Spiel brauchen weiter Chris' Ja.
+
+## Auslands-Topf (20.12.)
+
+Schalter `--ausland-sponsor aus|ueberschuss|alles`, `--ausland-mf 30,25`, `--ausland-gk-exp 0.7`, `--ausland-bremse 0.06`, `--ausland-basis 1`, `--ausland-plan 2.2` (Erstverteilung plant Plätze wie das Spiel). Standard aus (alte Rechnung, Baselines unverändert). Empfohlener Aufruf für den Stand im Spiel: `--ausland-sponsor ueberschuss --ausland-mf 30,25 --ausland-gk-exp 0.7 --ausland-plan 2.2`. Auswertung je Kontinent: Kader, Kasse, Einnahmen nach Saison 1/5/10/30 (Bericht `ligen-saisons.csv`). Siehe `docs/regeln/schatten-welt.md`, Abschnitt „Topf folgt den Gehältern“.

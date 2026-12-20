@@ -36,6 +36,7 @@ import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
 import { auslandsPreisFuer } from "@/lib/resolve/auslands-preis";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
+import { auslandTopfFuer } from "@/lib/resolve/ausland-topf";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { kontoSaison } from "@/lib/schatten/kontobuch";
 import { bereiteKaeufer, bucheKauf, handelAddieren, pruefeKauf, pruefeKaufMitSicht, schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
@@ -160,6 +161,7 @@ export function erzeugeAuslandsAngebote(gameState: GameState): WellenErgebnis {
   const matchdayId = gameState.matchdayState.matchdayId ?? "";
   const preisNeu = auslandsPreisFuer(gameState) === "neu";
   const bremse = schattenBremseFuer(gameState);
+  const topf = auslandTopfFuer(gameState);
 
   type Kandidat = { eintrag: RosterEntry; mw: number; schluessel: number };
   const kandidaten: Kandidat[] = [];
@@ -195,7 +197,7 @@ export function erzeugeAuslandsAngebote(gameState: GameState): WellenErgebnis {
       let luecke: number | undefined;
       if (preisNeu) {
         // Preis dynamisch aus MW, Spanne und Luecke (Stempel auslandsPreis): erst mit dem Grundpreis pruefen (wer geht fuer ihn?), dann mit dem vollen.
-        const sicht = bereiteKaeufer({ team: welt1, stamm, mwVon, unserBestes6: bezug, bremse });
+        const sicht = bereiteKaeufer({ team: welt1, stamm, mwVon, unserBestes6: bezug, bremse, plan: welt.einPlan?.[welt1.id], topf });
         const grundPreis = runde(auslandsPreisFuerSpieler(kandidat.mw, welt1.k, 0));
         const grund = pruefeKaufMitSicht(sicht, kandidat.mw, grundPreis);
         if (!grund.ok) continue;
@@ -229,7 +231,7 @@ export function erzeugeAuslandsAngebote(gameState: GameState): WellenErgebnis {
       ...(preisNeu ? { preisRegel: "neu" as const, luecke: beste.luecke ?? 0 } : {}),
       restgehalt: runde(vkEintrag?.buyoutCost ?? 0),
       mw: kandidat.mw,
-      gehaltDort: runde(gehaltZiel(kandidat.mw, kaeufer.k)),
+      gehaltDort: runde(gehaltZiel(kandidat.mw, kaeufer.k, topf)),
       gehaltJetzt: runde(kandidat.eintrag.salary),
       vertragsEnde: saison + laufzeitZiehen(rng),
       status: "offen",
@@ -281,7 +283,7 @@ function pruefeKaeuferJetzt(gameState: GameState, angebot: AuslandsAngebotRecord
   const stamm = SCHATTEN_STAMM.find((s) => s.id === angebot.kaeuferId);
   const mwVon = mwFunktion(gameState);
   if (!team || !stamm) return { ok: false as const, grund: "kasse" as const };
-  return pruefeKauf({ team, stamm, mw: mwVon(angebot.playerId) ?? angebot.mw, preis: angebot.betrag, mwVon, unserBestes6: unserBestes6Von(gameState), bremse: schattenBremseFuer(gameState) });
+  return pruefeKauf({ team, stamm, mw: mwVon(angebot.playerId) ?? angebot.mw, preis: angebot.betrag, mwVon, unserBestes6: unserBestes6Von(gameState), bremse: schattenBremseFuer(gameState), plan: gameState.schattenWelt?.einPlan?.[team.id], topf: auslandTopfFuer(gameState) });
 }
 
 /** Antwort des Menschen. `teamId` ist das Team, fuer das der Aufrufer schreiben darf (die Route prueft den Besitz). */
@@ -362,7 +364,7 @@ function vollziehe(ctx: LocalTransfermarktRunContext, angebotId: string): Auslan
   let welt = g.schattenWelt;
   if (welt && weltTeam) {
     const stamm = SCHATTEN_STAMM.find((s) => s.id === angebot.kaeuferId);
-    const probe = stamm ? pruefeKauf({ team: weltTeam, stamm, mw: angebot.mw, preis: angebot.betrag, mwVon, unserBestes6: unserBestes6Von(g), bremse: schattenBremseFuer(g) }) : null;
+    const probe = stamm ? pruefeKauf({ team: weltTeam, stamm, mw: angebot.mw, preis: angebot.betrag, mwVon, unserBestes6: unserBestes6Von(g), bremse: schattenBremseFuer(g), plan: g.schattenWelt?.einPlan?.[weltTeam.id], topf: auslandTopfFuer(g) }) : null;
     const ersetzt = probe && probe.ok ? probe.ersetzt : null;
     kontoSaison(parseSeasonNumber(g.season.id));
     const gebucht = bucheKauf({
@@ -376,6 +378,7 @@ function vollziehe(ctx: LocalTransfermarktRunContext, angebotId: string): Auslan
       konto: { gegenpartei: `uns:${angebot.teamId}`, gruppe: `angebot:${angebot.id}` },
       geldKreislauf: geldKreislaufFuer(g),
       saison: parseSeasonNumber(g.season.id),
+      topf: auslandTopfFuer(g),
     });
     welt = { ...welt, teams: welt.teams.map((t) => (t.id === weltTeam.id ? gebucht.team : t)) };
     welt = handelAddieren(welt, parseSeasonNumber(g.season.id), { vonUns: 1, vonUnsVolumen: angebot.betrag });
@@ -447,6 +450,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
       seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
       geldKreislauf: geldKreislaufFuer(zustand),
       bremse: schattenBremseFuer(zustand),
+      topf: auslandTopfFuer(zustand),
     });
     const gute = schattenGuteFreieAmFenster({
       welt: handel.welt,
@@ -458,6 +462,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
       seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
       geldKreislauf: geldKreislaufFuer(zustand),
       bremse: schattenBremseFuer(zustand),
+      topf: auslandTopfFuer(zustand),
     });
     if (gute !== zustand.schattenWelt) input.persistence.saveSingleplayerState(input.saveId, { ...zustand, schattenWelt: gute });
   }

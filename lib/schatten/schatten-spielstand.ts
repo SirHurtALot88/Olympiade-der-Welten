@@ -18,6 +18,7 @@ import { schattenWeltSchalter } from "@/lib/resolve/schatten-welt";
 import { auslandsAngeboteSchalter as auslandsHandelSchalter } from "@/lib/resolve/auslands-angebote";
 import { schattenHandschriftSchalter } from "@/lib/resolve/schatten-handschrift";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
+import { auslandTopfFuer } from "@/lib/resolve/ausland-topf";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
@@ -190,7 +191,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
   if (!welt) {
     const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
-    return { ...gameState, schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState) }) };
+    return { ...gameState, schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), topf: auslandTopfFuer(gameState) }) };
   }
   const schatten = schattenSpielerIds(gameState);
   const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
@@ -208,6 +209,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
     passung: baueSchattenPassung(gameState),
     geldKreislauf: geldKreislaufFuer(gameState),
     bremse: schattenBremseFuer(gameState),
+    topf: auslandTopfFuer(gameState),
   });
   // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
   // Klub der Welt (Geld bleibt in der Welt). Nur mit Stempel `auslandsAngebote` und nur, wenn der Abschluss eben gerechnet hat.
@@ -224,6 +226,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
       seed,
       geldKreislauf: geldKreislaufFuer(gameState),
       bremse: schattenBremseFuer(gameState),
+      topf: auslandTopfFuer(gameState),
     }).welt;
   }
   // GUTE FREIE (Stempel `schattenBremse`): wer beim Handel ersetzt wurde und gut ist, findet noch im selben Fenster einen Klub.
@@ -238,6 +241,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
       seed,
       geldKreislauf: geldKreislaufFuer(gameState),
       bremse: schattenBremseFuer(gameState),
+      topf: auslandTopfFuer(gameState),
     });
   }
   return { ...gameState, schattenWelt: weltNeu };
@@ -271,6 +275,6 @@ export function legeSchattenWeltBeiStart(gameState: GameState): GameState {
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
   return {
     ...gameState,
-    schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison: 0, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState) }),
+    schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison: 0, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), topf: auslandTopfFuer(gameState) }),
   };
 }

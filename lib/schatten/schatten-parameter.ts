@@ -12,6 +12,31 @@ export const GEHALT_GELDKRAFT_MAX = 2;
 /** Liga 2 eines Kontinents verdient weniger. */
 export const LIGA2_EINNAHMEN_FAKTOR = 0.85;
 
+/**
+ * AUSLAND_TOPF (Stempel `auslandTopf`, Chris 20.12.): "alt" = Einnahmen aus Grundwert x Geldkraft x Ruf (unabhaengig von den Gehaeltern); "neu" = wie bei uns
+ * folgt der Topf den Gehaeltern: Topf je Auslandsliga = Summe der Ligagehaelter (Bremse +-6 % je Saison), dazu ein fester Ueberschuss je Klub (Fans, Marketing).
+ * Die Geldkraft gewichtet nur den Ueberschuss und nur schwach (Potenz), damit die Reichen etwas abgeben und die Armen sich mehr Spieler leisten; die
+ * Rangfolge AUR > SOL > wir > BRU > VES bleibt bei Einnahmen und Kasse. Zahlen aus dem Benchmark (`scripts/wirtschafts-benchmark`, `--ausland-sponsor ueberschuss`).
+ * Der Kern liest nie den Spielstand, der Aufrufer reicht den Wert herein.
+ */
+export type AuslandTopfModus = "alt" | "neu";
+export const AUSLAND_TOPF = {
+  /** Topf = Satz x Ligagehaelter (wie bei uns 1,0). */
+  satz: 1,
+  /** Hoechste Aenderung des Topfs je Saison (weiche Bremse, wie bei uns). */
+  bremse: 0.06,
+  /** Fester Ueberschuss je Klub fuer Liga 1 und Liga 2 (vor Geldkraft, Liga-2-Faktor, Ruf und Weltfaktor). */
+  ueberschuss: [22, 18] as readonly [number, number],
+  /** Potenz der Geldkraft im Ueberschuss (1 = linear, kleiner = die Welt rueckt zusammen). */
+  geldkraftPotenz: 1.6,
+  /** Fans und Marketing folgen dem Weltfaktor mit dieser Elastizitaet (Sponsor mit 1). */
+  fansElastizitaet: 0.7,
+} as const;
+/** Geldkraft fuer Start und Ueberschuss unter "neu" (enger als die alte, Chris 20.12.: den Reichen etwas wegnehmen, den Armen dazugeben). */
+export const GELDKRAFT_TOPF: Record<KontinentId, number> = { AUR: 1.45, SOL: 1.22, BRU: 0.86, VES: 0.68 };
+/** Liga-2-Faktor je Kontinent unter "neu" (auf Start und Ueberschuss). */
+export const LIGA2_TOPF: Record<KontinentId, number> = { AUR: 0.65, SOL: 0.72, BRU: 0.85, VES: 0.88 };
+
 /** Geldkraft je Kontinent (gleich `data/source/schatten-teams.json`; hier fest, damit der Kern ohne Datei rechnet). */
 export const GELDKRAFT: Record<KontinentId, number> = { AUR: 1.9, SOL: 1.6, BRU: 0.8, VES: 0.65 };
 

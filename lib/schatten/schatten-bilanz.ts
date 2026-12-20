@@ -23,7 +23,7 @@ import {
   KADER_MIN_UEBERSTAERKE,
   UEBERSTAERKE,
 } from "./schatten-parameter";
-import { kappeVon, einnahmenVon, KONTINENTE, summeBesteSechs } from "./schatten-kern";
+import { kappeVon, einnahmenPlanVon, KONTINENTE, summeBesteSechs } from "./schatten-kern";
 import { kaderGrenzenFuerPlus } from "@/lib/resolve/kader-regel";
 
 /** Wo ein Spieler steht: bei uns, in einem Kontinent des Auslands oder ohne Verein. */
@@ -165,7 +165,7 @@ export function schattenBilanz(eingabe: BilanzEingabe): Bilanz {
         if (team.spieler.length < WAECHTER_KADER_MIN) unterMin += 1;
         const stamm = stammVon.get(team.id);
         if (stamm) {
-          const ein = einnahmenVon(stamm, 1);
+          const ein = einnahmenPlanVon(stamm, welt);
           const gehalt = team.spieler.reduce((a, v) => a + v.g, 0);
           if (ein > 0 && gehalt > ein) verstoesse.push(`Klub ${team.id}: Gehalt ${gehalt.toFixed(0)} C über den Einnahmen ${ein.toFixed(0)} C`);
           if (ein > 0 && team.kasse < WAECHTER_KASSE_MIN * ein) verstoesse.push(`Klub ${team.id}: Kasse ${team.kasse.toFixed(0)} C (Schuldenspirale ab ${(WAECHTER_KASSE_MIN * ein).toFixed(0)} C)`);

@@ -20,9 +20,10 @@ import {
   VERLAUF_SAISONS,
   type GeldKreislaufModus,
   type SchattenBremseModus,
+  type AuslandTopfModus,
 } from "./schatten-parameter";
 import {
-  einnahmenVon,
+  einnahmenPlanVon,
   gehaltZiel,
   kaderMaxVon,
   kappeVon,
@@ -52,6 +53,10 @@ export type KaufEingabe = {
   unserBestes6: number;
   /** Stempel `schattenBremse`: "neu" = keine Top-6-Kappe, Kauf bis zum Hoechstkader 16. Ohne Angabe die alte Rechnung. */
   bremse?: SchattenBremseModus;
+  /** Geplante Einnahmen des Kaeufers (Stempel `auslandTopf`, `welt.einPlan`); ohne Angabe die Startformel. */
+  plan?: number;
+  /** Stempel `auslandTopf`: "neu" = Gehalt ohne Geldkraft. */
+  topf?: AuslandTopfModus;
 };
 
 function istStark(k: SchattenTeam["k"]): boolean {
@@ -64,6 +69,8 @@ export type KaeuferSicht = {
   kappe: number;
   einnahmen: number;
   gehaltAlle: number;
+  /** Stempel `auslandTopf` der Sicht (Gehalt ohne Geldkraft unter "neu"). */
+  topf?: AuslandTopfModus;
   /** Kader nach Marktwert aufsteigend, mit dem Vertragsgehalt. */
   aufsteigend: Array<{ p: string; mw: number; g: number }>;
   voll: boolean;
@@ -72,7 +79,7 @@ export type KaeuferSicht = {
   slotSchnitt: number;
 };
 
-export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz; mwVon: (id: string) => number | undefined; unserBestes6: number; bremse?: SchattenBremseModus }): KaeuferSicht {
+export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz; mwVon: (id: string) => number | undefined; unserBestes6: number; bremse?: SchattenBremseModus; /** Geplante Einnahmen (Stempel `auslandTopf`); ohne Angabe die Startformel. */ plan?: number; topf?: AuslandTopfModus }): KaeuferSicht {
   const { team, stamm } = input;
   const aufsteigend = team.spieler.map((v) => ({ p: v.p, mw: input.mwVon(v.p) ?? 0, g: v.g })).sort((a, b) => a.mw - b.mw);
   const kappe = kappeVon(stamm, input.unserBestes6, input.bremse);
@@ -80,8 +87,9 @@ export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz
   return {
     team,
     kappe,
-    einnahmen: einnahmenVon(stamm, 1),
+    einnahmen: input.plan ?? einnahmenPlanVon(stamm, undefined),
     gehaltAlle: team.spieler.reduce((a, v) => a + v.g, 0),
+    topf: input.topf,
     aufsteigend,
     voll: team.spieler.length >= kaderMaxVon(team.k, input.bremse),
     stark: istStark(team.k),
@@ -101,7 +109,7 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
   const n = aufsteigend.length;
   // Billige Vorabpruefung der Passung (die genaue folgt mit dem Abgang): spart bei Tausenden Paaren fast alles.
   if (n > 0 && (sicht.stark ? mwNeu < 0.8 * PASSUNG_STARK_MIN * sicht.slotSchnitt : mwNeu > 1.3 * PASSUNG_SCHWACH_MAX * sicht.slotSchnitt)) return { ok: false, grund: "passung" };
-  const gehaltNeu = gehaltZiel(mwNeu, team.k);
+  const gehaltNeu = gehaltZiel(mwNeu, team.k, sicht.topf);
   const wertungen = aufsteigend.map((v) => v.mw);
   const abgaenge: Array<number | null> = sicht.voll ? [] : [null];
   for (let i = 0; i < n; i += 1) {
@@ -137,7 +145,7 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
 }
 
 export function pruefeKauf(e: KaufEingabe): KaufPruefung {
-  return pruefeKaufMitSicht(bereiteKaeufer({ team: e.team, stamm: e.stamm, mwVon: e.mwVon, unserBestes6: e.unserBestes6, bremse: e.bremse }), e.mw, e.preis);
+  return pruefeKaufMitSicht(bereiteKaeufer({ team: e.team, stamm: e.stamm, mwVon: e.mwVon, unserBestes6: e.unserBestes6, bremse: e.bremse, plan: e.plan, topf: e.topf }), e.mw, e.preis);
 }
 
 /**
@@ -158,6 +166,8 @@ export function bucheKauf(input: {
   /** Stempel `geldKreislauf` (Scheibe W1): "neu" = der ersetzte Spieler bringt kein Geld vom Pool, der Klub zahlt Abfindung. Dazu gehoert `saison`. */
   geldKreislauf?: GeldKreislaufModus;
   saison?: number;
+  /** Stempel `auslandTopf`: "neu" = Gehalt ohne Geldkraft. */
+  topf?: AuslandTopfModus;
 }): { team: SchattenTeam; freigesetzt: string | null } {
   const { team } = input;
   let kasse = team.kasse - input.preis;
@@ -175,7 +185,7 @@ export function bucheKauf(input: {
     kasse += abgabe.betrag;
     spieler = spieler.filter((v) => v.p !== input.ersetzt);
   }
-  spieler = [...spieler, { p: input.spielerId, g: runde(gehaltZiel(input.mw, team.k)), e: input.vertragsEnde }];
+  spieler = [...spieler, { p: input.spielerId, g: runde(gehaltZiel(input.mw, team.k, input.topf)), e: input.vertragsEnde }];
   return { team: { ...team, kasse: runde(kasse), spieler }, freigesetzt: input.ersetzt };
 }
 
@@ -221,6 +231,8 @@ export function schattenHandelsrunde(input: {
   geldKreislauf?: GeldKreislaufModus;
   /** Stempel `schattenBremse` (ohne Angabe: alte Rechnung mit Kappe). */
   bremse?: SchattenBremseModus;
+  /** Stempel `auslandTopf` (ohne Angabe: alte Rechnung). */
+  topf?: AuslandTopfModus;
 }): HandelErgebnis {
   if (input.welt.letzteHandelsrunde === input.kennung) return { welt: input.welt, kaeufe: 0, volumen: 0, freigesetzt: [] };
   kontoSaison(input.saison);
@@ -243,7 +255,7 @@ export function schattenHandelsrunde(input: {
     const kaeufer = teams[nachId.get(kaeuferAlt.id)!]!;
     if (!stamm || gekauft.has(kaeufer.id)) continue;
     const faktor = HANDEL_PREIS_FAKTOR[kaeufer.k];
-    const sicht = bereiteKaeufer({ team: kaeufer, stamm, mwVon: input.mwVon, unserBestes6: input.unserBestes6, bremse: input.bremse });
+    const sicht = bereiteKaeufer({ team: kaeufer, stamm, mwVon: input.mwVon, unserBestes6: input.unserBestes6, bremse: input.bremse, plan: input.welt.einPlan?.[kaeufer.id], topf: input.topf });
     let beste: { verkaeufer: SchattenTeam; vertragIndex: number; mw: number; preis: number; ersetzt: string | null } | null = null;
     for (const verkaeufer of teams) {
       if (verkaeufer.id === kaeufer.id || verkauft.has(verkaeufer.id) || verkaeufer.spieler.length - 1 < KADER_MIN_UEBERSTAERKE) continue;
@@ -276,6 +288,7 @@ export function schattenHandelsrunde(input: {
       konto: { gegenpartei: b.verkaeufer.id, gruppe: `${input.kennung}:${spielerId}` },
       geldKreislauf: input.geldKreislauf,
       saison: input.saison,
+      topf: input.topf,
     });
     teams[nachId.get(kaeufer.id)!] = gebucht.team;
     bucheKonto(b.verkaeufer.id, "abloese_erhalten", b.preis, { gegenpartei: kaeufer.id, gruppe: `${input.kennung}:${spielerId}` });
