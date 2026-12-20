@@ -220,3 +220,7 @@
 .bc-hk .sps-pb { position: relative; }
 .bc-hk .sps-pb i { position: absolute; left: 0; top: 0; }
 .bc-hk .sps-pb i.max { opacity: 0.35; }
+.bc-hk .sps-pz { grid-template-columns: 34px minmax(0, 1fr) auto auto; column-gap: 10px; min-height: 24px; }
+.bc-hk .sps-pz > :nth-child(3) { text-align: left; }
+.bc-hk .sps-pz__max { display: inline-flex; align-items: center; gap: 5px; }
+.bc-hk .sps-pz__max small { font-size: 11px; color: var(--bc-stumm); letter-spacing: 0.08em; text-transform: uppercase; }
