@@ -12,6 +12,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { PassendText } from "@/components/foundation/PassendText";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { formatNlMoney } from "@/components/foundation/new-look/nl-format";
@@ -411,7 +412,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       <span className="sau-sp">
         <Portrait id={z.playerId} name={z.name} />
         <span className="sau-nm" title={z.name}>
-          <b>{z.name}{z.neu ? <u className="sau-neu-marke">NEU</u> : null}</b>
+          <b><PassendText as="span" className="sau-nm-t" mindest={0.7}>{z.name}</PassendText>{z.neu ? <u className="sau-neu-marke">NEU</u> : null}</b>
           <small><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.alter != null ? <span title={alterHinweis(z.alter, z.alterWorte)} data-testid="sau-fund-alter">{z.alter} J. · </span> : null}{z.race}{z.vergeben ? " · im Kader eines Teams" : ""}</small>
           <AlterWorteChips worte={z.alterWorte} praefix="sau-fund" />
         </span>

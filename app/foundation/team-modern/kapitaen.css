@@ -25,9 +25,9 @@
   --kpt-yellow: #f0c35a;
   --haus: var(--schrift-haus);
   --zahl: var(--schrift-zahl);
-  --kpt-sp-name: calc(20 * var(--ku));
+  --kpt-sp-name: calc(27 * var(--ku));
   --kpt-sp-rolle: calc(11.5 * var(--ku));
-  --kpt-sp-traits: calc(24 * var(--ku));
+  --kpt-sp-traits: calc(21 * var(--ku));
   --kpt-sp-summe: calc(8 * var(--ku));
   --kpt-sp-alt: calc(7.5 * var(--ku));
   color: var(--tinte);
