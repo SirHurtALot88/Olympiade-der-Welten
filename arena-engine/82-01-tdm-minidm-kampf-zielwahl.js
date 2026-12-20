@@ -244,6 +244,15 @@
     rueckAb:Object.freeze({draufgaenger:0.25, duellant:0.28, bollwerk:0.30, beschuetzer:0.35, opportunist:0.40, schleicher:0.45}),
     wegAbstand:230, wegNah:300
   });
+  // T1a (19.12., Benchmark-Runde 3): RUECKZUG OHNE HEILER SELTENER, VERFOLGER FOLGEN DEM ZIEL. Gemessen nach K3: 23 Rueckzuege je Spiel ohne Heiler (der Schwellenwert lag bei 25 bis 45 % Leben, danach nur 10 Takte Pause) und Verfolger, die an den ALTEN
+  // Ort des Fliehenden liefen. Jetzt: Schwelle je Persoenlichkeit deutlich tiefer (`rueckAb`), laengere Pause (`rueckWarte`) und nur, wenn der Gegner ganz nah ist (`wegNah`); wer einem Fliehenden folgt, laeuft an dessen ORT NACH DEM SCHRITT (nicht zum alten Platz).
+  // Die 2-m-Regel fuer Schlaege bleibt unveraendert. Messhebel `tdmRueckzug("alt")` rechnet den Stand von K3 Zeichen fuer Zeichen.
+  const KZW_RUECK2=Object.freeze({
+    rueckAb:Object.freeze({draufgaenger:0, duellant:0, bollwerk:0, beschuetzer:0.14, opportunist:0.18, schleicher:0.22}),
+    rueckWarte:30, wegNah:170
+  });
+  let TDM_RUECK_EXPLIZIT=null;   // Messhebel `window.__arena.tdmRueckzug("alt"|"neu"|null)`
+  const tdmRueckAktiv=()=>TDM_RUECK_EXPLIZIT!=="alt";
   let TDM_PUSTE_EXPLIZIT=null;   // Messhebel `window.__arena.tdmPuste("alt"|"neu"|null)`
   const tdmPusteAktiv=()=>TDM_PUSTE_EXPLIZIT!=="alt";
   let KZW_PUSTE_AN=false;   // wie KZW_VERH_AN: gilt nur im laufenden Respawn-Gefecht mit kampfLeicht
@@ -572,9 +581,10 @@
       const anteil=A.stand/A.stand0;
       // K3 (V5): Schwelle je Persoenlichkeit; ohne Heiler weg vom naechsten Gegner
       const E=KZW_PUSTE_AN?alle.filter(e=>!e.raus&&e.side!==A.side).sort((p,q)=>kzwDist(p,A)-kzwDist(q,A)||p.kzwI-q.kzwI)[0]:null;
-      const ab=KZW_PUSTE_AN?(KZW_PUSTE.rueckAb[A.pers]||F.rueckAb):F.rueckAb, ohne=KZW_PUSTE_AN&&!H&&!!E&&kzwDist(A,E)<=KZW_PUSTE.wegNah;
+      const T1=KZW_PUSTE_AN&&tdmRueckAktiv();   // T1a: seltener ohne Heiler
+      const ab=KZW_PUSTE_AN?(T1&&!H&&A.pers in KZW_RUECK2.rueckAb?KZW_RUECK2.rueckAb[A.pers]:(KZW_PUSTE.rueckAb[A.pers]||F.rueckAb)):F.rueckAb, ohne=KZW_PUSTE_AN&&!H&&!!E&&kzwDist(A,E)<=(T1?KZW_RUECK2.wegNah:KZW_PUSTE.wegNah);
       let aktiv=A.kzwRueck>0;
-      if(aktiv){ A.kzwRueck--; if((!H&&!ohne)||anteil>=F.rueckBis||A.kzwRueck<=0){ aktiv=false; A.kzwRueck=0; A.kzwRueckWarte=F.rueckWarte; } }
+      if(aktiv){ A.kzwRueck--; if((!H&&!ohne)||anteil>=F.rueckBis||A.kzwRueck<=0){ aktiv=false; A.kzwRueck=0; A.kzwRueckWarte=T1&&!H?KZW_RUECK2.rueckWarte:F.rueckWarte; } }
       else if((H||ohne)&&anteil<ab&&!(A.kzwRueckWarte>0)){ aktiv=true; A.kzwRueck=F.rueckMax; x.rueckStart=true; }
       if(aktiv){ if(H)x.rueck=H; else x.weg=E; }
     }
@@ -584,6 +594,11 @@
   // NEUEN Ort (FLANKE: der Naechste vorn, weitere seitlich versetzt, kein Stapeln). Ketten (A auf B, B auf C) loesen sich in
   // Reihenfolge auf, ein Kreis ohne Anker nimmt den Ort vom Taktbeginn. Hoechstens `schritt` je Takt; zuschlagen kann nur,
   // wer seinen Platz erreicht hat (`x.reicht`) -- sonst laeuft er an. Setzt k.x/k.y.
+  // T1a: der Ort, an dem ein Fliehender nach SEINEM Schritt dieses Taktes steht (hoechstens `schritt`, ausser Atem 25 % weniger) -- dorthin laeuft sein Verfolger, nicht zum alten Platz.
+  function kzwFliehOrt(k,alt,neuOrt,K){
+    const a=alt.get(k), z=neuOrt.get(k)||a, dx=z.x-a.x, dy=z.y-a.y, dd=Math.hypot(dx,dy), sch=KZW_PUSTE_LEER.has(k)?K.schritt*(1-KZW_PUSTE.malus):K.schritt, f=dd>sch?sch/dd:1;
+    return {x:a.x+dx*f, y:a.y+dy*f};
+  }
   function kzwBewegen(art,angriffe,alle,koerper,verh){
     const K=KZW[art], KK=KZW_KOERPER;
     const front=!!koerper&&tdmFrontAktiv(), FF=KK.front;   // P8c
@@ -657,7 +672,7 @@
       for(let i=0;i<offen.length;i++){
         const x=offen[i];
         const dep=x.bez||x.ziel;   // P8b: wer heilt oder schuetzt, haengt am Mitspieler (Patient bzw. Schuetzling), sonst am Ziel
-        const zOrt=flieht.has(dep)?alt.get(dep):(neuOrt.get(dep)||(runde===alle.length?alt.get(dep):null));   // K3: wer vor einem Fliehenden herlaeuft, laeuft an dessen alten Ort (er holt ihn nicht ein, ein Nahkampf-Schlag auf ihn scheitert an der 2-m-Regel)
+        const zOrt=flieht.has(dep)?(tdmRueckAktiv()?kzwFliehOrt(dep,alt,neuOrt,K):alt.get(dep)):(neuOrt.get(dep)||(runde===alle.length?alt.get(dep):null));   // K3: wer vor einem Fliehenden herlaeuft, laeuft an dessen alten Ort (er holt ihn nicht ein, ein Nahkampf-Schlag auf ihn scheitert an der 2-m-Regel)
         if(!zOrt)continue;
         const a=alt.get(x.A), basis=Math.atan2(a.y-zOrt.y,a.x-zOrt.x);
         // P8a FRONT: ein Nahkaempfer (nicht die Assassine) verlaesst die Linie nur fuer ein Ziel in Reichweite (`leine`); sonst rueckt er mit seinem Team vor und haelt seine Bahn (y), er schlaegt dabei nicht.

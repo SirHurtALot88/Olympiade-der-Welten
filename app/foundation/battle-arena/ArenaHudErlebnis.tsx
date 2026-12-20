@@ -42,7 +42,7 @@ import {
   type HudZustand,
   type NebelStufeHud,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
-import { kampfFormatBanner, kampfProfilGilt, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
+import { kampfFormatBanner, kampfProfilGilt, kampfPusteStufe, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import type { GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
 import {
@@ -1617,6 +1617,13 @@ export default function ArenaHudErlebnis({
           ) : (
             <Spark werte={x.verlauf} erwartung={x.erwartung} farbe={FARBE[x.zustand]} />
           )}
+          {/* PUSTE-BALKEN (T1a): nur mit der Puste-Regel (Stempel kampfLeicht); blau = bei Atem, gelb = knapp, rot unter 30 = ausser Atem (Wucht und Tempo je -25 %) */}
+          {k && kampfPusteStufe(k.puste) ? (
+            <span className={`pu ${kampfPusteStufe(k.puste)}`} role="meter" aria-label="Puste" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(k.puste ?? 0)} data-testid="arena-kampf-puste" title={`Puste ${Math.round(k.puste ?? 0)} von 100${kampfPusteStufe(k.puste) === "leer" ? " · außer Atem: Schläge und Lauftempo je 25 % schwächer" : ""}`}>
+              <small>Puste</small>
+              <span className="pb"><i style={{ width: `${Math.max(0, Math.min(100, k.puste ?? 0))}%` }} /></span>
+            </span>
+          ) : null}
         </span>
         {fokus && x.zf && stand.zf ? <ZfMessungen z={x.zf} zf={stand.zf} /> : null}
       </a>

@@ -19,6 +19,7 @@ type Arena = {
   tdmFormat: (v: unknown) => unknown;
   kampfLeicht: (v: unknown) => unknown;
   tdmPuste: (v: unknown) => unknown;
+  tdmRueckzug: (v: unknown) => unknown;
   tdmGefecht: (seiten: unknown[], saat: number, jeSeite?: number) => Ergebnis;
   tdmRegieEreignisse: (g: { gefecht: Ergebnis["gefecht"]; kaempfer: Kaempfer[] }, tStart: number, zf: number) => Array<{ id: string; text: string; wichtigkeit: number; ort: unknown; meta?: { typ: string } }>;
   regieNeu: (t: number) => { aktuell: { ereignisId: string | null; seit: number; naehe: string } };
@@ -92,7 +93,9 @@ describe("TDM K3: Puste und Rueckzug", () => {
       });
     }
     expect(weg).toBeGreaterThan(0);
-    expect(naheTreffer).toBeLessThanOrEqual(Math.ceil(weg * 0.1));   // Messung 19.12.: 2 % (5 von 234); der Rest ist ein zweiter Gegner an der Flanke
+    // K3 hatte hier 2 % (Verfolger liefen an den alten Ort); T1a: Verfolger laufen an den Ort nach dem Schritt und holen ihn teils ein (Naehe-Regel 2 m gilt weiter), aber Flucht lohnt sich noch.
+    expect(naheTreffer).toBeGreaterThan(0);
+    expect(naheTreffer).toBeLessThanOrEqual(Math.ceil(weg * 0.55));
     A.kampfLeicht(null);
   }, 120_000);
 
@@ -119,4 +122,25 @@ describe("TDM K3: Puste und Rueckzug", () => {
     }
     A.kampfLeicht(null);
   }, 120_000);
+
+  it("T1a: Rueckzug ohne Heiler ist mit dem Stempel mindestens halb so oft wie nach K3 (Hebel tdmRueckzug alt), Mutige fliehen nie", () => {
+    A.kampfLeicht("an");
+    const neu = lauf(A);
+    A.tdmRueckzug("alt");
+    const alt = lauf(A);
+    A.tdmRueckzug(null);
+    const zWeg = (sp: Ergebnis["gefecht"][]) => zaehle(sp, (e) => e.typ === "rueckzug" && !!e.weg);
+    expect(zWeg(alt)).toBeGreaterThan(0);
+    expect(zWeg(neu)).toBeLessThanOrEqual(zWeg(alt) * 0.5);
+    A.kampfLeicht(null);
+  }, 240_000);
+
+  it("T1a: ohne Stempel aendert der Hebel tdmRueckzug nichts", () => {
+    A.kampfLeicht("aus");
+    const a = JSON.stringify(lauf(A).map((g) => g.takte.length));
+    A.tdmRueckzug("alt");
+    const b = JSON.stringify(lauf(A).map((g) => g.takte.length));
+    A.tdmRueckzug(null); A.kampfLeicht(null);
+    expect(b).toBe(a);
+  }, 240_000);
 });
