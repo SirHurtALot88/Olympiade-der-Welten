@@ -11,9 +11,16 @@
 - **Ausland (Schattenwelt):** Marke `welt.ligageld`, gleiche Rechnung je Kontinent mit n1/n2 und Geldkraft; Plätze aus der Auslands-Tabelle der Saison, sonst Ligamitte.
 - **Luxusabgabe (1b):** Linien Median × **1,15 / 1,35** (`apronLinienFaktoren`, Konstanten `APRON_LINE_*_MEDIAN_FACTOR_LIGAGELD`), nur mit `ligageld` neu. Mit-geeicht: Schutzgrenze 0,25 × Referenzgehalt 75,5 statt 64,9 (`sponsorV3ReferenzGehalt`), Bagatellgrenze Abbau 3,1 % des Medians statt fest 2 C (`APRON_ABBAU_BAGATELLANTEIL_LIGAGELD`).
 
+## Startbudget je Liga (Schritt 7, 20.12.)
+
+- **Regel** (`lib/resolve/startbudget-ligageld.ts`): Beim Anlegen eines neuen Battle-Spiels mit `ligageld` = `neu` wird `team.budget` je Liga mit einem Faktor skaliert: Schnitt Liga 2 ÷ Schnitt Liga 1 = 170 ÷ 320, **Summe gleich** (kein zusätzliches Geld). Ergebnis im 40er-Spiel: Liga 1 etwa 321 (heute 266 bis 276), Liga 2 etwa 170 (heute 216 bis 225). Reihenfolge innerhalb einer Liga bleibt, kein Deckel. Die Faktoren stehen als `seasonState.startbudgetStaffel.ligageldStart` (nur Anzeige/Messung, kein Rechenweg liest sie später). Gleicher Schalter wie der Stempel (`OLY_LIGAGELD=alt` = altes Startbudget); laufende Spielstände bleiben unverändert.
+- **Staffel** (Aufschlag nach Budget-Platz, `startbudget-staffel.ts`) rechnet mit den neuen Budgets, ihr Rang folgt dem Budget; Startkasse = Budget + Aufschlag wie vorher (Liga 1 etwa 439, Liga 2 etwa 250; vorher 389/300).
+- **Draft-Stufen 200/260/300 und Kassendeckel 1,25 × Gehalt bleiben unverändert** (Probe `scripts/miss-startbudget-liga.ts`, zwei Läufe je Variante, 40 Teams): Kader nach dem Draft Liga 1 13,7–13,8 → 14,05–14,1, Liga 2 14,1–14,25 → 13,4–13,65 (Mittel über 12), Teams unter 12 Liga 2 3 → 2 bis 4 (die kleinen Kader sind schon heute da, Probe-Rauschen), Kasse nach Draft Liga 2 35 → 29, Liga 1 44–46 → 49–54. Die Stufen verschieben sich mit (Liga 1 fast ganz „top“, Liga 2 überwiegend „normal/low“); die Kader-Zahlen sprechen nicht für eine Anpassung. Messung am echten Spiel (Saisonlauf) erst nach Chris' Ja.
+- **Schattenwelt:** Die **Startkasse** einer Auslands-Liga 2 folgt dem Ligageld (Faktor 170/320 statt 0,85; Geldkraft des Kontinents steckt wie immer drin, `einnahmenVon(stamm, 1, liga2Faktor)`). Das Start-Gehalt bleibt wie es ist: Probe mit gekürztem Start-Gehalt senkte die Kader der Liga 2 auf 9 bis 11 (Ziel 12 bis 14). Die Gehälter stellen sich über die Jahre auf das Ligageld ein.
+
 ## Noch offen (nächste Schritte)
 
-Schritt 2 Geldkraft 1,7/1,35/1/0,9/0,75; 3 Namen und Anzeige; 4 Lohnklassen; 7 Startbudget je Liga (L1 ≈ 320, L2 ≈ 170); Verkaufsdruck 12 C und KI-Sparziel mit-eichen (Schritt 6). Anzeige des Sponsor-Faktors zeigt den auf ein Drittel skalierten Wert.
+Schritt 2 Geldkraft 1,7/1,35/1/0,9/0,75; 3 Namen und Anzeige; 4 Lohnklassen; Verkaufsdruck 12 C und KI-Sparziel mit-eichen (Schritt 6). Anzeige des Sponsor-Faktors zeigt den auf ein Drittel skalierten Wert.
 
 ## Prüfen
 

@@ -67,6 +67,7 @@ import {
   ZINS,
 } from "./schatten-parameter";
 import { bucheKonto, kontoSaison } from "./kontobuch";
+import { STARTBUDGET_LIGAGELD_AUSLAND_LIGA2 } from "@/lib/resolve/startbudget-ligageld";
 import { LIGAGELD, ligageldMitte, ligageldPreisgeld, ligageldSockel } from "@/lib/sponsors/ligageld-modell";
 import { APRON_LINE_1_MEDIAN_FACTOR_NEU, APRON_LINE_1_MEDIAN_FACTOR_SCHARF, APRON_LINE_2_MEDIAN_FACTOR_NEU, APRON_LINE_2_MEDIAN_FACTOR_SCHARF, computeApronSettlement } from "@/lib/season/apron-service";
 import type { AuslandBuchungModus, GeldKreislaufModus, SchattenBremseModus } from "./schatten-parameter";
@@ -126,8 +127,8 @@ export function zufall(saat: number): () => number {
   };
 }
 
-export function einnahmenVon(stamm: TeamStammKurz, faktor: number): number {
-  return GRUNDWERT_EINNAHMEN * GELDKRAFT[stamm.kontinent] * (0.7 + (0.6 * stamm.ruf) / 100) * (stamm.ligaStufe === 1 ? 1 : LIGA2_EINNAHMEN_FAKTOR) * faktor;
+export function einnahmenVon(stamm: TeamStammKurz, faktor: number, liga2Faktor: number = LIGA2_EINNAHMEN_FAKTOR): number {
+  return GRUNDWERT_EINNAHMEN * GELDKRAFT[stamm.kontinent] * (0.7 + (0.6 * stamm.ruf) / 100) * (stamm.ligaStufe === 1 ? 1 : liga2Faktor) * faktor;
 }
 
 /** Liga-Schluessel eines Auslandsklubs fuer den Sponsor-Topf: "AUR-1". */
@@ -344,8 +345,15 @@ export function erzeugeSchattenWelt(input: {
   bremse?: SchattenBremseModus;
   /** Stempel `auslandNiveau`: weiches Zielband je Klub (Lage im Pool). Ohne Angabe die alte Rechnung. */
   niveau?: NiveauEingabe;
+  /**
+   * Stempel `ligageld` (Gehaltskonzept Schritt 7): die Startkasse einer Auslandsliga 2 folgt dem Ligageld (gut die Haelfte von Liga 1, wie bei uns das Startbudget), die Geldkraft des
+   * Kontinents steckt wie immer in `einnahmenVon`. Das Start-Gehalt (Kadergroesse) bleibt wie es ist: ein knapperer Start-Kader unterschritte die 12 (Probe 20.12.); die Gehaelter stellen
+   * sich ueber die Jahre auf das Ligageld ein. Ohne Angabe die alte Rechnung (Liga 2 = 0,85).
+   */
+  ligageld?: boolean;
 }): SchattenWeltDaten {
   const neu = input.bremse === "neu";
+  const liga2Start = input.ligageld ? STARTBUDGET_LIGAGELD_AUSLAND_LIGA2 : LIGA2_EINNAHMEN_FAKTOR;
   const kaderStart = (k: KontinentId): number => (neu ? KADER_ZIEL_NEU[k] : KADER_START[k]);
   const rng = zufall(saatAus(`${input.seed}:erzeugen`));
   const sortiert = [...input.pool].sort((a, b) => b.mw - a.mw || (a.id < b.id ? -1 : 1));
@@ -463,7 +471,7 @@ export function erzeugeSchattenWelt(input: {
       e: input.saison + laufzeitZiehen(rng),
     }));
     const gehalt = spieler.reduce((a, v) => a + v.g, 0);
-    const startkasse = runde(RUECKLAGE_ANTEIL * gehalt + START_KASSE_EINNAHMEN * einnahmenVon(team.stamm, 1));
+    const startkasse = runde(RUECKLAGE_ANTEIL * gehalt + START_KASSE_EINNAHMEN * einnahmenVon(team.stamm, 1, liga2Start));
     bucheKonto(team.stamm.id, "startkasse", startkasse);
     return {
       id: team.stamm.id,

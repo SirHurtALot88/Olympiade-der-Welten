@@ -42,11 +42,13 @@ describe("Liga-Format 40 (18.12.): 40 Teams, zwei Ligen zu je 20, nur fuer NEUE 
     for (const id of ["W-L", "T-T", "V-D", "L-D", "W-D", "C-D", "C-K"]) expect(zuordnung[id]).toBe("liga1");
     for (const id of ["R-C", "S-C", "B-B", "H-T", "P-I", "L-B", "S-E"]) expect(zuordnung[id]).toBe("liga2");
 
-    // Startkasse = Tabelle (Budget plus Staffel-Aufschlag plus Kader-Zuschlag).
+    // Startbudget = Tabelle, mit dem Stempel `ligageld` = neu je Liga skaliert (Gehaltskonzept Schritt 7, `ligageldStart`); Startkasse = Budget plus Staffel-Aufschlag (inkl. Kader-Zuschlag).
+    const faktoren = gameState.seasonState.startbudgetStaffel?.ligageldStart;
     for (const zeile of LIGA_40_TABELLE) {
       const team = gameState.teams.find((t) => t.teamId === zeile.teamId)!;
-      expect(team.budget).toBe(zeile.budget);
-      expect(team.cash).toBe(zeile.startkasse);
+      expect(team.budget).toBe(faktoren ? Math.round(zeile.budget * faktoren[zeile.liga]) : zeile.budget);
+      expect(team.cash).toBe(team.budget + (gameState.seasonState.startbudgetStaffel?.aufschlag[zeile.teamId] ?? 0));
+      if (!faktoren) expect(team.cash).toBe(zeile.startkasse);
     }
     expect(gameState.scenarioMeta?.teamCount).toBe(40);
   });
