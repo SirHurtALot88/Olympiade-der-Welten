@@ -395,8 +395,8 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
               })}
             </div>
             {modell.transferSaldo != null ? (
-              <div className="tue-fuss" title={`Erlöse minus Ablösen aller ${modell.transferAnzahl} Wechsel dieses Teams in allen Saisons, nicht nur der hier gezeigten`}>
-                Saldo aller {modell.transferAnzahl} Wechsel <b className="bc-t">{modell.transferSaldo >= 0 ? "+" : "−"}{f1(Math.abs(modell.transferSaldo))} C</b>
+              <div className="tue-fuss" title={`Erlöse minus Ablösen aller ${modell.transferAnzahl} Wechsel dieses Teams in allen Saisons ohne Draft und Startkader, nicht nur der hier gezeigten`}>
+                Saldo aller {modell.transferAnzahl} Wechsel ohne Draft und Startkader <b className="bc-t">{modell.transferSaldo >= 0 ? "+" : "−"}{f1(Math.abs(modell.transferSaldo))} C</b>
               </div>
             ) : null}
           </BcPanel>
