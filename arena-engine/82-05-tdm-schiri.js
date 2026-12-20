@@ -544,6 +544,7 @@
     else if(t){ I.k=t[0]; I.p=t[1]; I.stat=!!t[2]||t[0]==="status"; }
     else if(f.ansage||f._schiri){ I.k="aktion"; I.p=1; }
     else if(/^Neues Ziel/.test(f.txt)){ I.k="status"; I.p=3; I.stat=true; }
+    else if(f.pers){ I.k="aktion"; I.p=4; I.pers=true; }   // T6: Persoenlichkeitswort auf der Plakette (Aktion, nach allen Aktionswoertern)
     else if(f.status){ I.k="status"; I.p=5; I.stat=true; }
     else if(f.crit){ I.k="aktion"; I.p=3; }
     else { I.k="status"; I.p=4; I.stat=true; }
@@ -551,8 +552,8 @@
     return I;
   }
   const tdmTbSchrift=(f,I)=>{
-    if(I.k==="aktion")return f.ansage?"800 22px":f.gross?"800 23px":I.stat?"600 13px":"700 19px";
-    if(I.k==="status")return "600 12px";
+    if(I.k==="aktion")return f.ansage?"800 22px":f.gross?"800 23px":I.stat?"600 13px":I.pers?"700 16px":"700 19px";
+    if(I.k==="status")return "700 13px";   // T6: Kurzwoerter (Weicht aus, Neues Ziel, Rueckzug) etwas kraeftiger
     return I.klein?(f.crit?"700 14px":"600 12px"):(f.crit?"700 17px":"600 14px");
   };
   // Die Planung eines Bildes. `geom(f,I)` liefert {x,fy,hb} (Bildstelle ohne Versatz, halbe Breite samt Sicherheit); `hind` = Rechtecke {x0,x1,y0,y1} (Namen, Gesichtsmarken).
@@ -579,7 +580,7 @@
     const rang={aktion:0,zahl:1,status:2};
     const legen=()=>{
       const es=[];
-      for(const f of fl){ const I=tdmTbInfo.get(f); if(!I||I.weg)continue; I.schrift=tdmTbSchrift(f,I); I.h=parseInt(I.schrift.split(" ")[1],10); const g=geom(f,I); I.fx=g.x; I.fyB=g.fy; I.hb=g.hb+(I.k==="aktion"?TDM_TB.plakettePolster:0); es.push({f,I}); }
+      for(const f of fl){ const I=tdmTbInfo.get(f); if(!I||I.weg)continue; I.schrift=tdmTbSchrift(f,I); I.h=parseInt(I.schrift.split(" ")[1],10); const g=geom(f,I); I.fx=g.x; I.fxFig=g.x; I.fyB=g.fy; I.hb=g.hb+(I.k==="aktion"?TDM_TB.plakettePolster:0); if(I.k==="aktion"&&typeof W==="number"&&I.hb*2+8<W)I.fx=Math.max(I.hb+4,Math.min(W-I.hb-4,I.fx)); es.push({f,I}); }   // T6: Plakette nie ueber den seitlichen Bildrand hinaus (Stiel bleibt an der Figur)
       es.sort((a,b)=>(b.I.platziert-a.I.platziert)||(a.I.platziert&&b.I.platziert?a.I.nr-b.I.nr:(rang[a.I.k]-rang[b.I.k]||a.I.p-b.I.p||a.I.nr-b.I.nr)));
       const belegt=[];
       const kasten=(I,dy)=>{ const yc=I.fyB-dy, pv=I.k==="aktion"?TDM_TB.plakettePolster-2:0; return {x0:I.fx-I.hb,x1:I.fx+I.hb,y0:yc-I.h*0.85-1-pv,y1:yc+I.h*0.25+1+pv,I}; };
@@ -592,6 +593,14 @@
           kb=kasten(I,dy);
           if(hind.some(h=>schneidet(kb,h))||belegt.some(b=>schneidet(kb,b)&&!(aktion&&b.I.k==="status")))continue;
           ok=true; break;
+        }
+        if(!ok&&aktion){   // T6/T7 (20.12.): nach oben war kein Platz (z. B. unter einer Einblender-Tafel): ein Aktionswort weicht nach unten aus, solange es im Bild bleibt
+          for(dy=-step;dy>=-TDM_TB.dyMax[I.k];dy-=step){
+            kb=kasten(I,dy);
+            if(kb.y1>H-6)break;
+            if(hind.some(h=>schneidet(kb,h))||belegt.some(b=>schneidet(kb,b)&&!(aktion&&b.I.k==="status")))continue;
+            ok=true; break;
+          }
         }
         if(!ok){ I.weg=true; I.grund="platz"; continue; }
         if(aktion)for(let i=belegt.length-1;i>=0;i--){ const b=belegt[i]; if(b.I.k==="status"&&schneidet(kb,b)){ b.I.weg=true; b.I.grund="verdraengt"; belegt.splice(i,1); } }   // eine neue Aktion verdraengt Status-Texte an ihrer Stelle
@@ -611,11 +620,28 @@
     }
   }
   // Das Bild des Rautenspiels: Bildstelle und Breite je Text aus der Leinwand, Hindernisse = Namen und Gesichtsmarken.
+  // Sichtbare Tafeln ueber der Leinwand (DOM) als Rechtecke in Leinwandpunkten; ohne DOM (Node-Motor) oder ohne Tafel leer.
+  const TDM_TB_TAFELN=["hudEinblender","bbugcallout","bbug","lsBand"];
+  function tdmTbTafelHind(){
+    const aus=[]; if(typeof document==="undefined"||!document.getElementById)return aus;
+    const c=document.getElementById("cv"); if(!c||!c.getBoundingClientRect)return aus;
+    const k=c.getBoundingClientRect(); if(!k.width||!k.height)return aus;
+    const sx=W/k.width, sy=H/k.height;
+    for(const id of TDM_TB_TAFELN){
+      const e=document.getElementById(id); if(!e||e.hidden)continue;
+      const r=e.getBoundingClientRect(); if(!r.width||!r.height)continue;
+      const x0=(r.left-k.left)*sx-4, x1=(r.right-k.left)*sx+4, y0=(r.top-k.top)*sy-4, y1=(r.bottom-k.top)*sy+4;
+      if(x1<0||x0>W||y1<0||y0>H)continue;   // liegt nicht ueber der Leinwand (z. B. darunter im Fluss)
+      aus.push({x0,x1,y0,y1});
+    }
+    return aus;
+  }
   function tdmTbBild(kr,cx,namen){
     const geom=(f,I)=>{ const p=kr?kernFloatPunkt(kr,f):[f.x,f.y]; cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif"; return {x:p[0],fy:p[1],hb:cx.measureText(I.txt).width/2+7}; };
     const hind=[];
     for(const p of namen)hind.push({x0:p.x-p.halbBreite,x1:p.x+p.halbBreite,y0:p.y-12,y1:p.y+5});
     for(const m of gesichtsMarken)hind.push({x0:m.x-m.r-2,x1:m.x+m.r+2,y0:m.y-m.r-2,y1:m.y+m.r+2});
+    for(const r of tdmTbTafelHind())hind.push(r);   // T6/T7 (20.12.): Einblender-Tafeln (First Blood, Stand, Uhr) sind Hindernisse, Texte stehen nie darunter
     tdmTbLetzteHind=hind;
     tdmTbPlan(floats,geom,hind);
   }
@@ -624,16 +650,17 @@
   const tdmTbRunde=(cx,x,y,w,h,r)=>{ cx.beginPath(); if(cx.roundRect)cx.roundRect(x,y,w,h,r); else cx.rect(x,y,w,h); };
   function tdmTbZeichne(cx,f,I){
     const aktion=I.k==="aktion"&&!I.stat&&!f.ansage;
-    const farbe=f.ansage?FOKUS_FARBE:f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):I.stat?"#cfe9cf":css("--ink");
+    const farbe=f.ansage?FOKUS_FARBE:f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):I.pers?"#ffd987":I.stat?"#e8f7e8":css("--ink");
     cx.globalAlpha=Math.max(0,Math.min(1,f.life/(aktion?TDM_TB.deckendBis:1)));
     cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif";
     if(aktion){
       const heller=f.crit?"#ff8a7a":farbe, pv=TDM_TB.plakettePolster, w=I.hb*2, x0=I.fx-I.hb, y0=I.fy-I.h*0.85-pv+2, hh=I.h*1.1+2*pv-4;
       // Stiel zur Figur, wenn der Text nach oben versetzt wurde
       if(I.dy>I.h*0.6){
-        cx.strokeStyle="rgba(10,12,18,.9)"; cx.lineWidth=4; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(I.fx,I.fyB+6); cx.stroke();
-        cx.strokeStyle=heller; cx.lineWidth=1.5; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(I.fx,I.fyB+6); cx.stroke();
-        cx.fillStyle=heller; cx.beginPath(); cx.arc(I.fx,I.fyB+6,2.6,0,Math.PI*2); cx.fill();
+        const sx=I.fxFig!=null?I.fxFig:I.fx;
+        cx.strokeStyle="rgba(10,12,18,.9)"; cx.lineWidth=4; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(sx,I.fyB+6); cx.stroke();
+        cx.strokeStyle=heller; cx.lineWidth=1.5; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(sx,I.fyB+6); cx.stroke();
+        cx.fillStyle=heller; cx.beginPath(); cx.arc(sx,I.fyB+6,2.6,0,Math.PI*2); cx.fill();
       }
       tdmTbRunde(cx,x0,y0,w,hh,6); cx.fillStyle="rgba(10,12,18,.88)"; cx.fill();
       cx.lineWidth=1.5; cx.strokeStyle=heller; cx.stroke();
@@ -653,12 +680,20 @@
     return fl.map(f=>{ const I=tdmTbInfo.get(f); return {txt:f.txt,k:I.k,p:I.p,weg:!!I.weg,anzeige:I.txt,x:I.fx,fy:I.weg?null:I.fy,hb:I.hb,h:I.h}; });
   }
   // Nur fuer Aufnahmen (gleiche Szene vorher/nachher): stellt ein Gedraenge aus Schwebetexten um die sechs Figuren nahe der Mitte ein, so wie die Sichtung vom 18.12. es zeigte (Worte, Status, Zahlen); gibt die Anzahl zurueck.
-  function tdmTextblasenSzene(){
+  function tdmTextblasenSzene(modus){
     const R=tdmReplay; if(!R||!R.respawn)return 0;
-    const st=U.filter(u=>u&&!u.down&&Number.isFinite(u.x)); if(st.length<3)return 0;
+    const kr0=kernAktuell, imBild=(u)=>{ if(modus!=="pers"||!kr0)return true; const q=kernKoerper(kr0,u.x,u.y); return q[0]>90&&q[0]<W-90&&q[1]>240&&q[1]<H-150; };   // T6-Szene: nur Figuren, die im aktuellen Kamerabild stehen
+    const st=U.filter(u=>u&&!u.down&&Number.isFinite(u.x)&&imBild(u)); if(st.length<(modus==="pers"?4:3))return 0;
     const mx=st.reduce((q,u)=>q+u.x,0)/st.length, my=st.reduce((q,u)=>q+u.y,0)/st.length;
     const nah=st.slice().sort((a,b)=>Math.hypot(a.x-mx,a.y-my)-Math.hypot(b.x-mx,b.y-my)).slice(0,6), ers=(u)=>(u.n||"").split(" ")[0];
     let n=0; const leg=(o)=>{ floats.push(Object.assign({life:1.4},o)); n++; };
+    if(modus==="pers"){   // T6: nur Persoenlichkeitsworte und Kurzwoerter, wie sie im Spiel einzeln vorkommen (Plakette in Gold), dazu ein Schutz-Faden zwischen den zwei naechsten Figuren
+      const WORTE=["Beschützer: wirft sich dazwischen","Bollwerk: hält stand","stürzt sich rein","schleicht heran"];
+      nah.slice(0,4).forEach((u,i)=>{ leg({x:u.x,y:u.y-66,txt:WORTE[i],life:1.8,status:true,pers:true}); });
+      if(nah[4])leg({x:nah[4].x,y:nah[4].y-58,txt:"Weicht aus",status:true}); if(nah[5])leg({x:nah[5].x,y:nah[5].y-34,txt:"Neues Ziel: "+ers(nah[0])});
+      if(typeof tdmSchutzFaden==="function")tdmSchutzFaden(U.indexOf(nah[0]),U.indexOf(nah[1]));
+      return n;
+    }
     nah.forEach((u,i)=>{
       const v=nah[(i+1)%nah.length];
       for(let k=0;k<3;k++)leg({x:u.x+(k-1)*3,y:u.y-26,txt:"\u2212"+(1+((i*7+k*5)%13)),crit:k===2&&i%3===0});
@@ -669,7 +704,7 @@
       if(i===4)leg({x:u.x,y:u.y-30,txt:"+9",heil:true});
       leg({x:u.x,y:u.y-34,txt:"Neues Ziel: "+ers(v)});
       leg({x:u.x+30,y:u.y-58,txt:i%2?"Weicht aus":"R\u00fcckzug",status:true});
-      if(i<4)leg({x:u.x+30,y:u.y-66,txt:["schleicht heran","h\u00e4lt Abstand","bleibt au\u00dfer Reichweite","st\u00fcrzt sich rein"][i],status:true});
+      if(i<4)leg({x:u.x+30,y:u.y-66,txt:["schleicht heran","h\u00e4lt Abstand","bleibt au\u00dfer Reichweite","st\u00fcrzt sich rein"][i],status:true,pers:true});   // T6: Persoenlichkeitswort wie im Spiel (`pers`)
     });
     return n;
   }

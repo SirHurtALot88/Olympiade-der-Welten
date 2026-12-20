@@ -292,3 +292,16 @@
 .oly-spielende .sds.tp small .i{width:calc(.95*var(--r));height:calc(.95*var(--r))}
 .oly-spielende .tz b em.hilfe{display:inline-flex;align-items:center;gap:calc(.2*var(--r));margin-left:calc(.5*var(--r));font-style:normal;font-size:calc(.8*var(--r));font-weight:700;color:var(--gut);vertical-align:middle}
 .oly-spielende .tz b em.hilfe .i{width:calc(.95*var(--r));height:calc(.95*var(--r))}
+/* T7 (20.12.): Test ohne Spieltag, die rechte Tafel zeigt das Spiel statt einer leeren Tabelle. */
+.oly-spielende .bil b.dsp-name{font-size:calc(1.35*var(--r));overflow:hidden;text-overflow:ellipsis}
+.oly-spielende .dsp-liste{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.oly-spielende .dsp-zeile{flex:none;display:grid;grid-template-columns:calc(1.6*var(--r)) calc(2.6*var(--r)) minmax(0,1fr) calc(3*var(--r)) calc(3.2*var(--r));align-items:center;gap:calc(.5*var(--r));height:calc(3.4*var(--r));padding:0 calc(.8*var(--r));border-bottom:1px solid var(--linie);font-variant-numeric:tabular-nums}
+.oly-spielende .dsp-zeile .rg{font-weight:700;color:var(--creme);text-align:center}
+.oly-spielende .dsp-zeile .po{width:calc(2.5*var(--r));height:calc(2.5*var(--r));border-radius:calc(.3*var(--r));object-fit:cover}
+.oly-spielende .dsp-zeile .tx{display:flex;flex-direction:column;min-width:0;line-height:1.05}
+.oly-spielende .dsp-zeile .tx b{font:400 calc(1.15*var(--r))/1.1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-spielende .dsp-zeile .tx small{font-size:calc(.8*var(--r));color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-spielende .dsp-zeile .im{font-size:calc(1.3*var(--r));font-weight:700;color:var(--creme);text-align:right}
+.oly-spielende .dsp-zeile .plus,.oly-spielende .dsp-zeile .minus,.oly-spielende .dsp-zeile .null{font-size:calc(.95*var(--r));font-weight:700;text-align:right}
+.oly-spielende .dsp-zeile.s0{box-shadow:inset calc(.2*var(--r)) 0 0 var(--home,#f0c35a)}
+.oly-spielende .dsp-zeile.s1{box-shadow:inset calc(.2*var(--r)) 0 0 var(--away,#4aa3c8)}
