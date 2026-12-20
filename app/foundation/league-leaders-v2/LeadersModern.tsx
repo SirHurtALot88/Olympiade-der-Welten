@@ -186,7 +186,7 @@ export default function LeadersModern(props: LeadersModernProps) {
       wappenAlt={eigenesTeam?.name ?? ""}
       dachzeile={
         <>
-          Leaders · {zeitName} · {fremd ? fremd.name : ligaName}
+          Bestenliste · {zeitName} · {fremd ? fremd.name : ligaName}
         </>
       }
       titel={fremd ? fremd.name : (eigenesTeam?.name ?? "Bestenliste")}

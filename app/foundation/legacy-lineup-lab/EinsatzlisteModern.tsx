@@ -1209,6 +1209,8 @@ export default function EinsatzlisteModern(props: Props) {
         if (geist) {
           geist.style.left = `${Math.min(W - 70, ergebnis.pos[i]!.x + W * 0.5)}px`;
           geist.style.top = `${ergebnis.pos[i]!.y}px`;
+          // Schmale Gegner-Kachel: höchstens so breit wie die Karte gegenüber, Nachbarn überdecken sich nicht.
+          if (geist.dataset.schmal === "1") geist.style.maxWidth = `${Math.max(72, Math.round(w * ergebnis.z))}px`;
         }
       }
     });
@@ -2517,8 +2519,12 @@ export default function EinsatzlisteModern(props: Props) {
                     const platz = form.plaetze.find((p) => p.slotIndex === slot.slotIndex);
                     const g = gegnerSeite?.slots.find((s) => s.slotIndex === slot.slotIndex);
                     if (!platz?.gegner || !g || (!g.spielerName && !geteiltFeld)) return null;
+                    // Viele Plätze (mehr als drei je Seite) auf geteiltem Feld: die Gegner-Kachel wird zweizeilig (Name über Klasse und Spanne),
+                    // damit sie schmal bleibt; `data-schmal` schaltet das in der CSS, `entzerre` begrenzt die Breite auf die Kartenbreite des Gegenübers (Runde 5: Kacheln überlappten).
+                    const gPos = geisterPos(slot, platz.gegner);
+                    const schmal = geteiltFeld && slotsJeSeite[seite].length > 3;
                     return (
-                      <div key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist bc-t" style={{ "--x": geisterPos(slot, platz.gegner).x, "--y": geisterPos(slot, platz.gegner).y } as React.CSSProperties} data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
+                      <div key={`g-${slot.key}`} data-gsk={slot.key} data-schmal={schmal ? "1" : undefined} className="elm-geist bc-t" style={{ "--x": gPos.x, "--y": gPos.y } as React.CSSProperties} data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
                         <FeldFigur spielerId={g.spielerId} blick="west" klasse="elm-geist__fig" />
                         <b>{g.spielerName ?? "Gegner ?"}</b>
                         <small className="elm-geist__pl">{kuerzelJeSlot.get(slot.key) ?? ""}</small>
