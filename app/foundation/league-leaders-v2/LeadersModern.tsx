@@ -384,9 +384,9 @@ export default function LeadersModern(props: LeadersModernProps) {
           <div className="ld-tg">{karten}</div>
           <div className="ld-hinw">
             {m.tagesanker[zeit] ? (
-              <><b>Tagesanker:</b> an diesem Spieltag gebucht. Mittel der besten drei = 5,5, weiche Kappe ab 4: der Tagesbeste liegt bei 4,8 bis 5,0.</>
+              <><b>Tagesanker:</b> an diesem Spieltag gebucht. Der Anker setzt das Mittel der besten drei auf 5,5 (vor der Kappe), die weiche Kappe ab 4 drückt sie danach zusammen: der Tagesbeste liegt bei 4,8 bis 5,0 und nie über der 5.</>
             ) : (
-              <><b>Skala C2:</b> der Strich rechts ist die 5.{klumpen.length ? ` Hier stehen ${klumpen.join(" und ")} Spieler genau auf 5,0.` : ""} <b>Ab der nächsten Saison</b> verteilt der Tagesanker neu (Mittel der besten drei = 5,5, weiche Kappe ab 4): der Tagesbeste liegt dann bei 4,8 bis 5,0 und steht allein vorn.</>
+              <><b>Skala C2:</b> der Strich rechts ist die 5.{klumpen.length ? ` Hier stehen ${klumpen.join(" und ")} Spieler genau auf 5,0.` : ""} <b>Ab der nächsten Saison</b> verteilt der Tagesanker neu (Mittel der besten drei vor der Kappe = 5,5, danach drückt die weiche Kappe ab 4 sie zusammen): der Tagesbeste liegt dann bei 4,8 bis 5,0 und steht allein vorn.</>
             )}
           </div>
         </section>

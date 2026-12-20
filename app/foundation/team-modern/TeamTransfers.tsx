@@ -438,7 +438,7 @@ export default function TeamTransfers({
             <h2>
               {eigenesTeam ? "Mini-GuV" : "Transferbilanz"} · {alle ? `Saisons 1–${saisons[saisons.length - 1]?.nr ?? 1}` : `Saison ${S.nr}`}
             </h2>
-            <span className="tch-summe">{alle ? "Summe" : S.laufend ? `Zwischenstand${S.spieltagText ? ` ${S.spieltagText}` : ""}` : "abgeschlossen"}</span>
+            <span className="tch-summe">{alle ? "Summe" : S.laufend ? `Zwischenstand, nur Gebuchtes${S.spieltagText ? ` ${S.spieltagText}` : ""}` : "abgeschlossen"}</span>
           </header>
           <div className="tch-in">
             <div className="tch-dr">
