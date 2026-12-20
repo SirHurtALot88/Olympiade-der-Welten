@@ -47,6 +47,17 @@ export const RUECKLAGE_ANTEIL = 0.25;
  */
 export const HANDGELD_ANTEIL = 0.5;
 export const VERKAUF_ANTEIL = 0.36;
+/**
+ * GELD_KREISLAUF (Scheibe W1, Stempel `geldKreislauf`, Chris 20.12.): "neu" = ein Klub bekommt fuer Spieler, die er an den freien Pool abgibt
+ * (Ersetzen, Rueckfederung, Notverkauf), nichts mehr (kein `VERKAUF_ANTEIL`); wer einen Spieler mit laufendem Vertrag loswird, zahlt dem Spieler
+ * eine Abfindung. "alt" = bisherige Rechnung (36 % Marktwert). Der Kern liest nie den Spielstand, der Aufrufer reicht den Wert herein.
+ */
+export type GeldKreislaufModus = "alt" | "neu";
+/**
+ * Abfindung beim Loswerden eines Spielers mit laufendem Vertrag, als Anteil des Restgehalts. Konzept (Abschnitt 7): Faktor 0,25 bis 1,0 je
+ * Spieler; W1 nimmt die Mitte, die Verhandlung je Spieler kommt mit W3. Das Geld verlaesst die Welt (Senke, kein Gegenueber).
+ */
+export const ABFINDUNG_FAKTOR = 0.5;
 /** Bei der Erstverteilung und beim Nachfuellen darf die Gehaltssumme diesen Anteil der Einnahmen (Faktor 1) nicht ueberschreiten. */
 export const GEHALT_ANTEIL_START = 0.88;
 /** Startkasse = Ruecklage-Anteil x Gehaltssumme + dieser Anteil x Einnahmen. */

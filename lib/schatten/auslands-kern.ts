@@ -18,14 +18,15 @@ import {
   PASSUNG_SCHWACH_MAX,
   PASSUNG_STARK_MIN,
   RUECKLAGE_ANTEIL,
-  VERKAUF_ANTEIL,
   VERLAUF_SAISONS,
+  type GeldKreislaufModus,
 } from "./schatten-parameter";
 import {
   einnahmenVon,
   gehaltZiel,
   kappeVon,
   laufzeitZiehen,
+  poolAbgabe,
   runde,
   saatAus,
   summeBesteSechs,
@@ -88,7 +89,7 @@ export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz
 /**
  * Darf dieser Klub diesen Spieler zu diesem Preis kaufen? Alle Pruefungen am Stand JETZT (Kasse, Kader, Marktwerte), damit ein Kauf
  * beim Vollzug genauso geprueft wird wie beim Angebot. Die Top-6-Kappe haelt der Klub, indem er einen schwaecheren Spieler abgibt
- * (der geht gegen `VERKAUF_ANTEIL` seines Marktwerts in den freien Pool): gewaehlt wird der SCHWAECHSTE, mit dem alles passt (ein Klub an
+ * (der geht in den freien Pool: alt gegen `VERKAUF_ANTEIL` seines Marktwerts, neu gegen eine Abfindung): gewaehlt wird der SCHWAECHSTE, mit dem alles passt (ein Klub an
  * seiner Kappe tauscht einen fast gleich guten Spieler, er stockt nicht auf). Ein voller Kader muss ohnehin jemanden abgeben.
  */
 export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: number): KaufPruefung {
@@ -138,7 +139,7 @@ export function pruefeKauf(e: KaufEingabe): KaufPruefung {
 
 /**
  * Bucht einen geprueften Kauf in der Welt: Spieler kommt mit neuem Vertrag in den Klub, die Ablöse verlaesst die Kasse, ein ersetzter
- * Spieler geht gegen `VERKAUF_ANTEIL` seines Marktwerts in den freien Pool. Gibt den neuen Klub und die freigesetzte Kennung zurueck.
+ * Spieler geht in den freien Pool (alt gegen `VERKAUF_ANTEIL` seines Marktwerts, neu gegen Abfindung, siehe `poolAbgabe`). Gibt den neuen Klub und die freigesetzte Kennung zurueck.
  */
 export function bucheKauf(input: {
   team: SchattenTeam;
@@ -151,14 +152,24 @@ export function bucheKauf(input: {
   mwVon: (id: string) => number | undefined;
   /** Nur fuer das Kontobuch (`kontobuch.ts`): Gegenseite der Ablöse und Gruppe des Umlaufs. Ohne eingeschaltetes Kontobuch ohne Wirkung. */
   konto?: { gegenpartei: string; gruppe: string };
+  /** Stempel `geldKreislauf` (Scheibe W1): "neu" = der ersetzte Spieler bringt kein Geld vom Pool, der Klub zahlt Abfindung. Dazu gehoert `saison`. */
+  geldKreislauf?: GeldKreislaufModus;
+  saison?: number;
 }): { team: SchattenTeam; freigesetzt: string | null } {
   const { team } = input;
   let kasse = team.kasse - input.preis;
   bucheKonto(team.id, "abloese_gezahlt", -input.preis, input.konto);
   let spieler = team.spieler;
   if (input.ersetzt) {
-    bucheKonto(team.id, "pool_erloes_ersetzt", VERKAUF_ANTEIL * (input.mwVon(input.ersetzt) ?? 0));
-    kasse += VERKAUF_ANTEIL * (input.mwVon(input.ersetzt) ?? 0);
+    const abgabe = poolAbgabe(
+      input.geldKreislauf ?? "alt",
+      "pool_erloes_ersetzt",
+      input.mwVon(input.ersetzt) ?? 0,
+      team.spieler.find((v) => v.p === input.ersetzt),
+      input.saison ?? 0,
+    );
+    bucheKonto(team.id, abgabe.art, abgabe.betrag);
+    kasse += abgabe.betrag;
     spieler = spieler.filter((v) => v.p !== input.ersetzt);
   }
   spieler = [...spieler, { p: input.spielerId, g: runde(gehaltZiel(input.mw, team.k)), e: input.vertragsEnde }];
@@ -203,6 +214,8 @@ export function schattenHandelsrunde(input: {
   /** z. B. `3:ende` oder `3:mitte`; dieselbe Kennung rechnet nie zweimal. */
   kennung: string;
   seed: string;
+  /** Stempel `geldKreislauf` (Scheibe W1); ohne Angabe die alte Rechnung. */
+  geldKreislauf?: GeldKreislaufModus;
 }): HandelErgebnis {
   if (input.welt.letzteHandelsrunde === input.kennung) return { welt: input.welt, kaeufe: 0, volumen: 0, freigesetzt: [] };
   kontoSaison(input.saison);
@@ -256,6 +269,8 @@ export function schattenHandelsrunde(input: {
       vertragsEnde: input.saison + laufzeitZiehen(rng),
       mwVon: input.mwVon,
       konto: { gegenpartei: b.verkaeufer.id, gruppe: `${input.kennung}:${spielerId}` },
+      geldKreislauf: input.geldKreislauf,
+      saison: input.saison,
     });
     teams[nachId.get(kaeufer.id)!] = gebucht.team;
     bucheKonto(b.verkaeufer.id, "abloese_erhalten", b.preis, { gegenpartei: kaeufer.id, gruppe: `${input.kennung}:${spielerId}` });

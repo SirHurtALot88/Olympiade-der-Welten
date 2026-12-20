@@ -27,6 +27,7 @@ export type KontoArt =
   | "verwaltung"
   | "zinsen"
   | "handgeld"
+  | "abfindung"
   | "abloese_gezahlt"
   | "abloese_erhalten"
   | "pool_erloes_rueckfederung"
@@ -40,6 +41,7 @@ export const KONTO_ARTEN: Record<KontoArt, { klasse: KontoKlasse; loch: boolean;
   verwaltung: { klasse: "senke", loch: false, text: "Verwaltung" },
   zinsen: { klasse: "senke", loch: false, text: "Zinsen auf Schulden" },
   handgeld: { klasse: "senke", loch: false, text: "Handgeld an Spieler aus dem freien Pool" },
+  abfindung: { klasse: "senke", loch: false, text: "Abfindung an einen Spieler mit laufendem Vertrag, den der Klub loswird (Stempel geldKreislauf)" },
   abloese_gezahlt: { klasse: "umlauf", loch: false, text: "Ablöse gezahlt" },
   abloese_erhalten: { klasse: "umlauf", loch: false, text: "Ablöse erhalten" },
   pool_erloes_rueckfederung: { klasse: "quelle", loch: true, text: "Rückfederung: Verkauf an den Pool zu 36 % Marktwert, Geld aus dem Nichts" },
