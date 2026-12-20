@@ -38,7 +38,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     prisma.stockLoss.findMany({ where: { articleId: id }, orderBy: { at: "desc" }, take: 50 }),
     prisma.stockMovement.findMany({ where: { articleId: id }, orderBy: { at: "asc" }, select: { at: true, before: true, after: true } }),
     prisma.priceChange.findMany({ where: { articleId: id }, orderBy: { at: "asc" }, select: { at: true, before: true, after: true } }),
-    prisma.ekChange.findMany({ where: { articleId: id }, orderBy: { at: "desc" }, take: 10, select: { at: true, before: true, after: true } }),
+    prisma.ekChange.findMany({ where: { articleId: id }, orderBy: { at: "desc" }, take: 50, select: { at: true, before: true, after: true } }),
     // Bestellungen aus Billbee: erklären Bestandsabgänge als Verkauf, auch bevor der Verkaufsbericht sie kennt.
     prisma.shopOrderItem.findMany({ where: { articleId: id, order: { excluded: false } }, orderBy: { order: { placedAt: "desc" } }, take: 100, select: { qty: true, order: { select: { placedAt: true, ref: true } } } }),
   ]);
@@ -77,7 +77,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     sales: sales.map((x) => ({ soldAt: x.soldAt.toISOString(), qty: x.qty, unitPrice: x.unitPrice })),
     orderSales: orderItems.map((o) => ({ soldAt: o.order.placedAt.toISOString(), qty: o.qty, ref: o.order.ref })),
     priceLog: priceLog.map((c) => ({ at: c.at.toISOString(), before: c.before, after: c.after })),
-    stockLog: stockLog.map((m) => ({ at: m.at.toISOString(), before: m.before, after: m.after })),
+    stockLog: stockLog.map((m) => ({ at: m.at.toISOString(), before: m.before, after: m.after, ek: m.ek })),
     reports: facts.map((f) => ({
       from: f.reportFrom.toISOString(),
       to: f.reportTo.toISOString(),
