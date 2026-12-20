@@ -1,0 +1,151 @@
+/**
+ * MARKTWERT-KERN (21.12., Marktwert-Rework Fassung 2, Konzept `transferwelt/marktwert-rework-fable-20-12.md` Abschnitt 6, Doku `docs/regeln/marktwert.md`).
+ *
+ * REINE RECHNUNG, haengt an keinem Spielstand (Port von `mw-neu.ts` des Rechenmodells, gleiche Zahlen, gleiche Formeln). Zwei Zahlen statt einer:
+ *   Leistungswert (LW) = der heutige `player.marketValue` (Rang je Disziplin), unveraendert; Quelle fuer Gehalt, Lohnklasse, Kaderstaerke.
+ *   Marktwert (MW)     = LW x Zukunft (Alter, vom Markt geschaetztes Potenzial, 3 Saisons Blick) x Leistung (+-12 %) x Ruf (-5 bis +15 %).
+ * Vertrag, Wechselwunsch, Abgabedruck und Bietgefecht bleiben in der Abloese (`lib/market/abloese-modell.ts`), nicht im Marktwert. Weltfaktor wirkt nie auf den Marktwert.
+ *
+ * Anker ohne Eichung: ein 26-Jaehriger ohne Luft nach oben, mit normaler Leistung und neutralem Ruf hat MW = LW. Keine harten Deckel (Grundsatz Chris 20.12.): alles Bremsen
+ * und Gewichte, die Faktoren multiplizieren sich genau zum Marktwert.
+ *
+ * Client- und serversicher (keine Server-Importe).
+ */
+
+export type MwZahlen = {
+  /** Gewicht der kommenden Saisons (heute, +1, +2): der Markt zahlt fuer die naechsten DREI Saisons (Chris 21.12.), jede zaehlt 15 % weniger. */
+  horizont: number[];
+  /** Erwartetes Wachstum: Anteil der Luecke zum Potenzial, den ein Spieler dieses Alters in einer Saison schliesst (bis Alter, Anteil). Echtes Tempo des Spiels (Modell mit den Spielfunktionen neu7 + Einsatz). */
+  wachs: Array<[number, number]>;
+  /** Erwarteter Abbau in Rating-Punkten je Saison ab diesem Alter (typischer Verlauf, der Markt kennt den verdeckten Lebenslauf nicht). */
+  abbau: Array<[number, number]>;
+  /** Wahrscheinlichkeit, dass die Karriere nach der Saison in diesem Alter endet (typisch, nicht je Spieler). */
+  ende: Array<[number, number]>;
+  /** Wie viel vom wahren Potenzial der Markt in welchem Alter schon sieht (Rest ist Hype). */
+  sicht: Array<[number, number]>;
+  /** Typische Luecke zum Potenzial je Alter (Start des Hypes). */
+  typLuecke: Array<[number, number]>;
+  /** Spanne des Hype-Faktors (fest je Spieler): 0,4 bis 1,6 mal die typische Luecke. */
+  hype: [number, number];
+  /** Exponent auf den Zukunftsfaktor (1 = volle Wirkung, 0 = Alter und Potenzial zaehlen nicht). */
+  zukunftGewicht: number;
+  /** Gezeigte Leistung: hoechstens +- dieser Anteil. */
+  leistungMax: number;
+  /** Ruf: Faktor 1 + rufSpanne x (Ruf - rufNull), Ruf 0 bis 1. */
+  rufSpanne: number;
+  rufNull: number;
+  /** Dämpfung je Spieltag: der gezeigte Marktwert geht je Spieltag um diesen Anteil der Luecke auf den Zielwert zu. */
+  daempfung: number;
+  /** Sprung bei Ereignissen (Talentsprung, Medaille, Rekord, Titel, schwere Verletzung, Wechsel): sofort dieser Anteil der Luecke. */
+  sprung: number;
+};
+
+export const MW_ZAHLEN: MwZahlen = {
+  horizont: [1, 0.85, 0.72],
+  wachs: [[18, 0.075], [19, 0.065], [20, 0.059], [21, 0.052], [22, 0.046], [23, 0.042], [24, 0.031], [25, 0.028], [26, 0.023], [99, 0]],
+  abbau: [[29, 0], [32, 0.45], [33, 0.75], [34, 1.0], [35, 1.3], [99, 1.5]],
+  ende: [[26, 0], [29, 0.012], [31, 0.033], [32, 0.064], [33, 0.096], [34, 0.15], [35, 0.215], [36, 0.26], [37, 0.32], [38, 0.34], [39, 0.39], [99, 1]],
+  sicht: [[18, 0.3], [19, 0.4], [20, 0.5], [21, 0.6], [22, 0.7], [23, 0.8], [24, 0.9], [99, 1]],
+  typLuecke: [[19, 15], [21, 10], [23, 8], [26, 6], [29, 5], [99, 3]],
+  hype: [0.4, 1.6],
+  zukunftGewicht: 1,
+  leistungMax: 0.12,
+  rufSpanne: 0.2,
+  rufNull: 0.25,
+  daempfung: 0.2,
+  sprung: 0.5,
+};
+
+const stufe = (tabelle: Array<[number, number]>, alter: number) => (tabelle.find((z) => alter <= z[0]) ?? tabelle[tabelle.length - 1]!)[1];
+
+/**
+ * Kurve Staerke (Gesamtwert) -> Leistungswert aus der Welt: sortierte Staerken gegen sortierte Leistungswerte (Quantil-Abbildung), dazwischen linear, ueber dem Besten leicht
+ * weiter (exp 0,06 je Punkt). Monoton. Leere Liste: Konstante 0.
+ */
+export function baueLwKurve(punkte: ReadonlyArray<{ staerke: number; lw: number }>): (staerke: number) => number {
+  const n = punkte.length;
+  if (n === 0) return () => 0;
+  const sortR = punkte.map((p) => p.staerke).sort((a, b) => a - b);
+  const sortM = punkte.map((p) => p.lw).sort((a, b) => a - b);
+  return (rating: number) => {
+    if (rating <= sortR[0]!) return sortM[0]!;
+    if (rating >= sortR[n - 1]!) return sortM[n - 1]! * Math.exp(0.06 * (rating - sortR[n - 1]!));
+    let lo = 0;
+    let hi = n - 1;
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1;
+      if (sortR[m]! <= rating) lo = m;
+      else hi = m;
+    }
+    const f = (rating - sortR[lo]!) / Math.max(1e-9, sortR[hi]! - sortR[lo]!);
+    return sortM[lo]! + f * (sortM[hi]! - sortM[lo]!);
+  };
+}
+
+/** Die Luecke zum Potenzial, wie der MARKT sie schaetzt: je aelter der Spieler, desto mehr Wahrheit, der Rest ist Hype (fest je Spieler, `hype01` 0 bis 1). */
+export function marktLueckeFuer(e: { alter: number; wahreLuecke: number; hype01: number }, Z: MwZahlen = MW_ZAHLEN): number {
+  const s = stufe(Z.sicht, e.alter);
+  const hype = stufe(Z.typLuecke, e.alter) * (Z.hype[0] + (Z.hype[1] - Z.hype[0]) * e.hype01);
+  return s * Math.max(0, e.wahreLuecke) + (1 - s) * hype;
+}
+
+/** Erwarteter Wert der naechsten Saisons (roh). `lwVon` = Leistungswert-Kurve ueber die Staerke. */
+function zukunftRoh(alter: number, rating: number, luecke: number, lwVon: (rating: number) => number, Z: MwZahlen, tempo = 1): number {
+  let r = rating;
+  let rest = luecke;
+  let lebt = 1;
+  let summe = 0;
+  for (let t = 0; t < Z.horizont.length; t++) {
+    if (t > 0) {
+      const a = alter + t - 1;
+      const plus = Math.min(1, stufe(Z.wachs, a) * tempo) * rest;
+      r += plus - stufe(Z.abbau, a);
+      rest -= plus;
+      lebt *= 1 - stufe(Z.ende, a);
+    }
+    summe += Z.horizont[t]! * lebt * lwVon(Math.max(1, r));
+  }
+  return summe;
+}
+
+/** Zukunftsfaktor: 1 fuer einen 26-Jaehrigen ohne Luecke mit derselben Staerke; darueber Talente, darunter Alte. */
+export function zukunftsFaktorFuer(e: { alter: number; rating: number; marktLuecke: number; tempo?: number; lwVon: (rating: number) => number }, Z: MwZahlen = MW_ZAHLEN): number {
+  const ich = zukunftRoh(e.alter, e.rating, e.marktLuecke, e.lwVon, Z, e.tempo ?? 1);
+  const bezug = zukunftRoh(26, e.rating, 0, e.lwVon, Z);
+  return Math.pow(ich / Math.max(1e-9, bezug), Z.zukunftGewicht);
+}
+
+/**
+ * Schwung (oeffentlich sichtbar): Wer in der letzten Saison einen grossen Teil seiner Luecke geschlossen hat, dem traut der Markt auch kuenftig mehr Tempo zu.
+ * `zuwachs` = Rating-Punkte der letzten Saison (null = noch keine Saison gesehen). Ergebnis ist ein Faktor auf das erwartete Wachstum (1 = ueblich).
+ */
+export function marktTempoFuer(e: { zuwachs: number | null; marktLuecke: number; alter: number }, Z: MwZahlen = MW_ZAHLEN): number {
+  if (e.zuwachs == null) return 1;
+  const ueblich = stufe(Z.wachs, e.alter - 1);
+  if (ueblich <= 0) return 1;
+  const z = Math.max(0, e.zuwachs);
+  const anteil = z / Math.max(1, z + e.marktLuecke);
+  return 0.5 + (0.5 * anteil) / ueblich;
+}
+
+/** Leistungsfaktor: `leistung` von -1 (spielt nicht oder schwach) bis +1 (ueberragend). */
+export const leistungsFaktorFuer = (leistung: number, Z: MwZahlen = MW_ZAHLEN) => 1 + Z.leistungMax * Math.max(-1, Math.min(1, leistung));
+
+/** Ruf-Faktor: Ruf 0 bis 1 (0,25 = neutral). */
+export const rufFaktorFuer = (ruf: number, Z: MwZahlen = MW_ZAHLEN) => 1 + Z.rufSpanne * (Math.max(0, Math.min(1, ruf)) - Z.rufNull);
+
+export type MwTeile = { zukunft: number; leistung: number; ruf: number; ziel: number };
+
+/** Ziel-Marktwert mit den drei Faktoren (Anker ohne Eichung: Faktoren multiplizieren sich genau zum Wert). */
+export function marktwertTeileFuer(
+  e: { lw: number; alter: number; rating: number; marktLuecke: number; tempo?: number; leistung: number; ruf: number; lwVon: (rating: number) => number },
+  Z: MwZahlen = MW_ZAHLEN,
+): MwTeile {
+  const zukunft = zukunftsFaktorFuer(e, Z);
+  const leistung = leistungsFaktorFuer(e.leistung, Z);
+  const ruf = rufFaktorFuer(e.ruf, Z);
+  return { zukunft, leistung, ruf, ziel: e.lw * zukunft * leistung * ruf };
+}
+
+/** Daempfung je Spieltag: der gezeigte Marktwert geht um `anteil` der Luecke auf den Zielwert zu (Ereignis: `Z.sprung`). */
+export const gedaempft = (alt: number, ziel: number, anteil = MW_ZAHLEN.daempfung) => alt + anteil * (ziel - alt);
