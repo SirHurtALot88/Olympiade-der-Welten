@@ -34,3 +34,4 @@ Auf `neu` stehen jetzt (Code-Vorgabe **und** compose-Standard, Rückweg je Schal
 - **Wann greift es:** neues Spiel ab Saison 1; laufender Spielstand ab dem nächsten gewerteten Spieltag (gebuchte Spieltage behalten `alt`); Gehaltskurve und Forderungs-Aufschläge nur für NEUE Verträge und Verlängerungen.
 - **Noch nicht an (nicht auf main):** `transferWechsel` (#2562), `transferImmer` (#2600), `kiVormerken` (#2604), `kaeuferVerfuegbarkeit` (#2573), `gehaltsModell` (#2598, Draft), Spielervermittler (#2601), Markt-Monitor (#2608), Ruf (#2566). Sie bekommen den Standard `neu`, wenn sie gemergt sind.
 - Eine nicht leere Zeile in `deploy/hetzner/.env` auf dem Server überstimmt den compose-Standard.
+- **KB1b Verfügbarkeit, Ersatz-Deckel, Gelegenheitskauf, Abgabedruck** (19.12.): `docs/regeln/kaeufer-gebot.md` (Teil KB1b), Unterstempel `kaeuferVerfuegbarkeit` (Standard neu seit 19.12.), Rückweg `OLY_KAEUFER_VERFUEGBARKEIT=alt`.

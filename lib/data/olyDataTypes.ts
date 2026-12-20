@@ -242,6 +242,18 @@ export type KiGebot = {
   /** Disziplin mit dem größten Nutzen für den Käufer. */
   disziplinId: string | null;
   stand: string | null;
+  /** KB1b (19.12., Stempel kaeuferVerfuegbarkeit): Verfügbarkeit des Spielers beim Verkäufer, Abgabedruck des Verkäufers (0 bis 1), Gelegenheitskauf, Ersatz-Deckel. */
+  verfuegbarkeit?: "zu-haben" | "aufpreis" | "nicht-zu-haben" | null;
+  gelistet?: boolean;
+  /** Eine KI mit Abgabedruck über 0,5 listet ihn selbst (die Transferliste TL1 übernimmt das später). */
+  listeAuto?: boolean;
+  abgabedruck?: number;
+  verfuegbarkeitGrund?: string | null;
+  /** Der Richtpreis ohne Verfügbarkeit (P1a). */
+  richtpreisNormal?: number;
+  gelegenheit?: boolean;
+  /** Obergrenze durch die beste Alternative, nur wenn eine Alternative den Deckel gesetzt hat. */
+  ersatzGrenze?: number | null;
 };
 
 export type GameInboxItem = {
@@ -4925,6 +4937,8 @@ export type SeasonState = {
   aufstiegPlayoff?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFERLISTE_REGEL (19.12., lib/resolve/transferliste-regel.ts): Wechselliste der laufenden Saison. */
   transferlisteRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAEUFER_VERFUEGBARKEIT (19.12., lib/resolve/kaeufer-verfuegbarkeit.ts): Wechselliste der laufenden Saison. */
+  kaeuferVerfuegbarkeit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLAENGERUNG_LEISTUNG (19.12., lib/resolve/verlaengerung-leistung.ts): Wechselliste der laufenden Saison. */
   verlaengerungLeistung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** FORDERUNG_AUFSCHLAG (19.12., lib/resolve/forderung-aufschlag.ts): Wechselliste der laufenden Saison. */
@@ -4937,7 +4951,7 @@ export type SeasonState = {
   /** KAEUFER_GEBOT (19.12., lib/resolve/kaeufer-gebot.ts): Wechselliste der laufenden Saison (Standard alt, wirkt nur mit verhandlungRegel neu). */
   kaeuferGebot?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KB1a (19.12., lib/ai/kaeufer-gebot.ts): die Gebote der KI-Teams des letzten Fenster-/Spieltagsabschlusses (nur mit Stempel kaeuferGebot neu). */
-  kiGebote?: { seasonId: string; matchdayId: string | null; gebote: KiGebot[]; verloren: number } | null;
+  kiGebote?: { seasonId: string; matchdayId: string | null; gebote: KiGebot[]; verloren: number; gelegenheitTeams?: string[] } | null;
   verhandlungRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFER_WECHSEL (19.12., lib/resolve/transfer-wechsel.ts): Wechselliste der laufenden Saison. */
   transferWechsel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
