@@ -81,7 +81,7 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
   - Spielzeit, Verhältnis zu GM und Kapitän, Teamerfolg, Verletzungsangst.
   - Gehalt im Vergleich zu Mitspielern und zur Liga. Böse Teams zahlen so im Verhältnis mehr.
 - **Beziehungen im Kader:** Freundschaften und Feindschaften mit Wirkung, z. B. schützt ein Aggro-Spieler einen Freund. Teamtaktik im Kleinen: Ein langsamer Läufer tackelt den Gegner, weil hinter ihm ein schneller Kollege kommt.
-- **Alter gibt es** (Chris, 18.12., ersetzt „Kein Alter“; Konzept `/mnt/project-files/alter/konzept.md`, Stempel `alterRegel`). Wachstum etwa 18 bis 23, Hochphase 24 bis 29, ab etwa 30 Abbau, Ende zwischen 32 und 40; Ausnahmen in beide Richtungen (früher Peak, Spätzünder). Alterung je Rasse und Karriereende nach Leistung kommen noch. Spieler gehen weiter per Transfer, selten mit klarem Etikett: Sabbatical, auch ein Star, der nicht verlängert. Nie die halbe Liga auf einmal.
+- **Alter gibt es** (Chris, 18.12., ersetzt „Kein Alter“; Konzept `/mnt/project-files/alter/konzept.md`, Stempel `alterRegel`). Wachstum etwa 18 bis 23, Hochphase 24 bis 29, ab etwa 30 Abbau, Ende zwischen 32 und 40; Ausnahmen in beide Richtungen (früher Peak, Spätzünder). Alterung je Rasse und Karriereende nach Leistung kommen noch; die Rasse verschiebt nur die Tendenz des Verlaufs, nicht Marktwert oder Vertragslänge. Spieler gehen weiter per Transfer, selten mit klarem Etikett: Sabbatical, auch ein Star, der nicht verlängert. Nie die halbe Liga auf einmal.
 - **Spielerakte:** Verlauf der großen Ereignisse (verweigerte Wünsche, Gehaltsforderungen, Titel). Spieler erinnern sich. Legenden melden sich später in der Inbox.
 
 ## Teams, Welt, Rivalität
@@ -104,7 +104,8 @@ Fachregel mit allen Zahlen: `docs/regeln/wirtschaftssystem-welt.md`. Vorbild ist
 - **Ablöse und Erlös:** höchstens drei Raten, ein Drittel gilt sofort und kommt vom Transferbudget; Raten kosten Aufpreis. Vom Verkaufserlös fließt derselbe Anteil zurück wie bei der Budget-Freigabe des Vorstands.
 - **TV-Geld ist Sponsorengeld.** Höchstens ein Spieler je Team ist unverkäuflich. Die KI bietet über die ganze Saison verteilt, nicht gebündelt am Anfang oder vor Fensterende.
 - **Kredite:** die Bank ist am teuersten, Klubs leihen einander günstiger, die Cash Creators stehen allen offen. Ein Investor rettet nur am Limit. Die KI geht dieselben Wege wie der Mensch: erst den Vorstand um Budget bitten, dann Kredit, dann verkaufen.
-- **Offen:** wie stark die Geldkraft der Kontinente auseinanderliegt und ob reichere Ligen einen Gehaltsaufschlag bekommen (Chris: Spieler wollen dort mehr, weil man dort bei gleichem Können mehr verdient; Gegenstück: gleiches Gehalt für denselben Spieler). Messung ist vor jedem Scharfschalten Pflicht.
+- **Gehalt ist dynamisch:** das Grundniveau gilt weltweit, die Forderung je Spieler hängt von seiner Persönlichkeit (gierig oder bescheiden) und vom Reiz des Klubs ab (Prestige gegen Geld), ohne feste Regel und nicht an Marktwert oder Ablöse gekoppelt. Wer bietet, kann den Spieler auch bekommen, es gibt keinen Schutz gegen Schein-Gebote. Kredit-Zinsen lehnen sich an die heutigen an; Cash Creators dürfen auch ins Ausland leihen, ohne leer zu laufen, und unsere Teams behalten eine Notreserve.
+- **Offen:** wie stark die Geldkraft der Kontinente auseinanderliegt und wie die Kredit-Vergabe genau läuft (nicht zu komplex). Messung ist vor jedem Scharfschalten Pflicht.
 
 ## Dreck-System
 
