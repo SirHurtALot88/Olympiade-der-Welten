@@ -20,9 +20,11 @@ const saisons = Number(arg("--saisons") ?? 30);
 const ausgabe = path.resolve(arg("--out") ?? "outputs/wirtschafts-benchmark/krisen");
 const roh = ladeSpielerliste();
 
+/** Stand vor dem Stempel weltBoerse (Würfel, Marktwerte folgen dem Faktor nicht, Fans/Marketing 0,7): damit bleibt der Bericht vom 20.12. nachrechenbar. */
+const ALT: Partial<Parameter> = { weltfaktor: "spiel", markt: { runter: 0, hoch: 0 }, fansElast: 0.7 };
 const lauf = (extra: Partial<Parameter>): Ergebnis[] => {
   const l: Ergebnis[] = [];
-  for (let i = 0; i < seeds; i++) l.push(fuehreBenchmarkAus({ saisons, klubDaten: true, ...extra, seed: 1 + i }, roh));
+  for (let i = 0; i < seeds; i++) l.push(fuehreBenchmarkAus({ saisons, klubDaten: true, ...ALT, ...extra, seed: 1 + i }, roh));
   return l;
 };
 const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);

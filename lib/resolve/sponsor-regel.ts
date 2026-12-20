@@ -29,6 +29,8 @@
  * (ohne `sponsorTopf.sterne`) rechnen bis zu ihrem Ende nach "topf".
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
+import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
+import type { RegelStempelQuelle } from "@/lib/resolve/regel-stempel-kern";
 import type { SponsorRegelStempel, SponsorRegelVersion } from "@/lib/sponsors/sponsor-topf-typen";
 import { verlaesslichkeitAusStempel } from "@/lib/sponsors/sponsor-sterne-modell";
 
@@ -224,6 +226,7 @@ export function einnahmenFaktorFuer(gameState: FaktorQuelle, bereich: "sponsor" 
   const f = (gameState as { seasonState?: { seasonEconomyFactors?: Array<{ factor?: number }> | null } | null })?.seasonState?.seasonEconomyFactors?.[0]?.factor;
   const roh = typeof f === "number" && Number.isFinite(f) && f > 0 ? f : 1;
   const F = (gueltigerSponsorStempel(gameState)?.saisonfaktor ?? 1) * roh;
-  const e = bereich === "sponsor" ? 1 : gueltigerSponsorStempel(gameState)?.einnahmenElastizitaet?.[bereich] ?? LIGA_FAKTOR_ELASTIZITAET[bereich];
+  // Stempel weltBoerse (20.12.): Fans (Arena) und Marketing folgen dem Faktor voll, wie der Sponsor (Elastizitaet 1; vorher 0,6 bis 0,8).
+  const e = bereich === "sponsor" || weltBoerseFuer(gameState as RegelStempelQuelle) === "neu" ? 1 : gueltigerSponsorStempel(gameState)?.einnahmenElastizitaet?.[bereich] ?? LIGA_FAKTOR_ELASTIZITAET[bereich];
   return Math.round((1 + e * (F - 1)) * 1e6) / 1e6;
 }

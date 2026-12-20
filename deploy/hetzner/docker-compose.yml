@@ -436,6 +436,8 @@ services:
       OLY_KI_DRAFT_TABELLE: ${OLY_KI_DRAFT_TABELLE:-}
       # auslands-preis (lib/resolve/auslands-preis.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_AUSLANDS_PREIS: ${OLY_AUSLANDS_PREIS:-}
+      # welt-boerse (lib/resolve/welt-boerse.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_WELT_BOERSE: ${OLY_WELT_BOERSE:-}
       # laufzeit-tendenz (lib/resolve/laufzeit-tendenz.ts, docs/regeln/laufzeit-tendenz.md): leer = neu (Standard seit 20.12.: Laufzeit als Tendenz statt harter Ablehnung, Fit und Teamruf als Hebel, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_LAUFZEIT_TENDENZ: ${OLY_LAUFZEIT_TENDENZ:-neu}
     volumes:

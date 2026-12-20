@@ -4959,6 +4959,13 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** WELT_BOERSE (20.12., lib/resolve/welt-boerse.ts): Wechselliste der laufenden Saison. */
+  weltBoerse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * Marktindex der Welt-Börse (20.12., lib/season/welt-boerse.ts): `index` gilt für die Marktwerte der Saison `seasonId`, `naechster` für die
+   * Marktwerte der Folgesaison (Index mal Wirkung des Faktors der Folgesaison). Wird beim Saisonwechsel fortgeschrieben, fehlt ohne die Regel.
+   */
+  weltMarkt?: { seasonId: string; index: number; naechster: number } | null;
   /** KI_DRAFT_TABELLE (20.12., lib/resolve/ki-draft-tabelle.ts): Wechselliste der laufenden Saison. */
   kiDraftTabelle?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ANGEBOT_VORGANG (20.12., lib/resolve/angebot-vorgang.ts): Wechselliste der laufenden Saison. */
@@ -5623,7 +5630,7 @@ export type SeasonEconomyFactorRecord = {
   seasonLabel: string;
   horizonIndex: number;
   factor: number;
-  source: "sheet_seed" | "rolled" | "carried";
+  source: "sheet_seed" | "rolled" | "carried" | "prognose";
   rollSeed?: string | null;
   carriedFromSeasonId?: string | null;
   generatedAt?: string;

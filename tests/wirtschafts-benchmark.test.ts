@@ -77,6 +77,26 @@ describe("Wirtschafts-Benchmark (Kurzversion, 3 Saisons)", () => {
     expect(a.zeilen.some((z) => Object.values(z.ligen).some((l) => l.angriffGeld > 0))).toBe(true);
   });
 
+  it("Welt-Börse: der Faktor ist die Stellschraube für das Vermögen (0,82 etwa −18 %, 1,24 etwa +24 %), Marktwerte folgen dem Faktor", () => {
+    const jahr = (F: number) => {
+      const e = lauf({ saisons: 5, seed: 2, weltfaktor: `1,1,1,1,${F},1,1` });
+      const v = (z: (typeof e.zeilen)[number]) => z.vermoegen.vorSprung - z.vermoegen.anlagen;
+      return { aenderung: v(e.zeilen[4]!) / v(e.zeilen[3]!) - 1, index: e.zeilen[4]!.marktIndex, rest: e.zeilen.map((z) => Math.abs(z.rest)) };
+    };
+    const schlecht = jahr(0.82);
+    const gut = jahr(1.24);
+    expect(schlecht.aenderung).toBeLessThan(-0.12);
+    expect(schlecht.aenderung).toBeGreaterThan(-0.3);
+    expect(gut.aenderung).toBeGreaterThan(0.15);
+    expect(gut.aenderung).toBeLessThan(0.33);
+    expect(gut.index).toBeGreaterThan(schlecht.index);
+    for (const r of [...schlecht.rest, ...gut.rest]) expect(r).toBeLessThan(1e-6);
+    // der alte Stand (Marktwerte folgen nicht) bewegt das Vermögen viel weniger
+    const alt = lauf({ saisons: 5, seed: 2, weltfaktor: "1,1,1,1,0.82,1,1", markt: { runter: 0, hoch: 0 }, fansElast: 0.7 });
+    const va = (z: (typeof alt.zeilen)[number]) => z.vermoegen.vorSprung - z.vermoegen.anlagen;
+    expect(va(alt.zeilen[4]!) / va(alt.zeilen[3]!) - 1).toBeGreaterThan(schlecht.aenderung + 0.04);
+  });
+
   it("Gini: gleich verteilt = 0, alles bei einem = fast 1", () => {
     expect(gini([5, 5, 5, 5])).toBeCloseTo(0, 6);
     expect(gini([0, 0, 0, 10])).toBeGreaterThan(0.7);
