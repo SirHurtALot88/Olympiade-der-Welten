@@ -62,7 +62,7 @@ export function angebotGrundText(grund: string | null | undefined): string {
   if (code === "nicht_zu_haben") return "Das Team gibt ihn nicht her";
   if (code === "kader_am_minimum") return "Das Team hat nur den Mindestkader und gibt keinen Spieler ab";
   if (code === "zu_niedrig") return "Das Angebot liegt zu weit unter dem, was das Team verlangt";
-  if (code === "vertrag_endet") return "Sein Vertrag läuft aus, er ist bald ablösefrei";
+  if (code === "vertrag_endet") return "Der Vertrag läuft aus, der Spieler ist bald ablösefrei";
   if (code === "keine_antwort") return "Es kam keine Antwort bis zum Spieltagsabschluss";
   if (code === "spieler_nicht_mehr_im_kader") return "Der Spieler ist inzwischen nicht mehr bei diesem Team";
   if (code === "budget_reicht_nicht") return "Das Budget reicht nicht (abzüglich anderer Vormerkungen)";

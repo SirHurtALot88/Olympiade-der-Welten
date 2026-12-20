@@ -1,5 +1,6 @@
 "use client";
 
+import { pronomen } from "@/lib/text/pronomen";
 import { useMemo, useState } from "react";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -18,12 +19,12 @@ const ANLEGEN_GRUND: Record<string, string> = {
   spieler_nicht_im_kader: "Der Spieler gehört keinem Team mehr.",
   betrag_ungueltig: "Gib einen Betrag über 0 ein.",
   betrag_zu_hoch: "Das Gebot liegt weit über dem Marktwert. Bitte prüfen.",
-  vertrag_endet: "Sein Vertrag läuft aus, er wird ablösefrei. Warte aufs Fenster.",
-  schon_offen_fuer_spieler: "Du hast für ihn schon ein Angebot laufen.",
+  vertrag_endet: "Der Vertrag läuft aus, der Spieler wird ablösefrei. Warte aufs Fenster.",
+  schon_offen_fuer_spieler: "Du hast für den Spieler schon ein Angebot laufen.",
   zu_viele_offene: "Höchstens drei Angebote gleichzeitig.",
   budget_reicht_nicht: "Das Budget reicht nicht (abzüglich Vormerkungen und anderer Angebote).",
   vorstand_budget: "Der Vorstand gibt dafür nicht genug Transferbudget frei.",
-  player_sold_this_season_unavailable: "Er ist nach seinem Abgang für alle Teams gesperrt, bis zum Fenster der nächsten Saison.",
+  player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang für alle Teams gesperrt, bis zum Fenster der nächsten Saison.",
   nicht_dein_angebot: "Das ist nicht dein Angebot.",
 };
 
@@ -65,7 +66,7 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
   }
 
   return (
-    <div className="spr-vor spr-angebot" data-testid="spielerprofil-angebot" title="Du bietest dem Team Geld für diesen Spieler. Er wechselt nur im Transferfenster (Saisonmitte, Saisonwechsel), ohne Abschlag. Das Team nennt seinen Preis erst mit der Antwort.">
+    <div className="spr-vor spr-angebot" data-testid="spielerprofil-angebot" title={`Du bietest dem Team Geld für ${{ m: "diesen Spieler", f: "diese Spielerin", n: "dieses Wesen" }[pronomen(data.gender).key]}. ${pronomen(data.gender).Er} wechselt nur im Transferfenster (Saisonmitte, Saisonwechsel), ohne Abschlag. Das Team nennt ${pronomen(data.gender).sein("en")} Preis erst mit der Antwort.`}>
       <h4>Angebot an {data.teamName ?? "das Team"}</h4>
       {laufend ? (
         <div data-testid="spielerprofil-angebot-laufend">

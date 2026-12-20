@@ -20,6 +20,7 @@ import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil, useListenTasten } fr
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag } from "@/lib/market/vormerk-anzeige";
+import { pronomen } from "@/lib/text/pronomen";
 import { betragC, de, jeSpieltag, rangText } from "./tm-format";
 import { postJson, schreibKontext } from "./tm-daten";
 import type { TransfermarktV2RosterRow } from "./tm-typen";
@@ -177,6 +178,7 @@ export default function KaderAnsichten(props: Props) {
     { key: "mw", richtung: "ab" },
   );
   const gewaehlt = sortiert.find((r) => r.playerId === wahl) ?? sortiert[0] ?? null;
+  const gewaehltPr = pronomen(vormerkGameState?.players?.find((p) => p.id === gewaehlt?.playerId));
   /** Bei geschlossenem Fenster gilt der Preis erst im Fenster; die Zahlen sind eine Schätzung von heute. */
   const heuteGeschaetzt = Boolean(vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell);
   const vermittlerAuftrag = gewaehlt ? (vermittler?.auftraege ?? []).find((z) => z.activePlayerId === gewaehlt.activePlayerId) ?? null : null;
@@ -375,7 +377,7 @@ export default function KaderAnsichten(props: Props) {
             const name = (
               <span className="nm">
                 <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(r.playerId, true, setWahl, props.onProfil); }} data-testid="tm-kader-profil-link">{r.name}</u></b>
-                <small><KlassenFarbTag className={r.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={r.race ?? ""}>· {r.race ?? ""}</PassendText>{verletzt && <span className="tag w">verletzt</span>}{(() => { const marke = vormerkMarker?.get(r.activePlayerId); return marke ? <span className={`tag ${marke.art === "geht" ? "a" : "g"}`} title={marke.titel} data-testid="tm-kader-vormerk-marke" data-art={marke.art}>{marke.text}</span> : null; })()}{(liste?.eintraege ?? []).some((e) => e.activePlayerId === r.activePlayerId) && <span className="tag go" title="Steht auf deiner Transferliste: andere Teams sehen, dass du ihn abgeben willst." data-testid="tm-kader-gelistet">Liste</span>}</small>
+                <small><KlassenFarbTag className={r.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={r.race ?? ""}>· {r.race ?? ""}</PassendText>{verletzt && <span className="tag w">verletzt</span>}{(() => { const marke = vormerkMarker?.get(r.activePlayerId); return marke ? <span className={`tag ${marke.art === "geht" ? "a" : "g"}`} title={marke.titel} data-testid="tm-kader-vormerk-marke" data-art={marke.art}>{marke.text}</span> : null; })()}{(liste?.eintraege ?? []).some((e) => e.activePlayerId === r.activePlayerId) && <span className="tag go" title="Steht auf deiner Transferliste: andere Teams sehen, dass du den Spieler abgeben willst." data-testid="tm-kader-gelistet">Liste</span>}</small>
               </span>
             );
             const pp = (
@@ -449,7 +451,7 @@ export default function KaderAnsichten(props: Props) {
                 {vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell && !vermittlerAuftrag && (() => {
                   const vorgemerkt = (vormerk.vormerkungen ?? []).some((v) => v.activePlayerId === gewaehlt.activePlayerId);
                   return (
-                    <div className="vorst" data-testid="tm-verkauf-vormerken" title={`${gewaehlt.name} bleibt im Kader und spielt weiter. Er geht erst zum nächsten Fenster (${vormerk.naechstesFenster === "wechsel" ? "Saisonwechsel" : `Saisonmitte${vormerk.mittelSpieltag ? ` nach Spieltag ${vormerk.mittelSpieltag}` : ""}`}) und zu dem Wert, den er DANN hat, nicht zum heutigen. Der Rest seines Vertrags läuft bis dahin weiter. Bis dahin lässt sich das zurücknehmen.`}>
+                    <div className="vorst" data-testid="tm-verkauf-vormerken" title={`${gewaehlt.name} bleibt im Kader und spielt weiter. ${gewaehltPr.Er} geht erst zum nächsten Fenster (${vormerk.naechstesFenster === "wechsel" ? "Saisonwechsel" : `Saisonmitte${vormerk.mittelSpieltag ? ` nach Spieltag ${vormerk.mittelSpieltag}` : ""}`}) und zu dem Wert, den ${gewaehltPr.er} DANN hat, nicht zum heutigen. Der Rest ${gewaehltPr.sein("es")} Vertrags läuft bis dahin weiter. Bis dahin lässt sich das zurücknehmen.`}>
                       <b>{vorgemerkt ? `Vorgemerkt: Verkauf ${vormerk.naechstesFenster === "wechsel" ? "zum Saisonwechsel" : "zur Saisonmitte"} zum dann gültigen Wert.` : `Kein Fenster offen: Verkauf ${vormerk.naechstesFenster === "wechsel" ? "zum Saisonwechsel" : "zur Saisonmitte"} zum dann gültigen Wert.`}</b>
                       <div className="akt">
                         {vorgemerkt
@@ -462,6 +464,7 @@ export default function KaderAnsichten(props: Props) {
                 {vermittler?.regelAktiv && vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell && (
                   <VermittlerKasten
                     name={gewaehlt.name}
+                    gender={gewaehltPr.key}
                     angebot={vermittler.angebot ?? null}
                     auftrag={vermittlerAuftrag}
                     anzahl={(vermittler.auftraege ?? []).length}
@@ -498,7 +501,7 @@ export default function KaderAnsichten(props: Props) {
                   <div className="z"><span>Gehalt je Spieltag</span><b className="t">{betragC(jeSpieltag(vorschau?.teamSalaryBefore ?? props.teamGehalt), 2)} → {betragC(jeSpieltag(vorschau?.teamSalaryAfter ?? null), 2)}</b></div>
                   <div className="z"><span>Kader (Minimum {props.kaderMin})</span><b className="t">{vorschau?.rosterBefore ?? "—"} → {vorschau?.rosterAfter ?? "—"}</b></div>
                 </div>
-                <h4>Kaderränge, wenn er geht</h4>
+                <h4>Kaderränge, wenn {gewaehltPr.er} geht</h4>
                 <div className="rw">
                   {wirkungen.filter((w) => w.nachherBest !== w.vorher).slice(0, 8).map((w) => (
                     <div key={w.disziplinId}><span>{props.disziplinNamen[w.disziplinId]}</span><b className="t">{w.vorher}. → <span className="minus">{rangText(w.nachherBest, w.nachherSchlecht)}</span></b></div>

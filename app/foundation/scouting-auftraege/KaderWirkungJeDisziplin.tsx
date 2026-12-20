@@ -21,7 +21,7 @@ export default function KaderWirkungJeDisziplin({ zeilen }: { zeilen: readonly S
       <div className="sau-kw-kopf">
         <span>Disziplin</span>
         <span title="Platz, den er in deinem Kader dieser Disziplin hätte (die besten sechs zählen)">Kader</span>
-        <span title="Ligarang deines Teams in dieser Disziplin: heute, dann mit ihm">Liga-Rang</span>
+        <span title="Ligarang deines Teams in dieser Disziplin: heute, dann mit dem Spieler">Liga-Rang</span>
       </div>
       <div className="sau-kw-liste">
         {sortiert.map((z) => (

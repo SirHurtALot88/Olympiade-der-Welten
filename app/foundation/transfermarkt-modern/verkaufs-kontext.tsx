@@ -12,6 +12,7 @@ import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild
 import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 
+import { pronomen } from "@/lib/text/pronomen";
 import { betragC, jeSpieltag, rangText } from "./tm-format";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 
@@ -85,12 +86,13 @@ export function VerkaufsSpielerSpalte(props: {
 /** „Kaderränge, wenn er geht“ (Verkaufsfenster und Einschätzung): dieselbe Rechnung wie der Reiter „Verkauf“ (`kaderraengeWennErGeht`, beste 6, Rang gegen die eigene Liga). */
 export function KaderraengeWennErGeht(props: { gameState: UseMarketSellDerivationsInput["gameState"]; teamId: string; playerId: string }) {
   const { gameState, teamId, playerId } = props;
+  const pr = pronomen(gameState.players?.find((p) => p.id === playerId));
   const raenge = useMemo(() => kaderraengeWennErGeht(gameState, teamId, playerId), [gameState, teamId, playerId]);
   const disziplinNamen = useMemo(() => Object.fromEntries((gameState.disciplines ?? []).map((d) => [d.id, d.name] as const)), [gameState.disciplines]);
   if (raenge.length === 0) return null;
   return (
     <>
-      <h4>Kaderränge, wenn er geht</h4>
+      <h4>Kaderränge, wenn {pr.er} geht</h4>
       <div className="rw" data-testid="tm-verkauf-raenge">
         {raenge.filter((w) => w.nachherBest !== w.vorher).slice(0, 8).map((w) => (
           <div key={w.disziplinId}><span>{disziplinNamen[w.disziplinId] ?? w.disziplinId}</span><b className="t">{w.vorher}. → <span className="minus">{rangText(w.nachherBest, w.nachherSchlecht)}</span></b></div>

@@ -1007,6 +1007,7 @@ function Vorschau({
     ],
   );
   const kf = klassenBereich(zeile.klasse);
+  const vorliebePr = pronomen(gameState.players.find((p) => p.id === zeile.playerId));
   const art =
     zeile.vorlieben && aktZiel
       ? zeile.vorlieben.lieblinge.includes(aktZiel.disziplinId)
@@ -1163,7 +1164,7 @@ function Vorschau({
             <p className="vtx">
               {art > 0 ? (
                 <>
-                  <b>Trainiert seine Lieblingsdisziplin:</b> +
+                  <b>Trainiert {vorliebePr.sein("e")} Lieblingsdisziplin:</b> +
                   {Math.round((VORLIEBE_FAKTOR_LIEBLING - 1) * 100)} %
                   Trainingsbudget und{" "}
                   <b className="plus">+{VORLIEBE_MORAL_LIEBLING} Moral</b>,
@@ -1172,7 +1173,7 @@ function Vorschau({
                 </>
               ) : art < 0 ? (
                 <>
-                  <b>Trainiert, was er nicht mag:</b> {MINUS}
+                  <b>Trainiert, was {vorliebePr.er} nicht mag:</b> {MINUS}
                   {Math.round((1 - VORLIEBE_FAKTOR_UNGELIEBT) * 100)} %
                   Trainingsbudget und{" "}
                   <b className="minus">
@@ -1184,7 +1185,7 @@ function Vorschau({
                 </>
               ) : (
                 <>
-                  {aktZiel ? label(aktZiel.disziplinId) : "Das Ziel"} ist {pronomen(gameState.players.find((p) => p.id === zeile.playerId)).ihm}
+                  {aktZiel ? label(aktZiel.disziplinId) : "Das Ziel"} ist {vorliebePr.ihm}{" "}
                   gleich: kein Bonus, kein Abzug. Ein Herz in der Heatmap
                   brächte +{Math.round((VORLIEBE_FAKTOR_LIEBLING - 1) * 100)} %
                   Budget und +{VORLIEBE_MORAL_LIEBLING} Moral.

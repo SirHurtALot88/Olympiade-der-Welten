@@ -446,7 +446,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
   const fundKopf = (
     <div className="sau-z kopf">
       {kopf("name", "Spieler", "l")}
-      {kopfHover("Spieltag, an dem der Scout ihn gefunden hat", "seit", "Gefunden")}
+      {kopfHover("Spieltag, an dem der Scout den Spieler gefunden hat", "seit", "Gefunden")}
       {kopfHover("Wie viel der Scout über den Spieler weiß", "wissen", "Wissen")}
       {ACHSEN_REIHE.map((a) => <Fragment key={a}>{kopfHover(SCOUT_ACHSEN_NAME[a], a, a.toUpperCase())}</Fragment>)}
       {kopfHover("Stärke heute (Gesamtwert aus POW, SPE, MEN, SOC)", "heute", <>Stärke<br />heute</>, "zwei")}

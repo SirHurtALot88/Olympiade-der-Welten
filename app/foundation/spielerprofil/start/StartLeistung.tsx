@@ -170,7 +170,7 @@ export function StartLeistung({
                 <small>Schnitt</small>
                 <b>{de1(leistung.schnitt)}</b>
               </div>
-              <div title="Spieltage als Bester seiner Disziplin">
+              <div title="Spieltage mit der besten Leistung in der Disziplin">
                 <small>MVP</small>
                 <b>{leistung.mvp}</b>
               </div>
