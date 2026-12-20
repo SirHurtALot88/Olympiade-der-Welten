@@ -821,7 +821,10 @@
         fsPeriodenStand.push({periode:fsLive.viertel,a:fsPunkte[0]-fsPeriodenVorPunkte[0],b:fsPunkte[1]-fsPeriodenVorPunkte[1]});
         fsPeriodenVorPunkte=[fsPunkte[0],fsPunkte[1]];
       }
-      bkSfx("buzzer.mp3",0.8); bkLoopStop();
+      // Q3 (20.12.): Schlusston je Disziplin -- der Basketball-Buzzer gehoert nur Basketball; Hockey und Football
+      // (gleicher Feldspiel-Kern) pfeifen ab ueber den Katalogeintrag `pfiff` ihrer Disziplin. Nur Ton, keine Wertung.
+      if(feldspielDisc==="basketball")bkSfx("buzzer.mp3",0.8); else sfx(feldspielDisc,"pfiff",0.8);
+      bkLoopStop();
       // Fable-Fund (Runde 2, 25.08.): das Spiel endete kommentarlos — der Feed hoerte
       // mitten im Ballbesitz auf, ohne je Sieger oder Endstand zu nennen. finish()/
       // renderEndstand() sind Kampf-spezifisch (K/T/B/CC/H/S-Spalten, "wer hat mehr
@@ -1015,7 +1018,7 @@
           const pusteGewicht=(k)=>k.pusteMax>0?pusteFaktor(k,FB().puste.zweikampfMin):1;
           const gewinner=gewichtetesLosNach(kandidaten,
             // BASKETBALL-REGEL "RANG" (07.12.): Exponent bbRang.rebKappa statt LOS_KAPPA; ohne die Regel unveraendert.
-            k=>losGewicht(k.ZWEITCHANCE,bbRang?bbRang.rebKappa:undefined)*(k.side===f.vonSeite?1:REB_BOXOUT)
+            k=>losGewicht(bbRebWert(k),bbRang?bbRang.rebKappa:undefined)*(k.side===f.vonSeite?1:REB_BOXOUT)
               *(ankunft?Math.exp(-(ankunft.get(k)||0)/PUCK_ANKUNFT_TAU):1)*pusteGewicht(k));
           gewinner.rebounds++;
           if(duellVerloren)for(const k of kandidaten)

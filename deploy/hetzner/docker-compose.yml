@@ -113,6 +113,7 @@ services:
       OLY_API_LOGIN: ${OLY_API_LOGIN:-}
       OLY_API_GZIP: ${OLY_API_GZIP:-}
       OLY_BLOB_ABLAGE: ${OLY_BLOB_ABLAGE:-}
+      OLY_RUECKBLICK_KOMPAKT: ${OLY_RUECKBLICK_KOMPAKT:-}
       OLY_AUTH_SECRET: ${OLY_AUTH_SECRET:-}
       OLY_USER_CHRIS_PASSWORD: ${OLY_USER_CHRIS_PASSWORD:-}
       OLY_USER_FRANKY_PASSWORD: ${OLY_USER_FRANKY_PASSWORD:-}
@@ -317,17 +318,20 @@ services:
       # spieler-beziehungen-regel (lib/resolve/spieler-beziehungen-regel.ts): im Code ist leer = neue Regel, auf dem SERVER steht der Standard seit 15.12. auf "neu" (an; Chris: einschalten, Beziehungen wertungsneutral). Rueckweg OLY_SPIELER_BEZIEHUNGEN=alt in deploy/hetzner/.env; "alt" = Rueckweg, "aus-sofort" = Notbremse.
       OLY_SPIELER_BEZIEHUNGEN: ${OLY_SPIELER_BEZIEHUNGEN:-neu}
       # jury-regel (lib/resolve/jury-regel.ts): leer/"alt" = alte Jury mit drei Juroren (Standard bis zur Abnahme), "an" = fuenf Juroren, beste und schlechteste Note fallen weg (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel). Rueckweg: wieder leer oder "alt".
-      OLY_JURY: ${OLY_JURY:-}
+      # SERVER-STANDARD seit 20.12. "an" (Chris 20.12.: fertige Regeln live einschalten); Rueckweg OLY_JURY=alt in deploy/hetzner/.env. Wirkt, sobald ein Motor den Stempel liest (Showcase-Jury S4, Eiskunstlauf).
+      OLY_JURY: ${OLY_JURY:-an}
       # persoenlichkeits-regel (lib/resolve/persoenlichkeits-regel.ts, Persoenlichkeitswerte): leer = neu (Fuehrung und Teamgeist zaehlen in der Kapitaenswahl; neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel), "alt" = Rueckweg (Wahl wie bisher).
       OLY_PERSOENLICHKEIT: ${OLY_PERSOENLICHKEIT:-}
       # formkarten-staerke (lib/resolve/formkarten-staerke.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_FORMKARTEN_STAERKE: ${OLY_FORMKARTEN_STAERKE:-}
       # kampf-leicht (lib/resolve/kampf-leicht.ts): leer = alt (Standard bis zur Schlussabnahme); "neu" = Ruestung/Durchdringung/Taumeln/Selbstheilung im TDM, ab Saisonwechsel; "aus-sofort" = Notbremse.
-      OLY_KAMPF_LEICHT: ${OLY_KAMPF_LEICHT:-}
+      # SERVER-STANDARD seit 20.12. "neu" (Chris 20.12.: leichter Kampf im TDM einschalten; kurze Zaehlung 30 Spiele alt/neu: beide laufen zu Ende). Neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel. Rueckweg OLY_KAMPF_LEICHT=alt in deploy/hetzner/.env, Notbremse "aus-sofort".
+      OLY_KAMPF_LEICHT: ${OLY_KAMPF_LEICHT:-neu}
       # schiri-regel (lib/resolve/schiri-regel.ts, Schiri-Kern): im Code ist leer/"alt" = aus, auf dem SERVER steht der Standard seit 16.12. auf "an" (Chris 16.12.: Strafen-Katalog beantwortet, Schiris einschalten; TDM pfeift nur echten Dreck). Wirkt fuer neue Spiele ab Saison 1, fuer laufende ab dem naechsten Saisonwechsel. Rueckweg: OLY_SCHIRI=alt in deploy/hetzner/.env (ein nicht leerer Wert dort gewinnt).
       OLY_SCHIRI: ${OLY_SCHIRI:-an}
       # fechten-planke (lib/resolve/fechten-planke.ts): im Code ist leer = neue Regel (Planke mit Wortgefecht), auf dem SERVER steht der Standard bis zur Freischaltung auf "alt" (Treffer-Treppe wie gehabt; Chris 15.12.: erst messen, wenn die Features stehen). Freischalten: OLY_FECHTEN_PLANKE=neu in deploy/hetzner/.env, wirkt fuer neue Spiele ab Saison 1 und fuer laufende ab dem naechsten Saisonwechsel; "alt" = Rueckweg, "aus-sofort" = Notbremse.
-      OLY_FECHTEN_PLANKE: ${OLY_FECHTEN_PLANKE:-alt}
+      # SERVER-STANDARD seit 20.12. "neu" (Chris 20.12.: fertige Regeln live einschalten). Rueckweg OLY_FECHTEN_PLANKE=alt in deploy/hetzner/.env, Notbremse "aus-sofort".
+      OLY_FECHTEN_PLANKE: ${OLY_FECHTEN_PLANKE:-neu}
       # tdm-format (lib/resolve/tdm-format.ts): im Code ist leer = neue Regel (Respawn), auf dem SERVER steht der Standard seit 15.12. auf "neu" (Chris: einschalten, Messung folgt spaeter; Rueckweg OLY_TDM_FORMAT=alt in deploy/hetzner/.env). Wirkt fuer neue Spiele ab Saison 1 und fuer laufende ab dem naechsten Saisonwechsel; "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TDM_FORMAT: ${OLY_TDM_FORMAT:-neu}
       # vorstand-baufreigabe (lib/resolve/vorstand-baufreigabe.ts): leer = Kassensturz und Bauen in der Saison, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "aus-sofort" = Notbremse.
@@ -341,11 +345,14 @@ services:
       # ki-kredit-anfrage (lib/resolve/ki-kredit-anfrage.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_KREDIT_ANFRAGE: ${OLY_KI_KREDIT_ANFRAGE:-}
       # showcase-regel (lib/resolve/showcase-regel.ts, Doppelbuehne S2): im Code ist leer = neue Regel (zwei Acts gleichzeitig, Publikum-Gunst, Ensemble), auf dem SERVER steht der Standard bis zur Freischaltung nach Chris' Messung (rho, Pp, Dauer) auf "alt" (die alte Talentshow, Acts nacheinander; wie OLY_TDM_FORMAT/OLY_FECHTEN_PLANKE). Freischalten: OLY_SHOWCASE=neu in deploy/hetzner/.env. Wirkt fuer neue Spiele ab Saison 1 und fuer laufende ab dem naechsten Saisonwechsel; Notbremse "alt-sofort"/"aus-sofort".
-      OLY_SHOWCASE: ${OLY_SHOWCASE:-alt}
+      # SERVER-STANDARD seit 20.12. "neu" (Doppelbuehne; Chris 20.12.: fertige Regeln live einschalten; Pruefung 6 Runden in 4:15, alles gruen). Rueckweg OLY_SHOWCASE=alt in deploy/hetzner/.env, Notbremse "alt-sofort".
+      OLY_SHOWCASE: ${OLY_SHOWCASE:-neu}
       # schub-duell-regel (lib/resolve/schub-duell-regel.ts): leer = aus (Standard), "an" = Schub-Duell ab dem naechsten Saisonwechsel, "aus" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCHUB_DUELL: ${OLY_SCHUB_DUELL:-}
-      # staffel-format (lib/resolve/staffel-format.ts): leer = AUS (Vierergruppen wie bisher), "gross" = ein Rennen je Liga mit 16 Teams (laufender Spielstand ab dem naechsten Saisonwechsel), "alt"/"alt-sofort" = Rueckweg ab dem naechsten gewerteten Spieltag.
-      OLY_STAFFEL_FORMAT: ${OLY_STAFFEL_FORMAT:-}
+      # takeshi-pool (lib/resolve/takeshi-pool.ts): leer = "alt" = heutiges Takeshi (Standard aus). Nur "pool" schaltet die Pool-Disziplin ein (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel); jeder andere Text = "alt"; "alt-sofort" = Notbremse (auch gestempelte Spiele).
+      OLY_TAKESHI_POOL: ${OLY_TAKESHI_POOL:-}
+      # staffel-format (lib/resolve/staffel-format.ts): Standard AN seit 20.12. (Grosse Staffel: ein Rennen je Liga mit 16 oder 20 Teams, im 40er-Spiel zwei Rennen mit je 20 Laeufern; neue Spiele ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel). "alt" = Rueckweg ab dem naechsten gewerteten Spieltag (Vierergruppen wie bisher), "alt-sofort" = Notbremse. Eine nicht leere Zeile in deploy/hetzner/.env ueberstimmt den Standard.
+      OLY_STAFFEL_FORMAT: ${OLY_STAFFEL_FORMAT:-gross}
       # ki-draft-claude (lib/resolve/ki-draft-claude.ts, Doku docs/regeln/ki-draft-claude.md): Standard AN seit 19.12. (Chris: Drafts mit der API,
       # wenn er sie spielt), "alt" = Rueckweg. Die KI-Teams lassen Claude ihre Top 3 waehlen (Neues Spiel; laufender Spielstand ab dem naechsten
       # Saisonwechsel). Ohne ANTHROPIC_API_KEY pickt immer die Code-KI. Spielstaende, die Franky erstellt hat, sind gesperrt (OLY_KI_DRAFT_CLAUDE_NICHT_FUER).
@@ -383,6 +390,16 @@ services:
       OLY_TRANSFERLISTE: ${OLY_TRANSFERLISTE:-}
       # zeitfahren-etappen-profil (lib/resolve/zeitfahren-etappen-profil.ts): leer/"alt" = gleiches Rezept in allen Etappen der Rundfahrt (Standard), "neu" = eigenes Rezept je Etappe fuer neue Saisons (nur mit Rundfahrt), "aus-sofort" = Notbremse.
       OLY_ZEITFAHREN_ETAPPEN_PROFIL: ${OLY_ZEITFAHREN_ETAPPEN_PROFIL:-}
+      # handgeld-regel (lib/resolve/handgeld-regel.ts): leer/"alt" = kein Handgeld (Standard), "neu" = Handgeld und Wunschlaufzeit je Staerke (nur mit OLY_VERHANDLUNG=neu).
+      OLY_HANDGELD: ${OLY_HANDGELD:-}
+      # kaeufer-gebot (lib/resolve/kaeufer-gebot.ts, KB1a, KI-Gebote auf Spieler fremder Teams): leer = alt (Standard); "neu" wirkt nur zusammen mit OLY_VERHANDLUNG=neu.
+      OLY_KAEUFER_GEBOT: ${OLY_KAEUFER_GEBOT:-}
+      # basketball-rebound (lib/resolve/basketball-rebound.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_BASKETBALL_REBOUND: ${OLY_BASKETBALL_REBOUND:-}
+      # forderung-aufschlag (lib/resolve/forderung-aufschlag.ts): leer/"alt" = heutige Forderung (Standard), "neu" = Aufschlaege (nur mit OLY_VERHANDLUNG=neu).
+      OLY_FORDERUNG_AUFSCHLAG: ${OLY_FORDERUNG_AUFSCHLAG:-}
+      # verlaengerung-leistung (lib/resolve/verlaengerung-leistung.ts): leer/"alt" = heutige Forderung (Standard), "neu" = Aufschlaege (nur mit OLY_VERHANDLUNG=neu).
+      OLY_VERLAENGERUNG_LEISTUNG: ${OLY_VERLAENGERUNG_LEISTUNG:-}
       # kaeufer-gebot (lib/resolve/kaeufer-gebot.ts, KB1a, KI-Gebote auf Spieler fremder Teams): leer = neu (Standard seit 19.12.); "alt" = Rueckweg; wirkt nur zusammen mit OLY_VERHANDLUNG=neu.
       OLY_KAEUFER_GEBOT: ${OLY_KAEUFER_GEBOT:-neu}
       # forderung-aufschlag (lib/resolve/forderung-aufschlag.ts): leer = neu (Standard seit 19.12., Aufschlaege, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg.
@@ -397,6 +414,8 @@ services:
       OLY_SCOUT_TRUPP: ${OLY_SCOUT_TRUPP:-}
       # alter-regel (lib/resolve/alter-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ALTER: ${OLY_ALTER:-}
+      # schatten-handschrift (lib/resolve/schatten-handschrift.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_SCHATTEN_HANDSCHRIFT: ${OLY_SCHATTEN_HANDSCHRIFT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

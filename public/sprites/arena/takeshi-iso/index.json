@@ -164,5 +164,22 @@
   "fps": 11,
   "ordner": "anim/tuer",
   "quelle": "anim-assets/tuer/ (Welle 1 bis 3, 16.12.): Holztuer im Steinbogen schwingt auf, dunkler Eingang"
+ },
+ "anim_schlamm": {
+  "frames": 8,
+  "w": 192,
+  "h": 112,
+  "fussX": 96,
+  "fussY": 56,
+  "fps": 6,
+  "ordner": "anim/schlamm",
+  "quelle": "anim-assets/schlamm/ (Welle 1 bis 3, 16.12.): Schlammgrube: Blasen steigen, Wellenringe (Politur Scheibe 2: nur die Blasen und Ringe werden als Overlay entlang des Pfades benutzt)"
+ },
+ "waechter": {
+  "w": 76,
+  "h": 101,
+  "fussX": 37,
+  "fussY": 97,
+  "quelle": "PixelLab create-image-pixflux, scripts/pixellab-takeshi-waechter-19-12.py (19.12.), Rohbild data/generated/takeshi-waechter-roh/t_waechter2.png; Bodenplatte per Farbmaske entfernt"
  }
 }

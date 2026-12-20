@@ -716,7 +716,7 @@
           if(staffelFuehrendeSeite==null){ staffelFuehrendeSeite=d.seite; }
           else if(d.seite!==staffelFuehrendeSeite && (rennT-bahnFuehrenderSeit)>2){
             staffelFuehrendeSeite=d.seite; bahnFuehrenderSeit=rennT;
-            feed(d.seite,VEREIN[d.seite].name+" übernimmt die Führung.",true,undefined,"fuehrungswechsel");
+            if(rennT*zeitFaktor()>=1)feed(d.seite,VEREIN[d.seite].name+" übernimmt die Führung.",true,undefined,"fuehrungswechsel");   // 20.12.: Anzeige 0:00 = Startaufstellung, keine Verlaufszeile (nur Anzeige)
             // TEAM-FEIER 3.3: das Team, das die Fuehrung UEBERNIMMT, feiert mittel -- Anker ist
             // sein gerade laufender Laeufer. Reine Anzeige (teamFeierAusloesen schreibt nur
             // `teamFeiern`), dieselbe Flanke wie die Tickerzeile direkt darueber.
@@ -839,8 +839,10 @@
             const alt=LAEUFER.find(x=>x.id===bahnHotSeatId);
             const diff=alt?bahnZeit(alt)-hs.zeit:null;
             bahnHotSeatId=hs.u.id;
+            // 20.12.: gleiche Zehntel in der Anzeige (z. B. beide 0:49,1) heisst es im Verlauf ausdruecklich (nur Text, die Wertung bleibt)
+            const gleichZehntel=alt&&fmtDauer(bahnZeit(alt))===fmtDauer(hs.zeit);
             feed(hs.u.seite,hs.u.n+" verdrängt "+(alt?alt.n:"?")+" vom Hot Seat"+
-              (diff!=null&&diff>0?" — −"+fmtDauer(diff):"")+".",true,undefined,"hotSeat");
+              (gleichZehntel?" — zeitgleich auf die Zehntel, die genauere Zeit entscheidet":diff!=null&&diff>0?" — −"+fmtDauer(diff):"")+".",true,undefined,"hotSeat");
           }
         }
       } else {

@@ -2115,6 +2115,7 @@
           return e;
         })};
       if(kampf)kopf.fuss="Support ist der Teil des Impacts, der aus Helfen kommt: Schaden für einen Mitspieler abgefangen, geheilt, die Linie vor einem Schützling gehalten, einen Gegner für den Mitspieler vorbereitet. Der Helfer zahlt mit Stillstand und Puste: wer deckt oder heilt, schlägt in der Zeit nicht selbst zu.";
+      else if(disc==="staffel"&&typeof w.fuss==="string")kopf.fuss=w.fuss;   // 20.12.: Legende der Kuerzel Wechs/Verl/Patz/Weit unter der Tabelle (nur Anzeige)
       return kopf;
     }catch(e){ return null; }
   }

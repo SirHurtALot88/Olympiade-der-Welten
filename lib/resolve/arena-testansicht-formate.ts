@@ -25,6 +25,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       arenaKern: wechsel("neu"),
       tdmFormat: wechsel("neu"),
       showcaseRegel: wechsel("neu"),
+      juryRegel: wechsel("neu"),
       schiriRegel: wechsel("neu"),
       spielerBeziehungenRegel: wechsel("neu"),
       streckenAbschnitte: wechsel("abschnitte"),

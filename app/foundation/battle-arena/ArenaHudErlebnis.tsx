@@ -42,7 +42,7 @@ import {
   type HudZustand,
   type NebelStufeHud,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
-import { kampfFormatBanner, kampfProfilGilt, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
+import { kampfFormatBanner, kampfProfilGilt, kampfPusteStufe, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import type { GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
 import {
@@ -225,6 +225,7 @@ export const ARENA_TASTEN: ReadonlyArray<readonly [string, string]> = [
   ["1  2  3  4", "Spieltag · Tabelle · Leistung · Verlauf"],
   ["S", "Spielerkarten ein-/ausblenden"],
   ["P", "Bildraten-Anzeige ein/aus (Bilder pro Sekunde, zum Prüfen der Leistung)"],
+  ["Umschalt+P", "Ruckel-Aufzeichner: 60 s mitschreiben und als Datei speichern (zum Finden von Rucklern)"],
   ["H", "HUD klein (nur Stand und Leiste) / groß"],
   ["F", "Vollbild ein/aus"],
   ["K", "Kamera wechseln (wo es mehrere gibt)"],
@@ -315,7 +316,7 @@ function ZfRangband({ zf }: { zf: HudZfStand }) {
   const etappeIdx = (zf.rundfahrt?.etappe ?? 1) - 1;
   return (
     <>
-      {zf.feld && zf.feld.length ? <ZfGruppenLeiste feld={zf.feld} /> : null}
+      {zf.feld && zf.feld.length ? <ZfGruppenLeiste feld={zf.feld} rollen={new Map(zf.reihe.map((r) => [r.id, r.rolle ?? null] as const))} /> : null}
       <div className="zfband" data-testid="arena-zf-band" title={zfBandHinweis(zf)} style={{ gridTemplateColumns: `repeat(${Math.max(1, zf.reihe.length)}, minmax(0, 1fr))` }}>
         {zf.reihe.map((r, i) => {
           // Solo (R7): Punkte stehen vorn, die Zahl in der Mitte ist die Zeit dieser Etappe (nicht die Gesamtzeit)
@@ -1097,7 +1098,12 @@ export default function ArenaHudErlebnis({
     }
     // Stand und Ergebnis
     const zahlen = stand.seiten ?? parseStand(stand.stand);
-    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : stand.showcase ? "doppel" : null), tdmSerieFuer(gameState, disc, matchdayId));
+    // Q2 (20.12.): Regeltext ("Bei N gegen N") nennt die Zahl der Figuren, die wirklich auf dem Feld stehen -- in der Testansicht (ohne Spieltag)
+    // ist `playerCount` nur der Standardwert der Disziplin (5), gespielt wird aber mit dem vollen Kader (6 gegen 6). Im Spieltag zaehlt der Platz.
+    const n0Feld = spieler.filter((x) => x.seite === 0).length;
+    const n1Feld = spieler.filter((x) => x.seite === 1).length;
+    const anzahlRegel = matchdayId == null && n0Feld > 0 && n0Feld === n1Feld ? n0Feld : playerCount;
+    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, anzahlRegel, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : stand.showcase ? "doppel" : null), tdmSerieFuer(gameState, disc, matchdayId));
     let e1: [number, number] | null = null;
     if (zahlen && !istPod) {
       const [a, b] = zahlen;
@@ -1617,6 +1623,13 @@ export default function ArenaHudErlebnis({
           ) : (
             <Spark werte={x.verlauf} erwartung={x.erwartung} farbe={FARBE[x.zustand]} />
           )}
+          {/* PUSTE-BALKEN (T1a): nur mit der Puste-Regel (Stempel kampfLeicht); blau = bei Atem, gelb = knapp, rot unter 30 = ausser Atem (Wucht und Tempo je -25 %) */}
+          {k && kampfPusteStufe(k.puste) ? (
+            <span className={`pu ${kampfPusteStufe(k.puste)}`} role="meter" aria-label="Puste" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(k.puste ?? 0)} data-testid="arena-kampf-puste" title={`Puste ${Math.round(k.puste ?? 0)} von 100${kampfPusteStufe(k.puste) === "leer" ? " · außer Atem: Schläge und Lauftempo je 25 % schwächer" : ""}`}>
+              <small>Puste</small>
+              <span className="pb"><i style={{ width: `${Math.max(0, Math.min(100, k.puste ?? 0))}%` }} /></span>
+            </span>
+          ) : null}
         </span>
         {fokus && x.zf && stand.zf ? <ZfMessungen z={x.zf} zf={stand.zf} /> : null}
       </a>
@@ -1809,15 +1822,25 @@ export default function ArenaHudErlebnis({
               className="e1 hov rechts"
               tabIndex={0}
               data-testid="arena-hud-showcase-stand"
-              data-hover={`Runden = gewonnene Runden (Gleichstand ½), Gunst = Summe der Publikum-Gunst aller bisher gezeigten Durchgänge. Der Spielstand oben zeigt ${(stand.wertungsModus ?? modus) === "solo" ? "die gewonnenen Runden" : "die Gunst-Summe"}.${stand.done && e1 ? " Das Ergebnis steht auf der Ergebnisskala E1 (0 bis 10 je Seite), wie gebucht." : ""}`}
+              data-hover={`Runden = gewonnene Runden (Gleichstand ½), Gunst = Summe der Publikum-Gunst aller bisher gezeigten Durchgänge. Der Spielstand oben zeigt ${(stand.wertungsModus ?? modus) === "solo" ? "die gewonnenen Runden" : "die Gunst-Summe"}.${stand.done && e1 ? " Das Ergebnis steht auf der Ergebnisskala E1 (0 bis 10 je Seite), wie gebucht." : ""}${stand.showcase.jury ? " Jury = Mittel der drei mittleren Noten von fünf Juroren (beste und schlechteste fallen weg). Sie verschiebt den Endstand um höchstens 6 % der Gunst; nur ein knappes Publikum-Ergebnis kann kippen." : ""}`}
             >
               Runden <b className="t">{stand.showcase.rundenSiege.map((v) => zahlText(v)).join(" : ")}</b> · Gunst <b className="t">{stand.showcase.gunst.join(" : ")}</b>
+              {stand.showcase.jury && (stand.showcase.jury.gezeigt[0] || stand.showcase.jury.gezeigt[1]) ? (
+                <>
+                  {" "}· Jury <b className="t" data-testid="arena-hud-showcase-jury">{stand.showcase.jury.mittel.map((v) => String(v.toFixed(1)).replace(".", ",")).join(" : ")}</b>
+                  {stand.showcase.jury.ergebnis ? ` (${stand.showcase.jury.zuschlag >= 0 ? "+" : "−"}${Math.abs(stand.showcase.jury.zuschlag)} Gunst${stand.showcase.jury.gekippt ? ", kippt" : ""})` : ""}
+                </>
+              ) : null}
               {stand.done && e1 ? <> · Ergebnis <b className="t">{e1[0]} : {e1[1]}</b></> : null}
             </span>
           ) : e1 && (!kampfAn || stand.done) ? (
-            <span className="e1" title="Ergebnisskala E1: 0 bis 10 je Seite, aus dem Stand jetzt">
-              {/* TDM (Runde 2): im Lauf steht nur ein Stand im Kopf (die Ausschaltungen), die Wertung erst im Endbild */}
-              {kampfAn ? "Wertung" : "Stand als Ergebnis"} <b className="t">{e1[0]} : {e1[1]}</b>
+            <span
+              className="e1 hov rechts"
+              data-hover={`Das ist die Wertung auf der Ergebnisskala E1 (0 bis 10 je Seite), so wird der Spieltag gebucht. Sie ist nicht der Spielstand im Kopf (Tore, Duelle oder Punkte): ${stand.done ? "gebucht wird" : "stünde das Spiel jetzt still, würde"} ${e1[0]} : ${e1[1]}${stand.done ? "" : " gebucht"}. Ein Gleichstand steht auf dieser Skala als 5 : 5, auch bei 0 : 0 im Kopf.`}
+            >
+              {/* TDM (Runde 2): im Lauf steht nur ein Stand im Kopf (die Ausschaltungen), die Wertung erst im Endbild.
+                  Q2 (20.12.): „Stand als Ergebnis“ widersprach dem Kopf (Spurt 5:1 gegen 10:0, Hockey 0:0 gegen 5:5), weil es eine andere Skala ist; jetzt benannt als Skala 0 bis 10. */}
+              {kampfAn ? "Wertung" : stand.done ? "Ergebnis 0–10" : "Wertung 0–10"} <b className="t">{e1[0]} : {e1[1]}</b>
             </span>
           ) : null}
           {stand.done && wiedergabe === "heute" ? (
@@ -2167,7 +2190,7 @@ export default function ArenaHudErlebnis({
       formatText={[
         formatAnzeige?.kurzName ?? null,
         stand.zf?.rundfahrt ? `Rundfahrt · ${stand.zf.rundfahrt.von} Etappen` : null,
-        istPod ? (stand.staffelGross ? "Große Staffel" : "Vierergruppe") : zfStarter ? `${zfStarter[0]} gegen ${zfStarter[1]}` : anzahlGespielt ? `${anzahlGespielt} gegen ${anzahlGespielt}` : null,
+        istPod ? (stand.staffelGross ? "Große Staffel" : "Vierergruppe") : zfStarter ? `${zfStarter[0]} gegen ${zfStarter[1]} Fahrer${zfStarter[0] !== zfStarter[1] ? " (ungleich besetzt)" : ""}` : anzahlGespielt ? `${anzahlGespielt} gegen ${anzahlGespielt}` : null,
       ].filter(Boolean).join(" · ") || null}
       massMarke={{ zeichen: mass.zeichen, marke: mass.marke }}
       dauer={stand.zf?.rundfahrt ? null : kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}

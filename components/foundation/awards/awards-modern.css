@@ -47,7 +47,7 @@
 .awd-leiste strong { font-family: var(--schrift-zahl, "Barlow Condensed", sans-serif); font-size: 1.9em; line-height: 1; color: var(--bc-creme); font-variant-numeric: tabular-nums; }
 .awd-leiste > div > span:not(.awd-zaehler) { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .awd-leiste b { font-family: var(--schrift-haus, Georgia, serif); font-style: italic; color: var(--bc-creme); }
-.awd-leiste small { color: var(--bc-leise); font-size: 0.74em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.awd-leiste small { color: var(--bc-leise); font-size: 0.74em; line-height: 1.2; white-space: normal; }
 .awd-rechts { display: grid; grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0.72em; min-height: 0; }
 .awd-lb { padding: 0.3em 0.7em; }
 .awd-lauf small.plus { margin-left: 0.25em; color: var(--bc-gut); font-size: 0.8em; }

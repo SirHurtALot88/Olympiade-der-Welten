@@ -584,7 +584,7 @@ function KaderTabelle({
         <span className="te-sp">
           <Medaillon zeile={z} klein />
           <span>
-            <strong>{z.name}</strong>
+            <strong title={z.name}>{z.name}</strong>
             <small>
               <KlasseTag klasse={z.klasse} />
               {z.gesamt != null ? <span title="Fähigkeit (absolute Skala, nicht der Liga-OVR)">{` · ${zahl(z.gesamt, 1)}`}</span> : ""}
@@ -1389,12 +1389,12 @@ export default function TrainingModern(props: TrainingModernProps) {
               ) : null}
             </div>
             <div className="te-kennzahlen">
-              <div>
+              <div data-bc-tip="Netto: Zuwachs durch Training minus Abbau, als Summe über den Kader bis Saisonende (Prognose). SP sind die Trainingspunkte.">
                 <em>Kader netto</em>
                 <strong className={`bc-t ${ton(kenn.nettoSumme)}`}>{vz(kenn.nettoSumme, 1)}</strong>
                 <small>SP bis Saisonende</small>
               </div>
-              <div data-testid="training-kennzahl-sp">
+              <div data-testid="training-kennzahl-sp" data-bc-tip="SP (Setpoints) sind die Trainingspunkte: Summe aller Zuwächse im Kader bis Saisonende (Prognose).">
                 <em>SP Kader</em>
                 <strong className={`bc-t ${ton(kenn.spSumme)}`}>{vz(kenn.spSumme, 1)}</strong>
                 <small>bis Saisonende</small>

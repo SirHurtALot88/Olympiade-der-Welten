@@ -15,7 +15,7 @@ Nur neue Spiele ab Saison 1. Der Arena-Stand entsteht einmal beim ersten Zugriff
 
 ## Werte (Kontrolle im Test)
 
-M-M 9.500 Plätze / 7.400 Fans, G-G 10.500 / 8.400, B-P 11.000 / 10.000, R-C 8.000 (400 Logen) / 7.800, H-T 7.000 / 2.500. Liga 1 mindestens 7.000 Plätze, Liga 2 nie größer als das kleinste Liga-1-Stadion.
+M-M 9.500 Plätze / 7.400 Fans, G-G 10.500 / 8.400, B-P 11.000 / 10.000, R-C 6.500 (350 Logen, rund 5 %) / 7.800 (20.12.: R-C, S-C, B-B spielen in Liga 2, W-L, T-T, V-D in Liga 1, Stadien nach derselben Regel angepasst), H-T 7.000 / 2.500. Liga 1 mindestens 7.000 Plätze, Liga 2 nie größer als das kleinste Liga-1-Stadion.
 
 ## Nicht gebaut, nicht gemessen
 

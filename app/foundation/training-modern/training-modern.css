@@ -346,10 +346,10 @@
 }
 .te-sta {
   position: relative;
-  /* Die Tafel („Ausstrahlung · SOC“) ist absolut gesetzt und zählt nicht zur Breite: eine Station mit einer Figur wurde schmaler als ihr
-     Titel und der Nachbar deckte ihn ab (Sichtung 16.12.). 12vw ist die längste Tafel in jeder Schriftgröße (1vw je Zeichenhöhe). */
-  min-width: 12vw;
-  flex: 1 1 0;
+  /* Die Station ist so breit wie ihre Tafel („Ausstrahlung · SOC“) oder ihre Figuren, je nachdem was breiter ist, und teilt sich den Rest:
+     vorher war sie fest 12vw breit, vier oder fünf Figuren liefen über die Nachbarstation und deckten Namen ab (Sichtung 19.12.). */
+  min-width: min-content;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -359,10 +359,10 @@
   border-right: 0;
 }
 .te-sta__tafel {
-  position: absolute;
-  left: 50%;
-  top: 4px;
-  transform: translateX(-50%);
+  position: relative;
+  align-self: center;
+  margin: 4px 2px auto;
+  width: max-content;
   padding: 2px 14px 3px;
   background: rgba(10, 13, 19, 0.9);
   border: 1px solid var(--bc-linie-2);
@@ -395,7 +395,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: clamp(74px, 5.6vw, 132px);
+  width: clamp(62px, 4.2vw, 120px);
   /* Name nie abschneiden (Seiten-Wächter 16.12.): die Spalte wird mindestens so breit wie der Name. */
   min-width: min-content;
   background: none;
@@ -410,8 +410,8 @@
   filter: drop-shadow(0 6px 3px rgba(0, 0, 0, 0.5));
 }
 .te-hf__fig .oly-figur-sprite-frame {
-  width: clamp(60px, 9.4vh, 150px) !important;
-  height: clamp(60px, 9.4vh, 150px) !important;
+  width: clamp(52px, 7.4vh, 120px) !important;
+  height: clamp(52px, 7.4vh, 120px) !important;
 }
 .te-hf__last {
   width: 52%;
@@ -505,6 +505,10 @@
   display: flex;
   align-items: center;
   gap: 9px;
+  min-width: 0;
+}
+/* Langer Name („Grolok Stonewhisper“) kürzt sich, statt in den Schwerpunkt zu laufen (Sichtung 19.12.). */
+.te-sp > span:last-child {
   min-width: 0;
 }
 .te-sp strong {

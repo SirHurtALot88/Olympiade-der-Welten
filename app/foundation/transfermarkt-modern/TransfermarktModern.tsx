@@ -114,15 +114,15 @@ export const TM_SPALTEN: SpaltenDef[] = [
   { id: "stern", standard: 1.3, min: 1.3, max: 1.3, fest: true },
   { id: "por", standard: 2.3, min: 1.6, max: 9 },
   { id: "nm", standard: 8, min: 5, max: 24, flex: true },
-  { id: "alt", standard: 2.8, min: 2.2, max: 6 },
+  { id: "alt", standard: 2.4, min: 2, max: 6 },
   { id: "eg", standard: 6.6, min: 4.5, max: 12 },
-  { id: "ax", standard: 9.5, min: 8, max: 20 },
-  { id: "fit", standard: 3.6, min: 3, max: 8 },
-  { id: "mk", standard: 3.8, min: 3, max: 8 },
+  { id: "ax", standard: 8.7, min: 8, max: 20 },
+  { id: "fit", standard: 3.1, min: 3, max: 8 },
+  { id: "mk", standard: 3.6, min: 3, max: 8 },
   { id: "abl", standard: 3.6, min: 2.8, max: 9 },
-  { id: "geh", standard: 4.6, min: 3.6, max: 10 },
-  { id: "rang", standard: 5.2, min: 4, max: 10 },
-  { id: "ak", standard: 11, min: 8, max: 18 },
+  { id: "geh", standard: 4.3, min: 3.6, max: 10 },
+  { id: "rang", standard: 4.9, min: 4, max: 10 },
+  { id: "ak", standard: 10.2, min: 8, max: 18 },
 ];
 /** Mit Transferliste (TL1) kommt die Spalte „Schnäppchen“ hinter der Ablöse dazu; ohne aktive Regel bleibt die Tabelle wie sie war. */
 const TM_SPALTEN_MIT_LISTE: SpaltenDef[] = TM_SPALTEN.flatMap((d) => (d.id === "abl" ? [d, { id: "sn", standard: 4.8, min: 3.8, max: 9 }] : [d]));
@@ -576,9 +576,6 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               </button>
             ))}
             <button type="button" onClick={() => props.onOpenHistory?.()} data-testid="tm-reiter-historie">Historie</button>
-            <button type="button" className={ansicht === "draft" ? "an" : ""} onClick={() => setAnsicht("draft")} data-testid="tm-reiter-draft">
-              Draft <small>bald</small>
-            </button>
           </nav>
           <div className="tmk-bs-fenster" data-testid="tm-fenster" title="Kauf und Verkauf teilen sich ein Transferfenster">
             <b className={transferWindow?.open === false ? "zu" : "auf"}>{transferWindow ? transferWindow.phaseLabel : "Transferfenster"}</b>
@@ -756,7 +753,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 <span className={sortierung === "eignung" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("eignung")} data-testid="tm-kopf-eignung">Eignung{kopfPfeil("eignung")}{griff("eg")}</span>
                 <span style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", textAlign: "center" }}>{MARKT_ACHSEN.map((a) => <i key={a} role="button" title="Achsen-Summe · Klick sortiert, nochmal klicken dreht die Richtung" className={sortierung === a ? "so" : ""} style={{ fontStyle: "normal", cursor: "pointer" }} onClick={() => sortiereNach(a)} data-testid={`tm-kopf-${a}`}>{ACHSEN_LABEL[a]}{kopfPfeil(a)}</i>)}{griff("ax")}</span>
                 <span className={sortierung === "fit" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Team-Fit zu deinem Kader · Klick sortiert, nochmal klicken dreht die Richtung" onClick={() => sortiereNach("fit")} data-testid="tm-kopf-fit">Fit{kopfPfeil("fit")}{griff("fit")}</span>
-                <span className={sortierung === "marketability" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Marketability für DEIN Team (Fanprofil) · Stufe nach Scouting: 10er ungescoutet, 5er beobachtet, exakt gescoutet · Klick sortiert, nochmal klicken dreht die Richtung" onClick={() => sortiereNach("marketability")} data-testid="tm-kopf-marketability">Mkt{kopfPfeil("marketability")}{griff("mk")}</span>
+                <span className={sortierung === "marketability" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Vermarktbarkeit für DEIN Team (Fanprofil) · Stufe nach Scouting: 10er ungescoutet, 5er beobachtet, exakt gescoutet · Klick sortiert, nochmal klicken dreht die Richtung" onClick={() => sortiereNach("marketability")} data-testid="tm-kopf-marketability">Mkt{kopfPfeil("marketability")}{griff("mk")}</span>
                 <span className={`re ${sortierung === "abloese" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("abloese")} data-testid="tm-kopf-abloese">Ablöse{kopfPfeil("abloese")}{griff("abl")}</span>
                 {hatListe ? <span className={`re ${sortierung === "schnaeppchen" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Richtpreis ÷ Marktwert der gelisteten Spieler: unter 1,00 ist günstiger als der Marktwert · Klick sortiert, günstigstes zuerst" onClick={() => sortiereNach("schnaeppchen")} data-testid="tm-kopf-schnaeppchen">Schnäppchen{kopfPfeil("schnaeppchen")}{griff("sn")}</span> : null}
                 <span className={`re ${sortierung === "gehalt" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("gehalt")} data-testid="tm-kopf-gehalt">Gehalt/Saison{kopfPfeil("gehalt")}{griff("geh")}</span>
@@ -796,7 +793,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                       })}
                     </span>
                     <FitZelle item={it} />
-                    <span className="re" title={it.marketability ? (it.marketability.exakt ? "Marketability für dein Team (gescoutet)" : `Marketability für dein Team als Stufe ${it.marketability.text} (Scouting-Stufe ${it.marketability.stufe}); Scouten schärft das Bild`) : "Marketing gilt in dieser Saison noch nicht"} data-testid="tm-marketability"><b className="t">{it.marketability ? it.marketability.text : "—"}</b></span>
+                    <span className="re" title={it.marketability ? (it.marketability.exakt ? "Vermarktbarkeit für dein Team (gescoutet)" : `Vermarktbarkeit für dein Team als Stufe ${it.marketability.text} (Scouting-Stufe ${it.marketability.stufe}); Scouten schärft das Bild`) : "Marketing gilt in dieser Saison noch nicht"} data-testid="tm-marketability"><b className="t">{it.marketability ? it.marketability.text : "—"}</b></span>
                     <span className={`re ${teuer ? "zt" : ""}`} title={teuer ? "über deiner Kasse" : ""}><b className="t">{de(it.marketValue ?? 0, 1)}</b></span>
                     {hatListe ? <SchnaeppchenZelle info={it.transferliste ?? null} /> : null}
                     <span className="re"><b className="t">{de(it.salary ?? 0, 1)}</b><small style={{ display: "block", color: "var(--stumm)", fontSize: "calc(.7 * var(--u))" }}>{de(jeSpieltag(it.salary) ?? 0, 2)}/Spieltag</small></span>
@@ -915,14 +912,6 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             setNeuLaden((n) => n + 1);
           }}
         />
-      )}
-
-      {ansicht === "draft" && (
-        <div className="tmk-draft" data-testid="tm-draft-platzhalter">
-          <h2>Draft</h2>
-          <p>Der Draft bekommt eine eigene Ansicht (Runden, Pick-Kette, Verhandlung im Draft). Bis dahin läuft er wie bisher über die Merkliste und den Kauf im Markt.</p>
-          <button type="button" className="knopf haupt" onClick={() => (props.onOpenDraft ? props.onOpenDraft() : setAnsicht("markt"))}>Zum Markt (heutiger Draft-Weg)</button>
-        </div>
       )}
 
       {dialog?.art === "kauf" && (() => {

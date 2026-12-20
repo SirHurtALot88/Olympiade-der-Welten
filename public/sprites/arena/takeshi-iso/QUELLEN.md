@@ -10,3 +10,7 @@ Skript `scripts/pixellab-takeshi-mauer-18-12.py`, Rohbilder `data/generated/take
 - `mauer` (t_mauer, Saat 18601): Burgmauer mit Zinnen, saubere Iso-Achse; kommt mit zwei Eck-Türmchen an den Enden (Mittelstück ca. 4 m).
 - `seil` (t_seil, Saat 18602): Kletterseil mit Eisenhaken oben, Knoten und Quaste unten.
 - `podest` (t_podest, Saat 18603): niedriges Steinpodest, Helferstand.
+
+## Probe Torwächter (19.12., 2 Generationen)
+Skript `scripts/pixellab-takeshi-waechter-19-12.py`, Rohbilder `data/generated/takeshi-waechter-roh/`, Protokoll `data/generated/takeshi-waechter-bestellung.json`.
+- `waechter` (aus `t_waechter2`, Saat 19702): Troll-Wächter mit Hellebarde; die dünne Steinplatte unter den Füßen wurde per Farbmaske entfernt, freigestellt auf 76 x 101 px. `t_waechter` (Saat 19701, Wächter mit Sanduhrpfosten) hatte eine Bodenplatte und wird nicht benutzt.

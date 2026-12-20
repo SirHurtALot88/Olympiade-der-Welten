@@ -52,6 +52,7 @@ import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { getDatabase } from "@/lib/persistence/sqlite";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { basketballReboundFuer } from "@/lib/resolve/basketball-rebound";
 import { basketballFormatFuer, basketballRegelFuer } from "@/lib/resolve/basketball-regel";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -73,6 +74,7 @@ import { tdmFormatFuer } from "@/lib/resolve/tdm-format";
 import { showcaseRegelFuer } from "@/lib/resolve/showcase-regel";
 import { staffelFormatFuer } from "@/lib/resolve/staffel-format";
 import { fechtenPlankeFuer } from "@/lib/resolve/fechten-planke";
+import { takeshiPoolFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
 import { kiDraftClaudeFuer } from "@/lib/resolve/ki-draft-claude";
 import { arenaStartFuer } from "@/lib/resolve/arena-start";
@@ -123,6 +125,7 @@ import { transferMitteFuer } from "@/lib/resolve/transfer-mitte";
 import { verhandlungRegelFuer } from "@/lib/resolve/verhandlung-regel";
 import { handgeldRegelFuer } from "@/lib/resolve/handgeld-regel";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
+import { schattenHandschriftFuer } from "@/lib/resolve/schatten-handschrift";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
 import { transferlisteRegelFuer } from "@/lib/resolve/transferliste-regel";
@@ -257,6 +260,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("tdmFormat", "tdmFormat", tdmFormatFuer(gs, md)),
     z("staffelFormat", "staffelFormat", staffelFormatFuer(gs, md)),
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
+    z("takeshiPool", "takeshiPool", takeshiPoolFuer(gs, md)),
     z("showcaseRegel", "showcaseRegel", showcaseRegelFuer(gs, md)),
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
     z("kiDraftClaude", "kiDraftClaude", kiDraftClaudeFuer(gs, md)),
@@ -264,6 +268,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("verhandlungRegel", "verhandlungRegel", verhandlungRegelFuer(gs, md)),
     z("handgeldRegel", "handgeldRegel", handgeldRegelFuer(gs, md)),
     z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
+    z("schattenHandschrift", "schattenHandschrift", schattenHandschriftFuer(gs, md)),
     z("aufstiegPlayoff", "aufstiegPlayoff", aufstiegPlayoffFuer(gs, md)),
     z("abloeseModell", "abloeseModell", abloeseModellFuer(gs, md)),
     z("transferlisteRegel", "transferlisteRegel", transferlisteRegelFuer(gs, md)),
@@ -285,6 +290,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("persoenlichkeitsRegel", "persoenlichkeitsRegel", persoenlichkeitsRegelFuer(gs, md)),
     z("breakingFormat", "breakingFormat", breakingFormatFuer(gs, md)),
     z("basketballPuste", "basketballPuste", basketballPusteFuer(gs, md)),
+    z("basketballRebound", "basketballRebound", basketballReboundFuer(gs, md)),
     z("climbingFormat", "climbingFormat", climbingFormatFuer(gs, md)),
     z("trainingsWunsch", "trainingsWunsch", trainingsWunschFuer(gs, md)),
     z("saisonZuwachsDeckel", "saisonZuwachsDeckel", saisonZuwachsDeckelFuer(gs, md)),

@@ -17,7 +17,9 @@ import { climbingFormatFuer } from "@/lib/resolve/climbing-format";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
+import { basketballReboundAktivFuer } from "@/lib/resolve/basketball-rebound";
 import { fechtenPlankeAktivFuer } from "@/lib/resolve/fechten-planke";
+import { takeshiPoolAktivFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
@@ -35,7 +37,7 @@ import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusFuer } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
-import { showcaseRegelFuer } from "@/lib/resolve/showcase-regel";
+import { showcaseJuryAktivFuer, showcaseRegelFuer } from "@/lib/resolve/showcase-regel";
 import { gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
 import { basketballFormatUmschlag, footballFormatUmschlag, gewichthebenFormatUmschlag, spurtFormatUmschlag, zeitfahrenTypUmschlag } from "@/lib/resolve/format-varianten";
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
@@ -195,10 +197,14 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "tdm" ? { tdmFormat: tdmFormatIdFuer(input.gameState, input.matchdayId) } : {}),
       // SHOWCASE DOPPELBUEHNE (18.12., lib/resolve/showcase-regel.ts): nur fuer Showcase -- die Regel aendert das Mannschaftsergebnis (Publikum-Gunst statt Summe der Acts), ein Wechsel nach dem Vorlauf verwirft die Vorberechnung.
       ...(input.disciplineId === "showcase" ? { showcaseRegel: showcaseRegelFuer(input.gameState, input.matchdayId) } : {}),
+      // SHOWCASE JURY (20.12., S4): nur mit Doppelbuehne UND juryRegel "neu" -- die Jury kippt knappe Ergebnisse, ein Wechsel nach dem Vorlauf verwirft die Vorberechnung; ohne Jury bleibt der Hash wie vorher.
+      ...(input.disciplineId === "showcase" && showcaseJuryAktivFuer(input.gameState, input.matchdayId) ? { juryRegel: "neu" } : {}),
       // SCHIRI (15.12., lib/resolve/schiri-regel.ts): nur fuer TDM und nur unter "an" -- ein Vorlauf ohne Schiedsrichter behaelt seinen Hash.
       ...(input.disciplineId === "tdm" && schiriAktivFuer(input.gameState, input.matchdayId) ? { schiri: "an" } : {}),
       // KAMPF LEICHT (16.12., lib/resolve/kampf-leicht.ts): nur fuer TDM und nur unter "neu" -- ein Vorlauf ohne Ruestung behaelt seinen Hash.
       ...(input.disciplineId === "tdm" && kampfLeichtAktivFuer(input.gameState, input.matchdayId) ? { kampfLeicht: "an" } : {}),
+      // BASKETBALL REBOUND "KRAFT" (19.12., lib/resolve/basketball-rebound.ts): nur fuer Basketball und nur unter "neu" -- ein Vorlauf mit der reinen Zweitchance behaelt seinen Hash.
+      ...(input.disciplineId === "basketball" && basketballReboundAktivFuer(input.gameState, input.matchdayId) ? { basketballRebound: "kraft" } : {}),
       // FECHTEN PLANKE (15.12., lib/resolve/fechten-planke.ts): nur fuer Fechten und nur unter "neu" -- ein Vorlauf der Treffer-Treppe behaelt seinen Hash.
       ...(input.disciplineId === "fechten" && fechtenPlankeAktivFuer(input.gameState, input.matchdayId) ? { fechtenPlanke: "planke" } : {}),
       // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): nur fuer das Zeitfahren; jede andere Disziplin behaelt ihren Hash.
@@ -219,6 +225,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "climbing" ? { climbingRoute: climbingRouteFuer(input.gameState, input.matchdayId) } : {}),
       // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): nur fuer Takeshi; jede andere Disziplin behaelt ihren Hash.
       ...(input.disciplineId === "takeshis-castle" ? { takeshiKurs: takeshiKursFuer(input.gameState, input.matchdayId) } : {}),
+      // TAKESHI-POOL (18.12., lib/resolve/takeshi-pool.ts): nur fuer Takeshi und nur unter "pool" -- ein Vorlauf des heutigen Takeshi behaelt seinen Hash.
+      ...(input.disciplineId === "takeshis-castle" && takeshiPoolAktivFuer(input.gameState, input.matchdayId) ? { takeshiPool: "pool" } : {}),
       // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): nur Showcase, Wettessen, Speed-Schach; jede andere Disziplin behaelt ihren Hash.
       ...(istBuehneInhaltDisziplin(input.disciplineId) ? { buehneInhalt: buehneInhaltFuer(input.gameState, input.disciplineId, input.matchdayId) } : {}),
       // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): nur Hockey, Basketball, Gewichtheben, Spurt; jede andere Disziplin behaelt ihren Hash.
@@ -343,6 +351,9 @@ export function berechneBahnPodEingabeHash(input: {
         teile,
         mutatoren,
         motorHash: leseMotorDateiHash(),
+        // TAKESHI-POOL (18.12., lib/resolve/takeshi-pool.ts): nur fuer Takeshi und nur unter "pool" -- ein Vorlauf des heutigen Takeshi (und jede andere
+        // Bahn-Pod-Disziplin) behaelt Zeichen fuer Zeichen seinen Hash.
+        ...(input.disciplineId === "takeshis-castle" && takeshiPoolAktivFuer(input.gameState, input.matchdayId) ? { takeshiPool: "pool" } : {}),
       }),
     )
     .digest("hex");

@@ -35,14 +35,17 @@ const STUFEN_HINWEIS: Record<number, string> = {
 };
 
 /** Schild mit Begriff und Beiwort im Kopf der Akte, auf jedem Reiter („Hitzkopf, laut“). */
-export function CharakterSchild({ anzeige }: { anzeige: CharakterAnzeige }) {
+export function CharakterSchild({ anzeige, kompakt = false }: { anzeige: CharakterAnzeige; kompakt?: boolean }) {
   const text = anzeige.begriff ? (anzeige.beiwort ? `${anzeige.begriff}, ${anzeige.beiwort}` : anzeige.begriff) : "Charakter unbekannt";
+  const hinweis = STUFEN_HINWEIS[anzeige.stufe] ?? "Charakter";
+  // Kompakt (Kopfband, wenig Platz): nur der Begriff steht im Schild, das Beiwort kommt im Hover, nichts wird mehr abgeschnitten.
+  const titel = kompakt && anzeige.begriff && anzeige.beiwort ? `${text}. ${hinweis}` : hinweis;
   return (
-    <span className={`spr-schild${anzeige.begriff ? "" : " is-unbekannt"}`} data-testid="spielerprofil-charakter-schild" title={STUFEN_HINWEIS[anzeige.stufe] ?? "Charakter"}>
+    <span className={`spr-schild${anzeige.begriff ? "" : " is-unbekannt"}`} data-testid="spielerprofil-charakter-schild" title={titel}>
       {anzeige.begriff ? (
         <>
           <b>{anzeige.begriff}</b>
-          {anzeige.beiwort ? <i>{anzeige.beiwort}</i> : null}
+          {anzeige.beiwort && !kompakt ? <i>{anzeige.beiwort}</i> : null}
         </>
       ) : (
         text

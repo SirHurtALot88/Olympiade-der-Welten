@@ -148,7 +148,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
           <div className="fin-tl ag-tabelle">
             <div className="fin-th ag-cols">
               <span>Spieler (beste sechs)</span>
-              <span className="fin-re">Marketability</span>
+              <span className="fin-re">Vermarktbarkeit</span>
               <span className="fin-re">Werbegeld jetzt<br />je Saison</span>
               <span className="fin-re">Team-Anteil</span>
               <span className="fin-re ag-g">Als Gesicht<br />Werbegeld +25 %</span>
