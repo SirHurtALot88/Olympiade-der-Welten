@@ -119,7 +119,11 @@ export type SichtSpur = {
   bilder: SichtBild[];
   /** Support-Karten, die der Takt (64-06) gezeigt hat; fehlt das Feld (andere Disziplinen), wird die Karten-Pruefung uebersprungen. */
   karten?: SichtKarte[];
+  /** Paar-Marken (Ring und Band um Akteur und Ziel einer Karte, 61-12 zfPaarMarkeZeichnen): je Karte, wie oft gezeichnet und die groessten Abstaende. Nur Anzeige, fehlt in anderen Disziplinen. */
+  marken?: SichtMarke[];
 };
+
+export type SichtMarke = { key: string; art: string; akteur: string; ziel: string; t: number; bis: number | null; gezeichnet: number; nie: number; maxBildFig: number; maxBodenM: number; maxRechnungM: number };
 
 export type Befund = { pruefung: "naehe" | "blick" | "kamera" | "weg" | "karte"; saat: number; t: number; text: string };
 
