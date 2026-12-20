@@ -1088,7 +1088,15 @@ function GuvAnsicht({ m, salaryFactorOutlook }: { m: FinanzSeiteModell; salaryFa
 
 function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene: string; onOpenTeam?: (id: string) => void }) {
   const a = m.finanzen?.apron ?? null;
-  const rohLiga = useMemo(() => a?.league ?? [], [a]);
+  const alleLiga = useMemo(() => a?.league ?? [], [a]);
+  // Liga-Filter (Farbkonzept §3): Standard „meine Liga“; Linien und Topf gelten je Liga.
+  const eigeneLiga = alleLiga.find((r) => r.teamId === eigene)?.liga ?? null;
+  const hatLiga = alleLiga.some((r) => r.liga != null);
+  const [ligaWahl, setLigaWahl] = useState<"eigene" | "beide">("eigene");
+  const rohLiga = useMemo(
+    () => (hatLiga && eigeneLiga && ligaWahl === "eigene" ? alleLiga.filter((r) => r.liga === eigeneLiga) : alleLiga),
+    [alleLiga, hatLiga, eigeneLiga, ligaWahl],
+  );
   // Gehaltsbasis: weniger ist besser (günstig = Rang 1), deshalb zuerst aufsteigend.
   const { sortiert: ligaZeilen, kopf: apronKopf } = useTabellenSortierung(
     rohLiga,
@@ -1160,6 +1168,19 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
           {a.frozenLines ? "" : " Die Linien sind noch nicht eingefroren: sie wandern, solange das Kauffenster offen ist."}
         </span>
       </div>
+      {hatLiga && eigeneLiga ? (
+        <div style={{ padding: "8px 10px 0" }}>
+          <BcSeg
+            ariaLabel="Liga wählen"
+            wert={ligaWahl}
+            onWahl={setLigaWahl}
+            optionen={[
+              { id: "eigene", label: eigeneLiga === "liga2" ? "Liga 2" : "Liga 1", titel: "Nur die Teams deiner Liga: eigene Linien, eigener Topf" },
+              { id: "beide", label: "Beide Ligen", titel: "Alle Teams; Linien und Topf gelten je Liga, Abstand und Netto je Team gegen die Linie der eigenen Liga" },
+            ]}
+          />
+        </div>
+      ) : null}
       <div className="fin-th" style={{ "--cols": cols } as CSSProperties}>
         <FinKopf text="Team" kopf={apronKopf("team")} />
         <FinKopf text="Gehaltsbasis" kopf={apronKopf("basis")} re titel="Weniger Gehalt ist besser: der erste Klick sortiert aufsteigend" />
@@ -1174,6 +1195,7 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
             <span className="fin-nm">
               {r.teamName}
               {r.teamId === eigene ? " · Dein Team" : ""}
+              {hatLiga && ligaWahl === "beide" && r.liga ? <small style={{ marginLeft: 6, opacity: 0.7 }}>{r.liga === "liga1" ? "L1" : "L2"}</small> : null}
               {r.rolle === "zahler" ? <span className="fin-marke is-warn" style={{ marginLeft: 8 }}>ZAHLT</span> : null}
               {r.rolle === "empfaenger" ? <span className="fin-marke is-gut" style={{ marginLeft: 8 }}>ERHÄLT</span> : null}
             </span>
@@ -1429,7 +1451,7 @@ function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow
       <div className="fin-th" style={{ "--cols": cols, padding: "0 10px" } as CSSProperties}>
         <FinKopf text="Team" kopf={kopf("team")} />
         <FinKopf text="Kasse" kopf={kopf("kasse")} re />
-        <FinKopf text="GuV p.a." kopf={kopf("guv")} re />
+        <FinKopf text="GuV p.a." kopf={kopf("guv")} re titel="GuV pro Jahr: Gewinn und Verlust einer Saison (Einnahmen minus Ausgaben)" />
       </div>
       {sortiert.map((r) => {
         const inhalt = (

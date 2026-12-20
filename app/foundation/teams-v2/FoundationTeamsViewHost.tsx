@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from "react";
 
+import { syncFoundationViewInUrl } from "@/lib/foundation/tabs/foundation-page-module-helpers";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import type { FoundationTeamsDetailPanelProps } from "@/app/foundation/teams-v2/FoundationTeamsDetailPanel";
 import TeamModern, { type TeamModernProps, type TeamModernRow } from "@/app/foundation/team-modern/TeamModern";
@@ -295,7 +296,11 @@ export default function FoundationTeamsViewHost({
       gameState={gameState}
       viewerTeamId={viewerTeamId ?? null}
       tab={teamTab}
-      onTab={(next) => setSelectedTeamDetailTab?.(next)}
+      onTab={(next) => {
+        setSelectedTeamDetailTab?.(next);
+        // Reiter in die URL (Fehlerklasse 9): Link und Neuladen landen auf demselben Reiter.
+        syncFoundationViewInUrl("teams", next);
+      }}
       rows={rosterDerivations.sortedSelectedRosterTableRows as unknown as TeamModernRow[]}
       sliceSellValueByPlayerId={
         (panelProps as { sliceSellValueByPlayerId?: FoundationTeamsNewLookProps["sliceSellValueByPlayerId"] }).sliceSellValueByPlayerId ?? null

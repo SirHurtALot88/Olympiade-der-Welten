@@ -310,9 +310,11 @@ function Kaderliste({
     text: string,
     standard: SortRichtung,
     rechts?: boolean,
+    titel?: string,
   ) => (
     <button
       type="button"
+      title={titel}
       className={`${sort.schluessel === schluessel ? "an" : ""}${rechts ? " r" : ""}`}
       onClick={() =>
         setSort((alt) => naechsteSortierung(alt, schluessel, standard))
@@ -355,7 +357,7 @@ function Kaderliste({
         {kopf("name", "Spieler", "auf")}
         <span>Ziel · Weg</span>
         {kopf("vorlieben", "Vorlieben", "ab")}
-        {kopf("sp", "SP", "ab", true)}
+        {kopf("sp", "SP", "ab", true, "SP = Skillpunkte: wie viele Skillpunkte der Spieler bis Saisonende voraussichtlich dazubekommt")}
       </div>
       <div className="kl">
         {sortiert.map((z) => {

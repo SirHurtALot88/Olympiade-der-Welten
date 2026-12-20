@@ -155,7 +155,7 @@ export function applyStoredColumnOrder(
 }
 
 export const foundationPrimaryViews: Array<{ id: FoundationView; label: string; tooltip: string }> = [
-  { id: "home", label: "Home", tooltip: "Manager-Zentrale: nächste Schritte, wichtigste Spieler, Liga-Lage und To-dos." },
+  { id: "home", label: "Start", tooltip: "Manager-Zentrale: nächste Schritte, wichtigste Spieler, Liga-Lage und To-dos." },
   { id: "season", label: "Saisonstand", tooltip: "Tabelle, Manager, Teamstärken und Punkteentwicklung." },
   { id: "lineup", label: "Taktik", tooltip: "Spieler in Slots setzen, Team-Boost wählen und Spieltag vorbereiten." },
   { id: "matchdayArena", label: "Arena", tooltip: "Spieltag als Reveal/Event ansehen und Ergebnis verstehen." },
@@ -163,7 +163,7 @@ export const foundationPrimaryViews: Array<{ id: FoundationView; label: string; 
   { id: "trainingCompact", label: "Training", tooltip: "Kompakte Trainingssteuerung: Modus, Klasse, Forecast und Risiko pro Spieler." },
   { id: "trainingV2", label: "Gebäude", tooltip: "Facilities V2: Upgrade, Wartung, Unterhalt und Wirkung am aktiven Spielstand." },
   { id: "players", label: "Spieler", tooltip: "Spieler suchen, vergleichen und Profil/Training/Markt öffnen." },
-  { id: "ranks", label: "Ranks", tooltip: "Team- und Disziplinranks nach Gesamtstärke und Achsen." },
+  { id: "ranks", label: "Ränge", tooltip: "Team- und Disziplinränge nach Gesamtstärke und Achsen." },
   { id: "diszis", label: "Diszis", tooltip: "Disziplinen, Mutatoren und Gewichtungen prüfen." },
   { id: "prize", label: "Sponsoren", tooltip: "Sponsor-Vertrag wählen und Saisonfinanzen prüfen." },
   { id: "market", label: "Transfermarkt", tooltip: "Kaufen, verkaufen, Value prüfen und Budgets absichern." },

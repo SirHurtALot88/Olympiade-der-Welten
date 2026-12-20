@@ -124,7 +124,7 @@ const GLYPHEN_TON: Record<Glyphe, string> = { "++": "bc-delta bc-plus", "+": "bc
 /** Verbindliche Sperrgründe: Spieler, die gar nicht antreten können oder dürfen (nicht: „steht in der anderen Disziplin"). */
 const SPERRTEXT: Record<string, string> = {
   player_injured_unavailable: "verletzt",
-  captain_not_allowed: "Captain der anderen Seite",
+  captain_not_allowed: "Kapitän der anderen Seite",
   slot_rule_not_fulfilled: "kein Wert hier",
 };
 
@@ -1513,7 +1513,7 @@ export default function EinsatzlisteModern(props: Props) {
     },
     {
       key: "disz",
-      kopf: "Eig.",
+      kopf: <span data-bc-tip="Eignung: wie gut der Spieler zu dieser Disziplin passt (ohne Form, Moral und Karten)">Eig.</span>,
       breite: "30px",
       rechts: true,
       onKopf: () => klickSort("disz"),
@@ -1522,7 +1522,7 @@ export default function EinsatzlisteModern(props: Props) {
     },
     {
       key: "res",
-      kopf: "Res.",
+      kopf: <span data-bc-tip="Resistenz: wie viel Belastung der Spieler hier aushält. Die kleine Zahl ist der Abstand zur Schwelle des Platzes">Res.</span>,
       breite: "28px",
       rechts: true,
       onKopf: () => klickSort("res"),
@@ -1540,7 +1540,7 @@ export default function EinsatzlisteModern(props: Props) {
     },
     {
       key: "lasthier",
-      kopf: "Last",
+      kopf: <span data-bc-tip="Last: Belastung, die dieser Einsatz auf diesem Platz kostet">Last</span>,
       breite: "30px",
       rechts: true,
       onKopf: () => klickSort("lasthier"),
@@ -1549,7 +1549,7 @@ export default function EinsatzlisteModern(props: Props) {
     },
     {
       key: "platz",
-      kopf: "Platz",
+      kopf: <span data-bc-tip="Wert des Spielers auf diesem Platz (dahinter: Abstand zum Besten dieses Platzes)">Platz</span>,
       breite: "42px",
       rechts: true,
       onKopf: () => klickSort("platz"),
@@ -2371,16 +2371,16 @@ export default function EinsatzlisteModern(props: Props) {
             </div>
             {captainEintraege.length > 0 ? (
               <div>
-                <span className="bc-gk">Captain · {captainDraftRemaining} frei heute · {captainSeasonUsedWithDraft}/{captainSeasonLimit} Saison</span>
+                <span className="bc-gk">Kapitän · {captainDraftRemaining} frei heute · {captainSeasonUsedWithDraft}/{captainSeasonLimit} Saison</span>
                 <select
                   id={`elm-capwahl-${seite}`}
                   className="elm-capwahl"
-                  aria-label={`Captain ${seite.toUpperCase()} wählen`}
+                  aria-label={`Kapitän ${seite.toUpperCase()} wählen`}
                   disabled={!kannBedienen}
                   value={captains[seite] ?? ""}
                   onChange={(e) => onUpdateCaptain(seite, e.target.value)}
                 >
-                  <option value="">Kein Captain</option>
+                  <option value="">Kein Kapitän</option>
                   {captainEintraege.map((entry) => {
                     const info = captainInfo.get(entry.activePlayerId);
                     return (
