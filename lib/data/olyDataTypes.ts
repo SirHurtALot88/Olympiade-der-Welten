@@ -4963,6 +4963,13 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LOHN_KLASSEN (20.12., lib/resolve/lohn-klassen.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = das Spiel wurde als Lohnklassen-Spiel angelegt. */
+  lohnKlassen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /**
+   * LOHNNIVEAU JE LEISTUNGSKLASSE (20.12., lib/contracts/gehaltskurve.ts, Stempel `lohnKlassen`): das Buch der vier Klassen-Niveaus (schwach bis stark, Mittel 1).
+   * `saison` = die Saison, an deren Ende zuletzt nachgezogen wurde (je Saison genau einmal). Fehlt es, gilt der Start (die heutige Gehaltskurve).
+   */
+  lohnNiveau?: { saison: string; niveau: [number, number, number, number]; druck?: [number, number, number, number]; /** Allgemeine Lohnhoehe (weicher Regler, Start 1); fehlt = 1. */ hoehe?: number; /** Signal der Hoehe in dieser Messung: Anteil Klubs mit Kader unter 12 minus Anteil ab 15 (Kontrolle). */ hoeheSignal?: number } | null;
   /** LIGAGELD (20.12., lib/resolve/ligageld.ts): Wechselliste der laufenden Saison. */
   ligageld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** TDM_ROLLEN_AUFSTELLUNG (20.12., lib/resolve/tdm-rollen-aufstellung.ts): Wechselliste der laufenden Saison. */

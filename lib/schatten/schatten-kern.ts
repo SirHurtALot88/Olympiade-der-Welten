@@ -254,7 +254,23 @@ export function vermittleErsetzten(input: {
 }
 
 export function gehaltZiel(mw: number, kontinent: KontinentId): number {
-  return GEHALT_QUOTE * mw * Math.min(GEHALT_GELDKRAFT_MAX, GELDKRAFT[kontinent]);
+  const lohn = aktiveLohnKurve ? aktiveLohnKurve(mw) : 1;
+  return GEHALT_QUOTE * mw * Math.min(GEHALT_GELDKRAFT_MAX, GELDKRAFT[kontinent]) * (Number.isFinite(lohn) && lohn > 0 ? lohn : 1);
+}
+
+/**
+ * LOHNKLASSEN (Stempel `lohnKlassen`, Schritt 4): der Kern liest nie den Spielstand. Der Aufrufer (Spielstand-Anbindung) reicht die Kurve „Niveau jetzt zu Niveau beim Start“ fuer die Dauer EINES
+ * (synchronen) Kern-Aufrufs herein; ohne sie ist das Gehalt wie bisher. Verschachtelt sich sauber (der alte Wert kommt zurueck), auch bei einer Stoerung.
+ */
+let aktiveLohnKurve: ((marktwert: number) => number) | null = null;
+export function mitLohnKurve<T>(kurve: ((marktwert: number) => number) | null | undefined, arbeit: () => T): T {
+  const alt = aktiveLohnKurve;
+  aktiveLohnKurve = kurve ?? null;
+  try {
+    return arbeit();
+  } finally {
+    aktiveLohnKurve = alt;
+  }
 }
 
 /** Zielkader eines Kontinents: "alt" 14/12, "neu" 14/14/13/12 (Chris 20.12.: 13 bis 14 im Schnitt, Hoechstkader 16 als Puffer). */

@@ -15,6 +15,7 @@ import {
 } from "@/lib/market/transfermarkt-local-service";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { parseSeasonNumber } from "@/lib/season/transfer-standings-balance";
+import { verkaufsdruckSchwelleFuer, verkaufsdruckZielFuer } from "@/lib/ai/verkaufsdruck-schwelle";
 
 /** Target cash buffer after proactive preseason recovery (S2+). */
 export const PRESEASON_CASH_BUFFER_TARGET = 10;
@@ -96,7 +97,9 @@ export function assessPreseasonCashRecoveryNeed(input: {
     ? assessTeamSellRunwayPressure({ gameState: input.gameState, team, salaryTotal, seasonId })
     : { cashPressureScore: 0 };
   const cashPressureScore = sellRunway.cashPressureScore;
-  const targetCash = PRESEASON_CASH_BUFFER_TARGET;
+  // Schwelle und Ziel: heute fest 12 und 10 C, mit Lohnklassen an die Gehaltssumme der eigenen Liga gebunden (`verkaufsdruck-schwelle.ts`).
+  const druckSchwelle = verkaufsdruckSchwelleFuer(input.gameState, input.teamId);
+  const targetCash = verkaufsdruckZielFuer(input.gameState, input.teamId);
 
   if (!isPreseasonProactiveCashRecoverySeason(seasonId)) {
     return {
@@ -111,8 +114,8 @@ export function assessPreseasonCashRecoveryNeed(input: {
 
   const reasons: string[] = [];
   if (currentCash < 0) reasons.push("negatives_cash");
-  if (currentCash >= 0 && currentCash < PRESEASON_CASH_PRESSURE_THRESHOLD) {
-    reasons.push(`cash_unter_schwelle_${PRESEASON_CASH_PRESSURE_THRESHOLD}`);
+  if (currentCash >= 0 && currentCash < druckSchwelle) {
+    reasons.push(`cash_unter_schwelle_${Math.round(druckSchwelle * 100) / 100}`);
   }
   if (cashPressureScore >= 0.42) reasons.push("cash_runway_druck");
   if (teamNeedsCashRecoveryMarketAction(input.gameState, input.teamId)) {
@@ -120,7 +123,7 @@ export function assessPreseasonCashRecoveryNeed(input: {
   }
 
   const needed =
-    currentCash < PRESEASON_CASH_PRESSURE_THRESHOLD ||
+    currentCash < druckSchwelle ||
     cashPressureScore >= 0.42 ||
     teamNeedsCashRecoveryMarketAction(input.gameState, input.teamId);
 
@@ -128,7 +131,7 @@ export function assessPreseasonCashRecoveryNeed(input: {
   if (needed) {
     if (currentCash < 0) maxSells = Math.min(3, PRESEASON_PROACTIVE_MAX_SELLS_PER_TEAM + 1);
     else if (currentCash < 5) maxSells = PRESEASON_PROACTIVE_MAX_SELLS_PER_TEAM;
-    else if (currentCash < PRESEASON_CASH_PRESSURE_THRESHOLD) maxSells = PRESEASON_PROACTIVE_MAX_SELLS_PER_TEAM;
+    else if (currentCash < druckSchwelle) maxSells = PRESEASON_PROACTIVE_MAX_SELLS_PER_TEAM;
     else maxSells = 1;
   }
 
@@ -327,7 +330,7 @@ export function getTeamsBelowPreseasonCashBuffer(gameState: GameState, seasonId 
   return gameState.teams
     .filter((team) => {
       const cash = team.cash ?? 0;
-      return cash >= 0 && cash < PRESEASON_CASH_BUFFER_TARGET;
+      return cash >= 0 && cash < verkaufsdruckZielFuer(gameState, team.teamId);
     })
     .map((team) => {
       const identity = gameState.teamIdentities.find((entry) => entry.teamId === team.teamId);
