@@ -50,6 +50,7 @@ import { buildOrderedFoundationDisciplines } from "@/lib/foundation/tabs/teams-u
 import { de } from "../transfermarkt-modern/tm-format";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import KaderLandkarte from "./KaderLandkarte";
 import TeamDepthChart from "./TeamDepthChart";
 import TeamEinsaetze from "./TeamEinsaetze";
 import TeamKopf, { type TeamReiterId } from "./TeamKopf";
@@ -65,6 +66,7 @@ import TeamProfil from "./TeamProfil";
 import TeamTransfers from "./TeamTransfers";
 import TeamVertraege, { type VertragsZeile } from "./TeamVertraege";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { ForderungsMarke } from "@/app/foundation/shared/ForderungsMarke";
 import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
 import { offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
@@ -231,7 +233,7 @@ export default function TeamModern(props: TeamModernProps) {
   const { selectedTeam, gameState, viewerTeamId, tab, rows } = props;
   const eigenesTeam = Boolean(selectedTeam.humanControlled);
   const darfVerwalten = Boolean(props.selectedTeamCanManage) && eigenesTeam;
-  const [ansicht, setAnsicht] = useState<"karten" | "liste">("karten");
+  const [ansicht, setAnsicht] = useState<"karten" | "liste" | "landkarte">("karten");
   const [kapitaenOffen, setKapitaenOffen] = useState(false);
   const [kapitaenWahl, setKapitaenWahl] = useState<string | null>(null);
   // Sprung von einer Kopfkachel nach „Alle Teams“: gewünschte Sortierung (Chris 18.12.); jeder Reiterklick setzt sie zurück.
@@ -348,6 +350,23 @@ export default function TeamModern(props: TeamModernProps) {
     name: { wert: (s: KartenSpieler) => s.name, standard: "auf" as const },
   };
   const { sortiert, zustand, klick, kopf } = useTabellenSortierung(spieler, spalten, { key: "ovr", richtung: "ab" });
+
+  // Kader-Landkarte: dieselben Zahlen wie Karten und Liste (gezeigt = gebucht), nur andere Form.
+  const landkartenSpieler = useMemo(
+    () =>
+      sortiert.map((s) => ({
+        id: s.id,
+        name: s.name,
+        className: s.row.player.className ?? null,
+        alter: s.alter,
+        ovr: s.ovr,
+        gehalt: s.gehalt,
+        vertragRest: s.rest,
+        mw: s.mw,
+        verletzt: s.verletzt,
+      })),
+    [sortiert],
+  );
 
   const soll = deriveRosterTargets(selectedTeam).playerOpt;
   const raster = kartenRaster(spieler.length, soll);
@@ -844,6 +863,9 @@ export default function TeamModern(props: TeamModernProps) {
                   <button type="button" aria-pressed={ansicht === "liste"} className={ansicht === "liste" ? "an" : undefined} onClick={() => setAnsicht("liste")} data-testid="team-ansicht-liste">
                     Liste
                   </button>
+                  <button type="button" aria-pressed={ansicht === "landkarte"} className={ansicht === "landkarte" ? "an" : undefined} onClick={() => setAnsicht("landkarte")} data-testid="team-ansicht-landkarte" title="Alter gegen OVR, Kreisgröße = Gehalt">
+                    Landkarte
+                  </button>
                 </span>
               </>
             }
@@ -895,6 +917,17 @@ export default function TeamModern(props: TeamModernProps) {
                   </button>
                 </div>
               </div>
+            ) : ansicht === "landkarte" ? (
+              <KaderLandkarte
+                spieler={landkartenSpieler}
+                eigenesTeam={eigenesTeam}
+                entwicklungsPlatz={entwicklungsplaetzeAnzahl(gameState) > 0}
+                feldName={feldName}
+                onOpen={(id) => {
+                  const s = spieler.find((x) => x.id === id);
+                  if (s) void props.openPlayerDrawerById(s.id, s.row.entry.id);
+                }}
+              />
             ) : (
               <ListenAnsicht
                 spieler={sortiert}
