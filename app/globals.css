@@ -69949,7 +69949,7 @@ button.foundation-team-portrait-card {
 .wk.wk-zahl { color: var(--wk-f); }
 .wk.wk-leer { color: var(--bc-stumm, #66738a); font-weight: 500; }
 .wk.wk-nebel { background: none; box-shadow: none; color: var(--wk-f); border: .09em dashed color-mix(in srgb, var(--wk-f) 70%, transparent); }
-.wk-balken { display: block; flex: 1; height: .5em; min-width: 2em; border-radius: .25em; background: rgba(255, 255, 255, .07); overflow: hidden; }
+.wk-balken { display: block; flex: 1; height: var(--balken-hoehe, .5em); min-width: 2em; border-radius: .25em; background: rgba(255, 255, 255, .07); overflow: hidden; }
 .wk-balken > i { display: block; height: 100%; border-radius: .25em; background: var(--wk-f, var(--stufe-gelb)); }
 .wk-schild { display: inline-block; font-size: .7em; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; padding: .14em .5em; border-radius: .25em; border: 1px solid rgba(244, 230, 196, .3); color: #f4e6c4; white-space: nowrap; }
 .wk-schild.wk-liga { border-color: color-mix(in srgb, #f0c35a 60%, transparent); color: #f0c35a; }

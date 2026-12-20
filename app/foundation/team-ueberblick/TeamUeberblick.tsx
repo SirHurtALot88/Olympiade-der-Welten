@@ -34,7 +34,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import TeamFinanzenTransfers from "./TeamFinanzenTransfers";
 import TeamKaderDisziplinen from "./TeamKaderDisziplinen";
 import TeamVerlaufPanels from "./TeamVerlauf";
-import { f1, Portrait } from "./tue-bausteine";
+import { f1, OvrPaar, Portrait } from "./tue-bausteine";
 
 import "@/app/foundation/team-modern/team-modern.css";
 import "@/app/foundation/team-modern/team-ansichten.css";
@@ -229,7 +229,8 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
           titel="Kader"
           kopfInhalt={
             <>
-              <SkalaSchild skala="liga" name={feldName} />
+              <SkalaSchild skala="absolut" />
+              {modell.ovrSicht.liga.size > 0 ? <SkalaSchild skala="liga" name={`${feldName}*`} /> : null}
               <span className="tsm-tag">{modell.spielerZahl} Spieler</span>
               <span className="tue-hinweis">Klick auf einen Spieler öffnet sein Profil</span>
             </>
@@ -240,7 +241,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
             <div className="tue-kr tue-kr--kopf" role="row">
               <span />
               {th("name", "Spieler", "Name", true)}
-              {th("ovr", "OVR", "Gesamtwert, Farbe = Stufe im Vergleich zu allen Spielern der Liga")}
+              {th("ovr", "OVR", "Gesamtwert über alle Spieler im Spiel; die Zahl mit * ist der OVR nur in der Liga")}
               {th("pp", "PP", "Player Points der Saison")}
               {th("mvs", "MVS", "Marktwert-Score")}
               {th("dz", "Stärkste Disziplin", "Beste Eignung des Spielers, im Scouting-Nebel nur als Bereich", true)}
@@ -267,7 +268,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                   <small>{[z.className, z.race].filter(Boolean).join(" · ")}</small>
                 </span>
                 <span className="tue-zahl">
-                  <WertKaestchen wert={z.ovr} skala="liga" feld={modell.ovrFeld} feldName={feldName} text={z.ovr != null ? de(z.ovr, 0) : "—"} />
+                  <OvrPaar ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={modell.ovrSicht} />
                 </span>
                 <span className="tue-zahl tue-pp">{formatPpKarte(z.pps)}</span>
                 <span className="tue-zahl">{formatMvsKarte(z.mvs)}</span>
@@ -330,7 +331,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                       </span>
                       <span className="tue-gk__ovr">
                         <small>OVR</small>
-                        <WertKaestchen wert={z.ovr} skala="liga" feld={modell.ovrFeld} feldName={feldName} text={z.ovr != null ? de(z.ovr, 0) : "—"} />
+                        <OvrPaar ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={modell.ovrSicht} />
                       </span>
                     </span>
                     <span className="tue-gk__tx">

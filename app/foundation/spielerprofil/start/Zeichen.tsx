@@ -78,7 +78,7 @@ export function DraftZeichen() {
 export function KarteZeichen({ art }: { art: "gelb" | "rot" }) {
   return (
     <Sym name={art === "gelb" ? "Gelbe Karte" : "Rote Karte"}>
-      <rect x="5.2" y="2.4" width="9.6" height="15.2" rx="1.6" fill={art === "gelb" ? "#f0dc50" : "#e5604d"} transform="rotate(8 10 10)" />
+      <rect x="5.2" y="2.4" width="9.6" height="15.2" rx="1.6" style={{ fill: art === "gelb" ? "var(--stufe-gelb)" : "#e5604d" }} transform="rotate(8 10 10)" />
     </Sym>
   );
 }

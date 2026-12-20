@@ -193,7 +193,7 @@
   --ph: calc(2.1 * var(--tsu));
   position: relative;
   display: grid;
-  grid-template-columns: var(--ph) minmax(0, 1.1fr) calc(3 * var(--tsu)) calc(3.4 * var(--tsu)) calc(2.8 * var(--tsu)) minmax(0, 1.9fr) calc(3.6 * var(--tsu)) calc(4.4 * var(--tsu)) calc(9 * var(--tsu));
+  grid-template-columns: var(--ph) minmax(0, 1.5fr) calc(6.2 * var(--tsu)) calc(3.2 * var(--tsu)) calc(2.6 * var(--tsu)) minmax(0, 1.65fr) calc(3.3 * var(--tsu)) calc(4.2 * var(--tsu)) calc(8.4 * var(--tsu));
   gap: calc(0.5 * var(--tsu));
   align-items: center;
   flex: 1;
@@ -2182,4 +2182,52 @@ span.tue-th {
 }
 .tue-fb__t:empty {
   display: none;
+}
+
+/* ---------- 20.12.: Ligaplatz hinter den PP je Bereich, OVR als Paar (absolut / in der Liga*) ---------- */
+.tue-pp__rang {
+  margin-left: calc(0.25 * var(--tsu));
+  font-size: 0.8em;
+  font-weight: 600;
+  color: var(--bc-stumm);
+  white-space: nowrap;
+}
+.tue-pp__z .tue-pp__rang {
+  font-size: 0.72em;
+}
+.tue-pp__zeile .r.jetzt .tue-pp__rang {
+  color: var(--bc-gold);
+  opacity: 0.8;
+}
+.tue-ovr2 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(0.25 * var(--tsu));
+  white-space: nowrap;
+  cursor: help;
+}
+.tue-ovr2__strich {
+  font-style: normal;
+  font-size: 0.8em;
+  color: var(--bc-leise);
+}
+.tue-ovr2 .tue-ovr2__liga {
+  font-size: 0.82em;
+}
+/* Karte „Am gefährlichsten“: das OVR-Paar ist schmaler, damit „87 87*“ in die kleine Kachel passt */
+.tue-gk__ovr {
+  gap: calc(0.2 * var(--tsu));
+}
+.tue-gk__ovr .tue-ovr2__strich {
+  display: none;
+}
+.tue-gk__ovr .tue-ovr2 {
+  gap: calc(0.2 * var(--tsu));
+}
+.tue-gk__ovr .wk {
+  font-size: 0.82em;
+}
+.tue-gk__ovr .tue-ovr2__liga {
+  font-size: 0.7em;
 }

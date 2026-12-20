@@ -70,7 +70,7 @@ const kader = [
   { playerId: "b", name: "Beta", restSaisons: 1, gehaltText: "4–8", laeuftAus: true },
 ] as unknown as UeberblickKaderZeile[];
 
-const eingabe = () => ({ gameState: spielstand(), data, standRows: [zeile("t1", 1, 18, 100), zeile("t2", 2, 12, 80)], viewerOwnerId: null, disziplinen, kader, ovrFeld: [50, 60], ligaName: "Liga 1" });
+const eingabe = () => ({ gameState: spielstand(), data, standRows: [zeile("t1", 1, 18, 100), zeile("t2", 2, 12, 80)], viewerOwnerId: null, disziplinen, kader, ovrSicht: { absFeld: [50, 60], liga: new Map([["a", 58]]), ligaFeld: [50, 60], ligaName: "Liga 1" }, ligaName: "Liga 1" });
 
 describe("Teamprofil F2: Saisonverlauf", () => {
   it("abgeschlossene Saisons exakt, laufende Saison mit Hochrechnung und Kasse nur als Bereich", () => {
