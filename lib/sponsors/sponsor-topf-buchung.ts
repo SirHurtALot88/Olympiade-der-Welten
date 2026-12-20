@@ -28,7 +28,7 @@ import {
   zielAuszahlung,
   type TopfErgebnis,
 } from "@/lib/sponsors/sponsor-topf-modell";
-import { ligageldPreisgeldFuer, ligageldSockelJahr } from "@/lib/sponsors/ligageld-spielstand";
+import { ligageldAktiv, ligageldPreisgeldFuer, ligageldSockelJahr } from "@/lib/sponsors/ligageld-spielstand";
 import { berechneTopfLive, istErsteSaison, ligaGroesseVon, teamPlanPosten, type TopfSammlung } from "@/lib/sponsors/sponsor-topf-eingaben";
 import type { SponsorFarbe, SponsorSterneProfil, SponsorTopfTeamStand, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
 
@@ -405,6 +405,28 @@ export function topfZielAuszahlung(gameState: GameState, contract: TeamSponsorCo
 
 // ── Zeilen der Saisonende-Abrechnung ───────────────────────────────────────────────────────────────
 
+/**
+ * LIGAGELD-PREISGELD (Chris/Koordinator 20.12.): TV-Geld, steht JEDEM Klub der Liga zu, auch ohne Sponsorvertrag. Deshalb eine eigene Zeile, nicht Teil von "rank" (kein Vertrag noetig,
+ * Rang-Abschlaege und Schlussausgleich beruehren sie nicht). Platz = Endrang in der eigenen Liga, sonst Ligamitte; `null` ohne Ligageld.
+ */
+const ligaRangCache = new WeakMap<object, Map<string, number | null>>();
+export function ligageldPreisgeldZeile(gameState: GameState, teamId: string): { label: string; cashDelta: number; reason: string } | null {
+  if (!ligageldAktiv(gameState)) return null;
+  let raenge = ligaRangCache.get(gameState);
+  if (!raenge) {
+    raenge = new Map();
+    for (const r of buildTeamSeasonOverviewRows({ gameState })) {
+      const n = ligaGroesseVon(gameState, r.teamId);
+      const rang = r.rank;
+      raenge.set(r.teamId, typeof rang === "number" && Number.isFinite(rang) && rang >= 1 && rang <= n ? rang : null);
+    }
+    ligaRangCache.set(gameState, raenge);
+  }
+  const rang = raenge.get(teamId) ?? null;
+  const preis = runde1(ligageldPreisgeldFuer(gameState, teamId, rang));
+  return { label: "Ligageld-Preisgeld", cashDelta: preis, reason: rang == null ? `Ligageld-Preisgeld bei Ligamitte ${preis.toFixed(1)} C` : `Ligageld-Preisgeld bei Platz ${rang}` };
+}
+
 export type TopfAbrechnungsZeile = {
   key: "base" | "rank" | "farbe" | "special";
   label: string;
@@ -468,17 +490,15 @@ export function topfSaisonendeZeilen(gameState: GameState, contract: TeamSponsor
     ? topfLeistungJetzt(gameState)?.leistung[contract.teamId] ?? 0
     : runde1(summeSpieltagBuchungen(gameState, contract.teamId).rangAbschlag);
   const rang = topfLeistungJetzt(gameState)?.rang[contract.teamId] ?? null;
-  // LIGAGELD: das Preisgeld nach dem Endrang liegt in der Zeile "rank" (Schlussausgleich bucht es voll, die Abschlaege je Spieltag betreffen nur den Leistungsteil).
-  const preis = ligageldPreisgeldFuer(gameState, contract.teamId, rang);
   const farbe = topfFarbVerteilung(gameState)?.jeTeam[contract.teamId] ?? 0;
   const ziel = topfZielAuszahlung(gameState, contract);
   const zeilen: TopfAbrechnungsZeile[] = [
     { key: "base", label: "Grundbetrag", cashDelta: grund, reason: `Grundbetrag ${t.grundbetrag.toFixed(1)} C${t.treue > 0 ? ` + Treuebonus ${t.treue.toFixed(1)} C` : ""}${verzicht > 0 ? ` - Leih-Verzicht ${verzicht.toFixed(1)} C` : ""}` },
     {
       key: "rank",
-      label: preis > 0 ? "Leistungsteil und Ligageld-Preisgeld" : "Leistungsteil",
-      cashDelta: runde1(leistung + preis),
-      reason: (rang == null ? "Leistungsteil" : `Leistungsteil bei Platz ${rang}, Erwartung ${t.erwartungsrang.toFixed(1)}`) + (preis > 0 ? `, Ligageld-Preisgeld ${preis.toFixed(1)} C` : ""),
+      label: "Leistungsteil",
+      cashDelta: leistung,
+      reason: rang == null ? "Leistungsteil" : `Leistungsteil bei Platz ${rang}, Erwartung ${t.erwartungsrang.toFixed(1)}`,
     },
   ];
   zeilen.push({ key: "farbe", label: "Farb-Partner", cashDelta: farbe, reason: `Farb-Partner ${t.farben.map((f) => f.toUpperCase()).join(" + ") || "keiner"}` });
@@ -501,16 +521,10 @@ function sterneSaisonendeZeilen(gameState: GameState, contract: TeamSponsorContr
   const farbe = aktiv ? topfFarbVerteilung(gameState)?.jeTeam[contract.teamId] ?? 0 : 0;
   const ziel = aktiv ? sterneZielStand(gameState, contract) : null;
   const art = contract.sponsorTopf!.vertragsart;
-  const preis = ligageldPreisgeldFuer(gameState, contract.teamId, v?.rang ?? topfLeistungJetzt(gameState)?.rang[contract.teamId] ?? null);
   const artText = art === "fest" ? "Festvertrag: kein Rangteil" : art === "leistung" ? `Platzgeld bei Platz ${v?.rang ?? "?"} (Zielrang ${s.zielrang})` : `Prämien-Marken bei Platz ${v?.rang ?? "?"}`;
   return [
     { key: "base", label: "Garantie", cashDelta: grund, reason: `Garantie ${s.garantie.toFixed(1)} C${t.treue > 0 ? ` + Treuebonus ${t.treue.toFixed(1)} C` : ""}${verzicht > 0 ? ` - Leih-Verzicht ${verzicht.toFixed(1)} C` : ""}` },
-    {
-      key: "rank",
-      label: (art === "praemie" ? "Prämien-Marken" : art === "leistung" ? "Platzgeld" : "Leistung") + (preis > 0 ? " und Ligageld-Preisgeld" : ""),
-      cashDelta: runde1((v?.variabel ?? 0) + preis),
-      reason: artText + (preis > 0 ? `, Ligageld-Preisgeld ${preis.toFixed(1)} C` : ""),
-    },
+    { key: "rank", label: art === "praemie" ? "Prämien-Marken" : art === "leistung" ? "Platzgeld" : "Leistung", cashDelta: v?.variabel ?? 0, reason: artText },
     { key: "farbe", label: "Farb-Partner", cashDelta: farbe, reason: `Farb-Partner ${t.farben.map((f) => f.toUpperCase()).join(" + ") || "keiner"}` },
     {
       key: "special",
