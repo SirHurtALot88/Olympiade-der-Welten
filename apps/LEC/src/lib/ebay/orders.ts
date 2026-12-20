@@ -3,6 +3,7 @@ import type { OrderMeta, SaleRow } from "../billbee/map";
 import { normalizeArticleName } from "../parsing/name";
 import { persistShopOrders, resolveSalesToArticles, type ResolvedSale } from "../orders/persist";
 import { getAccessToken } from "./oauth";
+import { ziehBestandFuerNeueEbayBestellungen } from "../orders/ebayOffen";
 
 /**
  * Bestellungen direkt aus eBay (Chris 09.12.2026: „kann man Verkäufe für die Bestellungen jetzt auch direkt aus eBay ziehen statt auf Billbee
@@ -15,7 +16,7 @@ import { getAccessToken } from "./oauth";
  *   Einzelverkäufe aus eBay (`source: "ebay-api"`) werden durch die aus Billbee ersetzt.
  * - Stornierte eBay-Bestellungen werden nicht angelegt; eine nur aus eBay angelegte, inzwischen stornierte Bestellung wird entfernt.
  * - Keine Käuferdaten: gespeichert werden nur Lieferland, Versandkosten, Positionen.
- * - Den Bestand setzt LEC nie selbst, er kommt weiter aus Billbee.
+ * - Den Bestand der Artikel einer NEUEN Bestellung zieht LEC sofort ab (Chris 20.12.2026); danach gilt wieder der Billbee-Stand (Billbee bucht dasselbe ab).
  */
 
 export const EBAY_ORDER_SOURCE = "ebay-api";
@@ -162,6 +163,7 @@ export async function syncEbayOrders(prisma: PrismaClient, opts: { fetchFn?: Fet
     await prisma.sale.createMany({ data: verkaeufe });
   }
   const persisted = await persistShopOrders(prisma, aufgeloest, { markNotified: false, now, meta });
+  await ziehBestandFuerNeueEbayBestellungen(prisma, aufgeloest.filter((r) => r.orderRef && persisted.newRefs.includes(r.orderRef)));
   await raeumeEbayVerkaeufeAuf(prisma);
 
   return { geholt: orders.length, neu: persisted.newRefs, schonDa: refs.length - new Set(offen.map((z) => z.orderRef)).size, storniertEntfernt, ohneArtikel: aufgeloest.filter((r) => !r.articleId).length };

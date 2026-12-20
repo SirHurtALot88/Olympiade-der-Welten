@@ -10,6 +10,7 @@ import {
   kampfPusteStufe,
   kampfPusteText,
   kampfRolleVon,
+  kampfStilVon,
   type KampfHoverZeile,
   type KampfRolleInfo,
 } from "@/lib/foundation/battle-arena/arena-hud-kampf";
@@ -94,8 +95,9 @@ export function KampfRollenLegende() {
 }
 
 /** Inhalt der Hover-Karte einer Spielerkarte im Kampf (Chris 18.12.: Hover mit Inhalt statt Text-Tooltip): Rolle mit Legende, Zeilen, Puste mit Balken. Reine Anzeige. */
-export function KampfKartenHover({ name, roh, zeilen, puste }: { name: string; roh: string | null | undefined; zeilen: KampfHoverZeile[]; puste: number | null | undefined }) {
+export function KampfKartenHover({ name, roh, zeilen, puste, pers }: { name: string; roh: string | null | undefined; zeilen: KampfHoverZeile[]; puste: number | null | undefined; pers?: string | null }) {
   const rolle = kampfRolleVon(roh);
+  const stil = kampfStilVon(pers);
   const stufe = kampfPusteStufe(puste);
   const pusteText = kampfPusteText(puste);
   return (
@@ -105,6 +107,12 @@ export function KampfKartenHover({ name, roh, zeilen, puste }: { name: string; r
         <b>{name}</b>
         <span style={{ color: rolle?.farbe ?? KAMPF_ROLLE_NEUTRAL.farbe }}>{rolle?.name ?? KAMPF_ROLLE_NEUTRAL.name}</span>
       </div>
+      {stil ? (
+        <div className="kk-stil" data-stil={stil.id}>
+          <b>{stil.name}</b>
+          <small>{stil.zeile}</small>
+        </div>
+      ) : null}
       <dl className="kk-zeilen">
         {zeilen.map((z) => (
           <div key={z.label} className={`kk-zeile ${z.ton ?? ""}`}>

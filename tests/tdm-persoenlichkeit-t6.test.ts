@@ -71,4 +71,16 @@ describe("TDM T6: Persoenlichkeitsworte und Schutz-Faden", () => {
     const t = r[0]!;
     if (!t.weg) expect(t.fy! - t.h * 0.85 > tafel.y1 || t.fy! + t.h * 0.25 < tafel.y0 || t.x + t.hb < tafel.x0 || t.x - t.hb > tafel.x1).toBe(true);
   });
+
+  it("Schutz-Faden (T6b, 20.12.): breites Band mit Perlen, Pfeil, Schild und Ringen; Rückweg tdmSchutzFadenModus(\"alt\") zeichnet dünn wie bisher", () => {
+    const q = readFileSync(path.join(process.cwd(), "arena-engine", "82-02-tdm-best-of-3-verdrahtung.js"), "utf8");
+    expect(q).toMatch(/function tdmSchutzFadenZeichnen\(f,p0,p1,ms,aus,kr\)/);
+    expect(q).toMatch(/if\(f\.schutz&&sf\)\{ tdmSchutzFadenZeichnen\(f,p0,p1,ms,aus,kr\); continue; \}/);
+    expect(q).toMatch(/const tdmSchutzFadenNeu=\(\)=>TDM_SCHUTZ_FADEN_EXPLIZIT!=="alt";/);
+    expect(q).toMatch(/dauer=tdmSchutzFadenNeu\(\)\?2000:1600/);
+    const arena = A as unknown as { tdmSchutzFadenModus: (v?: string) => string | null; tdmSchutzAbstaende: () => number[] };
+    expect(arena.tdmSchutzFadenModus("alt")).toBeNull();
+    expect(arena.tdmSchutzFadenModus(undefined)).toBe("alt");
+    expect(Array.isArray(arena.tdmSchutzAbstaende())).toBe(true);
+  });
 });

@@ -22,6 +22,7 @@ import { SPONSOR_STERNE, sternfaktor, treueBonusSterne, wagnisFaktor } from "@/l
 import { getCurrentSponsorSalaryFactor } from "@/lib/sponsor/sponsor-economy-calibration";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { getLeagueOf } from "@/lib/season/league-split";
+import { ligageldEigenAnteil } from "@/lib/sponsors/ligageld-spielstand";
 import {
   SPONSOR_TOPF,
   SPONSOR_TOPF_LIGEN,
@@ -57,6 +58,12 @@ export function ligaVonAlle(gameState: GameState): Record<string, SponsorLiga> {
 
 /** Gesamtfaktor F: Grundwert des Stempels x Konjunktur der Saison. */
 export function sponsorFaktor(gameState: GameState): number {
+  // LIGAGELD (20.12.): zwei Drittel des alten Topfs zahlt das Ligageld (`ligageld-spielstand.ts`), der "eigene" Topf (Vertraege, Farb-Partner, Ziel) behaelt ein Drittel.
+  // Der Faktor skaliert Topf, Steigung, Leistungsteil und Farb-Toepfe zusammen, der eigene Topf bleibt also in sich stimmig. Ohne Ligageld Faktor 1 (bit-identisch).
+  return sponsorFaktorRoh(gameState) * ligageldEigenAnteil(gameState);
+}
+
+function sponsorFaktorRoh(gameState: GameState): number {
   // LIGA-FAKTOR (07.12.): ungedaempft und derselbe Faktor wie auf allen anderen Einnahmen.
   if (einnahmenFaktorAktiv(gameState)) return einnahmenFaktorFuer(gameState);
   const stempel = gueltigerSponsorStempel(gameState);

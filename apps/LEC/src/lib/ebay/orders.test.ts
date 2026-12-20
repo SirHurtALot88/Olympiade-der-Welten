@@ -59,7 +59,7 @@ describe("eBay-Bestellungen speichern (mit Datenbank)", () => {
 
   it("legt neue Bestellungen an (Artikel über die Angebotsnummer), fasst Billbee-Bestellungen nicht an, Billbee ersetzt die eBay-Verkäufe", async () => {
     const p = db.prisma;
-    const art = await p.article.create({ data: { nameRaw: "Ra", nameNormalized: "ra", ebayItemId: "111", currentEk: 19.95 } });
+    const art = await p.article.create({ data: { nameRaw: "Ra", nameNormalized: "ra", ebayItemId: "111", currentEk: 19.95, stock: 3 } });
     await p.shopOrder.create({ data: { ref: "billbee-schon-da", placedAt: now, billbeeId: "B1" } });
 
     const r = await syncEbayOrders(p, { token: "t", now, fetchFn: holen([bestellung(), bestellung({ orderId: "billbee-schon-da" })]) });
@@ -69,11 +69,14 @@ describe("eBay-Bestellungen speichern (mit Datenbank)", () => {
     const o = await p.shopOrder.findUnique({ where: { ref: "16-15356-57206" }, include: { items: true } });
     expect(o).toMatchObject({ country: "DE", shippingPaid: 1.95, billbeeId: null, notifiedAt: null });
     expect(o!.items.find((i) => i.articleId === art.id)).toMatchObject({ qty: 2, unitPrice: 49.99, ekAtSale: 19.95 });
+    // Bestand sofort abgezogen (3 - 2), beim zweiten Lauf nicht noch einmal.
+    expect((await p.article.findUnique({ where: { id: art.id } }))!.stock).toBe(1);
     expect(await p.sale.findMany({ where: { source: "ebay-api" } })).toHaveLength(1);
     expect(await p.shopOrderItem.count({ where: { order: { ref: "billbee-schon-da" } } })).toBe(0);
 
     // Zweiter Lauf: nichts doppelt.
     await syncEbayOrders(p, { token: "t", now, fetchFn: holen([bestellung()]) });
+    expect((await p.article.findUnique({ where: { id: art.id } }))!.stock).toBe(1);
     expect(await p.sale.count({ where: { source: "ebay-api" } })).toBe(1);
     expect(await p.shopOrder.count({ where: { ref: "16-15356-57206" } })).toBe(1);
 

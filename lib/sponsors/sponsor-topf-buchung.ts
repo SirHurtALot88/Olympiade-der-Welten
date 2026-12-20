@@ -28,6 +28,7 @@ import {
   zielAuszahlung,
   type TopfErgebnis,
 } from "@/lib/sponsors/sponsor-topf-modell";
+import { ligageldAktiv, ligageldPreisgeldFuer, ligageldSockelJahr } from "@/lib/sponsors/ligageld-spielstand";
 import { berechneTopfLive, istErsteSaison, ligaGroesseVon, teamPlanPosten, type TopfSammlung } from "@/lib/sponsors/sponsor-topf-eingaben";
 import type { SponsorFarbe, SponsorSterneProfil, SponsorTopfTeamStand, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
 
@@ -267,12 +268,14 @@ function sterneBlockOhneZiel(profil: SponsorSterneProfil, art: SponsorVertragsar
  * Praemien-Marken, Ziel und Farben kommen am Saisonende (Konzept Frage 13).
  */
 export function topfGrundJahr(gameState: GameState, teamId: string): number {
-  if (topfRechnetGerade) return runde1(gueltigerSponsorStempel(gameState)?.vorlaeufig?.grund[teamId] ?? 0);
+  // LIGAGELD (20.12.): der Sockel (50 % des Ligageldes, gleich fuer alle Klubs der Liga) kommt je Spieltag zu 1/N, das Preisgeld erst am Saisonende (`topfSaisonendeZeilen`).
+  const sockel = ligageldSockelJahr(gameState, teamId);
+  if (topfRechnetGerade) return runde1((gueltigerSponsorStempel(gameState)?.vorlaeufig?.grund[teamId] ?? 0) + sockel);
   const stand = topfStandFuer(gameState);
   const t = stand?.teams[teamId];
   const vertrag = gameState.seasonState.sponsorContractsByTeamId?.[teamId];
-  if (!t || !vertrag) return 0;
-  return runde1((t.sterne ? t.sterne.garantie : t.grundbetrag) + t.treue - leihVerzichtJahr(vertrag));
+  if (!t || !vertrag) return runde1(sockel);
+  return runde1((t.sterne ? t.sterne.garantie : t.grundbetrag) + t.treue - leihVerzichtJahr(vertrag) + sockel);
 }
 
 /**
@@ -401,6 +404,28 @@ export function topfZielAuszahlung(gameState: GameState, contract: TeamSponsorCo
 }
 
 // ── Zeilen der Saisonende-Abrechnung ───────────────────────────────────────────────────────────────
+
+/**
+ * LIGAGELD-PREISGELD (Chris/Koordinator 20.12.): TV-Geld, steht JEDEM Klub der Liga zu, auch ohne Sponsorvertrag. Deshalb eine eigene Zeile, nicht Teil von "rank" (kein Vertrag noetig,
+ * Rang-Abschlaege und Schlussausgleich beruehren sie nicht). Platz = Endrang in der eigenen Liga, sonst Ligamitte; `null` ohne Ligageld.
+ */
+const ligaRangCache = new WeakMap<object, Map<string, number | null>>();
+export function ligageldPreisgeldZeile(gameState: GameState, teamId: string): { label: string; cashDelta: number; reason: string } | null {
+  if (!ligageldAktiv(gameState)) return null;
+  let raenge = ligaRangCache.get(gameState);
+  if (!raenge) {
+    raenge = new Map();
+    for (const r of buildTeamSeasonOverviewRows({ gameState })) {
+      const n = ligaGroesseVon(gameState, r.teamId);
+      const rang = r.rank;
+      raenge.set(r.teamId, typeof rang === "number" && Number.isFinite(rang) && rang >= 1 && rang <= n ? rang : null);
+    }
+    ligaRangCache.set(gameState, raenge);
+  }
+  const rang = raenge.get(teamId) ?? null;
+  const preis = runde1(ligageldPreisgeldFuer(gameState, teamId, rang));
+  return { label: "Ligageld-Preisgeld", cashDelta: preis, reason: rang == null ? `Ligageld-Preisgeld bei Ligamitte ${preis.toFixed(1)} C` : `Ligageld-Preisgeld bei Platz ${rang}` };
+}
 
 export type TopfAbrechnungsZeile = {
   key: "base" | "rank" | "farbe" | "special";

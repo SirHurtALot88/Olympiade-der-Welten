@@ -218,12 +218,9 @@
   position: sticky;
   top: 0;
   z-index: 5;
-  height: 2.1em;
+  height: 1.55em;
   background: var(--bc-flaeche-2);
   border-bottom: 1px solid var(--bc-linie);
-  font-size: 0.74em;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--bc-stumm);
   font-weight: 600;
 }
@@ -241,6 +238,13 @@
   background: none;
   border: 0;
   padding: 0;
+}
+/* Kopfschrift auf den Zellen: Spaltenbreiten, Abstand und Rand bleiben dieselben wie in den Zeilen (kein Versatz). */
+.fin .kre-th > *,
+.fin .kre-th > .kre-sk {
+  font-size: 0.74em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 .fin .kre-sk:hover {
   color: var(--bc-tinte);
@@ -728,11 +732,14 @@
 .fin .kre-anh {
   padding: 0 0.6em;
   height: 1.5em;
+  color: var(--bc-stumm);
+  font-weight: 600;
+}
+/* Schrift auf den Zellen, nicht am Raster: sonst schrumpfen die em-Spaltenbreiten und der Kopf sitzt versetzt über den Zeilen. */
+.fin .kre-anh > span {
   font-size: 0.74em;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--bc-stumm);
-  font-weight: 600;
 }
 .fin .kre-an {
   padding: 0.42em 0.6em;
@@ -784,11 +791,13 @@
   flex: none;
   height: 1.9em;
   background: var(--bc-flaeche-2);
+  color: var(--bc-stumm);
+  font-weight: 600;
+}
+.fin .kre-wz.kre-wzk > span {
   font-size: 0.74em;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--bc-stumm);
-  font-weight: 600;
 }
 .fin .kre-wz .kre-l {
   white-space: nowrap;

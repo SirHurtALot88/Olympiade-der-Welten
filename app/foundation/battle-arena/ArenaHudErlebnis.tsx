@@ -1561,6 +1561,7 @@ export default function ArenaHudErlebnis({
         name={x.n}
         roh={k.rolle}
         puste={k.puste}
+        pers={k.pers}
         zeilen={kampfHoverZeilen({
           k,
           eignung: eignungText,

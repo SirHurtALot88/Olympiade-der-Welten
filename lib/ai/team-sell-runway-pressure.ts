@@ -1,4 +1,4 @@
-import { PRESEASON_CASH_PRESSURE_THRESHOLD } from "@/lib/ai/preseason-cash-recovery-service";
+import { verkaufsdruckSchwelleFuer } from "@/lib/ai/verkaufsdruck-schwelle";
 import { getTeamCashSalarySoftTarget } from "@/lib/ai/ai-cash-salary-target-service";
 import { buildSchuldenlastFruehwarnung } from "@/lib/ai/schuldenlast-fruehwarnung";
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
@@ -56,9 +56,11 @@ export function assessTeamSellRunwayPressure(input: {
   // Die Merkmale bleiben im Rueckgabewert: `salaryExceedsCash` liest die Verkaufsvorschau fuer eine
   // Begruendung, `lowCashBuffer` die Markt-Anwendung. Nur ihre Rolle als Summanden entfaellt.
   const salaryExceedsCash = cash > 0 && salaryTotal > cash * 0.85;
-  const tightCashRunway = cash > 0 && salaryTotal > 0 && cash < Math.max(12, salaryTotal * 0.95);
+  // Schwelle: heute fest 12 C, mit Lohnklassen an die Gehaltssumme der eigenen Liga gebunden (`verkaufsdruck-schwelle.ts`).
+  const druckSchwelle = verkaufsdruckSchwelleFuer(input.gameState, input.team.teamId);
+  const tightCashRunway = cash > 0 && salaryTotal > 0 && cash < Math.max(druckSchwelle, salaryTotal * 0.95);
   const lowSellActivity = seasonSells === 0 && salaryTotal > 0 && cash < salaryTotal * 1.15;
-  const lowCashBuffer = cash > 0 && cash < PRESEASON_CASH_PRESSURE_THRESHOLD && salaryTotal > 0;
+  const lowCashBuffer = cash > 0 && cash < druckSchwelle && salaryTotal > 0;
 
   const cashPressureScore = resolveCashPressureScore({
     gameState: input.gameState,
@@ -113,7 +115,7 @@ export function resolveCashPressureScore(input: {
   const quote = input.cash / input.salaryTotal;
   // 1 bei leerer Kasse, 0 sobald das eigene Ziel erreicht ist, linear dazwischen.
   const kern = ziel > 0 ? clamp((ziel - quote) / ziel, 0, 1) : 0;
-  const knappeKasse = input.cash < PRESEASON_CASH_PRESSURE_THRESHOLD ? KNAPPE_KASSE_AUFSCHLAG : 0;
+  const knappeKasse = input.cash < verkaufsdruckSchwelleFuer(input.gameState, input.teamId) ? KNAPPE_KASSE_AUFSCHLAG : 0;
   return round(clamp(kern + knappeKasse, 0, 1), 3);
 }
 

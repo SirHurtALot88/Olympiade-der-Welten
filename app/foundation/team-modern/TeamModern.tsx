@@ -51,6 +51,7 @@ import { de } from "../transfermarkt-modern/tm-format";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import TeamDepthChart from "./TeamDepthChart";
+import TeamEinsaetze from "./TeamEinsaetze";
 import TeamKopf, { type TeamReiterId } from "./TeamKopf";
 import { Kennzahl, type KennzahlKarte } from "./TeamKennzahlen";
 import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
@@ -724,6 +725,7 @@ export default function TeamModern(props: TeamModernProps) {
         kurz={{
           roster: { wert: spieler.length, note: `Soll ${soll}` },
           depth: { wert: kaderLage.verletzt, note: "verletzt" },
+          einsaetze: { wert: "Saison", note: "wer spielt" },
           contracts: { wert: kaderLage.laufenAus, note: "laufen aus" },
           transfer: vormerkTransfers > 0 ? { wert: vormerkTransfers, note: "vorgemerkt" } : { wert: "→", note: "Chronik" },
           profile: { wert: meinLiga ? `${meinLiga.totalRank}.` : "—", note: ligaName ?? "Liga" },
@@ -920,6 +922,19 @@ export default function TeamModern(props: TeamModernProps) {
               const r = rows.find((x) => x.player.id === playerId);
               return r ? props.getPlayerPortraitModel(r.player) : null;
             }}
+            onOpenSpieler={(playerId) => {
+              const r = rows.find((x) => x.player.id === playerId);
+              if (r) void props.openPlayerDrawerById(playerId, r.entry.id);
+            }}
+          />
+        ) : null}
+
+        {reiterTab === "einsaetze" ? (
+          <TeamEinsaetze
+            gameState={gameState}
+            teamId={selectedTeam.teamId}
+            spieler={rows.map((r) => ({ id: r.player.id, name: r.player.name, className: r.player.className ?? null, verletzt: verletzt.has(r.player.id) }))}
+            ligaName={ligaName}
             onOpenSpieler={(playerId) => {
               const r = rows.find((x) => x.player.id === playerId);
               if (r) void props.openPlayerDrawerById(playerId, r.entry.id);

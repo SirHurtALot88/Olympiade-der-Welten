@@ -67,6 +67,7 @@ import {
   ZINS,
 } from "./schatten-parameter";
 import { bucheKonto, kontoSaison } from "./kontobuch";
+import { LIGAGELD, ligageldMitte, ligageldPreisgeld, ligageldSockel } from "@/lib/sponsors/ligageld-modell";
 import { APRON_LINE_1_MEDIAN_FACTOR_NEU, APRON_LINE_1_MEDIAN_FACTOR_SCHARF, APRON_LINE_2_MEDIAN_FACTOR_NEU, APRON_LINE_2_MEDIAN_FACTOR_SCHARF, computeApronSettlement } from "@/lib/season/apron-service";
 import type { AuslandBuchungModus, GeldKreislaufModus, SchattenBremseModus } from "./schatten-parameter";
 import type { KontinentId, SchattenKontinentJahr, SchattenTeam, SchattenTeamStamm, SchattenVertrag, SchattenWeltDaten } from "./schatten-typen";
@@ -146,6 +147,11 @@ export function auslandsEinnahmen(input: {
   faktor: number;
   topfAlt?: Record<string, number>;
   modus: AuslandBuchungModus;
+  /**
+   * LIGAGELD (Stempel `ligageld`, nur mit `modus` "neu"): zwei Drittel des Sponsor-Topfs zahlt das Ligageld (Sockel gleich fuer alle, Preisgeld nach `plaetze`, Liga 2 halb, Geldkraft des
+   * Kontinents), der eigene Topf behaelt ein Drittel. `plaetze` = Platz je Klub in der eigenen Liga (fehlt: Ligamitte, also Preisgeld im Mittel).
+   */
+  ligageld?: { plaetze?: ReadonlyMap<string, number> } | null;
 }): { ist: Map<string, number>; plan: Map<string, number>; topf: Record<string, number> } {
   const ist = new Map<string, number>();
   const plan = new Map<string, number>();
@@ -173,13 +179,27 @@ export function auslandsEinnahmen(input: {
     let roh = AUSLAND_TOPF_SATZ * liste.reduce((a, { team }) => a + team.spieler.reduce((b, v) => b + v.g, 0), 0);
     const alt = input.topfAlt?.[schluessel];
     if (alt && alt > 0) roh = Math.min(alt * (1 + AUSLAND_TOPF_BREMSE), Math.max(alt * (1 - AUSLAND_TOPF_BREMSE), roh));
+    // Der Bezug der naechsten Bremse bleibt der volle Topf; mit Ligageld wird nur der eigene Teil (ein Drittel) als Sponsor gezahlt.
     topf[schluessel] = runde(roh);
+    const eigenRoh = input.ligageld ? roh * LIGAGELD.eigenAnteil : roh;
     const summeGewicht = liste.reduce((a, { stamm }) => a + gewicht(stamm), 0);
     for (const { team, stamm } of liste) {
-      const sponsor = (roh * gewicht(stamm)) / summeGewicht;
+      const sponsor = (eigenRoh * gewicht(stamm)) / summeGewicht;
       const rest = AUSLAND_TOPF_UEBERSCHUSS * GRUNDWERT_EINNAHMEN * GELDKRAFT[stamm.kontinent] * (stamm.ligaStufe === 1 ? 1 : LIGA2_EINNAHMEN_FAKTOR) * gewicht(stamm);
-      plan.set(team.id, sponsor + rest);
-      ist.set(team.id, sponsor * input.faktor + rest * (1 + AUSLAND_UEBERSCHUSS_ELASTIZITAET * (input.faktor - 1)));
+      let lgPlan = 0;
+      let lgIst = 0;
+      if (input.ligageld) {
+        // Gleiche Rechnung wie bei uns (`lib/sponsors/ligageld-modell.ts`), je Kontinent mit seinen beiden Ligen und seiner Geldkraft.
+        const n1 = ligen.get(`${stamm.kontinent}-1`)?.length ?? 0;
+        const n2 = ligen.get(`${stamm.kontinent}-2`)?.length ?? 0;
+        const mitte = ligageldMitte({ liga: stamm.ligaStufe === 2 ? 2 : 1, n1, n2, faktor: 1, geldkraft: GELDKRAFT[stamm.kontinent] });
+        const groesse = stamm.ligaStufe === 2 ? n2 : n1;
+        const platz = input.ligageld.plaetze?.get(team.id) ?? (groesse + 1) / 2;
+        lgPlan = mitte;
+        lgIst = (ligageldSockel(mitte) + ligageldPreisgeld(mitte, platz, groesse)) * input.faktor;
+      }
+      plan.set(team.id, sponsor + rest + lgPlan);
+      ist.set(team.id, sponsor * input.faktor + rest * (1 + AUSLAND_UEBERSCHUSS_ELASTIZITAET * (input.faktor - 1)) + lgIst);
     }
   }
   return { ist, plan, topf };
@@ -233,7 +253,23 @@ export function vermittleErsetzten(input: {
 }
 
 export function gehaltZiel(mw: number, kontinent: KontinentId): number {
-  return GEHALT_QUOTE * mw * Math.min(GEHALT_GELDKRAFT_MAX, GELDKRAFT[kontinent]);
+  const lohn = aktiveLohnKurve ? aktiveLohnKurve(mw) : 1;
+  return GEHALT_QUOTE * mw * Math.min(GEHALT_GELDKRAFT_MAX, GELDKRAFT[kontinent]) * (Number.isFinite(lohn) && lohn > 0 ? lohn : 1);
+}
+
+/**
+ * LOHNKLASSEN (Stempel `lohnKlassen`, Schritt 4): der Kern liest nie den Spielstand. Der Aufrufer (Spielstand-Anbindung) reicht die Kurve „Niveau jetzt zu Niveau beim Start“ fuer die Dauer EINES
+ * (synchronen) Kern-Aufrufs herein; ohne sie ist das Gehalt wie bisher. Verschachtelt sich sauber (der alte Wert kommt zurueck), auch bei einer Stoerung.
+ */
+let aktiveLohnKurve: ((marktwert: number) => number) | null = null;
+export function mitLohnKurve<T>(kurve: ((marktwert: number) => number) | null | undefined, arbeit: () => T): T {
+  const alt = aktiveLohnKurve;
+  aktiveLohnKurve = kurve ?? null;
+  try {
+    return arbeit();
+  } finally {
+    aktiveLohnKurve = alt;
+  }
 }
 
 /** Zielkader eines Kontinents: "alt" 14/12, "neu" 14/14/13/12 (Chris 20.12.: 13 bis 14 im Schnitt, Hoechstkader 16 als Puffer). */
@@ -491,6 +527,8 @@ export function schattenJahresabschluss(input: {
   niveau?: NiveauEingabe;
   /** Stempel `auslandBuchung`: "neu" = Sponsor-Topf als Einnahmen und Ersetzte werden verkauft statt in den Pool geworfen. Ohne Angabe die alte Rechnung. */
   buchung?: AuslandBuchungModus;
+  /** Stempel `ligageld` (mit `welt.ligageld`): Platz je Klub in der eigenen Liga aus der Schnell-Wertung dieser Saison fuer das Preisgeld; fehlt: Ligamitte. */
+  ligageldPlaetze?: ReadonlyMap<string, number>;
 }): AbschlussErgebnis {
   if (input.welt.letzterAbschluss >= input.saison) return { welt: input.welt, freigesetzt: 0, verpflichtet: 0, verlaengert: 0 };
   kontoSaison(input.saison);
@@ -510,7 +548,7 @@ export function schattenJahresabschluss(input: {
   const teams: SchattenTeam[] = input.welt.teams.map((alt) => ({ ...alt, spieler: alt.spieler.map((v) => ({ ...v })) }));
   const buchungModus: AuslandBuchungModus = input.buchung ?? "alt";
   // Einnahmen einmal vor dem Abschluss gerechnet (Ligagehaelter der laufenden Saison): "alt" die freie Formel, "neu" der Sponsor-Topf je Liga.
-  const einnahmen = auslandsEinnahmen({ teams, stammVon, faktor: input.faktor, topfAlt: input.welt.topf, modus: buchungModus });
+  const einnahmen = auslandsEinnahmen({ teams, stammVon, faktor: input.faktor, topfAlt: input.welt.topf, modus: buchungModus, ligageld: input.welt.ligageld ? { plaetze: input.ligageldPlaetze } : null });
   const poolLegen = (id: string) => {
     const wert = mw(id);
     const stelle = pool.findIndex((eintrag) => eintrag.mw < wert);
@@ -836,7 +874,7 @@ export function schattenGuteFreieAmFenster(input: {
   kontoSaison(input.saison);
   const teams: SchattenTeam[] = input.welt.teams.map((alt) => ({ ...alt, spieler: alt.spieler.map((v) => ({ ...v })) }));
   const stammVon = new Map(input.stamm.map((s) => [s.id, s] as const));
-  const planBuch = auslandsEinnahmen({ teams, stammVon, faktor: 1, topfAlt: input.welt.topf, modus: input.buchung ?? "alt" }).plan;
+  const planBuch = auslandsEinnahmen({ teams, stammVon, faktor: 1, topfAlt: input.welt.topf, modus: input.buchung ?? "alt", ligageld: input.welt.ligageld ? {} : null }).plan;
   const n = verpflichteGuteFreie({
     teams,
     stammVon,
