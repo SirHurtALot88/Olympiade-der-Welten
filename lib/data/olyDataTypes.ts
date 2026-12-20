@@ -4963,6 +4963,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GEHALTS_MARKT (20.12., lib/resolve/gehalts-markt.ts): Wechselliste der laufenden Saison. */
+  gehaltsMarkt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** WELT_BOERSE (20.12., lib/resolve/welt-boerse.ts): Wechselliste der laufenden Saison. */
   weltBoerse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCHATTEN_WERTUNG (20.12., lib/resolve/schatten-wertung.ts): Wechselliste der laufenden Saison. */
@@ -5041,6 +5043,11 @@ export type SeasonState = {
   /** KAEUFER_GEBOT (19.12., lib/resolve/kaeufer-gebot.ts): Wechselliste der laufenden Saison (Standard alt, wirkt nur mit verhandlungRegel neu). */
   kaeuferGebot?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KB1a (19.12., lib/ai/kaeufer-gebot.ts): die Gebote der KI-Teams des letzten Fenster-/Spieltagsabschlusses (nur mit Stempel kaeuferGebot neu). */
+  /**
+   * GEHALTSMARKT, Lernen am Markt (20.12., `lib/contracts/gehalts-markt-spielstand.ts`): Faktor der Gehaltsforderung je Vertragslosem (Spieler-ID), der von Fenster zu Fenster
+   * weich zur besten wirklichen Zahlungsbereitschaft der KI-Klubs sinkt. Nur gefüllt mit aktivem Stempel `gehaltsMarkt`; fehlt ein Spieler, startet er bei `1 + Startaufschlag`.
+   */
+  marktForderung?: { seasonId: string; fenster: number; stand: Record<string, number> } | null;
   kiGebote?: { seasonId: string; matchdayId: string | null; gebote: KiGebot[]; verloren: number; gelegenheitTeams?: string[] } | null;
   verhandlungRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFER_WECHSEL (19.12., lib/resolve/transfer-wechsel.ts): Wechselliste der laufenden Saison. */
