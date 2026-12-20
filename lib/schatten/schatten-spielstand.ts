@@ -21,6 +21,7 @@ import { NIVEAU_SPITZE } from "./schatten-parameter";
 import { auslandNiveauFuer } from "@/lib/resolve/ausland-niveau";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
+import { apronRegelFuer } from "@/lib/resolve/apron-regel";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
@@ -237,6 +238,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
     passung: baueSchattenPassung(gameState),
     geldKreislauf: geldKreislaufFuer(gameState),
     bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState),
+    apron: apronRegelFuer(gameState),
   });
   // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
   // Klub der Welt (Geld bleibt in der Welt). Nur mit Stempel `auslandsAngebote` und nur, wenn der Abschluss eben gerechnet hat.
