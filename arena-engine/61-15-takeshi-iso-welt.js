@@ -37,16 +37,17 @@
     gabelEnde:Object.freeze([58,41]),
     kanone:Object.freeze({pos:Object.freeze([76,48.8]),sc:0.9,reihe:40,x0:64,x1:88}),
   });
-  // DER LANGE KURS (Scheibe 4): hinter der Mauer Dornenhecke (cx 116, Umweg im Sueden), Leuchtpfad (136) und Gegenlauf-Band (156), das Ziel rueckt um 60 m nach Osten (Welt 190 x 100).
+  // DER LANGE KURS (Scheibe 4): hinter der Mauer Dornenhecke (cx 116, Umweg im Sueden), Leuchtpfad (136) und Gegenlauf-Band (156), dann Torwaechter (172), Raetseltor (192) und Schlammgrube (213, Scheibe 5), das Ziel liegt bei 236 (Welt 250 x 100).
   // Die Rechnung (63-11, TK_GEO) kennt dieselben Masse; Anzeige und Rechnung lesen beide diese Zahlen.
   const TKI_KURS_LANG=Object.freeze({
-    ...TKI_KURS_KURZ, name:"lang", breite:190,
-    ecken:Object.freeze([[-2,88],[58,88],[58,40],[96,40],[96,12],[196,12]]),
+    ...TKI_KURS_KURZ, name:"lang", breite:250,
+    ecken:Object.freeze([[-2,88],[58,88],[58,40],[96,40],[96,12],[256,12]]),
     lanen:Object.freeze([...TKI_KURS_KURZ.lanen,Object.freeze([[111,12],[110.6,19.5],[112.6,22.2],[119.4,22.2],[121.4,19.5],[121,12]])]),
     felder:Object.freeze({...TKI_KURS_KURZ.felder,
       dornen:Object.freeze({cx:116,cy:12,hx:8,hy:6.5,r:3}), leucht:Object.freeze({cx:136,cy:12,hx:7.5,hy:6.5,r:3}), band:Object.freeze({cx:156,cy:12,hx:8,hy:6.5,r:3}),
-      ziel:Object.freeze({cx:176,cy:12,hx:10,hy:7.2,r:3.5})}),
-    zielTor:Object.freeze({gx:167,gy:12}), zielLinie:172,
+      waechter:Object.freeze({cx:172,cy:12,hx:8,hy:6.5,r:3}), raetsel:Object.freeze({cx:192,cy:12,hx:8.5,hy:7.5,r:3}), grube:Object.freeze({cx:213,cy:12,hx:9.5,hy:6.5,r:3}),
+      ziel:Object.freeze({cx:236,cy:12,hx:10,hy:7.2,r:3.5})}),
+    zielTor:Object.freeze({gx:227,gy:12}), zielLinie:232,
     dornen:Object.freeze({cx:116,gy:12,modulL:4.6,module:3}), leucht:Object.freeze({cx:136,gy:12,abstand:1.9}), band:Object.freeze({x0:153,x1:159,gy:12})
   });
   // Der Behaelter, den alle Module als TKI_KURS lesen: seine Inhalte werden beim Umschalten ersetzt (eine Identitaet, damit Wächter und Sonden ihn nur einmal holen); Standard ist der kurze Kurs.
@@ -65,7 +66,7 @@
     mauer:["../sprites/arena/takeshi-iso/mauer.png",100,128], seil:["../sprites/arena/takeshi-iso/seil.png",6,122], podest:["../sprites/arena/takeshi-iso/podest.png",42,56],
     bogen:["../sprites/arena/takeshi-iso/bogen.png",92,128], startgatter:["../sprites/arena/takeshi-iso/startgatter.png",106,92], zielband:["../sprites/arena/takeshi-iso/zielband.png",85,152],
     wegweiser:["../sprites/arena/takeshi-iso/wegweiser.png",26,114], bank:["../sprites/arena/takeshi-iso/bank.png",37,56], pappe:["../sprites/arena/takeshi-iso/pappwand.png",67,141],
-    schlamm:["../sprites/arena/takeshi-iso/schlamm.png",95,60], dornen:["../sprites/arena/takeshi-iso/dornen.png",66,50], band:["../sprites/arena/takeshi-iso/band.png",88,70], platten:["../sprites/arena/takeshi-iso/platten.png",68,52],
+    schlamm:["../sprites/arena/takeshi-iso/schlamm.png",95,60], dornen:["../sprites/arena/takeshi-iso/dornen.png",66,50], waechter:["../sprites/arena/takeshi-iso/waechter.png",37,97], raetsel:["../sprites/arena/takeshi-iso/raetseltor.png",92,129], band:["../sprites/arena/takeshi-iso/band.png",88,70], platten:["../sprites/arena/takeshi-iso/platten.png",68,52],
     baum_1:["../sprites/arena/baum_1.png",18,60], baum_2:["../sprites/arena/baum_2.png",16,58], baum_3:["../sprites/arena/baum_3.png",15,57], baum_4:["../sprites/arena/baum_4.png",15,40],
     kirsch:["../sprites/arena/takeshi_kirschbaum.png",20,56], tribuene:["../sprites/arena/takeshi_tribuene.png",36,44], torii:["../sprites/arena/takeshi_torii.png",42,62],
     holz:["../sprites/arena/deko_holz.png",32,60], pub_s0:["../sprites/arena/tdm/publikum_sitz_a.png",32,38], pub_s1:["../sprites/arena/takeshi-iso/publikum_sitz_b.png",32,38],
@@ -247,7 +248,7 @@
     nah:[96,24.5,66,1.3], kontakt:[95.4,24.4,84,2.9]
   });
   // zusaetzliche Voreinstellungen des langen Kurses (ueberschreiben gleichnamige): Ziel liegt weiter hinten
-  const TKI_KAMERA_ORTE_LANG=Object.freeze({dornen:[116,13,48,0.8],leucht:[136,12.5,48,0.4],band:[156,12.5,48,0.8],ziel:[173,12,48,0.8]});
+  const TKI_KAMERA_ORTE_LANG=Object.freeze({dornen:[116,13,48,0.8],leucht:[136,12.5,48,0.4],band:[156,12.5,48,0.8],waechter:[173,12,48,0.8],raetsel:[192,12,48,0.8],grube:[213,12.5,44,0.8],ziel:[233,12,48,0.8]});
   function tkiKameraBei(t,plan){
     const s=plan.kamera; let i=0;
     while(i<s.length-2&&t>=s[i+1][0])i++;

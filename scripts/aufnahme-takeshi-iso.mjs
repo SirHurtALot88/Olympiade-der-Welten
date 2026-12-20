@@ -18,7 +18,7 @@ const PUBLIC = path.join(WURZEL, "public");
 const args = process.argv.slice(2);
 const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : d; };
 const GESTELLT = args.includes("--gestellt");
-const AUSGABE = path.resolve(flag("ausgabe", GESTELLT ? "/mnt/project-files/disziplin-bau/takeshi/s2" : flag("kurs", "kurz") === "lang" ? "/mnt/project-files/disziplin-bau/takeshi/s4" : "/mnt/project-files/disziplin-bau/takeshi/s3c"));
+const AUSGABE = path.resolve(flag("ausgabe", GESTELLT ? "/mnt/project-files/disziplin-bau/takeshi/s2" : flag("kurs", "kurz") === "lang" ? "/mnt/project-files/disziplin-bau/takeshi/s5-o05-o07" : "/mnt/project-files/disziplin-bau/takeshi/s3c"));
 const [VB, VH] = flag("viewport", "1920x1080").split("x").map(Number);
 const SKALA = Number(flag("skala", "1"));
 const SAAT = Number(flag("saat", "7"));
@@ -29,7 +29,7 @@ const EINZEL = flag("t", "") !== "";
 // --kamera=gx,gy,T,h = freie Kamera (Weltmitte in m, Pixel je Rautenbreite, Fokushoehe), sonst der Name einer Voreinstellung
 const kameraWert = (k) => (k && k.includes(",") ? (([gx, gy, T, h]) => ({ gx, gy, T, h }))(k.split(",").map(Number)) : k || undefined);
 const KURS = flag("kurs", "kurz");   // "lang" = Scheibe 4 (Dornenhecke, Leuchtpfad, Gegenlauf-Band)
-const LISTE = flag("liste", GESTELLT ? "s2" : KURS === "lang" ? "s4" : "s3c");
+const LISTE = flag("liste", GESTELLT ? "s2" : KURS === "lang" ? "s5" : "s3c");
 // Szenen aus der Rechnung: jede Zeit aus den Ereignissen (art, t) des Plans dieser Saat; fehlt ein Ereignis in der Saat, entfaellt die Szene (steht im Bericht)
 const rechnungsListe = (P) => {
   const ev = (art, n = 0) => P.ereignisse.filter((e) => e.art === art)[n];
@@ -70,7 +70,21 @@ const s4Liste = (P) => {
   out.push({ name: "07-ziel", t: P.tReiss + 0.4, kamera: "ziel" });
   return out;
 };
+// Scheibe 5: Torwaechter (Gunst, Hieb, Bluff), Raetseltor (falsche Kombination, Zufluestern), Schlammgrube (in der Spur) und die Politur an der Dornenhecke
+const s5Liste = (P) => {
+  const ev = (art, n = 0) => P.ereignisse.filter((e) => e.art === art)[n];
+  const out = [];
+  const mit = (name, e, dt, kamera) => { if (e) out.push({ name, t: Math.max(0, e.t + dt), kamera }); else out.push({ name, fehlt: true }); };
+  mit("01-waechter-hieb", ev("hieb"), 0.5, "waechter");
+  mit("02-waechter-bluff", ev("bluff"), 0.5, "waechter");
+  mit("03-raetseltor-falsch", ev("tor_falsch"), 0.4, "raetsel");
+  mit("04-raetseltor-zufluestern", ev("zufluestern"), 0.3, "raetsel");
+  mit("05-dornenhecke-luecke", ev("dornen_durch"), 1.4, "dornen");
+  if (P.ereignisse.some((e) => e.station === "O05" || e.art === "grube")) mit("06-grube", ev("grube"), 0, "grube");
+  return out;
+};
 const szenenListe = (P) => {
+  if (LISTE === "s5") return s5Liste(P);
   if (LISTE === "s3c") return rechnungsListe(P);
   if (LISTE === "s4") return s4Liste(P);
   const X = P.extra, ev = (id) => P.ereignisse.find((e) => e.id === id), k = X.kanone.schuesse;
@@ -182,7 +196,7 @@ try {
     r = await seite.evaluate((o) => window.__arena.tkIsoVorschau(o), { t: s.t, kamera: s.kamera, saat: SAAT, gestellt: GESTELLT, kurs: KURS });
     // Leinwand pur (ohne die HTML-Overlays des Seitenrahmens): der Zeichenpuffer selbst, scharf in der Anzeigegroesse mal Skala
     const url = await seite.evaluate(() => document.getElementById("cv").toDataURL("image/png"));
-    const datei = path.join(AUSGABE, (LISTE === "s3c" || LISTE === "s4" ? "saat" + SAAT + "-" : "") + s.name + ".png");
+    const datei = path.join(AUSGABE, (LISTE === "s3c" || LISTE === "s4" || LISTE === "s5" ? "saat" + SAAT + "-" : "") + s.name + ".png");
     writeFileSync(datei, Buffer.from(url.split(",")[1], "base64"));
     const box = await (await seite.$("#cv")).boundingBox();
     // gezeichnete Kuerzel-Rechtecke (Antwort `kuerzel`): keine zwei duerfen sich schneiden
@@ -192,7 +206,7 @@ try {
     bericht.push({ name: s.name, t: s.t, kamera: r.kamera, bereit: r.bereit, ereignis: r.ereignis, kuerzel: kz.length, kuerzelUeberlappungen, leinwand: r.leinwand, anzeige: box ? [Math.round(box.width), Math.round(box.height)] : null, datei });
     console.log(s.name, "t=" + s.t, "kamera=" + r.kamera.name + " T=" + r.kamera.T, "bereit=" + r.bereit, "ereignis=" + r.ereignis, "anzeige=" + (box ? Math.round(box.width) + "x" + Math.round(box.height) : "?"), "kuerzel=" + kz.length + " ueberlappend=" + kuerzelUeberlappungen);
   }
-  writeFileSync(path.join(AUSGABE, LISTE === "s3c" || LISTE === "s4" ? "bericht-saat" + SAAT + ".json" : "bericht.json"), JSON.stringify({ quelle: PLAN.quelle || "gestellt", zielzeiten: PLAN.zielzeiten, schleife: PLAN.schleife, kontakte: PLAN.kontakte.length, viewport: [VB, VH], skala: SKALA, saat: SAAT, szenen: bericht, seitenfehler: fehler }, null, 2));
+  writeFileSync(path.join(AUSGABE, LISTE === "s3c" || LISTE === "s4" || LISTE === "s5" ? "bericht-saat" + SAAT + ".json" : "bericht.json"), JSON.stringify({ quelle: PLAN.quelle || "gestellt", zielzeiten: PLAN.zielzeiten, schleife: PLAN.schleife, kontakte: PLAN.kontakte.length, viewport: [VB, VH], skala: SKALA, saat: SAAT, szenen: bericht, seitenfehler: fehler }, null, 2));
   console.log("Seitenfehler: " + (fehler.length ? fehler.join(" | ") : "keine"));
 } finally {
   if (browser) await browser.close();
