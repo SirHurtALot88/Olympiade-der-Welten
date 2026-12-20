@@ -109,6 +109,7 @@ import { stempleGeldKreislauf } from "@/lib/resolve/geld-kreislauf";
 import { stempleAbloeseBracket } from "@/lib/resolve/abloese-bracket";
 import { stempleSchattenWelt } from "@/lib/resolve/schatten-welt";
 import { stempleSchattenBremse } from "@/lib/resolve/schatten-bremse";
+import { stempleAuslandBuchung } from "@/lib/resolve/ausland-buchung";
 import { stempleAuslandNiveau } from "@/lib/resolve/ausland-niveau";
 import { stempleSchattenWertung } from "@/lib/resolve/schatten-wertung";
 import { stempleAuslandsAngebote } from "@/lib/resolve/auslands-angebote";
@@ -118,6 +119,7 @@ import { stempleKaeuferGebot } from "@/lib/resolve/kaeufer-gebot";
 import { stempleKaeuferVerfuegbarkeit } from "@/lib/resolve/kaeufer-verfuegbarkeit";
 import { stempleGehaltsModell } from "@/lib/resolve/gehalts-modell";
 import { stempleGehaltsMarkt } from "@/lib/resolve/gehalts-markt";
+import { stempleVertragsloseAngebot } from "@/lib/resolve/vertragslose-angebot";
 import { stempleGehaltskurve } from "@/lib/resolve/gehaltskurve";
 import { stempleForderungAufschlag } from "@/lib/resolve/forderung-aufschlag";
 import { stempleEntfaltungEinsatz } from "@/lib/resolve/entfaltung-einsatz";
@@ -1615,7 +1617,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
-  const baselineResult = ensurePlayerBaselines(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaStart(stempleAuslandsAngebote(stempleSchattenWertung(stempleAuslandNiveau(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleAufstiegPlayoff(stempleGeldKreislauf(stempleEntwicklungsplaetze(stempleEntfaltungEinsatz(stempleKiLoreMarkt(stempleWeltBoerse(gameStateWithoutBaseline))))))))))))))))))))))))))))))))))))))))))))))), {
+  const baselineResult = ensurePlayerBaselines(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaStart(stempleAuslandsAngebote(stempleSchattenWertung(stempleAuslandNiveau(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleAufstiegPlayoff(stempleGeldKreislauf(stempleEntwicklungsplaetze(stempleEntfaltungEinsatz(stempleKiLoreMarkt(stempleAuslandBuchung(stempleWeltBoerse(stempleVertragsloseAngebot(gameStateWithoutBaseline))))))))))))))))))))))))))))))))))))))))))))))))), {
     sourcePlayers: loadBaselineSourcePlayers(),
     createdAt: row.created_at,
   });

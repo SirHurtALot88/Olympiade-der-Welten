@@ -60988,6 +60988,11 @@
   function zfIsoPunkt(frac){ return zfIsoWelt().wp(frac,0); }
 
   // ---- Die Umrechnung Boden (Kacheln, Meter) -> Bild; Ansicht aus KERN_ANSICHTEN.raute ---------------------------------------
+  // 20.12. (PM-Sichtung): Massstab im Kontakt-Halt der Rundfahrt: die Stufe (mal Wunschzoom), aber nie so nah, dass der Abstand von Akteur und Ziel im Bild mehr als etwa 55 % der kurzen Bildkante fuellt (beide muessen im Bild bleiben) und nie so nah, dass ein zweiter Kontakt bis 4 m um den Halt ausserhalb laege (Hoehe des Bildes durch 10; bei 1080 Hoehe kein Deckel, im Messausschnitt der Spur 470 hoch etwa 47). Nur Bild.
+  function zfKontaktMass(halt){
+    const Tz=(ZF_ISO_STUFEN[zfIsoK.stufe]||48)*zfIsoK.zoomF, za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), d=Math.hypot(za[0]-zb[0],za[1]-zb[1]);
+    return Math.min(Tz,0.55*Math.min(W,H)/Math.max(0.5,d),H/10);   // H/10: ein zweiter Kontakt in der Naehe (bis 4 m um den Halt, zfKnFreiFuer) und die ganze Figur bleiben im Bild
+  }
   function zfIsoStufe(){ return zfIsoK.T!=null?zfIsoK.T:(ZF_ISO_STUFEN[zfIsoK.stufe]||48)*zfIsoK.zoomF; }   // 19.12.: weicher Zoom (zfIsoK.T gleitet zur Stufe mal Wunschzoom)
   function zfIsoBild(gx,gy,h){
     const a=KERN_ANSICHTEN.raute, f=zfIsoF||zfIsoRahmen(), T=f.T;
@@ -61156,9 +61161,10 @@
     const pa=zfIsoBild(a.gx,a.gy,a.h), pb=zfIsoBild(b.gx,b.gy,b.h);
     let dx=pb[0]-pa[0], dy=pb[1]-pa[1]; const l=Math.hypot(dx,dy);
     if(l>1e-6){ dx/=l; dy/=l; } else { dx=0; dy=0; }
+    // 20.12. (2. Runde): gilt auch im Einzel-Zeitfahren der Rundfahrt (Etappe 2): dort stehen die Laeufer seitlich versetzt zur Mittellinie (dd bis 6 Einheiten), in der Haarnadel faehrt der Fuss eine ganz andere Bahn als die Mittellinie (Figur schaute oben, lief aber nach rechts).
     // FELD-ETAPPE (reine Anzeige, 20.12., Sicht-Waechter Blick): die Figur schaut dorthin, wohin sie sich WIRKLICH bewegt (Start-Raster gleitet in die Spur, Ausscheren beim Abloesen, Spurwechsel), nicht nur der Mittellinie entlang.
     // Dazu merkt sich eine WeakMap je Laeufer den letzten Bezugspunkt des Fusses (ohne Kamera); ab 0,5 Einheiten Weg gilt die Richtung vom Bezugspunkt zum Fuss, bis zum ersten solchen Schritt die Wegrichtung. Nichts am Laeufer.
-    if(zfRfGridAn()&&platz<0&&u.fertig==null&&(u.startT||0)<=rennT&&w.gemalt){
+    if((zfRfGridAn()||zfRfAn())&&platz<0&&u.fertig==null&&(u.startT||0)<=rennT&&w.gemalt){
       const f=zfIsoFuss(u,-1), z=zfIsoZiel(f.gx,f.gy,f.h); let st=zfBlickBew.get(u);
       if(!st){ st={x:z[0],y:z[1],dx:0,dy:0,da:false}; zfBlickBew.set(u,st); }
       else { const ax=z[0]-st.x, ay=z[1]-st.y, al=Math.hypot(ax,ay); if(al>6){ st.x=z[0]; st.y=z[1]; st.da=false; } else if(al>=0.5){ st.dx=ax/al; st.dy=ay/al; st.da=true; st.x=z[0]; st.y=z[1]; } }   // ueber 6 Einheiten: Sprung (neue Etappe, Neustart), kein Schritt
@@ -61478,6 +61484,7 @@
         k.id=halt.b.id; k.cutSeit=rennT; k.cutBis=null; k.ansage="";
         k.x=zx; k.y=zy;      // harter Schnitt: Opfer sofort in der Bildmitte (bisher nur bei mehr als 3 Einheiten Abstand; bei Abfahrten und laengeren Strecken lag das Opfer sonst anfangs unten ausserhalb des Bildes)
         k.einstellung=titel; k.stufe=(halt.art==="raus"||halt.art==="abprall")&&zfAbsListe?"kontakt":"nah"; k.stufeSeit=rennT;
+        if(zfRfGridAn()||zfAbsListe)k.T=zfKontaktMass(halt);   // 20.12. (PM-Sichtung): harter Schnitt auch im Massstab. Bisher glitt er in etwa 0,3 s zur Stufe: im ersten Bild des Kontakts stand die Kamera noch weit weg (Tackle "nah" war eine Totale, Akteur und Ziel klein)
       }
       k.grund=eisSturz?halt.b.n+" rutscht "+zfAbsGeb().glattIn+" aus":halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":halt.art==="anschieben"?": schiebt an":halt.art==="hilfe"?": zieht hoch":": raus aus der Spur");
     }else if(fok){
@@ -61545,7 +61552,7 @@
       }else{ k.vx=0; k.vy=0; k.vId=null; }
     }else return;
     // 19.12. (Chris: "Zoom zu stark", Zoom sprang in Stufen): der Massstab gleitet zur Stufe mal Wunschzoom (Strg+Mausrad), etwa 0,3 s; vor dem Start steht er sofort
-    { const Tz=(ZF_ISO_STUFEN[k.stufe]||48)*k.zoomF; if(k.T==null||(total&&rennT<2.5))k.T=Tz; else k.T+=(Tz-k.T)*Math.min(1,dt*3); }
+    { const Tz=(halt&&!k.frei&&(zfRfGridAn()||zfAbsListe))?zfKontaktMass(halt):(ZF_ISO_STUFEN[k.stufe]||48)*k.zoomF; if(k.T==null||(total&&rennT<2.5))k.T=Tz; else k.T+=(Tz-k.T)*Math.min(1,dt*3); }
     const t=Math.min(1,dt*(total?1.5:folgt?ZF_KAM_FOLGE:4));
     if(k.x===0&&k.y===0){ k.x=zx; k.y=zy; }
     k.x+=(zx-k.x)*t; k.y+=(zy-k.y)*t;
@@ -94708,11 +94715,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const aktion=I.k==="aktion", step=I.h+4+(aktion?2*(TDM_TB.plakettePolster-2):0);
         if(!I.platziert&&I.fyB-I.h*0.85-(aktion?TDM_TB.plakettePolster:0)<TDM_TB.oben)I.dy=(I.fyB-I.h*0.85-(aktion?TDM_TB.plakettePolster:0))-TDM_TB.oben;   // beim ersten Setzen nie ueber den oberen Bildrand hinaus (dann nach unten)
         let dy=I.dy, kb=kasten(I,dy), ok=false;
+        const frei=(k)=>!hind.some(h=>schneidet(k,h))&&!belegt.some(b=>schneidet(k,b)&&!(aktion&&b.I.k==="status"));
         for(;dy<=TDM_TB.dyMax[I.k];dy+=step){
           kb=kasten(I,dy);
-          if(hind.some(h=>schneidet(kb,h))||belegt.some(b=>schneidet(kb,b)&&!(aktion&&b.I.k==="status")))continue;
+          if(aktion&&kb.y0<TDM_TB.oben)break;   // Plakette nie ueber den oberen Bildrand hinaus (20.12.: sonst zeigte ihr Stiel aus dem Bild)
+          if(!frei(kb))continue;
           ok=true; break;
         }
+        if(!ok&&aktion&&!I.platziert)for(dy=-step;dy>=-2*step;dy-=step){ kb=kasten(I,dy); if(frei(kb)){ ok=true; break; } }   // oben kein Platz mehr: unter den Kopf der Figur (kein Stiel noetig)
         if(!ok){ I.weg=true; I.grund="platz"; continue; }
         if(aktion)for(let i=belegt.length-1;i>=0;i--){ const b=belegt[i]; if(b.I.k==="status"&&schneidet(kb,b)){ b.I.weg=true; b.I.grund="verdraengt"; belegt.splice(i,1); } }   // eine neue Aktion verdraengt Status-Texte an ihrer Stelle
         I.dy=dy; I.platziert=true; I.fy=I.fyB-dy; belegt.push(kb);
@@ -94739,10 +94749,35 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     hind.push(tdmUhrZone());   // Uhr oben Mitte: keine Einblendung darunter (PM-Sichtung 20.12.)
     tdmTbLetzteHind=hind;
     tdmTbPlan(floats,geom,hind);
+    tdmTbPlakettenSammeln(floats);
   }
   // EINBLENDUNGEN LESBAR (20.12.): Aktionswoerter (Abgefangen!, Pappwand bricht!, Schubser! ...) stehen auf einer dunklen Plakette mit hellem Rand in der Farbe des Worts; sie bleiben bis kurz vor Schluss voll deckend
   // (vorher blendete schon das erste Leben aus und das rote Wort ging im Boden unter). Wurde der Text zeilenweise nach oben versetzt, haelt ein Stiel mit Punkt ihn an seiner Figur (Akteur bleibt erkennbar).
   const tdmTbRunde=(cx,x,y,w,h,r)=>{ cx.beginPath(); if(cx.roundRect)cx.roundRect(x,y,w,h,r); else cx.rect(x,y,w,h); };
+  // STIEL OHNE KREUZUNG (20.12.): die Plaketten des laufenden Bildes (Kasten je gezeigter Aktion); der Stiel einer hoeher gestapelten Plakette laeuft nicht mehr senkrecht durch die darunter liegenden,
+  // sondern seitlich an ihnen vorbei (aus der Flanke der eigenen Plakette heraus) und biegt erst unter der letzten zum Fusspunkt der Figur zurueck. Reine Anzeige.
+  const tdmTbPlaketten=[];
+  function tdmTbPlakettenSammeln(fl){
+    tdmTbPlaketten.length=0;
+    for(const f of fl){
+      const I=tdmTbInfo.get(f); if(!I||I.weg||I.k!=="aktion"||I.stat||f.ansage||!(f.life>0.15)||!Number.isFinite(I.fx)||!Number.isFinite(I.fy))continue;
+      const pv=TDM_TB.plakettePolster;
+      tdmTbPlaketten.push({I,x0:I.fx-I.hb,x1:I.fx+I.hb,y0:I.fy-I.h*0.85-pv+2,y1:I.fy-I.h*0.85-pv+2+I.h*1.1+2*pv-4});
+    }
+  }
+  function tdmTbStielWeg(I,ex0,ex1,ey0,ey1){
+    const fx=I.fx, yEnd=I.fyB+6, ra=2;
+    const hinder=tdmTbPlaketten.filter(b=>b.I!==I&&b.y1>ey1&&b.y0<yEnd);
+    const trifft=(x)=>hinder.filter(b=>x>b.x0-ra&&x<b.x1+ra);
+    if(!trifft(fx).length)return [[fx,ey1],[fx,yEnd]];
+    const suche=(rich)=>{ let x=fx, n=0; for(let t=trifft(x);t.length&&n<6;t=trifft(x),n++)x=rich<0?Math.min(...t.map(b=>b.x0))-5:Math.max(...t.map(b=>b.x1))+5; return x; };
+    const l=suche(-1), r=suche(1), rx=(fx-l<=r-fx)?l:r;
+    const ymid=(ey0+ey1)/2, tief=Math.max(...trifft(fx).map(q=>q.y1)), yb=tief+3, ende=Math.max(yEnd,tief+7);   // liegt die unterste Plakette schon am Fusspunkt, endet der Stiel (Punkt) knapp unter ihr
+    const weg=[];
+    if(rx<ex0+6)weg.push([ex0,ymid],[rx,ymid]); else if(rx>ex1-6)weg.push([ex1,ymid],[rx,ymid]); else weg.push([rx,ey1]);
+    weg.push([rx,yb],[fx,ende]);
+    return weg;
+  }
   function tdmTbZeichne(cx,f,I){
     const aktion=I.k==="aktion"&&!I.stat&&!f.ansage;
     const farbe=f.ansage?FOKUS_FARBE:f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):I.stat?"#cfe9cf":css("--ink");
@@ -94750,11 +94785,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif";
     if(aktion){
       const heller=f.crit?"#ff8a7a":farbe, pv=TDM_TB.plakettePolster, w=I.hb*2, x0=I.fx-I.hb, y0=I.fy-I.h*0.85-pv+2, hh=I.h*1.1+2*pv-4;
-      // Stiel zur Figur, wenn der Text nach oben versetzt wurde
+      // Stiel zur Figur, wenn der Text nach oben versetzt wurde; er kreuzt nie eine andere Plakette (Wegfuehrung `tdmTbStielWeg`)
       if(I.dy>I.h*0.6){
-        cx.strokeStyle="rgba(10,12,18,.9)"; cx.lineWidth=4; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(I.fx,I.fyB+6); cx.stroke();
-        cx.strokeStyle=heller; cx.lineWidth=1.5; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(I.fx,I.fyB+6); cx.stroke();
-        cx.fillStyle=heller; cx.beginPath(); cx.arc(I.fx,I.fyB+6,2.6,0,Math.PI*2); cx.fill();
+        const weg=tdmTbStielWeg(I,x0,x0+w,y0,y0+hh);
+        cx.lineJoin="round";
+        cx.strokeStyle="rgba(10,12,18,.9)"; cx.lineWidth=4; cx.beginPath(); weg.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])); cx.stroke();
+        cx.strokeStyle=heller; cx.lineWidth=1.5; cx.beginPath(); weg.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])); cx.stroke();
+        const pt=weg[weg.length-1]; cx.fillStyle=heller; cx.beginPath(); cx.arc(pt[0],pt[1],2.6,0,Math.PI*2); cx.fill();
       }
       tdmTbRunde(cx,x0,y0,w,hh,6); cx.fillStyle="rgba(10,12,18,.88)"; cx.fill();
       cx.lineWidth=1.5; cx.strokeStyle=heller; cx.stroke();
@@ -94771,7 +94808,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tdmTbFuehrer.length=0;   // jede Probe beginnt ohne Vorgeschichte
     const fl=liste.map(o=>Object.assign({life:1,y:o.fy},o));
     tdmTbPlan(fl,(f,I)=>({x:f.x,fy:f.fy,hb:f.txt.length*3.6+7}),hind||[]);
-    return fl.map(f=>{ const I=tdmTbInfo.get(f); return {txt:f.txt,k:I.k,p:I.p,weg:!!I.weg,anzeige:I.txt,x:I.fx,fy:I.weg?null:I.fy,hb:I.hb,h:I.h}; });
+    tdmTbPlakettenSammeln(fl);
+    return fl.map(f=>{ const I=tdmTbInfo.get(f), P=tdmTbPlaketten.find(b=>b.I===I);
+      return {txt:f.txt,k:I.k,p:I.p,weg:!!I.weg,anzeige:I.txt,x:I.fx,fy:I.weg?null:I.fy,hb:I.hb,h:I.h,plakette:P?[P.x0,P.x1,P.y0,P.y1]:null,stiel:P&&I.dy>I.h*0.6?tdmTbStielWeg(I,P.x0,P.x1,P.y0,P.y1):null}; });
   }
   // Nur fuer Aufnahmen (gleiche Szene vorher/nachher): stellt ein Gedraenge aus Schwebetexten um die sechs Figuren nahe der Mitte ein, so wie die Sichtung vom 18.12. es zeigte (Worte, Status, Zahlen); gibt die Anzahl zurueck.
   function tdmTextblasenSzene(){

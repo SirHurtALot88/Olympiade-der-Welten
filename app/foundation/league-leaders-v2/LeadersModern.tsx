@@ -210,7 +210,7 @@ export default function LeadersModern(props: LeadersModernProps) {
           {kontinente.length > 0 ? <WeltUmschalter kontinente={kontinente} wahl={weltWahl} setze={setzeWeltWahl} /> : null}
           <BcReiter aktiv={sicht === "spieler"} onClick={() => setSicht("spieler")} eyebrow="PP-Bestenliste" titel="Spieler" symbol={<BcIcon name="team" />} wert={topSp ? z1(topSp.pp) : "–"} wertNote={topSp?.spieler.name ?? ""} />
           <BcReiter aktiv={sicht === "teams"} onClick={() => setSicht("teams")} eyebrow="Punkte · PP" titel="Teams" symbol={<BcIcon name="team" />} wert={fuehrer ? fuehrer.punkte : "–"} wertNote={fuehrer ? `${fuehrer.team.kuerzel} führt${kachelLiga ? ` Liga ${kachelLiga}` : ""}` : ""} />
-          <BcReiter aktiv={sicht === "medaillen"} onClick={() => { setSicht("medaillen"); setZeit(0); }} eyebrow="Stand heute" titel="Medaillen" symbol={<BcIcon name="krone" />} wert={eigMed ? eigMed.gold + eigMed.silber + eigMed.bronze : "–"} wertNote={eigMed && eigenesTeam ? `${eigMed.gold} Gold für ${eigenesTeam.kuerzel}` : ""} />
+          <BcReiter aktiv={sicht === "medaillen"} onClick={() => { setSicht("medaillen"); setZeit(0); }} eyebrow="Stand heute" titel="Medaillen" symbol={<BcIcon name="krone" />} wert={eigMed ? eigMed.gold + eigMed.silber + eigMed.bronze : "–"} wertNote={eigMed && eigenesTeam ? <>{eigMed.gold} Gold für <span title={eigenesTeam.name}>{eigenesTeam.kuerzel}</span></> : ""} />
           {eigeneLiga ? (
             <div className="ld-liga-wahl" data-testid="leaders-liga-wahl">
               <BcSeg
@@ -352,7 +352,7 @@ export default function LeadersModern(props: LeadersModernProps) {
             const s = z.spieler;
             return (
               <div key={s.id} className={`ld-tz${s.teamId === ownTeamId ? " wir" : ""}`} data-testid="leaders-spieler-zeile" onClick={() => onOpenPlayer?.(s.id)}>
-                <span className="rg m t">{rg.get(s.id) ?? "–"}{aktiveLiga !== "alle" && rgA.get(s.id) != null ? <small>{rgA.get(s.id)}/{alleSpieler.length}</small> : null}</span>
+                <span className="rg m t">{rg.get(s.id) ?? "–"}{aktiveLiga !== "alle" && rgA.get(s.id) != null ? <small data-tip={`Rang über beide Ligen: ${rgA.get(s.id)} von ${alleSpieler.length} Spielern`}>{rgA.get(s.id)}/{alleSpieler.length}</small> : null}</span>
                 <span className="ld-sz"><Por s={s} /><b>{s.name}</b>{s.verletzt ? <span className="ld-marke" data-tip="Verletzt: nicht einsetzbar">verl.</span> : null}</span>
                 <Klasse klasse={s.klasse} achse={s.klasseAchse} />
                 <TeamZ team={teamVon.get(s.teamId)} kurz />
@@ -370,7 +370,7 @@ export default function LeadersModern(props: LeadersModernProps) {
           })}
           {liste.length === 0 ? <div className="ld-leer">Noch keine gewerteten Einsätze{zeit ? " an diesem Spieltag" : ""}.</div> : null}
         </div>
-        <div className="ld-kf"><span><b>{pool.length} Spieler</b> mit Einsatz{liste.length > 100 ? " · die ersten 100" : ""}</span><span className="ld-sp" /><span>PP-Skala C2: der Tagesbeste einer Disziplin liegt um 5 PP. PP sind öffentlich, kein Nebel.</span></div>
+        <div className="ld-kf"><span><b>{pool.length} Spieler</b> mit Einsatz{liste.length > 100 ? " · die ersten 100" : ""}{aktiveLiga !== "alle" ? ` · kleine Zahl daneben: Rang über beide Ligen von ${alleSpieler.length}` : ""}</span><span className="ld-sp" /><span>PP-Skala C2: der Tagesbeste einer Disziplin liegt um 5 PP. PP sind öffentlich, kein Nebel.</span></div>
       </section>
     );
   };
@@ -493,7 +493,7 @@ export default function LeadersModern(props: LeadersModernProps) {
           </div>
           {liste.map((z) => (
             <div key={z.team.teamId} className={`ld-tz${z.team.teamId === ownTeamId ? " wir" : ""}`} data-testid="leaders-team-zeile">
-              <span className="rg m t">{rg.get(z.team.teamId) ?? "–"}{aktiveLiga !== "alle" && rgA.get(z.team.teamId) != null ? <small>{rgA.get(z.team.teamId)}/{alleTeams.length}</small> : null}</span>
+              <span className="rg m t">{rg.get(z.team.teamId) ?? "–"}{aktiveLiga !== "alle" && rgA.get(z.team.teamId) != null ? <small data-tip={`Rang über beide Ligen: ${rgA.get(z.team.teamId)} von ${alleTeams.length} Teams`}>{rgA.get(z.team.teamId)}/{alleTeams.length}</small> : null}</span>
               <TeamZ team={z.team} />
               <span className="r z t"><b>{z.punkte}</b></span>
               <span className="m t ld-sun"><i className="plus drei">{z.s3}</i>-<i className="plus">{z.s - z.s3}</i>-<i className="leise">{z.u}</i>-<i className="minus">{z.n}</i></span>
@@ -606,7 +606,7 @@ export default function LeadersModern(props: LeadersModernProps) {
           </div>
           {liste.map((z) => (
             <div key={z.t.teamId} className={`ld-tz${z.t.teamId === ownTeamId ? " wir" : ""}`} data-testid="leaders-medaillen-zeile">
-              <span className="rg m t">{rg.get(z.t.teamId) ?? "–"}{aktiveLiga !== "alle" && rgA.get(z.t.teamId) != null ? <small>{rgA.get(z.t.teamId)}/{m.teams.length}</small> : null}</span>
+              <span className="rg m t">{rg.get(z.t.teamId) ?? "–"}{aktiveLiga !== "alle" && rgA.get(z.t.teamId) != null ? <small data-tip={`Rang über beide Ligen: ${rgA.get(z.t.teamId)} von ${m.teams.length} Teams`}>{rgA.get(z.t.teamId)}/{m.teams.length}</small> : null}</span>
               <TeamZ team={z.t} />
               <span className={`m mz t${z.z.gold ? " gold" : " null"}`}>{z.z.gold}</span>
               <span className={`m mz t${z.z.silber ? "" : " null"}`} style={z.z.silber ? { color: "var(--ld-silber)" } : undefined}>{z.z.silber}</span>

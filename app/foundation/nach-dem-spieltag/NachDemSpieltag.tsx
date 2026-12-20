@@ -236,7 +236,9 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
         <div className="nds-leer" data-testid="nds-leer">
           <BcIcon name="info" />
           <p>
-            {matchdaySummary.hasResult
+            {matchdaySummary.hasResult && matchdaySummary.completion === "partial"
+              ? "Dieser Spieltag läuft noch, nicht alle Disziplinen sind gewertet. Die Form-Meldungen erscheinen, sobald er abgeschlossen ist."
+              : matchdaySummary.hasResult
               ? "Für diesen Spieltag liegen keine Form-Meldungen vor. Das passiert bei älteren Spielständen oder wenn Form und Moral abgeschaltet sind."
               : "Dieser Spieltag ist noch nicht gewertet. Die Meldungen erscheinen, sobald das Ergebnis gebucht ist."}
           </p>

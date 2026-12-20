@@ -296,7 +296,7 @@ const archetypeSeeds: GmSeed[] = [
     archetype: "rivalry_hawk",
     title: "Rivalry Hawk GM",
     nameRoot: "Rivalry Hawk",
-    descriptionRoot: "Plant gegen Feindbilder, contestet Schwerpunktbereiche und priorisiert Statement-Siege.",
+    descriptionRoot: "Plant gegen Feindbilder, hält Schwerpunktbereiche gegen die Konkurrenz und priorisiert Statement-Siege.",
     pow: 7,
     spe: 5,
     men: 6,
@@ -312,7 +312,7 @@ const archetypeSeeds: GmSeed[] = [
     preferredTraits: ["Feisty", "FiredUp", "Fearless"],
     facilityPriorities: ["arena_ops", "performance_lab", "scouting_room"],
     marketDoctrine: "Kauft gezielt gegen Rivalen und direkte Ranking-Lücken.",
-    lineupDoctrine: "Contestet Rivalenfenster, auch wenn Value-Picks knapper wirken.",
+    lineupDoctrine: "Hält gegen Rivalen dagegen, auch wenn Spieler mit gutem Preis-Leistungs-Verhältnis knapper werden.",
     bias: {
       starPriority: 7,
       riskTolerance: 8,
@@ -370,6 +370,20 @@ type GmVariantTilt = {
   finances: number;
   boardConfidence: number;
   bias: Partial<Record<keyof TeamStrategyBias, number>>;
+};
+
+/** Deutsche Anzeige des Profil-Vorsatzes (Kennung bleibt englisch; gleiche Wörter wie `gmProfilLabel` in `anzeige-labels.ts`). */
+export const GM_PROFIL_DEUTSCH: Record<string, string> = {
+  Prime: "Klassisch",
+  Wild: "Wild",
+  Patient: "Geduldig",
+  Clinical: "Nüchtern",
+  Popular: "Beliebt",
+  Hardline: "Hart",
+  Agile: "Flink",
+  Builder: "Aufbauend",
+  Showcase: "Schaufenster",
+  Lean: "Schlank",
 };
 
 const variantTilt: readonly GmVariantTilt[] = [
@@ -543,7 +557,7 @@ function buildProfile(seed: GmSeed, variantIndex: number): TeamGeneralManagerPro
     gmId,
     name,
     title: variantIndex === 0 ? seed.title : `${tilt.label} ${seed.title}`,
-    description: `${seed.descriptionRoot} Profil: ${tilt.label}.`,
+    description: `${seed.descriptionRoot} Profil: ${GM_PROFIL_DEUTSCH[tilt.label] ?? tilt.label}.`,
     pow: clampAxis(seed.pow + tilt.pow),
     spe: clampAxis(seed.spe + tilt.spe),
     men: clampAxis(seed.men + tilt.men),
