@@ -20,6 +20,7 @@ import { kreditSaisonTilgungRaten } from "@/lib/finance/kredit-raten";
 import { buildTeamKontoauszug, type KontoauszugZeile, type TeamKontoauszug } from "@/lib/finance/kontoauszug";
 import { berechneVorstandBudgetStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { FinancesViewModel, TeamFinancesState } from "@/lib/foundation/finances/finances-types";
+import { vormerkAnzeigeFuer, type VormerkAnzeige } from "@/lib/market/vormerk-anzeige";
 
 export type VerlaufPunkt = {
   id: string;
@@ -76,6 +77,13 @@ export type FinanzSeiteModell = {
   erwartetJeSpieltag: number;
   /** Bereits je Spieltag gebuchtes Netto der Saison (Gehalt, Sponsor-Basis, Gebaeude). */
   jeSpieltagGebucht: number;
+  /**
+   * VORGEMERKTE TRANSFERS (19.12., Stempel `transferImmer`): dieselbe Rechenstelle wie Chronik, Kader und Kopfzeile (`vormerkAnzeigeFuer`).
+   * Reservierte Kaeufe und erwartete Erloese direkter Verkaeufe stehen in der Prognose; die Gehaelter nach den Vormerkungen daneben.
+   */
+  vormerk: VormerkAnzeige;
+  /** Jahresgehalt, wenn alle Vormerkungen gelaufen sind (Zugaenge dazu, Abgaenge weg); gleich `gehaltSaison` ohne Vormerkung. */
+  gehaltSaisonNachVormerk: number;
 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -163,7 +171,11 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   // KREDITRATEN JE SPIELTAG (22.11.): die GuV zaehlt nur den Zins, die Tilgung steht aber in der Kasse (gebucht) und kommt noch (offen).
   // Die ganze Saisontilgung zieht die Prognose deshalb zusaetzlich ab; ohne Raten-Saison ist es 0 und nichts aendert sich.
   const kreditTilgung = jeSpieltag && !saisonendeGebucht ? kreditSaisonTilgungRaten(gameState, teamId) : 0;
-  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - transferNetto - jeSpieltagGebucht - kreditTilgung);
+  // Vorgemerkte Kaeufe (reserviert) und Verkaeufe (Schaetzung): gebucht wird erst im Fenster, die Prognose rechnet sie schon ein.
+  const vormerk = vormerkAnzeigeFuer(gameState, teamId);
+  const vormerkKauf = saisonendeGebucht ? 0 : vormerk.reserviert;
+  const vormerkVerkauf = saisonendeGebucht ? 0 : vormerk.erloesErwartet;
+  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - transferNetto - jeSpieltagGebucht - kreditTilgung - vormerkKauf + vormerkVerkauf);
   const prognosePosten = saisonendeGebucht
     ? undefined
     : [
@@ -174,6 +186,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
           ? [{ key: "spieltag_gebucht", label: "Schon je Spieltag gebucht", betrag: r2(-jeSpieltagGebucht) }]
           : []),
         ...(Math.abs(kreditTilgung) > 0.004 ? [{ key: "kredittilgung", label: "Kredittilgung (Bilanz, nicht GuV)", betrag: r2(-kreditTilgung) }] : []),
+        ...(vormerkKauf > 0.004 ? [{ key: "vormerk_kauf", label: "Vorgemerkte Käufe (reserviert)", betrag: r2(-vormerkKauf) }] : []),
+        ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: "Vorgemerkte Verkäufe (Schätzung)", betrag: r2(vormerkVerkauf) }] : []),
       ];
   const prognoseEnde = saisonendeGebucht ? kasse : r2(kasse + erwartung);
   // Gespielte Spieltage nach heute tragen die heutige Kasse fort (flach), damit die Linie bis zum Ende sichtbar bleibt.
@@ -257,6 +271,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     jeSpieltag,
     erwartetJeSpieltag,
     jeSpieltagGebucht: r2(jeSpieltagGebucht),
+    vormerk,
+    gehaltSaisonNachVormerk: r2(gehaltSaison + vormerk.gehaltZugang - vormerk.gehaltAbgang),
   };
 }
 

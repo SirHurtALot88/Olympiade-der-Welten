@@ -260,11 +260,20 @@ function Uebersicht({ m, gew, setGew }: { m: FinanzSeiteModell; gew: number; set
   const jetzt = Math.min(m.verlauf.length - 2, Math.max(0, m.spieltag));
   return (
     <>
-      <div className="fin-rech is-gross" style={{ "--n": 5 } as CSSProperties}>
+      <div className="fin-rech is-gross" style={{ "--n": m.vormerk.reserviert > 0 ? 6 : 5 } as CSSProperties}>
         <div className="is-su">
           <small>Kasse jetzt</small>
           <strong className={`bc-t ${m.kasse < 0 ? "bc-delta bc-minus" : ""}`}>{C(m.kasse, 1)}</strong>
         </div>
+        {m.vormerk.reserviert > 0 ? (
+          <div
+            data-testid="fin-frei-vormerk"
+            data-bc-tip={`Kasse ${C(m.kasse)} minus ${C(m.vormerk.reserviert)} für vorgemerkte Käufe. Gebucht wird erst im Transferfenster, der Betrag zählt aber schon gegen das Budget.`}
+          >
+            <small>Frei nach Vormerkung</small>
+            <strong className="bc-t">{C(m.vormerk.frei ?? 0, 1)}</strong>
+          </div>
+        ) : null}
         <div data-bc-tip={`Alle Zuflüsse dieser Saison laut Kontoauszug: ${Cv(m.einnahmenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`}>
           <small>Einnahmen bisher</small>
           <strong className="bc-t"><Delta wert={m.einnahmenBisher} nk={1} suffix="C" schwelle={0.05} /></strong>
@@ -1219,6 +1228,18 @@ function KontextLage({ m }: { m: FinanzSeiteModell }) {
             </small>
           </span>
         </div>
+        {m.vormerk.gehaltZugang > 0 || m.vormerk.gehaltAbgang > 0 ? (
+          <div className="fin-rek" data-testid="fin-gehalt-vormerk" data-bc-tip="Gehälter, wenn alle Vormerkungen gelaufen sind: Zugänge dazu (geschätzt, die Forderung heute), Abgänge weg.">
+            <span>
+              <b>{C(m.gehaltSaisonNachVormerk)} nach den Vormerkungen</b>
+              <small>
+                {m.vormerk.gehaltZugang > 0 ? `+${zahl(m.vormerk.gehaltZugang)} Zugänge` : ""}
+                {m.vormerk.gehaltZugang > 0 && m.vormerk.gehaltAbgang > 0 ? " · " : ""}
+                {m.vormerk.gehaltAbgang > 0 ? `${MINUS}${zahl(m.vormerk.gehaltAbgang)} Abgänge` : ""}
+              </small>
+            </span>
+          </div>
+        ) : null}
       </div>
       <div className="fin-ab2">
         <div className="fin-gk">
@@ -1260,6 +1281,36 @@ function KontextLage({ m }: { m: FinanzSeiteModell }) {
           <strong className="bc-t">{C(m.prognoseEnde, 1)}</strong>
         </div>
       </div>
+      {m.vormerk.kaeufe.length + m.vormerk.verkaeufe.length > 0 ? (
+        <div className="fin-ab2" data-testid="fin-vormerk">
+          <div className="fin-gk">
+            <span>Vorgemerkt</span>
+            <em>{(m.vormerk.kaeufe[0]?.fensterText ?? m.vormerk.verkaeufe[0]?.fensterText ?? "im nächsten Fenster")}, gebucht erst dann</em>
+          </div>
+          {m.vormerk.kaeufe.map((k) => (
+            <div className="fin-rek" key={`k-${k.playerId}`} data-bc-tip={`Kauf vorgemerkt, wird ${k.fensterText} zum Preis von dann ausgeführt${k.vonKi ? " (vom KI-Manager vorgemerkt)" : ""}. Reserviert ist der Preis von heute.`}>
+              <span>
+                <b>Kauf: {k.name}</b>
+              </span>
+              <strong className="bc-t">{k.reserviert > 0 ? <Delta wert={-k.reserviert} suffix="C" schwelle={0.05} /> : "–"}</strong>
+            </div>
+          ))}
+          {m.vormerk.verkaeufe.map((v) => (
+            <div
+              className="fin-rek"
+              key={`v-${v.activePlayerId}`}
+              data-bc-tip={v.vermittler ? `Der Vermittler sucht ${v.fensterText} ein Team. Kein garantierter Verkauf, darum steht nur die Spanne und nichts in der Prognose.` : `Verkauf vorgemerkt, wird ${v.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist die Schätzung von heute, netto nach Restgehalt.`}
+            >
+              <span>
+                <b>{v.vermittler ? "Vermittler" : "Verkauf"}: {v.name}</b>
+              </span>
+              <strong className="bc-t">
+                {v.erloesSchaetzung != null ? <Delta wert={v.erloesSchaetzung} suffix="C" schwelle={0.05} /> : v.vermittler ? `${zahl(v.vermittler.preisMin)}–${zahl(v.vermittler.preisMax)}` : "–"}
+              </strong>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
