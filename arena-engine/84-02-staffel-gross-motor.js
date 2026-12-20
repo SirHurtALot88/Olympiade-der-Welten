@@ -90,10 +90,13 @@
   const sgWrapD=(a,b,L)=>{ let d=(a-b)%L; if(d>L/2)d-=L; else if(d<=-L/2)d+=L; return d; };
 
   // ---- KURS --------------------------------------------------------------------------------------------------
-  let sgKursCache=null;
-  function staffelGrossKurs(){
-    if(sgKursCache)return sgKursCache;
-    const WP=SG.wp, n=WP.length, DS=SG.ds;
+  let sgKursCache=null, sgKursGel=null;
+  // `gelaende` (20.12., Stempel staffelStrecke, 84-06): Rundkurs mit Profil je Rennsaat (leicht versetzte Wegpunkte, wechselnde Breite, Huegel, Belag). Ohne: der alte Kurs, unveraendert.
+  function staffelGrossKurs(saat,gelaende){
+    const gel=!!gelaende;
+    if(gel&&sgKursGel&&sgKursGel.saat===saat)return sgKursGel.kurs;
+    if(!gel&&sgKursCache)return sgKursCache;
+    const WP=gel?sgGelWegpunkte(saat,SG.wp):SG.wp, n=WP.length, DS=SG.ds;
     const P=(i)=>WP[((i%n)+n)%n], pts=[];
     for(let i=0;i<n;i++){
       const a=P(i-1),b=P(i),c=P(i+1),d=P(i+2);
@@ -136,10 +139,12 @@
     const kruemmungVoraus=(s,vor)=>{ let a=0,k=0; for(let m=0;m<=vor;m+=2){ a+=kruemmungBei(s+m); k++; } return a/k; };
     // Gasse: [linieS-gasseVor, linieS+gasseNach], Raender mit Rampe
     const g0=SG.linieS-SG.gasseVor, g1=SG.linieS+SG.gasseNach, gMitte=(g0+g1)/2, gHalb=(g1-g0)/2;
+    let profil=null;
     const breiteBei=(s)=>{
       const q=Math.abs(sgWrapD(s,gMitte,len));
-      return sgLerp(SG.breiteBasis,SG.breiteGasse,1-sgSm((q-gHalb)/SG.gasseRampe));
+      return sgLerp(SG.breiteBasis+(profil?profil.dBreite(s):0),SG.breiteGasse,1-sgSm((q-gHalb)/SG.gasseRampe));
     };
+    if(gel)profil=sgGelaendeBauen(len,saat,{von:g0,bis:g1},SG.breiteBasis);
     const imGasse=(s)=>Math.abs(sgWrapD(s,gMitte,len))<=gHalb;
     const richtungBei=(s)=>{
       const p=punktBei(s), dx=p.tx-p.ty, dy=(p.tx+p.ty)/2;    // Iso-Raute wie im Mockup: (x-y, (x+y)/2)
@@ -156,9 +161,11 @@
     // Wartepunkt in der Gasse (vor der Linie, an den Raendern; zwei Reihen je Seite, je vier Teams eine Spalte, 1,5 m Abstand: 16 Plaetze = 4 Spalten, 20 = 5 Spalten bis 7,5 m vor der Wechsellinie, die Gasse ist 17 m lang). `x` ist die Wechsellinie (unverpackt).
     const wartePlatz=(i,x)=>{ const seite=(i&1)?1:-1, reihe=(i>>1)&1, spalte=i>>2;
       return {s:x-1.5-spalte*1.5, d:seite*(SG.breiteGasse-SG.rand-0.2-reihe*1.2)}; };
-    sgKursCache={laenge:len, punktBei, richtungBei, breiteBei, kruemmungBei, kruemmungVoraus, kurvenLast, ortBei, imGasse, startPlatz, wartePlatz,
+    const kursNeu={laenge:len, punktBei, richtungBei, breiteBei, kruemmungBei, kruemmungVoraus, kurvenLast, ortBei, imGasse, startPlatz, wartePlatz,
       gasse:{von:g0, bis:g1, breite:SG.breiteGasse*2}, linieS:SG.linieS, runden:SG.runden, gesamtM:len*SG.runden, maxKruemmung:maxK, kurvenAnteilMittel:meanC,
-      wp:SG.wp, breiteBasis:SG.breiteBasis};
+      wp:WP, breiteBasis:SG.breiteBasis, gelaende:profil};
+    if(gel){ sgKursGel={saat,kurs:kursNeu}; return kursNeu; }
+    sgKursCache=kursNeu;
     return sgKursCache;
   }
 
@@ -194,13 +201,13 @@
   // Baut ein Rennen. `teamKader`: Liste von Team-Kadern (ArenaSpieler[]) in Startreihenfolge (Index = Team, = Startplatz, wenn
   // opt.startFolge fehlt). Der AUFRUFER hat place/persOf/Formkarten/bahnPodKader gesetzt (staffelGrossLauf tut das).
   function staffelGrossBauen(teamKader,saat,opt){
-    const o=opt||{}, kurs=staffelGrossKurs(), L=kurs.laenge;
+    const o=opt||{}, gelAn=o.gelaende!=null?!!o.gelaende:sgGelaendeAn(), kurs=staffelGrossKurs(gelAn?normalisiereSaat(saat):undefined,gelAn), L=kurs.laenge;
     const N=teamKader.length;
     if(N<SG.minTeams||N>SG.maxTeams)throw new Error("staffelGrossBauen: Teamzahl "+N+" ausserhalb "+SG.minTeams+" bis "+SG.maxTeams+".");
     bahnDisc="staffel";
     MOTOREN.staffel.bau(saat);
     const alle=LAEUFER;
-    const S={saat:normalisiereSaat(saat), t:0, acc:0, kurs, L, N, laeufer:alle, teams:[], ereignisse:[], zufall:sgZufall(saat),
+    const S={saat:normalisiereSaat(saat), t:0, acc:0, kurs, gel:kurs.gelaende||null, abgedraengt:0, nebenStrecke:0, aufpralle:0, stuerze:0, L, N, laeufer:alle, teams:[], ereignisse:[], zufall:sgZufall(saat),
       K:kontaktStufenVon({stufe:3}), fertig:false, sieger:null, siegerT:null, fuehrung:null, fuehrungSeit:-99, platzFolge:[], zielSchleppT:null,
       kontakte:0, stabStuerze:0, ueberrundungen:0, fuehrungswechsel:0, wechselN:0, lapDiff:null, wechselZeiten:[], sogEreignisT:new Map(),
       opt:o, maxT:o.maxT||SG.maxT, start:{}};
@@ -265,7 +272,42 @@
   }
 
   // ---- DER SCHRITT -------------------------------------------------------------------------------------------------
-  const sgGeschw=(vpx)=>sgKl(SG.vMitte*(1+SG.spreiz*(vpx/SG.vRef-1)),SG.vMin,SG.vMax);
+  let sgVF=1;   // Gelaende-Rundkurs (84-06): Grundgeschwindigkeit angehoben, damit die Steigungen die Renndauer nicht dehnen; 1 ohne Stempel
+  const sgGeschw=(vpx)=>sgKl(SG.vMitte*sgVF*(1+SG.spreiz*(vpx/SG.vRef-1)),SG.vMin,SG.vMax);
+  // Gelaende-Wirkung (84-06) auf Tempo und Puste an der Stelle sm: Steigung, Belag, neben der Strecke. Nur mit S.gel, kein rr().
+  function sgGelWirkung(S,u,sm){
+    const G=S.gel, g=u.sg, gr=G.steigung(sm), bel=G.belagBei(sm);
+    const wen=(u.WENDIGKEIT||0)/100, kraft=((u.STEHEN||0)+(u.WUCHT||0))/200;
+    let v=1, z=1;
+    if(gr>0){ v*=1-SGG.bergaufV*gr*(1.25-0.5*kraft); z*=1+SGG.bergaufZ*gr; }
+    else if(gr<0){ v*=1+SGG.bergabV*(-gr)*(0.7+0.6*wen); z*=1+SGG.bergabZ*gr; }
+    v*=1-(1-bel.v)*(1.15-0.5*wen); z*=bel.z;
+    if(g.neben){ v*=SGG.vOff+0.1*wen; z*=SGG.zehrOff; }
+    return {v,z};
+  }
+  // Wer ueber die gemalte Wegkante hinaus ist, ist "neben der Strecke" (Ereignis beim Verlassen und bei der Rueckkehr, nur mit S.gel).
+  function sgGelNeben(S,u,sm){
+    const g=u.sg, kante=S.kurs.breiteBei(sm)-0.25, aus=Math.abs(g.d)>kante;
+    if(aus&&!g.neben){ g.neben=true; g.nebenT0=S.t; S.nebenStrecke++; const v=g.stossVon;
+      sgEreignis(S,{art:"neben_strecke", team:u.seite, laeufer:u.n, id:u.id, von:v?v.id:null, vonName:v?v.n:null, vonTeam:v?v.team:null, dM:+Math.abs(g.d).toFixed(2), kanteM:+kante.toFixed(2)}); }
+    else if(!aus&&g.neben){ g.neben=false; sgEreignis(S,{art:"zurueck_auf_strecke", team:u.seite, laeufer:u.n, id:u.id, dauerS:+(S.t-(g.nebenT0||S.t)).toFixed(2)}); }
+  }
+  // FELSENWAND (84-06): an den Engstellen steht neben dem Weg eine Wand aus Felsen. Wer nach einem Ellbogen dagegen gestossen wird, prallt auf (nur mit S.gel):
+  // das Tempo bricht ein, er ist kurz benommen und stolpert mit Wahrscheinlichkeit aus Tempo und Wendigkeit sogar und faellt. Rechnung und Bild liegen an derselben Stelle (Wand = Innenkante der Felsen).
+  function sgGelAufprall(S,u,sm,lim){
+    const g=u.sg; if(!(g.stossBis>S.t)||g.aufprallStoss===g.stossBis)return;
+    if(Math.abs(g.d)<lim-0.02||S.gel.wand(sm)<0.99)return;
+    g.aufprallStoss=g.stossBis; g.stossBis=0;          // der Stoss ist hier zu Ende
+    const wen=(u.WENDIGKEIT||0)/100, vAuf=g.vAct;
+    const p=sgKl(SGG.sturzP0+SGG.sturzPV*Math.min(1,vAuf/8)-SGG.sturzPWen*wen,0.08,0.75);
+    const sturz=S.zufall()<p;
+    g.vAct*=SGG.prallV; g.benommenBis=S.t+SGG.benommenS; g.benommenT0=S.t;
+    if(sturz){ g.sturzBis=S.t+SGG.sturzS; g.sturzT0=S.t; S.stuerze++; }
+    S.aufpralle++;
+    const v=g.stossVon;
+    const ort=S.kurs.ortBei(g.sAbs,g.d);
+    sgEreignis(S,{art:"fels_aufprall", team:u.seite, laeufer:u.n, id:u.id, von:v?v.id:null, vonName:v?v.n:null, vonTeam:v?v.team:null, sturz, tempoMs:+vAuf.toFixed(2), s:+sm.toFixed(2), dM:+Math.abs(g.d).toFixed(2), wandM:+lim.toFixed(2), x:+ort.x.toFixed(2), y:+ort.y.toFixed(2)});
+  }
   function sgNeben(S,u,liste){
     // naechster Vordermann in derselben Spur, dazu freie Spuren und Windschatten (alle Positionen in Metern, Rechnung = Bild)
     const L=S.L, g=u.sg; let vorn=null, vornDl=99, hinten=null, reihe=0, sogVm=null, sogD=99;
@@ -306,7 +348,7 @@
 
   function sgTick(S){
     const dt=SG.dt, K=S.K, kurs=S.kurs, L=S.L, A_=BA();
-    S.t+=dt; rennT=S.t/SG.simS;
+    S.t+=dt; rennT=S.t/SG.simS; sgVF=S.gel?SGG.vFaktor:1;
     // Puste-Erholung der Nichtlaufenden (Wartende, Bank, Auslaufende): dieselbe Regel wie beim Laufen unter Plantempo (stepSpurt), je Zeit einer Referenzrunde
     for(const u of S.laeufer){
       const g=u.sg; if(g.st==="lauf"||g.st==="anlauf"||u.reserve>=u.reserveMax)continue;
@@ -351,7 +393,9 @@
       const sm=g.sAbs;
       const wendig=Math.max(0,1-(u.WENDIGKEIT||0)/100);
       const kurve=1-kurs.kurvenLast(sm)*KURVE_KOSTEN*wendig;
-      let vZiel=sgGeschw(vpx)*kurve;
+      let vZiel=sgGeschw(vpx)*kurve, gelZ=1;
+      if(S.gel){ const w=sgGelWirkung(S,u,sm); vZiel*=w.v; gelZ=w.z; }
+      if(S.gel){ if(g.sturzBis>S.t)vZiel=0; else if(g.benommenBis>S.t)vZiel*=SGG.benommenV; }
       // Verpasste Uebergabe: der Empfaenger steht hinter dem Gebenden, dieser bleibt stehen und wartet auf ihn
       if(team.anlauf&&team.naechster&&team.naechster.sg.st==="anlauf"&&team.naechster.sg.sAbs-g.sAbs<-0.9)vZiel=0;
       if(g.aufheben>0){ vZiel=0; g.aufheben-=dt; if(g.aufheben<=0){ g.aufheben=0; team.stab="hand"; sgEreignis(S,{art:"stab_aufgehoben", team:team.idx, laeufer:u.n, id:u.id}); } }
@@ -392,7 +436,13 @@
       const vSeit=SG.seitV+(u.WENDIGKEIT||0)*SG.seitVWendig;
       let dd=sgKl(dz-g.d,-vSeit*dt,vSeit*dt);
       if(dd!==0&&!sgFrei(S,u,lauf.filter(o=>o!==u),g.d+dd)){ if(Math.abs(dz-g.d)>0.05)dd=0; }
-      g.d=sgKl(g.d+dd,-(kurs.breiteBei(sm)-SG.rand),kurs.breiteBei(sm)-SG.rand);
+      // Gelaende (84-06): ein Seitenstoss nach einem Ellbogen traegt den Laeufer auch ueber die Kante (Gelaende bis SGG.offBreit daneben); waehrenddessen gibt es keine Rueckkehr
+      // Ohne Stoss bleibt jeder innerhalb der Kante (wird der Weg enger, schiebt sich das Feld zusammen); nur wer gestossen wurde, darf bis SGG.offBreit daneben, bis er zurueck ist.
+      const lim0=kurs.breiteBei(sm)-SG.rand, lim=lim0+(S.gel&&(g.stossBis>S.t||g.abAus)?S.gel.offBreit(sm):0);
+      if(S.gel&&g.stossBis>S.t)dd=g.stossV*dt;
+      g.d=sgKl(g.d+dd,-lim,lim);
+      if(S.gel)sgGelAufprall(S,u,sm,lim);
+      if(S.gel){ if(Math.abs(g.d)<=lim0&&!(g.stossBis>S.t))g.abAus=false; sgGelNeben(S,u,sm); }
       // Tempo: Traegheit
       let vz=Math.min(vZiel,vCap);
       if(vz>g.vAct)g.vAct=Math.min(vz,g.vAct+SG.beschl*dt); else g.vAct=Math.max(vz,g.vAct-SG.bremse*dt);
@@ -416,6 +466,7 @@
       if(u.stolper>0)zehr*=1.4;
       if(u.leer&&A_.leerSchonung)zehr*=A_.leerSchonung;
       zehr*=A_.rundePuste.zehrFaktor;
+      zehr*=gelZ;
       // Eine Runde = (k/12) eines alten Beins (s. Kopfkommentar); dtEq = Sim-Zeit des alten Beins fuer den gelaufenen Rundenanteil
       const anteil=ds/L, dtEq=(team.k/SG.runden)*anteil*((W-170)/6)/Math.max(40,vpx);
       u.reserve=Math.max(0,u.reserve-zehr*dtEq*10);
@@ -429,7 +480,7 @@
       if(blockiert&&nb.vorn&&u.tackleCd<=0&&g.blockT>0.8&&team.P<S.maxLauf*0.95){
         const o=nb.vorn, dist=Math.hypot(nb.vornDl,o.sg.d-g.d);
         if(dist<=SG.kontaktM&&o.sg.st==="lauf"){
-          const pr=kontaktProfilBahn(u,K), rate=(pr.kb/100)*0.012;
+          const pr=kontaktProfilBahn(u,K), rate=(pr.kb/100)*0.012*(S.gel?1+(SGG.engKontakt-1)*S.gel.eng(sm):1);
           if(S.zufall()<rate*dt){ sgKontakt(S,u,o,dist); }
         }
       }
@@ -528,7 +579,8 @@
     const rechnungM=Math.abs(sgWrapD(go.sAbs,gu.sAbs,S.L));
     kontaktHaengerJe=true;
     const z0=kontaktZaehlerVon(u);
-    kontaktBahnVersuch(u,o,{tackleCd:1.8,tackleKosten:0.26},S.K);
+    sgBannerAus=!!S.gel;
+    try{ kontaktBahnVersuch(u,o,{tackleCd:1.8,tackleKosten:0.26},S.K); } finally { sgBannerAus=false; }
     // Haenger des Reglers laeuft in Sim-Uhr-Einheiten (rennT); auf die kurze Kontaktzeit umrechnen
     for(const x of [u,o]){ const b=kontaktHaengerMap.get(x); if(b!=null&&b>rennT)kontaktHaengerMap.set(x,rennT+(b-rennT)*SG.kontaktS/SG.simS); }
     const z1=kontaktZaehlerVon(u);
@@ -539,8 +591,15 @@
     if(o.getackelt>vorTr)art="ellbogen";
     else if(verhakt)art="verhaken";
     else if(z1.foul>(z0.foul||0))art="foul";
+    // ABDRAENGEN (84-06, nur mit Gelaende-Stempel): ein echter Ellbogen (Kontakt-Regler, hoechstens kontaktM) stoesst das Ziel seitlich weg vom Akteur, hin zum naeheren Rand und ueber ihn hinaus, wenn dort kein Platz ist
+    let stossM=null;
+    if(S.gel&&art==="ellbogen"){
+      const dir=go.d>gu.d?1:(go.d<gu.d?-1:(go.d>=0?1:-1));
+      stossM=+(SGG.stossMin+(SGG.stossMax-SGG.stossMin)*sgKl(0.5+((u.WUCHT||50)-(o.ROBUST||50))/120,0,1)).toFixed(2);
+      go.abAus=true; go.stossV=dir*stossM/SGG.stossS; go.stossBis=S.t+SGG.stossS; go.stossVon={id:u.id,n:u.n,team:u.seite}; S.abgedraengt++;
+    }
     sgEreignis(S,{art, team:u.seite, laeufer:u.n, id:u.id, akteur:u.id, ziel:o.id, zielName:o.n, zielTeam:o.seite, rechnungM:+rechnungM.toFixed(2), bodenM:+dist.toFixed(2),
-      folge:art==="ellbogen"?"stolpern":(art==="verhaken"?"gebremst":null)});
+      folge:art==="ellbogen"?(stossM!=null?"abgedraengt":"stolpern"):(art==="verhaken"?"gebremst":null), ...(stossM!=null?{abgedraengt:true, stossM}:{})});
   }
 
   function sgFortschritt(S){
@@ -652,8 +711,9 @@
     const zaehle=(art)=>S.ereignisse.filter(e=>e.art===art).length;
     const statistik={wechsel:S.wechselN, stabStuerze:S.stabStuerze, ueberrundungen:S.ueberrundungen, fuehrungswechsel:S.fuehrungswechsel, kontakte:S.kontakte,
       ellbogen:zaehle("ellbogen"), verhaken:zaehle("verhaken"), windschatten:zaehle("windschatten"),
+      ...(S.gel?{abgedraengt:S.abgedraengt, nebenStrecke:S.nebenStrecke, aufpralle:S.aufpralle, stuerze:S.stuerze, zurueck:zaehle("zurueck_auf_strecke")}:{}),
       maxKontaktM:Math.max(0,...S.ereignisse.filter(e=>e.bodenM!=null&&["ellbogen","verhaken","abprall","foul"].includes(e.art)).map(e=>e.bodenM))};
-    return {disziplin:"staffel", format:"gross", saat:S.saat, runden:SG.runden, rundenLaengeM:+S.L.toFixed(2), dauerSieger:S.dauerSieger??null, dauerGesamt:S.dauerGesamt,
+    return {disziplin:"staffel", format:"gross", ...(S.gel?{strecke:"gelaende"}:{}), saat:S.saat, runden:SG.runden, rundenLaengeM:+S.L.toFixed(2), dauerSieger:S.dauerSieger??null, dauerGesamt:S.dauerGesamt,
       teams, laeufer, ereignisse:S.ereignisse.slice(), statistik};
   }
 
@@ -719,7 +779,9 @@
     try{
       if(typeof window==="undefined")return;
       const haken=Object.freeze({kurs:staffelGrossKurs, bauen:staffelGrossBauen, schritt:staffelGrossSchritt, stand:staffelGrossStand, lauf:staffelGrossLauf,
-        punkte:staffelGrossPunkte, bilanz:staffelGrossBilanz, ergebnis:staffelGrossErgebnis, konstanten:SG});
+        punkte:staffelGrossPunkte, bilanz:staffelGrossBilanz, ergebnis:staffelGrossErgebnis, konstanten:SG,
+        // Gelaende-Rundkurs (84-06): Messhebel (true|false|null, null = Stempel des Umschlags) und Konstanten
+        gelaende:(an)=>{ const v=sgGelHebel; sgGelHebel=an==null?null:!!an; return v; }, gelaendeKonstanten:()=>SGG});
       const anhaengen=(v)=>{ if(v&&typeof v==="object"&&!Object.prototype.hasOwnProperty.call(v,"staffelGross"))Object.defineProperty(v,"staffelGross",{value:haken,enumerable:false,writable:true,configurable:true}); };
       if(window.__arena){ anhaengen(window.__arena); return; }
       let wert;

@@ -261,10 +261,10 @@ export default function AusruestungModern({
             {saisonNr != null ? `Saison ${saisonNr} · ` : ""}{spieltagKurz(tagStand)}
           </>
         }
-        titel="Ausrüstung"
+        titel={teamEintrag.name}
         untertitel={
           <>
-            {teamEintrag.name} ·{" "}
+            Ausrüstung ·{" "}
             <b className="bc-t">
               {sicht.regel2 ? "Ruhm-Regel 2" : "Regel von heute"}
             </b>
