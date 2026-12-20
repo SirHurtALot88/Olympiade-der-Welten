@@ -53,15 +53,15 @@ export function formatTransfermarktCurrency(value: number | null) {
   }
 
   // Beträge liegen in Mio-Einheit vor. Konsistent zur app-weiten
-  // formatNlMoney-Darstellung ("506,4 Mio") — einheitlich "Mio" mit de-DE-Komma und
+  // formatNlMoney-Darstellung ("506,4 C") — einheitlich Einheit C (Chris, 18.11.) mit de-DE-Komma und
   // einer Nachkommastelle, auch für kleine Beträge, damit derselbe Marktwert nicht
-  // auf einer Seite "506,4 Mio" und im Markt anders heißt.
-  // Clamp a magnitude that rounds to zero so we never render "-0,0 Mio".
+  // auf einer Seite "506,4 C" und im Markt in "Mio" steht.
+  // Clamp a magnitude that rounds to zero so we never render "-0,0 C".
   const normalized = Math.round(value * 10) === 0 ? 0 : value;
   return `${new Intl.NumberFormat("de-DE", {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
-  }).format(normalized)} Mio`;
+  }).format(normalized)} C`;
 }
 
 export function formatTransfermarktRatio(value: number | null) {

@@ -475,8 +475,8 @@ export function buildLeagueSeasonAwards(gameState: GameState, ledgerInput?: Seas
     (treffer) => {
       const eintrag = punkteFuerKaeufer.get(treffer.kandidat.playerId);
       return {
-        displayValue: `${formatZahl(treffer.wert, 2)} PPs/Mio`,
-        kontext: eintrag?.fee != null ? `${formatZahl(eintrag.fee, 1)} Mio Ablöse` : null,
+        displayValue: `${formatZahl(treffer.wert, 2)} PPs/C`,
+        kontext: eintrag?.fee != null ? `${formatZahl(eintrag.fee, 1)} C Ablöse` : null,
       };
     },
   );
