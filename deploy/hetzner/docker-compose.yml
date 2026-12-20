@@ -444,6 +444,8 @@ services:
       OLY_SCHATTEN_BREMSE: ${OLY_SCHATTEN_BREMSE:-}
       # entfaltung-einsatz (lib/resolve/entfaltung-einsatz.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ENTFALTUNG_EINSATZ: ${OLY_ENTFALTUNG_EINSATZ:-}
+      # schatten-wertung (lib/resolve/schatten-wertung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_SCHATTEN_WERTUNG: ${OLY_SCHATTEN_WERTUNG:-}
       # entwicklungsplaetze (lib/resolve/entwicklungsplaetze.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ENTWICKLUNGSPLAETZE: ${OLY_ENTWICKLUNGSPLAETZE:-}
       # vereinslos-abloese (lib/resolve/vereinslos-abloese.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
