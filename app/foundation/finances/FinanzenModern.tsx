@@ -1310,8 +1310,8 @@ function KontextLage({ m }: { m: FinanzSeiteModell }) {
         )}
         <div className="fin-rek">
           <span>
-            <b>Saldo</b>
-            <small>Kasse danach {C(ende.kasse, 1)}</small>
+            <b>Saldo, Rest der Saison</b>
+            <small>Kasse danach {C(ende.kasse, 1)} · ohne den schon je Spieltag gebuchten Teil der GuV</small>
           </span>
           <strong className="bc-t"><Delta wert={ende.bewegung} suffix="C" schwelle={0.05} /></strong>
         </div>

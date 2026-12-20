@@ -168,7 +168,7 @@ export function ArenaBlock({ a, sel, onWaehle, beliebtheit, onOpenFinances }: { 
                 </small>
               </div>
               <div>
-                <div className="geb-bz__bal" title={`Obergrenze ${ganz(OBERGRENZE[b])}`}>
+                <div className="geb-bz__bal" title={`Ausbaustand: ${ganz(stand.plaetze[b])} Plätze gebaut, höchstens ${ganz(OBERGRENZE[b])}. Der Balken zeigt den Ausbau, nicht die Auslastung.`}>
                   <b style={{ width: `${(stand.plaetze[b] / OBERGRENZE[b]) * 100}%` }} />
                   <em style={{ left: `${(stand.plaetze[b] / OBERGRENZE[b]) * 100}%`, width: `${((a.plan[b] * SCHRITT_GROESSE[b]) / OBERGRENZE[b]) * 100}%` }} />
                   <span className="bc-t">
@@ -176,7 +176,7 @@ export function ArenaBlock({ a, sel, onWaehle, beliebtheit, onOpenFinances }: { 
                   </span>
                 </div>
                 <small className="bc-t">
-                  {stand.plaetze[b] > 0 ? `Auslastung ${Math.round((a.auslastung[b] ?? 0) * 100)} % · ` : ""}
+                  {stand.plaetze[b] > 0 ? `Heimspiel zu ${Math.round((a.auslastung[b] ?? 0) * 100)} % gefüllt · ` : ""}
                   {gebaut} von {alle} Schritten gebaut
                 </small>
               </div>

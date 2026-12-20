@@ -327,7 +327,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                     <small>{scoutPipeline.draftSuspended ? "ohne Limit (Draft)" : "belegt"}</small>
                   </div>
                   <div className="ka">
-                    <small>Tempo</small>
+                    <small>Basis-Tempo</small>
                     <strong className="bc-t">+{scoutPipeline.tickGain}</strong>
                     <small>% je Spieltag</small>
                   </div>
@@ -341,22 +341,23 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                 </div>
                 <div className="scm-ab">
                   <b>Tempo je Spieltag</b>
+                  <span>Fokus-Ziel fest, die anderen vom Basis-Tempo</span>
                 </div>
                 <div className="scm-tp">
                   <span>
-                    Fokus-Ziel<small>ein Spieler, den du auswählst (Platz 1)</small>
+                    Fokus-Ziel<small>ein Spieler, den du auswählst (Platz 1) · fest</small>
                   </span>
                   <b className="bc-t plus">+{scoutPipeline.focusTickGain} %</b>
                 </div>
                 <div className="scm-tp">
                   <span>
-                    Gemerkte Spieler<small>die obersten nicht fertigen Einträge</small>
+                    Wunschliste<small>die obersten nicht fertigen Einträge · Basis +{scoutPipeline.wishlistTickGain - scoutPipeline.tickGain}</small>
                   </span>
                   <b className="bc-t">+{scoutPipeline.wishlistTickGain} %</b>
                 </div>
                 <div className="scm-tp">
                   <span>
-                    Passiv<small>das Büro wählt selbst</small>
+                    Passiv<small>das Büro wählt selbst · Basis −{scoutPipeline.tickGain - scoutPipeline.passiveTickGain}</small>
                   </span>
                   <b className="bc-t">+{scoutPipeline.passiveTickGain} %</b>
                 </div>
@@ -401,10 +402,10 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Wunschliste (Tabelle) */
   const liste = (
-    <section className="scm-pan scm-pan-mitte" data-testid="scouting-wunschliste" aria-label="Gemerkte Spieler">
+    <section className="scm-pan scm-pan-mitte" data-testid="scouting-wunschliste" aria-label="Wunschliste">
       <div className="scm-pk">
-        <h2>Gemerkte Spieler</h2>
-        <small>Reihenfolge = Priorität</small>
+        <h2>Wunschliste</h2>
+        <small title="Die Wunschliste ist die Scouting-Liste. Die Merkliste (Stern) ist ein eigenes Lesezeichen je Manager.">Reihenfolge = Priorität</small>
         <span className="sp" />
         <span className="zz">{kaufbereit} kaufbereit</span>
         <button type="button" className="scm-lk" onClick={onOpenMarket}>

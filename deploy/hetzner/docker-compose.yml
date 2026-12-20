@@ -456,6 +456,8 @@ services:
       OLY_SCHATTEN_WERTUNG: ${OLY_SCHATTEN_WERTUNG:-}
       # entwicklungsplaetze (lib/resolve/entwicklungsplaetze.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ENTWICKLUNGSPLAETZE: ${OLY_ENTWICKLUNGSPLAETZE:-}
+      # vereinslos-abloese (lib/resolve/vereinslos-abloese.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VEREINSLOS_ABLOESE: ${OLY_VEREINSLOS_ABLOESE:-}
       # tdm-rollen-aufstellung (lib/resolve/tdm-rollen-aufstellung.ts, T2): Staffel Nahkampf - Fernkampf - Heiler im TDM-Respawn, nur zusammen mit OLY_KAMPF_LEICHT=neu. Standard "alt" bis zur Sichtung der Bilder; "neu" = ab dem naechsten Saisonwechsel, Notbremse "aus-sofort".
       OLY_TDM_ROLLEN: ${OLY_TDM_ROLLEN:-alt}
       # not-reserve (lib/resolve/not-reserve.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

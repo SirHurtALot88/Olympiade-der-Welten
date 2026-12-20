@@ -5,7 +5,8 @@
  * und gelistete Spieler fremder Teams (Transferliste, TL1). Die Ablöseforderung ist, was die Seite wirklich verlangt:
  * - Gelistet: der Richtpreis aus dem Ablöse-Modell (`transferliste.richtpreis`, Marktwert und Faktoren im Hover); Orientierung, gekauft wird
  *   über die Liste noch nichts.
- * - Vereinslos: der heutige Kaufpreis, also der Marktwert (Gezeigt = gebucht; `transfermarkt-buy-service` bucht `marketValue`).
+ * - Vereinslos: der Kaufpreis des Kaufwegs (Gezeigt = gebucht; `item.kaufpreis` aus `vereinslosKaufpreis`): mit Stempel `vereinslosAbloese` neu 0
+ *   (ablösefrei, nur Handgeld), sonst der Marktwert. Im Draft kostet der Pick weiter den Marktwert.
  * Dazu kommt, wo der Stempel `handgeldRegel` gilt, das einmalige Handgeld (`handgeldRichtwert` aus dem Feed, gleiche Rechenstelle wie der Kaufweg);
  * `gesamt` = Ablöse + Handgeld ist das, was bei der Unterschrift aus der Kasse geht. Gerechnet wird hier nichts Neues.
  */
@@ -30,6 +31,12 @@ export function teamAnzeige(item: Pick<TransfermarktFreeAgentItem, "transferlist
   return { art: "vereinslos", text: "vereinslos", hover: "Vereinslos: kein Team, kein Vertrag. Jedes Team kann den Spieler verpflichten." };
 }
 
+/** Die Ablöse, die der Kaufweg für diese Zeile bucht (ohne Handgeld): Gelistete der Marktwert wie bisher, Vereinslose `kaufpreis` (0 oder Marktwert). */
+export function abloeseFuerKauf(item: Pick<TransfermarktFreeAgentItem, "marketValue" | "transferliste" | "kaufpreis">): number | null {
+  if (item.transferliste) return item.marketValue;
+  return item.kaufpreis !== undefined ? item.kaufpreis : item.marketValue;
+}
+
 export type ForderungAnzeige = {
   /** Betrag in C; `null` = ablösefrei (Vertrag läuft aus). */
   betrag: number | null;
@@ -44,7 +51,7 @@ export type ForderungAnzeige = {
   hover: string;
 };
 
-export function forderungAnzeige(item: Pick<TransfermarktFreeAgentItem, "marketValue" | "transferliste" | "handgeldRichtwert">): ForderungAnzeige {
+export function forderungAnzeige(item: Pick<TransfermarktFreeAgentItem, "marketValue" | "transferliste" | "handgeldRichtwert" | "kaufpreis">): ForderungAnzeige {
   const t = item.transferliste;
   const mw = item.marketValue;
   const handgeld = item.handgeldRichtwert?.betrag ?? 0;
@@ -63,12 +70,23 @@ export function forderungAnzeige(item: Pick<TransfermarktFreeAgentItem, "marketV
       hover: `Ablöseforderung von ${t.teamName}: Richtpreis ${de(t.richtpreis, 1)} C, Marktwert ${mw != null ? de(mw, 1) : de(t.marktwert, 1)} C. ${t.hover}${handgeldSatz}`,
     };
   }
+  const abloese = abloeseFuerKauf(item);
+  if (abloese === 0) {
+    return {
+      betrag: 0,
+      text: "ablösefrei",
+      sortWert: 0,
+      handgeld,
+      gesamt: mitHandgeld(0),
+      hover: `Vereinslos: ohne Verein gibt es keine Ablöse, der Spieler kostet nur sein Handgeld${mw != null ? ` (Marktwert ${de(mw, 1)} C, nur Richtwert)` : ""}.${handgeldSatz}`,
+    };
+  }
   return {
-    betrag: mw,
-    text: de(mw ?? 0, 1),
-    sortWert: mw,
+    betrag: abloese,
+    text: de(abloese ?? 0, 1),
+    sortWert: abloese,
     handgeld,
-    gesamt: mitHandgeld(mw),
+    gesamt: mitHandgeld(abloese),
     hover: `Vereinslos: die Ablöseforderung ist der Marktwert${mw != null ? ` (${de(mw, 1)} C)` : ""}, das ist heute auch der Kaufpreis.${handgeldSatz}`,
   };
 }

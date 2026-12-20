@@ -134,6 +134,7 @@ import { handgeldRegelFuer } from "@/lib/resolve/handgeld-regel";
 import { laufzeitTendenzFuer } from "@/lib/resolve/laufzeit-tendenz";
 import { marktPreisGleichFuer } from "@/lib/resolve/markt-preis-gleich";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
+import { vereinslosAbloeseFuer } from "@/lib/resolve/vereinslos-abloese";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { apronRegelFuer } from "@/lib/resolve/apron-regel";
 import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
@@ -309,6 +310,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("laufzeitTendenz", "laufzeitTendenz", laufzeitTendenzFuer(gs, md)),
     z("marktPreisGleich", "marktPreisGleich", marktPreisGleichFuer(gs, md)),
     z("geldKreislauf", "geldKreislauf", geldKreislaufFuer(gs, md)),
+    z("vereinslosAbloese", "vereinslosAbloese", vereinslosAbloeseFuer(gs, md)),
     z("abloeseBracket", "abloeseBracket", abloeseBracketFuer(gs, md)),
     z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
     z("apronRegel", "apronRegel", apronRegelFuer(gs, md)),
