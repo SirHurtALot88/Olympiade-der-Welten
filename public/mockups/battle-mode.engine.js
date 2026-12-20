@@ -94620,10 +94620,35 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const m of gesichtsMarken)hind.push({x0:m.x-m.r-2,x1:m.x+m.r+2,y0:m.y-m.r-2,y1:m.y+m.r+2});
     tdmTbLetzteHind=hind;
     tdmTbPlan(floats,geom,hind);
+    tdmTbPlakettenSammeln(floats);
   }
   // EINBLENDUNGEN LESBAR (20.12.): Aktionswoerter (Abgefangen!, Pappwand bricht!, Schubser! ...) stehen auf einer dunklen Plakette mit hellem Rand in der Farbe des Worts; sie bleiben bis kurz vor Schluss voll deckend
   // (vorher blendete schon das erste Leben aus und das rote Wort ging im Boden unter). Wurde der Text zeilenweise nach oben versetzt, haelt ein Stiel mit Punkt ihn an seiner Figur (Akteur bleibt erkennbar).
   const tdmTbRunde=(cx,x,y,w,h,r)=>{ cx.beginPath(); if(cx.roundRect)cx.roundRect(x,y,w,h,r); else cx.rect(x,y,w,h); };
+  // STIEL OHNE KREUZUNG (20.12.): die Plaketten des laufenden Bildes (Kasten je gezeigter Aktion); der Stiel einer hoeher gestapelten Plakette laeuft nicht mehr senkrecht durch die darunter liegenden,
+  // sondern seitlich an ihnen vorbei (aus der Flanke der eigenen Plakette heraus) und biegt erst unter der letzten zum Fusspunkt der Figur zurueck. Reine Anzeige.
+  const tdmTbPlaketten=[];
+  function tdmTbPlakettenSammeln(fl){
+    tdmTbPlaketten.length=0;
+    for(const f of fl){
+      const I=tdmTbInfo.get(f); if(!I||I.weg||I.k!=="aktion"||I.stat||f.ansage||!(f.life>0.15)||!Number.isFinite(I.fx)||!Number.isFinite(I.fy))continue;
+      const pv=TDM_TB.plakettePolster;
+      tdmTbPlaketten.push({I,x0:I.fx-I.hb,x1:I.fx+I.hb,y0:I.fy-I.h*0.85-pv+2,y1:I.fy-I.h*0.85-pv+2+I.h*1.1+2*pv-4});
+    }
+  }
+  function tdmTbStielWeg(I,ex0,ex1,ey0,ey1){
+    const fx=I.fx, yEnd=I.fyB+6, ra=2;
+    const hinder=tdmTbPlaketten.filter(b=>b.I!==I&&b.y1>ey1&&b.y0<yEnd);
+    const trifft=(x)=>hinder.filter(b=>x>b.x0-ra&&x<b.x1+ra);
+    if(!trifft(fx).length)return [[fx,ey1],[fx,yEnd]];
+    const suche=(rich)=>{ let x=fx, n=0; for(let t=trifft(x);t.length&&n<6;t=trifft(x),n++)x=rich<0?Math.min(...t.map(b=>b.x0))-5:Math.max(...t.map(b=>b.x1))+5; return x; };
+    const l=suche(-1), r=suche(1), rx=(fx-l<=r-fx)?l:r;
+    const ymid=(ey0+ey1)/2, tief=Math.max(...trifft(fx).map(q=>q.y1)), yb=tief+3, ende=Math.max(yEnd,tief+7);   // liegt die unterste Plakette schon am Fusspunkt, endet der Stiel (Punkt) knapp unter ihr
+    const weg=[];
+    if(rx<ex0+6)weg.push([ex0,ymid],[rx,ymid]); else if(rx>ex1-6)weg.push([ex1,ymid],[rx,ymid]); else weg.push([rx,ey1]);
+    weg.push([rx,yb],[fx,ende]);
+    return weg;
+  }
   function tdmTbZeichne(cx,f,I){
     const aktion=I.k==="aktion"&&!I.stat&&!f.ansage;
     const farbe=f.ansage?FOKUS_FARBE:f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):I.stat?"#cfe9cf":css("--ink");
@@ -94631,11 +94656,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif";
     if(aktion){
       const heller=f.crit?"#ff8a7a":farbe, pv=TDM_TB.plakettePolster, w=I.hb*2, x0=I.fx-I.hb, y0=I.fy-I.h*0.85-pv+2, hh=I.h*1.1+2*pv-4;
-      // Stiel zur Figur, wenn der Text nach oben versetzt wurde
+      // Stiel zur Figur, wenn der Text nach oben versetzt wurde; er kreuzt nie eine andere Plakette (Wegfuehrung `tdmTbStielWeg`)
       if(I.dy>I.h*0.6){
-        cx.strokeStyle="rgba(10,12,18,.9)"; cx.lineWidth=4; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(I.fx,I.fyB+6); cx.stroke();
-        cx.strokeStyle=heller; cx.lineWidth=1.5; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(I.fx,I.fyB+6); cx.stroke();
-        cx.fillStyle=heller; cx.beginPath(); cx.arc(I.fx,I.fyB+6,2.6,0,Math.PI*2); cx.fill();
+        const weg=tdmTbStielWeg(I,x0,x0+w,y0,y0+hh);
+        cx.lineJoin="round";
+        cx.strokeStyle="rgba(10,12,18,.9)"; cx.lineWidth=4; cx.beginPath(); weg.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])); cx.stroke();
+        cx.strokeStyle=heller; cx.lineWidth=1.5; cx.beginPath(); weg.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])); cx.stroke();
+        const pt=weg[weg.length-1]; cx.fillStyle=heller; cx.beginPath(); cx.arc(pt[0],pt[1],2.6,0,Math.PI*2); cx.fill();
       }
       tdmTbRunde(cx,x0,y0,w,hh,6); cx.fillStyle="rgba(10,12,18,.88)"; cx.fill();
       cx.lineWidth=1.5; cx.strokeStyle=heller; cx.stroke();
@@ -94652,7 +94679,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tdmTbFuehrer.length=0;   // jede Probe beginnt ohne Vorgeschichte
     const fl=liste.map(o=>Object.assign({life:1,y:o.fy},o));
     tdmTbPlan(fl,(f,I)=>({x:f.x,fy:f.fy,hb:f.txt.length*3.6+7}),hind||[]);
-    return fl.map(f=>{ const I=tdmTbInfo.get(f); return {txt:f.txt,k:I.k,p:I.p,weg:!!I.weg,anzeige:I.txt,x:I.fx,fy:I.weg?null:I.fy,hb:I.hb,h:I.h}; });
+    tdmTbPlakettenSammeln(fl);
+    return fl.map(f=>{ const I=tdmTbInfo.get(f), P=tdmTbPlaketten.find(b=>b.I===I);
+      return {txt:f.txt,k:I.k,p:I.p,weg:!!I.weg,anzeige:I.txt,x:I.fx,fy:I.weg?null:I.fy,hb:I.hb,h:I.h,plakette:P?[P.x0,P.x1,P.y0,P.y1]:null,stiel:P&&I.dy>I.h*0.6?tdmTbStielWeg(I,P.x0,P.x1,P.y0,P.y1):null}; });
   }
   // Nur fuer Aufnahmen (gleiche Szene vorher/nachher): stellt ein Gedraenge aus Schwebetexten um die sechs Figuren nahe der Mitte ein, so wie die Sichtung vom 18.12. es zeigte (Worte, Status, Zahlen); gibt die Anzahl zurueck.
   function tdmTextblasenSzene(){
