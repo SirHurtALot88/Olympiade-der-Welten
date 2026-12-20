@@ -122,7 +122,7 @@ const DISCIPLINE_ROLE_THEMES: Record<OfficialDisciplineWeightId, SlotRoleTheme[]
     roleTheme("commander", "Commander", "Fuehrt grosse Situationen über Charisma und Intelligence — geht selbst auf die Punkte und erobert schneller als der Durchschnitt.", ["charisma", "intelligence"], "health", "low", ["tactician", "bard"]),
     roleTheme("spotter", "Spotter", "Liest Lücken über Awareness und Intelligence — rotiert zu unbewachten Punkten und nimmt neutrale Punkte besonders schnell.", ["awareness", "intelligence"], "power", "low", ["overseer"]),
     roleTheme("siegecore", "Siege Core", "Drueckt Fronten mit Power und Torment — erobert gegnerische und neutrale Punkte am schnellsten.", ["power", "torment"], "health", "high", ["berserker"]),
-    roleTheme("moraleanchor", "Morale Anchor", "Haelt Linien über Spirit und Charisma zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.", ["spirit", "charisma"], "torment", "medium", ["bard", "hero"]),
+    roleTheme("moraleanchor", "Morale Anchor", "Hält Linien über Spirit und Charisma zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.", ["spirit", "charisma"], "torment", "medium", ["bard", "hero"]),
     roleTheme("fieldcontrol", "Field Control", "Kontrolliert Raum über Intelligence und Spirit — erobert schneller als der Durchschnitt und drängt Fortschritt an eigenen Punkten zurück.", ["intelligence", "spirit"], "power", "low", ["tactician"]),
     roleTheme("disruptor", "Disruptor", "Stoert gegnerische Plaene mit Torment und Awareness — baut gegnerischen Eroberungsfortschritt auch an umkämpften Punkten ab.", ["torment", "awareness"], "health", "medium", ["rogue", "renegade"]),
   ],
@@ -131,27 +131,27 @@ const DISCIPLINE_ROLE_THEMES: Record<OfficialDisciplineWeightId, SlotRoleTheme[]
     roleTheme("safelift", "Safe Lift", "Sichert Punkte über Health und Determination.", ["health", "determination"], "power", "low", ["tank", "hero"]),
     roleTheme("pressurelift", "Pressure Lift", "Geht aggressiv in schwere Versuche.", ["charisma", "power"], "health", "high", ["hero", "berserker"]),
     roleTheme("technicallift", "Technical Lift", "Belohnt saubere Ausfuehrung über Dexterity und Speed.", ["dexterity", "speed"], "power", "medium", ["rogue"]),
-    roleTheme("gripanchor", "Grip Anchor", "Haelt über Will und Determination, wenn es eng wird.", ["will", "determination"], "health", "medium", ["hero"]),
+    roleTheme("gripanchor", "Grip Anchor", "Hält über Will und Determination, wenn es eng wird.", ["will", "determination"], "health", "medium", ["hero"]),
     roleTheme("finalattempt", "Final Attempt", "Lebt vom grossen Moment und Charisma.", ["charisma", "will"], "stamina", "medium", ["bard", "hero"]),
   ],
   climbing: [
     roleTheme("routereader", "Route Reader", "Findet die Linie über Determination und Awareness.", ["determination", "awareness"], "stamina", "low", ["overseer"]),
     roleTheme("gripspecialist", "Grip Specialist", "Braucht Dexterity und Power für harte Zuege.", ["dexterity", "power"], "health", "medium", ["rogue"]),
-    roleTheme("paceclimber", "Pace Climber", "Haelt Tempo über Stamina und Speed.", ["stamina", "speed"], "will", "medium", ["sprinter"]),
+    roleTheme("paceclimber", "Pace Climber", "Hält Tempo über Stamina und Speed.", ["stamina", "speed"], "will", "medium", ["sprinter"]),
     roleTheme("endurancewall", "Endurance Wall", "Klettert stabil über Stamina und Health.", ["stamina", "health"], "dexterity", "high", ["tank"]),
     roleTheme("dynamicmove", "Dynamic Move", "Sucht explosive Zuege über Speed und Dexterity.", ["speed", "dexterity"], "determination", "medium", ["charger"]),
     roleTheme("summitpush", "Summit Push", "Zieht den Schluss über Determination und Will.", ["determination", "will"], "stamina", "high", ["hero"]),
   ],
   staffel: [
     roleTheme("startrunner", "Start Runner", "Bringt die Staffel mit Speed in Position.", ["speed", "stamina"], "awareness", "medium", ["sprinter"]),
-    roleTheme("tempolink", "Tempo Link", "Haelt Zwischenzeiten über Stamina und Spirit.", ["stamina", "spirit"], "speed", "medium", ["hero"]),
+    roleTheme("tempolink", "Tempo Link", "Hält Zwischenzeiten über Stamina und Spirit.", ["stamina", "spirit"], "speed", "medium", ["hero"]),
     roleTheme("batontech", "Baton Tech", "Sichert Wechsel über Awareness und Dexterity.", ["awareness", "dexterity"], "stamina", "low", ["rogue"]),
     roleTheme("curverunner", "Curve Runner", "Braucht Speed und Will für schwierige Abschnitte.", ["speed", "will"], "dexterity", "medium", ["sprinter"]),
     roleTheme("chaserunner", "Chase Runner", "Jagt Rückstände mit Spirit und Speed.", ["spirit", "speed"], "stamina", "high", ["charger"]),
     roleTheme("anchor", "Anchor", "Schliesst die Staffel über Spirit und Charisma.", ["spirit", "charisma"], "stamina", "medium", ["bard", "hero"]),
   ],
   "time-trial": [
-    roleTheme("pacer", "Pacer", "Haelt die Linie über Dexterity und Speed.", ["dexterity", "speed"], "stamina", "medium", ["sprinter"]),
+    roleTheme("pacer", "Pacer", "Hält die Linie über Dexterity und Speed.", ["dexterity", "speed"], "stamina", "medium", ["sprinter"]),
     roleTheme("linereader", "Line Reader", "Findet Sekunden über Intelligence und Awareness.", ["intelligence", "awareness"], "speed", "low", ["tactician"]),
     roleTheme("aerodrive", "Aero Drive", "Drueckt Geschwindigkeit über Speed.", ["speed", "dexterity"], "intelligence", "medium", ["sprinter"]),
     roleTheme("splitcontrol", "Split Control", "Kontrolliert Zwischenzeiten über Intelligence.", ["intelligence", "stamina"], "dexterity", "low", ["overseer"]),
@@ -169,7 +169,7 @@ const DISCIPLINE_ROLE_THEMES: Record<OfficialDisciplineWeightId, SlotRoleTheme[]
   tennis: [
     roleTheme("serve", "Serve", "Setzt Druck über Awareness und Spirit.", ["awareness", "spirit"], "stamina", "medium", ["hero"]),
     roleTheme("return", "Return", "Liest Aufschlaege über Intelligence und Awareness.", ["intelligence", "awareness"], "dexterity", "low", ["tactician"]),
-    roleTheme("rallycontrol", "Rally Control", "Haelt Ballwechsel über Intelligence und Stamina.", ["intelligence", "stamina"], "spirit", "medium", ["overseer"]),
+    roleTheme("rallycontrol", "Rally Control", "Hält Ballwechsel über Intelligence und Stamina.", ["intelligence", "stamina"], "spirit", "medium", ["overseer"]),
     roleTheme("netpressure", "Net Pressure", "Greift über Dexterity und Speed an.", ["dexterity", "speed"], "awareness", "medium", ["rogue"]),
     roleTheme("matchiq", "Match IQ", "Gewinnt Muster über Intelligence und Determination.", ["intelligence", "determination"], "stamina", "low", ["tactician"]),
     roleTheme("tiebreak", "Tiebreak Clutch", "Braucht Spirit und Awareness im Druckmoment.", ["spirit", "awareness"], "determination", "high", ["hero"]),
@@ -224,7 +224,7 @@ const DISCIPLINE_ROLE_THEMES: Record<OfficialDisciplineWeightId, SlotRoleTheme[]
   wettessen: [
     roleTheme("capacity", "Capacity", "Hat Grundvolumen über Health und Stamina.", ["health", "stamina"], "will", "high", ["tank"]),
     roleTheme("pacecontrol", "Pace Control", "Teilt Kraefte über Stamina und Intelligence ein.", ["stamina", "intelligence"], "health", "medium", ["tactician"]),
-    roleTheme("ironstomach", "Iron Stomach", "Haelt Belastung über Health und Will.", ["health", "will"], "stamina", "high", ["tank"]),
+    roleTheme("ironstomach", "Iron Stomach", "Hält Belastung über Health und Will.", ["health", "will"], "stamina", "high", ["tank"]),
     roleTheme("tablefocus", "Table Focus", "Bleibt klar über Determination und Intelligence.", ["determination", "intelligence"], "health", "low", ["overseer"]),
     roleTheme("secondwind", "Second Wind", "Kommt über Will und Stamina zurück.", ["will", "stamina"], "health", "medium", ["hero"]),
     roleTheme("finalbite", "Final Bite", "Zieht den Schluss über Determination und Torment.", ["determination", "torment"], "will", "high", ["renegade"]),
@@ -300,7 +300,7 @@ const DISCIPLINE_ROLE_THEMES: Record<OfficialDisciplineWeightId, SlotRoleTheme[]
     // resolveFieldgoal()/resolvePunt() in battle-mode.engine.js) hängt an `roleId`
     // ("kickerpunter"), nicht an diesem Datensatz selbst. Der Text nennt weiterhin genau die
     // zwei Attribute, die der Slot wirklich belohnt, statt ein Wunschprofil.
-    roleTheme("kickerpunter", "Kicker/Punter", "Haelt die Feldstellung über Health und Stamina — seine Ausdauer entscheidet den Ausschlag bei Field Goal und Punt.", ["health", "stamina"], "torment", "low", ["overseer", "hero"]),
+    roleTheme("kickerpunter", "Kicker/Punter", "Hält die Feldstellung über Health und Stamina — seine Ausdauer entscheidet den Ausschlag bei Field Goal und Punt.", ["health", "stamina"], "torment", "low", ["overseer", "hero"]),
   ],
   eiskunstlauf: [
     roleTheme("edgecontrol", "Edge Control", "Traegt Technik über Charisma und Dexterity.", ["charisma", "dexterity"], "awareness", "medium", ["rogue", "bard"]),
