@@ -19,6 +19,7 @@ import { getTransfermarktBracket } from "@/lib/market/transfermarkt-fit";
 import { verkaufsfaktorFuerRang } from "@/lib/market/verkaufsfaktor-kern";
 import { berechneHandgeld } from "@/lib/contracts/handgeld";
 import { LIGA_40_TABELLE } from "@/lib/season/liga-format";
+import { KADER_MIN as AUSLAND_KADER_MIN, KADER_MIN_UEBERSTAERKE, KAPPE_LIGA2, NOTVERKAUF_AB, TOP6_KAPPE, UEBERSTAERKE } from "@/lib/schatten/schatten-parameter";
 import { APRON_LINE_1_MEDIAN_FACTOR, APRON_LINE_2_MEDIAN_FACTOR, computeApronSettlement } from "@/lib/season/apron-service";
 import { ALTERSABBAU_BODEN, DECKEL_NACH_ALTER, NETTO_JE_GESAMTWERT, altersAbbauSaisonNetto, altersAbbauStreuung, entfaltungSaisonNetto } from "@/lib/training/entwicklung-alter";
 
@@ -31,6 +32,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Ablöse-Richtpreis", art: "echt", quelle: "lib/market/abloese-modell.ts (abloeseKern) + lib/market/verkaufsfaktor-kern.ts (Preis `abloese`; `konzept` = Fable-Reservationspreis)" },
   { baustein: "Handgeld", art: "echt", quelle: "lib/contracts/handgeld.ts (`heute`); Staffel nach Chris 20.12. ist Schalter `staffel`, noch kein Code" },
   { baustein: "Apron (Linien 1,2/1,4 × Median, Sätze 0,8/1,6, Deckel)", art: "echt", quelle: "lib/season/apron-service.ts (computeApronSettlement)" },
+  { baustein: "Verkauf an den Pool gegen Anteil am MW (Rückfederung, Notverkauf, Ersetzen) und Vertragsende-Erlös", art: "echt", quelle: "lib/schatten/schatten-parameter.ts (Kappe, Überstärke, Notverkauf; Anteil 0,36 = `poolErloes`, Regel heute); Standard 0 = Chris 20.12. (Geld aus dem Nichts abgeschafft)" },
   { baustein: "Ruf und Liga unserer 40 Teams", art: "echt", quelle: "lib/season/liga-format.ts (LIGA_40_TABELLE)" },
   { baustein: "Marktwert- und Gehaltskurve aus der Spielerliste", art: "echt", quelle: "data/generated/oly-player-stats.json (Kurve über Rating, wandert mit der Entwicklung)" },
   { baustein: "Sponsor-Topf unserer Ligen", art: "schalter", quelle: "Konzept 15.7: Topf = Satz × Ligagehälter + fester Überschuss (`sponsor`); der echte Topf (lib/sponsors/sponsor-topf-modell.ts) ist nicht angeschlossen" },
@@ -50,6 +52,10 @@ export type Parameter = {
   handgeld: "heute" | "staffel";
   /** `oly` = Apron nur in unseren zwei Ligen (wie im Spiel), `alle` = in allen zehn, `aus`. */
   apron: "oly" | "alle" | "aus";
+  /** Anteil des Marktwerts, den ein Klub bekommt, wenn er einen Spieler MIT laufendem Vertrag an den freien Pool abgibt (Rückfederung über der Top-6-Kappe, Notverkauf im Minus, Ersetzen beim Kauf). Heute im Spiel 0,36 (Geld aus dem Nichts), Konzept 0. */
+  poolErloes: number;
+  /** Vertragsende unserer Teams: `vk` = Verkaufswert (MW × Verkaufsfaktor) wird gutgeschrieben (Regel 07.12.), `null` = ablösefrei, 0 (Chris 20.12.). */
+  vertragsendeErloes: "null" | "vk";
   /** Alter, Entfaltung, Abbau und Karriereende wirken (Alter-Regel). Aus = Rang bleibt, nur Rauschen wie im Fable-Modell. */
   alter: boolean;
   /** Spieler nach Karriereende werden als junge Neulinge wiedergeboren (Konzept A4), sonst schrumpft der Pool. */
@@ -113,6 +119,8 @@ export const STANDARD: Parameter = {
   preis: "abloese",
   handgeld: "staffel",
   apron: "oly",
+  poolErloes: 0,
+  vertragsendeErloes: "null",
   alter: true,
   wiedergeburt: true,
   trainingMittel: 1.0,
@@ -276,6 +284,7 @@ export type LigaZeile = {
   abfindung: number;
   zinsen: number;
   apronAbgabe: number;
+  geldAusNichts: number;
   transferBudget: number;
   kannStammspieler: number;
 };
@@ -321,6 +330,10 @@ export type WeltZeile = {
   pool: number;
   poolMw40: number;
   rentner: number;
+  /** Geld, das ohne Geber in Kassen kam (Pool-Verkauf, Vertragsende-Erlös). Konzept: 0. */
+  geldAusNichts: number;
+  /** Spieler mit laufendem Vertrag, die an den freien Pool gingen: Rückfederung, Notverkauf, Ersetzen. */
+  poolAbgaben: { rueckfederung: number; notverkauf: number; ersetzt: number };
   alterMittel: number;
   alterTop100: number;
   /** Σ(Kasse neu) − Σ(Kasse alt) − Σ(Buchungen): muss 0 sein. */
@@ -427,15 +440,15 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   const frei = () => spieler.filter((p) => !p.klub);
 
   // Kontobuch (Σ aller Buchungen einer Saison)
-  type Buch = { einn: number; lohn: number; verw: number; hand: number; abf: number; bankzins: number; bankEin: number; bankAus: number; ausbau: number; investor: number; abl: number; teamzins: number };
+  type Buch = { einn: number; lohn: number; verw: number; hand: number; abf: number; bankzins: number; bankEin: number; bankAus: number; ausbau: number; investor: number; abl: number; teamzins: number; nichts: number };
   let buch!: Buch;
-  const neuesBuch = (): Buch => ({ einn: 0, lohn: 0, verw: 0, hand: 0, abf: 0, bankzins: 0, bankEin: 0, bankAus: 0, ausbau: 0, investor: 0, abl: 0, teamzins: 0 });
-  type LB = { einn: number; lohn: number; ablRein: number; ablRaus: number; hand: number; abf: number; zins: number; tb: number; kann: number; kaeufe: number; zug: number; apron: number; preisSumme: number; preisMw: number; notkredite: number; investor: number };
+  const neuesBuch = (): Buch => ({ einn: 0, lohn: 0, verw: 0, hand: 0, abf: 0, bankzins: 0, bankEin: 0, bankAus: 0, ausbau: 0, investor: 0, abl: 0, teamzins: 0, nichts: 0 });
+  type LB = { einn: number; lohn: number; ablRein: number; ablRaus: number; hand: number; abf: number; zins: number; tb: number; kann: number; kaeufe: number; zug: number; apron: number; preisSumme: number; preisMw: number; notkredite: number; investor: number; nichts: number };
   let lb!: Record<string, LB>;
-  const jeLiga = (): Record<string, LB> => Object.fromEntries(LIGEN.map((l) => [l.id, { einn: 0, lohn: 0, ablRein: 0, ablRaus: 0, hand: 0, abf: 0, zins: 0, tb: 0, kann: 0, kaeufe: 0, zug: 0, apron: 0, preisSumme: 0, preisMw: 0, notkredite: 0, investor: 0 }]));
-  type T = { gesamt: number; unterKlubs: number; ausPool: number; anPool: number; gebote: number; preisSumme: number; preisMw: number; preisN: number; unter09: number; ueber11: number; mehrBieter: number; verl: number; ende: number; aufl: number; laufN: number; laufSumme: number; laufHist: number[]; rentner: number; verlKern: number; verlKernEntscheidet: number };
+  const jeLiga = (): Record<string, LB> => Object.fromEntries(LIGEN.map((l) => [l.id, { einn: 0, lohn: 0, ablRein: 0, ablRaus: 0, hand: 0, abf: 0, zins: 0, tb: 0, kann: 0, kaeufe: 0, zug: 0, apron: 0, preisSumme: 0, preisMw: 0, notkredite: 0, investor: 0, nichts: 0 }]));
+  type T = { gesamt: number; unterKlubs: number; ausPool: number; anPool: number; gebote: number; preisSumme: number; preisMw: number; preisN: number; unter09: number; ueber11: number; mehrBieter: number; verl: number; ende: number; aufl: number; laufN: number; laufSumme: number; laufHist: number[]; rentner: number; verlKern: number; verlKernEntscheidet: number; rueck: number; notv: number; ersetzt: number };
   let Tz!: T;
-  const neuT = (): T => ({ gesamt: 0, unterKlubs: 0, ausPool: 0, anPool: 0, gebote: 0, preisSumme: 0, preisMw: 0, preisN: 0, unter09: 0, ueber11: 0, mehrBieter: 0, verl: 0, ende: 0, aufl: 0, laufN: 0, laufSumme: 0, laufHist: [0, 0, 0, 0, 0, 0], rentner: 0, verlKern: 0, verlKernEntscheidet: 0 });
+  const neuT = (): T => ({ gesamt: 0, unterKlubs: 0, ausPool: 0, anPool: 0, gebote: 0, preisSumme: 0, preisMw: 0, preisN: 0, unter09: 0, ueber11: 0, mehrBieter: 0, verl: 0, ende: 0, aufl: 0, laufN: 0, laufSumme: 0, laufHist: [0, 0, 0, 0, 0, 0], rentner: 0, verlKern: 0, verlKernEntscheidet: 0, rueck: 0, notv: 0, ersetzt: 0 });
 
   const neuerVertrag = (p: Spieler, c: Klub) => {
     const l = laufzeit(c);
@@ -462,6 +475,18 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     p.liste = 0;
     p.weg = false;
     p.warte = 0;
+  };
+
+  // Verkauf an den freien Pool gegen Anteil am Marktwert (Regel heute: 0,36, Geld aus dem Nichts; Konzept: 0).
+  const poolVerkauf = (p: Spieler, art: "rueck" | "notv" | "ersetzt") => {
+    const c = p.klub!;
+    const erloes = P.poolErloes * p.mw;
+    c.kasse += erloes;
+    buch.nichts += erloes;
+    lb[c.liga]!.nichts += erloes;
+    Tz[art]++;
+    Tz.anPool++;
+    entlasse(p);
   };
 
   // Handgeld: heute (echtes Modul) oder Staffel (Konzept).
@@ -720,7 +745,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           lb[k.liga]!.hand += hg;
           lb[k.liga]!.zug++;
           verpflichte(p, k);
-          if (liste[0]!.tausch) liste[0]!.tausch.liste = 1;
+          { const t = liste[0]!.tausch; if (t) { if (P.poolErloes > 0 && !k.oly && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
           Tz.gesamt++;
           Tz.ausPool++;
           continue;
@@ -762,7 +787,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         entlasse(p);
         p.warte = 9;
         verpflichte(p, k);
-        if (liste[0]!.tausch) liste[0]!.tausch.liste = 1;
+        { const t = liste[0]!.tausch; if (t) { if (P.poolErloes > 0 && !k.oly && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
       }
     }
     // Pflichtkader 10 aus dem Pool
@@ -932,6 +957,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     entwickeln(s);
 
     // Vertragsende: verlängern oder ablösefrei in den Pool
+    baueBrackets();
     for (const c of klubs) {
       const nachWert = [...c.kader].sort((a, b) => b.mw - a.mw);
       for (const p of nachWert) {
@@ -949,8 +975,24 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         } else {
           Tz.ende++;
           Tz.anPool++;
+          if (P.vertragsendeErloes === "vk" && c.oly) {
+            const br = bracketRang.get(p);
+            const erloes = (br ? verkaufsfaktorFuerRang(br.bracket, br.rang, br.groesse).saleFactor : 1) * p.mw;
+            c.kasse += erloes;
+            buch.nichts += erloes;
+            lb[c.liga]!.nichts += erloes;
+          }
           entlasse(p);
         }
+      }
+    }
+    // Rückfederung (Regel heute, `poolErloes` > 0): Top-6-Summe über Überstärke × Kappe → teuerster Spieler geht in den Pool
+    if (P.poolErloes > 0) {
+      const unserBestes6 = Math.max(...klubs.filter((c) => c.oly).map((c) => summe(top6(c), (q) => q.mw)));
+      for (const c of klubs) {
+        if (c.oly) continue;
+        const kappe = TOP6_KAPPE[c.kont as "AUR" | "SOL" | "BRU" | "VES"] * unserBestes6 * (c.stufe === 1 ? 1 : KAPPE_LIGA2) * (0.7 + (0.3 * c.ruf) / 100);
+        while (c.kader.length > KADER_MIN_UEBERSTAERKE && summe(top6(c), (q) => q.mw) > UEBERSTAERKE * kappe) poolVerkauf(top6(c)[0]!, "rueck");
       }
     }
     const poolStart = frei().length;
@@ -982,6 +1024,16 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       }
       c.ruf = clamp(c.ruf + norm() * 1.5 - (c.ruf - 55) * 0.01, 10, 99);
     }
+    // Notverkauf (Regel heute): tief im Minus geht der teuerste Nicht-Kern-Spieler in den Pool
+    if (P.poolErloes > 0)
+      for (const c of klubs) {
+        if (c.oly) continue;
+        while (c.kasse < NOTVERKAUF_AB * einn(c) && c.kader.length > AUSLAND_KADER_MIN) {
+          const kern6 = new Set(top6(c));
+          const kand = c.kader.filter((q) => !kern6.has(q));
+          poolVerkauf((kand.length ? kand : c.kader).reduce((a, b) => (b.lohn > a.lohn ? b : a)), "notv");
+        }
+      }
     // Kredite aufnehmen / Sanierung / Investor
     for (const c of klubs) {
       if (c.kasse >= 0) {
@@ -1041,7 +1093,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
 
     // ── Kennzahlen dieser Saison ──
     const kasse1 = summe(klubs, (c) => c.kasse);
-    const sollBuch = buch.einn - buch.lohn - buch.verw - buch.hand - buch.abf - buch.bankzins + buch.bankEin - buch.bankAus - buch.ausbau + buch.investor;
+    const sollBuch = buch.einn - buch.lohn - buch.verw - buch.hand - buch.abf - buch.bankzins + buch.bankEin - buch.bankAus - buch.ausbau + buch.investor + buch.nichts;
     const top100 = [...spieler].sort((a, b) => b.mw - a.mw).slice(0, 100);
     const jeKlub100 = new Map<Klub, number>();
     for (const p of top100) if (p.klub) jeKlub100.set(p.klub, (jeKlub100.get(p.klub) ?? 0) + 1);
@@ -1087,6 +1139,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         abfindung: x.abf / 20,
         zinsen: x.zins / 20,
         apronAbgabe: x.apron / 20,
+        geldAusNichts: x.nichts / 20,
         transferBudget: x.tb / 20,
         kannStammspieler: (100 * x.kann) / 20,
       };
@@ -1132,6 +1185,8 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       pool: frei().length,
       poolMw40: frei().filter((p) => p.mw >= 40).length,
       rentner: Tz.rentner,
+      geldAusNichts: buch.nichts,
+      poolAbgaben: { rueckfederung: Tz.rueck, notverkauf: Tz.notv, ersetzt: Tz.ersetzt },
       alterMittel: summe(imTeamSp, (p) => p.alter) / Math.max(1, imTeamSp.length),
       alterTop100: summe(top100, (p) => p.alter) / 100,
       rest: kasse1 - kasse0 - sollBuch,

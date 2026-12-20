@@ -5,7 +5,7 @@
 ## Befehl
 
 - Voller Lauf: `npx tsx scripts/wirtschafts-benchmark/lauf.ts` (30 Saisons, 200 Klubs, rund 5 Sekunden, kein API-Aufruf). Mehrere Saaten: `--seeds 4`.
-- Vergleiche: `--ohne-alter`, `--ohne-wiedergeburt`, `--preis konzept`, `--handgeld heute`, `--apron alle`, `--ohne-sponsor-konzept`.
+- Vergleiche: `--pool-erloes 0.36` (Regel heute: Verkauf an den Pool für 36 % MW bei Rückfederung, Notverkauf, Ersetzen = Geld aus dem Nichts; Standard 0) und `--vertragsende-erloes vk` (Vertragsende unserer Teams zum Verkaufswert statt 0), `--ohne-alter`, `--ohne-wiedergeburt`, `--preis konzept`, `--handgeld heute`, `--apron alle`, `--ohne-sponsor-konzept`.
 - Ausgabe nach `outputs/wirtschafts-benchmark/` (nicht im Repo): `bericht.md` (Welt je Saison, Top-100, je Liga), `kennzahlen.json`, `ligen-saisons.csv`.
 - Vor dem Lauf einmal `npm ci --ignore-scripts` (Cloud). Der CI-Kurztest `tests/wirtschafts-benchmark.test.ts` rechnet 3 Saisons und prüft Geld-Erhaltung, Kadergrenzen, Determinismus.
 

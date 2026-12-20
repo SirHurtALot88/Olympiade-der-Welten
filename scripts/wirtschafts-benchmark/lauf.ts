@@ -2,7 +2,7 @@
  * WIRTSCHAFTS-BENCHMARK (Chris, 20.12.): die ganze Welt (40 unsere Teams + 160 Auslandsklubs) über viele Saisons, ohne Arena, ohne API.
  *
  *   npx tsx scripts/wirtschafts-benchmark/lauf.ts [--saisons 30] [--seeds 1] [--preis abloese|konzept] [--handgeld heute|staffel]
- *       [--apron oly|alle|aus] [--ohne-alter] [--ohne-wiedergeburt] [--ohne-sponsor-konzept] [--out ordner] [--stumm]
+ *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-wiedergeburt] [--ohne-sponsor-konzept] [--out ordner] [--stumm]
  *
  * Schreibt `bericht.md`, `kennzahlen.json` und `ligen-saisons.csv` nach `--out` (Standard `outputs/wirtschafts-benchmark`, nicht im Repo).
  * 30 Saisons mit einer Saat dauern etwa eine halbe Minute. Regel zum Aktuellhalten: `docs/regeln/wirtschafts-benchmark.md`.
@@ -29,6 +29,8 @@ const extra: Partial<Parameter> = {
   preis: (arg("--preis") ?? STANDARD.preis) as Parameter["preis"],
   handgeld: (arg("--handgeld") ?? STANDARD.handgeld) as Parameter["handgeld"],
   apron: (arg("--apron") ?? STANDARD.apron) as Parameter["apron"],
+  poolErloes: Number(arg("--pool-erloes") ?? STANDARD.poolErloes),
+  vertragsendeErloes: (arg("--vertragsende-erloes") ?? STANDARD.vertragsendeErloes) as Parameter["vertragsendeErloes"],
   alter: !hat("--ohne-alter"),
   wiedergeburt: !hat("--ohne-wiedergeburt"),
   sponsor: hat("--ohne-sponsor-konzept") ? null : STANDARD.sponsor,
@@ -55,11 +57,11 @@ md.push(`${saisons} Saisons, Saaten ${seed0} bis ${seed0 + seeds - 1} (Mittel), 
 md.push(``);
 md.push(`## Welt je Saison (200 Klubs)`);
 md.push(``);
-md.push(`| S | Kasse Σ | Kasse-Gini | Rating Ø | MW Ø | MW-Infl. % | MW-Infl. ges. % | Gehalt Ø | Geh.-Infl. % | Lohnindex | Pleiten | Notkredite | im Minus | Wechsel | davon Klub↔Klub | Ablöse÷MW | Verl.-Quote % | Laufzeit neu | Laufzeit Rest | Kader Ø (min–max) | Top-100-Gini | Alter Ø | Rest |`);
-md.push(`|${" ---:|".repeat(23)}`);
+md.push(`| S | Kasse Σ | Kasse-Gini | Rating Ø | MW Ø | MW-Infl. % | MW-Infl. ges. % | Gehalt Ø | Geh.-Infl. % | Lohnindex | Pleiten | Notkredite | im Minus | Wechsel | davon Klub↔Klub | Ablöse÷MW | Verl.-Quote % | Laufzeit neu | Laufzeit Rest | Kader Ø (min–max) | Top-100-Gini | Alter Ø | Geld aus dem Nichts | Rest |`);
+md.push(`|${" ---:|".repeat(24)}`);
 for (let s = 1; s <= saisons; s++) {
   md.push(
-    `| ${s} | ${f(mittel((z) => z.kasseSumme, s), 0)} | ${f(mittel((z) => z.kasseGini, s), 2)} | ${f(mittel((z) => z.ratingMittel, s))} | ${f(mittel((z) => z.mwMittel, s))} | ${p(mittel((z) => z.mwInflation, s))} | ${p(mittel((z) => z.mwInflationGesamt, s))} | ${f(mittel((z) => z.gehaltMittel, s), 2)} | ${p(mittel((z) => z.gehaltInflation, s))} | ${f(mittel((z) => z.lohnIndex, s), 2)} | ${f(mittel((z) => z.pleiten, s))} | ${f(mittel((z) => z.notkredite, s))} | ${f(mittel((z) => z.imMinus, s))} | ${f(mittel((z) => z.wechsel.gesamt, s), 0)} | ${f(mittel((z) => z.wechsel.unterKlubs, s), 0)} | ${f(mittel((z) => z.abloeseZuMw, s), 2)} | ${p(mittel((z) => z.verlaengerungsquote, s), 0)} | ${f(mittel((z) => z.laufzeitNeu, s), 2)} | ${f(mittel((z) => z.laufzeitRest, s), 2)} | ${f(mittel((z) => z.kaderMittel, s))} (${f(mittel((z) => z.kaderMin, s), 0)}–${f(mittel((z) => z.kaderMax, s), 0)}) | ${f(mittel((z) => z.top100Gini, s), 2)} | ${f(mittel((z) => z.alterMittel, s))} | ${f(mittel((z) => Math.abs(z.rest), s), 6)} |`,
+    `| ${s} | ${f(mittel((z) => z.kasseSumme, s), 0)} | ${f(mittel((z) => z.kasseGini, s), 2)} | ${f(mittel((z) => z.ratingMittel, s))} | ${f(mittel((z) => z.mwMittel, s))} | ${p(mittel((z) => z.mwInflation, s))} | ${p(mittel((z) => z.mwInflationGesamt, s))} | ${f(mittel((z) => z.gehaltMittel, s), 2)} | ${p(mittel((z) => z.gehaltInflation, s))} | ${f(mittel((z) => z.lohnIndex, s), 2)} | ${f(mittel((z) => z.pleiten, s))} | ${f(mittel((z) => z.notkredite, s))} | ${f(mittel((z) => z.imMinus, s))} | ${f(mittel((z) => z.wechsel.gesamt, s), 0)} | ${f(mittel((z) => z.wechsel.unterKlubs, s), 0)} | ${f(mittel((z) => z.abloeseZuMw, s), 2)} | ${p(mittel((z) => z.verlaengerungsquote, s), 0)} | ${f(mittel((z) => z.laufzeitNeu, s), 2)} | ${f(mittel((z) => z.laufzeitRest, s), 2)} | ${f(mittel((z) => z.kaderMittel, s))} (${f(mittel((z) => z.kaderMin, s), 0)}–${f(mittel((z) => z.kaderMax, s), 0)}) | ${f(mittel((z) => z.top100Gini, s), 2)} | ${f(mittel((z) => z.alterMittel, s))} | ${f(mittel((z) => z.geldAusNichts, s), 0)} | ${f(mittel((z) => Math.abs(z.rest), s), 6)} |`,
   );
 }
 md.push(``);
