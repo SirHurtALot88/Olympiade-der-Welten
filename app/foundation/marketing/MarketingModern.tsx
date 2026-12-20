@@ -472,7 +472,7 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
         }
         rechts={
           <div className="fin-hr">
-            <div className="fin-frist">
+            <div className="fin-frist" data-testid="mk-gesicht-kopf">
               <em>Aushängeschild der Saison</em>
               <strong className="bc-t">{gesicht ? `${gesicht.name} · ${Math.round(gesicht.ergebnis.marketability)}` : "—"}</strong>
             </div>

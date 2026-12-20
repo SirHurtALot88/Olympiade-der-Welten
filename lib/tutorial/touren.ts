@@ -9,6 +9,7 @@
  * Jeder Schritt erklaert in drei Zeilen: Was ist das, Was tust du, Was bewirkt es. Du-Form, kurze Saetze.
  */
 import type { DelegationBereich } from "@/lib/data/olyDataTypes";
+import { NDS_REIHE, REST_SCHRITTE, REST_TOUREN, SAISONSTAND_REIHE } from "@/lib/tutorial/touren-rest";
 
 export type SchrittArt = "P" | "K" | "I";
 
@@ -470,6 +471,7 @@ export const EIGENE_SCHRITTE: readonly TourSchritt[] = [
     wirkt: "Ein Sponsor zahlt je Spieltag. Hältst du die Bedingung nicht, zahlt er weniger.",
     bereich: "sponsor",
   },
+  ...REST_SCHRITTE,
 ];
 
 export const SEITEN_TOUREN: readonly SeitenTour[] = [
@@ -482,9 +484,10 @@ export const SEITEN_TOUREN: readonly SeitenTour[] = [
   { id: "training", titel: "Training", ansichten: ["trainingCompact"], anker: t("training-modern"), schritte: ["training.halle", "training.kader", "training.vorlieben", "training.plan"] },
   { id: "taktik", titel: "Taktik und Formkarten", ansichten: ["lineup", "lineupV2"], anker: t("lineup-modern"), schritte: ["taktik.feld", "taktik.karten", "taktik.waage", "taktik.abgeben"] },
   { id: "arena", titel: "Arena", ansichten: ["matchdayArena"], anker: t("arena-vorstellung"), schritte: ["arena.vorraum", "arena.start"] },
-  { id: "nds", titel: "Nach dem Spieltag", ansichten: ["nachDemSpieltag"], anker: t("nach-dem-spieltag"), schritte: ["ergebnis.tageswertung", "nds.form"] },
-  { id: "saisonstand", titel: "Saisonstand", ansichten: ["seasonV2"], anker: t("saisonstand-modern"), schritte: ["ergebnis.tabelle", "saison.gegner", "saison.steht"] },
+  { id: "nds", titel: "Nach dem Spieltag", ansichten: ["nachDemSpieltag"], anker: t("nach-dem-spieltag"), schritte: NDS_REIHE },
+  { id: "saisonstand", titel: "Saisonstand", ansichten: ["seasonV2"], anker: t("saisonstand-modern"), schritte: SAISONSTAND_REIHE },
   { id: "sponsoren", titel: "Sponsoren", ansichten: ["prize"], anker: t("sponsoren-modern"), schritte: ["sponsor.wahl", "sponsoren.termin"] },
+  ...REST_TOUREN,
 ];
 
 const alleSchritte = (): TourSchritt[] => [...KAPITEL.flatMap((k) => k.schritte), ...EIGENE_SCHRITTE];
