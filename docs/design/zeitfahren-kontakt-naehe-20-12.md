@@ -65,4 +65,4 @@ Die Sichtung der Ereignisbilder (Frostpass flach, Saat 11) fiel durch: im Bild s
 4. **Im Pulk war nicht zu erkennen, wer wen trifft.** Neu (nur Anzeige, nur mit Stempel, solange die Kamera einen Kontakt hält): ein Ring unter beiden Figuren (Akteur orange, Ziel weiß), eine Linie am Boden dazwischen und ein kleines Schild „AKTEUR > ZIEL“ mit denselben Kürzeln wie an den Namensschildern (`zfKoMarkeZeichnen`, 61-12). Der Fingerabdruck der Wertung bleibt gleich Soll.
 5. Im Skript werden Namen jetzt mit der Streckenposition des Ereignisses auf Läufer abgebildet (Etappe 2 und 3 haben andere Teilnehmer als der Prüfkader, Namen können doppelt vorkommen).
 
-**Server-Standard in compose bleibt „alt“**, bis der Koordinator die Ereignisbilder freigibt (Einschalten: `OLY_ZEITFAHREN_KONTAKT_NAEHE=neu`).
+**Server-Standard in compose: „neu“** (PM-Sichtung v2 am 20.12. freigegeben); Rückweg `OLY_ZEITFAHREN_KONTAKT_NAEHE=alt`.
