@@ -1,16 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { schattenSaisonende, schattenSaisonwechselAktiv, schattenSpielerIds, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";
+import { baueSchattenPassung, schattenHandschriftSaisonwechselAktiv, schattenSaisonende, schattenSaisonwechselAktiv, schattenSpielerIds, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";
 import { zufall } from "@/lib/schatten/schatten-kern";
 
 const ENV = "OLY_SCHATTEN_WELT";
+const ENV_H = "OLY_SCHATTEN_HANDSCHRIFT";
 let gemerkt: string | undefined;
+let gemerktH: string | undefined;
 beforeEach(() => {
   gemerkt = process.env[ENV];
+  gemerktH = process.env[ENV_H];
   delete process.env[ENV];
+  delete process.env[ENV_H];
 });
 afterEach(() => {
   if (gemerkt === undefined) delete process.env[ENV];
   else process.env[ENV] = gemerkt;
+  if (gemerktH === undefined) delete process.env[ENV_H];
+  else process.env[ENV_H] = gemerktH;
 });
 
 /** Kleiner Spielstand: 40 Teams mit je 14 Spielern (starke Marktwerte), dazu ein freier Pool. Nur die Felder, die der Schatten-Schritt liest. */
@@ -70,5 +76,35 @@ describe("Schatten-Welt im Spielstand", () => {
     expect(schattenSaisonende(klein).schattenWelt).toBeUndefined();
     expect(schattenSaisonende(spielstand("manager")).schattenWelt).toBeUndefined();
     expect(unserBestes6Von(spielstand())).toBeGreaterThan(50);
+  });
+});
+
+describe("Schatten-Handschrift im Spielstand", () => {
+  it("Schalter: nur Battle-Spielstaende, Standard an, alt = Rueckweg ohne Passungs-Funktion", () => {
+    const battle = { scenarioMeta: { gameMode: "battle" }, players: [] } as never;
+    expect(schattenHandschriftSaisonwechselAktiv(battle)).toBe(true);
+    expect(baueSchattenPassung(battle)).toBeTypeOf("function");
+    expect(schattenHandschriftSaisonwechselAktiv({ scenarioMeta: { gameMode: "manager" } } as never)).toBe(false);
+    process.env[ENV_H] = "alt";
+    expect(schattenHandschriftSaisonwechselAktiv(battle)).toBe(false);
+    expect(baueSchattenPassung(battle)).toBeUndefined();
+  });
+
+  it("die Passungs-Funktion kennt Klubs und Spieler, unbekannte liefern 0", () => {
+    const spieler = { id: "x1", race: "Aqua", className: "Sprinter", subclasses: ["Pirate"], traitsPositive: ["Fearless"], traitsNegative: [], alignment: "C-N", coreStats: { pow: 10, spe: 80, men: 10, soc: 10 } };
+    const fn = baueSchattenPassung({ scenarioMeta: { gameMode: "battle" }, players: [spieler] } as never)!;
+    expect(fn("VES-1-01", "x1")).toBeGreaterThan(0.8);
+    expect(fn("VES-1-01", "unbekannt")).toBe(0);
+    expect(fn("gibt-es-nicht", "x1")).toBe(0);
+  });
+
+  it("mit und ohne Handschrift entsteht eine vollstaendige Welt (160 Klubs, kein Doppelbesitz)", () => {
+    for (const modus of ["neu", "alt"]) {
+      process.env[ENV_H] = modus;
+      const gs = schattenSaisonende(spielstand());
+      expect(gs.schattenWelt?.teams).toHaveLength(160);
+      const ids = gs.schattenWelt!.teams.flatMap((t) => t.spieler.map((v) => v.p));
+      expect(new Set(ids).size).toBe(ids.length);
+    }
   });
 });
