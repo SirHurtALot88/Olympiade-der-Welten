@@ -37,7 +37,7 @@ type Plan = {
 };
 const m = new Function(
   "kernHash",
-  `${KARTEI}\n${WELT}\n${ZEIT}\nreturn { TK_HINDERNISSE, TK_FAMILIEN, TKI_KURS, TKI_STATIONEN, tkiPlanBauen, tkiPlanPruefen };`,
+  `${KARTEI}\n${WELT}\n${ZEIT}\nreturn { TK_HINDERNISSE, TK_FAMILIEN, TKI_KURS, TKI_STATIONEN, tkiPlanBauen, tkiPlanPruefen, tkiFegPruefen, tkiLaeuferBei, tkiFegSpitze, tkiFegImKeil, tkiFegBild, TKI_FEG, tkiKuerzelLegen, tkiFokusSatz, tkiAufLeinwand, tkiKameraBei, tkiImSchlamm };`,
 )(kernHash) as {
   TK_HINDERNISSE: { id: string; familie: string; spanneMin: number; spanneMax: number }[];
   TK_FAMILIEN: Record<string, { id: string }>;
@@ -45,6 +45,22 @@ const m = new Function(
   TKI_STATIONEN: { id: string; ort: string }[];
   tkiPlanBauen: () => Plan;
   tkiPlanPruefen: (p: Plan, s: number) => { kontakte: unknown[]; tempo: unknown[] };
+  tkiFegPruefen: (p: Plan, w: number, h: number) => Record<string, FegPruef>;
+  tkiLaeuferBei: (sp: Spur, t: number) => { gx: number; gy: number };
+  tkiFegSpitze: (x: number, y: number, t: number) => { d: number; gx: number; gy: number };
+  tkiFegImKeil: (x: number, y: number, t: number) => boolean;
+  tkiFegBild: (t: number) => number;
+  TKI_FEG: { nabe: number[]; sc: number; enden: number[][] };
+  tkiKuerzelLegen: (L: { x: number; y: number; prio: number; txt: string }[], T: number, w: number, h: number) => { i: number; x: number; y: number; w: number; h: number; voll: boolean }[];
+  tkiFokusSatz: (t: number, p: Plan, kam: number[], n: number) => Set<number>;
+  tkiAufLeinwand: (kam: number[], gx: number, gy: number, h: number, w: number, hh: number) => number[];
+  tkiKameraBei: (t: number, p: Plan) => number[];
+  tkiImSchlamm: (gx: number, gy: number) => boolean;
+};
+type FegPruef = {
+  spitze: number; imKeil: boolean; saeule: number; weg: number; wegImTreffer: number; raus: number;
+  drin: { regie: boolean; fegearm: boolean };
+  schubs?: { paarAbstand: number; drin: { regie: boolean; fegearm: boolean } };
 };
 
 describe("Takeshi Iso-Probe: Stationsfolge", () => {
@@ -83,7 +99,7 @@ describe("Takeshi Iso-Probe: Zeitplan", () => {
   });
   it("jede Station hat ihr Ereignis", () => {
     const ids = plan.ereignisse.map((e) => e.id);
-    for (const id of ["fegTreffer", "fegSchub", "gabelWahl", "brueckeFall", "vonVorn", "seil", "tuerLesen", "tuerWand", "tuerPappe", "kanone1", "kanone2", "ziel"]) expect(ids).toContain(id);
+    for (const id of ["fegTreffer", "fegSchub", "gabelWahl", "brueckeFall", "vonVorn", "seil", "tuerLesen", "tuerWand", "tuerPappe", "kanone1", "kanone2", "schlamm", "ziel"]) expect(ids).toContain(id);
     for (const e of plan.ereignisse) expect(e.t1).toBeGreaterThan(e.t0);
   });
   it("Bild = Wertung: Abstände und Tempo", () => {
@@ -96,6 +112,92 @@ describe("Takeshi Iso-Probe: Zeitplan", () => {
     expect(s).toHaveLength(2);
     expect(s[0].ziel).not.toBe(s[1].ziel);
     expect(s.map((x) => x.typ).sort()).toEqual(["ausweichen", "treffer"]);
+  });
+});
+
+describe("Takeshi Iso-Probe: Fegearm trifft sichtbar (Politur Scheibe 2)", () => {
+  const plan = m.tkiPlanBauen();
+  const feg = m.tkiFegPruefen(plan, 1240, 470);
+  for (const k of ["feg1", "feg2"]) {
+    it(`${k}: Armende am Fuß des Getroffenen (höchstens 0,8 m), Getroffener im roten Keil, Spitze neben der Säule im Bild`, () => {
+      const f = feg[k];
+      expect(f.spitze).toBeLessThanOrEqual(0.8);
+      expect(f.imKeil).toBe(true);
+      expect(f.saeule).toBeGreaterThanOrEqual(0.45);
+    });
+    it(`${k}: Rückwurf geht vom Arm weg und Läufer samt Arm bleiben in der Kamera`, () => {
+      const f = feg[k];
+      expect(f.raus).toBeGreaterThan(1);
+      expect(f.weg).toBeGreaterThanOrEqual(1.2);
+      expect(f.weg).toBeGreaterThan(f.wegImTreffer);
+      expect(f.drin.regie).toBe(true);
+      expect(f.drin.fegearm).toBe(true);
+    });
+  }
+  it("Schubs: Schubser und Zögerer dicht beieinander, beide und der Arm zusammen im Bild (Regie und Preset fegearm)", () => {
+    const s = feg.feg2.schubs!;
+    expect(s.paarAbstand).toBeLessThanOrEqual(2.1);
+    expect(s.paarAbstand).toBeGreaterThanOrEqual(1.5);
+    expect(s.drin.regie).toBe(true);
+    expect(s.drin.fegearm).toBe(true);
+  });
+  it("die Spitze ist ein echtes Balkenende (mehr als 3 m von der Nabe) und der Getroffene steht im Keil", () => {
+    for (const k of ["feg1", "feg2"]) {
+      const e = (plan.extra as unknown as Record<string, { t: number; wer: number }>)[k];
+      const z = m.tkiLaeuferBei(plan.spuren[e.wer], e.t);
+      const sp = m.tkiFegSpitze(z.gx, z.gy, e.t);
+      expect(m.tkiFegBild(e.t)).toBeGreaterThanOrEqual(0);
+      expect(Math.hypot(sp.gx - m.TKI_FEG.nabe[0], sp.gy - m.TKI_FEG.nabe[1])).toBeGreaterThan(3);
+      expect(m.tkiFegImKeil(z.gx, z.gy, e.t)).toBe(true);
+    }
+  });
+});
+
+describe("Takeshi Iso-Probe: Namenskürzel (Politur Scheibe 2)", () => {
+  const plan = m.tkiPlanBauen();
+  it("zwei Kürzel liegen zu keinem Zeitpunkt der Schleife übereinander, Fokus-Läufer behalten ihr volles Kürzel", () => {
+    let maxStufe = 0, gesamt = 0, entfallen = 0;
+    for (let t = 0; t < plan.L; t += 0.5) {
+      const kam = m.tkiKameraBei(t, plan), fok = m.tkiFokusSatz(t, plan, kam, 8);
+      const L = plan.spuren.map((sp, i) => {
+        const z = m.tkiLaeuferBei(sp, t) as { gx: number; gy: number; z?: number };
+        const q = m.tkiAufLeinwand(kam, z.gx, z.gy, z.z || 0, 1240, 470);
+        return { x: q[0], y: q[1], prio: fok.has(i) ? 1 : 0, txt: "ABC" };
+      });
+      const R = m.tkiKuerzelLegen(L, kam[2], 1240, 470);
+      gesamt += L.length; entfallen += L.length - R.length;
+      for (let a = 0; a < R.length; a++) for (let b = a + 1; b < R.length; b++) {
+        const A = R[a], B = R[b];
+        const ueber = A.x < B.x + B.w && A.x + A.w > B.x && A.y < B.y + B.h && A.y + A.h > B.y;
+        expect(ueber, `t=${t}: Kürzel ${A.i} und ${B.i} überlappen`).toBe(false);
+      }
+      for (const i of fok) expect(R.some((r) => r.i === i && r.voll), `t=${t}: Fokus-Läufer ${i} ohne volles Kürzel`).toBe(true);
+      maxStufe = Math.max(maxStufe, ...R.map((r) => (r as unknown as { stufe: number }).stufe));
+    }
+    expect(gesamt).toBeGreaterThan(100);
+    expect(entfallen / gesamt).toBeLessThan(0.35);
+    expect(maxStufe).toBeLessThanOrEqual(6);
+  });
+  it("Start: alle acht in den Wellenboxen mit vollem Kürzel, ohne Überlappung", () => {
+    const kam = [11.5, 88, 48, 0.8], fok = m.tkiFokusSatz(0.6, plan, kam, 8);
+    expect(fok.size).toBe(8);
+  });
+});
+
+describe("Takeshi Iso-Probe: Schlammpfad (Politur Scheibe 2)", () => {
+  const plan = m.tkiPlanBauen();
+  const X = (plan.extra as unknown as { schlamm: { wer: number; t7: { t0: number; t1: number }; tSinkt: number; tFest: number; t1: number } }).schlamm;
+  it("Läufer 6 sinkt im Streifen ein (z unter 0), 7 geht schneller durch die vorgetretene Spur, beide stehen im Streifen", () => {
+    let min6 = 0, imStreifen = 0;
+    for (let t = X.tSinkt - 1; t < X.t1 + 1; t += 0.1) {
+      const z = m.tkiLaeuferBei(plan.spuren[6], t) as { gx: number; gy: number; z: number };
+      if (z.z < -0.03) { expect(m.tkiImSchlamm(z.gx, z.gy), "eingesunken nur im Schlamm").toBe(true); imStreifen++; }
+      min6 = Math.min(min6, z.z);
+    }
+    expect(min6).toBeLessThanOrEqual(-0.3);
+    expect(imStreifen).toBeGreaterThan(20);
+    expect(X.t7.t1 - X.t7.t0).toBeLessThan((X.tFest - X.tSinkt) + (X.t1 - X.tSinkt));
+    expect(X.tFest - X.tSinkt).toBeGreaterThanOrEqual(1.5);
   });
 });
 

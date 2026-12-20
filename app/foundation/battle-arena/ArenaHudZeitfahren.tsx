@@ -467,7 +467,7 @@ export function ZfGruppenLeiste({ feld, rollen }: { feld: HudZfGruppe[]; rollen?
       {feld.map((g, i) => (
         <Fragment key={`${g.name}|${g.mitglieder[0]?.id ?? i}`}>
           {i > 0 ? <span className="lue t" title={`${g.abM.toLocaleString("de-DE", { maximumFractionDigits: 1 })} m`}>{de1(g.ab)} s</span> : null}
-          <div className={`gr ${klasse(g)}`}>
+          <div className={`gr ${klasse(g)}`} title={g.mitglieder.map((m) => `${m.n}${m.aus ? " löst ab" : m.fuehrt ? " führt" : ""}`).join(" · ")}>
             <small>{kurz(g.name)} · {g.n}</small>
             <div className="dots">
               {g.mitglieder.map((m) => {

@@ -222,13 +222,18 @@
       ctx.fillText(Math.abs(k-1)<0.12?"Maßstab Höhe : Länge = 1 : 1 (echte Steilheit)":"Maßstab Höhe : Länge = "+(Math.round(k*10)/10).toString().replace(".",",")+" : 1",bandX(0)+196,yT-1);
       ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="center";
     }
+    let letzteKante=-1e9;   // HUD Runde 3 (Z2): Beschriftungen stossen nie aneinander (kurze Abschnitte nur mit Prozent, ueberlappende entfallen)
     for(const z of (BA().gelaende||[])){
       if(z.art!=="steigung"&&z.art!=="abfahrt")continue;
       const d=(zfHoehe(z.bis)-zfHoehe(z.von))*ZF_ISO_HM, laenge=(z.bis-z.von)*w.L, proz=Math.round(Math.abs(d)/laenge*100), m=(z.von+z.bis)/2;
       const x=bandX(m), y=Math.max(yT+11,Math.min(profY(z.von),profY(z.bis),profY(m))-9);
-      const t=(d>0?"▲ ":"▼ ")+proz+" % · "+(d>0?"+":"−")+Math.round(Math.abs(d)*10)/10+" m auf "+Math.round(laenge)+" m"+(z.h!=null&&z.art==="steigung"?(zfRfBergStufe(z)==="berg"?" · BERG":" · Hügel"):""), tw=ctx.measureText(t).width;   // Rundfahrt: Berg und Huegel benannt (61-12)
+      const t=(d>0?"▲ ":"▼ ")+proz+" % · "+(d>0?"+":"−")+Math.round(Math.abs(d)*10)/10+" m auf "+Math.round(laenge)+" m"+(z.h!=null&&z.art==="steigung"?(zfRfBergStufe(z)==="berg"?" · BERG":" · Hügel"):""), breite=bandX(z.bis)-bandX(z.von);   // Rundfahrt: Berg und Huegel benannt (61-12)
+      let txt=t, tw=ctx.measureText(txt).width;
+      if(tw+8>breite){ txt=(d>0?"▲ ":"▼ ")+proz+" %"; tw=ctx.measureText(txt).width; }
+      if(x-tw/2-4<letzteKante+3)continue;
+      letzteKante=x+tw/2+4;
       ctx.fillStyle="rgba(8,10,14,.82)"; zfRundRechteck(x-tw/2-4,y-9,tw+8,12,3); ctx.fill();
-      ctx.fillStyle=d>0?"#f0a070":"#8fc3f5"; ctx.fillText(t,x,y);
+      ctx.fillStyle=d>0?"#f0a070":"#8fc3f5"; ctx.fillText(txt,x,y);
     }
     ctx.restore();
   }

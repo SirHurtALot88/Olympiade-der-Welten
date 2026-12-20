@@ -731,6 +731,21 @@ try {
         catch (e) { showcaseAlt.push([`spieleBuehneAuftritt showcase/alt ${s}`, "FEHLER " + String(e)]); }
       }
     }
+    // SHOWCASE JURY-SCHLUSSWERTUNG (S4, 20.12., lib/resolve/jury-wertung.ts + arena-engine/46-09): die Doppelbuehne MIT Jury (Messhebel showcaseJury(true); Standard aus, GESAMT und SHOWCASE-DOPPEL rechnen ohne Jury und
+    // bleiben bit-gleich) als `SHOWCASE-JURY`, AUSSERHALB von GESAMT: Publikum-Gunst plus Jury-Zuschlag, im Wertungsmodus "Solo-Duelle" mit der Jury als weitere Runde.
+    const showcaseJury = [];
+    if (A.showcaseJury) {
+      try {
+        A.showcaseJury(true);
+        for (const s of SAATEN) {
+          try { showcaseJury.push([`spieleBuehneAuftritt showcase/jury ${s}`, A.spieleBuehneAuftritt("showcase", s)]); }
+          catch (e) { showcaseJury.push([`spieleBuehneAuftritt showcase/jury ${s}`, "FEHLER " + String(e)]); }
+          try { A.wertungsModus("anders"); showcaseJury.push([`showcase/jury/modus-anders ${s}`, A.spieleBuehneAuftritt("showcase", s)]); }
+          catch (e) { showcaseJury.push([`showcase/jury/modus-anders ${s}`, "FEHLER " + String(e)]); }
+          finally { A.wertungsModus(null); }
+        }
+      } finally { A.showcaseJury(null); }
+    }
     // GAST-RUECKFALL SYMMETRISCH (07.12., lib/resolve/gast-rueckfall.ts, Rueckweg OLY_GAST_RUECKFALL=alt): ohne Aufstellung nimmt die
     // Gastseite jetzt ihre besten n wie die Heimseite. GESAMT rechnet mit der neuen Regel (Motor-Vorgabe); die alte Regel (Gast = erste n
     // im Array) steht hier als `GAST-RUECKFALL-ALT` AUSSERHALB von GESAMT. Jede Zeile muss den Wert treffen, den dieselbe Zeile ohne
@@ -749,7 +764,7 @@ try {
       });
       if (A.spieleTdmGefecht) for (const s of SAATEN) ga(`spieleTdmGefecht ${s}`, () => A.spieleTdmGefecht("tdm", s), true);
     }
-    return { showcaseDoppel, showcaseAlt, gastAlt, dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, tdmSerieAlt, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, streckeDicht, kontaktNeu, zeitfahrenTyp, rundfahrt, kursAlt, kursLang, inhaltAlt, routeKurz };
+    return { showcaseDoppel, showcaseJury, showcaseAlt, gastAlt, dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, tdmSerieAlt, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, streckeDicht, kontaktNeu, zeitfahrenTyp, rundfahrt, kursAlt, kursLang, inhaltAlt, routeKurz };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_FEST });
 
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
@@ -796,6 +811,8 @@ try {
   if (ergebnis.tdmSerieMax5?.length) console.log(`TDM-SERIE-MAX5 ${h(ergebnis.tdmSerieMax5)} (${ergebnis.tdmSerieMax5.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.showcaseDoppel || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.showcaseDoppel?.length) console.log(`SHOWCASE-DOPPEL ${h(ergebnis.showcaseDoppel)} (${ergebnis.showcaseDoppel.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.showcaseJury || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.showcaseJury?.length) console.log(`SHOWCASE-JURY ${h(ergebnis.showcaseJury)} (${ergebnis.showcaseJury.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.showcaseAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.showcaseAlt?.length) console.log(`SHOWCASE-ALT ${h(ergebnis.showcaseAlt)} (${ergebnis.showcaseAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.tdmSerieAlt || []) console.log(`${h(wert)}  ${name}`);

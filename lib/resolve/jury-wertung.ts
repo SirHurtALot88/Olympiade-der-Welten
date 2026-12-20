@@ -8,8 +8,10 @@
  *
  * DIESES MODUL IST REIN: keine Spielstand-Abfrage, keine Prozessvariable, kein Zufall ausser der uebergebenen Saat. Welche
  * Regel gilt („alt“: drei Juroren, alle zaehlen; „neu“: fuenf Juroren, beste und schlechteste fallen weg), steht im
- * Stempel `seasonState.juryRegel` (`lib/resolve/jury-regel.ts`, `juryParameterFuer`). Die Arena-Motoren (Showcase,
- * Eiskunstlauf) sind in dieser Scheibe NOCH NICHT angeschlossen; der Anschluss ist je Disziplin eine eigene Scheibe.
+ * Stempel `seasonState.juryRegel` (`lib/resolve/jury-regel.ts`, `juryParameterFuer`). Showcase ist seit S4 (20.12.)
+ * angeschlossen: `arena-engine/46-09-showcase-jury.js` traegt einen Port dieses Kerns zwischen den Marken `jury-kern-start/-ende`
+ * (Test `tests/showcase-jury-s4.test.ts` prueft Zahl fuer Zahl gegen dieses Modul). Eiskunstlauf ist NOCH NICHT angeschlossen;
+ * der Anschluss ist je Disziplin eine eigene Scheibe.
  *
  * MIT 2 BIS 6 SPIELERN JE TEAM: Die Juroren sind keine Team-Plaetze. Ein Team bringt so viele Auftritte, wie es Slots hat
  * (`teamJuryWertung` nimmt jede Anzahl ab 1); die Wertung eines Auftritts haengt nie von der Teamgroesse ab.

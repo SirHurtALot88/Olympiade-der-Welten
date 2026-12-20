@@ -15,6 +15,7 @@ FOLGEN = {
     "kanone": ("kanone-b", 11, (53, 6, 228, 154), (67, 128), 12, "Schuss: Muendungsfeuer und Rauch, Ruhe, Rohr zeigt nach oben rechts"),
     "bruecke": ("bruecke-b", 9, None, (56, 62), 10, "Seilbruecke federt, biegt sich durch und kehrt zurueck (Wackeln)"),
     "tuer": ("tuer", 8, None, (40, 100), 11, "Holztuer im Steinbogen schwingt auf, dunkler Eingang"),
+    "schlamm": ("schlamm", 8, None, (96, 56), 6, "Schlammgrube: Blasen steigen, Wellenringe (Politur Scheibe 2: nur die Blasen und Ringe werden als Overlay entlang des Pfades benutzt)"),
 }
 index_pfad = os.path.join(ZIEL, "index.json")
 index = json.load(open(index_pfad))
