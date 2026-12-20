@@ -38,9 +38,9 @@ const stand = (regel: "neu5" | "neu6", extra: Record<string, unknown> = {}) =>
   }) as never;
 
 describe("Entwicklung neu6: Stempel und Rueckweg", () => {
-  it("neu6 ist die Vorgabe, OLY_ENTWICKLUNG=neu5 der Rueckweg", () => {
+  it("neu7 ist die Vorgabe, OLY_ENTWICKLUNG=neu6 und neu5 sind Rueckwege", () => {
     delete process.env.OLY_ENTWICKLUNG;
-    expect(entwicklungsRegelSchalter()).toBe("neu6");
+    expect(entwicklungsRegelSchalter()).toBe("neu7");
     process.env.OLY_ENTWICKLUNG = "neu5";
     expect(entwicklungsRegelSchalter()).toBe("neu5");
     process.env.OLY_ENTWICKLUNG = "neu6";

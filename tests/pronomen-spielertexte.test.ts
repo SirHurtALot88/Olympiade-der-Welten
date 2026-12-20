@@ -2,7 +2,11 @@
  * Spielerbezogene Texte folgen dem Geschlecht des Spielers (Chris, 07.12.: „sein/ihr korrekt nutzen“).
  * Hier an echten Textfunktionen, nicht nur am Helfer (`tests/pronomen.test.ts`).
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+
+import { pronomen } from "@/lib/text/pronomen";
 
 import { formatNegotiationSignalLabel } from "@/lib/foundation/tabs/foundation-format-render-helpers";
 import { buildScoutVerdict } from "@/lib/scouting/scout-verdict-service";
@@ -74,6 +78,42 @@ describe("Spielertexte nach Geschlecht", () => {
       "laufzeit_ueber_hoechst_aufschlag",
     ]) {
       expect(formatNegotiationSignalLabel(code)).not.toMatch(/\b(er|ihn|ihm|sein|seine|seinen|seinem|seiner)\b/i);
+    }
+  });
+
+  it("Fundstellen aus der Sichtung 20.12. (Klasse 11): Weiblich ergibt ihr/ihre/ihren/sie, männlich bleibt sein/er", () => {
+    const f = pronomen("f");
+    const m = pronomen("m");
+    expect(`Meisterschalen in ${f.sein("en")} Vertragsjahren`).toBe("Meisterschalen in ihren Vertragsjahren");
+    expect(`Meisterschalen in ${m.sein("en")} Vertragsjahren`).toBe("Meisterschalen in seinen Vertragsjahren");
+    expect(`Trainiert ${f.sein("e")} Lieblingsdisziplin`).toBe("Trainiert ihre Lieblingsdisziplin");
+    expect(`Trainiert ${m.sein("e")} Lieblingsdisziplin`).toBe("Trainiert seine Lieblingsdisziplin");
+    expect(`Hier ist ${f.er} stark`).toBe("Hier ist sie stark");
+    expect(`Hier ist ${m.er} stark`).toBe("Hier ist er stark");
+    expect(`${f.Er} trägt die Binde`).toBe("Sie trägt die Binde");
+    expect(`${f.Sein()} Abgang`).toBe("Ihr Abgang");
+    expect(`${f.sein("es")} Vertrags`).toBe("ihres Vertrags");
+  });
+
+  it("Quelltext: die gefundenen Stellen schreiben kein festes sein/er mehr (Wächter gegen Rückfall)", () => {
+    const lies = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
+    const verboten: Array<[string, RegExp]> = [
+      ["app/foundation/spielerprofil/TabAchievements.tsx", /in seinen Vertragsjahren/],
+      ["app/foundation/spielerprofil/TabAchievements.tsx", /an denen er die meisten PP/],
+      ["app/foundation/training-modern/PlanR2.tsx", /Trainiert seine Lieblingsdisziplin/],
+      ["app/foundation/training-modern/PlanR2.tsx", /was er nicht mag/],
+      ["app/foundation/spielerprofil/TabUeberblick.tsx", /titel="Hier ist er stark"/],
+      ["app/foundation/spielerprofil/SpielerKurzprofilTabs.tsx", /titel="Hier ist er stark"/],
+      ["app/foundation/spielerprofil/TabUeberblick.tsx", /über seine Stärken/],
+      ["app/foundation/spielerprofil/TabKarriere.tsx", /title="Wie oft ihm selbst/],
+      ["app/foundation/transfermarkt-modern/PassungsKacheln.tsx", /Einziger seines Niveaus<\/span>/],
+      ["app/foundation/transfermarkt-modern/PassungsKacheln.tsx", /Ränge ohne ihn</],
+      ["app/foundation/transfermarkt-modern/verkaufs-kontext.tsx", /<h4>Kaderränge, wenn er geht<\/h4>/],
+      ["app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx", /<h4>Kaderränge, wenn er geht<\/h4>/],
+      ["app/foundation/transfermarkt-modern/KaderAnsichten.tsx", /<h4>Kaderränge, wenn er geht<\/h4>/],
+    ];
+    for (const [datei, muster] of verboten) {
+      expect(lies(datei), `${datei} enthält noch ${muster}`).not.toMatch(muster);
     }
   });
 });

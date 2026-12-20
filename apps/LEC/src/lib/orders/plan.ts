@@ -125,15 +125,14 @@ export interface EinkaufGegenPlan {
   gap: number | null;
   /** Plan-Einkauf des ganzen Monats. */
   planPurchase: number;
-  /** Einkauf, der bis Monatsende noch drin ist, damit der Monat den Plan-Gewinn hält; negativ = schon drüber. */
-  frei: number | null;
+  /** Einkauf, der im Monat noch drin ist: Plan-Einkauf − Einkauf (Chris 20.12.2026, ohne Umrechnung auf Umsatz und Gewinn); negativ = schon drüber. */
+  frei: number;
   /** Plan-Einkauf anteilig bis heute. */
   planPurchaseToDate: number;
   /**
-   * Bis heute noch frei (Chris 08.12.2026: „bis auf den aktuellen Tag runterbrechen“): Plan-Einkauf bis heute − Einkauf ± was Umsatz und Kosten
-   * bis heute gegen den Plan liegen. Gleich `frei` minus dem Plan-Einkauf der restlichen Tage; negativ = heute schon über dem Plan.
+   * Anteiliger Plan-Einkauf bis heute − Einkauf (Tempo gegen den Plan); negativ = heute schon über dem anteiligen Plan.
    */
-  freiHeute: number | null;
+  freiHeute: number;
 }
 
 export function einkaufGegenPlan(
@@ -148,7 +147,6 @@ export function einkaufGegenPlan(
   const direct = s.gross !== null && s.profit !== null && s.profitRevenue > 0 ? ((s.gross - s.profit) * net) / s.profitRevenue : null;
   const op = direct !== null ? net - direct - fixed : null;
   const planProfit = plan.profit * plan.share;
-  const planOp = (plan.profit + plan.purchase) * plan.share;
   const profit = op !== null ? op - spent : null;
   return {
     spent,
@@ -159,9 +157,9 @@ export function einkaufGegenPlan(
     planProfit,
     gap: profit !== null ? profit - planProfit : null,
     planPurchase: plan.purchase,
-    frei: op !== null ? plan.purchase - spent + (op - planOp) : null,
+    frei: plan.purchase - spent,
     planPurchaseToDate: plan.purchase * plan.share,
-    freiHeute: op !== null ? plan.purchase * plan.share - spent + (op - planOp) : null,
+    freiHeute: plan.purchase * plan.share - spent,
   };
 }
 

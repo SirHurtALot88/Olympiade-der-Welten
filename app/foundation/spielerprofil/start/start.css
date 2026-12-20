@@ -189,6 +189,9 @@
 .sps-kar th:nth-child(-n+2), .sps-kar td:nth-child(-n+2) { text-align: left; padding-left: 0; }
 .sps-kar th:nth-child(-n+2), .sps-kar td:nth-child(-n+2) { padding-right: 1.2em; }
 .sps-kar td:nth-child(2) { width: 40%; }
+.sps-ovrzeile { display: flex; align-items: center; gap: 0.6em; margin-top: 0.4em; font-size: 0.78em; color: var(--bc-leise); }
+.sps-ovrzeile b { color: var(--bc-tinte); font-size: 1.1em; }
+.sps-ovrlinie { width: 7.5em; height: 1.6em; color: var(--bc-gold); }
 .sps-lf { color: var(--bc-gold); font-size: 0.74em; font-weight: 700; letter-spacing: 0.06em; margin-left: 0.25em; }
 .sps-medzelle { display: inline-flex; align-items: center; gap: 0.35em; justify-content: flex-end; }
 .sps-medzelle > span { display: inline-flex; align-items: center; gap: 0.12em; }

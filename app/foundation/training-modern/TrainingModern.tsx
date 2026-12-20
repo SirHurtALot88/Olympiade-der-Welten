@@ -534,7 +534,7 @@ function WunschMoral({ zeile }: { zeile: TrainingZeile }) {
 /** Zerlegung der Netto-Spalte: Training + Leistung − Abbau bis Saisonende, dazu Wunsch und Überlastung (gezeigt = gebucht). */
 function nettoTipp(z: TrainingZeile): string {
   const t = z.nettoTeile;
-  const saison = `Netto Saison ${vz(nettoSaison(z), 1)} = bisher gebucht ${vz(z.nettoBisher, 1)} + bis Saisonende ${vz(z.netto, 1)} (Summe der zwölf Attribute; mehr als ${z.saisonMax} legt kein Spieler in einer Saison zu).`;
+  const saison = `Netto Saison ${vz(nettoSaison(z), 1)} = bisher gebucht ${vz(z.nettoBisher, 1)} + bis Saisonende ${vz(z.netto, 1)} (Summe der zwölf Attribute; ${z.saisonMax == null ? "wer schon viel zugelegt hat, wächst langsamer, eine feste Obergrenze gibt es nicht" : `mehr als ${z.saisonMax} legt kein Spieler in einer Saison zu`}).`;
   if (!t) return saison;
   const teile = [
     `${saison} Die Prognose bis Saisonende: Training ${vz(t.training, 1)}`,

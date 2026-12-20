@@ -281,6 +281,8 @@ export type KarriereSaison = {
   medaillen: Medaillen;
   awards: number;
   marktwert: number | null;
+  /** OVR auf der Skala unserer Liga am Saisonende (ungekappt, über 100 und unter 0 möglich); `null` = für diese Saison nicht gespeichert (Strich). */
+  ovrLiga: number | null;
 };
 
 export type StationArt = "medaille" | "award" | "verletzung" | "wechsel" | "draft";
@@ -312,11 +314,13 @@ export type KarriereStart = {
     karten: { gelb: number; zeit: number; rot: number };
   };
   stationen: KarriereStation[];
+  /** Verlauf des OVR in unserer Liga: nur Saisons mit gespeichertem Wert, alte zuerst (für die Verlaufslinie). */
+  ovrVerlauf: Array<{ seasonId: string; name: string; wert: number }>;
 };
 
 const sortierSchluessel = (saisonNr: number | null, spieltag: number): number => (saisonNr ?? 0) * 1000 + spieltag;
 
-type KarriereEingabe = Pick<PlayerDetailDrawerData, "historyRows" | "seasonAwards" | "injuryHistoryRows" | "transferHistory" | "karten" | "seasonHistory"> & {
+type KarriereEingabe = Pick<PlayerDetailDrawerData, "historyRows" | "ovrLigaVerlauf" | "seasonAwards" | "injuryHistoryRows" | "transferHistory" | "karten" | "seasonHistory"> & {
   playerId: string;
   /**
    * Laufbahn-Zähler je Disziplin (`disciplineValues[].laufbahn` der Profildaten): sie kommen aus den vollen Schnappschüssen früherer
@@ -427,6 +431,7 @@ export function baueKarriereStart(
   }
   stationen.sort((a, b) => b.sortierung - a.sortierung);
 
+  const ovrJeSaison = new Map((eingabe.ovrLigaVerlauf ?? []).map((e) => [e.seasonId, e.wert] as const));
   const saisons: KarriereSaison[] = [...(eingabe.historyRows ?? [])]
     .reverse()
     .map((zeile) => ({
@@ -440,7 +445,10 @@ export function baueKarriereStart(
       medaillen: zeile.seasonId ? medaillenJeSaison.get(zeile.seasonId) ?? leereMedaillen() : leereMedaillen(),
       awards: zeile.seasonId ? awardsJeSaison.get(zeile.seasonId) ?? 0 : 0,
       marktwert: zeile.marketValue,
+      ovrLiga: zeile.seasonId && !zeile.isActiveSeason ? ovrJeSaison.get(zeile.seasonId) ?? null : null,
     }));
+  const ovrVerlauf = (eingabe.ovrLigaVerlauf ?? [])
+    .map((e) => ({ seasonId: e.seasonId, name: kurz(e.seasonId), wert: e.wert }));
 
   const gesamtMedaillen = leereMedaillen();
   for (const medaillen of medaillenJeSaison.values()) {
@@ -465,6 +473,7 @@ export function baueKarriereStart(
       karten: { gelb: karten.gelb, zeit: karten.zeit, rot: karten.rot },
     },
     stationen,
+    ovrVerlauf,
   };
 }
 

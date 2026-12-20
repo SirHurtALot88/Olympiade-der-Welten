@@ -6,6 +6,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { baueVerkaufsPassung, type PassungsZeile } from "@/lib/market/verkaufs-passung";
 
+import { pronomen } from "@/lib/text/pronomen";
 import { de } from "./tm-format";
 
 /**
@@ -49,6 +50,7 @@ function ZeilenTip({ zeilen, namen, rest }: { zeilen: PassungsZeile[]; namen: Na
 
 export default function PassungsKacheln({ info, gameState, teamId, playerId }: { info: VerhandlungsInfo | null; gameState: GameState; teamId: string; playerId: string }) {
   const passung = useMemo(() => baueVerkaufsPassung(gameState, teamId, playerId), [gameState, teamId, playerId]);
+  const pr = pronomen(gameState.players.find((p) => p.id === playerId));
   const namen = useMemo<Namen>(() => Object.fromEntries((gameState.disciplines ?? []).map((d) => [d.id, d.name] as const)), [gameState.disciplines]);
   const saisons = useMemo(
     () => [...(info?.saisons ?? [])].filter((s) => s.ppSchnitt != null).sort((a, b) => Number(/(\d+)\s*$/.exec(a.seasonId)?.[1] ?? 0) - Number(/(\d+)\s*$/.exec(b.seasonId)?.[1] ?? 0)),
@@ -98,7 +100,7 @@ export default function PassungsKacheln({ info, gameState, teamId, playerId }: {
             <span className="pq-l">Stammspieler</span>
             <b className="t">{passung.stamm}<small>/{passung.disziplinen}</small></b>
             <em>Disziplinen in den besten 6</em>
-            <span className="ld-tip" role="tooltip"><span>In so vielen Disziplinen gehört er zu den sechs Besten deines Teams (gesunde Mitspieler, seine eigene Verletzung zählt nicht).</span></span>
+            <span className="ld-tip" role="tooltip"><span>{`In so vielen Disziplinen gehört ${pr.er} zu den sechs Besten deines Teams (gesunde Mitspieler, ${pr.sein("e")} eigene Verletzung zählt nicht).`}</span></span>
           </div>
           <div className={`pq-k ${passung.unverzichtbar.length ? "wicht" : ""}`} tabIndex={0} data-testid="ve-unverzichtbar">
             <span className="pq-l">Unverzichtbar</span>
@@ -107,30 +109,30 @@ export default function PassungsKacheln({ info, gameState, teamId, playerId }: {
             {passung.unverzichtbar.length ? (
               <ZeilenTip zeilen={passung.unverzichtbar} namen={namen} rest={(z) => (z.rangNachher > z.rangVorher ? `Rang ${z.rangVorher}.→${z.rangNachher}. · ` : "") + `Ersatz −${de(z.luecke, 0)}`} />
             ) : (
-              <span className="ld-tip" role="tooltip"><span>Sein Abgang kostet in keiner Disziplin Rang, und der Ersatz ist überall nah dran.</span></span>
+              <span className="ld-tip" role="tooltip"><span>{`${pr.Sein()} Abgang kostet in keiner Disziplin Rang, und der Ersatz ist überall nah dran.`}</span></span>
             )}
           </div>
           <div className={`pq-k ${passung.einzige.length ? "wicht" : ""}`} tabIndex={0} data-testid="ve-einziger">
-            <span className="pq-l">Einziger seines Niveaus</span>
+            <span className="pq-l">{pr.key === "f" ? "Einzige ihres" : pr.key === "n" ? "Einziges seines" : "Einziger seines"} Niveaus</span>
             <b className="t">{passung.einzige.length}</b>
             <em>{einz ? `${namen[einz.disziplinId] ?? einz.disziplinId} · ${de(einz.wert, 0)}` : "niemand allein"}</em>
             {passung.einzige.length ? (
               <ZeilenTip zeilen={passung.einzige} namen={namen} rest={(z) => `${de(z.wert, 0)} · Ersatz ${de(z.ersatzWert, 0)}`} />
             ) : (
-              <span className="ld-tip" role="tooltip"><span>In jeder seiner Disziplinen liegt mindestens ein gesunder Mitspieler höchstens 8 Eignungspunkte unter ihm.</span></span>
+              <span className="ld-tip" role="tooltip"><span>{`In jeder ${pr.sein("er")} Disziplinen liegt mindestens ein gesunder Mitspieler höchstens 8 Eignungspunkte unter ${pr.ihm}.`}</span></span>
             )}
           </div>
           <div className="pq-k" tabIndex={0} data-testid="ve-rangverlust">
-            <span className="pq-l">Ränge ohne ihn</span>
+            <span className="pq-l">Ränge ohne {pr.ihn}</span>
             <b className="t">{passung.rangVerlust > 0 ? `−${passung.rangVerlust}` : "0"}</b>
             <em>Summe über alle Disziplinen</em>
-            <span className="ld-tip" role="tooltip"><span>So viele Ligaplätze verliert dein Team zusammengezählt, wenn er geht. Genaue Ränge je Disziplin stehen unter „Kaderränge, wenn er geht“.</span></span>
+            <span className="ld-tip" role="tooltip"><span>{`So viele Ligaplätze verliert dein Team zusammengezählt, wenn ${pr.er} geht. Genaue Ränge je Disziplin stehen unter „Kaderränge, wenn ${pr.er} geht“.`}</span></span>
           </div>
           <div className={`pq-k ${rolle?.kapitaen ? "wicht" : ""}`} tabIndex={0} data-testid="ve-rolle">
             <span className="pq-l">Rolle</span>
             <b className="t">{rolle?.kapitaen ? "Kapitän" : rolle?.vize ? "Vize" : "—"}</b>
             <em>{rolle?.kapitaen ? (rolle.nachfolger ? `Vize ${rolle.nachfolger}` : "kein Vize") : rolle?.vize ? "Binde bei Ausfall" : "keine Binde"}</em>
-            <span className="ld-tip" role="tooltip"><span>{rolle?.kapitaen ? (rolle.nachfolger ? "Mit seinem Abgang endet seine Kapitänsbinde, der Vize trägt sie." : "Mit seinem Abgang endet seine Kapitänsbinde, ein Vize ist nicht benannt.") : rolle?.vize ? "Er trägt die Binde, wenn der Kapitän ausfällt." : "Er trägt keine Kapitänsbinde."}</span></span>
+            <span className="ld-tip" role="tooltip"><span>{rolle?.kapitaen ? (rolle.nachfolger ? `Mit ${pr.sein("em")} Abgang endet ${pr.sein("e")} Kapitänsbinde, der Vize trägt sie.` : `Mit ${pr.sein("em")} Abgang endet ${pr.sein("e")} Kapitänsbinde, ein Vize ist nicht benannt.`) : rolle?.vize ? `${pr.Er} trägt die Binde, wenn der Kapitän ausfällt.` : `${pr.Er} trägt keine Kapitänsbinde.`}</span></span>
           </div>
           {beziehungen ? (
             <div className="pq-k" tabIndex={0} data-testid="ve-beziehungen">

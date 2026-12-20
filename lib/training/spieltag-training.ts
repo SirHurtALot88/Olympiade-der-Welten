@@ -332,7 +332,7 @@ export function berechneSpieltagsZuwachs(input: {
   // ENTFALTUNG ("neu6", A2): junge Spieler mit Luft zum Potenzial legen zusaetzlich zu; Hart > Mittel > Leicht wie das Training. Geht durch denselben Saison-Deckel.
   if (entNeu) {
     const modusFaktor = grundbudget / getTrainingSetpointsJeSpieltag("mittel");
-    const entfaltung = entfaltungTag({ gameState: input.gameState, player: input.player, modusFaktor, jetzt: jetztStand, deckel: deckelJeAttribut, schonZugewachsen: zuwachs });
+    const entfaltung = entfaltungTag({ gameState: input.gameState, player: input.player, modusFaktor, jetzt: jetztStand, deckel: deckelJeAttribut, schonZugewachsen: zuwachs, spieltagId: input.spieltagId });
     for (const [attribut, wert] of Object.entries(entfaltung) as Array<[PlayerGeneratorAttributeName, number]>) {
       if (wert > 0) zuwachs[attribut] = rund((zuwachs[attribut] ?? 0) + wert);
     }

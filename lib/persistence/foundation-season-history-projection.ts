@@ -141,6 +141,8 @@ export type FoundationSeasonHistoryPlayerEntry = {
   menPoints: number | null;
   socPoints: number | null;
   ovr: number | null;
+  /** OVR auf der Skala unserer Liga am Saisonende (20.12.); fehlt in älteren Saisons (dann gibt es nichts zu zeigen, nichts wird erfunden). */
+  ovrLiga?: number;
   ovrRank: number | null;
   pps: number | null;
   ppsRank: number | null;
@@ -315,6 +317,7 @@ function projiziereSpieler(record: SeasonSnapshotPlayerPerformanceRecord): Found
     menPoints: zahlOderNull(record.menPoints),
     socPoints: zahlOderNull(record.socPoints),
     ovr: zahlOderNull(alsUnbekannt.ovr),
+    ...(typeof record.ovrLiga === "number" && Number.isFinite(record.ovrLiga) ? { ovrLiga: record.ovrLiga } : {}),
     ovrRank: zahlOderNull(alsUnbekannt.ovrRank),
     pps: zahlOderNull(alsUnbekannt.pps),
     ppsRank: zahlOderNull(alsUnbekannt.ppsRank),

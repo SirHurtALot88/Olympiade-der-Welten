@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/AppShell";
 import { OrderEkEditor } from "@/components/orders/OrderEkEditor";
+import { OrderReorderEditor } from "@/components/orders/OrderReorderEditor";
 import { Stars } from "@/components/orders/Stars";
 import "@/components/orders/bestellungen.css";
 import { prisma } from "@/lib/db/client";
@@ -69,7 +70,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   </span>
                   <br />
                   <span className="s">
-                    {i.ek !== null ? `EK ${i.ekEstimated ? "ca. " : ""}${eur(i.ek)}${i.ekEstimated ? " (Marktwert)" : i.ekManual ? " (von Hand)" : ""}${i.marginPct !== null ? ` · Rohmarge ${pct(i.marginPct)}` : ""}` : "EK fehlt"}
+                    {i.ek !== null ? `EK ${i.ekEstimated ? "ca. " : ""}${eur(i.ek)}${i.ekEstimated ? " (Marktwert)" : i.ekManual ? " (von Hand)" : i.ekFifo ? (i.ekFifoGeschaetzt ? " (FIFO, Schätzung, noch nicht bestätigt)" : " (FIFO, echter Einkauf)") : ""}${i.marginPct !== null ? ` · Rohmarge ${pct(i.marginPct)}` : ""}` : "EK fehlt"}
                     {i.stock !== null ? ` · Bestand ${i.stock}` : ""}
                   </span>
                   {i.line && (
@@ -100,17 +101,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 ) : (
                   <div className="bst-pos">{inner}</div>
                 )}
-                {i.articleId && (imRadar.has(i.articleId) || i.reorderedAt) && (
+                {i.articleId && !i.reorderedAt && imRadar.has(i.articleId) && (
                   <div className="bst-ek bst-reorder">
-                    {i.reorderedAt ? (
-                      <span className="bst-pill good">nachbestellt am {dayFmt.format(new Date(i.reorderedAt))}{i.reorderedQty ? ` · ${i.reorderedQty} Stk` : ""}</span>
-                    ) : (
-                      <>
-                        <span className="bst-pill warn">{imRadar.get(i.articleId) === "leer" ? "Renner leer" : "Renner bald leer"}, siehe Einkauf</span>
-                        <Link className="bst-btn" href="/einkauf">Zum Einkauf →</Link>
-                      </>
-                    )}
+                    <span className="bst-pill warn">{imRadar.get(i.articleId) === "leer" ? "Renner leer" : "Renner bald leer"}, siehe Einkauf</span>
+                    <Link className="bst-btn" href="/einkauf">Zum Einkauf →</Link>
                   </div>
+                )}
+                {i.articleId && (
+                  <OrderReorderEditor
+                    articleId={i.articleId}
+                    reorderedLabel={i.reorderedAt ? `nachbestellt am ${dayFmt.format(new Date(i.reorderedAt))}${i.reorderedQty ? ` · ${i.reorderedQty} Stk` : ""}` : null}
+                  />
                 )}
                 <OrderEkEditor orderRef={o.ref} title={i.title} current={i.ek} manual={i.ekManual} />
               </div>
