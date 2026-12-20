@@ -134,3 +134,53 @@ export function kampfPusteStufe(puste: number | null | undefined): "leer" | "kna
   if (puste < KAMPF_PUSTE_SCHWELLE.leer) return "leer";
   return puste < KAMPF_PUSTE_SCHWELLE.zurueck ? "knapp" : "voll";
 }
+
+/** Lage der Figur in einem Wort für die Hover-Karte: wartet am Tor, geschützt, am Boden oder im Kampf. */
+export function kampfLageText(k: Pick<HudKampfSpieler, "wartet" | "schutz" | "raus">): string {
+  if (k.wartet != null) return kampfWartetText(k.wartet);
+  if (k.schutz) return "Geschützt (1,5 s nach der Rückkehr)";
+  if (k.raus) return "Am Boden";
+  return "Im Kampf";
+}
+
+/** Puste als Satz für die Hover-Karte; `null` ohne Puste-Regel. Wirkung wie im Motor: unter 30 sind Schläge und Lauftempo je 25 % schwächer. */
+export function kampfPusteText(puste: number | null | undefined): string | null {
+  const stufe = kampfPusteStufe(puste);
+  if (stufe == null || puste == null) return null;
+  const zahl = `${Math.round(puste)} von 100`;
+  if (stufe === "leer") return `${zahl} · außer Atem: Schläge und Lauftempo je 25 % schwächer`;
+  if (stufe === "knapp") return `${zahl} · knapp: unter 30 ist er außer Atem`;
+  return `${zahl} · bei Atem`;
+}
+
+export type KampfHoverZeile = { label: string; wert: string; ton?: "plus" | "minus" | "stumm" };
+
+/** Eingabe der Hover-Karte einer Spielerkarte im Kampf. Die Texte für Eignung und Erwartung kommen fertig (Scouting-Nebel schon angewendet), hier wird nichts gerechnet. */
+export type KampfHoverEingabe = {
+  k: HudKampfSpieler;
+  /** Eignung der Disziplin als Text (exakt oder Spanne), `null` ohne Angabe. */
+  eignung: string | null;
+  /** Erwarteter Impact als Text (exakt oder Spanne) und woraus er entsteht. */
+  erwartung: string;
+  erwartungHinweis: string | null;
+  /** Impact jetzt als Text. */
+  impact: string;
+  /** Ob der Wert schon als PP gebucht ist. */
+  gebucht: boolean;
+};
+
+/** Zeilen der Hover-Karte: Slot, Eignung, Impact gegen Erwartung, Ausschaltungen, Support, Lage. Die Puste steht extra (Balken). */
+export function kampfHoverZeilen(e: KampfHoverEingabe): KampfHoverZeile[] {
+  const { k } = e;
+  const zeilen: KampfHoverZeile[] = [
+    { label: "Slot", wert: k.slot ?? "–" },
+    { label: "Eignung", wert: e.eignung ?? "?" },
+    { label: e.gebucht ? "PP" : "Impact jetzt", wert: e.impact },
+    { label: "Erwartet", wert: e.erwartungHinweis ? `${e.erwartung} · ${e.erwartungHinweis}` : e.erwartung, ton: "stumm" },
+    { label: "Ausschaltungen", wert: String(k.ko), ton: k.ko > 0 ? "plus" : undefined },
+    { label: "Gefallen", wert: `${k.gefallen}×`, ton: k.gefallen > 0 ? "minus" : undefined },
+    { label: "Support", wert: kampfSupportText(k.support), ton: k.support == null ? "stumm" : undefined },
+    { label: "Lage", wert: kampfLageText(k) },
+  ];
+  return zeilen;
+}

@@ -10,6 +10,7 @@
  */
 import type { DelegationBereich } from "@/lib/data/olyDataTypes";
 import { TEAM_SCHRITTE, TEAM_TOUREN } from "@/lib/tutorial/touren-team";
+import { LIGA_SCHRITTE, LIGA_TOUREN } from "@/lib/tutorial/touren-liga";
 import { NDS_REIHE, REST_SCHRITTE, REST_TOUREN, SAISONSTAND_REIHE } from "@/lib/tutorial/touren-rest";
 
 export type SchrittArt = "P" | "K" | "I";
@@ -530,6 +531,7 @@ export const EIGENE_SCHRITTE: readonly TourSchritt[] = [
     bereich: "sponsor",
   },
   ...TEAM_SCHRITTE,
+  ...LIGA_SCHRITTE,
   ...REST_SCHRITTE,
 ];
 
@@ -548,6 +550,7 @@ export const SEITEN_TOUREN: readonly SeitenTour[] = [
   { id: "saisonstand", titel: "Saisonstand", ansichten: ["seasonV2"], anker: t("saisonstand-modern"), schritte: SAISONSTAND_REIHE },
   { id: "sponsoren", titel: "Sponsoren", ansichten: ["prize"], anker: t("sponsoren-modern"), schritte: ["sponsor.wahl", "sponsoren.termin"] },
   ...TEAM_TOUREN,
+  ...LIGA_TOUREN,
   ...REST_TOUREN,
 ];
 

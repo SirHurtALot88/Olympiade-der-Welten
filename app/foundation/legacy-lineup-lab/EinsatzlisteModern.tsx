@@ -2525,10 +2525,14 @@ export default function EinsatzlisteModern(props: Props) {
                     const schmal = geteiltFeld && slotsJeSeite[seite].length > 3;
                     return (
                       <div key={`g-${slot.key}`} data-gsk={slot.key} data-schmal={schmal ? "1" : undefined} className="elm-geist bc-t" style={{ "--x": gPos.x, "--y": gPos.y } as React.CSSProperties} data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
-                        <FeldFigur spielerId={g.spielerId} blick="west" klasse="elm-geist__fig" />
-                        <b>{g.spielerName ?? "Gegner ?"}</b>
-                        <small className="elm-geist__pl">{kuerzelJeSlot.get(slot.key) ?? ""}</small>
-                        {g.spanne ? <span>{g.spanne.min}–{g.spanne.max}</span> : null}
+                        {geteiltFeld ? null : <FeldFigur spielerId={g.spielerId} blick="west" klasse="elm-geist__fig" />}
+                        {/* Bild wie bei den eigenen Karten: Porträt, sonst Profilbild-Quelle/Figur/Initialen (SpielerKreis). Verdeckter Gegner (Scouting-Nebel): nur "?", kein Bild. */}
+                        <SpielerKreis klasse="elm-geist__por" spielerId={g.spielerId ?? null} name={g.spielerName ?? "?"} blick="west" />
+                        <span className="elm-geist__txt">
+                          <b>{g.spielerName ?? "Gegner ?"}</b>
+                          <small className="elm-geist__pl">{kuerzelJeSlot.get(slot.key) ?? ""}</small>
+                          {g.spanne ? <span>{g.spanne.min}–{g.spanne.max}</span> : null}
+                        </span>
                       </div>
                     );
                   })

@@ -70,6 +70,15 @@ describe("Zeitfahren-Streckentyp", () => {
     expect([...gesehen].sort()).toEqual(["bergig", "dirt", "flach", "klassisch", "kopfstein"]);
   });
 
+  it("Bergig (20.12.): die drei Anstiege tragen echte Berghoehen (Anzeige), die Rechnung bleibt bei Art und Lage der Zonen", () => {
+    const q = lies("arena-engine/61-11-zeitfahren-streckentyp.js");
+    const bergig = q.slice(q.indexOf("bergig:Object.freeze"), q.indexOf("kopfstein:Object.freeze"));
+    const steig = [...bergig.matchAll(/art:"steigung",h:(\d+)/g)].map((m) => Number(m[1]));
+    expect(steig).toEqual([70, 70, 105]);   // >= 62 Punkte (5 m) = BERG im Profil, Bergwertung und Gipfel werden gesetzt
+    expect(bergig).toContain('{von:0.05,bis:0.19,art:"steigung"');   // Lage der Zonen unveraendert (Wertung)
+    expect(bergig).toContain("bergKosten:0.36,bergZehr:1.35");
+  });
+
   it("deterministisch je Saison und Spieltag; Anzeige und Umschlag lesen dieselbe Quelle", () => {
     const g = stempleFormatVarianten(spielstand("season-5"));
     for (const md of IDS) {

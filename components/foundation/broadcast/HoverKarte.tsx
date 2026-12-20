@@ -30,6 +30,8 @@ export function HoverKarte<T extends HTMLElement = HTMLElement>({
   children,
   ausrichtung = "links",
   breite,
+  klasse,
+  seitlich,
 }: {
   inhalt: ReactNode | null;
   children: (auslöser: HoverKarteAusloeser<T>) => ReactNode;
@@ -37,6 +39,10 @@ export function HoverKarte<T extends HTMLElement = HTMLElement>({
   ausrichtung?: "links" | "rechts" | "mitte";
   /** Mindestbreite der Karte in px (sonst nach Inhalt). */
   breite?: number;
+  /** Zusatzklasse an der Karte (z. B. für Farben, wo die Karte außerhalb von `.bc` hängt). */
+  klasse?: string;
+  /** Karte neben den Auslöser statt darunter (für Listen am Bildrand, deren andere Einträge sie sonst verdecken würde): `rechts` heißt rechts vom Auslöser, `links` links davon. */
+  seitlich?: "rechts" | "links";
 }) {
   const ausloeser = useRef<T | null>(null);
   const karte = useRef<HTMLDivElement | null>(null);
@@ -61,9 +67,13 @@ export function HoverKarte<T extends HTMLElement = HTMLElement>({
     let links = ausrichtung === "rechts" ? a.right - k.width : ausrichtung === "mitte" ? a.left + a.width / 2 - k.width / 2 : a.left;
     links = Math.max(rand, Math.min(links, window.innerWidth - k.width - rand));
     let oben = a.bottom + 7;
-    if (oben + k.height > window.innerHeight - rand) oben = Math.max(rand, a.top - k.height - 7);
+    if (seitlich) {
+      links = seitlich === "rechts" ? a.right + 8 : a.left - k.width - 8;
+      links = Math.max(rand, Math.min(links, window.innerWidth - k.width - rand));
+      oben = Math.max(rand, Math.min(a.top, window.innerHeight - k.height - rand));
+    } else if (oben + k.height > window.innerHeight - rand) oben = Math.max(rand, a.top - k.height - 7);
     setLage({ links, oben });
-  }, [offen, ausrichtung, inhalt]);
+  }, [offen, ausrichtung, seitlich, inhalt]);
 
   return (
     <>
@@ -78,7 +88,7 @@ export function HoverKarte<T extends HTMLElement = HTMLElement>({
         ? createPortal(
             <div
               ref={karte}
-              className="bc-hk"
+              className={klasse ? `bc-hk ${klasse}` : "bc-hk"}
               role="tooltip"
               style={{ left: lage?.links ?? 0, top: lage?.oben ?? 0, visibility: lage ? "visible" : "hidden", minWidth: breite }}
             >
