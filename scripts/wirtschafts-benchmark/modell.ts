@@ -15,6 +15,7 @@ import path from "node:path";
 
 import { erzeugeLebenslaeufe } from "@/lib/alter/lebenslauf";
 import { abloeseKern } from "@/lib/market/abloese-modell";
+import { ABFINDUNG_FAKTOR } from "@/lib/schatten/schatten-parameter";
 import { getTransfermarktBracket } from "@/lib/market/transfermarkt-fit";
 import { verkaufsfaktorFuerRang } from "@/lib/market/verkaufsfaktor-kern";
 import { berechneHandgeld } from "@/lib/contracts/handgeld";
@@ -32,7 +33,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Ablöse-Richtpreis", art: "echt", quelle: "lib/market/abloese-modell.ts (abloeseKern) + lib/market/verkaufsfaktor-kern.ts (Preis `abloese`; `konzept` = Fable-Reservationspreis)" },
   { baustein: "Handgeld", art: "echt", quelle: "lib/contracts/handgeld.ts (`heute`); Staffel nach Chris 20.12. ist Schalter `staffel`, noch kein Code" },
   { baustein: "Apron (Linien 1,2/1,4 × Median, Sätze 0,8/1,6, Deckel)", art: "echt", quelle: "lib/season/apron-service.ts (computeApronSettlement)" },
-  { baustein: "Verkauf an den Pool gegen Anteil am MW (Rückfederung, Notverkauf, Ersetzen) und Vertragsende-Erlös", art: "echt", quelle: "lib/schatten/schatten-parameter.ts (Kappe, Überstärke, Notverkauf; Anteil 0,36 = `poolErloes`, Regel heute); Standard 0 = Chris 20.12. (Geld aus dem Nichts abgeschafft)" },
+  { baustein: "Abgabe an den freien Pool (Rückfederung, Notverkauf, Ersetzen): Abfindung statt 36 % MW; Vertragsende ablösefrei; Käufer übernimmt ab dem Wechsel", art: "echt", quelle: "Stempel `geldKreislauf` (W1, lib/resolve/geld-kreislauf.ts): Rechenwege lib/schatten/schatten-kern.ts (`poolAbgabe`, Faktor `ABFINDUNG_FAKTOR`), lib/contracts/vertragsende-abloese.ts, lib/market/transfermarkt-sell-proceeds.ts; `--pool-erloes 0.36` und `--vertragsende-erloes vk` zeigen den Rückweg `OLY_GELD_KREISLAUF=alt`" },
   { baustein: "Ruf und Liga unserer 40 Teams", art: "echt", quelle: "lib/season/liga-format.ts (LIGA_40_TABELLE)" },
   { baustein: "Marktwert- und Gehaltskurve aus der Spielerliste", art: "echt", quelle: "data/generated/oly-player-stats.json (Kurve über Rating, wandert mit der Entwicklung)" },
   { baustein: "Sponsor-Topf unserer Ligen", art: "schalter", quelle: "Konzept 15.7: Topf = Satz × Ligagehälter + fester Überschuss (`sponsor`); der echte Topf (lib/sponsors/sponsor-topf-modell.ts) ist nicht angeschlossen" },
@@ -52,8 +53,10 @@ export type Parameter = {
   handgeld: "heute" | "staffel";
   /** `oly` = Apron nur in unseren zwei Ligen (wie im Spiel), `alle` = in allen zehn, `aus`. */
   apron: "oly" | "alle" | "aus";
-  /** Anteil des Marktwerts, den ein Klub bekommt, wenn er einen Spieler MIT laufendem Vertrag an den freien Pool abgibt (Rückfederung über der Top-6-Kappe, Notverkauf im Minus, Ersetzen beim Kauf). Heute im Spiel 0,36 (Geld aus dem Nichts), Konzept 0. */
+  /** Anteil des Marktwerts, den ein Klub bekommt, wenn er einen Spieler MIT laufendem Vertrag an den freien Pool abgibt (Rückfederung über der Top-6-Kappe, Notverkauf im Minus, Ersetzen beim Kauf). Rückweg `OLY_GELD_KREISLAUF=alt`: 0,36 (Geld aus dem Nichts). Standard 0 = Abfindung (W1). */
   poolErloes: number;
+  /** Neu (Standard, `poolErloes` = 0): Abfindung = Faktor × Jahresgehalt × Restjahre (mindestens ein halbes Jahr), wer einen Spieler mit laufendem Vertrag an den Pool abgibt; an niemanden gezahlt (Senke). Der Faktor ist `ABFINDUNG_FAKTOR` des Spiels. */
+  poolAbfindung: number;
   /** Vertragsende unserer Teams: `vk` = Verkaufswert (MW × Verkaufsfaktor) wird gutgeschrieben (Regel 07.12.), `null` = ablösefrei, 0 (Chris 20.12.). */
   vertragsendeErloes: "null" | "vk";
   /** Alter, Entfaltung, Abbau und Karriereende wirken (Alter-Regel). Aus = Rang bleibt, nur Rauschen wie im Fable-Modell. */
@@ -120,6 +123,7 @@ export const STANDARD: Parameter = {
   handgeld: "staffel",
   apron: "oly",
   poolErloes: 0,
+  poolAbfindung: ABFINDUNG_FAKTOR,
   vertragsendeErloes: "null",
   alter: true,
   wiedergeburt: true,
@@ -477,13 +481,22 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     p.warte = 0;
   };
 
-  // Verkauf an den freien Pool gegen Anteil am Marktwert (Regel heute: 0,36, Geld aus dem Nichts; Konzept: 0).
+  // Abgabe an den freien Pool: Standard (W1) Abfindung, Rückweg `poolErloes` > 0 = Anteil am Marktwert (alt: 0,36, Geld aus dem Nichts).
   const poolVerkauf = (p: Spieler, art: "rueck" | "notv" | "ersetzt") => {
     const c = p.klub!;
-    const erloes = P.poolErloes * p.mw;
-    c.kasse += erloes;
-    buch.nichts += erloes;
-    lb[c.liga]!.nichts += erloes;
+    if (P.poolErloes > 0) {
+      // Rückweg `OLY_GELD_KREISLAUF=alt`: Anteil am Marktwert aus dem Nichts.
+      const erloes = P.poolErloes * p.mw;
+      c.kasse += erloes;
+      buch.nichts += erloes;
+      lb[c.liga]!.nichts += erloes;
+    } else {
+      // Standard (W1): nichts kommt herein, der Klub zahlt Abfindung (Senke, kein Gegenüber).
+      const abf = P.poolAbfindung * p.lohn * Math.max(0.5, p.rest);
+      c.kasse -= abf;
+      buch.abf += abf;
+      lb[c.liga]!.abf += abf;
+    }
     Tz[art]++;
     Tz.anPool++;
     entlasse(p);
@@ -745,7 +758,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           lb[k.liga]!.hand += hg;
           lb[k.liga]!.zug++;
           verpflichte(p, k);
-          { const t = liste[0]!.tausch; if (t) { if (P.poolErloes > 0 && !k.oly && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
+          { const t = liste[0]!.tausch; if (t) { if (!k.oly && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
           Tz.gesamt++;
           Tz.ausPool++;
           continue;
@@ -787,7 +800,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         entlasse(p);
         p.warte = 9;
         verpflichte(p, k);
-        { const t = liste[0]!.tausch; if (t) { if (P.poolErloes > 0 && !k.oly && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
+        { const t = liste[0]!.tausch; if (t) { if (!k.oly && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
       }
     }
     // Pflichtkader 10 aus dem Pool
@@ -986,8 +999,8 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         }
       }
     }
-    // Rückfederung (Regel heute, `poolErloes` > 0): Top-6-Summe über Überstärke × Kappe → teuerster Spieler geht in den Pool
-    if (P.poolErloes > 0) {
+    // Rückfederung: Top-6-Summe über Überstärke × Kappe → teuerster Spieler geht in den Pool (Abfindung, Rückweg alt: 36 % MW)
+    {
       const unserBestes6 = Math.max(...klubs.filter((c) => c.oly).map((c) => summe(top6(c), (q) => q.mw)));
       for (const c of klubs) {
         if (c.oly) continue;
@@ -1024,16 +1037,18 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       }
       c.ruf = clamp(c.ruf + norm() * 1.5 - (c.ruf - 55) * 0.01, 10, 99);
     }
-    // Notverkauf (Regel heute): tief im Minus geht der teuerste Nicht-Kern-Spieler in den Pool
-    if (P.poolErloes > 0)
+    // Notverkauf: tief im Minus geht der teuerste Nicht-Kern-Spieler in den Pool (neu: Abfindung, daher höchstens einer je Klub und Jahr)
+    {
       for (const c of klubs) {
         if (c.oly) continue;
         while (c.kasse < NOTVERKAUF_AB * einn(c) && c.kader.length > AUSLAND_KADER_MIN) {
           const kern6 = new Set(top6(c));
           const kand = c.kader.filter((q) => !kern6.has(q));
           poolVerkauf((kand.length ? kand : c.kader).reduce((a, b) => (b.lohn > a.lohn ? b : a)), "notv");
+          if (P.poolErloes <= 0) break;
         }
       }
+    }
     // Kredite aufnehmen / Sanierung / Investor
     for (const c of klubs) {
       if (c.kasse >= 0) {
