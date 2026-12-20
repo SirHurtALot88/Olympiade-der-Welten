@@ -23,13 +23,14 @@ import { LIGA_40_TABELLE } from "@/lib/season/liga-format";
 import { KADER_MIN as AUSLAND_KADER_MIN, KADER_MIN_UEBERSTAERKE, KAPPE_LIGA2, NOTVERKAUF_AB, TOP6_KAPPE, UEBERSTAERKE } from "@/lib/schatten/schatten-parameter";
 import { APRON_LINE_1_MEDIAN_FACTOR, APRON_LINE_2_MEDIAN_FACTOR, computeApronSettlement } from "@/lib/season/apron-service";
 import { ENTWICKLUNGS_PARAMETER_NEU6, ENTWICKLUNGS_PARAMETER_NEU7 } from "@/lib/training/entwicklung-neu";
-import { ALTERSABBAU_BODEN, DECKEL_NACH_ALTER, bremseWeichNeu7, type AlterStufe, NETTO_JE_GESAMTWERT, altersAbbauSaisonNetto, altersAbbauStreuung, entfaltungSaisonNetto } from "@/lib/training/entwicklung-alter";
+import { ALTERSABBAU_BODEN, DECKEL_NACH_ALTER, bremseWeichNeu7, type AlterStufe, NETTO_JE_GESAMTWERT, altersAbbauSaisonNetto, altersAbbauStreuung, einsatzFaktor, entfaltungSaisonNetto } from "@/lib/training/entwicklung-alter";
 
 // ── Was ist echt, was ist Schalter? (steht auch im Bericht) ───────────────────────────────────────────────────────────────────────────
 export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" | "schalter" | "fehlt"; quelle: string }> = [
   { baustein: "Alter, Entwicklungstyp, Verlaufstyp, Karriereende", art: "echt", quelle: "lib/alter/lebenslauf.ts (erzeugeLebenslaeufe)" },
   { baustein: "Entfaltung (neu6 oder neu7) und Altersabbau je Saison, Ligafaktor-Grenze", art: "echt", quelle: "lib/training/entwicklung-alter.ts, ENTWICKLUNGS_PARAMETER_NEU6/NEU7 (lib/training/entwicklung-neu.ts)" },
   { baustein: "Start der Welt: Alter, Lebenslauf und Lücke zum Potenzial je Spieler", art: "echt", quelle: "data/generated/generationen-start.json (aus dem Spielstand-Abbild, scripts/wirtschafts-benchmark/export-start.ts); Fallback `--start liste`" },
+  { baustein: "Einsatz zählt für die Entfaltung (60 % fest, 40 % nach Einsatzquote)", art: "echt", quelle: "Faktor `einsatzFaktor` (lib/training/entwicklung-alter.ts, Stempel `entfaltungEinsatz`); die Quote je Kaderrang ist Schalter (`EINSATZ_QUOTE_NACH_RANG`, Abbild 20.12., scripts/entwicklung/misst-einsatzquote.ts); `--ohne-einsatz` = Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`" },
   { baustein: "Training (Grundentwicklung, Thermostat)", art: "schalter", quelle: "Formeln aus scripts/modell-entwicklung-neu6.ts (BASIS_MITTEL, Spreizung, Grundabbau), im Spiel liegen sie im Spieltag-Training" },
   { baustein: "Wiedergeburt nach Karriereende (Potenzial ±15, Zug 10 % zum Schnitt, Start 55 bis 72 %, frei im Pool)", art: "schalter", quelle: "Konzept Alter Abschnitt 8 (entschieden), im Spiel noch nicht gebaut (`wiedergeburt`)" },
   { baustein: "Ablöse-Richtpreis", art: "echt", quelle: "lib/market/abloese-modell.ts (abloeseKern) + lib/market/verkaufsfaktor-kern.ts (Preis `abloese`; `konzept` = Fable-Reservationspreis)" },
@@ -43,6 +44,12 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Weltfaktor (Salary-Faktor): Würfel 0,82 bis 1,24 je Saison, wirkt auf Sponsor, Fans, Marketing", art: "echt", quelle: "Spanne und Würfel wie lib/season/season-economy-factors.ts (`spiel`, nachgebaut, nicht aufgerufen); Elastizitäten Sponsor 1, Fans/Marketing 0,7 (Spiel: 0,8 und 0,6). Börsen-Faktor `boerse`, Angriff und Ausblick sind Schalter (Vorschlag 20.12., kein Code)" },
   { baustein: "Ablöse in Raten, Weiterverkaufsbeteiligung, Leihe, Vorvertrag", art: "fehlt", quelle: "Konzept FM-Bausteine, nicht modelliert" },
 ];
+
+/**
+ * Einsatzquote nach Rang im Kader (nach Gesamtwert, Rang 1 = Stärkster), Mittel am Abbild 20.12. (32 Teams, Spieltag 9, `scripts/entwicklung/misst-einsatzquote.ts`), leicht geglättet.
+ * Streuung je Spieler und Saison: Normalverteilung mit 0,12, auf 0 bis 1 begrenzt. Spieler ohne Team: Liga-Mittel (Faktor 1).
+ */
+export const EINSATZ_QUOTE_NACH_RANG: readonly number[] = [0.78, 0.72, 0.71, 0.7, 0.6, 0.59, 0.59, 0.58, 0.57, 0.5, 0.46, 0.45, 0.33, 0.3, 0.25, 0.1];
 
 // ── Parameter ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export type Kontinent = "OLY" | "AUR" | "SOL" | "BRU" | "VES";
@@ -64,6 +71,8 @@ export type Parameter = {
   vertragsendeErloes: "null" | "vk";
   /** Alter, Entfaltung, Abbau und Karriereende wirken (Alter-Regel). Aus = Rang bleibt, nur Rauschen wie im Fable-Modell. */
   alter: boolean;
+  /** Einsatz zählt (Stempel `entfaltungEinsatz`): die Entfaltung hängt zu 40 % an der Einsatzquote (Rang im Kader). Aus = Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`. */
+  einsatz: boolean;
   /** Spieler nach Karriereende werden als junge Neulinge wiedergeboren (Konzept A4), sonst schrumpft der Pool. */
   wiedergeburt: boolean;
   /** Start der Welt: "abbild" (Alter, Lebenslauf und Lücke zum Potenzial aus dem echten Spielstand, Standard) oder "liste" (alte Fassung aus der Spielerliste). */
@@ -158,6 +167,7 @@ export const STANDARD: Parameter = {
   poolAbfindung: ABFINDUNG_FAKTOR,
   vertragsendeErloes: "null",
   alter: true,
+  einsatz: true,
   wiedergeburt: true,
   start: "abbild",
   entwicklung: "neu7",
@@ -970,6 +980,16 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     schubN = 0;
     schubGrossN = 0;
     schubMax = 0;
+    // Einsatzquote dieser Saison je Spieler im Team: nach Rang im Kader (Stärke) mit Streuung.
+    const quoteVon = new Map<Spieler, number>();
+    if (P.einsatz) {
+      for (const k of klubs) {
+        [...k.kader].sort((a, b) => b.rating - a.rating).forEach((q, rang) => {
+          const mittel = EINSATZ_QUOTE_NACH_RANG[Math.min(rang, EINSATZ_QUOTE_NACH_RANG.length - 1)]!;
+          quoteVon.set(q, clamp(mittel + 0.12 * normalA(), 0, 1));
+        });
+      }
+    }
     const zeilen = spieler.map((p) => {
       const imTeam = !!p.klub;
       const base = imTeam ? P.trainingMittel + trainingsSpreizung * formZ(normalA()) : 0;
@@ -978,6 +998,8 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       if (P.alter) {
         const luecke = Math.max(0, p.pot - p.rating);
         wachstum = entfaltungSaisonNetto({ alter: p.alter, entwicklung: p.entw as never, verlauf: p.verlauf as never, luecke, potenzial: p.pot + RATING_ZU_GESAMTWERT, stufe: P.entwicklung });
+        const quote = quoteVon.get(p);
+        if (quote != null) wachstum *= einsatzFaktor(quote);
         abbau = altersAbbauSaisonNetto({ alter: p.alter, abbauStart: p.abbauStart, karriereEnde: p.karriereEnde, tempo: p.tempo, gesamtwert: p.rating, streuung: altersAbbauStreuung(R()) });
       } else {
         wachstum = 0;
