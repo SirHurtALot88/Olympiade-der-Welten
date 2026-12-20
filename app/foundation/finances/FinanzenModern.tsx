@@ -289,7 +289,7 @@ function Uebersicht({ m, gew, setGew }: { m: FinanzSeiteModell; gew: number; set
               : "Die GuV der ganzen Saison, hochgerechnet. Die Posten stehen im Reiter GuV."
           }
         >
-          <small>GuV Saison (Prognose)</small>
+          <small>GuV ganze Saison (Prognose)</small>
           <strong className="bc-t">{m.guvPrognose == null ? "–" : <Delta wert={m.guvPrognose} nk={1} suffix="C" schwelle={0.05} />}</strong>
         </div>
         <div
@@ -652,6 +652,18 @@ function BudgetsAnsicht({
                 l={s.umschichten.aktuell > 0 ? "+ aus dem Transfer umgeschichtet" : "− in den Transfer umgeschichtet"}
                 w={<Delta wert={s.umschichten.aktuell} nk={1} suffix="C" schwelle={0.05} />}
               />
+            ) : null}
+            {h.gehaltSonder > 0.004 ? (
+              <Zeile l="+ Sonderbudget aus dem Gespräch" w={<Delta wert={h.gehaltSonder} nk={1} suffix="C" schwelle={0.05} />} />
+            ) : null}
+            {s.hebel && Math.abs(s.hebel.gehaltAufschlag) > 0.004 ? (
+              <Zeile
+                l={s.hebel.gehaltAufschlag > 0 ? "+ Gehaltsrahmen (Zusage)" : "− Gehaltsrahmen (Zusage)"}
+                w={<Delta wert={s.hebel.gehaltAufschlag} nk={1} suffix="C" schwelle={0.05} />}
+              />
+            ) : null}
+            {s.kaderpflicht.zuschlagGehalt > 0.004 ? (
+              <Zeile l="+ Kaderpflicht (Platzpreis)" w={<Delta wert={s.kaderpflicht.zuschlagGehalt} nk={1} suffix="C" schwelle={0.05} />} />
             ) : null}
             <Zeile l={<>= Gehaltsbudget<small>{zahl(s.gehalt.gesamt / nGes)} C je Spieltag</small></>} w={C(s.gehalt.gesamt)} sum />
           </div>
@@ -1048,8 +1060,11 @@ function GuvAnsicht({ m, salaryFactorOutlook }: { m: FinanzSeiteModell; salaryFa
         style={{ "--cols": cols } as CSSProperties}
         data-bc-tip={buildOperatingGuvHoverText({ totalIncome: f.totalIncome, totalExpenses: f.totalExpenses, transferNet: f.transfer?.net ?? null })}
       >
-        <span className="fin-nm">GuV der Saison</span>
-        <span className="fin-qu">Einnahmen {C(f.totalIncome)} − Ausgaben {C(f.totalExpenses)}</span>
+        <span className="fin-nm">GuV der ganzen Saison</span>
+        <span className="fin-qu">
+          Einnahmen {C(f.totalIncome)} − Ausgaben {C(f.totalExpenses)}
+          {m.jeSpieltag && Math.abs(m.jeSpieltagGebucht) > 0.04 ? ` · davon schon gebucht ${Cv(m.jeSpieltagGebucht)}, Rest ${Cv(f.guv - m.jeSpieltagGebucht)}` : ""}
+        </span>
         <span className="fin-bt bc-t"><Delta wert={f.guv} suffix="C" schwelle={0.05} /></span>
       </div>
       {apron ? (
@@ -1086,7 +1101,15 @@ function GuvAnsicht({ m, salaryFactorOutlook }: { m: FinanzSeiteModell; salaryFa
 
 function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene: string; onOpenTeam?: (id: string) => void }) {
   const a = m.finanzen?.apron ?? null;
-  const rohLiga = useMemo(() => a?.league ?? [], [a]);
+  const alleLiga = useMemo(() => a?.league ?? [], [a]);
+  // Liga-Filter (Farbkonzept §3): Standard „meine Liga“; Linien und Topf gelten je Liga.
+  const eigeneLiga = alleLiga.find((r) => r.teamId === eigene)?.liga ?? null;
+  const hatLiga = alleLiga.some((r) => r.liga != null);
+  const [ligaWahl, setLigaWahl] = useState<"eigene" | "beide">("eigene");
+  const rohLiga = useMemo(
+    () => (hatLiga && eigeneLiga && ligaWahl === "eigene" ? alleLiga.filter((r) => r.liga === eigeneLiga) : alleLiga),
+    [alleLiga, hatLiga, eigeneLiga, ligaWahl],
+  );
   // Gehaltsbasis: weniger ist besser (günstig = Rang 1), deshalb zuerst aufsteigend.
   const { sortiert: ligaZeilen, kopf: apronKopf } = useTabellenSortierung(
     rohLiga,
@@ -1158,6 +1181,19 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
           {a.frozenLines ? "" : " Die Linien sind noch nicht eingefroren: sie wandern, solange das Kauffenster offen ist."}
         </span>
       </div>
+      {hatLiga && eigeneLiga ? (
+        <div style={{ padding: "8px 10px 0" }}>
+          <BcSeg
+            ariaLabel="Liga wählen"
+            wert={ligaWahl}
+            onWahl={setLigaWahl}
+            optionen={[
+              { id: "eigene", label: eigeneLiga === "liga2" ? "Liga 2" : "Liga 1", titel: "Nur die Teams deiner Liga: eigene Linien, eigener Topf" },
+              { id: "beide", label: "Beide Ligen", titel: "Alle Teams; Linien und Topf gelten je Liga, Abstand und Netto je Team gegen die Linie der eigenen Liga" },
+            ]}
+          />
+        </div>
+      ) : null}
       <div className="fin-th" style={{ "--cols": cols } as CSSProperties}>
         <FinKopf text="Team" kopf={apronKopf("team")} />
         <FinKopf text="Gehaltsbasis" kopf={apronKopf("basis")} re titel="Weniger Gehalt ist besser: der erste Klick sortiert aufsteigend" />
@@ -1172,6 +1208,7 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
             <span className="fin-nm">
               {r.teamName}
               {r.teamId === eigene ? " · Dein Team" : ""}
+              {hatLiga && ligaWahl === "beide" && r.liga ? <small style={{ marginLeft: 6, opacity: 0.7 }}>{r.liga === "liga1" ? "L1" : "L2"}</small> : null}
               {r.rolle === "zahler" ? <span className="fin-marke is-warn" style={{ marginLeft: 8 }}>ZAHLT</span> : null}
               {r.rolle === "empfaenger" ? <span className="fin-marke is-gut" style={{ marginLeft: 8 }}>ERHÄLT</span> : null}
             </span>
@@ -1427,7 +1464,7 @@ function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow
       <div className="fin-th" style={{ "--cols": cols, padding: "0 10px" } as CSSProperties}>
         <FinKopf text="Team" kopf={kopf("team")} />
         <FinKopf text="Kasse" kopf={kopf("kasse")} re />
-        <FinKopf text="GuV p.a." kopf={kopf("guv")} re />
+        <FinKopf text="GuV p.a." kopf={kopf("guv")} re titel="GuV pro Jahr: Gewinn und Verlust einer Saison (Einnahmen minus Ausgaben)" />
       </div>
       {sortiert.map((r) => {
         const inhalt = (
@@ -1528,7 +1565,7 @@ export default function FinanzenModern({
     arena: ["Arena & Fans", "Tickets, Dauerkarten, Ausbau von Hand und Medaillen"],
     kredite: ["Kredite", "Was du schuldest, was ein neuer Kredit kostet, wie die Liga dasteht"],
   };
-  const spieltagText = m.spieltag <= 0 ? "VOR SPIELTAG 1" : `NACH SPIELTAG ${m.spieltag} VON ${m.spieltageGesamt}`;
+  const spieltagText = (m.spieltag <= 0 ? "vor Spieltag 1" : `nach Spieltag ${m.spieltag} von ${m.spieltageGesamt}${m.spieltagLaeuft != null ? ` · Tag ${m.spieltagLaeuft} läuft` : ""}`).toUpperCase();
 
   return (
     <div className="bc fin" data-testid="finanzen-modern">

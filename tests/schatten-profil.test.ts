@@ -57,7 +57,7 @@ describe("Schatten-Handschrift: Profil", () => {
   });
 
   it("jede Rasse hat mindestens vier Klubs, die sie gern nehmen (keine Rasse ohne Heimat)", () => {
-    const rassen = ["Human", "Demon", "Construct", "Elf", "Animal", "Divine", "Alien", "Orc", "Aqua", "Dwarf", "Lizard", "Dragon", "Tauren", "Plant", "Mutant", "Voidborn", "Goblin", "Gnom", "Fish"];
+    const rassen = ["Human", "Demon", "Construct", "Elf", "Animal", "Divine", "Alien", "Orc", "Aqua", "Dwarf", "Lizard", "Dragon", "Tauren", "Plant", "Mutant", "Voidborn", "Goblin", "Gnom"];
     for (const rasse of rassen) {
       const n = SCHATTEN_STAMM.filter((s) => schattenProfil(s).gern.rassen.map((r) => r.toLowerCase()).includes(rasse.toLowerCase())).length;
       expect(n, rasse).toBeGreaterThanOrEqual(4);

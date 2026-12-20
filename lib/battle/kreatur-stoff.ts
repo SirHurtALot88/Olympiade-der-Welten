@@ -91,7 +91,6 @@ export const STOFF_JE_RASSE: Readonly<Record<string, Stoff>> = {
   Lizard: "gruen",
   Mutant: "gruen",
   Aqua: "blau",
-  Fish: "blau",
   Demon: "schwarzrot",
   Voidborn: "schwarzrot",
   Construct: "oel",

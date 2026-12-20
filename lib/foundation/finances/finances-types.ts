@@ -225,6 +225,8 @@ export type FinanceApronLeagueRow = {
    * aus, weil Zahler zwingend über der 1. Linie liegen.
    */
   rolle: "zahler" | "empfaenger" | "neutral";
+  /** Liga des Teams (`null` = keine Liga-Zuordnung); je Liga gelten eigene Linien und ein eigener Topf. */
+  liga: "liga1" | "liga2" | null;
 };
 
 export type FinanceApronStatus = {

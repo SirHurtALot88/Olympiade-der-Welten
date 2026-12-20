@@ -124,7 +124,7 @@ describe("transfermarkt scouting", () => {
     const level1 = getTransfermarktScoutingVisibilityBuckets(1);
     const level4 = getTransfermarktScoutingVisibilityBuckets(4);
 
-    expect(level1.knowledge).toContain("MW, Gehalt, Ratio und Potenzialband");
+    expect(level1.knowledge).toContain("Marktwert, Gehalt, Preis-Leistung und Potenzialband");
     expect(level1.hidden).toContain("negative Traits");
     expect(level4.scouted).toContain("negative Traits sichtbar");
     expect(level4.hidden).toContain("exakte Attributwerte");

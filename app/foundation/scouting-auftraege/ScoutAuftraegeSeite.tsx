@@ -12,6 +12,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { PassendText } from "@/components/foundation/PassendText";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { formatNlMoney } from "@/components/foundation/new-look/nl-format";
@@ -414,7 +415,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       <span className="sau-sp">
         <Portrait id={z.playerId} name={z.name} />
         <span className="sau-nm" title={z.name}>
-          <b>{z.name}{z.neu ? <u className="sau-neu-marke">NEU</u> : null}</b>
+          <b><PassendText as="span" className="sau-nm-t" mindest={0.7}>{z.name}</PassendText>{z.neu ? <u className="sau-neu-marke">NEU</u> : null}</b>
           <small><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.alter != null ? <span title={alterHinweis(z.alter, z.alterWorte)} data-testid="sau-fund-alter">{z.alter} J. · </span> : null}{z.race}{z.vergeben ? " · im Kader eines Teams" : ""}</small>
           <AlterWorteChips worte={z.alterWorte} praefix="sau-fund" />
         </span>
@@ -501,7 +502,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
         <div className="sau-fuss">
           <div><b>Hier in der Fundliste</b><small>bis zu 10 je Auftrag, beste Note oben</small></div>
           <div><b>Im Transfermarkt</b><small>wie gewohnt, mit der Marke „Fund“</small></div>
-          <div><b>Auf der Merkliste</b><small>dort wird ein Fund voll aufgedeckt</small></div>
+          <div><b>Auf der Wunschliste</b><small>dort wird ein Fund voll aufgedeckt</small></div>
         </div>
       </div>
     </section>
@@ -559,7 +560,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
               aktuellerFund.ziele.map((ziel, i) => (
                 <p key={i} className="sau-text">
                   <b>{ziel.label}:</b> {ziel.exakt ? <>genau <b className="bc-t">{ziel.text}</b></> : <>zwischen <b className="bc-t">{ziel.text}</b></>}, gesucht ab <b className="bc-t">{ziel.schwelle}</b>.
-                  {ziel.exakt ? "" : " Der Scout kennt den Wert noch nicht genau; ein Platz auf der Merkliste deckt ihn voll auf."}
+                  {ziel.exakt ? "" : " Der Scout kennt den Wert noch nicht genau; ein Platz auf der Wunschliste deckt ihn voll auf."}
                 </p>
               ))
             )}
@@ -580,7 +581,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
             {aktuellerFund.knapp ? <p className="sau-text">Liegt höchstens 10 Punkte unter dem Ziel. Mit mehr Wissen kann er noch auftauchen oder ganz herausfallen.</p> : null}
             <div className="sau-knoepfe">
               <button type="button" className="scm-kn gold" disabled={sperre || aktuellerFund.aufWunschliste} onClick={() => aufWunschliste(aktuellerFund)} data-testid="sau-wunschliste">
-                {aktuellerFund.aufWunschliste ? "Auf der Merkliste" : "Auf die Merkliste"}
+                {aktuellerFund.aufWunschliste ? "Auf der Wunschliste" : "Auf die Wunschliste"}
               </button>
               <button type="button" className="scm-kn" onClick={() => (onOpenPlayer ? onOpenPlayer(aktuellerFund.playerId) : onOpenMarket(aktuellerFund.playerId))} data-testid="sau-profil">Profil</button>
               <button type="button" className="scm-kn" onClick={() => onOpenMarket(aktuellerFund.playerId)} data-testid="sau-markt">Zum Markt</button>

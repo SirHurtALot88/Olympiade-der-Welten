@@ -64,7 +64,6 @@ const RASSEN_BASIS: Record<string, number> = {
   // bleibt Baseline bis echte Daten oder eine konkrete Subklassen-Zuordnung kommen.
   Alien: 5,
   Unknown: 5,
-  Fish: 5,
   // Chris 25.08.: Elf ist "5 teils 4" — ohne erkennbares Subklassen-Signal fuer den
   // "teils 4"-Teil bleibt 5 als Default, PLATZHALTER bis er die Unterscheidung liefert.
   Elf: 5,

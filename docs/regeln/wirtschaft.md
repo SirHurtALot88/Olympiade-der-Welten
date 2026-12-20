@@ -3,6 +3,8 @@
 Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.). Lesen: bei Änderungen an Geld, Käufen, Verträgen, Vorstand, Sponsoren, Marketing, Tickets, Medaillen, Saisonende-Feier.
 Überholtes und Verlauf stehen in `docs/CLAUDE-ALT.md`.
 
+**Stand 20.12.: Das neue Wirtschaftssystem der Welt (`docs/regeln/wirtschaftssystem-welt.md`, Entscheid Chris) ersetzt zwei Regeln dieser Datei: Vertragsende ist ablösefrei (nicht mehr „Verkaufswert“, Ausnahme erster Draft-Vertrag) und der Käufer übernimmt den Vertrag ab dem Wechsel (nicht mehr „Restgehalt zahlt der Verkäufer“). Beides ist entschieden, aber noch nicht gebaut; im Code gilt bis zur jeweiligen Scheibe die alte Regel. Im Zweifel gilt die neue Fachdatei.**
+
 ## Finanzen und KI-Kaufverhalten: feste Vorgaben (Chris, 18.11.)
 
 - **Rücklage nach Finanzwert, nicht nach Geld.** „Reiche Teams behalten 15–25 %“ meint den **Finanzwert des Teams in der
@@ -49,7 +51,7 @@ Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.
     `POST /api/finance/vorstand` hinter `authorizeServerRoomWrite`.
 - **Verkaufen ist immer erlaubt — keine Kadergrößen-Bremse (Chris, 24.11., „für immer“).** Ob ein Spieler geht (Verkauf,
   Vertragsende, Auflösung), entscheidet allein der Wert, nie Opt, Soll, Minimum oder Pflichtkader als Grenze; die Kadergröße
-  steuert nur, wie viel danach nachgekauft wird. **Vertragsende (Chris, 07.12., wörtlich: „vertragsende ist immer MIT verkaufswert dem
+  steuert nur, wie viel danach nachgekauft wird. **Vertragsende (ÜBERHOLT durch Entscheid 20.12.: ablösefrei, siehe oben; Chris, 07.12., wörtlich: „vertragsende ist immer MIT verkaufswert dem
   aktuellen also dem MW*FAktor = VK“):** Läuft ein Vertrag aus bzw. wird ein Spieler freigegeben, bucht das Team den aktuellen
   Verkaufswert (Marktwert × Verkaufsfaktor) als Erlös, so wie der Code es heute tut; „ablösefrei“ gilt nicht mehr. Wer unter das Minimum verkauft, kauft im selben Fenster nach. Kein Agent baut
   wieder eine Größenbremse auf Verkäufe ein. **Ob verkauft wird, ist eine Kosten-Nutzen-Abwägung** (Angebot, Leistung, Ersatz,
@@ -63,7 +65,7 @@ Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.
   Vertragswert W (`lib/contracts/vertragswert.ts`, Spielstand `vertragswert-spielstand.ts`): Nutzen minus Gehalt **nach echtem Jahresplan**
   (nicht linear) plus Fortsetzung, gewichtet nach der Erwartung besser/gleich/schlechter; er ersetzt die 0,9-Sperre. **Laufzeit 1–5 für
   jeden Spieler**, keine Sperre nach Rolle oder Rang; die **Formkarte zählt** (fehlende Klassenfarbe im Kader = Nutzen). **Restgehalt
-  zahlt der Verkäufer**, außer der Spieler bietet die Vertragsauflösung an. **Kein vorzeitiges Verlängern.** **Keine Rollen-Etiketten**
+  zahlt der Verkäufer** (ÜBERHOLT 20.12.: der Käufer übernimmt ab dem Wechsel), außer der Spieler bietet die Vertragsauflösung an. **Kein vorzeitiges Verlängern.** **Keine Rollen-Etiketten**
   („Stammspieler/Nachwuchs“ ist raus, kein Ersatz). Rabatt nach Wunschlaufzeit unverändert. Stempel `wirtschaftsRegeln.vertragsPlan`,
   Rückweg `OLY_KI_VERTRAGSPLAN=aus` / `aus-sofort`. Doku `docs/design/vertragswert-bau-25-11.md`.
 - **Kaderstärke** wird überall über die **besten 6** gerechnet, nicht über die Einsatzplätze — sonst zu genau, sie würde das

@@ -30,6 +30,7 @@ import {
   FORM_VERLETZUNG_ABZUG,
   buildMatchdayLeistungDetails,
 } from "@/lib/morale/form-moral-modifikator";
+import { spieltagStand } from "@/lib/season/spieltag-stand";
 import { formRegelFuer, type FormRegelVersion } from "@/lib/resolve/form-regel";
 
 export type FormUrsache = "leistung" | "verletzung" | "training" | "erschoepfung" | "mitte";
@@ -108,6 +109,9 @@ export type FormBilanz = {
   regel: FormRegelVersion;
   /** Gebuchte Spieltage der Saison, an denen die Form fortgeschrieben wurde (laengster Verlauf im eigenen Team). */
   spieltage: number;
+  /** Tage, die fertig gewertet sind, und der Tag, der gerade laeuft (gleiche Zaehlung wie Kopf, Finanzen, Home). */
+  spieltagAbgeschlossen: number;
+  spieltagLaeuft: number | null;
   tabellenRang: number | null;
   teamAnzahl: number;
   kader: number;
@@ -347,6 +351,8 @@ export function baueFormBilanz(gameState: GameState, teamId: string): FormBilanz
     seasonId,
     regel,
     spieltage: Math.max(0, ...eigeneRohspieler.map((s) => s.tage)),
+    spieltagAbgeschlossen: spieltagStand(gameState).abgeschlossen,
+    spieltagLaeuft: spieltagStand(gameState).laeuft,
     tabellenRang,
     teamAnzahl: rangListe.length || gameState.teams.length,
     kader: kaderGroesse.get(teamId) ?? 0,

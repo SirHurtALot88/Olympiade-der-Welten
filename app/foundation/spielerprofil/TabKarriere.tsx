@@ -5,6 +5,7 @@ import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import { formatLeagueTierShortLabel } from "@/lib/season/league-history";
 import { Tafel, geld, zahl } from "./bausteine";
 import type { SupportZeile } from "@/lib/season/player-support";
+import { saisonAnzeige } from "@/lib/season/season-label";
 
 const zahlText = (x: number) => x.toFixed(1).replace(".", ",");
 
@@ -96,14 +97,14 @@ export function TabKarriere({ data }: { data: PlayerDetailDrawerData }) {
             <span>Liga</span>
             <span>Einsätze</span>
             <span>PP</span>
-            <span>PP-Rang</span>
+            <span title="Platz dieser Saison unter allen Spielern mit PP, nicht der Platz in der Liga">PP-Rang Saison</span>
             <span>Marktwert</span>
             <span>Gehalt je Saison</span>
           </div>
           {zeilen.map((zeile) => (
             <div key={`${zeile.seasonId ?? zeile.seasonName}-${zeile.teamCode ?? ""}`} className={`spr-kz${zeile.isActiveSeason ? " is-aktiv" : ""}`}>
               <span>
-                {zeile.seasonName}
+                {saisonAnzeige(zeile.seasonName)}
                 {zeile.isActiveSeason ? <small style={{ color: "var(--bc-gold)", marginLeft: "0.3em" }}>läuft</small> : null}
               </span>
               <span>{zeile.teamName ?? zeile.teamCode ?? "—"}</span>
@@ -131,7 +132,7 @@ export function TabKarriere({ data }: { data: PlayerDetailDrawerData }) {
             {data.transferHistory.slice(0, 8).map((wechsel) => (
               <div key={wechsel.id} className="spr-zeile">
                 <span>
-                  {WECHSEL[wechsel.transferType] ?? wechsel.transferType} · {wechsel.seasonLabel}
+                  {WECHSEL[wechsel.transferType] ?? wechsel.transferType} · {saisonAnzeige(wechsel.seasonLabel)}
                   <small>{wechsel.toTeamName ?? wechsel.fromTeamName ?? "—"}</small>
                 </span>
                 <strong className="spr-t">{geld(wechsel.fee, 1)}</strong>

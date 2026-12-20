@@ -390,7 +390,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
                 const fehlt = eigen - m.rang;
                 return {
                   titel,
-                  text: erreicht ? `derzeit erfüllt, ${m.rang - eigen} Plätze Luft · Trefferquote ${Math.round(m.quote * 100)} %` : `${fehlt} Platz${fehlt > 1 ? "e" : ""} fehlen · Trefferquote ${Math.round(m.quote * 100)} %`,
+                  text: erreicht ? `derzeit erfüllt, ${m.rang - eigen} Plätze Luft · Trefferquote ${Math.round(m.quote * 100)} %` : `${fehlt} ${fehlt > 1 ? "Plätze" : "Platz"} fehlen · Trefferquote ${Math.round(m.quote * 100)} %`,
                   erreicht,
                   betrag: m.betrag,
                   nr: i + 1,

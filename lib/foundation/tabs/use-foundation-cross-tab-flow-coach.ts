@@ -281,7 +281,7 @@ export function useFoundationCrossTabFlowCoach(input: {
           progressPct: 24,
           shortcut: "Ctrl+K = Schnellzugriff",
           actions: [
-            { label: "Home", targetView: "home", detail: "Briefing", tone: "primary" },
+            { label: "Start", targetView: "home", detail: "Briefing", tone: "primary" },
             { label: "Transfermarkt", targetView: "marketV2", detail: "Handeln" },
             { label: "Office", targetView: "hq", detail: "Zentrale" },
           ],

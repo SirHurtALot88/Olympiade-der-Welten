@@ -256,7 +256,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={icon} alt="" width={16} height={16} loading="lazy" />
                       ) : (
-                        <i className="tsm-kurz">{kurz(r.disziplinId, r.name)}</i>
+                        <i className="tsm-kurz" title={r.name}>{kurz(r.disziplinId, r.name)}</i>
                       )}
                       {r.name}
                     </b>
@@ -293,7 +293,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
               <>
                 {modell.engstellen.slice(0, 6).map((r) => (
                   <div key={r.disziplinId} className="tsm-eng">
-                    <span className={`tsm-dtag a-${r.achse}`}>{kurz(r.disziplinId, r.name)}</span>
+                    <span className={`tsm-dtag a-${r.achse}`} title={r.name}>{kurz(r.disziplinId, r.name)}</span>
                     <span>{r.name}</span>
                     <span>
                       <b className="bc-t">{r.faehig}</b> / {r.plaetze} fähig

@@ -37584,6 +37584,19 @@ button.foundation-team-portrait-card {
   text-transform: uppercase;
 }
 
+.foundation-panel-skeleton__neu {
+  margin-left: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .foundation-panel-skeleton__grid {
   display: grid;
   gap: 0.75rem;

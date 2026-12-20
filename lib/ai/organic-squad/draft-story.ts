@@ -253,7 +253,7 @@ export const TEAM_STORY: Record<string, StoryRegel> = {
     grund: "Brutale Kreuzritter: Feigheit unter Druck ist das No-Go; Wasser- und Pflanzenwesen passen nicht.",
     gernEigen: ["Fearless", "Disciplined", "Loyal", "Motivated", "FiredUp"],
     meidenEigen: ["Timid", "FaintHearted", "Cheater"],
-    meidenRassen: ["Aqua", "Fish", "Plant"],
+    meidenRassen: ["Aqua", "Plant"],
     gernUnter: ["Knight", "Warrior", "Cleric", "Guardian"],
     gernKlassen: ["Templar", "Warlord", "Hero"],
     optikGern: ["kreuz", "ritter", "rüstung", "schild", "schwert", "fanatisch", "blut"],

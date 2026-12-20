@@ -158,7 +158,7 @@ export function FormMoralUebersicht({
   return (
     <div className="fm-uebersicht" data-testid="fm-uebersicht">
       <div className="fm-team">
-        <span className="fm-gk">Team-Form</span>
+        <span className="fm-gk">Form der Aufstellung</span>
         <span className="fm-team__stufen">
           {stufen.map(({ s, n }) => (
             <span key={s} className="t">
@@ -168,7 +168,7 @@ export function FormMoralUebersicht({
         </span>
         {schnitt != null ? (
           <span className="fm-team__moral">
-            <span className="fm-gk">Moral Ø</span> <BcMoralGesicht wert={schnitt} />
+            <span className="fm-gk">Moral Ø Aufstellung</span> <BcMoralGesicht wert={schnitt} />
           </span>
         ) : null}
       </div>
@@ -184,7 +184,7 @@ export function FormMoralUebersicht({
   );
 }
 
-/** Kopf-Baustein „Team-Form · Moral Ø“: fuenf Zaehler plus Moral-Schnitt (Mockup, Hero rechts). */
+/** Kopf-Baustein „Aufstellung · Form · Moral Ø“ (nur die Aufgestellten; Home rechnet den ganzen Kader): fuenf Zaehler plus Moral-Schnitt (Mockup, Hero rechts). */
 export function TeamFormKopf({ anzeigen }: { anzeigen: FormMoralAnzeige[] }) {
   const mitForm = anzeigen.filter((a) => a.formVerfuegbar);
   const mitMoral = anzeigen.filter((a) => a.moral != null);
@@ -192,7 +192,7 @@ export function TeamFormKopf({ anzeigen }: { anzeigen: FormMoralAnzeige[] }) {
   const schnitt = mitMoral.length ? mitMoral.reduce((x, a) => x + (a.moral ?? 0), 0) / mitMoral.length : null;
   return (
     <div className="fm-kopf" data-testid="fm-kopf">
-      <span className="fm-gk">Team-Form{schnitt != null ? " · Moral Ø" : ""}</span>
+      <span className="fm-gk">Aufstellung · Form{schnitt != null ? " · Moral Ø" : ""}</span>
       <span className="fm-kopf__zeile">
         {[2, 1, 0, -1, -2].map((s) => (
           <span key={s} className="t">

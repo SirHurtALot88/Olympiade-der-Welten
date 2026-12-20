@@ -1,5 +1,6 @@
 "use client";
 
+import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import { ticketsSaisonbetrag } from "@/lib/arena/arena-guv";
 import { medaillenGeldDerSaison } from "@/lib/medaillen/medaillen-modell";
 import { marketingSaisonbetrag } from "@/lib/marketing/marketing-team";
@@ -383,6 +384,7 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
   const teamIdentityById = new Map(
     gameState.teams.map((entry) => [entry.teamId, { name: entry.name, code: entry.shortCode }] as const),
   );
+  const apronLigaVon = ligaVonAusSpielstand(gameState);
   const APRON_ROLLE_ORDER: Record<FinanceApronLeagueRow["rolle"], number> = { zahler: 0, neutral: 1, empfaenger: 2 };
   const apronLeague: FinanceApronLeagueRow[] = apronProjection
     ? [...apronProjection.byTeamId.values()]
@@ -394,7 +396,7 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
             teamCode: identity?.code ?? row.teamId,
             rank: row.rank,
             salaryBasis: round1(row.salary),
-            distanceLine1: round1(row.salary - apronProjection.lines.line1),
+            distanceLine1: round1(row.salary - row.lines.line1),
             abgabe: round1(row.abgabe),
             ausgleich: round1(row.ausgleich),
             nettoDelta: round1(row.nettoDelta),
@@ -402,6 +404,10 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
             // `abgabe > 0` ist exakt die Zahler-Definition der Engine (`zahlerCount`); Empfänger
             // ist das durchgereichte Engine-Flag — beide Rollen ohne zweite Linienrechnung.
             rolle: row.abgabe > 0 ? "zahler" : row.empfaenger ? "empfaenger" : "neutral",
+            liga: (() => {
+              const liga = apronLigaVon?.(row.teamId);
+              return liga === "liga1" || liga === "liga2" ? liga : null;
+            })(),
           };
         })
         .sort(
@@ -418,17 +424,17 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
   const apron: FinanceApronStatus | null =
     apronProjection && apronNettoDelta
       ? {
-          medianSalary: round1(apronProjection.lines.medianSalary),
-          line1: round1(apronProjection.lines.line1),
-          line2: round1(apronProjection.lines.line2),
+          medianSalary: round1(apronNettoDelta.lines.medianSalary),
+          line1: round1(apronNettoDelta.lines.line1),
+          line2: round1(apronNettoDelta.lines.line2),
           salaryBasis: round1(apronNettoDelta.salary),
           // Reine Anzeige-Subtraktionen auf den Projektionswerten — keine zweite Rechnung.
-          distanceLine1: round1(apronNettoDelta.salary - apronProjection.lines.line1),
-          distanceLine2: round1(apronNettoDelta.salary - apronProjection.lines.line2),
+          distanceLine1: round1(apronNettoDelta.salary - apronNettoDelta.lines.line1),
+          distanceLine2: round1(apronNettoDelta.salary - apronNettoDelta.lines.line2),
           zone:
-            apronNettoDelta.salary <= apronProjection.lines.line1
+            apronNettoDelta.salary <= apronNettoDelta.lines.line1
               ? "unter_linie_1"
-              : apronNettoDelta.salary <= apronProjection.lines.line2
+              : apronNettoDelta.salary <= apronNettoDelta.lines.line2
                 ? "zwischen_den_linien"
                 : "ueber_linie_2",
           abgabe: round1(apronNettoDelta.abgabe),
@@ -440,10 +446,11 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
           frozenLines: apronProjection.frozenLines,
           konjunkturhebel: apronProjection.konjunkturhebel,
           salaryFactor: apronProjection.salaryFactor,
-          usedReferenceSalary: apronProjection.lines.usedReferenceSalary,
-          topf: round1(apronProjection.topf),
-          zahlerCount: apronProjection.zahlerCount,
-          empfaengerCount: apronProjection.empfaengerCount,
+          usedReferenceSalary: apronNettoDelta.lines.usedReferenceSalary,
+          // Je Liga: bei Liga-Split hat jede Liga ihren eigenen Topf (Liga 1 und 2 verschieden).
+          topf: round1(apronNettoDelta.liga.topf),
+          zahlerCount: apronNettoDelta.liga.zahlerCount,
+          empfaengerCount: apronNettoDelta.liga.empfaengerCount,
           league: apronLeague,
           // Nur Teams, die WIRKLICH zahlen: die Fußnote formuliert „N Zahler sind durch
           // den Deckel begrenzt" — ein gedeckeltes Team, dessen Abgabe der Deckel auf

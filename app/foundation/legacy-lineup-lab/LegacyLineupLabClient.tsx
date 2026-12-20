@@ -534,7 +534,7 @@ function orderLegacyLineupColumns(columns: LegacyLineupTableColumn[], columnOrde
 
 function formatIntensityStageLabel(value: MatchdayIntensityStage) {
   if (value === "conserve") return "Schonen";
-  if (value === "push") return "Push";
+  if (value === "push") return "Vollgas";
   return "Normal";
 }
 
@@ -2998,7 +2998,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         ? "alle Slots"
         : "Slot wählen";
     const formatIntensityLabel = (value: MatchdayIntensityStage) =>
-      value === "conserve" ? "Schonen" : value === "push" ? "Push" : "Normal";
+      value === "conserve" ? "Schonen" : value === "push" ? "Vollgas" : "Normal";
     const tacticLabel = `D1 ${formatIntensityLabel(getDisciplineIntensity("d1"))} · D2 ${formatIntensityLabel(getDisciplineIntensity("d2"))}`;
     return [
       {

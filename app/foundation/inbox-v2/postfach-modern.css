@@ -267,6 +267,8 @@
 .ibx .ibx-erg .ibx-st small {font-size:calc(.8 * var(--ibx-u));color:var(--leise)}
 .ibx .ibx-fuss2 {display:flex;gap:calc(.45 * var(--ibx-u));align-items:center;padding:calc(.6 * var(--ibx-u)) calc(.9 * var(--ibx-u));border-top:1px solid var(--linie);flex:none}
 .ibx .ibx-fuss2 .ibx-sp {flex:1}
+.ibx .ibx-fuss2 .ibx-tasten {display:inline-flex;align-items:center;gap:calc(.3 * var(--ibx-u));font-size:calc(.84 * var(--ibx-u));color:var(--leise);white-space:nowrap;margin-right:calc(.4 * var(--ibx-u))}
+.ibx .ibx-fuss2 .ibx-tasten kbd {display:inline-grid;place-items:center;min-width:calc(1.5 * var(--ibx-u));height:calc(1.5 * var(--ibx-u));padding:0 calc(.35 * var(--ibx-u));font:inherit;font-weight:700;color:var(--creme);border:1px solid var(--linie-2);border-radius:calc(.25 * var(--ibx-u));background:var(--flaeche-3)}
 .ibx .ibx-fuss2 .ibx-kn {height:calc(2.1 * var(--ibx-u));padding:0 calc(.7 * var(--ibx-u));font-size:calc(.84 * var(--ibx-u))}
 .ibx .ibx-hinw {display:flex;gap:calc(.5 * var(--ibx-u));align-items:flex-start;margin-top:calc(.5 * var(--ibx-u));padding:calc(.45 * var(--ibx-u)) calc(.6 * var(--ibx-u));border:1px dashed rgba(201,167,255,.45);border-radius:calc(.4 * var(--ibx-u));font-size:calc(.86 * var(--ibx-u));line-height:1.25;color:var(--leise);flex:none}
 .ibx .ibx-hinw svg {color:var(--neu);margin-top:calc(.15 * var(--ibx-u))}

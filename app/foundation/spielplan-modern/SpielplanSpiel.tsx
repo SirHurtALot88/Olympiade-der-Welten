@@ -21,7 +21,7 @@ import { deZahl, DiszIcon, grosseDisziplinHinweis, ModusMarke, Wappen, type SpKo
 /* ---------------------------------------------------------------------------------------------- Bausteine */
 
 function Form({ punkte, von }: { punkte: Array<{ nr: number; punkte: number }>; von: number }) {
-  const tipp = punkte.length ? `Punkte der letzten ${punkte.length} gewerteten Spieltage (${punkte[0]!.nr} bis ${punkte[punkte.length - 1]!.nr}), je Spieltag 0 bis 4` : `Noch keine gewerteten Spieltage vor Spieltag ${von}`;
+  const tipp = punkte.length ? `Punkte der letzten ${punkte.length} gewerteten Spieltage (${punkte[0]!.nr} bis ${punkte[punkte.length - 1]!.nr}), je Spieltag 0 bis 6` : `Noch keine gewerteten Spieltage vor Spieltag ${von}`;
   return (
     <span className="spl-fm" data-bc-tip={tipp} tabIndex={0}>
       {punkte.length === 0 ? <i className="leer">–</i> : punkte.map((p) => <i key={p.nr} className={`f${Math.min(p.punkte, 4)}`}>{p.punkte}</i>)}

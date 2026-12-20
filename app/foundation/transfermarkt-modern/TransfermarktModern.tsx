@@ -116,17 +116,17 @@ const STAERKE_SORTEN: Array<{ id: StaerkeSort; text: string; titel: string }> = 
 export const TM_SPALTEN: SpaltenDef[] = [
   { id: "stern", standard: 1.3, min: 1.3, max: 1.3, fest: true },
   { id: "por", standard: 2.3, min: 1.6, max: 9 },
-  { id: "nm", standard: 12.6, min: 9, max: 24, flex: true },
-  { id: "team", standard: 4.6, min: 3.4, max: 14 },
+  { id: "nm", standard: 12.2, min: 9, max: 24, flex: true },
+  { id: "team", standard: 4.2, min: 3.4, max: 14 },
   { id: "alt", standard: 2.2, min: 2, max: 6 },
-  { id: "eg", standard: 5.6, min: 4.5, max: 12 },
+  { id: "eg", standard: 5.0, min: 4.5, max: 12 },
   { id: "ax", standard: 7.0, min: 7.0, max: 20 },
   { id: "fit", standard: 2.8, min: 2.7, max: 8 },
-  { id: "mk", standard: 3.2, min: 3, max: 8 },
-  { id: "abl", standard: 4.4, min: 3.4, max: 9 },
+  { id: "mk", standard: 3.0, min: 3, max: 8 },
+  { id: "abl", standard: 4.2, min: 3.4, max: 9 },
   { id: "geh", standard: 4.3, min: 3.6, max: 10 },
-  { id: "rang", standard: 4.9, min: 4, max: 10 },
-  { id: "ak", standard: 10.2, min: 8, max: 18 },
+  { id: "rang", standard: 4.5, min: 4, max: 10 },
+  { id: "ak", standard: 9.8, min: 8, max: 18 },
 ];
 /** Mit Transferliste (TL1) kommt die Spalte „Schnäppchen“ hinter der Ablöse dazu; ohne aktive Regel bleibt die Tabelle wie sie war. */
 const TM_SPALTEN_MIT_LISTE: SpaltenDef[] = TM_SPALTEN.flatMap((d) => (d.id === "abl" ? [d, { id: "sn", standard: 4.2, min: 3.8, max: 9 }] : [d]));
@@ -505,7 +505,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     : !(transferWindow?.canBuy ?? true)
       ? kaufVormerkenMoeglich
         ? `Kein Fenster offen: Kauf ${vormerkFensterName} vormerkbar, bezahlt wird zum Preis von dann.`
-        : `Transferfenster: ${transferWindow?.phaseLabel ?? "geschlossen"}. Gekauft wird im Kauffenster.`
+        : `Transferfenster: ${transferWindow?.phaseLabel ?? "geschlossen"}. Gekauft wird im Transferfenster.`
       : source !== "sqlite"
         ? "Referenzmodus: kein Kauf möglich."
         : null;
@@ -687,7 +687,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     <Fragment key={d}>
                       {neueGruppe ? <div className="kg" style={{ color: ACHSEN_FARBE_HEX[achse!], borderColor: ACHSEN_FARBE_HEX[achse!] }} data-testid="tm-staerke-gruppe"><b>{achse}</b></div> : null}
                       <button type="button" className={`kz${d === disziplin ? " an" : ""}`} onClick={() => { setDisziplin(d); setBlatt(0); }} title={`${disziplinNamen[d]}: ${spielplanLang(b, slotsGesamt)}. ${u.text}. Markt nach ${disziplinNamen[d]} ausrichten`} data-testid={`tm-disziplin-${d}`}>
-                        <PassendText className="n" style={achse ? { borderLeft: `3px solid ${ACHSEN_FARBE_HEX[achse]}` } : undefined}><i className={`bd ${u.art}`} /><DisziplinIkon disciplineId={d} label={disziplinNamen[d]} size="1.05em" />{disziplinNamen[d]}</PassendText>
+                        <PassendText mindest={0.55} className="n" style={achse ? { borderLeft: `3px solid ${ACHSEN_FARBE_HEX[achse]}` } : undefined}><i className={`bd ${u.art}`} /><DisziplinIkon disciplineId={d} label={disziplinNamen[d]} size="1.05em" />{disziplinNamen[d]}</PassendText>
                         <span className="t sz">{spielplanKurz(b).replace(/^ST /, "")}</span>
                         <span className="t sz" data-testid="tm-slots-zelle">
                           {b && b.auftritte.length > 0
@@ -726,7 +726,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               <span className="diszi" title={fokusBedarf.text}><DisziplinIkon disciplineId={disziplin} label={disziplinNamen[disziplin]} size="1.3em" />{disziplinNamen[disziplin]}<small style={{ color: "var(--leise)" }}>{bedarf[disziplin] ? `${spielplanKurz(bedarf[disziplin])} · Slots ${slotsKurz(bedarf[disziplin])}` : ""}</small></span>
               <button type="button" className={`fc${nurBezahlbar ? " an" : ""}`} onClick={() => { setNurBezahlbar((v) => !v); setBlatt(0); }}>bezahlbar</button>
               <button type="button" className={`fc${nurHebt ? " an" : ""}`} onClick={() => { setNurHebt((v) => !v); setBlatt(0); }} title="Könnte den Kaderrang heben (obere Grenze der sichtbaren Spanne)">kann meinen Rang heben</button>
-              <button type="button" className={`fc${nurMerkliste ? " an" : ""}`} onClick={() => { setNurMerkliste((v) => !v); setBlatt(0); }}>★ Merkliste</button>
+              <button type="button" className={`fc${nurMerkliste ? " an" : ""}`} onClick={() => { setNurMerkliste((v) => !v); setBlatt(0); }}>★ Wunschliste</button>
               {hatListe ? (
                 <>
                 <button type="button" className={`fc${nurGelistet ? " an" : ""}`} aria-pressed={nurGelistet} onClick={() => { setNurGelistet((v) => !v); setBlatt(0); }} title="Nur Spieler, die ihr Team auf die Transferliste gesetzt hat (zu haben). Die Liste ist ein Signal, kein Verkauf." data-testid="tm-filter-gelistet">Transferliste</button>
@@ -814,11 +814,11 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 const istFokus = fokus?.item.playerId === it.playerId;
                 return (
                   <div key={it.playerId} className={`mz${istFokus ? " an" : ""}`} onClick={() => zeilenKlick(z)} title={istFokus ? "Ausgewählt · nochmal klicken oder Enter öffnet das Profil" : "Klick wählt aus"} aria-selected={istFokus} data-testid="tm-zeile" data-player-id={it.playerId}>
-                    <Stern an={merkliste.has(it.playerId)} titel="Merkliste" onClick={() => props.onToggleWishlist?.(it)} />
+                    <Stern an={merkliste.has(it.playerId)} titel="Wunschliste" onClick={() => props.onToggleWishlist?.(it)} />
                     {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="tm-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
                     <span className="nm">
                       <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen); }} data-testid="tm-profil-link">{it.name}</u></b>
-                      <small><KlassenFarbTag className={it.className} mitAchse={false} /><span className="rs" title={it.race}>· {it.race}</span><span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste</span> : null}</small>
+                      <small><KlassenFarbTag className={it.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={it.race}>· {it.race}</PassendText><span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste</span> : null}</small>
                     </span>
                     <span className={`team${teamZelle.art === "vereinslos" ? " frei" : ""}`} title={teamZelle.hover} data-testid="tm-team">{teamZelle.art === "team" ? <b>{teamZelle.text}</b> : <i>{teamZelle.text}</i>}<small className={`vt${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`} title={vertrag.hover} data-testid="tm-vertrag">{vertrag.kurz}</small></span>
                     <span className="re" title={alterVon(it.playerId) != null ? `${alterVon(it.playerId)} Jahre alt` : "Alter noch nicht bekannt"} data-testid="tm-alter"><b className="t">{alterVon(it.playerId) ?? "—"}</b></span>
@@ -1151,7 +1151,7 @@ function FokusSpieler(props: {
         {sprite ? <img className={bild ? "fig klein" : "fig"} src={figurPoseUrl(sprite, "south")} alt="" /> : null}
         <div className="ov">
           {props.nebelAus ? <span className="tag go">Nebel aus (Test)</span> : (it.scoutingLevel ?? 0) >= 5 ? <span className="tag g">voll gescoutet</span> : (it.scoutingLevel ?? 0) === 0 ? <span className="tag a">ungescoutet · Nebel</span> : <span className="tag a">teilweise gescoutet · Stufe {it.scoutingLevel}</span>}
-          {props.gemerkt && <span className="tag go">★ Merkliste</span>}
+          {props.gemerkt && <span className="tag go">★ Wunschliste</span>}
         </div>
         <div className="gr"><strong className="t">{potenzial}</strong><small>Potenzial (Spanne)</small></div>
         <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={it.className} /> · {it.race}</em><h3>{it.name}</h3></div>

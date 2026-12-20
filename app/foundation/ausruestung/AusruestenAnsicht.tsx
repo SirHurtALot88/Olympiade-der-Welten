@@ -600,7 +600,6 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
       <section className={`pan ${achseVon(spieler)}`} aria-label="Spieler" data-testid="spieler-mitte">
         <div className="pk">
           <h2>{spieler.name}</h2>
-          <span className="marke"><KlassenFarbTag className={spieler.className} mitAchse={false} /></span>
           <span className="hin">{rolle}</span>
           <span className="sp" />
           <span className="ausr2-blaettern" role="group" aria-label="Spieler blättern">

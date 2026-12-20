@@ -229,8 +229,8 @@ const THEME_TARGETS: Record<string, TeamThemeCompositionTarget> = {
     strictness: "strong",
     exceptionPolicy: "audit_required",
     qualityOverrideThreshold: 16,
-    raceQuotaScoped: { races: ["fish", "aqua", "lizard"] },
-    notes: "Riptide Rivers: mindestens 60% Fish/Aqua-Kern; Alien ist gewuenschter Secondary-Vibe, Value bleibt Strategie statt Monokultur.",
+    raceQuotaScoped: { races: ["aqua", "lizard"] },
+    notes: "Riptide Rivers: mindestens 60% Aqua-Kern; Alien ist gewuenschter Secondary-Vibe, Value bleibt Strategie statt Monokultur.",
   },
   "G-G": {
     teamId: "G-G",

@@ -56,6 +56,7 @@ import type {
 import AusruestenAnsicht from "./AusruestenAnsicht";
 import { GLYPHE, SELTENHEIT_FARBE } from "./TeilIcon";
 import RuhmTruhenAnsicht from "./RuhmTruhenAnsicht";
+import { spieltagKurz, spieltagStand } from "@/lib/season/spieltag-stand";
 import "./ausruestung-modern.css";
 
 export type AusruestungAktionFn = (
@@ -215,10 +216,7 @@ export default function AusruestungModern({
     );
   }
 
-  const spieltagGebucht = (gameState.seasonState.matchdayResults ?? []).filter(
-    (r) => r.seasonId === gameState.season.id,
-  ).length;
-  const spieltageGesamt = gameState.season.matchdayIds?.length ?? 0;
+  const tagStand = spieltagStand(gameState);
   const saisonNr = saisonNummerAusId(gameState.season.id);
   const wappen = getStaticTeamLogoUrl(teamId) ?? teamEintrag.logoPath ?? null;
   const belegt = team.lager.length;
@@ -260,9 +258,7 @@ export default function AusruestungModern({
         dachzeile={
           <>
             Kader · Ausrüstung ·{" "}
-            {saisonNr != null ? `Saison ${saisonNr} · ` : ""}Spieltag{" "}
-            {Math.min(spieltagGebucht + 1, Math.max(1, spieltageGesamt))} von{" "}
-            {spieltageGesamt}
+            {saisonNr != null ? `Saison ${saisonNr} · ` : ""}{spieltagKurz(tagStand)}
           </>
         }
         titel={teamEintrag.name}

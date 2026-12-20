@@ -856,9 +856,9 @@ export function buildPlayerDevelopmentInsight(input: {
           : "Solide Upside";
   const recommendation =
     growthOutlook === "breakout"
-      ? "Prospect aktiv entwickeln und Einsaetze geben"
+      ? "Talent aktiv entwickeln und Einsätze geben"
       : growthOutlook === "growth"
-        ? "Gezielt trainieren und als Core/Value halten"
+        ? "Gezielt trainieren und als Stammkraft oder Wertanlage halten"
         : growthOutlook === "regression_risk"
           ? "Schonung, klare Rolle oder Marktwert testen"
           : lowConfidence
