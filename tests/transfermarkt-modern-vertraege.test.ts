@@ -39,7 +39,7 @@ describe("Transfermarkt neu: Vorgaben von Chris (18.11.)", () => {
     // „market_bracket_factor_preview_pending" ist ein unterdrückter Server-Code, kein Bedienelement.
     // Der Fit selbst ist seit dem 21.11. ausdrücklich gewollt (eigene Spalte, Schwellenfilter, Verhandlungstisch); `fitDisplay` bleibt draußen.
     expect(alle.replace(/market_bracket_factor_preview_pending/g, "")).not.toMatch(/fitDisplay|bracket|Gespeicherte|filterPresets|Bracket/);
-    expect(modern).toContain('value: "Value"');
+    expect(modern).toContain('value: "Wert/Gehalt"');
   });
 
   it("Gehalt steht je Spieltag UND je Saison", () => {

@@ -9,7 +9,8 @@
 #                       inkrementell per `rclone sync`; sonntags zusaetzlich ein `git bundle` als Einzeldatei.
 #   2. Spielstand       alle SQLite-Dateien aus dem Volume oly-data per VACUUM INTO (WAL-sicher, nie roh
 #                       kopiert), integritaetsgeprueft, zstd/gzip-komprimiert; dazu die uebrigen Dateien im
-#                       Volume, die Bug-Meldungen und das LEC-Volume.
+#                       Volume, die Bug-Meldungen und das LEC-Volume. Die LEC-SQLite (lec.sqlite) kommt
+#                       ebenfalls konsistent per VACUUM INTO samt quick_check (nie roh aus dem Volume getart).
 #   3. Konfiguration    deploy/hetzner/.env + compose + Caddyfile + Crontab, NUR verschluesselt (gpg AES256,
 #                       Passphrase-Datei ausserhalb des Repos). Ohne Passphrase-Datei wird sie uebersprungen.
 #
@@ -40,6 +41,7 @@
 #   OLY_BACKUP_LOG               Standard /var/log/oly-backup.log
 #   OLY_BACKUP_SQLITE_QUELLE     nur Tests: lokale SQLite statt Container (Docker wird dann uebersprungen)
 #   OLY_BACKUP_DOCKER            an | aus (Standard: an, ausser bei OLY_BACKUP_SQLITE_QUELLE)
+#   OLY_BACKUP_LEC_SQLITE_QUELLE nur Tests: lokale LEC-SQLite statt Container (Ergebnis liegt unter db/lec.sqlite.*)
 #   OLY_BACKUP_HEUTE             nur Tests: Datum JJJJ-MM-TT
 set -euo pipefail
 
@@ -269,8 +271,58 @@ schritt_volumes() {
     warne "oly-data: Rest-Dateien nicht gesichert."
   fi
   tar_aus_container oly-app /app/data/bug-reports "$STAGE/volumes/oly-bug-reports" || warne "oly-bug-reports nicht gesichert."
-  tar_aus_container lec-app /app/data "$STAGE/volumes/lec-data" || warne "lec-data nicht gesichert (lec-app laeuft nicht?)."
+  # LEC: die Datenbank nie roh tarren (laufende Schreibzugriffe/WAL), sondern separat per VACUUM INTO.
+  tar_aus_container lec-app /app/data "$STAGE/volumes/lec-data" \
+      --exclude='*.sqlite' --exclude='*.sqlite-wal' --exclude='*.sqlite-shm' --exclude='*.sqlite-journal' \
+    || warne "lec-data (ohne Datenbank) nicht gesichert (lec-app laeuft nicht?)."
   bericht "Volumes (Rest, Bug-Meldungen, LEC): $(groesse "$STAGE/volumes")"
+}
+
+# LEC-SQLite: konsistente Kopie per VACUUM INTO (Prisma im LEC-Container, dort gibt es weder sqlite3 noch better-sqlite3).
+# Die Kopie wird mit PRAGMA quick_check geprueft. Fehlt der Container, ist das nur eine Warnung (LEC ist optional).
+schritt_lec_db() {
+  log "[2c] LEC-Datenbank sichern"
+  mkdir -p "$STAGE/db" || return 1
+  local ziel="$STAGE/db"
+  if [ -n "${OLY_BACKUP_LEC_SQLITE_QUELLE:-}" ]; then
+    command -v sqlite3 >/dev/null 2>&1 || { fehler "LEC-Datenbank: sqlite3 fehlt (Testmodus)."; return 1; }
+    sqlite3 "$OLY_BACKUP_LEC_SQLITE_QUELLE" "VACUUM INTO '$ziel/lec.sqlite'" || return 1
+    [ "$(sqlite3 "$ziel/lec.sqlite" 'PRAGMA quick_check;')" = "ok" ] || { fehler "LEC-Datenbank: quick_check fehlgeschlagen."; return 1; }
+  elif [ "$DOCKER" = "an" ]; then
+    if ! docker compose -f "$COMPOSE" ps --status running lec-app 2>/dev/null | grep -q lec-app; then
+      warne "LEC-Datenbank nicht gesichert (lec-app laeuft nicht)."
+      return 0
+    fi
+    if ! docker compose -f "$COMPOSE" exec -T lec-app node -e "
+      const { PrismaClient } = require('@prisma/client');
+      const fs = require('fs');
+      const quelle = process.env.LEC_SQLITE_PATH || '/app/data/lec.sqlite';
+      const ziel = '/tmp/lec-backup.sqlite';
+      fs.rmSync(ziel, { force: true });
+      (async () => {
+        const db = new PrismaClient({ datasourceUrl: 'file:' + quelle });
+        await db.\$executeRawUnsafe(\"VACUUM INTO '\" + ziel + \"'\");
+        await db.\$disconnect();
+        const kopie = new PrismaClient({ datasourceUrl: 'file:' + ziel });
+        const r = await kopie.\$queryRawUnsafe('PRAGMA quick_check');
+        await kopie.\$disconnect();
+        const ok = r.length === 1 && Object.values(r[0])[0] === 'ok';
+        if (!ok) { console.error('quick_check: ' + JSON.stringify(r)); process.exit(3); }
+        console.log('      lec.sqlite: ok, ' + fs.statSync(ziel).size + ' Bytes');
+      })().catch((e) => { console.error(e); process.exit(2); });
+    "; then
+      fehler "LEC-Datenbank: VACUUM INTO im Container fehlgeschlagen."
+      docker compose -f "$COMPOSE" exec -T lec-app rm -f /tmp/lec-backup.sqlite || true
+      return 1
+    fi
+    docker compose -f "$COMPOSE" cp "lec-app:/tmp/lec-backup.sqlite" "$ziel/lec.sqlite" || return 1
+    docker compose -f "$COMPOSE" exec -T lec-app rm -f /tmp/lec-backup.sqlite || warne "Aufraeumen im LEC-Container fehlgeschlagen."
+  else
+    return 0
+  fi
+  sha256sum "$ziel/lec.sqlite" | sed "s#$STAGE/##" >>"$STAGE/PRUEFSUMMEN.txt"
+  komprimiere "$ziel/lec.sqlite" || return 1
+  bericht "LEC-Datenbank: lec.sqlite konsistent (VACUUM INTO, quick_check ok), komprimiert $(du -h "$ziel"/lec.sqlite.* | cut -f1)"
 }
 
 # ---------------------------------------------------------------------------
@@ -358,6 +410,7 @@ lauf "GitHub-Spiegel" schritt_mirror
 lauf "Wochen-Bundle" schritt_bundle
 lauf "Spielstand" schritt_spielstand
 lauf "Volumes" schritt_volumes
+lauf "LEC-Datenbank" schritt_lec_db
 lauf "Konfiguration" schritt_konfig
 lauf "Hochladen" schritt_hochladen
 # Aufbewahrung nur nach einem fehlerfreien Lauf, damit nie alte Sicherungen fallen, ohne dass neue da sind.

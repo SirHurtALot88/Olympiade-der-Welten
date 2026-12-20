@@ -17,11 +17,13 @@ import { buildOrganicSeasonProgression } from "@/lib/training/organic-season-pro
 import { schattenWeltSchalter } from "@/lib/resolve/schatten-welt";
 import { auslandsAngeboteSchalter as auslandsHandelSchalter } from "@/lib/resolve/auslands-angebote";
 import { schattenHandschriftSchalter } from "@/lib/resolve/schatten-handschrift";
+import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
+import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
 import { schattenHandelsrunde } from "./auslands-kern";
-import { erzeugeSchattenWelt, schattenJahresabschluss, type PassungFn, type SpielerMw } from "./schatten-kern";
+import { erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, type PassungFn, type SpielerMw } from "./schatten-kern";
 import { merkmaleVon, passungVon, schattenProfil, type SchattenProfil, type SpielerMerkmale } from "./schatten-profil";
 import type { SchattenKontinentStamm, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
 
@@ -188,7 +190,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
   if (!welt) {
     const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
-    return { ...gameState, schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState) }) };
+    return { ...gameState, schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState) }) };
   }
   const schatten = schattenSpielerIds(gameState);
   const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
@@ -205,6 +207,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
     seed,
     passung: baueSchattenPassung(gameState),
     geldKreislauf: geldKreislaufFuer(gameState),
+    bremse: schattenBremseFuer(gameState),
   });
   // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
   // Klub der Welt (Geld bleibt in der Welt). Nur mit Stempel `auslandsAngebote` und nur, wenn der Abschluss eben gerechnet hat.
@@ -220,7 +223,54 @@ export function schattenSaisonende(gameState: GameState): GameState {
       kennung: `${saison}:ende`,
       seed,
       geldKreislauf: geldKreislaufFuer(gameState),
+      bremse: schattenBremseFuer(gameState),
     }).welt;
   }
+  // GUTE FREIE (Stempel `schattenBremse`): wer beim Handel ersetzt wurde und gut ist, findet noch im selben Fenster einen Klub.
+  if (abgeschlossen) {
+    weltNeu = schattenGuteFreieAmFenster({
+      welt: weltNeu,
+      stamm: SCHATTEN_STAMM,
+      mwVon: (id) => mwVon.get(id),
+      freiePool: freieNach(gameState, weltNeu),
+      saison,
+      kennung: `${saison}:ende`,
+      seed,
+      geldKreislauf: geldKreislaufFuer(gameState),
+      bremse: schattenBremseFuer(gameState),
+    });
+  }
   return { ...gameState, schattenWelt: weltNeu };
+}
+
+/** Spieler, die weder bei uns noch in der gegebenen Welt unter Vertrag stehen (der freie Pool nach dieser Welt). */
+export function freieNach(gameState: Pick<GameState, "players" | "rosters">, welt: SchattenWeltDaten): SpielerMw[] {
+  const ros = new Set(gameState.rosters.map((r) => r.playerId));
+  const sch = new Set(welt.teams.flatMap((t) => t.spieler.map((v) => v.p)));
+  return gameState.players.filter((p) => !ros.has(p.id) && !sch.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
+}
+
+/**
+ * WELT SCHON BEIM SPIELSTART (Chris 20.12.): „Die Schattenligen duerfen nicht erst am Ende von Saison 1 beginnen.“ Direkt NACH dem Startdraft (KI und Mensch
+ * fertig) und VOR dem ersten gebuchten Spieltag entsteht die Welt aus dem Pool, der nach dem Draft uebrig ist; sie pickt also nie vorher. Danach spielen die
+ * Auslandsklubs Saison 1 mit (Vertraege laufen ab Saison 1, `angelegtNach` und `letzterAbschluss` sind 0, der Jahresabschluss kommt am Ende von Saison 1).
+ * Rein und idempotent: ohne Stempel, mit Welt, mitten in der Saison oder bei laufendem Draft gibt es denselben Spielstand zurueck.
+ */
+export function legeSchattenWeltBeiStart(gameState: GameState): GameState {
+  if (gameState.schattenWelt || !gameState.seasonState || !gameState.season) return gameState;
+  if (gameState.scenarioMeta?.gameMode !== "battle" || schattenWeltFuer(gameState) !== "neu") return gameState;
+  if (parseSeasonNumber(gameState.season.id) !== 1) return gameState;
+  if (gameState.seasonState.matchdayResults?.some((r) => r.seasonId === gameState.season.id)) return gameState;
+  const draft = gameState.seasonState.ligaDraft;
+  if (draft && draft.status !== "fertig") return gameState;
+  if (gameState.seasonState.leagueSetupStatus === "in_progress") return gameState;
+  const bezug = unserBestes6Von(gameState);
+  if (bezug < MIN_BEZUG) return gameState;
+  const ros = rosterIdsVon(gameState);
+  const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
+  const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
+  return {
+    ...gameState,
+    schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison: 0, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState) }),
+  };
 }

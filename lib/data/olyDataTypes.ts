@@ -4970,6 +4970,8 @@ export type SeasonState = {
    * Marktwerte der Folgesaison (Index mal Wirkung des Faktors der Folgesaison). Wird beim Saisonwechsel fortgeschrieben, fehlt ohne die Regel.
    */
   weltMarkt?: { seasonId: string; index: number; naechster: number } | null;
+  /** SCHATTEN_BREMSE (20.12., lib/resolve/schatten-bremse.ts): Wechselliste der laufenden Saison. */
+  schattenBremse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ENTFALTUNG_EINSATZ (20.12., lib/resolve/entfaltung-einsatz.ts): Wechselliste der laufenden Saison. */
   entfaltungEinsatz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GELD_KREISLAUF (20.12., lib/resolve/geld-kreislauf.ts): Wechselliste der laufenden Saison. */
