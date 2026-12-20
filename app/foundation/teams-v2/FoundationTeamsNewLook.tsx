@@ -1,6 +1,7 @@
 "use client";
 
 import { istVerlaengernInSaisonOffen } from "@/lib/contracts/verlaengerung-in-saison";
+import { transferImmerAktiv } from "@/lib/market/vormerk-regel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   buildExpectedSellValueByPlayerId,
@@ -1390,9 +1391,13 @@ export default function FoundationTeamsNewLook({
     // Season-End-Fensters sind die Buttons ausgegraut + Tooltip statt
     // versteckt. TEMP_FORCE_ROSTER_ACTIONS macht sie zum Testen klickbar.
     const showActions = true;
+    // TRANSFERS IMMER (19.12., Stempel `transferImmer`): kein grauer Knopf, ausserhalb des Fensters wird vorgemerkt.
+    const immerVormerken = Boolean(selectedTeamCanManage) && transferImmerAktiv(gameState);
     const rosterActionsEnabled = selectedTeamRosterActionsAvailable || TEMP_FORCE_ROSTER_ACTIONS;
     const sellActionTitle = selectedTeamRosterActionsAvailable
       ? "Verkaufen — öffnet die Verkaufs-Vorschau"
+      : immerVormerken
+        ? "Verkauf vormerken — geht im nächsten Fenster zum Wert von dann, ohne Abschlag"
       : TEMP_FORCE_ROSTER_ACTIONS
         ? "Test-Modus: Aktion freigeschaltet. Verkauf öffnet regulär am Season-End (nach MD10)."
         : "Verkauf öffnet am Season-End (nach MD10).";
@@ -1566,7 +1571,7 @@ export default function FoundationTeamsNewLook({
                         <button
                           type="button"
                           className="nl-teams-action nl-teams-action-danger"
-                          disabled={!rosterActionsEnabled || marketSellBusy}
+                          disabled={!(rosterActionsEnabled || immerVormerken) || marketSellBusy}
                           title={sellActionTitle}
                           aria-label={`${player.name} verkaufen`}
                           onClick={() =>

@@ -38,6 +38,7 @@ import {
 } from "@/lib/morale/kapitaens-binde";
 import { abgesetztText, bindeGrund } from "@/lib/morale/kapitaens-sprache";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
+import { auslandsMoralZeilen } from "@/lib/schatten/auslands-moral";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
 import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
@@ -1174,6 +1175,13 @@ function computePlayerMorale(input: {
   // KAPITAENS-PROFIL (07.12., lib/morale/kapitaens-binde.ts): Kabinenfrieden, Rueckhalt, Aufrichten und der Preis eines Wechsels. Nur mit
   // Regel "profil"; jede Zeile traegt genau die gebuchten Punkte (gezeigt = gebucht).
   morale += bucheKapitaensMoral({ gameState, team, player, reasons, demandDelta });
+
+  // AUSLANDSANGEBOTE (T5 bis T7, 19.12., lib/schatten/auslands-moral.ts, Stempel `auslandsAngebote`): ein offenes Grossklub-Angebot lockt, ein
+  // verweigerter Wechsel kostet Moral (baut sich ueber gebuchte Spieltage ab). Jede Zeile traegt genau die gebuchten Punkte; ohne Angebot leer.
+  for (const zeile of auslandsMoralZeilen(gameState, player, team.teamId)) {
+    morale += zeile.valueDelta;
+    addReason(reasons, zeile.reasonId, zeile.label, zeile.valueDelta, "auslandsangebot");
+  }
 
   // Team-Kapitän: Moral-Schub für den amtierenden Kapitän, Malus für einen abgesetzten Ego-Kapitän.
   // Es zählt nur der tatsächlich benannte (persistierte) Kapitän, nicht ein rechnerischer Vorschlag.

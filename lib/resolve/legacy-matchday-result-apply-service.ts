@@ -39,13 +39,21 @@ import { stempleVerhandlungRegel } from "@/lib/resolve/verhandlung-regel";
 import { stempleAbloeseModell } from "@/lib/resolve/abloese-modell";
 import { stempleTransferlisteRegel } from "@/lib/resolve/transferliste-regel";
 import { stempleAufstiegPlayoff } from "@/lib/resolve/aufstieg-playoff";
+import { stempleSpielervermittler } from "@/lib/resolve/spielervermittler";
 import { stempleHandgeldRegel } from "@/lib/resolve/handgeld-regel";
+import { stempleAbloeseBracket } from "@/lib/resolve/abloese-bracket";
 import { stempleSchattenWelt } from "@/lib/resolve/schatten-welt";
+import { stempleAuslandsAngebote } from "@/lib/resolve/auslands-angebote";
 import { stempleSchattenHandschrift } from "@/lib/resolve/schatten-handschrift";
 import { stempleKaeuferGebot } from "@/lib/resolve/kaeufer-gebot";
+import { stempleKaeuferVerfuegbarkeit } from "@/lib/resolve/kaeufer-verfuegbarkeit";
+import { stempleGehaltsModell } from "@/lib/resolve/gehalts-modell";
 import { stempleGehaltskurve } from "@/lib/resolve/gehaltskurve";
 import { stempleForderungAufschlag } from "@/lib/resolve/forderung-aufschlag";
 import { stempleVerlaengerungLeistung } from "@/lib/resolve/verlaengerung-leistung";
+import { stempleTransferWechsel } from "@/lib/resolve/transfer-wechsel";
+import { stempleKiVormerken } from "@/lib/resolve/ki-vormerken";
+import { stempleTransferImmer } from "@/lib/resolve/transfer-immer";
 import { stempleKiDraftStory } from "@/lib/resolve/ki-draft-story";
 import { stempleKiDraftLore } from "@/lib/resolve/ki-draft-lore";
 import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
@@ -988,7 +996,7 @@ export class LegacyMatchdayResultApplyService {
     // wurde, beim ersten Neuladen "schon gebucht, kein Stempel -> altes Format" angenommen (Rueckfall der Lade-Migration)
     // und die im neuen Format gebuchten Spieltage rueckwirkend auf das alte Format gesetzt. Rein und idempotent.
     // TRANSFER-BILANZ (07.12.): Neuzugaenge ohne eingefrorene Erwartung bekommen sie hier, VOR dem Buchen dieses Spieltags.
-    const gameStateMitLinien = stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleKaeuferGebot(stempleFormkartenStaerke(stemplePersoenlichkeitsRegel(stemplePusteRegel(stempleSchiriRegel(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(friereTransferErwartungenEin(stempleRundfahrtUndAbschnitte(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleTrainingsWunsch(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stempleSchubDuellRegel(stempleTakeshiPool(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(stempleJuryRegel(stempleSpielerBeziehungen(ensureSeasonApronLinesFrozen(stempleShowcaseRegel(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleArenaStart(stempleScoutTrupp(stempleScoutTempo(stempleAufstiegPlayoff(stempleSchattenWelt(stempleSchattenHandschrift(stempleHandgeldRegel(stempleAlterRegel(stempleBasketballRebound(stempleStartVertrauen(save.gameState))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), params.matchdayId))))))))))));
+    const gameStateMitLinien = stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleFormkartenStaerke(stemplePersoenlichkeitsRegel(stemplePusteRegel(stempleSchiriRegel(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(friereTransferErwartungenEin(stempleRundfahrtUndAbschnitte(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleTrainingsWunsch(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stempleSchubDuellRegel(stempleTakeshiPool(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(stempleJuryRegel(stempleSpielerBeziehungen(ensureSeasonApronLinesFrozen(stempleShowcaseRegel(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleArenaStart(stempleScoutTrupp(stempleScoutTempo(stempleAufstiegPlayoff(stempleAuslandsAngebote(stempleSchattenWelt(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleAlterRegel(stempleSpielervermittler(stempleBasketballRebound(stempleStartVertrauen(save.gameState)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), params.matchdayId)))))))))))))))));
     const seasonState = gameStateMitLinien.seasonState;
     const nextGameStateOhnePraemien = {
       ...gameStateMitLinien,

@@ -56,6 +56,8 @@ function stand(input: {
   matchdayStatus?: string;
   transition?: "applying" | "applied" | "idle";
   besitzer?: Record<string, string>;
+  /** Stempel `transferWechsel` (19.12.): Standard "alt" = am Saisonende nur Verkauf; "neu" steht in tests/transfer-wechsel-fenster.test.ts. */
+  wechsel?: "alt" | "neu";
 }): GameState {
   const seasonId = "season-1";
   const md = input.currentMatchday ?? 10;
@@ -70,6 +72,7 @@ function stand(input: {
     ],
     seasonState: {
       matchdayResults: md > 1 || input.matchdayStatus === "resolved" ? [{ seasonId, matchdayId: `${seasonId}-matchday-${md}` }] : [],
+      transferWechsel: { seasonId, wechsel: [{ ab: null, format: input.wechsel ?? "alt" }] },
       teamControlSettings: {
         "D-P": { teamId: "D-P", controlMode: "manual", ownerId: input.besitzer?.["D-P"] ?? "user_local" },
         "M-M": { teamId: "M-M", controlMode: "manual", ownerId: input.besitzer?.["M-M"] ?? "franky_remote_placeholder" },

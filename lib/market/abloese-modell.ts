@@ -9,6 +9,7 @@
  *   Spreizung: `1 + 0,5 × (Faktor − 1)` (PM-Beschluss N12, 19.12.: verkauft werden meist die Schwächeren ihrer Stufe, mit vollem Bracket
  *   läge das Mittelfeld nicht im Band). Der Verkaufswert (VK) für Vertragsende und Draft-Vorrecht bleibt MW × voller Bracket-Faktor und wird
  *   NICHT dynamisch; Marktwert und Verkaufswert-Anzeige bleiben unverändert.
+ *   Seit 19.12. (Stempel `abloeseBracket`, `lib/resolve/abloese-bracket.ts`, Chris: keine Brackets im Preis) gilt im neuen Spiel Stärke 0: Faktor 1,00.
  * - VERTRAG wirkt erst unter einer Saison Rest (N12, Chris 19.12.): ab 1 Saison 1,00, ein halbes Jahr 0,80, nichts mehr 0, dazwischen
  *   gerade Linien. Kein Abschlag für Laufzeit darüber.
  * - ABGABEDRUCK gilt nur für ÜBERZÄHLIGE (Kader über dem Wunschkader und nicht unter den besten 6): Abschlag −10 % − 40 % × A. Letztes
@@ -31,6 +32,7 @@ import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-co
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
+import { abloeseBracketAktivFuer } from "@/lib/resolve/abloese-bracket";
 import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
 
@@ -82,6 +84,8 @@ export type AbloeseEingabe = {
   marktwert: number;
   /** Heutiger Verkaufsfaktor (Bracket-Rang), 1 ohne Rang. */
   bracketFaktor: number;
+  /** Stärke des Bracket-Faktors in der Ablöse (Standard `ABLOESE_BRACKET_STAERKE` 0,5; 0 = ohne Bracket, Stempel `abloeseBracket`). */
+  bracketStaerke?: number;
   /** Restlaufzeit in Saisons, auch gebrochen (ein halbes Jahr = 0,5). */
   restSaisons: number;
   /** Jahresgehalt, für die Untergrenze 35 % der Restgehälter; `null` ohne Angabe. */
@@ -129,7 +133,7 @@ export function abloeseKern(eingabe: AbloeseEingabe): AbloeseErgebnis {
   const nachfrage = Math.min(ABLOESE_NACHFRAGE_MAX, Math.max(ABLOESE_NACHFRAGE_MIN, eingabe.nachfrage ?? ABLOESE_NACHFRAGE_NEUTRAL));
   const vertrag = abloeseVertragFaktor(eingabe.restSaisons);
   const bracketVoll = eingabe.bracketFaktor > 0 ? eingabe.bracketFaktor : 1;
-  const bracket = 1 + ABLOESE_BRACKET_STAERKE * (bracketVoll - 1);
+  const bracket = 1 + (eingabe.bracketStaerke ?? ABLOESE_BRACKET_STAERKE) * (bracketVoll - 1);
   const wechselwunsch = eingabe.wechselwunsch ? ABLOESE_WECHSELWUNSCH_FAKTOR : 1;
   const druck = Math.min(1, Math.max(0, eingabe.abgabedruck ?? 0));
   const abgabedruck = druck > 0 ? ABLOESE_ABGABE_GRUND - ABLOESE_ABGABE_SPANNE * druck : 1;
@@ -232,6 +236,7 @@ export function abloeseFuerMitStufe(
   const ergebnis = abloeseKern({
     marktwert,
     bracketFaktor: breakdown.saleFactor ?? 1,
+    bracketStaerke: abloeseBracketAktivFuer(gameState) ? 0 : undefined,
     restSaisons: rest,
     jahresgehalt: economy.annualSalary ?? economy.salary,
     nachfrage: options?.nachfrage,
@@ -274,7 +279,7 @@ export function abloeseHoverText(e: AbloeseErgebnis): string {
   if (e.abloesefrei) return `Der Vertrag läuft aus: ablösefrei, es kommt nichts zurück. Marktwert ${z(e.marktwert, 1)} C.`;
   const rest = e.restSaisons >= 1 ? `${z(e.restSaisons, 1)} Saisons` : `${z(e.restSaisons, 1)} Saison`;
   return [
-    `Richtpreis ${z(e.richtpreis, 1)} C = Marktwert ${z(e.marktwert, 1)} C × Bracket ${z(e.faktoren.bracket)} (halbe Spreizung des Faktors ${z(e.bracketVoll)}) × Vertrag ${z(e.faktoren.vertrag)} (${rest} Rest) × Abgabedruck ${z(e.faktoren.abgabedruck)} × Nachfrage ${z(e.faktoren.nachfrage)} × Wechselwunsch ${z(e.faktoren.wechselwunsch)}.`,
+    `Richtpreis ${z(e.richtpreis, 1)} C = Marktwert ${z(e.marktwert, 1)} C × ${e.faktoren.bracket === 1 && e.bracketVoll !== 1 ? "(kein Bracket im Preis)" : `Bracket ${z(e.faktoren.bracket)} (halbe Spreizung des Faktors ${z(e.bracketVoll)})`} × Vertrag ${z(e.faktoren.vertrag)} (${rest} Rest) × Abgabedruck ${z(e.faktoren.abgabedruck)} × Nachfrage ${z(e.faktoren.nachfrage)} × Wechselwunsch ${z(e.faktoren.wechselwunsch)}.`,
     "Der Vertrag wirkt erst unter einer Saison Rest; Abgabedruck gibt es nur für Überzählige im Kader.",
     "Nachfrage und Wechselwunsch stehen auf neutral, solange es dafür noch keine Daten im Spiel gibt.",
     e.begrenztDurch ? GRUND_TEXT[e.begrenztDurch] : "",

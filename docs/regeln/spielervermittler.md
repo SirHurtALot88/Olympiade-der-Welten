@@ -1,0 +1,30 @@
+# Spielervermittler (Chris, 19.12.)
+
+Stempel `seasonState.spielervermittler` (`lib/resolve/spielervermittler.ts`, `spielervermittlerFuer(gameState)`), Rückweg `OLY_SPIELERVERMITTLER=alt` (nur Server, compose + `deploy/hetzner/.env`). Wirkt nur zusammen mit dem Stempel `transferMitte` „neu“ (baut auf der Verkaufs-Vormerkung auf), gilt in jedem Spielmodus. Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Spieltag. Ein schon gebuchter Auftrag läuft nach dem Rückweg im Fenster noch zu Ende.
+
+**Chris, 19.12. (Vorbild Football Manager):** ein Verkaufsknopf „Spielervermittler“. Man sieht eine Preisspanne am unteren Ende des Marktwerts, ausgeführt wird im nächsten Transferfenster. Kein Sofortverkauf (Regel 18.12.). Die KI darf den Knopf auch nutzen, wenn ihr Kader zu voll ist.
+**Chris, 19.12. 17:35, wörtlich:** „spielervermittler bieten keinen garantierten verkauf sondern müssen auch ein team finden der REAL den spieler abnimmt, keine geister transfers!“
+
+## Regel
+- **Auftrag, keine Zusage:** `seasonState.verkaufVormerkungen[].vermittler` (Feld am normalen Vormerk-Eintrag, `lib/market/spielervermittler.ts`). Das Feld hält nur die Spanne vom Tag des Beauftragens (Anzeige). Zurücknehmen geht bis zum Fenster jederzeit.
+- **Preisspanne:** Faktor `0,55 + 0,04 × (Restsaisons − 1)` (Restlaufzeit auf 1 bis 5 aufgerundet) bis +0,04, also 55 % bis höchstens 75 % des Marktwerts. Im Fenster gilt die Spanne auf dem Marktwert DIESES Zeitpunkts. `altersZuschlag` ist der Haken für das Alter und heute 0, weil das Spiel noch kein Alter führt (Thread „Alter einführen“).
+- **Angebote sofort, nicht erst im Fenster (Chris 19.12. 23:17, wörtlich: „wenn man den vermittler beauftragt soll der angebote innerhalb 1 spieltags ran holen egal wann“):** `sucheVermittlerAngebote` (`spielervermittler-markt.ts`) läuft direkt beim Beauftragen (Route) und danach bei jedem Spieltagsabschluss (`fuehreVermittlerSucheAus`). Jeder Auftrag trägt `angebote` (bis zu 3 echte KI-Teams mit Bedarf und Geld, beste zuerst, Preis in der Spanne von heute) und `geprueftAm`; die Anzeige nennt Teams und Preise, oder dass zurzeit kein Team Bedarf und Geld hat. **Ausgeführt wird weiter erst im Fenster** (Chris 18.12.: kein Sofortverkauf, sonst Meta-Gaming mit Verletzten): dort wird mit dem dann besten Käufer neu geprüft. Ohne Auftrag kostet der Hook nichts.
+- **Im Fenster sucht der Vermittler ein echtes Team** (`lib/market/spielervermittler-markt.ts`, gerufen am Ende von `fuehreVerkaufsVormerkungenAus`, nach den normalen Verkäufen):
+  1. `vermittlerKaeufer` (in `lib/ai/kaeufer-gebot.ts`, dieselbe Rechnung wie die Käufer-Bewertung KB1a, aber ohne deren Stempel): jedes KI-Team (nie ein Menschen-Team, nie das Verkäuferteam) prüft BEDARF (`buyUtility` gegen `stopUtility`, mit Nebel) und GELD (freies Kaufbudget aus Kasse, Rücklage, Vorstands-Topf, Gehaltsgrenze). `zb` = höchster Preis, den es zahlen würde. Sortiert nach `zb`.
+  2. Preis P = `zb` des Käufers, mindestens das untere, höchstens das obere Ende der Spanne.
+  3. Der Wechsel sind zwei echte Buchungen: Verkauf zum Preis P (Vertragsrest wie bei jedem Verkauf, Quelle `verkauf_vormerkung`, `vermittlerPreis` in `TransfermarktSellParams`) und Kauf durch das Team zu P (`purchasePriceOverride`, Quelle `spielervermittler`; Kasse, Vorstand, Kaderplatz, Gehalt wie bei jedem Kauf, neuer Vertrag nach Marktregeln).
+  4. Geht der Kauf nicht durch, wird der Verkauf zurückgenommen (Stand von vorher wiederhergestellt) und das nächste Team versucht, höchstens 4.
+  5. Findet sich keins, bleibt der Spieler, der Auftrag fällt weg und der Verlauf sagt es („Kein Team nimmt X zu a bis b C … Er bleibt bei Y“). **Kein Pool, kein Systemkäufer, keine Garantie.**
+- Verletzte nimmt der Vermittler nicht (Meta-Gaming); wird ein Spieler bis zum Fenster verletzt, fällt der Auftrag weg. Höchstens 3 Aufträge je Team gleichzeitig. Im offenen Fenster gibt es keinen Vermittler, dort verkauft man direkt zum normalen Preis.
+- **KI** (`kiVermittlerAbschluss`, Hook `fuehreKiVermittlerAus` im Spieltagsabschluss): ein KI-Team über dem Wunschkader (`playerOpt`) beauftragt für seine Überzähligen (dieselbe Auswahl wie die Transferliste, Grund „überzählig“) den Vermittler; im Fenster läuft dieselbe Suche (KI an KI). Menschen-Teams fasst die KI nicht an.
+- **Mehrspieler:** Route `app/api/transfermarkt/sell-vermittler` (Aktionen `lesen`, `buchen`) schreibt nur über `authorizeServerRoomWrite`, je Team getrennt.
+
+## Oberfläche
+`app/foundation/transfermarkt-modern/VermittlerKasten.tsx`, eingehängt in `KaderAnsichten.tsx` (Verkauf-Ansicht) unter dem Vormerk-Kasten, nur bei geschlossenem Fenster. Zeigt Spanne in C und Prozent, Restlaufzeit und den Satz „Sucht im nächsten Fenster ein Team, das ihn wirklich nimmt. Keine Garantie.“; nach dem Beauftragen „Vermittler beauftragt“.
+
+## Am Live-Abbild geprüft (19.12., Spieltag 9, Fenster nachgestellt)
+Drei Spieler von Death Peaches (Restvertrag 1): Käufer fanden sich bei Cold Steel und Project Suicide, Preise 15,3 / 11,2 / 13,5 C (oberes Ende der Spanne), Kasse der Käufer sank genau um den Preis, die Spieler stehen im Kader der Käufer. Mit leerer Kasse aller KI-Teams: kein Käufer, alle drei bleiben, drei Meldungen im Verlauf. Die Käufersuche für drei Spieler dauert etwa 0,6 s; die sofortige Suche beim Beauftragen am Abbild: ein Angebot (Cold Steel, 16,5 C) in 0,6 s, Spieler blieb bei Death Peaches. Keine Messung der KI-Wirkung über Saisons (Messläufe nur nach Chris' Ja).
+
+## Offen
+- Der Käufer bekommt einen neuen Vertrag nach Marktregeln (kein Vertragsübernahme-Modell), der Verkäufer löst den Vertragsrest wie bei jedem Verkauf aus.
+- Im Saisonwechsel-Fenster (PR #2562) muss der Vermittler dieselbe Fensterabfrage nutzen, sobald es auf main ist.

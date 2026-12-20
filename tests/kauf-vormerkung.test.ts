@@ -14,7 +14,9 @@ import {
 
 const MD = Array.from({ length: 20 }, (_, i) => `matchday-${i + 1}`);
 
-function spielstand(opt: { aktuell: number; stempel?: "neu" | "alt" | null; ergebnisse?: number[] }) {
+// `wechsel` (Stempel `transferWechsel`, Fenster zum Saisonwechsel, 19.12.): Standard "alt", damit diese Datei die Saisonmitte-Regel prueft;
+// das Vormerken zum Saisonwechsel steht in tests/transfer-wechsel-fenster.test.ts.
+function spielstand(opt: { aktuell: number; stempel?: "neu" | "alt" | null; ergebnisse?: number[]; wechsel?: "neu" | "alt" }) {
   const stempel = opt.stempel === undefined ? "neu" : opt.stempel;
   return {
     gamePhase: "season_active",
@@ -25,6 +27,7 @@ function spielstand(opt: { aktuell: number; stempel?: "neu" | "alt" | null; erge
       seasonId: "season-2",
       matchdayResults: (opt.ergebnisse ?? []).map((n) => ({ seasonId: "season-2", matchdayId: MD[n - 1] })),
       transferMitte: stempel ? { seasonId: "season-2", wechsel: [{ ab: null, format: stempel }] } : undefined,
+      transferWechsel: { seasonId: "season-2", wechsel: [{ ab: null, format: opt.wechsel ?? "alt" }] },
       kaufVormerkungen: [],
     },
     rosters: [{ id: "r1", playerId: "p-vergeben", teamId: "T2" }],

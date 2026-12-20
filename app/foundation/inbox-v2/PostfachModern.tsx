@@ -22,6 +22,12 @@ import {
   type KiKreditAnfrageHoverDaten,
 } from "@/lib/finance/ki-kredit-anfrage-lesen";
 import {
+  AUSLANDS_ANGEBOT_QUELLE,
+  auslandsAngebotHover,
+  auslandsZahl,
+  type AuslandsAngebotHoverDaten,
+} from "@/lib/schatten/auslands-lesen";
+import {
   POSTFACH_ABSENDER,
   baueChecklisteFuerTeam,
   baueModell,
@@ -60,6 +66,8 @@ export type PostfachModernProps = {
   onStatus: (item: GameInboxItem, status: GameInboxItem["status"]) => void;
   /** Kreditanfrage eines KI-Teams beantworten (18.12.); der Schreibweg läuft über `/api/finance/ki-kredit-anfrage`. */
   onKreditAntwort?: (anfrageId: string, antwort: "annehmen" | "ablehnen") => void;
+  /** Angebot eines Auslandsklubs beantworten (19.12.); der Schreibweg läuft über `/api/market/auslands-angebot`. */
+  onAuslandsAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen") => void;
   onOeffne: (item: GameInboxItem) => void;
   /** Nur ansehen (fremdes Team, Spielstand schreibgeschützt): keine Aktion schreibt. */
   schreibgeschuetzt?: boolean;
@@ -167,7 +175,7 @@ type Aktion = {
   gilt: string;
   /** Erklärung nur beim Darüberfahren. */
   hover?: string;
-  art: "wunsch-erfuellen" | "wunsch-ablehnen" | "training-leicht" | "kredit-annehmen" | "kredit-ablehnen" | "oeffne";
+  art: "wunsch-erfuellen" | "wunsch-ablehnen" | "training-leicht" | "kredit-annehmen" | "kredit-ablehnen" | "auslands-annehmen" | "auslands-ablehnen" | "oeffne";
 };
 
 function kreditDaten(item: GameInboxItem): (KiKreditAnfrageHoverDaten & { anfrageId: string; laufzeit: number }) | null {
@@ -183,6 +191,34 @@ function kreditDaten(item: GameInboxItem): (KiKreditAnfrageHoverDaten & { anfrag
   if (typeof p.anfrageId !== "string" || typeof p.kreditnehmer !== "string") return null;
   if (betrag == null || zins == null || zinsen == null || andererZins == null || andereZinsen == null || laufzeit == null) return null;
   return { anfrageId: p.anfrageId, kreditnehmer: p.kreditnehmer, betrag, zins, zinsen, andererZins, andereZinsen, laufzeit };
+}
+
+function auslandsDaten(item: GameInboxItem): (AuslandsAngebotHoverDaten & { angebotId: string; kontinent: string }) | null {
+  if (item.source !== AUSLANDS_ANGEBOT_QUELLE) return null;
+  const p = item.targetParams;
+  const zahl = (wert: unknown) => (typeof wert === "number" && Number.isFinite(wert) ? wert : null);
+  const betrag = zahl(p.betrag);
+  const vk = zahl(p.vk);
+  const restgehalt = zahl(p.restgehalt);
+  const gehaltDort = zahl(p.gehaltDort);
+  const gehaltJetzt = zahl(p.gehaltJetzt);
+  const moralAblehnen = zahl(p.moralAblehnen);
+  const lockung = zahl(p.lockung);
+  if (typeof p.angebotId !== "string" || typeof p.klub !== "string" || typeof p.spieler !== "string") return null;
+  if (betrag == null || vk == null || restgehalt == null || gehaltDort == null || gehaltJetzt == null || moralAblehnen == null || lockung == null) return null;
+  return {
+    angebotId: p.angebotId,
+    kontinent: typeof p.kontinent === "string" ? p.kontinent : "",
+    spieler: p.spieler,
+    klub: p.klub,
+    betrag,
+    vk,
+    restgehalt,
+    gehaltDort,
+    gehaltJetzt,
+    moralAblehnen,
+    lockung,
+  };
 }
 
 function zahlText(wert: number, einheit = "", nachkomma = 0) {
@@ -259,6 +295,36 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       art: "kredit-ablehnen",
     });
   }
+  const ausland = auslandsDaten(item);
+  if (ausland) {
+    const hover = auslandsAngebotHover(ausland);
+    const erloes = ausland.betrag - ausland.restgehalt;
+    aktionen.push({
+      id: "auslands-annehmen",
+      label: `An ${ausland.klub} verkaufen`,
+      detail: `${auslandsZahl(ausland.betrag)} C geboten, ${auslandsZahl(erloes)} C bleiben nach Restgehalt. Der Wechsel läuft im Fenster zur Saisonmitte.`,
+      folgen: [
+        { text: `Kasse +${auslandsZahl(erloes)} C`, ton: "p" },
+        { text: `${ausland.spieler} verlässt das Team`, ton: "n" },
+      ],
+      gilt: "Gilt im Fenster",
+      hover: hover.annehmen,
+      art: "auslands-annehmen",
+    });
+    aktionen.push({
+      id: "auslands-ablehnen",
+      label: "Ablehnen",
+      detail: `${ausland.spieler} bleibt.`,
+      folgen: [
+        ausland.moralAblehnen > 0
+          ? { text: `Moral −${auslandsZahl(ausland.moralAblehnen)}`, ton: "m" }
+          : { text: "Keine Folgen für die Moral", ton: "n" },
+      ],
+      gilt: "Gilt sofort",
+      hover: hover.ablehnen,
+      art: "auslands-ablehnen",
+    });
+  }
   for (const quick of getInboxQuickActions(item)) {
     if (quick.id === "open-lineup" || quick.id === "open-target") {
       aktionen.push({
@@ -296,6 +362,15 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
       { titel: "Betrag", wert: `${kiKreditZahl(kredit.betrag)} C`, unter: `${kredit.laufzeit} ${kredit.laufzeit === 1 ? "Saison" : "Saisons"}`, hover: hover.annehmen },
       { titel: "Zins bei dir", wert: kiKreditProzent(kredit.zins), unter: `sonst ${kiKreditProzent(kredit.andererZins)}`, hover: hover.anfrage },
       { titel: "Zinsen für dich", wert: `${kiKreditZahl(kredit.zinsen)} C`, unter: `sonst ${kiKreditZahl(kredit.andereZinsen)} C beim Geber`, hover: hover.anfrage },
+    ];
+  }
+  const ausland = auslandsDaten(item);
+  if (ausland) {
+    const hover = auslandsAngebotHover(ausland);
+    return [
+      { titel: "Angebot", wert: `${auslandsZahl(ausland.betrag)} C`, unter: `Verkaufswert ${auslandsZahl(ausland.vk)} C`, hover: hover.angebot },
+      { titel: "Gehalt dort", wert: `${auslandsZahl(ausland.gehaltDort)} C`, unter: `bei dir ${auslandsZahl(ausland.gehaltJetzt)} C`, hover: hover.gehalt },
+      { titel: "Nach Restgehalt", wert: `${auslandsZahl(ausland.betrag - ausland.restgehalt)} C`, unter: ausland.kontinent, hover: hover.annehmen },
     ];
   }
   if (item.source === "player_training_wish" && spieler) {
@@ -358,6 +433,7 @@ export default function PostfachModern({
   onTrainingModus,
   onStatus,
   onKreditAntwort,
+  onAuslandsAntwort,
   onOeffne,
   schreibgeschuetzt = false,
 }: PostfachModernProps) {
@@ -438,6 +514,11 @@ export default function PostfachModern({
     if (aktion.art === "kredit-annehmen" || aktion.art === "kredit-ablehnen") {
       const kredit = kreditDaten(item);
       if (kredit) onKreditAntwort?.(kredit.anfrageId, aktion.art === "kredit-annehmen" ? "annehmen" : "ablehnen");
+      return;
+    }
+    if (aktion.art === "auslands-annehmen" || aktion.art === "auslands-ablehnen") {
+      const ausland = auslandsDaten(item);
+      if (ausland) onAuslandsAntwort?.(ausland.angebotId, aktion.art === "auslands-annehmen" ? "annehmen" : "ablehnen");
       return;
     }
     if (aktion.art === "training-leicht" && item.playerId) {

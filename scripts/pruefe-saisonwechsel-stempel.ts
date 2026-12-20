@@ -122,17 +122,25 @@ import { kiMindestkaderFuer } from "@/lib/resolve/ki-mindestkader";
 import { kiDraftKleinBudgetFuer } from "@/lib/resolve/ki-draft-klein-budget";
 import { transferMitteFuer } from "@/lib/resolve/transfer-mitte";
 import { verhandlungRegelFuer } from "@/lib/resolve/verhandlung-regel";
+import { abloeseBracketFuer } from "@/lib/resolve/abloese-bracket";
 import { handgeldRegelFuer } from "@/lib/resolve/handgeld-regel";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
+import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
 import { schattenHandschriftFuer } from "@/lib/resolve/schatten-handschrift";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
+import { spielervermittlerFuer } from "@/lib/resolve/spielervermittler";
 import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
 import { transferlisteRegelFuer } from "@/lib/resolve/transferliste-regel";
 import { alterRegelFuer } from "@/lib/resolve/alter-regel";
 import { kaeuferGebotFuer } from "@/lib/resolve/kaeufer-gebot";
+import { kaeuferVerfuegbarkeitFuer } from "@/lib/resolve/kaeufer-verfuegbarkeit";
+import { gehaltsModellFuer } from "@/lib/resolve/gehalts-modell";
 import { gehaltskurveFuer } from "@/lib/resolve/gehaltskurve";
 import { forderungAufschlagFuer } from "@/lib/resolve/forderung-aufschlag";
 import { verlaengerungLeistungFuer } from "@/lib/resolve/verlaengerung-leistung";
+import { transferWechselFuer } from "@/lib/resolve/transfer-wechsel";
+import { kiVormerkenFuer } from "@/lib/resolve/ki-vormerken";
+import { transferImmerFuer } from "@/lib/resolve/transfer-immer";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
 
@@ -267,16 +275,24 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("transferMitte", "transferMitte", transferMitteFuer(gs, md)),
     z("verhandlungRegel", "verhandlungRegel", verhandlungRegelFuer(gs, md)),
     z("handgeldRegel", "handgeldRegel", handgeldRegelFuer(gs, md)),
+    z("abloeseBracket", "abloeseBracket", abloeseBracketFuer(gs, md)),
     z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
+    z("auslandsAngebote", "auslandsAngebote", auslandsAngeboteFuer(gs, md)),
     z("schattenHandschrift", "schattenHandschrift", schattenHandschriftFuer(gs, md)),
     z("aufstiegPlayoff", "aufstiegPlayoff", aufstiegPlayoffFuer(gs, md)),
+    z("spielervermittler", "spielervermittler", spielervermittlerFuer(gs, md)),
     z("abloeseModell", "abloeseModell", abloeseModellFuer(gs, md)),
     z("transferlisteRegel", "transferlisteRegel", transferlisteRegelFuer(gs, md)),
     z("alterRegel", "alterRegel", alterRegelFuer(gs, md)),
     z("kaeuferGebot", "kaeuferGebot", kaeuferGebotFuer(gs, md)),
+    z("kaeuferVerfuegbarkeit", "kaeuferVerfuegbarkeit", kaeuferVerfuegbarkeitFuer(gs, md)),
     z("gehaltskurve", "gehaltskurve", gehaltskurveFuer(gs, md)),
+    z("gehaltsModell", "gehaltsModell", gehaltsModellFuer(gs, md)),
     z("forderungAufschlag", "forderungAufschlag", forderungAufschlagFuer(gs, md)),
     z("verlaengerungLeistung", "verlaengerungLeistung", verlaengerungLeistungFuer(gs, md)),
+    z("transferWechsel", "transferWechsel", transferWechselFuer(gs, md)),
+    z("transferImmer", "transferImmer", transferImmerFuer(gs, md)),
+    z("kiVormerken", "kiVormerken", kiVormerkenFuer(gs, md)),
     z("startVertrauen", "startVertrauen", startVertrauenFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),

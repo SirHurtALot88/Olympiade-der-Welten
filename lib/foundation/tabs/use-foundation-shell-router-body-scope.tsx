@@ -85,6 +85,7 @@ import {
 import { computeTeamTopSixAxisStats } from "@/lib/market/transfermarkt-roster-impact";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { LOCAL_TRANSFER_WINDOW_PHASE, getTransferWindowStatus } from "@/lib/market/transfer-window-policy";
+import { transferImmerAktiv, vertragsFensterLiegtVoraus, vormerkGrundText } from "@/lib/market/vormerk-regel";
 import {
   getTransfermarktScoutingDisclosure,
   getTransfermarktScoutingVisibilityBuckets,
@@ -5973,8 +5974,86 @@ export function useFoundationShellRouterBodyScope({
       showTeamManagementLockedNotice(getTeamLockedName(input.teamId));
       return;
     }
+    // TRANSFERS IMMER (19.12., Stempel `transferImmer`): sind die Vertraege noch zu (letzter Spieltag gespielt bis vor den Vertraegen), gibt es kein
+    // Verhandlungsfenster, sondern eine Vormerkung zu den Vertraegen des Saisonendes (Laufzeit wie angefragt, sonst 2).
+    if (transferImmerAktiv(gameState) && vertragsFensterLiegtVoraus(gameState)) {
+      const eintrag = gameState.rosters.find((roster) => roster.teamId === input.teamId && roster.playerId === input.playerId);
+      if (eintrag) {
+        await vormerkenTransfer({
+          art: "verlaengerung",
+          teamId: input.teamId,
+          activePlayerId: eintrag.id,
+          playerName: input.playerName,
+          laufzeit: Math.min(5, Math.max(1, Math.round(input.contractLength ?? 2))),
+        });
+        return;
+      }
+    }
     setContractRenewalError(null);
     setContractRenewalNegotiation({ teamId: input.teamId, playerId: input.playerId, playerName: input.playerName });
+  }
+
+  /**
+   * TRANSFERS IMMER (19.12., Stempel `transferImmer`, Doku `docs/regeln/transfer-immer.md`): ausserhalb eines Fensters wird ein Verkauf oder eine
+   * Verlaengerung vorgemerkt statt gesperrt; ausgefuehrt wird im naechsten Fenster. Dieselben Routen wie die Vormerk-Liste (`sell-vormerken`,
+   * `vormerkungen`); der Server prueft Besitz und Regel, hier steht nur die Rueckmeldung.
+   */
+  async function vormerkenTransfer(input: {
+    art: "verkauf" | "verlaengerung";
+    teamId: string;
+    activePlayerId: string;
+    playerName: string;
+    aktion?: "vormerken" | "zuruecknehmen";
+    laufzeit?: number;
+  }) {
+    if (readMeta.readOnly || readMeta.source === "prisma") {
+      showReadOnlyNotice();
+      return;
+    }
+    if (!canManageTeamId(input.teamId)) {
+      showTeamManagementLockedNotice(getTeamLockedName(input.teamId));
+      return;
+    }
+    const zurueck = input.aktion === "zuruecknehmen";
+    const verlaengerung = input.art === "verlaengerung";
+    try {
+      const response = await fetch(verlaengerung ? "/api/transfermarkt/vormerkungen" : "/api/transfermarkt/sell-vormerken", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({
+          saveId: activeSaveId,
+          teamId: input.teamId,
+          activePlayerId: input.activePlayerId,
+          art: input.art,
+          aktion: verlaengerung ? (zurueck ? "zuruecknehmen" : "verlaengerung_vormerken") : zurueck ? "zuruecknehmen" : "vormerken",
+          laufzeit: input.laufzeit,
+          source: readMeta.source,
+        })),
+      });
+      const payload = (await response.json()) as { success?: boolean; error?: string; naechstesFenster?: "mitte" | "wechsel" };
+      if (!response.ok || payload.success === false) {
+        setFoundationActionFeedback({
+          tone: "error",
+          title: verlaengerung ? "Verlängerung nicht vorgemerkt" : "Verkauf nicht vorgemerkt",
+          detail: `${input.playerName}: ${vormerkGrundText(payload.error)}.`,
+        });
+        return;
+      }
+      setFoundationActionFeedback({
+        tone: "success",
+        title: zurueck ? "Vormerkung zurückgenommen" : verlaengerung ? "Verlängerung vorgemerkt" : "Verkauf vorgemerkt",
+        detail: zurueck
+          ? `${input.playerName} bleibt, wie er ist.`
+          : verlaengerung
+            ? `${input.playerName}: wird mit den Verträgen zum Saisonende verlängert (${input.laufzeit ?? 2} Saisons), Konditionen von dann. Bis dahin lässt es sich zurücknehmen.`
+            : `${input.playerName} bleibt im Kader und spielt weiter. Er geht ${payload.naechstesFenster === "mitte" ? "zur Saisonmitte" : "zum Saisonwechsel"} zum Wert von dann, ohne Abschlag. Bis dahin lässt es sich zurücknehmen.`,
+      });
+      setMarketSellSubject(null);
+      setFoundationPanel(null);
+      await loadSave(activeSaveId);
+    } catch {
+      setFoundationActionFeedback({ tone: "error", title: "Vormerken fehlgeschlagen", detail: "Bitte noch einmal versuchen." });
+    }
   }
 
   async function chooseTeamSponsor(
@@ -6336,6 +6415,47 @@ export function useFoundationShellRouterBodyScope({
           detail: "Deine Kasse oder der Kreditrahmen reicht für diese Anfrage nicht mehr. Das Team leiht sich das Geld woanders.",
         });
         return { ok: false, reason: payload.reason ?? "ki_kredit_anfrage_failed" };
+      }
+      return { ok: true, reason: null };
+    } catch {
+      return { ok: false, reason: "network_error" };
+    }
+  }
+
+  /**
+   * Antwort auf das Angebot eines Auslandsklubs (19.12., Postfach): POST, dann den Spielstand neu laden. Immer das aktive Team des
+   * Managers; Betrag und Bedingungen liest der Server aus dem Angebot, nie vom Client.
+   */
+  async function antworteAuslandsAngebot(angebotId: string, antwort: "annehmen" | "ablehnen"): Promise<{ ok: boolean; reason: string | null }> {
+    if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
+      showReadOnlyNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    if (!canManageTeamId(activeManagerTeamId)) {
+      showTeamManagementLockedNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    try {
+      const response = await fetch("/api/market/auslands-angebot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({
+          saveId: activeSaveId,
+          teamId: activeManagerTeamId,
+          angebotId,
+          antwort,
+          source: readMeta.source,
+        })),
+      });
+      const payload = (await response.json()) as { ok?: boolean; reason?: string | null };
+      await loadSave(activeSaveId);
+      if (!response.ok || !payload.ok) {
+        setFoundationActionFeedback({
+          tone: "warning",
+          title: "Angebot nicht mehr möglich",
+          detail: "Das Angebot ist inzwischen verfallen oder der Klub kann es nicht mehr erfüllen. Der Spieler bleibt.",
+        });
+        return { ok: false, reason: payload.reason ?? "auslands_angebot_failed" };
       }
       return { ok: true, reason: null };
     } catch {
@@ -13213,6 +13333,7 @@ export function useFoundationShellRouterBodyScope({
     confirmFacilityMaintenance,
     confirmFacilityUpgrade,
     confirmTransfermarktSell,
+    vormerkenTransfer,
     contractRenewalBusy,
     contractRenewalError,
     contractRenewalMessage,
@@ -13381,6 +13502,7 @@ export function useFoundationShellRouterBodyScope({
     kannVerwaltenAktivesTeam: Boolean(activeManagerTeamId && canManageTeamId(activeManagerTeamId)),
     repayLoanEarlyForActiveTeam,
     antworteKiKreditAnfrage,
+    antworteAuslandsAngebot,
     ownerQuickSwitchTeams,
     passiveTeams,
     persistenceError,
