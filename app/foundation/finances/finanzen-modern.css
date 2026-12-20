@@ -476,7 +476,7 @@
   background: var(--bc-gold);
 }
 .fin-bal button i.is-minus {
-  background: #e0637a;
+  background: var(--richtung-schlecht);
   border-radius: 0 0 2px 2px;
 }
 .fin-bal button.is-prog i {
@@ -1105,3 +1105,6 @@ button.fin-tz:hover {
 .fin-chip { height: 28px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--bc-linie-2); background: none; color: var(--bc-leise); font: 600 14px var(--bc-zahl); cursor: pointer; white-space: nowrap; }
 .fin-chip:hover { background: var(--bc-flaeche-2); color: var(--bc-tinte); }
 .fin-chip[aria-pressed="true"] { background: var(--bc-creme); color: #17120a; }
+
+/* Farbkonzept (Chris, 19.12.): Richtung nur Grün/Rot aus den zentralen Tokens, Orange ist die Stufenfarbe. */
+.fin { --bc-gut: var(--richtung-gut); --bc-warn: var(--richtung-schlecht); --bc-acht: var(--stufe-orange); }

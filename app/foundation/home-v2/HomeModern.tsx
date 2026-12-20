@@ -15,6 +15,8 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { stufeFuer } from "@/lib/foundation/stufen-farbe";
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
 import { FormMoralMarke } from "@/app/foundation/legacy-lineup-lab/FormMoralBausteine";
 import type { HomeV2ClientProps, HomeV2InboxItem } from "@/app/foundation/home-v2/home-v2-types";
@@ -561,39 +563,47 @@ function KlassenIkon({ klasse }: { klasse: string | null | undefined }) {
   return src ? <img className="hm-kik" src={src} alt="" aria-hidden="true" width={14} height={14} loading="lazy" decoding="async" /> : null;
 }
 
-function Kachel({ d }: { d: DisziplinKachel }) {
+function Kachel({ d, ligaFeld, ligaName }: { d: DisziplinKachel; ligaFeld: readonly number[]; ligaName: string }) {
   const stil = d.bild ? ({ "--bild": `url("${d.bild}")` } as CSSProperties) : undefined;
-  const k = d.ampel ? ` hm-${d.ampel}` : "";
+  // Farbkonzept (Chris, 19.12.): Rang 1 ist der Beste, Stufe aus dem Platz in der Liga (Skala Liga, weniger ist besser),
+  // nie feste Rang-Grenzen. Die Mitte (Stufe 4, nur Zahl) bleibt ruhig, der Rand links sagt nur bei Stärke oder Schwäche etwas.
+  const erg = d.rang ? stufeFuer({ wert: d.rang, skala: "liga", feld: ligaFeld, wenigerIstBesser: true }) : null;
+  const randFarbe = erg && erg.stufe !== 4 ? ` sf-${erg.farbe}` : "";
   return (
-    <div className={`hm-dk${k}${d.heute ? " hm-h" : ""}${d.gross ? " hm-gross" : ""}`} style={stil} data-bc-tip={`${d.name}: Kaderstärke-Rang ${d.rang ?? "–"}${d.gross ? " · Auftritt mit 5 oder 6 Plätzen: Sieg bringt 3 Punkte" : ""}`}>
+    <div className={`hm-dk${randFarbe}${d.heute ? " hm-h" : ""}${d.gross ? " hm-gross" : ""}`} style={stil} data-bc-tip={`${d.name}: Kaderstärke-Rang ${d.rang ?? "–"}${d.gross ? " · Auftritt mit 5 oder 6 Plätzen: Sieg bringt 3 Punkte" : ""}`}>
       <small>
         <DiszIkon id={d.disciplineId} name={d.name} />
         {d.name}
       </small>
-      <strong className="hm-t">{d.rang ? `${d.rang}.` : "–"}</strong>
+      {d.rang ? (
+        <strong className="hm-t hm-rk">
+          <WertKaestchen wert={d.rang} skala="liga" feld={ligaFeld} wenigerIstBesser feldName={ligaName} text={`${d.rang}.`} tip={`Kaderstärke-Rang in ${d.name}`} />
+        </strong>
+      ) : (
+        <strong className="hm-t">–</strong>
+      )}
       <em className="hm-t">{d.moeglich > 0 ? `${formatPunkte(d.punkte)} / ${formatPunkte(d.moeglich)} Pkt` : "noch offen"}</em>
     </div>
   );
 }
 
 function Disziplinen({ sd }: { sd: StartseiteDaten }) {
+  // Vergleichsfeld der Rang-Skala: die Plätze 1 bis Ligagröße (Rang 1 und 2 blau, 19 und 20 rot bei 20 Teams).
+  const ligaFeld = Array.from({ length: Math.max(sd.zeilen.length, 0) }, (_, i) => i + 1);
   return (
     <section className="hm-pan hm-p-dis" data-testid="hm-disziplinen">
       <div className="hm-pk">
         <h2>Disziplinen · Kaderstärke-Rang in {sd.ligaName}</h2>
         <span className="hm-sp" />
         <span className="hm-leg">
-          <span><i style={{ background: "var(--gut)" }} />1–3</span>
-          <span><i style={{ background: "var(--acht)" }} />4–6</span>
-          <span><i style={{ background: "var(--warn)" }} />7–10</span>
-          <span><i style={{ background: "var(--stumm)" }} />ab 11</span>
           <span><i style={{ outline: "2px solid var(--gold)", background: "none" }} />an diesem Spieltag</span>
           <span>klein: Duellpunkte bisher</span>
+          <SkalaSchild skala="liga" name={sd.ligaName} />
         </span>
       </div>
       <div className="hm-dr">
         {sd.disziplinen.map((d) => (
-          <Kachel key={d.disciplineId} d={d} />
+          <Kachel key={d.disciplineId} d={d} ligaFeld={ligaFeld} ligaName={sd.ligaName} />
         ))}
       </div>
     </section>

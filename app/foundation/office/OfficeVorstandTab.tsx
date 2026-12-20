@@ -10,6 +10,8 @@
 import type { CSSProperties } from "react";
 
 import { BcIcon, BcPanel } from "@/components/foundation/broadcast";
+import { SkalaSchild } from "@/components/foundation/broadcast/WertKaestchen";
+import { RangKaestchen } from "@/app/foundation/spielerprofil/stufen-anzeige";
 import { CHARAKTER_TEXT } from "@/lib/finance/vorstand-gespraech";
 import { GESPRAECHE_JE_SAISON } from "@/lib/finance/vorstand-gespraech-zustand";
 import type { OfficeModell, OfficeZiel } from "@/lib/finance/office-modell";
@@ -48,11 +50,12 @@ function Bogen({ wert }: { wert: number | null }) {
     return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
   };
   const segmente: Array<[number, number, string]> = [
-    [0, 1.5, "var(--bc-warn)"],
-    [1.5, 3, "#e8864a"],
-    [3, 5, "var(--bc-acht)"],
-    [5, 7.5, "#a8d36a"],
-    [7.5, 10, "var(--bc-gut)"],
+    // Farbkonzept (Skala Fest): die fünf Stufenfarben, Blau ist das Beste. Die Grenzen sind die der Vorstandsstufen.
+    [0, 1.5, "var(--stufe-rot)"],
+    [1.5, 3, "var(--stufe-orange)"],
+    [3, 5, "var(--stufe-gelb)"],
+    [5, 7.5, "var(--stufe-gruen)"],
+    [7.5, 10, "var(--stufe-blau)"],
   ];
   const [nx, ny] = pt(wert ?? 0, r - 18);
   const [ax, ay] = pt(wert ?? 0, r + 10);
@@ -197,7 +200,7 @@ export function OfficeVorstandTab({
   return (
     <div className="off-gr off-gr--vorstand" data-testid="office-vorstand">
       {/* ---------------------------------------------------------------- Vertrauen */}
-      <BcPanel titel="Vertrauen des Vorstands" aktionen={<span className="off-tag">0 bis 10</span>} className="off-pan" bodyClassName="off-pan__k">
+      <BcPanel titel="Vertrauen des Vorstands" aktionen={<><span className="off-tag">0 bis 10</span><SkalaSchild skala="fest" /></>} className="off-pan" bodyClassName="off-pan__k">
         <div className="off-gegenueber">
           <div>
             <h3>{cs.name}</h3>
@@ -241,19 +244,19 @@ export function OfficeVorstandTab({
           {m.raenge.vertrauen ? (
             <li>
               <span className="off-liste__t">Vertrauen des Vorstands <small>höchstes = 1.</small></span>
-              <b className="bc-t">{m.raenge.vertrauen.rang}. von {m.raenge.vertrauen.von}</b>
+              <b className="bc-t off-rang"><RangKaestchen rang={m.raenge.vertrauen.rang} von={m.raenge.vertrauen.von} text={`${m.raenge.vertrauen.rang}.`} feldName="der Liga" /> <small>von {m.raenge.vertrauen.von}</small></b>
             </li>
           ) : null}
           {m.raenge.gehaltskosten ? (
             <li>
               <span className="off-liste__t">Gehaltskosten <small>günstigstes = 1.</small></span>
-              <b className="bc-t">{m.raenge.gehaltskosten.rang}. von {m.raenge.gehaltskosten.von}</b>
+              <b className="bc-t off-rang"><RangKaestchen rang={m.raenge.gehaltskosten.rang} von={m.raenge.gehaltskosten.von} text={`${m.raenge.gehaltskosten.rang}.`} feldName="der Liga" /> <small>von {m.raenge.gehaltskosten.von}</small></b>
             </li>
           ) : null}
           {m.raenge.kasse ? (
             <li>
               <span className="off-liste__t">Kasse <small>höchste = 1.</small></span>
-              <b className="bc-t">{m.raenge.kasse.rang}. von {m.raenge.kasse.von}</b>
+              <b className="bc-t off-rang"><RangKaestchen rang={m.raenge.kasse.rang} von={m.raenge.kasse.von} text={`${m.raenge.kasse.rang}.`} feldName="der Liga" /> <small>von {m.raenge.kasse.von}</small></b>
             </li>
           ) : null}
         </ul>

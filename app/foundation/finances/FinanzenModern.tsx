@@ -13,6 +13,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { BcHero, BcReiter, BcIcon, BcSeg } from "@/components/foundation/broadcast";
 import { Delta } from "@/components/foundation/broadcast/Delta";
+import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { apronKonjunkturKurzhinweis } from "@/lib/finance/apron-konjunktur-hinweis";
 import { apronKostetBringtText } from "@/lib/finance/apron-kostet-bringt";
 import {
@@ -1213,7 +1214,8 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
               {r.rolle === "empfaenger" ? <span className="fin-marke is-gut" style={{ marginLeft: 8 }}>ERHÄLT</span> : null}
             </span>
             <span className="fin-bt bc-t">{zahl(r.salaryBasis, 1)}</span>
-            <span className={`fin-bt bc-t bc-delta ${r.distanceLine1 > 0 ? "bc-minus" : "bc-plus"}`}>{zahl(r.distanceLine1, 1)}</span>
+            {/* Ein Abstand ist keine Veränderung und bleibt ohne Farbe (Farbkonzept Abschnitt 4); Zahlt/Erhält und Netto sagen die Richtung. */}
+            <span className="fin-bt bc-t">{zahl(r.distanceLine1, 1)}</span>
             <span className="fin-bt bc-t">{r.abgabe > 0 ? zahl(r.abgabe, 1) : "—"}</span>
             <span className="fin-bt bc-t">{r.ausgleich > 0 ? zahl(r.ausgleich, 1) : "—"}</span>
             <span className="fin-bt bc-t"><Delta wert={r.nettoDelta} nk={1} suffix="C" schwelle={0.05} /></span>
@@ -1426,6 +1428,11 @@ function KontextQuelle({ m, gew }: { m: FinanzSeiteModell; gew: number }) {
   );
 }
 
+/** Kasse für die Stufe: exakter Wert oder die Untergrenze der Spanne (Nebel-Regel des Farbkonzepts). */
+function kasseUntergrenze(k: NonNullable<FinanceLeagueTableRow["kasse"]>): number | null {
+  return k.exakt ? k.wert : k.spanne ? k.spanne.von : null;
+}
+
 function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow[]; eigene: string; onOpenTeam?: (id: string) => void }) {
   // Liga-Filter (Farbkonzept §3): Standard „meine Liga"; „Beide Ligen" zeigt alle Teams mit Liga-Kürzel. Ohne Liga-Zuordnung gibt es keinen Filter.
   const eigeneLiga = rows.find((r) => r.teamId === eigene)?.liga ?? null;
@@ -1446,6 +1453,8 @@ function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow
     { key: "kasse", richtung: "ab" },
   );
   const cols = "minmax(0,1.6fr) minmax(54px,0.7fr) minmax(54px,0.7fr)";
+  // Farbkonzept: Kasse nach der Liga-Skala (höher ist besser); fremde Spannen zählen mit der Untergrenze (Nebel, nie der wahre Wert).
+  const kassenFeld = sichtbar.map((r) => (r.kasse ? kasseUntergrenze(r.kasse) : null)).filter((x): x is number => x != null);
   return (
     <div className="fin-tl" data-testid="fin-liga">
       {hatLiga && eigeneLiga ? (
@@ -1470,8 +1479,18 @@ function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow
               {r.teamId === eigene ? " · Dein Team" : ""}
               {hatLiga && ligaWahl === "beide" && r.liga ? <small style={{ marginLeft: 6, opacity: 0.7 }}>{ligaText(r.liga)}</small> : null}
             </span>
-            <span className={`fin-bt bc-t ${r.kasse?.exakt && (r.kasse.wert ?? 0) < 0 ? "bc-delta bc-minus" : ""}`} title={r.kasse && !r.kasse.exakt ? "Fremde Kasse nur als Spanne" : undefined}>
-              {r.kasse ? (r.kasse.exakt ? zahl(r.kasse.wert as number, 1) : r.kasse.spanneText) : "—"}
+            <span className="fin-bt bc-t" title={r.kasse && !r.kasse.exakt ? "Fremde Kasse nur als Spanne" : undefined}>
+              {r.kasse ? (
+                <WertKaestchen
+                  wert={kasseUntergrenze(r.kasse)}
+                  skala="liga"
+                  feld={kassenFeld}
+                  feldName={ligaWahl === "beide" ? "beiden Ligen" : eigeneLiga === "liga2" ? "Liga 2" : "Liga 1"}
+                  nebel={!r.kasse.exakt}
+                  text={r.kasse.exakt ? zahl(r.kasse.wert as number, 1) : r.kasse.spanneText}
+                  tip={r.kasse.exakt ? undefined : "Fremde Kasse nur als Spanne, die Stufe zählt die Untergrenze"}
+                />
+              ) : "—"}
             </span>
             <span className={`fin-bt bc-t ${vz(r.guv)}`}>{zahl(r.guv, 1)}</span>
           </>
