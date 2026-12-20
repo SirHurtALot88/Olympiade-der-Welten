@@ -204,9 +204,9 @@ const FELD_LAEUFE = [
   { id: "hoellenschlund-klassisch", gebiet: "hoellenschlund", typ: "klassisch", kulisse: "etappe-vulkan", saaten: [5, 17] },
   { id: "wuestenpfad-dirt", gebiet: "wuestenpfad", typ: "dirt", kulisse: "wueste-hitze", saaten: [5, 29] },
   // Die Etappen 2 und 3 der Rundfahrt (PM-Sichtung 20.12.: dort standen Kontakte im Bild weit auseinander, die Spur gilt sonst nur Etappe 1): Etappe 3 ist wieder ein Massenstart (Kopfstein, Moorwald),
-  // Etappe 2 das Zeitfahren (nur Naehe; der Blick im Zeitfahren der Rundfahrt hat eigene, aeltere Befunde, auch ohne Stempel, und ist nicht Teil dieser Regel).
+  // Etappe 2 das Zeitfahren (Naehe und Blick; die Kamera dort hat ein eigenes, aelteres Randproblem: ein zweiter Kontakt waehrend des Halts auf einem Treibsand-Sturz, nicht Teil dieser Regel).
   { id: "frostpass-flach-etappe3", gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", saaten: [7, 11, 23], etappe: 2 },
-  { id: "frostpass-flach-etappe2", gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", saaten: [7, 11, 23], etappe: 1, nur: ["naehe"] },
+  { id: "frostpass-flach-etappe2", gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", saaten: [7, 11, 23], etappe: 1, nur: ["naehe", "blick"] },
 ] as const satisfies ReadonlyArray<{ id: string; gebiet: string; typ: string; kulisse: string; saaten: readonly number[]; etappe?: number; nur?: readonly string[] }>;
 const FELD_SPUREN = new Map<string, SichtSpur>();
 const feldSpuren = (l: (typeof FELD_LAEUFE)[number], naehe = true) => () => l.saaten.map((saat) => {

@@ -194,13 +194,13 @@ else {
       const namenBrowser = new Map(await s.evaluate(() => window.__arena.zfProbe().laeufer.map((l) => [l.id, l.n])));
       const namenBrowserKarte = namenBrowser;
       const festeOffen = ziele.filter((z) => z.art === "fest"), gesehen = { n: 0 };
-      const LIES = () => s.evaluate(() => { const A = window.__arena, p = A.zfProbe(), i = A.zfIsoProbe(), f = A.zfFussProbe(), bl = A.zfBlickProbe(); return { namen: p.laeufer.map((l) => [l.id, l.n]), etappe: A.zeitfahrenRundfahrtStand ? (A.zeitfahrenRundfahrtStand() || {}).etappe : null, rennT: p.rennT, done: p.done, log: A.bahnKontaktStand().log, pos: p.laeufer.map((l) => [l.id, l.pos]), bild: (i.bild || []).map((q) => [q.id, q.x, q.y]), einstellung: i.einstellung, fig: i.fig, fuss: (f.laeufer || []).map((l) => [l.id, l.gx, l.gy]), blick: bl.map((q) => [q.id, q.st, q.winkel, q.diag ? 10 + q.k : q.r4]) }; });
+      const LIES = () => s.evaluate(() => { const A = window.__arena, p = A.zfProbe(), i = A.zfIsoProbe(), f = A.zfFussProbe(), bl = A.zfBlickProbe(); return { namen: p.laeufer.map((l) => [l.id, l.n]), etappe: A.zeitfahrenRundfahrtStand ? (A.zeitfahrenRundfahrtStand() || {}).etappe : null, rennT: p.rennT, done: p.done, log: A.bahnKontaktStand().log, pos: p.laeufer.map((l) => [l.id, l.pos]), bild: (i.bild || []).map((q) => [q.id, q.x, q.y]), einstellung: i.einstellung, stufe: i.stufe, massstab: i.T, fig: i.fig, fuss: (f.laeufer || []).map((l) => [l.id, l.gx, l.gy]), blick: bl.map((q) => [q.id, q.st, q.winkel, q.diag ? 10 + q.k : q.r4]) }; });
       const schiessen = async (name, was, art, extra) => {
         await s.mouse.move(2, 2);
         const datei = `${name}${suffix}.jpg`;
         await s.screenshot({ path: path.join(AUSGABE, datei), type: "jpeg", quality: 88 });
         const probe = await LIES();
-        bilderErgebnis.aufgenommen.push({ datei, name, was, viewport: vp, rennT: r2(probe.rennT), einstellung: probe.einstellung || null, art, ...(extra || {}) });
+        bilderErgebnis.aufgenommen.push({ datei, name, was, viewport: vp, rennT: r2(probe.rennT), einstellung: probe.einstellung || null, stufe: probe.stufe || null, massstab: probe.massstab != null ? r1(probe.massstab) : null, figurPx: probe.fig != null ? r1(probe.fig) : null, art, ...(extra || {}) });
         return { datei, probe };
       };
       const imBild = (probe, id) => { const q = probe.bild.find((x) => x[0] === id); return q ? q[1] >= 0 && q[1] <= VW && q[2] >= 0 && q[2] <= VH : false; };
@@ -311,7 +311,7 @@ const md = [
   ereignisse.length ? ["| Nr | Zeit | Art | Akteur | Ziel | Abstand | Position beider (Differenz in Prozentpunkten) | Blick | beide im Bild | Urteil | Bild |", "|---|---|---|---|---|---|---|---|---|---|---|", ...ereignisse.map(zeile)].join("\n") : "Keine Ereignisse in diesem Rennen.",
   kontakte.length === 0 && gezeigteKontakte.length === 0 ? "\n**Kein Körperkontakt in diesem Rennen.** Für die Abnahme von Tackle, Sturz oder Hilfe eine Saat mit Kontakt wählen (`scripts/suche-zeitfahren-kontakt-saat.mjs`) oder `--kontakt=qa` für den Messhebel (dann zählt nur die Nähe, nicht die Häufigkeit)." : "",
   gezeigteKontakte.length >= MAX_EREIGNISSE ? `\nBilder gibt es nur für die ersten ${MAX_EREIGNISSE} Kontakte (--max-ereignisse).` : "",
-  "", "## Bilder", "", ...bilderErgebnis.aufgenommen.map((b) => `- \`${b.datei}\`: ${b.was} (Rennuhr ${b.rennT} s${b.einstellung ? `, Einstellung ${b.einstellung}` : ""})`),
+  "", "## Bilder", "", ...bilderErgebnis.aufgenommen.map((b) => `- \`${b.datei}\`: ${b.was} (Rennuhr ${b.rennT} s${b.einstellung ? `, Einstellung ${b.einstellung}${b.stufe ? `, Stufe ${b.stufe}` : ""}${b.figurPx ? `, Figur ${b.figurPx} px` : ""}` : ""})`),
   ...bilderErgebnis.konsole.length ? ["", "## Meldungen", "", ...bilderErgebnis.konsole.slice(0, 10).map((k) => `- ${k}`)] : [],
   "", "Grenzen: Der Wächter sieht Rechnung und Bildposition, keine Pixel. Ob Figuren, Wege, Berge und Start/Ziel gut aussehen, entscheidet die Sichtung der Bilder (PM-Checkliste).", "",
 ].filter((x) => x !== "").join("\n") + "\n";
