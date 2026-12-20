@@ -770,7 +770,7 @@ function BudgetsAnsicht({
         </div>
       </div>
 
-      {verkaufserloeseFreiAnteil(s.anteil) >= 1 ? null : s.anteil >= 1 || alle || !s.gedeckelt ? (
+      {verkaufserloeseFreiAnteil(s.anteil, gameState) >= 1 ? null : s.anteil >= 1 || alle || !s.gedeckelt ? (
         <div className="fin-sd is-aus">
           <div className="fin-kopf">
             Lockerung nach Verkäufen<small>nur unter 100 %</small>
@@ -811,7 +811,7 @@ function BudgetsAnsicht({
         </div>
       )}
 
-      <div className="fin-sd is-farbe" style={{ "--pc": "var(--bc-gold)", ...(verkaufserloeseFreiAnteil(s.anteil) >= 1 ? { gridColumn: "span 2" } : {}) } as CSSProperties}>
+      <div className="fin-sd is-farbe" style={{ "--pc": "var(--bc-gold)", ...(verkaufserloeseFreiAnteil(s.anteil, gameState) >= 1 ? { gridColumn: "span 2" } : {}) } as CSSProperties}>
         <div className="fin-kopf">
           Sonderwege<small>jetzt im Gespräch mit dem Vorstand</small>
         </div>
@@ -891,7 +891,7 @@ function BudgetsAnsicht({
         <div>
           <span>
             <b>Spieler verkaufen</b>
-            <small>{verkaufserloeseFreiAnteil(s.anteil) >= 1 ? "Erlös zu 100 % frei (gemeinsames Fenster), Gehalt voll zurück" : `Erlös × ${q0} % ins Transferbudget, Gehalt voll zurück`}</small>
+            <small>{verkaufserloeseFreiAnteil(s.anteil, gameState) >= 1 ? "Erlös zu 100 % frei (gemeinsames Fenster), Gehalt voll zurück" : `Erlös × ${Math.round(verkaufserloeseFreiAnteil(s.anteil, gameState) * 100)} % ins Transferbudget, Gehalt voll zurück`}</small>
           </span>
           <span className="fin-marke is-gold">ZURÜCK</span>
         </div>

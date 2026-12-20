@@ -15,6 +15,9 @@
  * gilt in beiden Stellungen — sie ordnet auch die Saisonende-Verkaeufe des alten Ablaufs richtig zu.
  */
 
+import { notReserveErloesFreiFuer } from "@/lib/resolve/not-reserve";
+import type { RegelStempelQuelle } from "@/lib/resolve/regel-stempel-kern";
+
 function istAus(wert: string | undefined): boolean {
   const w = (wert ?? "").trim().toLowerCase();
   return w === "0" || w === "aus" || w === "false" || w === "off" || w === "nein";
@@ -35,8 +38,9 @@ export function istTransferfensterGemeinsam(): boolean {
  * Die Vorstands-Quote gilt nur fuer die Kasse zu Fensterbeginn. Schalter aus: die alte Regel (Quote auch auf
  * die Erloese).
  */
-export function verkaufserloeseFreiAnteil(vorstandsQuote: number): number {
-  return istTransferfensterGemeinsam() ? 1 : vorstandsQuote;
+export function verkaufserloeseFreiAnteil(vorstandsQuote: number, gameState?: RegelStempelQuelle): number {
+  // Stempel `notReserve` (Chris, 20.12.): Abschlag 90 % nur auf Verkaufserlöse, die Kasse über der Notreserve ist bei normalem Vertrauen voll frei.
+  return istTransferfensterGemeinsam() ? notReserveErloesFreiFuer(gameState) : vorstandsQuote;
 }
 
 /**

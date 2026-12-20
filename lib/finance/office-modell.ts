@@ -24,7 +24,7 @@ import {
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { restlaufzeit } from "@/lib/contracts/vertragslaufzeit";
 import type { GameState, TeamSeasonObjectiveRecord, VorstandGespraechZustand, VorstandPraemienPlan } from "@/lib/data/olyDataTypes";
-import { berechneVorstandBudgetStand, VORSTAND_STUFEN, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneVorstandBudgetStand, vorstandStufenFuer, type VorstandBudgetStand, type VorstandStufe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gespraechCharakter, gespraecheFrei, lesVorstandGespraech, type GespraechCharakter } from "@/lib/finance/vorstand-gespraech";
 import { lesPraemienPlan, SIEG_STUFEN, TREUE_STUFEN, vorschauPraemien, type PraemienVorschau } from "@/lib/finance/vorstand-praemien";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
@@ -88,6 +88,8 @@ export type OfficeModell = {
   charakter: GespraechCharakter;
   sparneigung: number;
   stufen: Array<{ ab: string; anteil: number; aktiv: boolean }>;
+  /** Rohe Stufentabelle (Stempel `notReserve`: neue Quoten). */
+  stufenTabelle: ReadonlyArray<{ stufe: VorstandStufe; abVertrauen: number; anteil: number }>;
   ziele: OfficeZiel[];
   widerspruch: WiderspruchsErgebnis;
   verworfen: Array<{ ersetztDurch: string; label: string; weil: string }>;
@@ -321,7 +323,8 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
     imFenster: evaluateGamePhaseAction(gameState, "credit_borrow").allowed,
     charakter,
     sparneigung,
-    stufen: VORSTAND_STUFEN.map((s) => ({
+    stufenTabelle: vorstandStufenFuer(gameState),
+    stufen: vorstandStufenFuer(gameState).map((s) => ({
       // Unterste Stufe hat keine Untergrenze (-Infinity): „darunter“ statt leerem Text (Sichtung 20.12.).
       ab: Number.isFinite(s.abVertrauen) ? String(s.abVertrauen).replace(".", ",") : "darunter",
       anteil: s.anteil,

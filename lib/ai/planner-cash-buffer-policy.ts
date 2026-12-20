@@ -4,6 +4,7 @@ import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-co
 import { isSeasonOne } from "@/lib/season/transfer-season-policy";
 import { getSeasonEconomyFactorWindow } from "@/lib/season/season-economy-factors";
 import { getTeamOutstandingDebt } from "@/lib/finance/loan-service";
+import { NOT_RESERVE_PUFFER_FAKTOR, notReserveAktivFuer } from "@/lib/resolve/not-reserve";
 
 /** League-median salary anchor for S2+ buffer (teams with thin salary history). */
 export const PLANNER_LEAGUE_SALARY_BUFFER_RATIO = 0.35;
@@ -118,9 +119,11 @@ export function resolveTeamLiquidityBufferTarget(gameState: GameState, teamId: s
   const highRatio = Math.max(lowRatio + 0.08, Math.min(1.0, lowRatio + 0.18));
 
   const cashRatio = salary > 0 ? teamCash / salary : 0;
-  const ownBuffer = salary * (cashRatio + 0.01 >= highRatio ? lowRatio : highRatio);
+  // Stempel `notReserve` (Chris, 20.12.): nur eine kleine Notreserve, der Rest ist zum Ausgeben da.
+  const pufferFaktor = notReserveAktivFuer(gameState) ? NOT_RESERVE_PUFFER_FAKTOR : 1;
+  const ownBuffer = salary * (cashRatio + 0.01 >= highRatio ? lowRatio : highRatio) * pufferFaktor;
   const leagueMedian = getLeagueMedianTeamSalary(gameState);
-  const leagueAnchor = leagueMedian > 0 ? leagueMedian * PLANNER_LEAGUE_SALARY_BUFFER_RATIO : 0;
+  const leagueAnchor = leagueMedian > 0 ? leagueMedian * PLANNER_LEAGUE_SALARY_BUFFER_RATIO * pufferFaktor : 0;
   return round(Math.max(PLANNER_LIQUIDITY_BUFFER_MIN, ownBuffer, leagueAnchor) + debtCautionBuffer);
 }
 
