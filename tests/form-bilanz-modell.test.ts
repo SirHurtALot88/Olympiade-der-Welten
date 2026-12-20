@@ -97,6 +97,18 @@ describe("Form-Bilanz: Zerlegung = gebuchte Formbewegung", () => {
   });
 });
 
+describe("Form-Bilanz: Tabellenrang nur in der eigenen Liga", () => {
+  it("zaehlt Rang und Teamzahl innerhalb der Liga, nicht ueber beide Ligen (Runde 6: „Rang 30 von 40“)", () => {
+    const gs = spielstand();
+    const ss = gs.seasonState as unknown as { standings: Record<string, { points: number }>; leagueByTeamId: Record<string, string> };
+    ss.standings = { "T-1": { points: 10 }, "K-1": { points: 12 }, "K-2": { points: 30 } };
+    ss.leagueByTeamId = { "T-1": "liga1", "K-1": "liga1", "K-2": "liga2" };
+    const b = baueFormBilanz(gs, "T-1")!;
+    expect(b.tabellenRang).toBe(2);
+    expect(b.teamAnzahl).toBe(2);
+  });
+});
+
 describe("Form-Bilanz: Liga-Vergleich und Nebel", () => {
   const bilanz = baueFormBilanz(spielstand(), "T-1")!;
 
