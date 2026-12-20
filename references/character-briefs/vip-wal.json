@@ -2,7 +2,7 @@
   "name": "VIP Wal",
   "id": "player-2984-vip-wal",
   "className": "Bard",
-  "race": "Fish",
+  "race": "Aqua",
   "alignment": "C-G",
   "gender": "m",
   "subclasses": ["Aquatic", "Trickster", "Lord", "Pirate"],
