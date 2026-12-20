@@ -349,8 +349,8 @@ services:
       OLY_SHOWCASE: ${OLY_SHOWCASE:-neu}
       # schub-duell-regel (lib/resolve/schub-duell-regel.ts): leer = aus (Standard), "an" = Schub-Duell ab dem naechsten Saisonwechsel, "aus" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCHUB_DUELL: ${OLY_SCHUB_DUELL:-}
-      # takeshi-pool (lib/resolve/takeshi-pool.ts): leer = "alt" = heutiges Takeshi (Standard aus). Nur "pool" schaltet die Pool-Disziplin ein (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel); jeder andere Text = "alt"; "alt-sofort" = Notbremse (auch gestempelte Spiele).
-      OLY_TAKESHI_POOL: ${OLY_TAKESHI_POOL:-}
+      # takeshi-pool (lib/resolve/takeshi-pool.ts): Standard AN seit 20.12. ("pool" = Pool-Disziplin, neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel). "alt" = Rueckweg, jeder andere Text = "alt"; "alt-sofort" = Notbremse (auch gestempelte Spiele). Eine nicht leere Zeile in deploy/hetzner/.env ueberstimmt den Standard.
+      OLY_TAKESHI_POOL: ${OLY_TAKESHI_POOL:-pool}
       # staffel-format (lib/resolve/staffel-format.ts): Standard AN seit 20.12. (Grosse Staffel: ein Rennen je Liga mit 16 oder 20 Teams, im 40er-Spiel zwei Rennen mit je 20 Laeufern; neue Spiele ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel). "alt" = Rueckweg ab dem naechsten gewerteten Spieltag (Vierergruppen wie bisher), "alt-sofort" = Notbremse. Eine nicht leere Zeile in deploy/hetzner/.env ueberstimmt den Standard.
       OLY_STAFFEL_FORMAT: ${OLY_STAFFEL_FORMAT:-gross}
       # ki-draft-claude (lib/resolve/ki-draft-claude.ts, Doku docs/regeln/ki-draft-claude.md): Standard AN seit 19.12. (Chris: Drafts mit der API,
