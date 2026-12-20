@@ -4,6 +4,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
 import { buildSeasonGuv, type SeasonGuvParts } from "@/lib/finance/season-end-guv";
 import { resolveSeasonGuvByTeam, resolveSeasonGuvPartsByTeam } from "@/lib/finance/season-guv-resolver";
+import { buildFinancesViewModel } from "@/lib/foundation/finances/use-finances-view-model";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
 import { stempleMedaillenBeimAnlegen } from "@/lib/medaillen/medaillen-regel";
 import { stempleLigageldNeuesSpiel } from "@/lib/resolve/ligageld";
@@ -90,6 +91,19 @@ describe("TV-Gelder als eigener GuV-Posten (nur Anzeige, Summe gleich)", () => {
     expect(nachher.sockel).toBeCloseTo(vorher.sockel, 2);
     const log = (r.gameState.seasonState.sponsorPayoutLogs ?? []).find((l) => l.teamId === neu.teams[0]!.teamId && l.componentId === `ligageld:${neu.season.id}:preisgeld`);
     expect(nachher.preisgeld).toBeCloseTo(log!.cashDelta, 2);
+  });
+
+  it("Finanzen-Reiter und GuV-Resolver zeigen denselben TV-Posten und dieselbe GuV", () => {
+    const teamId = neu.teams[0]!.teamId;
+    const modell = buildFinancesViewModel(neu, teamId);
+    expect(modell.status).toBe("ready");
+    if (modell.status !== "ready") return;
+    const fin = modell.team.guvPosten.find((p) => p.key === "tvgeld");
+    const res = resolveSeasonGuvByTeam(neu).get(teamId)!.posten.find((p) => p.key === "tvgeld");
+    expect(fin).toBeTruthy();
+    expect(res).toBeTruthy();
+    expect(fin!.amount).toBeCloseTo(res!.amount, 1);
+    expect(fin!.label).toBe("TV-Gelder");
   });
 
   it("ohne Ligageld (altes Spiel): kein TV-Posten, GuV wie zuvor", () => {
