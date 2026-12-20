@@ -96,6 +96,14 @@ export type Parameter = {
   olyEinnahmen: [number, number];
   /** Sponsor-Konzept 15.7: Topf = satz × Ligagehälter + mf je Team; bremse = höchste Änderung je Saison. `null` = olyEinnahmen fest. */
   sponsor: { satz: number; mf: [number, number]; bremse: number } | null;
+  /**
+   * Auslands-Klubs (Chris 20.12.: „Sponsortopf gleich Gehälter plus Überschuss, mal Geldkraft“): derselbe Topf wie bei uns, je Liga, Bremse `bremse` je Saison.
+   * `art` `ueberschuss` = Topf = Satz × Ligagehälter, der feste Überschuss (Fans, Marketing) = `mf` × Geldkraft; `alles` = (Topf + Überschuss) × Geldkraft (wörtlich).
+   * `gkExp` = Potenz der Geldkraft im Überschuss (1 = linear, kleiner = die Welt rückt zusammen). `null` = alte Rechnung (Grundwert × Geldkraft × Ruf, hängt nicht an den Gehältern).
+   */
+  auslandSponsor: null | { satz: number; mf: [number, number]; bremse: number; art: "ueberschuss" | "alles"; gkExp: number };
+  /** Faktor auf die alte Einnahmen-Rechnung der Auslandsklubs, wirkt nur auf die Erstverteilung (Ausgangsbasis); danach folgt der Topf den Gehältern. */
+  auslandBasis: number;
   /** Gehaltsbudget in Anteilen der Einnahmen: unsere Liga (min, Spanne) und Ausland (min, Spanne). */
   gehaltsbudgetOly: [number, number];
   gehaltsbudgetAusland: [number, number];
@@ -182,6 +190,8 @@ export const STANDARD: Parameter = {
   liga2: { AUR: 0.65, SOL: 0.72, BRU: 0.85, VES: 0.88 },
   olyEinnahmen: [84, 68],
   sponsor: { satz: 1, mf: [25, 21], bremse: 0.06 },
+  auslandSponsor: null,
+  auslandBasis: 1,
   gehaltsbudgetOly: [0.72, 0.12],
   gehaltsbudgetAusland: [0.72, 0.12],
   lohnIndexStart: 0.8,
@@ -550,7 +560,11 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       return P.olyEinnahmen[c.stufe - 1]! * ruf * mitF(f, 0.8);
     }
     const l2 = c.stufe === 2 ? P.liga2[c.kont as "AUR" | "SOL" | "BRU" | "VES"] : 1;
-    return P.grundwert * c.gk * (0.7 + (0.6 * c.ruf) / 100) * l2 * mitF(f, P.sponsorAnteilAusland);
+    if (P.auslandSponsor && c.spons !== undefined) {
+      const ruf = 0.8 + (0.4 * c.ruf) / 100;
+      return c.spons * f + P.auslandSponsor.mf[c.stufe - 1]! * Math.pow(c.gk, P.auslandSponsor.gkExp) * l2 * ruf * Math.pow(f, P.fansElast);
+    }
+    return P.auslandBasis * P.grundwert * c.gk * (0.7 + (0.6 * c.ruf) / 100) * l2 * mitF(f, P.sponsorAnteilAusland);
   };
   const einn = (c: Klub): number => einnMit(c, weltF);
   const einnBasis = (c: Klub): number => einnMit(c, 1);
@@ -1096,11 +1110,14 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         lb[c.liga]!.angr += c.angr;
       }
     }
-    if (P.sponsor)
-      for (const L of ["OLY-1", "OLY-2"]) {
+    if (P.sponsor || P.auslandSponsor)
+      for (const L of LIGEN.map((l) => l.id)) {
         const cs = klubs.filter((c) => c.liga === L);
-        let topf = P.sponsor.satz * summe(cs, lohnSumme);
-        if (P.sponsor.bremse && topfAlt[L]) topf = clamp(topf, topfAlt[L]! * (1 - P.sponsor.bremse), topfAlt[L]! * (1 + P.sponsor.bremse));
+        const sp = cs[0]!.oly ? P.sponsor : P.auslandSponsor;
+        if (!sp) continue;
+        let topf = sp.satz * summe(cs, lohnSumme);
+        if (!cs[0]!.oly && P.auslandSponsor!.art === "alles") topf *= cs[0]!.gk;
+        if (sp.bremse && topfAlt[L]) topf = clamp(topf, topfAlt[L]! * (1 - sp.bremse), topfAlt[L]! * (1 + sp.bremse));
         topfAlt[L] = topf;
         const w = summe(cs, (c) => 0.8 + (0.4 * c.ruf) / 100);
         for (const c of cs) c.spons = (topf * (0.8 + (0.4 * c.ruf) / 100)) / w;
