@@ -398,6 +398,19 @@ export function buildSeasonGuv(parts: SeasonGuvParts): SeasonGuv {
   return { teamId: parts.teamId, posten, einnahmen, ausgaben, guv };
 }
 
+/** TV-Gelder-Posten (Betrag und Notiz) aus einer fertigen Postenliste; `null`, wenn es ihn nicht gibt (Ligageld gilt nicht). Client-sicher. */
+export function tvGeldAusPosten(posten: readonly SeasonGuvPosten[] | null | undefined): { betrag: number; note: string | null } | null {
+  const p = posten?.find((entry) => entry.key === "tvgeld");
+  return p ? { betrag: p.amount, note: p.note ?? null } : null;
+}
+
+/** Die Sponsor-Zahl OHNE TV-Gelder (Gesamtsumme minus TV-Posten), fuer Spalten, die beide getrennt zeigen. Ohne TV-Posten unveraendert. */
+export function sponsorOhneTvGeld(sponsorTotal: number | null | undefined, posten: readonly SeasonGuvPosten[] | null | undefined): number | null {
+  if (sponsorTotal == null || !Number.isFinite(sponsorTotal)) return null;
+  const tv = tvGeldAusPosten(posten);
+  return tv ? round2(sponsorTotal - tv.betrag) : sponsorTotal;
+}
+
 /**
  * Summiert eine bereits gebaute Postenliste wieder auf. Nötig, weil die Liste über den Feed durch
  * die Oberfläche wandert: dort liegen nur noch die Posten vor, nicht die Rohgrößen, und der Hover

@@ -18,6 +18,7 @@ import "@/app/foundation/season-v2/season-standings-new-look.css";
 import BudgetedMediaImage from "@/components/foundation/BudgetedMediaImage";
 import PlayerStarFrame from "@/components/foundation/player-portrait-card/PlayerStarFrame";
 import { buildGuvBreakdown } from "@/lib/finance/guv-breakdown";
+import { sponsorOhneTvGeld, tvGeldAusPosten } from "@/lib/finance/season-end-guv";
 import {
   buildGehaltHover,
   buildGebaeudeHover,
@@ -264,6 +265,7 @@ type NlTableSortKey =
   | "mw"
   | "cash"
   | "injuries"
+  | "tv"
   | "sponsor"
   | "salary"
   | "buildingCost"
@@ -316,8 +318,12 @@ function getTableSortValue(
       return row.injuries != null && Number.isFinite(row.injuries) ? row.injuries : Number.NEGATIVE_INFINITY;
     case "cash":
       return row.cash != null && Number.isFinite(row.cash) ? row.cash : Number.NEGATIVE_INFINITY;
-    case "sponsor":
-      return row.sponsorTotal != null && Number.isFinite(row.sponsorTotal) ? row.sponsorTotal : Number.NEGATIVE_INFINITY;
+    case "tv":
+      return tvGeldAusPosten(row.guvPosten)?.betrag ?? Number.NEGATIVE_INFINITY;
+    case "sponsor": {
+      const ohneTv = sponsorOhneTvGeld(row.sponsorTotal, row.guvPosten);
+      return ohneTv != null ? ohneTv : Number.NEGATIVE_INFINITY;
+    }
     case "salary":
       return row.salaryTotal != null && Number.isFinite(row.salaryTotal) ? row.salaryTotal : Number.NEGATIVE_INFINITY;
     case "buildingCost":
@@ -890,6 +896,8 @@ export default function SeasonStandingsNewLook({
    * vorher).
    */
   const hasVerhaeltnis = useMemo(() => boardRows.some((row) => row.verhaeltnis != null), [boardRows]);
+  // TV-Gelder (Ligageld) als eigene Spalte, nur wenn die GuV den Posten fuehrt; "Sponsoren" zeigt dann den Rest (Summe bleibt gleich).
+  const hatTvGeld = useMemo(() => boardRows.some((row) => tvGeldAusPosten(row.guvPosten) != null), [boardRows]);
 
   /**
    * Chris (02.11.): „Alle sind 1v1 Duelle zwischen den teams" — Sieg/Unentschieden/Niederlage je
@@ -1916,6 +1924,9 @@ export default function SeasonStandingsNewLook({
               ))}
               <th className="nl-standings-th-mw">{renderTableSortHeader("mw", "MW")}</th>
               <th className="nl-standings-th-fin">{renderTableSortHeader("cash", "Cash")}</th>
+              {hatTvGeld ? (
+                <th className="nl-standings-th-fin">{renderTableSortHeader("tv", "TV-Gelder", "Ligageld: Sockel plus Preisgeld nach Platz, gleich für alle Klubs der Liga")}</th>
+              ) : null}
               <th className="nl-standings-th-fin">{renderTableSortHeader("sponsor", "Sponsoren")}</th>
               <th className="nl-standings-th-fin">{renderTableSortHeader("salary", "Gehälter")}</th>
               <th className="nl-standings-th-fin">{renderTableSortHeader("buildingCost", "Gebäude")}</th>
@@ -2284,7 +2295,22 @@ export default function SeasonStandingsNewLook({
               {formatNlMoney(row.cash)}
             </StandingsKaderHover>
           </td>
-          <td className={`nl-standings-td-fin${row.sponsorTotal ? " is-pos" : ""}`}>
+          {hatTvGeld ? (
+            <td className={`nl-standings-td-fin${tvGeldAusPosten(row.guvPosten)?.betrag ? " is-pos" : ""}`} data-testid="nl-standings-tv-geld">
+              {/* Ligageld als eigener Posten (Sockel + Preisgeld nach Platz); dieselbe Zahl wie der GuV-Posten „TV-Gelder“. */}
+              <StandingsKaderHover
+                panelId={`nl-standings-tv-${row.teamId}`}
+                ariaLabel={`TV-Gelder ${row.teamName}`}
+                panel={(() => {
+                  const tv = tvGeldAusPosten(row.guvPosten);
+                  return tv ? renderPostenPanel("TV-Gelder", row.teamName, [{ label: "TV-Gelder (Ligageld)", wert: tv.betrag, notiz: tv.note, istSumme: true }]) : null;
+                })()}
+              >
+                {formatNlMoney(tvGeldAusPosten(row.guvPosten)?.betrag ?? null)}
+              </StandingsKaderHover>
+            </td>
+          ) : null}
+          <td className={`nl-standings-td-fin${sponsorOhneTvGeld(row.sponsorTotal, row.guvPosten) ? " is-pos" : ""}`}>
             {/* Basis + Rangbonus + Saisonanteil — die drei Teile stehen im Datensatz laengst
                 getrennt, gezeigt wurde nur die Summe. */}
             <StandingsKaderHover
@@ -2296,11 +2322,13 @@ export default function SeasonStandingsNewLook({
                   sponsorRank: row.sponsorRank,
                   sponsorSeason: row.sponsorSeason,
                   sponsorTotal: row.sponsorTotal,
+                  // Mit TV-Gelder-Spalte: Basis/Rangbonus/Saisonanteil bleiben die Summe, die Gesamt-Zeile zeigt die Teile getrennt.
+                  tvGeld: tvGeldAusPosten(row.guvPosten)?.betrag ?? null,
                 });
                 return zeilen ? renderPostenPanel("Sponsoren", row.teamName, zeilen) : null;
               })()}
             >
-              {formatNlMoney(row.sponsorTotal)}
+              {formatNlMoney(sponsorOhneTvGeld(row.sponsorTotal, row.guvPosten))}
             </StandingsKaderHover>
           </td>
           <td className="nl-standings-td-fin">
@@ -2390,7 +2418,7 @@ export default function SeasonStandingsNewLook({
         </tr>
         {isExpanded ? (
           <tr className="nl-standings-table-detailrow">
-            <td className="nl-standings-table-detailcell" colSpan={20} id={`nl-standings-tdetails-${row.teamId}`}>
+            <td className="nl-standings-table-detailcell" colSpan={21} id={`nl-standings-tdetails-${row.teamId}`}>
               <span className="nl-standings-table-detailtitle">Disziplinen nach Bereich</span>
               {renderDisciplineGroups(row)}
             </td>

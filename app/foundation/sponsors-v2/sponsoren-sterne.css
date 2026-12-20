@@ -49,6 +49,7 @@
 .st-seite .gold { color: var(--gold); }
 .st-kpis { display: flex; gap: 0.75em; align-items: center; }
 .st-kpi { padding: 0.4em 0.8em; border: 1px solid var(--linie); border-radius: 0.375em; background: rgba(12, 16, 23, 0.7); min-width: 7.5em; display: flex; flex-direction: column; }
+.st-kpi .st-kpi-klein { font-size: 0.5em; font-weight: 500; color: var(--grau, #9aa3b2); margin-left: 0.4em; letter-spacing: 0.01em; }
 .st-kpi b { display: flex; align-items: center; gap: 0.3em; font-size: 1.5em; font-weight: 700; line-height: 1.05; color: var(--creme); white-space: nowrap; }
 .st-meldung { margin: 0.5em 1.25em 0; padding: 0.4em 0.8em; border: 1px solid var(--linie-2); border-radius: 0.375em; background: rgba(240, 195, 90, 0.08); color: var(--creme); font-size: 0.95em; }
 

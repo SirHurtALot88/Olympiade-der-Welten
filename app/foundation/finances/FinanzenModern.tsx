@@ -921,6 +921,8 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
   }
   const wappen = sponsorWappenPfadFuer(vertrag);
   const erwartet = m.stand.herleitung.sponsorErwartung;
+  // TV-Gelder (Ligageld): in der GuV ein eigener Posten, hier in der Vertragsliste noch im Grundbetrag und im Preisgeld enthalten (gleiche Summe).
+  const tvGeld = (m.finanzen?.guvPosten ?? []).find((p) => p.key === "tvgeld") ?? null;
   return (
     <div className="fin-gr" style={{ gridTemplateRows: "auto minmax(0,1fr)" }} data-testid="fin-sponsor">
       <div className="fin-rech is-gross is-voll" style={{ "--n": 4, margin: 0 } as CSSProperties}>
@@ -946,7 +948,7 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
       </div>
       <div className="fin-sd is-voll">
         <div className="fin-kopf">
-          Was der Vertrag zahlt<small>Zählt als Sponsor-Einnahme der GuV</small>
+          Was der Vertrag zahlt<small>{tvGeld ? "Zählt als Sponsor-Einnahme und TV-Gelder der GuV" : "Zählt als Sponsor-Einnahme der GuV"}</small>
         </div>
         <div className="fin-in">
           {(sponsor?.components ?? []).length === 0 ? (
@@ -962,6 +964,15 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
               </div>
             ))
           )}
+          {tvGeld ? (
+            <div className="fin-rek" data-testid="fin-sponsor-tv-geld">
+              <span>
+                <b>Darin: TV-Gelder der Liga</b>
+                <small>{tvGeld.note ?? "Ligageld: Sockel plus Preisgeld"} · in der GuV ein eigener Posten, nicht Teil des Vertrags</small>
+              </span>
+              <strong className="bc-t"><Delta wert={tvGeld.amount} nk={1} suffix="C" schwelle={0.05} /></strong>
+            </div>
+          ) : null}
           <div className="fin-txt">
             Der Sponsor ist die Hauptquelle des Gehaltsbudgets: als Garantie erwartet werden <b>{C(erwartet)}</b>{terms ? " (0,92 × Anker)" : ""}; der Farb-Partner-Plan kommt in der GuV obendrauf (Seite Sponsoren). Je besser der Endrang, desto
             mehr Rangbonus kommt am Saisonende.
@@ -1301,7 +1312,7 @@ function KontextLage({ m }: { m: FinanzSeiteModell }) {
                 <b>{p.label}</b>
                 {p.key === "sponsor" ? (
                   <small data-testid="fin-saisonende-sponsor-erklaerung">
-                    Garantie {zahl(m.stand.herleitung.sponsorErwartung, 1)} C plus Farb-Partner-Plan {zahl(Math.max(0, p.betrag - m.stand.herleitung.sponsorErwartung), 1)} C
+                    Garantie {zahl(m.stand.herleitung.sponsorErwartung, 1)} C{posten.some((q) => q.key === "tvgeld") ? " (mit TV-Gelder-Plan)" : ""} plus Farb-Partner-Plan {zahl(Math.max(0, p.betrag + (posten.find((q) => q.key === "tvgeld")?.betrag ?? 0) - m.stand.herleitung.sponsorErwartung), 1)} C
                   </small>
                 ) : null}
               </span>

@@ -32,6 +32,8 @@ export interface PrizeV2Row {
   seasonCash: number | null;
   currentFactor: number | null;
   sponsorCash: number | null;
+  /** Davon TV-Gelder (Ligageld); `null` ohne Ligageld. */
+  tvGeldCash: number | null;
   facilityIncome: number | null;
   bonusMalus: number | null;
   startRank: number | null;
@@ -291,6 +293,7 @@ export function usePrizeV2PanelModel({
           seasonCash: row.seasonCash ?? null,
           currentFactor: prizePreviewFeed?.summary.currentFactor ?? null,
           sponsorCash: row.sponsorCash ?? null,
+          tvGeldCash: row.tvGeldCash ?? null,
           facilityIncome: row.facilityIncome ?? null,
           bonusMalus: row.rankChangePrize?.bonusMalus ?? null,
           startRank: row.rankChangePrize?.startRank ?? null,
@@ -319,6 +322,7 @@ export function usePrizeV2PanelModel({
       basisCash: selectedPrizePreviewRow.basisCash ?? null,
       seasonCash: selectedPrizePreviewRow.seasonCash ?? null,
       sponsorCash: selectedPrizePreviewRow.sponsorCash ?? null,
+      tvGeldCash: selectedPrizePreviewRow.tvGeldCash ?? null,
       facilityIncome: selectedPrizePreviewRow.facilityIncome ?? null,
       bonusMalus: selectedPrizePreviewRow.rankChangePrize?.bonusMalus ?? null,
       projectedCash: selectedPrizePreviewRow.projectedCash ?? null,

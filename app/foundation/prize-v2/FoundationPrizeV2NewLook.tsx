@@ -177,7 +177,14 @@ export default function FoundationPrizeV2NewLook({
   const animatedForecastCashAfter = useCountUp(firstForecastRow?.cashAfter ?? null);
 
   const sortedTableRows = useMemo(() => [...displayPrizePreviewRows].sort(compareByRank), [displayPrizePreviewRows]);
+  // TV-Gelder (Ligageld) als eigene Spalte, nur wenn die Vorschau sie liefert; "Sponsor-Einnahmen" zeigt dann den Rest (Summe bleibt gleich).
+  const hatTvGeldSpalte = useMemo(() => sortedTableRows.some((r) => r.tvGeldCash != null), [sortedTableRows]);
 
+  // Balken der Spalte "Sponsor-Einnahmen" zeigen den Rest ohne TV-Gelder (Spalte daneben); Maßstab = die groesste solche Zahl.
+  const maxSponsorRest = useMemo(
+    () => sortedTableRows.reduce((max, row) => (row.sponsorCash != null && Number.isFinite(row.sponsorCash) ? Math.max(max, row.sponsorCash - (row.tvGeldCash ?? 0)) : max), 0),
+    [sortedTableRows],
+  );
   const maxSponsorCash = useMemo(
     () =>
       sortedTableRows.reduce(
@@ -637,6 +644,14 @@ export default function FoundationPrizeV2NewLook({
                 <th className="nl-prize-th-rank">Rang</th>
                 <th className="nl-prize-th-team">Team</th>
                 <th>Cash vorher</th>
+                {hatTvGeldSpalte ? (
+                  <th
+                    className="nl-prize-th-money"
+                    title="TV-Gelder der Liga (Ligageld): Sockel plus Preisgeld nach Platz, eigener Posten in der GuV"
+                  >
+                    TV-Gelder
+                  </th>
+                ) : null}
                 <th
                   className="nl-prize-th-money"
                   title="Projizierte Sponsor-Einnahme am aktuellen Platz, inkl. bereits erfüllter Ziele/Quests"
@@ -703,9 +718,16 @@ export default function FoundationPrizeV2NewLook({
                       </span>
                     </td>
                     <td>{row.currentCash != null ? formatNlMoney(row.currentCash) : "—"}</td>
+                    {hatTvGeldSpalte ? (
+                      <td className="nl-prize-td-money" data-testid="nl-prize-tv-geld">
+                        <span className="nl-prize-money-head">
+                          <span className="nl-prize-money-value">{row.tvGeldCash != null ? formatNlMoney(row.tvGeldCash) : "—"}</span>
+                        </span>
+                      </td>
+                    ) : null}
                     <td className="nl-prize-td-money">
                       <span className="nl-prize-money-head">
-                        <span className="nl-prize-money-value">{row.sponsorCash != null ? formatNlMoney(row.sponsorCash) : "—"}</span>
+                        <span className="nl-prize-money-value">{row.sponsorCash != null ? formatNlMoney(row.sponsorCash - (row.tvGeldCash ?? 0)) : "—"}</span>
                         {row.rank != null ? (
                           <span className="nl-prize-money-rank" title={`Aktueller Platz #${row.rank}`}>
                             #{row.rank}
@@ -714,12 +736,12 @@ export default function FoundationPrizeV2NewLook({
                       </span>
                       {row.sponsorCash != null && Number.isFinite(row.sponsorCash) ? (
                         <NlProgressBar
-                          value={row.sponsorCash}
-                          max={maxSponsorCash > 0 ? maxSponsorCash : 1}
+                          value={row.sponsorCash - (row.tvGeldCash ?? 0)}
+                          max={maxSponsorRest > 0 ? maxSponsorRest : 1}
                           tone="accent"
                           showValue={false}
                           className="nl-prize-money-bar"
-                          title={`Sponsor-Einnahme am aktuellen Platz #${row.rank ?? "—"}, relativ zur Top-Einnahme (${formatNlMoney(maxSponsorCash)})`}
+                          title={`Sponsor-Einnahme${hatTvGeldSpalte ? " ohne TV-Gelder" : ""} am aktuellen Platz #${row.rank ?? "—"}, relativ zur Top-Einnahme (${formatNlMoney(maxSponsorRest)})`}
                         />
                       ) : null}
                     </td>
