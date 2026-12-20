@@ -109,10 +109,10 @@ export interface ArtikelZiel extends Ziel {
   articleId: string;
 }
 
-/** Alle aktiven Angebote mit Bestand und ihr aktueller Satz aus dem Verlauf (ohne Verlauf der Startsatz 9 %). */
+/** Alle aktiven Angebote mit Bestand und ihr aktueller Satz aus dem Verlauf (ohne Verlauf der Startsatz 9 %). Nicht-Kartenartikel (Privatverkäufe, Chris 20.12.2026) steuert die Seite „Sonstige Artikel“ getrennt. */
 export async function ladeAlleZiele(prisma: PrismaClient): Promise<ArtikelZiel[]> {
   const [arts, history] = await Promise.all([
-    prisma.article.findMany({ where: { ebayItemId: { not: null }, ebayActive: true, stock: { gt: 0 } }, select: { id: true, nameRaw: true, ebayItemId: true } }),
+    prisma.article.findMany({ where: { ebayItemId: { not: null }, ebayActive: true, stock: { gt: 0 }, isCard: true }, select: { id: true, nameRaw: true, ebayItemId: true } }),
     loadRateHistory(prisma),
   ]);
   return arts.map((a) => ({ articleId: a.id, listingId: a.ebayItemId as string, name: a.nameRaw, satz: klemmeSatz(currentRate(history.get(a.id)).rate ?? RATE_START) }));
