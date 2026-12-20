@@ -67,7 +67,6 @@ import {
 } from "./schatten-parameter";
 import { bucheKonto, kontoSaison } from "./kontobuch";
 import { APRON_LINE_1_MEDIAN_FACTOR_NEU, APRON_LINE_2_MEDIAN_FACTOR_NEU, computeApronSettlement } from "@/lib/season/apron-service";
-import type { GeldKreislaufModus, SchattenBremseModus } from "./schatten-parameter";
 import type { AuslandBuchungModus, GeldKreislaufModus, SchattenBremseModus } from "./schatten-parameter";
 import type { KontinentId, SchattenKontinentJahr, SchattenTeam, SchattenTeamStamm, SchattenVertrag, SchattenWeltDaten } from "./schatten-typen";
 

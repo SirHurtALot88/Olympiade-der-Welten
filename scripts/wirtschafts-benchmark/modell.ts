@@ -539,7 +539,7 @@ export type WeltZeile = {
   marktSprung: number;
   /** Änderung des Weltvermögens im Jahr dieser Saison: `vorSprung` dieser Saison gegen `vorSprung` der Vorsaison (0,1 = +10 %); Saison 1: 0. */
   vermoegenAenderung: number;
-  klubs?: Array<{ i: number; liga: string; kasse: number; einn: number; lohn: number; kader: number; kSais: number; schuld: number; wille: number; ruf: number; cc: boolean; sp: number }>;
+  klubs?: Array<{ i: number; liga: string; kasse: number; einn: number; lohn: number; kader: number; kSais: number; schuld: number; wille: number; ruf: number; cc: boolean; sp: number; t6: number }>;
   /** Buchungen der Welt in dieser Saison (Summe 200 Klubs): Einnahmen, Gehälter, Verwaltung, Handgeld, Abfindung, Bankzins, Ausbau, Änderung der Weltkasse. */
   buchung: { einnBasis: number; einn: number; lohn: number; verw: number; hand: number; abf: number; bankzins: number; ausbau: number; kasseDelta: number };
   /** Klubs, die in dieser Saison einen Kredit aufnahmen, und Klubs mit offenem Kredit am Ende. */
@@ -1890,7 +1890,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       vermoegen: { kasse: vermKasse, kaderMw: vermMw, anlagen: vermAnlagen, gesamt: vermGesamt, vorSprung: vermVor, oly: vermOly },
       marktSprung: letzterSprung,
       vermoegenAenderung: vorher ? vermVor / vorher.vermoegen.vorSprung - 1 : 0,
-      klubs: P.klubDaten ? klubs.map((c) => ({ i: c.i, liga: c.liga, kasse: c.kasse, einn: einn(c), lohn: lohnSumme(c), kader: c.kader.length, kSais: c.kSais, schuld: schuld(c), wille: c.wille, ruf: c.ruf, cc: c.cc, sp: c.oly && c.spons !== undefined ? c.spons * weltF : P.sponsor && c.oly ? 0 : (einn(c) * P.sponsorAnteilAusland * weltF) / mitF(weltF, P.sponsorAnteilAusland) })) : undefined,
+      klubs: P.klubDaten ? klubs.map((c) => ({ t6: summe(top6(c), (p) => p.mw), i: c.i, liga: c.liga, kasse: c.kasse, einn: einn(c), lohn: lohnSumme(c), kader: c.kader.length, kSais: c.kSais, schuld: schuld(c), wille: c.wille, ruf: c.ruf, cc: c.cc, sp: c.oly && c.spons !== undefined ? c.spons * weltF : P.sponsor && c.oly ? 0 : (einn(c) * P.sponsorAnteilAusland * weltF) / mitF(weltF, P.sponsorAnteilAusland) })) : undefined,
       buchung: { einnBasis: summe(klubs, einnBasis), einn: buch.einn, lohn: buch.lohn, verw: buch.verw, hand: buch.hand, abf: buch.abf, bankzins: buch.bankzins, ausbau: buch.ausbau, kasseDelta: kasse1 - kasse0 },
       kreditNeu,
       klubsMitKredit: klubs.filter((c) => c.kredite.length > 0).length,
