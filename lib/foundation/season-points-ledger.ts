@@ -650,18 +650,20 @@ export function buildSeasonPointsLedger(
       warnings: [],
     };
 
-    playerSummary.totalPoints = roundValue(playerSummary.totalPoints + entry.points, 1);
+    // EINE RUNDUNG AM ENDE (Sichtung 19.12.: Amber 10,2 in der Liste, 10,3 im Profil): Zwischensummen bleiben auf 4 Stellen und
+    // werden erst nach der Schleife auf 1 gerundet. Jeder Schritt auf 1 Stelle (2,14 + 3,1 + 0,23 + 4,78) ergab 10,2 statt 10,3.
+    playerSummary.totalPoints = roundValue(playerSummary.totalPoints + entry.points, 4);
     playerSummary.appearances += 1;
     playerSummary.pointsByDiscipline[entry.disciplineId] = roundValue(
       (playerSummary.pointsByDiscipline[entry.disciplineId] ?? 0) + entry.points,
-      1,
+      4,
     );
     if (category) {
-      playerSummary.pointsByArea[category] = roundValue(playerSummary.pointsByArea[category] + entry.points, 1);
+      playerSummary.pointsByArea[category] = roundValue(playerSummary.pointsByArea[category] + entry.points, 4);
     }
     playerSummary.pointsByTeamId[entry.teamId] = roundValue(
       (playerSummary.pointsByTeamId[entry.teamId] ?? 0) + entry.points,
-      1,
+      4,
     );
     playerSummary.warnings = Array.from(new Set([...playerSummary.warnings, ...entry.warnings]));
     playerSummariesByPlayerId.set(entry.playerId, playerSummary);
@@ -720,6 +722,19 @@ export function buildSeasonPointsLedger(
       result.teamId,
       roundValue((expectedRankPointsByTeamId.get(result.teamId) ?? 0) + rankPoints, 4),
     );
+  }
+
+  for (const playerSummary of playerSummariesByPlayerId.values()) {
+    playerSummary.totalPoints = roundValue(playerSummary.totalPoints, 1);
+    for (const key of Object.keys(playerSummary.pointsByArea) as Array<keyof typeof playerSummary.pointsByArea>) {
+      playerSummary.pointsByArea[key] = roundValue(playerSummary.pointsByArea[key], 1);
+    }
+    for (const key of Object.keys(playerSummary.pointsByDiscipline)) {
+      playerSummary.pointsByDiscipline[key] = roundValue(playerSummary.pointsByDiscipline[key] ?? 0, 1);
+    }
+    for (const key of Object.keys(playerSummary.pointsByTeamId)) {
+      playerSummary.pointsByTeamId[key] = roundValue(playerSummary.pointsByTeamId[key] ?? 0, 1);
+    }
   }
 
   for (const teamSummary of teamSummariesByTeamId.values()) {

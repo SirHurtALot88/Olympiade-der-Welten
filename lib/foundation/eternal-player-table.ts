@@ -124,6 +124,14 @@ function zeitraumText(seasonIds: string[]): string {
  * am Saisonende stand.
  */
 function sammleAusSnapshot(snapshot: SeasonSnapshotRecord, beitraege: Beitraege) {
+  // Verdichtete Saison (lib/season/rueckblick-kompakt.ts): die Summen je Spieler und Team liegen fertig vor, mit derselben Rundung.
+  if (snapshot.auftrittsSummen != null) {
+    for (const summe of snapshot.auftrittsSummen) {
+      merke(beitraege, summe.playerId, summe.teamId, snapshot.seasonId, summe.auftritte, summe.punkte);
+    }
+    return;
+  }
+
   const auftritte = snapshot.playerDisciplinePerformances ?? [];
   if (auftritte.length > 0) {
     for (const auftritt of auftritte) {
