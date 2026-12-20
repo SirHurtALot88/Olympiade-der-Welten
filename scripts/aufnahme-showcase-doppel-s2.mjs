@@ -25,6 +25,7 @@ const PRAEFIX = flag("praefix", "s2");
 const NUR_LEINWAND = args.includes("--nur-leinwand");
 const DSF = Number(flag("dsf", "1"));
 const OHNE_BANNER = args.includes("--ohne-banner");
+const JURY = flag("jury", "aus") === "an";   // S4: Jury-Schlusswertung an (Hebel showcaseJury); Zeiten "jN" = N Sekunden nach Beginn der Schlusswertung ("j0" = Beginn)
 const SCHIRI = flag("schiri", "aus") === "an";   // S3: Schiri-Kern an (Hebel showcaseSchiri)
 mkdirSync(OUT, { recursive: true });
 const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"].find(existsSync);
@@ -42,15 +43,16 @@ try {
   await seite.waitForFunction(() => window.__arena && window.__arena.setDisc, null, { timeout: 60000 });
   if (OHNE_BANNER) await seite.addStyleTag({ content: "#bbugcallout{display:none !important}" });
   const fam = pruefKader();
-  await seite.evaluate(([k, kern, fam, regel, schiri]) => {
+  await seite.evaluate(([k, kern, fam, regel, schiri, jury]) => {
     const a = window.__arena;
     if (a.arenaKern) a.arenaKern(kern);
     if (a.showcaseRegel) a.showcaseRegel(regel);
     if (a.showcaseSchiri) a.showcaseSchiri(schiri ? true : null);
+    if (a.showcaseJury) a.showcaseJury(jury ? true : null);
     if (fam) a.kaderSetzen({ heim: fam.heim.slice(0, 6), gast: fam.gast.slice(0, 6) });
     a.setDisc("showcase");
     a.buehneJeSeiteQa(k);
-  }, [K, KERN, fam, REGEL, SCHIRI]);
+  }, [K, KERN, fam, REGEL, SCHIRI, JURY]);
   await seite.evaluate(() => document.getElementById("t2").click());
   await sendungsrahmenAus(seite, { countdown: true, finale: true, nachlauf: true });
   await seite.waitForTimeout(1500);
@@ -75,6 +77,7 @@ try {
   const erreicht = (z, q) => {
     if (!q) return false;
     if (/^[0-9.]+$/.test(z)) return q.t >= Number(z);
+    if (/^j[0-9.]+$/.test(z)) return !!q.jury && (q.jury.vorbei || (q.jury.t != null && q.jury.t >= Number(z.slice(1))));
     const d = q.doppel; if (!d) return false;
     if (z === "w") return d.wechselVor >= 0.5 && d.wechselVor < 2.5;
     // S3: "sabN" = der N-te Sabotage-Versuch (ab 1) ist eingeschlagen (Durchgang t0, Phase > 0,62); "pfN" = Urteil des Schiris dazu (Durchgang t0+1, Phase > 0,3); "wfN" = der N-te Wurf des Publikums (Phase > 0,75)
@@ -90,6 +93,7 @@ try {
       if (erreicht(z, q)) break;
       const num = /^[0-9.]+$/.test(z);
       let fern = num ? Number(z) - (q ? q.t : 0) > 3 : (z !== "w");
+      if (/^j[0-9.]+$/.test(z)) fern = !(q && q.jury && q.jury.aktiv);   // bis die Schlusswertung beginnt schnell, dann 1x
       if (!num && q && q.doppel && /^(sab|pf|wf)[0-9]+$/.test(z)) {   // S3: nur weit vor dem Ziel schnell spielen, die letzten 3 Durchgaenge in 1x (sonst ueberspringt der Takt den Moment)
         const n = Number(z.replace(/^[a-z]+/, "")) - 1, liste = z.startsWith("wf") ? q.doppel.wuerfe : q.doppel.sab, e = liste && liste[n];
         fern = !e || q.doppel.runde - 1 < e.runde || (q.doppel.runde - 1 === e.runde && (z.startsWith("wf") ? e.t : e.t0) - (q.doppel.t - 1) > 3);

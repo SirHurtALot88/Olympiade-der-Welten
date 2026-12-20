@@ -1126,6 +1126,7 @@
     }
     buehneBlockGrenzen=grenzen.size?grenzen:null;
     showcaseDoppel={runden,gruppen,gruppeVonIdx,grenzen,R,N,queueLaenge:buehneQueue.length,gemeldet:-1,schiri:schiriCtx?schiriCtx.schiri:null};
+    showcaseDoppel.jury=showcaseJuryBauen(showcaseDoppel);   // S4 (46-09): Jury-Schlusswertung, null ohne Jury-Regel
   }
   // DER GUNSTSTAND, gezeigt = gebucht: nur bereits enthuellte Durchgaenge zaehlen (Spoiler-Regel), nach `done` alle.
   function showcaseGunstStand(){
@@ -1148,6 +1149,8 @@
     if(modus==="solo"){
       let pa=0, pb=0; const paare=[];
       for(const r of g.runden){ if(!r.fertig)continue; const w=r.h>r.a?1:r.h<r.a?0:0.5; pa+=w; pb+=1-w; paare.push([Math.round(r.h),Math.round(r.a),w]); }
+      const jr=showcaseJuryRunde();   // S4: die Jury zaehlt wie eine weitere Runde, sobald ihre Ergebnistafel gezeigt wurde
+      if(jr){ pa+=jr[0]; pb+=jr[1]; }
       return {a:pa,b:pb,text:fmtBrettpunkte(pa)+" : "+fmtBrettpunkte(pb),einheit:null,paare};
     }
     return {a:g.seiten[0],b:g.seiten[1],text:g.seiten[0]+" : "+g.seiten[1],einheit:"Gunst"};
@@ -1155,7 +1158,7 @@
   // Seitensumme fuer die Stellen, die bisher die Summe der Acts lasen (Kopf, Kaderleiste, Endstand, Buchung): in der Doppelbuehne die Gunst, sonst genau die alte Summe.
   function showcaseSeitenSumme(s){
     const g=showcaseGunstStand();
-    if(g)return g.seiten[s];
+    if(g)return Math.round((s===0?g.h:g.a)+showcaseJuryZuschlag(s));   // S4: Publikum-Gunst plus Jury-Zuschlag (0 ohne Jury oder vor der Ergebnistafel)
     return TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0);
   }
   // Rolle eines Spielers in der laufenden Runde: "act" | "ensemble" | "helfer" | null (keine Doppelbuehne).
@@ -1215,7 +1218,9 @@
     // docs/design/showcase-s0-geruest-17-09.md) -- innerhalb eines echten Spiels traegt
     // stepShowcase() das echte u.id ein, s. dort.
     // DOPPELBUEHNE (S2): Messhebel der Regel ("alt" = die alte Talentshow, "neu" = Doppelbuehne, null = Umschlag/Standard) und Leseprobe des Plans.
-    showcaseSchiri:(a)=>{ const vor=SC_SCHIRI_QA; SC_SCHIRI_QA=(a===true||a===false)?a:null; return vor; },
+    showcaseJury:(a)=>showcaseJuryHebel(a),
+    showcaseJuryProbe:()=>showcaseJuryProbe(),
+        showcaseSchiri:(a)=>{ const vor=SC_SCHIRI_QA; SC_SCHIRI_QA=(a===true||a===false)?a:null; return vor; },
     showcaseRegel:(r)=>{ const vor=SHOWCASE_REGEL_EXPLIZIT; SHOWCASE_REGEL_EXPLIZIT=(r==="alt"||r==="neu")?r:null; return vor; },
     showcaseDoppelProbe:()=>{
       const DP=showcaseDoppelPlan(); if(!DP)return null;
