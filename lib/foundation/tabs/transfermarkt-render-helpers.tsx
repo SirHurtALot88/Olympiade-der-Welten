@@ -6,6 +6,7 @@ import {
   type TransfermarktTier,
 } from "@/lib/market/transfermarkt-formatting-contract";
 import { formatLocalePoints } from "@/lib/foundation/tabs/home-v2-ui-helpers";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 function abbreviateDisciplineName(value: string) {
   const normalized = value.trim();
@@ -158,7 +159,7 @@ export function renderMarketTraitList(item: TransfermarktFreeAgentItem) {
     <span className="transfermarkt-trait-list">
       {traits.map(({ trait, tone }) => (
         <span key={`${tone}-${trait}`} className={`pill transfermarkt-trait-pill transfermarkt-trait-pill-${tone}`}>
-          {tone === "positive" ? "+" : "-"} {trait}
+          {tone === "positive" ? "+" : "-"} {traitAnzeige(trait)}
         </span>
       ))}
     </span>

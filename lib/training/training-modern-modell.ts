@@ -803,7 +803,7 @@ export function baueLegende(): LegendeEintrag[] {
     {
       id: "intensitaet",
       titel: "Intensität",
-      text: `Leicht ${zahlDe(lL!.sp, 3)}, Mittel ${zahlDe(lM!.sp, 3)}, Hart ${zahlDe(lH!.sp, 3)} SP Grundbudget je Spieltag (vor Potenzial, Trait, Gebäude). Belastung je Training: +${lL!.last} / +${lM!.last} / +${lH!.last}; ab ${UEBERLASTUNG_SCHWELLE} überlastet, das drückt die Form leicht. Ein Intensitätswunsch ändert das Training nur um ×1,05 (erfüllt) / ×0,97 / ×0,92, die Reihenfolge Leicht < Mittel < Hart bleibt; er wirkt über Moral und Team-Stimmung.`,
+      text: `Leicht ${zahlDe(lL!.sp, 3)}, Mittel ${zahlDe(lM!.sp, 3)}, Hart ${zahlDe(lH!.sp, 3)} SP Grundbudget je Spieltag (vor Potenzial, Wesenszug, Gebäude). Belastung je Training: +${lL!.last} / +${lM!.last} / +${lH!.last}; ab ${UEBERLASTUNG_SCHWELLE} überlastet, das drückt die Form leicht. Ein Intensitätswunsch ändert das Training nur um ×1,05 (erfüllt) / ×0,97 / ×0,92, die Reihenfolge Leicht < Mittel < Hart bleibt; er wirkt über Moral und Team-Stimmung.`,
     },
   ];
 }

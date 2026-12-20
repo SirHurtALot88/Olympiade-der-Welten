@@ -955,7 +955,7 @@ describe("Inbox — keine Rohdaten im Nachrichtentext", () => {
   it("ein echter Ausbau nennt das Gebaeude beim Namen, nicht bei seiner Id", () => {
     const [item] = withFacilityEvent(1, 2);
     expect(item).toBeDefined();
-    expect(item!.title).toContain("Fan Shop");
+    expect(item!.title).toContain("Fanshop");
     expect(`${item!.title} ${item!.description}`).not.toContain("fan_shop");
   });
 

@@ -70,7 +70,7 @@ type SortKey = "name" | "seit" | "wissen" | "pow" | "spe" | "men" | "soc" | "heu
 
 const FEHLER_TEXT: Record<ScoutAuftragFehler, string> = {
   regel_aus: "Scouting-Aufträge gelten in diesem Spielstand noch nicht.",
-  keine_plaetze: "Alle Plätze sind mit deinen eigenen Aufträgen belegt. Beende einen oder baue das Scouting Office aus.",
+  keine_plaetze: "Alle Plätze sind mit deinen eigenen Aufträgen belegt. Beende einen oder baue das Scouting-Büro aus.",
   ungueltiger_bereich: "Der Suchbereich ist unvollständig.",
   ungueltige_staerke: "Eine Stärke ist ungültig.",
   zu_viele_staerken: "Höchstens zwei Stärken je Auftrag.",
@@ -281,12 +281,12 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
   /* ---------------------------------------------------------------- Kopf */
   const kopfzeile = (
     <header className="scm-kopf" data-testid="sau-kopf">
-      <span className="scm-dach">Scouting › {teamName} · Aufträge · Scouting Office {modell.buero > 0 ? `Stufe ${modell.buero} von 5` : "nicht gebaut"}</span>
+      <span className="scm-dach">Scouting › {teamName} · Aufträge · Scouting-Büro {modell.buero > 0 ? `Stufe ${modell.buero} von 5` : "nicht gebaut"}</span>
       <div className="scm-kpis">
         <div><small>Aufträge</small><strong className="bc-t">{karten.length}<span> / {modell.plaetze}</span></strong></div>
         <div><small>Neue Funde</small><strong className={`bc-t${modell.neueFundeGesamt ? " plus" : ""}`}>{modell.neueFundeGesamt}</strong></div>
         {modell.trupp.aktiv
-          ? <div data-testid="sau-trupp-kpi" title={`Scouts im Trupp (Office Stufe ${modell.buero}): ${modell.trupp.groesse}. Jeder sichtet ${modell.trupp.sichtungenJeScout} Spieler je Spieltag in dem Auftrag, dem er zugeteilt ist.`}><small>Scouts</small><strong className="bc-t">{modell.trupp.eingesetzt}<span> / {modell.trupp.groesse} im Einsatz</span></strong></div>
+          ? <div data-testid="sau-trupp-kpi" title={`Scouts im Trupp (Büro-Stufe ${modell.buero}): ${modell.trupp.groesse}. Jeder sichtet ${modell.trupp.sichtungenJeScout} Spieler je Spieltag in dem Auftrag, dem er zugeteilt ist.`}><small>Scouts</small><strong className="bc-t">{modell.trupp.eingesetzt}<span> / {modell.trupp.groesse} im Einsatz</span></strong></div>
           : <div><small>Tempo</small><strong className="bc-t">{modell.tempo}<span> je Spieltag</span></strong></div>}
         <div><small>Gebühr heute</small><strong className="bc-t">{modell.gebuehrHeute > 0 ? kleinGeld(modell.gebuehrHeute) : "gratis"}</strong></div>
       </div>
@@ -306,7 +306,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
           <div className="sau-hinw warn" data-testid="sau-lauf-fehler">Scouting ist nach einem Spieltag nicht gelaufen ({gameState.seasonState.scoutLetzterFehler.matchdayId}): {gameState.seasonState.scoutLetzterFehler.meldung}</div>
         ) : null}
         {karten.length === 0 ? (
-          <p className="scm-hinw">{modell.trupp.aktiv ? `Noch kein Auftrag. Dein Trupp hat ${modell.trupp.groesse} Scouts, bis ${modell.trupp.gratisBis} kosten nichts.` : "Noch kein Auftrag. Der erste ist immer gratis, auch ohne Scouting Office."}</p>
+          <p className="scm-hinw">{modell.trupp.aktiv ? `Noch kein Auftrag. Dein Trupp hat ${modell.trupp.groesse} Scouts, bis ${modell.trupp.gratisBis} kosten nichts.` : "Noch kein Auftrag. Der erste ist immer gratis, auch ohne Scouting-Büro."}</p>
         ) : null}
         {karten.map((karte) => (
           <article
@@ -360,12 +360,12 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
         ))}
         {naechsterPlatz >= 0 ? (
           <article className="sau-auf zu" data-testid="sau-gesperrt">
-            <span className="sau-auf-name"><b>Weiterer Auftrag</b><small>ab Scouting Office Stufe {naechsterPlatz}</small></span>
+            <span className="sau-auf-name"><b>Weiterer Auftrag</b><small>ab Scouting-Büro Stufe {naechsterPlatz}</small></span>
             <p>
               Stufe {naechsterPlatz}: <b className="bc-t">{SCOUT_AUFTRAG_STUFEN[naechsterPlatz]!.plaetze} Plätze</b>, Tempo {modell.tempoJeStufe[naechsterPlatz]}, jeder weitere Auftrag{" "}
               {kleinGeld(SCOUT_AUFTRAG_STUFEN[naechsterPlatz]!.gebuehrJeSpieltag)} je Spieltag.
             </p>
-            {onOpenFacilities ? <button type="button" className="scm-lk" onClick={onOpenFacilities}>Scouting Office ausbauen ›</button> : null}
+            {onOpenFacilities ? <button type="button" className="scm-lk" onClick={onOpenFacilities}>Scouting-Büro ausbauen ›</button> : null}
           </article>
         ) : null}
         <div
@@ -373,10 +373,10 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
           data-testid="sau-preis"
           title={
             modell.trupp.aktiv
-              ? `Der Trupp hat ${modell.trupp.groesse} Scouts. Bis ${modell.trupp.gratisBis} Scouts kostet er nichts, jeder weitere ${kleinGeld(modell.trupp.gebuehrJeScout)} je Spieltag. ${modell.trupp.naechsteGroesse ? `Jede Office-Stufe bringt 2 Scouts mehr (nächste Stufe: ${modell.trupp.naechsteGroesse}).` : "Das Office ist voll ausgebaut."}${modell.gebuehrenBisher > 0 ? ` Diese Saison bisher bezahlt: ${geld(modell.gebuehrenBisher)}.` : ""}`
+              ? `Der Trupp hat ${modell.trupp.groesse} Scouts. Bis ${modell.trupp.gratisBis} Scouts kostet er nichts, jeder weitere ${kleinGeld(modell.trupp.gebuehrJeScout)} je Spieltag. ${modell.trupp.naechsteGroesse ? `Jede Büro-Stufe bringt 2 Scouts mehr (nächste Stufe: ${modell.trupp.naechsteGroesse}).` : "Das Office ist voll ausgebaut."}${modell.gebuehrenBisher > 0 ? ` Diese Saison bisher bezahlt: ${geld(modell.gebuehrenBisher)}.` : ""}`
               : modell.plaetze > 1
-              ? `${modell.gebuehrenBisher > 0 ? `Diese Saison bisher bezahlt: ${geld(modell.gebuehrenBisher)}. ` : ""}Der erste laufende Auftrag ist gratis. Jeder weitere kostet ${kleinGeld(modell.gebuehrJeSpieltag)} je Spieltag (etwa ${modell.gebuehrJeSaison.toLocaleString("de-DE", { minimumFractionDigits: 1 })} C je Saison), je höher das Office, desto weniger.`
-              : "Dein erster Auftrag ist gratis, auch ohne Scouting Office. Ein Ausbau bringt weitere Plätze; jeder weitere Auftrag kostet dann eine kleine Gebühr je Spieltag, je höher das Office, desto weniger."
+              ? `${modell.gebuehrenBisher > 0 ? `Diese Saison bisher bezahlt: ${geld(modell.gebuehrenBisher)}. ` : ""}Der erste laufende Auftrag ist gratis. Jeder weitere kostet ${kleinGeld(modell.gebuehrJeSpieltag)} je Spieltag (etwa ${modell.gebuehrJeSaison.toLocaleString("de-DE", { minimumFractionDigits: 1 })} C je Saison), je höher das Büro, desto weniger.`
+              : "Dein erster Auftrag ist gratis, auch ohne Scouting-Büro. Ein Ausbau bringt weitere Plätze; jeder weitere Auftrag kostet dann eine kleine Gebühr je Spieltag, je höher das Büro, desto weniger."
           }
         >
           <b>{modell.trupp.aktiv ? "Was der Trupp kostet" : "Was Aufträge kosten"}</b>
@@ -398,7 +398,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
         <button type="button" className={`scm-kn${ansicht === "formular" ? "" : " gold"} sau-neu`} disabled={sperre || frei + karten.filter((k) => k.quelle !== "mensch").length === 0} onClick={startNeu} data-testid="sau-neu">
           + Neuer Auftrag
         </button>
-        {frei === 0 && karten.every((k) => k.quelle === "mensch") ? <p className="scm-hinw">Alle Plätze belegt. Beende einen Auftrag oder baue das Office aus.</p> : null}
+        {frei === 0 && karten.every((k) => k.quelle === "mensch") ? <p className="scm-hinw">Alle Plätze belegt. Beende einen Auftrag oder baue das Büro aus.</p> : null}
       </div>
     </section>
   );

@@ -25,6 +25,7 @@ import type {
   VorstellungVergleich,
   VorstellungZelle,
 } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 /**
  * VORRAUM DER SPIELTAGS-ARENA (18.11., Mockup `public/mockups/arena-spieltag-modern-18-11.html`):
@@ -722,16 +723,16 @@ export function GegnerWertTabelle({ a, karte = null }: { a: VorstellungGegnerAuf
 export function MutatorChips({ mutatoren }: { mutatoren: readonly VorstellungMutatorChip[] }) {
   if (mutatoren.length === 0) return null;
   return (
-    <span className="mutchips" data-testid="arena-mutator-chips" title="Mutatoren dieses Spieltags: wer den Trait trägt, tritt in dieser Disziplin mit besserer Form an (kein Score, keine PP).">
+    <span className="mutchips" data-testid="arena-mutator-chips" title="Mutatoren dieses Spieltags: wer den Wesenszug trägt, tritt in dieser Disziplin mit besserer Form an (kein Score, keine PP).">
       <small>Mutatoren</small>
       {mutatoren.map((m) => (
         <span
           key={m.name}
           className={`mutchip${m.lage ? ` ${m.lage}` : ""}${m.treffer > 0 ? " hit" : ""}`}
           data-testid="arena-mutator-chip"
-          title={m.treffer > 0 ? `${m.treffer} eigene${m.treffer === 1 ? "r Spieler trifft" : " Spieler treffen"} diesen Trait` : "kein eigener Spieler mit diesem Trait"}
+          title={m.treffer > 0 ? `${m.treffer} eigene${m.treffer === 1 ? "r Spieler trifft" : " Spieler treffen"} diesen Wesenszug` : "kein eigener Spieler mit diesem Wesenszug"}
         >
-          +{m.name}
+          +{traitAnzeige(m.name)}
           {m.treffer > 0 ? <b className="t">{m.treffer}</b> : null}
         </span>
       ))}

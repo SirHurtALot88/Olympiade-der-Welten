@@ -158,7 +158,7 @@ function LastZahl({ b, gross }: { b: SlotBelastungsVorschau | null; gross?: bool
   const titel =
     b.regel === "v2" && b.teile
       ? `Last ${ZAHL.format(b.last)}: Grundlast ${ZAHL.format(b.teile.grundlast)} (Belastung ${BELASTUNGS_STUFEN_TEXT[b.teile.stufe]}, Schwelle ${b.teile.schwelle})${b.zusatzText ? `, ${b.zusatzText}` : ""}. Erschöpfung ${Math.round(b.fatigueVorher)} → ${Math.round(b.fatigueNachher)}, Verletzungsrisiko ${ZAHL.format(b.risikoProzent)} %.`
-      : `Last ${ZAHL.format(b.last)} (alte Belastungsregel dieser Saison: 16 × Trait × Einsatz, für jeden Platz gleich; die Staffelung nach Platz und Resistenz gilt ab der nächsten Saison). Erschöpfung ${Math.round(b.fatigueVorher)} → ${Math.round(b.fatigueNachher)}, Verletzungsrisiko ${ZAHL.format(b.risikoProzent)} %.`;
+      : `Last ${ZAHL.format(b.last)} (alte Belastungsregel dieser Saison: 16 × Wesenszug × Einsatz, für jeden Platz gleich; die Staffelung nach Platz und Resistenz gilt ab der nächsten Saison). Erschöpfung ${Math.round(b.fatigueVorher)} → ${Math.round(b.fatigueNachher)}, Verletzungsrisiko ${ZAHL.format(b.risikoProzent)} %.`;
   return (
     <span className={`elm-lz is-${b.ton}${gross ? " is-gross" : ""} bc-t`} data-bc-tip={titel} data-testid="elm-last-zahl">
       {ZAHL.format(b.last)}
@@ -1839,7 +1839,7 @@ export default function EinsatzlisteModern(props: Props) {
                 <span>Grundlast (Stufe {stufeText})</span><b>{f1(teile.grundlast)}</b>
                 <span>{name}: {attrName(rolle.strainAttribute)} {teile.resistenz != null ? Math.round(teile.resistenz) : "–"}{teile.abstand < 0 ? `, fehlen ${Math.round(-teile.abstand)}` : teile.abstand > 0 ? `, ${Math.round(teile.abstand)} über der Schwelle` : ""}</span>
                 <b className={teile.zusatz > 0 ? "bc-delta bc-minus" : teile.zusatz < 0 ? "bc-delta bc-plus" : "bc-delta bc-null"}>{vz(teile.zusatz)}{teile.amDeckel ? " (Deckel)" : ""}</b>
-                <span>Einsatz {STUFEN.find((st) => st.id === getDisciplineIntensity(fokusSlot.disciplineSide))?.label ?? ""} und Trait</span><b>× {ZAHL.format(Number((b.last / (teile.grundlast + teile.zusatz || 1)).toFixed(2)))}</b>
+                <span>Einsatz {STUFEN.find((st) => st.id === getDisciplineIntensity(fokusSlot.disciplineSide))?.label ?? ""} und Wesenszug</span><b>× {ZAHL.format(Number((b.last / (teile.grundlast + teile.zusatz || 1)).toFixed(2)))}</b>
                 <i />
                 <span className="gr">Last dieses Einsatzes</span><b className="gr"><LastZahl b={b} gross /></b>
                 <span>aktive Erholung</span><b className="bc-plus">−{f1(b.aktiveErholung)}</b>
