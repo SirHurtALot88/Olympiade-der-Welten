@@ -22,3 +22,11 @@ Stempel `seasonState.transferImmer` (`lib/resolve/transfer-immer.ts`, `transferI
 - Reservierung auch für Verlängerungen (Gehaltsplus) und gegen andere Ausgaben (Gebäude, Kredite): heute zählt sie nur gegen weitere Kauf-Vormerkungen und wird in der Liste gezeigt.
 - Meldungen im Postfach (heute: Zeile im Verlauf). Anzeige der Vormerkung in Kader und Depth-Chart.
 - Messung der Wirkung (Messläufe nur nach Chris' Ja).
+
+## Anzeige überall (20.12., nur Anzeige, kein neuer Stempel)
+
+Eine client-sichere Rechenstelle `lib/market/vormerk-anzeige.ts` (`vormerkAnzeigeFuer`, `vormerkMarkerNachEintrag`) liest `kaufVormerkungen`, `verkaufVormerkungen` und `verlaengerungVormerkungen` und gibt Zeilen, Reservierung, freie Kasse, erwartete Erlöse und die Gehälter nach den Vormerkungen zurück. `tests/vormerk-anzeige.test.ts` hält sie gleich mit der Liste auf dem Transfermarkt (`vormerk-liste.ts`, Server). Je Team getrennt, nur für das eigene Team; ohne Stempel keine Reservierung.
+- Transferchronik (`ChronikSaison.vorgemerkt`, nur laufende Saison, eigenes Team): abgesetzter Block „Vorgemerkt“ unter den Abgängen, in keiner Summe und nicht in der Mini-GuV.
+- Finanzen (`FinanzSeiteModell.vormerk`, `gehaltSaisonNachVormerk`): Kachel „Frei nach Vormerkung“, Prognose-Posten „Vorgemerkte Käufe (reserviert)“ und „Vorgemerkte Verkäufe (Schätzung)“, Gehälter nach den Vormerkungen. Vermittler-Verkäufe stehen nur als Spanne und zählen nicht in die Prognose (keine Garantie).
+- Kader-Marker „geht“/„bleibt“ in der Verkaufs- und Vertragsansicht des Transfermarkts und in Team › Verträge; Kopfzeile der Team-Seite: Reiter Transfers zeigt die Anzahl, Kachel „Frei nach Vormerkung“.
+- Nicht angeschlossen: Depth Chart (bewusst) und Draft (der Draft rechnet mit eigener Kasse und Pflichtreserve, Reservierungen gehören dort nicht hinein).
