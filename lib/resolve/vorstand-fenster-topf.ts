@@ -1,0 +1,47 @@
+/**
+ * REGEL VORSTAND_FENSTER_TOPF (20.12.). TODO: Anlass, Chris-Wortlaut und Doku-Verweis eintragen.
+ *
+ * Gezeigt = gebucht: die Regel steht IM SPIELSTAND als Wechselliste der laufenden Saison (`seasonState.vorstandFensterTopf`);
+ * gebuchte Spieltage behalten ihren Wert. Neues Spiel und Saisonwechsel stempeln, die Lade-Migration holt Alt-Staende nach.
+ * Die Mechanik liegt auf dem gemeinsamen Kern (lib/resolve/regel-stempel-kern.ts).
+ *
+ * SCHALTER `OLY_VORSTAND_FENSTER_TOPF` (Server):
+ *   nicht gesetzt | "neu" | "an"      neue Regel (Standard)
+ *   "alt" | "aus" | "0" | "false"     ab dem naechsten gewerteten Spieltag wieder die alte Regel
+ */
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
+
+export type VorstandFensterTopf = "alt" | "neu";
+
+export type VorstandFensterTopfWechsel = RegelWechsel<VorstandFensterTopf>;
+
+export type VorstandFensterTopfStempel = RegelStempel<VorstandFensterTopf>;
+
+export const VORSTAND_FENSTER_TOPF_VORGABE: VorstandFensterTopf = "neu";
+
+const kern = definiereRegelStempel<VorstandFensterTopf>({
+  feld: "vorstandFensterTopf",
+  envName: "OLY_VORSTAND_FENSTER_TOPF",
+  altWert: "alt",
+  neuWert: "neu",
+  vorgabe: VORSTAND_FENSTER_TOPF_VORGABE,
+});
+
+/** Der Wert, den der Schalter fuer kuenftige Spieltage verlangt. */
+export const vorstandFensterTopfSchalter = kern.schalter;
+
+/** Stempel nach dem Laden (rein); `null` ohne bekannte Saison. */
+export function vorstandFensterTopfStempelNachLaden(gameState: RegelStempelQuelle, schalter: VorstandFensterTopf = vorstandFensterTopfSchalter()): VorstandFensterTopfStempel | null {
+  return kern.stempelNachLaden(gameState, schalter);
+}
+
+/** NEUES SPIEL, SAISONWECHSEL und LADE-MIGRATION: setzt bzw. ergaenzt `seasonState.vorstandFensterTopf`. Rein und idempotent. */
+export function stempleVorstandFensterTopf<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
+  return kern.stemple(gameState);
+}
+
+/** Die Regel eines Spieltags (EINE Quelle fuer Host, Runner und Motor). */
+export function vorstandFensterTopfFuer(gameState: RegelStempelQuelle, matchdayId?: string | null): VorstandFensterTopf {
+  return kern.fuer(gameState, matchdayId);
+}

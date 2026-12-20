@@ -98,6 +98,15 @@ Kein Stadion und kein Budget (Startbudget bleibt Chris' Sache). Code `lib/schatt
   VES bleibt am schwächsten, weil dort viele Wasserwesen-Klubs auf ~105 Wasserspieler kommen und die Kappe den Rest bestimmt (weich, gewollt).
 - **Nicht gebaut:** Anzeige im Teamprofil (S1), Unterschiede der Vorliebe je Saison (Handschrift wandelt sich nicht), eigene Vorlieben für unsere 40 Teams (die haben `team-fit-matrix.json` und `TEAM_STORY`).
 
+## Bilanz und Wächter (20.12.2026)
+
+Chris 20.12.: Das Ausland muss getrackt werden (keine 40er-Kader, nicht alle Stars in einem Kontinent), aber dynamisch bleiben (mehrere hundert Wechsel, Stars brauchen ein Zuhause,
+begrenzt durch Wirtschaft statt feste Kappe). `lib/schatten/schatten-bilanz.ts` MISST nur (liest die Welt, schreibt nichts); Test `tests/schatten-bilanz.test.ts`, Skript
+`OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/bilanz.ts [--saison] [--top=100,300] [--json]` (Code 1 bei hartem Verstoß; `--saison` rechnet EIN Saisonende im Speicher).
+- **Hart:** Spieler doppelt oder zugleich bei uns, Klub über dem Höchstkader unserer Teams (16 mit „plus2“, `WAECHTER_KADER_MAX`), Gehalt über Einnahmen, Kasse unter −0,6 × Einnahmen.
+- **Hinweise:** Top-6-Kappe, Deckel der Angebote an uns (6/3 %), Kader unter Pflichtkader 10, ein Kontinent über 50 % der Top 100/300, unser Anteil an der Spitze unter der Hälfte des Platzanteils, Spitzenspieler ohne Verein.
+- Bestandsaufnahme, Messwerte und Vorschlag dynamische Leitplanken: `/mnt/project-files/transferwelt/ausland-wirtschaftssystem-konzept-20-12.md`. Die Zahlen KADER_ZIEL 14/12, Kappe und Deckel sind NICHT geändert.
+
 ## Offen (Folge-Scheiben)
 
 Anzeige Saisonstand/Teamprofil (S1, Mockup), Schnell-Wertung PP/MVS je Spieltag (T4), Cup (T9), Spielstandgröße

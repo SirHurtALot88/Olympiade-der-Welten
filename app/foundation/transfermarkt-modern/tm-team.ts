@@ -72,3 +72,40 @@ export function forderungAnzeige(item: Pick<TransfermarktFreeAgentItem, "marketV
     hover: `Vereinslos: die Ablöseforderung ist der Marktwert${mw != null ? ` (${de(mw, 1)} C)` : ""}, das ist heute auch der Kaufpreis.${handgeldSatz}`,
   };
 }
+
+export type VertragAnzeige =
+  | { art: "laufend"; kurz: string; lang: string; bisSaison: number | null; letztesJahr: boolean; hover: string }
+  | { art: "vereinslos"; kurz: string; lang: string; bisSaison: null; letztesJahr: false; hover: string };
+
+/**
+ * Restlaufzeit des Vertrags einer Markt-Zeile (Chris, 20.12., wie im Fußballmanager): „bis Ende Saison N“, eine Stelle für Liste und Kurzansicht.
+ * Nur Anzeige, gelesen aus `transferliste.vertragBisSaison` / `restSaisons` (dieselbe Endsaison wie überall, `endSaisonNummer`).
+ * Vereinslose haben keinen Vertrag und bekommen ein eigenes Zeichen („○ kein Vertrag“, im Kauf entsteht ein neuer).
+ */
+export function vertragAnzeige(item: Pick<TransfermarktFreeAgentItem, "transferliste">): VertragAnzeige {
+  const t = item.transferliste;
+  if (!t) {
+    return {
+      art: "vereinslos",
+      kurz: "○ kein Vertrag",
+      lang: "kein Vertrag",
+      bisSaison: null,
+      letztesJahr: false,
+      hover: "Vereinslos: kein laufender Vertrag. Beim Kauf wird eine neue Laufzeit vereinbart.",
+    };
+  }
+  const bis = t.vertragBisSaison ?? null;
+  const letztesJahr = t.restSaisons <= 1;
+  const rest = t.restSaisons;
+  const restText = rest >= 1 ? `noch ${de(Math.round(rest * 10) / 10, rest % 1 === 0 ? 0 : 1)} Saison${Math.round(rest * 10) / 10 === 1 ? "" : "s"}` : "weniger als eine Saison";
+  return {
+    art: "laufend",
+    kurz: bis != null ? `bis Ende S${bis}` : "Laufzeit offen",
+    lang: bis != null ? `bis Ende Saison ${bis}` : "Laufzeit unbekannt",
+    bisSaison: bis,
+    letztesJahr,
+    hover: bis != null
+      ? `Vertrag bei ${t.teamName} läuft bis Ende Saison ${bis} (${restText})${letztesJahr ? ": letztes Vertragsjahr, danach vereinslos." : "."}`
+      : `Vertrag bei ${t.teamName}: Laufzeit nicht zu bestimmen.`,
+  };
+}

@@ -428,6 +428,8 @@ services:
       OLY_SCHATTEN_HANDSCHRIFT: ${OLY_SCHATTEN_HANDSCHRIFT:-}
       # angebot-vorgang (lib/resolve/angebot-vorgang.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ANGEBOT_VORGANG: ${OLY_ANGEBOT_VORGANG:-}
+      # vorstand-fenster-topf (lib/resolve/vorstand-fenster-topf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VORSTAND_FENSTER_TOPF: ${OLY_VORSTAND_FENSTER_TOPF:-}
       # markt-preis-gleich (lib/resolve/markt-preis-gleich.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_MARKT_PREIS_GLEICH: ${OLY_MARKT_PREIS_GLEICH:-}
       # auslands-preis (lib/resolve/auslands-preis.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

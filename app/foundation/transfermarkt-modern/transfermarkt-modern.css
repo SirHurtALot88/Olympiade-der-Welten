@@ -207,10 +207,12 @@
 .tmk .wirk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(.4 * var(--u));flex:none}
 .tmk .wirk div{padding:calc(.35 * var(--u)) calc(.5 * var(--u));border:1px solid var(--linie);border-radius:calc(.4 * var(--u));background:var(--flaeche-2);font-size:calc(.8 * var(--u));color:var(--leise);white-space:nowrap;overflow:hidden}
 .tmk .wirk div b{display:block;font:400 calc(.98 * var(--u))/1.1 var(--haus);color:var(--creme);overflow:hidden;text-overflow:ellipsis}
-.tmk .kost{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(.4 * var(--u));flex:none}
+.tmk .kost{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(.4 * var(--u));flex:none}
 .tmk .kost div{line-height:1.05}
 .tmk .kost small{display:block;font-size:calc(.64 * var(--u));letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600}
 .tmk .kost strong{font-size:calc(1.45 * var(--u));color:var(--creme)}
+.tmk .kost strong.aus{color:var(--acht)}
+.tmk .kost strong.frei{color:var(--leise)}
 .tmk .kost em{font-style:normal;font-size:calc(.76 * var(--u));color:var(--stumm);display:block}
 .tmk .akt{display:flex;gap:calc(.45 * var(--u));margin-top:auto;flex:none}
 .tmk .akt .knopf.haupt{flex:1}
@@ -747,3 +749,7 @@
 .tmk .mz .team{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(.9 * var(--u));color:var(--tinte)}
 .tmk .mz .team b{font-weight:600}
 .tmk .mz .team i{font-style:normal;color:var(--leise)}
+.tmk .mz .team{display:flex;flex-direction:column;justify-content:center}
+.tmk .mz .team .vt{display:block;overflow:hidden;text-overflow:ellipsis;font-size:calc(.7 * var(--u));color:var(--stumm);font-variant-numeric:tabular-nums}
+.tmk .mz .team .vt.aus{color:var(--acht);font-weight:600}
+.tmk .mz .team .vt.frei{color:var(--leise);font-style:italic}
