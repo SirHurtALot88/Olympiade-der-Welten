@@ -97,7 +97,7 @@ export function TabKarriere({ data }: { data: PlayerDetailDrawerData }) {
             <span>Liga</span>
             <span>Einsätze</span>
             <span>PP</span>
-            <span>PP-Rang</span>
+            <span title="Platz dieser Saison unter allen Spielern mit PP, nicht der Platz in der Liga">PP-Rang Saison</span>
             <span>Marktwert</span>
             <span>Gehalt je Saison</span>
           </div>

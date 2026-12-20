@@ -228,13 +228,13 @@ function RangEyebrow({ seite, rang, fallback, gegner = [], format = null, modus 
   format = modusMarke ? <>{format}{modusMarke}</> : format;
   const quelle = rang?.quelle === "saison" ? "Saison" : "Kaderstärke";
   const gegnerZeile = gegner.length > 0 ? <GegnerRangKopf gegner={gegner} /> : null;
-  if (!rang) return <span className="elm-rang">{seite.toUpperCase()} · Rang {fallback ?? "–"}{format}{gegnerZeile}</span>;
+  if (!rang) return <span className="elm-rang">{seite.toUpperCase()} · Disziplin-Rang {fallback ?? "–"}{format}{gegnerZeile}</span>;
   const haupt = rang.liga ?? rang.gesamt;
   const hauptText = rang.liga != null ? `Liga ${rang.ligaName?.slice(-1) ?? ""}` : "alle Teams";
   const titel = `Unser Rang in dieser Disziplin (${quelle === "Saison" ? "Saisonwertung nach Teampunkten" : "nach Kaderstärke: Summe der sechs besten Eignungen, noch keine Wertung"}): ${rang.liga != null ? `${rang.liga}. in ${rang.ligaName}, ` : ""}${rang.gesamt}. von ${rang.gesamtVon} Teams${rang.abstandVordermann != null ? `. ${rang.abstandVordermann} Punkte bis zum Vordermann` : ""}.`;
   return (
     <span className="elm-rang" data-bc-tip={titel}>
-      <span className="elm-rang__ko">{seite.toUpperCase()} · Rang · {quelle}{format}</span>
+      <span className="elm-rang__ko">{seite.toUpperCase()} · Disziplin-Rang · {quelle === "Saison" ? "nach Saisonwertung" : "nach Kaderstärke"}{format}</span>
       <span className="elm-rang__za">
         <b className="bc-t">{haupt}.</b>
         <span>{hauptText}</span>
