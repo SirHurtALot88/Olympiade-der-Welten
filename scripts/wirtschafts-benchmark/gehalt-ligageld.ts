@@ -70,6 +70,8 @@ const VARIANTEN: Variante[] = [
   { id: "e-neutral-weich", titel: "wie e-neutral, aber weiche Landung (Fallschirm 50 % / 25 %, Gehälter sinken beim Abstieg um 25 %)", extra: { ligageld: fest(1, { neuPlatz: 10, fallschirm: [0.5, 0.25], abKlausel: 0.25 }), lohnKlassen: KLASSEN } },
   { id: "e-neutral-normal", titel: "wie e-neutral, aber Platzgeld normal (Sockel 60 %, Ligageld Platz 1 = 1,9 × Platz 20)", extra: { ligageld: fest(1, { neuPlatz: 10, sockel: 0.6, spreiz: 0.8 }), lohnKlassen: KLASSEN } },
   { id: "e-fest-normal", titel: "wie e-fest (Neulinge als Letzte bzw. Erste), aber Platzgeld normal", extra: { ligageld: fest(1, { sockel: 0.6, spreiz: 0.8 }), lohnKlassen: KLASSEN } },
+  { id: "e-preis", titel: "Entschieden mit Preisgeld (Chris 20.12. 21:29): Platzgeld am Saisonende für den erreichten Platz, Absteiger planen als Mitte", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10 }), lohnKlassen: KLASSEN } },
+  { id: "e-preis-plan", titel: "wie e-preis, dazu Kaderplan (Klubs unter 12 halten Gehalt frei)", extra: { ligageld: fest(1, { preisgeld: true, neuPlatzAb: 10 }), lohnKlassen: KLASSEN, kaderPlan: PLAN } },
   ...(JSON.parse(process.env.GL_EXTRA ?? "[]") as Variante[]),
 ].filter((v) => !nur || nur.includes(v.id));
 

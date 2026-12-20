@@ -216,7 +216,7 @@ export type Parameter = {
    * (92 − 2 je Rang), ist also träge. `fallschirm` = Anteil der Ligageld-Lücke im ersten und zweiten Jahr nach dem Abstieg. `abKlausel` / `aufKlausel` = alle laufenden
    * Gehälter des Klubs sinken beim Abstieg bzw. steigen beim Aufstieg um diesen Anteil. Wirkt nur mit `aufAb`. `null` = Sponsor-Topf wie bisher.
    */
-  ligageld: null | { tv1: number; tv2Anteil: number; sockel: number; spreiz: number; eigen: number; sicht2: number; fallschirm: [number, number]; abKlausel: number; aufKlausel: number; /** Anteil der besten 6, die nach dem Abstieg weg wollen. */ abWeg: number; /** Einmalzahlung beim Aufstieg als Anteil von `tv1` × Kraft. */ aufPraemie: number; /** Platz, als der ein Auf- oder Absteiger im ersten Jahr beim Ligageld zählt (z. B. 10 = Mittelfeld); fehlt = Aufsteiger 18–20, Absteiger 1–3. */ neuPlatz?: number; kraft?: Partial<Record<Kontinent, number>> };
+  ligageld: null | { tv1: number; tv2Anteil: number; sockel: number; spreiz: number; eigen: number; sicht2: number; fallschirm: [number, number]; abKlausel: number; aufKlausel: number; /** Anteil der besten 6, die nach dem Abstieg weg wollen. */ abWeg: number; /** Einmalzahlung beim Aufstieg als Anteil von `tv1` × Kraft. */ aufPraemie: number; /** Platz, als der ein Auf- oder Absteiger im ersten Jahr beim Ligageld zählt (z. B. 10 = Mittelfeld); fehlt = Aufsteiger 18–20, Absteiger 1–3. */ neuPlatz?: number; /** Chris 20.12.: Platzgeld als Preisgeld. Der Platz-Teil wird nicht nach dem Vorjahresplatz über die Saison gezahlt, sondern am Saisonende für den in dieser Saison und Liga erreichten Platz (vor dem Fenster). Geplant (Gehaltsbudget) wird mit dem Vorjahresplatz; Aufsteiger planen als 18 bis 20, Absteiger mit `neuPlatzAb`. */ preisgeld?: boolean; /** Platz, mit dem ein Absteiger plant (fehlt = `neuPlatz` bzw. 1 bis 3). */ neuPlatzAb?: number; kraft?: Partial<Record<Kontinent, number>> };
   /**
    * KONZEPT 20.12. (nur Modell): Lohnniveau je Leistungsklasse. Vier Klassen nach Marktwert-Rang in der Welt (fließend dazwischen); je Spieler zählt sein Arbeitgeber +1, wenn er
    * den Kader nicht voll bekommt oder über Budget zahlt, und −1, wenn der Kader voll und das Budget nicht ausgeschöpft ist. Liegt das Mittel einer Klasse um mehr als `oben` über dem Mittel
@@ -770,6 +770,14 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     return t.tAnteil * (1 + t.ticket * (f - 1)) + (1 - t.tAnteil) * Math.max(0, 1 + (f < 1 ? t.mRunter : t.mHoch) * (f - 1));
   };
   const mitF = (f: number, anteilSponsor: number) => anteilSponsor * f + (1 - anteilSponsor) * fansF(f);
+  // Ligageld, Platz-Teil je Klub für einen Platz in seiner heutigen Liga (ohne Weltfaktor).
+  const platzTeil = (c: Klub, platz: number | undefined): number => {
+    const G = P.ligageld;
+    if (!G) return 0;
+    return G.tv1 * (G.kraft?.[c.kont] ?? c.gk) * (c.stufe === 2 ? G.tv2Anteil : 1) * (1 - G.sockel) * (platz ? 1 + (G.spreiz * (10.5 - platz)) / 9.5 : 1);
+  };
+  /** Preisgeld: der im Plan enthaltene Platz-Teil, der erst am Saisonende (nach dem echten Platz) fließt. */
+  const preisErwartet = (c: Klub): number => (P.ligageld?.preisgeld ? platzTeil(c, c.tvPlatz) * weltF : 0);
   const tvVon = (c: Klub): number => (P.tv ? (c.stufe === 1 ? P.tv.l1 : P.tv.l2) * c.gk * (1 + P.tv.spreiz * (c.platz === undefined ? 0 : 1 - (2 * (c.platz - 1)) / 19)) : 0);
   const einnMit = (c: Klub, f: number): number => {
     const G = P.ligageld;
@@ -1046,9 +1054,10 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
 
   const halbjahr = () => {
     for (const c of klubs) {
-      const e = einn(c) / 2;
+      const eVoll = einn(c) / 2;
+      const e = eVoll - preisErwartet(c) / 2;
       const l = lohnSumme(c) / 2;
-      const v = P.verwaltung * e;
+      const v = P.verwaltung * eVoll;
       c.kasse += e - l - v;
       buch.einn += e;
       buch.lohn += l;
@@ -1639,12 +1648,18 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         ergebnis.forEach((x, i) => {
           const platz = i + 1;
           spiele.push({ c: x.c, platz });
-          aufAbLog.push({ saison: s, liga: L.id, kont: L.kont, stufe: L.stufe, klub: x.c.i, platz, staerkeRang: staerkeRang.get(x.c.i)!, t6: x.t6, ligaMittelT6: mittelT6, einn: einn(x.c), kasse: x.c.kasse, ruf: x.c.ruf, gehaltsbudget: lohnSumme(x.c), auf: false, ab: false, kader: x.c.kader.length, kredit: notSet.has(x.c.i), san: x.c.sanierung });
+          aufAbLog.push({ saison: s, liga: L.id, kont: L.kont, stufe: L.stufe, klub: x.c.i, platz, staerkeRang: staerkeRang.get(x.c.i)!, t6: x.t6, ligaMittelT6: mittelT6, einn: einn(x.c) - preisErwartet(x.c) + (P.ligageld?.preisgeld ? platzTeil(x.c, platz) * weltF : 0), kasse: x.c.kasse, ruf: x.c.ruf, gehaltsbudget: lohnSumme(x.c), auf: false, ab: false, kader: x.c.kader.length, kredit: notSet.has(x.c.i), san: x.c.sanierung });
         });
       }
       const zeileVon = new Map(aufAbLog.filter((z) => z.saison === s).map((z) => [z.klub, z] as const));
       const G = P.ligageld;
       // Ruf folgt dem Gesamtrang über beide Ligen (vor dem Tausch gerechnet), Fallschirm-Jahr zählt weiter.
+      if (G?.preisgeld) for (const x of spiele) {
+        const preis = platzTeil(x.c, x.platz) * weltF;
+        x.c.kasse += preis;
+        buch.einn += preis;
+        lb[x.c.liga]!.einn += preis;
+      }
       if (G) for (const x of spiele) {
         if (A.rufRang > 0) x.c.ruf = clamp(x.c.ruf + A.rufRang * (92 - 2 * (x.platz - 1 + (x.c.stufe === 2 ? 20 : 0)) - x.c.ruf), 10, 99);
         x.c.tvPlatz = x.platz;
@@ -1661,7 +1676,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           x.c.stufe = 2;
           x.c.ruf = clamp(x.c.ruf - A.rufWechsel, 10, 99);
           if (G) {
-            x.c.tvPlatz = G.neuPlatz ?? 1 + ab.indexOf(x);
+            x.c.tvPlatz = G.neuPlatzAb ?? G.neuPlatz ?? 1 + ab.indexOf(x);
             x.c.fall = 1;
             for (const p of x.c.kader) p.lohn *= 1 - G.abKlausel;
             for (const p of top6(x.c)) if (R() < G.abWeg) p.weg = true;
