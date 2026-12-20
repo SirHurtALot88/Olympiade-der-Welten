@@ -79,6 +79,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronRegelFuer } from "@/lib/resolve/apron-regel";
+import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
 import { teamHasFormCardPool } from "@/lib/foundation/form-card-flow";
 import { SPONSOR_V3_REFERENCE_SALARY_PER_TEAM } from "@/lib/sponsor/sponsor-v3-offer-service";
 import { getTeamNegotiatedSalaryTotal } from "@/lib/sponsor/sponsor-team-salary-display";
@@ -142,12 +143,19 @@ export const APRON_LINE_2_MEDIAN_FACTOR = 1.4;
  */
 export const APRON_LINE_1_MEDIAN_FACTOR_NEU = 1.05;
 export const APRON_LINE_2_MEDIAN_FACTOR_NEU = 1.2;
+/**
+ * Stempel `apronScharf` = "neu" (Chris 20.12., `docs/regeln/apron-scharf.md`), nur zusammen mit `apronRegel` = "neu": Linie 1 = Median selbst, Linie 2 = Median x 1,15.
+ * Weich: gezahlt wird nur auf den Ueberschuss ueber der Linie (Saetze 0,8/1,6), kein Deckel; die obere Haelfte der Liga zahlt etwas, die untere bekommt es zurueck.
+ */
+export const APRON_LINE_1_MEDIAN_FACTOR_SCHARF = 1.0;
+export const APRON_LINE_2_MEDIAN_FACTOR_SCHARF = 1.15;
 
 /** Die Linienfaktoren (Median x ...) dieses Spielstands: EINE Quelle fuer Linien, Anzeige und KI. */
 export function apronLinienFaktoren(gameState: GameState): { line1: number; line2: number } {
-  return apronRegelFuer(gameState) === "neu"
-    ? { line1: APRON_LINE_1_MEDIAN_FACTOR_NEU, line2: APRON_LINE_2_MEDIAN_FACTOR_NEU }
-    : { line1: APRON_LINE_1_MEDIAN_FACTOR, line2: APRON_LINE_2_MEDIAN_FACTOR };
+  if (apronRegelFuer(gameState) !== "neu") return { line1: APRON_LINE_1_MEDIAN_FACTOR, line2: APRON_LINE_2_MEDIAN_FACTOR };
+  return apronScharfFuer(gameState) === "neu"
+    ? { line1: APRON_LINE_1_MEDIAN_FACTOR_SCHARF, line2: APRON_LINE_2_MEDIAN_FACTOR_SCHARF }
+    : { line1: APRON_LINE_1_MEDIAN_FACTOR_NEU, line2: APRON_LINE_2_MEDIAN_FACTOR_NEU };
 }
 /** Satz auf den Gehaltsüberschuss ZWISCHEN 1. und 2. Linie. Gemessen, siehe Kopfkommentar. */
 export const APRON_RATE_ZONE_1 = 0.8;

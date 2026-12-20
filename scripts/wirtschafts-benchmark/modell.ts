@@ -23,7 +23,7 @@ import { GEHALTS_MARKT, forderungMarktFuer, halteAufschlagFuer, wachstumsFaktorF
 import { LIGA_40_TABELLE } from "@/lib/season/liga-format";
 import { BOERSE, MARKT_ELASTIZITAET, boerseSchritt, marktIndexNach } from "@/lib/season/welt-boerse";
 import { KADER_MIN as AUSLAND_KADER_MIN, KADER_MIN_UEBERSTAERKE, KAPPE_LIGA2, NOTVERKAUF_AB, TOP6_KAPPE, UEBERSTAERKE } from "@/lib/schatten/schatten-parameter";
-import { APRON_LINE_1_MEDIAN_FACTOR_NEU, APRON_LINE_2_MEDIAN_FACTOR_NEU, computeApronSettlement } from "@/lib/season/apron-service";
+import { APRON_LINE_1_MEDIAN_FACTOR_SCHARF, APRON_LINE_2_MEDIAN_FACTOR_SCHARF, computeApronSettlement } from "@/lib/season/apron-service";
 import { ENTWICKLUNGS_PARAMETER_NEU6, ENTWICKLUNGS_PARAMETER_NEU7 } from "@/lib/training/entwicklung-neu";
 import { ALTERSABBAU_BODEN, DECKEL_NACH_ALTER, bremseWeichNeu7, type AlterStufe, NETTO_JE_GESAMTWERT, altersAbbauSaisonNetto, altersAbbauStreuung, einsatzFaktor, entfaltungSaisonNetto } from "@/lib/training/entwicklung-alter";
 
@@ -38,7 +38,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Wiedergeburt nach Karriereende (Potenzial ±15, Zug 10 % zum Schnitt, Start 55 bis 72 %, frei im Pool)", art: "schalter", quelle: "Konzept Alter Abschnitt 8 (entschieden), im Spiel noch nicht gebaut (`wiedergeburt`)" },
   { baustein: "Ablöse-Richtpreis", art: "echt", quelle: "lib/market/abloese-modell.ts (abloeseKern) + lib/market/verkaufsfaktor-kern.ts (Preis `abloese`; `konzept` = Fable-Reservationspreis)" },
   { baustein: "Handgeld", art: "echt", quelle: "lib/contracts/handgeld.ts (`heute`); Staffel nach Chris 20.12. ist Schalter `staffel`, noch kein Code" },
-  { baustein: "Apron (Standard seit 20.12.: Stempel apronRegel neu, Linien 1,05/1,20 × Median in allen zehn Ligen, Sätze 0,8/1,6, Konjunkturhebel; Rückweg `--apron oly --apron-linien 1.2,1.4 --apron-faktor eins`)", art: "echt", quelle: "lib/season/apron-service.ts (computeApronSettlement); Ausland: lib/schatten/schatten-kern.ts" },
+  { baustein: "Apron (Standard seit 20.12.: Stempel apronRegel neu und apronScharf neu, Linien 1,00/1,15 × Median in allen zehn Ligen, Sätze 0,8/1,6, Konjunkturhebel; Rückweg `--apron oly --apron-linien 1.2,1.4 --apron-faktor eins`, ohne apronScharf `--apron-linien 1.05,1.2`)", art: "echt", quelle: "lib/season/apron-service.ts (computeApronSettlement); Ausland: lib/schatten/schatten-kern.ts" },
   { baustein: "Abgabe an den freien Pool (Rückfederung, Notverkauf, Ersetzen): Abfindung statt 36 % MW; Vertragsende ablösefrei; Käufer übernimmt ab dem Wechsel", art: "echt", quelle: "Stempel `geldKreislauf` (W1, lib/resolve/geld-kreislauf.ts): Rechenwege lib/schatten/schatten-kern.ts (`poolAbgabe`, Faktor `ABFINDUNG_FAKTOR`), lib/contracts/vertragsende-abloese.ts, lib/market/transfermarkt-sell-proceeds.ts; `--pool-erloes 0.36` und `--vertragsende-erloes vk` zeigen den Rückweg `OLY_GELD_KREISLAUF=alt`" },
   { baustein: "Auslandsklubs ohne Top-6-Kappe, Geld als Bremse (Zielkader 13 bis 14, gute Freie sofort neu verpflichten)", art: "echt", quelle: "Stempel `schattenBremse` (lib/resolve/schatten-bremse.ts, Kern lib/schatten/schatten-kern.ts); hier nur der Wegfall der Rückfederung (`--schatten-bremse alt` = Kappe), die Käufe laufen im eigenen `fenster`" },
   { baustein: "Ruf und Liga unserer 40 Teams", art: "echt", quelle: "lib/season/liga-format.ts (LIGA_40_TABELLE)" },
@@ -222,7 +222,7 @@ export const STANDARD: Parameter = {
   preis: "abloese",
   handgeld: "staffel",
   apron: "alle",
-  apronLinien: [APRON_LINE_1_MEDIAN_FACTOR_NEU, APRON_LINE_2_MEDIAN_FACTOR_NEU],
+  apronLinien: [APRON_LINE_1_MEDIAN_FACTOR_SCHARF, APRON_LINE_2_MEDIAN_FACTOR_SCHARF],
   apronSaetze: null,
   apronFaktor: "welt",
   apronProtokoll: false,

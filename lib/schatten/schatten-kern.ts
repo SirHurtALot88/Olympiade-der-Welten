@@ -66,7 +66,7 @@ import {
   ZINS,
 } from "./schatten-parameter";
 import { bucheKonto, kontoSaison } from "./kontobuch";
-import { APRON_LINE_1_MEDIAN_FACTOR_NEU, APRON_LINE_2_MEDIAN_FACTOR_NEU, computeApronSettlement } from "@/lib/season/apron-service";
+import { APRON_LINE_1_MEDIAN_FACTOR_NEU, APRON_LINE_1_MEDIAN_FACTOR_SCHARF, APRON_LINE_2_MEDIAN_FACTOR_NEU, APRON_LINE_2_MEDIAN_FACTOR_SCHARF, computeApronSettlement } from "@/lib/season/apron-service";
 import type { AuslandBuchungModus, GeldKreislaufModus, SchattenBremseModus } from "./schatten-parameter";
 import type { KontinentId, SchattenKontinentJahr, SchattenTeam, SchattenTeamStamm, SchattenVertrag, SchattenWeltDaten } from "./schatten-typen";
 
@@ -484,6 +484,8 @@ export function schattenJahresabschluss(input: {
   bremse?: SchattenBremseModus;
   /** Stempel `apronRegel`: "neu" = auch die Auslandsligen haben ihren Apron (Linien 1,05/1,20 x Median, je Liga eigener Topf). Ohne Angabe wie bisher keiner. */
   apron?: "alt" | "neu";
+  /** Stempel `apronScharf` (nur mit `apron` = "neu"): Linien Median x 1,00/1,15 statt 1,05/1,20. */
+  apronScharf?: "alt" | "neu";
   /** Stempel `auslandNiveau`: weiches Zielband je Klub beim Nachfuellen, Aufruesten und bei guten Freien. Ohne Angabe die alte Rechnung. */
   niveau?: NiveauEingabe;
   /** Stempel `auslandBuchung`: "neu" = Sponsor-Topf als Einnahmen und Ersetzte werden verkauft statt in den Pool geworfen. Ohne Angabe die alte Rechnung. */
@@ -532,7 +534,7 @@ export function schattenJahresabschluss(input: {
       const mitte = Math.floor(gehaelter.length / 2);
       const median = gehaelter.length % 2 ? gehaelter[mitte]! : (gehaelter[mitte - 1]! + gehaelter[mitte]!) / 2;
       const erg = computeApronSettlement({
-        lines: { line1: median * APRON_LINE_1_MEDIAN_FACTOR_NEU, line2: median * APRON_LINE_2_MEDIAN_FACTOR_NEU },
+        lines: input.apronScharf === "neu" ? { line1: median * APRON_LINE_1_MEDIAN_FACTOR_SCHARF, line2: median * APRON_LINE_2_MEDIAN_FACTOR_SCHARF } : { line1: median * APRON_LINE_1_MEDIAN_FACTOR_NEU, line2: median * APRON_LINE_2_MEDIAN_FACTOR_NEU },
         salaryFactor: input.faktor,
         teams: gruppe.map((t) => {
           const stammT = stammVon.get(t.id);

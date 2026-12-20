@@ -23,6 +23,7 @@ import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { apronRegelFuer } from "@/lib/resolve/apron-regel";
+import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
@@ -240,6 +241,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
     geldKreislauf: geldKreislaufFuer(gameState),
     bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState),
     apron: apronRegelFuer(gameState),
+    apronScharf: apronScharfFuer(gameState),
     buchung: auslandBuchungFuer(gameState),
   });
   // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
