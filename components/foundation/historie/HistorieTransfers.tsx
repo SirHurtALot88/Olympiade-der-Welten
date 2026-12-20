@@ -121,6 +121,8 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
       eigeneEin: eigen("ein"),
       picks: kennzahlen.get(1)?.kaderaufbauPicks ?? 0,
       pickSumme: kennzahlen.get(1)?.kaderaufbauSumme ?? 0,
+      // Eigene Kaderaufbau-Ausgaben aus der vollstaendigen Historie (die geladene Seite hat nur die ersten 100 Zeilen, nach Team gruppiert).
+      eigeneAusKaderaufbau: eigenesTeam ? kennzahlen.get(1)?.kaderaufbauJeTeam.get(eigenesTeam) ?? 0 : 0,
       // Dieselbe Trennung wie `sichtZeilen`: Kaderaufbau-Ansicht nur Kaderaufbau, sonst ohne Kaderaufbau.
       zeilen: fenster.flatMap((k) => k!.zeilen).filter((z) => (kaderaufbauAnsicht ? z.buchungsArt === "kaderaufbau" : z.buchungsArt !== "kaderaufbau")),
     };
@@ -251,7 +253,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
     ? [
         { label: "Picks", wert: kaderaufbauPicks },
         { label: "Summe", wert: fmtC(kennzahlenSicht ? kennzahlenSicht.pickSumme : kaderaufbauAlle.filter((z) => z.type === "buy").reduce((s, z) => s + z.fee, 0), 0), klein: "C" },
-        { label: "Dein Team · Ausgaben", wert: fmtC(eigeneAus), klein: "C", ton: "minus" as const },
+        { label: "Dein Team · Ausgaben", wert: fmtC(voll ? voll.eigeneAusKaderaufbau : eigeneAus), klein: "C", ton: "minus" as const },
         { label: "Transferbilanz", wert: "—" },
       ]
     : [

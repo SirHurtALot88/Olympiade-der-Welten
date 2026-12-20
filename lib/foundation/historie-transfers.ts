@@ -150,6 +150,8 @@ export type FensterKennzahlen = {
   /** Kaderaufbau (nur Fenster 1): Kaeufe und ihre Ablösesumme. */
   kaderaufbauPicks: number;
   kaderaufbauSumme: number;
+  /** Kaderaufbau (nur Fenster 1): Ausgaben je Team (Ablösen seiner Kaeufe). */
+  kaderaufbauJeTeam: Map<string, number>;
   /** Ohne Kaderaufbau: Transfers und Abgaenge, Umsatz = Ablösen der Kaeufe. */
   transferDeals: number;
   umsatz: number;
@@ -187,7 +189,7 @@ export function fensterKennzahlenAusHistorie(
     if (nummer == null) continue;
     const k =
       karte.get(nummer) ??
-      karte.set(nummer, { deals: 0, kaderaufbauPicks: 0, kaderaufbauSumme: 0, transferDeals: 0, umsatz: 0, jeTeam: new Map(), zeilen: [] }).get(nummer)!;
+      karte.set(nummer, { deals: 0, kaderaufbauPicks: 0, kaderaufbauSumme: 0, kaderaufbauJeTeam: new Map(), transferDeals: 0, umsatz: 0, jeTeam: new Map(), zeilen: [] }).get(nummer)!;
     k.deals += 1;
     const typ = eintrag.transferType as string;
     const art = typ === "contract_exit" ? "vertragsende" : istKaderaufbauSaison(fensterId) ? "kaderaufbau" : "transfer";
@@ -204,6 +206,7 @@ export function fensterKennzahlenAusHistorie(
       if (typ === "buy") {
         k.kaderaufbauPicks += 1;
         k.kaderaufbauSumme += eintrag.fee ?? 0;
+        if (eintrag.toTeamId) k.kaderaufbauJeTeam.set(eintrag.toTeamId, (k.kaderaufbauJeTeam.get(eintrag.toTeamId) ?? 0) + (eintrag.fee ?? 0));
       }
       continue;
     }

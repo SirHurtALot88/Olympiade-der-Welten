@@ -489,7 +489,8 @@ export default function FormBoardPanel({
                   },
                   {
                     key: "final",
-                    label: "Final",
+                    // Summe des ganzen Spieltags (beide Disziplinen), nicht der Wert dieser Disziplin (Sichtung 20.12.).
+                    label: "Spieltag gesamt",
                     value: formatNullableScore(draftIntensityPreview.finalScore),
                     tone: "positive",
                   },
