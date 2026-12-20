@@ -16,15 +16,15 @@ import type { StoryRegel } from "./draft-story";
 /** Zusätze und Faktoren je Team für `TEAM_STORY` (Eigenschaften, Unterklassen, Rassen, Klassen, Gesinnung, Ausschluss). */
 export const TEAM_STORY_TABELLE: Record<string, StoryRegel> = {
   "D-P": {
-    grund: "Tabelle 20.12.: Rasse und Unterklasse tragen (Dämonin/Succubus), die Charakterschwäche (zaghaft) drückt nur leicht; Pflanze, Elfe, Tier, Dschungel/Druide ungern.",
+    grund: "Tabelle 20.12.: Rasse und Unterklasse tragen (Dämonin/Succubus), die Charakterschwäche (zaghaft) drückt nur leicht; Elfe, Tier, Dschungel/Druide ungern, Pflanze nur leicht.",
     gernRassen: ["Demon"],
     meidenRassen: ["Plant", "Elf", "Animal"],
     // Gern-Gewichte höher (Standard der Peaches 0,35 bis 0,4), damit ein Succubus-Treffer 1 bis 1,5 Story-Punkte wert ist und Spieler ohne jeden Gern-Treffer nicht mehr vorn liegen
     gewichte: { gernRasse: 0.6, gernUnter: 0.6, gernUnterMax: 1.2, gernEigen: 0.5, gernEigenMax: 1.0 },
     meidenUnter: ["Jungle", "Druid"],
     faktor: {
-      // Rasse: Dämon +5, Elf −2, Tier −3, Pflanze −8
-      demon: 1, elf: 0.5, animal: 0.75, plant: 2,
+      // Rasse: Dämon +5, Elf −2, Tier −3, Pflanze nur −2 (Chris 20.12.: Ramona mag Pflanzen)
+      demon: 1, elf: 0.5, animal: 0.75, plant: 0.5,
       // Unterklasse: Succubus +5, Whore/Vampire/Fallen Angel +4, Assassin/Warlock/Trickster/Ninja +3, Drainer +2; Jungle/Druid −4, Knight/Guardian/God −5
       succubus: 1, whore: 0.8, vampire: 0.8, "fallen angel": 0.8, assassin: 0.6, warlock: 0.6, trickster: 0.6, ninja: 0.6, drainer: 0.4,
       jungle: 1, druid: 1, knight: 1.25, guardian: 1.25, god: 1.25,

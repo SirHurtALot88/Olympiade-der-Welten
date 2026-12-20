@@ -28,5 +28,5 @@ Werkzeug `scripts/markt-preis-schere.ts` (`OLY_MARKT_PREIS_GLEICH=alt|neu npx ts
 Die Spanne „vorher 1,4 × MW, +600 C“ im Prüflauf passt: die KI verkauft genau die Spieler mit dem höchsten Faktor. Der Durchschnitt aller Spieler liegt nach der Regel bei 0,93 (Abschläge bleiben), die KI-Wahl bei 1,00.
 
 ## Offen
-- Auslands-Angebote und Vertragsende zahlen weiter VK (bis 1,65 × MW bzw. Aufschlag). Das ist kein Kauf-und-Weiterverkauf (die Spieler verlassen die Liga bzw. gehen in den Pool), aber auch eine Quelle ins Spiel. Entscheidung für Chris.
+- Auslands-Angebote sind seit 20.12. dynamisch (`docs/regeln/schatten-welt.md`, Stempel `auslandsPreis`). Vertragsende zahlt weiter VK. Das ist kein Kauf-und-Weiterverkauf (die Spieler verlassen die Liga bzw. gehen in den Pool), aber auch eine Quelle ins Spiel. Entscheidung für Chris.
 - Keine Messung am laufenden Spiel (Saisonlauf nur nach Chris' Ja).
