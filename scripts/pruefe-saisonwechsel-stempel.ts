@@ -131,6 +131,7 @@ import { gehaltskurveFuer } from "@/lib/resolve/gehaltskurve";
 import { forderungAufschlagFuer } from "@/lib/resolve/forderung-aufschlag";
 import { verlaengerungLeistungFuer } from "@/lib/resolve/verlaengerung-leistung";
 import { transferWechselFuer } from "@/lib/resolve/transfer-wechsel";
+import { transferImmerFuer } from "@/lib/resolve/transfer-immer";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 
 const t0 = Date.now();
@@ -273,6 +274,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("forderungAufschlag", "forderungAufschlag", forderungAufschlagFuer(gs, md)),
     z("verlaengerungLeistung", "verlaengerungLeistung", verlaengerungLeistungFuer(gs, md)),
     z("transferWechsel", "transferWechsel", transferWechselFuer(gs, md)),
+    z("transferImmer", "transferImmer", transferImmerFuer(gs, md)),
     z("startVertrauen", "startVertrauen", startVertrauenFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),

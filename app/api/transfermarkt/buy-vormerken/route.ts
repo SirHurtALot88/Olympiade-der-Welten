@@ -4,6 +4,9 @@ import { NextResponse } from "next/server";
 
 import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { kaufVormerkungenFuer, mittelFensterLiegtVoraus, merkeKaufVor, naechstesKaufFenster, nimmKaufVormerkungZurueck } from "@/lib/market/kauf-vormerkung";
+import { previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
+import { transferImmerAktiv } from "@/lib/market/vormerk-regel";
+import { kaufReserviert } from "@/lib/market/kauf-vormerkung";
 import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -54,6 +57,10 @@ export async function POST(request: Request) {
       mittelFensterLiegtVoraus: mittelFensterLiegtVoraus(stand),
       /** Welches Fenster eine Vormerkung jetzt ausfuehren wuerde: "mitte", "wechsel" oder null (keines mehr / gerade offen). */
       naechstesFenster: naechstesKaufFenster(stand),
+      /** Stempel `transferImmer`: Preise vorgemerkter Kaeufe sind im Budget reserviert (gebucht wird erst bei der Ausfuehrung). */
+      immerAktiv: transferImmerAktiv(stand),
+      reserviert: kaufReserviert(stand, teamId),
+      kasse: stand.teams.find((team) => team.teamId === teamId)?.cash ?? null,
     });
 
     if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
@@ -81,7 +88,19 @@ export async function POST(request: Request) {
 
     let naechsterStand = gameState;
     if (aktion === "vormerken") {
-      const ergebnis = merkeKaufVor(gameState, { teamId, playerId });
+      // Preisschaetzung von heute fuer die Reservierung (nur mit Stempel `transferImmer`); die Vorschau rechnet auch bei geschlossenem Fenster.
+      let preisSchaetzung: number | null = null;
+      let kasse: number | null = null;
+      if (transferImmerAktiv(gameState)) {
+        try {
+          const vorschau = previewLocalTransfermarktBuy({ saveId, seasonId: gameState.season.id, teamId, playerId });
+          preisSchaetzung = vorschau.purchasePrice ?? null;
+          kasse = vorschau.cashBefore ?? null;
+        } catch {
+          // Ohne Schaetzung wird nichts reserviert; die Vormerkung selbst geht trotzdem.
+        }
+      }
+      const ergebnis = merkeKaufVor(gameState, { teamId, playerId, preisSchaetzung, kasse });
       if (!ergebnis.ok) return NextResponse.json({ success: false, error: ergebnis.grund, ...antwortLesen(gameState) }, { status: 409 });
       naechsterStand = ergebnis.gameState;
     } else {

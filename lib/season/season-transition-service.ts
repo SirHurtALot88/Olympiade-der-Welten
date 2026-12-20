@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
+import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
+import { fuehreVerlaengerungVormerkungenAus } from "@/lib/contracts/verlaengerung-vormerkung";
+import { transferImmerAktiv } from "@/lib/market/vormerk-regel";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import type { GamePhase, GameState, SeasonTransitionState } from "@/lib/data/olyDataTypes";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
@@ -723,7 +726,26 @@ export async function advanceSeasonTransitionStep(
    * zweiten Saisonhaelfte laufen hier, zum Preis von jetzt (Ablösefreie liegen schon auf dem Markt). Ohne Vormerkung oder ohne Regel ein
    * No-Op; ein Fehler kippt den bereits geschriebenen Schritt nicht.
    */
-  let gameStateNachFensterOeffnung = gameStateVorVerkaeufen;
+  /**
+   * TRANSFERS IMMER (19.12., Stempel `transferImmer`, lib/market/vormerk-regel.ts): Verkaufs-Vormerkungen aus der zweiten Saisonhaelfte gehen, sobald die
+   * Station ein Verkaufsfenster ist (jede Station der Saisonende-Kette); Verlaengerungs-Vormerkungen laufen, sobald die Vertraege offen sind (Hop
+   * `player_development` -> `season_end_management`, nach der Alterung). Erst die Verkaeufe, dann die Verlaengerungen. Ohne Vormerkung ein No-Op
+   * (nur der Spielstand im Speicher wird gefragt); ein Fehler kippt den bereits geschriebenen Schritt nicht.
+   */
+  let gameStateNachVormerkung = gameStateVorVerkaeufen;
+  const hatVormerkung =
+    (gameStateVorVerkaeufen.seasonState.verkaufVormerkungen?.length ?? 0) > 0 ||
+    (gameStateVorVerkaeufen.seasonState.verlaengerungVormerkungen?.length ?? 0) > 0;
+  if (hatVormerkung && transferImmerAktiv(gameStateVorVerkaeufen)) {
+    try {
+      fuehreVerkaufsVormerkungenAus({ saveId: save.saveId, persistence });
+      if (computed.appliedStep === "player_development") fuehreVerlaengerungVormerkungenAus({ saveId: save.saveId, persistence });
+      gameStateNachVormerkung = persistence.getSaveById(save.saveId)?.gameState ?? gameStateVorVerkaeufen;
+    } catch {
+      // Wie unten: der Schritt steht bereits.
+    }
+  }
+  let gameStateNachFensterOeffnung = gameStateNachVormerkung;
   if (computed.appliedStep === "season_end_management" && istWechselFensterOffen(gameStateVorVerkaeufen)) {
     try {
       const ausfuehrungen = fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });

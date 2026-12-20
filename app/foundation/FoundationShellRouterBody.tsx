@@ -410,6 +410,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   confirmFacilityMaintenance,
   confirmFacilityUpgrade,
   confirmTransfermarktSell,
+  vormerkenTransfer,
   contractRenewalBusy,
   contractRenewalError,
   contractRenewalNegotiation,
@@ -3025,6 +3026,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               },
               closeMarketSellModal,
               confirmTransfermarktSell,
+              vormerkenTransfer,
               retryMarketSellPreview,
             }}
           />
