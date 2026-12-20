@@ -38,6 +38,7 @@
   const ZF_ISO_ENGE=Object.freeze({x0:34,x1:44,h:2});
   let zfIsoWeltSpeicher=null;                 // {schluessel, welt}
   let zfIsoF=null;                            // Bildzustand des laufenden draw()
+  const zfBlickBew=new WeakMap();             // Feld-Etappe: Laeufer -> letzter Bezugspunkt des Fusses und Bewegungsrichtung im Bild (zfIsoBlick), nur Anzeige
   const zfBlickGezeigt=new WeakMap();         // Laeufer -> die zuletzt GEZEIGTE Blickrichtung (blickAus-Schluessel, 65-02); nur fuer den Sicht-Waechter
   let zfIsoSicht=[];                          // [{id,x,y}] Laeufer im Bild (fuer Klicks)
   let zfIsoMarken=[];                         // Kuerzel am Boden, nach der Szene gezeichnet
@@ -181,7 +182,8 @@
       const sp=w.EXT+Math.max(0,Math.min(1,u.pos))*w.L, m=rand(sp);
       // BAHN-KONTAKT (H4b): Rausschub und Lava-Sturz stehen dort, wo die Rechnung sie hat (u.pos bleibt am Ausgangspunkt, quer ueber den Wegrand hinaus).
       const ko=zfKontaktVersatz(u,m);
-      if(ko){ const a=w.wp(u.pos,Math.max(-m,Math.min(m,quer))+ko.quer); return {gx:a.gx,gy:a.gy,h:a.h-ko.runter}; }
+      // KONTAKT-NAEHE (Stempel zeitfahrenKontaktNaehe, 20.12.): Rausschub und Sturz beginnen von der Spur aus, in der der Laeufer stand (Feld-Spur und Ausscheren), nicht von der Mittellinie (Sprung um bis zu 1,3 m beim Treffer)
+      if(ko){ const a=w.wp(u.pos,Math.max(-m,Math.min(m,zfKnAn()?qAb(sp)+zfRfR7Quer(u):quer))+ko.quer); return {gx:a.gx,gy:a.gy,h:a.h-ko.runter}; }
       const a=w.wp(u.pos,Math.max(-m,Math.min(m,qAb(sp)+zfRfR7Quer(u))));   // R7 (61-12): beim Abloesen schert der Vorderste seitlich aus (sonst +0)
       return {gx:a.gx,gy:a.gy,h:a.h};
     }
@@ -308,6 +310,14 @@
     const pa=zfIsoBild(a.gx,a.gy,a.h), pb=zfIsoBild(b.gx,b.gy,b.h);
     let dx=pb[0]-pa[0], dy=pb[1]-pa[1]; const l=Math.hypot(dx,dy);
     if(l>1e-6){ dx/=l; dy/=l; } else { dx=0; dy=0; }
+    // FELD-ETAPPE (reine Anzeige, 20.12., Sicht-Waechter Blick): die Figur schaut dorthin, wohin sie sich WIRKLICH bewegt (Start-Raster gleitet in die Spur, Ausscheren beim Abloesen, Spurwechsel), nicht nur der Mittellinie entlang.
+    // Dazu merkt sich eine WeakMap je Laeufer den letzten Bezugspunkt des Fusses (ohne Kamera); ab 0,5 Einheiten Weg gilt die Richtung vom Bezugspunkt zum Fuss, bis zum ersten solchen Schritt die Wegrichtung. Nichts am Laeufer.
+    if(zfRfGridAn()&&platz<0&&u.fertig==null&&(u.startT||0)<=rennT&&w.gemalt){
+      const f=zfIsoFuss(u,-1), z=zfIsoZiel(f.gx,f.gy,f.h); let st=zfBlickBew.get(u);
+      if(!st){ st={x:z[0],y:z[1],dx:0,dy:0,da:false}; zfBlickBew.set(u,st); }
+      else { const ax=z[0]-st.x, ay=z[1]-st.y, al=Math.hypot(ax,ay); if(al>6){ st.x=z[0]; st.y=z[1]; st.da=false; } else if(al>=0.5){ st.dx=ax/al; st.dy=ay/al; st.da=true; st.x=z[0]; st.y=z[1]; } }   // ueber 6 Einheiten: Sprung (neue Etappe, Neustart), kein Schritt
+      if(st.da){ dx=st.dx; dy=st.dy; }
+    }
     const r=blickAusWinkel8(u,dx,dy);
     // r4: die vier Grundrichtungen mit der gewohnten Hysterese (14 Grad) fuer Figuren OHNE Diagonal-Streifen; so weicht ihr Bild nie mehr als eine
     // Viertelrunde plus Hysterese von der Laufrichtung ab (ein Rueckfall aus den acht Sektoren waere bis 67 Grad daneben).
