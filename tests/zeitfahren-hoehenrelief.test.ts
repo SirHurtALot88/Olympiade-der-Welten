@@ -66,4 +66,18 @@ describe("Zeitfahren Hoehenrelief (61-10)", () => {
     expect(welt).toContain("H-52-ZFR_PROFIL_EXTRA-8");
     expect(welt).toContain("H-52-ZFR_PROFIL_EXTRA-(zeilen.length-q)*19");
   });
+  it("Geisterbild (20.12.): ganz verdeckte Laeufer scheinen am Szenenende durchs Gelaende, Requisiten nie", () => {
+    // Merken im Sprite-Block (65-02, nur Iso, nicht fuer Ausgeschiedene), Zeichnen nach der Szene (zfIsoSzeneRest), Abschalter in der Sonde
+    const bahn = lies("arena-engine/65-02-bahn-zeichnen-streckenband.js");
+    expect(bahn).toMatch(/if\(zfIsoAn&&!raus&&u\.fertig==null\)zfRGeistMerken\(parcSpriteArg,x,y\);/);
+    expect(welt).toMatch(/zfIsoSzeneBis\(1e9\); zfRGeisterZeichnen\(\);/);
+    expect(relief).toMatch(/const ZFR_GEIST_AB=0\.35, ZFR_GEIST_VOLL=0\.8, ZFR_GEIST_ALPHA=0\.75;/);
+    expect(relief).toContain("function zfRGeistMerken(arg,x,y)");
+    expect(relief).toContain("const n=zfRAusstehend;");
+    expect(relief).toContain("function zfRProbe(alt,hart)");
+    // die harte Deckung bleibt wie sie war (Requisiten und Teilverdeckung): kein Deckkraft-Zweig in zfRVerdeckung
+    const verdeckung = relief.slice(relief.indexOf("function zfRVerdeckung("), relief.indexOf("// Laeufer: zfIsoSchluessel"));
+    expect(verdeckung).not.toMatch(/globalAlpha/);
+    expect(engine).toContain("function zfRGeisterZeichnen()");
+  });
 });
