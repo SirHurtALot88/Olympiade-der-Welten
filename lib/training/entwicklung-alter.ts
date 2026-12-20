@@ -69,6 +69,30 @@ export function potenzialFaktor(potenzial: number | null | undefined, stufe: Alt
   return z.faktorVon + (z.faktorBis - z.faktorVon) * t;
 }
 
+/**
+ * ENTFALTUNG UND EINSATZ (20.12., Stempel `entfaltungEinsatz`, `lib/resolve/entfaltung-einsatz.ts`): 60 % der Entfaltung sind fest, 40 % haengen an der Einsatzquote
+ * der Saison (Spieltage mit Einsatz / trainierte Spieltage). Der Faktor ist auf das Liga-Mittel der Quote geeicht: wer so oft spielt wie der Schnitt, waechst wie bisher,
+ * wer nie spielt mit 60/83 etwa 0,72, wer fast immer spielt mit etwa 1,2. Kein harter Deckel; ohne Daten (Saisonbeginn, ohne Team) ist die Quote das Liga-Mittel, der Faktor 1.
+ * Mittel am Abbild 20.12. (32 Teams, Spieltag 9): 0,572; Rang 1 im Kader 0,78, Rang 6 0,59, Rang 12 0,46 (`scripts/entwicklung/misst-einsatzquote.ts`).
+ */
+export const EINSATZ_ANTEIL = 0.4;
+export const EINSATZ_QUOTE_MITTEL = 0.57;
+/** Gewicht des Vorwissens (Liga-Mittel) in Spieltagen: nach den ersten Spieltagen zaehlt noch kaum der Zufall. */
+export const EINSATZ_VORWISSEN_TAGE = 4;
+
+/** Einsatzquote der Saison bis jetzt, mit dem Liga-Mittel als Vorwissen (4 Spieltage Gewicht); immer in [0, 1]. */
+export function einsatzQuote(einsaetze: number, tage: number): number {
+  const t = Math.max(0, tage);
+  const e = Math.min(Math.max(0, einsaetze), t);
+  return (e + EINSATZ_VORWISSEN_TAGE * EINSATZ_QUOTE_MITTEL) / (t + EINSATZ_VORWISSEN_TAGE);
+}
+
+/** Faktor auf die Entfaltung nach Einsatzquote: (0,6 + 0,4 x Quote) / (0,6 + 0,4 x Liga-Mittel); beim Liga-Mittel genau 1. Quote 0 = etwa 0,72, Quote 1 = etwa 1,2. */
+export function einsatzFaktor(quote: number): number {
+  const q = Math.max(0, Math.min(1, quote));
+  return (1 - EINSATZ_ANTEIL + EINSATZ_ANTEIL * q) / (1 - EINSATZ_ANTEIL + EINSATZ_ANTEIL * EINSATZ_QUOTE_MITTEL);
+}
+
 /** Verschiebung des Wachstumsfensters je Verlaufstyp in Jahren (Fruehbluehter schliesst frueher, Spaetzuender spaeter). */
 const FENSTER_VERSCHIEBUNG: Readonly<Record<PlayerLifecycleRecord["verlauf"], number>> = {
   regel: 0,
