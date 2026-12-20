@@ -7,6 +7,7 @@ import {
   type SeasonEndProgressionTeamApply,
 } from "@/lib/progression/season-end-xp-apply-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
+import { aktualisiereLohnKlassen } from "@/lib/contracts/lohn-klassen-spielstand";
 import { entwickleNichtGefuehrteSpieler, schattenSaisonende, schattenSaisonwechselAktiv } from "@/lib/schatten/schatten-spielstand";
 
 export type SeasonEndProgressionBatchResult = {
@@ -230,6 +231,8 @@ export function runSeasonEndProgressionBatch(input: {
       progressedPlayerIds: progressedIds,
       disciplineBaselinesBefore: baselinesBefore,
     });
+    // LOHNKLASSEN (Schritt 4, Stempel `lohnKlassen`): die vier Niveaus ziehen nach, BEVOR die Auslandswelt ihre neuen Vertraege schliesst (ohne Stempel dieselbe Referenz).
+    batchedGameState = aktualisiereLohnKlassen(batchedGameState);
     // Welt anlegen, Jahresabschluss oder (Rueckweg) aufloesen: mit den frischen Marktwerten.
     batchedGameState = schattenSaisonende(batchedGameState);
     console.error(

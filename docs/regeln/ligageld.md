@@ -13,7 +13,7 @@
 
 ## Noch offen (nächste Schritte)
 
-Schritt 2 Geldkraft 1,7/1,35/1/0,9/0,75; 3 Namen und Anzeige; 4 Lohnklassen; 7 Startbudget je Liga (L1 ≈ 320, L2 ≈ 170); Verkaufsdruck 12 C und KI-Sparziel mit-eichen (Schritt 6). Anzeige des Sponsor-Faktors zeigt den auf ein Drittel skalierten Wert.
+Schritt 2 Geldkraft 1,7/1,35/1/0,9/0,75; 3 Namen und Anzeige; 4 Lohnklassen (gebaut, `docs/regeln/lohn-klassen.md`); 7 Startbudget je Liga (L1 ≈ 320, L2 ≈ 170); Verkaufsdruck 12 C und KI-Sparziel mit-eichen (Schritt 6). Anzeige des Sponsor-Faktors zeigt den auf ein Drittel skalierten Wert.
 
 ## Prüfen
 

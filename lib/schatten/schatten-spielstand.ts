@@ -28,6 +28,7 @@ import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { plaetzeAusTabelle } from "./schatten-wertung";
+import { mitLohnKlassen } from "./schatten-lohn";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
 import { schattenHandelsrunde } from "./auslands-kern";
@@ -227,6 +228,11 @@ const MIN_BEZUG = 50;
 
 /** Saisonende, NACH der Marktwert-Neuberechnung: Welt anlegen, Jahresabschluss oder (Rueckweg) aufloesen. Rein. */
 export function schattenSaisonende(gameState: GameState): GameState {
+  // LOHNKLASSEN (Stempel `lohnKlassen`): die neuen Vertraege der Auslandsklubs tragen das Niveau der Saison (ohne Stempel unveraendert).
+  return mitLohnKlassen(gameState, () => schattenSaisonendeRoh(gameState));
+}
+
+function schattenSaisonendeRoh(gameState: GameState): GameState {
   if (!schattenSaisonwechselAktiv(gameState)) {
     return gameState.schattenWelt ? { ...gameState, schattenWelt: undefined } : gameState;
   }
@@ -313,6 +319,10 @@ export function freieNach(gameState: Pick<GameState, "players" | "rosters">, wel
  * Rein und idempotent: ohne Stempel, mit Welt, mitten in der Saison oder bei laufendem Draft gibt es denselben Spielstand zurueck.
  */
 export function legeSchattenWeltBeiStart(gameState: GameState): GameState {
+  return mitLohnKlassen(gameState, () => legeSchattenWeltBeiStartRoh(gameState));
+}
+
+function legeSchattenWeltBeiStartRoh(gameState: GameState): GameState {
   if (gameState.schattenWelt || !gameState.seasonState || !gameState.season) return gameState;
   if (gameState.scenarioMeta?.gameMode !== "battle" || schattenWeltFuer(gameState) !== "neu") return gameState;
   if (parseSeasonNumber(gameState.season.id) !== 1) return gameState;

@@ -134,6 +134,22 @@ export function forderungMarktFuer(e: ForderungMarktEingabe): ForderungMarktErge
   return { forderung: e.grundgehalt * (1 + wesen) * (1 + reiz) * (1 + schwung) * standFaktor, wesen, reiz, schwung, standFaktor };
 }
 
+export type MarktgehaltSpanne = { unten: number; mitte: number; oben: number };
+
+/**
+ * MARKTGEHALT ALS SPANNE (Schritt 4 des Gehaltskonzepts, 20.12.): was ein neuer Vertrag dieses Spielers kosten kann. `mitte` ist das Marktgehalt (Grundgehalt aus Kurve und Lohnklassen), `unten` der
+ * Treue (Wesen-Abschlag, `wesenMin`), `oben` der Gierige (`wesenMax`) bei einem Klub mit dem geringsten Prestige der Welt, dazu dessen Reiz-Aufschlag (ein Star bei einem kleinen Klub verlangt mehr; nie ein
+ * Abschlag nach oben). Keine neue Zahl: alles aus den Regeln 1. Der laufende Vertrag bleibt fest; die Erwartung (Vertrag gegen Spanne) ist Schritt 5.
+ */
+export function marktgehaltSpanneFuer(e: { grundgehalt: number; anspruch01: number; kleinstesPrestige01: number }): MarktgehaltSpanne {
+  const reizOben = Math.max(0, klubReizFuer(e.anspruch01, e.kleinstesPrestige01, 1));
+  return {
+    unten: e.grundgehalt * (1 + GEHALTS_MARKT.wesenMin),
+    mitte: e.grundgehalt,
+    oben: e.grundgehalt * (1 + GEHALTS_MARKT.wesenMax) * (1 + reizOben),
+  };
+}
+
 /** Haltewert-Aufschlag auf die Zahlungsbereitschaft für den eigenen Spieler (0 bis `halteMax`, wächst mit dem Marktwert). */
 export function halteAufschlagFuer(marktwert: number): number {
   return GEHALTS_MARKT.halteMax * klemme((marktwert - GEHALTS_MARKT.halteAb) / (GEHALTS_MARKT.halteVoll - GEHALTS_MARKT.halteAb), 0, 1);
