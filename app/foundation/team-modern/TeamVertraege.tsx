@@ -29,6 +29,7 @@ import { Delta } from "@/components/foundation/broadcast/Delta";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
+import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag } from "@/lib/market/vormerk-anzeige";
 import { de } from "../transfermarkt-modern/tm-format";
 
 export type VertragsZeile = {
@@ -159,6 +160,8 @@ export default function TeamVertraege({
     return [...zaehler.entries()];
   }, [gameState.rosters, team.teamId]);
   const grob = useMemo(() => (eigenesTeam ? null : vertrauenGrob(berechneVorstandBudgetStand(gameState, team.teamId).vertrauen)), [eigenesTeam, gameState, team.teamId]);
+  // Marker „geht“ / „bleibt“ (Stempel `transferImmer`): nur das eigene Team, gleiche Rechenstelle wie Chronik, Finanzen und Kader.
+  const vormerkMarker = useMemo(() => (eigenesTeam ? vormerkMarkerNachEintrag(vormerkAnzeigeFuer(gameState, team.teamId)) : null), [eigenesTeam, gameState, team.teamId]);
   const maxGebunden = Math.max(1, ...stand.gebunden);
   const summeAnzeige = eigenesTeam ? de(summeGehalt) : formatSpanne(gehaltsSpanne10(summeGehalt));
 
@@ -212,7 +215,17 @@ export default function TeamVertraege({
                           <i>{z.portrait.initials}</i>
                         </span>
                         <span className="tsv-nm">
-                          <b>{z.name}</b>
+                          <b>
+                            {z.name}
+                            {(() => {
+                              const marke = vormerkMarker?.get(z.entryId);
+                              return marke ? (
+                                <span className={`tsm-tag ${marke.art === "geht" ? "a" : "g"}`} style={{ marginLeft: 8 }} title={marke.titel} data-testid="team-vertrag-vormerk-marke" data-art={marke.art}>
+                                  {marke.text}
+                                </span>
+                              ) : null;
+                            })()}
+                          </b>
                           <span className="tsm-sm">
                             <span className="tsm-kt" style={farbe ? ({ "--kf": farbe.farbe } as CSSProperties) : undefined}>
                               {ik ? (

@@ -17,6 +17,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildKontoauszuege, type KontoauszugArt } from "@/lib/finance/kontoauszug";
 import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transferbilanz-buchung";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
+import { vormerkAnzeigeFuer, type VormerkAnzeige } from "@/lib/market/vormerk-anzeige";
 import {
   transferFarbSkala,
   transferZeilen,
@@ -154,6 +155,11 @@ export type ChronikSaison = {
   abgaenge: number;
   /** Ablöse-Saldo (Erlöse minus Ablösen), für fremde Teams die einzige Ergebniszahl. */
   transferSaldo: number;
+  /**
+   * VORGEMERKT (19.12., Stempel `transferImmer`): nur die laufende Saison des EIGENEN Teams, nur wenn Käufe oder Verkäufe vorgemerkt sind.
+   * Eigene, abgesetzte Zeilen: sie stehen in keiner Summe und nicht in der Mini-GuV (gebucht ist noch nichts). Fremde Teams: nie (Nebel).
+   */
+  vorgemerkt: VormerkAnzeige | null;
 };
 
 export type Herkunft = "alle" | "oly" | "ohne";
@@ -329,10 +335,13 @@ export function baueTransferChronik(gameState: GameState, teamId: string, eigen:
     const verkauf = zeilen.filter((z) => z.art !== "zugang").reduce((a, z) => a + (z.netto ?? z.abloese), 0);
     const guv = baueGuv(summe, pools, poolErgebnis, poolKasse, eigen, { kauf, verkauf });
     const ende = kasseEnde.get(teamId)?.get(seasonId) ?? null;
+    const laufend = seasonId === aktuell && !gameState.season?.isCompleted;
+    const vormerk = eigen && laufend ? vormerkAnzeigeFuer(gameState, teamId) : null;
     return {
       seasonId,
       nr: saisonNr(seasonId),
-      laufend: seasonId === aktuell && !gameState.season?.isCompleted,
+      laufend,
+      vorgemerkt: vormerk && vormerk.kaeufe.length + vormerk.verkaeufe.length > 0 ? vormerk : null,
       spieltagText: seasonId === aktuell && gameState.season?.currentMatchday ? `ST ${gameState.season.currentMatchday}` : null,
       zeilen,
       skala,
@@ -369,6 +378,7 @@ export function baueTransferChronik(gameState: GameState, teamId: string, eigen:
     zugaenge: alleZeilen.filter((z) => z.art === "zugang").length,
     abgaenge: alleZeilen.filter((z) => z.art !== "zugang").length,
     transferSaldo: r2(verkauf - kauf),
+    vorgemerkt: null,
   };
   return [...jeSaison, summeEintrag];
 }

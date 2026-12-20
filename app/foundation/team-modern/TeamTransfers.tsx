@@ -34,6 +34,7 @@ import {
   type ChronikSaison,
   type Herkunft,
 } from "@/lib/foundation/transfer-chronik";
+import type { VormerkAnzeige } from "@/lib/market/vormerk-anzeige";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { Delta, formatDelta } from "@/components/foundation/broadcast/Delta";
@@ -222,6 +223,57 @@ function TransferTafel({
   );
 }
 
+/** Vorgemerkte Zu- und Abgänge der laufenden Saison (Stempel `transferImmer`): abgesetzt, in keiner Summe, gebucht ist noch nichts. */
+function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: (playerId: string) => void }) {
+  const zeilen = [
+    ...v.kaeufe.map((k) => ({
+      id: `k-${k.playerId}`,
+      playerId: k.playerId,
+      art: "zugang" as const,
+      name: k.name,
+      wann: k.fensterText,
+      text: k.vonKi ? "Kauf vorgemerkt (KI)" : "Kauf vorgemerkt",
+      betrag: k.reserviert > 0 ? `${de(k.reserviert)} C reserviert` : k.marktwertDamals != null ? `MW ${de(k.marktwertDamals)} C` : "—",
+      titel: `${k.name}: Kauf vorgemerkt, wird ${k.fensterText} ausgeführt, zum Preis von dann. Bis dahin ist der Betrag im Budget reserviert, gebucht ist noch nichts.`,
+    })),
+    ...v.verkaeufe.map((x) => ({
+      id: `v-${x.activePlayerId}`,
+      playerId: x.playerId,
+      art: "abgang" as const,
+      name: x.name,
+      wann: x.fensterText,
+      text: x.vermittler ? "Vermittler beauftragt" : "Verkauf vorgemerkt",
+      betrag: x.vermittler ? `${de(x.vermittler.preisMin)}–${de(x.vermittler.preisMax)} C` : x.erloesSchaetzung != null ? `≈ ${de(x.erloesSchaetzung)} C` : "—",
+      titel: x.vermittler
+        ? `${x.name}: der Vermittler sucht ${x.fensterText} ein Team. Kein garantierter Verkauf: findet sich keins, bleibt der Spieler.`
+        : `${x.name}: Verkauf vorgemerkt, wird ${x.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist eine Schätzung von heute.`,
+    })),
+  ];
+  return (
+    <section className="tch-teil vormerk" data-testid="team-transfers-vorgemerkt">
+      <header className="tch-kopf">
+        <h3>Vorgemerkt</h3>
+        <span className="tch-anz bc-t">{zeilen.length}</span>
+        <span className="tch-summe bc-t" title="Vorgemerkte Transfers stehen in keiner Summe und nicht in der Mini-GuV. Gebucht wird erst im Fenster.">
+          noch nicht gebucht
+        </span>
+      </header>
+      <ul className="tch-vm">
+        {zeilen.map((z) => (
+          <li key={z.id} className={`tch-vm-${z.art}`} title={z.titel} onClick={() => onOpenSpieler(z.playerId)} data-testid="team-transfer-vorgemerkt-zeile">
+            <span className="tch-vm-art">{z.art === "zugang" ? "kommt" : "geht"}</span>
+            <b className="tch-vm-nm">{z.name}</b>
+            <span className="tch-vm-wann">
+              {z.text}, {z.wann}
+            </span>
+            <span className="tch-vm-bt bc-t">{z.betrag}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function GuvZeile({ z, saison, vergleich }: { z: ChronikGuvZeile; saison: ChronikSaison; vergleich: string }) {
   const kosten = z.block === "aus";
   const f = saison.seasonId && z.pool.length >= 5 ? poolStufe(z.wert, z.pool, kosten ? -1 : 1) : null;
@@ -378,6 +430,7 @@ export default function TeamTransfers({
           ) : null}
           {teil("zugang", "Zugänge", zugaenge, `Ablöse gesamt ${de(ablSumme)} C`, "Kein Zugang in dieser Auswahl.")}
           {teil("abgang", "Abgänge", abgaenge, `Erlös gesamt ${de(erlSumme)} C`, "Kein Abgang in dieser Auswahl.")}
+          {!alle && S.vorgemerkt ? <VormerktTeil v={S.vorgemerkt} onOpenSpieler={onOpenSpieler} /> : null}
         </div>
 
         <aside className="tch-pan tch-guv" data-testid="team-chronik-guv">
