@@ -4314,6 +4314,16 @@ export type SeasonSnapshotRecord = {
   transferSnapshots?: SeasonSnapshotTransferRecord[];
   gmAssignments?: SeasonSnapshotGeneralManagerRecord[];
   /**
+   * VERDICHTETER RÜCKBLICK (19.12., lib/season/rueckblick-kompakt.ts): gesetzt, sobald die Einzelzeilen dieser vergangenen Saison
+   * durch Zusammenfassungen ersetzt sind. `playerDisciplinePerformances` ist dann leer, `disciplineResults` trägt nur noch
+   * Spieltag, Team, Disziplin und Formwirkung, `disciplineHighlights` ist leer. Fehlt das Feld, liegen die Einzelzeilen voll vor.
+   */
+  verdichtet?: { version: 1; auftritte: number };
+  /** Je Spieler und Team: Auftritte und Punkte (Rundung wie `buildEternalPlayerTable`). Nur an verdichteten Saisons. */
+  auftrittsSummen?: Array<{ playerId: string; teamId: string; auftritte: number; punkte: number }>;
+  /** Je Spieler die Spieltage mit mindestens einem Auftritt (für die Ermüdungs-Anzeige). Nur an verdichteten Saisons. */
+  einsatzSpieltage?: Record<string, string[]>;
+  /**
    * DIE AUSZEICHNUNGEN DIESER SAISON — Ticket #41.
    *
    * CHRIS: „Dafür hätte ich gerne im Spielerprofil die Icons dass man auch später direkt sieht ah
@@ -4907,6 +4917,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** BASKETBALL_REBOUND (19.12., lib/resolve/basketball-rebound.ts): Wechselliste der laufenden Saison. */
+  basketballRebound?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STAFFEL_STRECKE (20.12., lib/resolve/staffel-strecke.ts): Wechselliste der laufenden Saison; Gelaende-Rundkurs der Grossen Staffel. */
   staffelStrecke?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "gelaende" }> } | null;
   /** ALTER_REGEL (19.12., lib/resolve/alter-regel.ts, Konzept alter/konzept.md): Wechselliste der laufenden Saison. */
@@ -5140,7 +5152,7 @@ export type SeasonState = {
    * ENTWICKLUNGSREGEL DIESER SAISON (22.11., lib/resolve/entwicklung-regel.ts): "neu" (PP-Faktor auf das Training, Ertragskurve,
    * Verfall, mittelwertneutrale Potentialdrift) oder "alt". Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel.
    */
-  entwicklungsRegel?: { seasonId: string; regel: "alt" | "neu" | "neu2" | "neu3" | "neu4" | "neu5" } | null;
+  entwicklungsRegel?: { seasonId: string; regel: "alt" | "neu" | "neu2" | "neu3" | "neu4" | "neu5" | "neu6" } | null;
   /**
    * TRAININGSVORLIEBEN DIESER SAISON (22.11., lib/resolve/trainings-vorlieben.ts): "v1" = zwei Lieblings-Disziplinen (Training x1,15, Moral +3) und eine
    * ungeliebte (x0,80, Moral -6) je Spieler gelten; "aus" = nichts davon. Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel, nie mitten in der Saison.

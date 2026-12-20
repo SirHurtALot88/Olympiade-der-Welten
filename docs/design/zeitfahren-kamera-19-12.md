@@ -21,7 +21,12 @@ Auslöser: Chris, 19.12.: „Die Figuren ruckeln, die Kamera hängt hinterher, d
 
 Wächter: `tests/zeitfahren-kamera.test.ts` (Wortlaut der fünf Haken). Bilder und Video: `/mnt/project-files/abnahme/kamera-19-12/`, Paket `/mnt/project-files/abnahme/2026-12-19-kamera-19-12-frostpass-bergig-s7/`.
 
+## Zoom zur Maus (19.12., zweiter Schritt)
+
+Strg+Mausrad (und Zwei-Finger-Zoom) zoomt jetzt auf den Boden-Punkt unter dem Zeiger: Bild = ox + T·(p − c), soll p unter dem Zeiger bleiben, wandert die Kamera um (m − o)·(1/T0 − 1/T1) (`zfIsoZoomen(delta,mx,my)` in 61-09). Die Kamera wird dazu frei gesetzt („Zoom zur Maus“, die Regie gibt ab und übernimmt nach 6 s wieder; der Zoom bleibt). Steht der Zeiger fast in der Bildmitte, bleibt die Kamera geführt. Der Knopf „Geführte Kamera“ setzt wie bisher alles zurück. Nur Bild.
+
+Messung (`scripts/aufnahme-zeitfahren-zoom-maus.mjs`, 1920×1080, Pause bei 20 s, Zeiger bei 72 %/34 %): der Boden-Punkt unter dem Zeiger verschiebt sich beim Zoomen rein, raus und wieder rein um höchstens 0,008 Welteinheiten (unter 1 px). Bilder: `/mnt/project-files/abnahme/zoom-maus-19-12/`.
+
 ## Offen
 
-- Kein Zoom zur Mausposition (zoomt um die Bildmitte beziehungsweise den Gefilmten).
 - Die Bildrate der Cloud-Aufnahme (Software-Zeichnen, 4 bis 10 Bilder/s) taugt nicht, um das Ruckeln im Video zu beurteilen; maßgeblich ist die Messung oben und Chris' Rechner.

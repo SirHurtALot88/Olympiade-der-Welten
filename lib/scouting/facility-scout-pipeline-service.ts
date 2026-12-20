@@ -335,7 +335,8 @@ export function buildScoutPipelineSummary(gameState: GameState, teamId: string) 
     facilityLevel,
     records,
     activeRecords,
-    occupiedSlots: activeRecords.length,
+    // Funde der Scouting-Aufträge (Quelle `auftrag`) belegen keinen Wunschlisten-Slot (Befund Sichtung 19.12.: „19 von 10 Slots“).
+    occupiedSlots: activeRecords.filter((entry) => entry.source !== "auftrag").length,
     passiveActive: activeRecords.filter((entry) => entry.source === "passive_need").length,
     wishlistActive: activeRecords.filter((entry) => entry.source === "wishlist_mirror").length,
     focusTickGain: SCOUT_FOCUS_TICK_GAIN,

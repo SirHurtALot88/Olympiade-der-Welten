@@ -57,6 +57,7 @@ import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht";
 import { showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
+import { basketballReboundFuer, basketballReboundUmschlag } from "@/lib/resolve/basketball-rebound";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
 import { schiriRegelFuer, schiriUmschlag } from "@/lib/resolve/schiri-regel";
 import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
@@ -190,6 +191,8 @@ export type ArenaFormatByDisciplineId = {
   tdmFormat?: "serie";
   /** FECHTEN PLANKE (15.12., lib/resolve/fechten-planke.ts): nur die neue Regel reist mit; ohne Feld rechnet Fechten wie vorher (Treffer-Treppe mit Mensur). */
   fechtenPlanke?: "planke";
+  /** BASKETBALL REBOUND "KRAFT" (19.12., lib/resolve/basketball-rebound.ts, F16): nur die neue Regel reist mit (Rebound-Gerangel mit Power, Health und Groesse); ohne Feld rechnet der Motor die reine Zweitchance. Nur Basketball und "alle". */
+  basketballRebound?: "kraft";
   climbing?: ClimbingFormat;
   /** Torwart- und Rollen-Regel in einem Wert (28.11., lib/resolve/hockey-rollen.ts): "alt" | "neu" | "rollen". */
   hockey?: HockeyFormat;
@@ -275,6 +278,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof arenaKernFuer>[0] &
     Parameters<typeof tdmFormatFuer>[0] &
     Parameters<typeof fechtenPlankeFuer>[0] &
+    Parameters<typeof basketballReboundFuer>[0] &
     Parameters<typeof kampfLeichtFuer>[0] &
     Parameters<typeof showcaseRegelFuer>[0] &
     Parameters<typeof schiriRegelFuer>[0],
@@ -294,9 +298,12 @@ export function arenaFormatByDisciplineId(
   // FECHTEN PLANKE (15.12., Scheibe 1): nur fuer Fechten (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
   const planke = disziplin === "fechten" || disziplin === "alle" ? fechtenPlankeUmschlag(gameState, matchdayId) : {};
   const mitPlanke = planke.fechtenPlanke ? { ...(mitTdm ?? {}), ...planke } : mitTdm;
+  // BASKETBALL REBOUND "KRAFT" (19.12., F16): nur fuer Basketball (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor die reine Zweitchance.
+  const reb = disziplin === "basketball" || disziplin === "alle" ? basketballReboundUmschlag(gameState, matchdayId) : {};
+  const mitReb = reb.basketballRebound ? { ...(mitPlanke ?? {}), ...reb } : mitPlanke;
   // SCHIRI (15.12.): nur fuer TDM (und "alle"); nur die neue Regel reist mit, ohne Feld pfeift niemand.
   const schiri = disziplin === "tdm" || disziplin === "alle" ? schiriUmschlag(gameState, matchdayId) : {};
-  const mitSchiri = schiri.schiri ? { ...(mitPlanke ?? {}), ...schiri } : mitPlanke;
+  const mitSchiri = schiri.schiri ? { ...(mitReb ?? {}), ...schiri } : mitReb;
   // KAMPF LEICHT (16.12., K4): nur fuer TDM (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
   const leicht = disziplin === "tdm" || disziplin === "alle" ? kampfLeichtUmschlag(gameState, matchdayId) : {};
   const mitLeicht = leicht.kampfLeicht ? { ...(mitSchiri ?? {}), ...leicht } : mitSchiri;

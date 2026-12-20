@@ -14777,6 +14777,8 @@
       // BASKETBALL-REGEL "DEFENSE" (28.11.): Antizipation der Help Defense -- zweites Rezept auf denselben Attributen
       // (inkl. Slot-/Form-Aufschlag), in der WeakMap statt am Spielerobjekt (Fingerabdruck).
       if(bbR)bbDef(spielerNeu).antiz=mische({a:attr},bbR.antiz);
+      // BASKETBALL-REBOUND "KRAFT" (19.12.): Power/Health-Anteil des Rebound-Mischwerts (WeakMap, kein Spielerfeld).
+      if(bbKraft)BB_REBOUND.set(spielerNeu,mische({a:attr},bbKraft.rezept));
       // HOCKEY-ROLLEN (28.11.): KOERPER (Primaerweg der Defensive) -- zweites Rezept auf denselben Attributen, WeakMap.
       if(hkR)hkDef(spielerNeu).koerper=mische({a:attr},hkR.koerper)+(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&SKILL_HEBUNG.skill==="KOERPER"?SKILL_HEBUNG.plus:0);
       // HOCKEY KUERZER (05.12.): die Eignung, an der die stetige Torwart-Basis abliest (`hkK.twEig`) -- dieselbe Eignung wie `eig`, aber aus den
@@ -16151,9 +16153,63 @@
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketball;
     return f==="defense"?false:BB_RANG.an;
   }
+  // ===================================================================================
+  // BASKETBALL-REBOUND "KRAFT" (19.12., Fehlerklasse F16, docs/design/fehlerklassen-19-12.md Abschnitt 6 Punkt 4). Chris:
+  // „Rebounds gehen an den Medic, unabhaengig von seiner Staerke" -- die Zweitchance (torment 20, intelligence 24, spirit 23,
+  // awareness 22, speed 9, stamina 2) kennt weder Kraft noch Koerper, ein kleiner kluger Spieler holte Bretter wie ein Riese.
+  // Nur im Rebound-Gerangel (Lotterie in stepBasketballLive und die Aufstellung am Freiwurf) zaehlt jetzt ein MISCHWERT statt
+  // der reinen Zweitchance: `1-kraft-groesse` Zweitchance, `kraft` aus Power und Health (70 zu 30: die Matrix gibt Basketball Power 7 und Health 0, darum fuehrt Power; derselbe Attributstand
+  // wie die Zweitchance, inkl. Slot-/Form-Aufschlag), `groesse` aus der Groesse 1-10 (Chris 19.12.: „mit kleinem Anteil", auf
+  // 0-100 gestreckt; ohne Groessenangabe zaehlt der Groessenanteil neutral).
+  // ZWEITCHANCE selbst bleibt unveraendert (Screener, Alley-Oop, Matrix, Slots). Kein neuer rr()-Aufruf, die Werte stehen in einer
+  // WeakMap (kein Feld am Spieler, Fingerabdruck). Rueckweg: Stempel `seasonState.basketballRebound` (lib/resolve/basketball-rebound.ts),
+  // Umschlag `formatByDisciplineId.basketballRebound` = "kraft"; fehlt das Feld, rechnet der Motor die reine Zweitchance (Sonden,
+  // alte Spielstaende). Messhebel `basketballKraft("aus"|obj|null)`.
+  // ===================================================================================
+  const BB_KRAFT_KONSTANTE={an:true, kraft:0.20, groesse:0.10, rezept:{power:70,health:30}};
+  let BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept}};
+  let BB_KRAFT_EXPLIZIT=false;
+  let bbKraft=null;
+  let BB_REBOUND=new WeakMap();
+  function bbKraftAn(){
+    if(BB_KRAFT_EXPLIZIT)return BB_KRAFT.an;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketballRebound;
+    return f==="kraft"&&BB_KRAFT.an;
+  }
+  // Mittel und Streuung der drei Teilwerte ueber alle Spieler DIESES Spiels, einmal je Spiel beim ersten Aufruf (Kalibrierung: die Rohwerte
+  // von Power/Health und Groesse streuen weiter als die Zweitchance -- ohne Angleichung haette der Anteil `kraft` die Zweitchance
+  // verdraengt; gemessen vor dem Angleichen: Kraft-Anteil 30 % gab rho(Rebounds, Zweitchance) 0,03). Anteile 20 % Kraft und 10 % Groesse sind
+  // ein kleiner Vergleich (35 Spiele, kein Saisonlauf), keine Abnahme: Einzelspiel-rho Wert/Eignung 0,771 -> 0,725 (Rauschen etwa 0,02).
+  let BB_REB_STAT=null;
+  function bbRebStat(){
+    if(BB_REB_STAT)return BB_REB_STAT;
+    const alle=[...FSTEAM[0],...FSTEAM[1]];
+    const teil=(f)=>{ const v=alle.map(f).filter(x=>x!=null&&isFinite(x)); const m=v.reduce((a,b)=>a+b,0)/Math.max(1,v.length);
+      return {m, sd:Math.max(1,Math.sqrt(v.reduce((a,b)=>a+(b-m)*(b-m),0)/Math.max(1,v.length)))}; };
+    BB_REB_STAT={zc:teil(u=>u.ZWEITCHANCE), k:teil(u=>BB_REBOUND.get(u)), g:teil(bbGroesse100)};
+    return BB_REB_STAT;
+  }
+  const bbGroesse100=(u)=>(u.groesse!=null&&isFinite(u.groesse))?(Math.max(1,Math.min(10,u.groesse))-1)/9*100:null;
+  // Der Wert, mit dem ein Spieler ins Rebound-Gerangel geht. Ohne die Regel (bbKraft null) exakt `u.ZWEITCHANCE`. Mit der Regel: die drei
+  // Teilwerte als Abstand vom Spielmittel in Streuungen, gemischt (Zweitchance 1-kraft-groesse, Kraft, Groesse), auf die Streuung der
+  // Zweitchance zurueckgerechnet -- die Steilheit der Lotterie (rebKappa) bleibt wie vorher, nur WER vorn liegt aendert sich.
+  // Ohne Groessenangabe zaehlt dort der Groessenanteil neutral (Abstand 0).
+  function bbRebWert(u){
+    if(!bbKraft)return u.ZWEITCHANCE;
+    const k=BB_REBOUND.get(u);
+    if(k==null)return u.ZWEITCHANCE;
+    const st=bbRebStat();
+    const g=bbGroesse100(u);
+    const wz=1-bbKraft.kraft-bbKraft.groesse;
+    const z=(u.ZWEITCHANCE-st.zc.m)/st.zc.sd, zk=(k-st.k.m)/st.k.sd, zg=g==null?0:(g-st.g.m)/st.g.sd;
+    const norm=Math.sqrt(wz*wz+bbKraft.kraft*bbKraft.kraft+bbKraft.groesse*bbKraft.groesse)||1;
+    return st.zc.m+st.zc.sd*(wz*z+bbKraft.kraft*zk+bbKraft.groesse*zg)/norm;
+  }
   function bbNeuesSpiel(){
     bbR=(feldspielDisc==="basketball"&&bbRegelAn())?BB_REGEL:null;
     bbRang=(bbR&&bbRangAn())?BB_RANG:null;
+    bbKraft=(feldspielDisc==="basketball"&&bbKraftAn())?BB_KRAFT:null;
+    BB_REBOUND=new WeakMap(); BB_REB_STAT=null;
     BB_ANGESPIELT=new WeakMap();
     BB_DEF=new WeakMap(); BB_EVT=new WeakMap();
     BB_TEAM={konterPkt:[0,0], nachToPkt:[0,0], toArt:[{},{}], letzterTo:[-99,-99], konter:[0,0]};
@@ -18077,6 +18133,18 @@
       return vorher;
     },
     basketballRangKonstante:()=>({...BB_RANG_KONSTANTE}),
+    // BASKETBALL-REBOUND "KRAFT" (19.12.) -- MESSHEBEL, Muster `basketballRang`: `basketballKraft("aus"|obj|null)`.
+    // "aus"/"alt" = reine Zweitchance im Rebound-Gerangel, Objekt = Regel an mit Ueberschreibung (flach; `kraft`, `groesse`, `rezept`),
+    // "an" = Regel mit den Spielkonstanten, null = Kader-Umschlag (`formatByDisciplineId.basketballRebound`). Liefert den vorherigen Stand.
+    basketballKraft:(r)=>{
+      const vorher={...BB_KRAFT,explizit:BB_KRAFT_EXPLIZIT};
+      BB_KRAFT_EXPLIZIT=r!=null;
+      if(r==="aus"||r==="alt")BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept},an:false};
+      else if(r&&typeof r==="object")BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept},...r};
+      else BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept}};
+      return vorher;
+    },
+    basketballKraftKonstante:()=>JSON.parse(JSON.stringify(BB_KRAFT_KONSTANTE)),
     // BASKETBALL-DREIER-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyModus`: `basketballFormat("dreier"|"standard"|obj|null)`.
     // "dreier" = der Dreier-Shootout fuer jedes Basketballspiel, "standard" = das Feldspiel, Objekt = Dreier-Shootout mit
     // Konstanten-Ueberschreibung (flach; `rezept`, `kanal`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den
@@ -21856,8 +21924,8 @@
     plaetze[schuetze.id]={x:geo.linieX+geo.zumFeld*14,y:H/2};
     // Beste Rebounder zuerst an die inneren Plaetze — dieselbe Groesse, die auch den
     // Rebound-Zweikampf entscheidet (ZWEITCHANCE, s. stepBasketballLive).
-    const angreifer=FSTEAM[schuetze.side].filter(u=>u!==schuetze).sort((a,b)=>b.ZWEITCHANCE-a.ZWEITCHANCE);
-    const verteidiger=[...FSTEAM[1-schuetze.side]].sort((a,b)=>b.ZWEITCHANCE-a.ZWEITCHANCE);
+    const angreifer=FSTEAM[schuetze.side].filter(u=>u!==schuetze).sort((a,b)=>bbRebWert(b)-bbRebWert(a));
+    const verteidiger=[...FSTEAM[1-schuetze.side]].sort((a,b)=>bbRebWert(b)-bbRebWert(a));
     // GASSENABSTAND (30.08., Anti-Stacking-Runde): die Anteile lagen bei 0,25/0,65/1,05,
     // also 0,40 x zonenTiefe = 30,1px auseinander — GENAU die Breite einer gezeichneten
     // Figur. Im Screenshot (scratchpad/freiwurf-nah.png) standen die drei Rebounder je
@@ -23990,7 +24058,7 @@
           const pusteGewicht=(k)=>k.pusteMax>0?pusteFaktor(k,FB().puste.zweikampfMin):1;
           const gewinner=gewichtetesLosNach(kandidaten,
             // BASKETBALL-REGEL "RANG" (07.12.): Exponent bbRang.rebKappa statt LOS_KAPPA; ohne die Regel unveraendert.
-            k=>losGewicht(k.ZWEITCHANCE,bbRang?bbRang.rebKappa:undefined)*(k.side===f.vonSeite?1:REB_BOXOUT)
+            k=>losGewicht(bbRebWert(k),bbRang?bbRang.rebKappa:undefined)*(k.side===f.vonSeite?1:REB_BOXOUT)
               *(ankunft?Math.exp(-(ankunft.get(k)||0)/PUCK_ANKUNFT_TAU):1)*pusteGewicht(k));
           gewinner.rebounds++;
           if(duellVerloren)for(const k of kandidaten)
@@ -61158,10 +61226,17 @@
   // (auch Klick auf einen Laeufer als Dauerfokus) und gibt die Kamera an die Auto-Regie. Nur Bild, nichts davon beruehrt die Rechnung.
   let zfIsoKnopfHit=null;   // {x,y,b,h,text} Knopf in Leinwand-Pixeln (nur wenn gezeichnet)
   function zfIsoManuell(){ return !!zfIsoK.frei||Math.abs(zfIsoK.zoomF-1)>0.015||!bahnFokusAuto; }
-  function zfIsoZoomen(delta){
-    const k=zfIsoK, z=Math.max(ZF_ZOOM_MIN,Math.min(ZF_ZOOM_MAX,k.zoomF*Math.exp(delta*0.0015)));
+  // 19.12. (Chris: "Zoom zur Maus"): mit Mausposition (mx, my in Leinwand-Pixeln) bleibt der Boden-Punkt unter dem Zeiger beim Zoomen an seiner Stelle im Bild.
+  // Bild = ox + T*(p - c); soll p unter der Maus bleiben: c' = c + (m - o)*(1/T0 - 1/T1). Die Kamera wird dazu frei gesetzt (Regie gibt ab, nach ZF_FREI_RUHE folgt sie wieder; der Zoom bleibt).
+  // Ohne Mausposition (oder wenn der Zeiger fast in der Bildmitte steht und sich praktisch nichts verschiebt) zoomt es wie bisher um die gefuehrte Bildmitte.
+  function zfIsoZoomen(delta,mx,my){
+    const k=zfIsoK, T0=zfIsoStufe(), z=Math.max(ZF_ZOOM_MIN,Math.min(ZF_ZOOM_MAX,k.zoomF*Math.exp(delta*0.0015)));
     k.zoomF=Math.abs(z-1)<0.03?1:z;   // nahe 100 %: rastet auf die Regie-Stufe ein
     k.T=(ZF_ISO_STUFEN[k.stufe]||48)*k.zoomF;   // sofort, auch in der Pause (dann laeuft kein Kamera-Takt)
+    if(mx==null||my==null||!(T0>0)||!(k.T>0)||Math.abs(k.T-T0)<1e-6)return;
+    const f=zfIsoRahmen(), dx=(mx-f.ox)*(1/T0-1/k.T), dy=(my-f.oy)*(1/T0-1/k.T);
+    if(Math.hypot(dx,dy)<0.04&&!k.frei)return;   // Zeiger nahe der Mitte: gefuehrt bleiben
+    zfIsoFreiSetzen(k.x+dx,k.y+dy,"Zoom zur Maus");
   }
   function zfIsoGefuehrt(){
     const k=zfIsoK; k.zoomF=1; k.frei=null; k.vx=0; k.vy=0; k.vId=null; k.id=null; k.cutBis=null; k.ansage=""; k.einstellung="Verfolgerfahrt";   // id null: die Kamera springt gleich zum Laeufer der Regie (harter Schnitt statt einer Schnittsperre)
@@ -61213,7 +61288,7 @@
     cv.addEventListener("wheel",ev=>{
       if(!zfIso())return; ev.preventDefault();
       // 19.12. (Chris): Strg+Mausrad (und Zwei-Finger-Zoomen am Touchpad, das kommt als Strg+Rad) zoomt; ohne Strg schiebt das Rad wie bisher die Kamera
-      if(ev.ctrlKey||ev.metaKey){ zfIsoZoomen(-ev.deltaY*(ev.deltaMode===1?16:1)); return; }
+      if(ev.ctrlKey||ev.metaKey){ const rz=cv.getBoundingClientRect(); if(rz.width&&rz.height)zfIsoZoomen(-ev.deltaY*(ev.deltaMode===1?16:1),(ev.clientX-rz.left)*(W/rz.width),(ev.clientY-rz.top)*(H/rz.height)); else zfIsoZoomen(-ev.deltaY*(ev.deltaMode===1?16:1)); return; }
       const r=cv.getBoundingClientRect(); if(!r.width)return;
       const sk=W/r.width, T=zfIsoStufe(), k=zfIsoK, bx=k.frei?k.frei.x:k.x, by=k.frei?k.frei.y:k.y, f=ev.deltaMode===1?16:1;
       zfIsoFreiSetzen(bx+(ev.shiftKey?ev.deltaY:ev.deltaX)*f*sk/T,by+(ev.shiftKey?0:ev.deltaY)*f*sk/T,"Mit der Maus geführt");
@@ -62156,9 +62231,24 @@
       const gx=((b[2]-a[2])*(c2[1]-a[1])-(c2[2]-a[2])*(b[1]-a[1]))/det, gy=((b[0]-a[0])*(c2[2]-a[2])-(c2[0]-a[0])*(b[2]-a[2]))/det, K=KW||9;
       return (gx*0.8+gy*0.45+K*0.9)/(Math.hypot(gx,gy,K)*1.3)-0.69; };
     const TF=new Int16Array(AW*AH), TR=new Int16Array(AW*AH), zTop=Math.max(120,w.zMax||0), tonH=ZFR_TON[w.welt]||ZFR_TON.hoellenschlund, tonT=ZFR_TAL[w.welt]||ZFR_TAL.hoellenschlund;   // Tiefenbilder Gelaende/Weg (61-10)
-    const tonung=(sg,Pp,diff,hoch)=>{
+    // Szene 19.12. (Zickzack-Dreiecke an steilen Haengen): die Hoehe (Gruen-Kanal) lief je Dreieck als EIN Wert (Mittel der drei Ecken); an steilen Haengen
+    // haben die zwei Dreiecke einer Kachel verschiedene Mittel, und die Hoehenfarbe (zfRHoehenTon) sprang im Zickzack. Jetzt ein Farbverlauf entlang der
+    // Steigung des Dreiecks (`hv` = Eckhoehen): die Hoehe stimmt je Bildpunkt, benachbarte Dreiecke gehen ineinander ueber (nur Anzeige).
+    const tonung=(sg,Pp,diff,hoch,hv)=>{
       const q=zfHK(Math.round(diff/0.04)*0.04,-0.45,0.3), cx=(Pp[0][0]+Pp[1][0]+Pp[2][0])/3, cy=(Pp[0][1]+Pp[1][1]+Pp[2][1])/3;
-      sg.fillStyle="rgb("+Math.round(128+q*300)+","+Math.round(zfHK((hoch+40)/(zTop+40),0,1)*255)+",0)"; sg.beginPath();
+      const rr=Math.round(128+q*300), gf=(h)=>Math.round(zfHK((h+40)/(zTop+40),0,1)*255);
+      sg.fillStyle="rgb("+rr+","+gf(hoch)+",0)";
+      if(hv){
+        const bx=Pp[1][0]-Pp[0][0], by=Pp[1][1]-Pp[0][1], cx2=Pp[2][0]-Pp[0][0], cy2=Pp[2][1]-Pp[0][1], det=bx*cy2-cx2*by, hLo=Math.min(hv[0],hv[1],hv[2]), hHi=Math.max(hv[0],hv[1],hv[2]);
+        if(Math.abs(det)>1e-6&&hHi-hLo>1){
+          const d1=hv[1]-hv[0], d2=hv[2]-hv[0], gx=(d1*cy2-d2*by)/det, gy=(bx*d2-cx2*d1)/det, g2=gx*gx+gy*gy;   // Hoehe je Bildpunkt: h = hv0 + gx*(x-x0) + gy*(y-y0)
+          if(g2>1e-9){
+            const hc=(hv[0]+hv[1]+hv[2])/3, a=(hLo-hc)/g2, b=(hHi-hc)/g2, gr=sg.createLinearGradient(cx+gx*a,cy+gy*a,cx+gx*b,cy+gy*b);
+            gr.addColorStop(0,"rgb("+rr+","+gf(hLo)+",0)"); gr.addColorStop(1,"rgb("+rr+","+gf(hHi)+",0)"); sg.fillStyle=gr;
+          }
+        }
+      }
+      sg.beginPath();
       for(let k=0;k<3;k++){ const dx=Pp[k][0]-cx, dy=Pp[k][1]-cy, l=Math.hypot(dx,dy)||1, x=Pp[k][0]+dx/l*0.9, y=Pp[k][1]+dy/l*0.9; k?sg.lineTo(x,y):sg.moveTo(x,y); }
       sg.closePath(); sg.fill(); };
     const schattenAnwenden=(g,sh)=>{
@@ -62174,8 +62264,8 @@
     const mw=WB*MZ, mh=HB*MZ, vz=(i,j)=>hD(i/MZ,j/MZ);
     const tri=(A,B,C)=>{
       const Pp=[A,B,C].map(v=>scr(v[0],v[1],v[2])), dz=Math.max(Math.abs(A[2]-B[2]),Math.abs(B[2]-C[2]),Math.abs(A[2]-C[2])), diff=schattenAlpha([A,B,C]), hoch=(A[2]+B[2]+C[2])/3, dk=[A[0]+A[1],B[0]+B[1],C[0]+C[1]];
-      if(dz>17){ const T=[A,B,C].map(v=>[(v[0]+v[1])*HALB+7,-v[2]+40]); if(dreieck(g,patW,Pp,T,0.8)){ tonung(sg,Pp,diff*0.6-0.22,hoch); zfRTiefeDreieck(TF,AW,AH,Pp,dk); zfRLinien(g,Pp,[A,B,C]); return; } }
-      const T=[A,B,C].map(v=>[v[0]*PPT,v[1]*PPT]); dreieck(g,patG,Pp,T,0.7); tonung(sg,Pp,diff,hoch); zfRTiefeDreieck(TF,AW,AH,Pp,dk); zfRLinien(g,Pp,[A,B,C]); };
+      if(dz>17){ const T=[A,B,C].map(v=>[(v[0]+v[1])*HALB+7,-v[2]+40]); if(dreieck(g,patW,Pp,T,0.8)){ tonung(sg,Pp,diff*0.6-0.22,hoch,[A[2],B[2],C[2]]); zfRTiefeDreieck(TF,AW,AH,Pp,dk); zfRLinien(g,Pp,[A,B,C]); return; } }
+      const T=[A,B,C].map(v=>[v[0]*PPT,v[1]*PPT]); dreieck(g,patG,Pp,T,0.7); tonung(sg,Pp,diff,hoch,[A[2],B[2],C[2]]); zfRTiefeDreieck(TF,AW,AH,Pp,dk); zfRLinien(g,Pp,[A,B,C]); };
     for(let d=0;d<=mw+mh-2;d++)for(let i=Math.max(0,d-mh+1);i<=Math.min(d,mw-1);i++){
       const j=d-i, x0=i/MZ, x1=(i+1)/MZ, y0=j/MZ, y1=(j+1)/MZ, z00=vz(i,j), z10=vz(i+1,j), z11=vz(i+1,j+1), z01=vz(i,j+1);
       tri([x0,y0,z00],[x1,y0,z10],[x1,y1,z11]); tri([x0,y0,z00],[x1,y1,z11],[x0,y1,z01]); }
