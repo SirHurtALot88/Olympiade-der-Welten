@@ -61,6 +61,7 @@ import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
 import { formRegelFuer } from "@/lib/resolve/form-regel";
 import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
 import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
+import { notReserveFuer } from "@/lib/resolve/not-reserve";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { spielerBeziehungenRegelFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { juryRegelFuer } from "@/lib/resolve/jury-regel";
@@ -133,6 +134,8 @@ import { marktPreisGleichFuer } from "@/lib/resolve/markt-preis-gleich";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { vereinslosAbloeseFuer } from "@/lib/resolve/vereinslos-abloese";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
+import { apronRegelFuer } from "@/lib/resolve/apron-regel";
+import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
 import { auslandNiveauFuer } from "@/lib/resolve/ausland-niveau";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
@@ -284,7 +287,9 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     },
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
     z("weltBoerse", "weltBoerse", weltBoerseFuer(gs, md)),
+    z("notReserve", "notReserve", notReserveFuer(gs, md)),
     z("auslandBuchung", "auslandBuchung", auslandBuchungFuer(gs, md)),
+    z("apronScharf", "apronScharf", apronScharfFuer(gs, md)),
     z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),
     z("arenaStart", "arenaStart", arenaStartFuer(gs, md)),
@@ -305,6 +310,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vereinslosAbloese", "vereinslosAbloese", vereinslosAbloeseFuer(gs, md)),
     z("abloeseBracket", "abloeseBracket", abloeseBracketFuer(gs, md)),
     z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
+    z("apronRegel", "apronRegel", apronRegelFuer(gs, md)),
     z("schattenBremse", "schattenBremse", schattenBremseFuer(gs, md)),
     z("auslandNiveau", "auslandNiveau", auslandNiveauFuer(gs, md)),
     z("schattenWertung", "schattenWertung", schattenWertungFuer(gs, md)),

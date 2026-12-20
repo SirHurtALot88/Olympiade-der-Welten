@@ -1,3 +1,5 @@
+// Altregel-Test: Notreserve (Stempel notReserve) ist hier bewusst aus (Vorstand-Quote 100/90/50 %); die neue Regel prüft tests/not-reserve-wirkung.test.ts.
+process.env.OLY_NOT_RESERVE = "alt";
 /**
  * POSTFACH (Chris, 21.11., Entscheidungen 1 bis 7 zu `docs/design/inbox-modern-21-11.md`).
  *

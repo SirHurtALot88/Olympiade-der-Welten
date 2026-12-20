@@ -406,7 +406,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Transfer-/Investitionstopf und Gehaltstopf.",
     meaning:
       "Dein Geld ist in zwei Töpfe aufgeteilt. Aus dem Transfer- und Investitionstopf bezahlst du Ablösen und Gebäude, aus dem Gehaltstopf neue Verträge und Gehaltserhöhungen. Dazu behältst du eine Rücklage.",
-    factors: ["Transfer-/Investitionstopf: Ablösen und Gebäude", "Gehaltstopf: Gehälter; der Vorstand kürzt ihn höchstens auf 75 %", "Gehalt eines verkauften Spielers fließt zu 100 % in den Gehaltstopf zurück", "Rücklage nach Finanzwert des Teams (hoher Finanzwert: 15–25 %, niedriger: 5–10 %); in Saison 1 halb so hoch", "ab Saison 2 richtet sich die Rücklage nach den Gehaltskosten"],
+    factors: ["Transfer-/Investitionstopf: Ablösen und Gebäude", "Gehaltstopf: Gehälter; der Vorstand kürzt ihn höchstens auf 75 %", "Gehalt eines verkauften Spielers fließt zu 100 % in den Gehaltstopf zurück", "Rücklage nach Finanzwert des Teams (hoher Finanzwert: 15–25 %, niedriger: 5–10 %); in Saison 1 halb so hoch. Mit Notreserve-Regel (neue Spiele) nur drei Viertel davon, ohne festen Gehaltspuffer", "ab Saison 2 richtet sich die Rücklage nach den Gehaltskosten"],
     usage: "Plane Käufe und Gehälter getrennt: ein voller Transfertopf hilft nicht, wenn der Gehaltstopf fehlt.",
   },
   {

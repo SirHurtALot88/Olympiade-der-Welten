@@ -1,3 +1,5 @@
+// Altregel-Test: Notreserve (Stempel notReserve) ist hier bewusst aus; die neue Regel prüft tests/not-reserve-wirkung.test.ts.
+process.env.OLY_NOT_RESERVE = "alt";
 /**
  * VORSTAND_GESPRAECH_REGEL „neu" (13.12.): Ersatzangebote beim Ziel-Tausch, neue Gegenleistungen, weiches Einfrieren,
  * Lieblingsspieler vor dem ersten Spieltag, Gegenvorschlag mit der kleinsten passenden Gegenleistung, Verbrauch erst mit der

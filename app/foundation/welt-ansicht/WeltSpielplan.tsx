@@ -7,20 +7,24 @@
  */
 import { useMemo } from "react";
 
+import { PodMarke } from "@/app/foundation/spielplan-modern/spielplan-teile";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { staffelGrossFuerPool } from "@/lib/resolve/staffel-format";
+import { isViererPodDiscipline } from "@/lib/season/season-discipline-schedule";
 import { weltDisziplinen, weltSpieltag, weltTabelle, weltWeg, type WeltDuell, type WeltKontinent } from "@/lib/schatten/schatten-anzeige";
 
 import { KlubMarke, WELT_INFO, mitVorzeichen } from "./WeltTeile";
 
-function Chips({ duelle, disziplinen }: { duelle: WeltDuell[]; disziplinen: Array<{ name: string; siegPunkte: number }> }) {
+function Chips({ duelle, disziplinen }: { duelle: WeltDuell[]; disziplinen: Array<{ id?: string; name: string; siegPunkte: number }> }) {
   return (
     <span className="wlt-chips">
       {duelle.map((d) => {
         const sieg = d.gewinner === "heim";
         const klasse = d.gewinner === "remis" ? "u" : sieg ? "s" : "n";
         const name = disziplinen[d.disziplinNr]?.name ?? `Disziplin ${d.disziplinNr + 1}`;
+        const gruppe = isViererPodDiscipline(disziplinen[d.disziplinNr]?.id);
         return (
-          <span key={d.disziplinNr} className={`wlt-chip ${klasse}`} data-bc-tip={`${name}: ${d.gewinner === "remis" ? "Unentschieden" : sieg ? "Sieg" : "Niederlage"} (Verhältnis ${mitVorzeichen(d.verhaeltnis)})`}>
+          <span key={d.disziplinNr} className={`wlt-chip ${klasse}${gruppe ? " grp" : ""}`} data-bc-tip={`${name}${gruppe ? " (Gruppen-Disziplin, hier als Duell gewertet)" : ""}: ${d.gewinner === "remis" ? "Unentschieden" : sieg ? "Sieg" : "Niederlage"} (Verhältnis ${mitVorzeichen(d.verhaeltnis)})`}>
             {d.gewinner === "remis" ? "U" : sieg ? "S" : "N"}
           </span>
         );
@@ -55,6 +59,9 @@ export default function WeltSpielplan({
   const tag = Math.min(Math.max(1, st), Math.max(1, anzahlTage));
   const weg = useMemo(() => (blick ? weltWeg(gameState, blick.klubId) : []), [gameState, blick]);
   const spieltag = useMemo(() => weltSpieltag(gameState, kontinent.id, stufe, tag), [gameState, kontinent.id, stufe, tag]);
+  // Gruppen-Disziplinen (Vierergruppe, grosse Staffel) tragen dieselbe Marke wie im Spielplan unserer Liga (20.12.). Die Auslandsklubs werten sie im Schnellverfahren trotzdem als Duell.
+  const matchdayId = (gameState.season.matchdayIds ?? [])[tag - 1] ?? null;
+  const podGroesseVon = (id: string): number | null => (!isViererPodDiscipline(id) ? null : id === "staffel" && staffelGrossFuerPool(gameState, matchdayId, tabelle.length) ? tabelle.length : 4);
 
   return (
     <div className="wlt-spl" data-testid="welt-spielplan">
@@ -67,12 +74,13 @@ export default function WeltSpielplan({
         <div className="spl-wl" style={{ overflow: "auto" }}>
           {weg.map((w) => {
             const g = w.gegner;
+            const diszn = weltDisziplinen(gameState, w.spieltag);
             return (
-              <button key={w.spieltag} type="button" className={`wlt-wr${w.spieltag === tag ? " an" : ""}`} onClick={() => setSt(w.spieltag)} data-testid={`welt-tag-${w.spieltag}`} aria-pressed={w.spieltag === tag}>
+              <button key={w.spieltag} type="button" className={`wlt-wr${w.spieltag === tag ? " an" : ""}${diszn.some((d) => isViererPodDiscipline(d.id)) ? " gruppe" : ""}`} onClick={() => setSt(w.spieltag)} data-testid={`welt-tag-${w.spieltag}`} aria-pressed={w.spieltag === tag}>
                 <span className="nr wlt-zahl">{w.spieltag}</span>
                 <span className={`ha ${w.heim ? "h" : "a"}`} data-bc-tip={w.heim ? "Heimspiel" : "Auswärtsspiel"}>{w.heim ? "H" : "A"}</span>
                 <span className="wlt-name"><KlubMarke klub={g} klein /><b>{g.name}</b></span>
-                {w.gewertet ? <Chips duelle={w.duelle} disziplinen={weltDisziplinen(gameState, w.spieltag)} /> : <span className="wlt-leise">–</span>}
+                {w.gewertet ? <Chips duelle={w.duelle} disziplinen={diszn} /> : <span className="wlt-leise">–</span>}
                 <span className={`re wlt-zahl ${w.gewertet ? (w.punkte > w.gegnerPunkte ? "wlt-plus" : w.punkte < w.gegnerPunkte ? "wlt-minus" : "") : "wlt-leise"}`}>{w.gewertet ? `${w.punkte} P` : ""}</span>
               </button>
             );
@@ -94,6 +102,7 @@ export default function WeltSpielplan({
           {spieltag.disziplinen.map((d, i) => (
             <span key={d.id} data-bc-tip={`${d.spieler} Plätze, ein Sieg bringt ${d.siegPunkte} Punkte`}>
               {i + 1}. <b>{d.name}</b> · {d.siegPunkte}P
+              {podGroesseVon(d.id) ? <PodMarke slot={{ pod: true, podGroesse: podGroesseVon(d.id), name: d.name }} tipp={`${d.name} ist in der Olympiade eine Gruppen-Disziplin (${podGroesseVon(d.id)! > 4 ? `alle ${podGroesseVon(d.id)} Teams der Liga gemeinsam` : "Vierergruppe mit vier Teams"}). Die Auslandsklubs werten sie im Schnellverfahren als Duell.`} /> : null}
             </span>
           ))}
           <span className="sp" style={{ flex: 1 }} />

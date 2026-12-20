@@ -63,6 +63,7 @@ export function BcReiter({
   wertNote,
   titelAttr,
   farbe,
+  testId,
 }: {
   aktiv: boolean;
   onClick: () => void;
@@ -76,11 +77,14 @@ export function BcReiter({
   titelAttr?: string;
   /** Kategorie-Farbe der Disziplin (Rand), z. B. Power rot, Speed grün, Mental blau, Social gelb. */
   farbe?: string;
+  /** Stabiler Anker für Tutorial und Tests. */
+  testId?: string;
 }) {
   return (
     <button
       type="button"
       role="tab"
+      data-testid={testId}
       aria-selected={aktiv}
       title={titelAttr}
       className={`bc-reiter${aktiv ? " is-an" : ""}${farbe ? " has-dk" : ""}`}

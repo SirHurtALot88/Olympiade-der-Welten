@@ -1,6 +1,6 @@
 // AUFNAHME TDM-HUD ENTSCHLACKEN (20.12.): Standbilder aus der echten App (Testansicht ?view=battleArena, ohne Login) mit dem React-HUD, 1920x1080.
 // Voraussetzung: App laeuft (npm run dev oder start), OLY_APP_SQLITE_PATH=<leere Datei>, Port in AV_PORT (Standard 3100). Aufruf:
-//   AV_PORT=3100 node scripts/aufnahme-tdm-hud-entschlacken.mjs <ordner> [--name=vorher|nachher] [--je=3] [--abstand=12]
+//   AV_PORT=3100 node scripts/aufnahme-tdm-hud-entschlacken.mjs <ordner> [--name=vorher|nachher] [--je=3] [--abstand=12] [--hover]   (--hover: Maus auf der Rollen-Legende)
 // Bilder: <name>-1.png ... (Abstand in Sekunden Wandzeit bei Tempo 4x), dazu <name>-masse.json (Ueberlappung und Abstaende der HUD-Kaesten).
 // Reine Anzeige und Werkzeug: keine Wertung, kein Spielstand.
 import { chromium } from "playwright";
@@ -33,7 +33,7 @@ try {
   const cdp = await ctx.newCDPSession(page);
   for (let i = 1; i <= JE; i++) {
     await page.waitForTimeout(ABSTAND * 1000);
-    await page.mouse.move(2, 2);
+    if (args.includes("--hover")) { const l = await page.locator(".kr-legende").first().boundingBox(); if (l) await page.mouse.move(l.x + 20, l.y + l.height / 2); await page.waitForTimeout(300); } else await page.mouse.move(2, 2);
     const r = await cdp.send("Page.captureScreenshot", { format: "png" });
     writeFileSync(path.join(OUT, `${NAME}-${i}.png`), Buffer.from(r.data, "base64"));
     masse.push(await page.evaluate(() => {

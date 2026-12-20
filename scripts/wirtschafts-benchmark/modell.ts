@@ -24,7 +24,7 @@ import { SELBST_ANGEBOT, bietetSichAn, einigungGelingt, einigungsChanceFuer, pas
 import { LIGA_40_TABELLE } from "@/lib/season/liga-format";
 import { BOERSE, MARKT_ELASTIZITAET, boerseSchritt, marktIndexNach } from "@/lib/season/welt-boerse";
 import { KADER_MIN as AUSLAND_KADER_MIN, KADER_MIN_UEBERSTAERKE, KAPPE_LIGA2, NOTVERKAUF_AB, TOP6_KAPPE, UEBERSTAERKE } from "@/lib/schatten/schatten-parameter";
-import { APRON_LINE_1_MEDIAN_FACTOR, APRON_LINE_2_MEDIAN_FACTOR, computeApronSettlement } from "@/lib/season/apron-service";
+import { APRON_LINE_1_MEDIAN_FACTOR_SCHARF, APRON_LINE_2_MEDIAN_FACTOR_SCHARF, computeApronSettlement } from "@/lib/season/apron-service";
 import { ENTWICKLUNGS_PARAMETER_NEU6, ENTWICKLUNGS_PARAMETER_NEU7 } from "@/lib/training/entwicklung-neu";
 import { ALTERSABBAU_BODEN, DECKEL_NACH_ALTER, bremseWeichNeu7, type AlterStufe, NETTO_JE_GESAMTWERT, altersAbbauSaisonNetto, altersAbbauStreuung, einsatzFaktor, entfaltungSaisonNetto } from "@/lib/training/entwicklung-alter";
 
@@ -39,7 +39,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Wiedergeburt nach Karriereende (Potenzial ±15, Zug 10 % zum Schnitt, Start 55 bis 72 %, frei im Pool)", art: "schalter", quelle: "Konzept Alter Abschnitt 8 (entschieden), im Spiel noch nicht gebaut (`wiedergeburt`)" },
   { baustein: "Ablöse-Richtpreis", art: "echt", quelle: "lib/market/abloese-modell.ts (abloeseKern) + lib/market/verkaufsfaktor-kern.ts (Preis `abloese`; `konzept` = Fable-Reservationspreis)" },
   { baustein: "Handgeld", art: "echt", quelle: "lib/contracts/handgeld.ts (`heute`); Staffel nach Chris 20.12. ist Schalter `staffel`, noch kein Code" },
-  { baustein: "Apron (Linien 1,2/1,4 × Median, Sätze 0,8/1,6, Deckel)", art: "echt", quelle: "lib/season/apron-service.ts (computeApronSettlement)" },
+  { baustein: "Apron (Standard seit 20.12.: Stempel apronRegel neu und apronScharf neu, Linien 1,00/1,15 × Median in allen zehn Ligen, Sätze 0,8/1,6, Konjunkturhebel; Rückweg `--apron oly --apron-linien 1.2,1.4 --apron-faktor eins`, ohne apronScharf `--apron-linien 1.05,1.2`)", art: "echt", quelle: "lib/season/apron-service.ts (computeApronSettlement); Ausland: lib/schatten/schatten-kern.ts" },
   { baustein: "Vereinslose ablösefrei (nur Handgeld; im Draft weiter Marktwert)", art: "echt", quelle: "Stempel `vereinslosAbloese` (lib/resolve/vereinslos-abloese.ts), Kaufpreis `vereinslosKaufpreis` (lib/market/vereinslos-kaufpreis.ts); Rückweg `OLY_VEREINSLOS_ABLOESE=alt` = `--pool-abloese 1` (Kaufpreis Marktwert, an niemanden gezahlt)" },
   { baustein: "Abgabe an den freien Pool (Rückfederung, Notverkauf, Ersetzen): Abfindung statt 36 % MW; Vertragsende ablösefrei; Käufer übernimmt ab dem Wechsel", art: "echt", quelle: "Stempel `geldKreislauf` (W1, lib/resolve/geld-kreislauf.ts): Rechenwege lib/schatten/schatten-kern.ts (`poolAbgabe`, Faktor `ABFINDUNG_FAKTOR`), lib/contracts/vertragsende-abloese.ts, lib/market/transfermarkt-sell-proceeds.ts; `--pool-erloes 0.36` und `--vertragsende-erloes vk` zeigen den Rückweg `OLY_GELD_KREISLAUF=alt`" },
   { baustein: "Auslandsklubs ohne Top-6-Kappe, Geld als Bremse (Zielkader 13 bis 14, gute Freie sofort neu verpflichten)", art: "echt", quelle: "Stempel `schattenBremse` (lib/resolve/schatten-bremse.ts, Kern lib/schatten/schatten-kern.ts); hier nur der Wegfall der Rückfederung (`--schatten-bremse alt` = Kappe), die Käufe laufen im eigenen `fenster`" },
@@ -51,6 +51,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Vertragslose bieten sich selbst an, Einigung kann scheitern (Schalter `vertragsloseAngebot`)", art: "echt", quelle: "lib/contracts/selbstangebot.ts (Stempel `vertragsloseAngebot`, 20.12.); `--vertragslose-angebot neu` zeigt die Regel, `alt` das Verhalten ohne sie; wirkt nur mit `--gehalts-markt markt`" },
   { baustein: "Geldkraft, Lohnindex, Abfindung, Kredite zwischen Klubs, Investor-Rettung, Ausbau, Gehaltsbudget", art: "schalter", quelle: "Konzept 20.12. Abschnitt 15 bis 17, noch kein Code (W2 bis W5)" },
   { baustein: "Weltfaktor (Salary-Faktor) und Welt-Börse: Würfel, Ausblick, Fans/Marketing voll elastisch", art: "echt", quelle: "lib/season/welt-boerse.ts (boerseSchritt, marktIndexNach, BOERSE); Würfel `spiel` (0,82 bis 1,24 gleichverteilt, Stempel weltBoerse = alt) nachgebaut aus lib/season/season-economy-factors.ts; Elastizität Sponsor 1, Fans/Marketing 1 (alt 0,7, Spiel 0,8/0,6). Angriff (B) ist Schalter `angriff` (im Spiel: leichte Näherung in kiHebelWahl)" },
+  { baustein: "Notreserve statt Rücklage plus Puffer, Überhang als Budget, Gehälter folgen der Konjunktur", art: "echt", quelle: "Stempel `notReserve` (`lib/resolve/not-reserve.ts`, Regel `docs/regeln/not-reserve.md`); das Modell bildet sie mit den Schaltern `ruecklageFaktor`, `tbAnteil`, `angriff`, `lohnKonjunktur` nach, Messung `scripts/wirtschafts-benchmark/horten.ts`" },
   { baustein: "Ablöse in Raten, Weiterverkaufsbeteiligung, Leihe, Vorvertrag", art: "fehlt", quelle: "Konzept FM-Bausteine, nicht modelliert" },
 ];
 
@@ -70,8 +71,16 @@ export type Parameter = {
   preis: "abloese" | "konzept";
   /** `heute` = echtes Handgeld (Marktklasse), `staffel` = Chris 20.12. (Konzept 15.9). */
   handgeld: "heute" | "staffel";
-  /** `oly` = Apron nur in unseren zwei Ligen (wie im Spiel), `alle` = in allen zehn, `aus`. */
+  /** `oly` = Apron nur in unseren zwei Ligen (Stempel apronRegel alt), `alle` = in allen zehn (Standard, apronRegel neu), `aus`. */
   apron: "oly" | "alle" | "aus";
+  /** Apron-Linien als Vielfache des Liga-Medians (Messung 20.12.). Standard = die Spiel-Konstanten 1,2/1,4. */
+  apronLinien: [number, number];
+  /** Apron-Sätze Zone 1/Zone 2 (Standard `null` = Spiel-Konstanten 0,8/1,6). */
+  apronSaetze: [number, number] | null;
+  /** Weltfaktor der Saison als salaryFactor (Spiel: Stufe, zahlt nur über 0,88) oder `eins` (alter Benchmark: immer voll). */
+  apronFaktor: "eins" | "welt";
+  /** Protokoll je Klub und Saison (nur Messung, `Ergebnis.apronLog`). */
+  apronProtokoll: boolean;
   /** Anteil des Marktwerts, den ein Klub bekommt, wenn er einen Spieler MIT laufendem Vertrag an den freien Pool abgibt (Rückfederung über der Top-6-Kappe, Notverkauf im Minus, Ersetzen beim Kauf). Rückweg `OLY_GELD_KREISLAUF=alt`: 0,36 (Geld aus dem Nichts). Standard 0 = Abfindung (W1). */
   poolErloes: number;
   /** Neu (Standard, `poolErloes` = 0): Abfindung = Faktor × Jahresgehalt × Restjahre (mindestens ein halbes Jahr), wer einen Spieler mit laufendem Vertrag an den Pool abgibt; an niemanden gezahlt (Senke). Der Faktor ist `ABFINDUNG_FAKTOR` des Spiels. */
@@ -171,6 +180,12 @@ export type Parameter = {
   sponsorAnteilAusland: number;
   /** Vorschlag „Angriff“: ehrgeizige Vorstände geben Kasse über der Reserve als Gehalts- und Transferbudget frei (null = aus). */
   angriff: null | { ab: number; anteil: number; schwelle: number; sonst: number };
+  /** Vorschlag „kleine Notreserve“ (Chris 20.12.): Faktor auf die Rücklage (q × Gehaltssumme, q 5 bis 25 % nach Finanzwert); 1 = heute. */
+  ruecklageFaktor: number;
+  /** Anteil der Kasse über der Rücklage, den ein Klub für Ablösen einsetzt: `null` = heute (0,5 + 0,4 × Wille), Zahl = fester Anteil (Vorschlag 1,0 bis 0,9). */
+  tbAnteil: number | null;
+  /** Vorschlag „Gehälter folgen der Konjunktur“: Forderungen neuer Verträge × (geglätteter Weltfaktor)^Elastizität. 0 = heute (nur der Pool-Index). */
+  lohnKonjunktur: number;
   /** Elastizität von Fans und Marketing gegenüber dem Weltfaktor (Spiel: Marketing 0,8, Tickets 0,6, im Mittel etwa 0,7; Sponsor immer 1). */
   fansElast: number;
   /** Gehaltsmarkt (Scheibe 1): `alt` = Forderung nur nach Leistung und Lohnindex, Aufschlag für Freie linear abnehmend (heutiges Spiel); `markt` = Wesen, Klub-Reiz, Zahlungsbereitschaft, Lernen am Markt. */
@@ -216,7 +231,11 @@ export const STANDARD: Parameter = {
   saisons: 30,
   preis: "abloese",
   handgeld: "staffel",
-  apron: "oly",
+  apron: "alle",
+  apronLinien: [APRON_LINE_1_MEDIAN_FACTOR_SCHARF, APRON_LINE_2_MEDIAN_FACTOR_SCHARF],
+  apronSaetze: null,
+  apronFaktor: "welt",
+  apronProtokoll: false,
   poolErloes: 0,
   poolAbloese: 0,
   schattenBremse: "neu",
@@ -282,6 +301,9 @@ export const STANDARD: Parameter = {
   ausblick: 1,
   sponsorAnteilAusland: 0.8,
   angriff: null,
+  ruecklageFaktor: 1,
+  lohnKonjunktur: 0,
+  tbAnteil: null,
   klubDaten: false,
   gehaltsMarkt: "alt",
   vertragsloseAngebot: "alt",
@@ -533,7 +555,7 @@ export type WeltZeile = {
   marktSprung: number;
   /** Änderung des Weltvermögens im Jahr dieser Saison: `vorSprung` dieser Saison gegen `vorSprung` der Vorsaison (0,1 = +10 %); Saison 1: 0. */
   vermoegenAenderung: number;
-  klubs?: Array<{ i: number; liga: string; kasse: number; einn: number; lohn: number; kader: number; kSais: number; schuld: number; wille: number; ruf: number; cc: boolean }>;
+  klubs?: Array<{ i: number; liga: string; kasse: number; einn: number; lohn: number; kader: number; kSais: number; schuld: number; wille: number; ruf: number; cc: boolean; sp: number; t6: number }>;
   /** Buchungen der Welt in dieser Saison (Summe 200 Klubs): Einnahmen, Gehälter, Verwaltung, Handgeld, Abfindung, Bankzins, Ausbau, Änderung der Weltkasse. */
   buchung: { einnBasis: number; einn: number; lohn: number; verw: number; hand: number; abf: number; bankzins: number; ausbau: number; kasseDelta: number };
   /** Klubs, die in dieser Saison einen Kredit aufnahmen, und Klubs mit offenem Kredit am Ende. */
@@ -565,7 +587,14 @@ export type MarktZeile = {
 
 /** Stand direkt nach dem Draft (Erstverteilung), vor Saison 1. */
 export type StartStand = { spielerGesamt: number; vergeben: number; frei: number; freiBand: number[]; freiJung: number; kaderMittel: number; normMittel: number; entwBelegt: number; klubsMitEntw: number; kaderMin: number; kaderMax: number; freiMwMittel: number };
-export type Ergebnis = { parameter: Parameter; zeilen: WeltZeile[]; sekunden: number; start: StartStand };
+export type ApronLogZeile = {
+  saison: number; liga: string; klub: number; ruf: number; lohn: number; line1: number; line2: number;
+  /** Zone: 0 = unter Linie 1, 1 = zwischen den Linien, 2 = über Linie 2. */
+  zone: 0 | 1 | 2; roh: number; abgabe: number; ausgleich: number; empfaenger: boolean; einnahmen: number; weltF: number;
+  /** Kasse am Saisonende (nach Notkredit) und ob der Klub in dieser Saison einen Notkredit brauchte. */
+  kasse: number; notkredit: boolean;
+};
+export type Ergebnis = { parameter: Parameter; zeilen: WeltZeile[]; sekunden: number; start: StartStand; apronLog?: ApronLogZeile[] };
 
 const KONTINENTE: Kontinent[] = ["OLY", "AUR", "SOL", "BRU", "VES"];
 const LIGEN = KONTINENTE.flatMap((k) => [1, 2].map((s) => ({ id: `${k}-${s}`, kont: k, stufe: s as 1 | 2 })));
@@ -696,13 +725,15 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   const prestigeVon = (c: Klub) => klubPrestigeFuer(c.ruf / 100, 0.8 + (0.2 * Math.min(c.gk, 1.45)) / 1.45, c.stufe === 2);
   // Neu (Gehaltsmarkt): Forderung nach Wesen, Klub-Reiz, Standzeit-Faktor und Schwung (lib/contracts/gehalts-markt.ts). Alt: Leistung × Lohnindex × linear abnehmender Aufschlag.
   const wachstumVon = (p: Spieler) => wachstumsFaktorFuer(p.entw, p.pot - p.rating);
-  const lohnBei = (p: Spieler, c: Klub) =>
+  let fGlatt = 1;
+  const lohnBeiRoh = (p: Spieler, c: Klub) =>
     markt
       ? forderungMarktFuer({ grundgehalt: p.sal * lohnIndex, geldSinn: p.geld, anspruch01: perzentil(p.mw), prestige01: prestigeVon(c), standFaktor: p.klub ? 1 : p.stand, ratingZuwachs: p.rating - p.rA2, wachstumsFaktor: wachstumVon(p) }).forderung
       : p.sal * lohnIndex * (p.klub ? 1 : 1 + Math.max(0, P.freiAufschlag - P.freiAbbau * p.warte));
+  const lohnBei = (p: Spieler, c: Klub) => lohnBeiRoh(p, c) * Math.pow(fGlatt, P.lohnKonjunktur);
   const lohnSumme = (c: Klub) => summe(c.kader, (p) => p.lohn);
   const finanzwert = (c: Klub) => (c.cc ? 10 : clamp(5 + 4 * Math.log2(einnBasis(c) / 76) + (c.wille - 0.5) * 2, 1, 10));
-  const ruecklage = (c: Klub) => (0.05 + (0.2 * (finanzwert(c) - 1)) / 9) * lohnSumme(c);
+  const ruecklage = (c: Klub) => P.ruecklageFaktor * (0.05 + (0.2 * (finanzwert(c) - 1)) / 9) * lohnSumme(c);
   const wb = (c: Klub) => {
     const [mn, sp] = c.oly ? P.gehaltsbudgetOly : P.gehaltsbudgetAusland;
     const kb = P.kasseBremse ? 1 - P.kasseBremse.staerke * Math.max(0, P.kasseBremse.ab - c.kasse / einnBasis(c)) : 1;
@@ -1085,7 +1116,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           ueber -= p.lohn;
         }
       }
-      c.tb = c.sanierung ? 0 : Math.max(0, c.kasse - ruecklage(c)) * (0.5 + 0.4 * c.wille);
+      c.tb = c.sanierung ? 0 : Math.max(0, c.kasse - ruecklage(c)) * (P.tbAnteil ?? 0.5 + 0.4 * c.wille);
       if (runden === P.rundenEnde) {
         lb[c.liga]!.tb += c.tb;
         if (c.tb >= (top6(c)[5]?.mw ?? 0)) lb[c.liga]!.kann++;
@@ -1496,6 +1527,9 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
 
   // ── Saisonschleife ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   const zeilen: WeltZeile[] = [];
+  const apronLog: ApronLogZeile[] = [];
+  const apronSaison = new Map<number, Omit<ApronLogZeile, "kasse" | "notkredit">>();
+  const notSet = new Set<number>();
   const topfAlt: Record<string, number> = {};
   let gehaltStart = 0;
   for (let s = 1; s <= P.saisons; s++) {
@@ -1510,7 +1544,10 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     }
     for (const c of klubs) c.kaufte = false;
     weltF = weltFaktoren[s - 1] ?? 1;
+    fGlatt = 0.5 * fGlatt + 0.5 * weltF;
     kreditNeu = 0;
+    apronSaison.clear();
+    notSet.clear();
     for (const c of klubs) {
       c.angr = 0;
       if (!P.angriff || c.sanierung) continue;
@@ -1541,14 +1578,17 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         const cs = klubs.filter((c) => c.liga === L.id);
         const med = median(cs.map(lohnApron));
         const erg = computeApronSettlement({
-          lines: { line1: med * APRON_LINE_1_MEDIAN_FACTOR, line2: med * APRON_LINE_2_MEDIAN_FACTOR },
-          salaryFactor: 1,
+          lines: { line1: med * P.apronLinien[0], line2: med * P.apronLinien[1] },
+          salaryFactor: P.apronFaktor === "welt" ? weltF : 1,
           teams: cs.map((c) => ({ teamId: String(c.i), salary: lohnApron(c), rankShare: 0.3 * einn(c) })),
+          ...(P.apronSaetze ? { rateZone1: P.apronSaetze[0], rateZone2: P.apronSaetze[1] } : {}),
         });
         for (const row of erg.rows) {
           const c = klubs[Number(row.teamId)]!;
           c.kasse += row.nettoDelta;
           lb[L.id]!.apron += row.abgabe;
+          if (P.apronProtokoll)
+            apronSaison.set(c.i, { saison: s, liga: L.id, klub: c.i, ruf: c.ruf, lohn: row.salary, line1: med * P.apronLinien[0], line2: med * P.apronLinien[1], zone: row.salary > med * P.apronLinien[1] ? 2 : row.salary > med * P.apronLinien[0] ? 1 : 0, roh: row.rohAbgabe, abgabe: row.abgabe, ausgleich: row.ausgleich, empfaenger: row.istEmpfaenger, einnahmen: einn(c), weltF });
         }
       }
     }
@@ -1706,6 +1746,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         c.kredite.push({ geber: null, rest: betrag, zins: zinsBank, laufzeit: 2 });
       }
       lb[c.liga]!.notkredite++;
+      notSet.add(c.i);
       c.kSais++;
       kreditNeu++;
       if (c.kasse < 0) {
@@ -1783,6 +1824,12 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       };
     }
     const alleKader = klubs.map((c) => c.kader.length);
+    if (P.apronProtokoll)
+      for (const c of klubs) {
+        if (!c.oly) continue;
+        const a = apronSaison.get(c.i);
+        apronLog.push({ ...(a ?? { saison: s, liga: c.liga, klub: c.i, ruf: c.ruf, lohn: lohnApron(c), line1: 0, line2: 0, zone: 0 as const, roh: 0, abgabe: 0, ausgleich: 0, empfaenger: false, einnahmen: einn(c), weltF }), kasse: c.kasse, notkredit: notSet.has(c.i) });
+      }
     {
       const gf = frei().filter((p) => p.mw >= P.gutMw);
       const alleFrei = frei();
@@ -1911,7 +1958,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       vermoegen: { kasse: vermKasse, kaderMw: vermMw, anlagen: vermAnlagen, gesamt: vermGesamt, vorSprung: vermVor, oly: vermOly },
       marktSprung: letzterSprung,
       vermoegenAenderung: vorher ? vermVor / vorher.vermoegen.vorSprung - 1 : 0,
-      klubs: P.klubDaten ? klubs.map((c) => ({ i: c.i, liga: c.liga, kasse: c.kasse, einn: einn(c), lohn: lohnSumme(c), kader: c.kader.length, kSais: c.kSais, schuld: schuld(c), wille: c.wille, ruf: c.ruf, cc: c.cc })) : undefined,
+      klubs: P.klubDaten ? klubs.map((c) => ({ t6: summe(top6(c), (p) => p.mw), i: c.i, liga: c.liga, kasse: c.kasse, einn: einn(c), lohn: lohnSumme(c), kader: c.kader.length, kSais: c.kSais, schuld: schuld(c), wille: c.wille, ruf: c.ruf, cc: c.cc, sp: c.oly && c.spons !== undefined ? c.spons * weltF : P.sponsor && c.oly ? 0 : (einn(c) * P.sponsorAnteilAusland * weltF) / mitF(weltF, P.sponsorAnteilAusland) })) : undefined,
       buchung: { einnBasis: summe(klubs, einnBasis), einn: buch.einn, lohn: buch.lohn, verw: buch.verw, hand: buch.hand, abf: buch.abf, bankzins: buch.bankzins, ausbau: buch.ausbau, kasseDelta: kasse1 - kasse0 },
       kreditNeu,
       klubsMitKredit: klubs.filter((c) => c.kredite.length > 0).length,
@@ -1923,5 +1970,5 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     });
     void poolStart;
   }
-  return { parameter: P, zeilen, sekunden: (Date.now() - t0) / 1000, start: startStand };
+  return { parameter: P, zeilen, sekunden: (Date.now() - t0) / 1000, start: startStand, ...(P.apronProtokoll ? { apronLog } : {}) };
 }

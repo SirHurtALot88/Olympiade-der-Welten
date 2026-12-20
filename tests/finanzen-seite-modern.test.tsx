@@ -1,3 +1,5 @@
+// Altregel-Test: Notreserve (Stempel notReserve) ist hier bewusst aus; die neue Regel prüft tests/not-reserve-wirkung.test.ts.
+process.env.OLY_NOT_RESERVE = "alt";
 /**
  * Finanzseite (18.11., Finanzkonzept V2, Vorlage `public/mockups/finanzen-modern-18-11.html`).
  *

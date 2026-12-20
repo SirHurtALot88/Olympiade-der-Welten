@@ -40,7 +40,7 @@ export function ZfEinblenderKarte({ e, portrait, teamKurz }: { e: HudZfEinblende
   const [erste, ...rest] = e.zeilen;
   const gross = e.art === "letzter" || e.art === "fest";
   return (
-    <div className={`hud zfeinb auf ${ART_KLASSE[e.art]} ${e.seite ? "g" : ""}`} data-testid="arena-zf-einblender" data-art={e.art} key={e.id}>
+    <div className={`hud zfeinb auf ${ART_KLASSE[e.art]} ${e.seite ? "g" : ""}`} data-testid="arena-zf-einblender" data-art={e.art} key={e.id} title={e.zeilen.map(([l, r]) => `${l}: ${r}`).join(" · ")}>
       {portrait}
       <div className="zfe-text">
         <h4>
