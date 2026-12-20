@@ -382,16 +382,8 @@ services:
       OLY_ABLOESE_MODELL: ${OLY_ABLOESE_MODELL:-}
       # transferliste-regel (lib/resolve/transferliste-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TRANSFERLISTE: ${OLY_TRANSFERLISTE:-}
-      # handgeld-regel (lib/resolve/handgeld-regel.ts): leer/"alt" = kein Handgeld (Standard), "neu" = Handgeld und Wunschlaufzeit je Staerke (nur mit OLY_VERHANDLUNG=neu).
-      OLY_HANDGELD: ${OLY_HANDGELD:-}
-      # kaeufer-gebot (lib/resolve/kaeufer-gebot.ts, KB1a, KI-Gebote auf Spieler fremder Teams): leer = alt (Standard); "neu" wirkt nur zusammen mit OLY_VERHANDLUNG=neu.
-      OLY_KAEUFER_GEBOT: ${OLY_KAEUFER_GEBOT:-}
       # basketball-rebound (lib/resolve/basketball-rebound.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_BASKETBALL_REBOUND: ${OLY_BASKETBALL_REBOUND:-}
-      # forderung-aufschlag (lib/resolve/forderung-aufschlag.ts): leer/"alt" = heutige Forderung (Standard), "neu" = Aufschlaege (nur mit OLY_VERHANDLUNG=neu).
-      OLY_FORDERUNG_AUFSCHLAG: ${OLY_FORDERUNG_AUFSCHLAG:-}
-      # verlaengerung-leistung (lib/resolve/verlaengerung-leistung.ts): leer/"alt" = heutige Forderung (Standard), "neu" = Aufschlaege (nur mit OLY_VERHANDLUNG=neu).
-      OLY_VERLAENGERUNG_LEISTUNG: ${OLY_VERLAENGERUNG_LEISTUNG:-}
       # kaeufer-gebot (lib/resolve/kaeufer-gebot.ts, KB1a, KI-Gebote auf Spieler fremder Teams): leer = neu (Standard seit 19.12.); "alt" = Rueckweg; wirkt nur zusammen mit OLY_VERHANDLUNG=neu.
       OLY_KAEUFER_GEBOT: ${OLY_KAEUFER_GEBOT:-neu}
       # forderung-aufschlag (lib/resolve/forderung-aufschlag.ts): leer = neu (Standard seit 19.12., Aufschlaege, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg.
@@ -406,6 +398,8 @@ services:
       OLY_SCOUT_TRUPP: ${OLY_SCOUT_TRUPP:-}
       # alter-regel (lib/resolve/alter-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ALTER: ${OLY_ALTER:-}
+      # laufzeit-tendenz (lib/resolve/laufzeit-tendenz.ts, docs/regeln/laufzeit-tendenz.md): leer = neu (Standard seit 20.12.: Laufzeit als Tendenz statt harter Ablehnung, Fit und Teamruf als Hebel, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_LAUFZEIT_TENDENZ: ${OLY_LAUFZEIT_TENDENZ:-neu}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

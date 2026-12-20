@@ -2133,7 +2133,7 @@ export async function applyAiMarketPlanLocally(input: AiMarketPlanApplyParams): 
         ...getContractShapeTeamContext(preflightGameState, team.teamId),
         // Vertragswert (Stempel `vertragsPlan`): Laufzeit 1-5 und Form nach W.
         vertragswert: vertragswertKaufKontext(preflightGameState, team.teamId, candidatePlayer),
-        laufzeitFenster: laufzeitFensterFuer(preflightGameState, candidatePlayer, { profil: getTeamStrategyProfile(preflightGameState, team.teamId) }),
+        laufzeitFenster: laufzeitFensterFuer(preflightGameState, candidatePlayer, { profil: getTeamStrategyProfile(preflightGameState, team.teamId), teamId: team.teamId }),
       });
       const buyPreview = previewLocalTransfermarktBuy({
         saveId: preview.scope.saveId,

@@ -1169,7 +1169,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   const scoutingLevel = team ? getFacilityLevel(getTeamFacilityState(gameState, team.teamId), "scouting_office") : 0;
   // LAUFZEIT-FORDERUNG (28.11.): Fenster des Spielers (Stempel `laufzeitForderung`); Draft-Festkonditionen sind ausgenommen (1 Jahr fest).
   const laufzeitFensterKauf =
-    params.draftFestkonditionen === true ? null : laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile });
+    params.draftFestkonditionen === true ? null : laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile, teamId: params.teamId });
   // GEHALTSKURVE (L1): Draft-Festkonditionen tragen sie schon im Grundgehalt der Kaufkontext-Rechnung, die Verhandlung hier in der Forderung.
   const gehaltskurveFaktorKauf = params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player);
   // FORDERUNGS-AUFSCHLAEGE (V4): Ego, Potenzial, Interessenten; Draft-Festkonditionen sind ausgenommen. `null` solange die Unterstempel alt sind.
@@ -1195,7 +1195,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     priorDefianceSurchargePct,
     lastCounterSalary ?? "-",
     lastNegotiatedSalary ?? "-",
-    laufzeitFensterKauf ? `lzf${laufzeitFensterKauf.mindest}-${laufzeitFensterKauf.hoechst}-${laufzeitFensterKauf.festigkeit}` : "-",
+    laufzeitFensterKauf ? `lzf${laufzeitFensterKauf.mindest}-${laufzeitFensterKauf.hoechst}-${laufzeitFensterKauf.festigkeit}-${laufzeitFensterKauf.wunsch}-${laufzeitFensterKauf.tendenz?.aufschlagFaktor ?? "x"}` : "-",
     gehaltskurveFaktorKauf === 1 ? "-" : `gk${gehaltskurveFaktorKauf.toFixed(4)}`,
     forderungAufschlagCacheSchluessel(forderungAufschlagKauf),
     params.saveId ?? marketContext.save.saveId,
@@ -1536,7 +1536,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     // keine und faellt genau auf diese Empfehlung zurueck.
     ...getContractShapeTeamContext(gameState, params.teamId),
     vertragswert: vertragswertKaufKontext(gameState, params.teamId, player),
-    laufzeitFenster: laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId) }),
+    laufzeitFenster: laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId), teamId: params.teamId }),
   });
   const contractLength =
     typeof params.contractLength === "number" && Number.isFinite(params.contractLength)
@@ -2862,7 +2862,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
           // der gesamte Erst-Draft apron- und mixblind.
           ...getContractShapeTeamContext(gameState, params.teamId),
           vertragswert: vertragswertKaufKontext(gameState, params.teamId, player),
-          laufzeitFenster: laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId) }),
+          laufzeitFenster: laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId), teamId: params.teamId }),
         })
       : null;
   const contractLength = hasExplicitContractLength
@@ -2886,7 +2886,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
     ? resolveContractShapeSalarySurcharge({ player, teamStrategyProfile, contractLength, contractShape })
     : 0;
   // LAUFZEIT-FORDERUNG (28.11.): derselbe Aufschlag wie in der Verhandlung (Draft-Festkonditionen ausgenommen).
-  const laufzeitFensterFast = player && params.draftFestkonditionen !== true ? laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile }) : null;
+  const laufzeitFensterFast = player && params.draftFestkonditionen !== true ? laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile, teamId: params.teamId }) : null;
   const contractLengthSalaryFactor = player
     ? resolveContractLengthSalaryFactor({
         player,

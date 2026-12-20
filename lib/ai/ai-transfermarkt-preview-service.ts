@@ -1205,7 +1205,7 @@ function buildCandidatePreview(
       teamRosterOpt: item.playerOpt,
       isFirstSeason: context.seasonId === "season-1",
       vertragswert: vertragswertKaufKontext(context.gameState, team.teamId, player),
-      laufzeitFenster: laufzeitFensterFuer(context.gameState, player, { profil: getTeamStrategyProfile(context.gameState, team.teamId) }),
+      laufzeitFenster: laufzeitFensterFuer(context.gameState, player, { profil: getTeamStrategyProfile(context.gameState, team.teamId), teamId: team.teamId }),
     });
     const blockingReasons: string[] = [];
 
