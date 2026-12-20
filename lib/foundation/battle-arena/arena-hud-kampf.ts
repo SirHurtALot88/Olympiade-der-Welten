@@ -83,6 +83,8 @@ export type HudKampfSpieler = {
   leben: number | null;
   /** Support (Teil des Impacts aus Helfen). Gezaehlt wird erst in P6: bis dahin `null`. */
   support: number | null;
+  /** Puste 0..100 auf dem gezeigten Stand (K3, nur mit Stempel kampfLeicht); `null`/fehlt ohne Puste-Regel. Unter 30 ist die Figur ausser Atem. */
+  puste?: number | null;
   /** Kann im Kampf heilen (Tag Cleric, Healer, Shaman oder Druid). Mischrolle: Kampfart nach Bild, Heilung nach Tag. Anzeige folgt spaeter. */
   heilt?: boolean;
   /** Format Respawn (P7): Sekunden bis zur Rueckkehr am eigenen Tor; `null`/fehlt, wenn die Figur nicht wartet. */
@@ -121,4 +123,14 @@ export function kampfKartenZeile(s: Pick<HudKampfSpieler, "ko" | "gefallen">): s
 export function kampfSupportText(support: number | null | undefined): string {
   if (support == null || !Number.isFinite(support)) return "–";
   return (Math.round(support * 10) / 10).toFixed(1).replace(".", ",");
+}
+
+/** Puste-Schwellen wie im Motor (`KZW_PUSTE`): unter 30 ausser Atem, ab 50 wieder bei Atem. Nur zur Anzeige. */
+export const KAMPF_PUSTE_SCHWELLE = { leer: 30, zurueck: 50 } as const;
+
+/** Zustand des Puste-Balkens: `leer` (ausser Atem, Wucht und Tempo je -25 %), `knapp` (unter 50), `voll`; `null` ohne Wert. */
+export function kampfPusteStufe(puste: number | null | undefined): "leer" | "knapp" | "voll" | null {
+  if (puste == null || !Number.isFinite(puste)) return null;
+  if (puste < KAMPF_PUSTE_SCHWELLE.leer) return "leer";
+  return puste < KAMPF_PUSTE_SCHWELLE.zurueck ? "knapp" : "voll";
 }

@@ -839,8 +839,10 @@
             const alt=LAEUFER.find(x=>x.id===bahnHotSeatId);
             const diff=alt?bahnZeit(alt)-hs.zeit:null;
             bahnHotSeatId=hs.u.id;
+            // 20.12.: gleiche Zehntel in der Anzeige (z. B. beide 0:49,1) heisst es im Verlauf ausdruecklich (nur Text, die Wertung bleibt)
+            const gleichZehntel=alt&&fmtDauer(bahnZeit(alt))===fmtDauer(hs.zeit);
             feed(hs.u.seite,hs.u.n+" verdrängt "+(alt?alt.n:"?")+" vom Hot Seat"+
-              (diff!=null&&diff>0?" — −"+fmtDauer(diff):"")+".",true,undefined,"hotSeat");
+              (gleichZehntel?" — zeitgleich auf die Zehntel, die genauere Zeit entscheidet":diff!=null&&diff>0?" — −"+fmtDauer(diff):"")+".",true,undefined,"hotSeat");
           }
         }
       } else {

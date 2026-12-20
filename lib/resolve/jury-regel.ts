@@ -6,9 +6,11 @@
  * die drei mittleren.“ Gilt fuer Eiskunstlauf und Showcase. Die Rechnung steht in `lib/resolve/jury-wertung.ts`; dieses Modul
  * ist nur der Stempel: welche Jury ein Spieltag hat.
  *
- * STANDARD AUS: Ohne Schalter bleibt es bei „alt“ (drei Juroren, jede Note zaehlt). Die Arena-Motoren lesen den Stempel in
- * dieser Scheibe noch nicht, die Wertung und der Fingerabdruck bewegen sich nicht. Freischalten spaeter mit `OLY_JURY=an`,
- * wenn Eiskunstlauf bzw. Showcase angeschlossen und abgenommen sind.
+ * STANDARD AUS: Ohne Schalter bleibt es bei „alt“ (drei Juroren, jede Note zaehlt). Freischalten mit `OLY_JURY=an`, wenn
+ * Eiskunstlauf bzw. Showcase angeschlossen und abgenommen sind.
+ * ANSCHLUSS SHOWCASE (S4, 20.12.): die Doppelbuehne liest die Regel ueber `showcaseJuryAktivFuer` (lib/resolve/showcase-regel.ts;
+ * Doppelbuehne UND `juryRegel` "neu") und den Umschlag `formatByDisciplineId.juryRegel`; unter „alt“ gibt es im Showcase keine
+ * Jury-Schlusswertung (Ende wie nach S3: Publikum-Gunst). Eiskunstlauf ist noch nicht angeschlossen.
  *
  * Gezeigt = gebucht: die Regel steht IM SPIELSTAND als Wechselliste der laufenden Saison (`seasonState.juryRegel`);
  * gebuchte Spieltage behalten ihren Wert. Neues Spiel ab Saison 1, laufender Spielstand erst ab dem naechsten Saisonwechsel.

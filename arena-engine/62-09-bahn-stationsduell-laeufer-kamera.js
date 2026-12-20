@@ -179,6 +179,8 @@
   // dasselbe wie vorher. Exponentiell statt linear, damit der groessere Schritt nicht ueberschiesst.
   // Reine Anzeige: cam/camR werden von keiner Wertung gelesen.
   function hyroxKamT(dt,k){ return 1-Math.exp(-k*dt*zeitFaktor()); }
+  // Schwebetexte, die einen Sturz oder Rempler im Spurt zeigen (Kamera nimmt ihren Laeufer mit ins Bild, s. kameraUpdate).
+  const SPURT_KAM_EREIGNIS=new Set(["stolpert","getackelt","gerammt"]);
   function kameraUpdate(dt){
     // OVAL: die ganze Bahn liegt immer im Bild (Abschnitt 2.4 des Recherche-
     // Dokuments — das Oval ist genau darauf ausgelegt), es gibt nichts zu
@@ -498,9 +500,22 @@
       cam.zoom+=(zielZoom-cam.zoom)*t; camR.x+=(cx-camR.x)*t; camR.y+=(cy-camR.y)*t;
       return;
     }
+    // SPURT-KAMERA BEI STURZ UND REMPLER (20.12., Sichtung: Akteur am Bildrand angeschnitten): im Spurt zaehlen die Laeufer frischer
+    // Sturz-/Rempler-Schwebetexte (auch wenn sie schon im Ziel oder raus sind, dann fielen sie aus `aktiv`) zur Kamera-Spanne,
+    // und das Polster waechst von 0,10 auf 0,16, damit der Fuehrende nicht am Rand klebt. Liest nur `floats` (reine Anzeige-Liste)
+    // und u.pos; schreibt nur cam. Alle anderen Bahnen und das Format HYROX (eigene Zweige oben) bleiben unberuehrt.
+    let polster=0.10;
+    if(disc==="spurt"){
+      polster=0.16;
+      for(const f of floats){
+        if(f._laeufer==null||!(f.life>0.25)||!SPURT_KAM_EREIGNIS.has(f.txt))continue;
+        const e=LAEUFER.find(x=>x.id===f._laeufer);
+        if(e){ if(e.pos<minP)minP=e.pos; if(e.pos>maxP)maxP=e.pos; }
+      }
+    }
     const zielCx=Math.max(0,Math.min(1,(minP+maxP)/2));
     // 0,10 Polster: das naechste Hindernis soll schon sichtbar sein, bevor es dran ist.
-    const spanne=Math.max(0.05,(maxP-minP)+0.10);
+    const spanne=Math.max(0.05,(maxP-minP)+polster);
     const zielZoom=Math.max(1,Math.min(3.4,1/spanne));
     const t=Math.min(1,dt*1.8);           // weich nachziehen, kein Ruckeln
     cam.zoom+=(zielZoom-cam.zoom)*t;
