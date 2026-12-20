@@ -4963,6 +4963,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TDM_ROLLEN_AUFSTELLUNG (20.12., lib/resolve/tdm-rollen-aufstellung.ts): Wechselliste der laufenden Saison. */
+  tdmRollenAufstellung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ZEITFAHREN_KONTAKT_NAEHE (20.12., lib/resolve/zeitfahren-kontakt-naehe.ts): Wechselliste der laufenden Saison. */
   zeitfahrenKontaktNaehe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_NIVEAU (20.12., lib/resolve/ausland-niveau.ts): Wechselliste der laufenden Saison. */

@@ -456,6 +456,8 @@ services:
       OLY_SCHATTEN_WERTUNG: ${OLY_SCHATTEN_WERTUNG:-}
       # entwicklungsplaetze (lib/resolve/entwicklungsplaetze.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ENTWICKLUNGSPLAETZE: ${OLY_ENTWICKLUNGSPLAETZE:-}
+      # tdm-rollen-aufstellung (lib/resolve/tdm-rollen-aufstellung.ts, T2): Staffel Nahkampf - Fernkampf - Heiler im TDM-Respawn, nur zusammen mit OLY_KAMPF_LEICHT=neu. Standard "alt" bis zur Sichtung der Bilder; "neu" = ab dem naechsten Saisonwechsel, Notbremse "aus-sofort".
+      OLY_TDM_ROLLEN: ${OLY_TDM_ROLLEN:-alt}
       # laufzeit-tendenz (lib/resolve/laufzeit-tendenz.ts, docs/regeln/laufzeit-tendenz.md): leer = neu (Standard seit 20.12.: Laufzeit als Tendenz statt harter Ablehnung, Fit und Teamruf als Hebel, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_LAUFZEIT_TENDENZ: ${OLY_LAUFZEIT_TENDENZ:-neu}
       # staffel-strecke (lib/resolve/staffel-strecke.ts): Standard "gelaende" (Rundkurs mit Steigungen, Engstellen, Belag); "alt" = Rueckweg (flaches Oval), neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel. Nicht leere Zeile in .env ueberstimmt.

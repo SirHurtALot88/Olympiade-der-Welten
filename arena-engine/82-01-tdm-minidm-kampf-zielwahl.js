@@ -253,6 +253,22 @@
   });
   let TDM_RUECK_EXPLIZIT=null;   // Messhebel `window.__arena.tdmRueckzug("alt"|"neu"|null)`
   const tdmRueckAktiv=()=>TDM_RUECK_EXPLIZIT!=="alt";
+  // T2 (20.12., Chris 14.12.: Figuren stehen nach Rolle, Fernkaempfer halten Abstand, Heiler bleiben hinten bei ihren Leuten, Nahkaempfer gehen vorn rein, kein Knaeuel, sichtbar wer wen trifft): ROLLEN-STAFFEL --
+  // nur im Format "respawn", nur mit Koerper und Front UND nur mit dem Stempel `tdmRollen` ("an", Umschlag `formatByDisciplineId.tdmRollen`, Server `OLY_TDM_ROLLEN`, Hebel `tdmRollen("an"|"alt"|null)`); ohne Stempel rechnet jeder Takt
+  // Zeichen fuer Zeichen wie vorher. Gemessen (Befund PR #2758, 12 Gefechte mit Rollen-Kadern): mit kampfLeicht standen in 39 % der Takte fuenf oder mehr Figuren in 100 Punkten (zwei Heiler mittendrin), ein Heiler war in 28 % der Takte
+  // naeher als 70 Punkte an einem Gegner, ein Fernkaempfer in 46 % naeher als 100. Ursache: die Reihen standen nur 90 bis 150 Punkte hinter der eigenen Front, und die Zweikaempfe liegen so dicht, dass die Gegner dort schon waren.
+  // Gemessen mit Stempel (24 Gefechte, Node, keine Wertungsmessung): fuenf oder mehr in 100 Punkten 41 -> 22 % der Takte, Heiler mit drei oder mehr Figuren um sich 13 -> 7 %, Schlaege je Spiel 241 -> 226, Heilungen 8,3 -> 6,9, Ausschaltungen 37,4 -> 34,1.
+  // Jetzt eine Staffel von vorn nach hinten: Nahkampf (Front) - Fernkampf/Magie `fernHinter` hinter dem Schwerpunkt der eigenen Nahkaempfer - Heiler `heilerRuecken`; ein heilender Heiler bleibt `heilerHinter` hinter ihnen;
+  // Heiler und Fernkaempfer weichen frueher aus (`heilerFlucht`, `fernGefahr`) und warten kuerzer (`warte`); die Reviere der Zweikaempfe liegen weiter auseinander (`versatz`, hoechstens `breite` Punkte in der Breite).
+  // Alles Gewichte und Abstaende, keine Quoten, kein Deckel; Schaden, Reichweiten und die 2-m-Regel der Schlaege bleiben unveraendert.
+  const KZW_ROLLEN=Object.freeze({heilerRuecken:280, heilerHinter:220, fernHinter:220, heilerFlucht:250, fernGefahr:220, warte:2, versatz:300, breite:1000});
+  let TDM_ROLLEN_EXPLIZIT=null;   // Messhebel `window.__arena.tdmRollen("an"|"alt"|null)`; null = der Kader-Umschlag gilt (Standard: aus)
+  function tdmRollenAktiv(){
+    if(TDM_ROLLEN_EXPLIZIT!=null)return TDM_ROLLEN_EXPLIZIT==="an";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.tdmRollen;
+    return f==="an";
+  }
+  let KZW_ROLLEN_AN=false;   // wird zu Beginn jedes Respawn-Gefechts gesetzt (kampfLeicht an, Koerper, Stempel) und am Ende zurueckgenommen
   let TDM_PUSTE_EXPLIZIT=null;   // Messhebel `window.__arena.tdmPuste("alt"|"neu"|null)`
   const tdmPusteAktiv=()=>TDM_PUSTE_EXPLIZIT!=="alt";
   let KZW_PUSTE_AN=false;   // wie KZW_VERH_AN: gilt nur im laufenden Respawn-Gefecht mit kampfLeicht
@@ -602,6 +618,7 @@
   function kzwBewegen(art,angriffe,alle,koerper,verh){
     const K=KZW[art], KK=KZW_KOERPER;
     const front=!!koerper&&tdmFrontAktiv(), FF=KK.front;   // P8c
+    const R=KZW_ROLLEN_AN&&front, RO=KZW_ROLLEN;   // T2: Rollen-Staffel
     const alt=new Map(alle.map(k=>[k,{x:k.x,y:k.y}]));
     const zielVon=new Map(angriffe.map(x=>[x.A,x.ziel]));
     const neuOrt=new Map();
@@ -633,9 +650,9 @@
         }else if(!x.heilen&&!x.bez&&A.kzwKiteWarte<=0&&(kzwKoerperArt(A)==="fern"||kzwKoerperArt(A)==="heiler")){
           const wand=A.side%2===0?K.feld.x0:K.feld.x1;
           const E=alle.filter(k=>!k.raus&&k.side!==A.side&&kzwKoerperNah(k)).sort((p,q)=>kzwDist(a,alt.get(p))-kzwDist(a,alt.get(q))||p.kzwI-q.kzwI)[0];
-          if(E&&kzwDist(a,alt.get(E))<(kzwKoerperArt(A)==="heiler"?(tdmKnaeuelAktiv()?KZW_KNAEUEL.heilerFlucht:FF.flucht):FF.gefahr)&&Math.abs(a.x-wand)>FF.wand){
+          if(E&&kzwDist(a,alt.get(E))<(kzwKoerperArt(A)==="heiler"?(R?RO.heilerFlucht:tdmKnaeuelAktiv()?KZW_KNAEUEL.heilerFlucht:FF.flucht):(R?RO.fernGefahr:FF.gefahr))&&Math.abs(a.x-wand)>FF.wand){
             const e=alt.get(E), dd=Math.hypot(a.x-e.x,a.y-e.y)||1;
-            neuOrt.set(A,{x:a.x+(a.x-e.x)/dd*FF.weg, y:a.y+(a.y-e.y)/dd*FF.weg*0.6}); x.kite=E; A.kzwKiteWarte=FF.warte;
+            neuOrt.set(A,{x:a.x+(a.x-e.x)/dd*FF.weg, y:a.y+(a.y-e.y)/dd*FF.weg*0.6}); x.kite=E; A.kzwKiteWarte=R?RO.warte:FF.warte;
           }
         }
       }
@@ -646,7 +663,7 @@
         const a=alt.get(A), b=alt.get(B), dx=b.x-a.x, dy=b.y-a.y, dd=Math.hypot(dx,dy)||1;
         let mx=(a.x+b.x)/2, my=(a.y+b.y)/2; const h=K.reichweite*0.45;
         if(front&&kzwFeldHoehe(true).neu&&bahn.has(A)&&bahn.has(B)){   // P8e: der Zweikampf wandert zum Revier seiner Bahn
-          const RV=KK.flaeche, ry=(bahn.get(A)+bahn.get(B))/2, rx=K.feld.mitteX+((bahnAnz-1)/2-(bahnNr.get(A)+bahnNr.get(B))/2)*(tdmKnaeuelAktiv()?KZW_KNAEUEL.versatz:RV.versatz);   // schraege Linie: in der Iso-Ansicht liegen die Zweikaempfe nebeneinander im Bild, nicht hintereinander
+          const RV=KK.flaeche, ry=(bahn.get(A)+bahn.get(B))/2, rx=K.feld.mitteX+((bahnAnz-1)/2-(bahnNr.get(A)+bahnNr.get(B))/2)*(R?Math.min(RO.versatz,RO.breite/Math.max(1,bahnAnz-1)):tdmKnaeuelAktiv()?KZW_KNAEUEL.versatz:RV.versatz);   // schraege Linie: in der Iso-Ansicht liegen die Zweikaempfe nebeneinander im Bild, nicht hintereinander
           mx+=(rx-mx)*RV.revierZug; my+=(ry-my)*RV.revierZug;
         }
         neuOrt.set(A,{x:mx-dx/dd*h, y:my-dy/dd*h}); neuOrt.set(B,{x:mx+dx/dd*h, y:my+dy/dd*h});
@@ -661,7 +678,7 @@
         if(!eig.length)eig=alle.filter(k=>!k.raus&&k.side===H.side&&k!==H);
         if(!eig.length)return;
         const cx=eig.reduce((a,k)=>a+alt.get(k).x,0)/eig.length, cy=eig.reduce((a,k)=>a+alt.get(k).y,0)/eig.length;
-        neuOrt.set(H,{x:cx+(H.side%2===0?-1:1)*KK.heiler.ruecken, y:cy+(j-(heiler.length-1)/2)*(front&&tdmKnaeuelAktiv()?KZW_KNAEUEL.heilerSpreiz:KK.heiler.spreiz)});
+        neuOrt.set(H,{x:cx+(H.side%2===0?-1:1)*(R?RO.heilerRuecken:KK.heiler.ruecken), y:cy+(j-(heiler.length-1)/2)*(front&&tdmKnaeuelAktiv()?KZW_KNAEUEL.heilerSpreiz:KK.heiler.spreiz)});
       });
     }
     const VERSATZ=[0,0.95,-0.95,1.9,-1.9,Math.PI];
@@ -704,13 +721,13 @@
         if(front&&x.heilen){
           // P8c: auch beim Heilen bleibt der Heiler hinter der eigenen Front (der Patient kommt zu ihm, s. Rueckzug)
           const nahE=alle.filter(k=>!k.raus&&k.side===x.A.side&&kzwKoerperNah(k));
-          if(nahE.length){ const richt=x.A.side%2===0?1:-1, cx=nahE.reduce((q,k)=>q+alt.get(k).x,0)/nahE.length; if((px-cx)*richt>-FF.hinter)px=cx-richt*FF.hinter; }
+          if(nahE.length){ const richt=x.A.side%2===0?1:-1, cx=nahE.reduce((q,k)=>q+alt.get(k).x,0)/nahE.length; const hi=R?RO.heilerHinter:FF.hinter; if((px-cx)*richt>-hi)px=cx-richt*hi; }
         }
         if(koerper&&kzwKoerperArt(x.A)==="fern"){
           // Fernkaempfer bleiben hinter den eigenen Nahkaempfern: nie weiter vorn als deren Schwerpunkt (minus ein Stueck).
           const nah=alle.filter(k=>!k.raus&&k.side===x.A.side&&kzwKoerperNah(k));
           if(nah.length){
-            const richt=x.A.side%2===0?1:-1, front=nah.reduce((q,k)=>q+alt.get(k).x,0)/nah.length*richt-KK.fern.hinter;
+            const richt=x.A.side%2===0?1:-1, front=nah.reduce((q,k)=>q+alt.get(k).x,0)/nah.length*richt-(R?RO.fernHinter:KK.fern.hinter);
             if(px*richt>front)px=front*richt;
           }
         }
