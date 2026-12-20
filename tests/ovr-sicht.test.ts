@@ -36,6 +36,30 @@ describe("OVR absolut und in der Liga", () => {
     expect(s.liga.get("b")).toBe(0);
   });
 
+  it("keine Kappung: nur der Schwächste der Liga steht bei 0, alle anderen darüber", () => {
+    const gs = {
+      rosters: [
+        { teamId: "t1", playerId: "a" },
+        { teamId: "t1", playerId: "b" },
+        { teamId: "t1", playerId: "e" },
+        { teamId: "t2", playerId: "f" },
+      ],
+      seasonState: { leagueByTeamId: { t1: "league_1", t2: "league_1" } },
+    } as never;
+    const z = new Map([
+      ["a", { ovrNormalized: 100, rawOvrScore: 100 }],
+      ["b", { ovrNormalized: 60, rawOvrScore: 36 }],
+      ["e", { ovrNormalized: 20, rawOvrScore: 4 }],
+      ["f", { ovrNormalized: 10, rawOvrScore: 1 }],
+    ]);
+    const s = baueOvrSicht(gs, "t1", z, "Liga 1");
+    expect(s.liga.get("a")).toBe(100);
+    expect(s.liga.get("f")).toBe(0);
+    expect(s.liga.get("e")).toBeGreaterThan(0);
+    expect(s.liga.get("b")).toBeGreaterThan(s.liga.get("e")!);
+    expect([...s.liga.values()].filter((v) => v === 0)).toHaveLength(1);
+  });
+
   it("ohne Ligatrennung gibt es nur die absolute Zahl", () => {
     const s = baueOvrSicht(spielstand(false), "t1", zeilen, null);
     expect(s.liga.size).toBe(0);

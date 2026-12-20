@@ -149,6 +149,8 @@ export type TransferZeile = {
   mwDamals: number;
   weg: string;
   happenedAt: string;
+  /** Kaderaufbau aus dem Startbudget (Startkader und Käufe/Verkäufe vor Spieltag 1 der ersten Saison): kein Transfer, zählt nicht in Saldo oder Anzahl. */
+  kaderaufbau?: boolean;
 };
 
 export function wegText(source: string | null | undefined, phase: string | null | undefined): string {

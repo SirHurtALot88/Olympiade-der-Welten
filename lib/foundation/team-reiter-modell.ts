@@ -587,6 +587,8 @@ export type FinTransfer = {
   mwDamals: number;
   /** Mit Vorzeichen aus Sicht des Teams: Zugang negativ (Ausgabe), Abgang positiv (Erlös). */
   betrag: number;
+  /** Kaderaufbau aus dem Startbudget (Startkader, Startphase vor Spieltag 1): kein Transfer, nicht im Saldo. */
+  kaderaufbau: boolean;
 };
 
 /** Ein Punkt der Kontolinie. Zeitachse: 0 = Start Saison 1, ganze Zahl N = Ende der Saison N, die laufende Saison N läuft von N−1 bis N. */
@@ -806,9 +808,10 @@ export function baueTeamFinanzen(
       gegenueber: z.vonAn.text,
       mwDamals: z.mwDamals,
       betrag: z.art === "zugang" ? -z.abloese : (z.netto ?? z.abloese),
+      kaderaufbau: z.kaderaufbau === true,
     }));
-  // Draft und Startkader sind Kaderaufbau aus dem Startbudget, kein Transfer (Chris, 18.11.): sie stehen in der Chronik, zählen aber nicht in den Saldo.
-  const echte = transfers.filter((t) => t.art !== "Draft");
+  // Draft, Startkader und Startphase-Käufe vor Spieltag 1 sind Kaderaufbau aus dem Startbudget, kein Transfer (Chris, 18.11.): sie stehen in der Chronik, zählen aber nicht in den Saldo.
+  const echte = transfers.filter((t) => t.art !== "Draft" && !t.kaderaufbau);
   const saldoNr = new Map<number, number>();
   for (const t of echte)
     saldoNr.set(t.saisonNr, r2((saldoNr.get(t.saisonNr) ?? 0) + t.betrag));
