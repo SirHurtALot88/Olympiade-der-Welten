@@ -25,8 +25,8 @@ Diese Schalter stehen in den offenen PRs der jeweiligen Bau-Threads. Hier änder
 |---|---|---|
 | Große Staffel 20 (`OLY_STAFFEL_FORMAT=gross`) | #2638 | Standard in compose gesetzt, Auto-Merge, wartet auf CI. |
 | Entwicklung `neu6` (`OLY_ENTWICKLUNG`, Vorgabe im Code) | #2636 | Auto-Merge, wartet auf CI. Rückweg `OLY_ENTWICKLUNG=neu5`. Steht auf dem Server `OLY_ENTWICKLUNG=neu2` in der `.env`, gewinnt diese Zeile: dann die Zeile löschen. |
-| Takeshi-Pool (`OLY_TAKESHI_POOL`, Standard dort leer) | #2631, #2637 | Nach dem Merge ein Einzeiler `:-pool`. |
-| Rundfahrt-Etappenprofil (`OLY_ZEITFAHREN_ETAPPEN_PROFIL`, Standard dort leer) | #2586 | Nach dem Merge ein Einzeiler `:-neu`. |
+| Takeshi-Pool (`OLY_TAKESHI_POOL=pool`) | #2631, #2637 (in #2650 gemergt) | Standard in compose gesetzt (`:-pool`, 20.12.). Rückweg `OLY_TAKESHI_POOL=alt`. Steht dort schon eine Zeile in der Server-`.env`, gewinnt sie. |
+| Rundfahrt-Etappenprofil (`OLY_ZEITFAHREN_ETAPPEN_PROFIL`, Standard dort leer) | #2586 | Noch offen. Nach dem Merge ein Einzeiler `:-neu`. |
 | TDM Puste, Rückzug, Puste-Balken (hinter `kampfLeicht`) | #2633, #2641 | Greifen automatisch, sobald gemergt (kampfLeicht ist jetzt an). |
 | Showcase-Jury S4 | eigener PR | Greift automatisch (`OLY_JURY=an`). |
 

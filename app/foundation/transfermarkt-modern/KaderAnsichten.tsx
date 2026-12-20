@@ -17,6 +17,8 @@ import { erloesFreigabe } from "@/lib/market/transfermarkt-freigabe";
 import { translateSellBlockingReason } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil, useListenTasten } from "@/app/foundation/shared/klickregel";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
+import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag } from "@/lib/market/vormerk-anzeige";
 import { betragC, de, jeSpieltag, rangText } from "./tm-format";
 import { postJson, schreibKontext } from "./tm-daten";
 import type { TransfermarktV2RosterRow } from "./tm-typen";
@@ -134,6 +136,9 @@ function SK({ k, re, children }: { k: { aktiv: boolean; pfeil: string; ariaSort:
 
 export default function KaderAnsichten(props: Props) {
   const { modus, teamId } = props;
+  // Marker „geht“ / „bleibt“ (Stempel `transferImmer`): dieselbe Rechenstelle wie Chronik und Finanzen, nur das eigene Team.
+  const vormerkGameState = useFoundationStateOptional()?.gameState ?? null;
+  const vormerkMarker = useMemo(() => (vormerkGameState ? vormerkMarkerNachEintrag(vormerkAnzeigeFuer(vormerkGameState, teamId)) : null), [vormerkGameState, teamId]);
   // Sofortige Anzeige (Auftrag 0c): ein verkaufter Spieler verschwindet aus der Liste, sobald der Server bestaetigt hat —
   // das Nachladen des ganzen Spielstands laeuft danach im Hintergrund und ersetzt diese Zeilen ohnehin.
   const [verkaufteIds, setVerkaufteIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -369,7 +374,7 @@ export default function KaderAnsichten(props: Props) {
             const name = (
               <span className="nm">
                 <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(r.playerId, true, setWahl, props.onProfil); }} data-testid="tm-kader-profil-link">{r.name}</u></b>
-                <small><KlassenFarbTag className={r.className} mitAchse={false} /><span className="rs" title={r.race ?? ""}>· {r.race ?? ""}</span>{verletzt && <span className="tag w">verletzt</span>}{(liste?.eintraege ?? []).some((e) => e.activePlayerId === r.activePlayerId) && <span className="tag go" title="Steht auf deiner Transferliste: andere Teams sehen, dass du ihn abgeben willst." data-testid="tm-kader-gelistet">Liste</span>}</small>
+                <small><KlassenFarbTag className={r.className} mitAchse={false} /><span className="rs" title={r.race ?? ""}>· {r.race ?? ""}</span>{verletzt && <span className="tag w">verletzt</span>}{(() => { const marke = vormerkMarker?.get(r.activePlayerId); return marke ? <span className={`tag ${marke.art === "geht" ? "a" : "g"}`} title={marke.titel} data-testid="tm-kader-vormerk-marke" data-art={marke.art}>{marke.text}</span> : null; })()}{(liste?.eintraege ?? []).some((e) => e.activePlayerId === r.activePlayerId) && <span className="tag go" title="Steht auf deiner Transferliste: andere Teams sehen, dass du ihn abgeben willst." data-testid="tm-kader-gelistet">Liste</span>}</small>
               </span>
             );
             const pp = (

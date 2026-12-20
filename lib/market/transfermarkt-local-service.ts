@@ -5,6 +5,7 @@ import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
 import { handgeldBuchung, handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
+import { handgeldHoverText } from "@/lib/contracts/handgeld";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import { forderungAufschlagCacheSchluessel, forderungAufschlagEingabeFuer } from "@/lib/contracts/forderung-aufschlag";
 import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
@@ -2669,7 +2670,15 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
         : aiPreviewMode
           ? buildAiPreviewFreeAgentSlice(filtered, Math.min(filtered.length, boundedLimit + offset))
           : buildDiverseFreeAgentSlice(filtered, Math.min(filtered.length, boundedLimit + offset));
-  const visibleItems = orderedItems.slice(offset, offset + boundedLimit).map((item) => applyTeamOverlay(item));
+  // Handgeld-Richtwert je sichtbarer Zeile (nur Anzeige der Forderungs-Spalte; Rechenstelle ist `handgeldFuerKauf`, ohne Stempel `null`).
+  const spielerNachId = compactListMode && !aiPreviewMode ? new Map(gameState.players.map((p) => [p.id, p] as const)) : null;
+  const mitHandgeld = (item: TransfermarktFreeAgentItem): TransfermarktFreeAgentItem => {
+    const spieler = spielerNachId?.get(item.playerId);
+    if (!spieler || item.salary == null) return item;
+    const h = handgeldFuerKauf(gameState, spieler, { jahresgehalt: item.salary, laufzeit: 1 });
+    return h && h.betrag > 0 ? { ...item, handgeldRichtwert: { betrag: h.betrag, hover: handgeldHoverText(h) } } : item;
+  };
+  const visibleItems = orderedItems.slice(offset, offset + boundedLimit).map((item) => mitHandgeld(applyTeamOverlay(item)));
 
   return {
     items: visibleItems,

@@ -349,8 +349,8 @@ services:
       OLY_SHOWCASE: ${OLY_SHOWCASE:-neu}
       # schub-duell-regel (lib/resolve/schub-duell-regel.ts): leer = aus (Standard), "an" = Schub-Duell ab dem naechsten Saisonwechsel, "aus" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SCHUB_DUELL: ${OLY_SCHUB_DUELL:-}
-      # takeshi-pool (lib/resolve/takeshi-pool.ts): leer = "alt" = heutiges Takeshi (Standard aus). Nur "pool" schaltet die Pool-Disziplin ein (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel); jeder andere Text = "alt"; "alt-sofort" = Notbremse (auch gestempelte Spiele).
-      OLY_TAKESHI_POOL: ${OLY_TAKESHI_POOL:-}
+      # takeshi-pool (lib/resolve/takeshi-pool.ts): Standard AN seit 20.12. ("pool" = Pool-Disziplin, neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel). "alt" = Rueckweg, jeder andere Text = "alt"; "alt-sofort" = Notbremse (auch gestempelte Spiele). Eine nicht leere Zeile in deploy/hetzner/.env ueberstimmt den Standard.
+      OLY_TAKESHI_POOL: ${OLY_TAKESHI_POOL:-pool}
       # staffel-format (lib/resolve/staffel-format.ts): Standard AN seit 20.12. (Grosse Staffel: ein Rennen je Liga mit 16 oder 20 Teams, im 40er-Spiel zwei Rennen mit je 20 Laeufern; neue Spiele ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel). "alt" = Rueckweg ab dem naechsten gewerteten Spieltag (Vierergruppen wie bisher), "alt-sofort" = Notbremse. Eine nicht leere Zeile in deploy/hetzner/.env ueberstimmt den Standard.
       OLY_STAFFEL_FORMAT: ${OLY_STAFFEL_FORMAT:-gross}
       # ki-draft-claude (lib/resolve/ki-draft-claude.ts, Doku docs/regeln/ki-draft-claude.md): Standard AN seit 19.12. (Chris: Drafts mit der API,
@@ -388,20 +388,10 @@ services:
       OLY_ABLOESE_MODELL: ${OLY_ABLOESE_MODELL:-}
       # transferliste-regel (lib/resolve/transferliste-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TRANSFERLISTE: ${OLY_TRANSFERLISTE:-}
-      # kaeufer-gebot (lib/resolve/kaeufer-gebot.ts, KB1a, KI-Gebote auf Spieler fremder Teams): leer = alt (Standard); "neu" wirkt nur zusammen mit OLY_VERHANDLUNG=neu.
-      OLY_KAEUFER_GEBOT: ${OLY_KAEUFER_GEBOT:-}
       # spielervermittler (lib/resolve/spielervermittler.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPIELERVERMITTLER: ${OLY_SPIELERVERMITTLER:-}
-      # handgeld-regel (lib/resolve/handgeld-regel.ts): leer/"alt" = kein Handgeld (Standard), "neu" = Handgeld und Wunschlaufzeit je Staerke (nur mit OLY_VERHANDLUNG=neu).
-      OLY_HANDGELD: ${OLY_HANDGELD:-}
-      # kaeufer-gebot (lib/resolve/kaeufer-gebot.ts, KB1a, KI-Gebote auf Spieler fremder Teams): leer = alt (Standard); "neu" wirkt nur zusammen mit OLY_VERHANDLUNG=neu.
-      OLY_KAEUFER_GEBOT: ${OLY_KAEUFER_GEBOT:-}
       # basketball-rebound (lib/resolve/basketball-rebound.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_BASKETBALL_REBOUND: ${OLY_BASKETBALL_REBOUND:-}
-      # forderung-aufschlag (lib/resolve/forderung-aufschlag.ts): leer/"alt" = heutige Forderung (Standard), "neu" = Aufschlaege (nur mit OLY_VERHANDLUNG=neu).
-      OLY_FORDERUNG_AUFSCHLAG: ${OLY_FORDERUNG_AUFSCHLAG:-}
-      # verlaengerung-leistung (lib/resolve/verlaengerung-leistung.ts): leer/"alt" = heutige Forderung (Standard), "neu" = Aufschlaege (nur mit OLY_VERHANDLUNG=neu).
-      OLY_VERLAENGERUNG_LEISTUNG: ${OLY_VERLAENGERUNG_LEISTUNG:-}
       # kaeufer-gebot (lib/resolve/kaeufer-gebot.ts, KB1a, KI-Gebote auf Spieler fremder Teams): leer = neu (Standard seit 19.12.); "alt" = Rueckweg; wirkt nur zusammen mit OLY_VERHANDLUNG=neu.
       OLY_KAEUFER_GEBOT: ${OLY_KAEUFER_GEBOT:-neu}
       # forderung-aufschlag (lib/resolve/forderung-aufschlag.ts): leer = neu (Standard seit 19.12., Aufschlaege, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg.
@@ -422,6 +412,8 @@ services:
       OLY_TRANSFER_WECHSEL: ${OLY_TRANSFER_WECHSEL:-}
       # alter-regel (lib/resolve/alter-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ALTER: ${OLY_ALTER:-}
+      # ki-draft-lore (lib/resolve/ki-draft-lore.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_DRAFT_LORE: ${OLY_KI_DRAFT_LORE:-}
       # transfer-immer (lib/resolve/transfer-immer.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TRANSFER_IMMER: ${OLY_TRANSFER_IMMER:-}
       # ki-vormerken (lib/resolve/ki-vormerken.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
