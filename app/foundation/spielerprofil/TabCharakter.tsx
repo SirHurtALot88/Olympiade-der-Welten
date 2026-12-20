@@ -14,6 +14,7 @@ import {
 } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { Tafel } from "./bausteine";
 import { BeziehungenTafeln } from "./TabBeziehungen";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 /**
  * REITER „CHARAKTER“ der Spielerakte (Scheibe A, 16.12.; Konzept docs/design/persoenlichkeit-profil-16-12.md, Abschnitte 1, 2 und 5; Mockup
@@ -67,9 +68,9 @@ function tipPlatz(el: HTMLElement): NonNullable<Tip> {
 function HerleitungsKarte({ k, wert, tip }: { k: PersoenlichkeitsWert; wert: WertHerleitung; tip: NonNullable<Tip> }) {
   const zeilen: Array<{ name: string; wert: number; extra?: ReactNode }> = [
     {
-      name: "Traits",
+      name: "Wesenszüge",
       wert: wert.traits,
-      extra: wert.traitBeitraege.length > 0 ? <small>{wert.traitBeitraege.slice(0, 4).map((b) => `${b.name} ${VORZEICHEN(b.delta)}`).join(" · ")}</small> : null,
+      extra: wert.traitBeitraege.length > 0 ? <small>{wert.traitBeitraege.slice(0, 4).map((b) => `${traitAnzeige(b.name)} ${VORZEICHEN(b.delta)}`).join(" · ")}</small> : null,
     },
     { name: "Klasse", wert: wert.klasse },
     { name: "Unterklassen", wert: wert.unterklassen },
@@ -177,16 +178,16 @@ export function TabCharakter({
           ))}
         </div>
       </Tafel>
-      <Tafel titel="Traits" klein="prägen das Verhalten" testId="spielerprofil-charakter-traits" className="spr-cha-traits">
+      <Tafel titel="Wesenszüge" klein="prägen das Verhalten" testId="spielerprofil-charakter-traits" className="spr-cha-traits">
         <div className="spr-cha-chips">
           {data.traitsPositive.map((t) => (
             <span key={`p-${t}`} className="is-gut">
-              {t}
+              {traitAnzeige(t)}
             </span>
           ))}
           {data.traitsNegative.map((t) => (
             <span key={`n-${t}`} className="is-neg">
-              {t}
+              {traitAnzeige(t)}
             </span>
           ))}
           {versteckt > 0 ? (
@@ -194,7 +195,7 @@ export function TabCharakter({
               {versteckt} verdeckt
             </span>
           ) : null}
-          {data.traitsPositive.length + data.traitsNegative.length + versteckt === 0 ? <span className="is-nebel">keine Traits</span> : null}
+          {data.traitsPositive.length + data.traitsNegative.length + versteckt === 0 ? <span className="is-nebel">keine Wesenszüge</span> : null}
         </div>
         {data.subclasses.length > 0 ? (
           <>

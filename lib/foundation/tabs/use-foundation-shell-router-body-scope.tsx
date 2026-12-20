@@ -829,6 +829,7 @@ import {
 import {
   formatLocalePoints,
 } from "@/lib/foundation/tabs/home-v2-ui-helpers";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 
 const TeamProfileClient = dynamic(() => import("@/app/foundation/team-profile/TeamProfileClient"), {
@@ -8308,7 +8309,7 @@ export function useFoundationShellRouterBodyScope({
         minWidth: 88,
         tooltip: "Gesamte Liga-Einsätze und PPs über alle Saisons (Archiv + Live).",
       },
-      { id: "traits", label: "Traits", dataKey: "traits", defaultWidth: 230, minWidth: 180 },
+      { id: "traits", label: "Wesenszüge", dataKey: "traits", defaultWidth: 230, minWidth: 180 },
     ],
     [],
   );
@@ -12111,7 +12112,7 @@ export function useFoundationShellRouterBodyScope({
         imageUrl: (row) => row.item.imageUrl ?? "",
         className: (row) => row.item.className,
         subclasses: (row) => row.item.subclasses.join(", "),
-        traits: (row) => [...row.item.traitsPositive, ...row.item.traitsNegative].join(", "),
+        traits: (row) => [...row.item.traitsPositive, ...row.item.traitsNegative].map(traitAnzeige).join(", "),
         race: (row) => row.item.race,
         alignment: (row) => row.item.alignment,
         gender: (row) => row.item.gender,

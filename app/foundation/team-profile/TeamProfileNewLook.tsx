@@ -70,6 +70,7 @@ import type {
   Player,
   PlayerInjuryStatus,
 } from "@/lib/data/olyDataTypes";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 /**
  * "Neuer Look" Team-Profil (flag-gated, additiv).
@@ -2317,7 +2318,7 @@ export default function TeamProfileNewLook({
                   {formatNlNumber(teamCaptain.effects.rivalryPressureReductionPct, 1)}%
                 </small>
                 {teamCaptain.traitSignals.length > 0 ? (
-                  <small className="nl-teamprofile-lead-traits">{teamCaptain.traitSignals.join(" · ")}</small>
+                  <small className="nl-teamprofile-lead-traits">{teamCaptain.traitSignals.map(traitAnzeige).join(" · ")}</small>
                 ) : null}
               </article>
             ) : null}

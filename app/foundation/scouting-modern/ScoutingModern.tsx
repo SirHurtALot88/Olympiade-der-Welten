@@ -29,6 +29,7 @@ import type {
   ScoutingQueueRow,
 } from "./scouting-modern-types";
 import "./scouting-modern.css";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 const STUFEN = [
   { level: 0, label: "Gesichtet" },
@@ -51,7 +52,7 @@ const POTENTIAL_BAND_LABEL: Record<string, string> = { elite: "Elite", high: "Ho
 /** Glossar-Tooltips der Spaltenkoepfe (Audit „markt" S2: unerklaerte Kuerzel). */
 const KOPF_TIPP: Partial<Record<string, string>> = {
   intel: "Scouting-Fortschritt für diesen Spieler: 100 % = vollständig gescoutet, echte Werte statt Stufen.",
-  stufe: "Erkenntnisstufe 0 bis 5 (Office-Stufe plus Intel / 25).",
+  stufe: "Erkenntnisstufe 0 bis 5 (Büro-Stufe plus Intel / 25).",
   ca: "CA = Current Ability, das Können heute (gestuft nach Scouting-Stand).",
   po: "PO-Decke = Potenzial, wie weit die Entwicklung reicht (gestuft nach Scouting-Stand).",
   fee: "Marktwert, immer exakt sichtbar.",
@@ -295,19 +296,19 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Office */
   const office = (
-    <section className="scm-pan" data-testid="scouting-office" aria-label="Scouting Office">
+    <section className="scm-pan" data-testid="scouting-office" aria-label="Scouting-Büro">
       <div className="scm-pk">
-        <h2>Scouting Office</h2>
+        <h2>Scouting-Büro</h2>
         <span className="sp" />
         {scoutingFacilityLevel > 0 ? <Mk klasse="g">Stufe {scoutingFacilityLevel} von 5</Mk> : <Mk klasse="w">nicht gebaut</Mk>}
       </div>
       <div className="scm-pb">
         {scoutingFacilityLevel <= 0 ? (
           <>
-            <p className="scm-hinw">Noch kein Scouting Office gebaut: die Warteschlange läuft ohne Fortschritt. Bau eins, damit Fokus-Ziele Intel sammeln.</p>
+            <p className="scm-hinw">Noch kein Scouting-Büro gebaut: die Warteschlange läuft ohne Fortschritt. Bau eins, damit Fokus-Ziele Intel sammeln.</p>
             {onOpenFacilities ? (
               <button type="button" className="scm-kn gold" onClick={onOpenFacilities}>
-                Scouting Office bauen
+                Scouting-Büro bauen
               </button>
             ) : null}
           </>
@@ -353,7 +354,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                 </div>
                 <div className="scm-tp">
                   <span>
-                    Passiv<small>das Office wählt selbst</small>
+                    Passiv<small>das Büro wählt selbst</small>
                   </span>
                   <b className="bc-t">+{scoutPipeline.passiveTickGain} %</b>
                 </div>
@@ -366,10 +367,10 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
             ) : null}
           </>
         )}
-        <div className="scm-ab" title="Erkenntnisstufe = Office-Stufe + Intel / 25">
+        <div className="scm-ab" title="Erkenntnisstufe = Büro-Stufe + Intel / 25">
           <b>Erkenntnisleiter</b>
         </div>
-        <div className="scm-leiter" role="list" aria-label="Erkenntnisstufen" title={`Mit Office-Stufe ${disclosureLevel} startet jeder Spieler schon auf Stufe ${disclosureLevel}. Eigene Spieler sind immer vollständig bekannt.`}>
+        <div className="scm-leiter" role="list" aria-label="Erkenntnisstufen" title={`Mit Büro-Stufe ${disclosureLevel} startet jeder Spieler schon auf Stufe ${disclosureLevel}. Eigene Spieler sind immer vollständig bekannt.`}>
           {STUFEN.map((s) => (
             <div key={s.level} role="listitem" className={`lt${s.level <= disclosureLevel ? " e" : ""}${s.level === disclosureLevel ? " j" : ""}`}>
               <i>{s.level}</i>
@@ -413,7 +414,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
         {queueEntries.length === 0 ? (
           <div className="scm-leer" data-testid="scouting-queue-empty">
             <h3>Noch niemand auf der Wunschliste</h3>
-            <p>Merke Spieler im Transfermarkt vor: sie erscheinen hier und das Office scoutet sie in der Reihenfolge der Liste.</p>
+            <p>Merke Spieler im Transfermarkt vor: sie erscheinen hier und das Büro scoutet sie in der Reihenfolge der Liste.</p>
           </div>
         ) : (
           <>
@@ -568,17 +569,17 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
       <div className="scm-pillen">
         {r.traits.visiblePositive.map((t) => (
           <Mk key={`p${t}`} klasse="p">
-            + {t}
+            + {traitAnzeige(t)}
           </Mk>
         ))}
         {r.traits.visibleNegative.map((t) => (
           <Mk key={`n${t}`} klasse="w">
-            − {t}
+            − {traitAnzeige(t)}
           </Mk>
         ))}
         {r.traits.hiddenPositiveCount > 0 ? <Mk klasse="q">+{r.traits.hiddenPositiveCount} verdeckt</Mk> : null}
         {r.traits.hiddenNegativeCount > 0 ? <Mk klasse="q">{r.traits.hiddenNegativeCount} Risiko verdeckt</Mk> : null}
-        {r.traits.visiblePositive.length + r.traits.visibleNegative.length + r.traits.hiddenPositiveCount + r.traits.hiddenNegativeCount === 0 ? <span className="scm-hinw">Keine Traits</span> : null}
+        {r.traits.visiblePositive.length + r.traits.visibleNegative.length + r.traits.hiddenPositiveCount + r.traits.hiddenNegativeCount === 0 ? <span className="scm-hinw">Keine Wesenszüge</span> : null}
       </div>
     ) : null;
 
@@ -628,9 +629,9 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
               </div>
             </div>
             <div className="scm-ab">
-              <b>Traits</b>
+              <b>Wesenszüge</b>
             </div>
-            {reportGewaehlt ? traitsBlock(reportGewaehlt) : <p className="scm-hinw">Traits stehen im Scouting Report.</p>}
+            {reportGewaehlt ? traitsBlock(reportGewaehlt) : <p className="scm-hinw">Wesenszüge stehen im Scouting Report.</p>}
             <div className="scm-ab">
               <b>Urteil des Scouts</b>
             </div>
@@ -779,7 +780,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                   <p className="scm-hinw">Noch nicht bekannt.</p>
                 )}
                 <div className="scm-ab">
-                  <b>Traits</b>
+                  <b>Wesenszüge</b>
                   <span>{r.isFullyScouted ? "alle bekannt" : "verdeckte werden mit höherer Stufe sichtbar"}</span>
                 </div>
                 {traitsBlock(r)}

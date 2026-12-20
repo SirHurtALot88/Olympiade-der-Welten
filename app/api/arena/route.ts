@@ -79,7 +79,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, reason: writeAuth.reason, meldung: "Dieses Team gehoert dir nicht." }, { status: writeAuth.status });
     }
     if (!arenaAktiv(save.gameState)) {
-      return NextResponse.json({ ok: false, reason: "arena_regel_aus", meldung: "In dieser Saison gilt noch das alte Gebäude „Arena Upgrade“." }, { status: 400 });
+      return NextResponse.json({ ok: false, reason: "arena_regel_aus", meldung: "In dieser Saison gilt noch das alte Gebäude „Arena-Ausbau“." }, { status: 400 });
     }
 
     let nextState = save.gameState;

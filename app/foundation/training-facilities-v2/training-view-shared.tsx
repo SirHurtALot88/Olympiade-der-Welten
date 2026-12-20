@@ -45,6 +45,7 @@ import type {
   TrainingPlayerRowView,
 } from "@/app/foundation/training-facilities-v2/training-view-types";
 import { sortTrainingAttributeForecastByClassProfile } from "@/lib/training/training-forecast-display";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 export function formatLocaleNumber(value: number | null | undefined, digits = 0) {
   return formatNlNumber(value, digits);
@@ -426,9 +427,9 @@ export function buildTrainingBudgetBreakdown(row: TrainingPlayerRowView): Traini
     {
       key: "trait",
       operator: "add",
-      label: "Trait-Bonus",
+      label: "Wesenszug-Bonus",
       value: formatSignedPercent(row.modifiers.traitModifierPct),
-      detail: "Charaktereigenschaften wie Diligent (+) oder Lazy (-).",
+      detail: "Charaktereigenschaften wie Fleißig (+) oder Faul (−).",
     },
     {
       key: "potential",
@@ -614,9 +615,9 @@ function TrainingTraitBoostRow({ row }: { row: TrainingPlayerRowView }) {
   }
 
   return (
-    <div className="training-v2-trait-boost-row" aria-label="Trait Training Boosts">
+    <div className="training-v2-trait-boost-row" aria-label="Wesenszug-Trainingsboni">
       <div className="training-v2-trait-boost-summary">
-        <span>Trait Boost</span>
+        <span>Wesenszug-Bonus</span>
         <strong className={row.modifiers.traitModifierPct >= 0 ? "text-positive" : "text-negative"}>
           {formatSignedPercent(row.modifiers.traitModifierPct)}
         </strong>
@@ -626,9 +627,9 @@ function TrainingTraitBoostRow({ row }: { row: TrainingPlayerRowView }) {
           <span
             key={`${row.player.id}-${entry.trait}`}
             className={`training-v2-trait-chip is-${entry.tone}`}
-            title={`${entry.trait}: ${entry.pct >= 0 ? "+" : ""}${formatNlNumber(entry.pct, 1)}% Legacy Training Signal`}
+            title={`${traitAnzeige(entry.trait)}: ${entry.pct >= 0 ? "+" : ""}${formatNlNumber(entry.pct, 1)}% Legacy Training Signal`}
           >
-            {entry.tone === "positive" ? "★" : entry.tone === "negative" ? "▼" : "•"} {entry.trait} {entry.pct >= 0 ? "+" : ""}
+            {entry.tone === "positive" ? "★" : entry.tone === "negative" ? "▼" : "•"} {traitAnzeige(entry.trait)} {entry.pct >= 0 ? "+" : ""}
             {formatNlNumber(entry.pct, 1)}%
           </span>
         ))}
@@ -692,8 +693,8 @@ function TrainingCardCompactBadges({ row }: { row: TrainingPlayerRowView }) {
           className={`training-v2-card-badge is-trait${row.modifiers.traitModifierPct >= 0 ? " is-positive" : " is-negative"}`}
           title={
             row.traitBoosts
-              .map((entry) => `${entry.trait} ${entry.pct >= 0 ? "+" : ""}${formatNlNumber(entry.pct, 1)}%`)
-              .join(" · ") || "Trait Training Boost"
+              .map((entry) => `${traitAnzeige(entry.trait)} ${entry.pct >= 0 ? "+" : ""}${formatNlNumber(entry.pct, 1)}%`)
+              .join(" · ") || "Wesenszug-Trainingsbonus"
           }
         >
           ★ {formatSignedPercent(row.modifiers.traitModifierPct)}
@@ -825,7 +826,7 @@ function TrainingCardDetails({ row }: { row: TrainingPlayerRowView }) {
 
           <div className="training-v2-player-foot training-v2-modifier-row">
             <small>
-              Traits {formatSignedPercent(row.modifiers.traitModifierPct)} · Facility{" "}
+              Wesenszüge {formatSignedPercent(row.modifiers.traitModifierPct)} · Facility{" "}
               {formatSignedPercent(row.modifiers.facilityModifierPct)} · Potential x
               {formatNlNumber(row.modifiers.potentialTrainingMultiplier, 2)}
             </small>
@@ -935,7 +936,7 @@ export function TrainingModeGuide({ trainingModeOptions }: TrainingModeGuideProp
         <article
           className={`training-v2-mode-guide-card velo-mode-guide-card is-${option.fatigueRisk === "niedrig" ? "growth" : option.fatigueRisk === "hoch" ? "regression" : "stable"}`}
           key={`mode-guide-${option.value}`}
-          title={"Trainingsbudget vor Trait-, Potential- und Facility-Boni. Die Entwicklung erfolgt rein organisch über Formkurve und Regressionsschutz — es gibt kein manuelles Ausgeben von Entwicklungspunkten."}
+          title={"Trainingsbudget vor Wesenszug-, Potential- und Facility-Boni. Die Entwicklung erfolgt rein organisch über Formkurve und Regressionsschutz — es gibt kein manuelles Ausgeben von Entwicklungspunkten."}
         >
           <span>{option.label}</span>
           <strong>+{formatNlNumber(option.trainingSetpoints, 1)} Trainingsbudget · Fatigue {formatNlNumber(option.fatigueLoad, 0)}</strong>

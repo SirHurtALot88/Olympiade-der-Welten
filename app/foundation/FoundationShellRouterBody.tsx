@@ -2360,7 +2360,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 teamName={selectedTeam?.name ?? "Kein Team"}
                 scoutingFacilityLevel={scoutingHubV2Visibility.scoutingLevel}
                 scoutingFacilityLabel={
-                  FACILITY_CATALOG.find((entry) => entry.facilityId === "scouting_office")?.label ?? "Scouting Office"
+                  FACILITY_CATALOG.find((entry) => entry.facilityId === "scouting_office")?.label ?? "Scouting-Büro"
                 }
                 recruitmentBudget={selectedStandingRow?.cash != null ? formatNlMoney(selectedStandingRow.cash) : "—"}
                 rosterCount={selectedStandingRow?.rosterCount ?? (Array.isArray(selectedRoster) ? selectedRoster.length : 0)}
