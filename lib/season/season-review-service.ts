@@ -714,7 +714,7 @@ export function buildSeasonReview(gameState: GameState): SeasonReview {
   if (mostImproved) {
     awards.push(makeAward({
       awardId: "most_improved_player",
-      label: "Most Improved Player",
+      label: "Aufsteiger der Saison",
       category: "player",
       winnerType: "player",
       winnerId: mostImproved.playerId,

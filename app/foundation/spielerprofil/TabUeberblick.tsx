@@ -401,7 +401,7 @@ function PpTafel({ data, modell, onTab }: { data: PlayerDetailDrawerData; modell
           <br />
           {raenge?.ppGesamtLigaRang != null ? (
             <>
-              Rang <b>#{raenge.ppGesamtLigaRang}</b> von {raenge.ppGesamtLigaVon} {raenge.ligaAktiv ? "in der Liga" : "unter allen Aktiven"}
+              Rang <b>#{raenge.ppGesamtLigaRang}</b> von {raenge.ppGesamtLigaVon} mit Einsatz {raenge.ligaAktiv ? "in der Liga" : "unter allen Aktiven"}
             </>
           ) : (
             "noch ohne Rang"

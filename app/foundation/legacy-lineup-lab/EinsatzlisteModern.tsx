@@ -102,6 +102,7 @@ import { hockeyRollenAnzeigeFuer } from "@/lib/lineups/hockey-rollen-anzeige";
 import { PassendText } from "@/components/foundation/PassendText";
 import "./einsatzliste-modern.css";
 import "./einsatzliste-optik.css";
+import { saisonAnzeige } from "@/lib/season/season-label";
 
 type Props = LineupNewLookProps;
 type Karte = Props["rosterCardByActivePlayerId"] extends Map<string, infer C> ? C : never;
@@ -123,7 +124,7 @@ const GLYPHEN_TON: Record<Glyphe, string> = { "++": "bc-delta bc-plus", "+": "bc
 /** Verbindliche Sperrgründe: Spieler, die gar nicht antreten können oder dürfen (nicht: „steht in der anderen Disziplin"). */
 const SPERRTEXT: Record<string, string> = {
   player_injured_unavailable: "verletzt",
-  captain_not_allowed: "Captain der anderen Seite",
+  captain_not_allowed: "Kapitän der anderen Seite",
   slot_rule_not_fulfilled: "kein Wert hier",
 };
 
@@ -227,13 +228,13 @@ function RangEyebrow({ seite, rang, fallback, gegner = [], format = null, modus 
   format = modusMarke ? <>{format}{modusMarke}</> : format;
   const quelle = rang?.quelle === "saison" ? "Saison" : "Kaderstärke";
   const gegnerZeile = gegner.length > 0 ? <GegnerRangKopf gegner={gegner} /> : null;
-  if (!rang) return <span className="elm-rang">{seite.toUpperCase()} · Rang {fallback ?? "–"}{format}{gegnerZeile}</span>;
+  if (!rang) return <span className="elm-rang">{seite.toUpperCase()} · Disziplin-Rang {fallback ?? "–"}{format}{gegnerZeile}</span>;
   const haupt = rang.liga ?? rang.gesamt;
   const hauptText = rang.liga != null ? `Liga ${rang.ligaName?.slice(-1) ?? ""}` : "alle Teams";
   const titel = `Unser Rang in dieser Disziplin (${quelle === "Saison" ? "Saisonwertung nach Teampunkten" : "nach Kaderstärke: Summe der sechs besten Eignungen, noch keine Wertung"}): ${rang.liga != null ? `${rang.liga}. in ${rang.ligaName}, ` : ""}${rang.gesamt}. von ${rang.gesamtVon} Teams${rang.abstandVordermann != null ? `. ${rang.abstandVordermann} Punkte bis zum Vordermann` : ""}.`;
   return (
     <span className="elm-rang" data-bc-tip={titel}>
-      <span className="elm-rang__ko">{seite.toUpperCase()} · Rang · {quelle}{format}</span>
+      <span className="elm-rang__ko">{seite.toUpperCase()} · Disziplin-Rang · {quelle === "Saison" ? "nach Saisonwertung" : "nach Kaderstärke"}{format}</span>
       <span className="elm-rang__za">
         <b className="bc-t">{haupt}.</b>
         <span>{hauptText}</span>
@@ -1384,7 +1385,7 @@ export default function EinsatzlisteModern(props: Props) {
         {karte ? (
           <>
             <SpielerKreis klasse="elm-slot__por" spielerId={karte.id} url={karte.portraitUrl} name={karte.name} />
-            <PassendText className="elm-slot__nm" data-bc-tip={karte.name}>{karte.name}</PassendText>
+            <PassendText mindest={0.6} className="elm-slot__nm" data-bc-tip={karte.name}>{karte.name}</PassendText>
             <span className="elm-slot__ze bc-t">
               <strong>{f1(vorschau?.projected.totalProjected)}</strong>
               {glyphe ? <span className={`pg ${GLYPHEN_TON[glyphe]}`} data-bc-tip={`Rollenpassung ${rollenAufschlag != null ? `${rollenAufschlag > 0 ? "+" : ""}${f1(rollenAufschlag)}` : ""} Punkte (Aufschlag der Rolle, steht in der Aufschlüsselung Form & Moral)`}>{glyphe}</span> : null}
@@ -1512,7 +1513,7 @@ export default function EinsatzlisteModern(props: Props) {
     },
     {
       key: "disz",
-      kopf: "Eig.",
+      kopf: <span data-bc-tip="Eignung: wie gut der Spieler zu dieser Disziplin passt (ohne Form, Moral und Karten)">Eig.</span>,
       breite: "30px",
       rechts: true,
       onKopf: () => klickSort("disz"),
@@ -1521,7 +1522,7 @@ export default function EinsatzlisteModern(props: Props) {
     },
     {
       key: "res",
-      kopf: "Res.",
+      kopf: <span data-bc-tip="Resistenz: wie viel Belastung der Spieler hier aushält. Die kleine Zahl ist der Abstand zur Schwelle des Platzes">Res.</span>,
       breite: "28px",
       rechts: true,
       onKopf: () => klickSort("res"),
@@ -1539,7 +1540,7 @@ export default function EinsatzlisteModern(props: Props) {
     },
     {
       key: "lasthier",
-      kopf: "Last",
+      kopf: <span data-bc-tip="Last: Belastung, die dieser Einsatz auf diesem Platz kostet">Last</span>,
       breite: "30px",
       rechts: true,
       onKopf: () => klickSort("lasthier"),
@@ -1548,7 +1549,7 @@ export default function EinsatzlisteModern(props: Props) {
     },
     {
       key: "platz",
-      kopf: "Platz",
+      kopf: <span data-bc-tip="Wert des Spielers auf diesem Platz (dahinter: Abstand zum Besten dieses Platzes)">Platz</span>,
       breite: "42px",
       rechts: true,
       onKopf: () => klickSort("platz"),
@@ -2113,7 +2114,7 @@ export default function EinsatzlisteModern(props: Props) {
         wappenAlt={context.team.name}
         dachzeile={<span data-testid="elm-dach" data-bc-tip={pauseHinweis ?? undefined}>Taktik · Spieltag {context.matchday.index}{pauseHinweis ? <i className="elm-dach__p"> · Pause</i> : null}</span>}
         titel={context.team.name}
-        untertitel={<><b>{context.season.name}</b> · {lineupFlowSummary.selectedCount} von {slots.length} Plätzen besetzt</>}
+        untertitel={<><b>{saisonAnzeige(context.season.name)}</b> · {lineupFlowSummary.selectedCount} von {slots.length} Plätzen besetzt</>}
         mitte={SEITEN.map((s) => {
           const d = disziplin(s);
           if (!d) return null;
@@ -2370,16 +2371,16 @@ export default function EinsatzlisteModern(props: Props) {
             </div>
             {captainEintraege.length > 0 ? (
               <div>
-                <span className="bc-gk">Captain · {captainDraftRemaining} frei heute · {captainSeasonUsedWithDraft}/{captainSeasonLimit} Saison</span>
+                <span className="bc-gk">Kapitän · {captainDraftRemaining} frei heute · {captainSeasonUsedWithDraft}/{captainSeasonLimit} Saison</span>
                 <select
                   id={`elm-capwahl-${seite}`}
                   className="elm-capwahl"
-                  aria-label={`Captain ${seite.toUpperCase()} wählen`}
+                  aria-label={`Kapitän ${seite.toUpperCase()} wählen`}
                   disabled={!kannBedienen}
                   value={captains[seite] ?? ""}
                   onChange={(e) => onUpdateCaptain(seite, e.target.value)}
                 >
-                  <option value="">Kein Captain</option>
+                  <option value="">Kein Kapitän</option>
                   {captainEintraege.map((entry) => {
                     const info = captainInfo.get(entry.activePlayerId);
                     return (

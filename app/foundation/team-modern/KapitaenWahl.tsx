@@ -8,6 +8,7 @@
  * Knoepfe Kapitaen / Vize / Abbrechen. Alle Zahlen aus `lib/morale/kapitaens-ansicht.ts` (eine Rechenstelle, gezeigt = gebucht);
  * Texte geschlechtsrichtig. Klassen in Klassenfarbe mit Icon.
  */
+import { PassendText } from "@/components/foundation/PassendText";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -223,11 +224,11 @@ export default function KapitaenWahl({
                       <div className="kpt-wer">
                         <PortraitBild portrait={portraitVon(k.player)} className="klein" />
                         <div>
-                          <b>
+                          <PassendText as="b" mindest={0.7}>
                             {k.name}
                             {k.istKapitaen ? <span className="kpt-binde mini">K</span> : null}
                             {k.istVize ? <span className="kpt-binde mini vize">V</span> : null}
-                          </b>
+                          </PassendText>
                           <KlasseMarke player={k.player} />
                         </div>
                       </div>
@@ -300,7 +301,7 @@ function Detail({
             <TraitChips player={x.player} />
           </div>
           <div className="kpt-d-summe">
-            <b className="kpt-t">{vz(x.summe)}</b> Summe aller Wirkungen · Führung alt {x.fuehrungAlt.toFixed(1).replace(".", ",")}
+            <b className="kpt-t">{vz(x.summe)}</b> Summe aller Wirkungen (dieser Kandidat allein, ohne Vize) · Führung alt {x.fuehrungAlt.toFixed(1).replace(".", ",")}
             {x.fordertBinde ? <span className="kpt-fordert"> · fordert die Binde</span> : null}
           </div>
         </div>

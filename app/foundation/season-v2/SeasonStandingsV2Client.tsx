@@ -226,6 +226,8 @@ type SeasonV2DisciplineLeader = {
   disciplineName: string;
   playerId: string;
   playerName: string;
+  /** Team des Besten; die Ansicht filtert damit nach Liga. */
+  teamId?: string | null;
   teamCode: string | null;
   appearances: number;
   totalContribution: number | null;

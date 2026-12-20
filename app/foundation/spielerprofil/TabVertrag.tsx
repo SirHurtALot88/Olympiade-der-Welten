@@ -14,6 +14,7 @@ import { RichtpreisAbloese } from "./RichtpreisAbloese";
 import { GehaltAusLage } from "./GehaltAusLage";
 import { AngebotMachen } from "./AngebotMachen";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
+import { saisonAnzeige } from "@/lib/season/season-label";
 
 /** Angebot an ein anderes Team (20.12., Stempel `angebotVorgang`): der Schreibweg der Shell. */
 export type AngebotWeg = {
@@ -178,7 +179,7 @@ export function TabVertrag({
           {marktVerlauf.map((zeile) => (
             <div key={zeile.seasonId ?? zeile.seasonName} className="spr-zeile">
               <span>
-                {zeile.seasonName}
+                {saisonAnzeige(zeile.seasonName)}
                 <small>{zeile.teamCode ?? ""}</small>
               </span>
               <strong className="spr-t">{geld(zeile.marketValue, 1)}</strong>
@@ -202,7 +203,7 @@ export function TabVertrag({
             <br />
             {data.boardTrust ? (
               <>
-                Vertrauen derzeit <b>{zahl(data.boardTrust.trustScore, 1)}</b>.{" "}
+                <span title="Bewertung dieses Spielers durch den Vorstand. Das Vertrauen in dein Team steht im Office.">Vertrauen in diesen Spieler</span> <b>{zahl(data.boardTrust.trustScore, 1)}</b>.{" "}
               </>
             ) : null}
           </div>

@@ -764,7 +764,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     moral: { key: "moral", titel: "Moral", breite: W(4.2), tip: "Gesicht in Farbe plus Zahl. Unbekannt: ?, beobachtet: nur das Gesicht, gescoutet: mit Zahl.", zelle: moralZelle },
     stat: { key: "stat", titel: "Zustand", breite: W(6.4), tip: "Verletzt heißt: nicht einsetzbar", zelle: zustandZelle },
     mw: {
-      key: "mw", titel: "MW · VK", breite: W(5.6), rechts: true, tip: "Marktwert, immer exakt. Spieler mit Kader (eigene und fremde): aktueller Verkaufspreis (VK), in Klammern VK minus Marktwert; Hover zeigt den Verkaufsfaktor. Freie Spieler: Marktwert.",
+      key: "mw", titel: "MW · VK", breite: W(5.6), rechts: true, tip: "Marktwert, immer exakt. Spieler mit Kader (eigene und fremde): aktueller Verkaufspreis (VK), in Klammern VK minus Marktwert; Hover zeigt den Marktwert und den Verkaufsfaktor. Freie Spieler: Marktwert.",
       zelle: (z) => {
         if (z.mwAnzeige.zahl == null) return <span className="spm-zu">–</span>;
         const d = formatMwVkDifferenz(z.mwAnzeige.differenz);

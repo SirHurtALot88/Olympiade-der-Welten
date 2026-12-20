@@ -626,7 +626,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
               <span>bekommst du auch als Letzter, je Spieltag {zahlDe(garantie / u.spieltage, 2)} C</span>
             </div>
             <div className="st-kz3 hell">
-              <span className="st-gk">Erwartung</span>
+              <span className="st-gk">Plan bei Erwartung</span>
               <b className="bc-t">
                 {zahlDe(erwartung, 1)}
                 <small>C</small>
@@ -799,7 +799,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
             </div>
             <div>
               <span>
-                Farb-Partner<small>am Saisonende</small>
+                Farb-Partner<small>Plan, am Saisonende</small>
               </span>
               <b className="bc-t">≈ {zahlDe(u.vorstand?.farbe ?? (4 * (u.farben[0]?.topf ?? 0)) / n, 1)} C</b>
             </div>
@@ -837,7 +837,7 @@ function Fortschritt({ z }: { z: NonNullable<SterneUebersicht["ziel"]> }) {
       <i className="m" style={{ left: pos(z.stand) }} />
       <i className="m prog" style={{ left: pos(z.prognose) }} />
       <i className="m zielm" style={{ left: pos(z.ziel) }} />
-      <span className={nahe ? "o nahe" : "o"} style={{ left: pos(z.stand) }}>
+      <span className={nahe ? "o nahe" : "o"} style={{ left: nahe ? pos(z.stand) : `clamp(3.4em, ${pos(z.stand)}, calc(100% - 3.4em))` }}>
         <small>heute</small>
         {fmt(z.stand)}
       </span>
@@ -1038,7 +1038,7 @@ function HochrechnungKarte({ u, props }: { u: SterneUebersicht; props: Sponsoren
             </div>
             <div>
               <span>
-                Farb-Partner<small>{u.vertrag?.farben.map((f) => f.toUpperCase()).join(" + ")}</small>
+                Farb-Partner<small>Prognose · {u.vertrag?.farben.map((f) => f.toUpperCase()).join(" + ")}</small>
               </span>
               <b className="bc-t plus">+{zahlDe(h.farbe, 1)} C</b>
             </div>

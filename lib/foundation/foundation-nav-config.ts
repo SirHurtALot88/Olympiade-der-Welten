@@ -28,7 +28,7 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
     id: "matchday",
     label: "Spieltag",
     items: [
-      { id: "homeV2", label: "Home", tooltip: "Manager-Dashboard mit KPIs, Top-Spielern und Flow.", icon: "⌂" },
+      { id: "homeV2", label: "Start", tooltip: "Manager-Dashboard mit KPIs, Top-Spielern und Flow.", icon: "⌂" },
       { id: "inboxV2", label: "Inbox", tooltip: "Offene Aufgaben & Warnungen für dein Team.", icon: "✉" },
       // Spielplan zur Spieltagsfolge (21.11.): erst sehen, was wann läuft, dann aufstellen, spielen, auswerten.
       {
@@ -82,8 +82,8 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
     id: "league",
     label: "Liga & Statistik",
     items: [
-      { id: "ranks", label: "Ranks", tooltip: "Team- und Disziplinranks.", icon: "▥" },
-      { id: "leagueLeaders", label: "Leaders", tooltip: "Liga-Leaders je Kategorie plus Rekorde, Trophäenschrank und legendäre Spieler.", icon: "★" },
+      { id: "ranks", label: "Ränge", tooltip: "Team- und Disziplinränge.", icon: "▥" },
+      { id: "leagueLeaders", label: "Bestenliste", tooltip: "Die Besten der Liga je Kategorie plus Rekorde, Trophäenschrank und legendäre Spieler.", icon: "★" },
       {
         id: "seasonArchive",
         label: "Historie",

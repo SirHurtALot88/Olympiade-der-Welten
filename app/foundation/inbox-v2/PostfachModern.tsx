@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -13,6 +13,7 @@ import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
 import { istAusfallPflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { ANGEBOT_QUELLE } from "@/lib/market/angebot-lesen";
 import { abonnierePostfachFokus, getPostfachFokus, nimmPostfachFokus } from "@/lib/foundation/postfach-fokus-store";
+import { entscheidePostfachTaste } from "@/lib/foundation/postfach-tasten";
 import { gelesenIdsFuer, inboxBesitzerFuerTeam } from "@/lib/foundation/inbox-gelesen";
 import { getInboxQuickActions } from "@/lib/foundation/inbox-quick-action-service";
 import {
@@ -657,11 +658,78 @@ export default function PostfachModern({
   const teamUngelesen = (teamId: string) => zaehleUngelesen(items.filter((item) => meldungGehoertZuTeam(item, teamId)), gelesen);
 
   const tastatur = (event: KeyboardEvent<HTMLDivElement>, eintrag: PostfachEintrag) => {
+    // Enter auf der schon gewählten Zeile öffnet das Ziel (Tastensteuerung unten); sonst wählt jede Taste die Zeile.
+    if (event.key === "Enter" && eintrag.item.itemId === gewaehlteId) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       waehle(eintrag);
     }
   };
+
+  // Tasten (20.12.): ↑/↓ oder K/J durch die Meldungen in der Reihenfolge der Bahnen, Enter öffnet das Ziel, U schaltet gelesen/ungelesen.
+  const sichtbareReihenfolge = [...modell.haelt, ...modell.vorher, ...modell.blick, ...modell.bericht];
+  const tastenStand = useRef<{ reihenfolge: PostfachEintrag[]; gewaehlteId: string | null; oeffne: () => void; ungelesen: () => void } | null>(null);
+  tastenStand.current = {
+    reihenfolge: sichtbareReihenfolge,
+    gewaehlteId,
+    oeffne: () => {
+      if (!gewaehlterEintrag) return;
+      const erste = baueAktionen(gewaehlterEintrag).find((aktion) => aktion.art === "oeffne");
+      if (erste) fuehreAus(gewaehlterEintrag, erste);
+    },
+    ungelesen: () => {
+      if (!gewaehlterEintrag || schreibgeschuetzt) return;
+      const id = gewaehlterEintrag.item.itemId;
+      const jetztUngelesen = gewaehlterEintrag.ungelesen;
+      setAbsichtlichUngelesen((alt) => {
+        const neu = new Set(alt);
+        if (jetztUngelesen) neu.delete(id);
+        else neu.add(id);
+        return neu;
+      });
+      onGelesen(aktivesTeamId, [id], jetztUngelesen);
+    },
+  };
+  useEffect(() => {
+    const beiTaste = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      const stand = tastenStand.current;
+      if (!stand) return;
+      const ziel = event.target instanceof HTMLElement ? event.target : null;
+      const knopf = ziel?.closest("button, a, [role=button]") ?? null;
+      const aktion = entscheidePostfachTaste(
+        {
+          key: event.key,
+          ctrlKey: event.ctrlKey,
+          altKey: event.altKey,
+          metaKey: event.metaKey,
+          shiftKey: event.shiftKey,
+          repeat: event.repeat,
+          targetTag: ziel?.tagName ?? null,
+          targetEditierbar: Boolean(ziel?.isContentEditable),
+          // Die Meldungszeile ist zwar ein role=button, gilt hier aber als Liste, nicht als Knopf.
+          targetIstKnopf: Boolean(knopf) && !knopf?.hasAttribute("data-meldung-id"),
+          dialogOffen: Boolean(document.querySelector('[role="dialog"][aria-modal="true"]')),
+        },
+        stand.reihenfolge.map((eintrag) => eintrag.item.itemId),
+        stand.gewaehlteId,
+      );
+      if (!aktion) return;
+      event.preventDefault();
+      if (aktion.art === "auswahl") {
+        setGewaehlt(aktion.id);
+        window.requestAnimationFrame(() => {
+          const zeileEl = document.querySelector<HTMLElement>(`[data-meldung-id="${CSS.escape(aktion.id)}"]`);
+          zeileEl?.scrollIntoView?.({ block: "nearest" });
+          // Der Fokus folgt der Auswahl, damit ein späteres Enter nicht eine alte Zeile trifft.
+          if (document.activeElement?.hasAttribute("data-meldung-id")) zeileEl?.focus({ preventScroll: true });
+        });
+      } else if (aktion.art === "oeffne") stand.oeffne();
+      else stand.ungelesen();
+    };
+    window.addEventListener("keydown", beiTaste);
+    return () => window.removeEventListener("keydown", beiTaste);
+  }, []);
 
   const { zaehler } = modell;
 
@@ -1174,6 +1242,10 @@ function Brief({
           </button>
         ) : null}
         <span className="ibx-sp" />
+        <span className="ibx-tasten" data-testid="postfach-tasten-hinweis" title="Tasten im Postfach">
+          <kbd>↑</kbd>
+          <kbd>↓</kbd> Meldung · <kbd>Enter</kbd> öffnen · <kbd>U</kbd> gelesen
+        </span>
         <button type="button" className="ibx-kn ibx-gold" onClick={onNaechste} data-testid="postfach-brief-naechste">
           Nächste
           <Sym name="rechts" />

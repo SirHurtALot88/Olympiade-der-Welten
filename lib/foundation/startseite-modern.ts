@@ -9,6 +9,7 @@
  *
  * React-frei, damit Papierform-Regel, Ampel, Liga-Tabelle und Saisonbilanz ohne Rendering prüfbar sind.
  */
+import { spieltagKurz, spieltagStand } from "@/lib/season/spieltag-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { buildSpieltagsUebersicht, type SpieltagsPaarung, type SpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
@@ -186,6 +187,10 @@ export type StartseiteDaten = {
   hatWertung: boolean;
   gespielteSpieltage: number;
   gesamtSpieltage: number;
+  /** Gemeinsame Spieltag-Zaehlung fuer die Kopfzeile (lib/season/spieltag-stand.ts), nicht aus der Vorschau-Zaehlung oben. */
+  spieltagKurz: string;
+  /** Der Tag, der gerade laeuft (null: gewertet oder Saisonende). */
+  spieltagLaeuft: number | null;
   saisonEnde: boolean;
   lage: string;
   naechster: NaechsterSpieltag | null;
@@ -551,6 +556,8 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
     eigene,
     hatWertung,
     gespielteSpieltage,
+    spieltagKurz: spieltagKurz(spieltagStand(gameState)),
+    spieltagLaeuft: spieltagStand(gameState).laeuft,
     gesamtSpieltage,
     saisonEnde,
     lage,

@@ -76,7 +76,7 @@ describe("team strategy score service", () => {
       identity: identity({ teamId: "R-R", ambition: 4, finances: 9, harmony: 8, manners: 6 }),
       profile: {
         ...profile("R-R"),
-        strategySummary: "Fish-/Alien-Ratio-Team mit MW-zu-Gehalt Fokus.",
+        strategySummary: "Aqua-/Alien-Ratio-Team mit MW-zu-Gehalt Fokus.",
         bias: {
           cashPriority: 9,
           valuePriority: 9,

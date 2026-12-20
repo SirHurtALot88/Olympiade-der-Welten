@@ -182,11 +182,17 @@ type KartenSpieler = {
   alter: number | null;
 };
 
+const RANGCHIP_KUERZEL: Record<string, string> = {
+  OVR: "OVR = Gesamtwert des Spielers",
+  PP: "PP = Leistungspunkte (PPs) der Saison",
+  MVS: "MVS = Marktwert-Score",
+};
+
 function RangChip({ label, text, rang, tier, wert }: { label: string; text: string; rang: number | null; tier: PlayerStarTier | null; wert?: ReactNode }) {
   // Mit Wertungs-Kaestchen traegt die HoverKarte des Kaestchens die Auskunft; ein `title` darueber waere ein zweiter Tooltip.
   return (
     <span className={tier ? `r-${TIER_KLASSE[tier].slice(2)}` : undefined} title={wert ? undefined : `${label}${rang != null ? ` · Liga-Rang ${rang}` : ""}${tier ? ` · ${getPlayerStarTierShortLabel(tier)}` : ""}`}>
-      <small>{label}</small>
+      <small title={RANGCHIP_KUERZEL[label]}>{label}</small>
       {wert ?? <b className="bc-t">{text}</b>}
       {rang != null ? <em className="bc-t">#{rang}</em> : null}
     </span>
@@ -590,7 +596,7 @@ export default function TeamModern(props: TeamModernProps) {
             </div>
             <div className="tsm-eco">
               <span className="mwvk" title={s.vk != null ? "MW = aktueller Verkaufspreis (VK), Klammer = VK − Marktwert" : "Marktwert"}>
-                <small>{s.vk != null ? "VK" : "MW"}</small>
+                <small title={s.vk != null ? "VK = Verkaufswert (Marktwert mal Faktor)" : "MW = Marktwert"}>{s.vk != null ? "VK" : "MW"}</small>
                 <b className="bc-t">
                   {s.mwVkZahl != null ? de(s.mwVkZahl) : "—"}
                   {s.diff != null && Math.abs(s.diff) >= 0.05 ? <> <Delta wert={s.diff} klammer tag="em" /></> : null}
@@ -606,11 +612,10 @@ export default function TeamModern(props: TeamModernProps) {
                   <b className="bc-t">—</b>
                 )}
               </span>
-              <span title={`Restlaufzeit in Saisons (S) · Vertragsform: ${contractShapeLabel(entry.contractShape ?? null, "ausgeglichen")}`}>
+              <span title={`Restlaufzeit in Saisons · Vertragsform: ${contractShapeLabel(entry.contractShape ?? null, "ausgeglichen")}`}>
                 <small>Vertrag</small>
                 <b className={`bc-t${entry.contractLength <= 1 ? " acht" : ""}`}>
                   {entry.contractLength === 1 ? "1 Saison" : `${entry.contractLength} Saisons`}
-                  {contractShapeLabel(entry.contractShape ?? null, "") ? `, ${contractShapeLabel(entry.contractShape ?? null, "").toLowerCase()}` : ""}
                 </b>
               </span>
             </div>

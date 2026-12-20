@@ -321,7 +321,7 @@
 .spl .kz2 i { position: absolute; left: 0; top: 0; bottom: 0; width: 0.16em; }
 .spl .kz2.h i { background: var(--bc-heim); }
 .spl .kz2.a i { background: var(--bc-gast); opacity: 0.6; }
-.spl .kz2.q4 { background: rgba(98, 211, 148, 0.34); color: #fff; }
+.spl .kz2.q4, .spl .kz2.q5, .spl .kz2.q6 { background: rgba(98, 211, 148, 0.34); color: #fff; }
 .spl .kz2.q3 { background: rgba(98, 211, 148, 0.18); color: var(--bc-tinte); }
 .spl .kz2.q2 { background: rgba(255, 255, 255, 0.07); color: var(--bc-tinte); }
 .spl .kz2.q1 { background: rgba(255, 96, 88, 0.16); color: var(--bc-tinte); }
