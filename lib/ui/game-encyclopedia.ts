@@ -37,7 +37,7 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
       "gespeicherte Saisonleistung wie PPs und MVS, sobald vorhanden",
       "Normalisierung gegen den aktuellen Spielerpool",
     ],
-    usage: "Nutze OVR zum schnellen Vorsortieren. Für Lineups sind Disziplinwert, Slotrolle, Fatigue, Form und Mutatoren wichtiger.",
+    usage: "Nutze OVR zum schnellen Vorsortieren. Für Aufstellungen sind Disziplinwert, Slotrolle, Erschöpfung, Form und Mutatoren wichtiger.",
     caveat: "Ein hoher OVR-Spieler kann in der falschen Disziplin schlechter sein als ein Spezialist mit niedrigerem OVR.",
   },
   {
@@ -67,7 +67,7 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
       "Vielseitigkeit über mehrere Disziplinen",
       "Anzahl und Qualität der Einsätze",
     ],
-    usage: "Nutze MVS für Value-Fragen: Wer hilft wirklich, wer sieht nur auf dem Papier gut aus, wer ist sein Gehalt wert?",
+    usage: "Nutze MVS für Preis-Leistungs-Fragen: Wer hilft wirklich, wer sieht nur auf dem Papier gut aus, wer ist sein Gehalt wert?",
     caveat: "MVS braucht gespeicherte Saisonleistung. Bei neuen Free Agents ist er bewusst oft nicht sichtbar.",
   },
   {
@@ -84,14 +84,14 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
   },
   {
     id: "value",
-    term: "Value",
-    aliases: ["preis leistung", "preis/leistung", "ratio", "pps pro gehalt"],
+    term: "Preis-Leistung",
+    aliases: ["value", "preis leistung", "preis/leistung", "ratio", "pps pro gehalt"],
     category: "Finanzen",
     short: "Sportlicher Nutzen im Verhältnis zu Kosten.",
     meaning:
-      "Value beantwortet die Managerfrage: Bekomme ich für Gehalt, Cash oder Slotverbrauch genug Wirkung zurück?",
-    factors: ["PPs und MVS", "Gehalt und Marktwert", "Kaderbedarf", "Rolle im Team", "Risiko durch Vertrag, Fatigue oder Moral"],
-    usage: "Nutze Value bei Verkaufsfragen, Vertragsdruck und Transfermarkt-Vergleichen.",
+      "Preis-Leistung beantwortet die Managerfrage: Bekomme ich für Gehalt, Cash oder Slotverbrauch genug Wirkung zurück?",
+    factors: ["PPs und MVS", "Gehalt und Marktwert", "Kaderbedarf", "Rolle im Team", "Risiko durch Vertrag, Erschöpfung oder Moral"],
+    usage: "Nutze Preis-Leistung bei Verkaufsfragen, Vertragsdruck und Transfermarkt-Vergleichen.",
   },
   {
     id: "push",
@@ -107,14 +107,14 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
   },
   {
     id: "captain",
-    term: "Captain",
-    aliases: ["kapitän", "captain bonus"],
+    term: "Kapitän",
+    aliases: ["captain", "kapitän", "captain bonus"],
     category: "Spieltag",
     short: "Limitierter Bonus für einen wichtigen Spieler/Slot.",
     meaning:
-      "Captain verstärkt einen konkreten Einsatz. Weil die Anzahl pro Saison begrenzt ist, ist der Timing-Wert oft wichtiger als der reine Bonus.",
+      "Der Kapitän verstärkt einen konkreten Einsatz. Weil die Anzahl pro Saison begrenzt ist, ist der Timing-Wert oft wichtiger als der reine Bonus.",
     factors: ["Spieler-Score", "Disziplin-Größe", "Saisonlimit", "GM-Risikostil", "Rangpotenzial der Disziplin"],
-    usage: "Setze Captain dort, wo ein starker Spieler einen Rang wirklich drehen oder absichern kann.",
+    usage: "Setze den Kapitän dort, wo ein starker Spieler einen Rang wirklich drehen oder absichern kann.",
   },
   {
     id: "resistenz",
@@ -160,7 +160,7 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     meaning:
       "Jede Disziplin kann Mutatoren haben. Eingesetzte Spieler mit passenden Wesenszügen bekommen zusätzlichen Score; das macht Teamidentität und Spezialisten wichtiger.",
     factors: ["zwei Mutatoren pro Disziplin", "passende positive oder negative Wesenszüge", "aktive eingesetzte Spieler", "Scorebonus pro Treffer"],
-    usage: "Nutze Mutatoren, um Spezialisten in engen Disziplinen zu finden und AI-Lineups besser zu verstehen.",
+    usage: "Nutze Mutatoren, um Spezialisten in engen Disziplinen zu finden und KI-Aufstellungen besser zu verstehen.",
   },
   {
     id: "xp",
@@ -306,7 +306,7 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     short: "Druck, der Attribute schrumpfen lässt.",
     meaning:
       "Das Rückschritt-Risiko (Regression) beschreibt den Druck aus Marktwert-Erwartung, Belastung und Einsatzmangel, der Attribute abbauen lässt. Hohes Risiko kann einen positiven Netto-Forecast ins Minus kippen.",
-    factors: ["Marktwert-/Erwartungsdruck", "Fatigue und Einsatzmangel", "Nähe zur Potenzialdecke"],
+    factors: ["Marktwert-/Erwartungsdruck", "Erschöpfung und Einsatzmangel", "Nähe zur Potenzialdecke"],
     usage: "Nutze das Risiko, um gefährdete Spieler früh mit Training oder Einsatz zu stabilisieren.",
   },
   {
@@ -457,14 +457,14 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     term: "Slotrolle",
     aliases: ["slotrolle", "slot rolle", "slot role", "f i", "f ii", "slotrollen", "rolle", "playbook rolle"],
     category: "Spieltag",
-    short: "Rolle eines Aufstellungsslots, die Attributgewichte und Fatigue dreht.",
+    short: "Rolle eines Aufstellungsslots, die Attributgewichte und Erschöpfung dreht.",
     meaning:
       "Jede Disziplin hat eigene Slotrollen (z. B. F I, F II). Jede Rolle verschiebt die Attributgewichtung auf ihre Fokuswerte und bestimmt, wie stark ein Spieler in genau diesem Slot passt.",
     factors: [
       "pro Disziplin bis zu sechs eigene Slots/Rollen",
       "verschiebt Gewichte auf Major- und Minor-Fokusattribute",
       "Slot-Fit-Modifier bis rund ±8.5 auf den Score",
-      "je Rolle ein Fatigue-Profil und ein Strain-Attribut",
+      "je Rolle ein Erschöpfungs-Profil und ein Last-Attribut",
       "Klassen-Hints als Orientierung für gute Besetzung",
     ],
     usage: "Besetze Slots nach Rolle, nicht nur nach OVR. Ein Spieler mit passendem Fokusprofil holt spürbaren Slot-Fit-Bonus.",

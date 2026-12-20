@@ -30,6 +30,11 @@ export function ruhmVerlaufTextRegel2(
   return `${kopf}: ${teile.join(", ")}${tagesbester ? " · Holztruhe für den Tagesbesten" : ""}`;
 }
 
+/** Alte Spielstaende tragen Umlaut-Ersatzschreibung im Verlauf („Ausgeruestet: ...“); nur die Anzeige wird deutsch, der Spielstand bleibt. */
+export function verlaufTextDeutsch(text: string): string {
+  return text.replace(/\bAusgeruestet\b/g, "Ausgerüstet");
+}
+
 const KOPF = /^(?:Saison (\d+) · )?Spieltag ((?:[a-z0-9]+-)*matchday-\d+|\d+): /;
 
 /**
@@ -41,11 +46,12 @@ export function verlaufAnzeige(
   eintrag: { spieltag: number; text: string },
   matchdayIds: readonly string[] | null | undefined,
 ): { kopf: string; text: string } {
-  const treffer = KOPF.exec(eintrag.text);
+  const text = verlaufTextDeutsch(eintrag.text);
+  const treffer = KOPF.exec(text);
   if (treffer) {
     const roh = treffer[2]!;
     const nr = /^\d+$/.test(roh) ? Number(roh) : spieltagNummerFuerId(matchdayIds, roh);
-    if (nr != null) return { kopf: `${treffer[1] ? `Saison ${treffer[1]} · ` : ""}Spieltag ${nr}`, text: eintrag.text.slice(treffer[0].length) };
+    if (nr != null) return { kopf: `${treffer[1] ? `Saison ${treffer[1]} · ` : ""}Spieltag ${nr}`, text: text.slice(treffer[0].length) };
   }
-  return { kopf: eintrag.spieltag > 0 ? `Spieltag ${eintrag.spieltag}` : "Vor dem ersten Spieltag", text: eintrag.text };
+  return { kopf: eintrag.spieltag > 0 ? `Spieltag ${eintrag.spieltag}` : "Vor dem ersten Spieltag", text };
 }
