@@ -2,7 +2,7 @@
  * WIRTSCHAFTS-BENCHMARK (Chris, 20.12.): die ganze Welt (40 unsere Teams + 160 Auslandsklubs) über viele Saisons, ohne Arena, ohne API.
  *
  *   npx tsx scripts/wirtschafts-benchmark/lauf.ts [--saisons 30] [--seeds 1] [--preis abloese|konzept] [--handgeld heute|staffel]
- *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--pool-abfindung 0.5] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-wiedergeburt] [--ohne-sponsor-konzept] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--ausblick 1] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
+ *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--pool-abfindung 0.5] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-wiedergeburt] [--ohne-sponsor-konzept] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--ausblick 1] [--gehalts-markt alt|markt] [--gut-mw 40] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
  *
  * Schreibt `bericht.md`, `kennzahlen.json` und `ligen-saisons.csv` nach `--out` (Standard `outputs/wirtschafts-benchmark`, nicht im Repo).
  * 30 Saisons mit einer Saat dauern etwa eine halbe Minute. Regel zum Aktuellhalten: `docs/regeln/wirtschafts-benchmark.md`.
@@ -10,6 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { GEHALTS_MARKT } from "@/lib/contracts/gehalts-markt";
 import { ECHT_ODER_SCHALTER, fuehreBenchmarkAus, ladeSpielerliste, STANDARD, type Ergebnis, type LigaZeile, type Parameter, type WeltZeile } from "./modell";
 
 function arg(name: string): string | null {
@@ -18,6 +19,7 @@ function arg(name: string): string | null {
 }
 const hat = (name: string) => process.argv.includes(name);
 
+if (process.env["GM_UEBER"]) Object.assign(GEHALTS_MARKT, JSON.parse(process.env["GM_UEBER"]));
 const saisons = Number(arg("--saisons") ?? STANDARD.saisons);
 const seeds = Number(arg("--seeds") ?? 1);
 const seed0 = Number(arg("--seed") ?? 1);
@@ -32,6 +34,8 @@ const extra: Partial<Parameter> = {
   poolErloes: Number(arg("--pool-erloes") ?? STANDARD.poolErloes),
   poolAbfindung: Number(arg("--pool-abfindung") ?? STANDARD.poolAbfindung),
   vertragsendeErloes: (arg("--vertragsende-erloes") ?? STANDARD.vertragsendeErloes) as Parameter["vertragsendeErloes"],
+  gehaltsMarkt: (arg("--gehalts-markt") ?? STANDARD.gehaltsMarkt) as Parameter["gehaltsMarkt"],
+  gutMw: Number(arg("--gut-mw") ?? STANDARD.gutMw),
   alter: !hat("--ohne-alter"),
   wiedergeburt: !hat("--ohne-wiedergeburt"),
   sponsor: hat("--ohne-sponsor-konzept") ? null : STANDARD.sponsor,
@@ -84,7 +88,7 @@ const zeigeSaisons = [...new Set([1, 2, 3, 5, 10, 15, 20, 25, saisons].filter((s
 const md: string[] = [];
 md.push(`# Wirtschafts-Benchmark, Lauf`);
 md.push(``);
-md.push(`${saisons} Saisons, Saaten ${seed0} bis ${seed0 + seeds - 1} (Mittel), Preis \`${extra.preis}\`, Handgeld \`${extra.handgeld}\`, Apron \`${extra.apron}\`, Alter ${extra.alter ? "an" : "aus"}, Wiedergeburt ${extra.wiedergeburt ? "an" : "aus"}. Rechenzeit ${laeufe.map((e) => e.sekunden.toFixed(1)).join(" + ")} s.`);
+md.push(`${saisons} Saisons, Saaten ${seed0} bis ${seed0 + seeds - 1} (Mittel), Gehaltsmarkt \`${extra.gehaltsMarkt}\`, Preis \`${extra.preis}\`, Handgeld \`${extra.handgeld}\`, Apron \`${extra.apron}\`, Alter ${extra.alter ? "an" : "aus"}, Wiedergeburt ${extra.wiedergeburt ? "an" : "aus"}. Rechenzeit ${laeufe.map((e) => e.sekunden.toFixed(1)).join(" + ")} s.`);
 md.push(``);
 md.push(`## Welt je Saison (200 Klubs)`);
 md.push(``);
@@ -111,6 +115,21 @@ for (let s = 1; s <= saisons; s++) {
   const k = faktorFolge(laeufe);
   md.push(``);
   md.push(`**Folgt die Welt dem Faktor?** Korrelation Faktor ↔ Einnahmen (gegen Einnahmen bei Faktor 1) ${f(k.rEinn, 2)}, Faktor ↔ Änderung der Weltkasse ${f(k.rDelta, 2)}; Steigung: Einnahmen ändern sich um ${f(k.steigEinn, 2)} % je 1 % Faktor (Ziel nach Chris: 1,0), Weltkasse-Änderung um ${f(k.steigDelta, 1)} Geld je 0,1 Faktor. Saisons mit Faktor unter 0,9: Weltkasse sinkt in ${k.schlechtMinus} von ${k.schlecht}; mit Faktor über 1,1: steigt in ${k.guteBerg} von ${k.gute}.`);
+}
+md.push(``);
+md.push(`## Gehaltsmarkt: gute Vertragslose (Marktwert ab ${extra.gutMw}), Vertragsende, Gehaltsquote`);
+md.push(``);
+md.push(`Arm / reich = untere / obere Hälfte-Drittel der Einnahmen der ganzen Welt (jede Saison neu). „Kosten“ = Handgeld + Jahresgehalt × Laufzeit des neuen Vertrags, in Marktwerten gemessen. „Frei-Anteil“ = Anteil der Spieler mit Marktwert ab 30, die das Vertragsende erreichen und ablösefrei gehen (Verlängerte und im letzten Jahr Verkaufte stehen daneben).`);
+md.push(``);
+md.push(`| S | Gute Freie geholt arm / mitte / reich | Anteil arm % | Kosten arm ÷ MW | Kosten reich ÷ MW | Handgeld ÷ Jahresgehalt (gut) | Gute frei am Saisonende | davon über 1,5 Saisons | Faktor-Mittel der guten Freien | Vertragsende MW≥30: verlängert / frei / im letzten Jahr verkauft | Frei-Anteil % | Unzufrieden | Gehaltsquote OLY-1 / AUR-1 | Gehalt-Infl. ges. % |`);
+md.push(`|${" ---:|".repeat(14)}`);
+for (const s of zeigeSaisons) {
+  const n = (k: "arm" | "mitte" | "reich") => mittel((z) => z.markt.gutFrei[k].n, s);
+  const kosten = (k: "arm" | "mitte" | "reich") => mittel((z) => (z.markt.gutFrei[k].n ? (z.markt.gutFrei[k].handgeld + z.markt.gutFrei[k].gehalt * (z.markt.gutFrei[k].laufzeit / z.markt.gutFrei[k].n)) / z.markt.gutFrei[k].mw : null), s);
+  const alleN = (z: WeltZeile) => z.markt.gutFrei.arm.n + z.markt.gutFrei.mitte.n + z.markt.gutFrei.reich.n;
+  const hand = mittel((z) => { const h = z.markt.gutFrei.arm.handgeld + z.markt.gutFrei.mitte.handgeld + z.markt.gutFrei.reich.handgeld; const g = z.markt.gutFrei.arm.gehalt + z.markt.gutFrei.mitte.gehalt + z.markt.gutFrei.reich.gehalt; return g > 0 ? h / g : null; }, s);
+  const ve = (z: WeltZeile) => z.markt.endeGut.verlaengert + z.markt.endeGut.frei + z.markt.endeGut.verkauftLetztesJahr;
+  md.push(`| ${s} | ${f(n("arm"), 1)} / ${f(n("mitte"), 1)} / ${f(n("reich"), 1)} | ${p(mittel((z) => (alleN(z) ? z.markt.gutFrei.arm.n / alleN(z) : null), s), 0)} | ${f(kosten("arm"), 2)} | ${f(kosten("reich"), 2)} | ${f(hand, 2)} | ${f(mittel((z) => z.markt.gutFreiBestand.alle, s), 0)} | ${f(mittel((z) => z.markt.gutFreiBestand.lang, s), 0)} | ${f(mittel((z) => z.markt.gutFreiBestand.standMittel, s), 2)} | ${f(mittel((z) => z.markt.endeGut.verlaengert, s), 0)} / ${f(mittel((z) => z.markt.endeGut.frei, s), 0)} / ${f(mittel((z) => z.markt.endeGut.verkauftLetztesJahr, s), 0)} | ${p(mittel((z) => (ve(z) ? z.markt.endeGut.frei / ve(z) : null), s), 0)} | ${f(mittel((z) => z.markt.unzufrieden, s), 0)} | ${f(mittelL("OLY-1", (z) => z.gehaltsquote, s), 2)} / ${f(mittelL("AUR-1", (z) => z.gehaltsquote, s), 2)} | ${p(mittel((z) => z.gehaltInflationGesamt, s))} |`);
 }
 md.push(``);
 md.push(`## Marktwert-Entwicklung über ${saisons} Saisons`);

@@ -19,6 +19,7 @@ import { ABFINDUNG_FAKTOR } from "@/lib/schatten/schatten-parameter";
 import { getTransfermarktBracket } from "@/lib/market/transfermarkt-fit";
 import { verkaufsfaktorFuerRang } from "@/lib/market/verkaufsfaktor-kern";
 import { berechneHandgeld } from "@/lib/contracts/handgeld";
+import { forderungMarktFuer, wachstumsFaktorFuer, freiStartAufschlagFuer, klubPrestigeFuer, lerneAmMarkt, unzufriedenMitGehalt, zahlungsbereitschaftFuer } from "@/lib/contracts/gehalts-markt";
 import { LIGA_40_TABELLE } from "@/lib/season/liga-format";
 import { KADER_MIN as AUSLAND_KADER_MIN, KADER_MIN_UEBERSTAERKE, KAPPE_LIGA2, NOTVERKAUF_AB, TOP6_KAPPE, UEBERSTAERKE } from "@/lib/schatten/schatten-parameter";
 import { APRON_LINE_1_MEDIAN_FACTOR, APRON_LINE_2_MEDIAN_FACTOR, computeApronSettlement } from "@/lib/season/apron-service";
@@ -37,6 +38,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Ruf und Liga unserer 40 Teams", art: "echt", quelle: "lib/season/liga-format.ts (LIGA_40_TABELLE)" },
   { baustein: "Marktwert- und Gehaltskurve aus der Spielerliste", art: "echt", quelle: "data/generated/oly-player-stats.json (Kurve über Rating, wandert mit der Entwicklung)" },
   { baustein: "Sponsor-Topf unserer Ligen", art: "schalter", quelle: "Konzept 15.7: Topf = Satz × Ligagehälter + fester Überschuss (`sponsor`); der echte Topf (lib/sponsors/sponsor-topf-modell.ts) ist nicht angeschlossen" },
+  { baustein: "Gehaltsmarkt: Forderung nach Wesen und Klub-Reiz, Zahlungsbereitschaft je Klub, Lernen am Markt, Schwung (Schalter `gehaltsMarkt`)", art: "echt", quelle: "lib/contracts/gehalts-markt.ts (Stempel `gehaltsMarkt`, Scheibe 1, 20.12.); `--gehalts-markt markt` zeigt die neue Regel, `alt` das heutige Verhalten (Stempel alt)" },
   { baustein: "Geldkraft, Lohnindex, Abfindung, Kredite zwischen Klubs, Investor-Rettung, Ausbau, Gehaltsbudget", art: "schalter", quelle: "Konzept 20.12. Abschnitt 15 bis 17, noch kein Code (W2 bis W5)" },
   { baustein: "Weltfaktor (Salary-Faktor): Würfel 0,82 bis 1,24 je Saison, wirkt auf Sponsor, Fans, Marketing", art: "echt", quelle: "Spanne und Würfel wie lib/season/season-economy-factors.ts (`spiel`, nachgebaut, nicht aufgerufen); Elastizitäten Sponsor 1, Fans/Marketing 0,7 (Spiel: 0,8 und 0,6). Börsen-Faktor `boerse`, Angriff und Ausblick sind Schalter (Vorschlag 20.12., kein Code)" },
   { baustein: "Ablöse in Raten, Weiterverkaufsbeteiligung, Leihe, Vorvertrag", art: "fehlt", quelle: "Konzept FM-Bausteine, nicht modelliert" },
@@ -132,6 +134,10 @@ export type Parameter = {
   fansElast: number;
   /** Mitte des Börsen-Faktors (Vorschlag: so, dass der Mittelwert etwa 1,03 wie im Spiel liegt). */
   boerseMitte: number;
+  /** Gehaltsmarkt (Scheibe 1): `alt` = Forderung nur nach Leistung und Lohnindex, Aufschlag für Freie linear abnehmend (heutiges Spiel); `markt` = Wesen, Klub-Reiz, Zahlungsbereitschaft, Lernen am Markt. */
+  gehaltsMarkt: "alt" | "markt";
+  /** Ab diesem Marktwert gilt ein Vertragsloser als „gut“ (Messung: wer holt ihn, was kostet er). Standard 40 (Handgeld-Staffel ab 30 %). */
+  gutMw: number;
   /** Je Saison den Stand jedes Klubs mitgeben (für Auswertungen je Klub, kostet Speicher). */
   klubDaten: boolean;
 };
@@ -195,6 +201,8 @@ export const STANDARD: Parameter = {
   sponsorAnteilAusland: 0.8,
   angriff: null,
   klubDaten: false,
+  gehaltsMarkt: "alt",
+  gutMw: 40,
   fansElast: 0.7,
   boerseMitte: 1.055,
 };
@@ -263,6 +271,13 @@ type Spieler = {
   warte: number;
   geht: boolean | undefined;
   neuling: boolean;
+  /** Geldsinn 0 bis 1 (fest je Spieler, aus Hash, kein Zufallsstrom). */
+  geld: number;
+  /** Faktor des Vertragslosen am Markt (Lernen am Markt), nur `gehaltsMarkt = markt`. */
+  stand: number;
+  /** Rating vor einer und vor zwei Saisons (Schwung). */
+  rA1: number;
+  rA2: number;
 };
 type Kredit = { geber: Klub | null; rest: number; zins: number; laufzeit: number };
 type Klub = {
@@ -393,6 +408,20 @@ export type WeltZeile = {
   /** Σ(Kasse neu) − Σ(Kasse alt) − Σ(Buchungen): muss 0 sein. */
   rest: number;
   ligen: Record<string, LigaZeile>;
+  markt: MarktZeile;
+};
+
+/** Messung Gehaltsmarkt (Scheibe 1, 20.12.): wer holt gute Vertragslose, was kostet es, wie viele gute Spieler erreichen das Vertragsende ablösefrei. */
+export type MarktKlasse = "arm" | "mitte" | "reich";
+export type MarktZeile = {
+  /** Gute Vertragslose (MW ≥ gutMw), die in dieser Saison unterschrieben haben, nach Klubklasse (Drittel der Einnahmen der Welt). */
+  gutFrei: Record<MarktKlasse, { n: number; handgeld: number; gehalt: number; laufzeit: number; mw: number }>;
+  /** Spieler mit MW ≥ 30, deren Vertrag zum Saisonende ablief: verlängert / ablösefrei im Pool, dazu im letzten Vertragsjahr verkauft. */
+  endeGut: { verlaengert: number; frei: number; verkauftLetztesJahr: number };
+  /** Gute Vertragslose am Saisonende: alle / schon länger als 1,5 Saisons frei; Mittel ihres Forderungs-Faktors. */
+  gutFreiBestand: { alle: number; lang: number; standMittel: number | null };
+  /** Spieler, die wegen zu niedrigem Gehalt unzufrieden wurden (Schwung, Regel 4), je Fenster gezählt. */
+  unzufrieden: number;
 };
 
 export type Ergebnis = { parameter: Parameter; zeilen: WeltZeile[]; sekunden: number };
@@ -439,6 +468,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       i, id: p.id, rating: p.rating, pot: p.potential ?? p.rating + 10, alter: l.alterBasis, entw: l.entwicklung, verlauf: l.verlauf,
       abbauStart: l.abbauStart, tempo: l.abbauTempo, karriereEnde: l.karriereEnde, mw: p.marketValue, sal: p.salaryDemand,
       klub: null, lohn: 0, rest: 0, weg: false, liste: 0, warte: 9, geht: undefined, neuling: false,
+      geld: hash01(i, 777), stand: 1, rA1: p.rating, rA2: p.rating,
     };
   });
   const setzePreise = () => {
@@ -449,6 +479,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   };
   setzePreise();
   const mw0 = summe(spieler, (p) => p.mw) / spieler.length;
+  let mwSortiert: number[] = spieler.map((p) => p.mw).sort((x, y) => x - y);
 
   // Klubs: 5 Kontinente × 2 Ligen × 20. Unsere Teams: Liga und Ruf aus der echten Tabelle.
   const klubs: Klub[] = [];
@@ -505,7 +536,14 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   const einnPlan = (c: Klub): number => einnMit(c, 1 + P.ausblick * (weltF - 1));
 
   let lohnIndex = P.lohnIndexStart;
-  const lohnBei = (p: Spieler, _c: Klub) => p.sal * lohnIndex * (p.klub ? 1 : 1 + Math.max(0, P.freiAufschlag - P.freiAbbau * p.warte));
+  const markt = P.gehaltsMarkt === "markt";
+  const prestigeVon = (c: Klub) => klubPrestigeFuer(c.ruf / 100, 0.8 + (0.2 * Math.min(c.gk, 1.45)) / 1.45, c.stufe === 2);
+  // Neu (Gehaltsmarkt): Forderung nach Wesen, Klub-Reiz, Standzeit-Faktor und Schwung (lib/contracts/gehalts-markt.ts). Alt: Leistung × Lohnindex × linear abnehmender Aufschlag.
+  const wachstumVon = (p: Spieler) => wachstumsFaktorFuer(p.entw, p.pot - p.rating);
+  const lohnBei = (p: Spieler, c: Klub) =>
+    markt
+      ? forderungMarktFuer({ grundgehalt: p.sal * lohnIndex, geldSinn: p.geld, anspruch01: perzentil(p.mw), prestige01: prestigeVon(c), standFaktor: p.klub ? 1 : p.stand, ratingZuwachs: p.rating - p.rA2, wachstumsFaktor: wachstumVon(p) }).forderung
+      : p.sal * lohnIndex * (p.klub ? 1 : 1 + Math.max(0, P.freiAufschlag - P.freiAbbau * p.warte));
   const lohnSumme = (c: Klub) => summe(c.kader, (p) => p.lohn);
   const finanzwert = (c: Klub) => (c.cc ? 10 : clamp(5 + 4 * Math.log2(einnBasis(c) / 76) + (c.wille - 0.5) * 2, 1, 10));
   const ruecklage = (c: Klub) => (0.05 + (0.2 * (finanzwert(c) - 1)) / 9) * lohnSumme(c);
@@ -534,6 +572,29 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   let Tz!: T;
   const neuT = (): T => ({ gesamt: 0, unterKlubs: 0, ausPool: 0, anPool: 0, gebote: 0, preisSumme: 0, preisMw: 0, preisN: 0, unter09: 0, ueber11: 0, mehrBieter: 0, verl: 0, ende: 0, aufl: 0, laufN: 0, laufSumme: 0, laufHist: [0, 0, 0, 0, 0, 0], rentner: 0, verlKern: 0, verlKernEntscheidet: 0, rueck: 0, notv: 0, ersetzt: 0 });
 
+  // Messung Gehaltsmarkt (zählt in beiden Modi, braucht keinen Zufall)
+  const neuM = (): MarktZeile => ({
+    gutFrei: { arm: { n: 0, handgeld: 0, gehalt: 0, laufzeit: 0, mw: 0 }, mitte: { n: 0, handgeld: 0, gehalt: 0, laufzeit: 0, mw: 0 }, reich: { n: 0, handgeld: 0, gehalt: 0, laufzeit: 0, mw: 0 } },
+    endeGut: { verlaengert: 0, frei: 0, verkauftLetztesJahr: 0 },
+    gutFreiBestand: { alle: 0, lang: 0, standMittel: null },
+    unzufrieden: 0,
+  });
+  let Mz: MarktZeile = neuM();
+  let klassenGrenze: [number, number] = [0, 0];
+  const klasseVon = (c: Klub): MarktKlasse => {
+    const e = einnBasis(c);
+    return e < klassenGrenze[0] ? "arm" : e >= klassenGrenze[1] ? "reich" : "mitte";
+  };
+  const zaehleGutFrei = (p: Spieler, c: Klub, hg: number) => {
+    if (p.mw < P.gutMw) return;
+    const z = Mz.gutFrei[klasseVon(c)];
+    z.n++;
+    z.handgeld += hg;
+    z.gehalt += p.lohn;
+    z.laufzeit += p.rest;
+    z.mw += p.mw;
+  };
+
   const neuerVertrag = (p: Spieler, c: Klub) => {
     const l = laufzeit(c);
     Tz.laufN++;
@@ -559,6 +620,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     p.liste = 0;
     p.weg = false;
     p.warte = 0;
+    p.stand = 1 + freiStartAufschlagFuer(p.mw, p.geld);
   };
 
   // Abgabe an den freien Pool: Standard (W1) Abfindung, Rückweg `poolErloes` > 0 = Anteil am Marktwert (alt: 0,36, Geld aus dem Nichts).
@@ -583,7 +645,6 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   };
 
   // Handgeld: heute (echtes Modul) oder Staffel (Konzept).
-  let mwSortiert: number[] = [];
   const perzentil = (mw: number) => {
     let lo = 0;
     let hi = mwSortiert.length;
@@ -723,6 +784,16 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         }
       });
       for (const p of c.kader) if (R() < P.willWeg) p.weg = true;
+      if (markt) {
+        // Regel 4: wer schnell besser wurde und deutlich unter seiner heutigen Forderung verdient, wird unzufrieden und will mit 40 % je Fenster weg.
+        for (const p of c.kader) {
+          if (p.rest <= 1 || p.weg) continue;
+          if (unzufriedenMitGehalt(p.lohn, lohnBei(p, c), p.geld).unzufrieden) {
+            Mz.unzufrieden++;
+            if (hash01(p.i, fensterZaehler * 13 + 5) < 0.4) p.weg = true;
+          }
+        }
+      }
       const not = c.kasse < 0 || lohnSumme(c) > 0.97 * einn(c) || c.sanierung;
       if (not) {
         const teuer = [...c.kader].sort((a, b) => b.lohn - a.lohn);
@@ -766,7 +837,17 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           const aufsteigend = upg && n > 10 ? [...k.kader].sort((a, b) => a.mw - b.mw) : [];
           const lohnFrei = wb(k) - lohnSumme(k);
           const tauschFuer = (p: Spieler) => aufsteigend.find((q) => q.mw < 0.95 * p.mw && q.lohn >= lohnBei(p, k) - lohnFrei) ?? null;
-          const passt = (p: Spieler) => p.mw > schwelle && !schonGeboten.has(p) && (lohnBei(p, k) <= lohnFrei || !!tauschFuer(p));
+          const kasse01 = clamp((k.kasse - 2 * ruecklage(k)) / einnBasis(k), 0, 1);
+          // Regel 2 (Gehaltsmarkt): jeder Klub hat eine eigene Grenze; wer mehr fordert, als der Klub für Leistung, Bedarf und Kasse zahlt, wird nicht geholt.
+          const zbOk = (p: Spieler, forderung: number, tq: Spieler | null) =>
+            !markt || forderung <= zahlungsbereitschaftFuer({ leistungsGehalt: p.sal * lohnIndex, bedarf01: upg ? 0.5 : 1, kasse01, raum: lohnFrei + (tq ? tq.lohn : 0) });
+          const passt = (p: Spieler) => {
+            if (!(p.mw > schwelle) || schonGeboten.has(p)) return false;
+            const fo = lohnBei(p, k);
+            if (fo <= lohnFrei) return zbOk(p, fo, null);
+            const tq = tauschFuer(p);
+            return !!tq && zbOk(p, fo, tq);
+          };
           const kand: Spieler[] = [];
           const fr: Spieler[] = [];
           for (const p of freie) {
@@ -838,6 +919,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           lb[k.liga]!.hand += hg;
           lb[k.liga]!.zug++;
           verpflichte(p, k);
+          zaehleGutFrei(p, k, hg);
           { const t = liste[0]!.tausch; if (t) { if (!k.oly && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
           Tz.gesamt++;
           Tz.ausPool++;
@@ -869,6 +951,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         lb[k.liga]!.preisSumme += preis;
         lb[k.liga]!.preisMw += p.mw;
         k.kaufte = true;
+        if (p.rest <= 1 && p.mw >= 30) Mz.endeGut.verkauftLetztesJahr++;
         Tz.gesamt++;
         Tz.unterKlubs++;
         Tz.preisSumme += preis;
@@ -881,6 +964,27 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         p.warte = 9;
         verpflichte(p, k);
         { const t = liste[0]!.tausch; if (t) { if (!k.oly && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
+      }
+    }
+    // Regel 3 (Gehaltsmarkt): Lernen am Markt. Wer nach diesem Fenster noch frei ist, senkt seinen Faktor weich zur besten wirklichen Zahlungsbereitschaft
+    // aller Klubs mit Platz, nie unter die Untergrenze. Er steigt hier nie.
+    if (markt) {
+      const offen = klubs.filter((k) => !k.sanierung && k.kader.length < 16);
+      const zb = new Map<Klub, { raum: number; bedarf: number; kasse01: number }>();
+      for (const k of offen) zb.set(k, { raum: wb(k) - lohnSumme(k), bedarf: k.kader.length < ziel(k) ? 1 : 0.5, kasse01: clamp((k.kasse - 2 * ruecklage(k)) / einnBasis(k), 0, 1) });
+      for (const p of spieler) {
+        if (p.klub || p.stand <= 1) continue;
+        const grund = p.sal * lohnIndex;
+        const anspruch = perzentil(p.mw);
+        const zuw = p.rating - p.rA2;
+        let beste = 0;
+        for (const [k, z] of zb) {
+          if (z.raum <= 0) continue;
+          const grenze = zahlungsbereitschaftFuer({ leistungsGehalt: grund, bedarf01: z.bedarf, kasse01: z.kasse01, raum: z.raum });
+          const f1 = forderungMarktFuer({ grundgehalt: grund, geldSinn: p.geld, anspruch01: anspruch, prestige01: prestigeVon(k), standFaktor: 1, ratingZuwachs: zuw, wachstumsFaktor: wachstumVon(p) }).forderung;
+          if (f1 > 0) beste = Math.max(beste, grenze / f1);
+        }
+        p.stand = lerneAmMarkt(p.stand, beste > 0 ? beste : null);
       }
     }
     // Pflichtkader 10 aus dem Pool
@@ -896,6 +1000,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         lb[c.liga]!.hand += hg;
         lb[c.liga]!.zug++;
         verpflichte(p, c);
+        zaehleGutFrei(p, c, hg);
         Tz.gesamt++;
         Tz.ausPool++;
       }
@@ -934,6 +1039,8 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     const ohne = summe(imTeam, (z) => z.base + z.wachstum - z.abbau) / Math.max(1, imTeam.length);
     const f = clamp(1 + (ohne - P.trainingZiel) / GRUND_ABBAU, 0.6, 2);
     for (const z of zeilen) {
+      z.p.rA2 = z.p.rA1;
+      z.p.rA1 = z.p.rating;
       const grundAbbau = z.imTeam ? GRUND_ABBAU * (f - 1) : 0;
       let netto = z.base + z.wachstum - z.abbau - grundAbbau;
       const oben = P.alter ? DECKEL_NACH_ALTER(z.p.alter) : 20;
@@ -972,6 +1079,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           p.geht = undefined;
           p.warte = 0;
           p.neuling = true;
+          p.stand = 1 + freiStartAufschlagFuer(kurve(p.rating, sortM), p.geld);
         });
       } else {
         for (const p of rentner) {
@@ -993,6 +1101,11 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     buch = neuesBuch();
     lb = jeLiga();
     Tz = neuT();
+    Mz = neuM();
+    {
+      const e = klubs.map(einnBasis).sort((a, b) => a - b);
+      klassenGrenze = [e[Math.floor(e.length / 3)]!, e[Math.floor((2 * e.length) / 3)]!];
+    }
     for (const c of klubs) c.kaufte = false;
     weltF = weltFaktoren[s - 1] ?? 1;
     kreditNeu = 0;
@@ -1069,9 +1182,12 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         if (p.rest > 0) continue;
         const kern = nachWert.indexOf(p) < 8;
         const neu = lohnBei(p, c);
-        const platz = lohnSumme(c) - p.lohn + neu <= wb(c) * 1.03;
+        const platzRoh = lohnSumme(c) - p.lohn + neu <= wb(c) * 1.03;
+        // Gehaltsmarkt, Regel 2: auch der eigene Klub verlängert nur bis zu seiner Zahlungsbereitschaft.
+        const platz = platzRoh && (!markt || neu <= zahlungsbereitschaftFuer({ leistungsGehalt: p.sal * lohnIndex, bedarf01: 0.8, kasse01: clamp((c.kasse - 2 * ruecklage(c)) / einnBasis(c), 0, 1), raum: wb(c) * 1.03 - (lohnSumme(c) - p.lohn) }));
         if (p.geht === undefined) p.geht = R() >= (kern ? P.verlaengerungKern : P.verlaengerungRest);
         if (platz && !c.sanierung && !p.geht && !p.weg) {
+          if (p.mw >= 30) Mz.endeGut.verlaengert++;
           p.geht = undefined;
           p.lohn = neu;
           p.rest = neuerVertrag(p, c);
@@ -1079,6 +1195,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         } else {
           Tz.ende++;
           Tz.anPool++;
+          if (p.mw >= 30) Mz.endeGut.frei++;
           if (P.vertragsendeErloes === "vk" && c.oly) {
             const br = bracketRang.get(p);
             const erloes = (br ? verkaufsfaktorFuerRang(br.bracket, br.rang, br.groesse).saleFactor : 1) * p.mw;
@@ -1258,6 +1375,10 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       };
     }
     const alleKader = klubs.map((c) => c.kader.length);
+    {
+      const gf = frei().filter((p) => p.mw >= P.gutMw);
+      Mz.gutFreiBestand = { alle: gf.length, lang: gf.filter((p) => p.warte >= 3).length, standMittel: gf.length ? summe(gf, (p) => (markt ? p.stand : 1 + Math.max(0, P.freiAufschlag - P.freiAbbau * p.warte))) / gf.length : null };
+    }
     zeilen.push({
       saison: s,
       kasseSumme: kasse1,
@@ -1311,6 +1432,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       horter: klubs.filter((c) => c.kasse > 1.5 * einn(c)).length / klubs.length,
       rest: kasse1 - kasse0 - sollBuch,
       ligen,
+      markt: Mz,
     });
     void poolStart;
   }
