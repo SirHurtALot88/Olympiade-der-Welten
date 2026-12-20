@@ -1,0 +1,209 @@
+"use client";
+
+import { useMemo } from "react";
+
+import ClassIcon from "@/app/foundation/ClassIcon";
+import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
+import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
+import { RasseIkon } from "@/app/foundation/RaceIcon";
+import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
+import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
+import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
+import { moralStufe } from "@/lib/morale/moral-anzeige";
+import { CharakterSchild } from "../TabCharakter";
+import { figurEinpassen, useFigurHuelle } from "../figur-huelle";
+import { geld, zahl, useKastenGroesse } from "../bausteine";
+import type { SpielerprofilModell } from "../use-spielerprofil-modell";
+import { FeldKaestchen, type StartFelder } from "./start-felder";
+
+const ABSICHT: Record<string, string> = {
+  willing_to_extend: "verlängerungsbereit",
+  open: "offen",
+  unwilling: "will weg",
+};
+const FIGUR_RAND = { links: 0.04, rechts: 0.04, oben: 0.08, unten: 0.06 };
+/** Belastung: weniger ist besser. Feste Grenzen negiert (`stufeFuer` rechnet bei „weniger ist besser“ mit negierten Werten). */
+const BELASTUNG_GRENZEN = [1, -15, -30, -50, -70, -85] as const;
+
+/** Die Pixel-Figur klein im Kopf (Chris, 19.12.: „das Pixel-Bild kann klein bleiben“), ganz sichtbar eingepasst. */
+function KleineFigur({ playerId }: { playerId: string }) {
+  const sprite = useMemo(() => getFigurSpriteForPlayer(playerId), [playerId]);
+  const kasten = useKastenGroesse();
+  const huelle = useFigurHuelle(sprite, ["stand"], "south");
+  if (!sprite) return null;
+  const lage = figurEinpassen(huelle, kasten.groesse.b, kasten.groesse.h, FIGUR_RAND);
+  return (
+    <div className="sps-figur" ref={kasten.ref} data-testid="spielerprofil-figur-klein">
+      <PlayerPixelSprite
+        key={playerId}
+        playerId={playerId}
+        size={lage.size}
+        dir="south"
+        anim="pose"
+        className="sps-figur__bild"
+        style={{ left: lage.links, top: lage.oben }}
+      />
+    </div>
+  );
+}
+
+function Kennzahl({ klein, children, unter, tip }: { klein: string; children: React.ReactNode; unter?: React.ReactNode; tip?: string }) {
+  return (
+    <div title={tip}>
+      <small>{klein}</small>
+      <div className="w">{children}</div>
+      {unter != null ? <div className="u">{unter}</div> : null}
+    </div>
+  );
+}
+
+export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; felder: StartFelder }) {
+  const nebel = modell.nebel;
+  const raenge = modell.raenge;
+  const staerkste = useMemo(
+    () =>
+      data.disciplineValues
+        .filter((zeile) => zeile.value != null)
+        .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
+        .slice(0, 3),
+    [data.disciplineValues],
+  );
+  const ovr = !nebel && data.ovr != null && data.ovr > 0 ? data.ovr : null;
+  const ligaPlatz = useMemo(() => {
+    const feld = modell.liga?.ovr;
+    if (nebel || ovr == null || !feld || feld.length === 0) return null;
+    return { platz: feld.filter((x) => x > ovr).length + 1, von: feld.length };
+  }, [modell.liga, nebel, ovr]);
+  const jeSpieltag = gehaltJeSpieltag(data.salary);
+  const absicht = data.morale?.contractIntent ? (ABSICHT[data.morale.contractIntent] ?? null) : null;
+  const laufzeit = data.contractLength;
+  const form = modell.form;
+  const moral = form?.moral ?? data.morale?.morale ?? null;
+  const belastung = data.fatigue;
+  const namensKlasse = data.name.length > 14 ? " is-l" : data.name.length > 9 ? " is-m" : "";
+  const verletzt = modell.verletzung.verletzt;
+
+
+  return (
+    <section className={`sps-kopf${verletzt ? " is-verletzt" : ""}`} data-testid="spielerprofil-start-kopf" aria-label={`${data.name}, Kopf`}>
+      <div className="sps-bildname">
+        <div className="sps-wer">
+          <h2 className={`sps-name${namensKlasse}`}>{data.name}</h2>
+          <div className="sps-zeile">
+            <ClassIcon classNameValue={data.className} />
+            <span className="sps-rasse">
+              <RasseIkon race={data.race} />
+              {data.race}
+            </span>
+            <span className="is-stumm">·</span>
+            <span>{data.teamName ?? "Vertragslos"}</span>
+            {modell.alter != null ? (
+              <>
+                <span className="is-stumm">·</span>
+                <span data-testid="spielerprofil-alter">{modell.alter} J.</span>
+              </>
+            ) : null}
+          </div>
+          {modell.charakter ? (
+            <div className="sps-zeile">
+              <CharakterSchild anzeige={modell.charakter} kompakt />
+            </div>
+          ) : null}
+        </div>
+        <KleineFigur playerId={data.playerId} />
+      </div>
+
+      <div className="sps-stk" data-testid="spielerprofil-staerkste">
+        <h3>Am stärksten in</h3>
+        {staerkste.map((zeile) => {
+          const rang = raenge?.disziplinen.get(zeile.id);
+          return (
+            <div key={zeile.id} className="sps-zl">
+              <DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.2em" />
+              <span className="n">{zeile.label}</span>
+              {!nebel && rang?.kaderRang != null ? <span className="is-stumm">Nr. {rang.kaderRang} im Kader</span> : null}
+              <FeldKaestchen wert={zeile.value} feld={felder.disziplin(zeile.id)} felder={felder} modell={modell} stellen={1} />
+            </div>
+          );
+        })}
+        {staerkste.length === 0 ? <div className="sps-leer">Noch keine Eignungswerte.</div> : null}
+      </div>
+
+      <div className="sps-kz" data-testid="spielerprofil-kennzahlen">
+        <Kennzahl
+          klein="Stärke · Potenzial"
+          unter={ligaPlatz ? <>{felder.skala === "liga" ? felder.feldName : (modell.liga?.name ?? "Liga")}: <b>Platz {ligaPlatz.platz}</b> von {ligaPlatz.von}</> : nebel ? "grob gescoutet" : null}
+        >
+          <FeldKaestchen wert={nebel ? data.ovr : ovr} feld={felder.ovr} felder={felder} modell={modell} stellen={1} gross />
+          {!nebel && ovr != null && data.potential != null && data.potential > ovr ? <em>bis {zahl(data.potential, 1)}</em> : null}
+        </Kennzahl>
+        <Kennzahl klein="Marktwert" unter={data.purchasePrice != null ? <>gekauft für <b>{geld(data.purchasePrice, 1)}</b></> : null}>
+          {zahl(data.marketValue, 1)}
+          <em>C</em>
+        </Kennzahl>
+        <Kennzahl klein="Gehalt je Saison" unter={jeSpieltag != null ? <span data-testid="spielerprofil-gehalt-spieltag-kurz">{geld(jeSpieltag, 2)} je Spieltag</span> : null}>
+          {zahl(data.salary, 2)}
+          <em>C</em>
+        </Kennzahl>
+        <Kennzahl klein="Vertrag" unter={absicht}>
+          {laufzeit != null ? laufzeit : "—"}
+          {laufzeit != null ? <em>{laufzeit === 1 ? "Saison" : "Saisons"}</em> : null}
+        </Kennzahl>
+      </div>
+
+      <div className="sps-zu" data-testid="spielerprofil-zustand">
+        <div>
+          <small>Status</small>
+          {verletzt ? (
+            <span className="sps-status is-rot" data-testid="spielerprofil-status-verletzt" title={modell.verletzung.text ?? undefined}>
+              verletzt
+            </span>
+          ) : data.teamId ? (
+            <span className="sps-status is-gut">{modell.verletzung.genesend ? "genesen" : "einsatzbereit"}</span>
+          ) : (
+            <span className="sps-status">vertragslos</span>
+          )}
+        </div>
+        <div>
+          <small>Form</small>
+          <span className="zw">
+            {form?.formVerfuegbar ? (
+              <>
+                <BcFormPfeil stufe={form.formStufe} />
+                {nebel ? null : <WertKaestchen wert={form.form} skala="fest" feldName="Fest 0 bis 100" text={zahl(form.form, 0)} />}
+              </>
+            ) : (
+              <span className="is-stumm">–</span>
+            )}
+          </span>
+        </div>
+        <div>
+          <small>Moral</small>
+          <span className="zw">
+            {moral != null ? (
+              <>
+                <BcMoralGesicht wert={moral} mitZahl={false} groesse={22} />
+                {nebel ? null : <WertKaestchen wert={moral} skala="fest" feldName="Fest 0 bis 100" tip={moralStufe(moral).wort} text={zahl(moral, 0)} />}
+              </>
+            ) : (
+              <span className="is-stumm">–</span>
+            )}
+          </span>
+        </div>
+        <div>
+          <small>Belastung</small>
+          <span className="zw">
+            {belastung != null && !nebel ? (
+              <WertKaestchen wert={-belastung} skala="fest" grenzen={BELASTUNG_GRENZEN} feldName="weniger ist besser" tip="Erschöpfung: weniger ist besser" text={`${zahl(belastung, 0)} %`} />
+            ) : (
+              <span className="is-stumm">–</span>
+            )}
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
