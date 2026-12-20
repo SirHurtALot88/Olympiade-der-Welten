@@ -15,17 +15,16 @@ import type {
 } from "@/lib/foundation/team-reiter-modell";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
+import TeamFinanzKopf from "./TeamFinanzKopf";
 import { VermoegenBalken, VermoegenKopf } from "./TeamVerlauf";
 import { f1, mitVorzeichen, Portrait } from "./tue-bausteine";
 
 function EinAus({
   fin,
   laufendNr,
-  kasse,
 }: {
   fin: TeamFinanzen;
   laufendNr: number | null;
-  kasse: TeamFinanzen["kasse"];
 }) {
   const max = Math.max(1, ...fin.saisons.flatMap((s) => [s.ein, s.aus]));
   const spalten =
@@ -33,8 +32,7 @@ function EinAus({
   if (fin.saisons.length === 0) {
     return (
       <p className="tue-leer">
-        Noch keine abgeschlossene Saison. Die laufende Saison liegt im Nebel,
-        die Kasse nur als Bereich ({kasse.text ?? "—"} C).
+        Noch keine Zahlen (siehe Kontostand oben).
       </p>
     );
   }
@@ -301,6 +299,7 @@ export default function TeamFinanzenTransfers({
 
   return (
     <div className="tue-fkoerper" data-testid="team-finanzen-transfers">
+      <TeamFinanzKopf kopf={fin.kopf} />
       <div className="tue-fzeile1">
         <BcPanel
           className="tue-fp"
@@ -342,7 +341,7 @@ export default function TeamFinanzenTransfers({
           }
         >
           <div className="tue-fp__innen">
-            <EinAus fin={fin} laufendNr={laufendNr} kasse={fin.kasse} />
+            <EinAus fin={fin} laufendNr={laufendNr} />
           </div>
         </BcPanel>
 
@@ -377,23 +376,6 @@ export default function TeamFinanzenTransfers({
                 <em className="bc-t">{mitVorzeichen(fin.ergebnisBisher)}</em>
               </div>
             ) : null}
-            <div
-              className="tue-qz erg"
-              title={
-                fin.kasse.exakt
-                  ? "Kasse des Teams"
-                  : "Die Kasse fremder Teams siehst du nur als Bereich"
-              }
-            >
-              <span>Kasse</span>
-              <i />
-              <em className="bc-t gold">{fin.kasse.text ?? "—"} C</em>
-            </div>
-            <div className="tue-qz erg" title="Summe der Jahresgehälter des Kaders (fremde Teams in 10er-Schritten)">
-              <span>Gehälter je Saison</span>
-              <i />
-              <em className="bc-t">{fin.gehaltText ?? "—"} C</em>
-            </div>
             <div className="tue-qz erg" title="Summe der Marktwerte des Kaders (für alle Teams exakt sichtbar)">
               <span>Kaderwert</span>
               <i />

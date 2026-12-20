@@ -12,6 +12,7 @@ import { de } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { BcPanel } from "@/components/foundation/broadcast";
 import type {
   TeamVerlauf,
+  VerlaufPp,
   VerlaufSaison,
 } from "@/lib/foundation/team-reiter-modell";
 
@@ -133,6 +134,93 @@ function PunkteBalken({ saisons }: { saisons: VerlaufSaison[] }) {
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+
+const BEREICHE: ReadonlyArray<{
+  id: Exclude<keyof VerlaufPp, "gesamt">;
+  kuerzel: string;
+  name: string;
+}> = [
+  { id: "pow", kuerzel: "POW", name: "Power" },
+  { id: "spe", kuerzel: "SPE", name: "Speed" },
+  { id: "men", kuerzel: "MEN", name: "Mental" },
+  { id: "soc", kuerzel: "SOC", name: "Social" },
+];
+
+const ppText = (x: number) => de(Math.round(x * 10) / 10, 1).replace(/,0$/, "");
+
+/**
+ * PP des Teams je Saison, aufgeteilt nach den vier Bereichen: gestapelte Säulen (oben der Bereich ganz oben in der Reihenfolge POW, SPE, MEN, SOC)
+ * und darunter eine kleine Tabelle mit denselben Zahlen. Abgeschlossene Saisons aus dem Saisonarchiv, die laufende Saison aus dem Saisonstand.
+ * Saisons ohne Aufteilung (altes Archiv) bleiben leer.
+ */
+export function PpBereiche({ saisons }: { saisons: VerlaufSaison[] }) {
+  const max = Math.max(1, ...saisons.map((s) => s.pp?.gesamt ?? 0));
+  const spalten: CSSProperties = {
+    gridTemplateColumns: `calc(3.4 * var(--tsu)) repeat(${saisons.length}, minmax(0, 1fr))`,
+  };
+  return (
+    <div className="tue-pp" data-testid="tue-pp-bereiche">
+      <div className="tue-pp__chart" style={spalten}>
+        <span className="tue-pp__skala bc-t" title="Summe der PP aller vier Bereiche in der Saison">
+          PP
+        </span>
+        {saisons.map((s) => (
+          <div
+            key={s.seasonId}
+            className="tue-pp__s"
+            title={
+              s.pp
+                ? `${saisonText(s)}: ${ppText(s.pp.gesamt)} PP (${BEREICHE.map((b) => `${b.kuerzel} ${ppText(s.pp![b.id])}`).join(", ")})`
+                : `${saisonText(s)}: keine Aufteilung gespeichert`
+            }
+          >
+            <span className="tue-pp__z bc-t">{s.pp ? ppText(s.pp.gesamt) : "—"}</span>
+            <div className="tue-pp__bahn">
+              {s.pp ? (
+                <div
+                  className={`tue-pp__saeule${s.laufend ? " jetzt" : ""}`}
+                  style={{ height: `${(s.pp.gesamt / max) * 100}%` }}
+                >
+                  {BEREICHE.map((b) => (
+                    <i
+                      key={b.id}
+                      className={`tue-pp__teil ${b.id}`}
+                      style={{ flexGrow: s.pp![b.id] }}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="tue-pp__tab" role="table" aria-label="PP je Bereich und Saison">
+        {BEREICHE.map((b) => (
+          <div key={b.id} className="tue-pp__zeile" style={spalten} role="row">
+            <span className="tue-pp__name" title={`${b.name}: PP aus den Disziplinen dieses Bereichs`}>
+              <i className={`tue-pp__punkt ${b.id}`} />
+              {b.kuerzel}
+            </span>
+            {saisons.map((s) => (
+              <span
+                key={s.seasonId}
+                className={`bc-t r${s.laufend ? " jetzt" : ""}`}
+                title={
+                  s.pp && s.pp.gesamt > 0
+                    ? `${saisonText(s)} ${b.name}: ${ppText(s.pp[b.id])} PP, ${Math.round((s.pp[b.id] / s.pp.gesamt) * 100)} % der Saison`
+                    : undefined
+                }
+              >
+                {s.pp ? ppText(s.pp[b.id]) : "—"}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -303,6 +391,27 @@ export default function TeamVerlaufPanels({
             <PunkteBalken saisons={s} />
           </div>
         </div>
+        <Achse saisons={s} />
+      </BcPanel>
+
+      <BcPanel
+        className="tue-ppp"
+        titel="PP nach Bereichen"
+        kopfInhalt={
+          <>
+            <span className="tue-legende" title="Die PP der Saison, aufgeteilt nach den vier Bereichen">
+              {BEREICHE.map((b) => (
+                <span key={b.id} className="tue-legende__e">
+                  <i className={`tue-pp__punkt ${b.id}`} />
+                  {b.kuerzel}
+                </span>
+              ))}
+            </span>
+          </>
+        }
+        data-testid="team-ueberblick-pp"
+      >
+        <PpBereiche saisons={s} />
         <Achse saisons={s} />
       </BcPanel>
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Discipline, GameState } from "@/lib/data/olyDataTypes";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
-import { baueKaderDisziplinen, baueTeamFinanzen, baueTeamVerlauf } from "@/lib/foundation/team-reiter-modell";
+import { baueKaderDisziplinen, baueTeamFinanzen, baueTeamVerlauf, ppAusBereichen } from "@/lib/foundation/team-reiter-modell";
 import type { UeberblickKaderZeile } from "@/lib/foundation/team-ueberblick-modell";
 
 const disziplinen = [
@@ -135,5 +135,43 @@ describe("Teamprofil F4: Finanzen und Transfers", () => {
     expect(f.saldoGesamt).toBe(20);
     expect(f.zugaenge).toBe(1);
     expect(f.abgaenge).toBe(1);
+  });
+});
+
+describe("Teamprofil: PP nach Bereichen (Verlauf)", () => {
+  it("Archiv liefert die Aufteilung je Saison, die laufende Saison kommt aus dem Saisonstand", () => {
+    const gs = spielstand();
+    const hist = gs.seasonState.foundationSeasonHistory as unknown as Array<{ teams: Array<Record<string, unknown>> }>;
+    hist[0]!.teams[0]!.disciplinePointsByArea = { pow: 40.04, spe: 30, men: 20, soc: 10 };
+    hist[1]!.teams[0]!.disciplinePointsByArea = { pow: null, spe: null, men: null, soc: null };
+    const rows = [zeile("t1", 1, 18, 100), { ...zeile("t2", 2, 12, 80), ppsPow: 5, ppsSpe: 4, ppsMen: 3, ppsSoc: 2 } as unknown as TeamManagementSnapshotRow];
+    const v = baueTeamVerlauf({ gameState: gs, data, standRows: rows, viewerOwnerId: null });
+    expect(v.saisons[0]!.pp).toEqual({ gesamt: 100, pow: 40, spe: 30, men: 20, soc: 10 });
+    // Altes Archiv ohne Aufteilung: ehrlich leer, nichts erfunden.
+    expect(v.saisons[1]!.pp).toBeNull();
+    expect(v.saisons[2]!.pp).toEqual({ gesamt: 14, pow: 5, spe: 4, men: 3, soc: 2 });
+  });
+
+  it("ppAusBereichen: ohne einen einzigen Punkt keine Aufteilung", () => {
+    expect(ppAusBereichen({})).toBeNull();
+    expect(ppAusBereichen({ pow: 0, spe: null })).toBeNull();
+    expect(ppAusBereichen({ pow: 2, spe: 1 })).toEqual({ gesamt: 3, pow: 2, spe: 1, men: 0, soc: 0 });
+  });
+});
+
+describe("Teamprofil: Kopf der Finanzen", () => {
+  it("fremdes Team: Linie aus den Saisonenden plus ein Punkt in der Spanne, keine Prognose, keine Vorstands-Zahlen", () => {
+    const k = baueTeamFinanzen(eingabe()).kopf;
+    expect(k.linie.map((p) => p.label)).toEqual(["Ende S1", "Ende S2", "Spieltag 2"]);
+    expect(k.linie[0]).toMatchObject({ x: 1, wert: 85, von: null });
+    const jetzt = k.linie[2]!;
+    expect(jetzt.von).not.toBeNull();
+    expect(jetzt.bis).not.toBeNull();
+    expect(jetzt.x).toBeCloseTo(2.5);
+    expect(k.achseBis).toBe(3);
+    expect(k.prognoseEnde).toBeNull();
+    expect(k.transferBudget).toBeNull();
+    expect(k.gehalt.budget).toBeNull();
+    expect(k.kasse.exakt).toBe(false);
   });
 });
