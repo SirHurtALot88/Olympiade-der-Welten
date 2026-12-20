@@ -129,7 +129,7 @@ export type MarktwertZerlegung = MwTeile & {
 };
 
 /** Zielwert und die drei Faktoren eines Spielers (ohne Daempfung). Ohne Alter oder Attributbogen: Zukunft 1 (der Leistungswert traegt allein). */
-export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: MwZahlen = MW_ZAHLEN, anker?: { g0: number | null; g1: number | null }): MarktwertZerlegung {
+export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: MwZahlen = MW_ZAHLEN, anker?: { g0: number | null; g1: number | null; anteil?: number }): MarktwertZerlegung {
   const lw = leistungswertFuer(spieler);
   const leistung = leistungVon(spieler, gameState.season.id);
   const staerke = staerkeVon(spieler);
@@ -138,7 +138,7 @@ export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: Mw
     const teile = marktwertTeileFuer({ lw, alter: 26, rating: staerke ?? 50, marktLuecke: 0, leistung, ruf: RUF_NEUTRAL, lwVon: () => Math.max(1, lw) }, Z);
     return { ...teile, zukunft: 1, ziel: lw * teile.leistung * teile.ruf, lw, alter: alterBasis, staerke, luecke: 0 };
   }
-  const alter = alterBasis + saisonAnteil(gameState);
+  const alter = alterBasis + (anker?.anteil ?? saisonAnteil(gameState));
   const pot = potenzialKarte(gameState).get(spieler.id);
   const wahreLuecke = pot == null ? 0 : Math.max(0, pot - staerke);
   const hype01 = altersZufall(spieler.id, "mw", "hype");
@@ -184,6 +184,7 @@ export function schreibeMarktwertBuchFort<T extends Quelle>(gameState: T, matchd
   const buch = marktwertBuchVon(gameState);
   if (buch && buch.saison === gameState.season.id && buch.letzter === matchdayId) return gameState;
   const neueSaison = !buch || buch.saison !== gameState.season.id;
+  const anteil = saisonAnteil(gameState);
   const werte: Record<string, MwBuchZeile> = {};
   for (const p of gameState.players) {
     const lw = leistungswertFuer(p);
@@ -192,8 +193,9 @@ export function schreibeMarktwertBuchFort<T extends Quelle>(gameState: T, matchd
     const staerke = staerkeVon(p);
     const g0 = neueSaison ? (staerke ?? alt?.[2] ?? 0) : (alt?.[2] ?? staerke ?? 0);
     const g1 = neueSaison ? (alt ? alt[2] : null) : (alt ? alt[3] : null);
-    const ziel = marktwertZerlegungFuer(gameState, p, Z, { g0, g1 }).ziel;
-    const gezeigt = alt ? gedaempft(alt[0], ziel, ereignisIds?.has(p.id) ? Z.sprung : Z.daempfung) : ziel;
+    const ziel = marktwertZerlegungFuer(gameState, p, Z, { g0, g1, anteil }).ziel;
+    const ereignis = ereignisIds?.has(p.id) || (alt != null && alt[0] > 0 && Math.abs(ziel / alt[0] - 1) >= Z.sprungSchwelle);
+    const gezeigt = alt ? gedaempft(alt[0], ziel, ereignis ? Z.sprung : Z.daempfung) : ziel;
     werte[p.id] = [r2(gezeigt), r2(ziel), r2(g0), g1 == null ? null : r2(g1)];
   }
   const neu: MarktwertBuch = { saison: gameState.season.id, tag: (neueSaison ? 0 : buch!.tag) + 1, letzter: matchdayId, werte };

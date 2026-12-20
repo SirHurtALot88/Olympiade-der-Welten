@@ -92,14 +92,23 @@ describe("marktwertFuer / Fortschreibung", () => {
   it("Ereignis (Sprung): der gezeigte Wert geht die Haelfte der Luecke, nicht 20 %", () => {
     const gs0 = spielstand(true) as never as { players: Array<{ id: string; marketValue: number }>; seasonState: Record<string, unknown> };
     const gs1 = schreibeMarktwertBuchFort(gs0 as never, "season-1-md-1") as never as { players: unknown[]; seasonState: { marktwertBuch: { werte: Record<string, number[]> } } };
-    // Leistungswert von "mitte" verdoppelt: Ziel verdoppelt sich
-    const hoch = { ...gs1, players: (gs1.players as Array<{ id: string; marketValue: number }>).map((p) => (p.id === "mitte" ? { ...p, marketValue: p.marketValue * 2 } : p)) } as never;
+    // Leistungswert von "mitte" um 10 % hoeher (unter der Sprung-Schwelle 15 %)
+    const hoch = { ...gs1, players: (gs1.players as Array<{ id: string; marketValue: number }>).map((p) => (p.id === "mitte" ? { ...p, marketValue: p.marketValue * 1.1 } : p)) } as never;
     const normal = schreibeMarktwertBuchFort(hoch, "season-1-md-2") as never as typeof gs1;
     const sprung = schreibeMarktwertBuchFort(hoch, "season-1-md-2", new Set(["mitte"])) as never as typeof gs1;
     const start = gs1.seasonState.marktwertBuch.werte["mitte"]![0]!;
     const ziel = normal.seasonState.marktwertBuch.werte["mitte"]![1]!;
     expect((normal.seasonState.marktwertBuch.werte["mitte"]![0]! - start) / (ziel - start)).toBeCloseTo(0.2, 1);
     expect((sprung.seasonState.marktwertBuch.werte["mitte"]![0]! - start) / (ziel - start)).toBeCloseTo(0.5, 1);
+  });
+
+  it("Ein Ziel, das mehr als 15 % abweicht (Talentsprung, Einbruch), zaehlt selbst als Ereignis", () => {
+    const gs1 = schreibeMarktwertBuchFort(spielstand(true) as never, "season-1-md-1") as never as { players: Array<{ id: string; marketValue: number }>; seasonState: { marktwertBuch: { werte: Record<string, number[]> } } };
+    const hoch = { ...gs1, players: gs1.players.map((p) => (p.id === "mitte" ? { ...p, marketValue: p.marketValue * 2 } : p)) } as never;
+    const nach = schreibeMarktwertBuchFort(hoch, "season-1-md-2") as never as typeof gs1;
+    const start = gs1.seasonState.marktwertBuch.werte["mitte"]![0]!;
+    const ziel = nach.seasonState.marktwertBuch.werte["mitte"]![1]!;
+    expect((nach.seasonState.marktwertBuch.werte["mitte"]![0]! - start) / (ziel - start)).toBeCloseTo(0.5, 1);
   });
 
   it("Notbremse alt-sofort: Leistungswert, das Buch bleibt stehen", () => {
