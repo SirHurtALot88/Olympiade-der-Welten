@@ -65,6 +65,14 @@ export type Parameter = {
   handgeld: "heute" | "staffel";
   /** `oly` = Apron nur in unseren zwei Ligen (wie im Spiel), `alle` = in allen zehn, `aus`. */
   apron: "oly" | "alle" | "aus";
+  /** Apron-Linien als Vielfache des Liga-Medians (Messung 20.12.). Standard = die Spiel-Konstanten 1,2/1,4. */
+  apronLinien: [number, number];
+  /** Apron-Sätze Zone 1/Zone 2 (Standard `null` = Spiel-Konstanten 0,8/1,6). */
+  apronSaetze: [number, number] | null;
+  /** Weltfaktor der Saison als salaryFactor (Spiel: Stufe, zahlt nur über 0,88) oder `eins` (alter Benchmark: immer voll). */
+  apronFaktor: "eins" | "welt";
+  /** Protokoll je Klub und Saison (nur Messung, `Ergebnis.apronLog`). */
+  apronProtokoll: boolean;
   /** Anteil des Marktwerts, den ein Klub bekommt, wenn er einen Spieler MIT laufendem Vertrag an den freien Pool abgibt (Rückfederung über der Top-6-Kappe, Notverkauf im Minus, Ersetzen beim Kauf). Rückweg `OLY_GELD_KREISLAUF=alt`: 0,36 (Geld aus dem Nichts). Standard 0 = Abfindung (W1). */
   poolErloes: number;
   /** Neu (Standard, `poolErloes` = 0): Abfindung = Faktor × Jahresgehalt × Restjahre (mindestens ein halbes Jahr), wer einen Spieler mit laufendem Vertrag an den Pool abgibt; an niemanden gezahlt (Senke). Der Faktor ist `ABFINDUNG_FAKTOR` des Spiels. */
@@ -186,6 +194,10 @@ export const STANDARD: Parameter = {
   preis: "abloese",
   handgeld: "staffel",
   apron: "oly",
+  apronLinien: [APRON_LINE_1_MEDIAN_FACTOR, APRON_LINE_2_MEDIAN_FACTOR],
+  apronSaetze: null,
+  apronFaktor: "eins",
+  apronProtokoll: false,
   poolErloes: 0,
   schattenBremse: "neu",
   poolAbfindung: ABFINDUNG_FAKTOR,
@@ -486,7 +498,14 @@ export type WeltZeile = {
 
 /** Stand direkt nach dem Draft (Erstverteilung), vor Saison 1. */
 export type StartStand = { spielerGesamt: number; vergeben: number; frei: number; freiBand: number[]; freiJung: number; kaderMittel: number; normMittel: number; entwBelegt: number; klubsMitEntw: number; kaderMin: number; kaderMax: number; freiMwMittel: number };
-export type Ergebnis = { parameter: Parameter; zeilen: WeltZeile[]; sekunden: number; start: StartStand };
+export type ApronLogZeile = {
+  saison: number; liga: string; klub: number; ruf: number; lohn: number; line1: number; line2: number;
+  /** Zone: 0 = unter Linie 1, 1 = zwischen den Linien, 2 = über Linie 2. */
+  zone: 0 | 1 | 2; roh: number; abgabe: number; ausgleich: number; empfaenger: boolean; einnahmen: number; weltF: number;
+  /** Kasse am Saisonende (nach Notkredit) und ob der Klub in dieser Saison einen Notkredit brauchte. */
+  kasse: number; notkredit: boolean;
+};
+export type Ergebnis = { parameter: Parameter; zeilen: WeltZeile[]; sekunden: number; start: StartStand; apronLog?: ApronLogZeile[] };
 
 const KONTINENTE: Kontinent[] = ["OLY", "AUR", "SOL", "BRU", "VES"];
 const LIGEN = KONTINENTE.flatMap((k) => [1, 2].map((s) => ({ id: `${k}-${s}`, kont: k, stufe: s as 1 | 2 })));
@@ -1267,6 +1286,9 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
 
   // ── Saisonschleife ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   const zeilen: WeltZeile[] = [];
+  const apronLog: ApronLogZeile[] = [];
+  const apronSaison = new Map<number, Omit<ApronLogZeile, "kasse" | "notkredit">>();
+  const notSet = new Set<number>();
   const topfAlt: Record<string, number> = {};
   let gehaltStart = 0;
   for (let s = 1; s <= P.saisons; s++) {
@@ -1277,6 +1299,8 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     for (const c of klubs) c.kaufte = false;
     weltF = weltFaktoren[s - 1] ?? 1;
     kreditNeu = 0;
+    apronSaison.clear();
+    notSet.clear();
     for (const c of klubs) {
       c.angr = 0;
       if (!P.angriff || c.sanierung) continue;
@@ -1307,14 +1331,17 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         const cs = klubs.filter((c) => c.liga === L.id);
         const med = median(cs.map(lohnApron));
         const erg = computeApronSettlement({
-          lines: { line1: med * APRON_LINE_1_MEDIAN_FACTOR, line2: med * APRON_LINE_2_MEDIAN_FACTOR },
-          salaryFactor: 1,
+          lines: { line1: med * P.apronLinien[0], line2: med * P.apronLinien[1] },
+          salaryFactor: P.apronFaktor === "welt" ? weltF : 1,
           teams: cs.map((c) => ({ teamId: String(c.i), salary: lohnApron(c), rankShare: 0.3 * einn(c) })),
+          ...(P.apronSaetze ? { rateZone1: P.apronSaetze[0], rateZone2: P.apronSaetze[1] } : {}),
         });
         for (const row of erg.rows) {
           const c = klubs[Number(row.teamId)]!;
           c.kasse += row.nettoDelta;
           lb[L.id]!.apron += row.abgabe;
+          if (P.apronProtokoll)
+            apronSaison.set(c.i, { saison: s, liga: L.id, klub: c.i, ruf: c.ruf, lohn: row.salary, line1: med * P.apronLinien[0], line2: med * P.apronLinien[1], zone: row.salary > med * P.apronLinien[1] ? 2 : row.salary > med * P.apronLinien[0] ? 1 : 0, roh: row.rohAbgabe, abgabe: row.abgabe, ausgleich: row.ausgleich, empfaenger: row.istEmpfaenger, einnahmen: einn(c), weltF });
         }
       }
     }
@@ -1468,6 +1495,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         c.kredite.push({ geber: null, rest: betrag, zins: zinsBank, laufzeit: 2 });
       }
       lb[c.liga]!.notkredite++;
+      notSet.add(c.i);
       c.kSais++;
       kreditNeu++;
       if (c.kasse < 0) {
@@ -1539,6 +1567,12 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       };
     }
     const alleKader = klubs.map((c) => c.kader.length);
+    if (P.apronProtokoll)
+      for (const c of klubs) {
+        if (!c.oly) continue;
+        const a = apronSaison.get(c.i);
+        apronLog.push({ ...(a ?? { saison: s, liga: c.liga, klub: c.i, ruf: c.ruf, lohn: lohnApron(c), line1: 0, line2: 0, zone: 0 as const, roh: 0, abgabe: 0, ausgleich: 0, empfaenger: false, einnahmen: einn(c), weltF }), kasse: c.kasse, notkredit: notSet.has(c.i) });
+      }
     zeilen.push({
       saison: s,
       kasseSumme: kasse1,
@@ -1661,5 +1695,5 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     });
     void poolStart;
   }
-  return { parameter: P, zeilen, sekunden: (Date.now() - t0) / 1000, start: startStand };
+  return { parameter: P, zeilen, sekunden: (Date.now() - t0) / 1000, start: startStand, ...(P.apronProtokoll ? { apronLog } : {}) };
 }
