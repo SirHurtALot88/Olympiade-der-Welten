@@ -188,9 +188,9 @@ export const PASSUNG_STARK_STAERKE = 0.35;
  */
 export type AuslandNiveauModus = "alt" | "neu";
 /** Mitte des Zielbands je Kontinent (Lage im Pool, 0 = Spitze). */
-export const NIVEAU_MITTE: Record<KontinentId, number> = { AUR: 0.34, SOL: 0.39, BRU: 0.5, VES: 0.64 };
+export const NIVEAU_MITTE: Record<KontinentId, number> = { AUR: 0.4, SOL: 0.44, BRU: 0.54, VES: 0.66 };
 /** Liga 2 zielt um so viel weiter unten. */
-export const NIVEAU_LIGA2_PLUS = 0.08;
+export const NIVEAU_LIGA2_PLUS = 0.16;
 /** Hoher Ruf (100) zielt um die Haelfte dieses Werts weiter oben, niedriger Ruf (0) weiter unten. */
 export const NIVEAU_RUF_WIRKUNG = 0.1;
 /** Breite des Bands nach oben (zu starke Spieler fallen steil ab) und nach unten (schwaechere Spieler werden kaum gebremst). */
@@ -198,3 +198,12 @@ export const NIVEAU_BREITE_OBEN = 0.12;
 export const NIVEAU_BREITE_UNTEN = 0.6;
 /** Auffuellen (Kader-Ziel): Punkte (Marktwert-Abstand zum 20er-Schnaeppchen) je Einheit des Logarithmus der Passung. */
 export const NIVEAU_AUFFUELLEN_MW = 2;
+/**
+ * SPITZENSPIELER (Chris 20.12.): „Die Ultra-Top-Stars duerfen nicht ohne Team bleiben.“ Wer zu den staerksten `NIVEAU_SPITZE` (Anteil der Spieler ohne Kader,
+ * etwa die besten 70) gehoert, zaehlt fuer das Zielband als Spieler auf der Lage `NIVEAU_SPITZE_LAGE` (Mitte des Bands der reichen Kontinente): AUR und SOL
+ * nehmen sie ohne Bremse, ARME Kontinente weiter kaum. So findet jeder Star einen Klub (Geld und Kader entscheiden), nur die naechste Stufe darunter bleibt frei.
+ */
+export const NIVEAU_SPITZE = 0.02;
+export const NIVEAU_SPITZE_LAGE = 0.41;
+/** Pflichtkader unserer Teams: ein Auslandsklub darunter nimmt bei der Erstverteilung notfalls auch zu starke Spieler (die schwaechsten der Abgelehnten). */
+export const NIVEAU_PFLICHTKADER = 10;

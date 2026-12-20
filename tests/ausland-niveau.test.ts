@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { erzeugeSchattenWelt, niveauMitteVon, niveauPassung, schattenJahresabschluss, zufall, type NiveauEingabe, type SpielerMw } from "@/lib/schatten/schatten-kern";
+import { erzeugeSchattenWelt, niveauLageMitSpitze, niveauMitteVon, niveauPassung, schattenJahresabschluss, zufall, type NiveauEingabe, type SpielerMw } from "@/lib/schatten/schatten-kern";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
-import { KADER_ZIEL_NEU, NIVEAU_MITTE } from "@/lib/schatten/schatten-parameter";
+import { KADER_ZIEL_NEU, NIVEAU_MITTE, NIVEAU_SPITZE } from "@/lib/schatten/schatten-parameter";
 
 /** Erfundener Pool wie im Spiel: 2.400 Spieler, Marktwert 2,5 bis 114, Median etwa 27. */
 function pool(n = 2400): SpielerMw[] {
@@ -15,7 +15,8 @@ const MW = new Map(POOL.map((s) => [s.id, s.mw] as const));
 function niveau(): NiveauEingabe {
   const absteigend = POOL.map((s) => s.mw).sort((a, b) => b - a);
   const n = absteigend.length - 1;
-  return { lage: (mw) => absteigend.filter((x) => x > mw).length / n };
+  const spitzeAb = absteigend[Math.floor(NIVEAU_SPITZE * n)]!;
+  return { spitze: (mw) => mw >= spitzeAb, lage: (mw) => niveauLageMitSpitze(absteigend.filter((x) => x > mw).length / n) };
 }
 
 const stamm = (kontinent: "AUR" | "SOL" | "BRU" | "VES", ligaStufe: 1 | 2 = 1, ruf = 50) => ({ id: `${kontinent}-${ligaStufe}`, kontinent, ligaStufe, ruf });
@@ -72,18 +73,21 @@ describe("Auslandsstaerke: Zielband (Stempel auslandNiveau)", () => {
     expect(s("AUR") / s("VES")).toBeGreaterThan(schnittTop6(ohne, "AUR") / schnittTop6(ohne, "VES"));
   });
 
-  it("die Allerstaerksten bleiben weitgehend frei, jeder Spieler hoechstens einmal vergeben", () => {
+  it("die besten Stars haben immer einen Klub, die naechste Stufe bleibt zum Teil frei, jeder Spieler hoechstens einmal vergeben", () => {
     const mit = welt(true);
     const ids = mit.teams.flatMap((t) => t.spieler.map((v) => v.p));
     expect(new Set(ids).size).toBe(ids.length);
     const belegt = new Set(ids);
     const top100 = [...POOL].sort((a, b) => b.mw - a.mw).slice(0, 100);
+    // Chris 20.12.: die Ultra-Top-Stars duerfen nicht ohne Team bleiben.
+    const top40 = [...POOL].sort((a, b) => b.mw - a.mw).slice(0, 40);
+    expect(top40.filter((s) => !belegt.has(s.id))).toHaveLength(0);
     const frei = top100.filter((s) => !belegt.has(s.id)).length;
     const freiOhne = (() => {
       const b = new Set(welt(false).teams.flatMap((t) => t.spieler.map((v) => v.p)));
       return top100.filter((s) => !b.has(s.id)).length;
     })();
-    expect(frei).toBeGreaterThan(freiOhne + 20);
+    expect(frei).toBeGreaterThan(freiOhne + 10);
   });
 
   it("Kader bleiben fast so voll wie ohne Band (Ziel 14/14/13/12)", () => {

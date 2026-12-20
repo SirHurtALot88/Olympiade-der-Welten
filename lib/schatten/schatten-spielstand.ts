@@ -17,6 +17,7 @@ import { buildOrganicSeasonProgression } from "@/lib/training/organic-season-pro
 import { schattenWeltSchalter } from "@/lib/resolve/schatten-welt";
 import { auslandsAngeboteSchalter as auslandsHandelSchalter } from "@/lib/resolve/auslands-angebote";
 import { schattenHandschriftSchalter } from "@/lib/resolve/schatten-handschrift";
+import { NIVEAU_SPITZE } from "./schatten-parameter";
 import { auslandNiveauFuer } from "@/lib/resolve/ausland-niveau";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
@@ -24,7 +25,7 @@ import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
 import { schattenHandelsrunde } from "./auslands-kern";
-import { erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
+import { erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
 import { merkmaleVon, passungVon, schattenProfil, type SchattenProfil, type SpielerMerkmale } from "./schatten-profil";
 import type { SchattenKontinentStamm, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
 
@@ -111,7 +112,9 @@ export function niveauVon(gameState: GameState): NiveauEingabe | undefined {
   const absteigend = gameState.players.filter((p) => !ros.has(p.id)).map((p) => p.marketValue).sort((a, b) => b - a);
   if (absteigend.length < 100) return undefined;
   const n = absteigend.length - 1;
+  const spitzeAb = absteigend[Math.max(0, Math.floor(NIVEAU_SPITZE * n))] ?? Number.POSITIVE_INFINITY;
   return {
+    spitze: (mw) => mw >= spitzeAb,
     lage: (mw) => {
       // Anzahl der Spieler mit hoeherem Marktwert (binaere Suche in der absteigenden Liste).
       let lo = 0;
@@ -121,7 +124,7 @@ export function niveauVon(gameState: GameState): NiveauEingabe | undefined {
         if (absteigend[mitte]! > mw) lo = mitte + 1;
         else hi = mitte;
       }
-      return Math.min(1, lo / n);
+      return niveauLageMitSpitze(Math.min(1, lo / n));
     },
   };
 }

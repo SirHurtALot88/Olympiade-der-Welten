@@ -39,7 +39,10 @@ import {
   NIVEAU_BREITE_UNTEN,
   NIVEAU_LIGA2_PLUS,
   NIVEAU_MITTE,
+  NIVEAU_PFLICHTKADER,
   NIVEAU_RUF_WIRKUNG,
+  NIVEAU_SPITZE,
+  NIVEAU_SPITZE_LAGE,
   HANDGELD_ANTEIL,
   KERN_GROESSE,
   LAUFZEIT_GEWICHTE,
@@ -149,11 +152,25 @@ export function kappeVon(stamm: TeamStammKurz, unserBestes6: number, bremse?: Sc
  * das Band ist, wird nur mit sinkender Wahrscheinlichkeit genommen und bleibt sonst frei, wer schwaecher ist, wird kaum gebremst (die Baenke muessen voll werden).
  * Ohne diese Angabe rechnet der Kern genau wie vorher (keine Zufallszahl mehr oder weniger, gleiche Wahl).
  */
-export type NiveauEingabe = { lage: (mw: number) => number };
+export type NiveauEingabe = {
+  lage: (mw: number) => number;
+  /** Ein Spitzenspieler (die staerksten Spieler ohne Kader): er wird nie abgelehnt, nur Geld und Kader entscheiden, bei welchem Klub er landet. */
+  spitze?: (mw: number) => boolean;
+};
+
+/** Lage fuer das Zielband: die allerstaerksten Spieler zaehlen als Spieler der Mitte des Bands der reichen Kontinente (sie muessen ein Team finden). */
+export function niveauLageMitSpitze(lageRoh: number): number {
+  return lageRoh < NIVEAU_SPITZE ? NIVEAU_SPITZE_LAGE : lageRoh;
+}
 
 /** Mitte des Zielbands (Lage im Pool) eines Auslandsklubs: Kontinent, Liga 2 weiter unten, hoher Ruf etwas weiter oben. */
 export function niveauMitteVon(stamm: TeamStammKurz): number {
   return NIVEAU_MITTE[stamm.kontinent] + (stamm.ligaStufe === 1 ? 0 : NIVEAU_LIGA2_PLUS) - NIVEAU_RUF_WIRKUNG * (stamm.ruf / 100 - 0.5);
+}
+
+/** Annahme-Wahrscheinlichkeit: nur ZU STARKE Spieler werden gebremst; wer schwaecher als das Band ist, wird immer genommen (die Baenke muessen voll werden). */
+export function niveauAnnahme(stamm: TeamStammKurz, lage: number): number {
+  return lage >= niveauMitteVon(stamm) ? 1 : niveauPassung(stamm, lage);
 }
 
 /** Passung eines Spielers (seine Lage im Pool) zum Zielband des Klubs: 1 im Band, sinkt weich, nie hart null. Zu starke Spieler fallen steil ab, zu schwache flach. */
@@ -229,6 +246,7 @@ export function erzeugeSchattenWelt(input: {
     // Mit Zielband (Stempel `auslandNiveau`) liefern die zu starken Spieler den freien Pool; die 5 % Zufall entfallen, damit die Kader voll werden.
     return (neu && s.mw >= GUT_MW) || input.niveau ? true : r >= FREI_ANTEIL;
   });
+  const abgelehnt: SpielerMw[] = [];
   for (let durchgang = 0; durchgang < 4 && uebrig.length > 0; durchgang += 1) {
     const nichtVergeben: SpielerMw[] = [];
     for (const spieler of uebrig) {
@@ -262,7 +280,7 @@ export function erzeugeSchattenWelt(input: {
         if (input.niveau) {
           const passt = niveauPassung(team.stamm, input.niveau.lage(spieler.mw));
           gewicht *= passt;
-          besteAnnahme = Math.max(besteAnnahme, passt);
+          besteAnnahme = Math.max(besteAnnahme, input.niveau.spitze?.(spieler.mw) ? 1 : niveauAnnahme(team.stamm, input.niveau.lage(spieler.mw)));
         }
         kandidaten.push({ team, gewicht });
         summe += gewicht;
@@ -272,7 +290,10 @@ export function erzeugeSchattenWelt(input: {
         continue;
       }
       // Passt der Spieler zu keinem Klub gut (er ist fuer alle zu stark), bleibt er mit der Gegenwahrscheinlichkeit frei und steht auch unseren Teams offen.
-      if (input.niveau && rng() >= besteAnnahme) continue;
+      if (input.niveau && rng() >= besteAnnahme) {
+        abgelehnt.push(spieler);
+        continue;
+      }
       let r = rng() * summe;
       let gewaehlt = kandidaten[kandidaten.length - 1]!.team;
       for (const kandidat of kandidaten) {
@@ -286,6 +307,19 @@ export function erzeugeSchattenWelt(input: {
     }
     if (nichtVergeben.length === uebrig.length) break;
     uebrig = nichtVergeben;
+  }
+
+  // Pflichtkader (Zielband): ein Klub unter dem Pflichtkader nimmt von den zu starken Abgelehnten die SCHWAECHSTEN (sie heben das Niveau am wenigsten); sonst bleiben sie frei.
+  if (input.niveau && abgelehnt.length > 0) {
+    for (const spieler of [...abgelehnt].sort((a, b) => a.mw - b.mw || (a.id < b.id ? -1 : 1))) {
+      let beste: Arbeit | undefined;
+      for (const team of arbeit) {
+        const n = team.kader.length;
+        if (n >= NIVEAU_PFLICHTKADER || team.gehalt + gehaltZiel(spieler.mw, team.stamm.kontinent) > team.gehaltMax) continue;
+        if (!beste || n < beste.kader.length) beste = team;
+      }
+      if (beste) einsetzen(beste, spieler);
+    }
   }
 
   kontoSaison(input.saison);
@@ -549,7 +583,7 @@ export function verpflichteGuteFreie(input: {
 }): number {
   const { pool, mw } = input;
   // Wuerfel nur mit Niveau (sonst bleibt die Zufallsfolge wie vorher): ein Klub, fuer den der Spieler zu stark ist, gibt ihn mit der Gegenwahrscheinlichkeit weiter.
-  const niveauNimmt = (stamm: TeamStammKurz, gutMw: number): boolean => !input.niveau || input.rng() < niveauPassung(stamm, input.niveau.lage(gutMw));
+  const niveauNimmt = (stamm: TeamStammKurz, gutMw: number): boolean => !input.niveau || input.niveau.spitze?.(gutMw) === true || input.rng() < niveauAnnahme(stamm, input.niveau.lage(gutMw));
   let anzahl = 0;
   const nimm = (team: SchattenTeam, spieler: SpielerMw, ersetzt?: SchattenVertrag) => {
     const stelle = pool.findIndex((eintrag) => eintrag.id === spieler.id);

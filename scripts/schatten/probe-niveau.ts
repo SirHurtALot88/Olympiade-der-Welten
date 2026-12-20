@@ -61,6 +61,8 @@ function bericht(titel: string): void {
       `${k}   ${mittel(l1).toFixed(0).padStart(7)} ${mittel(l2).toFixed(0).padStart(7)} ${mittel(alleT).toFixed(0).padStart(9)} | ${(mittel(l1) / unsere20).toFixed(2).padStart(15)} ${(mittel(alleT) / unsereAlle).toFixed(2).padStart(9)} | ${mittel(ts.map((t) => t.spieler.length)).toFixed(1).padStart(5)} ${mittel(ts.map((t) => t.kasse)).toFixed(0).padStart(6)} ${String(ts.filter((t) => t.kasse < 0).length).padStart(5)} | ${String(anteil(100, k)).padStart(6)} ${String(anteil(300, k)).padStart(6)}`,
     );
   }
+  const ohneKlub = (n: number) => alle.slice(0, n).filter((x) => !ort.has(x.id)).length;
+  console.log(`Top-Stars ohne Klub: Top 20 ${ohneKlub(20)}, Top 50 ${ohneKlub(50)}, Top 100 ${ohneKlub(100)}`);
   console.log(`OLY   ${unsere20.toFixed(0).padStart(7)} (obere Haelfte) ${unsereAlle.toFixed(0).padStart(24)} (alle) | Top100 ${anteil(100, "OLY")} Top300 ${anteil(300, "OLY")} | frei Top100 ${alle.slice(0, 100).filter((x) => !ort.has(x.id)).length}`);
 }
 
