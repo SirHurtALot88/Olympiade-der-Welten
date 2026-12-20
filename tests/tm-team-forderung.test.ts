@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forderungAnzeige, teamAnzeige } from "@/app/foundation/transfermarkt-modern/tm-team";
+import { forderungAnzeige, teamAnzeige, vertragAnzeige } from "@/app/foundation/transfermarkt-modern/tm-team";
 
 const gelistet = {
   teamId: "D-P",
@@ -13,6 +13,7 @@ const gelistet = {
   marktwert: 20,
   schnaeppchen: 0.62,
   restSaisons: 0.5,
+  vertragBisSaison: 3,
   hover: "Hover.",
 };
 
@@ -52,5 +53,16 @@ describe("Team und Ablöseforderung im Markt", () => {
     const gel = forderungAnzeige({ marketValue: 20, transferliste: gelistet, handgeldRichtwert: hg });
     expect(gel.gesamt).toBe(18.4);
     expect(forderungAnzeige({ marketValue: 20, transferliste: null }).handgeld).toBe(0);
+  });
+
+  it("Restlaufzeit: Gelistete zeigen „bis Ende Saison N“, im letzten Jahr als „läuft aus“, Vereinslose ein eigenes Zeichen", () => {
+    const lang = vertragAnzeige({ transferliste: { ...gelistet, restSaisons: 2.4, vertragBisSaison: 4 } });
+    expect(lang).toMatchObject({ art: "laufend", kurz: "bis Ende S4", lang: "bis Ende Saison 4", bisSaison: 4, letztesJahr: false });
+    expect(lang.hover).toContain("bis Ende Saison 4");
+    const aus = vertragAnzeige({ transferliste: gelistet });
+    expect(aus).toMatchObject({ bisSaison: 3, letztesJahr: true });
+    expect(aus.hover).toContain("letztes Vertragsjahr");
+    const frei = vertragAnzeige({ transferliste: null });
+    expect(frei).toMatchObject({ art: "vereinslos", kurz: "○ kein Vertrag", bisSaison: null });
   });
 });
