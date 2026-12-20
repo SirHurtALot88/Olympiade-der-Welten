@@ -19,7 +19,7 @@ Chris-Regel 13.12. (CLAUDE.md „Bild = Wertung, Kontakte nur bei echter Nähe�
 
 ## Reine Anzeige (kein Stempel, Fingerabdruck gleich Soll)
 
-- **Blick in der Feld-Etappe** (61-09 `zfIsoBlick`): die Figur schaut dorthin, wohin sie aus ihrer eigenen Spur läuft (Fuß ±1,2 m, `u.pos` nur geliehen), nicht der Mittellinie entlang (Start-Raster gleitet in die Spur, Ausscheren).
+- **Blick in der Feld-Etappe** (61-09 `zfIsoBlick`): die Figur schaut dorthin, wohin sie sich wirklich bewegt (WeakMap `zfBlickBew`: Bezugspunkt des Fußes, ab 0,5 Einheiten Weg gilt die Richtung zum Fuß), nicht nur der Mittellinie entlang (Start-Raster gleitet in die Spur, Ausscheren, Spurwechsel).
 - **Spur-Sonde** `zfSichtLauf` endet bei einer Rundfahrt mit der **ersten Etappe** (vorher lief sie in die nächste, mit neuer Rennuhr).
 
 ## Wächter
@@ -46,7 +46,7 @@ Feld-Etappe 1, `bahnKontakt neu`, Abschnitte an, Wächter-Befunde (Nähe / Blick
 
 Etwa **die Hälfte** der Kontakte entfällt (Frostpass flach, Saaten 7, 11, 23: 38 → 16): die übrigen sind echte Nähe, je Etappe bleiben rund 4 bis 8 (Abnahme-Paket Frostpass Saat 11: 8 gezeigte Kontakte, 0 zu weit).
 
-**Fingerabdruck der Wertung:** `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen` = gleich Soll (GESAMT e66607abe917); der Fingerabdruck fährt keine Rundfahrt mit Stempel, die Regel bewegt ihn also nicht. **Nicht gemessen** (nur nach Chris' Ja): rho/Pp der Rundfahrt mit der Regel. Der Stempel ändert die Zahl der Kontakte und damit leicht die Zeiten im Feld.
+**Fingerabdruck der Wertung** (zweimal geprüft, auch nach dem Blick-Umbau): `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen` = gleich Soll (GESAMT e66607abe917); der Fingerabdruck fährt keine Rundfahrt mit Stempel, die Regel bewegt ihn also nicht. **Nicht gemessen** (nur nach Chris' Ja): rho/Pp der Rundfahrt mit der Regel. Der Stempel ändert die Zahl der Kontakte und damit leicht die Zeiten im Feld.
 
 ## Bekannte Reste (ehrlich)
 

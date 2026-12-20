@@ -60884,6 +60884,7 @@
   const ZF_ISO_ENGE=Object.freeze({x0:34,x1:44,h:2});
   let zfIsoWeltSpeicher=null;                 // {schluessel, welt}
   let zfIsoF=null;                            // Bildzustand des laufenden draw()
+  const zfBlickBew=new WeakMap();             // Feld-Etappe: Laeufer -> letzter Bezugspunkt des Fusses und Bewegungsrichtung im Bild (zfIsoBlick), nur Anzeige
   const zfBlickGezeigt=new WeakMap();         // Laeufer -> die zuletzt GEZEIGTE Blickrichtung (blickAus-Schluessel, 65-02); nur fuer den Sicht-Waechter
   let zfIsoSicht=[];                          // [{id,x,y}] Laeufer im Bild (fuer Klicks)
   let zfIsoMarken=[];                         // Kuerzel am Boden, nach der Szene gezeichnet
@@ -61151,15 +61152,18 @@
     const w=zfIsoWelt();
     const pos=(u.fertig!=null||platz>=0)?1:(((u.startT||0)>rennT)?0:Math.max(0,Math.min(1,u.pos||0)));
     const d=Math.min(0.5,1.2/Math.max(8,w.L));
-    let a=w.wp(Math.max(0,pos-d),0), b=w.wp(Math.min(1,pos+d),0);
-    // FELD-ETAPPE (reine Anzeige, 20.12., Sicht-Waechter Blick): die Figur schaut dorthin, wohin sie sich wirklich bewegt, auch wenn die Spur gleitet (Start-Raster in die Spur, Ausscheren beim Abloesen) und nicht nur der Mittellinie entlang.
-    // Dafuer wird der Fuss kurz davor und kurz dahinter mit der eigenen Spur gelesen (u.pos nur geliehen, sofort zurueck; zfIsoFuss schreibt nichts).
-    if(zfRfGridAn()&&platz<0&&u.fertig==null&&(u.startT||0)<=rennT&&w.gemalt){
-      const p0=u.pos; try{ u.pos=Math.max(0,pos-d); a=zfIsoFuss(u,-1); u.pos=Math.min(1,pos+d); b=zfIsoFuss(u,-1); } finally { u.pos=p0; }
-    }
+    const a=w.wp(Math.max(0,pos-d),0), b=w.wp(Math.min(1,pos+d),0);
     const pa=zfIsoBild(a.gx,a.gy,a.h), pb=zfIsoBild(b.gx,b.gy,b.h);
     let dx=pb[0]-pa[0], dy=pb[1]-pa[1]; const l=Math.hypot(dx,dy);
     if(l>1e-6){ dx/=l; dy/=l; } else { dx=0; dy=0; }
+    // FELD-ETAPPE (reine Anzeige, 20.12., Sicht-Waechter Blick): die Figur schaut dorthin, wohin sie sich WIRKLICH bewegt (Start-Raster gleitet in die Spur, Ausscheren beim Abloesen, Spurwechsel), nicht nur der Mittellinie entlang.
+    // Dazu merkt sich eine WeakMap je Laeufer den letzten Bezugspunkt des Fusses (ohne Kamera); ab 0,5 Einheiten Weg gilt die Richtung vom Bezugspunkt zum Fuss, bis zum ersten solchen Schritt die Wegrichtung. Nichts am Laeufer.
+    if(zfRfGridAn()&&platz<0&&u.fertig==null&&(u.startT||0)<=rennT&&w.gemalt){
+      const f=zfIsoFuss(u,-1), z=zfIsoZiel(f.gx,f.gy,f.h); let st=zfBlickBew.get(u);
+      if(!st){ st={x:z[0],y:z[1],dx:0,dy:0,da:false}; zfBlickBew.set(u,st); }
+      else { const ax=z[0]-st.x, ay=z[1]-st.y, al=Math.hypot(ax,ay); if(al>6){ st.x=z[0]; st.y=z[1]; st.da=false; } else if(al>=0.5){ st.dx=ax/al; st.dy=ay/al; st.da=true; st.x=z[0]; st.y=z[1]; } }   // ueber 6 Einheiten: Sprung (neue Etappe, Neustart), kein Schritt
+      if(st.da){ dx=st.dx; dy=st.dy; }
+    }
     const r=blickAusWinkel8(u,dx,dy);
     // r4: die vier Grundrichtungen mit der gewohnten Hysterese (14 Grad) fuer Figuren OHNE Diagonal-Streifen; so weicht ihr Bild nie mehr als eine
     // Viertelrunde plus Hysterese von der Laufrichtung ab (ein Rueckfall aus den acht Sektoren waere bis 67 Grad daneben).
