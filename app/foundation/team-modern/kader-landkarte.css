@@ -1,0 +1,278 @@
+/*
+ * KADER-LANDKARTE (20.12.): Alter gegen OVR Liga auf Team › Kader. Vorlage: Mockup „1 Kader-Landkarte“ (public/mockups/grafiken-20-12).
+ * Masse an `--tsu` der Team-Seite (Wurzelklasse `tsm`), Schrift nur über `--bc-haus` (Namen) und `--bc-zahl` (Zahlen, Achsen).
+ * Der Plot misst sich selbst (ResizeObserver in KaderLandkarte.tsx): Kreise und Namen stehen in px, die Achsen darunter und daneben.
+ */
+.kl {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.5 * var(--tsu));
+  padding: calc(0.7 * var(--tsu)) calc(0.9 * var(--tsu)) calc(0.5 * var(--tsu));
+}
+.kl-leer {
+  padding: calc(2 * var(--tsu));
+  color: var(--bc-stumm);
+}
+
+/* Legende */
+.kl-legende {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(0.35 * var(--tsu)) calc(1.3 * var(--tsu));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--bc-zahl);
+  font-size: calc(0.86 * var(--tsu));
+  color: var(--bc-tinte);
+}
+.kl-legende li {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(0.4 * var(--tsu));
+  color: var(--kl-farbe, var(--bc-tinte));
+  font-weight: 600;
+}
+.kl-legende .kl-leg-note {
+  color: var(--bc-stumm);
+  font-weight: 500;
+  margin-left: calc(-0.8 * var(--tsu));
+}
+.kl-leg-kreis,
+.kl-leg-ring {
+  width: calc(1 * var(--tsu));
+  height: calc(1 * var(--tsu));
+  border-radius: 50%;
+  border: 2px solid var(--kl-farbe, var(--bc-stumm));
+  flex: none;
+}
+.kl-leg-strich {
+  width: calc(1.8 * var(--tsu));
+  border-top: 2px dashed var(--bc-stumm);
+  flex: none;
+}
+
+/* Zeichenfläche: links y-Marken, unten x-Marken */
+.kl-raum {
+  --kl-links: calc(3.4 * var(--tsu));
+  --kl-unten: calc(3.1 * var(--tsu));
+  --kl-oben: calc(1.7 * var(--tsu));
+  position: relative;
+  flex: 1;
+  min-height: calc(18 * var(--tsu));
+}
+.kl-plot {
+  position: absolute;
+  left: var(--kl-links);
+  right: calc(1.4 * var(--tsu));
+  top: var(--kl-oben);
+  bottom: var(--kl-unten);
+  font-size: calc(0.95 * var(--tsu));
+  border-left: 1px solid var(--bc-linie);
+  border-bottom: 1px solid var(--bc-linie);
+}
+.kl-yTitel,
+.kl-xTitel {
+  position: absolute;
+  font-family: var(--bc-zahl);
+  font-size: calc(0.7 * var(--tsu));
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bc-stumm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.kl-yTitel {
+  left: var(--kl-links);
+  top: 0;
+  padding-left: calc(0.6 * var(--tsu));
+}
+.kl-xTitel {
+  right: calc(1.4 * var(--tsu));
+  bottom: 0;
+}
+.kl-yMarken,
+.kl-xMarken {
+  position: absolute;
+  font-family: var(--bc-zahl);
+  font-size: calc(0.9 * var(--tsu));
+  color: var(--bc-stumm);
+  pointer-events: none;
+}
+.kl-yMarken {
+  left: 0;
+  width: calc(var(--kl-links) - 0.7 * var(--tsu));
+  top: var(--kl-oben);
+  bottom: var(--kl-unten);
+}
+.kl-yMarken span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+}
+.kl-xMarken {
+  left: var(--kl-links);
+  right: calc(1.4 * var(--tsu));
+  bottom: calc(1 * var(--tsu));
+  height: calc(1.3 * var(--tsu));
+}
+.kl-xMarken span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.kl-linie {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px solid var(--bc-linie);
+  pointer-events: none;
+}
+.kl-tick {
+  position: absolute;
+  bottom: calc(-0.45 * var(--tsu));
+  height: calc(0.45 * var(--tsu));
+  border-left: 1px solid var(--bc-stumm);
+  pointer-events: none;
+}
+
+/* Entwicklungsplatz-Band bis 23 Jahre */
+.kl-dev {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--stufe-gruen) 8%, transparent);
+  pointer-events: none;
+}
+.kl-dev span {
+  position: absolute;
+  left: calc(0.6 * var(--tsu));
+  top: calc(0.4 * var(--tsu));
+  font-family: var(--bc-zahl);
+  font-size: calc(0.72 * var(--tsu));
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--stufe-gruen);
+  white-space: nowrap;
+}
+
+/* Kader-Schnitt */
+.kl-schnitt {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 2px dashed rgba(244, 230, 196, 0.32);
+  pointer-events: none;
+}
+.kl-schnitt span {
+  position: absolute;
+  left: calc(0.5 * var(--tsu));
+  top: calc(-1.35 * var(--tsu));
+  font-size: calc(0.84 * var(--tsu));
+  color: var(--bc-stumm);
+  white-space: nowrap;
+}
+
+/* Kreise und Namen */
+.kl-eintrag {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.kl-kreis {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  border: calc(0.2 * var(--tsu)) solid var(--kl-farbe);
+  background: var(--kl-grund);
+  color: var(--bc-creme);
+  font-family: var(--bc-zahl);
+  font-size: calc(0.86 * var(--tsu));
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: box-shadow 0.12s ease, transform 0.12s ease;
+}
+.kl-kreis:hover,
+.kl-kreis:focus-visible {
+  z-index: 3;
+  outline: none;
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow: 0 0 0 calc(0.25 * var(--tsu)) rgba(244, 230, 196, 0.22);
+}
+.kl-kreis.is-nebel {
+  border-style: dashed;
+}
+.kl-kreis.is-verletzt {
+  opacity: 0.6;
+}
+.kl-kreis.is-verletzt::after {
+  content: "";
+  position: absolute;
+  right: calc(-0.1 * var(--tsu));
+  top: calc(-0.1 * var(--tsu));
+  width: calc(0.6 * var(--tsu));
+  height: calc(0.6 * var(--tsu));
+  border-radius: 50%;
+  background: var(--richtung-schlecht);
+}
+.kl-name {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  font-family: var(--bc-haus);
+  font-style: italic;
+  font-weight: 700;
+  font-size: calc(0.95 * var(--tsu));
+  color: var(--bc-creme);
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+/* Hover */
+.kl-hk {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 14px;
+  row-gap: 2px;
+  font-size: 13px;
+}
+.kl-hk > span {
+  color: var(--bc-stumm);
+}
+.kl-hk > strong {
+  text-align: right;
+  color: var(--bc-creme);
+}
+.kl-hk-verl {
+  color: var(--richtung-schlecht) !important;
+}
+
+/* Fuß */
+.kl-fuss {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.3 * var(--tsu)) calc(1.4 * var(--tsu));
+  margin: 0;
+  font-family: var(--bc-zahl);
+  font-size: calc(0.82 * var(--tsu));
+  color: var(--bc-stumm);
+}
+.kl-warn {
+  color: var(--stufe-orange);
+}
