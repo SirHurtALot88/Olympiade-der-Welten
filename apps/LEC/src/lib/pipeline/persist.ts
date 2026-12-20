@@ -3,6 +3,7 @@ import type { ImportPlan } from "./importPlan";
 import type { SaleWindowKey } from "../parsing/date";
 import type { BillbeeArtikelRow } from "./rows";
 import { laterOf, revaluePurchasesOnEkChange } from "../billbee/purchases";
+import { artikelMitOffenerEbayBestellung } from "../orders/ebayOffen";
 
 export interface PersistResult {
   articlesUpserted: number;
@@ -132,6 +133,7 @@ export async function persistBillbeeArtikel(
   // kein verlaesslicher Vergleich. Bewegungen werden erst ab dem zweiten API-Abgleich mitgeschrieben.
   const lastApiRun = await prisma.importBatch.findFirst({ where: { kind: "billbee_artikel", fileName: "Billbee-API" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
   const hadApiRun = lastApiRun !== null;
+  const offeneEbay = await artikelMitOffenerEbayBestellung(prisma, now);
   const stockIncreases: PersistBillbeeArtikelResult["stockIncreases"] = [];
   // Gleicher Name nach Normalisierung (z. B. "3x Foo" und "Foo") ist ein Artikel: nur die erste Zeile zaehlt,
   // sonst entstuende bei jedem Lauf eine Phantom-Bewegung.
@@ -140,6 +142,8 @@ export async function persistBillbeeArtikel(
     if (seen.has(row.nameNormalized)) continue;
     seen.add(row.nameNormalized);
     const prev = before.get(row.nameNormalized);
+    // eBay-Bestellung, die Billbee noch nicht gebucht hat: der schon abgezogene Bestand wird nicht wieder angehoben.
+    if (prev && offeneEbay.has(prev.id) && row.stock > prev.stock) row = { ...row, stock: prev.stock };
     if (hadApiRun && prev && prev.active && prev.stock !== row.stock) {
       // Letzte Bewegung VOR der neuen merken: ab dort fehlen verkaufte Stueck noch im Bestand (der kompakte Abruf zieht Verkaeufe schon nach).
       const ekUnveraendert = prev.ek === null ? row.currentEk === null : row.currentEk !== null && Math.abs(prev.ek - row.currentEk) <= 0.004;

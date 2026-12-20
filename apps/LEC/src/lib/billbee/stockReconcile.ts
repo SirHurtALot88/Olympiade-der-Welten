@@ -6,6 +6,7 @@ import { pickBestMasters } from "./masters";
 import { BillbeeNotConfigured } from "./sync";
 import { applyStockChange } from "../orders/persist";
 import { revaluePurchasesOnEkChange } from "./purchases";
+import { artikelMitOffenerEbayBestellung } from "../orders/ebayOffen";
 
 export interface StockCorrection {
   name: string;
@@ -61,6 +62,8 @@ export async function reconcileStockFromBillbee(
   let notInBillbee = 0;
   let ekCorrected = 0;
   let purchasesRevalued = 0;
+  // eBay-Bestellungen, die Billbee noch nicht gebucht hat: ihr schon abgezogener Bestand wird nicht wieder angehoben.
+  const offen = opts.dryRun ? new Set<string>() : await artikelMitOffenerEbayBestellung(prisma, now);
   for (const a of articles) {
     const m = byName.get(a.nameNormalized);
     if (!m) {
@@ -68,7 +71,8 @@ export async function reconcileStockFromBillbee(
       continue;
     }
     checked++;
-    const after = m.row.stock;
+    let after = m.row.stock;
+    if (offen.has(a.id) && after > a.stock) after = a.stock;
     // EK und Bestand kommen aus derselben Billbee-Zeile: ein Zugang wird mit dem NEUEN EK bewertet (Chris 14.12.2026), nie erst mit dem alten.
     const newEk = m.row.currentEk !== null && m.row.currentEk > 0 ? m.row.currentEk : null;
     const ekDiffers = newEk !== null && (a.currentEk === null || Math.abs(a.currentEk - newEk) > 0.004);

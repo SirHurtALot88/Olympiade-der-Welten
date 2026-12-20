@@ -49,6 +49,19 @@ describe("reconcileStockFromBillbee", () => {
     expect((await db.prisma.article.findFirst({ where: { nameRaw: B } }))!.stock).toBe(1);
   });
 
+  it("hebt den Bestand einer eBay-Bestellung, die Billbee noch nicht gebucht hat, nicht wieder an", async () => {
+    await db.prisma.article.create({ data: { packQty: 1, isCard: true, active: true, nameNormalized: normalizeArticleName(A).normalized, nameRaw: A, stock: 0 } });
+    const art = (await db.prisma.article.findFirst())!;
+    await db.prisma.sale.create({ data: { articleId: art.id, soldAt: new Date(), qty: 1, unitPrice: 5, orderRef: "16-1-1", source: "ebay-api" } });
+    const fetchFn = stamm([{ Id: 1, Title: A, StockCurrent: 1 }]);
+    await reconcileStockFromBillbee(db.prisma, { config: CONFIG, fetchFn, minGapMs: 0, sleep: async () => {} });
+    expect((await db.prisma.article.findFirst())!.stock).toBe(0);
+    // Billbee hat die Bestellung geliefert: wieder gilt sein Stand.
+    await db.prisma.sale.deleteMany({ where: { orderRef: "16-1-1" } });
+    await reconcileStockFromBillbee(db.prisma, { config: CONFIG, fetchFn, minGapMs: 0, sleep: async () => {} });
+    expect((await db.prisma.article.findFirst())!.stock).toBe(1);
+  });
+
   it("bewertet einen Zugang mit dem NEUEN EK, wenn Bestand und EK zusammen kommen", async () => {
     await db.prisma.article.create({ data: { packQty: 1, isCard: true, active: true, nameNormalized: normalizeArticleName(A).normalized, nameRaw: A, stock: 1, currentEk: 2 } });
     const fetchFn = stamm([{ Id: 1, Title: A, StockCurrent: 3, CostPrice: 3 }]);
