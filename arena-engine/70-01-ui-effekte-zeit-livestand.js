@@ -1558,7 +1558,9 @@
     // Ticker eine Zeit, die der sichtbaren Kopfzeilen-Uhr klar hinterherhinkt (gemessen:
     // Hockey-Ticker "4:00 Schlusssirene" nach rund 8 Sendeminuten). Bei zeitFaktor()===1
     // (kein Dehnungsfaktor fuer diese Disziplin) aendert sich sichtbar nichts.
-    const anzeigeT=istFeldspiel(disc)?fsT*zeitFaktor():istBuehne(disc)?buehneAnzeigeT():istBahn(disc)?rennT*zeitFaktor():t*zeitFaktor();
+    // Q2 (20.12.): Wettessen stempelt die Spielzeit (Minute x von allen Gaengen, Ende = "gespielt"), nicht die Sendezeit -- vorher endete
+    // der Verlauf bei 3:00, der Kopf zeigte 6:20 (Restzeit im Gang) und der Endstand "0:00 gespielt". Nur Anzeige.
+    const anzeigeT=istFeldspiel(disc)?fsT*zeitFaktor():(istBuehne(disc)&&disc==="wettessen"&&TEILNEHMER[0])?(done?BB().rundenN:Math.max(0,TEILNEHMER[0].aktuell+1))*60:istBuehne(disc)?buehneAnzeigeT():istBahn(disc)?rennT*zeitFaktor():t*zeitFaktor();
     // MINUTENUMBRUCH (Welle-2-Fund, time-trial-einzelzeitfahren-wertung-plan-05-09.md
     // Abschnitt 1.5): vorher immer "0:"+Sekunden ohne Ueberlauf — auf der Bahn stand dort
     // "0:66"/"0:99", waehrend die Kopfzeile (updateHudBahn) korrekt "1:39" zeigt. Dieselbe
