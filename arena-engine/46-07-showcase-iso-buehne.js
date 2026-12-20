@@ -466,7 +466,58 @@
     let gold=null; for(const x of TEILNEHMER)if(x.vizGoldBuzzerSeit!=null&&(!gold||x.vizGoldBuzzerSeit>gold.vizGoldBuzzerSeit))gold=x;
     let goldSeit=null;
     if(gold){ const s=buehneT-gold.vizGoldBuzzerSeit; if(s>=0&&s<=2.2){ goldSeit=s; for(let i=0;i<5;i++)L[i]={farbe:"#f6c750",hell:1,hupf:true}; } }
-    return {L,urteil,goldSeit};
+    // S4: in der Schlusswertung zeigt die Lampe die Note des gerade gewerteten Teams (gruen ab 7,5, gelb ab 6, sonst rot, gestrichen grau), Tafel und Lampe lesen dieselbe Zahl (showcaseJuryStand)
+    const js=(typeof showcaseJuryStand==="function")?showcaseJuryStand():null;
+    if(js&&js.aktiv&&js.aktuelleSeite!=null){
+      const tt=js.teams[js.aktuelleSeite];
+      tt.tafeln.forEach((tf,i)=>{ if(!tf.sichtbar)return; const g=tt.gestrichen&&tf.status!=="zaehlt";
+        L[i]={farbe:g?"#8a8a8a":tf.note>=7.5?"#6fe0a0":tf.note>=6?"#f6c750":"#ff5a4a",hell:1,hupf:!g&&tf.seit<0.6}; });
+    }
+    return {L,urteil,goldSeit,js};
+  }
+  // S4: die Jurytafeln in Bildschirmkoordinaten (die Totale zeigt das Pult nur am Rand, die Tafeln muessen bei jeder Kameranaehe lesbar sein): eine Karte je Juror mit Name, Note und Vorliebe in der Farbe des
+  // gewerteten Teams, nach dem Streichen sind die beiden gestrichenen Noten grau und durchkreuzt, darueber die Kopfzeile mit den zaehlenden Noten und dem Jury-Mittel. Liest nur showcaseJuryStand(), dieselben
+  // Zahlen wie Lampen, Ticker, Ergebnistafel und Buchung.
+  function scJuryTafeln(js,farben){
+    const s=js.aktuelleSeite, tt=js.teams[s], nm=(VEREIN[s]&&VEREIN[s].name)||(s?"Gast":"Heim");
+    const wPanel=Math.min(W*0.84,980), x0=W/2-wPanel/2, y0=H*0.15, hKopf=H*0.085, gap=Math.max(4,W*0.006), wK=(wPanel-gap*4)/5, hK=H*0.27, yK=y0+hKopf+gap;
+    ctx.save(); ctx.textAlign="center";
+    ctx.fillStyle="rgba(14,9,6,.95)"; ctx.fillRect(x0,y0,wPanel,hKopf); ctx.strokeStyle=farben[s]; ctx.lineWidth=2; ctx.strokeRect(x0,y0,wPanel,hKopf);
+    scText("JURY-SCHLUSSWERTUNG · "+nm,W/2,y0+hKopf*0.32,"#fbe9b4",Math.max(10,H*0.027),"700");
+    const zaehl=tt.tafeln.filter(x=>x.status==="zaehlt").map(x=>scjFmt(x.note)).join(" + ");
+    const sicht=tt.tafeln.filter(x=>x.sichtbar).length;
+    scText(tt.gestrichen?"Beste und schlechteste Note fallen weg: "+zaehl+" · Mittel "+scjFmt(tt.mittel):(sicht<SCJ_GROESSE_NEU?"Tafel "+sicht+" von 5":"Fünf Tafeln stehen"),W/2,y0+hKopf*0.72,"#d9a94a",Math.max(8,H*0.02),"700");
+    tt.tafeln.forEach((tf,i)=>{
+      if(!tf.sichtbar)return;
+      const gestr=tt.gestrichen&&tf.status!=="zaehlt", x=x0+i*(wK+gap), pop=scK(tf.seit/0.18,0,1), dy=(1-pop)*H*0.03;
+      ctx.globalAlpha=pop*(gestr?0.8:1);
+      ctx.fillStyle="rgba(27,19,13,.96)"; ctx.fillRect(x,yK-dy,wK,hK); ctx.strokeStyle=gestr?"#6a6a6a":farben[s]; ctx.lineWidth=Math.max(2,W*0.0025); ctx.strokeRect(x,yK-dy,wK,hK);
+      scText(tf.name,x+wK/2,yK-dy+hK*0.15,gestr?"#8d8d8d":"#fbe9b4",Math.max(8,H*0.021),"700");
+      scText(scjFmt(tf.note),x+wK/2,yK-dy+hK*0.5,gestr?"#8d8d8d":"#fff3c8",Math.max(14,H*0.1),"700");
+      scText(SC_JURY_WORT[tf.neigung].toUpperCase(),x+wK/2,yK-dy+hK*0.84,gestr?"#777":"#d9a94a",Math.max(7,H*0.0185),"700");
+      if(gestr){ ctx.strokeStyle="#ff3b30"; ctx.lineWidth=Math.max(2,W*0.003); ctx.beginPath(); ctx.moveTo(x+wK*0.08,yK-dy+hK*0.9); ctx.lineTo(x+wK*0.92,yK-dy+hK*0.1); ctx.moveTo(x+wK*0.08,yK-dy+hK*0.1); ctx.lineTo(x+wK*0.92,yK-dy+hK*0.9); ctx.stroke(); }
+      ctx.globalAlpha=1;
+    });
+    ctx.restore();
+  }
+  // S4: die Ergebnistafel der Schlusswertung (Bildschirmkoordinaten): Publikum-Gunst, Jury-Mittel mit Zuschlag, Endstand und der Satz, was die Jury getan hat
+  function scJuryErgebnis(js,farben){
+    const nm=(s)=>(VEREIN[s]&&VEREIN[s].name)||(s?"Gast":"Heim"), wP=Math.min(W*0.7,820), x0=W/2-wP/2, y0=H*0.15, zH=H*0.085, hT=H*0.07, hK=H*0.17;
+    const z=Math.round(js.zuschlag), zeilen=[["Publikum-Gunst",String(Math.round(js.gunst[0])),String(Math.round(js.gunst[1])),false],
+      ["Jury-Mittel",scjFmt(js.teams[0].mittel),scjFmt(js.teams[1].mittel),false],
+      ["Jury-Zuschlag",(z>=0?"+"+z:"−"+Math.abs(z)),(z>0?"−"+z:"+"+Math.abs(z)),false],
+      ["Endstand",String(js.endstand[0]),String(js.endstand[1]),true]];
+    ctx.save(); ctx.textAlign="center";
+    ctx.fillStyle="rgba(14,9,6,.95)"; ctx.fillRect(x0,y0,wP,hT+zeilen.length*zH+hK*0.55); ctx.strokeStyle=js.gekippt?"#ff3b30":"#d9a94a"; ctx.lineWidth=2.5; ctx.strokeRect(x0,y0,wP,hT+zeilen.length*zH+hK*0.55);
+    scText(js.gekippt?"DIE JURY KIPPT DAS ERGEBNIS":"ENDSTAND · PUBLIKUM UND JURY",W/2,y0+hT*0.55,js.gekippt?"#ff7b6b":"#fbe9b4",Math.max(11,H*0.032),"700");
+    zeilen.forEach((q,i)=>{
+      const y=y0+hT+i*zH+zH*0.5, gr=q[3]?H*0.055:H*0.038;
+      scText(q[1],x0+wP*0.2,y,farben[0],gr,"700"); scText(q[2],x0+wP*0.8,y,farben[1],gr,"700");
+      scText(q[0].toUpperCase(),W/2,y,q[3]?"#fbe9b4":"#d9a94a",Math.max(8,H*0.022),"700");
+    });
+    scText(js.wirkung,W/2,y0+hT+zeilen.length*zH+hK*0.2,"#fbe9b4",Math.max(9,H*0.025),"700");
+    scText(nm(0)+"  ·  "+nm(1),W/2,y0+hT+zeilen.length*zH+hK*0.42,"#8d8d8d",Math.max(7,H*0.018),"700");
+    ctx.restore();
   }
   function scJuryListe(kr,jz,liste){
     const S=SC_W, T=kr.T;
@@ -715,6 +766,10 @@
         else if(hoechste>0&&r.punkte>=hoechste)ev.push({id:"h"+gi+u.id,zeit,ort:{gx:platz.x,gy:platz.y,figuren:null},wichtigkeit:7,etiketten:["entscheidung"],text:"Höhepunkt bei "+u.n,grund:"der stärkste Durchgang des Abends fällt",ortName:"Bühne"});
       }
     }
+    // S4: Schlusswertung der Jury. Die Tafeln stehen in der Totale (Jurypult und beide Auftrittsplaetze zusammen im Bild, so sieht man Jury und gewertetes Team zugleich: die Regie bleibt unter ihrer Schnitt-Schwelle),
+    // nur die Ergebnistafel bekommt einen Schnitt in die Mitte der Buehne (erst, wenn der Beginn der Schlusswertung feststeht).
+    const J=showcaseJuryPlan();
+    if(J&&J.start!=null)ev.push({id:"jyE",zeit:J.start+J.tErgebnis,ort:{gx:13,gy:5.4,figuren:null},wichtigkeit:6,etiketten:["entscheidung"],text:J.gekippt?"Die Jury kippt das Ergebnis":"Endstand: Publikum und Jury",grund:"die Jury verschiebt höchstens 6 % der Gunst",ortName:"Bühne"});
     return ev;
   }
 
@@ -797,7 +852,7 @@
     if(doppel)scAbstandHalten(figuren);
     // Bodenlicht der Plaetze (unter den Figuren)
     for(const s of [0,1]){
-      const pl=SC_PLATZ[s], an=aktive.some(u=>sv(u)===s), c=scP(kr,pl.x,pl.y,S.ZB);
+      const pl=SC_PLATZ[s], an=aktive.some(u=>sv(u)===s)||jz.js&&jz.js.aktiv&&jz.js.aktuelleSeite===s, c=scP(kr,pl.x,pl.y,S.ZB);
       ctx.save(); ctx.translate(c[0],c[1]); ctx.scale(1,0.5); ctx.globalCompositeOperation="lighter";
       const R=kr.T*(an?1.75:1.2), gr2=ctx.createRadialGradient(0,0,0,0,0,R);
       gr2.addColorStop(0,an?"rgba(255,236,170,.42)":scRgba(farben[s],0.10)); gr2.addColorStop(0.7,an?"rgba(255,232,150,.18)":scRgba(farben[s],0.04)); gr2.addColorStop(1,"rgba(255,232,150,0)");
@@ -919,6 +974,9 @@
       ctx.fillStyle=rolle==="ensemble"?"rgba(60,40,12,.88)":"rgba(24,24,34,.88)"; ctx.fillRect(cx-bw/2,by,bw,SCH_H); ctx.strokeStyle=farben[seite]; ctx.lineWidth=1.1; ctx.strokeRect(cx-bw/2,by,bw,SCH_H);
       ctx.font="700 "+SCH_GR+"px "+FAM; ctx.fillStyle=rolle==="ensemble"?"#f6c750":"#c8d0de"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(lb,cx,by+SCH_H/2+0.5);
     }
+    // S4: Jurytafeln ueber allen Schildern (Bildschirmkoordinaten)
+    if(jz.js&&jz.js.aktiv&&jz.js.aktuelleSeite!=null)scJuryTafeln(jz.js,farben);
+    else if(jz.js&&jz.js.aktiv&&jz.js.zeigeErgebnis)scJuryErgebnis(jz.js,farben);
     // Rote Flut der Rueckwand beim dritten X, goldener Buzzer
     if(jury&&jury.vizXFlutSeit!=null){ const sx2=buehneT-jury.vizXFlutSeit; if(sx2<0.6){ ctx.globalAlpha=(1-sx2/0.6)*0.35; ctx.fillStyle="#ff2d2d"; ctx.fillRect(0,0,W,H*0.5); ctx.globalAlpha=1; } }
     if(jz.goldSeit!=null){
@@ -979,7 +1037,8 @@
     }
   }
   if(typeof window!=="undefined"){
-    window.__showcaseIsoQa=()=>({...scSt.qa,aktivIso:showcaseIsoAktiv()});
+    window.__showcaseIsoQa=()=>{ const j=(typeof showcaseJuryStand==="function")?showcaseJuryStand():null;   // S4: Jury-Lesestand fuer Pruefskripte
+      return {...scSt.qa,aktivIso:showcaseIsoAktiv(),jury:j?{aktiv:j.aktiv,vorbei:j.vorbei,t:isFinite(j.t)?j.t:null,seite:j.aktuelleSeite,ergebnis:j.zeigeErgebnis,gekippt:j.gekippt,zuschlag:Math.round(j.zuschlag),mittel:[j.teams[0].mittel,j.teams[1].mittel]}:null}; };
     window.__showcaseIsoFlach=(v)=>{ const vor=scAnsichtQa; scAnsichtQa=v?"flach":null; return vor; };
   }
   // HUD "SPIELERLEBNIS" (Nachbesserung S2, 18.12.): der Lesestand der Doppelbuehne fuer das Kopfband des Hosts (hudErlebnisStand in 71-01, `basis.showcase`). EINE Quelle: showcaseGunstStand() und showcaseDoppelStand(),
@@ -1001,6 +1060,10 @@
             +(v.t0+1<q.n&&v.gesehen?"; "+v.schiri.name+" zeigt "+(v.symbol==="rot"?"Rot":"Gelb")+" (−"+Math.round(v.strafe*100)+" % für "+VEREIN[v.seite].name+")":v.t0+1<q.n&&v.schiri?"; "+v.schiri.name+" hat nichts gesehen":"")),
           ...pr.sab.wuerfe.filter(w=>w.t<q.n).map(w=>"Das Publikum wirft "+(w.art==="tomate"?"eine Tomate":"eine Unterhose")+" auf "+w.ziel.n+" (−"+Math.round(SC_SAB.wurfMalus*100)+" % im Durchgang)")]};
     });
-    return {runde:g.runde+1,rundenZahl:DP.R,runden,gunst:[g.seiten[0],g.seiten[1]],rundenSiege:[solo.a,solo.b]};
+    const jj=(typeof showcaseJuryStand==="function")?showcaseJuryStand():null;
+    // S4: Jury-Schluss fuer das Kopfband (nur wenn die Regel gilt; die Zahlen erscheinen erst, wenn die Tafeln gezeigt wurden)
+    const jury=jj?{aktiv:jj.aktiv,gezeigt:[0,1].map(s2=>jj.teams[s2].gewertet&&jj.teams[s2].tafeln.some(x=>x.sichtbar)),mittel:[jj.teams[0].mittel,jj.teams[1].mittel],
+      ergebnis:jj.zeigeErgebnis,zuschlag:Math.round(jj.zuschlag),gekippt:jj.gekippt}:null;
+    return {runde:g.runde+1,rundenZahl:DP.R,runden,gunst:[g.seiten[0],g.seiten[1]],rundenSiege:[solo.a,solo.b],...(jury?{jury}:{})};
   }
   // </hash-aus>

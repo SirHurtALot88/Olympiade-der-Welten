@@ -643,6 +643,13 @@
       "inhalt": "Showcase S3: Sabotage-Plan (Sandsack), Publikum wirft, Schiri-Urteil (Port des Kerns zwischen Marken), Gunst-Faktoren je Durchgang"
     },
     {
+      "datei": "46-09-showcase-jury.js",
+      "anker": "  // ==================== SHOWCASE S4: JURY-SCHLUSSWERTUNG",
+      "davor": 0,
+      "disziplinen": ["showcase"],
+      "inhalt": "Showcase S4: Jury-Schlusswertung (fuenf Juroren, Port des Jury-Kerns zwischen Marken, Streichwerte, Kippen knapper Ergebnisse, Lesestand fuer Bild und HUD)"
+    },
+    {
       "datei": "46-07-showcase-iso-buehne.js",
       "anker": "  // <hash-aus> SHOWCASE ISO-BUEHNE (Scheibe S1",
       "davor": 0,

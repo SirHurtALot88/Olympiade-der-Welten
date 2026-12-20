@@ -36,7 +36,7 @@ import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusFuer } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
-import { showcaseRegelFuer } from "@/lib/resolve/showcase-regel";
+import { showcaseJuryAktivFuer, showcaseRegelFuer } from "@/lib/resolve/showcase-regel";
 import { gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
 import { basketballFormatUmschlag, footballFormatUmschlag, gewichthebenFormatUmschlag, spurtFormatUmschlag, zeitfahrenTypUmschlag } from "@/lib/resolve/format-varianten";
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
@@ -196,6 +196,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "tdm" ? { tdmFormat: tdmFormatIdFuer(input.gameState, input.matchdayId) } : {}),
       // SHOWCASE DOPPELBUEHNE (18.12., lib/resolve/showcase-regel.ts): nur fuer Showcase -- die Regel aendert das Mannschaftsergebnis (Publikum-Gunst statt Summe der Acts), ein Wechsel nach dem Vorlauf verwirft die Vorberechnung.
       ...(input.disciplineId === "showcase" ? { showcaseRegel: showcaseRegelFuer(input.gameState, input.matchdayId) } : {}),
+      // SHOWCASE JURY (20.12., S4): nur mit Doppelbuehne UND juryRegel "neu" -- die Jury kippt knappe Ergebnisse, ein Wechsel nach dem Vorlauf verwirft die Vorberechnung; ohne Jury bleibt der Hash wie vorher.
+      ...(input.disciplineId === "showcase" && showcaseJuryAktivFuer(input.gameState, input.matchdayId) ? { juryRegel: "neu" } : {}),
       // SCHIRI (15.12., lib/resolve/schiri-regel.ts): nur fuer TDM und nur unter "an" -- ein Vorlauf ohne Schiedsrichter behaelt seinen Hash.
       ...(input.disciplineId === "tdm" && schiriAktivFuer(input.gameState, input.matchdayId) ? { schiri: "an" } : {}),
       // KAMPF LEICHT (16.12., lib/resolve/kampf-leicht.ts): nur fuer TDM und nur unter "neu" -- ein Vorlauf ohne Ruestung behaelt seinen Hash.
