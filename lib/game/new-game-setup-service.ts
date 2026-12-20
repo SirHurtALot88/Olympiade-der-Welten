@@ -26,6 +26,7 @@ import { stempleWirtschaftsRegelnBeimAnlegen } from "@/lib/resolve/wirtschafts-r
 import { startbudgetStaffelFuerNeuesSpiel } from "@/lib/resolve/startbudget-staffel";
 import { kaderRegelFuerNeuesSpiel } from "@/lib/resolve/kader-regel";
 import { withNormalizedTeamIdentityOverrides } from "@/lib/foundation/team-identity-settings";
+import { teamWahlAnzeige } from "@/lib/foundation/team-wahl-anzeige";
 import { stempleWertungsSkalenBeimAnlegen } from "@/lib/resolve/wertungs-skalen";
 import { stempleFormkartenRegelBeimAnlegen } from "@/lib/resolve/formkarten-regel";
 import { stempleSponsorRegelBeimAnlegen } from "@/lib/resolve/sponsor-regel";
@@ -108,6 +109,10 @@ export type NewGameTeamPreview = {
   /** Startkasse inkl. Startbudget-Staffel (= budget bei Schalter aus). `budget` bleibt die Basis fuer Rang und Stufen. */
   startkasse?: number;
   startRank: number;
+  /** Ausrichtung des Klubs (POW/SPE/MEN/SOC aus `data/source/team-identities.json`, Summe 20). Nur Anzeige bei der Teamwahl. */
+  ausrichtung?: { pow: number; spe: number; men: number; soc: number };
+  /** Erster Satz der Strategie-Beschreibung des Klubs (Hover bei der Teamwahl). */
+  schwerpunkt?: string;
   controlMode: TeamControlMode;
   ownerId: string;
   ownerLabel: string;
@@ -812,6 +817,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
         budget: team.budget,
         startkasse: team.budget + (startbudgetStaffel.aufschlag[team.teamId] ?? 0),
         startRank: startRankByTeamId.get(team.teamId) ?? 0,
+        ...teamWahlAnzeige(team, gameState.teamIdentities),
         controlMode: setting.controlMode,
         ownerId: setting.ownerId ?? AI_OWNER_ID,
         ownerLabel: setting.displayLabel ?? "AI",

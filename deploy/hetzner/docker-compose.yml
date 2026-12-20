@@ -428,6 +428,8 @@ services:
       OLY_KAEUFER_VERFUEGBARKEIT: ${OLY_KAEUFER_VERFUEGBARKEIT:-neu}
       # abloese-bracket (lib/resolve/abloese-bracket.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ABLOESE_BRACKET: ${OLY_ABLOESE_BRACKET:-}
+      # schatten-handschrift (lib/resolve/schatten-handschrift.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_SCHATTEN_HANDSCHRIFT: ${OLY_SCHATTEN_HANDSCHRIFT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

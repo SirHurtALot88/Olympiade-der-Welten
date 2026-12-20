@@ -76,6 +76,7 @@ export default function TeamKopf({
             aria-selected={aktiv === r.id}
             className={`tsm-kachel${aktiv === r.id ? " is-an" : ""}`}
             onClick={() => onReiter(r.id)}
+            title={k ? `${r.text}: ${k.wert}${k.note ? ` ${k.note}` : ""}` : undefined}
             data-testid={`team-reiter-${r.id}`}
           >
             <span className="tsm-kachel__ic">

@@ -5,8 +5,10 @@ import { useMemo } from "react";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
+import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import {
   attributWerteAusDaten,
+  baueLigaFelder,
   baueMatchdayPpReihe,
   berechneSpielerRaenge,
   besteDisziplinId,
@@ -15,6 +17,7 @@ import {
   hatNebel,
   nebelBreite,
   type ExperteIn,
+  type LigaFelder,
   type PpSpieltag,
   type SpielerRaenge,
   type VerletzungsAnzeige,
@@ -27,7 +30,7 @@ import { charakterAnzeigeFuer, type CharakterAnzeige } from "@/lib/persoenlichke
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { gehaltsLageFuer, type GehaltsLageErgebnis } from "@/lib/contracts/gehalts-lage-spielstand";
 import { bracketLeistungsFaktor } from "@/lib/contracts/vertragswert-spielstand";
-import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { alterAnzeigeFuerSpieler, type AlterWorte, KEINE_ALTER_WORTE } from "@/lib/alter/alter-anzeige";
 
 export type SpielerprofilModell = {
   gameState: GameState | null;
@@ -36,6 +39,8 @@ export type SpielerprofilModell = {
   nebelBreite: 0 | 5 | 10;
   verletzung: VerletzungsAnzeige;
   raenge: SpielerRaenge | null;
+  /** Vergleichsfelder „Liga“ fuer die Stufenfarben (Farbkonzept); `null` ohne Spielstand. */
+  liga: LigaFelder | null;
   ppReihe: PpSpieltag[];
   form: FormMoralAnzeige | null;
   moralGruende: Array<{ id: string; label: string; delta: number }>;
@@ -60,6 +65,8 @@ export type SpielerprofilModell = {
   gehaltsLage: GehaltsLageErgebnis | null;
   /** Alter in Jahren (Regel `alterRegel`); `null`, solange es keins gibt (Regel aus, Spielstand ohne Lebenslauf, kein Spielstand-Kontext). */
   alter: number | null;
+  /** Verlaufs- und Risiko-Wort zum Alter; nur bei voller Aufdeckung oder eigenem Spieler gefuellt (`lib/alter/alter-anzeige.ts`). */
+  alterWorte: AlterWorte;
 };
 
 /**
@@ -76,6 +83,9 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
     const verletzung = bestimmeVerletzung(data, gameState);
     const ids = data.disciplineValues.map((zeile) => zeile.id);
     const raenge = gameState ? berechneSpielerRaenge(gameState, data.playerId, ids, betrachterTeamId) : null;
+    const ligaBezug = data.teamId ?? betrachterTeamId;
+    const ovrKarte = gameState ? getCachedPlayerRatingContractMap(gameState) : null;
+    const liga = gameState ? baueLigaFelder(gameState, ligaBezug, ids, (id) => ovrKarte?.get(id)?.ovrNormalized) : null;
     const ppReihe = gameState ? baueMatchdayPpReihe(gameState, data.playerId) : [];
     const form = gameState ? baueFormMoralAnzeige(gameState, data.playerId) : null;
     const moralGruende = gameState && !nebel ? moralUrsachen(gameState, data.playerId, data.teamId, 4) : [];
@@ -98,13 +108,14 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       gameState && gehaltsSpieler && gehaltsEintrag && betrachterTeamId
         ? gehaltsLageFuer(gameState, gehaltsSpieler, betrachterTeamId, { leistungsFaktor: bracketLeistungsFaktor(gameState, gehaltsSpieler, gehaltsEintrag) }, gehaltsEintrag)
         : null;
-    const alter = gameState ? alterVonSpieler(gameState, data.playerId) : null;
+    const { alter, worte: alterWorte } = gameState ? alterAnzeigeFuerSpieler(gameState, data.playerId, eigen, data.revealConfidencePct) : { alter: null, worte: KEINE_ALTER_WORTE };
     return {
       gameState,
       nebel,
       nebelBreite: breite,
       verletzung,
       raenge,
+      liga,
       ppReihe,
       form,
       moralGruende,
@@ -118,6 +129,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       charakter,
       gehaltsLage,
       alter,
+      alterWorte,
     };
   }, [data, gameState, betrachterTeamId]);
 }

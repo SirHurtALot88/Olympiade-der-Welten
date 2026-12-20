@@ -436,9 +436,6 @@
 .tmk #m-fokus .fb { overflow: auto; flex: 1 1 auto; min-height: 0; scrollbar-width: thin; }
 .tmk .tmk-leer { padding: calc(2 * var(--u)) calc(1 * var(--u)); text-align: center; color: var(--leise); font-size: calc(1.05 * var(--u)); grid-column: 1 / -1; }
 .tmk .tmk-leer.w { color: var(--warn); }
-.tmk .tmk-draft { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: calc(0.8 * var(--u)); padding: calc(2 * var(--u)); max-width: calc(60 * var(--u)); }
-.tmk .tmk-draft h2 { margin: 0; font: 400 calc(1.8 * var(--u)) / 1 var(--haus); color: var(--creme); }
-.tmk .tmk-draft p { margin: 0; color: var(--leise); font-size: calc(1.1 * var(--u)); line-height: 1.35; }
 .tmk .mz .st { color: var(--stumm); font-size: calc(1.05 * var(--u)); line-height: 1; }
 .tmk .mz .st.an { color: var(--gold); }
 .tmk .mz .re small { white-space: nowrap; }

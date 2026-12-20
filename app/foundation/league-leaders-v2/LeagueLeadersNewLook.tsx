@@ -320,7 +320,7 @@ const NL_LEADERS_SUBTABS: Array<{ id: NlLeagueLeadersSubTab; label: string }> = 
   { id: "leaders", label: "Liga-Leaders" },
   { id: "records", label: "Rekorde" },
   { id: "legends", label: "🏆 Legendäre Spieler" },
-  { id: "allTimeDisciplines", label: "All-Time nach Disziplin" },
+  { id: "allTimeDisciplines", label: "Ewige Bestwerte nach Disziplin" },
   { id: "achievements", label: "Erfolge" },
 ];
 
@@ -1830,7 +1830,7 @@ function AllTimeDisciplineLeadersPanel({
   if (!hasHistory && rows.length === 0) {
     return (
       <div className="nl-alltime-discipline" data-testid="nl-alltime-discipline-leaders">
-        <NlCard className="nl-records-empty-card" title="All-Time nach Disziplin">
+        <NlCard className="nl-records-empty-card" title="Ewige Bestwerte nach Disziplin">
           <p className="nl-records-empty-text">
             Noch keine Karrieredaten — sobald der erste Spieltag gerechnet ist, entsteht hier die All-Time-Bestenliste je
             Bereich und Disziplin, mit Gesamtpunkten und Punkten pro Einsatz.
@@ -1852,7 +1852,7 @@ function AllTimeDisciplineLeadersPanel({
             ? `${formatNlNumber(seasonCount, 0)} Saison${seasonCount === 1 ? "" : "en"} im Archiv · plus laufende`
             : "laufende Saison · noch nichts archiviert"
         }
-        title="All-Time nach Disziplin"
+        title="Ewige Bestwerte nach Disziplin"
       >
         <p className="nl-leaders-hint">
           Wer war über mehrere Saisons der Beste — in welchem Bereich, in welcher Disziplin? Jede Zelle zeigt

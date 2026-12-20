@@ -50,14 +50,18 @@ function modell(d: PlayerDetailDrawerData, vertragslos = false, nebel = false): 
 }
 
 describe("Attribute-Panel", () => {
-  it("zeigt zwölf Zeilen mit Note und Zahl, vier Achsenköpfe und Gesamt/Potenzial", () => {
+  it("zeigt zwölf Zeilen mit Kästchen und Balken, vier Achsenköpfe und Gesamt/Potenzial", () => {
     const d = daten();
     const html = renderToStaticMarkup(<AttributeTafel data={d} modell={modell(d)} />);
     expect(html.match(/class="spr-at"/g)).toHaveLength(12);
     expect(html.match(/<h4>/g)).toHaveLength(4);
     expect(html).toContain("Gesamt");
     expect(html).toContain("Potenzial");
-    expect(html).toContain('class="is-top">S+');
+    // Farbkonzept: keine Notenbuchstaben neben der Zahl, die Stufe zeigen Kästchen und Balken (feste Skala).
+    expect(html).not.toContain("S+");
+    expect(html.match(/class="wk /g)!.length).toBeGreaterThanOrEqual(13);
+    expect(html.match(/class="wk-balken/g)).toHaveLength(12);
+    expect(html).toContain("Absolut");
   });
 
   it("lässt das Potenzial weg, wenn es nicht im Profil steht", () => {
@@ -76,6 +80,7 @@ describe("Attribute-Panel", () => {
     expect(html).toContain("40–49");
     expect(html).not.toContain("Gesamt");
     expect(html).not.toContain("Potenzial");
+    expect(html).toContain("wk-nebel");
     expect(html).not.toContain('class="is-top"');
   });
 });
@@ -85,16 +90,15 @@ describe("Experten-Panel", () => {
     const d = daten();
     const html = renderToStaticMarkup(<ExperteTafel data={d} modell={modell(d)} onOpenDisziplin={() => undefined} />);
     expect(html.match(/class="spr-ex /g)).toHaveLength(6);
-    expect(html).toContain("#1</b> im Kader");
-    expect(html).toContain("Liga <b");
-    expect(html).toContain("#3");
+    expect(html).toContain("#1</span> im Kader");
+    expect(html).toMatch(/Liga <span class="wk [^"]*"[^>]*>#3<\/span>/);
   });
 
   it("vertragslos: „bei dir #N“ und „Alle #N“, kein „#–“", () => {
     const d = daten();
     const html = renderToStaticMarkup(<ExperteTafel data={d} modell={modell(d, true)} onOpenDisziplin={() => undefined} />);
     expect(html).toContain("bei dir");
-    expect(html).toContain("Alle <b");
+    expect(html).toMatch(/Alle <span class="wk [^"]*"[^>]*>#/);
     expect(html).not.toContain("#–");
     expect(html).not.toContain("im Kader");
   });

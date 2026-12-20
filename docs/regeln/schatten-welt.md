@@ -71,6 +71,33 @@ Probe am Abbild (`scripts/schatten/probe-angebote.ts`, eine Saison, 40 Teams): 4
 Auslands-Kassen 14.354 → 14.418 (neutral), Handel 20 Käufe je Runde. **Kosten:** alle angenommenen Angebote laufen in einem gemeinsamen Laufkontext und werden mit EINEM Schreibvorgang gespeichert (vorher je Verkauf zwei, ~1,3 s). Messung am Abbild: Welle 2 samt 6 Verkäufen und Handel 9,5 s → 3,0 s, gleiches Ergebnis.
 Wertungs-Fingerabdruck bewegt sich nicht (nur Moral-Gründe und Transfers).
 
+## Handschrift der Auslandsklubs (20.12.2026, Stempel `schattenHandschrift`)
+
+Chris 20.12.: Die 160 Klubs sollen mehr Identität haben (Power/Speed/Mental/Social, ein Satz „was wir wollen“, wen sie gern und ungern nehmen),
+aber ohne Vorgaben, die das Spiel brechen: passt ein Spieler nirgends, wird der Fit einfach schlechter, es bleibt trotzdem eine Richtung.
+Kein Stadion und kein Budget (Startbudget bleibt Chris' Sache). Code `lib/schatten/schatten-profil.ts`, Test `tests/schatten-profil.test.ts`.
+
+- **Säulen aus dem Schwerpunkt, nichts erfunden:** Schwerpunkt 9, die verwandte Säule 5 (Power–Speed, Mental–Social), die beiden übrigen je 3, Summe 20 wie bei unseren
+  40 Teams (`team-identities.json`). `schattenSaeulen(schwerpunkt)`.
+- **Motiv je Klub** (20 Motive, von Hand aus der Mini-Story gelesen, Tabelle `MOTIVE_TABELLE`, eine Zeile je Liga): Händler, Adel, Arbeiter, Krieger, Seefahrer, Gelehrte,
+  Tüftler, Künstler, Feierbiester, Landvolk, Raubtiere, Wasserwesen, Schleicher, Hitzköpfe, Rebellen, Mauern, Nachtvolk, Gelassene, Außenseiter, Traditionalisten.
+  Je Motiv Gern-/Meiden-Listen für Rasse, Klasse, Unterklasse, Eigenschaft, Gesinnung (Muster wie `TEAM_STORY` in `draft-story.ts`), dazu eine kleine Rassen-Färbung je Kontinent.
+  `schattenProfil(stamm)` liefert `saeulen`, `saeulenText`, `wille` (Ziel nach Ruf und Liga plus Satz des Motivs), `gern`, `meiden` (für die Anzeige S1 im Teamprofil).
+- **Passung** (`passungVon`, -2 bis +1,4): Rasse +0,30/−0,50, Klasse +0,25/−0,40, Unterklasse und Eigenschaft je +0,25/−0,40 (höchstens +0,5/−0,8), Gesinnung +0,30/−0,40,
+  Säule des Spielers (stärkster Kernwert `coreStats`) gegen die Säulen des Klubs (Anteil − 0,25) × 2. **Nie eine Sperre.**
+- **Wo sie wirkt, nur im Einkauf der Schatten-Welt am Saisonwechsel:** Erstverteilung (Gewicht des Klubs × e^Passung), Auffüllen (ab Mindestkader zählt Passung 1 wie 6 Marktwert-Punkte
+  Abstand zum 20er-Schnäppchen, darunter Marktwert × e^(0,35 × Passung)), Aufrüsten (der Schwächste nach Passung geht, der Stärkste nach Passung kommt). Preis, Kappe, Kasse und Gehaltsgrenze
+  entscheiden zuerst. Zahlen in `schatten-parameter.ts` (`PASSUNG_*`). Verlängerungen, Notverkauf, Angebote an unsere Teams sind unverändert.
+- **Stempel** `seasonState.schattenHandschrift` (`lib/resolve/schatten-handschrift.ts`, `nurBattle`, `neuErstAbSaisonwechsel`), Standard AN, Rückweg `OLY_SCHATTEN_HANDSCHRIFT=alt` (ab dem nächsten
+  Saisonwechsel, dann rechnet der Einkauf bit-gleich wie vorher). Wie bei der Welt fragt der Saisonwechsel den Schalter (`schattenHandschriftSaisonwechselAktiv`), weil der Stempel der kommenden
+  Saison dort noch fehlt; der Stempel selbst steht für die Anzeige (gezeigt = gebucht).
+- **Probe** (`OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/probe-handschrift.ts 3`, Abbild „CF new“, 4 Saisonenden, gleicher Start, einmal alt, einmal neu):
+  Ø Passung der Auslandsspieler zu ihrem Klub AUR 0,26 → 0,94, SOL 0,23 → 0,86, BRU 0,21 → 0,75, VES 0,13 → 0,43; Fehlgriffe (Passung ≤ −0,5) von 8 bis 12 % auf 1 bis 5 %;
+  Spieler, deren stärkster Kernwert die Hauptsaeule des Klubs ist, von 23 bis 28 % auf 53 bis 69 %. Jede Rasse (auch Alien, Voidborn, Mutant, Goblin) findet Klubs, die sie gern nehmen
+  (61 bis 100 % Treffer). Wirtschaft unverändert: kein Klub im Minus, Kader Ø 14,0/13,9/11,8/11,0, Top-6 gegen unser bestes Team AUR 1,08, SOL 1,06, BRU 0,75, VES 0,74, freier Pool 414 → 420.
+  VES bleibt am schwächsten, weil dort viele Wasserwesen-Klubs auf ~105 Wasserspieler kommen und die Kappe den Rest bestimmt (weich, gewollt).
+- **Nicht gebaut:** Anzeige im Teamprofil (S1), Unterschiede der Vorliebe je Saison (Handschrift wandelt sich nicht), eigene Vorlieben für unsere 40 Teams (die haben `team-fit-matrix.json` und `TEAM_STORY`).
+
 ## Offen (Folge-Scheiben)
 
 Anzeige Saisonstand/Teamprofil (S1, Mockup), Schnell-Wertung PP/MVS je Spieltag (T4), Cup (T9), Spielstandgröße

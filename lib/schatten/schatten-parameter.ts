@@ -114,3 +114,12 @@ export const AUSLAND_VERWEIGERT_MAX = 8;
 export const AUSLAND_VERWEIGERT_SPIELTAGE = 6;
 /** Wer in dieser Saison schon einmal ein Angebot verweigert hat, spuert die naechste Verweigerung um diesen Faktor staerker. */
 export const AUSLAND_VERWEIGERT_WIEDERHOLUNG = 1.25;
+
+/**
+ * HANDSCHRIFT (20.12.): Staerke der Vorliebe beim Einkauf. Erstverteilung: Gewicht eines Klubs x exp(Staerke x Passung) (Passung -2 bis +1,4 gibt
+ * Faktor 0,14 bis 4). Auffuellen auf den Zielkader: Passung 1 gleicht diese Marktwert-Punkte Abstand zum 20er-Schnaeppchen aus.
+ * Staerke-Wahl (unter Mindestkader, Aufruesten): Marktwert x exp(Staerke x Passung). Alles weich: Preis, Kappe und Kasse entscheiden zuerst.
+ */
+export const PASSUNG_ERSTVERTEILUNG = 1;
+export const PASSUNG_AUFFUELLEN_MW = 6;
+export const PASSUNG_STARK_STAERKE = 0.35;
