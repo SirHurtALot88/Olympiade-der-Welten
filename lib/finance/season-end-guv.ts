@@ -96,7 +96,10 @@ export const SEASON_GUV_POSTEN_KEYS = [
   "transfers",
 ] as const;
 
-export type SeasonGuvPostenKey = (typeof SEASON_GUV_POSTEN_KEYS)[number];
+/** Posten, die nur unter einer Regel erscheinen (heute: "tvgeld", nur wenn das Ligageld gilt) und deshalb nicht in der Pflichtliste stehen; sie stehen VOR "sponsor". */
+export const SEASON_GUV_OPTIONALE_POSTEN = ["tvgeld"] as const;
+
+export type SeasonGuvPostenKey = (typeof SEASON_GUV_POSTEN_KEYS)[number] | (typeof SEASON_GUV_OPTIONALE_POSTEN)[number];
 
 export type SeasonGuvPosten = {
   key: SeasonGuvPostenKey;
@@ -129,6 +132,13 @@ export type SeasonGuvParts = {
   teamId: string;
   /** Sponsor-Abrechnung beim AKTUELLEN Rang (Summe der vorzeichenechten Settlement-Deltas). */
   sponsorCash?: number | null;
+  /**
+   * TV-GELDER (Ligageld: Sockel + Preisgeld, nur wenn das Ligageld gilt; sonst `null`/fehlt). Steckt in `sponsorCash` und wird in der GuV als EIGENER Posten
+   * herausgeschnitten: Posten "Sponsor" zeigt dann `sponsorCash − tvGeldCash`, die Summe bleibt gleich. `sponsorCash` selbst bleibt die Gesamtsumme.
+   */
+  tvGeldCash?: number | null;
+  /** Notiz des TV-Geld-Postens (Sockel, Preisgeld, Platz, gebucht/Hochrechnung). */
+  tvGeldNotiz?: string | null;
   /**
    * Mid-Season-Sponsor-Ereignisse, die WIRKLICH verrechnet wurden: Aktions-Bonus, ausgelöste
    * Vertragsklausel, Partner-Reibung. Vorzeichenecht summiert.
@@ -218,6 +228,7 @@ export type SeasonGuvParts = {
 };
 
 const POSTEN_LABEL: Record<SeasonGuvPostenKey, string> = {
+  tvgeld: "TV-Gelder",
   sponsor: "Sponsor",
   sponsorereignisse: "Sponsor-Ereignisse",
   gebaeude_einnahme: "Gebäude-Einnahme",
@@ -241,8 +252,19 @@ const POSTEN_LABEL: Record<SeasonGuvPostenKey, string> = {
 export function buildSeasonGuv(parts: SeasonGuvParts): SeasonGuv {
   const apronNetto = round2(num(parts.apronNetto));
   const objective = round2(num(parts.objectiveCashDelta));
+  // TV-Gelder nur, wenn das Ligageld gilt (`tvGeldCash` gesetzt); der Sponsor-Posten zeigt dann den Rest, die Summe bleibt die alte Sponsor-Zahl.
+  const tvGeld = parts.tvGeldCash != null && isNumber(parts.tvGeldCash) ? round2(parts.tvGeldCash) : null;
   const posten: SeasonGuvPosten[] = [
-    { key: "sponsor", label: POSTEN_LABEL.sponsor, amount: round2(num(parts.sponsorCash)), counted: true, note: "beim aktuellen Rang" },
+    ...(tvGeld != null
+      ? [{ key: "tvgeld" as const, label: POSTEN_LABEL.tvgeld, amount: tvGeld, counted: true, note: parts.tvGeldNotiz ?? "Ligageld: Sockel + Preisgeld" }]
+      : []),
+    {
+      key: "sponsor",
+      label: POSTEN_LABEL.sponsor,
+      amount: round2(num(parts.sponsorCash) - (tvGeld ?? 0)),
+      counted: true,
+      note: tvGeld != null ? "ohne TV-Gelder, beim aktuellen Rang" : "beim aktuellen Rang",
+    },
     {
       key: "sponsorereignisse",
       label: POSTEN_LABEL.sponsorereignisse,
@@ -564,6 +586,8 @@ export function buildSeasonGuvHoverText(guv: SeasonGuv): string {
     "",
     ...abgrenzung,
     "",
-    "Dieselbe Rechnung im Saisonstand, im Sponsoren-Reiter und im Finanzen-Reiter. Preisgeld gibt es nicht mehr — Einnahmen sind Sponsoren, Gebäude und Apron.",
+    guv.posten.some((entry) => entry.key === "tvgeld")
+      ? "Dieselbe Rechnung im Saisonstand, im Sponsoren-Reiter und im Finanzen-Reiter. Einnahmen sind TV-Gelder (Ligageld), Sponsoren, Gebäude und Apron."
+      : "Dieselbe Rechnung im Saisonstand, im Sponsoren-Reiter und im Finanzen-Reiter. Preisgeld gibt es nicht mehr — Einnahmen sind Sponsoren, Gebäude und Apron.",
   ].join("\n");
 }
