@@ -20,12 +20,12 @@ export function zfZeitText(sek: number): string {
 export const ZF_ROLLEN_FARBE = { kap: "#f2c230", berg: "#e5534b", sprint: "#4cc36a", spez: "#ffffff" } as const;
 
 /** Name mit farbigem Rahmen links und rechts (Chris 14.12.): Kapitän gelb, Bergfahrer rot, Sprinter grün, Spezialist für schlechten Untergrund weiß. Ohne Rolle nur der Name. */
-export function ZfName({ n, rolle, klasse }: { n: string; rolle?: HudZfRolle | null; klasse?: string }) {
-  if (!rolle || (!rolle.kap && !rolle.typ)) return <b className={klasse}>{n}</b>;
+export function ZfName({ n, rolle, klasse, pers }: { n: string; rolle?: HudZfRolle | null; klasse?: string; pers?: string }) {
+  if (!rolle || (!rolle.kap && !rolle.typ)) return <b className={klasse} title={pers ? `Typ: ${pers}` : undefined}>{n}</b>;
   const typFarbe = rolle.typ ? ZF_ROLLEN_FARBE[rolle.typ] : null;
   const links = rolle.kap ? ZF_ROLLEN_FARBE.kap : typFarbe;
   const rechts = typFarbe ?? ZF_ROLLEN_FARBE.kap;
-  const text = [rolle.kap ? "Kapitän" : null, rolle.typ === "berg" ? "Bergfahrer" : rolle.typ === "sprint" ? "Sprinter" : rolle.typ === "spez" ? "Spezialist für schlechten Untergrund" : null].filter(Boolean).join(" · ");
+  const text = [rolle.kap ? "Kapitän" : null, rolle.typ === "berg" ? "Bergfahrer" : rolle.typ === "sprint" ? "Sprinter" : rolle.typ === "spez" ? "Spezialist für schlechten Untergrund" : null, pers ? `Typ: ${pers}` : null].filter(Boolean).join(" · ");
   return (
     <b className={`zfn ${klasse ?? ""}`} style={{ ["--rl" as string]: links, ["--rr" as string]: rechts } as CSSProperties} title={text} data-testid="arena-zf-rahmen" data-rolle={`${rolle.kap ? "kap" : ""}${rolle.kap && rolle.typ ? "+" : ""}${rolle.typ ?? ""}`}>
       {n}
@@ -172,7 +172,7 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
         <span className="t pl">{r.platz ?? "–"}</span>
         <span className="fa">
           {portrait(r.n, r.seite)}
-          <ZfName n={r.n} rolle={r.rolle} />
+          <ZfName n={r.n} rolle={r.rolle} pers={r.pers} />
         </span>
         <span className={`tm ${r.seite ? "g" : ""}`}>{teamKurz[r.seite]}</span>
         {rf ? <Zelle v={etappe(0)} kursiv={rf.etappe === 1 && hoch} gleich={gleichMit(0)} /> : <Zelle v={String(r.nr)} />}
@@ -444,6 +444,18 @@ export function ZfRundfahrtEnde({ rf, zf, portrait }: { rf: HudZfRundfahrt; zf: 
   );
 }
 
+/** Kurzer Hinweis in der Gruppenleiste (nur Anzeige): wo Freunde oder Rivale in derselben Gruppe fahren, steht das Paar („Camille + Orinex“, × bei Rivalen), höchstens eines; sonst leer. Den Typ jedes Fahrers nennt der Hover am Punkt (die Leiste bleibt einzeilig). */
+export function zfGruppenPaar(g: HudZfGruppe): string {
+  const ms = g.mitglieder;
+  let beste: { text: string; stark: number } | null = null;
+  for (const m of ms) for (const b of m.bz ?? []) {
+    if (!ms.some((x) => x.n === b.n)) continue;
+    const stark = b.wort === "Bund" || b.wort === "Erzfeind" ? 2 : 1;
+    if (!beste || stark > beste.stark) beste = { text: `${m.n} ${b.art === "freund" ? "+" : "×"} ${b.n}`, stark };
+  }
+  return beste?.text ?? "";
+}
+
 /**
  * RUNDFAHRT, FELD-ETAPPE (R7, 15.12., Mockup public/mockups/zeitfahren-rundfahrt-14-12.html „Gruppenleiste“): die Gruppen auf der Strecke von vorn nach hinten (Spitze, Hauptfeld, Verfolger, Abgehängt)
  * mit Punkten in Teamfarbe (weißer Ring = Angriff, kleiner Keil = führt, Pfeil = löst gerade ab) und dem Abstand zwischen zwei Gruppen in Sekunden. Reine Anzeige, die Engine rechnet (`stand.zf.feld`).
@@ -472,13 +484,17 @@ export function ZfGruppenLeiste({ feld, rollen }: { feld: HudZfGruppe[]; rollen?
             <div className="dots">
               {g.mitglieder.map((m) => {
                 const ro = rolleVon(m.id);
+                const bz = m.bz ?? [];
+                const bzArt = bz.some((b) => b.art === "rivale") ? (bz.some((b) => b.art === "freund") ? "beide" : "rivale") : bz.length ? "freund" : undefined;
+                const bzText = bz.map((b) => `${b.wort} ${b.n}`).join(", ");
                 return (
                   <i
                     key={m.id}
                     className={`${m.seite ? "g" : ""} ${m.angriff ? "att" : ""} ${m.fuehrt ? "fh" : ""} ${m.aus ? "aus" : ""} ${ro ? "rl" : ""}`}
                     style={ro ? ({ ["--rc" as string]: ro.farbe } as CSSProperties) : undefined}
                     data-rolle={ro?.buchstabe}
-                    title={`${m.n}${ro ? ` · ${ro.text}` : ""}${m.aus ? " löst ab" : m.fuehrt ? " führt" : ""} · Kraft ${m.kraft} %`}
+                    data-bz={bzArt}
+                    title={`${m.n}${m.pers ? ` · Typ: ${m.pers}` : ""}${ro ? ` · ${ro.text}` : ""}${bzText ? ` · in der Gruppe: ${bzText}` : ""}${m.aus ? " löst ab" : m.fuehrt ? " führt" : ""} · Kraft ${m.kraft} %`}
                   >
                     {ro?.buchstabe}
                   </i>
@@ -486,6 +502,7 @@ export function ZfGruppenLeiste({ feld, rollen }: { feld: HudZfGruppe[]; rollen?
               })}
             </div>
             <b>{g.mitglieder.some((m) => m.aus) ? `${g.mitglieder.find((m) => m.aus)?.n} löst ab` : g.n <= 3 ? g.mitglieder.map((m) => m.n).join(" · ") : `vorn: ${g.mitglieder[0].n}`}</b>
+            {zfGruppenPaar(g) ? <em className="pw" data-testid="arena-zf-gruppe-paar">{zfGruppenPaar(g)}</em> : null}
           </div>
         </Fragment>
       ))}

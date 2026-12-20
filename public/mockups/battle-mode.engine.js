@@ -63889,7 +63889,8 @@
     return gr.map((g,i)=>{
       const vor=i>0?gr[i-1][gr[i-1].length-1]:null, ab=vor?Math.max(0,(vor.pos-g[0].pos)*L/v(g)):0;
       return {name:name(g,i),n:g.length,ab:+ab.toFixed(1),abM:vor?+Math.max(0,(vor.pos-g[0].pos)*L).toFixed(1):0,
-        mitglieder:g.map((u,k)=>{ const s=zfRfR7W.get(u), s6=zfRfR6W.get(u); return {id:u.id,n:u.n,seite:u.seite,fuehrt:k===0&&g.length>=3,aus:!!(s&&s.aus&&rennT<s.aus.bis),angriff:!!(s6&&s6.atk),kraft:Math.round(zfRfR7Rf(u)*100)}; })};
+        mitglieder:g.map((u,k)=>{ const s=zfRfR7W.get(u), s6=zfRfR6W.get(u); return {id:u.id,n:u.n,seite:u.seite,fuehrt:k===0&&g.length>=3,aus:!!(s&&s.aus&&rennT<s.aus.bis),angriff:!!(s6&&s6.atk),kraft:Math.round(zfRfR7Rf(u)*100),
+          pers:zfBzPers(u).wort, bz:zfBzInGruppe(u,g)}; })};
     });
   }
   // Regie fuer das Feld (nur Bild): eine laufende Abloesung ist die sichtbare Aktion (Zweier-Einstellung, der Ablosende und der, der uebernimmt); sonst wechselt die Kamera alle 7 Anzeige-s zwischen Spitze, Hauptfeld und Verfolger.
@@ -63965,6 +63966,7 @@
     stumm=!opt.laut;   // opt.laut (B3b, nur Test/Aufnahme): nicht stumm, damit Faeden und Einblender entstehen; die Rechnung bleibt dieselbe
     const gesehen=new Set(), einblender=[];
     const aus={einblender,saat:saat||1337,iso:false,welt:null,feld:false,bildB:W,bildH:H,zeichenFehler:0,fenster:{bruecke:null,trichter:null},bilder:[]};
+    let feldBest=null, feldBestN=0;
     try{
       if(M.vorher)M.vorher(); M.bau(saat||1337);
       const w=zfIsoWelt(); aus.iso=zfIso(); aus.welt=w.welt; aus.feld=zfRfGridAn(); aus.weltM=w.L;
@@ -63981,11 +63983,12 @@
         const jede=LAEUFER.map(u=>{ const xy=laeuferXY(u), s=zfRfR7W.get(u); return {id:u.id,x:+xy.x.toFixed(1),y:+(xy.y+16).toFixed(1),pos:+u.pos.toFixed(5),st:u.fertig!=null?"ziel":((u.startT||0)>rennT?"warte":"lauf"),g:gid.has(u)?gid.get(u):-1,aus:!!(s&&s.aus&&rennT<s.aus.bis),f:s?+s.f.toFixed(3):1}; });
         aus.bilder.push({t:+rennT.toFixed(3),fig:+fig.toFixed(1),kamera:[+kam.x.toFixed(2),+kam.y.toFixed(2)],einstellung:kam.einstellung,stufe:kam.stufe,kamId:kam.id,ansage:!!kam.ansage,halt:!!zfKontaktHalt(),frei:!!kam.frei,fokus:bahnFokus,regel:zfRegZ?zfRegZ.regel:0,grund:zfRegZ?zfRegZ.grund:"",gruppen:R?R.gruppen.map(q=>q.length):[],laeufer:jede});
         if(R){ for(const q of R.gruppen)maxG=Math.max(maxG,q.length); nAbl=R.nAbl; nUeb=R.nUeber; }
-        if(opt.laut)aus.beziehung=zfBzStand(); aus.schiri=zfSchiriStand();   // B3b: letzter Stand im laufenden Rennen (nach dem Ziel baut die Rundfahrt schon die naechste Etappe)
+        if(opt.laut){ aus.beziehung=zfBzStand(); if(R&&R.gruppen.length&&Math.max(...R.gruppen.map(q=>q.length))>feldBestN){ feldBestN=Math.max(...R.gruppen.map(q=>q.length)); feldBest=zfRfR7Feld()||null; } } aus.schiri=zfSchiriStand();   // feld: Gruppenleiste der Anzeige (Typ und Beziehung je Fahrer, 20.12.)   // B3b: letzter Stand im laufenden Rennen (nach dem Ziel baut die Rundfahrt schon die naechste Etappe)
         if(R&&rennT>2){ const Lm=zfRfL(); for(const q of R.gruppen)for(let i=0;i<q.length;i++)for(let j=Math.max(0,i-3);j<i;j++){ if(q[i].pos<ZF_RF_R7.sepAb||(q[j].pos-q[i].pos)*Lm>=ZF_RF_R7.sepLaengs)continue; nNah++; if(zfRfR6Abstand(q[j],q[i])[1]<0.48)nEng++; } }
       }
       aus.zaehler={abloesungen:nAbl,ueberholt:nUeb,maxGruppe:maxG,nahePaare:nNah,engePaare:nEng};
       if(!aus.beziehung)aus.beziehung=zfBzStand();
+      aus.beziehung.feld=feldBest;   // Gruppenleiste der Anzeige im Bild mit der groessten Gruppe (Typ und Beziehung je Fahrer, 20.12.)
       if(!aus.schiri)aus.schiri=zfSchiriStand();
     } finally { stumm=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0); }
     return aus;
@@ -64013,6 +64016,13 @@
     let t=null;
     if(ZF_BZ_QA&&ZF_BZ_QA.karte)t=ZF_BZ_QA.karte[a.n]; else { const p=kontaktSpielerMap.get(a); t=p&&p.bz; }
     const w=t?t[b.n]:0; return typeof w==="number"&&isFinite(w)?w:0;
+  }
+  // HUD (nur Anzeige, 20.12.): wen aus der eigenen Gruppe haelt u fuer Freund oder Rivale (|Wert| >= Schwelle, in beide Richtungen gelesen wie zfBzMelde)? Leere Liste ohne Beziehungen im Feld.
+  function zfBzInGruppe(u,g){
+    if(!zfBzDa())return [];
+    const l=[];
+    for(const o of g){ if(o===u)continue; let w=zfBzWert(u,o); if(Math.abs(w)<ZF_BZ.schwelle)w=zfBzWert(o,u); if(Math.abs(w)<ZF_BZ.schwelle)continue; const st=zfBzStufe(w); l.push({n:o.n,art:st.art,wort:st.wort}); }
+    return l;
   }
   // gibt es im Feld ueberhaupt Beziehungen? (einmal je Rennen gerechnet; ohne: jede Funktion hier ist ein Nichts)
   function zfBzDa(){
@@ -78268,7 +78278,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         startIn:r.art==="wartet"?bahnRealSek(Math.max(0,(u.startT||0)-rennT)):null,
         mp:cps.map((cp,k)=>u.zz&&u.zz[k]!=null?bahnRealSek(u.zz[k]):null), fokus:bahnFokus===u.id,
         ...(r.rfp!=null?{rfPunkte:r.rfp}:{}),   // R7: Solo-Punkte live (sonst setzt sie zfRfAnzeige)
-        ...(zfAbAn()?{rolle:zfRolleVon(u)}:{})};   // S3 (61-13): Kapitaen/Spezialisten-Rahmen am Namen, nur Anzeige
+        ...(zfAbAn()?{rolle:zfRolleVon(u)}:{}),   // S3 (61-13): Kapitaen/Spezialisten-Rahmen am Namen, nur Anzeige
+        ...(zfRfAn()?{pers:zfBzPers(u).wort}:{})};   // 20.12.: Persoenlichkeit als Wort im Hover der Tabelle (61-12, nur Anzeige)
     });
     const seiten=[0,0]; reihe.forEach(r=>{ seiten[r.u.seite]+=r.punkte; });
     return {reihe:eintraege, seiten:[Math.round(seiten[0]*10)/10,Math.round(seiten[1]*10)/10], alleFertig, ...zfMessBeste(), ...(zfRfAn()?{rundfahrt:zfRfAnzeige(eintraege)}:{}), ...(zfRfGridAn()&&zfRfR7Feld()?{feld:zfRfR7Feld()}:{})};
