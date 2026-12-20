@@ -122,28 +122,33 @@ if (nimm("karte")) {
   await sa.evaluate("window.__arena.sondenLauf(30)");
   await foto2("karte");
 }
-// Aufprall an der Felsenwand (84-06): der erste Aufprall mit Sturz (sonst irgendeiner); Foto kurz vor, dann beim Taumeln/Sturz, dazu Rechnung gegen Bild
+// Aufprall an der Felsenwand (84-06): der erste Aufprall (mit EGAL=1 auch ohne Sturz), bei dem die Regie ihn zeigt (Kern-Regie schneidet frueh genug nur, wenn der letzte harte Schnitt 3 s zurueckliegt); Foto, wenn die Kamera da ist
 if (nimm("aufprall")) {
-  let gef = null, gesehen = 0;
-  for (let i = 0; i < 12000 && !gef; i++) {
-    gef = await sa.evaluate(([ab, egal]) => { const S = window.__arena.staffelGross.zustand();
-      for (let k = ab; k < S.ereignisse.length; k++) { const e = S.ereignisse[k]; if (e.art === "fels_aufprall" && (e.sturz || egal)) return { t: e.t, id: e.id, sturz: e.sturz, s: e.s, dM: e.dM, wandM: e.wandM, x: e.x, y: e.y }; }
-      return { gesehen: S.ereignisse.length }; }, [gesehen, process.env.EGAL === "1"]);
-    if (gef.gesehen != null) { gesehen = gef.gesehen; gef = null; await sa.evaluate("window.__arena.sondenLauf(6)"); }
+  let gesehen = 0, gut = false;
+  for (let versuch = 0; versuch < 12 && !gut; versuch++) {
+    let gef = null;
+    for (let i = 0; i < 12000 && !gef; i++) {
+      gef = await sa.evaluate(([ab, egal]) => { const S = window.__arena.staffelGross.zustand();
+        for (let k = ab; k < S.ereignisse.length; k++) { const e = S.ereignisse[k]; if (e.art === "fels_aufprall" && (e.sturz || egal)) return { t: e.t, id: e.id, sturz: e.sturz, s: e.s, dM: e.dM, wandM: e.wandM, i: k }; }
+        return { gesehen: S.ereignisse.length }; }, [gesehen, process.env.EGAL === "1"]);
+      if (gef.gesehen != null) { gesehen = gef.gesehen; gef = null; await sa.evaluate("window.__arena.sondenLauf(6)"); }
+    }
+    if (!gef) break;
+    gesehen = gef.i + 1;
+    console.log("Aufprall:", JSON.stringify(gef));
+    await sa.evaluate("window.__arena.sondenLauf(66)");
+    const ein = await sa.evaluate(() => { const R = window.__arena.staffelGross.anzeige.regie(); return R.info.einstellung + "|" + R.info.naehe; });
+    const st = await sa.evaluate((id) => { const S = window.__arena.staffelGross.zustand(); const u = S.laeufer.find((x) => x.id === id); const g = u.sg; return { t: +S.t.toFixed(2), benommen: g.benommenBis > S.t, sturz: g.sturzBis > S.t, v: +g.vAct.toFixed(2), d: +g.d.toFixed(2) }; }, gef.id);
+    console.log("Regie:", ein, "Zustand:", JSON.stringify(st));
+    if (/Kontakt|Felsen/.test(ein) && st.benommen) { gut = true; await foto2("aufprall"); await sa.evaluate("window.__arena.sondenLauf(40)"); await foto2("aufprall-danach"); }
   }
-  console.log("Aufprall:", JSON.stringify(gef));
-  await foto2("aufprall-moment");
-  await sa.evaluate("window.__arena.sondenLauf(50)");
-  const st = await sa.evaluate((id) => { const S = window.__arena.staffelGross.zustand(); const u = S.laeufer.find((x) => x.id === id); const g = u.sg; return { t: S.t, benommen: g.benommenBis > S.t, sturz: g.sturzBis > S.t, v: +g.vAct.toFixed(2), d: +g.d.toFixed(2) }; }, gef.id);
-  console.log("Zustand nach 0,8 s:", JSON.stringify(st));
-  await foto2("aufprall");
-  await sa.evaluate("window.__arena.sondenLauf(70)");
-  await foto2("aufprall-danach");
+  if (!gut) console.log("KEIN Aufprall mit Regie-Kamera gefunden");
 }
 if (nimm("minikarte") && wunsch) {
   // Minikarte nah: die Punkte muessen auf dem Strich der Strecke liegen (nur auf ausdrueckliche Anfrage, NUR=minikarte)
   await sa.evaluate("window.__arena.sondenLauf(3600)");
   await sa.waitForTimeout(500); await sa.evaluate("window.__arena.sondenLauf(1)"); await sa.waitForTimeout(200);
+  console.log("Laeufer:", JSON.stringify(await sa.evaluate(() => { const S = window.__arena.staffelGross.zustand(); return S.teams.map((t) => { const g = t.traeger.sg; return { n: t.traeger.n, st: g.st, s: +(((g.sAbs % S.L) + S.L) % S.L).toFixed(1), d: +g.d.toFixed(2), hw: +S.kurs.breiteBei(g.sAbs).toFixed(2) }; }); })));
   const datei = path.join(AUS, `${SAAT}-${gebiet}-minikarte.png`);
   await (await sa.$(".sga-karte")).screenshot({ path: datei });
   console.log("Bild:", datei);

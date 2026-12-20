@@ -579,7 +579,8 @@
     const rechnungM=Math.abs(sgWrapD(go.sAbs,gu.sAbs,S.L));
     kontaktHaengerJe=true;
     const z0=kontaktZaehlerVon(u);
-    kontaktBahnVersuch(u,o,{tackleCd:1.8,tackleKosten:0.26},S.K);
+    sgBannerAus=!!S.gel;
+    try{ kontaktBahnVersuch(u,o,{tackleCd:1.8,tackleKosten:0.26},S.K); } finally { sgBannerAus=false; }
     // Haenger des Reglers laeuft in Sim-Uhr-Einheiten (rennT); auf die kurze Kontaktzeit umrechnen
     for(const x of [u,o]){ const b=kontaktHaengerMap.get(x); if(b!=null&&b>rennT)kontaktHaengerMap.set(x,rennT+(b-rennT)*SG.kontaktS/SG.simS); }
     const z1=kontaktZaehlerVon(u);

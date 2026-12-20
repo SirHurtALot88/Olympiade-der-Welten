@@ -36,6 +36,7 @@
     // Rennlaenge: die Steigungen kosten im Schnitt Zeit; die Grundgeschwindigkeit wird so angehoben, dass die Renndauer der alten Strecke entspricht
     vFaktor:1.04
   });
+  let sgBannerAus=false;   // true nur waehrend eines Kontaktversuchs im Gelaende-Rundkurs: 70-01 feed() zeigt dann das grosse REMPLER-Banner nicht (die Einblendungen der Regie 84-05 melden es, je Kette eine)
   let sgGelHebel=null;   // Messhebel window.__arena.staffelGross.gelaende(true|false|null)
   function sgGelaendeAn(){
     if(sgGelHebel!=null)return !!sgGelHebel;

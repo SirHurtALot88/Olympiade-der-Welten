@@ -538,8 +538,8 @@
         for(let k=0;k<9;k++){ const wi=k/9*6.283+.3, r0=(8+26*q)*Zm, r1=(18+40*q)*Zm; c.beginPath(); c.moveTo(Math.cos(wi)*r0,Math.sin(wi)*r0*.8); c.lineTo(Math.cos(wi)*r1,Math.sin(wi)*r1*.8); c.stroke(); } c.restore(); }
     }
     // Benommen (Aufprall an der Felsenwand, 84-06): ueber allem, damit Felsen und Pulk den Betroffenen nicht verdecken: pulsierender Ring am Boden und drei kreisende Sterne ueber dem Kopf
-    if(S.gel)for(const u of S.laeufer){ const g=u.sg; if(!(g.benommenBis>S.t))continue;
-      const lg=sgzLage(u,S), bx=SX(lg.ix), by=SY(lg.iy), fb=sgKl((g.benommenBis-S.t)/0.4,0,1), stu=g.sturzBis>S.t, pul=.5+.5*Math.sin(S.t*14);
+    if(S.gel)for(const u of S.laeufer){ const g=u.sg, bis=Math.max(g.benommenBis||0,g.sturzBis||0); if(!(bis>S.t))continue;
+      const lg=sgzLage(u,S), bx=SX(lg.ix), by=SY(lg.iy), fb=sgKl((bis-S.t)/0.4,0,1), stu=g.sturzBis>S.t, pul=.5+.5*Math.sin(S.t*14);
       c.save(); c.globalAlpha=fb*(.55+.35*pul); c.translate(bx,by); c.scale(1,.5); c.strokeStyle="#ffd24a"; c.lineWidth=3.2*Zm; c.beginPath(); c.arc(0,0,(20+7*pul)*Zm,0,7); c.stroke(); c.restore();
       { const zb=(typeof pixelFigurBereit==="function")?pixelFigurBereit(u.n):null, ff=sgzFigurVon(u); if(zb&&ff){ c.globalAlpha=1; try{ zeichnePixelFigur(c,ff.st,bx,by-PIXEL_FUSS*ZG,ZG,zb,ff.blick?ff.blick.r4:0); }catch(e){} } }   // noch einmal obenauf: der Betroffene steht sichtbar vor Felsen und Pulk
       c.save(); c.fillStyle="#ffe27a"; c.strokeStyle="#6b4a08"; c.lineWidth=1.6*Zm; c.globalAlpha=fb;

@@ -126,9 +126,7 @@
     fe.addEventListener("click",()=>{ const q=sga.fensterZiel; if(!q)return; const u=sga.R.byId&&sga.R.byId.get(q); if(u)sgaFrei(u.seite); }); root.appendChild(fe); sga.fenster=fe;
     sgaMasse();
     // Karten-Polylinie (Iso-Einheiten wie die Kamera: sgzIso mit Versatz UND Bodenhoehe, damit Strich, Punkte und Sichtfenster dieselbe Lage haben; neu gerechnet, sobald das Relief der Welt steht)
-    const kurs=S.kurs, pts=[]; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-    for(let s=0;s<=kurs.laenge+0.01;s+=2){ const p=kurs.punktBei(Math.min(s,kurs.laenge)), q=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],sgzH(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1])); pts.push(q); x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]); }
-    sga.kp={pts,x0,x1,y0,y1,relief:sgz.relief||null};
+    sga.kp=sgaKarteBahn(S);
     sga.eigen=Number.isInteger(o.eigenesTeam)?o.eigenesTeam:null;
   }
 
@@ -154,17 +152,26 @@
   }
 
   // ---- Karte ----------------------------------------------------------------------------------------------------------------
+  // Strich der Karte: Mittellinie plus linke und rechte Wegkante (Breite wie in der Rechnung), alles mit Bodenhoehe wie die Welt; die Punkte der Teams liegen so wirklich auf der Strecke, auch in der breiten Wechselgasse
+  function sgaKarteBahn(S){
+    const kurs=S.kurs, pts=[], le=[], re=[]; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    const iso=(x,y,mp)=>sgzIso(x+SGZ.versatz[0],y+SGZ.versatz[1],sgzH(mp.x+SGZ.versatz[0],mp.y+SGZ.versatz[1]));
+    const grenz=(q)=>{ x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]); };
+    for(let s=0;s<=kurs.laenge+0.01;s+=2){ const sm=Math.min(s,kurs.laenge), p=kurs.punktBei(sm), hw=kurs.breiteBei(sm)-SG.rand, a=kurs.ortBei(sm,-hw), b=kurs.ortBei(sm,hw), q=iso(p.x,p.y,p); pts.push(q); le.push(iso(a.x,a.y,p)); re.push(iso(b.x,b.y,p)); grenz(q); grenz(le[le.length-1]); grenz(re[re.length-1]); }
+    return {pts,le,re,x0,x1,y0,y1,relief:sgz.relief||null};
+  }
   function sgaKarteZeichnen(){
-    if(sga.kp&&sga.S&&sga.kp.relief!==(sgz.relief||null)){ const kurs=sga.S.kurs, pts=[]; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-      for(let s=0;s<=kurs.laenge+0.01;s+=2){ const p=kurs.punktBei(Math.min(s,kurs.laenge)), q=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],sgzH(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1])); pts.push(q); x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]); }
-      sga.kp={pts,x0,x1,y0,y1,relief:sgz.relief||null}; }
+    if(sga.kp&&sga.S&&sga.kp.relief!==(sgz.relief||null))sga.kp=sgaKarteBahn(sga.S);
     const kc=sga.karte, S=sga.S, kp=sga.kp, dpr=sga.dpr||sgz.dpr||1; if(!kc||!kp)return;
     const r=kc.getBoundingClientRect(), w=Math.max(40,Math.round(r.width*dpr)), hh=Math.max(20,Math.round(r.height*dpr));
     if(kc.width!==w||kc.height!==hh){ kc.width=w; kc.height=hh; }
     const g=kc.getContext("2d"), rand=Math.round(16*dpr*sga.u), sk=Math.min((w-2*rand)/(kp.x1-kp.x0),(hh-2*rand)/(kp.y1-kp.y0)), ox=(w-(kp.x1-kp.x0)*sk)/2, oy=(hh-(kp.y1-kp.y0)*sk)/2;
     const kx=(v)=>ox+(v-kp.x0)*sk, ky=(v)=>oy+(v-kp.y0)*sk, e=dpr*sga.u;
     g.clearRect(0,0,w,hh); g.lineJoin="round"; g.lineCap="round";
-    g.strokeStyle="rgba(244,230,196,.22)"; g.lineWidth=9*e; g.beginPath(); kp.pts.forEach((p,i)=>i?g.lineTo(kx(p[0]),ky(p[1])):g.moveTo(kx(p[0]),ky(p[1]))); g.stroke();
+    // Wegband: von Kante zu Kante (die Punkte der Teams liegen darin)
+    g.fillStyle="rgba(244,230,196,.2)"; g.beginPath(); kp.le.forEach((p,i)=>i?g.lineTo(kx(p[0]),ky(p[1])):g.moveTo(kx(p[0]),ky(p[1]))); for(let i=kp.re.length-1;i>=0;i--)g.lineTo(kx(kp.re[i][0]),ky(kp.re[i][1])); g.closePath(); g.fill();
+    g.strokeStyle="rgba(244,230,196,.35)"; g.lineWidth=1.4*e; g.beginPath(); kp.le.forEach((p,i)=>i?g.lineTo(kx(p[0]),ky(p[1])):g.moveTo(kx(p[0]),ky(p[1]))); g.stroke(); g.beginPath(); kp.re.forEach((p,i)=>i?g.lineTo(kx(p[0]),ky(p[1])):g.moveTo(kx(p[0]),ky(p[1]))); g.stroke();
+    g.strokeStyle="rgba(244,230,196,.22)"; g.lineWidth=5*e; g.beginPath(); kp.pts.forEach((p,i)=>i?g.lineTo(kx(p[0]),ky(p[1])):g.moveTo(kx(p[0]),ky(p[1]))); g.stroke();
     g.strokeStyle="rgba(244,230,196,.7)"; g.lineWidth=2*e; g.stroke();
     // Gelaende-Rundkurs (84-06): Abschnitte farbig auf der Karte (Belag, Steigung gelb, Engstelle orange)
     if(S.kurs.gelaende){ const G=S.kurs.gelaende, strich=(s0,s1,farbe,br)=>{ g.strokeStyle=farbe; g.lineWidth=br*e; g.beginPath(); let erst=true; for(let s=s0;s<=s1;s+=2){ const p=S.kurs.punktBei(s), a=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],sgzH(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1])); erst?g.moveTo(kx(a[0]),ky(a[1])):g.lineTo(kx(a[0]),ky(a[1])); erst=false; } g.stroke(); };
@@ -176,7 +183,7 @@
     // Teams: das eigene groesser und zuletzt
     const reihe=S.teams.map((t,i)=>i); if(sga.eigen!=null){ reihe.splice(reihe.indexOf(sga.eigen),1); reihe.push(sga.eigen); }
     for(const i of reihe){
-      const t=S.teams[i], u=t.traeger, o=S.kurs.ortBei(u.sg.sAbs,u.sg.d), q=sgzIso(o.x+SGZ.versatz[0],o.y+SGZ.versatz[1],sgzH(o.x+SGZ.versatz[0],o.y+SGZ.versatz[1])), eig=sga.eigen===i;
+      const t=S.teams[i], u=t.traeger, o=S.kurs.ortBei(u.sg.sAbs,u.sg.d), mp=S.kurs.punktBei(u.sg.sAbs), q=sgzIso(o.x+SGZ.versatz[0],o.y+SGZ.versatz[1],sgzH(mp.x+SGZ.versatz[0],mp.y+SGZ.versatz[1])), eig=sga.eigen===i;   // Hoehe der Mittellinie (wie der Strich), sonst rutscht ein Seitwaerts-Laeufer am Hang von der Linie
       const mt=sgzMeta(i), px=kx(q[0]), py=ky(q[1]), rr=(eig?8:5)*e;
       g.fillStyle=mt.col; g.strokeStyle=eig?"#fff3cf":"#0a0d12"; g.lineWidth=(eig?3:2)*e; g.beginPath(); g.arc(px,py,rr,0,7); g.fill(); g.stroke();
       // zweites Merkmal bei aehnlichen Farben: 1 dunkler Querstrich, 2 heller Kern
@@ -209,11 +216,15 @@
   // ---- Einblendungen auf der Leinwand (Aufruf aus sgzBildZeichnen) ------------------------------------------------------------
   function sgaTagsZeichnen(c,SX,SY,Zm,U,CW,CH){
     const R=sga.R, S=sga.S; if(!R||!S)return;
-    const aktiv=[]; for(const tg of R.tags)if(S.t>=tg.t0&&S.t<tg.t0+tg.dauer)aktiv.push(tg);
-    if(!aktiv.length)return;
-    const em=sga.em, karteL=CW-(1+15)*em, karteU=(1+11.4)*em, oben=5.5*em+8*U, gesetzt=[], px=17*U;
+    const alle=[]; for(const tg of R.tags)if(S.t>=tg.t0&&S.t<tg.t0+tg.dauer)alle.push(tg);
+    if(!alle.length)return;
+    // Eine Einblendung je Ereigniskette: Meldungen, die dieselbe Figur betreffen (Abgedraengt, Neben der Strecke, Gegen den Felsen), gelten als eine Kette; nur die neueste bleibt stehen
+    const ketten=[], aktiv=[];
+    for(const tg of alle){ const ids=tg.ids||[]; let k=ids.length?ketten.find(q=>ids.some(i=>q.ids.has(i))):null; if(!k){ k={ids:new Set(),tg:null}; ketten.push(k); } for(const i of ids)k.ids.add(i); if(!k.tg||tg.t0>=k.tg.t0)k.tg=tg; }
+    for(const k of ketten)aktiv.push(k.tg);
+    const em=sga.em, karteL=CW-(1+15)*em, karteU=(1+11.4)*em, oben=5.5*em+8*U, gesetzt=[], px=17*U; let topN=0; const figPos=[]; for(const q of S.laeufer){ if(q.sg.st!=="lauf"&&q.sg.st!=="anlauf")continue; const l=sgzLage(q,S); figPos.push([SX(l.ix),SY(l.iy)]); }
     for(const tg of aktiv.slice(-4)){
-      const u=(S.t-tg.t0)/tg.dauer; let ax=0,ay=0,n=0,hoch=95;
+      const u=(S.t-tg.t0)/tg.dauer; let ax=0,ay=0,n=0,hoch=110;
       for(const id of tg.ids||[]){ const q=R.byId&&R.byId.get(id); if(!q)continue; const l=sgzLage(q,S); ax+=SX(l.ix); ay+=SY(l.iy); n++; }
       if(n){ ax/=n; ay/=n; }
       else if(tg.punkt){ const wx=tg.punkt.x+SGZ.versatz[0], wy=tg.punkt.y+SGZ.versatz[1], q=sgzIso(wx,wy,sgzH(wx,wy)); ax=SX(q[0]); ay=SY(q[1]); hoch=40; }
@@ -221,7 +232,12 @@
       const fn="700 "+px+"px 'Barlow Condensed',sans-serif", w=sgzBreite(c,tg.text,fn)+px*.9, h=px*1.45;
       let x=Math.max(sga.links+w/2,Math.min(CW-w/2-6*U,ax)), y=Math.max(oben+h/2,ay-(hoch*Zm+14*Zm*sgSm(u*3)));
       if(x+w/2>karteL&&y-h/2<karteU)y=karteU+h/2+4*U;
-      for(let v=0;v<5;v++){ let hit=false; for(const q of gesetzt)if(Math.abs(q.x-x)<(q.w+w)/2&&Math.abs(q.y-y)<h+3){ hit=true; break; } if(!hit)break; y+=h+4*U; }
+      // Gelaende-Meldungen (Abdraengen, Neben der Strecke, Felsenwand): fester Platz oben in der Bildmitte, nie ueber den beteiligten Figuren
+      if(tg.art==="neben_strecke"||tg.art==="fels_aufprall"||(tg.art==="ellbogen"&&/Abgedr/.test(tg.text))){ const mx=Math.min((sga.links+karteL)/2,CW-w/2-6*U), cand=[[mx,oben+h/2+4*U+topN*(h+4*U)],[mx,CH-12*em-h/2-topN*(h+4*U)],[Math.min(CW-w/2-6*U,karteL-w/2),oben+h/2+4*U+topN*(h+4*U)],[sga.links+w/2+10*U,CH-12*em-h/2-topN*(h+4*U)]];
+        let bs=1e9; for(const q of cand){ let n=0; for(const f of figPos)if(Math.abs(f[0]-q[0])<w/2+22*Zm&&f[1]+8*Zm>q[1]-h/2&&f[1]-60*Zm<q[1]+h/2)n++; if(n<bs){ bs=n; x=q[0]; y=q[1]; } if(n===0)break; }
+        topN++; gesetzt.push({x,y,w}); c.globalAlpha=Math.min(1,u*8,(1-u)*5); sgzPille(c,tg.text,x,y,px,"#fff3cf",1.5*U,"#f0c35a","#1a1206"); c.globalAlpha=1; continue; }
+      for(let v=0;v<5;v++){ let hit=false; for(const q of gesetzt)if(Math.abs(q.x-x)<(q.w+w)/2&&Math.abs(q.y-y)<h+3){ hit=true; break; } if(!hit)break; y-=h+4*U; }
+      y=Math.max(oben+h/2,y);
       gesetzt.push({x,y,w});
       c.globalAlpha=Math.min(1,u*8,(1-u)*5); sgzPille(c,tg.text,x,y,px,"#fff3cf",1.5*U,"#f0c35a","#1a1206"); c.globalAlpha=1;
     }
