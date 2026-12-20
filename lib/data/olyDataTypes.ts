@@ -4184,6 +4184,8 @@ export type SeasonSnapshotPlayerPerformanceRecord = {
   menPoints?: number | null;
   socPoints?: number | null;
   ovr?: number | null;
+  /** OVR auf der Skala unserer Liga am Saisonende (20.12., `lib/season/ovr-liga-festschreiben.ts`); fehlt in älteren Saisons. */
+  ovrLiga?: number | null;
   ovrRank?: number | null;
   pps?: number | null;
   ppsRank?: number | null;
@@ -4353,6 +4355,8 @@ export type SeasonSnapshotRecord = {
   disciplineHighlights?: DisciplineHighlightRecord[];
   playerPerformances: SeasonSnapshotPlayerPerformanceRecord[];
   playerPerformanceSnapshots?: SeasonSnapshotPlayerPerformanceRecord[];
+  /** OVR auf der Skala unserer Liga am Saisonende für Spieler OHNE Einsatzzeile (Bank, Ausland, Pool); mit Einsatz steht er in `playerPerformances[].ovrLiga`. Fehlt in älteren Saisons. */
+  ovrLigaOhneEinsatz?: Record<string, number>;
   transferSnapshots?: SeasonSnapshotTransferRecord[];
   gmAssignments?: SeasonSnapshotGeneralManagerRecord[];
   /**
