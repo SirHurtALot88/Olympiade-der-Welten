@@ -1320,8 +1320,8 @@
     plaetze[schuetze.id]={x:geo.linieX+geo.zumFeld*14,y:H/2};
     // Beste Rebounder zuerst an die inneren Plaetze — dieselbe Groesse, die auch den
     // Rebound-Zweikampf entscheidet (ZWEITCHANCE, s. stepBasketballLive).
-    const angreifer=FSTEAM[schuetze.side].filter(u=>u!==schuetze).sort((a,b)=>b.ZWEITCHANCE-a.ZWEITCHANCE);
-    const verteidiger=[...FSTEAM[1-schuetze.side]].sort((a,b)=>b.ZWEITCHANCE-a.ZWEITCHANCE);
+    const angreifer=FSTEAM[schuetze.side].filter(u=>u!==schuetze).sort((a,b)=>bbRebWert(b)-bbRebWert(a));
+    const verteidiger=[...FSTEAM[1-schuetze.side]].sort((a,b)=>bbRebWert(b)-bbRebWert(a));
     // GASSENABSTAND (30.08., Anti-Stacking-Runde): die Anteile lagen bei 0,25/0,65/1,05,
     // also 0,40 x zonenTiefe = 30,1px auseinander — GENAU die Breite einer gezeichneten
     // Figur. Im Screenshot (scratchpad/freiwurf-nah.png) standen die drei Rebounder je

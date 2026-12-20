@@ -115,15 +115,15 @@ export const TM_SPALTEN: SpaltenDef[] = [
   { id: "stern", standard: 1.3, min: 1.3, max: 1.3, fest: true },
   { id: "por", standard: 2.3, min: 1.6, max: 9 },
   { id: "nm", standard: 8, min: 5, max: 24, flex: true },
-  { id: "alt", standard: 2.8, min: 2.2, max: 6 },
+  { id: "alt", standard: 2.4, min: 2, max: 6 },
   { id: "eg", standard: 6.6, min: 4.5, max: 12 },
-  { id: "ax", standard: 9.5, min: 8, max: 20 },
-  { id: "fit", standard: 3.6, min: 3, max: 8 },
-  { id: "mk", standard: 3.8, min: 3, max: 8 },
+  { id: "ax", standard: 8.7, min: 8, max: 20 },
+  { id: "fit", standard: 3.1, min: 3, max: 8 },
+  { id: "mk", standard: 3.6, min: 3, max: 8 },
   { id: "abl", standard: 3.6, min: 2.8, max: 9 },
-  { id: "geh", standard: 4.6, min: 3.6, max: 10 },
-  { id: "rang", standard: 5.2, min: 4, max: 10 },
-  { id: "ak", standard: 11, min: 8, max: 18 },
+  { id: "geh", standard: 4.3, min: 3.6, max: 10 },
+  { id: "rang", standard: 4.9, min: 4, max: 10 },
+  { id: "ak", standard: 10.2, min: 8, max: 18 },
 ];
 /** Mit Transferliste (TL1) kommt die Spalte „Schnäppchen“ hinter der Ablöse dazu; ohne aktive Regel bleibt die Tabelle wie sie war. */
 const TM_SPALTEN_MIT_LISTE: SpaltenDef[] = TM_SPALTEN.flatMap((d) => (d.id === "abl" ? [d, { id: "sn", standard: 4.8, min: 3.8, max: 9 }] : [d]));

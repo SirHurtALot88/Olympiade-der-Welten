@@ -38,11 +38,13 @@ export function computePlayerSeasonAverageMatchdayFatigue(input: {
   injuryEvents: InjuryEventRecord[];
   /** Ohne Angabe die Brutto-Last — bit-identisch zum Stand davor. */
   matchdayLoadDeduction?: number;
+  /** Verdichtete Saison (lib/season/rueckblick-kompakt.ts): die Einsatz-Spieltage des Spielers, statt sie aus den Auftrittszeilen zu lesen. */
+  einsatzSpieltage?: readonly string[] | null;
 }) {
   const matchdayIdByResultId = new Map(
     input.matchdayResults.map((result) => [result.id, result.matchdayId] as const),
   );
-  const appearanceMatchdays = new Set<string>();
+  const appearanceMatchdays = new Set<string>(input.einsatzSpieltage ?? []);
 
   for (const performance of input.performances) {
     if (performance.playerId !== input.playerId) {
@@ -110,6 +112,7 @@ export function buildPlayerAverageMatchdayFatigueBySeason(gameState: GameState, 
       seasonId: snapshot.seasonId,
       performances: snapshot.playerDisciplinePerformances ?? [],
       matchdayResults: snapshot.matchdayResults ?? [],
+      einsatzSpieltage: snapshot.einsatzSpieltage?.[playerId] ?? null,
       injuryEvents,
       matchdayLoadDeduction,
     });

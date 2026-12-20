@@ -1,4 +1,5 @@
 import type { GameState, InjuryEventRecord, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
+import { rueckblickKompaktAktiv, verdichteSchnappschuss } from "@/lib/season/rueckblick-kompakt";
 
 /**
  * SPIELSTAND-SÄUBERUNG BEIM SCHREIBEN — Felder, die nichts tragen, kommen gar nicht erst mit.
@@ -127,7 +128,12 @@ export function slimGameStateForWrite(gameState: GameState): GameState {
   const seasonSnapshots = seasonState.seasonSnapshots;
 
   const nextInjuryEvents = injuryEvents?.map(slimInjuryEvent);
-  const nextSeasonSnapshots = seasonSnapshots?.map(slimSeasonSnapshot);
+  // Vergangene Saisonen geben ihre Einzelzeilen ab (lib/season/rueckblick-kompakt.ts); die laufende bleibt voll.
+  const verdichten = rueckblickKompaktAktiv();
+  const nextSeasonSnapshots = seasonSnapshots?.map((snapshot) => {
+    const schlank = slimSeasonSnapshot(snapshot);
+    return verdichten && snapshot.seasonId !== gameState.season?.id ? verdichteSchnappschuss(schlank) : schlank;
+  });
 
   const injuryChanged =
     nextInjuryEvents != null && nextInjuryEvents.some((event, index) => event !== injuryEvents?.[index]);
