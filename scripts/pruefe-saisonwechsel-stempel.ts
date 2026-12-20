@@ -131,6 +131,7 @@ import { laufzeitTendenzFuer } from "@/lib/resolve/laufzeit-tendenz";
 import { marktPreisGleichFuer } from "@/lib/resolve/markt-preis-gleich";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
+import { auslandNiveauFuer } from "@/lib/resolve/ausland-niveau";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { auslandTopfFuer } from "@/lib/resolve/ausland-topf";
 import { schattenWertungFuer } from "@/lib/resolve/schatten-wertung";
@@ -146,6 +147,7 @@ import { alterRegelFuer } from "@/lib/resolve/alter-regel";
 import { kaeuferGebotFuer } from "@/lib/resolve/kaeufer-gebot";
 import { kaeuferVerfuegbarkeitFuer } from "@/lib/resolve/kaeufer-verfuegbarkeit";
 import { gehaltsModellFuer } from "@/lib/resolve/gehalts-modell";
+import { gehaltsMarktFuer } from "@/lib/resolve/gehalts-markt";
 import { gehaltskurveFuer } from "@/lib/resolve/gehaltskurve";
 import { forderungAufschlagFuer } from "@/lib/resolve/forderung-aufschlag";
 import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
@@ -300,6 +302,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
     z("schattenBremse", "schattenBremse", schattenBremseFuer(gs, md)),
     z("auslandTopf", "auslandTopf", auslandTopfFuer(gs, md)),
+    z("auslandNiveau", "auslandNiveau", auslandNiveauFuer(gs, md)),
     z("schattenWertung", "schattenWertung", schattenWertungFuer(gs, md)),
     z("auslandsAngebote", "auslandsAngebote", auslandsAngeboteFuer(gs, md)),
     z("schattenHandschrift", "schattenHandschrift", schattenHandschriftFuer(gs, md)),
@@ -314,6 +317,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kaeuferVerfuegbarkeit", "kaeuferVerfuegbarkeit", kaeuferVerfuegbarkeitFuer(gs, md)),
     z("gehaltskurve", "gehaltskurve", gehaltskurveFuer(gs, md)),
     z("gehaltsModell", "gehaltsModell", gehaltsModellFuer(gs, md)),
+    z("gehaltsMarkt", "gehaltsMarkt", gehaltsMarktFuer(gs, md)),
     z("forderungAufschlag", "forderungAufschlag", forderungAufschlagFuer(gs, md)),
     z("entfaltungEinsatz", "entfaltungEinsatz", entfaltungEinsatzFuer(gs, md)),
     z("entwicklungsplaetze", "entwicklungsplaetze", entwicklungsplaetzeFuer(gs, md)),

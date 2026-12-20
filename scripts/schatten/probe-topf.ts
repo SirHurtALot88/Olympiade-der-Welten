@@ -27,7 +27,7 @@ function stempeln(g: GameState): GameState {
   return {
     ...g,
     scenarioMeta: { ...(g.scenarioMeta as object), gameMode: "battle" } as GameState["scenarioMeta"],
-    seasonState: { ...g.seasonState, schattenWelt: neu("neu"), schattenBremse: neu("neu"), schattenHandschrift: neu("neu"), auslandsAngebote: neu("neu"), geldKreislauf: neu("neu"), auslandTopf: neu(topf) } as GameState["seasonState"],
+    seasonState: { ...g.seasonState, schattenWelt: neu("neu"), schattenBremse: neu("neu"), schattenHandschrift: neu("neu"), auslandsAngebote: neu("neu"), geldKreislauf: neu("neu"), auslandTopf: neu(topf), auslandNiveau: neu("neu") } as GameState["seasonState"],
   };
 }
 gs = stempeln({ ...gs, schattenWelt: undefined, seasonState: { ...gs.seasonState, matchdayResults: [], ligaDraft: undefined } });
