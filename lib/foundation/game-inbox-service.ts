@@ -1234,6 +1234,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
     if (objective.objectiveId === "vorstand-ruecklage-angezapft") continue;
     // Die Transfer-Bilanz ist kein Ziel, das man verfehlt (siehe lib/board/transfer-bilanz-ziel.ts): ihre Meldung ist die eigene Bilanz-Meldung.
     if (objective.objectiveId === "vorstand-transfer-bilanz") continue;
+    const zielArt = objective.category === "sponsor" ? "Sponsor-Ziel" : "Board-Ziel";
     items.push(
       createItem({
         itemId: `board_objective_${zielStatus}:${input.saveId}:${objective.seasonId}:${objective.teamId}:${objective.objectiveId}`,
@@ -1244,10 +1245,11 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
         severity: zielStatus === "failed" ? "critical" : "warning",
         // Das Ziel gehoert in den Titel: bei mehreren Board-Zielen entstanden sonst mehrere Karten
         // mit WORTGLEICHEM Titel, und was gemeint war, stand nur in der Kleinzeile.
+        // Sponsor-Ziele sind keine Board-Ziele: eigenes Wort im Titel (Sichtung 20.12.).
         title:
           zielStatus === "failed"
-            ? `Board-Ziel verfehlt: ${objective.label}`
-            : `Board-Ziel gefährdet: ${objective.label}`,
+            ? `${zielArt} verfehlt: ${objective.label}`
+            : `${zielArt} gefährdet: ${objective.label}`,
         /*
          * DER TITEL TAUGT NICHT FUER EINEN KNOPF. Er ist absichtlich lang (siehe darueber) und
          * beschreibt einen ZUSTAND. Auf der Weiter-Leiste stand er deshalb abgeschnitten:
@@ -1257,7 +1259,14 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
          * `ctaLabel` sagt stattdessen, was der Druck TUT. Zwei Formulierungen, weil ein
          * verfehltes Ziel nichts mehr zu retten hat und ein gefaehrdetes schon.
          */
-        ctaLabel: zielStatus === "failed" ? "Board-Ziele ansehen" : "Board-Ziel retten",
+        ctaLabel:
+          objective.category === "sponsor"
+            ? zielStatus === "failed"
+              ? "Sponsor-Ziele ansehen"
+              : "Sponsor-Ziel retten"
+            : zielStatus === "failed"
+              ? "Board-Ziele ansehen"
+              : "Board-Ziel retten",
         description: `Aktuell ${objective.currentValue ?? "—"} · Ziel ${objective.targetValue ?? "—"} · ${kurs.begruendung}`,
         targetView: "teams",
         targetParams: { team: objective.teamId, panel: "board-objectives" },

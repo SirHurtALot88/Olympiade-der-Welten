@@ -318,7 +318,7 @@ function getCategoryStatDecimals(categoryId: string): number {
 type NlLeagueLeadersSubTab = "leaders" | "records" | "legends" | "allTimeDisciplines" | "achievements";
 
 const NL_LEADERS_SUBTABS: Array<{ id: NlLeagueLeadersSubTab; label: string }> = [
-  { id: "leaders", label: "Liga-Leaders" },
+  { id: "leaders", label: "Liga-Spitze" },
   { id: "records", label: "Rekorde" },
   { id: "legends", label: "🏆 Legendäre Spieler" },
   { id: "allTimeDisciplines", label: "Ewige Bestwerte nach Disziplin" },
@@ -720,12 +720,12 @@ export default function LeagueLeadersNewLook({
       id="league-leaders"
       data-testid="foundation-league-leaders"
       data-new-look="true"
-      aria-label="Liga-Leaders"
+      aria-label="Liga-Spitze"
     >
       <NlCard
         className="nl-leaders-header-card"
         eyebrow={saisonAnzeige(seasonLabel)}
-        title="Liga-Leaders"
+        title="Liga-Spitze"
         actions={
           returnContext && onReturnToPlayer ? (
             <button type="button" className="nl-leaders-back" onClick={onReturnToPlayer}>
@@ -766,7 +766,7 @@ export default function LeagueLeadersNewLook({
           items={NL_LEADERS_SUBTABS}
           activeId={subTab}
           onSelect={(id) => setSubTab(id as NlLeagueLeadersSubTab)}
-          aria-label="Liga-Leaders Ansicht"
+          aria-label="Liga-Spitze Ansicht"
           className="nl-leaders-subtabs"
         />
         {hasLeagueSplit && (subTab === "leaders" || subTab === "allTimeDisciplines") ? (
