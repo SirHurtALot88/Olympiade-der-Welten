@@ -23,7 +23,7 @@ import { LIGA_40_TABELLE } from "@/lib/season/liga-format";
 import { KADER_MIN as AUSLAND_KADER_MIN, KADER_MIN_UEBERSTAERKE, KAPPE_LIGA2, NOTVERKAUF_AB, TOP6_KAPPE, UEBERSTAERKE } from "@/lib/schatten/schatten-parameter";
 import { APRON_LINE_1_MEDIAN_FACTOR, APRON_LINE_2_MEDIAN_FACTOR, computeApronSettlement } from "@/lib/season/apron-service";
 import { ENTWICKLUNGS_PARAMETER_NEU6, ENTWICKLUNGS_PARAMETER_NEU7 } from "@/lib/training/entwicklung-neu";
-import { ALTERSABBAU_BODEN, DECKEL_NACH_ALTER, type AlterStufe, NETTO_JE_GESAMTWERT, altersAbbauSaisonNetto, altersAbbauStreuung, entfaltungSaisonNetto } from "@/lib/training/entwicklung-alter";
+import { ALTERSABBAU_BODEN, DECKEL_NACH_ALTER, bremseWeichNeu7, type AlterStufe, NETTO_JE_GESAMTWERT, altersAbbauSaisonNetto, altersAbbauStreuung, entfaltungSaisonNetto } from "@/lib/training/entwicklung-alter";
 
 // ── Was ist echt, was ist Schalter? (steht auch im Bericht) ───────────────────────────────────────────────────────────────────────────
 export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" | "schalter" | "fehlt"; quelle: string }> = [
@@ -410,7 +410,7 @@ export type WeltZeile = {
   alterMittel: number;
   alterTop100: number;
   /** Entwicklung (Diagnose): Rating der Top-100 nach Marktwert, der 10 besten Spieler, Mittel des Potenzials aller, Alter aller, Reife (Rating ÷ Potenzial) nach Altersband 18–20, 21–23, 24–26, 27–29, 30+, Anteil der 18–23-Jährigen mit Reife ≥ 0,95, Rating der Jungen (18–23) mit Potenzial ≥ 70. */
-  entw: { ratingTop100: number; ratingTop10: number; potMittel: number; alterAlle: number; reife: number[]; reifeBand: number[]; frueh95: number; jungTalent: number; talentAnzahl: number; teamNetto: number; thermostat: number; ohneThermostat: number; potTop100: number; potSd: number; ratingKader: number };
+  entw: { ratingTop100: number; ratingTop10: number; potMittel: number; alterAlle: number; reife: number[]; reifeBand: number[]; frueh95: number; jungTalent: number; schub40: number; schub55: number; schubMax: number; talentAnzahl: number; teamNetto: number; thermostat: number; ohneThermostat: number; potTop100: number; potSd: number; ratingKader: number };
   /** Weltfaktor dieser Saison (Sponsor, Fans, Marketing). */
   weltFaktor: number;
   klubs?: Array<{ i: number; liga: string; kasse: number; einn: number; lohn: number; kader: number; kSais: number; schuld: number; wille: number; ruf: number; cc: boolean }>;
@@ -960,8 +960,16 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   let teamNettoSaison = 0;
   let thermoF = 1;
   let ohneT = 0;
+  let schubJungN = 0;
+  let schubN = 0;
+  let schubGrossN = 0;
+  let schubMax = 0;
   const entwickeln = (saison: number) => {
     rentnerNeu = 0;
+    schubJungN = 0;
+    schubN = 0;
+    schubGrossN = 0;
+    schubMax = 0;
     const zeilen = spieler.map((p) => {
       const imTeam = !!p.klub;
       const base = imTeam ? P.trainingMittel + trainingsSpreizung * formZ(normalA()) : 0;
@@ -985,9 +993,20 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     for (const z of zeilen) {
       const grundAbbau = z.imTeam ? GRUND_ABBAU * (f - 1) : 0;
       let netto = z.base + z.wachstum - z.abbau - grundAbbau;
-      const oben = P.alter ? DECKEL_NACH_ALTER(z.p.alter, P.entwicklung) : 20;
       const unten = P.alter && z.abbau > 0 ? ALTERSABBAU_BODEN : -16;
-      netto = Math.max(unten, Math.min(oben, netto));
+      if (P.alter && P.entwicklung === "neu7") {
+        // neu7: kein harter Deckel, weiche Bremse (gleiche Kurve wie im Spiel)
+        netto = Math.max(unten, netto > 0 ? bremseWeichNeu7(netto, z.p.alter) : netto);
+      } else {
+        const oben = P.alter ? DECKEL_NACH_ALTER(z.p.alter, P.entwicklung) : 20;
+        netto = Math.max(unten, Math.min(oben, netto));
+      }
+      if (z.p.alter <= 21) {
+        schubJungN += 1;
+        if (netto > 40) schubN += 1;
+        if (netto > 55) schubGrossN += 1;
+        schubMax = Math.max(schubMax, netto);
+      }
       z.p.rating = clamp(z.p.rating + netto / NETTO_JE_GESAMTWERT + (P.alter ? 0 : normalA() * P.entwicklungRauschen), 15, 99);
     }
     teamNettoSaison = ((summe(imTeam, (z) => z.p.rating) - nettoVorher) * NETTO_JE_GESAMTWERT) / Math.max(1, imTeam.length);
@@ -1371,6 +1390,9 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           reife: reife.map((x, i) => x / Math.max(1, n[i]!)),
           reifeBand: n,
           frueh95: jung.length ? jung.filter((p) => p.rating >= 0.95 * p.pot).length / jung.length : 0,
+          schub40: schubJungN ? schubN / schubJungN : 0,
+          schub55: schubJungN ? schubGrossN / schubJungN : 0,
+          schubMax,
           jungTalent: talent.length ? summe(talent, (p) => p.rating) / talent.length : 0,
           talentAnzahl: talent.length,
           teamNetto: teamNettoSaison,

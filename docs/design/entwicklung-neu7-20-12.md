@@ -12,7 +12,7 @@ Bei neu6 fällt der Top-100-Marktwert von 75 auf etwa 55 und bleibt dort, das Ra
 
 | | neu6 | neu7 |
 |---|---|---|
-| Anteil der Lücke je Saison (Typ wunder / blitz / schnell / normal / langsam / stockend) | 0,27 / 0,12 / 0,06 / 0,03 / 0,0135 / 0,0036 | 0,35 / 0,22 / 0,165 / 0,11 / 0,066 / 0,03 |
+| Anteil der Lücke je Saison (Typ wunder / blitz / schnell / normal / langsam / stockend) | 0,27 / 0,12 / 0,06 / 0,03 / 0,0135 / 0,0036 | 0,55 / 0,22 / 0,165 / 0,11 / 0,066 / 0,03 |
 | Fenster bis 20 / 23 / 26 / 29 Jahre | 1 / 0,8 / 0,45 / 0,18 | 1 / 1 / 0,9 / 0,6 |
 | Faktor nach Potenzial (Gesamtwert-Skala) | keiner | 0,3 bei 61 und darunter, linear bis 1,3 bei 91 und darüber |
 | Ligafaktor (Thermostat auf den Abbau) | 0,6 bis 1,6 | 0,6 bis 2,0 (`ligaFaktorMax`) |
@@ -41,6 +41,12 @@ Saison 11 bis 40: Top-100-MW 69 bis 77 (alt 53 bis 57), Rating Ø 35,5 bis 37,4 
 ## Prüfung am echten Abbild (Rechenmodell, kein Messlauf)
 
 `OLY_APP_SQLITE_PATH=… npx tsx scripts/modell-entwicklung-neu6.ts --stufe neu7 --thermostat-max 2` (8 Läufe, Abbild vom 20.12., echte Lücken in Gesamtwert-Punkten): Netto der Teamspieler in der ersten Saison **+0,1** (neu6: 0,0), alle Spieler −0,6 (neu6 −1,7). Junge (18 bis 21) mit Lücke ab 15 legen im Median +9,5 Netto je Saison zu (neu6: +3,9), p90 +23 (neu6 +14). Beispiele nach fünf Saisons: Pebbles (normal, Gesamtwert 46, Potenzial 77) 52,9 statt 48,2, Marktwert 20,3 statt 13,8; Moleman (schnell, 44,8) 52,6 statt 48,6, MW 19,9 statt 13,9; Kogoro Mori (Wunder) wie bei neu6 etwa 55 und MW 25 (Deckel 40 bremst ihn dort ohnehin). Der Gewinn liegt bei den normalen und schnellen Typen, nicht bei den Wundern. Ein Messlauf am echten Spiel steht aus (braucht Chris' Ja).
+
+## Weiche Bremse statt hartem Deckel (Chris, 20.12. 11:53)
+
+Chris: „Ich will nicht immer so einen Deckel haben.“ Ab neu7 gibt es **keinen harten Saison-Deckel mehr** (40/30/20 gilt nur bis neu6). Bis 60 % des alten Deckels (24 bis 21 Jahre, 18 bis 23, 12 ab 24) wirkt nichts. Danach schrumpft der Tageszuwachs mit Faktor 1 / (1 + (Netto − Start) / Start), er fällt nie auf 0 (`bremseFaktorNeu7`, Engine in `saison-zuwachs-deckel.ts`, Benchmark mit der geschlossenen Kurve `bremseWeichNeu7`). Beispiel: ein Wunderkind mit 150 Netto ungebremst kommt auf etwa 80 (alter Deckel 40); mit 60 Netto ungebremst auf 48. Der Wunder-Typ hat jetzt Rate 0,55 (vorher 0,35), damit der Schub auffällt. Die Anzeige im Training nennt keine feste Grenze mehr.
+
+Benchmark (5 Saaten, 40 Saisons), Anteil der bis 21-Jährigen mit mehr als 40 / mehr als 55 Netto in einer Saison: etwa 1 % / 0,1 bis 0,4 % (Ziel 1 bis 2 % Schub-Talente); Top-100-Marktwert Saison 11 bis 40 weiter 69 bis 78, Top-10-Rating 82 bis 86, Team-Netto 0,0 bis +0,2; früh am Potenzial (≥ 95 % mit 18 bis 23) 1 bis 1,6 % (vorher 0,4 bis 2 %). Rohdaten `/mnt/project-files/wirtschafts-benchmark/generationen-20-12/neu7c/`.
 
 ## Nicht gebaut / offen
 

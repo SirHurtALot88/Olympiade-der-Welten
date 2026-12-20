@@ -156,7 +156,8 @@ export type TrainingZeile = {
   /** Was er in dieser Saison schon gebucht hat (Netto seit dem ersten gebuchten Spieltag, Summe der zwoelf Attribute). */
   nettoBisher: number;
   /** Saison-Deckel dieser Saison (Summe und je Attribut), steht im Tooltip der Netto-Spalte. */
-  saisonMax: number;
+  /** Harter Saison-Deckel; `null` ab "neu7" (nur weiche Bremse). */
+  saisonMax: number | null;
   /** Zerlegung des Netto fuer die Anzeige, `null` ohne Projektion (dann ist `netto` die Saisonend-Rechnung). */
   nettoTeile: NettoTeile | null;
   /** Transparenz des nächsten Spieltags (Potenzial-Beschleuniger, Deckel-Bremse), `null` bei Verletzung/ohne Ziel. */

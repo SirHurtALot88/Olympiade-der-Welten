@@ -48,7 +48,7 @@ export const ENTFALTUNG_RATE: Readonly<Record<PlayerLifecycleRecord["entwicklung
  * Stufe "neu6" rechnet weiter `ENTFALTUNG_K x ENTFALTUNG_RATE`.
  */
 export const ENTFALTUNG_RATE_NEU7: Readonly<Record<PlayerLifecycleRecord["entwicklung"], number>> = {
-  wunder: 0.35,
+  wunder: 0.55,
   blitz: 0.22,
   schnell: 0.165,
   normal: 0.11,
@@ -89,12 +89,34 @@ export function ALTERS_FENSTER(alter: number, verlauf: PlayerLifecycleRecord["ve
   return 0;
 }
 
-/** Saison-Deckel nach Alter (Netto-Summe der zwoelf Attribute): bis 21 Jahre 40, 22 bis 23 Jahre 30, ab 24 Jahre 20 (wie "neu5"). */
+/** Saison-Deckel nach Alter (Netto-Summe der zwoelf Attribute): bis 21 Jahre 40, 22 bis 23 Jahre 30, ab 24 Jahre 20 (wie "neu5"). Gilt nur bis "neu6"; "neu7" hat keinen harten Deckel (siehe `bremseStartNeu7`). */
 export function DECKEL_NACH_ALTER(alter: number, stufe: AlterStufe = "neu6"): number {
-  void stufe; // "neu7" behaelt den Deckel von "neu6" (im Benchmark greift er nicht; Entfaltung ist ueber Typ-Rate und Fenster begrenzt)
+  void stufe; // Wert fuer beide Stufen gleich; "neu7" nutzt ihn nur als Mass fuer den Beginn der weichen Bremse (60 %)
   if (alter <= 21) return 40;
   if (alter <= 23) return 30;
   return 20;
+}
+
+/**
+ * NEU7: WEICHE BREMSE STATT HARTEM DECKEL (Chris, 20.12.: "ich will nicht immer so einen Deckel haben, ein Wunderkind soll sich richtig krass entwickeln").
+ * Bis `bremseStartNeu7` Netto-Punkten je Saison (60 % des alten Deckels: 24 bis 21 Jahre, 18 bis 23, 12 ab 24) wirkt nichts. Danach schrumpft der Tageszuwachs mit
+ * Faktor 1 / (1 + (Netto - Start) / Start): er faellt nie auf 0, es gibt keine Obergrenze, aber jeder weitere Punkt kostet mehr. Ueber die Saison gerechnet
+ * (`bremseWeichNeu7`): Start + Start x (Wurzel(1 + 2 x Ueberschuss / Start) - 1); ein Wunderkind mit 97 Netto ungebremst endet bei etwa 64 (alter Deckel 40).
+ */
+export function bremseStartNeu7(alter: number): number {
+  return Math.round(DECKEL_NACH_ALTER(alter, "neu7") * 0.6);
+}
+
+/** Tagesfaktor der weichen Bremse aus dem bisherigen Netto der Saison (1 bis zum Start, danach 1 / (1 + Ueberschuss / Start)). */
+export function bremseFaktorNeu7(nettoBisher: number, alter: number): number {
+  const start = bremseStartNeu7(alter);
+  return nettoBisher <= start ? 1 : 1 / (1 + (nettoBisher - start) / start);
+}
+
+/** Saisonsumme nach der weichen Bremse, wenn ungebremst `netto` herauskaeme (gleiche Kurve wie der Tagesfaktor, geschlossen gerechnet; fuer den Benchmark). */
+export function bremseWeichNeu7(netto: number, alter: number): number {
+  const start = bremseStartNeu7(alter);
+  return netto <= start ? netto : start + start * (Math.sqrt(1 + (2 * (netto - start)) / start) - 1);
 }
 
 /** Boden fuer Spieler im Abbau (Netto je Saison, Konzept Beschluss 19.12.). Alle anderen behalten die weiche Bremse von "neu5" (-10 bis -16). */
@@ -163,7 +185,7 @@ export function altersAbbauSaisonNetto(input: {
   return Math.min(-ALTERSABBAU_BODEN, Math.max(0, netto));
 }
 
-/** Entfaltung (Wachstum) einer Saison in Netto-Punkten (>= 0), nach dem Saison-Deckel. `luecke` = Potenzial minus Gesamtwert; `potenzial` (Gesamtwert-Skala) nur fuer "neu7". */
+/** Entfaltung (Wachstum) einer Saison in Netto-Punkten (>= 0), nach dem Saison-Deckel (bis "neu6"; "neu7": ungebremst, die Bremse kommt je Spieltag). `luecke` = Potenzial minus Gesamtwert; `potenzial` (Gesamtwert-Skala) nur fuer "neu7". */
 export function entfaltungSaisonNetto(input: {
   alter: number;
   entwicklung: PlayerLifecycleRecord["entwicklung"];
@@ -177,7 +199,8 @@ export function entfaltungSaisonNetto(input: {
   if (fenster <= 0 || input.luecke <= 0) return 0;
   const rate = stufe === "neu7" ? ENTFALTUNG_RATE_NEU7[input.entwicklung] : ENTFALTUNG_K * ENTFALTUNG_RATE[input.entwicklung];
   const netto = rate * potenzialFaktor(input.potenzial, stufe) * fenster * input.luecke * NETTO_JE_GESAMTWERT;
-  return Math.min(netto, DECKEL_NACH_ALTER(input.alter, stufe));
+  // "neu7": kein harter Deckel; die weiche Bremse (`bremseFaktorNeu7`) wirkt je Spieltag auf die Summe der Saison (`saison-zuwachs-deckel.ts`)
+  return stufe === "neu7" ? netto : Math.min(netto, DECKEL_NACH_ALTER(input.alter, stufe));
 }
 
 /**

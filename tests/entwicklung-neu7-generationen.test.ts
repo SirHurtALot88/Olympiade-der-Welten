@@ -18,6 +18,9 @@ import {
   ENTFALTUNG_RATE,
   ENTFALTUNG_RATE_NEU7,
   NETTO_JE_GESAMTWERT,
+  bremseFaktorNeu7,
+  bremseStartNeu7,
+  bremseWeichNeu7,
   entfaltungSaisonNetto,
   potenzialFaktor,
 } from "@/lib/training/entwicklung-alter";
@@ -105,8 +108,10 @@ describe("Entwicklung neu7: Entfaltung", () => {
     const typen = ["wunder", "blitz", "schnell", "normal", "langsam", "stockend"] as const;
     const werte = typen.map((entwicklung) => entfaltungSaisonNetto({ alter: 19, entwicklung, verlauf: "regel", luecke: 10, potenzial: 91, stufe: "neu7" }));
     for (let i = 1; i < werte.length; i += 1) expect(werte[i]!).toBeLessThan(werte[i - 1]!);
-    // Wunderkind und Blitz laufen in den Saison-Deckel (40 bis 21 Jahre) bei grosser Luecke, nie darueber
-    expect(entfaltungSaisonNetto({ alter: 19, entwicklung: "wunder", verlauf: "regel", luecke: 60, potenzial: 91, stufe: "neu7" })).toBe(40);
+    // "neu7": die Entfaltung selbst hat keinen harten Deckel mehr, die weiche Bremse kommt je Spieltag (bremseWeichNeu7)
+    const roh = entfaltungSaisonNetto({ alter: 19, entwicklung: "wunder", verlauf: "regel", luecke: 60, potenzial: 91, stufe: "neu7" });
+    expect(roh).toBeGreaterThan(40);
+    expect(bremseWeichNeu7(roh, 19)).toBeLessThan(roh);
   });
 
   it("das Fenster bleibt laenger offen: bis 23 voll, bis 26 0,9, bis 29 0,6, danach zu; Deckel nach Alter unveraendert 40/30/20", () => {
@@ -116,15 +121,43 @@ describe("Entwicklung neu7: Entfaltung", () => {
     expect([19, 22, 25].map((a) => DECKEL_NACH_ALTER(a, "neu7"))).toEqual([40, 30, 20]);
   });
 
-  it("kein Wunder mit 23: ein 18-Jaehriger mit Potenzial 91 und Luecke 30 erreicht das Potenzial nicht in drei Saisons", () => {
-    // Wunder-Typ, schlechtester Fall fuer 'zu frueh': Luecke schrumpft je Saison, der Deckel 40/30 bremst.
+  it("Wunderkind: echter Schub ueber dem alten Deckel 40, aber nicht in einer Saison am Potenzial", () => {
+    // Wunder-Typ, Luecke 30, Potenzial 91, 18 Jahre: ungebremst ~150 Netto, die weiche Bremse macht daraus etwa 80 (alter Deckel: 40).
     let luecke = 30;
     let alter = 18;
-    for (let i = 0; i < 5; i += 1) {
-      const netto = entfaltungSaisonNetto({ alter, entwicklung: "wunder", verlauf: "regel", luecke, potenzial: 91, stufe: "neu7" });
+    const saisons: number[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      const roh = entfaltungSaisonNetto({ alter, entwicklung: "wunder", verlauf: "regel", luecke, potenzial: 91, stufe: "neu7" });
+      const netto = bremseWeichNeu7(roh, alter);
+      saisons.push(netto);
       luecke -= netto / NETTO_JE_GESAMTWERT;
       alter += 1;
     }
-    expect(luecke).toBeGreaterThan(0.5);
+    expect(saisons[0]!).toBeGreaterThan(60);
+    expect(saisons[0]!).toBeLessThan(roh0(30));
+    expect(luecke).toBeGreaterThan(2);
+  });
+
+  it("weiche Bremse: bis zum Start nichts, danach langsamer ohne Obergrenze, Tagesfaktor passt zur Saisonkurve", () => {
+    expect([19, 22, 25].map(bremseStartNeu7)).toEqual([24, 18, 12]);
+    expect(bremseWeichNeu7(20, 19)).toBe(20);
+    expect(bremseFaktorNeu7(24, 19)).toBe(1);
+    expect(bremseFaktorNeu7(48, 19)).toBeCloseTo(0.5, 5);
+    let vorher = 0;
+    for (const n of [30, 60, 100, 200, 400]) {
+      const w = bremseWeichNeu7(n, 19);
+      expect(w).toBeGreaterThan(vorher);
+      expect(w).toBeLessThan(n);
+      vorher = w;
+    }
+    // Tagesweise (200 Tage) integriert ergibt dieselbe Saisonsumme wie die geschlossene Kurve
+    let netto = 0;
+    for (let t = 0; t < 2000; t += 1) netto += (150 / 2000) * bremseFaktorNeu7(netto, 19);
+    expect(netto).toBeGreaterThan(bremseWeichNeu7(150, 19) - 6);
+    expect(netto).toBeLessThan(bremseWeichNeu7(150, 19) + 6);
   });
 });
+
+function roh0(luecke: number): number {
+  return entfaltungSaisonNetto({ alter: 18, entwicklung: "wunder", verlauf: "regel", luecke, potenzial: 91, stufe: "neu7" });
+}
