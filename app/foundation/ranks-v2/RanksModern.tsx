@@ -229,6 +229,11 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
     return typeof r === "number" && Number.isFinite(r) ? r : null;
   };
   const eigTabellenRang = eigenesTeam ? tabellenRang(eigenesTeam.teamId) : null;
+  // Platz eines Teams innerhalb seiner Liga nach Tabellenrang (gleiche Quelle wie der Kopf); ohne Tabellenrang null.
+  const tabellenPlatzInLiga = (teamId: string, ligaTeams: typeof eigeneLigaTeams): number | null => {
+    const r = tabellenRang(teamId);
+    return r == null ? null : 1 + ligaTeams.filter((x) => x.teamId !== teamId && (tabellenRang(x.teamId) ?? Number.POSITIVE_INFINITY) < r).length;
+  };
   const eigPunkteLiga =
     eigenesTeam == null
       ? null
@@ -428,7 +433,8 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
     const nL = ligaTeams.length || 1;
     const RS = teamRangTabelle(modell, ligaTeams, "staerke");
     const RP = teamRangTabelle(modell, ligaTeams, "punkte");
-    const platz = RP.ges?.get(t.teamId) ?? null;
+    // Gesamt-Punkterang = Tabellenplatz (wie Kopf, Home, Saisonstand); `RP.ges` zaehlte Duellpunkte-Gleichstaende anders (Sichtung 19.12./20.12.).
+    const platz = tabellenPlatzInLiga(t.teamId, ligaTeams) ?? RP.ges?.get(t.teamId) ?? null;
     const dl = modell.disziplinen
       .map((d) => ({ d, s: RS[d.id]?.get(t.teamId) ?? null, p: RP[d.id]?.get(t.teamId) ?? null }))
       .sort((a, b) => (a.s ?? 99) - (b.s ?? 99) || modell.disziplinen.indexOf(a.d) - modell.disziplinen.indexOf(b.d));
@@ -490,8 +496,8 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                 </span>
                 <RangChip rang={RS[k]?.get(t.teamId) ?? null} n={nL} />
                 <span className="m stumm">→</span>
-                <RangChip rang={RP[k]?.get(t.teamId) ?? null} n={nL} />
-                <Diff s={RS[k]?.get(t.teamId) ?? null} p={RP[k]?.get(t.teamId) ?? null} />
+                <RangChip rang={k === "ges" ? platz : RP[k]?.get(t.teamId) ?? null} n={nL} />
+                <Diff s={RS[k]?.get(t.teamId) ?? null} p={k === "ges" ? platz : RP[k]?.get(t.teamId) ?? null} />
               </div>
             ))}
           </div>

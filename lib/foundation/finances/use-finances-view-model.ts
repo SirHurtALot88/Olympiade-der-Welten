@@ -394,7 +394,7 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
             teamCode: identity?.code ?? row.teamId,
             rank: row.rank,
             salaryBasis: round1(row.salary),
-            distanceLine1: round1(row.salary - apronProjection.lines.line1),
+            distanceLine1: round1(row.salary - row.lines.line1),
             abgabe: round1(row.abgabe),
             ausgleich: round1(row.ausgleich),
             nettoDelta: round1(row.nettoDelta),
@@ -418,17 +418,17 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
   const apron: FinanceApronStatus | null =
     apronProjection && apronNettoDelta
       ? {
-          medianSalary: round1(apronProjection.lines.medianSalary),
-          line1: round1(apronProjection.lines.line1),
-          line2: round1(apronProjection.lines.line2),
+          medianSalary: round1(apronNettoDelta.lines.medianSalary),
+          line1: round1(apronNettoDelta.lines.line1),
+          line2: round1(apronNettoDelta.lines.line2),
           salaryBasis: round1(apronNettoDelta.salary),
           // Reine Anzeige-Subtraktionen auf den Projektionswerten — keine zweite Rechnung.
-          distanceLine1: round1(apronNettoDelta.salary - apronProjection.lines.line1),
-          distanceLine2: round1(apronNettoDelta.salary - apronProjection.lines.line2),
+          distanceLine1: round1(apronNettoDelta.salary - apronNettoDelta.lines.line1),
+          distanceLine2: round1(apronNettoDelta.salary - apronNettoDelta.lines.line2),
           zone:
-            apronNettoDelta.salary <= apronProjection.lines.line1
+            apronNettoDelta.salary <= apronNettoDelta.lines.line1
               ? "unter_linie_1"
-              : apronNettoDelta.salary <= apronProjection.lines.line2
+              : apronNettoDelta.salary <= apronNettoDelta.lines.line2
                 ? "zwischen_den_linien"
                 : "ueber_linie_2",
           abgabe: round1(apronNettoDelta.abgabe),
@@ -440,7 +440,7 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
           frozenLines: apronProjection.frozenLines,
           konjunkturhebel: apronProjection.konjunkturhebel,
           salaryFactor: apronProjection.salaryFactor,
-          usedReferenceSalary: apronProjection.lines.usedReferenceSalary,
+          usedReferenceSalary: apronNettoDelta.lines.usedReferenceSalary,
           topf: round1(apronProjection.topf),
           zahlerCount: apronProjection.zahlerCount,
           empfaengerCount: apronProjection.empfaengerCount,

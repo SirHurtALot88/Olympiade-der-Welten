@@ -653,6 +653,18 @@ function BudgetsAnsicht({
                 w={<Delta wert={s.umschichten.aktuell} nk={1} suffix="C" schwelle={0.05} />}
               />
             ) : null}
+            {h.gehaltSonder > 0.004 ? (
+              <Zeile l="+ Sonderbudget aus dem Gespräch" w={<Delta wert={h.gehaltSonder} nk={1} suffix="C" schwelle={0.05} />} />
+            ) : null}
+            {s.hebel && Math.abs(s.hebel.gehaltAufschlag) > 0.004 ? (
+              <Zeile
+                l={s.hebel.gehaltAufschlag > 0 ? "+ Gehaltsrahmen (Zusage)" : "− Gehaltsrahmen (Zusage)"}
+                w={<Delta wert={s.hebel.gehaltAufschlag} nk={1} suffix="C" schwelle={0.05} />}
+              />
+            ) : null}
+            {s.kaderpflicht.zuschlagGehalt > 0.004 ? (
+              <Zeile l="+ Kaderpflicht (Platzpreis)" w={<Delta wert={s.kaderpflicht.zuschlagGehalt} nk={1} suffix="C" schwelle={0.05} />} />
+            ) : null}
             <Zeile l={<>= Gehaltsbudget<small>{zahl(s.gehalt.gesamt / nGes)} C je Spieltag</small></>} w={C(s.gehalt.gesamt)} sum />
           </div>
           {gUeber ? (
