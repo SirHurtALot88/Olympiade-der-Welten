@@ -175,7 +175,7 @@ export default function SaisonendeFeier(props: SaisonendeFeierProps) {
   }, [galerie, feier?.seasonId, viewerTeamId]);
 
   const kopfReiter = (
-    <nav className="sfe-reiter" aria-label="Ansicht">
+    <nav className="sfe-reiter" aria-label="Ansicht" data-testid="feier-reiter">
       <button type="button" className={!galerie && ansicht === "feier" ? "sfe-an" : undefined} onClick={() => (galerie ? props.onOpenFeier() : setAnsicht("feier"))} data-testid="feier-reiter-feier">
         Feier
       </button>
@@ -551,11 +551,11 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
           {ligaTafel(1, s1, k1)}
           {ligaTafel(2, s2, k2)}
           <div className="sfe-sp2 sfe-a">
-            <div className="sfe-pan">
+            <div className="sfe-pan" data-testid="rueckblick-auszeichnungen">
               <div className="sfe-pk"><h2>Auszeichnungen der Saison</h2><span className="sfe-sp" /><small className="sfe-u">Katalog folgt</small></div>
               {feier.auszeichnungen.map(awardZeile)}
             </div>
-            <div className="sfe-pan">
+            <div className="sfe-pan" data-testid="rueckblick-auf-ab">
               <div className="sfe-pk"><h2>Auf- und Absteiger</h2><span className="sfe-sp" /><small className="sfe-u">Liga-Format 2 × {ligaGroesseFuer(gameState)}</small></div>
               <div className="sfe-aa">
                 {([["auf", "▲ Steigen auf in Liga 1", "sfe-plus", feier.aufsteiger], ["ab", "▼ Steigen ab in Liga 2", "sfe-minus", feier.absteiger]] as const).map(([k, titel, farbe, ids]) => (
@@ -574,7 +574,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
             </div>
           </div>
           <div className="sfe-sp2 sfe-b">
-            <div className="sfe-pan" style={{ height: "calc(21.5 * var(--spu))" }}>
+            <div className="sfe-pan" style={{ height: "calc(21.5 * var(--spu))" }} data-testid="rueckblick-medaillen">
               <div className="sfe-pk">
                 <h2>Medaillenspiegel</h2>
                 <span className="sfe-sp" />
@@ -681,7 +681,7 @@ function Album({ feier, fotos, logoFuer, viewerTeamId, fotoWunsch, onOpenFeier }
           <div className="sfe-seite sfe-gal">
             <div className="sfe-pan">
               <div className="sfe-pk"><h2>Album</h2><span className="sfe-sp" /><small className="sfe-u">Je Saison: Siegerehrung Liga 1 · Siegerehrung Liga 2 · Mannschaftsfotos</small></div>
-              <div className="sfe-wand">
+              <div className="sfe-wand" data-testid="album-wand">
                 {saisons.map((s) => (
                   <div className="sfe-sa" key={s.id} style={{ gridTemplateColumns: `calc(6.2 * var(--spu)) repeat(${spalten}, minmax(0, 1fr))` }}>
                     <div className="sfe-jahr"><small>Saison</small><b>{s.nr ?? "?"}</b></div>
