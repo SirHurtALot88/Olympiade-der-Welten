@@ -9,7 +9,7 @@ import { Fragment } from "react";
 
 import { erwartungTag, SP_KNAPP } from "@/lib/foundation/spielplan-prognose";
 
-import { DiszMarke, Ico, Wappen, type SpKontext } from "./spielplan-teile";
+import { DiszMarke, Ico, nurGruppenName, podArt, Wappen, type SpKontext } from "./spielplan-teile";
 
 export type SpPrognoseEnde = { ende: Map<string, number>; platz: Map<string, number> };
 
@@ -39,8 +39,8 @@ export default function SpielplanWeg({ ctx, prognose }: { ctx: SpKontext; progno
           const gegner = w.gegnerId ? modell.teamVon.get(w.gegnerId) : undefined;
           const erw = tag.gewertet ? null : erwartungTag(modell, blickId, w.nr);
           const hinspiel = w.istRueckspiel && w.hinspielNr ? wege[w.hinspielNr - 1] : null;
-          const klassen = ["spl-wr", tag.gewertet ? "gew" : "", w.nr === ctx.st ? "an" : "", tag.aktuell && !tag.gewertet ? "jetzt" : ""].filter(Boolean).join(" ");
-          const nameTeile = (gegner?.name ?? "Vierergruppen").split(" ");
+          const klassen = ["spl-wr", tag.gewertet ? "gew" : "", w.nr === ctx.st ? "an" : "", tag.aktuell && !tag.gewertet ? "jetzt" : "", tag.slots.some((s) => podArt(s) === "alle") ? "alle" : tag.slots.some((s) => s.pod) ? "gruppe" : ""].filter(Boolean).join(" ");
+          const nameTeile = (gegner?.name ?? nurGruppenName(tag.slots)).split(" ");
           const letztes = nameTeile.pop() ?? "";
           return (
             <Fragment key={w.nr}>
@@ -72,7 +72,7 @@ export default function SpielplanWeg({ ctx, prognose }: { ctx: SpKontext; progno
                 <span className="dd">
                   {tag.slots.map((s) => {
                     const seite = w.seiten[s.slot];
-                    return <DiszMarke key={s.slot} slot={s} erg={tag.gewertet && seite.gewertet ? (seite.punkte ?? 0) : null} zusatz={tag.gewertet ? undefined : s.spieler != null ? String(s.spieler) : undefined} extra={s.pod ? "4ER" : undefined} />;
+                    return <DiszMarke key={s.slot} kompakt slot={s} erg={tag.gewertet && seite.gewertet ? (seite.punkte ?? 0) : null} zusatz={tag.gewertet ? undefined : s.spieler != null ? String(s.spieler) : undefined} />;
                   })}
                 </span>
                 <span className="re bc-t">
