@@ -264,6 +264,8 @@ model StockMovement {
   at        DateTime @default(now())
   before    Int
   after     Int
+  /// EK je Stueck, der bei einem Zugang galt (neuer EK, Chris 20.12.2026): vollstaendige Historie der Einkaufspreisentwicklung. Null bei Abgaengen.
+  ek        Float?
 
   @@index([articleId, at])
 }

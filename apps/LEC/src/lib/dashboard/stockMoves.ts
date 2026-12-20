@@ -7,6 +7,8 @@ export interface StockLogEntry {
   at: string;
   before: number;
   after: number;
+  /** EK je Stück, der beim Zugang galt (neuer EK); null/fehlt bei Abgängen und älteren Einträgen. */
+  ek?: number | null;
 }
 export interface SaleLike {
   soldAt: string;
@@ -20,6 +22,7 @@ export interface StockMove {
   delta: number;
   before: number;
   after: number;
+  ek?: number | null;
 }
 
 const DAY = 86_400_000;
@@ -50,7 +53,7 @@ export function classifyStockLog(log: StockLogEntry[], sales: SaleLike[], curren
       continue;
     }
     if (delta > 0) {
-      out.push({ at: e.at, kind: "zugang", delta, before: e.before, after: e.after });
+      out.push({ at: e.at, kind: "zugang", delta, before: e.before, after: e.after, ek: e.ek ?? null });
       continue;
     }
     let rest = -delta;

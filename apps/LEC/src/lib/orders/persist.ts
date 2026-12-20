@@ -124,6 +124,6 @@ export async function applyStockChange(prisma: PrismaClient, articleId: string, 
     const lastApiRun = await prisma.importBatch.findFirst({ where: { kind: "billbee_artikel", fileName: "Billbee-API" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
     await recordPurchases(prisma, [{ articleId, before, after, ek: purchase.ek, since: laterOf(lastApiRun?.createdAt, lastMove?.at) }], null, purchase.now);
   }
-  if (hadApiRun) await prisma.stockMovement.create({ data: { articleId, before, after } });
+  if (hadApiRun) await prisma.stockMovement.create({ data: { articleId, before, after, ek: after > before && purchase?.ek != null && purchase.ek > 0 ? purchase.ek : null } });
   await prisma.article.update({ where: { id: articleId }, data: { stock: after, ...(after > before ? { reorderedAt: null, reorderedQty: null, reorderedEk: null } : {}) } });
 }

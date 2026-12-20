@@ -146,7 +146,7 @@ export async function persistBillbeeArtikel(
       const nachbestelltEk = prev.reorderedEk && prev.reorderedEk > 0 && ekUnveraendert ? prev.reorderedEk : null;
       const increase = row.stock > prev.stock && ((row.currentEk !== null && row.currentEk > 0) || nachbestelltEk !== null);
       const lastMove = increase ? await prisma.stockMovement.findFirst({ where: { articleId: prev.id }, orderBy: { at: "desc" }, select: { at: true } }) : null;
-      await prisma.stockMovement.create({ data: { articleId: prev.id, before: prev.stock, after: row.stock } });
+      await prisma.stockMovement.create({ data: { articleId: prev.id, before: prev.stock, after: row.stock, ek: row.stock > prev.stock ? nachbestelltEk ?? row.currentEk ?? null : null } });
       if (increase) {
         stockIncreases.push({ articleId: prev.id, before: prev.stock, after: row.stock, ek: nachbestelltEk ?? (row.currentEk as number), since: laterOf(lastApiRun?.createdAt, lastMove?.at) });
       }
