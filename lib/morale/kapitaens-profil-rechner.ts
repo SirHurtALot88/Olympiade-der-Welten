@@ -21,6 +21,7 @@
  * player-demands-service `selectTeamCaptain`, ai-player-demand-fulfillment-service).
  */
 import type { Player, PlayerAttributeSheetStats, TeamCaptainRecord } from "@/lib/data/olyDataTypes";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 export type KapitaensWirkungKey = "rueckhalt" | "aufrichten" | "kabine" | "vorstand" | "strahl" | "plan" | "nerven" | "haerte";
 export type KapitaensRolle = TeamCaptainRecord["style"];
@@ -304,7 +305,7 @@ export function berechneKapitaensProfil(
     if (rb) teile.push({ quelle: "rolle", text: KAPITAENS_ROLLEN_NAME[rolle], wert: rb });
     for (const t of traitListe) {
       const v = def.traits[t];
-      if (v) teile.push({ quelle: "trait", text: originalName.get(t) ?? t, wert: v });
+      if (v) teile.push({ quelle: "trait", text: traitAnzeige(originalName.get(t) ?? t), wert: v });
     }
     if (teamPasst && (def.key === "rueckhalt" || def.key === "strahl")) teile.push({ quelle: "teamfarbe", text: "Teamfarbe", wert: KAPITAENS_TEAMFARBE_BONUS });
     const roh = teile.reduce((s, t) => s + t.wert, 0);

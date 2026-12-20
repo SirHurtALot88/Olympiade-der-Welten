@@ -132,6 +132,22 @@ export function ligaStufenSchwellenFuerMarkt(
   return baueStufenSchwellen(ligaPoolsAusSpielern(spieler, disziplinIds, []));
 }
 
+/**
+ * Sieben-Stufen-Grenzen je Spalte (POW/SPE/MEN/SOC und Disziplinen) aus einem Spielerpool, fuer `stufeFuer({ grenzen })`
+ * (Farbkonzept Abschnitt 8: Markt und Scouting auf der einen Stelle). Spalten ohne Spreizung oder mit weniger als 5 Werten fehlen: dann keine Farbe.
+ */
+export function ligaStufenGrenzen7FuerMarkt(
+  spieler: ReadonlyArray<Pick<Player, "coreStats" | "disciplineRatings" | "attributeSheetStats">>,
+  disziplinIds: readonly string[],
+): Readonly<Record<string, readonly number[]>> {
+  const aus: Record<string, readonly number[]> = {};
+  for (const [spalte, pool] of Object.entries(ligaPoolsAusSpielern(spieler, disziplinIds, []))) {
+    const g = stufe7GrenzenAusFeld(pool);
+    if (g) aus[spalte] = g;
+  }
+  return aus;
+}
+
 /** Klasse fuer einen Nebel-Wert der Markt-Sicht (`SichtWert`): Untergrenze `von`, exakt ist `von === bis`. */
 export function stufenKlasseFuerSichtWert(
   wert: { von: number | null } | null | undefined,

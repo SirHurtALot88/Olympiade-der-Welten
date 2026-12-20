@@ -383,21 +383,5 @@ export function glyphenTon(glyphe: Glyphe): "gut" | "neutral" | "schlecht" {
  * Taucht künftig doch eine Kollision auf, kommt sie als weiterer Eintrag in diese Tabelle, nicht
  * als Sonderfall im Aufrufer.
  */
-const ATTRIBUT_KUERZEL: Record<string, string> = {
-  power: "POW",
-  health: "HEA",
-  determination: "DET",
-  stamina: "STA",
-  speed: "SPE",
-  dexterity: "DEX",
-  awareness: "AWA",
-  intelligence: "INT",
-  will: "WIL",
-  charisma: "CHA",
-  spirit: "SPI",
-  torment: "TRM",
-};
-
-export function attributKuerzel(key: string): string {
-  return ATTRIBUT_KUERZEL[key] ?? key.slice(0, 3).toUpperCase();
-}
+// Die Tabelle liegt seit 20.12. zentral in `lib/ui/attribut-kuerzel.ts` (eine Kurzform für die ganze App).
+export { attributKuerzel } from "@/lib/ui/attribut-kuerzel";

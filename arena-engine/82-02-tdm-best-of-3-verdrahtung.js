@@ -1724,12 +1724,17 @@
   // dieses Taktes -- man sieht, wen er sich ausgesucht hat (Fokusfeuer: mehrere Linien auf denselben Gegner). Reine Zeichnung.
   function zeichneTdmZiele(){
     ctx.save(); ctx.setLineDash([5,7]); ctx.lineWidth=1.6;
+    // T4 (20.12., Sichtung Runde 3): zwoelf Striche kreuzten die halbe Buehne. Im Respawn-Gefecht stark nur fuer Akteur und Ziel der gezeigten Aktion (und die Figur der freien Kamera);
+    // alle anderen nur schwach und nur, wenn der Gegner wirklich in Reichweite steht (kein langer Strich quer ueber die Buehne).
+    const aktion=(tdmReplay&&tdmReplay.respawn&&typeof tdmRegieAktionFiguren==="function")?tdmRegieAktionFiguren():null;
     for(const u of U){
       if(u.down||!u.tgt||u.tgt.down)continue;
-      ctx.globalAlpha=0.32; ctx.strokeStyle=kampfSeitenFarbe(u.side);
+      let leise=false;
+      if(aktion){ const iu=U.indexOf(u), it=U.indexOf(u.tgt); if(!(aktion.has(iu)||aktion.has(it))){ if(Math.hypot(u.x-u.tgt.x,u.y-u.tgt.y)>(u.reach||78)+30)continue; leise=true; } }
+      ctx.globalAlpha=leise?0.16:(aktion?0.55:0.32); ctx.strokeStyle=kampfSeitenFarbe(u.side);
       // P8a: Fernkaempfer, Magier und Heiler zeigen ihre Schusslinie durchgezogen und heller (der Schuss selbst: zeichneTdmKoerper()).
       const fernZiel=tdmReplay&&tdmReplay.respawn&&tdmKoerperFern(tdmKoerperRolle(U.indexOf(u)));
-      if(fernZiel){ ctx.setLineDash([]); ctx.globalAlpha=0.5; ctx.lineWidth=2.2; } else { ctx.setLineDash([5,7]); ctx.lineWidth=1.6; }
+      if(fernZiel){ ctx.setLineDash([]); ctx.globalAlpha=leise?0.16:0.5; ctx.lineWidth=2.2; } else { ctx.setLineDash([5,7]); ctx.lineWidth=1.6; }
       const z0=kernAktuell?kernKoerper(kernAktuell,u.x,u.y):[u.x,u.y-4], z1=kernAktuell?kernKoerper(kernAktuell,u.tgt.x,u.tgt.y):[u.tgt.x,u.tgt.y-4]; // Raute (61-00) oder alte Draufsicht
       ctx.beginPath(); ctx.moveTo(z0[0],z0[1]); ctx.lineTo(z1[0],z1[1]); ctx.stroke();
     }

@@ -881,7 +881,7 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
       // solange die Vorsaison-Belastung real hoch war (kühl gelaufene Teams stagnieren korrekt bei ihrem Level).
       if (currentLevel >= 1 && (context.prevSeasonAvgMatchdayFatigue >= 50 || context.fatigueAvg >= 55)) {
         score += 16;
-        positive.push("Recovery Center weiter ausbauen (Fatigue-Last bleibt hoch)");
+        positive.push("Reha-Zentrum weiter ausbauen (Fatigue-Last bleibt hoch)");
       }
       positive.push("Fatigue/Injury-Druck ist hoch");
       if (context.rosterCount >= context.identity.playerOpt + 2) negative.push("große Rotation mildert den Druck");

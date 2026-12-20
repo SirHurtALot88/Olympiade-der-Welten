@@ -297,7 +297,7 @@ export default function TeamKapitaen({
             <li>einmal je Saison, kostet kein Geld ({kachel.wechsel.moeglich ? "noch möglich" : "verbraucht"})</li>
             <li>Unruhe: ganzer Kader −3 Moral für zwei Spieltage</li>
             <li>der Neue wirkt am ersten Spieltag nur halb</li>
-            <li>der Abgesetzte verliert Moral (−5, mit Ego-Trait −12 bis −15)</li>
+            <li>der Abgesetzte verliert Moral (−5, Diven, Selbstverliebte und Ehrgeizige −12 bis −15)</li>
           </ul>
         </div>
       </section>

@@ -10,7 +10,7 @@ import type { PlayerSeasonTrainingForecast } from "@/lib/foundation/player-match
 /**
  * Was das Saison-Training in den DISZIPLINEN bewirkt.
  *
- * Der Saison-Forecast der Trainingshistorie steht in Attributen (STR +1,7, DET +2,2 …). Was ein
+ * Der Saison-Forecast der Trainingshistorie steht in Attributen (POW +1,7, DET +2,2 …). Was ein
  * Manager davon wissen will, steht aber eine Ebene weiter: in welchen Disziplinen wird der Spieler
  * dadurch besser? Die Übersetzung ist nicht offensichtlich — ein Diszi-Wert ist KEIN gewichteter
  * Attributschnitt, sondern der ligaweite RANG des gewichteten Attributsummen, durch die

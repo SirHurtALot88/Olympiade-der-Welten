@@ -14,7 +14,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
-import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
+import { BcHero, BcIcon, BcReiter, BcSeg } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import {
@@ -111,12 +111,14 @@ function TeamZelle({ team, kurz }: { team: RanksTeam | undefined; kurz?: boolean
   if (!team) return <span className="rk-team">–</span>;
   return (
     <span className="rk-team">
-      {team.logoSrc ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={team.logoSrc} alt="" loading="lazy" />
-      ) : (
+      {/* Das Kuerzel steht immer darunter: solange das Bild laedt (oder fehlt), bleibt die Zelle nicht leer. */}
+      <span className="wp">
         <span className="ph">{team.initials}</span>
-      )}
+        {team.logoThumb ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={team.logoThumb} alt="" loading="eager" decoding="async" />
+        ) : null}
+      </span>
       <b>{kurz ? team.kuerzel : team.name}</b>
     </span>
   );
@@ -266,6 +268,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
         <>
           <BcReiter aktiv={sicht === "teams"} onClick={() => setSicht("teams")} eyebrow="Stärke und Ertrag" titel="Teams" symbol={<BcIcon name="team" />} wert={modell.teams.length} wertNote="Teams" />
           <BcReiter aktiv={sicht === "spieler"} onClick={() => setSicht("spieler")} eyebrow="Eignung je Disziplin" titel="Spieler" symbol={<BcIcon name="team" />} wert={modell.spieler.length} wertNote="im Kader" />
+          <LigaSeg liga={liga} setLiga={setLiga} eigeneLiga={eigeneLiga} alle={modell.teams.length} onWechsel={() => setSelTeam(null)} />
         </>
       }
       rechts={
@@ -311,16 +314,10 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
               Punkte
             </button>
           </div>
-          <div className="rk-seg" role="group" aria-label="Anzeige">
-            <button type="button" aria-pressed={zeige === "rang"} onClick={() => setZeige("rang")}>
-              Rang
-            </button>
-            <button type="button" aria-pressed={zeige === "wert"} onClick={() => setZeige("wert")}>
-              Wert
-            </button>
-          </div>
+          <button type="button" className="rk-chip" aria-pressed={zeige === "wert"} data-tip="Statt des Rangs die Werte zeigen (Stärke bzw. Punkte)" onClick={() => setZeige(zeige === "wert" ? "rang" : "wert")}>
+            Werte zeigen
+          </button>
           <span className="rk-sp" />
-          <LigaSeg liga={liga} setLiga={setLiga} eigeneLiga={eigeneLiga} alle={modell.teams.length} onWechsel={() => setSelTeam(null)} />
         </div>
         <div className="rk-tl rk-mx">
           <div className="rk-thw">
@@ -603,7 +600,6 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
               Mein Kader
             </button>
           </div>
-          <LigaSeg liga={liga} setLiga={setLiga} eigeneLiga={eigeneLiga} alle={modell.teams.length} />
         </div>
         <div className="rk-dzw" role="group" aria-label="Disziplin">
           <button type="button" className="ges" aria-pressed={dId == null} style={{ "--kc": "var(--bc-gold)" } as React.CSSProperties} onClick={() => { setDId(null); setSoS({ k: "eig", d: -1 }); }}>
@@ -834,23 +830,24 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
   );
 }
 
+/** Der eine Umschalter im Kopf der Seite (Chris, 17./18.12.): gilt für Teams und Spieler. */
 function LigaSeg({ liga, setLiga, eigeneLiga, alle, onWechsel }: { liga: RanksLiga; setLiga: (l: RanksLiga) => void; eigeneLiga: 1 | 2 | null; alle: number; onWechsel?: () => void }) {
   if (eigeneLiga == null) return null;
-  const wechsel = (l: RanksLiga) => {
-    setLiga(l);
-    onWechsel?.();
-  };
   return (
-    <div className="rk-seg" role="group" aria-label="Liga">
-      <button type="button" aria-pressed={liga === "eigene"} onClick={() => wechsel("eigene")}>
-        Liga {eigeneLiga}
-      </button>
-      <button type="button" aria-pressed={liga === "andere"} onClick={() => wechsel("andere")}>
-        Liga {3 - eigeneLiga}
-      </button>
-      <button type="button" aria-pressed={liga === "alle"} onClick={() => wechsel("alle")}>
-        Alle {alle}
-      </button>
+    <div className="rk-liga-wahl" data-testid="ranks-liga-wahl">
+      <BcSeg
+        ariaLabel="Liga"
+        wert={liga}
+        onWahl={(l: RanksLiga) => {
+          setLiga(l);
+          onWechsel?.();
+        }}
+        optionen={[
+          { id: "eigene" as RanksLiga, label: `Liga ${eigeneLiga}` },
+          { id: "andere" as RanksLiga, label: `Liga ${3 - eigeneLiga}` },
+          { id: "alle" as RanksLiga, label: `Alle ${alle}` },
+        ]}
+      />
     </div>
   );
 }

@@ -87,11 +87,8 @@
 .ssm-leg--warn { background: var(--bc-acht); }
 .ssm-leg--risk { background: var(--bc-warn); }
 
-/* Kontext-Reiter und Showdown */
-.ssm-ktabs { display: flex; border-bottom: 1px solid var(--bc-linie); }
-.ssm-ktabs button { flex: 1; height: 40px; font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bc-stumm); border-bottom: 3px solid transparent; }
-.ssm-ktabs button.is-an { color: var(--bc-gold); border-bottom-color: var(--bc-gold); }
-.ssm-showdown { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+/* Showdown steht unter der Teamkarte (keine zweite Reiterzeile) */
+.ssm-showdown { border-top: 1px solid var(--bc-linie); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .ssm-showdown h3 { margin: 0; }
 .ssm-sd { border-radius: 8px; border: 1px solid var(--bc-linie); background: var(--bc-flaeche-2); overflow: hidden; }
 .ssm-sd.is-eigene { border-color: color-mix(in srgb, var(--bc-heim) 70%, transparent); }
