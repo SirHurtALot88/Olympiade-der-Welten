@@ -49,6 +49,7 @@ import { zeitfahrenEtappenProfilUmschlag } from "@/lib/resolve/zeitfahren-etappe
 import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { takeshiKursFuer, type TakeshiKurs } from "@/lib/resolve/takeshi-kurs";
+import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
 import { dauerRegelFuer, hatDauerRegel, type DauerRegel } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { climbingRouteFuer, type ClimbingRoute } from "@/lib/resolve/climbing-route";
 import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } from "@/lib/resolve/buehne-inhalt";
@@ -231,6 +232,8 @@ export type ArenaFormatByDisciplineId = {
   zeitfahrenRundfahrt?: RundfahrtEtappe[];
   /** STRECKEN-ABSCHNITTE (14.12., lib/resolve/strecken-abschnitte.ts): groessere Karte und breiter Start der Rundfahrt; fehlt ausser in einer Rundfahrt mit Stempel (Umschlag sonst byte-gleich). */
   streckenAbschnitte?: "abschnitte";
+  /** STAFFEL-STRECKE (20.12., lib/resolve/staffel-strecke.ts): Rundkurs mit Steigung, Belag, Engstellen und Gelaende der Grossen Staffel; fehlt unter "alt" (Umschlag byte-gleich). */
+  staffelStrecke?: "gelaende";
   /** ZEITFAHREN-ETAPPEN-PROFIL (19.12., lib/resolve/zeitfahren-etappen-profil.ts): eigenes Rezept je Etappe der Rundfahrt; fehlt ausser in einer Rundfahrt mit Stempel (Umschlag sonst byte-gleich). */
   zeitfahrenEtappenProfil?: "neu";
   /** CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): die lange Route in drei Gebieten oder die eine Canyon-Wand ("kurz" | "lang"). */
@@ -271,6 +274,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof zeitfahrenStreckeFuer>[0] &
     Parameters<typeof zeitfahrenRundfahrtUmschlag>[0] &
     Parameters<typeof streckenAbschnitteUmschlag>[0] &
+    Parameters<typeof staffelStreckeUmschlag>[0] &
     Parameters<typeof bahnKontaktAktivFuer>[0] &
     Parameters<typeof schiriAktivFuer>[0] &
     Parameters<typeof takeshiKursFuer>[0] &
@@ -372,6 +376,11 @@ function arenaFormatOhneModus(
   if (disziplin === "gewichtheben") return { einMass: wertungEinMassFuer(gameState, matchdayId), ...gewichthebenFormatUmschlag(gameState, matchdayId), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
   if (disziplin && WERTUNG_EIN_MASS_DISZIPLINEN.has(disziplin)) return { einMass: wertungEinMassFuer(gameState, matchdayId) };
   if (disziplin === "takeshis-castle") return { takeshiKurs: takeshiKursFuer(gameState, matchdayId) };
+  // STAFFEL-STRECKE (20.12.): nur unter dem Stempel ein Eintrag, sonst bleibt der Umschlag wie vorher.
+  if (disziplin === "staffel") {
+    const st = staffelStreckeUmschlag(gameState, matchdayId);
+    return st.staffelStrecke ? st : undefined;
+  }
   // FORMAT-VARIANTEN (29.11.): Spurt nur in einer Saison mit Ziehung (sonst bleibt der Umschlag wie vorher: kein Eintrag).
   if (disziplin === "spurt") {
     const spurt = spurtFormatUmschlag(gameState, matchdayId);
@@ -399,6 +408,7 @@ function arenaFormatOhneModus(
       ...streckenAbschnitteUmschlag(gameState, matchdayId),
       ...zeitfahrenEtappenProfilUmschlag(gameState, matchdayId),
       takeshiKurs: takeshiKursFuer(gameState, matchdayId),
+      ...staffelStreckeUmschlag(gameState, matchdayId),
       ...buehneInhaltUmschlagAlle(gameState, matchdayId),
       ...spielzeitUmschlagAlle(gameState, matchdayId),
       ...spurtFormatUmschlag(gameState, matchdayId),
