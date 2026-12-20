@@ -796,7 +796,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const schritt=Math.max(1,opt.schritt||3), zeichnen=opt.zeichnen!==false;
     ZF_KO_EXPLIZIT=opt.kontakt===undefined?"neu":opt.kontakt; zfAnsichtQa=null;
     if(opt.welt!==undefined)zfIsoWeltQa=opt.welt||null;
-    stumm=true; zfSupK=null; zfSupKNimmt=false; zfSupKLog=[];
+    stumm=true; zfSupK=null; zfSupKNimmt=false; zfSupKLog=[]; zfPaarLog=[];
     const aus={saat:saat||1337, kontakt:ZF_KO_EXPLIZIT, iso:false, welt:null, gemalt:false, weltM:0, ds:zfKoDS(), blickStufen:BLICK_STUFEN, bildB:W, bildH:H, zeichenFehler:0, schritte:0, ereignisse:[], bilder:[]};
     const finde=(n)=>LAEUFER.find(o=>o.n===n);
     try{
@@ -838,7 +838,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const kh=zfKontaktHalt();
         aus.bilder.push({t:+rennT.toFixed(3),fig:+fig.toFixed(1),kamera:[+kam.x.toFixed(2),+kam.y.toFixed(2)],einstellung:kam.einstellung,stufe:kam.stufe,halt:kh?[kh.a.id,kh.b.id]:null,laeufer:jede});
       }
-      aus.schritte=k; zfSupportKarteEnde(); aus.karten=zfSupKLog.slice();
+      aus.schritte=k; zfSupportKarteEnde(); aus.karten=zfSupKLog.slice(); aus.marken=zfPaarLog.slice();
     } finally {
       stumm=false; zfSupK=null; zfSupKNimmt=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0);
     }
@@ -1082,6 +1082,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTimeTrial(){ return {
     // ZEITFAHREN-RUNDFAHRT (61-12): Messhebel zeitfahrenRundfahrt([{art,typ,gebiet}x3]|null) VOR dem Bau (gibt den vorigen Wert zurueck); Stand der laufenden Rundfahrt.
+    // PAAR-MARKE (20.12., 61-12): Rueckweg-Hebel false = keine Marke (Karten und Kamera bleiben); null/true = an. Lesesonde: Log der gezeigten Paar-Karten mit Abstaenden. Schreibt sonst nichts.
+    zfPaarMarke:(v)=>{ if(v!==undefined)zfPaarMarkeQa=(v===false)?false:null; return {qa:zfPaarMarkeQa,steht:zfPaarKarten().map(k=>({art:k.art,akteur:k.a.n,ziel:k.b.n,wort:k.wort,bis:+k.bis.toFixed(2)})),log:zfPaarLog.slice()}; },
     zeitfahrenRundfahrt:(satz)=>{ const vorher=ZF_RF_QA; ZF_RF_QA=Array.isArray(satz)?satz:null; return vorher; },
     zeitfahrenRundfahrtStand:()=>zfRfStand(),
     zeitfahrenKontaktNaehe:(v)=>{ const vorher=ZF_KN_QA; ZF_KN_QA=(v===true||v===false)?v:null; return vorher; },   // Kontakt-Naehe (61-12/64-06): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)

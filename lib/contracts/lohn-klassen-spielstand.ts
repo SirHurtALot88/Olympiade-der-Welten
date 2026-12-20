@@ -2,6 +2,8 @@
  * LOHNKLASSEN, Anbindung an den Spielstand (Schritt 4 des Gehaltskonzepts, 20.12., Doku `docs/regeln/lohn-klassen.md`). Rechenkern: `gehaltskurve.ts`
  * (`lohnKlassenNachziehen`, `lohnNiveauVon`). Nur mit aktivem Stempel `lohnKlassen` (nur neue Spiele), sonst dieselbe Referenz.
  *
+ * DIE HOEHE (weicher Regler): die Kadergroessen aller 200 Klubs (Anteil unter 12 gegen Anteil ab 15) ziehen die allgemeine Lohnhoehe (`lohnNiveau.hoehe`) um 3 % je Saison nach, ohne Kappen (`lohnHoeheNachziehen`).
+ *
  * AM SAISONENDE (einmal je Saison, nach der Entwicklung und den neuen Marktwerten, VOR dem Jahresabschluss der Auslandswelt, damit deren neue Vertraege schon das neue Niveau tragen)
  * misst `aktualisiereLohnKlassen` den Druck jedes Arbeitgebers und zieht die vier Niveaus nach. Gleich fuer ALLE Klubs: die 40 im Spielstand (Kader gegen das Gehaltsbudget aus den Einnahmen) und die
  * 160 der Auslandswelt (Kader gegen das Gehaltsbudget aus ihren Einnahmen, neutraler Ehrgeiz). Jeder Spieler traegt den Druck seines Arbeitgebers in die Klasse seines Marktwerts.
@@ -16,6 +18,9 @@ import {
   gehaltskurvePerzentil,
   gehaltskurveTabelleFuer,
   lohnKlasseVonPerzentil,
+  lohnHoeheNachziehen,
+  lohnHoeheSignal,
+  lohnHoeheVon,
   lohnKlassenNachziehen,
   lohnNiveauVon,
   LOHN_KLASSEN,
@@ -25,7 +30,7 @@ import { lohnKlassenAktivFuer } from "@/lib/resolve/lohn-klassen";
 import { einnahmenVon } from "@/lib/schatten/schatten-kern";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
 
-type Druck = { druck: [number, number, number, number]; zahl: [number, number, number, number] };
+type Druck = { druck: [number, number, number, number]; zahl: [number, number, number, number]; /** Kadergroesse je Arbeitgeber (alle Klubs der Welt), Grundlage der Hoehe. */ kader: number[] };
 
 /** Der Druck eines Arbeitgebers: +1 Kader unter Ziel oder Gehaltssumme ueber dem Budget, −1 Kader voll und Budget nicht ausgeschoepft, sonst 0. */
 export function arbeitgeberDruck(kader: number, gehaltssumme: number, budget: number): -1 | 0 | 1 {
@@ -50,6 +55,7 @@ function gehaltsBudgetVon(gameState: GameState, teamId: string): number {
 export function messeLohnDruck(gameState: GameState): Druck {
   const druck: Druck["druck"] = [0, 0, 0, 0];
   const zahl: Druck["zahl"] = [0, 0, 0, 0];
+  const kader: number[] = [];
   const marktwerte = gehaltskurveTabelleFuer(gameState.players ?? []).marktwerte;
   const mwVon = new Map((gameState.players ?? []).map((p) => [p.id, p.marketValue] as const));
   const klasse = (id: string): number | null => {
@@ -93,9 +99,12 @@ export function messeLohnDruck(gameState: GameState): Druck {
   for (const gruppe of [eigene, fremde]) {
     const lasten = gruppe.filter((k) => k.budget > 0 && k.gehalt > 0).map((k) => k.gehalt / k.budget).sort((a, b) => a - b);
     const median = lasten.length ? lasten[Math.floor(lasten.length / 2)]! : 1;
-    for (const k of gruppe) buche(k.ids, arbeitgeberDruck(k.ids.length, k.gehalt, Math.max(1e-6, k.budget * median)));
+    for (const k of gruppe) {
+      buche(k.ids, arbeitgeberDruck(k.ids.length, k.gehalt, Math.max(1e-6, k.budget * median)));
+      kader.push(k.ids.length);
+    }
   }
-  return { druck, zahl };
+  return { druck, zahl, kader };
 }
 
 /**
@@ -105,15 +114,24 @@ export function aktualisiereLohnKlassen(gameState: GameState): GameState {
   if (!lohnKlassenAktivFuer(gameState) || !gameState.season?.id) return gameState;
   if (gameState.seasonState.lohnNiveau?.saison === gameState.season.id) return gameState;
   try {
-    const { druck, zahl } = messeLohnDruck(gameState);
+    const { druck, zahl, kader } = messeLohnDruck(gameState);
     const niveau: LohnNiveau = lohnKlassenNachziehen(lohnNiveauVon(gameState), druck, zahl);
     const rund = (x: number) => Math.round(x * 1e6) / 1e6;
     const mittel = zahl.map((n, k) => (n ? druck[k]! / n : 0));
+    // Die allgemeine Hoehe folgt den Kadergroessen aller Klubs (nicht dem Druck-Mittel: die Last wird am Median gemessen und ist darum strukturell im Plus, Modell 20.12.).
+    const signal = lohnHoeheSignal(kader);
+    const hoehe = lohnHoeheNachziehen(lohnHoeheVon(gameState), signal);
     return {
       ...gameState,
       seasonState: {
         ...gameState.seasonState,
-        lohnNiveau: { saison: gameState.season.id, niveau: niveau.map(rund) as LohnNiveau, druck: mittel.map((x) => Math.round(x * 1000) / 1000) as [number, number, number, number] },
+        lohnNiveau: {
+          saison: gameState.season.id,
+          niveau: niveau.map(rund) as LohnNiveau,
+          druck: mittel.map((x) => Math.round(x * 1000) / 1000) as [number, number, number, number],
+          hoehe: rund(hoehe),
+          hoeheSignal: Math.round(signal * 1000) / 1000,
+        },
       },
     };
   } catch (error) {

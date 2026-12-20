@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   buildNewGameStateFromBaseline,
@@ -9,6 +9,10 @@ import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/spon
 import { buildInitialLeagueAssignment, isLeagueSplitActive, type LeagueTier } from "@/lib/season/league-split";
 import { isFatigueActiveRecoveryEnabled } from "@/lib/fatigue/fatigue-injury-service";
 import { formatGameFlowBlocker } from "@/lib/foundation/game-flow-blocker-labels";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("new-game-setup-service", () => {
   it("creates a Solo 1 preview with one Chris team and AI rest", () => {
@@ -128,7 +132,27 @@ describe("new-game-setup-service", () => {
     expect(preview.seasonSetup.matchdayCount).toBe(10);
   }, 120_000);
 
+  it("Battle-Spiel mit Ligageld: Startbudget je Liga skaliert (Liga 1 etwa 320, Liga 2 etwa 170), Ranks wie vorher, Faktoren im Stempel", () => {
+    vi.stubEnv("OLY_LIGAGELD", "neu");
+    const { gameState } = buildNewGameStateFromBaseline({ presetId: "solo_1", gameMode: "battle", now: "2026-06-13T10:00:00.000Z" });
+    const faktoren = gameState.seasonState.startbudgetStaffel?.ligageldStart;
+    expect(faktoren).toBeTruthy();
+    expect(faktoren!.liga1).toBeGreaterThan(1);
+    expect(faktoren!.liga2).toBeLessThan(1);
+    const liga = gameState.seasonState.leagueByTeamId ?? {};
+    const schnitt = (tier: string) => {
+      const t = gameState.teams.filter((x) => liga[x.teamId] === tier);
+      return t.reduce((a, x) => a + x.budget, 0) / t.length;
+    };
+    expect(schnitt("liga2") / schnitt("liga1")).toBeCloseTo(170 / 320, 1);
+    expect(gameState.seasonState.standings["M-M"]?.startplatz).toBe(1);
+    expect(gameState.seasonState.standings["R-R"]?.startplatz).toBe(16);
+    for (const team of gameState.teams) expect(team.cash).toBe(team.budget + (gameState.seasonState.startbudgetStaffel?.aufschlag[team.teamId] ?? 0));
+  });
+
   it("sets Season 1 setup and LEAGUE-LOCAL start ranks for a Battle Mode game (gameMode: \"battle\")", () => {
+    // Dieser Test prueft Rang und Budgets des alten Spiels; das Startbudget je Liga (Ligageld, Schritt 7) hat `startbudget-ligageld.test.ts` und der naechste Test.
+    vi.stubEnv("OLY_LIGAGELD", "alt");
     const { gameState, preview } = buildNewGameStateFromBaseline({
       presetId: "solo_1",
       gameMode: "battle",

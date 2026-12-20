@@ -18,7 +18,8 @@
  * der Stelle der fuenf festen Stuetzstellen ein Lohnniveau je Leistungsklasse (vier Klassen nach Marktwert-Perzentil, Stuetzen bei 12,5 / 37,5 / 62,5 / 87,5 %, dazwischen linear).
  * Startwerte sind die heutige Kurve an diesen vier Stellen (Mittel 1); am Saisonende zieht jede Klasse nach Angebot und Nachfrage hoechstens 4 % nach, dazu eine weiche Bremse
  * von 4 % zur Mitte (kein harter Deckel). Das Buch steht im Spielstand (`seasonState.lohnNiveau`), die Rechnung des Nachziehens in `lohnKlassenNachziehen`, die Messung des
- * Drucks in `lib/contracts/lohn-klassen-spielstand.ts`. Der Weltfaktor wirkt wie bisher ueber `konjunkturForderungFuer` auf den Lohn (nicht auf den Marktwert).
+ * Drucks in `lib/contracts/lohn-klassen-spielstand.ts`. Dazu die allgemeine HOEHE (`lohnHoeheNachziehen`, Buch `lohnNiveau.hoehe`): ein weicher Regler aus den Kadergroessen (Anteil unter 12 gegen Anteil ab 15), +/- 3 % je Saison.
+ * Gehalt liest nie den neuen Marktwert (Marktwert-Rework, `docs/regeln/lohn-klassen.md`), nur `player.marketValue` (Leistungswert). Der Weltfaktor wirkt wie bisher ueber `konjunkturForderungFuer` auf den Lohn (nicht auf den Marktwert).
  *
  * Alles hier ist rein; die Stempel (`gehaltskurveAktivFuer`, `lohnKlassenAktivFuer`) entscheiden nur in `gehaltskurveFaktorFuer`.
  */
@@ -73,6 +74,13 @@ export const LOHN_KLASSEN = {
   /** Gehaltsbudget eines Klubs = (Basis + Wille × Ehrgeiz 0 bis 1) × Einnahmen (wie `gehaltsbudgetOly` im Modell). */
   budgetBasis: 0.72,
   budgetWille: 0.12,
+  /**
+   * LOHNHOEHE (weicher Regler, 20.12.): die allgemeine Hoehe aller vier Klassen zusammen. Signal = Anteil der Arbeitgeber mit Kader unter `kaderZiel` MINUS Anteil mit Kader ab `luftAb`
+   * (−1 bis +1, alle Klubs der Welt, Mensch und KI gleich). Ueber `schwelle` sinkt die Hoehe je Saison um `schritt` (die Klubs bekommen den Kader nicht voll), unter −`schwelle` steigt sie
+   * (Kader ueberall voll, Geld uebrig), dazwischen bleibt sie. Start 1 (heutige Gehaelter), keine Kappen. Das Druck-Mittel ueber alle Spieler taugt nicht als Hoehe-Signal (Modell 20.12.):
+   * die Last wird am Median der Gruppe gemessen und ist darum strukturell im Plus.
+   */
+  hoehe: { schritt: 0.03, schwelle: 0.05, luftAb: 15 },
 } as const;
 
 export type LohnNiveau = [number, number, number, number];
@@ -112,6 +120,39 @@ export function lohnKlassenNachziehen(niveau: readonly number[], druck: readonly
   });
   const mittel = neu.reduce((a, b) => a + b, 0) / 4;
   return neu.map((x) => x / mittel) as LohnNiveau;
+}
+
+/**
+ * LOHNHOEHE: das Signal aus den Kadergroessen aller Arbeitgeber (rein): Anteil mit Kader unter `kaderZiel` minus Anteil mit Kader ab `luftAb`. Ohne Klubs 0.
+ */
+export function lohnHoeheSignal(kader: readonly number[]): number {
+  const n = kader.length;
+  if (n === 0) return 0;
+  let unter = 0;
+  let luft = 0;
+  for (const k of kader) {
+    if (k < LOHN_KLASSEN.kaderZiel) unter++;
+    else if (k >= LOHN_KLASSEN.hoehe.luftAb) luft++;
+  }
+  return (unter - luft) / n;
+}
+
+/**
+ * LOHNHOEHE nachziehen (einmal je Saison, rein). Innerhalb der Schwelle bleibt die Hoehe, sonst ±`schritt` (multiplikativ, ohne Ober- oder Untergrenze: haelt der Mangel an, sinken die
+ * Gehaelter weiter, bis die Kader voll werden).
+ */
+export function lohnHoeheNachziehen(hoehe: number, signal: number): number {
+  const h = Number.isFinite(hoehe) && hoehe > 0 ? hoehe : 1;
+  if (!Number.isFinite(signal)) return h;
+  if (signal > LOHN_KLASSEN.hoehe.schwelle) return h * (1 - LOHN_KLASSEN.hoehe.schritt);
+  if (signal < -LOHN_KLASSEN.hoehe.schwelle) return h * (1 + LOHN_KLASSEN.hoehe.schritt);
+  return h;
+}
+
+/** Die allgemeine Lohnhoehe dieses Spielstands (Buch `lohnNiveau.hoehe`); ohne Eintrag 1 (heutige Gehaelter). */
+export function lohnHoeheVon(gameState: Pick<GameState, "seasonState"> | null | undefined): number {
+  const h = gameState?.seasonState?.lohnNiveau?.hoehe;
+  return typeof h === "number" && Number.isFinite(h) && h > 0 ? h : 1;
 }
 
 /** Das Buch der Niveaus eines Spielstands; ohne Eintrag der Start (die heutige Kurve). */
@@ -258,11 +299,13 @@ export function gehaltskurveFaktorFuer(
   if (marktwert == null || !Number.isFinite(marktwert) || marktwert <= 0) return 1;
   const stuetzen = gehaltskurveStuetzenFuer(gameState);
   const norm = normFuer(gameState as Pick<GameState, "players" | "rosters" | "teams">, pool, stuetzen);
-  return gehaltskurveStatusFaktor(gehaltskurvePerzentil(pool.tabelle.marktwerte, marktwert), stuetzen) * norm;
+  // Die Normierung haelt die Summe der Gehaelter gleich (nur die Form), die allgemeine Hoehe kommt vom weichen Regler (nur mit Lohnklassen, sonst 1).
+  const hoehe = lohnKlassenAktivFuer(gameState) ? lohnHoeheVon(gameState) : 1;
+  return gehaltskurveStatusFaktor(gehaltskurvePerzentil(pool.tabelle.marktwerte, marktwert), stuetzen) * norm * hoehe;
 }
 
 /**
- * Faktor der Lohnklassen RELATIV zum Start (heutige Kurve) fuer einen Marktwert: `f_jetzt(p) / f_start(p)`. Das ist, was die Auslandsklubs bekommen (Schritt 4: dieselbe Kurve,
+ * Faktor der Lohnklassen RELATIV zum Start (heutige Kurve) fuer einen Marktwert: `f_jetzt(p) / f_start(p)` mal die allgemeine Lohnhoehe. Das ist, was die Auslandsklubs bekommen (Schritt 4: dieselbe Kurve,
  * ihre Gehaelter folgen den Niveaus, ohne eigene Normierung). 1 mit alten Lohnklassen. Rein, gemerkt je Spielerliste.
  */
 export function lohnKlassenRelativFuer(gameState: Pick<GameState, "players" | "seasonState" | "season"> | null | undefined): ((marktwert: number) => number) | null {
@@ -270,8 +313,9 @@ export function lohnKlassenRelativFuer(gameState: Pick<GameState, "players" | "s
   const marktwerte = poolFuer(gameState.players).tabelle.marktwerte;
   const jetzt = lohnNiveauStuetzen(lohnNiveauVon(gameState));
   const start = lohnNiveauStuetzen(lohnNiveauStart());
+  const hoehe = lohnHoeheVon(gameState);
   return (marktwert) => {
     const p = gehaltskurvePerzentil(marktwerte, marktwert);
-    return gehaltskurveStatusFaktor(p, jetzt) / gehaltskurveStatusFaktor(p, start);
+    return (gehaltskurveStatusFaktor(p, jetzt) / gehaltskurveStatusFaktor(p, start)) * hoehe;
   };
 }
