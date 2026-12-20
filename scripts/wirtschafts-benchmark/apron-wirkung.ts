@@ -25,10 +25,10 @@ type Variante = { id: string; name: string; extra: Partial<Parameter> };
 const spielF = { apronFaktor: "welt" as const, apronProtokoll: true };
 const VARIANTEN: Variante[] = [
   { id: "A0", name: "Aus (kein Apron)", extra: { ...spielF, apron: "aus" } },
-  { id: "A1", name: "Ist: 1,20 / 1,40", extra: { ...spielF, apronLinien: [1.2, 1.4] } },
-  { id: "A2", name: "Linien 1,10 / 1,30", extra: { ...spielF, apronLinien: [1.1, 1.3] } },
-  { id: "A3", name: "Linien 1,05 / 1,20", extra: { ...spielF, apronLinien: [1.05, 1.2] } },
-  { id: "A4", name: "Linien 1,00 / 1,15", extra: { ...spielF, apronLinien: [1.0, 1.15] } },
+  { id: "A1", name: "Ist: 1,20 / 1,40", extra: { ...spielF, apron: "oly", apronLinien: [1.2, 1.4] } },
+  { id: "A2", name: "Linien 1,10 / 1,30", extra: { ...spielF, apron: "oly", apronLinien: [1.1, 1.3] } },
+  { id: "A3", name: "Linien 1,05 / 1,20", extra: { ...spielF, apron: "oly", apronLinien: [1.05, 1.2] } },
+  { id: "A4", name: "Linien 1,00 / 1,15", extra: { ...spielF, apron: "oly", apronLinien: [1.0, 1.15] } },
   { id: "A5", name: "Linien 1,05 / 1,20, Apron auch im Ausland", extra: { ...spielF, apronLinien: [1.05, 1.2], apron: "alle" } },
 ];
 
