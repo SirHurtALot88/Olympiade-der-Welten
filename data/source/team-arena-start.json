@@ -10,11 +10,11 @@
   },
   {
     "teamId": "B-B",
-    "steh": 3950,
-    "sitz": 3000,
+    "steh": 4450,
+    "sitz": 2000,
     "loge": 50,
     "fanbasis": 6500,
-    "liga": 1,
+    "liga": 2,
     "hinweis": ""
   },
   {
@@ -154,12 +154,12 @@
   },
   {
     "teamId": "R-C",
-    "steh": 4600,
+    "steh": 3150,
     "sitz": 3000,
-    "loge": 400,
+    "loge": 350,
     "fanbasis": 7800,
-    "liga": 1,
-    "hinweis": "Hof mit Zusatzeinnahmen: Logen 5 % der Plätze (Adelslogen), Marketing-Sockel x1,4 (Hof-Lizenzen)."
+    "liga": 2,
+    "hinweis": "Hof mit Zusatzeinnahmen: Logen rund 5 % der Plätze (Adelslogen), Marketing-Sockel x1,4 (Hof-Lizenzen)."
   },
   {
     "teamId": "R-L",
@@ -181,11 +181,11 @@
   },
   {
     "teamId": "S-C",
-    "steh": 3950,
-    "sitz": 3000,
+    "steh": 4450,
+    "sitz": 2000,
     "loge": 50,
     "fanbasis": 6800,
-    "liga": 1,
+    "liga": 2,
     "hinweis": ""
   },
   {
@@ -217,11 +217,11 @@
   },
   {
     "teamId": "T-T",
-    "steh": 4450,
-    "sitz": 2000,
-    "loge": 50,
+    "steh": 4400,
+    "sitz": 3500,
+    "loge": 100,
     "fanbasis": 4500,
-    "liga": 2,
+    "liga": 1,
     "hinweis": "Dynastie-Team: Stadion +1.000 über der Fanbasis."
   },
   {
@@ -235,12 +235,12 @@
   },
   {
     "teamId": "V-D",
-    "steh": 2450,
-    "sitz": 1500,
+    "steh": 3950,
+    "sitz": 3000,
     "loge": 50,
     "fanbasis": 3500,
-    "liga": 2,
-    "hinweis": ""
+    "liga": 1,
+    "hinweis": "Liga-1-Lizenz: Mindestgröße 7.000, aber wenig Fans."
   },
   {
     "teamId": "V-V",
@@ -262,12 +262,12 @@
   },
   {
     "teamId": "W-L",
-    "steh": 2950,
-    "sitz": 1500,
+    "steh": 3950,
+    "sitz": 3000,
     "loge": 50,
     "fanbasis": 3900,
-    "liga": 2,
-    "hinweis": ""
+    "liga": 1,
+    "hinweis": "Liga-1-Lizenz: Mindestgröße 7.000, aber wenig Fans."
   },
   {
     "teamId": "W-W",
