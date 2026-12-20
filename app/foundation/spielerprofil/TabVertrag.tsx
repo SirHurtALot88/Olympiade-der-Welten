@@ -135,8 +135,8 @@ export function TabVertrag({
           <strong className="spr-t">{geld(data.marketValue, 1)}</strong>
         </div>
         {modell.marketability ? (
-          <div className="spr-zeile" data-testid="spielerprofil-marketability" title="Marketability für dein Team (Fanprofil), Stufe nach Scouting; dieselbe Rechnung wie im Transfermarkt und im Draft">
-            <span>Marketability<small>für dein Team</small></span>
+          <div className="spr-zeile" data-testid="spielerprofil-marketability" title="Vermarktbarkeit für dein Team (Fanprofil), Stufe nach Scouting; dieselbe Rechnung wie im Transfermarkt und im Draft">
+            <span>Vermarktbarkeit<small>für dein Team</small></span>
             <strong className="spr-t">{modell.marketability.text}</strong>
           </div>
         ) : null}

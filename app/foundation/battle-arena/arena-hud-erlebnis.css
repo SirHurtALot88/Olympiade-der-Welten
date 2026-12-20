@@ -825,6 +825,20 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-hud-erlebnis .zfgl .dots i.att{box-shadow:0 0 0 2px #fff}
 .oly-hud-erlebnis .zfgl .dots i.fh{width:calc(.78*var(--r));height:calc(.78*var(--r));box-shadow:0 0 0 1px rgba(255,255,255,.7)}
 .oly-hud-erlebnis .zfgl .dots i.aus{box-shadow:0 0 0 2px #9ad0ff;animation:zfgl-aus .9s ease-in-out infinite alternate}
+/* Rolle im Feld (20.12.): Punkt mit Buchstaben K/B/S/U und Rahmen in der Rollenfarbe, Legende rechts in der Leiste */
+.oly-hud-erlebnis .zfgl .dots{height:calc(1.05*var(--r))}
+.oly-hud-erlebnis .zfgl .dots i.rl{width:calc(1.05*var(--r));height:calc(1.05*var(--r));display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:calc(.14*var(--r)) solid var(--rc);font-style:normal;font-size:calc(.62*var(--r));font-weight:800;line-height:1;color:#fff;text-shadow:0 0 2px rgba(0,0,0,.9)}
+.oly-hud-erlebnis .zfgl .dots i.rl.fh{width:calc(1.05*var(--r));height:calc(1.05*var(--r))}
+.oly-hud-erlebnis .zfgl .leg{flex:none;align-self:center;display:flex;flex-direction:column;gap:calc(.08*var(--r));margin-left:auto;padding-left:calc(.6*var(--r));font-size:calc(.62*var(--r));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--leise);white-space:nowrap}
+.oly-hud-erlebnis .zfgl .leg em{font-style:normal;display:flex;align-items:center;gap:calc(.3*var(--r))}
+.oly-hud-erlebnis .zfgl .leg em i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:calc(.8*var(--r));height:calc(.8*var(--r));border-radius:50%;box-sizing:border-box;border:calc(.12*var(--r)) solid var(--rc);color:#fff;font-size:calc(.5*var(--r));line-height:1}
+.oly-hud-erlebnis .zfgl.eng .leg{display:none}
+/* Gleichstand auf die Zehntel (Endstand, Etappentafel, Tabelle) */
+.oly-hud-erlebnis .zfrf-ende .eh b.nz{display:flex;align-items:baseline;gap:.3em;min-width:0;white-space:nowrap}
+.oly-hud-erlebnis .zfrf-ende .eh b.nz .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .zfrf-ende .eh b.nz i{flex:none}
+.oly-hud-erlebnis .zfrf-ende .eh em.gl{color:#9ad0ff;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .zt-z .t .zgl{font-style:normal;margin-left:calc(.2*var(--r));color:#9ad0ff;font-weight:800}
 @keyframes zfgl-aus{from{opacity:.55}to{opacity:1}}
 .oly-hud-erlebnis .zfgl .lue{align-self:center;font-size:calc(.95*var(--r));font-weight:700;color:var(--creme);padding:0 calc(.1*var(--r));white-space:nowrap}
 .oly-hud-erlebnis .zfgl .lue::before{content:"◂ ";color:var(--stumm)}
@@ -857,6 +871,11 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-hud-erlebnis .bildrate .bz-w[data-stufe="gut"]{color:var(--gut)}
 .oly-hud-erlebnis .bildrate .bz-w[data-stufe="mittel"]{color:var(--feuer)}
 .oly-hud-erlebnis .bildrate .bz-w[data-stufe="schlecht"]{color:var(--warn)}
+/* RUCKEL-AUFZEICHNER (20.12.): Knopf im Bildraten-Feld, Zusammenfassung darunter (nur Anzeige). */
+.oly-hud-erlebnis .bildrate .bz-rec{margin-left:calc(.5*var(--r));padding:calc(.05*var(--r)) calc(.45*var(--r));border-radius:calc(.25*var(--r));border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:.9em;cursor:pointer;font-variant-numeric:tabular-nums}
+.oly-hud-erlebnis .bildrate .bz-rec[data-aktiv="1"]{border-color:var(--warn);color:var(--warn)}
+.oly-hud-erlebnis .bildrate .bz-bericht{position:absolute;top:100%;right:0;margin-top:calc(.3*var(--r));min-width:calc(38*var(--r));max-width:calc(60*var(--r));padding:calc(.5*var(--r)) calc(.7*var(--r));border-radius:calc(.35*var(--r));background:rgba(8,11,17,.94);white-space:normal;line-height:1.35;font-size:.9em}
+.oly-hud-erlebnis .bildrate .bz-bericht .bz-datei{color:var(--stumm);margin:calc(.2*var(--r)) 0 calc(.3*var(--r))}
 
 /* ===== ZEITFAHREN, HUD-RUNDE 1 (18.12.): weniger Wiederholung, mehr Szene, nie zwei Einblender uebereinander (nur Anzeige) =====
    Die Rangfolge steht fest im Rangband oben. Die Spalten zeigen nur die Karte, die etwas Zusaetzliches zeigt (Fokus mit Messpunkten); die uebrigen Karten

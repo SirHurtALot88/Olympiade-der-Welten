@@ -20,7 +20,9 @@ import {
   type PlayerGeneratorAttributeKey,
 } from "@/lib/player-generator/official-discipline-weights";
 import { resolveDisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
+import { formatLeagueTierLabel } from "@/lib/season/league-history";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
+import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
 
 /* ------------------------------------------------------------------ Achsen und Attribute */
 
@@ -460,6 +462,43 @@ export function berechneSpielerRaenge(
     ppGesamtLigaVon: ppGesamt.von,
     kaderStaerkeBeste6,
   };
+}
+
+/* ------------------------------------------------------------------ Vergleichsfelder „Liga“ (Farbkonzept, Abschnitt 3) */
+
+export type LigaFelder = {
+  /** Name im Schild und in der Hover-Karte, zum Beispiel „Liga 1“; ohne Liga-Split „Liga“. */
+  name: string;
+  /** Gesamtwert (OVR) der besten sechs je Kader der Liga. */
+  ovr: number[];
+  /** Disziplinwert der besten sechs je Kader der Liga, je Disziplin. */
+  disziplinen: Map<string, number[]>;
+};
+
+/**
+ * Vergleichsfelder fuer die Stufenfarben im Profil: die besten sechs je Kader der Liga des Bezugsteams (Farbkonzept, Skala „Liga“).
+ * Bezug ist das Team des Spielers, bei Vertragslosen das aktive Team des Betrachters; nie ein fest verdrahtetes Team.
+ */
+export function baueLigaFelder(
+  gameState: GameState,
+  bezugTeamId: string | null,
+  disziplinIds: readonly string[],
+  ovrVon: (playerId: string) => number | null | undefined,
+): LigaFelder {
+  const team = bezugTeamId ?? "";
+  const spielerVon = new Map(gameState.players.map((player) => [player.id, player] as const));
+  const disziplinen = new Map<string, number[]>();
+  for (const disziplinId of disziplinIds) {
+    disziplinen.set(
+      disziplinId,
+      ligaFeldJeKader(gameState, team, (id) => {
+        const player = spielerVon.get(id);
+        return player ? eignungVon(player, disziplinId) : null;
+      }),
+    );
+  }
+  const name = bezugTeamId && isLeagueSplitActive(gameState) ? (formatLeagueTierLabel(getLeagueOf(gameState, bezugTeamId)) ?? "Liga") : "Liga";
+  return { name, ovr: ligaFeldJeKader(gameState, team, ovrVon), disziplinen };
 }
 
 /* ------------------------------------------------------------------ Rangzeile der Experten-Karten */

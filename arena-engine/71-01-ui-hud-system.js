@@ -1124,6 +1124,10 @@
     if(schnelldurchAktiv&&ts-schnelldurchLetztesBild<200){ last=ts; requestAnimationFrame(loop); return; }
     schnelldurchLetztesBild=ts;
     if(!last)last=ts;
+    // RUCKEL-AUFZEICHNER (20.12.): nur wenn die Seite window.__arenaRahmen eingehaengt und `aktiv` gesetzt hat; sonst eine Pruefung je Bild.
+    // Reine Zeitmessung (performance.now), liest und schreibt keinen Sim-Zustand, keine Zufallsziehung.
+    const rm=window.__arenaRahmen; const rmAn=!!(rm&&rm.aktiv&&typeof rm.bild==="function");
+    const rm0=rmAn?performance.now():0; let rmTicks=0, rm1=0, rm2=0, rm3=0;
     // Deckel je Bild: 0,05 s liess das Spiel bei niedriger Bildrate (schwere Seite, Headless) nicht
     // nur ruckeln, sondern in Sendezeit LANGSAMER laufen -- unter ~20 Bildern/s fehlte jedem Bild
     // Zeit, Tempo 4x wurde gemessen zu ~1,6x (Saisontest-Fund 02.11., s. schnelldurchDomGedrosselt()).
@@ -1151,7 +1155,7 @@
       // mehr bei jedem Sechzigstel, sondern erst, wenn `bahnSimAcc` genug Sechzigstel
       // gesammelt hat -- `zf` bleibt deshalb unveraendert an jeden Aufruf weitergereicht.
       viSchnappAn=!schnelldurchAktiv;
-      try{ while(acc>=1/60){anzeigeSechzigstel(zf);acc-=1/60;} } finally { viSchnappAn=false; }
+      try{ while(acc>=1/60){anzeigeSechzigstel(zf);acc-=1/60;rmTicks++;} } finally { viSchnappAn=false; }
       if(!spielpauseHalt)stepFloats();
       // stepSim ruft updateHud() selbst — das gilt aber nur fuer den Kampf. Auf der Bahn
       // laeuft die Anzeige hier mit, sonst steht ueber dem Rennen dauerhaft 0:00 und 0:0.
@@ -1162,15 +1166,18 @@
       if(!done&&!finaleAktiv){ const z=finaleZustandLive(); if(z)finaleSchritt(finaleBedingungAus(z)); }
     }
     tempoAnzeigeAktualisieren();
+    if(rmAn)rm1=performance.now();
     // Render-Interpolation (s. viMische): nur waehrend draw(), Sim-Zustand bleibt unberuehrt.
     const viRueck=(running&&!schnelldurchAktiv&&!done)?viMische(zeitFaktor()):null;
     // Bildpuffer an die angezeigte Groesse anpassen (s. leinwandScharf()) -- nur nach Groessenaenderung.
     try{ cvScharf.pruefe(); }catch(e){}
     try{ draw(); } finally { if(viRueck)viRueck(); }
+    if(rmAn)rm2=performance.now();
     // LIVE-STAND (Welle 1): reine Anzeige, gedrosselt auf 4x/s, s. liveStandTick().
     try{ liveStandTick(ts); }catch(e){ lsWarnung("tick",e); }
     // HUD-SYSTEM (17.11.): reine Anzeige, s. HUD_PROFIL/hudSysTick().
     try{ hudSysTick(); }catch(e){ hudWarnung(e); }
+    if(rmAn){ rm3=performance.now(); try{ rm.bild({ts:ts,disc:disc,tempo:running?wirksamesTempo():0,ticks:rmTicks,simMs:rm1-rm0,drawMs:rm2-rm1,hudMs:rm3-rm2,ganzMs:rm3-rm0,schnell:!!schnelldurchAktiv}); }catch(e){} }
     requestAnimationFrame(loop);
   }
 

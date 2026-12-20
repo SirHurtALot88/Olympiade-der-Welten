@@ -22,11 +22,11 @@ describe("Waechter-Funde 06.12.: Plus/Minus ueber den Delta-Baustein", () => {
 });
 
 describe("Waechter-Funde 06.12.: kein abgeschnittener Text", () => {
-  it("Marketing-Spalte Marketability ist breit genug fuer den Kopf", () => {
+  it("Marketing-Spalte Vermarktbarkeit ist breit genug fuer den Kopf", () => {
     const q = lies("app/foundation/marketing/MarketingModern.tsx");
     const m = q.match(/const cols = "([^"]+)"/);
     expect(m).not.toBeNull();
-    expect(m![1]).toContain("clamp(112px,5.9vw,170px)");
+    expect(m![1]).toContain("clamp(132px,6.9vw,190px)");
     expect(m![1]).not.toContain(" 62px ");
   });
   it("Home-Kachelkopf traegt den vollen Text als Tooltip", () => {

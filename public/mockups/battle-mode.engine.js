@@ -23864,7 +23864,10 @@
         fsPeriodenStand.push({periode:fsLive.viertel,a:fsPunkte[0]-fsPeriodenVorPunkte[0],b:fsPunkte[1]-fsPeriodenVorPunkte[1]});
         fsPeriodenVorPunkte=[fsPunkte[0],fsPunkte[1]];
       }
-      bkSfx("buzzer.mp3",0.8); bkLoopStop();
+      // Q3 (20.12.): Schlusston je Disziplin -- der Basketball-Buzzer gehoert nur Basketball; Hockey und Football
+      // (gleicher Feldspiel-Kern) pfeifen ab ueber den Katalogeintrag `pfiff` ihrer Disziplin. Nur Ton, keine Wertung.
+      if(feldspielDisc==="basketball")bkSfx("buzzer.mp3",0.8); else sfx(feldspielDisc,"pfiff",0.8);
+      bkLoopStop();
       // Fable-Fund (Runde 2, 25.08.): das Spiel endete kommentarlos — der Feed hoerte
       // mitten im Ballbesitz auf, ohne je Sieger oder Endstand zu nennen. finish()/
       // renderEndstand() sind Kampf-spezifisch (K/T/B/CC/H/S-Spalten, "wer hat mehr
@@ -36245,6 +36248,9 @@
       else if(BB().schatzsuche)ispyEnthuellungMelden(u,r,versuchBig);
       else if(BB().gauntlet)gauntletEnthuellungMelden(u,r);
       else if(BB().duett)kuerEnthuellungMelden(u,r,vorherSumme);
+      // Q3 (20.12.): ein Duell-Spieler ohne Gegenbrett (u.verlauf fehlt, z. B. der ungepaarte Rest im Speed-Schach) darf nicht in
+      // den Wettessen-Zweig darunter fallen -- sonst stehen "isst sich zum Tagesbesten"-Zeilen im Schach-Verlauf. Nur Anzeige.
+      else if(BB().duell&&!BB().wettessen){ /* kein Gegenbrett, nichts zu melden */ }
       else {
         // AUFTRITT-ZWEIG: Wettessen (die Minute sammelt sich in wettBuendel, Bewertung nach der Gruppen-Schleife); auch
         // der Rueckfall fuer Showcase vor dem ersten stepShowcase() (u.vizAct noch leer). Mauer-Zeile: wettessenMauerMelden().
@@ -42629,7 +42635,8 @@
       // die laufende 10:00-Uhr (dieselbe Quelle wettessenRestSek() wie Bauchbinde und
       // Countdown), die Canvas-Kopfuhr ist weg (ihre Zone gehoert dem Callout). Die Minute
       // steht als kleine Zeile unter der Uhr (aktualisiereBbug(), wettessenMinuteText()).
-      const restSek=wettessenRestSek(BB());
+      // Q2 (20.12.): nach dem Ende steht die gespielte Zeit (alle Gaenge), nicht die Restzeit 0:00 -- der Endstand-Kopf sagt "GESPIELT".
+      const restSek=done?BB().rundenN*60:wettessenRestSek(BB());
       document.getElementById("clock").textContent=
         Math.floor(restSek/60)+":"+String(Math.floor(restSek%60)).padStart(2,"0");
     } else if(BB().heben&&SANDSACK_PAR_SZENE){
@@ -50821,6 +50828,7 @@
       const c=el("button","dchip",d.label);
       c.appendChild(el("em",null,d.size+"v"+d.size));
       c.setAttribute("aria-pressed",id===disc?"true":"false");
+      c.dataset.disc=id; // Q3 (20.12.): der Host zeigt Pod-Hinweiszeilen nur zur gewaehlten Disziplin (nur Anzeige)
       c.addEventListener("click",()=>{if(id!==disc)kulisseQaId=null;disc=id;sel=null;slotFokus=null;running=false;reset();renderAll();renderOpp();});
       b.appendChild(c);
     }
@@ -50842,11 +50850,20 @@
       {id:"hyrox",label:"HYROX",hinweis:"Stationen in der Halle"},
       {id:"hatz",label:"Die Hatz",hinweis:"Wellen-Ausscheidung"},
     ],
+    // BASKETBALL (Chris 20.12., Testansicht): zweiter Chip fuer das Feldspiel neben dem Dreier-Shootout. Gleiche Schnittstelle wie der
+    // Messhebel `basketballFormat` (32-02): BD_EXPLIZIT null = wie im Spiel, "standard" = Feldspiel, "dreier" = Dreier-Shootout.
+    basketball:[
+      {id:"auto",label:"Automatisch",hinweis:"wie im Spiel (nach Saat)"},
+      {id:"feld",label:"Feldspiel",hinweis:"5 gegen 5, Viertel"},
+      {id:"dreier",label:"Dreier-Shootout",hinweis:"Slot gegen Slot"},
+    ],
   };
   function formatAuswahlJetzt(){
+    if(disc==="basketball")return BD_EXPLIZIT==="dreier"?"dreier":BD_EXPLIZIT==="standard"?"feld":"auto";
     return BAHN_FLAGS.spurtFormatExplizit?BAHN_FLAGS.spurtFormat:"auto";
   }
   function formatSetzen(id){
+    if(disc==="basketball"){ BD_WM_EXPLIZIT=null; BD_REGEL=bdKopie(BD_KONSTANTE); BD_EXPLIZIT=id==="dreier"?"dreier":id==="feld"?"standard":null; return; }
     if(id==="auto"){ BAHN_FLAGS.spurtFormatExplizit=false; BAHN_FLAGS.spurtFormat="klassisch"; }
     else { BAHN_FLAGS.spurtFormat=id; BAHN_FLAGS.spurtFormatExplizit=true; }
   }
@@ -55574,8 +55591,10 @@
             const alt=LAEUFER.find(x=>x.id===bahnHotSeatId);
             const diff=alt?bahnZeit(alt)-hs.zeit:null;
             bahnHotSeatId=hs.u.id;
+            // 20.12.: gleiche Zehntel in der Anzeige (z. B. beide 0:49,1) heisst es im Verlauf ausdruecklich (nur Text, die Wertung bleibt)
+            const gleichZehntel=alt&&fmtDauer(bahnZeit(alt))===fmtDauer(hs.zeit);
             feed(hs.u.seite,hs.u.n+" verdrängt "+(alt?alt.n:"?")+" vom Hot Seat"+
-              (diff!=null&&diff>0?" — −"+fmtDauer(diff):"")+".",true,undefined,"hotSeat");
+              (gleichZehntel?" — zeitgleich auf die Zehntel, die genauere Zeit entscheidet":diff!=null&&diff>0?" — −"+fmtDauer(diff):"")+".",true,undefined,"hotSeat");
           }
         }
       } else {
@@ -61063,7 +61082,7 @@
     zfIsoSicht=[]; zfIsoMarken=[];
   }
   // Die Reste der Szene (alles hinter dem letzten Laeufer) nach der Laeuferschleife
-  function zfIsoSzeneRest(){ if(zfIsoF){ zfIsoSzeneBis(1e9); if(zfIsoF.welt.gemalt)zfHEffekte(zfIsoF.welt); zfIsoMarkenZeichnen(); if(zfIsoF.welt.gemalt)zfHLadeHinweis(zfIsoF.welt); } }
+  function zfIsoSzeneRest(){ if(zfIsoF){ zfIsoSzeneBis(1e9); zfRGeisterZeichnen(); if(zfIsoF.welt.gemalt)zfHEffekte(zfIsoF.welt); zfIsoMarkenZeichnen(); if(zfIsoF.welt.gemalt)zfHLadeHinweis(zfIsoF.welt); } }
   // LADER (18.12.): steht der Atlas der Welt noch nicht (Platzhalter-Boden), sagt die Ansicht es, statt still eine leere Welt zu zeigen. Oben in der Mitte, ueber Szene und Requisiten; nur Anzeige.
   function zfHLadeHinweis(w){
     if(w.atlas||w.atlasFehler)return;
@@ -62679,11 +62698,38 @@
     const p=zfIsoBild(f.gx,f.gy,f.h), sk=zfIsoFigur(), gf=Math.max(1,Math.min(2.2,0.65+0.12*(u.groesse||4)));
     zfRNeu={key:f.gx+f.gy,x0:p[0]-70*sk*gf,x1:p[0]+70*sk*gf,y0:p[1]-150*sk*gf,y1:p[1]+22*sk};
   }
+  // GEISTERBILD (20.12., nur Anzeige): ein Laeufer, der GANZ hinter einem Grat oder Hang steht (Feld auf dem Berg, Kamera auf der Ebene davor), wurde vollstaendig
+  // zugedeckt: nur sein Name stand noch auf dem Pflaster, die Figur fehlte (Chris 20.12.). Die Deckung bleibt wie sie war (Tiefe stimmt); zusaetzlich zeichnet
+  // zfIsoSzeneRest alle Laeufer, deren Koerper zu ZFR_GEIST_AB oder mehr hinter Gelaende liegt, am Ende noch einmal mit Deckkraft bis ZFR_GEIST_ALPHA ueber das Bild:
+  // sie scheinen durchs Gelaende. Ein spaeterer Verdeckungs-Durchgang (anderer Laeufer, Requisit) loescht nichts mehr, weil das Geisterbild erst danach kommt.
+  // Teilweise Verdeckung (Kuppe, Hangkante) bleibt hart. Requisiten werden nie als Geist gezeigt. zfRelief(undefined,true) schaltet es ab (Vergleich).
+  const ZFR_GEIST_AB=0.35, ZFR_GEIST_VOLL=0.8, ZFR_GEIST_ALPHA=0.75;
+  let zfRGeister=[], zfRNurHart=false;
+  // Anteil des KOERPERS (mittlere 20 % der Breite, 66 % bis 87 % der Rechteckhoehe: die Figur ist rund 36 Einheiten hoch, das Rechteck 172) hinter dem Gelaende
+  function zfRKoerperAnteil(n){
+    const f=zfIsoF; if(!f||!f.welt||!f.welt.atlas||!f.welt.atlas.tiefe)return 0;
+    const w=f.welt, T=f.T, z=T/48, AW=w.AW, AH=w.AH, tf=w.atlas.tiefe, schwelle=Math.round((n.key+ZFR_RAND)*ZFR_TIEFE_F);
+    const dx0=Math.round(f.ox+T*((0-w.AX0)/48-f.cx)), dy0=Math.round(f.oy+T*((0-w.AY0)/48-f.cy)), bw=n.x1-n.x0, bh=n.y1-n.y0;
+    const xa=n.x0+bw*0.4, xb=n.x0+bw*0.6, ya=n.y0+bh*0.66, yb=n.y0+bh*0.87; let k=0, v=0;
+    for(let y=ya;y<yb;y+=3){ const ay=Math.floor((y-dy0)/z); for(let x=xa;x<xb;x+=3){ const ax=Math.floor((x-dx0)/z); k++; if(ay>=0&&ay<AH&&ax>=0&&ax<AW&&tf[ay*AW+ax]>schwelle)v++; } }
+    return k?v/k:0;
+  }
+  // zeichneSprite(ctx,arg,x,y) eines Laeufers ist gerade im Spiegel-/Skalierblock gezeichnet worden (65-02): Lage und Argument fuer das Geisterbild merken
+  function zfRGeistMerken(arg,x,y){
+    const n=zfRAusstehend; if(!n||zfRNurHart)return;   // zfRRunde hat den Eintrag dieses Laeufers schon nach zfRAusstehend geschoben
+    const a=zfRKoerperAnteil(n); if(a<ZFR_GEIST_AB)return;
+    const t=Math.min(1,(a-ZFR_GEIST_AB)/(ZFR_GEIST_VOLL-ZFR_GEIST_AB)), s=t*t*(3-2*t);
+    zfRGeister.push({tr:ctx.getTransform(),arg,x,y,alpha:ZFR_GEIST_ALPHA*s*ctx.globalAlpha});
+  }
+  function zfRGeisterZeichnen(){
+    const L=zfRGeister; zfRGeister=[];
+    for(const g of L){ ctx.save(); ctx.setTransform(g.tr); ctx.globalAlpha=g.alpha; ctx.imageSmoothingEnabled=false; zeichneSprite(ctx,g.arg,g.x,g.y); ctx.restore(); }
+  }
   function zfRRunde(){
     const a=zfRAusstehend; zfRAusstehend=zfRNeu; zfRNeu=null;
     if(a&&zfIsoF&&zfIsoF.welt&&zfIsoF.welt.gemalt)zfRVerdeckung(a.key,a.x0,a.y0,a.x1,a.y1);
   }
-  function zfRZuruecksetzen(){ zfRAusstehend=null; zfRNeu=null; }
+  function zfRZuruecksetzen(){ zfRAusstehend=null; zfRNeu=null; zfRGeister=[]; }
   // ---- 4 Profil: Prozent je Steigung/Gefaelle in den Farben der Zonenpfeile, Hoehe in Metern am Zonenende ------------------------------
   // Chris 14.12.: "26 %" bei Anstieg UND Abfahrt, und das Profil sah aus wie ein langgezogener Huegel. Die Prozent kamen schon aus Hoehe/Laenge (die Zonen der
   // Rechnung haben im Klassisch-Typ wirklich dieselbe Steigung: 4 m auf 15,6 m, 2 m auf 7,8 m); neu: Laenge und Hoehe stehen dabei (Anstieg 16 m lang, Abfahrt 8 m),
@@ -62709,8 +62755,9 @@
     }
     ctx.restore();
   }
-  function zfRProbe(alt){
-    if(alt!==undefined){ zfRAlt=!!alt; zfRTmp=null; }   // Rueckweg zum Pixel-Weg der Verdeckung (Messung/Vergleich)
+  function zfRProbe(alt,hart){
+    if(alt!==undefined&&alt!==null){ zfRAlt=!!alt; zfRTmp=null; }
+    if(hart!==undefined)zfRNurHart=!!hart;   // Rueckweg zum Pixel-Weg der Verdeckung (Messung/Vergleich)
     let w=null; try{ w=zfIsoWelt(); }catch(e){}
     return {zMax:w&&w.zMax!=null?Math.round(w.zMax):null,atlas:!!(w&&w.atlas),tiefe:!!(w&&w.atlas&&w.atlas.tiefe),pxm:ZFR_PXM,pruefungen:zfRStat.pruefungen,verdeckt:zfRStat.verdeckt,punkte:zfRStat.punkte};
   }
@@ -76026,7 +76073,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Welt-Id erzwingen (QA, "hoellenschlund" | "standard"; null = Wahl nach Kulisse); gibt die Welt-Daten zurueck (H2: welt, gemalt, atlas gebacken)
     zfStrecke:(k)=>{ if(k!==undefined)zfIsoStreckeQa=(k===null||k==="")?null:String(k); const w=zfIsoWelt(); try{ draw(); }catch(e){} return {gemalt:!!w.gemalt,schluessel:zfIsoStreckeSchluessel(),atlas:!!w.atlas,erzeugt:(w.thema&&w.thema.gemalt&&w.thema.gemalt.erzeugt)||null}; },   // Strecke aus Seed (61-09): "fest" = alte Strecke, Text = Seed, null = aus dem Spiel
     zfStreckeProbe:()=>zfIsoStreckeProbe(),
-    zfRelief:(alt)=>zfRProbe(alt),   // Hoehenrelief (61-10): hoechster Punkt, Tiefenbild da, wie oft Gelaende Figuren/Requisiten zugedeckt hat
+    zfRelief:(alt,hart)=>zfRProbe(alt,hart),   // Hoehenrelief (61-10): hoechster Punkt, Tiefenbild da, wie oft Gelaende Figuren/Requisiten zugedeckt hat
     zfStreckeKarte:(breite)=>{ const w=zfIsoWelt(); if(!w.gemalt||!w.atlas)return null; const b=breite||1344, k=document.createElement("canvas"); k.width=b; k.height=Math.round(w.AH*b/w.AW); k.getContext("2d").drawImage(w.atlas.atl,0,0,k.width,k.height); return k.toDataURL("image/jpeg",0.85); },   // QA/Kontaktbogen: der ganze gemalte Atlas der Strecke als Bild
     zfBlickProbe:()=>zfIsoBlickProbe(),   // Laufrichtung (13.12.): Sektor, gezeigte Richtung, Bildposition je Laeufer (61-09)
     zfFussProbe:()=>zfIsoFussProbe(),   // H2 Nachbesserung 2: Randlage der angezeigten Fuesse (61-09)
@@ -77880,6 +77927,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           ctx.filter="none";
         }
       } else zeichneSprite(ctx,parcSpriteArg,x,y);
+      if(zfIsoAn&&!raus&&u.fertig==null)zfRGeistMerken(parcSpriteArg,x,y);   // 61-10: ganz hinter Gelaende? dann am Szenenende noch einmal als Geist (nur Anzeige)
       // STARTNUMMERNBAND (Takeshi, im save/scale-Block der Figur): takeshiStartnummerZeichnen() (61-04).
       if(parcTakeshi&&u.fertig==null)takeshiStartnummerZeichnen(u,x,y,parcSpriteArg,parcRicht);
       // STARTNUMMER-WESTE (Zeitfahren, im save/scale-Block der Figur): zeitfahrenWesteZeichnen() (61-06).
@@ -79896,6 +79944,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function feedEreignis(side,txt,big,caption){ feed(side,txt,big,caption,undefined,undefined,undefined,"ereignis"); }
   function feed(side,txt,big,caption,kind,verzoegerungMs,akteur,stufe){
     if(stumm)return;
+    try{ const rm=window.__arenaRahmen; if(rm&&rm.aktiv&&typeof rm.ereignis==="function")rm.ereignis(String(txt==null?"":txt),kind); }catch{} // Ruckel-Aufzeichner (20.12.): nur Anzeige
     const f=document.getElementById("feed");
     const d=el("div");
     // Fable-Fund (Runde 2, 25.08.): jede Feed-Zeile zeigte "0:00", unabhaengig vom
@@ -79919,7 +79968,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Ticker eine Zeit, die der sichtbaren Kopfzeilen-Uhr klar hinterherhinkt (gemessen:
     // Hockey-Ticker "4:00 Schlusssirene" nach rund 8 Sendeminuten). Bei zeitFaktor()===1
     // (kein Dehnungsfaktor fuer diese Disziplin) aendert sich sichtbar nichts.
-    const anzeigeT=istFeldspiel(disc)?fsT*zeitFaktor():istBuehne(disc)?buehneAnzeigeT():istBahn(disc)?rennT*zeitFaktor():t*zeitFaktor();
+    // Q2 (20.12.): Wettessen stempelt die Spielzeit (Minute x von allen Gaengen, Ende = "gespielt"), nicht die Sendezeit -- vorher endete
+    // der Verlauf bei 3:00, der Kopf zeigte 6:20 (Restzeit im Gang) und der Endstand "0:00 gespielt". Nur Anzeige.
+    const anzeigeT=istFeldspiel(disc)?fsT*zeitFaktor():(istBuehne(disc)&&disc==="wettessen"&&TEILNEHMER[0])?(done?BB().rundenN:Math.max(0,TEILNEHMER[0].aktuell+1))*60:istBuehne(disc)?buehneAnzeigeT():istBahn(disc)?rennT*zeitFaktor():t*zeitFaktor();
     // MINUTENUMBRUCH (Welle-2-Fund, time-trial-einzelzeitfahren-wertung-plan-05-09.md
     // Abschnitt 1.5): vorher immer "0:"+Sekunden ohne Ueberlauf — auf der Bahn stand dort
     // "0:66"/"0:99", waehrend die Kopfzeile (updateHudBahn) korrekt "1:39" zeigt. Dieselbe
@@ -83045,6 +83096,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(schnelldurchAktiv&&ts-schnelldurchLetztesBild<200){ last=ts; requestAnimationFrame(loop); return; }
     schnelldurchLetztesBild=ts;
     if(!last)last=ts;
+    // RUCKEL-AUFZEICHNER (20.12.): nur wenn die Seite window.__arenaRahmen eingehaengt und `aktiv` gesetzt hat; sonst eine Pruefung je Bild.
+    // Reine Zeitmessung (performance.now), liest und schreibt keinen Sim-Zustand, keine Zufallsziehung.
+    const rm=window.__arenaRahmen; const rmAn=!!(rm&&rm.aktiv&&typeof rm.bild==="function");
+    const rm0=rmAn?performance.now():0; let rmTicks=0, rm1=0, rm2=0, rm3=0;
     // Deckel je Bild: 0,05 s liess das Spiel bei niedriger Bildrate (schwere Seite, Headless) nicht
     // nur ruckeln, sondern in Sendezeit LANGSAMER laufen -- unter ~20 Bildern/s fehlte jedem Bild
     // Zeit, Tempo 4x wurde gemessen zu ~1,6x (Saisontest-Fund 02.11., s. schnelldurchDomGedrosselt()).
@@ -83072,7 +83127,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // mehr bei jedem Sechzigstel, sondern erst, wenn `bahnSimAcc` genug Sechzigstel
       // gesammelt hat -- `zf` bleibt deshalb unveraendert an jeden Aufruf weitergereicht.
       viSchnappAn=!schnelldurchAktiv;
-      try{ while(acc>=1/60){anzeigeSechzigstel(zf);acc-=1/60;} } finally { viSchnappAn=false; }
+      try{ while(acc>=1/60){anzeigeSechzigstel(zf);acc-=1/60;rmTicks++;} } finally { viSchnappAn=false; }
       if(!spielpauseHalt)stepFloats();
       // stepSim ruft updateHud() selbst — das gilt aber nur fuer den Kampf. Auf der Bahn
       // laeuft die Anzeige hier mit, sonst steht ueber dem Rennen dauerhaft 0:00 und 0:0.
@@ -83083,15 +83138,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(!done&&!finaleAktiv){ const z=finaleZustandLive(); if(z)finaleSchritt(finaleBedingungAus(z)); }
     }
     tempoAnzeigeAktualisieren();
+    if(rmAn)rm1=performance.now();
     // Render-Interpolation (s. viMische): nur waehrend draw(), Sim-Zustand bleibt unberuehrt.
     const viRueck=(running&&!schnelldurchAktiv&&!done)?viMische(zeitFaktor()):null;
     // Bildpuffer an die angezeigte Groesse anpassen (s. leinwandScharf()) -- nur nach Groessenaenderung.
     try{ cvScharf.pruefe(); }catch(e){}
     try{ draw(); } finally { if(viRueck)viRueck(); }
+    if(rmAn)rm2=performance.now();
     // LIVE-STAND (Welle 1): reine Anzeige, gedrosselt auf 4x/s, s. liveStandTick().
     try{ liveStandTick(ts); }catch(e){ lsWarnung("tick",e); }
     // HUD-SYSTEM (17.11.): reine Anzeige, s. HUD_PROFIL/hudSysTick().
     try{ hudSysTick(); }catch(e){ hudWarnung(e); }
+    if(rmAn){ rm3=performance.now(); try{ rm.bild({ts:ts,disc:disc,tempo:running?wirksamesTempo():0,ticks:rmTicks,simMs:rm1-rm0,drawMs:rm2-rm1,hudMs:rm3-rm2,ganzMs:rm3-rm0,schnell:!!schnelldurchAktiv}); }catch(e){} }
     requestAnimationFrame(loop);
   }
 
@@ -86419,6 +86477,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     running=an;
     kommentarSpielLaeuft(an); // KOMMENTAR-ABSPIELER (70-02): die Stimme haelt mit dem Spiel an
     if(an)anpfiffErfolgt=true;
+    // MINI-DM OHNE ZUSATZKLICK (Chris 20.12., Testansicht): der Anpfiff ("Kampf starten") startet die Rundenshow gleich mit;
+    // vorher musste danach noch "Erste Runde aufdecken" geklickt werden. Nur Anzeige: der Klick ruft dieselbe Funktion wie der
+    // Knopf selbst (83-01), das Ergebnis steht ohnehin vorab fest. Gesperrter Knopf (nach "Alles zeigen") oder laufende Show: nichts.
+    if(an&&disc==="mini-dm"&&mdffaNaechsteRunde&&!mdffaGestartet){ const mb=document.getElementById("mdffaStart"); if(mb&&!mb.disabled)mb.click(); }
     // KEIN FRUEHER return BEIM FEHLENDEN KNOPF (Opus-Review-Fund, 03.11.): running/
     // anpfiffErfolgt sind oben schon gesetzt -- ein return hier liesse aktualisiereTdmNotizen()
     // und den Basketball-/Breaking-Ton-Sync unten aus, obwohl der Zustand laengst umgeschaltet
