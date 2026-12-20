@@ -133,6 +133,11 @@ export type TransfermarktFreeAgentItem = {
   marketability?: { von: number; bis: number; exakt: boolean; stufe: number; text: string; schluessel: number } | null;
   /** TRANSFERLISTE (TL1): gesetzt, wenn dieser Spieler zu einem fremden Team gehoert und dort auf der Transferliste steht. */
   transferliste?: TransferlisteMarktInfo | null;
+  /**
+   * HANDGELD-RICHTWERT (nur Anzeige, Spalte „Forderung“): das einmalige Handgeld bei heutigem Gehalt, so wie der Kaufweg es buchen würde
+   * (`handgeldFuerKauf`). `null` ohne Stempel `handgeldRegel` oder ohne Handgeld (Rotation); Betrag in C, Hover fertig.
+   */
+  handgeldRichtwert?: { betrag: number; hover: string } | null;
   currentAbilityTier: PlayerProgressionRatingTier | null;
   potentialTier: PlayerProgressionRatingTier | null;
   potentialBand: PlayerPotentialBand;

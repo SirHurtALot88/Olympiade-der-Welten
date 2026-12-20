@@ -41,4 +41,16 @@ describe("Team und Ablöseforderung im Markt", () => {
     expect(f.text).toBe("ablösefrei");
     expect(f.sortWert).toBe(0);
   });
+
+  it("Handgeld: Forderung bleibt die Ablöse, Gesamtsumme und Hover führen das Handgeld", () => {
+    const hg = { betrag: 6, hover: "Handgeld: 40 % des Jahresgehalts." };
+    const frei = forderungAnzeige({ marketValue: 20, transferliste: null, handgeldRichtwert: hg });
+    expect(frei.betrag).toBe(20);
+    expect(frei.handgeld).toBe(6);
+    expect(frei.gesamt).toBe(26);
+    expect(frei.hover).toContain("Handgeld");
+    const gel = forderungAnzeige({ marketValue: 20, transferliste: gelistet, handgeldRichtwert: hg });
+    expect(gel.gesamt).toBe(18.4);
+    expect(forderungAnzeige({ marketValue: 20, transferliste: null }).handgeld).toBe(0);
+  });
 });
