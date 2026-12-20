@@ -1,3 +1,5 @@
+// Altregel-Test: Notreserve (Stempel notReserve) ist hier bewusst aus; die neue Regel prüft tests/not-reserve-wirkung.test.ts.
+process.env.OLY_NOT_RESERVE = "alt";
 /**
  * Transfermarkt: Geld & Freigabe (Chris, 28.11., Auftrag 0g).
  * Wächter für: Kaufvorschau nach Töpfen (Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf), „Budget angleichen“ (Plan stimmt

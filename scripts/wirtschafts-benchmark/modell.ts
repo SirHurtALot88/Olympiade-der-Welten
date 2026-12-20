@@ -47,6 +47,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Gehaltsmarkt: Forderung nach Wesen und Klub-Reiz, Zahlungsbereitschaft je Klub, Lernen am Markt, Schwung (Schalter `gehaltsMarkt`)", art: "echt", quelle: "lib/contracts/gehalts-markt.ts (Stempel `gehaltsMarkt`, Scheibe 1, 20.12.); `--gehalts-markt markt` zeigt die neue Regel, `alt` das heutige Verhalten (Stempel alt)" },
   { baustein: "Geldkraft, Lohnindex, Abfindung, Kredite zwischen Klubs, Investor-Rettung, Ausbau, Gehaltsbudget", art: "schalter", quelle: "Konzept 20.12. Abschnitt 15 bis 17, noch kein Code (W2 bis W5)" },
   { baustein: "Weltfaktor (Salary-Faktor) und Welt-Börse: Würfel, Ausblick, Fans/Marketing voll elastisch", art: "echt", quelle: "lib/season/welt-boerse.ts (boerseSchritt, marktIndexNach, BOERSE); Würfel `spiel` (0,82 bis 1,24 gleichverteilt, Stempel weltBoerse = alt) nachgebaut aus lib/season/season-economy-factors.ts; Elastizität Sponsor 1, Fans/Marketing 1 (alt 0,7, Spiel 0,8/0,6). Angriff (B) ist Schalter `angriff` (im Spiel: leichte Näherung in kiHebelWahl)" },
+  { baustein: "Notreserve statt Rücklage plus Puffer, Überhang als Budget, Gehälter folgen der Konjunktur", art: "echt", quelle: "Stempel `notReserve` (`lib/resolve/not-reserve.ts`, Regel `docs/regeln/not-reserve.md`); das Modell bildet sie mit den Schaltern `ruecklageFaktor`, `tbAnteil`, `angriff`, `lohnKonjunktur` nach, Messung `scripts/wirtschafts-benchmark/horten.ts`" },
   { baustein: "Ablöse in Raten, Weiterverkaufsbeteiligung, Leihe, Vorvertrag", art: "fehlt", quelle: "Konzept FM-Bausteine, nicht modelliert" },
 ];
 
@@ -154,6 +155,12 @@ export type Parameter = {
   sponsorAnteilAusland: number;
   /** Vorschlag „Angriff“: ehrgeizige Vorstände geben Kasse über der Reserve als Gehalts- und Transferbudget frei (null = aus). */
   angriff: null | { ab: number; anteil: number; schwelle: number; sonst: number };
+  /** Vorschlag „kleine Notreserve“ (Chris 20.12.): Faktor auf die Rücklage (q × Gehaltssumme, q 5 bis 25 % nach Finanzwert); 1 = heute. */
+  ruecklageFaktor: number;
+  /** Anteil der Kasse über der Rücklage, den ein Klub für Ablösen einsetzt: `null` = heute (0,5 + 0,4 × Wille), Zahl = fester Anteil (Vorschlag 1,0 bis 0,9). */
+  tbAnteil: number | null;
+  /** Vorschlag „Gehälter folgen der Konjunktur“: Forderungen neuer Verträge × (geglätteter Weltfaktor)^Elastizität. 0 = heute (nur der Pool-Index). */
+  lohnKonjunktur: number;
   /** Elastizität von Fans und Marketing gegenüber dem Weltfaktor (Spiel: Marketing 0,8, Tickets 0,6, im Mittel etwa 0,7; Sponsor immer 1). */
   fansElast: number;
   /** Gehaltsmarkt (Scheibe 1): `alt` = Forderung nur nach Leistung und Lohnindex, Aufschlag für Freie linear abnehmend (heutiges Spiel); `markt` = Wesen, Klub-Reiz, Zahlungsbereitschaft, Lernen am Markt. */
@@ -258,6 +265,9 @@ export const STANDARD: Parameter = {
   ausblick: 1,
   sponsorAnteilAusland: 0.8,
   angriff: null,
+  ruecklageFaktor: 1,
+  lohnKonjunktur: 0,
+  tbAnteil: null,
   klubDaten: false,
   gehaltsMarkt: "alt",
   gutMw: 40,
@@ -504,7 +514,7 @@ export type WeltZeile = {
   marktSprung: number;
   /** Änderung des Weltvermögens im Jahr dieser Saison: `vorSprung` dieser Saison gegen `vorSprung` der Vorsaison (0,1 = +10 %); Saison 1: 0. */
   vermoegenAenderung: number;
-  klubs?: Array<{ i: number; liga: string; kasse: number; einn: number; lohn: number; kader: number; kSais: number; schuld: number; wille: number; ruf: number; cc: boolean }>;
+  klubs?: Array<{ i: number; liga: string; kasse: number; einn: number; lohn: number; kader: number; kSais: number; schuld: number; wille: number; ruf: number; cc: boolean; sp: number }>;
   /** Buchungen der Welt in dieser Saison (Summe 200 Klubs): Einnahmen, Gehälter, Verwaltung, Handgeld, Abfindung, Bankzins, Ausbau, Änderung der Weltkasse. */
   buchung: { einnBasis: number; einn: number; lohn: number; verw: number; hand: number; abf: number; bankzins: number; ausbau: number; kasseDelta: number };
   /** Klubs, die in dieser Saison einen Kredit aufnahmen, und Klubs mit offenem Kredit am Ende. */
@@ -662,13 +672,15 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   const prestigeVon = (c: Klub) => klubPrestigeFuer(c.ruf / 100, 0.8 + (0.2 * Math.min(c.gk, 1.45)) / 1.45, c.stufe === 2);
   // Neu (Gehaltsmarkt): Forderung nach Wesen, Klub-Reiz, Standzeit-Faktor und Schwung (lib/contracts/gehalts-markt.ts). Alt: Leistung × Lohnindex × linear abnehmender Aufschlag.
   const wachstumVon = (p: Spieler) => wachstumsFaktorFuer(p.entw, p.pot - p.rating);
-  const lohnBei = (p: Spieler, c: Klub) =>
+  let fGlatt = 1;
+  const lohnBeiRoh = (p: Spieler, c: Klub) =>
     markt
       ? forderungMarktFuer({ grundgehalt: p.sal * lohnIndex, geldSinn: p.geld, anspruch01: perzentil(p.mw), prestige01: prestigeVon(c), standFaktor: p.klub ? 1 : p.stand, ratingZuwachs: p.rating - p.rA2, wachstumsFaktor: wachstumVon(p) }).forderung
       : p.sal * lohnIndex * (p.klub ? 1 : 1 + Math.max(0, P.freiAufschlag - P.freiAbbau * p.warte));
+  const lohnBei = (p: Spieler, c: Klub) => lohnBeiRoh(p, c) * Math.pow(fGlatt, P.lohnKonjunktur);
   const lohnSumme = (c: Klub) => summe(c.kader, (p) => p.lohn);
   const finanzwert = (c: Klub) => (c.cc ? 10 : clamp(5 + 4 * Math.log2(einnBasis(c) / 76) + (c.wille - 0.5) * 2, 1, 10));
-  const ruecklage = (c: Klub) => (0.05 + (0.2 * (finanzwert(c) - 1)) / 9) * lohnSumme(c);
+  const ruecklage = (c: Klub) => P.ruecklageFaktor * (0.05 + (0.2 * (finanzwert(c) - 1)) / 9) * lohnSumme(c);
   const wb = (c: Klub) => {
     const [mn, sp] = c.oly ? P.gehaltsbudgetOly : P.gehaltsbudgetAusland;
     return (mn + sp * c.wille) * einnPlan(c) * (c.sanierung ? 0.9 : 1) + c.angr;
@@ -1041,7 +1053,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           ueber -= p.lohn;
         }
       }
-      c.tb = c.sanierung ? 0 : Math.max(0, c.kasse - ruecklage(c)) * (0.5 + 0.4 * c.wille);
+      c.tb = c.sanierung ? 0 : Math.max(0, c.kasse - ruecklage(c)) * (P.tbAnteil ?? 0.5 + 0.4 * c.wille);
       if (runden === P.rundenEnde) {
         lb[c.liga]!.tb += c.tb;
         if (c.tb >= (top6(c)[5]?.mw ?? 0)) lb[c.liga]!.kann++;
@@ -1430,6 +1442,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     }
     for (const c of klubs) c.kaufte = false;
     weltF = weltFaktoren[s - 1] ?? 1;
+    fGlatt = 0.5 * fGlatt + 0.5 * weltF;
     kreditNeu = 0;
     for (const c of klubs) {
       c.angr = 0;
@@ -1828,7 +1841,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       vermoegen: { kasse: vermKasse, kaderMw: vermMw, anlagen: vermAnlagen, gesamt: vermGesamt, vorSprung: vermVor, oly: vermOly },
       marktSprung: letzterSprung,
       vermoegenAenderung: vorher ? vermVor / vorher.vermoegen.vorSprung - 1 : 0,
-      klubs: P.klubDaten ? klubs.map((c) => ({ i: c.i, liga: c.liga, kasse: c.kasse, einn: einn(c), lohn: lohnSumme(c), kader: c.kader.length, kSais: c.kSais, schuld: schuld(c), wille: c.wille, ruf: c.ruf, cc: c.cc })) : undefined,
+      klubs: P.klubDaten ? klubs.map((c) => ({ i: c.i, liga: c.liga, kasse: c.kasse, einn: einn(c), lohn: lohnSumme(c), kader: c.kader.length, kSais: c.kSais, schuld: schuld(c), wille: c.wille, ruf: c.ruf, cc: c.cc, sp: c.oly && c.spons !== undefined ? c.spons * weltF : P.sponsor && c.oly ? 0 : (einn(c) * P.sponsorAnteilAusland * weltF) / mitF(weltF, P.sponsorAnteilAusland) })) : undefined,
       buchung: { einnBasis: summe(klubs, einnBasis), einn: buch.einn, lohn: buch.lohn, verw: buch.verw, hand: buch.hand, abf: buch.abf, bankzins: buch.bankzins, ausbau: buch.ausbau, kasseDelta: kasse1 - kasse0 },
       kreditNeu,
       klubsMitKredit: klubs.filter((c) => c.kredite.length > 0).length,

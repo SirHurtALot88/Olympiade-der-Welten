@@ -1,3 +1,5 @@
+// Altregel-Test: Notreserve (Stempel notReserve) ist hier bewusst aus; die neue Regel prüft tests/not-reserve-wirkung.test.ts.
+process.env.OLY_NOT_RESERVE = "alt";
 /**
  * VORSTAND_GESPRAECH_REGEL „neu" (13.12.): die Gegenleistungen „Freigabe eine Stufe tiefer“ und „Rücklage voll halten“ im Office-Gespräch.
  * Wirkung auf dieselben Budgetfelder wie im Budget-Gespräch (Hebel-Regel an und aus), Sperren gegen Bitten, Neuverhandeln im Budget-Gespräch.

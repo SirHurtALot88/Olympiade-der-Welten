@@ -30,8 +30,8 @@ const VERGABE_SCHRITTE =
   "1 Erwartung: aus der Kaderstärke (beste 6), nie aus den Einsatzplätzen. 2 Ein Rang-Ziel: nur eines ist verbindlich, weitere Rang-Ziele sind Zusatzziele. 3 Paarprüfung: verlangt eines, was ein anderes verbietet, fliegt es raus. 4 Laufzeit: jedes Ziel sagt, bis wann es gilt und wann abgerechnet wird.";
 
 /** Welche Ausgabe gegen welchen Topf zählt (früher eine offene Liste im rechten Block, 18.12. als Hover). */
-const TOPF_ZUORDNUNG =
-  "Ablöse, Gebäude (Bau, Ausbau): Transfertopf. Neues Gehalt, Gehaltserhöhung: Gehaltstopf. Prämien: Gehaltstopf. Verkaufserlös: zu 100 % frei. Gehalt eines verkauften Spielers: zu 100 % zurück.";
+const topfZuordnung = (erloesFrei: number) =>
+  `Ablöse, Gebäude (Bau, Ausbau): Transfertopf. Neues Gehalt, Gehaltserhöhung: Gehaltstopf. Prämien: Gehaltstopf. Verkaufserlös: zu ${Math.round(erloesFrei * 100)} % frei. Gehalt eines verkauften Spielers: zu 100 % zurück.`;
 
 /** Halbkreis 0 bis 10 mit den fünf Stufen als Segmente und einer Nadel. */
 function Bogen({ wert }: { wert: number | null }) {
@@ -185,7 +185,7 @@ export function OfficeVorstandTab({
   const teileSumme = Math.max(0.01, teile.reduce((a, t) => a + t[0], 0));
   const sichtbar = m.ziele;
   const aufKurs = sichtbar.filter((z) => z.anzeigeStatus === "completed" || z.anzeigeStatus === "open").length;
-  const naechsteStufe = m.vertrauen != null ? stufeFuerVertrauen(Math.max(1, Math.min(10, m.vertrauen + m.hochrechnung.vertrauen))) : null;
+  const naechsteStufe = m.vertrauen != null ? stufeFuerVertrauen(Math.max(1, Math.min(10, m.vertrauen + m.hochrechnung.vertrauen)), m.stufenTabelle) : null;
   const paare = new Set<string>();
   for (let i = 0; i < sichtbar.length; i += 1) {
     for (let j = i + 1; j < sichtbar.length; j += 1) {
@@ -349,7 +349,7 @@ export function OfficeVorstandTab({
           <div>
             <small>Transfer- und Investitionstopf</small>
             <strong className="bc-t">{C(s.investition.frei, 1)}</strong>
-            <span>Ablösen, Gebäude · Verkaufserlöse zu 100 % frei</span>
+            <span>Ablösen, Gebäude · Verkaufserlöse zu {Math.round((s.erloesFrei ?? 1) * 100)} % frei</span>
           </div>
           <div>
             <small>Gehaltstopf, frei</small>
@@ -392,7 +392,7 @@ export function OfficeVorstandTab({
             </button>
           )}
         </div>
-        <div className="off-gk off-gk--tip bc-tip-oben" tabIndex={0} data-bc-tip={TOPF_ZUORDNUNG}>
+        <div className="off-gk off-gk--tip bc-tip-oben" tabIndex={0} data-bc-tip={topfZuordnung(s.erloesFrei ?? 1)}>
           Was gegen welchen Topf zählt <BcIcon name="info" />
         </div>
         <button type="button" className="off-haupt" onClick={onSprechen} disabled={!kannSchreiben || !s.gedeckelt} data-testid="office-zum-gespraech">

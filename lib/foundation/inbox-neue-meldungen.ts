@@ -20,7 +20,7 @@
 import type { GameInboxItem, GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { hatKiMerkliste, KI_MERKLISTE_STUFE_WORT, kiInteresseAnSpieler, kiMerklisteGrund } from "@/lib/ai/ki-merkliste-lesen";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
-import { VORSTAND_STUFEN, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { vorstandStufenFuer, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { kassensturzText } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
 import {
   KI_KREDIT_ANFRAGE_QUELLE,
@@ -125,7 +125,7 @@ export function buildVorstandFreigabeMeldung(input: NeueMeldungenInput): GameInb
   const freigabe = resolveVorstandFreigabe(input.gameState, input.team.teamId);
   if (freigabe.grund !== "vertrauen" || freigabe.vertrauen == null || freigabe.anteil >= 1) return [];
   const prozent = Math.round(freigabe.anteil * 100);
-  const naechste = [...VORSTAND_STUFEN].reverse().find((stufe) => stufe.abVertrauen > (freigabe.vertrauen ?? 0));
+  const naechste = [...vorstandStufenFuer(input.gameState)].reverse().find((stufe) => stufe.abVertrauen > (freigabe.vertrauen ?? 0));
   const vertrauen = (Math.round(freigabe.vertrauen * 10) / 10).toString().replace(".", ",");
   const hinweis = naechste
     ? ` Ab ${String(naechste.abVertrauen).replace(".", ",")} wären es ${Math.round(naechste.anteil * 100)} %.`

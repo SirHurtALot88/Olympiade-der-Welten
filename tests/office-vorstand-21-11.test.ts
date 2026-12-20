@@ -1,3 +1,5 @@
+// Altregel-Test: Notreserve (Stempel notReserve) ist hier bewusst aus; die neue Regel prüft tests/not-reserve-wirkung.test.ts.
+process.env.OLY_NOT_RESERVE = "alt";
 /**
  * Office 21.11: Vorstandsziele (Laufzeit, Lieblingsspieler, Widerspruchspruefung), Gespraech, Praemien, keine Geldstrafe,
  * Mehrspieler. Fixture: Saison 3, zwei menschliche Teams (H-1, H-2) und ein KI-Team (K-1).

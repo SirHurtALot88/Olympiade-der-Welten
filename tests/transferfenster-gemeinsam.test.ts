@@ -1,3 +1,5 @@
+// Altregel-Test: Notreserve (Stempel notReserve) ist hier bewusst aus; die neue Regel prüft tests/not-reserve-wirkung.test.ts.
+process.env.OLY_NOT_RESERVE = "alt";
 /**
  * EIN GEMEINSAMES TRANSFERFENSTER + „DAS FENSTER VOR SAISON N GEHOERT ZU SAISON N" (Chris 18.11.,
  * „ok dann mach das so!"). Doku: `docs/design/transferfenster-gemeinsam-18-11.md`.
