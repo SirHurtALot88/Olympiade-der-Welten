@@ -28,6 +28,7 @@ import {
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import type { PersistenceService } from "@/lib/persistence/types";
+import { berechneOvrLigaJeSpieler } from "@/lib/season/ovr-liga-festschreiben";
 import {
   buildAllTimeTableFromSnapshots,
   resolveSeasonSnapshotTeamRecords,
@@ -367,6 +368,8 @@ function buildSeasonSnapshotRecord(
     });
 
   const rosterByPlayerId = new Map(gameState.rosters.map((entry) => [entry.playerId, entry] as const));
+  // OVR AUF DER SKALA UNSERER LIGA (Chris, 20.12.): am Saisonende je Spieler festgeschrieben, ungekappt, auch fuer Spieler im Ausland.
+  const ovrLigaJeSpieler = berechneOvrLigaJeSpieler(gameState, playerRatingsById);
   // DISZIPLIN-LAUFBAHN (Q2): einmal je Saison vorberechnet, nicht je Performance-Zeile —
   // `resolveInjuryMatchdayDisciplines` liest die Einsatzliste des betroffenen Spieltags, das lohnt
   // sich nicht pro Zeile neu. S. `lib/season/player-discipline-laufbahn.ts`.
@@ -494,6 +497,7 @@ function buildSeasonSnapshotRecord(
         menPoints: rating?.ppMen ?? null,
         socPoints: rating?.ppSoc ?? null,
         ovr: rating?.ovrNormalized ?? null,
+        ...(ovrLigaJeSpieler.has(entry.playerId) ? { ovrLiga: ovrLigaJeSpieler.get(entry.playerId) } : {}),
         ovrRank: rating?.ovrRank ?? null,
         pps: rating?.ppsSeason ?? roundValue(entry.totalPoints, 1),
         ppsRank: rating?.ppsSeasonRank ?? null,
@@ -676,6 +680,20 @@ function buildSeasonSnapshotRecord(
     }
   })();
 
+  // Spieler OHNE Einsatzzeile (Bank, Ausland): nur wer auf einem Kader oder im Ausland unter Vertrag steht, damit der Schnappschuss klein bleibt.
+  const ohneEinsatz = (() => {
+    const mitEinsatz = new Set(playerPerformances.map((zeile) => zeile.playerId));
+    const unterVertrag = new Set<string>(gameState.rosters.map((eintrag) => eintrag.playerId));
+    for (const team of gameState.schattenWelt?.teams ?? []) for (const vertrag of team.spieler) unterVertrag.add(vertrag.p);
+    const karte: Record<string, number> = {};
+    for (const id of unterVertrag) {
+      const wert = ovrLigaJeSpieler.get(id);
+      if (!mitEinsatz.has(id) && wert != null) karte[id] = wert;
+    }
+    return Object.keys(karte).length > 0 ? karte : null;
+  })();
+  const ovrLigaOhneEinsatz = ohneEinsatz;
+
   return {
     snapshotId: buildSnapshotId(seasonId),
     seasonId,
@@ -695,6 +713,7 @@ function buildSeasonSnapshotRecord(
     playerDisciplinePerformances: structuredClone(seasonPlayerPerformances),
     disciplineHighlights: structuredClone(seasonDisciplineHighlights),
     playerPerformances,
+    ...(ovrLigaOhneEinsatz ? { ovrLigaOhneEinsatz } : {}),
     // `playerPerformanceSnapshots` stand hier bis 2026-08-11 als byte-identischer Zwilling
     // DERSELBEN Variablen daneben (im Live-Spielstand 333 Eintraege, 647 KB, doppelt). Alle
     // Lesestellen fuehren beide Arrays zusammen und bevorzugen das Pflichtfeld — der Zwilling

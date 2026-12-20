@@ -4184,6 +4184,8 @@ export type SeasonSnapshotPlayerPerformanceRecord = {
   menPoints?: number | null;
   socPoints?: number | null;
   ovr?: number | null;
+  /** OVR auf der Skala unserer Liga am Saisonende (20.12., `lib/season/ovr-liga-festschreiben.ts`); fehlt in älteren Saisons. */
+  ovrLiga?: number | null;
   ovrRank?: number | null;
   pps?: number | null;
   ppsRank?: number | null;
@@ -4353,6 +4355,8 @@ export type SeasonSnapshotRecord = {
   disciplineHighlights?: DisciplineHighlightRecord[];
   playerPerformances: SeasonSnapshotPlayerPerformanceRecord[];
   playerPerformanceSnapshots?: SeasonSnapshotPlayerPerformanceRecord[];
+  /** OVR auf der Skala unserer Liga am Saisonende für Spieler OHNE Einsatzzeile (Bank, Ausland, Pool); mit Einsatz steht er in `playerPerformances[].ovrLiga`. Fehlt in älteren Saisons. */
+  ovrLigaOhneEinsatz?: Record<string, number>;
   transferSnapshots?: SeasonSnapshotTransferRecord[];
   gmAssignments?: SeasonSnapshotGeneralManagerRecord[];
   /**
@@ -4961,6 +4965,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_MARKT (20.12., lib/resolve/gehalts-markt.ts): Wechselliste der laufenden Saison. */
   gehaltsMarkt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ENTFALTUNG_EINSATZ (20.12., lib/resolve/entfaltung-einsatz.ts): Wechselliste der laufenden Saison. */
+  entfaltungEinsatz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GELD_KREISLAUF (20.12., lib/resolve/geld-kreislauf.ts): Wechselliste der laufenden Saison. */
   geldKreislauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_LORE_MARKT (20.12., lib/resolve/ki-lore-markt.ts): Wechselliste der laufenden Saison. */

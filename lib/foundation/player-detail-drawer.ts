@@ -92,6 +92,7 @@ import {
   type AttributeVisibility,
   type PlayerDisciplineRankOverride,
 } from "@/lib/foundation/player-discipline-rank-core";
+import { leseOvrLiga } from "@/lib/season/ovr-liga-festschreiben";
 import { buildPlayerAttributeHistoryRows, type PlayerAttributeHistoryRow } from "@/lib/foundation/player-attribute-history";
 import {
   aggregatePlayerInjuryHistoryBySeason,
@@ -634,6 +635,11 @@ export type PlayerDetailDrawerData = {
    * ist oder der Spielstand das Feld noch nicht traegt (Bestandsstaende).
    */
   seasonAwards: PlayerSeasonAward[];
+  /**
+   * OVR AUF DER SKALA UNSERER LIGA je abgeschlossener Saison (20.12., am Saisonende festgeschrieben, ungekappt: über 100 und unter 0 möglich).
+   * Nur Saisons mit gespeichertem Wert; ältere Saisons fehlen (nichts wird erfunden).
+   */
+  ovrLigaVerlauf?: Array<{ seasonId: string; wert: number }>;
   /** SUPPORT (Teamhilfe, 13.12.): Hilfen dieser Saison und der Karriere (Climbing); `null`, wenn nie geholfen oder Hilfe bekommen. */
   support?: PlayerSupportSicht | null;
   /** KARTEN (16.12., lib/resolve/schiri-karten.ts): Gelb, Zeitstrafe, Rot und Sperren der Schiedsrichter, Saison und Karriere; `null`, solange der Spieler nie eine Karte hatte. */
@@ -1403,6 +1409,16 @@ function buildSnapshotSaleProjection(
     saleFactorRankInBracket: breakdown.rankInBracket,
     saleFactorBracketSize: breakdown.bracketGroupSize,
   };
+}
+
+/** Der festgeschriebene OVR-Liga-Wert je Saison (alte Saison zuerst); Saisons ohne Wert fehlen. */
+export function buildOvrLigaVerlauf(gameState: GameState, playerId: string): Array<{ seasonId: string; wert: number }> {
+  const verlauf: Array<{ seasonId: string; wert: number }> = [];
+  for (const snapshot of schnappschuesseFuerSpielerhistorie(gameState)) {
+    const wert = leseOvrLiga(snapshot, playerId);
+    if (wert != null) verlauf.push({ seasonId: snapshot.seasonId, wert });
+  }
+  return verlauf.sort((a, b) => a.seasonId.localeCompare(b.seasonId, "de", { numeric: true }));
 }
 
 function buildSeasonHistory(gameState: GameState, playerId: string, player: Player) {
@@ -2802,6 +2818,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     seasonHistory,
     historyRows,
     seasonAwards: buildPlayerSeasonAwards(input.gameState, player.id),
+    ovrLigaVerlauf: buildOvrLigaVerlauf(input.gameState, player.id),
     support: buildPlayerSupport(input.gameState, player.id),
     karten: kartenSichtVon(input.gameState, player.id, input.gameState.matchdayState?.matchdayId ?? null),
     achievements: baueAchievements(input.gameState, player.id),

@@ -117,9 +117,13 @@ describe("Profil-Startseite P2: Karriere", () => {
         transferHistory: [],
         karten: { karriere: { gelb: 4, zeit: 1, rot: 0 } },
         seasonHistory: [{ seasonId: "season-2", top10Count: 6 }],
+        ovrLigaVerlauf: [{ seasonId: "season-1", wert: -4.5 }, { seasonId: "season-2", wert: 112.3 }],
       } as never,
       (id) => id,
     );
+    // OVR in unserer Liga: ungekappt (über 100, unter 0), laufende Saison und Saison ohne Wert zeigen einen Strich (null).
+    expect(k.saisons.map((s) => s.ovrLiga)).toEqual([null, 112.3]);
+    expect(k.ovrVerlauf.map((p) => p.wert)).toEqual([-4.5, 112.3]);
     expect(k.saisons.map((s) => s.seasonName)).toEqual(["Season 3", "Season 2"]);
     expect(k.saisons[0]!.medaillen).toEqual({ gold: 0, silber: 1, bronze: 0, podium: 0 });
     expect(k.saisons[1]!.medaillen).toEqual({ gold: 1, silber: 0, bronze: 0, podium: 2 });
