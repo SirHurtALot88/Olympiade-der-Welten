@@ -54,6 +54,7 @@ import { getContractShapeTeamContext } from "@/lib/market/contract-shape-context
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
 import { getPlayerScoutCertainty } from "@/lib/scouting/facility-scout-pipeline-service";
 import { previewSeasonEndContracts } from "@/lib/contracts/contract-renewal-service";
+import { deckeleVerkaufAnMarkt } from "@/lib/market/markt-preis-gleich";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { recommendContractOfferForPlayer } from "@/lib/market/contract-negotiation-preview";
 import {
@@ -876,7 +877,7 @@ function hasValueSellOpportunity(
 
   return roster.some((entry) => {
     const player = playersById.get(entry.playerId) ?? null;
-    const sale = buildTransfermarktSaleFactorBreakdown(gameState, player, entry);
+    const sale = deckeleVerkaufAnMarkt(gameState, buildTransfermarktSaleFactorBreakdown(gameState, player, entry), player);
     const baseValue = sale.baseMarketValue;
     const salePrice = sale.salePrice;
     if (baseValue == null || salePrice == null || baseValue <= 0) {
