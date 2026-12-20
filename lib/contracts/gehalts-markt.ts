@@ -42,6 +42,12 @@ export const GEHALTS_MARKT = {
   /** Zahlungsbereitschaft über dem Leistungswert: bis +25 % bei vollem Bedarf, bis +15 % bei sehr voller Kasse (im Benchmark eingestellt, 20.12.). */
   zbBedarf: 0.25,
   zbKasse: 0.15,
+  /** Haltewert: ein Klub zahlt für den EIGENEN wertvollen Spieler bis zu +80 % mehr Zahlungsbereitschaft (von Marktwert 20 bis 60, im Benchmark auf Frei-Anteil ≤ 4 % eingestellt), damit er nicht ablösefrei geht. Gewicht, keine Kappe. */
+  halteMax: 0.8,
+  halteAb: 20,
+  halteVoll: 60,
+  /** Wertvoll im Sinn der Halte-Regel: ab diesem Marktwert verkauft ein Klub im letzten Vertragsjahr lieber, als den Spieler ablösefrei zu verlieren. */
+  wertvollAb: 30,
   /** Schwung: je Rating-Punkt Zuwachs über `schwungAb` in zwei Saisons 1,5 %, höchstens +15 %. */
   schwungAb: 3,
   schwungJePunkt: 0.015,
@@ -128,6 +134,11 @@ export function forderungMarktFuer(e: ForderungMarktEingabe): ForderungMarktErge
   return { forderung: e.grundgehalt * (1 + wesen) * (1 + reiz) * (1 + schwung) * standFaktor, wesen, reiz, schwung, standFaktor };
 }
 
+/** Haltewert-Aufschlag auf die Zahlungsbereitschaft für den eigenen Spieler (0 bis `halteMax`, wächst mit dem Marktwert). */
+export function halteAufschlagFuer(marktwert: number): number {
+  return GEHALTS_MARKT.halteMax * klemme((marktwert - GEHALTS_MARKT.halteAb) / (GEHALTS_MARKT.halteVoll - GEHALTS_MARKT.halteAb), 0, 1);
+}
+
 export type ZahlungsbereitschaftEingabe = {
   /** Was der Spieler nach Leistung wert ist (Grundgehalt ohne Aufschläge). */
   leistungsGehalt: number;
@@ -137,11 +148,13 @@ export type ZahlungsbereitschaftEingabe = {
   kasse01: number;
   /** Freier Gehaltsraum des Klubs (Budget minus Gehaltssumme). */
   raum: number;
+  /** Nur für den eigenen Spieler bei der Verlängerung: `halteAufschlagFuer(marktwert)`; fehlt = 0. */
+  halte?: number;
 };
 
 /** REGEL 2: bis zu welchem Gehalt dieser Klub diesen Spieler holen würde. Nie über dem freien Raum, nie hoch über dem Leistungswert. */
 export function zahlungsbereitschaftFuer(e: ZahlungsbereitschaftEingabe): number {
-  const nutzen = e.leistungsGehalt * (1 + GEHALTS_MARKT.zbBedarf * klemme(e.bedarf01, 0, 1) + GEHALTS_MARKT.zbKasse * klemme(e.kasse01, 0, 1));
+  const nutzen = e.leistungsGehalt * (1 + GEHALTS_MARKT.zbBedarf * klemme(e.bedarf01, 0, 1) + GEHALTS_MARKT.zbKasse * klemme(e.kasse01, 0, 1) + (e.halte ?? 0));
   return Math.max(0, Math.min(e.raum, nutzen));
 }
 

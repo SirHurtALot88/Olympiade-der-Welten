@@ -19,7 +19,7 @@ import { ABFINDUNG_FAKTOR } from "@/lib/schatten/schatten-parameter";
 import { getTransfermarktBracket } from "@/lib/market/transfermarkt-fit";
 import { verkaufsfaktorFuerRang } from "@/lib/market/verkaufsfaktor-kern";
 import { berechneHandgeld } from "@/lib/contracts/handgeld";
-import { forderungMarktFuer, wachstumsFaktorFuer, freiStartAufschlagFuer, klubPrestigeFuer, lerneAmMarkt, unzufriedenMitGehalt, zahlungsbereitschaftFuer } from "@/lib/contracts/gehalts-markt";
+import { GEHALTS_MARKT, forderungMarktFuer, halteAufschlagFuer, wachstumsFaktorFuer, freiStartAufschlagFuer, klubPrestigeFuer, lerneAmMarkt, unzufriedenMitGehalt, zahlungsbereitschaftFuer } from "@/lib/contracts/gehalts-markt";
 import { LIGA_40_TABELLE } from "@/lib/season/liga-format";
 import { KADER_MIN as AUSLAND_KADER_MIN, KADER_MIN_UEBERSTAERKE, KAPPE_LIGA2, NOTVERKAUF_AB, TOP6_KAPPE, UEBERSTAERKE } from "@/lib/schatten/schatten-parameter";
 import { APRON_LINE_1_MEDIAN_FACTOR, APRON_LINE_2_MEDIAN_FACTOR, computeApronSettlement } from "@/lib/season/apron-service";
@@ -503,6 +503,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         i, id: p.id, rating: p.rating, pot: p.rating + a.luecke, alter: a.alter, entw: a.entw, verlauf: a.verlauf,
         abbauStart: a.abbauStart, tempo: a.tempo, karriereEnde: a.karriereEnde, mw: p.marketValue, sal: p.salaryDemand,
         klub: null, lohn: 0, rest: 0, weg: false, liste: 0, warte: 9, geht: undefined, neuling: false,
+        geld: hash01(i, 777), stand: 1, rA1: p.rating, rA2: p.rating,
       };
     }
     const l = lebenVon.get(p.id)!;
@@ -809,6 +810,15 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   };
   let fensterZaehler = 0;
 
+  // Verlängerung des eigenen Spielers: Platz im Gehaltsbudget und (Gehaltsmarkt) Zahlungsbereitschaft mit Haltewert-Aufschlag für wertvolle Spieler.
+  const kannVerlaengern = (p: Spieler, c: Klub, neu: number) => {
+    if (!markt) return lohnSumme(c) - p.lohn + neu <= wb(c) * 1.03;
+    // Haltewert (Gewicht, keine Kappe): für einen wertvollen Spieler dehnt der Klub sein Gehaltsbudget und seine Zahlungsbereitschaft um den Haltewert-Aufschlag.
+    const halte = halteAufschlagFuer(p.mw);
+    const raum = wb(c) * (1.03 + halte) - (lohnSumme(c) - p.lohn);
+    return neu <= raum && neu <= zahlungsbereitschaftFuer({ leistungsGehalt: p.sal * lohnIndex, bedarf01: 0.8, kasse01: clamp((c.kasse - 2 * ruecklage(c)) / einnBasis(c), 0, 1), raum, halte });
+  };
+
   const fenster = (runden: number, art: Fenster) => {
     fensterArt = art;
     fensterZaehler++;
@@ -826,6 +836,13 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         }
       });
       for (const p of c.kader) if (R() < P.willWeg) p.weg = true;
+      if (markt) {
+        // Wertvolle im letzten Vertragsjahr, die der Klub nicht verlängern würde: lieber verkaufen als ablösefrei verlieren (Gewicht, keine Kappe).
+        for (const p of c.kader) {
+          if (p.rest > 1 || p.mw < GEHALTS_MARKT.wertvollAb || p.liste > 0) continue;
+          if (!kannVerlaengern(p, c, lohnBei(p, c))) p.liste = 2;
+        }
+      }
       if (markt) {
         // Regel 4: wer schnell besser wurde und deutlich unter seiner heutigen Forderung verdient, wird unzufrieden und will mit 40 % je Fenster weg.
         for (const p of c.kader) {
@@ -1251,9 +1268,8 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         if (p.rest > 0) continue;
         const kern = nachWert.indexOf(p) < 8;
         const neu = lohnBei(p, c);
-        const platzRoh = lohnSumme(c) - p.lohn + neu <= wb(c) * 1.03;
-        // Gehaltsmarkt, Regel 2: auch der eigene Klub verlängert nur bis zu seiner Zahlungsbereitschaft.
-        const platz = platzRoh && (!markt || neu <= zahlungsbereitschaftFuer({ leistungsGehalt: p.sal * lohnIndex, bedarf01: 0.8, kasse01: clamp((c.kasse - 2 * ruecklage(c)) / einnBasis(c), 0, 1), raum: wb(c) * 1.03 - (lohnSumme(c) - p.lohn) }));
+        // Gehaltsmarkt, Regel 2: auch der eigene Klub verlängert nur bis zu seiner Zahlungsbereitschaft (für Wertvolle mit Haltewert-Aufschlag).
+        const platz = kannVerlaengern(p, c, neu);
         if (p.geht === undefined) p.geht = R() >= (kern ? P.verlaengerungKern : P.verlaengerungRest);
         if (platz && !c.sanierung && !p.geht && !p.weg) {
           if (p.mw >= 30) Mz.endeGut.verlaengert++;

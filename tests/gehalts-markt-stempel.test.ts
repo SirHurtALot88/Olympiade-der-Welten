@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { gehaltsMarktAktivFuer, gehaltsMarktFuer, gehaltsMarktSchalter, stempleGehaltsMarkt } from "@/lib/resolve/gehalts-markt";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { stempleVerhandlungRegel } from "@/lib/resolve/verhandlung-regel";
 
 const ENV = ["OLY_GEHALTS_MARKT", "NEXT_PUBLIC_OLY_GEHALTS_MARKT", "OLY_VERHANDLUNG", "NEXT_PUBLIC_OLY_VERHANDLUNG"] as const;
 const gemerkt: Record<string, string | undefined> = {};
 
-function spielstand(gewertet: string[] = []) {
+function spielstand(gewertet: string[] = []): GameState {
   return {
     scenarioMeta: { gameMode: "battle" },
     season: { id: "season-1", matchdayIds: ["md-1", "md-2", "md-3"] },
@@ -13,7 +14,7 @@ function spielstand(gewertet: string[] = []) {
       seasonId: "season-1",
       matchdayResults: gewertet.map((matchdayId) => ({ seasonId: "season-1", matchdayId })),
     },
-  } as never;
+  } as unknown as GameState;
 }
 
 describe("gehalts-markt: Stempel und Rueckweg", () => {

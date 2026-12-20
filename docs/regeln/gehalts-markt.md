@@ -26,20 +26,20 @@ Vollständige Tabellen: `/mnt/project-files/wirtschafts-benchmark/gehaltsmarkt-2
 
 | | alt | markt |
 |---|---|---|
-| Pleiten (Investor-Rettungen), Klubs im Minus | 0, ≤ 0,5 | 0, ≤ 0,3 |
-| Gehalt-Inflation gesamt, Saison 10 / 20 / 30 | −0,6 / +1,2 / +0,7 % | −2,0 / +1,6 / +1,9 % |
-| Gehaltsquote Liga 1 unsere / Aurelien, Saison 10–30 | 0,70–0,82 / 0,50–0,72 | 0,72–0,84 / 0,61–0,82 |
-| Weltkasse Saison 30 | 22.500 | 19.900 (mehr Geld bei Spielern) |
-| Gute Freie am Saisonende, Saison 2 / 5 / 10 / 20 | 5 / 6 / 0 / 0 | 65 / 63 / 20 / 1 |
-| …davon länger als 1,5 Saisons frei | 0 | 6 / 2 / 0 / 0 |
-| Gute Freie geholt je Saison arm / mitte / reich, Saison 10 / 30 | 2,8 / 9,3 / 23,3 · 0 / 1,0 / 7,5 | 1,8 / 9,0 / 32,8 · 0,8 / 2,0 / 17,8 |
-| Kosten (Handgeld + Gehalt × Laufzeit) ÷ MW, arm / reich, Saison 30 | – / 0,99 | 1,17 / 1,22 |
-| Vertragsende MW ≥ 30 (Saison 20–30): ablösefrei-Anteil | 4 % | 11–12 % |
-| Im letzten Vertragsjahr verkauft statt frei verloren (Saison 20–30, je Saison) | 53–68 | 44–49, davon 15–16 ablösefrei |
+| Pleiten (Investor-Rettungen), Klubs im Minus | 0, 0 | 0, 0 |
+| Gehalt-Inflation je Saison, Saison 30 | +0,7 % | +0,7 % |
+| Gehaltsquote Liga 1 unsere / Aurelien, Saison 5–30 | 0,72–0,82 / 0,57–0,72 | 0,73–0,84 / 0,66–0,81 |
+| Gute Freie am Saisonende, Saison 2 / 5 / 10 / 20 / 30 | 2 / 3 / 2 / 0 / 0 | 26 / 27 / 9 / 5 / 5 |
+| …davon länger als 1,5 Saisons frei | 0 | 1 / 1 / 0 / 0 / 0 |
+| Gute Freie geholt je Saison arm / mitte / reich, Saison 10 / 30 | 3,5 / 9,0 / 25,8 · 4,0 / 7,5 / 21,8 | 0,5 / 4,3 / 15,5 · 1,8 / 3,5 / 15,5 |
+| Kosten (Handgeld + Gehalt × Laufzeit) ÷ MW, arm / reich, Saison 30 | 0,96 / 1,00 | 0,92 / 0,98 |
+| Vertragsende MW ≥ 30 (Saison 11–30): verlängert / ablösefrei / im letzten Jahr verkauft | 60,5 / 9,3 / 30,2 % | 71,8 / **3,5** / 24,7 % |
 
-Lesart: Die Regel erzeugt keine Inflation, keine Pleiten und hält die Gehaltsquote im Band 72 bis 84 % (unsere Liga 1; Aurelien 1 liegt im Auslandsschnitt bei 61–82 %). Arme Klubs holen kaum gute Freie (Anteil 0–10 %), und wenn, dann nicht billiger als reiche. Im eingeschwungenen Zustand (ab Saison 15) bleibt kein guter Spieler länger als 1,5 Saisons frei. **Schwäche:** In den ersten zehn Saisons liegen 60 bis 130 gute Spieler am Saisonende frei (alt: unter 10), weil das Benchmark mit einem künstlich großen Start-Pool und gleichzeitig auslaufenden Anfangsverträgen beginnt und die KI-Kaufnachfrage begrenzt ist (Kader voll); sie bleiben aber nicht lange frei (länger als 1,5 Saisons: 6, 2, 0). Der Frei-Anteil am Vertragsende ist mit 11–12 % gegenüber 4 % höher: Wer beim eigenen Klub über seiner Zahlungsbereitschaft fordert, geht, das ist Absicht (Stars wandern von kleinen Klubs), kostet aber Ablösen. **Offene Entscheidung für Chris:** ob die Verlängerung früh (letztes Jahr) erleichtert werden soll.
+Lesart: Keine Pleiten, keine Gehaltsinflation, Gehaltsquote im Band. Arme Klubs holen kaum gute Freie (Anteil 1–9 %) und zahlen dafür nicht weniger als reiche (Kosten ÷ MW 0,9 bis 1,0). Ab Saison 10 bleibt praktisch kein guter Spieler länger als 1,5 Saisons frei; die fünf bis neun guten Freien am Saisonende ab Saison 10 sind die kurze Wartezeit zwischen zwei Fenstern. **Schwäche:** In den ersten Saisons liegen 26 bis 27 gute Freie am Saisonende frei (alt: 2 bis 3), weil das Benchmark mit einem künstlich großen Start-Pool und gleichzeitig auslaufenden Anfangsverträgen beginnt (Start-Pool-Artefakt, Saison 1–10); sie bleiben nicht lange frei. Unzufriedene Spieler gibt es 17 bis 41 je Saison in der ganzen Welt (200 Klubs).
+
+**Haltewert (Chris 20.12., 12:37, „noch nicht mergen“):** Ziel war, dass wertvolle Spieler fast nie ablösefrei gehen (Ziel höchstens 4 %). Zwei Gewichte, keine Kappe: (1) Der eigene Klub rechnet bei der Verlängerung mit einem Haltewert, bis zu +80 % Zahlungsbereitschaft (Marktwert 20 bis 60, `halteMax`), deshalb verlängert er auch Spieler, die ein Nachbar nach reiner Zahlungsbereitschaft nicht bekäme. (2) Ein wertvoller Spieler (ab Marktwert 30) im letzten Vertragsjahr, den der Klub nicht verlängert, wird auf die Verkaufsliste gesetzt (`p.liste = 2`): lieber verkaufen als ablösefrei verlieren. Ablösefrei-Anteil: 9,3 % (alt) auf 3,5 % (markt); mit `halteMax` 0,3 waren es 6,4 %, mit 0,5 5,1 %, mit 0,8 3,8 % (3 Saaten) bzw. 3,5 % (4 Saaten). **Nur im Benchmark:** Im Spiel gilt „kein vorzeitiges Verlängern“ (Vertragswert W); die Frühverlängerung ist daher nur eine Modellannahme für die KI-Klubs und nicht gebaut. Im Spiel wirkt Haltewert erst, wenn die Verlängerung der KI an dieselbe Zahlungsbereitschaft angeschlossen wird.
 
 ## Anschluss und Nacharbeit
 
 - Benchmark-Regel: `docs/regeln/wirtschafts-benchmark.md` (neuer Schalter `--gehalts-markt`, Zeile `ECHT_ODER_SCHALTER`). Wer die Zahlen in `GEHALTS_MARKT` ändert, misst neu (Override nur zum Probieren: Umgebungsvariable `GM_UEBER='{"lernAnteil":0.6}'` beim Lauf).
-- Offen: KI-Kaufentscheidung selbst gegen die Zahlungsbereitschaft prüfen (Planer-Umbau), Schwung und Unzufriedenheit im Spiel (G1b, G5), Verlängerung früh, Menschen-Verhandlung auf denselben Faktor (G3), Anzeige „will Geld / will zu einem großen Klub“ im Scouting, Messung am echten Spiel.
+- Offen: KI-Kaufentscheidung selbst gegen die Zahlungsbereitschaft prüfen (Planer-Umbau), Schwung und Unzufriedenheit im Spiel (G1b, G5), Haltewert und Verkauf im letzten Jahr im Spiel (KI-Verlängerung an die Zahlungsbereitschaft anschließen), Menschen-Verhandlung auf denselben Faktor (G3), Anzeige „will Geld / will zu einem großen Klub“ im Scouting, Messung am echten Spiel.

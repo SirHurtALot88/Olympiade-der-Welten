@@ -4,6 +4,7 @@ import {
   forderungMarktFuer,
   freiStartAufschlagFuer,
   geldSinnVon,
+  halteAufschlagFuer,
   klubPrestigeFuer,
   klubReizFuer,
   lerneAmMarkt,
@@ -91,5 +92,14 @@ describe("Gehaltsmarkt, Kern", () => {
     expect(unzufriedenMitGehalt(8.6, 10, 0).unzufrieden).toBe(false);
     expect(unzufriedenMitGehalt(8.6, 10, 1).unzufrieden).toBe(true);
     expect(unzufriedenMitGehalt(5, 0, 0.5).unzufrieden).toBe(false);
+  });
+
+  it("Haltewert: wächst weich mit dem Marktwert bis halteMax und hebt die Zahlungsbereitschaft für den eigenen Spieler", () => {
+    expect(halteAufschlagFuer(10)).toBe(0);
+    expect(halteAufschlagFuer(40)).toBeGreaterThan(halteAufschlagFuer(25));
+    expect(halteAufschlagFuer(60)).toBeCloseTo(GEHALTS_MARKT.halteMax, 10);
+    expect(halteAufschlagFuer(200)).toBeCloseTo(GEHALTS_MARKT.halteMax, 10);
+    const basis = { leistungsGehalt: 10, bedarf01: 0, kasse01: 0, raum: 100 };
+    expect(zahlungsbereitschaftFuer({ ...basis, halte: 0.4 })).toBeGreaterThan(zahlungsbereitschaftFuer(basis));
   });
 });
