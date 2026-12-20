@@ -26,4 +26,9 @@ describe("fifoEkJeVerkauf", () => {
     const r = fifoEkJeVerkauf({ anfang: null, zugaenge: [{ date: d("02"), qty: 1, unitEk: 4 }], verkaeufe: [{ key: "x", soldAt: d("03"), qty: 2 }] });
     expect(r.get("x")).toEqual({ ek: 4, ausLosen: 1 });
   });
+  it("Schätz-EK aus Gerade nachbestellt wird im Ergebnis als geschätzt gekennzeichnet", () => {
+    const r = fifoEkJeVerkauf({ anfang: { qty: 1, ek: 1 }, zugaenge: [{ date: d("02"), qty: 5, unitEk: 3, geschaetzt: true }], verkaeufe: [{ key: "a", soldAt: d("03"), qty: 1 }, { key: "b", soldAt: d("04"), qty: 1 }] });
+    expect(r.get("a")?.geschaetzt).toBeUndefined();
+    expect(r.get("b")?.geschaetzt).toBe(true);
+  });
 });

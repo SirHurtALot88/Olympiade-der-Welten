@@ -102,7 +102,7 @@ export interface PersistBillbeeArtikelResult {
   upserted: number;
   activeCount: number;
   /** Bestandszuwaechse seit dem vorigen API-Abgleich (Grundlage fuer erkannte Einkaeufe, siehe billbee/purchases.ts). */
-  stockIncreases: { articleId: string; before: number; after: number; ek: number; since: Date | null }[];
+  stockIncreases: { articleId: string; before: number; after: number; ek: number; since: Date | null; schaetzung?: boolean }[];
   /** Zeitpunkt des vorigen API-Abgleichs; null beim ersten Lauf. */
   previousApiRunAt: Date | null;
 }
@@ -148,7 +148,7 @@ export async function persistBillbeeArtikel(
       const lastMove = increase ? await prisma.stockMovement.findFirst({ where: { articleId: prev.id }, orderBy: { at: "desc" }, select: { at: true } }) : null;
       await prisma.stockMovement.create({ data: { articleId: prev.id, before: prev.stock, after: row.stock } });
       if (increase) {
-        stockIncreases.push({ articleId: prev.id, before: prev.stock, after: row.stock, ek: nachbestelltEk ?? (row.currentEk as number), since: laterOf(lastApiRun?.createdAt, lastMove?.at) });
+        stockIncreases.push({ articleId: prev.id, before: prev.stock, after: row.stock, ek: nachbestelltEk ?? (row.currentEk as number), since: laterOf(lastApiRun?.createdAt, lastMove?.at), schaetzung: nachbestelltEk !== null });
       }
     }
     // VK von LEC direkt bei eBay gesetzt (09.12.2026): Billbee kennt den neuen Preis erst nach seinem Artikelimport aus eBay. Bis dahin
