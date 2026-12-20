@@ -441,7 +441,7 @@ function Kontoauszug({ m, gew, onZeile }: { m: FinanzSeiteModell; gew: string | 
       </div>
       {zeilen.length === 0 ? (
         <div className="fin-leer">
-          <b>Noch keine Buchung in dieser Saison.</b> Der Kontoauszug zeigt jede Zeile aus den vorhandenen Ledgern: Transfers, Sponsor,
+          <b>Noch keine Buchung in dieser Saison.</b> Der Kontoauszug zeigt jede Zeile aus den vorhandenen Buchungsquellen: Transfers, Sponsor,
           Apron und Vorstandsziele. Die Kasse ändert sich erst mit der ersten Buchung.
         </div>
       ) : (
@@ -942,7 +942,7 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
         </div>
         <div>
           <small>Anker (Erwartungswert)</small>
-          <strong className="bc-t">{terms ? C(terms.anchor) : "–"}</strong>
+          <strong className="bc-t">{terms ? C(terms.anchor) : "noch offen"}</strong>
         </div>
       </div>
       <div className="fin-sd is-voll">
@@ -957,14 +957,14 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
               <div className="fin-rek" key={c.kind + c.label}>
                 <span>
                   <b>{c.label}</b>
-                  <small>{c.kind}</small>
+                  <small>{SPONSOR_KOMPONENTE_TEXT[c.kind] ?? "Sponsor-Baustein"}</small>
                 </span>
                 <strong className="bc-t"><Delta wert={c.rewardCash} nk={1} suffix="C" schwelle={0.05} /></strong>
               </div>
             ))
           )}
           <div className="fin-txt">
-            Der Sponsor ist die Hauptquelle des Gehaltsbudgets: erwartet werden <b>{C(erwartet)}</b> (0,92 × Anker). Je besser der Endrang, desto
+            Der Sponsor ist die Hauptquelle des Gehaltsbudgets: erwartet werden <b>{C(erwartet)}</b>{terms ? " (0,92 × Anker)" : ""}. Je besser der Endrang, desto
             mehr Rangbonus kommt am Saisonende.
           </div>
         </div>
@@ -972,6 +972,16 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
     </div>
   );
 }
+
+/** Deutsche Namen der Sponsor-Bausteine (statt des internen Schlüssels). */
+const SPONSOR_KOMPONENTE_TEXT: Record<string, string> = {
+  base: "Grundbetrag",
+  rank: "Tabellenplatz",
+  goal: "Sponsorziel",
+  special: "Sponsorziel",
+  ziel: "Sponsorziel",
+  farbe: "Farb-Partner",
+};
 
 // --- Gehaltsfaktor (Saison-Oekonomie) ---------------------------------------
 // Ton nach Nutzen fuer den Spieler, nicht nach Vorzeichen: ein STEIGENDER Faktor skaliert die Einnahmenseite der Liga
@@ -1547,7 +1557,7 @@ export default function FinanzenModern({
   ];
   const titel: Record<Ansicht, [string, string]> = {
     uebersicht: ["Kassenverlauf", "Klick auf eine Station öffnet ihre Buchungen"],
-    kontoauszug: ["Kontoauszug", "Jede Zeile aus den vorhandenen Ledgern, nichts doppelt gerechnet"],
+    kontoauszug: ["Kontoauszug", "Jede Zeile aus den vorhandenen Buchungsquellen, nichts doppelt gerechnet"],
     budgets: ["Zwei Budgets des Vorstands", "Das Geld bleibt auf dem Konto. Begrenzt ist, was du ausgeben darfst."],
     sponsor: ["Sponsor", "Der Vertrag trägt das Gehaltsbudget"],
     guv: ["Gewinn und Verlust", "Alle Posten der Saison, gezeigt = gebucht"],

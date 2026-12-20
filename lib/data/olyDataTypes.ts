@@ -4981,6 +4981,8 @@ export type SeasonState = {
   laufzeitTendenz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** BASKETBALL_REBOUND (19.12., lib/resolve/basketball-rebound.ts): Wechselliste der laufenden Saison. */
   basketballRebound?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** STAFFEL_STRECKE (20.12., lib/resolve/staffel-strecke.ts): Wechselliste der laufenden Saison; Gelaende-Rundkurs der Grossen Staffel. */
+  staffelStrecke?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "gelaende" }> } | null;
   /** ALTER_REGEL (19.12., lib/resolve/alter-regel.ts, Konzept alter/konzept.md): Wechselliste der laufenden Saison. */
   alterRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLANDSANGEBOTE an unsere Teams (T5 bis T7, 19.12., lib/schatten/auslands-angebote.ts); nur mit Stempel `auslandsAngebote` „neu“. */

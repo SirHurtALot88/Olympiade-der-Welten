@@ -234,7 +234,7 @@ describe("player potential service", () => {
     });
 
     expect(diligent.growthOutlook).toBe("breakout");
-    expect(diligent.recommendation).toContain("Prospect");
+    expect(diligent.recommendation).toContain("Talent");
     expect(risky.growthOutlook).toBe("regression_risk");
     expect(risky.risk).toBe("high");
   });

@@ -96,7 +96,7 @@ describe("der Fallback zeigt nie rohen Code", () => {
     const label = formatNegotiationSignalLabel("some_future_signal_code");
     expect(label).not.toContain("some future signal code");
     expect(label).not.toContain("_");
-    expect(label).toContain("Verhandlungs-Hinweis");
+    expect(label).toContain("keine genauere Erklärung");
     expect(warnSpy).toHaveBeenCalledTimes(1);
     expect(String(warnSpy.mock.calls[0]![0])).toContain("some_future_signal_code");
   });

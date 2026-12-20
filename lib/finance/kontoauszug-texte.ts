@@ -131,6 +131,7 @@ const LEDGER_TEXT: Record<string, string> = {
   loanApplyLogs: "Kredit-Abrechnung",
   loanOriginationLogs: "Kreditvergabe",
   medaillenVergabe: "Medaillen-Vergabe",
+  scoutAuftraegeByTeamId: "Scouting-Aufträge",
   objectiveRewardApplyLogs: "Vorstandsziele",
   spieltagFinanzen: "Spieltag-Abrechnung",
   sponsorEvents: "Sponsor-Ereignisse",

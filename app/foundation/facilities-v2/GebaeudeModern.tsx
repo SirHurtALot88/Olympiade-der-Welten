@@ -185,7 +185,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
         titel="Gebäude"
         untertitel={
           <>
-            Gebäude: <b>{delegiert ? "an die KI delegiert" : "selbst gesteuert"}</b>
+            Steuerung: <b>{delegiert ? "an die KI delegiert" : "selbst gesteuert"}</b>
             {selectedTeamControlMode ? <> · {selectedTeamControlMode}</> : null}
             {training ? (
               <span className="geb-stufenchips">
