@@ -6464,6 +6464,87 @@ export function useFoundationShellRouterBodyScope({
   }
 
   /**
+   * Antwort auf ein Angebot eines anderen Teams (20.12., Postfach, Stempel `angebotVorgang`): POST, dann den Spielstand neu laden. Immer das aktive Team des
+   * Managers; Betrag und Bedingungen liest der Server aus dem Vorgang, nur eine Gegenforderung bringt einen Betrag mit (der Server prueft ihn).
+   */
+  async function antworteAngebot(
+    angebotId: string,
+    antwort: "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen",
+    betrag?: number,
+  ): Promise<{ ok: boolean; reason: string | null }> {
+    if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
+      showReadOnlyNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    if (!canManageTeamId(activeManagerTeamId)) {
+      showTeamManagementLockedNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    try {
+      const response = await fetch("/api/transfermarkt/angebote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({
+          saveId: activeSaveId,
+          teamId: activeManagerTeamId,
+          aktion: antwort,
+          angebotId,
+          ...(betrag != null ? { betrag } : {}),
+          source: readMeta.source,
+        })),
+      });
+      const payload = (await response.json()) as { success?: boolean; error?: string | null };
+      await loadSave(activeSaveId);
+      if (!response.ok || !payload.success) {
+        setFoundationActionFeedback({
+          tone: "warning",
+          title: "Angebot nicht mehr möglich",
+          detail: "Das Angebot ist inzwischen verfallen, zurückgenommen oder das Budget reicht nicht mehr.",
+        });
+        return { ok: false, reason: payload.error ?? "angebot_failed" };
+      }
+      return { ok: true, reason: null };
+    } catch {
+      return { ok: false, reason: "network_error" };
+    }
+  }
+
+  /**
+   * Angebot fuer einen Spieler eines anderen Teams (20.12., Spielerprofil, Stempel `angebotVorgang`): POST, dann den Spielstand neu laden. Immer das aktive
+   * Team des Managers als Kaeufer; der Server reserviert den Betrag und prueft alles (Regel, Fenster, Budget, Grenzen).
+   */
+  async function bieteFuerSpieler(playerId: string, betrag: number): Promise<{ ok: boolean; reason: string | null }> {
+    if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
+      showReadOnlyNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    if (!canManageTeamId(activeManagerTeamId)) {
+      showTeamManagementLockedNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    try {
+      const response = await fetch("/api/transfermarkt/angebote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({
+          saveId: activeSaveId,
+          teamId: activeManagerTeamId,
+          aktion: "anbieten",
+          playerId,
+          betrag,
+          source: readMeta.source,
+        })),
+      });
+      const payload = (await response.json()) as { success?: boolean; error?: string | null };
+      await loadSave(activeSaveId);
+      if (!response.ok || !payload.success) return { ok: false, reason: payload.error ?? "angebot_failed" };
+      return { ok: true, reason: null };
+    } catch {
+      return { ok: false, reason: "network_error" };
+    }
+  }
+
+  /**
    * Finanzseite: Umschichten, Ruecklage anzapfen, „Alles auf eine Karte“ (Finanzkonzept V2). Gleiches Muster wie die
    * Kredit-Aktionen: POST, dann den Spielstand neu laden. Immer das aktive Team des Managers (Fog of War), nie ein
    * `teamId`-Parameter; der Server prueft den Besitz ueber `authorizeServerRoomWrite`.
@@ -13503,6 +13584,8 @@ export function useFoundationShellRouterBodyScope({
     repayLoanEarlyForActiveTeam,
     antworteKiKreditAnfrage,
     antworteAuslandsAngebot,
+    antworteAngebot,
+    bieteFuerSpieler,
     ownerQuickSwitchTeams,
     passiveTeams,
     persistenceError,

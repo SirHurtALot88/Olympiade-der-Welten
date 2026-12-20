@@ -1,0 +1,461 @@
+/**
+ * ANGEBOTE ZWISCHEN TEAMS, V1 (Chris 19.12.: „KI kann auch immer Angebote machen und erhalten und annehmen ... GENAU wie der Spieler“;
+ * Stempel `seasonState.angebotVorgang`, Regel `lib/resolve/angebot-vorgang.ts`, Doku `docs/regeln/angebote.md`, Plan `transferwelt/angebote-v1-plan.md`).
+ *
+ * EIN VORGANG: ein Team bietet einen Betrag fuer einen Spieler MIT Vertrag bei einem anderen Team (`seasonState.angebote`).
+ *   - JEDERZEIT anlegen und zuruecknehmen; der Betrag ist im Budget des Kaeufers reserviert (`angebotReserviert`, zaehlt in `kaufReserviert`).
+ *   - ANTWORT DER VERKAEUFER-KI im Spieltagsabschluss, ohne Wuerfel: Betrag >= Richtpreis (`verkaeuferPreis`) = Annahme; im Band
+ *     `ANGEBOT_BAND_UNTEN` bis 100 % darunter = Gegenforderung in Hoehe des Richtpreises; sonst Absage. Absage auch bei „nicht zu haben“ und am
+ *     Mindestkader. Ein menschliches Team als Verkaeufer antwortet im Postfach (Annehmen, Gegenforderung, Ablehnen), ausser es hat den Bereich
+ *     Transfers an die KI delegiert. Nie wartet ein Spieltag: unbeantwortet verfaellt ein Vorgang nach `ANGEBOT_FRIST_ABSCHLUESSE` Abschluessen.
+ *   - AUSFUEHRUNG nur im offenen Fenster (Saisonmitte, Saisonwechsel; kein Sofort, kein Abschlag), Hoechstgebot zuerst, bei Gleichstand der Mensch
+ *     vor der KI. Zwei echte Buchungen wie beim Spielervermittler: Verkauf zum Betrag (Erloes abzueglich Restgehalt wie jeder Verkauf), Kauf zum
+ *     selben Betrag (Kasse, Vorstand, Kaderplatz, Gehalt wie jeder Kauf). Geht der Kauf nicht, wird der Verkauf zurueckgenommen, der Vorgang
+ *     faellt mit Grund weg. Ist das Fenster beim Anlegen schon offen, laeuft Antwort und Wechsel sofort danach (`fuehreAngeboteAus`).
+ * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
+ */
+import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { neuerKvCache } from "@/lib/ai/kaeufer-verfuegbarkeit";
+import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
+import type { AngebotStatus, AngebotVorgangRecord, GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
+import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { angebotLebt, angebotReserviert } from "@/lib/market/angebot-lesen";
+import { verkaeuferPreis } from "@/lib/market/angebot-preis";
+import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
+import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
+import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
+import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
+import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
+import { executeLocalTransfermarktBuy, executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
+import { transferImmerAktiv } from "@/lib/market/vormerk-regel";
+import type { PersistenceService } from "@/lib/persistence/types";
+import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
+import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
+
+/** Je Kaeufer hoechstens so viele lebendige Angebote gleichzeitig. */
+export const ANGEBOT_MAX_OFFEN_JE_KAEUFER = 3;
+/** Ab diesem Anteil des Richtpreises antwortet der Verkaeufer mit einer Gegenforderung statt mit einer Absage. */
+export const ANGEBOT_BAND_UNTEN = 0.85;
+/** So viele Spieltagsabschluesse wartet ein Vorgang auf einen Menschen, dann verfaellt er. */
+export const ANGEBOT_FRIST_ABSCHLUESSE = 2;
+/** Erledigte Vorgaenge einer Saison, die im Spielstand bleiben (juengste zuerst), fuer Liste und Postfach. */
+export const ANGEBOT_ARCHIV_MAX = 40;
+/** Eine Gebots-Obergrenze gegen Tippfehler: ueber dem Vielfachen des Marktwerts wird nicht geboten. */
+export const ANGEBOT_MAX_VIELFACHES_MW = 4;
+/** Quelle der Buchungen im Transferverlauf. */
+export const ANGEBOT_TRANSFER_QUELLE = "angebot_vorgang";
+
+type PersistedSave = NonNullable<ReturnType<PersistenceService["getSaveById"]>>;
+
+function runde(wert: number): number {
+  return Math.round(wert * 100) / 100;
+}
+
+/** Gilt die Regel? Oberschalter `verhandlungRegel`, eigener Stempel UND `transferImmer` (ohne Fenster zum Ausfuehren gibt es nichts anzulegen). */
+export function angebotVorgangAktiv(gameState: GameState, matchdayId?: string | null): boolean {
+  return (
+    verhandlungNeuFuer(gameState, matchdayId) &&
+    angebotVorgangFuer(gameState, matchdayId) === "neu" &&
+    transferImmerAktiv(gameState)
+  );
+}
+
+/** Antwortet die KI fuer dieses Team? KI-Teams immer, menschliche Teams nur mit Bereich Transfers = KI (`isBereichDelegiert`). */
+export function kiAntwortetFuer(gameState: GameState, teamId: string): boolean {
+  if (istKiTeam(gameState, teamId)) return true;
+  return isBereichDelegiert(getTeamControlSettings(gameState, teamId), "transfers");
+}
+
+function jetzt(gameState: GameState): string | null {
+  return gameState.matchdayState?.matchdayId ?? null;
+}
+
+function ersetzeAngebote(gameState: GameState, angebote: AngebotVorgangRecord[]): GameState {
+  return { ...gameState, seasonState: { ...gameState.seasonState, angebote } };
+}
+
+function mitStatus(angebot: AngebotVorgangRecord, gameState: GameState, status: AngebotStatus, extra: Partial<AngebotVorgangRecord> = {}): AngebotVorgangRecord {
+  const lebt = status === "offen" || status === "gegenforderung" || status === "angenommen";
+  return { ...angebot, ...extra, status, reserviert: lebt ? (extra.reserviert ?? angebot.reserviert) : 0, aktualisiertAm: jetzt(gameState) };
+}
+
+export type AngebotAnlegenGrund =
+  | "regel_aus"
+  | "kein_fenster"
+  | "team_unbekannt"
+  | "eigenes_team"
+  | "spieler_nicht_im_kader"
+  | "betrag_ungueltig"
+  | "betrag_zu_hoch"
+  | "vertrag_endet"
+  | "schon_offen_fuer_spieler"
+  | "zu_viele_offene"
+  | "player_sold_this_season_unavailable"
+  | "budget_reicht_nicht"
+  | "vorstand_budget";
+
+export type AngebotAnlegenErgebnis =
+  | { ok: true; gameState: GameState; angebot: AngebotVorgangRecord }
+  | { ok: false; grund: AngebotAnlegenGrund };
+
+/** Legt ein Angebot an. Rein. Der Betrag wird im Budget des Kaeufers reserviert (Kasse minus schon Reserviertes muss reichen). */
+export function legeAngebotAn(
+  gameState: GameState,
+  input: { kaeuferTeamId: string; playerId: string; betrag: number; anbieterart?: "mensch" | "ki" },
+): AngebotAnlegenErgebnis {
+  if (!angebotVorgangAktiv(gameState)) return { ok: false, grund: "regel_aus" };
+  if (!isTransferBuyPhaseOpen(gameState) && naechstesKaufFenster(gameState) == null) return { ok: false, grund: "kein_fenster" };
+  const kaeufer = gameState.teams.find((team) => team.teamId === input.kaeuferTeamId);
+  if (!kaeufer) return { ok: false, grund: "team_unbekannt" };
+  const roster = gameState.rosters.find((eintrag) => eintrag.playerId === input.playerId);
+  const spieler = gameState.players.find((eintrag) => eintrag.id === input.playerId);
+  if (!roster || !spieler) return { ok: false, grund: "spieler_nicht_im_kader" };
+  if (roster.teamId === input.kaeuferTeamId) return { ok: false, grund: "eigenes_team" };
+  if (!Number.isFinite(input.betrag) || input.betrag <= 0) return { ok: false, grund: "betrag_ungueltig" };
+  const betrag = runde(input.betrag);
+  const marktwert = spieler.marketValue ?? 0;
+  if (marktwert > 0 && betrag > marktwert * ANGEBOT_MAX_VIELFACHES_MW) return { ok: false, grund: "betrag_zu_hoch" };
+  const restSaisons = roster.contractLength ?? 0;
+  if (!(restSaisons > 0)) return { ok: false, grund: "vertrag_endet" };
+  if (getSoldPlayerSeasonBan({ gameState, playerId: input.playerId })) return { ok: false, grund: "player_sold_this_season_unavailable" };
+  const eigene = (gameState.seasonState.angebote ?? []).filter(
+    (eintrag) => eintrag.seasonId === gameState.season.id && eintrag.kaeuferTeamId === input.kaeuferTeamId && angebotLebt(eintrag),
+  );
+  if (eigene.some((eintrag) => eintrag.playerId === input.playerId)) return { ok: false, grund: "schon_offen_fuer_spieler" };
+  if (eigene.length >= ANGEBOT_MAX_OFFEN_JE_KAEUFER) return { ok: false, grund: "zu_viele_offene" };
+  const frei = kaeufer.cash - kaufReserviertGesamt(gameState, input.kaeuferTeamId);
+  if (betrag > frei + 1e-9) return { ok: false, grund: "budget_reicht_nicht" };
+  if (!vorstandGibtAbloeseFrei(gameState, input.kaeuferTeamId, betrag)) return { ok: false, grund: "vorstand_budget" };
+  const nummer = (gameState.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gameState.season.id).length + 1;
+  const angebot: AngebotVorgangRecord = {
+    id: `angebot-${gameState.season.id}-${input.kaeuferTeamId}-${input.playerId}-${nummer}`,
+    seasonId: gameState.season.id,
+    anbieterart: input.anbieterart ?? "mensch",
+    kaeuferTeamId: input.kaeuferTeamId,
+    verkaeuferTeamId: roster.teamId,
+    playerId: input.playerId,
+    activePlayerId: roster.id,
+    betrag,
+    gestelltAm: jetzt(gameState),
+    status: "offen",
+    reserviert: betrag,
+    fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE,
+    aktualisiertAm: jetzt(gameState),
+  };
+  return { ok: true, angebot, gameState: ersetzeAngebote(gameState, [...(gameState.seasonState.angebote ?? []), angebot]) };
+}
+
+/**
+ * Gibt der Vorstand die Abloese frei? Dieselbe Rechnung wie die harte Sperre im Kaufweg (`kaufRahmen`, Kaeufe bis zum Pflichtkader nie gesperrt):
+ * ein Angebot, das beim Wechsel am Vorstand scheitern muesste, wird gar nicht erst angenommen (Probe 20.12.: sonst scheiterten fast alle im Fenster).
+ */
+function vorstandGibtAbloeseFrei(gameState: GameState, teamId: string, betrag: number): boolean {
+  const rahmen = kaufRahmen(gameState, teamId);
+  if (!rahmen.gedeckelt) return true;
+  const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).length;
+  if (kader < rahmen.pflichtKader) return true;
+  return betrag <= Math.max(rahmen.abloeseFrei, rahmen.grenzeFuer(kader, 0, 0).fee) + 1e-9;
+}
+
+/** Kasse, die fuer Kauf-Vormerkungen UND Angebote schon festgehalten ist (ohne Rundungsabweichung zu `kaufReserviert`). */
+function kaufReserviertGesamt(gameState: GameState, teamId: string): number {
+  const vormerkungen = (gameState.seasonState.kaufVormerkungen ?? [])
+    .filter((eintrag) => eintrag.teamId === teamId)
+    .reduce((summe, eintrag) => summe + Math.max(0, eintrag.reserviert ?? 0), 0);
+  return vormerkungen + angebotReserviert(gameState, teamId);
+}
+
+export type AngebotAenderungGrund = "angebot_unbekannt" | "nicht_dein_angebot" | "nicht_mehr_offen" | "betrag_ungueltig" | "budget_reicht_nicht" | "regel_aus";
+
+export type AngebotAenderungErgebnis =
+  | { ok: true; gameState: GameState; angebot: AngebotVorgangRecord }
+  | { ok: false; grund: AngebotAenderungGrund };
+
+function finde(gameState: GameState, angebotId: string): AngebotVorgangRecord | null {
+  return (gameState.seasonState.angebote ?? []).find((eintrag) => eintrag.id === angebotId && eintrag.seasonId === gameState.season.id) ?? null;
+}
+
+function aendere(gameState: GameState, neu: AngebotVorgangRecord): AngebotAenderungErgebnis {
+  return {
+    ok: true,
+    angebot: neu,
+    gameState: ersetzeAngebote(
+      gameState,
+      (gameState.seasonState.angebote ?? []).map((eintrag) => (eintrag.id === neu.id ? neu : eintrag)),
+    ),
+  };
+}
+
+/** Der Kaeufer nimmt sein Angebot zurueck (auch ein angenommenes, solange es nicht ausgefuehrt ist). Das Geld ist sofort wieder frei. */
+export function nimmAngebotZurueck(gameState: GameState, kaeuferTeamId: string, angebotId: string): AngebotAenderungErgebnis {
+  const angebot = finde(gameState, angebotId);
+  if (!angebot) return { ok: false, grund: "angebot_unbekannt" };
+  if (angebot.kaeuferTeamId !== kaeuferTeamId) return { ok: false, grund: "nicht_dein_angebot" };
+  if (!angebotLebt(angebot)) return { ok: false, grund: "nicht_mehr_offen" };
+  return aendere(gameState, mitStatus(angebot, gameState, "zurueckgenommen", { grund: null }));
+}
+
+export type VerkaeuferAntwort = { art: "annehmen" } | { art: "ablehnen" } | { art: "gegenfordern"; betrag: number };
+
+/** Ein menschlicher Verkaeufer antwortet (Postfach). Annehmen gilt zum gebotenen Betrag; eine Gegenforderung muss ueber dem Gebot liegen. */
+export function antworteAlsVerkaeufer(gameState: GameState, verkaeuferTeamId: string, angebotId: string, antwort: VerkaeuferAntwort): AngebotAenderungErgebnis {
+  if (!angebotVorgangAktiv(gameState)) return { ok: false, grund: "regel_aus" };
+  const angebot = finde(gameState, angebotId);
+  if (!angebot) return { ok: false, grund: "angebot_unbekannt" };
+  if (angebot.verkaeuferTeamId !== verkaeuferTeamId) return { ok: false, grund: "nicht_dein_angebot" };
+  if (angebot.status !== "offen") return { ok: false, grund: "nicht_mehr_offen" };
+  if (antwort.art === "annehmen") return aendere(gameState, mitStatus(angebot, gameState, "angenommen", { grund: null }));
+  if (antwort.art === "ablehnen") return aendere(gameState, mitStatus(angebot, gameState, "abgelehnt", { grund: null }));
+  const gegen = runde(antwort.betrag);
+  if (!Number.isFinite(gegen) || gegen <= angebot.betrag) return { ok: false, grund: "betrag_ungueltig" };
+  return aendere(gameState, mitStatus(angebot, gameState, "gegenforderung", { gegenBetrag: gegen, grund: null, fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE }));
+}
+
+/** Der Kaeufer antwortet auf eine Gegenforderung: Annehmen setzt den Betrag auf die Gegenforderung (das Budget muss reichen). */
+export function antworteAufGegenforderung(gameState: GameState, kaeuferTeamId: string, angebotId: string, antwort: "annehmen" | "ablehnen"): AngebotAenderungErgebnis {
+  const angebot = finde(gameState, angebotId);
+  if (!angebot) return { ok: false, grund: "angebot_unbekannt" };
+  if (angebot.kaeuferTeamId !== kaeuferTeamId) return { ok: false, grund: "nicht_dein_angebot" };
+  if (angebot.status !== "gegenforderung" || angebot.gegenBetrag == null) return { ok: false, grund: "nicht_mehr_offen" };
+  if (antwort === "ablehnen") return aendere(gameState, mitStatus(angebot, gameState, "abgelehnt", { grund: "zu_niedrig" }));
+  const kaeufer = gameState.teams.find((team) => team.teamId === kaeuferTeamId);
+  const frei = (kaeufer?.cash ?? 0) - (kaufReserviertGesamt(gameState, kaeuferTeamId) - angebot.reserviert);
+  if (angebot.gegenBetrag > frei + 1e-9) return { ok: false, grund: "budget_reicht_nicht" };
+  return aendere(gameState, mitStatus(angebot, gameState, "angenommen", { betrag: angebot.gegenBetrag, reserviert: angebot.gegenBetrag, gegenBetrag: null, grund: null }));
+}
+
+/** Die Antwort der Verkaeufer-KI auf ein offenes Angebot. Rein, ohne Wuerfel. */
+export function antwortDerVerkaeuferKi(
+  gameState: GameState,
+  angebot: AngebotVorgangRecord,
+  saveId: string | null,
+  kvCache: ReturnType<typeof neuerKvCache> | null = null,
+): { status: "angenommen" | "gegenforderung" | "abgelehnt"; gegenBetrag?: number; grund?: string } {
+  const preis = verkaeuferPreis(gameState, angebot.verkaeuferTeamId, angebot.playerId, saveId, kvCache);
+  if (!preis.ok) return { status: "abgelehnt", grund: preis.grund === "kein_preis" ? "nicht_zu_haben" : preis.grund };
+  if (angebot.betrag >= preis.richtpreis - 1e-9) return { status: "angenommen" };
+  if (angebot.betrag >= preis.richtpreis * ANGEBOT_BAND_UNTEN - 1e-9) return { status: "gegenforderung", gegenBetrag: runde(preis.richtpreis) };
+  return { status: "abgelehnt", grund: "zu_niedrig" };
+}
+
+/**
+ * Pflegt alle Vorgaenge der Saison: Spieler weg = verfallen, die Verkaeufer-KI beantwortet offene Angebote, im Spieltagsabschluss (`abschluss`)
+ * laeuft die Frist der Menschen, Vorgaenge fruehere Saisons und ein Ueberhang an erledigten fallen weg. Rein; dieselbe Referenz ohne Aenderung.
+ */
+export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null }): GameState {
+  const alle = gameState.seasonState.angebote ?? [];
+  if (alle.length === 0) return gameState;
+  const saison = gameState.season.id;
+  let geaendert = false;
+  const kvCache = neuerKvCache(gameState);
+  const neu: AngebotVorgangRecord[] = [];
+  for (const eintrag of alle) {
+    if (eintrag.seasonId !== saison) {
+      geaendert = true;
+      continue;
+    }
+    let angebot = eintrag;
+    if (angebotLebt(angebot)) {
+      const imKader = gameState.rosters.some((roster) => roster.teamId === angebot.verkaeuferTeamId && roster.playerId === angebot.playerId);
+      if (!imKader) {
+        angebot = mitStatus(angebot, gameState, "verfallen", { grund: "spieler_nicht_mehr_im_kader" });
+      } else if (angebot.status === "offen" && kiAntwortetFuer(gameState, angebot.verkaeuferTeamId)) {
+        const antwort = antwortDerVerkaeuferKi(gameState, angebot, opt.saveId ?? null, kvCache);
+        angebot =
+          antwort.status === "angenommen"
+            ? mitStatus(angebot, gameState, "angenommen", { grund: null })
+            : antwort.status === "gegenforderung"
+              ? mitStatus(angebot, gameState, "gegenforderung", { gegenBetrag: antwort.gegenBetrag ?? null, grund: null, fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE })
+              : mitStatus(angebot, gameState, "abgelehnt", { grund: antwort.grund ?? "zu_niedrig" });
+      } else if (opt.abschluss && (angebot.status === "offen" || angebot.status === "gegenforderung")) {
+        // Wartet auf einen Menschen (Verkaeufer bzw. Kaeufer der Gegenforderung); eine KI als Kaeufer antwortet erst mit V3, bis dahin verfaellt es.
+        const wartetAufKi = angebot.status === "gegenforderung" && kiAntwortetFuer(gameState, angebot.kaeuferTeamId);
+        const rest = (angebot.fristAbschluesse ?? ANGEBOT_FRIST_ABSCHLUESSE) - 1;
+        angebot = rest <= 0 || wartetAufKi ? mitStatus(angebot, gameState, "verfallen", { grund: "keine_antwort" }) : { ...angebot, fristAbschluesse: rest };
+      }
+    }
+    if (angebot !== eintrag) geaendert = true;
+    neu.push(angebot);
+  }
+  // Ueberhang an Erledigten kappen (die juengsten bleiben).
+  const erledigt = neu.filter((eintrag) => !angebotLebt(eintrag));
+  const behalten = new Set(erledigt.slice(-ANGEBOT_ARCHIV_MAX));
+  const gekappt = neu.filter((eintrag) => angebotLebt(eintrag) || behalten.has(eintrag));
+  if (gekappt.length !== neu.length) geaendert = true;
+  return geaendert ? ersetzeAngebote(gameState, gekappt) : gameState;
+}
+
+/** Reihenfolge der Ausfuehrung: Hoechstgebot zuerst, bei Gleichstand der Mensch vor der KI, dann die Reihenfolge des Anlegens. */
+export function sortiereAngebote(angebote: readonly AngebotVorgangRecord[]): AngebotVorgangRecord[] {
+  return angebote
+    .map((eintrag, index) => ({ eintrag, index }))
+    .sort((a, b) => b.eintrag.betrag - a.eintrag.betrag || (a.eintrag.anbieterart === "ki" ? 1 : 0) - (b.eintrag.anbieterart === "ki" ? 1 : 0) || a.index - b.index)
+    .map((zeile) => zeile.eintrag);
+}
+
+export type AngebotAusfuehrung = {
+  angebotId: string;
+  ergebnis: "ausgefuehrt" | "gescheitert";
+  grund?: string;
+  preis?: number;
+};
+
+function fensterOffen(gameState: GameState): boolean {
+  return istMittelFensterOffen(gameState) || istWechselFensterOffen(gameState);
+}
+
+function kaderGroesse(gameState: GameState, teamId: string): number {
+  return gameState.rosters.filter((roster) => roster.teamId === teamId).length;
+}
+
+function grundAusKauf(blockierungen: readonly string[] | undefined): string {
+  const code = blockierungen?.[0] ?? "";
+  if (!code) return "kauf_nicht_moeglich";
+  if (code.includes("gehaltsbudget")) return "vorstand_gehalt";
+  if (code.includes("vorstand")) return "vorstand_budget";
+  if (code.includes("cash") || code.includes("budget") || code.includes("insufficient") || code.includes("afford")) return "budget_reicht_nicht";
+  if (code.includes("roster_full") || code.includes("roster_max")) return "kader_voll";
+  return code;
+}
+
+/**
+ * Hook des Spieltagsabschlusses (`abschluss: true`) und des Fensterwechsels bzw. der Route (`abschluss: false`): pflegt die Vorgaenge (Antworten der
+ * Verkaeufer-KI, Fristen) und fuehrt, wenn ein Kauffenster offen ist, die angenommenen aus. Ohne aktive Regel oder ohne Vorgaenge ein No-Op
+ * ohne Schreiben. Ein Fehler kippt den bereits persistierten Spieltagswechsel nicht (der Aufrufer faengt ihn ab).
+ */
+export function fuehreAngeboteAus(input: { saveId: string; persistence: PersistenceService; abschluss?: boolean }): AngebotAusfuehrung[] {
+  const save = input.persistence.getSaveById(input.saveId);
+  if (!save) return [];
+  if (!angebotVorgangAktiv(save.gameState, save.gameState.matchdayState?.matchdayId ?? null)) return [];
+  if ((save.gameState.seasonState.angebote ?? []).length === 0) return [];
+
+  const gepflegt = verwalteAngebote(save.gameState, { abschluss: input.abschluss === true, saveId: input.saveId });
+  if (gepflegt !== save.gameState) input.persistence.saveSingleplayerState(input.saveId, gepflegt, { status: save.status });
+  if (!fensterOffen(gepflegt)) return [];
+
+  const angenommene = sortiereAngebote(
+    (gepflegt.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gepflegt.season.id && eintrag.status === "angenommen"),
+  );
+  if (angenommene.length === 0) return [];
+
+  const ergebnisse: AngebotAusfuehrung[] = [];
+  /** Wer in diesem Durchgang welchen Spieler bekommen hat: erklaert den Verlierern, warum sie leer ausgehen. */
+  const genommen = new Set<string>();
+  for (const angebot of angenommene) {
+    const vorher = input.persistence.getSaveById(input.saveId);
+    if (!vorher) break;
+    ergebnisse.push(fuehreEinsAus(input, vorher, angebot, genommen));
+  }
+
+  // Alle bearbeiteten Vorgaenge bekommen ihr Ende, je Wechsel mit Beteiligung eines Menschen eine Zeile im Verlauf.
+  const stand = input.persistence.getSaveById(input.saveId);
+  if (!stand) return ergebnisse;
+  const nachId = new Map(ergebnisse.map((e) => [e.angebotId, e] as const));
+  const zeilen: GameLogEntry[] = [];
+  const neueListe = (stand.gameState.seasonState.angebote ?? []).map((eintrag) => {
+    const e = nachId.get(eintrag.id);
+    if (!e) return eintrag;
+    const mensch = !kiAntwortetFuer(stand.gameState, eintrag.kaeuferTeamId) || !kiAntwortetFuer(stand.gameState, eintrag.verkaeuferTeamId);
+    if (mensch) zeilen.push(logZeile(stand.gameState, eintrag, e, zeilen.length));
+    return mitStatus(eintrag, stand.gameState, e.ergebnis, { grund: e.ergebnis === "gescheitert" ? (e.grund ?? "kauf_nicht_moeglich") : null, preis: e.preis ?? null });
+  });
+  input.persistence.saveSingleplayerState(
+    input.saveId,
+    { ...ersetzeAngebote(stand.gameState, neueListe), logs: [...stand.gameState.logs, ...zeilen] },
+    { status: stand.status },
+  );
+  return ergebnisse;
+}
+
+function logZeile(gameState: GameState, angebot: AngebotVorgangRecord, e: AngebotAusfuehrung, laufend: number): GameLogEntry {
+  const spieler = gameState.players.find((p) => p.id === angebot.playerId)?.name ?? "Spieler";
+  const von = gameState.teams.find((t) => t.teamId === angebot.verkaeuferTeamId)?.name ?? angebot.verkaeuferTeamId;
+  const nach = gameState.teams.find((t) => t.teamId === angebot.kaeuferTeamId)?.name ?? angebot.kaeuferTeamId;
+  return {
+    id: `angebot-log-${angebot.id}-${Date.now()}-${laufend}`,
+    type: "transfer" as const,
+    message:
+      e.ergebnis === "ausgefuehrt"
+        ? `Angebot ausgeführt: ${spieler} wechselt von ${von} zu ${nach} für ${(e.preis ?? angebot.betrag).toFixed(1)} C.`
+        : `Angebot gescheitert: ${spieler} (${von} an ${nach}), ${gruendeText(e.grund)}.`,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+function gruendeText(grund: string | undefined): string {
+  switch (grund) {
+    case "spieler_nicht_mehr_im_kader":
+      return "der Spieler ist nicht mehr beim Verkäufer";
+    case "ueberboten":
+      return "ein anderes Team hat für ihn mehr geboten";
+    case "kader_am_minimum":
+      return "der Verkäufer hat nur den Mindestkader";
+    case "budget_reicht_nicht":
+      return "die Kasse des Käufers reicht nicht";
+    case "kader_voll":
+      return "der Kader des Käufers ist voll";
+    case "vorstand_budget":
+      return "der Vorstand des Käufers gibt nicht genug Transferbudget frei";
+    case "vorstand_gehalt":
+      return "der Vorstand des Käufers gibt nicht genug Gehaltsbudget frei";
+    default:
+      return grund ?? "der Wechsel ging nicht";
+  }
+}
+
+function fuehreEinsAus(
+  input: { saveId: string; persistence: PersistenceService },
+  vorher: PersistedSave,
+  angebot: AngebotVorgangRecord,
+  genommen: Set<string>,
+): AngebotAusfuehrung {
+  const snapshot = vorher.gameState;
+  const aktuell = (snapshot.seasonState.angebote ?? []).find((eintrag) => eintrag.id === angebot.id);
+  if (!aktuell || aktuell.status !== "angenommen") return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "nicht_mehr_offen" };
+  const roster = snapshot.rosters.find((eintrag) => eintrag.teamId === angebot.verkaeuferTeamId && eintrag.playerId === angebot.playerId);
+  if (!roster) {
+    return { angebotId: angebot.id, ergebnis: "gescheitert", grund: genommen.has(angebot.playerId) ? "ueberboten" : "spieler_nicht_mehr_im_kader" };
+  }
+  const grenze = rosterMaxFuer(kaderPlusFuer(snapshot));
+  if (kaderGroesse(snapshot, angebot.kaeuferTeamId) >= grenze) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" };
+  if (kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= 0) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
+  const preis = runde(angebot.betrag);
+  const schluessel = `angebot:${angebot.id}:${snapshot.season.id}:${snapshot.season.currentMatchday}`;
+  try {
+    const verkauf = executeLocalTransfermarktSell({
+      saveId: input.saveId,
+      seasonId: snapshot.season.id,
+      teamId: angebot.verkaeuferTeamId,
+      activePlayerId: roster.id,
+      transferSource: ANGEBOT_TRANSFER_QUELLE,
+      vermittlerPreis: preis,
+      idempotencyKey: `${schluessel}:verkauf`,
+    });
+    if (!verkauf.activePlayerRemoved) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "verkauf_nicht_moeglich" };
+    const kauf = executeLocalTransfermarktBuy({
+      saveId: input.saveId,
+      seasonId: snapshot.season.id,
+      teamId: angebot.kaeuferTeamId,
+      playerId: angebot.playerId,
+      // Menschen kaufen wie bei der Kauf-Vormerkung (Standard-Konditionen, Handgeld); die KI bucht als Systemquelle.
+      ...(kiAntwortetFuer(snapshot, angebot.kaeuferTeamId) ? { transferSource: ANGEBOT_TRANSFER_QUELLE } : {}),
+      purchasePriceOverride: preis,
+      purchasePriceOverrideReason: ANGEBOT_TRANSFER_QUELLE,
+      bypassSoldThisSeasonCooldown: true,
+      idempotencyKey: `${schluessel}:kauf`,
+    });
+    if (!kauf.activePlayerCreated) {
+      // Der Kaeufer kann doch nicht (Kasse, Vorstand, Kaderplatz): der Verkauf wird zurueckgenommen, kein Geisterwechsel.
+      input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status });
+      return { angebotId: angebot.id, ergebnis: "gescheitert", grund: grundAusKauf(kauf.blockingReasons) };
+    }
+    genommen.add(angebot.playerId);
+    return { angebotId: angebot.id, ergebnis: "ausgefuehrt", preis };
+  } catch (error) {
+    input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status });
+    return { angebotId: angebot.id, ergebnis: "gescheitert", grund: error instanceof Error ? error.message : "kauf_nicht_moeglich" };
+  }
+}

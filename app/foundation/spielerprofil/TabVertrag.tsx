@@ -12,9 +12,19 @@ import { Tafel, geld, zahl } from "./bausteine";
 import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
 import { GehaltAusLage } from "./GehaltAusLage";
+import { AngebotMachen } from "./AngebotMachen";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 
+/** Angebot an ein anderes Team (20.12., Stempel `angebotVorgang`): der Schreibweg der Shell. */
+export type AngebotWeg = {
+  /** Das aktive Team des Managers (der Kaeufer); `null`, wenn keins steuerbar ist. */
+  meinTeamId: string | null;
+  biete: (playerId: string, betrag: number) => Promise<{ ok: boolean; reason: string | null }>;
+};
+
 export type VertragsAktionen = {
+  /** Angebot an ein anderes Team machen (fremde Spieler); fehlt der Weg, zeigt das Profil keinen Kasten. */
+  angebotWeg?: AngebotWeg;
   /** Gibt es das Recht, für dieses Team zu handeln (steuerbares Team, nicht schreibgeschützt)? */
   darfHandeln: boolean;
   /** Steuert der Betrachter das Team dieses Spielers? Dann gibt es kein „Scouten“ (eigene Spieler kennt man). */
@@ -196,6 +206,9 @@ export function TabVertrag({
               </>
             ) : null}
           </div>
+          {!vertragslos && !aktionen.steuerbar && aktionen.angebotWeg && modell.gameState ? (
+            <AngebotMachen data={data} gameState={modell.gameState} weg={aktionen.angebotWeg} />
+          ) : null}
           <div className="spr-knreihe">
             <button
               type="button"

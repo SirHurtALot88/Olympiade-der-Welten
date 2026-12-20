@@ -532,6 +532,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   repayLoanEarlyForActiveTeam,
   antworteKiKreditAnfrage,
   antworteAuslandsAngebot,
+  antworteAngebot,
+  bieteFuerSpieler,
   persistenceError,
   playerBracketCounts,
   playerClassFilter,
@@ -727,6 +729,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
    * Trainingsmodus setzen (`/api/training` ueber die Shell), Kapitaen ernennen (Weg der Team-Seite, nur fuer das gewaehlte Team),
    * Trainingswunsch ablehnen = Postfach-Meldung erledigen (der Wunsch bleibt bestehen). Es entsteht keine neue Spielregel.
    */
+  /** ANGEBOT AN EIN ANDERES TEAM (20.12.): Profil und Kurzprofil bieten ueber den Weg der Shell (aktives Team als Kaeufer). */
+  const angebotWeg = {
+    meinTeamId: activeManagerTeamId ?? null,
+    biete: (playerId: string, betrag: number) => bieteFuerSpieler(playerId, betrag),
+  };
   const forderungsWege = {
     annehmen: (spielerId: string, teamId: string | null | undefined, f: ForderungsAnzeige) => {
       if (f.demand.type === "training_mode" && typeof f.demand.targetValue === "string") {
@@ -2175,6 +2182,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   manageableTeamIds: foundationManageableTeamIds,
                   openRenewal: props.openContractRenewalNegotiation,
                   openSell: props.openMarketSellPeek,
+                  angebotWeg,
                   // Forderungen (O21): Annehmen und Ablehnen gehen ueber die vorhandenen Wege (Training, Kapitaen, Postfach-Meldung).
                   forderungen: {
                     annehmen: (f) => forderungsWege.annehmen(playerProfileData.playerId, playerProfileData.teamId, f),
@@ -2210,6 +2218,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             openMarketSellPeek={props.openMarketSellPeek}
             onStartDisziplin={setProfilStartDisziplin}
             forderungsWege={forderungsWege}
+            angebotWeg={angebotWeg}
           />
           {/* Verkaufs-Einschätzung überall, auch auf der Team-Seite (29.11.): die alte Teams-Ansicht (FoundationTeamsDetailPanel) hängte die
               Einschätzung selbst ein und war deshalb hier ausgenommen; TeamModern tut das nicht, „Verkaufen“ im Kurzprofil blieb dort sonst stumm. */}
@@ -2414,6 +2423,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onStatus={updateInboxItemStatus}
                 onKreditAntwort={(anfrageId: string, antwort: "annehmen" | "ablehnen") => void antworteKiKreditAnfrage(anfrageId, antwort)}
                 onAuslandsAntwort={(angebotId: string, antwort: "annehmen" | "ablehnen") => void antworteAuslandsAngebot(angebotId, antwort)}
+                onAngebotAntwort={(angebotId, antwort, betrag) => void antworteAngebot(angebotId, antwort, betrag)}
                 onOeffne={navigateToInboxItem}
                 schreibgeschuetzt={readMeta.readOnly || !selectedTeamCanManage}
               />
