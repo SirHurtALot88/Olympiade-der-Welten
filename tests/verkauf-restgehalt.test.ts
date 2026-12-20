@@ -15,6 +15,10 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 
+// GELD_KREISLAUF (Scheibe W1): diese Datei prueft die ALTE Regel (Restgehalt beim Verkauf, Verkaufswert am Vertragsende), also ist der Stempel
+// auf "alt" gepinnt. Die neue Regel prueft `tests/geld-kreislauf-w1.test.ts`.
+process.env.OLY_GELD_KREISLAUF = "alt";
+
 import type { GameState, Player, RosterEntry, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { computeSeasonEndContractTick } from "@/lib/contracts/contract-renewal-service";
 import { ermittleKiVerkaufsabsichtAmSaisonende } from "@/lib/contracts/ki-verkaufsabsicht-saisonende";
