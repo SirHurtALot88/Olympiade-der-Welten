@@ -43,6 +43,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Auslandsklubs ohne Top-6-Kappe, Geld als Bremse (Zielkader 13 bis 14, gute Freie sofort neu verpflichten)", art: "echt", quelle: "Stempel `schattenBremse` (lib/resolve/schatten-bremse.ts, Kern lib/schatten/schatten-kern.ts); hier nur der Wegfall der Rückfederung (`--schatten-bremse alt` = Kappe), die Käufe laufen im eigenen `fenster`" },
   { baustein: "Ruf und Liga unserer 40 Teams", art: "echt", quelle: "lib/season/liga-format.ts (LIGA_40_TABELLE)" },
   { baustein: "Marktwert- und Gehaltskurve aus der Spielerliste", art: "echt", quelle: "data/generated/oly-player-stats.json (Kurve über Rating, wandert mit der Entwicklung)" },
+  { baustein: "Gleiche Buchung für alle 200 Klubs (Stempel auslandBuchung, 20.12.)", art: "echt", quelle: "lib/schatten/schatten-kern.ts (vermittleErsetzten, auslandsEinnahmen): Ersetzte Auslandsspieler gehen auf die Verkaufsliste statt in den Pool (`ersetzenListe`, im Spiel `vermittleErsetzten`), Sponsor-Topf auch im Ausland (`sponsorAusland`, im Spiel `auslandsEinnahmen`); Rückweg `ersetzenListe: false, sponsorAusland: null`. Eichung des Überschusses im Modell 0,28, im Spiel 0,18 (andere Gehaltsquote)" },
   { baustein: "Sponsor-Topf unserer Ligen", art: "schalter", quelle: "Konzept 15.7: Topf = Satz × Ligagehälter + fester Überschuss (`sponsor`); der echte Topf (lib/sponsors/sponsor-topf-modell.ts) ist nicht angeschlossen" },
   { baustein: "Gehaltsmarkt: Forderung nach Wesen und Klub-Reiz, Zahlungsbereitschaft je Klub, Lernen am Markt, Schwung (Schalter `gehaltsMarkt`)", art: "echt", quelle: "lib/contracts/gehalts-markt.ts (Stempel `gehaltsMarkt`, Scheibe 1, 20.12.); `--gehalts-markt markt` zeigt die neue Regel, `alt` das heutige Verhalten (Stempel alt)" },
   { baustein: "Geldkraft, Lohnindex, Abfindung, Kredite zwischen Klubs, Investor-Rettung, Ausbau, Gehaltsbudget", art: "schalter", quelle: "Konzept 20.12. Abschnitt 15 bis 17, noch kein Code (W2 bis W5)" },
@@ -101,6 +102,14 @@ export type Parameter = {
   olyEinnahmen: [number, number];
   /** Sponsor-Konzept 15.7: Topf = satz × Ligagehälter + mf je Team; bremse = höchste Änderung je Saison. `null` = olyEinnahmen fest. */
   sponsor: { satz: number; mf: [number, number]; bremse: number } | null;
+  /** PROBE 20.12.: dieselbe Topf-Regel auch im Ausland (Topf = satz × Ligagehälter, Überschuss = mfAnteil × Grundwert × Geldkraft × Liga-2-Faktor je Team). `null` = Formel wie heute. */
+  sponsorAusland: { satz: number; mfAnteil: number } | null;
+  /** PROBE 20.12.: Ausbau erst über Rücklage und diesen Anteil der Einnahmen (Standard 0,25). */
+  ausbauSchwelle: number;
+  /** PROBE 20.12.: Auslandsklubs werfen beim Aufrüsten den Ersetzten nicht in den Pool (Abfindung), sondern setzen ihn auf die Verkaufsliste wie unsere Teams. */
+  ersetzenListe: boolean;
+  /** PROBE 20.12.: Vorstand gibt bei dünner Kasse weniger Gehaltsbudget frei: Faktor 1 − staerke × max(0, ab − Kasse÷Einnahmen). `null` = aus. */
+  kasseBremse: { ab: number; staerke: number } | null;
   /** Gehaltsbudget in Anteilen der Einnahmen: unsere Liga (min, Spanne) und Ausland (min, Spanne). */
   gehaltsbudgetOly: [number, number];
   gehaltsbudgetAusland: [number, number];
@@ -218,6 +227,10 @@ export const STANDARD: Parameter = {
   liga2: { AUR: 0.65, SOL: 0.72, BRU: 0.85, VES: 0.88 },
   olyEinnahmen: [84, 68],
   sponsor: { satz: 1, mf: [25, 21], bremse: 0.06 },
+  sponsorAusland: { satz: 1, mfAnteil: 0.28 },
+  ausbauSchwelle: 0.25,
+  ersetzenListe: true,
+  kasseBremse: null,
   gehaltsbudgetOly: [0.72, 0.12],
   gehaltsbudgetAusland: [0.72, 0.12],
   lohnIndexStart: 0.8,
@@ -651,6 +664,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       return P.olyEinnahmen[c.stufe - 1]! * ruf * mitF(f, 0.8);
     }
     const l2 = c.stufe === 2 ? P.liga2[c.kont as "AUR" | "SOL" | "BRU" | "VES"] : 1;
+    if (P.sponsorAusland && c.spons !== undefined) return c.spons * f + P.sponsorAusland.mfAnteil * P.grundwert * c.gk * l2 * (0.8 + (0.4 * c.ruf) / 100) * fansF(f);
     return P.grundwert * c.gk * (0.7 + (0.6 * c.ruf) / 100) * l2 * mitF(f, P.sponsorAnteilAusland);
   };
   const einn = (c: Klub): number => einnMit(c, weltF);
@@ -671,7 +685,8 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   const ruecklage = (c: Klub) => (0.05 + (0.2 * (finanzwert(c) - 1)) / 9) * lohnSumme(c);
   const wb = (c: Klub) => {
     const [mn, sp] = c.oly ? P.gehaltsbudgetOly : P.gehaltsbudgetAusland;
-    return (mn + sp * c.wille) * einnPlan(c) * (c.sanierung ? 0.9 : 1) + c.angr;
+    const kb = P.kasseBremse ? 1 - P.kasseBremse.staerke * Math.max(0, P.kasseBremse.ab - c.kasse / einnBasis(c)) : 1;
+    return (mn + sp * c.wille) * einnPlan(c) * (c.sanierung ? 0.9 : 1) * Math.max(0.6, kb) + c.angr;
   };
   const ziel = (c: Klub) => clamp(Math.round(12 + 2 * c.wille + (c.stufe === 1 ? 1 : 0) + (c.kasse > 2 * ruecklage(c) ? 1 : 0) + P.kaderVerschiebung), 10, 16);
   const schuld = (c: Klub) => summe(c.kredite, (k) => k.rest);
@@ -1158,7 +1173,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           lb[k.liga]!.zug++;
           verpflichte(p, k);
           zaehleGutFrei(p, k, hg);
-          { const t = liste[0]!.tausch; if (t) { if (!k.oly && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
+          { const t = liste[0]!.tausch; if (t) { if (!k.oly && !P.ersetzenListe && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
           Tz.gesamt++;
           Tz.ausPool++;
           continue;
@@ -1201,7 +1216,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         entlasse(p);
         p.warte = 9;
         verpflichte(p, k);
-        { const t = liste[0]!.tausch; if (t) { if (!k.oly && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
+        { const t = liste[0]!.tausch; if (t) { if (!k.oly && !P.ersetzenListe && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
       }
     }
     // Regel 3 (Gehaltsmarkt): Lernen am Markt. Wer nach diesem Fenster noch frei ist, senkt seinen Faktor weich zur besten wirklichen Zahlungsbereitschaft
@@ -1441,9 +1456,9 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       }
     }
     if (P.sponsor)
-      for (const L of ["OLY-1", "OLY-2"]) {
+      for (const L of P.sponsorAusland ? LIGEN.map((l) => l.id) : ["OLY-1", "OLY-2"]) {
         const cs = klubs.filter((c) => c.liga === L);
-        let topf = P.sponsor.satz * summe(cs, lohnSumme);
+        let topf = (L.startsWith("OLY") ? P.sponsor.satz : P.sponsorAusland!.satz) * summe(cs, lohnSumme);
         if (P.sponsor.bremse && topfAlt[L]) topf = clamp(topf, topfAlt[L]! * (1 - P.sponsor.bremse), topfAlt[L]! * (1 + P.sponsor.bremse));
         topfAlt[L] = topf;
         const w = summe(cs, (c) => 0.8 + (0.4 * c.ruf) / 100);
@@ -1557,7 +1572,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     }
     // Ausbau (Senke) und Ruf
     for (const c of klubs) {
-      const ueber = c.kasse - 2.5 * ruecklage(c) - 0.25 * einn(c);
+      const ueber = c.kasse - 2.5 * ruecklage(c) - P.ausbauSchwelle * einn(c);
       if (ueber > 0) {
         const a = P.ausbau * ueber;
         c.kasse -= a;
