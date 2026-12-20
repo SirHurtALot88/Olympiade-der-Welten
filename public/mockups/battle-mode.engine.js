@@ -93325,12 +93325,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // dieses Taktes -- man sieht, wen er sich ausgesucht hat (Fokusfeuer: mehrere Linien auf denselben Gegner). Reine Zeichnung.
   function zeichneTdmZiele(){
     ctx.save(); ctx.setLineDash([5,7]); ctx.lineWidth=1.6;
+    // T4 (20.12., Sichtung Runde 3): zwoelf Striche kreuzten die halbe Buehne. Im Respawn-Gefecht stark nur fuer Akteur und Ziel der gezeigten Aktion (und die Figur der freien Kamera);
+    // alle anderen nur schwach und nur, wenn der Gegner wirklich in Reichweite steht (kein langer Strich quer ueber die Buehne).
+    const aktion=(tdmReplay&&tdmReplay.respawn&&typeof tdmRegieAktionFiguren==="function")?tdmRegieAktionFiguren():null;
     for(const u of U){
       if(u.down||!u.tgt||u.tgt.down)continue;
-      ctx.globalAlpha=0.32; ctx.strokeStyle=kampfSeitenFarbe(u.side);
+      let leise=false;
+      if(aktion){ const iu=U.indexOf(u), it=U.indexOf(u.tgt); if(!(aktion.has(iu)||aktion.has(it))){ if(Math.hypot(u.x-u.tgt.x,u.y-u.tgt.y)>(u.reach||78)+30)continue; leise=true; } }
+      ctx.globalAlpha=leise?0.16:(aktion?0.55:0.32); ctx.strokeStyle=kampfSeitenFarbe(u.side);
       // P8a: Fernkaempfer, Magier und Heiler zeigen ihre Schusslinie durchgezogen und heller (der Schuss selbst: zeichneTdmKoerper()).
       const fernZiel=tdmReplay&&tdmReplay.respawn&&tdmKoerperFern(tdmKoerperRolle(U.indexOf(u)));
-      if(fernZiel){ ctx.setLineDash([]); ctx.globalAlpha=0.5; ctx.lineWidth=2.2; } else { ctx.setLineDash([5,7]); ctx.lineWidth=1.6; }
+      if(fernZiel){ ctx.setLineDash([]); ctx.globalAlpha=leise?0.16:0.5; ctx.lineWidth=2.2; } else { ctx.setLineDash([5,7]); ctx.lineWidth=1.6; }
       const z0=kernAktuell?kernKoerper(kernAktuell,u.x,u.y):[u.x,u.y-4], z1=kernAktuell?kernKoerper(kernAktuell,u.tgt.x,u.tgt.y):[u.tgt.x,u.tgt.y-4]; // Raute (61-00) oder alte Draufsicht
       ctx.beginPath(); ctx.moveTo(z0[0],z0[1]); ctx.lineTo(z1[0],z1[1]); ctx.stroke();
     }
@@ -93807,6 +93812,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   let regieZ=null, regieR=null, regieIdx=-1, regieEv=[], regieKam=null, regieUhr=0, regieUhrLetzte=null, regieFrei=null, regieFreiSprung=false, regieEnde=null;
   let regieKamAus=false;             // QA-Schalter (window.__arena.regieKamera(false)): feste Totale
   let regieKrAbgeleitet=null, regieKrFenster=null, regieFensterRect=null, regieVerdrahtet=false, regieAnfang=[0,0];
+  // T4 (20.12.): wer gehoert zur Aktion, die die Regie gerade zeigt (Akteur und Ziel des Ereignisses) bzw. wem die freie Kamera folgt? Nur Anzeige, liest regieZ/regieEv/regieFrei.
+  function tdmRegieAktionFiguren(){
+    const m=new Set();
+    if(regieFrei&&regieFrei.figur!=null)m.add(regieFrei.figur);
+    const id=regieZ&&regieZ.aktuell?regieZ.aktuell.ereignisId:null;
+    if(id!=null){ const ev=regieEv.find(x=>x.id===id); if(ev&&ev.ort&&ev.ort.figuren)for(const i of ev.ort.figuren)m.add(i); }
+    return m;
+  }
   function tdmRegieAktiv(){ return !regieKamAus&&disc==="tdm"&&tdmReplayAktiv()&&arenaKernAktiv(); }
 
   // Kamera mit Zoom und neuem Mittelpunkt aus der Totale ableiten. Ein dauerhaftes Objekt je Zweck (Hauptbild, kleines Fenster); der Boden wird nur neu gemalt, wenn sich der Ausschnitt aendert.
