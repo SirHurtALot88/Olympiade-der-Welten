@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadSourceTeams } from "@/lib/data/dataAdapter";
 import { buildNewGameStateFromBaseline } from "@/lib/game/new-game-setup-service";
@@ -83,5 +84,12 @@ describe("Liga-Format 40 (18.12.): 40 Teams, zwei Ligen zu je 20, nur fuer NEUE 
     // Die Tabelle gilt nur fuer die acht neuen Teams: vier je Liga, damit es 20 : 20 wird.
     expect(LIGA_40_NEUE_TEAM_IDS.filter((id) => neu[id] === "liga1")).toHaveLength(4);
     expect(LIGA_40_NEUE_TEAM_IDS.filter((id) => neu[id] === "liga2")).toHaveLength(4);
+  });
+});
+
+describe("Server-Standard (20.12.): der Live-Server legt neue Spiele mit 40 Teams an", () => {
+  it("docker-compose.yml setzt OLY_LIGA_FORMAT mit Standard 40 (ohne .env-Eintrag)", () => {
+    const compose = readFileSync("deploy/hetzner/docker-compose.yml", "utf8");
+    expect(compose).toMatch(/OLY_LIGA_FORMAT:\s*\$\{OLY_LIGA_FORMAT:-40\}/);
   });
 });
