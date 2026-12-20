@@ -11555,6 +11555,7 @@ export function useFoundationShellRouterBodyScope({
           buildingCost: computeTeamBuildingCost(gameState, row.teamId),
           transferNet: row.transferNet ?? row.transfersSeasonValue ?? null,
           guvPosten: row.guvPosten ?? null,
+          tvGeldCash: row.tvGeldCash ?? null,
           // Ticket #34 (Chris): „im Saisonstand eine Spalte einfügen mit der Anzahl an
           // Verletzungen!" — dieselbe Zaehlstelle wie die Teamhistorie, damit nicht zwei
           // Verletzungszahlen im Spiel stehen.

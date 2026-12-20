@@ -51,6 +51,7 @@ export type SeasonStandingsFeedItem = {
   sponsorTotal: number | null;
   guv: number | null;
   guvPosten: SeasonGuvPosten[] | null;
+  tvGeldCash?: number | null;
   cashTotal: number | null;
   form: number | null;
   transfers: number | null;
@@ -123,6 +124,7 @@ export function standingsAusFeed(feed: SeasonStandingsFeed): Record<string, Omit
         sponsorTotal: item.sponsorTotal,
         guv: item.guv,
         guvPosten: item.guvPosten ?? null,
+        tvGeldCash: item.tvGeldCash ?? null,
         cashTotal: item.cashTotal,
         form: item.form,
         transfers: item.transfers,

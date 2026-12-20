@@ -31,6 +31,7 @@ type TeamManagementSnapshotStanding = {
   guv?: number | null;
   /** Aufschlüsselung der GuV in ihre Posten — kommt aus dem Feed, damit der Hover nichts neu rechnet. */
   guvPosten?: SeasonGuvPosten[] | null;
+  tvGeldCash?: number | null;
   cashTotal?: number | null;
   form?: number | null;
   transfers?: number | null;
@@ -212,6 +213,7 @@ export type TeamManagementSnapshotRow = {
    * berechnet wird dann auch in das Hover rein bringen damit man es sieht selbst wenn es 0 ist."
    */
   guvPosten: SeasonGuvPosten[] | null;
+  tvGeldCash: number | null;
   cashTotal: number | null;
   historicalPow: number | null;
   historicalSpe: number | null;
@@ -679,6 +681,7 @@ function buildTeamSeasonOverviewRowsUncached(input: TeamManagementSnapshotInput)
       sponsorSeason,
       guv: standing?.guv ?? null,
       guvPosten: standing?.guvPosten ?? null,
+      tvGeldCash: standing?.tvGeldCash ?? null,
       cashTotal: standing?.cashTotal ?? null,
       historicalPow: allTimeRow?.historicalPow ?? null,
       historicalSpe: allTimeRow?.historicalSpe ?? null,
@@ -793,6 +796,7 @@ function buildTeamSeasonOverviewRowsUncached(input: TeamManagementSnapshotInput)
         sponsorTotal: row.sponsorTotal ?? null,
         guv: row.guv ?? null,
         guvPosten: row.guvPosten ?? null,
+        tvGeldCash: row.tvGeldCash ?? null,
         cashTotal: row.cashTotal ?? prizeSummary?.cashTotal ?? null,
       };
     })
@@ -923,6 +927,7 @@ export function buildLightweightTeamSeasonStandRows(input: {
         sponsorSeason: standing?.sponsorSeason ?? null,
         guv: standing?.guv ?? null,
         guvPosten: standing?.guvPosten ?? null,
+        tvGeldCash: standing?.tvGeldCash ?? null,
         cashTotal: standing?.cashTotal ?? null,
         historicalPow: null,
         historicalSpe: null,
