@@ -1,3 +1,4 @@
+import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
 import { createHash, randomUUID } from "node:crypto";
 
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
@@ -1023,7 +1024,8 @@ export function buildContractExitValue(gameState: GameState, player: Player | nu
         rosterAfter: Math.max(0, rosterCount - 1),
       }).breakdown
     : rohBreakdown;
-  const exitValue = roundMoney(saleFactorBreakdown.salePrice ?? economy.marketValue);
+  // GELD_KREISLAUF (W1): Vertragsende ist abloesefrei, nur der erste Draft-Vertrag bringt noch seinen Wert.
+  const exitValue = vertragsendeBringtAbloese(gameState, entry) ? roundMoney(saleFactorBreakdown.salePrice ?? economy.marketValue) : 0;
   // AUSDRUECKLICH vom ROHEN Breakdown: der Vergleichsmassstab darf sich nicht mitverschieben.
   // Die Policy laesst `baseMarketValue` heute ohnehin unberuehrt — hier steht es trotzdem
   // explizit, damit die Absicht im Code steht und nicht in einer Annahme ueber fremden Code.

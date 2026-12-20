@@ -24,6 +24,10 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+// GELD_KREISLAUF (Scheibe W1): diese Datei prueft die ALTE Regel (Restgehalt beim Verkauf, Verkaufswert am Vertragsende), also ist der Stempel
+// auf "alt" gepinnt. Die neue Regel prueft `tests/geld-kreislauf-w1.test.ts`.
+process.env.OLY_GELD_KREISLAUF = "alt";
+
 import type { GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { buildExpectedSellValueByPlayerId } from "@/lib/market/transfermarkt-expected-sell-value";
 import {

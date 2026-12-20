@@ -1,3 +1,5 @@
+import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
+import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { forderungAufschlagAnzeige, wendeForderungAufschlagAn, type ForderungAufschlagAnzeige, type ForderungAufschlagEingabe } from "@/lib/contracts/forderung-aufschlag";
 import { buildShapeWeights } from "@/lib/market/contract-shape-weights";
 import { wendeLiquiditaetUndMixAn } from "@/lib/market/contract-shape-context";
@@ -2839,7 +2841,8 @@ export function buildTeamContractSeasonTable(input: {
         rosterAfter: Math.max(0, rosterCount - 1),
       }).breakdown;
       const marketValueAtExit = saleFactorBreakdown.baseMarketValue ?? economy.marketValue ?? null;
-      const exitValue = saleFactorBreakdown.salePrice ?? economy.marketValue ?? null;
+      // GELD_KREISLAUF (W1): gezeigt = gebucht (`buildContractExitValue`), Vertragsende ist abloesefrei.
+      const exitValue = vertragsendeBringtAbloese(input.gameState, entry) ? (saleFactorBreakdown.salePrice ?? economy.marketValue ?? null) : 0;
       const purchasePrice = normalizeVisibleRosterMoney(entry.purchasePrice, economy.purchasePrice);
       const profitLoss =
         exitValue != null && purchasePrice != null
@@ -2891,10 +2894,14 @@ export function buildTeamContractSeasonTable(input: {
          * jetzt `resolveElapsedContractSeasonsForBuyout` — fuer diese Tabelle, fuer die VK-Spalte
          * der Spielerliste und fuer den Verkauf selbst.
          */
-        buyoutCost: calculateOpenBuyoutCost(
-          yearlySalarySchedule,
-          resolveElapsedContractSeasonsForBuyout({ gameState: input.gameState, teamId: input.teamId }),
-        ),
+        // GELD_KREISLAUF (W1): der Kaeufer uebernimmt ab dem Wechsel, beim Verkauf faellt kein Restgehalt an.
+        buyoutCost:
+          geldKreislaufFuer(input.gameState) === "neu"
+            ? 0
+            : calculateOpenBuyoutCost(
+                yearlySalarySchedule,
+                resolveElapsedContractSeasonsForBuyout({ gameState: input.gameState, teamId: input.teamId }),
+              ),
         exitValue,
         saleFactor: saleFactorBreakdown.saleFactor,
         marketValueAtExit,
