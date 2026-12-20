@@ -38,6 +38,8 @@ if (!Number.isFinite(SAAT)) { console.error("--saat muss eine Zahl sein"); proce
 const [KULISSE, WELT] = GEBIETE[GEBIET];
 // --rundfahrt [--profil=zwei|abfahrt]: die Rundfahrt (14.12.) schaltet die Berg-Profile der Berg-Etappe ein; Etappe 1 ist die gewaehlte (Feld), danach folgen ein Zeitfahren und eine Kopfstein-Etappe.
 const RUNDFAHRT = hat("rundfahrt"), PROFIL = flag("profil", "");
+// --abschnitte (Massenstart, Karte 104 x 72, Trichter) und --naehe (Stempel zeitfahrenKontaktNaehe, 20.12.): Messhebel, nur mit --rundfahrt; beide VOR dem Bau des Rennens.
+const ABSCHNITTE = hat("abschnitte"), NAEHE = hat("naehe");
 const RF_SATZ = [{ art: "feld", typ: TYP, gebiet: GEBIET, ...(PROFIL ? { profil: PROFIL } : {}) }, { art: "zeitfahren", typ: "flach", gebiet: "frostpass" }, { art: "feld", typ: "kopfstein", gebiet: "wuestenpfad" }];
 const HEUTE = new Date().toISOString().slice(0, 10);
 const NAME = flag("name", `zeitfahren-${GEBIET}-${TYP}-s${SAAT}`);
@@ -51,6 +53,8 @@ const seite = await oeffneSichtSeite(path.join(PUBLIC, "mockups"));
 let spur, namenNode = new Map(), typStand = null, logNode = [];
 try {
   const A = seite.arena();
+  if (RUNDFAHRT && ABSCHNITTE) A.streckenAbschnitte(true);
+  if (RUNDFAHRT && NAEHE) A.zeitfahrenKontaktNaehe(true);
   if (RUNDFAHRT) A.zeitfahrenRundfahrt(RF_SATZ);   // Rundfahrt an (Stempel zeitfahrenRundfahrt=rundfahrt): Etappe 1 ist die gewaehlte Etappe, Berg-Profile aus 61-12
   if (!RUNDFAHRT) A.zeitfahrenTyp(TYP === "klassisch" ? "klassisch" : TYP);   // Messhebel, wirkt auf das naechste gebaute Rennen (Falle aus PR #2236: vor dem Bau setzen)
   spur = seite.spur({ saat: SAAT, kontakt: KONTAKT, kulisse: KULISSE, welt: WELT });
@@ -155,7 +159,7 @@ else {
       await s.addInitScript((g) => { document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = `#cv{position:fixed!important;left:0!important;top:0!important;z-index:99999!important;width:${g[0]}px!important;height:${g[1]}px!important;max-width:none!important}`; document.head.appendChild(st); }); }, [VW, VH]);
       await s.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
       await s.waitForFunction(() => window.__arena && window.__arena.setDisc, null, { timeout: 60000 });
-      await s.evaluate((a) => { const A = window.__arena; A.bahnKontakt(a.kontakt); if (a.rf) A.zeitfahrenRundfahrt(a.rf); else A.zeitfahrenTyp(a.typ); A.kulisseQa(a.kulisse); }, { kontakt: KONTAKT, typ: TYP, kulisse: KULISSE, rf: RUNDFAHRT ? RF_SATZ : null });   // Typ und Kontakt VOR dem Neubau
+      await s.evaluate((a) => { const A = window.__arena; A.bahnKontakt(a.kontakt); if (a.rf && a.abs) A.streckenAbschnitte(true); if (a.rf && a.naehe) A.zeitfahrenKontaktNaehe(true); if (a.rf) A.zeitfahrenRundfahrt(a.rf); else A.zeitfahrenTyp(a.typ); A.kulisseQa(a.kulisse); }, { kontakt: KONTAKT, typ: TYP, kulisse: KULISSE, rf: RUNDFAHRT ? RF_SATZ : null, abs: ABSCHNITTE, naehe: NAEHE });   // Typ und Kontakt VOR dem Neubau
       await s.evaluate(() => window.__arena.setDisc("time-trial"));
       await s.evaluate(() => document.getElementById("t2").click());
       await sendungsrahmenAus(s, { countdown: true, finale: true, nachlauf: false });

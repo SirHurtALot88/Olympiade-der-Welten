@@ -32,6 +32,20 @@ export async function oeffneSichtSeite(mockupVerzeichnis) {
       return JSON.parse(JSON.stringify(roh));
     },
     /**
+     * Eine Spur der ERSTEN FELD-ETAPPE einer Rundfahrt (Massenstart mit Abschnitten, 12 Laeufer auf sechs Spuren; 20.12., docs/regeln/sicht-waechter.md): die Spur endet mit der Etappe.
+     * `naehe: true` schaltet den Stempel zeitfahrenKontaktNaehe (Messhebel) ein, sonst faehrt die alte Regel. Alle Schalter werden zurueckgestellt.
+     * @param {{ saat?: number, gebiet: string, typ: string, kulisse: string, naehe?: boolean, schritt?: number }} opt
+     */
+    feldSpur(opt) {
+      const A = kontext.fenster.__arena;
+      A.zeitfahrenKontaktNaehe(opt.naehe ? true : null);
+      A.setDisc("time-trial"); A.kulisseQa(opt.kulisse); A.bahnKontakt("neu"); A.streckenAbschnitte(true);
+      A.zeitfahrenRundfahrt([{ art: "feld", typ: opt.typ, gebiet: opt.gebiet, modus: "team" }, { art: "zeitfahren", typ: "flach", gebiet: "wuestenpfad", modus: "team" }, { art: "feld", typ: "kopfstein", gebiet: "moorwald", modus: "team" }]);
+      try {
+        return JSON.parse(JSON.stringify(A.zfSichtLauf(opt.saat ?? 1337, { kontakt: "neu", welt: opt.gebiet, schritt: opt.schritt ?? 3 })));
+      } finally { A.zeitfahrenRundfahrt(null); A.streckenAbschnitte(null); A.zeitfahrenKontaktNaehe(null); }
+    },
+    /**
      * Eine Spur der GROSSEN STAFFEL (Anschluss B1, 18.12.): ein ganzes Liga-Rennen ohne Leinwand, mit der Regie-Kamera der Arena (arena-engine/84-03 sgzSichtLauf).
      * @param {{ teams: unknown[][], saat?: number, k?: number, spurDt?: number }} opt  teams = ein Kader je Team (Reihenfolge = Startplatz)
      */

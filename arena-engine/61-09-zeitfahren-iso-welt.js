@@ -181,7 +181,8 @@
       const sp=w.EXT+Math.max(0,Math.min(1,u.pos))*w.L, m=rand(sp);
       // BAHN-KONTAKT (H4b): Rausschub und Lava-Sturz stehen dort, wo die Rechnung sie hat (u.pos bleibt am Ausgangspunkt, quer ueber den Wegrand hinaus).
       const ko=zfKontaktVersatz(u,m);
-      if(ko){ const a=w.wp(u.pos,Math.max(-m,Math.min(m,quer))+ko.quer); return {gx:a.gx,gy:a.gy,h:a.h-ko.runter}; }
+      // KONTAKT-NAEHE (Stempel zeitfahrenKontaktNaehe, 20.12.): Rausschub und Sturz beginnen von der Spur aus, in der der Laeufer stand (Feld-Spur und Ausscheren), nicht von der Mittellinie (Sprung um bis zu 1,3 m beim Treffer)
+      if(ko){ const a=w.wp(u.pos,Math.max(-m,Math.min(m,zfKnAn()?qAb(sp)+zfRfR7Quer(u):quer))+ko.quer); return {gx:a.gx,gy:a.gy,h:a.h-ko.runter}; }
       const a=w.wp(u.pos,Math.max(-m,Math.min(m,qAb(sp)+zfRfR7Quer(u))));   // R7 (61-12): beim Abloesen schert der Vorderste seitlich aus (sonst +0)
       return {gx:a.gx,gy:a.gy,h:a.h};
     }
@@ -304,7 +305,12 @@
     const w=zfIsoWelt();
     const pos=(u.fertig!=null||platz>=0)?1:(((u.startT||0)>rennT)?0:Math.max(0,Math.min(1,u.pos||0)));
     const d=Math.min(0.5,1.2/Math.max(8,w.L));
-    const a=w.wp(Math.max(0,pos-d),0), b=w.wp(Math.min(1,pos+d),0);
+    let a=w.wp(Math.max(0,pos-d),0), b=w.wp(Math.min(1,pos+d),0);
+    // FELD-ETAPPE (reine Anzeige, 20.12., Sicht-Waechter Blick): die Figur schaut dorthin, wohin sie sich wirklich bewegt, auch wenn die Spur gleitet (Start-Raster in die Spur, Ausscheren beim Abloesen) und nicht nur der Mittellinie entlang.
+    // Dafuer wird der Fuss kurz davor und kurz dahinter mit der eigenen Spur gelesen (u.pos nur geliehen, sofort zurueck; zfIsoFuss schreibt nichts).
+    if(zfRfGridAn()&&platz<0&&u.fertig==null&&(u.startT||0)<=rennT&&w.gemalt){
+      const p0=u.pos; try{ u.pos=Math.max(0,pos-d); a=zfIsoFuss(u,-1); u.pos=Math.min(1,pos+d); b=zfIsoFuss(u,-1); } finally { u.pos=p0; }
+    }
     const pa=zfIsoBild(a.gx,a.gy,a.h), pb=zfIsoBild(b.gx,b.gy,b.h);
     let dx=pb[0]-pa[0], dy=pb[1]-pa[1]; const l=Math.hypot(dx,dy);
     if(l>1e-6){ dx/=l; dy/=l; } else { dx=0; dy=0; }
