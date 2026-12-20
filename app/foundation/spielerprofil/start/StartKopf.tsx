@@ -7,6 +7,7 @@ import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
 import { RasseIkon } from "@/app/foundation/RaceIcon";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -144,7 +145,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           <em>C</em>
         </Kennzahl>
         <Kennzahl klein="Gehalt je Saison" unter={jeSpieltag != null ? <span data-testid="spielerprofil-gehalt-spieltag-kurz">{geld(jeSpieltag, 2)} je Spieltag</span> : null}>
-          {zahl(data.salary, 2)}
+          {data.salary != null && Number.isFinite(data.salary) ? formatNlNumber(data.salary, 1, 1) : "—"}
           <em>C</em>
         </Kennzahl>
         <Kennzahl klein="Vertrag" unter={absicht}>
