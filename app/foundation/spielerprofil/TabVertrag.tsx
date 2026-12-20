@@ -132,7 +132,7 @@ export function TabVertrag({
         <div className="spr-staffel">
           {staffel.map((jahr) => (
             <div key={jahr.yearIndex} className="spr-zeile">
-              <span>{jahr.label}</span>
+              <span>{saisonAnzeige(jahr.label)}</span>
               <strong className="spr-t">
                 {geld(jahr.salary, 1)} <small>{geld(gehaltJeSpieltag(jahr.salary), 2)} je Spieltag</small>
               </strong>

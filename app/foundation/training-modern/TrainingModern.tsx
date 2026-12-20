@@ -407,13 +407,13 @@ function TransparenzBlock({ t, rechts }: { t: SpieltagsTransparenz | null; recht
           }
           rechts={rechts}
         >
-          <span className="te-gk">Maximum</span>
+          <span className="te-gk">Maximum-Bremse</span>
         </Tipp>
         {bremse ? (
           <>
-            <b className="bc-t te-trans__faktor bc-minus">−{bremse.verlustProzent} %</b>
+            <b className="bc-t te-trans__faktor bc-minus">−{bremse.verlustProzent} % Zuwachs</b>
             <small>
-              {bremse.attribute
+              Der Weg bringt {bremse.verlustProzent} % weniger: {bremse.attribute
                 .slice(0, 3)
                 .map(
                   (a) =>
@@ -1424,15 +1424,15 @@ export default function TrainingModern(props: TrainingModernProps) {
               ) : null}
             </div>
             <div className="te-kennzahlen">
-              <div data-bc-tip="Netto: Zuwachs durch Training minus Abbau, als Summe über den Kader bis Saisonende (Prognose). SP sind die Trainingspunkte.">
+              <div data-bc-tip="Netto: Zuwachs durch Training minus Abbau, als Summe über den Kader bis Saisonende (Prognose). SP = Skillpunkte.">
                 <em>Kader netto</em>
                 <strong className={`bc-t ${ton(kenn.nettoSumme)}`}>{vz(kenn.nettoSumme, 1)}</strong>
                 <small>SP bis Saisonende</small>
               </div>
-              <div data-testid="training-kennzahl-sp" data-bc-tip="SP (Setpoints) sind die Trainingspunkte: Summe aller Zuwächse im Kader bis Saisonende (Prognose).">
-                <em>SP Kader</em>
+              <div data-testid="training-kennzahl-sp" data-bc-tip="SP = Skillpunkte: Summe der Skillpunkte aus dem Training im Kader bis Saisonende (Prognose). Kader netto rechnet Leistung und Abbau dazu.">
+                <em>Skillpunkte</em>
                 <strong className={`bc-t ${ton(kenn.spSumme)}`}>{vz(kenn.spSumme, 1)}</strong>
-                <small>bis Saisonende</small>
+                <small>Kader, bis Saisonende</small>
               </div>
               {kenn.vorliebenAktiv ? (
                 <div className={kenn.trainierenUngeliebt > 0 ? "is-warn" : ""} data-testid="training-kennzahl-vorlieben">
@@ -1556,7 +1556,7 @@ export default function TrainingModern(props: TrainingModernProps) {
             <button type="button" className="te-link" onClick={onZurKlassik}>
               Klassische Trainingsseite
             </button>
-            <span>Einheit SP = Setpoints · Zuwächse sind Prognosen der Engine, gebucht wird je Spieltag</span>
+            <span>Einheit SP = Skillpunkte · Zuwächse sind Prognosen der Engine, gebucht wird je Spieltag</span>
           </footer>
         ) : null}
       </div>

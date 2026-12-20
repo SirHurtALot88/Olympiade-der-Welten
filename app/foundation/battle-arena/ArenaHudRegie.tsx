@@ -133,14 +133,7 @@ export default function ArenaHudRegie() {
               </button>
             ) : null}
           </div>
-          <p className="rg-text" data-testid="arena-regie-text">{stand.text}</p>
-          {woerter.length ? (
-            <div className="rg-chips">
-              {woerter.map((w) => (
-                <i key={w}>{w}</i>
-              ))}
-            </div>
-          ) : null}
+          <p className="rg-text" data-testid="arena-regie-text" title={woerter.length ? woerter.join(" · ") : undefined}>{stand.text}</p>
           {/* Runde 2 (18.12.): Dauer-Texte nur als Hover; sichtbar bleibt eine Ansage, wenn eine da ist (oder die freie Kamera) */}
           {ansage || frei ? (
             <p className={`rg-ansage ${ansage ? "da" : ""}`} data-testid="arena-regie-ansage">

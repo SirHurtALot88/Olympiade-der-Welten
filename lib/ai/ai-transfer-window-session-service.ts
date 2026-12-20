@@ -13,6 +13,7 @@ import {
   type ConvergenceTeamResult,
   type MarketPlanConvergenceResult,
 } from "@/lib/ai/ai-market-plan-convergence-service";
+import { merkeGescheitert, pruefeEinigung } from "@/lib/contracts/selbstangebot-spielstand";
 import { getTeamsNeedingPostOptUpgradeDeploy, teamNeedsPostOptUpgradeDeploy } from "@/lib/ai/ai-budget-deploy-service";
 import { resolvePostOptUpgradeMandate } from "@/lib/ai/planner-post-opt-upgrade-policy";
 import { runPreseasonBatchPickRebuild } from "@/lib/ai/preseason-batch-pick-rebuild-service";
@@ -588,8 +589,19 @@ async function runTeamCycle(input: {
     // disagreement re-proposed the same unbuyable pick every cycle and stranded the team permanently below
     // min (the 2026-07-13 S2 buy-convergence stall). Continuing past it can only ever buy MORE of the
     // roster (each buy is validated against live cash independently), never overspend.
+    // EINIGUNG (Stempel `vertragsloseAngebot`, Chris 20.12.): wie bei den Vormerkungen (`fuehreKaufVormerkungenAus`) bekommt auch der direkte Planer-Kauf einen
+    // Vertragslosen nicht automatisch. Scheitert die Einigung, ist der naechste Wunsch dran (kein Fehler, kein Abbruch), und das Scheitern kommt ins Buch,
+    // damit der Spieler sich frueher anbietet. Ohne aktive Regel gelingt jede Einigung wie bisher.
+    const gescheiterteEinigungen: string[] = [];
     for (const decision of plan.decisions) {
       if (input.excludeBuyPlayerIds.has(decision.playerId)) continue;
+      const stand = input.sessionRunContext?.save ?? input.persistence.getSaveById(input.saveId);
+      if (stand && !pruefeEinigung(stand.gameState, input.teamId, decision.playerId).gelingt) {
+        gescheiterteEinigungen.push(decision.playerId);
+        warnings.push(`einigung_gescheitert:${input.teamId}:${decision.playerId}`);
+        input.excludeBuyPlayerIds.add(decision.playerId);
+        continue;
+      }
       const buyResult = executeLocalTransfermarktBuy({
         saveId: input.saveId,
         seasonId: input.seasonId,
@@ -611,6 +623,16 @@ async function runTeamCycle(input: {
       appliedBuys += 1;
       applyResult = "applied";
       input.excludeBuyPlayerIds.add(decision.playerId);
+    }
+    if (gescheiterteEinigungen.length > 0) {
+      const spaet = input.sessionRunContext?.save ?? input.persistence.getSaveById(input.saveId);
+      if (spaet) {
+        const mitBuch = merkeGescheitert(spaet.gameState, gescheiterteEinigungen);
+        if (mitBuch !== spaet.gameState) {
+          const persistiert = input.persistence.saveSingleplayerState(input.saveId, mitBuch);
+          if (input.sessionRunContext) input.sessionRunContext.save = persistiert;
+        }
+      }
     }
   }
 
