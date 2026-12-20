@@ -34,8 +34,9 @@ function EinAus({
   if (fin.saisons.length === 0) {
     return (
       <p className="tue-leer">
-        Noch keine abgeschlossene Saison. Die laufende Saison liegt im Nebel,
-        die Kasse nur als Bereich ({kasse.text ?? "—"} C).
+        {fin.quellenNebel
+          ? `Noch keine abgeschlossene Saison. Die laufende Saison liegt im Nebel, die Kasse nur als Bereich (${kasse.text ?? "—"} C).`
+          : "Noch keine abgeschlossene Saison."}
       </p>
     );
   }

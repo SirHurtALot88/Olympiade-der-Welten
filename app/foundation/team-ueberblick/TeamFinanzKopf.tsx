@@ -199,7 +199,7 @@ export default function TeamFinanzKopf({ kopf }: { kopf: FinKopf }) {
               </div>
             </>
           ) : (
-            <p className="tue-leer">Noch keine abgeschlossene Saison. Die laufende Saison liegt im Nebel.</p>
+            <p className="tue-leer">{kopf.kasse.exakt ? "Noch keine abgeschlossene Saison." : "Noch keine abgeschlossene Saison. Die laufende Saison liegt im Nebel."}</p>
           )}
         </div>
       </BcPanel>

@@ -165,9 +165,9 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     lauf = r2(lauf + summe(zs));
     verlauf.push({ id: `st-${t}`, label: String(t), spieltag: t, art: "spieltag", kasse: lauf, bewegung: summe(zs), gebucht: gespielt, zeilen: zs });
   }
-  // Prognose Saisonende: gebucht = Kasse ist schon drin; sonst Kasse + erwartetes GuV ohne die schon verbuchten Transfers.
+  // Prognose Saisonende: gebucht = Kasse ist schon drin; sonst Kasse + erwartetes GuV. Die GuV zählt Transfers nicht (Abgrenzung,
+  // season-end-guv.ts), die schon verbuchten stecken in der Kasse; sie dürfen hier nicht noch einmal abgezogen werden (20.12.).
   const guv = f?.guv ?? null;
-  const transferNetto = f?.transfer?.net ?? 0;
   // FINANZEN JE SPIELTAG (22.11.): die GuV ist die GANZE Saison; was davon je Spieltag schon gebucht ist, steckt in der Kasse
   // und kommt am Saisonende nicht noch einmal. Die Prognose zeigt nur den Rest.
   const jeSpieltag = istJeSpieltagSaison(gameState);
@@ -179,7 +179,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const vormerk = vormerkAnzeigeFuer(gameState, teamId);
   const vormerkKauf = saisonendeGebucht ? 0 : vormerk.reserviert;
   const vormerkVerkauf = saisonendeGebucht ? 0 : vormerk.erloesErwartet;
-  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - transferNetto - jeSpieltagGebucht - kreditTilgung - vormerkKauf + vormerkVerkauf);
+  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - jeSpieltagGebucht - kreditTilgung - vormerkKauf + vormerkVerkauf);
   const prognosePosten = saisonendeGebucht
     ? undefined
     : [
