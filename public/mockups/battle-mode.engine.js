@@ -63889,7 +63889,8 @@
     return gr.map((g,i)=>{
       const vor=i>0?gr[i-1][gr[i-1].length-1]:null, ab=vor?Math.max(0,(vor.pos-g[0].pos)*L/v(g)):0;
       return {name:name(g,i),n:g.length,ab:+ab.toFixed(1),abM:vor?+Math.max(0,(vor.pos-g[0].pos)*L).toFixed(1):0,
-        mitglieder:g.map((u,k)=>{ const s=zfRfR7W.get(u), s6=zfRfR6W.get(u); return {id:u.id,n:u.n,seite:u.seite,fuehrt:k===0&&g.length>=3,aus:!!(s&&s.aus&&rennT<s.aus.bis),angriff:!!(s6&&s6.atk),kraft:Math.round(zfRfR7Rf(u)*100)}; })};
+        mitglieder:g.map((u,k)=>{ const s=zfRfR7W.get(u), s6=zfRfR6W.get(u); return {id:u.id,n:u.n,seite:u.seite,fuehrt:k===0&&g.length>=3,aus:!!(s&&s.aus&&rennT<s.aus.bis),angriff:!!(s6&&s6.atk),kraft:Math.round(zfRfR7Rf(u)*100),
+          pers:zfBzPers(u).wort, bz:zfBzInGruppe(u,g)}; })};
     });
   }
   // Regie fuer das Feld (nur Bild): eine laufende Abloesung ist die sichtbare Aktion (Zweier-Einstellung, der Ablosende und der, der uebernimmt); sonst wechselt die Kamera alle 7 Anzeige-s zwischen Spitze, Hauptfeld und Verfolger.
@@ -63965,6 +63966,7 @@
     stumm=!opt.laut;   // opt.laut (B3b, nur Test/Aufnahme): nicht stumm, damit Faeden und Einblender entstehen; die Rechnung bleibt dieselbe
     const gesehen=new Set(), einblender=[];
     const aus={einblender,saat:saat||1337,iso:false,welt:null,feld:false,bildB:W,bildH:H,zeichenFehler:0,fenster:{bruecke:null,trichter:null},bilder:[]};
+    let feldBest=null, feldBestN=0;
     try{
       if(M.vorher)M.vorher(); M.bau(saat||1337);
       const w=zfIsoWelt(); aus.iso=zfIso(); aus.welt=w.welt; aus.feld=zfRfGridAn(); aus.weltM=w.L;
@@ -63981,11 +63983,12 @@
         const jede=LAEUFER.map(u=>{ const xy=laeuferXY(u), s=zfRfR7W.get(u); return {id:u.id,x:+xy.x.toFixed(1),y:+(xy.y+16).toFixed(1),pos:+u.pos.toFixed(5),st:u.fertig!=null?"ziel":((u.startT||0)>rennT?"warte":"lauf"),g:gid.has(u)?gid.get(u):-1,aus:!!(s&&s.aus&&rennT<s.aus.bis),f:s?+s.f.toFixed(3):1}; });
         aus.bilder.push({t:+rennT.toFixed(3),fig:+fig.toFixed(1),kamera:[+kam.x.toFixed(2),+kam.y.toFixed(2)],einstellung:kam.einstellung,stufe:kam.stufe,kamId:kam.id,ansage:!!kam.ansage,halt:!!zfKontaktHalt(),frei:!!kam.frei,fokus:bahnFokus,regel:zfRegZ?zfRegZ.regel:0,grund:zfRegZ?zfRegZ.grund:"",gruppen:R?R.gruppen.map(q=>q.length):[],laeufer:jede});
         if(R){ for(const q of R.gruppen)maxG=Math.max(maxG,q.length); nAbl=R.nAbl; nUeb=R.nUeber; }
-        if(opt.laut)aus.beziehung=zfBzStand(); aus.schiri=zfSchiriStand();   // B3b: letzter Stand im laufenden Rennen (nach dem Ziel baut die Rundfahrt schon die naechste Etappe)
+        if(opt.laut){ aus.beziehung=zfBzStand(); if(R&&R.gruppen.length&&Math.max(...R.gruppen.map(q=>q.length))>feldBestN){ feldBestN=Math.max(...R.gruppen.map(q=>q.length)); feldBest=zfRfR7Feld()||null; } } aus.schiri=zfSchiriStand();   // feld: Gruppenleiste der Anzeige (Typ und Beziehung je Fahrer, 20.12.)   // B3b: letzter Stand im laufenden Rennen (nach dem Ziel baut die Rundfahrt schon die naechste Etappe)
         if(R&&rennT>2){ const Lm=zfRfL(); for(const q of R.gruppen)for(let i=0;i<q.length;i++)for(let j=Math.max(0,i-3);j<i;j++){ if(q[i].pos<ZF_RF_R7.sepAb||(q[j].pos-q[i].pos)*Lm>=ZF_RF_R7.sepLaengs)continue; nNah++; if(zfRfR6Abstand(q[j],q[i])[1]<0.48)nEng++; } }
       }
       aus.zaehler={abloesungen:nAbl,ueberholt:nUeb,maxGruppe:maxG,nahePaare:nNah,engePaare:nEng};
       if(!aus.beziehung)aus.beziehung=zfBzStand();
+      aus.beziehung.feld=feldBest;   // Gruppenleiste der Anzeige im Bild mit der groessten Gruppe (Typ und Beziehung je Fahrer, 20.12.)
       if(!aus.schiri)aus.schiri=zfSchiriStand();
     } finally { stumm=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0); }
     return aus;
@@ -64013,6 +64016,13 @@
     let t=null;
     if(ZF_BZ_QA&&ZF_BZ_QA.karte)t=ZF_BZ_QA.karte[a.n]; else { const p=kontaktSpielerMap.get(a); t=p&&p.bz; }
     const w=t?t[b.n]:0; return typeof w==="number"&&isFinite(w)?w:0;
+  }
+  // HUD (nur Anzeige, 20.12.): wen aus der eigenen Gruppe haelt u fuer Freund oder Rivale (|Wert| >= Schwelle, in beide Richtungen gelesen wie zfBzMelde)? Leere Liste ohne Beziehungen im Feld.
+  function zfBzInGruppe(u,g){
+    if(!zfBzDa())return [];
+    const l=[];
+    for(const o of g){ if(o===u)continue; let w=zfBzWert(u,o); if(Math.abs(w)<ZF_BZ.schwelle)w=zfBzWert(o,u); if(Math.abs(w)<ZF_BZ.schwelle)continue; const st=zfBzStufe(w); l.push({n:o.n,art:st.art,wort:st.wort}); }
+    return l;
   }
   // gibt es im Feld ueberhaupt Beziehungen? (einmal je Rennen gerechnet; ohne: jede Funktion hier ist ein Nichts)
   function zfBzDa(){
@@ -72238,6 +72248,10 @@
 
 
   function stepSpurt(dt){
+    // Kommentar-Abspieler (70-02, 20.12.): nach jedem Tick liest kommentarSpurtBeobachten() das Rennen (nur Ton; ausserhalb des Spurts und ohne Ton sofort zurueck).
+    stepSpurtRumpf(dt); kommentarSpurtBeobachten();
+  }
+  function stepSpurtRumpf(dt){
     if(done)return;
     // STAFFEL „GROSS“ (18.12., Anschluss B1, 84-03): das sichtbare Liga-Rennen rechnet der Motor 84-02, nicht dieser Rumpf (sonst false, alles bleibt wie vorher).
     if(sgzAnschlussAktiv()){ sgzAnschlussSchritt(dt); return; }
@@ -78268,7 +78282,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         startIn:r.art==="wartet"?bahnRealSek(Math.max(0,(u.startT||0)-rennT)):null,
         mp:cps.map((cp,k)=>u.zz&&u.zz[k]!=null?bahnRealSek(u.zz[k]):null), fokus:bahnFokus===u.id,
         ...(r.rfp!=null?{rfPunkte:r.rfp}:{}),   // R7: Solo-Punkte live (sonst setzt sie zfRfAnzeige)
-        ...(zfAbAn()?{rolle:zfRolleVon(u)}:{})};   // S3 (61-13): Kapitaen/Spezialisten-Rahmen am Namen, nur Anzeige
+        ...(zfAbAn()?{rolle:zfRolleVon(u)}:{}),   // S3 (61-13): Kapitaen/Spezialisten-Rahmen am Namen, nur Anzeige
+        ...(zfRfAn()?{pers:zfBzPers(u).wort}:{})};   // 20.12.: Persoenlichkeit als Wort im Hover der Tabelle (61-12, nur Anzeige)
     });
     const seiten=[0,0]; reihe.forEach(r=>{ seiten[r.u.seite]+=r.punkte; });
     return {reihe:eintraege, seiten:[Math.round(seiten[0]*10)/10,Math.round(seiten[1]*10)/10], alleFertig, ...zfMessBeste(), ...(zfRfAn()?{rundfahrt:zfRfAnzeige(eintraege)}:{}), ...(zfRfGridAn()&&zfRfR7Feld()?{feld:zfRfR7Feld()}:{})};
@@ -84032,7 +84047,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const KOM_FADE_MS=140;           // so schnell blendet ein unterbrochener Satz aus
   const KOM_MAX_WARTEND=5;
   const KOM_RING_MAX=60;           // gemerkte zuletzt gesprochene Saetze ueber Spiele hinweg (nur Browser)
-  const KOM_DISZIPLINEN=Object.freeze(["time-trial","tdm","staffel"]);   // Disziplinen mit angeschlossenen Ereignissen (tdm seit 16.12., staffel seit 18.12.: nur die Grosse Staffel, kommentarStaffelBeobachten)
+  const KOM_DISZIPLINEN=Object.freeze(["time-trial","tdm","staffel","spurt"]);   // Disziplinen mit angeschlossenen Ereignissen (tdm seit 16.12., staffel seit 18.12.: nur die Grosse Staffel, kommentarStaffelBeobachten; spurt seit 20.12., kommentarSpurtBeobachten)
   // prio: 1 = entscheidend (unterbricht Stufe 2/3 sofort), 2 = wartet kurz, 3 = verfaellt schnell (Konzept 5.2).
   // wartS: so lange darf die Meldung in der Warteschlange stehen (wirkliche Sekunden), danach verfaellt sie.
   // kuehlS: Mindestabstand zwischen zwei Meldungen derselben Art. nur: erlaubte Satz-Ids (sonst alle Varianten).
@@ -84075,7 +84090,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     sg_verhaken:{art:"allg_aufreger",nur:["allg_aufreger__gorrak_4","allg_aufreger__vex_1","allg_aufreger__vex_3","allg_aufreger__vex_4"],prio:2,wartS:3,kuehlS:20,rolle:"Laeufer"},
     sg_stab:{art:"allg_aufreger",nur:["allg_aufreger__gorrak_4","allg_aufreger__vex_1","allg_aufreger__vex_3","allg_aufreger__vex_4"],prio:2,wartS:3,kuehlS:20,rolle:"Traeger"},
     sg_fuehrung:{art:"allg_comeback",prio:2,wartS:5,kuehlS:0,rolle:"Neuer Fuehrender"},
-    sg_wechselgasse:{art:"allg_wow",nur:["allg_wow__gorrak_2","allg_wow__gorrak_3","allg_wow__vex_1","allg_wow__vex_2"],prio:3,wartS:3,kuehlS:40}
+    sg_wechselgasse:{art:"allg_wow",nur:["allg_wow__gorrak_2","allg_wow__gorrak_3","allg_wow__vex_1","allg_wow__vex_2"],prio:3,wartS:3,kuehlS:40},
+    // ---- SPURT (20.12., Vision Spurt 3): nur Ereignisse, die im Bild stehen (kommentarSpurtBeobachten prueft jeden Akteur gegen die Kamera).
+    // Es gibt keine Spurt-eigenen Saetze: es lesen die Saetze der Zeitfahren-/allgemeinen Arten, die zu Huerdenlauf und Rennen passen
+    // (kein "Lava", kein "Schotter", kein "Zeitfahren", keine Zehn-Sekunden-Abstaende). Ohne Beobachter-Anschluss spricht nichts.
+    // Kurzlebige Ereignisse (Rempler, Durchbruch) verfallen nach 1 s: ein Satz, der erst kommt, wenn das Ereignis im Bild vorbei ist, entfaellt (PM, 20.12.).
+    // Ein Stolpern an der Huerde bleibt stumm (kein passender Satz: "Abflug" waere zu deftig).
+    spurt_ansage:{art:"allg_vor_start",prio:2,wartS:8,kuehlS:0},
+    spurt_rempler:{art:"allg_foul",prio:2,wartS:1,kuehlS:12,rolle:"Getackelter"},
+    spurt_durchbruch:{art:"allg_wow",nur:["allg_wow__gorrak_2","allg_wow__gorrak_3","allg_wow__vex_1","allg_wow__vex_2"],prio:3,wartS:1,kuehlS:45,rolle:"Laeufer"},
+    spurt_fuehrung:{art:"zf_einholen",nur:["zf_einholen__gorrak_2","zf_einholen__vex_3","zf_einholen__vex_4"],prio:3,wartS:2,kuehlS:14,rolle:"Neuer Fuehrender"},
+    spurt_sprint_finale:{art:"zf_sprint_finale",prio:3,wartS:3,kuehlS:22,rolle:"Fuehrender"},
+    spurt_sieger:{art:"zf_bestzeit",nur:["zf_bestzeit__gorrak_1","zf_bestzeit__vex_1","zf_bestzeit__vex_2","zf_bestzeit__vex_3"],prio:2,wartS:5,kuehlS:0,rolle:"Sieger"},
+    spurt_ziel_knapp:{art:"zf_ziel_knapp",prio:2,wartS:4,kuehlS:0,rolle:"Langsamerer"}
   });
   // ---- Fueller und Hallensprecher (13.12.) ---------------------------------------------------------------
   // Fueller (prio 4) sprechen NUR in Luecken: nichts gesprochen, nichts gemeldet, nichts wartend, mit Mindestabstaenden; eine
@@ -84114,6 +84141,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   let komSeed=1, komSpielKennung=null;
   let komZf=null;                               // Beobachter-Zustand Zeitfahren (nur dieses Spiel)
   let komSg=null, komSgKennung=null;             // Beobachter-Zustand Grosse Staffel (nur dieses Rennen): Zeiger auf bereits gemeldete Ereignisse
+  let komSp=null, komSpKennung=null;             // Beobachter-Zustand Spurt (nur dieses Rennen): gemeldete Zaehlerstaende je Laeufer, Fuehrender, Ziel
   let komTdm=null, komTdmKennung=null;          // Beobachter-Zustand TDM (nur dieses Spiel): Stand je Seite, erste Ausschaltung, Comeback, Verlaengerung
   let komLetzteCtx=new Map(), komLetzteAny=0, komRedeEnde=0, komSpielStartMs=0, komRuheAb=0;
   let komFuellerEnde=0, komFuellerAnzahl=0, komHalleEnde=0, komHalleAnzahl=0, komArtLetzt=new Map();
@@ -84411,7 +84439,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // neues Spiel: Gedaechtnis des Spiels leeren (der Ringspeicher im Browser bleibt)
   function kommentarZuruecksetzen(){
     kommentarStopp();
-    komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[]; komZf=null; komSpielKennung=null; komTdm=null; komTdmKennung=null; komSg=null; komSgKennung=null;
+    komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[]; komZf=null; komSpielKennung=null; komTdm=null; komTdmKennung=null; komSg=null; komSgKennung=null; komSp=null; komSpKennung=null;
     komFuellerZuruecksetzen();
   }
   function komFuellerZuruecksetzen(){
@@ -84452,6 +84480,66 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       G.gemeldet.add(k);
       kommentarEreignis(e.key,e.ctx);
     }
+  }
+
+  // ---- Spurt (20.12., Vision Spurt 3): aus dem Rennen abgelesene Ereignisse --------------------------------
+  // Aufruf aus stepSpurt() (64-02, Huelle um den Rumpf, nach jedem Tick). Liest nur: Zaehler und Positionen der Laeufer, Kamera, `done`;
+  // schreibt nur in eigene Variablen. Im Spurt wird nur kommentiert, was im Bild steht: jeder Akteur muss unter der aktuellen Kamera auf der
+  // Leinwand stehen (HYROX: in der Gruppe der Nahkamera). Rempler, Durchbruch, Fuehrungswechsel, Zielgerade und Ziel nur im
+  // klassischen Format (Huerden, gemeinsame Bahn); Hatz und HYROX bekommen Ansage und Ende (dort fehlen passende Saetze fuer Ausscheiden und Station).
+  function komSpurtImBild(u){
+    if(bahnHyroxAktiv)return !!(hyroxCamGruppe&&hyroxCamGruppe.has(u.id));
+    const x=camX(Math.max(0,Math.min(1,u.pos||0)));
+    return x>=0&&x<=W;
+  }
+  function kommentarSpurtBeobachten(){
+    if(disc!=="spurt"||!LAEUFER||!LAEUFER.length||!kommentarAn())return;
+    const kennung=LAEUFER;   // ein neues Rennen baut ein neues Feld auf
+    if(!komSp||komSpKennung!==kennung){
+      kommentarStopp();
+      komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[];
+      komFuellerZuruecksetzen(); komSpielStartMs=wandMs();
+      komSpKennung=kennung; komSpielKennung=null; komZf=null;   // Fueller gibt es im Spurt noch nicht (Lage-Funktion fehlt)
+      komSeed=komSaatAus("sp|"+LAEUFER.map(u=>u.n).join("|"));
+      komSp={rempler:new Map(),durch:new Map(),fuehrer:null,finale:new Set(),fertig:[],ende:false};
+      komLaden();
+      kommentarEreignis("spurt_ansage",{});
+    }
+    const P=komSp;
+    if(!P.ende&&!bahnHatzAktiv&&!bahnHyroxAktiv){
+      const lauf=LAEUFER.filter(u=>u.fertig==null&&!u.raus);
+      for(const u of LAEUFER){
+        const ra=u.getackelt||0, du=u.durchbruch||0;
+        const raV=P.rempler.get(u.id)||0, duV=P.durch.get(u.id)||0;
+        if(ra>raV){ P.rempler.set(u.id,ra); if(komSpurtImBild(u))kommentarEreignis("spurt_rempler",{name:u.n}); }
+        if(du>duV){ P.durch.set(u.id,du); if(komSpurtImBild(u))kommentarEreignis("spurt_durchbruch",{name:u.n}); }
+      }
+      // Fuehrungswechsel (mit Spielraum, damit Gleichstand nicht flackert) nur, wenn beide im Bild stehen
+      if(lauf.length>1){
+        let spitze=lauf[0]; for(const u of lauf)if(u.pos>spitze.pos)spitze=u;
+        const alt=P.fuehrer==null?null:lauf.find(u=>u.id===P.fuehrer);
+        if(!alt)P.fuehrer=spitze.id;
+        else if(spitze.id!==alt.id&&spitze.pos>alt.pos+0.012){
+          if(alt.pos>0.08&&spitze.pos<0.9&&komSpurtImBild(spitze)&&komSpurtImBild(alt))kommentarEreignis("spurt_fuehrung",{name:spitze.n,von:alt.n});
+          P.fuehrer=spitze.id;
+        }
+        // Zielgerade des Fuehrenden im Bild (einmal je Laeufer)
+        if(spitze.pos>=0.9&&!P.finale.has(spitze.id)){ P.finale.add(spitze.id); if(komSpurtImBild(spitze))kommentarEreignis("spurt_sprint_finale",{name:spitze.n}); }
+      }
+      // Ziel: der Sieger, danach ein knapper Zweiter (nur im Bild)
+      const neu=LAEUFER.filter(u=>u.fertig!=null&&!u.raus&&P.fertig.indexOf(u.id)<0).sort((a,b)=>a.fertig-b.fertig);
+      for(const u of neu){
+        P.fertig.push(u.id);
+        if(!komSpurtImBild(u))continue;
+        if(P.fertig.length===1)kommentarEreignis("spurt_sieger",{name:u.n});
+        else if(P.fertig.length===2){
+          const erster=LAEUFER.find(x=>x.id===P.fertig[0]), real=erster?bahnRealSek(u.fertig-erster.fertig):null;
+          if(real!=null&&real<0.6)kommentarEreignis("spurt_ziel_knapp",{name:u.n});
+        }
+      }
+    }
+    // Ende: Ergebnis (nur neutrale Saetze), Verabschiedung, Silas
+    if(done&&!P.ende){ P.ende=true; kommentarEreignis("allg_ergebnis",{}); kommentarEreignis("allg_verabschiedung",{}); kommentarEreignis("hs_silas_ende",{}); }
   }
 
   // ---- Zeitfahren: aus dem Rennen abgelesene Ereignisse ----------------------------------------------
@@ -99142,6 +99230,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // 3 s zwischen harten Schnitten, knappes Ende, freier Modus). Dieses Modul liefert ihr die Ereignisse und setzt ihre Einstellung in ein Kamerabild um:
   //   Spitzengruppe   die Totale (Fuehrender plus alle bis 18 m dahinter plus Wartende der Wechselteams), wie in Scheibe 2
   //   Wechselgasse    mindestens drei Wechsel innerhalb von 2 s (vorhergesagt aus Strecke und Tempo der Teams)
+  //   Stabuebergabe   die Uebergabe eines Spitzenteams (Rang 1 bis 3): Gebender und Uebernehmender zusammen im Bild, die Kamera haelt auf der Uebergabe (vorhergesagt, 20.12.)
   //   Ueberrundung    ein Spitzenteam laeuft auf einen Ueberrundeten auf (vorhergesagt)
   //   Fuehrungswechsel  der Zweite geht an den Fuehrenden heran (vorhergesagt) bzw. ist vorbei (gemeldet)
   //   Kontakt         Ellbogen/Verhaken/Foul/Abprall: Akteur und Ziel zusammen im Bild, die Kamera haelt mindestens 2 s (gemeldet, Schnitt 1 s danach)
@@ -99160,6 +99249,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zoomNah:2.1, zoomMittel:1.55, zoomMin:0.7,
     // Wechselgasse: mindestens drei Teams, die innerhalb von 2 s wechseln; Figuren hoechstens 20 m von der Wechsellinie
     gasseMin:3, gasseFensterS:2.0, gasseRadiusM:20, gasseHorizontS:6,
+    // Einzelne Stabuebergabe (20.12.): die Spitzenteams (Rang 1 bis 3) zeigt die Kamera bei ihrer Uebergabe; der Fuehrende nah (Wichtigkeit 7), Rang 2 und 3 mittel (5, unter der
+    // Wechselgasse 6/7). Vorhergesagt aus Strecke und Tempo (der Anlauf beginnt 14 m vor der Linie); gefilmt wird der Uebernehmende, der Gebende bleibt noch `uebergabeNachS` nach der Beruehrung im Bild, danach folgt die Kamera dem Uebernehmenden
+    uebergabeSpitze:3, uebergabeHorizontS:6.5, uebergabeNachS:1.0,
     // Ueberrundung: Vorhersage bis 5,7 s, der Schnitt soll etwa 2 s vor dem Vorbeilauf stehen (Ereigniszeit 1,2 s davor)
     ueberHorizontS:5.7, ueberVorlaufS:1.2, ueberSpitze:3,
     // Fuehrungswechsel: Zweiter hoechstens 9 m dahinter und schneller
@@ -99236,6 +99328,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         aus.push({id:"wg:"+best.f.team.idx+":"+best.f.team.runde,zeit:t+best.f.eta+0.1,ort,wichtigkeit:n>=5?7:6,etiketten:[],
           text:"Wechselgasse: "+n+" Teams wechseln fast gleichzeitig",grund:n+" Teams in der Wechselgasse fast gleichzeitig wechseln",ortName:"Wechselgasse"});
       }
+    }
+    // 1b) Einzelne Stabuebergabe der Spitzenteams: Gebender und Uebernehmender zusammen, die Kamera haelt drauf (Chris-Regel: Akteur und Ziel im Bild, Wirkung sichtbar).
+    //     Nur Teams, die noch nicht im Anlauf sind oder gerade erst hineingehen; der Ort ist die Wechsellinie. Eine Wechselgasse (drei Teams) hat Vorrang ueber die Wichtigkeit.
+    if(S.sieger==null){
+      rang.slice(0,SGR.uebergabeSpitze).forEach((team,ia)=>{
+        if(team.fertig||team.runde>=SG.runden-1||!team.naechster||team.naechster===team.traeger)return;
+        const X=SG.linieS+(team.runde+1)*L, eta=(X-team.P)/sgrV(team);
+        if(eta<-0.6||eta>SGR.uebergabeHorizontS)return;
+        const figuren=[team.traeger.id,team.naechster.id], ort=Object.assign(sgrGasseOrt(S),{figuren,art:"ue"});
+        aus.push({id:"ue:"+team.idx+":"+team.runde,zeit:t+eta+0.1,ort,wichtigkeit:ia===0?7:5,etiketten:[],
+          text:"Stabübergabe: "+name(team.idx)+(ia===0?" an der Spitze":" auf Platz "+(ia+1)),grund:"die Stabübergabe von "+name(team.idx)+" ansteht",ortName:"Stabübergabe"});
+      });
     }
     // 2) Ueberrundung: ein Spitzenteam laeuft auf einen Ueberrundeten auf
     if(S.sieger==null){
@@ -99396,14 +99500,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       return {cx:l.ix+tn.tx*tn.vor*0.4,cy:l.iy-26+tn.ty*tn.vor*0.4,z:SGR.zoomMittel*0.95*U,prim:u,art:"frei"};
     }
     if(kam.naehe==="weit"||!kam.ziel||!kam.ziel.figuren||!kam.ziel.figuren.length)return Object.assign(sgrZielGruppe(R,S),{art:"gruppe"});
-    const ort=kam.ziel, lagen=sgrFigurLagen(R,S,ort.figuren,ort,ort.radius);
+    // Stabuebergabe (ort.art "ue", figuren [Gebender, Uebernehmender]): bis kurz nach der Beruehrung beide im Bild, danach nur der Uebernehmende, dem die Kamera folgt
+    const ort=kam.ziel;
+    let ids=ort.figuren;
+    if(ort.art==="ue"&&ids.length>1){ const B=R.byId.get(ids[1]); if(B&&B.sg.st==="lauf"&&S.t-B.sg.lapT0>=SGR.uebergabeNachS)ids=[ids[1]]; }
+    const lagen=sgrFigurLagen(R,S,ids,ort,ort.radius);
     if(!lagen.length)return Object.assign(sgrZielGruppe(R,S),{art:"gruppe"});
-    // Gefilmter: bei der Wechselgasse die Figur, die der Wechsellinie am naechsten ist; sonst die erste Figur der Einstellung
+    // Gefilmter: bei der Wechselgasse die Figur, die der Wechsellinie am naechsten ist; bei der Stabuebergabe der Uebernehmende; sonst die erste Figur der Einstellung
     let prim=lagen[0];
+    if(ort.art==="ue"&&ids.length>1){ const q=lagen.find(x=>x.u.id===ids[1]); if(q)prim=q; }
     if(ort.radius){ const OFF=SGZ.versatz; let bd=1e9; for(const q of lagen){ const d=Math.hypot(q.l.x-OFF[0]-ort.gx,q.l.y-OFF[1]-ort.gy); if(d<bd){ bd=d; prim=q; } } }
     const zm=kam.naehe==="nah"?SGR.zoomNah:SGR.zoomMittel;
     const bx=sgrBoxZiel(R,S,lagen,zm,sgrTangente(S,prim.u));
-    return {cx:bx.cx,cy:bx.cy,z:bx.z,prim:prim.u,art:"ereignis"};
+    return {cx:bx.cx,cy:bx.cy,z:bx.z,prim:prim.u,art:"ereignis",figuren:ids};
   }
   // Wache: nach dem Weichfilter steht der Gefilmte in der Innenzone des sichtbaren Bildes (Pixel der Leinwand)
   function sgrWache(R,k,S,prim){
@@ -99421,7 +99530,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const a=z.aktuell;
     if(a.naehe==="weit"||!a.ereignisId)return "Spitzengruppe";
     const k=String(a.ereignisId).split(":")[0];
-    return ({wg:"Wechselgasse",ur:"Überrundung",fw:"Führungswechsel",fwm:"Führungswechsel",k:"Kontakt",sf:"Stab fällt",sp:"Schlusssprint",zi:"Zieleinlauf"})[k]||"Ereignis";
+    return ({wg:"Wechselgasse",ue:"Stabübergabe",ur:"Überrundung",fw:"Führungswechsel",fwm:"Führungswechsel",k:"Kontakt",sf:"Stab fällt",sp:"Schlusssprint",zi:"Zieleinlauf"})[k]||"Ereignis";
   }
   // Ein Regieschritt (30 Hz): Meldungen lesen, Ereignisse bauen, Kern-Regie fragen, Kamera setzen. Gibt die Kamera {x,y,z} zurueck.
   function sgrSchritt(R,S,dt){
@@ -99463,7 +99572,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       k.x+=(tx-k.x)*ap; k.y+=(ty-k.y)*ap; k.z+=(ziel.z-k.z)*az;
     }
     sgrWache(R,k,S,ziel.prim);
-    R.anzeigeFiguren=z.kamera&&z.kamera.ziel&&z.kamera.ziel.figuren?z.kamera.ziel.figuren:[];
+    R.anzeigeFiguren=ziel.figuren||(z.kamera&&z.kamera.ziel&&z.kamera.ziel.figuren?z.kamera.ziel.figuren:[]);
     const fa=z.fensterAus;
     R.info={einstellung:R.frei!=null?"Freie Kamera":sgrEinstellungName(z),naehe:a.naehe,fokus:ziel.prim.id,grund:R.frei!=null?z.kamera.grund:a.grund,text:R.frei!=null?z.kamera.text:a.text,
       ansage:z.ansage?{inSek:z.ansage.inSek,text:z.ansage.text,naehe:z.ansage.naehe,grund:z.ansage.grund,ortName:(z.geplant&&z.geplant.ortName)||""}:null,

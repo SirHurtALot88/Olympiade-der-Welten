@@ -126,9 +126,12 @@ import { verhandlungRegelFuer } from "@/lib/resolve/verhandlung-regel";
 import { abloeseBracketFuer } from "@/lib/resolve/abloese-bracket";
 import { handgeldRegelFuer } from "@/lib/resolve/handgeld-regel";
 import { laufzeitTendenzFuer } from "@/lib/resolve/laufzeit-tendenz";
+import { marktPreisGleichFuer } from "@/lib/resolve/markt-preis-gleich";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
 import { schattenHandschriftFuer } from "@/lib/resolve/schatten-handschrift";
+import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
+import { auslandsPreisFuer } from "@/lib/resolve/auslands-preis";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { spielervermittlerFuer } from "@/lib/resolve/spielervermittler";
 import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
@@ -142,10 +145,12 @@ import { forderungAufschlagFuer } from "@/lib/resolve/forderung-aufschlag";
 import { verlaengerungLeistungFuer } from "@/lib/resolve/verlaengerung-leistung";
 import { transferWechselFuer } from "@/lib/resolve/transfer-wechsel";
 import { kiVormerkenFuer } from "@/lib/resolve/ki-vormerken";
+import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { transferImmerFuer } from "@/lib/resolve/transfer-immer";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
 import { kiLoreMarktFuer } from "@/lib/resolve/ki-lore-markt";
+import { kiDraftTabelleFuer } from "@/lib/resolve/ki-draft-tabelle";
 
 const t0 = Date.now();
 const log = (m: string) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(5)}s] ${m}`);
@@ -279,10 +284,13 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("verhandlungRegel", "verhandlungRegel", verhandlungRegelFuer(gs, md)),
     z("handgeldRegel", "handgeldRegel", handgeldRegelFuer(gs, md)),
     z("laufzeitTendenz", "laufzeitTendenz", laufzeitTendenzFuer(gs, md)),
+    z("marktPreisGleich", "marktPreisGleich", marktPreisGleichFuer(gs, md)),
     z("abloeseBracket", "abloeseBracket", abloeseBracketFuer(gs, md)),
     z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
     z("auslandsAngebote", "auslandsAngebote", auslandsAngeboteFuer(gs, md)),
     z("schattenHandschrift", "schattenHandschrift", schattenHandschriftFuer(gs, md)),
+    z("vorstandFensterTopf", "vorstandFensterTopf", vorstandFensterTopfFuer(gs, md)),
+    z("auslandsPreis", "auslandsPreis", auslandsPreisFuer(gs, md)),
     z("aufstiegPlayoff", "aufstiegPlayoff", aufstiegPlayoffFuer(gs, md)),
     z("spielervermittler", "spielervermittler", spielervermittlerFuer(gs, md)),
     z("abloeseModell", "abloeseModell", abloeseModellFuer(gs, md)),
@@ -297,11 +305,13 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("transferWechsel", "transferWechsel", transferWechselFuer(gs, md)),
     z("transferImmer", "transferImmer", transferImmerFuer(gs, md)),
     z("kiVormerken", "kiVormerken", kiVormerkenFuer(gs, md)),
+    z("angebotVorgang", "angebotVorgang", angebotVorgangFuer(gs, md)),
     z("startVertrauen", "startVertrauen", startVertrauenFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),
     z("kiDraftLore", "kiDraftLore", kiDraftLoreFuer(gs, md)),
     z("kiLoreMarkt", "kiLoreMarkt", kiLoreMarktFuer(gs, md)),
+    z("kiDraftTabelle", "kiDraftTabelle", kiDraftTabelleFuer(gs, md)),
     z("kiDraftKleinBudget", "kiDraftKleinBudget", kiDraftKleinBudgetFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),
     z("juryRegel", "juryRegel", juryRegelFuer(gs, md)),

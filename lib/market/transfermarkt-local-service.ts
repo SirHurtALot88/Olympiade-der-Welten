@@ -53,6 +53,7 @@ import {
 import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale-service";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
+import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
 import { buildTransfermarktSellCoachingView } from "@/lib/market/transfermarkt-sell-coaching-service";
 import { applySellBoardReactionToGameState } from "@/lib/market/transfermarkt-sell-board-reaction";
 import { applySellPricingPolicyToBreakdown } from "@/lib/market/transfermarkt-sell-pricing-policy";
@@ -129,6 +130,8 @@ const LOCAL_SYSTEM_SELL_SOURCES = new Set([
   "ai_preseason_market_sell",
   // Vorgemerkter Verkauf (Stempel `transferMitte`): laeuft, sobald das Fenster offen ist, fuer das Team des Menschen.
   "verkauf_vormerkung",
+  // Angebot zwischen Teams (Stempel `angebotVorgang`): laeuft im offenen Fenster, Verkauf zum angenommenen Betrag.
+  "angebot_vorgang",
   // Organic-squad-builder season-end sell cycle (flag OLY_ORGANIC_SQUAD_BUILDER). Like the other
   // AI-driven batch sell sources it runs inside the season_end transfer-window session, so it must
   // bypass the interactive sell-window gate — otherwise every organic sell is blocked with
@@ -509,7 +512,8 @@ export function localMarketContextCacheApproxBytesForTests() {
   return localMarketContextCacheApproxBytes;
 }
 
-const getPlayerMarketValue = (player: Player) => resolvePlayerEconomyContract({ player }).marketValue;
+// MARKT_PREIS_GLEICH (20.12.): der Kaufpreis am Markt und die Verkaufs-Deckelung lesen dieselbe Funktion (`lib/market/markt-preis-gleich.ts`).
+const getPlayerMarketValue = (player: Player) => marktKaufpreisFuer(player);
 const getPlayerSalary = (player: Player) => resolvePlayerEconomyContract({ player }).salary;
 
 function getQuickPotentialBand(score: number | null | undefined) {

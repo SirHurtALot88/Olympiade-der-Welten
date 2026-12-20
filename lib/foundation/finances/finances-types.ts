@@ -225,6 +225,8 @@ export type FinanceApronLeagueRow = {
    * aus, weil Zahler zwingend über der 1. Linie liegen.
    */
   rolle: "zahler" | "empfaenger" | "neutral";
+  /** Liga des Teams (`null` = keine Liga-Zuordnung); je Liga gelten eigene Linien und ein eigener Topf. */
+  liga: "liga1" | "liga2" | null;
 };
 
 export type FinanceApronStatus = {
@@ -389,6 +391,8 @@ export type FinanceLeagueTableRow = {
   logoUrl: string | null;
   /** Initialen-Fallback (max. 2 Buchstaben) für die Crest-Anzeige ohne Logo. */
   logoInitials: string;
+  /** Liga des Teams (`seasonState.leagueByTeamId`); `null` ohne Liga-Zuordnung. Die Liga-Liste filtert und kennzeichnet damit. */
+  liga?: "liga1" | "liga2" | null;
   /** Kasse nach Nebel-Stufe (Slice `baueFinanzVergleich`): exakt nur eigene Teams oder Nebel aus, sonst Spanne. Nie der wahre Wert fremder Teams. */
   kasse: import("@/lib/finance/finanz-vergleich").GeldSicht | null;
   /** Rang der Kasse (1 = meiste), aus der Stufe abgeleitet. */

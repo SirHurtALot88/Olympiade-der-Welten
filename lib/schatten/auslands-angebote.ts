@@ -33,9 +33,12 @@ import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from 
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
+import { auslandsPreisFuer } from "@/lib/resolve/auslands-preis";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
-import { bucheKauf, handelAddieren, pruefeKauf, schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
+import { kontoSaison } from "@/lib/schatten/kontobuch";
+import { bereiteKaeufer, bucheKauf, handelAddieren, pruefeKauf, pruefeKaufMitSicht, schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
+import { auslandsKiAnnahmeSchwelle, auslandsPreisFuerSpieler, lueckenNutzen } from "@/lib/schatten/auslands-preis";
 import { gehaltZiel, laufzeitZiehen, runde, saatAus, zufall } from "@/lib/schatten/schatten-kern";
 import {
   AUSLAND_KADER_MIN_NACH_VERKAUF,
@@ -118,7 +121,8 @@ export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngeb
   if (rang > 6) return "annehmen";
   if (eintrag.contractLength <= 1) return "annehmen";
   if ((team?.cash ?? 0) < 0) return "annehmen";
-  return angebot.betrag >= 1.4 * angebot.mw ? "annehmen" : "ablehnen";
+  const schwelle = angebot.preisRegel === "neu" ? auslandsKiAnnahmeSchwelle(angebot.mw) : 1.4 * angebot.mw;
+  return angebot.betrag >= schwelle ? "annehmen" : "ablehnen";
 }
 
 export type WellenErgebnis = { gameState: GameState; neu: AuslandsAngebotRecord[] };
@@ -152,6 +156,7 @@ export function erzeugeAuslandsAngebote(gameState: GameState): WellenErgebnis {
   const schwelle = mwAlle[Math.max(0, Math.floor(AUSLAND_NUR_BESTE_ANTEIL * mwAlle.length) - 1)] ?? Infinity;
   const mittelMw = mwAlle.length > 0 ? mwAlle.reduce((a, b) => a + b, 0) / mwAlle.length : 1;
   const matchdayId = gameState.matchdayState.matchdayId ?? "";
+  const preisNeu = auslandsPreisFuer(gameState) === "neu";
 
   type Kandidat = { eintrag: RosterEntry; mw: number; schluessel: number };
   const kandidaten: Kandidat[] = [];
@@ -178,16 +183,30 @@ export function erzeugeAuslandsAngebote(gameState: GameState): WellenErgebnis {
     const vkEintrag = buildExpectedSellValueForRosterEntry(gameState, spieler, kandidat.eintrag);
     const vk = vkEintrag?.grossSalePrice;
     if (vk == null || !(vk > 0)) continue;
-    let beste: { stammId: string; betrag: number; wert: number } | null = null;
+    let beste: { stammId: string; betrag: number; wert: number; luecke?: number } | null = null;
     for (const welt1 of welt.teams) {
       if (benutzteKlubs.has(welt1.id)) continue;
       const stamm = stammVon.get(welt1.id);
       if (!stamm) continue;
-      const betrag = runde(vk * AUSLAND_PREIS_AUFSCHLAG[welt1.k]);
-      const pruefung = pruefeKauf({ team: welt1, stamm, mw: kandidat.mw, preis: betrag, mwVon, unserBestes6: bezug });
-      if (!pruefung.ok) continue;
+      let betrag = runde(vk * AUSLAND_PREIS_AUFSCHLAG[welt1.k]);
+      let luecke: number | undefined;
+      if (preisNeu) {
+        // Preis dynamisch aus MW, Spanne und Luecke (Stempel auslandsPreis): erst mit dem Grundpreis pruefen (wer geht fuer ihn?), dann mit dem vollen.
+        const sicht = bereiteKaeufer({ team: welt1, stamm, mwVon, unserBestes6: bezug });
+        const grundPreis = runde(auslandsPreisFuerSpieler(kandidat.mw, welt1.k, 0));
+        const grund = pruefeKaufMitSicht(sicht, kandidat.mw, grundPreis);
+        if (!grund.ok) continue;
+        const rest = sicht.aufsteigend.filter((v) => v.p !== grund.ersetzt).map((v) => v.mw);
+        luecke = lueckenNutzen(rest, kandidat.mw);
+        const voll = runde(auslandsPreisFuerSpieler(kandidat.mw, welt1.k, luecke));
+        betrag = voll > grundPreis && pruefeKaufMitSicht(sicht, kandidat.mw, voll).ok ? voll : grundPreis;
+        if (betrag === grundPreis) luecke = 0;
+      } else {
+        const pruefung = pruefeKauf({ team: welt1, stamm, mw: kandidat.mw, preis: betrag, mwVon, unserBestes6: bezug });
+        if (!pruefung.ok) continue;
+      }
       const wert = betrag * (0.9 + 0.2 * rng());
-      if (!beste || wert > beste.wert) beste = { stammId: welt1.id, betrag, wert };
+      if (!beste || wert > beste.wert) beste = { stammId: welt1.id, betrag, wert, luecke };
     }
     if (!beste) continue;
     const kaeufer = welt.teams.find((t) => t.id === beste!.stammId)!;
@@ -204,6 +223,7 @@ export function erzeugeAuslandsAngebote(gameState: GameState): WellenErgebnis {
       kontinentName: SCHATTEN_KONTINENTE.find((k) => k.id === kaeufer.k)?.name ?? kaeufer.k,
       betrag: beste.betrag,
       vk: runde(vk),
+      ...(preisNeu ? { preisRegel: "neu" as const, luecke: beste.luecke ?? 0 } : {}),
       restgehalt: runde(vkEintrag?.buyoutCost ?? 0),
       mw: kandidat.mw,
       gehaltDort: runde(gehaltZiel(kandidat.mw, kaeufer.k)),
@@ -341,7 +361,17 @@ function vollziehe(ctx: LocalTransfermarktRunContext, angebotId: string): Auslan
     const stamm = SCHATTEN_STAMM.find((s) => s.id === angebot.kaeuferId);
     const probe = stamm ? pruefeKauf({ team: weltTeam, stamm, mw: angebot.mw, preis: angebot.betrag, mwVon, unserBestes6: unserBestes6Von(g) }) : null;
     const ersetzt = probe && probe.ok ? probe.ersetzt : null;
-    const gebucht = bucheKauf({ team: weltTeam, spielerId: angebot.playerId, mw: angebot.mw, preis: angebot.betrag, ersetzt, vertragsEnde: angebot.vertragsEnde, mwVon });
+    kontoSaison(parseSeasonNumber(g.season.id));
+    const gebucht = bucheKauf({
+      team: weltTeam,
+      spielerId: angebot.playerId,
+      mw: angebot.mw,
+      preis: angebot.betrag,
+      ersetzt,
+      vertragsEnde: angebot.vertragsEnde,
+      mwVon,
+      konto: { gegenpartei: `uns:${angebot.teamId}`, gruppe: `angebot:${angebot.id}` },
+    });
     welt = { ...welt, teams: welt.teams.map((t) => (t.id === weltTeam.id ? gebucht.team : t)) };
     welt = handelAddieren(welt, parseSeasonNumber(g.season.id), { vonUns: 1, vonUnsVolumen: angebot.betrag });
   }

@@ -10,6 +10,7 @@
   // 3 s zwischen harten Schnitten, knappes Ende, freier Modus). Dieses Modul liefert ihr die Ereignisse und setzt ihre Einstellung in ein Kamerabild um:
   //   Spitzengruppe   die Totale (Fuehrender plus alle bis 18 m dahinter plus Wartende der Wechselteams), wie in Scheibe 2
   //   Wechselgasse    mindestens drei Wechsel innerhalb von 2 s (vorhergesagt aus Strecke und Tempo der Teams)
+  //   Stabuebergabe   die Uebergabe eines Spitzenteams (Rang 1 bis 3): Gebender und Uebernehmender zusammen im Bild, die Kamera haelt auf der Uebergabe (vorhergesagt, 20.12.)
   //   Ueberrundung    ein Spitzenteam laeuft auf einen Ueberrundeten auf (vorhergesagt)
   //   Fuehrungswechsel  der Zweite geht an den Fuehrenden heran (vorhergesagt) bzw. ist vorbei (gemeldet)
   //   Kontakt         Ellbogen/Verhaken/Foul/Abprall: Akteur und Ziel zusammen im Bild, die Kamera haelt mindestens 2 s (gemeldet, Schnitt 1 s danach)
@@ -28,6 +29,9 @@
     zoomNah:2.1, zoomMittel:1.55, zoomMin:0.7,
     // Wechselgasse: mindestens drei Teams, die innerhalb von 2 s wechseln; Figuren hoechstens 20 m von der Wechsellinie
     gasseMin:3, gasseFensterS:2.0, gasseRadiusM:20, gasseHorizontS:6,
+    // Einzelne Stabuebergabe (20.12.): die Spitzenteams (Rang 1 bis 3) zeigt die Kamera bei ihrer Uebergabe; der Fuehrende nah (Wichtigkeit 7), Rang 2 und 3 mittel (5, unter der
+    // Wechselgasse 6/7). Vorhergesagt aus Strecke und Tempo (der Anlauf beginnt 14 m vor der Linie); gefilmt wird der Uebernehmende, der Gebende bleibt noch `uebergabeNachS` nach der Beruehrung im Bild, danach folgt die Kamera dem Uebernehmenden
+    uebergabeSpitze:3, uebergabeHorizontS:6.5, uebergabeNachS:1.0,
     // Ueberrundung: Vorhersage bis 5,7 s, der Schnitt soll etwa 2 s vor dem Vorbeilauf stehen (Ereigniszeit 1,2 s davor)
     ueberHorizontS:5.7, ueberVorlaufS:1.2, ueberSpitze:3,
     // Fuehrungswechsel: Zweiter hoechstens 9 m dahinter und schneller
@@ -104,6 +108,18 @@
         aus.push({id:"wg:"+best.f.team.idx+":"+best.f.team.runde,zeit:t+best.f.eta+0.1,ort,wichtigkeit:n>=5?7:6,etiketten:[],
           text:"Wechselgasse: "+n+" Teams wechseln fast gleichzeitig",grund:n+" Teams in der Wechselgasse fast gleichzeitig wechseln",ortName:"Wechselgasse"});
       }
+    }
+    // 1b) Einzelne Stabuebergabe der Spitzenteams: Gebender und Uebernehmender zusammen, die Kamera haelt drauf (Chris-Regel: Akteur und Ziel im Bild, Wirkung sichtbar).
+    //     Nur Teams, die noch nicht im Anlauf sind oder gerade erst hineingehen; der Ort ist die Wechsellinie. Eine Wechselgasse (drei Teams) hat Vorrang ueber die Wichtigkeit.
+    if(S.sieger==null){
+      rang.slice(0,SGR.uebergabeSpitze).forEach((team,ia)=>{
+        if(team.fertig||team.runde>=SG.runden-1||!team.naechster||team.naechster===team.traeger)return;
+        const X=SG.linieS+(team.runde+1)*L, eta=(X-team.P)/sgrV(team);
+        if(eta<-0.6||eta>SGR.uebergabeHorizontS)return;
+        const figuren=[team.traeger.id,team.naechster.id], ort=Object.assign(sgrGasseOrt(S),{figuren,art:"ue"});
+        aus.push({id:"ue:"+team.idx+":"+team.runde,zeit:t+eta+0.1,ort,wichtigkeit:ia===0?7:5,etiketten:[],
+          text:"Stabübergabe: "+name(team.idx)+(ia===0?" an der Spitze":" auf Platz "+(ia+1)),grund:"die Stabübergabe von "+name(team.idx)+" ansteht",ortName:"Stabübergabe"});
+      });
     }
     // 2) Ueberrundung: ein Spitzenteam laeuft auf einen Ueberrundeten auf
     if(S.sieger==null){
@@ -264,14 +280,19 @@
       return {cx:l.ix+tn.tx*tn.vor*0.4,cy:l.iy-26+tn.ty*tn.vor*0.4,z:SGR.zoomMittel*0.95*U,prim:u,art:"frei"};
     }
     if(kam.naehe==="weit"||!kam.ziel||!kam.ziel.figuren||!kam.ziel.figuren.length)return Object.assign(sgrZielGruppe(R,S),{art:"gruppe"});
-    const ort=kam.ziel, lagen=sgrFigurLagen(R,S,ort.figuren,ort,ort.radius);
+    // Stabuebergabe (ort.art "ue", figuren [Gebender, Uebernehmender]): bis kurz nach der Beruehrung beide im Bild, danach nur der Uebernehmende, dem die Kamera folgt
+    const ort=kam.ziel;
+    let ids=ort.figuren;
+    if(ort.art==="ue"&&ids.length>1){ const B=R.byId.get(ids[1]); if(B&&B.sg.st==="lauf"&&S.t-B.sg.lapT0>=SGR.uebergabeNachS)ids=[ids[1]]; }
+    const lagen=sgrFigurLagen(R,S,ids,ort,ort.radius);
     if(!lagen.length)return Object.assign(sgrZielGruppe(R,S),{art:"gruppe"});
-    // Gefilmter: bei der Wechselgasse die Figur, die der Wechsellinie am naechsten ist; sonst die erste Figur der Einstellung
+    // Gefilmter: bei der Wechselgasse die Figur, die der Wechsellinie am naechsten ist; bei der Stabuebergabe der Uebernehmende; sonst die erste Figur der Einstellung
     let prim=lagen[0];
+    if(ort.art==="ue"&&ids.length>1){ const q=lagen.find(x=>x.u.id===ids[1]); if(q)prim=q; }
     if(ort.radius){ const OFF=SGZ.versatz; let bd=1e9; for(const q of lagen){ const d=Math.hypot(q.l.x-OFF[0]-ort.gx,q.l.y-OFF[1]-ort.gy); if(d<bd){ bd=d; prim=q; } } }
     const zm=kam.naehe==="nah"?SGR.zoomNah:SGR.zoomMittel;
     const bx=sgrBoxZiel(R,S,lagen,zm,sgrTangente(S,prim.u));
-    return {cx:bx.cx,cy:bx.cy,z:bx.z,prim:prim.u,art:"ereignis"};
+    return {cx:bx.cx,cy:bx.cy,z:bx.z,prim:prim.u,art:"ereignis",figuren:ids};
   }
   // Wache: nach dem Weichfilter steht der Gefilmte in der Innenzone des sichtbaren Bildes (Pixel der Leinwand)
   function sgrWache(R,k,S,prim){
@@ -289,7 +310,7 @@
     const a=z.aktuell;
     if(a.naehe==="weit"||!a.ereignisId)return "Spitzengruppe";
     const k=String(a.ereignisId).split(":")[0];
-    return ({wg:"Wechselgasse",ur:"Überrundung",fw:"Führungswechsel",fwm:"Führungswechsel",k:"Kontakt",sf:"Stab fällt",sp:"Schlusssprint",zi:"Zieleinlauf"})[k]||"Ereignis";
+    return ({wg:"Wechselgasse",ue:"Stabübergabe",ur:"Überrundung",fw:"Führungswechsel",fwm:"Führungswechsel",k:"Kontakt",sf:"Stab fällt",sp:"Schlusssprint",zi:"Zieleinlauf"})[k]||"Ereignis";
   }
   // Ein Regieschritt (30 Hz): Meldungen lesen, Ereignisse bauen, Kern-Regie fragen, Kamera setzen. Gibt die Kamera {x,y,z} zurueck.
   function sgrSchritt(R,S,dt){
@@ -331,7 +352,7 @@
       k.x+=(tx-k.x)*ap; k.y+=(ty-k.y)*ap; k.z+=(ziel.z-k.z)*az;
     }
     sgrWache(R,k,S,ziel.prim);
-    R.anzeigeFiguren=z.kamera&&z.kamera.ziel&&z.kamera.ziel.figuren?z.kamera.ziel.figuren:[];
+    R.anzeigeFiguren=ziel.figuren||(z.kamera&&z.kamera.ziel&&z.kamera.ziel.figuren?z.kamera.ziel.figuren:[]);
     const fa=z.fensterAus;
     R.info={einstellung:R.frei!=null?"Freie Kamera":sgrEinstellungName(z),naehe:a.naehe,fokus:ziel.prim.id,grund:R.frei!=null?z.kamera.grund:a.grund,text:R.frei!=null?z.kamera.text:a.text,
       ansage:z.ansage?{inSek:z.ansage.inSek,text:z.ansage.text,naehe:z.ansage.naehe,grund:z.ansage.grund,ortName:(z.geplant&&z.geplant.ortName)||""}:null,

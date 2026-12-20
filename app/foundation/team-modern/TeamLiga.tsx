@@ -15,6 +15,7 @@ import { gmTitelDeutsch } from "@/lib/foundation/anzeige-labels";
 import { useMemo, useState } from "react";
 
 import { BcPanel } from "@/components/foundation/broadcast";
+import { PassendText } from "@/components/foundation/PassendText";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { auslastungFan, gesamtPlaetze } from "@/lib/arena/arena-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
@@ -235,12 +236,12 @@ export default function TeamLiga({
                             <i>{logo.initials}</i>
                           </span>
                           <span className="tsl-nm">
-                            <b>{z.name}</b>
-                            <small>
+                            <PassendText as="b" mindest={0.6}>{z.name}</PassendText>
+                            <PassendText as="small" mindest={0.7} title={z.manager ?? undefined}>
                               {z.eigen ? <em className="tsl-du">du</em> : null}
                               {z.mensch && !z.eigen ? <em className="tsl-mensch">Mensch</em> : null}
                               {z.manager}
-                            </small>
+                            </PassendText>
                           </span>
                         </span>
                         <span className="bc-t tsl-pk">{z.punkte != null ? de(z.punkte, z.punkte % 1 === 0 ? 0 : 1) : "—"}</span>
@@ -272,7 +273,7 @@ export default function TeamLiga({
                           <b>{z.plaetze != null ? zahlTausend(z.plaetze) : "—"}</b>
                           <small>{z.auslastung != null ? `${Math.round(z.auslastung * 100)} % voll` : z.plaetze != null ? "noch kein Heimspiel" : ""}</small>
                         </span>
-                        <span className="tsl-sn">{z.sponsor ?? "—"}</span>
+                        <PassendText as="span" className="tsl-sn" mindest={0.7}>{z.sponsor ?? "—"}</PassendText>
                       </button>
                     );
                   })}

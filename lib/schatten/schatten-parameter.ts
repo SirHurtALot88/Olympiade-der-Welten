@@ -73,6 +73,20 @@ export const VERLAUF_SAISONS = 5;
 
 /** Aufschlag auf den Verkaufswert (VK) unserer Teams: starke Kontinente zahlen mehr, schwache nur den normalen Verkaufswert. */
 export const AUSLAND_PREIS_AUFSCHLAG: Record<KontinentId, number> = { AUR: 1.25, SOL: 1.15, BRU: 1.0, VES: 1.0 };
+/**
+ * Auslandspreis dynamisch (Stempel `auslandsPreis`, 20.12.): Preis = MW × (1 + Spanne(MW) × Anteil). Die Spanne kommt aus der alten Bracket-Tabelle
+ * (`SALE_FACTOR_BRACKET_RANGES`, hoechster Faktor je Marktwert-Stufe: billige Spieler 1,5, teure 1,2) mal `AUSLAND_SPANNE_ANTEIL_AN_BRACKET`:
+ * Chris 20.12. „das waeren die maximalen Faktoren, eher darunter, weil heute mehr Geld in die Liga kommt“. Der Anteil ist je Kontinent ein
+ * Grundanteil und waechst bis 1, wenn der Spieler eine Luecke im Top-6 des Kaeufers fast perfekt fuellt (knappes Angebot, Ausnahme).
+ */
+export const AUSLAND_SPANNE_ANTEIL_AN_BRACKET = 0.8;
+export const AUSLAND_ANTEIL_GRUND: Record<KontinentId, number> = { AUR: 0.4, SOL: 0.3, BRU: 0.15, VES: 0.15 };
+/** Luecken-Nutzen (Anteil des Spieler-MW, der in die Top-6-Summe des Kaeufers geht) zwischen diesen Schwellen: 0 → Grundanteil, 1 → voller Anteil. */
+export const AUSLAND_LUECKE_VON = 0.8;
+export const AUSLAND_LUECKE_BIS = 1.0;
+/** KI-Teams nehmen an, wenn der Preis um diesen Anteil der Spanne ueber dem MW liegt (alt: fest 1,4 × MW). */
+export const AUSLAND_KI_ANNAHME_ANTEIL = 0.6;
+
 /** Preis beim Handel der Auslands-Klubs untereinander: Vielfaches des Marktwerts, je nach Kontinent des KAEUFERS. */
 export const HANDEL_PREIS_FAKTOR: Record<KontinentId, number> = { AUR: 1.2, SOL: 1.1, BRU: 0.9, VES: 0.8 };
 

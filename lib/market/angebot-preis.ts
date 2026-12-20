@@ -1,0 +1,51 @@
+/**
+ * ANGEBOTE: WAS DER VERKAEUFER VERLANGT (20.12., Stempel `angebotVorgang`). Eine Rechenstelle fuer die Antwort der Verkaeufer-KI.
+ *
+ * Preis = Richtpreis der Abloese (`abloeseFuerMitStufe`, P1b) und, mit KB1b (`kaeuferVerfuegbarkeit`), nach Verfuegbarkeit: gelistet oder
+ * Abgabedruck senkt, nicht gelistet hebt ihn. „Nicht zu haben“ gibt es mit KB1b nach `kvSichtFuer`; ohne KB1b und fuer menschliche Teams
+ * (die KI antwortet fuer sie nur mit Delegation) greift allein der Mindestkader. Rein (schreibt nichts).
+ */
+import { kvVerfuegbarkeitPreis } from "@/lib/ai/kaeufer-verfuegbarkeit-kern";
+import { kvSichtFuer, neuerKvCache, type KvCache, type KvSicht } from "@/lib/ai/kaeufer-verfuegbarkeit";
+import { kaeuferVerfuegbarkeitAktiv } from "@/lib/ai/kaeufer-gebot";
+import { rosterMinFuer } from "@/lib/ai/organic-squad/types";
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
+import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
+
+export type VerkaeuferPreis =
+  | { ok: true; richtpreis: number; marktwert: number; richtpreisNormal: number; sicht: KvSicht | null }
+  | { ok: false; grund: "nicht_zu_haben" | "kader_am_minimum" | "vertrag_endet" | "kein_preis"; detail?: string | null };
+
+export function verkaeuferPreis(
+  gameState: GameState,
+  besitzerTeamId: string,
+  playerId: string,
+  saveId: string | null = null,
+  cache: KvCache | null = null,
+): VerkaeuferPreis {
+  const rosterEntry = gameState.rosters.find((eintrag) => eintrag.teamId === besitzerTeamId && eintrag.playerId === playerId);
+  const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
+  if (!rosterEntry || !spieler) return { ok: false, grund: "kein_preis" };
+  const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === besitzerTeamId).length;
+  if (kader <= rosterMinFuer(kaderPlusFuer(gameState))) return { ok: false, grund: "kader_am_minimum" };
+  const erg = abloeseFuerMitStufe(gameState, spieler, rosterEntry, { ohneStempel: true, saveId });
+  if (!erg) return { ok: false, grund: "kein_preis" };
+  if (erg.ergebnis.abloesefrei) return { ok: false, grund: "vertrag_endet" };
+  const normal = erg.ergebnis.richtpreis;
+  let richtpreis = normal;
+  let sicht: KvSicht | null = null;
+  if (kaeuferVerfuegbarkeitAktiv(gameState)) {
+    sicht = kvSichtFuer(gameState, cache ?? neuerKvCache(gameState), besitzerTeamId, playerId);
+    if (sicht?.status === "nicht-zu-haben") return { ok: false, grund: "nicht_zu_haben", detail: sicht.grund };
+    if (sicht) {
+      const ohneDruck =
+        !sicht.zuHaben && sicht.abgabedruck > 0
+          ? abloeseFuerMitStufe(gameState, spieler, rosterEntry, { ohneStempel: true, saveId, abgabedruck: 0 })?.ergebnis.richtpreis ?? normal
+          : normal;
+      richtpreis = kvVerfuegbarkeitPreis({ richtpreis: normal, richtpreisOhneDruck: ohneDruck, zuHaben: sicht.zuHaben, bedeutung: sicht.bedeutung }).preis;
+    }
+  }
+  if (!(richtpreis > 0)) return { ok: false, grund: "kein_preis" };
+  return { ok: true, richtpreis, marktwert: erg.ergebnis.marktwert, richtpreisNormal: normal, sicht };
+}

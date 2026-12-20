@@ -286,3 +286,14 @@ Nur Darstellung (Fingerabdruck unverändert). Die Große Staffel liest ihr Gebie
 - **Start/Ziel:** das breite Tor des Zeitfahrens (`r_tor8`) steht quer über die ganze Gasse an der Start/Ziel-Linie (Pfeilerabstand ≈ 0,74 der Bildbreite = 0,6 × (Gasse plus je 1 m), nach PM-Sichtung verkleinert; gespiegelt, weil der Kurs dort entlang x läuft). Fehlt das Bild, stehen die zwei Steinpfosten wie vorher.
 - **Rundkurs-Form bleibt** (feste Wegpunkte in 84-02); ein Kurs-Generator ist ein eigener Schritt. Das Gelände (Höhenrauschen) ist je Spiel gleich.
 - Aufnahme: `scripts/aufnahme-staffel-gebiete.mjs` (`SAATEN=11,12,13`, Bilder `<saat>-<gebiet>-t<s>.jpg`). Saat 11 = Wüstenpfad, 12 = Frostpass, 13 = Moorwald.
+
+## Kamera auf die Stabübergabe (20.12.)
+
+Quelle: Plan `plan/vision-followups-20-12.md`, Staffel Punkt 2. **Nur Anzeige** (Regie `arena-engine/84-05`, kein Leser in Motor oder Wertung). Die Vierergruppe (altes Oval) hat bewusst eine feste Totale (`kameraUpdate` in 62-09 kehrt bei `istOval()` sofort zurück) und bleibt unberührt; die Regie-Kamera gibt es nur in der Großen Staffel, deshalb sitzt die Änderung dort.
+
+- **Vorher:** die Regie schnitt nur auf die Wechselgasse (mindestens drei Wechsel innerhalb von 2 s). Die Übergabe eines einzelnen Spitzenteams blieb in der Totale.
+- **Jetzt:** neues Regie-Ereignis `ue` („Stabübergabe“) für die Teams auf Rang 1 bis 3, vorhergesagt aus Strecke und Tempo (bis 6,5 s voraus). Der Führende bekommt Wichtigkeit 7 (Nahaufnahme), Rang 2 und 3 Wichtigkeit 5 (Mittel); die Wechselgasse (6/7), Kontakt und Führungswechsel gehen vor. Die Kern-Regie hält jede Einstellung mindestens 2 s und schneidet höchstens alle 3 s.
+- **Bild = Wertung:** gefilmt wird der Übernehmende; Gebender und Übernehmender sind bis 1,0 s nach der Berührung beide im Kasten (Rechnung und Bild liegen höchstens 1,4 m auseinander, das garantiert der Motor), danach folgt die Kamera dem Übernehmenden. `anzeigeFiguren` nennt die tatsächlich gefilmten Figuren.
+- **Wächter:** `tests/staffel-gross-regie.test.ts` („Stabübergabe der Spitzenteams“, Saat 11 und 12, 16 und 20 Teams): mindestens drei Schnitte, jede gefilmte Übergabe mit beiden Läufern im sichtbaren Bild, Abstand höchstens 1,4 m, der Gefilmte in mindestens 95 % der Messbilder im Bild, Haltedauer mindestens 2 s.
+- **Bilder:** `/mnt/project-files/abnahme/staffel-uebergabe-20-12/` (je Übergabe `vor`, `beruehrung`, `nach`, dazu 2560×1440), Skript `scripts/aufnahme-staffel-uebergabe.mjs`, Messzeilen in `uebergabe-bericht.json`.
+- **Grenzen:** Von den Übergaben der Plätze 1 bis 3 filmt die Kamera nicht alle (Mindestabstand der Schnitte, Wechselgasse hat Vorrang); in der Wechselgasse mit vielen Teams verdecken Torbogen, Banner und Gedränge den Gebenden teilweise.

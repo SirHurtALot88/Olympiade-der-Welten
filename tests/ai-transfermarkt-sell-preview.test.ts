@@ -729,6 +729,8 @@ describe("proactive strong-offer profit sells for weak teams", () => {
       season: { id: input.seasonId, name: "Weakness Season", year: 2026, currentMatchday: 1, matchdayIds: ["matchday-1"] },
       seasonState: {
         seasonId: input.seasonId,
+        // Alte Preisregel festhalten: dieser Test prüft den Aufschlags-Pfad (Verkaufsfaktor über 1); MARKT_PREIS_GLEICH deckelt ihn bewusst (tests/markt-preis-gleich.test.ts).
+        marktPreisGleich: { seasonId: input.seasonId, wechsel: [{ ab: null, format: "alt" as const }] },
         schedule: [],
         standings: Object.fromEntries(teams.map((team) => [team.teamId, { points: 0 }])),
         teamControlSettings: Object.fromEntries(

@@ -10,7 +10,7 @@ Nur Gerüst, **keine Spielwirkung**; nichts im Spiel ändert sich.
   - leer, `neu`, `an`: neu (**Standard seit 19.12.**, Chris will testen). `alt`/`aus`: alt (Rückweg). Die Folge-Scheiben stellen die Frage `verhandlungNeuFuer(gameState, matchdayId)`.
   - `alt-sofort`: Notbremse, sofort und für jeden Spielstand alt (`verhandlungNotbremse()`).
   - Stempel in den drei Ketten (neues Spiel, Laden, Saisonwechsel) und in `scripts/pruefe-saisonwechsel-stempel.ts`.
-- **Anbieterart** (`lib/market/angebot-anbieterart.ts`): `mensch`, `ki-team`, `schatten-klub`; Alt-Daten lesen sich als `ki-team`. Das Angebot als Vorgang gibt es erst mit V1, dort wird das Feld gesetzt.
+- **Anbieterart** (`lib/market/angebot-anbieterart.ts`): `mensch`, `ki-team`, `schatten-klub`; Alt-Daten lesen sich als `ki-team`. Das Angebot als Vorgang gibt es erst mit V1, dort wird das Feld gesetzt. Seit 20.12.: Vorgang V1 in `docs/regeln/angebote.md` (Stempel `angebotVorgang`).
 - Tests: `tests/verhandlung-regel-stempel.test.ts`, `tests/angebot-anbieterart.test.ts`.
 
 ## Regeln für alle Folge-Scheiben

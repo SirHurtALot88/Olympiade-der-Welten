@@ -55,7 +55,7 @@ Wirkt nur mit Welt, Stempel `schattenWelt` und Fenster zur Saisonmitte (`transfe
 
 - **Nur echte Käufer** (`pruefeKauf`): Top-6-Kappe (ein Klub an der Kappe gibt einen gleich guten oder schwächeren Spieler ab), Passung (starke Kontinente mind. 0,9 × Mittel ihrer Top-6-Plätze, schwache höchstens 1,25 ×),
   Gehalt höchstens 97 % der Einnahmen, Kasse nach dem Kauf mindestens 25 % der Gehaltssumme und Preis höchstens 50 % der freien Kasse. Beim Annehmen und beim Vollzug wird am Stand von JETZT neu geprüft; sonst „entfallen“.
-- **Preis** = unser Verkaufswert × Kontinent-Aufschlag (AUR 1,25, SOL 1,15, BRU/VES 1,0). Schwache Kontinente nehmen so nur schwächere Spieler; Geld entsteht nur durch die gedeckelten Verkäufe.
+- **Preis** (Rückweg `OLY_AUSLANDS_PREIS=alt`) = unser Verkaufswert × Kontinent-Aufschlag (AUR 1,25, SOL 1,15, BRU/VES 1,0), siehe Abschnitt „Auslandspreis dynamisch“ für den neuen Preis. Schwache Kontinente nehmen so nur schwächere Spieler; Geld entsteht nur durch die gedeckelten Verkäufe.
 - **Deckel (unsere Ligen bluten nicht aus):** höchstens 1 Verkauf je Team und Saison, 2 offene Angebote je Team, 6 Verkäufe je Liga und Jahr, Volumen höchstens 3 % der Kader-Marktwerte aller Teams, Kader danach mindestens 12.
   Angeboten wird nur den besten 35 % (nach Marktwert), gewichtet gezogen. Wellen: nach 3 gebuchten Spieltagen und beim Öffnen des Fensters (je höchstens 4 Angebote).
 - **Mensch:** Meldung im Postfach (Quelle `auslands_angebot`) mit Annehmen/Ablehnen und Hover-Erklärungen; Annehmen ist eine Vormerkung und läuft im Fenster (ist es offen, sofort) über den normalen Verkaufsweg
@@ -98,7 +98,49 @@ Kein Stadion und kein Budget (Startbudget bleibt Chris' Sache). Code `lib/schatt
   VES bleibt am schwächsten, weil dort viele Wasserwesen-Klubs auf ~105 Wasserspieler kommen und die Kappe den Rest bestimmt (weich, gewollt).
 - **Nicht gebaut:** Anzeige im Teamprofil (S1), Unterschiede der Vorliebe je Saison (Handschrift wandelt sich nicht), eigene Vorlieben für unsere 40 Teams (die haben `team-fit-matrix.json` und `TEAM_STORY`).
 
+## Bilanz und Wächter (20.12.2026)
+
+Chris 20.12.: Das Ausland muss getrackt werden (keine 40er-Kader, nicht alle Stars in einem Kontinent), aber dynamisch bleiben (mehrere hundert Wechsel, Stars brauchen ein Zuhause,
+begrenzt durch Wirtschaft statt feste Kappe). `lib/schatten/schatten-bilanz.ts` MISST nur (liest die Welt, schreibt nichts); Test `tests/schatten-bilanz.test.ts`, Skript
+`OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/bilanz.ts [--saison] [--top=100,300] [--json]` (Code 1 bei hartem Verstoß; `--saison` rechnet EIN Saisonende im Speicher).
+- **Hart:** Spieler doppelt oder zugleich bei uns, Klub über dem Höchstkader unserer Teams (16 mit „plus2“, `WAECHTER_KADER_MAX`), Gehalt über Einnahmen, Kasse unter −0,6 × Einnahmen.
+- **Hinweise:** Top-6-Kappe, Deckel der Angebote an uns (6/3 %), Kader unter Pflichtkader 10, ein Kontinent über 50 % der Top 100/300, unser Anteil an der Spitze unter der Hälfte des Platzanteils, Spitzenspieler ohne Verein.
+- Bestandsaufnahme, Messwerte und Vorschlag dynamische Leitplanken: `/mnt/project-files/transferwelt/ausland-wirtschaftssystem-konzept-20-12.md`. Die Zahlen KADER_ZIEL 14/12, Kappe und Deckel sind NICHT geändert.
+
+## Kontobuch und Wächter „Geld bleibt erhalten“ (W0, 20.12.2026)
+
+Scheibe W0 des Wirtschaftssystems (Konzept `/mnt/project-files/transferwelt/wirtschaftssystem-fable-20-12.md` Abschnitt 4 und 12). **Reine Messung:** ändert keine Wertung, keinen Spielablauf, keinen Zufall; der Wertungs-Fingerabdruck bleibt gleich.
+- `lib/schatten/kontobuch.ts` (Ausland, 160 Klubs): Buchungen mit Betrag (Wirkung auf die Kasse), Klasse Quelle/Senke/Umlauf, Kennzeichen LOCH (Geld aus dem Nichts). Die Rechenwege (`schatten-kern.ts`, `auslands-kern.ts`, `auslands-angebote.ts`) rufen nur `bucheKonto(...)`; ohne `mitKontobuch(buch, () => ...)` tut das nichts. Im Spiel ist es nie eingeschaltet, es wird nichts im Spielstand gespeichert (Anzeige im Teamprofil ist Scheibe W6).
+- `lib/schatten/kontobuch-uns.ts` (unsere 40 Teams): liest nur `buildKontoauszuege`, ordnet jede Art einer Klasse zu und teilt Transfers nach Gegenseite auf (unter uns, ins Ausland, freier Markt).
+- **Hart** (Skript Code 1, Test): Kasse nach = Kasse vor + Summe der Buchungen je Klub (Ausland) bzw. Kasse = Startkasse + alle Zeilen je Team (bei uns); jede Umlauf-Gruppe mit beiden Seiten in der Welt hebt sich auf. **Hinweise:** Löcher, Quellen minus Senken (Ampel ±2 %/±4 % der Einnahmen), Restgehalt, Ablösen an den Markt.
+- Löcher heute: Verkauf an den Pool zu 36 % Marktwert (Rückfederung, Notverkauf, „Ersetzen“ beim Kauf und im Handel); bei uns Notfall-Kasse der KI, Verkäufe an den freien Markt und Vertragsende-Ablöse (Geld von niemandem).
+- Messung am Abbild: `OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/kontobuch.ts [--saisons=2] [--klub=AUR-1-01,...] [--json]`; Test `tests/kontobuch.test.ts`. Ohne Welt im Spielstand legt der erste Schritt sie an (Startkasse), der zweite rechnet Jahresabschluss und Handel.
+- Neue Geldbewegung im Ausland: `bucheKonto(klub, art, betrag, {gegenpartei, gruppe})` direkt neben die Kassenänderung setzen, sonst schlägt der Wächter an. Ablösen immer mit beiden Seiten und gleicher Gruppe.
+
 ## Offen (Folge-Scheiben)
 
 Anzeige Saisonstand/Teamprofil (S1, Mockup), Schnell-Wertung PP/MVS je Spieltag (T4), Cup (T9), Spielstandgröße
 (`verlauf` ist klein, die Kader ~2.000 Verträge × 3 Zahlen), Messlauf mehrere Saisons nach Chris' Ja (`scripts/schatten/probe-welt.ts <Saisons>`).
+
+## Auslandspreis dynamisch (20.12., Stempel `auslandsPreis`)
+
+Chris 20.12.: Auslandsangebote sollen nicht pauschal mehr zahlen, sondern realistisch und je nach Spieler. Ein billiger Spieler darf prozentual mehr bringen als ein teurer (12 → deutlich über Marktwert, 100 → nicht 165); mehr nur in Ausnahmen, wenn er eine Lücke im Kader des Käufers perfekt füllt. Die Höchstfaktoren sind die der alten Bracket-Tabelle (`SALE_FACTOR_BRACKET_RANGES`, billig 1,5 bis teuer 1,2), eher darunter, weil heute mehr Geld in die Liga kommt.
+Vorher: VK (bis 1,65 × MW) × Kontinent-Aufschlag, also bis 2,06 × MW (AUR). Code `lib/schatten/auslands-preis.ts`, Zahlen `schatten-parameter.ts` (`AUSLAND_*`), Stempel `lib/resolve/auslands-preis.ts`.
+
+- **Preis** = MW × (1 + Spanne(MW) × Anteil). Spanne = (Bracket-Höchstfaktor − 1) × 0,8 (MW unter 12,5: 0,40; 30 bis 37,5: 0,26; 70 und mehr: 0,16). Anteil = Grundanteil des Kontinents (AUR 0,4, SOL 0,3, BRU/VES 0,15), bei einer fast perfekten Lücke bis 1.
+- **Lücke** = Anteil des Spieler-MW, der in die Top-6-Summe des Käuferklubs geht (`lueckenNutzen`, nach dem Abgang, den die Kappe verlangt). Ab 0,8 steigt der Anteil weich, bei 1,0 ist er voll. Ein Klub mit weniger als sechs Spielern oder mit einem sehr schwachen Platz hat eine Lücke; ein voller Kader fast nie.
+- **Prüfung:** erst mit dem Grundpreis (wer geht für ihn?), dann mit dem vollen Preis; kann der Klub den vollen nicht zahlen, bleibt der Grundpreis.
+- **Tabelle** (C, AUR/SOL/BRU im Grundfall, dann Lücke mit AUR; alt = Höchstwert AUR):
+
+| MW | AUR | SOL | BRU/VES | Lücke (AUR) | alt max |
+|---|---|---|---|---|---|
+| 5 | 5,8 | 5,6 | 5,3 | 7,0 | 10,3 |
+| 12 | 13,9 | 13,4 | 12,7 | 16,8 | 24,7 |
+| 30 | 33,2 | 32,4 | 31,2 | 37,9 | 61,9 |
+| 50 | 54,0 | 53,0 | 51,5 | 60,0 | 103,1 |
+| 100 | 106,4 | 104,8 | 102,4 | 116,0 | 206,3 |
+
+- **KI** nimmt an ab MW × (1 + 0,6 × Spanne) (alt fest 1,4 × MW). Hover und Postfach nennen Marktwert, Aufschlag und bei einer Lücke den Grund.
+- **Stempel:** `seasonState.auslandsPreis`, nur Battle, laufender Spielstand ab dem nächsten Saisonwechsel, bereits gemachte Angebote behalten ihren Betrag (`preisRegel`/`luecke` im Angebot). Rückweg `OLY_AUSLANDS_PREIS=alt`. Wirkt nicht auf die Wertung.
+- **Probe** (`scripts/schatten/probe-angebote.ts`, CF1-Abbild, eine Saison, kein Messlauf): 5 Verkäufe, Preise 1,07 bis 1,09 × MW (kein Fall mit Lücke), Aufschlag über MW zusammen 18 C gegen etwa 33 C bei derselben Auswahl mit der alten Regel. Geld insgesamt, das ins Spiel kommt: die Ablöse (hier 218 C, Deckel 3 % der Kader-MW), also etwa 5 bis 6 C je Team und Saison, davon nur der Aufschlag ist „zusätzlich“ (etwa 0,5 C je Team).
+- **Offen:** Vertragsende zahlt weiter den Verkaufswert (eigene Regel, Chris 07.12.; Entscheidung 18.12.: ablösefrei geplant).

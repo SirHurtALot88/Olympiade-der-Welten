@@ -1142,8 +1142,8 @@ button.tsm-kpi:focus-visible {
   grid-template-rows: auto auto;
   align-content: center;
   align-items: center;
-  gap: calc(0.12 * var(--tsu)) calc(0.45 * var(--tsu));
-  padding: 0 calc(0.28 * var(--tsu));
+  gap: calc(0.12 * var(--tsu)) calc(0.3 * var(--tsu));
+  padding: 0 calc(0.22 * var(--tsu));
   border-radius: calc(0.35 * var(--tsu));
   border: 1px solid var(--bc-linie);
   background: var(--bc-flaeche-2);
@@ -1185,8 +1185,15 @@ button.tsm-kpi:focus-visible {
 }
 /* Wert der Zelle: WertKaestchen (Farbkonzept 19.12.), die Farbe kommt aus `stufeFuer`, nie aus einer Klasse hier. */
 .tsm-dz .w .wk {
-  font-size: calc(1.25 * var(--tsu));
+  font-size: calc(0.98 * var(--tsu));
   justify-self: start;
+  min-width: 0;
+  padding: 0 0.22em;
+}
+/* Depth-Zelle (Wächter 20.12.): Porträt kleiner, damit auch die Nebel-Spanne „60-69“ in die Zelle passt (kein Abschneiden). */
+.tsm-dz .tsm-por {
+  width: calc(2.1 * var(--tsu));
+  height: calc(2.1 * var(--tsu));
 }
 .tsm-dz .w > span:not(.wk) {
   grid-column: 1 / span 2;
@@ -1209,7 +1216,7 @@ button.tsm-kpi:focus-visible {
   border-style: dashed;
 }
 .tsm-dz.bank .w .wk {
-  font-size: calc(1.1 * var(--tsu));
+  font-size: calc(0.92 * var(--tsu));
   opacity: 0.85;
 }
 .tsm-dz.bank .tsm-por {
@@ -1357,13 +1364,13 @@ button.tsm-kpi:focus-visible {
 }
 .tsm-trg {
   display: grid;
-  grid-template-columns: calc(2 * var(--tsu)) minmax(0, 1fr) calc(2 * var(--tsu)) calc(2 * var(--tsu)) calc(2.7 * var(--tsu)) calc(3 * var(--tsu)) calc(2.8 * var(--tsu));
-  gap: calc(0.35 * var(--tsu));
+  grid-template-columns: calc(1.8 * var(--tsu)) minmax(0, 1fr) calc(2 * var(--tsu)) calc(2 * var(--tsu)) calc(2.7 * var(--tsu)) calc(3 * var(--tsu)) calc(2.8 * var(--tsu));
+  gap: calc(0.25 * var(--tsu));
   align-items: center;
   flex: 1;
   min-height: 0;
   border-top: 1px solid rgba(244, 230, 196, 0.07);
-  padding: 0 calc(0.3 * var(--tsu));
+  padding: 0 calc(0.2 * var(--tsu));
   font-size: calc(0.92 * var(--tsu));
   border-radius: calc(0.25 * var(--tsu));
   white-space: nowrap;
@@ -1377,8 +1384,8 @@ button.tsm-kpi:focus-visible {
   box-shadow: inset calc(0.2 * var(--tsu)) 0 0 var(--bc-gold);
 }
 .tsm-trg .tsm-por {
-  width: calc(2 * var(--tsu));
-  height: calc(2 * var(--tsu));
+  width: calc(1.8 * var(--tsu));
+  height: calc(1.8 * var(--tsu));
 }
 .tsm-trg > span {
   overflow: hidden;

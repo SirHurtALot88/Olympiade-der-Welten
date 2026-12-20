@@ -22,8 +22,12 @@ import {
 const LORE_ALT = { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] };
 const LORE_NEU = { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] };
 /** Alte Regel (Stempel `kiDraftLore` alt): die Erwartungen dieser Datei gelten für den Stand vor dem 20.12. */
-const gs = (n = 0) => ({ seasonState: { n, seasonId: "season-1", kiDraftLore: LORE_ALT }, season: { id: "season-1" } }) as never;
-const gsLore = (n = 0) => ({ seasonState: { n, seasonId: "season-1", kiDraftLore: LORE_NEU }, season: { id: "season-1" } }) as never;
+const TAB_ALT = { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] };
+const TAB_NEU = { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] };
+const gs = (n = 0) => ({ seasonState: { n, seasonId: "season-1", kiDraftLore: LORE_ALT, kiDraftTabelle: TAB_ALT }, season: { id: "season-1" } }) as never;
+const gsLore = (n = 0) => ({ seasonState: { n, seasonId: "season-1", kiDraftLore: LORE_NEU, kiDraftTabelle: TAB_ALT }, season: { id: "season-1" } }) as never;
+/** Neue Regel (Stempel `kiDraftTabelle` neu, 20.12.): Lore neu plus die nachgeschärften Tabellen der schweren Teams. */
+const gsTab = (n = 0) => ({ seasonState: { n, seasonId: "season-1", kiDraftLore: LORE_NEU, kiDraftTabelle: TAB_NEU }, season: { id: "season-1" } }) as never;
 
 function spieler(teil: Record<string, unknown>) {
   return {
@@ -246,5 +250,94 @@ describe("ki-draft-story: Lore (Stempel kiDraftLore, 20.12.)", () => {
     expect(baueStoryKontext(gsLore(24), "C-S").look.gernWaffe.has("klinge")).toBe(true);
     expect(baueStoryKontext(gsLore(25), "D-P").deckelMax).toBe(3.4);
     expect(baueStoryKontext(gsLore(26), "V-D").look.meidenGeschlecht.has("maennlich")).toBe(true);
+  });
+});
+
+describe("ki-draft-story: Tabellen-Nachschärfung (Stempel kiDraftTabelle, 20.12.)", () => {
+  const succubus = (teil: Record<string, unknown> = {}) => spieler({ race: "Demon", subclasses: ["Succubus"], traitsPositive: ["Sexy", "Manipulative"], ...teil });
+
+  it("alt = bit-gleich: keine Faktoren, keine Zusätze, keine Engel-Ausnahme", () => {
+    const k = baueStoryKontext(gsLore(40), "D-P");
+    expect(k.faktor.size).toBe(0);
+    expect(k.engelAusnahme).toBe(false);
+    expect(k.meidenRassen.has("plant")).toBe(false);
+    expect(k.w.gernUnter).toBe(0.35);
+    expect(baueStoryKontext(gsLore(41), "H-T").ausschluss.unter.size).toBe(0);
+  });
+
+  it("neu: Peaches bevorzugen Succubus vor Spielerin ohne Gern-Treffer, Pflanze und Elfe stehen unten", () => {
+    const k = baueStoryKontext(gsTab(42), "D-P");
+    const succ = storyDelta(k, succubus());
+    const pflanze = spieler({ race: "Plant", subclasses: ["Warlord"], traitsPositive: ["Cool"] });
+    const elfe = spieler({ race: "Elf", subclasses: ["Druid"], traitsPositive: ["Cool"] });
+    const ohne = spieler({ race: "Human", subclasses: ["Wayfarer"] });
+    expect(succ).toBeGreaterThan(storyDelta(k, ohne));
+    expect(storyDelta(k, pflanze)).toBeLessThan(storyDelta(k, ohne));
+    expect(storyDelta(k, elfe)).toBeLessThan(storyDelta(k, ohne));
+  });
+
+  it("neu: zaghafte Dämonin zählt nur leicht ab (Timid/FaintHearted halbe Stärke), bleibt vor der Spielerin ohne Gern-Treffer", () => {
+    const alt = baueStoryKontext(gsLore(43), "D-P");
+    const neu = baueStoryKontext(gsTab(44), "D-P");
+    const zaghaft = succubus({ traitsNegative: ["FaintHearted"], traitsPositive: [] });
+    const ohne = spieler({ race: "Human", subclasses: ["Wayfarer"] });
+    const abzugAlt = storyPosten(alt, zaghaft).posten.find((p) => p.quelle.startsWith("Eigenschaft"))!.wert;
+    const abzugNeu = storyPosten(neu, zaghaft).posten.find((p) => p.quelle.startsWith("Eigenschaft"))!.wert;
+    expect(abzugAlt).toBeCloseTo(-0.9, 5);
+    expect(abzugNeu).toBeCloseTo(-0.45, 5);
+    expect(storyDelta(neu, zaghaft)).toBeGreaterThan(storyDelta(neu, ohne));
+  });
+
+  it("neu: Tyriana-Fall, Bild „dunkler Engel“ bei Dämonin/Succubus ist kein Meiden-Treffer (nur mit Stempel), ein echter Engel schon", async () => {
+    const fs = await import("node:fs");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const { ladeSpielerLook, leereLookCache } = await import("@/lib/ai/organic-squad/draft-story");
+    const datei = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "look-")), "spieler-optik.json");
+    fs.writeFileSync(
+      datei,
+      JSON.stringify({
+        tyriana: { wesen: "engel", geschlecht: "weiblich", waffen: [] },
+        seraph: { wesen: "engel", geschlecht: "weiblich", waffen: [] },
+      }),
+    );
+    leereLookCache();
+    ladeSpielerLook(datei); // füllt den Zwischenspeicher, den `storyPosten` liest
+    try {
+      const tyriana = spieler({ id: "tyriana", race: "Demon", subclasses: ["Succubus"] });
+      const seraph = spieler({ id: "seraph", race: "Human", subclasses: ["Wayfarer"] });
+      const hatMeidenWesen = (kontextGs: never, sp: never) => storyPosten(baueStoryKontext(kontextGs, "D-P"), sp).posten.some((p) => p.quelle === "Wesen engel");
+      expect(hatMeidenWesen(gsLore(45), tyriana)).toBe(true); // alt: wie vorher bestraft
+      expect(hatMeidenWesen(gsTab(46), tyriana)).toBe(false); // neu: Dämonin/Succubus ist kein Engel
+      expect(hatMeidenWesen(gsTab(47), seraph)).toBe(true); // ein echter Engel bleibt Meiden
+    } finally {
+      leereLookCache();
+    }
+  });
+
+  it("neu: Cold Steel zieht Swashbuckler/Warrior vor Knight und Cleric, weiche Ritter fallen zurück", () => {
+    const k = baueStoryKontext(gsTab(46), "C-S");
+    const duellant = spieler({ subclasses: ["Swashbuckler"], traitsPositive: ["Disciplined"] });
+    const ritter = spieler({ subclasses: ["Knight"], traitsPositive: ["Fair"] });
+    const priesterRitter = spieler({ subclasses: ["Knight", "Cleric"], traitsNegative: ["Timid", "Altruistic"] });
+    expect(storyDelta(k, duellant)).toBeGreaterThan(storyDelta(k, ritter));
+    expect(storyDelta(k, ritter)).toBeGreaterThan(storyDelta(k, priesterRitter));
+    expect(k.meidenEigen.has("timid") && k.meidenEigen.has("altruistic")).toBe(true);
+  });
+
+  it("neu: Silver Soldiers ziehen Bot vor Konstrukt-Rasse", () => {
+    const k = baueStoryKontext(gsTab(47), "S-S");
+    const bot = spieler({ race: "Human", subclasses: ["Bot"] });
+    const puppe = spieler({ race: "Construct", subclasses: ["Wayfarer"] });
+    expect(storyDelta(k, bot)).toBeGreaterThan(storyDelta(k, puppe));
+  });
+
+  it("neu: Suicide mag FiredUp/Renegade/Feisty, Hostile Takeover schließt Druid, Cleric, Guardian, Vigilante, God, Angel und Rasse Animal aus", () => {
+    const ps = baueStoryKontext(gsTab(48), "P-S");
+    expect(storyDelta(ps, spieler({ traitsPositive: ["FiredUp"] }))).toBeGreaterThan(storyDelta(ps, spieler({})));
+    const ht = baueStoryKontext(gsTab(49), "H-T");
+    for (const u of ["Druid", "Cleric", "Guardian", "Vigilante", "God", "Angel"]) expect(storyDelta(ht, spieler({ subclasses: [u] }))).toBe(AUSSCHLUSS_WERT);
+    expect(storyDelta(ht, spieler({ race: "Animal" }))).toBe(AUSSCHLUSS_WERT);
+    expect(storyDelta(ht, spieler({ race: "Alien", subclasses: ["Destroyer"] }))).toBeGreaterThan(0);
   });
 });

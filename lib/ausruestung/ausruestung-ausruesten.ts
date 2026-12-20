@@ -192,7 +192,7 @@ export function legeAn(gameState: GameState, teamId: string, playerId: string, p
   neueB[platz] = teil.id;
   belegung = mitBelegung({ ...t, belegung }, playerId, neueB);
   const spielerName = gameState.players.find((p) => p.id === playerId)?.name ?? playerId;
-  const neu = mitVerlauf({ ...t, lager, getragen, belegung }, gameState.ausruestung?.spieltage ?? 0, `Ausgeruestet: ${teil.name} an ${spielerName}`, opts.verlauf === true);
+  const neu = mitVerlauf({ ...t, lager, getragen, belegung }, gameState.ausruestung?.spieltage ?? 0, `Ausgerüstet: ${teil.name} an ${spielerName}`, opts.verlauf === true);
   return { ok: true, meldung: `${teil.name} an ${spielerName} angelegt.`, gameState: schreibeTeam(gameState, teamId, neu) };
 }
 

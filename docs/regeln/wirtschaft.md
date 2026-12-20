@@ -3,6 +3,8 @@
 Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.). Lesen: bei Änderungen an Geld, Käufen, Verträgen, Vorstand, Sponsoren, Marketing, Tickets, Medaillen, Saisonende-Feier.
 Überholtes und Verlauf stehen in `docs/CLAUDE-ALT.md`.
 
+**Stand 20.12.: Das neue Wirtschaftssystem der Welt (`docs/regeln/wirtschaftssystem-welt.md`, Entscheid Chris) ersetzt zwei Regeln dieser Datei: Vertragsende ist ablösefrei (nicht mehr „Verkaufswert“, Ausnahme erster Draft-Vertrag) und der Käufer übernimmt den Vertrag ab dem Wechsel (nicht mehr „Restgehalt zahlt der Verkäufer“). Beides ist entschieden, aber noch nicht gebaut; im Code gilt bis zur jeweiligen Scheibe die alte Regel. Im Zweifel gilt die neue Fachdatei.**
+
 ## Finanzen und KI-Kaufverhalten: feste Vorgaben (Chris, 18.11.)
 
 - **Rücklage nach Finanzwert, nicht nach Geld.** „Reiche Teams behalten 15–25 %“ meint den **Finanzwert des Teams in der
@@ -49,7 +51,7 @@ Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.
     `POST /api/finance/vorstand` hinter `authorizeServerRoomWrite`.
 - **Verkaufen ist immer erlaubt — keine Kadergrößen-Bremse (Chris, 24.11., „für immer“).** Ob ein Spieler geht (Verkauf,
   Vertragsende, Auflösung), entscheidet allein der Wert, nie Opt, Soll, Minimum oder Pflichtkader als Grenze; die Kadergröße
-  steuert nur, wie viel danach nachgekauft wird. **Vertragsende (Chris, 07.12., wörtlich: „vertragsende ist immer MIT verkaufswert dem
+  steuert nur, wie viel danach nachgekauft wird. **Vertragsende (ÜBERHOLT durch Entscheid 20.12.: ablösefrei, siehe oben; Chris, 07.12., wörtlich: „vertragsende ist immer MIT verkaufswert dem
   aktuellen also dem MW*FAktor = VK“):** Läuft ein Vertrag aus bzw. wird ein Spieler freigegeben, bucht das Team den aktuellen
   Verkaufswert (Marktwert × Verkaufsfaktor) als Erlös, so wie der Code es heute tut; „ablösefrei“ gilt nicht mehr. Wer unter das Minimum verkauft, kauft im selben Fenster nach. Kein Agent baut
   wieder eine Größenbremse auf Verkäufe ein. **Ob verkauft wird, ist eine Kosten-Nutzen-Abwägung** (Angebot, Leistung, Ersatz,
@@ -63,7 +65,7 @@ Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.
   Vertragswert W (`lib/contracts/vertragswert.ts`, Spielstand `vertragswert-spielstand.ts`): Nutzen minus Gehalt **nach echtem Jahresplan**
   (nicht linear) plus Fortsetzung, gewichtet nach der Erwartung besser/gleich/schlechter; er ersetzt die 0,9-Sperre. **Laufzeit 1–5 für
   jeden Spieler**, keine Sperre nach Rolle oder Rang; die **Formkarte zählt** (fehlende Klassenfarbe im Kader = Nutzen). **Restgehalt
-  zahlt der Verkäufer**, außer der Spieler bietet die Vertragsauflösung an. **Kein vorzeitiges Verlängern.** **Keine Rollen-Etiketten**
+  zahlt der Verkäufer** (ÜBERHOLT 20.12.: der Käufer übernimmt ab dem Wechsel), außer der Spieler bietet die Vertragsauflösung an. **Kein vorzeitiges Verlängern.** **Keine Rollen-Etiketten**
   („Stammspieler/Nachwuchs“ ist raus, kein Ersatz). Rabatt nach Wunschlaufzeit unverändert. Stempel `wirtschaftsRegeln.vertragsPlan`,
   Rückweg `OLY_KI_VERTRAGSPLAN=aus` / `aus-sofort`. Doku `docs/design/vertragswert-bau-25-11.md`.
 - **Kaderstärke** wird überall über die **besten 6** gerechnet, nicht über die Einsatzplätze — sonst zu genau, sie würde das
@@ -248,3 +250,9 @@ KI-Teams mit nur 11 Spielern hatten an 6+5-Spieltagen keinen Ersatz. In der Vors
 
 - Der Draft zeigt unter „Mein Draft“ beide Töpfe (Transfer und Gehalt noch frei) und den Regler; dieselben Zahlen wie die Finanzseite (`mein.budget` aus `lib/draft/liga-draft-budget.ts`, Quelle `berechneVorstandBudgetStand`), geschrieben über `POST /api/finance/vorstand` (Aktion `umschichten`, `setzeUmschichtung`). 1 C Transfer = 1 C Jahresgehalt, die Summe bleibt, Grenzen bestimmt der Vorstand. Gebäude zahlen aus dem Transfertopf.
 - Fehler behoben: die Kaufgrenze (`kaufRahmen().grenzeFuer`) nahm die Umschichtung nicht mit; Verschieben senkte die gebende Seite nie. Jetzt `kaderpflicht.umschichtWirkungAbloese/-Gehalt`. Ohne Umschichtung ändert sich nichts; Test `tests/draft-budget-regler.test.ts`.
+
+## Vorstand: frischer Transfertopf zur Saisonmitte (20.12.)
+
+- **Befund** (Abbild „CF new“, Saison 1, vier Spieltage gewertet, `scripts/probe-vorstand-budget-null.ts`): 21 von 40 Teams hatten 0 C Transferbudget frei, 20 davon weil der Draft den Topf der Saison aufgebraucht hatte. Der Topf wird nur einmal je Saison aus der Kasse zu Saisonbeginn gerechnet (Quote × (Anfangskasse − Rücklage − Puffer)); Einnahmen der Saison kommen erst im nächsten Saisonwechsel hinein. Bericht: `/mnt/project-files/transferwelt/vorstand-budget-null-20-12.md`.
+- **Regel (Stempel `seasonState.vorstandFensterTopf`, `lib/resolve/vorstand-fenster-topf.ts`, Rückweg `OLY_VORSTAND_FENSTER_TOPF=alt`):** solange das Fenster zur Saisonmitte offen ist, rechnet `berechneVorstandBudgetStand` den Topf neu: Anfangskasse = Kasse zu Fensterbeginn, gezählt werden nur Käufe und Verkäufe ab dem Mittelspieltag (`fensterTopfAktiv` in `lib/finance/vorstand-budgetfreigabe.ts`). Quote, Rücklage, Puffer, Umschichtung, Kaderpflicht und die Verkaufserlöse zu 100 % bleiben wie sie sind. Vor und nach dem Fenster gilt der Saisontopf unverändert; Gebäude-Ereignisse tragen keinen Spieltag und zählen im Fenster nicht in den Topf (sie haben die Kasse schon gesenkt).
+- Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten gewerteten Spieltag (Stempel ab `matchday-N`). Probe am Abbild (Mitte simuliert, Kasse unverändert): 0 von 40 Teams ohne Budget, zusammen etwa 1.400 C frei bei etwa 2.300 C Kasse.

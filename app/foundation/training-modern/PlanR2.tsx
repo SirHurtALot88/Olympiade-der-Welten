@@ -9,6 +9,7 @@
  */
 import { pronomen } from "@/lib/text/pronomen";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { PassendText } from "@/components/foundation/PassendText";
 import {
   useMemo,
   useState,
@@ -310,9 +311,11 @@ function Kaderliste({
     text: string,
     standard: SortRichtung,
     rechts?: boolean,
+    titel?: string,
   ) => (
     <button
       type="button"
+      title={titel}
       className={`${sort.schluessel === schluessel ? "an" : ""}${rechts ? " r" : ""}`}
       onClick={() =>
         setSort((alt) => naechsteSortierung(alt, schluessel, standard))
@@ -355,7 +358,7 @@ function Kaderliste({
         {kopf("name", "Spieler", "auf")}
         <span>Ziel · Weg</span>
         {kopf("vorlieben", "Vorlieben", "ab")}
-        {kopf("sp", "SP", "ab", true)}
+        {kopf("sp", "SP", "ab", true, "SP = Skillpunkte: wie viele Skillpunkte der Spieler bis Saisonende voraussichtlich dazubekommt")}
       </div>
       <div className="kl">
         {sortiert.map((z) => {
@@ -390,7 +393,7 @@ function Kaderliste({
                 ) : null}
               </span>
               <span className="nm">
-                <b>{z.name}</b>
+                <PassendText as="b" mindest={0.8}>{z.name}</PassendText>
                 <span>
                   <KlassenFarbTag className={z.klasse} mitAchse={false} />{" "}
                   <i>

@@ -35,6 +35,8 @@ import "./home-modern.css";
 import { PassendText } from "@/components/foundation/PassendText";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import { siegRegelKurz } from "@/lib/resolve/drei-punkte";
+import { saisonAnzeige } from "@/lib/season/season-label";
 
 const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const de = (x: number, nk = 1) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: nk, maximumFractionDigits: nk }).format(x);
@@ -131,8 +133,8 @@ function BandKacheln({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | nu
 function Kopf({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) {
   const eigene = sd?.eigene ?? null;
   const kicker = [
-    p.seasonName,
-    sd ? (sd.saisonEnde ? `nach Spieltag ${sd.gesamtSpieltage} von ${sd.gesamtSpieltage}` : `vor Spieltag ${sd.gespielteSpieltage + 1} von ${sd.gesamtSpieltage}`) : p.matchdayLabel,
+    saisonAnzeige(p.seasonName),
+    sd ? (sd.saisonEnde ? `nach Spieltag ${sd.gesamtSpieltage} von ${sd.gesamtSpieltage}` : sd.spieltagKurz) : p.matchdayLabel,
     sd?.ligaName,
   ]
     .filter(Boolean)
@@ -286,7 +288,7 @@ function SpieltagKarte({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten })
   return (
     <section className="hm-pan hm-p-tag" data-testid="hm-spieltag">
       <div className="hm-pk">
-        <h2>Spieltag {n?.nummer ?? sd.gespielteSpieltage + 1}</h2>
+        <h2>{sd.spieltagLaeuft != null && (n?.nummer ?? sd.gespielteSpieltage + 1) !== sd.spieltagLaeuft ? "Nächster Spieltag" : "Spieltag"} {n?.nummer ?? sd.gespielteSpieltage + 1}</h2>
         {n?.heim != null ? <span className={`hm-marke${n.heim ? "" : " hm-g"}`}>{n.heim ? "Heimspiel" : "Auswärts"}</span> : null}
         <span className="hm-sp" />
         <button type="button" className="hm-mehr" onClick={p.onOpenLineup}>Zur Taktik <span aria-hidden="true">›</span></button>
@@ -468,7 +470,7 @@ function Kader({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) 
         <div className="hm-tfk">
           {mitForm.length > 0 || schnitt != null ? (
             <>
-              <span className="hm-gk">Team-Form</span>
+              <span className="hm-gk">Kader · Form</span>
               <span className="hm-zz">
                 {[2, 1, 0, -1, -2].map((s) => (
                   <span key={s}><BcFormPfeil stufe={s} /><b className="hm-t">{mitForm.filter((a) => a.formStufe === s).length}</b></span>
@@ -476,7 +478,7 @@ function Kader({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) 
               </span>
               {schnitt != null ? (
                 <>
-                  <span className="hm-gk">Moral Ø</span>
+                  <span className="hm-gk">Kader · Moral Ø</span>
                   <span className="hm-zz" style={{ gap: ".35rem" }}><BcMoralGesicht wert={schnitt} groesse={20} /></span>
                 </>
               ) : null}
@@ -497,7 +499,7 @@ function Kader({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) 
                 ) : null}
                 <span className="hm-rg hm-t">{i + 1}</span>
                 <span className="hm-un">
-                  <PassendText as="b">{pl.name}</PassendText>
+                  <PassendText as="b" mindest={0.72}>{pl.name}</PassendText>
                   <small>{pl.className || pl.race ? <><KlassenIkon klasse={pl.className} />{[pl.className, pl.race].filter(Boolean).join(" · ")}</> : pl.contractLength != null ? `Vertrag ${pl.contractLength} ${pl.contractLength === 1 ? "Jahr" : "Jahre"}` : "\u00a0"}</small>
                   <span className="hm-ov hm-t">
                     <strong>{pl.playerOvr != null ? ZAHL.format(pl.playerOvr) : "–"}</strong>
@@ -641,7 +643,7 @@ function Band({ sd }: { sd: StartseiteDaten }) {
     );
   }
   if (teile.length === 0) {
-    teile.push(<span key="start">{sd.ligaName} · {sd.zeilen.length} Teams · {sd.gesamtSpieltage} Spieltage · je Spieltag <b>2 Disziplinen</b> · Sieg 2, Remis 1, Niederlage 0</span>);
+    teile.push(<span key="start">{sd.ligaName} · {sd.zeilen.length} Teams · {sd.gesamtSpieltage} Spieltage · je Spieltag <b>2 Disziplinen</b> · {siegRegelKurz()}, Remis 1, Niederlage 0</span>);
   }
   return (
     <div className="hm-ticker" data-testid="hm-band">

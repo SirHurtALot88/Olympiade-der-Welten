@@ -193,8 +193,8 @@ export function useSeasonV2PanelModel({
               nettoDelta: apronRow.nettoDelta,
               rank: apronRow.rank,
               salary: apronRow.salary,
-              line1: apronProjection.lines.line1,
-              line2: apronProjection.lines.line2,
+              line1: apronRow.lines.line1,
+              line2: apronRow.lines.line2,
               frozenLines: apronProjection.frozenLines,
               konjunkturhebel: apronProjection.konjunkturhebel,
               // Fuer den Erklaertext zum Hebel — ohne ihn nennt der Hover die Drosselung ohne ihre

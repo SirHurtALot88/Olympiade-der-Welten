@@ -16,7 +16,7 @@ import { betragC } from "./tm-format";
  */
 type Antwort = Partial<VormerkUebersicht> & { success?: boolean; error?: string };
 
-const ART_TEXT: Record<VormerkZeile["art"], string> = { kauf: "Kauf", verkauf: "Verkauf", verlaengerung: "Verlängerung" };
+const ART_TEXT: Record<VormerkZeile["art"], string> = { kauf: "Kauf", verkauf: "Verkauf", verlaengerung: "Verlängerung", angebot: "Angebot" };
 
 export default function VormerkListe(props: {
   saveId: string;
@@ -42,6 +42,18 @@ export default function VormerkListe(props: {
     [props],
   );
 
+  /** Angebote an andere Teams (Stempel `angebotVorgang`): Schreibweg ueber `/api/transfermarkt/angebote`, danach die Liste neu lesen. */
+  const rufeAngebot = useCallback(
+    async (body: Record<string, unknown>) => {
+      await postJson<{ success?: boolean; error?: string }>(
+        "/api/transfermarkt/angebote",
+        schreibKontext({ saveId: props.saveId, teamId: props.teamId, source: "sqlite", ...body }, { teamId: props.teamId, controlMode: props.controlMode, roomContext: props.roomContext }),
+      );
+      await rufe({ aktion: "lesen" });
+    },
+    [props, rufe],
+  );
+
   useEffect(() => {
     if (!props.saveId || props.saveId === "loading-save" || !props.teamId) return;
     void rufe({ aktion: "lesen" }).catch(() => undefined);
@@ -50,7 +62,18 @@ export default function VormerkListe(props: {
   async function storno(zeile: VormerkZeile) {
     setBusy(zeile.id);
     try {
-      await rufe({ aktion: "zuruecknehmen", art: zeile.art, playerId: zeile.playerId, activePlayerId: zeile.activePlayerId });
+      if (zeile.art === "angebot") await rufeAngebot({ aktion: "zuruecknehmen", angebotId: zeile.angebotId });
+      else await rufe({ aktion: "zuruecknehmen", art: zeile.art, playerId: zeile.playerId, activePlayerId: zeile.activePlayerId });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** Antwort auf eine Gegenforderung (Annehmen setzt den Betrag auf die Forderung, das Budget muss reichen). */
+  async function gegenforderung(zeile: VormerkZeile, annehmen: boolean) {
+    setBusy(zeile.id);
+    try {
+      await rufeAngebot({ aktion: annehmen ? "gegen_annehmen" : "gegen_ablehnen", angebotId: zeile.angebotId });
     } finally {
       setBusy(null);
     }
@@ -68,7 +91,7 @@ export default function VormerkListe(props: {
         </div>
         <div className="vml-kopf">
           <div title="Aktuelle Kasse des Teams"><span>Kasse</span><b className="t">{betragC(daten?.kasse ?? null)}</b></div>
-          <div title="Preise vorgemerkter Käufe zählen schon jetzt gegen das Budget. Gebucht wird erst bei der Ausführung im Fenster."><span>Reserviert für Käufe</span><b className="t minus">{reserviert > 0 ? `−${betragC(reserviert).replace("−", "")}` : betragC(0)}</b></div>
+          <div title="Preise vorgemerkter Käufe und Angebote an andere Teams zählen schon jetzt gegen das Budget. Gebucht wird erst bei der Ausführung im Fenster."><span>Reserviert für Käufe und Angebote</span><b className="t minus">{reserviert > 0 ? `−${betragC(reserviert).replace("−", "")}` : betragC(0)}</b></div>
           <div title="Kasse minus Reservierung"><span>Frei</span><b className="t plus">{betragC(daten?.frei ?? null)}</b></div>
         </div>
         {zeilen.length === 0 ? (
@@ -82,13 +105,24 @@ export default function VormerkListe(props: {
                 <span className={`tag ${z.art === "verkauf" ? "w" : ""}`}>{ART_TEXT[z.art]}</span>
                 <OptimizedMediaImage className="vml-bild" src={z.portraitUrl} alt={z.spielerName} width={32} height={32} loading="lazy" fetchPriority="low" fallbackLabel={z.spielerName.slice(0, 2).toUpperCase()} />
                 <b className="vml-name">{z.spielerName}</b>
-                <span className="vml-wann">läuft {z.fensterText}</span>
+                <span className="vml-wann">{z.art === "angebot" && z.angebotStatus !== "angenommen" ? z.fensterText : `läuft ${z.fensterText}`}</span>
                 <span className="vml-detail t">{z.detail ?? ""}</span>
                 <span className="vml-betrag t">{z.reserviert != null ? `reserviert ${betragC(z.reserviert)}` : ""}</span>
                 <span className="sp" />
-                <button type="button" className="knopf klein" disabled={!props.darfVerwalten || busy === z.id} onClick={() => void storno(z)} data-testid="tm-vormerk-storno">
-                  Stornieren
-                </button>
+                {z.angebotStatus === "gegenforderung" ? (
+                  <>
+                    <button type="button" className="knopf klein haupt" disabled={!props.darfVerwalten || busy === z.id} onClick={() => void gegenforderung(z, true)} data-testid="tm-angebot-gegen-annehmen" title="Du zahlst die Gegenforderung. Das Budget muss reichen, gebucht wird im Fenster.">
+                      Gegenforderung annehmen
+                    </button>
+                    <button type="button" className="knopf klein" disabled={!props.darfVerwalten || busy === z.id} onClick={() => void gegenforderung(z, false)} data-testid="tm-angebot-gegen-ablehnen">
+                      Ablehnen
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="knopf klein" disabled={!props.darfVerwalten || busy === z.id} onClick={() => void storno(z)} data-testid="tm-vormerk-storno">
+                    {z.art === "angebot" ? "Zurücknehmen" : "Stornieren"}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
