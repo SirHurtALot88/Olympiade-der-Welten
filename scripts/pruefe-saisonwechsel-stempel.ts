@@ -61,6 +61,7 @@ import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
 import { formRegelFuer } from "@/lib/resolve/form-regel";
 import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
 import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
+import { notReserveFuer } from "@/lib/resolve/not-reserve";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { spielerBeziehungenRegelFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { juryRegelFuer } from "@/lib/resolve/jury-regel";
@@ -78,6 +79,7 @@ import { staffelStreckeFuer } from "@/lib/resolve/staffel-strecke";
 import { fechtenPlankeFuer } from "@/lib/resolve/fechten-planke";
 import { takeshiPoolFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
+import { tdmRollenAufstellungFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { kiDraftClaudeFuer } from "@/lib/resolve/ki-draft-claude";
 import { arenaStartFuer } from "@/lib/resolve/arena-start";
 import { startVertrauenFuer } from "@/lib/resolve/start-vertrauen";
@@ -116,6 +118,7 @@ import { dreiPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { zeitfahrenRundfahrtFuer } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteFuer } from "@/lib/resolve/strecken-abschnitte";
 import { zeitfahrenEtappenProfilFuer } from "@/lib/resolve/zeitfahren-etappen-profil";
+import { zeitfahrenEtappenLaengeFuer } from "@/lib/resolve/zeitfahren-etappen-laenge";
 import { zeitfahrenKontaktNaeheFuer } from "@/lib/resolve/zeitfahren-kontakt-naehe";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
@@ -132,6 +135,8 @@ import { laufzeitTendenzFuer } from "@/lib/resolve/laufzeit-tendenz";
 import { marktPreisGleichFuer } from "@/lib/resolve/markt-preis-gleich";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
+import { apronRegelFuer } from "@/lib/resolve/apron-regel";
+import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
 import { auslandNiveauFuer } from "@/lib/resolve/ausland-niveau";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
@@ -283,7 +288,9 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     },
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
     z("weltBoerse", "weltBoerse", weltBoerseFuer(gs, md)),
+    z("notReserve", "notReserve", notReserveFuer(gs, md)),
     z("auslandBuchung", "auslandBuchung", auslandBuchungFuer(gs, md)),
+    z("apronScharf", "apronScharf", apronScharfFuer(gs, md)),
     z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),
     z("arenaStart", "arenaStart", arenaStartFuer(gs, md)),
@@ -294,6 +301,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("takeshiPool", "takeshiPool", takeshiPoolFuer(gs, md)),
     z("showcaseRegel", "showcaseRegel", showcaseRegelFuer(gs, md)),
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
+    z("tdmRollenAufstellung", "tdmRollenAufstellung", tdmRollenAufstellungFuer(gs, md)),
     z("kiDraftClaude", "kiDraftClaude", kiDraftClaudeFuer(gs, md)),
     z("transferMitte", "transferMitte", transferMitteFuer(gs, md)),
     z("verhandlungRegel", "verhandlungRegel", verhandlungRegelFuer(gs, md)),
@@ -303,6 +311,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("geldKreislauf", "geldKreislauf", geldKreislaufFuer(gs, md)),
     z("abloeseBracket", "abloeseBracket", abloeseBracketFuer(gs, md)),
     z("schattenWelt", "schattenWelt", schattenWeltFuer(gs, md)),
+    z("apronRegel", "apronRegel", apronRegelFuer(gs, md)),
     z("schattenBremse", "schattenBremse", schattenBremseFuer(gs, md)),
     z("auslandNiveau", "auslandNiveau", auslandNiveauFuer(gs, md)),
     z("schattenWertung", "schattenWertung", schattenWertungFuer(gs, md)),
@@ -357,6 +366,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("zeitfahrenRundfahrt", "zeitfahrenRundfahrt", zeitfahrenRundfahrtFuer(gs, md)),
     z("streckenAbschnitte", "streckenAbschnitte", streckenAbschnitteFuer(gs, md)),
     z("zeitfahrenEtappenProfil", "zeitfahrenEtappenProfil", zeitfahrenEtappenProfilFuer(gs, md)),
+    z("zeitfahrenEtappenLaenge", "zeitfahrenEtappenLaenge", zeitfahrenEtappenLaengeFuer(gs, md)),
     z("zeitfahrenKontaktNaehe", "zeitfahrenKontaktNaehe", zeitfahrenKontaktNaeheFuer(gs, md)),
     z("wertungsSkalen (pp/ergebnis/tagesanker)", "wertungsSkalen", `pp=${ppSkalaModus(gs, md)} ergebnis=${ergebnisSkalaVersionFuer(gs)} tagesanker=${ppTagesankerFuer(gs, md)}`),
     z("sponsorRegel", "sponsorRegel", sponsorRegelFuer(gs)),

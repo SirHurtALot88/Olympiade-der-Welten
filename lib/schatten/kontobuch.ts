@@ -30,6 +30,8 @@ export type KontoArt =
   | "abfindung"
   | "abloese_gezahlt"
   | "abloese_erhalten"
+  | "apron_gezahlt"
+  | "apron_erhalten"
   | "pool_erloes_rueckfederung"
   | "pool_erloes_notverkauf"
   | "pool_erloes_ersetzt";
@@ -42,6 +44,8 @@ export const KONTO_ARTEN: Record<KontoArt, { klasse: KontoKlasse; loch: boolean;
   zinsen: { klasse: "senke", loch: false, text: "Zinsen auf Schulden" },
   handgeld: { klasse: "senke", loch: false, text: "Handgeld an Spieler aus dem freien Pool" },
   abfindung: { klasse: "senke", loch: false, text: "Abfindung an einen Spieler mit laufendem Vertrag, den der Klub loswird (Stempel geldKreislauf)" },
+  apron_gezahlt: { klasse: "umlauf", loch: false, text: "Apron-Abgabe gezahlt (Stempel apronRegel, Topf bleibt in der Liga)" },
+  apron_erhalten: { klasse: "umlauf", loch: false, text: "Apron-Ausgleich erhalten" },
   abloese_gezahlt: { klasse: "umlauf", loch: false, text: "Ablöse gezahlt" },
   abloese_erhalten: { klasse: "umlauf", loch: false, text: "Ablöse erhalten" },
   pool_erloes_rueckfederung: { klasse: "quelle", loch: true, text: "Rückfederung: Verkauf an den Pool zu 36 % Marktwert, Geld aus dem Nichts" },

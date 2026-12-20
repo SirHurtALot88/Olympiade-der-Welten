@@ -9,6 +9,8 @@
  * Jeder Schritt erklaert in drei Zeilen: Was ist das, Was tust du, Was bewirkt es. Du-Form, kurze Saetze.
  */
 import type { DelegationBereich } from "@/lib/data/olyDataTypes";
+import { TEAM_SCHRITTE, TEAM_TOUREN } from "@/lib/tutorial/touren-team";
+import { LIGA_SCHRITTE, LIGA_TOUREN } from "@/lib/tutorial/touren-liga";
 
 export type SchrittArt = "P" | "K" | "I";
 
@@ -222,6 +224,63 @@ export const KAPITEL: readonly Kapitel[] = [
         was: "Der Reiter „Verkauf“ zeigt deine eigenen Spieler mit ihrem Verkaufswert. Verkauft und gekauft wird in zwei Fenstern: zur Saisonmitte und zum Saisonwechsel.",
         tust: "Ist ein Fenster offen: Spieler wählen, Erlös ansehen, bestätigen. Sonst auf „vormerken“ klicken, das lässt sich zurücknehmen.",
         wirkt: "Vorgemerkte Spieler spielen und kosten weiter, bis das nächste Fenster sie zum Wert von dann abgibt. Der Käufer übernimmt den Vertrag, und der Vorstand merkt sich gute und schlechte Geschäfte.",
+        bereich: "transfers",
+      },
+    ],
+  },
+  {
+    id: "geld",
+    titel: "Geld in der Welt",
+    schritte: [
+      {
+        id: "geld.quellen", art: "I", ziel: t("fin-tab-sponsor"), ansichten: ["finances", "credits"],
+        titel: "Woher dein Geld kommt",
+        was: "Vier Quellen: Sponsor (das meiste), Zuschauer, Marketing mit Fanartikeln und Prämien. Die Reiter Sponsor und Arena & Fans zeigen sie.",
+        tust: "Nur ansehen. Erfolg, Stadion und Ruf heben die Einnahmen.",
+        wirkt: "Ein schlechtes Jahr merkst du zuerst beim Marketing. Der Sponsor ist am stabilsten.",
+      },
+      {
+        id: "geld.welt", art: "I", ziel: t("fin-tab-guv"), ansichten: ["finances", "credits"],
+        titel: "Die Weltwirtschaft",
+        was: "Die Welt hat gute und schlechte Jahre. Der Weltfaktor in der GuV zeigt es: 0,9 heißt etwa 10 % weniger Einnahmen.",
+        tust: "Nur lesen. Der Pfeil zeigt, wohin es nächste Saison geht.",
+        wirkt: "Sponsor und Marketing schwanken mit, Zuschauer kaum. Spielerwerte und Gehälter ändern sich nicht, nur dein Bargeld.",
+      },
+      {
+        id: "geld.ausgaben", art: "I", ziel: t("fin-tab-kontoauszug"), ansichten: ["finances", "credits"],
+        titel: "Wohin das Geld geht",
+        was: "Der Kontoauszug listet jede Buchung: Gehälter, Gebäude, Ablösen, Handgeld, Raten.",
+        tust: "Schau auf die Gehälter. Wer fast alles dafür ausgibt, hat nichts mehr für Käufe und Ausbau.",
+        wirkt: "Etwas Luft in der Kasse schützt dich im schlechten Jahr.",
+      },
+      {
+        id: "geld.apron", art: "I", ziel: t("fin-tab-apron"), ansichten: ["finances", "credits"],
+        titel: "Der Apron bremst die Reichen",
+        was: "Eine Linie für die Gehaltssumme, abgeleitet vom Liga-Mittel. Wer weit darüber liegt, zahlt. Wer darunter bleibt, erhält.",
+        tust: "Nur lesen. Die Tabelle zeigt, auf welcher Seite jedes Team steht.",
+        wirkt: "Ein reicher Klub kann nicht beliebig Stars sammeln. Sparsame Klubs bekommen etwas zurück.",
+      },
+      {
+        id: "geld.vorstand", art: "I", ziel: t("fin-tab-budgets"), ansichten: ["finances", "credits"],
+        titel: "Der Vorstand gibt frei, nicht die Kasse",
+        was: "Wie viel du ausgeben darfst, bestimmen die zwei Budgets des Vorstands. Eine volle Kasse allein reicht nicht.",
+        tust: "Brauchst du mehr, bitte im Budget-Gespräch darum. Je besser die Wirtschaft und dein Vertrauen, desto mehr gibt er frei.",
+        wirkt: "Es gibt keine Geldstrafen. Schlechtes Wirtschaften heißt nur: weniger Budget.",
+        bereich: "vorstand",
+      },
+      {
+        id: "geld.kredite", art: "I", ziel: t("fin-reiter-kredite"), ansichten: ["finances", "credits"],
+        titel: "Kredite",
+        was: "Reicht das Budget nicht, leihst du Geld bei der Bank oder bei anderen Teams. Der Rechner zeigt Zins und Rate vorher.",
+        tust: "Öffne den Reiter und probiere den Rechner aus. Gebucht wird erst mit „Aufnehmen“.",
+        wirkt: "Die Rate läuft jeden Spieltag, der Zins steht fest. Steht die Kasse nach dem Kauffenster im Minus, legt die Bank einen Notkredit auf.",
+      },
+      {
+        id: "geld.vereinslose", art: "I", ziel: t("tm-reiter-vertraege"), ansichten: ["marketV2"],
+        titel: "Vereinslose und Vertragsende",
+        was: "Wer keinen Klub hat, kostet keine Ablöse, verlangt aber Handgeld und Gehalt. Der Filter „vereinslos“ zeigt sie.",
+        tust: "Rechne Handgeld plus Gehalt über die ganze Laufzeit. Der Reiter Verträge zeigt, wessen Vertrag bald endet.",
+        wirkt: "Ein Vertragsende ist ablösefrei, der Spieler geht ohne Erlös. Verlängern oder vorher verkaufen ist oft klüger.",
         bereich: "transfers",
       },
     ],
@@ -470,6 +529,8 @@ export const EIGENE_SCHRITTE: readonly TourSchritt[] = [
     wirkt: "Ein Sponsor zahlt je Spieltag. Hältst du die Bedingung nicht, zahlt er weniger.",
     bereich: "sponsor",
   },
+  ...TEAM_SCHRITTE,
+  ...LIGA_SCHRITTE,
 ];
 
 export const SEITEN_TOUREN: readonly SeitenTour[] = [
@@ -478,6 +539,7 @@ export const SEITEN_TOUREN: readonly SeitenTour[] = [
   { id: "budget", titel: "Budget-Gespräch", ansichten: [], anker: t("budget-gespraech"), schritte: ["budget.lage", "budget.weg", "budget.hebel", "budget.unterschreiben"] },
   { id: "draft", titel: "Draft", ansichten: [], anker: t("draft-brett"), schritte: ["draft.am-zug", "draft.brett", "draft.mein", "draft.picken"] },
   { id: "markt", titel: "Transfermarkt", ansichten: ["marketV2"], anker: t("transfermarkt-modern"), schritte: ["markt.geld", "markt.filter", "markt.verhandeln", "markt.verkaufen"] },
+  { id: "finanzen", titel: "Finanzen und Geld", ansichten: ["finances", "credits"], anker: t("finanzen-modern"), schritte: ["geld.quellen", "geld.welt", "geld.ausgaben", "geld.apron", "geld.vorstand", "geld.kredite"] },
   { id: "gebaeude", titel: "Gebäude", ansichten: ["facilitiesOverviewV2"], anker: t("foundation-facilities-v2"), schritte: ["gebaeude.topf", "gebaeude.liste", "gebaeude.freigabe", "gebaeude.tun"] },
   { id: "training", titel: "Training", ansichten: ["trainingCompact"], anker: t("training-modern"), schritte: ["training.halle", "training.kader", "training.vorlieben", "training.plan"] },
   { id: "taktik", titel: "Taktik und Formkarten", ansichten: ["lineup", "lineupV2"], anker: t("lineup-modern"), schritte: ["taktik.feld", "taktik.karten", "taktik.waage", "taktik.abgeben"] },
@@ -485,6 +547,8 @@ export const SEITEN_TOUREN: readonly SeitenTour[] = [
   { id: "nds", titel: "Nach dem Spieltag", ansichten: ["nachDemSpieltag"], anker: t("nach-dem-spieltag"), schritte: ["ergebnis.tageswertung", "nds.form"] },
   { id: "saisonstand", titel: "Saisonstand", ansichten: ["seasonV2"], anker: t("saisonstand-modern"), schritte: ["ergebnis.tabelle", "saison.gegner", "saison.steht"] },
   { id: "sponsoren", titel: "Sponsoren", ansichten: ["prize"], anker: t("sponsoren-modern"), schritte: ["sponsor.wahl", "sponsoren.termin"] },
+  ...TEAM_TOUREN,
+  ...LIGA_TOUREN,
 ];
 
 const alleSchritte = (): TourSchritt[] => [...KAPITEL.flatMap((k) => k.schritte), ...EIGENE_SCHRITTE];

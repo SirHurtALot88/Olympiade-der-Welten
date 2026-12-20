@@ -66,7 +66,7 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
             >
               <b className="bc-t">{t.nr}</b>
               {t.slots.map((s) => (
-                <DiszMarke key={s.slot} slot={s} />
+                <DiszMarke key={s.slot} slot={s} kompakt />
               ))}
             </button>
           );

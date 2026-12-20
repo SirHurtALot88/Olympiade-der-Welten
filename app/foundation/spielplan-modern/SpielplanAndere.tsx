@@ -7,7 +7,7 @@
  */
 import { rohText, type SpPaarung, type SpSlot, type SpTag } from "@/lib/foundation/spielplan-modell";
 
-import { DiszMarke, Wappen, type SpKontext } from "./spielplan-teile";
+import { DiszMarke, podArt, podErklaerung, Wappen, type SpKontext } from "./spielplan-teile";
 
 function Zelle({ ctx, tag, p, slot }: { ctx: SpKontext; tag: SpTag; p: SpPaarung; slot: SpSlot }) {
   const { modell } = ctx;
@@ -17,19 +17,21 @@ function Zelle({ ctx, tag, p, slot }: { ctx: SpKontext; tag: SpTag; p: SpPaarung
     const r = modell.rangStaerke[slot.disziplinId] ?? {};
     const a = r[p.heim];
     const b = r[p.gast];
+    const art = podArt(slot);
     return (
-      <span className="zw bc-t" data-bc-tip={`Kaderstärke-Rang beider Teams in ${slot.name} (Rang 1 ist der beste)`} tabIndex={0}>
+      <span className={`zw bc-t${art ? ` pz ${art}` : ""}`} data-bc-tip={art ? `Kaderstärke-Rang beider Teams in ${slot.name} (Rang 1 ist der beste). ${podErklaerung(slot)}` : `Kaderstärke-Rang beider Teams in ${slot.name} (Rang 1 ist der beste)`} tabIndex={0}>
         <b className={a != null && b != null && a < b ? "vorn" : ""}>{a ?? "–"}.</b>
-        <i>gegen</i>
+        <i>{art ? "und" : "gegen"}</i>
         <b className={a != null && b != null && b < a ? "vorn" : ""}>{b ?? "–"}.</b>
       </span>
     );
   }
   const e = p.slots[slot.slot];
   const punkte = `${sh?.punkte ?? 0} : ${sg?.punkte ?? 0} Punkte`;
+  const art = podArt(slot);
   return (
-    <span className="zw bc-t">
-      <span className="e" data-bc-tip={slot.pod ? "Platz in der Vierergruppe" : (rohText(e?.roh) ?? "Ergebnis 0 bis 10 je Seite")} tabIndex={0}>
+    <span className={`zw bc-t${art ? ` pz ${art}` : ""}`}>
+      <span className="e" data-bc-tip={art === "alle" ? `Platz im ganzen Feld von ${slot.podGroesse} Teams` : slot.pod ? "Platz in der Vierergruppe" : (rohText(e?.roh) ?? "Ergebnis 0 bis 10 je Seite")} tabIndex={0}>
         {slot.pod ? `${sh?.platz ?? "–"}. / ${sg?.platz ?? "–"}.` : e?.e1 ? `${e.e1[0]} : ${e.e1[1]}` : "–"}
       </span>
       <small>{punkte}</small>
@@ -57,10 +59,10 @@ export default function SpielplanAndere({ ctx, tag, nahIds }: { ctx: SpKontext; 
     <section className={`spl-pan spl-andere${tag.gewertet ? " gew" : ""}`} data-testid="spielplan-paarungen">
       <div className="kop">
         <h2>Die anderen Spiele</h2>
-        <DiszMarke slot={tag.slots[0]} zusatz={String(tag.slots[0].spieler ?? "")} extra={tag.slots[0].pod ? "4ER" : undefined} />
+        <DiszMarke slot={tag.slots[0]} zusatz={String(tag.slots[0].spieler ?? "")} />
         {tag.gewertet ? <span className="gk">Punkte</span> : null}
-        <DiszMarke slot={tag.slots[1]} zusatz={String(tag.slots[1].spieler ?? "")} extra={tag.slots[1].pod ? "4ER" : undefined} />
-        <span className="gk r" data-bc-tip={tag.gewertet ? "Je Disziplin: Ergebnis 0 bis 10 (bei Vierergruppen der Platz), darunter die Punkte" : "Vor dem Spiel: Kaderstärke-Rang beider Teams in der Disziplin (Rang 1 ist der beste). Links spielt zu Hause."} tabIndex={0}>
+        <DiszMarke slot={tag.slots[1]} zusatz={String(tag.slots[1].spieler ?? "")} />
+        <span className="gk r" data-bc-tip={tag.gewertet ? "Je Disziplin: Ergebnis 0 bis 10 (bei Gruppen der Platz, bei der Staffel der Platz im ganzen Feld), darunter die Punkte" : "Vor dem Spiel: Kaderstärke-Rang beider Teams in der Disziplin (Rang 1 ist der beste). Links spielt zu Hause."} tabIndex={0}>
           {tag.gewertet ? "Ergebnis je Disziplin" : "Kaderstärke-Rang · links Heim"}
         </span>
       </div>

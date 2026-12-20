@@ -8,14 +8,16 @@
 import { erwartungTag, type SpStakeZeile, type SpTabellenZeile } from "@/lib/foundation/spielplan-prognose";
 import type { SpTag } from "@/lib/foundation/spielplan-modell";
 
-import { DiszMarke, Wappen, type SpKontext } from "./spielplan-teile";
+import { deZahl, DiszMarke, podArt, Wappen, type SpKontext } from "./spielplan-teile";
 
 const FENSTER = 8;
+/** Mehr Zeilen passen nicht in die Tafel. Die grosse Staffel gibt halbe Punkte bis 4,5 und macht aus fuenf Zeilen ueber zwanzig; dann bleiben die um die Prognose. */
+const MAX_STAKE = 7;
 
 export default function SpielplanLage({
   ctx,
   tag,
-  stake,
+  stake: stakeRoh,
   fenster,
   ende,
 }: {
@@ -26,9 +28,12 @@ export default function SpielplanLage({
   ende: Map<string, number>;
 }) {
   const { modell, blickId } = ctx;
+  let stake = stakeRoh;
   const blickPunkte = fenster.find((z) => z.team.teamId === blickId)?.punkte ?? 0;
   const erwPunkte = tag.gewertet ? null : (erwartungTag(modell, blickId, tag.nr)?.punkte ?? null);
-  const podSlot = tag.slots.find((s) => s.pod) ?? null;
+  // Vierergruppen werden als Gruppen gezeigt; die grosse Staffel (alle Teams in einem Pod) als Feld mit Spitze und Blick-Team.
+  const podSlot = tag.slots.find((s) => podArt(s) === "vier") ?? null;
+  const feldSlot = tag.slots.find((s) => podArt(s) === "alle") ?? null;
   const liga = modell.teams.filter((t) => t.liga === ctx.liga).length;
 
   const tabelle = fenster.map((z) => {
@@ -59,6 +64,12 @@ export default function SpielplanLage({
   });
 
   if (!tag.gewertet) {
+    const gekappt = stake.length > MAX_STAKE;
+    if (gekappt) {
+      const mitte = erwPunkte ?? stake[Math.floor(stake.length / 2)]!.punkte;
+      const nah = [...stake].sort((a, b) => Math.abs(a.punkte - mitte) - Math.abs(b.punkte - mitte) || b.punkte - a.punkte).slice(0, MAX_STAKE);
+      stake = nah.sort((a, b) => b.punkte - a.punkte);
+    }
     const von = stake.length ? Math.min(...stake.map((z) => z.von)) : 1;
         // Das Fenster beginnt beim besten moeglichen Platz aller Zeilen (so bleibt der Streifen fuer alle Zeilen gleich).
     const start = Math.max(1, Math.min(von, liga - FENSTER + 1));
@@ -67,14 +78,14 @@ export default function SpielplanLage({
         <div className="spl-pk">
           <h2>Was auf dem Spiel steht</h2>
           <span className="sp" />
-          <span className="spl-info" data-bc-tip="Für jede mögliche Punktzahl dieses Spieltags (0 bis zum Maximum): dein Punktestand danach und der beste bis schlechteste Tabellenplatz, je nachdem wie die anderen spielen." tabIndex={0} aria-label="Erklärung">
+          <span className="spl-info" data-bc-tip={`Für jede mögliche Punktzahl dieses Spieltags (0 bis zum Maximum): dein Punktestand danach und der beste bis schlechteste Tabellenplatz, je nachdem wie die anderen spielen.${gekappt ? " Mit der großen Staffel gibt es sehr viele mögliche Punktzahlen (halbe Punkte); gezeigt sind die sieben um die Prognose." : ""}`} tabIndex={0} aria-label="Erklärung">
             i
           </span>
         </div>
         <div className="in">
           {stake.map((z) => (
             <div key={z.punkte} className={`lz${z.punkte === erwPunkte ? " erwz" : ""}`} data-bc-tip={z.punkte === erwPunkte ? `Gestrichelt: die Prognose rechnet für diesen Spieltag mit ${z.punkte} Punkten.` : undefined}>
-              <span className={`pp f${Math.min(z.punkte, 4)}`}>{z.punkte} P</span>
+              <span className={`pp f${Math.min(Math.floor(z.punkte), 4)}`}>{deZahl(z.punkte, Number.isInteger(z.punkte) ? 0 : 1)} P</span>
               <span className="ges bc-t">{z.gesamt}</span>
               <span className="sk" style={{ gridTemplateColumns: `repeat(${FENSTER}, 1fr)` }}>
                 {Array.from({ length: FENSTER }).map((_, i) => {
@@ -104,17 +115,21 @@ export default function SpielplanLage({
   }
 
   const pods = podSlot ? tag.pods.filter((pd) => pd.liga === ctx.liga && pd.slot === podSlot.slot) : [];
+  const feld = feldSlot ? (tag.pods.find((pd) => pd.liga === ctx.liga && pd.slot === feldSlot.slot) ?? null) : null;
+  const feldReihe = feld ? [...feld.mitglieder].sort((a, b) => (a.platz ?? 99) - (b.platz ?? 99)) : [];
+  const feldZeigen = feldReihe.filter((m, i) => i < 3 || m.teamId === blickId);
   return (
     <section className="spl-pan spl-lage" data-testid="spielplan-lage">
       <div className="spl-pk">
-        <h2>{podSlot ? "Gruppen und Tabelle" : "Tabelle"}</h2>
+        <h2>{podSlot ? "Gruppen und Tabelle" : feldSlot ? "Feld und Tabelle" : "Tabelle"}</h2>
         <span className="sp" />
-        {podSlot ? <DiszMarke slot={podSlot} extra="4ER" /> : null}
+        {podSlot ? <DiszMarke slot={podSlot} /> : feldSlot ? <DiszMarke slot={feldSlot} /> : null}
       </div>
       <div className="in">
-        {pods.length > 0 ? (
-          <div className="gr3">
-            {pods.map((pd) => {
+        {pods.length > 0 || feld ? (
+          // Mit der grossen Staffel am selben Tag: nur die eigene Gruppe links, das Feld rechts (so bleibt Platz fuer die Tabelle); sonst alle Gruppen.
+          <div className={`gr3${feld ? " mit-feld" : ""}`}>
+            {(feld ? pods.filter((pd) => pd.mitglieder.some((m) => m.teamId === blickId)) : pods).map((pd) => {
               const reihe = [...pd.mitglieder].sort((a, b) => (a.platz ?? 9) - (b.platz ?? 9));
               return (
                 <div key={pd.id} className={`grp${pd.mitglieder.some((m) => m.teamId === blickId) ? " ich" : ""}`}>
@@ -134,6 +149,23 @@ export default function SpielplanLage({
                 </div>
               );
             })}
+            {feld ? (
+              <div className="fe" data-testid="spielplan-feld" data-bc-tip={`${feldSlot?.name}: alle ${feld.mitglieder.length} Teams der Liga starten gemeinsam. Gezeigt: die ersten drei und dein Platz im ganzen Feld.`} tabIndex={0}>
+                <span className="ko">
+                  {feldSlot?.name} · alle {feld.mitglieder.length}
+                </span>
+                {feldZeigen.map((m) => {
+                  const t = modell.teamVon.get(m.teamId);
+                  return (
+                    <span key={m.teamId} className={`fz${m.teamId === blickId ? " ich" : ""}`}>
+                      <b className="bc-t">{m.platz ?? "–"}.</b>
+                      <Wappen team={t} klasse="s" />
+                      <span>{t?.kuerzel}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
         ) : null}
         <div className="tr">Tabelle nach Spieltag {tag.nr}</div>

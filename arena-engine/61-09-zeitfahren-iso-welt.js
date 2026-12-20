@@ -31,6 +31,9 @@
   const ZF_ISO_WB=64, ZF_ISO_HB=44;           // Welt in Kacheln
   const ZF_ISO_HM=0.08;                       // Meter je Hoehenpunkt der alten Seitenansicht (50 -> 4 m)
   const ZF_ISO_STUFEN=Object.freeze({weit:24,mittel:42,nah:56,kontakt:72});   // S2 (PM 15.12.): "kontakt" = noch naeher, nur im Regie-Halt eines Tackles an der Engstelle. 19.12. (Chris: "Zoom zu stark"): mittel, nah, kontakt etwa 12-25 % weiter weg (vorher 48/72/96), die Totale (weit) bleibt bei 24
+  // 20.12. (PM-Sichtung 3: "bei Kontakten muss die Kamera wirklich nah ran, die Figuren sind winzig"): im Kontakt-Halt der Rundfahrt (zfKontaktMass) noch naeher als die allgemeinen Stufen:
+  // nah 56 -> 84, kontakt 72 -> 108 (Figur etwa 197 statt 131 px bei 1080). Der Deckel in zfKontaktMass (beide Figuren, zweiter Kontakt im Bild) bleibt. Nur Bild.
+  const ZF_KONTAKT_STUFEN=Object.freeze({nah:84,kontakt:108});
   const ZF_ZOOM_MIN=0.55, ZF_ZOOM_MAX=1.9;   // 19.12.: Strg+Mausrad zoomt die Regie-Stufe um diesen Faktor (nur Bild)
   const ZF_ISO_UNTEN=-3;                      // Sockel der Welt in Metern
   const ZF_ISO_PUNKTE=Object.freeze([[7,5],[19,5],[19,11],[57,11],[57,29],[30,29],[30,35],[13,35],[13,15]]);
@@ -144,7 +147,7 @@
   // ---- Die Umrechnung Boden (Kacheln, Meter) -> Bild; Ansicht aus KERN_ANSICHTEN.raute ---------------------------------------
   // 20.12. (PM-Sichtung): Massstab im Kontakt-Halt der Rundfahrt: die Stufe (mal Wunschzoom), aber nie so nah, dass der Abstand von Akteur und Ziel im Bild mehr als etwa 55 % der kurzen Bildkante fuellt (beide muessen im Bild bleiben) und nie so nah, dass ein zweiter Kontakt bis 4 m um den Halt ausserhalb laege (Hoehe des Bildes durch 10; bei 1080 Hoehe kein Deckel, im Messausschnitt der Spur 470 hoch etwa 47). Nur Bild.
   function zfKontaktMass(halt){
-    const Tz=(ZF_ISO_STUFEN[zfIsoK.stufe]||48)*zfIsoK.zoomF, za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), d=Math.hypot(za[0]-zb[0],za[1]-zb[1]);
+    const Tz=(ZF_KONTAKT_STUFEN[zfIsoK.stufe]||ZF_ISO_STUFEN[zfIsoK.stufe]||48)*zfIsoK.zoomF, za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), d=Math.hypot(za[0]-zb[0],za[1]-zb[1]);
     return Math.min(Tz,0.55*Math.min(W,H)/Math.max(0.5,d),H/10);   // H/10: ein zweiter Kontakt in der Naehe (bis 4 m um den Halt, zfKnFreiFuer) und die ganze Figur bleiben im Bild
   }
   function zfIsoStufe(){ return zfIsoK.T!=null?zfIsoK.T:(ZF_ISO_STUFEN[zfIsoK.stufe]||48)*zfIsoK.zoomF; }   // 19.12.: weicher Zoom (zfIsoK.T gleitet zur Stufe mal Wunschzoom)
@@ -936,11 +939,13 @@
     ctx.font="600 9.5px "+ZF_SCHRIFT;
     const wMax=Math.max(212,Math.min(W*0.33,330)), umbruch=(t,b)=>{ const zl=[]; let z=""; for(const wort of String(t).split(" ")){ const t2=z?z+" "+wort:wort; if(z&&ctx.measureText(t2).width>b){ zl.push(z); z=wort; } else z=t2; } if(z)zl.push(z); return zl; };
     // HUD-Runde 1 (18.12., Punkt 5): der Dauer-Erklaersatz (k.grund) steht nur noch als Hover (Tooltip der Leinwand); sichtbar bleibt die Ueberschrift und die kurze Ansage des naechsten Schnitts
-    const textZl=k.ansage?umbruch(k.ansage,wMax-14).slice(0,3):[];
+    // HUD-Entzerrung (20.12.): die Ansage "in 0,3 s: Schnitt: <Grund>" wiederholte den Einblender der Regie; sichtbar bleibt nur "Schnitt in 0,3 s", der Satz steht im Hover.
+    const ansageKurz=k.ansage?(/^in ([\d,]+) s: /.exec(k.ansage)?"Schnitt in "+/^in ([\d,]+) s: /.exec(k.ansage)[1]+" s":k.ansage):"";
+    const textZl=ansageKurz?umbruch(ansageKurz,wMax-14).slice(0,2):[];
     const w=Math.min(wMax,Math.max(212,wKopf+14,...textZl.map(t=>ctx.measureText(t).width+14)));
     const zeilen=[[kopf,"#f2d75a","800 10px "]]; textZl.forEach(t=>zeilen.push([t,k.ansage?"#ff8a7a":"#e8ecf4","600 9.5px "]));
     const h=zeilen.length*13+9, x=kh?kh.x+6:14, y=kh?kh.y+kh.h-h-6:H-170-h-5;   // 15.12. (R7): in der unteren linken Ecke der Karte statt darueber, wo die Spielerkarten links es verdeckten
-    zfIsoRegieHit={x,y,b:w,h,text:(text||"")};
+    zfIsoRegieHit={x,y,b:w,h,text:(k.ansage&&k.grund&&k.ansage!==k.grund?k.ansage+" · "+k.grund:(text||""))};
     ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,h,5); ctx.fill();
     ctx.strokeStyle=k.ansage?"rgba(255,138,122,.65)":"rgba(240,235,220,.25)"; ctx.lineWidth=1; ctx.stroke();
     zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; ctx.fillText(z[0],x+8,y+15+q*13); });

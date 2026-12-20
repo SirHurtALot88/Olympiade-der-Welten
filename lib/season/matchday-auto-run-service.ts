@@ -530,9 +530,39 @@ function addStep(result: MatchdayAutoRunResult, step: MatchdayAutoRunStep) {
   }
 }
 
+/**
+ * VERALTETE VORSCHAU NEU RECHNEN, NIE HAENGEN LASSEN (20.12., Fund aus der Live-Messung am Abbild "CF new"): mit dem ersten
+ * Spieltag nach Oeffnung des Saisonmitte-Fensters laeuft der KI-Fensterlauf im Hintergrund (`starteKiMittelFensterLaufImHintergrund`) und
+ * tauscht minutenlang Spieler zwischen den Kadern, waehrend der Arena-Vorlauf (Chromium, ~100 s) schon mit dem alten Stand rechnet.
+ * Beim Buchen passt der Eingabe-Fingerabdruck dann nicht mehr; der erzwungene neue Vorlauf sieht zwar die neuen Kader, aber die
+ * Aufstellungen der KI-Teams nennen noch Spieler, die gegangen sind (`Missing discipline score`) -- die Vorschau steht auf `missing_scores`,
+ * der Lauf endete OHNE Buchung und OHNE Sperrgrund (`ok`), der Spieltag blieb stehen (`result_apply_missing_for_current_matchday`).
+ *
+ * Jetzt: markiert der Einzellauf genau diesen Fall (`neuAufsetzenMarke`), laeuft er noch bis zu `MAX_NEU_AUFSETZEN` Mal von vorn. Der
+ * Lauf beginnt mit dem KI-Aufstellungsschritt, der veraltete Entwuerfe ersetzt (`staleFindingCount`), danach Vorschau, Vorlauf, Buchen --
+ * alles auf dem inzwischen ruhigen Kaderstand. Die Wertung selbst ist unberuehrt (kein Rechenweg geaendert, nur die Reihenfolge der
+ * Wiederholung); ohne diesen Fall laeuft genau ein Einzellauf wie bisher.
+ */
+const neuAufsetzenMarke = new WeakSet<MatchdayAutoRunResult>();
+export const MAX_NEU_AUFSETZEN = 3;
+
 export async function runLocalMatchdayAutoRun(
   params: MatchdayAutoRunParams,
   persistence: PersistenceService = createPersistenceService(),
+): Promise<MatchdayAutoRunResult> {
+  let ergebnis = await runLocalMatchdayAutoRunEinmal(params, persistence);
+  for (let runde = 1; runde <= MAX_NEU_AUFSETZEN && neuAufsetzenMarke.has(ergebnis); runde += 1) {
+    console.warn(
+      `[arena-vorlauf] Vorschau war veraltet (Kader haben sich waehrend des Vorlaufs geaendert), Spieltag ${params.matchdayId} wird neu aufgesetzt (Runde ${runde}/${MAX_NEU_AUFSETZEN}).`,
+    );
+    ergebnis = await runLocalMatchdayAutoRunEinmal(params, persistence);
+  }
+  return ergebnis;
+}
+
+async function runLocalMatchdayAutoRunEinmal(
+  params: MatchdayAutoRunParams,
+  persistence: PersistenceService,
 ): Promise<MatchdayAutoRunResult> {
   const source = normalizeSource(params.source);
   const dryRun = params.execute ? false : params.dryRun ?? true;
@@ -965,6 +995,8 @@ export async function runLocalMatchdayAutoRun(
   // Nur relevant fuer einen ausfuehrenden (nicht dry-run) Battle-Spieltag, dessen Lineups bereits
   // `"ready"` sind -- ein Vorlauf fuer ein noch unvollstaendiges Feld waere verschwendete Arbeit,
   // die ohnehin verworfen wuerde (Signaturpruefung in `finishArenaVorlauf()`).
+  // Wurde der Vorlauf wegen veralteter Eingaben (Fingerabdruck) neu gestartet? Dann sagt ein nicht mehr "ready" stehender Spieltag: neu aufsetzen.
+  let vorlaufNachDivergenz = false;
   if (!dryRun && activeResolve.preview.status === "ready") {
     const arenaModus: ArenaModus = params.options?.arenaModus ?? "inline";
     if (arenaModus !== "aus") {
@@ -1046,6 +1078,7 @@ export async function runLocalMatchdayAutoRun(
         // sticky "ready", s. `arena-vorlauf-service.ts`) -- `"inline"` wartet darauf, `"hintergrund"`
         // blockiert wie bei einem laufenden Vorlauf.
         if (nachVorlaufPreview.arenaEingabeDivergenz) {
+          vorlaufNachDivergenz = true;
           const erneuterVersuch =
             arenaModus === "inline"
               ? await stelleArenaVorlaufSicher(scope, { erzwingeNeuenVersuch: true }, persistence)
@@ -1158,6 +1191,14 @@ export async function runLocalMatchdayAutoRun(
   }
 
   if (activeResolve.preview.status !== "ready") {
+    if (vorlaufNachDivergenz) {
+      // Der neue Vorlauf steht, die Vorschau dazu aber nicht (Aufstellungen nennen Spieler, die inzwischen gewechselt haben): kein stilles "ok"
+      // ohne Buchung. Der Wrapper setzt den Lauf neu auf; ist die Runden-Grenze erreicht, steht der Grund im Ergebnis.
+      result.blockingReasons.push(`resolve_status:${activeResolve.preview.status}`);
+      result.ok = false;
+      result.status = "blocked";
+      neuAufsetzenMarke.add(result);
+    }
     result.summary.plannedWrites = result.plannedWrites.reduce((sum, item) => sum + item.count, 0);
     result.warnings = Array.from(new Set(result.warnings));
     result.blockingReasons = Array.from(new Set(result.blockingReasons));

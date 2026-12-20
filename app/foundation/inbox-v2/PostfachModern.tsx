@@ -47,7 +47,7 @@ import {
 } from "@/lib/foundation/inbox-postfach";
 import { resolveInboxTargetLabel } from "@/lib/foundation/inbox-target-labels";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
-import { VORSTAND_STUFEN, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { vorstandStufenFuer, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { sponsorWappenPfadFuer } from "@/lib/sponsor/sponsor-wappen";
@@ -520,7 +520,7 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
   }
   if (item.source === "vorstand_freigabe" && item.teamId) {
     const freigabe = resolveVorstandFreigabe(gameState, item.teamId);
-    const naechste = [...VORSTAND_STUFEN].reverse().find((s) => s.abVertrauen > (freigabe.vertrauen ?? 0));
+    const naechste = [...vorstandStufenFuer(gameState)].reverse().find((s) => s.abVertrauen > (freigabe.vertrauen ?? 0));
     return [
       { titel: "Freigabe", wert: `${Math.round(freigabe.anteil * 100)} %`, unter: "vom verfügbaren Budget" },
       { titel: "Vertrauen", wert: freigabe.vertrauen == null ? "—" : (Math.round(freigabe.vertrauen * 10) / 10).toString().replace(".", ","), unter: "1 bis 10" },

@@ -433,3 +433,34 @@ Aus der Benchmark-Sichtung Runde 3 (T1a). Gleiche Bedingungen wie K3 (nur Respaw
 - **Verfolger:** Wer einem Fliehenden folgt, läuft an dessen Ort NACH seinem Schritt (`kzwFliehOrt`, ausser Atem 25 % kürzer), nicht an den alten. Die 2-m-Regel für Schläge ist unverändert. Treffer auf Fliehende je Flucht (8 Takte): 1,4 → 2,2; im Startakt des Rückzugs trifft jetzt in etwa jedem dritten bis vierten Fall ein Nahkämpfer (vorher 2 %).
 - **Puste-Balken** (reine Anzeige): `puste` (0 bis 100, am gezeigten Takt, aus einer WeakMap `KP_TAKT` je Takt-Eintrag, nichts am Takt-Objekt) in der Lesesonde `hudKampf`; auf der Spielerkarte eine dünne Zeile „Puste“ unter Impact/Support: blau bei Atem, gelb unter 50, rot unter 30 (ausser Atem). Hover nennt den Wert und die Wirkung (Schläge und Lauftempo je 25 % schwächer). Ohne Stempel kein Balken.
 - **Werkzeuge:** `scripts/messe-tdm-puste-k3.mjs [--rueck alt|neu]` (neu: Block `fliehende`), Tests `tests/tdm-puste-k3.test.ts` (Hebel, halb so oft) und `tests/arena-hud-kampf-puste.test.ts`.
+
+## 22. T2: Rollen-Staffel, Figuren nach Rolle statt Knäuel (20.12.)
+
+Chris 14.12.: Fernkämpfer halten Abstand, Heiler bleiben hinten bei ihren Leuten, Nahkämpfer gehen vorn rein, kein Knäuel, sichtbar wer wen trifft. Befund aus PR #2758 (Testansicht mit `kampfLeicht`): 6 bis 8 Figuren auf der roten Platte, der Heiler mittendrin.
+
+**Gemessen vor dem Bau** (`scripts/messe-tdm-rollen-t2.mjs --rollen alt`, 24 Gefechte, je Seite 3 Nahkämpfer, 1 Assassine, 1 Fern/Magie, 1 Heiler, Format Respawn, `kampfLeicht` an, Node, keine Wertungsmessung): in 41 % der Takte standen fünf oder mehr Figuren in 100 Punkten (rund 2,3 m), ein Heiler hatte in 13 % der Takte drei oder mehr Figuren um sich, ein Heiler war in 27 % der Takte näher als 70 Punkte an einem Gegner, ein Fernkämpfer in 46 % näher als 100. Ursache: die Reihen standen nur 90 bis 150 Punkte hinter der eigenen Front, die Zweikämpfe liegen eng (Reviere 150 Punkte auseinander), und Heiler und Fernkämpfer wichen erst bei 150 bis 180 Punkten aus.
+
+**Regel** (nur Format Respawn, nur mit Körper und Front, nur mit `kampfLeicht` UND Stempel `tdmRollen`; Hebel `window.__arena.tdmRollen("an"|"alt"|null)`; `KZW_ROLLEN` in 82-01, alles Abstände, keine Quoten, kein Deckel):
+
+| Wert | vorher | jetzt | Wirkung |
+|---|---|---|---|
+| Heiler hinter dem Schwerpunkt der eigenen Nahkämpfer (`heilerRuecken`) | 150 | 280 | Staffel: ganz hinten |
+| Heilender Heiler bleibt hinter ihnen (`heilerHinter`) | 90 | 220 | Patient kommt zum Heiler (Rückzug), der Heiler geht nicht in den Pulk |
+| Fernkampf/Magie hinter dem Schwerpunkt (`fernHinter`) | 110 | 220 | Mittelreihe |
+| Heiler weicht aus ab Gegner-Abstand (`heilerFlucht`) | 180 | 250 | früher |
+| Fernkämpfer weicht aus ab (`fernGefahr`) | 150 | 220 | früher |
+| Pause zwischen zwei Ausweichschritten (`warte`) | 3 Takte | 2 | |
+| Abstand der Zweikampf-Reviere (`versatz`, höchstens `breite` insgesamt) | 150 | 300 (1000) | die Zweikämpfe liegen weiter auseinander, nicht in einem Haufen |
+
+Schaden, Reichweiten, die 2-m-Regel der Schläge und die Zielwahl sind unverändert.
+
+**Zählung mit Stempel** (gleiche 24 Gefechte, keine Messung von rho, Pp, Dauer): fünf oder mehr in 100 Punkten 41 → 22 % der Takte, Heiler mit drei oder mehr Figuren um sich 13 → 7 %, mittlere größte Gruppe in 100 Punkten 4,3 → 3,8, Anteil der Figur-Takte innerhalb 300 Punkten der Feldmitte 84 → 66 %, in der Stachelfalle 11 → 6 %; Schläge je Spiel 241 → 226, Heilungen 8,3 → 6,9, Ausschaltungen 37,4 → 34,1. **Offen und ehrlich:** Heiler und Fernkämpfer sind trotzdem in etwa 25 bzw. 44 % der Takte näher als 100 Punkte an einem Gegner (Assassinen jagen sie absichtlich, Verfolger laufen einem Rückzügler zum Heiler nach); ein Heiler außer Reichweite des Gefechts heilt nur noch, wer zu ihm zurückkommt. Stelle für die Schlussmessung: Heilungen, Anteil Support am Impact, Fernschüsse je Spiel.
+
+**Stempel:** `seasonState.tdmRollenAufstellung`, Resolver `lib/resolve/tdm-rollen-aufstellung.ts`, Server `OLY_TDM_ROLLEN` (Standard `alt` bis zur Sichtung der Bilder; `neu` ab dem nächsten Saisonwechsel, Notbremse `aus-sofort`), Umschlag `formatByDisciplineId.tdmRollen = "an"` (nur TDM und „alle“), Eingabe-Hash nur für TDM unter „neu“, Testansicht zeigt die Staffel wie ein neues Spiel. Fingerabdruck GESAMT unverändert (`e66607abe917`).
+
+**Werkzeuge und Wächter:** `scripts/messe-tdm-rollen-t2.mjs [--rollen alt|an] [--spiele N]`, `scripts/aufnahme-tdm-rollen-t2.mjs <ordner> --name=vorher|nachher --rollen=alt|an` (statische Seite, Protokoll mit Pulk, Heiler- und Fernkämpfer-Abständen), Tests `tests/tdm-rollen-t2.test.ts` (ohne Stempel Zeichen für Zeichen gleich, ohne `kampfLeicht` wirkungslos, mit Stempel weniger Pulk bei gleichem Kampf) und `tests/tdm-rollen-aufstellung-stempel.test.ts`.
+
+**T2b: Verfolger brechen ab, Assassinen jagen seltener (20.12., gleicher Stempel `tdmRollen`).** Befund nach der Staffel: Heiler waren noch in 42 % der Takte näher als 100 Punkte an einem Gegner, Fernkämpfer in 46 %. Wer in der Nähe war (Zählung der Figuren in 100 Punkten, 24 Gefechte): überwiegend Assassinen mit dem Heiler als Ziel, dazu Nahkämpfer, die einem Rückzügler bis zum Heiler nachliefen. Regel in `kzwRollenZiele` (82-01, nach `kzwEinsatz`, nur mit `KZW_ROLLEN_AN`): ein Nahkämpfer (nicht die Assassine) bricht ab, wenn sein Ziel ein Heiler oder Fernkämpfer ist, näher als `hinterZone` (190) an einem gegnerischen Heiler/Fernkämpfer steht, oder er selbst mehr als `tiefe` (400) hinter dem Schwerpunkt der gegnerischen Nahkämpfer steht. Er wählt dann den nächsten Gegner der Front (Entfernung plus `lastGewicht` 200 je schon zugeteiltem Angreifer, kein gemeinsamer Pulk) und läuft ohne Leine dorthin zurück (`x.abbruch`). Assassinen dürfen Heiler und Fernkämpfer weiter gezielt jagen (die Meldung „Jagd“ bleibt), aber höchstens `jagdMax` (10) Takte am Stück, danach `jagdWarte` (20) Takte Pause (`KZW_JAGD_ASS`, je Gefecht geleert). Fernkämpfer-Ausweichen unverändert (Schritt 240 je Takt: ein Verfolger holt einen Flüchtenden nur durch das Abbrechen der Verfolger ein, nicht durch mehr Weg).
+
+**Zählung T2b** (gleiche 24 Gefechte, Node, keine Messung von rho, Pp, Dauer): Heiler näher als 70 Punkte an einem Gegner 27 → 12 % der Takte, näher als 100: 42 → 17 %; Fernkämpfer näher als 100: 46 → 22 %; mittlerer Abstand Heiler zum nächsten Gegner 145 → 274, Fernkämpfer 139 → 232; Schläge je Spiel 241 → 198, Ausschaltungen 37,4 → 26,8 (weniger Heiler und Fernkämpfer fallen), Heilungen 8,3 → 8,3, Rückzüge 22 → 18. **Ehrlich:** fünf oder mehr in 100 Punkten liegt bei 33 % (Staffel allein 22 %, ganz ohne Rollen 41 %), weil die Verfolger jetzt vorn bleiben und dort zusammen kämpfen; Assassinen erreichen Fernkämpfer in jedem fünften Takt trotzdem noch (gewollt, sichtbar, jetzt seltener). Im Bild bleibt der Abstand der Fernkämpfer von der Lage abhängig; die Aufnahmen stehen unter `/mnt/project-files/abnahme/tdm-rollen2-20-12/`.
+

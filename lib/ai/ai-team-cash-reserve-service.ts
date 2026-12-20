@@ -17,6 +17,7 @@ import { resolvePostOptPlannerRosterTarget } from "@/lib/ai/planner-post-opt-upg
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { getTeamObjectiveAiBias } from "@/lib/board/team-season-objectives-service";
+import { NOT_RESERVE_HORT_FAKTOR, notReserveAktivFuer } from "@/lib/resolve/not-reserve";
 
 function round(value: number, digits = 2) {
   return Number(value.toFixed(digits));
@@ -116,7 +117,8 @@ export function resolveTeamCashRunwayReserve(
   const { playerOpt } = deriveRosterTargets(team, identity);
   const expectedSalary =
     opts?.expectedSalaryAfterPlan ?? projectExpectedSalaryAtPlannerTarget(gameState, teamId, playerOpt);
-  const hoardMultiplier = resolveHoardMultiplier(gameState, teamId);
+  // Stempel `notReserve` (Chris, 20.12.): die Runway-Reserve ist nur noch eine kleine Notreserve.
+  const hoardMultiplier = resolveHoardMultiplier(gameState, teamId) * (notReserveAktivFuer(gameState) ? NOT_RESERVE_HORT_FAKTOR : 1);
   const cashSalaryRatio =
     expectedSalary > 0 ? (team?.cash ?? 0) / expectedSalary : 0;
   const hoardTightening = resolveHoardTighteningMultiplier(

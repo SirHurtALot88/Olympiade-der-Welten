@@ -130,6 +130,24 @@ describe("Tutorial-Logik", () => {
     expect(istSchrittGeeignet(schritt, umfeld("prize", [schritt.ziel], g))).toBe(false);
   });
 
+  it("Kapitel Geld: auf der Finanzen-Seite kommt Geld, im Markt erst Markt, dann der Vereinslosen-Schritt", () => {
+    const fin = umfeld("finances", [z("fin-tab-sponsor"), z("fin-tab-guv"), z("fin-reiter-kredite")]);
+    const w = waehleErsteSaisonSchritt(new Set(), new Set(), fin);
+    expect(w?.kapitel.id).toBe("geld");
+    expect(w?.schritt.id).toBe("geld.quellen");
+    expect(waehleErsteSaisonSchritt(new Set(), new Set(["geld.quellen", "geld.welt"]), fin)?.schritt.id).toBe("geld.kredite");
+    const markt = umfeld("marketV2", [z("tm-geld"), z("tm-reiter-vertraege")]);
+    expect(waehleErsteSaisonSchritt(new Set(), new Set(), markt)?.schritt.id).toBe("markt.geld");
+    expect(waehleErsteSaisonSchritt(new Set(["markt"]), new Set(), markt)?.schritt.id).toBe("geld.vereinslose");
+  });
+
+  it("Seiten-Tour Finanzen steht auf Finanzen und Kredite und zeigt die sechs Finanz-Schritte", () => {
+    const da = (a: string) => a === z("finanzen-modern");
+    expect(findeSeitenTour({ activeView: "finances", zielDa: da })?.id).toBe("finanzen");
+    expect(findeSeitenTour({ activeView: "credits", zielDa: da })?.id).toBe("finanzen");
+    expect(SEITEN_TOUREN.find((t) => t.id === "finanzen")?.schritte).toHaveLength(6);
+  });
+
   it("Seiten-Tour: Office gewinnt vor der Uebersicht, wenn beide Anker stehen", () => {
     const tour = findeSeitenTour({ activeView: "homeV2", zielDa: (a) => [z("hm-hero"), z("office-modern")].includes(a) });
     expect(tour?.id).toBe("office");
@@ -144,5 +162,26 @@ describe("Ansichts-Alias", () => {
   it("home zaehlt als homeV2 (neue Spiele oeffnen view=home)", () => {
     expect(ansichtKanonisch("home")).toBe("homeV2");
     expect(ansichtKanonisch("lineup")).toBe("lineup");
+  });
+
+  it("T3: Team, Spieler, Spielerprofil und Ausruestung haben je eine Seiten-Tour mit 3 bis 4 Schritten, nur in der eigenen Ansicht", () => {
+    const erwartet: Array<[string, string, string]> = [
+      ["team", "teams", "team-modern"],
+      ["spieler", "players", "spieler-modern"],
+      ["spielerprofil", "playerProfile", "spielerprofil-seite"],
+      ["ausruestung", "ausruestung", "ausruestung-modern"],
+    ];
+    for (const [id, ansicht, anker] of erwartet) {
+      const tour = SEITEN_TOUREN.find((x) => x.id === id)!;
+      expect(tour, id).toBeDefined();
+      expect(tour.schritte.length, id).toBeGreaterThanOrEqual(3);
+      expect(tour.schritte.length, id).toBeLessThanOrEqual(4);
+      expect(findeSeitenTour({ activeView: ansicht, zielDa: (a) => a === z(anker) })?.id).toBe(id);
+      for (const schritt of schritteDerSeitenTour(tour)) {
+        expect(schritt.ansichten, schritt.id).toEqual([ansicht]);
+        expect(istSchrittGeeignet(schritt, umfeld("homeV2", [schritt.ziel])), schritt.id).toBe(false);
+        expect(istSchrittGeeignet(schritt, umfeld(ansicht, [schritt.ziel])), schritt.id).toBe(true);
+      }
+    }
   });
 });
