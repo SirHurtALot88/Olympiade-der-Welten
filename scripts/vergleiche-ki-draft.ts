@@ -103,7 +103,12 @@ type TeamErgebnis = {
   kasse: number;
   gehaltssumme: number;
   mwSumme: number;
+  /** Thema-Treffer NUR mit mindestens einem Gern-Treffer (ehrlich, 20.12.). */
   storyPrimaerAnteil: number | null;
+  /** Alt: jedes Primär-Tag der Team-Fit-Matrix zählte als Treffer, auch ohne Gern-Treffer („keine Gegenstimme“); nur zum Vergleich mit älteren Läufen. */
+  storyPrimaerRohAnteil?: number | null;
+  /** Spieler mit Thema-Tag, aber ohne jeden Gern-Treffer („nur neutral“). */
+  storyNeutralAnteil?: number | null;
   storyBevorzugtAnteil: number;
   storyVerstoesse: number;
   spieler: Array<{ playerId: string; name: string; klasse: string; rasse: string; mw: number; gehalt: number; ovr: number | null; staerken: string; story: string }>;
@@ -212,7 +217,8 @@ async function ladeModule() {
   const strategie = await import("@/lib/foundation/team-strategy-profiles");
   const thema = await import("@/lib/ai/team-theme-composition-service");
   const gms = await import("@/lib/foundation/team-general-managers");
-  return { createPersistenceService, sqlite, dienst, ki, modell, strategie, thema, gms };
+  const story = await import("@/lib/ai/organic-squad/draft-story");
+  return { createPersistenceService, sqlite, dienst, ki, modell, strategie, thema, gms, story };
 }
 type Module = Awaited<ReturnType<typeof ladeModule>>;
 type GS = import("@/lib/data/olyDataTypes").GameState;
@@ -352,27 +358,34 @@ function teamGeschichte(m: Module, gs: GS, teamId: string): Geschichte {
   return { teamId, name: team.name, text: z.join("\n"), bevorzugt, gemieden };
 }
 
-function storyUrteil(m: Module, gs: GS, g: Geschichte, spieler: Player): { primaer: boolean; bevorzugt: boolean; verstoss: boolean; text: string } {
+function storyUrteil(m: Module, gs: GS, g: Geschichte, spieler: Player): { primaer: boolean; primaerRoh: boolean; bevorzugt: boolean; verstoss: boolean; text: string } {
   const team = gs.teams.find((t) => t.teamId === g.teamId)!;
   const ziel = m.thema.getTeamThemeCompositionTarget(team);
   const tags = new Set(m.thema.derivePlayerThemeTagsCached(spieler).playerThemeTags);
   const treffer = (l: string[]) => l.filter((t) => tags.has(t)).length;
-  const primaer = ziel ? treffer(ziel.primaryThemeTags) > 0 : false;
+  const primaerRoh = ziel ? treffer(ziel.primaryThemeTags) > 0 : false;
   const rasse = lc(spieler.race);
   const klasse = lc(spieler.className);
   const traits = [...(spieler.traitsPositive ?? []), ...(spieler.traitsNegative ?? [])].map(lc);
   const inListe = (l: string[], w: string) => l.some((x) => lc(x) === w);
-  const bevorzugt =
-    inListe(g.bevorzugt.rassen, rasse) || inListe(g.bevorzugt.klassen, klasse) || traits.some((t) => inListe(g.bevorzugt.eigenschaften, t)) || primaer;
+  // Gern-Treffer: Rasse/Klasse/Eigenschaft aus den Gern-Listen des Teams ODER ein Gern-Posten der Story-Regel (Unterklasse, Wesen, Waffe, Bild)
+  const gernTreffer =
+    inListe(g.bevorzugt.rassen, rasse) ||
+    inListe(g.bevorzugt.klassen, klasse) ||
+    traits.some((t) => inListe(g.bevorzugt.eigenschaften, t)) ||
+    m.story.storyPosten(m.story.baueStoryKontext(gs, g.teamId), spieler, m.story.ladeSpielerOptik()).posten.some((p) => p.art === "gern");
+  // Thema-Treffer zaehlt nur mit mindestens einem Gern-Treffer; ein Thema-Tag allein ist nur "neutral" (Peaches hatten 100 %, 5 von 13 ohne jeden Gern-Treffer)
+  const primaer = primaerRoh && gernTreffer;
+  const bevorzugt = gernTreffer;
   const verstoss =
     inListe(g.gemieden.rassen, rasse) ||
     inListe(g.gemieden.klassen, klasse) ||
     traits.some((t) => inListe(g.gemieden.eigenschaften, t)) ||
     inListe(g.gemieden.hardNoGos, rasse) ||
     inListe(g.gemieden.hardNoGos, klasse) ||
-    (ziel ? treffer(ziel.avoidTags) > 0 && !primaer : false);
-  const teile = [primaer ? "Thema-Treffer" : "", bevorzugt && !primaer ? "gern gepickt" : "", verstoss ? "Verstoß" : ""].filter(Boolean);
-  return { primaer, bevorzugt, verstoss, text: teile.join(", ") };
+    (ziel ? treffer(ziel.avoidTags) > 0 && !primaerRoh : false);
+  const teile = [primaer ? "Thema-Treffer" : "", primaerRoh && !primaer ? "nur neutral (Thema-Tag, kein Gern-Treffer)" : "", bevorzugt && !primaer ? "gern gepickt" : "", verstoss ? "Verstoß" : ""].filter(Boolean);
+  return { primaer, primaerRoh, bevorzugt, verstoss, text: teile.join(", ") };
 }
 
 function teamErgebnisse(m: Module, gs: GS): TeamErgebnis[] {
@@ -382,6 +395,7 @@ function teamErgebnisse(m: Module, gs: GS): TeamErgebnis[] {
     const kader = gs.rosters.filter((r) => r.teamId === team.teamId);
     const ziel = m.thema.getTeamThemeCompositionTarget(team);
     let primaer = 0;
+    let primaerRoh = 0;
     let bevorzugt = 0;
     let verstoesse = 0;
     const spieler = kader
@@ -390,6 +404,7 @@ function teamErgebnisse(m: Module, gs: GS): TeamErgebnis[] {
         if (!s) return null;
         const u = storyUrteil(m, gs, g, s);
         if (u.primaer) primaer += 1;
+        if (u.primaerRoh) primaerRoh += 1;
         if (u.bevorzugt) bevorzugt += 1;
         if (u.verstoss) verstoesse += 1;
         return {
@@ -415,6 +430,8 @@ function teamErgebnisse(m: Module, gs: GS): TeamErgebnis[] {
       gehaltssumme: r1(spieler.reduce((s, x) => s + x.gehalt, 0)),
       mwSumme: r1(spieler.reduce((s, x) => s + x.mw, 0)),
       storyPrimaerAnteil: ziel ? r2(primaer / n) : null,
+      storyPrimaerRohAnteil: ziel ? r2(primaerRoh / n) : null,
+      storyNeutralAnteil: ziel ? r2((primaerRoh - primaer) / n) : null,
       storyBevorzugtAnteil: r2(bevorzugt / n),
       storyVerstoesse: verstoesse,
       spieler,
@@ -929,6 +946,8 @@ function phaseBericht(): void {
     gehalt: mittel(teams.map((t) => t.gehaltssumme)),
     mw: mittel(teams.map((t) => t.mwSumme)),
     primaer: mittel(teams.filter((t) => t.storyPrimaerAnteil != null).map((t) => t.storyPrimaerAnteil!)),
+    primaerRoh: mittel(teams.filter((t) => t.storyPrimaerRohAnteil != null).map((t) => t.storyPrimaerRohAnteil!)),
+    neutral: mittel(teams.filter((t) => t.storyNeutralAnteil != null).map((t) => t.storyNeutralAnteil!)),
     bevorzugt: mittel(teams.map((t) => t.storyBevorzugtAnteil)),
     verstoesse: mittel(teams.map((t) => t.storyVerstoesse)),
     verstoesseSumme: teams.reduce((s, t) => s + t.storyVerstoesse, 0),
@@ -960,8 +979,10 @@ function phaseBericht(): void {
   zeile("Marktwert-Summe je Team (Ø)", kA?.mw ?? null, kB?.mw ?? null, 1, "Was die Kader gekostet haben");
   zeile("Gehaltssumme je Team (Ø)", kA?.gehalt ?? null, kB?.gehalt ?? null, 1, "Laufende Kosten");
   zeile("Kasse nach dem Draft (Ø)", kA?.kasse ?? null, kB?.kasse ?? null, 1, "Was übrig bleibt");
-  zeile("Thema-Treffer, Anteil Spieler (Ø, nur Teams mit Themen-Ziel)", kA?.primaer ?? null, kB?.primaer ?? null, 1, "Passung zur Team-Fit-Matrix; höher = besser", true);
-  zeile("Gern gepickt oder Thema-Treffer, Anteil Spieler (Ø)", kA?.bevorzugt ?? null, kB?.bevorzugt ?? null, 1, "Passung zur Team-Story; höher = besser", true);
+  zeile("Thema-Treffer mit Gern-Treffer, Anteil Spieler (Ø, nur Teams mit Themen-Ziel)", kA?.primaer ?? null, kB?.primaer ?? null, 1, "Passung zur Team-Fit-Matrix, nur mit mindestens einem Gern-Treffer (ehrlich, 20.12.); höher = besser", true);
+  zeile("Thema-Tag ohne Gern-Treffer („nur neutral“), Anteil Spieler (Ø)", kA?.neutral ?? null, kB?.neutral ?? null, 1, "Lücken der Tabelle: Spieler, die nur über die Matrix durchrutschen; niedriger = besser", true);
+  zeile("Thema-Treffer alt (jedes Primär-Tag), Anteil Spieler (Ø)", kA?.primaerRoh ?? null, kB?.primaerRoh ?? null, 1, "alte, zu großzügige Zählung, nur zum Vergleich mit älteren Läufen", true);
+  zeile("Mindestens ein Gern-Treffer, Anteil Spieler (Ø)", kA?.bevorzugt ?? null, kB?.bevorzugt ?? null, 1, "Passung zur Team-Story; höher = besser", true);
   zeile("Verstöße gegen „Nicht gepickt“ / No-Gos je Team (Ø)", kA?.verstoesse ?? null, kB?.verstoesse ?? null, 2, "Niedriger = besser");
   if (a && b) sz.push(["Gleiche Spieler in A und B (alle Teams)", "", gemeinsamSumme, "", `von ${picksA.length} Picks in A: ${pr(gemeinsamSumme / Math.max(1, picksA.length))} Übereinstimmung`]);
   sz.push([]);
@@ -987,7 +1008,7 @@ function phaseBericht(): void {
 
   // --- Teams ---
   const teamsBlatt: XlsxZelle[][] = [[
-    "Team", "Kader A", "Kader B", "Stärke A", "Stärke B", "Δ Stärke", "Thema-Treffer A %", "Thema-Treffer B %", "Gern gepickt A %", "Gern gepickt B %", "Verstöße A", "Verstöße B", "Gleiche Spieler", "Kasse A", "Kasse B", "Gehalt A", "Gehalt B",
+    "Team", "Kader A", "Kader B", "Stärke A", "Stärke B", "Δ Stärke", "Thema-Treffer (mit Gern) A %", "Thema-Treffer (mit Gern) B %", "Nur neutral A %", "Nur neutral B %", "Gern gepickt A %", "Gern gepickt B %", "Verstöße A", "Verstöße B", "Gleiche Spieler", "Kasse A", "Kasse B", "Gehalt A", "Gehalt B",
   ]];
   for (const id of teamIds) {
     const x = tA.get(id);
@@ -995,7 +1016,7 @@ function phaseBericht(): void {
     const pct = (v: number | null | undefined) => (v == null ? "" : r1(v * 100));
     teamsBlatt.push([
       x?.teamName ?? y?.teamName ?? id, x?.kader ?? "", y?.kader ?? "", x?.staerke ?? "", y?.staerke ?? "", x && y ? r2(y.staerke - x.staerke) : "",
-      pct(x?.storyPrimaerAnteil), pct(y?.storyPrimaerAnteil), pct(x?.storyBevorzugtAnteil), pct(y?.storyBevorzugtAnteil), x?.storyVerstoesse ?? "", y?.storyVerstoesse ?? "",
+      pct(x?.storyPrimaerAnteil), pct(y?.storyPrimaerAnteil), pct(x?.storyNeutralAnteil), pct(y?.storyNeutralAnteil), pct(x?.storyBevorzugtAnteil), pct(y?.storyBevorzugtAnteil), x?.storyVerstoesse ?? "", y?.storyVerstoesse ?? "",
       a && b ? (gemeinsam.get(id) ?? 0) : "", x?.kasse ?? "", y?.kasse ?? "", x?.gehaltssumme ?? "", y?.gehaltssumme ?? "",
     ]);
   }
