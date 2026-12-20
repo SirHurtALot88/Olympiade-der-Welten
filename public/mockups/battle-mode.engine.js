@@ -68147,6 +68147,8 @@
   // dasselbe wie vorher. Exponentiell statt linear, damit der groessere Schritt nicht ueberschiesst.
   // Reine Anzeige: cam/camR werden von keiner Wertung gelesen.
   function hyroxKamT(dt,k){ return 1-Math.exp(-k*dt*zeitFaktor()); }
+  // Schwebetexte, die einen Sturz oder Rempler im Spurt zeigen (Kamera nimmt ihren Laeufer mit ins Bild, s. kameraUpdate).
+  const SPURT_KAM_EREIGNIS=new Set(["stolpert","getackelt","gerammt"]);
   function kameraUpdate(dt){
     // OVAL: die ganze Bahn liegt immer im Bild (Abschnitt 2.4 des Recherche-
     // Dokuments — das Oval ist genau darauf ausgelegt), es gibt nichts zu
@@ -68466,9 +68468,22 @@
       cam.zoom+=(zielZoom-cam.zoom)*t; camR.x+=(cx-camR.x)*t; camR.y+=(cy-camR.y)*t;
       return;
     }
+    // SPURT-KAMERA BEI STURZ UND REMPLER (20.12., Sichtung: Akteur am Bildrand angeschnitten): im Spurt zaehlen die Laeufer frischer
+    // Sturz-/Rempler-Schwebetexte (auch wenn sie schon im Ziel oder raus sind, dann fielen sie aus `aktiv`) zur Kamera-Spanne,
+    // und das Polster waechst von 0,10 auf 0,16, damit der Fuehrende nicht am Rand klebt. Liest nur `floats` (reine Anzeige-Liste)
+    // und u.pos; schreibt nur cam. Alle anderen Bahnen und das Format HYROX (eigene Zweige oben) bleiben unberuehrt.
+    let polster=0.10;
+    if(disc==="spurt"){
+      polster=0.16;
+      for(const f of floats){
+        if(f._laeufer==null||!(f.life>0.25)||!SPURT_KAM_EREIGNIS.has(f.txt))continue;
+        const e=LAEUFER.find(x=>x.id===f._laeufer);
+        if(e){ if(e.pos<minP)minP=e.pos; if(e.pos>maxP)maxP=e.pos; }
+      }
+    }
     const zielCx=Math.max(0,Math.min(1,(minP+maxP)/2));
     // 0,10 Polster: das naechste Hindernis soll schon sichtbar sein, bevor es dran ist.
-    const spanne=Math.max(0.05,(maxP-minP)+0.10);
+    const spanne=Math.max(0.05,(maxP-minP)+polster);
     const zielZoom=Math.max(1,Math.min(3.4,1/spanne));
     const t=Math.min(1,dt*1.8);           // weich nachziehen, kein Ruckeln
     cam.zoom+=(zielZoom-cam.zoom)*t;
@@ -76514,9 +76529,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // SEITENRAND BAHN (06.12., docs/design/bahn-seitenrand-06-12.md): die Spielerkarten der App liegen links/rechts ueber der Leinwand (Host: __arena.seitenRand).
   // Die Bahnflaeche beginnt darum nicht bei H*0.14, sondern unter der Kartenunterkante plus 16 (Platz fuer die Stationsetiketten bei oben-13; hoechstens H*0.34, damit genug Bahnhoehe bleibt).
   // Ohne Karten (0/0, Pod, Motor, Tests) bleibt es H*0.14. Reine Anzeige: bahnY() und die Bodenzeichner lesen dieselbe Zahl, kein rr(), kein Laeufer-Feld.
+  // SPURT-KOPFLUFT (20.12., Sichtung: der Laeufer der obersten Bahn stand mit Kopf und Namen unter den Spielerkarten, Kamera/Sturz
+  // schnitt ihn ab): mit Karten (u>0) rutscht die Bahnflaeche im Spurt um 22 px nach unten, so dass Figur und Etiketten der obersten
+  // Bahn unter der Kartenunterkante stehen. Nur Spurt, nur mit Karten (Pod/Motor/Tests bleiben bit-gleich), reine Anzeige.
+  const SPURT_KOPFLUFT=22;
   function bahnOben(){
     const norm=H*0.14, ul=SEITEN_RAND_L>0?SEITEN_UNTEN_L:0, ur=SEITEN_RAND_R>0?SEITEN_UNTEN_R:0, u=Math.max(ul,ur);
-    return u>0?Math.max(norm,Math.min(H*0.34,u+16)):norm;
+    const luft=(u>0&&disc==="spurt")?SPURT_KOPFLUFT:0;
+    return u>0?Math.max(norm,Math.min(H*0.34+luft,u+16+luft)):norm;
   }
   const bahnY=(b)=>{const oben=bahnOben(),unten=H*0.94;return oben+(unten-oben)*((b+0.5)/BAHNEN_N());};
 
@@ -77598,6 +77618,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // gezeichnete Box der beiden breitesten Zeilen -- Name und die Platz-/Status-Zeile --
     // damit Schwebetexte weiter unten ihnen ausweichen, statt sie zu ueberdecken.
     const bahnLabelSchwebeBoxen=[];
+    // Klassenfarben der Rollen-Marke am Namen (Spurt): dieselben vier Gruppen wie KLASSENFARBE (20-03), Farben aus der Bahn-Palette.
+    const SPURT_KLASSENTON={rot:"#e0685f",gruen:"#6fe0a0",blau:"#78beff",gelb:"#e0c46a"};
     const zfSchnaufListe=[];     // Seitenansicht: Atemwolken werden nach ALLEN Figuren gezeichnet, damit keine Nachbarfigur sie ueberdeckt
     const zfZielListe=[];        // Seitenansicht: Etiketten der Eingelaufenen, nach allen Figuren mit Kollisionsvermeidung gezeichnet (zeichneZfZielEtiketten)
     zfEtik=[];
@@ -78009,6 +78031,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(!zfLabelAus&&!zfBlase&&!(u.fertig!=null&&BA().staffel&&hudErlebnisTraegtPod())&&!(zfSeiteAn&&u.fertig!=null)&&(!istHyroxHalle()||hyroxNamenIds.has(u.id))){
       ctx.strokeText(txt,x,nameY);ctx.fillStyle=bahnSeitenFarbe(u.seite);ctx.fillText(txt,x,nameY);
       bahnLabelSchwebeBoxen.push({x,y:nameY,halbBreite:ctx.measureText(txt).width/2+4});
+      // ROLLE IM FELD (20.12., Spurt): die Klasse des Spielers (Rogue, Tank, Sprinter ...) klein in Klassenfarbe rechts neben dem Namen,
+      // dieselbe Angabe wie in der Endtabelle. Nur Spurt, nur Laufende, reine Anzeige (liest nur den Kader-Eintrag zum Namen).
+      if(disc==="spurt"&&u.fertig==null&&!istHyroxHalle()){
+        const kl=(SPIELER_NACH_NAME[u.n]||{}).c;
+        if(kl){
+          const nb=ctx.measureText(txt).width;
+          setzeFont(ctx,"600 7.5px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.textAlign="left"; ctx.lineWidth=2.5;
+          const kt=kl.toUpperCase(), kx=x+nb/2+3;
+          ctx.strokeText(kt,kx,nameY); ctx.fillStyle=SPURT_KLASSENTON[KLASSENFARBE[kl]]||"#8795A9"; ctx.fillText(kt,kx,nameY);
+          bahnLabelSchwebeBoxen.push({x:kx+ctx.measureText(kt).width/2,y:nameY,halbBreite:ctx.measureText(kt).width/2+3});
+          ctx.textAlign="center"; ctx.lineWidth=3; setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
+        }
+      }
       }
       // Der Rennplan steht dabei, damit man die Aufstellung im Rennen wiedererkennt.
       //
@@ -78025,6 +78060,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ctx.strokeText(pl+zus,x,y-40-bahnLabelDy);
         ctx.fillStyle=frisch?ANSAGE_FARBE:(u.leer?"#c0504a":(u.imSchatten?"#78beff":"#8795A9"));
         ctx.fillText(pl+zus,x,y-40-bahnLabelDy);
+        if(disc==="spurt")bahnLabelSchwebeBoxen.push({x,y:y-40-bahnLabelDy,halbBreite:ctx.measureText(pl+zus).width/2+4});   // Schwebetexte weichen auch der Plan-Zeile aus
         setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
       }
       // BURGPUNKTE AM LAEUFER (Takeshi): takeshiBurgpunkteZeichnen() (61-04).
@@ -78280,21 +78316,31 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
                fy=p.y-22-((1-f.life)*14); }
       }
       const halbBreite=ctx.measureText(f.txt).width/2+BAHN_FLOAT_SICHERHEIT;
+      // MITTE DES TEXTES (20.12., Sichtung Spurt: "stolpert"/"getackelt" lagen ueber Namen und Plan): `fx` ist bei rechtsbuendigem Text
+      // der RECHTE Rand (bei der Ansage der linke), die Kollisionspruefung verglich ihn aber mit den Mitten der Etiketten. Im Spurt
+      // vergleicht sie jetzt die echte Mitte; ausserhalb des Spurts bleibt die alte Rechnung (Bild dort bit-gleich).
+      const spurtF=disc==="spurt";
+      const fm=spurtF?(f.ansage?fx+halbBreite-BAHN_FLOAT_SICHERHEIT:fx-halbBreite+BAHN_FLOAT_SICHERHEIT):fx;
       let versatz=0,frei=false;
       while(!frei){
         frei=true;
         for(const p of bahnFloatPositionen){
           if(Math.abs(fy-versatz*BAHN_FLOAT_ZEILENHOEHE-p.fy)<BAHN_FLOAT_DY_TOL
-            &&Math.abs(fx-p.x)<halbBreite+p.halbBreite){frei=false;break;}
+            &&Math.abs(fm-p.x)<halbBreite+p.halbBreite){frei=false;break;}
         }
         if(frei)for(const p of bahnLabelSchwebeBoxen){
           if(Math.abs(fy-versatz*BAHN_FLOAT_ZEILENHOEHE-p.y)<BAHN_FLOAT_DY_TOL
-            &&Math.abs(fx-p.x)<halbBreite+p.halbBreite){frei=false;break;}
+            &&Math.abs(fm-p.x)<halbBreite+p.halbBreite){frei=false;break;}
         }
         if(!frei)versatz++;
+        if(spurtF&&versatz>6)break;
       }
       fy-=versatz*BAHN_FLOAT_ZEILENHOEHE;
-      bahnFloatPositionen.push({x:fx,fy,halbBreite});
+      if(spurtF)fy=Math.max(fy,bahnOben()+6);   // nie in die Stationsetiketten ueber der obersten Bahn
+      bahnFloatPositionen.push({x:fm,fy,halbBreite});
+      if(spurtF&&(f.crit||SPURT_KAM_EREIGNIS.has(f.txt))){
+        ctx.lineWidth=2.5; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.8)"; ctx.strokeText(f.txt,fx,fy);   // Kontur wie die Namen: lesbar auf Bahn und Wasser
+      }
       ctx.fillText(f.txt,fx,fy);
       ctx.globalAlpha=1;
     }
