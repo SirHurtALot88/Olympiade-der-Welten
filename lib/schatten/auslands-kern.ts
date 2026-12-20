@@ -32,6 +32,7 @@ import {
   zufall,
   type TeamStammKurz,
 } from "./schatten-kern";
+import { bucheKonto, kontoSaison } from "./kontobuch";
 import type { SchattenHandelJahr, SchattenTeam, SchattenWeltDaten } from "./schatten-typen";
 
 export type KaufPruefung =
@@ -148,11 +149,15 @@ export function bucheKauf(input: {
   /** Letzte Saison des neuen Vertrags (Saisonnummer, einschliesslich). */
   vertragsEnde: number;
   mwVon: (id: string) => number | undefined;
+  /** Nur fuer das Kontobuch (`kontobuch.ts`): Gegenseite der Ablöse und Gruppe des Umlaufs. Ohne eingeschaltetes Kontobuch ohne Wirkung. */
+  konto?: { gegenpartei: string; gruppe: string };
 }): { team: SchattenTeam; freigesetzt: string | null } {
   const { team } = input;
   let kasse = team.kasse - input.preis;
+  bucheKonto(team.id, "abloese_gezahlt", -input.preis, input.konto);
   let spieler = team.spieler;
   if (input.ersetzt) {
+    bucheKonto(team.id, "pool_erloes_ersetzt", VERKAUF_ANTEIL * (input.mwVon(input.ersetzt) ?? 0));
     kasse += VERKAUF_ANTEIL * (input.mwVon(input.ersetzt) ?? 0);
     spieler = spieler.filter((v) => v.p !== input.ersetzt);
   }
@@ -200,6 +205,7 @@ export function schattenHandelsrunde(input: {
   seed: string;
 }): HandelErgebnis {
   if (input.welt.letzteHandelsrunde === input.kennung) return { welt: input.welt, kaeufe: 0, volumen: 0, freigesetzt: [] };
+  kontoSaison(input.saison);
   const rng = zufall(saatAus(`${input.seed}:handel:${input.kennung}`));
   const stammVon = new Map(input.stamm.map((s) => [s.id, s] as const));
   const mw = (id: string) => input.mwVon(id) ?? 0;
@@ -249,8 +255,10 @@ export function schattenHandelsrunde(input: {
       ersetzt: b.ersetzt,
       vertragsEnde: input.saison + laufzeitZiehen(rng),
       mwVon: input.mwVon,
+      konto: { gegenpartei: b.verkaeufer.id, gruppe: `${input.kennung}:${spielerId}` },
     });
     teams[nachId.get(kaeufer.id)!] = gebucht.team;
+    bucheKonto(b.verkaeufer.id, "abloese_erhalten", b.preis, { gegenpartei: kaeufer.id, gruppe: `${input.kennung}:${spielerId}` });
     const vi = nachId.get(b.verkaeufer.id)!;
     teams[vi] = { ...teams[vi]!, kasse: runde(teams[vi]!.kasse + b.preis), spieler: teams[vi]!.spieler.filter((v) => v.p !== spielerId) };
     if (gebucht.freigesetzt) freigesetzt.push(gebucht.freigesetzt);

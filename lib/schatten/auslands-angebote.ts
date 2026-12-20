@@ -35,6 +35,7 @@ import type { PersistenceService } from "@/lib/persistence/types";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
 import { auslandsPreisFuer } from "@/lib/resolve/auslands-preis";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
+import { kontoSaison } from "@/lib/schatten/kontobuch";
 import { bereiteKaeufer, bucheKauf, handelAddieren, pruefeKauf, pruefeKaufMitSicht, schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { auslandsKiAnnahmeSchwelle, auslandsPreisFuerSpieler, lueckenNutzen } from "@/lib/schatten/auslands-preis";
@@ -360,7 +361,17 @@ function vollziehe(ctx: LocalTransfermarktRunContext, angebotId: string): Auslan
     const stamm = SCHATTEN_STAMM.find((s) => s.id === angebot.kaeuferId);
     const probe = stamm ? pruefeKauf({ team: weltTeam, stamm, mw: angebot.mw, preis: angebot.betrag, mwVon, unserBestes6: unserBestes6Von(g) }) : null;
     const ersetzt = probe && probe.ok ? probe.ersetzt : null;
-    const gebucht = bucheKauf({ team: weltTeam, spielerId: angebot.playerId, mw: angebot.mw, preis: angebot.betrag, ersetzt, vertragsEnde: angebot.vertragsEnde, mwVon });
+    kontoSaison(parseSeasonNumber(g.season.id));
+    const gebucht = bucheKauf({
+      team: weltTeam,
+      spielerId: angebot.playerId,
+      mw: angebot.mw,
+      preis: angebot.betrag,
+      ersetzt,
+      vertragsEnde: angebot.vertragsEnde,
+      mwVon,
+      konto: { gegenpartei: `uns:${angebot.teamId}`, gruppe: `angebot:${angebot.id}` },
+    });
     welt = { ...welt, teams: welt.teams.map((t) => (t.id === weltTeam.id ? gebucht.team : t)) };
     welt = handelAddieren(welt, parseSeasonNumber(g.season.id), { vonUns: 1, vonUnsVolumen: angebot.betrag });
   }
