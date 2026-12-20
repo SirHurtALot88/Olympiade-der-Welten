@@ -26,6 +26,8 @@ import { forderungAufschlagAktivFuer } from "@/lib/resolve/forderung-aufschlag";
 import { verlaengerungLeistungAktivFuer } from "@/lib/resolve/verlaengerung-leistung";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
+import { notReserveAktivFuer } from "@/lib/resolve/not-reserve";
+import { getSeasonEconomyFactorWindow } from "@/lib/season/season-economy-factors";
 
 export const FORDERUNG_AUFSCHLAG = {
   /** Einzelgrenze je Aufschlag (Ego, Potenzial, Interessenten). */
@@ -290,6 +292,19 @@ export function forderungAufschlagAnzeige(erg: ForderungAufschlagErgebnis): Ford
 }
 
 /**
+ * KONJUNKTUR-FORDERUNG (Stempel `notReserve`, Chris 20.12.): im Boom fordern Spieler mehr, in der Krise weniger. Faktor = Mittel des Weltfaktors dieser und der
+ * kommenden Saison (beide stehen fest, `getSeasonEconomyFactorWindow`), Elastizität 1. Ohne den Stempel 1. Modell: Gehalt je Spieler im Boom +5 % statt −12 %.
+ */
+export function konjunkturForderungFuer(gameState: (Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }) | null | undefined): number {
+  if (!gameState?.season || !notReserveAktivFuer(gameState)) return 1;
+  const fenster = getSeasonEconomyFactorWindow({ saveId: gameState.season.id, seasonId: gameState.season.id, seasonState: gameState.seasonState });
+  const a = fenster[0]?.factor;
+  const b = fenster[1]?.factor ?? a;
+  if (typeof a !== "number" || typeof b !== "number" || !Number.isFinite(a) || !Number.isFinite(b)) return 1;
+  return (a + b) / 2;
+}
+
+/**
  * KI-KAEUFE: der Faktor, den die KI-Planer in `recommendContractOfferForPlayer` (Eingabe `gehaltskurveFaktor`) tragen: Gehaltskurve (L1)
  * mal V4-Aufschlaege (ohne Gegenangebot und ohne Leistung; beides gibt es beim Kauf nicht). Die Aufschlaege sind multiplikativ ausserhalb
  * der Klammer, also rechnet die Vorschau mit dem Faktor dasselbe wie mit der `forderungAufschlag`-Eingabe. 1, solange beide Stempel alt sind.
@@ -299,7 +314,7 @@ export function kaufForderungsFaktorFuer(
   player: Player | null | undefined,
   teamId: string | null | undefined,
 ): number {
-  const kurve = gehaltskurveFaktorFuer(gameState, player);
+  const kurve = gehaltskurveFaktorFuer(gameState, player) * konjunkturForderungFuer(gameState);
   // GEHALTSMARKT (20.12.): mit aktivem Stempel ersetzt der Markt-Faktor (Wesen, Reiz des Klubs, Standzeit) die V4-Aufschlaege; sonst 1 und alles wie bisher.
   const markt = gameState ? marktForderungsFaktorFuer(gameState as never, player, teamId) : 1;
   if (markt !== 1) return kurve * markt;

@@ -32,8 +32,8 @@ export const FINANCE_SPONSOR_INCOME_COMPONENT_KINDS: SponsorOfferComponentKind[]
 
 /** One sponsor-contract component contributing to the "Sponsor"-Einnahme, for the hover breakdown. */
 export type FinanceSponsorComponentRow = {
-  /** `farbe` = Farb-Partner des Sponsor-Topfs (24.11.), sonst die Komponentenart des Vertrags. */
-  kind: SponsorOfferComponentKind | "farbe";
+  /** `farbe` = Farb-Partner des Sponsor-Topfs (24.11.), `ligageld` = Preisgeld des Ligageldes (20.12.), sonst die Komponentenart des Vertrags. */
+  kind: SponsorOfferComponentKind | "farbe" | "ligageld";
   label: string;
   rewardCash: number;
 };

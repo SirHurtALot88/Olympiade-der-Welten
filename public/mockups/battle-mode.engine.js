@@ -10877,224 +10877,224 @@
   }
   const SLOTS_JE_DISC={
     "tdm":[
-      {id:"vanguard",label:"Vanguard",text:"Oeffnet Teamfights mit Power und Health.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{power:33.4,health:23.4,stamina:11.5,spirit:9.9,charisma:8.3,determination:5,intelligence:5,awareness:1.8,torment:1.8}},
-      {id:"skirmisher",label:"Skirmisher",text:"Sucht schnelle Picks und haelt Tempo im Fight.",gross:"stamina",klein:"spirit",last:"health",mueh:"medium",profil:{power:24.5,stamina:19.4,health:17.5,spirit:15.4,charisma:8.8,determination:5.3,intelligence:5.3,awareness:1.8,torment:1.8}},
-      {id:"shotcaller",label:"Shotcaller",text:"Ordnet den Fight über Intelligence und Charisma.",gross:"charisma",klein:"intelligence",last:"power",mueh:"low",profil:{power:25.6,health:18.3,charisma:14.4,stamina:12.8,spirit:11,intelligence:8.7,determination:5.5,awareness:1.9,torment:1.9}},
-      {id:"holdline",label:"Hold Line",text:"Stabilisiert knappe Phasen mit Health und Determination.",gross:"health",klein:"determination",last:"stamina",mueh:"medium",profil:{health:25.4,power:24.8,stamina:12.5,spirit:10.7,charisma:8.9,determination:8.7,intelligence:5.4,awareness:1.9,torment:1.9}},
-      {id:"rallypoint",label:"Rally Point",text:"Hebt Team-Momentum über Spirit und Charisma.",gross:"spirit",klein:"charisma",last:"power",mueh:"low",profil:{power:24.7,health:17.7,spirit:17.3,charisma:13.4,stamina:12.4,determination:5.4,intelligence:5.4,awareness:1.9,torment:1.9}},
-      {id:"breaker",label:"Breaker",text:"Bricht Widerstand mit Power und Torment.",gross:"power",klein:"stamina",last:"awareness",mueh:"high",profil:{power:35,health:17.7,stamina:15.4,spirit:7.7,intelligence:6.3,charisma:6.2,determination:6.1,awareness:2.8,torment:2.8}}
+      {id:"vanguard",label:"Vorhut",text:"Oeffnet Teamfights mit POW und HEA.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{power:33.4,health:23.4,stamina:11.5,spirit:9.9,charisma:8.3,determination:5,intelligence:5,awareness:1.8,torment:1.8}},
+      {id:"skirmisher",label:"Plänkler",text:"Sucht schnelle Picks und haelt Tempo im Fight.",gross:"stamina",klein:"spirit",last:"health",mueh:"medium",profil:{power:24.5,stamina:19.4,health:17.5,spirit:15.4,charisma:8.8,determination:5.3,intelligence:5.3,awareness:1.8,torment:1.8}},
+      {id:"shotcaller",label:"Befehlsgeber",text:"Ordnet den Fight über INT und CHA.",gross:"charisma",klein:"intelligence",last:"power",mueh:"low",profil:{power:25.6,health:18.3,charisma:14.4,stamina:12.8,spirit:11,intelligence:8.7,determination:5.5,awareness:1.9,torment:1.9}},
+      {id:"holdline",label:"Haltelinie",text:"Stabilisiert knappe Phasen mit HEA und DET.",gross:"health",klein:"determination",last:"stamina",mueh:"medium",profil:{health:25.4,power:24.8,stamina:12.5,spirit:10.7,charisma:8.9,determination:8.7,intelligence:5.4,awareness:1.9,torment:1.9}},
+      {id:"rallypoint",label:"Sammelpunkt",text:"Hebt Team-Momentum über SPI und CHA.",gross:"spirit",klein:"charisma",last:"power",mueh:"low",profil:{power:24.7,health:17.7,spirit:17.3,charisma:13.4,stamina:12.4,determination:5.4,intelligence:5.4,awareness:1.9,torment:1.9}},
+      {id:"breaker",label:"Brecher",text:"Bricht Widerstand mit POW und TRM.",gross:"power",klein:"stamina",last:"awareness",mueh:"high",profil:{power:35,health:17.7,stamina:15.4,spirit:7.7,intelligence:6.3,charisma:6.2,determination:6.1,awareness:2.8,torment:2.8}}
     ],
     "mini-dm":[
-      {id:"frontliner",label:"Frontliner",text:"Nimmt Druck auf und stabilisiert den Einstieg.",gross:"health",klein:"power",last:"stamina",mueh:"high",profil:{health:23.4,torment:18.2,power:17.4,stamina:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
-      {id:"finisher",label:"Finisher",text:"Schliesst Fights über Torment-Spitzen ab.",gross:"torment",klein:"dexterity",last:"will",mueh:"medium",profil:{torment:26.4,health:15.7,dexterity:12.4,power:12.2,stamina:12.2,will:10.5,intelligence:5.3,spirit:5.3}},
-      {id:"trickfighter",label:"Trick Fighter",text:"Findet Winkel über Dexterity und Will.",gross:"dexterity",klein:"will",last:"health",mueh:"medium",profil:{torment:19,health:16.3,will:15.4,dexterity:13,power:12.7,stamina:12.7,intelligence:5.5,spirit:5.5}},
-      {id:"ironguard",label:"Iron Guard",text:"Bleibt im Chaos stehen und frisst Druck.",gross:"stamina",klein:"health",last:"torment",mueh:"high",profil:{torment:20.4,stamina:18.9,health:16.7,power:13.7,will:11.7,intelligence:8,spirit:8,dexterity:2.8}}
+      {id:"frontliner",label:"Frontkämpfer",text:"Nimmt Druck auf und stabilisiert den Einstieg.",gross:"health",klein:"power",last:"stamina",mueh:"high",profil:{health:23.4,torment:18.2,power:17.4,stamina:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
+      {id:"finisher",label:"Vollstrecker",text:"Schliesst Fights über TRM-Spitzen ab.",gross:"torment",klein:"dexterity",last:"will",mueh:"medium",profil:{torment:26.4,health:15.7,dexterity:12.4,power:12.2,stamina:12.2,will:10.5,intelligence:5.3,spirit:5.3}},
+      {id:"trickfighter",label:"Trickkämpfer",text:"Findet Winkel über DEX und WIL.",gross:"dexterity",klein:"will",last:"health",mueh:"medium",profil:{torment:19,health:16.3,will:15.4,dexterity:13,power:12.7,stamina:12.7,intelligence:5.5,spirit:5.5}},
+      {id:"ironguard",label:"Eisenwache",text:"Bleibt im Chaos stehen und frisst Druck.",gross:"stamina",klein:"health",last:"torment",mueh:"high",profil:{torment:20.4,stamina:18.9,health:16.7,power:13.7,will:11.7,intelligence:8,spirit:8,dexterity:2.8}}
     ],
     "battlefield":[
-      {id:"siegecore",label:"Siege Core",text:"Drueckt Fronten mit Power und Torment — erobert gegnerische und neutrale Punkte am schnellsten.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{charisma:17.9,torment:15.4,power:14.4,intelligence:14.4,spirit:14.4,awareness:9,health:7.2,determination:3.7,stamina:3.7}},
-      {id:"fieldcontrol",label:"Field Control",text:"Kontrolliert Raum über Intelligence und Spirit — erobert schneller als der Durchschnitt und drängt Fortschritt an eigenen Punkten zurück.",gross:"intelligence",klein:"spirit",last:"power",mueh:"low",profil:{intelligence:21.4,spirit:19.4,charisma:17.3,torment:10.4,power:8.7,awareness:8.7,health:7,determination:3.5,stamina:3.5}},
-      {id:"commander",label:"Commander",text:"Fuehrt grosse Situationen über Charisma und Intelligence — geht selbst auf die Punkte und erobert schneller als der Durchschnitt.",gross:"charisma",klein:"intelligence",last:"health",mueh:"low",profil:{charisma:25.4,intelligence:19.4,spirit:13.7,torment:10.3,power:8.6,awareness:8.6,health:6.9,determination:3.5,stamina:3.5}},
-      {id:"spotter",label:"Spotter",text:"Liest Lücken über Awareness und Intelligence — rotiert zu unbewachten Punkten und nimmt neutrale Punkte besonders schnell.",gross:"awareness",klein:"intelligence",last:"power",mueh:"low",profil:{intelligence:19.4,charisma:17.8,awareness:14.4,spirit:14.3,torment:10.7,power:9,health:7.2,determination:3.6,stamina:3.6}},
-      {id:"disruptor",label:"Disruptor",text:"Stoert gegnerische Plaene mit Torment und Awareness — baut gegnerischen Eroberungsfortschritt auch an umkämpften Punkten ab.",gross:"torment",klein:"awareness",last:"health",mueh:"medium",profil:{charisma:17.7,torment:17.3,intelligence:14.2,spirit:14.2,awareness:13.4,power:8.9,health:7.1,determination:3.6,stamina:3.6}},
-      {id:"moraleanchor",label:"Morale Anchor",text:"Haelt Linien über Spirit und Charisma zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.",gross:"health",klein:"spirit",last:"torment",mueh:"medium",profil:{charisma:23.9,spirit:20.1,health:12.6,power:10.4,torment:7.8,intelligence:7.2,determination:6.1,stamina:6.1,awareness:5.9}}
+      {id:"siegecore",label:"Belagerungskern",text:"Drueckt Fronten mit POW und TRM — erobert gegnerische und neutrale Punkte am schnellsten.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{charisma:17.9,torment:15.4,power:14.4,intelligence:14.4,spirit:14.4,awareness:9,health:7.2,determination:3.7,stamina:3.7}},
+      {id:"fieldcontrol",label:"Feldkontrolle",text:"Kontrolliert Raum über INT und SPI — erobert schneller als der Durchschnitt und drängt Fortschritt an eigenen Punkten zurück.",gross:"intelligence",klein:"spirit",last:"power",mueh:"low",profil:{intelligence:21.4,spirit:19.4,charisma:17.3,torment:10.4,power:8.7,awareness:8.7,health:7,determination:3.5,stamina:3.5}},
+      {id:"commander",label:"Kommandant",text:"Fuehrt grosse Situationen über CHA und INT — geht selbst auf die Punkte und erobert schneller als der Durchschnitt.",gross:"charisma",klein:"intelligence",last:"health",mueh:"low",profil:{charisma:25.4,intelligence:19.4,spirit:13.7,torment:10.3,power:8.6,awareness:8.6,health:6.9,determination:3.5,stamina:3.5}},
+      {id:"spotter",label:"Späher",text:"Liest Lücken über AWA und INT — rotiert zu unbewachten Punkten und nimmt neutrale Punkte besonders schnell.",gross:"awareness",klein:"intelligence",last:"power",mueh:"low",profil:{intelligence:19.4,charisma:17.8,awareness:14.4,spirit:14.3,torment:10.7,power:9,health:7.2,determination:3.6,stamina:3.6}},
+      {id:"disruptor",label:"Störer",text:"Stoert gegnerische Plaene mit TRM und AWA — baut gegnerischen Eroberungsfortschritt auch an umkämpften Punkten ab.",gross:"torment",klein:"awareness",last:"health",mueh:"medium",profil:{charisma:17.7,torment:17.3,intelligence:14.2,spirit:14.2,awareness:13.4,power:8.9,health:7.1,determination:3.6,stamina:3.6}},
+      {id:"moraleanchor",label:"Moral-Anker",text:"Haelt Linien über SPI und CHA zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.",gross:"health",klein:"spirit",last:"torment",mueh:"medium",profil:{charisma:23.9,spirit:20.1,health:12.6,power:10.4,torment:7.8,intelligence:7.2,determination:6.1,stamina:6.1,awareness:5.9}}
     ],
     "gewichtheben":[
-      {id:"poweropener",label:"Power Opener",text:"Setzt die Basis über maximale Power.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{power:33.4,health:19.4,charisma:19.2,determination:10.1,will:5.9,speed:5.1,dexterity:5.1,stamina:1.8}},
-      {id:"safelift",label:"Safe Lift",text:"Sichert Punkte über Health und Determination.",gross:"health",klein:"determination",last:"power",mueh:"low",profil:{power:24.4,health:21.4,charisma:20.1,determination:15.4,will:6.2,speed:5.3,dexterity:5.3,stamina:1.8}},
-      {id:"pressurelift",label:"Pressure Lift",text:"Geht aggressiv in schwere Versuche.",gross:"charisma",klein:"power",last:"health",mueh:"high",profil:{power:31.4,charisma:28.4,health:13,determination:9.8,will:5.8,speed:5,dexterity:5,stamina:1.8}},
-      {id:"technicallift",label:"Technical Lift",text:"Belohnt saubere Ausfuehrung über Dexterity und Speed.",gross:"dexterity",klein:"speed",last:"power",mueh:"medium",profil:{power:26.3,charisma:21.6,health:15,determination:11.3,speed:8.7,dexterity:8.7,will:6.6,stamina:1.9}},
-      {id:"gripanchor",label:"Grip Anchor",text:"Haelt über Will und Determination, wenn es eng wird.",gross:"determination",klein:"will",last:"health",mueh:"medium",profil:{power:25.7,charisma:21.1,determination:15.4,health:14.7,will:10.1,speed:5.6,dexterity:5.6,stamina:1.9}},
-      {id:"finalattempt",label:"Final Attempt",text:"Lebt vom grossen Moment und Charisma.",gross:"charisma",klein:"will",last:"stamina",mueh:"medium",profil:{charisma:27.6,power:26.8,health:12.5,determination:10,will:7.4,speed:6.4,dexterity:6.4,stamina:2.8}}
+      {id:"poweropener",label:"Kraftöffner",text:"Setzt die Basis über maximale POW.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{power:33.4,health:19.4,charisma:19.2,determination:10.1,will:5.9,speed:5.1,dexterity:5.1,stamina:1.8}},
+      {id:"safelift",label:"Sicherer Stemm",text:"Sichert Punkte über HEA und DET.",gross:"health",klein:"determination",last:"power",mueh:"low",profil:{power:24.4,health:21.4,charisma:20.1,determination:15.4,will:6.2,speed:5.3,dexterity:5.3,stamina:1.8}},
+      {id:"pressurelift",label:"Druckstemm",text:"Geht aggressiv in schwere Versuche.",gross:"charisma",klein:"power",last:"health",mueh:"high",profil:{power:31.4,charisma:28.4,health:13,determination:9.8,will:5.8,speed:5,dexterity:5,stamina:1.8}},
+      {id:"technicallift",label:"Technisches Stemmen",text:"Belohnt saubere Ausfuehrung über DEX und SPE.",gross:"dexterity",klein:"speed",last:"power",mueh:"medium",profil:{power:26.3,charisma:21.6,health:15,determination:11.3,speed:8.7,dexterity:8.7,will:6.6,stamina:1.9}},
+      {id:"gripanchor",label:"Griff-Anker",text:"Haelt über WIL und DET, wenn es eng wird.",gross:"determination",klein:"will",last:"health",mueh:"medium",profil:{power:25.7,charisma:21.1,determination:15.4,health:14.7,will:10.1,speed:5.6,dexterity:5.6,stamina:1.9}},
+      {id:"finalattempt",label:"Letzter Versuch",text:"Lebt vom grossen Moment und CHA.",gross:"charisma",klein:"will",last:"stamina",mueh:"medium",profil:{charisma:27.6,power:26.8,health:12.5,determination:10,will:7.4,speed:6.4,dexterity:6.4,stamina:2.8}}
     ],
     "climbing":[
-      {id:"routereader",label:"Route Reader",text:"Findet die Linie über Determination und Awareness.",gross:"determination",klein:"awareness",last:"stamina",mueh:"low",profil:{stamina:22.9,determination:21.4,awareness:11.4,speed:10.6,dexterity:10.6,health:8.9,power:7.1,will:7.1}},
-      {id:"gripspecialist",label:"Grip Specialist",text:"Braucht Dexterity und Power für harte Zuege.",gross:"dexterity",klein:"power",last:"health",mueh:"medium",profil:{stamina:23.1,dexterity:17.3,determination:14.2,power:11.4,speed:10.7,health:8.9,awareness:7.2,will:7.2}},
-      {id:"paceclimber",label:"Pace Climber",text:"Haelt Tempo über Stamina und Speed.",gross:"stamina",klein:"speed",last:"will",mueh:"medium",profil:{stamina:31.4,speed:15.4,determination:13.7,dexterity:10.3,health:8.6,power:6.9,awareness:6.9,will:6.9}},
-      {id:"endurancewall",label:"Endurance Wall",text:"Klettert stabil über Stamina und Health.",gross:"stamina",klein:"health",last:"dexterity",mueh:"high",profil:{stamina:31.4,determination:13.7,health:13.4,speed:10.3,dexterity:10.3,power:6.9,awareness:6.9,will:6.9}},
-      {id:"dynamicmove",label:"Dynamic Move",text:"Sucht explosive Zuege über Speed und Dexterity.",gross:"speed",klein:"dexterity",last:"determination",mueh:"medium",profil:{stamina:22.9,speed:17.3,dexterity:15.4,determination:14.1,health:8.9,power:7.1,awareness:7.1,will:7.1}},
-      {id:"summitpush",label:"Summit Push",text:"Zieht den Schluss über Determination und Will.",gross:"will",klein:"determination",last:"stamina",mueh:"high",profil:{stamina:24.3,determination:18.8,will:12.8,health:11.3,power:8.5,awareness:8.5,dexterity:8.1,speed:7.6}}
+      {id:"routereader",label:"Streckenleser",text:"Findet die Linie über DET und AWA.",gross:"determination",klein:"awareness",last:"stamina",mueh:"low",profil:{stamina:22.9,determination:21.4,awareness:11.4,speed:10.6,dexterity:10.6,health:8.9,power:7.1,will:7.1}},
+      {id:"gripspecialist",label:"Griff-Spezialist",text:"Braucht DEX und POW für harte Zuege.",gross:"dexterity",klein:"power",last:"health",mueh:"medium",profil:{stamina:23.1,dexterity:17.3,determination:14.2,power:11.4,speed:10.7,health:8.9,awareness:7.2,will:7.2}},
+      {id:"paceclimber",label:"Tempo-Kletterer",text:"Haelt Tempo über STA und SPE.",gross:"stamina",klein:"speed",last:"will",mueh:"medium",profil:{stamina:31.4,speed:15.4,determination:13.7,dexterity:10.3,health:8.6,power:6.9,awareness:6.9,will:6.9}},
+      {id:"endurancewall",label:"Ausdauerwand",text:"Klettert stabil über STA und HEA.",gross:"stamina",klein:"health",last:"dexterity",mueh:"high",profil:{stamina:31.4,determination:13.7,health:13.4,speed:10.3,dexterity:10.3,power:6.9,awareness:6.9,will:6.9}},
+      {id:"dynamicmove",label:"Dynamische Bewegung",text:"Sucht explosive Zuege über SPE und DEX.",gross:"speed",klein:"dexterity",last:"determination",mueh:"medium",profil:{stamina:22.9,speed:17.3,dexterity:15.4,determination:14.1,health:8.9,power:7.1,awareness:7.1,will:7.1}},
+      {id:"summitpush",label:"Gipfelstoß",text:"Zieht den Schluss über DET und WIL.",gross:"will",klein:"determination",last:"stamina",mueh:"high",profil:{stamina:24.3,determination:18.8,will:12.8,health:11.3,power:8.5,awareness:8.5,dexterity:8.1,speed:7.6}}
     ],
     "staffel":[
-      {id:"startrunner",label:"Start Runner",text:"Bringt die Staffel mit Speed in Position.",gross:"speed",klein:"stamina",last:"awareness",mueh:"medium",profil:{speed:29.4,stamina:19.4,spirit:13.5,awareness:10.2,charisma:8.5,dexterity:6.8,will:6.8,determination:3.5,health:1.8}},
-      {id:"tempolink",label:"Tempo Link",text:"Haelt Zwischenzeiten über Stamina und Spirit.",gross:"stamina",klein:"spirit",last:"speed",mueh:"medium",profil:{stamina:21.4,speed:20.7,spirit:19.4,awareness:10.4,charisma:8.7,dexterity:7,will:7,determination:3.5,health:1.8}},
-      {id:"batontech",label:"Baton Tech",text:"Sichert Wechsel über Awareness und Dexterity.",gross:"awareness",klein:"dexterity",last:"stamina",mueh:"low",profil:{speed:21.3,awareness:17.3,stamina:14.2,spirit:14.2,dexterity:11.4,charisma:8.9,will:7.2,determination:3.6,health:1.9}},
-      {id:"curverunner",label:"Curve Runner",text:"Braucht Speed und Will für schwierige Abschnitte.",gross:"speed",klein:"will",last:"dexterity",mueh:"medium",profil:{speed:29.4,stamina:13.9,spirit:13.9,will:11.4,awareness:10.4,charisma:8.7,dexterity:7,determination:3.5,health:1.8}},
-      {id:"chaserunner",label:"Chase Runner",text:"Jagt Rückstände mit Spirit und Speed.",gross:"spirit",klein:"speed",last:"stamina",mueh:"high",profil:{speed:27.4,spirit:21.4,stamina:13.5,awareness:10.2,charisma:8.5,dexterity:6.8,will:6.8,determination:3.5,health:1.8}},
-      {id:"anchor",label:"Anchor",text:"Schliesst die Staffel über Spirit und Charisma.",gross:"charisma",klein:"spirit",last:"stamina",mueh:"medium",profil:{charisma:16.7,speed:15.8,stamina:13.6,spirit:13.6,awareness:13.5,dexterity:8.9,will:8.8,determination:6.3,health:2.9}}
+      {id:"startrunner",label:"Startläufer",text:"Bringt die Staffel mit SPE in Position.",gross:"speed",klein:"stamina",last:"awareness",mueh:"medium",profil:{speed:29.4,stamina:19.4,spirit:13.5,awareness:10.2,charisma:8.5,dexterity:6.8,will:6.8,determination:3.5,health:1.8}},
+      {id:"tempolink",label:"Tempo-Verbindung",text:"Haelt Zwischenzeiten über STA und SPI.",gross:"stamina",klein:"spirit",last:"speed",mueh:"medium",profil:{stamina:21.4,speed:20.7,spirit:19.4,awareness:10.4,charisma:8.7,dexterity:7,will:7,determination:3.5,health:1.8}},
+      {id:"batontech",label:"Staffelstab-Technik",text:"Sichert Wechsel über AWA und DEX.",gross:"awareness",klein:"dexterity",last:"stamina",mueh:"low",profil:{speed:21.3,awareness:17.3,stamina:14.2,spirit:14.2,dexterity:11.4,charisma:8.9,will:7.2,determination:3.6,health:1.9}},
+      {id:"curverunner",label:"Kurvenläufer",text:"Braucht SPE und WIL für schwierige Abschnitte.",gross:"speed",klein:"will",last:"dexterity",mueh:"medium",profil:{speed:29.4,stamina:13.9,spirit:13.9,will:11.4,awareness:10.4,charisma:8.7,dexterity:7,determination:3.5,health:1.8}},
+      {id:"chaserunner",label:"Verfolger",text:"Jagt Rückstände mit SPI und SPE.",gross:"spirit",klein:"speed",last:"stamina",mueh:"high",profil:{speed:27.4,spirit:21.4,stamina:13.5,awareness:10.2,charisma:8.5,dexterity:6.8,will:6.8,determination:3.5,health:1.8}},
+      {id:"anchor",label:"Anker",text:"Schliesst die Staffel über SPI und CHA.",gross:"charisma",klein:"spirit",last:"stamina",mueh:"medium",profil:{charisma:16.7,speed:15.8,stamina:13.6,spirit:13.6,awareness:13.5,dexterity:8.9,will:8.8,determination:6.3,health:2.9}}
     ],
     "time-trial":[
-      {id:"pacer",label:"Pacer",text:"Haelt die Linie über Dexterity und Speed.",gross:"dexterity",klein:"speed",last:"stamina",mueh:"medium",profil:{dexterity:30.4,speed:25.4,intelligence:14.9,stamina:12.5,awareness:10,power:4.2,torment:2.6}},
-      {id:"linereader",label:"Line Reader",text:"Findet Sekunden über Intelligence und Awareness.",gross:"intelligence",klein:"awareness",last:"speed",mueh:"low",profil:{intelligence:23.4,dexterity:21.8,speed:19.2,awareness:15.4,stamina:13.1,power:4.4,torment:2.7}},
-      {id:"aerodrive",label:"Aero Drive",text:"Drueckt Geschwindigkeit über Speed.",gross:"speed",klein:"dexterity",last:"intelligence",mueh:"medium",profil:{dexterity:28.4,speed:27.4,intelligence:14.9,stamina:12.5,awareness:10,power:4.2,torment:2.6}},
-      {id:"splitcontrol",label:"Split Control",text:"Kontrolliert Zwischenzeiten über Intelligence.",gross:"intelligence",klein:"stamina",last:"dexterity",mueh:"low",profil:{intelligence:23.4,dexterity:21.6,speed:19,stamina:18.4,awareness:10.4,power:4.4,torment:2.7}},
-      {id:"risksegment",label:"Risk Segment",text:"Nimmt Risiko über Dexterity und Torment.",gross:"dexterity",klein:"torment",last:"awareness",mueh:"high",profil:{dexterity:30.4,speed:19.9,intelligence:16.3,stamina:13.6,awareness:10.9,power:4.6,torment:4.5}},
-      {id:"finishkick",label:"Finish Kick",text:"Holt den Schluss über Speed und Power.",gross:"stamina",klein:"awareness",last:"stamina",mueh:"high",profil:{speed:21.1,stamina:20,dexterity:17.4,awareness:15.3,intelligence:15.1,power:8.1,torment:3}}
+      {id:"pacer",label:"Tempomacher",text:"Haelt die Linie über DEX und SPE.",gross:"dexterity",klein:"speed",last:"stamina",mueh:"medium",profil:{dexterity:30.4,speed:25.4,intelligence:14.9,stamina:12.5,awareness:10,power:4.2,torment:2.6}},
+      {id:"linereader",label:"Linienleser",text:"Findet Sekunden über INT und AWA.",gross:"intelligence",klein:"awareness",last:"speed",mueh:"low",profil:{intelligence:23.4,dexterity:21.8,speed:19.2,awareness:15.4,stamina:13.1,power:4.4,torment:2.7}},
+      {id:"aerodrive",label:"Windschatten-Antrieb",text:"Drueckt Geschwindigkeit über SPE.",gross:"speed",klein:"dexterity",last:"intelligence",mueh:"medium",profil:{dexterity:28.4,speed:27.4,intelligence:14.9,stamina:12.5,awareness:10,power:4.2,torment:2.6}},
+      {id:"splitcontrol",label:"Splitkontrolle",text:"Kontrolliert Zwischenzeiten über INT.",gross:"intelligence",klein:"stamina",last:"dexterity",mueh:"low",profil:{intelligence:23.4,dexterity:21.6,speed:19,stamina:18.4,awareness:10.4,power:4.4,torment:2.7}},
+      {id:"risksegment",label:"Risikoabschnitt",text:"Nimmt Risiko über DEX und TRM.",gross:"dexterity",klein:"torment",last:"awareness",mueh:"high",profil:{dexterity:30.4,speed:19.9,intelligence:16.3,stamina:13.6,awareness:10.9,power:4.6,torment:4.5}},
+      {id:"finishkick",label:"Zielspurt",text:"Holt den Schluss über SPE und POW.",gross:"stamina",klein:"awareness",last:"stamina",mueh:"high",profil:{speed:21.1,stamina:20,dexterity:17.4,awareness:15.3,intelligence:15.1,power:8.1,torment:3}}
     ],
     "spurt":[
-      {id:"blockstart",label:"Block Start",text:"Explodiert aus dem Start über Speed und Determination.",gross:"speed",klein:"determination",last:"stamina",mueh:"high",profil:{speed:23.4,determination:18.4,will:12.1,torment:12.1,dexterity:10.4,power:8.7,awareness:6.1,health:5.3,stamina:3.5}},
-      {id:"acceleration",label:"Acceleration",text:"Baut Tempo über Speed und Torment auf.",gross:"speed",klein:"torment",last:"health",mueh:"medium",profil:{speed:23.4,torment:17.4,determination:13,will:12.1,dexterity:10.4,power:8.7,awareness:6.1,health:5.3,stamina:3.5}},
-      {id:"topspeed",label:"Top Speed",text:"Maximiert Endtempo über Speed und Will.",gross:"speed",klein:"will",last:"determination",mueh:"high",profil:{speed:23.4,will:17.4,determination:13,torment:12.1,dexterity:10.4,power:8.7,awareness:6.1,health:5.3,stamina:3.5}},
-      {id:"lanecontrol",label:"Lane Control",text:"Bleibt sauber über Dexterity und Awareness.",gross:"dexterity",klein:"awareness",last:"speed",mueh:"low",profil:{dexterity:17.3,speed:16.1,determination:13.4,will:12.5,torment:12.5,awareness:10.1,power:9,health:5.4,stamina:3.6}},
-      {id:"drivephase",label:"Drive Phase",text:"Drueckt die Mitte über Determination und Power.",gross:"determination",klein:"power",last:"stamina",mueh:"medium",profil:{determination:20.4,speed:15.8,power:13.4,will:12.3,torment:12.3,dexterity:10.6,awareness:6.2,health:5.3,stamina:3.6}},
-      {id:"photofinish",label:"Photo Finish",text:"Braucht Nerven und Torment für den letzten Meter.",gross:"will",klein:"torment",last:"speed",mueh:"medium",profil:{will:17.5,torment:17.5,dexterity:12.9,determination:11.8,power:11.5,health:9.5,awareness:7.4,stamina:6.2,speed:5.9}}
+      {id:"blockstart",label:"Blockstart",text:"Explodiert aus dem Start über SPE und DET.",gross:"speed",klein:"determination",last:"stamina",mueh:"high",profil:{speed:23.4,determination:18.4,will:12.1,torment:12.1,dexterity:10.4,power:8.7,awareness:6.1,health:5.3,stamina:3.5}},
+      {id:"acceleration",label:"Beschleunigung",text:"Baut Tempo über SPE und TRM auf.",gross:"speed",klein:"torment",last:"health",mueh:"medium",profil:{speed:23.4,torment:17.4,determination:13,will:12.1,dexterity:10.4,power:8.7,awareness:6.1,health:5.3,stamina:3.5}},
+      {id:"topspeed",label:"Höchsttempo",text:"Maximiert Endtempo über SPE und WIL.",gross:"speed",klein:"will",last:"determination",mueh:"high",profil:{speed:23.4,will:17.4,determination:13,torment:12.1,dexterity:10.4,power:8.7,awareness:6.1,health:5.3,stamina:3.5}},
+      {id:"lanecontrol",label:"Bahnkontrolle",text:"Bleibt sauber über DEX und AWA.",gross:"dexterity",klein:"awareness",last:"speed",mueh:"low",profil:{dexterity:17.3,speed:16.1,determination:13.4,will:12.5,torment:12.5,awareness:10.1,power:9,health:5.4,stamina:3.6}},
+      {id:"drivephase",label:"Antriebsphase",text:"Drueckt die Mitte über DET und POW.",gross:"determination",klein:"power",last:"stamina",mueh:"medium",profil:{determination:20.4,speed:15.8,power:13.4,will:12.3,torment:12.3,dexterity:10.6,awareness:6.2,health:5.3,stamina:3.6}},
+      {id:"photofinish",label:"Zielfoto",text:"Braucht Nerven und TRM für den letzten Meter.",gross:"will",klein:"torment",last:"speed",mueh:"medium",profil:{will:17.5,torment:17.5,dexterity:12.9,determination:11.8,power:11.5,health:9.5,awareness:7.4,stamina:6.2,speed:5.9}}
     ],
     "tennis":[
-      {id:"serve",label:"Serve",text:"Setzt Druck über Awareness und Spirit.",gross:"awareness",klein:"spirit",last:"stamina",mueh:"medium",profil:{awareness:25.4,spirit:21.4,intelligence:18.7,stamina:10.3,dexterity:10.3,determination:5.2,speed:5.2,charisma:3.5}},
-      {id:"return",label:"Return",text:"Liest Aufschlaege über Intelligence und Awareness.",gross:"intelligence",klein:"awareness",last:"dexterity",mueh:"low",profil:{intelligence:27.4,awareness:23.4,spirit:15.2,stamina:10.2,dexterity:10.2,determination:5.1,speed:5.1,charisma:3.5}},
-      {id:"rallycontrol",label:"Rally Control",text:"Haelt Ballwechsel über Intelligence und Stamina.",gross:"intelligence",klein:"stamina",last:"spirit",mueh:"medium",profil:{intelligence:27.4,awareness:17.2,spirit:15.5,stamina:15.4,dexterity:10.4,determination:5.3,speed:5.3,charisma:3.5}},
-      {id:"netpressure",label:"Net Pressure",text:"Greift über Dexterity und Speed an.",gross:"dexterity",klein:"speed",last:"awareness",mueh:"medium",profil:{intelligence:19.8,awareness:18,dexterity:17.3,spirit:16.2,stamina:10.9,speed:8.7,determination:5.5,charisma:3.7}},
-      {id:"matchiq",label:"Match IQ",text:"Gewinnt Muster über Intelligence und Determination.",gross:"intelligence",klein:"determination",last:"stamina",mueh:"low",profil:{intelligence:27.4,awareness:17.7,spirit:16,stamina:10.7,dexterity:10.7,determination:8.7,speed:5.4,charisma:3.6}},
-      {id:"tiebreak",label:"Tiebreak Clutch",text:"Braucht Spirit und Awareness im Druckmoment.",gross:"spirit",klein:"stamina",last:"determination",mueh:"high",profil:{spirit:23.7,awareness:18.2,stamina:14.6,dexterity:13.2,intelligence:11.3,speed:6.4,determination:6.3,charisma:6.2}}
+      {id:"serve",label:"Aufschlag",text:"Setzt Druck über AWA und SPI.",gross:"awareness",klein:"spirit",last:"stamina",mueh:"medium",profil:{awareness:25.4,spirit:21.4,intelligence:18.7,stamina:10.3,dexterity:10.3,determination:5.2,speed:5.2,charisma:3.5}},
+      {id:"return",label:"Rückschlag",text:"Liest Aufschlaege über INT und AWA.",gross:"intelligence",klein:"awareness",last:"dexterity",mueh:"low",profil:{intelligence:27.4,awareness:23.4,spirit:15.2,stamina:10.2,dexterity:10.2,determination:5.1,speed:5.1,charisma:3.5}},
+      {id:"rallycontrol",label:"Ballwechsel-Kontrolle",text:"Haelt Ballwechsel über INT und STA.",gross:"intelligence",klein:"stamina",last:"spirit",mueh:"medium",profil:{intelligence:27.4,awareness:17.2,spirit:15.5,stamina:15.4,dexterity:10.4,determination:5.3,speed:5.3,charisma:3.5}},
+      {id:"netpressure",label:"Netzdruck",text:"Greift über DEX und SPE an.",gross:"dexterity",klein:"speed",last:"awareness",mueh:"medium",profil:{intelligence:19.8,awareness:18,dexterity:17.3,spirit:16.2,stamina:10.9,speed:8.7,determination:5.5,charisma:3.7}},
+      {id:"matchiq",label:"Spielverstand",text:"Gewinnt Muster über INT und DET.",gross:"intelligence",klein:"determination",last:"stamina",mueh:"low",profil:{intelligence:27.4,awareness:17.7,spirit:16,stamina:10.7,dexterity:10.7,determination:8.7,speed:5.4,charisma:3.6}},
+      {id:"tiebreak",label:"Entscheidungsnerv",text:"Braucht SPI und AWA im Druckmoment.",gross:"spirit",klein:"stamina",last:"determination",mueh:"high",profil:{spirit:23.7,awareness:18.2,stamina:14.6,dexterity:13.2,intelligence:11.3,speed:6.4,determination:6.3,charisma:6.2}}
     ],
     "hockey":[
-      {id:"powerforward",label:"Power Forward",text:"Geht dahin, wo es weh tut.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{power:21.2,health:19,spirit:10.7,speed:10.4,stamina:8.9,torment:8.8,awareness:6.3,determination:3.9,dexterity:3.9,will:3.9}},
-      {id:"defensivewall",label:"Defensive Wall",text:"Schliesst Raeume über Health und Spirit.",gross:"spirit",klein:"health",last:"speed",mueh:"medium",profil:{health:20.8,spirit:16,power:14,speed:10.6,stamina:9,torment:9,awareness:6.4,determination:4,dexterity:4,will:4}},
-      {id:"goaltender",label:"Goaltender",text:"Steht im Tor und haelt den Kasten sauber über Health und Awareness.",gross:"health",klein:"awareness",last:"dexterity",mueh:"low",profil:{health:26,power:18,speed:12,awareness:12,spirit:12,stamina:10,torment:10,determination:4,dexterity:4,will:4}},
-      {id:"playmaker",label:"Playmaker",text:"Verbindet Linien über Power und Awareness.",gross:"awareness",klein:"power",last:"health",mueh:"medium",profil:{power:19.4,health:14.3,spirit:11.3,speed:11,awareness:10.5,stamina:9.3,torment:9.3,determination:4.1,dexterity:4.1,will:4.1}},
-      {id:"transition",label:"Transition Runner",text:"Dreht Tempo über Speed und Stamina.",gross:"speed",klein:"stamina",last:"power",mueh:"high",profil:{speed:17.5,power:14.3,health:14.1,stamina:13.8,spirit:11.1,torment:9.1,awareness:6.5,determination:4,dexterity:4,will:4}},
-      {id:"slotfinisher",label:"Slot Finisher",text:"Schliesst Chancen über Power und Torment.",gross:"torment",klein:"power",last:"health",mueh:"medium",profil:{power:21.2,health:13.9,torment:13.8,spirit:10.9,speed:10.6,stamina:9,awareness:6.4,determination:4,dexterity:4,will:4}}
+      {id:"powerforward",label:"Power-Flügel",text:"Geht dahin, wo es weh tut.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{power:21.2,health:19,spirit:10.7,speed:10.4,stamina:8.9,torment:8.8,awareness:6.3,determination:3.9,dexterity:3.9,will:3.9}},
+      {id:"defensivewall",label:"Abwehrwand",text:"Schliesst Raeume über HEA und SPI.",gross:"spirit",klein:"health",last:"speed",mueh:"medium",profil:{health:20.8,spirit:16,power:14,speed:10.6,stamina:9,torment:9,awareness:6.4,determination:4,dexterity:4,will:4}},
+      {id:"goaltender",label:"Torwart",text:"Steht im Tor und haelt den Kasten sauber über HEA und AWA.",gross:"health",klein:"awareness",last:"dexterity",mueh:"low",profil:{health:26,power:18,speed:12,awareness:12,spirit:12,stamina:10,torment:10,determination:4,dexterity:4,will:4}},
+      {id:"playmaker",label:"Spielmacher",text:"Verbindet Linien über POW und AWA.",gross:"awareness",klein:"power",last:"health",mueh:"medium",profil:{power:19.4,health:14.3,spirit:11.3,speed:11,awareness:10.5,stamina:9.3,torment:9.3,determination:4.1,dexterity:4.1,will:4.1}},
+      {id:"transition",label:"Übergangsläufer",text:"Dreht Tempo über SPE und STA.",gross:"speed",klein:"stamina",last:"power",mueh:"high",profil:{speed:17.5,power:14.3,health:14.1,stamina:13.8,spirit:11.1,torment:9.1,awareness:6.5,determination:4,dexterity:4,will:4}},
+      {id:"slotfinisher",label:"Platz-Vollstrecker",text:"Schliesst Chancen über POW und TRM.",gross:"torment",klein:"power",last:"health",mueh:"medium",profil:{power:21.2,health:13.9,torment:13.8,spirit:10.9,speed:10.6,stamina:9,awareness:6.4,determination:4,dexterity:4,will:4}}
     ],
     "showcase":[
-      {id:"stagelead",label:"Stage Lead",text:"Traegt die Show über Charisma.",gross:"charisma",klein:"spirit",last:"determination",mueh:"medium",profil:{charisma:32.4,spirit:19.4,determination:11.7,power:9.3,intelligence:8.4,dexterity:7.6,speed:6.8,health:2.6,torment:1.8}},
-      {id:"crowdhook",label:"Crowd Hook",text:"Holt Publikum über Charisma und Showcase-Power.",gross:"charisma",klein:"power",last:"intelligence",mueh:"low",profil:{charisma:32.4,power:14.4,spirit:13.6,determination:11.9,intelligence:8.6,dexterity:7.7,speed:6.9,health:2.7,torment:1.8}},
-      {id:"styletech",label:"Style Tech",text:"Belohnt saubere Details über Determination und Dexterity.",gross:"determination",klein:"dexterity",last:"charisma",mueh:"medium",profil:{charisma:23.8,determination:19.4,spirit:14.1,dexterity:12.4,power:9.7,intelligence:8.9,speed:7.1,health:2.7,torment:1.9}},
-      {id:"controlbeat",label:"Control Beat",text:"Fuehrt Rhythmus über Intelligence.",gross:"intelligence",klein:"determination",last:"power",mueh:"low",profil:{charisma:24.1,determination:17.4,intelligence:14.4,spirit:14.3,power:9.9,dexterity:8.1,speed:7.2,health:2.8,torment:1.9}},
-      {id:"bigmoment",label:"Big Moment",text:"Lebt von Charisma und Spirit im Spotlight.",gross:"charisma",klein:"spirit",last:"determination",mueh:"medium",profil:{charisma:32.4,spirit:19.4,determination:11.7,power:9.3,intelligence:8.4,dexterity:7.6,speed:6.8,health:2.6,torment:1.8}},
-      {id:"finale",label:"Finale",text:"Setzt den Schlussakzent über Spirit.",gross:"speed",klein:"spirit",last:"power",mueh:"medium",profil:{charisma:17,spirit:15.1,power:13.5,speed:13.3,determination:11.8,intelligence:11.3,dexterity:10.6,health:4.6,torment:2.9}}
+      {id:"stagelead",label:"Bühnenführung",text:"Traegt die Show über CHA.",gross:"charisma",klein:"spirit",last:"determination",mueh:"medium",profil:{charisma:32.4,spirit:19.4,determination:11.7,power:9.3,intelligence:8.4,dexterity:7.6,speed:6.8,health:2.6,torment:1.8}},
+      {id:"crowdhook",label:"Publikumshaken",text:"Holt Publikum über CHA und Showcase-POW.",gross:"charisma",klein:"power",last:"intelligence",mueh:"low",profil:{charisma:32.4,power:14.4,spirit:13.6,determination:11.9,intelligence:8.6,dexterity:7.7,speed:6.9,health:2.7,torment:1.8}},
+      {id:"styletech",label:"Stiltechnik",text:"Belohnt saubere Details über DET und DEX.",gross:"determination",klein:"dexterity",last:"charisma",mueh:"medium",profil:{charisma:23.8,determination:19.4,spirit:14.1,dexterity:12.4,power:9.7,intelligence:8.9,speed:7.1,health:2.7,torment:1.9}},
+      {id:"controlbeat",label:"Kontroll-Takt",text:"Fuehrt Rhythmus über INT.",gross:"intelligence",klein:"determination",last:"power",mueh:"low",profil:{charisma:24.1,determination:17.4,intelligence:14.4,spirit:14.3,power:9.9,dexterity:8.1,speed:7.2,health:2.8,torment:1.9}},
+      {id:"bigmoment",label:"Großer Moment",text:"Lebt von CHA und SPI im Spotlight.",gross:"charisma",klein:"spirit",last:"determination",mueh:"medium",profil:{charisma:32.4,spirit:19.4,determination:11.7,power:9.3,intelligence:8.4,dexterity:7.6,speed:6.8,health:2.6,torment:1.8}},
+      {id:"finale",label:"Finale",text:"Setzt den Schlussakzent über SPI.",gross:"speed",klein:"spirit",last:"power",mueh:"medium",profil:{charisma:17,spirit:15.1,power:13.5,speed:13.3,determination:11.8,intelligence:11.3,dexterity:10.6,health:4.6,torment:2.9}}
     ],
     "speed-schach":[
-      {id:"openingprep",label:"Opening Prep",text:"Kommt über Intelligence und Awareness ins Spiel.",gross:"intelligence",klein:"awareness",last:"will",mueh:"low",profil:{intelligence:33.4,awareness:24.4,determination:11.5,will:11.5,speed:8.3,dexterity:5.8,charisma:5}},
-      {id:"patternread",label:"Pattern Read",text:"Erkennt Muster über Awareness und Intelligence.",gross:"awareness",klein:"intelligence",last:"speed",mueh:"low",profil:{intelligence:31.4,awareness:26.4,determination:11.5,will:11.5,speed:8.3,dexterity:5.8,charisma:5}},
-      {id:"clockpressure",label:"Clock Pressure",text:"Spielt Uhrdruck über Will und Speed.",gross:"will",klein:"speed",last:"intelligence",mueh:"medium",profil:{intelligence:24.7,will:19.4,awareness:18.5,speed:13.4,determination:12.4,dexterity:6.2,charisma:5.4}},
-      {id:"calculation",label:"Calculation Core",text:"Rechnet Linien über Intelligence.",gross:"determination",klein:"intelligence",last:"awareness",mueh:"low",profil:{intelligence:22.5,determination:20.6,awareness:14.7,will:13.6,dexterity:10.1,speed:10,charisma:8.6}}
+      {id:"openingprep",label:"Eröffnungsvorbereitung",text:"Kommt über INT und AWA ins Spiel.",gross:"intelligence",klein:"awareness",last:"will",mueh:"low",profil:{intelligence:33.4,awareness:24.4,determination:11.5,will:11.5,speed:8.3,dexterity:5.8,charisma:5}},
+      {id:"patternread",label:"Musterlesen",text:"Erkennt Muster über AWA und INT.",gross:"awareness",klein:"intelligence",last:"speed",mueh:"low",profil:{intelligence:31.4,awareness:26.4,determination:11.5,will:11.5,speed:8.3,dexterity:5.8,charisma:5}},
+      {id:"clockpressure",label:"Uhrendruck",text:"Spielt Uhrdruck über WIL und SPE.",gross:"will",klein:"speed",last:"intelligence",mueh:"medium",profil:{intelligence:24.7,will:19.4,awareness:18.5,speed:13.4,determination:12.4,dexterity:6.2,charisma:5.4}},
+      {id:"calculation",label:"Rechenkern",text:"Rechnet Linien über INT.",gross:"determination",klein:"intelligence",last:"awareness",mueh:"low",profil:{intelligence:22.5,determination:20.6,awareness:14.7,will:13.6,dexterity:10.1,speed:10,charisma:8.6}}
     ],
     "takeshis-castle":[
-      {id:"gatecrash",label:"Gate Crash",text:"Oeffnet Hindernisse über Will und Determination.",gross:"will",klein:"determination",last:"health",mueh:"high",profil:{will:27.4,determination:21.4,charisma:11.8,intelligence:9.3,awareness:6.8,torment:6,stamina:5.1,dexterity:5.1,health:3.5,speed:3.5}},
-      {id:"balancerun",label:"Balance Run",text:"Bleibt sauber über Intelligence und Dexterity.",gross:"intelligence",klein:"dexterity",last:"will",mueh:"medium",profil:{will:19.9,determination:16.3,intelligence:15.9,charisma:12.7,dexterity:8.7,awareness:7.3,torment:6.4,stamina:5.5,health:3.7,speed:3.7}},
-      {id:"trapreader",label:"Trap Reader",text:"Liest Fallen über Awareness und Intelligence.",gross:"awareness",klein:"intelligence",last:"determination",mueh:"low",profil:{will:20,determination:16.4,intelligence:14.4,charisma:12.8,awareness:11.5,torment:6.4,stamina:5.5,dexterity:5.5,health:3.7,speed:3.7}},
-      {id:"ironwill",label:"Iron Will",text:"Beisst sich über Will durch.",gross:"will",klein:"health",last:"dexterity",mueh:"high",profil:{will:27.4,determination:16.2,charisma:12.6,intelligence:9.9,awareness:7.2,torment:6.3,health:5.8,stamina:5.5,dexterity:5.5,speed:3.7}},
-      {id:"chaosdodge",label:"Chaos Dodge",text:"Ueberlebt Unordnung über Charisma und Torment.",gross:"charisma",klein:"torment",last:"awareness",mueh:"medium",profil:{will:19.5,charisma:19.4,determination:16,torment:10.1,intelligence:9.8,awareness:7.2,stamina:5.4,dexterity:5.4,health:3.6,speed:3.6}},
-      {id:"finalwall",label:"Final Wall",text:"Braucht Determination und Will im letzten Hindernis.",gross:"determination",klein:"stamina",last:"health",mueh:"high",profil:{determination:21.7,will:17.7,charisma:14.7,stamina:9,awareness:8,torment:6.8,intelligence:6.7,speed:5.9,dexterity:5.9,health:3.8}}
+      {id:"gatecrash",label:"Torsturm",text:"Oeffnet Hindernisse über WIL und DET.",gross:"will",klein:"determination",last:"health",mueh:"high",profil:{will:27.4,determination:21.4,charisma:11.8,intelligence:9.3,awareness:6.8,torment:6,stamina:5.1,dexterity:5.1,health:3.5,speed:3.5}},
+      {id:"balancerun",label:"Balancelauf",text:"Bleibt sauber über INT und DEX.",gross:"intelligence",klein:"dexterity",last:"will",mueh:"medium",profil:{will:19.9,determination:16.3,intelligence:15.9,charisma:12.7,dexterity:8.7,awareness:7.3,torment:6.4,stamina:5.5,health:3.7,speed:3.7}},
+      {id:"trapreader",label:"Fallenleser",text:"Liest Fallen über AWA und INT.",gross:"awareness",klein:"intelligence",last:"determination",mueh:"low",profil:{will:20,determination:16.4,intelligence:14.4,charisma:12.8,awareness:11.5,torment:6.4,stamina:5.5,dexterity:5.5,health:3.7,speed:3.7}},
+      {id:"ironwill",label:"Eiserner Wille",text:"Beisst sich über WIL durch.",gross:"will",klein:"health",last:"dexterity",mueh:"high",profil:{will:27.4,determination:16.2,charisma:12.6,intelligence:9.9,awareness:7.2,torment:6.3,health:5.8,stamina:5.5,dexterity:5.5,speed:3.7}},
+      {id:"chaosdodge",label:"Chaos-Ausweichen",text:"Ueberlebt Unordnung über CHA und TRM.",gross:"charisma",klein:"torment",last:"awareness",mueh:"medium",profil:{will:19.5,charisma:19.4,determination:16,torment:10.1,intelligence:9.8,awareness:7.2,stamina:5.4,dexterity:5.4,health:3.6,speed:3.6}},
+      {id:"finalwall",label:"Schlusswand",text:"Braucht DET und WIL im letzten Hindernis.",gross:"determination",klein:"stamina",last:"health",mueh:"high",profil:{determination:21.7,will:17.7,charisma:14.7,stamina:9,awareness:8,torment:6.8,intelligence:6.7,speed:5.9,dexterity:5.9,health:3.8}}
     ],
     "breaking":[
-      {id:"powermove",label:"Bruchpunkt",text:"Treibt den schwersten Hieb bis zum Bruchpunkt — über Will und Torment.",gross:"will",klein:"torment",last:"health",mueh:"high",profil:{will:33.4,torment:25.4,health:14.7,power:8.2,determination:8.2,stamina:6.6,dexterity:1.8,intelligence:1.8}},
-      {id:"footwork",label:"Standhalten",text:"Hält die Position im Kreis und sammelt Punkte — über Health und Dexterity.",gross:"health",klein:"dexterity",last:"will",mueh:"medium",profil:{will:25.5,health:23.4,torment:20.1,power:9.2,determination:9.2,stamina:7.3,dexterity:3.5,intelligence:1.9}},
-      {id:"freezecontrol",label:"Steingesicht",text:"Erstarrt zum Steingesicht und hält die Kontrolle — über Health und Determination.",gross:"health",klein:"determination",last:"torment",mueh:"medium",profil:{will:24.4,health:23.4,torment:19.2,determination:13.4,power:8.8,stamina:7.1,dexterity:1.8,intelligence:1.8}},
-      {id:"musicality",label:"Aushalten",text:"Findet die Ruhe im bloßen Aushalten — über Will und Determination.",gross:"will",klein:"determination",last:"power",mueh:"low",profil:{will:33.4,torment:18.7,health:15.4,determination:13.4,power:8.6,stamina:6.9,dexterity:1.8,intelligence:1.8}},
-      {id:"battlenerve",label:"Zermürbung",text:"Hält der Zermürbung stand und antwortet im Battle — über Torment und Will.",gross:"torment",klein:"will",last:"health",mueh:"high",profil:{will:31.4,torment:27.4,health:14.7,power:8.2,determination:8.2,stamina:6.6,dexterity:1.8,intelligence:1.8}},
-      {id:"finaleset",label:"Unbroken",text:"Setzt den Schlusspunkt, unversehrt — über Power und Torment.",gross:"power",klein:"stamina",last:"determination",mueh:"medium",profil:{torment:21.2,will:19.8,power:17.1,health:16.6,stamina:13.5,determination:7.6,intelligence:3,dexterity:1.4}}
+      {id:"powermove",label:"Bruchpunkt",text:"Treibt den schwersten Hieb bis zum Bruchpunkt — über WIL und TRM.",gross:"will",klein:"torment",last:"health",mueh:"high",profil:{will:33.4,torment:25.4,health:14.7,power:8.2,determination:8.2,stamina:6.6,dexterity:1.8,intelligence:1.8}},
+      {id:"footwork",label:"Standhalten",text:"Hält die Position im Kreis und sammelt Punkte — über HEA und DEX.",gross:"health",klein:"dexterity",last:"will",mueh:"medium",profil:{will:25.5,health:23.4,torment:20.1,power:9.2,determination:9.2,stamina:7.3,dexterity:3.5,intelligence:1.9}},
+      {id:"freezecontrol",label:"Steingesicht",text:"Erstarrt zum Steingesicht und hält die Kontrolle — über HEA und DET.",gross:"health",klein:"determination",last:"torment",mueh:"medium",profil:{will:24.4,health:23.4,torment:19.2,determination:13.4,power:8.8,stamina:7.1,dexterity:1.8,intelligence:1.8}},
+      {id:"musicality",label:"Aushalten",text:"Findet die Ruhe im bloßen Aushalten — über WIL und DET.",gross:"will",klein:"determination",last:"power",mueh:"low",profil:{will:33.4,torment:18.7,health:15.4,determination:13.4,power:8.6,stamina:6.9,dexterity:1.8,intelligence:1.8}},
+      {id:"battlenerve",label:"Zermürbung",text:"Hält der Zermürbung stand und antwortet im Battle — über TRM und WIL.",gross:"torment",klein:"will",last:"health",mueh:"high",profil:{will:31.4,torment:27.4,health:14.7,power:8.2,determination:8.2,stamina:6.6,dexterity:1.8,intelligence:1.8}},
+      {id:"finaleset",label:"Ungebrochen",text:"Setzt den Schlusspunkt, unversehrt — über POW und TRM.",gross:"power",klein:"stamina",last:"determination",mueh:"medium",profil:{torment:21.2,will:19.8,power:17.1,health:16.6,stamina:13.5,determination:7.6,intelligence:3,dexterity:1.4}}
     ],
     "wettessen":[
-      {id:"capacity",label:"Capacity",text:"Hat Grundvolumen über Health und Stamina.",gross:"health",klein:"stamina",last:"will",mueh:"high",profil:{health:27.4,stamina:25.4,will:21.8,determination:13.5,intelligence:6.8,torment:5.1}},
-      {id:"pacecontrol",label:"Pace Control",text:"Teilt Kraefte über Stamina und Intelligence ein.",gross:"stamina",klein:"intelligence",last:"health",mueh:"medium",profil:{stamina:27.4,will:22.7,health:19.2,determination:14,intelligence:11.4,torment:5.3}},
-      {id:"ironstomach",label:"Iron Stomach",text:"Haelt Belastung über Health und Will.",gross:"health",klein:"will",last:"stamina",mueh:"high",profil:{will:29.4,health:27.4,stamina:18.2,determination:13.3,intelligence:6.7,torment:5.1}},
-      {id:"tablefocus",label:"Table Focus",text:"Bleibt klar über Determination und Intelligence.",gross:"determination",klein:"intelligence",last:"health",mueh:"low",profil:{will:23,determination:21.4,health:19.4,stamina:19.4,intelligence:11.4,torment:5.4}},
-      {id:"secondwind",label:"Second Wind",text:"Kommt über Will und Stamina zurück.",gross:"will",klein:"stamina",last:"health",mueh:"medium",profil:{will:31.4,stamina:25.4,health:18.2,determination:13.3,intelligence:6.7,torment:5.1}},
-      {id:"finalbite",label:"Final Bite",text:"Zieht den Schluss über Determination und Torment.",gross:"determination",klein:"torment",last:"will",mueh:"high",profil:{will:27.8,determination:20.7,health:20.4,stamina:16.1,torment:10.1,intelligence:5}}
+      {id:"capacity",label:"Kapazität",text:"Hat Grundvolumen über HEA und STA.",gross:"health",klein:"stamina",last:"will",mueh:"high",profil:{health:27.4,stamina:25.4,will:21.8,determination:13.5,intelligence:6.8,torment:5.1}},
+      {id:"pacecontrol",label:"Tempokontrolle",text:"Teilt Kraefte über STA und INT ein.",gross:"stamina",klein:"intelligence",last:"health",mueh:"medium",profil:{stamina:27.4,will:22.7,health:19.2,determination:14,intelligence:11.4,torment:5.3}},
+      {id:"ironstomach",label:"Eisenmagen",text:"Haelt Belastung über HEA und WIL.",gross:"health",klein:"will",last:"stamina",mueh:"high",profil:{will:29.4,health:27.4,stamina:18.2,determination:13.3,intelligence:6.7,torment:5.1}},
+      {id:"tablefocus",label:"Tischfokus",text:"Bleibt klar über DET und INT.",gross:"determination",klein:"intelligence",last:"health",mueh:"low",profil:{will:23,determination:21.4,health:19.4,stamina:19.4,intelligence:11.4,torment:5.4}},
+      {id:"secondwind",label:"Zweiter Atem",text:"Kommt über WIL und STA zurück.",gross:"will",klein:"stamina",last:"health",mueh:"medium",profil:{will:31.4,stamina:25.4,health:18.2,determination:13.3,intelligence:6.7,torment:5.1}},
+      {id:"finalbite",label:"Letzter Biss",text:"Zieht den Schluss über DET und TRM.",gross:"determination",klein:"torment",last:"will",mueh:"high",profil:{will:27.8,determination:20.7,health:20.4,stamina:16.1,torment:10.1,intelligence:5}}
     ],
     "basketball":[
-      {id:"floorgeneral",label:"Floor General",text:"Fuehrt Possessions über Spirit und Intelligence.",gross:"spirit",klein:"intelligence",last:"speed",mueh:"low",profil:{spirit:27.4,intelligence:19.4,awareness:11.9,charisma:9.4,speed:8.6,dexterity:6.9,power:6,stamina:5.2,torment:5.2}},
-      {id:"rimpressure",label:"Rim Pressure",text:"Attackiert den Korb über Awareness und Speed.",gross:"awareness",klein:"speed",last:"spirit",mueh:"high",profil:{awareness:19.4,spirit:19.4,intelligence:14.1,speed:13.4,charisma:9.7,dexterity:7.1,power:6.2,stamina:5.4,torment:5.4}},
-      {id:"perimeter",label:"Perimeter",text:"Schafft Winkel über Intelligence und Dexterity.",gross:"intelligence",klein:"dexterity",last:"power",mueh:"medium",profil:{intelligence:21.4,spirit:19.4,awareness:12.4,dexterity:11.4,charisma:9.7,speed:8.9,power:6.2,stamina:5.4,torment:5.4}},
-      {id:"helpdefense",label:"Help Defense",text:"Rotiert über Awareness und Spirit.",gross:"awareness",klein:"spirit",last:"speed",mueh:"medium",profil:{spirit:25.4,awareness:19.4,intelligence:13.7,charisma:9.5,speed:8.6,dexterity:6.9,power:6.1,stamina:5.2,torment:5.2}},
-      {id:"clutchshot",label:"Clutch Shot",text:"Braucht Spirit und Charisma im Wurfmoment.",gross:"spirit",klein:"charisma",last:"awareness",mueh:"medium",profil:{spirit:27.4,charisma:14.4,intelligence:13.8,awareness:12.1,speed:8.7,dexterity:7,power:6.1,stamina:5.3,torment:5.3}},
-      {id:"fastbreak",label:"Fast Break",text:"Läuft Punkte über Speed und Dexterity.",gross:"power",klein:"stamina",last:"stamina",mueh:"high",profil:{intelligence:13.6,charisma:13.3,spirit:13.1,speed:11.9,power:11.4,stamina:9.7,torment:9.7,awareness:8.8,dexterity:8.7}}
+      {id:"floorgeneral",label:"Feldgeneral",text:"Fuehrt Possessions über SPI und INT.",gross:"spirit",klein:"intelligence",last:"speed",mueh:"low",profil:{spirit:27.4,intelligence:19.4,awareness:11.9,charisma:9.4,speed:8.6,dexterity:6.9,power:6,stamina:5.2,torment:5.2}},
+      {id:"rimpressure",label:"Korbdruck",text:"Attackiert den Korb über AWA und SPE.",gross:"awareness",klein:"speed",last:"spirit",mueh:"high",profil:{awareness:19.4,spirit:19.4,intelligence:14.1,speed:13.4,charisma:9.7,dexterity:7.1,power:6.2,stamina:5.4,torment:5.4}},
+      {id:"perimeter",label:"Außenbereich",text:"Schafft Winkel über INT und DEX.",gross:"intelligence",klein:"dexterity",last:"power",mueh:"medium",profil:{intelligence:21.4,spirit:19.4,awareness:12.4,dexterity:11.4,charisma:9.7,speed:8.9,power:6.2,stamina:5.4,torment:5.4}},
+      {id:"helpdefense",label:"Hilfsdeckung",text:"Rotiert über AWA und SPI.",gross:"awareness",klein:"spirit",last:"speed",mueh:"medium",profil:{spirit:25.4,awareness:19.4,intelligence:13.7,charisma:9.5,speed:8.6,dexterity:6.9,power:6.1,stamina:5.2,torment:5.2}},
+      {id:"clutchshot",label:"Nervenstarker Wurf",text:"Braucht SPI und CHA im Wurfmoment.",gross:"spirit",klein:"charisma",last:"awareness",mueh:"medium",profil:{spirit:27.4,charisma:14.4,intelligence:13.8,awareness:12.1,speed:8.7,dexterity:7,power:6.1,stamina:5.3,torment:5.3}},
+      {id:"fastbreak",label:"Schnelltempo",text:"Läuft Punkte über SPE und DEX.",gross:"power",klein:"stamina",last:"stamina",mueh:"high",profil:{intelligence:13.6,charisma:13.3,spirit:13.1,speed:11.9,power:11.4,stamina:9.7,torment:9.7,awareness:8.8,dexterity:8.7}}
     ],
     "football":[
-      {id:"linepower",label:"Line Power",text:"Gewinnt Kontakt über Power und Health.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{spirit:23.5,health:16.6,torment:15.1,awareness:10.4,will:9.4,power:8,determination:7.6,stamina:5.7,charisma:3.8}},
-      {id:"routeburst",label:"Route Burst",text:"Löst sich über Will und Charisma statt über reines Tempo.",gross:"will",klein:"charisma",last:"stamina",mueh:"medium",profil:{spirit:23.6,torment:15.1,will:13.3,health:13.2,awareness:10.4,determination:7.6,power:5.7,stamina:5.7,charisma:5.3}},
-      {id:"quarterback",label:"Quarterback",text:"Liest das Feld über Power und Determination — dieselben zwei Attribute, aus denen PASSGENAUIGKEIT überwiegend besteht (dazu, unterhalb der Slot-Fokusgrenze, Dexterity).",gross:"power",klein:"determination",last:"torment",mueh:"low",profil:{spirit:23.6,torment:15.1,health:13.3,determination:10.6,awareness:10.4,will:9.5,power:8,stamina:5.7,charisma:3.8}},
-      {id:"ballhawk",label:"Ball Hawk",text:"Greift Chancen über Torment und Awareness.",gross:"torment",klein:"awareness",last:"health",mueh:"medium",profil:{spirit:22.6,torment:20.1,awareness:13.6,health:12.7,will:9.1,determination:7.3,power:5.5,stamina:5.5,charisma:3.7}},
-      {id:"redzone",label:"Red Zone",text:"Braucht Power und Torment nahe der Linie.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{spirit:23.5,torment:18.6,health:13.2,awareness:10.4,will:9.4,power:8,determination:7.6,stamina:5.7,charisma:3.8}},
-      {id:"kickerpunter",label:"Kicker/Punter",text:"Haelt die Feldstellung über Health und Stamina — seine Ausdauer entscheidet den Ausschlag bei Field Goal und Punt.",gross:"spirit",klein:"health",last:"torment",mueh:"low",profil:{spirit:33.1,health:15.1,torment:12.1,awareness:10.9,will:9.3,stamina:7.8,determination:7.5,charisma:3.6,power:0.9}}
+      {id:"linepower",label:"Linienkraft",text:"Gewinnt Kontakt über POW und HEA.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{spirit:23.5,health:16.6,torment:15.1,awareness:10.4,will:9.4,power:8,determination:7.6,stamina:5.7,charisma:3.8}},
+      {id:"routeburst",label:"Routen-Sprint",text:"Löst sich über WIL und CHA statt über reines Tempo.",gross:"will",klein:"charisma",last:"stamina",mueh:"medium",profil:{spirit:23.6,torment:15.1,will:13.3,health:13.2,awareness:10.4,determination:7.6,power:5.7,stamina:5.7,charisma:5.3}},
+      {id:"quarterback",label:"Quarterback",text:"Liest das Feld über POW und DET — dieselben zwei Attribute, aus denen PASSGENAUIGKEIT überwiegend besteht (dazu, unterhalb der Slot-Fokusgrenze, DEX).",gross:"power",klein:"determination",last:"torment",mueh:"low",profil:{spirit:23.6,torment:15.1,health:13.3,determination:10.6,awareness:10.4,will:9.5,power:8,stamina:5.7,charisma:3.8}},
+      {id:"ballhawk",label:"Ballfalke",text:"Greift Chancen über TRM und AWA.",gross:"torment",klein:"awareness",last:"health",mueh:"medium",profil:{spirit:22.6,torment:20.1,awareness:13.6,health:12.7,will:9.1,determination:7.3,power:5.5,stamina:5.5,charisma:3.7}},
+      {id:"redzone",label:"Rote Zone",text:"Braucht POW und TRM nahe der Linie.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{spirit:23.5,torment:18.6,health:13.2,awareness:10.4,will:9.4,power:8,determination:7.6,stamina:5.7,charisma:3.8}},
+      {id:"kickerpunter",label:"Kicker/Punter",text:"Haelt die Feldstellung über HEA und STA — seine Ausdauer entscheidet den Ausschlag bei Field Goal und Punt.",gross:"spirit",klein:"health",last:"torment",mueh:"low",profil:{spirit:33.1,health:15.1,torment:12.1,awareness:10.9,will:9.3,stamina:7.8,determination:7.5,charisma:3.6,power:0.9}}
     ],
     "eiskunstlauf":[
-      {id:"edgecontrol",label:"Edge Control",text:"Traegt Technik über Charisma und Dexterity.",gross:"charisma",klein:"dexterity",last:"awareness",mueh:"medium",profil:{charisma:33.4,dexterity:21.4,spirit:13.3,awareness:11.7,speed:8.4,intelligence:6.7,determination:5.1}},
-      {id:"jumpsetup",label:"Jump Setup",text:"Braucht Dexterity und Awareness für Spruenge.",gross:"dexterity",klein:"awareness",last:"determination",mueh:"high",profil:{charisma:24.3,dexterity:23.4,awareness:17.4,spirit:13.9,speed:8.7,intelligence:7,determination:5.3}},
-      {id:"spingrace",label:"Spin Grace",text:"Sammelt Stil über Charisma und Spirit.",gross:"charisma",klein:"spirit",last:"dexterity",mueh:"medium",profil:{charisma:33.4,spirit:19.4,dexterity:15.1,awareness:11.8,speed:8.4,intelligence:6.8,determination:5.1}},
-      {id:"programflow",label:"Program Flow",text:"Verbindet Elemente über Spirit und Intelligence.",gross:"spirit",klein:"intelligence",last:"speed",mueh:"low",profil:{charisma:24.7,spirit:21.4,dexterity:15.9,awareness:12.4,intelligence:11.4,speed:8.9,determination:5.4}},
-      {id:"crowdmoment",label:"Crowd Moment",text:"Hebt den Auftritt über Charisma.",gross:"charisma",klein:"awareness",last:"determination",mueh:"medium",profil:{charisma:33.4,awareness:17.4,dexterity:15.2,spirit:13.5,speed:8.5,intelligence:6.8,determination:5.2}},
-      {id:"finalpose",label:"Final Pose",text:"Setzt den Abschluss über Spirit und Charisma.",gross:"speed",klein:"determination",last:"dexterity",mueh:"low",profil:{charisma:18.9,speed:17.1,dexterity:17,spirit:14.4,awareness:13.3,determination:10,intelligence:9.2}}
+      {id:"edgecontrol",label:"Randkontrolle",text:"Traegt Technik über CHA und DEX.",gross:"charisma",klein:"dexterity",last:"awareness",mueh:"medium",profil:{charisma:33.4,dexterity:21.4,spirit:13.3,awareness:11.7,speed:8.4,intelligence:6.7,determination:5.1}},
+      {id:"jumpsetup",label:"Sprungvorbereitung",text:"Braucht DEX und AWA für Spruenge.",gross:"dexterity",klein:"awareness",last:"determination",mueh:"high",profil:{charisma:24.3,dexterity:23.4,awareness:17.4,spirit:13.9,speed:8.7,intelligence:7,determination:5.3}},
+      {id:"spingrace",label:"Drehanmut",text:"Sammelt Stil über CHA und SPI.",gross:"charisma",klein:"spirit",last:"dexterity",mueh:"medium",profil:{charisma:33.4,spirit:19.4,dexterity:15.1,awareness:11.8,speed:8.4,intelligence:6.8,determination:5.1}},
+      {id:"programflow",label:"Programmfluss",text:"Verbindet Elemente über SPI und INT.",gross:"spirit",klein:"intelligence",last:"speed",mueh:"low",profil:{charisma:24.7,spirit:21.4,dexterity:15.9,awareness:12.4,intelligence:11.4,speed:8.9,determination:5.4}},
+      {id:"crowdmoment",label:"Publikumsmoment",text:"Hebt den Auftritt über CHA.",gross:"charisma",klein:"awareness",last:"determination",mueh:"medium",profil:{charisma:33.4,awareness:17.4,dexterity:15.2,spirit:13.5,speed:8.5,intelligence:6.8,determination:5.2}},
+      {id:"finalpose",label:"Schlusspose",text:"Setzt den Abschluss über SPI und CHA.",gross:"speed",klein:"determination",last:"dexterity",mueh:"low",profil:{charisma:18.9,speed:17.1,dexterity:17,spirit:14.4,awareness:13.3,determination:10,intelligence:9.2}}
     ],
     "fechten":[
-      {id:"duelist",label:"Duelist",text:"Sauberer Kernslot für direkte Duelle.",gross:"dexterity",klein:"speed",last:"speed",mueh:"medium",profil:{dexterity:25.4,torment:21.4,speed:19.4,awareness:12.9,power:8.6,determination:5.2,health:3.5,intelligence:3.5}},
-      {id:"aggressor",label:"Aggressor",text:"Bringt Druck über Torment und Power.",gross:"torment",klein:"power",last:"awareness",mueh:"high",profil:{torment:30.4,dexterity:17.2,speed:13.8,power:13.4,awareness:12.9,determination:5.2,health:3.5,intelligence:3.5}},
-      {id:"defender",label:"Defender",text:"Hält Duelle stabil und federt Gegenangriffe ab.",gross:"awareness",klein:"health",last:"speed",mueh:"medium",profil:{torment:22.7,awareness:20.4,dexterity:18.2,speed:14.6,power:9.1,health:5.8,determination:5.5,intelligence:3.7}},
-      {id:"technician",label:"Technician",text:"Gewinnt über Technik, Timing und Kontrolle.",gross:"dexterity",klein:"awareness",last:"torment",mueh:"low",profil:{dexterity:25.4,torment:21.5,awareness:18.4,speed:13.8,power:8.7,determination:5.2,health:3.5,intelligence:3.5}},
-      {id:"countertempo",label:"Counter Tempo",text:"Dreht Timing über speed und Intelligence.",gross:"speed",klein:"intelligence",last:"health",mueh:"medium",profil:{torment:22.7,speed:21.4,dexterity:18.2,awareness:13.7,power:9.1,intelligence:5.8,determination:5.5,health:3.7}},
-      {id:"finaltouch",label:"Final Touch",text:"Schliesst enge Gefechte über Torment und Determination.",gross:"torment",klein:"determination",last:"awareness",mueh:"high",profil:{torment:31.3,dexterity:15.7,speed:13.1,awareness:11.7,power:11,determination:9.3,health:4,intelligence:4}}
+      {id:"duelist",label:"Duellant",text:"Sauberer Kernslot für direkte Duelle.",gross:"dexterity",klein:"speed",last:"speed",mueh:"medium",profil:{dexterity:25.4,torment:21.4,speed:19.4,awareness:12.9,power:8.6,determination:5.2,health:3.5,intelligence:3.5}},
+      {id:"aggressor",label:"Angreifer",text:"Bringt Druck über TRM und POW.",gross:"torment",klein:"power",last:"awareness",mueh:"high",profil:{torment:30.4,dexterity:17.2,speed:13.8,power:13.4,awareness:12.9,determination:5.2,health:3.5,intelligence:3.5}},
+      {id:"defender",label:"Verteidiger",text:"Hält Duelle stabil und federt Gegenangriffe ab.",gross:"awareness",klein:"health",last:"speed",mueh:"medium",profil:{torment:22.7,awareness:20.4,dexterity:18.2,speed:14.6,power:9.1,health:5.8,determination:5.5,intelligence:3.7}},
+      {id:"technician",label:"Techniker",text:"Gewinnt über Technik, Timing und Kontrolle.",gross:"dexterity",klein:"awareness",last:"torment",mueh:"low",profil:{dexterity:25.4,torment:21.5,awareness:18.4,speed:13.8,power:8.7,determination:5.2,health:3.5,intelligence:3.5}},
+      {id:"countertempo",label:"Gegentempo",text:"Dreht Timing über speed und INT.",gross:"speed",klein:"intelligence",last:"health",mueh:"medium",profil:{torment:22.7,speed:21.4,dexterity:18.2,awareness:13.7,power:9.1,intelligence:5.8,determination:5.5,health:3.7}},
+      {id:"finaltouch",label:"Schlussberührung",text:"Schliesst enge Gefechte über TRM und DET.",gross:"torment",klein:"determination",last:"awareness",mueh:"high",profil:{torment:31.3,dexterity:15.7,speed:13.1,awareness:11.7,power:11,determination:9.3,health:4,intelligence:4}}
     ],
     "i-spy":[
-      {id:"observer",label:"Observer",text:"Sieht Details über Intelligence und Torment.",gross:"intelligence",klein:"torment",last:"health",mueh:"low",profil:{intelligence:23.4,torment:20.4,spirit:11.2,will:10.3,charisma:7.8,determination:6.9,speed:6.9,dexterity:6.9,awareness:4.4,health:1.8}},
-      {id:"patternlock",label:"Pattern Lock",text:"Verkettet Hinweise über Intelligence und Spirit.",gross:"intelligence",klein:"spirit",last:"speed",mueh:"low",profil:{intelligence:23.4,spirit:16.4,torment:14.7,will:10.4,charisma:7.8,determination:7,speed:7,dexterity:7,awareness:4.4,health:1.8}},
-      {id:"socialread",label:"Social Read",text:"Liest Verhalten über Torment und Charisma.",gross:"torment",klein:"charisma",last:"intelligence",mueh:"medium",profil:{torment:22.4,intelligence:15.8,charisma:12.4,spirit:11.4,will:10.5,determination:7.1,speed:7.1,dexterity:7.1,awareness:4.5,health:1.8}},
-      {id:"logicchain",label:"Logic Chain",text:"Baut Loesungen über Intelligence und Will.",gross:"intelligence",klein:"will",last:"torment",mueh:"low",profil:{intelligence:23.4,will:15.4,torment:14.8,spirit:11.3,charisma:7.9,determination:7,speed:7,dexterity:7,awareness:4.4,health:1.8}},
-      {id:"quietmove",label:"Quiet Move",text:"Bewegt sich unauffaellig über Dexterity und Speed.",gross:"dexterity",klein:"speed",last:"awareness",mueh:"medium",profil:{intelligence:16.5,torment:15.6,spirit:11.9,dexterity:11.5,speed:11.4,will:11,charisma:8.3,determination:7.4,awareness:4.6,health:1.9}},
-      {id:"reveal",label:"Reveal",text:"Setzt den Fund über Torment und Spirit um.",gross:"determination",klein:"torment",last:"intelligence",mueh:"medium",profil:{spirit:15.8,will:14.3,torment:14.1,determination:12.7,charisma:9.8,speed:8.6,dexterity:8.5,awareness:7.8,intelligence:5.6,health:2.8}}
+      {id:"observer",label:"Beobachter",text:"Sieht Details über INT und TRM.",gross:"intelligence",klein:"torment",last:"health",mueh:"low",profil:{intelligence:23.4,torment:20.4,spirit:11.2,will:10.3,charisma:7.8,determination:6.9,speed:6.9,dexterity:6.9,awareness:4.4,health:1.8}},
+      {id:"patternlock",label:"Musterfalle",text:"Verkettet Hinweise über INT und SPI.",gross:"intelligence",klein:"spirit",last:"speed",mueh:"low",profil:{intelligence:23.4,spirit:16.4,torment:14.7,will:10.4,charisma:7.8,determination:7,speed:7,dexterity:7,awareness:4.4,health:1.8}},
+      {id:"socialread",label:"Sozialer Blick",text:"Liest Verhalten über TRM und CHA.",gross:"torment",klein:"charisma",last:"intelligence",mueh:"medium",profil:{torment:22.4,intelligence:15.8,charisma:12.4,spirit:11.4,will:10.5,determination:7.1,speed:7.1,dexterity:7.1,awareness:4.5,health:1.8}},
+      {id:"logicchain",label:"Gedankenkette",text:"Baut Loesungen über INT und WIL.",gross:"intelligence",klein:"will",last:"torment",mueh:"low",profil:{intelligence:23.4,will:15.4,torment:14.8,spirit:11.3,charisma:7.9,determination:7,speed:7,dexterity:7,awareness:4.4,health:1.8}},
+      {id:"quietmove",label:"Leiser Zug",text:"Bewegt sich unauffaellig über DEX und SPE.",gross:"dexterity",klein:"speed",last:"awareness",mueh:"medium",profil:{intelligence:16.5,torment:15.6,spirit:11.9,dexterity:11.5,speed:11.4,will:11,charisma:8.3,determination:7.4,awareness:4.6,health:1.9}},
+      {id:"reveal",label:"Enthüllung",text:"Setzt den Fund über TRM und SPI um.",gross:"determination",klein:"torment",last:"intelligence",mueh:"medium",profil:{spirit:15.8,will:14.3,torment:14.1,determination:12.7,charisma:9.8,speed:8.6,dexterity:8.5,awareness:7.8,intelligence:5.6,health:2.8}}
     ]
   };
   const MINI_DM_FFA_SLOTS_JE_K={
     2:[
-      {id:"frontliner",label:"Frontliner",text:"Nimmt Druck auf und stabilisiert den Einstieg.",gross:"health",klein:"power",last:"stamina",mueh:"high",profil:{health:23.4,torment:18.2,power:17.4,stamina:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
-      {id:"finisher",label:"Finisher",text:"Schliesst Fights über Torment-Spitzen ab.",gross:"torment",klein:"stamina",last:"will",mueh:"medium",profil:{torment:23.8,stamina:15.8,will:13.6,health:12.6,power:10.6,dexterity:10.2,intelligence:6.7,spirit:6.7}}
+      {id:"frontliner",label:"Frontkämpfer",text:"Nimmt Druck auf und stabilisiert den Einstieg.",gross:"health",klein:"power",last:"stamina",mueh:"high",profil:{health:23.4,torment:18.2,power:17.4,stamina:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
+      {id:"finisher",label:"Vollstrecker",text:"Schliesst Fights über TRM-Spitzen ab.",gross:"torment",klein:"stamina",last:"will",mueh:"medium",profil:{torment:23.8,stamina:15.8,will:13.6,health:12.6,power:10.6,dexterity:10.2,intelligence:6.7,spirit:6.7}}
     ],
     3:[
-      {id:"frontliner",label:"Frontliner",text:"Nimmt Druck auf und stabilisiert den Einstieg.",gross:"health",klein:"power",last:"stamina",mueh:"high",profil:{health:23.4,torment:18.2,power:17.4,stamina:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
-      {id:"finisher",label:"Finisher",text:"Schliesst Fights über Torment-Spitzen ab.",gross:"torment",klein:"dexterity",last:"will",mueh:"medium",profil:{torment:26.4,health:15.7,dexterity:12.4,power:12.2,stamina:12.2,will:10.5,intelligence:5.3,spirit:5.3}},
-      {id:"trickfighter",label:"Trick Fighter",text:"Findet Winkel über Dexterity und Will.",gross:"stamina",klein:"will",last:"health",mueh:"medium",profil:{torment:18.4,stamina:17.6,will:15.1,health:14.9,power:12.4,intelligence:7.4,spirit:7.4,dexterity:6.7}}
+      {id:"frontliner",label:"Frontkämpfer",text:"Nimmt Druck auf und stabilisiert den Einstieg.",gross:"health",klein:"power",last:"stamina",mueh:"high",profil:{health:23.4,torment:18.2,power:17.4,stamina:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
+      {id:"finisher",label:"Vollstrecker",text:"Schliesst Fights über TRM-Spitzen ab.",gross:"torment",klein:"dexterity",last:"will",mueh:"medium",profil:{torment:26.4,health:15.7,dexterity:12.4,power:12.2,stamina:12.2,will:10.5,intelligence:5.3,spirit:5.3}},
+      {id:"trickfighter",label:"Trickkämpfer",text:"Findet Winkel über DEX und WIL.",gross:"stamina",klein:"will",last:"health",mueh:"medium",profil:{torment:18.4,stamina:17.6,will:15.1,health:14.9,power:12.4,intelligence:7.4,spirit:7.4,dexterity:6.7}}
     ],
     4:[
-      {id:"frontliner",label:"Frontliner",text:"Nimmt Druck auf und stabilisiert den Einstieg.",gross:"health",klein:"power",last:"stamina",mueh:"high",profil:{health:23.4,torment:18.2,power:17.4,stamina:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
-      {id:"finisher",label:"Finisher",text:"Schliesst Fights über Torment-Spitzen ab.",gross:"torment",klein:"dexterity",last:"will",mueh:"medium",profil:{torment:26.4,health:15.7,dexterity:12.4,power:12.2,stamina:12.2,will:10.5,intelligence:5.3,spirit:5.3}},
-      {id:"trickfighter",label:"Trick Fighter",text:"Findet Winkel über Dexterity und Will.",gross:"dexterity",klein:"will",last:"health",mueh:"medium",profil:{torment:19,health:16.3,will:15.4,dexterity:13,power:12.7,stamina:12.7,intelligence:5.5,spirit:5.5}},
-      {id:"ironguard",label:"Iron Guard",text:"Bleibt im Chaos stehen und frisst Druck.",gross:"stamina",klein:"health",last:"torment",mueh:"high",profil:{torment:20.4,stamina:18.9,health:16.7,power:13.7,will:11.7,intelligence:8,spirit:8,dexterity:2.8}}
+      {id:"frontliner",label:"Frontkämpfer",text:"Nimmt Druck auf und stabilisiert den Einstieg.",gross:"health",klein:"power",last:"stamina",mueh:"high",profil:{health:23.4,torment:18.2,power:17.4,stamina:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
+      {id:"finisher",label:"Vollstrecker",text:"Schliesst Fights über TRM-Spitzen ab.",gross:"torment",klein:"dexterity",last:"will",mueh:"medium",profil:{torment:26.4,health:15.7,dexterity:12.4,power:12.2,stamina:12.2,will:10.5,intelligence:5.3,spirit:5.3}},
+      {id:"trickfighter",label:"Trickkämpfer",text:"Findet Winkel über DEX und WIL.",gross:"dexterity",klein:"will",last:"health",mueh:"medium",profil:{torment:19,health:16.3,will:15.4,dexterity:13,power:12.7,stamina:12.7,intelligence:5.5,spirit:5.5}},
+      {id:"ironguard",label:"Eisenwache",text:"Bleibt im Chaos stehen und frisst Druck.",gross:"stamina",klein:"health",last:"torment",mueh:"high",profil:{torment:20.4,stamina:18.9,health:16.7,power:13.7,will:11.7,intelligence:8,spirit:8,dexterity:2.8}}
     ],
     5:[
-      {id:"frontliner",label:"Frontliner",text:"Nimmt Druck auf und stabilisiert den Einstieg.",gross:"health",klein:"power",last:"stamina",mueh:"high",profil:{health:23.4,torment:18.2,power:17.4,stamina:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
-      {id:"finisher",label:"Finisher",text:"Schliesst Fights über Torment-Spitzen ab.",gross:"torment",klein:"dexterity",last:"will",mueh:"medium",profil:{torment:26.4,health:15.7,dexterity:12.4,power:12.2,stamina:12.2,will:10.5,intelligence:5.3,spirit:5.3}},
-      {id:"trickfighter",label:"Trick Fighter",text:"Findet Winkel über Dexterity und Will.",gross:"dexterity",klein:"will",last:"health",mueh:"medium",profil:{torment:19,health:16.3,will:15.4,dexterity:13,power:12.7,stamina:12.7,intelligence:5.5,spirit:5.5}},
-      {id:"ironguard",label:"Iron Guard",text:"Bleibt im Chaos stehen und frisst Druck.",gross:"health",klein:"stamina",last:"torment",mueh:"high",profil:{health:23.4,torment:18.2,stamina:17.4,power:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
-      {id:"chaosdriver",label:"Chaos Driver",text:"Erzwingt Tempo über Torment und Power.",gross:"torment",klein:"intelligence",last:"stamina",mueh:"high",profil:{torment:23.3,power:15.5,stamina:15.5,will:13.2,health:11.3,intelligence:8.7,spirit:8.7,dexterity:3.9}}
+      {id:"frontliner",label:"Frontkämpfer",text:"Nimmt Druck auf und stabilisiert den Einstieg.",gross:"health",klein:"power",last:"stamina",mueh:"high",profil:{health:23.4,torment:18.2,power:17.4,stamina:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
+      {id:"finisher",label:"Vollstrecker",text:"Schliesst Fights über TRM-Spitzen ab.",gross:"torment",klein:"dexterity",last:"will",mueh:"medium",profil:{torment:26.4,health:15.7,dexterity:12.4,power:12.2,stamina:12.2,will:10.5,intelligence:5.3,spirit:5.3}},
+      {id:"trickfighter",label:"Trickkämpfer",text:"Findet Winkel über DEX und WIL.",gross:"dexterity",klein:"will",last:"health",mueh:"medium",profil:{torment:19,health:16.3,will:15.4,dexterity:13,power:12.7,stamina:12.7,intelligence:5.5,spirit:5.5}},
+      {id:"ironguard",label:"Eisenwache",text:"Bleibt im Chaos stehen und frisst Druck.",gross:"health",klein:"stamina",last:"torment",mueh:"high",profil:{health:23.4,torment:18.2,stamina:17.4,power:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
+      {id:"chaosdriver",label:"Chaostreiber",text:"Erzwingt Tempo über TRM und POW.",gross:"torment",klein:"intelligence",last:"stamina",mueh:"high",profil:{torment:23.3,power:15.5,stamina:15.5,will:13.2,health:11.3,intelligence:8.7,spirit:8.7,dexterity:3.9}}
     ],
     6:[
-      {id:"frontliner",label:"Frontliner",text:"Nimmt Druck auf und stabilisiert den Einstieg.",gross:"health",klein:"power",last:"stamina",mueh:"high",profil:{health:23.4,torment:18.2,power:17.4,stamina:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
-      {id:"finisher",label:"Finisher",text:"Schliesst Fights über Torment-Spitzen ab.",gross:"torment",klein:"dexterity",last:"will",mueh:"medium",profil:{torment:26.4,health:15.7,dexterity:12.4,power:12.2,stamina:12.2,will:10.5,intelligence:5.3,spirit:5.3}},
-      {id:"trickfighter",label:"Trick Fighter",text:"Findet Winkel über Dexterity und Will.",gross:"dexterity",klein:"will",last:"health",mueh:"medium",profil:{torment:19,health:16.3,will:15.4,dexterity:13,power:12.7,stamina:12.7,intelligence:5.5,spirit:5.5}},
-      {id:"ironguard",label:"Iron Guard",text:"Bleibt im Chaos stehen und frisst Druck.",gross:"health",klein:"stamina",last:"torment",mueh:"high",profil:{health:23.4,torment:18.2,stamina:17.4,power:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
-      {id:"chaosdriver",label:"Chaos Driver",text:"Erzwingt Tempo über Torment und Power.",gross:"torment",klein:"power",last:"stamina",mueh:"high",profil:{torment:26.4,power:17.4,health:15.5,stamina:12.1,will:10.4,dexterity:7.8,intelligence:5.2,spirit:5.2}},
-      {id:"lasthit",label:"Last Hit",text:"Braucht Nerven für den finalen Zugriff.",gross:"intelligence",klein:"spirit",last:"dexterity",mueh:"medium",profil:{torment:17.9,stamina:17.4,will:14.9,health:13.8,power:12.1,intelligence:9.5,spirit:9.5,dexterity:5.1}}
+      {id:"frontliner",label:"Frontkämpfer",text:"Nimmt Druck auf und stabilisiert den Einstieg.",gross:"health",klein:"power",last:"stamina",mueh:"high",profil:{health:23.4,torment:18.2,power:17.4,stamina:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
+      {id:"finisher",label:"Vollstrecker",text:"Schliesst Fights über TRM-Spitzen ab.",gross:"torment",klein:"dexterity",last:"will",mueh:"medium",profil:{torment:26.4,health:15.7,dexterity:12.4,power:12.2,stamina:12.2,will:10.5,intelligence:5.3,spirit:5.3}},
+      {id:"trickfighter",label:"Trickkämpfer",text:"Findet Winkel über DEX und WIL.",gross:"dexterity",klein:"will",last:"health",mueh:"medium",profil:{torment:19,health:16.3,will:15.4,dexterity:13,power:12.7,stamina:12.7,intelligence:5.5,spirit:5.5}},
+      {id:"ironguard",label:"Eisenwache",text:"Bleibt im Chaos stehen und frisst Druck.",gross:"health",klein:"stamina",last:"torment",mueh:"high",profil:{health:23.4,torment:18.2,stamina:17.4,power:12.2,will:10.4,dexterity:7.9,intelligence:5.3,spirit:5.3}},
+      {id:"chaosdriver",label:"Chaostreiber",text:"Erzwingt Tempo über TRM und POW.",gross:"torment",klein:"power",last:"stamina",mueh:"high",profil:{torment:26.4,power:17.4,health:15.5,stamina:12.1,will:10.4,dexterity:7.8,intelligence:5.2,spirit:5.2}},
+      {id:"lasthit",label:"Letzter Treffer",text:"Braucht Nerven für den finalen Zugriff.",gross:"intelligence",klein:"spirit",last:"dexterity",mueh:"medium",profil:{torment:17.9,stamina:17.4,will:14.9,health:13.8,power:12.1,intelligence:9.5,spirit:9.5,dexterity:5.1}}
     ]
   };
   const BATTLEFIELD_SLOTS_JE_K={
     2:[
-      {id:"siegecore",label:"Siege Core",text:"Drueckt Fronten mit Power und Torment — erobert gegnerische und neutrale Punkte am schnellsten.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{charisma:17.9,torment:15.4,power:14.4,intelligence:14.4,spirit:14.4,awareness:9,health:7.2,determination:3.7,stamina:3.7}},
-      {id:"moraleanchor",label:"Morale Anchor",text:"Haelt Linien über Spirit und Charisma zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.",gross:"spirit",klein:"charisma",last:"torment",mueh:"medium",profil:{charisma:22.1,intelligence:17.6,spirit:17.6,awareness:11,health:8.8,torment:8.6,power:5.6,determination:4.4,stamina:4.4}}
+      {id:"siegecore",label:"Belagerungskern",text:"Drueckt Fronten mit POW und TRM — erobert gegnerische und neutrale Punkte am schnellsten.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{charisma:17.9,torment:15.4,power:14.4,intelligence:14.4,spirit:14.4,awareness:9,health:7.2,determination:3.7,stamina:3.7}},
+      {id:"moraleanchor",label:"Moral-Anker",text:"Haelt Linien über SPI und CHA zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.",gross:"spirit",klein:"charisma",last:"torment",mueh:"medium",profil:{charisma:22.1,intelligence:17.6,spirit:17.6,awareness:11,health:8.8,torment:8.6,power:5.6,determination:4.4,stamina:4.4}}
     ],
     3:[
-      {id:"siegecore",label:"Siege Core",text:"Drueckt Fronten mit Power und Torment — erobert gegnerische und neutrale Punkte am schnellsten.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{charisma:17.9,torment:15.4,power:14.4,intelligence:14.4,spirit:14.4,awareness:9,health:7.2,determination:3.7,stamina:3.7}},
-      {id:"fieldcontrol",label:"Field Control",text:"Kontrolliert Raum über Intelligence und Spirit — erobert schneller als der Durchschnitt und drängt Fortschritt an eigenen Punkten zurück.",gross:"intelligence",klein:"spirit",last:"power",mueh:"low",profil:{intelligence:21.4,spirit:19.4,charisma:17.3,torment:10.4,power:8.7,awareness:8.7,health:7,determination:3.5,stamina:3.5}},
-      {id:"moraleanchor",label:"Morale Anchor",text:"Haelt Linien über Spirit und Charisma zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.",gross:"charisma",klein:"spirit",last:"torment",mueh:"medium",profil:{charisma:24.8,spirit:14.2,awareness:12.3,intelligence:12.3,torment:10.2,health:9.8,power:6.9,determination:4.8,stamina:4.8}}
+      {id:"siegecore",label:"Belagerungskern",text:"Drueckt Fronten mit POW und TRM — erobert gegnerische und neutrale Punkte am schnellsten.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{charisma:17.9,torment:15.4,power:14.4,intelligence:14.4,spirit:14.4,awareness:9,health:7.2,determination:3.7,stamina:3.7}},
+      {id:"fieldcontrol",label:"Feldkontrolle",text:"Kontrolliert Raum über INT und SPI — erobert schneller als der Durchschnitt und drängt Fortschritt an eigenen Punkten zurück.",gross:"intelligence",klein:"spirit",last:"power",mueh:"low",profil:{intelligence:21.4,spirit:19.4,charisma:17.3,torment:10.4,power:8.7,awareness:8.7,health:7,determination:3.5,stamina:3.5}},
+      {id:"moraleanchor",label:"Moral-Anker",text:"Haelt Linien über SPI und CHA zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.",gross:"charisma",klein:"spirit",last:"torment",mueh:"medium",profil:{charisma:24.8,spirit:14.2,awareness:12.3,intelligence:12.3,torment:10.2,health:9.8,power:6.9,determination:4.8,stamina:4.8}}
     ],
     4:[
-      {id:"siegecore",label:"Siege Core",text:"Drueckt Fronten mit Power und Torment — erobert gegnerische und neutrale Punkte am schnellsten.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{charisma:17.9,torment:15.4,power:14.4,intelligence:14.4,spirit:14.4,awareness:9,health:7.2,determination:3.7,stamina:3.7}},
-      {id:"fieldcontrol",label:"Field Control",text:"Kontrolliert Raum über Intelligence und Spirit — erobert schneller als der Durchschnitt und drängt Fortschritt an eigenen Punkten zurück.",gross:"intelligence",klein:"spirit",last:"power",mueh:"low",profil:{intelligence:21.4,spirit:19.4,charisma:17.3,torment:10.4,power:8.7,awareness:8.7,health:7,determination:3.5,stamina:3.5}},
-      {id:"commander",label:"Commander",text:"Fuehrt grosse Situationen über Charisma und Intelligence — geht selbst auf die Punkte und erobert schneller als der Durchschnitt.",gross:"charisma",klein:"intelligence",last:"health",mueh:"low",profil:{charisma:25.4,intelligence:19.4,spirit:13.7,torment:10.3,power:8.6,awareness:8.6,health:6.9,determination:3.5,stamina:3.5}},
-      {id:"moraleanchor",label:"Morale Anchor",text:"Haelt Linien über Spirit und Charisma zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.",gross:"awareness",klein:"spirit",last:"torment",mueh:"medium",profil:{charisma:19.4,spirit:16.5,awareness:13.7,torment:11.8,health:10.9,intelligence:8.8,power:8.3,determination:5.3,stamina:5.3}}
+      {id:"siegecore",label:"Belagerungskern",text:"Drueckt Fronten mit POW und TRM — erobert gegnerische und neutrale Punkte am schnellsten.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{charisma:17.9,torment:15.4,power:14.4,intelligence:14.4,spirit:14.4,awareness:9,health:7.2,determination:3.7,stamina:3.7}},
+      {id:"fieldcontrol",label:"Feldkontrolle",text:"Kontrolliert Raum über INT und SPI — erobert schneller als der Durchschnitt und drängt Fortschritt an eigenen Punkten zurück.",gross:"intelligence",klein:"spirit",last:"power",mueh:"low",profil:{intelligence:21.4,spirit:19.4,charisma:17.3,torment:10.4,power:8.7,awareness:8.7,health:7,determination:3.5,stamina:3.5}},
+      {id:"commander",label:"Kommandant",text:"Fuehrt grosse Situationen über CHA und INT — geht selbst auf die Punkte und erobert schneller als der Durchschnitt.",gross:"charisma",klein:"intelligence",last:"health",mueh:"low",profil:{charisma:25.4,intelligence:19.4,spirit:13.7,torment:10.3,power:8.6,awareness:8.6,health:6.9,determination:3.5,stamina:3.5}},
+      {id:"moraleanchor",label:"Moral-Anker",text:"Haelt Linien über SPI und CHA zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.",gross:"awareness",klein:"spirit",last:"torment",mueh:"medium",profil:{charisma:19.4,spirit:16.5,awareness:13.7,torment:11.8,health:10.9,intelligence:8.8,power:8.3,determination:5.3,stamina:5.3}}
     ],
     5:[
-      {id:"siegecore",label:"Siege Core",text:"Drueckt Fronten mit Power und Torment — erobert gegnerische und neutrale Punkte am schnellsten.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{charisma:17.9,torment:15.4,power:14.4,intelligence:14.4,spirit:14.4,awareness:9,health:7.2,determination:3.7,stamina:3.7}},
-      {id:"fieldcontrol",label:"Field Control",text:"Kontrolliert Raum über Intelligence und Spirit — erobert schneller als der Durchschnitt und drängt Fortschritt an eigenen Punkten zurück.",gross:"intelligence",klein:"spirit",last:"power",mueh:"low",profil:{intelligence:21.4,spirit:19.4,charisma:17.3,torment:10.4,power:8.7,awareness:8.7,health:7,determination:3.5,stamina:3.5}},
-      {id:"commander",label:"Commander",text:"Fuehrt grosse Situationen über Charisma und Intelligence — geht selbst auf die Punkte und erobert schneller als der Durchschnitt.",gross:"charisma",klein:"intelligence",last:"health",mueh:"low",profil:{charisma:25.4,intelligence:19.4,spirit:13.7,torment:10.3,power:8.6,awareness:8.6,health:6.9,determination:3.5,stamina:3.5}},
-      {id:"disruptor",label:"Disruptor",text:"Stoert gegnerische Plaene mit Torment und Awareness — baut gegnerischen Eroberungsfortschritt auch an umkämpften Punkten ab.",gross:"torment",klein:"awareness",last:"health",mueh:"medium",profil:{charisma:17.7,torment:17.3,intelligence:14.2,spirit:14.2,awareness:13.4,power:8.9,health:7.1,determination:3.6,stamina:3.6}},
-      {id:"moraleanchor",label:"Morale Anchor",text:"Haelt Linien über Spirit und Charisma zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.",gross:"health",klein:"spirit",last:"torment",mueh:"medium",profil:{charisma:21.7,spirit:18.3,health:11.8,intelligence:10.7,awareness:10.3,power:9.4,torment:6.6,determination:5.7,stamina:5.7}}
+      {id:"siegecore",label:"Belagerungskern",text:"Drueckt Fronten mit POW und TRM — erobert gegnerische und neutrale Punkte am schnellsten.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{charisma:17.9,torment:15.4,power:14.4,intelligence:14.4,spirit:14.4,awareness:9,health:7.2,determination:3.7,stamina:3.7}},
+      {id:"fieldcontrol",label:"Feldkontrolle",text:"Kontrolliert Raum über INT und SPI — erobert schneller als der Durchschnitt und drängt Fortschritt an eigenen Punkten zurück.",gross:"intelligence",klein:"spirit",last:"power",mueh:"low",profil:{intelligence:21.4,spirit:19.4,charisma:17.3,torment:10.4,power:8.7,awareness:8.7,health:7,determination:3.5,stamina:3.5}},
+      {id:"commander",label:"Kommandant",text:"Fuehrt grosse Situationen über CHA und INT — geht selbst auf die Punkte und erobert schneller als der Durchschnitt.",gross:"charisma",klein:"intelligence",last:"health",mueh:"low",profil:{charisma:25.4,intelligence:19.4,spirit:13.7,torment:10.3,power:8.6,awareness:8.6,health:6.9,determination:3.5,stamina:3.5}},
+      {id:"disruptor",label:"Störer",text:"Stoert gegnerische Plaene mit TRM und AWA — baut gegnerischen Eroberungsfortschritt auch an umkämpften Punkten ab.",gross:"torment",klein:"awareness",last:"health",mueh:"medium",profil:{charisma:17.7,torment:17.3,intelligence:14.2,spirit:14.2,awareness:13.4,power:8.9,health:7.1,determination:3.6,stamina:3.6}},
+      {id:"moraleanchor",label:"Moral-Anker",text:"Haelt Linien über SPI und CHA zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.",gross:"health",klein:"spirit",last:"torment",mueh:"medium",profil:{charisma:21.7,spirit:18.3,health:11.8,intelligence:10.7,awareness:10.3,power:9.4,torment:6.6,determination:5.7,stamina:5.7}}
     ],
     6:[
-      {id:"siegecore",label:"Siege Core",text:"Drueckt Fronten mit Power und Torment — erobert gegnerische und neutrale Punkte am schnellsten.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{charisma:17.9,torment:15.4,power:14.4,intelligence:14.4,spirit:14.4,awareness:9,health:7.2,determination:3.7,stamina:3.7}},
-      {id:"fieldcontrol",label:"Field Control",text:"Kontrolliert Raum über Intelligence und Spirit — erobert schneller als der Durchschnitt und drängt Fortschritt an eigenen Punkten zurück.",gross:"intelligence",klein:"spirit",last:"power",mueh:"low",profil:{intelligence:21.4,spirit:19.4,charisma:17.3,torment:10.4,power:8.7,awareness:8.7,health:7,determination:3.5,stamina:3.5}},
-      {id:"commander",label:"Commander",text:"Fuehrt grosse Situationen über Charisma und Intelligence — geht selbst auf die Punkte und erobert schneller als der Durchschnitt.",gross:"charisma",klein:"intelligence",last:"health",mueh:"low",profil:{charisma:25.4,intelligence:19.4,spirit:13.7,torment:10.3,power:8.6,awareness:8.6,health:6.9,determination:3.5,stamina:3.5}},
-      {id:"spotter",label:"Spotter",text:"Liest Lücken über Awareness und Intelligence — rotiert zu unbewachten Punkten und nimmt neutrale Punkte besonders schnell.",gross:"awareness",klein:"intelligence",last:"power",mueh:"low",profil:{intelligence:19.4,charisma:17.8,awareness:14.4,spirit:14.3,torment:10.7,power:9,health:7.2,determination:3.6,stamina:3.6}},
-      {id:"disruptor",label:"Disruptor",text:"Stoert gegnerische Plaene mit Torment und Awareness — baut gegnerischen Eroberungsfortschritt auch an umkämpften Punkten ab.",gross:"torment",klein:"awareness",last:"health",mueh:"medium",profil:{charisma:17.7,torment:17.3,intelligence:14.2,spirit:14.2,awareness:13.4,power:8.9,health:7.1,determination:3.6,stamina:3.6}},
-      {id:"moraleanchor",label:"Morale Anchor",text:"Haelt Linien über Spirit und Charisma zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.",gross:"health",klein:"spirit",last:"torment",mueh:"medium",profil:{charisma:23.9,spirit:20.1,health:12.6,power:10.4,torment:7.8,intelligence:7.2,determination:6.1,stamina:6.1,awareness:5.9}}
+      {id:"siegecore",label:"Belagerungskern",text:"Drueckt Fronten mit POW und TRM — erobert gegnerische und neutrale Punkte am schnellsten.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{charisma:17.9,torment:15.4,power:14.4,intelligence:14.4,spirit:14.4,awareness:9,health:7.2,determination:3.7,stamina:3.7}},
+      {id:"fieldcontrol",label:"Feldkontrolle",text:"Kontrolliert Raum über INT und SPI — erobert schneller als der Durchschnitt und drängt Fortschritt an eigenen Punkten zurück.",gross:"intelligence",klein:"spirit",last:"power",mueh:"low",profil:{intelligence:21.4,spirit:19.4,charisma:17.3,torment:10.4,power:8.7,awareness:8.7,health:7,determination:3.5,stamina:3.5}},
+      {id:"commander",label:"Kommandant",text:"Fuehrt grosse Situationen über CHA und INT — geht selbst auf die Punkte und erobert schneller als der Durchschnitt.",gross:"charisma",klein:"intelligence",last:"health",mueh:"low",profil:{charisma:25.4,intelligence:19.4,spirit:13.7,torment:10.3,power:8.6,awareness:8.6,health:6.9,determination:3.5,stamina:3.5}},
+      {id:"spotter",label:"Späher",text:"Liest Lücken über AWA und INT — rotiert zu unbewachten Punkten und nimmt neutrale Punkte besonders schnell.",gross:"awareness",klein:"intelligence",last:"power",mueh:"low",profil:{intelligence:19.4,charisma:17.8,awareness:14.4,spirit:14.3,torment:10.7,power:9,health:7.2,determination:3.6,stamina:3.6}},
+      {id:"disruptor",label:"Störer",text:"Stoert gegnerische Plaene mit TRM und AWA — baut gegnerischen Eroberungsfortschritt auch an umkämpften Punkten ab.",gross:"torment",klein:"awareness",last:"health",mueh:"medium",profil:{charisma:17.7,torment:17.3,intelligence:14.2,spirit:14.2,awareness:13.4,power:8.9,health:7.1,determination:3.6,stamina:3.6}},
+      {id:"moraleanchor",label:"Moral-Anker",text:"Haelt Linien über SPI und CHA zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.",gross:"health",klein:"spirit",last:"torment",mueh:"medium",profil:{charisma:23.9,spirit:20.1,health:12.6,power:10.4,torment:7.8,intelligence:7.2,determination:6.1,stamina:6.1,awareness:5.9}}
     ]
   };
   // >>> ENDE GENERIERT: arena-daten
@@ -11531,7 +11531,7 @@
   const INTENSITAET={
     schonen:{label:"Schonen", wert:-2.5, mued:1, kappe:5},
     normal: {label:"Normal",  wert:0,    mued:3, kappe:8},
-    push:   {label:"Push",    wert:4,    mued:4, kappe:11}
+    push:   {label:"Vollgas",    wert:4,    mued:4, kappe:11}
   };
   let STUFE="normal";
   let FORMKARTE={};
@@ -50822,7 +50822,7 @@
       z.dataset.slot=rw.id;
       const h=el("div","zname");
       const links=el("span");links.appendChild(el("b",null,rw.label));
-      links.appendChild(el("i","slotfokus","+"+rw.gross+" +"+rw.klein+" · Last "+rw.last));
+      links.appendChild(el("i","slotfokus","+"+(({power:"POW",health:"HEA",stamina:"STA",determination:"DET",spirit:"SPI",will:"WIL",charisma:"CHA",intelligence:"INT",awareness:"AWA",dexterity:"DEX",speed:"SPE",torment:"TRM"})[rw.gross]||rw.gross)+" +"+(({power:"POW",health:"HEA",stamina:"STA",determination:"DET",spirit:"SPI",will:"WIL",charisma:"CHA",intelligence:"INT",awareness:"AWA",dexterity:"DEX",speed:"SPE",torment:"TRM"})[rw.klein]||rw.klein)+" · zuletzt "+(({power:"POW",health:"HEA",stamina:"STA",determination:"DET",spirit:"SPI",will:"WIL",charisma:"CHA",intelligence:"INT",awareness:"AWA",dexterity:"DEX",speed:"SPE",torment:"TRM"})[rw.last]||rw.last)));
       h.appendChild(links);
       h.style.cursor="pointer"; h.tabIndex=0; h.setAttribute("role","button");
       h.title="Spieler nach Passung für "+rw.label+" sortieren";
@@ -51126,7 +51126,7 @@
   // "Zuschau-Modus"). Reine Auswahl der Darstellung/Variante, kein Eingriff in die Wertungsformel.
   const FORMATE_JE_DISC={
     spurt:[
-      {id:"auto",label:"Automatisch",hinweis:"wie im Spiel (nach Saat; ohne echten Kader: Normal)"},
+      {id:"auto",label:"Automatisch",hinweis:"wie im Spiel (nach Zufallsstart; ohne echten Kader: Normal)"},
       {id:"klassisch",label:"Normal",hinweis:"Huerdenlauf"},
       {id:"hyrox",label:"HYROX",hinweis:"Stationen in der Halle"},
       {id:"hatz",label:"Die Hatz",hinweis:"Wellen-Ausscheidung"},
@@ -51134,7 +51134,7 @@
     // BASKETBALL (Chris 20.12., Testansicht): zweiter Chip fuer das Feldspiel neben dem Dreier-Shootout. Gleiche Schnittstelle wie der
     // Messhebel `basketballFormat` (32-02): BD_EXPLIZIT null = wie im Spiel, "standard" = Feldspiel, "dreier" = Dreier-Shootout.
     basketball:[
-      {id:"auto",label:"Automatisch",hinweis:"wie im Spiel (nach Saat)"},
+      {id:"auto",label:"Automatisch",hinweis:"wie im Spiel (nach Zufallsstart)"},
       {id:"feld",label:"Feldspiel",hinweis:"5 gegen 5, Viertel"},
       {id:"dreier",label:"Dreier-Shootout",hinweis:"Slot gegen Slot"},
     ],
@@ -51198,7 +51198,7 @@
     const kl=kulissenVarianten();
     if(kl){
       const pin=(kulisseQaId&&kl.find(k=>k.id===kulisseQaId))?kulisseQaId:"auto";
-      const eintraege=[{id:"auto",label:"Automatisch",hinweis:"wie im Spiel (nach Saat)"}]
+      const eintraege=[{id:"auto",label:"Automatisch",hinweis:"wie im Spiel (nach Zufallsstart)"}]
         .concat(kl.map(k=>({id:k.id,label:k.label||k.id})));
       const z=chipZeile("Variante","variante-leiste",eintraege,pin,(id)=>{
         kulisseQaId=id==="auto"?null:id;
@@ -59776,7 +59776,7 @@
   // Innerhalb einer Zone sanft (smoothstep), damit die Strasse keine Knicke hat.
   const ZF_SEITE_STEIG=50, ZF_SEITE_ABF=25;
   function zfHoehe(pos){
-    const zonen=BA().gelaende; let h=0;
+    const zonen=BA().gelaende; let h=BA().startH||0;   // startH (20.12., 61-12): Profil mit Start oben
     for(const z of zonen){
       if(pos<=z.von)return h;
       const d=z.art==="steigung"?(z.h??ZF_SEITE_STEIG):z.art==="abfahrt"?-(z.h??ZF_SEITE_ABF):0;   // z.h (Rundfahrt, 61-12): eigene Hoehe der Zone, sonst die festen 50/25
@@ -60877,6 +60877,9 @@
   const ZF_ISO_WB=64, ZF_ISO_HB=44;           // Welt in Kacheln
   const ZF_ISO_HM=0.08;                       // Meter je Hoehenpunkt der alten Seitenansicht (50 -> 4 m)
   const ZF_ISO_STUFEN=Object.freeze({weit:24,mittel:42,nah:56,kontakt:72});   // S2 (PM 15.12.): "kontakt" = noch naeher, nur im Regie-Halt eines Tackles an der Engstelle. 19.12. (Chris: "Zoom zu stark"): mittel, nah, kontakt etwa 12-25 % weiter weg (vorher 48/72/96), die Totale (weit) bleibt bei 24
+  // 20.12. (PM-Sichtung 3: "bei Kontakten muss die Kamera wirklich nah ran, die Figuren sind winzig"): im Kontakt-Halt der Rundfahrt (zfKontaktMass) noch naeher als die allgemeinen Stufen:
+  // nah 56 -> 84, kontakt 72 -> 108 (Figur etwa 197 statt 131 px bei 1080). Der Deckel in zfKontaktMass (beide Figuren, zweiter Kontakt im Bild) bleibt. Nur Bild.
+  const ZF_KONTAKT_STUFEN=Object.freeze({nah:84,kontakt:108});
   const ZF_ZOOM_MIN=0.55, ZF_ZOOM_MAX=1.9;   // 19.12.: Strg+Mausrad zoomt die Regie-Stufe um diesen Faktor (nur Bild)
   const ZF_ISO_UNTEN=-3;                      // Sockel der Welt in Metern
   const ZF_ISO_PUNKTE=Object.freeze([[7,5],[19,5],[19,11],[57,11],[57,29],[30,29],[30,35],[13,35],[13,15]]);
@@ -60884,6 +60887,7 @@
   const ZF_ISO_ENGE=Object.freeze({x0:34,x1:44,h:2});
   let zfIsoWeltSpeicher=null;                 // {schluessel, welt}
   let zfIsoF=null;                            // Bildzustand des laufenden draw()
+  const zfBlickBew=new WeakMap();             // Feld-Etappe: Laeufer -> letzter Bezugspunkt des Fusses und Bewegungsrichtung im Bild (zfIsoBlick), nur Anzeige
   const zfBlickGezeigt=new WeakMap();         // Laeufer -> die zuletzt GEZEIGTE Blickrichtung (blickAus-Schluessel, 65-02); nur fuer den Sicht-Waechter
   let zfIsoSicht=[];                          // [{id,x,y}] Laeufer im Bild (fuer Klicks)
   let zfIsoMarken=[];                         // Kuerzel am Boden, nach der Szene gezeichnet
@@ -60987,6 +60991,11 @@
   function zfIsoPunkt(frac){ return zfIsoWelt().wp(frac,0); }
 
   // ---- Die Umrechnung Boden (Kacheln, Meter) -> Bild; Ansicht aus KERN_ANSICHTEN.raute ---------------------------------------
+  // 20.12. (PM-Sichtung): Massstab im Kontakt-Halt der Rundfahrt: die Stufe (mal Wunschzoom), aber nie so nah, dass der Abstand von Akteur und Ziel im Bild mehr als etwa 55 % der kurzen Bildkante fuellt (beide muessen im Bild bleiben) und nie so nah, dass ein zweiter Kontakt bis 4 m um den Halt ausserhalb laege (Hoehe des Bildes durch 10; bei 1080 Hoehe kein Deckel, im Messausschnitt der Spur 470 hoch etwa 47). Nur Bild.
+  function zfKontaktMass(halt){
+    const Tz=(ZF_KONTAKT_STUFEN[zfIsoK.stufe]||ZF_ISO_STUFEN[zfIsoK.stufe]||48)*zfIsoK.zoomF, za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), d=Math.hypot(za[0]-zb[0],za[1]-zb[1]);
+    return Math.min(Tz,0.55*Math.min(W,H)/Math.max(0.5,d),H/10);   // H/10: ein zweiter Kontakt in der Naehe (bis 4 m um den Halt, zfKnFreiFuer) und die ganze Figur bleiben im Bild
+  }
   function zfIsoStufe(){ return zfIsoK.T!=null?zfIsoK.T:(ZF_ISO_STUFEN[zfIsoK.stufe]||48)*zfIsoK.zoomF; }   // 19.12.: weicher Zoom (zfIsoK.T gleitet zur Stufe mal Wunschzoom)
   function zfIsoBild(gx,gy,h){
     const a=KERN_ANSICHTEN.raute, f=zfIsoF||zfIsoRahmen(), T=f.T;
@@ -61027,7 +61036,8 @@
       const sp=w.EXT+Math.max(0,Math.min(1,u.pos))*w.L, m=rand(sp);
       // BAHN-KONTAKT (H4b): Rausschub und Lava-Sturz stehen dort, wo die Rechnung sie hat (u.pos bleibt am Ausgangspunkt, quer ueber den Wegrand hinaus).
       const ko=zfKontaktVersatz(u,m);
-      if(ko){ const a=w.wp(u.pos,Math.max(-m,Math.min(m,quer))+ko.quer); return {gx:a.gx,gy:a.gy,h:a.h-ko.runter}; }
+      // KONTAKT-NAEHE (Stempel zeitfahrenKontaktNaehe, 20.12.): Rausschub und Sturz beginnen von der Spur aus, in der der Laeufer stand (Feld-Spur und Ausscheren), nicht von der Mittellinie (Sprung um bis zu 1,3 m beim Treffer)
+      if(ko){ const a=w.wp(u.pos,Math.max(-m,Math.min(m,zfKnAn()?qAb(sp)+zfRfR7Quer(u):quer))+ko.quer); return {gx:a.gx,gy:a.gy,h:a.h-ko.runter}; }
       const a=w.wp(u.pos,Math.max(-m,Math.min(m,qAb(sp)+zfRfR7Quer(u))));   // R7 (61-12): beim Abloesen schert der Vorderste seitlich aus (sonst +0)
       return {gx:a.gx,gy:a.gy,h:a.h};
     }
@@ -61154,6 +61164,15 @@
     const pa=zfIsoBild(a.gx,a.gy,a.h), pb=zfIsoBild(b.gx,b.gy,b.h);
     let dx=pb[0]-pa[0], dy=pb[1]-pa[1]; const l=Math.hypot(dx,dy);
     if(l>1e-6){ dx/=l; dy/=l; } else { dx=0; dy=0; }
+    // 20.12. (2. Runde): gilt auch im Einzel-Zeitfahren der Rundfahrt (Etappe 2): dort stehen die Laeufer seitlich versetzt zur Mittellinie (dd bis 6 Einheiten), in der Haarnadel faehrt der Fuss eine ganz andere Bahn als die Mittellinie (Figur schaute oben, lief aber nach rechts).
+    // FELD-ETAPPE (reine Anzeige, 20.12., Sicht-Waechter Blick): die Figur schaut dorthin, wohin sie sich WIRKLICH bewegt (Start-Raster gleitet in die Spur, Ausscheren beim Abloesen, Spurwechsel), nicht nur der Mittellinie entlang.
+    // Dazu merkt sich eine WeakMap je Laeufer den letzten Bezugspunkt des Fusses (ohne Kamera); ab 0,5 Einheiten Weg gilt die Richtung vom Bezugspunkt zum Fuss, bis zum ersten solchen Schritt die Wegrichtung. Nichts am Laeufer.
+    if((zfRfGridAn()||zfRfAn())&&platz<0&&u.fertig==null&&(u.startT||0)<=rennT&&w.gemalt){
+      const f=zfIsoFuss(u,-1), z=zfIsoZiel(f.gx,f.gy,f.h); let st=zfBlickBew.get(u);
+      if(!st){ st={x:z[0],y:z[1],dx:0,dy:0,da:false}; zfBlickBew.set(u,st); }
+      else { const ax=z[0]-st.x, ay=z[1]-st.y, al=Math.hypot(ax,ay); if(al>6){ st.x=z[0]; st.y=z[1]; st.da=false; } else if(al>=0.5){ st.dx=ax/al; st.dy=ay/al; st.da=true; st.x=z[0]; st.y=z[1]; } }   // ueber 6 Einheiten: Sprung (neue Etappe, Neustart), kein Schritt
+      if(st.da){ dx=st.dx; dy=st.dy; }
+    }
     const r=blickAusWinkel8(u,dx,dy);
     // r4: die vier Grundrichtungen mit der gewohnten Hysterese (14 Grad) fuer Figuren OHNE Diagonal-Streifen; so weicht ihr Bild nie mehr als eine
     // Viertelrunde plus Hysterese von der Laufrichtung ab (ein Rueckfall aus den acht Sektoren waere bis 67 Grad daneben).
@@ -61468,6 +61487,7 @@
         k.id=halt.b.id; k.cutSeit=rennT; k.cutBis=null; k.ansage="";
         k.x=zx; k.y=zy;      // harter Schnitt: Opfer sofort in der Bildmitte (bisher nur bei mehr als 3 Einheiten Abstand; bei Abfahrten und laengeren Strecken lag das Opfer sonst anfangs unten ausserhalb des Bildes)
         k.einstellung=titel; k.stufe=(halt.art==="raus"||halt.art==="abprall")&&zfAbsListe?"kontakt":"nah"; k.stufeSeit=rennT;
+        if(zfRfGridAn()||zfAbsListe)k.T=zfKontaktMass(halt);   // 20.12. (PM-Sichtung): harter Schnitt auch im Massstab. Bisher glitt er in etwa 0,3 s zur Stufe: im ersten Bild des Kontakts stand die Kamera noch weit weg (Tackle "nah" war eine Totale, Akteur und Ziel klein)
       }
       k.grund=eisSturz?halt.b.n+" rutscht "+zfAbsGeb().glattIn+" aus":halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":halt.art==="anschieben"?": schiebt an":halt.art==="hilfe"?": zieht hoch":": raus aus der Spur");
     }else if(fok){
@@ -61535,7 +61555,7 @@
       }else{ k.vx=0; k.vy=0; k.vId=null; }
     }else return;
     // 19.12. (Chris: "Zoom zu stark", Zoom sprang in Stufen): der Massstab gleitet zur Stufe mal Wunschzoom (Strg+Mausrad), etwa 0,3 s; vor dem Start steht er sofort
-    { const Tz=(ZF_ISO_STUFEN[k.stufe]||48)*k.zoomF; if(k.T==null||(total&&rennT<2.5))k.T=Tz; else k.T+=(Tz-k.T)*Math.min(1,dt*3); }
+    { const Tz=(halt&&!k.frei&&(zfRfGridAn()||zfAbsListe))?zfKontaktMass(halt):(ZF_ISO_STUFEN[k.stufe]||48)*k.zoomF; if(k.T==null||(total&&rennT<2.5))k.T=Tz; else k.T+=(Tz-k.T)*Math.min(1,dt*3); }
     const t=Math.min(1,dt*(total?1.5:folgt?ZF_KAM_FOLGE:4));
     if(k.x===0&&k.y===0){ k.x=zx; k.y=zy; }
     k.x+=(zx-k.x)*t; k.y+=(zy-k.y)*t;
@@ -61765,11 +61785,13 @@
     ctx.font="600 9.5px "+ZF_SCHRIFT;
     const wMax=Math.max(212,Math.min(W*0.33,330)), umbruch=(t,b)=>{ const zl=[]; let z=""; for(const wort of String(t).split(" ")){ const t2=z?z+" "+wort:wort; if(z&&ctx.measureText(t2).width>b){ zl.push(z); z=wort; } else z=t2; } if(z)zl.push(z); return zl; };
     // HUD-Runde 1 (18.12., Punkt 5): der Dauer-Erklaersatz (k.grund) steht nur noch als Hover (Tooltip der Leinwand); sichtbar bleibt die Ueberschrift und die kurze Ansage des naechsten Schnitts
-    const textZl=k.ansage?umbruch(k.ansage,wMax-14).slice(0,3):[];
+    // HUD-Entzerrung (20.12.): die Ansage "in 0,3 s: Schnitt: <Grund>" wiederholte den Einblender der Regie; sichtbar bleibt nur "Schnitt in 0,3 s", der Satz steht im Hover.
+    const ansageKurz=k.ansage?(/^in ([\d,]+) s: /.exec(k.ansage)?"Schnitt in "+/^in ([\d,]+) s: /.exec(k.ansage)[1]+" s":k.ansage):"";
+    const textZl=ansageKurz?umbruch(ansageKurz,wMax-14).slice(0,2):[];
     const w=Math.min(wMax,Math.max(212,wKopf+14,...textZl.map(t=>ctx.measureText(t).width+14)));
     const zeilen=[[kopf,"#f2d75a","800 10px "]]; textZl.forEach(t=>zeilen.push([t,k.ansage?"#ff8a7a":"#e8ecf4","600 9.5px "]));
     const h=zeilen.length*13+9, x=kh?kh.x+6:14, y=kh?kh.y+kh.h-h-6:H-170-h-5;   // 15.12. (R7): in der unteren linken Ecke der Karte statt darueber, wo die Spielerkarten links es verdeckten
-    zfIsoRegieHit={x,y,b:w,h,text:(text||"")};
+    zfIsoRegieHit={x,y,b:w,h,text:(k.ansage&&k.grund&&k.ansage!==k.grund?k.ansage+" · "+k.grund:(text||""))};
     ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,h,5); ctx.fill();
     ctx.strokeStyle=k.ansage?"rgba(255,138,122,.65)":"rgba(240,235,220,.25)"; ctx.lineWidth=1; ctx.stroke();
     zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; ctx.fillText(z[0],x+8,y+15+q*13); });
@@ -63096,7 +63118,7 @@
   // Node-Motor lesen denselben Wert (gezeigt = gebucht). Ohne Umschlagfeld bleibt es die Klassik-Strecke (BAHN_ART["time-trial"] unveraendert, bit-gleich,
   // Fingerabdruck GESAMT). Messhebel: window.__arena.zeitfahrenTyp("flach"|"bergig"|"kopfstein"|"dirt"|"klassisch"|null) vor dem Umschlag.
   // Jeder Typ ist ueberschreibend gesetzt und wird bei jedem Rennen von der Basis aus neu aufgetragen (`zfTypSetzen`), nie ueber einen alten Typ gelegt.
-  const ZF_TYP_FELDER=Object.freeze(["gelaende","kurveKosten","bergKosten","bergZehr","abfahrtBonus","belag","pflasterKosten","pflasterSkill","dirtKosten","dirtSkill","dirtZehr"]);
+  const ZF_TYP_FELDER=Object.freeze(["gelaende","kurveKosten","bergKosten","bergZehr","abfahrtBonus","belag","pflasterKosten","pflasterSkill","dirtKosten","dirtSkill","dirtZehr","startH"]);
   const ZF_TYPEN=Object.freeze({
     klassisch:Object.freeze({name:"Klassik",art:null}),
     flach:Object.freeze({name:"Flach",art:Object.freeze({
@@ -63105,8 +63127,10 @@
       kurveKosten:0.28})}),
     bergig:Object.freeze({name:"Bergig",art:Object.freeze({
       // drei Anstiege mit zwei Abfahrten und der mittleren Kurve (dort liegt die Bruecke): Bergankunft
-      gelaende:Object.freeze([{von:0.05,bis:0.19,art:"steigung"},{von:0.19,bis:0.25,art:"abfahrt"},{von:0.42,bis:0.55,art:"kurve"},
-        {von:0.58,bis:0.72,art:"steigung"},{von:0.72,bis:0.78,art:"abfahrt"},{von:0.82,bis:0.95,art:"steigung"}]),
+      // `h` (Hoehenpunkte, 1 Punkt = 0,08 m, nur Anzeige: zfHoehe 61-06, die Rechnung liest nur die Art der Zone): Berg 5,6 m, Abfahrt 4 m, Huegel mit Abfahrt, Bergankunft ueber
+      // 8 m (zusammen 12,8 m am Ziel). Ohne `h` waren es 4 m je Anstieg: Chris 20.12., "Frostpass bergig sieht flach aus"; jetzt echte Berge wie in der Rundfahrt (61-12).
+      gelaende:Object.freeze([{von:0.05,bis:0.19,art:"steigung",h:70},{von:0.19,bis:0.25,art:"abfahrt",h:50},{von:0.42,bis:0.55,art:"kurve"},
+        {von:0.58,bis:0.72,art:"steigung",h:70},{von:0.72,bis:0.78,art:"abfahrt",h:35},{von:0.82,bis:0.95,art:"steigung",h:105}]),
       bergKosten:0.36,bergZehr:1.35})}),
     kopfstein:Object.freeze({name:"Kopfstein",art:Object.freeze({
       // die Klassik-Zonen, dazu zwei Abschnitte Knochenpflaster: rueckt die Fahrsicherheit (ROBUST) in den Vordergrund
@@ -63133,6 +63157,8 @@
     const o=ZF_TYPEN[typ]&&ZF_TYPEN[typ].art;
     if(o)for(const k of Object.keys(o))art[k]=o[k];
     { const rp=zfRfProfil(typ); if(rp)art.gelaende=rp; }   // Rundfahrt (61-12): Berg-Etappe mit echten Bergen und Huegeln
+    { const sh=zfRfStartH(typ); if(sh)art.startH=sh; }   // 20.12. (61-12): Profil mit Start oben
+    { const sc=zfElTypScharf(typ); if(sc)for(const k of Object.keys(sc))art[k]=sc[k]; }   // 20.12. (61-12, Stempel zeitfahrenEtappenLaenge): schaerfere Kosten je Typ
     if(ZF_TYP_UEBER)for(const k of Object.keys(ZF_TYP_UEBER))art[k]=ZF_TYP_UEBER[k];
   }
   // Belag an der Stelle pos (Anteil der Strecke): {art, staerke} oder null. Plateau statt Spitze: in den ersten und letzten 17 % des Abschnitts
@@ -63184,7 +63210,9 @@
   const ZF_RF_ETAPPEN_N=3;
   let ZF_RF_QA=null;                       // nur Messhebel/Test: erzwungener Satz (Array aus drei Etappen) oder null
   let zfRfSatz=null, zfRfIdx=0, zfRfSaat0=0, zfRfUebergang=false;
+  let ZF_KN_QA=null, zfKnFlag=false;   // KONTAKT-NAEHE (Stempel zeitfahrenKontaktNaehe, 20.12.): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt)
   let ZF_EP_QA=null, zfEpFlag=false;   // ETAPPEN-PROFIL (Stempel zeitfahrenEtappenProfil, 19.12.): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt)
+  let ZF_EL_QA=null, zfElFlag=false;       // 20.12. (Stempel zeitfahrenEtappenLaenge): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt UND Abschnitten, s. zfElAn)
   let ZF_AB_QA=null, zfAbFlag=false;       // S1 (Stempel streckenAbschnitte): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt, s. unten)
   const zfRfSoloPunkte=new Map();          // R5 (Solo): Schluessel -> Summe der Punkte aller abgeschlossenen Etappen
   const zfRfVorher=new Map();              // Schluessel -> Summe der Zeiten aller abgeschlossenen Etappen (Sim-s)
@@ -63218,13 +63246,30 @@
     zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null;
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
     zfEpFlag=ZF_EP_QA!=null?!!ZF_EP_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenProfil==="neu");
+    zfElFlag=ZF_EL_QA!=null?!!ZF_EL_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenLaenge==="neu");
+    zfKnFlag=ZF_KN_QA!=null?!!ZF_KN_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenKontaktNaehe==="neu");
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; }
+  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfElFlag=false; zfKnFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
   // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
   // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
   const zfAbAn=()=>zfRfAn()&&zfAbFlag;
+  // ZEITFAHREN-ETAPPEN-LAENGE (20.12., Stempel zeitfahrenEtappenLaenge, docs/design/zeitfahren-etappen-laenge-20-12.md): NUR in der Rundfahrt MIT Abschnitten UND Umschlag-Feld. Sonst liefert zfElAn() falsch und jede
+  // Stelle, die danach fragt, bleibt bit-gleich (Fingerabdruck). Chris 19.12.: Siegerzeit Zeitfahren 1 bis 1,5 min, Feld-Etappen 1,5 bis 2 min (HUD-Zeit), Boden und Berge sollen spuerbar wirken.
+  // Vier Dinge: (1) Streckenfaktor je Etappenart (zfRfStrecke), (2) schaerfere Kosten je Streckentyp (zfElTypScharf, Haken in zfTypSetzen 61-11), (3) Tempo und Kraft im tiefen Belag (zfAbsTempo/zfAbsZehr 61-13),
+  // (4) ein Profil "gipfel" mit Start oben (zfRfProfilNameFuer, Starthoehe `startH` in zfHoehe 61-06), und (5) NACHLAUF: ist die Spitze einer Feld-Etappe im Ziel, rechnet zfElNachlauf() den Rest des Felds mit denselben
+  // Schritten zu Ende (kein Eingriff in die Wertung, nur kein Warten auf die Letzten, die 2,3-mal so lang brauchen wie der Sieger).
+  const zfElAn=()=>zfAbAn()&&zfElFlag;
+  const ZF_EL_FAKTOR=Object.freeze({zeitfahren:3.0,feld:1.52});   // mal ZF_RF_STRECKE.faktor mal ZF_AB_DAUER_F: Sieger Zeitfahren ca. 63 s, Feld ca. 105 s (HUD-Zeit)
+  const ZF_EL_NACHLAUF_S=8, ZF_EL_NACHLAUF_TT_S=3, ZF_EL_TT_REST=4;   // Nachlauf der Feld-Etappe nach dem Sieger; Zeitfahren: nach dem Zieleinlauf des (N-4)-ten                                     // Anzeige-Sekunden, die das Feld nach dem Sieger noch im Bild laeuft, dann wird der Rest im Hintergrund zu Ende gerechnet
+  const ZF_EL_TYP=Object.freeze({
+    bergig:Object.freeze({bergKosten:0.80,bergZehr:1.8,abfahrtBonus:0.28}),   // Bergfahrer (ENDTEMPO/WUCHT) am Anstieg, Wendige in der Abfahrt: etwa 2,2-fach (heute 9 bis 13 % Vorteil des besten Kletterers)
+    kopfstein:Object.freeze({pflasterKosten:0.34}),
+    dirt:Object.freeze({dirtKosten:0.30,dirtZehr:2.3})
+  });
+  const ZF_EL_BELAG=Object.freeze({tempo:0.22,zehr:1.35});       // tiefer Belag (Schnee, Sand, Matsch, Asche): Tempo bis -22 %, Kraft x 1,35 (heute 14 % und 1,2)
+  const zfElTypScharf=(typ)=>zfElAn()?(ZF_EL_TYP[typ]||null):null;
   const zfRfTyp=()=>zfRfSatz&&zfRfSatz[zfRfIdx]?zfRfSatz[zfRfIdx].typ:null;
   // Saatwert der Etappe idx: abgeleitet vom Saatwert des Spiels, damit jede Etappe ihren eigenen Rennverlauf hat und das Spiel trotzdem deterministisch bleibt.
   const zfRfSaatEtappe=(idx)=>((zfRfSaat0^Math.imul(idx+1,0x9E3779B1))>>>0)||1;
@@ -63259,6 +63304,12 @@
       {von:0.58,bis:0.64,art:"steigung",h:30},{von:0.64,bis:0.68,art:"abfahrt",h:30},               // Huegel (2,4 m)
       {von:0.70,bis:0.98,art:"steigung",h:140}                                                     // Bergankunft: 28 % der Etappe bergauf, 11 m
     ]),
+    gipfel:Object.freeze([                                                                         // 20.12.: Start OBEN (Starthoehe 8,3 m, ZF_RF_START_H), lange Abfahrt, ein Huegel vor der Bruecke und danach noch eine Abfahrt (nur mit zeitfahrenEtappenLaenge)
+      {von:0.02,bis:0.05,art:"kurve"},
+      {von:0.06,bis:0.30,art:"abfahrt",h:70},                                                      // erste lange Abfahrt: 5,6 m runter
+      {von:0.42,bis:0.55,art:"kurve"},
+      {von:0.58,bis:0.64,art:"steigung",h:18},{von:0.64,bis:0.90,art:"abfahrt",h:34}               // Gegenanstieg (1,4 m) und zweite Abfahrt
+    ]),
     abfahrt:Object.freeze([                                                                        // ein langer Berg, steile Abfahrt ins Ziel
       {von:0.02,bis:0.06,art:"kurve"},
       {von:0.08,bis:0.15,art:"steigung",h:32},{von:0.15,bis:0.19,art:"abfahrt",h:32},               // Huegel (2,6 m)
@@ -63273,13 +63324,17 @@
     const d="welten/zf-berge/"+k+"_";
     return {b_bergwertung:d+"bergwertung.png",b_gipfel:d+"gipfel.png",b_fels:d+"fels.png"};
   }
+  const ZF_RF_START_H=Object.freeze({gipfel:104});               // Starthoehe in Hoehenpunkten (1 Punkt = 0,08 m): Profile, die oben starten
   let ZF_RF_PROFIL_QA=null;
   function zfRfProfilNameFuer(i){
     if(ZF_RF_PROFIL_QA&&ZF_RF_PROFILE[ZF_RF_PROFIL_QA])return ZF_RF_PROFIL_QA;
     const q=ZF_RF_QA&&ZF_RF_QA[i]&&ZF_RF_QA[i].profil;
     if(q&&ZF_RF_PROFILE[q])return q;
+    if(zfElAn()){ const h=zfRfSaatEtappe(i)>>>5; return h%3===0?"gipfel":h%3===1?"zwei":"abfahrt"; }   // 20.12.: drei Berg-Etappen: Bergankunft, ein Berg mit Abfahrt, Start oben
     return (zfRfSaatEtappe(i)>>>5)&1?"zwei":"abfahrt";
   }
+  // Starthoehe der laufenden Etappe (0 ausser im Profil "gipfel"); zfTypSetzen (61-11) legt sie als Strecken-Feld `startH` ab, zfHoehe (61-06) liest sie.
+  const zfRfStartH=(typ)=>zfRfAn()&&typ==="bergig"?(ZF_RF_START_H[zfRfProfilName()]||0):0;
   const zfRfProfilName=()=>zfRfProfilNameFuer(zfRfIdx);
   // Zonenliste fuer die laufende Etappe, wenn die Rundfahrt an ist und die Etappe "bergig" heisst; sonst null (Typ-Tabelle gilt).
   function zfRfProfil(typ){
@@ -63289,11 +63344,11 @@
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,abs:zfAbsSichern()}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,el:zfElFlag,kn:zfKnFlag,abs:zfAbsSichern()}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
     zfAbsZurueck(a.abs);
-    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab; zfEpFlag=!!a.pf;
+    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab; zfEpFlag=!!a.pf; zfElFlag=!!a.el; zfKnFlag=!!a.kn;
     zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
     zfRfSoloPunkte.clear(); for(const [k,v] of (a.solo||[]))zfRfSoloPunkte.set(k,v);
     zfRfEtappenZeit.length=0; for(const m of a.zeit)zfRfEtappenZeit.push(m);
@@ -63327,7 +63382,7 @@
     const art=zfRfSatz[zfRfIdx].art==="zeitfahren"?"zeitfahren":"feld", t=(ZF_RF_STRECKE_QA||ZF_RF_STRECKE)[art], ab=zfAbAn();
     // S1: der Weg ist etwa 2-mal so lang wie die alte Strecke (280 bis 300 m statt 126 bis 164 m): der Faktor mal ZF_AB_DAUER_F[art] haelt das Bildtempo (Ausdauer je Meter bleibt, 64-02) und
     // die Rundfahrt bei etwa 6:22 (Chris' Wahl B: Feld 2:30 und 2:40, Zeitfahren 1:00, zwei Tafeln); Einzelstart im Zeitfahren 2,0 s ANZEIGE-Zeit (ZF_AB_START_S) statt 2,0 Sim-s
-    return t?{regel:t.regel||"etappe",faktor:t.faktor*(ab?ZF_AB_DAUER_F[art]:1),startAbstand:ab&&art==="zeitfahren"?ZF_AB_START_S:t.startAbstand}:null;
+    return t?{regel:t.regel||"etappe",faktor:t.faktor*(ab?ZF_AB_DAUER_F[art]:1)*(zfElAn()?ZF_EL_FAKTOR[art]:1),startAbstand:ab&&art==="zeitfahren"?ZF_AB_START_S:t.startAbstand}:null;
   }
   // MASSENSTART ALS RASTER NACH SLOTS (Chris 14.12.: "bei allen anderen Modi starten ALLE gleichzeitig im Peloton"; "beide Teams haben 3 Leute in der ersten Reihe und 3 in der zweiten ... je nachdem,
   // wie man seine Aufstellung markiert"). Nur in Feld-Etappen der Rundfahrt (zfRfGridAn). Alle starten zur selben Zeit (nach 1,0 Sim-s Aufstellung im Bild, ZF_RF_AUFSTELLUNG_S; startT ist fuer alle gleich, die Wertung zaehlt ab dort), die zweite Reihe steht HINTER der Startlinie: ihr Fortschritt `pos`
@@ -63558,7 +63613,7 @@
   // langsam nach vorn wandern und ausblenden (vier Striche neben den beiden Figuren, weiss bis 0,8 bzw. 1,0 im Feld, ein Pixelblock dick, mit kuehlem Schatten darunter, damit sie auf Schnee zu sehen sind). Sie liegen auf der Linie zum Vordermann und reichen nie ueber ihn hinaus.
   const zfRfStreifen=[];   // je Bild: Laeufer im Windschatten samt Bildort, gezeichnet nach dem Gelaende (siehe zfRfSchattenAlle)
   function zfRfSchattenMerken(u,x,y,sk,arg){ zfRfStreifen.push([u,x,y,sk,arg]); }
-  function zfRfSchattenAlle(){ const l=zfRfStreifen.splice(0,zfRfStreifen.length); if(zfRfSchattenAn()){ zfRfR6Geister(l); for(const e of l)zfRfSchattenZeichnen(e[0],e[1],e[2],e[3],e[4]); } zfBzZeichnen(l); zfSchiriZeichnen(); }   // B3b: danach die Faeden der Beziehungen (nur Anzeige)
+  function zfRfSchattenAlle(){ const l=zfRfStreifen.splice(0,zfRfStreifen.length); if(zfRfSchattenAn()){ zfRfR6Geister(l); for(const e of l)zfRfSchattenZeichnen(e[0],e[1],e[2],e[3],e[4]); } zfBzZeichnen(l); zfKoMarkeZeichnen(l); zfSchiriZeichnen(); }   // B3b: danach die Faeden der Beziehungen (nur Anzeige)
   function zfRfSchattenZeichnen(u,x,y,sk,arg){
     zfRfR6Zeichnen(u,x,y,sk,arg);   // R6: Ring, Staub und Etikett beim Angriff
     const s=zfRfSog.get(u); if(!s||u.fertig!=null)return;
@@ -63957,6 +64012,26 @@
     et.forEach((q,i)=>{ q.r.etPlatz=i+1; q.r.rfp=(zfRfSoloPunkte.get(zfRfSchluessel(q.r.u))||0)+N-i; });
     mit.sort((a,b)=>b.rfp-a.rfp||a.etPlatz-b.etPlatz||a.u.id-b.u.id);
   }
+  // NACHLAUF (20.12.): Aufruf am Anfang von stepSpurt (64-02). Hat die Spitze einer Feld-Etappe das Ziel erreicht und ist der Nachlauf (ZF_EL_NACHLAUF_S Anzeige-Sekunden) um, rechnet diese Funktion den Rest
+  // der Etappe mit EXAKT denselben Schritten (stepSpurt(dt)) im Hintergrund zu Ende, mit dem Ton aus wie beim Quick-Sim (schnelldurchAktiv). Dasselbe Ergebnis wie ohne: derselbe Schritt, dieselbe Reihenfolge, nur ohne
+  // Zeichnen und ohne Wanduhr. Halt, sobald die Etappe zu Ende ist (naechste Etappe gebaut oder `done`); die Etappentafel entsteht dabei wie sonst und haelt danach nach der Wanduhr. Gibt true zurueck, wenn sie gerechnet hat
+  // (dann kehrt der aeussere stepSpurt sofort zurueck).
+  let zfElInnen=false;
+  function zfElNachlauf(dt){
+    if(zfElInnen||done||stumm||!zfElAn()||!zfRfSatz[zfRfIdx]||zfRfOhneWarten())return false;
+    // Feld-Etappe: die Spitze im Ziel, dann ZF_EL_NACHLAUF_S Anzeige-Sekunden Nachlauf. Zeitfahr-Etappe (der Sieger steht erst am Ende fest): sind alle bis auf die letzten vier im Ziel, ZF_EL_NACHLAUF_TT_S danach.
+    const feld=zfRfSatz[zfRfIdx].art==="feld", fertige=[];
+    for(const u of LAEUFER)if(u.fertig!=null)fertige.push(u.fertig);
+    const k=feld?1:LAEUFER.length-ZF_EL_TT_REST;
+    if(fertige.length<k||fertige.length>=LAEUFER.length)return false;
+    fertige.sort((a,b)=>a-b);
+    if(rennT<fertige[k-1]+(feld?ZF_EL_NACHLAUF_S:ZF_EL_NACHLAUF_TT_S)/ZEIT_DEHNUNG["time-trial"])return false;
+    const idx0=zfRfIdx, vor=schnelldurchAktiv;
+    zfElInnen=true; schnelldurchAktiv=true;
+    try{ let n=0; while(!done&&zfRfIdx===idx0&&n<600000){ stepSpurt(dt); n++; } }
+    finally{ schnelldurchAktiv=vor; zfElInnen=false; }
+    return true;
+  }
   // FELD-SPUR (Kamera-Waechter, nur Lesen): faehrt die erste Etappe der gesetzten Rundfahrt (Messhebel zeitfahrenRundfahrt, Feld-Etappe zuerst) stumm Schritt fuer Schritt, ruft wie das Spiel die Regie
   // (zfRegieSchritt) und zeichnet alle `schritt` Schritte; schreibt je Messbild, wo jeder Laeufer auf dem Schirm steht, in welcher Gruppe er laeuft und was die Kamera zeigt. Aendert nichts am Ergebnis, stellt alle Schalter zurueck.
   function zfFeldLauf(saat,opt){
@@ -64141,6 +64216,32 @@
       ctx.fillStyle=hex; ctx.fillText(txt,mx,ty+1);
       ctx.restore();
     }
+  }
+  // KONTAKT-MARKE (Stempel zeitfahrenKontaktNaehe, 20.12., PM-Sichtung: im Pulk war nicht zu erkennen, WER wen trifft): solange die Kamera einen Kontakt haelt, steht unter den beiden Figuren je ein Ring
+  // (Akteur warm orange, Ziel weiss) und zwischen ihnen eine duenne Linie am Boden. Nur Anzeige: liest den Halt (zfKontaktHalt), schreibt nur auf die Leinwand. Beide Figuren muessen im Bild stehen.
+  function zfKoMarkeZeichnen(l){
+    if(!zfKnAn())return;
+    const kh=zfKontaktHalt(); if(!kh)return;
+    const ea=l.find(e=>e[0]===kh.a), eb=l.find(e=>e[0]===kh.b); if(!ea||!eb)return;
+    const fh=52.5*ea[3], ax=ea[1], ay=ea[2]+0.1*fh, bx=eb[1], by=eb[2]+0.1*fh;   // y der Liste liegt etwas ueber dem Standring der Figur: +0,1 Figurenhoehe auf den Boden
+    if(Math.min(ax,bx)<fh*0.3||Math.max(ax,bx)>W-fh*0.3||Math.min(ay,by)<fh||Math.max(ay,by)>H)return;
+    const rest=kh.bis-rennT, dt=rennT-kh.t0, blende=Math.max(1e-3,zfSimVon(0.25)), alpha=Math.max(0,Math.min(1,Math.min(dt/blende+0.5,rest/blende))), rx=Math.max(14,0.3*fh), ry=rx*0.38, lw=Math.max(2,Math.round(0.05*fh));
+    ctx.save(); ctx.globalAlpha=alpha*0.95; ctx.lineCap="round";
+    ctx.strokeStyle="rgba(8,10,16,0.55)"; ctx.lineWidth=lw+1.5; ctx.setLineDash([Math.max(3,0.08*fh),Math.max(3,0.08*fh)]); ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke();
+    ctx.strokeStyle="#ffb347"; ctx.lineWidth=lw; ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke(); ctx.setLineDash([]);
+    for(const q of [[ax,ay,"#ffb347"],[bx,by,"#f4f8ff"]]){
+      ctx.strokeStyle="rgba(8,10,16,0.6)"; ctx.lineWidth=lw+1.5; ctx.beginPath(); ctx.ellipse(q[0],q[1],rx,ry,0,0,Math.PI*2); ctx.stroke();
+      ctx.strokeStyle=q[2]; ctx.lineWidth=lw; ctx.beginPath(); ctx.ellipse(q[0],q[1],rx,ry,0,0,Math.PI*2); ctx.stroke();
+    }
+    {   // kleines Schild "AKTEUR > ZIEL" ueber der Mitte (die Kuerzel wie an den Namensschildern), auch in der Totale (dort mit Mindestschrift)
+      const fs=Math.max(11,Math.round(0.13*fh)), txt=(kernKuerzel(kh.a)+" > "+kernKuerzel(kh.b)).toUpperCase(), mx=(ax+bx)/2, ty=Math.min(ay,by)-0.95*fh;
+      ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      const w=ctx.measureText(txt).width+fs*0.9;
+      ctx.fillStyle="rgba(12,14,20,0.82)"; ctx.fillRect(Math.round(mx-w/2),Math.round(ty-fs*0.62),Math.round(w),Math.round(fs*1.24));
+      ctx.strokeStyle="#ffb347"; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(mx-w/2)+0.5,Math.round(ty-fs*0.62)+0.5,Math.round(w),Math.round(fs*1.24));
+      ctx.fillStyle="#f4f8ff"; ctx.fillText(txt,mx,ty+1);
+    }
+    ctx.restore();
   }
   const zfBzTempoPx=(fh)=>fh*0.9;
   // Lesesonde (Abnahme und Test): Beziehungen im Feld je Paar mit Wert, Posten und Stufe, laufende Faeden, Zaehler; schreibt nichts
@@ -64397,13 +64498,13 @@
     if(!zfAbsListe)return 1;
     const z=zfAbsBelagAn(u.pos); if(!z)return 1;
     const s=zfAbsStaerke(z,u.pos);
-    if(z.art==="schnee"){ const sk=(0.7*skillLesen(u,"ENDTEMPO")+0.3*skillLesen(u,"WUCHT"))/100; return 1-ZF_ABS.schnee.tempo*s*(1-sk); }
+    if(z.art==="schnee"){ const sk=(0.7*skillLesen(u,"ENDTEMPO")+0.3*skillLesen(u,"WUCHT"))/100; return 1-(zfElAn()?ZF_EL_BELAG.tempo:ZF_ABS.schnee.tempo)*s*(1-sk); }
     const e=zfAbsEis.get(u), ziel=(e&&e.z===z&&e.risiko)?1+ZF_ABS.eis.tempo:zfAbsEisSicher(u);   // vorsichtig (oder noch ohne Wahl): sicheres Tempo
     return 1+(ziel-1)*s;
   }
   function zfAbsZehr(u){
     const z=zfAbsBelagAn(u.pos); if(!z||z.art!=="schnee")return 1;
-    return 1+(ZF_ABS.schnee.zehr-1)*zfAbsStaerke(z,u.pos);
+    return 1+((zfElAn()?ZF_EL_BELAG.zehr:ZF_ABS.schnee.zehr)-1)*zfAbsStaerke(z,u.pos);
   }
   // Wer nicht neben den Vordermann passt, bleibt dahinter: Aufruf in stepSpurt direkt nach der Bewegung (vor = Position vor diesem Schritt)
   function zfAbsKlemme(u,vor){
@@ -64468,7 +64569,7 @@
       s.seit+=dt*DS; st.stauAnzS+=dt*DS;
       const b=s.b; if(u.seite===b.seite||s.seit<s.naechst||b.fertig!=null)continue;   // Teamkameraden warten
       const zb=zfKoU.get(b); if(!zb||zu.rest>0||zb.rest>0||rennT<(zfAbsCd.get(u)||0))continue;
-      const dm=(b.pos-u.pos)*ZF_ABS_L; if(dm>ZF_KO.naeheM)continue;                      // nur bei echter Naehe (Chris 13.12.)
+      const dm=(b.pos-u.pos)*ZF_ABS_L; if(dm>ZF_KO.naeheM||!zfKoFussOk(u,b)||(zfKnAn()&&!zfKnFreiFuer(u,b)))continue;                      // nur bei echter Naehe (Chris 13.12.)
       s.n++; s.naechst=s.seit+ZF_ABS.stauWieder;
       const pr=kontaktProfil(null,u.pers), g=(k)=>kernHash(R.saat+k*131,u.id*64+b.id,s.n);
       if(!(ZF_ABS_QA&&ZF_ABS_QA.tackle)&&g(41)>=0.35+0.65*pr.kb/100)continue;           // Risikofreudige tackeln eher, wer wartet, wartet
@@ -64918,7 +65019,7 @@
     const S=zfSchiriRennen(), L=zfRfL(), luecke=Math.abs(b.pos-a.pos);
     const kp=kontaktProfilEinheit(a), schiriAbstandM=Math.abs(S.pos-b.pos)*L+ZF_SCHIRI.randM+1;
     const e={art,disziplinId:"time-trial",zeitS:+rennT.toFixed(3),aktor:{id:String(a.id),name:a.n,persoenlichkeit:kp.pers||"duellant",disziplin:kp.di},ziel:{id:String(b.id),name:b.n},
-      abstandM:luecke*ZF_KO.weltM,inRechnung:true,imBild:luecke*L<=ZF_SCHIRI.bildM,haerte:Math.min(1,ZF_SCHIRI.haerte[art]*S.hFaktor),beziehung:zfBzWert(a,b),schiriAbstandM,sicht:1,bestechung:0,zeitstrafeS:S.zeitstrafeS};
+      abstandM:luecke*zfKoMeter(),inRechnung:true,imBild:luecke*L<=ZF_SCHIRI.bildM,haerte:Math.min(1,ZF_SCHIRI.haerte[art]*S.hFaktor),beziehung:zfBzWert(a,b),schiriAbstandM,sicht:1,bestechung:0,zeitstrafeS:S.zeitstrafeS};
     S.z.kontakte++;
     const r=zfSchiriBewerte(S.schiri,S.stand,S.protokoll,e,S.saat);
     const k=r.entscheidung==="keine-interaktion"?"keineInteraktion":r.entscheidung==="nicht-gesehen"?"nichtGesehen":r.entscheidung;
@@ -64940,7 +65041,7 @@
     const kopf=p.symbol==="rot"?"Platzverweis":p.symbol==="zeit"?"Zeitstrafe":"Verwarnung";
     const strafe=p.symbol==="rot"?"Rot · raus aus der Etappe":p.symbol==="zeit"?"Gelb · +"+String(r.zeitstrafeS).replace(".",",")+" s":"Gelb";
     S.ereignisse.push({art:"schiri",paar:[a.id,b.id],id:"schiri|"+(S.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf,titel:p.text,
-      zeilen:[["Schiri",S.schiri.name],["Karte",strafe],["Vorfall",vorfall||"Kontakt"],["Abstand",(luecke*ZF_KO.weltM).toFixed(1).replace(".",",")+" m"]]});
+      zeilen:[["Schiri",S.schiri.name],["Karte",strafe],["Vorfall",vorfall||"Kontakt"],["Abstand",(luecke*zfKoMeter()).toFixed(1).replace(".",",")+" m"]]});
     feed(a.seite,p.text,false,"Schiedsrichter · "+S.schiri.name,"schiri");
     return true;
   }
@@ -65870,6 +65971,8 @@
   //  8. DREI NAEHEN, ganze Faktoren: weit (Totale, 1), mittel (2), nah (3); der Zoom springt, nur Fahrten sind stufenlos.
   //  9. KEINE ZEITLUPE: die Uhr laeuft in echter Geschwindigkeit; die Regie kennt keine Dehnung.
   // 10. FREIER MODUS: die Kamera folgt dem Klick (Figur oder Karte); die Regie rechnet weiter und meldet sich im kleinen Fenster.
+  // 11. HALT (T5, 20.12., nur wenn das Ereignis `haltSek` mitbringt): die Einstellung bleibt bis Ereignis + haltSek stehen (kein Gegenschnitt, keine Fahrt weg), danach zurueck zur Totale, wenn nichts Neues kommt.
+  // 12. AKTEUR UND ZIEL ZUSAMMEN IM BILD (T5, nur wenn `ort.spanne` da ist, Bodenmeter zwischen den beiden): die Naehe wird so weit zurueckgenommen, bis beide ins Bild passen (nah, mittel, sonst Totale).
   const REGIE_REGELN=Object.freeze({
     ansageSek:1.0, vorlaufSek:0.5, minEinstellungSek:2.0, minSchnittAbstandSek:3.0,
     horizontSek:4.5,      // so weit schaut die Regie voraus; innerhalb dieses Fensters gewinnt das wichtigste Ereignis
@@ -65878,7 +65981,8 @@
     naheAb:7,             // ab dieser Wichtigkeit Nahaufnahme, darunter (ab der Schwelle) mittel
     ruheSek:3.0,          // so lange nichts Wichtiges laeuft, bevor die Kamera zur Totale zurueckkehrt
     fahrtAnteil:0.8,      // Ziel innerhalb dieses Anteils der Sichtweite derselben Naehe: Fahrt statt Schnitt
-    fensterSchwelle:3, fensterMinSek:2.0, fensterVorSek:2.5, fensterNachSek:1.5
+    fensterSchwelle:3, fensterMinSek:2.0, fensterVorSek:2.5, fensterNachSek:1.5,
+    haltRueckSek:1.5      // HALT (T5, 20.12.): Ereignisse mit `haltSek` (TDM: Ausschaltung, Schwachstellen-Treffer) halten die Einstellung bis Ereignis + haltSek; danach geht es ohne die 3 s Ruhe zurueck zur Totale
   });
   const REGIE_NAEHEN=Object.freeze({
     weit:Object.freeze({id:"weit",name:"Totale",zoom:1}),
@@ -65898,6 +66002,16 @@
   }
   // Welche Naehe ein Ereignis verdient (nur ab der Schnitt-Schwelle sinnvoll).
   function regieNaeheFuer(w){ return w>=REGIE_REGELN.naheAb?"nah":w>=REGIE_REGELN.schwelleSchnitt?"mittel":"weit"; }
+  // Die Naehe EINES Ereignisses: aus der Wichtigkeit (oder `naheMin` des Ereignisses, wenn es mehr verlangt), dann zurueckgenommen, bis Akteur und Ziel (`ort.spanne`) beide ins Bild passen.
+  function regieNaeheEreignis(ev,sicht){
+    let n=regieNaeheFuer(ev.wichtigkeit);
+    if(ev.naheMin&&REGIE_NAEHEN[ev.naheMin]&&REGIE_NAEHEN[ev.naheMin].zoom>REGIE_NAEHEN[n].zoom)n=ev.naheMin;
+    const sp=ev.ort&&ev.ort.spanne;
+    if(sp!=null&&Number.isFinite(sp)){
+      while(n!=="weit"&&sp/2>((sicht&&sicht[n])||0)*REGIE_REGELN.fahrtAnteil)n=n==="nah"?"mittel":"weit";
+    }
+    return n;
+  }
   function regieZeitText(s){ return (Math.round(Math.max(0,s)*10)/10).toFixed(1).replace(".",","); }
   function regieAbstand(a,b){ return (a&&b)?Math.hypot((a.gx||0)-(b.gx||0),(a.gy||0)-(b.gy||0)):1e9; }
 
@@ -65928,13 +66042,13 @@
     if(geplant&&knapp&&geplant.naehe!=="weit")geplant=null;
     // Ein angesagter Schnitt wird ausgefuehrt, sobald seine Zeit da ist (Zeitpunkt des Schnitts = angesagte Zeit, nicht der Bildschritt).
     if(geplant&&uhr>=geplant.cutZeit-1e-9){
-      aktuell={naehe:geplant.naehe,ziel:geplant.ziel,text:geplant.text,grund:geplant.grund,ortName:geplant.ortName,etiketten:geplant.etiketten,wichtigkeit:geplant.wichtigkeit,ereignisId:geplant.ereignisId,seit:geplant.cutZeit,art:"schnitt"};
+      aktuell={naehe:geplant.naehe,ziel:geplant.ziel,text:geplant.text,grund:geplant.grund,ortName:geplant.ortName,etiketten:geplant.etiketten,wichtigkeit:geplant.wichtigkeit,ereignisId:geplant.ereignisId,seit:geplant.cutZeit,art:"schnitt",haltBis:geplant.haltBis||0};
       letzterHart=geplant.cutZeit; geplant=null;
     }
 
     // 2) Neue Einstellung planen (nur wenn gerade nichts angesagt ist).
     if(!geplant){
-      const fruehestSchnitt=Math.max(aktuell.seit+R.minEinstellungSek,letzterHart+R.minSchnittAbstandSek);
+      const fruehestSchnitt=Math.max(aktuell.seit+R.minEinstellungSek,letzterHart+R.minSchnittAbstandSek,aktuell.haltBis||0);   // Regel 11: Halt
       if(uhr>=fruehestSchnitt-R.ansageSek-1e-9){
         const cutMin=uhr+R.ansageSek;
         const planWeit=(text,grund)=>({angesagtSeit:uhr,cutZeit:cutMin,naehe:"weit",ziel:null,text,grund,ortName:"Totale",etiketten:[],wichtigkeit:0,ereignisId:null});
@@ -65944,24 +66058,26 @@
           // Kandidaten: wichtig genug, noch vor uns (die Kamera muss `vorlaufSek` vorher da sein), im Horizont.
           const kand=evs.filter(ev=>ev.wichtigkeit>=R.schwelleSchnitt&&ev.zeit>=cutMin+R.vorlaufSek-0.05&&ev.zeit<=uhr+R.horizontSek).sort(regieVorrang);
           // Was die laufende Einstellung schon zeigt (gleiche oder naehere Einstellung, im Bild), braucht keinen Schnitt.
-          const gedeckt=(ev)=>aktuell.naehe!=="weit"&&REGIE_NAEHEN[aktuell.naehe].zoom>=REGIE_NAEHEN[regieNaeheFuer(ev.wichtigkeit)].zoom&&regieAbstand(ev.ort,aktuell.ziel)<=sichtVon(aktuell.naehe)*R.fahrtAnteil;
+          const gedeckt=(ev)=>aktuell.naehe!=="weit"&&REGIE_NAEHEN[aktuell.naehe].zoom>=REGIE_NAEHEN[regieNaeheEreignis(ev,sicht)].zoom&&regieAbstand(ev.ort,aktuell.ziel)<=sichtVon(aktuell.naehe)*R.fahrtAnteil;
           const best=kand.find(ev=>!gedeckt(ev));
           if(best){
             // Faellig, wenn die Ansage jetzt beginnen muss, damit Schnitt und Vorlauf noch vor dem Ereignis liegen.
             if(uhr+R.ansageSek+R.vorlaufSek+R.vorgriffSek>=best.zeit-1e-9){
-              const naehe=regieNaeheFuer(best.wichtigkeit);
-              const plan={angesagtSeit:uhr,cutZeit:cutMin,naehe,ziel:best.ort,text:best.text||best.grund||"wichtigstes Geschehen",grund:best.grund||"wichtigstes Geschehen",ortName:best.ortName||"",etiketten:best.etiketten||[],wichtigkeit:best.wichtigkeit,ereignisId:best.id};
-              const fahrt=naehe!=="weit"&&naehe===aktuell.naehe&&regieAbstand(best.ort,aktuell.ziel)<=sichtVon(naehe)*R.fahrtAnteil*1.6&&uhr>=aktuell.seit+R.minEinstellungSek;
+              const naehe=regieNaeheEreignis(best,sicht);
+              const plan={angesagtSeit:uhr,cutZeit:cutMin,naehe,ziel:best.ort,text:best.text||best.grund||"wichtigstes Geschehen",grund:best.grund||"wichtigstes Geschehen",ortName:best.ortName||"",etiketten:best.etiketten||[],wichtigkeit:best.wichtigkeit,ereignisId:best.id,haltBis:best.haltSek>0?best.zeit+best.haltSek:0};
+              const fahrt=naehe!=="weit"&&naehe===aktuell.naehe&&regieAbstand(best.ort,aktuell.ziel)<=sichtVon(naehe)*R.fahrtAnteil*1.6&&uhr>=aktuell.seit+R.minEinstellungSek&&uhr>=(aktuell.haltBis||0)-1e-9;   // Regel 11: keine Fahrt weg, solange der Halt laeuft
               if(fahrt){
                 // Gleiche Naehe, nahes Ziel: die Kamera faehrt, kein harter Schnitt, keine Ansage.
-                aktuell={naehe,ziel:plan.ziel,text:plan.text,grund:plan.grund,ortName:plan.ortName,etiketten:plan.etiketten,wichtigkeit:plan.wichtigkeit,ereignisId:plan.ereignisId,seit:uhr,art:"fahrt"};
+                aktuell={naehe,ziel:plan.ziel,text:plan.text,grund:plan.grund,ortName:plan.ortName,etiketten:plan.etiketten,wichtigkeit:plan.wichtigkeit,ereignisId:plan.ereignisId,seit:uhr,art:"fahrt",haltBis:plan.haltBis};
               }else geplant=plan;
             }
           }else if(aktuell.naehe!=="weit"){
             // Zurueck zur Totale, wenn eine Weile nichts Wichtiges lief und nichts Wichtiges kommt.
             let letztes=-1e9; for(const ev of evs)if(ev.wichtigkeit>=R.schwelleSchnitt&&ev.zeit<=uhr&&ev.zeit>letztes)letztes=ev.zeit;
             const kommt=kand.length>0;
-            if(!kommt&&uhr>=aktuell.seit+R.ruheSek&&uhr-letztes>=R.ruheSek)geplant=planWeit("Nichts Wichtiges in Sicht: zurück zur Lage im Überblick","nichts Wichtiges mehr in Sicht ist");
+            const ruhig=uhr>=aktuell.seit+R.ruheSek&&uhr-letztes>=R.ruheSek;
+            const haltFertig=!!aktuell.haltBis&&cutMin>=aktuell.haltBis-1e-9&&cutMin-letztes>=R.haltRueckSek-1e-9;   // Regel 11: nach dem Halt zurueck, ohne die 3 s Ruhe abzuwarten
+            if(!kommt&&(ruhig||haltFertig))geplant=planWeit("Nichts Wichtiges in Sicht: zurück zur Lage im Überblick","nichts Wichtiges mehr in Sicht ist");
           }
         }
       }
@@ -72260,6 +72376,7 @@
     if(bahnCanyonAktiv){ stepClimbingCanyon(dt); return; }
     if(bahnHatzAktiv){ stepSpurtHatz(dt); return; }
     if(bahnHyroxAktiv){ stepSpurtHyrox(dt); return; }
+    if(zfElNachlauf(dt))return;   // 20.12. (61-12, Stempel zeitfahrenEtappenLaenge): ist die Spitze im Ziel, wird der Rest des Felds mit denselben Schritten zu Ende gerechnet (sonst false)
     rennT+=dt;
     zfRfR6Schritt(dt);   // R6 (61-12): Angriffe, Mitgehen, Nachjagen, Schlusssprint der Feld-Etappe (sonst sofort zurueck)
     zfRfR7Schritt(dt);   // R7 (61-12): Gruppen, Tempo-Angleichung im Hauptfeld, Fuehrungsarbeit und Abloesung (sonst sofort zurueck)
@@ -77875,6 +77992,30 @@
   // hoechstens eine Figurenhoehe, Grenze des Sicht-Waechters lib/battle/sicht-waechter.ts) und der Angreifer von hinten aufschliesst (schneller als der Vordere). Auch an der Bruecke und beim Helfen gilt dasselbe Mass.
   const ZF_KO=Object.freeze({weltM:164, naeheM:1.4, hilfeM:1.4, bruecke:Object.freeze([0.4837,0.5423]), pause:6, supportAnteil:0.35,
     sturzAnzS:2.5, stossNeigung:1.5, kehreFaktor:0.8, bruckeNaeheM:1.4});
+  // KONTAKT-NAEHE IN ECHTEN METERN (Stempel zeitfahrenKontaktNaehe, 20.12.; nur Rundfahrt, Flag zfKnFlag in 61-12): die Naehe-Grenzen oben waren auf die Karte des Hoellenschlunds (164 m) geeicht, die Etappen der Rundfahrt sind
+  // aber 130 bis 290 m lang und die Feld-Etappen haben mehrere Spuren nebeneinander. Folge: Kontakte bei 2,3 m Laengsabstand und bis 4,6 m Bodenabstand, im Bild mehr als eine Figurenhoehe auseinander (Sicht-Waechter rot).
+  // Mit dem Stempel gilt: Laengsabstand in Metern der echten Strecke (zfRfL) UND Abstand der Fuesse auf dem Boden hoechstens `fussM` (eine Koerperlaenge, wie der Waechter). Ohne Stempel: Zeichen fuer Zeichen wie vorher.
+  const ZF_KN=Object.freeze({fussM:2.0, bildE:1.5});
+  const zfKnAn=()=>zfRfAn()&&zfKnFlag;
+  const zfKoMeter=()=>zfKnAn()?zfRfL():ZF_KO.weltM;
+  const zfKoFussOk=(a,b)=>{
+    if(!zfKnAn())return true;
+    const p=zfRfFuss(a), q=zfRfFuss(b); if(Math.hypot(p[0]-q[0],p[1]-q[1])>ZF_KN.fussM)return false;
+    if(zfIso()){ const f=zfIsoFuss(a,-1), g=zfIsoFuss(b,-1), x=zfIsoZiel(f.gx,f.gy,f.h), y=zfIsoZiel(g.gx,g.gy,g.h); if(Math.hypot(x[0]-y[0],y[1]-x[1])>ZF_KN.bildE)return false; }   // am Hang: auch die Hoehe zaehlt, im Bild hoechstens eine Figurenhoehe (1,82 Einheiten, 1,5 als Grenze: die Entzerrung des Pulks verschiebt gezeichnete Figuren noch etwas)
+    return true;
+  };
+  // EIN BILD, EIN KONTAKT (Stempel zeitfahrenKontaktNaehe): die Kamera hält einen Kontakt (Halt ZF_KO_HALT). Ein zweiter Kontakt eines ANDEREN Paares, das nicht im selben Bild steht (Fuss-Mitte weiter als `bildM` vom
+  // Paar des Halts), beginnt erst, wenn der Halt vorbei ist (er wird im naechsten Schritt wieder geprueft, solange das Paar noch nahe ist). Nur Rechnung und Boden, nie Kamera oder Anzeige: Live und Quick-Sim bleiben gleich.
+  const ZF_KN_BILD_M=4.0;
+  function zfKnFreiFuer(a,b){
+    const k=zfKoR&&zfKoR.knHalt; if(!k||rennT>=k.bis||a===k.a||a===k.b||b===k.a||b===k.b)return true;
+    const m=(x,y)=>{ const p=zfRfFuss(x), q=zfRfFuss(y); return [(p[0]+q[0])/2,(p[1]+q[1])/2]; }, c=m(a,b), h=m(k.a,k.b);
+    return Math.hypot(c[0]-h[0],c[1]-h[1])<=ZF_KN_BILD_M;
+  }
+  // Fortschritt der Sperre 0..1 fuer BILD und Fuss: die Hilfe kuerzt `rest` auf einen Schlag (Wertung), im Bild soll der Getroffene aber nicht in einem Schritt ueber die Wegkante springen: mit dem Stempel holt
+  // der gezeigte Fortschritt nach der Hilfe mit dem Dreifachen der natuerlichen Geschwindigkeit auf (nur Anzeige und Fuss, WeakMap, nichts am Laeufer). Ohne Stempel genau wie vorher.
+  const zfKnAnz=new WeakMap();
+  const zfKoP=(u,z)=>{ const p=1-z.rest/Math.max(1e-6,z.dauer); if(!zfKnAn())return p; const k=zfKnAnz.get(u); return k?Math.min(p,k.p0+(rennT-k.t0)/Math.max(1e-6,z.dauer)*3):p; };
   const ZF_KO_REZEPT=Object.freeze({
     LUECKE:Object.freeze({dexterity:40,awareness:34,intelligence:20,power:3,torment:3}),
     TUER:Object.freeze({awareness:40,dexterity:30,intelligence:22,power:4,torment:4}),
@@ -77924,7 +78065,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function zfKoSperre(u,z,art,dauerS,f){
     // Regie (nur Anzeige, bahnFokus liest keine Wertung): die Kamera schneidet auf den Getackelten, Gestuerzten bzw. Geholfenen.
     if((art==="raus"||art==="sturz"||art==="geschoben")&&bahnFokusAuto){ bahnFokus=u.id; ttRegieSeit=rennT; }
-    z.art=art; z.f=f; z.dauer=dauerS/zfKoDS(); z.rest=z.dauer; z.pos0=u.pos; z.pos1=u.pos;
+    zfKnAnz.delete(u);     z.art=art; z.f=f; z.dauer=dauerS/zfKoDS(); z.rest=z.dauer; z.pos0=u.pos; z.pos1=u.pos;
     zfKoR.verlustS+=dauerS*(1-f);
   }
   function zfKontaktSchritt(dt){
@@ -77935,7 +78076,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       z.rest-=dt;
       if(z.rest<=0){ z.rest=0; if(z.art==="sturz")u.pos=z.pos1; z.art=null; z.f=1; }
     }
-    const NAEHE=ZF_KO.naeheM/ZF_KO.weltM, fahrend=(u)=>u.fertig==null&&!u.raus&&(u.startT||0)<=rennT;   // raus: nur ein Platzverweis (61-14) setzt es im Zeitfahren
+    const KOM=zfKoMeter(), NAEHE=ZF_KO.naeheM/KOM, fahrend=(u)=>u.fertig==null&&!u.raus&&(u.startT||0)<=rennT;   // raus: nur ein Platzverweis (61-14) setzt es im Zeitfahren
     // Eine Begegnung je Annaeherung: das Paar ist gesperrt, bis der Verfolger vorbei ist oder sich wieder mehr als die doppelte Naehe loest.
     for(const [key,p] of R.paarAktiv){ const g=p.b.pos-p.a.pos; if(g<0||g>2*NAEHE||p.a.fertig!=null||p.b.fertig!=null)R.paarAktiv.delete(key); }
     for(const a of LAEUFER){
@@ -77945,10 +78086,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(const o of LAEUFER){
         if(o===a||!fahrend(o))continue;
         if(zfAbsListe&&zfAbsSpuren(o.pos)<=2)continue;   // S2: an Engstelle und Nadeloehr gilt die Stau- und Tackle-Regel (61-13), nicht die allgemeine Begegnung
-        const g=o.pos-a.pos, grenze=zfKoEngstelle(o.pos)==="bruecke"?ZF_KO.bruckeNaeheM/ZF_KO.weltM:NAEHE;
-        if(g>0&&g<grenze&&g<bg){ b=o; bg=g; }
+        const g=o.pos-a.pos, grenze=zfKoEngstelle(o.pos)==="bruecke"?ZF_KO.bruckeNaeheM/KOM:NAEHE;
+        if(g>0&&g<grenze&&g<bg&&zfKoFussOk(a,o)){ b=o; bg=g; }
       }
-      if(!b)continue;
+      if(!b||(zfKnAn()&&!zfKnFreiFuer(a,b)))continue;
       const zb=zfKoU.get(b); if(!zb||zb.rest>0||!((a.v||0)>(b.v||0)))continue;
       const key=a.id*64+b.id; if(R.paarAktiv.has(key))continue;
       R.paarAktiv.set(key,{a,b});
@@ -77964,7 +78105,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const eng=zfKoEngstelle(b.pos), lu=zfKoSk(a,"LUECKE"), tu=zfKoSk(b,"TUER"), st=zfKoSk(a,"STOSS"), ha=zfKoSk(b,"HALT");
     const stossP=eng?(pa.kb/100)*(ZF_KO.stossNeigung-0.5*pa.di/100)*(eng==="bruecke"?1:ZF_KO.kehreFaktor):0;
     const klemme=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-    const ereignis=(art,extra)=>R.log.push({t:+rennT.toFixed(3),art,a:a.n,b:b.n,pos:+b.pos.toFixed(4),abstandM:+((b.pos-a.pos)*ZF_KO.weltM).toFixed(2),...(extra||{})});
+    const ereignis=(art,extra)=>R.log.push({t:+rennT.toFixed(3),art,a:a.n,b:b.n,pos:+b.pos.toFixed(4),abstandM:+((b.pos-a.pos)*zfKoMeter()).toFixed(2),...(extra||{})});
     const T=zfKoT();
     // MANNSCHAFT: kein Rempler gegen den eigenen Mann. Am Anstieg oder an der Engstelle schiebt der Schnellere den Langsameren an (Support),
     // sonst macht der Vordere Platz.
@@ -77974,9 +78115,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const dauerS=3, f=1.15, gewinnS=dauerS*(1-1/f);
         zfKoSperre(b,zb,"geschoben",dauerS,f); zfKoSperre(a,za,"schiebt",dauerS,1-0.5*gewinnS/dauerS);
         za.supSim+=gewinnS/DS; R.hilfen++;
+        zfKoSchnittSetzen(a,b,"anschieben"); zfSupportKarteMerken(a,b,"anschieben");   // 20.12.: zuerst die Kamera, dann die Karte (feed zeigt sie nicht selbst, der Takt wartet auf beide im Bild)
         feed(a.seite,a.n+" schiebt "+b.n+" an.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
         ereignis("anschieben",{gewinnS:+gewinnS.toFixed(2)});
-        zfKoSchnittSetzen(a,b,"anschieben"); zfBzKontakt(a,b,"anschieben");   // B3b: Kamera zuerst, dann Faden/Einblender nur wenn der Halt dasselbe Paar zeigt
+        zfBzKontakt(a,b,"anschieben");   // B3b: Kamera zuerst, dann Faden/Einblender nur wenn der Halt dasselbe Paar zeigt
       } else { R.platz++; zfKoSperre(b,zb,"platz",0.24,0.5); ereignis("platz"); }
       return;
     }
@@ -78040,18 +78182,20 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const o of LAEUFER){
       if(o===b||o.seite!==b.seite||o.fertig!=null||(o.startT||0)>rennT)continue;
       const zo=zfKoU.get(o); if(!zo||zo.rest>0)continue;
-      const d=Math.abs(o.pos-b.pos); if(d<ZF_KO.hilfeM/ZF_KO.weltM&&d<hd){ h=o; hd=d; }
+      const d=Math.abs(o.pos-b.pos); if(d<ZF_KO.hilfeM/zfKoMeter()&&d<hd&&zfKoFussOk(o,b)){ h=o; hd=d; }
     }
     if(!h)return;
     const hs=zfKoSk(h,"HILFE"), p=Math.max(0.15,Math.min(0.9,0.2+0.9*(hs-0.3)));
     const T=zfKoT(); if(!(T?T.hilfe:gl<p))return;
     const anteil=0.25+0.5*hs, gewinnS=zb.rest*DS*anteil, zo=zfKoU.get(h);
+    if(zfKnAn())zfKnAnz.set(b,{p0:1-zb.rest/Math.max(1e-6,zb.dauer),t0:rennT});
     zb.rest=zb.rest*(1-anteil);   // dauer bleibt: der Geholfene springt im Bild ein Stueck Richtung Rueckweg
     zfKoSperre(h,zo,"hilft",0.45*gewinnS,0);
     zo.supSim+=gewinnS/DS; zfKoR.hilfen++;
-    feed(h.seite,h.n+" zieht "+b.n+" wieder hoch.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
-    zfKoR.log.push({t:+rennT.toFixed(3),art:"hilfe",a:h.n,b:b.n,abstandM:+(Math.abs(h.pos-b.pos)*ZF_KO.weltM).toFixed(2),gewinnS:+gewinnS.toFixed(2)});
+    zfKoR.log.push({t:+rennT.toFixed(3),art:"hilfe",a:h.n,b:b.n,abstandM:+(Math.abs(h.pos-b.pos)*zfKoMeter()).toFixed(2),gewinnS:+gewinnS.toFixed(2)});
     if(!(zfKoSchnitt&&rennT<zfKoSchnitt.bis))zfKoSchnittSetzen(h,b,"hilfe");
+    zfSupportKarteMerken(h,b,"hilfe");   // 20.12.: Karte erst, wenn Helfer und Geholfener im Bild stehen (laeuft ein anderer Halt, wartet sie darauf oder verfaellt)
+    feed(h.seite,h.n+" zieht "+b.n+" wieder hoch.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
     zfBzKontakt(h,b,"hilfe");   // ein laufender Halt (Sturz/Rausschub) bleibt, die Hilfe steht ohnehin im selben Bild
   }
   // Impact-Gutschrift des Helfers in Punkten der Zeitfahr-Wertung (bahnRangliste): der Teil des Zeitgewinns, im selben Mass wie die Margin-Punkte.
@@ -78062,7 +78206,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Anzeige: wo steht der Laeufer im Rausschub/Sturz (quer in Metern ueber die Wegkante hinaus, Absenkung in Metern); null = auf dem Weg.
   function zfKontaktVersatz(u,rand){
     const z=zfKoAn&&!zfKoVersatzAus?zfKoU.get(u):null; if(!z||z.rest<=0||(z.art!=="raus"&&z.art!=="sturz"))return null;
-    const p=1-z.rest/Math.max(1e-6,z.dauer);
+    const p=zfKoP(u,z);
     if(z.art==="raus"){ const s=p<0.25?p/0.25:(p<0.65?1:(1-p)/0.35); return {quer:z.vorz*s*(rand+1.3),runter:0}; }
     const s=Math.min(1,p/0.12); return {quer:z.vorz*s*(rand+0.9),runter:Math.max(0,Math.min(1,(p-0.12)/0.25))*2.4};
   }
@@ -78073,7 +78217,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return {p:(rennT-r.t0)/r.dauer,b:r.b};
   }
   const zfKoArt=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(z&&z.rest>0)return z.art==="raus"||z.art==="rutsch"?"treffer":z.art==="sturz"?"tod":(z.art==="abprall"||z.art==="taumeln"||z.art==="ausrutscher"?"treffer":undefined); const k=zfKoTaumel(u); return k&&k.p<0.33?"treffer":undefined; };
-  const zfKoProg=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0){ const k=zfKoTaumel(u); return k&&k.p<0.33?Math.min(1,k.p/0.2):undefined; } const p=1-z.rest/Math.max(1e-6,z.dauer); return Math.min(1,p/(z.art==="sturz"?0.3:(z.art==="abprall"?0.5:0.4))); };
+  const zfKoProg=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0){ const k=zfKoTaumel(u); return k&&k.p<0.33?Math.min(1,k.p/0.2):undefined; } const p=zfKoP(u,z); return Math.min(1,p/(z.art==="sturz"?0.3:(z.art==="abprall"?0.5:0.4))); };
   // Drehwinkel des Taumelnden (Bogenmass, Vorzeichen nach der Bildseite: weg vom Getroffenen): erst kippt der Oberkoerper zurueck, dann schwingt er gedaempft aus.
   function zfKoTaumelWinkel(u,x){
     const k=zfKoTaumel(u); if(!k)return 0;
@@ -78109,6 +78253,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   const zfKoLunge=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return z&&z.rest>0&&z.art==="stoss"?0.15:0; };
   function zfKoSchnittSetzen(a,b,art){
+    if(zfKnAn()&&zfKoR){ const k=zfKoR.knHalt; if(!(k&&rennT<k.bis&&((k.art==="sturz"&&art!=="sturz")||(k.art==="raus"&&art==="abprall"))))zfKoR.knHalt={a,b,art,bis:rennT+ZF_KO_HALT[art]/zfKoDS()}; }   // Kontakt-Naehe: der Halt der Rechnung, unabhaengig von der Anzeige (auch bei manueller Kamera)
     if(!bahnFokusAuto)return;
     if(zfKoSchnitt&&rennT<zfKoSchnitt.bis&&((zfKoSchnitt.art==="sturz"&&art!=="sturz")||(zfKoSchnitt.art==="raus"&&art==="abprall")))return;   // ein laufender Lava-Sturz wird nicht von einem Rausschub, ein Rausschub nicht von einem Abprall ueberschnitten
     const dauer=ZF_KO_HALT[art]/zfKoDS();
@@ -78120,10 +78265,54 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const h=zfKoSchnitt;
     return (h&&zfKoAn&&bahnFokusAuto&&rennT>=h.t0&&rennT<h.bis&&h.b.fertig==null)?h:null;
   }
+  // SUPPORT-KARTE (20.12., Chris-Regel "jede gerechnete Aktion ist sichtbar, Akteur und Ziel zusammen im Bild"; Fund: die Karte "The Dark Lady schiebt Grizz an" stand, die Kamera zeigte SER allein).
+  // Ursache: die Karte (HUD-Einblender, 3,4 s WANDZEIT) lief unabhaengig vom Kamera-Halt (2,2 Anzeige-s in RENNZEIT) und hing sich bei Tempo 4x ueber mehrere andere Szenen; zwei Support-Ereignisse zugleich
+  // liessen die Kamera beim zweiten Paar, die Karte des ersten stand weiter. Jetzt zeigt feed() die Karte der Art "support" nicht mehr selbst: der Takt (aus dem Zeichnen, 65-02) zeigt sie erst, wenn Akteur UND Ziel
+  // im Bildausschnitt stehen (dieselbe Pruefung wie der Sicht-Waechter: Fuss mindestens 0,3 Figuren vom Rand, Kopf im Bild) UND die Kamera nicht gerade ein ANDERES Paar haelt (laeuft ein Kontakt-Halt, gehoert die Szene ihm; bei Hilfe zaehlt der Halt
+  // des Geholfenen), nimmt sie weg, sobald das laenger als `aussenS` nicht mehr stimmt oder die Dauer (3,4 Anzeige-s in Rennzeit) um ist, und verwirft sie, wenn es nicht binnen `warteS` stimmt (die Zeile im Ticker und die Highlights
+  // bleiben). Sie erscheint fruehestens `ruhigS` nach dem Ereignis (ein gleichzeitiger Abprall oder ein zweites Support-Ereignis nimmt die Kamera sofort weg: sonst blitzte die Karte zwei Bilder lang). Eine Karte je Moment: ein neues Support-Ereignis loest die laufende ab.
+  // Nur Anzeige: ein Modulzustand (kein Feld am Laeufer, Fingerabdruck), kein rr(), liest nur laeuferXY. Die Spur des Sicht-Waechters liest `zfSupKLog`.
+  const ZF_SUP_KARTE=Object.freeze({anzS:3.4, warteS:0.8, aussenS:0.35, ruhigS:0.25});
+  let zfSupK=null, zfSupKLog=[], zfSupKNimmt=false;
+  const zfSupKImBild=(u)=>{ const p=laeuferXY(u), fig=64*zfIsoFigur(), x=p.x, y=p.y+16; return x>=0.3*fig&&x<=W-0.3*fig&&y-fig>=0&&y<=H; };
+  function zfSupportKarteEnde(){
+    const K=zfSupK; zfSupK=null; zfSupKNimmt=false;
+    if(!K||!K.eintrag||K.eintrag.bis!=null)return;
+    K.eintrag.bis=+rennT.toFixed(3);
+    if(!stumm){ try{ calloutAus(); hudEinblenderWeg(); }catch(err){} }
+  }
+  // gerufen von den beiden Support-Stellen (Anschieben, Hilfe) VOR feed(): merkt das Paar und sagt feed(), dass der Takt die Karte zeigt (nur Iso-Ansicht, laut)
+  function zfSupportKarteMerken(a,b,art){
+    zfSupportKarteEnde();
+    zfSupK={a,b,art,t0:rennT,warteBis:rennT+zfSimVon(ZF_SUP_KARTE.warteS),args:null,eintrag:null,aussen:0,letzt:rennT,bis:0};
+    zfSupKNimmt=!stumm&&zfIso();
+  }
+  // feed() (70-01) reicht den Text der Karte weiter; true = der Takt zeigt sie (kein sofortiges Banner)
+  function zfSupportKarteNimm(txt,caption,titel,seite){
+    if(!zfSupKNimmt||!zfSupK||zfSupK.args)return false;
+    zfSupKNimmt=false; zfSupK.args={txt,caption,titel,seite}; return true;
+  }
+  function zfSupportKarteTakt(){
+    const K=zfSupK; if(!K)return;
+    if(done||!LAEUFER.includes(K.a)||!LAEUFER.includes(K.b)||rennT<K.t0-0.5){ zfSupportKarteEnde(); return; }
+    const h=zfKontaktHalt(), haltOk=!h||(h.a===K.a&&h.b===K.b)||(h.a===K.b&&h.b===K.a)||(K.art==="hilfe"&&(h.a===K.b||h.b===K.b));
+    const beide=haltOk&&zfSupKImBild(K.a)&&zfSupKImBild(K.b);
+    if(!K.eintrag){
+      if(rennT<K.t0+zfSimVon(ZF_SUP_KARTE.ruhigS))return;
+      if(beide){
+        K.eintrag={t:+rennT.toFixed(3),bis:null,akteur:K.a.id,ziel:K.b.id,art:K.art,ereignisT:+K.t0.toFixed(3)}; zfSupKLog.push(K.eintrag);
+        K.bis=rennT+zfSimVon(ZF_SUP_KARTE.anzS); K.letzt=rennT;
+        if(!stumm&&K.args){ try{ callout(K.args.txt,K.args.caption,K.args.titel,K.args.seite,"support"); const sk=STING_FUER_KIND["support"]; if(sk)sfx("broadcast",sk,0.42); }catch(err){} }
+      } else if(rennT>=K.warteBis){ zfSupK=null; zfSupKNimmt=false; }   // die Kamera ist nicht hingeschwenkt: keine Karte ueber einem Bild ohne die beiden
+      return;
+    }
+    K.aussen=beide?0:K.aussen+Math.max(0,rennT-K.letzt); K.letzt=rennT;
+    if(rennT>=K.bis||K.aussen>=zfSimVon(ZF_SUP_KARTE.aussenS))zfSupportKarteEnde();
+  }
   // Anzeige-Zustand des Opfers: Art, Fortschritt 0..1 der Sperre, Dauer in Anzeige-Sekunden; null = nicht getackelt/gestuerzt
   function zfKoAnim(u){
     const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0||(z.art!=="raus"&&z.art!=="sturz"&&z.art!=="rutsch"))return null;   // S2: "rutsch" = Sturz auf dem Eis (kippt wie beim Rausschub, bleibt auf dem Weg)
-    return {art:z.art,p:1-z.rest/Math.max(1e-6,z.dauer),dauerS:z.dauer*zfKoDS()};
+    return {art:z.art,p:zfKoP(u,z),dauerS:z.dauer*zfKoDS()};
   }
   // Drehwinkel des Opfers in Bogenmass (Betrag; der Aufrufer setzt das Vorzeichen nach der Bildschirm-Seite des Versatzes).
   // Rausschub: kippt um ca. 83 Grad um den Fuss, bleibt kurz liegen und steht wieder auf. Lava-Sturz: dreht sich im Fall anderthalbmal und bleibt liegen.
@@ -78301,18 +78490,25 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const schritt=Math.max(1,opt.schritt||3), zeichnen=opt.zeichnen!==false;
     ZF_KO_EXPLIZIT=opt.kontakt===undefined?"neu":opt.kontakt; zfAnsichtQa=null;
     if(opt.welt!==undefined)zfIsoWeltQa=opt.welt||null;
-    stumm=true;
+    stumm=true; zfSupK=null; zfSupKNimmt=false; zfSupKLog=[];
     const aus={saat:saat||1337, kontakt:ZF_KO_EXPLIZIT, iso:false, welt:null, gemalt:false, weltM:0, ds:zfKoDS(), blickStufen:BLICK_STUFEN, bildB:W, bildH:H, zeichenFehler:0, schritte:0, ereignisse:[], bilder:[]};
     const finde=(n)=>LAEUFER.find(o=>o.n===n);
     try{
       if(M.vorher)M.vorher(); M.bau(saat||1337);
-      const w=zfIsoWelt(); aus.iso=zfIso(); aus.welt=w.welt; aus.gemalt=!!w.gemalt; aus.weltM=w.L; aus.ds=zfKoDS();
-      let g=0, nLog=0, k=0;
+      let w=zfIsoWelt(), g=0, nLog=0, k=0;
+      // Rundfahrt, opt.etappe (0-basiert, 20.12.): die ersten Etappen stumm und ohne Aufzeichnung durchfahren (Feld und Zeitfahren rechnen dabei wie im Spiel), die Spur gilt dann der gewaehlten Etappe
+      if(zfRfAn()&&opt.etappe>0){
+        while(!done&&zfRfAn()&&zfRfIdx<opt.etappe&&g<6000){ stepSpurt(1/60); g+=1/60; }
+        if(zfRfIdx!==opt.etappe)throw new Error("zfSichtLauf: Etappe "+(opt.etappe+1)+" nicht erreicht");
+        g=0; w=zfIsoWelt();
+      }
+      aus.iso=zfIso(); aus.welt=w.welt; aus.gemalt=!!w.gemalt; aus.weltM=w.L; aus.ds=zfKoDS(); aus.etappe=zfRfAn()?zfRfIdx:0; aus.etappeArt=zfRfAn()&&zfRfSatz[zfRfIdx]?zfRfSatz[zfRfIdx].art:null;
       const DS=()=>zfKoDS();
       const fussWelt=(u)=>{ const f=zfIsoFuss(u,rennFertig.indexOf(u)); return f; };
       const abstandBild=(a,b)=>{ const p=laeuferXY(a), q=laeuferXY(b); return Math.hypot(p.x-q.x,p.y-q.y); };
       const abstandBoden=(a,b)=>{ const p=fussWelt(a), q=fussWelt(b); return Math.hypot(p.gx-q.gx,p.gy-q.gy); };
-      while(!done&&g<bahnMaxT()){
+      const etappe0=zfRfAn()?zfRfIdx:0;   // Rundfahrt: die Spur gilt NUR der ersten Etappe des Satzes (danach baut stepSpurt die naechste Etappe, mit neuer Rennuhr und neuen Positionen)
+      while(!done&&g<bahnMaxT()&&(!zfRfAn()||zfRfIdx===etappe0)){
         stepSpurt(1/60); g+=1/60; k++;
         const R=zfKoR, log=R?R.log:[];
         while(nLog<log.length){
@@ -78333,11 +78529,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const fw=fussWelt(u), zw=zfIsoZiel(fw.gx,fw.gy,fw.h);   // wx,wy: Fuss in Schirmeinheiten OHNE Kamera und Zoom (die Bewegungsrichtung auf dem Schirm, unabhaengig davon, wohin die Kamera schwenkt)
           jede.push({id:u.id,x:+x.toFixed(1),y:+y.toFixed(1),wx:+zw[0].toFixed(3),wy:+zw[1].toFixed(3),st,sperre:sp,blick:gz===undefined?null:gz,dd:f?+f.dd.toFixed(3):null,pos:+u.pos.toFixed(5)});
         }
-        aus.bilder.push({t:+rennT.toFixed(3),fig:+fig.toFixed(1),kamera:[+kam.x.toFixed(2),+kam.y.toFixed(2)],einstellung:kam.einstellung,stufe:kam.stufe,laeufer:jede});
+        const kh=zfKontaktHalt();
+        aus.bilder.push({t:+rennT.toFixed(3),fig:+fig.toFixed(1),kamera:[+kam.x.toFixed(2),+kam.y.toFixed(2)],einstellung:kam.einstellung,stufe:kam.stufe,halt:kh?[kh.a.id,kh.b.id]:null,laeufer:jede});
       }
-      aus.schritte=k;
+      aus.schritte=k; zfSupportKarteEnde(); aus.karten=zfSupKLog.slice();
     } finally {
-      stumm=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0);
+      stumm=false; zfSupK=null; zfSupKNimmt=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0);
     }
     return aus;
   }
@@ -78581,6 +78778,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // ZEITFAHREN-RUNDFAHRT (61-12): Messhebel zeitfahrenRundfahrt([{art,typ,gebiet}x3]|null) VOR dem Bau (gibt den vorigen Wert zurueck); Stand der laufenden Rundfahrt.
     zeitfahrenRundfahrt:(satz)=>{ const vorher=ZF_RF_QA; ZF_RF_QA=Array.isArray(satz)?satz:null; return vorher; },
     zeitfahrenRundfahrtStand:()=>zfRfStand(),
+    zeitfahrenKontaktNaehe:(v)=>{ const vorher=ZF_KN_QA; ZF_KN_QA=(v===true||v===false)?v:null; return vorher; },   // Kontakt-Naehe (61-12/64-06): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
     zeitfahrenEtappenProfil:(v)=>{ const vorher=ZF_EP_QA; ZF_EP_QA=(v===true||v===false)?v:null; return vorher; },   // Etappen-Profil (61-12): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
     zeitfahrenEtappenProfilStaerke:(f)=>{ const vorher=ZF_EP_STAERKE_QA; ZF_EP_STAERKE_QA=(typeof f==="number"&&f>=0)?f:null; return vorher; },   // Etappen-Profil: Messhebel Faktor auf alle Delta-Zahlen (null = Vorgabe ZF_EP_STAERKE)
     zeitfahrenEtappenProfilTabelle:()=>({basis:BAHN_ART["time-trial"].rezept,roh:ZF_EP_ROH,zaehler:ZF_EP_ZAEHLER,typFaktor:ZF_EP_TYPFAKTOR,artRoh:ZF_EP_ART_ROH,artZaehler:ZF_EP_ART_ZAEHLER,artFaktor:ZF_EP_ART_FAKTOR,delta:zfEpDelta()}),   // Etappen-Profil: Lesesonde der Tabelle (Waechter tests/zeitfahren-etappen-profil-tabelle.test.ts)
@@ -78595,6 +78793,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfTaktik:()=>zfRfR6Stand(),   // R6: Lesesonde, Fahrertyp, Neigung und laufender Angriff je Laeufer, schreibt nichts
     zeitfahrenRundfahrtTaktik:(q)=>{ const vorher=ZF_RF_R6_QA; ZF_RF_R6_QA=q&&typeof q==='object'?q:null; return vorher; },   // R6: Messhebel, {aus:true} schaltet nur Angriffe/Sprint ab (Vergleich), {boost:1.2} aendert die Angriffsstaerke, null = Regel
     zfWindschatten:()=>zfRfWindschattenStand(),   // R5: Lesesonde, wer gerade im Windschatten laeuft (Vordermann, Abstand in m, Feld ja/nein, Verbrauchsfaktor), schreibt nichts
+    zeitfahrenEtappenLaenge:(an)=>{ const vorher=ZF_EL_QA; ZF_EL_QA=an==null?null:!!an; return vorher; },   // 20.12.: Messhebel (null = Umschlag-Feld, true/false erzwingt); wirkt beim naechsten Bau, nur in einer Rundfahrt mit Abschnitten
     streckenAbschnitte:(an)=>{ const vorher=ZF_AB_QA; ZF_AB_QA=an==null?null:!!an; return vorher; },   // S1: Messhebel (null = Umschlag-Feld, true/false erzwingt); wirkt beim naechsten Bau und nur in einer Rundfahrt
     zeitfahrenRundfahrtStrecke:(t)=>{ const vorher=ZF_RF_STRECKE_QA; ZF_RF_STRECKE_QA=t&&typeof t==='object'?t:null; return vorher; },   // R3: Messhebel Faktor/Startabstand je Etappenart, null = Tabelle
     zfProfil:(m)=>zfProfilSetzen(m),   // HUD-Runde 1 (18.12.): Hoehenprofil unten "klein" oder "zu" (HUD-Knopf), ohne Argument nur lesen; nur Anzeige
@@ -78657,8 +78856,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Lesesonde der Iso-Regie: Stufe, Einstellung, Grund, Ansage, Kamera, Laeufer im Bild (nur Anzeige, schreibt nichts)
     // SICHT-WAECHTER (13.12.): die Spur eines ganzen Zeitfahrens fuer lib/battle/sicht-waechter.ts (opt: kontakt "neu"|"qa"|"qa1", welt, schritt, zeichnen)
     zfSichtLauf:(saat,opt)=>zfSichtLauf(saat,opt),
+    // SUPPORT-KARTE (20.12.): Lesesonde fuer Aufnahmen und Pruefungen: die gerade anstehende oder stehende Karte mit Paar, Abstaenden (Rechnung, Boden, Bild) und ob beide im Bild stehen; schreibt nichts
+    zfSupportKarte:()=>{ const K=zfSupK, h=zfKontaktHalt(); if(!K)return {karte:null,halt:h?[h.a.n,h.b.n,h.art]:null,anzahl:zfSupKLog.length};
+      const p=laeuferXY(K.a), q=laeuferXY(K.b), fa=zfRfAn()?zfRfFuss(K.a):null, fb=zfRfAn()?zfRfFuss(K.b):null;
+      return {karte:{art:K.art,akteur:K.a.n,ziel:K.b.n,steht:!!K.eintrag,ereignisT:+K.t0.toFixed(2),bis:+K.bis.toFixed(2)},halt:h?[h.a.n,h.b.n,h.art]:null,anzahl:zfSupKLog.length,rennT:+rennT.toFixed(2),
+        rechnungM:+(Math.abs(K.a.pos-K.b.pos)*zfKoMeter()).toFixed(2), bodenM:fa&&fb?+Math.hypot(fa[0]-fb[0],fa[1]-fb[1]).toFixed(2):null, bildPx:+Math.hypot(p.x-q.x,p.y-q.y).toFixed(1), figPx:+(64*zfIsoFigur()).toFixed(1),
+        imBild:[zfSupKImBild(K.a),zfSupKImBild(K.b)]}; },
     zfIsoProbe:()=>({an:zfIso(), stufe:zfIsoK.stufe, T:zfIsoStufe(), einstellung:zfIsoK.einstellung, grund:zfIsoK.grund, ansage:zfIsoK.ansage, frei:!!zfIsoK.frei, zoomF:+zfIsoK.zoomF.toFixed(3), knopf:zfIsoKnopfHit?{x:zfIsoKnopfHit.x,y:zfIsoKnopfHit.y,b:zfIsoKnopfHit.b,h:zfIsoKnopfHit.h}:null, manuell:zfIsoManuell(),
-      kamera:[zfIsoK.x,zfIsoK.y], ziele:LAEUFER.map(u=>{ const z=zfIsoLaeuferZiel(u); return [u.id,+z[0].toFixed(2),+z[1].toFixed(2)]; }), folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
+      kamera:[zfIsoK.x,zfIsoK.y], ziele:LAEUFER.map(u=>{ const z=zfIsoLaeuferZiel(u); return [u.id,+z[0].toFixed(2),+z[1].toFixed(2)]; }), folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, fig:+(64*zfIsoFigur()).toFixed(1), bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
     // Welt-Daten fuer Pruefungen: Masse, hoechste und tiefste Stufe, Weglaenge
     // Welt-Id erzwingen (QA, "hoellenschlund" | "standard"; null = Wahl nach Kulisse); gibt die Welt-Daten zurueck (H2: welt, gemalt, atlas gebacken)
     zfStrecke:(k)=>{ if(k!==undefined)zfIsoStreckeQa=(k===null||k==="")?null:String(k); const w=zfIsoWelt(); try{ draw(); }catch(e){} return {gemalt:!!w.gemalt,schluessel:zfIsoStreckeSchluessel(),atlas:!!w.atlas,erzeugt:(w.thema&&w.thema.gemalt&&w.thema.gemalt.erzeugt)||null}; },   // Strecke aus Seed (61-09): "fest" = alte Strecke, Text = Seed, null = aus dem Spiel
@@ -80533,7 +80738,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(BA().spurt&&u.fertig==null)spurtSpikesZeichnen(u,x,y,parcSpriteArg);
       ctx.restore();
       if(zfIsoAn&&zfKoAn)zfKoEffektZeichnen(u,x,y,sk0);   // BAHN-KONTAKT (H4b, Anzeige): Treffer-Blitz, Staub, Lavaspritzer
-      if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()))zfRfSchattenMerken(u,x,y,sk0,parcSpriteArg);   // R5 (61-12): feine Luftstriche zum Vordermann im Windschatten (nur Bild)
+      if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()||(zfKnAn()&&zfKontaktHalt())))zfRfSchattenMerken(u,x,y,sk0,parcSpriteArg);   // R5 (61-12): feine Luftstriche zum Vordermann im Windschatten (nur Bild)
       if(zfIsoAn&&zfAbAn())zfSpezMarke(u,x,y,sk0,parcSpriteArg);   // S3: Pfeil ueber dem Spezialisten am Beginn seines Abschnitts (nur Bild)
       if(zfIsoAn&&zfAbsListe)zfAbsMarke(u,x,y,sk0);   // S2: Ring und Pfeil Angreifer -> Getackelter an der Engstelle (nur Bild)
       // SCHNAUFEN (Task #155): Atemwolken sammeln, gezeichnet werden sie nach der Schleife (s. dort).
@@ -80701,7 +80906,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     }finally{ delete ctx.fillText; delete ctx.strokeText; }
     if(zfIsoAn)zfIsoSzeneRest();                          // Requisiten und Kacheln vor dem letzten Laeufer
-    if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()))zfRfSchattenAlle();       // R5 (61-12): Luftstriche ZULETZT, sonst deckt das Gelaende vor dem Laeufer sie wieder zu
+    if(zfIsoAn)zfSupportKarteTakt();                      // 64-06 (20.12.): die Support-Karte steht nur, solange Akteur und Ziel im Bild stehen (nur Anzeige)
+    if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()||(zfKnAn()&&zfKontaktHalt())))zfRfSchattenAlle();       // R5 (61-12): Luftstriche ZULETZT, sonst deckt das Gelaende vor dem Laeufer sie wieder zu
     if(istHyroxHalle())zeichneHyroxArenaSchilder();
     // <hash-aus> O44 (13.12.): ETIKETTEN-ENTZERRUNG FUER ALLE BAHN-DISZIPLINEN (Takeshi-Pulk, Hatz, Staffel-Warteraum, Zeitfahren ...).
     // Ursache: die Stufung oben (bahnLabelVersatz) zaehlt nur Figuren-Naehe und ist nach oben gedeckelt; im dichten Startpulk lagen die
@@ -81845,10 +82051,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // wird sie nach der Figurenschleife (`spaeteLabels`, s. dort) -- in einer Reihe (TDM-
       // Aufstellung, ~50px Reihenabstand) malte die naechste Figur sonst ueber den Namen der
       // vorigen. Text, Position, Kontur und Deckkraft sind unveraendert.
-      const schrift=(txt,dy,farbe,groesse)=>{
+      const schrift=(txt,dy,farbe,groesse,zeile)=>{
         const fontStr="400 "+groesse+"px 'RaniraSeason',Georgia,'Times New Roman',serif";
         ctx.font=fontStr;ctx.lineWidth=3;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
-        if(txt)spaeteLabels.push({txt,x,y:y+dy,farbe,fontStr,alpha:ctx.globalAlpha});
+        if(txt)spaeteLabels.push({txt,x,y:y+dy,farbe,fontStr,alpha:ctx.globalAlpha,grp:u,zeile:zeile||0});   // grp/zeile: Name und HEILER-Zeile einer Figur wandern beim Entzerren als ein Block (TDM T4-Rest, 20.12.)
         return ctx.measureText(txt).width/2+LABEL_TEXT_SICHERHEIT;
       };
       // Der Name in Teamfarbe statt neutralem Grau — derselbe Grund wie beim Ring: in
@@ -81858,7 +82064,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // nahe steht (s. Kommentar an labelPositionen oben) — sonst (Normalfall) +0.
       const nameDy=44+labelVersatz*LABEL_ZEILENHOEHE;
       const nameTxt=kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
-      const nameHalb=schrift(nameTxt,nameDy,c,9.5);
+      const nameHalb=schrift(nameTxt,nameDy,c,kr?12:9.5,0);   // TDM/Raute: groesser (PM-Sichtung 20.12.)
       labelSchwebeBoxen.push({x,y:y+nameDy,halbBreite:nameHalb});
       // Der eingestellte Befehl steht am Icon: so laesst sich nachpruefen, dass die Einheit
       // wirklich tut, was der Tooltip in der Aufstellung versprochen hat.
@@ -81872,10 +82078,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // gegnerische Figur gleichermassen, kampfHoverId kennt keine Seite. "HEILER" bleibt
       // IMMER sichtbar: das ist eine Rollenkennung (wenige Traeger je Seite), kein
       // Befehls-Etikett, und war nie Teil des Audit-Befunds.
-      const statusDy=55+labelVersatz*LABEL_ZEILENHOEHE;
+      const statusDy=(kr?57:55)+labelVersatz*LABEL_ZEILENHOEHE;
       const zeigeBefehl=u.id===kampfHoverId||(kfZ&&u===kfZ);
       const statusTxt=u.heiler?"HEILER":(zeigeBefehl&&ORDTIP[u.ord]?ORDTIP[u.ord].l.toUpperCase():"");
-      const statusHalb=schrift(statusTxt,statusDy,u.heiler?css("--ok"):"#a9b6c6",8.5);
+      const statusHalb=schrift(statusTxt,statusDy,u.heiler?css("--ok"):"#a9b6c6",kr?10.5:8.5,1);
       if(statusTxt)labelSchwebeBoxen.push({x,y:y+statusDy,halbBreite:statusHalb});
       ctx.globalAlpha=1;
       // SILHOUETTE (B-5, s. NEBEL_SICHT_RADIUS oben): deckt Sprite, Balken und
@@ -81905,23 +82111,48 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // uebereinander ("Cherubino/Ravager/Elyon"). Jeder Name sucht der Reihe nach die erste Lage ohne Ueberdeckung mit einem
       // schon gesetzten Namen: erst an Ort und Stelle, dann 10/20/30 px tiefer, dann seitlich versetzt. Reine Zeichnung.
       if(kr||(KP&&KP.pod&&bfIstD5(KP.pod.format))){
-        const belegt=[];
-        const sortiert=spaeteLabels.map((l,i)=>i).sort((a,b)=>spaeteLabels[a].y-spaeteLabels[b].y||spaeteLabels[a].x-spaeteLabels[b].x);
-        for(const i of sortiert){
-          const l=spaeteLabels[i]; ctx.font=l.fontStr;
-          const hb=ctx.measureText(l.txt).width/2+2;
-          const kand=[[0,0],[0,10],[0,20],[hb+14,0],[-hb-14,0],[0,30],[hb+14,10],[-hb-14,10]];
-          let wahl=kand[0];
-          for(const k of kand){
-            const r={x0:l.x+k[0]-hb,x1:l.x+k[0]+hb,y0:l.y+k[1]-6,y1:l.y+k[1]+6};
-            if(!belegt.some(q=>r.x0<q.x1&&r.x1>q.x0&&r.y0<q.y1&&r.y1>q.y0)){ wahl=k; break; }
+        const belegt=(kr&&typeof tdmUhrZone==="function")?[tdmUhrZone()]:[];   // die Uhr oben Mitte ist besetzt: kein Schild darunter
+        // TDM T4-Rest (20.12.): Name und Rollenzeile (HEILER) einer Figur bilden EINEN Block und werden zusammen gesetzt (vorher suchte jede Zeile ihren Platz einzeln und
+        // die Rollenzeile rutschte weit vom Namen weg). Mehr Lagen (bis 40 px tiefer, seitlich auf zwei Zeilen), und wer weit vom Fuss weg landet, bekommt einen duennen Faden
+        // zum urspruenglichen Platz, damit man sieht, zu wem das Schild gehoert. Reine Zeichnung.
+        const bloecke=new Map();
+        for(const l of spaeteLabels){ const k=l.grp||l; if(!bloecke.has(k))bloecke.set(k,[]); bloecke.get(k).push(l); }
+        const liste=[...bloecke.values()];
+        for(const b of liste){ b.sort((p,q)=>p.zeile-q.zeile); for(const l of b){ ctx.font=l.fontStr; l.hb=ctx.measureText(l.txt).width/2+2; l.ox=l.x; l.oy=l.y; } }
+        liste.sort((a,b)=>a[0].y-b[0].y||a[0].x-b[0].x);
+        for(const b of liste){
+          const hb=Math.max(...b.map(l=>l.hb));
+          // Lagen: erst am Ort, dann tiefer (14 px je Stufe, die Plakette ist 15 px hoch), dann seitlich; passt keine frei, gilt die mit der kleinsten Ueberdeckung
+          const kand=[[0,0],[0,14],[0,28],[hb+14,0],[-hb-14,0],[hb+14,14],[-hb-14,14],[0,42],[hb+14,28],[-hb-14,28],[2*hb+28,0],[-2*hb-28,0],[0,56],[hb+14,42],[-hb-14,42]];
+          const rechte=(k)=>b.map(l=>({x0:l.ox+k[0]-l.hb,x1:l.ox+k[0]+l.hb,y0:l.oy+k[1]-8,y1:l.oy+k[1]+8}));
+          const decke=(k)=>{ let a=0; for(const r of rechte(k))for(const q of belegt)a+=Math.max(0,Math.min(r.x1,q.x1)-Math.max(r.x0,q.x0))*Math.max(0,Math.min(r.y1,q.y1)-Math.max(r.y0,q.y0)); return a; };
+          let wahl=kand[0], best=Infinity;
+          for(const k of kand){ const a=decke(k); if(a<best){ best=a; wahl=k; if(a===0)break; } }
+          for(const l of b){
+            l.x=l.ox+wahl[0]; l.y=l.oy+wahl[1];
+            if(wahl[0]!==0||wahl[1]>=28)l.faden=true;
+            belegt.push({x0:l.x-l.hb,x1:l.x+l.hb,y0:l.y-8,y1:l.y+8});
           }
-          l.x+=wahl[0]; l.y+=wahl[1];
-          belegt.push({x0:l.x-hb,x1:l.x+hb,y0:l.y-6,y1:l.y+6});
         }
+        // Faden: von der Oberkante des Schilds zum Platz, an dem das Schild ohne Gedraenge stuende (der Fuss der Figur liegt genau dort darueber)
+        ctx.save(); ctx.lineWidth=1; ctx.lineCap="round";
+        for(const l of spaeteLabels){
+          if(!l.faden||l.zeile!==0)continue;
+          ctx.globalAlpha=Math.min(.7,l.alpha); ctx.strokeStyle=l.farbe;
+          ctx.beginPath(); ctx.moveTo(l.x,l.y-6); ctx.lineTo(l.ox,l.oy-9); ctx.stroke();
+          ctx.fillStyle=l.farbe; ctx.beginPath(); ctx.arc(l.ox,l.oy-9,1.6,0,6.283); ctx.fill();
+        }
+        ctx.restore();
       }
       for(const l of spaeteLabels){
         ctx.globalAlpha=l.alpha;ctx.font=l.fontStr;
+        if(kr&&l.hb){   // Schild: dunkle Plakette mit Rand in der Teamfarbe, damit die Kuerzel auf Sand, Blut und Sprites lesbar bleiben (TDM T4-Rest, 20.12.)
+          const pw=l.hb+2, ph=7.5;
+          ctx.save(); ctx.globalAlpha=Math.min(1,l.alpha*1.1); ctx.fillStyle="rgba(5,7,12,.9)";
+          ctx.beginPath(); ctx.roundRect(l.x-pw,l.y-ph,pw*2,ph*2,3); ctx.fill();
+          ctx.globalAlpha=l.alpha; ctx.lineWidth=1.5; ctx.strokeStyle=l.farbe; ctx.stroke(); ctx.restore();
+          ctx.lineWidth=3;
+        }
         ctx.strokeStyle="rgba(8,10,14,.85)";ctx.strokeText(l.txt,l.x,l.y);
         ctx.fillStyle=l.farbe;ctx.fillText(l.txt,l.x,l.y);
       }
@@ -82090,7 +82321,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
     if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
     // <hash-aus> FORMAT "RESPAWN" (P7): Wartezeit am Tor, Schutzring, Respawn-Licht; reine Anzeige.
-    if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
+    if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); if(tdmTextblasenAktiv())tdmTbNachzeichnen(ctx); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
     // </hash-aus>
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
     // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
@@ -82646,7 +82877,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const titel=highlightTitel(kind);
       let vz=verzoegerungMs, pausierbar=false;
       if(!vz&&kind!=="schiri"&&typeof zfSchiriWarteMs==="function"){ vz=zfSchiriWarteMs(); pausierbar=vz>0; }   // 61-14 (Zeitfahren): waehrend das Urteil des Schiris steht, wartet jede andere grosse Meldung (eine Meldung je Moment), mit der Pause des Rennens
-      if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
+      // SUPPORT-KARTE (Zeitfahren, 20.12., 64-06): der Takt zeigt sie erst, wenn Akteur und Ziel im Bild stehen (und nimmt sie mit dem Bild wieder weg); Ticker und Highlights oben bleiben wie sie sind
+      const kartePerTakt=kind==="support"&&typeof zfSupportKarteNimm==="function"&&zfSupportKarteNimm(txt,caption,titel,side);
+      if(kartePerTakt){ /* Takt zeigt Karte und Sting */ }
+      else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
       else callout(txt,caption,titel,side,kind);
       // D3 -- SENDER-STING: ZUSAETZLICH zum vorhandenen Disziplin-Ton (TON_KATALOG[disc],
       // von den Aufrufern dieser Funktion selbst schon vorher per sfx() abgefeuert), 30%
@@ -82654,7 +82888,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Disziplin-Ton sagt WAS, der Sting sagt WIE WICHTIG"). Dieselbe Verzoegerung wie
       // der Callout oben, damit beide im selben Moment einsetzen; `sfx()` ist bereits
       // try/catch-abgesichert und ein No-Op ohne AudioContext/vor der ersten Nutzergeste.
-      const stingKey=STING_FUER_KIND[kind];
+      const stingKey=kartePerTakt?null:STING_FUER_KIND[kind];
       if(stingKey){
         if(vz)(pausierbar?ptSet:setTimeout)(()=>sfx("broadcast",stingKey,0.42),vz);
         else sfx("broadcast",stingKey,0.42);
@@ -91064,6 +91298,25 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   });
   let TDM_RUECK_EXPLIZIT=null;   // Messhebel `window.__arena.tdmRueckzug("alt"|"neu"|null)`
   const tdmRueckAktiv=()=>TDM_RUECK_EXPLIZIT!=="alt";
+  // T2 (20.12., Chris 14.12.: Figuren stehen nach Rolle, Fernkaempfer halten Abstand, Heiler bleiben hinten bei ihren Leuten, Nahkaempfer gehen vorn rein, kein Knaeuel, sichtbar wer wen trifft): ROLLEN-STAFFEL --
+  // nur im Format "respawn", nur mit Koerper und Front UND nur mit dem Stempel `tdmRollen` ("an", Umschlag `formatByDisciplineId.tdmRollen`, Server `OLY_TDM_ROLLEN`, Hebel `tdmRollen("an"|"alt"|null)`); ohne Stempel rechnet jeder Takt
+  // Zeichen fuer Zeichen wie vorher. Gemessen (Befund PR #2758, 12 Gefechte mit Rollen-Kadern): mit kampfLeicht standen in 39 % der Takte fuenf oder mehr Figuren in 100 Punkten (zwei Heiler mittendrin), ein Heiler war in 28 % der Takte
+  // naeher als 70 Punkte an einem Gegner, ein Fernkaempfer in 46 % naeher als 100. Ursache: die Reihen standen nur 90 bis 150 Punkte hinter der eigenen Front, und die Zweikaempfe liegen so dicht, dass die Gegner dort schon waren.
+  // Gemessen mit Stempel (24 Gefechte, Node, keine Wertungsmessung): fuenf oder mehr in 100 Punkten 41 -> 22 % der Takte, Heiler mit drei oder mehr Figuren um sich 13 -> 7 %, Schlaege je Spiel 241 -> 226, Heilungen 8,3 -> 6,9, Ausschaltungen 37,4 -> 34,1.
+  // Jetzt eine Staffel von vorn nach hinten: Nahkampf (Front) - Fernkampf/Magie `fernHinter` hinter dem Schwerpunkt der eigenen Nahkaempfer - Heiler `heilerRuecken`; ein heilender Heiler bleibt `heilerHinter` hinter ihnen;
+  // Heiler und Fernkaempfer weichen frueher aus (`heilerFlucht`, `fernGefahr`) und warten kuerzer (`warte`); die Reviere der Zweikaempfe liegen weiter auseinander (`versatz`, hoechstens `breite` Punkte in der Breite).
+  // Alles Gewichte und Abstaende, keine Quoten, kein Deckel; Schaden, Reichweiten und die 2-m-Regel der Schlaege bleiben unveraendert.
+  // T2b (20.12.): Verfolger brechen die Jagd an der gegnerischen Hinterreihe ab (`hinterZone` um einen Heiler/Fernkaempfer, `tiefe` hinter dem Schwerpunkt der gegnerischen Nahkaempfer) und gehen dafuer den naechsten Gegner an der Front an;
+  // Assassinen jagen Heiler/Fernkaempfer gezielt, aber hoechstens `jagdMax` Takte am Stueck, dann `jagdWarte` Takte Pause.
+  const KZW_ROLLEN=Object.freeze({heilerRuecken:280, heilerHinter:220, fernHinter:220, heilerFlucht:250, fernGefahr:220, warte:2, versatz:300, breite:1000, hinterZone:190, tiefe:400, jagdMax:10, jagdWarte:20, lastGewicht:200});
+  const KZW_JAGD_ASS=new Map();   // T2b: je Assassine {n: Takte am Stueck auf Heiler/Fernkaempfer, warte: Pause}; wird zu Beginn jedes Gefechts geleert
+  let TDM_ROLLEN_EXPLIZIT=null;   // Messhebel `window.__arena.tdmRollen("an"|"alt"|null)`; null = der Kader-Umschlag gilt (Standard: aus)
+  function tdmRollenAktiv(){
+    if(TDM_ROLLEN_EXPLIZIT!=null)return TDM_ROLLEN_EXPLIZIT==="an";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.tdmRollen;
+    return f==="an";
+  }
+  let KZW_ROLLEN_AN=false;   // wird zu Beginn jedes Respawn-Gefechts gesetzt (kampfLeicht an, Koerper, Stempel) und am Ende zurueckgenommen
   let TDM_PUSTE_EXPLIZIT=null;   // Messhebel `window.__arena.tdmPuste("alt"|"neu"|null)`
   const tdmPusteAktiv=()=>TDM_PUSTE_EXPLIZIT!=="alt";
   let KZW_PUSTE_AN=false;   // wie KZW_VERH_AN: gilt nur im laufenden Respawn-Gefecht mit kampfLeicht
@@ -91381,6 +91634,30 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Halt merken: ein neues Ziel gilt mindestens `halt` Takte.
     for(const x of angriffe){ const A=x.A, alt=A.kzwZiel!=null?alle[A.kzwZiel]:null; if(alt!==x.ziel)A.kzwHaltBis=t+V.halt-1; }
   }
+  // T2b ROLLEN-ZIELE (nur mit Stempel tdmRollen): nach der Zielwahl und dem Einsatz. Nahkaempfer (nicht die Assassine), die auf eine weiche Figur der Gegner zielen, einem Gegner in dessen Hinterreihe nachlaufen oder schon weit hinter der gegnerischen
+  // Front stehen, brechen ab und gehen den naechsten Gegner der Front an (`x.abbruch`, laeuft in kzwBewegen ohne Leine zum neuen Ziel zurueck). Assassinen duerfen Heiler/Fernkaempfer gezielt jagen, aber nur `jagdMax` Takte am Stueck, dann `jagdWarte` Takte Pause.
+  function kzwRollenZiele(angriffe,alle){
+    const RO=KZW_ROLLEN, weich=(k)=>{ const a=kzwKoerperArt(k); return a==="fern"||a==="heiler"; };
+    const info=new Map();
+    for(const s of new Set(alle.map(k=>k.side))){ const l=alle.filter(k=>!k.raus&&k.side===s), nah=l.filter(kzwKoerperNah); info.set(s,{hinter:l.filter(weich), cx:nah.length?nah.reduce((a,k)=>a+k.x,0)/nah.length:null}); }
+    for(const [k,j] of KZW_JAGD_ASS)if(j.warte>0)j.warte--;
+    for(const x of angriffe){
+      const A=x.A, B=x.ziel, art=kzwKoerperArt(A); if(art==="heiler"||art==="fern"||!B)continue;
+      const F=info.get(B.side); let weg=false;
+      if(art==="assassine"){
+        let j=KZW_JAGD_ASS.get(A); if(!j){ j={n:0,warte:0}; KZW_JAGD_ASS.set(A,j); }
+        if(weich(B)){ if(j.warte>0)weg=true; else if(++j.n>RO.jagdMax){ j.n=0; j.warte=RO.jagdWarte; weg=true; } }
+        else j.n=0;
+      }else{
+        const richtE=B.side%2===0?1:-1;
+        weg=weich(B)||F.hinter.some(W=>kzwDist(B,W)<RO.hinterZone)||(F.cx!=null&&(F.cx-A.x)*richtE>RO.tiefe);
+      }
+      if(!weg)continue;
+      const last=(k)=>angriffe.filter(y=>y!==x&&y.ziel===k).length*RO.lastGewicht;   // wer schon von anderen angegangen wird, ist weniger gefragt (kein gemeinsamer Pulk auf einem Gegner)
+      const alt=alle.filter(k=>!k.raus&&k.side!==A.side&&kzwKoerperNah(k)&&!F.hinter.some(W=>kzwDist(k,W)<RO.hinterZone)).sort((p,q)=>kzwDist(A,p)+last(p)-kzwDist(A,q)-last(q)||p.kzwI-q.kzwI)[0];
+      if(alt&&alt!==B){ x.ziel=alt; x.schwach=false; if(art!=="assassine")x.abbruch=true; }
+    }
+  }
   // P8c RUECKZUG: wer angeschlagen ist und einen lebenden Heiler hat, zieht sich zu ihm zurueck (Eintrag `x.rueck` = der Heiler, `x.rueckStart` im ersten Takt). Haelt hoechstens `rueckMax` Takte, danach `rueckWarte` Takte Pause.
   // Entscheidung auf dem Stand vom Taktbeginn, vor kzwUnterstuetzung (wer sich zurueckzieht, deckt niemanden).
   function kzwRueckzug(angriffe,alle){
@@ -91413,6 +91690,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function kzwBewegen(art,angriffe,alle,koerper,verh){
     const K=KZW[art], KK=KZW_KOERPER;
     const front=!!koerper&&tdmFrontAktiv(), FF=KK.front;   // P8c
+    const R=KZW_ROLLEN_AN&&front, RO=KZW_ROLLEN;   // T2: Rollen-Staffel
     const alt=new Map(alle.map(k=>[k,{x:k.x,y:k.y}]));
     const zielVon=new Map(angriffe.map(x=>[x.A,x.ziel]));
     const neuOrt=new Map();
@@ -91444,9 +91722,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         }else if(!x.heilen&&!x.bez&&A.kzwKiteWarte<=0&&(kzwKoerperArt(A)==="fern"||kzwKoerperArt(A)==="heiler")){
           const wand=A.side%2===0?K.feld.x0:K.feld.x1;
           const E=alle.filter(k=>!k.raus&&k.side!==A.side&&kzwKoerperNah(k)).sort((p,q)=>kzwDist(a,alt.get(p))-kzwDist(a,alt.get(q))||p.kzwI-q.kzwI)[0];
-          if(E&&kzwDist(a,alt.get(E))<(kzwKoerperArt(A)==="heiler"?(tdmKnaeuelAktiv()?KZW_KNAEUEL.heilerFlucht:FF.flucht):FF.gefahr)&&Math.abs(a.x-wand)>FF.wand){
+          if(E&&kzwDist(a,alt.get(E))<(kzwKoerperArt(A)==="heiler"?(R?RO.heilerFlucht:tdmKnaeuelAktiv()?KZW_KNAEUEL.heilerFlucht:FF.flucht):(R?RO.fernGefahr:FF.gefahr))&&Math.abs(a.x-wand)>FF.wand){
             const e=alt.get(E), dd=Math.hypot(a.x-e.x,a.y-e.y)||1;
-            neuOrt.set(A,{x:a.x+(a.x-e.x)/dd*FF.weg, y:a.y+(a.y-e.y)/dd*FF.weg*0.6}); x.kite=E; A.kzwKiteWarte=FF.warte;
+            neuOrt.set(A,{x:a.x+(a.x-e.x)/dd*FF.weg, y:a.y+(a.y-e.y)/dd*FF.weg*0.6}); x.kite=E; A.kzwKiteWarte=R?RO.warte:FF.warte;
           }
         }
       }
@@ -91457,7 +91735,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const a=alt.get(A), b=alt.get(B), dx=b.x-a.x, dy=b.y-a.y, dd=Math.hypot(dx,dy)||1;
         let mx=(a.x+b.x)/2, my=(a.y+b.y)/2; const h=K.reichweite*0.45;
         if(front&&kzwFeldHoehe(true).neu&&bahn.has(A)&&bahn.has(B)){   // P8e: der Zweikampf wandert zum Revier seiner Bahn
-          const RV=KK.flaeche, ry=(bahn.get(A)+bahn.get(B))/2, rx=K.feld.mitteX+((bahnAnz-1)/2-(bahnNr.get(A)+bahnNr.get(B))/2)*(tdmKnaeuelAktiv()?KZW_KNAEUEL.versatz:RV.versatz);   // schraege Linie: in der Iso-Ansicht liegen die Zweikaempfe nebeneinander im Bild, nicht hintereinander
+          const RV=KK.flaeche, ry=(bahn.get(A)+bahn.get(B))/2, rx=K.feld.mitteX+((bahnAnz-1)/2-(bahnNr.get(A)+bahnNr.get(B))/2)*(R?Math.min(RO.versatz,RO.breite/Math.max(1,bahnAnz-1)):tdmKnaeuelAktiv()?KZW_KNAEUEL.versatz:RV.versatz);   // schraege Linie: in der Iso-Ansicht liegen die Zweikaempfe nebeneinander im Bild, nicht hintereinander
           mx+=(rx-mx)*RV.revierZug; my+=(ry-my)*RV.revierZug;
         }
         neuOrt.set(A,{x:mx-dx/dd*h, y:my-dy/dd*h}); neuOrt.set(B,{x:mx+dx/dd*h, y:my+dy/dd*h});
@@ -91472,7 +91750,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(!eig.length)eig=alle.filter(k=>!k.raus&&k.side===H.side&&k!==H);
         if(!eig.length)return;
         const cx=eig.reduce((a,k)=>a+alt.get(k).x,0)/eig.length, cy=eig.reduce((a,k)=>a+alt.get(k).y,0)/eig.length;
-        neuOrt.set(H,{x:cx+(H.side%2===0?-1:1)*KK.heiler.ruecken, y:cy+(j-(heiler.length-1)/2)*(front&&tdmKnaeuelAktiv()?KZW_KNAEUEL.heilerSpreiz:KK.heiler.spreiz)});
+        neuOrt.set(H,{x:cx+(H.side%2===0?-1:1)*(R?RO.heilerRuecken:KK.heiler.ruecken), y:cy+(j-(heiler.length-1)/2)*(front&&tdmKnaeuelAktiv()?KZW_KNAEUEL.heilerSpreiz:KK.heiler.spreiz)});
       });
     }
     const VERSATZ=[0,0.95,-0.95,1.9,-1.9,Math.PI];
@@ -91487,7 +91765,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(!zOrt)continue;
         const a=alt.get(x.A), basis=Math.atan2(a.y-zOrt.y,a.x-zOrt.x);
         // P8a FRONT: ein Nahkaempfer (nicht die Assassine) verlaesst die Linie nur fuer ein Ziel in Reichweite (`leine`); sonst rueckt er mit seinem Team vor und haelt seine Bahn (y), er schlaegt dabei nicht.
-        if(koerper&&!x.bez&&kzwKoerperArt(x.A)==="nah"&&kzwDist(a,zOrt)>KK.nah.leine){
+        if(koerper&&!x.bez&&!x.abbruch&&kzwKoerperArt(x.A)==="nah"&&kzwDist(a,zOrt)>KK.nah.leine){
           const richt=x.A.side%2===0?1:-1, vor=Math.min(KK.nah.vorstoss,Math.max(0,(zOrt.x-a.x)*richt-KK.nah.ring)); // nie ueber das Ziel hinaus: wer neben seinem Ziel steht, laeuft quer statt durch die Gegner
           // P8c: mit Front-Linie nimmt er seine Bahn (gleichmaessig ueber das Feld verteilt) statt auf das Ziel zu zielen
           const yZiel=front&&bahn.has(x.A)?a.y+(bahn.get(x.A)-a.y)*FF.laneZug:a.y+(zOrt.y-a.y)*(vor<KK.nah.vorstoss?0.6:0.2);
@@ -91515,13 +91793,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(front&&x.heilen){
           // P8c: auch beim Heilen bleibt der Heiler hinter der eigenen Front (der Patient kommt zu ihm, s. Rueckzug)
           const nahE=alle.filter(k=>!k.raus&&k.side===x.A.side&&kzwKoerperNah(k));
-          if(nahE.length){ const richt=x.A.side%2===0?1:-1, cx=nahE.reduce((q,k)=>q+alt.get(k).x,0)/nahE.length; if((px-cx)*richt>-FF.hinter)px=cx-richt*FF.hinter; }
+          if(nahE.length){ const richt=x.A.side%2===0?1:-1, cx=nahE.reduce((q,k)=>q+alt.get(k).x,0)/nahE.length; const hi=R?RO.heilerHinter:FF.hinter; if((px-cx)*richt>-hi)px=cx-richt*hi; }
         }
         if(koerper&&kzwKoerperArt(x.A)==="fern"){
           // Fernkaempfer bleiben hinter den eigenen Nahkaempfern: nie weiter vorn als deren Schwerpunkt (minus ein Stueck).
           const nah=alle.filter(k=>!k.raus&&k.side===x.A.side&&kzwKoerperNah(k));
           if(nah.length){
-            const richt=x.A.side%2===0?1:-1, front=nah.reduce((q,k)=>q+alt.get(k).x,0)/nah.length*richt-KK.fern.hinter;
+            const richt=x.A.side%2===0?1:-1, front=nah.reduce((q,k)=>q+alt.get(k).x,0)/nah.length*richt-(R?RO.fernHinter:KK.fern.hinter);
             if(px*richt>front)px=front*richt;
           }
         }
@@ -91939,6 +92217,30 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       rueckLetzt:Math.min(takte,Math.ceil((Q.spielSek-Q.schlussSek)/D-1e-9)),
       taktWand:D, dehnung:Q.dehnung, taktSek:D/Q.dehnung, spielSek:Q.spielSek};
   }
+  // UHR OBEN MITTE (PM-Sichtung 20.12.): in der Aufnahme sitzt dort die Uhr, im Spiel das HUD; Einblender und Schilder bleiben davon weg. Leinwandpunkte, nur Anzeige.
+  function tdmUhrZone(){ return {x0:W/2-105,x1:W/2+105,y0:0,y1:58}; }
+  // TAFELN OBEN (20.12.): die beiden Teamtafeln (#bbugL/#bbugR, Kopfleiste Spielerlebnis) liegen als DOM ueber der Leinwand; Texte auf der Leinwand (Rueckkehr-Hinweis am Tor) duerfen nicht darunter verschwinden.
+  // Zonen in Leinwandpunkten, aus den echten Rechtecken gemessen (halbe Sekunde zwischengespeichert); ohne Tafeln (versteckt, App-HUD) leer. Reine Anzeige.
+  let tdmTafelZonenCache=null, tdmTafelZonenMs=-1e9;
+  function tdmTafelZonen(){
+    const ms=jetztMs(); if(tdmTafelZonenCache&&ms-tdmTafelZonenMs<500)return tdmTafelZonenCache;
+    const z=[];
+    try{
+      const rc=cv.getBoundingClientRect();
+      if(rc.width>0&&rc.height>0)for(const id of ["bbugL","bbugR"]){
+        const el=document.getElementById(id), r=el&&el.getBoundingClientRect(); if(!r||!r.width||!r.height)continue;
+        const sx=W/rc.width, sy=H/rc.height, x0=(r.left-rc.left)*sx, x1=(r.right-rc.left)*sx, y0=(r.top-rc.top)*sy, y1=(r.bottom-rc.top)*sy;
+        if(x1>0&&x0<W&&y1>0&&y0<H)z.push({x0,x1,y0,y1});
+      }
+    }catch{}
+    tdmTafelZonenCache=z; tdmTafelZonenMs=ms; return z;
+  }
+  // Name im Rueckkehr-Hinweis: voll, solange er kurz genug ist, sonst "V. Nachname" (nie mitten im Wort mit Punkt abgeschnitten).
+  function tdmRespName(n){
+    n=String(n||""); if(n.length<=20)return n;
+    const t=n.split(/\s+/).filter(Boolean); if(t.length<2)return n.slice(0,19)+"\u2026";
+    const k=t[0][0]+". "+t[t.length-1]; return k.length<=20?k:k.slice(0,19)+"\u2026";
+  }
   // BEZIEHUNGEN IM TDM (B4, 15.12.): Nachlese des letzten Respawn-Gefechts -- jede Ausschaltung, Heilung und jedes Abfangen mit Namen und ABSTAND in Metern (88 Leinwandpunkte = 2 m, wie die 2-m-Regel
   // der Kontakte), damit die App daraus Spieler-Beziehungen bucht (`lib/beziehungen/begegnungen.ts`; sie prueft die Naehe noch einmal). Reine Nachlese: kein rr(), kein Feld an Kaempfer-
   // oder Protokollobjekten; wird am Anfang jedes Respawn-Gefechts geleert und von `spieleTdmGefechtMitBeziehungen` (90-03) gelesen.
@@ -92020,6 +92322,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     KZW_VERH_AN=KV;
     const KP=KLA&&koerper&&tdmPusteAktiv();   // K3: Puste und Rueckzug (nur mit kampfLeicht und Koerper)
     KZW_PUSTE_AN=KP; KZW_PUSTE_LEER.clear();
+    KZW_JAGD_ASS.clear();
+    KZW_ROLLEN_AN=KLA&&koerper&&tdmRollenAktiv();   // T2: Rollen-Staffel (nur mit kampfLeicht, Koerper und Stempel tdmRollen)
     // Das eigene Tor: Seite 0 links, Seite 1 rechts, die Kaempfer der Seite untereinander gefaechert (kein Stapeln beim Zurueckkehren).
     for(let s=0;s<N;s++){
       const eigene=kaempfer.filter(k=>k.side===s), n=eigene.length;
@@ -92077,6 +92381,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         angriffe.push({A,ziel,schwach});
       }
       if(KV)kzwEinsatz(angriffe,kaempfer,t,wurf);   // K2: Halt und Lage-Bewertung (Luecke schliessen, jagen) auf dem Stand vom Taktbeginn
+      if(KZW_ROLLEN_AN)kzwRollenZiele(angriffe,kaempfer);   // T2b: Verfolger brechen an der gegnerischen Hinterreihe ab, Assassinen jagen seltener (nur Stempel tdmRollen)
       // P8a: Zielwechsel (Neubewertung): wer seinem Ziel nicht herankam und jetzt ein anderes waehlt, meldet das (Anzeige-Ereignis); `kzwAbst0` = Abstand zum Ziel vor dem Weg dieses Taktes.
       if(koerper){ const kopf=kaempfer[0]; if(kopf.kzwWechselAlle>0)kopf.kzwWechselAlle--; }   // hoechstens eine Meldung je 5 Takte im ganzen Gefecht (sonst stapeln sich die Texte)
       if(koerper)for(const x of angriffe){
@@ -92271,7 +92576,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(koerper)TDM_KOERPER_ROLLEN.set(ergebnis,kaempfer.map(k=>k.rolle||"nahkampf"));
     if(SCH)ergebnis.schiri=tdmSchBeschreibung(SCH);
     if(HIND){ ergebnis.hind=kzwHindernisBeschreibung(HIND); ergebnis.hindEnde=HIND.waende.map(w=>w.seg.map(sg=>({hp:r10(sg.hp), bruch:sg.bruch}))); }
-    KZW_HIND_STAND=null; KZW_VERH_AN=false; KZW_PUSTE_AN=false; KZW_PUSTE_LEER.clear();
+    KZW_HIND_STAND=null; KZW_VERH_AN=false; KZW_PUSTE_AN=false; KZW_ROLLEN_AN=false; KZW_PUSTE_LEER.clear();
     return ergebnis;
   }
   function tdmGefechtRespawn(seiten,saat,jeSeite){
@@ -92612,19 +92917,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // FORMAT "RESPAWN" (P7c, reine Anzeige): `rueckSek` = Sekunden bis zur Rueckkehr, `null` = bleibt liegen (Fall in den letzten 30 s), `undefined` = kein Respawn-Format (alter Text).
     // Im Respawn-Format ist „raus aus dem Kampf“ falsch: vor 0:30 kommt die Figur zurueck.
     const text=rueckSek===undefined?tg.n+" fällt.":rueckSek==null?tg.n+" fällt — bleibt liegen.":tg.n+" fällt — kommt in "+rueckSek+" s zurück.";
-    const caption=rueckSek===undefined?waehleCaption(CAPTION_KO,tg.n)
-      :rueckSek==null?waehleCaption(CAPTION_KO_LIEGT,tg.n):waehleCaption(CAPTION_KO_ZURUECK,tg.n,rueckSek);
+    // T5/T7 (20.12.): im Respawn-Format sagt der Satz schon „fällt — kommt in n s zurück“; die zweite Zeile mit demselben Inhalt (Caption) entfällt, die Tafel nennt es nur einmal.
+    const caption=rueckSek===undefined?waehleCaption(CAPTION_KO,tg.n):undefined;
     feed(tg.side,text,big,caption,kind,undefined,von?von.n:undefined,"ereignis");
   }
-  const CAPTION_KO_ZURUECK=[
-    (s,n)=>s+" geht zu Boden — kommt in "+n+" s zurück!",
-    (s,n)=>"Kurze Pause für "+s+": in "+n+" s ist er wieder da.",
-  ];
-  const CAPTION_KO_LIEGT=[
-    (s)=>s+" geht zu Boden — in den letzten 30 Sekunden bleibt er liegen!",
-    (s)=>"Das war's für "+s+" — keine Rückkehr mehr!",
-  ];
-
   // <hash-aus> FORMAT "RESPAWN" (P7): reine Anzeige (Wartezeit, Schutzring, Uhr, Tore); kein rr(), kein Feld an Kaempfer-/Spielerobjekten, nur am Anzeige-Objekt U und an tdmReplay.
   // FORMAT "RESPAWN" (P7), ANZEIGE DER WARTE- UND SCHUTZZEIT: reine Anzeige am Anzeige-Objekt U (Felder, die es schon gibt: `downBis` fuer die Wartezeit wie im alten Echtzeit-Respawn,
   // `invuln` fuer den Schutz). Die Wertung liest nichts davon (sie steht im Protokoll).
@@ -92727,8 +93023,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     U.forEach((u,i)=>{
       if(!u.down||u.downBis==null||!R.tor||!R.tor[i])return;
       const rest=(u.downBis-t)*zf; if(!(rest>0))return;
-      const p=pkt(R.tor[i].x,R.tor[i].y), nm=(u.n||"").length>14?u.n.slice(0,13)+".":u.n, txt=(tdmStrafeAus.has(u)?"Zeitstrafe ":"\u21bb ")+nm+" "+Math.ceil(rest)+" s";
-      const w=ctx.measureText(txt).width+14, h=19, x0=p[0]-w/2, y0=p[1]-(kr?kr.koerperHoch:20)-h-4;
+      const p=pkt(R.tor[i].x,R.tor[i].y), nm=tdmRespName(u.n), txt=(tdmStrafeAus.has(u)?"Zeitstrafe ":"\u21bb ")+nm+" "+Math.ceil(rest)+" s";
+      const w=ctx.measureText(txt).width+14, h=19;
+      let x0=Math.max(4,Math.min(W-w-4,p[0]-w/2)), y0=p[1]-(kr?kr.koerperHoch:20)-h-4;
+      // frei lesbar (20.12.): nie unter einer Teamtafel oder der Uhr, nie ausserhalb des Bildes; sonst knapp darunter (am Tor bleibt er trotzdem)
+      for(const zn of [...tdmTafelZonen(),tdmUhrZone()])if(x0<zn.x1&&x0+w>zn.x0&&y0<zn.y1&&y0+h>zn.y0)y0=zn.y1+4;
       ctx.globalAlpha=0.92; ctx.fillStyle="rgba(10,13,19,.88)";
       ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x0,y0,w,h,5); else ctx.rect(x0,y0,w,h); ctx.fill();
       ctx.fillStyle=kampfSeitenFarbe(u.side); ctx.fillRect(x0,y0+2,3,h-4);
@@ -92891,6 +93190,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     schwebe({x:P.x,y:P.y-30,txt:"+"+Math.round(e.heil||0),life:1,heil:true});
     feedEreignis(H.side,H.n+" heilt "+P.n+".");
     tdmPersWort(H,"heilen");
+    { const pw=typeof persOf!=="undefined"?persOf[H.n]:null; if(pw==="beschuetzer"||pw==="bollwerk")tdmSchutzFaden(e.wer,e.ziel); }   // T6: Beschuetzer heilt: Faden zum Geschuetzten
   }
   // P8b ABFANGEN: der Schuetzer steht zwischen Schuetzling und Angreifer; ein Schildbogen blitzt an ihm in Richtung Angreifer, eine Schutzlinie verbindet ihn mit dem Schuetzling, "Abgefangen!" steht ueber ihm; den Treffer
   // selbst zeigt das folgende Treffer-Ereignis (jetzt mit ihm als Ziel).
@@ -92903,6 +93203,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     schwebeT({x:D.x,y:D.y-62,txt:"Abgefangen!",life:1.2,crit:true});
     feedEreignis(D.side,D.n+" fängt den Schlag von "+T.n+" für "+W.n+" ab.");
     tdmPersWort(D,"abfang");
+    tdmSchutzFaden(e.wer,e.ziel);   // T6: wer abfaengt, schuetzt: Faden vom Schuetzer zum Geschuetzten
   }
   // P9 HINDERNISSE (Anzeige): Zustand der Pappen und der Stachelfalle aus den Ereignissen des Protokolls (`gefecht.hind` = Lage, Ereignisse wand / wand-bricht / falle-*). Gezeichnet in 61-10
   // (Pappen tiefensortiert wie die Requisiten, Platten am Boden). Reine Anzeige: Zeitstempel der Wanduhr, nichts davon rechnet.
@@ -92947,6 +93248,22 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     Z.lunge=Math.max(Z.lunge||0,0.1);
     blutTreffer(null,Z,hpVorher,false);
     feedEreignis(Z.side,e.von!=null&&U[e.von]?Z.n+" wird von "+U[e.von].n+" in die Stachelfalle gestoßen.":Z.n+" läuft in die Stachelfalle.");
+  }
+  // Lage von Sternen und Schild des Taumelns (Mitte der Sterne kx/ky, Groesse fg); gleiche Zahlen fuer Zeichnen und fuer die Plaketten-Planung (82-05), damit keine Plakette darunter liegt.
+  function tdmTaumelGeom(f,kr,p1){
+    const pk=kr?kernPunkt(kr,f.fig?f.fig.x:f.zx,f.fig?f.fig.y:f.zy):[p1[0],p1[1]], fg=kr?Math.max(1.9,kr.fig/1.5):1.9;
+    return {fg, kx:pk[0], ky:pk[1]-(kr?kr.koerperHoch+38*kr.fig:50)};
+  }
+  // Kasten um Sterne und Schild aller gerade laufenden Taumel-Effekte (Leinwandpunkte); die Plaketten weichen ihnen aus (TAUMEL FREI, 20.12.).
+  function tdmTaumelKaesten(kr){
+    const R=tdmReplay, kaesten=[]; if(!R||!R.respawn||!R.mitOrt||!tdmKoerperFx.length)return kaesten;
+    const ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs();
+    for(const f of tdmKoerperFx){
+      if(f.typ!=="taumel")continue; const a=(ms-f.ab)/f.dauer; if(!(a>=0&&a<0.95))continue;
+      const tg=tdmTaumelGeom(f,kr,kr?kernPunkt(kr,f.zx,f.zy):[f.zx,f.zy]), fg=tg.fg;
+      kaesten.push({x0:tg.kx-58*fg,x1:tg.kx+29*fg,y0:tg.ky-22*fg,y1:tg.ky+15*fg});
+    }
+    return kaesten;
   }
   function zeichneTdmKoerper(){
     const R=tdmReplay; if(!R||!R.respawn||!R.mitOrt||disc!=="tdm"||!tdmKoerperFx.length)return;
@@ -93034,7 +93351,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         }
       }else if(f.typ==="taumel"){
         // K4: drei Sterne kreisen am Kopf des Wankenden (Iso-Ellipse), links daneben ein Schild; die Fuellung zeigt die Ruestungsstufe (0 leer, 1 Bronze, 2 Stahl, 3 Gold), die Querstriche zaehlen sie.
-        const pk=kr?kernPunkt(kr,f.fig?f.fig.x:f.zx,f.fig?f.fig.y:f.zy):[p1[0],p1[1]], fg=kr?Math.max(1.9,kr.fig/1.5):1.9, kx=pk[0], ky=pk[1]-(kr?kr.koerperHoch+38*kr.fig:50), w=a*14, aus=a<0.8?1:Math.max(0,1-(a-0.8)/0.2);
+        const tg=tdmTaumelGeom(f,kr,p1), fg=tg.fg, kx=tg.kx, ky=tg.ky, w=a*14, aus=a<0.8?1:Math.max(0,1-(a-0.8)/0.2);
         ctx.globalAlpha=aus; ctx.fillStyle="#ffe27a"; ctx.strokeStyle="#3a2c05"; ctx.lineWidth=2; ctx.shadowColor="#ffd25a"; ctx.shadowBlur=8;
         for(let q=0;q<3;q++){ const ph=w+q*2.0944, sx=kx+Math.cos(ph)*22*fg, sy=ky+Math.sin(ph)*8*fg; ctx.beginPath(); for(let z=0;z<10;z++){ const rr=(z%2?2.6:6)*fg, an=-Math.PI/2+z*Math.PI/5; ctx.lineTo(sx+Math.cos(an)*rr,sy+Math.sin(an)*rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
         ctx.shadowBlur=0;
@@ -93106,6 +93423,47 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(tdmBezFx.length>24)tdmBezFx.shift();
     if(neuEinblender)feedEreignis(A.side,kopf+": "+A.n+" "+(freund?(art==="heilen"?"heilt ":"deckt "):(art==="ko"?"schaltet ":"trifft "))+B.n+(freund?" – "+TDM_BEZ_ZEILE[art]+".":(art==="ko"?" aus – Rechnung beglichen.":" – die Rechnung ist offen.")));
   }
+  // T6 (20.12.): BESCHUETZER-AKTION -- ein goldener Faden vom Beschuetzer zum Geschuetzten (Abfangen, Heilen durch Beschuetzer/Bollwerk), 1,6 s, nur bei echter Naehe wie jede Beziehung.
+  // Gleiche Liste wie der Beziehungs-Faden (zeichneTdmBeziehung), ohne Einblender; ein vorhandener Faden desselben Paars wird nur verlaengert.
+  const TDM_SCHUTZ_GOLD="#ffd27a";
+  // Schutz-Faden "neu" (20.12.): breites goldenes Band mit Schein, wandernden Perlen, Pfeil und Schild-Zeichen in der Mitte, Ringe an beiden Fuessen, 2,0 s. Hebel `tdmSchutzFadenModus("alt")` = duenner gestrichelter Faden wie bisher (1,6 s).
+  let TDM_SCHUTZ_FADEN_EXPLIZIT=null;
+  const tdmSchutzFadenNeu=()=>TDM_SCHUTZ_FADEN_EXPLIZIT!=="alt";
+  const TDM_SCHUTZ_ABSTAENDE=[];   // Sonde: Abstand (Spielfeld-Einheiten) Beschuetzer zu Geschuetztem je gelegtem Faden
+  function tdmSchutzFaden(a,b){
+    if(a==null||b==null||!tdmReplay||!tdmReplay.respawn||disc!=="tdm")return;
+    const A=U[a], B=U[b]; if(!A||!B||A===B||kzwDist(A,B)>88)return;
+    const ms=jetztMs(), schl=Math.min(a,b)+"-"+Math.max(a,b)+"s", dauer=tdmSchutzFadenNeu()?2000:1600;
+    const gleiche=tdmBezFx.find(x=>x.schl===schl&&x.bis>ms);
+    if(gleiche){ gleiche.bis=Math.max(gleiche.bis,ms+dauer); return; }
+    tdmBezFx.push({a,b,schl,ab:ms,bis:ms+dauer,farbe:TDM_SCHUTZ_GOLD,kopf:null,zeile:null,namen:null,schutz:true});
+    TDM_SCHUTZ_ABSTAENDE.push(Math.round(kzwDist(A,B))); if(TDM_SCHUTZ_ABSTAENDE.length>40)TDM_SCHUTZ_ABSTAENDE.shift();
+    if(tdmBezFx.length>24)tdmBezFx.shift();
+  }
+  // Zeichnet den neuen Schutz-Faden (nur Anzeige): Bogen vom Beschuetzer (a) zum Geschuetzten (b), p0/p1 = Koerperpunkte auf dem Schirm.
+  function tdmSchutzFadenZeichnen(f,p0,p1,ms,aus,kr){
+    const dx=p1[0]-p0[0], dy=p1[1]-p0[1], len=Math.hypot(dx,dy)||1, heb=Math.min(46,10+len*0.22);
+    const cx=(p0[0]+p1[0])/2, cy=(p0[1]+p1[1])/2-heb;
+    const bz=(t)=>{ const u=1-t; return [u*u*p0[0]+2*u*t*cx+t*t*p1[0], u*u*p0[1]+2*u*t*cy+t*t*p1[1]]; };
+    const wachs=Math.min(1,(ms-f.ab)/260);   // der Faden waechst vom Beschuetzer zum Geschuetzten
+    ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round"; ctx.setLineDash([]);
+    const strecke=(breite,farbe,alpha)=>{ ctx.globalAlpha=alpha*aus; ctx.strokeStyle=farbe; ctx.lineWidth=breite; ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); for(let i=1;i<=18;i++){ const q=bz(wachs*i/18); ctx.lineTo(q[0],q[1]); } ctx.stroke(); };
+    strecke(11,"#ffb347",0.30); strecke(5.5,f.farbe,0.95); strecke(2,"#fff6d8",0.95);
+    // Perlen wandern vom Beschuetzer zum Geschuetzten
+    ctx.fillStyle="#fff6d8"; ctx.strokeStyle="#c98a1c"; ctx.lineWidth=1.5; ctx.globalAlpha=aus;
+    for(let i=0;i<4;i++){ const t=((ms/650)+i/4)%1; if(t>wachs)continue; const q=bz(t); ctx.beginPath(); ctx.arc(q[0],q[1],4.2,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+    // Pfeilspitze kurz vor dem Geschuetzten
+    if(wachs>=1){ const q=bz(0.84), r=bz(0.9), ang=Math.atan2(r[1]-q[1],r[0]-q[0]); ctx.save(); ctx.translate(r[0],r[1]); ctx.rotate(ang); ctx.fillStyle=f.farbe; ctx.strokeStyle="#7a4d0a"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(9,0); ctx.lineTo(-6,-7); ctx.lineTo(-3,0); ctx.lineTo(-6,7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    // Schild-Zeichen auf dem Scheitel des Bogens
+    { const m=bz(0.5*wachs); ctx.save(); ctx.translate(m[0],m[1]); ctx.globalAlpha=aus; ctx.fillStyle="rgba(8,10,14,.9)"; ctx.strokeStyle=f.farbe; ctx.lineWidth=2.2;
+      ctx.beginPath(); ctx.moveTo(-9,-9); ctx.lineTo(9,-9); ctx.lineTo(9,0); ctx.quadraticCurveTo(9,8,0,12); ctx.quadraticCurveTo(-9,8,-9,0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle=f.farbe; ctx.beginPath(); ctx.moveTo(0,-5); ctx.lineTo(4,-2); ctx.lineTo(4,2); ctx.quadraticCurveTo(4,5,0,7); ctx.quadraticCurveTo(-4,5,-4,2); ctx.lineTo(-4,-2); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    // Ringe an den Fuessen: klein beim Beschuetzer, pulsierend beim Geschuetzten
+    const fuss=(u)=>kr?kernPunkt(kr,u.x,u.y):[u.x,u.y], fa=fuss(U[f.a]), fb=fuss(U[f.b]), puls=1+0.12*Math.sin(ms/110);
+    ctx.lineWidth=3; ctx.strokeStyle=f.farbe; ctx.globalAlpha=0.8*aus; ctx.beginPath(); ctx.ellipse(fa[0],fa[1],17,8.5,0,0,Math.PI*2); ctx.stroke();
+    ctx.globalAlpha=0.95*aus; ctx.beginPath(); ctx.ellipse(fb[0],fb[1],27*puls,13.5*puls,0,0,Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
   // Das Persoenlichkeitswort: ein kurzer Satz an der Figur, wenn sie das fuer ihre Art Typische tut (stuerzt sich rein, flieht, schuetzt). Hoechstens ein Wort je Figur und 7 Sekunden Wanduhr.
   const TDM_PERS_WORT={
     ziel:{draufgaenger:"stürzt sich rein", duellant:"fordert ihn heraus", opportunist:"nutzt die Lücke", schleicher:"schleicht heran"},
@@ -93119,7 +93477,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const w=(TDM_PERS_WORT[anlass]||{})[typeof persOf!=="undefined"?persOf[A.n]:null]; if(!w)return;
     const ms=jetztMs(), f=tdmPersZuletzt.get(A.n); if(f!=null&&ms-f<7000)return;
     tdmPersZuletzt.set(A.n,ms);
-    schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-66,txt:w,life:1.4,status:true});
+    schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-66,txt:w,life:1.8,status:true,pers:true});   // T6: `pers` = Plakette in Gold (82-05), `status` bleibt fuer den alten Weg (70-01)
   }
   function zeichneTdmBeziehung(){
     if(!tdmBezFx.length||!tdmReplay||!tdmReplay.respawn||disc!=="tdm")return;
@@ -93127,13 +93485,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const pkt=(u)=>{ const p=kr?kernPunkt(kr,u.x,u.y):[u.x,u.y]; return [p[0],p[1]-hoch]; };
     // aufraeumen, dann: nur Paare, die einander noch nah sind (Faden reisst bei mehr als gut 2,4 m), hoechstens zwei zugleich (Einblender zuerst, dann die juengsten)
     for(let i=tdmBezFx.length-1;i>=0;i--)if(ms>=tdmBezFx[i].bis&&tdmKoerperFrier==null)tdmBezFx.splice(i,1);
-    const sichtbar=tdmBezFx.filter(f=>ms>=f.ab&&ms<f.bis&&U[f.a]&&U[f.b]&&kzwDist(U[f.a],U[f.b])<=110).sort((x,y)=>(y.kopf?1:0)-(x.kopf?1:0)||y.ab-x.ab).slice(0,2);
+    const sf=tdmSchutzFadenNeu();   // Schutz-Faden zuerst (er gehoert zu einer gerechneten Aktion), dann Einblender, dann die juengsten
+    const sichtbar=tdmBezFx.filter(f=>ms>=f.ab&&ms<f.bis&&U[f.a]&&U[f.b]&&kzwDist(U[f.a],U[f.b])<=110).sort((x,y)=>(sf?(y.schutz?1:0)-(x.schutz?1:0):0)||(y.kopf?1:0)-(x.kopf?1:0)||y.ab-x.ab).slice(0,2);
     if(!sichtbar.length){ tdmBezBoxen=[]; return; }
     ctx.save();
     const boxen=[];
     for(const f of sichtbar){
       const A=U[f.a], B=U[f.b], aus=Math.max(0,Math.min(1,(ms-f.ab)/220,(f.bis-ms)/320));
       const p0=pkt(A), p1=pkt(B);
+      if(f.schutz&&sf){ tdmSchutzFadenZeichnen(f,p0,p1,ms,aus,kr); continue; }
       // der Faden: gestrichelt, laeuft von A nach B, hell mit Schein
       ctx.globalAlpha=0.9*aus; ctx.strokeStyle=f.farbe; ctx.lineWidth=3; ctx.shadowColor=f.farbe; ctx.shadowBlur=10; ctx.setLineDash([9,6]); ctx.lineDashOffset=-(ms/55);
       ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur=0;
@@ -93144,7 +93504,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Ueberdeckung (Figuren, Marken, andere Einblender, Anzeigetafeln oben, Rand), bei Gleichstand den ersten (zuerst oben). Hoechstens zwei zugleich (siehe tdmBezEreignis).
     ctx.textAlign="center"; ctx.textBaseline="middle";
     const belegt=[], OBEN=72, FIG_H=kr?kr.koerperHoch+16:64, FIG_B=22;
-    const hindernisse=[];
+    const hindernisse=[tdmUhrZone()];
     for(const u of U){ if(!u||u.down)continue; const q=kr?kernPunkt(kr,u.x,u.y):[u.x,u.y]; hindernisse.push({x0:q[0]-FIG_B,x1:q[0]+FIG_B,y0:q[1]-FIG_H,y1:q[1]+10}); }
     for(const m of (typeof gesichtsMarken!=="undefined"?gesichtsMarken:[]))hindernisse.push({x0:m.x-m.r-2,x1:m.x+m.r+2,y0:m.y-m.r-2,y1:m.y+m.r+2});
     for(const b of (typeof schwebeBoxenAnzeige!=="undefined"?schwebeBoxenAnzeige:[]))hindernisse.push({x0:b.x-b.hb,x1:b.x+b.hb,y0:b.y-13,y1:b.y+6});
@@ -93402,7 +93762,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const sl=k.slot&&SLOTVON[k.slot];
       const wartet=(R.respawn&&u&&u.down&&u.downBis!=null)?Math.max(0,Math.ceil((u.downBis-t)*zeitFaktor())):null;
       const pt=gf.takte.length?KP_TAKT.get(gf.takte[Math.max(0,Math.min(takt,gf.takte.length)-1)]):null;   // T1a: Puste 0..100 am gezeigten Takt (nur mit kampfLeicht und Puste, sonst null)
-      return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down), puste:pt?(u&&u.down?KZW_PUSTE.vorrat:pt[i]):null,
+      return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), pers:(typeof persOf!=="undefined"&&persOf[k.n])||null, slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down), puste:pt?(u&&u.down?KZW_PUSTE.vorrat:pt[i]):null,
         leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:mitSupport?Math.round(sup[i]*10)/10:null, heilt:!!(u&&u.heiler),
         wartet, schutz:!!(R.respawn&&u&&!u.down&&u.invuln>t)};
     }), format:tdmKampfFormat()};
@@ -93433,11 +93793,23 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tdmSchiriStand,
     tdmSchiriKern:tdmSchKernSonde,
     tdmTextblasen:(v)=>{ const vorher=TDM_TEXTBLASEN_EXPLIZIT; TDM_TEXTBLASEN_EXPLIZIT=(v==="alt"||v==="neu")?v:null; return vorher; },   // T1: Textblasen begrenzen (Messhebel; "alt" = Schwebetexte wie bisher)
-    tdmTextblasenSzene:()=>tdmTextblasenSzene(),   // T1: nur Aufnahme, stellt ein Text-Gedraenge ein
+    // ENTZERREN (20.12., nur Aufnahme): Textgedraenge wie oben, dazu Sterne und Schild an den beiden Figuren mit "Abgefangen!"/"Schubser!" (Taumel) und ein Wartehinweis am Tor der ersten Figur der linken Seite; gibt die Zahl der Texte zurueck.
+    tdmEntzerrenSzene:()=>{
+      const n=tdmTextblasenSzene(); if(!n)return 0;
+      const st=U.filter(u=>u&&!u.down&&Number.isFinite(u.x)), mx=st.reduce((q,u)=>q+u.x,0)/st.length, my=st.reduce((q,u)=>q+u.y,0)/st.length;
+      const nah=st.slice().sort((a,b)=>Math.hypot(a.x-mx,a.y-my)-Math.hypot(b.x-mx,b.y-my)).slice(0,6);
+      nah.slice(0,2).forEach((Z,i)=>tdmKoerperFxLegen({typ:"taumel", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:3200, farbe:"#f6e08a", stufe:1+i, fig:Z}));
+      const lang=U.filter(u=>u&&!u.down&&u.side===U[0].side).sort((a,b)=>(b.n||"").length-(a.n||"").length)[0];
+      if(lang){ lang.down=true; lang.downBis=t+3/zeitFaktor(); }
+      return n;
+    },
+    tdmSchutzFadenModus:(v)=>{ const vorher=TDM_SCHUTZ_FADEN_EXPLIZIT; TDM_SCHUTZ_FADEN_EXPLIZIT=(v==="alt"||v==="neu")?v:null; return vorher; },   // T6b: Schutz-Faden "alt" = duenn gestrichelt wie bisher
+    tdmSchutzAbstaende:()=>TDM_SCHUTZ_ABSTAENDE.slice(),   // T6b: Sonde, Abstand Beschuetzer-Geschuetzter je Faden
+    tdmTextblasenSzene:(m)=>tdmTextblasenSzene(m),   // T1: nur Aufnahme, stellt ein Text-Gedraenge ein
     tdmTextblasenStand:(ab)=>tdmTextblasenStand(ab),   // T1: Lesestand der gezeigten Texte je Klasse
-    tdmTextblasenProbe:(l,h)=>tdmTextblasenProbe(l,h),   // T1: Lesesonde der Ordnung (ohne Leinwand)
+    tdmTextblasenProbe:(l,h,w)=>tdmTextblasenProbe(l,h,w),   // T1: Lesesonde der Ordnung (ohne Leinwand)
     // </hash-aus>
-    tdmBezStand:()=>{ const ms=jetztMs(); return {fx:tdmBezFx.filter(f=>ms<f.bis).length, chips:tdmBezFx.filter(f=>f.kopf&&ms<f.bis).map(f=>({kopf:f.kopf,zeile:f.zeile,namen:f.namen,farbe:f.farbe})), schwebe:floats.filter(f=>f.life>0).map(f=>f.txt), pers:[...tdmPersZuletzt.keys()], boxen:tdmBezBoxen.map(b=>({x:Math.round(b.x),y:Math.round(b.y),bw:Math.round(b.bw),kopf:b.kopf})), leinwand:[W,H], alter:tdmBezFx.map(f=>({a:+(((tdmKoerperFrier!=null?tdmKoerperFrier:ms)-f.ab)/(f.bis-f.ab)).toFixed(2),kopf:f.kopf}))}; },
+    tdmBezStand:()=>{ const ms=jetztMs(); return {fx:tdmBezFx.filter(f=>ms<f.bis).length, schutz:tdmBezFx.filter(f=>f.schutz&&ms>=f.ab&&ms<f.bis).length, chips:tdmBezFx.filter(f=>f.kopf&&ms<f.bis).map(f=>({kopf:f.kopf,zeile:f.zeile,namen:f.namen,farbe:f.farbe})), schwebe:floats.filter(f=>f.life>0).map(f=>f.txt), pers:[...tdmPersZuletzt.keys()], boxen:tdmBezBoxen.map(b=>({x:Math.round(b.x),y:Math.round(b.y),bw:Math.round(b.bw),kopf:b.kopf})), leinwand:[W,H], alter:tdmBezFx.map(f=>({a:+(((tdmKoerperFrier!=null?tdmKoerperFrier:ms)-f.ab)/(f.bis-f.ab)).toFixed(2),kopf:f.kopf}))}; },
     // </hash-aus>
     // ARENA-KERN P1 (13.12.): Messhebel `arenaKern("alt"|"neu"|null)` (gibt den Stand davor zurueck) und die Leseschnittstelle `tdmEreignisInfo(e)` des Ereignisstroms.
     arenaKern:(r)=>{ const vorher=ARENA_KERN_EXPLIZIT; ARENA_KERN_EXPLIZIT=(r==="alt"||r==="neu")?r:null; arenaKernRollenHebel(r); return vorher; },
@@ -93485,6 +93857,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)
     tdmRueckzug:(v)=>{ const vorher=TDM_RUECK_EXPLIZIT; TDM_RUECK_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // T1a: Rueckzug ohne Heiler seltener, Verfolger folgen dem Ziel ('alt' = Stand von K3)
     tdmPuste:(v)=>{ const vorher=TDM_PUSTE_EXPLIZIT; TDM_PUSTE_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // K3: Puste und Rueckzug (nur mit kampfLeicht; 'alt' = Stand von K2)
+    tdmRollen:(v)=>{ const vorher=TDM_ROLLEN_EXPLIZIT; TDM_ROLLEN_EXPLIZIT=(v==='an'||v==='alt')?v:null; return vorher; },   // T2: Rollen-Staffel (nur mit kampfLeicht; ohne Hebel gilt der Umschlag tdmRollen, Standard aus)
     tdmVerhalten:(v)=>{ const vorher=TDM_VERHALTEN_EXPLIZIT; TDM_VERHALTEN_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // K2: Verhalten (Halt, Lage-Bewertung, wer schiesst steht, Erreichbarkeit; nur mit kampfLeicht; 'alt' = Stand von K4)
     tdmKnaeuel:(v)=>{ const vorher=TDM_KNAEUEL_EXPLIZIT; TDM_KNAEUEL_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8f: Rollen-Abstaende und Gedraenge-Abzug in allen Phasen (Messhebel; 'alt' = Stand von P8e)
     tdmHindernis:(v)=>{ const vorher=TDM_HINDERNIS_EXPLIZIT; TDM_HINDERNIS_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P9: Pappwaende und Stachelfalle (Messhebel; 'alt' = Stand von P8e)
@@ -93680,6 +94053,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // UHR: Zuschauersekunden = Simulationszeit x zeitFaktor() (die Dehnung der Serie), damit "2 s je Einstellung" und "1,0 s Ansage" bei Tempo 1 echte Sekunden sind.
   // ORTE: Bodenmeter (gx, gy) der Kachelkarte (28 x 18); die Simulation rechnet in Leinwandpunkten (1240 x 470): gx = x * breite / W, gy = y * tiefe / H.
 
+  const TDM_REGIE_HALT_SEK=1.5;   // T5: so lange haelt die Kamera nach Ausschaltung und Schwachstellen-Treffer auf Akteur und Ziel (Regel 11 in 61-10)
   // Wann ein Ereignis im Abspielen faellt (Anteil des Taktes): dieselbe Formel wie tdmReplaySchritt() in 82-02 (dort steht sie inline; ein Test haelt beide gleich).
   function tdmRegieZeitpunkt(e,mitOrt,resp){
     // Format "respawn" (P7): dieselbe Formel wie tdmRespZeitpunkt() in 82-02 (`resp` ist die Regel des Gefechts).
@@ -93780,12 +94154,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(e.x!=null&&e.y!=null&&(e.typ==="wand"||e.typ==="wand-bricht"||e.typ==="falle"||e.typ==="falle-an"||e.typ==="falle-warn"))ps.push({gx:e.x*mx,gy:e.y*my});
         if(e.sx!=null&&e.sy!=null&&(e.typ==="foul-gelb"||e.typ==="foul-zeit"||e.typ==="foul-rot"||e.typ==="foul-frei"))ps.push({gx:e.sx*mx,gy:e.sy*my});   // P10: der Schiri neben der Szene gehoert ins Bild   // P9: Wand bzw. Platte gehoeren ins Bild
         if(ps.length)ort={gx:ps.reduce((s,p)=>s+p.gx,0)/ps.length,gy:ps.reduce((s,p)=>s+p.gy,0)/ps.length,figuren:figuren.slice()};
+        // T5: Abstand zwischen Akteur und Ziel (Bodenmeter, Stand zu Taktbeginn): die Regie nimmt die Naehe zurueck, bis beide ins Bild passen (Regel 12 in 61-10).
+        if(ort&&figuren&&figuren.length===2){ const a=pos(figuren[0]), z=pos(figuren[1]); if(a&&z)ort.spanne=Math.hypot(a.gx-z.gx,a.gy-z.gy); }
         else if(e.typ==="seite-raus"&&letzterKo)ort=Object.assign({},letzterKo.ort);
         else ort={gx:b.breite/2,gy:b.tiefe/2,figuren:figuren&&figuren.length?figuren.slice():null};
         const tx=tdmRegieTexte(e,info,namen,teams);
         const zeit=(tStart+A+ti*D+tdmRegieZeitpunkt(e,mitOrt,resp)*D)*zf;
         const eintrag={id:(ti+1)+":"+ei,zeit,ort,wichtigkeit:info.wichtigkeit,etiketten:info.etiketten.slice(),text:tx.text,grund:tx.grund,ortName:tdmRegieOrtName(ort.gx,ort.gy),
           meta:{typ:e.typ,zielSeite:e.typ==="ko"?seiten[e.ziel]:null,rueckSeite:e.typ==="rueckkehr"?seiten[e.wer]:null}};
+        // T5 (20.12.): Ausschaltung und Schwachstellen-Treffer: die Kamera haelt 1,5 s auf Akteur und Ziel (Nahaufnahme, soweit beide ins Bild passen), danach zurueck.
+        if(e.typ==="ko"||e.typ==="schwachstelle"){ eintrag.haltSek=TDM_REGIE_HALT_SEK; eintrag.naheMin="nah"; }
         aus.push(eintrag);
         if(e.typ==="ko")letzterKo=eintrag;
       });
@@ -94528,7 +94906,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // sonst entfaellt er. Eine neue Aktion verdraengt Status-Texte an ihrer Stelle (lieber ein Statustext weniger als ein Aktionswort unlesbar). Bereits gesetzte Texte behalten ihre Zeile (kein Springen).
   let TDM_TEXTBLASEN_EXPLIZIT=null;
   const tdmTextblasenAktiv=()=>TDM_TEXTBLASEN_EXPLIZIT!=="alt";
-  const TDM_TB=Object.freeze({max:Object.freeze({aktion:3,status:2,zahl:8}), zahlKleinAb:5, dyMax:Object.freeze({aktion:115,zahl:90,status:50}), oben:6, sicht:0.2, fusionLeben:0.35, fusionX:16, fusionY:24, plakettePolster:6, deckendBis:0.3});
+  const TDM_TB=Object.freeze({max:Object.freeze({aktion:3,status:2,zahl:8}), zahlKleinAb:5, dyMax:Object.freeze({aktion:115,zahl:90,status:50}), oben:6, sicht:0.2, fusionLeben:0.35, fusionX:16, fusionY:24, plakettePolster:6, kleinPolster:2, deckendBis:0.3});
   const TDM_TB_TXT=Object.freeze({
     "Abgefangen!":["aktion",1], "Schubser!":["aktion",1], "Spawn-Camping!":["aktion",1], "Von hinten!":["aktion",1],
     "Pappwand bricht!":["aktion",2], "taumelt":["aktion",2], "letzter Atem":["aktion",2],
@@ -94546,6 +94924,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     else if(t){ I.k=t[0]; I.p=t[1]; I.stat=!!t[2]||t[0]==="status"; }
     else if(f.ansage||f._schiri){ I.k="aktion"; I.p=1; }
     else if(/^Neues Ziel/.test(f.txt)){ I.k="status"; I.p=3; I.stat=true; }
+    else if(f.pers){ I.k="aktion"; I.p=4; I.pers=true; }   // T6: Persoenlichkeitswort auf der Plakette (Aktion, nach allen Aktionswoertern)
     else if(f.status){ I.k="status"; I.p=5; I.stat=true; }
     else if(f.crit){ I.k="aktion"; I.p=3; }
     else { I.k="status"; I.p=4; I.stat=true; }
@@ -94553,12 +94932,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return I;
   }
   const tdmTbSchrift=(f,I)=>{
-    if(I.k==="aktion")return f.ansage?"800 22px":f.gross?"800 23px":I.stat?"600 13px":"700 19px";
-    if(I.k==="status")return "600 12px";
+    if(I.k==="aktion")return f.ansage?"800 22px":f.gross?"800 23px":I.stat?"600 13px":I.pers?"700 16px":"700 19px";
+    if(I.k==="status")return "700 13px";   // T6: Kurzwoerter (Weicht aus, Neues Ziel, Rueckzug) etwas kraeftiger
     return I.klein?(f.crit?"700 14px":"600 12px"):(f.crit?"700 17px":"600 14px");
   };
   // Die Planung eines Bildes. `geom(f,I)` liefert {x,fy,hb} (Bildstelle ohne Versatz, halbe Breite samt Sicherheit); `hind` = Rechtecke {x0,x1,y0,y1} (Namen, Gesichtsmarken).
-  function tdmTbPlan(fl,geom,hind){
+  function tdmTbPlan(fl,geom,hind,weich){
     const bild=++tdmTbBildNr;
     for(let i=tdmTbFuehrer.length-1;i>=0;i--){ const L=tdmTbFuehrer[i]; if(L.f.life<=TDM_TB.fusionLeben||L.I.weg)tdmTbFuehrer.splice(i,1); }
     for(const f of fl){
@@ -94581,23 +94960,39 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const rang={aktion:0,zahl:1,status:2};
     const legen=()=>{
       const es=[];
-      for(const f of fl){ const I=tdmTbInfo.get(f); if(!I||I.weg)continue; I.schrift=tdmTbSchrift(f,I); I.h=parseInt(I.schrift.split(" ")[1],10); const g=geom(f,I); I.fx=g.x; I.fyB=g.fy; I.hb=g.hb+(I.k==="aktion"?TDM_TB.plakettePolster:0); es.push({f,I}); }
+      for(const f of fl){ const I=tdmTbInfo.get(f); if(!I||I.weg)continue; I.schrift=tdmTbSchrift(f,I); I.h=parseInt(I.schrift.split(" ")[1],10); const g=geom(f,I); I.fx=g.x; I.fxFig=g.x; I.fyB=g.fy; I.hb=g.hb+(I.k==="aktion"?TDM_TB.plakettePolster:0); if(I.k==="aktion"&&typeof W==="number"&&I.hb*2+8<W)I.fx=Math.max(I.hb+4,Math.min(W-I.hb-4,I.fx)); es.push({f,I}); }   // T6: Plakette nie ueber den seitlichen Bildrand hinaus (Stiel bleibt an der Figur)
       es.sort((a,b)=>(b.I.platziert-a.I.platziert)||(a.I.platziert&&b.I.platziert?a.I.nr-b.I.nr:(rang[a.I.k]-rang[b.I.k]||a.I.p-b.I.p||a.I.nr-b.I.nr)));
       const belegt=[];
-      const kasten=(I,dy)=>{ const yc=I.fyB-dy, pv=I.k==="aktion"?TDM_TB.plakettePolster-2:0; return {x0:I.fx-I.hb,x1:I.fx+I.hb,y0:yc-I.h*0.85-1-pv,y1:yc+I.h*0.25+1+pv,I}; };
+      const kasten=(I,dy)=>{ const yc=I.fyB-dy, pv=I.k==="aktion"?TDM_TB.plakettePolster-2:(I.stat?TDM_TB.kleinPolster:0); return {x0:I.fx-I.hb,x1:I.fx+I.hb,y0:yc-I.h*0.85-1-pv,y1:yc+I.h*0.25+1+pv,I}; };
       const schneidet=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
       for(const {f,I} of es){
-        const aktion=I.k==="aktion", step=I.h+4+(aktion?2*(TDM_TB.plakettePolster-2):0);
+        const aktion=I.k==="aktion", step=I.h+4+(aktion?2*(TDM_TB.plakettePolster-2):(I.stat?2*TDM_TB.kleinPolster:0));
         if(!I.platziert&&I.fyB-I.h*0.85-(aktion?TDM_TB.plakettePolster:0)<TDM_TB.oben)I.dy=(I.fyB-I.h*0.85-(aktion?TDM_TB.plakettePolster:0))-TDM_TB.oben;   // beim ersten Setzen nie ueber den oberen Bildrand hinaus (dann nach unten)
         let dy=I.dy, kb=kasten(I,dy), ok=false;
-        for(;dy<=TDM_TB.dyMax[I.k];dy+=step){
-          kb=kasten(I,dy);
-          if(hind.some(h=>schneidet(kb,h))||belegt.some(b=>schneidet(kb,b)&&!(aktion&&b.I.k==="status")))continue;
-          ok=true; break;
+        const frei=(k,mitWeich)=>!hind.some(h=>schneidet(k,h))&&!belegt.some(b=>schneidet(k,b)&&!(aktion&&b.I.k==="status"))&&!(mitWeich&&weich&&weich.some(h=>schneidet(k,h)));
+        // Sterne und Schild des Taumelns (`weich`) sind weiche Hindernisse: erst ein Platz ohne sie, nur wenn es keinen gibt, bleibt die Plakette dort, wo sie war (sie verschwindet deshalb nicht)
+        const dy0=dy;
+        for(const mitWeich of (weich&&weich.length&&aktion?[true,false]:[false])){
+          for(dy=dy0;dy<=TDM_TB.dyMax[I.k]+(mitWeich?60:0);dy+=step){
+            kb=kasten(I,dy);
+            if(aktion&&kb.y0<TDM_TB.oben)break;   // Plakette nie ueber den oberen Bildrand hinaus (20.12.: sonst zeigte ihr Stiel aus dem Bild)
+            if(!frei(kb,mitWeich))continue;
+            ok=true; break;
+          }
+          if(ok)break;
+        }
+        if(!ok&&aktion){   // T6/T7 (20.12.): nach oben war kein Platz (z. B. unter einer Einblender-Tafel): ein Aktionswort weicht nach unten aus, solange es im Bild bleibt
+          for(dy=-step;dy>=-TDM_TB.dyMax[I.k];dy-=step){
+            kb=kasten(I,dy);
+            if(kb.y1>H-6)break;
+            if(hind.some(h=>schneidet(kb,h))||belegt.some(b=>schneidet(kb,b)&&!(aktion&&b.I.k==="status")))continue;
+            ok=true; break;
+          }
         }
         if(!ok){ I.weg=true; I.grund="platz"; continue; }
         if(aktion)for(let i=belegt.length-1;i>=0;i--){ const b=belegt[i]; if(b.I.k==="status"&&schneidet(kb,b)){ b.I.weg=true; b.I.grund="verdraengt"; belegt.splice(i,1); } }   // eine neue Aktion verdraengt Status-Texte an ihrer Stelle
         I.dy=dy; I.platziert=true; I.fy=I.fyB-dy; belegt.push(kb);
+        I.ueberFx=!!(aktion&&weich&&weich.some(h=>schneidet(kb,h)));   // kein freier Platz neben Sternen und Schild: die Plakette wird nach ihnen noch einmal obenauf gezeichnet (`tdmTbNachzeichnen`)
       }
     };
     // Wo ein Text keinen Platz fand, rueckt der naechste ueber der Grenze nach (damit die Klasse nicht leer bleibt); hoechstens drei Durchgaenge
@@ -94613,54 +95008,128 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
   }
   // Das Bild des Rautenspiels: Bildstelle und Breite je Text aus der Leinwand, Hindernisse = Namen und Gesichtsmarken.
+  // Sichtbare Tafeln ueber der Leinwand (DOM) als Rechtecke in Leinwandpunkten; ohne DOM (Node-Motor) oder ohne Tafel leer.
+  const TDM_TB_TAFELN=["hudEinblender","bbugcallout","bbug","lsBand"];
+  function tdmTbTafelHind(){
+    const aus=[]; if(typeof document==="undefined"||!document.getElementById)return aus;
+    const c=document.getElementById("cv"); if(!c||!c.getBoundingClientRect)return aus;
+    const k=c.getBoundingClientRect(); if(!k.width||!k.height)return aus;
+    const sx=W/k.width, sy=H/k.height;
+    for(const id of TDM_TB_TAFELN){
+      const e=document.getElementById(id); if(!e||e.hidden)continue;
+      const r=e.getBoundingClientRect(); if(!r.width||!r.height)continue;
+      const x0=(r.left-k.left)*sx-4, x1=(r.right-k.left)*sx+4, y0=(r.top-k.top)*sy-4, y1=(r.bottom-k.top)*sy+4;
+      if(x1<0||x0>W||y1<0||y0>H)continue;   // liegt nicht ueber der Leinwand (z. B. darunter im Fluss)
+      aus.push({x0,x1,y0,y1});
+    }
+    return aus;
+  }
   function tdmTbBild(kr,cx,namen){
     const geom=(f,I)=>{ const p=kr?kernFloatPunkt(kr,f):[f.x,f.y]; cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif"; return {x:p[0],fy:p[1],hb:cx.measureText(I.txt).width/2+7}; };
     const hind=[];
     for(const p of namen)hind.push({x0:p.x-p.halbBreite,x1:p.x+p.halbBreite,y0:p.y-12,y1:p.y+5});
     for(const m of gesichtsMarken)hind.push({x0:m.x-m.r-2,x1:m.x+m.r+2,y0:m.y-m.r-2,y1:m.y+m.r+2});
+    for(const r of tdmTbTafelHind())hind.push(r);   // T6/T7 (20.12.): Einblender-Tafeln (First Blood, Stand, Uhr) sind Hindernisse, Texte stehen nie darunter
+    hind.push(tdmUhrZone());   // Uhr oben Mitte: keine Einblendung darunter (PM-Sichtung 20.12.)
     tdmTbLetzteHind=hind;
-    tdmTbPlan(floats,geom,hind);
+    tdmTbPlan(floats,geom,hind,typeof tdmTaumelKaesten==="function"?tdmTaumelKaesten(kr):null);
+    tdmTbPlakettenSammeln(floats);
   }
   // EINBLENDUNGEN LESBAR (20.12.): Aktionswoerter (Abgefangen!, Pappwand bricht!, Schubser! ...) stehen auf einer dunklen Plakette mit hellem Rand in der Farbe des Worts; sie bleiben bis kurz vor Schluss voll deckend
   // (vorher blendete schon das erste Leben aus und das rote Wort ging im Boden unter). Wurde der Text zeilenweise nach oben versetzt, haelt ein Stiel mit Punkt ihn an seiner Figur (Akteur bleibt erkennbar).
   const tdmTbRunde=(cx,x,y,w,h,r)=>{ cx.beginPath(); if(cx.roundRect)cx.roundRect(x,y,w,h,r); else cx.rect(x,y,w,h); };
-  function tdmTbZeichne(cx,f,I){
+  // STIEL OHNE KREUZUNG (20.12.): die Plaketten des laufenden Bildes (Kasten je gezeigter Aktion); der Stiel einer hoeher gestapelten Plakette laeuft nicht mehr senkrecht durch die darunter liegenden,
+  // sondern seitlich an ihnen vorbei (aus der Flanke der eigenen Plakette heraus) und biegt erst unter der letzten zum Fusspunkt der Figur zurueck. Reine Anzeige.
+  const tdmTbPlaketten=[];
+  function tdmTbPlakettenSammeln(fl){
+    tdmTbPlaketten.length=0;
+    for(const f of fl){
+      const I=tdmTbInfo.get(f); if(!I||I.weg||I.k!=="aktion"||I.stat||f.ansage||!(f.life>0.15)||!Number.isFinite(I.fx)||!Number.isFinite(I.fy))continue;
+      const pv=TDM_TB.plakettePolster;
+      tdmTbPlaketten.push({I,x0:I.fx-I.hb,x1:I.fx+I.hb,y0:I.fy-I.h*0.85-pv+2,y1:I.fy-I.h*0.85-pv+2+I.h*1.1+2*pv-4});
+    }
+  }
+  function tdmTbStielWeg(I,ex0,ex1,ey0,ey1){
+    const fx=I.fx, fuss=I.fxFig!=null?I.fxFig:I.fx, yEnd=I.fyB+6, ra=2;   // fuss: Fusspunkt des Stiels an der Figur (fxFig, wenn die Plakette seitlich versetzt wurde)
+    const hinder=tdmTbPlaketten.filter(b=>b.I!==I&&b.y1>ey1&&b.y0<yEnd);
+    const trifft=(x)=>hinder.filter(b=>x>b.x0-ra&&x<b.x1+ra);
+    if(!trifft(fx).length)return [[fx,ey1],[fuss,yEnd]];
+    const suche=(rich)=>{ let x=fx, n=0; for(let t=trifft(x);t.length&&n<6;t=trifft(x),n++)x=rich<0?Math.min(...t.map(b=>b.x0))-5:Math.max(...t.map(b=>b.x1))+5; return x; };
+    const l=suche(-1), r=suche(1), rx=(fx-l<=r-fx)?l:r;
+    const ymid=(ey0+ey1)/2, tief=Math.max(...trifft(fx).map(q=>q.y1)), yb=tief+3, ende=Math.max(yEnd,tief+7);   // liegt die unterste Plakette schon am Fusspunkt, endet der Stiel (Punkt) knapp unter ihr
+    const weg=[];
+    if(rx<ex0+6)weg.push([ex0,ymid],[rx,ymid]); else if(rx>ex1-6)weg.push([ex1,ymid],[rx,ymid]); else weg.push([rx,ey1]);
+    weg.push([rx,yb],[fuss,ende]);
+    return weg;
+  }
+  function tdmTbZeichne(cx,f,I,nach){
     const aktion=I.k==="aktion"&&!I.stat&&!f.ansage;
-    const farbe=f.ansage?FOKUS_FARBE:f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):I.stat?"#cfe9cf":css("--ink");
+    const farbe=f.ansage?FOKUS_FARBE:f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):I.pers?"#ffd987":I.stat?"#e8f7e8":css("--ink");
     cx.globalAlpha=Math.max(0,Math.min(1,f.life/(aktion?TDM_TB.deckendBis:1)));
     cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif";
     if(aktion){
       const heller=f.crit?"#ff8a7a":farbe, pv=TDM_TB.plakettePolster, w=I.hb*2, x0=I.fx-I.hb, y0=I.fy-I.h*0.85-pv+2, hh=I.h*1.1+2*pv-4;
-      // Stiel zur Figur, wenn der Text nach oben versetzt wurde
+      // Stiel zur Figur, wenn der Text nach oben versetzt wurde; er kreuzt nie eine andere Plakette (Wegfuehrung `tdmTbStielWeg`)
       if(I.dy>I.h*0.6){
-        cx.strokeStyle="rgba(10,12,18,.9)"; cx.lineWidth=4; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(I.fx,I.fyB+6); cx.stroke();
-        cx.strokeStyle=heller; cx.lineWidth=1.5; cx.beginPath(); cx.moveTo(I.fx,y0+hh); cx.lineTo(I.fx,I.fyB+6); cx.stroke();
-        cx.fillStyle=heller; cx.beginPath(); cx.arc(I.fx,I.fyB+6,2.6,0,Math.PI*2); cx.fill();
+        const weg=tdmTbStielWeg(I,x0,x0+w,y0,y0+hh);
+        cx.lineJoin="round";
+        cx.strokeStyle="rgba(10,12,18,.9)"; cx.lineWidth=4; cx.beginPath(); weg.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])); cx.stroke();
+        cx.strokeStyle=heller; cx.lineWidth=1.5; cx.beginPath(); weg.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])); cx.stroke();
+        const pt=weg[weg.length-1]; cx.fillStyle=heller; cx.beginPath(); cx.arc(pt[0],pt[1],2.6,0,Math.PI*2); cx.fill();
       }
       tdmTbRunde(cx,x0,y0,w,hh,6); cx.fillStyle="rgba(10,12,18,.88)"; cx.fill();
       cx.lineWidth=1.5; cx.strokeStyle=heller; cx.stroke();
       cx.fillStyle=heller; cx.fillText(I.txt,I.fx,I.fy);
     } else {
-      if(I.rand||f.ansage){ cx.lineWidth=f.ansage?4:3; cx.strokeStyle="rgba(8,10,14,.85)"; cx.lineJoin="round"; cx.strokeText(I.txt,I.fx,I.fy); }
-      cx.fillStyle=farbe; cx.fillText(I.txt,I.fx,I.fy);
+      if(I.stat&&!f.ansage){
+        // KLEINE PLAKETTE (T6, 20.12.): Status- und Persoenlichkeitswoerter (Rueckzug, Weicht aus, Neues Ziel, "holt Hilfe", "Falle gleich!") stehen auf einer kleinen dunklen Plakette mit duennem Rand, ohne Stiel
+        // (sie haengen an ihrer Figur und werden nur wenig versetzt); vorher blasse Schrift mit Rand direkt auf Sand, Blut und Sprites. Warnungen der Falle mit orangem Rand.
+        const warn=I.k==="aktion", hbP=I.hb-(warn?TDM_TB.plakettePolster:0), x0=I.fx-hbP, y0=I.fy-I.h*0.85-TDM_TB.kleinPolster, hh=I.h*1.1+2*TDM_TB.kleinPolster+1;
+        tdmTbRunde(cx,x0,y0,hbP*2,hh,4); cx.fillStyle="rgba(10,12,18,.84)"; cx.fill();
+        cx.lineWidth=1; cx.strokeStyle=warn?"rgba(255,179,92,.85)":"rgba(207,233,207,.55)"; cx.stroke();
+        cx.fillStyle=warn?"#ffd9a0":farbe; cx.fillText(I.txt,I.fx,I.fy);
+      } else {
+        if(I.rand||f.ansage){ cx.lineWidth=f.ansage?4:3; cx.strokeStyle="rgba(8,10,14,.85)"; cx.lineJoin="round"; cx.strokeText(I.txt,I.fx,I.fy); }
+        cx.fillStyle=farbe; cx.fillText(I.txt,I.fx,I.fy);
+      }
     }
     cx.globalAlpha=1;
-    if(f.life>0.15)schwebeBoxenAnzeige.push({x:I.fx,y:aktion?I.fy-3:I.fy,hb:I.hb});   // Plakette ist groesser als der Text: andere Einblender weichen ihr mit aus
+    if(!nach&&f.life>0.15)schwebeBoxenAnzeige.push({x:I.fx,y:aktion?I.fy-3:I.fy,hb:I.hb});   // Plakette ist groesser als der Text: andere Einblender weichen ihr mit aus
+  }
+  // TAUMEL FREI (20.12.): findet eine Plakette keinen Platz ohne Sterne und Schild (Bildrand, Uhr), wird sie nach den Koerper-Effekten noch einmal obenauf gezeichnet; das Wort bleibt ganz lesbar.
+  function tdmTbNachzeichnen(cx){
+    let ersteSchicht=true;
+    for(const f of floats){
+      const I=tdmTbInfo.get(f); if(!I||I.weg||!I.ueberFx||I.k!=="aktion"||!(f.life>0.15))continue;
+      if(ersteSchicht){ cx.save(); cx.textAlign="center"; ersteSchicht=false; }
+      tdmTbZeichne(cx,f,I,true);
+    }
+    if(!ersteSchicht)cx.restore();
   }
   // Lesesonde (nur Anzeige, ohne Leinwand): ordnet erfundene Schwebetexte {x,fy,txt,life,crit,status,heil} und gibt je Text zurueck, ob und wo er steht; `hind` = Rechtecke.
-  function tdmTextblasenProbe(liste,hind){
+  function tdmTextblasenProbe(liste,hind,weich){
     tdmTbFuehrer.length=0;   // jede Probe beginnt ohne Vorgeschichte
     const fl=liste.map(o=>Object.assign({life:1,y:o.fy},o));
-    tdmTbPlan(fl,(f,I)=>({x:f.x,fy:f.fy,hb:f.txt.length*3.6+7}),hind||[]);
-    return fl.map(f=>{ const I=tdmTbInfo.get(f); return {txt:f.txt,k:I.k,p:I.p,weg:!!I.weg,anzeige:I.txt,x:I.fx,fy:I.weg?null:I.fy,hb:I.hb,h:I.h}; });
+    tdmTbPlan(fl,(f,I)=>({x:f.x,fy:f.fy,hb:f.txt.length*3.6+7}),hind||[],weich||null);
+    tdmTbPlakettenSammeln(fl);
+    return fl.map(f=>{ const I=tdmTbInfo.get(f), P=tdmTbPlaketten.find(b=>b.I===I);
+      return {txt:f.txt,k:I.k,p:I.p,weg:!!I.weg,ueberFx:!!I.ueberFx,anzeige:I.txt,x:I.fx,fy:I.weg?null:I.fy,hb:I.hb,h:I.h,plakette:P?[P.x0,P.x1,P.y0,P.y1]:null,stiel:P&&I.dy>I.h*0.6?tdmTbStielWeg(I,P.x0,P.x1,P.y0,P.y1):null}; });
   }
   // Nur fuer Aufnahmen (gleiche Szene vorher/nachher): stellt ein Gedraenge aus Schwebetexten um die sechs Figuren nahe der Mitte ein, so wie die Sichtung vom 18.12. es zeigte (Worte, Status, Zahlen); gibt die Anzahl zurueck.
-  function tdmTextblasenSzene(){
+  function tdmTextblasenSzene(modus){
     const R=tdmReplay; if(!R||!R.respawn)return 0;
-    const st=U.filter(u=>u&&!u.down&&Number.isFinite(u.x)); if(st.length<3)return 0;
+    const kr0=kernAktuell, imBild=(u)=>{ if(modus!=="pers"||!kr0)return true; const q=kernKoerper(kr0,u.x,u.y); return q[0]>90&&q[0]<W-90&&q[1]>240&&q[1]<H-150; };   // T6-Szene: nur Figuren, die im aktuellen Kamerabild stehen
+    const st=U.filter(u=>u&&!u.down&&Number.isFinite(u.x)&&imBild(u)); if(st.length<(modus==="pers"?4:3))return 0;
     const mx=st.reduce((q,u)=>q+u.x,0)/st.length, my=st.reduce((q,u)=>q+u.y,0)/st.length;
     const nah=st.slice().sort((a,b)=>Math.hypot(a.x-mx,a.y-my)-Math.hypot(b.x-mx,b.y-my)).slice(0,6), ers=(u)=>(u.n||"").split(" ")[0];
     let n=0; const leg=(o)=>{ floats.push(Object.assign({life:1.4},o)); n++; };
+    if(modus==="pers"){   // T6: nur Persoenlichkeitsworte und Kurzwoerter, wie sie im Spiel einzeln vorkommen (Plakette in Gold), dazu ein Schutz-Faden zwischen den zwei naechsten Figuren
+      const WORTE=["Beschützer: wirft sich dazwischen","Bollwerk: hält stand","stürzt sich rein","schleicht heran"];
+      nah.slice(0,4).forEach((u,i)=>{ leg({x:u.x,y:u.y-66,txt:WORTE[i],life:1.8,status:true,pers:true}); });
+      if(nah[4])leg({x:nah[4].x,y:nah[4].y-58,txt:"Weicht aus",status:true}); if(nah[5])leg({x:nah[5].x,y:nah[5].y-34,txt:"Neues Ziel: "+ers(nah[0])});
+      if(typeof tdmSchutzFaden==="function")tdmSchutzFaden(U.indexOf(nah[0]),U.indexOf(nah[1]));
+      return n;
+    }
     nah.forEach((u,i)=>{
       const v=nah[(i+1)%nah.length];
       for(let k=0;k<3;k++)leg({x:u.x+(k-1)*3,y:u.y-26,txt:"\u2212"+(1+((i*7+k*5)%13)),crit:k===2&&i%3===0});
@@ -94671,7 +95140,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(i===4)leg({x:u.x,y:u.y-30,txt:"+9",heil:true});
       leg({x:u.x,y:u.y-34,txt:"Neues Ziel: "+ers(v)});
       leg({x:u.x+30,y:u.y-58,txt:i%2?"Weicht aus":"R\u00fcckzug",status:true});
-      if(i<4)leg({x:u.x+30,y:u.y-66,txt:["schleicht heran","h\u00e4lt Abstand","bleibt au\u00dfer Reichweite","st\u00fcrzt sich rein"][i],status:true});
+      if(i<4)leg({x:u.x+30,y:u.y-66,txt:["schleicht heran","h\u00e4lt Abstand","bleibt au\u00dfer Reichweite","st\u00fcrzt sich rein"][i],status:true,pers:true});   // T6: Persoenlichkeitswort wie im Spiel (`pers`)
     });
     return n;
   }

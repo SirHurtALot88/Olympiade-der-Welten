@@ -213,6 +213,8 @@
 .spl-dp .kb { flex: 1; min-height: 0; display: grid; grid-template-columns: 4.4em minmax(0, 1fr) 7.4em minmax(0, 1fr) 4.4em; align-items: center; padding: 0 0.8em 0.5em; }
 .spl-dp .kb > b { font-size: 4.3em; line-height: 1; font-weight: 700; color: var(--bc-leise); }
 .spl-dp .kb > b.r { text-align: right; }
+/* zweistellige Raenge (10. bis 20.) passen sonst nicht in die Spalte und laufen in die Spielerliste oder aus der Karte */
+.spl-dp .kb > b.z2 { font-size: 3.2em; }
 .spl-dp .kb > b.vorn { color: var(--bc-gut); }
 .spl-dp .mi { display: flex; flex-direction: column; align-items: center; gap: 0.45em; text-align: center; }
 .spl-dp .mi .gk { font-size: 0.68em; line-height: 1.25; cursor: help; }
@@ -227,7 +229,7 @@
 .spl-ko.viele { flex-direction: column; gap: 0.16em; padding: 0.2em 0.3em; justify-content: center; align-self: stretch; min-height: 0; }
 .spl-ko.viele .kf { flex: 1 1 0; max-height: 1.82em; min-height: 0; width: auto; flex-direction: row; align-items: center; gap: 0.5em; padding-right: 0.35em; border-radius: 0.3em; background: rgba(8, 11, 17, 0.55); }
 .spl-ko.viele .kf img, .spl-ko.viele .kf .ph { width: auto; max-width: none; height: 100%; aspect-ratio: 1; border-radius: 0.3em; border: 0; border-left: 0.2em solid var(--ac); }
-.spl-ko.viele .kf .na { flex: 1; min-width: 0; text-align: left; font-size: 0.84em; line-height: 0.92; white-space: normal; overflow-wrap: anywhere; padding: 0.05em 0.2em 0.05em 0; }
+.spl-ko.viele .kf .na { flex: 1; min-width: 0; text-align: left; font-size: 0.84em; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0.05em 0.2em 0.05em 0; }
 
 /* DIE ANDEREN SPIELE */
 .spl-andere { grid-column: 2; grid-row: 2; }
@@ -400,3 +402,52 @@
 .spl-tag.fv.v { color: var(--bc-gold); border-color: var(--bc-gold); background: rgba(240, 195, 90, 0.12); }
 .fvl { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.12em; min-width: 0; }
 .fvl .spl-tag { font-size: 0.78em; height: auto; padding: 0.05em 0.35em; line-height: 1.15; white-space: nowrap; }
+
+/* GRUPPEN-DISZIPLINEN (20.12., Chris): Vierergruppe und grosse Staffel fallen sofort auf.
+   Farbkonzept: keine Stufenfarbe (kein Blau-bis-Rot), kein Gold (das heisst „mein Team“), keine Kennfarbe der Bereiche.
+   Die Unterscheidung traegt die FORM: eine helle Cremefarbe als gefuelltes Schild mit Zeichen (vier Punkte = Vierergruppe, Ring = alle Teams) und dem Text 4ER / ALLE. */
+.spl-pm { display: inline-flex; align-items: center; gap: 0.22em; height: 1.24em; padding: 0 0.38em 0 0.3em; margin-left: 0.15em; border-radius: 0.22em; background: var(--bc-creme); color: #17120a; font-size: 0.92em; font-weight: 800; letter-spacing: 0.07em; line-height: 1; cursor: help; }
+.spl-pm.k { padding: 0 0.2em; margin-left: 0.1em; }
+.spl-pm .spl-podz, .spl-tag.pod .spl-podz { width: 0.95em; height: 0.95em; fill: currentColor; flex: none; }
+.spl-pm.alle { background: transparent; color: var(--bc-creme); box-shadow: inset 0 0 0 1.5px var(--bc-creme); }
+/* Die Marke selbst: Vierergruppe = cremefarben gefuellt (ausser in einer gewerteten Zeile, dort traegt sie die Ergebnisfarbe), alle Teams = cremefarbener Rahmen. */
+.spl-dt.pod { border-color: rgba(244, 230, 196, 0.5); background: rgba(244, 230, 196, 0.1); }
+.spl-dt.pod.vier:not(.e0):not(.e1):not(.e2) { background: var(--bc-creme); border-color: var(--bc-creme); border-bottom-color: var(--ac, var(--bc-creme)); color: #17120a; }
+.spl-dt.pod.vier:not(.e0):not(.e1):not(.e2) small { color: #5a4f38; }
+.spl-dt.pod.vier:not(.e0):not(.e1):not(.e2) .spl-pm { background: #17120a; color: var(--bc-creme); }
+.spl-dt.pod.alle { border-color: var(--bc-creme); box-shadow: inset 0 0 0 1px rgba(244, 230, 196, 0.55); }
+.spl-tag.pod { color: #17120a; background: var(--bc-creme); border-color: var(--bc-creme); }
+.spl-tag.pod.alle { color: var(--bc-creme); background: rgba(244, 230, 196, 0.1); border-color: var(--bc-creme); }
+.spl-tag.pod .spl-podz { width: 1.05em; height: 1.05em; }
+
+/* Wegliste: Tage mit Gruppen-Disziplin tragen einen cremefarbenen Strich am rechten Rand der Zeile, mit Staffel (alle Teams) doppelt. */
+.spl-wr.gruppe { box-shadow: inset -0.2em 0 0 rgba(244, 230, 196, 0.55); }
+.spl-wr.alle { box-shadow: inset -0.2em 0 0 var(--bc-creme), inset -0.42em 0 0 rgba(244, 230, 196, 0.35); }
+.spl-wr.jetzt.gruppe, .spl-wr.jetzt.alle { box-shadow: inset 0.2em 0 0 var(--bc-gold), inset -0.2em 0 0 rgba(244, 230, 196, 0.55); }
+
+/* Dein Spiel: die Karte der Gruppen-Disziplin bekommt eine cremefarbene Innenkante, die Mitte zeigt die weiteren Teams. */
+.spl-dp.pod { box-shadow: inset 0 0 0 1px rgba(244, 230, 196, 0.38); }
+.spl-dp.pod.alle { box-shadow: inset 0 0 0 1px rgba(244, 230, 196, 0.38), inset 0 0 0 0.3em rgba(8, 11, 17, 0.9), inset 0 0 0 calc(0.3em + 1px) rgba(244, 230, 196, 0.3); }
+.spl-dp.pod.vier .kb { grid-template-columns: 4.4em minmax(0, 1fr) 10.4em minmax(0, 1fr) 4.4em; }
+.spl-gm { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15em; padding: 0.25em 0.4em; border-radius: 0.35em; background: rgba(244, 230, 196, 0.08); box-shadow: inset 0 0 0 1px rgba(244, 230, 196, 0.28); cursor: help; }
+.spl-gm .gl { display: flex; align-items: center; justify-content: center; gap: 0.5em; }
+.spl-gm small { font-size: 0.62em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-creme); font-weight: 700; }
+.spl-gm .gt { display: inline-flex; align-items: center; gap: 0.2em; }
+.spl-gm .gt .spl-wap { width: 1.35em; height: 1.35em; border: 0; }
+.spl-gm .gt b { font-size: 0.95em; color: var(--bc-leise); }
+.spl-gm.alle { gap: 0.1em; }
+.spl-gm.alle b { font-size: 1.15em; color: var(--bc-creme); text-transform: uppercase; letter-spacing: 0.08em; }
+.spl-gm.alle small { font-size: 0.7em; color: var(--bc-leise); font-weight: 600; letter-spacing: 0; text-transform: none; }
+
+/* Die anderen Spiele: die Zellen der Gruppen-Disziplin sind getoent, damit klar ist, dass hier kein Duell steht. */
+.spl-andere .zw.pz { align-self: center; line-height: 1.05; background: rgba(244, 230, 196, 0.07); border-radius: 0.35em; box-shadow: inset 0 0 0 1px rgba(244, 230, 196, 0.18); padding: 0.2em 0.5em; }
+.spl-andere .zw.pz.alle { box-shadow: inset 0 0 0 1px rgba(244, 230, 196, 0.45); }
+
+/* Lage: Feld der grossen Staffel (Spitze und Blick-Team), neben der eigenen Gruppe. */
+.spl-lage .gr3.mit-feld { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+.spl-lage .fe { display: flex; flex-direction: column; gap: 0.16em; padding: 0.25em 0.2em; border-radius: 0.4em; border: 1px solid rgba(244, 230, 196, 0.4); background: rgba(244, 230, 196, 0.06); cursor: help; min-width: 0; }
+.spl-lage .fe .ko { font-size: 0.62em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-creme); font-weight: 700; padding: 0 0.3em; white-space: nowrap; }
+.spl-lage .fe .fz { display: grid; grid-template-columns: 1.6em 1.15em minmax(0, 1fr); align-items: center; gap: 0.2em; height: 1.42em; padding: 0 0.3em; border-radius: 0.25em; font-size: 0.9em; white-space: nowrap; }
+.spl-lage .fe .fz b { color: var(--bc-leise); text-align: right; }
+.spl-lage .fe .fz .spl-wap { width: 1.15em; height: 1.15em; border: 0; }
+.spl-lage .fe .fz.ich { background: rgba(240, 195, 90, 0.16); box-shadow: inset 0 0 0 1px var(--bc-gold); }

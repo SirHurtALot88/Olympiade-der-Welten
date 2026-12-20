@@ -3,7 +3,9 @@
  * Kreditpruefung ueber `sponsor-erwartung.ts` auch im Client-Bundle landen.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { gueltigerSponsorStempel, istTopfVersion } from "@/lib/resolve/sponsor-regel";
+import { gueltigerSponsorStempel, istTopfVersion, sponsorAnkerFuer } from "@/lib/resolve/sponsor-regel";
+import { aufAbsteigerPlaetze } from "@/lib/resolve/erwartungsrang-aufsteiger";
+import { ligageldAktiv, ligageldPreisgeldFuer, ligageldSockelJahr } from "@/lib/sponsors/ligageld-spielstand";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { SPONSOR_TOPF, runde1 } from "@/lib/sponsors/sponsor-topf-modell";
 import { istErsteSaison, ligaGroesseVon, sponsorLigaVon, teamPlanPosten } from "@/lib/sponsors/sponsor-topf-eingaben";
@@ -15,6 +17,23 @@ import type { SponsorRegelStempel } from "@/lib/sponsors/sponsor-topf-typen";
  * Leistungsteil 0. Nach dem Stichtag der eingefrorene Grundbetrag. `null`, wenn der Topf nicht gilt oder noch nichts berechnet ist.
  */
 export function topfPlanungSponsor(gameState: GameState, teamId: string, opts: { mitVerdraengtem?: boolean } = {}): number | null {
+  const eigen = topfPlanungSponsorEigen(gameState, teamId, opts);
+  if (eigen == null) return null;
+  return runde1(eigen + ligageldPlanung(gameState, teamId));
+}
+
+/**
+ * LIGAGELD in der Planung (Vorstand, Kredit, KI-Kauf): Sockel plus das erwartete Preisgeld. Neulinge (Auf- und Absteiger) planen mit der Ligamitte, alle anderen mit
+ * ihrem Erwartungsrang (derselbe Anker wie der Vorstand), ohne Anker mit der Mitte. Keine Strafe fuer Aufsteiger, kein Geschenk: nur die Planung (Konzept 15.7).
+ */
+function ligageldPlanung(gameState: GameState, teamId: string): number {
+  if (!ligageldAktiv(gameState)) return 0;
+  const neuling = aufAbsteigerPlaetze(gameState)?.[teamId] != null;
+  const rang = neuling ? null : sponsorAnkerFuer(gameState, teamId);
+  return ligageldSockelJahr(gameState, teamId) + ligageldPreisgeldFuer(gameState, teamId, rang);
+}
+
+function topfPlanungSponsorEigen(gameState: GameState, teamId: string, opts: { mitVerdraengtem?: boolean } = {}): number | null {
   const stempel = gueltigerSponsorStempel(gameState);
   if (!stempel || !istTopfVersion(stempel.version)) return null;
   const vertrag = getTeamSponsorContract(gameState, teamId);

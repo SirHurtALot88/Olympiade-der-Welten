@@ -29,11 +29,11 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 ## Abnahme jeder Disziplin (Details und Werkzeuge: `docs/regeln/abnahme-arena.md`)
 
 - **Ein Spiel, nicht eine Saison, für alle zwanzig Disziplinen** (Chris, 02.09.): Die Abnahmezahl ist **rho in EINEM Spiel: harte Mindestschranke 0,75 (seit 17.11.), Ziel über 0,80, angestrebt 0,85.** Gemessen nur gegen die **reine Eignung** (ohne Form, Moral, Formkarten, Ausrüstung, Zurufe; Chris, 22.11.).
-- **Mehr Ereignisse helfen fast nie; wer rho heben will, arbeitet an der Validität (Rezept, Kanäle), nicht an der Uhr.** Ehrlicher: Star auf Rang 1 und Paartreue mit Abstand. Sonden `scripts/miss-alle-disziplinen.mjs` (`--node` ohne Chromium), Wächter `scripts/pruefe-rangtreue-schranke.mjs`; weitere Sonden und Stand in `abnahme-arena.md`.
+- **Mehr Ereignisse helfen fast nie; wer rho heben will, arbeitet an der Validität (Rezept, Kanäle), nicht an der Uhr.** Sonden `scripts/miss-alle-disziplinen.mjs` (`--node`), Wächter `scripts/pruefe-rangtreue-schranke.mjs`; weitere in `abnahme-arena.md`.
 - **Sonden messen symmetrisch** (Gast wie Heim nach Disziplinwert, Standard seit 07.12.; alte Sonde nur `--gast-unsortiert`); maßgeblich ist die sym-Zahl (Regel `abnahme-arena.md`).
 - **Pp-Abweichung ≤ 25 (Pflichtschranke), Optimum < 15**, zwei unabhängige Saatstämme, Messung `scripts/messe-arena-einfluss.mjs` / `einflussVon(dId,n)`. Bei Konflikt hat rho Vorrang vor der Pp-Zahl.
 - **Spieldauer:** 3 bis 5 Minuten, Ziel etwa 4, bei vollem Kader (k=6); **keine Zeitlupe**, Abspieltempo überall natürlich und gleich. Messung `scripts/miss-spieldauer-gebucht.mjs`.
-- **Fingerabdruck der Wertung:** `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen`. **Aktuelle Sollwerte: `data/generated/wertung-fingerabdruck-soll.json`.** Wer die Wertung absichtlich ändert, schreibt sie mit `--soll-schreiben` neu und nennt im PR die geänderten Zeilen. **Reine Anzeige darf ihn nicht bewegen; neue Felder an Läufer-/Spielerobjekten in eine WeakMap bzw. modulweite Arrays, nicht ans Objekt.** Läuft Minuten: im Hintergrund.
+- **Fingerabdruck der Wertung:** `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen`. **Aktuelle Sollwerte: `data/generated/wertung-fingerabdruck-soll.json`.** Absichtliche Wertungsänderung: mit `--soll-schreiben` neu schreiben, geänderte Zeilen im PR nennen. **Reine Anzeige darf ihn nicht bewegen; neue Felder an Läufer-/Spielerobjekten in eine WeakMap bzw. modulweite Arrays.** Läuft Minuten: im Hintergrund.
 - **Bild = Wertung, Kontakte nur bei echter Nähe** (Chris, 13.12.): Tackle, Sturz, Hilfe, Windschatten u. a. gibt es nur, wenn beide Figuren in Rechnung UND Bild direkt beieinander sind (Zeitfahren höchstens 1,4 m); Messhebel erzwingen nie Nähe (`docs/regeln/abnahme-arena.md`).
 - **Sicht-Wächter „Bild = Wertung“** (Chris, 13.12.): Nähe, Blickrichtung, Kamera, Weg laufen in der CI (`tests/arena-sicht-waechter.test.ts`) und gehören in jede Disziplin-Abnahme; bekannte Fehler nur mit Grund in `ERWARTET_ROT`; `docs/regeln/sicht-waechter.md`.
 - **Format wird je Spiel gezogen** (`FORMAT_VARIANTEN`, Abfrage nur `formatVarianteFuer`); jedes Format hat Rückweg-Schalter, Stempel und Schutzsumme.
@@ -43,7 +43,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 
 - `lib/player-generator/official-discipline-weights.ts` bleibt **unangetastet**; **nicht mehr nachfragen** (Chris, 21.09.). Einziger legitimer Weg bei abweichender Gewichtung: Override auf tieferer Ebene (Muster `lib/player-generator/spiel-eignung-overrides.ts`), dokumentiert je Disziplin.
 - **Die Matrixgewichte müssen in der Mechanik auch ankommen** (Budget-Methode, Pp-Abweichung ≤ 25 als Pflichtprüfung für jede Disziplin, jede neue Mechanik, jedes Rezept).
-- **Ausgleichspflicht nur bei ausdrücklicher Chris-Freigabe:** jedes der zwölf Attribute summiert sich über 20 Disziplinen auf 166 oder 167 und **MUSS so bleiben**; vorher Stand sichern (`docs/design/matrix-backups/`), Erhöhung bei anderen Disziplinen durch Senkung desselben Attributs ausgleichen (`docs/design/matrix-ausgleichspflicht-15-11.md`).
+- **Ausgleichspflicht nur bei ausdrücklicher Chris-Freigabe:** jedes der zwölf Attribute summiert sich über 20 Disziplinen auf 166 oder 167 und **MUSS so bleiben**; vorher Stand sichern (`docs/design/matrix-backups/`), Erhöhung bei anderen Disziplinen ausgleichen (`docs/design/matrix-ausgleichspflicht-15-11.md`).
 - **Mehrere Wege zum Erfolg** (Design-Leitlinie): Primärweg plus Nebenweg(e) über andere Attribute, wo ohnehin neu gebaut wird; kein Auftrag, alles anzufassen.
 
 ## Regel-Stempel-Muster (gilt für jede neue Regel)
@@ -57,38 +57,40 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 
 ## Wertung der Spieler (Details `docs/regeln/wertung-spieler.md`)
 
-- **Form, Moral, Formkarten** sind scharf (Schalter `OLY_FORM_MORAL`, `OLY_FORMKARTEN_FARBREGEL`, `OLY_FORMKARTEN_PLUSMINUS`). **Eine Wahrheit für Kartenwerte:** `calculateFormModifierForSide` über `formkartenZerlegungFuerSpieler`; ein Pfad, der selbst x2 rechnet, ist ein Fehler. Gelegte Karte zählt in allen 20. Farbbonus = Klassenfarbe des Spielers gleich Kartenfarbe.
+- **Form, Moral, Formkarten** sind scharf (Schalter `OLY_FORM_MORAL`, `OLY_FORMKARTEN_FARBREGEL`, `OLY_FORMKARTEN_PLUSMINUS`). **Eine Wahrheit für Kartenwerte:** `calculateFormModifierForSide` über `formkartenZerlegungFuerSpieler`; ein Pfad, der selbst x2 rechnet, ist ein Fehler. Gelegte Karte zählt in allen 20; Farbbonus = Klassenfarbe gleich Kartenfarbe.
 - **Mutator = Form, keine Punkte** (kein Score, keine PP im Battle-Modus). Moral als Gesicht in Farbe plus Zahl, nicht als Herz oder Emoji.
 - **Verletzt heißt: nicht einsetzbar** (nicht manuell, nicht von der KI, nicht per Auto-Auffüllen, nicht gewertet) und 50 % der Basisleistung in der Verletzungs-Disziplin; nie als bloßer Formabzug anzeigen.
 - **PP:** Leistungsmaß, Top-Spieler um 5 je Disziplin; Skala C2, Ergebnisskala E1, Tagesanker (Stempel `seasonState.wertungsSkalen`, `ppSkalaModus(gameState)`, `ppTagesankerFuer`). Jede PP-Änderung muss alle Abnehmer kennen.
-- **Training wirkt je Spieltag**, Ziel-Disziplin mit Primär-/Nebenweg, Matrix nur gelesen; Verletzte trainieren nicht. **Alter gibt es** (Chris, 18.12.; Stempel `alterRegel`). Vorlieben: je Saison 2 Lieblings-, 1 ungeliebte Disziplin (Stempel, `trainingsVorliebenAktivFuer`). **Leicht < Mittel < Hart immer** (Chris, 07.12.): der Intensitätswunsch ist nur ein kleiner Trainingsfaktor und wirkt über Moral/Team-Stimmung (Stempel `trainingsWunsch`).
+- **Training wirkt je Spieltag**, Ziel-Disziplin mit Primär-/Nebenweg, Matrix nur gelesen; Verletzte trainieren nicht. **Alter gibt es** (Chris, 18.12.; Stempel `alterRegel`). Vorlieben: je Saison 2 Lieblings-, 1 ungeliebte Disziplin (Stempel, `trainingsVorliebenAktivFuer`). **Leicht < Mittel < Hart immer** (Chris, 07.12.): der Intensitätswunsch ist nur ein kleiner Trainingsfaktor, wirkt über Moral (Stempel `trainingsWunsch`).
 - **Drei Punkte (Chris, 13.12.):** Ein Sieg in einer Disziplin mit 5 oder 6 Slots bringt 3 statt 2 Punkte (Remis 1, Niederlage 0); Bilanzspalte überall **3P-2P-U-N**, 5er/6er grün markiert; Stempel `dreiPunkte` (`siegPunkteFuer`), Rückweg `OLY_DREI_PUNKTE=alt`; `docs/regeln/wertung-spieler.md`.
-- **Entwicklung** je Saison nach Verteilung 10/20/40/20/10 %, aus Ursachen, nicht Würfel. **Spiele zählen** (20.12.): Entfaltung 60 % fest, 40 % Einsatzquote (`entfaltungEinsatz`, Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`). **Korridor** (Chris, 13.12.): Liga-Schnitt der Netto-Entwicklung −1 bis +1, Spitze etwa +15; Stempel `entwicklungsRegel` „neu7“ (**weiche Bremse statt hartem Deckel**; Rückweg `OLY_ENTWICKLUNG=neu6`); `docs/regeln/wertung-spieler.md`.
+- **Entwicklung** je Saison nach Verteilung 10/20/40/20/10 %, aus Ursachen, nicht Würfel. **Spiele zählen** (20.12.): Entfaltung 60 % fest, 40 % Einsatz (`entfaltungEinsatz`, Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`). **Korridor** (Chris, 13.12.): Liga-Schnitt der Netto-Entwicklung −1 bis +1, Spitze etwa +15; Stempel `entwicklungsRegel` „neu7“ (**weiche Bremse statt hartem Deckel**; Rückweg `OLY_ENTWICKLUNG=neu6`); `docs/regeln/wertung-spieler.md`.
 
 ## Wirtschaft: harte Vorgaben (Details `docs/regeln/wirtschaft.md`)
 
-- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11.); **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf und Kauf nur vormerken, kein Sofort, kein Abschlag** (Chris, 18./19.12.; Stempel `transferMitte`/`transferWechsel`, Rückweg `OLY_TRANSFER_MITTE|WECHSEL=alt`); Verkauf unter Marktwert erlaubt, Entscheidung ist Kosten-Nutzen. **Vertragsende ist ablösefrei** (Ausnahme erster Draft-Vertrag; ersetzt 07.12.), siehe Wirtschaftssystem unten.
+- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11.); **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf und Kauf nur vormerken, kein Sofort, kein Abschlag** (Chris, 18./19.12.; Stempel `transferMitte`/`transferWechsel`, Rückweg `OLY_TRANSFER_MITTE|WECHSEL=alt`); Verkauf unter Marktwert erlaubt. **Vertragsende ist ablösefrei** (Ausnahme erster Draft-Vertrag), siehe Wirtschaftssystem unten.
 - **Kein harter Gehaltsdeckel** (`OLY_SALARY_CEILING_V2` aus). **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei (Stufen nach Vertrauen); die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
-- **Transfer-Bilanz des Vorstands (Chris, 07.12.):** wirkt klein aufs Vertrauen (±0,30 je Saison, ±0,15 Halbzeit), nie Strafe oder Sperre; Stempel `transferBilanzRegel`, Rückweg `OLY_TRANSFER_BILANZ=aus`/`aus-sofort`.
-- **Gebäude haben Bauzeit (Chris, 07.12.):** Stufe 1 bis 5 = 1/2/3/5/7 Spieltage, bezahlt beim Baubeginn, je Gebäude ein Bau; Stempel `bauzeitRegel`, Rückweg `OLY_BAUZEIT=aus`/`aus-sofort`; Arena-Ausbauten ohne Bauzeit.
-- **Kisten: nur für Ruhm oder als Belohnung, nie für Geld** (`docs/design/zwischen-den-spieltagen-22-11.md`; Neufassung `docs/design/ruhm-truhen-rework-konzept-02-12.md`).
-- **Vertragswert W** (`lib/contracts/vertragswert.ts`), Laufzeit 1–5 für jeden Spieler, **kein vorzeitiges Verlängern, keine Rollen-Etiketten**.
+- **Transfer-Bilanz (Chris, 07.12.):** nur kleines Vertrauen (±0,30/Saison), nie Strafe oder Sperre; Stempel `transferBilanzRegel`, Rückweg `OLY_TRANSFER_BILANZ=aus`.
+- **Gebäude haben Bauzeit (Chris, 07.12.):** Stufe 1 bis 5 = 1/2/3/5/7 Spieltage, bezahlt beim Baubeginn; Stempel `bauzeitRegel`, Rückweg `OLY_BAUZEIT=aus`; Arena-Ausbauten ohne Bauzeit.
+- **Kisten: nur für Ruhm oder als Belohnung, nie für Geld** (`docs/design/ruhm-truhen-rework-konzept-02-12.md`).
+- **Vertragswert W** (`lib/contracts/vertragswert.ts`), Laufzeit 1–5, **kein vorzeitiges Verlängern, keine Rollen-Etiketten**.
 - **Gehaltsanzeige:** groß je Saison, klein je Spieltag, nie umgekehrt. Einheit C. Kaderstärke über die besten 6.
 - **Rangregel:** Rang 1 ist immer der beste (bei Kosten das günstigste Team).
 - **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren und Filtern verraten nichts Verdecktes; Marktwert immer exakt sichtbar.
 - **Scouting-Aufträge (Chris, 13.12.):** erster gratis, jeder weitere kostet je Spieltag, mit Office-Stufe günstiger; Stempel `scoutAuftragRegel`, Rückweg `OLY_SCOUT_AUFTRAEGE=aus`; Zahlen nur in `lib/scouting/scout-auftrag-tabelle.ts`.
-- **Wirtschaftssystem der Welt (Chris, 20.12.; `docs/regeln/wirtschaftssystem-welt.md`):** geschlossenes Geld, Kader 10–16; **Käufer übernimmt den Vertrag ab dem Wechsel**; Handgeld gestaffelt, Ablöse in Raten; **Gehalt dynamisch**. **Messung vor jedem Scharfschalten Pflicht:** `scripts/wirtschafts-benchmark/lauf.ts`, jede Wirtschafts-PR zieht nach (`docs/regeln/wirtschafts-benchmark.md`).
+- **Wirtschaftssystem der Welt (Chris, 20.12.; `docs/regeln/wirtschaftssystem-welt.md`):** geschlossenes Geld, Kader 10–16; **Käufer übernimmt den Vertrag ab dem Wechsel**; Handgeld gestaffelt, Ablöse in Raten; **Gehalt dynamisch**. **Messung vor jedem Scharfschalten:** `scripts/wirtschafts-benchmark/lauf.ts`; jede Wirtschafts-PR zieht nach.
 - **Entwicklungsplätze (Chris, 20.12.):** 16 + 2 Plätze für Spieler bis 23 (abgeleitet); Stempel `entwicklungsplaetze`, Rückweg `OLY_ENTWICKLUNGSPLAETZE=alt`.
-- Messläufe: 32 KI-Teams von Anfang an, kein nachträglich auf KI umgestelltes Menschenteam.
+- Messläufe: 32 KI-Teams von Anfang an, kein umgestelltes Menschenteam.
 - **Weltfaktor wirkt aufs Cash, nicht auf Marktwerte** (Chris, 20.12.; Stempel `weltBoerse`, Rückweg `OLY_WELT_BOERSE=alt`); `docs/regeln/welt-boerse.md`.
+- **Ligageld (Chris, 20.12.; `docs/regeln/ligageld.md`):** Sockel 50 % + Preisgeld am Saisonende (Platz 1 = 3 × Platz 20), Liga 2 = 50 %; Luxusabgabe-Linien 1,15/1,35; Stempel `ligageld`, **nur neue Spiele**, Rückweg `OLY_LIGAGELD=alt`.
+- **Kleine Notreserve statt Horten** (Chris, 20.12.): Rest frei, Abschlag 90 % nur auf Verkaufserlöse, KI investiert den Überhang; Stempel `notReserve`, Rückweg `OLY_NOT_RESERVE=alt`; `docs/regeln/not-reserve.md`.
 - **Liga-Faktor wirkt auf alle Einnahmen, kein Kader-Ersatz** (Chris 07.12., nur neue Spiele; Rückweg `OLY_LIGA_FAKTOR=alt`).
-- **KI-Teams fragen beim Spieler Kredite an (Chris, 17.12.):** Ablehnen oder Verfall schickt es zum nächstbesten Angebot, nie wartet ein Spieltag; Stempel `kiKreditAnfrage`, Rückweg `OLY_KI_KREDIT_ANFRAGE=alt`; `docs/regeln/wirtschaft.md`.
-- **Vorstandsgespräch (13.12.):** Stempel `vorstandGespraechRegel` und `vorstandVerhandlung` (Vertrauen ×1,25, Preise je Typ), Rückweg `OLY_VORSTAND_GESPRAECH`/`OLY_VORSTAND_VERHANDLUNG=alt`.
+- **KI-Kredit-Anfragen (Chris, 17.12.):** Ablehnen oder Verfall → nächstbestes Angebot, nie wartet ein Spieltag; Stempel `kiKreditAnfrage`, Rückweg `OLY_KI_KREDIT_ANFRAGE=alt`.
+- **Vorstandsgespräch (13.12.):** Stempel `vorstandGespraechRegel`/`vorstandVerhandlung`, Rückweg `OLY_VORSTAND_GESPRAECH|VERHANDLUNG=alt`.
 - Sponsor-Topf (Sterne, Rückweg `OLY_SPONSOR_STERNE=alt`), Marketing, Arena-Einnahmen, Medaillen, Feier: je ein Stempel (`sponsorRegel`, `marketingRegel`, `arenaRegel`/`medaillenRegel`, `feierRegel`), Rückweg je `OLY_SPONSOR_REGEL|MARKETING|ARENA|MEDAILLEN|FEIER=aus`.
 
 ## Stil und Bau (Details `docs/regeln/ui-stil.md`)
 
-- **Neuer Stil überall, Seite für Seite neu bauen, nicht mischen** (Chris, 18.11.): eigene Komponente, CSS im Mockup-Stil, alte Fassung fliegt raus (Fahrplan `docs/design/seiten-umbau-fahrplan-18-11.md`). Verbindliche Mockups `public/mockups/{basketball-ui-mockup,einsatzliste-modern,oly-start-modern}-17-11.html`; Plan `docs/design/oly-seiten-modern-17-11.md`.
+- **Neuer Stil überall, Seite für Seite neu bauen, nicht mischen** (Chris, 18.11.): eigene Komponente, CSS im Mockup-Stil, alte Fassung fliegt raus (Plan `docs/design/seiten-umbau-fahrplan-18-11.md`). Verbindliche Mockups `public/mockups/{basketball-ui-mockup,einsatzliste-modern,oly-start-modern}-17-11.html`.
 - **Größere Konzepte immer zuerst Mockup + Erklärung**, erst nach Chris' „bau das“ bauen.
 - **Assets und sichtbare Änderungen gelten erst nach selbst angesehener Aufnahme bzw. Darstellung im Spiel als fertig** (Chris, 12.12.; `docs/regeln/arbeitsweise.md`, `pixellab.md`).
 - **Jeder Bau endet mit Abgleich gegen das Mockup:** Aufnahmen aus der echten App bei 1920×1080 und 2560×1440 neben dem Mockup, Liste drin / angepasst / fehlt, Korrekturschleife; Aufnahmen unter `flock /tmp/oly-aufnahme.lock`. Kein Seitenscroll, keine Überlappung, kein abgeschnittener Text, kein Platzhaltertext.
@@ -107,7 +109,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 
 ## Rollen der Modelle
 
-**Opus führt** (Ziele, kleine Fragen selbst entscheiden, Bugs, Agenten prüfen, PRs bis grün führen und mergen; nur Grundsatzfragen an Chris), **Sonnet baut** (Umsetzung, Doku, Tests, Screenshots), **Fable berät** (Design, Mockups, Konzepte, Asset-Bestellungen; nicht fürs Ausbauen). Opus als Agent nur für unabhängige Reviews von Wertungsänderungen und Arena-Engine-Eingriffe. Priorität: Assets und HUD/UI vor neuen Posen/Animationen.
+**Opus führt** (Ziele, kleine Fragen selbst entscheiden, Bugs, Agenten prüfen, PRs bis grün führen und mergen; nur Grundsatzfragen an Chris), **Sonnet baut** (Umsetzung, Doku, Tests, Screenshots), **Fable berät** (Design, Mockups, Konzepte, Asset-Bestellungen; nicht fürs Ausbauen). Opus als Agent nur für unabhängige Reviews (Wertung, Arena-Engine). Priorität: Assets und HUD/UI vor neuen Posen.
 
 **Regel-Wächter (Chris, 08.12.):** höchstens 5 Agenten gleichzeitig, Umsetzung immer Sonnet, Opus/Fable nur mit `Modell-Grund:`-Zeile im Prompt, Konzept-Aufträge nennen `docs/design/spiel-bibel.md`; Hooks in `.claude/settings.json`, Status `node scripts/pm-status.mjs`.
 
@@ -158,6 +160,8 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Entwicklungsplätze (2 Plätze U23, Kaufsperre, Apron, KI) | `docs/regeln/entwicklungsplaetze.md` | Kadergröße, Kaufsperre, junge Spieler |
 | Wirtschaftssystem der Welt (Geldkreislauf, Handgeld, Raten, Vertragsende) | `docs/regeln/wirtschaftssystem-welt.md` | Geld, Transfers, Verträge, Ausland, Gehalt |
 | Weltfaktor, Börse, Weltvermögen | `docs/regeln/welt-boerse.md` | Faktor, Marktwerte, Ausblick |
+| Ligageld, Luxusabgabe-Linien 1,15/1,35 | `docs/regeln/ligageld.md` | Sponsor-Topf, Preisgeld, Apron-Linien, Startbudget |
+| Notreserve, Vorstands-Rücklage, KI-Puffer | `docs/regeln/not-reserve.md` | Kasse, Rücklage, Quote, Verkaufserlös |
 | Transferfenster | `docs/regeln/transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md` | Verkäufe, Angebote an Teams |
 | Stellschrauben (Master-Schrauben, Tag `@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
 | Glossar: englische Kennung ↔ deutscher Name (Traits, Gebäude) | `docs/regeln/glossar-namen.md` | Chris sagt „Trait“, „Recovery Center“ o. ä. |

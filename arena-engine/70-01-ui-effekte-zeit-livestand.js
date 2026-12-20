@@ -813,10 +813,10 @@
       // wird sie nach der Figurenschleife (`spaeteLabels`, s. dort) -- in einer Reihe (TDM-
       // Aufstellung, ~50px Reihenabstand) malte die naechste Figur sonst ueber den Namen der
       // vorigen. Text, Position, Kontur und Deckkraft sind unveraendert.
-      const schrift=(txt,dy,farbe,groesse)=>{
+      const schrift=(txt,dy,farbe,groesse,zeile)=>{
         const fontStr="400 "+groesse+"px 'RaniraSeason',Georgia,'Times New Roman',serif";
         ctx.font=fontStr;ctx.lineWidth=3;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
-        if(txt)spaeteLabels.push({txt,x,y:y+dy,farbe,fontStr,alpha:ctx.globalAlpha});
+        if(txt)spaeteLabels.push({txt,x,y:y+dy,farbe,fontStr,alpha:ctx.globalAlpha,grp:u,zeile:zeile||0});   // grp/zeile: Name und HEILER-Zeile einer Figur wandern beim Entzerren als ein Block (TDM T4-Rest, 20.12.)
         return ctx.measureText(txt).width/2+LABEL_TEXT_SICHERHEIT;
       };
       // Der Name in Teamfarbe statt neutralem Grau — derselbe Grund wie beim Ring: in
@@ -826,7 +826,7 @@
       // nahe steht (s. Kommentar an labelPositionen oben) — sonst (Normalfall) +0.
       const nameDy=44+labelVersatz*LABEL_ZEILENHOEHE;
       const nameTxt=kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
-      const nameHalb=schrift(nameTxt,nameDy,c,9.5);
+      const nameHalb=schrift(nameTxt,nameDy,c,kr?12:9.5,0);   // TDM/Raute: groesser (PM-Sichtung 20.12.)
       labelSchwebeBoxen.push({x,y:y+nameDy,halbBreite:nameHalb});
       // Der eingestellte Befehl steht am Icon: so laesst sich nachpruefen, dass die Einheit
       // wirklich tut, was der Tooltip in der Aufstellung versprochen hat.
@@ -840,10 +840,10 @@
       // gegnerische Figur gleichermassen, kampfHoverId kennt keine Seite. "HEILER" bleibt
       // IMMER sichtbar: das ist eine Rollenkennung (wenige Traeger je Seite), kein
       // Befehls-Etikett, und war nie Teil des Audit-Befunds.
-      const statusDy=55+labelVersatz*LABEL_ZEILENHOEHE;
+      const statusDy=(kr?57:55)+labelVersatz*LABEL_ZEILENHOEHE;
       const zeigeBefehl=u.id===kampfHoverId||(kfZ&&u===kfZ);
       const statusTxt=u.heiler?"HEILER":(zeigeBefehl&&ORDTIP[u.ord]?ORDTIP[u.ord].l.toUpperCase():"");
-      const statusHalb=schrift(statusTxt,statusDy,u.heiler?css("--ok"):"#a9b6c6",8.5);
+      const statusHalb=schrift(statusTxt,statusDy,u.heiler?css("--ok"):"#a9b6c6",kr?10.5:8.5,1);
       if(statusTxt)labelSchwebeBoxen.push({x,y:y+statusDy,halbBreite:statusHalb});
       ctx.globalAlpha=1;
       // SILHOUETTE (B-5, s. NEBEL_SICHT_RADIUS oben): deckt Sprite, Balken und
@@ -873,23 +873,48 @@
       // uebereinander ("Cherubino/Ravager/Elyon"). Jeder Name sucht der Reihe nach die erste Lage ohne Ueberdeckung mit einem
       // schon gesetzten Namen: erst an Ort und Stelle, dann 10/20/30 px tiefer, dann seitlich versetzt. Reine Zeichnung.
       if(kr||(KP&&KP.pod&&bfIstD5(KP.pod.format))){
-        const belegt=[];
-        const sortiert=spaeteLabels.map((l,i)=>i).sort((a,b)=>spaeteLabels[a].y-spaeteLabels[b].y||spaeteLabels[a].x-spaeteLabels[b].x);
-        for(const i of sortiert){
-          const l=spaeteLabels[i]; ctx.font=l.fontStr;
-          const hb=ctx.measureText(l.txt).width/2+2;
-          const kand=[[0,0],[0,10],[0,20],[hb+14,0],[-hb-14,0],[0,30],[hb+14,10],[-hb-14,10]];
-          let wahl=kand[0];
-          for(const k of kand){
-            const r={x0:l.x+k[0]-hb,x1:l.x+k[0]+hb,y0:l.y+k[1]-6,y1:l.y+k[1]+6};
-            if(!belegt.some(q=>r.x0<q.x1&&r.x1>q.x0&&r.y0<q.y1&&r.y1>q.y0)){ wahl=k; break; }
+        const belegt=(kr&&typeof tdmUhrZone==="function")?[tdmUhrZone()]:[];   // die Uhr oben Mitte ist besetzt: kein Schild darunter
+        // TDM T4-Rest (20.12.): Name und Rollenzeile (HEILER) einer Figur bilden EINEN Block und werden zusammen gesetzt (vorher suchte jede Zeile ihren Platz einzeln und
+        // die Rollenzeile rutschte weit vom Namen weg). Mehr Lagen (bis 40 px tiefer, seitlich auf zwei Zeilen), und wer weit vom Fuss weg landet, bekommt einen duennen Faden
+        // zum urspruenglichen Platz, damit man sieht, zu wem das Schild gehoert. Reine Zeichnung.
+        const bloecke=new Map();
+        for(const l of spaeteLabels){ const k=l.grp||l; if(!bloecke.has(k))bloecke.set(k,[]); bloecke.get(k).push(l); }
+        const liste=[...bloecke.values()];
+        for(const b of liste){ b.sort((p,q)=>p.zeile-q.zeile); for(const l of b){ ctx.font=l.fontStr; l.hb=ctx.measureText(l.txt).width/2+2; l.ox=l.x; l.oy=l.y; } }
+        liste.sort((a,b)=>a[0].y-b[0].y||a[0].x-b[0].x);
+        for(const b of liste){
+          const hb=Math.max(...b.map(l=>l.hb));
+          // Lagen: erst am Ort, dann tiefer (14 px je Stufe, die Plakette ist 15 px hoch), dann seitlich; passt keine frei, gilt die mit der kleinsten Ueberdeckung
+          const kand=[[0,0],[0,14],[0,28],[hb+14,0],[-hb-14,0],[hb+14,14],[-hb-14,14],[0,42],[hb+14,28],[-hb-14,28],[2*hb+28,0],[-2*hb-28,0],[0,56],[hb+14,42],[-hb-14,42]];
+          const rechte=(k)=>b.map(l=>({x0:l.ox+k[0]-l.hb,x1:l.ox+k[0]+l.hb,y0:l.oy+k[1]-8,y1:l.oy+k[1]+8}));
+          const decke=(k)=>{ let a=0; for(const r of rechte(k))for(const q of belegt)a+=Math.max(0,Math.min(r.x1,q.x1)-Math.max(r.x0,q.x0))*Math.max(0,Math.min(r.y1,q.y1)-Math.max(r.y0,q.y0)); return a; };
+          let wahl=kand[0], best=Infinity;
+          for(const k of kand){ const a=decke(k); if(a<best){ best=a; wahl=k; if(a===0)break; } }
+          for(const l of b){
+            l.x=l.ox+wahl[0]; l.y=l.oy+wahl[1];
+            if(wahl[0]!==0||wahl[1]>=28)l.faden=true;
+            belegt.push({x0:l.x-l.hb,x1:l.x+l.hb,y0:l.y-8,y1:l.y+8});
           }
-          l.x+=wahl[0]; l.y+=wahl[1];
-          belegt.push({x0:l.x-hb,x1:l.x+hb,y0:l.y-6,y1:l.y+6});
         }
+        // Faden: von der Oberkante des Schilds zum Platz, an dem das Schild ohne Gedraenge stuende (der Fuss der Figur liegt genau dort darueber)
+        ctx.save(); ctx.lineWidth=1; ctx.lineCap="round";
+        for(const l of spaeteLabels){
+          if(!l.faden||l.zeile!==0)continue;
+          ctx.globalAlpha=Math.min(.7,l.alpha); ctx.strokeStyle=l.farbe;
+          ctx.beginPath(); ctx.moveTo(l.x,l.y-6); ctx.lineTo(l.ox,l.oy-9); ctx.stroke();
+          ctx.fillStyle=l.farbe; ctx.beginPath(); ctx.arc(l.ox,l.oy-9,1.6,0,6.283); ctx.fill();
+        }
+        ctx.restore();
       }
       for(const l of spaeteLabels){
         ctx.globalAlpha=l.alpha;ctx.font=l.fontStr;
+        if(kr&&l.hb){   // Schild: dunkle Plakette mit Rand in der Teamfarbe, damit die Kuerzel auf Sand, Blut und Sprites lesbar bleiben (TDM T4-Rest, 20.12.)
+          const pw=l.hb+2, ph=7.5;
+          ctx.save(); ctx.globalAlpha=Math.min(1,l.alpha*1.1); ctx.fillStyle="rgba(5,7,12,.9)";
+          ctx.beginPath(); ctx.roundRect(l.x-pw,l.y-ph,pw*2,ph*2,3); ctx.fill();
+          ctx.globalAlpha=l.alpha; ctx.lineWidth=1.5; ctx.strokeStyle=l.farbe; ctx.stroke(); ctx.restore();
+          ctx.lineWidth=3;
+        }
         ctx.strokeStyle="rgba(8,10,14,.85)";ctx.strokeText(l.txt,l.x,l.y);
         ctx.fillStyle=l.farbe;ctx.fillText(l.txt,l.x,l.y);
       }
@@ -1058,7 +1083,7 @@
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
     if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
     // <hash-aus> FORMAT "RESPAWN" (P7): Wartezeit am Tor, Schutzring, Respawn-Licht; reine Anzeige.
-    if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
+    if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); if(tdmTextblasenAktiv())tdmTbNachzeichnen(ctx); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
     // </hash-aus>
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
     // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
@@ -1614,7 +1639,10 @@
       const titel=highlightTitel(kind);
       let vz=verzoegerungMs, pausierbar=false;
       if(!vz&&kind!=="schiri"&&typeof zfSchiriWarteMs==="function"){ vz=zfSchiriWarteMs(); pausierbar=vz>0; }   // 61-14 (Zeitfahren): waehrend das Urteil des Schiris steht, wartet jede andere grosse Meldung (eine Meldung je Moment), mit der Pause des Rennens
-      if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
+      // SUPPORT-KARTE (Zeitfahren, 20.12., 64-06): der Takt zeigt sie erst, wenn Akteur und Ziel im Bild stehen (und nimmt sie mit dem Bild wieder weg); Ticker und Highlights oben bleiben wie sie sind
+      const kartePerTakt=kind==="support"&&typeof zfSupportKarteNimm==="function"&&zfSupportKarteNimm(txt,caption,titel,side);
+      if(kartePerTakt){ /* Takt zeigt Karte und Sting */ }
+      else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
       else callout(txt,caption,titel,side,kind);
       // D3 -- SENDER-STING: ZUSAETZLICH zum vorhandenen Disziplin-Ton (TON_KATALOG[disc],
       // von den Aufrufern dieser Funktion selbst schon vorher per sfx() abgefeuert), 30%
@@ -1622,7 +1650,7 @@
       // Disziplin-Ton sagt WAS, der Sting sagt WIE WICHTIG"). Dieselbe Verzoegerung wie
       // der Callout oben, damit beide im selben Moment einsetzen; `sfx()` ist bereits
       // try/catch-abgesichert und ein No-Op ohne AudioContext/vor der ersten Nutzergeste.
-      const stingKey=STING_FUER_KIND[kind];
+      const stingKey=kartePerTakt?null:STING_FUER_KIND[kind];
       if(stingKey){
         if(vz)(pausierbar?ptSet:setTimeout)(()=>sfx("broadcast",stingKey,0.42),vz);
         else sfx("broadcast",stingKey,0.42);

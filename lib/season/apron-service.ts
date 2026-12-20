@@ -78,8 +78,11 @@
  * Wertungstopf, Sockelfächer oder Ligagröße neu — die Werte sind ein MESSERGEBNIS, kein Naturgesetz.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { apronRegelFuer } from "@/lib/resolve/apron-regel";
+import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
+import { APRON_LINE_1_MEDIAN_FACTOR_LIGAGELD, APRON_LINE_2_MEDIAN_FACTOR_LIGAGELD, ligageldFuer } from "@/lib/resolve/ligageld";
 import { teamHasFormCardPool } from "@/lib/foundation/form-card-flow";
-import { SPONSOR_V3_REFERENCE_SALARY_PER_TEAM } from "@/lib/sponsor/sponsor-v3-offer-service";
+import { SPONSOR_V3_REFERENCE_SALARY_PER_TEAM, sponsorV3ReferenzGehalt } from "@/lib/sponsor/sponsor-v3-offer-service";
 import { getTeamNegotiatedSalaryTotal } from "@/lib/sponsor/sponsor-team-salary-display";
 import { entwicklungsGehaltFuerApron } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { SPONSOR_WERTUNGSTOPF, sponsorWertungsGewichte } from "@/lib/sponsor/sponsor-liga-leiter";
@@ -135,6 +138,28 @@ export { SPONSOR_V3_REFERENCE_SALARY_PER_TEAM };
  */
 export const APRON_LINE_1_MEDIAN_FACTOR = 1.2;
 export const APRON_LINE_2_MEDIAN_FACTOR = 1.4;
+/**
+ * Stempel `apronRegel` = "neu" (Chris 20.12., Messung `docs/regeln/apron-regel.md`): bei 1,20/1,40 zahlte je Liga rund 1 Team (Topf 0,2 % der
+ * Einnahmen); bei 1,05/1,20 sind es rund 5 (davon 1 im 2. Apron), Topf etwa 1,4 %. Sätze und Deckel bleiben.
+ */
+export const APRON_LINE_1_MEDIAN_FACTOR_NEU = 1.05;
+export const APRON_LINE_2_MEDIAN_FACTOR_NEU = 1.2;
+/**
+ * Stempel `apronScharf` = "neu" (Chris 20.12., `docs/regeln/apron-scharf.md`), nur zusammen mit `apronRegel` = "neu": Linie 1 = Median selbst, Linie 2 = Median x 1,15.
+ * Weich: gezahlt wird nur auf den Ueberschuss ueber der Linie (Saetze 0,8/1,6), kein Deckel; die obere Haelfte der Liga zahlt etwas, die untere bekommt es zurueck.
+ */
+export const APRON_LINE_1_MEDIAN_FACTOR_SCHARF = 1.0;
+export const APRON_LINE_2_MEDIAN_FACTOR_SCHARF = 1.15;
+
+/** Die Linienfaktoren (Median x ...) dieses Spielstands: EINE Quelle fuer Linien, Anzeige und KI. */
+export function apronLinienFaktoren(gameState: GameState): { line1: number; line2: number } {
+  if (apronRegelFuer(gameState) !== "neu") return { line1: APRON_LINE_1_MEDIAN_FACTOR, line2: APRON_LINE_2_MEDIAN_FACTOR };
+  // LIGAGELD (Schritt 1b, 20.12.): mit dem Ligageld liegen die Gehaelter hoeher und die Spitze streut mehr; die Linien wandern auf 1,15 und 1,35 vom Median.
+  if (ligageldFuer(gameState) === "neu") return { line1: APRON_LINE_1_MEDIAN_FACTOR_LIGAGELD, line2: APRON_LINE_2_MEDIAN_FACTOR_LIGAGELD };
+  return apronScharfFuer(gameState) === "neu"
+    ? { line1: APRON_LINE_1_MEDIAN_FACTOR_SCHARF, line2: APRON_LINE_2_MEDIAN_FACTOR_SCHARF }
+    : { line1: APRON_LINE_1_MEDIAN_FACTOR_NEU, line2: APRON_LINE_2_MEDIAN_FACTOR_NEU };
+}
 /** Satz auf den Gehaltsüberschuss ZWISCHEN 1. und 2. Linie. Gemessen, siehe Kopfkommentar. */
 export const APRON_RATE_ZONE_1 = 0.8;
 /** Satz auf den Gehaltsüberschuss ÜBER der 2. Linie. Gemessen, siehe Kopfkommentar. */
@@ -383,10 +408,12 @@ function getLeagueDisplaySalaries(
   const measured = scope.map((teamId) => getTeamApronSalaryBase(gameState, teamId));
   const teamCount = Math.max(1, measured.length);
   const measuredSum = measured.reduce((sum, value) => sum + value, 0);
-  if (measuredSum >= teamCount * SPONSOR_V3_REFERENCE_SALARY_PER_TEAM * 0.25) {
+  // LIGAGELD: Referenz und Schutzgrenze folgen dem Gehaltsniveau des neuen Gelds (Mitte der beiden Ligen 75,5 statt 64,9).
+  const referenz = sponsorV3ReferenzGehalt(gameState);
+  if (measuredSum >= teamCount * referenz * 0.25) {
     return { salaries: measured, usedReference: false };
   }
-  return { salaries: measured.map(() => SPONSOR_V3_REFERENCE_SALARY_PER_TEAM), usedReference: true };
+  return { salaries: measured.map(() => referenz), usedReference: true };
 }
 
 /**
@@ -450,10 +477,11 @@ export function getTeamApronSalaryBase(gameState: GameState, teamId: string): nu
 export function computeApronLines(gameState: GameState, teamIds?: readonly string[]): ApronLines {
   const { salaries, usedReference } = getLeagueDisplaySalaries(gameState, teamIds);
   const medianSalary = median(salaries);
+  const faktoren = apronLinienFaktoren(gameState);
   return {
     medianSalary: round1(medianSalary),
-    line1: round1(medianSalary * APRON_LINE_1_MEDIAN_FACTOR),
-    line2: round1(medianSalary * APRON_LINE_2_MEDIAN_FACTOR),
+    line1: round1(medianSalary * faktoren.line1),
+    line2: round1(medianSalary * faktoren.line2),
     usedReferenceSalary: usedReference,
   };
 }
@@ -624,10 +652,11 @@ export function resolveSeasonApronLines(gameState: GameState, teamIds?: readonly
   const anker = vorsaisonMedianAnker(gameState);
   if (anker === null || anker <= live.medianSalary) return live;
   const medianSalary = round1(anker);
+  const faktoren = apronLinienFaktoren(gameState);
   return {
     medianSalary,
-    line1: round1(medianSalary * APRON_LINE_1_MEDIAN_FACTOR),
-    line2: round1(medianSalary * APRON_LINE_2_MEDIAN_FACTOR),
+    line1: round1(medianSalary * faktoren.line1),
+    line2: round1(medianSalary * faktoren.line2),
     usedReferenceSalary: live.usedReferenceSalary,
   };
 }
@@ -663,10 +692,11 @@ export function resolveSeasonApronLinesForTeam(gameState: GameState, teamId: str
   const anker = vorsaisonMedianAnker(gameState, tier);
   if (anker === null || anker <= live.medianSalary) return live;
   const medianSalary = round1(anker);
+  const faktoren = apronLinienFaktoren(gameState);
   return {
     medianSalary,
-    line1: round1(medianSalary * APRON_LINE_1_MEDIAN_FACTOR),
-    line2: round1(medianSalary * APRON_LINE_2_MEDIAN_FACTOR),
+    line1: round1(medianSalary * faktoren.line1),
+    line2: round1(medianSalary * faktoren.line2),
     usedReferenceSalary: live.usedReferenceSalary,
   };
 }

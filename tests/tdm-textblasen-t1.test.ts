@@ -102,3 +102,67 @@ describe("TDM Textblasen T1", () => {
     expect(A.tdmTextblasen(null)).toBe("alt");
   });
 });
+
+describe("TDM Textblasen: Stiel kreuzt keine andere Plakette (20.12.)", () => {
+  type Stiel = Antwort & { plakette: number[] | null; stiel: number[][] | null };
+  /** Strecke gegen Rechteck (Liang-Barsky, mit 1 px Rand). */
+  const streckeInRechteck = (a: number[], b: number[], r: number[]) => {
+    const [x0, x1, y0, y1] = [r[0]! - 1, r[1]! + 1, r[2]! - 1, r[3]! + 1];
+    let t0 = 0;
+    let t1 = 1;
+    const dx = b[0]! - a[0]!;
+    const dy = b[1]! - a[1]!;
+    for (const [p, q] of [[-dx, a[0]! - x0], [dx, x1 - a[0]!], [-dy, a[1]! - y0], [dy, y1 - a[1]!]] as const) {
+      if (p === 0) {
+        if (q < 0) return false;
+      } else {
+        const t = q / p;
+        if (p < 0) t0 = Math.max(t0, t);
+        else t1 = Math.min(t1, t);
+      }
+    }
+    return t0 <= t1;
+  };
+  it("jeder Stiel laeuft an allen anderen Plaketten vorbei, auch im Gedraenge an einer Stelle", () => {
+    const l: Eintrag[] = [
+      { x: 700, fy: 420, txt: "Abgefangen!", crit: true },
+      { x: 702, fy: 420, txt: "Pappwand bricht!", crit: true },
+      { x: 704, fy: 421, txt: "Schubser!", crit: true },
+    ];
+    const r = A.tdmTextblasenProbe(l) as Stiel[];
+    const mitStiel = r.filter((x) => !x.weg && x.stiel);
+    expect(mitStiel.length).toBeGreaterThan(0);
+    for (const s of mitStiel) {
+      for (const o of r) {
+        if (o === s || o.weg || !o.plakette) continue;
+        for (let i = 1; i < s.stiel!.length; i += 1) expect(streckeInRechteck(s.stiel![i - 1]!, s.stiel![i]!, o.plakette), `${s.txt} durch ${o.txt}`).toBe(false);
+      }
+    }
+  });
+  it("keine Plakette ragt ueber den oberen Bildrand, auch bei vielen Aktionen nahe am Rand", () => {
+    const l: Eintrag[] = ["Abgefangen!", "Pappwand bricht!", "Schubser!", "taumelt"].map((t, i) => ({ x: 600 + i * 3, fy: 70 + i, txt: t, crit: true }));
+    const r = A.tdmTextblasenProbe(l) as Stiel[];
+    for (const x of r.filter((q) => !q.weg && q.plakette)) expect(x.plakette![2]!, x.txt).toBeGreaterThanOrEqual(0);
+    expect(r.filter((q) => !q.weg).length).toBeGreaterThan(0);
+  });
+});
+
+describe("Taumel-Schild und Sterne verdecken keine Plakette (20.12.)", () => {
+  type Pl = { txt: string; weg: boolean; ueberFx?: boolean; plakette: number[] | null };
+  const schneidet = (a: number[], b: { x0: number; x1: number; y0: number; y1: number }) => a[0]! < b.x1 && b.x0 < a[1]! && a[2]! < b.y1 && b.y0 < a[3]!;
+  it("die Plakette steht ueber dem Effekt, wenn dort Platz ist", () => {
+    const fx = { x0: 560, x1: 720, y0: 340, y1: 440 };   // Kasten um Sterne und Schild der Figur
+    const r = (A as unknown as { tdmTextblasenProbe: (l: Eintrag[], h: unknown[], w: unknown[]) => Pl[] }).tdmTextblasenProbe([{ x: 640, fy: 400, txt: "Abgefangen!", crit: true }], [], [fx]);
+    const p = r.find((x) => !x.weg && x.plakette)!;
+    expect(p).toBeTruthy();
+    expect(schneidet(p.plakette!, fx)).toBe(false);
+    expect(p.ueberFx).toBe(false);
+  });
+  it("ohne Platz verschwindet die Plakette nicht, sondern wird obenauf gezeichnet", () => {
+    const fx = { x0: 0, x1: 1240, y0: 0, y1: 470 };   // der ganze Bildschirm ist Effekt
+    const r = (A as unknown as { tdmTextblasenProbe: (l: Eintrag[], h: unknown[], w: unknown[]) => Pl[] }).tdmTextblasenProbe([{ x: 640, fy: 300, txt: "Schubser!", crit: true }], [], [fx]);
+    const p = r.find((x) => !x.weg && x.plakette);
+    expect(p).toBeTruthy();
+    expect(p!.ueberFx).toBe(true);
+  });
+});

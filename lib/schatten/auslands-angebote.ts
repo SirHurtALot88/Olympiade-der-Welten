@@ -18,6 +18,7 @@
  * DECKEL (gegen Ausbluten): je Team hoechstens `AUSLAND_MAX_VERKAUF_JE_TEAM` Verkauf und `AUSLAND_MAX_ANGEBOTE_JE_TEAM` Angebote je Saison;
  * in der ganzen Liga hoechstens `AUSLAND_MAX_VERKAUF_LIGA` Verkaeufe und `AUSLAND_VOLUMEN_ANTEIL` der Marktwert-Summe aller Kader.
  */
+import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import type { GameLogEntry, GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -38,10 +39,12 @@ import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { kontoSaison } from "@/lib/schatten/kontobuch";
+import { mitLohnKlassen } from "@/lib/schatten/schatten-lohn";
 import { bereiteKaeufer, bucheKauf, handelAddieren, pruefeKauf, pruefeKaufMitSicht, schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { auslandsKiAnnahmeSchwelle, auslandsPreisFuerSpieler, lueckenNutzen } from "@/lib/schatten/auslands-preis";
-import { gehaltZiel, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, zufall } from "@/lib/schatten/schatten-kern";
+import { auslandsEinnahmen, gehaltZiel, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
+import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import {
   AUSLAND_KADER_MIN_NACH_VERKAUF,
   AUSLAND_MAX_ANGEBOTE_JE_TEAM,
@@ -134,6 +137,10 @@ export type WellenErgebnis = { gameState: GameState; neu: AuslandsAngebotRecord[
  * sofort; Menschen bekommen ein offenes Angebot.
  */
 export function erzeugeAuslandsAngebote(gameState: GameState): WellenErgebnis {
+  return mitLohnKlassen(gameState, () => erzeugeAuslandsAngeboteRoh(gameState));
+}
+
+function erzeugeAuslandsAngeboteRoh(gameState: GameState): WellenErgebnis {
   const keine: WellenErgebnis = { gameState, neu: [] };
   const welt = gameState.schattenWelt;
   if (!welt || !auslandsAngeboteWirken(gameState)) return keine;
@@ -277,6 +284,10 @@ function antworteIntern(gameState: GameState, angebotId: string, antwort: "anneh
 }
 
 function pruefeKaeuferJetzt(gameState: GameState, angebot: AuslandsAngebotRecord) {
+  return mitLohnKlassen(gameState, () => pruefeKaeuferJetztRoh(gameState, angebot));
+}
+
+function pruefeKaeuferJetztRoh(gameState: GameState, angebot: AuslandsAngebotRecord) {
   const team = gameState.schattenWelt?.teams.find((t) => t.id === angebot.kaeuferId);
   const stamm = SCHATTEN_STAMM.find((s) => s.id === angebot.kaeuferId);
   const mwVon = mwFunktion(gameState);
@@ -322,6 +333,10 @@ export type AuslandsVollzug = { angebotId: string; ergebnis: "vollzogen" | "entf
  * zweimal (ein Schreibvorgang kostet ~1 s).
  */
 function vollziehe(ctx: LocalTransfermarktRunContext, angebotId: string): AuslandsVollzug {
+  return mitLohnKlassen(ctx.save.gameState, () => vollzieheRoh(ctx, angebotId));
+}
+
+function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): AuslandsVollzug {
   const saveId = ctx.save.saveId;
   const speichere = (gameState: GameState) => {
     ctx.save = { ...ctx.save, gameState };
@@ -365,6 +380,11 @@ function vollziehe(ctx: LocalTransfermarktRunContext, angebotId: string): Auslan
     const probe = stamm ? pruefeKauf({ team: weltTeam, stamm, mw: angebot.mw, preis: angebot.betrag, mwVon, unserBestes6: unserBestes6Von(g), bremse: schattenBremseFuer(g) }) : null;
     const ersetzt = probe && probe.ok ? probe.ersetzt : null;
     kontoSaison(parseSeasonNumber(g.season.id));
+    // Stempel `auslandBuchung`: der Ersetzte wird an einen anderen Klub verkauft (Kopie der Welt, der Spielstand bleibt unberuehrt).
+    const buchungNeu = auslandBuchungFuer(g) === "neu";
+    const weltKopie = buchungNeu ? welt.teams.map((t) => ({ ...t, spieler: t.spieler.map((v) => ({ ...v })) })) : null;
+    const stammVon = new Map(SCHATTEN_STAMM.map((x) => [x.id, x] as const));
+    const planBuch = weltKopie ? auslandsEinnahmen({ teams: weltKopie, stammVon, faktor: 1, topfAlt: welt.topf, modus: "neu", ligageld: welt.ligageld ? {} : null }).plan : null;
     const gebucht = bucheKauf({
       team: weltTeam,
       spielerId: angebot.playerId,
@@ -376,8 +396,22 @@ function vollziehe(ctx: LocalTransfermarktRunContext, angebotId: string): Auslan
       konto: { gegenpartei: `uns:${angebot.teamId}`, gruppe: `angebot:${angebot.id}` },
       geldKreislauf: geldKreislaufFuer(g),
       saison: parseSeasonNumber(g.season.id),
+      ersetzenWeiter: weltKopie
+        ? (verkaeufer, vertrag) =>
+            vermittleErsetzten({
+              teams: weltKopie,
+              stammVon,
+              verkaeufer,
+              vertrag,
+              mw: (id) => mwVon(id) ?? 0,
+              einPlan: (id) => planBuch?.get(id),
+              saison: parseSeasonNumber(g.season.id),
+              rng: zufall(saatAus(`angebot:${angebot.id}`)),
+              bremse: schattenBremseFuer(g),
+            })
+        : undefined,
     });
-    welt = { ...welt, teams: welt.teams.map((t) => (t.id === weltTeam.id ? gebucht.team : t)) };
+    welt = { ...welt, teams: (weltKopie ?? welt.teams).map((t) => (t.id === weltTeam.id ? gebucht.team : t)) };
     welt = handelAddieren(welt, parseSeasonNumber(g.season.id), { vonUns: 1, vonUnsVolumen: angebot.betrag });
   }
   const spieler = g.players.find((p) => p.id === angebot.playerId);
@@ -437,7 +471,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
   if (nachher?.gameState.schattenWelt && istMittelFensterOffen(nachher.gameState)) {
     const zustand = nachher.gameState;
     const saison = parseSeasonNumber(zustand.season.id);
-    const handel = schattenHandelsrunde({
+    const handel = mitLohnKlassen(zustand, () => schattenHandelsrunde({
       welt: zustand.schattenWelt!,
       stamm: SCHATTEN_STAMM,
       mwVon: mwFunktion(zustand),
@@ -447,8 +481,9 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
       seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
       geldKreislauf: geldKreislaufFuer(zustand),
       bremse: schattenBremseFuer(zustand),
-    });
-    const gute = schattenGuteFreieAmFenster({
+      buchung: auslandBuchungFuer(zustand),
+    }));
+    const gute = mitLohnKlassen(zustand, () => schattenGuteFreieAmFenster({
       welt: handel.welt,
       stamm: SCHATTEN_STAMM,
       mwVon: mwFunktion(zustand),
@@ -458,7 +493,9 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
       seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
       geldKreislauf: geldKreislaufFuer(zustand),
       bremse: schattenBremseFuer(zustand),
-    });
+      selbstAngebot: selbstAngebotAuslandFuer(zustand),
+      buchung: auslandBuchungFuer(zustand),
+    }));
     if (gute !== zustand.schattenWelt) input.persistence.saveSingleplayerState(input.saveId, { ...zustand, schattenWelt: gute });
   }
   return { neu: welle.neu.length, vollzogen: vollzug.filter((v) => v.ergebnis === "vollzogen").length };

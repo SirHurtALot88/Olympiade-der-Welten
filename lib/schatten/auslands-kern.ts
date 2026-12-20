@@ -18,11 +18,14 @@ import {
   PASSUNG_STARK_MIN,
   RUECKLAGE_ANTEIL,
   VERLAUF_SAISONS,
+  type AuslandBuchungModus,
   type GeldKreislaufModus,
   type SchattenBremseModus,
 } from "./schatten-parameter";
 import {
+  auslandsEinnahmen,
   einnahmenVon,
+  vermittleErsetzten,
   gehaltZiel,
   kaderMaxVon,
   kappeVon,
@@ -35,7 +38,7 @@ import {
   type TeamStammKurz,
 } from "./schatten-kern";
 import { bucheKonto, kontoSaison } from "./kontobuch";
-import type { SchattenHandelJahr, SchattenTeam, SchattenWeltDaten } from "./schatten-typen";
+import type { SchattenHandelJahr, SchattenTeam, SchattenVertrag, SchattenWeltDaten } from "./schatten-typen";
 
 export type KaufPruefung =
   | { ok: true; /** Spieler, der fuer den Neuzugang geht (Kader schon voll); sonst `null`. */ ersetzt: string | null }
@@ -72,7 +75,7 @@ export type KaeuferSicht = {
   slotSchnitt: number;
 };
 
-export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz; mwVon: (id: string) => number | undefined; unserBestes6: number; bremse?: SchattenBremseModus }): KaeuferSicht {
+export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz; mwVon: (id: string) => number | undefined; unserBestes6: number; bremse?: SchattenBremseModus; /** Stempel `auslandBuchung`: Plan-Einnahmen aus dem Sponsor-Topf statt der freien Formel. */ einnahmenPlan?: number }): KaeuferSicht {
   const { team, stamm } = input;
   const aufsteigend = team.spieler.map((v) => ({ p: v.p, mw: input.mwVon(v.p) ?? 0, g: v.g })).sort((a, b) => a.mw - b.mw);
   const kappe = kappeVon(stamm, input.unserBestes6, input.bremse);
@@ -80,7 +83,7 @@ export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz
   return {
     team,
     kappe,
-    einnahmen: einnahmenVon(stamm, 1),
+    einnahmen: input.einnahmenPlan ?? einnahmenVon(stamm, 1),
     gehaltAlle: team.spieler.reduce((a, v) => a + v.g, 0),
     aufsteigend,
     voll: team.spieler.length >= kaderMaxVon(team.k, input.bremse),
@@ -158,12 +161,26 @@ export function bucheKauf(input: {
   /** Stempel `geldKreislauf` (Scheibe W1): "neu" = der ersetzte Spieler bringt kein Geld vom Pool, der Klub zahlt Abfindung. Dazu gehoert `saison`. */
   geldKreislauf?: GeldKreislaufModus;
   saison?: number;
+  /** Stempel `auslandBuchung`: versucht, den Ersetzten an einen anderen Klub zu verkaufen; `true` = verkauft (keine Pool-Abgabe, keine Abfindung). */
+  ersetzenWeiter?: (verkaeufer: SchattenTeam, vertrag: SchattenVertrag) => boolean;
 }): { team: SchattenTeam; freigesetzt: string | null } {
   const { team } = input;
   let kasse = team.kasse - input.preis;
   bucheKonto(team.id, "abloese_gezahlt", -input.preis, input.konto);
   let spieler = team.spieler;
-  if (input.ersetzt) {
+  let weitergegeben = false;
+  if (input.ersetzt && input.ersetzenWeiter) {
+    const vertrag = team.spieler.find((v) => v.p === input.ersetzt);
+    if (vertrag) {
+      // Kasse und Kader des Kaeufers sind hier noch nicht eingetragen; die Vermittlung bucht nur Dritte (der Verkaeufer ist `team`).
+      const verkaeufer: SchattenTeam = { ...team, kasse, spieler: team.spieler.filter((v) => v !== vertrag) };
+      if (input.ersetzenWeiter(verkaeufer, vertrag)) {
+        weitergegeben = true;
+        kasse = verkaeufer.kasse;
+      }
+    }
+  }
+  if (input.ersetzt && !weitergegeben) {
     const abgabe = poolAbgabe(
       input.geldKreislauf ?? "alt",
       "pool_erloes_ersetzt",
@@ -176,7 +193,8 @@ export function bucheKauf(input: {
     spieler = spieler.filter((v) => v.p !== input.ersetzt);
   }
   spieler = [...spieler, { p: input.spielerId, g: runde(gehaltZiel(input.mw, team.k)), e: input.vertragsEnde }];
-  return { team: { ...team, kasse: runde(kasse), spieler }, freigesetzt: input.ersetzt };
+  if (weitergegeben) spieler = spieler.filter((v) => v.p !== input.ersetzt);
+  return { team: { ...team, kasse: runde(kasse), spieler }, freigesetzt: weitergegeben ? null : input.ersetzt };
 }
 
 /** Zeile fuer die Handelsbilanz einer Saison (ersetzt oder erweitert die Zeile der Saison). */
@@ -221,6 +239,8 @@ export function schattenHandelsrunde(input: {
   geldKreislauf?: GeldKreislaufModus;
   /** Stempel `schattenBremse` (ohne Angabe: alte Rechnung mit Kappe). */
   bremse?: SchattenBremseModus;
+  /** Stempel `auslandBuchung`: "neu" = Plan-Einnahmen aus dem Sponsor-Topf, ein Ersetzter wird verkauft statt in den Pool geworfen. */
+  buchung?: AuslandBuchungModus;
 }): HandelErgebnis {
   if (input.welt.letzteHandelsrunde === input.kennung) return { welt: input.welt, kaeufe: 0, volumen: 0, freigesetzt: [] };
   kontoSaison(input.saison);
@@ -231,6 +251,7 @@ export function schattenHandelsrunde(input: {
   const nachId = new Map(teams.map((t, i) => [t.id, i] as const));
   const reihe = [...teams].sort((a, b) => b.kasse - a.kasse || (a.id < b.id ? -1 : 1));
   const maxKaeufer = Math.round(HANDEL_KAEUFER_ANTEIL * teams.length);
+  const planBuch = auslandsEinnahmen({ teams, stammVon, faktor: 1, topfAlt: input.welt.topf, modus: input.buchung ?? "alt", ligageld: input.welt.ligageld ? {} : null }).plan;
   const verkauft = new Set<string>();
   const gekauft = new Set<string>();
   const freigesetzt: string[] = [];
@@ -243,7 +264,7 @@ export function schattenHandelsrunde(input: {
     const kaeufer = teams[nachId.get(kaeuferAlt.id)!]!;
     if (!stamm || gekauft.has(kaeufer.id)) continue;
     const faktor = HANDEL_PREIS_FAKTOR[kaeufer.k];
-    const sicht = bereiteKaeufer({ team: kaeufer, stamm, mwVon: input.mwVon, unserBestes6: input.unserBestes6, bremse: input.bremse });
+    const sicht = bereiteKaeufer({ team: kaeufer, stamm, mwVon: input.mwVon, unserBestes6: input.unserBestes6, bremse: input.bremse, einnahmenPlan: planBuch.get(kaeufer.id) });
     let beste: { verkaeufer: SchattenTeam; vertragIndex: number; mw: number; preis: number; ersetzt: string | null } | null = null;
     for (const verkaeufer of teams) {
       if (verkaeufer.id === kaeufer.id || verkauft.has(verkaeufer.id) || verkaeufer.spieler.length - 1 < KADER_MIN_UEBERSTAERKE) continue;
@@ -276,6 +297,11 @@ export function schattenHandelsrunde(input: {
       konto: { gegenpartei: b.verkaeufer.id, gruppe: `${input.kennung}:${spielerId}` },
       geldKreislauf: input.geldKreislauf,
       saison: input.saison,
+      ersetzenWeiter:
+        input.buchung === "neu"
+          ? (verkaeufer, vertrag) =>
+              vermittleErsetzten({ teams, stammVon, verkaeufer, vertrag, mw, einPlan: (id) => planBuch.get(id), saison: input.saison, rng, bremse: input.bremse })
+          : undefined,
     });
     teams[nachId.get(kaeufer.id)!] = gebucht.team;
     bucheKonto(b.verkaeufer.id, "abloese_erhalten", b.preis, { gegenpartei: kaeufer.id, gruppe: `${input.kennung}:${spielerId}` });

@@ -180,9 +180,10 @@
 .ibx .ibx-abs b {font-size:calc(.95 * var(--ibx-u));color:var(--tinte)}
 .ibx .ibx-abs.ibx-null {opacity:.5}
 .ibx .ibx-seg {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--linie-2);border-radius:calc(.35 * var(--ibx-u));overflow:hidden;flex:none}
-.ibx .ibx-seg a {padding:calc(.3 * var(--ibx-u)) 0;text-align:center;font-size:calc(.82 * var(--ibx-u));font-weight:700;letter-spacing:.04em;color:var(--leise);border-left:1px solid var(--linie)}
-.ibx .ibx-seg a:first-child {border-left:0}
-.ibx .ibx-seg a.ibx-an {background:var(--gold);color:#17120a}
+.ibx .ibx-seg button {appearance:none;background:transparent;border:0;cursor:pointer;font-family:inherit;padding:calc(.3 * var(--ibx-u)) 0;text-align:center;font-size:calc(.82 * var(--ibx-u));font-weight:700;letter-spacing:.04em;color:var(--leise);border-left:1px solid var(--linie)}
+.ibx .ibx-seg button:first-child {border-left:0}
+.ibx .ibx-seg button:hover {color:var(--tinte)}
+.ibx .ibx-seg button.ibx-an {background:var(--gold);color:#17120a}
 .ibx .ibx-zeile {display:flex;align-items:center;gap:calc(.6 * var(--ibx-u));font-size:calc(.95 * var(--ibx-u));color:var(--leise);flex:none;margin-top:calc(.55 * var(--ibx-u))}
 .ibx .ibx-zeile span {flex:1}
 .ibx .ibx-tms {display:flex;flex-direction:column;gap:calc(.3 * var(--ibx-u));flex:none}

@@ -1,9 +1,9 @@
 /* HUD: REGIE-FELD, KLEINES FENSTER, KARTE (13.12., TDM-Benchmark P5, Mockup public/mockups/tdm-benchmark-13-12.html Szene 2). Sitzt auf dem HUD "Spielerlebnis"
    (arena-hud-erlebnis.css, Tokens --r, --heim, --gast, --glas ...). Schrift: --haus fuer Ueberschriften, --zahl fuer Fliesstext, Zahlen und Labels (nie eine eigene Schrift).
    Die rechte Spalte unten: Regie-Feld und darunter der Rahmen des kleinen Fensters (durchsichtig, die Engine malt in die Leinwand darunter). Die Karte steht unten in der Mitte,
-   links neben der rechten Spalte. */
-.oly-hud-erlebnis .hud.rg-spalte{right:calc(.8*var(--r));bottom:max(var(--rg-unten,0px),calc(3.7*var(--r)));width:calc(19.5*var(--r));display:flex;flex-direction:column;gap:calc(.4*var(--r));z-index:6}
-.oly-hud-erlebnis .rg-feld{padding:calc(.45*var(--r)) calc(.7*var(--r)) calc(.45*var(--r));display:flex;flex-direction:column;gap:calc(.22*var(--r))}
+   links neben der rechten Spalte. 20.12. (TDM-HUD entschlacken): Regie-Feld und Rahmen des kleinen Fensters bilden EINEN Kasten (ohne Luecke, Etiketten nur im Hover), Fenster und Karte kleiner. */
+.oly-hud-erlebnis .hud.rg-spalte{right:calc(.8*var(--r));bottom:max(var(--rg-unten,0px),calc(3.7*var(--r)));width:calc(19.5*var(--r));display:flex;flex-direction:column;gap:0;z-index:6}
+.oly-hud-erlebnis .rg-feld{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:transparent;padding:calc(.45*var(--r)) calc(.7*var(--r)) calc(.45*var(--r));display:flex;flex-direction:column;gap:calc(.22*var(--r))}
 .oly-hud-erlebnis .rg-feld.ansage{border-color:rgba(255,96,88,.6)}
 .oly-hud-erlebnis .rg-feld.frei{border-color:rgba(240,195,90,.55)}
 .oly-hud-erlebnis .rg-kopf{display:flex;align-items:center;justify-content:space-between;gap:calc(.5*var(--r));font:700 calc(.72*var(--r))/1.1 var(--zahl);letter-spacing:.13em;text-transform:uppercase;color:var(--gold)}
@@ -19,13 +19,13 @@
 .oly-hud-erlebnis .rg-hinweis{margin:0;font:600 calc(.66*var(--r))/1.2 var(--zahl);color:var(--stumm);letter-spacing:.02em}
 
 /* Kleines Fenster: nur der Rahmen; die Engine malt Boden und Figuren in die Leinwand dahinter. Kopf und Unterzeile liegen auf einem dunklen Verlauf. */
-.oly-hud-erlebnis .rg-fenster{position:relative;height:calc(7*var(--r));border:1px solid var(--linie-2);border-radius:calc(.5*var(--r));overflow:hidden;box-shadow:0 calc(.5*var(--r)) calc(1.4*var(--r)) rgba(0,0,0,.55)}
+.oly-hud-erlebnis .rg-fenster{position:relative;height:calc(5.6*var(--r));border:1px solid var(--linie-2);border-top-color:rgba(255,255,255,.08);border-radius:0 0 calc(.5*var(--r)) calc(.5*var(--r));overflow:hidden;box-shadow:0 calc(.5*var(--r)) calc(1.4*var(--r)) rgba(0,0,0,.55)}
 .oly-hud-erlebnis .rg-fk{position:absolute;left:0;right:0;top:0;padding:calc(.3*var(--r)) calc(.6*var(--r)) calc(.9*var(--r));background:linear-gradient(180deg,rgba(6,8,12,.9),rgba(6,8,12,0));font:400 calc(.95*var(--r))/1.1 var(--haus);font-style:italic;color:var(--creme);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .oly-hud-erlebnis .rg-fu{position:absolute;left:0;right:0;bottom:0;padding:calc(.9*var(--r)) calc(.6*var(--r)) calc(.3*var(--r));background:linear-gradient(0deg,rgba(6,8,12,.92),rgba(6,8,12,0));font:600 calc(.76*var(--r))/1.2 var(--zahl);color:var(--tinte)}
 .oly-hud-erlebnis .rg-fu em{font-style:normal;color:var(--stumm);letter-spacing:.04em}
 
 /* Karte */
-.oly-hud-erlebnis .hud.rg-karte{right:calc(21.2*var(--r));bottom:max(var(--rg-unten,0px),calc(3.7*var(--r)));width:calc(17*var(--r));padding:calc(.4*var(--r)) calc(.6*var(--r)) calc(.5*var(--r));z-index:5}
+.oly-hud-erlebnis .hud.rg-karte{right:calc(20.5*var(--r));bottom:max(var(--rg-unten,0px),calc(3.7*var(--r)));width:calc(12.5*var(--r));padding:calc(.3*var(--r)) calc(.5*var(--r)) calc(.4*var(--r));z-index:5}
 .oly-hud-erlebnis .rg-kk{display:flex;justify-content:space-between;align-items:baseline;gap:calc(.5*var(--r));margin-bottom:calc(.2*var(--r))}
 .oly-hud-erlebnis .rg-kk b{font:400 calc(.95*var(--r))/1.1 var(--haus);font-style:italic;color:var(--creme)}
 .oly-hud-erlebnis .rg-kk span{font:700 calc(.6*var(--r))/1 var(--zahl);letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);white-space:nowrap}

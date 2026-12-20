@@ -21,6 +21,7 @@ import { basketballReboundAktivFuer } from "@/lib/resolve/basketball-rebound";
 import { fechtenPlankeAktivFuer } from "@/lib/resolve/fechten-planke";
 import { takeshiPoolAktivFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
+import { tdmRollenAufstellungAktivFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
@@ -28,6 +29,7 @@ import { zeitfahrenRundfahrtUmschlag } from "@/lib/resolve/zeitfahren-rundfahrt"
 import { streckenAbschnitteUmschlag } from "@/lib/resolve/strecken-abschnitte";
 import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
 import { zeitfahrenEtappenProfilUmschlag } from "@/lib/resolve/zeitfahren-etappen-profil";
+import { zeitfahrenKontaktNaeheUmschlag } from "@/lib/resolve/zeitfahren-kontakt-naehe";
 import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { DAUER_DISZIPLINEN, dauerRegelFuer, istDauerDisziplin, istDauerNeu2Disziplin } from "@/lib/resolve/dauer-nach-kadergroesse";
@@ -204,6 +206,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "tdm" && schiriAktivFuer(input.gameState, input.matchdayId) ? { schiri: "an" } : {}),
       // KAMPF LEICHT (16.12., lib/resolve/kampf-leicht.ts): nur fuer TDM und nur unter "neu" -- ein Vorlauf ohne Ruestung behaelt seinen Hash.
       ...(input.disciplineId === "tdm" && kampfLeichtAktivFuer(input.gameState, input.matchdayId) ? { kampfLeicht: "an" } : {}),
+      // TDM ROLLEN-STAFFEL (20.12., lib/resolve/tdm-rollen-aufstellung.ts): nur fuer TDM und nur unter "neu" -- ein Vorlauf ohne Staffel behaelt seinen Hash.
+      ...(input.disciplineId === "tdm" && tdmRollenAufstellungAktivFuer(input.gameState, input.matchdayId) ? { tdmRollen: "an" } : {}),
       // BASKETBALL REBOUND "KRAFT" (19.12., lib/resolve/basketball-rebound.ts): nur fuer Basketball und nur unter "neu" -- ein Vorlauf mit der reinen Zweitchance behaelt seinen Hash.
       ...(input.disciplineId === "basketball" && basketballReboundAktivFuer(input.gameState, input.matchdayId) ? { basketballRebound: "kraft" } : {}),
       // FECHTEN PLANKE (15.12., lib/resolve/fechten-planke.ts): nur fuer Fechten und nur unter "neu" -- ein Vorlauf der Treffer-Treppe behaelt seinen Hash.
@@ -222,6 +226,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "time-trial" ? streckenAbschnitteUmschlag(input.gameState, input.matchdayId) : {}),
       // ZEITFAHREN-ETAPPEN-PROFIL (19.12., lib/resolve/zeitfahren-etappen-profil.ts): nur in einer Rundfahrt mit Stempel an -- sonst bleibt der Hash wie vorher.
       ...(input.disciplineId === "time-trial" ? zeitfahrenEtappenProfilUmschlag(input.gameState, input.matchdayId) : {}),
+      // ZEITFAHREN-KONTAKT-NAEHE (20.12., lib/resolve/zeitfahren-kontakt-naehe.ts): nur in einer Rundfahrt mit Stempel an, sonst bleibt der Hash wie vorher.
+      ...(input.disciplineId === "time-trial" ? zeitfahrenKontaktNaeheUmschlag(input.gameState, input.matchdayId) : {}),
       // CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): nur fuer Climbing; jede andere Disziplin behaelt ihren Hash.
       ...(input.disciplineId === "climbing" ? { climbingRoute: climbingRouteFuer(input.gameState, input.matchdayId) } : {}),
       // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): nur fuer Takeshi; jede andere Disziplin behaelt ihren Hash.

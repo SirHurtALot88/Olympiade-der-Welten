@@ -17,6 +17,8 @@
   //  8. DREI NAEHEN, ganze Faktoren: weit (Totale, 1), mittel (2), nah (3); der Zoom springt, nur Fahrten sind stufenlos.
   //  9. KEINE ZEITLUPE: die Uhr laeuft in echter Geschwindigkeit; die Regie kennt keine Dehnung.
   // 10. FREIER MODUS: die Kamera folgt dem Klick (Figur oder Karte); die Regie rechnet weiter und meldet sich im kleinen Fenster.
+  // 11. HALT (T5, 20.12., nur wenn das Ereignis `haltSek` mitbringt): die Einstellung bleibt bis Ereignis + haltSek stehen (kein Gegenschnitt, keine Fahrt weg), danach zurueck zur Totale, wenn nichts Neues kommt.
+  // 12. AKTEUR UND ZIEL ZUSAMMEN IM BILD (T5, nur wenn `ort.spanne` da ist, Bodenmeter zwischen den beiden): die Naehe wird so weit zurueckgenommen, bis beide ins Bild passen (nah, mittel, sonst Totale).
   const REGIE_REGELN=Object.freeze({
     ansageSek:1.0, vorlaufSek:0.5, minEinstellungSek:2.0, minSchnittAbstandSek:3.0,
     horizontSek:4.5,      // so weit schaut die Regie voraus; innerhalb dieses Fensters gewinnt das wichtigste Ereignis
@@ -25,7 +27,8 @@
     naheAb:7,             // ab dieser Wichtigkeit Nahaufnahme, darunter (ab der Schwelle) mittel
     ruheSek:3.0,          // so lange nichts Wichtiges laeuft, bevor die Kamera zur Totale zurueckkehrt
     fahrtAnteil:0.8,      // Ziel innerhalb dieses Anteils der Sichtweite derselben Naehe: Fahrt statt Schnitt
-    fensterSchwelle:3, fensterMinSek:2.0, fensterVorSek:2.5, fensterNachSek:1.5
+    fensterSchwelle:3, fensterMinSek:2.0, fensterVorSek:2.5, fensterNachSek:1.5,
+    haltRueckSek:1.5      // HALT (T5, 20.12.): Ereignisse mit `haltSek` (TDM: Ausschaltung, Schwachstellen-Treffer) halten die Einstellung bis Ereignis + haltSek; danach geht es ohne die 3 s Ruhe zurueck zur Totale
   });
   const REGIE_NAEHEN=Object.freeze({
     weit:Object.freeze({id:"weit",name:"Totale",zoom:1}),
@@ -45,6 +48,16 @@
   }
   // Welche Naehe ein Ereignis verdient (nur ab der Schnitt-Schwelle sinnvoll).
   function regieNaeheFuer(w){ return w>=REGIE_REGELN.naheAb?"nah":w>=REGIE_REGELN.schwelleSchnitt?"mittel":"weit"; }
+  // Die Naehe EINES Ereignisses: aus der Wichtigkeit (oder `naheMin` des Ereignisses, wenn es mehr verlangt), dann zurueckgenommen, bis Akteur und Ziel (`ort.spanne`) beide ins Bild passen.
+  function regieNaeheEreignis(ev,sicht){
+    let n=regieNaeheFuer(ev.wichtigkeit);
+    if(ev.naheMin&&REGIE_NAEHEN[ev.naheMin]&&REGIE_NAEHEN[ev.naheMin].zoom>REGIE_NAEHEN[n].zoom)n=ev.naheMin;
+    const sp=ev.ort&&ev.ort.spanne;
+    if(sp!=null&&Number.isFinite(sp)){
+      while(n!=="weit"&&sp/2>((sicht&&sicht[n])||0)*REGIE_REGELN.fahrtAnteil)n=n==="nah"?"mittel":"weit";
+    }
+    return n;
+  }
   function regieZeitText(s){ return (Math.round(Math.max(0,s)*10)/10).toFixed(1).replace(".",","); }
   function regieAbstand(a,b){ return (a&&b)?Math.hypot((a.gx||0)-(b.gx||0),(a.gy||0)-(b.gy||0)):1e9; }
 
@@ -75,13 +88,13 @@
     if(geplant&&knapp&&geplant.naehe!=="weit")geplant=null;
     // Ein angesagter Schnitt wird ausgefuehrt, sobald seine Zeit da ist (Zeitpunkt des Schnitts = angesagte Zeit, nicht der Bildschritt).
     if(geplant&&uhr>=geplant.cutZeit-1e-9){
-      aktuell={naehe:geplant.naehe,ziel:geplant.ziel,text:geplant.text,grund:geplant.grund,ortName:geplant.ortName,etiketten:geplant.etiketten,wichtigkeit:geplant.wichtigkeit,ereignisId:geplant.ereignisId,seit:geplant.cutZeit,art:"schnitt"};
+      aktuell={naehe:geplant.naehe,ziel:geplant.ziel,text:geplant.text,grund:geplant.grund,ortName:geplant.ortName,etiketten:geplant.etiketten,wichtigkeit:geplant.wichtigkeit,ereignisId:geplant.ereignisId,seit:geplant.cutZeit,art:"schnitt",haltBis:geplant.haltBis||0};
       letzterHart=geplant.cutZeit; geplant=null;
     }
 
     // 2) Neue Einstellung planen (nur wenn gerade nichts angesagt ist).
     if(!geplant){
-      const fruehestSchnitt=Math.max(aktuell.seit+R.minEinstellungSek,letzterHart+R.minSchnittAbstandSek);
+      const fruehestSchnitt=Math.max(aktuell.seit+R.minEinstellungSek,letzterHart+R.minSchnittAbstandSek,aktuell.haltBis||0);   // Regel 11: Halt
       if(uhr>=fruehestSchnitt-R.ansageSek-1e-9){
         const cutMin=uhr+R.ansageSek;
         const planWeit=(text,grund)=>({angesagtSeit:uhr,cutZeit:cutMin,naehe:"weit",ziel:null,text,grund,ortName:"Totale",etiketten:[],wichtigkeit:0,ereignisId:null});
@@ -91,24 +104,26 @@
           // Kandidaten: wichtig genug, noch vor uns (die Kamera muss `vorlaufSek` vorher da sein), im Horizont.
           const kand=evs.filter(ev=>ev.wichtigkeit>=R.schwelleSchnitt&&ev.zeit>=cutMin+R.vorlaufSek-0.05&&ev.zeit<=uhr+R.horizontSek).sort(regieVorrang);
           // Was die laufende Einstellung schon zeigt (gleiche oder naehere Einstellung, im Bild), braucht keinen Schnitt.
-          const gedeckt=(ev)=>aktuell.naehe!=="weit"&&REGIE_NAEHEN[aktuell.naehe].zoom>=REGIE_NAEHEN[regieNaeheFuer(ev.wichtigkeit)].zoom&&regieAbstand(ev.ort,aktuell.ziel)<=sichtVon(aktuell.naehe)*R.fahrtAnteil;
+          const gedeckt=(ev)=>aktuell.naehe!=="weit"&&REGIE_NAEHEN[aktuell.naehe].zoom>=REGIE_NAEHEN[regieNaeheEreignis(ev,sicht)].zoom&&regieAbstand(ev.ort,aktuell.ziel)<=sichtVon(aktuell.naehe)*R.fahrtAnteil;
           const best=kand.find(ev=>!gedeckt(ev));
           if(best){
             // Faellig, wenn die Ansage jetzt beginnen muss, damit Schnitt und Vorlauf noch vor dem Ereignis liegen.
             if(uhr+R.ansageSek+R.vorlaufSek+R.vorgriffSek>=best.zeit-1e-9){
-              const naehe=regieNaeheFuer(best.wichtigkeit);
-              const plan={angesagtSeit:uhr,cutZeit:cutMin,naehe,ziel:best.ort,text:best.text||best.grund||"wichtigstes Geschehen",grund:best.grund||"wichtigstes Geschehen",ortName:best.ortName||"",etiketten:best.etiketten||[],wichtigkeit:best.wichtigkeit,ereignisId:best.id};
-              const fahrt=naehe!=="weit"&&naehe===aktuell.naehe&&regieAbstand(best.ort,aktuell.ziel)<=sichtVon(naehe)*R.fahrtAnteil*1.6&&uhr>=aktuell.seit+R.minEinstellungSek;
+              const naehe=regieNaeheEreignis(best,sicht);
+              const plan={angesagtSeit:uhr,cutZeit:cutMin,naehe,ziel:best.ort,text:best.text||best.grund||"wichtigstes Geschehen",grund:best.grund||"wichtigstes Geschehen",ortName:best.ortName||"",etiketten:best.etiketten||[],wichtigkeit:best.wichtigkeit,ereignisId:best.id,haltBis:best.haltSek>0?best.zeit+best.haltSek:0};
+              const fahrt=naehe!=="weit"&&naehe===aktuell.naehe&&regieAbstand(best.ort,aktuell.ziel)<=sichtVon(naehe)*R.fahrtAnteil*1.6&&uhr>=aktuell.seit+R.minEinstellungSek&&uhr>=(aktuell.haltBis||0)-1e-9;   // Regel 11: keine Fahrt weg, solange der Halt laeuft
               if(fahrt){
                 // Gleiche Naehe, nahes Ziel: die Kamera faehrt, kein harter Schnitt, keine Ansage.
-                aktuell={naehe,ziel:plan.ziel,text:plan.text,grund:plan.grund,ortName:plan.ortName,etiketten:plan.etiketten,wichtigkeit:plan.wichtigkeit,ereignisId:plan.ereignisId,seit:uhr,art:"fahrt"};
+                aktuell={naehe,ziel:plan.ziel,text:plan.text,grund:plan.grund,ortName:plan.ortName,etiketten:plan.etiketten,wichtigkeit:plan.wichtigkeit,ereignisId:plan.ereignisId,seit:uhr,art:"fahrt",haltBis:plan.haltBis};
               }else geplant=plan;
             }
           }else if(aktuell.naehe!=="weit"){
             // Zurueck zur Totale, wenn eine Weile nichts Wichtiges lief und nichts Wichtiges kommt.
             let letztes=-1e9; for(const ev of evs)if(ev.wichtigkeit>=R.schwelleSchnitt&&ev.zeit<=uhr&&ev.zeit>letztes)letztes=ev.zeit;
             const kommt=kand.length>0;
-            if(!kommt&&uhr>=aktuell.seit+R.ruheSek&&uhr-letztes>=R.ruheSek)geplant=planWeit("Nichts Wichtiges in Sicht: zurück zur Lage im Überblick","nichts Wichtiges mehr in Sicht ist");
+            const ruhig=uhr>=aktuell.seit+R.ruheSek&&uhr-letztes>=R.ruheSek;
+            const haltFertig=!!aktuell.haltBis&&cutMin>=aktuell.haltBis-1e-9&&cutMin-letztes>=R.haltRueckSek-1e-9;   // Regel 11: nach dem Halt zurueck, ohne die 3 s Ruhe abzuwarten
+            if(!kommt&&(ruhig||haltFertig))geplant=planWeit("Nichts Wichtiges in Sicht: zurück zur Lage im Überblick","nichts Wichtiges mehr in Sicht ist");
           }
         }
       }

@@ -153,7 +153,7 @@ export function StartLeistung({
               </HoverKarte>
               <div className="sps-neb">
                 <span>
-                  {ligaName}: <b>Platz {raenge?.ppGesamtLigaRang ?? "–"}</b> von {raenge?.ppGesamtLigaVon ?? "–"}
+                  {ligaName}: <b>Platz {raenge?.ppGesamtLigaRang ?? "–"}</b> von {raenge?.ppGesamtLigaVon ?? "–"} mit Einsatz
                 </span>
                 <span>
                   im Kader <b>Nr. {leistung.kaderPlatz?.platz ?? "–"}</b>

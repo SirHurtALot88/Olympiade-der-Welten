@@ -9,6 +9,7 @@
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 
 import { BcIcon } from "@/components/foundation/broadcast";
+import { PassendText } from "@/components/foundation/PassendText";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { rohText, ticketFuer, topSpieler, type SpSlot, type SpTag, type SpTeam, type SpTopSpieler } from "@/lib/foundation/spielplan-modell";
@@ -16,7 +17,7 @@ import { begegnung, erwartungDuell, formVor, SP_KNAPP, type SpTabellenZeile } fr
 import { getTeamRelationship } from "@/lib/rivalries/team-rivalries";
 import { istGrosseDisziplin } from "@/lib/resolve/drei-punkte";
 
-import { deZahl, DiszIcon, grosseDisziplinHinweis, ModusMarke, Wappen, type SpKontext } from "./spielplan-teile";
+import { deZahl, DiszIcon, grosseDisziplinHinweis, ModusMarke, nurGruppenName, podArt, Wappen, type SpKontext } from "./spielplan-teile";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 /* ---------------------------------------------------------------------------------------------- Bausteine */
@@ -53,7 +54,7 @@ function Koepfe({ spieler, gewertet }: { spieler: SpTopSpieler[]; gewertet: bool
           ) : (
             <i className="ph">{p.initials}</i>
           )}
-          <span className="na">{p.name}</span>
+          {viele ? <PassendText as="span" className="na" mindest={0.74}>{p.name}</PassendText> : <span className="na">{p.name}</span>}
           <b className={`bc-t${p.exakt === false ? " nebel" : ""}`}>
             {p.wert ?? "–"}
             {gewertet ? <small>PP</small> : null}
@@ -65,6 +66,48 @@ function Koepfe({ spieler, gewertet }: { spieler: SpTopSpieler[]; gewertet: bool
 }
 
 /* ---------------------------------------------------------------------------------------------- Disziplin-Karte */
+
+/**
+ * Mitte einer Pod-Karte (20.12.): mit wem das Blick-Team in der Gruppe steht. Heim und Gast sind NICHT zwingend in derselben Vierergruppe (die Paarung gibt nur
+ * das Heimrecht), darum zaehlt der Pod des Blick-Teams. Vierergruppe: die drei Mitspieler mit Wappen und Kaderstaerke-Rang in der Disziplin (nach dem Spiel
+ * mit ihrem Platz); grosse Staffel: alle Teams der Liga starten gemeinsam, nach dem Spiel der Platz des Blick-Teams im ganzen Feld.
+ */
+function GruppeMitte({ ctx, tag, slot }: { ctx: SpKontext; tag: SpTag; slot: SpSlot }) {
+  const { modell } = ctx;
+  const art = podArt(slot);
+  const pod = tag.pods.find((pd) => pd.slot === slot.slot && pd.mitglieder.some((m) => m.teamId === ctx.blickId));
+  if (!art || !pod) return null;
+  if (art === "alle") {
+    const ich = pod.mitglieder.find((m) => m.teamId === ctx.blickId);
+    return (
+      <span className="spl-gm alle" data-bc-tip={`Alle ${pod.mitglieder.length} Teams der Liga starten gemeinsam. Es zählt der Platz im ganzen Feld.`} tabIndex={0}>
+        <b>alle {pod.mitglieder.length}</b>
+        <small>{tag.gewertet && ich?.platz != null ? `Platz ${ich.platz} von ${pod.mitglieder.length}` : "Teams im Feld"}</small>
+      </span>
+    );
+  }
+  const raenge = modell.rangStaerke[slot.disziplinId] ?? {};
+  const mit = pod.mitglieder.filter((m) => m.teamId !== ctx.blickId);
+  const eigen = ctx.blickId === ctx.ownTeamId;
+  return (
+    <span className="spl-gm vier" data-bc-tip={`${eigen ? "Deine" : "Die"} Vierergruppe: die drei anderen Teams, mit Kaderstärke-Rang in dieser Disziplin (nach dem Spiel mit ihrem Platz). Heim und Gast der Paarung müssen nicht in derselben Gruppe stehen.`} tabIndex={0}>
+      <small>{eigen ? "deine Gruppe" : "seine Gruppe"}</small>
+      <span className="gl">
+        {mit.map((m) => {
+          const t = modell.teamVon.get(m.teamId);
+          return (
+            <span key={m.teamId} className="gt">
+              <Wappen team={t} klasse="s" />
+              <b className="bc-t">{tag.gewertet && m.platz != null ? `${m.platz}.` : raenge[m.teamId] != null ? `${raenge[m.teamId]}.` : "–"}</b>
+            </span>
+          );
+        })}
+      </span>
+    </span>
+  );
+}
+
+/* ---------------------------------------------------------------------------------------------- Karte */
 
 function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; tag: SpTag; slot: SpSlot; heim: SpTeam; gast: SpTeam; ergebnis: ReturnType<typeof ergebnisVon> }) {
   const { modell } = ctx;
@@ -115,7 +158,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
       zl = wh?.platz != null ? `${wh.platz}.` : "–";
       zr = wg?.platz != null ? `${wg.platz}.` : "–";
       mittelLabel = "Platz und beste Spieler";
-      mittelTipp = "Die großen Zahlen: Platz in der Vierergruppe (2, 1, 0, 0 Punkte). Die Köpfe: die besten Spieler mit ihren Player Points.";
+      mittelTipp = podArt(slot) === "alle" ? "Die großen Zahlen: Platz im ganzen Feld aller Teams der Liga. Die Köpfe: die besten Spieler mit ihren Player Points." : "Die großen Zahlen: Platz in der Vierergruppe (2, 1, 0, 0 Punkte). Die Köpfe: die besten Spieler mit ihren Player Points.";
     } else {
       zl = e?.e1 ? String(e.e1[0]) : String(ph);
       zr = e?.e1 ? String(e.e1[1]) : String(pg);
@@ -130,7 +173,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
   }
 
   return (
-    <div className={`spl-dp a-${slot.achse}`} data-testid="spielplan-slot-kopf" style={{ "--ac": `var(--spl-${slot.achse})` } as CSSProperties}>
+    <div className={`spl-dp a-${slot.achse}${podArt(slot) ? ` pod ${podArt(slot)}` : ""}`} data-testid="spielplan-slot-kopf" style={{ "--ac": `var(--spl-${slot.achse})` } as CSSProperties}>
       {bild ? <i className="bg" style={{ backgroundImage: `url(${bild})` }} /> : null}
       <div className="dk">
         <DiszIcon id={slot.disziplinId} name={slot.name} />
@@ -155,7 +198,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
         ) : null}
       </div>
       <div className="kb">
-        <b className={`bc-t${vl ? " vorn" : ""}`}>{zl}</b>
+        <b className={`bc-t${vl ? " vorn" : ""}${zl.length > 2 ? " z2" : ""}`}>{zl}</b>
         <Koepfe spieler={sh} gewertet={tag.gewertet} />
         <span className="mi">
           <span className="gk" data-bc-tip={mittelTipp} tabIndex={0}>
@@ -166,9 +209,10 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
               {marke.text}
             </span>
           ) : null}
+          <GruppeMitte ctx={ctx} tag={tag} slot={slot} />
         </span>
         <Koepfe spieler={sg} gewertet={tag.gewertet} />
-        <b className={`bc-t r${vr ? " vorn" : ""}`}>{zr}</b>
+        <b className={`bc-t r${vr ? " vorn" : ""}${zr.length > 2 ? " z2" : ""}`}>{zr}</b>
       </div>
     </div>
   );
@@ -212,8 +256,8 @@ export default function SpielplanSpiel({ ctx, tag, gameState, nach }: { ctx: SpK
         )
       ) : null}
       {nurGruppen ? (
-        <span className="spl-tag go" data-bc-tip="Beide Disziplinen sind Vierergruppen: die Paarung gibt hier nur das Heimrecht." tabIndex={0}>
-          nur Gruppen
+        <span className="spl-tag pod" data-bc-tip={tag.slots.some((s) => podArt(s) === "alle") ? "Beide Disziplinen laufen in Gruppen bzw. mit allen Teams gemeinsam: die Paarung gibt hier nur das Heimrecht." : "Beide Disziplinen sind Vierergruppen: die Paarung gibt hier nur das Heimrecht."} tabIndex={0}>
+          {nurGruppenName(tag.slots) === "4er-Gruppen" ? "nur Gruppen" : "nur Gruppe und Feld"}
         </span>
       ) : null}
     </>

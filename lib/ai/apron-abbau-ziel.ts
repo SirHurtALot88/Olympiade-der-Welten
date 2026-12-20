@@ -34,6 +34,7 @@
  * der Reparatur kommt der Faktor aus `resolveApronDecisionSalaryFactor` (derselbe Fenster-Leser,
  * nur der richtige Horizont). Ein Schätzfehler bleiben die LINIEN, nicht mehr der Faktor.
  */
+import { ligageldFuer } from "@/lib/resolve/ligageld";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { resolveTeamApronSalaryCeiling } from "@/lib/ai/ai-cash-salary-target-service";
 import {
@@ -51,6 +52,12 @@ import {
  * verkauft einen Spieler gegen eine Abgabe, die nächste Saison vielleicht gar nicht anfällt.
  */
 export const APRON_ABBAU_BAGATELLGRENZE = 2;
+
+/**
+ * LIGAGELD (Schritt 1b, 20.12.): statt fester 2 C ein fester Anteil des Median-Gehalts der Liga (2 C waren 3,1 % des damaligen Medians 64,4), damit die Grenze mit dem
+ * Gehaltsniveau der Liga mitwandert.
+ */
+export const APRON_ABBAU_BAGATELLANTEIL_LIGAGELD = 0.031;
 
 /**
  * Feinabstand, mit dem ein Team unter seine Decke zielt, wenn die Decke die 1. Linie IST.
@@ -114,7 +121,8 @@ export function buildApronAbbauZiel(gameState: GameState, teamId: string): Apron
   // Nur wer die 1. Linie als Decke hat, steht vor der Empfängerklippe.
   const zielBasis = Math.abs(decke - lines.line1) < 0.001 ? decke - LINIEN_ABSTAND : decke;
   const rohUeberschuss = Math.max(0, basis - zielBasis);
-  const ueberschuss = rohUeberschuss >= APRON_ABBAU_BAGATELLGRENZE ? round2(rohUeberschuss) : 0;
+  const bagatelle = ligageldFuer(gameState) === "neu" ? APRON_ABBAU_BAGATELLANTEIL_LIGAGELD * lines.medianSalary : APRON_ABBAU_BAGATELLGRENZE;
+  const ueberschuss = rohUeberschuss >= bagatelle ? round2(rohUeberschuss) : 0;
   const levy = (salary: number) =>
     apronLevyForSalary({ salary, line1: lines.line1, line2: lines.line2, salaryFactor });
   return {

@@ -1108,3 +1108,236 @@ button.fin-tz:hover {
 
 /* Farbkonzept (Chris, 19.12.): Richtung nur Grün/Rot aus den zentralen Tokens, Orange ist die Stufenfarbe. */
 .fin { --bc-gut: var(--richtung-gut); --bc-warn: var(--richtung-schlecht); --bc-acht: var(--stufe-orange); }
+
+/* ---------- Geldfluss (Chris, 20.12.): zwei Balken im selben Maßstab, Richtungsfarben ---------- */
+.fin-gf {
+  --gf-hoehe: clamp(70px, 6.2vw, 120px);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 46px 16px 40px;
+}
+.fin-gf-leg {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: var(--fin-klein);
+  color: var(--bc-leise);
+}
+.fin-gf-leg i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.fin-gf-leg i.is-ein {
+  background: var(--richtung-gut);
+}
+.fin-gf-leg i.is-aus {
+  background: var(--richtung-schlecht);
+}
+.fin-gf-leg i.is-luecke {
+  border: 2px dashed var(--richtung-schlecht);
+}
+.fin-gf-feld {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 10px;
+  padding-bottom: 30px;
+}
+.fin-gf-raster {
+  position: absolute;
+  inset: 0 0 30px 0;
+  pointer-events: none;
+}
+.fin-gf-raster i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--bc-linie);
+}
+.fin-gf-achse {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  font-size: var(--fin-klein);
+  color: var(--bc-stumm);
+}
+.fin-gf-achse span {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.fin-gf-achse span:first-child {
+  transform: none;
+}
+.fin-gf-zeile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.fin-gf-kopf {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: var(--fin-klein);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bc-stumm);
+}
+.fin-gf-kopf strong {
+  font-size: clamp(22px, 1.4vw, 36px);
+  letter-spacing: 0;
+  line-height: 1;
+}
+.fin-gf-kopf strong.is-ein {
+  color: var(--richtung-gut);
+}
+.fin-gf-kopf strong.is-aus {
+  color: var(--richtung-schlecht);
+}
+.fin-gf-bahn {
+  display: flex;
+  height: var(--gf-hoehe);
+  align-items: stretch;
+}
+.fin-gf-seg {
+  box-sizing: border-box;
+  min-width: 2px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  border-right: 1px solid var(--bc-grund);
+  cursor: default;
+  outline-offset: -2px;
+}
+.fin-gf-seg:focus-visible,
+.fin-gf-seg:hover {
+  filter: brightness(1.18);
+  outline: 2px solid var(--bc-creme);
+}
+.fin-gf-seg b {
+  font: 700 clamp(16px, 0.95vw, 26px) / 1.1 var(--bc-zahl);
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fin-gf-seg span {
+  font: 700 clamp(17px, 1.05vw, 28px) / 1.1 var(--bc-zahl);
+}
+.fin-gf-seg.is-ein {
+  --gf-mix: max(40%, calc(100% - var(--gf-i) * 30%));
+  background: color-mix(in srgb, var(--richtung-gut) var(--gf-mix), var(--bc-flaeche-1));
+  color: var(--bc-creme);
+}
+.fin-gf-seg.is-aus {
+  --gf-mix: max(40%, calc(100% - var(--gf-i) * 30%));
+  background: color-mix(in srgb, var(--richtung-schlecht) var(--gf-mix), var(--bc-flaeche-1));
+  color: var(--bc-creme);
+}
+.fin-gf-seg.is-ein[style*="--gf-i: 0"],
+.fin-gf-seg.is-ein[style*="--gf-i: 1"],
+.fin-gf-seg.is-aus[style*="--gf-i: 0"] {
+  color: var(--stufe-dunkel);
+}
+.fin-gf-seg.is-klein {
+  padding: 0;
+}
+.fin-gf-seg.is-luecke {
+  background: transparent;
+  border: 2px dashed var(--richtung-schlecht);
+  color: var(--richtung-schlecht);
+  align-items: center;
+  text-align: center;
+}
+.fin-gf-seg.is-luecke b {
+  font-size: clamp(15px, 0.9vw, 24px);
+}
+.fin-gf-seg.is-kasse {
+  background: var(--bc-flaeche-3);
+  color: var(--bc-creme);
+  border-right: 0;
+}
+.fin-gf-seg.is-kasserest {
+  border: 2px dashed var(--richtung-schlecht);
+  background: color-mix(in srgb, var(--richtung-schlecht) 18%, var(--bc-flaeche-1));
+  color: var(--richtung-schlecht);
+  align-items: center;
+}
+.fin-gf-seg.is-kasserest.is-plus {
+  border-color: var(--richtung-gut);
+  background: color-mix(in srgb, var(--richtung-gut) 16%, var(--bc-flaeche-1));
+  color: var(--richtung-gut);
+}
+.fin-gf-seg.is-kasserest b {
+  font: 700 clamp(17px, 1.05vw, 28px) / 1.1 var(--bc-zahl);
+}
+.fin-gf-notiz {
+  align-self: center;
+  margin-left: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+}
+.fin-gf-notiz b {
+  font-size: clamp(17px, 1.05vw, 28px);
+  color: var(--bc-creme);
+}
+.fin-gf-notiz span {
+  font-size: var(--fin-klein);
+  color: var(--bc-leise);
+}
+.fin-gf-klein {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  font-size: var(--fin-klein);
+  color: var(--bc-leise);
+}
+.fin-gf-satz {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  border-top: 1px solid var(--bc-linie);
+  padding-top: 10px;
+  font-size: var(--fin-text);
+  line-height: 1.35;
+  color: var(--bc-leise);
+}
+.fin-gf-satz b {
+  color: var(--bc-creme);
+  font-weight: 600;
+}
+.fin-gf-hk {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 3px 16px;
+  font-size: 13.5px;
+}
+.fin-gf-hk span {
+  color: var(--bc-stumm);
+}
+.fin-gf-hk strong {
+  text-align: right;
+  color: var(--bc-creme);
+}

@@ -298,6 +298,30 @@
   // hoechstens eine Figurenhoehe, Grenze des Sicht-Waechters lib/battle/sicht-waechter.ts) und der Angreifer von hinten aufschliesst (schneller als der Vordere). Auch an der Bruecke und beim Helfen gilt dasselbe Mass.
   const ZF_KO=Object.freeze({weltM:164, naeheM:1.4, hilfeM:1.4, bruecke:Object.freeze([0.4837,0.5423]), pause:6, supportAnteil:0.35,
     sturzAnzS:2.5, stossNeigung:1.5, kehreFaktor:0.8, bruckeNaeheM:1.4});
+  // KONTAKT-NAEHE IN ECHTEN METERN (Stempel zeitfahrenKontaktNaehe, 20.12.; nur Rundfahrt, Flag zfKnFlag in 61-12): die Naehe-Grenzen oben waren auf die Karte des Hoellenschlunds (164 m) geeicht, die Etappen der Rundfahrt sind
+  // aber 130 bis 290 m lang und die Feld-Etappen haben mehrere Spuren nebeneinander. Folge: Kontakte bei 2,3 m Laengsabstand und bis 4,6 m Bodenabstand, im Bild mehr als eine Figurenhoehe auseinander (Sicht-Waechter rot).
+  // Mit dem Stempel gilt: Laengsabstand in Metern der echten Strecke (zfRfL) UND Abstand der Fuesse auf dem Boden hoechstens `fussM` (eine Koerperlaenge, wie der Waechter). Ohne Stempel: Zeichen fuer Zeichen wie vorher.
+  const ZF_KN=Object.freeze({fussM:2.0, bildE:1.5});
+  const zfKnAn=()=>zfRfAn()&&zfKnFlag;
+  const zfKoMeter=()=>zfKnAn()?zfRfL():ZF_KO.weltM;
+  const zfKoFussOk=(a,b)=>{
+    if(!zfKnAn())return true;
+    const p=zfRfFuss(a), q=zfRfFuss(b); if(Math.hypot(p[0]-q[0],p[1]-q[1])>ZF_KN.fussM)return false;
+    if(zfIso()){ const f=zfIsoFuss(a,-1), g=zfIsoFuss(b,-1), x=zfIsoZiel(f.gx,f.gy,f.h), y=zfIsoZiel(g.gx,g.gy,g.h); if(Math.hypot(x[0]-y[0],y[1]-x[1])>ZF_KN.bildE)return false; }   // am Hang: auch die Hoehe zaehlt, im Bild hoechstens eine Figurenhoehe (1,82 Einheiten, 1,5 als Grenze: die Entzerrung des Pulks verschiebt gezeichnete Figuren noch etwas)
+    return true;
+  };
+  // EIN BILD, EIN KONTAKT (Stempel zeitfahrenKontaktNaehe): die Kamera hält einen Kontakt (Halt ZF_KO_HALT). Ein zweiter Kontakt eines ANDEREN Paares, das nicht im selben Bild steht (Fuss-Mitte weiter als `bildM` vom
+  // Paar des Halts), beginnt erst, wenn der Halt vorbei ist (er wird im naechsten Schritt wieder geprueft, solange das Paar noch nahe ist). Nur Rechnung und Boden, nie Kamera oder Anzeige: Live und Quick-Sim bleiben gleich.
+  const ZF_KN_BILD_M=4.0;
+  function zfKnFreiFuer(a,b){
+    const k=zfKoR&&zfKoR.knHalt; if(!k||rennT>=k.bis||a===k.a||a===k.b||b===k.a||b===k.b)return true;
+    const m=(x,y)=>{ const p=zfRfFuss(x), q=zfRfFuss(y); return [(p[0]+q[0])/2,(p[1]+q[1])/2]; }, c=m(a,b), h=m(k.a,k.b);
+    return Math.hypot(c[0]-h[0],c[1]-h[1])<=ZF_KN_BILD_M;
+  }
+  // Fortschritt der Sperre 0..1 fuer BILD und Fuss: die Hilfe kuerzt `rest` auf einen Schlag (Wertung), im Bild soll der Getroffene aber nicht in einem Schritt ueber die Wegkante springen: mit dem Stempel holt
+  // der gezeigte Fortschritt nach der Hilfe mit dem Dreifachen der natuerlichen Geschwindigkeit auf (nur Anzeige und Fuss, WeakMap, nichts am Laeufer). Ohne Stempel genau wie vorher.
+  const zfKnAnz=new WeakMap();
+  const zfKoP=(u,z)=>{ const p=1-z.rest/Math.max(1e-6,z.dauer); if(!zfKnAn())return p; const k=zfKnAnz.get(u); return k?Math.min(p,k.p0+(rennT-k.t0)/Math.max(1e-6,z.dauer)*3):p; };
   const ZF_KO_REZEPT=Object.freeze({
     LUECKE:Object.freeze({dexterity:40,awareness:34,intelligence:20,power:3,torment:3}),
     TUER:Object.freeze({awareness:40,dexterity:30,intelligence:22,power:4,torment:4}),
@@ -347,7 +371,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function zfKoSperre(u,z,art,dauerS,f){
     // Regie (nur Anzeige, bahnFokus liest keine Wertung): die Kamera schneidet auf den Getackelten, Gestuerzten bzw. Geholfenen.
     if((art==="raus"||art==="sturz"||art==="geschoben")&&bahnFokusAuto){ bahnFokus=u.id; ttRegieSeit=rennT; }
-    z.art=art; z.f=f; z.dauer=dauerS/zfKoDS(); z.rest=z.dauer; z.pos0=u.pos; z.pos1=u.pos;
+    zfKnAnz.delete(u);     z.art=art; z.f=f; z.dauer=dauerS/zfKoDS(); z.rest=z.dauer; z.pos0=u.pos; z.pos1=u.pos;
     zfKoR.verlustS+=dauerS*(1-f);
   }
   function zfKontaktSchritt(dt){
@@ -358,7 +382,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       z.rest-=dt;
       if(z.rest<=0){ z.rest=0; if(z.art==="sturz")u.pos=z.pos1; z.art=null; z.f=1; }
     }
-    const NAEHE=ZF_KO.naeheM/ZF_KO.weltM, fahrend=(u)=>u.fertig==null&&!u.raus&&(u.startT||0)<=rennT;   // raus: nur ein Platzverweis (61-14) setzt es im Zeitfahren
+    const KOM=zfKoMeter(), NAEHE=ZF_KO.naeheM/KOM, fahrend=(u)=>u.fertig==null&&!u.raus&&(u.startT||0)<=rennT;   // raus: nur ein Platzverweis (61-14) setzt es im Zeitfahren
     // Eine Begegnung je Annaeherung: das Paar ist gesperrt, bis der Verfolger vorbei ist oder sich wieder mehr als die doppelte Naehe loest.
     for(const [key,p] of R.paarAktiv){ const g=p.b.pos-p.a.pos; if(g<0||g>2*NAEHE||p.a.fertig!=null||p.b.fertig!=null)R.paarAktiv.delete(key); }
     for(const a of LAEUFER){
@@ -368,10 +392,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(const o of LAEUFER){
         if(o===a||!fahrend(o))continue;
         if(zfAbsListe&&zfAbsSpuren(o.pos)<=2)continue;   // S2: an Engstelle und Nadeloehr gilt die Stau- und Tackle-Regel (61-13), nicht die allgemeine Begegnung
-        const g=o.pos-a.pos, grenze=zfKoEngstelle(o.pos)==="bruecke"?ZF_KO.bruckeNaeheM/ZF_KO.weltM:NAEHE;
-        if(g>0&&g<grenze&&g<bg){ b=o; bg=g; }
+        const g=o.pos-a.pos, grenze=zfKoEngstelle(o.pos)==="bruecke"?ZF_KO.bruckeNaeheM/KOM:NAEHE;
+        if(g>0&&g<grenze&&g<bg&&zfKoFussOk(a,o)){ b=o; bg=g; }
       }
-      if(!b)continue;
+      if(!b||(zfKnAn()&&!zfKnFreiFuer(a,b)))continue;
       const zb=zfKoU.get(b); if(!zb||zb.rest>0||!((a.v||0)>(b.v||0)))continue;
       const key=a.id*64+b.id; if(R.paarAktiv.has(key))continue;
       R.paarAktiv.set(key,{a,b});
@@ -387,7 +411,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const eng=zfKoEngstelle(b.pos), lu=zfKoSk(a,"LUECKE"), tu=zfKoSk(b,"TUER"), st=zfKoSk(a,"STOSS"), ha=zfKoSk(b,"HALT");
     const stossP=eng?(pa.kb/100)*(ZF_KO.stossNeigung-0.5*pa.di/100)*(eng==="bruecke"?1:ZF_KO.kehreFaktor):0;
     const klemme=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-    const ereignis=(art,extra)=>R.log.push({t:+rennT.toFixed(3),art,a:a.n,b:b.n,pos:+b.pos.toFixed(4),abstandM:+((b.pos-a.pos)*ZF_KO.weltM).toFixed(2),...(extra||{})});
+    const ereignis=(art,extra)=>R.log.push({t:+rennT.toFixed(3),art,a:a.n,b:b.n,pos:+b.pos.toFixed(4),abstandM:+((b.pos-a.pos)*zfKoMeter()).toFixed(2),...(extra||{})});
     const T=zfKoT();
     // MANNSCHAFT: kein Rempler gegen den eigenen Mann. Am Anstieg oder an der Engstelle schiebt der Schnellere den Langsameren an (Support),
     // sonst macht der Vordere Platz.
@@ -397,9 +421,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const dauerS=3, f=1.15, gewinnS=dauerS*(1-1/f);
         zfKoSperre(b,zb,"geschoben",dauerS,f); zfKoSperre(a,za,"schiebt",dauerS,1-0.5*gewinnS/dauerS);
         za.supSim+=gewinnS/DS; R.hilfen++;
+        zfKoSchnittSetzen(a,b,"anschieben"); zfSupportKarteMerken(a,b,"anschieben");   // 20.12.: zuerst die Kamera, dann die Karte (feed zeigt sie nicht selbst, der Takt wartet auf beide im Bild)
         feed(a.seite,a.n+" schiebt "+b.n+" an.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
         ereignis("anschieben",{gewinnS:+gewinnS.toFixed(2)});
-        zfKoSchnittSetzen(a,b,"anschieben"); zfBzKontakt(a,b,"anschieben");   // B3b: Kamera zuerst, dann Faden/Einblender nur wenn der Halt dasselbe Paar zeigt
+        zfBzKontakt(a,b,"anschieben");   // B3b: Kamera zuerst, dann Faden/Einblender nur wenn der Halt dasselbe Paar zeigt
       } else { R.platz++; zfKoSperre(b,zb,"platz",0.24,0.5); ereignis("platz"); }
       return;
     }
@@ -463,18 +488,20 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const o of LAEUFER){
       if(o===b||o.seite!==b.seite||o.fertig!=null||(o.startT||0)>rennT)continue;
       const zo=zfKoU.get(o); if(!zo||zo.rest>0)continue;
-      const d=Math.abs(o.pos-b.pos); if(d<ZF_KO.hilfeM/ZF_KO.weltM&&d<hd){ h=o; hd=d; }
+      const d=Math.abs(o.pos-b.pos); if(d<ZF_KO.hilfeM/zfKoMeter()&&d<hd&&zfKoFussOk(o,b)){ h=o; hd=d; }
     }
     if(!h)return;
     const hs=zfKoSk(h,"HILFE"), p=Math.max(0.15,Math.min(0.9,0.2+0.9*(hs-0.3)));
     const T=zfKoT(); if(!(T?T.hilfe:gl<p))return;
     const anteil=0.25+0.5*hs, gewinnS=zb.rest*DS*anteil, zo=zfKoU.get(h);
+    if(zfKnAn())zfKnAnz.set(b,{p0:1-zb.rest/Math.max(1e-6,zb.dauer),t0:rennT});
     zb.rest=zb.rest*(1-anteil);   // dauer bleibt: der Geholfene springt im Bild ein Stueck Richtung Rueckweg
     zfKoSperre(h,zo,"hilft",0.45*gewinnS,0);
     zo.supSim+=gewinnS/DS; zfKoR.hilfen++;
-    feed(h.seite,h.n+" zieht "+b.n+" wieder hoch.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
-    zfKoR.log.push({t:+rennT.toFixed(3),art:"hilfe",a:h.n,b:b.n,abstandM:+(Math.abs(h.pos-b.pos)*ZF_KO.weltM).toFixed(2),gewinnS:+gewinnS.toFixed(2)});
+    zfKoR.log.push({t:+rennT.toFixed(3),art:"hilfe",a:h.n,b:b.n,abstandM:+(Math.abs(h.pos-b.pos)*zfKoMeter()).toFixed(2),gewinnS:+gewinnS.toFixed(2)});
     if(!(zfKoSchnitt&&rennT<zfKoSchnitt.bis))zfKoSchnittSetzen(h,b,"hilfe");
+    zfSupportKarteMerken(h,b,"hilfe");   // 20.12.: Karte erst, wenn Helfer und Geholfener im Bild stehen (laeuft ein anderer Halt, wartet sie darauf oder verfaellt)
+    feed(h.seite,h.n+" zieht "+b.n+" wieder hoch.",true,"Support +"+gewinnS.toFixed(1).replace(".",",")+" s für "+b.n,"support");
     zfBzKontakt(h,b,"hilfe");   // ein laufender Halt (Sturz/Rausschub) bleibt, die Hilfe steht ohnehin im selben Bild
   }
   // Impact-Gutschrift des Helfers in Punkten der Zeitfahr-Wertung (bahnRangliste): der Teil des Zeitgewinns, im selben Mass wie die Margin-Punkte.
@@ -485,7 +512,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Anzeige: wo steht der Laeufer im Rausschub/Sturz (quer in Metern ueber die Wegkante hinaus, Absenkung in Metern); null = auf dem Weg.
   function zfKontaktVersatz(u,rand){
     const z=zfKoAn&&!zfKoVersatzAus?zfKoU.get(u):null; if(!z||z.rest<=0||(z.art!=="raus"&&z.art!=="sturz"))return null;
-    const p=1-z.rest/Math.max(1e-6,z.dauer);
+    const p=zfKoP(u,z);
     if(z.art==="raus"){ const s=p<0.25?p/0.25:(p<0.65?1:(1-p)/0.35); return {quer:z.vorz*s*(rand+1.3),runter:0}; }
     const s=Math.min(1,p/0.12); return {quer:z.vorz*s*(rand+0.9),runter:Math.max(0,Math.min(1,(p-0.12)/0.25))*2.4};
   }
@@ -496,7 +523,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return {p:(rennT-r.t0)/r.dauer,b:r.b};
   }
   const zfKoArt=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(z&&z.rest>0)return z.art==="raus"||z.art==="rutsch"?"treffer":z.art==="sturz"?"tod":(z.art==="abprall"||z.art==="taumeln"||z.art==="ausrutscher"?"treffer":undefined); const k=zfKoTaumel(u); return k&&k.p<0.33?"treffer":undefined; };
-  const zfKoProg=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0){ const k=zfKoTaumel(u); return k&&k.p<0.33?Math.min(1,k.p/0.2):undefined; } const p=1-z.rest/Math.max(1e-6,z.dauer); return Math.min(1,p/(z.art==="sturz"?0.3:(z.art==="abprall"?0.5:0.4))); };
+  const zfKoProg=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0){ const k=zfKoTaumel(u); return k&&k.p<0.33?Math.min(1,k.p/0.2):undefined; } const p=zfKoP(u,z); return Math.min(1,p/(z.art==="sturz"?0.3:(z.art==="abprall"?0.5:0.4))); };
   // Drehwinkel des Taumelnden (Bogenmass, Vorzeichen nach der Bildseite: weg vom Getroffenen): erst kippt der Oberkoerper zurueck, dann schwingt er gedaempft aus.
   function zfKoTaumelWinkel(u,x){
     const k=zfKoTaumel(u); if(!k)return 0;
@@ -532,6 +559,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   const zfKoLunge=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return z&&z.rest>0&&z.art==="stoss"?0.15:0; };
   function zfKoSchnittSetzen(a,b,art){
+    if(zfKnAn()&&zfKoR){ const k=zfKoR.knHalt; if(!(k&&rennT<k.bis&&((k.art==="sturz"&&art!=="sturz")||(k.art==="raus"&&art==="abprall"))))zfKoR.knHalt={a,b,art,bis:rennT+ZF_KO_HALT[art]/zfKoDS()}; }   // Kontakt-Naehe: der Halt der Rechnung, unabhaengig von der Anzeige (auch bei manueller Kamera)
     if(!bahnFokusAuto)return;
     if(zfKoSchnitt&&rennT<zfKoSchnitt.bis&&((zfKoSchnitt.art==="sturz"&&art!=="sturz")||(zfKoSchnitt.art==="raus"&&art==="abprall")))return;   // ein laufender Lava-Sturz wird nicht von einem Rausschub, ein Rausschub nicht von einem Abprall ueberschnitten
     const dauer=ZF_KO_HALT[art]/zfKoDS();
@@ -543,10 +571,54 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const h=zfKoSchnitt;
     return (h&&zfKoAn&&bahnFokusAuto&&rennT>=h.t0&&rennT<h.bis&&h.b.fertig==null)?h:null;
   }
+  // SUPPORT-KARTE (20.12., Chris-Regel "jede gerechnete Aktion ist sichtbar, Akteur und Ziel zusammen im Bild"; Fund: die Karte "The Dark Lady schiebt Grizz an" stand, die Kamera zeigte SER allein).
+  // Ursache: die Karte (HUD-Einblender, 3,4 s WANDZEIT) lief unabhaengig vom Kamera-Halt (2,2 Anzeige-s in RENNZEIT) und hing sich bei Tempo 4x ueber mehrere andere Szenen; zwei Support-Ereignisse zugleich
+  // liessen die Kamera beim zweiten Paar, die Karte des ersten stand weiter. Jetzt zeigt feed() die Karte der Art "support" nicht mehr selbst: der Takt (aus dem Zeichnen, 65-02) zeigt sie erst, wenn Akteur UND Ziel
+  // im Bildausschnitt stehen (dieselbe Pruefung wie der Sicht-Waechter: Fuss mindestens 0,3 Figuren vom Rand, Kopf im Bild) UND die Kamera nicht gerade ein ANDERES Paar haelt (laeuft ein Kontakt-Halt, gehoert die Szene ihm; bei Hilfe zaehlt der Halt
+  // des Geholfenen), nimmt sie weg, sobald das laenger als `aussenS` nicht mehr stimmt oder die Dauer (3,4 Anzeige-s in Rennzeit) um ist, und verwirft sie, wenn es nicht binnen `warteS` stimmt (die Zeile im Ticker und die Highlights
+  // bleiben). Sie erscheint fruehestens `ruhigS` nach dem Ereignis (ein gleichzeitiger Abprall oder ein zweites Support-Ereignis nimmt die Kamera sofort weg: sonst blitzte die Karte zwei Bilder lang). Eine Karte je Moment: ein neues Support-Ereignis loest die laufende ab.
+  // Nur Anzeige: ein Modulzustand (kein Feld am Laeufer, Fingerabdruck), kein rr(), liest nur laeuferXY. Die Spur des Sicht-Waechters liest `zfSupKLog`.
+  const ZF_SUP_KARTE=Object.freeze({anzS:3.4, warteS:0.8, aussenS:0.35, ruhigS:0.25});
+  let zfSupK=null, zfSupKLog=[], zfSupKNimmt=false;
+  const zfSupKImBild=(u)=>{ const p=laeuferXY(u), fig=64*zfIsoFigur(), x=p.x, y=p.y+16; return x>=0.3*fig&&x<=W-0.3*fig&&y-fig>=0&&y<=H; };
+  function zfSupportKarteEnde(){
+    const K=zfSupK; zfSupK=null; zfSupKNimmt=false;
+    if(!K||!K.eintrag||K.eintrag.bis!=null)return;
+    K.eintrag.bis=+rennT.toFixed(3);
+    if(!stumm){ try{ calloutAus(); hudEinblenderWeg(); }catch(err){} }
+  }
+  // gerufen von den beiden Support-Stellen (Anschieben, Hilfe) VOR feed(): merkt das Paar und sagt feed(), dass der Takt die Karte zeigt (nur Iso-Ansicht, laut)
+  function zfSupportKarteMerken(a,b,art){
+    zfSupportKarteEnde();
+    zfSupK={a,b,art,t0:rennT,warteBis:rennT+zfSimVon(ZF_SUP_KARTE.warteS),args:null,eintrag:null,aussen:0,letzt:rennT,bis:0};
+    zfSupKNimmt=!stumm&&zfIso();
+  }
+  // feed() (70-01) reicht den Text der Karte weiter; true = der Takt zeigt sie (kein sofortiges Banner)
+  function zfSupportKarteNimm(txt,caption,titel,seite){
+    if(!zfSupKNimmt||!zfSupK||zfSupK.args)return false;
+    zfSupKNimmt=false; zfSupK.args={txt,caption,titel,seite}; return true;
+  }
+  function zfSupportKarteTakt(){
+    const K=zfSupK; if(!K)return;
+    if(done||!LAEUFER.includes(K.a)||!LAEUFER.includes(K.b)||rennT<K.t0-0.5){ zfSupportKarteEnde(); return; }
+    const h=zfKontaktHalt(), haltOk=!h||(h.a===K.a&&h.b===K.b)||(h.a===K.b&&h.b===K.a)||(K.art==="hilfe"&&(h.a===K.b||h.b===K.b));
+    const beide=haltOk&&zfSupKImBild(K.a)&&zfSupKImBild(K.b);
+    if(!K.eintrag){
+      if(rennT<K.t0+zfSimVon(ZF_SUP_KARTE.ruhigS))return;
+      if(beide){
+        K.eintrag={t:+rennT.toFixed(3),bis:null,akteur:K.a.id,ziel:K.b.id,art:K.art,ereignisT:+K.t0.toFixed(3)}; zfSupKLog.push(K.eintrag);
+        K.bis=rennT+zfSimVon(ZF_SUP_KARTE.anzS); K.letzt=rennT;
+        if(!stumm&&K.args){ try{ callout(K.args.txt,K.args.caption,K.args.titel,K.args.seite,"support"); const sk=STING_FUER_KIND["support"]; if(sk)sfx("broadcast",sk,0.42); }catch(err){} }
+      } else if(rennT>=K.warteBis){ zfSupK=null; zfSupKNimmt=false; }   // die Kamera ist nicht hingeschwenkt: keine Karte ueber einem Bild ohne die beiden
+      return;
+    }
+    K.aussen=beide?0:K.aussen+Math.max(0,rennT-K.letzt); K.letzt=rennT;
+    if(rennT>=K.bis||K.aussen>=zfSimVon(ZF_SUP_KARTE.aussenS))zfSupportKarteEnde();
+  }
   // Anzeige-Zustand des Opfers: Art, Fortschritt 0..1 der Sperre, Dauer in Anzeige-Sekunden; null = nicht getackelt/gestuerzt
   function zfKoAnim(u){
     const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0||(z.art!=="raus"&&z.art!=="sturz"&&z.art!=="rutsch"))return null;   // S2: "rutsch" = Sturz auf dem Eis (kippt wie beim Rausschub, bleibt auf dem Weg)
-    return {art:z.art,p:1-z.rest/Math.max(1e-6,z.dauer),dauerS:z.dauer*zfKoDS()};
+    return {art:z.art,p:zfKoP(u,z),dauerS:z.dauer*zfKoDS()};
   }
   // Drehwinkel des Opfers in Bogenmass (Betrag; der Aufrufer setzt das Vorzeichen nach der Bildschirm-Seite des Versatzes).
   // Rausschub: kippt um ca. 83 Grad um den Fuss, bleibt kurz liegen und steht wieder auf. Lava-Sturz: dreht sich im Fall anderthalbmal und bleibt liegen.
@@ -724,18 +796,25 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const schritt=Math.max(1,opt.schritt||3), zeichnen=opt.zeichnen!==false;
     ZF_KO_EXPLIZIT=opt.kontakt===undefined?"neu":opt.kontakt; zfAnsichtQa=null;
     if(opt.welt!==undefined)zfIsoWeltQa=opt.welt||null;
-    stumm=true;
+    stumm=true; zfSupK=null; zfSupKNimmt=false; zfSupKLog=[];
     const aus={saat:saat||1337, kontakt:ZF_KO_EXPLIZIT, iso:false, welt:null, gemalt:false, weltM:0, ds:zfKoDS(), blickStufen:BLICK_STUFEN, bildB:W, bildH:H, zeichenFehler:0, schritte:0, ereignisse:[], bilder:[]};
     const finde=(n)=>LAEUFER.find(o=>o.n===n);
     try{
       if(M.vorher)M.vorher(); M.bau(saat||1337);
-      const w=zfIsoWelt(); aus.iso=zfIso(); aus.welt=w.welt; aus.gemalt=!!w.gemalt; aus.weltM=w.L; aus.ds=zfKoDS();
-      let g=0, nLog=0, k=0;
+      let w=zfIsoWelt(), g=0, nLog=0, k=0;
+      // Rundfahrt, opt.etappe (0-basiert, 20.12.): die ersten Etappen stumm und ohne Aufzeichnung durchfahren (Feld und Zeitfahren rechnen dabei wie im Spiel), die Spur gilt dann der gewaehlten Etappe
+      if(zfRfAn()&&opt.etappe>0){
+        while(!done&&zfRfAn()&&zfRfIdx<opt.etappe&&g<6000){ stepSpurt(1/60); g+=1/60; }
+        if(zfRfIdx!==opt.etappe)throw new Error("zfSichtLauf: Etappe "+(opt.etappe+1)+" nicht erreicht");
+        g=0; w=zfIsoWelt();
+      }
+      aus.iso=zfIso(); aus.welt=w.welt; aus.gemalt=!!w.gemalt; aus.weltM=w.L; aus.ds=zfKoDS(); aus.etappe=zfRfAn()?zfRfIdx:0; aus.etappeArt=zfRfAn()&&zfRfSatz[zfRfIdx]?zfRfSatz[zfRfIdx].art:null;
       const DS=()=>zfKoDS();
       const fussWelt=(u)=>{ const f=zfIsoFuss(u,rennFertig.indexOf(u)); return f; };
       const abstandBild=(a,b)=>{ const p=laeuferXY(a), q=laeuferXY(b); return Math.hypot(p.x-q.x,p.y-q.y); };
       const abstandBoden=(a,b)=>{ const p=fussWelt(a), q=fussWelt(b); return Math.hypot(p.gx-q.gx,p.gy-q.gy); };
-      while(!done&&g<bahnMaxT()){
+      const etappe0=zfRfAn()?zfRfIdx:0;   // Rundfahrt: die Spur gilt NUR der ersten Etappe des Satzes (danach baut stepSpurt die naechste Etappe, mit neuer Rennuhr und neuen Positionen)
+      while(!done&&g<bahnMaxT()&&(!zfRfAn()||zfRfIdx===etappe0)){
         stepSpurt(1/60); g+=1/60; k++;
         const R=zfKoR, log=R?R.log:[];
         while(nLog<log.length){
@@ -756,11 +835,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const fw=fussWelt(u), zw=zfIsoZiel(fw.gx,fw.gy,fw.h);   // wx,wy: Fuss in Schirmeinheiten OHNE Kamera und Zoom (die Bewegungsrichtung auf dem Schirm, unabhaengig davon, wohin die Kamera schwenkt)
           jede.push({id:u.id,x:+x.toFixed(1),y:+y.toFixed(1),wx:+zw[0].toFixed(3),wy:+zw[1].toFixed(3),st,sperre:sp,blick:gz===undefined?null:gz,dd:f?+f.dd.toFixed(3):null,pos:+u.pos.toFixed(5)});
         }
-        aus.bilder.push({t:+rennT.toFixed(3),fig:+fig.toFixed(1),kamera:[+kam.x.toFixed(2),+kam.y.toFixed(2)],einstellung:kam.einstellung,stufe:kam.stufe,laeufer:jede});
+        const kh=zfKontaktHalt();
+        aus.bilder.push({t:+rennT.toFixed(3),fig:+fig.toFixed(1),kamera:[+kam.x.toFixed(2),+kam.y.toFixed(2)],einstellung:kam.einstellung,stufe:kam.stufe,halt:kh?[kh.a.id,kh.b.id]:null,laeufer:jede});
       }
-      aus.schritte=k;
+      aus.schritte=k; zfSupportKarteEnde(); aus.karten=zfSupKLog.slice();
     } finally {
-      stumm=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0);
+      stumm=false; zfSupK=null; zfSupKNimmt=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0);
     }
     return aus;
   }
@@ -1004,6 +1084,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // ZEITFAHREN-RUNDFAHRT (61-12): Messhebel zeitfahrenRundfahrt([{art,typ,gebiet}x3]|null) VOR dem Bau (gibt den vorigen Wert zurueck); Stand der laufenden Rundfahrt.
     zeitfahrenRundfahrt:(satz)=>{ const vorher=ZF_RF_QA; ZF_RF_QA=Array.isArray(satz)?satz:null; return vorher; },
     zeitfahrenRundfahrtStand:()=>zfRfStand(),
+    zeitfahrenKontaktNaehe:(v)=>{ const vorher=ZF_KN_QA; ZF_KN_QA=(v===true||v===false)?v:null; return vorher; },   // Kontakt-Naehe (61-12/64-06): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
     zeitfahrenEtappenProfil:(v)=>{ const vorher=ZF_EP_QA; ZF_EP_QA=(v===true||v===false)?v:null; return vorher; },   // Etappen-Profil (61-12): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
     zeitfahrenEtappenProfilStaerke:(f)=>{ const vorher=ZF_EP_STAERKE_QA; ZF_EP_STAERKE_QA=(typeof f==="number"&&f>=0)?f:null; return vorher; },   // Etappen-Profil: Messhebel Faktor auf alle Delta-Zahlen (null = Vorgabe ZF_EP_STAERKE)
     zeitfahrenEtappenProfilTabelle:()=>({basis:BAHN_ART["time-trial"].rezept,roh:ZF_EP_ROH,zaehler:ZF_EP_ZAEHLER,typFaktor:ZF_EP_TYPFAKTOR,artRoh:ZF_EP_ART_ROH,artZaehler:ZF_EP_ART_ZAEHLER,artFaktor:ZF_EP_ART_FAKTOR,delta:zfEpDelta()}),   // Etappen-Profil: Lesesonde der Tabelle (Waechter tests/zeitfahren-etappen-profil-tabelle.test.ts)
@@ -1018,6 +1099,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfTaktik:()=>zfRfR6Stand(),   // R6: Lesesonde, Fahrertyp, Neigung und laufender Angriff je Laeufer, schreibt nichts
     zeitfahrenRundfahrtTaktik:(q)=>{ const vorher=ZF_RF_R6_QA; ZF_RF_R6_QA=q&&typeof q==='object'?q:null; return vorher; },   // R6: Messhebel, {aus:true} schaltet nur Angriffe/Sprint ab (Vergleich), {boost:1.2} aendert die Angriffsstaerke, null = Regel
     zfWindschatten:()=>zfRfWindschattenStand(),   // R5: Lesesonde, wer gerade im Windschatten laeuft (Vordermann, Abstand in m, Feld ja/nein, Verbrauchsfaktor), schreibt nichts
+    zeitfahrenEtappenLaenge:(an)=>{ const vorher=ZF_EL_QA; ZF_EL_QA=an==null?null:!!an; return vorher; },   // 20.12.: Messhebel (null = Umschlag-Feld, true/false erzwingt); wirkt beim naechsten Bau, nur in einer Rundfahrt mit Abschnitten
     streckenAbschnitte:(an)=>{ const vorher=ZF_AB_QA; ZF_AB_QA=an==null?null:!!an; return vorher; },   // S1: Messhebel (null = Umschlag-Feld, true/false erzwingt); wirkt beim naechsten Bau und nur in einer Rundfahrt
     zeitfahrenRundfahrtStrecke:(t)=>{ const vorher=ZF_RF_STRECKE_QA; ZF_RF_STRECKE_QA=t&&typeof t==='object'?t:null; return vorher; },   // R3: Messhebel Faktor/Startabstand je Etappenart, null = Tabelle
     zfProfil:(m)=>zfProfilSetzen(m),   // HUD-Runde 1 (18.12.): Hoehenprofil unten "klein" oder "zu" (HUD-Knopf), ohne Argument nur lesen; nur Anzeige
@@ -1080,8 +1162,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Lesesonde der Iso-Regie: Stufe, Einstellung, Grund, Ansage, Kamera, Laeufer im Bild (nur Anzeige, schreibt nichts)
     // SICHT-WAECHTER (13.12.): die Spur eines ganzen Zeitfahrens fuer lib/battle/sicht-waechter.ts (opt: kontakt "neu"|"qa"|"qa1", welt, schritt, zeichnen)
     zfSichtLauf:(saat,opt)=>zfSichtLauf(saat,opt),
+    // SUPPORT-KARTE (20.12.): Lesesonde fuer Aufnahmen und Pruefungen: die gerade anstehende oder stehende Karte mit Paar, Abstaenden (Rechnung, Boden, Bild) und ob beide im Bild stehen; schreibt nichts
+    zfSupportKarte:()=>{ const K=zfSupK, h=zfKontaktHalt(); if(!K)return {karte:null,halt:h?[h.a.n,h.b.n,h.art]:null,anzahl:zfSupKLog.length};
+      const p=laeuferXY(K.a), q=laeuferXY(K.b), fa=zfRfAn()?zfRfFuss(K.a):null, fb=zfRfAn()?zfRfFuss(K.b):null;
+      return {karte:{art:K.art,akteur:K.a.n,ziel:K.b.n,steht:!!K.eintrag,ereignisT:+K.t0.toFixed(2),bis:+K.bis.toFixed(2)},halt:h?[h.a.n,h.b.n,h.art]:null,anzahl:zfSupKLog.length,rennT:+rennT.toFixed(2),
+        rechnungM:+(Math.abs(K.a.pos-K.b.pos)*zfKoMeter()).toFixed(2), bodenM:fa&&fb?+Math.hypot(fa[0]-fb[0],fa[1]-fb[1]).toFixed(2):null, bildPx:+Math.hypot(p.x-q.x,p.y-q.y).toFixed(1), figPx:+(64*zfIsoFigur()).toFixed(1),
+        imBild:[zfSupKImBild(K.a),zfSupKImBild(K.b)]}; },
     zfIsoProbe:()=>({an:zfIso(), stufe:zfIsoK.stufe, T:zfIsoStufe(), einstellung:zfIsoK.einstellung, grund:zfIsoK.grund, ansage:zfIsoK.ansage, frei:!!zfIsoK.frei, zoomF:+zfIsoK.zoomF.toFixed(3), knopf:zfIsoKnopfHit?{x:zfIsoKnopfHit.x,y:zfIsoKnopfHit.y,b:zfIsoKnopfHit.b,h:zfIsoKnopfHit.h}:null, manuell:zfIsoManuell(),
-      kamera:[zfIsoK.x,zfIsoK.y], ziele:LAEUFER.map(u=>{ const z=zfIsoLaeuferZiel(u); return [u.id,+z[0].toFixed(2),+z[1].toFixed(2)]; }), folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
+      kamera:[zfIsoK.x,zfIsoK.y], ziele:LAEUFER.map(u=>{ const z=zfIsoLaeuferZiel(u); return [u.id,+z[0].toFixed(2),+z[1].toFixed(2)]; }), folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, fig:+(64*zfIsoFigur()).toFixed(1), bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
     // Welt-Daten fuer Pruefungen: Masse, hoechste und tiefste Stufe, Weglaenge
     // Welt-Id erzwingen (QA, "hoellenschlund" | "standard"; null = Wahl nach Kulisse); gibt die Welt-Daten zurueck (H2: welt, gemalt, atlas gebacken)
     zfStrecke:(k)=>{ if(k!==undefined)zfIsoStreckeQa=(k===null||k==="")?null:String(k); const w=zfIsoWelt(); try{ draw(); }catch(e){} return {gemalt:!!w.gemalt,schluessel:zfIsoStreckeSchluessel(),atlas:!!w.atlas,erzeugt:(w.thema&&w.thema.gemalt&&w.thema.gemalt.erzeugt)||null}; },   // Strecke aus Seed (61-09): "fest" = alte Strecke, Text = Seed, null = aus dem Spiel

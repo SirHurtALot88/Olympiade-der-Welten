@@ -291,6 +291,8 @@ export function applySellPricingPolicyToBreakdown(input: {
     input.gameState,
     { ...input.baseBreakdown, saleFactor: flooredSaleFactor, salePrice },
     input.player,
+    null,
+    input.rosterEntry ?? null,
   );
 
   return {

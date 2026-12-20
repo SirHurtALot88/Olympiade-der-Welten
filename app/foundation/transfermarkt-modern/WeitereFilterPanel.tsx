@@ -9,6 +9,7 @@ import {
   type GeschlechtKey,
   type WeitereFilter,
 } from "@/lib/market/transfermarkt-weitere-filter";
+import { KuerzelHover, kuerzelTitel } from "@/components/ui/GameTerm";
 import { TRANSFERMARKT_ATTRIBUTE_KEYS, TRANSFERMARKT_ATTRIBUTE_META } from "@/lib/market/transfermarkt-attribute-filter";
 import type { MarktAchse } from "@/lib/market/transfermarkt-sicht";
 
@@ -150,8 +151,8 @@ export default function WeitereFilterPanel({ filter, onChange, ohneGeschlecht = 
         const meta = TRANSFERMARKT_ATTRIBUTE_META[key];
         const wert = filter.attributMin[key];
         return (
-          <label key={key} style={{ display: "inline-flex", alignItems: "center", gap: "calc(.25 * var(--u))" }} title={`${meta.label}: Mindestnote`}>
-            <small>{meta.abbr}</small>
+          <label key={key} style={{ display: "inline-flex", alignItems: "center", gap: "calc(.25 * var(--u))" }} title={`Mindestnote. ${kuerzelTitel(meta.abbr, meta.label) ?? ""}`.trim()}>
+            <small><KuerzelHover kuerzel={meta.abbr} /></small>
             <select
               aria-label={`${meta.label} Mindestnote`}
               value={wert ?? ""}

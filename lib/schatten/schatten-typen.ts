@@ -91,6 +91,10 @@ export type SchattenWeltDaten = {
   letzteHandelsrunde?: string;
   /** Schnell-Wertung der laufenden Saison (T4); fehlt ohne Stempel `schattenWertung` und in Staenden vor dieser Scheibe. */
   wertung?: SchattenWertungDaten;
+  /** Stempel `ligageld` (20.12.): die Welt rechnet das Ligageld (Sockel + Preisgeld nach Platz, Liga 2 halb, Geldkraft des Kontinents) neben ihrem eigenen Topf. Wird je Saison nach dem Stempel gesetzt. */
+  ligageld?: boolean;
+  /** Sponsor-Topf je Auslandsliga (`<Kontinent>-<Stufe>`) der letzten Saison, Bezug der Bremse (nur mit Stempel `auslandBuchung`). */
+  topf?: Record<string, number>;
 };
 
 /** Statische Angaben je Klub (`data/source/schatten-teams.json`): Name und Ruf aendern sich im Spiel nicht. */

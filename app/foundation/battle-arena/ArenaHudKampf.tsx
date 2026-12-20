@@ -7,7 +7,11 @@ import "./arena-hud-kampf.css";
 import {
   KAMPF_ROLLE_NEUTRAL,
   KAMPF_ROLLEN_REIHE,
+  kampfPusteStufe,
+  kampfPusteText,
   kampfRolleVon,
+  kampfStilVon,
+  type KampfHoverZeile,
   type KampfRolleInfo,
 } from "@/lib/foundation/battle-arena/arena-hud-kampf";
 
@@ -65,10 +69,10 @@ export function KampfRolleZelle({ roh }: { roh: string | null | undefined }) {
   );
 }
 
-/** Legende „Rollen“ (links unter den Karten): zu, nur die fünf Zeichen in einer Zeile; die Erklärung erscheint beim Darüberfahren (Runde 2: nahm vorher fast die halbe Spalte). */
+/** Legende „Rollen“ (links, Zeile unter der Spaltenüberschrift, über den Karten): zu, nur die fünf Zeichen in einer Zeile; die Erklärung klappt beim Darüberfahren nach unten über die Karten auf, nie über die Bühne (Runde 3 T3: lag vorher unter den Karten über der Bühne). */
 export function KampfRollenLegende() {
   return (
-    <div className="hud kr-legende kompakt glas" data-testid="arena-kampf-legende" tabIndex={0} aria-label="Rollen und woran man sie erkennt">
+    <div className="kr-legende kompakt im-kopf" data-testid="arena-kampf-legende" tabIndex={0} aria-label="Rollen und woran man sie erkennt">
       <div className="kr-zeile">
         <span className="kr-kopf">Rollen</span>
         {KAMPF_ROLLEN_REIHE.map((r) => (
@@ -86,6 +90,46 @@ export function KampfRollenLegende() {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** Inhalt der Hover-Karte einer Spielerkarte im Kampf (Chris 18.12.: Hover mit Inhalt statt Text-Tooltip): Rolle mit Legende, Zeilen, Puste mit Balken. Reine Anzeige. */
+export function KampfKartenHover({ name, roh, zeilen, puste, pers }: { name: string; roh: string | null | undefined; zeilen: KampfHoverZeile[]; puste: number | null | undefined; pers?: string | null }) {
+  const rolle = kampfRolleVon(roh);
+  const stil = kampfStilVon(pers);
+  const stufe = kampfPusteStufe(puste);
+  const pusteText = kampfPusteText(puste);
+  return (
+    <div className="kk-hover" data-testid="arena-kampf-hover">
+      <div className="bc-hk__kopf">
+        <KampfRolleSymbol roh={roh} />
+        <b>{name}</b>
+        <span style={{ color: rolle?.farbe ?? KAMPF_ROLLE_NEUTRAL.farbe }}>{rolle?.name ?? KAMPF_ROLLE_NEUTRAL.name}</span>
+      </div>
+      {stil ? (
+        <div className="kk-stil" data-stil={stil.id}>
+          <b>{stil.name}</b>
+          <small>{stil.zeile}</small>
+        </div>
+      ) : null}
+      <dl className="kk-zeilen">
+        {zeilen.map((z) => (
+          <div key={z.label} className={`kk-zeile ${z.ton ?? ""}`}>
+            <dt>{z.label}</dt>
+            <dd className="t">{z.wert}</dd>
+          </div>
+        ))}
+      </dl>
+      {pusteText && stufe ? (
+        <div className={`kk-puste ${stufe}`}>
+          <span className="bc-hk__balken">
+            <i style={{ width: `${Math.max(0, Math.min(100, puste ?? 0))}%` }} />
+          </span>
+          <small>Puste {pusteText}</small>
+        </div>
+      ) : null}
+      <div className="bc-hk__klein">{rolle ? `${rolle.name}: ${rolle.legende}` : KAMPF_ROLLE_NEUTRAL.legende}</div>
     </div>
   );
 }

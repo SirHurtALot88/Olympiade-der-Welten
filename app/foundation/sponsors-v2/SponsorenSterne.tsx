@@ -18,6 +18,7 @@ import { ART_LABEL, type SterneAngebotKarte, type SterneUebersicht } from "@/lib
 import { zahlDe } from "@/lib/sponsors/sponsor-seite-modell";
 import { truheStattGeldMoeglich } from "@/lib/sponsors/sponsor-topf-termine";
 import type { SponsorFarbe, SponsorTermin, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
+import { spieltagStand } from "@/lib/season/spieltag-stand";
 
 import { SponsorWappenBild } from "./sponsoren-bits";
 import "./sponsoren-sterne.css";
@@ -79,7 +80,9 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
   const kiZweite = u.kiWahl?.farben[1] ?? null;
   const zweite = u.vertrag?.farben[1] ?? (zweiteFarbe && zweiteFarbe !== hausfarbe ? zweiteFarbe : kiZweite && kiZweite !== hausfarbe ? kiZweite : u.farben.map((f) => f.farbe).find((f) => f !== hausfarbe) ?? null);
   const wappen = getStaticTeamLogoUrl(teamId) ?? gameState.teams.find((t) => t.teamId === teamId)?.logoPath ?? null;
-  const phase = u.gebuchteSpieltage > 0 ? `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, Spieltag ${u.gebuchteSpieltage} von ${u.spieltage}` : u.eingefroren ? `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, vor Spieltag 1` : `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, vor dem Stichtag`;
+  // Gebucht = abgeschlossen: der Kopf sagt „nach Spieltag 3“ und nennt den laufenden Tag, wie Finanzen und Form-Bilanz (eine Zählung, lib/season/spieltag-stand.ts).
+  const laufenderTag = spieltagStand(gameState).laeuft;
+  const phase = u.gebuchteSpieltage > 0 ? `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, nach Spieltag ${u.gebuchteSpieltage} von ${u.spieltage}${laufenderTag != null && laufenderTag > u.gebuchteSpieltage ? ` · Tag ${laufenderTag} läuft` : ""}` : u.eingefroren ? `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, vor Spieltag 1` : `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, vor dem Stichtag`;
 
   return (
     <div className="bc st-seite" data-testid="sponsoren-sterne">
@@ -819,7 +822,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
 
 /* ─────────────────────────────────────────────── Ziele und Praemien ─────────────────────────────────── */
 
-function Fortschritt({ z }: { z: NonNullable<SterneUebersicht["ziel"]> }) {
+function Fortschritt({ z, liga }: { z: NonNullable<SterneUebersicht["ziel"]>; liga?: number }) {
   // Achse von Start (bzw. Null-Wert) bis Ziel; Plaetze laufen rueckwaerts (kleiner ist besser).
   const links = z.kleinerBesser ? z.nullWert : Math.min(z.nullWert, z.start, z.stand);
   const rechts = z.kleinerBesser ? z.ziel : Math.max(z.ziel, z.stand, z.prognose);
@@ -840,6 +843,7 @@ function Fortschritt({ z }: { z: NonNullable<SterneUebersicht["ziel"]> }) {
       <span className={nahe ? "o nahe" : "o"} style={{ left: nahe ? pos(z.stand) : `clamp(3.4em, ${pos(z.stand)}, calc(100% - 3.4em))` }}>
         <small>heute</small>
         {fmt(z.stand)}
+        {z.kleinerBesser && liga ? ` von ${liga}` : ""}
       </span>
       <span className="o r0" style={{ left: pos(z.ziel) }}>
         <small>Ziel</small>
@@ -909,7 +913,7 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
             <p>{z.woSehen}</p>
           </div>
         </div>
-        <Fortschritt z={z} />
+        <Fortschritt z={z} liga={u.ruf.ligaGroesse} />
         <div className="st-zielunten">
           <div className="st-verlaufbox">
             <span className="st-gk">
@@ -949,7 +953,7 @@ function PraemienKarte({ u }: { u: SterneUebersicht }) {
     <section className="st-karte">
       <header>
         <h2>{v?.art === "praemie" ? "Prämien-Marken" : v?.art === "leistung" ? "Platzgeld" : "Auszahlung"}</h2>
-        <span className="st-gk">{p?.rang != null ? `Rang ${p.rang} · Spieltag ${u.gebuchteSpieltage} von ${u.spieltage}` : "vor Spieltag 1"}</span>
+        <span className="st-gk">{p?.rang != null ? `Rang ${p.rang} · nach Spieltag ${u.gebuchteSpieltage} von ${u.spieltage}` : "vor Spieltag 1"}</span>
       </header>
       <div className="st-inh">
         {p ? (
@@ -1138,7 +1142,7 @@ function SaisonAnsicht(props: SponsorenSterneProps & { onAngebote: () => void })
                 </span>
                 <span className="mitte">
                   <b className="bc-t">
-                    {f.punkte} Punkte{f.platzUnterPartnern != null ? ` · Platz ${f.platzUnterPartnern} von ${f.teilnehmer}` : ""}
+                    {f.punkte} Punkte{f.platzUnterPartnern != null ? ` · Platz ${f.platzUnterPartnern} von ${f.teilnehmer} Partnern` : ""}
                   </b>
                   <i>
                     <u style={{ width: `${f.teilnehmer > 0 && f.platzUnterPartnern != null ? 100 - ((f.platzUnterPartnern - 1) / Math.max(1, f.teilnehmer)) * 100 : 10}%` }} />
