@@ -207,7 +207,7 @@
     bahnDisc="staffel";
     MOTOREN.staffel.bau(saat);
     const alle=LAEUFER;
-    const S={saat:normalisiereSaat(saat), t:0, acc:0, kurs, gel:kurs.gelaende||null, abgedraengt:0, nebenStrecke:0, L, N, laeufer:alle, teams:[], ereignisse:[], zufall:sgZufall(saat),
+    const S={saat:normalisiereSaat(saat), t:0, acc:0, kurs, gel:kurs.gelaende||null, abgedraengt:0, nebenStrecke:0, aufpralle:0, stuerze:0, L, N, laeufer:alle, teams:[], ereignisse:[], zufall:sgZufall(saat),
       K:kontaktStufenVon({stufe:3}), fertig:false, sieger:null, siegerT:null, fuehrung:null, fuehrungSeit:-99, platzFolge:[], zielSchleppT:null,
       kontakte:0, stabStuerze:0, ueberrundungen:0, fuehrungswechsel:0, wechselN:0, lapDiff:null, wechselZeiten:[], sogEreignisT:new Map(),
       opt:o, maxT:o.maxT||SG.maxT, start:{}};
@@ -291,6 +291,22 @@
     if(aus&&!g.neben){ g.neben=true; g.nebenT0=S.t; S.nebenStrecke++; const v=g.stossVon;
       sgEreignis(S,{art:"neben_strecke", team:u.seite, laeufer:u.n, id:u.id, von:v?v.id:null, vonName:v?v.n:null, vonTeam:v?v.team:null, dM:+Math.abs(g.d).toFixed(2), kanteM:+kante.toFixed(2)}); }
     else if(!aus&&g.neben){ g.neben=false; sgEreignis(S,{art:"zurueck_auf_strecke", team:u.seite, laeufer:u.n, id:u.id, dauerS:+(S.t-(g.nebenT0||S.t)).toFixed(2)}); }
+  }
+  // FELSENWAND (84-06): an den Engstellen steht neben dem Weg eine Wand aus Felsen. Wer nach einem Ellbogen dagegen gestossen wird, prallt auf (nur mit S.gel):
+  // das Tempo bricht ein, er ist kurz benommen und stolpert mit Wahrscheinlichkeit aus Tempo und Wendigkeit sogar und faellt. Rechnung und Bild liegen an derselben Stelle (Wand = Innenkante der Felsen).
+  function sgGelAufprall(S,u,sm,lim){
+    const g=u.sg; if(!(g.stossBis>S.t)||g.aufprallStoss===g.stossBis)return;
+    if(Math.abs(g.d)<lim-0.02||S.gel.wand(sm)<0.99)return;
+    g.aufprallStoss=g.stossBis; g.stossBis=0;          // der Stoss ist hier zu Ende
+    const wen=(u.WENDIGKEIT||0)/100, vAuf=g.vAct;
+    const p=sgKl(SGG.sturzP0+SGG.sturzPV*Math.min(1,vAuf/8)-SGG.sturzPWen*wen,0.08,0.75);
+    const sturz=S.zufall()<p;
+    g.vAct*=SGG.prallV; g.benommenBis=S.t+SGG.benommenS; g.benommenT0=S.t;
+    if(sturz){ g.sturzBis=S.t+SGG.sturzS; g.sturzT0=S.t; S.stuerze++; }
+    S.aufpralle++;
+    const v=g.stossVon;
+    const ort=S.kurs.ortBei(g.sAbs,g.d);
+    sgEreignis(S,{art:"fels_aufprall", team:u.seite, laeufer:u.n, id:u.id, von:v?v.id:null, vonName:v?v.n:null, vonTeam:v?v.team:null, sturz, tempoMs:+vAuf.toFixed(2), s:+sm.toFixed(2), dM:+Math.abs(g.d).toFixed(2), wandM:+lim.toFixed(2), x:+ort.x.toFixed(2), y:+ort.y.toFixed(2)});
   }
   function sgNeben(S,u,liste){
     // naechster Vordermann in derselben Spur, dazu freie Spuren und Windschatten (alle Positionen in Metern, Rechnung = Bild)
@@ -379,6 +395,7 @@
       const kurve=1-kurs.kurvenLast(sm)*KURVE_KOSTEN*wendig;
       let vZiel=sgGeschw(vpx)*kurve, gelZ=1;
       if(S.gel){ const w=sgGelWirkung(S,u,sm); vZiel*=w.v; gelZ=w.z; }
+      if(S.gel){ if(g.sturzBis>S.t)vZiel=0; else if(g.benommenBis>S.t)vZiel*=SGG.benommenV; }
       // Verpasste Uebergabe: der Empfaenger steht hinter dem Gebenden, dieser bleibt stehen und wartet auf ihn
       if(team.anlauf&&team.naechster&&team.naechster.sg.st==="anlauf"&&team.naechster.sg.sAbs-g.sAbs<-0.9)vZiel=0;
       if(g.aufheben>0){ vZiel=0; g.aufheben-=dt; if(g.aufheben<=0){ g.aufheben=0; team.stab="hand"; sgEreignis(S,{art:"stab_aufgehoben", team:team.idx, laeufer:u.n, id:u.id}); } }
@@ -421,9 +438,10 @@
       if(dd!==0&&!sgFrei(S,u,lauf.filter(o=>o!==u),g.d+dd)){ if(Math.abs(dz-g.d)>0.05)dd=0; }
       // Gelaende (84-06): ein Seitenstoss nach einem Ellbogen traegt den Laeufer auch ueber die Kante (Gelaende bis SGG.offBreit daneben); waehrenddessen gibt es keine Rueckkehr
       // Ohne Stoss bleibt jeder innerhalb der Kante (wird der Weg enger, schiebt sich das Feld zusammen); nur wer gestossen wurde, darf bis SGG.offBreit daneben, bis er zurueck ist.
-      const lim0=kurs.breiteBei(sm)-SG.rand, lim=lim0+(S.gel&&(g.stossBis>S.t||g.abAus)?SGG.offBreit:0);
+      const lim0=kurs.breiteBei(sm)-SG.rand, lim=lim0+(S.gel&&(g.stossBis>S.t||g.abAus)?S.gel.offBreit(sm):0);
       if(S.gel&&g.stossBis>S.t)dd=g.stossV*dt;
       g.d=sgKl(g.d+dd,-lim,lim);
+      if(S.gel)sgGelAufprall(S,u,sm,lim);
       if(S.gel){ if(Math.abs(g.d)<=lim0&&!(g.stossBis>S.t))g.abAus=false; sgGelNeben(S,u,sm); }
       // Tempo: Traegheit
       let vz=Math.min(vZiel,vCap);
@@ -692,7 +710,7 @@
     const zaehle=(art)=>S.ereignisse.filter(e=>e.art===art).length;
     const statistik={wechsel:S.wechselN, stabStuerze:S.stabStuerze, ueberrundungen:S.ueberrundungen, fuehrungswechsel:S.fuehrungswechsel, kontakte:S.kontakte,
       ellbogen:zaehle("ellbogen"), verhaken:zaehle("verhaken"), windschatten:zaehle("windschatten"),
-      ...(S.gel?{abgedraengt:S.abgedraengt, nebenStrecke:S.nebenStrecke, zurueck:zaehle("zurueck_auf_strecke")}:{}),
+      ...(S.gel?{abgedraengt:S.abgedraengt, nebenStrecke:S.nebenStrecke, aufpralle:S.aufpralle, stuerze:S.stuerze, zurueck:zaehle("zurueck_auf_strecke")}:{}),
       maxKontaktM:Math.max(0,...S.ereignisse.filter(e=>e.bodenM!=null&&["ellbogen","verhaken","abprall","foul"].includes(e.art)).map(e=>e.bodenM))};
     return {disziplin:"staffel", format:"gross", ...(S.gel?{strecke:"gelaende"}:{}), saat:S.saat, runden:SG.runden, rundenLaengeM:+S.L.toFixed(2), dauerSieger:S.dauerSieger??null, dauerGesamt:S.dauerGesamt,
       teams, laeufer, ereignisse:S.ereignisse.slice(), statistik};

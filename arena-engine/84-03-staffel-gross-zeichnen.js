@@ -239,9 +239,9 @@
       const x=3+rnd()*(NX-6),y=3+rnd()*(NY-6); let q=rnd()*wSum,nm=verf[0][0]; for(const [n,w] of verf){ if(q<w){ nm=n; break; } q-=w; }
       if(nah(x,y,nm.startsWith("gruppe")?4.2:2.4))continue; props.push({k:"r_"+nm,x,y});
     }
-    // Engstellen (Gelaende-Rundkurs): Felsen saeumen den verengten Weg beidseitig, so sieht man, warum es dort eng ist
+    // Engstellen (Gelaende-Rundkurs): Innenkante der Felsen = Wand der Rechnung (Aufprall, G.offBreit). Felsen saeumen den verengten Weg beidseitig, so sieht man, warum es dort eng ist
     if(G){ const felsen=["fels_klein","fels_spitz","gruppe_felsen","fels_klein"].filter(n=>sgzB("r_"+n));
-      if(felsen.length)for(const q of G.engstellen){ let k=0; for(let s=q.c-q.halb-q.rampe*.7;s<=q.c+q.halb+q.rampe*.7;s+=2.2){ for(const seite of [-1,1]){ const jit=sgzHash2(Math.round(s*10),seite+3,9), p=anRoute(s,seite*(hw(s)+.75+jit*.9)); props.push({k:"r_"+felsen[(k++)%felsen.length],x:p.x,y:p.y}); } } } }
+      if(felsen.length)for(const q of G.engstellen){ let k=0; for(let s=q.c-q.halb-q.rampe*.7;s<=q.c+q.halb+q.rampe*.7;s+=2.2){ for(const seite of [-1,1]){ const jit=sgzHash2(Math.round(s*10),seite+3,9), p=anRoute(s,seite*(hw(s)+(G.offBreit(s)-SG.rand)+.85+jit*.3)); props.push({k:"r_"+felsen[(k++)%felsen.length],x:p.x,y:p.y}); } } } }
     const lS=kurs.linieS, gV=kurs.gasse.von, gB=kurs.gasse.bis;
     const fest=(k,s,d,sk)=>{ if(!sgzB("r_"+k))return; const p=anRoute(s,d); props.push({k:"r_"+k,x:p.x,y:p.y,sk}); };
     // Start/Ziel-Linie: das breite Tor des Zeitfahrens (r_tor8: zwei Pfeiler, Balken, Fahne, im Stil des Gebiets) quer ueber die ganze Gasse. Das Bild ist fuer einen Weg entlang der y-Achse
@@ -448,6 +448,8 @@
     let al=1; if(st==="bank")al=sgKl((kurs.breiteBei(g.sAbs)+1.0-Math.abs(g.d))/1.0,0,1);
     f.alpha=al;
     if(al>0.01){ f.st.vizAniPhase=geht?((f.zyk%1)+1)%1:null; f.st.vizBlick8=f.blick.k; f.st.vx=0; f.st.vy=0; }
+    // Felsenwand (84-06): Taumeln und Sturz nach dem Aufprall kommen aus der Rechnung (benommenBis/sturzBis), vorhandene Treffer-Animation
+    if(S.gel&&al>0.01){ const ben=g.benommenBis>S.t, stu=g.sturzBis>S.t; f.st.vizSturz=stu; f.st.vizArt=(ben&&!stu)?"treffer":undefined; f.st.vizArtProg=ben?sgKl((S.t-(g.benommenT0||0))/0.5,0,1):undefined; }
     return {lg,f,geht,al};
   }
   // Ohne Zeichnen (Sicht-Spur im Node-Motor): alle Laeufer auf den Stand der Zeit S.t bringen, wie es ein gezeichnetes Bild taete
@@ -535,6 +537,14 @@
         c.save(); c.translate(mx,my); c.strokeStyle="rgba(255,236,170,"+(1-q).toFixed(2)+")"; c.lineWidth=3.4*Zm; c.lineCap="round";
         for(let k=0;k<9;k++){ const wi=k/9*6.283+.3, r0=(8+26*q)*Zm, r1=(18+40*q)*Zm; c.beginPath(); c.moveTo(Math.cos(wi)*r0,Math.sin(wi)*r0*.8); c.lineTo(Math.cos(wi)*r1,Math.sin(wi)*r1*.8); c.stroke(); } c.restore(); }
     }
+    // Benommen (Aufprall an der Felsenwand, 84-06): ueber allem, damit Felsen und Pulk den Betroffenen nicht verdecken: pulsierender Ring am Boden und drei kreisende Sterne ueber dem Kopf
+    if(S.gel)for(const u of S.laeufer){ const g=u.sg; if(!(g.benommenBis>S.t))continue;
+      const lg=sgzLage(u,S), bx=SX(lg.ix), by=SY(lg.iy), fb=sgKl((g.benommenBis-S.t)/0.4,0,1), stu=g.sturzBis>S.t, pul=.5+.5*Math.sin(S.t*14);
+      c.save(); c.globalAlpha=fb*(.55+.35*pul); c.translate(bx,by); c.scale(1,.5); c.strokeStyle="#ffd24a"; c.lineWidth=3.2*Zm; c.beginPath(); c.arc(0,0,(20+7*pul)*Zm,0,7); c.stroke(); c.restore();
+      { const zb=(typeof pixelFigurBereit==="function")?pixelFigurBereit(u.n):null, ff=sgzFigurVon(u); if(zb&&ff){ c.globalAlpha=1; try{ zeichnePixelFigur(c,ff.st,bx,by-PIXEL_FUSS*ZG,ZG,zb,ff.blick?ff.blick.r4:0); }catch(e){} } }   // noch einmal obenauf: der Betroffene steht sichtbar vor Felsen und Pulk
+      c.save(); c.fillStyle="#ffe27a"; c.strokeStyle="#6b4a08"; c.lineWidth=1.6*Zm; c.globalAlpha=fb;
+      for(let q=0;q<3;q++){ const aw=S.t*8+q*2.094, sx=bx+Math.cos(aw)*16*Zm, sy=by-(stu?30*Zm:figH+10*Zm)+Math.sin(aw)*6*Zm, r=7*Zm; c.beginPath(); for(let k=0;k<8;k++){ const rr=k%2?r*.45:r, an=k*Math.PI/4-Math.PI/2; c.lineTo(sx+Math.cos(an)*rr,sy+Math.sin(an)*rr); } c.closePath(); c.fill(); c.stroke(); }
+      c.restore(); }
     ab('effekte');
     // Schilder der Stabtraeger: Verteilung ohne Ueberdeckung (sgzSchilderVerteilen), auch bei 20 Schildern lesbar
     sgzSchilderVerteilen(c,labels,(S.N>16?12.5:14)*U,U,Zm);

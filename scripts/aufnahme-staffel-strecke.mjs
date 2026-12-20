@@ -42,7 +42,7 @@ let SAAT = 11;
 const POD = () => ({ teams: TEAMS.map((k, i) => ({ name: NAMEN[i], kader: k.slice(0, 12) })), k: 6, saat: SAAT, aufstellung: null, eigeneSeite: EIGEN });
 
 async function neueSeite(w, h) {
-  const seite = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+  const seite = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: Number(process.env.DSF || 1) });
   seite.on("pageerror", (e) => { fehler++; console.log("[pageerror]", e.message); });
   seite.on("console", (m) => { if ((m.type() === "error" && !/404/.test(m.text())) || /Staffel/.test(m.text())) { fehler++; console.log("[console]", m.text().slice(0, 300)); } });
   seite.on("response", (r) => { if (r.status() >= 400) console.log("[http]", r.status(), r.url().slice(0, 160)); });
@@ -121,6 +121,32 @@ if (nimm("karte")) {
   await sa.evaluate("window.__arena.staffelGross.kamera.karte(true); window.__arena.staffelGross.kamera.sofort&&window.__arena.staffelGross.kamera.sofort()");
   await sa.evaluate("window.__arena.sondenLauf(30)");
   await foto2("karte");
+}
+// Aufprall an der Felsenwand (84-06): der erste Aufprall mit Sturz (sonst irgendeiner); Foto kurz vor, dann beim Taumeln/Sturz, dazu Rechnung gegen Bild
+if (nimm("aufprall")) {
+  let gef = null, gesehen = 0;
+  for (let i = 0; i < 12000 && !gef; i++) {
+    gef = await sa.evaluate(([ab, egal]) => { const S = window.__arena.staffelGross.zustand();
+      for (let k = ab; k < S.ereignisse.length; k++) { const e = S.ereignisse[k]; if (e.art === "fels_aufprall" && (e.sturz || egal)) return { t: e.t, id: e.id, sturz: e.sturz, s: e.s, dM: e.dM, wandM: e.wandM, x: e.x, y: e.y }; }
+      return { gesehen: S.ereignisse.length }; }, [gesehen, process.env.EGAL === "1"]);
+    if (gef.gesehen != null) { gesehen = gef.gesehen; gef = null; await sa.evaluate("window.__arena.sondenLauf(6)"); }
+  }
+  console.log("Aufprall:", JSON.stringify(gef));
+  await foto2("aufprall-moment");
+  await sa.evaluate("window.__arena.sondenLauf(50)");
+  const st = await sa.evaluate((id) => { const S = window.__arena.staffelGross.zustand(); const u = S.laeufer.find((x) => x.id === id); const g = u.sg; return { t: S.t, benommen: g.benommenBis > S.t, sturz: g.sturzBis > S.t, v: +g.vAct.toFixed(2), d: +g.d.toFixed(2) }; }, gef.id);
+  console.log("Zustand nach 0,8 s:", JSON.stringify(st));
+  await foto2("aufprall");
+  await sa.evaluate("window.__arena.sondenLauf(70)");
+  await foto2("aufprall-danach");
+}
+if (nimm("minikarte") && wunsch) {
+  // Minikarte nah: die Punkte muessen auf dem Strich der Strecke liegen (nur auf ausdrueckliche Anfrage, NUR=minikarte)
+  await sa.evaluate("window.__arena.sondenLauf(3600)");
+  await sa.waitForTimeout(500); await sa.evaluate("window.__arena.sondenLauf(1)"); await sa.waitForTimeout(200);
+  const datei = path.join(AUS, `${SAAT}-${gebiet}-minikarte.png`);
+  await (await sa.$(".sga-karte")).screenshot({ path: datei });
+  console.log("Bild:", datei);
 }
 await sa.close();
 await b.close(); server.close();

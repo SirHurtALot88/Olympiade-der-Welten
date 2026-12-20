@@ -19,6 +19,10 @@
     ds:0.5,
     // Anzeige: Bildpunkte je Meter Hoehe (nur Zeichnung); Gelaende neben der Strecke, in dem man noch laufen kann (Meter)
     vis:80, offBreit:2.4,
+    // Felsenwand an den Engstellen: dort ist neben dem Weg nur noch wandBreit Meter bis zu den Felsen (Kante der Rechnung = Innenkante der Felsen im Bild); wer dagegen gestossen wird, prallt auf
+    wandBreit:1.1, wandEng:0.4,
+    // Aufprall: Tempo sofort auf diesen Anteil, danach benommen (Dauer s, Tempo-Anteil); Sturz mit Wahrscheinlichkeit aus Tempo und Wendigkeit (Dauer s)
+    prallV:0.3, benommenS:1.2, benommenV:0.55, sturzS:1.5, sturzP0:0.25, sturzPV:0.3, sturzPWen:0.25,
     // Wirkung: neben der Strecke nur dieser Anteil des Tempos, und diese Puste-Mehrkosten
     vOff:0.55, zehrOff:1.25,
     // Steigung: bergauf bremst (Stehvermoegen und Zug mildern), bergab traegt (Wendigkeit nutzt es); Puste bergauf mehr, bergab weniger
@@ -94,6 +98,9 @@
     for(const q of weit)abschnitte.push({art:"weit",c:q.c,halb:q.halb,rampe:q.rampe,plus:q.plus});
     for(const q of belagAbschn)abschnitte.push({art:SGG.belag[q.art].name,s0:q.s0,s1:q.s1,code:q.art});
     return {len, vis:SGG.vis, basisHalb, hoeheM:(s)=>lin(hoehe,s), steigung:grad, dBreite:(s)=>lin(dBreite,s), eng:(s)=>lin(eng,s),
+      // Breite des begehbaren Gelaendes neben der Wegkante (Rechnung) und Wandanteil 0..1 (1 = Felsenwand)
+      wand:(s)=>Math.max(0,Math.min(1,lin(eng,s)/SGG.wandEng)),
+      offBreit:(s)=>{ const w=Math.max(0,Math.min(1,lin(eng,s)/SGG.wandEng)); return SGG.offBreit-(SGG.offBreit-SGG.wandBreit)*w; },
       belagBei:(s)=>{ const {i}=wrapI(s); const code=bel[i]; return {code, name:SGG.belag[code].name, v:belV[i], z:belZ[i]}; },
       huegel, engstellen, weit, belagAbschn, abschnitte, frei};
   }

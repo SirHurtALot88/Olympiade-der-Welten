@@ -125,10 +125,10 @@
     const fe=document.createElement("div"); fe.className="sga-t sga-fenster"; fe.style.display="none";
     fe.addEventListener("click",()=>{ const q=sga.fensterZiel; if(!q)return; const u=sga.R.byId&&sga.R.byId.get(q); if(u)sgaFrei(u.seite); }); root.appendChild(fe); sga.fenster=fe;
     sgaMasse();
-    // Karten-Polylinie einmal (Iso-Einheiten wie die Kamera: sgzIso mit Versatz, ohne Hoehe)
+    // Karten-Polylinie (Iso-Einheiten wie die Kamera: sgzIso mit Versatz UND Bodenhoehe, damit Strich, Punkte und Sichtfenster dieselbe Lage haben; neu gerechnet, sobald das Relief der Welt steht)
     const kurs=S.kurs, pts=[]; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-    for(let s=0;s<=kurs.laenge+0.01;s+=2){ const p=kurs.punktBei(Math.min(s,kurs.laenge)), q=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],0); pts.push(q); x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]); }
-    sga.kp={pts,x0,x1,y0,y1};
+    for(let s=0;s<=kurs.laenge+0.01;s+=2){ const p=kurs.punktBei(Math.min(s,kurs.laenge)), q=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],sgzH(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1])); pts.push(q); x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]); }
+    sga.kp={pts,x0,x1,y0,y1,relief:sgz.relief||null};
     sga.eigen=Number.isInteger(o.eigenesTeam)?o.eigenesTeam:null;
   }
 
@@ -155,6 +155,9 @@
 
   // ---- Karte ----------------------------------------------------------------------------------------------------------------
   function sgaKarteZeichnen(){
+    if(sga.kp&&sga.S&&sga.kp.relief!==(sgz.relief||null)){ const kurs=sga.S.kurs, pts=[]; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+      for(let s=0;s<=kurs.laenge+0.01;s+=2){ const p=kurs.punktBei(Math.min(s,kurs.laenge)), q=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],sgzH(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1])); pts.push(q); x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]); }
+      sga.kp={pts,x0,x1,y0,y1,relief:sgz.relief||null}; }
     const kc=sga.karte, S=sga.S, kp=sga.kp, dpr=sga.dpr||sgz.dpr||1; if(!kc||!kp)return;
     const r=kc.getBoundingClientRect(), w=Math.max(40,Math.round(r.width*dpr)), hh=Math.max(20,Math.round(r.height*dpr));
     if(kc.width!==w||kc.height!==hh){ kc.width=w; kc.height=hh; }
@@ -164,16 +167,16 @@
     g.strokeStyle="rgba(244,230,196,.22)"; g.lineWidth=9*e; g.beginPath(); kp.pts.forEach((p,i)=>i?g.lineTo(kx(p[0]),ky(p[1])):g.moveTo(kx(p[0]),ky(p[1]))); g.stroke();
     g.strokeStyle="rgba(244,230,196,.7)"; g.lineWidth=2*e; g.stroke();
     // Gelaende-Rundkurs (84-06): Abschnitte farbig auf der Karte (Belag, Steigung gelb, Engstelle orange)
-    if(S.kurs.gelaende){ const G=S.kurs.gelaende, strich=(s0,s1,farbe,br)=>{ g.strokeStyle=farbe; g.lineWidth=br*e; g.beginPath(); let erst=true; for(let s=s0;s<=s1;s+=2){ const p=S.kurs.punktBei(s), a=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],0); erst?g.moveTo(kx(a[0]),ky(a[1])):g.lineTo(kx(a[0]),ky(a[1])); erst=false; } g.stroke(); };
+    if(S.kurs.gelaende){ const G=S.kurs.gelaende, strich=(s0,s1,farbe,br)=>{ g.strokeStyle=farbe; g.lineWidth=br*e; g.beginPath(); let erst=true; for(let s=s0;s<=s1;s+=2){ const p=S.kurs.punktBei(s), a=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],sgzH(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1])); erst?g.moveTo(kx(a[0]),ky(a[1])):g.lineTo(kx(a[0]),ky(a[1])); erst=false; } g.stroke(); };
       for(const q of G.belagAbschn)strich(q.s0,q.s1,q.art===1?"rgba(190,186,176,.95)":q.art===2?"rgba(120,78,44,.95)":"rgba(232,196,110,.95)",4);
       for(const q of G.huegel)strich(q.c-q.w*.8,q.c+q.w*.8,"rgba(246,212,92,.9)",2.4);
       for(const q of G.engstellen)strich(q.c-q.halb,q.c+q.halb,"rgba(232,120,40,1)",6); }
     // Start/Ziel-Linie
-    { const p=S.kurs.punktBei(SG.linieS), a=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],0); g.fillStyle="#f0c35a"; g.fillRect(kx(a[0])-2*e,ky(a[1])-7*e,4*e,14*e); }
+    { const p=S.kurs.punktBei(SG.linieS), a=sgzIso(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1],sgzH(p.x+SGZ.versatz[0],p.y+SGZ.versatz[1])); g.fillStyle="#f0c35a"; g.fillRect(kx(a[0])-2*e,ky(a[1])-7*e,4*e,14*e); }
     // Teams: das eigene groesser und zuletzt
     const reihe=S.teams.map((t,i)=>i); if(sga.eigen!=null){ reihe.splice(reihe.indexOf(sga.eigen),1); reihe.push(sga.eigen); }
     for(const i of reihe){
-      const t=S.teams[i], u=t.traeger, o=S.kurs.ortBei(u.sg.sAbs,u.sg.d), q=sgzIso(o.x+SGZ.versatz[0],o.y+SGZ.versatz[1],0), eig=sga.eigen===i;
+      const t=S.teams[i], u=t.traeger, o=S.kurs.ortBei(u.sg.sAbs,u.sg.d), q=sgzIso(o.x+SGZ.versatz[0],o.y+SGZ.versatz[1],sgzH(o.x+SGZ.versatz[0],o.y+SGZ.versatz[1])), eig=sga.eigen===i;
       const mt=sgzMeta(i), px=kx(q[0]), py=ky(q[1]), rr=(eig?8:5)*e;
       g.fillStyle=mt.col; g.strokeStyle=eig?"#fff3cf":"#0a0d12"; g.lineWidth=(eig?3:2)*e; g.beginPath(); g.arc(px,py,rr,0,7); g.fill(); g.stroke();
       // zweites Merkmal bei aehnlichen Farben: 1 dunkler Querstrich, 2 heller Kern

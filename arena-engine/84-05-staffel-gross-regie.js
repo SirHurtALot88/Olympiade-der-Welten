@@ -183,8 +183,14 @@
           else if(e.art==="foul")tag("Foul von "+name(e.team),ids,2.2);
           else tag("Zusammenprall",ids,1.6);
           break; }
+        case "fels_aufprall": {    // Gelaende-Rundkurs (84-06): gegen die Felsenwand gestossen, Aufprall und eventuell Sturz kosten Zeit
+          const ids=e.von!=null?[e.id,e.von]:[e.id];
+          R.reakt.push({id:"fa:"+idx,zeit:e.t+SGR.meldeVerzugS*0.6,ort:Object.assign(sgrOrtBei(S,R.byId.get(e.id)||S.laeufer[0],0),{figuren:ids,art:"k"}),wichtigkeit:e.sturz?8:7,etiketten:["foul"],
+            text:(e.sturz?"Sturz am Felsen: ":"Aufprall am Felsen: ")+name(e.team),grund:name(e.team)+" gegen die Felsenwand prallt",ortName:"Felsenwand"});
+          tag((e.sturz?"Gegen den Felsen! "+name(e.team)+" stürzt":"Gegen den Felsen! "+name(e.team)+" taumelt"),ids,2.6);
+          break; }
         case "neben_strecke":    // Gelaende-Rundkurs (84-06): wer ueber die Kante hinaus ist, laeuft deutlich langsamer
-          tag("Neben der Strecke! "+name(e.team)+" verliert Tempo",e.von!=null?[e.id,e.von]:[e.id],2.4);
+          tag("Neben der Strecke! "+name(e.team)+" verliert Tempo",e.von!=null?[e.id,e.von]:[e.id],1.4);
           break;
         case "stab_faellt": {
           R.reakt.push({id:"sf:"+idx,zeit:e.t+SGR.meldeVerzugS,ort:Object.assign(sgrOrtBei(S,R.byId.get(e.id)||S.laeufer[0],0),{figuren:[e.id],art:"sf"}),wichtigkeit:7,etiketten:[],
