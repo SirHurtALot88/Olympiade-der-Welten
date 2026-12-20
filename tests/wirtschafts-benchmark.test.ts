@@ -52,6 +52,31 @@ describe("Wirtschafts-Benchmark (Kurzversion, 3 Saisons)", () => {
     for (const z of alt.zeilen) expect(Math.abs(z.rest)).toBeLessThan(1e-6);
   });
 
+  it("Weltfaktor: Würfel wie im Spiel, wirkt auf die Einnahmen, das Buch stimmt, ohne Faktor ist er 1", () => {
+    const w = lauf({ saisons: 6, weltfaktor: "spiel" });
+    for (const z of w.zeilen) {
+      expect(z.weltFaktor).toBeGreaterThanOrEqual(0.82);
+      expect(z.weltFaktor).toBeLessThanOrEqual(1.24);
+      expect(Math.abs(z.rest)).toBeLessThan(1e-6);
+    }
+    expect(new Set(w.zeilen.map((z) => z.weltFaktor)).size).toBeGreaterThan(2);
+    expect(lauf({ weltfaktor: "aus" }).zeilen.every((z) => z.weltFaktor === 1)).toBe(true);
+    // feste Folge: Einnahmen folgen dem Faktor (0,8 gegen 1,0), Geld kommt nie aus dem Nichts
+    const krise = lauf({ saisons: 4, weltfaktor: "1,0.8,1,1" });
+    expect(krise.zeilen.map((z) => z.weltFaktor)).toEqual([1, 0.8, 1, 1]);
+    const q = (i: number) => krise.zeilen[i]!.buchung.einn / krise.zeilen[i]!.buchung.einnBasis;
+    expect(q(1)).toBeLessThan(0.88);
+    expect(q(1)).toBeGreaterThan(0.75);
+    expect(Math.abs(q(0) - 1)).toBeLessThan(0.04);
+    for (const z of krise.zeilen) expect(Math.abs(z.rest)).toBeLessThan(1e-6);
+  });
+
+  it("Angriff und Börsen-Faktor laufen und halten das Geld zusammen", () => {
+    const a = lauf({ saisons: 5, weltfaktor: "boerse", angriff: { ab: 0.6, anteil: 0.2, schwelle: 2.5, sonst: 0.05 } });
+    for (const z of a.zeilen) expect(Math.abs(z.rest)).toBeLessThan(1e-6);
+    expect(a.zeilen.some((z) => Object.values(z.ligen).some((l) => l.angriffGeld > 0))).toBe(true);
+  });
+
   it("Gini: gleich verteilt = 0, alles bei einem = fast 1", () => {
     expect(gini([5, 5, 5, 5])).toBeCloseTo(0, 6);
     expect(gini([0, 0, 0, 10])).toBeGreaterThan(0.7);

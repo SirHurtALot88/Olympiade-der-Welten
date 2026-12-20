@@ -6,6 +6,8 @@
 
 - Voller Lauf: `npx tsx scripts/wirtschafts-benchmark/lauf.ts` (30 Saisons, 200 Klubs, rund 5 Sekunden, kein API-Aufruf). Mehrere Saaten: `--seeds 4`.
 - Vergleiche: `--pool-erloes 0.36` (Regel heute: Verkauf an den Pool für 36 % MW bei Rückfederung, Notverkauf, Ersetzen = Geld aus dem Nichts; Standard 0) und `--vertragsende-erloes vk` (Vertragsende unserer Teams zum Verkaufswert statt 0), `--ohne-alter`, `--ohne-wiedergeburt`, `--preis konzept`, `--handgeld heute`, `--apron alle`, `--ohne-sponsor-konzept`.
+- Weltfaktor (Salary-Faktor, Chris 20.12.): `--weltfaktor spiel` (Standard: je Saison gleichverteilt 0,82 bis 1,24 wie im Spiel), `aus` (immer 1), `boerse` (Vorschlag: bleibt eine Weile, mit Einbrüchen) oder eine feste Folge wie `1,1,1,0.8,0.85,0.9`; `--ausblick 1` (wie viel vom Faktor das Budget vorher einrechnet, Spiel zeigt 5 Saisons), `--angriff ab,anteil,schwelle,sonst` (Vorschlag: ehrgeizige Vorstände geben Kasse über der Reserve frei). Der Bericht hat die Tabelle „Weltfaktor und Weltkasse je Saison“.
+- Krisen-Auswertung (Kredite, Folgen schlechter Jahre, Dämpfer, Vorschläge): `npx tsx scripts/wirtschafts-benchmark/krisen.ts --seeds 3` (rund 5 Minuten, schreibt `krisen.md`); Bericht 20.12. in `/mnt/project-files/wirtschafts-benchmark/krisen-kredite-20-12.md`.
 - Ausgabe nach `outputs/wirtschafts-benchmark/` (nicht im Repo): `bericht.md` (Welt je Saison, Top-100, je Liga), `kennzahlen.json`, `ligen-saisons.csv`.
 - Vor dem Lauf einmal `npm ci --ignore-scripts` (Cloud). Der CI-Kurztest `tests/wirtschafts-benchmark.test.ts` rechnet 3 Saisons und prüft Geld-Erhaltung, Kadergrenzen, Determinismus.
 
