@@ -17,7 +17,7 @@ import { BcMoralGesicht, BcSeg } from "@/components/foundation/broadcast";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, TransferBilanzCharakter, TransferBilanzRecord, TransferBilanzStufe, TransferBilanzZeile } from "@/lib/data/olyDataTypes";
-import { stufeFuerVertrauen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { stufeFuerVertrauen, vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { transferBilanzenDesTeams } from "@/lib/board/transfer-bilanz-ziel";
 import {
   TRANSFER_BILANZ_GEWICHTE,
@@ -247,7 +247,7 @@ function BilanzSicht({
   const meter = g.bilanzwert;
   const vertrauenHeute = gameState.seasonState.boardConfidence?.[b.teamId]?.value ?? null;
   const gebucht = b.vertrauen.wirkt ? b.vertrauen.gebuchtGesamt : 0;
-  const freigabe = vertrauenHeute != null ? stufeFuerVertrauen(vertrauenHeute) : null;
+  const freigabe = vertrauenHeute != null ? stufeFuerVertrauen(vertrauenHeute, vorstandStufenFuer(gameState)) : null;
   const sichtbar = draft ? [...zeilen].filter((z) => z.bilanzwert != null).sort((x, y) => (y.bilanzwert ?? 0) - (x.bilanzwert ?? 0)) : zeilen;
   const tabelle = draft ? [...sichtbar.slice(0, 3), ...sichtbar.slice(-3)].filter((z, i, a) => a.findIndex((q) => q.playerId === z.playerId) === i) : zeilen;
   const gewaehlt = sortierung;
