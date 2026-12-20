@@ -4917,6 +4917,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SCHATTEN_HANDSCHRIFT (20.12., lib/resolve/schatten-handschrift.ts): Wechselliste der laufenden Saison. */
+  schattenHandschrift?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** LAUFZEIT_TENDENZ (20.12., lib/resolve/laufzeit-tendenz.ts): Wechselliste der laufenden Saison. */
   laufzeitTendenz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** BASKETBALL_REBOUND (19.12., lib/resolve/basketball-rebound.ts): Wechselliste der laufenden Saison. */

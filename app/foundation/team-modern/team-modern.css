@@ -79,7 +79,7 @@
   position: relative;
   min-width: 0;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto max-content minmax(0, 1fr);
   align-items: center;
   gap: calc(0.7 * var(--tsu));
   padding: calc(0.45 * var(--tsu)) calc(0.8 * var(--tsu));
@@ -131,13 +131,18 @@
   flex-direction: column;
   align-items: flex-end;
   min-width: 0;
-  max-width: 9em;
+  max-width: 100%;
+  justify-self: end;
 }
 .tsm-kachel__wert strong {
   font-size: calc(1.4 * var(--tsu));
   line-height: 1;
   color: var(--bc-creme);
   white-space: nowrap;
+  /* langer Kapitänsname (Sichtung 19.12.): wird gekürzt statt über den Titel zu laufen, der volle Name steht im Hover */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tsm-kachel__wert > span {
   font-size: calc(0.7 * var(--tsu));

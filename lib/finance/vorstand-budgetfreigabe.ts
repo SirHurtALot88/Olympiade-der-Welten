@@ -650,7 +650,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
     : alle
       ? `Alles auf eine Karte: bis auf ${Math.round(ALLES_PUFFER_ANTEIL * 100)} % Puffer darf alles ausgegeben werden.`
       : freigabe.grund === "vertrauen"
-        ? `Vorstandsvertrauen ${freigabe.vertrauen!.toFixed(1)} (${freigabe.stufe}): ${prozent} % des Budgets sind zum Ausgeben freigegeben, der Rest bleibt als Puffer auf dem Konto.`
+        ? `Vorstandsvertrauen ${freigabe.vertrauen!.toFixed(1).replace(".", ",")} (${freigabe.stufe}): ${prozent} % des Budgets sind zum Ausgeben freigegeben, der Rest bleibt als Puffer auf dem Konto.`
         : "Kein Vertrauenswert vorhanden: der Vorstand gibt das gesamte Budget frei.";
 
   // Gehaltstopf.

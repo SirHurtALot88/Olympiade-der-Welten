@@ -60,9 +60,9 @@ describe("Transfermarkt neu: Vorgaben von Chris (18.11.)", () => {
     expect(kader).toContain("Saison-PP");
   });
 
-  it("Draft ist nur ein Platzhalter-Reiter", () => {
-    expect(modern).toContain("tm-draft-platzhalter");
-    expect(modern).toContain("tm-reiter-draft");
+  it("Draft ist kein Platzhalter-Reiter im Transfermarkt (kein BALD, keine tote Ansicht)", () => {
+    expect(modern).not.toContain("tm-draft-platzhalter");
+    expect(modern).not.toContain("tm-reiter-draft");
   });
 
   it("zeigt die Wichtigkeit je Disziplin (Auftritte, Slots) und sortiert danach", () => {
