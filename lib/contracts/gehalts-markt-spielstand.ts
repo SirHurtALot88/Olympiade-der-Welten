@@ -12,7 +12,6 @@
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getProjectedTeamApronSalaryBase, resolveTeamApronSalaryCeiling } from "@/lib/ai/ai-cash-salary-target-service";
-import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import { gehaltsPersoenlichkeitVon, spielerRangPerzentil, teamStaerkePerzentil } from "@/lib/contracts/gehalts-lage-spielstand";
 import {
@@ -24,6 +23,7 @@ import {
   zahlungsbereitschaftFuer,
 } from "@/lib/contracts/gehalts-markt";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { liga40Zeile } from "@/lib/season/liga-format";
 import { gehaltsMarktAktivFuer } from "@/lib/resolve/gehalts-markt";
 
@@ -80,7 +80,8 @@ type KlubLage = { teamId: string; raumRelativ: (basisGehalt: number) => number; 
 function klubLagen(gameState: GameState): KlubLage[] {
   const lagen: KlubLage[] = [];
   for (const team of gameState.teams ?? []) {
-    if (!istKiTeam(gameState, team.teamId)) continue;
+    // Gleiche Prüfung wie `istKiTeam` (lib/ai/ki-merkliste.ts), ohne dessen schwere Importkette (Datenbank) ins Browser-Bündel zu ziehen.
+    if ((getTeamControlSettings(gameState, team.teamId)?.controlMode ?? (team.humanControlled ? "manual" : "ai")) !== "ai") continue;
     const kader = (gameState.rosters ?? []).filter((r) => r.teamId === team.teamId).length;
     if (kader >= 16) continue;
     const raum = resolveTeamApronSalaryCeiling(gameState, team.teamId) - getProjectedTeamApronSalaryBase(gameState, team.teamId);
