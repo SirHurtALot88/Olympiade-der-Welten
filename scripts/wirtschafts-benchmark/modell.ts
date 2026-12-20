@@ -21,6 +21,7 @@ import { verkaufsfaktorFuerRang } from "@/lib/market/verkaufsfaktor-kern";
 import { berechneHandgeld } from "@/lib/contracts/handgeld";
 import { GEHALTS_MARKT, forderungMarktFuer, halteAufschlagFuer, wachstumsFaktorFuer, freiStartAufschlagFuer, klubPrestigeFuer, lerneAmMarkt, unzufriedenMitGehalt, zahlungsbereitschaftFuer } from "@/lib/contracts/gehalts-markt";
 import { LIGA_40_TABELLE } from "@/lib/season/liga-format";
+import { sterneAuszahlung, sterneErwartung, sterneKonditionen } from "@/lib/sponsors/sponsor-sterne-modell";
 import { BOERSE, MARKT_ELASTIZITAET, boerseSchritt, marktIndexNach } from "@/lib/season/welt-boerse";
 import { KADER_MIN as AUSLAND_KADER_MIN, KADER_MIN_UEBERSTAERKE, KAPPE_LIGA2, NOTVERKAUF_AB, TOP6_KAPPE, UEBERSTAERKE } from "@/lib/schatten/schatten-parameter";
 import { APRON_LINE_1_MEDIAN_FACTOR_SCHARF, APRON_LINE_2_MEDIAN_FACTOR_SCHARF, computeApronSettlement } from "@/lib/season/apron-service";
@@ -44,7 +45,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Ruf und Liga unserer 40 Teams", art: "echt", quelle: "lib/season/liga-format.ts (LIGA_40_TABELLE)" },
   { baustein: "Marktwert- und Gehaltskurve aus der Spielerliste", art: "echt", quelle: "data/generated/oly-player-stats.json (Kurve über Rating, wandert mit der Entwicklung)" },
   { baustein: "Gleiche Buchung für alle 200 Klubs (Stempel auslandBuchung, 20.12.)", art: "echt", quelle: "lib/schatten/schatten-kern.ts (vermittleErsetzten, auslandsEinnahmen): Ersetzte Auslandsspieler gehen auf die Verkaufsliste statt in den Pool (`ersetzenListe`, im Spiel `vermittleErsetzten`), Sponsor-Topf auch im Ausland (`sponsorAusland`, im Spiel `auslandsEinnahmen`); Rückweg `ersetzenListe: false, sponsorAusland: null`. Eichung des Überschusses im Modell 0,28, im Spiel 0,18 (andere Gehaltsquote)" },
-  { baustein: "Sponsor-Topf unserer Ligen", art: "schalter", quelle: "Konzept 15.7: Topf = Satz × Ligagehälter + fester Überschuss (`sponsor`); der echte Topf (lib/sponsors/sponsor-topf-modell.ts) ist nicht angeschlossen" },
+  { baustein: "Sponsor-Topf unserer Ligen", art: "schalter", quelle: "Konzept 15.7: Topf = Satz × Ligagehälter + fester Überschuss (`sponsor`); der echte Topf (lib/sponsors/sponsor-topf-modell.ts) ist nicht angeschlossen. Seit 20.12. Unterschalter `sponsor.stufen` (Sponsor-Stufen nach Rang): Grundbetrag nach Stärkerang (gemessene Kurve `SPONSOR_GRUND_REL`, echter Spielstand) und Vertragsart Fest/Leistung/Prämie zahlt nach Endplatz über den echten Code `sterneKonditionen`/`sterneAuszahlung`, Ausgleich je Liga Summe 0" },
   { baustein: "Gehaltsmarkt: Forderung nach Wesen und Klub-Reiz, Zahlungsbereitschaft je Klub, Lernen am Markt, Schwung (Schalter `gehaltsMarkt`)", art: "echt", quelle: "lib/contracts/gehalts-markt.ts (Stempel `gehaltsMarkt`, Scheibe 1, 20.12.); `--gehalts-markt markt` zeigt die neue Regel, `alt` das heutige Verhalten (Stempel alt)" },
   { baustein: "Geldkraft, Lohnindex, Abfindung, Kredite zwischen Klubs, Investor-Rettung, Ausbau, Gehaltsbudget", art: "schalter", quelle: "Konzept 20.12. Abschnitt 15 bis 17, noch kein Code (W2 bis W5)" },
   { baustein: "Weltfaktor (Salary-Faktor) und Welt-Börse: Würfel, Ausblick, Fans/Marketing voll elastisch", art: "echt", quelle: "lib/season/welt-boerse.ts (boerseSchritt, marktIndexNach, BOERSE); Würfel `spiel` (0,82 bis 1,24 gleichverteilt, Stempel weltBoerse = alt) nachgebaut aus lib/season/season-economy-factors.ts; Elastizität Sponsor 1, Fans/Marketing 1 (alt 0,7, Spiel 0,8/0,6). Angriff (B) ist Schalter `angriff` (im Spiel: leichte Näherung in kiHebelWahl)" },
@@ -110,7 +111,20 @@ export type Parameter = {
   /** Einnahmen unserer Liga 1/2 ohne Sponsor-Konzept (Ø 76 wie Rechnung 18.12.). */
   olyEinnahmen: [number, number];
   /** Sponsor-Konzept 15.7: Topf = satz × Ligagehälter + mf je Team; bremse = höchste Änderung je Saison. `null` = olyEinnahmen fest. */
-  sponsor: { satz: number; mf: [number, number]; bremse: number; /** Topf-Satz der Liga 2 (Versuch 20.12.), fehlt = wie `satz`. */ satz2?: number } | null;
+  sponsor: {
+    satz: number;
+    mf: [number, number];
+    bremse: number;
+    /** Topf-Satz der Liga 2 (Versuch 20.12.), fehlt = wie `satz`. */
+    satz2?: number;
+    /**
+     * SPONSOR-STUFEN NACH RANG (Messung am echten Spielstand „CF new“ 20.12., `scripts/messe-sponsor-nach-rang-am-abbild.ts`): nur unsere Ligen. Der Grundbetrag eines Klubs hängt
+     * an seinem Stärkerang (Erwartungsrang) in der Liga nach der gemessenen Kurve `SPONSOR_GRUND_REL` statt am Ruf; die Vertragsart (Fest/Leistung/Prämie) zahlt am
+     * Saisonende nach dem ECHTEN Endplatz (echter Code `sterneKonditionen`/`sterneAuszahlung`), der Unterschied zur Erwartung wird in der Liga ausgeglichen (Summe 0, wie der
+     * Übertrag im Spiel). Braucht `aufAb` (Endplatz). `praemie`/`fest` = Anteil der Klubs je Liga (1/2) mit dieser Art, der Rest Leistung.
+     */
+    stufen?: { praemie: [number, number]; fest: [number, number] };
+  } | null;
   /** PROBE 20.12.: dieselbe Topf-Regel auch im Ausland (Topf = satz × Ligagehälter, Überschuss = mfAnteil × Grundwert × Geldkraft × Liga-2-Faktor je Team). `null` = Formel wie heute. */
   sponsorAusland: { satz: number; mfAnteil: number; /** wie `sponsor.satz2` für die Auslands-Ligen 2. */ satz2?: number } | null;
   /** PROBE 20.12.: Ausbau erst über Rücklage und diesen Anteil der Einnahmen (Standard 0,25). */
@@ -229,6 +243,14 @@ export type Parameter = {
    */
   schattenBremse: "alt" | "neu";
 };
+
+/**
+ * Grundbetrag des Sponsors nach Stärkerang in der Liga (Platz 1 = stärkster Kader), relativ zum Liga-Mittel. Gemessen am echten Spielstand „CF new“ (20.12., Saison 1,
+ * Spieltag 3, 40 Teams, Mittel aus Liga 1 und 2, `/mnt/project-files/wirtschafts-benchmark/sponsor-echt-20-12/`); ab Rang 14 liegt der Boden bei 0,85. Mittelwert 1.
+ */
+export const SPONSOR_GRUND_REL: readonly number[] = [1.27, 1.25, 1.2, 1.18, 1.15, 1.1, 1.06, 1.04, 1.01, 0.99, 0.96, 0.93, 0.89, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85];
+/** Anteil Prämie/Fest je Liga 1/2 im echten Spielstand (Liga 1: 12 Prämie, 8 Leistung; Liga 2: 6 Prämie, 12 Leistung, 2 Fest). */
+export const SPONSOR_STUFEN_ECHT: { praemie: [number, number]; fest: [number, number] } = { praemie: [0.6, 0.3], fest: [0, 0.1] };
 
 export const STANDARD: Parameter = {
   seed: 1,
@@ -425,6 +447,9 @@ type Klub = {
   sanJahre: number;
   cc: boolean;
   spons?: number;
+  /** Sponsor-Stufen: Stärkerang in der Liga und Vertragsart dieser Saison (nur unsere Ligen, `sponsor.stufen`). */
+  sponsPos?: number;
+  sponsArt?: "fest" | "leistung" | "praemie";
   tb: number;
   kaufte: boolean;
   /** Saisons mit neuem Kredit über den ganzen Lauf. */
@@ -616,6 +641,11 @@ export type AufAbZeile = {
   gehaltsbudget: number;
   auf: boolean;
   ab: boolean;
+  /** Sponsor-Stufen: Grundbetrag dieser Saison (mit Weltfaktor), Vertragsart und die Abweichung der Auszahlung nach Endplatz gegen die Erwartung (Summe je Liga 0). */
+  sponsGrund?: number;
+  sponsArt?: string;
+  sponsAbw?: number;
+  sponsStaerkeRang?: number;
 };
 export type Ergebnis = { parameter: Parameter; zeilen: WeltZeile[]; sekunden: number; start: StartStand; apronLog?: ApronLogZeile[]; aufAbLog?: AufAbZeile[] };
 
@@ -1545,8 +1575,22 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         topfAlt[L] = topf;
         const sp = P.aufAb?.platzSpreizung ?? 0;
         const gew = (c: Klub) => (0.8 + (0.4 * c.ruf) / 100) * (sp > 0 && c.platz !== undefined ? 1 + sp * (1 - (2 * (c.platz - 1)) / Math.max(1, cs.length - 1)) : 1);
-        const w = summe(cs, gew);
-        for (const c of cs) c.spons = (topf * gew(c)) / w;
+        if (P.sponsor.stufen && L.startsWith("OLY")) {
+          // Stufen nach Rang: Grundbetrag nach Stärkerang (gemessene Kurve), Vertragsart je Klub gewürfelt nach den echten Anteilen.
+          const li = zweite ? 1 : 0;
+          const reihe = [...cs].sort((a, b) => summe(top6(b), (p) => p.mw) - summe(top6(a), (p) => p.mw));
+          const relVon = (pos: number) => SPONSOR_GRUND_REL[Math.min(SPONSOR_GRUND_REL.length - 1, Math.round(((pos - 1) * (SPONSOR_GRUND_REL.length - 1)) / Math.max(1, cs.length - 1)))]!;
+          reihe.forEach((c, i) => {
+            c.sponsPos = i + 1;
+            const u = (c.i * 0.6180339887 + s * 0.3819660113) % 1;
+            c.sponsArt = u < P.sponsor!.stufen!.fest[li]! ? "fest" : u < P.sponsor!.stufen!.fest[li]! + P.sponsor!.stufen!.praemie[li]! ? "praemie" : "leistung";
+          });
+          const wr = summe(cs, (c) => relVon(c.sponsPos!));
+          for (const c of cs) c.spons = (topf * relVon(c.sponsPos!)) / wr;
+        } else {
+          const w = summe(cs, gew);
+          for (const c of cs) c.spons = (topf * gew(c)) / w;
+        }
       }
     const kasse0 = summe(klubs, (c) => c.kasse);
     halbjahr();
@@ -1972,6 +2016,29 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         });
       }
       const zeileVon = new Map(aufAbLog.filter((z) => z.saison === s).map((z) => [z.klub, z] as const));
+      if (P.sponsor?.stufen) {
+        // Auszahlung der Vertragsart nach Endplatz gegen die Erwartung; je Liga ausgeglichen (Summe 0), Klub-Kasse +/-.
+        for (const L of ["OLY-1", "OLY-2"]) {
+          const xs = spiele.filter((x) => x.c.liga === L && x.c.sponsPos !== undefined && x.c.spons !== undefined);
+          if (xs.length === 0) continue;
+          const roh = xs.map((x) => {
+            const g = x.c.spons! * weltF;
+            const k = sterneKonditionen(g, x.c.sponsPos!, xs.length, false);
+            const art = x.c.sponsArt ?? "leistung";
+            return { x, g, art, abw: sterneAuszahlung(k, art, x.platz) - sterneErwartung(k, art) };
+          });
+          const mittel = summe(roh, (r) => r.abw) / roh.length;
+          for (const r of roh) {
+            const abw = r.abw - mittel;
+            r.x.c.kasse += abw;
+            const z = zeileVon.get(r.x.c.i)!;
+            z.sponsGrund = r.g;
+            z.sponsArt = r.art;
+            z.sponsAbw = abw;
+            z.sponsStaerkeRang = r.x.c.sponsPos;
+          }
+        }
+      }
       for (const k of KONTINENTE) {
         const l1 = spiele.filter((x) => x.c.liga === `${k}-1`).sort((a, b) => a.platz - b.platz);
         const l2 = spiele.filter((x) => x.c.liga === `${k}-2`).sort((a, b) => a.platz - b.platz);
