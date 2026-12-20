@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
+import { naechstesVerkaufsFenster, transferImmerAktiv } from "@/lib/market/vormerk-regel";
 import { merkeVerkaufVor, nimmVormerkungZurueck, vormerkungenFuer } from "@/lib/market/verkauf-vormerkung";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -50,6 +51,9 @@ export async function POST(request: Request) {
       fensterZurMitteOffen: istMittelFensterOffen(stand),
       mittelSpieltag: mittelSpieltagNummer(stand),
       vormerkungen: vormerkungenFuer(stand, teamId),
+      /** Welches Fenster eine Vormerkung jetzt ausfuehren wuerde: "mitte" (erste Haelfte) oder "wechsel" (Saisonende). */
+      naechstesFenster: naechstesVerkaufsFenster(stand),
+      immerAktiv: transferImmerAktiv(stand),
     });
 
     if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
