@@ -94791,7 +94791,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // sonst entfaellt er. Eine neue Aktion verdraengt Status-Texte an ihrer Stelle (lieber ein Statustext weniger als ein Aktionswort unlesbar). Bereits gesetzte Texte behalten ihre Zeile (kein Springen).
   let TDM_TEXTBLASEN_EXPLIZIT=null;
   const tdmTextblasenAktiv=()=>TDM_TEXTBLASEN_EXPLIZIT!=="alt";
-  const TDM_TB=Object.freeze({max:Object.freeze({aktion:3,status:2,zahl:8}), zahlKleinAb:5, dyMax:Object.freeze({aktion:115,zahl:90,status:50}), oben:6, sicht:0.2, fusionLeben:0.35, fusionX:16, fusionY:24, plakettePolster:6, deckendBis:0.3});
+  const TDM_TB=Object.freeze({max:Object.freeze({aktion:3,status:2,zahl:8}), zahlKleinAb:5, dyMax:Object.freeze({aktion:115,zahl:90,status:50}), oben:6, sicht:0.2, fusionLeben:0.35, fusionX:16, fusionY:24, plakettePolster:6, kleinPolster:2, deckendBis:0.3});
   const TDM_TB_TXT=Object.freeze({
     "Abgefangen!":["aktion",1], "Schubser!":["aktion",1], "Spawn-Camping!":["aktion",1], "Von hinten!":["aktion",1],
     "Pappwand bricht!":["aktion",2], "taumelt":["aktion",2], "letzter Atem":["aktion",2],
@@ -94847,10 +94847,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(const f of fl){ const I=tdmTbInfo.get(f); if(!I||I.weg)continue; I.schrift=tdmTbSchrift(f,I); I.h=parseInt(I.schrift.split(" ")[1],10); const g=geom(f,I); I.fx=g.x; I.fyB=g.fy; I.hb=g.hb+(I.k==="aktion"?TDM_TB.plakettePolster:0); es.push({f,I}); }
       es.sort((a,b)=>(b.I.platziert-a.I.platziert)||(a.I.platziert&&b.I.platziert?a.I.nr-b.I.nr:(rang[a.I.k]-rang[b.I.k]||a.I.p-b.I.p||a.I.nr-b.I.nr)));
       const belegt=[];
-      const kasten=(I,dy)=>{ const yc=I.fyB-dy, pv=I.k==="aktion"?TDM_TB.plakettePolster-2:0; return {x0:I.fx-I.hb,x1:I.fx+I.hb,y0:yc-I.h*0.85-1-pv,y1:yc+I.h*0.25+1+pv,I}; };
+      const kasten=(I,dy)=>{ const yc=I.fyB-dy, pv=I.k==="aktion"?TDM_TB.plakettePolster-2:(I.stat?TDM_TB.kleinPolster:0); return {x0:I.fx-I.hb,x1:I.fx+I.hb,y0:yc-I.h*0.85-1-pv,y1:yc+I.h*0.25+1+pv,I}; };
       const schneidet=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
       for(const {f,I} of es){
-        const aktion=I.k==="aktion", step=I.h+4+(aktion?2*(TDM_TB.plakettePolster-2):0);
+        const aktion=I.k==="aktion", step=I.h+4+(aktion?2*(TDM_TB.plakettePolster-2):(I.stat?2*TDM_TB.kleinPolster:0));
         if(!I.platziert&&I.fyB-I.h*0.85-(aktion?TDM_TB.plakettePolster:0)<TDM_TB.oben)I.dy=(I.fyB-I.h*0.85-(aktion?TDM_TB.plakettePolster:0))-TDM_TB.oben;   // beim ersten Setzen nie ueber den oberen Bildrand hinaus (dann nach unten)
         let dy=I.dy, kb=kasten(I,dy), ok=false;
         const frei=(k,mitWeich)=>!hind.some(h=>schneidet(k,h))&&!belegt.some(b=>schneidet(k,b)&&!(aktion&&b.I.k==="status"))&&!(mitWeich&&weich&&weich.some(h=>schneidet(k,h)));
@@ -94941,8 +94941,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       cx.lineWidth=1.5; cx.strokeStyle=heller; cx.stroke();
       cx.fillStyle=heller; cx.fillText(I.txt,I.fx,I.fy);
     } else {
-      if(I.rand||f.ansage){ cx.lineWidth=f.ansage?4:3; cx.strokeStyle="rgba(8,10,14,.85)"; cx.lineJoin="round"; cx.strokeText(I.txt,I.fx,I.fy); }
-      cx.fillStyle=farbe; cx.fillText(I.txt,I.fx,I.fy);
+      if(I.stat&&!f.ansage){
+        // KLEINE PLAKETTE (T6, 20.12.): Status- und Persoenlichkeitswoerter (Rueckzug, Weicht aus, Neues Ziel, "holt Hilfe", "Falle gleich!") stehen auf einer kleinen dunklen Plakette mit duennem Rand, ohne Stiel
+        // (sie haengen an ihrer Figur und werden nur wenig versetzt); vorher blasse Schrift mit Rand direkt auf Sand, Blut und Sprites. Warnungen der Falle mit orangem Rand.
+        const warn=I.k==="aktion", hbP=I.hb-(warn?TDM_TB.plakettePolster:0), x0=I.fx-hbP, y0=I.fy-I.h*0.85-TDM_TB.kleinPolster, hh=I.h*1.1+2*TDM_TB.kleinPolster+1;
+        tdmTbRunde(cx,x0,y0,hbP*2,hh,4); cx.fillStyle="rgba(10,12,18,.84)"; cx.fill();
+        cx.lineWidth=1; cx.strokeStyle=warn?"rgba(255,179,92,.85)":"rgba(207,233,207,.55)"; cx.stroke();
+        cx.fillStyle=warn?"#ffd9a0":farbe; cx.fillText(I.txt,I.fx,I.fy);
+      } else {
+        if(I.rand||f.ansage){ cx.lineWidth=f.ansage?4:3; cx.strokeStyle="rgba(8,10,14,.85)"; cx.lineJoin="round"; cx.strokeText(I.txt,I.fx,I.fy); }
+        cx.fillStyle=farbe; cx.fillText(I.txt,I.fx,I.fy);
+      }
     }
     cx.globalAlpha=1;
     if(!nach&&f.life>0.15)schwebeBoxenAnzeige.push({x:I.fx,y:aktion?I.fy-3:I.fy,hb:I.hb});   // Plakette ist groesser als der Text: andere Einblender weichen ihr mit aus
