@@ -400,7 +400,7 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
         {band}
         <TafelLeistung p={p} stern={stern?.key ?? null} />
         <TafelVerlauf p={p} />
-        <TafelSpieltag p={p} />
+        {p.liveTabelle.length === 0 ? <TafelDiesesSpiel p={p} stern={stern?.key ?? null} /> : <TafelSpieltag p={p} />}
       </main>
     </div>
   );
@@ -740,6 +740,72 @@ function TafelVerlauf({ p }: { p: ArenaSpielendeProps }) {
 
 function teamKurzVon(p: ArenaSpielendeProps, teamId: string): string {
   return p.teamsById.get(teamId)?.shortCode ?? teamId.slice(0, 3).toUpperCase();
+}
+
+// ============================================================ Test ohne Spieltag: die rechte Spalte zeigt das Spiel ============================================================
+
+/**
+ * T7 (20.12.): Im Test (Battle Arena ohne Saison) gibt es weder Live-Tabelle noch Spieltag; die rechte Spalte blieb leer
+ * („Für den Spieltag“, Tabellenkopf ohne Zeilen). Stattdessen zeigt sie dann das Spiel selbst: Endstand, Dauer, Spieler des Spiels
+ * und die besten Leistungen beider Teams. Im Spiel mit Spieltag (Live-Tabelle vorhanden) bleibt `TafelSpieltag` unverändert.
+ */
+function TafelDiesesSpiel({ p, stern }: { p: ArenaSpielendeProps; stern: string | null }) {
+  const teamName = (seite: 0 | 1) => p.teamsById.get(seite === 0 ? p.heimTeamId : p.gastTeamId)?.name ?? (seite === 0 ? "Heim" : "Gast");
+  const sterne = p.spieler.find((x) => x.key === stern) ?? null;
+  const beste = [...p.spieler].sort((a, b) => b.impact - a.impact).slice(0, 10);
+  return (
+    <section className="pan" data-testid="arena-spielende-spieltag" data-ansicht="test">
+      <div className="pk">
+        <h2>Dieses Spiel</h2>
+        <span className="sp" />
+        <small>Testspiel · zählt nicht für die Saison</small>
+      </div>
+      <div className="bil">
+        <div>
+          <small>Endstand</small>
+          <b>
+            {p.zahlText[0]} <i>:</i> {p.zahlText[1]}
+          </b>
+          <em>{p.formatText ?? p.discName}</em>
+        </div>
+        <div>
+          <small>Dauer</small>
+          <b>{p.dauer ?? "–"}</b>
+          <em>gespielt</em>
+        </div>
+        <div>
+          <small>Spieler des Spiels</small>
+          <b className="dsp-name">{sterne ? sterne.n : "–"}</b>
+          <em>{sterne ? `Impact ${de1(sterne.impact)}` : ""}</em>
+        </div>
+      </div>
+      <div className="pk" style={{ height: "calc(2.3*var(--r))" }}>
+        <h2 style={{ fontSize: "calc(1.1*var(--r))" }}>Beste Leistungen</h2>
+        <span className="sp" />
+        <small>Impact gegen Erwartung</small>
+      </div>
+      <div className="dsp-liste" data-testid="arena-spielende-beste">
+        {beste.map((x, i) => (
+          <div key={x.key} className={`dsp-zeile s${x.seite}`}>
+            <span className="rg">{i + 1}</span>
+            <Portrait src={x.portrait} name={x.n} />
+            <span className="tx">
+              <b>{x.n}</b>
+              <small>{teamName(x.seite)}</small>
+            </span>
+            <span className="im">{de1(x.impact)}</span>
+            <span className={x.delta > 0.04 ? "plus" : x.delta < -0.04 ? "minus" : "null"}>{vorzeichen1(x.delta)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="nae">
+        <span className="nae-icon"><Ico n="tab" /></span>
+        <small>Testspiel</small>
+        <b>Ohne Spieltag</b>
+        <span>Punkte und Tabelle gibt es nur im Spiel mit Spieltag.</span>
+      </div>
+    </section>
+  );
 }
 
 // ============================================================ Fuer den Spieltag ============================================================
