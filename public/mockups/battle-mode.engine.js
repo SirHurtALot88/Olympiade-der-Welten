@@ -94617,11 +94617,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const aktion=I.k==="aktion", step=I.h+4+(aktion?2*(TDM_TB.plakettePolster-2):0);
         if(!I.platziert&&I.fyB-I.h*0.85-(aktion?TDM_TB.plakettePolster:0)<TDM_TB.oben)I.dy=(I.fyB-I.h*0.85-(aktion?TDM_TB.plakettePolster:0))-TDM_TB.oben;   // beim ersten Setzen nie ueber den oberen Bildrand hinaus (dann nach unten)
         let dy=I.dy, kb=kasten(I,dy), ok=false;
+        const frei=(k)=>!hind.some(h=>schneidet(k,h))&&!belegt.some(b=>schneidet(k,b)&&!(aktion&&b.I.k==="status"));
         for(;dy<=TDM_TB.dyMax[I.k];dy+=step){
           kb=kasten(I,dy);
-          if(hind.some(h=>schneidet(kb,h))||belegt.some(b=>schneidet(kb,b)&&!(aktion&&b.I.k==="status")))continue;
+          if(aktion&&kb.y0<TDM_TB.oben)break;   // Plakette nie ueber den oberen Bildrand hinaus (20.12.: sonst zeigte ihr Stiel aus dem Bild)
+          if(!frei(kb))continue;
           ok=true; break;
         }
+        if(!ok&&aktion&&!I.platziert)for(dy=-step;dy>=-2*step;dy-=step){ kb=kasten(I,dy); if(frei(kb)){ ok=true; break; } }   // oben kein Platz mehr: unter den Kopf der Figur (kein Stiel noetig)
         if(!ok){ I.weg=true; I.grund="platz"; continue; }
         if(aktion)for(let i=belegt.length-1;i>=0;i--){ const b=belegt[i]; if(b.I.k==="status"&&schneidet(kb,b)){ b.I.weg=true; b.I.grund="verdraengt"; belegt.splice(i,1); } }   // eine neue Aktion verdraengt Status-Texte an ihrer Stelle
         I.dy=dy; I.platziert=true; I.fy=I.fyB-dy; belegt.push(kb);

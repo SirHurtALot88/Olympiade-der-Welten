@@ -139,4 +139,10 @@ describe("TDM Textblasen: Stiel kreuzt keine andere Plakette (20.12.)", () => {
       }
     }
   });
+  it("keine Plakette ragt ueber den oberen Bildrand, auch bei vielen Aktionen nahe am Rand", () => {
+    const l: Eintrag[] = ["Abgefangen!", "Pappwand bricht!", "Schubser!", "taumelt"].map((t, i) => ({ x: 600 + i * 3, fy: 70 + i, txt: t, crit: true }));
+    const r = A.tdmTextblasenProbe(l) as Stiel[];
+    for (const x of r.filter((q) => !q.weg && q.plakette)) expect(x.plakette![2]!, x.txt).toBeGreaterThanOrEqual(0);
+    expect(r.filter((q) => !q.weg).length).toBeGreaterThan(0);
+  });
 });
