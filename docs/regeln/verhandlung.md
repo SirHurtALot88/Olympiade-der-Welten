@@ -24,6 +24,7 @@ Nur Gerüst, **keine Spielwirkung**; nichts im Spiel ändert sich.
 - **P1a Ablöse-Modell als Anzeige** (19.12.): `docs/regeln/abloese-modell.md`, Unterstempel `abloeseModell`, Rückweg `OLY_ABLOESE_MODELL=alt`. **P1b** (19.12.): gleiche Anzeige, Formel auf N12 umgestellt (Vertrag erst unter 1 Saison, Bracket halb, Abgabedruck nur Überzählige), kein neuer Stempel.
 - **TL1 Transferliste und Spalte Schnäppchen** (19.12.): `docs/regeln/transferliste.md`, Unterstempel `transferlisteRegel`, Rückweg `OLY_TRANSFERLISTE=alt`.
 - **H1 Handgeld und Wunschlaufzeit je Stärke** (19.12.): `docs/regeln/handgeld.md`, Unterstempel `handgeldRegel`, Standard neu seit 19.12., Rückweg `OLY_HANDGELD=alt`.
+- **Laufzeit als Tendenz** (20.12.): `docs/regeln/laufzeit-tendenz.md`, Unterstempel `laufzeitTendenz` (Standard neu seit 20.12.), Rückweg `OLY_LAUFZEIT_TENDENZ=alt`. Keine harte Ablehnung durch die Laufzeit mehr, Fit und Teamruf wirken als Hebel.
 - **KB1a Käufer-Bewertung der KI-Teams** (19.12.): `docs/regeln/kaeufer-gebot.md`, Unterstempel `kaeuferGebot` (Standard neu seit 19.12.), Rückweg `OLY_KAEUFER_GEBOT=alt`.
 - **V4 Forderungs-Aufschläge und L2 Leistung bei Verlängerung** (19.12.): `docs/regeln/forderung-aufschlag.md`, Unterstempel `forderungAufschlag` (`OLY_FORDERUNG_AUFSCHLAG`) und `verlaengerungLeistung` (`OLY_VERLAENGERUNG_LEISTUNG`), Standard neu seit 19.12.
 - **G0/G1 Gehalt aus der Lage** (19.12., nur Rechenstellen, kein Spielcode): `docs/regeln/gehalts-modell.md`, Unterstempel `gehaltsModell` (Standard alt), Rückweg `OLY_GEHALTSMODELL=alt`/`alt-sofort`.

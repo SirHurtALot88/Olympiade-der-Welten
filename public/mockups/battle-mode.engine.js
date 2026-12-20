@@ -63184,6 +63184,7 @@
   const ZF_RF_ETAPPEN_N=3;
   let ZF_RF_QA=null;                       // nur Messhebel/Test: erzwungener Satz (Array aus drei Etappen) oder null
   let zfRfSatz=null, zfRfIdx=0, zfRfSaat0=0, zfRfUebergang=false;
+  let ZF_EP_QA=null, zfEpFlag=false;   // ETAPPEN-PROFIL (Stempel zeitfahrenEtappenProfil, 19.12.): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt)
   let ZF_AB_QA=null, zfAbFlag=false;       // S1 (Stempel streckenAbschnitte): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt, s. unten)
   const zfRfSoloPunkte=new Map();          // R5 (Solo): Schluessel -> Summe der Punkte aller abgeschlossenen Etappen
   const zfRfVorher=new Map();              // Schluessel -> Summe der Zeiten aller abgeschlossenen Etappen (Sim-s)
@@ -63216,9 +63217,10 @@
     if(zfRfUebergang){ zfRfUebergang=false; return; }
     zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null;
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
+    zfEpFlag=ZF_EP_QA!=null?!!ZF_EP_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenProfil==="neu");
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; }
+  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
   // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
   // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
@@ -63287,11 +63289,11 @@
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,abs:zfAbsSichern()}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,abs:zfAbsSichern()}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
     zfAbsZurueck(a.abs);
-    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab;
+    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab; zfEpFlag=!!a.pf;
     zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
     zfRfSoloPunkte.clear(); for(const [k,v] of (a.solo||[]))zfRfSoloPunkte.set(k,v);
     zfRfEtappenZeit.length=0; for(const m of a.zeit)zfRfEtappenZeit.push(m);
@@ -63887,7 +63889,8 @@
     return gr.map((g,i)=>{
       const vor=i>0?gr[i-1][gr[i-1].length-1]:null, ab=vor?Math.max(0,(vor.pos-g[0].pos)*L/v(g)):0;
       return {name:name(g,i),n:g.length,ab:+ab.toFixed(1),abM:vor?+Math.max(0,(vor.pos-g[0].pos)*L).toFixed(1):0,
-        mitglieder:g.map((u,k)=>{ const s=zfRfR7W.get(u), s6=zfRfR6W.get(u); return {id:u.id,n:u.n,seite:u.seite,fuehrt:k===0&&g.length>=3,aus:!!(s&&s.aus&&rennT<s.aus.bis),angriff:!!(s6&&s6.atk),kraft:Math.round(zfRfR7Rf(u)*100)}; })};
+        mitglieder:g.map((u,k)=>{ const s=zfRfR7W.get(u), s6=zfRfR6W.get(u); return {id:u.id,n:u.n,seite:u.seite,fuehrt:k===0&&g.length>=3,aus:!!(s&&s.aus&&rennT<s.aus.bis),angriff:!!(s6&&s6.atk),kraft:Math.round(zfRfR7Rf(u)*100),
+          pers:zfBzPers(u).wort, bz:zfBzInGruppe(u,g)}; })};
     });
   }
   // Regie fuer das Feld (nur Bild): eine laufende Abloesung ist die sichtbare Aktion (Zweier-Einstellung, der Ablosende und der, der uebernimmt); sonst wechselt die Kamera alle 7 Anzeige-s zwischen Spitze, Hauptfeld und Verfolger.
@@ -63963,6 +63966,7 @@
     stumm=!opt.laut;   // opt.laut (B3b, nur Test/Aufnahme): nicht stumm, damit Faeden und Einblender entstehen; die Rechnung bleibt dieselbe
     const gesehen=new Set(), einblender=[];
     const aus={einblender,saat:saat||1337,iso:false,welt:null,feld:false,bildB:W,bildH:H,zeichenFehler:0,fenster:{bruecke:null,trichter:null},bilder:[]};
+    let feldBest=null, feldBestN=0;
     try{
       if(M.vorher)M.vorher(); M.bau(saat||1337);
       const w=zfIsoWelt(); aus.iso=zfIso(); aus.welt=w.welt; aus.feld=zfRfGridAn(); aus.weltM=w.L;
@@ -63979,11 +63983,12 @@
         const jede=LAEUFER.map(u=>{ const xy=laeuferXY(u), s=zfRfR7W.get(u); return {id:u.id,x:+xy.x.toFixed(1),y:+(xy.y+16).toFixed(1),pos:+u.pos.toFixed(5),st:u.fertig!=null?"ziel":((u.startT||0)>rennT?"warte":"lauf"),g:gid.has(u)?gid.get(u):-1,aus:!!(s&&s.aus&&rennT<s.aus.bis),f:s?+s.f.toFixed(3):1}; });
         aus.bilder.push({t:+rennT.toFixed(3),fig:+fig.toFixed(1),kamera:[+kam.x.toFixed(2),+kam.y.toFixed(2)],einstellung:kam.einstellung,stufe:kam.stufe,kamId:kam.id,ansage:!!kam.ansage,halt:!!zfKontaktHalt(),frei:!!kam.frei,fokus:bahnFokus,regel:zfRegZ?zfRegZ.regel:0,grund:zfRegZ?zfRegZ.grund:"",gruppen:R?R.gruppen.map(q=>q.length):[],laeufer:jede});
         if(R){ for(const q of R.gruppen)maxG=Math.max(maxG,q.length); nAbl=R.nAbl; nUeb=R.nUeber; }
-        if(opt.laut)aus.beziehung=zfBzStand(); aus.schiri=zfSchiriStand();   // B3b: letzter Stand im laufenden Rennen (nach dem Ziel baut die Rundfahrt schon die naechste Etappe)
+        if(opt.laut){ aus.beziehung=zfBzStand(); if(R&&R.gruppen.length&&Math.max(...R.gruppen.map(q=>q.length))>feldBestN){ feldBestN=Math.max(...R.gruppen.map(q=>q.length)); feldBest=zfRfR7Feld()||null; } } aus.schiri=zfSchiriStand();   // feld: Gruppenleiste der Anzeige (Typ und Beziehung je Fahrer, 20.12.)   // B3b: letzter Stand im laufenden Rennen (nach dem Ziel baut die Rundfahrt schon die naechste Etappe)
         if(R&&rennT>2){ const Lm=zfRfL(); for(const q of R.gruppen)for(let i=0;i<q.length;i++)for(let j=Math.max(0,i-3);j<i;j++){ if(q[i].pos<ZF_RF_R7.sepAb||(q[j].pos-q[i].pos)*Lm>=ZF_RF_R7.sepLaengs)continue; nNah++; if(zfRfR6Abstand(q[j],q[i])[1]<0.48)nEng++; } }
       }
       aus.zaehler={abloesungen:nAbl,ueberholt:nUeb,maxGruppe:maxG,nahePaare:nNah,engePaare:nEng};
       if(!aus.beziehung)aus.beziehung=zfBzStand();
+      aus.beziehung.feld=feldBest;   // Gruppenleiste der Anzeige im Bild mit der groessten Gruppe (Typ und Beziehung je Fahrer, 20.12.)
       if(!aus.schiri)aus.schiri=zfSchiriStand();
     } finally { stumm=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0); }
     return aus;
@@ -64011,6 +64016,13 @@
     let t=null;
     if(ZF_BZ_QA&&ZF_BZ_QA.karte)t=ZF_BZ_QA.karte[a.n]; else { const p=kontaktSpielerMap.get(a); t=p&&p.bz; }
     const w=t?t[b.n]:0; return typeof w==="number"&&isFinite(w)?w:0;
+  }
+  // HUD (nur Anzeige, 20.12.): wen aus der eigenen Gruppe haelt u fuer Freund oder Rivale (|Wert| >= Schwelle, in beide Richtungen gelesen wie zfBzMelde)? Leere Liste ohne Beziehungen im Feld.
+  function zfBzInGruppe(u,g){
+    if(!zfBzDa())return [];
+    const l=[];
+    for(const o of g){ if(o===u)continue; let w=zfBzWert(u,o); if(Math.abs(w)<ZF_BZ.schwelle)w=zfBzWert(o,u); if(Math.abs(w)<ZF_BZ.schwelle)continue; const st=zfBzStufe(w); l.push({n:o.n,art:st.art,wort:st.wort}); }
+    return l;
   }
   // gibt es im Feld ueberhaupt Beziehungen? (einmal je Rennen gerechnet; ohne: jede Funktion hier ist ein Nichts)
   function zfBzDa(){
@@ -64137,6 +64149,96 @@
     for(const u of LAEUFER)for(const o of LAEUFER){ if(u===o)continue; const w=zfBzWert(u,o); if(Math.abs(w)<ZF_BZ.schwelle)continue; paare.push({von:u.n,zu:o.n,wert:w,stufe:zfBzStufe(w).wort,posten:+zfBzPosten(u,o).toFixed(3)}); }
     return {da:zfBzDa(),wirkt:zfBzWirkt(),paare,faden:R?R.faden.map(f=>({a:f.a.n,b:f.b.n,art:f.art,wort:f.wort,t0:+f.t0.toFixed(2),bis:+f.bis.toFixed(2)})):[],zaehler:R?{...R.z}:null,
       pers:LAEUFER.map(u=>({id:u.id,n:u.n,pers:zfBzPers(u).key,fuehrFaktor:ZF_BZ_FUEHR[zfBzPers(u).key]||1}))};
+  }
+
+  // ==================== ETAPPEN-PROFIL (19.12.): jede Etappe der Rundfahrt belohnt andere Faehigkeiten ====================
+  // Anlass (Chris 19.12.): in allen drei Rennen enden die Platzierungen exakt gleich, obwohl die Etappen von der Beschaffenheit her verschieden sein sollen. Befund (PR #2580): alle Etappen lesen
+  // dasselbe Rezept (BAHN_ART["time-trial"].rezept), der Streckentyp (61-11) verschiebt nur Kosten; rho Etappe 1 zu 2 = 0,95, Top 3 gleich. NUR in der Rundfahrt UND mit Umschlag-Feld
+  // `formatByDisciplineId.zeitfahrenEtappenProfil` ("neu", Stempel zeitfahrenEtappenProfil, lib/resolve/zeitfahren-etappen-profil.ts); ohne beides ist zfEpAn() falsch, spurtWerte (62-07) liest das
+  // Basisrezept und jede Zahl bleibt bit-gleich (Fingerabdruck). Kein rr(), kein neues Feld am Laeufer: die Wirkung geht allein ueber die acht Subskill-Mischungen (u.ANTRITT, u.ENDTEMPO, ...).
+  // TABELLE: je Streckentyp und Subskill, wie viele Gewichtspunkte von einem Attribut zum anderen wandern (ZF_EP_ROH, Summe je Subskill und Typ 0). Danach wird der Mittelwert ueber die 9 Etappen
+  // der drei Saetze (ZF_EP_ZAEHLER: flach 3, Kopfstein 2, bergig 2, Dirt 1, Klassik 1) abgezogen: im Durchschnitt vieler Spiele bleibt jedes Attribut so schwer wie in der Matrix (Pflicht aus CLAUDE.md,
+  // "die Matrixgewichte muessen in der Mechanik ankommen"), nur die einzelne Etappe kippt. Health hat im Zeitfahren Matrixgewicht 0 und kommt darum nicht vor; es werden nur Attribute verschoben, die im Basisrezept des Subskills schon stehen (sonst waere der Mittelwert-Abgleich nur mit negativen Gewichten moeglich).
+  const ZF_EP_ZAEHLER=Object.freeze({flach:3,kopfstein:2,bergig:2,dirt:1,klassisch:1});
+  const ZF_EP_ROH=Object.freeze({
+    // flach: Tempo und Sprint (Speed, Power) tragen, Linie und Gespuer zaehlen weniger
+    flach:Object.freeze({
+      ANTRITT:{speed:9,power:-4,dexterity:-3,awareness:-2}, ENDTEMPO:{speed:8,stamina:-4,intelligence:-3,dexterity:-1},
+      TECHNIK:{intelligence:6,dexterity:-2,awareness:-4}, WENDIGKEIT:{speed:6,dexterity:-3,awareness:-3},
+      STEHEN:{stamina:0,intelligence:2,awareness:-1,dexterity:-1}, WUCHT:{torment:-4,dexterity:2,awareness:2},
+      ROBUST:{awareness:-2,dexterity:-2,stamina:2,intelligence:2}, GESPUER:{dexterity:-4,awareness:4}}),
+    // bergig: Ausdauer und Kraft (Stamina, Power), Tempo allein hilft am Berg wenig
+    bergig:Object.freeze({
+      ANTRITT:{speed:-14,power:12,dexterity:4,awareness:-2}, ENDTEMPO:{speed:-14,stamina:18,intelligence:-6,dexterity:2},
+      TECHNIK:{intelligence:-8,dexterity:4,awareness:4}, WENDIGKEIT:{speed:4,dexterity:-2,awareness:-2},
+      STEHEN:{stamina:5,intelligence:-3,awareness:-3,dexterity:-2,torment:3}, WUCHT:{torment:8,dexterity:-4,awareness:-4},
+      ROBUST:{stamina:6,intelligence:-6,awareness:2,dexterity:-2}, GESPUER:{dexterity:2,awareness:-2}}),
+    // Kopfstein: Fahrsicherheit und Linie (Dexterity, Awareness), Speed kostet auf den Steinen
+    kopfstein:Object.freeze({
+      ANTRITT:{speed:-10,power:-2,dexterity:10,awareness:2}, ENDTEMPO:{speed:-6,stamina:-2,intelligence:0,dexterity:8},
+      TECHNIK:{intelligence:-6,dexterity:8,awareness:-2}, WENDIGKEIT:{speed:-4,dexterity:6,awareness:-2},
+      STEHEN:{stamina:0,intelligence:-4,awareness:3,dexterity:2,torment:-1}, WUCHT:{torment:-2,dexterity:4,awareness:-2},
+      ROBUST:{dexterity:12,awareness:2,stamina:-6,intelligence:-8}, GESPUER:{dexterity:4,awareness:-4}}),
+    // Dirt: Gespuer und Wille (Dexterity, Torment) und Puste (Stamina), der lockere Pfad zehrt
+    dirt:Object.freeze({
+      ANTRITT:{speed:-6,power:8,dexterity:0,awareness:-2}, ENDTEMPO:{speed:-6,stamina:8,intelligence:-6,dexterity:4},
+      TECHNIK:{intelligence:-4,dexterity:2,awareness:2}, WENDIGKEIT:{speed:-4,dexterity:0,awareness:4},
+      STEHEN:{stamina:3,intelligence:-3,awareness:-1,dexterity:-1,torment:2}, WUCHT:{torment:8,dexterity:-4,awareness:-4},
+      ROBUST:{awareness:2,dexterity:-2,stamina:4,intelligence:-4}, GESPUER:{dexterity:2,awareness:-2}}),
+    klassisch:Object.freeze({})
+  });
+  const ZF_EP_TYPFAKTOR=Object.freeze({flach:2.4,kopfstein:2.4,bergig:1.7,dirt:2.6,klassisch:1});   // Wie stark die Tabellenzeilen des Typs wirken (gemessen, s. Doku); die Mittelwert-Abgleichung kommt danach
+  // ART der Etappe (zweite Achse): das Zeitfahren (allein gegen die Uhr, Einteilung und Kopf) und die Feld-Etappen (Massenstart, Position, Antritt) lesen die Subskills anders; so enden auch zwei Etappen
+  // desselben Streckentyps (z. B. Zeitfahren flach und Feld flach im Satz "Klassiker") nicht gleich. Gleiche Abgleichung: 3 von 9 Etappen sind Zeitfahren, 6 Feld.
+  const ZF_EP_ART_ZAEHLER=Object.freeze({zeitfahren:3,feld:6});
+  const ZF_EP_ART_ROH=Object.freeze({
+    zeitfahren:Object.freeze({
+      ANTRITT:{speed:-4,power:-3,dexterity:5,awareness:2}, ENDTEMPO:{speed:-2,stamina:3,intelligence:2,dexterity:-3},
+      STEHEN:{stamina:2,intelligence:6,awareness:-4,dexterity:-4}, GESPUER:{dexterity:4,awareness:-4}}),
+    feld:Object.freeze({})
+  });
+  const ZF_EP_ART_FAKTOR=Object.freeze({zeitfahren:3,feld:1});
+  const ZF_EP_STAERKE=1.3;   // Faktor auf alle Delta-Zahlen (1 = Tabellen wie geschrieben); Messhebel ZF_EP_STAERKE_QA
+  let ZF_EP_STAERKE_QA=null, ZF_EP_DELTA=null, ZF_EP_DELTA_ST=null;
+  // Abgleichung: Delta[schluessel][subskill][attribut] = faktor*roh - Mittelwert ueber die Etappen der Saetze (gewichtet mit zaehler). Im Mittel vieler Spiele ist jedes Delta 0.
+  function zfEpAbgleich(roh,zaehler,faktor,st){
+    const ks=Object.keys(zaehler), summeN=ks.reduce((a,k)=>a+zaehler[k],0), mittel={}, d={};
+    for(const k of ks)for(const sk of Object.keys(roh[k]))for(const at of Object.keys(roh[k][sk])){
+      mittel[sk]=mittel[sk]||{}; mittel[sk][at]=(mittel[sk][at]||0)+zaehler[k]*faktor[k]*roh[k][sk][at]/summeN;
+    }
+    for(const k of ks){
+      d[k]={};
+      for(const sk of Object.keys(mittel)){
+        d[k][sk]={};
+        for(const at of Object.keys(mittel[sk]))d[k][sk][at]=st*(faktor[k]*((roh[k][sk]||{})[at]||0)-mittel[sk][at]);
+      }
+    }
+    return d;
+  }
+  // Ergebnis {typ:{...}, art:{...}}; einmal gerechnet, bei geaenderter Staerke (Messhebel) neu.
+  function zfEpDelta(){
+    const st=ZF_EP_STAERKE_QA!=null?ZF_EP_STAERKE_QA:ZF_EP_STAERKE;
+    if(ZF_EP_DELTA&&ZF_EP_DELTA_ST===st)return ZF_EP_DELTA;
+    ZF_EP_DELTA_ST=st;
+    return (ZF_EP_DELTA={typ:zfEpAbgleich(ZF_EP_ROH,ZF_EP_ZAEHLER,ZF_EP_TYPFAKTOR,st),art:zfEpAbgleich(ZF_EP_ART_ROH,ZF_EP_ART_ZAEHLER,ZF_EP_ART_FAKTOR,st)});
+  }
+  const zfEpAn=()=>zfRfAn()&&zfEpFlag;
+  // Das Rezept der laufenden Etappe: Basis + Delta des Streckentyps + Delta der Art (nie unter 0); Subskills ohne Delta bleiben das Basisobjekt. Aufruf nur aus spurtWerte (62-07).
+  function zfEpRezept(R){
+    const e=zfRfSatz&&zfRfSatz[zfRfIdx]; if(!e)return R;
+    const D=zfEpDelta(), teile=[D.typ[e.typ],D.art[e.art]];
+    const o={...R};
+    for(const dt of teile){
+      if(!dt)continue;
+      for(const sk of Object.keys(dt)){
+        if(!R[sk])continue;
+        const m={...o[sk]};
+        for(const at of Object.keys(dt[sk]))m[at]=(m[at]||0)+dt[sk][at];
+        o[sk]=m;
+      }
+    }
+    for(const sk of Object.keys(o))if(o[sk]!==R[sk])for(const at of Object.keys(o[sk]))if(o[sk][at]<0)o[sk][at]=0;
+    return o;
   }
   // ==================== ZEITFAHREN: STRECKEN-ABSCHNITTE S2 (Frostpass, 14.12.): Untergrund, Spuren, Engstellen, Eis ====================
   // Konzept: docs/design/strecken-abschnitte-14-12.md Abschnitte 3 bis 6 und 19 (S2). NUR mit dem Stempel streckenAbschnitte (zfAbAn, 61-12) UND in einem Gebiet aus ZF_ABS_AN (S3: alle vier Gebiete)
@@ -67481,7 +67583,8 @@
   // jeder Bahn ohne `podRezept` ist R Zeichen fuer Zeichen das alte `BA().rezept`.
   function spurtWerte(p,extra){
     const a=extra||p.a, o={};
-    const R=(bahnPodKader&&BA().podRezept)?{...BA().rezept,...BA().podRezept}:BA().rezept;
+    const R0=(bahnPodKader&&BA().podRezept)?{...BA().rezept,...BA().podRezept}:BA().rezept;
+    const R=zfEpAn()?zfEpRezept(R0):R0;   // ETAPPEN-PROFIL (61-12, Stempel zeitfahrenEtappenProfil): nur in der Rundfahrt mit Umschlag-Feld, sonst R0 Zeichen fuer Zeichen
     for(const k in R)o[k]=Math.round(mische({a},R[k]));
     return o;
   }
@@ -78175,7 +78278,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         startIn:r.art==="wartet"?bahnRealSek(Math.max(0,(u.startT||0)-rennT)):null,
         mp:cps.map((cp,k)=>u.zz&&u.zz[k]!=null?bahnRealSek(u.zz[k]):null), fokus:bahnFokus===u.id,
         ...(r.rfp!=null?{rfPunkte:r.rfp}:{}),   // R7: Solo-Punkte live (sonst setzt sie zfRfAnzeige)
-        ...(zfAbAn()?{rolle:zfRolleVon(u)}:{})};   // S3 (61-13): Kapitaen/Spezialisten-Rahmen am Namen, nur Anzeige
+        ...(zfAbAn()?{rolle:zfRolleVon(u)}:{}),   // S3 (61-13): Kapitaen/Spezialisten-Rahmen am Namen, nur Anzeige
+        ...(zfRfAn()?{pers:zfBzPers(u).wort}:{})};   // 20.12.: Persoenlichkeit als Wort im Hover der Tabelle (61-12, nur Anzeige)
     });
     const seiten=[0,0]; reihe.forEach(r=>{ seiten[r.u.seite]+=r.punkte; });
     return {reihe:eintraege, seiten:[Math.round(seiten[0]*10)/10,Math.round(seiten[1]*10)/10], alleFertig, ...zfMessBeste(), ...(zfRfAn()?{rundfahrt:zfRfAnzeige(eintraege)}:{}), ...(zfRfGridAn()&&zfRfR7Feld()?{feld:zfRfR7Feld()}:{})};
@@ -78473,6 +78577,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // ZEITFAHREN-RUNDFAHRT (61-12): Messhebel zeitfahrenRundfahrt([{art,typ,gebiet}x3]|null) VOR dem Bau (gibt den vorigen Wert zurueck); Stand der laufenden Rundfahrt.
     zeitfahrenRundfahrt:(satz)=>{ const vorher=ZF_RF_QA; ZF_RF_QA=Array.isArray(satz)?satz:null; return vorher; },
     zeitfahrenRundfahrtStand:()=>zfRfStand(),
+    zeitfahrenEtappenProfil:(v)=>{ const vorher=ZF_EP_QA; ZF_EP_QA=(v===true||v===false)?v:null; return vorher; },   // Etappen-Profil (61-12): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
+    zeitfahrenEtappenProfilStaerke:(f)=>{ const vorher=ZF_EP_STAERKE_QA; ZF_EP_STAERKE_QA=(typeof f==="number"&&f>=0)?f:null; return vorher; },   // Etappen-Profil: Messhebel Faktor auf alle Delta-Zahlen (null = Vorgabe ZF_EP_STAERKE)
+    zeitfahrenEtappenProfilTabelle:()=>({basis:BAHN_ART["time-trial"].rezept,roh:ZF_EP_ROH,zaehler:ZF_EP_ZAEHLER,typFaktor:ZF_EP_TYPFAKTOR,artRoh:ZF_EP_ART_ROH,artZaehler:ZF_EP_ART_ZAEHLER,artFaktor:ZF_EP_ART_FAKTOR,delta:zfEpDelta()}),   // Etappen-Profil: Lesesonde der Tabelle (Waechter tests/zeitfahren-etappen-profil-tabelle.test.ts)
     zeitfahrenRundfahrtGleich:(s)=>{ const vorher=ZF_RF_GLEICH_QA; ZF_RF_GLEICH_QA=(typeof s==="number"&&s>=0)?s:null; return vorher; },   // R5: Messhebel Zeitgleichheits-Luecke in Anzeige-Sekunden (null = 0,5), nur Test und Kalibrierung
     zfFeldLauf:(saat,opt)=>zfFeldLauf(saat,opt),   // R7: Feld-Spur fuer den Kamera-Waechter (tests/zeitfahren-feld-waechter.test.ts), nur Lesen
     zfFeld:()=>zfRfR7Stand(),   // R7: Lesesonde, Gruppen (Name, Abstand, Mitglieder), Abloesungen und Tempofaktoren je Laeufer, schreibt nichts
@@ -99046,6 +99153,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // 3 s zwischen harten Schnitten, knappes Ende, freier Modus). Dieses Modul liefert ihr die Ereignisse und setzt ihre Einstellung in ein Kamerabild um:
   //   Spitzengruppe   die Totale (Fuehrender plus alle bis 18 m dahinter plus Wartende der Wechselteams), wie in Scheibe 2
   //   Wechselgasse    mindestens drei Wechsel innerhalb von 2 s (vorhergesagt aus Strecke und Tempo der Teams)
+  //   Stabuebergabe   die Uebergabe eines Spitzenteams (Rang 1 bis 3): Gebender und Uebernehmender zusammen im Bild, die Kamera haelt auf der Uebergabe (vorhergesagt, 20.12.)
   //   Ueberrundung    ein Spitzenteam laeuft auf einen Ueberrundeten auf (vorhergesagt)
   //   Fuehrungswechsel  der Zweite geht an den Fuehrenden heran (vorhergesagt) bzw. ist vorbei (gemeldet)
   //   Kontakt         Ellbogen/Verhaken/Foul/Abprall: Akteur und Ziel zusammen im Bild, die Kamera haelt mindestens 2 s (gemeldet, Schnitt 1 s danach)
@@ -99064,6 +99172,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zoomNah:2.1, zoomMittel:1.55, zoomMin:0.7,
     // Wechselgasse: mindestens drei Teams, die innerhalb von 2 s wechseln; Figuren hoechstens 20 m von der Wechsellinie
     gasseMin:3, gasseFensterS:2.0, gasseRadiusM:20, gasseHorizontS:6,
+    // Einzelne Stabuebergabe (20.12.): die Spitzenteams (Rang 1 bis 3) zeigt die Kamera bei ihrer Uebergabe; der Fuehrende nah (Wichtigkeit 7), Rang 2 und 3 mittel (5, unter der
+    // Wechselgasse 6/7). Vorhergesagt aus Strecke und Tempo (der Anlauf beginnt 14 m vor der Linie); gefilmt wird der Uebernehmende, der Gebende bleibt noch `uebergabeNachS` nach der Beruehrung im Bild, danach folgt die Kamera dem Uebernehmenden
+    uebergabeSpitze:3, uebergabeHorizontS:6.5, uebergabeNachS:1.0,
     // Ueberrundung: Vorhersage bis 5,7 s, der Schnitt soll etwa 2 s vor dem Vorbeilauf stehen (Ereigniszeit 1,2 s davor)
     ueberHorizontS:5.7, ueberVorlaufS:1.2, ueberSpitze:3,
     // Fuehrungswechsel: Zweiter hoechstens 9 m dahinter und schneller
@@ -99140,6 +99251,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         aus.push({id:"wg:"+best.f.team.idx+":"+best.f.team.runde,zeit:t+best.f.eta+0.1,ort,wichtigkeit:n>=5?7:6,etiketten:[],
           text:"Wechselgasse: "+n+" Teams wechseln fast gleichzeitig",grund:n+" Teams in der Wechselgasse fast gleichzeitig wechseln",ortName:"Wechselgasse"});
       }
+    }
+    // 1b) Einzelne Stabuebergabe der Spitzenteams: Gebender und Uebernehmender zusammen, die Kamera haelt drauf (Chris-Regel: Akteur und Ziel im Bild, Wirkung sichtbar).
+    //     Nur Teams, die noch nicht im Anlauf sind oder gerade erst hineingehen; der Ort ist die Wechsellinie. Eine Wechselgasse (drei Teams) hat Vorrang ueber die Wichtigkeit.
+    if(S.sieger==null){
+      rang.slice(0,SGR.uebergabeSpitze).forEach((team,ia)=>{
+        if(team.fertig||team.runde>=SG.runden-1||!team.naechster||team.naechster===team.traeger)return;
+        const X=SG.linieS+(team.runde+1)*L, eta=(X-team.P)/sgrV(team);
+        if(eta<-0.6||eta>SGR.uebergabeHorizontS)return;
+        const figuren=[team.traeger.id,team.naechster.id], ort=Object.assign(sgrGasseOrt(S),{figuren,art:"ue"});
+        aus.push({id:"ue:"+team.idx+":"+team.runde,zeit:t+eta+0.1,ort,wichtigkeit:ia===0?7:5,etiketten:[],
+          text:"Stabübergabe: "+name(team.idx)+(ia===0?" an der Spitze":" auf Platz "+(ia+1)),grund:"die Stabübergabe von "+name(team.idx)+" ansteht",ortName:"Stabübergabe"});
+      });
     }
     // 2) Ueberrundung: ein Spitzenteam laeuft auf einen Ueberrundeten auf
     if(S.sieger==null){
@@ -99300,14 +99423,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       return {cx:l.ix+tn.tx*tn.vor*0.4,cy:l.iy-26+tn.ty*tn.vor*0.4,z:SGR.zoomMittel*0.95*U,prim:u,art:"frei"};
     }
     if(kam.naehe==="weit"||!kam.ziel||!kam.ziel.figuren||!kam.ziel.figuren.length)return Object.assign(sgrZielGruppe(R,S),{art:"gruppe"});
-    const ort=kam.ziel, lagen=sgrFigurLagen(R,S,ort.figuren,ort,ort.radius);
+    // Stabuebergabe (ort.art "ue", figuren [Gebender, Uebernehmender]): bis kurz nach der Beruehrung beide im Bild, danach nur der Uebernehmende, dem die Kamera folgt
+    const ort=kam.ziel;
+    let ids=ort.figuren;
+    if(ort.art==="ue"&&ids.length>1){ const B=R.byId.get(ids[1]); if(B&&B.sg.st==="lauf"&&S.t-B.sg.lapT0>=SGR.uebergabeNachS)ids=[ids[1]]; }
+    const lagen=sgrFigurLagen(R,S,ids,ort,ort.radius);
     if(!lagen.length)return Object.assign(sgrZielGruppe(R,S),{art:"gruppe"});
-    // Gefilmter: bei der Wechselgasse die Figur, die der Wechsellinie am naechsten ist; sonst die erste Figur der Einstellung
+    // Gefilmter: bei der Wechselgasse die Figur, die der Wechsellinie am naechsten ist; bei der Stabuebergabe der Uebernehmende; sonst die erste Figur der Einstellung
     let prim=lagen[0];
+    if(ort.art==="ue"&&ids.length>1){ const q=lagen.find(x=>x.u.id===ids[1]); if(q)prim=q; }
     if(ort.radius){ const OFF=SGZ.versatz; let bd=1e9; for(const q of lagen){ const d=Math.hypot(q.l.x-OFF[0]-ort.gx,q.l.y-OFF[1]-ort.gy); if(d<bd){ bd=d; prim=q; } } }
     const zm=kam.naehe==="nah"?SGR.zoomNah:SGR.zoomMittel;
     const bx=sgrBoxZiel(R,S,lagen,zm,sgrTangente(S,prim.u));
-    return {cx:bx.cx,cy:bx.cy,z:bx.z,prim:prim.u,art:"ereignis"};
+    return {cx:bx.cx,cy:bx.cy,z:bx.z,prim:prim.u,art:"ereignis",figuren:ids};
   }
   // Wache: nach dem Weichfilter steht der Gefilmte in der Innenzone des sichtbaren Bildes (Pixel der Leinwand)
   function sgrWache(R,k,S,prim){
@@ -99325,7 +99453,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const a=z.aktuell;
     if(a.naehe==="weit"||!a.ereignisId)return "Spitzengruppe";
     const k=String(a.ereignisId).split(":")[0];
-    return ({wg:"Wechselgasse",ur:"Überrundung",fw:"Führungswechsel",fwm:"Führungswechsel",k:"Kontakt",sf:"Stab fällt",sp:"Schlusssprint",zi:"Zieleinlauf"})[k]||"Ereignis";
+    return ({wg:"Wechselgasse",ue:"Stabübergabe",ur:"Überrundung",fw:"Führungswechsel",fwm:"Führungswechsel",k:"Kontakt",sf:"Stab fällt",sp:"Schlusssprint",zi:"Zieleinlauf"})[k]||"Ereignis";
   }
   // Ein Regieschritt (30 Hz): Meldungen lesen, Ereignisse bauen, Kern-Regie fragen, Kamera setzen. Gibt die Kamera {x,y,z} zurueck.
   function sgrSchritt(R,S,dt){
@@ -99367,7 +99495,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       k.x+=(tx-k.x)*ap; k.y+=(ty-k.y)*ap; k.z+=(ziel.z-k.z)*az;
     }
     sgrWache(R,k,S,ziel.prim);
-    R.anzeigeFiguren=z.kamera&&z.kamera.ziel&&z.kamera.ziel.figuren?z.kamera.ziel.figuren:[];
+    R.anzeigeFiguren=ziel.figuren||(z.kamera&&z.kamera.ziel&&z.kamera.ziel.figuren?z.kamera.ziel.figuren:[]);
     const fa=z.fensterAus;
     R.info={einstellung:R.frei!=null?"Freie Kamera":sgrEinstellungName(z),naehe:a.naehe,fokus:ziel.prim.id,grund:R.frei!=null?z.kamera.grund:a.grund,text:R.frei!=null?z.kamera.text:a.text,
       ansage:z.ansage?{inSek:z.ansage.inSek,text:z.ansage.text,naehe:z.ansage.naehe,grund:z.ansage.grund,ortName:(z.geplant&&z.geplant.ortName)||""}:null,
