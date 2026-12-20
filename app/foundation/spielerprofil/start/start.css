@@ -209,3 +209,5 @@
 .sps-chip.is-award { border-color: color-mix(in srgb, #f0c35a 55%, transparent); }
 .sps-chip.is-mehr { color: var(--bc-gold); font-weight: 700; padding: 0 0.7em; border-style: dashed; }
 .sps-chip.is-mehr:hover { background: rgba(240, 195, 90, 0.08); }
+.sps-mitte { display: inline-flex; align-items: center; gap: 0.35em; margin-right: 0.6em; font-size: 0.78em; color: var(--bc-stumm); white-space: nowrap; cursor: help; }
+.sps-mitte u { display: inline-block; width: 1.1em; height: 0.12em; background: var(--bc-creme); opacity: 0.75; }

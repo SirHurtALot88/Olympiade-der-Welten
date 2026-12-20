@@ -49,6 +49,7 @@ export function WertKaestchen({
   text,
   nebel = false,
   gross = false,
+  ohneHover = false,
   feldName,
   tip,
   className,
@@ -58,10 +59,23 @@ export function WertKaestchen({
   text?: ReactNode;
   nebel?: boolean;
   gross?: boolean;
+  /** Kein eigener Hover: der Aufrufer legt EINE Karte um mehrere Kaestchen (zum Beispiel OVR absolut und in der Liga). */
+  ohneHover?: boolean;
 }) {
   const erg = stufeFuer(stufe);
   const zahl = typeof stufe.wert === "number" && Number.isFinite(stufe.wert) ? Math.round(stufe.wert).toLocaleString("de-DE") : "–";
   const art = erg && nebel ? "wk-nebel" : "";
+  if (ohneHover) {
+    return (
+      <span
+        className={["wk", kaestchenKlasse(erg), art, className].filter(Boolean).join(" ")}
+        style={gross ? { minWidth: "2.7em", height: "1.7em" } : undefined}
+        data-stufe={erg?.stufe ?? undefined}
+      >
+        {text ?? zahl}
+      </span>
+    );
+  }
   return (
     <HoverKarte<HTMLSpanElement> inhalt={<KaestchenKarte erg={erg} skala={stufe.skala} feldName={feldName} tip={tip} />} ausrichtung="mitte">
       {(p) => (
