@@ -6,6 +6,7 @@ import {
   usesSingleCashPlanningPolicy,
 } from "@/lib/ai/planner-cash-buffer-policy";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
+import { NOT_RESERVE_UEBERHANG_FAKTOR, notReserveAktivFuer } from "@/lib/resolve/not-reserve";
 
 function round(value: number, digits = 2) {
   return Number(value.toFixed(digits));
@@ -53,13 +54,17 @@ export function resolvePostOptUpgradeMandate(gameState: GameState, teamId: strin
   const salary = getTeamSalarySum(gameState, teamId);
   const cash = team.cash ?? 0;
   const spendable = resolveTeamSpendableCashForPlanning(gameState, teamId, cash);
+  // Stempel `notReserve` (Chris, 20.12.): der Überhang über der kleinen Reserve geht früher in den Kauf. Die Schwellen „Kasse ÷ Gehalt“ gelten
+  // mit diesem Faktor kleiner; gerechnet wird dieselbe Zahl, nur gegen die kleineren Schwellen (`schwelle(x)` = x alt, x × Faktor neu).
+  const schwelleFaktor = notReserveAktivFuer(gameState) ? NOT_RESERVE_UEBERHANG_FAKTOR : 1;
+  const schwelle = (x: number) => x * schwelleFaktor;
   const cashSalaryRatio = salary > 0 ? cash / salary : 0;
-  const spendableThreshold = depthRepairMandate ? 8 : cashSalaryRatio >= 1.15 ? 6 : 12;
+  const spendableThreshold = depthRepairMandate ? 8 : cashSalaryRatio >= schwelle(1.15) ? 6 : 12;
 
   function buildExcessCashMandate() {
-    if (cashSalaryRatio + 0.01 < 1.1 || spendable + 0.01 < 6) return inactive;
+    if (cashSalaryRatio + 0.01 < schwelle(1.1) || spendable + 0.01 < 6) return inactive;
     const rosterHeadroom = Math.max(0, playerMax - count);
-    const slotsFromExcess = cashSalaryRatio >= 1.5 ? 3 : cashSalaryRatio >= 1.25 ? 2 : 1;
+    const slotsFromExcess = cashSalaryRatio >= schwelle(1.5) ? 3 : cashSalaryRatio >= schwelle(1.25) ? 2 : 1;
     const gapToOpt = Math.max(0, playerOpt - count);
     const maxBuys = Math.min(
       slotsFromExcess,
@@ -106,10 +111,10 @@ export function resolvePostOptUpgradeMandate(gameState: GameState, teamId: strin
     return buildExcessCashMandate();
   }
 
-  if (spendable + 0.01 < spendableThreshold && cashSalaryRatio + 0.01 < 1.1) return inactive;
+  if (spendable + 0.01 < spendableThreshold && cashSalaryRatio + 0.01 < schwelle(1.1)) return inactive;
 
   const rosterHeadroom = Math.max(0, Math.min(playerMax, playerOpt + 2) - count);
-  const extraSlots = cashSalaryRatio >= 1.25 || spendable >= 20 ? 2 : 1;
+  const extraSlots = cashSalaryRatio >= schwelle(1.25) || spendable >= 20 ? 2 : 1;
   const expandTarget = Math.min(playerMax, playerOpt + extraSlots);
   const maxBuys =
     rosterHeadroom > 0

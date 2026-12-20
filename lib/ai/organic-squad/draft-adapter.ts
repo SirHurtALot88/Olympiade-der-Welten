@@ -10,6 +10,7 @@
  * time and are refined in P3 — the P2 goal is the emergent buy/stop/coverage behaviour, not exact cash.
  */
 
+import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { kiDraftKleinBudgetFuer } from "@/lib/resolve/ki-draft-klein-budget";
 import { baueStoryKontext, ladeSpielerOptik, loreMarktAktiv, loreMarktPassung, loreVerkaufsAnpassung, storyAktiv, storyDelta } from "@/lib/ai/organic-squad/draft-story";
 import { projectCashFlow } from "@/lib/ai/organic-squad/cash-flow-forecast";
@@ -662,17 +663,22 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     const zusatz = storyDelta(story.kontext, player, story.optik);
     return zusatz === 0 ? basis : Math.min(6, Math.max(-4, (basis ?? 0) + zusatz));
   };
+  // SELBSTANGEBOT (Stempel `vertragsloseAngebot`, Chris 20.12.): wer sich gerade selbst anbietet, verlangt weniger. Alle KI-Klubs rechnen im Plan (und damit auf der
+  // Merkliste und im Vormerklauf) mit seinem gesenkten Gehalt, wie die Auslandsklubs. Weiches Gewicht, kein Deckel; ohne aktive Regel leer und alles bit-gleich.
+  const selbstAbschlag = selbstAngebotAuslandFuer(input.gameState);
   const candidates = input.candidates
-    .map((player) =>
-      toOrganicPlayerView(
+    .map((player) => {
+      const view = toOrganicPlayerView(
         player,
         themeFitMitStory(player),
         undefined,
         undefined,
         input.gameState,
         kiSicht,
-      ),
-    )
+      );
+      const abschlag = selbstAbschlag?.get(player.id);
+      return abschlag != null && abschlag < 1 ? { ...view, salary: view.salary * abschlag } : view;
+    })
     .filter((view) => view.marketValue > 0);
   const salaryTotal = startingSquad.reduce((sum, view) => sum + view.salary, 0);
 

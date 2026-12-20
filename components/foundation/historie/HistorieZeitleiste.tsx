@@ -114,7 +114,7 @@ export default function HistorieZeitleiste({
                     <b>Kaderaufbau</b>
                   </span>
                   <span className="eig">
-                    <b>{kaderaufbauPicks ?? 0} Picks</b>
+                    <b>{kaderaufbauPicks ?? 0} Käufe</b>
                     <span>aus dem Startbudget</span>
                   </span>
                 </>

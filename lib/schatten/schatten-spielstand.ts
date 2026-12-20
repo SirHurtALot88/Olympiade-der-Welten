@@ -10,6 +10,7 @@
  * Stempel: `seasonState.schattenWelt` (lib/resolve/schatten-welt.ts). Am Saisonwechsel gibt es den Stempel der KOMMENDEN Saison noch
  * nicht; deshalb fragt dieser Schritt den Schalter, den der Stempel fuer die kommende Saison uebernimmt (`schattenSaisonwechselAktiv`).
  */
+import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
@@ -22,6 +23,8 @@ import { auslandNiveauFuer } from "@/lib/resolve/ausland-niveau";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
+import { apronRegelFuer } from "@/lib/resolve/apron-regel";
+import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
@@ -238,6 +241,8 @@ export function schattenSaisonende(gameState: GameState): GameState {
     passung: baueSchattenPassung(gameState),
     geldKreislauf: geldKreislaufFuer(gameState),
     bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState),
+    apron: apronRegelFuer(gameState),
+    apronScharf: apronScharfFuer(gameState),
     buchung: auslandBuchungFuer(gameState),
   });
   // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
@@ -270,6 +275,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
       seed,
       geldKreislauf: geldKreislaufFuer(gameState),
       bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState),
+      selbstAngebot: selbstAngebotAuslandFuer(gameState),
       buchung: auslandBuchungFuer(gameState),
     });
   }

@@ -147,7 +147,7 @@
 .scm-ring b { font-size: 0.95em; font-weight: 700; position: relative; }
 .scm-ring.g { width: 4.6em; height: 4.6em; }
 .scm-ring.g b { font-size: 1.4em; line-height: 1; margin-top: -0.5em; }
-.scm-ring.g small { bottom: 0.95em; }
+.scm-ring.g small { bottom: 1.5em; }
 .scm-ring small { position: absolute; bottom: 0.65em; font-size: 0.6em; color: var(--bc-stumm); font-weight: 600; }
 
 /* Kopf des Profils */

@@ -174,6 +174,9 @@ Chris 20.12.: „Die Schattenligen duerfen nicht erst am Ende von Saison 1 begin
 - **Probe** (`OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/probe-brackets.ts 3 neu`, Abbild „CF new“, 40 Teams; `alt` zum Vergleich): Freie vorher 2.448; **beim Start 412 (13,8 %)**, davon 336 mit MW 10–20, 51 mit 20–30, 20 mit 30–40, keine ueber 40; nach Saison 1 348 (11,7 %), Saison 2 355, Saison 3 374, **gute Freie (MW 40+) nach jedem Fenster 0**; Kader Ø AUR 13,4 bis 13,8, SOL 13,3 bis 13,8, BRU 12,3 bis 13,0, VES 11,8 bis 12,0; kein Klub im Minus in drei Jahren. Die Zahl der Freien ist ein grober Richtwert (Chris), kein Ziel.
 - **Benchmark:** `scripts/wirtschafts-benchmark/modell.ts` kennt `schattenBremse` (Standard neu, `--schatten-bremse alt`); der Benchmark hat eigene Kaeufe, dort entfaellt nur die Rueckfederung.
 
+## Spielplan: Gruppen-Disziplinen sichtbar (Chris, 20.12.)
+
+Nur Anzeige. Vierergruppe (Mini DM, Battlefield, Takeshi's Castle, Staffel) und große Staffel (ganze Liga in einem Pod, 16 oder 20 Teams) tragen im Spielplan überall dieselbe Marke: cremefarbenes Schild mit vier Punkten und „4ER“ bzw. Ring und „ALLE“ (`PodMarke`, `podArt` in `app/foundation/spielplan-modern/spielplan-teile.tsx`; Gruppengröße `SpSlot.podGroesse` aus den Pods des Tages). Keine Stufenfarbe und kein Gold (Farbkonzept: Gold heißt „mein Team“), die Form trägt die Unterscheidung. Die Auslandsligen zeigen dieselbe Marke im Kopf des Spieltags und einen cremefarbenen Rahmen an den Ergebnis-Kästchen, werten diese Disziplinen aber weiter im Schnellverfahren als Duell.
 ## Auslandsstärke nach Kontinent abstufen (20.12.2026, Stempel `auslandNiveau`)
 
 Chris 20.12.: Die Auslandsklubs waren zu stark (Top-6-Marktwert AUR 326, SOL 296, BRU 294, VES 270 gegen unsere Teams 173, obere Hälfte 217). Gewollt ist die Rangfolge AUR > SOL > unsere Liga > BRU > VES, Kader 14/14/13/12 bleiben, keine harten Deckel, der Pool fürs Ausland soll schwächer sein.
