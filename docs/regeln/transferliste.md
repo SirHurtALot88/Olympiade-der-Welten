@@ -29,7 +29,8 @@ Nie so viele, dass der Kader unter den Mindestkader fiele. **Menschen-Teams** (a
 
 - Kern (rein): `lib/market/transferliste.ts` (setzen, entfernen, max 3, KI-Wunschliste, `kiTransferlisteAbschluss`). Markt-Daten: `lib/market/transferliste-markt.ts` (`gelisteteMarktSpieler`, `eigeneTransferliste`). KI-Dienst: `lib/market/transferliste-ki-service.ts`.
 - Feed: `listLocalTransfermarktFreeAgents` hängt mit `mitTransferliste` (Abfrage `transferliste=1`) die Zeilen fremder Teams an die Marktliste; nie in den KI-Vorschauen, der Basis-Cache bleibt unberührt.
-- Oberfläche: `app/foundation/transfermarkt-modern/` (`SchnaeppchenZelle.tsx`, Chip und Spalte in `TransfermarktModern.tsx`, Kasten in `KaderAnsichten.tsx`). Die Spalte „Schnäppchen“ gibt es nur, wenn der Feed gelistete Spieler liefert; ohne aktive Regel sieht die Tabelle aus wie vorher.
+- Oberfläche: `app/foundation/transfermarkt-modern/` (`SchnaeppchenZelle.tsx`, `tm-team.ts` = Spalte „Team“, Chip und Spalte in `TransfermarktModern.tsx`, Kasten in `KaderAnsichten.tsx`). Die Spalte „Schnäppchen“ gibt es nur, wenn der Feed gelistete Spieler liefert; ohne aktive Regel sieht die Tabelle aus wie vorher.
+  **Stand 20.12. (Chris):** Die Marktliste hat die Spalte **Team** (Teamname bei Gelisteten, „vereinslos“ sonst; sortierbar, Chip „vereinslos“ filtert). Die Spalte „Ablöse“ bleibt Marktwert, daneben steht „Schnäppchen“ (Richtpreis ÷ Marktwert). Eine eigene Spalte „Ablöseforderung“ (Richtpreis statt Marktwert) ist nicht gebaut; `forderungAnzeige` in `tm-team.ts` liegt bereit. Auslands-Spieler stehen im Markt nicht (sie gelten als vergeben), deshalb gibt es dort noch kein Team mit Kontinent.
 - Tests: `tests/transferliste.test.ts`, `tests/transferliste-regel-stempel.test.ts`.
 
 ## Befund am Abbild (Spieltag 9, Modellzahl, keine Messung)

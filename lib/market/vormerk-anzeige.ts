@@ -1,0 +1,194 @@
+/**
+ * VORMERKUNGEN ANZEIGEN (Chris 19.12., Stempel `transferImmer`): EINE Rechenstelle fuer alle Orte, an denen vorgemerkte Transfers sichtbar werden
+ * (Transferchronik, Finanzseite, Kader-Marker, Kopfzeile der Team-Seite, Draft). Nur Lesen und Rechnen, nichts wird gebucht.
+ *
+ * Client-sicher: liest `seasonState.kaufVormerkungen`, `verkaufVormerkungen` und `verlaengerungVormerkungen` direkt und nimmt nur die Fensterlogik aus
+ * `vormerk-regel.ts`. Die Dienste, die ausfuehren (`kauf-vormerkung.ts`, `verlaengerung-vormerkung.ts`), ziehen node:crypto und bleiben draussen.
+ * Die Liste auf dem Transfermarkt (`vormerk-liste.ts`, Server) liest dieselben Felder; `tests/vormerk-anzeige.test.ts` haelt beide gleich.
+ *
+ * Regeln: Je Team getrennt (nur das uebergebene Team). Ohne Stempel `transferImmer` bzw. mit `OLY_TRANSFER_IMMER=alt` gibt es keine Reservierung
+ * und die Anzeige bleibt leer, soweit nichts vorgemerkt ist. Fremde Teams zeigt niemand (Nebel): die Aufrufer fragen nur das eigene Team.
+ */
+import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
+import { transferImmerAktiv, VORMERK_FENSTER_ZU, mitteFensterVoraus, type VormerkFenster } from "@/lib/market/vormerk-regel";
+import { wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
+
+const r2 = (wert: number) => Math.round(wert * 100) / 100;
+
+export type VormerkKauf = {
+  playerId: string;
+  name: string;
+  /** Im Budget reservierter Betrag (nur mit Stempel), sonst 0. */
+  reserviert: number;
+  marktwertDamals: number | null;
+  /** Geschaetztes Jahresgehalt des Zugangs (Forderung heute), `null` ohne Wert. */
+  gehaltSchaetzung: number | null;
+  fenster: VormerkFenster | null;
+  fensterText: string;
+  vonKi: boolean;
+};
+
+export type VormerkVerkauf = {
+  activePlayerId: string;
+  playerId: string;
+  name: string;
+  marktwertDamals: number | null;
+  /** Erwarteter Erloes heute (netto, wie der Verkaufsdialog), `null` ohne Wert oder beim Vermittler. */
+  erloesSchaetzung: number | null;
+  /** Aktuelles Jahresgehalt, das mit dem Abgang wegfaellt. */
+  gehalt: number;
+  fenster: VormerkFenster;
+  fensterText: string;
+  /** Spielervermittler: kein garantierter Verkauf, nur eine Spanne. */
+  vermittler: { preisMin: number; preisMax: number } | null;
+};
+
+export type VormerkVerlaengerung = {
+  activePlayerId: string;
+  playerId: string;
+  name: string;
+  laufzeit: number;
+};
+
+export type VormerkAnzeige = {
+  regelAktiv: boolean;
+  kaeufe: VormerkKauf[];
+  verkaeufe: VormerkVerkauf[];
+  verlaengerungen: VormerkVerlaengerung[];
+  /** Summe der reservierten Kaeufe (0 ohne Stempel). */
+  reserviert: number;
+  /** Summe der erwarteten Erloese direkter Verkaeufe (ohne Vermittler: dort gibt es keine Garantie). */
+  erloesErwartet: number;
+  /** Jahresgehalt aller vorgemerkten Zugaenge (Schaetzung) und aller vorgemerkten Abgaenge (aktuell). */
+  gehaltZugang: number;
+  gehaltAbgang: number;
+  kasse: number | null;
+  /** Kasse minus Reservierung, nie unter 0. */
+  frei: number | null;
+  /** Anzahl aller Vormerkungen dieses Teams (Kauf, Verkauf, Verlaengerung). */
+  anzahl: number;
+};
+
+export function leereVormerkAnzeige(kasse: number | null = null): VormerkAnzeige {
+  return { regelAktiv: false, kaeufe: [], verkaeufe: [], verlaengerungen: [], reserviert: 0, erloesErwartet: 0, gehaltZugang: 0, gehaltAbgang: 0, kasse, frei: kasse, anzahl: 0 };
+}
+
+/** Das naechste Fenster, in dem eine jetzt gemachte KAUF-Vormerkung laeuft (gleiche Antwort wie `naechstesKaufFenster`, aber client-sicher). */
+function naechstesKaufFensterClient(gameState: GameState): VormerkFenster | null {
+  if (mitteFensterVoraus(gameState)) return "mitte";
+  if (wechselFensterLiegtVoraus(gameState)) return "wechsel";
+  return null;
+}
+
+function gehaltSchaetzungFuer(spieler: Player | undefined): number | null {
+  if (!spieler) return null;
+  const wert = resolvePlayerEconomyContract({ player: spieler }).salary;
+  return wert != null && Number.isFinite(wert) && wert > 0 ? r2(wert) : null;
+}
+
+export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): VormerkAnzeige {
+  const team = gameState.teams.find((eintrag) => eintrag.teamId === teamId);
+  const kasse = team?.cash ?? null;
+  const roh = gameState.seasonState;
+  const kaufListe = (roh.kaufVormerkungen ?? []).filter((eintrag) => eintrag.teamId === teamId);
+  const verkaufListe = (roh.verkaufVormerkungen ?? []).filter((eintrag) => eintrag.teamId === teamId);
+  const verlaengerungListe = (roh.verlaengerungVormerkungen ?? []).filter((eintrag) => eintrag.teamId === teamId);
+  const regelAktiv = transferImmerAktiv(gameState);
+  if (kaufListe.length + verkaufListe.length + verlaengerungListe.length === 0) return { ...leereVormerkAnzeige(kasse), regelAktiv };
+
+  const spielerNach = new Map<string, Player>();
+  const nameVon = (playerId: string) => {
+    let spieler = spielerNach.get(playerId);
+    if (!spieler) {
+      spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
+      if (spieler) spielerNach.set(playerId, spieler);
+    }
+    return spieler;
+  };
+  const kaufFenster = naechstesKaufFensterClient(gameState);
+  const verkaufFenster: VormerkFenster = mitteFensterVoraus(gameState) ? "mitte" : "wechsel";
+
+  const kaeufe: VormerkKauf[] = kaufListe.map((k) => ({
+    playerId: k.playerId,
+    name: nameVon(k.playerId)?.name ?? "Spieler",
+    reserviert: regelAktiv ? Math.max(0, k.reserviert ?? 0) : 0,
+    marktwertDamals: k.marktwertDamals ?? null,
+    gehaltSchaetzung: gehaltSchaetzungFuer(nameVon(k.playerId)),
+    fenster: kaufFenster,
+    fensterText: kaufFenster ? VORMERK_FENSTER_ZU[kaufFenster] : "im nächsten Fenster",
+    vonKi: k.quelle === "ki",
+  }));
+
+  const verkaeufe: VormerkVerkauf[] = verkaufListe.map((v) => {
+    const eintrag: RosterEntry | undefined = gameState.rosters.find((r) => r.id === v.activePlayerId);
+    const spieler = nameVon(v.playerId);
+    let erloes: number | null = null;
+    if (!v.vermittler && eintrag && spieler) {
+      try {
+        erloes = buildExpectedSellValueForRosterEntry(gameState, spieler, eintrag)?.expectedSellValue ?? null;
+      } catch {
+        // Eine Schaetzung darf nie die Seite kosten: ohne Wert zeigt die Anzeige „—“.
+        erloes = null;
+      }
+    }
+    return {
+      activePlayerId: v.activePlayerId,
+      playerId: v.playerId,
+      name: spieler?.name ?? "Spieler",
+      marktwertDamals: v.marktwertDamals ?? null,
+      erloesSchaetzung: erloes != null ? r2(erloes) : null,
+      gehalt: r2(eintrag?.salary ?? 0),
+      fenster: verkaufFenster,
+      fensterText: VORMERK_FENSTER_ZU[verkaufFenster],
+      vermittler: v.vermittler ? { preisMin: v.vermittler.preisMin, preisMax: v.vermittler.preisMax } : null,
+    };
+  });
+
+  const verlaengerungen: VormerkVerlaengerung[] = verlaengerungListe.map((l) => ({
+    activePlayerId: l.activePlayerId,
+    playerId: l.playerId,
+    name: nameVon(l.playerId)?.name ?? "Spieler",
+    laufzeit: l.laufzeit,
+  }));
+
+  const reserviert = r2(kaeufe.reduce((summe, k) => summe + k.reserviert, 0));
+  return {
+    regelAktiv,
+    kaeufe,
+    verkaeufe,
+    verlaengerungen,
+    reserviert,
+    erloesErwartet: r2(verkaeufe.reduce((summe, v) => summe + (v.erloesSchaetzung ?? 0), 0)),
+    gehaltZugang: r2(kaeufe.reduce((summe, k) => summe + (k.gehaltSchaetzung ?? 0), 0)),
+    gehaltAbgang: r2(verkaeufe.reduce((summe, v) => summe + v.gehalt, 0)),
+    kasse,
+    frei: kasse != null ? Math.max(0, r2(kasse - reserviert)) : null,
+    anzahl: kaeufe.length + verkaeufe.length + verlaengerungen.length,
+  };
+}
+
+/** Spieler-Marker fuer Kader-Listen: „geht“ (Verkauf vorgemerkt), „verlängert“ (Verlängerung vorgemerkt) je Kader-Eintrag. */
+export type VormerkMarker = { art: "geht" | "verlaengert"; text: string; titel: string };
+
+export function vormerkMarkerNachEintrag(anzeige: VormerkAnzeige): Map<string, VormerkMarker> {
+  const karte = new Map<string, VormerkMarker>();
+  for (const l of anzeige.verlaengerungen) {
+    karte.set(l.activePlayerId, {
+      art: "verlaengert",
+      text: "bleibt",
+      titel: `Verlängerung vorgemerkt: ${l.laufzeit} ${l.laufzeit === 1 ? "Saison" : "Saisons"}, läuft mit den Verträgen zum Saisonende.`,
+    });
+  }
+  for (const v of anzeige.verkaeufe) {
+    karte.set(v.activePlayerId, {
+      art: "geht",
+      text: "geht",
+      titel: v.vermittler
+        ? `Vermittler beauftragt: geht ${v.fensterText}, wenn sich ein Team findet (kein garantierter Verkauf).`
+        : `Verkauf vorgemerkt: geht ${v.fensterText} zum dann gültigen Wert. Bis dahin spielt er weiter.`,
+    });
+  }
+  return karte;
+}

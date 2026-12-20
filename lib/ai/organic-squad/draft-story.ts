@@ -28,6 +28,7 @@ import path from "node:path";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { ermittleSpielerHoehe } from "@/lib/player-generator/provisional-height";
+import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 
 /** Beste Disziplin, ab der ein Spieler als einsetzbar gilt (etwa das untere 2,5 %-Perzentil des Pools, 18.12.). */
@@ -63,6 +64,36 @@ const W = {
   optikMeiden: -0.5,
   optikMax: 0.6,
 } as const;
+
+/**
+ * LORE (Stempel `kiDraftLore`, 20.12.): gelernt aus dem Vergleich mit Claude-Drafts (`scripts/lernmass-draft-claude.ts`). Claude gewichtet
+ * Gern-Treffer (Eigenschaft, Unterklasse, Rasse, Bild) etwa doppelt so stark wie der Code, Meiden dagegen ungefähr wie bisher. Daten statt
+ * Faktor (Chris 19.12.): die Zahlen stehen hier, Teams überschreiben einzeln in `TEAM_STORY[...].gewichte`.
+ */
+const W_LORE_UEBER: Partial<StoryGewichte> = {
+  gernRasse: 0.6,
+  gernKlasse: 0.35,
+  gernUnter: 0.6,
+  gernUnterMax: 1.2,
+  gernEigen: 0.6,
+  gernEigenMax: 1.2,
+  optikGern: 0.6,
+  optikMax: 1.2,
+  // Meiden mitziehen, sonst überstimmt das doppelte Gern die Verstöße (Lauf A: 0,40 -> 0,53 je Team, Claude 0,07)
+  meidenRasse: -1.2,
+  meidenKlasse: -0.75,
+  meidenUnter: -0.75,
+  meidenUnterMax: -1.2,
+  meidenEigen: -0.75,
+  meidenEigenMax: -1.5,
+  meidenGesinnung: -0.75,
+  optikMeiden: -0.75,
+};
+const DECKEL_MAX_LORE = 2.4;
+const DECKEL_MIN_LORE = -3.5;
+/** Gewichte der Look-Merkmale aus der Bildbeschreibung (Wesen, Waffe, Geschlecht); nur mit Stempel `kiDraftLore`. */
+const W_LOOK = { gernWesen: 0.5, meidenWesen: -0.8, gernWaffe: 0.5, gernWaffeMax: 1.0, meidenWaffe: -0.5, gernGeschlecht: 0.4, meidenGeschlecht: -1.0 } as const;
+export type LookGewichte = { -readonly [K in keyof typeof W_LOOK]: number };
 
 /** Gewichte einer Regel: die Standardwerte `W`, einzeln je Team in `TEAM_STORY.gewichte` überschreibbar (Daten statt Faktor, Chris 19.12.). */
 export type StoryGewichte = { -readonly [K in keyof typeof W]: number };
@@ -104,6 +135,15 @@ export type StoryRegel = {
   spitzeMin?: number;
   optikGern?: string[];
   optikMeiden?: string[];
+  /** Look aus der Bildbeschreibung (nur mit Stempel `kiDraftLore`, Tabelle `TEAM_LORE`): Wesen, Waffenart, Geschlecht. */
+  gernWesen?: string[];
+  meidenWesen?: string[];
+  gernWaffe?: string[];
+  meidenWaffe?: string[];
+  gernGeschlecht?: string[];
+  meidenGeschlecht?: string[];
+  /** Eigene Look-Gewichte dieses Teams. */
+  lookGewichte?: Partial<LookGewichte>;
   /** Ein Satz, woher die Regel kommt (für Bericht und Tests). */
   grund?: string;
 };
@@ -463,6 +503,83 @@ export const TEAM_STORY: Record<string, StoryRegel> = {
   },
 };
 
+
+/**
+ * Look-Regeln je Team (Stempel `kiDraftLore`, 20.12.): was man dem Spieler auf dem Bild ansieht (Wesen, Waffe, Geschlecht). Anlass (Chris
+ * 20.12.): „bei Cold Steel sind ehrenhafte Schwertkämpfer, bei den Peaches Succubi, bei Silver Soldiers eine Bot-Armee“; der Code sah Waffen
+ * und Wesen bisher gar nicht. Von Hand aus den Team-Geschichten; Werte sind die Wörter der Bildbeschreibung (`wesen`) und die Waffenarten
+ * von `waffenArten`: klinge, dolch, wucht, stange, bogen, schuss, magie, schild.
+ */
+export const TEAM_LORE: Record<string, StoryRegel> = {
+  "C-S": { grund: "Ehrenhafte Schwertkämpfer, Samurai und Duellanten; Schusswaffen passen nicht zum Kodex.", gernWaffe: ["klinge"], meidenWaffe: ["schuss"], lookGewichte: { gernWaffe: 0.7, gernWaffeMax: 1.4 } },
+  "N-N": { grund: "Ninjas und Assassinen: Klingen und Dolche, keine schwere Wucht.", gernWaffe: ["dolch", "klinge"], meidenWaffe: ["wucht"] },
+  "P-C": { grund: "Piraten: Säbel, Degen und Pistolen.", gernWaffe: ["klinge", "schuss"] },
+  "V-V": { grund: "Wikinger: Äxte, Speere und Schwerter.", gernWaffe: ["wucht", "stange", "klinge"] },
+  "S-C": { grund: "Kreuzritter: Schwert, Hammer und Schild.", gernWaffe: ["klinge", "wucht", "schild"] },
+  "G-G": { grund: "Gladiatoren: Schwert, Dreizack, Speer und Schild.", gernWaffe: ["klinge", "stange", "schild"] },
+  "W-W": { grund: "Zauberwirker: Stab, Buch und Magie.", gernWaffe: ["magie"] },
+  "S-S": { grund: "Bot-Armee aus Stahl und Technik: Konstrukte und Roboter, keine Pflanzen und Tiere.", gernWesen: ["roboter_konstrukt"], meidenWesen: ["pflanze", "tier"], lookGewichte: { gernWesen: 0.7 } },
+  "D-P": { grund: "Succubi und dunkle Verführerinnen: Dämoninnen, keine Engel, keine Männer.", gernWesen: ["daemon"], meidenWesen: ["engel"], meidenGeschlecht: ["maennlich"], deckelMax: 3.4 },
+  "V-D": { grund: "Amazonen und Pets: keine männlichen Charaktere (Chris).", meidenGeschlecht: ["maennlich"], lookGewichte: { meidenGeschlecht: -1.5 } },
+  "H-T": { grund: "Die Invasion: Voidborn und Aliens führen; Engel und Himmlische sind ein No-Go.", gernWesen: ["voidborn", "alien"], meidenWesen: ["engel"], lookGewichte: { meidenWesen: -1.2 } },
+  "H-R": { grund: "Dämonen aus der Hölle; Engel passen nicht.", gernWesen: ["daemon"], meidenWesen: ["engel"] },
+  "R-L": { grund: "Wilde Bestien und Werwölfe.", gernWesen: ["tier", "monster"] },
+  "T-C": { grund: "Kirche des Friedens: Engel und Gläubige.", gernWesen: ["engel"] },
+  "C-D": { grund: "Entlaufene Speisekarte: Wasserwesen, Tiere und Echsen.", gernWesen: ["fisch_wasser", "tier", "echse"] },
+  "D-L": { grund: "Düstere Human-only-Fraktion.", gernWesen: ["mensch"] },
+};
+
+/** Waffenarten eines Spielers aus der Bildbeschreibung (`waffen[].art`): klinge, dolch, wucht, stange, bogen, schuss, magie, schild. */
+export function waffenArten(waffen: unknown): Set<string> {
+  const arten = new Set<string>();
+  if (!Array.isArray(waffen)) return arten;
+  for (const w of waffen) {
+    const t = lc(typeof w === "string" ? w : (w as { art?: unknown } | null)?.art);
+    if (!t) continue;
+    if (/zauber|magie|buch|orb|kristall|flammenstab|stab\b/.test(t)) arten.add("magie");
+    else if (/dolch|messer|kunai|stilett/.test(t)) arten.add("dolch");
+    else if (/schwert|katana|säbel|rapier|degen|florett|klinge/.test(t)) arten.add("klinge");
+    else if (/axt|hammer|keule|streitkolben|flegel|morgenstern/.test(t)) arten.add("wucht");
+    else if (/speer|lanze|dreizack|sense|hellebarde|pike/.test(t)) arten.add("stange");
+    else if (/bogen|armbrust/.test(t)) arten.add("bogen");
+    else if (/gewehr|pistole|revolver|kanone|blaster|flinte|muskete|schrot/.test(t)) arten.add("schuss");
+    else if (/schild/.test(t)) arten.add("schild");
+    if (/schwert|katana|säbel|rapier|degen|klinge/.test(t) && /schild/.test(t)) arten.add("schild");
+  }
+  return arten;
+}
+
+export type SpielerLook = { wesen: string; geschlecht: string; waffen: Set<string> };
+let lookCache: Map<string, SpielerLook> | null | undefined;
+
+/** Strukturierte Merkmale aus `data/generated/spieler-optik.json` (Wesen, Geschlecht, Waffenarten); fehlt die Datei: `null`. */
+export function ladeSpielerLook(pfad = path.join(process.cwd(), "data/generated/spieler-optik.json")): Map<string, SpielerLook> | null {
+  if (lookCache !== undefined && pfad.endsWith("spieler-optik.json")) return lookCache;
+  let karte: Map<string, SpielerLook> | null = null;
+  try {
+    if (fs.existsSync(pfad)) {
+      const roh = JSON.parse(fs.readFileSync(pfad, "utf8")) as Record<string, Record<string, unknown>>;
+      const neu = new Map<string, SpielerLook>();
+      if (roh && typeof roh === "object" && !Array.isArray(roh)) {
+        for (const [id, o] of Object.entries(roh)) {
+          if (!o || typeof o !== "object") continue;
+          neu.set(id, { wesen: lc(o.wesen), geschlecht: lc(o.geschlecht), waffen: waffenArten(o.waffen) });
+        }
+      }
+      karte = neu.size > 0 ? neu : null;
+    }
+  } catch {
+    karte = null;
+  }
+  if (pfad.endsWith("spieler-optik.json")) lookCache = karte;
+  return karte;
+}
+
+/** Nur für Tests: Zwischenspeicher der Look-Merkmale leeren. */
+export function leereLookCache(): void {
+  lookCache = undefined;
+}
+
 // ------------------------------------------------------------------------------------------------------------------
 // Hilfen
 // ------------------------------------------------------------------------------------------------------------------
@@ -538,6 +655,8 @@ export type StoryKontext = {
   spitzeMin: number;
   optikGern: string[];
   optikMeiden: string[];
+  /** Look-Regeln (nur mit Stempel `kiDraftLore`, sonst leer). */
+  look: { gernWesen: Set<string>; meidenWesen: Set<string>; gernWaffe: Set<string>; meidenWaffe: Set<string>; gernGeschlecht: Set<string>; meidenGeschlecht: Set<string>; w: LookGewichte };
   /** Hat das Team überhaupt eine Rasse in seiner Geschichte (Strategieprofil oder Tabelle)? Ohne: Merkmals-Regeln tragen. */
   hatRassenListe: boolean;
 };
@@ -556,6 +675,8 @@ export function baueStoryKontext(gameState: GameState, teamId: string): StoryKon
   }
   const gemerkt = jeTeam.get(teamId);
   if (gemerkt) return gemerkt;
+  const lore = kiDraftLoreFuer(gameState) === "neu";
+  const loreRegel = lore ? TEAM_LORE[teamId] ?? {} : {};
   const regel = TEAM_STORY[teamId] ?? {};
   const profil = getTeamStrategyProfile(gameState, teamId);
   const profilGern = [...liste(profil?.preferredRaces), ...liste(profil?.preferredClasses), ...liste(profil?.preferredTraits)].map(alias);
@@ -578,9 +699,9 @@ export function baueStoryKontext(gameState: GameState, teamId: string): StoryKon
     meidenEigen: new Set([...menge(regel.meidenEigen), ...profilMeiden]),
     gernGesinnung: menge(regel.gernGesinnung),
     meidenGesinnung: menge(regel.meidenGesinnung),
-    w: { ...W, ...(regel.gewichte ?? {}) },
-    deckelMin: regel.deckelMin ?? DECKEL_MIN,
-    deckelMax: regel.deckelMax ?? DECKEL_MAX,
+    w: { ...W, ...(lore ? W_LORE_UEBER : {}), ...(regel.gewichte ?? {}) },
+    deckelMin: regel.deckelMin ?? (lore ? DECKEL_MIN_LORE : DECKEL_MIN),
+    deckelMax: loreRegel.deckelMax ?? regel.deckelMax ?? (lore ? DECKEL_MAX_LORE : DECKEL_MAX),
     ausschluss: {
       unter: menge(regel.ausschluss?.unter),
       eigen: menge(regel.ausschluss?.eigen),
@@ -592,6 +713,15 @@ export function baueStoryKontext(gameState: GameState, teamId: string): StoryKon
     spitzeMin: regel.spitzeMin ?? 0,
     optikGern: (regel.optikGern ?? []).map(lc),
     optikMeiden: (regel.optikMeiden ?? []).map(lc),
+    look: {
+      gernWesen: menge(loreRegel.gernWesen),
+      meidenWesen: menge(loreRegel.meidenWesen),
+      gernWaffe: menge(loreRegel.gernWaffe),
+      meidenWaffe: menge(loreRegel.meidenWaffe),
+      gernGeschlecht: menge(loreRegel.gernGeschlecht),
+      meidenGeschlecht: menge(loreRegel.meidenGeschlecht),
+      w: { ...W_LOOK, ...(loreRegel.lookGewichte ?? {}) },
+    },
     hatRassenListe: liste(profil?.preferredRaces).length > 0 || (regel.gernRassen ?? []).length > 0,
   };
   jeTeam.set(teamId, kontext);
@@ -691,6 +821,19 @@ function sammle(kontext: StoryKontext, spieler: Player, optik: Map<string, strin
   if (kontext.spitzeMin > 0 && m.spitze < kontext.spitzeMin) {
     const anteil = Math.min(1, (kontext.spitzeMin - m.spitze) / 15);
     posten.push({ art: "meiden", quelle: `flache Spitze ${Math.round(m.spitze)}`, wert: kontext.w.spitze * anteil });
+  }
+
+  const look = ladeSpielerLook()?.get(spieler.id);
+  const lk = kontext.look;
+  if (look) {
+    if (lk.gernWesen.has(look.wesen)) posten.push({ art: "gern", quelle: `Wesen ${look.wesen}`, wert: lk.w.gernWesen });
+    if (lk.meidenWesen.has(look.wesen)) posten.push({ art: "meiden", quelle: `Wesen ${look.wesen}`, wert: lk.w.meidenWesen });
+    const gw = [...look.waffen].filter((a) => lk.gernWaffe.has(a));
+    if (gw.length) posten.push({ art: "gern", quelle: `Waffe ${gw.join("/")}`, wert: Math.min(lk.w.gernWaffeMax, lk.w.gernWaffe * gw.length) });
+    const mw = [...look.waffen].filter((a) => lk.meidenWaffe.has(a));
+    if (mw.length && gw.length === 0) posten.push({ art: "meiden", quelle: `Waffe ${mw.join("/")}`, wert: lk.w.meidenWaffe });
+    if (lk.gernGeschlecht.has(look.geschlecht)) posten.push({ art: "gern", quelle: `Geschlecht ${look.geschlecht}`, wert: lk.w.gernGeschlecht });
+    if (lk.meidenGeschlecht.has(look.geschlecht)) posten.push({ art: "meiden", quelle: `Geschlecht ${look.geschlecht}`, wert: lk.w.meidenGeschlecht });
   }
 
   const text = optik?.get(spieler.id);

@@ -143,6 +143,7 @@ import { transferWechselFuer } from "@/lib/resolve/transfer-wechsel";
 import { kiVormerkenFuer } from "@/lib/resolve/ki-vormerken";
 import { transferImmerFuer } from "@/lib/resolve/transfer-immer";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
+import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
 
 const t0 = Date.now();
 const log = (m: string) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(5)}s] ${m}`);
@@ -296,6 +297,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("startVertrauen", "startVertrauen", startVertrauenFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),
+    z("kiDraftLore", "kiDraftLore", kiDraftLoreFuer(gs, md)),
     z("kiDraftKleinBudget", "kiDraftKleinBudget", kiDraftKleinBudgetFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),
     z("juryRegel", "juryRegel", juryRegelFuer(gs, md)),

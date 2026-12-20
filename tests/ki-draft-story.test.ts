@@ -19,7 +19,11 @@ import {
   TEAM_STORY,
 } from "@/lib/ai/organic-squad/draft-story";
 
-const gs = (n = 0) => ({ seasonState: { n }, season: { id: "season-1" } }) as never;
+const LORE_ALT = { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] };
+const LORE_NEU = { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] };
+/** Alte Regel (Stempel `kiDraftLore` alt): die Erwartungen dieser Datei gelten für den Stand vor dem 20.12. */
+const gs = (n = 0) => ({ seasonState: { n, seasonId: "season-1", kiDraftLore: LORE_ALT }, season: { id: "season-1" } }) as never;
+const gsLore = (n = 0) => ({ seasonState: { n, seasonId: "season-1", kiDraftLore: LORE_NEU }, season: { id: "season-1" } }) as never;
 
 function spieler(teil: Record<string, unknown>) {
   return {
@@ -210,5 +214,37 @@ describe("ki-draft-story: Death Peaches und Project Suicide (19.12.)", () => {
     const v = baueStoryKontext(gs(13), "V-V");
     expect(v.deckelMax).toBe(1.2);
     expect(v.w.meidenUnter).toBe(-0.5);
+  });
+});
+
+describe("ki-draft-story: Lore (Stempel kiDraftLore, 20.12.)", () => {
+  it("alt = Standardgewichte, neu = Gern doppelt, Meiden nachgezogen, weiterer Deckel", () => {
+    const alt = baueStoryKontext(gs(20), "V-V");
+    const neu = baueStoryKontext(gsLore(21), "V-V");
+    expect(alt.w.gernEigen).toBe(0.25);
+    expect(alt.deckelMax).toBe(1.2);
+    expect(neu.w.gernEigen).toBe(0.6);
+    expect(neu.w.meidenEigen).toBe(-0.75);
+    expect(neu.deckelMax).toBe(2.4);
+    expect(neu.deckelMin).toBe(-3.5);
+  });
+
+  it("Team-Gewichte schlagen die Lore-Zahlen (Peaches behalten ihr eigenes Gewicht)", () => {
+    expect(baueStoryKontext(gsLore(22), "D-P").w.gernUnter).toBe(0.35);
+  });
+
+  it("Look: Waffenarten werden aus der Beschreibung gelesen", async () => {
+    const { waffenArten } = await import("@/lib/ai/organic-squad/draft-story");
+    expect([...waffenArten([{ art: "Katana" }, { art: "zwei Dolche" }, { art: "Sturmgewehr" }])].sort()).toEqual(["dolch", "klinge", "schuss"]);
+    expect([...waffenArten([{ art: "Zauberstab" }, { art: "Kriegshammer" }, { art: "Rundschild" }])].sort()).toEqual(["magie", "schild", "wucht"]);
+    expect(waffenArten([]).size).toBe(0);
+    expect(waffenArten(undefined).size).toBe(0);
+  });
+
+  it("Look-Regeln gibt es nur mit Lore neu", () => {
+    expect(baueStoryKontext(gs(23), "C-S").look.gernWaffe.size).toBe(0);
+    expect(baueStoryKontext(gsLore(24), "C-S").look.gernWaffe.has("klinge")).toBe(true);
+    expect(baueStoryKontext(gsLore(25), "D-P").deckelMax).toBe(3.4);
+    expect(baueStoryKontext(gsLore(26), "V-D").look.meidenGeschlecht.has("maennlich")).toBe(true);
   });
 });

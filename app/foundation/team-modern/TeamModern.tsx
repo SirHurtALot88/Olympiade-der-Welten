@@ -67,6 +67,7 @@ import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { ForderungsMarke } from "@/app/foundation/shared/ForderungsMarke";
 import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
 import { offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
+import { vormerkAnzeigeFuer } from "@/lib/market/vormerk-anzeige";
 import "./team-modern.css";
 import "./team-ansichten.css";
 
@@ -701,6 +702,10 @@ export default function TeamModern(props: TeamModernProps) {
     { key: "lz", text: "Laufzeit", titel: "Restlaufzeit (kurz zuerst)" },
   ];
 
+  // VORGEMERKTE TRANSFERS (Stempel `transferImmer`): nur das eigene Team, dieselbe Rechenstelle wie Chronik, Finanzen und Kader.
+  const vormerk = darfVerwalten ? vormerkAnzeigeFuer(gameState, selectedTeam.teamId) : null;
+  const vormerkTransfers = vormerk ? vormerk.kaeufe.length + vormerk.verkaeufe.length : 0;
+
   return (
     <div className="bc tsm" data-testid="team-modern" data-tab={reiterTab}>
       <TeamKopf
@@ -715,7 +720,7 @@ export default function TeamModern(props: TeamModernProps) {
           roster: { wert: spieler.length, note: `Soll ${soll}` },
           depth: { wert: kaderLage.verletzt, note: "verletzt" },
           contracts: { wert: kaderLage.laufenAus, note: "laufen aus" },
-          transfer: { wert: "→", note: "Chronik" },
+          transfer: vormerkTransfers > 0 ? { wert: vormerkTransfers, note: "vorgemerkt" } : { wert: "→", note: "Chronik" },
           profile: { wert: meinLiga ? `${meinLiga.totalRank}.` : "—", note: ligaName ?? "Liga" },
           kapitaen: eigenesTeam ? { wert: aktuellerKapitaen ? aktuellerKapitaen.playerName : "—", note: aktuellerKapitaen ? "gewählt" : "offen" } : { wert: "→", note: "ansehen" },
           liga: { wert: meinAlle ? `${meinAlle.totalRank}.` : "—", note: `von ${rangAlle.size}` },
@@ -758,6 +763,17 @@ export default function TeamModern(props: TeamModernProps) {
               onKlick={() => { setLigaStart({ key: "gehalt", richtung: "auf" }); props.onTab("liga"); }}
               testId="team-kachel-gehalt"
             />
+            {vormerk && vormerk.reserviert > 0 ? (
+              <Kennzahl
+                label="Frei nach Vormerkung"
+                gross={de(vormerk.frei ?? 0)}
+                klein={`Kasse ${de(vormerk.kasse ?? 0)} · reserviert ${de(vormerk.reserviert)}`}
+                titel="Kasse minus den Betrag, der für vorgemerkte Käufe reserviert ist. Gebucht wird erst im Transferfenster, der Betrag zählt aber schon gegen das Budget. Klick öffnet die Transfers."
+                karte={null}
+                onKlick={() => props.onTab("transfer")}
+                testId="team-kachel-frei-vormerk"
+              />
+            ) : null}
           </div>
         }
       />
