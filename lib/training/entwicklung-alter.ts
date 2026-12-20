@@ -2,7 +2,16 @@
  * ENTWICKLUNG NEU6: ALTER, TALENTSPRUNG, ALTERSABBAU (Konzept /mnt/project-files/alter/konzept.md Abschnitte 4 bis 6, Scheibe A2).
  *
  * Reine Zahlen und Rechenbausteine, ohne Spielstand-Zugriff (der Aufrufer reicht Lebenslauf und Werte herein). Gilt nur beim Stempel
- * `entwicklungsRegel = "neu6"` (`lib/resolve/entwicklung-regel.ts`) UND vorhandenem Lebenslauf (`alterRegel`); sonst rechnet alles wie "neu5".
+ * `entwicklungsRegel = "neu6"` oder `"neu7"` (`lib/resolve/entwicklung-regel.ts`) UND vorhandenem Lebenslauf (`alterRegel`); sonst rechnet alles wie "neu5".
+ *
+ * NEU7 (20.12., Chris: Spitze und Liga-Schnitt sollen ueber 30 bis 40 Saisons stabil bleiben, neue Talente muessen die Plaetze der alten Stars uebernehmen):
+ * nur die ENTFALTUNG aendert sich, Abbau, Deckel nach Alter, Lebenslauf und Wiedergeburt bleiben wie in "neu6". Der Wirtschafts-Benchmark (40 Saisons, 5 Saaten, Start
+ * aus dem echten Abbild) zeigte bei "neu6": Spieler erreichten nur etwa 72 % ihres Potenzials, die Spitze fiel von 75 auf 50 (Top-100-Marktwert).
+ * Ursache war nicht das Potenzial der Neulinge und nicht der Deckel, sondern das Entfaltungstempo: normale Typen schlossen nur 3 % der Luecke je Saison.
+ * Aenderungen: (1) Typ-Abstaende kleiner (Wunderkind 0,35 statt 0,27 der Luecke je Saison, normal 0,11 statt 0,03, stockend 0,03 statt 0,004), (2) das Fenster bleibt
+ * laenger offen (bis 23 Jahre voll, bis 26 0,9, bis 29 0,6 statt 1 / 0,8 / 0,45 / 0,18), (3) wer viel Potenzial hat, entfaltet sich schneller (Faktor 0,3 bei Potenzial
+ * 61 und darunter, bis 1,3 bei 91 und darueber), damit die Spitze nachwaechst, ohne dass alle Spieler im Team zulegen (sonst reisst der Liga-Schnitt aus dem Korridor).
+ * Dazu darf der Ligafaktor (Thermostat) bei "neu7" bis 2,0 statt 1,6 (`ligaFaktorMax`, `entwicklung-neu.ts`). Doku: `docs/design/entwicklung-neu7-20-12.md`.
  *
  * Zwei Zusaetze zur Entwicklung je Spieltag (beide in Netto-Punkten der Summe der zwoelf Attribute):
  *   ENTFALTUNG (Wachstum)  junge Spieler mit Luft zum Potenzial legen zu: Rate nach Entwicklungstyp x Alters-Fenster x Luft (Gesamtwert) x 7,1
@@ -18,6 +27,9 @@ import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score
 /** Ein Gesamtwert-Punkt entspricht etwa so vielen Netto-Punkten der zwoelf Attribute (Messung 23.11., Konzept Abschnitt 2). */
 export const NETTO_JE_GESAMTWERT = 7.1;
 
+/** Stufe der Alters-Entwicklung: "neu6" (20.12., Stempel `entwicklungsRegel`) und "neu7" (spaeter am 20.12., Generationen halten die Spitze). */
+export type AlterStufe = "neu6" | "neu7";
+
 /** Eichfaktor der Entfaltung (Rechenmodell 20.12.: K 0,30 haelt den Schnitt der Teams bei etwa +0,5; Konzept nannte 0,45). */
 export const ENTFALTUNG_K = 0.3;
 
@@ -31,6 +43,32 @@ export const ENTFALTUNG_RATE: Readonly<Record<PlayerLifecycleRecord["entwicklung
   stockend: 0.012,
 };
 
+/**
+ * "neu7": Anteil der Restluecke (Gesamtwert) je Saison bei Alters-Fenster 1,0 und Potenzial-Faktor 1,0, schon mit dem Eichfaktor verrechnet (kein zweites K).
+ * Stufe "neu6" rechnet weiter `ENTFALTUNG_K x ENTFALTUNG_RATE`.
+ */
+export const ENTFALTUNG_RATE_NEU7: Readonly<Record<PlayerLifecycleRecord["entwicklung"], number>> = {
+  wunder: 0.35,
+  blitz: 0.22,
+  schnell: 0.165,
+  normal: 0.11,
+  langsam: 0.066,
+  stockend: 0.03,
+};
+
+/** "neu7": Fenster-Stufen (bis 20, bis 23, bis 26, bis 29 Jahre) und Potenzial-Faktor (linear von `POTENZIAL_FAKTOR_VON` bis `..._BIS`, Gesamtwert-Skala). */
+const FENSTER_NEU7: readonly number[] = [1, 1, 0.9, 0.6];
+const FENSTER_NEU6: readonly number[] = [1, 0.8, 0.45, 0.18];
+export const POTENZIAL_FAKTOR_NEU7 = { von: 61, bis: 91, faktorVon: 0.3, faktorBis: 1.3 } as const;
+
+/** Faktor auf die Entfaltung nach Potenzial (Gesamtwert-Skala): 0,3 bei 61 und darunter, 1,3 bei 91 und darueber, dazwischen linear. Stufe "neu6": immer 1. */
+export function potenzialFaktor(potenzial: number | null | undefined, stufe: AlterStufe = "neu6"): number {
+  if (stufe !== "neu7" || potenzial == null || !Number.isFinite(potenzial)) return 1;
+  const z = POTENZIAL_FAKTOR_NEU7;
+  const t = Math.max(0, Math.min(1, (potenzial - z.von) / (z.bis - z.von)));
+  return z.faktorVon + (z.faktorBis - z.faktorVon) * t;
+}
+
 /** Verschiebung des Wachstumsfensters je Verlaufstyp in Jahren (Fruehbluehter schliesst frueher, Spaetzuender spaeter). */
 const FENSTER_VERSCHIEBUNG: Readonly<Record<PlayerLifecycleRecord["verlauf"], number>> = {
   regel: 0,
@@ -41,17 +79,19 @@ const FENSTER_VERSCHIEBUNG: Readonly<Record<PlayerLifecycleRecord["verlauf"], nu
 };
 
 /** Alters-Fenster des Wachstums: bis 20 voll, danach abnehmend, ab 30 zu. `verlauf` verschiebt das Fenster. */
-export function ALTERS_FENSTER(alter: number, verlauf: PlayerLifecycleRecord["verlauf"] = "regel"): number {
+export function ALTERS_FENSTER(alter: number, verlauf: PlayerLifecycleRecord["verlauf"] = "regel", stufe: AlterStufe = "neu6"): number {
   const a = alter - FENSTER_VERSCHIEBUNG[verlauf];
-  if (a <= 20) return 1;
-  if (a <= 23) return 0.8;
-  if (a <= 26) return 0.45;
-  if (a <= 29) return 0.18;
+  const t = stufe === "neu7" ? FENSTER_NEU7 : FENSTER_NEU6;
+  if (a <= 20) return t[0]!;
+  if (a <= 23) return t[1]!;
+  if (a <= 26) return t[2]!;
+  if (a <= 29) return t[3]!;
   return 0;
 }
 
 /** Saison-Deckel nach Alter (Netto-Summe der zwoelf Attribute): bis 21 Jahre 40, 22 bis 23 Jahre 30, ab 24 Jahre 20 (wie "neu5"). */
-export function DECKEL_NACH_ALTER(alter: number): number {
+export function DECKEL_NACH_ALTER(alter: number, stufe: AlterStufe = "neu6"): number {
+  void stufe; // "neu7" behaelt den Deckel von "neu6" (im Benchmark greift er nicht; Entfaltung ist ueber Typ-Rate und Fenster begrenzt)
   if (alter <= 21) return 40;
   if (alter <= 23) return 30;
   return 20;
@@ -123,17 +163,21 @@ export function altersAbbauSaisonNetto(input: {
   return Math.min(-ALTERSABBAU_BODEN, Math.max(0, netto));
 }
 
-/** Entfaltung (Wachstum) einer Saison in Netto-Punkten (>= 0), vor dem Saison-Deckel. `luecke` = Potenzial minus Gesamtwert. */
+/** Entfaltung (Wachstum) einer Saison in Netto-Punkten (>= 0), nach dem Saison-Deckel. `luecke` = Potenzial minus Gesamtwert; `potenzial` (Gesamtwert-Skala) nur fuer "neu7". */
 export function entfaltungSaisonNetto(input: {
   alter: number;
   entwicklung: PlayerLifecycleRecord["entwicklung"];
   verlauf: PlayerLifecycleRecord["verlauf"];
   luecke: number;
+  potenzial?: number;
+  stufe?: AlterStufe;
 }): number {
-  const fenster = ALTERS_FENSTER(input.alter, input.verlauf);
+  const stufe = input.stufe ?? "neu6";
+  const fenster = ALTERS_FENSTER(input.alter, input.verlauf, stufe);
   if (fenster <= 0 || input.luecke <= 0) return 0;
-  const netto = ENTFALTUNG_K * ENTFALTUNG_RATE[input.entwicklung] * fenster * input.luecke * NETTO_JE_GESAMTWERT;
-  return Math.min(netto, DECKEL_NACH_ALTER(input.alter));
+  const rate = stufe === "neu7" ? ENTFALTUNG_RATE_NEU7[input.entwicklung] : ENTFALTUNG_K * ENTFALTUNG_RATE[input.entwicklung];
+  const netto = rate * potenzialFaktor(input.potenzial, stufe) * fenster * input.luecke * NETTO_JE_GESAMTWERT;
+  return Math.min(netto, DECKEL_NACH_ALTER(input.alter, stufe));
 }
 
 /**

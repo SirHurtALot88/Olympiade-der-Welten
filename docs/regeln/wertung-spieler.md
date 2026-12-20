@@ -103,7 +103,7 @@ Mockup `public/mockups/training-modern-18-11.html`, Konzept `docs/design/trainin
 Chris: „bitte setz das 1:1 so um“. **Training wirkt je Spieltag** und wird je Spieltag gebucht und getrackt (nicht am
 Saisonende); die Raten müssen dafür neu gebalanced werden (bisher auf ~10 Spieltage ausgelegt, die Saison hat 20).
 Trainiert wird auf eine **Ziel-Disziplin mit Weg** (Primär-/Nebenweg, Matrix nur gelesen), Fokus jederzeit wechselbar.
-Verletzte trainieren nicht; Überlastung drückt die Form leicht. Alter gibt es seit 18.12. (Stempel `alterRegel`, Abschnitt „Entwicklung neu6“ unten).
+Verletzte trainieren nicht; Überlastung drückt die Form leicht. Alter gibt es seit 18.12. (Stempel `alterRegel`, Abschnitte „Entwicklung neu6“ und „neu7“ unten).
 
 ## Intensität und Trainingswunsch (Chris, 07.12.)
 
@@ -189,3 +189,7 @@ Wörtlich: „versteckte Stats wie Professionalität, Aggressivität … aus den
 ## Entwicklung neu6: Alter, Talentsprung, Altersabbau (20.12.)
 
 Stempel `entwicklungsRegel` „neu6“ (Rückweg `OLY_ENTWICKLUNG=neu5`): Entfaltung junger Spieler mit Luft zum Potenzial (Saison-Deckel 40/30/20 nach Alter), Altersabbau ab Abbaustart (breit gestreut, steiler ab 33, Boden −35), Liga-Schnitt weiter −1 bis +1. Zahlen `lib/training/entwicklung-alter.ts`, Modell `scripts/modell-entwicklung-neu6.ts`, Doku `docs/design/entwicklung-neu6-20-12.md`. Pool und Ausland (A6), Klassenwechsel (A3) und Wiedergeburt (A4) fehlen noch.
+
+## Entwicklung neu7: Spitze über Generationen halten (20.12., Chris)
+
+Stempel `entwicklungsRegel` „neu7“ (Vorgabe für neue Saisons, laufende Saison bleibt, Rückweg `OLY_ENTWICKLUNG=neu6`). **Chris:** Wiedergeborene starten schwächer (bleibt), aber Talente mit hohem Potenzial müssen sich schnell genug entwickeln und die Plätze der alten Stars übernehmen („der neue Tyrael“); Potenzial wird nicht früh erreicht (kein 99er mit 23), Karriere etwa 18 bis 20 Saisons, Spitze und Liga-Schnitt über 30 bis 40 Saisons etwa stabil. **Befund (Wirtschafts-Benchmark, 40 Saisons, 5 Saaten):** bei neu6 fiel der Top-100-Marktwert von 75 auf 50, weil die Entfaltung viel zu langsam war (normale Typen schlossen nur 3 % der Lücke je Saison, Spieler blieben bei etwa 72 % ihres Potenzials). Nicht die Ursache: Deckel nach Alter und Potenzial der Neulinge. **Änderung nur an der Entfaltung** (`lib/training/entwicklung-alter.ts`): Typ-Raten wunder 0,35 / blitz 0,22 / schnell 0,165 / normal 0,11 / langsam 0,066 / stockend 0,03 der Lücke je Saison (vorher 0,27 bis 0,004), Fenster bis 23 Jahre voll, bis 26 0,9, bis 29 0,6, Faktor nach Potenzial 0,3 (Potenzial 61 und darunter) bis 1,3 (91 und darüber), Ligafaktor bis 2,0 statt 1,6 (`ligaFaktorMax`). Abbau, Deckel 40/30/20, Lebenslauf und Wiedergeburt unverändert. Doku `docs/design/entwicklung-neu7-20-12.md`, Benchmark-Start aus dem echten Abbild (`data/generated/generationen-start.json`).

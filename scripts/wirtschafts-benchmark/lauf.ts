@@ -2,7 +2,7 @@
  * WIRTSCHAFTS-BENCHMARK (Chris, 20.12.): die ganze Welt (40 unsere Teams + 160 Auslandsklubs) über viele Saisons, ohne Arena, ohne API.
  *
  *   npx tsx scripts/wirtschafts-benchmark/lauf.ts [--saisons 30] [--seeds 1] [--preis abloese|konzept] [--handgeld heute|staffel]
- *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-wiedergeburt] [--ohne-sponsor-konzept] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--ausblick 1] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
+ *       [--apron oly|alle|aus] [--pool-erloes 0.36] [--vertragsende-erloes vk] [--ohne-alter] [--ohne-wiedergeburt] [--start abbild|liste] [--entwicklung neu6|neu7] [--wb-start 0.55,0.17] [--wb-pot-zug 0.1] [--wb-pot-streu 15] [--ohne-sponsor-konzept] [--weltfaktor aus|spiel|boerse|0.8,0.85,0.9] [--ausblick 1] [--angriff ab,anteil,schwelle,sonst] [--out ordner] [--stumm]
  *
  * Schreibt `bericht.md`, `kennzahlen.json` und `ligen-saisons.csv` nach `--out` (Standard `outputs/wirtschafts-benchmark`, nicht im Repo).
  * 30 Saisons mit einer Saat dauern etwa eine halbe Minute. Regel zum Aktuellhalten: `docs/regeln/wirtschafts-benchmark.md`.
@@ -33,6 +33,12 @@ const extra: Partial<Parameter> = {
   vertragsendeErloes: (arg("--vertragsende-erloes") ?? STANDARD.vertragsendeErloes) as Parameter["vertragsendeErloes"],
   alter: !hat("--ohne-alter"),
   wiedergeburt: !hat("--ohne-wiedergeburt"),
+  start: (arg("--start") ?? STANDARD.start) as Parameter["start"],
+  entwicklung: (arg("--entwicklung") ?? STANDARD.entwicklung) as Parameter["entwicklung"],
+  wbStart: arg("--wb-start") ? (arg("--wb-start")!.split(",").map(Number) as [number, number]) : STANDARD.wbStart,
+  thermostatMax: arg("--thermostat-max") ? Number(arg("--thermostat-max")) : STANDARD.thermostatMax,
+  wbPotZug: Number(arg("--wb-pot-zug") ?? STANDARD.wbPotZug),
+  wbPotStreu: Number(arg("--wb-pot-streu") ?? STANDARD.wbPotStreu),
   sponsor: hat("--ohne-sponsor-konzept") ? null : STANDARD.sponsor,
   weltfaktor: arg("--weltfaktor") ?? STANDARD.weltfaktor,
   ausblick: Number(arg("--ausblick") ?? STANDARD.ausblick),
@@ -83,7 +89,7 @@ const zeigeSaisons = [...new Set([1, 2, 3, 5, 10, 15, 20, 25, saisons].filter((s
 const md: string[] = [];
 md.push(`# Wirtschafts-Benchmark, Lauf`);
 md.push(``);
-md.push(`${saisons} Saisons, Saaten ${seed0} bis ${seed0 + seeds - 1} (Mittel), Preis \`${extra.preis}\`, Handgeld \`${extra.handgeld}\`, Apron \`${extra.apron}\`, Alter ${extra.alter ? "an" : "aus"}, Wiedergeburt ${extra.wiedergeburt ? "an" : "aus"}. Rechenzeit ${laeufe.map((e) => e.sekunden.toFixed(1)).join(" + ")} s.`);
+md.push(`${saisons} Saisons, Saaten ${seed0} bis ${seed0 + seeds - 1} (Mittel), Preis \`${extra.preis}\`, Handgeld \`${extra.handgeld}\`, Apron \`${extra.apron}\`, Alter ${extra.alter ? "an" : "aus"}, Wiedergeburt ${extra.wiedergeburt ? "an" : "aus"}, Entwicklung \`${extra.entwicklung}\`, Start \`${extra.start}\`. Rechenzeit ${laeufe.map((e) => e.sekunden.toFixed(1)).join(" + ")} s.`);
 md.push(``);
 md.push(`## Welt je Saison (200 Klubs)`);
 md.push(``);
