@@ -44,6 +44,8 @@ import { stempleSchubDuellRegel } from "@/lib/resolve/schub-duell-regel";
 import { stemplePusteRegel } from "@/lib/resolve/puste-regel";
 import { stempleSchiriRegel } from "@/lib/resolve/schiri-regel";
 import { stemplePersoenlichkeitsRegel } from "@/lib/resolve/persoenlichkeits-regel";
+import { stempleAlterRegel } from "@/lib/resolve/alter-regel";
+import { ergaenzeLebenslaeufe } from "@/lib/alter/lebenslauf";
 import { stempleFormkartenStaerke } from "@/lib/resolve/formkarten-staerke";
 import { stempleArenaStart } from "@/lib/resolve/arena-start";
 import { stempleStartVertrauen } from "@/lib/resolve/start-vertrauen";
@@ -76,6 +78,7 @@ import { stempleTdmFormat } from "@/lib/resolve/tdm-format";
 import { stempleShowcaseRegel } from "@/lib/resolve/showcase-regel";
 import { stempleStaffelFormat } from "@/lib/resolve/staffel-format";
 import { stempleFechtenPlanke } from "@/lib/resolve/fechten-planke";
+import { stempleBasketballRebound } from "@/lib/resolve/basketball-rebound";
 import { stempleKampfLeicht } from "@/lib/resolve/kampf-leicht";
 import { stempleSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
 import { stempleGastRueckfall } from "@/lib/resolve/gast-rueckfall";
@@ -234,6 +237,8 @@ type GameMetadata = {
   baselineWriteGuardEvents?: PlayerBaselineWriteGuardEvent[];
   playerProgressionEvents?: GameState["playerProgressionEvents"];
   playerPotential?: GameState["playerPotential"];
+  // ALTER (19.12., lib/alter/lebenslauf.ts): Alter und verdeckter Lebenslauf je Spieler; wie `playerPotential` ligaweit, ueberlebt den Saisonwechsel.
+  playerLifecycle?: GameState["playerLifecycle"];
   playerMoraleState?: GameState["playerMoraleState"];
   playerFormState?: GameState["playerFormState"];
   playerRelationshipEvents?: GameState["playerRelationshipEvents"];
@@ -1475,6 +1480,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
       ? { playerProgressionEvents: gameMetadata.playerProgressionEvents }
       : {}),
     ...(gameMetadata?.playerPotential ? { playerPotential: gameMetadata.playerPotential } : {}),
+    ...(gameMetadata?.playerLifecycle ? { playerLifecycle: gameMetadata.playerLifecycle } : {}),
     ...(gameMetadata?.playerMoraleState
       ? { playerMoraleState: gameMetadata.playerMoraleState }
       : {}),
@@ -1546,7 +1552,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // Saison mit den bisherigen Wegen zu Ende (quelle "standard"). Steht INNEN von stempleHockeyModus, weil der in einer Saison mit
   // Ziehung keinen Hockey-Saisonplan mehr stempelt.
   // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): ein Stempel fuer Hockey, Basketball, Gewichtheben, Hatz; ohne Stempel spielt die laufende Saison in der alten Spielzeit zu Ende.
-  const gameStateWithoutBaseline = stempleStartVertrauen(stempleShowcaseRegel(stempleFormkartenStaerke(stemplePersoenlichkeitsRegel(stemplePusteRegel(stempleSchiriRegel(stempleJuryRegel(stempleSpielerBeziehungen(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stempleSchubDuellRegel(stempleFechtenPlanke(stempleRundfahrtUndAbschnitte(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleAwardsNachLaden(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleKapitaensProfilNachLaden(stempleKapitaenNachLaden(migriereSponsorNamen(stempleKreditRegelNachLaden(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleArenaKern(stempleRuhmRegel(stempleAusruestungRegel(stempleArenaNachLaden(stempleMedaillenNachLaden(stempleMarketingNachLaden(stempleFormRegelNachLaden(stempleTrainingsVorliebenNachLaden(stempleEntwicklungsRegelNachLaden(stempleSponsorRegelNachLaden(stempleFormkartenRegelNachLaden(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stelleLaufendeSaisonAufC2Um(withNegotiatedSalaryBenchmark(withNormalizedSeasonDisciplineSchedule(
+  const gameStateWithoutBaseline = stempleBasketballRebound(stempleStartVertrauen(stempleShowcaseRegel(stempleFormkartenStaerke(stemplePersoenlichkeitsRegel(stemplePusteRegel(stempleSchiriRegel(stempleJuryRegel(stempleSpielerBeziehungen(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stempleSchubDuellRegel(stempleFechtenPlanke(stempleRundfahrtUndAbschnitte(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleAwardsNachLaden(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleKapitaensProfilNachLaden(stempleKapitaenNachLaden(migriereSponsorNamen(stempleKreditRegelNachLaden(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleArenaKern(stempleRuhmRegel(stempleAusruestungRegel(stempleArenaNachLaden(stempleMedaillenNachLaden(stempleMarketingNachLaden(stempleFormRegelNachLaden(stempleTrainingsVorliebenNachLaden(stempleEntwicklungsRegelNachLaden(stempleSponsorRegelNachLaden(stempleFormkartenRegelNachLaden(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stelleLaufendeSaisonAufC2Um(withNegotiatedSalaryBenchmark(withNormalizedSeasonDisciplineSchedule(
     withSponsorLadderInLeagueRankSpace(
     withSponsorSalaryFactorOfCurrentSeason(
     withMigratedSponsorLadders(
@@ -1570,7 +1576,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
     ),
     ),
     saveId,
-  )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+  ))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
@@ -1584,7 +1590,9 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   const gameStateWithPotential = ensurePlayerPotentialForGameState(saveId, withInjuryHistory);
   mark("ensurePlayerPotentialForGameState done");
   // Sonderregel: Nula gehört immer zu Project Suicide (idempotenter Backfill für bestehende Saves).
-  const gameStateWithNula = ensureNulaOnProjectSuicide(gameStateWithPotential);
+  // ALTER (19.12., lib/alter/lebenslauf.ts): Stempel setzen, dann jedem Spieler ohne Lebenslauf einen geben (nur bei geltender Regel).
+  const gameStateMitAlter = ergaenzeLebenslaeufe(saveId, stempleAlterRegel(gameStateWithPotential));
+  const gameStateWithNula = ensureNulaOnProjectSuicide(gameStateMitAlter);
   mark("ensureNulaOnProjectSuicide done");
   /**
    * TRAININGSMODUS NACHZIEHEN — der dritte Anlauf auf „der Flow hängt bei Training prüfen".
@@ -1965,6 +1973,7 @@ function createPersistedSaveRecord(input: {
       baselineWriteGuardEvents: guardedGameState.baselineWriteGuardEvents,
       playerProgressionEvents: guardedGameState.playerProgressionEvents,
       playerPotential: guardedGameState.playerPotential,
+      playerLifecycle: guardedGameState.playerLifecycle,
       playerMoraleState: guardedGameState.playerMoraleState,
       playerFormState: guardedGameState.playerFormState,
       playerRelationshipEvents: guardedGameState.playerRelationshipEvents,

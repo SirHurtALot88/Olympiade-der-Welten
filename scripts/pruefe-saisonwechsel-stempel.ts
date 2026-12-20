@@ -52,6 +52,7 @@ import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { getDatabase } from "@/lib/persistence/sqlite";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { basketballReboundFuer } from "@/lib/resolve/basketball-rebound";
 import { basketballFormatFuer, basketballRegelFuer } from "@/lib/resolve/basketball-regel";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -125,6 +126,7 @@ import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
 import { transferlisteRegelFuer } from "@/lib/resolve/transferliste-regel";
+import { alterRegelFuer } from "@/lib/resolve/alter-regel";
 import { kaeuferGebotFuer } from "@/lib/resolve/kaeufer-gebot";
 import { gehaltskurveFuer } from "@/lib/resolve/gehaltskurve";
 import { forderungAufschlagFuer } from "@/lib/resolve/forderung-aufschlag";
@@ -265,6 +267,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("aufstiegPlayoff", "aufstiegPlayoff", aufstiegPlayoffFuer(gs, md)),
     z("abloeseModell", "abloeseModell", abloeseModellFuer(gs, md)),
     z("transferlisteRegel", "transferlisteRegel", transferlisteRegelFuer(gs, md)),
+    z("alterRegel", "alterRegel", alterRegelFuer(gs, md)),
     z("kaeuferGebot", "kaeuferGebot", kaeuferGebotFuer(gs, md)),
     z("gehaltskurve", "gehaltskurve", gehaltskurveFuer(gs, md)),
     z("forderungAufschlag", "forderungAufschlag", forderungAufschlagFuer(gs, md)),
@@ -282,6 +285,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("persoenlichkeitsRegel", "persoenlichkeitsRegel", persoenlichkeitsRegelFuer(gs, md)),
     z("breakingFormat", "breakingFormat", breakingFormatFuer(gs, md)),
     z("basketballPuste", "basketballPuste", basketballPusteFuer(gs, md)),
+    z("basketballRebound", "basketballRebound", basketballReboundFuer(gs, md)),
     z("climbingFormat", "climbingFormat", climbingFormatFuer(gs, md)),
     z("trainingsWunsch", "trainingsWunsch", trainingsWunschFuer(gs, md)),
     z("saisonZuwachsDeckel", "saisonZuwachsDeckel", saisonZuwachsDeckelFuer(gs, md)),

@@ -14777,6 +14777,8 @@
       // BASKETBALL-REGEL "DEFENSE" (28.11.): Antizipation der Help Defense -- zweites Rezept auf denselben Attributen
       // (inkl. Slot-/Form-Aufschlag), in der WeakMap statt am Spielerobjekt (Fingerabdruck).
       if(bbR)bbDef(spielerNeu).antiz=mische({a:attr},bbR.antiz);
+      // BASKETBALL-REBOUND "KRAFT" (19.12.): Power/Health-Anteil des Rebound-Mischwerts (WeakMap, kein Spielerfeld).
+      if(bbKraft)BB_REBOUND.set(spielerNeu,mische({a:attr},bbKraft.rezept));
       // HOCKEY-ROLLEN (28.11.): KOERPER (Primaerweg der Defensive) -- zweites Rezept auf denselben Attributen, WeakMap.
       if(hkR)hkDef(spielerNeu).koerper=mische({a:attr},hkR.koerper)+(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&SKILL_HEBUNG.skill==="KOERPER"?SKILL_HEBUNG.plus:0);
       // HOCKEY KUERZER (05.12.): die Eignung, an der die stetige Torwart-Basis abliest (`hkK.twEig`) -- dieselbe Eignung wie `eig`, aber aus den
@@ -16151,9 +16153,63 @@
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketball;
     return f==="defense"?false:BB_RANG.an;
   }
+  // ===================================================================================
+  // BASKETBALL-REBOUND "KRAFT" (19.12., Fehlerklasse F16, docs/design/fehlerklassen-19-12.md Abschnitt 6 Punkt 4). Chris:
+  // „Rebounds gehen an den Medic, unabhaengig von seiner Staerke" -- die Zweitchance (torment 20, intelligence 24, spirit 23,
+  // awareness 22, speed 9, stamina 2) kennt weder Kraft noch Koerper, ein kleiner kluger Spieler holte Bretter wie ein Riese.
+  // Nur im Rebound-Gerangel (Lotterie in stepBasketballLive und die Aufstellung am Freiwurf) zaehlt jetzt ein MISCHWERT statt
+  // der reinen Zweitchance: `1-kraft-groesse` Zweitchance, `kraft` aus Power und Health (70 zu 30: die Matrix gibt Basketball Power 7 und Health 0, darum fuehrt Power; derselbe Attributstand
+  // wie die Zweitchance, inkl. Slot-/Form-Aufschlag), `groesse` aus der Groesse 1-10 (Chris 19.12.: „mit kleinem Anteil", auf
+  // 0-100 gestreckt; ohne Groessenangabe zaehlt der Groessenanteil neutral).
+  // ZWEITCHANCE selbst bleibt unveraendert (Screener, Alley-Oop, Matrix, Slots). Kein neuer rr()-Aufruf, die Werte stehen in einer
+  // WeakMap (kein Feld am Spieler, Fingerabdruck). Rueckweg: Stempel `seasonState.basketballRebound` (lib/resolve/basketball-rebound.ts),
+  // Umschlag `formatByDisciplineId.basketballRebound` = "kraft"; fehlt das Feld, rechnet der Motor die reine Zweitchance (Sonden,
+  // alte Spielstaende). Messhebel `basketballKraft("aus"|obj|null)`.
+  // ===================================================================================
+  const BB_KRAFT_KONSTANTE={an:true, kraft:0.20, groesse:0.10, rezept:{power:70,health:30}};
+  let BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept}};
+  let BB_KRAFT_EXPLIZIT=false;
+  let bbKraft=null;
+  let BB_REBOUND=new WeakMap();
+  function bbKraftAn(){
+    if(BB_KRAFT_EXPLIZIT)return BB_KRAFT.an;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketballRebound;
+    return f==="kraft"&&BB_KRAFT.an;
+  }
+  // Mittel und Streuung der drei Teilwerte ueber alle Spieler DIESES Spiels, einmal je Spiel beim ersten Aufruf (Kalibrierung: die Rohwerte
+  // von Power/Health und Groesse streuen weiter als die Zweitchance -- ohne Angleichung haette der Anteil `kraft` die Zweitchance
+  // verdraengt; gemessen vor dem Angleichen: Kraft-Anteil 30 % gab rho(Rebounds, Zweitchance) 0,03). Anteile 20 % Kraft und 10 % Groesse sind
+  // ein kleiner Vergleich (35 Spiele, kein Saisonlauf), keine Abnahme: Einzelspiel-rho Wert/Eignung 0,771 -> 0,725 (Rauschen etwa 0,02).
+  let BB_REB_STAT=null;
+  function bbRebStat(){
+    if(BB_REB_STAT)return BB_REB_STAT;
+    const alle=[...FSTEAM[0],...FSTEAM[1]];
+    const teil=(f)=>{ const v=alle.map(f).filter(x=>x!=null&&isFinite(x)); const m=v.reduce((a,b)=>a+b,0)/Math.max(1,v.length);
+      return {m, sd:Math.max(1,Math.sqrt(v.reduce((a,b)=>a+(b-m)*(b-m),0)/Math.max(1,v.length)))}; };
+    BB_REB_STAT={zc:teil(u=>u.ZWEITCHANCE), k:teil(u=>BB_REBOUND.get(u)), g:teil(bbGroesse100)};
+    return BB_REB_STAT;
+  }
+  const bbGroesse100=(u)=>(u.groesse!=null&&isFinite(u.groesse))?(Math.max(1,Math.min(10,u.groesse))-1)/9*100:null;
+  // Der Wert, mit dem ein Spieler ins Rebound-Gerangel geht. Ohne die Regel (bbKraft null) exakt `u.ZWEITCHANCE`. Mit der Regel: die drei
+  // Teilwerte als Abstand vom Spielmittel in Streuungen, gemischt (Zweitchance 1-kraft-groesse, Kraft, Groesse), auf die Streuung der
+  // Zweitchance zurueckgerechnet -- die Steilheit der Lotterie (rebKappa) bleibt wie vorher, nur WER vorn liegt aendert sich.
+  // Ohne Groessenangabe zaehlt dort der Groessenanteil neutral (Abstand 0).
+  function bbRebWert(u){
+    if(!bbKraft)return u.ZWEITCHANCE;
+    const k=BB_REBOUND.get(u);
+    if(k==null)return u.ZWEITCHANCE;
+    const st=bbRebStat();
+    const g=bbGroesse100(u);
+    const wz=1-bbKraft.kraft-bbKraft.groesse;
+    const z=(u.ZWEITCHANCE-st.zc.m)/st.zc.sd, zk=(k-st.k.m)/st.k.sd, zg=g==null?0:(g-st.g.m)/st.g.sd;
+    const norm=Math.sqrt(wz*wz+bbKraft.kraft*bbKraft.kraft+bbKraft.groesse*bbKraft.groesse)||1;
+    return st.zc.m+st.zc.sd*(wz*z+bbKraft.kraft*zk+bbKraft.groesse*zg)/norm;
+  }
   function bbNeuesSpiel(){
     bbR=(feldspielDisc==="basketball"&&bbRegelAn())?BB_REGEL:null;
     bbRang=(bbR&&bbRangAn())?BB_RANG:null;
+    bbKraft=(feldspielDisc==="basketball"&&bbKraftAn())?BB_KRAFT:null;
+    BB_REBOUND=new WeakMap(); BB_REB_STAT=null;
     BB_ANGESPIELT=new WeakMap();
     BB_DEF=new WeakMap(); BB_EVT=new WeakMap();
     BB_TEAM={konterPkt:[0,0], nachToPkt:[0,0], toArt:[{},{}], letzterTo:[-99,-99], konter:[0,0]};
@@ -18077,6 +18133,18 @@
       return vorher;
     },
     basketballRangKonstante:()=>({...BB_RANG_KONSTANTE}),
+    // BASKETBALL-REBOUND "KRAFT" (19.12.) -- MESSHEBEL, Muster `basketballRang`: `basketballKraft("aus"|obj|null)`.
+    // "aus"/"alt" = reine Zweitchance im Rebound-Gerangel, Objekt = Regel an mit Ueberschreibung (flach; `kraft`, `groesse`, `rezept`),
+    // "an" = Regel mit den Spielkonstanten, null = Kader-Umschlag (`formatByDisciplineId.basketballRebound`). Liefert den vorherigen Stand.
+    basketballKraft:(r)=>{
+      const vorher={...BB_KRAFT,explizit:BB_KRAFT_EXPLIZIT};
+      BB_KRAFT_EXPLIZIT=r!=null;
+      if(r==="aus"||r==="alt")BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept},an:false};
+      else if(r&&typeof r==="object")BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept},...r};
+      else BB_KRAFT={...BB_KRAFT_KONSTANTE,rezept:{...BB_KRAFT_KONSTANTE.rezept}};
+      return vorher;
+    },
+    basketballKraftKonstante:()=>JSON.parse(JSON.stringify(BB_KRAFT_KONSTANTE)),
     // BASKETBALL-DREIER-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyModus`: `basketballFormat("dreier"|"standard"|obj|null)`.
     // "dreier" = der Dreier-Shootout fuer jedes Basketballspiel, "standard" = das Feldspiel, Objekt = Dreier-Shootout mit
     // Konstanten-Ueberschreibung (flach; `rezept`, `kanal`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den
@@ -21856,8 +21924,8 @@
     plaetze[schuetze.id]={x:geo.linieX+geo.zumFeld*14,y:H/2};
     // Beste Rebounder zuerst an die inneren Plaetze — dieselbe Groesse, die auch den
     // Rebound-Zweikampf entscheidet (ZWEITCHANCE, s. stepBasketballLive).
-    const angreifer=FSTEAM[schuetze.side].filter(u=>u!==schuetze).sort((a,b)=>b.ZWEITCHANCE-a.ZWEITCHANCE);
-    const verteidiger=[...FSTEAM[1-schuetze.side]].sort((a,b)=>b.ZWEITCHANCE-a.ZWEITCHANCE);
+    const angreifer=FSTEAM[schuetze.side].filter(u=>u!==schuetze).sort((a,b)=>bbRebWert(b)-bbRebWert(a));
+    const verteidiger=[...FSTEAM[1-schuetze.side]].sort((a,b)=>bbRebWert(b)-bbRebWert(a));
     // GASSENABSTAND (30.08., Anti-Stacking-Runde): die Anteile lagen bei 0,25/0,65/1,05,
     // also 0,40 x zonenTiefe = 30,1px auseinander — GENAU die Breite einer gezeichneten
     // Figur. Im Screenshot (scratchpad/freiwurf-nah.png) standen die drei Rebounder je
@@ -23990,7 +24058,7 @@
           const pusteGewicht=(k)=>k.pusteMax>0?pusteFaktor(k,FB().puste.zweikampfMin):1;
           const gewinner=gewichtetesLosNach(kandidaten,
             // BASKETBALL-REGEL "RANG" (07.12.): Exponent bbRang.rebKappa statt LOS_KAPPA; ohne die Regel unveraendert.
-            k=>losGewicht(k.ZWEITCHANCE,bbRang?bbRang.rebKappa:undefined)*(k.side===f.vonSeite?1:REB_BOXOUT)
+            k=>losGewicht(bbRebWert(k),bbRang?bbRang.rebKappa:undefined)*(k.side===f.vonSeite?1:REB_BOXOUT)
               *(ankunft?Math.exp(-(ankunft.get(k)||0)/PUCK_ANKUNFT_TAU):1)*pusteGewicht(k));
           gewinner.rebounds++;
           if(duellVerloren)for(const k of kandidaten)
@@ -60679,9 +60747,67 @@
     return {gemalt:true,erzeugt:G.erzeugt||null,laenge:+(w.len).toFixed(1),zonen,nahMin:+nah.toFixed(2),randMin:+rand.toFixed(2),
       bruecke:{bruchteil:+fb.toFixed(3),zone:zb?zb.art:null,mitte:[+S.x.toFixed(1),+S.y.toFixed(1)]},schluchtImWeg,vulkan:G.vulkan,sv:G.sv||0,start:[+w.rx[0].toFixed(1),+w.ry[0].toFixed(1)],ziel:[+w.rx[n-1].toFixed(1),+w.ry[n-1].toFixed(1)]};
   }
+  // PULK ENTZERREN (19.12., nur ANZEIGE; Benchmark-Runde 1: "im Pulk beim Massenstart verdecken sich die Figuren"). Im Massenstart der Feld-Etappe (zfRfGridAn) stehen zwoelf Laeufer auf wenigen Metern Weg, die Strasse wird
+  // nach dem Start zu drei Spuren schmal: die Fuesse liegen weniger als eine Figurenbreite auseinander, Koerper, Namen und Etiketten decken sich. zfIsoFuss (Wertung: Windschatten, Kontakt-Naehe) bleibt UNVERAENDERT; nur das, was
+  // GEZEICHNET und nach Tiefe sortiert wird (zfIsoXY, zfIsoSchluessel), nimmt zfIsoFussAnz: je Paar, das im BILD naeher als eine Figur steht (Ellipse 34 x 30 Bildpunkte je Figurengroesse), schieben beide sich in der Weltebene
+  // weich auseinander (Strecke wie Bild, kein Sprung: der Schub waechst stetig von 0 bei genau einer Figurenbreite). Grenzen: hoechstens 1,8 m laengs, quer nie weiter als Wegrand plus Randstein (0,8 m), hoechstens 3,2 m
+  // insgesamt; wer gerade ein Kontakt-Versatz hat (Rausschub, Sturz) wird nicht verschoben. Zustand nur modulweit (nie am Laeufer, Fingerabdruck), Ergebnis je Bild einmal gerechnet.
+  const ZF_ENTZ_BREIT=34, ZF_ENTZ_HOCH=30, ZF_ENTZ_LAENGS=1.8, ZF_ENTZ_RAND_PLUS=0.8, ZF_ENTZ_MAX=3.2, ZF_ENTZ_RUNDEN=10;
+  let zfEntzSchl="", zfEntzKarte=null, zfEntzAus=false;
+  function zfIsoEntzerrung(){
+    if(zfEntzAus||!zfRfGridAn())return null;
+    const w=zfIsoWelt(); if(!w.gemalt||!w.stelle||!LAEUFER||LAEUFER.length<2)return null;
+    const T=zfIsoStufe();
+    let schl=LAEUFER.length+"|"+rennT+"|"+T.toFixed(2); for(const u of LAEUFER)schl+="|"+Math.round((u.pos||0)*1e5)+(u.fertig!=null?"f":"");
+    if(schl===zfEntzSchl)return zfEntzKarte;
+    zfEntzSchl=schl; zfEntzKarte=null;
+    const a=KERN_ANSICHTEN.raute, sk=zfIsoFigur(), bx=ZF_ENTZ_BREIT*sk/T, hy=ZF_ENTZ_HOCH*sk/T, L=[];
+    for(const u of LAEUFER){
+      if(u.fertig!=null||rennFertig.indexOf(u)>=0)continue;
+      if(zfKontaktVersatz(u,1))continue;
+      const f=zfIsoFuss(u,-1), s0=Math.max(0,Math.min(w.EXT*2+w.L,w.EXT+(u.pos||0)*w.L)), r=w.stelle(s0,0), nx=-r.ty, ny=r.tx;
+      L.push({u,f,s0,r,nx,ny,x:f.gx,y:f.gy,dq:(f.gx-r.gx)*nx+(f.gy-r.gy)*ny,ds:(f.gx-r.gx)*r.tx+(f.gy-r.gy)*r.ty});
+    }
+    if(L.length<2)return null;
+    let bewegt=false;
+    for(let it=0;it<ZF_ENTZ_RUNDEN;it++){
+      const px=L.map(()=>0), py=L.map(()=>0);
+      for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+        const A=L[i], B=L[j], gx=A.x-B.x, gy=A.y-B.y;
+        let ux=a.a*gx+a.c*gy, uy=a.b*gx+a.d*gy, e=Math.hypot(ux/bx,uy/hy);
+        if(e>=1)continue;
+        if(e<1e-3){ ux=(((A.u.id||0)<(B.u.id||0))?1:-1)*bx*1e-3; uy=0; e=1e-3; }   // deckungsgleich: seitlich auseinander, Richtung nach Laeufer-Nummer (kommt praktisch nie vor)
+        const k=0.5*(1-e)/e, sx=ux*k, sy=uy*k;                          // beide je die halbe Luecke bis genau eine Figurenbreite (Bildverschiebung ohne Zoom fuer A, minus fuer B)
+        const det=a.a*a.d-a.b*a.c; if(Math.abs(det)<1e-9)continue;
+        const dgx=(a.d*sx-a.c*sy)/det, dgy=(-a.b*sx+a.a*sy)/det;      // Umkehr der Raute-Abbildung
+        px[i]+=dgx; py[i]+=dgy; px[j]-=dgx; py[j]-=dgy; bewegt=true;
+      }
+      for(let i=0;i<L.length;i++){
+        const P=L[i]; P.x+=px[i]*0.8; P.y+=py[i]*0.8;
+        // zurueck in (Weg, quer): Laengsschub und Wegrand begrenzen, insgesamt nicht weiter als ZF_ENTZ_MAX vom echten Fuss
+        let ds=(P.x-P.r.gx)*P.r.tx+(P.y-P.r.gy)*P.r.ty, dq=(P.x-P.r.gx)*P.nx+(P.y-P.r.gy)*P.ny;
+        ds=Math.max(P.ds-ZF_ENTZ_LAENGS,Math.min(P.ds+ZF_ENTZ_LAENGS,ds));
+        const m=Math.max(0.3,zfHHalbBreite(P.s0+ds)-0.7)+ZF_ENTZ_RAND_PLUS, qA=Math.max(-m,Math.min(m,P.dq)), qMin=Math.min(P.dq,-m), qMax=Math.max(P.dq,m);   // wer schon ausserhalb steht (Rausschub-Rest), bleibt dort, wird aber nicht weiter hinaus geschoben
+        dq=Math.max(qMin,Math.min(qMax,dq));
+        let x=P.r.gx+P.r.tx*ds+P.nx*dq, y=P.r.gy+P.r.ty*ds+P.ny*dq;
+        const d=Math.hypot(x-P.f.gx,y-P.f.gy); if(d>ZF_ENTZ_MAX){ x=P.f.gx+(x-P.f.gx)*ZF_ENTZ_MAX/d; y=P.f.gy+(y-P.f.gy)*ZF_ENTZ_MAX/d; }
+        P.x=x; P.y=y;
+      }
+    }
+    if(!bewegt)return null;
+    const karte=new Map(); for(const P of L)karte.set(P.u,{gx:P.x,gy:P.y,h:P.f.h});
+    zfEntzKarte=karte; return karte;
+  }
+  // Fuss FUER DIE ANZEIGE (Zeichnen, Tiefensortierung, Bildposition); die Wertung liest weiter zfIsoFuss
+  function zfIsoFussAnz(u,platz){
+    const f=zfIsoFuss(u,platz);
+    if(platz>=0)return f;
+    const k=zfIsoEntzerrung(), v=k&&k.get(u);
+    return v?{gx:v.gx,gy:v.gy,h:v.h}:f;
+  }
   // laeuferXY-Zweig: Bildposition, y so, dass die Fuesse bei y+16 stehen (wie zfSeitenXY)
   function zfIsoXY(u,platz){
-    const f=zfIsoFuss(u,platz), p=zfIsoBild(f.gx,f.gy,f.h);
+    const f=zfIsoFussAnz(u,platz), p=zfIsoBild(f.gx,f.gy,f.h);
     return {x:p[0], y:p[1]-16};
   }
   const zfIsoFigur=()=>Math.max(0.55,zfIsoStufe()*0.0285);
@@ -60910,7 +61036,7 @@
       if(e.k==="t")zfIsoKachelZeichnen(w,pal,e.i,e.j,true); else zfIsoRequisitZeichnen(w,pal,e);
     }
   }
-  const zfIsoSchluessel=(u,platz)=>{ const f=zfIsoFuss(u,platz); zfRLaeuferMerken(u,platz,f); return f.gx+f.gy; };
+  const zfIsoSchluessel=(u,platz)=>{ const f=zfIsoFussAnz(u,platz); zfRLaeuferMerken(u,platz,f); return f.gx+f.gy; };
 
   // Der Boden einmal: Himmel, Sockel, alle Kacheln (nur sichtbare), danach beginnt die Szene
   function zfIsoBoden(){
@@ -61100,10 +61226,17 @@
   // (auch Klick auf einen Laeufer als Dauerfokus) und gibt die Kamera an die Auto-Regie. Nur Bild, nichts davon beruehrt die Rechnung.
   let zfIsoKnopfHit=null;   // {x,y,b,h,text} Knopf in Leinwand-Pixeln (nur wenn gezeichnet)
   function zfIsoManuell(){ return !!zfIsoK.frei||Math.abs(zfIsoK.zoomF-1)>0.015||!bahnFokusAuto; }
-  function zfIsoZoomen(delta){
-    const k=zfIsoK, z=Math.max(ZF_ZOOM_MIN,Math.min(ZF_ZOOM_MAX,k.zoomF*Math.exp(delta*0.0015)));
+  // 19.12. (Chris: "Zoom zur Maus"): mit Mausposition (mx, my in Leinwand-Pixeln) bleibt der Boden-Punkt unter dem Zeiger beim Zoomen an seiner Stelle im Bild.
+  // Bild = ox + T*(p - c); soll p unter der Maus bleiben: c' = c + (m - o)*(1/T0 - 1/T1). Die Kamera wird dazu frei gesetzt (Regie gibt ab, nach ZF_FREI_RUHE folgt sie wieder; der Zoom bleibt).
+  // Ohne Mausposition (oder wenn der Zeiger fast in der Bildmitte steht und sich praktisch nichts verschiebt) zoomt es wie bisher um die gefuehrte Bildmitte.
+  function zfIsoZoomen(delta,mx,my){
+    const k=zfIsoK, T0=zfIsoStufe(), z=Math.max(ZF_ZOOM_MIN,Math.min(ZF_ZOOM_MAX,k.zoomF*Math.exp(delta*0.0015)));
     k.zoomF=Math.abs(z-1)<0.03?1:z;   // nahe 100 %: rastet auf die Regie-Stufe ein
     k.T=(ZF_ISO_STUFEN[k.stufe]||48)*k.zoomF;   // sofort, auch in der Pause (dann laeuft kein Kamera-Takt)
+    if(mx==null||my==null||!(T0>0)||!(k.T>0)||Math.abs(k.T-T0)<1e-6)return;
+    const f=zfIsoRahmen(), dx=(mx-f.ox)*(1/T0-1/k.T), dy=(my-f.oy)*(1/T0-1/k.T);
+    if(Math.hypot(dx,dy)<0.04&&!k.frei)return;   // Zeiger nahe der Mitte: gefuehrt bleiben
+    zfIsoFreiSetzen(k.x+dx,k.y+dy,"Zoom zur Maus");
   }
   function zfIsoGefuehrt(){
     const k=zfIsoK; k.zoomF=1; k.frei=null; k.vx=0; k.vy=0; k.vId=null; k.id=null; k.cutBis=null; k.ansage=""; k.einstellung="Verfolgerfahrt";   // id null: die Kamera springt gleich zum Laeufer der Regie (harter Schnitt statt einer Schnittsperre)
@@ -61155,7 +61288,7 @@
     cv.addEventListener("wheel",ev=>{
       if(!zfIso())return; ev.preventDefault();
       // 19.12. (Chris): Strg+Mausrad (und Zwei-Finger-Zoomen am Touchpad, das kommt als Strg+Rad) zoomt; ohne Strg schiebt das Rad wie bisher die Kamera
-      if(ev.ctrlKey||ev.metaKey){ zfIsoZoomen(-ev.deltaY*(ev.deltaMode===1?16:1)); return; }
+      if(ev.ctrlKey||ev.metaKey){ const rz=cv.getBoundingClientRect(); if(rz.width&&rz.height)zfIsoZoomen(-ev.deltaY*(ev.deltaMode===1?16:1),(ev.clientX-rz.left)*(W/rz.width),(ev.clientY-rz.top)*(H/rz.height)); else zfIsoZoomen(-ev.deltaY*(ev.deltaMode===1?16:1)); return; }
       const r=cv.getBoundingClientRect(); if(!r.width)return;
       const sk=W/r.width, T=zfIsoStufe(), k=zfIsoK, bx=k.frei?k.frei.x:k.x, by=k.frei?k.frei.y:k.y, f=ev.deltaMode===1?16:1;
       zfIsoFreiSetzen(bx+(ev.shiftKey?ev.deltaY:ev.deltaX)*f*sk/T,by+(ev.shiftKey?0:ev.deltaY)*f*sk/T,"Mit der Maus geführt");
@@ -62098,9 +62231,24 @@
       const gx=((b[2]-a[2])*(c2[1]-a[1])-(c2[2]-a[2])*(b[1]-a[1]))/det, gy=((b[0]-a[0])*(c2[2]-a[2])-(c2[0]-a[0])*(b[2]-a[2]))/det, K=KW||9;
       return (gx*0.8+gy*0.45+K*0.9)/(Math.hypot(gx,gy,K)*1.3)-0.69; };
     const TF=new Int16Array(AW*AH), TR=new Int16Array(AW*AH), zTop=Math.max(120,w.zMax||0), tonH=ZFR_TON[w.welt]||ZFR_TON.hoellenschlund, tonT=ZFR_TAL[w.welt]||ZFR_TAL.hoellenschlund;   // Tiefenbilder Gelaende/Weg (61-10)
-    const tonung=(sg,Pp,diff,hoch)=>{
+    // Szene 19.12. (Zickzack-Dreiecke an steilen Haengen): die Hoehe (Gruen-Kanal) lief je Dreieck als EIN Wert (Mittel der drei Ecken); an steilen Haengen
+    // haben die zwei Dreiecke einer Kachel verschiedene Mittel, und die Hoehenfarbe (zfRHoehenTon) sprang im Zickzack. Jetzt ein Farbverlauf entlang der
+    // Steigung des Dreiecks (`hv` = Eckhoehen): die Hoehe stimmt je Bildpunkt, benachbarte Dreiecke gehen ineinander ueber (nur Anzeige).
+    const tonung=(sg,Pp,diff,hoch,hv)=>{
       const q=zfHK(Math.round(diff/0.04)*0.04,-0.45,0.3), cx=(Pp[0][0]+Pp[1][0]+Pp[2][0])/3, cy=(Pp[0][1]+Pp[1][1]+Pp[2][1])/3;
-      sg.fillStyle="rgb("+Math.round(128+q*300)+","+Math.round(zfHK((hoch+40)/(zTop+40),0,1)*255)+",0)"; sg.beginPath();
+      const rr=Math.round(128+q*300), gf=(h)=>Math.round(zfHK((h+40)/(zTop+40),0,1)*255);
+      sg.fillStyle="rgb("+rr+","+gf(hoch)+",0)";
+      if(hv){
+        const bx=Pp[1][0]-Pp[0][0], by=Pp[1][1]-Pp[0][1], cx2=Pp[2][0]-Pp[0][0], cy2=Pp[2][1]-Pp[0][1], det=bx*cy2-cx2*by, hLo=Math.min(hv[0],hv[1],hv[2]), hHi=Math.max(hv[0],hv[1],hv[2]);
+        if(Math.abs(det)>1e-6&&hHi-hLo>1){
+          const d1=hv[1]-hv[0], d2=hv[2]-hv[0], gx=(d1*cy2-d2*by)/det, gy=(bx*d2-cx2*d1)/det, g2=gx*gx+gy*gy;   // Hoehe je Bildpunkt: h = hv0 + gx*(x-x0) + gy*(y-y0)
+          if(g2>1e-9){
+            const hc=(hv[0]+hv[1]+hv[2])/3, a=(hLo-hc)/g2, b=(hHi-hc)/g2, gr=sg.createLinearGradient(cx+gx*a,cy+gy*a,cx+gx*b,cy+gy*b);
+            gr.addColorStop(0,"rgb("+rr+","+gf(hLo)+",0)"); gr.addColorStop(1,"rgb("+rr+","+gf(hHi)+",0)"); sg.fillStyle=gr;
+          }
+        }
+      }
+      sg.beginPath();
       for(let k=0;k<3;k++){ const dx=Pp[k][0]-cx, dy=Pp[k][1]-cy, l=Math.hypot(dx,dy)||1, x=Pp[k][0]+dx/l*0.9, y=Pp[k][1]+dy/l*0.9; k?sg.lineTo(x,y):sg.moveTo(x,y); }
       sg.closePath(); sg.fill(); };
     const schattenAnwenden=(g,sh)=>{
@@ -62116,8 +62264,8 @@
     const mw=WB*MZ, mh=HB*MZ, vz=(i,j)=>hD(i/MZ,j/MZ);
     const tri=(A,B,C)=>{
       const Pp=[A,B,C].map(v=>scr(v[0],v[1],v[2])), dz=Math.max(Math.abs(A[2]-B[2]),Math.abs(B[2]-C[2]),Math.abs(A[2]-C[2])), diff=schattenAlpha([A,B,C]), hoch=(A[2]+B[2]+C[2])/3, dk=[A[0]+A[1],B[0]+B[1],C[0]+C[1]];
-      if(dz>17){ const T=[A,B,C].map(v=>[(v[0]+v[1])*HALB+7,-v[2]+40]); if(dreieck(g,patW,Pp,T,0.8)){ tonung(sg,Pp,diff*0.6-0.22,hoch); zfRTiefeDreieck(TF,AW,AH,Pp,dk); zfRLinien(g,Pp,[A,B,C]); return; } }
-      const T=[A,B,C].map(v=>[v[0]*PPT,v[1]*PPT]); dreieck(g,patG,Pp,T,0.7); tonung(sg,Pp,diff,hoch); zfRTiefeDreieck(TF,AW,AH,Pp,dk); zfRLinien(g,Pp,[A,B,C]); };
+      if(dz>17){ const T=[A,B,C].map(v=>[(v[0]+v[1])*HALB+7,-v[2]+40]); if(dreieck(g,patW,Pp,T,0.8)){ tonung(sg,Pp,diff*0.6-0.22,hoch,[A[2],B[2],C[2]]); zfRTiefeDreieck(TF,AW,AH,Pp,dk); zfRLinien(g,Pp,[A,B,C]); return; } }
+      const T=[A,B,C].map(v=>[v[0]*PPT,v[1]*PPT]); dreieck(g,patG,Pp,T,0.7); tonung(sg,Pp,diff,hoch,[A[2],B[2],C[2]]); zfRTiefeDreieck(TF,AW,AH,Pp,dk); zfRLinien(g,Pp,[A,B,C]); };
     for(let d=0;d<=mw+mh-2;d++)for(let i=Math.max(0,d-mh+1);i<=Math.min(d,mw-1);i++){
       const j=d-i, x0=i/MZ, x1=(i+1)/MZ, y0=j/MZ, y1=(j+1)/MZ, z00=vz(i,j), z10=vz(i+1,j), z11=vz(i+1,j+1), z01=vz(i,j+1);
       tri([x0,y0,z00],[x1,y0,z10],[x1,y1,z11]); tri([x0,y0,z00],[x1,y1,z11],[x0,y1,z01]); }
@@ -88116,6 +88264,28 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // P8f: Messhebel `window.__arena.tdmKnaeuel("alt"|"neu"|null)`; ohne Hebel gilt "neu" (im Format respawn, mit Flaeche).
   let TDM_KNAEUEL_EXPLIZIT=null;
   const tdmKnaeuelAktiv=()=>TDM_KNAEUEL_EXPLIZIT!=="alt"&&tdmFlaecheAktiv();
+  // K2 (19.12., kampfsystem-leicht Abschnitt 7 und 13, Chris 14.12.: die Figuren stehen dynamisch nach Rolle, kein Knaeuel, sichtbar wer wen trifft): VERHALTEN -- nur im Format "respawn" UND nur mit dem Stempel
+  // `kampfLeicht` ("an", Umschlag/Hebel; Server-Standard bis zur Abnahme aus), Messhebel `tdmVerhalten("alt")` rechnet den Stand von K4 Zeichen fuer Zeichen. Alles Gewichte, keine Quoten (7.1):
+  //   HALT: eine getroffene Zielwahl gilt mindestens `halt` Takte (gegen Flackern), ausser das Ziel ist weg oder man kommt nicht an es heran.
+  //   WER SCHIESST, STEHT: ein Fernkaempfer/Magier, dessen Ziel zu Taktbeginn in Schussweite (`fern.reich` minus `stehPuffer`) steht, bleibt stehen und schiesst von seinem Platz; er laeuft nur, wenn er nicht schiessen kann.
+  //   V2 ERREICHBARKEIT: ein Ziel, das mehr als `erreich.takte` Takte entfernt ist (Abstand bis Nahmax durch den Nettoschritt, ein ausweichendes Ziel zieht `front.weg` davon ab), verliert je weiterem Takt `erreich.abzug`.
+  //   LAGE-BEWERTUNG (7.1) fuer Nahkaempfer und Assassinen: Nutzen = Lage x Neigung + Dranbleiben - Risiko fuer LUECKE SCHLIESSEN (ein gegnerischer Nahkaempfer ist an der eigenen Linie vorbei oder dicht an den eigenen
+  //   Schuetzen/Heilern und kein Mitspieler geht ihn an), JAGEN (ein Fernkaempfer/Magier/Heiler des Gegners steht ungedeckt: kein gegnerischer Nahkaempfer in `jagd.deckung` Punkten) und die bisherige Zielwahl (FRONT). Wer am
+  //   staerksten zu etwas neigt, entscheidet zuerst; die Naechsten sehen das (die Lage sinkt). Dieselbe Figur handelt in beiden Lagen verschieden (Pruefszene 6).
+  const KZW_VERH=Object.freeze({
+    halt:2, stehPuffer:40, bindungPlus:0.5,
+    erreich:Object.freeze({takte:3, abzug:0.6}),
+    luecke:Object.freeze({r:230, ab:60, je:0.55, takte:3}),
+    jagd:Object.freeze({deckung:170, lage:0.9, daempf:0.55, takte:3, risiko:0.12}),
+    neigung:Object.freeze({
+      luecke:Object.freeze({bollwerk:1.4, beschuetzer:1.3, duellant:0.95, opportunist:0.8, draufgaenger:0.7, schleicher:0.6}),
+      jagen:Object.freeze({schleicher:1.4, opportunist:1.2, draufgaenger:1.1, duellant:0.9, bollwerk:0.5, beschuetzer:0.5})
+    }),
+    assassine:1.1,   // Assassinen neigen staerker zur Jagd (V4), schwaecher zur Luecke
+  });
+  let TDM_VERHALTEN_EXPLIZIT=null;   // Messhebel `window.__arena.tdmVerhalten("alt"|"neu"|null)`
+  const tdmVerhaltenAktiv=()=>TDM_VERHALTEN_EXPLIZIT!=="alt";
+  let KZW_VERH_AN=false;   // wird zu Beginn jedes Respawn-Gefechts gesetzt (kampfLeicht an, Koerper, Hebel) und am Ende zurueckgenommen
   // P9 (15.12., Chris 14.12.: benutzbare Hindernisse und Fallen, z. B. durch eine Pappwand brechen): HINDERNISSE IM GEFECHT -- nur im Format "respawn" und nur mit der Flaeche von P8e
   // (Hebel `tdmHindernis("alt")` rechnet den Stand von P8e Zeichen fuer Zeichen; der Rueckweg des ganzen Formats bleibt `tdmFormat` alt).
   // PAPPWAND (zwei, punktsymmetrisch zur Feldmitte): drei Pappen (Segmente) nebeneinander in der Tiefe (y), `dick` Punkte dick. Ein Segment haelt `hp` Schaden und bricht dann; ein gebrochenes Segment ist ein
@@ -88297,6 +88467,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const KN=KZW_KNAEUEL, nb=alle.filter(C=>C!==A&&C!==B&&!C.raus&&kzwDist(B,C)<KN.dichteR).length;
           if(nb>=KN.dichteAb)wk-=KN.dichte*(nb-KN.dichteAb+1);
         }
+        if(KZW_VERH_AN&&A.kzwZiel===B.kzwI)wk+=KZW_VERH.bindungPlus;   // K2: wer ein Ziel hat, bleibt eher dabei (gegen Flackern)
+        if(KZW_VERH_AN&&(ra==="nah"||ra==="assassine")){   // K2/V2: komme ich in drei Takten ran? Ein weit entferntes oder ausweichendes Ziel verliert an Wert
+          const V=KZW_VERH.erreich, netto=Math.max(60,K.schritt-(B.kzwKiteWarte>0?KZW_KOERPER.front.weg:0)), tk=Math.ceil(Math.max(0,d[i]-KZW_KOERPER.flaeche.nahMax)/netto);
+          if(tk>V.takte)wk-=V.abzug*(tk-V.takte);
+        }
         if((ra==="nah"||ra==="assassine")&&A.kzwZiel===B.kzwI&&A.kzwKomme===false&&A.kzwAbst0!=null&&(A.kzwAbst0-d[i])<KK.nichtRanAb)wk-=KK.nichtRan;
       }
       if(wk>bestWert){ bestWert=wk; best=B; }
@@ -88364,6 +88539,66 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       else D.kzwSchutzFuer=null;
     }
   }
+  // K2 EINSATZ (7.1 des Konzepts): HALT und LAGE-BEWERTUNG fuer Nahkaempfer/Assassinen. Laeuft nach der Zielwahl (Eintraege `angriffe` = [{A, ziel, schwach}]) und vor Rueckzug/Unterstuetzung, auf dem Stand vom Taktbeginn.
+  // Setzt `x.ziel` (und `x.schwach=false`, wenn das Ziel sich aendert), `x.einsatz` ("luecke"|"jagd") fuer die Anzeige und merkt sich je Figur `kzwHaltBis` (Takt, bis zu dem das Ziel gilt) und `kzwEinsatz`.
+  function kzwEinsatz(angriffe,alle,t,wurf){
+    const KK=KZW_KOERPER, V=KZW_VERH, L=KK.lage, Z=KZW_ZWECK, K=KZW.tdm;
+    const rausch=(A,B)=>(wurf(A.kzwI*16+B.kzwI,t,Z.lage)-0.5)*(1-(A.klug!=null?A.klug:0.5))*L.rauschen;
+    const lebend=(s)=>alle.filter(k=>!k.raus&&k.side===s);
+    const mittelStand=new Map(); for(const s of new Set(alle.map(k=>k.side))){ const l=lebend(s); mittelStand.set(s,l.length?l.reduce((a,k)=>a+k.stand0,0)/l.length:1); }
+    const robust=(A)=>kzwKlemme(A.stand0/mittelStand.get(A.side),L.robustMin,L.robustMax);
+    const deckt=new Map();   // Gegner -> wie viele Nahkaempfer/Assassinen ihn in diesem Takt angehen
+    const zaehle=(B,d)=>deckt.set(B,Math.max(0,(deckt.get(B)||0)+d));
+    // 1) HALT: eine getroffene Entscheidung gilt mindestens `halt` Takte; wer nicht an sein Ziel herankommt (naeher als nichtRanAb in einem Takt), darf wechseln.
+    const frei=[];
+    for(const x of angriffe){
+      const A=x.A, alt=A.kzwZiel!=null?alle[A.kzwZiel]:null;
+      const nichtRan=alt&&kzwKoerperNah(A)&&A.kzwKomme===false&&A.kzwAbst0!=null&&(A.kzwAbst0-kzwDist(A,alt))<KK.ziel.nichtRanAb;
+      if(alt&&alt!==x.ziel&&!alt.raus&&alt.side!==A.side&&A.kzwHaltBis>=t&&!nichtRan){ x.ziel=alt; x.schwach=false; x.gehalten=true; }
+      if(kzwKoerperNah(x.A))zaehle(x.ziel,1);
+      if(!x.gehalten&&A.rolle!=null&&kzwKoerperNah(A))frei.push(x);
+    }
+    // 2) LAGE: Wer nicht gehalten ist, bewertet Luecke, Jagd und die bisherige Zielwahl.
+    const mitte=new Map();   // Schwerpunkt der Nahkaempfer je Seite (x)
+    for(const s of new Set(alle.map(k=>k.side))){ const l=lebend(s).filter(kzwKoerperNah); mitte.set(s,l.length?l.reduce((a,k)=>a+k.x,0)/l.length:null); }
+    const weiche=(s)=>lebend(s).filter(k=>{ const r=kzwKoerperArt(k); return r==="fern"||r==="heiler"; });
+    const neigMax=(x)=>Math.max((V.neigung.luecke[x.A.pers]||1)*robust(x.A)*(kzwKoerperArt(x.A)==="assassine"?1/V.assassine:1),(V.neigung.jagen[x.A.pers]||1)*(kzwKoerperArt(x.A)==="assassine"?V.assassine:1));
+    frei.sort((p,q)=>neigMax(q)-neigMax(p)||p.A.kzwI-q.A.kzwI);
+    for(const x of frei){
+      const A=x.A, ass=kzwKoerperArt(A)==="assassine", feindSeite=(k)=>k.side!==A.side;
+      const eigW=weiche(A.side), cx=mitte.get(A.side), richt=A.side%2===0?1:-1;
+      // Luecke: gegnerische Nahkaempfer, die an der eigenen Linie vorbei oder dicht an den eigenen Schuetzen/Heilern sind, und die kein Mitspieler angeht.
+      const durch=alle.filter(B=>!B.raus&&feindSeite(B)&&kzwKoerperNah(B)&&((cx!=null&&(cx-B.x)*richt>=V.luecke.ab)||eigW.some(W=>kzwDist(B,W)<V.luecke.r)));
+      const offen=durch.filter(B=>(deckt.get(B)||0)-(x.ziel===B?1:0)<=0&&kzwDist(A,B)<=V.luecke.takte*K.schritt);
+      let uLuecke=-Infinity, zLuecke=null, lueckeLage=0;
+      if(offen.length){
+        zLuecke=offen.slice().sort((p,q)=>kzwDist(A,p)-kzwDist(A,q)||p.kzwI-q.kzwI)[0];
+        const lage=Math.min(1,V.luecke.je*offen.length); lueckeLage=lage;
+        uLuecke=lage*(V.neigung.luecke[A.pers]||1)*robust(A)*(ass?1/V.assassine:1)+(A.kzwEinsatz==="luecke"?L.dran:0)+rausch(A,zLuecke)+L.beziehungMax*kzwBeziehung(A,zLuecke);
+      }
+      // Jagd: ein ungedeckter Fernkaempfer/Magier/Heiler des Gegners (kein gegnerischer Nahkaempfer nah dran), in drei Takten erreichbar.
+      let uJagd=-Infinity, zJagd=null;
+      for(const B of alle){
+        if(B.raus||!feindSeite(B))continue; const r=kzwKoerperArt(B); if(r!=="fern"&&r!=="heiler")continue;
+        if(kzwDist(A,B)>V.jagd.takte*K.schritt)continue;
+        const schutz=alle.filter(C=>!C.raus&&C.side===B.side&&kzwKoerperNah(C)&&kzwDist(C,B)<V.jagd.deckung).length;
+        if(schutz>0)continue;
+        const nahA=alle.filter(C=>!C.raus&&feindSeite(C)&&C!==B&&kzwDist(C,B)<V.jagd.deckung*1.3).length;
+        const u=V.jagd.lage*(1-V.jagd.daempf*lueckeLage)*(V.neigung.jagen[A.pers]||1)*(ass?V.assassine:1)-L.risiko*nahA*V.jagd.risiko*10*(1.3-((KK.neigung.angreifen[A.pers]||1)-0.8))+(A.kzwEinsatz==="jagd"?L.dran:0)+rausch(A,B)+L.beziehungMax*kzwBeziehung(A,B);
+        if(u>uJagd){ uJagd=u; zJagd=B; }
+      }
+      // Bisherige Zielwahl (FRONT) als Vergleich.
+      const uFront=L.angriff*(KK.neigung.angreifen[A.pers]||1)*(kzwDist(A,x.ziel)<=KK.nah.leine?1:0.6)+(A.kzwEinsatz==="front"||A.kzwEinsatz==null?L.dran:0);
+      let art="front";
+      if(uLuecke>uFront&&uLuecke>=uJagd){ art="luecke"; }
+      else if(uJagd>uFront&&uJagd>uLuecke){ art="jagd"; }
+      const z=art==="luecke"?zLuecke:art==="jagd"?zJagd:null;
+      if(z&&z!==x.ziel){ zaehle(x.ziel,-1); zaehle(z,1); x.ziel=z; x.schwach=false; }
+      x.einsatz=art==="front"?null:art; A.kzwEinsatz=art;
+    }
+    // Halt merken: ein neues Ziel gilt mindestens `halt` Takte.
+    for(const x of angriffe){ const A=x.A, alt=A.kzwZiel!=null?alle[A.kzwZiel]:null; if(alt!==x.ziel)A.kzwHaltBis=t+V.halt-1; }
+  }
   // P8c RUECKZUG: wer angeschlagen ist und einen lebenden Heiler hat, zieht sich zu ihm zurueck (Eintrag `x.rueck` = der Heiler, `x.rueckStart` im ersten Takt). Haelt hoechstens `rueckMax` Takte, danach `rueckWarte` Takte Pause.
   // Entscheidung auf dem Stand vom Taktbeginn, vor kzwUnterstuetzung (wer sich zurueckzieht, deckt niemanden).
   function kzwRueckzug(angriffe,alle){
@@ -88384,7 +88619,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // NEUEN Ort (FLANKE: der Naechste vorn, weitere seitlich versetzt, kein Stapeln). Ketten (A auf B, B auf C) loesen sich in
   // Reihenfolge auf, ein Kreis ohne Anker nimmt den Ort vom Taktbeginn. Hoechstens `schritt` je Takt; zuschlagen kann nur,
   // wer seinen Platz erreicht hat (`x.reicht`) -- sonst laeuft er an. Setzt k.x/k.y.
-  function kzwBewegen(art,angriffe,alle,koerper){
+  function kzwBewegen(art,angriffe,alle,koerper,verh){
     const K=KZW[art], KK=KZW_KOERPER;
     const front=!!koerper&&tdmFrontAktiv(), FF=KK.front;   // P8c
     const alt=new Map(alle.map(k=>[k,{x:k.x,y:k.y}]));
@@ -88458,6 +88693,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const yZiel=front&&bahn.has(x.A)?a.y+(bahn.get(x.A)-a.y)*FF.laneZug:a.y+(zOrt.y-a.y)*(vor<KK.nah.vorstoss?0.6:0.2);
           neuOrt.set(x.A,{x:a.x+richt*vor, y:yZiel}); x.linie=true;
           offen.splice(i,1); i--; continue;
+        }
+        if(verh&&!x.bez&&!x.heilen&&kzwKoerperArt(x.A)==="fern"){   // K2: wer schiesst, steht -- das Ziel ist zu Taktbeginn in Schussweite, also bleibt der Schuetze auf seinem Platz
+          const ta=alt.get(x.ziel);
+          if(ta&&kzwDist(a,ta)<=KK.fern.reich-KZW_VERH.stehPuffer){ neuOrt.set(x.A,{x:a.x,y:a.y}); x.steht=true; offen.splice(i,1); i--; continue; }
         }
         const j=platzIndex.get(dep)||0; platzIndex.set(dep,j+1);
         let w=basis+VERSATZ[j%VERSATZ.length], rad=K.reichweite*0.9;
@@ -88961,6 +89200,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // P9: Hindernisse (zwei Pappwaende, eine Stachelfalle) nur mit Koerper und der Flaeche von P8e; sonst null und das Gefecht rechnet wie in P8e.
     const HIND=koerper&&tdmHindernisAktiv()?kzwHindernisNeu():null;
     KZW_HIND_STAND=HIND;
+    const KV=KLA&&koerper&&tdmVerhaltenAktiv();   // K2: Halt, Lage-Bewertung, wer schiesst steht, Erreichbarkeit (nur mit kampfLeicht und Koerper)
+    KZW_VERH_AN=KV;
     // Das eigene Tor: Seite 0 links, Seite 1 rechts, die Kaempfer der Seite untereinander gefaechert (kein Stapeln beim Zurueckkehren).
     for(let s=0;s<N;s++){
       const eigene=kaempfer.filter(k=>k.side===s), n=eigene.length;
@@ -89015,6 +89256,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(schwach)A.st.schwachstellen++;
         angriffe.push({A,ziel,schwach});
       }
+      if(KV)kzwEinsatz(angriffe,kaempfer,t,wurf);   // K2: Halt und Lage-Bewertung (Luecke schliessen, jagen) auf dem Stand vom Taktbeginn
       // P8a: Zielwechsel (Neubewertung): wer seinem Ziel nicht herankam und jetzt ein anderes waehlt, meldet das (Anzeige-Ereignis); `kzwAbst0` = Abstand zum Ziel vor dem Weg dieses Taktes.
       if(koerper){ const kopf=kaempfer[0]; if(kopf.kzwWechselAlle>0)kopf.kzwWechselAlle--; }   // hoechstens eine Meldung je 5 Takte im ganzen Gefecht (sonst stapeln sich die Texte)
       if(koerper)for(const x of angriffe){
@@ -89023,7 +89265,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(!alt||alt===x.ziel||A.kzwWarte>0||kaempfer[0].kzwWechselAlle>0)continue;
         const nichtRan=kzwKoerperNah(A)&&A.kzwKomme===false&&!alt.raus&&A.kzwAbst0!=null&&(A.kzwAbst0-kzwDist(A,alt))<KZW_KOERPER.ziel.nichtRanAb;   // lief hinterher und kam nicht heran
         const jagd=kzwKoerperArt(A)==="assassine"&&(x.ziel.rolle==="fernkampf"||x.ziel.rolle==="magie"||x.ziel.rolle==="heiler")&&!(alt.rolle==="fernkampf"||alt.rolle==="magie"||alt.rolle==="heiler")&&!A.kzwJagd;   // die Jagd wird je Assassine nur einmal gemeldet
-        if(nichtRan||jagd){ ereignisse.push({typ:"zielwechsel", wer:A.idx, ziel:x.ziel.idx}); A.kzwWarte=6; kaempfer[0].kzwWechselAlle=5; if(jagd)A.kzwJagd=true; }
+        if(nichtRan||jagd||x.einsatz){ ereignisse.push({typ:"zielwechsel", wer:A.idx, ziel:x.ziel.idx}); A.kzwWarte=6; kaempfer[0].kzwWechselAlle=5; if(jagd)A.kzwJagd=true; }
       }
       // P8b: wer heilt, wer schuetzt, wer greift an (Nutzen je Takt neu, 82-01 kzwUnterstuetzung); danach laufen alle ihre Wege (Heiler zum Patienten, Schuetzer zwischen Schuetzling und Angreifer).
       const stuetz=koerper&&tdmSupportAktiv();
@@ -89032,7 +89274,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(stuetz)kzwUnterstuetzung(angriffe,kaempfer,t,wurf);
       if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
       const taumelnde=KLA?kaempfer.filter(k=>!k.raus&&klZ(k).taumelT===t).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt, bleibt stehen
-      kzwBewegen("tdm",angriffe,kaempfer,koerper);
+      kzwBewegen("tdm",angriffe,kaempfer,koerper,KV);
       if(taumelnde)for(const q of taumelnde){ q.k.x=q.x; q.k.y=q.y; }
       for(const x of angriffe){ x.A.kzwZiel=x.heilen?null:x.ziel.kzwI; if(koerper)x.A.kzwKomme=!!x.reicht; }
       if(koerper)for(const x of angriffe)if(x.rempler){ ereignisse.push({typ:"rempler", wer:x.A.idx, ziel:x.rempler.idx}); }
@@ -89190,7 +89432,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(koerper)TDM_KOERPER_ROLLEN.set(ergebnis,kaempfer.map(k=>k.rolle||"nahkampf"));
     if(SCH)ergebnis.schiri=tdmSchBeschreibung(SCH);
     if(HIND){ ergebnis.hind=kzwHindernisBeschreibung(HIND); ergebnis.hindEnde=HIND.waende.map(w=>w.seg.map(sg=>({hp:r10(sg.hp), bruch:sg.bruch}))); }
-    KZW_HIND_STAND=null;
+    KZW_HIND_STAND=null; KZW_VERH_AN=false;
     return ergebnis;
   }
   function tdmGefechtRespawn(seiten,saat,jeSeite){
@@ -90367,6 +90609,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // und der Hebel `tdmRespawnParameter({spielSek, taktWand, rueckSek, schutzSek, ...})` fuer die Kalibrierung (null setzt zurueck).
     tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },
     tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)
+    tdmVerhalten:(v)=>{ const vorher=TDM_VERHALTEN_EXPLIZIT; TDM_VERHALTEN_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // K2: Verhalten (Halt, Lage-Bewertung, wer schiesst steht, Erreichbarkeit; nur mit kampfLeicht; 'alt' = Stand von K4)
     tdmKnaeuel:(v)=>{ const vorher=TDM_KNAEUEL_EXPLIZIT; TDM_KNAEUEL_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8f: Rollen-Abstaende und Gedraenge-Abzug in allen Phasen (Messhebel; 'alt' = Stand von P8e)
     tdmHindernis:(v)=>{ const vorher=TDM_HINDERNIS_EXPLIZIT; TDM_HINDERNIS_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P9: Pappwaende und Stachelfalle (Messhebel; 'alt' = Stand von P8e)
     // P9 Lesesonde (nur Anzeige): Zustand der Pappen (hp je Segment) und der Falle (Stufe ruhe|warn|an); null ausserhalb des Formats Respawn mit Hindernissen.

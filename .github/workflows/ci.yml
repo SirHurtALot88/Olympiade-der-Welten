@@ -5,7 +5,12 @@ on:
     branches: [main, master]
   # `labeled`: das Label `volle-ci` am PR erzwingt die volle Suite (s. scripts/ci-umfang.sh).
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    # `closed` (19.12., CI-Wartezeit): ein geschlossener oder gemergter PR raeumt seine noch wartenden oder
+    # laufenden Laeufe weg. Das erledigt die `concurrency`-Gruppe unten, ohne einen Runner zu brauchen: der neue
+    # `closed`-Lauf landet in derselben Gruppe, verdraengt den alten und fuehrt selbst keinen Job aus
+    # (jeder Job fragt `github.event.action != 'closed'`). Vorher liefen Laeufe gemergter PRs bis zum Ende weiter
+    # und standen in der Schlange vor den Laeufen, auf die jemand wartet (am 19.12. rund jeder sechste wartende).
+    types: [opened, synchronize, reopened, labeled, closed]
   # Manuell startbar: wenn ein Lauf ohne eigenes Zutun stirbt (kein Runner
   # zugeteilt, Kontingent leer, Abbruch von außen), gab es bisher keinen Weg,
   # die Checks eines Branches neu anzufordern — ein Re-run hängt am alten
@@ -39,6 +44,7 @@ jobs:
   # Übersprungene Jobs gelten als bestanden, Pflicht-Checks blockieren den Merge also nicht. Stirbt
   # die Weiche selbst, laufen die Oly-Jobs trotzdem (`!cancelled()` statt stillem Überspringen).
   weiche:
+    if: ${{ github.event.action != 'closed' }}
     # ubuntu-24.04 statt ubuntu-latest (07.11.): GitHub hat ubuntu-latest auf 26.04
     # vorgezogen, Playwright 1.60.0 kennt "ubuntu26.04-x64" noch nicht und bricht beim
     # Chromium-Install ab ("ERROR: Playwright does not support chromium on
@@ -57,6 +63,22 @@ jobs:
       seiten_laufen: ${{ steps.umfang.outputs.seiten_laufen }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # SCHLANKER CHECKOUT (19.12., CI-Wartezeit): das Repo wiegt 3,4 GB, davon 2,8 GB Abnahme-Bilder unter
+          # docs/design (6.400 PNG/JPG). Kein Job und kein Test liest sie (nur .md und .json dort; geprueft: kein
+          # Code verweist auf ein Bild unter docs/design, die Skripte SCHREIBEN dorthin). Ohne die Bilder holt jeder
+          # Job rund 1 GB statt 3,4 GB (gemessen: 46 s statt 2:42 min im selben Netz). `filter: blob:none` laedt
+          # Dateiinhalte erst beim Auschecken, und nur fuer die nicht ausgeschlossenen Pfade. Alles andere bleibt da.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/design/**/*.png
+            !/docs/design/**/*.jpg
+            !/docs/design/**/*.jpeg
+            !/docs/design/**/*.webp
+            !/docs/design/**/*.gif
+            !/docs/design/**/*.mp4
       - id: pruefe
         env:
           BASIS: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'push' && github.event.before || '' }}
@@ -82,7 +104,7 @@ jobs:
   # apps/LEC oder docs/enterich-cards berührt ist -- auch zusätzlich zur Oly-CI, wenn beides geändert wurde.
   lec:
     needs: weiche
-    if: ${{ !cancelled() && needs.weiche.outputs.lec_beruehrt == 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.lec_beruehrt == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -107,18 +129,34 @@ jobs:
   # den Tests, nicht auf dem kritischen Pfad (lokal gemessen ~3,5 min fuer app/lib/components).
   oly-lint:
     needs: weiche
-    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          # SCHLANKER CHECKOUT (19.12., CI-Wartezeit): das Repo wiegt 3,4 GB, davon 2,8 GB Abnahme-Bilder unter
+          # docs/design (6.400 PNG/JPG). Kein Job und kein Test liest sie (nur .md und .json dort; geprueft: kein
+          # Code verweist auf ein Bild unter docs/design, die Skripte SCHREIBEN dorthin). Ohne die Bilder holt jeder
+          # Job rund 1 GB statt 3,4 GB (gemessen: 46 s statt 2:42 min im selben Netz). `filter: blob:none` laedt
+          # Dateiinhalte erst beim Auschecken, und nur fuer die nicht ausgeschlossenen Pfade. Alles andere bleibt da.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/design/**/*.png
+            !/docs/design/**/*.jpg
+            !/docs/design/**/*.jpeg
+            !/docs/design/**/*.webp
+            !/docs/design/**/*.gif
+            !/docs/design/**/*.mp4
       - uses: ./.github/actions/npm-install
       - name: ESLint app/lib/components
         run: NODE_OPTIONS=--max-old-space-size=6144 npx eslint app lib components --quiet
 
   kartenschmiede:
     needs: weiche
-    if: needs.weiche.outputs.nur_kartenschmiede == 'true' && needs.weiche.outputs.kartenschmiede_beruehrt == 'true'
+    if: github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede == 'true' && needs.weiche.outputs.kartenschmiede_beruehrt == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -145,7 +183,7 @@ jobs:
   # Kein Schritt hier braucht Build oder Chromium (nachgeprueft an den Skripten).
   test-and-smoke:
     needs: weiche
-    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
     runs-on: ubuntu-24.04
     # ZEITGRENZE AUF 40 MINUTEN — nachgemessen, nicht geraten (04.09., mehrere unabhaengige Laeufe
     # auf main und offenen PRs). Bei 30 Minuten lag der Job praktisch immer knapp DARUNTER statt
@@ -159,6 +197,22 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+        with:
+          # SCHLANKER CHECKOUT (19.12., CI-Wartezeit): das Repo wiegt 3,4 GB, davon 2,8 GB Abnahme-Bilder unter
+          # docs/design (6.400 PNG/JPG). Kein Job und kein Test liest sie (nur .md und .json dort; geprueft: kein
+          # Code verweist auf ein Bild unter docs/design, die Skripte SCHREIBEN dorthin). Ohne die Bilder holt jeder
+          # Job rund 1 GB statt 3,4 GB (gemessen: 46 s statt 2:42 min im selben Netz). `filter: blob:none` laedt
+          # Dateiinhalte erst beim Auschecken, und nur fuer die nicht ausgeschlossenen Pfade. Alles andere bleibt da.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/design/**/*.png
+            !/docs/design/**/*.jpg
+            !/docs/design/**/*.jpeg
+            !/docs/design/**/*.webp
+            !/docs/design/**/*.gif
+            !/docs/design/**/*.mp4
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
@@ -208,11 +262,27 @@ jobs:
   # Pflicht-Job und kostete dort 2:10 Minuten am kritischen Pfad. `.next/cache` kommt aus dem Cache.
   build:
     needs: weiche
-    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          # SCHLANKER CHECKOUT (19.12., CI-Wartezeit): das Repo wiegt 3,4 GB, davon 2,8 GB Abnahme-Bilder unter
+          # docs/design (6.400 PNG/JPG). Kein Job und kein Test liest sie (nur .md und .json dort; geprueft: kein
+          # Code verweist auf ein Bild unter docs/design, die Skripte SCHREIBEN dorthin). Ohne die Bilder holt jeder
+          # Job rund 1 GB statt 3,4 GB (gemessen: 46 s statt 2:42 min im selben Netz). `filter: blob:none` laedt
+          # Dateiinhalte erst beim Auschecken, und nur fuer die nicht ausgeschlossenen Pfade. Alles andere bleibt da.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/design/**/*.png
+            !/docs/design/**/*.jpg
+            !/docs/design/**/*.jpeg
+            !/docs/design/**/*.webp
+            !/docs/design/**/*.gif
+            !/docs/design/**/*.mp4
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-build.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
@@ -239,11 +309,27 @@ jobs:
   # Weiche: auf Pull Requests nur bei berührter Oberfläche (`seiten_laufen`, scripts/ci-umfang.sh), auf main immer.
   seiten-waechter:
     needs: weiche
-    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.seiten_laufen == 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.seiten_laufen == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          # SCHLANKER CHECKOUT (19.12., CI-Wartezeit): das Repo wiegt 3,4 GB, davon 2,8 GB Abnahme-Bilder unter
+          # docs/design (6.400 PNG/JPG). Kein Job und kein Test liest sie (nur .md und .json dort; geprueft: kein
+          # Code verweist auf ein Bild unter docs/design, die Skripte SCHREIBEN dorthin). Ohne die Bilder holt jeder
+          # Job rund 1 GB statt 3,4 GB (gemessen: 46 s statt 2:42 min im selben Netz). `filter: blob:none` laedt
+          # Dateiinhalte erst beim Auschecken, und nur fuer die nicht ausgeschlossenen Pfade. Alles andere bleibt da.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/design/**/*.png
+            !/docs/design/**/*.jpg
+            !/docs/design/**/*.jpeg
+            !/docs/design/**/*.webp
+            !/docs/design/**/*.gif
+            !/docs/design/**/*.mp4
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-seiten.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
@@ -291,12 +377,28 @@ jobs:
   # scripts/ci-umfang.sh); auf main und bei workflow_dispatch immer.
   browser-smokes:
     needs: weiche
-    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.arena_laufen == 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.arena_laufen == 'true' }}
     runs-on: ubuntu-24.04
     # 40 Minuten wie zuvor im Gesamtjob (Begruendung dort: Gameplay-Smoke 15:43-16:02, Schwankung der Installation).
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+        with:
+          # SCHLANKER CHECKOUT (19.12., CI-Wartezeit): das Repo wiegt 3,4 GB, davon 2,8 GB Abnahme-Bilder unter
+          # docs/design (6.400 PNG/JPG). Kein Job und kein Test liest sie (nur .md und .json dort; geprueft: kein
+          # Code verweist auf ein Bild unter docs/design, die Skripte SCHREIBEN dorthin). Ohne die Bilder holt jeder
+          # Job rund 1 GB statt 3,4 GB (gemessen: 46 s statt 2:42 min im selben Netz). `filter: blob:none` laedt
+          # Dateiinhalte erst beim Auschecken, und nur fuer die nicht ausgeschlossenen Pfade. Alles andere bleibt da.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/design/**/*.png
+            !/docs/design/**/*.jpg
+            !/docs/design/**/*.jpeg
+            !/docs/design/**/*.webp
+            !/docs/design/**/*.gif
+            !/docs/design/**/*.mp4
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
@@ -508,7 +610,7 @@ jobs:
   # tests/helpers, .github/ und scripts/ci-*|fahre-* (Regeln: scripts/ci-umfang.sh).
   full-test-suite:
     needs: weiche
-    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
     runs-on: ubuntu-24.04
     # ZEITGRENZE 25 -> 35 MINUTEN (17.11., nachgemessen): Shard 1 faehrt auf main zusaetzlich die vier
     # SCHWERE_DATEIEN einzeln (arena-eingabe-stabil allein 207 s) und lag mit 22-25 Minuten
@@ -526,6 +628,22 @@ jobs:
       SHARD_ANZAHL: ${{ needs.weiche.outputs.volle_suite == 'true' && 4 || 2 }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # SCHLANKER CHECKOUT (19.12., CI-Wartezeit): das Repo wiegt 3,4 GB, davon 2,8 GB Abnahme-Bilder unter
+          # docs/design (6.400 PNG/JPG). Kein Job und kein Test liest sie (nur .md und .json dort; geprueft: kein
+          # Code verweist auf ein Bild unter docs/design, die Skripte SCHREIBEN dorthin). Ohne die Bilder holt jeder
+          # Job rund 1 GB statt 3,4 GB (gemessen: 46 s statt 2:42 min im selben Netz). `filter: blob:none` laedt
+          # Dateiinhalte erst beim Auschecken, und nur fuer die nicht ausgeschlossenen Pfade. Alles andere bleibt da.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/design/**/*.png
+            !/docs/design/**/*.jpg
+            !/docs/design/**/*.jpeg
+            !/docs/design/**/*.webp
+            !/docs/design/**/*.gif
+            !/docs/design/**/*.mp4
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-full-suite-shard-${{ matrix.shard }}.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
@@ -610,7 +728,7 @@ jobs:
     needs: weiche
     # Auf Pull Requests nur, wenn Arena/Wertung/Spielablauf/Infrastruktur beruehrt sind (`arena_laufen`, Pfadliste in
     # scripts/ci-umfang.sh); auf main und bei workflow_dispatch immer. Ein uebersprungener Job gilt als bestanden.
-    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.arena_laufen == 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.arena_laufen == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # DREI PARALLELE GRUPPEN (Effizienz-Auftrag 05.12.): die Schritte liefen bisher hintereinander (gemessen
@@ -624,6 +742,22 @@ jobs:
     name: arena-chromium-tests (Gruppe ${{ matrix.gruppe }})
     steps:
       - uses: actions/checkout@v7
+        with:
+          # SCHLANKER CHECKOUT (19.12., CI-Wartezeit): das Repo wiegt 3,4 GB, davon 2,8 GB Abnahme-Bilder unter
+          # docs/design (6.400 PNG/JPG). Kein Job und kein Test liest sie (nur .md und .json dort; geprueft: kein
+          # Code verweist auf ein Bild unter docs/design, die Skripte SCHREIBEN dorthin). Ohne die Bilder holt jeder
+          # Job rund 1 GB statt 3,4 GB (gemessen: 46 s statt 2:42 min im selben Netz). `filter: blob:none` laedt
+          # Dateiinhalte erst beim Auschecken, und nur fuer die nicht ausgeschlossenen Pfade. Alles andere bleibt da.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/design/**/*.png
+            !/docs/design/**/*.jpg
+            !/docs/design/**/*.jpeg
+            !/docs/design/**/*.webp
+            !/docs/design/**/*.gif
+            !/docs/design/**/*.mp4
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-arena-chromium-${{ matrix.gruppe }}.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
@@ -749,7 +883,7 @@ jobs:
   # heranreichen -- 40 laesst echten CI-Varianz-Puffer, nicht nur die neue Bestzeit.
   persistenz-suiten:
     needs: weiche
-    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     # VIER SHARDS (Effizienz-Auftrag 05.12.): gemessen 25-36 Minuten in EINEM Job. Dieselbe Gesamtmenge, jede
@@ -758,15 +892,45 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-    name: persistenz-suiten (Shard ${{ matrix.shard }}/4)
+        # Auf PRs ohne erzwungene Volle (19.12., CI-Wartezeit) laeuft nur die Auswahl (betroffene + Waechter unter den
+        # Persistenz-Dateien, scripts/ci-pr-testauswahl.ts --persistenz) in zwei Shards; main, Dispatch, Label volle-ci und
+        # Aenderungen an Paketen/Testgeruest/CI fahren wie immer alle 256 in vier.
+        shard: ${{ fromJSON(needs.weiche.outputs.volle_suite == 'true' && '[1,2,3,4]' || '[1,2]') }}
+    name: persistenz-suiten (Shard ${{ matrix.shard }}/${{ needs.weiche.outputs.volle_suite == 'true' && 4 || 2 }})
     steps:
       - uses: actions/checkout@v7
+        with:
+          # SCHLANKER CHECKOUT (19.12., CI-Wartezeit): das Repo wiegt 3,4 GB, davon 2,8 GB Abnahme-Bilder unter
+          # docs/design (6.400 PNG/JPG). Kein Job und kein Test liest sie (nur .md und .json dort; geprueft: kein
+          # Code verweist auf ein Bild unter docs/design, die Skripte SCHREIBEN dorthin). Ohne die Bilder holt jeder
+          # Job rund 1 GB statt 3,4 GB (gemessen: 46 s statt 2:42 min im selben Netz). `filter: blob:none` laedt
+          # Dateiinhalte erst beim Auschecken, und nur fuer die nicht ausgeschlossenen Pfade. Alles andere bleibt da.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/design/**/*.png
+            !/docs/design/**/*.jpg
+            !/docs/design/**/*.jpeg
+            !/docs/design/**/*.webp
+            !/docs/design/**/*.gif
+            !/docs/design/**/*.mp4
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-persistenz.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
       - run: npm run ci:import-exists
-      - run: npm run ci:persistenz-suiten -- --shard=${{ matrix.shard }}/4
+      - name: Persistenz-Suiten, alle (main, workflow_dispatch, Label volle-ci, Infrastruktur beruehrt)
+        if: ${{ needs.weiche.outputs.volle_suite == 'true' }}
+        run: npm run ci:persistenz-suiten -- --shard=${{ matrix.shard }}/4
+      - name: Persistenz-Suiten, PR-Auswahl (betroffen plus Waechter)
+        if: ${{ needs.weiche.outputs.volle_suite != 'true' }}
+        env:
+          BASIS: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASIS"
+          npx tsx scripts/ci-pr-testauswahl.ts "$BASIS" --persistenz > "$RUNNER_TEMP/p-auswahl.txt"
+          wc -l "$RUNNER_TEMP/p-auswahl.txt"
+          npm run ci:persistenz-suiten -- --shard=${{ matrix.shard }}/2 --auswahl="$RUNNER_TEMP/p-auswahl.txt"
 
   # PPS-REFERENZ-FRISCHE (Auftrag von Chris, 06.09.): jede der fuenf
   # `data/generated/<disziplin>-pps-referenz.json` traegt einen `motorSha1` vom Zeitpunkt ihrer
@@ -790,11 +954,29 @@ jobs:
   # als ein pauschales Rot bei jedem Motor-Commit.
   pps-referenz-frische:
     needs: weiche
-    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
+    # Auf Pull Requests nur, wenn Arena/Wertung/Motor beruehrt sind (`arena_laufen`): der Job ist rein informativ
+    # (`continue-on-error`) und prueft den Hash der Motor-Datei, andere PRs koennen ihn nicht aendern. main immer.
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.arena_laufen == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          # SCHLANKER CHECKOUT (19.12., CI-Wartezeit): das Repo wiegt 3,4 GB, davon 2,8 GB Abnahme-Bilder unter
+          # docs/design (6.400 PNG/JPG). Kein Job und kein Test liest sie (nur .md und .json dort; geprueft: kein
+          # Code verweist auf ein Bild unter docs/design, die Skripte SCHREIBEN dorthin). Ohne die Bilder holt jeder
+          # Job rund 1 GB statt 3,4 GB (gemessen: 46 s statt 2:42 min im selben Netz). `filter: blob:none` laedt
+          # Dateiinhalte erst beim Auschecken, und nur fuer die nicht ausgeschlossenen Pfade. Alles andere bleibt da.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/design/**/*.png
+            !/docs/design/**/*.jpg
+            !/docs/design/**/*.jpeg
+            !/docs/design/**/*.webp
+            !/docs/design/**/*.gif
+            !/docs/design/**/*.mp4
       - uses: ./.github/actions/npm-install
       - name: PPS-Referenz-Frische (informativ, blockiert den Merge nicht)
         continue-on-error: true
@@ -855,7 +1037,7 @@ jobs:
   arena-image-chromium-probe:
     needs: weiche
     # Auf Pull Requests nur bei Aenderung an Dockerfile/.dockerignore/deploy/Paketen/ci.yml (`docker_laufen`).
-    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.docker_laufen == 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.docker_laufen == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -959,11 +1141,29 @@ jobs:
   # wirft genau dieser Check es wieder raus.
   lockfile-libc-waechter:
     needs: weiche
-    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
+    # Auf Pull Requests nur, wenn package.json/package-lock.json (oder die CI) beruehrt sind: `volle_suite` ist dort
+    # genau dann true (INFRA in scripts/ci-umfang.sh). main immer.
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.volle_suite == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          # SCHLANKER CHECKOUT (19.12., CI-Wartezeit): das Repo wiegt 3,4 GB, davon 2,8 GB Abnahme-Bilder unter
+          # docs/design (6.400 PNG/JPG). Kein Job und kein Test liest sie (nur .md und .json dort; geprueft: kein
+          # Code verweist auf ein Bild unter docs/design, die Skripte SCHREIBEN dorthin). Ohne die Bilder holt jeder
+          # Job rund 1 GB statt 3,4 GB (gemessen: 46 s statt 2:42 min im selben Netz). `filter: blob:none` laedt
+          # Dateiinhalte erst beim Auschecken, und nur fuer die nicht ausgeschlossenen Pfade. Alles andere bleibt da.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/design/**/*.png
+            !/docs/design/**/*.jpg
+            !/docs/design/**/*.jpeg
+            !/docs/design/**/*.webp
+            !/docs/design/**/*.gif
+            !/docs/design/**/*.mp4
       - name: "libc-Felder in package-lock.json: mindestens 40"
         run: |
           COUNT=$(grep -c '"libc"' package-lock.json)

@@ -184,3 +184,8 @@ Wörtlich: „versteckte Stats wie Professionalität, Aggressivität … aus den
 - **Kapitänswahl (Scheibe P2, nur dieser Teil):** `kapitaensVorschlag` (`lib/morale/kapitaens-binde.ts`, dieselbe Funktion für Mensch-Vorschlag und KI) addiert mit Regel „neu“ `kapitaensFuehrungsZuschlag` zur gewichteten Summe: je 10 Punkte Führung über der Mitte +1,0, Teamgeist halb so viel (Führung 84 gibt +3,4). Der Vize-Vergleich bleibt bei den Wirkungsstufen.
 - **Stempel** `seasonState.persoenlichkeitsRegel` (`lib/resolve/persoenlichkeits-regel.ts`, Abfrage nur `persoenlichkeitsRegelFuer(gameState)`), nur Battle-Modus, neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel. Rückweg `OLY_PERSOENLICHKEIT=alt`. Spätere Scheiben (Schiri/Dreck, Kontakt, Beziehungen, Prägung) hängen sich an denselben Stempel.
 - **Noch nicht gebaut:** Anzeige im Spielerprofil (erst Mockup), Wirkung in der Arena, Prägung. Die Werte dürfen nirgends als Zahl bei fremden Spielern auftauchen.
+
+
+## Entwicklung neu6: Alter, Talentsprung, Altersabbau (20.12.)
+
+Stempel `entwicklungsRegel` „neu6“ (Rückweg `OLY_ENTWICKLUNG=neu5`): Entfaltung junger Spieler mit Luft zum Potenzial (Saison-Deckel 40/30/20 nach Alter), Altersabbau ab Abbaustart (breit gestreut, steiler ab 33, Boden −35), Liga-Schnitt weiter −1 bis +1. Zahlen `lib/training/entwicklung-alter.ts`, Modell `scripts/modell-entwicklung-neu6.ts`, Doku `docs/design/entwicklung-neu6-20-12.md`. Pool und Ausland (A6), Klassenwechsel (A3) und Wiedergeburt (A4) fehlen noch.

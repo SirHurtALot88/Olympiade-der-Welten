@@ -1412,6 +1412,32 @@ export type PlayerPotentialRecord = {
   modelVersion?: number;
 };
 
+/**
+ * LEBENSLAUF EINES SPIELERS (ALTER_REGEL, 19.12., Konzept alter/konzept.md, Scheibe A0): sichtbares Alter plus verdeckter Verlauf.
+ * Das Alter steht NICHT als Zahl im Spielstand, sondern als Basis (`alterBasis` in der Saison `basisSaison`); es steigt von selbst
+ * mit jeder neuen Saison (`lebenslaufAlter`, lib/alter/lebenslauf.ts). So kann kein Saisonwechsel es doppelt oder gar nicht zaehlen.
+ * Entwicklungs- und Verlaufstyp, Abbaustart, Tempo und Karriereende sind verdeckt (A0 liest nur das Alter; die Werte brauchen A2 bis A4).
+ */
+export type PlayerLifecycleRecord = {
+  playerId: string;
+  /** Alter in der Saison `basisSaison`. */
+  alterBasis: number;
+  /** Laufende Nummer der Saison ("season-3" = 3), in der `alterBasis` gilt. */
+  basisSaison: number;
+  /** Wie schnell das Potenzial aufgeholt wird (Verteilung 3/7/20/40/20/10 %). */
+  entwicklung: "wunder" | "blitz" | "schnell" | "normal" | "langsam" | "stockend";
+  /** Regel (70 %) oder Ausnahme: Fruehbluether, Fruehabbau, Spaetzuender, Dauerlaeufer. */
+  verlauf: "regel" | "fruehbluether" | "fruehabbau" | "spaetzuender" | "dauerlaeufer";
+  /** Alter, ab dem der Abbau beginnt (26 bis 38). */
+  abbauStart: number;
+  /** Anteil des Gesamtwerts, der je Abbau-Saison verloren geht (steigt spaeter je Abbaujahr). */
+  abbauTempo: number;
+  /** Alter des Karriereendes (hoechstens 40). */
+  karriereEnde: number;
+  /** Wievieltes Leben (1 = erstes; Wiedergeburt kommt mit A4). */
+  leben: number;
+};
+
 export type Team = {
   teamId: string;
   shortCode: string;
@@ -4288,6 +4314,16 @@ export type SeasonSnapshotRecord = {
   transferSnapshots?: SeasonSnapshotTransferRecord[];
   gmAssignments?: SeasonSnapshotGeneralManagerRecord[];
   /**
+   * VERDICHTETER RÜCKBLICK (19.12., lib/season/rueckblick-kompakt.ts): gesetzt, sobald die Einzelzeilen dieser vergangenen Saison
+   * durch Zusammenfassungen ersetzt sind. `playerDisciplinePerformances` ist dann leer, `disciplineResults` trägt nur noch
+   * Spieltag, Team, Disziplin und Formwirkung, `disciplineHighlights` ist leer. Fehlt das Feld, liegen die Einzelzeilen voll vor.
+   */
+  verdichtet?: { version: 1; auftritte: number };
+  /** Je Spieler und Team: Auftritte und Punkte (Rundung wie `buildEternalPlayerTable`). Nur an verdichteten Saisons. */
+  auftrittsSummen?: Array<{ playerId: string; teamId: string; auftritte: number; punkte: number }>;
+  /** Je Spieler die Spieltage mit mindestens einem Auftritt (für die Ermüdungs-Anzeige). Nur an verdichteten Saisons. */
+  einsatzSpieltage?: Record<string, string[]>;
+  /**
    * DIE AUSZEICHNUNGEN DIESER SAISON — Ticket #41.
    *
    * CHRIS: „Dafür hätte ich gerne im Spielerprofil die Icons dass man auch später direkt sieht ah
@@ -4881,6 +4917,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** BASKETBALL_REBOUND (19.12., lib/resolve/basketball-rebound.ts): Wechselliste der laufenden Saison. */
+  basketballRebound?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ALTER_REGEL (19.12., lib/resolve/alter-regel.ts, Konzept alter/konzept.md): Wechselliste der laufenden Saison. */
+  alterRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCHATTEN_WELT (19.12., lib/resolve/schatten-welt.ts): Wechselliste der laufenden Saison. */
   schattenWelt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_TRUPP (19.12., lib/resolve/scout-trupp.ts): Wechselliste der laufenden Saison. */
@@ -5110,7 +5150,7 @@ export type SeasonState = {
    * ENTWICKLUNGSREGEL DIESER SAISON (22.11., lib/resolve/entwicklung-regel.ts): "neu" (PP-Faktor auf das Training, Ertragskurve,
    * Verfall, mittelwertneutrale Potentialdrift) oder "alt". Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel.
    */
-  entwicklungsRegel?: { seasonId: string; regel: "alt" | "neu" | "neu2" | "neu3" | "neu4" | "neu5" } | null;
+  entwicklungsRegel?: { seasonId: string; regel: "alt" | "neu" | "neu2" | "neu3" | "neu4" | "neu5" | "neu6" } | null;
   /**
    * TRAININGSVORLIEBEN DIESER SAISON (22.11., lib/resolve/trainings-vorlieben.ts): "v1" = zwei Lieblings-Disziplinen (Training x1,15, Moral +3) und eine
    * ungeliebte (x0,80, Moral -6) je Spieler gelten; "aus" = nichts davon. Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel, nie mitten in der Saison.
@@ -5666,6 +5706,8 @@ export type GameState = {
    */
   seasonEconomyFactorGuardEvents?: SeasonEconomyFactorGuardEvent[];
   playerPotential?: PlayerPotentialRecord[];
+  /** Alter und verdeckter Lebenslauf je Spieler (ALTER_REGEL, `lib/alter/lebenslauf.ts`). Fehlt, solange die Regel nicht gilt. */
+  playerLifecycle?: PlayerLifecycleRecord[];
   playerMoraleState?: PlayerMoraleState[];
   /** Spieler-Form, nur mit `OLY_FORM_MORAL=1` gepflegt (s. `PlayerFormState`). */
   playerFormState?: PlayerFormState[];

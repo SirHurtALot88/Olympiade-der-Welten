@@ -6,12 +6,14 @@
  * gleicher Inhalt (`TeamProfil`). Die alte Fassung haengt nicht mehr im Pfad. Die anderen Reiter fuehren auf die
  * Team-Seite, mit diesem Team als gewaehltem Team.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
-import TeamUeberblick from "@/app/foundation/team-ueberblick/TeamUeberblick";
+import TeamUeberblick, { type TeamProfilReiterId } from "@/app/foundation/team-ueberblick/TeamUeberblick";
 import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
+import { baueKaderDisziplinen, baueTeamFinanzen, baueTeamVerlauf } from "@/lib/foundation/team-reiter-modell";
 import { baueTeamUeberblick } from "@/lib/foundation/team-ueberblick-modell";
+import { saisonNr } from "@/lib/foundation/transfer-chronik";
 
 import TeamKopf, { type TeamReiterId } from "@/app/foundation/team-modern/TeamKopf";
 import TeamProfil from "@/app/foundation/team-modern/TeamProfil";
@@ -86,6 +88,19 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
     });
   }, [gs, team, darfVerwalten, raenge, data, standRows, meinTeamId, viewerOwnerId, playerRatingsById]);
 
+  // Reiter des fremden Teams; Saisonverlauf, Kader-Matrix und Finanzen werden nur gebaut, solange ihr Reiter offen ist.
+  const [reiter, setReiter] = useState<TeamProfilReiterId>("ueberblick");
+  const reiterEingabe = useMemo(
+    () =>
+      gs && ueberblick
+        ? { gameState: gs, data, standRows: standRows ?? [], viewerOwnerId, disziplinen: buildOrderedFoundationDisciplines(gs.disciplines), kader: ueberblick.kader, ovrFeld: ueberblick.ovrFeld, ligaName: ueberblick.ligaName }
+        : null,
+    [gs, ueberblick, data, standRows, viewerOwnerId],
+  );
+  const verlauf = useMemo(() => (reiterEingabe && reiter !== "kader" ? baueTeamVerlauf(reiterEingabe) : null), [reiterEingabe, reiter]);
+  const kd = useMemo(() => (reiterEingabe && reiter === "kader" ? baueKaderDisziplinen(reiterEingabe) : null), [reiterEingabe, reiter]);
+  const fin = useMemo(() => (reiterEingabe && reiter === "finanzen" ? baueTeamFinanzen(reiterEingabe) : null), [reiterEingabe, reiter]);
+
   if (!gs || !team) {
     return (
       <div className="bc tsm" data-testid="team-profil-leer">
@@ -98,6 +113,12 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
     return (
       <TeamUeberblick
         modell={ueberblick}
+        reiter={reiter}
+        onReiter={setReiter}
+        verlauf={verlauf}
+        kd={kd}
+        fin={fin}
+        saisonNr={saisonNr(gs.season?.id)}
         team={team}
         onClose={onClose}
         onOpenPlayer={onOpenPlayer}
