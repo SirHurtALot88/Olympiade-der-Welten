@@ -9,6 +9,7 @@
  * Jeder Schritt erklaert in drei Zeilen: Was ist das, Was tust du, Was bewirkt es. Du-Form, kurze Saetze.
  */
 import type { DelegationBereich } from "@/lib/data/olyDataTypes";
+import { TEAM_SCHRITTE, TEAM_TOUREN } from "@/lib/tutorial/touren-team";
 
 export type SchrittArt = "P" | "K" | "I";
 
@@ -470,6 +471,7 @@ export const EIGENE_SCHRITTE: readonly TourSchritt[] = [
     wirkt: "Ein Sponsor zahlt je Spieltag. Hältst du die Bedingung nicht, zahlt er weniger.",
     bereich: "sponsor",
   },
+  ...TEAM_SCHRITTE,
 ];
 
 export const SEITEN_TOUREN: readonly SeitenTour[] = [
@@ -485,6 +487,7 @@ export const SEITEN_TOUREN: readonly SeitenTour[] = [
   { id: "nds", titel: "Nach dem Spieltag", ansichten: ["nachDemSpieltag"], anker: t("nach-dem-spieltag"), schritte: ["ergebnis.tageswertung", "nds.form"] },
   { id: "saisonstand", titel: "Saisonstand", ansichten: ["seasonV2"], anker: t("saisonstand-modern"), schritte: ["ergebnis.tabelle", "saison.gegner", "saison.steht"] },
   { id: "sponsoren", titel: "Sponsoren", ansichten: ["prize"], anker: t("sponsoren-modern"), schritte: ["sponsor.wahl", "sponsoren.termin"] },
+  ...TEAM_TOUREN,
 ];
 
 const alleSchritte = (): TourSchritt[] => [...KAPITEL.flatMap((k) => k.schritte), ...EIGENE_SCHRITTE];

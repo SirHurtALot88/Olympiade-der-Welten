@@ -145,4 +145,25 @@ describe("Ansichts-Alias", () => {
     expect(ansichtKanonisch("home")).toBe("homeV2");
     expect(ansichtKanonisch("lineup")).toBe("lineup");
   });
+
+  it("T3: Team, Spieler, Spielerprofil und Ausruestung haben je eine Seiten-Tour mit 3 bis 4 Schritten, nur in der eigenen Ansicht", () => {
+    const erwartet: Array<[string, string, string]> = [
+      ["team", "teams", "team-modern"],
+      ["spieler", "players", "spieler-modern"],
+      ["spielerprofil", "playerProfile", "spielerprofil-seite"],
+      ["ausruestung", "ausruestung", "ausruestung-modern"],
+    ];
+    for (const [id, ansicht, anker] of erwartet) {
+      const tour = SEITEN_TOUREN.find((x) => x.id === id)!;
+      expect(tour, id).toBeDefined();
+      expect(tour.schritte.length, id).toBeGreaterThanOrEqual(3);
+      expect(tour.schritte.length, id).toBeLessThanOrEqual(4);
+      expect(findeSeitenTour({ activeView: ansicht, zielDa: (a) => a === z(anker) })?.id).toBe(id);
+      for (const schritt of schritteDerSeitenTour(tour)) {
+        expect(schritt.ansichten, schritt.id).toEqual([ansicht]);
+        expect(istSchrittGeeignet(schritt, umfeld("homeV2", [schritt.ziel])), schritt.id).toBe(false);
+        expect(istSchrittGeeignet(schritt, umfeld(ansicht, [schritt.ziel])), schritt.id).toBe(true);
+      }
+    }
+  });
 });
