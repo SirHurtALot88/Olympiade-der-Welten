@@ -63,6 +63,55 @@ export type PlatzierterKreis = {
   r: number;
 };
 
+/**
+ * Kreise, die sich überdecken, leicht auseinanderschieben (nur Darstellung, die genauen Werte stehen im Hover). Jeder Kreis
+ * wandert höchstens `maxVersatz` px von seinem wahren Platz weg und bleibt im Bild; bleibt es trotzdem eng, ist es ein echter Gleichstand.
+ */
+export function entzerreKreise(kreise: ReadonlyArray<PlatzierterKreis>, maxVersatz: number, bild: { breite: number; hoehe: number }, luft = 2): PlatzierterKreis[] {
+  const neu = kreise.map((k) => ({ ...k }));
+  const klemme = (k: PlatzierterKreis, i: number) => {
+    const o = kreise[i]!;
+    const dx = k.x - o.x;
+    const dy = k.y - o.y;
+    const d = Math.hypot(dx, dy);
+    if (d > maxVersatz) {
+      k.x = o.x + (dx / d) * maxVersatz;
+      k.y = o.y + (dy / d) * maxVersatz;
+    }
+    k.x = Math.min(bild.breite - k.r, Math.max(k.r, k.x));
+    k.y = Math.min(bild.hoehe - k.r, Math.max(k.r, k.y));
+  };
+  for (let runde = 0; runde < 40; runde++) {
+    let bewegt = false;
+    for (let i = 0; i < neu.length; i++) {
+      for (let j = i + 1; j < neu.length; j++) {
+        const a = neu[i]!;
+        const b = neu[j]!;
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        let d = Math.hypot(dx, dy);
+        const soll = a.r + b.r + luft;
+        if (d >= soll) continue;
+        if (d < 0.01) {
+          // Gleicher Platz: senkrecht auseinander, der größere Kreis oben.
+          dx = 0;
+          dy = a.r >= b.r ? 1 : -1;
+          d = 1;
+        }
+        const schub = (soll - d) / 2;
+        a.x -= (dx / d) * schub;
+        a.y -= (dy / d) * schub;
+        b.x += (dx / d) * schub;
+        b.y += (dy / d) * schub;
+        bewegt = true;
+      }
+      klemme(neu[i]!, i);
+    }
+    if (!bewegt) break;
+  }
+  return neu;
+}
+
 export type Beschriftung = { id: string; x: number; y: number; breite: number; hoehe: number; seite: "rechts" | "links" | "oben" | "unten" } | null;
 
 type Kasten = { x0: number; y0: number; x1: number; y1: number };

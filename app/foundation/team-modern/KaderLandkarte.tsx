@@ -6,6 +6,7 @@ import { FARBE, klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { ENTWICKLUNGS_ALTER_MAX } from "@/lib/foundation/entwicklungsplaetze-kader";
 import {
+  entzerreKreise,
   kreisRadius,
   landkartenAchsen,
   landkartenKenndaten,
@@ -74,12 +75,13 @@ export default function KaderLandkarte({
     const yVon = (ovr: number) => (1 - (ovr - achsen.ovrMin) / (achsen.ovrMax - achsen.ovrMin)) * hoehe;
     const rMin = schrift * 0.85;
     const rMax = schrift * 2.1;
-    const kreise = gesetzt.map((s) => ({
+    const wahr = gesetzt.map((s) => ({
       id: s.id,
       x: xVon(s.alter as number),
       y: yVon(s.ovr as number),
       r: eigenesTeam ? kreisRadius(s.gehalt, gehaltMax, rMin, rMax) : schrift * 1.25,
     }));
+    const kreise = entzerreKreise(wahr, schrift * 1.4, { breite, hoehe });
     const namen = platziereNamen(kreise, (id) => (eintragVon.get(id)?.name.length ?? 6) * schrift * 0.62 + 6, schrift * 1.25, { breite, hoehe });
     return { xVon, yVon, kreise, namen };
   }, [mass, achsen, gesetzt, gehaltMax, eigenesTeam, eintragVon]);
@@ -200,7 +202,7 @@ export default function KaderLandkarte({
       </div>
 
       <p className="kl-fuss">
-        <span>Maus auf einen Kreis zeigt die genauen Zahlen, ein Klick öffnet das Profil.</span>
+        <span>Maus auf einen Kreis zeigt die genauen Zahlen, ein Klick öffnet das Profil. Kreise, die sich überdecken würden, sind leicht auseinandergeschoben.</span>
         {ohneAlter > 0 ? <span className="kl-warn">{ohneAlter === 1 ? "1 Spieler" : `${ohneAlter} Spieler`} ohne bekanntes Alter oder OVR, nicht eingezeichnet.</span> : null}
       </p>
     </div>

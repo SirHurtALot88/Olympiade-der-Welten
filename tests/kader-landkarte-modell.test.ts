@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { kreisRadius, landkartenAchsen, landkartenKenndaten, platziereNamen } from "@/lib/foundation/kader-landkarte-modell";
+import { entzerreKreise, kreisRadius, landkartenAchsen, landkartenKenndaten, platziereNamen } from "@/lib/foundation/kader-landkarte-modell";
 
 describe("Kader-Landkarte: Achsen", () => {
   it("y ist mindestens 0 bis 100, x folgt dem Kader mit Marken im Fünferschritt", () => {
@@ -97,5 +97,55 @@ describe("Kader-Landkarte: Kenndaten", () => {
     expect(k.gesetzt.map((s) => s.id)).toEqual(["1"]);
     expect(k.ohneAlter).toBe(2);
     expect(k.schnittOvr).toBe(60);
+  });
+});
+
+describe("Kader-Landkarte: überdeckende Kreise", () => {
+  const bild = { breite: 400, hoehe: 300 };
+  const abstand = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  it("zwei überdeckende Kreise rücken auseinander, bleiben aber nahe am wahren Platz", () => {
+    const wahr = [
+      { id: "a", x: 100, y: 100, r: 20 },
+      { id: "b", x: 100, y: 125, r: 20 },
+    ];
+    const neu = entzerreKreise(wahr, 30, bild);
+    expect(abstand(neu[0]!, neu[1]!)).toBeGreaterThanOrEqual(40);
+    neu.forEach((k, i) => expect(abstand(k, wahr[i]!)).toBeLessThanOrEqual(30 + 1e-6));
+  });
+
+  it("freie Kreise bleiben genau dort, wo sie sind", () => {
+    const wahr = [
+      { id: "a", x: 50, y: 50, r: 10 },
+      { id: "b", x: 300, y: 200, r: 10 },
+    ];
+    expect(entzerreKreise(wahr, 30, bild)).toEqual(wahr);
+  });
+
+  it("gleicher Platz: kein Absturz, beide getrennt", () => {
+    const neu = entzerreKreise(
+      [
+        { id: "a", x: 100, y: 100, r: 15 },
+        { id: "b", x: 100, y: 100, r: 15 },
+      ],
+      40,
+      bild,
+    );
+    expect(abstand(neu[0]!, neu[1]!)).toBeGreaterThan(29);
+  });
+
+  it("bleibt im Bild", () => {
+    const neu = entzerreKreise(
+      [
+        { id: "a", x: 5, y: 5, r: 20 },
+        { id: "b", x: 8, y: 8, r: 20 },
+      ],
+      40,
+      bild,
+    );
+    for (const k of neu) {
+      expect(k.x - k.r).toBeGreaterThanOrEqual(0);
+      expect(k.y - k.r).toBeGreaterThanOrEqual(0);
+    }
   });
 });
