@@ -110,9 +110,9 @@ export type Parameter = {
   /** Einnahmen unserer Liga 1/2 ohne Sponsor-Konzept (Ø 76 wie Rechnung 18.12.). */
   olyEinnahmen: [number, number];
   /** Sponsor-Konzept 15.7: Topf = satz × Ligagehälter + mf je Team; bremse = höchste Änderung je Saison. `null` = olyEinnahmen fest. */
-  sponsor: { satz: number; mf: [number, number]; bremse: number } | null;
+  sponsor: { satz: number; mf: [number, number]; bremse: number; /** Topf-Satz der Liga 2 (Versuch 20.12.), fehlt = wie `satz`. */ satz2?: number } | null;
   /** PROBE 20.12.: dieselbe Topf-Regel auch im Ausland (Topf = satz × Ligagehälter, Überschuss = mfAnteil × Grundwert × Geldkraft × Liga-2-Faktor je Team). `null` = Formel wie heute. */
-  sponsorAusland: { satz: number; mfAnteil: number } | null;
+  sponsorAusland: { satz: number; mfAnteil: number; /** wie `sponsor.satz2` für die Auslands-Ligen 2. */ satz2?: number } | null;
   /** PROBE 20.12.: Ausbau erst über Rücklage und diesen Anteil der Einnahmen (Standard 0,25). */
   ausbauSchwelle: number;
   /** PROBE 20.12.: Auslandsklubs werfen beim Aufrüsten den Ersetzten nicht in den Pool (Abfindung), sondern setzen ihn auf die Verkaufsliste wie unsere Teams. */
@@ -193,6 +193,13 @@ export type Parameter = {
   markt: { runter: number; hoch: number };
   /** Je Saison den Stand jedes Klubs mitgeben (für Auswertungen je Klub, kostet Speicher). */
   klubDaten: boolean;
+  /**
+   * Auf- und Abstieg (Messung 20.12., nur Modell): am Saisonende wird je Liga ein Tabellenplatz aus der Kaderstärke (Top 6 nach Marktwert, logarithmisch) plus
+   * Rauschen `rauschen` (Streuung des Saisonverlaufs, 0 = Platz ist genau die Stärke) gebildet; die `anzahl` letzten der Liga 1 tauschen mit den `anzahl` ersten der Liga 2
+   * (Spiel: `RELEGATION_COUNT` 3, Playoff-Regel alt). `rufRang` = Anteil, mit dem der Ruf jedes Klubs jährlich zum Platz-Ziel (90 − 3,5 je Platz) wandert (0 = Einnahmen
+   * hängen nicht am Platz), `rufWechsel` = Ruf-Änderung beim Aufstieg (+) bzw. Abstieg (−). `null` = Klubs bleiben für immer in ihrer Liga (Standard, alle bisherigen Läufe).
+   */
+  aufAb: null | { anzahl: number; rauschen: number; rufRang: number; rufWechsel: number };
   /** Verschiebung des Kaderziels der normalen Plätze (additiv vor dem Runden, Entwicklungsplätze nicht mitgezählt). 0 = heute. */
   kaderVerschiebung: number;
   /**
@@ -294,6 +301,7 @@ export const STANDARD: Parameter = {
   lohnKonjunktur: 0,
   tbAnteil: null,
   klubDaten: false,
+  aufAb: null,
   gehaltsMarkt: "alt",
   gutMw: 40,
   kaderVerschiebung: 0,
@@ -576,7 +584,25 @@ export type ApronLogZeile = {
   /** Kasse am Saisonende (nach Notkredit) und ob der Klub in dieser Saison einen Notkredit brauchte. */
   kasse: number; notkredit: boolean;
 };
-export type Ergebnis = { parameter: Parameter; zeilen: WeltZeile[]; sekunden: number; start: StartStand; apronLog?: ApronLogZeile[] };
+/** Eine Zeile je Klub und Saison bei `aufAb`: Platz am Saisonende in der Liga, in der der Klub die Saison gespielt hat. */
+export type AufAbZeile = {
+  saison: number;
+  liga: string;
+  kont: Kontinent;
+  stufe: 1 | 2;
+  klub: number;
+  platz: number;
+  staerkeRang: number;
+  t6: number;
+  ligaMittelT6: number;
+  einn: number;
+  kasse: number;
+  ruf: number;
+  gehaltsbudget: number;
+  auf: boolean;
+  ab: boolean;
+};
+export type Ergebnis = { parameter: Parameter; zeilen: WeltZeile[]; sekunden: number; start: StartStand; apronLog?: ApronLogZeile[]; aufAbLog?: AufAbZeile[] };
 
 const KONTINENTE: Kontinent[] = ["OLY", "AUR", "SOL", "BRU", "VES"];
 const LIGEN = KONTINENTE.flatMap((k) => [1, 2].map((s) => ({ id: `${k}-${s}`, kont: k, stufe: s as 1 | 2 })));
@@ -1466,6 +1492,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   const apronSaison = new Map<number, Omit<ApronLogZeile, "kasse" | "notkredit">>();
   const notSet = new Set<number>();
   const topfAlt: Record<string, number> = {};
+  const aufAbLog: AufAbZeile[] = [];
   let gehaltStart = 0;
   for (let s = 1; s <= P.saisons; s++) {
     buch = neuesBuch();
@@ -1495,7 +1522,8 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     if (P.sponsor)
       for (const L of P.sponsorAusland ? LIGEN.map((l) => l.id) : ["OLY-1", "OLY-2"]) {
         const cs = klubs.filter((c) => c.liga === L);
-        let topf = (L.startsWith("OLY") ? P.sponsor.satz : P.sponsorAusland!.satz) * summe(cs, lohnSumme);
+        const zweite = L.endsWith("-2");
+        let topf = (L.startsWith("OLY") ? (zweite ? (P.sponsor.satz2 ?? P.sponsor.satz) : P.sponsor.satz) : zweite ? (P.sponsorAusland!.satz2 ?? P.sponsorAusland!.satz) : P.sponsorAusland!.satz) * summe(cs, lohnSumme);
         if (P.sponsor.bremse && topfAlt[L]) topf = clamp(topf, topfAlt[L]! * (1 - P.sponsor.bremse), topfAlt[L]! * (1 + P.sponsor.bremse));
         topfAlt[L] = topf;
         const w = summe(cs, (c) => 0.8 + (0.4 * c.ruf) / 100);
@@ -1901,6 +1929,44 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       markt: Mz,
     });
     void poolStart;
+    if (P.aufAb) {
+      const A = P.aufAb;
+      const spiele: Array<{ c: Klub; platz: number }> = [];
+      for (const L of LIGEN) {
+        const cs = klubs.filter((c) => c.liga === L.id);
+        const mitStaerke = cs.map((c) => ({ c, t6: summe(top6(c), (p) => p.mw) }));
+        const staerkeRang = new Map(
+          [...mitStaerke].sort((a, b) => b.t6 - a.t6).map((x, i) => [x.c.i, i + 1] as const),
+        );
+        const mittelT6 = summe(mitStaerke, (x) => x.t6) / mitStaerke.length;
+        const ergebnis = mitStaerke.map((x) => ({ ...x, wert: Math.log(Math.max(1, x.t6)) + A.rauschen * norm() })).sort((a, b) => b.wert - a.wert);
+        ergebnis.forEach((x, i) => {
+          const platz = i + 1;
+          spiele.push({ c: x.c, platz });
+          aufAbLog.push({ saison: s, liga: L.id, kont: L.kont, stufe: L.stufe, klub: x.c.i, platz, staerkeRang: staerkeRang.get(x.c.i)!, t6: x.t6, ligaMittelT6: mittelT6, einn: einn(x.c), kasse: x.c.kasse, ruf: x.c.ruf, gehaltsbudget: lohnSumme(x.c), auf: false, ab: false });
+        });
+      }
+      const zeileVon = new Map(aufAbLog.filter((z) => z.saison === s).map((z) => [z.klub, z] as const));
+      for (const k of KONTINENTE) {
+        const l1 = spiele.filter((x) => x.c.liga === `${k}-1`).sort((a, b) => a.platz - b.platz);
+        const l2 = spiele.filter((x) => x.c.liga === `${k}-2`).sort((a, b) => a.platz - b.platz);
+        const ab = l1.slice(l1.length - A.anzahl);
+        const auf = l2.slice(0, A.anzahl);
+        for (const x of ab) {
+          zeileVon.get(x.c.i)!.ab = true;
+          x.c.liga = `${k}-2`;
+          x.c.stufe = 2;
+          x.c.ruf = clamp(x.c.ruf - A.rufWechsel, 10, 99);
+        }
+        for (const x of auf) {
+          zeileVon.get(x.c.i)!.auf = true;
+          x.c.liga = `${k}-1`;
+          x.c.stufe = 1;
+          x.c.ruf = clamp(x.c.ruf + A.rufWechsel, 10, 99);
+        }
+      }
+      if (A.rufRang > 0) for (const x of spiele) x.c.ruf = clamp(x.c.ruf + A.rufRang * (90 - 3.5 * (x.platz - 1) - x.c.ruf), 10, 99);
+    }
   }
-  return { parameter: P, zeilen, sekunden: (Date.now() - t0) / 1000, start: startStand, ...(P.apronProtokoll ? { apronLog } : {}) };
+  return { parameter: P, zeilen, sekunden: (Date.now() - t0) / 1000, start: startStand, ...(P.apronProtokoll ? { apronLog } : {}), ...(P.aufAb ? { aufAbLog } : {}) };
 }
