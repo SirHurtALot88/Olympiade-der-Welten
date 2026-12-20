@@ -63,6 +63,14 @@ for (let s = 1; s <= saisons; s++) {
   );
 }
 md.push(``);
+md.push(`## Marktwert-Entwicklung über ${saisons} Saisons`);
+md.push(``);
+md.push(`| S | MW Ø alle | gegen Start % | MW Ø Top-100 | Rating Ø | Gehalt Ø (Kader) | gegen Start % | Wiedergeborene (Rentner) | Alter Ø Kader |`);
+md.push(`|${" ---:|".repeat(9)}`);
+for (const s of zeigeSaisons) {
+  md.push(`| ${s} | ${f(mittel((z) => z.mwMittel, s))} | ${p(mittel((z) => z.mwInflationGesamt, s))} | ${f(mittel((z) => z.top100Mw, s))} | ${f(mittel((z) => z.ratingMittel, s))} | ${f(mittel((z) => z.gehaltMittel, s), 2)} | ${p(mittel((z) => z.gehaltInflationGesamt, s))} | ${f(mittel((z) => z.rentner, s), 0)} | ${f(mittel((z) => z.alterMittel, s))} |`);
+}
+md.push(``);
 md.push(`## Top-100 nach Marktwert, Verteilung auf die Kontinente`);
 md.push(``);
 md.push(`| S | OLY | AUR | SOL | BRU | VES | Klubs mit Top-100 | Ø Alter Top-100 | Rentner | Pool | Pool MW≥40 |`);

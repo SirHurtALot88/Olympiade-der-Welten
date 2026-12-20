@@ -179,7 +179,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
           <TeamLogo teamId={geschaetzt.gegnerTeamId} name={geschaetzt.gegnerName} />
           <div className="gg-karte__text">
             <span className="bc-gk">{istPod ? "Gegner im Duell-Plan" : "Gegner"} · {geschaetzt.steuerung === "ki" ? "KI" : "Mensch"}</span>
-            <b>{geschaetzt.gegnerName}</b>
+            <PassendText as="b" mindest={0.7}>{geschaetzt.gegnerName}</PassendText>
             <span>
               {p.disziplinName} · {rangText(geschaetzt.gegnerTeamId)}
             </span>
@@ -248,7 +248,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
                 <span className="gg-duell__l">
                   {pl.eigenName ? <SpielerKreis klasse="gg-por" spielerId={pl.eigenSpielerId} url={pl.eigenPortrait} name={pl.eigenName} /> : <span className="gg-por is-leer" />}
                   <span className="gg-duell__nm">
-                    <b>{pl.eigenName ?? "frei"}</b>
+                    <PassendText as="b" mindest={0.75}>{pl.eigenName ?? "frei"}</PassendText>
                     <small>{pl.kuerzel} · {pl.rolle}</small>
                   </span>
                   <strong className="bc-t">{pl.eigenWert != null ? Math.round(pl.eigenWert) : "–"}</strong>
@@ -259,7 +259,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
                 <span className="gg-duell__r">
                   <strong className="bc-t">{g?.spanne ? `${g.spanne.min}–${g.spanne.max}` : "?"}</strong>
                   <span className="gg-duell__nm">
-                    <b>{g?.spielerName ?? "unbekannt"}</b>
+                    <PassendText as="b" mindest={0.75}>{g?.spielerName ?? "unbekannt"}</PassendText>
                     <small title="Derselbe Platz wie links: gleiche Rolle auf beiden Seiten">
                       {pl.kuerzel} · {pl.rolle}
                       {g?.spanne ? ` · Mitte ${ZAHL.format(spannenMitte(g.spanne) ?? 0)}` : " · nicht erkennbar"}

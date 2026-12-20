@@ -4,12 +4,12 @@
 Eine Wirtschaft, in der Kosten-Nutzen-Entscheidungen zählen: Gehälter, Verträge, Transfers, Vorstand, Sponsoren, Arena-Einnahmen, Gebäude. Mit Sparen bleibt man auch in tieferen Ligen im Plus.
 
 ## Bibel-Leitplanken
-- „Spieler und Stars“: Wohl der Spieler (Gehalt im Vergleich zu Mitspielern und Liga; böse Teams zahlen im Verhältnis mehr); kein Alter.
+- „Spieler und Stars“: Wohl der Spieler (Gehalt im Vergleich zu Mitspielern und Liga; böse Teams zahlen im Verhältnis mehr); Alter gibt es seit 18.12.
 - „Manager, Eingriffe, KI“: kein Gummiband; Sponsoren sichern die unteren Plätze.
 - „Dreck-System“: Liga-Strafen (Geld, Sperren) sind etwas anderes als Vorstands-Strafen.
 
 ## Chris-Entscheidungen
-- 24.11.: **Verkaufen ist immer erlaubt**, keine Kadergrößen-Bremse („für immer“). Vertragsende ist ein Verkauf zum aktuellen Verkaufswert (VK = MW × Faktor, 07.12.).
+- 24.11.: **Verkaufen ist immer erlaubt**, keine Kadergrößen-Bremse („für immer“). Vertragsende ist ablösefrei (Ausnahme erster Draft-Vertrag) und der Käufer übernimmt den Vertrag ab dem Wechsel (Wirtschaftssystem der Welt, Chris 20.12., noch nicht gebaut; `docs/regeln/wirtschaftssystem-welt.md`; ersetzt VK-Regel 07.12. und „Restgehalt zahlt der Verkäufer“).
 - **Kein harter Gehaltsdeckel.** Der Vorstand verhängt keine Geldstrafen, nur weniger Budget (Stufen nach Vertrauen); Transfer-Bilanz wirkt klein aufs Vertrauen (höchstens ±0,30 je Saison), nie Geldstrafe oder Sperre (07.12.).
 - 07.12.: Gebäude haben Bauzeit (Stufe 1 bis 5 = 1/2/3/5/7 Spieltage); Arena-Ausbauten ohne Bauzeit.
 - Kisten nur für Ruhm oder als Belohnung, nie für Geld. Vertragswert W, Laufzeit 1 bis 5, kein vorzeitiges Verlängern, keine Rollen-Etiketten.

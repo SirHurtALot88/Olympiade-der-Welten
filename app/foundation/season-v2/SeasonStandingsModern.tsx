@@ -15,6 +15,7 @@
  * Ansetzungen, Pods), D Disziplin-Matrix, E Saisonverlauf, F „Was auf dem Spiel steht" und Matchwinner.
  * NICHT gebaut (keine Datenquelle oder offen): G Zeitregler, Papierform-Prozent, Rekorde, Spieler-Form.
  */
+import { PassendText } from "@/components/foundation/PassendText";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
 import { BcHero, BcIcon, BcMarke, BcPanel, BcSeg, BcSheet, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
@@ -385,7 +386,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const teamZelle = (z: Zeile) => (
     <span className="ssm-team" data-bc-tip={kaderTip(z, "marketValue")} data-testid="ssm-team">
       <Wappen zeile={z} />
-      <span className="ssm-team__name">{z.teamName}</span>
+      <PassendText as="span" className="ssm-team__name" mindest={0.7}>{z.teamName}</PassendText>
       <span className="ssm-team__kz">{z.teamCode}</span>
       {z.isSelected ? <BcMarke ton="gelb" titel="Dein Team">DU</BcMarke> : null}
       {!z.isSelected && z.isFrankyTeam ? <BcMarke farbe="var(--bc-gast)" titel="Von einem Mitspieler gesteuert">FRANKY</BcMarke> : null}
@@ -787,7 +788,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
             <tr key={z.teamId} className={z.isSelected ? "is-eigene" : undefined}>
               <th className="ssm-matrix__team">
                 <button type="button" onClick={() => waehleTeam(z.teamId)}>
-                  <Wappen zeile={z} /> <span className="ssm-team__kz">{z.teamCode}</span> {phone ? null : <span className="ssm-team__name">{z.teamName}</span>}
+                  <Wappen zeile={z} /> <span className="ssm-team__kz">{z.teamCode}</span> {phone ? null : <PassendText as="span" className="ssm-team__name" mindest={0.7}>{z.teamName}</PassendText>}
                 </button>
               </th>
               {SEASON_DISCIPLINE_AREA_GROUPS_IN_STANDARD_ORDER.map((g, gi) => (

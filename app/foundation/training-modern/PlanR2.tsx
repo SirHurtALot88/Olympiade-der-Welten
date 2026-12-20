@@ -9,6 +9,7 @@
  */
 import { pronomen } from "@/lib/text/pronomen";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { PassendText } from "@/components/foundation/PassendText";
 import {
   useMemo,
   useState,
@@ -392,7 +393,7 @@ function Kaderliste({
                 ) : null}
               </span>
               <span className="nm">
-                <b>{z.name}</b>
+                <PassendText as="b" mindest={0.8}>{z.name}</PassendText>
                 <span>
                   <KlassenFarbTag className={z.klasse} mitAchse={false} />{" "}
                   <i>

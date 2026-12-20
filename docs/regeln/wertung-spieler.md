@@ -103,7 +103,7 @@ Mockup `public/mockups/training-modern-18-11.html`, Konzept `docs/design/trainin
 Chris: „bitte setz das 1:1 so um“. **Training wirkt je Spieltag** und wird je Spieltag gebucht und getrackt (nicht am
 Saisonende); die Raten müssen dafür neu gebalanced werden (bisher auf ~10 Spieltage ausgelegt, die Saison hat 20).
 Trainiert wird auf eine **Ziel-Disziplin mit Weg** (Primär-/Nebenweg, Matrix nur gelesen), Fokus jederzeit wechselbar.
-Verletzte trainieren nicht; Überlastung drückt die Form leicht. Kein Alter.
+Verletzte trainieren nicht; Überlastung drückt die Form leicht. Alter gibt es seit 18.12. (Stempel `alterRegel`, Abschnitt „Entwicklung neu6“ unten).
 
 ## Intensität und Trainingswunsch (Chris, 07.12.)
 

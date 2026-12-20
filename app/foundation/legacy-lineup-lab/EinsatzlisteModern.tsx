@@ -1385,7 +1385,7 @@ export default function EinsatzlisteModern(props: Props) {
         {karte ? (
           <>
             <SpielerKreis klasse="elm-slot__por" spielerId={karte.id} url={karte.portraitUrl} name={karte.name} />
-            <PassendText className="elm-slot__nm" data-bc-tip={karte.name}>{karte.name}</PassendText>
+            <PassendText mindest={0.6} className="elm-slot__nm" data-bc-tip={karte.name}>{karte.name}</PassendText>
             <span className="elm-slot__ze bc-t">
               <strong>{f1(vorschau?.projected.totalProjected)}</strong>
               {glyphe ? <span className={`pg ${GLYPHEN_TON[glyphe]}`} data-bc-tip={`Rollenpassung ${rollenAufschlag != null ? `${rollenAufschlag > 0 ? "+" : ""}${f1(rollenAufschlag)}` : ""} Punkte (Aufschlag der Rolle, steht in der Aufschlüsselung Form & Moral)`}>{glyphe}</span> : null}

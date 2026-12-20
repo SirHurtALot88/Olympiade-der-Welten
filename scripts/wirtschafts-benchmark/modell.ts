@@ -27,7 +27,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Alter, Entwicklungstyp, Verlaufstyp, Karriereende", art: "echt", quelle: "lib/alter/lebenslauf.ts (erzeugeLebenslaeufe)" },
   { baustein: "Entfaltung und Altersabbau je Saison", art: "echt", quelle: "lib/training/entwicklung-alter.ts" },
   { baustein: "Training (Grundentwicklung, Thermostat)", art: "schalter", quelle: "Formeln aus scripts/modell-entwicklung-neu6.ts (BASIS_MITTEL, Spreizung, Grundabbau), im Spiel liegen sie im Spieltag-Training" },
-  { baustein: "Wiedergeburt nach Karriereende", art: "schalter", quelle: "Konzept A4, im Spiel noch nicht gebaut (`wiedergeburt`)" },
+  { baustein: "Wiedergeburt nach Karriereende (Potenzial ±15, Zug 10 % zum Schnitt, Start 55 bis 72 %, frei im Pool)", art: "schalter", quelle: "Konzept Alter Abschnitt 8 (entschieden), im Spiel noch nicht gebaut (`wiedergeburt`)" },
   { baustein: "Ablöse-Richtpreis", art: "echt", quelle: "lib/market/abloese-modell.ts (abloeseKern) + lib/market/verkaufsfaktor-kern.ts (Preis `abloese`; `konzept` = Fable-Reservationspreis)" },
   { baustein: "Handgeld", art: "echt", quelle: "lib/contracts/handgeld.ts (`heute`); Staffel nach Chris 20.12. ist Schalter `staffel`, noch kein Code" },
   { baustein: "Apron (Linien 1,2/1,4 × Median, Sätze 0,8/1,6, Deckel)", art: "echt", quelle: "lib/season/apron-service.ts (computeApronSettlement)" },
@@ -286,6 +286,8 @@ export type WeltZeile = {
   kasseGini: number;
   mwMittel: number;
   ratingMittel: number;
+  /** Mittlerer Marktwert der 100 teuersten Spieler. */
+  top100Mw: number;
   mwInflation: number;
   mwInflationGesamt: number;
   gehaltMittel: number;
@@ -832,20 +834,20 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       Tz.rentner += rentner.length;
       for (const p of rentner) if (p.klub) entlasse(p);
       if (P.wiedergeburt) {
-        // junge Neulinge mit eigenem Lebenslauf (echt), Stärke und Potenzial aus den Nachwuchs-Quantilen der Ausgangsliste
-        const jung = roh.filter((q) => q.rating < 45).map((q) => q);
+        // Konzept Alter Abschnitt 8 (Chris): dieselbe Person kommt mit 18 frei in den Pool zurück. Potenzial neu = alte Obergrenze mit 10 % Zug
+        // zum Pool-Schnitt plus gleichverteilt ±15 (höchstens 95); Start bei 55 bis 72 % des neuen Potenzials; Typen neu gewürfelt.
+        const potSchnitt = summe(spieler, (q) => q.pot) / spieler.length;
         const lebenNeu = erzeugeLebenslaeufe({ saveId: `bench-${P.seed}-n${saison}`, saisonNummer: saison + 1, spieler: rentner.map((p) => ({ playerId: `${p.id}-r${saison}`, rating: 20, potenzial: 80 })) });
         rentner.forEach((p, i) => {
           const l = lebenNeu[i]!;
-          const q = jung[Math.floor(R() * jung.length)]!;
-          p.rating = clamp(q.rating - 4 + norm() * 2, 18, 60);
-          p.pot = clamp((q.potential ?? q.rating + 15) + norm() * 4, p.rating + 2, 95);
-          p.alter = 17 + Math.floor(R() * 4);
+          p.pot = Math.min(95, p.pot + 0.1 * (potSchnitt - p.pot) + (R() * 2 - 1) * 15);
+          p.rating = p.pot * (0.55 + 0.17 * R());
+          p.alter = 18;
           p.entw = l.entwicklung;
           p.verlauf = l.verlauf;
-          p.abbauStart = Math.max(l.abbauStart, 28);
+          p.abbauStart = l.abbauStart;
           p.tempo = l.abbauTempo;
-          p.karriereEnde = Math.max(l.karriereEnde, p.abbauStart + 3 + Math.floor(R() * 4), p.alter + 6);
+          p.karriereEnde = Math.max(l.karriereEnde, p.abbauStart + 1);
           p.klub = null;
           p.lohn = 0;
           p.rest = 0;
@@ -1096,6 +1098,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       kasseGini: gini(klubs.map((c) => c.kasse)),
       mwMittel,
       ratingMittel: summe(spieler, (p) => p.rating) / spieler.length,
+      top100Mw: summe(top100, (p) => p.mw) / 100,
       mwInflation: vorher ? mwMittel / vorher.mwMittel - 1 : 0,
       mwInflationGesamt: mwMittel / mw0 - 1,
       gehaltMittel,

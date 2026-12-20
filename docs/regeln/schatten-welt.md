@@ -107,6 +107,16 @@ begrenzt durch Wirtschaft statt feste Kappe). `lib/schatten/schatten-bilanz.ts` 
 - **Hinweise:** Top-6-Kappe, Deckel der Angebote an uns (6/3 %), Kader unter Pflichtkader 10, ein Kontinent über 50 % der Top 100/300, unser Anteil an der Spitze unter der Hälfte des Platzanteils, Spitzenspieler ohne Verein.
 - Bestandsaufnahme, Messwerte und Vorschlag dynamische Leitplanken: `/mnt/project-files/transferwelt/ausland-wirtschaftssystem-konzept-20-12.md`. Die Zahlen KADER_ZIEL 14/12, Kappe und Deckel sind NICHT geändert.
 
+## Kontobuch und Wächter „Geld bleibt erhalten“ (W0, 20.12.2026)
+
+Scheibe W0 des Wirtschaftssystems (Konzept `/mnt/project-files/transferwelt/wirtschaftssystem-fable-20-12.md` Abschnitt 4 und 12). **Reine Messung:** ändert keine Wertung, keinen Spielablauf, keinen Zufall; der Wertungs-Fingerabdruck bleibt gleich.
+- `lib/schatten/kontobuch.ts` (Ausland, 160 Klubs): Buchungen mit Betrag (Wirkung auf die Kasse), Klasse Quelle/Senke/Umlauf, Kennzeichen LOCH (Geld aus dem Nichts). Die Rechenwege (`schatten-kern.ts`, `auslands-kern.ts`, `auslands-angebote.ts`) rufen nur `bucheKonto(...)`; ohne `mitKontobuch(buch, () => ...)` tut das nichts. Im Spiel ist es nie eingeschaltet, es wird nichts im Spielstand gespeichert (Anzeige im Teamprofil ist Scheibe W6).
+- `lib/schatten/kontobuch-uns.ts` (unsere 40 Teams): liest nur `buildKontoauszuege`, ordnet jede Art einer Klasse zu und teilt Transfers nach Gegenseite auf (unter uns, ins Ausland, freier Markt).
+- **Hart** (Skript Code 1, Test): Kasse nach = Kasse vor + Summe der Buchungen je Klub (Ausland) bzw. Kasse = Startkasse + alle Zeilen je Team (bei uns); jede Umlauf-Gruppe mit beiden Seiten in der Welt hebt sich auf. **Hinweise:** Löcher, Quellen minus Senken (Ampel ±2 %/±4 % der Einnahmen), Restgehalt, Ablösen an den Markt.
+- Löcher heute: Verkauf an den Pool zu 36 % Marktwert (Rückfederung, Notverkauf, „Ersetzen“ beim Kauf und im Handel); bei uns Notfall-Kasse der KI, Verkäufe an den freien Markt und Vertragsende-Ablöse (Geld von niemandem).
+- Messung am Abbild: `OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/kontobuch.ts [--saisons=2] [--klub=AUR-1-01,...] [--json]`; Test `tests/kontobuch.test.ts`. Ohne Welt im Spielstand legt der erste Schritt sie an (Startkasse), der zweite rechnet Jahresabschluss und Handel.
+- Neue Geldbewegung im Ausland: `bucheKonto(klub, art, betrag, {gegenpartei, gruppe})` direkt neben die Kassenänderung setzen, sonst schlägt der Wächter an. Ablösen immer mit beiden Seiten und gleicher Gruppe.
+
 ## Offen (Folge-Scheiben)
 
 Anzeige Saisonstand/Teamprofil (S1, Mockup), Schnell-Wertung PP/MVS je Spieltag (T4), Cup (T9), Spielstandgröße

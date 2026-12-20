@@ -196,7 +196,7 @@
 .rr .vz{display:grid;grid-template-columns:calc(.4 * var(--u)) calc(15.5 * var(--u)) minmax(0,1fr) auto;gap:calc(1 * var(--u));align-items:center;padding:calc(.45 * var(--u)) calc(1.2 * var(--u)) calc(.45 * var(--u)) calc(.9 * var(--u));border-bottom:1px solid rgba(244,230,196,.06)}
 .rr .vz i{width:calc(.4 * var(--u));height:calc(1.9 * var(--u));border-radius:calc(.2 * var(--u));background:var(--vf,var(--stumm))}
 .rr .vz small{display:block;white-space:nowrap;font-size:calc(1.15 * var(--u));letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--stumm)}
-.rr .vz div{font-size:calc(1.5 * var(--u));line-height:1.2;color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr .vz div{font-size:calc(1.5 * var(--u));line-height:1.2;color:var(--tinte);white-space:normal;overflow-wrap:anywhere}
 .rr .vz strong{font-size:calc(1.6 * var(--u));font-weight:700;white-space:nowrap}
 .rr .drei{display:grid;gap:calc(.75 * var(--u));padding:calc(1 * var(--u)) calc(1.2 * var(--u))}
 .rr .dz{display:grid;grid-template-columns:calc(3.2 * var(--u)) minmax(0,1fr);gap:calc(1 * var(--u));align-items:center}

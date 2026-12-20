@@ -1,5 +1,6 @@
 "use client";
 
+import { PassendText } from "@/components/foundation/PassendText";
 import { altersPhase } from "@/lib/alter/lebenslauf";
 import { useEffect, useMemo, useState } from "react";
 
@@ -154,6 +155,7 @@ export default function SpielerprofilSeite({
               </span>
             </h2>
             <div className="spr-kopf__sub">
+              <PassendText as="span" mindest={0.72} style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis" }}>
               {data.teamId && onOpenTeam ? (
                 <button type="button" onClick={() => onOpenTeam(data.teamId as string)} style={{ color: "var(--bc-tinte)", fontWeight: 600 }}>
                   {data.teamName}
@@ -165,6 +167,7 @@ export default function SpielerprofilSeite({
               {modell.alter != null ? <span data-testid="spielerprofil-alter" title={alterHinweis(modell.alter, modell.alterWorte)}> · {modell.alter} J.</span> : null} · {[data.className, data.race].filter(Boolean).join(" · ")}
               <AlterWorteChips worte={modell.alterWorte} />
               {modell.charakter ? <> <CharakterSchild anzeige={modell.charakter} kompakt /></> : null}
+              </PassendText>
             </div>
           </div>
           <span className="spr-sp" style={{ flex: 1 }} />

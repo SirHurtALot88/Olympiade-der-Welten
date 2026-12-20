@@ -283,9 +283,9 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
                 );
               })}
               <tr className="is-su">
-                <td>Voll ausgebaut</td><td className="bc-t">{ganz(gesamtPlaetze(OBERGRENZE))}</td>
+                <td>Voll ausgebaut</td><td />
                 <td className="bc-t" colSpan={2}>{C(ARENA_BEREICHE.reduce((s, b) => s + leiterZeile(b, maxSchritte(b), liga1, heim).bauGesamt, 0), 1)} gesamt</td>
-                <td className="bc-t">{C(volleHausSaison(OBERGRENZE, liga1, heim), 1)}</td><td colSpan={3} />
+                <td className="bc-t">{C(volleHausSaison(OBERGRENZE, liga1, heim), 1)}</td><td colSpan={2} /><td className="bc-t">{ganz(gesamtPlaetze(OBERGRENZE))}</td>
               </tr>
             </tbody>
           </table>
