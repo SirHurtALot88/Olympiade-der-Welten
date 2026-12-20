@@ -26,6 +26,8 @@ import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { apronRegelFuer } from "@/lib/resolve/apron-regel";
 import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
+import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
+import { plaetzeAusTabelle } from "./schatten-wertung";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
 import { schattenHandelsrunde } from "./auslands-kern";
@@ -207,6 +209,19 @@ function faktorDerSaison(gameState: GameState): number {
   return typeof f === "number" && Number.isFinite(f) && f > 0 ? f : 1;
 }
 
+/** Marke fuer eine neu angelegte Welt: rechnet sie das Ligageld (Stempel `ligageld` des Spielstands)? */
+function ligageldMarke(gameState: GameState): { ligageld?: true } {
+  return ligageldAktiv(gameState) ? { ligageld: true } : {};
+}
+
+/** Platz je Klub in der eigenen Liga aus der Schnell-Wertung der Saison (Preisgeld des Ligagelds); leer ohne Wertung dieser Saison. */
+function ligageldPlaetzeVon(welt: NonNullable<GameState["schattenWelt"]>, saison: number): ReadonlyMap<string, number> | undefined {
+  const w = welt.wertung;
+  if (!w || w.saison !== saison || !w.tabelle?.length) return undefined;
+  const plaetze = plaetzeAusTabelle(w.tabelle, SCHATTEN_STAMM);
+  return new Map(SCHATTEN_STAMM.map((s, i) => [s.id, plaetze[i]!] as const).filter(([, p]) => p > 0));
+}
+
 /** Mindest-Bezugsgroesse: unter diesem Wert (Spiel ohne volle Kader) wird keine Welt angelegt. */
 const MIN_BEZUG = 50;
 
@@ -216,14 +231,15 @@ export function schattenSaisonende(gameState: GameState): GameState {
     return gameState.schattenWelt ? { ...gameState, schattenWelt: undefined } : gameState;
   }
   const saison = parseSeasonNumber(gameState.season.id);
-  const welt = gameState.schattenWelt;
+  // LIGAGELD: die Welt folgt dem Stempel (Marke je Saison neu gesetzt, damit der Rueckweg auch im Ausland wirkt).
+  const welt = gameState.schattenWelt && ligageldAktiv(gameState) !== Boolean(gameState.schattenWelt.ligageld) ? { ...gameState.schattenWelt, ligageld: ligageldAktiv(gameState) } : gameState.schattenWelt;
   const ros = rosterIdsVon(gameState);
   const bezug = unserBestes6Von(gameState);
   if (bezug < MIN_BEZUG) return gameState;
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
   if (!welt) {
     const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
-    return { ...gameState, schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState) }) };
+    return { ...gameState, schattenWelt: { ...erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState) }), ...ligageldMarke(gameState) } };
   }
   const schatten = schattenSpielerIds(gameState);
   const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
@@ -244,6 +260,7 @@ export function schattenSaisonende(gameState: GameState): GameState {
     apron: apronRegelFuer(gameState),
     apronScharf: apronScharfFuer(gameState),
     buchung: auslandBuchungFuer(gameState),
+    ...(welt.ligageld ? { ligageldPlaetze: ligageldPlaetzeVon(welt, saison) } : {}),
   });
   // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
   // Klub der Welt (Geld bleibt in der Welt). Nur mit Stempel `auslandsAngebote` und nur, wenn der Abschluss eben gerechnet hat.
@@ -310,6 +327,6 @@ export function legeSchattenWeltBeiStart(gameState: GameState): GameState {
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
   return {
     ...gameState,
-    schattenWelt: erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison: 0, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState) }),
+    schattenWelt: { ...erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison: 0, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState) }), ...ligageldMarke(gameState) },
   };
 }

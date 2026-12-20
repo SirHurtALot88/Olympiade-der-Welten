@@ -371,7 +371,7 @@ function vollziehe(ctx: LocalTransfermarktRunContext, angebotId: string): Auslan
     const buchungNeu = auslandBuchungFuer(g) === "neu";
     const weltKopie = buchungNeu ? welt.teams.map((t) => ({ ...t, spieler: t.spieler.map((v) => ({ ...v })) })) : null;
     const stammVon = new Map(SCHATTEN_STAMM.map((x) => [x.id, x] as const));
-    const planBuch = weltKopie ? auslandsEinnahmen({ teams: weltKopie, stammVon, faktor: 1, topfAlt: welt.topf, modus: "neu" }).plan : null;
+    const planBuch = weltKopie ? auslandsEinnahmen({ teams: weltKopie, stammVon, faktor: 1, topfAlt: welt.topf, modus: "neu", ligageld: welt.ligageld ? {} : null }).plan : null;
     const gebucht = bucheKauf({
       team: weltTeam,
       spielerId: angebot.playerId,
