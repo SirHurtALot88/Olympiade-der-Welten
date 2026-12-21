@@ -11,6 +11,7 @@
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
+import FoundationSeitenKennzahlen, { type SeitenKachel } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import { BcHero, BcReiter, BcIcon, BcSeg } from "@/components/foundation/broadcast";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
@@ -41,7 +42,7 @@ import { getSponsorV3Terms } from "@/lib/sponsor/sponsor-v3-offer-service";
 
 import ArenaAnsicht from "./ArenaAnsicht";
 import { GeldflussGrafik } from "./GeldflussGrafik";
-import { VorstandKachel } from "./VorstandKachel";
+import { vorstandKachel } from "./VorstandKachel";
 import type { ArenaAktionFn } from "@/lib/arena/arena-aktion-typen";
 
 import FinanzenKredite, { FinanzenKreditKopfRechts, type KreditAbloeseFn, type KreditAufnahmeFn } from "./FinanzenKredite";
@@ -258,54 +259,68 @@ function BewegungsBalken({ verlauf, gew, onWahl }: { verlauf: VerlaufPunkt[]; ge
   );
 }
 
-function Uebersicht({ m, gew, setGew, gameState }: { m: FinanzSeiteModell; gew: number; setGew: (i: number) => void; gameState: GameState }) {
+/** Zweite Kopfzeile (Chris 21.12.): die Kassenzahlen der Saison auf allen Reitern. Die Kasse selbst steht oben in Zeile 1 als Cash. */
+function finanzKacheln(m: FinanzSeiteModell, gameState: GameState): SeitenKachel[] {
+  const delta = (wert: number) => <Delta wert={wert} nk={1} suffix="C" schwelle={0.05} />;
+  return [
+    {
+      id: "einnahmen",
+      label: "Einnahmen bisher",
+      gross: delta(m.einnahmenBisher),
+      klein: "diese Saison",
+      titel: "Alle Zuflüsse dieser Saison laut Kontoauszug.",
+      tipp: `Alle Zuflüsse dieser Saison laut Kontoauszug: ${Cv(m.einnahmenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`,
+      testId: "fin-kachel-einnahmen",
+    },
+    {
+      id: "ausgaben",
+      label: "Ausgaben bisher",
+      gross: delta(m.ausgabenBisher),
+      klein: "diese Saison",
+      titel: "Alle Abflüsse dieser Saison laut Kontoauszug.",
+      tipp: `Alle Abflüsse dieser Saison laut Kontoauszug: ${Cv(m.ausgabenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`,
+      testId: "fin-kachel-ausgaben",
+    },
+    {
+      id: "guv",
+      label: "GuV Prognose",
+      gross: m.guvPrognose == null ? "–" : delta(m.guvPrognose),
+      klein: "ganze Saison",
+      titel: "Die GuV der ganzen Saison, hochgerechnet.",
+      tipp: m.finanzen
+        ? buildOperatingGuvHoverText({ totalIncome: m.finanzen.totalIncome, totalExpenses: m.finanzen.totalExpenses, transferNet: m.finanzen.transfer?.net ?? null })
+        : "Die GuV der ganzen Saison, hochgerechnet. Die Posten stehen im Reiter GuV.",
+      testId: "fin-kachel-guv",
+    },
+    {
+      id: "saisonende",
+      label: "Saisonende",
+      gross: C(m.prognoseEnde, 1),
+      klein: m.saisonendeGebucht ? "abgerechnet" : "Prognose Kasse",
+      titel: "Die Kasse nach dem Saisonende.",
+      tipp: m.saisonendeGebucht
+        ? "Die Saison ist abgerechnet, das ist die Kasse nach dem Saisonende."
+        : `Kasse jetzt ${Cv(m.kasse)} plus erwartete Buchungen bis Saisonende ${Cv(m.prognoseEnde - m.kasse)}: ${(m.verlauf[m.verlauf.length - 1]?.prognosePosten ?? []).map((p) => `${p.label} ${Cv(p.betrag, 1)}`).join(" · ") || "keine Posten"}.`,
+      testId: "fin-kachel-saisonende",
+    },
+    vorstandKachel(m.stand, gameState, m.teamId),
+  ];
+}
+
+function Uebersicht({ m, gew, setGew }: { m: FinanzSeiteModell; gew: number; setGew: (i: number) => void }) {
   const jetzt = Math.min(m.verlauf.length - 2, Math.max(0, m.spieltag));
   return (
     <>
-      <div className="fin-rech is-gross" style={{ "--n": m.vormerk.reserviert > 0 ? 7 : 6 } as CSSProperties}>
-        <div className="is-su">
-          <small>Kasse jetzt</small>
-          <strong className={`bc-t ${m.kasse < 0 ? "bc-delta bc-minus" : ""}`}>{C(m.kasse, 1)}</strong>
-        </div>
-        {m.vormerk.reserviert > 0 ? (
-          <div
-            data-testid="fin-frei-vormerk"
-            data-bc-tip={`Kasse ${C(m.kasse)} minus ${C(m.vormerk.reserviert)} für vorgemerkte Käufe. Gebucht wird erst im Transferfenster, der Betrag zählt aber schon gegen das Budget.`}
-          >
-            <small>Frei nach Vormerkung</small>
-            <strong className="bc-t">{C(m.vormerk.frei ?? 0, 1)}</strong>
-          </div>
-        ) : null}
-        <VorstandKachel stand={m.stand} gameState={gameState} teamId={m.teamId} />
-        <div data-bc-tip={`Alle Zuflüsse dieser Saison laut Kontoauszug: ${Cv(m.einnahmenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`}>
-          <small>Einnahmen bisher</small>
-          <strong className="bc-t"><Delta wert={m.einnahmenBisher} nk={1} suffix="C" schwelle={0.05} /></strong>
-        </div>
-        <div data-bc-tip={`Alle Abflüsse dieser Saison laut Kontoauszug: ${Cv(m.ausgabenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`}>
-          <small>Ausgaben bisher</small>
-          <strong className="bc-t"><Delta wert={m.ausgabenBisher} nk={1} suffix="C" schwelle={0.05} /></strong>
-        </div>
+      {m.vormerk.reserviert > 0 ? (
         <div
-          data-bc-tip={
-            m.finanzen
-              ? buildOperatingGuvHoverText({ totalIncome: m.finanzen.totalIncome, totalExpenses: m.finanzen.totalExpenses, transferNet: m.finanzen.transfer?.net ?? null })
-              : "Die GuV der ganzen Saison, hochgerechnet. Die Posten stehen im Reiter GuV."
-          }
+          className="fin-hinweis"
+          data-testid="fin-frei-vormerk"
+          data-bc-tip={`Kasse ${C(m.kasse)} minus ${C(m.vormerk.reserviert)} für vorgemerkte Käufe. Gebucht wird erst im Transferfenster, der Betrag zählt aber schon gegen das Budget.`}
         >
-          <small>GuV ganze Saison (Prognose)</small>
-          <strong className="bc-t">{m.guvPrognose == null ? "–" : <Delta wert={m.guvPrognose} nk={1} suffix="C" schwelle={0.05} />}</strong>
+          <b>Frei nach Vormerkung</b>
+          <span className="bc-t">{C(m.vormerk.frei ?? 0, 1)}</span>
         </div>
-        <div
-          data-bc-tip={
-            m.saisonendeGebucht
-              ? "Die Saison ist abgerechnet, das ist die Kasse nach dem Saisonende."
-              : `Kasse jetzt ${Cv(m.kasse)} plus erwartete Buchungen bis Saisonende ${Cv(m.prognoseEnde - m.kasse)}: ${(m.verlauf[m.verlauf.length - 1]?.prognosePosten ?? []).map((p) => `${p.label} ${Cv(p.betrag, 1)}`).join(" · ") || "keine Posten"}.`
-          }
-        >
-          <small>Prognose Saisonende</small>
-          <strong className="bc-t">{C(m.prognoseEnde, 1)}</strong>
-        </div>
-      </div>
+      ) : null}
       {m.finanzen?.kaderaufbau ? (
         <div className="fin-hinweis" data-testid="fin-kaderaufbau" data-bc-tip="Saison 1: der Kader wird aus dem Startbudget aufgebaut. Das ist keine Transferbilanz — die beginnt mit dem Transferfenster vor Saison 2.">
           <b>Kaderaufbau aus dem Startbudget</b>
@@ -1337,14 +1352,11 @@ function KontextLage({ m }: { m: FinanzSeiteModell }) {
           <span>{m.lage.text}</span>
         </div>
       </div>
-      <div className="fin-rech" style={{ "--n": 2 } as CSSProperties}>
+      {/* Das Saisonende steht oben in der zweiten Kopfzeile. */}
+      <div className="fin-rech" style={{ "--n": 1 } as CSSProperties}>
         <div>
           <small>Gehaltsraten</small>
           <strong className="bc-t">{zahl(m.gehaltsraten)}</strong>
-        </div>
-        <div className="is-su">
-          <small>Saisonende</small>
-          <strong className="bc-t">{zahl(m.prognoseEnde, 1)}</strong>
         </div>
       </div>
       <div className="fin-ab2">
@@ -1675,6 +1687,7 @@ export default function FinanzenModern({
   return (
     <div className="bc fin" data-testid="finanzen-modern">
       <SeitenInfo seite="finanzen" />
+      <FoundationSeitenKennzahlen testId="finanzen-kennzahlen" kacheln={finanzKacheln(m, gameState)} />
       <BcHero
         wappen={wappen}
         wappenAlt={m.teamName}
@@ -1701,7 +1714,7 @@ export default function FinanzenModern({
             <BcReiter
               aktiv={ansicht === "budgets"}
               onClick={() => setAnsicht("budgets")}
-              eyebrow={`Freigabe ${s.gedeckelt ? Math.round(s.wirksamerAnteil * 100) : 100} %`}
+              eyebrow="Vorstand"
               titel="Budgets"
               symbol={<BcIcon name="krone" />}
               wert={zahl(s.investition.frei, 1)}
@@ -1773,7 +1786,7 @@ export default function FinanzenModern({
             ) : null}
           </div>
           <div className="fin-kb">
-            {ansicht === "uebersicht" ? <Uebersicht m={m} gew={gew} setGew={wahlStation} gameState={gameState} /> : null}
+            {ansicht === "uebersicht" ? <Uebersicht m={m} gew={gew} setGew={wahlStation} /> : null}
             {ansicht === "geldfluss" ? <GeldflussGrafik m={m} /> : null}
             {ansicht === "kontoauszug" ? <Kontoauszug m={m} gew={gewZeile} onZeile={setGewZeile} /> : null}
             {ansicht === "budgets" ? (

@@ -17,7 +17,7 @@ import { PassendText } from "@/components/foundation/PassendText";
 import type { TrainingCompactClientProps } from "@/app/foundation/training-compact/TrainingCompactClient";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
-import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
+import FoundationSeitenKennzahlen from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import { BcIcon, BcSeg, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { BELASTUNG_GRENZEN_7, stufeFuer } from "@/lib/foundation/stufen-farbe";
@@ -725,6 +725,14 @@ function KaderTabelle({
             key: "vorlieben",
             breite: "minmax(0,1.5fr)",
             ...kopf("vorlieben", "Vorlieben"),
+            kopf: (
+              <span
+                data-testid="training-spalte-vorlieben"
+                data-bc-tip={`Zwei Lieblings- und eine ungeliebte Disziplin je Spieler und Saison. Im Plan jetzt: ${zeilen.filter((z) => z.vorlieben && z.ziel && z.vorlieben.lieblinge.includes(z.ziel.disziplinId)).length} im Liebling, ${zeilen.filter((z) => z.vorlieben && z.ziel?.disziplinId === z.vorlieben.ungeliebt).length} ungeliebt.`}
+              >
+                Vorlieben{sort.schluessel === "vorlieben" ? (sort.richtung === "ab" ? " ▾" : " ▴") : ""}
+              </span>
+            ),
             render: (z: TrainingZeile) =>
               z.vorlieben ? (
                 <span
@@ -1478,6 +1486,8 @@ export default function TrainingModern(props: TrainingModernProps) {
     [gameState, playerRows, kontext, ausfall],
   );
   const kenn = useMemo(() => baueKaderKennzahlen(zeilen), [zeilen]);
+  // Dieselbe Zahl wie die Spalte „Netto Saison“ unten (bisher gebucht plus Prognose), aufsummiert.
+  const nettoSaisonSumme = useMemo(() => zeilen.reduce((summe, z) => summe + nettoSaison(z), 0), [zeilen]);
   // Team-Stimmung (07.12.): dieselbe Funktion, die der Moral-Dienst bucht.
   const stimmung = useMemo(() => teamStimmungAusWuenschen(gameState, selectedTeam.teamId), [gameState, selectedTeam.teamId]);
   const aktiv = zeilen.find((z) => z.playerId === gewaehlt) ?? zeilen[0] ?? null;
@@ -1532,88 +1542,75 @@ export default function TrainingModern(props: TrainingModernProps) {
       }}
     >
       <div className="bc te" data-testid="training-modern" ref={wurzelRef}>
-        <FoundationBandSlot>
-          <div className="bc te-slot" data-testid="training-kopf">
-            <div className="te-reiter" role="tablist">
-              {reiter.map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={ansicht === id}
-                  className={ansicht === id ? "is-an" : ""}
-                  onClick={() => setAnsicht(id)}
-                >
-                  {label}
-                </button>
-              ))}
-              {onOpenFacilities ? (
-                <button type="button" role="tab" aria-selected={false} onClick={onOpenFacilities} data-bc-tip="Gebäude öffnen">
-                  Gebäude
-                </button>
-              ) : null}
-            </div>
-            <div className="te-kennzahlen">
-              <div data-bc-tip="Training minus Abbau, Summe im Kader bis Saisonende (Prognose)">
-                <em>Kader netto</em>
-                <strong className={`bc-t ${ton(kenn.nettoSumme)}`}>{vz(kenn.nettoSumme, 1)}</strong>
-                <small>AP bis Saisonende</small>
-              </div>
-              <div data-testid="training-kennzahl-sp" data-bc-tip="AP = Attributpunkte aus dem Training, Summe im Kader bis Saisonende">
-                <em>Attributpunkte</em>
-                <strong className={`bc-t ${ton(kenn.spSumme)}`}>{vz(kenn.spSumme, 1)}</strong>
-                <small>Kader, bis Saisonende</small>
-              </div>
-              {kenn.vorliebenAktiv ? (
-                <div className={kenn.trainierenUngeliebt > 0 ? "is-warn" : ""} data-testid="training-kennzahl-vorlieben">
-                  <em>Vorlieben</em>
-                  <strong className="bc-t">
-                    {kenn.trainierenLiebling} · {kenn.trainierenUngeliebt}
-                  </strong>
-                  <small>Lieb. · Ungel.</small>
-                </div>
-              ) : null}
-              <div>
-                <em>Belastung Ø</em>
-                <strong className="bc-t">{kenn.belastungMittel}</strong>
-                <small>von 100</small>
-              </div>
-              <div className={kenn.ueberlastet > 0 ? "is-warn" : ""}>
-                <em>Überlastet</em>
-                <strong className="bc-t">{kenn.ueberlastet}</strong>
-                <small>über 50</small>
-              </div>
-              <div className={kenn.wuenscheOffen > 0 ? "is-wunsch" : ""} data-testid="training-kennzahl-wuensche">
-                <em>Wünsche offen</em>
-                <strong className="bc-t">{kenn.wuenscheOffen}</strong>
-                <small>von {kenn.wuenscheGesamt}</small>
-              </div>
-              {stimmung.aktiv ? (
-                <div
-                  className={stimmung.moral > 0 ? "" : "is-wunsch"}
-                  data-testid="training-kennzahl-stimmung"
-                  data-bc-tip={`${stimmung.erfuellt} von ${stimmung.mitWunsch} Wünschen erfüllt: ${vz(stimmung.moral, 0)} Moral für alle · ab 50 % +1, ab 75 % +2`}
-                >
-                  <em>Team-Stimmung</em>
-                  <strong className={`bc-t ${ton(stimmung.moral)}`}>{vz(stimmung.moral, 0)}</strong>
-                  <small>
-                    {stimmung.erfuellt} von {stimmung.mitWunsch} erfüllt
-                  </small>
-                </div>
-              ) : null}
-              <div>
-                <em>Verletzt</em>
-                <strong className="bc-t">{kenn.verletzt}</strong>
-                <small>in Reha</small>
-              </div>
-              <div className="is-zentrum">
-                <em>Trainingszentrum</em>
-                <strong className="bc-t">{summary.trainingXpModifierPct > 0 ? `+${zahl(summary.trainingXpModifierPct)} %` : "—"}</strong>
-                <small>aufs Budget</small>
+        {/* Zweite Kopfzeile wie auf allen Teamseiten (Chris 21.12.): höchstens 5 Kennzahlen, rechts die Reiter der Seite. */}
+        <FoundationSeitenKennzahlen
+          testId="training-kennzahlen"
+          kacheln={[
+            {
+              id: "netto",
+              label: "Kader netto",
+              gross: <span className={ton(nettoSaisonSumme)}>{vz(nettoSaisonSumme, 1)}</span>,
+              klein: "AP ganze Saison",
+              titel: "Training minus Abbau im Kader, ganze Saison (bisher gebucht plus Prognose)",
+              tipp: `Training minus Abbau im Kader, ganze Saison: die Summe der Spalte „Netto Saison“. AP = Attributpunkte aus dem Training, davon bis Saisonende ${vz(kenn.spSumme, 1)}.`,
+              testId: "training-kennzahl-netto",
+            },
+            { id: "belastung", label: "Belastung Ø", gross: kenn.belastungMittel, klein: "von 100", titel: "Mittlere Belastung im Kader.", testId: "training-kennzahl-belastung" },
+            {
+              id: "ueberlastet",
+              label: "Überlastet",
+              gross: kenn.ueberlastet,
+              klein: "über 50",
+              titel: "Spieler mit Belastung über 50.",
+              warnt: kenn.ueberlastet > 0,
+              testId: "training-kennzahl-ueberlastet",
+            },
+            {
+              id: "wuensche",
+              label: "Wünsche offen",
+              gross: kenn.wuenscheOffen,
+              klein: `von ${kenn.wuenscheGesamt}`,
+              titel: "Offene Trainingswünsche.",
+              warnt: kenn.wuenscheOffen > 0,
+              testId: "training-kennzahl-wuensche",
+            },
+            stimmung.aktiv
+              ? {
+                  id: "stimmung",
+                  label: "Team-Stimmung",
+                  gross: <span className={ton(stimmung.moral)}>{vz(stimmung.moral, 0)}</span>,
+                  klein: `${stimmung.erfuellt} von ${stimmung.mitWunsch} erfüllt`,
+                  titel: `${stimmung.erfuellt} von ${stimmung.mitWunsch} Wünschen erfüllt`,
+                  tipp: `${stimmung.erfuellt} von ${stimmung.mitWunsch} Wünschen erfüllt: ${vz(stimmung.moral, 0)} Moral für alle · ab 50 % +1, ab 75 % +2`,
+                  warnt: stimmung.moral <= 0,
+                  testId: "training-kennzahl-stimmung",
+                }
+              : { id: "verletzt", label: "Verletzt", gross: kenn.verletzt, klein: "in Reha", titel: "Verletzte Spieler: ihr Training ruht.", testId: "training-kennzahl-verletzt" },
+          ]}
+          hinten={
+            <div className="bc te-slot" data-testid="training-kopf">
+              <div className="te-reiter" role="tablist">
+                {reiter.map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={ansicht === id}
+                    className={ansicht === id ? "is-an" : ""}
+                    onClick={() => setAnsicht(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+                {onOpenFacilities ? (
+                  <button type="button" role="tab" aria-selected={false} onClick={onOpenFacilities} data-bc-tip="Gebäude öffnen">
+                    Gebäude
+                  </button>
+                ) : null}
               </div>
             </div>
-          </div>
-        </FoundationBandSlot>
+          }
+        />
         {managementLockedReason ? <p className="te-sperre">{managementLockedReason}</p> : null}
         {legendeOffen ? (
           <aside className="te-legende" data-testid="training-legende" aria-label="So rechnet die Entwicklung">

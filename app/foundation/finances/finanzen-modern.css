@@ -13,7 +13,7 @@
   display: flex;
   flex-direction: column;
   /* Die Schale (Kopf, Rand, Fuss) waechst mit der Breite: ab 1710 px kommen ca. 0,04 px je px Breite dazu. Ohne den Zuschlag scrollt die Seite (9 px bei 1920, 34 px bei 2560). */
-  height: max(660px, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04)));
+  height: max(600px, calc(100dvh - 152px - 5.7 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.04)));
   border: 1px solid var(--bc-linie);
   border-radius: var(--bc-r);
   overflow: hidden;
@@ -1349,10 +1349,6 @@ button.fin-tz:hover {
 }
 
 /* Kachel „Vorstand“ in der Kennzahl-Leiste (21.12., Chris): Vertrauen und Freigabe, Hover mit Verlauf und Stufen */
-.fin-rech > div.fin-vst { cursor: default; }
-.fin-rech > div.fin-vst:hover, .fin-rech > div.fin-vst:focus-visible { background: var(--bc-flaeche-2); outline: none; }
-.fin-vst strong span { font-size: 0.5em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bc-stumm); }
-.fin-vst .fin-vst-frei { color: var(--bc-gold); letter-spacing: 0.06em; margin-top: 1px; }
 .fin-vst-hk { min-width: 230px; }
 .fin-vst-verlauf { display: block; width: 100%; height: auto; margin: 2px 0 2px; }
 .fin-vst-note { color: var(--bc-stumm); font-size: 11.5px; margin-top: 2px; }

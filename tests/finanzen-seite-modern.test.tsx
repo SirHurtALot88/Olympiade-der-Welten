@@ -97,7 +97,8 @@ describe("Finanzen · neue Seite, nichts vom alten Stil", () => {
     expect(html).toContain('data-testid="finanzen-modern"');
     expect(html).toContain('data-testid="fin-kassenverlauf"');
     expect(html).toContain('data-testid="fin-lage"');
-    expect(html).toContain("Kasse jetzt");
+    // Die Kennzahlen stehen seit 22.12. in der zweiten Kopfzeile des Bandes, nicht mehr als Leiste auf der Seite.
+    expect(html).not.toContain("fin-rech is-gross");
     expect(html).not.toContain("nl-fin");
     expect(html).not.toContain("nl-card");
   });
