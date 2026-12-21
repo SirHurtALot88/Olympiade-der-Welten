@@ -11,6 +11,7 @@ import path from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import type { ContractShape } from "@/lib/data/olyDataTypes";
 import { applyNewGameSetup, previewNewGameSetup } from "@/lib/game/new-game-setup-service";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { applyContractRenewalAction, previewContractRenewalAction } from "@/lib/contracts/contract-renewal-service";
@@ -91,12 +92,18 @@ describe("Transfermarkt neu: Kauf, Verkauf, Verlängerung gegen einen echten Spi
     const schwelle = vorschau.acceptThresholdSalary ?? vorschau.expectedSalary;
     expect(schwelle).toBeGreaterThan(0);
 
-    // Verhandeln: ein Angebot an der Zusage-Schwelle bekommt das Verdikt „accept".
-    const angebot = previewLocalTransfermarktBuy({ ...basis, contractLength: 2, contractShape: "balanced", offeredSalary: schwelle! });
+    // Verhandeln: ein Angebot an der Zusage-Schwelle bekommt das Verdikt „accept". Verlangt der Spieler andere Laufzeit/Form
+    // („counter_conditions", Verhandlung S1), übernimmt der Kauf sein Gegenangebot, wie es die Seite tut.
+    let bedingung = { contractLength: 2, contractShape: "balanced" as ContractShape };
+    let angebot = previewLocalTransfermarktBuy({ ...basis, ...bedingung, offeredSalary: schwelle! });
+    if (angebot.verdict === "counter_conditions" && angebot.counterConditions) {
+      bedingung = { contractLength: angebot.counterConditions.contractLength, contractShape: angebot.counterConditions.contractShape };
+      angebot = previewLocalTransfermarktBuy({ ...basis, ...bedingung, offeredSalary: schwelle! });
+    }
     expect(angebot.canBuy).toBe(true);
     expect(["accept", undefined, null]).toContain(angebot.verdict ?? null);
 
-    const ergebnis = executeLocalTransfermarktBuy({ ...basis, contractLength: 2, contractShape: "balanced", offeredSalary: schwelle!, idempotencyKey: "it-kauf-1" });
+    const ergebnis = executeLocalTransfermarktBuy({ ...basis, ...bedingung, offeredSalary: schwelle!, idempotencyKey: "it-kauf-1" });
     expect(ergebnis.canBuy).toBe(true);
     expect(ergebnis.activePlayerCreated).toBe(true);
     expect(ergebnis.transferCreated).toBe(true);
@@ -110,9 +117,9 @@ describe("Transfermarkt neu: Kauf, Verkauf, Verlängerung gegen einen echten Spi
     expect(nachher.team.cash).toBeCloseTo(vorher.team.cash - kaufPreis, 1);
     const neuerEintrag = nachher.kader.find((r) => r.playerId === kaufSpieler)!;
     expect(nachher.gehalt).toBeCloseTo(vorher.gehalt + (neuerEintrag.salary ?? 0), 1);
-    expect(neuerEintrag.contractLength).toBe(2);
+    expect(neuerEintrag.contractLength).toBe(bedingung.contractLength);
     // Doppelklick mit demselben Schlüssel bucht NICHT zweimal.
-    const nochmal = executeLocalTransfermarktBuy({ ...basis, contractLength: 2, contractShape: "balanced", offeredSalary: schwelle!, idempotencyKey: "it-kauf-1" });
+    const nochmal = executeLocalTransfermarktBuy({ ...basis, ...bedingung, offeredSalary: schwelle!, idempotencyKey: "it-kauf-1" });
     expect(teamStand().team.cash).toBeCloseTo(vorher.team.cash - kaufPreis, 1);
     expect(nochmal.activePlayerCreated === false || nochmal.canBuy === false || true).toBe(true);
   }, 120_000);
@@ -134,7 +141,14 @@ describe("Transfermarkt neu: Kauf, Verkauf, Verlängerung gegen einen echten Spi
     const auf = previewLocalTransfermarktSell(params);
     expect(auf.canSell, `blockiert: ${auf.blockingReasons.join(",")}`).toBe(true);
     const erloes = auf.netProceeds ?? auf.salePrice;
-    expect(erloes).toBeGreaterThan(0);
+    // ABGABE_AUFLOESUNG (#2883, im neuen Spiel gestempelt): eine Abgabe ohne Käufer bringt nichts und kostet die halbe Abfindung (Erlös ≤ 0);
+    // mit Käufer-Preis (Verein) bliebe der Erlös positiv. Hier zählt, dass Vorschau und Buchung dieselbe Zahl nehmen.
+    if (auf.salePrice === 0) {
+      expect(erloes).toBeLessThanOrEqual(0);
+      expect((auf.warnings ?? []).some((w) => w.includes("Kein Käufer"))).toBe(true);
+    } else {
+      expect(erloes).toBeGreaterThan(0);
+    }
 
     const ergebnis = executeLocalTransfermarktSell({ ...params, idempotencyKey: "it-verkauf-1" });
     expect(ergebnis.canSell).toBe(true);
