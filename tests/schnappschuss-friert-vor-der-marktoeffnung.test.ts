@@ -177,9 +177,11 @@ describe("Saisonende: eingefroren wird am Ende von player_development, vor der M
     await advanceSeasonTransitionStep(mock.jetzt(), mock.persistence);
 
     const nachher = mock.jetzt().gameState;
-    // Die Zielphase oeffnet den Verkaufsmarkt — was ab hier einfriert, waere zu spaet.
-    expect(nachher.gamePhase).toBe("season_end_management");
-    expect(isTransferMarketPhaseOpen(nachher)).toBe(true);
+    // Seit dem Schritt „Karriereenden“ (nach player_development) endet dieser Hop in der Phase
+    // `karriereenden`; erst der naechste Hop nach `season_end_management` oeffnet den Verkaufsmarkt.
+    // Eingefroren ist schon jetzt, der Markt noch zu: sicherer als vorher.
+    expect(nachher.gamePhase).toBe("karriereenden");
+    expect(isTransferMarketPhaseOpen(nachher)).toBe(false);
 
     // Die Entwicklung hat NICHT gerechnet, der Freeze trotzdem.
     expect(runSeasonEndProgressionBatch).not.toHaveBeenCalled();

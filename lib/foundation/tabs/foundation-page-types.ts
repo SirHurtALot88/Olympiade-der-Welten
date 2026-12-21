@@ -586,6 +586,7 @@ export type SeasonTransitionStepResponse = {
     | "season_review"
     | "season_rewards"
     | "player_development"
+    | "karriereenden"
     | "season_end_management"
     | "transfer_sell_phase"
     | "transfer_buy_phase"
@@ -862,6 +863,15 @@ export const SEASON_TRANSITION_STATIC_STEPS: SeasonTransitionStepResponse[] = [
     label: "Spielerentwicklung",
     status: "open",
     preview: "XP und Progression bleiben in V1 preview-only.",
+    warnings: [],
+    blockingReasons: [],
+    canApply: false,
+  },
+  {
+    stepId: "karriereenden",
+    label: "Karriereenden",
+    status: "open",
+    preview: "Wer die Karriere beendet und wer als Wiedergeburt zurückkommt.",
     warnings: [],
     blockingReasons: [],
     canApply: false,

@@ -26,7 +26,7 @@ import { getNextStepAfter, getPhaseAfterStep, isStepBehind } from "@/lib/season/
 import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
 import { SEASON_TRANSITION_STEPS, type SeasonTransitionStepId } from "@/lib/season/season-transition-steps";
 import { applyDefaultTrainingFieldsToRosteredPlayers } from "@/lib/training/player-training-backfill";
-import { fuehreKarriereEndenAus } from "@/lib/alter/karriere-ende";
+import { fuehreKarriereEndenAus, karriereendenZeigen } from "@/lib/alter/karriere-ende";
 
 // Audit R2/V1: Phasen, die der Saisonübergang NICHT auf "season_review" zurücksetzen darf (der User ist im
 // Saisonende-Wizard bereits über den Review hinaus). undefined/season_active/season_completed/season_review
@@ -34,6 +34,7 @@ import { fuehreKarriereEndenAus } from "@/lib/alter/karriere-ende";
 const SEASON_TRANSITION_POST_REVIEW_PHASES = new Set<GamePhase>([
   "season_rewards",
   "player_development",
+  "karriereenden",
   "season_end_management",
   "transfer_sell_phase",
   "transfer_buy_phase",
@@ -92,6 +93,7 @@ const STEP_LABELS: Record<SeasonTransitionStepId, string> = {
   season_review: "Saisonrückblick",
   season_rewards: "Finanzen",
   player_development: "Spielerentwicklung",
+  karriereenden: "Karriereenden",
   season_end_management: "Training / Ziele",
   transfer_sell_phase: "Verkäufe",
   transfer_buy_phase: "Käufe",
@@ -104,6 +106,7 @@ const PHASE_TO_STEP: Partial<Record<GamePhase, SeasonTransitionStepId>> = {
   season_review: "season_review",
   season_rewards: "season_rewards",
   player_development: "player_development",
+  karriereenden: "karriereenden",
   season_end_management: "season_end_management",
   transfer_sell_phase: "transfer_sell_phase",
   transfer_buy_phase: "transfer_buy_phase",
@@ -219,6 +222,7 @@ function buildStepPreviews(save: PersistedSaveGame, transition: SeasonTransition
           ? `Preview liest Preisgeld, Sponsor, Facilities; Formkarten offen: ${formCardUsageAudit.unusedCards} (${formCardUsageAudit.unusedNegativeCards} negative = ${formCardUsageAudit.negativePenaltyPoints} Strafpunkte, positive verfallen).`
           : "Preview liest Preisgeld, Sponsor, Facility-Unterhalt und Facility-Income. Alle Formkarten wurden verbraucht.",
       player_development: `Preview berechnet die organische Saisonende-Entwicklung für ${rosterCount} aktive Spieler (identisch zum Apply, ohne Attribut-Writes bis zur Bestätigung).`,
+      karriereenden: "Zeigt, wer die Karriere beendet und wer als Wiedergeburt zurückkommt. Die Verträge der Karriereenden sind ohne Zahlung beendet.",
       season_end_management: `Training, Gebäude, Scouting und Board-Hinweise als Vorschau; ${formCardCount} Formkarten im Save.`,
       transfer_sell_phase: istTransferfensterGemeinsam()
         ? "KI-Teams verlängern ihre Verträge; verkauft wird erst im Transferfenster der neuen Saison. Human-Teams bleiben manuell."
@@ -976,6 +980,9 @@ export function advanceSeasonTransitionToTransferWindow(
     current = { ...current, gameState: computed.nextGameState };
     lastTransition = computed.transition;
     hopsApplied = true;
+    // KARRIEREENDEN (21.12.): gibt es welche, hält der Zug an der Übersicht an, damit sie nicht überrauscht wird. Der nächste Klick ("Weiter zu den Verträgen") startet hier,
+    // der Halt prüft nur die Phase NACH einem Hop und greift deshalb nicht noch einmal.
+    if (current.gameState.gamePhase === "karriereenden" && karriereendenZeigen(current.gameState)) break;
   }
 
   if (hopsApplied) {

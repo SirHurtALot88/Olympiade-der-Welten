@@ -42,6 +42,8 @@ export type GamePhase =
   | "season_review"
   | "season_rewards"
   | "player_development"
+  // Karriereenden (21.12.): Uebersicht, wer die Karriere beendet und wer als Wiedergeburt zurueckkommt. Liegt zwischen Entwicklung und Training/Ziele.
+  | "karriereenden"
   // Die Station des SAISONENDES (Training/Ziele, nach der Spielerentwicklung). Hiess bis 0.4.11
   // ebenfalls `preseason_management` — derselbe Name wie der frische Spielaufbau, obwohl es der
   // gegenteilige Zeitpunkt ist. Aus dieser Doppeldeutigkeit sind zwei Fehler entstanden (der
@@ -1469,6 +1471,8 @@ export type KarriereEndeEntscheidung = {
   playerId: string;
   /** Team am Entscheidungstag; `null` = ohne Team (Pool oder Ausland). */
   teamId: string | null;
+  /** Auslandsklub am Entscheidungstag (Kennung wie `SchattenTeam.id`); `null`/fehlt = nicht im Ausland. Die Welt verliert den Spieler am Saisonende, die Uebersicht braucht den Klub. */
+  auslandKlubId?: string | null;
   alter: number;
   zusatzJahre: number;
   chance: number;
@@ -2701,6 +2705,32 @@ export type VorstandBudgetProtokollEintrag = {
   art: "umschichten" | "ruecklage_anzapfen" | "alles_auf_eine_karte" | "lockerung";
   text: string;
   betrag?: number;
+};
+
+/** Eine Zeile der Quoten-Rechnung (Anzeige im Vorstandsgespraech: gezeigt = gebucht). */
+export type VorstandQuoteZeile = { schluessel: string; punkte: number; text: string };
+
+/**
+ * DYNAMISCHE GEHALTSQUOTE (21.12.): was der Vorstand einem Team fuer EINE Saison freigibt, eingefroren zum Saisonstart (nie mitten in der Saison neu gerechnet).
+ * `punkte` = gedaempfte Quote (100 = feste Einnahmen), `ziel` = Zielquote Q* vor der Daempfung, `boostMax` = Zielquote des Polster-Bonus (Grundquote plus Anteil am Polster, hoechstens das Doppelte der Grundquote).
+ */
+export type VorstandQuoteEintrag = {
+  seasonId: string;
+  punkte: number;
+  ziel: number;
+  boostMax: number;
+  /** Gedaempfte Grundquote und Boost darauf (punkte = grund + boost). */
+  grund?: number;
+  boost?: number;
+  /** Sonderregel: sparsames Team mit grossem Polster griff in dieser Saison voll an (Halte-Schwelle der Folgesaison niedriger). */
+  wucht?: boolean;
+  /** Liga (1 oder 2) zum Saisonstart: die Folgesaison erkennt daran den Aufsteiger. */
+  liga?: 1 | 2;
+  zeilen: VorstandQuoteZeile[];
+  /** Kasse, feste Einnahmen und Quote zum Saisonstart: Grundlage von Betriebsergebnis, Absturz-Schutz und Daempfung der Folgesaison. */
+  kasse: number;
+  festeEinnahmen: number;
+  vorjahr?: { seasonId: string; punkte: number; kasse: number; festeEinnahmen: number } | null;
 };
 
 export type VorstandBudgetZustand = {
@@ -4892,6 +4922,8 @@ export type SeasonState = {
   boardConfidence?: Record<string, TeamBoardConfidenceRecord>;
   /** Finanzkonzept V2: Umschichten, Ruecklage anzapfen, "Alles auf eine Karte" je Team (siehe `VorstandBudgetZustand`). */
   vorstandBudget?: Record<string, VorstandBudgetZustand>;
+  /** DYNAMISCHE GEHALTSQUOTE (21.12., `lib/finance/vorstand-quote-dynamisch.ts`): je Team die zum Saisonstart eingefrorene Quote des Vorstands (Punkte, 100 = Basis). */
+  vorstandQuote?: Record<string, VorstandQuoteEintrag>;
   /** Budget-Vereinbarung je Team in der laufenden Saison (23.11., `BudgetVereinbarungStempel`). */
   budgetVereinbarung?: Record<string, BudgetVereinbarungStempel>;
   /** Vorstandsgespraeche je Team (Office 21.11). */
@@ -5016,6 +5048,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLETZUNGS_FOLGEN (21.12., lib/resolve/verletzungs-folgen.ts): Wechselliste der laufenden Saison. */
   verletzungsFolgen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** AUSLAND_GELD (21.12., lib/resolve/ausland-geld.ts): Wechselliste der laufenden Saison. */
+  auslandGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KARRIEREENDE-BUCH (21.12., lib/alter/karriere-ende.ts, Stempel `karriereEnde`): Entscheidungen, Ausfuehrung und Wiedergeburt der Saison. Fehlt ohne Regel. */
   karriereBuch?: KarriereBuch | null;
   /** KARRIERE_ENDE (21.12., lib/resolve/karriere-ende.ts): Wechselliste der laufenden Saison. */
@@ -5028,6 +5062,8 @@ export type SeasonState = {
   eigeneSponsoren?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** LOHN_KLASSEN (20.12., lib/resolve/lohn-klassen.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = das Spiel wurde als Lohnklassen-Spiel angelegt. */
   lohnKlassen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** LOHN_UNTEN (21.12., lib/resolve/lohn-unten.ts): Wechselliste der laufenden Saison, nur neue Spiele. */
+  lohnUnten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**
    * LOHNNIVEAU JE LEISTUNGSKLASSE (20.12., lib/contracts/gehaltskurve.ts, Stempel `lohnKlassen`): das Buch der vier Klassen-Niveaus (schwach bis stark, Mittel 1).
    * `saison` = die Saison, an deren Ende zuletzt nachgezogen wurde (je Saison genau einmal). Fehlt es, gilt der Start (die heutige Gehaltskurve).
