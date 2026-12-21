@@ -1,5 +1,6 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { scoutDuellSicherheit } from "@/lib/scouting/scout-duell-wissen";
 import { scoutEhemaligenStufe, scoutRecordSicherheit, scoutWissenAktivFuer } from "@/lib/scouting/scout-wissen";
 
 /**
@@ -28,9 +29,11 @@ export function getPlayerScoutCertainty(gameState: GameState, teamId: string, pl
   }
   const record = getTeamScoutIntelRecords(gameState, teamId).find((entry) => entry.playerId === playerId) ?? null;
   // Wissen für alle Gesichteten (14.12.): Records der Aufträge verblassen und gelten über die Saisongrenze hinaus (nur mit Stempel „neu“).
-  if (!scoutWissenAktivFuer(gameState)) return record?.certainty ?? 0;
+  // KENNENLERNEN IM DUELL (21.12.): was das Team in Duellen über den Spieler gesehen hat; das Größere zählt (stapelt nicht), nur mit Stempel.
+  const duell = scoutDuellSicherheit(gameState, teamId, playerId);
+  if (!scoutWissenAktivFuer(gameState)) return Math.max(record?.certainty ?? 0, duell);
   const altRecord = (gameState.seasonState.scoutIntelByTeamId?.[teamId] ?? []).find((entry) => entry.playerId === playerId && entry.source === "auftrag" && entry.sichtJahr != null) ?? null;
-  return Math.max(record ? scoutRecordSicherheit(gameState, record, true) : 0, altRecord ? scoutRecordSicherheit(gameState, altRecord, true) : 0);
+  return Math.max(record ? scoutRecordSicherheit(gameState, record, true) : 0, altRecord ? scoutRecordSicherheit(gameState, altRecord, true) : 0, duell);
 }
 
 /**

@@ -202,6 +202,13 @@ export const ENTWICKLUNGS_PARAMETER_NEU6: EntwicklungsParameter = { ...ENTWICKLU
  */
 export const ENTWICKLUNGS_PARAMETER_NEU7: EntwicklungsParameter = { ...ENTWICKLUNGS_PARAMETER_NEU6, ligaFaktorMax: 2 };
 
+/**
+ * Stempel "neu8" (21.12.): dieselben Parameter wie "neu7". Der Liga-Thermostat (`ligaAbbauFaktor`) ist bei "neu8" aus (Faktor 1, F5 im Bericht): die Welt haelt ueber Wiedergeburt und den
+ * gemeinsamen Weg aller 3.000 Spieler; der Korridor gilt dem Welt-Schnitt der Staerke (`lib/alter/welt-staerke.ts`), nicht dem Netto der Liga. Die Zahlen der Entfaltung und des
+ * Altersabbaus stehen in `lib/training/entwicklung-alter.ts`.
+ */
+export const ENTWICKLUNGS_PARAMETER_NEU8: EntwicklungsParameter = { ...ENTWICKLUNGS_PARAMETER_NEU7 };
+
 let parameterCache: EntwicklungsParameter | null = null;
 let parameterNeu2Cache: EntwicklungsParameter | null = null;
 let parameterNeu3Cache: EntwicklungsParameter | null = null;
@@ -209,6 +216,7 @@ let parameterNeu4Cache: EntwicklungsParameter | null = null;
 let parameterNeu5Cache: EntwicklungsParameter | null = null;
 let parameterNeu6Cache: EntwicklungsParameter | null = null;
 let parameterNeu7Cache: EntwicklungsParameter | null = null;
+let parameterNeu8Cache: EntwicklungsParameter | null = null;
 let messUeberschreibung: Partial<EntwicklungsParameter> = {};
 
 /**
@@ -224,6 +232,7 @@ export function setzeEntwicklungsParameterFuerMessung(ueberschreibung: Partial<E
   parameterNeu5Cache = null;
   parameterNeu6Cache = null;
   parameterNeu7Cache = null;
+  parameterNeu8Cache = null;
 }
 
 export function entwicklungsParameter(): EntwicklungsParameter {
@@ -235,6 +244,10 @@ export function entwicklungsParameter(): EntwicklungsParameter {
 /** Die Parameter der Saison: Stempel "neu2" (Verteilung, 23.11.) rechnet mit `ENTWICKLUNGS_PARAMETER_NEU2`, "neu" mit dem Stand vom 22.11. */
 export function entwicklungsParameterFuer(gameState: EntwicklungsRegelQuelle): EntwicklungsParameter { // @stellschraube entwicklung.tempo
   if (!entwicklungVerteilungFuer(gameState)) return entwicklungsParameter();
+  if (entwicklungAlterStufeFuer(gameState) === "neu8") {
+    if (!parameterNeu8Cache) parameterNeu8Cache = { ...ENTWICKLUNGS_PARAMETER_NEU8, ...messUeberschreibung };
+    return parameterNeu8Cache;
+  }
   if (entwicklungAlterStufeFuer(gameState) === "neu7") {
     if (!parameterNeu7Cache) parameterNeu7Cache = { ...ENTWICKLUNGS_PARAMETER_NEU7, ...messUeberschreibung };
     return parameterNeu7Cache;

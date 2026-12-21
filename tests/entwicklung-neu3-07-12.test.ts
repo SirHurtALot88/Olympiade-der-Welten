@@ -61,7 +61,8 @@ describe("Entwicklung neu3: Vorgabe und Parameter", () => {
   it("neues Spiel bekommt neu4 ab Saison 1, der Saisonwechsel ebenso (mit OLY_ENTWICKLUNG=neu3 die Fassung vom 07.12.)", () => {
     delete process.env.OLY_ENTWICKLUNG;
     const neu = { scenarioMeta: { gameMode: "battle" }, season: { id: "season-1" }, seasonState: { seasonId: "season-1" } } as unknown as GameState;
-    expect(stempleEntwicklungsRegelBeimAnlegen(neu).seasonState.entwicklungsRegel).toEqual({ seasonId: "season-1", regel: "neu7" });
+    // 21.12.: ein neues Spiel bekommt "neu8" (nur neue Spiele), ein laufendes Spiel ohne "neu8" bleibt beim Saisonwechsel auf "neu7"
+    expect(stempleEntwicklungsRegelBeimAnlegen(neu).seasonState.entwicklungsRegel).toEqual({ seasonId: "season-1", regel: "neu8" });
     expect(entwicklungsRegelFuerSpielmodus(neu, "season-2")).toEqual({ seasonId: "season-2", regel: "neu7" });
     process.env.OLY_ENTWICKLUNG = "neu3";
     expect(entwicklungsRegelFuerSpielmodus(neu, "season-2")).toEqual({ seasonId: "season-2", regel: "neu3" });

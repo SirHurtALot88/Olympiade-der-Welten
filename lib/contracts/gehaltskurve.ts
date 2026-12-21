@@ -28,6 +28,9 @@ import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-co
 import { gehaltskurveAktivFuer } from "@/lib/resolve/gehaltskurve";
 import { lohnKlassenAktivFuer } from "@/lib/resolve/lohn-klassen";
 import { lohnUntenAktivFuer } from "@/lib/resolve/lohn-unten";
+import { lohnGebietAktivFuer } from "@/lib/resolve/lohn-gebiet";
+import { GELDKRAFT_WELT } from "@/lib/schatten/schatten-parameter";
+import type { KontinentId } from "@/lib/schatten/schatten-typen";
 
 /** Stuetzstellen (Perzentil 0 bis 1, Faktor) in der Mitte jeder Stufe; dazwischen linear, ausserhalb konstant. */
 export const GEHALTSKURVE_STUETZEN: ReadonlyArray<readonly [number, number]> = [
@@ -91,12 +94,61 @@ export const LOHN_KLASSEN = {
  */
 export const LOHN_UNTEN = { boden: 0.65, ab: 10, bis: 48 } as const;
 
-/** Faktor des unteren Endes der Gehaltskurve fuer einen Marktwert (rein, 1 ab `bis` und ohne Marktwert). */
-export function lohnUntenFaktor(marktwert: number | null | undefined): number {
+/** Faktor des unteren Endes der Gehaltskurve fuer einen Marktwert (rein, 1 ab `bis` und ohne Marktwert). `boden` ist der Faktor ganz unten (Standard `LOHN_UNTEN.boden`, mit Stempel `lohnGebiet` `LOHN_GEBIET.boden`). */
+export function lohnUntenFaktor(marktwert: number | null | undefined, boden: number = LOHN_UNTEN.boden): number {
   if (marktwert == null || !Number.isFinite(marktwert) || marktwert >= LOHN_UNTEN.bis) return 1;
   const x = Math.max(0, (marktwert - LOHN_UNTEN.ab) / (LOHN_UNTEN.bis - LOHN_UNTEN.ab));
   const s = x * x * (3 - 2 * x);
-  return LOHN_UNTEN.boden + (1 - LOHN_UNTEN.boden) * s;
+  return boden + (1 - boden) * s;
+}
+
+/**
+ * LOHN JE GEBIET (21.12., Stempel `lohnGebiet`, Doku `docs/regeln/lohn-klassen.md`, Rechenmodell `/mnt/project-files/gehalt-analyse/lohnregler-gebiet-21-12.md`).
+ * Chris 21.12.: der Lohn-Hoehe-Regler laeuft je Gebiet (Olympiade und die vier Kontinente) mit eigenem Kaderziel; das Lohnniveau reicher Gebiete liegt hoeher (nicht 1:1 mit dem Geld);
+ * der Gehaltsboden der Schwachen sinkt auf 0,40, die Stars bleiben. Keine Kappen: jede Aenderung ist multiplikativ und weich (Feder zur Mitte).
+ */
+export type LohnGebietId = "OLY" | KontinentId;
+export const LOHN_GEBIET_IDS: readonly LohnGebietId[] = ["OLY", "AUR", "SOL", "BRU", "VES"];
+export const LOHN_GEBIET = {
+  /** Gehaltsboden der Schwachen (vorher `LOHN_UNTEN.boden` 0,65). */
+  boden: 0.4,
+  /** Lohnniveau nach Geld: (Geldkraft des Gebiets / Geldkraft Olympiade) hoch Exponent, Aurelien rund +25 %, nicht 1:1 (Olympiade = 1, heutige Gehaelter unveraendert). */
+  exponent: 0.35,
+  /** Regler: je Saison ±3 %, Totzone ±0,5 Spieler Abstand zum Soll, Feder 5 % je Saison zurueck zur Mitte 1 (ohne Feder wird Vesperia zu stark, Modell). */
+  schritt: 0.03,
+  zone: 0.5,
+  feder: 0.05,
+  /** Kassen-Waechter: Anteil der Klubs des Gebiets mit negativer Kasse. Ueber `notMittel` steigt das Niveau nicht mehr, ueber `notHoch` sinkt es. */
+  notMittel: 0.1,
+  notHoch: 0.2,
+  /** Soll-Kader je Gebiet [Liga 1, Liga 2] (Chris 21.12.: reiche 16 bis 17 / 14 bis 15, wir um 14, Brumeval 12 bis 13, Vesperia Liga 2 13). */
+  soll: { OLY: [14, 14], AUR: [16.5, 14.5], SOL: [16.5, 14.5], BRU: [12.5, 12.5], VES: [12.5, 13] } as Record<LohnGebietId, readonly [number, number]>,
+} as const;
+
+/** Aufschlag des Lohnniveaus nach Geld fuer ein Gebiet (Olympiade 1). */
+export function lohnGebietAufschlag(gebiet: LohnGebietId): number {
+  const kraft = gebiet === "OLY" ? 1 : GELDKRAFT_WELT[gebiet];
+  return Math.pow(kraft, LOHN_GEBIET.exponent);
+}
+
+/** Mittlerer Abstand der Kader zum Soll des Gebiets: je Liga der Mittelwert minus Soll, beide Ligen gleich gewichtet (eine leere Liga zaehlt 0). Rein. */
+export function lohnGebietAbstand(gebiet: LohnGebietId, kaderLiga1: readonly number[], kaderLiga2: readonly number[]): number {
+  const mittel = (l: readonly number[], soll: number) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length - soll : 0);
+  const [s1, s2] = LOHN_GEBIET.soll[gebiet];
+  return (mittel(kaderLiga1, s1) + mittel(kaderLiga2, s2)) / 2;
+}
+
+/**
+ * Der Regler EINES Gebiets (einmal je Saison, rein, ohne Kappen): Kader mehr als `zone` unter Soll oder zu viele Klubs im Minus (`notHoch`) senken das Niveau um `schritt`, Kader mehr als `zone`
+ * ueber Soll heben es (nicht, solange mehr als `notMittel` der Klubs im Minus), dazwischen bleibt es; danach die weiche Feder zur Mitte.
+ */
+export function lohnGebietNachziehen(hoehe: number, abstand: number, notAnteil: number): number {
+  let f = Number.isFinite(hoehe) && hoehe > 0 ? hoehe : 1;
+  const abst = Number.isFinite(abstand) ? abstand : 0;
+  const not = Number.isFinite(notAnteil) ? notAnteil : 0;
+  if (abst < -LOHN_GEBIET.zone || not > LOHN_GEBIET.notHoch) f *= 1 - LOHN_GEBIET.schritt;
+  else if (abst > LOHN_GEBIET.zone && not <= LOHN_GEBIET.notMittel) f *= 1 + LOHN_GEBIET.schritt;
+  return Math.pow(f, 1 - LOHN_GEBIET.feder);
 }
 
 export type LohnNiveau = [number, number, number, number];
@@ -169,6 +221,23 @@ export function lohnHoeheNachziehen(hoehe: number, signal: number): number {
 export function lohnHoeheVon(gameState: Pick<GameState, "seasonState"> | null | undefined): number {
   const h = gameState?.seasonState?.lohnNiveau?.hoehe;
   return typeof h === "number" && Number.isFinite(h) && h > 0 ? h : 1;
+}
+
+/** Gilt der Lohn je Gebiet? Nur mit Lohnklassen UND Stempel `lohnGebiet` (nur neue Spiele). EINE Frage fuer alle Rechenstellen. */
+export function lohnGebietWirktFuer(gameState: Parameters<typeof lohnKlassenAktivFuer>[0]): boolean {
+  return Boolean(gameState) && lohnKlassenAktivFuer(gameState) && lohnGebietAktivFuer(gameState as never);
+}
+
+/** Die Lohnhoehe eines Gebiets (Buch): Olympiade ist `lohnNiveau.hoehe`, die vier Kontinente stehen in `lohnNiveau.hoeheGebiet`; ohne Eintrag 1. */
+export function lohnGebietHoeheVon(gameState: Pick<GameState, "seasonState"> | null | undefined, gebiet: LohnGebietId): number {
+  if (gebiet === "OLY") return lohnHoeheVon(gameState);
+  const h = gameState?.seasonState?.lohnNiveau?.hoeheGebiet?.[gebiet];
+  return typeof h === "number" && Number.isFinite(h) && h > 0 ? h : 1;
+}
+
+/** Der Gehaltsboden dieses Spielstands (0,65 oder mit `lohnGebiet` 0,40). */
+export function lohnUntenBodenFuer(gameState: Parameters<typeof lohnKlassenAktivFuer>[0]): number {
+  return lohnGebietWirktFuer(gameState) ? LOHN_GEBIET.boden : LOHN_UNTEN.boden;
 }
 
 /** Das Buch der Niveaus eines Spielstands; ohne Eintrag der Start (die heutige Kurve). */
@@ -317,7 +386,7 @@ export function gehaltskurveFaktorFuer(
   const norm = normFuer(gameState as Pick<GameState, "players" | "rosters" | "teams">, pool, stuetzen);
   // Die Normierung haelt die Summe der Gehaelter gleich (nur die Form), die allgemeine Hoehe kommt vom weichen Regler (nur mit Lohnklassen, sonst 1).
   const hoehe = lohnKlassenAktivFuer(gameState) ? lohnHoeheVon(gameState) : 1;
-  const unten = lohnUntenAktivFuer(gameState) ? lohnUntenFaktor(marktwert) : 1;
+  const unten = lohnUntenAktivFuer(gameState) ? lohnUntenFaktor(marktwert, lohnUntenBodenFuer(gameState)) : 1;
   return gehaltskurveStatusFaktor(gehaltskurvePerzentil(pool.tabelle.marktwerte, marktwert), stuetzen) * norm * hoehe * unten;
 }
 
@@ -325,15 +394,19 @@ export function gehaltskurveFaktorFuer(
  * Faktor der Lohnklassen RELATIV zum Start (heutige Kurve) fuer einen Marktwert: `f_jetzt(p) / f_start(p)` mal die allgemeine Lohnhoehe. Das ist, was die Auslandsklubs bekommen (Schritt 4: dieselbe Kurve,
  * ihre Gehaelter folgen den Niveaus, ohne eigene Normierung). 1 mit alten Lohnklassen. Rein, gemerkt je Spielerliste.
  */
-export function lohnKlassenRelativFuer(gameState: Pick<GameState, "players" | "seasonState" | "season"> | null | undefined): ((marktwert: number) => number) | null {
+export function lohnKlassenRelativFuer(gameState: Pick<GameState, "players" | "seasonState" | "season"> | null | undefined): ((marktwert: number, kontinent?: KontinentId) => number) | null {
   if (!gameState || !lohnKlassenAktivFuer(gameState) || !Array.isArray(gameState.players) || gameState.players.length === 0) return null;
   const marktwerte = poolFuer(gameState.players).tabelle.marktwerte;
   const jetzt = lohnNiveauStuetzen(lohnNiveauVon(gameState));
   const start = lohnNiveauStuetzen(lohnNiveauStart());
   const hoehe = lohnHoeheVon(gameState);
   const untenAktiv = lohnUntenAktivFuer(gameState);
-  return (marktwert) => {
+  const gebiet = lohnGebietWirktFuer(gameState);
+  const boden = lohnUntenBodenFuer(gameState);
+  return (marktwert, kontinent) => {
     const p = gehaltskurvePerzentil(marktwerte, marktwert);
-    return (gehaltskurveStatusFaktor(p, jetzt) / gehaltskurveStatusFaktor(p, start)) * hoehe * (untenAktiv ? lohnUntenFaktor(marktwert) : 1);
+    // Mit `lohnGebiet` und Kontinent: die Hoehe des Kontinents (eigener Regler) mal Aufschlag nach Geld; sonst die allgemeine Hoehe.
+    const hoeheHier = gebiet && kontinent ? lohnGebietHoeheVon(gameState, kontinent) * lohnGebietAufschlag(kontinent) : hoehe;
+    return (gehaltskurveStatusFaktor(p, jetzt) / gehaltskurveStatusFaktor(p, start)) * hoeheHier * (untenAktiv ? lohnUntenFaktor(marktwert, boden) : 1);
   };
 }

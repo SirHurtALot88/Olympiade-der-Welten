@@ -18,6 +18,7 @@
 import type { GameState, Player, PlayerGeneratorAttributeName, TrainingsSpieltagEintrag } from "@/lib/data/olyDataTypes";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { officialDisciplineWeightTable, playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
+import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
 import { getLeagueOf } from "@/lib/season/league-split";
 import type { SaisonRest } from "@/lib/training/saison-zuwachs-deckel";
 import {
@@ -308,6 +309,8 @@ const abbauFaktorCache = new WeakMap<object, Map<string, { seasonId: string; wer
  * im Verlaufseintrag (`f`), Vorschau und Prognose rechnen mit demselben.
  */
 export function ligaAbbauFaktor(gameState: GameState, ohneSpieltag?: string | null): number {
+  // "neu8" (21.12.): kein Thermostat, der Abbau laeuft mit Faktor 1; die Welt haelt ueber Wiedergeburt und gemeinsamen Weg, der Korridor gilt dem Welt-Schnitt der Staerke.
+  if (entwicklungAlterStufeFuer(gameState) === "neu8") return 1;
   const schluessel = gameState.players as object;
   const merk = ohneSpieltag ?? "";
   let jeSpieltag = abbauFaktorCache.get(schluessel);

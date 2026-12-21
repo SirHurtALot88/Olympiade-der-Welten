@@ -12,6 +12,10 @@
  *  - AUSLAND: Einsatzfaktor aus der Einsatzquote seiner Auslandsliga (Schnell-Wertung der Saison, Stempel `entfaltungEinsatz`), wie bei uns 60 % fest, 40 % Einsatz;
  *    ohne Wertung dieser Saison zaehlt das Liga-Mittel (Faktor 1);
  *  - FREIER POOL (ohne Klub): Entfaltung nur zu 2/3 (Talente ohne Klub schliessen etwa 3,6 statt 5,4 % ihrer Potenzial-Luecke je Saison); der Altersabbau gilt voll.
+ * Stufe "neu8" (21.12., Chris: ein gemeinsamer Entwicklungsweg fuer alle 3.000 Spieler, sonst kauft irgendwann keiner mehr): Ausland und Pool bekommen zusaetzlich die GRUNDENTWICKLUNG
+ * der Kader (Training und Leistung): Mittel 0,3 + 0,5 je Punkt Luecke zum Potenzial, Streuung 5,5 mit dicken Raendern (`WELT_GRUND_NEU8`, geeicht am Kader der Messung vom 21.12.), je
+ * Spieler und Saison fest gewuerfelt (`altersZufall`). Der Pool waechst nicht mehr nur zu 2/3 (`POOL_ENTFALTUNG_ANTEIL` gilt nur bis "neu7"). Zuwachs = Entfaltung + Grundentwicklung, danach die
+ * weiche Bremse; ein Minus der Grundentwicklung geht in den Abbau. Der Abbau der Kopfwerte und der weiche Boden stecken schon in `alterSaisonFuer` (Stufe "neu8").
  * Kein Nachregeln des Schnitts: die Welt darf wachsen und schrumpfen wie die Alterskurve es ergibt. Wer keinen Lebenslauf hat, bleibt unveraendert.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -21,12 +25,32 @@ import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { alterSaisonFuer } from "@/lib/training/entwicklung-alter-tag";
-import { bremseWeichNeu7, einsatzFaktor, einsatzQuote, verteileAltersAbbau, verteileEntfaltung } from "@/lib/training/entwicklung-alter";
+import { altersZufall, bremseWeichNeu7, gesamtwertAusAttributen, einsatzFaktor, einsatzQuote, istNeu7Plus, verteileAltersAbbau, verteileEntfaltung } from "@/lib/training/entwicklung-alter";
 
 type Attribute = Partial<Record<string, number>>;
 
 /** Anteil der Entfaltung im freien Pool (ohne Klub): 3,6 / 5,4 % der Potenzial-Luecke je Saison. */
 export const POOL_ENTFALTUNG_ANTEIL = 3.6 / 5.4;
+
+/**
+ * "neu8": Grundentwicklung (Training + Leistung) fuer Spieler ohne Kader, Netto der zwoelf Attribute je Saison. Eichung: Modell `modell-talente-21-12.ts`, Variante F1 (Kader der Messung
+ * vom 21.12.: Mittel +1, Streuung 7 je Saison, hier mit Luecke-Anteil, damit Talente mit Luft mehr bekommen als Ausgewachsene).
+ */
+export const WELT_GRUND_NEU8 = { mittel: 0.3, jeLuecke: 0.5, streuung: 5.5, rand: 1.5 } as const;
+
+/** Standardnormale Zahl aus Spieler und Saison (Box-Muller aus zwei festen Zufallszahlen), damit Buchung, Vorschau und Probe dasselbe sehen. */
+export function weltGrundZ(playerId: string, saisonId: string): number {
+  const u1 = Math.max(1e-9, altersZufall(playerId, saisonId, "welt-grund-a"));
+  const u2 = altersZufall(playerId, saisonId, "welt-grund-b");
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+
+/** Grundentwicklung (Training + Leistung) eines Spielers ohne Kader in Netto-Punkten (kann negativ sein); `luecke` = Potenzial minus Gesamtwert. */
+export function weltGrundNetto(playerId: string, saisonId: string, luecke: number): number {
+  const z = weltGrundZ(playerId, saisonId);
+  const zf = z * (1 + WELT_GRUND_NEU8.rand * Math.max(0, Math.abs(z) - 1));
+  return WELT_GRUND_NEU8.mittel + WELT_GRUND_NEU8.jeLuecke * Math.max(0, luecke) + WELT_GRUND_NEU8.streuung * zf;
+}
 
 export type OhneKaderEntwicklung = {
   gameState: GameState;
@@ -77,9 +101,17 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
     if (!s) continue;
     const imAusland = ausland.has(player.id);
     // Einsatz-Faktor: nur Ausland und nur mit Wertung dieser Saison (ein Auslandsspieler ohne Einsatz hat 0 Einsaetze und bekommt die Vorwissen-Quote).
-    const faktor = imAusland ? (hatWertung ? einsatzFaktor(quoten.get(player.id) ?? einsatzQuote(0, 1)) : 1) : POOL_ENTFALTUNG_ANTEIL;
+    const gemeinsamerWeg = stufe === "neu8";
+    const faktor = imAusland ? (hatWertung ? einsatzFaktor(quoten.get(player.id) ?? einsatzQuote(0, 1)) : 1) : gemeinsamerWeg ? 1 : POOL_ENTFALTUNG_ANTEIL;
     let entfaltung = s.entfaltung * faktor;
-    if (stufe === "neu7") entfaltung = bremseWeichNeu7(entfaltung, s.alter);
+    let grundMinus = 0;
+    if (gemeinsamerWeg) {
+      const potenzial = resolvePlayerPotentialRecordForProgression({ gameState, player })?.hiddenPotentialScore;
+      const luecke = typeof potenzial === "number" ? Math.max(0, potenzial - gesamtwertAusAttributen(wert as never)) : 0;
+      const brutto = entfaltung + weltGrundNetto(player.id, gameState.season.id, luecke);
+      entfaltung = brutto > 0 ? bremseWeichNeu7(brutto, s.alter, stufe) : 0;
+      grundMinus = brutto < 0 ? -brutto : 0;
+    } else if (istNeu7Plus(stufe)) entfaltung = bremseWeichNeu7(entfaltung, s.alter, stufe);
     const decke = resolvePlayerPotentialRecordForProgression({ gameState, player })?.hiddenAttributeCeiling ?? null;
     const deckel: Attribute = {};
     for (const a of PROGRESSION_ATTRIBUTE_ORDER) {
@@ -87,7 +119,7 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
       deckel[a] = Math.max(d != null ? Math.min(99, d) : 99, wert[a]!);
     }
     const zuwachs = verteileEntfaltung(entfaltung, wert as never, deckel as never) as Attribute;
-    const abbau = verteileAltersAbbau(s.abbau, wert as never) as Attribute;
+    const abbau = verteileAltersAbbau(s.abbau + grundMinus, wert as never, stufe) as Attribute;
     const neu: Record<string, number> = {};
     let delta = 0;
     for (const a of PROGRESSION_ATTRIBUTE_ORDER) {
