@@ -1,0 +1,109 @@
+/*
+ * SPIELERPROFIL, REITER „VERGLEICH“ (Chris, 20.12.). Vorlage: Mockup disziplin-netz-20-12, Ansicht „Vergleich“. Präfix `vgl-`.
+ * Maße in `em` der Seitenwurzel `.spr` (Entwurfsmaß 120 x 67,5 em = 1920 x 1080). Farben der Zahlen kommen aus den Kästchen
+ * (`WertKaestchen`), die Bereichsfarbe steht nur als Streifen und Rand. A = helle Linie, B = violett gestrichelt.
+ */
+.spr { --nz-b: #c58cff; --nz-a: #eef1f7; }
+.spr-t-vergleich { grid-template-columns: minmax(0, 1fr); grid-template-rows: 27.6em minmax(0, 1fr); }
+
+/* ---------- Kopf: zwei Karten und das große Netz ---------- */
+.vgl-kopf { min-height: 0; min-width: 0; display: grid; grid-template-columns: 17.5em minmax(0, 1fr) 17.5em; gap: 0.8em; padding: 0.6em 0.85em; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); overflow: visible; position: relative; z-index: 3; }
+.vgl-karte { display: flex; flex-direction: column; gap: 0.7em; min-width: 0; padding-top: 0.3em; }
+.vgl-karte__bild { width: 100%; aspect-ratio: 1 / 1; max-height: 11.5em; border-radius: 0.5em; overflow: hidden; background: #101622; border: 2px solid var(--nz-a); }
+.vgl-karte.is-b .vgl-karte__bild { border: 2px dashed var(--nz-b); }
+.vgl-karte__bild img, .vgl-karte__bild span { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.vgl-karte__text { display: flex; flex-direction: column; gap: 0.3em; min-width: 0; }
+.vgl-karte small { font-size: 0.7em; letter-spacing: 0.18em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 700; }
+.spr .vgl-karte h3 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.9em; line-height: 1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vgl-karte__zeile { display: flex; align-items: center; gap: 0.5em; color: var(--bc-leise); font-size: 0.95em; white-space: nowrap; min-width: 0; }
+.vgl-karte__zeile span { overflow: hidden; text-overflow: ellipsis; }
+.vgl-karte__linie { display: flex; align-items: center; gap: 0.5em; font-size: 0.9em; color: var(--bc-leise); }
+.vgl-karte__linie u { width: 1.8em; height: 0; border-top: 3px solid var(--nz-a); flex: none; }
+.vgl-karte.is-b .vgl-karte__linie u { border-top: 3px dashed var(--nz-b); }
+.vgl-karte__linie em { font-style: normal; color: var(--bc-stumm); }
+
+/* ---------- Netz ---------- */
+.vgl-netz { position: relative; justify-self: center; height: 100%; max-width: 100%; aspect-ratio: 760 / 446; min-height: 0; }
+.vgl-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.vgl-keil { fill: #fff; }
+.vgl-ring { fill: none; stroke: #8fa0c4; stroke-width: 1; }
+.vgl-achse { stroke: #8fa0c4; stroke-opacity: 0.3; stroke-width: 1; }
+.vgl-rand { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.vgl-linie-a { fill: var(--nz-a); fill-opacity: 0.1; stroke: var(--nz-a); stroke-width: 3.5; stroke-linejoin: round; }
+.vgl-linie-b { fill: var(--nz-b); fill-opacity: 0.16; stroke: var(--nz-b); stroke-width: 3.5; stroke-dasharray: 9 6; stroke-linejoin: round; }
+.vgl-band { fill-opacity: 0.18; stroke-width: 1.8; stroke-dasharray: 5 4; }
+.vgl-band.is-a { fill: var(--nz-a); stroke: var(--nz-a); stroke-opacity: 0.85; }
+.vgl-band.is-b { fill: var(--nz-b); stroke: var(--nz-b); stroke-opacity: 0.85; }
+.vgl-punkt { fill: var(--nz-a); stroke: #0c1017; stroke-width: 1.5; }
+
+.vgl-ecke { position: absolute; display: flex; align-items: center; gap: 0.3em; padding: 0.25em 0.4em; border-radius: 0.45em; z-index: 1; outline: none; }
+.vgl-ecke.is-aktiv, .vgl-ecke:focus-visible { background: #232c46; z-index: 2; }
+.vgl-ecke.is-o { flex-direction: row; gap: 0.7em; transform: translate(-50%, -100%); }
+.vgl-ecke.is-u { flex-direction: row; gap: 0.7em; transform: translate(-50%, 0); }
+.vgl-ecke.is-r { flex-direction: column; align-items: flex-start; transform: translate(0, -50%); }
+.vgl-ecke.is-l { flex-direction: column; align-items: flex-end; transform: translate(-100%, -50%); }
+.vgl-ecke.is-ro { flex-direction: column; align-items: flex-start; transform: translate(0, -100%); }
+.vgl-ecke.is-ru { flex-direction: column; align-items: flex-start; transform: translate(0, 0); }
+.vgl-ecke.is-lo { flex-direction: column; align-items: flex-end; transform: translate(-100%, -100%); }
+.vgl-ecke.is-lu { flex-direction: column; align-items: flex-end; transform: translate(-100%, 0); }
+.vgl-eckname { display: flex; flex-direction: column; gap: 0.25em; align-items: inherit; }
+.vgl-ecke.is-o .vgl-eckname, .vgl-ecke.is-u .vgl-eckname { align-items: center; }
+.spr .vgl-eckname b { font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.12em; line-height: 1; color: var(--bc-creme); white-space: nowrap; }
+.vgl-streifen { display: flex; gap: 0.12em; width: 100%; min-width: 3.4em; height: 0.3em; }
+.vgl-streifen i { flex: 1; border-radius: 0.12em; }
+.vgl-eckwerte { display: flex; align-items: center; gap: 0.35em; }
+.vgl-eckwerte .wk { font-size: 1.15em; min-width: 1.9em; height: 1.35em; box-shadow: 0 0.17em 0 transparent; }
+.vgl-eckwerte .wk.is-a, .vgl-w.is-a .wk { box-shadow: 0 0.17em 0 var(--nz-a); }
+.vgl-eckwerte .wk.is-b, .vgl-w.is-b .wk { box-shadow: 0 0.17em 0 var(--nz-b); }
+.vgl-eckwerte .vgl-diff { margin-left: 0.2em; font-size: 0.95em; }
+
+/* ---------- Unterschied ---------- */
+.vgl-diff { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; color: var(--bc-stumm); }
+.vgl-diff.is-plus { color: var(--bc-gut); }
+.vgl-diff.is-minus { color: var(--bc-warn); }
+.vgl-diff.is-neutral { color: var(--bc-leise); }
+.vgl-diff.is-leer { color: var(--bc-stumm); }
+
+/* ---------- Auswahl des Gegners ---------- */
+.vgl-wahl { position: relative; display: inline-flex; align-self: flex-start; margin-top: 0.2em; }
+.vgl-knopf { height: 2em; padding: 0 0.8em; border-radius: 0.4em; display: inline-flex; align-items: center; gap: 0.45em; font-weight: 700; font-size: 0.95em; letter-spacing: 0.03em; color: var(--bc-tinte); background: #1d2437; border: 1px solid var(--nz-b); white-space: nowrap; }
+.vgl-knopf.is-an { background: var(--bc-gold); color: #0a0e15; border-color: var(--bc-gold); }
+.vgl-liste { position: absolute; top: calc(100% + 0.4em); right: 0; z-index: var(--z-hover); width: 21em; max-height: 25em; overflow: auto; padding: 0.6em 0.75em; background: #1b2236; border: 1px solid #4d5d85; border-radius: 0.6em; box-shadow: 0 0.9em 2.5em rgba(0, 0, 0, 0.65); display: flex; flex-direction: column; gap: 0.2em; }
+.vgl-gruppe { display: flex; flex-direction: column; gap: 0.1em; }
+.vgl-gruppe small { font-weight: 700; letter-spacing: 0.12em; font-size: 0.78em; text-transform: uppercase; color: var(--bc-stumm); padding: 0.35em 0 0.15em; }
+.vgl-zeile { display: flex; align-items: center; gap: 0.6em; height: 2.9em; padding: 0 0.35em; border-radius: 0.4em; border-top: 1px solid #2c3757; text-align: left; color: var(--bc-tinte); }
+.vgl-zeile:hover, .vgl-zeile:focus-visible { background: #232c46; }
+.vgl-zeile img, .vgl-ohne { width: 2.25em; height: 2.25em; border-radius: 0.3em; object-fit: cover; flex: none; background: #101622; }
+.vgl-zeile span { display: flex; flex-direction: column; min-width: 0; }
+.vgl-zeile b { font-weight: 600; font-size: 1.1em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vgl-zeile em { font-style: normal; font-size: 0.88em; color: var(--bc-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vgl-leer { color: var(--bc-leise); font-size: 0.92em; padding: 0.4em 0; }
+.vgl-leerseite { grid-row: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8em; color: var(--bc-leise); background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); }
+.spr .vgl-leerseite h3 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-size: 2em; color: var(--bc-creme); }
+.vgl-leerseite p { margin: 0; }
+
+/* ---------- Listen ---------- */
+.vgl-listen { min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: 0.72em; }
+.vgl-rechts { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.72em; }
+.vgl-rechts .vgl-leistung { flex: 8 1 0; }
+.vgl-rechts .vgl-markt { flex: 5 1 0; }
+.vgl-tafel .spr-pb { padding: 0.35em 0.85em 0.45em; overflow: hidden; }
+.vgl-raster { display: grid; grid-auto-flow: row; align-content: start; min-height: 0; }
+.vgl-raster.ist-zwei { grid-auto-flow: column; grid-template-columns: 1fr 1fr; column-gap: 1.6em; }
+.vgl-z { display: grid; grid-template-columns: minmax(0, 1fr) 3.5em 3.5em 4.6em; align-items: center; gap: 0.5em; border-bottom: 1px solid var(--bc-linie); font-size: 1.02em; color: var(--bc-tinte); white-space: nowrap; min-height: 0; padding: 0 0.3em; }
+.vgl-z.is-ecke { background: #232c46; border-radius: 0.3em; }
+.vgl-name { display: flex; align-items: center; gap: 0.45em; min-width: 0; }
+.vgl-name > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.vgl-name.hat-achse { border-left: 0.25em solid var(--vgl-achse); padding-left: 0.5em; margin-left: -0.3em; }
+.vgl-w { display: flex; justify-content: center; align-items: center; }
+.vgl-w .wk { min-width: 2.15em; }
+.vgl-zahl { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--bc-tinte); }
+.vgl-zahl.is-stumm { color: var(--bc-stumm); }
+.vgl-legende { display: inline-flex; gap: 0.8em; font-size: 0.82em; color: var(--bc-leise); white-space: nowrap; }
+.vgl-legende span { display: inline-flex; align-items: center; gap: 0.35em; }
+.vgl-legende u { width: 1.3em; height: 0; border-top: 3px solid var(--nz-a); }
+.vgl-legende .is-b u { border-top: 3px dashed var(--nz-b); }
+.vgl-sort { height: 1.6em; padding: 0 0.6em; border-radius: 0.35em; font-size: 0.8em; font-weight: 700; letter-spacing: 0.04em; color: var(--bc-leise); background: #1d2437; border: 1px solid var(--bc-linie-2); white-space: nowrap; }
+.vgl-sort.is-an { background: var(--bc-gold); color: #0a0e15; border-color: var(--bc-gold); }
+.vgl-sort:not(.is-an):hover { color: var(--bc-tinte); }
+.vgl-tafel .spr-pk h2 { flex: none; }
