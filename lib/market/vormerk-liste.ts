@@ -5,7 +5,7 @@
  */
 import { verlaengerungVormerkungenFuer } from "@/lib/contracts/verlaengerung-vormerkung";
 import type { AngebotStatus, GameState } from "@/lib/data/olyDataTypes";
-import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer } from "@/lib/market/angebot-lesen";
+import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { kaufReserviert, kaufVormerkungenFuer, naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
 import { vormerkungenFuer } from "@/lib/market/verkauf-vormerkung";
@@ -125,8 +125,8 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       reserviert: a.reserviert,
       detail:
         a.status === "gegenforderung" && a.gegenBetrag != null
-          ? `${verkaeufer} verlangt ${deZahl(a.gegenBetrag)} C (geboten ${deZahl(a.betrag)} C)`
-          : `${deZahl(a.betrag)} C an ${verkaeufer}: ${ANGEBOT_STATUS_TEXT[a.status]}${a.grund ? `, ${angebotGrundText(a.grund)}` : ""}`,
+          ? `${verkaeufer} verlangt ${(gegenText(a, deZahl) ?? `${deZahl(a.gegenBetrag)} C`)} (geboten ${gebotText(a, deZahl)})`
+          : `${gebotText(a, deZahl)} an ${verkaeufer}: ${ANGEBOT_STATUS_TEXT[a.status]}${a.grund ? `, ${angebotGrundText(a.grund)}` : ""}`,
       vorgemerktAm: a.gestelltAm,
       angebotId: a.id,
       angebotStatus: a.status,

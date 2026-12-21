@@ -205,6 +205,9 @@ type AngebotDaten = {
   status: string;
   betrag: number;
   gegenBetrag: number | null;
+  /** ABLOESE-RATEN: Gebot und Gegenforderung mit Zahlweise („30 C sofort + 40 C in 3 Raten“); ohne Raten nur der Betrag. */
+  gebotText: string | null;
+  gegenText: string | null;
   gegenVorschlag: number;
   marktwert: number;
   kaeufer: string;
@@ -227,6 +230,8 @@ function angebotDaten(item: GameInboxItem): AngebotDaten | null {
     status: p.angebotStatus,
     betrag,
     gegenBetrag: zahl(p.gegenBetrag),
+    gebotText: typeof p.gebotText === "string" ? p.gebotText : null,
+    gegenText: typeof p.gegenText === "string" ? p.gegenText : null,
     gegenVorschlag,
     marktwert,
     kaeufer: typeof p.kaeufer === "string" ? p.kaeufer : "",
@@ -407,8 +412,8 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
   if (angebot && angebot.rolle === "kaeufer" && angebot.status === "gegenforderung" && angebot.gegenBetrag != null) {
     aktionen.push({
       id: "angebot-gegen-annehmen",
-      label: `${cZahl(angebot.gegenBetrag)} C zahlen`,
-      detail: `${angebot.verkaeufer} verlangt ${cZahl(angebot.gegenBetrag)} C statt ${cZahl(angebot.betrag)} C. Das Geld wird reserviert, der Wechsel läuft im nächsten Fenster.`,
+      label: `${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} zahlen`,
+      detail: `${angebot.verkaeufer} verlangt ${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} statt ${angebot.gebotText ?? `${cZahl(angebot.betrag)} C`}. Das Geld wird reserviert, der Wechsel läuft im nächsten Fenster.`,
       folgen: [{ text: `Reserviert −${cZahl(angebot.gegenBetrag)} C`, ton: "m" }],
       gilt: "Gilt im Fenster",
       hover: "Du nimmst die Gegenforderung an. Das Budget muss reichen.",

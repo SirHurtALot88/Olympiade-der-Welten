@@ -82024,6 +82024,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Gast nach links (fallendes x). Bei reset() auf null gestellt (s. dort).
   let tdmFrontLetzteX=null, tdmFrontFarbe=null;
 
+  // TDM T3 (21.12., Namensschilder ohne Ueberlappung): Stand der letzten Schilder-Zeichnung (nur Lesesonde `tdmSchilderStand`) und Hebel `tdmSchilder("alt")` (= die Entzerrung davor). Reine Zeichnung.
+  let TDM_SCHILDER_STAND=null, TDM_SCHILDER_ALT=false;
   function draw(){
     ctx.clearRect(0,0,W,H);
     kernAktuell=null; // KERN-BUEHNE (61-00): nur die Kampf-Zeichnung unten setzt die Raute, jede andere Disziplin bleibt ohne
@@ -82310,12 +82312,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const hb=Math.max(...b.map(l=>l.hb));
           // Lagen: erst am Ort, dann tiefer (14 px je Stufe, die Plakette ist 15 px hoch), dann seitlich; passt keine frei, gilt die mit der kleinsten Ueberdeckung
           const kand=[[0,0],[0,14],[0,28],[hb+14,0],[-hb-14,0],[hb+14,14],[-hb-14,14],[0,42],[hb+14,28],[-hb-14,28],[2*hb+28,0],[-2*hb-28,0],[0,56],[hb+14,42],[-hb-14,42]];
-          const rechte=(k)=>b.map(l=>({x0:l.ox+k[0]-l.hb,x1:l.ox+k[0]+l.hb,y0:l.oy+k[1]-8,y1:l.oy+k[1]+8}));
+          if(!TDM_SCHILDER_ALT)kand.push([0,70],[hb+14,56],[-hb-14,56],[2*hb+28,14],[-2*hb-28,14],[2*hb+28,28],[-2*hb-28,28],[0,84],[hb+14,70],[-hb-14,70]);   // T3: mehr Lagen, bevor ein Schild ueberdeckt wird
+          let sichtbar=b;   // T3: passt der Block nirgends frei hin, faellt zuerst die Rollenzeile (HEILER) weg, danach das Schild selbst (ausduennen)
+          const rechte=(k)=>sichtbar.map(l=>({x0:l.ox+k[0]-l.hb,x1:l.ox+k[0]+l.hb,y0:l.oy+k[1]-8,y1:l.oy+k[1]+8}));
           const decke=(k)=>{ let a=0; for(const r of rechte(k))for(const q of belegt)a+=Math.max(0,Math.min(r.x1,q.x1)-Math.max(r.x0,q.x0))*Math.max(0,Math.min(r.y1,q.y1)-Math.max(r.y0,q.y0)); return a; };
-          let wahl=kand[0], best=Infinity;
-          for(const k of kand){ const a=decke(k); if(a<best){ best=a; wahl=k; if(a===0)break; } }
+          const suche=()=>{ let w=kand[0], bst=Infinity; for(const k of kand){ const a=decke(k); if(a<bst){ bst=a; w=k; if(a===0)break; } } return [w,bst]; };
+          let [wahl,best]=suche();
+          if(!TDM_SCHILDER_ALT&&best>0&&b.length>1){ sichtbar=b.filter(l=>l.zeile===0); const [w2,b2]=suche(); if(b2<best){ wahl=w2; best=b2; for(const l of b)if(l.zeile!==0)l.aus=true; } else sichtbar=b; }
+          if(!TDM_SCHILDER_ALT&&best>0.3*(2*hb*16)&&sichtbar.length){ for(const l of sichtbar)l.aus=true; sichtbar=[]; }
           for(const l of b){
             l.x=l.ox+wahl[0]; l.y=l.oy+wahl[1];
+            if(l.aus)continue;
             if(wahl[0]!==0||wahl[1]>=28)l.faden=true;
             belegt.push({x0:l.x-l.hb,x1:l.x+l.hb,y0:l.y-8,y1:l.y+8});
           }
@@ -82323,14 +82330,20 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // Faden: von der Oberkante des Schilds zum Platz, an dem das Schild ohne Gedraenge stuende (der Fuss der Figur liegt genau dort darueber)
         ctx.save(); ctx.lineWidth=1; ctx.lineCap="round";
         for(const l of spaeteLabels){
-          if(!l.faden||l.zeile!==0)continue;
+          if(!l.faden||l.zeile!==0||l.aus)continue;
           ctx.globalAlpha=Math.min(.7,l.alpha); ctx.strokeStyle=l.farbe;
           ctx.beginPath(); ctx.moveTo(l.x,l.y-6); ctx.lineTo(l.ox,l.oy-9); ctx.stroke();
           ctx.fillStyle=l.farbe; ctx.beginPath(); ctx.arc(l.ox,l.oy-9,1.6,0,6.283); ctx.fill();
         }
         ctx.restore();
       }
+      if(kr){   // Lesesonde: wie viele Schilder stehen, wie viele sind ausgeduennt, wie viele Paare ueberdecken sich noch (Flaeche in Quadratpunkten)
+        const z=spaeteLabels.filter(l=>!l.aus&&l.hb); let paare=0, flaeche=0;
+        for(let i=0;i<z.length;i++)for(let j=i+1;j<z.length;j++){ if(z[i].grp===z[j].grp)continue; const p=z[i], q=z[j], w=Math.min(p.x+p.hb,q.x+q.hb)-Math.max(p.x-p.hb,q.x-q.hb), h=Math.min(p.y+8,q.y+8)-Math.max(p.y-8,q.y-8); if(w>0&&h>0){ paare++; flaeche+=w*h; } }
+        TDM_SCHILDER_STAND={schilder:z.length, aus:spaeteLabels.filter(l=>l.aus&&l.zeile===0).length, ohneRolle:spaeteLabels.filter(l=>l.aus&&l.zeile!==0).length, paare, flaeche:Math.round(flaeche)};
+      }
       for(const l of spaeteLabels){
+        if(l.aus)continue;
         ctx.globalAlpha=l.alpha;ctx.font=l.fontStr;
         if(kr&&l.hb){   // Schild: dunkle Plakette mit Rand in der Teamfarbe, damit die Kuerzel auf Sand, Blut und Sprites lesbar bleiben (TDM T4-Rest, 20.12.)
           const pw=l.hb+2, ph=7.5;
@@ -91502,6 +91515,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.tdmRollen;
     return f==="an";
   }
+  // T3 (21.12., Chris 14.12.: Nahkaempfer gehen vorn rein, kein Knaeuel, sichtbar wer wen trifft; Befund nach T2: in 31 % der Takte stehen fuenf oder mehr Figuren in 100 Punkten, meist drei Angreifer auf EINEM Gegner):
+  // ZIEL-VERTEILUNG UND 140 -- nur im Format "respawn", nur mit Koerper und Front, nur mit `kampfLeicht` UND Stempel `tdmRollen` ("an"); Hebel `window.__arena.tdmVerteilung("alt")` rechnet den Stand von T2 Zeichen fuer Zeichen.
+  // Zielwahl der Nahkaempfer und Assassinen: der NAECHSTE erreichbare Gegner der Front, aber verteilt -- jeder Mitspieler (Nahkampf, Assassine), der das Ziel schon angeht (Stand vom letzten Takt), kostet `last`;
+  // ein Gegner, der weiter weg steht als der naechste Gegner, kostet `weit` je 100 Punkte (ab `weitAb`). Wer mehr Luft hat, schlaegt: Verbuendete halten `luft` Punkte Mindestabstand (T2: 100), alle Figuren (auch Gegner) `luftAlle`
+  // (Schlagweite bleibt `nahMax`). Alles Gewichte und Abstaende, keine Quoten, kein Deckel; Schaden, Reichweite und die 2-m-Regel der Schlaege bleiben unveraendert.
+  const KZW_VERT=Object.freeze({last:4, weit:1.2, weitAb:60, luft:132, luftAlle:68});
+  let TDM_VERTEILUNG_EXPLIZIT=null;   // Messhebel `window.__arena.tdmVerteilung("an"|"alt"|null)`; null = mit der Rollen-Staffel an
+  let KZW_VERT_AN=false;   // wird zu Beginn jedes Respawn-Gefechts gesetzt (Rollen-Staffel an und Hebel nicht "alt") und am Ende zurueckgenommen
   let KZW_ROLLEN_AN=false;   // wird zu Beginn jedes Respawn-Gefechts gesetzt (kampfLeicht an, Koerper, Stempel) und am Ende zurueckgenommen
   let TDM_PUSTE_EXPLIZIT=null;   // Messhebel `window.__arena.tdmPuste("alt"|"neu"|null)`
   const tdmPusteAktiv=()=>TDM_PUSTE_EXPLIZIT!=="alt";
@@ -91687,6 +91708,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(tdmKnaeuelAktiv()){   // P8f: ein Ziel mitten im Pulk ist weniger gefragt als eines im Freien
           const KN=KZW_KNAEUEL, nb=alle.filter(C=>C!==A&&C!==B&&!C.raus&&kzwDist(B,C)<KN.dichteR).length;
           if(nb>=KN.dichteAb)wk-=KN.dichte*(nb-KN.dichteAb+1);
+        }
+        if(KZW_VERT_AN&&(ra==="nah"||ra==="assassine")&&!(B.rolle==="heiler"||B.rolle==="fernkampf"||B.rolle==="magie")){
+          // T3: verteilt statt gestapelt -- jeder Mitspieler der Front, der B schon angeht, kostet; ein weit entfernter Gegner kostet, wenn ein naeherer da ist
+          const schon=verbuendete.filter(C=>C.kzwZiel===B.kzwI&&kzwKoerperNah(C)).length;
+          wk-=KZW_VERT.last*schon;
+          if(d[i]>dMin+KZW_VERT.weitAb)wk-=KZW_VERT.weit*(d[i]-dMin-KZW_VERT.weitAb)/100;
         }
         if(KZW_VERH_AN&&A.kzwZiel===B.kzwI)wk+=KZW_VERH.bindungPlus;   // K2: wer ein Ziel hat, bleibt eher dabei (gegen Flackern)
         if(KZW_VERH_AN&&(ra==="nah"||ra==="assassine")){   // K2/V2: komme ich in drei Takten ran? Ein weit entferntes oder ausweichendes Ziel verliert an Wert
@@ -92006,15 +92033,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const x of angriffe)x.reicht=kzwDist(x.A,platz.get(x.A))<=K.toleranz&&!x.linie;
     // Abstand halten (kein Stapeln): vier Durchgaenge, feste Reihenfolge.
     const stehend=alle.filter(k=>!k.raus);
-    for(let it=0;it<4;it++)for(let i=0;i<stehend.length;i++)for(let j=i+1;j<stehend.length;j++){
+    const abstandPass=(durchgaenge)=>{
+    for(let it=0;it<durchgaenge;it++)for(let i=0;i<stehend.length;i++)for(let j=i+1;j<stehend.length;j++){
       // Hoch gemessen staerker (Figuren sind hoeher als breit): uebereinander brauchen sie mehr Platz als nebeneinander.
       const p=stehend[i], o=stehend[j], dx=o.x-p.x, dy=(o.y-p.y)*KZW_HOCH, dd=Math.hypot(dx,dy);
       let mind=koerper?(front?FF.abstand:KK.nah.abstand):K.abstand;
       if(front&&p.side===o.side&&tdmKnaeuelAktiv())mind=Math.max(mind,KZW_KNAEUEL.eigen);   // P8f: Verbuendete halten mehr Luft
+      if(KZW_VERT_AN&&front){ mind=Math.max(mind,p.side===o.side?(kzwKoerperNah(p)&&kzwKoerperNah(o)?KZW_VERT.luft:KZW_KNAEUEL.eigen):KZW_VERT.luftAlle); }   // T3: Nahkaempfer derselben Seite stehen weiter auseinander, kein Stapel
       if(dd>=mind)continue;
       const ux=dd>1e-6?dx/dd:Math.cos(i+j), uy=dd>1e-6?dy/dd:Math.sin(i+j), schub=(mind-dd)/2;
       p.x-=ux*schub; p.y-=uy*schub/KZW_HOCH; o.x+=ux*schub; o.y+=uy*schub/KZW_HOCH;
     }
+    };
+    abstandPass(4);
     // Das Getuemmel bleibt in der Feldmitte: alle Stehenden zusammen ein Stueck (`zug`) zur Mitte verschoben -- eine reine
     // Verschiebung, Abstaende (und damit Zielwahl und Reichweite) bleiben gleich; sie haelt den Kampf aus den Raendern unter
     // Anzeigetafel und Bedienleiste.
@@ -92027,6 +92058,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(art==="tdm"){ const FHk=kzwFeldHoehe(koerper); k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,FHk.lo,FHk.hi); if(FHk.neu)kzwEckenKlemme(k); }   // P8e: die Ecken der Arena sind abgerundet
       else { const r=Math.hypot(k.x,k.y), rm=K.ring.rMax; if(r>rm){ k.x*=rm/r; k.y*=rm/r; } }
       k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10;
+    }
+    if(KZW_VERT_AN&&front&&art==="tdm"){   // T3: nach Mitte, Feldrand und Wand noch einmal Luft schaffen (sonst bleibt am Rand und an der Pappwand ein Stapel), danach wieder aufs Feld
+      abstandPass(3);
+      const FHv=kzwFeldHoehe(koerper);
+      for(const k of stehend){ k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,FHv.lo,FHv.hi); if(FHv.neu)kzwEckenKlemme(k); k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10; }
     }
     if(koerper&&KZW_HIND_STAND){
       // P9: intakte Pappen sperren Wege (zuletzt, nach Abstand, Mitte und Klemme: nichts steht danach in einer Wand); danach wieder auf das Feld und runden
@@ -92510,6 +92546,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     KZW_PUSTE_AN=KP; KZW_PUSTE_LEER.clear();
     KZW_JAGD_ASS.clear();
     KZW_ROLLEN_AN=KLA&&koerper&&tdmRollenAktiv();   // T2: Rollen-Staffel (nur mit kampfLeicht, Koerper und Stempel tdmRollen)
+    KZW_VERT_AN=KZW_ROLLEN_AN&&TDM_VERTEILUNG_EXPLIZIT!=="alt";   // T3: Ziel-Verteilung und Luft (gleicher Stempel; Hebel tdmVerteilung("alt") = Stand von T2)
     // Das eigene Tor: Seite 0 links, Seite 1 rechts, die Kaempfer der Seite untereinander gefaechert (kein Stapeln beim Zurueckkehren).
     for(let s=0;s<N;s++){
       const eigene=kaempfer.filter(k=>k.side===s), n=eigene.length;
@@ -92762,7 +92799,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(koerper)TDM_KOERPER_ROLLEN.set(ergebnis,kaempfer.map(k=>k.rolle||"nahkampf"));
     if(SCH)ergebnis.schiri=tdmSchBeschreibung(SCH);
     if(HIND){ ergebnis.hind=kzwHindernisBeschreibung(HIND); ergebnis.hindEnde=HIND.waende.map(w=>w.seg.map(sg=>({hp:r10(sg.hp), bruch:sg.bruch}))); }
-    KZW_HIND_STAND=null; KZW_VERH_AN=false; KZW_PUSTE_AN=false; KZW_ROLLEN_AN=false; KZW_PUSTE_LEER.clear();
+    KZW_HIND_STAND=null; KZW_VERH_AN=false; KZW_PUSTE_AN=false; KZW_ROLLEN_AN=false; KZW_VERT_AN=false; KZW_PUSTE_LEER.clear();
     return ergebnis;
   }
   function tdmGefechtRespawn(seiten,saat,jeSeite){
@@ -93279,16 +93316,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const treffer=e.typ!=="daneben";
     if(tdmKoerperFern(ra)){
       const vfx=tdmVfxFuer(A,ra);
-      tdmKoerperFxLegen({typ:"schuss", art:tdmSchussArt(A,ra), vfx:vfx.geschoss, ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:340, farbe:kampfSeitenFarbe(A.side), treffer, side:A.side});
+      tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"schuss", art:tdmSchussArt(A,ra), vfx:vfx.geschoss, ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:340, farbe:kampfSeitenFarbe(A.side), treffer, side:A.side});
       if(treffer){   // Einschlag: beginnt, wenn das Geschoss ankommt (Beginn in der Zukunft), liegt am Ziel
-        const d=TDM_VFX[vfx.einschlag]; tdmKoerperFxLegen({typ:"einschlag", vfx:vfx.einschlag, ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:kampfSeitenFarbe(A.side), treffer:true, schwach:e.typ==="schwachstelle"});
+        const d=TDM_VFX[vfx.einschlag]; tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"einschlag", vfx:vfx.einschlag, ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:kampfSeitenFarbe(A.side), treffer:true, schwach:e.typ==="schwachstelle"});
         tdmKoerperFx[tdmKoerperFx.length-1].ab+=TDM_FLUG_MS;
       }
     }else if(treffer){   // Nahkampf-Treffer: Aufprall am Ziel, kurz nach dem Ausholen
-      const d=TDM_VFX.fx_aufprall; tdmKoerperFxLegen({typ:"einschlag", vfx:"fx_aufprall", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:"#ffffff", treffer:true, schwach:e.typ==="schwachstelle"});
+      const d=TDM_VFX.fx_aufprall; tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"einschlag", vfx:"fx_aufprall", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:"#ffffff", treffer:true, schwach:e.typ==="schwachstelle"});
       tdmKoerperFx[tdmKoerperFx.length-1].ab+=70;
     }else if(rz==="nahkampf"||rz==="assassine"){   // Fehlschlag gegen einen Nahkaempfer: Block
-      tdmKoerperFxLegen({typ:"block", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:520, farbe:"#cfe3ff"});
+      tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"block", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:520, farbe:"#cfe3ff"});
       Z.lunge=Math.max(Z.lunge||0,0.12);
     }
   }
@@ -94044,6 +94081,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tdmRueckzug:(v)=>{ const vorher=TDM_RUECK_EXPLIZIT; TDM_RUECK_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // T1a: Rueckzug ohne Heiler seltener, Verfolger folgen dem Ziel ('alt' = Stand von K3)
     tdmPuste:(v)=>{ const vorher=TDM_PUSTE_EXPLIZIT; TDM_PUSTE_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // K3: Puste und Rueckzug (nur mit kampfLeicht; 'alt' = Stand von K2)
     tdmRollen:(v)=>{ const vorher=TDM_ROLLEN_EXPLIZIT; TDM_ROLLEN_EXPLIZIT=(v==='an'||v==='alt')?v:null; return vorher; },   // T2: Rollen-Staffel (nur mit kampfLeicht; ohne Hebel gilt der Umschlag tdmRollen, Standard aus)
+    tdmSchilder:(v)=>{ const vorher=TDM_SCHILDER_ALT?"alt":null; TDM_SCHILDER_ALT=(v==="alt"); return vorher; },   // T3: Namensschilder ohne Ueberlappung ('alt' = Entzerrung davor; reine Zeichnung)
+    tdmSchilderStand:()=>TDM_SCHILDER_STAND,   // T3: Lesesonde der letzten Schilder-Zeichnung {schilder, aus, ohneRolle, paare, flaeche}
+    tdmVerteilung:(v)=>{ const vorher=TDM_VERTEILUNG_EXPLIZIT; TDM_VERTEILUNG_EXPLIZIT=(v==='an'||v==='alt')?v:null; return vorher; },   // T3: Ziel-Verteilung und Luft (nur mit Rollen-Staffel; 'alt' = Stand von T2)
     tdmVerhalten:(v)=>{ const vorher=TDM_VERHALTEN_EXPLIZIT; TDM_VERHALTEN_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // K2: Verhalten (Halt, Lage-Bewertung, wer schiesst steht, Erreichbarkeit; nur mit kampfLeicht; 'alt' = Stand von K4)
     tdmKnaeuel:(v)=>{ const vorher=TDM_KNAEUEL_EXPLIZIT; TDM_KNAEUEL_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8f: Rollen-Abstaende und Gedraenge-Abzug in allen Phasen (Messhebel; 'alt' = Stand von P8e)
     tdmHindernis:(v)=>{ const vorher=TDM_HINDERNIS_EXPLIZIT; TDM_HINDERNIS_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P9: Pappwaende und Stachelfalle (Messhebel; 'alt' = Stand von P8e)
@@ -94054,7 +94094,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tdmFront:(v)=>{ const vorher=TDM_FRONT_EXPLIZIT; TDM_FRONT_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8c: Front-Linie, Rueckzug, Ausweichen ('alt' = Stand von P8b)
     tdmSupport:(v)=>{ const vorher=TDM_SUPPORT_EXPLIZIT; TDM_SUPPORT_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8b: Heilen, Abfangen, Support ('alt' = Stand von P8a)
     // Lesesonde und Aufnahme-Hebel (nur Anzeige): `tdmKoerperStand()` gibt die laufenden Effekte (Art, Alter 0..1) und die Rollen je Figur zurueck; `tdmKoerperFriere(true|false)` haelt ihre Zeit fuer ein Standbild an.
-    tdmKoerperStand:()=>{ const R=tdmReplay; if(!R||!R.respawn)return null; const ms=jetztMs(); return {rollen:U.map((u,i)=>tdmKoerperRolle(i)), pos:U.map(u=>({x:Math.round(u.x),y:Math.round(u.y),seite:u.side,raus:!!u.down})), fx:tdmKoerperFx.map(f=>({typ:f.typ, farbe:f.farbe||null, art:f.art||null, vfx:f.vfx||null, wer:U.findIndex(u=>u.x===f.ax&&u.y===f.ay), ziel:U.findIndex(u=>u.x===f.zx&&u.y===f.zy), abstand:Math.round(Math.hypot(f.ax-f.zx,f.ay-f.zy)), zx:f.zx, zy:f.zy, alter:Math.round(Math.min(1,(ms-f.ab)/f.dauer)*100)/100, treffer:f.treffer!==false}))}; },
+    tdmKoerperStand:()=>{ const R=tdmReplay; if(!R||!R.respawn)return null; const ms=jetztMs(); return {rollen:U.map((u,i)=>tdmKoerperRolle(i)), pos:U.map(u=>({x:Math.round(u.x),y:Math.round(u.y),seite:u.side,raus:!!u.down})), fx:tdmKoerperFx.map(f=>({wi:f.wi!=null?f.wi:-1, zi:f.zi!=null?f.zi:-1, typ:f.typ, farbe:f.farbe||null, art:f.art||null, vfx:f.vfx||null, wer:U.findIndex(u=>u.x===f.ax&&u.y===f.ay), ziel:U.findIndex(u=>u.x===f.zx&&u.y===f.zy), abstand:Math.round(Math.hypot(f.ax-f.zx,f.ay-f.zy)), zx:f.zx, zy:f.zy, alter:Math.round(Math.min(1,(ms-f.ab)/f.dauer)*100)/100, treffer:f.treffer!==false}))}; },
     tdmKoerperFriere:(an)=>{ tdmKoerperFrier=an?jetztMs():null; return an?tdmKoerperFrier:null; },
     tdmRespZeiten:()=>tdmRespZeiten(),
     tdmRespStand:()=>{ const r=tdmRespStand(); return r?JSON.parse(JSON.stringify(r)):null; },   // Lesestand der Uhr im Format respawn (Takt, Restsekunden, Phase, Tore) fuer Tests und Aufnahmen

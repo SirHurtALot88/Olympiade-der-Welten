@@ -93,7 +93,7 @@ describe("Stärke und Potenzial aus den zwölf Attributen", () => {
     const r = baueStaerkePotenzial(werte(), alle, skala, { von: gw(), bis: gw() });
     expect(r.staerkeRoh).toBeCloseTo(mittelHeute(), 6);
     expect(r.staerke).toBeCloseTo(staerkeAufSkala(mittelHeute(), anker), 6);
-    expect(r.skala).toEqual({ anzahl: 3000, median: 40, best: 70 });
+    expect(r.skala).toEqual({ anzahl: 3000, median: 40, best: 70, gestreckt: false });
   });
 
   it("ohne Skala bleibt es beim Rohmittel", () => {

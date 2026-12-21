@@ -12,7 +12,7 @@ describe("TDM Schilder im Gedraenge (T4-Rest)", () => {
     it(`${name}: Name und Rollenzeile bilden einen Block`, () => {
       expect(text).toContain("grp:u,zeile:zeile||0");
       expect(text).toContain("const bloecke=new Map();");
-      expect(text).toContain("const rechte=(k)=>b.map(l=>");
+      expect(text).toContain("const rechte=(k)=>sichtbar.map(l=>");
     });
     it(`${name}: Plakette und Faden`, () => {
       expect(text).toContain("ctx.roundRect(l.x-pw,l.y-ph,pw*2,ph*2,3)");

@@ -37,13 +37,13 @@ export function geld(wert: number | null | undefined, stellen = 1): string {
 
 /** Marktwert als Spanne bei Fremden („24,5 bis 31 C“), sonst exakt wie `geld`. */
 export function marktwertGeld(wert: number | null | undefined, spanne: { von: number; bis: number; exakt: boolean } | null | undefined, stellen = 1): string {
-  if (spanne && !spanne.exakt) return `${formatNlNumber(spanne.von, 0, stellen)} bis ${formatNlNumber(spanne.bis, 0, stellen)} C`;
+  if (spanne && !spanne.exakt) return `${formatNlNumber(spanne.von, stellen, 0)} bis ${formatNlNumber(spanne.bis, stellen, 0)} C`;
   return geld(wert, stellen);
 }
 
 /** Wie `marktwertGeld`, aber ohne „C“ (Kennzahl-Kachel mit eigener Einheit). */
 export function marktwertZahl(wert: number | null | undefined, spanne: { von: number; bis: number; exakt: boolean } | null | undefined, stellen = 1): string {
-  if (spanne && !spanne.exakt) return `${formatNlNumber(spanne.von, 0, stellen)} bis ${formatNlNumber(spanne.bis, 0, stellen)}`;
+  if (spanne && !spanne.exakt) return `${formatNlNumber(spanne.von, stellen, 0)} bis ${formatNlNumber(spanne.bis, stellen, 0)}`;
   return zahl(wert, stellen);
 }
 

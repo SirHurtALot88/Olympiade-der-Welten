@@ -3475,8 +3475,58 @@ export type TransferBilanzRecord = {
   ligaPunkte?: Array<[number, number]>;
 };
 
+/** Eine Rate einer Ablöse: faellig zur Saisonmitte der Saison mit der Nummer `saison`. */
+export type AbloeseRate = {
+  /** Saisonnummer, in deren Saisonmitte die Rate faellig ist (season-3 = 3). */
+  saison: number;
+  betrag: number;
+  /** Gebucht (Kasse des Kaeufers runter, Kasse des Verkaeufers rauf): Saison, Spieltag, Zeitpunkt. Fehlt, solange offen. */
+  gebucht?: { seasonId: string; matchdayId: string; createdAt: string } | null;
+};
+
+/** Ratenplan einer Ablöse (`seasonState.abloeseRatenPlaene`, Stempel `abloeseRaten`). `gesamt` = `sofort` + Summe der Raten. */
+export type AbloeseRatenPlan = {
+  id: string;
+  playerId: string;
+  playerName?: string | null;
+  kaeuferTeamId: string;
+  verkaeuferTeamId: string;
+  /** Saison und Spieltag des Kaufs. */
+  kaufSeasonId: string;
+  kaufSaison: number;
+  gesamt: number;
+  sofort: number;
+  raten: AbloeseRate[];
+};
+
 /** Vorgang „Angebot an ein anderes Team“ (siehe `SeasonState.angebote`). */
 export type AngebotStatus = "offen" | "gegenforderung" | "angenommen" | "abgelehnt" | "verfallen" | "ausgefuehrt" | "gescheitert" | "zurueckgenommen";
+
+/** Geduld des Verkaeufer-Teams gegenueber einem Kaeufer (Stempel `verhandlungGeduld`): `geduld` 0 bis 100 zum Spieltag `spieltag`, erholt sich je Spieltag; `sperreBis` = bis zu diesem Spieltag (ausschliesslich) spricht das Team nicht mit dem Kaeufer. */
+/** VERHANDLUNG-SPIELRAUM: Zaehler je Saison fuer die spaetere Messung (`lib/market/verhandlung-zaehler.ts`). */
+export type VerhandlungsZaehler = {
+  seasonId: string;
+  /** Neue Vorgaenge (erstes Gebot). */
+  angebote: number;
+  /** Antworten der Verkaeufer-KI insgesamt (jede Runde). */
+  runden: number;
+  angenommen: number;
+  gegenangebot: number;
+  letztes: number;
+  /** Absage mit Grund (zu niedrig, nicht zu haben) und ausgeschlagenes „letztes Angebot“. */
+  abgelehnt: number;
+  /** Das Team hat die Verhandlung abgebrochen (Sperre). */
+  gescheitert: number;
+};
+
+export type VerhandlungsStand = {
+  seasonId: string;
+  kaeuferTeamId: string;
+  verkaeuferTeamId: string;
+  geduld: number;
+  spieltag: number;
+  sperreBis?: number | null;
+};
 
 export type AngebotVorgangRecord = {
   id: string;
@@ -3490,10 +3540,16 @@ export type AngebotVorgangRecord = {
   activePlayerId: string;
   /** Der gebotene Betrag in C; nach einer angenommenen Gegenforderung der Betrag der Gegenforderung. */
   betrag: number;
+  /** ABLOESE-RATEN (21.12., Football-Manager-Logik): Sofortbetrag in C (auch 0) und Anzahl der jaehrlichen Raten (1 bis 5); `betrag` ist der Gesamtpreis. Fehlt = alles sofort. */
+  sofort?: number | null;
+  raten?: number | null;
   gestelltAm: string | null;
   status: AngebotStatus;
   /** Gegenforderung des Verkaeufers (nur Status `gegenforderung`). */
   gegenBetrag?: number | null;
+  /** ABLOESE-RATEN: Sofortbetrag und Ratenzahl der Gegenforderung („60 sofort“, „30 sofort + 40 in 3 Raten“, „80 in 4 Raten“); fehlen sie, gilt die Zahlweise des Gebots. */
+  gegenSofort?: number | null;
+  gegenRaten?: number | null;
   /** Code, warum es abgelehnt wurde oder nicht ausgefuehrt werden konnte (Anzeige ueber `vormerkGrundText`/`angebotGrundText`). */
   grund?: string | null;
   /** Im Budget des Kaeufers reservierter Betrag; nur solange der Vorgang offen, in Gegenforderung oder angenommen ist. */
@@ -3502,6 +3558,13 @@ export type AngebotVorgangRecord = {
   fristAbschluesse?: number;
   /** Der Preis, zu dem der Wechsel gebucht wurde (Status `ausgefuehrt`). */
   preis?: number | null;
+  /** VERHANDLUNG-GEDULD (21.12.): Runde (1 = erstes Gebot), Geduld des Verkaeufers nach seiner letzten Antwort (0 bis 100), `letztes` = die Gegenforderung ist sein letztes Angebot (nur annehmen oder ablehnen), Barwert des zuletzt beurteilten Gebots (Verschlechterung kostet extra). */
+  runde?: number | null;
+  geduld?: number | null;
+  letztes?: boolean | null;
+  verhandlungBarwert?: number | null;
+  /** VERHANDLUNG-SPIELRAUM (21.12.): die letzte Forderung des Verkaeufers in Sofortgeld (Barwert), von der aus er in der naechsten Runde nachgibt; fehlt in Runde 1 (dann gilt der Wunschpreis). */
+  verhandlungForderung?: number | null;
   aktualisiertAm?: string | null;
 };
 
@@ -3525,6 +3588,11 @@ export type TransferHistoryEntry = {
   salary: number;
   /** HANDGELD (H1): bei diesem Kauf zusaetzlich zur Ablöse aus der Kasse gezahlt (nie Teil der Ablöse). */
   handgeld?: number | null;
+  /**
+   * ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): bei einem Kauf mit Raten der Teil der Ablöse, der bei der Unterschrift bar gezahlt wurde (Anzahlung).
+   * `fee` bleibt der volle Preis; der Rest kommt als Raten (`seasonState.abloeseRatenPlaene`). Ohne Raten fehlt das Feld (dann ist `fee` ganz bar).
+   */
+  abloeseSofort?: number | null;
   marketValue: number;
   remainingContractLength: number;
   happenedAt: string;
@@ -5035,6 +5103,24 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** MARKTWERT_AUFSCHLAG (21.12., lib/resolve/marktwert-aufschlag.ts): Wechselliste der laufenden Saison, nur neue Spiele. */
+  marktwertAufschlag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** MARKTWERT_NEBEL (21.12., lib/resolve/marktwert-nebel.ts): Wechselliste der laufenden Saison, nur neue Spiele (Bekanntheit des Aufschlags, Spanne bei Fremden). */
+  marktwertNebel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** VERHANDLUNG_SPIELRAUM (21.12., lib/resolve/verhandlung-spielraum.ts): Wechselliste der laufenden Saison. */
+  verhandlungSpielraum?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** ABLOESE_RATEN (21.12., lib/resolve/abloese-raten.ts): Wechselliste der laufenden Saison. */
+  abloeseRaten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** ABLOESE-RATEN: Ratenplaene aller Kaeufe mit Raten (bleiben ueber die Saisons, bis die letzte Rate gebucht ist). */
+  abloeseRatenPlaene?: AbloeseRatenPlan[];
+  /** VERHANDLUNG-GEDULD (21.12., lib/resolve/verhandlung-geduld.ts): Wechselliste der laufenden Saison. */
+  verhandlungGeduld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** VERHANDLUNG-GEDULD: Geduld und Sperre je Paar (Kaeufer, Verkaeufer) in dieser Saison (`lib/market/angebot-verhandlung.ts`). */
+  verhandlungsStaende?: VerhandlungsStand[];
+  /** VERHANDLUNG-SPIELRAUM: Zaehler je Saison (Angebote, Antworten, Annahmen, Gegenangebote, Absagen, Scheitern). */
+  verhandlungsZaehler?: VerhandlungsZaehler[];
+  /** AUSLAND_REICHTUM (21.12., lib/resolve/ausland-reichtum.ts): Wechselliste der laufenden Saison. */
+  auslandReichtum?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** WELT_ENTWICKLUNG (21.12., lib/resolve/welt-entwicklung.ts): Wechselliste der laufenden Saison. */
   weltEntwicklung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_GELD (21.12., lib/resolve/ausland-geld.ts): Wechselliste der laufenden Saison. */
@@ -5131,8 +5217,8 @@ export type SeasonState = {
   zeitfahrenEtappenLaenge?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ALTER_REGEL (19.12., lib/resolve/alter-regel.ts, Konzept alter/konzept.md): Wechselliste der laufenden Saison. */
   alterRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
-  /** STÄRKE-ANKER (20.12., lib/resolve/staerke-anker.ts): einmal gemessener Maßstab der Anzeige „Stärke“ (Mitte aller Spieler = 60, Bester = 100). Nur Anzeige. */
-  staerkeAnker?: { gemessenIn: string | null; median: number; best: number; anzahl: number } | null;
+  /** STÄRKE-ANKER (20.12., lib/resolve/staerke-anker.ts): einmal gemessener Maßstab der Anzeige „Stärke“ (Mitte aller Spieler = 60). Ohne `knoten`: Bester = 100, linear. Mit `knoten` (21.12.): gestreckt, Rohwerte an neun Stellen der Welt. Nur Anzeige. */
+  staerkeAnker?: { gemessenIn: string | null; median: number; best: number; anzahl: number; knoten?: number[] } | null;
   /** AUSLANDSANGEBOTE an unsere Teams (T5 bis T7, 19.12., lib/schatten/auslands-angebote.ts); nur mit Stempel `auslandsAngebote` „neu“. */
   auslandsAngebotListe?: import("@/lib/schatten/schatten-typen").AuslandsAngebotRecord[];
   /** AUSLANDS_ANGEBOTE (19.12., lib/resolve/auslands-angebote.ts): Wechselliste der laufenden Saison. */

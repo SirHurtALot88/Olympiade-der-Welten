@@ -232,6 +232,16 @@ export const NIVEAU_SPITZE_LAGE = 0.41;
 /** Pflichtkader unserer Teams: ein Auslandsklub darunter nimmt bei der Erstverteilung notfalls auch zu starke Spieler (die schwaechsten der Abgelehnten). */
 export const NIVEAU_PFLICHTKADER = 10;
 /**
+ * AUSLAND_REICHTUM (Stempel `auslandReichtum`, Chris 21.12.): die Stars gehen in die REICHSTEN Ligen. Gewuenschtes Staerke-Verhaeltnis der Liga 1 zu unserer Liga 1 (= 1,0):
+ * Aurelien 1,6 / Solmara 1,3 / Brumeval 0,85 / Vesperia 0,65, je +-0,1 (Messung `scripts/schatten/messe-startdraft-mw.ts`). Reichtum eines Klubs = dieses Verhaeltnis (auf Aurelien
+ * Liga 1 = 1 bezogen) x Liga-Faktor (Liga 2 deutlich weniger) x kleiner Ruf-Zuschlag. Die Klubs werden nach Reichtum geordnet; der Klub an Platz c von n Kaderplaetzen bekommt als
+ * Zielstaerke `1 - c/Spieler ohne Kader` (1 = der staerkste Spieler ohne Kader, 0 = der schwaechste), also die Spieler, die bei einer reinen Reihenfolge nach Reichtum zu ihm kaemen.
+ * Die Erstverteilung gewichtet jeden Klub fuer einen Spieler mit exp(-(Abstand/Breite)^2), nie unter `boden` (kein Deckel, nur Gewichtung; ein Spieler findet immer einen Klub, und
+ * sind die Passenden voll, rutscht er durch). Aenderbar (Messung mit `--param=breite:0.2,boden:0.01`).
+ */
+export const REICHTUM_NIVEAU: Record<KontinentId, number> = { AUR: 1.6, SOL: 1.3, BRU: 0.85, VES: 0.65 };
+export const REICHTUM = { liga2: 0.4, ruf: 0.2, breite: 0.1, boden: 0.00001 };
+/**
  * SCHNELL-WERTUNG (T4, Stempel `schattenWertung`): Zahlen der Rechnung ohne Arena. Gemessen an UNSERER Liga (`scripts/schatten/probe-wertung.ts`, Abbild
  * Spielstand "CF new"): der Staerkere gewinnt etwa 84 %, das Remis kommt in etwa 9 % vor, Median |Verhaeltnis| 3, PP und Eignung haengen mit r etwa 0,65 zusammen (Echtwerte: 83 bis 86 %, 9 %, 3, 0,55 bis 0,80).
  */

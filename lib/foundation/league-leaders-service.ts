@@ -162,7 +162,7 @@ type LeaderCandidateRow = {
 
 function formatLeaderValue(categoryId: string, value: number): string {
   if (categoryId === "training") {
-    return `${value > 0 ? "+" : ""}${formatLocalePoints(value, 1)} SP`;
+    return `${value > 0 ? "+" : ""}${formatLocalePoints(value, 1)} AP`;
   }
 
   if (categoryId === "mvs" || categoryId === "ovr") {
