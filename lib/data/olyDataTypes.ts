@@ -3593,6 +3593,8 @@ export type TransferHistoryEntry = {
    * `fee` bleibt der volle Preis; der Rest kommt als Raten (`seasonState.abloeseRatenPlaene`). Ohne Raten fehlt das Feld (dann ist `fee` ganz bar).
    */
   abloeseSofort?: number | null;
+  /** ABGABE_AUFLOESUNG (21.12.): Abgabe ohne Kaeufer = Vertragsaufloesung; `fee` ist 0, `buyoutCost` die gezahlte Abfindung (halbes Restgehalt). */
+  aufloesung?: boolean;
   marketValue: number;
   remainingContractLength: number;
   happenedAt: string;
@@ -5112,6 +5114,8 @@ export type SeasonState = {
    * `gesamtAlt`/`gesamtNeu` dieselben Stellen des Gesamtwerts (`gesamtwertAusAttributen`, fuer den Vergleich mit dem Potenzial), `faktor` = mittlere Steigung (Budgets der Entwicklung).
    */
   attributSkalaAnker?: { mittelAlt: number[]; mittelNeu: number[]; gesamtAlt: number[]; gesamtNeu: number[]; faktor: number } | null;
+  /** ABGABE_AUFLOESUNG (21.12., lib/resolve/abgabe-aufloesung.ts): Wechselliste der laufenden Saison. */
+  abgabeAufloesung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SCOUT_DUELL (21.12., lib/resolve/scout-duell.ts): Wechselliste der laufenden Saison. */
   scoutDuell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**

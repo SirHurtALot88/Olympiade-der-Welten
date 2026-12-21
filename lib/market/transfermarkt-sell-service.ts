@@ -94,6 +94,8 @@ export type TransfermarktSellPreview = {
   salePrice: number | null;
   buyoutCost?: number | null;
   netProceeds?: number | null;
+  /** ABGABE_AUFLOESUNG (21.12.): gesetzt, wenn die Abgabe ohne Kaeufer eine Vertragsaufloesung ist (Erloes 0, `buyoutCost` = Abfindung). */
+  aufloesung?: { abfindung: number } | null;
   profit: number | null;
   salaryReduction: number | null;
   projectedReadinessAfterSell: LegacyMatchdayReadinessStatus | "unknown" | null;

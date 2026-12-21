@@ -144,6 +144,7 @@ import { draftGehaltRahmenFuer } from "@/lib/resolve/draft-gehalt-rahmen";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
 import { lohnGebietFuer } from "@/lib/resolve/lohn-gebiet";
 import { attributSkalaFuer } from "@/lib/resolve/attribut-skala";
+import { abgabeAufloesungFuer } from "@/lib/resolve/abgabe-aufloesung";
 import { karriereEndeFuer } from "@/lib/resolve/karriere-ende";
 import { auslandGehaltWeltFuer } from "@/lib/resolve/ausland-gehalt-welt";
 import { auslandGeldFuer } from "@/lib/resolve/ausland-geld";
@@ -317,6 +318,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("lohnUnten", "lohnUnten", lohnUntenFuer(gs, md)),
     z("lohnGebiet", "lohnGebiet", lohnGebietFuer(gs, md)),
     z("attributSkala", "attributSkala", attributSkalaFuer(gs)),
+    z("abgabeAufloesung", "abgabeAufloesung", abgabeAufloesungFuer(gs, md)),
     z("draftGehaltRahmen", "draftGehaltRahmen", draftGehaltRahmenFuer(gs, md)),
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
     z("vorstandGehaltBasis", "vorstandGehaltBasis", vorstandGehaltBasisFuer(gs, md)),
