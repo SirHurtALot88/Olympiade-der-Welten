@@ -168,7 +168,7 @@ const PHASE_LABELS: Record<AdminSeasonSimulationPhaseId, string> = {
 };
 
 const RUN_DIR = path.join(process.cwd(), "outputs", "admin-season-simulation", "runs");
-const MAX_PHASE_MS = 180_000;
+const MAX_PHASE_MS = Number(process.env.OLY_ADMIN_SIM_PHASE_MS) > 0 ? Number(process.env.OLY_ADMIN_SIM_PHASE_MS) : 180_000;
 
 type MatchdayPerformanceRow = {
   seasonId: string;
