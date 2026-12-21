@@ -113,7 +113,7 @@
 .kre tbody tr.kre-mein-zeile.kre-sel td { background: rgba(240, 195, 90, 0.12); }
 .kre-nm { display: flex; align-items: center; gap: calc(0.6 * var(--spu)); min-width: 0; }
 .kre-ph { width: calc(2 * var(--spu)); height: calc(2 * var(--spu)); border-radius: calc(0.4 * var(--spu)); border: 1px solid var(--bc-linie); object-fit: cover; flex: none; background: var(--bc-flaeche-2, #1a2231); display: inline-block; }
-.kre-nm b { min-width: 0; padding-right: 0.15em; font: 700 calc(1.12 * var(--spu)) / 1 var(--bc-haus); font-style: italic; color: var(--bc-creme); overflow: hidden; text-overflow: ellipsis; }
+.kre-nm b { display: block; white-space: nowrap; min-width: 0; padding-right: 0.3em; font: 700 calc(1.12 * var(--spu)) / 1 var(--bc-haus); font-style: italic; color: var(--bc-creme); overflow: hidden; text-overflow: ellipsis; }
 .kre-nm > span:last-child { font-size: calc(0.78 * var(--spu)); flex: none; }
 .kre-klub { display: flex; align-items: center; gap: calc(0.5 * var(--spu)); min-width: 0; }
 .kre-lg { width: calc(1.55 * var(--spu)); height: calc(1.55 * var(--spu)); border-radius: calc(0.3 * var(--spu)); object-fit: cover; flex: none; border: 1px solid var(--bc-linie); }
@@ -179,13 +179,13 @@
 .kre-knopf:disabled { opacity: 0.45; cursor: not-allowed; }
 .kre-knopf.kre-leise { background: transparent; color: var(--bc-tinte); border: 1px solid var(--bc-linie); }
 /* Spaltenbreiten (feste Tabelle): Name und Team bekommen den meisten Platz */
-.kre th:nth-child(1), .kre td:nth-child(1) { width: 29%; }
+.kre th:nth-child(1), .kre td:nth-child(1) { width: 32%; }
 .kre table:has(th:nth-child(8)) th:nth-child(2) { width: 6%; }
-.kre table:has(th:nth-child(8)) th:nth-child(3) { width: 24%; }
-.kre table:has(th:nth-child(8)) th:nth-child(4) { width: 9%; }
-.kre table:has(th:nth-child(8)) th:nth-child(5) { width: 7%; }
-.kre table:has(th:nth-child(8)) th:nth-child(6) { width: 11%; }
-.kre table:has(th:nth-child(8)) th:nth-child(7) { width: 14%; }
-.kre table:has(th:nth-child(8)) th:nth-child(8) { width: 8%; }
+.kre table:has(th:nth-child(8)) th:nth-child(3) { width: 20%; }
+.kre table:has(th:nth-child(8)) th:nth-child(4) { width: 8%; }
+.kre table:has(th:nth-child(8)) th:nth-child(5) { width: 6%; }
+.kre table:has(th:nth-child(8)) th:nth-child(6) { width: 9%; }
+.kre table:has(th:nth-child(8)) th:nth-child(7) { width: 12%; }
+.kre table:has(th:nth-child(8)) th:nth-child(8) { width: 7%; }
 .kre table:not(:has(th:nth-child(5))) th:nth-child(2) { width: 8%; }
 .kre table:not(:has(th:nth-child(5))) th:nth-child(3) { width: 31%; }

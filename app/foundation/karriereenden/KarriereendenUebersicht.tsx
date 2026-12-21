@@ -333,7 +333,7 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
                           ) : (
                             <span className="kre-ph" />
                           )}
-                          <b>{z.name}</b>
+                          <b title={z.name}>{z.name}</b>
                           <KlassenFarbTag className={z.className} mitAchse={false} />
                         </span>
                       </td>
@@ -375,7 +375,7 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
                           ) : (
                             <span className="kre-ph" />
                           )}
-                          <b>{z.name}</b>
+                          <b title={z.name}>{z.name}</b>
                           <KlassenFarbTag className={z.className} mitAchse={false} />
                         </span>
                       </td>
