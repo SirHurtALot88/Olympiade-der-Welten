@@ -96,4 +96,18 @@ describe("Dynamische Gehaltsquote im Vorstands-Stand", () => {
     const g = topfGehalt(fixture({ saison: 2, stempel: stempelMit }));
     expect(g.gesamt).toBeLessThan(90);
   });
+
+  it("EIN TOPF: die Gehaltsreserve (Bonus x feste Einnahmen) wird zuerst vom Polster abgezogen, der Transfertopf rechnet mit dem Rest", () => {
+    const ohneBonus = berechneVorstandBudgetStand(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(100) }), "H-1");
+    const mitBonus = berechneVorstandBudgetStand(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(130, 130) }), "H-1");
+    expect(ohneBonus.gehalt.gehaltReserve).toBe(0);
+    // Quote 130, Grund 110 aus dem Fixture-Helfer: der Bonus ist 20 Punkte der festen Einnahmen (80) = 16 C.
+    expect(mitBonus.gehalt.gehaltReserve).toBeCloseTo(16, 1);
+    // Basis des Transfertopfs vor der Kaderpflicht-Freigabe (leerer Kader im Fixture hebt `gesamt` sonst auf den Pflicht-Boden).
+    const diff = ohneBonus.kaderpflicht.basisFreiAbloese - mitBonus.kaderpflicht.basisFreiAbloese;
+    // Mindestens die Reserve mal Quote; ohne Notreserve waechst der Gehaltspuffer (0,35 x Gehaltsbudget) zusaetzlich mit dem hoeheren Rahmen.
+    expect(diff).toBeGreaterThanOrEqual((mitBonus.gehalt.gehaltReserve ?? 0) * (mitBonus.wirksamerAnteil || 1) - 0.5);
+    expect(diff).toBeGreaterThan(10);
+  });
 });
+

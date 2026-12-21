@@ -2675,7 +2675,7 @@ export type VorstandQuoteZeile = { schluessel: string; punkte: number; text: str
 
 /**
  * DYNAMISCHE GEHALTSQUOTE (21.12.): was der Vorstand einem Team fuer EINE Saison freigibt, eingefroren zum Saisonstart (nie mitten in der Saison neu gerechnet).
- * `punkte` = gedaempfte Quote (100 = feste Einnahmen), `ziel` = Zielquote Q* vor der Daempfung, `boostMax` = was das Polster ueber der Ruecklage hoechstens traegt.
+ * `punkte` = gedaempfte Quote (100 = feste Einnahmen), `ziel` = Zielquote Q* vor der Daempfung, `boostMax` = Zielquote des Polster-Bonus (Grundquote plus Anteil am Polster, hoechstens das Doppelte der Grundquote).
  */
 export type VorstandQuoteEintrag = {
   seasonId: string;
@@ -2687,6 +2687,8 @@ export type VorstandQuoteEintrag = {
   boost?: number;
   /** Sonderregel: sparsames Team mit grossem Polster griff in dieser Saison voll an (Halte-Schwelle der Folgesaison niedriger). */
   wucht?: boolean;
+  /** Liga (1 oder 2) zum Saisonstart: die Folgesaison erkennt daran den Aufsteiger. */
+  liga?: 1 | 2;
   zeilen: VorstandQuoteZeile[];
   /** Kasse, feste Einnahmen und Quote zum Saisonstart: Grundlage von Betriebsergebnis, Absturz-Schutz und Daempfung der Folgesaison. */
   kasse: number;
