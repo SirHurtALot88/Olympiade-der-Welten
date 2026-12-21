@@ -161,6 +161,9 @@ import { abloeseRatenFuer } from "@/lib/resolve/abloese-raten";
 import { verhandlungGeduldFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumFuer } from "@/lib/resolve/verhandlung-spielraum";
 import { verhandlungInteressenFuer } from "@/lib/resolve/verhandlung-interessen";
+import { verhandlungKlauselnFuer } from "@/lib/resolve/verhandlung-klauseln";
+import { kiKaeuferFuer } from "@/lib/resolve/ki-kaeufer";
+import { verhandlungSpielerFuer } from "@/lib/resolve/verhandlung-spieler";
 import { handgeldNurFreiFuer } from "@/lib/resolve/handgeld-nur-frei";
 import { auslandReichtumFuer } from "@/lib/resolve/ausland-reichtum";
 import { vorstandGehaltBasisFuer } from "@/lib/resolve/vorstand-gehalt-basis";
@@ -347,6 +350,9 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("verhandlungGeduld", "verhandlungGeduld", verhandlungGeduldFuer(gs, md)),
     z("verhandlungSpielraum", "verhandlungSpielraum", verhandlungSpielraumFuer(gs, md)),
     z("verhandlungInteressen", "verhandlungInteressen", verhandlungInteressenFuer(gs, md)),
+    z("verhandlungSpieler", "verhandlungSpieler", verhandlungSpielerFuer(gs, md)),
+    z("verhandlungKlauseln", "verhandlungKlauseln", verhandlungKlauselnFuer(gs, md)),
+    z("kiKaeufer", "kiKaeufer", kiKaeuferFuer(gs, md)),
     z("handgeldNurFrei", "handgeldNurFrei", handgeldNurFreiFuer(gs, md)),
     z("auslandReichtum", "auslandReichtum", auslandReichtumFuer(gs, md)),
     z("marktwertModell", "marktwertModell", marktwertModellFuer(gs, md)),

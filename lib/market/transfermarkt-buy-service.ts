@@ -43,6 +43,11 @@ export type TransfermarktBuyParams = {
   /** Werbeklausel (23.11.): Wahl am Verhandlungstisch; ohne Angabe entscheidet bei KI-Teams die KI-Regel, sonst Standard. */
   marketingKlausel?: Werbeklausel | null;
   promisedRole?: RosterPromisedRole;
+  /**
+   * VERHANDLUNG-SPIELER (S5, 21.12.): Faktor auf seine Gehaltsforderung aus dem Rollen-Versprechen (`rollenFaktor` in `lib/market/kaderrolle.ts`): mehr Rolle als erwartet = unter 1
+   * (er ist billiger), weniger = ueber 1. Nur der Angebotsweg nach dem Spielergespraech setzt ihn; die Forderung wird skaliert, nie das gebotene Gehalt.
+   */
+  rollenFaktor?: number;
   transferSource?: string;
   /** Grund fuer den Transferverlauf (nur Anzeige und Messung, kein Einfluss auf Preis oder Wertung). */
   transferGrund?: string;

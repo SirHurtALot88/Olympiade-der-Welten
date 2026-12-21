@@ -25,7 +25,7 @@ Lesen: bei jeder Änderung an Ablöse, Angeboten zwischen Teams, Vorstands-Trans
 `seasonState.abloeseRaten`, **nur neue Spiele** (Marke `ursprung: "neu"`, Muster `lib/resolve/ausland-geld.ts`), Rückweg `OLY_ABLOESE_RATEN=alt` (neue Angebote ohne Raten; laufende Raten werden weiter gebucht), Notbremse `alt-sofort` (offene Gebote mit Raten gelten dann als Sofortzahlung). Abfrage nur `abloeseRatenAktivFuer(gameState)`.
 
 ## Tests, Messung
-`tests/abloese-raten.test.ts` (Zerlegung, Texte, Verkäufer-Urteil, KI-Käufer, Saisonanteil, Topf, Buchung, Kontoauszug, Folgesaison), `tests/abloese-raten-stempel.test.ts`, Fälle in `tests/angebot-vorgang.test.ts`. **Keine Saisonmessung** (Mess-Regel: nur nach Chris' Ja); die Abzinsungssätze und die Geldnot-Schwelle sind ungemessen. **Folge-Liste (nicht gebaut):** Zahlung nach X Einsätzen, Betrag je Einsatz, Weiterverkaufsbeteiligung (% der Ablöse oder des Gewinns), Ausstiegsklauseln nur bei stärkeren Ländern (fordert der Spieler, nicht das Team), KI legt selbst Angebote mit Raten an (V3).
+`tests/abloese-raten.test.ts` (Zerlegung, Texte, Verkäufer-Urteil, KI-Käufer, Saisonanteil, Topf, Buchung, Kontoauszug, Folgesaison), `tests/abloese-raten-stempel.test.ts`, Fälle in `tests/angebot-vorgang.test.ts`. **Keine Saisonmessung** (Mess-Regel: nur nach Chris' Ja); die Abzinsungssätze und die Geldnot-Schwelle sind ungemessen. **Folge-Liste (nicht gebaut):** (gebaut in S7/S8, siehe `verhandlung-klauseln.md`: Zahlung nach X Einsätzen, Weiterverkaufsanteil vom Gewinn, Ausstiegsklausel nur bei stärkerer Herkunft), KI legt selbst Angebote mit Raten an (V3).
 
 
 ## Zeitversatz-Fix (21.12.)

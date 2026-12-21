@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 
+import type { AngebotKlauseln } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { SPIELTAGE_JE_SAISON, gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import { gehaltAusJahresplan } from "@/lib/foundation/player-economy-contract";
@@ -22,15 +23,23 @@ import type { VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 export type AngebotWeg = {
   /** Das aktive Team des Managers (der Kaeufer); `null`, wenn keins steuerbar ist. */
   meinTeamId: string | null;
-  biete: (playerId: string, betrag: number, raten?: { raten: number; sofort: number }) => Promise<{ ok: boolean; reason: string | null }>;
+  /** `klauseln` (S7): Weiterverkaufsanteil und Einsatz-Bonus im Gebot (nur mit Stempel `verhandlungKlauseln`). */
+  biete: (playerId: string, betrag: number, raten?: { raten: number; sofort: number }, klauseln?: AngebotKlauseln | null) => Promise<{ ok: boolean; reason: string | null }>;
   /** VERHANDLUNG-GEDULD (21.12.): Wunschvorschlag des Verkaeufers (nur lesen); fehlt der Weg oder liefert er `null`, bleibt der Kasten bei der einen Runde. */
-  wunsch?: (playerId: string) => Promise<VerhandlungsWunsch | null>;
+  wunsch?: (playerId: string, probe?: { klauseln: AngebotKlauseln | null; betrag?: number | null }) => Promise<VerhandlungsWunsch | null>;
+  /** VERHANDLUNG-SPIELER (S5): das Gespraech mit dem Spieler nach der Klub-Einigung (lesen, bieten, Gegenforderung annehmen, Standard); fehlt der Weg, zeigt der Kasten es nicht. */
+  spieler?: (
+    angebotId: string,
+    aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard",
+    daten?: { gehalt: number; laufzeit: number; rolle: string; klausel?: boolean },
+  ) => Promise<{ ok: boolean; reason: string | null; gespraech: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht | null }>;
   /** VERHANDLUNG-GEDULD: Gegenforderung annehmen oder ablehnen, Angebot zuruecknehmen, nachbessern (neue Runde mit Betrag und Zahlweise). */
   antworte?: (
     angebotId: string,
     antwort: "gegen_annehmen" | "gegen_ablehnen" | "zuruecknehmen" | "nachbessern",
     betrag?: number,
     raten?: { raten: number; sofort: number },
+    klauseln?: AngebotKlauseln | null,
   ) => Promise<{ ok: boolean; reason: string | null }>;
 };
 

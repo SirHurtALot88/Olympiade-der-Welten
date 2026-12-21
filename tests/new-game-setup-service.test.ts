@@ -9,6 +9,12 @@ import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
 import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
+import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
+import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
+import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
+import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
+import { verhandlungKlauselnAktivFuer } from "@/lib/resolve/verhandlung-klauseln";
+import { kiKaeuferAktivFuer } from "@/lib/resolve/ki-kaeufer";
 
 import {
   buildNewGameStateFromBaseline,
@@ -89,6 +95,13 @@ describe("new-game-setup-service", () => {
     expect(gameState.seasonState.handgeldNurFrei?.ursprung).toBe("neu");
     expect(gameState.seasonState.verhandlungInteressen?.ursprung).toBe("neu");
     expect(kiAngeboteAktivFuer(gameState)).toBe(true);
+    // VERHANDLUNG (21.12.): auch Raten, Geduld, Spielraum, Spieler-Gespraech, Klauseln und KI-Kaeufer gelten im echten neuen Spiel (vorher stempelte nur die Anzeige).
+    expect(abloeseRatenAktivFuer(gameState)).toBe(true);
+    expect(verhandlungGeduldAktivFuer(gameState)).toBe(true);
+    expect(verhandlungSpielraumAktivFuer(gameState)).toBe(true);
+    expect(verhandlungSpielerAktivFuer(gameState)).toBe(true);
+    expect(verhandlungKlauselnAktivFuer(gameState)).toBe(true);
+    expect(kiKaeuferAktivFuer(gameState)).toBe(true);
     expect(gebaeudeUeberschussAktivFuer(gameState)).toBe(true);
     expect(gebaeudeArtenAktivFuer(gameState)).toBe(true);
     expect(abgabeAufloesungAktivFuer(gameState)).toBe(true);

@@ -86,7 +86,7 @@ export const MW_ZAHLEN: MwZahlen = {
   bekanntheit: { grund: 0.08, tauSaisons: 1, leistungGewicht: 0.5, rufGewicht: 6 },
 };
 
-const stufe = (tabelle: Array<[number, number]>, alter: number) => (tabelle.find((z) => alter <= z[0]) ?? tabelle[tabelle.length - 1]!)[1];
+export const stufe = (tabelle: Array<[number, number]>, alter: number) => (tabelle.find((z) => alter <= z[0]) ?? tabelle[tabelle.length - 1]!)[1];
 
 /** Linear zwischen den Alterspunkten einer Tabelle (vor dem ersten und nach dem letzten Punkt gilt der Randwert). */
 const zwischen = (tabelle: Array<[number, number]>, alter: number) => {
