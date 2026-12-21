@@ -1,6 +1,6 @@
 /**
  * Probe der Auslandsstaerke je Kontinent am Abbild (20.12.2026, Stempel `auslandNiveau`).
- * Aufruf: OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/probe-niveau.ts [saisons=3] [--niveau=alt|neu] [--bremse=alt|neu]
+ * Aufruf: OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/probe-niveau.ts [saisons=3] [--niveau=alt|neu] [--bremse=alt|neu] [--gehalt=alt|neu]
  * Vorher/nachher: einmal mit --niveau=alt, einmal mit --niveau=neu (gleicher Start, gleiche Saat).
  * Legt die Welt wie beim Spielstart an (nach dem Startdraft) und rechnet danach so viele Jahresabschluesse (Entwicklung der Spieler ohne Kader
  * ist dabei, unsere Teams entwickeln sich nicht mit). Nur Lesen, es wird nichts gespeichert.
@@ -16,6 +16,7 @@ const saisons = Number(args.find((a) => /^\d+$/.test(a)) ?? 3);
 const opt = (name: string, vorgabe: string): string => args.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? vorgabe;
 const niveau = opt("niveau", "alt");
 const bremse = opt("bremse", "neu");
+const gehalt = opt("gehalt", "alt");
 
 const p = createPersistenceService();
 const liste = p.listSaves();
@@ -23,7 +24,7 @@ let gs: GameState = p.getSaveById(liste.find((s) => s.name === "CF new")?.saveId
 if (gs.scenarioMeta?.gameMode !== "battle") gs = { ...gs, scenarioMeta: { ...(gs.scenarioMeta as object), gameMode: "battle" } as GameState["scenarioMeta"] };
 const seasonState = gs.seasonState as unknown as Record<string, unknown>;
 const stempel = (format: string) => ({ seasonId: gs.season.id, wechsel: [{ ab: null, format }] });
-gs = { ...gs, seasonState: { ...seasonState, matchdayResults: [], schattenWelt: stempel("neu"), schattenBremse: stempel(bremse), auslandNiveau: stempel(niveau) } as unknown as GameState["seasonState"] };
+gs = { ...gs, seasonState: { ...seasonState, matchdayResults: [], schattenWelt: stempel("neu"), schattenBremse: stempel(bremse), auslandNiveau: stempel(niveau), auslandGehaltWelt: { ...stempel(gehalt), ursprung: "neu" } } as unknown as GameState["seasonState"] };
 
 const ZEIT0 = Date.now();
 gs = legeSchattenWeltBeiStart(gs);
@@ -63,10 +64,14 @@ function bericht(titel: string): void {
   }
   const ohneKlub = (n: number) => alle.slice(0, n).filter((x) => !ort.has(x.id)).length;
   console.log(`Top-Stars ohne Klub: Top 20 ${ohneKlub(20)}, Top 50 ${ohneKlub(50)}, Top 100 ${ohneKlub(100)}`);
+  const freiMw = frei.map((x) => x.marketValue).sort((a, b) => a - b);
+  console.log(`Freie: MW<=12 ${freiMw.filter((v) => v <= 12).length}, <=15 ${freiMw.filter((v) => v <= 15).length}, <=20 ${freiMw.filter((v) => v <= 20).length}, Median ${freiMw[Math.floor(freiMw.length / 2)]?.toFixed(0)}; Kader <10: ${welt.teams.filter((t) => t.spieler.length < 10).length} von ${welt.teams.length} (BRU/VES ${welt.teams.filter((t) => t.spieler.length < 10 && (t.k === "BRU" || t.k === "VES")).length})`);
+  const beste = (x: GameState["players"][number]) => Math.max(0, ...Object.values((x.currentDisciplineValues ?? x.disciplineRatings ?? {}) as Record<string, number>).filter((v) => typeof v === "number"));
+  console.log(`Freie nach Eignung (beste Disziplin): 70+ ${frei.filter((x) => beste(x) >= 70).length}, 75+ ${frei.filter((x) => beste(x) >= 75).length}, 80+ ${frei.filter((x) => beste(x) >= 80).length}; frei MW 40+ ${frei.filter((x) => x.marketValue >= 40).length}`);
   console.log(`OLY   ${unsere20.toFixed(0).padStart(7)} (obere Haelfte) ${unsereAlle.toFixed(0).padStart(24)} (alle) | Top100 ${anteil(100, "OLY")} Top300 ${anteil(300, "OLY")} | frei Top100 ${alle.slice(0, 100).filter((x) => !ort.has(x.id)).length}`);
 }
 
-bericht(`Start (Welt nach dem Draft), niveau=${niveau}, bremse=${bremse}`);
+bericht(`Start (Welt nach dem Draft), niveau=${niveau}, bremse=${bremse}, gehalt=${gehalt}`);
 for (let i = 0; i < saisons; i += 1) {
   const ent = entwickleNichtGefuehrteSpieler(gs);
   const fin = finalizeSeasonEndProgressionLeagueEconomy({ gameState: ent.gameState, seasonId: gs.season.id, progressedPlayerIds: ent.ids, disciplineBaselinesBefore: ent.vorher });

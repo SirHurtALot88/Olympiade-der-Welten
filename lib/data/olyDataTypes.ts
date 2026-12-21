@@ -4974,6 +4974,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_GEHALT_WELT (21.12., lib/resolve/ausland-gehalt-welt.ts): Wechselliste der laufenden Saison. */
+  auslandGehaltWelt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VORSTAND_GEHALT_BASIS (21.12., lib/resolve/vorstand-gehalt-basis.ts): Wechselliste der laufenden Saison. */
   vorstandGehaltBasis?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EIGENE_SPONSOREN (21.12., lib/resolve/eigene-sponsoren.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = das Spiel wurde mit festem eigenem Sponsor-Topf angelegt. */
