@@ -307,6 +307,54 @@
   transform: none;
 }
 
+/* Lage im Bild (Chris, 21.12.): `useTooltipImBild` setzt beim Überfahren data-tip-v / data-tip-h, damit der Tooltip nie aus dem Bildschirm ragt. */
+.bc [data-bc-tip][data-tip-v="oben"]:hover::after,
+.bc [data-bc-tip][data-tip-v="oben"]:focus-visible::after {
+  top: auto;
+  bottom: calc(100% + 7px);
+}
+.bc [data-bc-tip][data-tip-v="unten"]:hover::after,
+.bc [data-bc-tip][data-tip-v="unten"]:focus-visible::after {
+  top: calc(100% + 7px);
+  bottom: auto;
+}
+.bc [data-bc-tip][data-tip-h="start"]:hover::after,
+.bc [data-bc-tip][data-tip-h="start"]:focus-visible::after {
+  left: 0;
+  right: auto;
+  transform: none;
+}
+.bc [data-bc-tip][data-tip-h="ende"]:hover::after,
+.bc [data-bc-tip][data-tip-h="ende"]:focus-visible::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+/* Namen-Link (Chris, 21.12.): Spieler- und Teamnamen werden beim Überfahren unterstrichen, nur der Name öffnet das Profil. */
+.bc .bc-name {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bc .bc-name:hover,
+.bc .bc-name:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 0.08em;
+}
+
 /* ---------- Knöpfe ---------- */
 .bc-btn {
   flex: none;
