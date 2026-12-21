@@ -204,7 +204,8 @@ describe("Kader-Regel: Grenzen 10 / Opt + 2 / 16", () => {
     expect(verschiebeIdentitaetsOpt(zeilen, 2)).toEqual([{ playerOpt: 13, playerMin: 10, kaderPlus: 2 }]);
   });
 
-  it("Liga-Draft legt Runden, Picks und Mindestkader aus der Regel in den Draft-Zustand", () => {
+  // Zwei neue Spiele samt Liga-Draft: lokal ~11 s, auf einem belasteten CI-Shard 26 s (Grenze war 20 s).
+  it("Liga-Draft legt Runden, Picks und Mindestkader aus der Regel in den Draft-Zustand", { timeout: 90_000 }, () => {
     const plus2 = neuesSpiel();
     const draft = baueLigaDraftStart({ gameState: plus2, saveId: "kader-regel-test", seed: "s", jetzt: "2026-11-29T00:00:00.000Z" });
     expect(draft.regeln).toEqual({ maxRunden: 18, maxPicksJeTeam: 16, minKader: 11 });
