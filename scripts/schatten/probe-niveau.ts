@@ -14,7 +14,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 const args = process.argv.slice(2);
 const saisons = Number(args.find((a) => /^\d+$/.test(a)) ?? 3);
 const opt = (name: string, vorgabe: string): string => args.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? vorgabe;
-const niveau = opt("niveau", "neu");
+const niveau = opt("niveau", "alt");
 const bremse = opt("bremse", "neu");
 
 const p = createPersistenceService();
