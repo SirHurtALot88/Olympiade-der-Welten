@@ -213,6 +213,15 @@ export function marktwertUeberschreibung(gameState: Quelle | null | undefined, s
   return marktwertFuer(gameState, spieler, matchdayId);
 }
 
+/**
+ * DRAFT- UND KI-PREIS (M9): der Preis eines Spielers als Zahl. Im neuen Modell der Marktwert, sonst der Wert wie bisher (`marketValue`, ersatzweise `displayMarketValue`).
+ * Ohne Spielstand (oder ohne Stempel) immer der alte Weg, bit-gleich.
+ */
+export function preisWertFuer(gameState: Quelle | null | undefined, spieler: Pick<Player, "marketValue" | "displayMarketValue"> & Partial<Player>): number {
+  const mw = marktwertUeberschreibung(gameState, spieler as Player);
+  return mw ?? Math.max(0, spieler.marketValue ?? spieler.displayMarketValue ?? 0);
+}
+
 /** Der Wirtschafts-Vertrag eines Spielers mit dem Marktwert als `marketValue` (nur wenn `neu` gilt); Gehalt und alles andere im Vertrag bleiben unveraendert (Leistungswert). */
 export function preisVertragFuer(gameState: Quelle | null | undefined, spieler: Player | null | undefined, rosterEntry?: Parameters<typeof resolvePlayerEconomyContract>[0]["rosterEntry"]): ReturnType<typeof resolvePlayerEconomyContract> {
   const vertrag = resolvePlayerEconomyContract({ player: spieler ?? null, rosterEntry });

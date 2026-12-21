@@ -93,7 +93,7 @@ export type LigaDraftKiBewertung = {
 function platzPreiseZuDraftBeginn(gameState: GameState, draft: LigaDraftZustand): number[] {
   const startKader = new Set<string>();
   for (const team of Object.values(draft.teams)) for (const id of team.startKaderIds) startKader.add(id);
-  return kaderplanPlatzPreise((gameState.players ?? []).filter((spieler) => !startKader.has(spieler.id)));
+  return kaderplanPlatzPreise((gameState.players ?? []).filter((spieler) => !startKader.has(spieler.id)), gameState);
 }
 
 /** Spieler ohne Kader in Spielstand-Reihenfolge (= Feed des Blocklaufs im frischen Saison-1-Stand). */

@@ -3843,7 +3843,7 @@ export async function runAiPicksExecutePreview(
         const startState = (sharedRunContext?.save ?? resolveStrictLocalSave(persistence, save.saveId)).gameState;
         if (!istKaderplanAktiv(startState)) return undefined;
         const vergeben = new Set(startState.rosters.map((entry) => entry.playerId));
-        return kaderplanPlatzPreise(startState.players.filter((player) => !vergeben.has(player.id)));
+        return kaderplanPlatzPreise(startState.players.filter((player) => !vergeben.has(player.id)), startState);
       })()
     : undefined;
   for (const previewTeam of previewTeams) {
