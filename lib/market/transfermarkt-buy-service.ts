@@ -49,6 +49,8 @@ export type TransfermarktBuyParams = {
    */
   rollenFaktor?: number;
   transferSource?: string;
+  /** Grund fuer den Transferverlauf (nur Anzeige und Messung, kein Einfluss auf Preis oder Wertung). */
+  transferGrund?: string;
   purchasePriceOverride?: number;
   purchasePriceOverrideReason?: string;
   /**
