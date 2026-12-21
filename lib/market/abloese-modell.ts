@@ -29,7 +29,7 @@ import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import { endSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
-import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
@@ -228,7 +228,7 @@ export function abloeseFuerMitStufe( // @stellschraube transfer.preise
   options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean; ohneStempel?: boolean; abgabedruck?: number },
 ): { ergebnis: AbloeseErgebnis; stufe: number | null } | null {
   if (!options?.ohneStempel && !abloeseAnzeigeAktiv(gameState)) return null;
-  const economy = resolvePlayerEconomyContract({ player, rosterEntry });
+  const economy = preisVertragFuer(gameState, player, rosterEntry);
   const marktwert = economy.marketValue;
   if (marktwert == null || marktwert <= 0) return null;
   const rest = restSaisonenMitBruchteil(gameState, rosterEntry);

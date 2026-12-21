@@ -6,14 +6,19 @@
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { berechneHandgeld, type HandgeldInfo } from "@/lib/contracts/handgeld";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
 import { handgeldAktivFuer } from "@/lib/resolve/handgeld-regel";
 
 // Marktwerte der ganzen Spielerliste, aufsteigend, je Liste (Identitaet) gemerkt.
-const mwListeCache = new WeakMap<object, number[]>();
+// MARKTWERT-MODELL (21.12.): das Buch gehoert zum Schluessel, damit die Liste nach der Fortschreibung neu gebaut wird.
+const mwListeCache = new WeakMap<object, { buch: unknown; werte: number[] }>();
 
-function marktwertVon(player: Player): number {
+/** Der Wert fuer die Handgeld-Staffel: der HOEHERE von Leistungswert und Marktwert (Chris 21.12.); ohne Stempel `neu` wie bisher der Wert aus dem Vertrag. */
+function marktwertVon(player: Player, gameState?: Pick<GameState, "players" | "season" | "seasonState" | "rosters"> | null): number {
   const mw = resolvePlayerEconomyContract({ player }).marketValue;
-  return typeof mw === "number" && Number.isFinite(mw) ? mw : 0;
+  const alt = typeof mw === "number" && Number.isFinite(mw) ? mw : 0;
+  const neu = marktwertUeberschreibung(gameState as never, player);
+  return neu == null ? alt : Math.max(alt, neu);
 }
 
 /**
@@ -21,15 +26,18 @@ function marktwertVon(player: Player): number {
  * die Kader sind oberlastig, dort laege die Schwelle „Superstar" (Top 3 %) bei einem Marktwert von etwa 47 statt etwa 65, den die
  * Marktklassen der KI meinen (`MARKET_BRACKET_DEFINITIONS`). Dieselbe Wahl wie die Gehaltskurve (L1).
  */
-export function marktwertPerzentilListe(gameState: Pick<GameState, "players">, player: Player): number {
+export function marktwertPerzentilListe(gameState: Pick<GameState, "players"> & Partial<Pick<GameState, "season" | "seasonState" | "rosters">>, player: Player): number {
   const liste = gameState.players;
   if (!Array.isArray(liste) || liste.length === 0) return 0.5;
-  let werte = mwListeCache.get(liste);
-  if (!werte) {
-    werte = liste.map(marktwertVon).sort((a, b) => a - b);
-    mwListeCache.set(liste, werte);
+  const voll = gameState as Pick<GameState, "players" | "season" | "seasonState" | "rosters">;
+  const buch = (voll.seasonState as { marktwertBuch?: unknown } | undefined)?.marktwertBuch ?? null;
+  let eintrag = mwListeCache.get(liste);
+  if (!eintrag || eintrag.buch !== buch) {
+    eintrag = { buch, werte: liste.map((p) => marktwertVon(p, voll)).sort((a, b) => a - b) };
+    mwListeCache.set(liste, eintrag);
   }
-  const mw = marktwertVon(player);
+  const werte = eintrag.werte;
+  const mw = marktwertVon(player, voll);
   let lo = 0;
   let hi = werte.length;
   while (lo < hi) {

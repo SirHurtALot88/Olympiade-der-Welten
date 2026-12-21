@@ -38,6 +38,7 @@
  *    `seasonState.vorstandBudget`, geschrieben ueber `lib/finance/vorstand-budget-aktionen.ts`.
  */
 
+import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
 import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { startVertrauenNeutralFuer } from "@/lib/resolve/start-vertrauen";
 import { budgetHebelNotbremse } from "@/lib/resolve/budget-hebel";
@@ -420,23 +421,25 @@ export type KaderpflichtStand = {
 };
 
 /** Platzpreis eines sinnvollen Spielers: Median des freien Marktes (Marktwert und Gehaltsforderung). Wird je Spielerliste einmal gerechnet. */
-const PLATZPREIS_CACHE = new WeakMap<object, { fee: number; salary: number; rosterSize: number }>();
+const PLATZPREIS_CACHE = new WeakMap<object, { fee: number; salary: number; rosterSize: number; buch?: unknown }>();
 export function platzPreisAusMarkt(gameState: GameState): { fee: number; salary: number } {
   const players = gameState.players ?? [];
   const cached = PLATZPREIS_CACHE.get(players);
-  if (cached && cached.rosterSize === gameState.rosters.length) return { fee: cached.fee, salary: cached.salary };
+  // MARKTWERT-MODELL (21.12.): der Preis eines freien Spielers ist sein Marktwert; das Buch gehoert zum Schluessel.
+  const buch = (gameState.seasonState as { marktwertBuch?: unknown } | undefined)?.marktwertBuch ?? null;
+  if (cached && cached.rosterSize === gameState.rosters.length && cached.buch === buch) return { fee: cached.fee, salary: cached.salary };
   const vergeben = new Set(gameState.rosters.map((r) => r.playerId));
   const fees: number[] = [];
   const salaries: number[] = [];
   for (const pl of players) {
     if (vergeben.has(pl.id)) continue;
-    const mv = pl.marketValue ?? pl.displayMarketValue ?? 0;
+    const mv = marktwertUeberschreibung(gameState, pl) ?? pl.marketValue ?? pl.displayMarketValue ?? 0;
     if (!(mv > 0)) continue;
     fees.push(mv);
     salaries.push(pl.salaryDemand ?? pl.displaySalary ?? 0);
   }
   const median = (a: number[]) => (a.length === 0 ? 0 : [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)]!);
-  const ergebnis = { fee: median(fees), salary: median(salaries), rosterSize: gameState.rosters.length };
+  const ergebnis = { fee: median(fees), salary: median(salaries), rosterSize: gameState.rosters.length, buch };
   PLATZPREIS_CACHE.set(players, ergebnis);
   return { fee: ergebnis.fee, salary: ergebnis.salary };
 }
@@ -521,7 +524,7 @@ export function schaetzeFreigabeNaechsteSaison(
   for (const r of gameState.rosters) {
     if (r.teamId !== teamId) continue;
     const pl = byId.get(r.playerId);
-    kaderWert += Math.max(0, pl?.marketValue ?? pl?.displayMarketValue ?? 0);
+    kaderWert += Math.max(0, (pl ? marktwertUeberschreibung(gameState, pl) : null) ?? pl?.marketValue ?? pl?.displayMarketValue ?? 0);
     gehaltsSumme0 += r.salary ?? 0;
   }
   const zielgehalt = projectSalaryAtPlannerTarget({ gameState, teamId, currentSalary: gehaltsSumme0 });
@@ -617,7 +620,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
     for (const r of gameState.rosters) {
       if (r.teamId !== teamId) continue;
       const pl = byId.get(r.playerId);
-      kaderWert += Math.max(0, pl?.marketValue ?? pl?.displayMarketValue ?? 0);
+      kaderWert += Math.max(0, (pl ? marktwertUeberschreibung(gameState, pl) : null) ?? pl?.marketValue ?? pl?.displayMarketValue ?? 0);
     }
   }
   const ruecklageErg = berechneKiRuecklage({

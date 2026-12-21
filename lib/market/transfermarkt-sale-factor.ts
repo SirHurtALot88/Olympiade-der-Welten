@@ -5,7 +5,7 @@ import type {
   RosterEntry,
   SeasonSnapshotRecord,
 } from "@/lib/data/olyDataTypes";
-import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { getFrozenValuationRow, isValuationFrozen } from "@/lib/season/frozen-valuation-snapshot";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
 import { getSeasonDerivations } from "@/lib/foundation/get-season-derivations";
@@ -225,7 +225,8 @@ function buildRankedCandidates(
       continue;
     }
 
-    const economy = resolvePlayerEconomyContract({ player, rosterEntry });
+    // MARKTWERT-MODELL (21.12.): der Verkaufspreis rechnet vom neuen Marktwert (nur Stempel `neu`).
+    const economy = preisVertragFuer(gameState, player, rosterEntry);
     const baseMarketValue = economy.marketValue;
     if (baseMarketValue == null || baseMarketValue <= 0) {
       continue;
@@ -371,7 +372,7 @@ export function buildTransfermarktSaleFactorBreakdown(
     // Kein Freeze-Row (z. B. im Freeze-Fenster neu gekaufter Spieler) → Live-Pfad als Fallback.
   }
 
-  const economy = resolvePlayerEconomyContract({ player, rosterEntry });
+  const economy = preisVertragFuer(gameState, player, rosterEntry);
   const baseMarketValue = economy.marketValue ?? null;
 
   if (baseMarketValue == null || baseMarketValue <= 0) {
