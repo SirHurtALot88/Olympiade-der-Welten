@@ -107,6 +107,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                     <Link className="bst-btn" href="/einkauf">Zum Einkauf →</Link>
                   </div>
                 )}
+                {i.cmUrl && (
+                  <div className="bst-ek">
+                    <a className="bst-btn" href={i.cmUrl} target="_blank" rel="noopener noreferrer">Bei Cardmarket ansehen ↗</a>
+                  </div>
+                )}
                 {i.articleId && (
                   <OrderReorderEditor
                     articleId={i.articleId}

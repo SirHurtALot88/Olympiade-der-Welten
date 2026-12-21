@@ -4,6 +4,7 @@ import { loadActiveCostSettings } from "../dashboard/queries";
 import { loadSortimentCached } from "../dashboard/sortimentCache";
 import { reorderVerdict, type VerdictAnswer } from "../dashboard/reorderVerdict";
 import type { SortimentRow } from "../dashboard/viewModel";
+import { cardmarketKaufLink } from "../reorder/link";
 import { computeShopVolume, type ShopVolume } from "../pricing/costEngine";
 import { loadAdRate, loadEbayPromo, loadOrderShipping } from "./ebayPromo";
 import { adLabel, itemAdRate, loadAdHistory, EMPTY_AD_HISTORY, type AdHistory } from "./adRateAt";
@@ -37,6 +38,8 @@ export interface OrderItemView {
   hasImage: boolean;
   /** Bildkennung als Versionsparameter (?v=), damit ein geaendertes Bild nicht aus dem Browser-Cache kommt. */
   imageVersion: string;
+  /** Direkter Cardmarket-Link (Seltenheit, wo bekannt, sonst Suche) zum Nachkaufen; null bei Sammlungen und Titeln mit mehreren Codes. */
+  cmUrl: string | null;
   /** Was ist mit diesem Artikel zu tun? Nachbestellen, abwarten, nicht nachbestellen oder unklar. */
   verdict: { answer: VerdictAnswer; label: string; reason: string } | null;
   /** "Gerade nachbestellt" (ISO) und Menge, solange der Hinweis aus ist. */
@@ -144,6 +147,15 @@ function verdictPlacedAt(placedAt: Date, now: Date): Date {
   return placedAt.getTime() >= regel.getTime() ? placedAt : regel;
 }
 
+/** Cardmarket-Link einer Position: über die Sortimentszeile (mit bekanntem Pfad), sonst nur aus dem Titel; nie ein Fehler. */
+function safeKaufLink(row: SortimentRow | undefined, title: string): string | null {
+  try {
+    return cardmarketKaufLink(row ?? { setCode: null, nameRaw: title, codeName: null, cmPfad: null });
+  } catch {
+    return null;
+  }
+}
+
 export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date()): OrderView {
   const placed = o.placedAt.getTime();
   const verdictInputs = new Map<number, Parameters<typeof reorderVerdict>[0]>();
@@ -212,6 +224,7 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
       stock: i.article?.stock ?? null,
       hasImage: !!i.article?.imageFile,
       imageVersion: i.article?.imageGuid ?? "1",
+      cmUrl: safeKaufLink(row, i.title),
       verdict,
       reorderedAt: row?.reorderedAt ? new Date(row.reorderedAt).toISOString() : null,
       reorderedQty: row?.reorderedQty ?? null,
