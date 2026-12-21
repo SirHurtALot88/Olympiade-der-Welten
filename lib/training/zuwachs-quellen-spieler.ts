@@ -7,7 +7,7 @@
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { prognostiziereSaisonEntwicklung, type SaisonEntwicklungsPrognose } from "@/lib/training/saison-entwicklung-prognose";
 import { baueTrainingsZielKontext, bestimmeAusfallSpielerFuerSpieltag, bestimmeTrainingsZiel } from "@/lib/training/spieltag-training";
-import { gebuchteQuellen, type GebuchterTag, type ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
+import { gebuchteQuellen, type GebuchterTag, type TagesQuellen, type ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
 
 export type SaisonBildSpieler = {
   /** Prognose ab dem nächsten Spieltag bis Saisonende. */
@@ -56,4 +56,26 @@ export function saisonBildFuerSpieler(gameState: GameState, playerId: string): S
 
 export function zuwachsQuellenFuerSpieler(gameState: GameState, playerId: string): ZuwachsQuellen | null {
   return saisonBildFuerSpieler(gameState, playerId)?.prognose ?? null;
+}
+
+/**
+ * Die Faktoren des nächsten Trainingstags für viele Spieler auf einmal (nur Messung/Anzeige, der Kontext wird einmal gebaut): damit teilt der Saisonlauf-Bericht
+ * die schon gebuchten Tage nach Quelle auf. Spieler ohne vollen Attributbogen, ohne Ziel oder ohne Trainingstag in den nächsten Spieltagen fehlen in der Antwort.
+ */
+export function referenzQuellenFuerSpieler(gameState: GameState, playerIds: readonly string[]): Map<string, TagesQuellen> {
+  const ergebnis = new Map<string, TagesQuellen>();
+  const matchdayId = gameState.matchdayState?.matchdayId ?? null;
+  const ausfall = matchdayId ? bestimmeAusfallSpielerFuerSpieltag(gameState, matchdayId) : new Set<string>();
+  const kontext = baueTrainingsZielKontext(gameState, matchdayId, ausfall);
+  const nachId = new Map(gameState.players.map((p) => [p.id, p] as const));
+  for (const id of playerIds) {
+    const player = nachId.get(id);
+    if (!player) continue;
+    const bestimmt = bestimmeTrainingsZiel(kontext, player);
+    if (!bestimmt) continue;
+    const modus = player.trainingMode === "leicht" || player.trainingMode === "hart" ? player.trainingMode : "mittel";
+    const saison = prognostiziereSaisonEntwicklung({ gameState, player, ziel: bestimmt.ziel, quelle: bestimmt.quelle, modus, spieltage: 3 });
+    if (saison?.referenzQuellen) ergebnis.set(id, saison.referenzQuellen);
+  }
+  return ergebnis;
 }
