@@ -70,7 +70,7 @@ import VergleichDialog from "./VergleichDialog";
 import VerhandlungsTisch from "./VerhandlungsTisch";
 import { postJson, schreibKontext, useMarktFeed } from "./tm-daten";
 import VormerkListe from "./VormerkListe";
-import { betragC, begrenze, de, jeSpieltag, mwSortWert, mwSpanneText, rangText } from "./tm-format";
+import { betragC, begrenze, de, jeSpieltag, mwSortWert, mwSpanneText, mwVerschleiert, rangText } from "./tm-format";
 import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
 import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
@@ -845,7 +845,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                       <b className="t">{forderung.text}</b>
                       {forderung.handgeld > 0 ? <small>+ {de(forderung.handgeld, 1)} Handgeld</small> : it.transferliste || forderung.betrag === 0 ? <small>MW {mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)}</small> : null}
                     </span>
-                    {hatListe ? <SchnaeppchenZelle info={it.transferliste ?? null} /> : null}
+                    {hatListe ? <SchnaeppchenZelle info={it.transferliste ?? null} verschleiert={mwVerschleiert(it.marktwertSpanne)} /> : null}
                     {it.forderungMarkt ? (
                       <span className="re" title={it.forderungMarkt.hover} data-testid="tm-gehalt-jetzt">
                         <b className="t">{de(it.forderungMarkt.jetzt, 1)}</b>
@@ -1168,7 +1168,7 @@ function FokusSpieler(props: {
           {props.gemerkt && <span className="tag go">★ Wunschliste</span>}
         </div>
         <div className="gr"><strong className="t">{potenzial}</strong><small>Potenzial (Spanne)</small></div>
-        <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={it.className} /> · {it.race}</em><h3>{it.name}</h3></div>
+        <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={it.className} /> · {it.race}</em><h3 title={it.name}>{it.name}</h3></div>
       </div>
       <div className="fb">
         <div className="kost">
