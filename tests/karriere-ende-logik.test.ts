@@ -7,6 +7,7 @@ import {
   istLetzteSaison,
   karriereBuchVon,
   neueAttribute,
+  originalForm,
   weiterChance,
 } from "@/lib/alter/karriere-ende";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
@@ -263,6 +264,97 @@ describe("karriere-ende: Wiedergeburt zum Saisonwechsel", () => {
     const nichtAusgefuehrt = { ...naechsteSaison() } as GameState;
     nichtAusgefuehrt.seasonState = { ...nichtAusgefuehrt.seasonState, karriereBuch: { ...nichtAusgefuehrt.seasonState.karriereBuch!, ausgefuehrt: false } };
     expect(gebeWiedergeburten("save-a", nichtAusgefuehrt).ids).toEqual([]);
+  });
+
+  describe("unter entwicklungsRegel neu8 (21.12.): Original-Form, Zug 0,5, +-10, Start 62 bis 80 %", () => {
+    // alt1: Koerper (Kraft, Gesundheit, Ausdauer, Tempo, Geschick) war urspruenglich stark, im Alter abgebaut; Kopf hat gehalten.
+    const KOERPER = ["power", "health", "stamina", "speed", "dexterity"] as const;
+    function neu8Saison(regel: "neu8" | "neu7"): GameState {
+      const gs = fuehreKarriereEndenAus("save-a", mitFesterEntscheidung());
+      const alt1 = gs.players.find((p) => p.id === "alt1")!;
+      const abgebaut = { ...(alt1.attributeSheetStats as Record<string, number>) };
+      for (const a of KOERPER) abgebaut[a] = 20;
+      const decke = Object.fromEntries(ATTR.map((a) => [a, (KOERPER as readonly string[]).includes(a) ? 90 : 60]));
+      return {
+        ...gs,
+        season: { ...gs.season, id: "season-2", name: "Season 2" },
+        seasonState: { ...gs.seasonState, seasonId: "season-2", entwicklungsRegel: { seasonId: "season-2", regel } },
+        players: gs.players.map((p) => (p.id === "alt1" ? { ...p, attributeSheetStats: abgebaut } : p)),
+        playerPotential: gs.playerPotential!.map((r) => (r.playerId === "alt1" ? { ...r, hiddenAttributeCeiling: decke } : r)),
+      } as unknown as GameState;
+    }
+    const koerperSchnitt = (gs: GameState) => {
+      const sheet = gs.players.find((p) => p.id === "alt1")!.attributeSheetStats as Record<string, number>;
+      return KOERPER.reduce((x, a) => x + sheet[a]!, 0) / KOERPER.length;
+    };
+    const kopfSchnitt = (gs: GameState) => {
+      const sheet = gs.players.find((p) => p.id === "alt1")!.attributeSheetStats as Record<string, number>;
+      return (sheet.determination! + sheet.will! + sheet.intelligence!) / 3;
+    };
+
+    it("die Form kommt aus den Obergrenzen, nicht aus dem abgebauten Endstand (neu7 rechnet wie bisher mit dem Endstand)", () => {
+      const neu = gebeWiedergeburten("save-a", neu8Saison("neu8")).gameState;
+      const alt = gebeWiedergeburten("save-a", neu8Saison("neu7")).gameState;
+      // neu8: Koerper bleibt der staerkere Teil (Decke 90 gegen 60), neu7: Koerper ist schwach (Endstand 20 gegen 60+).
+      expect(koerperSchnitt(neu)).toBeGreaterThan(kopfSchnitt(neu) + 5);
+      expect(koerperSchnitt(alt)).toBeLessThan(kopfSchnitt(alt));
+      expect(koerperSchnitt(neu)).toBeGreaterThan(koerperSchnitt(alt) + 15);
+    });
+
+    it("Start 62 bis 80 % des neuen Potenzials, Zug 0,5 zum Schnitt, Streuung hoechstens +-10", () => {
+      const vorher = neu8Saison("neu8");
+      const { gameState, ids } = gebeWiedergeburten("save-a", vorher);
+      const schnitt = vorher.playerPotential!.reduce((x, r) => x + (r.hiddenPotentialScore ?? 0), 0) / vorher.playerPotential!.length;
+      for (const id of ids) {
+        const pot = gameState.playerPotential!.find((r) => r.playerId === id)!.hiddenPotentialScore!;
+        const altPot = vorher.playerPotential!.find((r) => r.playerId === id)!.hiddenPotentialScore!;
+        const mitte = altPot + KARRIERE_ZAHLEN.neu8.potenzialZug * (schnitt - altPot);
+        expect(Math.abs(pot - mitte)).toBeLessThanOrEqual(KARRIERE_ZAHLEN.neu8.potenzialStreuung + 0.5);
+        const start = gesamtwertAusAttributen(gameState.players.find((p) => p.id === id)!.attributeSheetStats as never);
+        expect(start / pot).toBeGreaterThan(KARRIERE_ZAHLEN.neu8.startVon - 0.06);
+        expect(start / pot).toBeLessThan(KARRIERE_ZAHLEN.neu8.startBis + 0.06);
+      }
+    });
+
+    it("Wunderkinder: etwa 1 % der Wiedergeburten mit Potenzial 90 bis 99, alle anderen eng, unter neu7 nie", () => {
+      const N = 1500;
+      const basis = neu8Saison("neu8");
+      const ids = Array.from({ length: N }, (_, i) => `w${i}`);
+      const gross = {
+        ...basis,
+        players: [...basis.players, ...ids.map((id) => spieler(id, 60))],
+        playerLifecycle: [...basis.playerLifecycle!, ...ids.map((id) => lauf(id, 36, 34))],
+        playerPotential: [...basis.playerPotential!, ...ids.map((id) => ({ playerId: id, potentialBand: "medium", hiddenPotentialScore: 65, confidence: 1, source: "generated" }))],
+        seasonState: {
+          ...basis.seasonState,
+          karriereBuch: { ...basis.seasonState.karriereBuch!, entscheidungen: ids.map((id) => ({ playerId: id, teamId: "T1", alter: 36, zusatzJahre: 1, chance: 0.2, ende: true })) },
+        },
+      } as unknown as GameState;
+      const pot = (gs: GameState) => ids.map((id) => gs.playerPotential!.find((r) => r.playerId === id)!.hiddenPotentialScore!);
+      const neu = pot(gebeWiedergeburten("save-a", gross).gameState);
+      const wunder = neu.filter((x) => x >= KARRIERE_ZAHLEN.wunder.von);
+      expect(wunder.length).toBeGreaterThan(N * 0.003);
+      expect(wunder.length).toBeLessThan(N * 0.025);
+      for (const x of wunder) expect(x).toBeLessThanOrEqual(KARRIERE_ZAHLEN.wunder.bis);
+      const normal = neu.filter((x) => x < KARRIERE_ZAHLEN.wunder.von);
+      expect(Math.max(...normal)).toBeLessThanOrEqual(65 + 10 + 0.5);
+      const alt = pot(gebeWiedergeburten("save-a", { ...gross, seasonState: { ...gross.seasonState, entwicklungsRegel: { seasonId: "season-2", regel: "neu7" } } } as unknown as GameState).gameState);
+      expect(Math.max(...alt)).toBeLessThanOrEqual(KARRIERE_ZAHLEN.potenzialMax);
+    });
+
+    it("originalForm: Obergrenze gewinnt, fehlende Obergrenze faellt auf den aktuellen Wert zurueck, ohne Decke dieselbe Referenz", () => {
+      const aktuell = Object.fromEntries(ATTR.map((a) => [a, 30])) as Record<(typeof ATTR)[number], number>;
+      expect(originalForm(aktuell, null)).toBe(aktuell);
+      const teil = originalForm(aktuell, { power: 85 });
+      expect(teil.power).toBe(85);
+      expect(teil.will).toBe(30);
+    });
+
+    it("deterministisch", () => {
+      const a = gebeWiedergeburten("save-a", neu8Saison("neu8")).gameState.players.find((p) => p.id === "alt1")!.attributeSheetStats;
+      const b = gebeWiedergeburten("save-a", neu8Saison("neu8")).gameState.players.find((p) => p.id === "alt1")!.attributeSheetStats;
+      expect(a).toEqual(b);
+    });
   });
 
   it("neueAttribute trifft den Ziel-Gesamtwert und haelt die Form", () => {

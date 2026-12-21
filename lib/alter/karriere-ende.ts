@@ -9,6 +9,7 @@
  *   2. `fuehreKarriereEndenAus`     Saisonende (Schritt Spielerentwicklung, vor den Vertraegen): der Vertrag endet ohne Zahlung und ohne Ablöse, der Spieler verlaesst Kader und Auslandsklub.
  *   3. `gebeWiedergeburten`        Saisonwechsel: gleicher Spieler, neues Leben, Alter 18, neues Potenzial (altes mit Zug 10 % zum Schnitt, +-15, hoechstens 95), Start 55 bis 72 %
  *                                  des neuen Potenzials, gleiche Form der Attribute mit +-6 Streuung, neue Typen; er kommt als freier Spieler in den Pool.
+ *                                  Unter `entwicklungsRegel` „neu8“ (21.12.): Form aus den Obergrenzen = Original (nicht der abgebaute Endstand), Zug 0,5, +-10, Start 62 bis 80 %, etwa 1 % Wunderkinder (Potenzial 90 bis 99).
  *
  * Die Anzeige („Letzte Saison“, Uebersicht, Inbox) ist eine eigene Scheibe und liest dieses Buch; hier steht nur die Rechnung. Alle Zahlen in `KARRIERE_ZAHLEN` (Regler).
  * Die Entscheidung ist deterministisch (Spielstand-Kennung, Saison, Spieler), nie `Math.random`. Keine Messung der Karriereenden je Saison ohne Chris' Ja (Mess-Regel).
@@ -18,6 +19,7 @@
 import type { GameState, KarriereBuch, KarriereEndeEntscheidung, Player, PlayerGeneratorAttributeName, PlayerLifecycleRecord, PlayerPotentialRecord } from "@/lib/data/olyDataTypes";
 import { hash, lebenslaufAlter, strom, ziehVerdeckterVerlauf, KARRIERE_HOECHSTENS } from "@/lib/alter/lebenslauf";
 import { alterRegelFuer } from "@/lib/resolve/alter-regel";
+import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
 import { karriereEndeAktivFuer } from "@/lib/resolve/karriere-ende";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
@@ -57,6 +59,17 @@ export const KARRIERE_ZAHLEN = {
   startVon: 0.55,
   startBis: 0.72,
   attributStreuung: 6,
+  /**
+   * Wiedergeburt unter der Entwicklungsregel „neu8“ (21.12., Chris: „bei der Wiedergeburt an den originalen Stats orientieren“): die Form kommt aus den Obergrenzen
+   * (`hiddenAttributeCeiling`, die ueber alle Leben die Original-Form tragen), nicht aus dem abgebauten Endstand; Potenzial-Zug 0,5 zum Schnitt, Streuung +-10 (eng, die Spitze
+   * bleibt stabil), Start 62 bis 80 % des neuen Potenzials. Andere Regeln: die Zahlen oben.
+   */
+  neu8: { potenzialZug: 0.5, potenzialStreuung: 10, startVon: 0.62, startBis: 0.8 },
+  /**
+   * Seltene Wunderkinder (PM-Entscheid 21.12., nur „neu8“): etwa 1 % der Wiedergeburten bekommt ein Potenzial von 90 bis 99 (zieht die Obergrenze 95 durch), sonst bleibt die Spitze eng.
+   * Eigener Zufallsstrom je Spieler und Saison, die uebrigen Zuege bleiben unberuehrt. Ein Regler, kein Deckel: 0 schaltet sie ab.
+   */
+  wunder: { chance: 0.01, von: 90, bis: 99 },
   /** Alter bei der Wiedergeburt. */
   startAlter: 18,
 } as const;
@@ -259,6 +272,20 @@ export function neueAttribute(alt: Record<PlayerGeneratorAttributeName, number>,
   return aus;
 }
 
+/**
+ * Die ORIGINAL-Form eines Spielers: die Obergrenzen je Attribut (tragen die Form ueber alle Leben, rutschen nur um die Potenzialverschiebung); fehlt eine Obergrenze (oder gibt es
+ * keine), gilt dort der aktuelle Wert. So werden Wiedergeborene nicht zu „krueppeligen Alten“, deren Koerper schon abgebaut war (Chris 21.12.).
+ */
+export function originalForm(aktuell: Record<PlayerGeneratorAttributeName, number>, decke?: Partial<Record<PlayerGeneratorAttributeName, number>> | null): Record<PlayerGeneratorAttributeName, number> {
+  if (!decke) return aktuell;
+  const aus = {} as Record<PlayerGeneratorAttributeName, number>;
+  for (const a of ATTRIBUTE) {
+    const d = decke[a];
+    aus[a] = typeof d === "number" && Number.isFinite(d) && d > 0 ? d : aktuell[a];
+  }
+  return aus;
+}
+
 export type WiedergeburtErgebnis<T extends GameState> = { gameState: T; ids: string[] };
 
 /**
@@ -285,6 +312,9 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
   const potenzialVon = new Map((gameState.playerPotential ?? []).map((r) => [r.playerId, r] as const));
   const schnitt = schnittPotenzial(gameState);
   const z = KARRIERE_ZAHLEN;
+  // „neu8“: Original-Form und engere Potenziale (Rueckweg OLY_ENTWICKLUNG=neu7 = die alten Zahlen und der Endstand als Form).
+  const neu8 = entwicklungsRegelFuer(gameState) === "neu8";
+  const zahlen = neu8 ? { ...z, ...z.neu8 } : z;
 
   const neuePlayers = new Map<string, Player>();
   const neueLaeufe = new Map<string, PlayerLifecycleRecord>();
@@ -297,9 +327,13 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
     if (!alteAttribute) continue;
     const rnd = strom(hash(`${saveId}:wiedergeburt:${buch.saison}:${e.playerId}`));
     const altPotenzial = potenzialVon.get(e.playerId)?.hiddenPotentialScore ?? gesamtwertAusAttributen(alteAttribute) + 15;
-    const neuPotenzial = runde(klemme(altPotenzial + z.potenzialZug * (schnitt - altPotenzial) + (rnd() * 2 - 1) * z.potenzialStreuung, z.potenzialMin, z.potenzialMax), 0);
-    const startAnteil = z.startVon + rnd() * (z.startBis - z.startVon);
-    const attribute = neueAttribute(alteAttribute, neuPotenzial * startAnteil, rnd);
+    const neuPotenzialNormal = runde(klemme(altPotenzial + zahlen.potenzialZug * (schnitt - altPotenzial) + (rnd() * 2 - 1) * zahlen.potenzialStreuung, z.potenzialMin, z.potenzialMax), 0);
+    const wunder = neu8 && strom(hash(`${saveId}:wunderkind:${buch.saison}:${e.playerId}`))() < z.wunder.chance;
+    const neuPotenzial = wunder
+      ? runde(z.wunder.von + strom(hash(`${saveId}:wunderkind-potenzial:${buch.saison}:${e.playerId}`))() * (z.wunder.bis - z.wunder.von), 0)
+      : neuPotenzialNormal;
+    const startAnteil = zahlen.startVon + rnd() * (zahlen.startBis - zahlen.startVon);
+    const attribute = neueAttribute(neu8 ? originalForm(alteAttribute, potenzialVon.get(e.playerId)?.hiddenAttributeCeiling) : alteAttribute, neuPotenzial * startAnteil, rnd);
     const verlauf = ziehVerdeckterVerlauf(rnd);
 
     const kern = {

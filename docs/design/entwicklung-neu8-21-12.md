@@ -27,6 +27,14 @@ Dazu: **kein Liga-Thermostat** (`ligaAbbauFaktor` gibt bei neu8 immer 1; Bericht
 
 ## Noch offen (Scheibe 2 und danach)
 
-- **Wiedergeburt:** Form aus den Obergrenzen (Fix F1 in `lib/alter/karriere-ende.ts`), Potenzial-Zug 0,5, Streuung ±10, Start 62 bis 80 %.
 - Messung über ≥ 3 Saisons (nur mit Chris' Ja), Rassen-Regler, gezielte Potenzial-Spitzen ab 80.
 - Wirtschafts-Benchmark (`scripts/wirtschafts-benchmark`) kennt nur neu6/neu7; neu8 dort nachziehen, bevor ein Wirtschaftslauf neu8 misst.
+
+## Wiedergeburt unter neu8 (Scheibe 2, 21.12.)
+
+Kein eigener Stempel: `gebeWiedergeburten` (`lib/alter/karriere-ende.ts`) fragt `entwicklungsRegelFuer(gameState) === "neu8"`. Rückweg `OLY_ENTWICKLUNG=neu7` = alte Zahlen und Form des Endstands. Nur neue Spiele (wie neu8).
+
+- **Original-Form (Fix F1, Chris 21.12.: „an den originalen Stats orientieren, nicht an der letzten Version“):** `originalForm` nimmt je Attribut die Obergrenze (`hiddenAttributeCeiling`, trägt die Form über alle Leben), fehlt sie, den aktuellen Wert. Ein 36-Jähriger mit abgebautem Körper wird nicht als „kleiner Krüppel“ wiedergeboren.
+- **Potenzial:** Zug 0,5 zum Schnitt (vorher 0,1), Streuung ±10 (vorher ±15), Start 62 bis 80 % des neuen Potenzials (vorher 55 bis 72 %). Zahlen in `KARRIERE_ZAHLEN.neu8`.
+- **Wunderkinder:** 1 % der Wiedergeburten bekommen Potenzial 90 bis 99 (`KARRIERE_ZAHLEN.wunder`, eigener Zufallsstrom je Spieler und Saison, Chance 0 schaltet ab). Modell (Bericht `/mnt/project-files/gehalt-analyse/wunderkinder-21-12/bericht.md`): Welt-Schnitt bleibt 55,8, aber die Top 10 steigt von 78 auf etwa 92, rund 16 Spieler dauerhaft über 85. Bei 0,3 bis 0,5 % bleibt die Spitze bei etwa 87 bis 90. Ein Regler, kein Deckel.
+- Tests: `tests/karriere-ende-logik.test.ts` (Block „unter entwicklungsRegel neu8“). Keine Saisonmessung im Spiel (Mess-Regel).
