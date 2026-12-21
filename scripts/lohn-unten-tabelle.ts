@@ -49,3 +49,14 @@ for (const mw of [10, 15, 20, 25, 30, 40, 50, 60, 80]) {
     `${String(mw).padStart(3)} | ${z.alt.toFixed(1).padStart(8)}          | ${vor.toFixed(1).padStart(8)}             | ${nach.toFixed(1).padStart(8)}                | ${lohnUntenFaktor(z.mw).toFixed(2).padStart(6)}       | ${(nach / z.mw).toFixed(3)}`,
   );
 }
+
+// Kader gegen feste Einnahmen (Liga 2: Startbudget ~170, feste Einnahmen ~30): n Spieler mit gleichem Marktwert, Gehaltssumme vorher und nachher.
+const einnahmen = Number(arg("--einnahmen") ?? 30);
+console.log(`\nKader gegen feste Einnahmen ${einnahmen} C (Basis des Vorstands 100 %, harte Sperre 110 %)`);
+console.log(`Spieler x MW | Summe vorher | in % | Summe nachher | in %`);
+for (const [n, mw] of [[10, 10], [10, 15], [12, 15], [12, 20], [12, 25], [12, 30], [14, 20]] as const) {
+  const z = zeilen.reduce((b, x) => (Math.abs(x.mw - mw) < Math.abs(b.mw - mw) ? x : b), zeilen[0]!);
+  const vor = n * z.alt * gehaltskurveFaktorFuer(ohne, z.player);
+  const nach = n * z.alt * gehaltskurveFaktorFuer(mit, z.player);
+  console.log(`${String(n).padStart(2)} x MW ${String(mw).padStart(2)}   | ${vor.toFixed(1).padStart(8)}     | ${((100 * vor) / einnahmen).toFixed(0).padStart(3)} % | ${nach.toFixed(1).padStart(8)}      | ${((100 * nach) / einnahmen).toFixed(0).padStart(3)} %`);
+}

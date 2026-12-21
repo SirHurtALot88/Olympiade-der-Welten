@@ -20,4 +20,16 @@
 | 40 | 12,4 | 11,6 | 0,93 |
 | 80 | 23,2 | 23,2 | 1,00 |
 
+**Liga 2 gegen feste Einnahmen 30 C** (Skript, Abschnitt „Kader gegen feste Einnahmen“; Basis des Vorstands 100 %, Sperre 110 %):
+
+| Kader | Summe vorher | Summe nachher |
+|---|---|---|
+| 10 × MW 10 (Draft-Kader) | 30,0 (100 %) | 11,4 (38 %) |
+| 10 × MW 15 | 43,3 (144 %) | 17,7 (59 %) |
+| 12 × MW 15 | 51,9 (173 %) | 21,2 (71 %) |
+| 12 × MW 20 | 71,1 (237 %) | 34,6 (115 %) |
+| 12 × MW 25 | 85,0 (283 %) | 50,5 (168 %) |
+
+Ein Liga-2-Kader aus 12 Spielern passt also bis etwa Ø MW 17 in die festen Einnahmen. Reicht das nicht, ist der Hebel `LOHN_UNTEN` (`boden`, `bis`) oder die Lohnhöhe, nicht der Marktwert (Gehalt je MW ist überall gleich; Liga 2 hat bei Startbudget ~170 viel Ablöse-Spielraum, aber nur ~30 Gehalts-Spielraum).
+
 Kein Messlauf (nur Kurven-Vergleich). Messung am echten Spiel nur nach Chris' Ja (Kader und Liga-2-Gehaltsquote; `scripts/miss-vorstand-gehalt.ts`).
