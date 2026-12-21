@@ -75,6 +75,11 @@ export type SchattenWertungDaten = {
   spieler: Array<[string, number, number, number]>;
   /** Plaetze der Vorsaison je Klub (Index in `SCHATTEN_STAMM`, Platz in der eigenen Liga, 1 = Meister). */
   vorsaison?: { saison: number; platz: number[] };
+  /**
+   * Plaetze aller abgeschlossenen Saisons, juengste zuerst, hoechstens fuenf (Stempel `ligageld` = `wertung`: die Mehrjahreswertung des Ligagelds). Je Eintrag wie `vorsaison`:
+   * Index in `SCHATTEN_STAMM`, Platz in der eigenen Liga (die Auslandsligen kennen keinen Auf- und Abstieg). Fehlt in Staenden vor dieser Scheibe.
+   */
+  platzHistorie?: Array<{ saison: number; platz: number[] }>;
 };
 
 export type SchattenWeltDaten = {
@@ -93,6 +98,8 @@ export type SchattenWeltDaten = {
   wertung?: SchattenWertungDaten;
   /** Stempel `ligageld` (20.12.): die Welt rechnet das Ligageld (Sockel + Preisgeld nach Platz, Liga 2 halb, Geldkraft des Kontinents) neben ihrem eigenen Topf. Wird je Saison nach dem Stempel gesetzt. */
   ligageld?: boolean;
+  /** Zusatz zu `ligageld` (Stempelwert `wertung`, 21.12.): das Ligageld folgt der Mehrjahreswertung (Plaetze der letzten Saisons) statt dem Preisgeld der laufenden Saison. */
+  ligageldWertung?: boolean;
   /** Sponsor-Topf je Auslandsliga (`<Kontinent>-<Stufe>`) der letzten Saison, Bezug der Bremse (nur mit Stempel `auslandBuchung`). */
   topf?: Record<string, number>;
 };

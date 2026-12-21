@@ -256,7 +256,7 @@ export function buildSeasonGuv(parts: SeasonGuvParts): SeasonGuv {
   const tvGeld = parts.tvGeldCash != null && isNumber(parts.tvGeldCash) ? round2(parts.tvGeldCash) : null;
   const posten: SeasonGuvPosten[] = [
     ...(tvGeld != null
-      ? [{ key: "tvgeld" as const, label: POSTEN_LABEL.tvgeld, amount: tvGeld, counted: true, note: parts.tvGeldNotiz ?? "Ligageld: Sockel + Preisgeld" }]
+      ? [{ key: "tvgeld" as const, label: POSTEN_LABEL.tvgeld, amount: tvGeld, counted: true, note: parts.tvGeldNotiz ?? "Ligageld: Sockel + Platzgeld" }]
       : []),
     {
       key: "sponsor",

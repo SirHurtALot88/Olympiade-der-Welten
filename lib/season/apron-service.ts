@@ -80,7 +80,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronRegelFuer } from "@/lib/resolve/apron-regel";
 import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
-import { APRON_LINE_1_MEDIAN_FACTOR_LIGAGELD, APRON_LINE_2_MEDIAN_FACTOR_LIGAGELD, ligageldFuer } from "@/lib/resolve/ligageld";
+import { APRON_LINE_1_MEDIAN_FACTOR_LIGAGELD, APRON_LINE_2_MEDIAN_FACTOR_LIGAGELD, ligageldFuer, ligageldGilt } from "@/lib/resolve/ligageld";
 import { teamHasFormCardPool } from "@/lib/foundation/form-card-flow";
 import { SPONSOR_V3_REFERENCE_SALARY_PER_TEAM, sponsorV3ReferenzGehalt } from "@/lib/sponsor/sponsor-v3-offer-service";
 import { getTeamNegotiatedSalaryTotal } from "@/lib/sponsor/sponsor-team-salary-display";
@@ -155,7 +155,7 @@ export const APRON_LINE_2_MEDIAN_FACTOR_SCHARF = 1.15;
 export function apronLinienFaktoren(gameState: GameState): { line1: number; line2: number } {
   if (apronRegelFuer(gameState) !== "neu") return { line1: APRON_LINE_1_MEDIAN_FACTOR, line2: APRON_LINE_2_MEDIAN_FACTOR };
   // LIGAGELD (Schritt 1b, 20.12.): mit dem Ligageld liegen die Gehaelter hoeher und die Spitze streut mehr; die Linien wandern auf 1,15 und 1,35 vom Median.
-  if (ligageldFuer(gameState) === "neu") return { line1: APRON_LINE_1_MEDIAN_FACTOR_LIGAGELD, line2: APRON_LINE_2_MEDIAN_FACTOR_LIGAGELD };
+  if (ligageldGilt(ligageldFuer(gameState))) return { line1: APRON_LINE_1_MEDIAN_FACTOR_LIGAGELD, line2: APRON_LINE_2_MEDIAN_FACTOR_LIGAGELD };
   return apronScharfFuer(gameState) === "neu"
     ? { line1: APRON_LINE_1_MEDIAN_FACTOR_SCHARF, line2: APRON_LINE_2_MEDIAN_FACTOR_SCHARF }
     : { line1: APRON_LINE_1_MEDIAN_FACTOR_NEU, line2: APRON_LINE_2_MEDIAN_FACTOR_NEU };

@@ -18,7 +18,12 @@ function ligageldSpiel(): GameState {
   const gs = structuredClone(createSingleplayerGameState());
   gs.scenarioMeta = { ...(gs.scenarioMeta ?? {}), gameMode: "battle" } as GameState["scenarioMeta"];
   gs.seasonState.leagueByTeamId = Object.fromEntries(gs.teams.map((t, i) => [t.teamId, i < 16 ? "liga1" : "liga2"])) as never;
+  // Das Preisgeld am Saisonende ist der Rueckweg `OLY_LIGAGELD=neu` (Standard ist seit 21.12. die Mehrjahreswertung `wertung`, dort gibt es kein Preisgeld am Ende).
+  const gemerkt = process.env.OLY_LIGAGELD;
+  process.env.OLY_LIGAGELD = "neu";
   let g = stempleLigageldNeuesSpiel(stempleSponsorRegelBeimAnlegen(stempleMedaillenBeimAnlegen(stempleFinanzenJeSpieltagBeimAnlegen(gs))));
+  if (gemerkt === undefined) delete process.env.OLY_LIGAGELD;
+  else process.env.OLY_LIGAGELD = gemerkt;
   g = stempleVorlaeufig(ensureSeasonSponsorOffers(g));
   const alleKi = Object.fromEntries(g.teams.map((t) => [t.teamId, { controlMode: "ai" }])) as never;
   return stempleVorlaeufig(chooseSponsorOfferForAiTeams(g, alleKi));

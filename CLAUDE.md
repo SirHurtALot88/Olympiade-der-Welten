@@ -81,7 +81,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Entwicklungsplätze (Chris, 20.12.):** 16 + 2 Plätze für Spieler bis 23 (abgeleitet); Stempel `entwicklungsplaetze`, Rückweg `OLY_ENTWICKLUNGSPLAETZE=alt`.
 - Messläufe: 32 KI-Teams von Anfang an, kein umgestelltes Menschenteam.
 - **Weltfaktor wirkt aufs Cash, nicht auf Marktwerte** (Chris, 20.12.; Stempel `weltBoerse`, Rückweg `OLY_WELT_BOERSE=alt`); `docs/regeln/welt-boerse.md`.
-- **Ligageld (Chris, 20.12.; `docs/regeln/ligageld.md`):** Sockel 50 % + Preisgeld am Saisonende (Platz 1 = 3 × Platz 20), Liga 2 = 50 %; Luxusabgabe-Linien 1,15/1,35; Stempel `ligageld`, **nur neue Spiele**, Rückweg `OLY_LIGAGELD=alt`.
+- **Ligageld (Chris, 21.12.; `docs/regeln/ligageld.md`):** wie Bundesliga: Sockel 50 % + Rest nach Fünfjahreswertung 5:4:3:2:1, je Spieltag, kein Preisgeld am Ende; Stempel `ligageld`, **nur neue Spiele**, Rückweg `OLY_LIGAGELD=neu|alt`.
 - **Kleine Notreserve statt Horten** (Chris, 20.12.): Rest frei, Abschlag 90 % nur auf Verkaufserlöse, KI investiert den Überhang; Stempel `notReserve`, Rückweg `OLY_NOT_RESERVE=alt`; `docs/regeln/not-reserve.md`.
 - **Liga-Faktor wirkt auf alle Einnahmen, kein Kader-Ersatz** (Chris 07.12., nur neue Spiele; Rückweg `OLY_LIGA_FAKTOR=alt`).
 - **KI-Kredit-Anfragen (Chris, 17.12.):** Ablehnen oder Verfall → nächstbestes Angebot, nie wartet ein Spieltag; Stempel `kiKreditAnfrage`, Rückweg `OLY_KI_KREDIT_ANFRAGE=alt`.

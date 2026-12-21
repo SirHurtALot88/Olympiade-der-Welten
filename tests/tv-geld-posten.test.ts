@@ -16,12 +16,19 @@ import { tvGeldDerSaison, tvGeldNotiz } from "@/lib/sponsors/tv-geld";
 
 vi.setConfig({ testTimeout: 240_000 });
 
-function basis(mitLigageld: boolean): GameState {
+function basis(mitLigageld: boolean, ligageld: "neu" | "wertung" = "neu"): GameState {
   const gs = structuredClone(createSingleplayerGameState());
   gs.scenarioMeta = { ...(gs.scenarioMeta ?? {}), gameMode: "battle" } as GameState["scenarioMeta"];
   gs.seasonState.leagueByTeamId = Object.fromEntries(gs.teams.map((t, i) => [t.teamId, i < 16 ? "liga1" : "liga2"])) as never;
   let g = stempleSponsorRegelBeimAnlegen(stempleMedaillenBeimAnlegen(stempleFinanzenJeSpieltagBeimAnlegen(gs)));
-  if (mitLigageld) g = stempleLigageldNeuesSpiel(g);
+  if (mitLigageld) {
+    // Das Preisgeld am Saisonende ist der Rueckweg `OLY_LIGAGELD=neu`; Standard ist seit 21.12. die Mehrjahreswertung (`wertung`).
+    const gemerkt = process.env.OLY_LIGAGELD;
+    process.env.OLY_LIGAGELD = ligageld;
+    g = stempleLigageldNeuesSpiel(g);
+    if (gemerkt === undefined) delete process.env.OLY_LIGAGELD;
+    else process.env.OLY_LIGAGELD = gemerkt;
+  }
   g = stempleVorlaeufig(ensureSeasonSponsorOffers(g));
   const alleKi = Object.fromEntries(g.teams.map((t) => [t.teamId, { controlMode: "ai" }])) as never;
   return stempleVorlaeufig(chooseSponsorOfferForAiTeams(g, alleKi));
@@ -51,6 +58,27 @@ function pruefeSumme(g: GameState): { mitTv: number } {
   }
   return { mitTv };
 }
+
+describe("TV-Gelder mit Stempel wertung (Bundesliga pur): Sockel + Leistung, je Spieltag, nichts am Saisonende", () => {
+  const w = basis(true, "wertung");
+
+  it("Posten da, Summe unveraendert, Notiz nennt Sockel und Leistung nach der Fuenfjahreswertung", () => {
+    const { mitTv } = pruefeSumme(w);
+    expect(mitTv).toBe(w.teams.length);
+    const tv = tvGeldDerSaison(w, w.teams[0]!.teamId)!;
+    expect(tv.modus).toBe("wertung");
+    expect(tv.sockel).toBeGreaterThan(0);
+    expect(tv.preisgeld).toBeGreaterThan(0);
+    expect(tv.gesamt).toBeCloseTo(tv.sockel + tv.preisgeld, 1);
+    expect(tv.rang).toBeNull();
+    const notiz = tvGeldNotiz(tv);
+    expect(notiz).toContain("Leistung");
+    expect(notiz).toContain("Ligamitte");
+    expect(notiz).toContain("je Spieltag");
+    expect(notiz).not.toContain("Preisgeld");
+    expect(tvGeldNotiz({ ...tv, rang: 3 })).toContain("Rang 3,0 in der Fünfjahreswertung");
+  });
+});
 
 describe("TV-Gelder als eigener GuV-Posten (nur Anzeige, Summe gleich)", () => {
   const neu = basis(true);

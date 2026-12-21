@@ -168,8 +168,15 @@ export function rechneSchattenSpieltag(input: WertungEingabe): SchattenWeltDaten
   if (!wertung || wertung.saison !== saison) {
     const alt = wertung;
     wertung = leereWertung(saison, stamm.length);
-    if (alt && alt.bisSpieltag > 0) wertung.vorsaison = { saison: alt.saison, platz: plaetzeAusTabelle(alt.tabelle, stamm) };
-    else if (alt?.vorsaison) wertung.vorsaison = alt.vorsaison;
+    if (alt && alt.bisSpieltag > 0) {
+      const platz = plaetzeAusTabelle(alt.tabelle, stamm);
+      wertung.vorsaison = { saison: alt.saison, platz };
+      // Mehrjahreswertung des Ligagelds: die abgeschlossene Saison kommt vorne in die Historie (hoechstens fuenf), nie doppelt.
+      wertung.platzHistorie = [{ saison: alt.saison, platz }, ...(alt.platzHistorie ?? []).filter((h) => h.saison !== alt.saison)].slice(0, 5);
+    } else {
+      if (alt?.vorsaison) wertung.vorsaison = alt.vorsaison;
+      if (alt?.platzHistorie) wertung.platzHistorie = alt.platzHistorie;
+    }
   }
   const indexVon = new Map(stamm.map((s, i) => [s.id, i] as const));
   const teamVon = new Map(welt.teams.map((t) => [t.id, t] as const));

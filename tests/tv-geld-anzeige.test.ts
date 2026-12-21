@@ -58,7 +58,14 @@ describe("TV-Gelder: Sponsor-Seite (Sterne-Uebersicht)", () => {
     gs.scenarioMeta = { ...(gs.scenarioMeta ?? {}), gameMode: "battle" } as GameState["scenarioMeta"];
     gs.seasonState.leagueByTeamId = Object.fromEntries(gs.teams.map((t, i) => [t.teamId, i < 16 ? "liga1" : "liga2"])) as never;
     let g = stempleSponsorRegelBeimAnlegen(stempleMedaillenBeimAnlegen(stempleFinanzenJeSpieltagBeimAnlegen(gs)));
-    if (mitLigageld) g = stempleLigageldNeuesSpiel(g);
+    if (mitLigageld) {
+      // Preisgeld-Fassung (Rueckweg `OLY_LIGAGELD=neu`); Standard ist seit 21.12. die Mehrjahreswertung.
+      const gemerkt = process.env.OLY_LIGAGELD;
+      process.env.OLY_LIGAGELD = "neu";
+      g = stempleLigageldNeuesSpiel(g);
+      if (gemerkt === undefined) delete process.env.OLY_LIGAGELD;
+      else process.env.OLY_LIGAGELD = gemerkt;
+    }
     g = stempleVorlaeufig(ensureSeasonSponsorOffers(g));
     const alleKi = Object.fromEntries(g.teams.map((t) => [t.teamId, { controlMode: "ai" }])) as never;
     return sichereSponsorTopf(stempleVorlaeufig(chooseSponsorOfferForAiTeams(g, alleKi)), "2026-12-07T00:00:00.000Z");

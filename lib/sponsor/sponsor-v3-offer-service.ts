@@ -26,7 +26,7 @@ import { buildPrizeMoneyTable } from "@/lib/season/prize-money";
 import { buildSponsorV4AxisTerms } from "@/lib/sponsor/sponsor-v4-axes";
 import { buildSponsorOfferModuleIds } from "@/lib/sponsor/sponsor-modules";
 import { SPONSOR_LEIH_BONUS } from "@/lib/sponsor/sponsor-leih-ziele";
-import { ligageldFuer } from "@/lib/resolve/ligageld";
+import { ligageldFuer, ligageldGilt } from "@/lib/resolve/ligageld";
 import { SPONSOR_BODEN, sponsorKurvenLeiter, sponsorSockelFuerStartrang } from "@/lib/sponsor/sponsor-liga-leiter";
 import { getLeagueOf, isLeagueSplitActive, type LeagueTier } from "@/lib/season/league-split";
 import { sponsorRangraumFuer } from "@/lib/sponsor/sponsor-rangmarke";
@@ -127,7 +127,7 @@ export const SPONSOR_V3_REFERENCE_SALARY_PER_TEAM = 64.9;
 export const SPONSOR_V3_REFERENCE_SALARY_PER_TEAM_LIGAGELD = 75.5;
 
 export function sponsorV3ReferenzGehalt(gameState: GameState): number {
-  return ligageldFuer(gameState) === "neu" ? SPONSOR_V3_REFERENCE_SALARY_PER_TEAM_LIGAGELD : SPONSOR_V3_REFERENCE_SALARY_PER_TEAM;
+  return ligageldGilt(ligageldFuer(gameState)) ? SPONSOR_V3_REFERENCE_SALARY_PER_TEAM_LIGAGELD : SPONSOR_V3_REFERENCE_SALARY_PER_TEAM;
 }
 
 /**
