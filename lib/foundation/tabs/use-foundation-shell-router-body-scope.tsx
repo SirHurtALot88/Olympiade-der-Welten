@@ -6472,8 +6472,9 @@ export function useFoundationShellRouterBodyScope({
    */
   async function antworteAngebot(
     angebotId: string,
-    antwort: "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen",
+    antwort: "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen" | "nachbessern",
     betrag?: number,
+    raten?: { raten: number; sofort: number },
   ): Promise<{ ok: boolean; reason: string | null }> {
     if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
       showReadOnlyNotice();
@@ -6493,6 +6494,7 @@ export function useFoundationShellRouterBodyScope({
           aktion: antwort,
           angebotId,
           ...(betrag != null ? { betrag } : {}),
+          ...(raten && raten.raten > 0 ? { raten: raten.raten, sofort: raten.sofort } : {}),
           source: readMeta.source,
         })),
       });
@@ -6509,6 +6511,25 @@ export function useFoundationShellRouterBodyScope({
       return { ok: true, reason: null };
     } catch {
       return { ok: false, reason: "network_error" };
+    }
+  }
+
+  /**
+   * Wunschvorschlag des Verkaeufers (21.12., Stempel `verhandlungGeduld`, nur lesen): Richtpreis, Kassenlage, Geduld und Sperre des Teams gegenueber dem aktiven Team.
+   * Kein Schreibweg, kein Neuladen des Spielstands.
+   */
+  async function wunschFuerSpieler(playerId: string): Promise<import("@/lib/market/angebot-verhandlung").VerhandlungsWunsch | null> {
+    if (!activeManagerTeamId || readMeta.source === "prisma") return null;
+    try {
+      const response = await fetch("/api/transfermarkt/angebote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, aktion: "wunsch", playerId, source: readMeta.source })),
+      });
+      const payload = (await response.json()) as { success?: boolean; wunsch?: import("@/lib/market/angebot-verhandlung").VerhandlungsWunsch };
+      return response.ok && payload.success && payload.wunsch ? payload.wunsch : null;
+    } catch {
+      return null;
     }
   }
 
@@ -13599,6 +13620,7 @@ export function useFoundationShellRouterBodyScope({
     antworteAuslandsAngebot,
     antworteAngebot,
     bieteFuerSpieler,
+    wunschFuerSpieler,
     ownerQuickSwitchTeams,
     passiveTeams,
     persistenceError,

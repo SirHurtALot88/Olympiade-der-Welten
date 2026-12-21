@@ -572,6 +572,25 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-ent .spr-angebot select { padding: 0.3em 0.5em; border-radius: 0.35em; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche); color: var(--bc-tinte); font-family: var(--schrift-zahl); font-size: 1.05em; }
 .spr-ent .spr-angebot .is-plus { color: var(--bc-gruen, #8fd18f); }
 .spr-ent .spr-angebot .is-minus { color: var(--bc-rot, #e48b8b); }
+/* VERHANDLUNG (21.12.): Regler, Geduld, Spruch des Verkaeufers. */
+.spr-ent .spr-angebot-kopf { display: flex; align-items: baseline; gap: 0.8em; flex-wrap: wrap; }
+.spr-ent .spr-angebot-geduld { display: inline-flex; align-items: center; gap: 0.4em; }
+.spr-ent .spr-geduld { display: inline-flex; gap: 0.2em; }
+.spr-ent .spr-geduld i { width: 0.7em; height: 0.7em; border-radius: 50%; border: 1px solid currentColor; opacity: 0.55; }
+.spr-ent .spr-geduld i.ist-voll { background: currentColor; opacity: 1; }
+.spr-ent .spr-regler { display: grid; grid-template-columns: 7em 1.8em minmax(8em, 1fr) 1.8em 7.5em; align-items: center; gap: 0.4em; }
+.spr-ent .spr-regler.is-zu { opacity: 0.55; }
+.spr-ent .spr-regler-name { font-size: 0.85em; color: var(--bc-leise); }
+.spr-ent .spr-regler input[type="range"] { width: 100%; padding: 0; accent-color: var(--bc-gold, #d6a84a); background: none; border: 0; }
+.spr-ent .spr-regler-knopf { display: grid; place-items: center; padding: 0; width: 1.8em; height: 1.8em; border-radius: 0.35em; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche); color: var(--bc-tinte); font-family: var(--schrift-zahl); font-size: 1em; line-height: 1; cursor: pointer; }
+.spr-ent .spr-regler-knopf:disabled { opacity: 0.4; cursor: default; }
+.spr-ent .spr-regler-wert { font-family: var(--schrift-zahl); font-size: 1.15em; text-align: right; color: var(--bc-creme); }
+.spr-ent .spr-angebot .spr-kn:not(.is-gold) { background: var(--bc-flaeche-3); border-color: var(--bc-leise); }
+.spr-ent .spr-angebot .spr-kn:not(.is-gold):disabled { border-color: var(--bc-linie-2); }
+.spr-ent .spr-angebot-spruch { margin: 0; padding: 0.35em 0.7em; border-left: 3px solid var(--bc-gold, #d6a84a); background: var(--bc-flaeche); font-style: italic; color: var(--bc-tinte); }
+.spr-ent .spr-angebot-spruch.is-letztes { border-left-color: var(--stufe-orange, #f2a03d); }
+.spr-ent .spr-angebot-spruch.is-geplatzt { border-left-color: var(--stufe-rot, #ff6058); }
+
 /* Startseite: Blättern mit Stand „5 von 13 im Kader“ und Skala-Schalter im Regieband (Mockup 19.12.) */
 .spr-slot--start { gap: 0.8em; justify-content: flex-start; padding-left: 0.4em; }
 .spr-slot--start .spr-seg button { font-size: 0.8em; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; }
