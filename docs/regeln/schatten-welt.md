@@ -258,3 +258,10 @@ Chris 21.12.: „Das Ausland soll nach den Sätzen, die wir konfiguriert haben, 
 - **Freier Pool (ohne Klub):** Entfaltung nur zu 2/3 (`POOL_ENTFALTUNG_ANTEIL` = 3,6 / 5,4: Talente ohne Klub schließen etwa 3,6 statt 5,4 % ihrer Potenzial-Lücke je Saison); der Altersabbau gilt voll.
 - **Probe** (`OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/probe-welt-entwicklung.ts --regel=alt|neu --saisons=2`, Abbild „CF new“, Stempel neu7/alterRegel gesetzt): Ø Änderung des Gesamtwerts je Saisonende Ausland jung +0,40 / mittel +0,07 / alt −0,83, Pool jung +0,28 / mittel +0,07 / alt −0,85 (alt: +0,45/−0,02/−0,17 und +0,34/+0,07/−0,08); Ø alle Ausland −0,11, Pool −0,24 (alt +0,08 / +0,07). Der Schnitt ist damit leicht negativ, aber im Korridor (Gesamtwert ×7 ≈ −0,7 Attributpunkte).
 - Wertungs-Fingerabdruck: bewegt sich nicht (nur Saisonende, kein Spieltag).
+
+## Logos der Auslandsklubs (21.12., Chris: „für alle 160 ein Logo, damit es nicht wie ein Platzhalter aussieht“)
+
+- 160 PixelLab-Bilder (`/v2/create-image-pixflux`, 400x400, freigestellt, auf die Bildmitte zugeschnitten) unter `public/sprites/ausland-logos/<klubId>.png`, Herkunft und Prompt je Datei in der `quellen.json` daneben. Stil wie die Team-Logos (Maskottchen im Wappen, dicke Kontur), **ohne Schrift** (der Name steht in der App daneben).
+- Sinnbilder von Hand aus Name und Geschichte: `scripts/daten/ausland-logo-motive.json`; Bestellskript `scripts/pixellab-ausland-logos-21-12.py` (`bestelle` / `ersetze`, höchstens 10 Klubs je Aufruf, ein POST je Logo). Verbrauch rund 205 Generationen für 160 Logos (37 Ausreißer neu, 6 davon zweimal).
+- Anzeige: `KlubMarke` (`app/foundation/welt-ansicht/WeltTeile.tsx`) zeigt das Logo (`lib/schatten/ausland-logo.ts`); fehlt die Datei, bleibt wie vorher das Kürzel auf den Klubfarben. Nur Anzeige, keine Wertung, kein Stempel.
+- Noch Text-anfällig: Prompts mit Banner, Zunft oder Schild lassen PixelLab Schrift malen; bei Neubestellung das Maskottchen als Nahaufnahme beschreiben, die Fläche füllend.

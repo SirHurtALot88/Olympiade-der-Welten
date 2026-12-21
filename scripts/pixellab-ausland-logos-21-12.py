@@ -39,7 +39,7 @@ STIL_HINTEN = ("inside a bold shield shaped badge with a thick {farbe} outline, 
 # Klub-ID -> Sinnbild (englisch, von Hand aus Name und Geschichte); Farben kommen aus den Klubfarben der Datendatei.
 MOTIVE = json.load(open(os.path.join(WURZEL, "scripts", "daten", "ausland-logo-motive.json")))
 # Zweiter Versuch von Hand (ersetze): Klub-ID -> Versatz der Saat. Falcons: klarer Raubvogel, bildfuellend (PM-Sichtung 21.12.).
-ERSETZ = {"BRU-1-02": 1}
+ERSETZ = {"BRU-1-02": 1, "SOL-1-11": 2, "BRU-2-13": 2, "VES-1-16": 2, "VES-1-18": 2, "VES-1-19": 2, "VES-2-10": 2}
 
 
 def farbwort(hexfarbe):
