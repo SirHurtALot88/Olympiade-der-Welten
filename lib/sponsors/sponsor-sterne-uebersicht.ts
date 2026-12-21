@@ -6,6 +6,7 @@
  *
  * `null`, wenn die Sterne-Regel in dieser Saison nicht gilt (dann bleibt die Topf-Seite bzw. die alte Seite zustaendig).
  */
+import { tvGeldDerSaison, type TvGeldDerSaison } from "@/lib/sponsors/tv-geld";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { spieltageDerSaison, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
@@ -113,6 +114,8 @@ export type SterneUebersicht = {
   ligaTopf: number;
   /** Liga-Faktor der Saison auf die Sponsoren, wenn die Regel „alle Einnahmen“ gilt (sonst null). */
   ligaFaktor: number | null;
+  /** TV-Gelder (Ligageld) des Teams in dieser Saison: Sockel, Preisgeld, Platz, gebucht oder Hochrechnung; `null`, wenn das Ligageld nicht gilt. Eigener Posten in der GuV, nicht Teil des Sponsorvertrags. */
+  tvGeld: TvGeldDerSaison | null;
   farben: SterneFarbZeile[];
   angebote: SterneAngebotKarte[];
   kiWahl: SterneKiWahl | null;
@@ -432,6 +435,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
     ruf: { ...ruf, ligaGroesse: n },
     ligaTopf,
     ligaFaktor: einnahmenFaktorAktiv(gameState) ? einnahmenFaktorFuer(gameState) : null,
+    tvGeld: tvGeldDerSaison(gameState, teamId),
     farben,
     angebote,
     kiWahl,

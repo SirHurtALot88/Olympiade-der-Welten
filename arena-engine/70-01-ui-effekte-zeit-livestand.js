@@ -1639,7 +1639,10 @@
       const titel=highlightTitel(kind);
       let vz=verzoegerungMs, pausierbar=false;
       if(!vz&&kind!=="schiri"&&typeof zfSchiriWarteMs==="function"){ vz=zfSchiriWarteMs(); pausierbar=vz>0; }   // 61-14 (Zeitfahren): waehrend das Urteil des Schiris steht, wartet jede andere grosse Meldung (eine Meldung je Moment), mit der Pause des Rennens
-      if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
+      // SUPPORT-KARTE (Zeitfahren, 20.12., 64-06): der Takt zeigt sie erst, wenn Akteur und Ziel im Bild stehen (und nimmt sie mit dem Bild wieder weg); Ticker und Highlights oben bleiben wie sie sind
+      const kartePerTakt=kind==="support"&&typeof zfSupportKarteNimm==="function"&&zfSupportKarteNimm(txt,caption,titel,side);
+      if(kartePerTakt){ /* Takt zeigt Karte und Sting */ }
+      else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
       else callout(txt,caption,titel,side,kind);
       // D3 -- SENDER-STING: ZUSAETZLICH zum vorhandenen Disziplin-Ton (TON_KATALOG[disc],
       // von den Aufrufern dieser Funktion selbst schon vorher per sfx() abgefeuert), 30%
@@ -1647,7 +1650,7 @@
       // Disziplin-Ton sagt WAS, der Sting sagt WIE WICHTIG"). Dieselbe Verzoegerung wie
       // der Callout oben, damit beide im selben Moment einsetzen; `sfx()` ist bereits
       // try/catch-abgesichert und ein No-Op ohne AudioContext/vor der ersten Nutzergeste.
-      const stingKey=STING_FUER_KIND[kind];
+      const stingKey=kartePerTakt?null:STING_FUER_KIND[kind];
       if(stingKey){
         if(vz)(pausierbar?ptSet:setTimeout)(()=>sfx("broadcast",stingKey,0.42),vz);
         else sfx("broadcast",stingKey,0.42);

@@ -20,6 +20,8 @@ export type StartFelder = {
   /** Name im Schild und im Hover (zum Beispiel „Liga 1“ oder „Absolut“). */
   feldName: string;
   ovr: readonly number[] | undefined;
+  /** Feld der Stärke (Mittel der Attribute am Feld aller Spieler): alle Spieler im Spiel bzw. die besten sechs je Kader der Liga. */
+  staerke: readonly number[] | undefined;
   disziplin: (disziplinId: string) => readonly number[] | undefined;
 };
 
@@ -34,10 +36,10 @@ export function useStartFelder(modell: SpielerprofilModell, skala: ProfilSkala):
   }, [skala, gameState, ids]);
   return useMemo<StartFelder>(() => {
     if (skala === "absolut") {
-      return { skala, feldName: "Absolut", ovr: absolut?.ovr, disziplin: (id) => absolut?.disziplinen.get(id) };
+      return { skala, feldName: "Absolut", ovr: absolut?.ovr, staerke: modell.staerkeFelder.absolut, disziplin: (id) => absolut?.disziplinen.get(id) };
     }
-    return { skala, feldName: modell.liga?.name ?? "Liga", ovr: modell.liga?.ovr, disziplin: (id) => modell.liga?.disziplinen.get(id) };
-  }, [skala, absolut, modell.liga]);
+    return { skala, feldName: modell.liga?.name ?? "Liga", ovr: modell.liga?.ovr, staerke: modell.staerkeFelder.liga, disziplin: (id) => modell.liga?.disziplinen.get(id) };
+  }, [skala, absolut, modell.liga, modell.staerkeFelder]);
 }
 
 /**

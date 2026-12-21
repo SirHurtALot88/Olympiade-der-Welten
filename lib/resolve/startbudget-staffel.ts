@@ -32,6 +32,11 @@ export type StartbudgetStaffelStempel = {
    * im Messlauf 80 C bei "plus4"). Fehlt, wenn das Spiel ohne die Regel angelegt wurde.
    */
   kaderStartkasse?: number;
+  /**
+   * STARTBUDGET JE LIGA (Schritt 7, `lib/resolve/startbudget-ligageld.ts`): die Faktoren, mit denen `team.budget` beim Anlegen je Liga skaliert wurde. Nur zur Anzeige und Messung;
+   * fehlt bei Spielen ohne Ligageld.
+   */
+  ligageldStart?: { liga1: number; liga2: number };
 };
 
 export const STAFFEL_SOCKEL_C = 20;

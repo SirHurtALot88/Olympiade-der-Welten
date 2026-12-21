@@ -30,12 +30,14 @@ export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDeta
       <div className="sps-vier">
         {reihenfolge.map((id) => {
           const achse = ACHSEN.find((a) => a.id === id)!;
-          const karte = data.axisCards.find((eintrag) => eintrag.id === id);
+          // Kopf = Mittel der drei Attribute der Gruppe (Chris, 20.12.), nicht der gespeicherte Kernwert der Achse, der davon abweichen kann.
+          const attributWerte = achse.attribute.map((attribut) => zeilen.get(attribut)?.value ?? null);
+          const kopfWert = attributWerte.every((w): w is number => w != null && Number.isFinite(w)) ? attributWerte.reduce((a, b) => a + b, 0) / attributWerte.length : null;
           return (
             <div key={id} className={`sps-grp ${achseKlasse(id)}`}>
               <div className="sps-gh">
                 <span className="sps-ach">{achse.kategorie === "power" ? "Power" : achse.kategorie === "speed" ? "Speed" : achse.kategorie === "mental" ? "Mental" : "Social"}</span>
-                {modell.nebel ? <b className="spr-t is-stumm">?</b> : <WertKaestchen wert={karte?.value ?? null} skala="fest" feldName="Fest 0 bis 100" text={zahl(karte?.value ?? null, 0)} />}
+                {modell.nebel ? <b className="spr-t is-stumm">?</b> : <WertKaestchen wert={kopfWert} skala="fest" feldName="Fest 0 bis 100" tip="Mittel der drei Attribute" text={zahl(kopfWert, 0)} />}
               </div>
               {achse.attribute.map((attribut) => {
                 const zeile = zeilen.get(attribut);

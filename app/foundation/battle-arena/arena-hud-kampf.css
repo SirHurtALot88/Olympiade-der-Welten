@@ -93,11 +93,14 @@
 
 /* ---------- Hover-Karte der Spielerkarten im Kampf (HoverKarte.tsx, Klasse kk-hk): hängt an <body>, also eigene Farben statt der .bc-Werte ---------- */
 .bc-hk.kk-hk{--bc-linie:rgba(244,230,196,.13);--bc-linie-2:rgba(244,230,196,.3);--bc-creme:#f4e6c4;--bc-gold:#f0c35a;--bc-tinte:#eef2f8;--bc-leise:#9aa7ba;--bc-stumm:#7a869c;--bc-gut:#62d394;--bc-warn:#ff6058;--bc-zahl:var(--schrift-zahl);
-  z-index:2147483000;min-width:260px;max-width:340px;white-space:normal}
+  z-index:var(--z-toast);min-width:260px;max-width:340px;white-space:normal}
 .kk-hover .bc-hk__kopf{align-items:center}
 .kk-hover .bc-hk__kopf .kr-sym{width:20px;height:20px;border-width:2px;flex:none}
 .kk-hover .bc-hk__kopf b{font-family:var(--schrift-haus);font-size:16px;letter-spacing:.02em}
 .kk-hover .bc-hk__kopf span:last-child{font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.kk-stil{display:grid;gap:1px;margin:2px 0 7px;padding:5px 8px;border-left:3px solid var(--bc-gold);background:rgba(240,195,90,.07)}
+.kk-stil b{font-family:var(--schrift-haus);font-size:14px;letter-spacing:.04em;color:var(--bc-gold)}
+.kk-stil small{font-size:12.5px;color:var(--bc-leise);line-height:1.25}
 .kk-zeilen{margin:0}
 .kk-zeile{display:flex;justify-content:space-between;gap:14px;min-height:19px;align-items:baseline}
 .kk-zeile dt{color:var(--bc-stumm);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}

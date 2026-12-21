@@ -71,6 +71,8 @@ export type HudKampfSpieler = {
   seite: number;
   /** Rolle (P2), sonst `null`. */
   rolle: string | null;
+  /** Kampfstil (Persönlichkeit aus Klasse, Rasse und Eigenschaften): bollwerk, draufgaenger, duellant, schleicher, beschuetzer, opportunist; `null`/fehlt ohne Angabe. Nur Anzeige. */
+  pers?: string | null;
   /** Name des Slots („Vanguard“, „Hold Line“ ...), `null` wenn unbekannt. */
   slot: string | null;
   /** Ausschaltungen auf dem gezeigten Stand. */
@@ -151,6 +153,24 @@ export function kampfPusteText(puste: number | null | undefined): string | null 
   if (stufe === "leer") return `${zahl} · außer Atem: Schläge und Lauftempo je 25 % schwächer`;
   if (stufe === "knapp") return `${zahl} · knapp: unter 30 ist er außer Atem`;
   return `${zahl} · bei Atem`;
+}
+
+/** Kampfstil für die Hover-Karte: ein Wort plus eine Zeile, was er antreibt (Zielwahl und Rückzug; Zahlen wie im Motor: PERSZIEL, `KZW_PUSTE.rueckAb`). Dieselben Wörter wie die Plaketten an der Figur. */
+export const KAMPF_STILE: Readonly<Record<string, { name: string; zeile: string }>> = {
+  draufgaenger: { name: "Draufgänger", zeile: "Stürzt sich auf die Spitze, zieht sich fast nie zurück." },
+  duellant: { name: "Duellant", zeile: "Fordert die größte Bedrohung heraus, weicht spät zurück." },
+  bollwerk: { name: "Bollwerk", zeile: "Hält die Linie, geht auf den Nächsten, gibt spät Boden auf." },
+  beschuetzer: { name: "Beschützer", zeile: "Räumt weg, wer seinen Leuten nahe kommt, holt früh Hilfe." },
+  opportunist: { name: "Opportunist", zeile: "Fällt über den Angeschlagensten her, flieht früh." },
+  schleicher: { name: "Schleicher", zeile: "Schleicht zur hinteren Reihe, taucht früh ab." },
+};
+
+/** Der eine Zugriff auf den Kampfstil; unbekannt oder leer gibt `null` (die Karte zeigt dann nichts, nie einen geratenen Stil). */
+export function kampfStilVon(roh: string | null | undefined): { id: string; name: string; zeile: string } | null {
+  if (typeof roh !== "string") return null;
+  const id = roh.trim().toLowerCase();
+  const s = KAMPF_STILE[id];
+  return s ? { id, ...s } : null;
 }
 
 export type KampfHoverZeile = { label: string; wert: string; ton?: "plus" | "minus" | "stumm" };

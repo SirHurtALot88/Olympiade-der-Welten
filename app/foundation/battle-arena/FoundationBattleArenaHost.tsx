@@ -1557,9 +1557,9 @@ export default function FoundationBattleArenaHost({
 
   return (
     <>
-      <section className="panel" aria-label="Battle Arena — Entwurf">
+      <section className="panel" aria-label="Battle Arena (TEST) — Entwurf">
         <header style={{ marginBottom: 12 }}>
-          <h2 style={{ margin: "0 0 4px" }}>Battle Arena — Entwurf</h2>
+          <h2 style={{ margin: "0 0 4px" }}>Battle Arena (TEST) — Entwurf</h2>
           <p className="muted" style={{ margin: 0 }}>
             Entwurf, noch keine offizielle Wertung.{" "}
             <span

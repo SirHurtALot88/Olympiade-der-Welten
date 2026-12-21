@@ -33,6 +33,7 @@ import {
 import { getSponsorEventCashByTeam } from "@/lib/sponsor/sponsor-event-cash-source";
 import { getSeasonSponsorCashByTeam } from "@/lib/sponsor/sponsor-settlement-service";
 import { getTeamActualSalaryTotal } from "@/lib/sponsor/sponsor-team-salary-display";
+import { tvGeldDerSaison, tvGeldNotiz } from "@/lib/sponsors/tv-geld";
 
 export type SeasonGuvResolveOptions = {
   /** Vorberechnete Sponsor-Abrechnung je Team (z. B. aus `getLeagueSponsorIncome`), spart die Vorschau. */
@@ -103,9 +104,13 @@ export function resolveSeasonGuvPartsByTeam(
     const facilities = computeFacilitySeasonCash(gameState, team.teamId, team.cash);
     const loans = computeTeamLoanShares(gameState, team.teamId);
     const apronRow = apron?.byTeamId.get(team.teamId) ?? null;
+    // TV-Gelder (Ligageld) stecken in der Sponsor-Einnahme; sie werden hier nur als eigener Posten herausgeschnitten (null ohne Ligageld).
+    const tv = tvGeldDerSaison(gameState, team.teamId);
     byTeam.set(team.teamId, {
       teamId: team.teamId,
       sponsorCash: sponsorCash.get(team.teamId) ?? 0,
+      tvGeldCash: tv?.gesamt ?? null,
+      tvGeldNotiz: tv ? tvGeldNotiz(tv) : null,
       sponsorEventCash: sponsorEventCash.byTeamId.get(team.teamId) ?? 0,
       sponsorEventCount: sponsorEventCash.anzahlByTeamId.get(team.teamId) ?? 0,
       facilityIncome: facilities.income,

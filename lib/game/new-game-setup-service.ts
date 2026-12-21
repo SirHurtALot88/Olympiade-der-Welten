@@ -24,6 +24,8 @@ import { stampSponsorSystemVersion } from "@/lib/sponsor/sponsor-v3-offer-servic
 import { fuehreKiBudgetGespraecheAus } from "@/lib/finance/vorstand-budget-gespraech";
 import { stempleWirtschaftsRegelnBeimAnlegen } from "@/lib/resolve/wirtschafts-regeln";
 import { startbudgetStaffelFuerNeuesSpiel } from "@/lib/resolve/startbudget-staffel";
+import { startbudgetLigageldAnwenden } from "@/lib/resolve/startbudget-ligageld";
+import { ligageldSchalter } from "@/lib/resolve/ligageld";
 import { kaderRegelFuerNeuesSpiel } from "@/lib/resolve/kader-regel";
 import { withNormalizedTeamIdentityOverrides } from "@/lib/foundation/team-identity-settings";
 import { teamWahlAnzeige } from "@/lib/foundation/team-wahl-anzeige";
@@ -518,7 +520,17 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   const resetGameState = baselineReset.ok ? baselineReset.gameState : baseGameState;
   // KADER-REGEL (29.11., lib/resolve/kader-regel.ts): ein neues Battle-Spiel startet mit +40 C Startkasse je Team (steckt im Aufschlag); ein
   // Manager-Spiel nicht. Der Stempel unten sagt, welche Kadergroessen gelten.
-  const startbudgetStaffel = startbudgetStaffelFuerNeuesSpiel(resetGameState.teams, isBattleMode ? undefined : 0);
+  // STARTBUDGET JE LIGA (Gehaltskonzept Schritt 7, lib/resolve/startbudget-ligageld.ts): mit dem Stempel `ligageld` = `neu` (der Weg "neues Spiel" stempelt mit demselben Schalter)
+  // startet Liga 1 reicher und Liga 2 aermer, Summe gleich. Die Staffel unten rechnet schon mit den neuen Budgets, ihr Rang folgt dem Budget.
+  const startbudgetLigageld =
+    isBattleMode && ligageldSchalter() === "neu"
+      ? startbudgetLigageldAnwenden(resetGameState.teams, leagueAssignmentForNewGame)
+      : { teams: resetGameState.teams, faktoren: null };
+  const teamsMitStartbudget = startbudgetLigageld.teams;
+  const startbudgetStaffel = {
+    ...startbudgetStaffelFuerNeuesSpiel(teamsMitStartbudget, isBattleMode ? undefined : 0),
+    ...(startbudgetLigageld.faktoren ? { ligageldStart: startbudgetLigageld.faktoren } : {}),
+  };
 
   /**
    * LIGA-SPLIT AKTIVIERUNG NUR FUER BATTLE-MODE-SAVES (docs/design/battle-mode-spielmodus-plan.md,
@@ -651,7 +663,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
       pendingTeamIds: baseGameState.teams.map((team) => team.teamId),
       resolvedFixtureIds: [],
     },
-    teams: resetGameState.teams.map((team) => ({
+    teams: teamsMitStartbudget.map((team) => ({
       ...team,
       // Startkasse = Basis-Budget + Startbudget-Staffel (lib/resolve/startbudget-staffel.ts); `budget` bleibt die Basis fuer Rang und Stufen.
       cash: team.budget + (startbudgetStaffel.aufschlag[team.teamId] ?? 0),
