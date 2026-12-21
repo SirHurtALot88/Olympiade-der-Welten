@@ -8,6 +8,7 @@
 import { erwartungTag, type SpStakeZeile, type SpTabellenZeile } from "@/lib/foundation/spielplan-prognose";
 import type { SpTag } from "@/lib/foundation/spielplan-modell";
 
+import { NamenLink } from "@/components/foundation/broadcast";
 import { deZahl, DiszMarke, podArt, Wappen, type SpKontext } from "./spielplan-teile";
 
 const FENSTER = 8;
@@ -43,7 +44,15 @@ export default function SpielplanLage({
       <div key={z.team.teamId} className={`tz${ich ? " ich" : ""}`}>
         <span className="r bc-t">{z.rang}.</span>
         <Wappen team={z.team} klasse="s" />
-        <span className="n">{z.team.name}</span>
+        <span className="n">
+          {ctx.onOpenTeam ? (
+            <NamenLink als="span" onOpen={() => ctx.onOpenTeam?.(z.team.teamId)} titel={`${z.team.name} · Teamseite öffnen`} testId="spielplan-tabelle-team-name">
+              {z.team.name}
+            </NamenLink>
+          ) : (
+            z.team.name
+          )}
+        </span>
         <span className="p bc-t">{z.punkte}</span>
         {tag.gewertet ? (
           <span className={`ab bc-t ${z.bew > 0 ? "auf" : z.bew < 0 ? "ru" : ""}`} data-bc-tip="Veränderung gegenüber dem Spieltag davor" tabIndex={0}>

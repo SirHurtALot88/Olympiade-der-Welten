@@ -7,6 +7,7 @@ import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
 import { gebaeudeUeberschussAktivFuer } from "@/lib/resolve/gebaeude-ueberschuss";
 import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
 import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
+import { sponsorOhneRangAktivFuer } from "@/lib/resolve/sponsor-ohne-rang";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
@@ -106,6 +107,7 @@ describe("new-game-setup-service", () => {
     expect(gebaeudeArtenAktivFuer(gameState)).toBe(true);
     expect(abgabeAufloesungAktivFuer(gameState)).toBe(true);
     expect(vkWegAktivFuer(gameState)).toBe(true);
+    expect(sponsorOhneRangAktivFuer(gameState)).toBe(true);
     expect(vorstandReglerAktivFuer(gameState)).toBe(true);
     const anker = gameState.seasonState.attributSkalaAnker!;
     expect(Math.abs((mittelAttribute(proofPlayer.attributeSheetStats as never) as number) - knotenAbbildung(anker.mittelAlt, anker.mittelNeu, mittelAttribute(proofBaseline.attributes as never) as number))).toBeLessThan(0.1);

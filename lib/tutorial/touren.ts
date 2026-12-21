@@ -223,7 +223,7 @@ export const KAPITEL: readonly Kapitel[] = [
       {
         id: "markt.verkaufen", art: "K", ziel: t("tm-reiter-verkauf"),
         titel: "Verkaufen und Transferfenster",
-        was: "Der Reiter „Verkauf“ zeigt deine eigenen Spieler mit ihrem Verkaufswert. Gewechselt wird in zwei Fenstern: Saisonmitte und Saisonwechsel.",
+        was: "Der Reiter „Verkauf“ zeigt deine eigenen Spieler mit ihrem Marktwert. Gewechselt wird in zwei Fenstern: Saisonmitte und Saisonwechsel.",
         tust: "Ist ein Fenster offen: Spieler wählen, Erlös ansehen, bestätigen. Sonst auf „vormerken“ klicken, das lässt sich zurücknehmen.",
         wirkt: "Vorgemerkte Spieler spielen und kosten weiter, bis das nächste Fenster sie zum Wert von dann abgibt. Der Käufer übernimmt den Vertrag.",
         bereich: "transfers",
@@ -450,7 +450,7 @@ export const KAPITEL: readonly Kapitel[] = [
         titel: "Einen Sponsor wählen",
         was: "Marken mit Sternen. Dazu drei Vertragsarten: Fest (sicheres Geld), Leistung (je nach Tabellenplatz mehr oder weniger) und Prämie (weniger sicher, dafür Prämien bei erreichten Zielen). Laufzeit 1 bis 3 Saisons.",
         tust: "Marke, Art und Laufzeit wählen und unterschreiben, am besten vor dem ersten Spieltag.",
-        wirkt: "Je Spieltag zahlt der Sponsor die Garantie. Platzgeld, Prämien und Farb-Boni kommen am Saisonende. Der Vorstand plant nur mit der Garantie.",
+        wirkt: "Je Spieltag zahlt der Sponsor den Sockel (die Garantie). Sonderziele und Farb-Boni kommen am Saisonende, in älteren Spielständen auch Platzgeld und Prämien. Den Tabellenplatz zahlt in neuen Spielen die Liga (TV-Gelder). Der Vorstand plant nur mit dem Sockel.",
         bereich: "sponsor", erledigt: "sponsor",
       },
     ],

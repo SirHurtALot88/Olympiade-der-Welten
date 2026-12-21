@@ -468,6 +468,8 @@
 /* Regler „Transfer ↔ Gehalt“ im Mein-Draft-Panel (Chris 19.12.): Stil wie der Regler im Transfermarkt (`gf-regler`) */
 .drf .bdg-regl { display: flex; flex-direction: column; gap: calc(.15 * var(--u)); margin-top: calc(.2 * var(--u)); }
 .drf .bdg-regler { -webkit-appearance: none; appearance: none; width: 100%; height: calc(1.5 * var(--u)); background: none; margin: 0; cursor: pointer; }
+.drf .bdg-btn { margin-top: calc(.5 * var(--u)); padding: calc(.5 * var(--u)) calc(1 * var(--u)); border: 1px solid var(--gold); background: rgba(240,193,86,.12); color: var(--gold); font: inherit; font-weight: 700; letter-spacing: .04em; cursor: pointer; }
+.drf .bdg-btn:disabled { opacity: .4; cursor: not-allowed; }
 .drf .bdg-regler:disabled { cursor: not-allowed; opacity: .45; }
 .drf .bdg-regler::-webkit-slider-runnable-track { height: calc(.5 * var(--u)); border-radius: 2px; background: linear-gradient(90deg, #4f86c6, #3c4658 50%, var(--gold)); transform: skewX(-14deg); }
 .drf .bdg-regler::-moz-range-track { height: calc(.5 * var(--u)); border-radius: 2px; background: linear-gradient(90deg, #4f86c6, #3c4658 50%, var(--gold)); }

@@ -13343,6 +13343,7 @@ export function useFoundationShellRouterBodyScope({
     saveId: activeSaveId || null,
     getUebersicht: seasonV2Spieltage?.verfuegbar ? seasonV2Spieltage.getUebersicht : null,
     onOpenTeam: openTeamProfileById,
+    onOpenPlayer: (playerId: string) => void openPlayerDrawerById(playerId),
   };
 
   const foundationTrainingCompactHostProps: Omit<FoundationTrainingCompactShellHostProps, "selectedTeam"> = {

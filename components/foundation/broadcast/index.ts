@@ -13,3 +13,4 @@ export { Delta, formatDelta, deltaTon, deltaKlasse, DELTA_SCHWELLE, type DeltaTo
 export { WertKaestchen, WertBalken, SkalaSchild } from "./WertKaestchen";
 export { HoverKarte, type HoverKarteAusloeser } from "./HoverKarte";
 export { NamenLink } from "./NamenLink";
+export { useZeilenWahl } from "./ZeilenWahl";

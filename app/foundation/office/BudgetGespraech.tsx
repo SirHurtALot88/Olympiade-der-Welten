@@ -347,11 +347,11 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
 
   const aufteilungKarte = (
           <div className="karte breit">
-            <h3>{u.hebel ? "Aufteilung" : "3 · Aufteilung"}<span className="sp" /><span className="gk">1 C Transfer = 1 C Jahresgehalt · Grenze {prozent(grenzeProzent)} des Gehaltstopfs{deckel ? (u.hebel ? " · ins Gehalt gesperrt (Hebel 3)" : " · Gehaltsdeckel zugesagt") : ""}</span></h3>
+            <h3>{u.hebel ? "Aufteilung" : "3 · Aufteilung"}<span className="sp" /><span className="gk">{um.verhaeltnis > 1 ? `${um.verhaeltnis} C Transfer = 1 C Jahresgehalt` : "1 C Transfer = 1 C Jahresgehalt"} · Grenze {prozent(grenzeProzent)} des Gehaltstopfs{deckel ? (u.hebel ? " · ins Gehalt gesperrt (Hebel 3)" : " · Gehaltsdeckel zugesagt") : ""}</span></h3>
             <div className="schieb">
               <div className="seite"><span className="gk" style={{ color: "var(--heim)" }}>Transfertopf</span><strong className="t">{C(sA.investition.gesamt, 1)}{u.hebel ? <span className={`delta ${dl(sA.investition.gesamt - v0.stand.investition.gesamt)}`}>{dv(sA.investition.gesamt - v0.stand.investition.gesamt)} C</span> : null}</strong><small>davon {C(sA.investition.freiAbloese ?? sA.investition.frei, 1)} für Ablösen</small></div>
               <div className="mitte">
-                <div className="wert t">{Math.abs(um.aktuell) < 0.05 ? "Vorschlag des Vorstands, nichts verschoben" : um.aktuell > 0 ? `${f1(um.aktuell)} C vom Transfer ins Gehalt` : `${f1(-um.aktuell)} C vom Gehalt in den Transfer`}</div>
+                <div className="wert t">{Math.abs(um.aktuell) < 0.05 ? "Vorschlag des Vorstands, nichts verschoben" : um.aktuell > 0 ? `${f1(um.aktuell * um.verhaeltnis)} C Transfer ins Gehalt (${f1(um.aktuell)} C Gehalt je Saison)` : `${f1(-um.aktuell)} C Gehalt je Saison in den Transfer (${f1(-um.aktuell * um.verhaeltnis)} C Transfer)`}</div>
                 <input
                   type="range"
                   aria-label="Aufteilung Transfer und Gehalt"

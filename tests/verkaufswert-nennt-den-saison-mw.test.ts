@@ -69,7 +69,8 @@ describe("Verkaufswert: der Saison-MW ist als solcher benannt", () => {
   });
 
   it("das Verkaufs-Modal nennt die Basis „Saison-MW\", nicht mehr blank „MW\"", () => {
-    expect(MODAL).toContain("auf Saison-MW");
+    // VK entfaellt (Chris 21.12.): kein „Faktor … auf Saison-MW“ mehr im Modal.
+    expect(MODAL).not.toContain("auf Saison-MW");
     expect(MODAL).toContain("<span>Saison-MW</span>");
     // Der Abstand des Preises zum eingefrorenen Wert heisst „zum Saison-MW“.
     expect(MODAL).toContain("zum Saison-MW");
@@ -87,12 +88,12 @@ describe("Verkaufswert: der Saison-MW ist als solcher benannt", () => {
 
   it("der Kader-Peek zieht mit — sonst widerspricht er dem Modal ueber denselben Spieler", () => {
     expect(PEEK).toContain("zum Saison-MW");
-    expect(PEEK).toContain("Saison-MW × Faktor");
+    expect(PEEK).not.toContain("Saison-MW × Faktor");
     expect(PEEK).not.toContain("zum Marktwert");
   });
 
-  it("die Spielertabelle erklaert den Verkaufspreis mit derselben Basis", () => {
-    expect(TABELLE).toContain("Verkaufspreis = Saison-MW × Verkaufsfaktor");
+  it("die Spielertabelle erklaert keinen Verkaufspreis mehr (VK entfaellt, Chris 21.12.)", () => {
+    expect(TABELLE).not.toContain("Verkaufspreis = Saison-MW × Verkaufsfaktor");
     expect(TABELLE).not.toContain("Verkaufspreis = Marktwert × Verkaufsfaktor");
   });
 });

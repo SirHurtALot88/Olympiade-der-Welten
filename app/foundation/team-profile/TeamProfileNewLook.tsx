@@ -445,7 +445,7 @@ function getMoneyDeltaClass(value: number | null | undefined, positiveDirection:
  * bleibt der Marktwert aus der Karte ablesbar (Wert − Delta), es geht also keine Information
  * verloren, sie wechselt nur die Reihenfolge.
  *
- * DESHALB HEISST DER POSTEN „VK" UND NICHT MEHR „MW": ein Feld, das den Verkaufspreis zeigt,
+ * DESHALB HEISST DER POSTEN „VK" UND NICHT MEHR „MW": ein Feld, das den Preis zeigt,
  * darf nicht Marktwert heißen — das ist im Spiel ein eigener, benachbarter Begriff mit eigenem
  * Tooltip. „VK" ist derselbe Name, den die Verträge-Karte für dieselbe Zahl benutzt.
  *
@@ -472,7 +472,7 @@ function buildRosterSaleValueStat(player: TeamDetailDrawerPlayerCard): Foundatio
     delta: aufschlag.delta,
     deltaClass: aufschlag.deltaClass,
     title: [
-      `Aktueller Verkaufspreis (VK): ${formatNlNumber(player.saleValue, 2)}`,
+      `Aktueller Preis (VK): ${formatNlNumber(player.saleValue, 2)}`,
       `Marktwert: ${formatNlNumber(player.marketValue, 2)}`,
       isFiniteNumber(player.saleValueVsMarketValue)
         ? `Differenz VK − MW: ${formatSignedNlNumber(player.saleValueVsMarketValue, 2)} (Alter, Restlaufzeit, Form)`

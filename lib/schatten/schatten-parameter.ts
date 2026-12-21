@@ -149,6 +149,11 @@ export const AUSLAND_PREIS_AUFSCHLAG: Record<KontinentId, number> = { AUR: 1.25,
  * Grundanteil und waechst bis 1, wenn der Spieler eine Luecke im Top-6 des Kaeufers fast perfekt fuellt (knappes Angebot, Ausnahme).
  */
 export const AUSLAND_SPANNE_ANTEIL_AN_BRACKET = 0.8;
+/**
+ * Stempel `vkWeg` (Chris 21.12.): keine Bracket-Tabelle mehr. Der hoechste Faktor wird stetig aus dem Marktwert gelesen (Logarithmus zwischen den
+ * beiden Eckpunkten, ausserhalb gedeckelt): billige Spieler (um 12 C) 1,5, teure (ab 100 C) 1,2, dieselben Eckwerte wie die alte Tabelle.
+ */
+export const AUSLAND_HOECHST_OHNE_BRACKET = { mwKlein: 12, faktorKlein: 1.5, mwGross: 100, faktorGross: 1.2 } as const;
 export const AUSLAND_ANTEIL_GRUND: Record<KontinentId, number> = { AUR: 0.4, SOL: 0.3, BRU: 0.15, VES: 0.15 };
 /** Luecken-Nutzen (Anteil des Spieler-MW, der in die Top-6-Summe des Kaeufers geht) zwischen diesen Schwellen: 0 → Grundanteil, 1 → voller Anteil. */
 export const AUSLAND_LUECKE_VON = 0.8;

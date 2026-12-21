@@ -217,8 +217,10 @@
 /* Bestenliste */
 .ssm-best { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; min-height: 0; overflow-y: auto; }
 .ssm-liste { list-style: none; margin: 0; padding: 4px 6px; }
-.ssm-liste button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 4px; border-radius: 6px; }
-.ssm-liste button:hover { background: var(--bc-flaeche-2); }
+.ssm-liste button,
+.ssm-liste__zeile { display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 4px; border-radius: 6px; }
+.ssm-liste button:hover,
+.ssm-liste__zeile:hover { background: var(--bc-flaeche-2); }
 .ssm-liste__rang { min-width: 22px; color: var(--bc-gold); font-weight: 700; font-size: 14px; }
 .ssm-liste__name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ssm-liste__name em { font-style: normal; color: var(--bc-stumm); font-size: 12px; margin-left: 7px; }
