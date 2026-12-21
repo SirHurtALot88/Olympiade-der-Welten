@@ -38,7 +38,7 @@ Kamera und Weg sind auf main grün. Die Kamera-Prüfung im Hebel `qa` wird bewus
 
 1. Der Motor der Disziplin schreibt dieselbe Spur (`SichtSpur` in `lib/battle/sicht-waechter.ts`): `ereignisse` mit Art, Akteur, Ziel und den drei Abständen; `bilder` mit Fuß auf dem Schirm (`x`,`y`), Fuß ohne Kamera (`wx`,`wy`), Zustand, Sperre, gezeigter Richtung, Wegabstand; Kamera-Daten und `ds`.
 2. Neue Kontaktarten in `KONTAKT_ARTEN`, neue Richtungsschlüssel in `BLICK_SCHLUESSEL_WINKEL` eintragen.
-3. In `tests/arena-sicht-waechter.test.ts` einen Eintrag in `DISZIPLINEN` (Läufe, Saaten, Prüfungen). Was noch kaputt ist, kommt mit Grund in `ERWARTET_ROT`, nie als übersprungener Test.
+3. Eine eigene Datei `tests/arena-sicht-waechter-<disziplin>.test.ts` mit `echteRennen(...)` aus `tests/helpers/sicht-waechter-rennen.ts` (Disziplin-Eintrag mit Läufen, Saaten, Prüfungen). **Ein Rennen-Paket je Datei, Richtwert höchstens ~60 s lokal**: die Spuren entstehen in einem `beforeAll` mit 240 s Frist, und die CI fährt mehrere Dateien parallel (die eine Sammeldatei lief am 21.12. lokal 124 s und riss auf Shard 2 die Frist). Was noch kaputt ist, kommt mit Grund in `ERWARTET_ROT`, nie als übersprungener Test.
 4. Diese Datei und den Abschnitt in `abnahme-arena.md` um die Disziplin ergänzen.
 
 ## TDM Taumeln (19.12.)
@@ -65,7 +65,7 @@ Eintrag `staffel-gross` in `DISZIPLINEN` (drei Saaten 11, 12, 13, 16 Teams aus d
 
 ## Feld-Etappe der Rundfahrt (20.12., Stempel zeitfahrenKontaktNaehe)
 
-Eintrag `time-trial-feld` in `DISZIPLINEN` (`tests/arena-sicht-waechter.test.ts`): erste Feld-Etappe einer Rundfahrt mit Abschnitten (Massenstart, sechs Spuren), Stempel an (Messhebel `zeitfahrenKontaktNaehe`), Frostpass flach 7/11/23, Höllenschlund klassisch 5/17, Wüstenpfad Dirt 5/29, je Nähe, Blick, Kamera, Weg. Dazu eine **Gegenprobe**: dieselbe Etappe mit der alten Regel muss bei der Nähe rot sein. Spur über `feldSpur` in `scripts/lib/sicht-waechter-lauf.mjs`; `zfSichtLauf` endet bei einer Rundfahrt mit der ersten Etappe. Was die Regel tut und die Messwerte: `docs/design/zeitfahren-kontakt-naehe-20-12.md`.
+Eintrag `time-trial-feld` (Dateien `tests/arena-sicht-waechter-feld-etappe1.test.ts` und `-feld-etappe23.test.ts`, Läufe in `tests/helpers/sicht-waechter-feld.ts`): erste Feld-Etappe einer Rundfahrt mit Abschnitten (Massenstart, sechs Spuren), Stempel an (Messhebel `zeitfahrenKontaktNaehe`), Frostpass flach 7/11/23, Höllenschlund klassisch 5/17, Wüstenpfad Dirt 5/29, je Nähe, Blick, Kamera, Weg. Dazu eine **Gegenprobe**: dieselbe Etappe mit der alten Regel muss bei der Nähe rot sein. Spur über `feldSpur` in `scripts/lib/sicht-waechter-lauf.mjs`; `zfSichtLauf` endet bei einer Rundfahrt mit der ersten Etappe. Was die Regel tut und die Messwerte: `docs/design/zeitfahren-kontakt-naehe-20-12.md`.
 Zwei Wächter-Änderungen mit Grund: **Kurve** (`blickKurveGrad` 60: dreht die Bewegung zwischen den Fensterhälften um mehr als 60°, zählt die zweite Hälfte, wenn sie besser passt; Haarnadel, gerade Strecke bleibt streng, Selbsttest) und **`blickMinWelt` 0,5 → 1,0** (Kriechen am Steilhang).
 
 Seit 20.12. (PM-Sichtung): `feldSpur({ etappe })` fährt auch Etappe 2 (Zeitfahren, Nähe und Blick) und 3 (Feld) der Rundfahrt als Spur (`zfSichtLauf` mit `etappe`: die ersten laufen stumm vorweg). Das Abnahme-Skript macht die Ereignisbilder im Augenblick des Kontakts (Pause im ersten Bild nach dem Ereignis) und misst im selben Zustand; mit dem Stempel zeigt die Kamera im Kontakt-Halt einen Ring unter Akteur und Ziel und ein Schild „AKTEUR > ZIEL“.
