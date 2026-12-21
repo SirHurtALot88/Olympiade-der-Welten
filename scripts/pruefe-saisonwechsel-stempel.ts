@@ -146,6 +146,7 @@ import { lohnGebietFuer } from "@/lib/resolve/lohn-gebiet";
 import { kaufHaltbarFuer } from "@/lib/resolve/kauf-haltbar";
 import { attributSkalaFuer } from "@/lib/resolve/attribut-skala";
 import { abgabeAufloesungFuer } from "@/lib/resolve/abgabe-aufloesung";
+import { geldGebietFuer } from "@/lib/resolve/geld-gebiet";
 import { karriereEndeFuer } from "@/lib/resolve/karriere-ende";
 import { auslandGehaltWeltFuer } from "@/lib/resolve/ausland-gehalt-welt";
 import { auslandGeldFuer } from "@/lib/resolve/ausland-geld";
@@ -321,6 +322,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kaufHaltbar", "kaufHaltbar", kaufHaltbarFuer(gs, md)),
     z("attributSkala", "attributSkala", attributSkalaFuer(gs)),
     z("abgabeAufloesung", "abgabeAufloesung", abgabeAufloesungFuer(gs, md)),
+    z("geldGebiet", "geldGebiet", geldGebietFuer(gs, md)),
     z("draftGehaltRahmen", "draftGehaltRahmen", draftGehaltRahmenFuer(gs, md)),
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
     z("vorstandGehaltBasis", "vorstandGehaltBasis", vorstandGehaltBasisFuer(gs, md)),
