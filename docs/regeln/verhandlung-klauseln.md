@@ -25,7 +25,7 @@ Im Spielergespräch (S5) fordert ein Spieler **höchstens eine** zusätzliche Be
 - **Wirkung nach dem Wechsel** (`fuehreEinsAus`, `mitGewaehrterForderung`): Ausstiegsklausel am neuen Kadereintrag (`RosterEntry.ausstiegsKlausel`: Betrag, bis Saison, Saison); Prämie als Klausel-Vertrag (Zahler = Käufer, kein Empfänger-Team). Nicht gewährt = nichts davon, nur der Aufschlag im Gehalt.
 - **Auslösung der Ausstiegsklausel** (`legeAngebotAn`): bietet ein Klub mindestens den Klauselbetrag **sofort** (keine Raten) und gilt sie noch, ist das Angebot gleich `angenommen` (`ausstieg: true`), ohne Antwort des Verkäufers; danach redet der Spieler wie gewohnt mit (S5). Der Kasten zeigt die Klausel und den Knopf „Klausel ziehen“ (setzt Gesamtbetrag, keine Raten).
 
-**Pronomen:** alle Gesprächstexte (S5 und S8) folgen `player.gender` (`pronomen()`, `rollenNameFuer` macht aus „Stammspieler“ bei Frauen „Stammspielerin“); die Rollen-Sätze in `KADERROLLEN` sind neutral formuliert. Offen: die Sätze zu Mitbietern, Wechselwunsch und Ehrgeiz aus S3 (`angebot-interessen.ts`) sagen noch fest „er/ihn“.
+**Pronomen:** alle Gesprächstexte (S5 und S8) folgen `player.gender` (`pronomen()`, `rollenNameFuer` macht aus „Stammspieler“ bei Frauen „Stammspielerin“); die Rollen-Sätze in `KADERROLLEN` sind neutral formuliert. Auch die S3-Sätze zu Mitbietern, Wechselwunsch und Ehrgeiz (`angebot-interessen.ts`, `mitbieterSatz`, `wechselSaetze`) folgen dem Geschlecht.
 
 ## Stempel
 
