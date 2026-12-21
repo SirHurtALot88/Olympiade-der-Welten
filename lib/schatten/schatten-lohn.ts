@@ -4,8 +4,9 @@
  */
 import { lohnKlassenRelativFuer } from "@/lib/contracts/gehaltskurve";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { auslandGehaltWeltAktivFuer } from "@/lib/resolve/ausland-gehalt-welt";
 import { mitLohnKurve } from "./schatten-kern";
 
 export function mitLohnKlassen<T>(gameState: Pick<GameState, "players" | "seasonState" | "season">, arbeit: () => T): T {
-  return mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit);
+  return mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState));
 }

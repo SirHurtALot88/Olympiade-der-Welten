@@ -16,6 +16,7 @@ import {
   PASSUNG_SCHWACH_MAX,
   PASSUNG_STARK_MIN,
   FUELL_MW,
+  FUELL_MW_WELT,
   GEHALT_ANTEIL_FUELLEN,
   GEHALT_ANTEIL_MAX,
   GEHALT_ANTEIL_START,
@@ -33,7 +34,11 @@ import {
   PASSUNG_ERSTVERTEILUNG,
   PASSUNG_STARK_STAERKE,
   START_KASSE_EINNAHMEN,
+  BIET_GEWICHT_EXPONENT,
+  BIET_PASSUNG_VOLL,
+  BIET_SPIELRAUM,
   GEHALT_GELDKRAFT_MAX,
+  GEHALT_WELT_AUFSCHLAG,
   GEHALT_QUOTE,
   GELDKRAFT,
   GRUNDWERT_EINNAHMEN,
@@ -255,7 +260,27 @@ export function vermittleErsetzten(input: {
 
 export function gehaltZiel(mw: number, kontinent: KontinentId): number {
   const lohn = aktiveLohnKurve ? aktiveLohnKurve(mw) : 1;
-  return GEHALT_QUOTE * mw * Math.min(GEHALT_GELDKRAFT_MAX, GELDKRAFT[kontinent]) * (Number.isFinite(lohn) && lohn > 0 ? lohn : 1);
+  // Stempel `auslandGehaltWelt` "neu": Weltpreis (ueberall gleich, reiche Laender nur ein paar Prozent mehr); sonst wie bisher Gehalt x Geldkraft.
+  const kraft = aktiveGehaltWelt ? GEHALT_WELT_AUFSCHLAG[kontinent] : Math.min(GEHALT_GELDKRAFT_MAX, GELDKRAFT[kontinent]);
+  return GEHALT_QUOTE * mw * kraft * (Number.isFinite(lohn) && lohn > 0 ? lohn : 1);
+}
+
+/**
+ * WELTPREIS und BIET-SPIELRAUM (Stempel `auslandGehaltWelt`): wie die Lohnkurve reicht der Aufrufer den Modus fuer die Dauer EINES (synchronen) Kern-Aufrufs herein
+ * (`mitLohnKurve(kurve, arbeit, true)`); ohne ihn rechnet alles wie bisher.
+ */
+let aktiveGehaltWelt = false;
+
+/** Spielraum eines Klubs im Wettbieten um einen Star (0 ohne Weltpreis-Modus oder unter `GUT_MW`). Passung ab `BIET_PASSUNG_VOLL` voll, sonst (auch ohne Handschrift) die Haelfte. */
+export function bietSpielraum(kontinent: KontinentId, mw: number, passung?: number): number {
+  if (!aktiveGehaltWelt || mw < GUT_MW) return 0;
+  return BIET_SPIELRAUM[kontinent] * (passung !== undefined && passung >= BIET_PASSUNG_VOLL ? 1 : 0.5);
+}
+
+/** Aufschlag des Gewinners: so viel, wie er braucht, um den zweiten Bieter zu schlagen (hoechstens sein eigener Spielraum); ohne zweiten Bieter keiner. */
+export function bietAufschlag(eigen: number, andere: readonly number[]): number {
+  if (andere.length === 0) return 0;
+  return Math.min(eigen, Math.max(...andere));
 }
 
 /**
@@ -263,13 +288,16 @@ export function gehaltZiel(mw: number, kontinent: KontinentId): number {
  * (synchronen) Kern-Aufrufs herein; ohne sie ist das Gehalt wie bisher. Verschachtelt sich sauber (der alte Wert kommt zurueck), auch bei einer Stoerung.
  */
 let aktiveLohnKurve: ((marktwert: number) => number) | null = null;
-export function mitLohnKurve<T>(kurve: ((marktwert: number) => number) | null | undefined, arbeit: () => T): T {
+export function mitLohnKurve<T>(kurve: ((marktwert: number) => number) | null | undefined, arbeit: () => T, gehaltWelt = false): T {
   const alt = aktiveLohnKurve;
+  const altWelt = aktiveGehaltWelt;
   aktiveLohnKurve = kurve ?? null;
+  aktiveGehaltWelt = gehaltWelt;
   try {
     return arbeit();
   } finally {
     aktiveLohnKurve = alt;
+    aktiveGehaltWelt = altWelt;
   }
 }
 
@@ -373,7 +401,7 @@ export function erzeugeSchattenWelt(input: {
   const kaderStart = (k: KontinentId): number => (neu ? KADER_ZIEL_NEU[k] : KADER_START[k]);
   const rng = zufall(saatAus(`${input.seed}:erzeugen`));
   const sortiert = [...input.pool].sort((a, b) => b.mw - a.mw || (a.id < b.id ? -1 : 1));
-  type Arbeit = { stamm: TeamStammKurz; kappe: number; kader: Array<{ p: string; mw: number }>; top6: number; gehalt: number; gehaltMax: number };
+  type Arbeit = { stamm: TeamStammKurz; kappe: number; kader: Array<{ p: string; mw: number; auf: number }>; top6: number; gehalt: number; gehaltMax: number };
   const arbeit: Arbeit[] = input.stamm.map((stamm) => ({
     stamm,
     kappe: kappeVon(stamm, input.unserBestes6, input.bremse),
@@ -387,11 +415,11 @@ export function erzeugeSchattenWelt(input: {
     const kleinster = team.kader[5]!.mw;
     return mw > kleinster ? team.top6 + mw - kleinster : team.top6;
   };
-  const einsetzen = (team: Arbeit, spieler: SpielerMw) => {
+  const einsetzen = (team: Arbeit, spieler: SpielerMw, aufschlag = 0) => {
     team.top6 = top6Neu(team, spieler.mw);
-    team.gehalt += gehaltZiel(spieler.mw, team.stamm.kontinent);
+    team.gehalt += gehaltZiel(spieler.mw, team.stamm.kontinent) * (1 + aufschlag);
     const stelle = team.kader.findIndex((eintrag) => eintrag.mw < spieler.mw);
-    const eintrag = { p: spieler.id, mw: spieler.mw };
+    const eintrag = { p: spieler.id, mw: spieler.mw, auf: aufschlag };
     if (stelle < 0) team.kader.push(eintrag);
     else team.kader.splice(stelle, 0, eintrag);
   };
@@ -409,14 +437,14 @@ export function erzeugeSchattenWelt(input: {
     for (const spieler of uebrig) {
       let summe = 0;
       let besteAnnahme = 0;
-      const kandidaten: Array<{ team: Arbeit; gewicht: number }> = [];
+      const kandidaten: Array<{ team: Arbeit; gewicht: number; spielraum: number }> = [];
       for (const team of arbeit) {
         const n = team.kader.length;
         if (n >= kaderStart(team.stamm.kontinent)) continue;
         if (top6Neu(team, spieler.mw) > team.kappe) continue;
         if (team.gehalt + gehaltZiel(spieler.mw, team.stamm.kontinent) > team.gehaltMax) continue;
         // "neu": der Klub plant seinen Kader und legt fuer die noch offenen Plaetze Fuellspieler-Gehalt zurueck (sonst verbrauchen die Stars das ganze Budget und der Kader bleibt klein).
-        if (neu && team.gehalt + gehaltZiel(spieler.mw, team.stamm.kontinent) + Math.max(0, kaderStart(team.stamm.kontinent) - n - 1) * gehaltZiel(FUELL_MW, team.stamm.kontinent) > team.gehaltMax) continue;
+        if (neu && team.gehalt + gehaltZiel(spieler.mw, team.stamm.kontinent) + Math.max(0, kaderStart(team.stamm.kontinent) - n - 1) * gehaltZiel(aktiveGehaltWelt ? FUELL_MW_WELT : FUELL_MW, team.stamm.kontinent) > team.gehaltMax) continue;
         let gewicht: number;
         if (neu && n < 6) {
           // Geld statt Kappe: die besten sechs Plaetze teilen sich einen Anteil des Gehaltsrahmens; ein Spieler darf nur ein Vielfaches des Rests je offenem Platz kosten.
@@ -439,8 +467,16 @@ export function erzeugeSchattenWelt(input: {
           gewicht *= passt;
           besteAnnahme = Math.max(besteAnnahme, input.niveau.spitze?.(spieler.mw) ? 1 : niveauAnnahme(team.stamm, input.niveau.lage(spieler.mw)));
         }
-        kandidaten.push({ team, gewicht });
+        kandidaten.push({ team, gewicht, spielraum: bietSpielraum(team.stamm.kontinent, spieler.mw, input.passung?.(team.stamm.id, spieler.id)) });
         summe += gewicht;
+      }
+      // WELTPREIS (Stempel `auslandGehaltWelt`): im Wettbieten um einen Star (mindestens zwei Bieter) ist der Spielraum ein Gewicht, kein harter Deckel.
+      if (kandidaten.length >= 2 && kandidaten.some((x) => x.spielraum > 0)) {
+        summe = 0;
+        for (const kandidat of kandidaten) {
+          kandidat.gewicht *= (1 + kandidat.spielraum) ** BIET_GEWICHT_EXPONENT;
+          summe += kandidat.gewicht;
+        }
       }
       if (kandidaten.length === 0) {
         nichtVergeben.push(spieler);
@@ -452,15 +488,18 @@ export function erzeugeSchattenWelt(input: {
         continue;
       }
       let r = rng() * summe;
-      let gewaehlt = kandidaten[kandidaten.length - 1]!.team;
+      let gewaehlt = kandidaten[kandidaten.length - 1]!;
       for (const kandidat of kandidaten) {
         r -= kandidat.gewicht;
         if (r <= 0) {
-          gewaehlt = kandidat.team;
+          gewaehlt = kandidat;
           break;
         }
       }
-      einsetzen(gewaehlt, spieler);
+      // Aufschlag des Gewinners: so viel, wie er braucht, um den zweiten Bieter zu schlagen; passt er nicht mehr in den Gehaltsrahmen, zahlt er den Weltpreis.
+      let aufschlag = kandidaten.length >= 2 ? bietAufschlag(gewaehlt.spielraum, kandidaten.filter((x) => x !== gewaehlt).map((x) => x.spielraum)) : 0;
+      if (aufschlag > 0 && gewaehlt.team.gehalt + gehaltZiel(spieler.mw, gewaehlt.team.stamm.kontinent) * (1 + aufschlag) > gewaehlt.team.gehaltMax) aufschlag = 0;
+      einsetzen(gewaehlt.team, spieler, aufschlag);
     }
     if (nichtVergeben.length === uebrig.length) break;
     uebrig = nichtVergeben;
@@ -479,11 +518,26 @@ export function erzeugeSchattenWelt(input: {
     }
   }
 
+  // PFLICHTKADER im Weltpreis-Modus (Stempel `auslandGehaltWelt`): bei gleichem Gehalt fuer alle koennen sich arme Klubs nach den Stars nur noch wenige Spieler leisten. Ein Klub unter
+  // dem Pflichtkader nimmt die BILLIGSTEN Spieler ohne Klub, solange sein Gehaltsrahmen es hergibt (billige Fueller, Chris 21.12.).
+  if (aktiveGehaltWelt) {
+    const vergeben = new Set(arbeit.flatMap((team) => team.kader.map((eintrag) => eintrag.p)));
+    const billigste = sortiert.filter((spieler) => !vergeben.has(spieler.id)).reverse();
+    for (const team of [...arbeit].sort((a, b) => a.kader.length - b.kader.length)) {
+      for (const spieler of billigste) {
+        if (team.kader.length >= NIVEAU_PFLICHTKADER) break;
+        if (vergeben.has(spieler.id) || team.gehalt + gehaltZiel(spieler.mw, team.stamm.kontinent) > team.gehaltMax) continue;
+        einsetzen(team, spieler);
+        vergeben.add(spieler.id);
+      }
+    }
+  }
+
   kontoSaison(input.saison);
   const teams: SchattenTeam[] = arbeit.map((team) => {
     const spieler: SchattenVertrag[] = team.kader.map((eintrag) => ({
       p: eintrag.p,
-      g: runde(gehaltZiel(eintrag.mw, team.stamm.kontinent)),
+      g: runde(gehaltZiel(eintrag.mw, team.stamm.kontinent) * (1 + eintrag.auf)),
       e: input.saison + laufzeitZiehen(rng),
     }));
     const gehalt = spieler.reduce((a, v) => a + v.g, 0);
@@ -680,7 +734,7 @@ export function schattenJahresabschluss(input: {
     }
   };
   if (neu) {
-    verpflichteGuteFreie({ teams: nachKasse, stammVon, pool, mw, einPlan: (id) => einPlan.get(id), saison: input.saison, rng, modus, bremse: input.bremse, niveau: input.niveau, buchung: buchungModus });
+    verpflichteGuteFreie({ teams: nachKasse, stammVon, pool, mw, einPlan: (id) => einPlan.get(id), saison: input.saison, rng, modus, bremse: input.bremse, niveau: input.niveau, buchung: buchungModus, passung: input.passung });
   }
   for (const team of nachKasse) {
     const stamm = stammVon.get(team.id);
@@ -792,6 +846,8 @@ export function verpflichteGuteFreie(input: {
   niveau?: NiveauEingabe;
   /** Stempel `auslandBuchung`: "neu" = ein Ersetzter wird zuerst verkauft (Ablöse), nicht in den Pool geworfen. */
   buchung?: AuslandBuchungModus;
+  /** Handschrift: Passung eines Klubs zu einem Spieler (fuer den Biet-Spielraum, Stempel `auslandGehaltWelt`). Ohne Angabe zaehlt der halbe Spielraum. */
+  passung?: PassungFn;
 }): number {
   const { pool, mw } = input;
   // Wuerfel nur mit Niveau (sonst bleibt die Zufallsfolge wie vorher): ein Klub, fuer den der Spieler zu stark ist, gibt ihn mit der Gegenwahrscheinlichkeit weiter.
@@ -799,10 +855,10 @@ export function verpflichteGuteFreie(input: {
   let anzahl = 0;
   const abschlag = (id: string) => input.selbstAngebot?.get(id) ?? 1;
   const gutGenug = (x: SpielerMw) => x.mw >= GUT_MW || (input.selbstAngebot?.has(x.id) === true && x.mw >= GUT_MW * SELBST_ANGEBOT_GUT_ANTEIL);
-  const nimm = (team: SchattenTeam, spieler: SpielerMw, ersetzt?: SchattenVertrag) => {
+  const nimm = (team: SchattenTeam, spieler: SpielerMw, ersetzt?: SchattenVertrag, aufschlag = 0) => {
     const stelle = pool.findIndex((eintrag) => eintrag.id === spieler.id);
     if (stelle >= 0) pool.splice(stelle, 1);
-    const gehaltNeu = gehaltZiel(spieler.mw, team.k) * abschlag(spieler.id);
+    const gehaltNeu = gehaltZiel(spieler.mw, team.k) * abschlag(spieler.id) * (1 + aufschlag);
     team.spieler.push({ p: spieler.id, g: runde(gehaltNeu), e: input.saison + laufzeitZiehen(input.rng) });
     bucheKonto(team.id, "handgeld", -HANDGELD_ANTEIL * gehaltNeu);
     team.kasse = runde(team.kasse - HANDGELD_ANTEIL * gehaltNeu);
@@ -825,6 +881,7 @@ export function verpflichteGuteFreie(input: {
   };
   const reihe = [...input.teams].sort((a, b) => b.kasse - a.kasse || (a.id < b.id ? -1 : 1));
   for (const gut of pool.filter(gutGenug)) {
+    const bieter: Array<{ team: SchattenTeam; spielraum: number; plan: number }> = [];
     for (const team of reihe) {
       const stamm = input.stammVon.get(team.id);
       if (!stamm || team.spieler.length >= kaderMaxVon(team.k, input.bremse)) continue;
@@ -833,8 +890,20 @@ export function verpflichteGuteFreie(input: {
       if (team.spieler.reduce((a, v) => a + v.g, 0) + gehalt > GEHALT_ANTEIL_FUELLEN * plan) continue;
       if (HANDGELD_ANTEIL * gehalt > team.kasse + 0.3 * plan) continue;
       if (!niveauNimmt(stamm, gut.mw)) continue;
-      nimm(team, gut);
-      break;
+      const spielraum = bietSpielraum(team.k, gut.mw, input.passung?.(team.id, gut.id));
+      if (spielraum <= 0) {
+        nimm(team, gut);
+        break;
+      }
+      // WELTPREIS (Stempel `auslandGehaltWelt`): alle Bieter sammeln, der hoechste Spielraum gewinnt (bei Gleichstand der kassenstaerkere), der Aufschlag reicht gerade zum zweiten.
+      bieter.push({ team, spielraum, plan });
+    }
+    if (bieter.length > 0) {
+      const sieger = bieter.reduce((a, b) => (b.spielraum > a.spielraum ? b : a));
+      let aufschlag = bietAufschlag(sieger.spielraum, bieter.filter((x) => x !== sieger).map((x) => x.spielraum));
+      const grundGehalt = gehaltZiel(gut.mw, sieger.team.k) * abschlag(gut.id);
+      if (aufschlag > 0 && (sieger.team.spieler.reduce((a, v) => a + v.g, 0) + grundGehalt * (1 + aufschlag) > GEHALT_ANTEIL_FUELLEN * sieger.plan || HANDGELD_ANTEIL * grundGehalt * (1 + aufschlag) > sieger.team.kasse + 0.3 * sieger.plan)) aufschlag = 0;
+      nimm(sieger.team, gut, undefined, aufschlag);
     }
   }
   for (const gut of pool.filter(gutGenug)) {
@@ -875,6 +944,8 @@ export function schattenGuteFreieAmFenster(input: {
   selbstAngebot?: ReadonlyMap<string, number>;
   niveau?: NiveauEingabe;
   buchung?: AuslandBuchungModus;
+  /** Handschrift-Passung fuer den Biet-Spielraum (Stempel `auslandGehaltWelt`). */
+  passung?: PassungFn;
 }): SchattenWeltDaten {
   if (input.bremse !== "neu") return input.welt;
   const pool = [...input.freiePool].sort((a, b) => b.mw - a.mw || (a.id < b.id ? -1 : 1));
@@ -899,6 +970,7 @@ export function schattenGuteFreieAmFenster(input: {
     selbstAngebot: input.selbstAngebot,
     niveau: input.niveau,
     buchung: input.buchung,
+    passung: input.passung,
   });
   return n > 0 ? { ...input.welt, teams } : input.welt;
 }

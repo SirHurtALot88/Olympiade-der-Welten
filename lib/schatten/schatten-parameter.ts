@@ -12,6 +12,20 @@ export const GEHALT_GELDKRAFT_MAX = 2;
 /** Liga 2 eines Kontinents verdient weniger. */
 export const LIGA2_EINNAHMEN_FAKTOR = 0.85;
 
+/**
+ * WELTPREIS (Stempel `auslandGehaltWelt`, 21.12., Chris): das Gehalt ist ueberall gleich, reiche Laender zahlen fuer einen normalen Spieler hoechstens ein paar Prozent mehr
+ * (Faktor auf `GEHALT_QUOTE x MW`). Die Geldkraft wirkt nur noch auf die EINNAHMEN.
+ */
+export const GEHALT_WELT_AUFSCHLAG: Record<KontinentId, number> = { AUR: 1.05, SOL: 1.03, BRU: 1, VES: 1 };
+/**
+ * BIET-SPIELRAUM (Stempel `auslandGehaltWelt`): im Wettbieten um einen Star (ab `GUT_MW`, mindestens zwei Bieter) darf ein Klub bis zu diesem Anteil ueber den Weltpreis gehen.
+ * Nur bei starker Passung (ab `BIET_PASSUNG_VOLL`) voll, sonst die Haelfte. Der Gewinner zahlt nur so viel Aufschlag, wie er braucht, um den zweiten zu schlagen; der Spielraum
+ * ist ausserdem ein Gewicht in der Wahl (`BIET_GEWICHT_EXPONENT`), kein harter Deckel.
+ */
+export const BIET_SPIELRAUM: Record<KontinentId, number> = { AUR: 0.3, SOL: 0.2, BRU: 0.08, VES: 0.04 };
+export const BIET_PASSUNG_VOLL = 1;
+export const BIET_GEWICHT_EXPONENT = 1;
+
 /** Geldkraft je Kontinent (gleich `data/source/schatten-teams.json`; hier fest, damit der Kern ohne Datei rechnet). */
 export const GELDKRAFT: Record<KontinentId, number> = { AUR: 1.9, SOL: 1.6, BRU: 0.8, VES: 0.65 }; // @stellschraube welt.geldkraft
 
@@ -47,6 +61,8 @@ export const GEHALT_ANTEIL_FUELLEN = 0.9;
 export const TOP6_GEHALT_ANTEIL = 0.75;
 /** "neu": Marktwert, mit dem die Erstverteilung das Gehalt fuer die noch offenen Kaderplaetze zuruecklegt (ein Klub plant seinen Kader, die Stars fressen nicht das ganze Budget). */
 export const FUELL_MW = 12;
+/** Mit Weltpreis (Stempel `auslandGehaltWelt`) legt ein Klub fuer die offenen Plaetze Fuellspieler-Gehalt bei diesem Marktwert zurueck: im Pool gibt es kaum Spieler unter 12 (Messung 21.12.: 10 von 500), der Median der Freien liegt bei 19. */
+export const FUELL_MW_WELT = 18;
 /** "neu": ab diesem Marktwert ist ein freier Spieler "gut": der erste Klub, der ihn bezahlen kann, holt ihn noch im selben Fenster. */
 export const GUT_MW = 40;
 /** Wer sich als Vertragsloser selbst anbietet (Stempel `vertragsloseAngebot`), zaehlt fuer die sofortige Verpflichtung schon ab diesem Anteil von `GUT_MW` als gut genug (Gewicht, kein Zwang). */
