@@ -16,6 +16,13 @@ function melde() {
   for (const rueckruf of hoerer) rueckruf();
 }
 
+/** Ansichten der Arena: nur dort öffnet ein Klick auf einen Spielernamen den Drawer (Chris 21.12.); überall sonst das ganze Profil. */
+const ARENA_ANSICHTEN: ReadonlySet<string> = new Set(["matchdayArena", "disciplineStage", "battleArena"]);
+
+export function spielerDrawerErlaubt(ansicht: string | null | undefined): boolean {
+  return ansicht != null && ARENA_ANSICHTEN.has(ansicht);
+}
+
 export function oeffneSpielerKurzprofil(anfrage: SpielerKurzprofilAnfrage): void {
   aktuell = { playerId: anfrage.playerId, activePlayerId: anfrage.activePlayerId ?? null };
   melde();
