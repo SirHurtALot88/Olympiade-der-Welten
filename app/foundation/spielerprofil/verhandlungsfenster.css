@@ -5,7 +5,7 @@
   --vf-linie: rgba(244, 230, 196, 0.13); --vf-linie2: rgba(244, 230, 196, 0.3);
   --vf-creme: #f4e6c4; --vf-gold: #f0c35a; --vf-tinte: #eef2f8; --vf-leise: #9aa7ba; --vf-stumm: #66738a;
   --vf-gut: #62d394; --vf-warn: #ff6058; --vf-r: calc(var(--u) * 0.625);
-  --vf-haus: var(--schrift-haus, "RaniraSeason", Georgia, serif); --vf-zahl: var(--schrift-zahl, "Barlow Condensed", "Arial Narrow", sans-serif);
+  --vf-haus: var(--schrift-haus); --vf-zahl: var(--schrift-zahl);
   position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: rgba(2, 3, 5, 0.94);
   color: var(--vf-tinte); font-family: var(--vf-zahl); font-size: calc(var(--u) * 1); -webkit-font-smoothing: antialiased;
 }
