@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 
 import { kiMerklisteSpielerIds } from "@/lib/ai/ki-merkliste-lesen";
 import { kaufRahmen, pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
-import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { kaderPlusFuer, kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
 import { resolveTeamRosterMarketValue } from "@/lib/ai/planner-cash-buffer-policy";
 import { gameplayHardRosterMin } from "@/lib/foundation/roster-limits";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
@@ -556,7 +556,7 @@ function getSeasonMaxSlotNeed(gameState: GameState) {
     .map((value) => Number(value ?? 0))
     .filter((value) => Number.isFinite(value) && value > 0);
   if (counts.length === 0) return 0;
-  return Math.max(gameplayHardRosterMin(kaderPlusFuer(gameState)), Math.max(...counts) * 2);
+  return Math.max(gameplayHardRosterMin(kaderMinPlusFuer(gameState)), Math.max(...counts) * 2);
 }
 
 function getTeamCashBuffer(gameState: GameState, teamId: string, coverageFallback: boolean) {
@@ -588,7 +588,7 @@ function buildFinalBuyGate(input: {
 
   const slotNeed = getSeasonMaxSlotNeed(input.gameState);
   const rosterBase = input.rosterBase ?? input.team.currentState.rosterCount ?? 0;
-  const minRoster = Math.max(input.team.currentState.playerMin ?? 0, gameplayHardRosterMin(kaderPlusFuer(input.gameState)));
+  const minRoster = Math.max(input.team.currentState.playerMin ?? 0, gameplayHardRosterMin(kaderMinPlusFuer(input.gameState)));
   const playerOpt = input.team.currentState.playerOpt ?? minRoster;
   const atOrAboveOpt = rosterBase >= playerOpt;
   const autoUpgradeFloor =
@@ -1669,7 +1669,7 @@ export async function applyAiMarketPlanLocally(input: AiMarketPlanApplyParams): 
       options.applyBuyStepsInBatch,
       options.excludeBuyPlayerIds,
       teamBuyGateOpts,
-      kaderPlusFuer(baselineGameState),
+      kaderMinPlusFuer(baselineGameState),
     );
     const effectiveProjectedState = buildEffectiveProjectedState(team.currentState, effectiveSellPlan, effectiveBuyPlan);
     nextResult.plannedSellDetails = buildPlannedSellDetails(effectiveSellPlan.candidates);
@@ -1705,11 +1705,11 @@ export async function applyAiMarketPlanLocally(input: AiMarketPlanApplyParams): 
     const identityPlayerMin =
       baselineGameState.teamIdentities.find((entry) => entry.teamId === team.teamId)?.playerMin ??
       team.currentState.playerMin ??
-      gameplayHardRosterMin(kaderPlusFuer(baselineGameState));
+      gameplayHardRosterMin(kaderMinPlusFuer(baselineGameState));
     const identityPlayerOpt = team.currentState.playerOpt ?? identityPlayerMin;
     const coverageTargetRoster = options.convergenceIncrementalFill
-      ? Math.max(identityPlayerMin, gameplayHardRosterMin(kaderPlusFuer(baselineGameState)), identityPlayerOpt)
-      : Math.max(identityPlayerMin, gameplayHardRosterMin(kaderPlusFuer(baselineGameState)), slotNeedForCoverage);
+      ? Math.max(identityPlayerMin, gameplayHardRosterMin(kaderMinPlusFuer(baselineGameState)), identityPlayerOpt)
+      : Math.max(identityPlayerMin, gameplayHardRosterMin(kaderMinPlusFuer(baselineGameState)), slotNeedForCoverage);
     const coverageFallback = rosterBaseForCoverage < coverageTargetRoster;
     const convergenceCoverageFill = options.convergenceIncrementalFill && coverageFallback;
     const hardNoGoBuyReasons = buildHardNoGoBuyReasons(

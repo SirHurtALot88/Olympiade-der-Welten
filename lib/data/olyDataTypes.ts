@@ -885,6 +885,8 @@ export type TeamIdentity = {
    * Nie von Hand setzen, nie speichern wollen: die Wahrheit ist der Stempel.
    */
   kaderPlus?: number;
+  /** MINDESTKADER +1 (21.12.): abgeleitete Kopie des Zusatzes nur auf das Minimum (0 oder 1); `playerMin` trägt ihn schon. */
+  kaderMinExtra?: number;
   sourceNote?: string;
 };
 
@@ -1471,6 +1473,8 @@ export type Team = {
   rosterOptTarget?: number | null;
   /** KADER-REGEL (29.11.): abgeleitete Kopie der Kader-Verschiebung der Saison (0 oder 2), siehe `TeamIdentity.kaderPlus`. */
   kaderPlus?: number;
+  /** MINDESTKADER +1 (21.12.): abgeleitete Kopie des Zusatzes nur auf das Minimum, siehe `TeamIdentity.kaderMinExtra`. */
+  kaderMinExtra?: number;
 };
 
 export type TeamControlMode = "manual" | "ai" | "passive";
