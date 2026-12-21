@@ -1,0 +1,46 @@
+{
+ "AUR-1-01.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "400x400",
+  "bezug": "Auslandsklub AUR-1-01 (Gilded Hounds)",
+  "saat": 21000,
+  "generationen": 1.0,
+  "guthaben_vorher": 1276.03,
+  "guthaben_nachher": 1275.03,
+  "prompt": "esports mascot crest logo of a snarling guard hound wearing a golden crown collar made of coins, in front of a stack of gold coins, inside a bold shield shaped badge with a thick gold and dark brown outline, dramatic aggressive pose, flat bold shapes, strong dark outline, centered, whole badge visible, pixel art, 16-bit style, no text, no letters, no banner"
+ },
+ "SOL-1-01.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "400x400",
+  "bezug": "Auslandsklub SOL-1-01 (Scarlet Matadors)",
+  "saat": 21080,
+  "generationen": 1.0,
+  "guthaben_vorher": 1277.03,
+  "guthaben_nachher": 1276.03,
+  "prompt": "esports mascot crest logo of a fierce matador with a flowing scarlet red cape facing a charging bull, bullring sun behind, inside a bold shield shaped badge with a thick scarlet red and black outline, dramatic aggressive pose, flat bold shapes, strong dark outline, centered, whole badge visible, pixel art, 16-bit style, no text, no letters, no banner"
+ },
+ "BRU-1-02.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "400x400",
+  "bezug": "Auslandsklub BRU-1-02 (Silken Falcons)",
+  "saat": 21041,
+  "generationen": 1.0,
+  "guthaben_vorher": 1275.03,
+  "guthaben_nachher": 1274.03,
+  "prompt": "esports mascot crest logo of an elegant silver falcon with spread wings diving over rows of misty vineyards, inside a bold shield shaped badge with a thick violet and silver outline, dramatic aggressive pose, flat bold shapes, strong dark outline, centered, whole badge visible, pixel art, 16-bit style, no text, no letters, no banner"
+ },
+ "VES-2-01.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "400x400",
+  "bezug": "Auslandsklub VES-2-01 (Sandblasted Scarabs)",
+  "saat": 21140,
+  "generationen": 1.0,
+  "guthaben_vorher": 1274.03,
+  "guthaben_nachher": 1273.03,
+  "prompt": "esports mascot crest logo of a golden scarab beetle with wings spread, sand swirling around it in a desert wind, inside a bold shield shaped badge with a thick turquoise and sand yellow outline, dramatic aggressive pose, flat bold shapes, strong dark outline, centered, whole badge visible, pixel art, 16-bit style, no text, no letters, no banner"
+ }
+}
