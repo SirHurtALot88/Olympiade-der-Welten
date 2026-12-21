@@ -603,3 +603,19 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-slot .spr-blaettern--start button { font-size: 1em; }
 .spr-slot .spr-blaettern__stand { white-space: nowrap; }
 .spr-slot .spr-blaettern__stand b { color: var(--bc-tinte); }
+
+/* Wahl des Vergleichsspielers im Regieband (Chris, 21.12.) */
+.spr-slot .spr-vgl-wahl { display: inline-flex; align-items: center; gap: 0.5em; }
+.spr-slot .vgl-wahl { margin-top: 0; align-self: center; }
+.vgl-liste--fest { position: fixed; right: auto; width: 340px; z-index: 400; }
+.vgl-portal { display: contents; }
+.spr-slot .vgl-knopf { max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; padding: 0 0.55em; font-size: 0.82em; }
+.vgl-zeile--kein .vgl-ohne { background: transparent; border: 1px dashed var(--bc-linie-2); }
+
+/* Entwicklung: Attribute als Stufen-Kästchen wie in den anderen Reitern (Chris, 21.12.) */
+.spr-enz .spr-heute { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.35em; }
+.spr-enz > .is-r .wk { min-width: 2.2em; }
+.spr-slot--start { gap: 0.45em; }
+.spr-slot--start .spr-seg button { padding: 0.24em 0.5em; font-size: 0.72em; }
+.spr-slot .vgl-knopf { max-width: 7.5em; }
+.spr-slot .spr-blaettern--start { gap: 0.3em; }

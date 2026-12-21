@@ -11,6 +11,7 @@ import FoundationSidebar from "@/app/foundation/shell/FoundationSidebar";
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
 import FoundationTaktgeber, { type FoundationTaktgeberProps } from "@/app/foundation/shell/FoundationTaktgeber";
 import { useNavRailPinned } from "@/lib/ui/nav-rail-preference";
+import { useTooltipImBild } from "@/lib/foundation/tooltip-im-bild";
 import "@/components/foundation/broadcast/broadcast.css";
 import "@/components/foundation/broadcast/rahmen.css";
 
@@ -134,6 +135,8 @@ export default function FoundationShell({
   onOpenMeldungen,
 }: FoundationShellProps) {
   const [railPinned, setRailPinned] = useNavRailPinned();
+  // Text-Tooltips (`data-bc-tip`) bleiben immer im Bild (Chris, 21.12.).
+  useTooltipImBild();
   const seasonContextLabel =
     seasonLabel && matchdayDisplayLabel
       ? buildSeasonContextLabel(seasonLabel, matchdayDisplayLabel, currentMatchday)

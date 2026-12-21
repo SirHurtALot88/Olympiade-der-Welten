@@ -48,6 +48,8 @@ export function HoverKarte<T extends HTMLElement = HTMLElement>({
   const karte = useRef<HTMLDivElement | null>(null);
   const [offen, setOffen] = useState(false);
   const [lage, setLage] = useState<Lage | null>(null);
+  /** Ursprung der Karte bei links 0 / oben 0 (ungleich 0, wenn ein Vorfahre `fixed` auf sich bezieht). */
+  const ursprung = useRef<{ x: number; y: number } | null>(null);
   const [wurzel, setWurzel] = useState<HTMLElement | null>(null);
 
   const auf = useCallback(() => {
@@ -57,6 +59,7 @@ export function HoverKarte<T extends HTMLElement = HTMLElement>({
   const zu = useCallback(() => {
     setOffen(false);
     setLage(null);
+    ursprung.current = null;
   }, []);
 
   useLayoutEffect(() => {
@@ -64,14 +67,25 @@ export function HoverKarte<T extends HTMLElement = HTMLElement>({
     const a = ausloeser.current.getBoundingClientRect();
     const k = karte.current.getBoundingClientRect();
     const rand = 8;
+    // Sichtbarer Bereich: der kleinere von Fenster und Dokument (Chris 21.12.: unten und an den Rändern nie aus dem Bild).
+    const sichtB = Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth);
+    const sichtH = Math.min(window.innerHeight, document.documentElement.clientHeight || window.innerHeight);
     let links = ausrichtung === "rechts" ? a.right - k.width : ausrichtung === "mitte" ? a.left + a.width / 2 - k.width / 2 : a.left;
-    links = Math.max(rand, Math.min(links, window.innerWidth - k.width - rand));
+    links = Math.max(rand, Math.min(links, sichtB - k.width - rand));
     let oben = a.bottom + 7;
     if (seitlich) {
       links = seitlich === "rechts" ? a.right + 8 : a.left - k.width - 8;
-      links = Math.max(rand, Math.min(links, window.innerWidth - k.width - rand));
-      oben = Math.max(rand, Math.min(a.top, window.innerHeight - k.height - rand));
-    } else if (oben + k.height > window.innerHeight - rand) oben = Math.max(rand, a.top - k.height - 7);
+      links = Math.max(rand, Math.min(links, sichtB - k.width - rand));
+      oben = Math.max(rand, Math.min(a.top, sichtH - k.height - rand));
+    } else if (oben + k.height > sichtH - rand) {
+      // Unten kein Platz: über den Auslöser klappen; reicht es auch dort nicht, an den unteren Rand schieben.
+      oben = a.top - k.height - 7;
+      if (oben < rand) oben = Math.max(rand, Math.min(a.bottom + 7, sichtH - k.height - rand));
+    }
+    // Liegt ein Vorfahre mit transform/filter um die Karte, ist `fixed` auf diesen bezogen: Ursprung (links 0, oben 0) abziehen.
+    if (!ursprung.current) ursprung.current = { x: k.left, y: k.top };
+    links -= ursprung.current.x;
+    oben -= ursprung.current.y;
     setLage({ links, oben });
   }, [offen, ausrichtung, seitlich, inhalt]);
 

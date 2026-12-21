@@ -1,19 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
-import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { stufeFuer, stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { achseVonKategorie, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { medianWert } from "@/lib/foundation/spielerprofil-start-modell";
 import { Tafel, achseKlasse, zahl } from "../bausteine";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
-import { NetzKoerper, useNetzDaten, type NetzAnsicht } from "./StartNetz";
+import { NetzKoerper, seiteAusProfil, useNetzDaten, type NetzAnsicht } from "./StartNetz";
+import { useGegnerDaten } from "../vergleich/use-gegner-daten";
+import { hatNebel, nebelBreite } from "@/lib/foundation/spielerprofil-modell";
 import { FeldKaestchen, type StartFelder } from "./start-felder";
 
-/** Gemerkter Wunsch (Balken oder Netz); Standard bleibt BALKEN wie bisher (Chris, 20.12.). */
+/** Gemerkter Wunsch (Balken oder Netz); Standard ist das NETZ (Chris, 21.12.), wer BALKEN gewählt hat, behält sie. */
 const ANSICHT_SCHLUESSEL = "oly-profil-disziplinen-ansicht";
 
 const SAEULE_MAX = 90;
@@ -31,20 +33,23 @@ export function StartSaeulen({
   modell,
   felder,
   onOpenDisziplin,
+  gegnerId = null,
 }: {
   data: PlayerDetailDrawerData;
   modell: SpielerprofilModell;
   felder: StartFelder;
   onOpenDisziplin: (id: string) => void;
+  /** Vergleichsspieler aus der Wahl oben im Profil; im Netz als zweite Linie. */
+  gegnerId?: string | null;
 }) {
   const nebel = modell.nebel;
   const ligaName = modell.liga?.name ?? "Liga";
-  const [ansicht, setAnsicht] = useState<NetzAnsicht>("balken");
+  const [ansicht, setAnsicht] = useState<NetzAnsicht>("netz");
   useEffect(() => {
     try {
-      if (window.localStorage.getItem(ANSICHT_SCHLUESSEL) === "netz") setAnsicht("netz");
+      if (window.localStorage.getItem(ANSICHT_SCHLUESSEL) === "balken") setAnsicht("balken");
     } catch {
-      /* ohne Speicher bleibt es bei den Balken */
+      /* ohne Speicher bleibt es beim Netz */
     }
   }, []);
   const waehleAnsicht = (neu: NetzAnsicht) => {
@@ -55,14 +60,23 @@ export function StartSaeulen({
       /* egal */
     }
   };
-  const netz = useNetzDaten(data, modell, felder, ansicht === "netz");
+  const { gegner } = useGegnerDaten(ansicht === "netz" ? gegnerId : null);
+  // Der Vergleichsspieler wird mit seinen eigenen Sichtrechten gelesen (Nebel wie in seinem Profil).
+  const gegnerSeite = useMemo(() => (gegner ? seiteAusProfil(gegner, { nebel: hatNebel(gegner), nebelBreite: nebelBreite(gegner) }) : null), [gegner]);
+  const netz = useNetzDaten(data, modell, felder, ansicht === "netz", gegnerSeite);
   const zeigtNetz = ansicht === "netz" && netz != null;
   return (
     <Tafel
       titel="Disziplinen"
       rechts={
         <>
-          <span className="sps-schalter" role="group" aria-label="Disziplinen als Balken oder als Netz zeigen" data-testid="spielerprofil-disziplinen-schalter">
+          <span
+            className="sps-schalter"
+            role="group"
+            aria-label="Disziplinen als Balken oder als Netz zeigen"
+            data-testid="spielerprofil-disziplinen-schalter"
+            title={`Farben nach der Skala ${felder.feldName}${!zeigtNetz && modell.liga ? `. Der Strich in jeder Säule ist die Mitte der ${ligaName} in dieser Disziplin: darüber ist der Spieler besser als die Hälfte der Liga` : ""}`}
+          >
             {(["balken", "netz"] as const).map((art) => (
               <button
                 key={art}
@@ -77,12 +91,6 @@ export function StartSaeulen({
               </button>
             ))}
           </span>
-          {!zeigtNetz && modell.liga ? (
-            <span className="sps-mitte" title={`Der Strich in jeder Säule ist die Mitte der ${ligaName} in dieser Disziplin: darüber ist der Spieler besser als die Hälfte der Liga`}>
-              <u aria-hidden /> Mitte {ligaName}
-            </span>
-          ) : null}
-          <SkalaSchild skala={felder.skala} name={felder.feldName} />
         </>
       }
       testId="spielerprofil-disziplinen-saeulen"

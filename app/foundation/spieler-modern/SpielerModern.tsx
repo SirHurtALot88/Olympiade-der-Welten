@@ -20,7 +20,7 @@ import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/Discipline
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
 import { getPlayerPortraitModel, getTeamLogoModel } from "@/app/foundation/foundation-page-client-exports";
-import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { BcFormPfeil, BcMoralGesicht, NamenLink } from "@/components/foundation/broadcast";
 import { KuerzelHover, kuerzelTitel } from "@/components/ui/GameTerm";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { formatMwVkDifferenz } from "@/lib/foundation/teams-portrait-sell-value";
@@ -248,6 +248,9 @@ function mwTitel(z: SpielerZeile): string {
 
 /* ------------------------------------------------------------------ Hauptkomponente */
 
+/** Zuletzt gewählte Zeile der Spielerliste, über das Aus- und Einblenden der Seite hinweg. */
+let letzteGewaehlteZeile: string | null = null;
+
 export default function SpielerModern(props: SpielerModernProps) {
   const { gameState, viewerTeamId, rows } = props;
 
@@ -282,6 +285,13 @@ export default function SpielerModern(props: SpielerModernProps) {
   const [sort, setSort] = useState<{ key: string; richtung: SortRichtung }>({ key: "pps", richtung: "ab" });
   const [blatt, setBlatt] = useState(0);
   const [vgl, setVgl] = useState<string[]>([]);
+  // Gewählte Zeile (Klick in die Zeile); das Profil öffnet nur der Klick auf den Namen (Chris, 21.12.).
+  // Die Wahl überlebt den Weg ins Profil und zurück (Chris, 21.12.: Zurück stellt die Seite samt Auswahl wieder her).
+  const [gewaehlt, setGewaehltZustand] = useState<string | null>(letzteGewaehlteZeile);
+  const setGewaehlt = (id: string | null) => {
+    letzteGewaehlteZeile = id;
+    setGewaehltZustand(id);
+  };
   const [vglOffen, setVglOffen] = useState(false);
   const [streuY, setStreuY] = useState<StreuAchse>("pps");
   const [pro, setPro] = useState(14);
@@ -928,14 +938,15 @@ export default function SpielerModern(props: SpielerModernProps) {
           return (
             <div
               key={z.id}
-              className={`spm-tr${z.eigen ? " ich" : ""}${z.verletzt ? " verl" : ""}`}
+              className={`spm-tr${z.eigen ? " ich" : ""}${z.verletzt ? " verl" : ""}${gewaehlt === z.id ? " is-gewaehlt" : ""}`}
               style={{ gridTemplateColumns: gitter }}
               role="row"
               data-testid="spieler-zeile"
               data-player-id={z.id}
               data-stufe={z.stufe}
-              onClick={() => props.openPlayerDrawerById(z.id, z.roster?.id ?? null)}
-              title={`${z.name} · Spielerprofil öffnen`}
+              onClick={() => setGewaehlt(z.id)}
+              title="Zeile wählen · auf den Namen klicken öffnet das Spielerprofil"
+              aria-selected={gewaehlt === z.id}
             >
               <span className="c" onClick={(e) => { e.stopPropagation(); toggleVgl(z.id); }}>
                 <i className={`spm-wahl${imVgl ? " an" : ""}`} role="checkbox" aria-checked={imVgl} aria-label={`${z.name} vergleichen`} title="Für den Vergleich wählen (2 bis 4)">✓</i>
@@ -951,7 +962,11 @@ export default function SpielerModern(props: SpielerModernProps) {
                 </span>
               </span>
               <span className="c nm">
-                <PassendText as="b">{z.name}</PassendText>
+                <PassendText as="b">
+                  <NamenLink onOpen={() => props.openPlayerDrawerById(z.id, z.roster?.id ?? null)} titel={`${z.name} · Spielerprofil öffnen`} testId="spieler-name">
+                    {z.name}
+                  </NamenLink>
+                </PassendText>
                 <small>
                   <KlasseTag klasse={z.klasse} />
                   <RasseTag rasse={z.rasse} />

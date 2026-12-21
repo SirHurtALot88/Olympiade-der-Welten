@@ -10,6 +10,8 @@ import type {
 import { ACHSEN, ATTRIBUT_LABEL, achseVonAttribut } from "@/lib/foundation/spielerprofil-modell";
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { NebelBand, Tafel, achseKlasse, zahl } from "./bausteine";
+import { AttributWert, untergrenzeAusBereich } from "./stufen-anzeige";
+import { deltaKlasse } from "@/components/foundation/broadcast/Delta";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { saisonAnzeige } from "@/lib/season/season-label";
 import { ZuwachsQuellenBlock } from "@/components/foundation/zuwachs-quellen/ZuwachsQuellen";
@@ -144,7 +146,7 @@ export function TabEntwicklung({
             const start = data.saisonStartAttribute?.[schluessel as PlayerGeneratorAttributeKey] ?? null;
             const ende = data.attributeEnde?.[schluessel as PlayerGeneratorAttributeKey] ?? null;
             const delta = heute != null && start != null ? heute - start : null;
-            const deltaKlasse = delta == null || Math.abs(delta) < 0.05 ? "is-stumm" : delta > 0 ? "is-plus" : "is-minus";
+            const deltaTonKlasse = delta == null || Math.abs(delta) < 0.05 ? "is-stumm" : delta > 0 ? "is-plus" : "is-minus";
             const deckeAnzeige = grenze
               ? grenze.ceilingRevealed || grenze.ceilingMin == null || grenze.ceilingMax == null
                 ? zahl(grenze.ceiling, 0)
@@ -153,11 +155,11 @@ export function TabEntwicklung({
             return (
               <div key={schluessel} className={`spr-enz ${achseKlasse(achse)}`}>
                 <span>{ATTRIBUT_LABEL[schluessel as PlayerGeneratorAttributeKey]}</span>
-                {startBekannt ? <span className="spr-t is-stumm is-r">{nebel ? "?" : zahl(start, 1)}</span> : null}
-                <b className="spr-t is-r">
-                  {heute != null ? zahl(heute, 1) : (stat?.rangeLabel ?? stat?.ratingLabel ?? "?")}
-                  {!nebel && delta != null ? <small className={`spr-delta ${deltaKlasse}`}>{vorzeichen(delta, 1)}</small> : null}
-                </b>
+                {startBekannt ? <span className="is-r">{nebel ? <AttributWert wert={null} text="?" /> : <AttributWert wert={start} text={start != null ? zahl(start, 0) : "—"} />}</span> : null}
+                <span className="is-r spr-heute">
+                  <AttributWert wert={heute} unten={untergrenzeAusBereich(stat?.rangeLabel)} text={stat?.rangeLabel ?? stat?.ratingLabel ?? "?"} />
+                  {!nebel && delta != null ? <small className={`spr-delta ${deltaTonKlasse}`}>{vorzeichen(delta, 1)}</small> : null}
+                </span>
                 <SaisonBalken
                   start={nebel ? null : start}
                   heute={heute}
@@ -176,8 +178,14 @@ export function TabEntwicklung({
                     tipp={`${ATTRIBUT_LABEL[schluessel as PlayerGeneratorAttributeKey]}: gebucht ${delta != null ? vorzeichen(delta, 2) : "noch nichts"}, Prognose bis Saisonende ${ende != null && heute != null ? vorzeichen(ende - heute, 2) : "—"}`}
                   />
                 )}
-                <span className="spr-t is-r">{nebel ? "" : ende != null ? zahl(ende, 1) : "—"}</span>
-                <span className="spr-t is-r">{deckeAnzeige}</span>
+                <span className="is-r">{nebel ? null : <AttributWert wert={ende} text={ende != null ? zahl(ende, 0) : "—"} />}</span>
+                <span className="is-r">
+                  {grenze && !grenze.ceilingRevealed && grenze.ceilingMin != null && grenze.ceilingMax != null ? (
+                    <AttributWert wert={null} unten={grenze.ceilingMin} text={deckeAnzeige} />
+                  ) : (
+                    <AttributWert wert={grenze?.ceiling ?? null} text={grenze?.ceiling != null ? zahl(grenze.ceiling, 0) : "—"} />
+                  )}
+                </span>
               </div>
             );
           })}
@@ -249,7 +257,7 @@ export function TabEntwicklung({
                     {zeile.trainingClass ?? "—"} · {zeile.trainingMode ?? "—"}
                   </small>
                 </span>
-                <strong className="spr-t">{vorzeichen(zeile.netSetpoints, 1)}</strong>
+                <strong className={`spr-t ${deltaKlasse(zeile.netSetpoints ?? 0)}`}>{vorzeichen(zeile.netSetpoints, 1)}</strong>
               </div>
             ))}
             {historie.length === 0 ? <div className="spr-leer">Noch kein abgeschlossenes Trainingsjahr.</div> : null}

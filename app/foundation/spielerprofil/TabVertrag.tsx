@@ -10,6 +10,7 @@ import { istOffeneForderung, offeneForderungenVon } from "@/lib/morale/forderung
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { Tafel, geld, marktwertGeld, zahl } from "./bausteine";
 import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
+import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
 import { GehaltAusLage } from "./GehaltAusLage";
 import { VerhandlungsStart } from "./VerhandlungsFenster";
@@ -83,6 +84,7 @@ export function TabVertrag({
   aktionen: VertragsAktionen;
 }) {
   const jeSpieltag = gehaltJeSpieltag(data.salary);
+  const vkAnzeigen = !marktwertModellAktivFuer(modell.gameState as never);
   const gespielt = useMemo(() => {
     const gameState = modell.gameState;
     if (!gameState) return 0;
@@ -167,12 +169,15 @@ export function TabVertrag({
           <span>Kaufpreis</span>
           <strong className="spr-t">{geld(data.purchasePrice, 1)}</strong>
         </div>
-        <div className="spr-zeile">
-          <span>Verkaufswert (erwartet)</span>
-          <strong className="spr-t">
-            <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
-          </strong>
-        </div>
+        {/* Marktwert-Modell neu (Chris 21.12.): der Marktwert gilt zwischen Klubs, einen eigenen Verkaufswert (VK) gibt es nicht mehr. */}
+        {vkAnzeigen ? (
+          <div className="spr-zeile">
+            <span>Verkaufswert (erwartet)</span>
+            <strong className="spr-t">
+              <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
+            </strong>
+          </div>
+        ) : null}
         <RichtpreisAbloese abloese={data.transferContext.abloese} />
         {kader ? (
           <div className="spr-zeile" data-testid="spielerprofil-gehalt-kader">
