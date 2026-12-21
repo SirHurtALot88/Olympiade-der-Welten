@@ -689,7 +689,7 @@
       if(k.einstellung==="Zweier-Einstellung")k.einstellung=k.stufe==="nah"?"Nahaufnahme":"Verfolgerfahrt";
       // R7 (61-12): Feld-Einstellung der Rundfahrt: die Mitte der ganzen Gruppe, weit genug, dass alle ins Bild passen (nur Regie)
       const fb=(lauf&&zfRfGridAn()&&zfRegZ&&zfRegZ.erster===LAEUFER[0]&&zfRegZ.id===ak.id&&zfRegZ.feld&&!zfRegZ.abl)?zfRfR7Feldbild(ak):null;
-      if(fb){ zx=fb.x; zy=fb.y; k.einstellung="Gruppenbild"; if(fb.stufe!==k.stufe&&(fb.stufe==="weit"||rennT-k.stufeSeit>=2)){ k.stufe=fb.stufe; k.stufeSeit=rennT; } k.grund=zfRegZ.grund; }   // weiter rausgehen sofort (sonst steht ein Teil der Gruppe ausserhalb), wieder naeher erst nach 2 s
+      if(fb){ zx=fb.x; zy=fb.y; k.einstellung="Gruppenbild"; if(fb.stufe!==k.stufe&&(fb.stufe==="weit"||k.stufe==="weit"||rennT-k.stufeSeit>=2)){ k.stufe=fb.stufe; k.stufeSeit=rennT; } k.grund=zfRegZ.grund; }   // weiter rausgehen sofort (sonst steht ein Teil der Gruppe ausserhalb), wieder naeher erst nach 2 s, ausser aus "weit" (21.12.: aus der Totale oder Verfolger-weit kommend sofort auf "mittel", das Feldbild geht selbst nie mehr auf "weit")
       const dp=lauf?zfRegieDuellPartner(ak):null, zp=dp?zfIsoLaeuferZiel(dp):null;
       if(zp&&Math.hypot(zp[0]-z2[0],zp[1]-z2[1])<=ZF_REGIE.duellBildE){
         zx=(z2[0]+zp[0])/2; zy=(z2[1]+zp[1])/2; k.einstellung="Zweier-Einstellung"; k.grund=zfRegZ.grund;
@@ -1080,10 +1080,18 @@
   // Schattenbild. idx: Name -> [Fusspunkt x, y, Schatten-Mitte x, y, Breite] (aus index.json); der Schatten liegt mit seiner Mitte auf dem Fusspunkt und wird VOR dem Teil gezeichnet.
   // Schluessel im Bilder-Satz: r_<name> und r_<name>_s; fuss gilt fuer r_<name>, schAnker fuer r_<name>.
   // Tor, Tafel und Zentrum (PR #2263, public/sprites/welten/zf-tor/<gebiet>/): ebenfalls freigestellt mit Schatten, derselbe Weg wie die Requisiten (Schluessel r_tor, r_tafel, r_zentrum).
+  // ZUSCHAUER IN IS0-BLICKRICHTUNGEN (21.12., public/sprites/welten/zf-zuschauer/<gebiet>/, scripts/baue-zeitfahren-zuschauer.py): je Gebiet zwei erzeugte Ansichten, so = blickt im Bild nach rechts unten (Richtung +gx),
+  // no = blickt nach rechts oben (Richtung -gy); die Richtungen +gy (SW) und -gx (NW) entstehen durch Spiegeln. Eintrag: Name -> [Fusspunkt x, y, Schatten-Mitte x, y, Breite] (aus index.json). Hoellenschlund hat nur no.
+  const ZFH_ZUS_IDX=Object.freeze({
+    frostpass:Object.freeze({zuschauer_so:[31,50,39,16,63],zuschauer_no:[30,43,38,16,60]}),
+    wuestenpfad:Object.freeze({zuschauer_so:[24,32,32,14,48],zuschauer_no:[22,50,30,14,44]}),
+    hoellenschlund:Object.freeze({zuschauer_so:[34,43,42,17,69],zuschauer_no:[24,38,32,14,48]}),
+    moorwald:Object.freeze({zuschauer_so:[43,44,51,20,86],zuschauer_no:[32,49,40,16,64]})});
+  const ZFH_ZUS_SK=Object.freeze({frostpass:{so:1.65,no:2.3},wuestenpfad:{so:2.6,no:1.4},hoellenschlund:{so:1.6,no:2},moorwald:{so:1.75,no:1.55}});   // Massstab je Gebiet und Ansicht: die Mittelfigur wird so gross wie ein Laeufer (PM 21.12.: vorher ein Drittel)
   function zfHReq(ordner,idx,torIdx){
     const bilder={}, fuss={}, schAnker={}, breit={};
     const eintragen=(wurzel,ix)=>{ for(const n of Object.keys(ix)){ bilder["r_"+n]="welten/"+wurzel+"/"+ordner+"/"+n+".png"; bilder["r_"+n+"_s"]="welten/"+wurzel+"/"+ordner+"/"+n+"_schatten.png"; fuss["r_"+n]=[ix[n][0],ix[n][1]]; schAnker["r_"+n]=[ix[n][2],ix[n][3]]; breit["r_"+n]=ix[n][4]; } };
-    eintragen("zf-requisiten",idx); if(torIdx)eintragen("zf-tor",torIdx);
+    eintragen("zf-requisiten",idx); if(torIdx)eintragen("zf-tor",torIdx); if(ZFH_ZUS_IDX[ordner])eintragen("zf-zuschauer",ZFH_ZUS_IDX[ordner]);
     return Object.freeze({bilder:Object.freeze(bilder),fuss:Object.freeze(fuss),schAnker:Object.freeze(schAnker),breit:Object.freeze(breit)});
   }
   const ZFH_REQ_FROSTPASS=zfHReq("frostpass",{fels_klein:[19,38,27,13,38],fels_gross:[44,68,52,20,88],fels_spitz:[22,86,30,14,45],fels_breit:[46,51,54,21,93],baum_a:[24,65,32,14,48],baum_b:[21,84,29,13,42],pflanze:[23,57,31,14,47],busch:[23,47,31,14,47],spez_a:[20,86,28,13,40],spez_b:[24,55,32,14,49],bergwertung:[51,71,59,21,102],gipfel:[26,74,34,15,52],zuschauer:[23,31,31,14,46],gruppe_felsen:[68,80,76,21,136],gruppe_hang:[63,100,71,21,127],gruppe_wald:[62,100,70,21,124],gruppe_gebiet:[54,100,62,21,109]},{tor:[46,82,54,21,109],tafel:[28,77,36,15,72],zentrum:[72,132,80,21,160]});
@@ -1127,6 +1135,7 @@
     moorwald:Object.freeze([Object.freeze({name:"r_tor8",F:Object.freeze([379,162])}),Object.freeze({name:"r_torF",F:Object.freeze([198,0])})]),
     wuestenpfad:Object.freeze([Object.freeze({name:"r_tor8",F:Object.freeze([373,179])}),Object.freeze({name:"r_torF",F:Object.freeze([144,0])})])
   });
+  const ZFH_TUCH_GROESSE=1.35;   // 21.12. (Chris): das Banner am Tor etwas groesser (Faktor auf Breite und Fall des Tuchs)
   const ZFH_TOR_REST=-1;      // Grad: bleibt nach der Scherung mehr Schieflage, werden stattdessen zwei einzelne Pfosten aus dem Frontal-Tor gesetzt, Balken und Tuch gezeichnet (zfHTorPaar)
   const ZFH_TOR_SCHERUNG=18;   // Grad: so weit darf die gewaehlte Ansicht hoechstens nachgeschert werden (PM 21.12.: mehr sieht aus wie eine Rampe); der Rest bleibt als kleine Schieflage
   const ZFH_TOR_RAND=1.5;   // Abstand Pfostenmitte zum Wegrand in Metern (Pfosten stehen ausserhalb der Strasse)
@@ -1146,8 +1155,8 @@
   // Pfostenpaar (21.12.): zwei Pfosten aus dem Frontal-Bild (Rechtecke r, Fusspunkt fu, Hoehe des Balkenansatzes hb in Bildpunkten) an den Wegraendern, Balken und Tuch gezeichnet.
   // Fuer Wege, die im Bild fast waagerecht laufen, wo es keine echte Seitenansicht gibt und die Scherung zur Rampe wuerde.
   const ZFH_TOR_PAAR=Object.freeze({
-    moorwald:Object.freeze({L:Object.freeze({r:[30,0,105,256],fu:[92,240],hb:192}),R:Object.freeze({r:[250,0,95,256],fu:[290,240],hb:192}),t:14,dunkel:"#46341f",hell:"#7a6548",tuch:"#5b2f7a",tw:46,td:70}),
-    frostpass:Object.freeze({L:Object.freeze({r:[66,0,80,256],fu:[108,193],hb:148}),R:Object.freeze({r:[250,0,80,256],fu:[310,226],hb:181}),t:14,dunkel:"#4a5d70",hell:"#cfe6f7",tuch:"#a9d0e8",tw:44,td:62}),
+    moorwald:Object.freeze({L:Object.freeze({r:[30,0,105,256],fu:[92,240],hb:192}),R:Object.freeze({r:[250,0,95,256],fu:[290,240],hb:192}),hmax:175,H:222,t:14,dunkel:"#46341f",hell:"#7a6548",tuch:"#5b2f7a",tw:46,td:70}),
+    frostpass:Object.freeze({L:Object.freeze({r:[66,0,80,256],fu:[108,193],hb:148}),R:Object.freeze({r:[250,0,80,256],fu:[310,226],hb:181}),hmax:175,H:183,t:14,dunkel:"#4a5d70",hell:"#cfe6f7",tuch:"#a9d0e8",tw:44,td:62}),
     wuestenpfad:Object.freeze({L:Object.freeze({r:[80,0,70,256],fu:[120,230],hb:130}),R:Object.freeze({r:[235,0,70,256],fu:[264,230],hb:130}),hmax:175,H:213,t:9,dunkel:"#8a6040",hell:"#c99a64",tuch:"#2eb5aa",tw:40,td:62}),
     hoellenschlund:Object.freeze({L:Object.freeze({r:[50,0,88,256],fu:[96,232],hb:173}),R:Object.freeze({r:[245,0,90,256],fu:[287,232],hb:173}),hmax:175,H:217,t:11,dunkel:"#241d22",hell:"#4a3d46",tuch:"#7a1620",tw:36,td:60})
   });
@@ -1163,7 +1172,7 @@
     prop("r_torF",pl.gx,pl.gy,hl,1,{tor:true,pf:{r:G.L.r,fu:G.L.fu,k:kf,ex:el}});
     prop("r_torF",pr.gx,pr.gy,hr,1,{tor:true,pf:{r:G.R.r,fu:G.R.fu,k:kf,ex:er}});
     const kA=pl.gx+pl.gy, kB=pr.gx+pr.gy;
-    prop("r_torF",(pl.gx+pr.gx)/2,(pl.gy+pr.gy)/2,(hl+hr)/2,1,{tor:true,key:(kA+kB)/2+0.0001,pb:{a:[pl.gx,pl.gy,hl/ZFH_PX],b:[pr.gx,pr.gy,hr/ZFH_PX],ha:G.L.hb,hb:G.R.hb,ea:el,eb:er,k:kf,t:G.t,dunkel:G.dunkel,hell:G.hell,tuch:G.tuch,tw:G.tw,td:G.td}});
+    prop("r_torF",(pl.gx+pr.gx)/2,(pl.gy+pr.gy)/2,(hl+hr)/2,1,{tor:true,key:(kA+kB)/2+0.0001,pb:{a:[pl.gx,pl.gy,hl/ZFH_PX],b:[pr.gx,pr.gy,hr/ZFH_PX],ha:G.L.hb,hb:G.R.hb,ea:el,eb:er,k:kf,t:G.t,dunkel:G.dunkel,hell:G.hell,tuch:G.tuch,tw:G.tw*ZFH_TUCH_GROESSE,td:G.td*ZFH_TUCH_GROESSE}});
   }
   let zfHWid="hoellenschlund";                // Welt, deren Bilder und Daten die Zeichner gerade lesen (setzt zfIsoWelt)
   const zfHGb=(wid)=>ZFH_GEBIET[wid||zfHWid]||ZFH_GEBIET.hoellenschlund;
@@ -1547,8 +1556,8 @@
     const setze=(name00,p,extra)=>{ const name0=tausch(name00,p), name=ers[name0]||name0; stat.namen[name]=(stat.namen[name]||0)+1; prop("r_"+name,p.gx,p.gy,hAt(p.gx,p.gy),1,Object.assign({spiegel:R()<0.5},extra||{})); gesetzt.push([p.gx,p.gy]); };
     // Halt (Chris-Regel 14.12.): der Fusspunkt UND die halbe Breite des Teils liegen auf Boden (Rand/Ebene), nichts haengt ueber Kanten, Weltrand, Schlucht, See oder Weg;
     // dazu darf die Hoehe ringsum nicht abbrechen (Klippe). Bildbreite b: eine Zelle ist in der Raute 48 Bildpunkte breit, die Diagonale (d,-d) liegt waagerecht im Bild.
-    const halt=(p,name0)=>{
-      const name=ers[name0]||name0, b=gc.req.breit["r_"+name]||40, d=Math.max(0.7,b/48*0.6), h0=hAt(p.gx,p.gy);
+    const halt=(p,name0,sk)=>{
+      const name=ers[name0]||name0, b=(gc.req.breit["r_"+name]||40)*(sk||1), d=Math.max(0.7,b/48*0.6), h0=hAt(p.gx,p.gy);
       for(const [dx,dy] of [[d,-d],[-d,d],[d,0],[-d,0],[0,d],[0,-d],[d*0.5,-d*0.5],[-d*0.5,d*0.5]]){
         const x=p.gx+dx, y=p.gy+dy, cx=Math.floor(x), cy=Math.floor(y);
         if(cx<3||cy<3||cx>=WB-3||cy>=HB-3)return false;
@@ -1561,6 +1570,28 @@
       if(w.nahe(p.gx,p.gy)[1]<min)return false;   // nie auf den Weg, auch nicht an seinen Rand
       if(Math.abs((p.gx-S.x)*(S.ny==null?1:S.ny)-(p.gy-S.y)*(S.nx||0))<5&&Math.abs((p.gx-S.x)*(S.nx||0)+(p.gy-S.y)*(S.ny==null?1:S.ny))<13)return false;   // nicht in die Schlucht
       return true; };
+    // 1a) (vor den Dekor-Gruppen, damit diese ihnen ausweichen) Zuschauer-Gruppen (21.12., Chris: sie blicken zur Strecke): an Start, Ziel und den Bergwertungen, NEBEN dem Weg (nie auf der Fahrbahn), in Dreier-Gruppen.
+    //    Die Ansicht folgt der Wegnormale am Ort: der Zuschauer blickt von seiner Seite quer zum Weg, auf die naechste Gitterachse gerundet
+    //    (+gx: so, +gy: so gespiegelt, -gy: no, -gx: no gespiegelt; Bild: +gx zeigt nach rechts unten, +gy nach links unten). Ohne eigene Ansicht (Hoellenschlund: nur no) bleiben die alten Zuschauer.
+    { const Rz=zfHMul((thema.deko.saat||77)+5151), zs=ZFH_ZUS_SK[w.welt]||{so:1,no:1}, hatZ=(a)=>!!gc.req.fuss["r_zuschauer_"+a];
+      const gruppe=(s0,sg,n)=>{ for(let k=0;k<n;k++){
+        let p=null, hw=0;   // bis zu zwoelf Versuche: erst am Sollort, dann etwas versetzt und weiter vom Weg weg
+        for(let v=0;v<12&&!p;v++){
+          const sa=s0+(k-(n-1)/2)*3.6+Rz()*0.8+(v%2?1:-1)*Math.floor((v+1)/2)*1.1; hw=Math.max(zfHHalbBreite(sa),zfHHalbBreite(sa-2),zfHHalbBreite(sa+2));
+          const q=Math.max(4.6,hw+3)+Rz()*0.5+(k%2)*1.3+(v%4)*0.7, t=posS(sa,sg*q);
+          const h0=hAt(t.gx,t.gy); let verdeckt=false;   /* steht die Gruppe hinter einer Kante? Gelaende vor ihr (Richtung +gx+gy, zur Kamera) steigt steiler als 1 m je Kachel: dann deckt es sie zu */
+          for(let d=1;d<=5&&!verdeckt;d++)if((hAt(t.gx+d,t.gy+d)-h0)/ZFH_PX>d+0.5)verdeckt=true;
+          if(verdeckt){ stat.zv=(stat.zv||0)+1; continue; }
+          const oks=ok(t,Math.max(3.9,hw+1.8)), nahs=oks&&nah(t.gx,t.gy,2.6), hs=oks&&!nahs&&(!hatZ("no")||halt(t,"zuschauer_no",zs.no)); if(!oks)stat.zo=(stat.zo||0)+1; else if(nahs)stat.zn=(stat.zn||0)+1; else if(!hs)stat.zh=(stat.zh||0)+1; if(hs)p=t;
+        }
+        if(!p)continue;
+        const fx=sg*p.ty, fy=-sg*p.tx, ax=Math.abs(fx)>=Math.abs(fy), an=ax?(fx>0?["so",false]:["no",true]):(fy>0?["so",true]:["no",false]);
+        if(!hatZ(an[0])){ if(!gc.reqOhneZuschauer)prop("t_zuschauer_"+(Rz()<0.5?"a":"b"),p.gx,p.gy,hAt(p.gx,p.gy),1); continue; }
+        const nm="zuschauer_"+an[0]; if(!halt(p,nm,zs[an[0]]))continue;
+        prop("r_"+nm,p.gx,p.gy,hAt(p.gx,p.gy),zs[an[0]]||1,{spiegel:an[1]}); gesetzt.push([p.gx,p.gy]); stat.namen[nm]=(stat.namen[nm]||0)+1; stat.zuschauer=(stat.zuschauer||0)+1; } };
+      const stellen=[[EXT+3,3],[EXT+L-6,3],[EXT+L+6,3]];   // Start (hinter der Linie), Ziel (beiderseits des Tors)
+      for(const z of (BA().gelaende||[])){ if(z.art!=="steigung"||(z.h??50)<62)continue; const sg0=EXT+zfHK(Math.max(z.von,z.bis-0.025),0,1)*L; stellen.push([sg0-9,2],[sg0+6,2]); }
+      for(const [s0,n] of stellen)for(const sg of [-1,1])gruppe(s0,sg,n); }
     // 1) Am Wegrand und an den Haengen daneben: Gruppen als Hauptmittel, Einzelteile zum Auffuellen
     for(let s=EXT+6;s<len-4;s+=3.6+R()*3.6){
       for(const sg of [-1,1]){
@@ -1579,10 +1610,6 @@
         }
       }
     }
-    // 2) Zuschauer an den Zuschauer-Abschnitten, ruhig am Wegrand (sparsamer als frueher)
-    for(const [a0,b0] of thema.deko.zuschauer){ for(let s=EXT+a0*L;s<EXT+b0*L;s+=4.2){
-      const p=posS(s,(R()<0.5?-1:1)*(4.3+R()*0.5)); if(!ok(p,3.9)||nah(p.gx,p.gy,3.2))continue;
-      if(hat("zuschauer")){ if(halt(p,"zuschauer"))setze("zuschauer",p); }else if(!gc.reqOhneZuschauer)prop("t_zuschauer_"+(R()<0.5?"a":"b"),p.gx,p.gy,hAt(p.gx,p.gy),1); } }   // Gebiete ohne neue Zuschauer (Hoelle, Moor) behalten die alten
     // 3) Berge (Rundfahrt): Bergwertungs-Bogen quer ueber den Weg kurz vor dem Gipfel, Gipfelmarke daneben, Felsnadeln und Brocken an den Haengen beiderseits
     for(const z of (BA().gelaende||[])){
       if(z.art!=="steigung"||(z.h??50)<62)continue;
