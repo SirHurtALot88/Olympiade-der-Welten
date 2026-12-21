@@ -1,0 +1,167 @@
+{
+ "training_center_1": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny rickety wooden training shed with a sagging tin roof, one hanging punching bag and a rack of old dumbbells next to the door, a hand painted wooden sign board without letters, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21101,
+  "zweck": "Gebaeude-Stadt Trainingszentrum Stufe 1",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-21T17:02:43Z",
+  "gen_vorher": 1054.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1053.032,
+  "dateien": [
+   "training_center_1.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "training_center_2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small brick gym hall with a flat roof, a metal roll-up door, two small windows, a stack of weight plates by the wall and a small flag on the roof, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21102,
+  "zweck": "Gebaeude-Stadt Trainingszentrum Stufe 2",
+  "gen": [
+   112,
+   112
+  ],
+  "datum": "2026-12-21T17:03:06Z",
+  "gen_vorher": 1053.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1052.032,
+  "dateien": [
+   "training_center_2.png"
+  ],
+  "groesse": [
+   112,
+   112
+  ]
+ },
+ "training_center_3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a solid two storey training hall made of brick and wood with large windows, a gabled slate roof, a covered side porch with a wooden training dummy and a banner above the entrance, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21103,
+  "zweck": "Gebaeude-Stadt Trainingszentrum Stufe 3",
+  "gen": [
+   128,
+   128
+  ],
+  "datum": "2026-12-21T17:03:30Z",
+  "gen_vorher": 1052.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1051.032,
+  "dateien": [
+   "training_center_3.png"
+  ],
+  "groesse": [
+   128,
+   128
+  ]
+ },
+ "training_center_4": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a large modern training complex, a wide hall with a glass front, a second wing with a running track on the roof, two tall floodlight masts, team banners and a trophy shelf visible through the windows, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21104,
+  "zweck": "Gebaeude-Stadt Trainingszentrum Stufe 4",
+  "gen": [
+   160,
+   144
+  ],
+  "datum": "2026-12-21T17:04:01Z",
+  "gen_vorher": 1051.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1050.032,
+  "dateien": [
+   "training_center_4.png"
+  ],
+  "groesse": [
+   160,
+   144
+  ]
+ },
+ "training_center_5": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a grand champion training campus, a huge glass domed main hall with golden roof trim, two side wings, a tall tower with a big flag, floodlight masts, a golden statue of an athlete on top of the entrance, rich colourful banners, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21105,
+  "zweck": "Gebaeude-Stadt Trainingszentrum Stufe 5",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-21T17:04:24Z",
+  "gen_vorher": 1050.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1049.032,
+  "dateien": [
+   "training_center_5.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ }
+}
