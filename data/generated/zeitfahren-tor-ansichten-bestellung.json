@@ -1,0 +1,262 @@
+{
+ "m_tor_front": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "a very wide gnarled swamp archway gate seen straight from the front, facing the viewer, symmetric, the two pillars stand far apart at the left and right edge with a huge open gap between them, two thick twisted living tree trunk pillars with cracked mossy stone caps and a glowing green gem lantern on each, joined by a long straight heavy wooden top beam, a purple cloth banner hanging below the beam, thick moss and hanging vines, roots spreading softly into the mud around the pillar feet, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 9811,
+  "richtung": "south",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-21T14:16:25Z",
+  "gen_vorher": 1219.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1218.032,
+  "dateien": [
+   "m_tor_front.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "m_tor_seite": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "a gnarled swamp archway gate seen exactly from its side, turned so that the two pillars stand one behind the other, the near pillar low in the picture and the far pillar higher up, the long wooden beam runs from the near pillar up and away to the far pillar, two thick twisted living tree trunk pillars with cracked mossy stone caps and a glowing green gem lantern on each, joined by a long straight heavy wooden top beam, a purple cloth banner hanging below the beam, thick moss and hanging vines, roots spreading softly into the mud around the pillar feet, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 9812,
+  "richtung": "east",
+  "gen": [
+   256,
+   320
+  ],
+  "datum": "2026-12-21T14:16:48Z",
+  "gen_vorher": 1218.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1216.032,
+  "dateien": [
+   "m_tor_seite.png"
+  ],
+  "groesse": [
+   256,
+   320
+  ]
+ },
+ "f_tor_front": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "a very wide frost covered stone archway gate seen straight from the front, facing the viewer, symmetric, the two pillars stand far apart at the left and right edge with a huge open gap between them, two thick cracked slate grey stone pillars with snow crusts and long icicles and a glowing blue crystal lantern on each, joined by a long straight heavy snow covered stone top beam, a pale blue ice cloth hanging below the beam, snow drifting softly around the pillar feet, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 9821,
+  "richtung": "south",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-21T14:22:34Z",
+  "gen_vorher": 1208.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1206.032,
+  "dateien": [
+   "f_tor_front.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "w_tor_front": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "a very wide weathered sandstone archway gate seen straight from the front, facing the viewer, symmetric, the two pillars stand far apart at the left and right edge with a huge open gap between them, two thick carved sandstone brick pillars with a bleached skull and a burning iron brazier with orange flame on each, joined by a long straight sandstone top beam, a turquoise cloth banner hanging below the beam, sand drifting softly around the pillar feet, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, turquoise accents",
+  "saat": 9822,
+  "richtung": "south",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-21T14:22:54Z",
+  "gen_vorher": 1206.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1205.032,
+  "dateien": [
+   "w_tor_front.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "h_tor_front": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "a very wide black basalt archway gate seen straight from the front, facing the viewer, symmetric, the two pillars stand far apart at the left and right edge with a huge open gap between them, two thick cracked black basalt pillars with glowing orange lava cracks and a horned skull ornament on each, joined by a long straight iron top beam with a tattered red cloth hanging below it, rough broken rocks and ash heaped around the pillar feet, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers",
+  "saat": 9823,
+  "richtung": "south",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-21T14:23:22Z",
+  "gen_vorher": 1205.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1203.032,
+  "dateien": [
+   "h_tor_front.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "m_tor_seite2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "side view isometric, a gnarled swamp archway gate seen from the side, only the near pillar and the long beam going away from the viewer are visible, the far pillar stands behind it and higher up in the picture, two thick twisted living tree trunk pillars with cracked mossy stone caps and a glowing green gem lantern on each, joined by a long straight heavy wooden top beam, a purple cloth banner hanging below the beam, thick moss and hanging vines, roots spreading softly into the mud around the pillar feet, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 9813,
+  "richtung": "east",
+  "gen": [
+   256,
+   320
+  ],
+  "datum": "2026-12-21T14:23:55Z",
+  "gen_vorher": 1203.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1202.032,
+  "dateien": [
+   "m_tor_seite2.png"
+  ],
+  "groesse": [
+   256,
+   320
+  ]
+ },
+ "f_tor_front2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "two very tall thick dark slate grey stone pillars with snow caps standing far apart at the far left and far right of the picture, joined only by a long thin straight icy stone beam at the very top, a completely open empty gap between the pillars, a pale blue ice cloth hanging from the beam, a glowing blue crystal lantern and long icicles on each pillar, seen straight from the front, symmetric, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 9831,
+  "richtung": "south",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-21T14:24:32Z",
+  "gen_vorher": 1202.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1200.032,
+  "dateien": [
+   "f_tor_front2.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "w_tor_front2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "two very tall slender carved sandstone brick pillars with a bleached skull on each standing far apart at the far left and far right of the picture, joined only by a long thin straight sandstone beam at the very top, a completely open empty gap between the pillars, a turquoise cloth banner hanging from the beam, a burning iron brazier with orange flame mounted high on each pillar, seen straight from the front, symmetric, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, turquoise accents",
+  "saat": 9832,
+  "richtung": "south",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-21T14:24:52Z",
+  "gen_vorher": 1200.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1199.032,
+  "dateien": [
+   "w_tor_front2.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "m_tor_seite3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "a gnarled swamp archway gate seen exactly from the side, the two thick twisted tree trunk pillars stand exactly one above the other in the picture, the near pillar low and the far pillar high up, the long straight wooden beam runs vertically between their tops, a purple cloth hangs from the beam, a glowing green gem lantern on each pillar, thick moss and vines, no ground at all, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 9833,
+  "richtung": "east",
+  "gen": [
+   256,
+   320
+  ],
+  "datum": "2026-12-21T14:25:12Z",
+  "gen_vorher": 1199.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1198.032,
+  "dateien": [
+   "m_tor_seite3.png"
+  ],
+  "groesse": [
+   256,
+   320
+  ]
+ },
+ "m_tor_seite4": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "side view isometric, a tall gnarled swamp gate seen from the side so that the beam points straight away from the viewer, two thick twisted tree trunk pillars one behind the other with a long straight wooden beam between their tops, a purple cloth hanging from the beam, a glowing green gem lantern on each pillar, moss and vines, no ground at all, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 9834,
+  "richtung": "south-east",
+  "gen": [
+   256,
+   320
+  ],
+  "datum": "2026-12-21T14:25:27Z",
+  "gen_vorher": 1198.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1197.032,
+  "dateien": [
+   "m_tor_seite4.png"
+  ],
+  "groesse": [
+   256,
+   320
+  ]
+ }
+}

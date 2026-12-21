@@ -271,6 +271,14 @@
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.tdmRollen;
     return f==="an";
   }
+  // T3 (21.12., Chris 14.12.: Nahkaempfer gehen vorn rein, kein Knaeuel, sichtbar wer wen trifft; Befund nach T2: in 31 % der Takte stehen fuenf oder mehr Figuren in 100 Punkten, meist drei Angreifer auf EINEM Gegner):
+  // ZIEL-VERTEILUNG UND 140 -- nur im Format "respawn", nur mit Koerper und Front, nur mit `kampfLeicht` UND Stempel `tdmRollen` ("an"); Hebel `window.__arena.tdmVerteilung("alt")` rechnet den Stand von T2 Zeichen fuer Zeichen.
+  // Zielwahl der Nahkaempfer und Assassinen: der NAECHSTE erreichbare Gegner der Front, aber verteilt -- jeder Mitspieler (Nahkampf, Assassine), der das Ziel schon angeht (Stand vom letzten Takt), kostet `last`;
+  // ein Gegner, der weiter weg steht als der naechste Gegner, kostet `weit` je 100 Punkte (ab `weitAb`). Wer mehr Luft hat, schlaegt: Verbuendete halten `luft` Punkte Mindestabstand (T2: 100), alle Figuren (auch Gegner) `luftAlle`
+  // (Schlagweite bleibt `nahMax`). Alles Gewichte und Abstaende, keine Quoten, kein Deckel; Schaden, Reichweite und die 2-m-Regel der Schlaege bleiben unveraendert.
+  const KZW_VERT=Object.freeze({last:4, weit:1.2, weitAb:60, luft:132, luftAlle:68});
+  let TDM_VERTEILUNG_EXPLIZIT=null;   // Messhebel `window.__arena.tdmVerteilung("an"|"alt"|null)`; null = mit der Rollen-Staffel an
+  let KZW_VERT_AN=false;   // wird zu Beginn jedes Respawn-Gefechts gesetzt (Rollen-Staffel an und Hebel nicht "alt") und am Ende zurueckgenommen
   let KZW_ROLLEN_AN=false;   // wird zu Beginn jedes Respawn-Gefechts gesetzt (kampfLeicht an, Koerper, Stempel) und am Ende zurueckgenommen
   let TDM_PUSTE_EXPLIZIT=null;   // Messhebel `window.__arena.tdmPuste("alt"|"neu"|null)`
   const tdmPusteAktiv=()=>TDM_PUSTE_EXPLIZIT!=="alt";
@@ -456,6 +464,12 @@
         if(tdmKnaeuelAktiv()){   // P8f: ein Ziel mitten im Pulk ist weniger gefragt als eines im Freien
           const KN=KZW_KNAEUEL, nb=alle.filter(C=>C!==A&&C!==B&&!C.raus&&kzwDist(B,C)<KN.dichteR).length;
           if(nb>=KN.dichteAb)wk-=KN.dichte*(nb-KN.dichteAb+1);
+        }
+        if(KZW_VERT_AN&&(ra==="nah"||ra==="assassine")&&!(B.rolle==="heiler"||B.rolle==="fernkampf"||B.rolle==="magie")){
+          // T3: verteilt statt gestapelt -- jeder Mitspieler der Front, der B schon angeht, kostet; ein weit entfernter Gegner kostet, wenn ein naeherer da ist
+          const schon=verbuendete.filter(C=>C.kzwZiel===B.kzwI&&kzwKoerperNah(C)).length;
+          wk-=KZW_VERT.last*schon;
+          if(d[i]>dMin+KZW_VERT.weitAb)wk-=KZW_VERT.weit*(d[i]-dMin-KZW_VERT.weitAb)/100;
         }
         if(KZW_VERH_AN&&A.kzwZiel===B.kzwI)wk+=KZW_VERH.bindungPlus;   // K2: wer ein Ziel hat, bleibt eher dabei (gegen Flackern)
         if(KZW_VERH_AN&&(ra==="nah"||ra==="assassine")){   // K2/V2: komme ich in drei Takten ran? Ein weit entferntes oder ausweichendes Ziel verliert an Wert
@@ -775,15 +789,19 @@
     for(const x of angriffe)x.reicht=kzwDist(x.A,platz.get(x.A))<=K.toleranz&&!x.linie;
     // Abstand halten (kein Stapeln): vier Durchgaenge, feste Reihenfolge.
     const stehend=alle.filter(k=>!k.raus);
-    for(let it=0;it<4;it++)for(let i=0;i<stehend.length;i++)for(let j=i+1;j<stehend.length;j++){
+    const abstandPass=(durchgaenge)=>{
+    for(let it=0;it<durchgaenge;it++)for(let i=0;i<stehend.length;i++)for(let j=i+1;j<stehend.length;j++){
       // Hoch gemessen staerker (Figuren sind hoeher als breit): uebereinander brauchen sie mehr Platz als nebeneinander.
       const p=stehend[i], o=stehend[j], dx=o.x-p.x, dy=(o.y-p.y)*KZW_HOCH, dd=Math.hypot(dx,dy);
       let mind=koerper?(front?FF.abstand:KK.nah.abstand):K.abstand;
       if(front&&p.side===o.side&&tdmKnaeuelAktiv())mind=Math.max(mind,KZW_KNAEUEL.eigen);   // P8f: Verbuendete halten mehr Luft
+      if(KZW_VERT_AN&&front){ mind=Math.max(mind,p.side===o.side?(kzwKoerperNah(p)&&kzwKoerperNah(o)?KZW_VERT.luft:KZW_KNAEUEL.eigen):KZW_VERT.luftAlle); }   // T3: Nahkaempfer derselben Seite stehen weiter auseinander, kein Stapel
       if(dd>=mind)continue;
       const ux=dd>1e-6?dx/dd:Math.cos(i+j), uy=dd>1e-6?dy/dd:Math.sin(i+j), schub=(mind-dd)/2;
       p.x-=ux*schub; p.y-=uy*schub/KZW_HOCH; o.x+=ux*schub; o.y+=uy*schub/KZW_HOCH;
     }
+    };
+    abstandPass(4);
     // Das Getuemmel bleibt in der Feldmitte: alle Stehenden zusammen ein Stueck (`zug`) zur Mitte verschoben -- eine reine
     // Verschiebung, Abstaende (und damit Zielwahl und Reichweite) bleiben gleich; sie haelt den Kampf aus den Raendern unter
     // Anzeigetafel und Bedienleiste.
@@ -796,6 +814,11 @@
       if(art==="tdm"){ const FHk=kzwFeldHoehe(koerper); k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,FHk.lo,FHk.hi); if(FHk.neu)kzwEckenKlemme(k); }   // P8e: die Ecken der Arena sind abgerundet
       else { const r=Math.hypot(k.x,k.y), rm=K.ring.rMax; if(r>rm){ k.x*=rm/r; k.y*=rm/r; } }
       k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10;
+    }
+    if(KZW_VERT_AN&&front&&art==="tdm"){   // T3: nach Mitte, Feldrand und Wand noch einmal Luft schaffen (sonst bleibt am Rand und an der Pappwand ein Stapel), danach wieder aufs Feld
+      abstandPass(3);
+      const FHv=kzwFeldHoehe(koerper);
+      for(const k of stehend){ k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,FHv.lo,FHv.hi); if(FHv.neu)kzwEckenKlemme(k); k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10; }
     }
     if(koerper&&KZW_HIND_STAND){
       // P9: intakte Pappen sperren Wege (zuletzt, nach Abstand, Mitte und Klemme: nichts steht danach in einer Wand); danach wieder auf das Feld und runden

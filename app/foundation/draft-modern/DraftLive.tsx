@@ -19,7 +19,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { erfuelltAchsenMinimum, tierBereichSortWert, MARKT_ACHSEN, sortiereNachSicht, type MarktAchse } from "@/lib/market/transfermarkt-sicht";
 import { officialDisciplineWeightLabels } from "@/lib/player-generator/official-discipline-weights";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
-import { DISZIPLIN_KURZ } from "@/app/foundation/transfermarkt-modern/tm-format";
+import { DISZIPLIN_KURZ, mwSortWert, mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
 import type { DraftTempo, DraftZeig } from "./draft-daten";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
@@ -290,7 +290,7 @@ function FavKarte({
         <small><KlassenFarbTag className={z?.item.className ?? info?.className} mitAchse={false} /> · {z?.item.race ?? info?.race ?? ""}</small>
         <span className="zw">
           <span>{DISZIPLIN_KURZ[k.disziplin] ?? ""} <b className={`t${z && z.sicht.stufe < 5 ? " nb" : ""}`}>{eignungText(z, k.disziplin)}</b></span>
-          <strong className="t">{de(info?.marktwert ?? z?.item.marketValue ?? 0)} C</strong>
+          <strong className="t">{mwVerschleiert(z?.item.marktwertSpanne) ? mwSpanneText(null, z?.item.marktwertSpanne) : de(info?.marktwert ?? z?.item.marketValue ?? 0)} C</strong>
         </span>
       </span>
     </button>
@@ -628,12 +628,13 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
       switch (sort) {
         case "eignung":
           return eignungVon(z)?.schaetzung ?? null;
+        // MARKTWERT-NEBEL (Chris 21.12.): bei einer Spanne sortiert nur der untere Rand, nie der wahre Preis.
         case "abloese":
-          return z.item.marketValue ?? 0;
+          return mwSortWert(z.item.marketValue, z.item.marktwertSpanne) ?? 0;
         case "guenstig":
-          return z.item.marketValue ?? 0;
+          return mwSortWert(z.item.marketValue, z.item.marktwertSpanne) ?? 0;
         case "gefragt":
-          return (a.gefragt[z.item.playerId] ?? 0) * 1000 + (z.item.marketValue ?? 0);
+          return (a.gefragt[z.item.playerId] ?? 0) * 1000 + (mwSortWert(z.item.marketValue, z.item.marktwertSpanne) ?? 0);
         case "fit":
           return fitSortWert(z.item);
         case "name":
@@ -856,7 +857,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
               </span>
               <FitZelle item={it} />
               <span className="re" title={it.marketability ? (it.marketability.exakt ? "Vermarktbarkeit für dein Team (gescoutet)" : `Vermarktbarkeit für dein Team als Stufe ${it.marketability.text}; Scouten schärft das Bild`) : "Marketing gilt in dieser Saison noch nicht"} data-testid="draft-marketability"><b className="t">{it.marketability ? it.marketability.text : "—"}</b></span>
-              <span className={`re${teuer ? " zt" : ""}`}><b className="t">{de(it.marketValue ?? 0)}</b></span>
+              <span className={`re${teuer ? " zt" : ""}`} title={mwVerschleiert(it.marktwertSpanne) ? "Marktwert verschleiert: je besser gescoutet, desto enger; der Preis des Picks wird genau erst beim Pick gebucht" : undefined}><b className="t">{mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne)}</b></span>
               <span className="re"><b className="t">{de(it.salary ?? 0)}</b></span>
               <span><span className={`gef g${Math.min(3, g)} t`}>{g ? `${g}×` : "–"}</span></span>
               <span className="ak">
@@ -957,7 +958,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
         {z ? (
           <>
             <div className="kost">
-              <div><small>Ablöse</small><strong className={`t${teuer ? " minus" : ""}`}>{de(preis)}</strong><em>C · exakt</em></div>
+              <div><small>Ablöse</small><strong className={`t${teuer ? " minus" : ""}`}>{mwSpanneText(preis, z.item.marktwertSpanne)}</strong><em>{mwVerschleiert(z.item.marktwertSpanne) ? "C · verschleiert, Scouten schärft" : "C · exakt"}</em></div>
               <div><small>Gehalt / Saison</small><strong className="t">{de(z.item.salary ?? 0)}</strong><em>C · {de((z.item.salary ?? 0) / 20, 2)} je Spieltag</em></div>
               <div><small>{DISZIPLIN_KURZ[k.disziplin] ?? ""}</small><strong className="t">{eignungText(z, k.disziplin)}</strong><em>Eignung</em></div>
               {z.item.marketability ? (
