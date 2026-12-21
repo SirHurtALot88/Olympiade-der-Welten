@@ -1516,6 +1516,8 @@
   color: var(--bc-stumm);
   font-style: italic;
   font-weight: 500;
+  /* Kursiv ragt über die Zeichenbox hinaus: ohne Luft rechts schnitt `overflow: hidden` das „t“ von „Draft“ ab. */
+  padding-right: 0.3em;
 }
 .tch-wp {
   flex: none;

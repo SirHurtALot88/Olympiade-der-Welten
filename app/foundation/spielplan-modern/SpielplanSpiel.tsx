@@ -116,8 +116,10 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
   const rh = raenge[heim.teamId];
   const rg = raenge[gast.teamId];
   const n = Math.min(slot.spieler ?? 5, 6);
-  const sh = topSpieler(modell, heim.teamId, slot.disziplinId, tag.nr, tag.gewertet, n);
-  const sg = topSpieler(modell, gast.teamId, slot.disziplinId, tag.nr, tag.gewertet, n);
+  /* Zwischen den beiden Disziplinen ist der Tag nur halb gewertet: die offene Karte zeigt weiter die Rangvorschau, kein „0 : 0“. */
+  const slotFertig = tag.slotGewertet[slot.slot];
+  const sh = topSpieler(modell, heim.teamId, slot.disziplinId, tag.nr, slotFertig, n);
+  const sg = topSpieler(modell, gast.teamId, slot.disziplinId, tag.nr, slotFertig, n);
   const teile = (slot.formatMarke ?? slot.name).split(" · ");
   const mut = slot.mutatoren.filter(Boolean);
   const mutTipp = mut.length ? `Mutatoren des Spieltags: ${mut.map(traitAnzeige).join(" und ")}${slot.mutatorTreffer[0] != null ? ` · Treffer: ${slot.mutatorTreffer[0]} und ${slot.mutatorTreffer[1]}` : ""}` : null;
@@ -131,7 +133,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
   let mittelTipp: string;
   let marke: { text: string; klasse: string; tipp?: string } | null = null;
   const e = ergebnis?.[slot.slot];
-  if (!tag.gewertet) {
+  if (!slotFertig) {
     zl = rh != null ? `${rh}.` : "–";
     zr = rg != null ? `${rg}.` : "–";
     if (rh != null && rg != null) {
@@ -199,7 +201,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
       </div>
       <div className="kb">
         <b className={`bc-t${vl ? " vorn" : ""}${zl.length > 2 ? " z2" : ""}`}>{zl}</b>
-        <Koepfe spieler={sh} gewertet={tag.gewertet} />
+        <Koepfe spieler={sh} gewertet={slotFertig} />
         <span className="mi">
           <span className="gk" data-bc-tip={mittelTipp} tabIndex={0}>
             {mittelLabel}
@@ -211,7 +213,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
           ) : null}
           <GruppeMitte ctx={ctx} tag={tag} slot={slot} />
         </span>
-        <Koepfe spieler={sg} gewertet={tag.gewertet} />
+        <Koepfe spieler={sg} gewertet={slotFertig} />
         <b className={`bc-t r${vr ? " vorn" : ""}${zr.length > 2 ? " z2" : ""}`}>{zr}</b>
       </div>
     </div>
@@ -236,9 +238,18 @@ export default function SpielplanSpiel({ ctx, tag, gameState, nach }: { ctx: SpK
   const ticket = useMemo(() => (blickHeim ? ticketFuer(gameState, blickId, tag.matchdayId, blickId === ctx.ownTeamId) : null), [gameState, blickHeim, blickId, tag.matchdayId, ctx.ownTeamId]);
   const ticketTipp = ticket?.art === "einnahme" ? `Heimspiel: ${ticket.gebucht ? "gebuchte" : "erwartete"} Tageskasse +${deZahl(ticket.wert, 2)} C` : ticket?.art === "auslastung" ? `Heimspiel: Haus zu ${ticket.prozent} % voll (die Einnahme sieht nur der Besitzer)` : "Heimrecht";
 
+  const slotsFertig = tag.slotGewertet.filter(Boolean).length;
+  const halbGewertet = tag.gewertet && slotsFertig < tag.slotGewertet.length;
   const kopfTags = (
     <>
-      <span className={`spl-tag ${tag.gewertet ? "g" : tag.aktuell ? "go" : ""}`}>{tag.gewertet ? "gewertet" : tag.aktuell ? "als Nächstes" : "offen"}</span>
+      <span
+        className={`spl-tag ${halbGewertet ? "go" : tag.gewertet ? "g" : tag.aktuell ? "go" : ""}`}
+        data-testid="spielplan-status"
+        data-bc-tip={halbGewertet ? "Eine der beiden Disziplinen dieses Spieltags ist gespielt, die andere ist noch offen." : undefined}
+        tabIndex={halbGewertet ? 0 : undefined}
+      >
+        {halbGewertet ? `${slotsFertig} von ${tag.slotGewertet.length} gewertet` : tag.gewertet ? "gewertet" : tag.aktuell ? "als Nächstes" : "offen"}
+      </span>
       {paarung && gegnerId && !tag.gewertet ? beziehung(blickId, gegnerId) : null}
       {gegnerId ? (
         beg.art === "einzig" ? (
@@ -298,7 +309,7 @@ export default function SpielplanSpiel({ ctx, tag, gameState, nach }: { ctx: SpK
       mitte = (
         <div className="spl-erg">
           <span className="gk" data-bc-tip="Punkte dieses Spieltags: je Disziplin 2 für den Sieg (3 in Disziplinen mit 5 oder 6 Plätzen), 1 für ein Unentschieden" tabIndex={0}>
-            Punkte des Spieltags
+            {halbGewertet ? "Punkte bisher" : "Punkte des Spieltags"}
           </span>
           <strong className="bc-t">
             {ph}
@@ -307,7 +318,7 @@ export default function SpielplanSpiel({ ctx, tag, gameState, nach }: { ctx: SpK
           </strong>
           {z ? (
             <span className="spl-tag go" data-bc-tip="Tabelle nach diesem Spieltag" tabIndex={0}>
-              danach Platz {z.rang} · {z.punkte} Punkte
+              {halbGewertet ? "bisher" : "danach"} Platz {z.rang} · {z.punkte} Punkte
             </span>
           ) : null}
         </div>
