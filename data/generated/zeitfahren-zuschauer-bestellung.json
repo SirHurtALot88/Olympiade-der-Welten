@@ -206,5 +206,31 @@
    96,
    64
   ]
+ },
+ "h_zusch_so2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "three small cheering horned demons with dark purple skin and glowing orange eyes standing close together side by side in a row, raising their arms, one of them holds a tattered red flag on a pole, all three look towards the lower right, plain empty background, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, dark fantasy hell, black basalt rock, smouldering embers and ash, glowing orange cracks",
+  "saat": 9671,
+  "richtung": "south-east",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-21T15:43:49Z",
+  "gen_vorher": 1066.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1064.032,
+  "dateien": [
+   "h_zusch_so2.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
  }
 }

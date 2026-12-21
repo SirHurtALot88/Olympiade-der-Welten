@@ -4,6 +4,7 @@
  "datum": "2026-12-21",
  "bau": "python3 -I scripts/baue-zeitfahren-zuschauer.py hoellenschlund",
  "dateien": {
+  "zuschauer_so.png": "h_zusch_so2",
   "zuschauer_no.png": "h_zusch_no"
  }
 }

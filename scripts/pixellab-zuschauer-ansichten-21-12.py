@@ -14,7 +14,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.pixellab.ai/v2"
 ROH = os.path.join(WURZEL, "data", "generated", "zeitfahren-zuschauer-roh")
 PROTOKOLL = os.path.join(WURZEL, "data", "generated", "zeitfahren-zuschauer-bestellung.json")
-OBERGRENZE = 8.0   # 21.12.: Probe max. 4 (2 verbraucht), nach PM-Sichtung weitere 6 fuer die anderen drei Gebiete (Limit 6, ohne Neubestellung)
+OBERGRENZE = 10.0   # 21.12.: Probe max. 4 (2 verbraucht), nach PM-Sichtung weitere 6 fuer die anderen drei Gebiete (Limit 6, ohne Neubestellung)
 
 GRIMY = ("grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully "
          "transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text")
@@ -36,6 +36,13 @@ GEB = {
 for _k, (_stil, _gr) in GEB.items():
     A[_k + "_zusch_so"] = dict(gen=(96, 64), direction="south-east", saat=9600 + 51 + 2 * len(A), gebiet=_k, text=_gr + ", all three look towards the lower right")
     A[_k + "_zusch_no"] = dict(gen=(96, 64), direction="north-east", saat=9600 + 52 + 2 * len(A), gebiet=_k, text=_gr + ", all three look towards the upper right, seen from behind")
+# PM 21.12.: zugewandte Hoellen-Ansicht neu (2 Generationen frei). Der Stil-Text der ersten Fassung nannte "volcano": das Modell setzte einen Vulkan hinter die Daemonen.
+HSTIL = "dark fantasy hell, black basalt rock, smouldering embers and ash, glowing orange cracks"
+A["h_zusch_so2"] = dict(gen=(96, 64), direction="south-east", saat=9600 + 71, gebiet="h2",
+    text="three small cheering horned demons with dark purple skin and glowing orange eyes standing close together side by side in a row, raising their arms, one of them holds a tattered red flag on a pole, all three look towards the lower right, plain empty background")
+A["h_zusch_so3"] = dict(gen=(96, 64), direction="south-east", saat=9600 + 72, gebiet="h2",
+    text="a row of three small cheering horned imps with dark skin and glowing orange eyes, arms raised, one holds a red banner on a pole, facing the viewer slightly to the right, no scenery")
+GEB["h2"] = (HSTIL, "")
 NEGATIV = "ground, grass patch, base plate, platform, diorama, floor tile, island"
 EXTRA = {"outline": "single color black outline", "detail": "highly detailed", "view": "low top-down", "no_background": True, "isometric": True}
 
