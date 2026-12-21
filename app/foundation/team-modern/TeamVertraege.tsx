@@ -16,7 +16,7 @@ import { useMemo, type CSSProperties } from "react";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
-import { BcPanel } from "@/components/foundation/broadcast";
+import { BcPanel, NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { contractShapeLabel } from "@/lib/foundation/contract-shape-label";
@@ -120,6 +120,7 @@ export default function TeamVertraege({
   /** Kasse des Teams (fremde Teams nur als Spanne gezeigt). */
   kasse: number | null;
 }) {
+  const wahl = useZeilenWahl();
   const mitForderungen = eigenesTeam && (forderungen?.size ?? 0) > 0;
   const mitAlter = zeilen.some((z) => z.alter != null);
   const summeGehalt = zeilen.reduce((s, z) => s + (z.gehaltRoh ?? 0), 0);
@@ -207,7 +208,7 @@ export default function TeamVertraege({
                 const anteil = anteilAmGehalt(z.gehalt, summeGehalt);
                 const eintrag = gameState.rosters.find((r) => r.id === z.entryId);
                 return (
-                  <tr key={z.id} className={z.verletzt ? "verl" : undefined} onClick={() => onOpenSpieler(z)} data-testid="team-vertrag-zeile" data-player-id={z.playerId}>
+                  <tr key={z.id} {...wahl.zeile(z.id, z.verletzt ? "verl" : undefined)} data-testid="team-vertrag-zeile" data-player-id={z.playerId}>
                     <td className="l">
                       <span className="tsv-sp">
                         <span className="tsv-pt">
@@ -216,7 +217,9 @@ export default function TeamVertraege({
                         </span>
                         <span className="tsv-nm">
                           <b>
-                            {z.name}
+                            <NamenLink onOpen={() => onOpenSpieler(z)} titel={`${z.name} · Spielerprofil öffnen`} testId="team-vertrag-name">
+                              {z.name}
+                            </NamenLink>
                             {(() => {
                               const marke = vormerkMarker?.get(z.entryId);
                               return marke ? (

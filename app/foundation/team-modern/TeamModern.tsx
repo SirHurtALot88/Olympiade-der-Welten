@@ -8,7 +8,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
-import { BcFormPfeil, BcMoralGesicht, BcPanel, BcSheet } from "@/components/foundation/broadcast";
+import { BcFormPfeil, BcMoralGesicht, BcPanel, BcSheet, NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
 import { buildAxisPpsFromRating } from "@/components/foundation/player-portrait-card/FoundationPlayerPortraitCard";
 import { achsenWert } from "@/lib/foundation/achsen-schnitt";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
@@ -236,6 +236,7 @@ export default function TeamModern(props: TeamModernProps) {
   const eigenesTeam = Boolean(selectedTeam.humanControlled);
   const darfVerwalten = Boolean(props.selectedTeamCanManage) && eigenesTeam;
   const [ansicht, setAnsicht] = useState<"karten" | "liste" | "landkarte">("karten");
+  const kartenWahl = useZeilenWahl();
   const [kapitaenOffen, setKapitaenOffen] = useState(false);
   const [kapitaenWahl, setKapitaenWahl] = useState<string | null>(null);
   // Sprung von einer Kopfkachel nach „Alle Teams“: gewünschte Sortierung (Chris 18.12.); jeder Reiterklick setzt sie zurück.
@@ -513,11 +514,10 @@ export default function TeamModern(props: TeamModernProps) {
     return (
       <article
         key={entry.id}
-        className={`tsm-hk k${achseNr}${s.tier ? ` ${TIER_KLASSE[s.tier]}` : ""}${holo ? " holo" : ""}${s.verletzt ? " verl" : ""}`}
+        {...kartenWahl.zeile(player.id, `tsm-hk k${achseNr}${s.tier ? ` ${TIER_KLASSE[s.tier]}` : ""}${holo ? " holo" : ""}${s.verletzt ? " verl" : ""}`)}
         data-testid="team-karte"
         data-player-id={player.id}
-        title={`${player.name} · Spielerprofil öffnen${tierText ? ` · ${tierText}` : ""}`}
-        onClick={() => void props.openPlayerDrawerById(player.id, entry.id)}
+        title={`${player.name} · Karte wählen, auf den Namen klicken öffnet das Spielerprofil${tierText ? ` · ${tierText}` : ""}`}
       >
         <span className="tsm-ini" aria-hidden="true">
           {player.name.slice(0, 1)}
@@ -574,7 +574,11 @@ export default function TeamModern(props: TeamModernProps) {
           </div>
           <div className="tsm-un">
             <KlasseTag klasse={player.className} race={player.race} alter={s.alter} />
-            <h3>{player.name}</h3>
+            <h3>
+              <NamenLink onOpen={() => void props.openPlayerDrawerById(player.id, entry.id)} titel={`${player.name} · Spielerprofil öffnen`} testId="team-karte-name">
+                {player.name}
+              </NamenLink>
+            </h3>
             <div className="tsm-k3">
               <RangChip
                 label="OVR"
@@ -1202,6 +1206,7 @@ function ListenAnsicht({
     );
   };
   const mitAlter = spieler.some((s) => s.alter != null);
+  const wahl = useZeilenWahl();
   return (
     <div className="tsm-liste" data-testid="team-liste">
       <table>
@@ -1221,10 +1226,10 @@ function ListenAnsicht({
         </thead>
         <tbody>
           {spieler.map((s) => (
-            <tr key={s.id} onClick={() => onOpen(s)} className={s.verletzt ? "verl" : undefined}>
+            <tr key={s.id} {...wahl.zeile(s.id, s.verletzt ? "verl" : undefined)}>
               <td className="l bc-t">{s.rang}</td>
               <td className="l">
-                <b>{s.name}</b> <small><KlassenFarbTag className={s.row.player.className} mitAchse={false} /></small>
+                <b><NamenLink onOpen={() => onOpen(s)} titel={`${s.name} · Spielerprofil öffnen`} testId="team-liste-name">{s.name}</NamenLink></b> <small><KlassenFarbTag className={s.row.player.className} mitAchse={false} /></small>
               </td>
               <td className="bc-t">
                 <WertKaestchen wert={s.ovr} skala="liga" feld={ligaFeldOvr} feldName={feldName} text={s.ovr != null ? de(s.ovr, 0) : "—"} />

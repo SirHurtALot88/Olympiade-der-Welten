@@ -34,6 +34,7 @@ export type SpielplanModernProps = {
   /** Lazy Uebersicht je Spieltag (`seasonV2Spieltage`), dieselbe Quelle wie der Saisonstand; ohne sie rechnet die Seite selbst. */
   getUebersicht?: ((matchdayId: string) => unknown) | null;
   onOpenTeam?: (teamId: string) => void;
+  onOpenPlayer?: (playerId: string) => void;
   onNavigate?: (ziel: "lineup" | "matchdayArena" | "seasonV2") => void;
 };
 
@@ -47,7 +48,7 @@ function leseUrl(): URLSearchParams {
   }
 }
 
-export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, saveId, getUebersicht, onOpenTeam, onNavigate }: SpielplanModernProps) {
+export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, saveId, getUebersicht, onOpenTeam, onOpenPlayer, onNavigate }: SpielplanModernProps) {
   const ownTeamId = useMemo(() => ownTeamIdProp ?? gameState.teams.find((t) => t.humanControlled)?.teamId ?? null, [ownTeamIdProp, gameState.teams]);
 
   const modell = useMemo(
@@ -150,6 +151,7 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
     ansicht,
     setAnsicht,
     onOpenTeam,
+    onOpenPlayer,
     onNavigate,
   };
 

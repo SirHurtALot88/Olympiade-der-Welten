@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
-import { BcMoralGesicht } from "@/components/foundation/broadcast";
+import { BcMoralGesicht, NamenLink } from "@/components/foundation/broadcast";
 import type { GameInboxItem, GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
@@ -75,6 +75,9 @@ type PostfachModernProps = {
   /** Angebot eines anderen Teams beantworten (20.12.); der Schreibweg läuft über `/api/transfermarkt/angebote`. */
   onAngebotAntwort?: (angebotId: string, antwort: AngebotAntwortArt, betrag?: number) => void;
   onOeffne: (item: GameInboxItem) => void;
+  /** Namen im Briefkopf (Chris 21.12.): Klick auf den Namen öffnet das Spielerprofil bzw. die Teamseite. */
+  onOpenPlayer?: (playerId: string) => void;
+  onOpenTeam?: (teamId: string) => void;
   /** Nur ansehen (fremdes Team, Spielstand schreibgeschützt): keine Aktion schreibt. */
   schreibgeschuetzt?: boolean;
 };
@@ -548,6 +551,8 @@ export default function PostfachModern({
   onAuslandsAntwort,
   onAngebotAntwort,
   onOeffne,
+  onOpenPlayer,
+  onOpenTeam,
   schreibgeschuetzt = false,
 }: PostfachModernProps) {
   const [ordner, setOrdner] = useState<PostfachOrdner>("post");
@@ -966,6 +971,8 @@ export default function PostfachModern({
             team={aktivesTeam}
             schreibgeschuetzt={schreibgeschuetzt}
             onAktion={(aktion) => fuehreAus(gewaehlterEintrag, aktion)}
+            onOpenPlayer={onOpenPlayer}
+            onOpenTeam={onOpenTeam}
             onUngelesen={() => {
               const id = gewaehlterEintrag.item.itemId;
               const jetztUngelesen = gewaehlterEintrag.ungelesen;
@@ -1105,6 +1112,8 @@ function Brief({
   team,
   schreibgeschuetzt,
   onAktion,
+  onOpenPlayer,
+  onOpenTeam,
   onUngelesen,
   onWiederOeffnen,
   onNaechste,
@@ -1115,6 +1124,8 @@ function Brief({
   team: Team | null;
   schreibgeschuetzt: boolean;
   onAktion: (aktion: Aktion) => void;
+  onOpenPlayer?: (playerId: string) => void;
+  onOpenTeam?: (teamId: string) => void;
   onUngelesen: () => void;
   onWiederOeffnen: () => void;
   onNaechste: () => void;
@@ -1157,7 +1168,15 @@ function Brief({
             {spieler ? (
               <>
                 <span>·</span>
-                <b>{spieler.name}</b>
+                <b>
+                  {onOpenPlayer ? (
+                    <NamenLink onOpen={() => onOpenPlayer(spieler.id)} titel={`${spieler.name} · Spielerprofil öffnen`} testId="postfach-brief-spieler-name">
+                      {spieler.name}
+                    </NamenLink>
+                  ) : (
+                    spieler.name
+                  )}
+                </b>
                 {spieler.className ? (
                   <span className="ibx-kls" style={klasse ? ({ "--kf": klasse.farbe } as CSSProperties) : undefined}>
                     {klassenIcon ? (
@@ -1169,7 +1188,18 @@ function Brief({
                 ) : null}
               </>
             ) : null}
-            {team ? <span>· {team.name}</span> : null}
+            {team ? (
+              <span>
+                ·{" "}
+                {onOpenTeam ? (
+                  <NamenLink onOpen={() => onOpenTeam(team.teamId)} titel={`${team.name} · Teamseite öffnen`} testId="postfach-brief-team-name">
+                    {team.name}
+                  </NamenLink>
+                ) : (
+                  team.name
+                )}
+              </span>
+            ) : null}
             <span>· {meldungsZeit(item, gameState)}</span>
           </div>
         </div>
