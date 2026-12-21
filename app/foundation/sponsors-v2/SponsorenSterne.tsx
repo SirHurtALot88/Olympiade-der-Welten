@@ -1108,7 +1108,7 @@ function PraemienKarte({ u }: { u: SterneUebersicht }) {
           <span className="st-gk">zahlt die Liga, nicht der Sponsor</span>
         </header>
         <div className="st-inh">
-          <p className="st-hinweis">Der Sponsor zahlt Sockel, Sonderziele und Farb-Partner, aber keine Prämien nach Rang mehr. Für den Tabellenplatz gibt es die <b>TV-Gelder</b> der Liga, sie stehen als eigener Posten in den Finanzen.</p>
+          <p className="st-hinweis">Der Sponsor zahlt keine Rang-Prämien mehr. Den Tabellenplatz zahlen die <b>TV-Gelder</b> der Liga, eigener Posten in den Finanzen.</p>
           {tv ? (
             <div className="st-rechnung">
               <div>
