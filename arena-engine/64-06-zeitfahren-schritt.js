@@ -1180,6 +1180,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfStreckeKarte:(breite)=>{ const w=zfIsoWelt(); if(!w.gemalt||!w.atlas)return null; const b=breite||1344, k=document.createElement("canvas"); k.width=b; k.height=Math.round(w.AH*b/w.AW); k.getContext("2d").drawImage(w.atlas.atl,0,0,k.width,k.height); return k.toDataURL("image/jpeg",0.85); },   // QA/Kontaktbogen: der ganze gemalte Atlas der Strecke als Bild
     zfBlickProbe:()=>zfIsoBlickProbe(),   // Laufrichtung (13.12.): Sektor, gezeigte Richtung, Bildposition je Laeufer (61-09)
     zfFussProbe:()=>zfIsoFussProbe(),   // H2 Nachbesserung 2: Randlage der angezeigten Fuesse (61-09)
+    // Sonde Zuschauer (21.12.): ohne Argument die Liste der Gruppen {name,gx,gy,spiegel}; mit Nummer i stellt sie die freie Kamera auf Gruppe i (Wunsch-Zoom zoom, Standard 3)
+    zfZuschauerSonde:(i,zoom)=>{ const w=zfIsoWelt(), l=w.szene.filter(q=>/^r_zuschauer_/.test(q.name)); if(i===undefined)return l.map(q=>({name:q.name,gx:q.gx,gy:q.gy,spiegel:!!q.spiegel})); const q=l[i]; if(!q)return null;
+      if(zoom!==null){ const z=zfIsoZiel(q.gx,q.gy,q.h); zfIsoK.zoomF=zoom||3; zfIsoFreiSetzen(z[0],z[1]+1.2,"QA Zuschauer"); if(zfIsoK.frei){ zfIsoK.frei.x=z[0]; zfIsoK.frei.y=z[1]+1.2; zfIsoK.x=z[0]; zfIsoK.y=z[1]+1.2; } }
+      return {name:q.name,gx:q.gx,gy:q.gy,spiegel:!!q.spiegel,bild:zfIsoBild(q.gx,q.gy,q.h)}; },
     zfIsoWelt:(id)=>{ if(id!==undefined)zfIsoWeltQa=id||null; const w=zfIsoWelt(); let hmax=-9,hmin=9; for(const v of w.c){ hmax=Math.max(hmax,v); hmin=Math.min(hmin,v); } return {WB:w.WB,HB:w.HB,L:w.L,hmax,hmin,szene:w.szene.length,bruecke:Array.from(w.typ).filter(t=>t===3).length,welt:w.welt,gemalt:!!w.gemalt,atlas:!!w.atlas,atlasFehler:w.atlasFehler||null,requisiten:w.reqStat||null,tor:w.torLage||null}; },
     // ZEITFAHREN-FOLGEKAMERA (Rework 16.11.): Lesesonde fuer QA/Screenshots -- wer ist Fokus, wo steht die Kamera,
     // wie weit sind die Laeufer, wie voll ist ihre Puste und in welche Richtung bewegt sie sich. Schreibt nichts.
