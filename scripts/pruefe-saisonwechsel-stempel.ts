@@ -145,10 +145,15 @@ import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
 import { karriereEndeFuer } from "@/lib/resolve/karriere-ende";
 import { auslandGehaltWeltFuer } from "@/lib/resolve/ausland-gehalt-welt";
 import { auslandGeldFuer } from "@/lib/resolve/ausland-geld";
+import { abloeseRatenFuer } from "@/lib/resolve/abloese-raten";
+import { verhandlungGeduldFuer } from "@/lib/resolve/verhandlung-geduld";
+import { verhandlungSpielraumFuer } from "@/lib/resolve/verhandlung-spielraum";
 import { auslandReichtumFuer } from "@/lib/resolve/ausland-reichtum";
 import { vorstandGehaltBasisFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { eigeneSponsorenFuer } from "@/lib/resolve/eigene-sponsoren";
 import { marktwertModellFuer } from "@/lib/resolve/marktwert-modell";
+import { marktwertAufschlagFuer } from "@/lib/resolve/marktwert-aufschlag";
+import { marktwertNebelFuer } from "@/lib/resolve/marktwert-nebel";
 import { auslandNiveauFuer } from "@/lib/resolve/ausland-niveau";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
@@ -312,8 +317,13 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vorstandGehaltBasis", "vorstandGehaltBasis", vorstandGehaltBasisFuer(gs, md)),
     z("auslandGehaltWelt", "auslandGehaltWelt", auslandGehaltWeltFuer(gs, md)),
     z("auslandGeld", "auslandGeld", auslandGeldFuer(gs, md)),
+    z("abloeseRaten", "abloeseRaten", abloeseRatenFuer(gs, md)),
+    z("verhandlungGeduld", "verhandlungGeduld", verhandlungGeduldFuer(gs, md)),
+    z("verhandlungSpielraum", "verhandlungSpielraum", verhandlungSpielraumFuer(gs, md)),
     z("auslandReichtum", "auslandReichtum", auslandReichtumFuer(gs, md)),
     z("marktwertModell", "marktwertModell", marktwertModellFuer(gs, md)),
+    z("marktwertAufschlag", "marktwertAufschlag", marktwertAufschlagFuer(gs, md)),
+    z("marktwertNebel", "marktwertNebel", marktwertNebelFuer(gs, md)),
     z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),
     z("arenaStart", "arenaStart", arenaStartFuer(gs, md)),

@@ -52,6 +52,8 @@ export type TransfermarktSellParams = {
    * (Restvertrag, Vorstand und Aufstellung laufen unveraendert). Nur der Ausfuehrungsweg der Vormerkung setzt ihn.
    */
   vermittlerPreis?: number;
+  /** ABLOESE-RATEN (21.12.): nur diese Anzahlung fliesst bei diesem Verkauf sofort in die Kasse, der Rest des Preises kommt als Raten (Ratenplan). */
+  abloeseSofort?: number;
 };
 
 export type TransfermarktSellPreview = {

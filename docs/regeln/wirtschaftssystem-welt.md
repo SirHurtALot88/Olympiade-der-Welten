@@ -32,7 +32,7 @@ Quelle der Entscheide: Konzept `wirtschaftssystem-fable-20-12.md` (Projektordner
 | Vertragsloser, MW ab 75 | 50 % |
 | Mehrere Bieter | je weiterem 25 Punkte mehr, höchstens ein volles Jahresgehalt |
 
-- **Ablöse in höchstens 3 Raten.** Ein Drittel gilt sofort und wird vom Transferbudget abgezogen; vom Cash geht der Rest später trotzdem runter. **Raten kosten Aufpreis** (Höhe offen). Schutz: offene Raten belegen das Transferbudget kommender Saisons.
+- **Ablöse in Raten, Football-Manager-Logik (Chris 21.12., ersetzt „höchstens 3 Raten, ein Drittel sofort“):** Raten sind ein Baustein im Kaufangebot, frei sind Sofortbetrag (auch 0) und 1 bis 5 jährliche Raten; erste Rate zur Saisonmitte der laufenden Saison (nach der Mitte: nächste Saison). Im Topf zählt je Saison nur Sofortbetrag plus die Rate dieser Saison. Der Verkäufer rechnet Raten nach seiner Kassenlage ab (Sofortgeld mehr wert, längere Raten höhere Gesamtforderung, bei Geldnot nur Sofortzahlung). **Gebaut 21.12. (Stempel `abloeseRaten`, nur neue Spiele, Angebotsweg), Details `docs/regeln/abloese-raten.md`.**
 - **Anteil am Verkaufserlös = gleiche Prozente wie die Vorstands-Freigaben** (Stufen nach Vertrauen, siehe `wirtschaft.md`), kein eigener Satz.
 - **TV-Geld ist Sponsorengeld.** Der Sponsor-Topf der Liga deckt die Gehälter, dazu ein fester Überschuss (Modell 25 C je Team in Liga 1, 21 C in Liga 2).
 - **KI-Gebote verteilen sich über die ganze Saison.** Kein Ballen in Spieltag 1 und 2, keine Verdichtung vor Fensterende.
