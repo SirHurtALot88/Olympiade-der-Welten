@@ -3,7 +3,8 @@
  "datum": "2026-12-14",
  "bau": "python3 -I scripts/baue-strecken-assets-probe.py wuestenpfad",
  "dateien": {
-  "tor_*.png": "w_tor_breit"
+  "tor_*.png": "w_tor_breit",
+  "tor_front.png": "PixelLab v2/create-image-pixflux w_tor_front2 (21.12., scripts/pixellab-tor-ansichten-21-12.py, Protokoll data/generated/zeitfahren-tor-ansichten-bestellung.json), im Bau von Boden/Rauch/Splittern befreit (nur Maskieren)"
  },
  "hinweis": "freigestellt ohne Boden; nicht eingebaut; keine Figuren, keine Animationen"
 }

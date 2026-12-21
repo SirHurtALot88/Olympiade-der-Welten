@@ -1,8 +1,9 @@
 /**
  * SPIELERPROFIL, STÄRKE UND POTENZIAL (20.12.): beides aus den zwölf Attributen, auf EINER Skala (Chris, 20.12.).
  *
- * - Stärke = Mittel der zwölf Attribute heute, am Anker der Welt gemessen (`lib/resolve/staerke-anker.ts`): die Mitte aller Spieler ist 60,
- *   der Beste 100, linear und ohne Kappung. Sonst bräuchte ein Spieler in allen Attributen 100, damit er 100 hat.
+ * - Stärke = Mittel der zwölf Attribute heute, am Anker der Welt gemessen (`lib/resolve/staerke-anker.ts`): die Mitte aller Spieler ist 60.
+ *   Gestreckte Fassung (21.12.): rangtreu nach oben und unten gespreizt (p10 40, p90 80, Schwächster etwa 6, Bester etwa 98, ohne Kappung);
+ *   alte Fassung: der Beste 100, linear. Sonst bräuchte ein Spieler in allen Attributen 100, damit er 100 hat.
  * - Potenzial = was der Spieler nach dem Potenzialwert des Spiels (Fähigkeitsskala) aus seinen Decken wirklich erreicht: jede Decke wird um
  *   t = (Potenzial − Gesamtwert) ÷ (Gesamtwert über die Decken − Gesamtwert) gestaucht (mindestens 0), Potenzial je Attribut = Wert + t × (Decke − Wert).
  *   Das reine Mittel der Decken läge im Schnitt 18 Punkte zu hoch. Das Potenzial liegt nie unter der Stärke und wird nicht gedeckelt.
@@ -89,7 +90,7 @@ const ALLE_ATTRIBUTE: readonly PlayerGeneratorAttributeName[] = BEREICH_REIHE.fl
 
 export type StaerkeSkala = {
   anker: StaerkeAnker;
-  /** Rohmittel auf die Skala der Stärke (Mitte 60, Bester 100, linear, ohne Kappung). */
+  /** Rohmittel auf die Skala der Stärke (Mitte 60; gestreckt rangtreu oder alt linear mit Bestem 100, ohne Kappung). */
   relativ: (roh: number) => number;
   /** Stärke jedes Spielers im Spiel (für die Stufenfarbe). */
   feld: number[];
@@ -129,8 +130,8 @@ export type StaerkePotenzial = {
   potenzialBis: number | null;
   /** Abstand von der Stärke zum Potenzial (Untergrenze), mindestens 0. */
   luft: number | null;
-  /** Anker der Skala für den Erklärtext (Anzahl Spieler, roher Median und Bester); `null` ohne Skala (dann gilt der Rohwert). */
-  skala: { anzahl: number; median: number; best: number } | null;
+  /** Anker der Skala für den Erklärtext (Anzahl Spieler, roher Median und Bester, gestreckte Fassung ja/nein); `null` ohne Skala (dann gilt der Rohwert). */
+  skala: { anzahl: number; median: number; best: number; gestreckt: boolean } | null;
   /** Bereiche ungestreckt: Mittel der drei Attribute, Potenzial je Bereich aus den gestauchten Decken. */
   bereiche: BereichPotenzial[];
 };
@@ -165,7 +166,7 @@ export function baueStaerkePotenzial(
     return typeof c === "number" && Number.isFinite(c) ? c : null;
   };
   const auf = (roh: number) => (skala ? skala.relativ(roh) : roh);
-  const skalaInfo = skala ? { anzahl: skala.anker.anzahl, median: skala.anker.median, best: skala.anker.best } : null;
+  const skalaInfo = skala ? { anzahl: skala.anker.anzahl, median: skala.anker.median, best: skala.anker.best, gestreckt: Boolean(skala.anker.knoten) } : null;
   const heute = ALLE_ATTRIBUTE.map(heuteWert);
   const staerkeRoh = mittel(heute);
   const heuteJeBereich = Object.fromEntries(BEREICH_REIHE.map((id) => [id, mittel(BEREICH_ATTRIBUTE[id].map(heuteWert))])) as Record<BereichId, number | null>;
