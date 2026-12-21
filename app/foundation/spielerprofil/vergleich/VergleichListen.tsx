@@ -165,7 +165,10 @@ function leistungZeilen(a: Spieler, b: Spieler, felder: StartFelder): Zeile[] {
   const nebel = a.modell.nebel || b.modell.nebel;
   const ligaName = a.modell.liga?.name ?? "Liga";
   const ovr = (s: Spieler) => (s.modell.nebel ? s.data.ovr : s.data.ovr != null && s.data.ovr > 0 ? s.data.ovr : null);
-  const potenzial = (s: Spieler) => (s.modell.nebel ? null : s.data.potential);
+  // Stärke und Potenzial wie im Überblick aus den zwölf Attributen (`modell.staerkePotenzial`); im Nebel bleibt die bekannte Stärke.
+  const staerke = (s: Spieler) => (s.modell.nebel ? ovr(s) : s.modell.staerkePotenzial.staerke);
+  const staerkeFeld = (s: Spieler) => (s.modell.nebel ? felder.ovr : felder.staerke);
+  const potenzial = (s: Spieler) => (s.modell.nebel ? null : s.modell.staerkePotenzial.potenzial);
   const pp = (s: Spieler, schluessel: "pp" | "schnitt", feld: "feldPpSaison" | "feldPpEinsatz") => {
     const wert = s.leistung?.[schluessel] ?? null;
     return wert == null ? <b className="vgl-zahl">—</b> : <WertKaestchen wert={wert} skala="liga" feld={s.leistung?.[feld]} feldName={ligaName} text={wert.toLocaleString("de-DE", { minimumFractionDigits: schluessel === "pp" ? 1 : 2, maximumFractionDigits: schluessel === "pp" ? 1 : 2 })} />;
@@ -180,15 +183,15 @@ function leistungZeilen(a: Spieler, b: Spieler, felder: StartFelder): Zeile[] {
     s.modell.nebel || potenzial(s) == null ? (
       <b className="vgl-zahl is-stumm">{s.modell.nebel ? "?" : "—"}</b>
     ) : (
-      <FeldKaestchen wert={potenzial(s)} feld={felder.ovr} felder={felder} modell={s.modell} stellen={1} />
+      <FeldKaestchen wert={potenzial(s)} feld={felder.staerke} felder={felder} modell={s.modell} stellen={1} />
     );
   return [
     {
       id: "staerke",
       label: "Stärke",
-      a: <FeldKaestchen wert={ovr(a)} feld={felder.ovr} felder={felder} modell={a.modell} stellen={1} />,
-      b: <FeldKaestchen wert={ovr(b)} feld={felder.ovr} felder={felder} modell={b.modell} stellen={1} />,
-      diff: nebel ? null : vergleichDiff(ovr(a), ovr(b), { stellen: 1 }),
+      a: <FeldKaestchen wert={staerke(a)} feld={staerkeFeld(a)} felder={felder} modell={a.modell} stellen={1} />,
+      b: <FeldKaestchen wert={staerke(b)} feld={staerkeFeld(b)} felder={felder} modell={b.modell} stellen={1} />,
+      diff: nebel ? null : vergleichDiff(staerke(a), staerke(b), { stellen: 1 }),
     },
     { id: "potenzial", label: "Potenzial", a: pot(a), b: pot(b), diff: nebel ? null : vergleichDiff(potenzial(a), potenzial(b), { stellen: 1 }) },
     { id: "pp", label: "PP dieser Saison", a: pp(a, "pp", "feldPpSaison"), b: pp(b, "pp", "feldPpSaison"), diff: vergleichDiff(a.leistung?.pp ?? 0, b.leistung?.pp ?? 0, { stellen: 1 }) },

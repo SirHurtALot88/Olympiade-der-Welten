@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import ClassIcon from "@/app/foundation/ClassIcon";
-import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { NETZ_DISZIPLIN_IDS, type NetzGruppeId } from "@/lib/foundation/disziplin-netz-modell";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -12,6 +11,7 @@ import { achseVonKategorie, baueLigaFelder } from "@/lib/foundation/spielerprofi
 import { baueAbsolutFelder } from "@/lib/foundation/spielerprofil-start-modell";
 import { baueLeistungStart } from "@/lib/foundation/spielerprofil-leistung-modell";
 import { leseZuletztAngesehen } from "@/lib/foundation/zuletzt-angesehen-spieler";
+import GrossesPortraet from "../GrossesPortraet";
 import { useSpielerprofilModell, type SpielerprofilModell } from "../use-spielerprofil-modell";
 import { seiteAusProfil, useNetzReferenz } from "../start/StartNetz";
 import type { ProfilSkala, StartFelder } from "../start/start-felder";
@@ -28,12 +28,10 @@ import "./vergleich.css";
  */
 
 function Kopfkarte({ seite, data, modell, titel, kinder }: { seite: "a" | "b"; data: PlayerDetailDrawerData; modell: SpielerprofilModell; titel: string; kinder?: React.ReactNode }) {
-  const bild = getPlayerPortraitBrowserUrl(data.playerId, data.portraitUrl, null);
   return (
     <div className={`vgl-karte is-${seite}`} data-testid={`vergleich-karte-${seite}`}>
       <div className="vgl-karte__bild">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {bild ? <img src={bild} alt="" /> : <span aria-hidden />}
+        <GrossesPortraet url={data.portraitUrl} name={data.name} />
       </div>
       <div className="vgl-karte__text">
         <small>{titel}</small>
@@ -70,9 +68,9 @@ function useVergleichFelder(a: PlayerDetailDrawerData, modellA: SpielerprofilMod
   return useMemo<StartFelder>(
     () =>
       skala === "absolut"
-        ? { skala, feldName: "Absolut", ovr: absolut?.ovr, disziplin: (id) => absolut?.disziplinen.get(id) }
-        : { skala, feldName: liga?.name ?? "Liga", ovr: liga?.ovr, disziplin: (id) => liga?.disziplinen.get(id) },
-    [skala, absolut, liga],
+        ? { skala, feldName: "Absolut", ovr: absolut?.ovr, staerke: modellA.staerkeFelder.absolut, disziplin: (id) => absolut?.disziplinen.get(id) }
+        : { skala, feldName: liga?.name ?? "Liga", ovr: liga?.ovr, staerke: modellA.staerkeFelder.liga, disziplin: (id) => liga?.disziplinen.get(id) },
+    [skala, absolut, liga, modellA.staerkeFelder],
   );
 }
 
