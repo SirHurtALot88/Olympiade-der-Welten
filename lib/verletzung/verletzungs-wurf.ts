@@ -5,13 +5,14 @@
  * und Buchung dasselbe. Kein `Math.random`, kein `process.env`, keine Importe aus dem Fatigue-Dienst (der ruft hierher).
  *
  * Ein Wurf je Spieler und Disziplin-Seite eines Spieltags, neben der Ausdauerverletzung (die bleibt unveraendert). Reihenfolge der Entscheidungen:
- *   1. tritt eine Einsatzverletzung ein? (Gefahr der Disziplin x Haeufigkeitsfaktor x Erschoepfung x Intensitaet)
+ *   1. tritt eine Einsatzverletzung ein? (Gefahr der Disziplin x Haeufigkeitsfaktor x Erschoepfung x Intensitaet x Reha-Faktor)
  *   2. wie schwer? (Anteile leicht/mittel/schwer/sehr schwer; „schwer“ und „sehr schwer“ steigen mit schwacher Gesundheit, Erschoepfung und Alter)
- *   3. wie lange? (gleichverteilt in der Spanne der Schwere)
+ *   3. wie lange? (gleichverteilt in der Spanne der Schwere, danach die relative Reha-Minderung mit Los-Rundung)
  *   4. welche Art? (Mischung der Disziplin), und der Moment innerhalb der Disziplin.
  * Der Attributschaden selbst folgt erst in V4; V1 liefert nur Schwere, Dauer, Art und Moment.
  */
 import { zieheArt, type VerletzungsArt } from "@/lib/verletzung/verletzungs-arten";
+import { rehaChanceFaktor, rehaDauer } from "@/lib/verletzung/verletzungs-reha";
 import {
   MOMENT_AUSDAUER,
   MOMENT_EINSATZ,
@@ -39,6 +40,8 @@ export type EinsatzWurfEingabe = {
   erschoepfung: number | null | undefined;
   alter: number | null | undefined;
   intensitaet?: "conserve" | "normal" | "push" | null;
+  /** REHA_VERLETZUNG (Stempel `rehaVerletzung`): relative Minderung in Prozent (0 bis 30) aus Reha-Stufe und Zustand; ohne Wert oder 0 wirkt nichts. */
+  rehaMinderungPct?: number | null;
 };
 
 export type EinsatzWurfErgebnis =
@@ -49,6 +52,8 @@ export type EinsatzWurfErgebnis =
       schwere: VerletzungsSchwere;
       /** Ausfall in Spieltagen nach dem Spieltag der Verletzung (leicht 1, mittel 2 bis 3, schwer 4 bis 8, sehr schwer 9 bis 16). */
       dauer: number;
+      /** Dauer ohne Reha-Minderung (gleich `dauer`, wenn keine Reha wirkt). */
+      dauerOhneReha: number;
       art: VerletzungsArt;
       disziplinId: string;
       /** Anteil der Disziplin (0 bis 1), an dem es geschah. */
@@ -91,8 +96,8 @@ export function schwereGewichte(e: Pick<EinsatzWurfEingabe, "health" | "erschoep
 }
 
 /** Wahrscheinlichkeit (0 bis 1) einer Einsatzverletzung bei diesem Einsatz. */
-export function einsatzRisiko(e: Pick<EinsatzWurfEingabe, "disziplinId" | "erschoepfung" | "intensitaet">): number {
-  return gefahrJeEinsatz(e.disziplinId) * faktorErschoepfungHaeufigkeit(e.erschoepfung) * faktorIntensitaet(e.intensitaet);
+export function einsatzRisiko(e: Pick<EinsatzWurfEingabe, "disziplinId" | "erschoepfung" | "intensitaet" | "rehaMinderungPct">): number {
+  return gefahrJeEinsatz(e.disziplinId) * faktorErschoepfungHaeufigkeit(e.erschoepfung) * faktorIntensitaet(e.intensitaet) * rehaChanceFaktor(e.rehaMinderungPct ?? 0);
 }
 
 export function wuerfleEinsatzVerletzung(e: EinsatzWurfEingabe): EinsatzWurfErgebnis {
@@ -114,11 +119,13 @@ export function wuerfleEinsatzVerletzung(e: EinsatzWurfEingabe): EinsatzWurfErge
     ziel -= gewichte[name];
   }
   const zeile = SCHWERE[schwere];
-  const dauer = zeile.dauerMin + Math.floor(wurfZahl(saat, "dauer") * (zeile.dauerMax - zeile.dauerMin + 1));
+  const dauerOhneReha = zeile.dauerMin + Math.floor(wurfZahl(saat, "dauer") * (zeile.dauerMax - zeile.dauerMin + 1));
+  // REHA_VERLETZUNG: relative Minderung, Rundung per Los aus derselben Saat (Dauer 1 bleibt 1).
+  const dauer = rehaDauer(dauerOhneReha, e.rehaMinderungPct ?? 0, wurfZahl(saat, "reha_dauer"));
   const art = zieheArt(e.disziplinId, wurfZahl(saat, "art"));
   if (!art) return { verletzt: false, risikoProzent };
   const moment = MOMENT_EINSATZ.von + wurfZahl(saat, "moment") * (MOMENT_EINSATZ.bis - MOMENT_EINSATZ.von);
-  return { verletzt: true, risikoProzent, schwere, dauer, art, disziplinId: e.disziplinId, moment: Math.round(moment * 1000) / 1000 };
+  return { verletzt: true, risikoProzent, schwere, dauer, dauerOhneReha, art, disziplinId: e.disziplinId, moment: Math.round(moment * 1000) / 1000 };
 }
 
 /**

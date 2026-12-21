@@ -14,7 +14,8 @@
 | V2 | Moment in der Wertung (vor dem Moment voll, danach 50 % bzw. 0) | offen |
 | V3 | Art und Anzeige (Inbox, Profil, Kommentar, Glossar) | offen |
 | V4 | Folgeschaden buchen (Attribut-Konto, Erholung, Narbe) | offen |
-| V5 bis V10 | Marktwert/Potenzial, Anfälligkeit, Reha/KI, Wächter, Zeitfahren und TDM im Bild | offen |
+| V7 (Teil Reha) | Reha-Zentrum senkt Dauer und Chance der Einsatzverletzung, 6 % je Stufe (Stempel `rehaVerletzung`, Abschnitt „Reha“ unten) | gebaut |
+| V5, V6, V8 bis V10 | Marktwert/Potenzial, Anfälligkeit, KI-Bewertung von Reha, Wächter, Zeitfahren und TDM im Bild | offen |
 
 ## V1: was gebaut ist
 
@@ -30,3 +31,16 @@
 ## Wächter
 
 `tests/verletzungs-folgen-wurf.test.ts` (Modelltest gegen `mc2.py`: Häufigkeit, Schwereanteile, mittlere Dauer 3,3, Mischung der Arten, Faktoren), `tests/verletzungs-folgen-buchung.test.ts` (Buchung, Sperre folgt der Dauer, Replay, Notbremse), `tests/verletzungs-folgen-stempel.test.ts`, `tests/verletzungs-folgen-rundreise.test.ts`.
+
+## Reha (Stempel `rehaVerletzung`, Chris 21.12.)
+
+**Regel (Chris, sinngemäß):** pro Reha-Stufe 6 % kürzere Verletzungen und 6 % weniger Chance, sich zu verletzen, relativ gerechnet: Stufe 5 also 30 % weniger. Eine Verletzung von 1 Spieltag bleibt 1 Spieltag. Konzept: `/mnt/project-files/gebaeude/konzept-21-12.md` Abschnitt 4.
+
+- **Zahlen:** `lib/verletzung/verletzungs-reha.ts` (`REHA_PROZENT_JE_STUFE = 6`, `rehaMinderungPct`, `rehaDauer`). Stufe 1 bis 5 = 6 / 12 / 18 / 24 / 30 %, mal Gebäude-Effizienz (Zustand, wie jede Gebäudewirkung, `getRecoveryInjuryReductionPct` in `facility-effects.ts`).
+- **Chance:** die Gefahr der Einsatzverletzung wird mit `1 − Minderung` multipliziert. Dieselbe Wurfzahl entscheidet wie ohne Reha, es verschwindet also nur ein Teil der Verletzungen, keine kommt dazu (Schwere, Art und Moment der übrigen bleiben gleich).
+- **Dauer:** erst die Dauer der Schwere wie bisher, dann `Dauer × (1 − Minderung)`, gerundet **per Los** aus derselben festen Saat (Beispiel Stufe 1, Dauer 3: 2,82, also 82 % der Fälle 3 und 18 % der Fälle 2). 1 Spieltag bleibt 1, keine Verletzung wird kürzer als 1. Das Ereignis trägt die gekürzte Dauer; der Wurf liefert zusätzlich `dauerOhneReha`.
+- **Die alte Reha-Erholung bleibt** (+4 bis +24 je Spieltag gegen Ermüdung und damit gegen Ausdauerverletzungen) und wirkt nicht noch einmal doppelt: die 6-%-Regel gilt nur für die Einsatzverletzung. Die Ausdauerverletzung ist fest 1 Spieltag und hat daher keine Dauer, die zu kürzen wäre.
+- **Nicht in diesem Schritt:** die Erholungsphase nach der Rückkehr (10 bzw. 20 Spieltage) ist erst ab V4 gebaut; die Reha-Leiter soll sie dann mit derselben Rechnung verkürzen (Vorschlag aus dem Konzept, Chris entscheidet). Die KI bewertet Reha schon über den Verletzungsdruck im Plan, eine eigene Aufwertung kommt mit V8.
+- **Stempel:** `seasonState.rehaVerletzung` (`lib/resolve/reha-verletzung.ts`, Abfragen `rehaVerletzungFuer`, `rehaVerletzungAktivFuer`, `rehaMinderungWirktFuer`), **nur neue Spiele** (Marke `ursprung: "neu"`). Wirkt nur zusammen mit `verletzungsFolgen` = „neu“, weil es sonst keine Einsatzverletzung gibt. Rückweg `OLY_REHA_VERLETZUNG=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`.
+- **Anzeige = Buchung:** am Gebäude steht hinter dem Katalogtext „· −18 % Verletzungsdauer und -chance“ (Karte, Stufenleiter, Ausbau-Vorschau), aber nur, wo `rehaMinderungWirktFuer` wahr ist (`lib/facilities/reha-wirkung-anzeige.ts`, Zeilenfeld `rehaAktiv`). Die Stufenzahl ist nominal wie alle Katalogtexte; der Zustand skaliert die Wirkung im Wurf.
+- **Wächter:** `tests/reha-verletzung-rechnung.test.ts` (Leiter, Los-Rundung, Wurf: −30 % Chance, keine erfundene Verletzung, bit-gleich ohne Minderung), `tests/reha-verletzung-buchung.test.ts` (Saison: weniger Fälle und Ausfalltage, Stempel alt und Notbremse, Replay), `tests/reha-verletzung-stempel.test.ts`, `tests/reha-verletzung-rundreise.test.ts`, `tests/reha-verletzung-anzeige.test.ts`. Keine Messläufe (Messung nur nach Chris' Ja).

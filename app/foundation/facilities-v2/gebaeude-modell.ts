@@ -12,6 +12,7 @@ import { getFacilityLevelDefinition, type FacilityId, type SpecialistWingVariant
 import { berechneVorstandBudgetStand, pruefeGebaeudeGegenStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { vorschauNaechsterKassensturz, type KassensturzVorschau } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
 import { baufreigabeWirktFuer } from "@/lib/resolve/vorstand-baufreigabe";
+import { rehaWirkungText } from "@/lib/verletzung/verletzungs-reha";
 import { DEVELOPMENT_ROUTE_BONUS_BASE_PCT } from "@/lib/training/development-route-bonus";
 
 import type { FacilityRowView } from "@/app/foundation/facilities-v2/facilities-v2-types";
@@ -157,10 +158,12 @@ export function rueckbauErstattung(row: Pick<FacilityRowView, "id" | "level">): 
 }
 
 /** Unterhalt, Einnahme und Wirkung einer Stufe 0..5 aus dem Katalog (Stufe 0 = nichts). */
-export function stufenDaten(facilityId: FacilityId, stufe: number): { wirkung: string; unterhalt: number; einnahme: number } {
+export function stufenDaten(facilityId: FacilityId, stufe: number, rehaAktiv = false): { wirkung: string; unterhalt: number; einnahme: number } {
   if (stufe <= 0) return { wirkung: "kein Effekt", unterhalt: 0, einnahme: 0 };
   const d = getFacilityLevelDefinition(facilityId, stufe);
-  return { wirkung: d ? effektText(d.effectDescription) : "–", unterhalt: d?.seasonUpkeep ?? 0, einnahme: d?.seasonIncome ?? 0 };
+  // REHA_VERLETZUNG: nur wo der Spielstand die Minderung auch rechnet (Zeile `row.rehaAktiv`), sonst wuerde die Karte etwas versprechen, das nicht gebucht wird.
+  const reha = rehaAktiv && facilityId === "recovery_center" ? rehaWirkungText(stufe) : "";
+  return { wirkung: d ? effektText(reha ? `${d.effectDescription} · ${reha}` : d.effectDescription) : "–", unterhalt: d?.seasonUpkeep ?? 0, einnahme: d?.seasonIncome ?? 0 };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

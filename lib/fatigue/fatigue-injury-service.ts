@@ -8,7 +8,7 @@ import type {
   PlayerInjuryRiskRollRecord,
   PlayerInjuryStatus,
 } from "@/lib/data/olyDataTypes";
-import { applyRecoveryFacilityModifiers, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { applyRecoveryFacilityModifiers, getRecoveryInjuryReductionPct, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import {
   appendPlayerInjuryHistory,
   injuryEventToPlayerHistoryRecord,
@@ -45,6 +45,7 @@ import { getPlayerFatigueLoadMultiplier } from "@/lib/traits/cosmetic-trait-soft
 import { kapitaensHaerteFaktor } from "@/lib/morale/kapitaens-binde";
 import { sperreFuer } from "@/lib/resolve/schiri-karten";
 import { verletzungsFolgenAktivFuer } from "@/lib/resolve/verletzungs-folgen";
+import { rehaMinderungWirktFuer } from "@/lib/resolve/reha-verletzung";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { ARTEN } from "@/lib/verletzung/verletzungs-arten";
 import { SCHWERE_NAME } from "@/lib/verletzung/verletzungs-tabelle";
@@ -1770,6 +1771,18 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
   // VERLETZUNGS_FOLGEN (V1): Einsatzverletzung neben der Ausdauerverletzung. Ohne Stempel `neu` (alte Spielstaende, Rueckweg, Notbremse) bleibt jede Zeile unten bit-identisch zu vorher.
   const folgenAktiv = verletzungsFolgenAktivFuer(gameState, input.matchdayId);
   const planEintrag = folgenAktiv ? getSeasonDisciplineScheduleEntry(gameState, input.matchdayId) : null;
+  // REHA_VERLETZUNG: Reha-Stufe (mal Zustand) senkt Chance und Dauer der Einsatzverletzung relativ; je Team einmal gelesen. Nur mit Stempel `rehaVerletzung` = "neu".
+  const rehaAktiv = rehaMinderungWirktFuer(gameState, input.matchdayId);
+  const rehaMinderungJeTeam = new Map<string, number>();
+  const rehaMinderungFuer = (teamId: string): number => {
+    if (!rehaAktiv) return 0;
+    let wert = rehaMinderungJeTeam.get(teamId);
+    if (wert === undefined) {
+      wert = getRecoveryInjuryReductionPct(getTeamFacilityState(gameState, teamId));
+      rehaMinderungJeTeam.set(teamId, wert);
+    }
+    return wert;
+  };
   const disziplinFuerSeite = (seite: "d1" | "d2"): string | null =>
     (seite === "d1" ? planEintrag?.discipline1?.disciplineId : planEintrag?.discipline2?.disciplineId) ?? null;
   const injuryRollMap =
@@ -1937,6 +1950,7 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
           erschoepfung: fatigueBeforeRoll,
           alter,
           intensitaet: use.intensity,
+          rehaMinderungPct: rehaMinderungFuer(use.teamId),
         });
         if (wurf.verletzt) {
           einsatz = wurf;

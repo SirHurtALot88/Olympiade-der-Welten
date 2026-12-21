@@ -18,6 +18,7 @@ import {
 import { berechneAusbauKosten } from "@/lib/facilities/facility-upgrade-kosten";
 import { fertigAnText, legeBauAn, leseGebaeudeBau, planeBauzeit } from "@/lib/facilities/facility-bauzeit";
 import { FACILITY_CONDITION_FULL } from "@/lib/facilities/facility-condition";
+import { effektMitReha } from "@/lib/facilities/reha-wirkung-anzeige";
 import { pruefeGebaeudeGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
@@ -284,8 +285,8 @@ export function previewFacilityUpgrade(
     facility: facility ? { facilityId, label: facility.label, variant: normalizedVariant } : null,
     currentLevel,
     nextLevel,
-    currentEffect: currentDefinition?.effectDescription ?? "Level 0: kein Effekt",
-    nextEffect: nextDefinition?.effectDescription ?? (action === "downgrade" && nextLevel === 0 ? "Level 0: kein Effekt" : null),
+    currentEffect: currentDefinition ? effektMitReha(gameState, facilityId, currentLevel, currentDefinition.effectDescription) : "Level 0: kein Effekt",
+    nextEffect: nextDefinition ? effektMitReha(gameState, facilityId, nextLevel ?? 0, nextDefinition.effectDescription) : (action === "downgrade" && nextLevel === 0 ? "Level 0: kein Effekt" : null),
     upgradeCost,
     refundAmount,
     currentUpkeep,
