@@ -503,7 +503,7 @@ function bahn(pop: Sp[], P: Parameter, lwVon: (x: number) => number, seeds: numb
   for (const pot of [68, 80, 99]) {
     for (const typ of ["normal", "blitz", "wunder"] as Typ[]) {
       for (const [bn, bed, extra] of bedingungen) {
-        const proAlter: Record<number, { st: number[]; mw: number[]; minA: number[] }> = {};
+        const proAlter: Record<number, { st: number[]; mw: number[]; minA: number[]; at: number[] }> = {};
         let spitze: number[] = [];
         let spitzeAlter: number[] = [];
         let spitzeMw: number[] = [];
@@ -530,7 +530,8 @@ function bahn(pop: Sp[], P: Parameter, lwVon: (x: number) => number, seeds: numb
               const o = gw(s.w);
               const m = mwVon(s, o, lwVon);
               const minA = Math.min(...ATTR.map((x) => s.w[x]));
-              (proAlter[a] ??= { st: [], mw: [], minA: [] }).st.push(o);
+              (proAlter[a] ??= { st: [], mw: [], minA: [], at: [] }).st.push(o);
+              proAlter[a]!.at.push(mittel(ATTR.map((x) => s.w[x])));
               proAlter[a]!.mw.push(m);
               proAlter[a]!.minA.push(minA);
               if (o > bestSt) { bestSt = o; bestAl = a; }
@@ -554,7 +555,7 @@ function bahn(pop: Sp[], P: Parameter, lwVon: (x: number) => number, seeds: numb
           spitzeMw: { med: rd(quant(spitzeMw, 0.5)), p90: rd(quant(spitzeMw, 0.9)), p99: rd(quant(spitzeMw, 0.99)), max: rd(Math.max(...spitzeMw)) },
           anteilAlleAttribute70: rd((alle70 / n) * 100, 1),
           anteilMw100: rd((mw100 / n) * 100, 1),
-          jahre: Object.entries(proAlter).map(([a, d]) => ({ alter: Number(a), n: d.st.length, staerke: { p10: rd(quant(d.st, 0.1)), med: rd(quant(d.st, 0.5)), p90: rd(quant(d.st, 0.9)) }, mw: { p10: rd(quant(d.mw, 0.1)), med: rd(quant(d.mw, 0.5)), p90: rd(quant(d.mw, 0.9)) }, kleinsteAttributMed: rd(quant(d.minA, 0.5)) })),
+          jahre: Object.entries(proAlter).map(([a, d]) => ({ alter: Number(a), n: d.st.length, staerke: { p10: rd(quant(d.st, 0.1)), med: rd(quant(d.st, 0.5)), p90: rd(quant(d.st, 0.9)) }, mw: { p10: rd(quant(d.mw, 0.1)), med: rd(quant(d.mw, 0.5)), p90: rd(quant(d.mw, 0.9)) }, kleinsteAttributMed: rd(quant(d.minA, 0.5)), attrSchnitt: { p10: rd(quant(d.at, 0.1)), med: rd(quant(d.at, 0.5)), p90: rd(quant(d.at, 0.9)) } })),
         });
       }
     }
