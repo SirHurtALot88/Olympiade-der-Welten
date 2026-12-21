@@ -1,6 +1,6 @@
 # Verhandlungsfenster auf Football-Manager-Tiefe (Mockup 21.12.)
 
-Mockup: `public/mockups/verhandlungsfenster-fm-21-12.html` (eine Datei, kein Spielcode, nicht committet).
+Mockup: `public/mockups/verhandlungsfenster-fm-21-12.html` (eine Datei, kein Spielcode).
 Aufruf: `#vorschlag #runde1 #spieler #rot #einigung`, `?still=1` ohne Leiste. Aufnahmen hier: `NN-szene-1920.png` / `-2560.png`.
 Stil, Schriften, Kacheln und Hover-Technik stammen aus `verhandlungsmaske-19-12.html` (unverändert gelassen).
 
