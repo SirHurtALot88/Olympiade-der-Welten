@@ -3,7 +3,8 @@
  "datum": "2026-12-14",
  "bau": "python3 -I scripts/baue-strecken-assets-probe.py moorwald",
  "dateien": {
-  "tor_*.png": "m_tor_breit (gespiegelt)"
+  "tor_*.png": "m_tor_breit (gespiegelt)",
+  "tor_front.png": "PixelLab v2/create-image-pixflux m_tor_front (21.12., scripts/pixellab-tor-ansichten-21-12.py, Protokoll data/generated/zeitfahren-tor-ansichten-bestellung.json), unbearbeitet; Fusspunkt [191,240], Pfostenfuesse (92,240) und (290,240)"
  },
  "hinweis": "freigestellt ohne Boden; nicht eingebaut; keine Figuren, keine Animationen"
 }

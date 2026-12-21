@@ -1,0 +1,54 @@
+{
+ "m_tor_front": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "a very wide gnarled swamp archway gate seen straight from the front, facing the viewer, symmetric, the two pillars stand far apart at the left and right edge with a huge open gap between them, two thick twisted living tree trunk pillars with cracked mossy stone caps and a glowing green gem lantern on each, joined by a long straight heavy wooden top beam, a purple cloth banner hanging below the beam, thick moss and hanging vines, roots spreading softly into the mud around the pillar feet, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 9811,
+  "richtung": "south",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-21T14:16:25Z",
+  "gen_vorher": 1219.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1218.032,
+  "dateien": [
+   "m_tor_front.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "m_tor_seite": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "a gnarled swamp archway gate seen exactly from its side, turned so that the two pillars stand one behind the other, the near pillar low in the picture and the far pillar higher up, the long wooden beam runs from the near pillar up and away to the far pillar, two thick twisted living tree trunk pillars with cracked mossy stone caps and a glowing green gem lantern on each, joined by a long straight heavy wooden top beam, a purple cloth banner hanging below the beam, thick moss and hanging vines, roots spreading softly into the mud around the pillar feet, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 9812,
+  "richtung": "east",
+  "gen": [
+   256,
+   320
+  ],
+  "datum": "2026-12-21T14:16:48Z",
+  "gen_vorher": 1218.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1216.032,
+  "dateien": [
+   "m_tor_seite.png"
+  ],
+  "groesse": [
+   256,
+   320
+  ]
+ }
+}
