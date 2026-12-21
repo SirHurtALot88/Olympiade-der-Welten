@@ -203,13 +203,13 @@ export function baueBericht(e: Eingabe): { zeilen: string[]; csv: string } {
     `Alle Spieler der Welt (eigene 40 Kader, Auslandsklubs, freier Pool), Stand je nach dem ersten Spieltag der Saison. Ort = wo der Spieler zu **Beginn** der Saison stand. ` +
       `„ΔStärke“ ist die Änderung der Anzeige-Stärke (Gesamtwert), „ΔEignung“ die Änderung der Attributsumme (zwölf Attribute, Punkte). Wiedergeburten (neues Leben) sind herausgenommen und stehen unten extra.\n`,
   );
-  z.push(`| Saison→ | Gruppe | n | Ø ΔStärke | Ø ΔEignung | Ø ΔLW % | Ø ΔMW % | Anteil ≥+3 | Anteil ≤−3 |`);
-  z.push(`|---|---|---|---|---|---|---|---|---|`);
+  z.push(`| Saison→ | Gruppe | n | Ø ΔStärke | Ø ΔEignung | Ø ΔLW % | Ø ΔMW % | Anteil ≥+3 | Anteil ≤−3 | Anteil mit Veränderung |`);
+  z.push(`|---|---|---|---|---|---|---|---|---|---|`);
   const zeileGesamt = (label: string, gruppe: string, xs: Uebergang[]) => {
     if (!xs.length) return;
     const ds = xs.map((x) => x.dStaerke);
     z.push(
-      `| ${label} | ${gruppe} | ${xs.length} | ${vz(mittel(ds))} | ${vz(mittel(xs.map((x) => x.dAttr)))} | ${vz(mittel(xs.map((x) => x.lwProzent).filter(Number.isFinite)), 1)} | ${vz(mittel(xs.map((x) => x.mwProzent).filter(Number.isFinite)), 1)} | ${f((ds.filter((d) => d >= 3).length / ds.length) * 100, 0)} % | ${f((ds.filter((d) => d <= -3).length / ds.length) * 100, 0)} % |`,
+      `| ${label} | ${gruppe} | ${xs.length} | ${vz(mittel(ds))} | ${vz(mittel(xs.map((x) => x.dAttr)))} | ${vz(mittel(xs.map((x) => x.lwProzent).filter(Number.isFinite)), 1)} | ${vz(mittel(xs.map((x) => x.mwProzent).filter(Number.isFinite)), 1)} | ${f((ds.filter((d) => d >= 3).length / ds.length) * 100, 0)} % | ${f((ds.filter((d) => d <= -3).length / ds.length) * 100, 0)} % | ${f((xs.filter((x) => x.dAttr !== 0).length / xs.length) * 100, 0)} % |`,
     );
   };
   for (let t = 0; t < n; t++) {
@@ -230,6 +230,29 @@ export function baueBericht(e: Eingabe): { zeilen: string[]; csv: string } {
       `| S${e.staende[t]!.saisonNummer}→S${e.staende[t + 1]!.saisonNummer} | ${w.length} | ${f(mittel(w.map((x) => x.stand0.staerke ?? NaN).filter(Number.isFinite)), 1)} | ${f(mittel(w.map((x) => x.stand1.staerke ?? NaN).filter(Number.isFinite)), 1)} | ${w.filter((x) => x.stand0.ort === "Kader").length} | ${w.filter((x) => x.stand0.ort === "Ausland").length} | ${w.filter((x) => x.stand0.ort === "Pool").length} | ${verschwunden[t]} |`,
     );
   }
+
+  z.push(`\n**Welt-Bilanz mit Wiedergeburten (Ø Stärke aller Spieler je Stand und was die Veränderung ausmacht):**\n`);
+  z.push(`| Stand | Ø Stärke Welt | Kader | Ausland | Pool | Veränderung zur Vorsaison | davon Entwicklung | davon Wiedergeburten |`);
+  z.push(`|---|---|---|---|---|---|---|---|`);
+  e.staende.forEach((st, t) => {
+    const alle = [...st.spieler.values()].filter((x) => x.staerke != null);
+    const ortMittel = (o: Ort) => mittel(alle.filter((x) => x.ort === o).map((x) => x.staerke!));
+    let delta = "–";
+    let dEntw = "–";
+    let dWieder = "–";
+    if (t > 0) {
+      const je = uebergaenge.filter((x) => x.von === t - 1);
+      const wb = wiedergeburten.filter((x) => x.von === t - 1);
+      const gesamt = Math.max(1, e.staende[t - 1]!.spieler.size);
+      const sumE = je.reduce((a, x) => a + x.dStaerke, 0);
+      const sumW = wb.reduce((a, x) => a + ((x.stand1.staerke ?? 0) - (x.stand0.staerke ?? 0)), 0);
+      dEntw = vz(sumE / gesamt);
+      dWieder = vz(sumW / gesamt);
+      delta = vz((sumE + sumW) / gesamt);
+    }
+    z.push(`| S${st.saisonNummer} | ${f(mittel(alle.map((x) => x.staerke!)))} | ${f(ortMittel("Kader"), 1)} | ${f(ortMittel("Ausland"), 1)} | ${f(ortMittel("Pool"), 1)} | ${delta} | ${dEntw} | ${dWieder} |`);
+  });
+  z.push(`\nOrt wie am jeweiligen Saisonstart; die Zusammensetzung von Kader, Ausland und Pool ändert sich durch Wechsel, deshalb sind die Orts-Mittel keine reine Entwicklung. „Veränderung“ rechnet über alle Spieler, die in beiden Ständen da sind.\n`);
 
   z.push(`\n**Klassengrenzen (Marktwert je Saisonstart, Rang in der ganzen Welt):**\n`);
   z.push(`| Stand | Spitze ab (obere 10 %) | Oben ab (65 %) | Mitte ab (30 %) |`);
