@@ -3565,6 +3565,8 @@ export type AngebotVorgangRecord = {
   verhandlungBarwert?: number | null;
   /** VERHANDLUNG-SPIELRAUM (21.12.): die letzte Forderung des Verkaeufers in Sofortgeld (Barwert), von der aus er in der naechsten Runde nachgibt; fehlt in Runde 1 (dann gilt der Wunschpreis). */
   verhandlungForderung?: number | null;
+  /** KI_ANGEBOTE (21.12., V3): so viel zahlt das bietende KI-Team hoechstens (Zahlungsbereitschaft aus dem Gebot); darueber lehnt es eine Gegenforderung ab. Nur bei `anbieterart: "ki"`. */
+  kiGrenze?: number | null;
   aktualisiertAm?: string | null;
 };
 
@@ -5107,6 +5109,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_ANGEBOTE (21.12., lib/resolve/ki-angebote.ts): Wechselliste der laufenden Saison. */
+  kiAngebote?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABGABE_AUFLOESUNG (21.12., lib/resolve/abgabe-aufloesung.ts): Wechselliste der laufenden Saison. */
   abgabeAufloesung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** GELD_GEBIET (21.12., lib/resolve/geld-gebiet.ts): Wechselliste der laufenden Saison. */

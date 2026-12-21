@@ -17,7 +17,7 @@ Stempel `seasonState.angebotVorgang` (`lib/resolve/angebot-vorgang.ts`, `angebot
 `OLY_ANGEBOT_VORGANG=alt` stellt ab dem nächsten gewerteten Spieltag auf den Stand davor: keine neuen Angebote, Kasten aus. Bestehende Vorgänge bleiben im Spielstand liegen und verfallen mit der Saison.
 
 ## Noch nicht gebaut (V2/V3)
-- **V3:** die KI legt selbst Angebote an (aus `seasonState.kiGebote`, KB1a), auch an Menschen (Postfach), und beantwortet Gegenforderungen. Heute verfällt eine Gegenforderung an einen KI-Käufer mit „keine Antwort“.
+- **V3 gebaut (21.12.):** die KI legt aus `seasonState.kiGebote` selbst Angebote an, auch an Menschen (Postfach), und beantwortet Gegenforderungen; Stempel `kiAngebote`, nur neue Spiele, siehe `docs/regeln/ki-angebote.md`. Ohne den Stempel verfällt eine Gegenforderung an einen KI-Käufer weiter mit „keine Antwort“.
 - **V2:** Zusage des Spielers (Wechselwille, Gründe), „Preis anfragen“ (Richtpreis mit Scouting-Nebel), Klauseln.
 - Mehrere Angebote auf einen Spieler werden nur nach Höchstgebot geordnet (Teamerfolg als zweites Kriterium fehlt).
 - Gehaltsbudget des Vorstands wird erst beim Wechsel geprüft (Gehalt ist beim Anlegen unbekannt).
