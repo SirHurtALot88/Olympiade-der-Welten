@@ -35,6 +35,7 @@ import {
 } from "@/lib/scouting/scout-auftrag-tabelle";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { scoutPotenzialFuer, type ScoutPotenzial } from "@/lib/scouting/scout-potenzial";
+import { scoutDuellSicherheit } from "@/lib/scouting/scout-duell-wissen";
 import { scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
@@ -341,7 +342,7 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
   const player = spieler.get(fund.playerId);
   if (!player) return null;
   const record = gameState.seasonState.scoutIntelByTeamId?.[teamId]?.find((r) => r.playerId === fund.playerId);
-  const wissenProzent = Math.max(0, Math.min(100, record ? scoutWissenSicherheit(gameState, record) : 0));
+  const wissenProzent = Math.max(0, Math.min(100, Math.max(record ? scoutWissenSicherheit(gameState, record) : 0, scoutDuellSicherheit(gameState, teamId, fund.playerId))));
   const wissensStufe = scoutFundWissensStufe(gameState, teamId, player.id);
   const eigen = (gameState.rosters ?? []).some((r) => r.teamId === teamId && r.playerId === player.id);
   const achsen = achsenWerte(gameState, player, wissensStufe, eigen);
