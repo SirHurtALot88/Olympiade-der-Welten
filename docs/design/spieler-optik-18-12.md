@@ -17,3 +17,5 @@
 - „Jade Skull“ zeigt eine weißhaarige Priesterin, keinen Schädel; beschrieben ist das Bild.
 
 **Nutzung:** Die Datei ist 10 MB und wird zur Laufzeit nirgends geladen. Wer sie braucht, liest sie in Skripten (z. B. KI-Draft-Lauf), nicht im Client-Bundle.
+
+**In der Datenbank (21.12.):** Tabelle `player_optik` (Schlüssel Spieler-ID, `payload_json` = Eintrag aus der Datei), globaler Katalog wie `player_baseline_catalog`, gilt für alle Spielstände. Geladen beim Serverstart (`server.ts` → `lib/persistence/spieler-optik-db.ts`, `ladeSpielerOptikInDb`), nur wenn sich die Datei geändert hat (Hash in `player_optik_quelle`); Abfrage `holeSpielerOptik(db, playerId)`. Die JSON-Datei bleibt die einzige Quelle: neue oder geänderte Beschreibungen nur dort eintragen, der nächste Serverstart übernimmt sie.
