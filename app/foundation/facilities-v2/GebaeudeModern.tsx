@@ -24,6 +24,7 @@ import type { FacilityId } from "@/lib/facilities/facility-catalog";
 import type { FacilitiesV2ClientProps, FacilityRowView } from "@/app/foundation/facilities-v2/facilities-v2-types";
 import { ArenaBlatt, ArenaBlock, KiHinweis, useArenaModell } from "@/app/foundation/facilities-v2/GebaeudeArena";
 import GebaeudeBlatt, { type BlattTab } from "@/app/foundation/facilities-v2/GebaeudeBlatt";
+import GebaeudeStadt from "@/app/foundation/facilities-v2/GebaeudeStadt";
 import { GebaeudeSymbol, Stufen, TON_FARBE } from "@/app/foundation/facilities-v2/gebaeude-bits";
 import {
   C,
@@ -100,6 +101,8 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
   const [tab, setTab] = useState<BlattTab>("ausbau");
   const phase = useMemo(() => phaseHinweis(gameState, tab === "ausbau" ? "ausbau" : tab === "wartung" ? "wartung" : "rueck"), [gameState, tab]);
   const [ansicht, setAnsicht] = useState<"liste" | "karten">("liste");
+  // Unten links: die kleine Stadt (Standard) oder der Arena-Block mit Steh, Sitz und Loge.
+  const [unten, setUnten] = useState<"stadt" | "arena">("stadt");
   const [filter, setFilter] = useState<FilterId>("alle");
   const [ziele, setZiele] = useState<Partial<Record<FacilityId, number>>>({});
 
@@ -152,6 +155,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
   const waehle = (id: string, neuerTab: BlattTab = "ausbau") => {
     // Ein Sprung-Ziel aus der Adresse soll nach einem Wechsel der Auswahl nicht wieder zurueckspringen.
     if (facilityPanelTarget) onCloseFacilityPanel?.();
+    if (istArenaBereich(id)) setUnten("arena");
     setSel(id);
     setTab(neuerTab);
   };
@@ -436,26 +440,44 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
         </BcPanel>
 
         <BcPanel
-          className="geb-p-arena"
-          bodyClassName="geb-p-arena__in"
-          titel="Arena"
+          className={unten === "stadt" ? "geb-p-stadt" : "geb-p-arena"}
+          bodyClassName={unten === "stadt" ? "geb-p-stadt__in" : "geb-p-arena__in"}
+          titel={unten === "stadt" ? "Stadt" : "Arena"}
           kopfInhalt={
-            arenaAn ? (
+            unten === "stadt" ? (
+              <small className="geb-kl" data-testid="gebaeude-stadt-zaehler">
+                Jedes Gebäude wächst mit seiner Stufe · Klick wählt es aus, das Stadion öffnet die Arena
+              </small>
+            ) : arenaAn ? (
               <small className="geb-kl" data-testid="gebaeude-arena-zaehler">
                 {ganz(arena.gesamt)} Plätze · Tickets ca. {C(arena.ticketsSaison)} je Saison · Ausbau von Hand aus dem Investitionstopf
               </small>
             ) : null
           }
           aktionen={
-            arenaAn ? (
-              <>
-                {arena.liga1 ? <span className="geb-tag is-go">Liga 1 · Ticketpreis × 4/3</span> : null}
-                <span className="geb-tag">{arena.heim} Heimspiele</span>
-              </>
-            ) : null
+            <>
+              {unten === "arena" && arenaAn ? (
+                <>
+                  {arena.liga1 ? <span className="geb-tag is-go">Liga 1 · Ticketpreis × 4/3</span> : null}
+                  <span className="geb-tag">{arena.heim} Heimspiele</span>
+                </>
+              ) : null}
+              <span className="bc-seg" role="group" aria-label="Ansicht unten">
+                <button type="button" aria-pressed={unten === "stadt"} onClick={() => setUnten("stadt")} data-testid="gebaeude-unten-stadt">
+                  Stadt
+                </button>
+                <button type="button" aria-pressed={unten === "arena"} onClick={() => setUnten("arena")} data-testid="gebaeude-unten-arena">
+                  Arena
+                </button>
+              </span>
+            </>
           }
         >
-          <ArenaBlock a={arena} sel={sel} onWaehle={(b) => waehle(b)} beliebtheit={beliebtheit?.value ?? null} onOpenFinances={onOpenFinances} />
+          {unten === "stadt" ? (
+            <GebaeudeStadt rows={rows} sel={sel} onWaehle={(id) => waehle(id)} onStadion={() => setUnten("arena")} plaetze={arenaAn ? arena.gesamt : null} />
+          ) : (
+            <ArenaBlock a={arena} sel={sel} onWaehle={(b) => waehle(b)} beliebtheit={beliebtheit?.value ?? null} onOpenFinances={onOpenFinances} />
+          )}
         </BcPanel>
 
         <section className="bc-pan geb-blatt" data-testid="gebaeude-blatt" aria-label="Details und Aktionen">
