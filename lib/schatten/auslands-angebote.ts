@@ -18,6 +18,7 @@
  * DECKEL (gegen Ausbluten): je Team hoechstens `AUSLAND_MAX_VERKAUF_JE_TEAM` Verkauf und `AUSLAND_MAX_ANGEBOTE_JE_TEAM` Angebote je Saison;
  * in der ganzen Liga hoechstens `AUSLAND_MAX_VERKAUF_LIGA` Verkaeufe und `AUSLAND_VOLUMEN_ANTEIL` der Marktwert-Summe aller Kader.
  */
+import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import type { GameLogEntry, GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
@@ -99,7 +100,7 @@ export function auslandsDeckel(gameState: GameState): AuslandsDeckel {
       jeTeam.set(a.teamId, (jeTeam.get(a.teamId) ?? 0) + 1);
     }
   }
-  const mwSumme = gameState.rosters.reduce((summe, r) => summe + (gameState.players.find((p) => p.id === r.playerId)?.marketValue ?? 0), 0);
+  const mwSumme = gameState.rosters.reduce((summe, r) => summe + marktwertFuer(gameState, gameState.players.find((p) => p.id === r.playerId)), 0);
   return { liga, volumen, jeTeam, angeboteJeTeam, volumenGrenze: AUSLAND_VOLUMEN_ANTEIL * mwSumme };
 }
 
@@ -113,7 +114,8 @@ function deckelErlaubt(deckel: AuslandsDeckel, teamId: string, betrag: number): 
 
 /** Marktwerte jetzt (die Welt und unser Markt rechnen mit denselben). */
 function mwFunktion(gameState: GameState): (id: string) => number | undefined {
-  const mw = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
+  // MARKTWERT-MODELL (21.12.): Auslandsangebote rechnen vom neuen Marktwert (ohne Stempel `neu` der Leistungswert wie bisher).
+  const mw = new Map(gameState.players.map((p) => [p.id, marktwertFuer(gameState, p)] as const));
   return (id) => mw.get(id);
 }
 
@@ -161,7 +163,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState): WellenErgebnis {
   for (const r of gameState.rosters) kaderGroesse.set(r.teamId, (kaderGroesse.get(r.teamId) ?? 0) + 1);
   const hatAngebot = new Set(auslandsAngebote(gameState).map((a) => a.playerId));
   const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
-  const mwAlle = gameState.rosters.map((r) => spielerVon.get(r.playerId)?.marketValue ?? 0).sort((a, b) => b - a);
+  const mwAlle = gameState.rosters.map((r) => marktwertFuer(gameState, spielerVon.get(r.playerId))).sort((a, b) => b - a);
   const schwelle = mwAlle[Math.max(0, Math.floor(AUSLAND_NUR_BESTE_ANTEIL * mwAlle.length) - 1)] ?? Infinity;
   const mittelMw = mwAlle.length > 0 ? mwAlle.reduce((a, b) => a + b, 0) / mwAlle.length : 1;
   const matchdayId = gameState.matchdayState.matchdayId ?? "";
@@ -172,15 +174,16 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState): WellenErgebnis {
   const kandidaten: Kandidat[] = [];
   for (const eintrag of gameState.rosters) {
     const spieler = spielerVon.get(eintrag.playerId);
-    if (!spieler || spieler.marketValue < schwelle) continue;
+    const spielerMw = spieler ? marktwertFuer(gameState, spieler) : 0;
+    if (!spieler || spielerMw < schwelle) continue;
     if (hatAngebot.has(spieler.id)) continue;
     if ((deckel.angeboteJeTeam.get(eintrag.teamId) ?? 0) >= AUSLAND_MAX_ANGEBOTE_JE_TEAM) continue;
     if ((deckel.jeTeam.get(eintrag.teamId) ?? 0) >= AUSLAND_MAX_VERKAUF_JE_TEAM) continue;
     if ((kaderGroesse.get(eintrag.teamId) ?? 0) - 1 < AUSLAND_KADER_MIN_NACH_VERKAUF) continue;
     if (matchdayId && getPlayerAvailabilityView(gameState, spieler.id, eintrag.teamId, matchdayId).isUnavailable) continue;
     // Gewicht: teure Spieler vor allem, auslaufende Vertraege zaehlen mehr (Efraimidis-Spirakis: Schluessel = u^(1/w)).
-    const gewicht = (spieler.marketValue / mittelMw) ** 2 * (eintrag.contractLength <= 1 ? 1.3 : 1);
-    kandidaten.push({ eintrag, mw: spieler.marketValue, schluessel: Math.log(Math.max(1e-9, rng())) / Math.max(1e-6, gewicht) });
+    const gewicht = (spielerMw / mittelMw) ** 2 * (eintrag.contractLength <= 1 ? 1.3 : 1);
+    kandidaten.push({ eintrag, mw: spielerMw, schluessel: Math.log(Math.max(1e-9, rng())) / Math.max(1e-6, gewicht) });
   }
   kandidaten.sort((a, b) => b.schluessel - a.schluessel);
 

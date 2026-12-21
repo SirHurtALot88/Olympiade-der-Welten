@@ -12,6 +12,7 @@
  */
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { altersZufall, gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 import {
@@ -101,7 +102,7 @@ export function marktwertBuchVon(gameState: Pick<GameState, "seasonState">): Mar
   return ((gameState.seasonState as { marktwertBuch?: MarktwertBuch | null } | undefined)?.marktwertBuch ?? null) as MarktwertBuch | null;
 }
 
-/** Gezeigte Leistung (-1 bis +1) aus den Einheiten `y` der letzten vier Spieltage mit Einsatz im Trainingsverlauf der Saison; ohne Einsatz 0 (neutral). */
+/** Gezeigte Leistung (-1 bis +1, darueber weich) aus den Einheiten `y` der letzten vier Spieltage mit Einsatz im Trainingsverlauf der Saison; ohne Einsatz 0 (neutral). */
 export const LEISTUNG_TAGE = 4;
 export const LEISTUNG_SKALA = 2;
 export function leistungVon(spieler: Pick<Player, "seasonTrainingAccumulator">, saisonId: string): number {
@@ -116,7 +117,8 @@ export function leistungVon(spieler: Pick<Player, "seasonTrainingAccumulator">, 
   const letzte = werte.slice(-LEISTUNG_TAGE);
   if (letzte.length === 0) return 0;
   const mittel = letzte.reduce((a, b) => a + b, 0) / letzte.length;
-  return Math.max(-1, Math.min(1, mittel / LEISTUNG_SKALA));
+  // keine harte Klammer (Fassung 2c): ueber +-1 bremst der Leistungsfaktor weich (Logarithmus), `weichUeberEins` im Kern.
+  return mittel / LEISTUNG_SKALA;
 }
 
 export type MarktwertZerlegung = MwTeile & {
@@ -227,4 +229,20 @@ export function schreibeMarktwertBuchFort<T extends Quelle>(gameState: T, matchd
   }
   const neu: MarktwertBuch = { saison: gameState.season.id, tag: (neueSaison ? 0 : buch!.tag) + 1, letzter: matchdayId, werte };
   return { ...gameState, seasonState: { ...gameState.seasonState, marktwertBuch: neu } } as T;
+}
+
+/**
+ * PREIS-LESER (M4): der Marktwert, wenn der Stempel `neu` gilt, sonst `null` (dann rechnet der Aufrufer wie bisher mit dem Wert aus dem Vertrag `resolvePlayerEconomyContract`).
+ * So bleibt der alte Weg bit-gleich und der neue Weg hat EINE Quelle.
+ */
+export function marktwertUeberschreibung(gameState: Quelle | null | undefined, spieler: Player | null | undefined, matchdayId?: string | null): number | null {
+  if (!gameState || !spieler || !marktwertModellAktivFuer(gameState as never, matchdayId)) return null;
+  return marktwertFuer(gameState, spieler, matchdayId);
+}
+
+/** Der Wirtschafts-Vertrag eines Spielers mit dem Marktwert als `marketValue` (nur wenn `neu` gilt); Gehalt und alles andere im Vertrag bleiben unveraendert (Leistungswert). */
+export function preisVertragFuer(gameState: Quelle | null | undefined, spieler: Player | null | undefined, rosterEntry?: Parameters<typeof resolvePlayerEconomyContract>[0]["rosterEntry"]): ReturnType<typeof resolvePlayerEconomyContract> {
+  const vertrag = resolvePlayerEconomyContract({ player: spieler ?? null, rosterEntry });
+  const mw = marktwertUeberschreibung(gameState, spieler);
+  return mw == null ? vertrag : { ...vertrag, marketValue: mw };
 }

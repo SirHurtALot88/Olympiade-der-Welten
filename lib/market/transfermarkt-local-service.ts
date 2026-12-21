@@ -57,6 +57,7 @@ import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
 import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
+import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { vereinslosKaufpreis } from "@/lib/market/vereinslos-kaufpreis";
 import { buildTransfermarktSellCoachingView } from "@/lib/market/transfermarkt-sell-coaching-service";
 import { applySellBoardReactionToGameState } from "@/lib/market/transfermarkt-sell-board-reaction";
@@ -517,7 +518,8 @@ export function localMarketContextCacheApproxBytesForTests() {
 }
 
 // MARKT_PREIS_GLEICH (20.12.): der Kaufpreis am Markt und die Verkaufs-Deckelung lesen dieselbe Funktion (`lib/market/markt-preis-gleich.ts`).
-const getPlayerMarketValue = (player: Player) => marktKaufpreisFuer(player);
+// MARKTWERT-MODELL (21.12., Stempel `marktwertModell`): der Kaufpreis ist der neue Marktwert; ohne Stempel `neu` wie bisher.
+const getPlayerMarketValue = (player: Player, gameState?: GameState | null) => marktKaufpreisFuer(player, gameState);
 const getPlayerSalary = (player: Player) => resolvePlayerEconomyContract({ player }).salary;
 
 function getQuickPotentialBand(score: number | null | undefined) {
@@ -632,7 +634,7 @@ function getPlayerMarketCacheSignature(gameState: GameState) {
         player.name,
         player.className,
         player.race,
-        getPlayerMarketValue(player) ?? "-",
+        getPlayerMarketValue(player, gameState) ?? "-",
         getPlayerSalary(player) ?? "-",
         player.coreStats.pow,
         player.coreStats.spe,
@@ -1483,7 +1485,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     teamId: params.teamId,
     playerId: params.playerId,
   });
-  const marketValueReference = player ? getPlayerMarketValue(player) : null;
+  const marketValueReference = player ? getPlayerMarketValue(player, gameState) : null;
   const purchasePriceOverride =
     typeof params.purchasePriceOverride === "number" && Number.isFinite(params.purchasePriceOverride)
       ? Math.max(0, roundValue(params.purchasePriceOverride))
@@ -1774,7 +1776,7 @@ function buildFreeAgentBrowseIndex(input: {
     .filter((player) => !input.rosterPlayerIds.has(player.id))
     .filter((player) => !input.soldPlayerBanIds.has(player.id))
     .map((player) => {
-      const marketValue = getPlayerMarketValue(player);
+      const marketValue = getPlayerMarketValue(player, input.gameState);
       const salary = getPlayerSalary(player);
       const baseTraitView = getScoutedTraitView({
         traitsPositive: player.traitsPositive,
@@ -1813,7 +1815,7 @@ function buildCompactFreeAgentItem(input: {
   browseEntry?: TransfermarktFreeAgentBrowseIndexEntry;
 }): TransfermarktFreeAgentItem {
   const { player, playerPotentialById, browseEntry } = input;
-  const marketValue = browseEntry?.marketValue ?? getPlayerMarketValue(player);
+  const marketValue = browseEntry?.marketValue ?? getPlayerMarketValue(player, input.gameState);
   const salary = browseEntry?.salary ?? getPlayerSalary(player);
   /**
    * NEGATIVE TRAITS VERSCHWANDEN SPURLOS AUS DER FREIE-SPIELER-LISTE.
@@ -2014,7 +2016,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       .filter((player) => !rosterPlayerIds.has(player.id))
       .filter((player) => !soldPlayerBanIds.has(player.id))
       .map<TransfermarktFreeAgentItem>((player) => {
-        const marketValue = getPlayerMarketValue(player);
+        const marketValue = getPlayerMarketValue(player, gameState);
         const salary = getPlayerSalary(player);
         const playerRating = playerRatingsById?.get(player.id) ?? null;
         const progressionForecast = skipHeavyBaseFields
@@ -2829,7 +2831,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   const teamIdentity = gameState.teamIdentities.find((entry) => entry.teamId === params.teamId) ?? null;
   const rosterEntries = gameState.rosters.filter((entry) => entry.teamId === params.teamId);
   const playerAlreadyOwned = gameState.rosters.some((entry) => entry.playerId === params.playerId);
-  const marketValueReference = player ? getPlayerMarketValue(player) : null;
+  const marketValueReference = player ? getPlayerMarketValue(player, gameState) : null;
   const purchasePriceOverride =
     typeof params.purchasePriceOverride === "number" && Number.isFinite(params.purchasePriceOverride)
       ? Math.max(0, roundValue(params.purchasePriceOverride))
@@ -3614,7 +3616,8 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   const player = activePlayer ? playersById.get(activePlayer.playerId) ?? null : null;
   const cashBefore = teamContext?.cash ?? null;
   const salePlayer = activePlayer ? playersById.get(activePlayer.playerId) ?? null : null;
-  const saleEconomy = resolvePlayerEconomyContract({ player: salePlayer, rosterEntry: activePlayer });
+  // Preis-Vertrag: im neuen Marktwert-Modell traegt `marketValue` den Marktwert (Vorschau = Buchung), das Gehalt bleibt am Leistungswert.
+  const saleEconomy = preisVertragFuer(gameState, salePlayer, activePlayer);
   const saleFactorBreakdownBase = buildTransfermarktSaleFactorBreakdown(gameState, salePlayer, activePlayer);
   const rosterBefore = teamContext?.rosterCount ?? 0;
   const rosterAfterPreview = Math.max(0, rosterBefore - 1);

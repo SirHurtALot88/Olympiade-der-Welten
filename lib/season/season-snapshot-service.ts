@@ -1,4 +1,5 @@
 import { erinnerungsfotosFuerSnapshot } from "@/lib/feier/feier-spielstand";
+import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import type {
   DisciplineCategory,
   GameState,
@@ -115,7 +116,8 @@ function getRosterMarketValue(
   rosterEntry = gameState.rosters.find((entry) => entry.playerId === playerId) ?? null,
 ) {
   const player = playerById.get(playerId) ?? null;
-  return resolvePlayerEconomyContract({ player, rosterEntry }).marketValue;
+  // MARKTWERT-MODELL (21.12.): der Kaderwert zaehlt den neuen Marktwert (nur Stempel `neu`).
+  return preisVertragFuer(gameState, player, rosterEntry).marketValue;
 }
 
 function buildDisciplineCategoryMap(gameState: GameState) {

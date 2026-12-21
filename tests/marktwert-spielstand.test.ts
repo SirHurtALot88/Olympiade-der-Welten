@@ -142,7 +142,7 @@ describe("marktwertFuer / Fortschreibung", () => {
     expect(saisonAnteil(spielstand(true, ["season-1-md-1", "season-1-md-2"]) as never)).toBeCloseTo(0.2, 10);
     expect(leistungVon({ seasonTrainingAccumulator: null } as never, "season-1")).toBe(0);
     const akku = { seasonId: "season-1", verlauf: [{ m: "a", s: "t", y: { x: 1.5 } }, { m: "b", s: "t", y: { x: 3 } }, { m: "c", s: "v" }] };
-    expect(leistungVon({ seasonTrainingAccumulator: akku } as never, "season-1")).toBeCloseTo(1, 10);
+    expect(leistungVon({ seasonTrainingAccumulator: akku } as never, "season-1")).toBeCloseTo(1.125, 10);
     expect(leistungVon({ seasonTrainingAccumulator: akku } as never, "season-2")).toBe(0);
   });
 

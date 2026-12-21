@@ -140,8 +140,8 @@ export function laufzeitFensterFuer(
   if (!player || !laufzeitForderungAktiv(gameState)) return null;
   const pref = buildPlayerContractPreference(player, input.profil ?? null);
   if (!pref) return null;
-  // WUNSCHLAUFZEIT JE STAERKE (H1, Stempel `handgeldRegel`): Stars wollen lang, Rotationsspieler kurz; nur mit Regel, sonst das Profil wie bisher.
-  const profil = handgeldAktivFuer(gameState) ? wunschlaufzeitNachStaerke(pref, marktwertPerzentilListe(gameState, player)) : pref;
+  // WUNSCHLAUFZEIT JE STAERKE (H1, Stempel `handgeldRegel`; Leistungswert, nie der Marktwert: Gehaltsseite, Papier Abschnitt 3): Stars wollen lang, Rotationsspieler kurz; nur mit Regel, sonst das Profil wie bisher.
+  const profil = handgeldAktivFuer(gameState) ? wunschlaufzeitNachStaerke(pref, marktwertPerzentilListe(gameState, player, "leistung")) : pref;
   const festigkeit = laufzeitFestigkeitFuer(gameState, player, input.rosterEntry ?? null, input.leistungsFaktor ?? null);
   const teamId = input.teamId ?? input.rosterEntry?.teamId ?? null;
   const tendenz = teamId && laufzeitTendenzAktivFuer(gameState)

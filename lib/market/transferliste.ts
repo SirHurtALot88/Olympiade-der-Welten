@@ -12,11 +12,11 @@
  * Die KI-Seite (`kiTransferlisteAbschluss`) fasst nur Teams an, die die KI steuert: ein Menschen-Team, auch mit delegiertem Bereich,
  * pflegt seine Liste selbst.
  */
+import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
-import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
 import { transferlisteRegelFuer } from "@/lib/resolve/transferliste-regel";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
@@ -127,7 +127,7 @@ export function kiListenKandidaten(gameState: GameState, teamId: string): KiList
     .map((eintrag) => {
       const spieler = spielerNachId.get(eintrag.playerId);
       if (!spieler) return null;
-      const wirtschaft = resolvePlayerEconomyContract({ player: spieler, rosterEntry: eintrag });
+      const wirtschaft = preisVertragFuer(gameState, spieler, eintrag);
       return { eintrag, mw: wirtschaft.marketValue ?? 0, rest: restSaisonenMitBruchteil(gameState, eintrag) };
     })
     .filter((z): z is NonNullable<typeof z> => z != null);

@@ -6,6 +6,7 @@
  * sie nur fuer die Oberflaeche und rechnet Raenge (Rang 1 ist immer der beste; bei Kosten das guenstigste Team).
  */
 
+import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
 import { berechneZielKurs, kursZuStatus } from "@/lib/board/ziel-kurs";
 import { istTransferBilanzZiel, transferBilanzGebucht } from "@/lib/board/transfer-bilanz-ziel";
 import { buildTeamObjectiveOverview, istZielTauschbar, zielTauschZeitfenster } from "@/lib/board/team-season-objectives-service";
@@ -235,7 +236,7 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
       rasse: p?.race ?? null,
       gehaltSaison: roster ? r2(roster.salary ?? 0) : null,
       gehaltSpieltag: roster ? r2((roster.salary ?? 0) / Math.max(1, gameState.season.matchdayIds?.length ?? 20)) : null,
-      marktwert: p ? (p.marketValue ?? p.displayMarketValue ?? null) : null,
+      marktwert: p ? (marktwertUeberschreibung(gameState, p) ?? p.marketValue ?? p.displayMarketValue ?? null) : null,
     };
   }
 

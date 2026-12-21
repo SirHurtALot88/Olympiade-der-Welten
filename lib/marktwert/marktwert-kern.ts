@@ -44,8 +44,9 @@ export type MwZahlen = {
 
 export const MW_ZAHLEN: MwZahlen = {
   horizont: [1, 0.85, 0.72],
-  wachs: [[18, 0.075], [19, 0.065], [20, 0.059], [21, 0.052], [22, 0.046], [23, 0.042], [24, 0.031], [25, 0.028], [26, 0.023], [99, 0]],
-  abbau: [[29, 0], [32, 0.45], [33, 0.75], [34, 1.0], [35, 1.3], [99, 1.5]],
+  // Fassung 2c (Chris 21.12.: Entfaltung x 1,5): Tempo aus dem Modell-Lauf mit dem Faktor. Ohne ihn (Stand neu7): 18: 0,075 ... 26: 0,023.
+  wachs: [[18, 0.102], [19, 0.087], [20, 0.077], [21, 0.065], [22, 0.056], [23, 0.05], [24, 0.033], [25, 0.029], [26, 0.022], [99, 0]],
+  abbau: [[26, 0], [29, 0.1], [32, 0.45], [33, 0.75], [34, 1.0], [35, 1.3], [99, 1.5]],
   ende: [[26, 0], [29, 0.012], [31, 0.033], [32, 0.064], [33, 0.096], [34, 0.15], [35, 0.215], [36, 0.26], [37, 0.32], [38, 0.34], [39, 0.39], [99, 1]],
   sicht: [[18, 0.3], [19, 0.4], [20, 0.5], [21, 0.6], [22, 0.7], [23, 0.8], [24, 0.9], [99, 1]],
   typLuecke: [[19, 15], [21, 10], [23, 8], [26, 6], [29, 5], [99, 3]],
@@ -133,11 +134,14 @@ export function marktTempoFuer(e: { zuwachs: number | null; marktLuecke: number;
   return 0.5 + (0.5 * anteil) / ueblich;
 }
 
-/** Leistungsfaktor: `leistung` von -1 (spielt nicht oder schwach) bis +1 (ueberragend). */
-export const leistungsFaktorFuer = (leistung: number, Z: MwZahlen = MW_ZAHLEN) => 1 + Z.leistungMax * Math.max(-1, Math.min(1, leistung));
+/** Weiche Bremse statt Klammer (Grundsatz keine harten Deckel): bis +-1 linear, darueber waechst die Wirkung nur noch mit dem Logarithmus (2 -> 1,69; 4 -> 2,39), ohne Obergrenze. */
+export const weichUeberEins = (x: number) => (Math.abs(x) <= 1 ? x : Math.sign(x) * (1 + Math.log(Math.abs(x))));
 
-/** Ruf-Faktor: Ruf 0 bis 1 (0,25 = neutral). */
-export const rufFaktorFuer = (ruf: number, Z: MwZahlen = MW_ZAHLEN) => 1 + Z.rufSpanne * (Math.max(0, Math.min(1, ruf)) - Z.rufNull);
+/** Leistungsfaktor (Fassung 2c): als Malnehmer gebaut (1,12 hoch Leistung), kann nie unter null fallen; +1 = +12 %, -1 = -11 %. `leistung` -1 (spielt nicht oder schwach) bis +1 (ueberragend), darueber weich. */
+export const leistungsFaktorFuer = (leistung: number, Z: MwZahlen = MW_ZAHLEN) => Math.pow(1 + Z.leistungMax, weichUeberEins(leistung));
+
+/** Ruf-Faktor: Ruf 0 = keine Erfolge (natuerlicher Nullpunkt), 1 = Legende, darueber weich weiter (keine Obergrenze); 0,25 = neutral. */
+export const rufFaktorFuer = (ruf: number, Z: MwZahlen = MW_ZAHLEN) => 1 + Z.rufSpanne * (weichUeberEins(Math.max(0, ruf)) - Z.rufNull);
 
 export type MwTeile = { zukunft: number; leistung: number; ruf: number; ziel: number };
 

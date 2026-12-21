@@ -12,6 +12,7 @@
  *
  * Reine Funktionen, kein React, kein `process.env` (Regel: `lib/resolve/transfer-bilanz-regel.ts`). Beruehrt die Wertung der Disziplinen nicht.
  */
+import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
 import type {
   GameState,
   Player,
@@ -82,7 +83,10 @@ function median(werte: readonly number[]): number | null {
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
-function marktwertVon(spieler: Pick<Player, "marketValue" | "displayMarketValue"> | null | undefined): number | null {
+function marktwertVon(spieler: Player | null | undefined, gameState?: GameState | null): number | null {
+  // MARKTWERT-MODELL (21.12.): die Bilanz vergleicht Kauf- und heutigen Wert in Marktwerten (nur Stempel `neu`).
+  const neu = marktwertUeberschreibung(gameState, spieler);
+  if (neu != null) return neu;
   const v = spieler?.displayMarketValue ?? spieler?.marketValue;
   if (!endlich(v)) return null;
   return v > 1000 ? v / 100 : v;
@@ -130,7 +134,7 @@ function baueErwartung(
   const kauf = kaufEintrag(gameState, teamId, playerId);
   const spieler = gameState.players.find((p) => p.id === playerId);
   // Marktwert am Kauftag: der gespeicherte Marktwert des Transfereintrags (exakt), sonst der heutige.
-  const mw = endlich(kauf?.marketValue) ? kauf!.marketValue : marktwertVon(spieler);
+  const mw = endlich(kauf?.marketValue) ? kauf!.marketValue : marktwertVon(spieler, gameState);
   return {
     seasonId: gameState.season.id,
     teamId,
@@ -285,7 +289,7 @@ export function rechneTransferBilanzen(gameState: GameState, eingang: TransferBi
   const vergleich: Array<{ mw: number; ppJe: number; playerId: string }> = [];
   for (const [playerId, a] of jeSpieler) {
     if (a.n < TRANSFER_BILANZ_MINDEST_EINSAETZE) continue;
-    const mw = marktwertVon(spieler.get(playerId));
+    const mw = marktwertVon(spieler.get(playerId), gameState);
     if (mw == null) continue;
     vergleich.push({ mw, ppJe: a.pp / a.n, playerId });
   }
@@ -353,7 +357,7 @@ export function rechneTransferBilanzen(gameState: GameState, eingang: TransferBi
         const erw = gameState.seasonState.transferErwartungen?.[erwartungsSchluessel(seasonId, team.teamId, r.nz.playerId)] ?? null;
         const abloese = endlich(r.nz.roster?.purchasePrice) ? r.nz.roster!.purchasePrice! : endlich(r.nz.kauf?.fee) ? r.nz.kauf!.fee : 0;
         const mwKauf = erw?.marktwert ?? (endlich(r.nz.kauf?.marketValue) ? r.nz.kauf!.marketValue : null);
-        const mwJetzt = marktwertVon(p);
+        const mwJetzt = marktwertVon(p, gameState);
         const n = r.stand.n;
         const ppJe = n > 0 ? r.stand.pp / n : null;
         const soll = n >= TRANSFER_BILANZ_MINDEST_EINSAETZE ? sollFuer(r.nz.playerId, mwKauf) : null;
