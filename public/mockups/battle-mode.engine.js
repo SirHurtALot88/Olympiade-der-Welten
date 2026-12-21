@@ -61926,10 +61926,18 @@
   // Schattenbild. idx: Name -> [Fusspunkt x, y, Schatten-Mitte x, y, Breite] (aus index.json); der Schatten liegt mit seiner Mitte auf dem Fusspunkt und wird VOR dem Teil gezeichnet.
   // Schluessel im Bilder-Satz: r_<name> und r_<name>_s; fuss gilt fuer r_<name>, schAnker fuer r_<name>.
   // Tor, Tafel und Zentrum (PR #2263, public/sprites/welten/zf-tor/<gebiet>/): ebenfalls freigestellt mit Schatten, derselbe Weg wie die Requisiten (Schluessel r_tor, r_tafel, r_zentrum).
+  // ZUSCHAUER IN IS0-BLICKRICHTUNGEN (21.12., public/sprites/welten/zf-zuschauer/<gebiet>/, scripts/baue-zeitfahren-zuschauer.py): je Gebiet zwei erzeugte Ansichten, so = blickt im Bild nach rechts unten (Richtung +gx),
+  // no = blickt nach rechts oben (Richtung -gy); die Richtungen +gy (SW) und -gx (NW) entstehen durch Spiegeln. Eintrag: Name -> [Fusspunkt x, y, Schatten-Mitte x, y, Breite] (aus index.json). Hoellenschlund hat nur no.
+  const ZFH_ZUS_IDX=Object.freeze({
+    frostpass:Object.freeze({zuschauer_so:[31,50,39,16,63],zuschauer_no:[30,43,38,16,60]}),
+    wuestenpfad:Object.freeze({zuschauer_so:[24,32,32,14,48],zuschauer_no:[22,50,30,14,44]}),
+    hoellenschlund:Object.freeze({zuschauer_no:[24,38,32,14,48]}),
+    moorwald:Object.freeze({zuschauer_so:[43,44,51,20,86],zuschauer_no:[32,49,40,16,64]})});
+  const ZFH_ZUS_SK=Object.freeze({frostpass:{so:1,no:1},wuestenpfad:{so:1.3,no:1},hoellenschlund:{no:1.15},moorwald:{so:0.85,no:1}});   // Massstab je Gebiet und Ansicht (Figurengroesse der Rohbilder gleichen)
   function zfHReq(ordner,idx,torIdx){
     const bilder={}, fuss={}, schAnker={}, breit={};
     const eintragen=(wurzel,ix)=>{ for(const n of Object.keys(ix)){ bilder["r_"+n]="welten/"+wurzel+"/"+ordner+"/"+n+".png"; bilder["r_"+n+"_s"]="welten/"+wurzel+"/"+ordner+"/"+n+"_schatten.png"; fuss["r_"+n]=[ix[n][0],ix[n][1]]; schAnker["r_"+n]=[ix[n][2],ix[n][3]]; breit["r_"+n]=ix[n][4]; } };
-    eintragen("zf-requisiten",idx); if(torIdx)eintragen("zf-tor",torIdx);
+    eintragen("zf-requisiten",idx); if(torIdx)eintragen("zf-tor",torIdx); if(ZFH_ZUS_IDX[ordner])eintragen("zf-zuschauer",ZFH_ZUS_IDX[ordner]);
     return Object.freeze({bilder:Object.freeze(bilder),fuss:Object.freeze(fuss),schAnker:Object.freeze(schAnker),breit:Object.freeze(breit)});
   }
   const ZFH_REQ_FROSTPASS=zfHReq("frostpass",{fels_klein:[19,38,27,13,38],fels_gross:[44,68,52,20,88],fels_spitz:[22,86,30,14,45],fels_breit:[46,51,54,21,93],baum_a:[24,65,32,14,48],baum_b:[21,84,29,13,42],pflanze:[23,57,31,14,47],busch:[23,47,31,14,47],spez_a:[20,86,28,13,40],spez_b:[24,55,32,14,49],bergwertung:[51,71,59,21,102],gipfel:[26,74,34,15,52],zuschauer:[23,31,31,14,46],gruppe_felsen:[68,80,76,21,136],gruppe_hang:[63,100,71,21,127],gruppe_wald:[62,100,70,21,124],gruppe_gebiet:[54,100,62,21,109]},{tor:[46,82,54,21,109],tafel:[28,77,36,15,72],zentrum:[72,132,80,21,160]});
@@ -62408,6 +62416,28 @@
       if(w.nahe(p.gx,p.gy)[1]<min)return false;   // nie auf den Weg, auch nicht an seinen Rand
       if(Math.abs((p.gx-S.x)*(S.ny==null?1:S.ny)-(p.gy-S.y)*(S.nx||0))<5&&Math.abs((p.gx-S.x)*(S.nx||0)+(p.gy-S.y)*(S.ny==null?1:S.ny))<13)return false;   // nicht in die Schlucht
       return true; };
+    // 1a) (vor den Dekor-Gruppen, damit diese ihnen ausweichen) Zuschauer-Gruppen (21.12., Chris: sie blicken zur Strecke): an Start, Ziel und den Bergwertungen, NEBEN dem Weg (nie auf der Fahrbahn), in Dreier-Gruppen.
+    //    Die Ansicht folgt der Wegnormale am Ort: der Zuschauer blickt von seiner Seite quer zum Weg, auf die naechste Gitterachse gerundet
+    //    (+gx: so, +gy: so gespiegelt, -gy: no, -gx: no gespiegelt; Bild: +gx zeigt nach rechts unten, +gy nach links unten). Ohne eigene Ansicht (Hoellenschlund: nur no) bleiben die alten Zuschauer.
+    { const Rz=zfHMul((thema.deko.saat||77)+5151), zs=ZFH_ZUS_SK[w.welt]||{so:1,no:1}, hatZ=(a)=>!!gc.req.fuss["r_zuschauer_"+a];
+      const gruppe=(s0,sg,n)=>{ for(let k=0;k<n;k++){
+        let p=null, hw=0;   // bis zu zwoelf Versuche: erst am Sollort, dann etwas versetzt und weiter vom Weg weg
+        for(let v=0;v<12&&!p;v++){
+          const sa=s0+(k-(n-1)/2)*3.1+Rz()*0.8+(v%2?1:-1)*Math.floor((v+1)/2)*1.1; hw=Math.max(zfHHalbBreite(sa),zfHHalbBreite(sa-2),zfHHalbBreite(sa+2));
+          const q=Math.max(4.3,hw+2.5)+Rz()*0.7+(k%2)*0.5+(v%4)*0.7, t=posS(sa,sg*q);
+          const h0=hAt(t.gx,t.gy); let verdeckt=false;   /* steht die Gruppe hinter einer Kante? Gelaende vor ihr (Richtung +gx+gy, zur Kamera) steigt steiler als 1 m je Kachel: dann deckt es sie zu */
+          for(let d=1;d<=5&&!verdeckt;d++)if((hAt(t.gx+d,t.gy+d)-h0)/ZFH_PX>d+0.5)verdeckt=true;
+          if(verdeckt){ stat.zv=(stat.zv||0)+1; continue; }
+          const oks=ok(t,Math.max(3.9,hw+1.8)), nahs=oks&&nah(t.gx,t.gy,2.6), hs=oks&&!nahs&&(!hatZ("no")||halt(t,"zuschauer_no")); if(!oks)stat.zo=(stat.zo||0)+1; else if(nahs)stat.zn=(stat.zn||0)+1; else if(!hs)stat.zh=(stat.zh||0)+1; if(hs)p=t;
+        }
+        if(!p)continue;
+        const fx=sg*p.ty, fy=-sg*p.tx, ax=Math.abs(fx)>=Math.abs(fy), an=ax?(fx>0?["so",false]:["no",true]):(fy>0?["so",true]:["no",false]);
+        if(!hatZ(an[0])){ if(!gc.reqOhneZuschauer)prop("t_zuschauer_"+(Rz()<0.5?"a":"b"),p.gx,p.gy,hAt(p.gx,p.gy),1); continue; }
+        const nm="zuschauer_"+an[0]; if(!halt(p,nm))continue;
+        prop("r_"+nm,p.gx,p.gy,hAt(p.gx,p.gy),zs[an[0]]||1,{spiegel:an[1]}); gesetzt.push([p.gx,p.gy]); stat.namen[nm]=(stat.namen[nm]||0)+1; stat.zuschauer=(stat.zuschauer||0)+1; } };
+      const stellen=[[EXT+2.5,2],[EXT+L-5,3],[EXT+L+5,2]];   // Start (hinter der Linie), Ziel (beiderseits des Tors)
+      for(const z of (BA().gelaende||[])){ if(z.art!=="steigung"||(z.h??50)<62)continue; const sg0=EXT+zfHK(Math.max(z.von,z.bis-0.025),0,1)*L; stellen.push([sg0-9,2],[sg0+6,2]); }
+      for(const [s0,n] of stellen)for(const sg of [-1,1])gruppe(s0,sg,n); }
     // 1) Am Wegrand und an den Haengen daneben: Gruppen als Hauptmittel, Einzelteile zum Auffuellen
     for(let s=EXT+6;s<len-4;s+=3.6+R()*3.6){
       for(const sg of [-1,1]){
@@ -62426,10 +62456,6 @@
         }
       }
     }
-    // 2) Zuschauer an den Zuschauer-Abschnitten, ruhig am Wegrand (sparsamer als frueher)
-    for(const [a0,b0] of thema.deko.zuschauer){ for(let s=EXT+a0*L;s<EXT+b0*L;s+=4.2){
-      const p=posS(s,(R()<0.5?-1:1)*(4.3+R()*0.5)); if(!ok(p,3.9)||nah(p.gx,p.gy,3.2))continue;
-      if(hat("zuschauer")){ if(halt(p,"zuschauer"))setze("zuschauer",p); }else if(!gc.reqOhneZuschauer)prop("t_zuschauer_"+(R()<0.5?"a":"b"),p.gx,p.gy,hAt(p.gx,p.gy),1); } }   // Gebiete ohne neue Zuschauer (Hoelle, Moor) behalten die alten
     // 3) Berge (Rundfahrt): Bergwertungs-Bogen quer ueber den Weg kurz vor dem Gipfel, Gipfelmarke daneben, Felsnadeln und Brocken an den Haengen beiderseits
     for(const z of (BA().gelaende||[])){
       if(z.art!=="steigung"||(z.h??50)<62)continue;
@@ -79028,6 +79054,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfStreckeKarte:(breite)=>{ const w=zfIsoWelt(); if(!w.gemalt||!w.atlas)return null; const b=breite||1344, k=document.createElement("canvas"); k.width=b; k.height=Math.round(w.AH*b/w.AW); k.getContext("2d").drawImage(w.atlas.atl,0,0,k.width,k.height); return k.toDataURL("image/jpeg",0.85); },   // QA/Kontaktbogen: der ganze gemalte Atlas der Strecke als Bild
     zfBlickProbe:()=>zfIsoBlickProbe(),   // Laufrichtung (13.12.): Sektor, gezeigte Richtung, Bildposition je Laeufer (61-09)
     zfFussProbe:()=>zfIsoFussProbe(),   // H2 Nachbesserung 2: Randlage der angezeigten Fuesse (61-09)
+    // Sonde Zuschauer (21.12.): ohne Argument die Liste der Gruppen {name,gx,gy,spiegel}; mit Nummer i stellt sie die freie Kamera auf Gruppe i (Wunsch-Zoom zoom, Standard 3)
+    zfZuschauerSonde:(i,zoom)=>{ const w=zfIsoWelt(), l=w.szene.filter(q=>/^r_zuschauer_/.test(q.name)); if(i===undefined)return l.map(q=>({name:q.name,gx:q.gx,gy:q.gy,spiegel:!!q.spiegel})); const q=l[i]; if(!q)return null;
+      if(zoom!==null){ const z=zfIsoZiel(q.gx,q.gy,q.h); zfIsoK.zoomF=zoom||3; zfIsoFreiSetzen(z[0],z[1]+1.2,"QA Zuschauer"); if(zfIsoK.frei){ zfIsoK.frei.x=z[0]; zfIsoK.frei.y=z[1]+1.2; zfIsoK.x=z[0]; zfIsoK.y=z[1]+1.2; } }
+      return {name:q.name,gx:q.gx,gy:q.gy,spiegel:!!q.spiegel,bild:zfIsoBild(q.gx,q.gy,q.h)}; },
     zfIsoWelt:(id)=>{ if(id!==undefined)zfIsoWeltQa=id||null; const w=zfIsoWelt(); let hmax=-9,hmin=9; for(const v of w.c){ hmax=Math.max(hmax,v); hmin=Math.min(hmin,v); } return {WB:w.WB,HB:w.HB,L:w.L,hmax,hmin,szene:w.szene.length,bruecke:Array.from(w.typ).filter(t=>t===3).length,welt:w.welt,gemalt:!!w.gemalt,atlas:!!w.atlas,atlasFehler:w.atlasFehler||null,requisiten:w.reqStat||null,tor:w.torLage||null}; },
     // ZEITFAHREN-FOLGEKAMERA (Rework 16.11.): Lesesonde fuer QA/Screenshots -- wer ist Fokus, wo steht die Kamera,
     // wie weit sind die Laeufer, wie voll ist ihre Puste und in welche Richtung bewegt sie sich. Schreibt nichts.

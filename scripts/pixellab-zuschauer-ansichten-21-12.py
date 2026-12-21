@@ -14,7 +14,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.pixellab.ai/v2"
 ROH = os.path.join(WURZEL, "data", "generated", "zeitfahren-zuschauer-roh")
 PROTOKOLL = os.path.join(WURZEL, "data", "generated", "zeitfahren-zuschauer-bestellung.json")
-OBERGRENZE = 4.0   # 21.12.: Probe max. 4 Generationen, danach Halt
+OBERGRENZE = 8.0   # 21.12.: Probe max. 4 (2 verbraucht), nach PM-Sichtung weitere 6 fuer die anderen drei Gebiete (Limit 6, ohne Neubestellung)
 
 GRIMY = ("grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully "
          "transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text")
@@ -25,6 +25,17 @@ A = {
     "f_zusch_so": dict(gen=(96, 64), direction="south-east", saat=9600 + 41, text=GRUPPE + ", all three look towards the lower right"),
     "f_zusch_no": dict(gen=(96, 64), direction="north-east", saat=9600 + 42, text=GRUPPE + ", all three look towards the upper right, seen from behind"),
 }
+GEB = {
+    "w": ("dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, turquoise accents",
+          "three small cheering desert nomads in sand coloured robes and turbans with turquoise sashes standing close together side by side, raising their arms, one of them holds a turquoise flag on a pole"),
+    "h": ("dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers",
+          "three small cheering horned demons with dark skin and glowing orange eyes standing close together side by side, raising their arms, one of them holds a tattered red flag on a pole"),
+    "m": ("dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+          "three small cheering swamp folk in ragged hooded purple cloaks standing close together side by side, raising their arms, one of them holds a glowing green lantern on a pole"),
+}
+for _k, (_stil, _gr) in GEB.items():
+    A[_k + "_zusch_so"] = dict(gen=(96, 64), direction="south-east", saat=9600 + 51 + 2 * len(A), gebiet=_k, text=_gr + ", all three look towards the lower right")
+    A[_k + "_zusch_no"] = dict(gen=(96, 64), direction="north-east", saat=9600 + 52 + 2 * len(A), gebiet=_k, text=_gr + ", all three look towards the upper right, seen from behind")
 NEGATIV = "ground, grass patch, base plate, platform, diorama, floor tile, island"
 EXTRA = {"outline": "single color black outline", "detail": "highly detailed", "view": "low top-down", "no_background": True, "isometric": True}
 
@@ -70,12 +81,12 @@ def bestelle(name):
     p = protokoll()
     if name in p:
         print(f"{name}: steht schon im Protokoll ({p[name].get('status')}), uebersprungen"); return
-    if verbraucht(p) >= OBERGRENZE - 2:
+    if verbraucht(p) > OBERGRENZE - 1:
         sys.exit(f"STOPP: {verbraucht(p):.1f} Generationen verbraucht, Obergrenze {OBERGRENZE}. Melden.")
     os.makedirs(ROH, exist_ok=True)
     vorher = guthaben()
     w, h = a["gen"]
-    prompt = a["text"] + ", " + GRIMY + ", " + FROST
+    prompt = a["text"] + ", " + GRIMY + ", " + (GEB[a["gebiet"]][0] if a.get("gebiet") else FROST)
     body = {"description": prompt, "image_size": {"width": w, "height": h}, "seed": a["saat"], "direction": a["direction"]}
     body.update(EXTRA)
     if a.get("negativ", True): body["negative_description"] = NEGATIV

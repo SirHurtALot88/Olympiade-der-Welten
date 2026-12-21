@@ -1,0 +1,26 @@
+# Zeitfahren: Zuschauer blicken zur Strecke (21.12.)
+
+Anlass (Chris, 21.12.): Die Zuschauer am Streckenrand schauten immer nach vorn, nicht zur Strecke. Die Strecken sind prozedural, die Bilder aber fest; also braucht jedes Gebiet mehrere Blickrichtungen. Nur Bild, Wertung und Fingerabdruck unberührt.
+
+## Antwort auf Chris' Frage (Drehung der Assets)
+- Die Welt ist 2D-isometrisch, ein Bild ist kein 3D-Objekt. Eine Figur kann man nicht drehen, nur in anderen Blickrichtungen neu erzeugen.
+- In der Iso-Raute laufen alle Wege entlang der Gitterachsen, die im Bild als vier Diagonalen erscheinen. Vier Blickrichtungen (SO, SW, NO, NW) reichen darum; **zwei werden erzeugt (SO, NO), zwei gespiegelt (SW, NW)**. Das Spiegeln kostet nichts und ist im Setzer schon vorhanden (`spiegel`).
+- Je prozedural gesetztem Gegenstand heißt das: Gegenstände, die eine Blickrichtung haben (Zuschauer, später Tische, Tafeln), brauchen 2 Bilder je Gebiet, rotationssymmetrische (Bäume, Felsen) keines. Tore nutzen das Pfostenpaar (siehe `zeitfahren-tore-ansichten-21-12.md`).
+
+## Bilder (`public/sprites/welten/zf-zuschauer/<gebiet>/`)
+- `zuschauer_so` (blickt im Bild nach rechts unten, Richtung +gx) und `zuschauer_no` (blickt nach rechts oben, Richtung -gy), je mit Schatten. Je Gebiet eine Dreier-Gruppe.
+- PixelLab, 8 Generationen (je 1): Frostpass, Wüste, Hölle, Moor je so und no (Protokoll `data/generated/zeitfahren-zuschauer-bestellung.json`, Skript `scripts/pixellab-zuschauer-ansichten-21-12.py`, Rohbilder `data/generated/zeitfahren-zuschauer-roh/`).
+- Bau: `python3 -I scripts/baue-zeitfahren-zuschauer.py [gebiet]` (`--bogen` für den Kontaktbogen). Die Modelle lieferten Wüste, Hölle und Moor auf Platten bzw. Rasenfleck: Platte per Palette (Frost, Moor) oder per Fusslinie je Figur (Wüste, Hölle, Moor no, weil Plattenfarbe = Kleidung) weggeschnitten.
+- **Hölle hat nur `no`**: die so-Ansicht kam als Vulkan mit Dämonen davor und ist nicht freizustellen. Für die zugewandten Richtungen bleiben dort die alten Höllen-Zuschauer (`t_zuschauer_a/b`). Eine neue so-Ansicht wäre 1 weitere Generation.
+
+## Setzer (`arena-engine/61-09`, `zfHReqSetzen`, Abschnitt 2)
+- Gruppen an **Start, Ziel (beiderseits des Tors) und je Bergwertung** (vor und hinter dem Gestell), beide Wegseiten, je 2 bis 3 Dreiergruppen. Die alten Zufalls-Abschnitte entfallen.
+- Position: neben dem Weg, Abstand mindestens Halbbreite + 2,5 m und `ok(p, Halbbreite + 1,8)`, plus Halt-Regel der Requisiten: nie auf der Fahrbahn.
+- Ansicht nach der Wegnormale am Ort: der Zuschauer blickt von seiner Seite quer zum Weg, auf die nächste Gitterachse gerundet (+gx: so, +gy: so gespiegelt, -gy: no, -gx: no gespiegelt).
+- Maßstab je Gebiet und Ansicht in `ZFH_ZUS_SK` (Figurengröße der Rohbilder angleichen).
+- Sonde: `__arena.zfIsoWelt()` Bildersatz `r_zuschauer_so/no`, Zähler `reqStat.zuschauer`.
+
+## Tor-Banner
+Das Tuch am Tor ist um den Faktor 1,35 größer (`ZFH_TUCH_GROESSE`, Breite und Fall).
+
+Bilder: `/mnt/project-files/abnahme/zeitfahren-zuschauer-21-12/`.

@@ -20,17 +20,29 @@ AUS = os.path.join(WURZEL, "public", "sprites", "welten", "zf-zuschauer")
 spec = importlib.util.spec_from_file_location("req", os.path.join(WURZEL, "scripts", "baue-zeitfahren-requisiten.py"))
 R = importlib.util.module_from_spec(spec); spec.loader.exec_module(R)
 
-# Rohname und Palette der Platte (aus den untersten Zeilen des Rohbilds abgelesen) je Gebiet und Ansicht
+# Rohname und Zuschnitt je Gebiet und Ansicht. Zuschnitt: pal = Farben der Platte (aus dem Rohbild abgelesen), flut = von aussen wegfluten (sonst ueberall ab palY entfernen),
+# cut = Liste (x0, x1, y): ab dieser Zeile faellt alles in den Spalten x0 bis x1 weg (Fusslinie je Figur; die Plattenfarbe gleicht oft der Kleidung, dann geht nur geometrisch)
 GEBIETE = {
     "frostpass": {
-        "so": ("f_zusch_so", [(226, 242, 253), (185, 213, 238), (126, 159, 208), (122, 154, 204), (115, 149, 199), (139, 172, 214)]),
-        "no": ("f_zusch_no", [(229, 245, 250), (158, 195, 231), (80, 110, 134), (85, 116, 139)]),
+        "so": ("f_zusch_so", dict(flut=True, palY=30, pal=[(226, 242, 253), (185, 213, 238), (126, 159, 208), (122, 154, 204), (115, 149, 199), (139, 172, 214)])),
+        "no": ("f_zusch_no", dict(flut=True, pal=[(229, 245, 250), (158, 195, 231), (80, 110, 134), (85, 116, 139)])),
+    },
+    "wuestenpfad": {
+        "so": ("w_zusch_so", dict(pal=[(231, 180, 112), (190, 140, 86)], palY=29, tol=14, cut=[(0, 96, 38), (0, 33, 30), (66, 96, 30)])),
+        "no": ("w_zusch_no", dict(cut=[(0, 31, 30), (31, 41, 42), (41, 54, 51), (54, 67, 45), (67, 96, 30)])),
+    },
+    "hoellenschlund": {
+        "no": ("h_zusch_no", dict(pal=[(59, 58, 60), (64, 63, 65), (94, 93, 93)], palY=30, tol=6, cut=[(0, 27, 34), (27, 40, 39), (40, 56, 38), (56, 75, 41), (75, 96, 34)])),
+    },
+    "moorwald": {
+        "so": ("m_zusch_so", dict(flut=True, pal=[(88, 135, 80), (59, 96, 54), (64, 107, 60), (41, 70, 36), (47, 79, 42), (152, 185, 93), (194, 246, 93), (74, 118, 70)], cut=[(0, 96, 51)])),
+        "no": ("m_zusch_no", dict(pal=[(65, 158, 69), (104, 222, 89), (56, 95, 56), (36, 73, 35), (70, 148, 71), (56, 122, 63)], palY=34, tol=6, cut=[(0, 38, 47), (38, 58, 51), (58, 96, 48)])),
     },
 }
 YMIN = 40   # die Platte liegt im unteren Drittel; weiter oben wird nie etwas weggeschnitten (Muetzen sind weiss)
 
 
-def platte_weg(a, pal, tol=7):
+def platte_weg(a, pal, tol=7, flut=True, palY=YMIN):
     h, w = a.shape[:2]; op = a[..., 3] > 8
     pm = np.zeros((h, w), bool)
     for c in pal:
@@ -42,11 +54,14 @@ def platte_weg(a, pal, tol=7):
         for dy in (-1, 0, 1):
             for dx in (-1, 0, 1):
                 yy, xx = y + dy, x + dx
-                if 0 <= yy < h and 0 <= xx < w and not seen[yy, xx] and pm[yy, xx] and yy >= YMIN:
+                if 0 <= yy < h and 0 <= xx < w and not seen[yy, xx] and pm[yy, xx] and yy >= palY:
                     seen[yy, xx] = True; q.append((yy, xx))
-    b = a.copy(); b[seen & op, 3] = 0
+    b = a.copy()
+    if not flut:   # ohne Flut: jeder Bildpunkt dieser Farben ab palY faellt weg
+        pm[:palY] = False; b[pm, 3] = 0; return b
+    b[seen & op, 3] = 0
     # Reste: Platten-Farben, die von der Flut nicht erreicht wurden (Kantenfarben dazwischen): kleine Gruppen dieser Farben in der unteren Haelfte entfallen
-    rest = pm & ~seen; rest[:YMIN] = False; lab = np.zeros((h, w), bool)
+    rest = pm & ~seen; rest[:palY] = False; lab = np.zeros((h, w), bool)
     for y, x in zip(*np.nonzero(rest)):
         if lab[y, x]: continue
         grp = [(y, x)]; lab[y, x] = True; i = 0
@@ -86,9 +101,11 @@ def reste_weg(a, mini=40):
 def baue(gebiet):
     ziel = os.path.join(AUS, gebiet); os.makedirs(ziel, exist_ok=True)
     index, quellen = {}, {}
-    for ans, (roh, pal) in GEBIETE[gebiet].items():
+    for ans, (roh, sp) in GEBIETE[gebiet].items():
         a = np.array(Image.open(os.path.join(ROH, roh + ".png")).convert("RGBA"))
-        im = Image.fromarray(reste_weg(platte_weg(a, pal)), "RGBA")
+        for x0, x1, y in sp.get("cut", []): a[y:, x0:x1, 3] = 0
+        if sp.get("pal"): a = platte_weg(a, sp["pal"], sp.get("tol", 7), sp.get("flut", False), sp.get("palY", YMIN))
+        im = Image.fromarray(reste_weg(a), "RGBA")
         im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
         n = "zuschauer_" + ans
         im.save(os.path.join(ziel, n + ".png"), "PNG")

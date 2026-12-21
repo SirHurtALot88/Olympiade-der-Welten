@@ -1,0 +1,9 @@
+{
+ "ansicht": "iso (isometric=true, view low top-down), je Gebiet so und no; sw und nw durch Spiegeln im Setzer",
+ "quelle": "PixelLab pixflux (v2/create-image-pixflux), bestellt mit scripts/pixellab-zuschauer-ansichten-21-12.py, Protokoll data/generated/zeitfahren-zuschauer-bestellung.json",
+ "datum": "2026-12-21",
+ "bau": "python3 -I scripts/baue-zeitfahren-zuschauer.py hoellenschlund",
+ "dateien": {
+  "zuschauer_no.png": "h_zusch_no"
+ }
+}
