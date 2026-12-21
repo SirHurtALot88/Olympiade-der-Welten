@@ -52,10 +52,10 @@
   border-radius: 0;
 }
 .fb-band .fb-ort {
-  /* Feste Spalte für den Seitennamen: die Kennzahlen beider Kopfzeilen beginnen an derselben Kante (`--fb-spalte`). */
-  flex: 0 0 var(--fb-spalte);
-  min-width: 0;
-  overflow: hidden;
+  /* Mindestbreite für den Seitennamen: die Kennzahlen beider Kopfzeilen beginnen an derselben Kante (`--fb-spalte`). Ein längerer
+     Name („Nach dem Spieltag“) macht die Spalte breiter, statt abgeschnitten zu werden. */
+  flex: 0 0 auto;
+  min-width: var(--fb-spalte);
   animation: fb-rutsch 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .fb-band .foundation-shell-breadcrumb {
