@@ -1,0 +1,11 @@
+{
+ "quelle": "PixelLab create-image-pixflux (isometrisch, freigestellt), Bestellung 21.12.2026, Skript scripts/pixellab-gebaeude-stadt-21-12.py, Protokoll data/generated/gebaeude-stadt-bestellung.json",
+ "nachbearbeitung": "Bodenplatte per scripts/schneide-gebaeude-stadt-21-12.py weggeschnitten (0 Generationen); boden.png per scripts/gebaeude-stadt-boden-21-12.py gemalt (Rechnung, keine Generation)",
+ "gewaehlte_fassungen": {
+  "training_center_3": "training_center_3b",
+  "specialist_wing_3": "specialist_wing_3c",
+  "fan_shop_4": "fan_shop_4b"
+ },
+ "generationen_gesamt": 45.0,
+ "bilder": 45
+}

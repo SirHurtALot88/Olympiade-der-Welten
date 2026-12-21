@@ -206,3 +206,12 @@ Chris 19.12.: „hier fehlen öfters mal die Bilder“, „Logo fehlt“, „im 
 - **Wächter** `tests/bild-baustein-waechter.test.ts` (Regel `scripts/lib/bild-baustein.mjs`, von Hand `node scripts/bild-baustein-waechter.mjs`): neue rohe `<img>` mit Porträt-/Logo-Quelle und zweite Rechenstellen machen die CI rot; Altlasten je Datei in `scripts/bild-baustein-altlasten.json` (126 am 19.12., darf nur sinken); jedes der 40 Teams braucht seine Logo-Datei.
 
 **Rassen- und Klassen-Icons (Chris, 21.12.):** flache SVG-Symbole statt gemalter PNG-Embleme, bei 16 bis 20 px lesbar. Rassen = Kreis-Abzeichen in der Rassenfarbe (`.race-icon-*`), Klassen = Schild in der Klassenfarbe (rot/grün/blau/gelb wie `.class-color-*`). Quelle ist das Skript `scripts/baue-rassen-klassen-icons.py` (schreibt `public/race-icons/*.svg`, `public/class-icons/*.svg`); neue Rasse oder Klasse dort ergänzen und in `RaceIcon.tsx` bzw. `classVisuals.ts` eintragen. Die alten PNGs bleiben nur für die Mockups in `public/mockups/` liegen.
+
+## Einsatzliste: klare Wörter, eine Stärke-Zahl (Chris, 21.12.)
+
+Chris 21.12.: „was ich da nicht brauche, ist diese Bezeichnung so D2RS, D2PA. Das ist viel zu technisch, das sagt einem überhaupt nichts.“ Freigabe des Konzepts mit „1 ja / 2 ja / 3 ja / 4 ganze team / 5 zahl“ (`docs/design/einsatzliste-neu-21-12.md`, Mockup `public/mockups/einsatzliste-neu-21-12.html`).
+- **Wörter:** Stärke (früher Eig.), Widerstand (Res.), Kosten (Last), Echte Stärke (Platz), Erschöpfung (Ersch.). Keine Kürzel aus Disziplin-Nummer und Rolle; die Rolle steht ausgeschrieben und deutsch (Glossar `docs/regeln/glossar-namen.md`).
+- **Eine Zahl:** Liste, Platzkarte und Vergleich mit dem Gegner zeigen dieselbe echte Stärke, nämlich die, die in die Arena geht. Eine zweite Stärke-Rechnung auf der Seite ist ein Fehler.
+- **„Wechsel bringt“** zeigt die Wirkung fürs ganze Team (Tausch eingerechnet). **Verletzungsrisiko** steht auf der Platzkarte immer als Zahl.
+- **Ziehen und Ablegen** (Chris, 21.12.: „wenn ich den so hochhebe, dass man dann sieht, wie wäre seine Stärke pro Slot“): Solange ein Spieler gehoben ist, zeigt jeder Platz seine echte Stärke dort und die Wirkung fürs Team.
+- **Kader:** keine Spalte „Einsatz heute“ (Marke am Bild genügt); Ansichten in der Reihenfolge Aufstellen, Beide Disziplinen, Zustand.
