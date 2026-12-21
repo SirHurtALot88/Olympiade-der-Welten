@@ -49,6 +49,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Geldkraft, Lohnindex, Abfindung, Kredite zwischen Klubs, Investor-Rettung, Ausbau, Gehaltsbudget", art: "schalter", quelle: "Konzept 20.12. Abschnitt 15 bis 17, noch kein Code (W2 bis W5)" },
   { baustein: "Weltfaktor (Salary-Faktor) und Welt-Börse: Würfel, Ausblick, Fans/Marketing voll elastisch", art: "echt", quelle: "lib/season/welt-boerse.ts (boerseSchritt, marktIndexNach, BOERSE); Würfel `spiel` (0,82 bis 1,24 gleichverteilt, Stempel weltBoerse = alt) nachgebaut aus lib/season/season-economy-factors.ts; Elastizität Sponsor 1, Fans/Marketing 1 (alt 0,7, Spiel 0,8/0,6). Angriff (B) ist Schalter `angriff` (im Spiel: leichte Näherung in kiHebelWahl)" },
   { baustein: "Notreserve statt Rücklage plus Puffer, Überhang als Budget, Gehälter folgen der Konjunktur", art: "echt", quelle: "Stempel `notReserve` (`lib/resolve/not-reserve.ts`, Regel `docs/regeln/not-reserve.md`); das Modell bildet sie mit den Schaltern `ruecklageFaktor`, `tbAnteil`, `angriff`, `lohnKonjunktur` nach, Messung `scripts/wirtschafts-benchmark/horten.ts`" },
+  { baustein: "Geldsenken und Gebiets-Lohn (21.12., nur Modell-Schalter)", art: "schalter", quelle: "`zbKonjunktur` (Reparatur: Zahlungsbereitschaft wächst mit dem Wirtschaftsfaktor wie die Forderung), `gebietLohn` (Lohnniveau je Gebiet nach festen Einnahmen), `anlagenRendite`/`anlagenVerfall` (Gebäude-Rendite), `zielVerschiebung` (Kader-Ziel nach Reichtum), `hoehe.signal=kaderZiel` + `notWacht`, `senke` (Kassen-Abgabe, von Chris abgelehnt, nur Vergleich), `apronL2Anteil` (Vergleich); Messung `scripts/wirtschafts-benchmark/lang-21-12.ts`" },
   { baustein: "Heutige Vorstandsregel (21.12.): Gehaltsrahmen 100 % der festen Einnahmen (Ligageld + Sponsor-Garantie), Sperre 110 %, Polster-Bonus rollierend 50/33/15 %, Aufsteiger-Anteil, Lohn unten, Draft am Rahmen, Ausland unter denselben Regeln (TV-Geld je Gebiet, Sponsoren/Fans ohne Gebietsfaktor)", art: "schalter", quelle: "Stempel vorstandGehaltBasis, vorstandQuote (#2831/#2833), lohnUnten, draftGehaltRahmen (#2837), eigeneSponsoren; im Modell `rahmen`, `lohnUnten`, `startKasse`, `draftSterne`, `ligageld.eigenFest/puffer/ohneKraftEigen`; Messung `scripts/wirtschafts-benchmark/heute-21-12.ts`. Nicht abgebildet: Vertrauensverlauf (fest 5), Paket-Regel aus einer Rechenstelle (Ablöse und Gehalt ziehen getrennt vom Polster), Kaderpflicht-Freigabe als eigene Regel" },
   { baustein: "Ligageld (Sockel + Platz, Liga-2-Anteil) plus eigenes Geld nach Ruf, Aufstiegsprämie, Fallschirm, Abstiegs-/Aufstiegsklausel; Lohnniveau je Leistungsklasse", art: "schalter", quelle: "Konzept 20.12. `gehalt-ligageld-fable-20-12.md` (`ligageld`, `lohnKlassen`, beide Standard aus, nur mit `aufAb`); Vergleich `scripts/wirtschafts-benchmark/gehalt-ligageld.ts`; kein Code im Spiel" },
   { baustein: "Ablöse in Raten, Weiterverkaufsbeteiligung, Leihe, Vorvertrag", art: "fehlt", quelle: "Konzept FM-Bausteine, nicht modelliert" },
@@ -180,6 +181,23 @@ export type Parameter = {
   tbAnteil: number | null;
   /** Vorschlag „Gehälter folgen der Konjunktur“: Forderungen neuer Verträge × (geglätteter Weltfaktor)^Elastizität. 0 = heute (nur der Pool-Index). */
   lohnKonjunktur: number;
+  /** Reparatur 21.12.: Zahlungsbereitschaft und Lernen am Markt rechnen mit demselben Konjunktur-Faktor wie die Forderung (aus = altes Verhalten). */
+  zbKonjunktur?: boolean;
+  /** Lohnniveau je Gebiet nach Geld (Chris 21.12.): Forderungen und Zahlungsbereitschaft steigen mit (Ø feste Einnahmen des Gebiets ÷ Ø aller Klubs) ^ `gebietLohn`; nicht 1:1 (0,35 heißt: bei 1,7-facher Kraft rund 20 % mehr). Wird je Saison neu gerechnet. */
+  gebietLohn?: number;
+  /** Gebäude-Rendite (Chris 21.12., Fanshop u. a.): je Saison zahlen die Anlagen `anlagenRendite` × Bestand als zusätzliche Einnahme (neues Geld von außen), und der Bestand verfällt um `anlagenVerfall`. 0/fehlt = wie bisher. */
+  anlagenRendite?: number;
+  anlagenVerfall?: number;
+  /** Kader-Ziel nach Reichtum (Chris 21.12.): Verschiebung des Kaderziels der normalen Plätze je Gebiet, [Liga 1, Liga 2] (additiv vor dem Runden). Fehlt = 0. */
+  zielVerschiebung?: Partial<Record<Kontinent, [number, number]>>;
+  /**
+   * GELDSENKE (Konzept 21.12., nur Modell): Kasse über `schwelle` × feste Einnahmen (zusätzlich zur Rücklage) wird je Saisonende zum Anteil `anteil` abgeschöpft.
+   * `ziel: "ausbau"` = Geld geht in Anlagen/Investitionen (weg aus der Welt, kein Ruf-Gewinn), `"liga"` = Solidartopf der Liga, geht gleichmäßig an Klubs unter ihrer Schwelle (Umverteilung, Weltsumme bleibt), Rest in Ausbau.
+   * `ab2` = zweiter Anteil, der ab `schwelle2` × feste zusätzlich greift (Steigerung). Fehlt = aus.
+   */
+  senke?: { schwelle: number; anteil: number; ziel: "ausbau" | "liga"; schwelle2?: number; anteil2?: number; /** Anteil des Topfes ausländischer Ligen, der gebietsübergreifend gleichmäßig an alle 40 Olympiade-Klubs geht (Variante c). */ olyAnteil?: number };
+  /** Apron-Verteilung (Variante b, 21.12.): Anteil des Ausgleichs, den die Klubs unter der Linie der Liga 1 an die Liga 2 desselben Gebiets weitergeben (gleichmäßig je Klub). 0 = wie heute. */
+  apronL2Anteil?: number;
   /** Elastizität von Fans und Marketing gegenüber dem Weltfaktor (Spiel: Marketing 0,8, Tickets 0,6, im Mittel etwa 0,7; Sponsor immer 1). */
   fansElast: number;
   /** Gehaltsmarkt (Scheibe 1): `alt` = Forderung nur nach Leistung und Lohnindex, Aufschlag für Freie linear abnehmend (heutiges Spiel); `markt` = Wesen, Klub-Reiz, Zahlungsbereitschaft, Lernen am Markt. */
@@ -224,7 +242,7 @@ export type Parameter = {
    * aller Spieler, sinkt ihr Aufschlag um `schritt`, um mehr als `unten` darunter steigt er; die vier Aufschläge werden danach auf Mittel 1 gebracht. Das Welt-Lohnniveau bleibt daneben bestehen.
    * `null` = ein Lohnniveau für alle (Standard).
    */
-  lohnKlassen: null | { schritt: number; oben: number; unten: number; /** Weiche Bremse (kein Deckel): je Saison zieht dieser Anteil jeden Klassen-Aufschlag zurück Richtung 1; je weiter weg, desto stärker. Fehlt = 0. */ feder?: number; /** Startwerte der vier Klassen-Aufschläge (schwach → stark), fehlt = alle 1. */ start?: [number, number, number, number]; /** Wie im Spiel (`lohn-klassen-spielstand.ts`): Last = Gehaltssumme ÷ Budget wird je Gruppe (unsere Liga / Ausland) durch den Median geteilt. */ medianLast?: boolean; /** Weicher Regler der allgemeinen Lohnhöhe aus dem MITTEL des Drucks: über `schwelle` sinkt die Höhe um `schritt`, unter −`schwelle` steigt sie; ersetzt das Pool-Band. Keine Kappen. */ hoehe?: { schritt: number; schwelle: number; /** `kader`: Signal = Anteil der Klubs mit Kader unter Ziel minus Anteil mit Kader ab `luftAb` (statt Druck-Mittel). */ signal?: "druck" | "kader"; luftAb?: number } };
+  lohnKlassen: null | { schritt: number; oben: number; unten: number; /** Weiche Bremse (kein Deckel): je Saison zieht dieser Anteil jeden Klassen-Aufschlag zurück Richtung 1; je weiter weg, desto stärker. Fehlt = 0. */ feder?: number; /** Startwerte der vier Klassen-Aufschläge (schwach → stark), fehlt = alle 1. */ start?: [number, number, number, number]; /** Wie im Spiel (`lohn-klassen-spielstand.ts`): Last = Gehaltssumme ÷ Budget wird je Gruppe (unsere Liga / Ausland) durch den Median geteilt. */ medianLast?: boolean; /** Weicher Regler der allgemeinen Lohnhöhe aus dem MITTEL des Drucks: über `schwelle` sinkt die Höhe um `schritt`, unter −`schwelle` steigt sie; ersetzt das Pool-Band. Keine Kappen. */ hoehe?: { schritt: number; schwelle: number; /** `kader`: Signal = Anteil der Klubs mit Kader unter Ziel minus Anteil mit Kader ab `luftAb` (statt Druck-Mittel). */ signal?: "druck" | "kader" | "kaderZiel"; luftAb?: number; /** Kassen-Wächter (Reparatur 21.12.): Anteil der Klubs mit Notkredit in dieser Saison; ab dem ersten Wert wird die Lohnhöhe nicht mehr angehoben, ab dem zweiten gesenkt. */ notWacht?: [number, number] } };
   /** Start unserer Liga wie im Spiel statt nach den Einnahmen der Regel: Gehaltssumme je Klub zum Start in Liga 1 / Liga 2 (Mittel der Liga, je Klub nach Einnahmen gestaffelt). `null` = 96 % der Einnahmen (Standard). */
   startLohn: null | [number, number];
   /**
@@ -350,6 +368,7 @@ export const STANDARD: Parameter = {
   angriff: null,
   ruecklageFaktor: 1,
   lohnKonjunktur: 0,
+  zbKonjunktur: false,
   tbAnteil: null,
   klubDaten: false,
   tv: null,
@@ -617,6 +636,10 @@ export type WeltZeile = {
   entwPl: EntwPl;
   /** Weltfaktor dieser Saison (Sponsor, Fans, Marketing). */
   weltFaktor: number;
+  /** Netto-Abfluss der Geldsenke dieser Saison (abgeschöpft minus an Liga-Kollegen verteilt). */
+  senke?: number;
+  gebaeude?: number;
+  gebaeudeBestand?: number;
   /** Marktindex ab der kommenden Saison (Marktwerte der Kader = Kurve × Index; Stand nach dem Preis-Update am Saisonende). */
   marktIndex: number;
   /** Reinvermögen der Welt (200 Klubs): Kasse − Schulden + Kader-Marktwerte + Anlagen; `vorSprung` = ohne den Marktsprung zur kommenden Saison, `oly` = nur unsere 40 Teams. */
@@ -875,11 +898,16 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   // Neu (Gehaltsmarkt): Forderung nach Wesen, Klub-Reiz, Standzeit-Faktor und Schwung (lib/contracts/gehalts-markt.ts). Alt: Leistung × Lohnindex × linear abnehmender Aufschlag.
   const wachstumVon = (p: Spieler) => wachstumsFaktorFuer(p.entw, p.pot - p.rating);
   let fGlatt = 1;
+  let senkeLetzte = 0;
+  let gebaeudeEin = 0;
   const lohnBeiRoh = (p: Spieler, c: Klub) =>
     markt
       ? forderungMarktFuer({ grundgehalt: p.sal * li(p), geldSinn: p.geld, anspruch01: perzentil(p.mw), prestige01: prestigeVon(c), standFaktor: p.klub ? 1 : p.stand, ratingZuwachs: p.rating - p.rA2, wachstumsFaktor: wachstumVon(p) }).forderung
       : p.sal * li(p) * (p.klub ? 1 : 1 + Math.max(0, P.freiAufschlag - P.freiAbbau * p.warte));
-  const lohnBei = (p: Spieler, c: Klub) => lohnBeiRoh(p, c) * Math.pow(fGlatt, P.lohnKonjunktur) * (c.stufe === 2 ? (P.lohnL2 ?? 1) : 1);
+  const gebF: Record<string, number> = {};
+  const lohnBei = (p: Spieler, c: Klub) => lohnBeiRoh(p, c) * Math.pow(fGlatt, P.lohnKonjunktur) * (P.gebietLohn ? (gebF[c.kont] ?? 1) : 1) * (c.stufe === 2 ? (P.lohnL2 ?? 1) : 1);
+  /** Reparatur 21.12.: die Zahlungsbereitschaft muss mit demselben Konjunktur-Faktor wachsen wie die Forderung (`lohnBei`), sonst kauft bei Wirtschaftsfaktor 1,24 niemand mehr (Forderung × 1,24 über der Obergrenze). Nur mit `zbKonjunktur`. */
+  const zbKonj = (c?: Klub): number => (P.zbKonjunktur ? Math.pow(fGlatt, P.lohnKonjunktur) * (P.gebietLohn && c ? (gebF[c.kont] ?? 1) : 1) : 1);
   const lohnSumme = (c: Klub) => summe(c.kader, (p) => p.lohn);
   const finanzwert = (c: Klub) => (c.cc ? 10 : clamp(5 + 4 * Math.log2(einnBasis(c) / 76) + (c.wille - 0.5) * 2, 1, 10));
   const ruecklage = (c: Klub) => P.ruecklageFaktor * (0.05 + (0.2 * (finanzwert(c) - 1)) / 9) * lohnSumme(c);
@@ -891,7 +919,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   };
   /** Obergrenze für einen einzelnen Vertrag: Rahmen × Sperre (110 % der festen Einnahmen) plus Polster-Bonus; sonst wie bisher 103 % des Budgets. */
   const wbGrenze = (c: Klub, halte = 0): number => (P.rahmen ? (wb(c) - c.angr) * (P.rahmen.sperre / P.rahmen.quote + halte) + c.angr : wb(c) * (1.03 + halte));
-  const ziel = (c: Klub) => clamp(Math.round(12 + 2 * c.wille + (c.stufe === 1 ? 1 : 0) + (c.kasse > 2 * ruecklage(c) ? 1 : 0) + P.kaderVerschiebung), 10, 16);
+  const ziel = (c: Klub) => clamp(Math.round(12 + 2 * c.wille + (c.stufe === 1 ? 1 : 0) + (c.kasse > 2 * ruecklage(c) ? 1 : 0) + P.kaderVerschiebung + (P.zielVerschiebung?.[c.kont]?.[c.stufe - 1] ?? 0)), 10, 16);
   const schuld = (c: Klub) => summe(c.kredite, (k) => k.rest);
   const fit = (c: Klub, p: Spieler) => 0.85 + 0.35 * hash01(c.i, p.i);
   const top6 = (c: Klub) => [...c.kader].sort((a, b) => b.mw - a.mw).slice(0, 6);
@@ -910,9 +938,9 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   const lohnApron = (c: Klub) => (E && E.apron === "ohne" ? summe(c.kader, (p) => (p.es ? 0 : p.lohn)) : lohnSumme(c));
 
   // Kontobuch (Σ aller Buchungen einer Saison)
-  type Buch = { einn: number; lohn: number; verw: number; hand: number; abf: number; bankzins: number; bankEin: number; bankAus: number; ausbau: number; investor: number; abl: number; teamzins: number; nichts: number };
+  type Buch = { einn: number; lohn: number; verw: number; hand: number; abf: number; bankzins: number; bankEin: number; bankAus: number; ausbau: number; investor: number; abl: number; teamzins: number; nichts: number; senkeAus: number; senkeEin: number };
   let buch!: Buch;
-  const neuesBuch = (): Buch => ({ einn: 0, lohn: 0, verw: 0, hand: 0, abf: 0, bankzins: 0, bankEin: 0, bankAus: 0, ausbau: 0, investor: 0, abl: 0, teamzins: 0, nichts: 0 });
+  const neuesBuch = (): Buch => ({ einn: 0, lohn: 0, verw: 0, hand: 0, abf: 0, bankzins: 0, bankEin: 0, bankAus: 0, ausbau: 0, investor: 0, abl: 0, teamzins: 0, nichts: 0, senkeAus: 0, senkeEin: 0 });
   type LB = { einn: number; lohn: number; ablRein: number; ablRaus: number; hand: number; abf: number; zins: number; tb: number; kann: number; kaeufe: number; zug: number; apron: number; preisSumme: number; preisMw: number; notkredite: number; investor: number; nichts: number; ausbau: number; angr: number };
   let lb!: Record<string, LB>;
   const jeLiga = (): Record<string, LB> => Object.fromEntries(LIGEN.map((l) => [l.id, { einn: 0, lohn: 0, ablRein: 0, ablRaus: 0, hand: 0, abf: 0, zins: 0, tb: 0, kann: 0, kaeufe: 0, zug: 0, apron: 0, preisSumme: 0, preisMw: 0, notkredite: 0, investor: 0, nichts: 0, ausbau: 0, angr: 0 }]));
@@ -1217,7 +1245,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     // Haltewert (Gewicht, keine Kappe): für einen wertvollen Spieler dehnt der Klub sein Gehaltsbudget und seine Zahlungsbereitschaft um den Haltewert-Aufschlag.
     const halte = halteAufschlagFuer(p.mw);
     const raum = wbGrenze(c, halte) - (lohnSumme(c) - p.lohn) - kaderRuecklage(c, 0);
-    return neu <= raum && neu <= zahlungsbereitschaftFuer({ leistungsGehalt: p.sal * li(p), bedarf01: 0.8, kasse01: clamp((c.kasse - 2 * ruecklage(c)) / einnBasis(c), 0, 1), raum, halte });
+    return neu <= raum && neu <= zahlungsbereitschaftFuer({ leistungsGehalt: p.sal * li(p) * zbKonj(c), bedarf01: 0.8, kasse01: clamp((c.kasse - 2 * ruecklage(c)) / einnBasis(c), 0, 1), raum, halte });
   };
 
   const fenster = (runden: number, art: Fenster) => {
@@ -1329,7 +1357,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           const kasse01 = clamp((k.kasse - 2 * ruecklage(k)) / einnBasis(k), 0, 1);
           // Regel 2 (Gehaltsmarkt): jeder Klub hat eine eigene Grenze; wer mehr fordert, als der Klub für Leistung, Bedarf und Kasse zahlt, wird nicht geholt.
           const zbOk = (p: Spieler, forderung: number, tq: Spieler | null) =>
-            !markt || forderung <= zahlungsbereitschaftFuer({ leistungsGehalt: p.sal * li(p), bedarf01: upg ? 0.5 : 1, kasse01, raum: lohnFrei + (tq ? tq.lohn : 0) });
+            !markt || forderung <= zahlungsbereitschaftFuer({ leistungsGehalt: p.sal * li(p) * zbKonj(k), bedarf01: upg ? 0.5 : 1, kasse01, raum: lohnFrei + (tq ? tq.lohn : 0) });
           const passt = (p: Spieler) => {
             if (!(p.mw > schwelle) || schonGeboten.has(p)) return false;
             const fo = lohnBei(p, k);
@@ -1469,8 +1497,8 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         let beste = 0;
         for (const [k, z] of zb) {
           if (z.raum <= 0) continue;
-          const grenze = zahlungsbereitschaftFuer({ leistungsGehalt: grund, bedarf01: z.bedarf, kasse01: z.kasse01, raum: z.raum });
-          const f1 = forderungMarktFuer({ grundgehalt: grund, geldSinn: p.geld, anspruch01: anspruch, prestige01: prestigeVon(k), standFaktor: 1, ratingZuwachs: zuw, wachstumsFaktor: wachstumVon(p) }).forderung;
+          const grenze = zahlungsbereitschaftFuer({ leistungsGehalt: grund * zbKonj(k), bedarf01: z.bedarf, kasse01: z.kasse01, raum: z.raum });
+          const f1 = zbKonj(k) * forderungMarktFuer({ grundgehalt: grund, geldSinn: p.geld, anspruch01: anspruch, prestige01: prestigeVon(k), standFaktor: 1, ratingZuwachs: zuw, wachstumsFaktor: wachstumVon(p) }).forderung;
           if (f1 > 0) beste = Math.max(beste, grenze / f1);
         }
         p.stand = lerneAmMarkt(p.stand, beste > 0 ? beste : null);
@@ -1804,6 +1832,13 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     for (const c of klubs) c.kaufte = false;
     weltF = weltFaktoren[s - 1] ?? 1;
     fGlatt = 0.5 * fGlatt + 0.5 * weltF;
+    if (P.gebietLohn) {
+      const mw = klubs.reduce((a, c) => a + festPlan(c), 0) / klubs.length;
+      for (const k of KONTINENTE) {
+        const cs = klubs.filter((c) => c.kont === k);
+        gebF[k] = Math.pow(cs.reduce((a, c) => a + festPlan(c), 0) / cs.length / mw, P.gebietLohn);
+      }
+    }
     kreditNeu = 0;
     apronSaison.clear();
     notSet.clear();
@@ -1859,12 +1894,26 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           teams: cs.map((c) => ({ teamId: String(c.i), salary: lohnApron(c), rankShare: 0.3 * einn(c) })),
           ...(P.apronSaetze ? { rateZone1: P.apronSaetze[0], rateZone2: P.apronSaetze[1] } : {}),
         });
+        let nachL2 = 0;
         for (const row of erg.rows) {
           const c = klubs[Number(row.teamId)]!;
           c.kasse += row.nettoDelta;
+          if (P.apronL2Anteil && L.stufe === 1 && row.ausgleich > 0) {
+            const w = P.apronL2Anteil * row.ausgleich;
+            c.kasse -= w;
+            buch.senkeAus += w;
+            nachL2 += w;
+          }
           lb[L.id]!.apron += row.abgabe;
           if (P.apronProtokoll)
             apronSaison.set(c.i, { saison: s, liga: L.id, klub: c.i, ruf: c.ruf, lohn: row.salary, line1: med * P.apronLinien[0], line2: med * P.apronLinien[1], zone: row.salary > med * P.apronLinien[1] ? 2 : row.salary > med * P.apronLinien[0] ? 1 : 0, roh: row.rohAbgabe, abgabe: row.abgabe, ausgleich: row.ausgleich, empfaenger: row.istEmpfaenger, einnahmen: einn(c), weltF });
+        }
+        if (nachL2 > 0) {
+          const l2 = klubs.filter((c) => c.kont === L.kont && c.stufe === 2);
+          for (const c of l2) {
+            c.kasse += nachL2 / l2.length;
+            buch.senkeEin += nachL2 / l2.length;
+          }
         }
       }
     }
@@ -1955,7 +2004,16 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       }
     }
     // Ausbau (Senke) und Ruf
+    gebaeudeEin = 0;
     for (const c of klubs) {
+      if (P.anlagenRendite && c.anlagen > 0) {
+        const r = P.anlagenRendite * c.anlagen;
+        c.kasse += r;
+        buch.nichts += r;
+        lb[c.liga]!.nichts += r;
+        gebaeudeEin += r;
+      }
+      if (P.anlagenVerfall) c.anlagen *= 1 - P.anlagenVerfall;
       const ueber = c.kasse - 2.5 * ruecklage(c) - P.ausbauSchwelle * einn(c);
       if (ueber > 0) {
         const a = P.ausbau * ueber;
@@ -1966,6 +2024,52 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         c.ruf = clamp(c.ruf + (4 * a) / einn(c), 10, 99);
       }
       c.ruf = clamp(c.ruf + norm() * 1.5 - (c.ruf - 55) * 0.01, 10, 99);
+    }
+    // Geldsenke (Konzept 21.12.): reiche Klubs geben jede Saison einen Teil ihres Überhangs ab.
+    senkeLetzte = 0;
+    if (P.senke) {
+      const Z = P.senke;
+      const schwelleVon = (c: Klub, m: number) => ruecklage(c) + m * festPlan(c);
+      const pot: Record<string, number> = {};
+      for (const c of klubs) {
+        if (c.sanierung) continue;
+        let ab = Z.anteil * Math.max(0, c.kasse - schwelleVon(c, Z.schwelle));
+        if (Z.schwelle2 != null && Z.anteil2) ab += Z.anteil2 * Math.max(0, c.kasse - schwelleVon(c, Z.schwelle2));
+        if (ab <= 0) continue;
+        c.kasse -= ab;
+        buch.senkeAus += ab;
+        senkeLetzte += ab;
+        pot[c.liga] = (pot[c.liga] ?? 0) + ab;
+      }
+      if (Z.olyAnteil) {
+        const olyK = klubs.filter((c) => c.oly);
+        let zuOly = 0;
+        for (const [lid, summeAb] of Object.entries(pot)) {
+          if (lid.startsWith("OLY")) continue;
+          zuOly += Z.olyAnteil * summeAb;
+          pot[lid] = (1 - Z.olyAnteil) * summeAb;
+        }
+        for (const c of olyK) {
+          c.kasse += zuOly / olyK.length;
+          buch.senkeEin += zuOly / olyK.length;
+          senkeLetzte -= zuOly / olyK.length;
+        }
+      }
+      for (const [lid, summeAb] of Object.entries(pot)) {
+        if (Z.ziel === "ausbau") continue;
+        const cs = klubs.filter((c) => c.liga === lid && !c.sanierung);
+        const luecke = cs.map((c) => Math.max(0, schwelleVon(c, Z.schwelle) - c.kasse));
+        const sumL = luecke.reduce((a, b) => a + b, 0);
+        if (sumL <= 0) continue;
+        // Umverteilung nach Lücke zur Schwelle, nie über die Lücke hinaus; Rest bleibt gesenkt (Investition).
+        const gesamt = Math.min(summeAb, sumL);
+        cs.forEach((c, i) => {
+          const g = (gesamt * luecke[i]!) / sumL;
+          c.kasse += g;
+          buch.senkeEin += g;
+          senkeLetzte -= g;
+        });
+      }
     }
     // Notverkauf: tief im Minus geht der teuerste Nicht-Kern-Spieler in den Pool (neu: Abfindung, daher höchstens einer je Klub und Jahr)
     {
@@ -2070,10 +2174,22 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       if (P.lohnKlassen.hoehe) {
         const hh = P.lohnKlassen.hoehe;
         let sig = alle;
+        if (hh.signal === "kaderZiel") {
+          // Relativ zum eigenen Gesamtziel T (normales Ziel + Entwicklungsplätze): knapp = 3 und mehr darunter, satt = Ziel erreicht (`luftAb` 17); jede Stufe mehr Luft hebt „satt“ um 1.
+          const ep = E ? E.plaetze : 0;
+          const off = (hh.luftAb ?? 17) - 17;
+          sig = summe(klubs, (c) => (c.kader.length < ziel(c) + ep - 2.5 ? 1 : c.kader.length >= ziel(c) + ep + off ? -1 : 0)) / klubs.length;
+          hoeheSignal = sig;
+        }
         if (hh.signal === "kader") {
           const luft = hh.luftAb ?? 14;
           sig = summe(klubs, (c) => (c.kader.length < 12 ? 1 : c.kader.length >= luft ? -1 : 0)) / klubs.length;
           hoeheSignal = sig;
+        }
+        if (hh.notWacht) {
+          const nA = notSet.size / klubs.length;
+          if (nA > hh.notWacht[1]) sig = Math.max(sig, hh.schwelle + 0.01);
+          else if (nA > hh.notWacht[0]) sig = Math.max(sig, 0);
         }
         if (sig > hh.schwelle) lohnIndex = lohnIndex * (1 - hh.schritt);
         else if (sig < -hh.schwelle) lohnIndex = lohnIndex * (1 + hh.schritt);
@@ -2094,7 +2210,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
 
     // ── Kennzahlen dieser Saison ──
     const kasse1 = summe(klubs, (c) => c.kasse);
-    const sollBuch = buch.einn - buch.lohn - buch.verw - buch.hand - buch.abf - buch.bankzins + buch.bankEin - buch.bankAus - buch.ausbau + buch.investor + buch.nichts;
+    const sollBuch = buch.einn - buch.lohn - buch.verw - buch.hand - buch.abf - buch.bankzins + buch.bankEin - buch.bankAus - buch.ausbau + buch.investor + buch.nichts - buch.senkeAus + buch.senkeEin;
     const top100 = [...spieler].sort((a, b) => b.mw - a.mw).slice(0, 100);
     const jeKlub100 = new Map<Klub, number>();
     for (const p of top100) if (p.klub) jeKlub100.set(p.klub, (jeKlub100.get(p.klub) ?? 0) + 1);
@@ -2289,6 +2405,9 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         };
       })(),
       weltFaktor: weltF,
+      senke: senkeLetzte,
+      gebaeude: gebaeudeEin,
+      gebaeudeBestand: summe(klubs, (c) => c.anlagen),
       marktIndex,
       vermoegen: { kasse: vermKasse, kaderMw: vermMw, anlagen: vermAnlagen, gesamt: vermGesamt, vorSprung: vermVor, oly: vermOly },
       marktSprung: letzterSprung,
