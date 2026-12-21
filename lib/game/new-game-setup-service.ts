@@ -25,7 +25,9 @@ import { fuehreKiBudgetGespraecheAus } from "@/lib/finance/vorstand-budget-gespr
 import { stempleWirtschaftsRegelnBeimAnlegen } from "@/lib/resolve/wirtschafts-regeln";
 import { startbudgetStaffelFuerNeuesSpiel } from "@/lib/resolve/startbudget-staffel";
 import { startbudgetLigageldAnwenden } from "@/lib/resolve/startbudget-ligageld";
-import { ligageldSchalter } from "@/lib/resolve/ligageld";
+import { ligageldSchalter, stempleLigageldNeuesSpiel } from "@/lib/resolve/ligageld";
+import { stempleLohnKlassenNeuesSpiel } from "@/lib/resolve/lohn-klassen";
+import { stempleMarktwertModellNeuesSpiel } from "@/lib/resolve/marktwert-modell";
 import { kaderRegelFuerNeuesSpiel } from "@/lib/resolve/kader-regel";
 import { withNormalizedTeamIdentityOverrides } from "@/lib/foundation/team-identity-settings";
 import { teamWahlAnzeige } from "@/lib/foundation/team-wahl-anzeige";
@@ -789,10 +791,13 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   // safe to run again later (e.g. via ensureSeasonSponsorOffers elsewhere) without reshuffling.
   // SPONSOR-REGEL (24.11., lib/resolve/sponsor-regel.ts): ein neues Battle-Spiel rechnet ab Saison 1 mit dem Liga-Topf (Rueckweg: OLY_SPONSOR_REGEL=aus).
   // Der Stempel steht VOR der Angebotserzeugung: die KI-Wahl unten haengt Vertragsart, Laufzeit und Farben an den Vertrag.
+  // NEUES SPIEL (einziger Weg nach `neu`, 21.12.): Ligageld, Lohnklassen und Marktwert-Modell stempeln ab Saison 1 mit dem Schalter des Servers. Ohne diese Zeile blieben die drei
+  // Stempel nach dem Anlegen `alt` (Laden und Saisonwechsel schalten nie von `alt` auf `neu`). Der Stempel steht VOR der Angebotserzeugung (Sponsor-Planung liest `ligageld`).
+  const mitNeuStempeln = (zustand: GameState): GameState => stempleLigageldNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleMarktwertModellNeuesSpiel(zustand)));
   const gameStateWithSponsorOffers: GameState = ensureSeasonSponsorOffers(
     stempleSponsorRegelBeimAnlegen(
       // KADER-REGEL: Team-Opt und -Minimum der Identitaeten tragen die Verschiebung ab dem ersten Draft (sie wird bei jedem Laden aus dem Stempel neu gesetzt).
-      isBattleMode ? withNormalizedTeamIdentityOverrides(baseGameStateWithSponsorSystem) : baseGameStateWithSponsorSystem,
+      mitNeuStempeln(isBattleMode ? withNormalizedTeamIdentityOverrides(baseGameStateWithSponsorSystem) : baseGameStateWithSponsorSystem),
     ),
   );
 
