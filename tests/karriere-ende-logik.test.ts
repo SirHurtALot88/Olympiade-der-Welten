@@ -316,8 +316,8 @@ describe("karriere-ende: Wiedergeburt zum Saisonwechsel", () => {
       }
     });
 
-    it("Wunderkinder: etwa 1 % der Wiedergeburten mit Potenzial 90 bis 99, alle anderen eng, unter neu7 nie", () => {
-      const N = 1500;
+    it("Wunderkinder: etwa 0,4 % der Wiedergeburten mit Potenzial 90 bis 99, alle anderen eng, unter neu7 nie", () => {
+      const N = 5000;
       const basis = neu8Saison("neu8");
       const ids = Array.from({ length: N }, (_, i) => `w${i}`);
       const gross = {
@@ -333,8 +333,8 @@ describe("karriere-ende: Wiedergeburt zum Saisonwechsel", () => {
       const pot = (gs: GameState) => ids.map((id) => gs.playerPotential!.find((r) => r.playerId === id)!.hiddenPotentialScore!);
       const neu = pot(gebeWiedergeburten("save-a", gross).gameState);
       const wunder = neu.filter((x) => x >= KARRIERE_ZAHLEN.wunder.von);
-      expect(wunder.length).toBeGreaterThan(N * 0.003);
-      expect(wunder.length).toBeLessThan(N * 0.025);
+      expect(wunder.length).toBeGreaterThan(N * 0.0015);
+      expect(wunder.length).toBeLessThan(N * 0.01);
       for (const x of wunder) expect(x).toBeLessThanOrEqual(KARRIERE_ZAHLEN.wunder.bis);
       const normal = neu.filter((x) => x < KARRIERE_ZAHLEN.wunder.von);
       expect(Math.max(...normal)).toBeLessThanOrEqual(65 + 10 + 0.5);

@@ -9,7 +9,7 @@
  *   2. `fuehreKarriereEndenAus`     Saisonende (Schritt Spielerentwicklung, vor den Vertraegen): der Vertrag endet ohne Zahlung und ohne Ablöse, der Spieler verlaesst Kader und Auslandsklub.
  *   3. `gebeWiedergeburten`        Saisonwechsel: gleicher Spieler, neues Leben, Alter 18, neues Potenzial (altes mit Zug 10 % zum Schnitt, +-15, hoechstens 95), Start 55 bis 72 %
  *                                  des neuen Potenzials, gleiche Form der Attribute mit +-6 Streuung, neue Typen; er kommt als freier Spieler in den Pool.
- *                                  Unter `entwicklungsRegel` „neu8“ (21.12.): Form aus den Obergrenzen = Original (nicht der abgebaute Endstand), Zug 0,5, +-10, Start 62 bis 80 %, etwa 1 % Wunderkinder (Potenzial 90 bis 99).
+ *                                  Unter `entwicklungsRegel` „neu8“ (21.12.): Form aus den Obergrenzen = Original (nicht der abgebaute Endstand), Zug 0,5, +-10, Start 62 bis 80 %, etwa 0,4 % Wunderkinder (Potenzial 90 bis 99).
  *
  * Die Anzeige („Letzte Saison“, Uebersicht, Inbox) ist eine eigene Scheibe und liest dieses Buch; hier steht nur die Rechnung. Alle Zahlen in `KARRIERE_ZAHLEN` (Regler).
  * Die Entscheidung ist deterministisch (Spielstand-Kennung, Saison, Spieler), nie `Math.random`. Keine Messung der Karriereenden je Saison ohne Chris' Ja (Mess-Regel).
@@ -66,10 +66,10 @@ export const KARRIERE_ZAHLEN = {
    */
   neu8: { potenzialZug: 0.5, potenzialStreuung: 10, startVon: 0.62, startBis: 0.8 },
   /**
-   * Seltene Wunderkinder (PM-Entscheid 21.12., nur „neu8“): etwa 1 % der Wiedergeburten bekommt ein Potenzial von 90 bis 99 (zieht die Obergrenze 95 durch), sonst bleibt die Spitze eng.
+   * Seltene Wunderkinder (PM-Entscheid 21.12., nur „neu8“): etwa 0,4 % der Wiedergeburten bekommen ein Potenzial von 90 bis 99 (zieht die Obergrenze 95 durch), sonst bleibt die Spitze eng.
    * Eigener Zufallsstrom je Spieler und Saison, die uebrigen Zuege bleiben unberuehrt. Ein Regler, kein Deckel: 0 schaltet sie ab.
    */
-  wunder: { chance: 0.01, von: 90, bis: 99 },
+  wunder: { chance: 0.004, von: 90, bis: 99 },
   /** Alter bei der Wiedergeburt. */
   startAlter: 18,
 } as const;
