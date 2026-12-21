@@ -2685,6 +2685,8 @@ export type VorstandQuoteEintrag = {
   /** Gedaempfte Grundquote und Boost darauf (punkte = grund + boost). */
   grund?: number;
   boost?: number;
+  /** Sonderregel: sparsames Team mit grossem Polster griff in dieser Saison voll an (Halte-Schwelle der Folgesaison niedriger). */
+  wucht?: boolean;
   zeilen: VorstandQuoteZeile[];
   /** Kasse, feste Einnahmen und Quote zum Saisonstart: Grundlage von Betriebsergebnis, Absturz-Schutz und Daempfung der Folgesaison. */
   kasse: number;

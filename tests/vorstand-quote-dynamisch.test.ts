@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/finance/sponsor-erwartung", () => ({ erwarteterSponsorFuerPlanung: () => 80, erwarteterSponsorFuerKaufplanung: () => 100 }));
 
-import { boostGrenzeFuer, berechneQuote, deckungPunkteFuer, friereVorstandQuoteEin, vorstandQuoteFuer, QUOTE_MAX, QUOTE_MIN, QUOTE_SCHRITT, type QuoteEingabe } from "@/lib/finance/vorstand-quote-dynamisch";
+import { boostGrenzeFuer, berechneQuote, deckungFuerHaltung, deckungPunkteFuer, haltungFuer, vorschauGrenzeFuer, DECKUNG_WUCHT, WUCHT_MIN_BOOST, friereVorstandQuoteEin, vorstandQuoteFuer, QUOTE_MAX, QUOTE_MIN, QUOTE_SCHRITT, type QuoteEingabe } from "@/lib/finance/vorstand-quote-dynamisch";
 import { stempleVorstandGehaltBasisNeuesSpiel, vorstandQuoteDynamischAktivFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 
 const basis: QuoteEingabe = { vertrauen: 6, polsterC: 20, zielgehalt: 80, betriebsergebnisC: 0, finanzwert: 5, ehrgeiz: 5, weltFaktor: 1, feste: 80, planbar: 100, festeVorjahr: 80, quoteVorher: 100 };
@@ -148,5 +148,83 @@ describe("Stempel-Marke und Einfrieren", () => {
     expect(e.seasonId).toBe("season-3");
     expect(Math.abs(e.punkte - vor)).toBeLessThanOrEqual(QUOTE_SCHRITT + 1e-9);
     expect(e.vorjahr?.seasonId).toBe("season-2");
+  });
+});
+
+describe("Haltung: Ambition und Finanzstil bestimmen, wie viel Polster fuer hohe Prozente noetig ist", () => {
+  it("Haltung: ehrgeizig und draengend positiv, bescheiden und sparsam negativ, normal 0", () => {
+    expect(haltungFuer(5.5, 5.5)).toBeCloseTo(0, 6);
+    expect(haltungFuer(8, 3)).toBeGreaterThan(0.4);
+    expect(haltungFuer(2, 10)).toBeLessThan(-0.8);
+    expect(haltungFuer(10, 1)).toBe(1);
+  });
+  it("gleiche Lage, gleiche Grundquote: das aggressive Team erreicht eine hoehere Grenze als das normale, das Sicherheitsteam eine niedrigere", () => {
+    const agg = boostGrenzeFuer(100, 80, 100, 20, deckungFuerHaltung(haltungFuer(8, 3)));
+    const norm = boostGrenzeFuer(100, 80, 100, 20);
+    const sich = boostGrenzeFuer(100, 80, 100, 20, deckungFuerHaltung(haltungFuer(3, 8)));
+    expect(agg).toBeGreaterThan(norm);
+    expect(norm).toBeGreaterThan(sich);
+  });
+  it("das aggressive Team braucht fuer dieselbe Quote weniger Polster", () => {
+    const polsterFuer = (h: number, ziel: number) => {
+      let p = 0;
+      while (boostGrenzeFuer(100, 80, 100, p, deckungFuerHaltung(h)) < ziel && p < 500) p += 0.5;
+      return p;
+    };
+    expect(polsterFuer(0.8, 125)).toBeLessThan(polsterFuer(0, 125));
+    expect(polsterFuer(0, 125)).toBeLessThan(polsterFuer(-0.8, 125));
+  });
+  it("Grundquote, 50-%-Grenze und 150 bleiben fuer jede Haltung", () => {
+    expect(boostGrenzeFuer(90, 80, 100, 900, deckungFuerHaltung(1))).toBeCloseTo(135, 6);
+    expect(boostGrenzeFuer(100, 80, 100, 900, deckungFuerHaltung(1))).toBe(QUOTE_MAX);
+  });
+});
+
+describe("Sonderregel: sparsames Team (Cash Creators) mit grossem Polster greift voll an", () => {
+  const cc: QuoteEingabe = { ...basis, finanzwert: 10, ehrgeiz: 2, quoteVorher: 110, grundVorher: 100, boostVorher: 10, feste: 80, planbar: 100 };
+  it("ohne grosses Polster (unter 1 Saison feste) gibt es keinen Boost", () => {
+    expect(berechneQuote({ ...cc, polsterC: 60 }).boost).toBe(0);
+    expect(berechneQuote({ ...cc, polsterC: 60 }).wucht).toBe(false);
+  });
+  it("mit grossem Polster (ab 1 Saison feste) greift es an: Boost ueber 0, Marke wucht", () => {
+    const q = berechneQuote({ ...cc, polsterC: 90 });
+    expect(q.wucht).toBe(true);
+    expect(q.boost).toBeGreaterThan(0);
+    expect(q.boostMax).toBeGreaterThan(q.grund + WUCHT_MIN_BOOST);
+    expect(q.punkte).toBeLessThanOrEqual(QUOTE_MAX);
+    expect(q.zeilen.some((z) => z.schluessel === "boost" && z.text.includes("voller Angriff"))).toBe(true);
+  });
+  it("ein sparsames Team ohne Sonderregel (normale Haltung) bekommt dasselbe nicht: nur Finanzwert 5", () => {
+    expect(berechneQuote({ ...cc, finanzwert: 5, ehrgeiz: 2, polsterC: 90 }).wucht).toBe(false);
+  });
+  it("Vorschau ueber 3 Saisons deckelt den Angriff: bei knappem Polster traegt die Vorschau weniger als die Deckung, bei dichtem Verbrauch zieht sich das Team zurueck", () => {
+    const polster = 0.62 * 80;
+    const q = berechneQuote({ ...cc, polsterC: polster, wuchtVorher: true, quoteVorher: 130, grundVorher: 106, boostVorher: 24 });
+    expect(q.wucht).toBe(true);
+    expect(q.boostMax).toBeCloseTo(vorschauGrenzeFuer(80, 100, polster), 1);
+    expect(q.boostMax).toBeLessThan(boostGrenzeFuer(q.grund, 80, 100, polster, DECKUNG_WUCHT));
+    // Polster verbraucht (unter 0,6 Saisons): Rueckzug, Boost faellt sofort auf 0.
+    const rueck = berechneQuote({ ...cc, polsterC: 0.5 * 80, wuchtVorher: true, quoteVorher: 130, grundVorher: 106, boostVorher: 24 });
+    expect(rueck.wucht).toBe(false);
+    expect(rueck.boost).toBe(0);
+    expect(rueck.punkte).toBe(rueck.grund);
+  });
+  it("Halte-Schwelle: ein Team, das schon angreift, bleibt bei 0,6 Saisons Polster dabei, ein neues nicht", () => {
+    const polster = 0.7 * 80;
+    expect(berechneQuote({ ...cc, polsterC: polster, wuchtVorher: false }).wucht).toBe(false);
+    expect(berechneQuote({ ...cc, polsterC: polster, wuchtVorher: true }).wucht).toBe(true);
+    expect(berechneQuote({ ...cc, polsterC: 0.5 * 80, wuchtVorher: true }).wucht).toBe(false);
+  });
+  it("Krise (feste um mehr als 10 % gefallen) sperrt auch den Angriff", () => {
+    const q = berechneQuote({ ...cc, polsterC: 120, festeVorjahr: 120 });
+    expect(q.wucht).toBe(false);
+    expect(q.boost).toBe(0);
+  });
+  it("Deckel +50 % von G und 150 bleiben, Daempfung +10 je Saison bleibt", () => {
+    const q = berechneQuote({ ...cc, polsterC: 400, quoteVorher: 100, grundVorher: 100, boostVorher: 0 });
+    expect(q.boost).toBeLessThanOrEqual(QUOTE_SCHRITT);
+    expect(q.boostMax).toBeLessThanOrEqual(QUOTE_MAX);
+    expect(q.boostMax - q.grund).toBeLessThanOrEqual(0.5 * q.grund + 1e-9);
+    expect(DECKUNG_WUCHT.laufzeit).toBeLessThan(2);
   });
 });
