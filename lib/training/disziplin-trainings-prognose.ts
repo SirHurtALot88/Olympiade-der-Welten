@@ -22,6 +22,7 @@ import {
   bestimmeTrainingsZiel,
   hatVollenAttributbogen,
 } from "@/lib/training/spieltag-training";
+import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
 import { prognostiziereSaisonEntwicklung } from "@/lib/training/saison-entwicklung-prognose";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
@@ -29,6 +30,8 @@ export type DisziplinTrainingsPrognoseZeile = {
   disziplinId: string;
   /** Disziplinwert heute (Engine mit heutigen Attributen). */
   heute: number;
+  /** Disziplinwert zum Saisonstart (Engine mit den Attributen vor dem ersten gebuchten Spieltag, andere Spieler wie heute), `null` ohne gebuchten Spieltag. */
+  start: number | null;
   /** Disziplinwert mit den projizierten Attributen (andere Spieler unveraendert). */
   prognose: number;
   /** `prognose - heute`, zwei Nachkommastellen. */
@@ -140,12 +143,17 @@ export function prognostiziereDisziplinTraining(input: {
   if (!eignung) return null;
   const heute = eignung.heute;
   const nachher = eignung.nachher;
+  // Saisonstart (21.12.): gleiche Rechnung mit den Attributen vor dem ersten gebuchten Spieltag, damit die Anzeige gebucht und Prognose auf einer Basis zeigt.
+  const startRoh = baueSaisonStartAttribute(original, gameState);
+  const startAttribute = startRoh ? ({ ...(original.attributeSheetStats as PlayerGeneratorAttributes), ...startRoh } as PlayerGeneratorAttributes) : null;
+  const startEignung = startAttribute ? berechneEignungNachAttributen({ players: gameState.players, playerId: original.id, neueAttribute: startAttribute }) : null;
   const zeilen: DisziplinTrainingsPrognoseZeile[] = Object.keys(heute).map((disziplinId) => {
     const h = heute[disziplinId] ?? 0;
     const p = nachher[disziplinId] ?? h;
     return {
       disziplinId,
       heute: h,
+      start: startEignung ? (startEignung.nachher[disziplinId] ?? null) : null,
       prognose: p,
       delta: Number((p - h).toFixed(2)),
       kaderRangHeute: rangImKader(gameState, original.id, disziplinId, h),

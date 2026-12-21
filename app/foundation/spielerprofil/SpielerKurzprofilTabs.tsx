@@ -376,8 +376,8 @@ export function ReiterEntwicklung({
       </Abschnitt>
 
       {eigener && !nebel && data.zuwachsQuellen ? (
-        <Abschnitt titel="Woher der Zuwachs kommt" klein="Prognose bis Saisonende" testId="spielerkurzprofil-zuwachs-quellen">
-          <ZuwachsQuellenBlock quellen={data.zuwachsQuellen} testId="spielerkurzprofil-quellen" />
+        <Abschnitt titel="Woher der Zuwachs kommt" klein="gebucht und Prognose" testId="spielerkurzprofil-zuwachs-quellen">
+          <ZuwachsQuellenBlock quellen={data.zuwachsQuellen} gebucht={data.zuwachsQuellenGebucht ?? null} testId="spielerkurzprofil-quellen" />
         </Abschnitt>
       ) : null}
 

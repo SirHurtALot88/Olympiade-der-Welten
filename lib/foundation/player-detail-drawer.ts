@@ -1,4 +1,5 @@
-import { zuwachsQuellenFuerSpieler } from "@/lib/training/zuwachs-quellen-spieler";
+import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
+import { saisonBildFuerSpieler } from "@/lib/training/zuwachs-quellen-spieler";
 import type { ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
 import { jahresplanMitSaisonLabels } from "@/lib/contracts/vertragslaufzeit";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
@@ -488,6 +489,10 @@ export type PlayerDetailDrawerData = {
   seasonTrainingForecast: PlayerSeasonTrainingForecast | null;
   /** Woher die Attributpunkte bis Saisonende kommen (Einsaetze, Training, Einrichtung, Anlage, Alter ...); nur eigene Spieler, sonst `null`. */
   zuwachsQuellen?: ZuwachsQuellen | null;
+  /** Dasselbe für die schon gebuchten Spieltage der Saison (gebucht plus Prognose auf derselben Basis, 21.12.). */
+  zuwachsQuellenGebucht?: ZuwachsQuellen | null;
+  /** Attributwerte am Saisonende laut Prognose (nur eigene Spieler), für den Prognose-Teil der Balken im Profil. */
+  attributeEnde?: Partial<Record<PlayerGeneratorAttributeName, number>> | null;
   /** Uebersetzung des Attribut-Forecasts in Diszi-Werte (siehe player-discipline-training-forecast). */
   disciplineTrainingForecast: PlayerDisciplineTrainingForecast | null;
   progressionEconomyPreview: {
@@ -973,40 +978,7 @@ function buildScoutedDisciplineValuesFromPlayer(input: {
   });
 }
 
-/**
- * Saisonstart je Attribut (Chris 16.12.: „Saisonstart → heute → Decke“). Quelle ist der Saisonbilanz-Stand
- * `seasonTrainingAccumulator.startAttribute`: der Stand vor dem ersten gebuchten Spieltag dieser Saison.
- * Fehlt er (Saves, die vor dem Feld gebucht wurden), rechnet die Anzeige ihn aus dem Verlauf zurueck:
- * heute minus die Summe der gebuchten Veraenderungen (z + p - a) der Saison. Nur Anzeige, die Wertung liest diesen Wert nicht.
- * Nicht die Basislinie: der kompakte Payload traegt deren Attribute nicht mehr, dort stand bisher immer „–“.
- */
-export function baueSaisonStartAttribute(
-  player: Pick<Player, "seasonTrainingAccumulator" | "attributeSheetStats"> | null | undefined,
-  gameState: GameState,
-): Partial<Record<PlayerGeneratorAttributeName, number>> | null {
-  const akku = player?.seasonTrainingAccumulator;
-  if (!akku || akku.seasonId !== gameState.season?.id) return null;
-  if (akku.startAttribute) return { ...akku.startAttribute };
-  const stats = player?.attributeSheetStats;
-  const gebucht = (akku.verlauf ?? []).filter((e) => e.s === "t" && !e.o);
-  if (!stats || gebucht.length === 0) return null;
-  const summe: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
-  for (const e of gebucht) {
-    for (const [a, w] of Object.entries(e.z ?? {}) as Array<[PlayerGeneratorAttributeName, number]>)
-      summe[a] = (summe[a] ?? 0) + w;
-    for (const [a, w] of Object.entries(e.p ?? {}) as Array<[PlayerGeneratorAttributeName, number]>)
-      summe[a] = (summe[a] ?? 0) + w;
-    for (const [a, w] of Object.entries(e.a ?? {}) as Array<[PlayerGeneratorAttributeName, number]>)
-      summe[a] = (summe[a] ?? 0) - w;
-  }
-  const start: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
-  for (const [a, jetzt] of Object.entries(stats) as Array<[PlayerGeneratorAttributeName, unknown]>) {
-    if (typeof jetzt !== "number" || !Number.isFinite(jetzt)) continue;
-    start[a] = Math.round((jetzt - (summe[a] ?? 0)) * 100) / 100;
-  }
-  return Object.keys(start).length > 0 ? start : null;
-}
-
+export { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
 function buildBaselineAttributeDeltas(
   player: Pick<Player, "id" | "attributeSheetStats"> | null,
   gameState: GameState,
@@ -2548,7 +2520,8 @@ export function buildPlayerDrawerDataFromGameState(input: {
         })
       : null;
   // Herkunft des Zuwachses (21.12.): gleiche Sichtbarkeit wie die Saison-Prognose, eigene Rechnung mit dem Ziel der Buchung.
-  const zuwachsQuellen = team && rosterEntry && (team.humanControlled !== false || DEBUG_FORCE_PLAYER_VISIBILITY) ? zuwachsQuellenFuerSpieler(input.gameState, player.id) : null;
+  const saisonBild = team && rosterEntry && (team.humanControlled !== false || DEBUG_FORCE_PLAYER_VISIBILITY) ? saisonBildFuerSpieler(input.gameState, player.id) : null;
+  const zuwachsQuellen = saisonBild?.prognose ?? null;
   // Was der Attribut-Forecast in den DISZIPLINEN bedeutet. Haengt am selben Sichtbarkeitsgatter
   // wie `seasonTrainingForecast` — ohne Forecast gibt es hier nichts zu uebersetzen.
   const disciplineTrainingForecast = buildPlayerDisciplineTrainingForecast({
@@ -2809,6 +2782,8 @@ export function buildPlayerDrawerDataFromGameState(input: {
     attributeHistoryRows,
     seasonTrainingForecast,
     zuwachsQuellen,
+    zuwachsQuellenGebucht: saisonBild?.gebucht ?? null,
+    attributeEnde: saisonBild?.attributeEnde ?? null,
     disciplineTrainingForecast,
     seasonPerformance,
     transferContext: {
