@@ -1124,12 +1124,16 @@ describe("player detail drawer", () => {
     expect(data?.attributeVisibility).toBe("exact");
     expect(data?.potential).toBeNull();
     expect(data?.potentialOverallStars).toBeNull();
-    expect(data?.scoutPotential?.potentialRange).toEqual({ min: 70, max: 99 });
-    expect(data?.scoutPotential?.starRating).toBe("5.0 Sterne");
+    const bereich = data?.scoutPotential?.potentialRange;
+    // Der wahre Wert (86) liegt in der Spanne, aber nicht in der Mitte (Chris 21.12.).
+    expect(bereich).toBeTruthy();
+    expect(bereich!.min).toBeLessThanOrEqual(86);
+    expect(bereich!.max).toBeGreaterThanOrEqual(86);
+    expect((bereich!.min + bereich!.max) / 2).not.toBe(86);
     expect(data?.scoutPotential?.trainingSpeedMultiplier).toBe(1.09);
   });
 
-  it("reveals the exact own-squad potential at scouting office L5", () => {
+  it("keeps a rest span (±3) for the own squad even at scouting office L5, exact only in debug view", async () => {
     const player = createPlayer({ id: "player-potential-l5", potential: 86 });
     const gameState = withScoutingOffice(createGameState({ player, withRoster: true }), "team-1", 5);
     gameState.playerPotential = [
@@ -1141,7 +1145,7 @@ describe("player detail drawer", () => {
         source: "generated",
       },
     ];
-    const data = buildPlayerDrawerDataFromGameState({
+    const data = await buildDrawerWithFogOfWar({
       gameState,
       playerId: player.id,
       source: "sqlite",
@@ -1149,7 +1153,13 @@ describe("player detail drawer", () => {
     });
 
     expect(data?.attributeVisibility).toBe("exact");
-    expect(data?.potential).toBe(86);
+    expect(data?.potential).toBeNull();
+    const bereich = data?.scoutPotential?.potentialRange;
+    expect(bereich).toBeTruthy();
+    expect(bereich!.max - bereich!.min).toBe(6);
+    expect(bereich!.min).toBeLessThanOrEqual(86);
+    expect(bereich!.max).toBeGreaterThanOrEqual(86);
+    expect((bereich!.min + bereich!.max) / 2).not.toBe(86);
   });
 
   it("tightens the own-squad potential band monotonically with scouting office level", async () => {
