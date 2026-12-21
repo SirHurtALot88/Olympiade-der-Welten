@@ -109,6 +109,19 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
                 {u.ruf.wert} <SterneZeile n={u.ruf.stufe} groesse="klein" />
               </b>
             </div>
+            {u.tvGeld ? (
+              <div
+                className="st-kpi"
+                data-testid="st-tv-geld"
+                title={`TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Preisgeld ${zahlDe(u.tvGeld.preisgeld, 1)} C ${u.tvGeld.rang == null ? "bei Ligamitte" : `bei Platz ${u.tvGeld.rang}`} (${u.tvGeld.gebucht ? "gebucht" : "Hochrechnung"}).`}
+              >
+                <span className="st-gk">TV-Gelder</span>
+                <b className="bc-t">
+                  {zahlDe(u.tvGeld.gesamt, 1)} C
+                  <small className="st-kpi-klein">Sockel {zahlDe(u.tvGeld.sockel, 1)} + Preisgeld {zahlDe(u.tvGeld.preisgeld, 1)}{u.tvGeld.gebucht ? "" : " (Hochrechnung)"}</small>
+                </b>
+              </div>
+            ) : null}
             <div
               className="st-kpi"
               title={
@@ -822,7 +835,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
 
 /* ─────────────────────────────────────────────── Ziele und Praemien ─────────────────────────────────── */
 
-function Fortschritt({ z }: { z: NonNullable<SterneUebersicht["ziel"]> }) {
+function Fortschritt({ z, liga }: { z: NonNullable<SterneUebersicht["ziel"]>; liga?: number }) {
   // Achse von Start (bzw. Null-Wert) bis Ziel; Plaetze laufen rueckwaerts (kleiner ist besser).
   const links = z.kleinerBesser ? z.nullWert : Math.min(z.nullWert, z.start, z.stand);
   const rechts = z.kleinerBesser ? z.ziel : Math.max(z.ziel, z.stand, z.prognose);
@@ -843,6 +856,7 @@ function Fortschritt({ z }: { z: NonNullable<SterneUebersicht["ziel"]> }) {
       <span className={nahe ? "o nahe" : "o"} style={{ left: nahe ? pos(z.stand) : `clamp(3.4em, ${pos(z.stand)}, calc(100% - 3.4em))` }}>
         <small>heute</small>
         {fmt(z.stand)}
+        {z.kleinerBesser && liga ? ` von ${liga}` : ""}
       </span>
       <span className="o r0" style={{ left: pos(z.ziel) }}>
         <small>Ziel</small>
@@ -912,7 +926,7 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
             <p>{z.woSehen}</p>
           </div>
         </div>
-        <Fortschritt z={z} />
+        <Fortschritt z={z} liga={u.ruf.ligaGroesse} />
         <div className="st-zielunten">
           <div className="st-verlaufbox">
             <span className="st-gk">
@@ -1141,7 +1155,7 @@ function SaisonAnsicht(props: SponsorenSterneProps & { onAngebote: () => void })
                 </span>
                 <span className="mitte">
                   <b className="bc-t">
-                    {f.punkte} Punkte{f.platzUnterPartnern != null ? ` · Platz ${f.platzUnterPartnern} von ${f.teilnehmer}` : ""}
+                    {f.punkte} Punkte{f.platzUnterPartnern != null ? ` · Platz ${f.platzUnterPartnern} von ${f.teilnehmer} Partnern` : ""}
                   </b>
                   <i>
                     <u style={{ width: `${f.teilnehmer > 0 && f.platzUnterPartnern != null ? 100 - ((f.platzUnterPartnern - 1) / Math.max(1, f.teilnehmer)) * 100 : 10}%` }} />

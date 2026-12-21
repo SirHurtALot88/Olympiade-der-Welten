@@ -14,11 +14,19 @@
  *     Spieler UNTER VERTRAG, sobald die Kader gefuellt sind (mindestens 10 je Team); davor (Draft, leere Kader) ueber die ganze Liste.
  *  Faktor = f(p) x n. Er steht AUSSERHALB der Klammer 0,5 bis 1,45 der Forderung (wie die Laufzeit-Forderung).
  *
- * Alles hier ist rein; der Stempel (`gehaltskurveAktivFuer`) entscheidet nur in `gehaltskurveFaktorFuer`.
+ * LOHNKLASSEN (Schritt 4 des Gehaltskonzepts, 20.12., Stempel `lohnKlassen`, Doku `docs/regeln/lohn-klassen.md`): dieselbe Kurve, aber BEWEGLICH. Mit aktivem Stempel steht an
+ * der Stelle der fuenf festen Stuetzstellen ein Lohnniveau je Leistungsklasse (vier Klassen nach Marktwert-Perzentil, Stuetzen bei 12,5 / 37,5 / 62,5 / 87,5 %, dazwischen linear).
+ * Startwerte sind die heutige Kurve an diesen vier Stellen (Mittel 1); am Saisonende zieht jede Klasse nach Angebot und Nachfrage hoechstens 4 % nach, dazu eine weiche Bremse
+ * von 4 % zur Mitte (kein harter Deckel). Das Buch steht im Spielstand (`seasonState.lohnNiveau`), die Rechnung des Nachziehens in `lohnKlassenNachziehen`, die Messung des
+ * Drucks in `lib/contracts/lohn-klassen-spielstand.ts`. Dazu die allgemeine HOEHE (`lohnHoeheNachziehen`, Buch `lohnNiveau.hoehe`): ein weicher Regler aus den Kadergroessen (Anteil unter 12 gegen Anteil ab 15), +/- 3 % je Saison.
+ * Gehalt liest nie den neuen Marktwert (Marktwert-Rework, `docs/regeln/lohn-klassen.md`), nur `player.marketValue` (Leistungswert). Der Weltfaktor wirkt wie bisher ueber `konjunkturForderungFuer` auf den Lohn (nicht auf den Marktwert).
+ *
+ * Alles hier ist rein; die Stempel (`gehaltskurveAktivFuer`, `lohnKlassenAktivFuer`) entscheiden nur in `gehaltskurveFaktorFuer`.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { gehaltskurveAktivFuer } from "@/lib/resolve/gehaltskurve";
+import { lohnKlassenAktivFuer } from "@/lib/resolve/lohn-klassen";
 
 /** Stuetzstellen (Perzentil 0 bis 1, Faktor) in der Mitte jeder Stufe; dazwischen linear, ausserhalb konstant. */
 export const GEHALTSKURVE_STUETZEN: ReadonlyArray<readonly [number, number]> = [
@@ -29,19 +37,134 @@ export const GEHALTSKURVE_STUETZEN: ReadonlyArray<readonly [number, number]> = [
   [0.99, 1.3],
 ];
 
-/** Statusfaktor f(p) vor der Normierung, stetig. */
-export function gehaltskurveStatusFaktor(perzentil: number): number {
+export type Stuetzen = ReadonlyArray<readonly [number, number]>;
+
+/** Statusfaktor f(p) vor der Normierung, stetig. Ohne Angabe die festen Stuetzstellen (alt), mit Lohnklassen deren Niveaus (`lohnNiveauStuetzen`). */
+export function gehaltskurveStatusFaktor(perzentil: number, stuetzen: Stuetzen = GEHALTSKURVE_STUETZEN): number {
   const p = Number.isFinite(perzentil) ? Math.min(1, Math.max(0, perzentil)) : 0.5;
-  const erste = GEHALTSKURVE_STUETZEN[0]!;
+  const erste = stuetzen[0]!;
   if (p <= erste[0]) return erste[1];
-  for (let i = 1; i < GEHALTSKURVE_STUETZEN.length; i++) {
-    const [p1, f1] = GEHALTSKURVE_STUETZEN[i]!;
+  for (let i = 1; i < stuetzen.length; i++) {
+    const [p1, f1] = stuetzen[i]!;
     if (p <= p1) {
-      const [p0, f0] = GEHALTSKURVE_STUETZEN[i - 1]!;
+      const [p0, f0] = stuetzen[i - 1]!;
       return f0 + ((f1 - f0) * (p - p0)) / (p1 - p0);
     }
   }
-  return GEHALTSKURVE_STUETZEN[GEHALTSKURVE_STUETZEN.length - 1]![1];
+  return stuetzen[stuetzen.length - 1]![1];
+}
+
+// ───────────────────────── LOHNKLASSEN (Schritt 4) ─────────────────────────
+
+/** Vier Leistungsklassen nach Marktwert-Perzentil (schwach bis stark); die Stuetzen liegen in der Mitte jeder Klasse. */
+export const LOHN_KLASSEN_STUETZ_PERZENTILE: readonly [number, number, number, number] = [0.125, 0.375, 0.625, 0.875];
+
+/** Zahlen des Nachziehens (eine Stelle zum Drehen, Modell `scripts/wirtschafts-benchmark/gehalt-ligageld.ts`, Variante `balance`). Keine Kappen: Schritt und Bremse sind weich. */
+export const LOHN_KLASSEN = {
+  /** Je Saison zieht eine Klasse mit klarem Druck um diesen Anteil nach (hoechstens 4 %). */
+  schritt: 0.04,
+  /** Weiche Bremse: je Saison zieht jedes Niveau um diesen Anteil (im Logarithmus) zurueck zur Mitte 1. */
+  feder: 0.04,
+  /** Druck-Unterschied einer Klasse zum Mittel aller Spieler (Werte −1 bis +1), ab dem sie nachzieht. */
+  schwelle: 0.08,
+  /** Kaderziel, unter dem ein Arbeitgeber „Druck“ hat, und die Quote Gehaltssumme zu Budget, ab der er zu viel zahlt bzw. Geld uebrig hat. */
+  kaderZiel: 12,
+  quoteOben: 1.03,
+  quoteUnten: 0.94,
+  /** Gehaltsbudget eines Klubs = (Basis + Wille × Ehrgeiz 0 bis 1) × Einnahmen (wie `gehaltsbudgetOly` im Modell). */
+  budgetBasis: 0.72,
+  budgetWille: 0.12,
+  /**
+   * LOHNHOEHE (weicher Regler, 20.12.): die allgemeine Hoehe aller vier Klassen zusammen. Signal = Anteil der Arbeitgeber mit Kader unter `kaderZiel` MINUS Anteil mit Kader ab `luftAb`
+   * (−1 bis +1, alle Klubs der Welt, Mensch und KI gleich). Ueber `schwelle` sinkt die Hoehe je Saison um `schritt` (die Klubs bekommen den Kader nicht voll), unter −`schwelle` steigt sie
+   * (Kader ueberall voll, Geld uebrig), dazwischen bleibt sie. Start 1 (heutige Gehaelter), keine Kappen. Das Druck-Mittel ueber alle Spieler taugt nicht als Hoehe-Signal (Modell 20.12.):
+   * die Last wird am Median der Gruppe gemessen und ist darum strukturell im Plus.
+   */
+  hoehe: { schritt: 0.03, schwelle: 0.05, luftAb: 15 },
+} as const;
+
+export type LohnNiveau = [number, number, number, number];
+
+/** Klasse (0 schwach bis 3 stark) eines Marktwert-Perzentils. */
+export function lohnKlasseVonPerzentil(perzentil: number): number {
+  return Math.min(3, Math.max(0, Math.floor((Number.isFinite(perzentil) ? perzentil : 0.5) * 4)));
+}
+
+/** Startniveau = die heutige Kurve an den vier Stuetzen, auf Mittel 1 gebracht. Gleiche Summe wie heute, nur die Form. */
+export function lohnNiveauStart(): LohnNiveau {
+  const roh = LOHN_KLASSEN_STUETZ_PERZENTILE.map((p) => gehaltskurveStatusFaktor(p));
+  const mittel = roh.reduce((a, b) => a + b, 0) / roh.length;
+  return roh.map((x) => x / mittel) as LohnNiveau;
+}
+
+/** Stuetzstellen der Kurve fuer ein Buch von Niveaus. */
+export function lohnNiveauStuetzen(niveau: readonly number[]): Stuetzen {
+  return LOHN_KLASSEN_STUETZ_PERZENTILE.map((p, i) => [p, niveau[i] ?? 1] as const);
+}
+
+/**
+ * NACHZIEHEN (einmal je Saison, rein). `druck[k]` ist die Summe, `zahl[k]` die Anzahl der Spieler der Klasse k, jeder Spieler traegt den Druck seines Arbeitgebers
+ * (+1 = Kader nicht voll oder Gehaltssumme ueber Budget, −1 = Kader voll und Budget nicht ausgeschoepft, sonst 0). Eine Klasse mit deutlich hoeherem Druck als das Mittel
+ * aller Spieler wird 4 % billiger (die Arbeitgeber koennen sie nicht bezahlen), eine mit deutlich niedrigerem 4 % teurer (Geld uebrig, die Reichen bieten). Danach die weiche
+ * Bremse zur Mitte und die Rueckfuehrung auf Mittel 1 (nur das Verhaeltnis der Klassen wandert, die Hoehe regelt der Weltfaktor).
+ */
+export function lohnKlassenNachziehen(niveau: readonly number[], druck: readonly number[], zahl: readonly number[]): LohnNiveau {
+  const alleZahl = zahl.reduce((a, b) => a + b, 0);
+  const alle = alleZahl > 0 ? druck.reduce((a, b) => a + b, 0) / alleZahl : 0;
+  const neu = [0, 1, 2, 3].map((k) => {
+    let f = niveau[k] && niveau[k]! > 0 ? niveau[k]! : 1;
+    const d = (zahl[k] ? druck[k]! / zahl[k]! : alle) - alle;
+    if (d > LOHN_KLASSEN.schwelle) f *= 1 - LOHN_KLASSEN.schritt;
+    else if (d < -LOHN_KLASSEN.schwelle) f *= 1 + LOHN_KLASSEN.schritt;
+    return Math.pow(f, 1 - LOHN_KLASSEN.feder);
+  });
+  const mittel = neu.reduce((a, b) => a + b, 0) / 4;
+  return neu.map((x) => x / mittel) as LohnNiveau;
+}
+
+/**
+ * LOHNHOEHE: das Signal aus den Kadergroessen aller Arbeitgeber (rein): Anteil mit Kader unter `kaderZiel` minus Anteil mit Kader ab `luftAb`. Ohne Klubs 0.
+ */
+export function lohnHoeheSignal(kader: readonly number[]): number {
+  const n = kader.length;
+  if (n === 0) return 0;
+  let unter = 0;
+  let luft = 0;
+  for (const k of kader) {
+    if (k < LOHN_KLASSEN.kaderZiel) unter++;
+    else if (k >= LOHN_KLASSEN.hoehe.luftAb) luft++;
+  }
+  return (unter - luft) / n;
+}
+
+/**
+ * LOHNHOEHE nachziehen (einmal je Saison, rein). Innerhalb der Schwelle bleibt die Hoehe, sonst ±`schritt` (multiplikativ, ohne Ober- oder Untergrenze: haelt der Mangel an, sinken die
+ * Gehaelter weiter, bis die Kader voll werden).
+ */
+export function lohnHoeheNachziehen(hoehe: number, signal: number): number {
+  const h = Number.isFinite(hoehe) && hoehe > 0 ? hoehe : 1;
+  if (!Number.isFinite(signal)) return h;
+  if (signal > LOHN_KLASSEN.hoehe.schwelle) return h * (1 - LOHN_KLASSEN.hoehe.schritt);
+  if (signal < -LOHN_KLASSEN.hoehe.schwelle) return h * (1 + LOHN_KLASSEN.hoehe.schritt);
+  return h;
+}
+
+/** Die allgemeine Lohnhoehe dieses Spielstands (Buch `lohnNiveau.hoehe`); ohne Eintrag 1 (heutige Gehaelter). */
+export function lohnHoeheVon(gameState: Pick<GameState, "seasonState"> | null | undefined): number {
+  const h = gameState?.seasonState?.lohnNiveau?.hoehe;
+  return typeof h === "number" && Number.isFinite(h) && h > 0 ? h : 1;
+}
+
+/** Das Buch der Niveaus eines Spielstands; ohne Eintrag der Start (die heutige Kurve). */
+export function lohnNiveauVon(gameState: Pick<GameState, "seasonState"> | null | undefined): LohnNiveau {
+  const n = gameState?.seasonState?.lohnNiveau?.niveau;
+  if (Array.isArray(n) && n.length === 4 && n.every((x) => Number.isFinite(x) && x > 0)) return [n[0]!, n[1]!, n[2]!, n[3]!];
+  return lohnNiveauStart();
+}
+
+/** Stuetzstellen, die dieser Spielstand heute verlangt: Lohnklassen (Niveaus aus dem Buch) oder die festen. */
+export function gehaltskurveStuetzenFuer(gameState: Pick<GameState, "seasonState" | "season"> | null | undefined): Stuetzen {
+  return gameState && lohnKlassenAktivFuer(gameState) ? lohnNiveauStuetzen(lohnNiveauVon(gameState)) : GEHALTSKURVE_STUETZEN;
 }
 
 export type GehaltskurveTabelle = {
@@ -74,7 +197,7 @@ export function gehaltskurvePerzentil(marktwerteAufsteigend: number[], marktwert
 }
 
 /** Baut die Tabelle aus (Marktwert, Gehalt)-Paaren. Ohne brauchbare Paare: Normierung 1. */
-export function baueGehaltskurveTabelle(spieler: ReadonlyArray<{ marktwert: number; gehalt: number }>): GehaltskurveTabelle {
+export function baueGehaltskurveTabelle(spieler: ReadonlyArray<{ marktwert: number; gehalt: number }>, stuetzen: Stuetzen = GEHALTSKURVE_STUETZEN): GehaltskurveTabelle {
   const gueltig = spieler.filter((s) => Number.isFinite(s.marktwert) && s.marktwert > 0);
   const marktwerte = gueltig.map((s) => s.marktwert).sort((a, b) => a - b);
   let summeAlt = 0;
@@ -82,7 +205,7 @@ export function baueGehaltskurveTabelle(spieler: ReadonlyArray<{ marktwert: numb
   for (const s of gueltig) {
     if (!Number.isFinite(s.gehalt) || s.gehalt <= 0) continue;
     summeAlt += s.gehalt;
-    summeNeu += s.gehalt * gehaltskurveStatusFaktor(gehaltskurvePerzentil(marktwerte, s.marktwert));
+    summeNeu += s.gehalt * gehaltskurveStatusFaktor(gehaltskurvePerzentil(marktwerte, s.marktwert), stuetzen);
   }
   return { marktwerte, norm: summeNeu > 0 ? summeAlt / summeNeu : 1 };
 }
@@ -95,10 +218,14 @@ export function gehaltskurveFaktorAusTabelle(tabelle: GehaltskurveTabelle, markt
 
 // Je Spielerliste gemerkt (die Liste wird bei Aenderungen neu angelegt, also zaehlt die Identitaet): Marktwert, Gehalt, Perzentil-Faktor je Spieler.
 type PoolEintrag = { marktwert: number; gehalt: number };
-type PoolTabelle = { tabelle: GehaltskurveTabelle; jeId: Map<string, PoolEintrag> };
+type PoolTabelle = { tabelle: GehaltskurveTabelle; jeId: Map<string, PoolEintrag>; /** Normierung ueber die ganze Liste je Stuetzen-Satz (Lohnklassen aendern die Stuetzen). */ normJeStuetzen: Map<string, number> };
 const poolCache = new WeakMap<Player[], PoolTabelle>();
-// Normierung ueber die Kader, je Kaderliste gemerkt.
-const kaderNormCache = new WeakMap<object, number>();
+// Normierung ueber die Kader, je Kaderliste und Stuetzen-Satz gemerkt.
+const kaderNormCache = new WeakMap<object, Map<string, number>>();
+
+function stuetzenSchluessel(stuetzen: Stuetzen): string {
+  return stuetzen === GEHALTSKURVE_STUETZEN ? "fest" : stuetzen.map(([p, f]) => `${p}:${f.toFixed(6)}`).join("|");
+}
 
 function poolFuer(spieler: Player[]): PoolTabelle {
   const gemerkt = poolCache.get(spieler);
@@ -109,9 +236,19 @@ function poolFuer(spieler: Player[]): PoolTabelle {
     jeId.set(player.id, { marktwert: wirtschaft.marketValue ?? Number.NaN, gehalt: wirtschaft.salary ?? Number.NaN });
   }
   const tabelle = baueGehaltskurveTabelle([...jeId.values()]);
-  const neu = { tabelle, jeId };
+  const neu: PoolTabelle = { tabelle, jeId, normJeStuetzen: new Map([["fest", tabelle.norm]]) };
   poolCache.set(spieler, neu);
   return neu;
+}
+
+/** Normierung ueber die ganze Liste fuer einen Stuetzen-Satz (die feste ist beim Anlegen schon gerechnet). */
+function listenNormFuer(pool: PoolTabelle, stuetzen: Stuetzen): number {
+  const schluessel = stuetzenSchluessel(stuetzen);
+  const gemerkt = pool.normJeStuetzen.get(schluessel);
+  if (gemerkt != null) return gemerkt;
+  const norm = baueGehaltskurveTabelle([...pool.jeId.values()], stuetzen).norm;
+  pool.normJeStuetzen.set(schluessel, norm);
+  return norm;
 }
 
 /** Die Tabelle (Perzentile und Normierung ueber die ganze Liste) fuer die Spielerliste eines Spielstands. */
@@ -123,11 +260,12 @@ export function gehaltskurveTabelleFuer(spieler: Player[]): GehaltskurveTabelle 
 export const GEHALTSKURVE_KADER_MINDEST_JE_TEAM = 10;
 
 /** Normierung n ueber die Spieler unter Vertrag (nur mit gefuellten Kadern), sonst die der ganzen Liste. */
-function normFuer(gameState: Pick<GameState, "players" | "rosters" | "teams">, pool: PoolTabelle): number {
+function normFuer(gameState: Pick<GameState, "players" | "rosters" | "teams">, pool: PoolTabelle, stuetzen: Stuetzen): number {
   const rosters = gameState.rosters;
   const teams = gameState.teams?.length ?? 0;
-  if (!Array.isArray(rosters) || teams === 0 || rosters.length < GEHALTSKURVE_KADER_MINDEST_JE_TEAM * teams) return pool.tabelle.norm;
-  const gemerkt = kaderNormCache.get(rosters);
+  if (!Array.isArray(rosters) || teams === 0 || rosters.length < GEHALTSKURVE_KADER_MINDEST_JE_TEAM * teams) return listenNormFuer(pool, stuetzen);
+  const schluessel = stuetzenSchluessel(stuetzen);
+  const gemerkt = kaderNormCache.get(rosters)?.get(schluessel);
   if (gemerkt != null) return gemerkt;
   let summeAlt = 0;
   let summeNeu = 0;
@@ -135,27 +273,49 @@ function normFuer(gameState: Pick<GameState, "players" | "rosters" | "teams">, p
     const p = pool.jeId.get(eintrag.playerId);
     if (!p || !Number.isFinite(p.marktwert) || p.marktwert <= 0 || !Number.isFinite(p.gehalt) || p.gehalt <= 0) continue;
     summeAlt += p.gehalt;
-    summeNeu += p.gehalt * gehaltskurveStatusFaktor(gehaltskurvePerzentil(pool.tabelle.marktwerte, p.marktwert));
+    summeNeu += p.gehalt * gehaltskurveStatusFaktor(gehaltskurvePerzentil(pool.tabelle.marktwerte, p.marktwert), stuetzen);
   }
-  const norm = summeNeu > 0 ? summeAlt / summeNeu : pool.tabelle.norm;
-  kaderNormCache.set(rosters, norm);
+  const norm = summeNeu > 0 ? summeAlt / summeNeu : listenNormFuer(pool, stuetzen);
+  const je = kaderNormCache.get(rosters) ?? new Map<string, number>();
+  je.set(schluessel, norm);
+  kaderNormCache.set(rosters, je);
   return norm;
 }
 
 /**
- * DER FAKTOR FUER EINEN NEUEN VERTRAG. 1, solange der Stempel `gehaltskurve` alt ist (Standard) oder die Notbremse greift.
+ * DER FAKTOR FUER EINEN NEUEN VERTRAG. 1, solange beide Stempel (`gehaltskurve`, `lohnKlassen`) alt sind oder die Notbremse greift.
+ * Mit `lohnKlassen` neu stehen die Niveaus der vier Leistungsklassen an der Stelle der festen Stuetzstellen (Schritt 4); sonst die Kurve vom 19.12.
  * Gezeigt = gebucht: Vorschau, KI-Kauf, Draft und Verlaengerung rufen alle diese eine Funktion.
  */
 export function gehaltskurveFaktorFuer(
   gameState: Pick<GameState, "players" | "seasonState" | "season"> & Partial<Pick<GameState, "rosters" | "teams">> | null | undefined,
   player: Player | null | undefined,
 ): number {
-  if (!gameState || !player || !gehaltskurveAktivFuer(gameState)) return 1;
+  if (!gameState || !player || !(gehaltskurveAktivFuer(gameState) || lohnKlassenAktivFuer(gameState))) return 1;
   const liste = gameState.players;
   if (!Array.isArray(liste) || liste.length === 0) return 1;
   const pool = poolFuer(liste);
   const marktwert = pool.jeId.get(player.id)?.marktwert ?? resolvePlayerEconomyContract({ player }).marketValue;
   if (marktwert == null || !Number.isFinite(marktwert) || marktwert <= 0) return 1;
-  const norm = normFuer(gameState as Pick<GameState, "players" | "rosters" | "teams">, pool);
-  return gehaltskurveStatusFaktor(gehaltskurvePerzentil(pool.tabelle.marktwerte, marktwert)) * norm;
+  const stuetzen = gehaltskurveStuetzenFuer(gameState);
+  const norm = normFuer(gameState as Pick<GameState, "players" | "rosters" | "teams">, pool, stuetzen);
+  // Die Normierung haelt die Summe der Gehaelter gleich (nur die Form), die allgemeine Hoehe kommt vom weichen Regler (nur mit Lohnklassen, sonst 1).
+  const hoehe = lohnKlassenAktivFuer(gameState) ? lohnHoeheVon(gameState) : 1;
+  return gehaltskurveStatusFaktor(gehaltskurvePerzentil(pool.tabelle.marktwerte, marktwert), stuetzen) * norm * hoehe;
+}
+
+/**
+ * Faktor der Lohnklassen RELATIV zum Start (heutige Kurve) fuer einen Marktwert: `f_jetzt(p) / f_start(p)` mal die allgemeine Lohnhoehe. Das ist, was die Auslandsklubs bekommen (Schritt 4: dieselbe Kurve,
+ * ihre Gehaelter folgen den Niveaus, ohne eigene Normierung). 1 mit alten Lohnklassen. Rein, gemerkt je Spielerliste.
+ */
+export function lohnKlassenRelativFuer(gameState: Pick<GameState, "players" | "seasonState" | "season"> | null | undefined): ((marktwert: number) => number) | null {
+  if (!gameState || !lohnKlassenAktivFuer(gameState) || !Array.isArray(gameState.players) || gameState.players.length === 0) return null;
+  const marktwerte = poolFuer(gameState.players).tabelle.marktwerte;
+  const jetzt = lohnNiveauStuetzen(lohnNiveauVon(gameState));
+  const start = lohnNiveauStuetzen(lohnNiveauStart());
+  const hoehe = lohnHoeheVon(gameState);
+  return (marktwert) => {
+    const p = gehaltskurvePerzentil(marktwerte, marktwert);
+    return (gehaltskurveStatusFaktor(p, jetzt) / gehaltskurveStatusFaktor(p, start)) * hoehe;
+  };
 }

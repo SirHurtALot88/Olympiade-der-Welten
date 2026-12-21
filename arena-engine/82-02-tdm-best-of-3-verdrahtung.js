@@ -340,6 +340,28 @@
   }
   // UHR OBEN MITTE (PM-Sichtung 20.12.): in der Aufnahme sitzt dort die Uhr, im Spiel das HUD; Einblender und Schilder bleiben davon weg. Leinwandpunkte, nur Anzeige.
   function tdmUhrZone(){ return {x0:W/2-105,x1:W/2+105,y0:0,y1:58}; }
+  // TAFELN OBEN (20.12.): die beiden Teamtafeln (#bbugL/#bbugR, Kopfleiste Spielerlebnis) liegen als DOM ueber der Leinwand; Texte auf der Leinwand (Rueckkehr-Hinweis am Tor) duerfen nicht darunter verschwinden.
+  // Zonen in Leinwandpunkten, aus den echten Rechtecken gemessen (halbe Sekunde zwischengespeichert); ohne Tafeln (versteckt, App-HUD) leer. Reine Anzeige.
+  let tdmTafelZonenCache=null, tdmTafelZonenMs=-1e9;
+  function tdmTafelZonen(){
+    const ms=jetztMs(); if(tdmTafelZonenCache&&ms-tdmTafelZonenMs<500)return tdmTafelZonenCache;
+    const z=[];
+    try{
+      const rc=cv.getBoundingClientRect();
+      if(rc.width>0&&rc.height>0)for(const id of ["bbugL","bbugR"]){
+        const el=document.getElementById(id), r=el&&el.getBoundingClientRect(); if(!r||!r.width||!r.height)continue;
+        const sx=W/rc.width, sy=H/rc.height, x0=(r.left-rc.left)*sx, x1=(r.right-rc.left)*sx, y0=(r.top-rc.top)*sy, y1=(r.bottom-rc.top)*sy;
+        if(x1>0&&x0<W&&y1>0&&y0<H)z.push({x0,x1,y0,y1});
+      }
+    }catch{}
+    tdmTafelZonenCache=z; tdmTafelZonenMs=ms; return z;
+  }
+  // Name im Rueckkehr-Hinweis: voll, solange er kurz genug ist, sonst "V. Nachname" (nie mitten im Wort mit Punkt abgeschnitten).
+  function tdmRespName(n){
+    n=String(n||""); if(n.length<=20)return n;
+    const t=n.split(/\s+/).filter(Boolean); if(t.length<2)return n.slice(0,19)+"\u2026";
+    const k=t[0][0]+". "+t[t.length-1]; return k.length<=20?k:k.slice(0,19)+"\u2026";
+  }
   // BEZIEHUNGEN IM TDM (B4, 15.12.): Nachlese des letzten Respawn-Gefechts -- jede Ausschaltung, Heilung und jedes Abfangen mit Namen und ABSTAND in Metern (88 Leinwandpunkte = 2 m, wie die 2-m-Regel
   // der Kontakte), damit die App daraus Spieler-Beziehungen bucht (`lib/beziehungen/begegnungen.ts`; sie prueft die Naehe noch einmal). Reine Nachlese: kein rr(), kein Feld an Kaempfer-
   // oder Protokollobjekten; wird am Anfang jedes Respawn-Gefechts geleert und von `spieleTdmGefechtMitBeziehungen` (90-03) gelesen.
@@ -421,6 +443,8 @@
     KZW_VERH_AN=KV;
     const KP=KLA&&koerper&&tdmPusteAktiv();   // K3: Puste und Rueckzug (nur mit kampfLeicht und Koerper)
     KZW_PUSTE_AN=KP; KZW_PUSTE_LEER.clear();
+    KZW_JAGD_ASS.clear();
+    KZW_ROLLEN_AN=KLA&&koerper&&tdmRollenAktiv();   // T2: Rollen-Staffel (nur mit kampfLeicht, Koerper und Stempel tdmRollen)
     // Das eigene Tor: Seite 0 links, Seite 1 rechts, die Kaempfer der Seite untereinander gefaechert (kein Stapeln beim Zurueckkehren).
     for(let s=0;s<N;s++){
       const eigene=kaempfer.filter(k=>k.side===s), n=eigene.length;
@@ -478,6 +502,7 @@
         angriffe.push({A,ziel,schwach});
       }
       if(KV)kzwEinsatz(angriffe,kaempfer,t,wurf);   // K2: Halt und Lage-Bewertung (Luecke schliessen, jagen) auf dem Stand vom Taktbeginn
+      if(KZW_ROLLEN_AN)kzwRollenZiele(angriffe,kaempfer);   // T2b: Verfolger brechen an der gegnerischen Hinterreihe ab, Assassinen jagen seltener (nur Stempel tdmRollen)
       // P8a: Zielwechsel (Neubewertung): wer seinem Ziel nicht herankam und jetzt ein anderes waehlt, meldet das (Anzeige-Ereignis); `kzwAbst0` = Abstand zum Ziel vor dem Weg dieses Taktes.
       if(koerper){ const kopf=kaempfer[0]; if(kopf.kzwWechselAlle>0)kopf.kzwWechselAlle--; }   // hoechstens eine Meldung je 5 Takte im ganzen Gefecht (sonst stapeln sich die Texte)
       if(koerper)for(const x of angriffe){
@@ -672,7 +697,7 @@
     if(koerper)TDM_KOERPER_ROLLEN.set(ergebnis,kaempfer.map(k=>k.rolle||"nahkampf"));
     if(SCH)ergebnis.schiri=tdmSchBeschreibung(SCH);
     if(HIND){ ergebnis.hind=kzwHindernisBeschreibung(HIND); ergebnis.hindEnde=HIND.waende.map(w=>w.seg.map(sg=>({hp:r10(sg.hp), bruch:sg.bruch}))); }
-    KZW_HIND_STAND=null; KZW_VERH_AN=false; KZW_PUSTE_AN=false; KZW_PUSTE_LEER.clear();
+    KZW_HIND_STAND=null; KZW_VERH_AN=false; KZW_PUSTE_AN=false; KZW_ROLLEN_AN=false; KZW_PUSTE_LEER.clear();
     return ergebnis;
   }
   function tdmGefechtRespawn(seiten,saat,jeSeite){
@@ -1013,19 +1038,10 @@
     // FORMAT "RESPAWN" (P7c, reine Anzeige): `rueckSek` = Sekunden bis zur Rueckkehr, `null` = bleibt liegen (Fall in den letzten 30 s), `undefined` = kein Respawn-Format (alter Text).
     // Im Respawn-Format ist „raus aus dem Kampf“ falsch: vor 0:30 kommt die Figur zurueck.
     const text=rueckSek===undefined?tg.n+" fällt.":rueckSek==null?tg.n+" fällt — bleibt liegen.":tg.n+" fällt — kommt in "+rueckSek+" s zurück.";
-    const caption=rueckSek===undefined?waehleCaption(CAPTION_KO,tg.n)
-      :rueckSek==null?waehleCaption(CAPTION_KO_LIEGT,tg.n):waehleCaption(CAPTION_KO_ZURUECK,tg.n,rueckSek);
+    // T5/T7 (20.12.): im Respawn-Format sagt der Satz schon „fällt — kommt in n s zurück“; die zweite Zeile mit demselben Inhalt (Caption) entfällt, die Tafel nennt es nur einmal.
+    const caption=rueckSek===undefined?waehleCaption(CAPTION_KO,tg.n):undefined;
     feed(tg.side,text,big,caption,kind,undefined,von?von.n:undefined,"ereignis");
   }
-  const CAPTION_KO_ZURUECK=[
-    (s,n)=>s+" geht zu Boden — kommt in "+n+" s zurück!",
-    (s,n)=>"Kurze Pause für "+s+": in "+n+" s ist er wieder da.",
-  ];
-  const CAPTION_KO_LIEGT=[
-    (s)=>s+" geht zu Boden — in den letzten 30 Sekunden bleibt er liegen!",
-    (s)=>"Das war's für "+s+" — keine Rückkehr mehr!",
-  ];
-
   // <hash-aus> FORMAT "RESPAWN" (P7): reine Anzeige (Wartezeit, Schutzring, Uhr, Tore); kein rr(), kein Feld an Kaempfer-/Spielerobjekten, nur am Anzeige-Objekt U und an tdmReplay.
   // FORMAT "RESPAWN" (P7), ANZEIGE DER WARTE- UND SCHUTZZEIT: reine Anzeige am Anzeige-Objekt U (Felder, die es schon gibt: `downBis` fuer die Wartezeit wie im alten Echtzeit-Respawn,
   // `invuln` fuer den Schutz). Die Wertung liest nichts davon (sie steht im Protokoll).
@@ -1128,8 +1144,11 @@
     U.forEach((u,i)=>{
       if(!u.down||u.downBis==null||!R.tor||!R.tor[i])return;
       const rest=(u.downBis-t)*zf; if(!(rest>0))return;
-      const p=pkt(R.tor[i].x,R.tor[i].y), nm=(u.n||"").length>14?u.n.slice(0,13)+".":u.n, txt=(tdmStrafeAus.has(u)?"Zeitstrafe ":"\u21bb ")+nm+" "+Math.ceil(rest)+" s";
-      const w=ctx.measureText(txt).width+14, h=19, x0=p[0]-w/2, y0=p[1]-(kr?kr.koerperHoch:20)-h-4;
+      const p=pkt(R.tor[i].x,R.tor[i].y), nm=tdmRespName(u.n), txt=(tdmStrafeAus.has(u)?"Zeitstrafe ":"\u21bb ")+nm+" "+Math.ceil(rest)+" s";
+      const w=ctx.measureText(txt).width+14, h=19;
+      let x0=Math.max(4,Math.min(W-w-4,p[0]-w/2)), y0=p[1]-(kr?kr.koerperHoch:20)-h-4;
+      // frei lesbar (20.12.): nie unter einer Teamtafel oder der Uhr, nie ausserhalb des Bildes; sonst knapp darunter (am Tor bleibt er trotzdem)
+      for(const zn of [...tdmTafelZonen(),tdmUhrZone()])if(x0<zn.x1&&x0+w>zn.x0&&y0<zn.y1&&y0+h>zn.y0)y0=zn.y1+4;
       ctx.globalAlpha=0.92; ctx.fillStyle="rgba(10,13,19,.88)";
       ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x0,y0,w,h,5); else ctx.rect(x0,y0,w,h); ctx.fill();
       ctx.fillStyle=kampfSeitenFarbe(u.side); ctx.fillRect(x0,y0+2,3,h-4);
@@ -1292,6 +1311,7 @@
     schwebe({x:P.x,y:P.y-30,txt:"+"+Math.round(e.heil||0),life:1,heil:true});
     feedEreignis(H.side,H.n+" heilt "+P.n+".");
     tdmPersWort(H,"heilen");
+    { const pw=typeof persOf!=="undefined"?persOf[H.n]:null; if(pw==="beschuetzer"||pw==="bollwerk")tdmSchutzFaden(e.wer,e.ziel); }   // T6: Beschuetzer heilt: Faden zum Geschuetzten
   }
   // P8b ABFANGEN: der Schuetzer steht zwischen Schuetzling und Angreifer; ein Schildbogen blitzt an ihm in Richtung Angreifer, eine Schutzlinie verbindet ihn mit dem Schuetzling, "Abgefangen!" steht ueber ihm; den Treffer
   // selbst zeigt das folgende Treffer-Ereignis (jetzt mit ihm als Ziel).
@@ -1304,6 +1324,7 @@
     schwebeT({x:D.x,y:D.y-62,txt:"Abgefangen!",life:1.2,crit:true});
     feedEreignis(D.side,D.n+" fängt den Schlag von "+T.n+" für "+W.n+" ab.");
     tdmPersWort(D,"abfang");
+    tdmSchutzFaden(e.wer,e.ziel);   // T6: wer abfaengt, schuetzt: Faden vom Schuetzer zum Geschuetzten
   }
   // P9 HINDERNISSE (Anzeige): Zustand der Pappen und der Stachelfalle aus den Ereignissen des Protokolls (`gefecht.hind` = Lage, Ereignisse wand / wand-bricht / falle-*). Gezeichnet in 61-10
   // (Pappen tiefensortiert wie die Requisiten, Platten am Boden). Reine Anzeige: Zeitstempel der Wanduhr, nichts davon rechnet.
@@ -1348,6 +1369,22 @@
     Z.lunge=Math.max(Z.lunge||0,0.1);
     blutTreffer(null,Z,hpVorher,false);
     feedEreignis(Z.side,e.von!=null&&U[e.von]?Z.n+" wird von "+U[e.von].n+" in die Stachelfalle gestoßen.":Z.n+" läuft in die Stachelfalle.");
+  }
+  // Lage von Sternen und Schild des Taumelns (Mitte der Sterne kx/ky, Groesse fg); gleiche Zahlen fuer Zeichnen und fuer die Plaketten-Planung (82-05), damit keine Plakette darunter liegt.
+  function tdmTaumelGeom(f,kr,p1){
+    const pk=kr?kernPunkt(kr,f.fig?f.fig.x:f.zx,f.fig?f.fig.y:f.zy):[p1[0],p1[1]], fg=kr?Math.max(1.9,kr.fig/1.5):1.9;
+    return {fg, kx:pk[0], ky:pk[1]-(kr?kr.koerperHoch+38*kr.fig:50)};
+  }
+  // Kasten um Sterne und Schild aller gerade laufenden Taumel-Effekte (Leinwandpunkte); die Plaketten weichen ihnen aus (TAUMEL FREI, 20.12.).
+  function tdmTaumelKaesten(kr){
+    const R=tdmReplay, kaesten=[]; if(!R||!R.respawn||!R.mitOrt||!tdmKoerperFx.length)return kaesten;
+    const ms=tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs();
+    for(const f of tdmKoerperFx){
+      if(f.typ!=="taumel")continue; const a=(ms-f.ab)/f.dauer; if(!(a>=0&&a<0.95))continue;
+      const tg=tdmTaumelGeom(f,kr,kr?kernPunkt(kr,f.zx,f.zy):[f.zx,f.zy]), fg=tg.fg;
+      kaesten.push({x0:tg.kx-58*fg,x1:tg.kx+29*fg,y0:tg.ky-22*fg,y1:tg.ky+15*fg});
+    }
+    return kaesten;
   }
   function zeichneTdmKoerper(){
     const R=tdmReplay; if(!R||!R.respawn||!R.mitOrt||disc!=="tdm"||!tdmKoerperFx.length)return;
@@ -1435,7 +1472,7 @@
         }
       }else if(f.typ==="taumel"){
         // K4: drei Sterne kreisen am Kopf des Wankenden (Iso-Ellipse), links daneben ein Schild; die Fuellung zeigt die Ruestungsstufe (0 leer, 1 Bronze, 2 Stahl, 3 Gold), die Querstriche zaehlen sie.
-        const pk=kr?kernPunkt(kr,f.fig?f.fig.x:f.zx,f.fig?f.fig.y:f.zy):[p1[0],p1[1]], fg=kr?Math.max(1.9,kr.fig/1.5):1.9, kx=pk[0], ky=pk[1]-(kr?kr.koerperHoch+38*kr.fig:50), w=a*14, aus=a<0.8?1:Math.max(0,1-(a-0.8)/0.2);
+        const tg=tdmTaumelGeom(f,kr,p1), fg=tg.fg, kx=tg.kx, ky=tg.ky, w=a*14, aus=a<0.8?1:Math.max(0,1-(a-0.8)/0.2);
         ctx.globalAlpha=aus; ctx.fillStyle="#ffe27a"; ctx.strokeStyle="#3a2c05"; ctx.lineWidth=2; ctx.shadowColor="#ffd25a"; ctx.shadowBlur=8;
         for(let q=0;q<3;q++){ const ph=w+q*2.0944, sx=kx+Math.cos(ph)*22*fg, sy=ky+Math.sin(ph)*8*fg; ctx.beginPath(); for(let z=0;z<10;z++){ const rr=(z%2?2.6:6)*fg, an=-Math.PI/2+z*Math.PI/5; ctx.lineTo(sx+Math.cos(an)*rr,sy+Math.sin(an)*rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
         ctx.shadowBlur=0;
@@ -1507,6 +1544,47 @@
     if(tdmBezFx.length>24)tdmBezFx.shift();
     if(neuEinblender)feedEreignis(A.side,kopf+": "+A.n+" "+(freund?(art==="heilen"?"heilt ":"deckt "):(art==="ko"?"schaltet ":"trifft "))+B.n+(freund?" – "+TDM_BEZ_ZEILE[art]+".":(art==="ko"?" aus – Rechnung beglichen.":" – die Rechnung ist offen.")));
   }
+  // T6 (20.12.): BESCHUETZER-AKTION -- ein goldener Faden vom Beschuetzer zum Geschuetzten (Abfangen, Heilen durch Beschuetzer/Bollwerk), 1,6 s, nur bei echter Naehe wie jede Beziehung.
+  // Gleiche Liste wie der Beziehungs-Faden (zeichneTdmBeziehung), ohne Einblender; ein vorhandener Faden desselben Paars wird nur verlaengert.
+  const TDM_SCHUTZ_GOLD="#ffd27a";
+  // Schutz-Faden "neu" (20.12.): breites goldenes Band mit Schein, wandernden Perlen, Pfeil und Schild-Zeichen in der Mitte, Ringe an beiden Fuessen, 2,0 s. Hebel `tdmSchutzFadenModus("alt")` = duenner gestrichelter Faden wie bisher (1,6 s).
+  let TDM_SCHUTZ_FADEN_EXPLIZIT=null;
+  const tdmSchutzFadenNeu=()=>TDM_SCHUTZ_FADEN_EXPLIZIT!=="alt";
+  const TDM_SCHUTZ_ABSTAENDE=[];   // Sonde: Abstand (Spielfeld-Einheiten) Beschuetzer zu Geschuetztem je gelegtem Faden
+  function tdmSchutzFaden(a,b){
+    if(a==null||b==null||!tdmReplay||!tdmReplay.respawn||disc!=="tdm")return;
+    const A=U[a], B=U[b]; if(!A||!B||A===B||kzwDist(A,B)>88)return;
+    const ms=jetztMs(), schl=Math.min(a,b)+"-"+Math.max(a,b)+"s", dauer=tdmSchutzFadenNeu()?2000:1600;
+    const gleiche=tdmBezFx.find(x=>x.schl===schl&&x.bis>ms);
+    if(gleiche){ gleiche.bis=Math.max(gleiche.bis,ms+dauer); return; }
+    tdmBezFx.push({a,b,schl,ab:ms,bis:ms+dauer,farbe:TDM_SCHUTZ_GOLD,kopf:null,zeile:null,namen:null,schutz:true});
+    TDM_SCHUTZ_ABSTAENDE.push(Math.round(kzwDist(A,B))); if(TDM_SCHUTZ_ABSTAENDE.length>40)TDM_SCHUTZ_ABSTAENDE.shift();
+    if(tdmBezFx.length>24)tdmBezFx.shift();
+  }
+  // Zeichnet den neuen Schutz-Faden (nur Anzeige): Bogen vom Beschuetzer (a) zum Geschuetzten (b), p0/p1 = Koerperpunkte auf dem Schirm.
+  function tdmSchutzFadenZeichnen(f,p0,p1,ms,aus,kr){
+    const dx=p1[0]-p0[0], dy=p1[1]-p0[1], len=Math.hypot(dx,dy)||1, heb=Math.min(46,10+len*0.22);
+    const cx=(p0[0]+p1[0])/2, cy=(p0[1]+p1[1])/2-heb;
+    const bz=(t)=>{ const u=1-t; return [u*u*p0[0]+2*u*t*cx+t*t*p1[0], u*u*p0[1]+2*u*t*cy+t*t*p1[1]]; };
+    const wachs=Math.min(1,(ms-f.ab)/260);   // der Faden waechst vom Beschuetzer zum Geschuetzten
+    ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round"; ctx.setLineDash([]);
+    const strecke=(breite,farbe,alpha)=>{ ctx.globalAlpha=alpha*aus; ctx.strokeStyle=farbe; ctx.lineWidth=breite; ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); for(let i=1;i<=18;i++){ const q=bz(wachs*i/18); ctx.lineTo(q[0],q[1]); } ctx.stroke(); };
+    strecke(11,"#ffb347",0.30); strecke(5.5,f.farbe,0.95); strecke(2,"#fff6d8",0.95);
+    // Perlen wandern vom Beschuetzer zum Geschuetzten
+    ctx.fillStyle="#fff6d8"; ctx.strokeStyle="#c98a1c"; ctx.lineWidth=1.5; ctx.globalAlpha=aus;
+    for(let i=0;i<4;i++){ const t=((ms/650)+i/4)%1; if(t>wachs)continue; const q=bz(t); ctx.beginPath(); ctx.arc(q[0],q[1],4.2,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+    // Pfeilspitze kurz vor dem Geschuetzten
+    if(wachs>=1){ const q=bz(0.84), r=bz(0.9), ang=Math.atan2(r[1]-q[1],r[0]-q[0]); ctx.save(); ctx.translate(r[0],r[1]); ctx.rotate(ang); ctx.fillStyle=f.farbe; ctx.strokeStyle="#7a4d0a"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(9,0); ctx.lineTo(-6,-7); ctx.lineTo(-3,0); ctx.lineTo(-6,7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    // Schild-Zeichen auf dem Scheitel des Bogens
+    { const m=bz(0.5*wachs); ctx.save(); ctx.translate(m[0],m[1]); ctx.globalAlpha=aus; ctx.fillStyle="rgba(8,10,14,.9)"; ctx.strokeStyle=f.farbe; ctx.lineWidth=2.2;
+      ctx.beginPath(); ctx.moveTo(-9,-9); ctx.lineTo(9,-9); ctx.lineTo(9,0); ctx.quadraticCurveTo(9,8,0,12); ctx.quadraticCurveTo(-9,8,-9,0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle=f.farbe; ctx.beginPath(); ctx.moveTo(0,-5); ctx.lineTo(4,-2); ctx.lineTo(4,2); ctx.quadraticCurveTo(4,5,0,7); ctx.quadraticCurveTo(-4,5,-4,2); ctx.lineTo(-4,-2); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    // Ringe an den Fuessen: klein beim Beschuetzer, pulsierend beim Geschuetzten
+    const fuss=(u)=>kr?kernPunkt(kr,u.x,u.y):[u.x,u.y], fa=fuss(U[f.a]), fb=fuss(U[f.b]), puls=1+0.12*Math.sin(ms/110);
+    ctx.lineWidth=3; ctx.strokeStyle=f.farbe; ctx.globalAlpha=0.8*aus; ctx.beginPath(); ctx.ellipse(fa[0],fa[1],17,8.5,0,0,Math.PI*2); ctx.stroke();
+    ctx.globalAlpha=0.95*aus; ctx.beginPath(); ctx.ellipse(fb[0],fb[1],27*puls,13.5*puls,0,0,Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
   // Das Persoenlichkeitswort: ein kurzer Satz an der Figur, wenn sie das fuer ihre Art Typische tut (stuerzt sich rein, flieht, schuetzt). Hoechstens ein Wort je Figur und 7 Sekunden Wanduhr.
   const TDM_PERS_WORT={
     ziel:{draufgaenger:"stürzt sich rein", duellant:"fordert ihn heraus", opportunist:"nutzt die Lücke", schleicher:"schleicht heran"},
@@ -1520,7 +1598,7 @@
     const w=(TDM_PERS_WORT[anlass]||{})[typeof persOf!=="undefined"?persOf[A.n]:null]; if(!w)return;
     const ms=jetztMs(), f=tdmPersZuletzt.get(A.n); if(f!=null&&ms-f<7000)return;
     tdmPersZuletzt.set(A.n,ms);
-    schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-66,txt:w,life:1.4,status:true});
+    schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-66,txt:w,life:1.8,status:true,pers:true});   // T6: `pers` = Plakette in Gold (82-05), `status` bleibt fuer den alten Weg (70-01)
   }
   function zeichneTdmBeziehung(){
     if(!tdmBezFx.length||!tdmReplay||!tdmReplay.respawn||disc!=="tdm")return;
@@ -1528,13 +1606,15 @@
     const pkt=(u)=>{ const p=kr?kernPunkt(kr,u.x,u.y):[u.x,u.y]; return [p[0],p[1]-hoch]; };
     // aufraeumen, dann: nur Paare, die einander noch nah sind (Faden reisst bei mehr als gut 2,4 m), hoechstens zwei zugleich (Einblender zuerst, dann die juengsten)
     for(let i=tdmBezFx.length-1;i>=0;i--)if(ms>=tdmBezFx[i].bis&&tdmKoerperFrier==null)tdmBezFx.splice(i,1);
-    const sichtbar=tdmBezFx.filter(f=>ms>=f.ab&&ms<f.bis&&U[f.a]&&U[f.b]&&kzwDist(U[f.a],U[f.b])<=110).sort((x,y)=>(y.kopf?1:0)-(x.kopf?1:0)||y.ab-x.ab).slice(0,2);
+    const sf=tdmSchutzFadenNeu();   // Schutz-Faden zuerst (er gehoert zu einer gerechneten Aktion), dann Einblender, dann die juengsten
+    const sichtbar=tdmBezFx.filter(f=>ms>=f.ab&&ms<f.bis&&U[f.a]&&U[f.b]&&kzwDist(U[f.a],U[f.b])<=110).sort((x,y)=>(sf?(y.schutz?1:0)-(x.schutz?1:0):0)||(y.kopf?1:0)-(x.kopf?1:0)||y.ab-x.ab).slice(0,2);
     if(!sichtbar.length){ tdmBezBoxen=[]; return; }
     ctx.save();
     const boxen=[];
     for(const f of sichtbar){
       const A=U[f.a], B=U[f.b], aus=Math.max(0,Math.min(1,(ms-f.ab)/220,(f.bis-ms)/320));
       const p0=pkt(A), p1=pkt(B);
+      if(f.schutz&&sf){ tdmSchutzFadenZeichnen(f,p0,p1,ms,aus,kr); continue; }
       // der Faden: gestrichelt, laeuft von A nach B, hell mit Schein
       ctx.globalAlpha=0.9*aus; ctx.strokeStyle=f.farbe; ctx.lineWidth=3; ctx.shadowColor=f.farbe; ctx.shadowBlur=10; ctx.setLineDash([9,6]); ctx.lineDashOffset=-(ms/55);
       ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur=0;
@@ -1803,7 +1883,7 @@
       const sl=k.slot&&SLOTVON[k.slot];
       const wartet=(R.respawn&&u&&u.down&&u.downBis!=null)?Math.max(0,Math.ceil((u.downBis-t)*zeitFaktor())):null;
       const pt=gf.takte.length?KP_TAKT.get(gf.takte[Math.max(0,Math.min(takt,gf.takte.length)-1)]):null;   // T1a: Puste 0..100 am gezeigten Takt (nur mit kampfLeicht und Puste, sonst null)
-      return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down), puste:pt?(u&&u.down?KZW_PUSTE.vorrat:pt[i]):null,
+      return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), pers:(typeof persOf!=="undefined"&&persOf[k.n])||null, slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down), puste:pt?(u&&u.down?KZW_PUSTE.vorrat:pt[i]):null,
         leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:mitSupport?Math.round(sup[i]*10)/10:null, heilt:!!(u&&u.heiler),
         wartet, schutz:!!(R.respawn&&u&&!u.down&&u.invuln>t)};
     }), format:tdmKampfFormat()};
@@ -1834,11 +1914,23 @@
     tdmSchiriStand,
     tdmSchiriKern:tdmSchKernSonde,
     tdmTextblasen:(v)=>{ const vorher=TDM_TEXTBLASEN_EXPLIZIT; TDM_TEXTBLASEN_EXPLIZIT=(v==="alt"||v==="neu")?v:null; return vorher; },   // T1: Textblasen begrenzen (Messhebel; "alt" = Schwebetexte wie bisher)
-    tdmTextblasenSzene:()=>tdmTextblasenSzene(),   // T1: nur Aufnahme, stellt ein Text-Gedraenge ein
+    // ENTZERREN (20.12., nur Aufnahme): Textgedraenge wie oben, dazu Sterne und Schild an den beiden Figuren mit "Abgefangen!"/"Schubser!" (Taumel) und ein Wartehinweis am Tor der ersten Figur der linken Seite; gibt die Zahl der Texte zurueck.
+    tdmEntzerrenSzene:()=>{
+      const n=tdmTextblasenSzene(); if(!n)return 0;
+      const st=U.filter(u=>u&&!u.down&&Number.isFinite(u.x)), mx=st.reduce((q,u)=>q+u.x,0)/st.length, my=st.reduce((q,u)=>q+u.y,0)/st.length;
+      const nah=st.slice().sort((a,b)=>Math.hypot(a.x-mx,a.y-my)-Math.hypot(b.x-mx,b.y-my)).slice(0,6);
+      nah.slice(0,2).forEach((Z,i)=>tdmKoerperFxLegen({typ:"taumel", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:3200, farbe:"#f6e08a", stufe:1+i, fig:Z}));
+      const lang=U.filter(u=>u&&!u.down&&u.side===U[0].side).sort((a,b)=>(b.n||"").length-(a.n||"").length)[0];
+      if(lang){ lang.down=true; lang.downBis=t+3/zeitFaktor(); }
+      return n;
+    },
+    tdmSchutzFadenModus:(v)=>{ const vorher=TDM_SCHUTZ_FADEN_EXPLIZIT; TDM_SCHUTZ_FADEN_EXPLIZIT=(v==="alt"||v==="neu")?v:null; return vorher; },   // T6b: Schutz-Faden "alt" = duenn gestrichelt wie bisher
+    tdmSchutzAbstaende:()=>TDM_SCHUTZ_ABSTAENDE.slice(),   // T6b: Sonde, Abstand Beschuetzer-Geschuetzter je Faden
+    tdmTextblasenSzene:(m)=>tdmTextblasenSzene(m),   // T1: nur Aufnahme, stellt ein Text-Gedraenge ein
     tdmTextblasenStand:(ab)=>tdmTextblasenStand(ab),   // T1: Lesestand der gezeigten Texte je Klasse
-    tdmTextblasenProbe:(l,h)=>tdmTextblasenProbe(l,h),   // T1: Lesesonde der Ordnung (ohne Leinwand)
+    tdmTextblasenProbe:(l,h,w)=>tdmTextblasenProbe(l,h,w),   // T1: Lesesonde der Ordnung (ohne Leinwand)
     // </hash-aus>
-    tdmBezStand:()=>{ const ms=jetztMs(); return {fx:tdmBezFx.filter(f=>ms<f.bis).length, chips:tdmBezFx.filter(f=>f.kopf&&ms<f.bis).map(f=>({kopf:f.kopf,zeile:f.zeile,namen:f.namen,farbe:f.farbe})), schwebe:floats.filter(f=>f.life>0).map(f=>f.txt), pers:[...tdmPersZuletzt.keys()], boxen:tdmBezBoxen.map(b=>({x:Math.round(b.x),y:Math.round(b.y),bw:Math.round(b.bw),kopf:b.kopf})), leinwand:[W,H], alter:tdmBezFx.map(f=>({a:+(((tdmKoerperFrier!=null?tdmKoerperFrier:ms)-f.ab)/(f.bis-f.ab)).toFixed(2),kopf:f.kopf}))}; },
+    tdmBezStand:()=>{ const ms=jetztMs(); return {fx:tdmBezFx.filter(f=>ms<f.bis).length, schutz:tdmBezFx.filter(f=>f.schutz&&ms>=f.ab&&ms<f.bis).length, chips:tdmBezFx.filter(f=>f.kopf&&ms<f.bis).map(f=>({kopf:f.kopf,zeile:f.zeile,namen:f.namen,farbe:f.farbe})), schwebe:floats.filter(f=>f.life>0).map(f=>f.txt), pers:[...tdmPersZuletzt.keys()], boxen:tdmBezBoxen.map(b=>({x:Math.round(b.x),y:Math.round(b.y),bw:Math.round(b.bw),kopf:b.kopf})), leinwand:[W,H], alter:tdmBezFx.map(f=>({a:+(((tdmKoerperFrier!=null?tdmKoerperFrier:ms)-f.ab)/(f.bis-f.ab)).toFixed(2),kopf:f.kopf}))}; },
     // </hash-aus>
     // ARENA-KERN P1 (13.12.): Messhebel `arenaKern("alt"|"neu"|null)` (gibt den Stand davor zurueck) und die Leseschnittstelle `tdmEreignisInfo(e)` des Ereignisstroms.
     arenaKern:(r)=>{ const vorher=ARENA_KERN_EXPLIZIT; ARENA_KERN_EXPLIZIT=(r==="alt"||r==="neu")?r:null; arenaKernRollenHebel(r); return vorher; },
@@ -1886,6 +1978,7 @@
     tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)
     tdmRueckzug:(v)=>{ const vorher=TDM_RUECK_EXPLIZIT; TDM_RUECK_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // T1a: Rueckzug ohne Heiler seltener, Verfolger folgen dem Ziel ('alt' = Stand von K3)
     tdmPuste:(v)=>{ const vorher=TDM_PUSTE_EXPLIZIT; TDM_PUSTE_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // K3: Puste und Rueckzug (nur mit kampfLeicht; 'alt' = Stand von K2)
+    tdmRollen:(v)=>{ const vorher=TDM_ROLLEN_EXPLIZIT; TDM_ROLLEN_EXPLIZIT=(v==='an'||v==='alt')?v:null; return vorher; },   // T2: Rollen-Staffel (nur mit kampfLeicht; ohne Hebel gilt der Umschlag tdmRollen, Standard aus)
     tdmVerhalten:(v)=>{ const vorher=TDM_VERHALTEN_EXPLIZIT; TDM_VERHALTEN_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // K2: Verhalten (Halt, Lage-Bewertung, wer schiesst steht, Erreichbarkeit; nur mit kampfLeicht; 'alt' = Stand von K4)
     tdmKnaeuel:(v)=>{ const vorher=TDM_KNAEUEL_EXPLIZIT; TDM_KNAEUEL_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8f: Rollen-Abstaende und Gedraenge-Abzug in allen Phasen (Messhebel; 'alt' = Stand von P8e)
     tdmHindernis:(v)=>{ const vorher=TDM_HINDERNIS_EXPLIZIT; TDM_HINDERNIS_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P9: Pappwaende und Stachelfalle (Messhebel; 'alt' = Stand von P8e)

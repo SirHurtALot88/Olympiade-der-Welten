@@ -26,6 +26,7 @@ import { buildPrizeMoneyTable } from "@/lib/season/prize-money";
 import { buildSponsorV4AxisTerms } from "@/lib/sponsor/sponsor-v4-axes";
 import { buildSponsorOfferModuleIds } from "@/lib/sponsor/sponsor-modules";
 import { SPONSOR_LEIH_BONUS } from "@/lib/sponsor/sponsor-leih-ziele";
+import { ligageldFuer } from "@/lib/resolve/ligageld";
 import { SPONSOR_BODEN, sponsorKurvenLeiter, sponsorSockelFuerStartrang } from "@/lib/sponsor/sponsor-liga-leiter";
 import { getLeagueOf, isLeagueSplitActive, type LeagueTier } from "@/lib/season/league-split";
 import { sponsorRangraumFuer } from "@/lib/sponsor/sponsor-rangmarke";
@@ -120,6 +121,16 @@ export const SPONSOR_V3_FLOOR_C = 32;
 export const SPONSOR_V3_REFERENCE_SALARY_PER_TEAM = 64.9;
 
 /**
+ * LIGAGELD (Schritt 1b, 20.12.): mit dem neuen Geld liegt das mittlere Gehalt je Team bei 75,5 C (Liga 1 / Liga 2 = 104 / 47, Konzept 15.9) statt 64,9. Die Schutzgrenze
+ * "0,25 x Referenz" und die Ersatz-Referenz folgen diesem Niveau, solange das Ligageld gilt.
+ */
+export const SPONSOR_V3_REFERENCE_SALARY_PER_TEAM_LIGAGELD = 75.5;
+
+export function sponsorV3ReferenzGehalt(gameState: GameState): number {
+  return ligageldFuer(gameState) === "neu" ? SPONSOR_V3_REFERENCE_SALARY_PER_TEAM_LIGAGELD : SPONSOR_V3_REFERENCE_SALARY_PER_TEAM;
+}
+
+/**
  * ECHTE Gehaltssumme eines Teams (`resolvePlayerEconomyContract().salary`, front-/back-loaded
  * beruecksichtigt) — NICHT der geglaettete `expectedSalary`.
  *
@@ -151,10 +162,11 @@ export function getSponsorV3LeagueSalaries(gameState: GameState): { salaries: nu
   const measured = gameState.teams.map((team) => getTeamRealSalaryTotal(gameState, team.teamId));
   const teamCount = Math.max(1, measured.length);
   const measuredSum = measured.reduce((sum, value) => sum + value, 0);
-  if (measuredSum >= teamCount * SPONSOR_V3_REFERENCE_SALARY_PER_TEAM * 0.25) {
+  const referenz = sponsorV3ReferenzGehalt(gameState);
+  if (measuredSum >= teamCount * referenz * 0.25) {
     return { salaries: measured, usedReference: false };
   }
-  return { salaries: measured.map(() => SPONSOR_V3_REFERENCE_SALARY_PER_TEAM), usedReference: true };
+  return { salaries: measured.map(() => referenz), usedReference: true };
 }
 
 const prizeCurveCache = new Map<string, number[]>();

@@ -877,7 +877,7 @@ function hasValueSellOpportunity(
 
   return roster.some((entry) => {
     const player = playersById.get(entry.playerId) ?? null;
-    const sale = deckeleVerkaufAnMarkt(gameState, buildTransfermarktSaleFactorBreakdown(gameState, player, entry), player);
+    const sale = deckeleVerkaufAnMarkt(gameState, buildTransfermarktSaleFactorBreakdown(gameState, player, entry), player, null, entry);
     const baseValue = sale.baseMarketValue;
     const salePrice = sale.salePrice;
     if (baseValue == null || salePrice == null || baseValue <= 0) {

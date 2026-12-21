@@ -26,6 +26,8 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 // also den ALTEN Ablauf. Er bleibt ueber `OLY_TRANSFERFENSTER_GEMEINSAM=0` erreichbar; der neue Standard (Kaufen
 // und Verkaufen gemeinsam vor Spieltag 1) steht in `tests/transferfenster-gemeinsam.test.ts`.
 process.env.OLY_TRANSFERFENSTER_GEMEINSAM = "0";
+// Preis zum Marktwert wie bisher; die neue Regel (Vereinslose ablösefrei) steht in tests/transfermarkt-local-service.test.ts und tests/vereinslos-abloese-kauf.test.ts.
+process.env.OLY_VEREINSLOS_ABLOESE = "alt";
 
 const SQLITE = path.join(os.tmpdir(), `oly-tm-integration-${process.pid}.sqlite`);
 let persistence: ReturnType<typeof createPersistenceService>;

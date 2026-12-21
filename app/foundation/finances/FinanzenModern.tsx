@@ -39,6 +39,7 @@ import { SponsorWappen } from "@/components/foundation/sponsor/SponsorWappen";
 import { getSponsorV3Terms } from "@/lib/sponsor/sponsor-v3-offer-service";
 
 import ArenaAnsicht from "./ArenaAnsicht";
+import { GeldflussGrafik } from "./GeldflussGrafik";
 import type { ArenaAktionFn } from "@/lib/arena/arena-aktion-typen";
 
 import FinanzenKredite, { FinanzenKreditKopfRechts, type KreditAbloeseFn, type KreditAufnahmeFn } from "./FinanzenKredite";
@@ -71,7 +72,7 @@ export type FinanzenModernProps = {
   startKontext?: FinanzenKontextReiter;
 };
 
-export type FinanzenAnsicht = "uebersicht" | "kontoauszug" | "budgets" | "sponsor" | "guv" | "apron" | "arena" | "kredite";
+export type FinanzenAnsicht = "uebersicht" | "geldfluss" | "kontoauszug" | "budgets" | "sponsor" | "guv" | "apron" | "arena" | "kredite";
 type Ansicht = FinanzenAnsicht;
 export type FinanzenKontextReiter = "lage" | "quelle" | "liga";
 type KontextReiter = FinanzenKontextReiter;
@@ -920,6 +921,8 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
   }
   const wappen = sponsorWappenPfadFuer(vertrag);
   const erwartet = m.stand.herleitung.sponsorErwartung;
+  // TV-Gelder (Ligageld): in der GuV ein eigener Posten, hier in der Vertragsliste noch im Grundbetrag und im Preisgeld enthalten (gleiche Summe).
+  const tvGeld = (m.finanzen?.guvPosten ?? []).find((p) => p.key === "tvgeld") ?? null;
   return (
     <div className="fin-gr" style={{ gridTemplateRows: "auto minmax(0,1fr)" }} data-testid="fin-sponsor">
       <div className="fin-rech is-gross is-voll" style={{ "--n": 4, margin: 0 } as CSSProperties}>
@@ -945,7 +948,7 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
       </div>
       <div className="fin-sd is-voll">
         <div className="fin-kopf">
-          Was der Vertrag zahlt<small>Zählt als Sponsor-Einnahme der GuV</small>
+          Was der Vertrag zahlt<small>{tvGeld ? "Zählt als Sponsor-Einnahme und TV-Gelder der GuV" : "Zählt als Sponsor-Einnahme der GuV"}</small>
         </div>
         <div className="fin-in">
           {(sponsor?.components ?? []).length === 0 ? (
@@ -961,6 +964,15 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
               </div>
             ))
           )}
+          {tvGeld ? (
+            <div className="fin-rek" data-testid="fin-sponsor-tv-geld">
+              <span>
+                <b>Davon: TV-Gelder der Liga</b>
+                <small>{tvGeld.note ?? "Ligageld: Sockel plus Preisgeld"} · in der GuV ein eigener Posten, nicht Teil des Vertrags</small>
+              </span>
+              <strong className="bc-t"><Delta wert={tvGeld.amount} nk={1} suffix="C" schwelle={0.05} /></strong>
+            </div>
+          ) : null}
           <div className="fin-txt">
             Der Sponsor ist die Hauptquelle des Gehaltsbudgets: als Garantie erwartet werden <b>{C(erwartet)}</b>{terms ? " (0,92 × Anker)" : ""}; der Farb-Partner-Plan kommt in der GuV obendrauf (Seite Sponsoren). Je besser der Endrang, desto
             mehr Rangbonus kommt am Saisonende.
@@ -1300,7 +1312,7 @@ function KontextLage({ m }: { m: FinanzSeiteModell }) {
                 <b>{p.label}</b>
                 {p.key === "sponsor" ? (
                   <small data-testid="fin-saisonende-sponsor-erklaerung">
-                    Garantie {zahl(m.stand.herleitung.sponsorErwartung, 1)} C plus Farb-Partner-Plan {zahl(Math.max(0, p.betrag - m.stand.herleitung.sponsorErwartung), 1)} C
+                    Garantie {zahl(m.stand.herleitung.sponsorErwartung, 1)} C{posten.some((q) => q.key === "tvgeld") ? " (mit TV-Gelder-Plan)" : ""} plus Farb-Partner-Plan {zahl(Math.max(0, p.betrag + (posten.find((q) => q.key === "tvgeld")?.betrag ?? 0) - m.stand.herleitung.sponsorErwartung), 1)} C
                   </small>
                 ) : null}
               </span>
@@ -1310,8 +1322,8 @@ function KontextLage({ m }: { m: FinanzSeiteModell }) {
         )}
         <div className="fin-rek">
           <span>
-            <b>Saldo</b>
-            <small>Kasse danach {C(ende.kasse, 1)}</small>
+            <b>Saldo, Rest der Saison</b>
+            <small>Kasse danach {C(ende.kasse, 1)} · ohne den schon je Spieltag gebuchten Teil der GuV</small>
           </span>
           <strong className="bc-t"><Delta wert={ende.bewegung} suffix="C" schwelle={0.05} /></strong>
         </div>
@@ -1547,6 +1559,7 @@ export default function FinanzenModern({
   const ende = m.verlauf[m.verlauf.length - 1]!;
   const tabs: Array<[Ansicht, string]> = [
     ["uebersicht", "Übersicht"],
+    ["geldfluss", "Geldfluss"],
     ["kontoauszug", "Kontoauszug"],
     ["budgets", "Budgets"],
     ["sponsor", "Sponsor"],
@@ -1556,6 +1569,7 @@ export default function FinanzenModern({
   ];
   const titel: Record<Ansicht, [string, string]> = {
     uebersicht: ["Kassenverlauf", "Klick auf eine Station öffnet ihre Buchungen"],
+    geldfluss: ["Geldfluss der Saison", "Woher das Geld kommt, wohin es geht und wie groß die Lücke ist. Maus auf ein Feld zeigt die genauen Zahlen"],
     kontoauszug: ["Kontoauszug", "Jede Zeile aus den vorhandenen Buchungsquellen, nichts doppelt gerechnet"],
     budgets: ["Zwei Budgets des Vorstands", "Das Geld bleibt auf dem Konto. Begrenzt ist, was du ausgeben darfst."],
     sponsor: ["Sponsor", "Der Vertrag trägt das Gehaltsbudget"],
@@ -1586,7 +1600,7 @@ export default function FinanzenModern({
         mitte={
           <>
             <BcReiter
-              aktiv={ansicht === "uebersicht" || ansicht === "kontoauszug" || ansicht === "guv"}
+              aktiv={ansicht === "uebersicht" || ansicht === "geldfluss" || ansicht === "kontoauszug" || ansicht === "guv"}
               onClick={() => setAnsicht("uebersicht")}
               eyebrow={m.spieltag <= 0 ? "Vor Spieltag 1" : `Nach Spieltag ${m.spieltag}`}
               titel="Kasse"
@@ -1668,6 +1682,7 @@ export default function FinanzenModern({
           </div>
           <div className="fin-kb">
             {ansicht === "uebersicht" ? <Uebersicht m={m} gew={gew} setGew={wahlStation} /> : null}
+            {ansicht === "geldfluss" ? <GeldflussGrafik m={m} /> : null}
             {ansicht === "kontoauszug" ? <Kontoauszug m={m} gew={gewZeile} onZeile={setGewZeile} /> : null}
             {ansicht === "budgets" ? (
               <BudgetsAnsicht m={m} gameState={gameState} onAktion={onVorstandAktion} onOpenOffice={onOpenOffice} kannSchreiben={kannVerwalten} />

@@ -6,8 +6,10 @@ import { createPortal } from "react-dom";
 import "./arena-hud-erlebnis.css";
 import { maleFortsetzung } from "./arena-szenen-fortsetzung";
 import ArenaSpielende from "./ArenaSpielende";
-import { KampfRolleSymbol, KampfRollenLegende } from "./ArenaHudKampf";
+import { KampfKartenHover, KampfRolleSymbol, KampfRollenLegende } from "./ArenaHudKampf";
+import { HoverKarte, type HoverKarteAusloeser } from "@/components/foundation/broadcast/HoverKarte";
 import ArenaHudRegie from "./ArenaHudRegie";
+import type { HudZfEinblender } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import { ZfEinblenderKarte, ZfEndKette, ZfName, ZfEtappenLeiste, ZfEtappenTafel, ZfGegenDieUhr, ZfGesamtTabelle, ZfGruppenLeiste, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
@@ -42,7 +44,7 @@ import {
   type HudZustand,
   type NebelStufeHud,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
-import { kampfFormatBanner, kampfProfilGilt, kampfPusteStufe, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
+import { kampfFormatBanner, kampfHoverZeilen, kampfProfilGilt, kampfPusteStufe, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import type { GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
 import {
@@ -758,6 +760,20 @@ export default function ArenaHudErlebnis({
   // ihre Unterkante wird gemessen und als --zf-spur-unten ans HUD gegeben, darunter rutschen die Regie-Karte und die Tabelle (CSS), die Marke "On Fire" steht in ihrer
   // eigenen Spur links. Nur Anzeige, 7 Messungen je Sekunde und nur im Zeitfahren.
   const zfLaeuft = !!stand?.zf;
+  // EINBLENDER-SLOT (20.12.): steht die Meldung der Engine (Support, Abprall ...), wartet der Regie-Einblender (Ablösung, Duell ...) kurz im Hintergrund und erscheint
+  // danach an derselben Stelle: höchstens ein Einblender zugleich, nie zwei Karten übereinander über den Köpfen. Nur Anzeige.
+  const [zfMeldungAn, setZfMeldungAn] = useState(false);
+  const [zfEinbWarte, setZfEinbWarte] = useState<HudZfEinblender | null>(null);
+  const zfEinbLive = stand?.zf?.regie?.einb ?? null;
+  useEffect(() => {
+    if (zfMeldungAn && zfEinbLive) setZfEinbWarte((w) => (w?.id === zfEinbLive.id ? w : zfEinbLive));
+    if (!zfMeldungAn && zfEinbLive) setZfEinbWarte(null);
+  }, [zfMeldungAn, zfEinbLive]);
+  useEffect(() => {
+    if (zfMeldungAn || !zfEinbWarte) return;
+    const t = window.setTimeout(() => setZfEinbWarte(null), 2400);
+    return () => window.clearTimeout(t);
+  }, [zfMeldungAn, zfEinbWarte]);
   useEffect(() => {
     if (!ziele || !zfLaeuft) return;
     const wurzel = ziele.wurzel;
@@ -766,6 +782,7 @@ export default function ArenaHudErlebnis({
       if (wert) hud.style.setProperty("--zf-spur-unten", wert);
       else hud.style.removeProperty("--zf-spur-unten");
       hud.toggleAttribute("data-zf-meldung", !!wert);
+      setZfMeldungAn(!!wert);
     };
     const takt = window.setInterval(() => {
       const hud = ziele.overlay.querySelector<HTMLElement>(".oly-hud-erlebnis");
@@ -1538,9 +1555,27 @@ export default function ArenaHudErlebnis({
     const fokus = flach && fokusKey[x.seite] === x.key;
     const nebelText = x.nebel && !x.nebel.exakt;
     const eignungText = x.nebel ? (x.nebel.exakt ? String(Math.round(x.nebel.mitte)) : `${x.nebel.von}–${x.nebel.bis}`) : null;
-    return (
+    // HOVER-KARTE (TDM, Chris 18.12.: Hover mit Inhalt): Rolle mit Legende, Slot, Eignung, Impact gegen Erwartung, Ausschaltungen, Support, Lage, Puste; Texte nebel-sicher wie der alte Tooltip
+    const hoverInhalt = k ? (
+      <KampfKartenHover
+        name={x.n}
+        roh={k.rolle}
+        puste={k.puste}
+        pers={k.pers}
+        zeilen={kampfHoverZeilen({
+          k,
+          eignung: eignungText,
+          erwartung: nebelText && x.erwartungSpanne ? spanneText(x.erwartungSpanne) : de1(x.erwartung),
+          erwartungHinweis: x.erwartungHinweis ?? null,
+          impact: de1(x.impact),
+          gebucht: !!x.gebucht,
+        })}
+      />
+    ) : null;
+    const kartenKnoten = (hp: Partial<HoverKarteAusloeser<HTMLAnchorElement>> | null) => (
       <a
         key={x.key}
+        {...(hp ?? {})}
         className={`sk glas ${plusMinus} ${x.zf ? "zfk" : ""} ${x.wartet ? "wartet" : ""} ${x.dran ? "dran" : ""} ${flach && !fokus ? "flach" : ""} ${fokus ? "fokus" : ""} ${k?.raus ? "liegt" : ""} ${k?.wartet != null ? "wartet-tor" : ""} ${k?.schutz ? "geschuetzt" : ""}`}
         data-sp={x.key}
         {...(k ? { "data-rolle": rolle?.id ?? "offen" } : {})}
@@ -1550,7 +1585,7 @@ export default function ArenaHudErlebnis({
           setSortierung({ spalte: "imp", richtung: -1 });
           setBlatt("leistung");
         }}
-        title={`${x.n} · Eignung ${x.nebel ? (x.nebel.exakt ? de1(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`) : "?"} · erwarteter Impact ${nebelText && x.erwartungSpanne ? spanneText(x.erwartungSpanne) : de1(x.erwartung)} (${x.erwartungHinweis}) · jetzt ${de1(x.impact)}${x.gebucht ? " (gebucht)" : ""}`}
+        title={k ? undefined : `${x.n} · Eignung ${x.nebel ? (x.nebel.exakt ? de1(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`) : "?"} · erwarteter Impact ${nebelText && x.erwartungSpanne ? spanneText(x.erwartungSpanne) : de1(x.erwartung)} (${x.erwartungHinweis}) · jetzt ${de1(x.impact)}${x.gebucht ? " (gebucht)" : ""}`}
       >
         {k ? (
           rolle ? <span className="du rolle" style={{ ["--rf" as string]: rolle.farbe } as CSSProperties}>{rolle.name}</span> : null
@@ -1626,7 +1661,7 @@ export default function ArenaHudErlebnis({
           )}
           {/* PUSTE-BALKEN (T1a): nur mit der Puste-Regel (Stempel kampfLeicht); blau = bei Atem, gelb = knapp, rot unter 30 = ausser Atem (Wucht und Tempo je -25 %) */}
           {k && kampfPusteStufe(k.puste) ? (
-            <span className={`pu ${kampfPusteStufe(k.puste)}`} role="meter" aria-label="Puste" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(k.puste ?? 0)} data-testid="arena-kampf-puste" title={`Puste ${Math.round(k.puste ?? 0)} von 100${kampfPusteStufe(k.puste) === "leer" ? " · außer Atem: Schläge und Lauftempo je 25 % schwächer" : ""}`}>
+            <span className={`pu ${kampfPusteStufe(k.puste)}`} role="meter" aria-label="Puste" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(k.puste ?? 0)} data-testid="arena-kampf-puste">
               <small>Puste</small>
               <span className="pb"><i style={{ width: `${Math.max(0, Math.min(100, k.puste ?? 0))}%` }} /></span>
             </span>
@@ -1634,6 +1669,13 @@ export default function ArenaHudErlebnis({
         </span>
         {fokus && x.zf && stand.zf ? <ZfMessungen z={x.zf} zf={stand.zf} /> : null}
       </a>
+    );
+    return hoverInhalt ? (
+      <HoverKarte<HTMLAnchorElement> key={x.key} inhalt={hoverInhalt} seitlich={x.seite === 1 ? "links" : "rechts"} klasse="kk-hk">
+        {(hp) => kartenKnoten(hp)}
+      </HoverKarte>
+    ) : (
+      kartenKnoten(null)
     );
   };
   // Bei 5-6 je Seite: flache Karten, die auffaelligste (groesster Abstand zur Erwartung, On Fire zuerst) bleibt gross.
@@ -1673,7 +1715,7 @@ export default function ArenaHudErlebnis({
   const ratingGruppen = impactRatingGruppen(alle, { ownTeamId, heimTeamId, gastTeamId });
   // ZEITFAHR-ANZEIGE SCHEIBEN 2 UND 3 (14.12.): Rennmoment-Einblender, Gesamttabelle (Tab, Regie, Endstand), Balken „gegen die Uhr“. Alle Zahlen liefert die Engine.
   const zfRegie = stand.zf?.regie ?? null;
-  const zfEinb = zfRegie?.einb ?? null;
+  const zfEinb = zfMeldungAn ? null : zfEinbLive ?? zfEinbWarte;
   const zfPortrait = (n: string, sd: number) => <Por src={spieler.find((y) => y.n === n && y.seite === sd)?.portrait ?? null} name={n} />;
   const zfTabelleNode = (opt: { ende?: boolean; kette?: ReactNode; titel?: ReactNode; tab?: boolean }) =>
     stand.zf ? (

@@ -31,7 +31,7 @@ const SPALTEN: Array<{ key: Key; kopf: string; breite: string; tipp?: string; re
   { key: "m1", kopf: "Mutator 1", breite: "minmax(calc(var(--spu) * 5.2),1fr)", tipp: "Erster gewürfelter Mutator, je Durchgang (Treffer nach der Wertung)" },
   { key: "m2", kopf: "Mutator 2", breite: "minmax(calc(var(--spu) * 5.2),1fr)", tipp: "Zweiter gewürfelter Mutator, je Durchgang" },
   { key: "rang", kopf: "Rang", breite: "calc(var(--spu) * 3.6)", rechts: true, tipp: "Kaderstärke-Rang in der Liga (Mittel der besten sechs). Rang 1 ist der beste." },
-  { key: "punkte", kopf: "Punkte", breite: "calc(var(--spu) * 5)", rechts: true, tipp: "Punkte in dieser Disziplin (2 je Sieg, 1 je Remis)" },
+  { key: "punkte", kopf: "Punkte", breite: "calc(var(--spu) * 5)", rechts: true, tipp: "Punkte in dieser Disziplin (Sieg 3 Punkte bei 5 oder 6 Plätzen, sonst 2; Remis 1)" },
   { key: "medaille", kopf: "Medaillen-Kurs", breite: "calc(var(--spu) * 6.8)", rechts: true, tipp: "Kurs: Platz in der Disziplin-Wertung der Liga heute. Vergeben wird am Saisonende." },
 ];
 

@@ -456,12 +456,12 @@ export function useFoundationPageState({
   const [showTeamDisciplines, setShowTeamDisciplines] = useState<boolean>(false);
   // Reiter der Team-Seite stehen in der URL (`view=teams&tab=transfer`), damit ein Link oder Neuladen auf demselben Reiter landet.
   // Wie beim Scouting-Reiter: Startwert aus der URL, schreibt der Reiterwechsel (FoundationTeamsViewHost) zurueck.
-  const [selectedTeamDetailTab, setSelectedTeamDetailTab] = useState<"roster" | "depth" | "contracts" | "portraits" | "transfer" | "profile" | "kapitaen" | "liga">(() => {
+  const [selectedTeamDetailTab, setSelectedTeamDetailTab] = useState<"roster" | "depth" | "einsaetze" | "contracts" | "portraits" | "transfer" | "profile" | "kapitaen" | "liga">(() => {
     if (typeof window === "undefined") return "roster";
     const view = normalizeFoundationViewParam(new URL(window.location.href).searchParams.get("view"));
     const tab = parseFoundationTabFromUrl();
     if (view !== "teams" || !tab) return "roster";
-    if (tab === "roster" || tab === "depth" || tab === "contracts" || tab === "portraits" || tab === "transfer" || tab === "profile" || tab === "kapitaen" || tab === "liga") return tab;
+    if (tab === "roster" || tab === "depth" || tab === "einsaetze" || tab === "contracts" || tab === "portraits" || tab === "transfer" || tab === "profile" || tab === "kapitaen" || tab === "liga") return tab;
     return "roster";
   });
   const [seasonV2HydrationPhase, setSeasonV2HydrationPhase] = useState<"shell" | "full">("shell");

@@ -588,6 +588,8 @@ export type StandingRecord = {
    * Fehlt das Feld (ältere Spielstände), fällt der Hover auf die schmale Herleitung zurück.
    */
   guvPosten?: SeasonGuvPosten[] | null;
+  /** TV-Gelder (Ligageld) der Saison; fehlt ohne Ligageld. Nur Anzeige: `sponsorTotal` bleibt die Gesamtsumme. */
+  tvGeldCash?: number | null;
   cashTotal?: number | null;
 };
 
@@ -4963,6 +4965,17 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LOHN_KLASSEN (20.12., lib/resolve/lohn-klassen.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = das Spiel wurde als Lohnklassen-Spiel angelegt. */
+  lohnKlassen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /**
+   * LOHNNIVEAU JE LEISTUNGSKLASSE (20.12., lib/contracts/gehaltskurve.ts, Stempel `lohnKlassen`): das Buch der vier Klassen-Niveaus (schwach bis stark, Mittel 1).
+   * `saison` = die Saison, an deren Ende zuletzt nachgezogen wurde (je Saison genau einmal). Fehlt es, gilt der Start (die heutige Gehaltskurve).
+   */
+  lohnNiveau?: { saison: string; niveau: [number, number, number, number]; druck?: [number, number, number, number]; /** Allgemeine Lohnhoehe (weicher Regler, Start 1); fehlt = 1. */ hoehe?: number; /** Signal der Hoehe in dieser Messung: Anteil Klubs mit Kader unter 12 minus Anteil ab 15 (Kontrolle). */ hoeheSignal?: number } | null;
+  /** LIGAGELD (20.12., lib/resolve/ligageld.ts): Wechselliste der laufenden Saison. */
+  ligageld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** TDM_ROLLEN_AUFSTELLUNG (20.12., lib/resolve/tdm-rollen-aufstellung.ts): Wechselliste der laufenden Saison. */
+  tdmRollenAufstellung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** APRON_SCHARF (20.12., lib/resolve/apron-scharf.ts): Wechselliste der laufenden Saison. */
   apronScharf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** NOT_RESERVE (20.12., lib/resolve/not-reserve.ts): Wechselliste der laufenden Saison. */
@@ -4983,6 +4996,8 @@ export type SeasonState = {
   weltBoerse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCHATTEN_WERTUNG (20.12., lib/resolve/schatten-wertung.ts): Wechselliste der laufenden Saison. */
   schattenWertung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VEREINSLOS_ABLOESE (20.12., lib/resolve/vereinslos-abloese.ts): Wechselliste der laufenden Saison. */
+  vereinslosAbloese?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ENTWICKLUNGSPLAETZE (20.12., lib/resolve/entwicklungsplaetze.ts): Wechselliste der laufenden Saison. */
   entwicklungsplaetze?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCHATTEN_BREMSE (20.12., lib/resolve/schatten-bremse.ts): Wechselliste der laufenden Saison. */
@@ -5017,8 +5032,12 @@ export type SeasonState = {
   basketballRebound?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STAFFEL_STRECKE (20.12., lib/resolve/staffel-strecke.ts): Wechselliste der laufenden Saison; Gelaende-Rundkurs der Grossen Staffel. */
   staffelStrecke?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "gelaende" }> } | null;
+  /** ZEITFAHREN_ETAPPEN_LAENGE (20.12., lib/resolve/zeitfahren-etappen-laenge.ts): Wechselliste der laufenden Saison. */
+  zeitfahrenEtappenLaenge?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ALTER_REGEL (19.12., lib/resolve/alter-regel.ts, Konzept alter/konzept.md): Wechselliste der laufenden Saison. */
   alterRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** STÄRKE-ANKER (20.12., lib/resolve/staerke-anker.ts): einmal gemessener Maßstab der Anzeige „Stärke“ (Mitte aller Spieler = 60, Bester = 100). Nur Anzeige. */
+  staerkeAnker?: { gemessenIn: string | null; median: number; best: number; anzahl: number } | null;
   /** AUSLANDSANGEBOTE an unsere Teams (T5 bis T7, 19.12., lib/schatten/auslands-angebote.ts); nur mit Stempel `auslandsAngebote` „neu“. */
   auslandsAngebotListe?: import("@/lib/schatten/schatten-typen").AuslandsAngebotRecord[];
   /** AUSLANDS_ANGEBOTE (19.12., lib/resolve/auslands-angebote.ts): Wechselliste der laufenden Saison. */

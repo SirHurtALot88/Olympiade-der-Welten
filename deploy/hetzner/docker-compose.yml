@@ -456,6 +456,10 @@ services:
       OLY_SCHATTEN_WERTUNG: ${OLY_SCHATTEN_WERTUNG:-}
       # entwicklungsplaetze (lib/resolve/entwicklungsplaetze.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ENTWICKLUNGSPLAETZE: ${OLY_ENTWICKLUNGSPLAETZE:-}
+      # vereinslos-abloese (lib/resolve/vereinslos-abloese.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VEREINSLOS_ABLOESE: ${OLY_VEREINSLOS_ABLOESE:-}
+      # tdm-rollen-aufstellung (lib/resolve/tdm-rollen-aufstellung.ts, T2): Staffel Nahkampf - Fernkampf - Heiler im TDM-Respawn, nur zusammen mit OLY_KAMPF_LEICHT=neu. Standard "alt" bis zur Sichtung der Bilder; "neu" = ab dem naechsten Saisonwechsel, Notbremse "aus-sofort".
+      OLY_TDM_ROLLEN: ${OLY_TDM_ROLLEN:-alt}
       # not-reserve (lib/resolve/not-reserve.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_NOT_RESERVE: ${OLY_NOT_RESERVE:-}
       # apron-regel (lib/resolve/apron-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -464,12 +468,19 @@ services:
       OLY_AUSLAND_BUCHUNG: ${OLY_AUSLAND_BUCHUNG:-}
       # apron-scharf (lib/resolve/apron-scharf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_APRON_SCHARF: ${OLY_APRON_SCHARF:-}
+      # ligageld (lib/resolve/ligageld.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_LIGAGELD: ${OLY_LIGAGELD:-}
+      # lohn-klassen (lib/resolve/lohn-klassen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_LOHN_KLASSEN: ${OLY_LOHN_KLASSEN:-}
       # vertragslose-angebot (lib/resolve/vertragslose-angebot.ts, docs/regeln/gehalts-markt.md): Standard "neu" (Vertragslose bieten sich selbst an, Einigung kann scheitern, Anzeige normal/jetzt; nur mit OLY_GEHALTS_MARKT=neu und OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_VERTRAGSLOSE_ANGEBOT: ${OLY_VERTRAGSLOSE_ANGEBOT:-neu}
       # laufzeit-tendenz (lib/resolve/laufzeit-tendenz.ts, docs/regeln/laufzeit-tendenz.md): leer = neu (Standard seit 20.12.: Laufzeit als Tendenz statt harter Ablehnung, Fit und Teamruf als Hebel, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_LAUFZEIT_TENDENZ: ${OLY_LAUFZEIT_TENDENZ:-neu}
       # staffel-strecke (lib/resolve/staffel-strecke.ts): Standard "gelaende" (Rundkurs mit Steigungen, Engstellen, Belag); "alt" = Rueckweg (flaches Oval), neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel. Nicht leere Zeile in .env ueberstimmt.
       OLY_STAFFEL_STRECKE: ${OLY_STAFFEL_STRECKE:-gelaende}
+      # zeitfahren-etappen-laenge (lib/resolve/zeitfahren-etappen-laenge.ts, 20.12.): laengere Etappen der Rundfahrt (nur mit Abschnitten), schaerfere Streckentypen, Feld wird nach der Spitze zu Ende gerechnet.
+      # SERVER-STANDARD "neu" fuer neue Saisons; Rueckweg OLY_ZEITFAHREN_ETAPPEN_LAENGE=alt (ab dem naechsten gewerteten Spieltag), Notbremse "aus-sofort".
+      OLY_ZEITFAHREN_ETAPPEN_LAENGE: ${OLY_ZEITFAHREN_ETAPPEN_LAENGE:-neu}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

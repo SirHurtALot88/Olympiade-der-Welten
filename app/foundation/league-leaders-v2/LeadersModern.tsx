@@ -316,7 +316,7 @@ export default function LeadersModern(props: LeadersModernProps) {
         </div>
         {spieltagsMvps.length ? (
           <div className="ld-mvps" data-testid="leaders-mvp-spieltag" aria-label="MVP je Spieltag">
-            <span className="ld-mvpk">MVP je Spieltag</span>
+            <span className="ld-mvpk" title="Der beste Einzelwert des Spieltags über beide Ligen, nicht der beste deines Teams.">Liga-MVP je Spieltag</span>
             {[...spieltagsMvps].reverse().map((x) => {
               const dn = m.disziplinen.find((d) => d.id === x.disziplinId)?.name ?? x.disziplinId;
               return (

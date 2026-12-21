@@ -17,6 +17,7 @@
   let zfRfSatz=null, zfRfIdx=0, zfRfSaat0=0, zfRfUebergang=false;
   let ZF_KN_QA=null, zfKnFlag=false;   // KONTAKT-NAEHE (Stempel zeitfahrenKontaktNaehe, 20.12.): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt)
   let ZF_EP_QA=null, zfEpFlag=false;   // ETAPPEN-PROFIL (Stempel zeitfahrenEtappenProfil, 19.12.): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt)
+  let ZF_EL_QA=null, zfElFlag=false;       // 20.12. (Stempel zeitfahrenEtappenLaenge): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt UND Abschnitten, s. zfElAn)
   let ZF_AB_QA=null, zfAbFlag=false;       // S1 (Stempel streckenAbschnitte): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt, s. unten)
   const zfRfSoloPunkte=new Map();          // R5 (Solo): Schluessel -> Summe der Punkte aller abgeschlossenen Etappen
   const zfRfVorher=new Map();              // Schluessel -> Summe der Zeiten aller abgeschlossenen Etappen (Sim-s)
@@ -50,14 +51,30 @@
     zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null;
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
     zfEpFlag=ZF_EP_QA!=null?!!ZF_EP_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenProfil==="neu");
+    zfElFlag=ZF_EL_QA!=null?!!ZF_EL_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenLaenge==="neu");
     zfKnFlag=ZF_KN_QA!=null?!!ZF_KN_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenKontaktNaehe==="neu");
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfKnFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; }
+  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfElFlag=false; zfKnFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
   // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
   // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
   const zfAbAn=()=>zfRfAn()&&zfAbFlag;
+  // ZEITFAHREN-ETAPPEN-LAENGE (20.12., Stempel zeitfahrenEtappenLaenge, docs/design/zeitfahren-etappen-laenge-20-12.md): NUR in der Rundfahrt MIT Abschnitten UND Umschlag-Feld. Sonst liefert zfElAn() falsch und jede
+  // Stelle, die danach fragt, bleibt bit-gleich (Fingerabdruck). Chris 19.12.: Siegerzeit Zeitfahren 1 bis 1,5 min, Feld-Etappen 1,5 bis 2 min (HUD-Zeit), Boden und Berge sollen spuerbar wirken.
+  // Vier Dinge: (1) Streckenfaktor je Etappenart (zfRfStrecke), (2) schaerfere Kosten je Streckentyp (zfElTypScharf, Haken in zfTypSetzen 61-11), (3) Tempo und Kraft im tiefen Belag (zfAbsTempo/zfAbsZehr 61-13),
+  // (4) ein Profil "gipfel" mit Start oben (zfRfProfilNameFuer, Starthoehe `startH` in zfHoehe 61-06), und (5) NACHLAUF: ist die Spitze einer Feld-Etappe im Ziel, rechnet zfElNachlauf() den Rest des Felds mit denselben
+  // Schritten zu Ende (kein Eingriff in die Wertung, nur kein Warten auf die Letzten, die 2,3-mal so lang brauchen wie der Sieger).
+  const zfElAn=()=>zfAbAn()&&zfElFlag;
+  const ZF_EL_FAKTOR=Object.freeze({zeitfahren:3.0,feld:1.52});   // mal ZF_RF_STRECKE.faktor mal ZF_AB_DAUER_F: Sieger Zeitfahren ca. 63 s, Feld ca. 105 s (HUD-Zeit)
+  const ZF_EL_NACHLAUF_S=8, ZF_EL_NACHLAUF_TT_S=3, ZF_EL_TT_REST=4;   // Nachlauf der Feld-Etappe nach dem Sieger; Zeitfahren: nach dem Zieleinlauf des (N-4)-ten                                     // Anzeige-Sekunden, die das Feld nach dem Sieger noch im Bild laeuft, dann wird der Rest im Hintergrund zu Ende gerechnet
+  const ZF_EL_TYP=Object.freeze({
+    bergig:Object.freeze({bergKosten:0.80,bergZehr:1.8,abfahrtBonus:0.28}),   // Bergfahrer (ENDTEMPO/WUCHT) am Anstieg, Wendige in der Abfahrt: etwa 2,2-fach (heute 9 bis 13 % Vorteil des besten Kletterers)
+    kopfstein:Object.freeze({pflasterKosten:0.34}),
+    dirt:Object.freeze({dirtKosten:0.30,dirtZehr:2.3})
+  });
+  const ZF_EL_BELAG=Object.freeze({tempo:0.22,zehr:1.35});       // tiefer Belag (Schnee, Sand, Matsch, Asche): Tempo bis -22 %, Kraft x 1,35 (heute 14 % und 1,2)
+  const zfElTypScharf=(typ)=>zfElAn()?(ZF_EL_TYP[typ]||null):null;
   const zfRfTyp=()=>zfRfSatz&&zfRfSatz[zfRfIdx]?zfRfSatz[zfRfIdx].typ:null;
   // Saatwert der Etappe idx: abgeleitet vom Saatwert des Spiels, damit jede Etappe ihren eigenen Rennverlauf hat und das Spiel trotzdem deterministisch bleibt.
   const zfRfSaatEtappe=(idx)=>((zfRfSaat0^Math.imul(idx+1,0x9E3779B1))>>>0)||1;
@@ -92,6 +109,12 @@
       {von:0.58,bis:0.64,art:"steigung",h:30},{von:0.64,bis:0.68,art:"abfahrt",h:30},               // Huegel (2,4 m)
       {von:0.70,bis:0.98,art:"steigung",h:140}                                                     // Bergankunft: 28 % der Etappe bergauf, 11 m
     ]),
+    gipfel:Object.freeze([                                                                         // 20.12.: Start OBEN (Starthoehe 8,3 m, ZF_RF_START_H), lange Abfahrt, ein Huegel vor der Bruecke und danach noch eine Abfahrt (nur mit zeitfahrenEtappenLaenge)
+      {von:0.02,bis:0.05,art:"kurve"},
+      {von:0.06,bis:0.30,art:"abfahrt",h:70},                                                      // erste lange Abfahrt: 5,6 m runter
+      {von:0.42,bis:0.55,art:"kurve"},
+      {von:0.58,bis:0.64,art:"steigung",h:18},{von:0.64,bis:0.90,art:"abfahrt",h:34}               // Gegenanstieg (1,4 m) und zweite Abfahrt
+    ]),
     abfahrt:Object.freeze([                                                                        // ein langer Berg, steile Abfahrt ins Ziel
       {von:0.02,bis:0.06,art:"kurve"},
       {von:0.08,bis:0.15,art:"steigung",h:32},{von:0.15,bis:0.19,art:"abfahrt",h:32},               // Huegel (2,6 m)
@@ -106,13 +129,17 @@
     const d="welten/zf-berge/"+k+"_";
     return {b_bergwertung:d+"bergwertung.png",b_gipfel:d+"gipfel.png",b_fels:d+"fels.png"};
   }
+  const ZF_RF_START_H=Object.freeze({gipfel:104});               // Starthoehe in Hoehenpunkten (1 Punkt = 0,08 m): Profile, die oben starten
   let ZF_RF_PROFIL_QA=null;
   function zfRfProfilNameFuer(i){
     if(ZF_RF_PROFIL_QA&&ZF_RF_PROFILE[ZF_RF_PROFIL_QA])return ZF_RF_PROFIL_QA;
     const q=ZF_RF_QA&&ZF_RF_QA[i]&&ZF_RF_QA[i].profil;
     if(q&&ZF_RF_PROFILE[q])return q;
+    if(zfElAn()){ const h=zfRfSaatEtappe(i)>>>5; return h%3===0?"gipfel":h%3===1?"zwei":"abfahrt"; }   // 20.12.: drei Berg-Etappen: Bergankunft, ein Berg mit Abfahrt, Start oben
     return (zfRfSaatEtappe(i)>>>5)&1?"zwei":"abfahrt";
   }
+  // Starthoehe der laufenden Etappe (0 ausser im Profil "gipfel"); zfTypSetzen (61-11) legt sie als Strecken-Feld `startH` ab, zfHoehe (61-06) liest sie.
+  const zfRfStartH=(typ)=>zfRfAn()&&typ==="bergig"?(ZF_RF_START_H[zfRfProfilName()]||0):0;
   const zfRfProfilName=()=>zfRfProfilNameFuer(zfRfIdx);
   // Zonenliste fuer die laufende Etappe, wenn die Rundfahrt an ist und die Etappe "bergig" heisst; sonst null (Typ-Tabelle gilt).
   function zfRfProfil(typ){
@@ -122,11 +149,11 @@
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,kn:zfKnFlag,abs:zfAbsSichern()}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,el:zfElFlag,kn:zfKnFlag,abs:zfAbsSichern()}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
     zfAbsZurueck(a.abs);
-    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab; zfEpFlag=!!a.pf; zfKnFlag=!!a.kn;
+    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab; zfEpFlag=!!a.pf; zfElFlag=!!a.el; zfKnFlag=!!a.kn;
     zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
     zfRfSoloPunkte.clear(); for(const [k,v] of (a.solo||[]))zfRfSoloPunkte.set(k,v);
     zfRfEtappenZeit.length=0; for(const m of a.zeit)zfRfEtappenZeit.push(m);
@@ -160,7 +187,7 @@
     const art=zfRfSatz[zfRfIdx].art==="zeitfahren"?"zeitfahren":"feld", t=(ZF_RF_STRECKE_QA||ZF_RF_STRECKE)[art], ab=zfAbAn();
     // S1: der Weg ist etwa 2-mal so lang wie die alte Strecke (280 bis 300 m statt 126 bis 164 m): der Faktor mal ZF_AB_DAUER_F[art] haelt das Bildtempo (Ausdauer je Meter bleibt, 64-02) und
     // die Rundfahrt bei etwa 6:22 (Chris' Wahl B: Feld 2:30 und 2:40, Zeitfahren 1:00, zwei Tafeln); Einzelstart im Zeitfahren 2,0 s ANZEIGE-Zeit (ZF_AB_START_S) statt 2,0 Sim-s
-    return t?{regel:t.regel||"etappe",faktor:t.faktor*(ab?ZF_AB_DAUER_F[art]:1),startAbstand:ab&&art==="zeitfahren"?ZF_AB_START_S:t.startAbstand}:null;
+    return t?{regel:t.regel||"etappe",faktor:t.faktor*(ab?ZF_AB_DAUER_F[art]:1)*(zfElAn()?ZF_EL_FAKTOR[art]:1),startAbstand:ab&&art==="zeitfahren"?ZF_AB_START_S:t.startAbstand}:null;
   }
   // MASSENSTART ALS RASTER NACH SLOTS (Chris 14.12.: "bei allen anderen Modi starten ALLE gleichzeitig im Peloton"; "beide Teams haben 3 Leute in der ersten Reihe und 3 in der zweiten ... je nachdem,
   // wie man seine Aufstellung markiert"). Nur in Feld-Etappen der Rundfahrt (zfRfGridAn). Alle starten zur selben Zeit (nach 1,0 Sim-s Aufstellung im Bild, ZF_RF_AUFSTELLUNG_S; startT ist fuer alle gleich, die Wertung zaehlt ab dort), die zweite Reihe steht HINTER der Startlinie: ihr Fortschritt `pos`
@@ -391,7 +418,7 @@
   // langsam nach vorn wandern und ausblenden (vier Striche neben den beiden Figuren, weiss bis 0,8 bzw. 1,0 im Feld, ein Pixelblock dick, mit kuehlem Schatten darunter, damit sie auf Schnee zu sehen sind). Sie liegen auf der Linie zum Vordermann und reichen nie ueber ihn hinaus.
   const zfRfStreifen=[];   // je Bild: Laeufer im Windschatten samt Bildort, gezeichnet nach dem Gelaende (siehe zfRfSchattenAlle)
   function zfRfSchattenMerken(u,x,y,sk,arg){ zfRfStreifen.push([u,x,y,sk,arg]); }
-  function zfRfSchattenAlle(){ const l=zfRfStreifen.splice(0,zfRfStreifen.length); if(zfRfSchattenAn()){ zfRfR6Geister(l); for(const e of l)zfRfSchattenZeichnen(e[0],e[1],e[2],e[3],e[4]); } zfBzZeichnen(l); zfKoMarkeZeichnen(l); zfSchiriZeichnen(); }   // B3b: danach die Faeden der Beziehungen (nur Anzeige)
+  function zfRfSchattenAlle(){ const l=zfRfStreifen.splice(0,zfRfStreifen.length); if(zfRfSchattenAn()){ zfRfR6Geister(l); for(const e of l)zfRfSchattenZeichnen(e[0],e[1],e[2],e[3],e[4]); } zfBzZeichnen(l); zfKoMarkeZeichnen(l); zfPaarMarkeZeichnen(l); zfSchiriZeichnen(); }   // B3b: danach die Faeden der Beziehungen (nur Anzeige)
   function zfRfSchattenZeichnen(u,x,y,sk,arg){
     zfRfR6Zeichnen(u,x,y,sk,arg);   // R6: Ring, Staub und Etikett beim Angriff
     const s=zfRfSog.get(u); if(!s||u.fertig!=null)return;
@@ -464,7 +491,7 @@
     const L=zfRfL(), fa=zfRfFuss(a), fu=zfRfFuss(u), dist=Math.hypot(fa[0]-fu[0],fa[1]-fu[1]), dl=(a.pos-u.pos)*L;
     return [dl,Math.sqrt(Math.max(0,dist*dist-dl*dl)),dist];
   };
-  function zfRfR6Ereignis(R,art,u,kopf,titel,zeilen){ if(stumm)return; if(R.ereignisse.length>=6)R.ereignisse.shift(); R.ereignisse.push({art,id:"r6|"+(R.nr++)+"|"+u.id,seite:u.seite,n:u.n,kopf,titel,zeilen}); }
+  function zfRfR6Ereignis(R,art,u,kopf,titel,zeilen,marke){ if(stumm)return; if(R.ereignisse.length>=6)R.ereignisse.shift(); R.ereignisse.push({art,id:"r6|"+(R.nr++)+"|"+u.id,seite:u.seite,n:u.n,kopf,titel,zeilen,markePaar:marke?[marke.p[0].id,marke.p[1].id]:undefined,markeWort:marke?marke.w:undefined}); }   // marke={p:[Akteur,Ziel],w:Wort}: nur fuer die Paar-Marke im Bild (zfPaarMarkeZeichnen), nicht fuer die Kamera
   function zfRfR6Schritt(dt){
     if(!zfRfR6An())return;
     const R=zfRfR6Rennen(), K=ZF_RF_R6, D=zfSimVon(K.dauerS), aktiv=LAEUFER.filter(u=>u.fertig==null&&!u.raus&&(u.startT||0)<=rennT&&u.pos>0.01);
@@ -501,7 +528,7 @@
           if(kernHash(R.saat,o.id*131+li,0x3175)>=pm)continue;
           so.atk={art:"mitgehen",t0:rennT,bis:s.atk.bis,lage,mit:u}; so.n++; mit++; R.z.mitgehen++; s.atk.gruppe.push(o);
           if(!stumm)schwebe({...laeuferSchwebeXY(o,-20),txt:"geht mit",life:1.2,_laeufer:o.id});
-          const bzz=zfBzMelde(o,u,"mit"); zfRfR6Ereignis(R,"angriff",o,"Mitgegangen",zfBzPers(o).wort+" "+o.n+" bleibt am Hinterrad von "+u.n,[["Abstand",zfRfR6Abstand(u,o)[0].toFixed(1).replace(".",",")+" m"],["Kraft",Math.round(zfRfR6Rf(o)*100)+" %"]].concat(bzz?[bzz]:[]));
+          const bzz=zfBzMelde(o,u,"mit"); zfRfR6Ereignis(R,"angriff",o,"Mitgegangen",zfBzPers(o).wort+" "+o.n+" bleibt am Hinterrad von "+u.n,[["Abstand",zfRfR6Abstand(u,o)[0].toFixed(1).replace(".",",")+" m"],["Kraft",Math.round(zfRfR6Rf(o)*100)+" %"]].concat(bzz?[bzz]:[]),{p:[o,u],w:"im Windschatten"});
         }
         if(s.atk)s.atk.mitN=mit;
       }
@@ -521,7 +548,7 @@
           if(solo&&kernHash(R.saat,o.id*131+7,0x6A6D)>=so.nei*0.8)continue;
           so.atk={art:"jagd",t0:rennT,bis:rennT+zfSimVon(K.jagdS),lage:a.lage,mit:u}; n++; R.z.jagd++;
           if(!stumm)schwebe({...laeuferSchwebeXY(o,-20),txt:"jagt",life:1.2,_laeufer:o.id});
-          if(n===1)zfRfR6Ereignis(R,"angriff",o,"Nachjagen",zfBzPers(o).wort+" "+o.n+" jagt "+u.n,[["Rückstand",((u.pos-o.pos)*zfRfL()).toFixed(1).replace(".",",")+" m"],["Seite",VEREIN[o.seite]?VEREIN[o.seite].kurz:""]]);
+          if(n===1)zfRfR6Ereignis(R,"angriff",o,"Nachjagen",zfBzPers(o).wort+" "+o.n+" jagt "+u.n,[["Rückstand",((u.pos-o.pos)*zfRfL()).toFixed(1).replace(".",",")+" m"],["Seite",VEREIN[o.seite]?VEREIN[o.seite].kurz:""]],{p:[o,u],w:"jagt"});
         }
       }
     }
@@ -697,7 +724,7 @@
           sf.aus={t0:rennT,bis:rennT+zfSimVon(K.loeseS),seite,ueber:null}; R.nAbl++;
           const naechst=g[1];
           const bza=zfBzMelde(front,naechst,"abloesung");   // B3b: Faden zum Naechsten (Freund oder Rivale), auch wenn der Einblender gerade pausiert
-          if(!stumm&&rennT-R.lastEinb>=zfSimVon(K.einbS)){ R.lastEinb=rennT; zfRfR6Ereignis(R6,"angriff",front,"Ablösung",zfBzPers(front).wort+" "+front.n+" geht aus dem Wind",[["Gruppe",(g.length>=K.feldMin?"Hauptfeld":"Gruppe")],["Übernimmt",naechst?naechst.n:"–"],["Führte",bahnRealSek(rennT-sf.fuehrt).toFixed(1).replace(".",",")+" s"]].concat(bza?[bza]:[])); }
+          if(!stumm&&rennT-R.lastEinb>=zfSimVon(K.einbS)){ R.lastEinb=rennT; zfRfR6Ereignis(R6,"angriff",front,"Ablösung",zfBzPers(front).wort+" "+front.n+" geht aus dem Wind",[["Gruppe",(g.length>=K.feldMin?"Hauptfeld":"Gruppe")],["Übernimmt",naechst?naechst.n:"–"],["Führte",bahnRealSek(rennT-sf.fuehrt).toFixed(1).replace(".",",")+" s"]].concat(bza?[bza]:[]),naechst?{p:[front,naechst],w:"löst ab"}:null); }
           R.nFuehr++;
         }
       } else if(g.length<3&&!sf.aus)sf.fuehrt=null;
@@ -790,13 +817,33 @@
     et.forEach((q,i)=>{ q.r.etPlatz=i+1; q.r.rfp=(zfRfSoloPunkte.get(zfRfSchluessel(q.r.u))||0)+N-i; });
     mit.sort((a,b)=>b.rfp-a.rfp||a.etPlatz-b.etPlatz||a.u.id-b.u.id);
   }
+  // NACHLAUF (20.12.): Aufruf am Anfang von stepSpurt (64-02). Hat die Spitze einer Feld-Etappe das Ziel erreicht und ist der Nachlauf (ZF_EL_NACHLAUF_S Anzeige-Sekunden) um, rechnet diese Funktion den Rest
+  // der Etappe mit EXAKT denselben Schritten (stepSpurt(dt)) im Hintergrund zu Ende, mit dem Ton aus wie beim Quick-Sim (schnelldurchAktiv). Dasselbe Ergebnis wie ohne: derselbe Schritt, dieselbe Reihenfolge, nur ohne
+  // Zeichnen und ohne Wanduhr. Halt, sobald die Etappe zu Ende ist (naechste Etappe gebaut oder `done`); die Etappentafel entsteht dabei wie sonst und haelt danach nach der Wanduhr. Gibt true zurueck, wenn sie gerechnet hat
+  // (dann kehrt der aeussere stepSpurt sofort zurueck).
+  let zfElInnen=false;
+  function zfElNachlauf(dt){
+    if(zfElInnen||done||stumm||!zfElAn()||!zfRfSatz[zfRfIdx]||zfRfOhneWarten())return false;
+    // Feld-Etappe: die Spitze im Ziel, dann ZF_EL_NACHLAUF_S Anzeige-Sekunden Nachlauf. Zeitfahr-Etappe (der Sieger steht erst am Ende fest): sind alle bis auf die letzten vier im Ziel, ZF_EL_NACHLAUF_TT_S danach.
+    const feld=zfRfSatz[zfRfIdx].art==="feld", fertige=[];
+    for(const u of LAEUFER)if(u.fertig!=null)fertige.push(u.fertig);
+    const k=feld?1:LAEUFER.length-ZF_EL_TT_REST;
+    if(fertige.length<k||fertige.length>=LAEUFER.length)return false;
+    fertige.sort((a,b)=>a-b);
+    if(rennT<fertige[k-1]+(feld?ZF_EL_NACHLAUF_S:ZF_EL_NACHLAUF_TT_S)/ZEIT_DEHNUNG["time-trial"])return false;
+    const idx0=zfRfIdx, vor=schnelldurchAktiv;
+    zfElInnen=true; schnelldurchAktiv=true;
+    try{ let n=0; while(!done&&zfRfIdx===idx0&&n<600000){ stepSpurt(dt); n++; } }
+    finally{ schnelldurchAktiv=vor; zfElInnen=false; }
+    return true;
+  }
   // FELD-SPUR (Kamera-Waechter, nur Lesen): faehrt die erste Etappe der gesetzten Rundfahrt (Messhebel zeitfahrenRundfahrt, Feld-Etappe zuerst) stumm Schritt fuer Schritt, ruft wie das Spiel die Regie
   // (zfRegieSchritt) und zeichnet alle `schritt` Schritte; schreibt je Messbild, wo jeder Laeufer auf dem Schirm steht, in welcher Gruppe er laeuft und was die Kamera zeigt. Aendert nichts am Ergebnis, stellt alle Schalter zurueck.
   function zfFeldLauf(saat,opt){
     opt=opt||{};
     const M=MOTOREN["time-trial"], g0=M.sichern(), koV=ZF_KO_EXPLIZIT, ansV=zfAnsichtQa, weltV=zfIsoWeltQa, schritt=Math.max(1,opt.schritt||6);
     ZF_KO_EXPLIZIT=opt.kontakt===undefined?"neu":opt.kontakt; zfAnsichtQa=null; if(opt.welt!==undefined)zfIsoWeltQa=opt.welt||null;
-    stumm=!opt.laut;   // opt.laut (B3b, nur Test/Aufnahme): nicht stumm, damit Faeden und Einblender entstehen; die Rechnung bleibt dieselbe
+    zfPaarLog=[]; stumm=!opt.laut;   // opt.laut (B3b, nur Test/Aufnahme): nicht stumm, damit Faeden und Einblender entstehen; die Rechnung bleibt dieselbe
     const gesehen=new Set(), einblender=[];
     const aus={einblender,saat:saat||1337,iso:false,welt:null,feld:false,bildB:W,bildH:H,zeichenFehler:0,fenster:{bruecke:null,trichter:null},bilder:[]};
     let feldBest=null, feldBestN=0;
@@ -823,6 +870,7 @@
       if(!aus.beziehung)aus.beziehung=zfBzStand();
       aus.beziehung.feld=feldBest;   // Gruppenleiste der Anzeige im Bild mit der groessten Gruppe (Typ und Beziehung je Fahrer, 20.12.)
       if(!aus.schiri)aus.schiri=zfSchiriStand();
+      aus.marken=zfPaarLog.slice();   // Paar-Marken dieses Laufs (Paar, Abstaende, wie oft gezeichnet)
     } finally { stumm=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0); }
     return aus;
   }
@@ -1000,6 +1048,86 @@
       ctx.fillStyle="#f4f8ff"; ctx.fillText(txt,mx,ty+1);
     }
     ctx.restore();
+  }
+  // PAAR-MARKE (20.12., Chris-Regel "Akteur und Ziel zusammen im Bild"): solange eine Paar-Karte steht (Support: Anschieben/Hilfe; Regie-Einblender: Abloesung, Windschatten am Hinterrad, Nachjagen, Beziehung/Hilfe mit Paar),
+  // liegt ein Ring um die Fuesse der beiden gemeinten Figuren, ein Band verbindet sie, und ein Schild nennt "AKTEUR > ZIEL" und das Wort der Karte. Das Schild sucht sich einen freien Platz (zuerst unter den Fuessen, dann tiefer oder seitlich, zuletzt ueber den Koepfen), damit es keinem Namensschild, keinem Kopf und der Karte in die Quere kommt.
+  // Nur Anzeige: liest Karte und Laeuferorte, schreibt nichts in Laeufer oder Rechnung (Fingerabdruck gleich). Im Kontakt-Halt mit Stempel zeichnet schon zfKoMarkeZeichnen dasselbe Paar: dann keine zweite Marke.
+  // Rueckweg-Hebel: Messhebel zfPaarMarke(false) (Sonde in 64-06); ohne Hebel immer an.
+  let zfPaarMarkeQa=null, zfPaarLog=[];
+  const ZF_PAAR_FARBE=Object.freeze({hilfe:"#7ee2a8",anschieben:"#7ee2a8",abloesung:"#8ec5ff",wind:"#8ec5ff",jagd:"#ff9a7a",zz:"#7ee2a8"});
+  const ZF_PAAR=Object.freeze({maxFig:2.0, blendeS:0.25});
+  function zfPaarKarten(){
+    if(zfPaarMarkeQa===false)return [];
+    const r=[], find=(id)=>LAEUFER.find(u=>u.id===id);
+    const K=typeof zfSupK!=="undefined"?zfSupK:null;
+    if(K&&K.eintrag&&K.eintrag.bis==null&&rennT<K.bis&&LAEUFER.includes(K.a)&&LAEUFER.includes(K.b))
+      r.push({key:"sup|"+K.eintrag.t+"|"+K.a.id+"|"+K.b.id,a:K.a,b:K.b,t0:K.eintrag.t,bis:K.bis,art:K.art,farbe:ZF_PAAR_FARBE[K.art],wort:K.art==="hilfe"?"hilft":"schiebt an"});
+    const E=zfRegZ&&zfRegZ.einb;
+    const meldung=typeof document!=="undefined"&&!!document.querySelector("[data-zf-meldung]");   // die HUD blendet den Regie-Einblender aus, solange eine Meldung der Engine steht (ArenaHudErlebnis): dann auch keine Marke
+    if(E&&!meldung&&rennT<E.bis&&(E.markePaar||E.paar)){
+      const ids=E.markePaar||E.paar, a=find(ids[0]), b=find(ids[1]);
+      if(a&&b&&a!==b){
+        if(E.pmT0==null)E.pmT0=rennT;
+        const wind=E.markeWort==="im Windschatten", abl=E.markeWort==="löst ab", jagd=E.markeWort==="jagt";
+        r.push({key:"reg|"+E.id,a,b,t0:E.pmT0,bis:E.bis,art:abl?"abloesung":wind?"wind":jagd?"jagd":E.art,farbe:abl?ZF_PAAR_FARBE.abloesung:wind?ZF_PAAR_FARBE.wind:jagd?ZF_PAAR_FARBE.jagd:(ZF_BZ_FARBE[E.art]||ZF_PAAR_FARBE.zz),
+          wort:E.markeWort||(E.kopf==="Anschieben"?"schiebt an":E.kopf==="Hilfe"?"zieht hoch":(E.kopf||"").toLowerCase())});
+      }
+    }
+    return r;
+  }
+  const zfPaarMarkeSteht=()=>zfPaarKarten().length>0;
+  function zfPaarMarkeZeichnen(l){
+    const kh=zfKnAn()?zfKontaktHalt():null;
+    for(const k of zfPaarKarten()){
+      if(kh&&((kh.a===k.a&&kh.b===k.b)||(kh.a===k.b&&kh.b===k.a)))continue;   // Kontakt-Marke zeichnet dasselbe schon
+      const ea=l.find(e=>e[0]===k.a), eb=l.find(e=>e[0]===k.b);
+      const fh0=ea?52.5*ea[3]:0;
+      let eintrag=zfPaarLog.find(q=>q.key===k.key);
+      if(!eintrag){ eintrag={key:k.key,art:k.art,akteur:k.a.n,ziel:k.b.n,t:+rennT.toFixed(3),bis:null,gezeichnet:0,nie:0,maxBildFig:0,maxBodenM:0,maxRechnungM:0}; zfPaarLog.push(eintrag); }
+      eintrag.bis=+k.bis.toFixed(3);
+      const fa=zfRfAn()?zfRfFuss(k.a):null, fb=zfRfAn()?zfRfFuss(k.b):null;
+      if(fa&&fb)eintrag.maxBodenM=Math.max(eintrag.maxBodenM,+Math.hypot(fa[0]-fb[0],fa[1]-fb[1]).toFixed(2));
+      eintrag.maxRechnungM=Math.max(eintrag.maxRechnungM,+(Math.abs(k.a.pos-k.b.pos)*zfRfL()).toFixed(2));
+      if(!ea||!eb){ eintrag.nie++; continue; }
+      const fh=fh0, ax=ea[1], ay=ea[2]+0.1*fh, bx=eb[1], by=eb[2]+0.1*fh;
+      if(Math.min(ax,bx)<fh*0.3||Math.max(ax,bx)>W-fh*0.3||Math.min(ay,by)<fh||Math.max(ay,by)>H){ eintrag.nie++; continue; }   // nur wenn beide ganz im Bild stehen
+      const d=Math.hypot(bx-ax,by-ay)/fh; eintrag.maxBildFig=Math.max(eintrag.maxBildFig,+d.toFixed(2));
+      if(d>ZF_PAAR.maxFig){ eintrag.nie++; continue; }   // zu weit auseinander: kein Band ueber das halbe Bild
+      eintrag.gezeichnet++;
+      const rest=k.bis-rennT, dt=rennT-k.t0, blende=Math.max(1e-3,zfSimVon(ZF_PAAR.blendeS)), alpha=Math.max(0,Math.min(1,Math.min(dt/blende+0.5,rest/blende)));
+      const rx=Math.max(18,0.4*fh), ry=rx*0.4, lw=Math.max(3,Math.round(0.06*fh)), hex=k.farbe||"#cfe3ff";   // groesser und dicker als der Teamring unter der Figur, damit die Marke sich davon abhebt
+      ctx.save(); ctx.globalAlpha=alpha*0.95; ctx.lineCap="round";
+      ctx.strokeStyle="rgba(8,10,16,0.55)"; ctx.lineWidth=lw+1.5; ctx.setLineDash([Math.max(3,0.08*fh),Math.max(3,0.08*fh)]); ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke();
+      ctx.strokeStyle=hex; ctx.lineWidth=lw; ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke(); ctx.setLineDash([]);
+      for(const q of [[ax,ay,hex],[bx,by,"#f4f8ff"]]){
+        ctx.strokeStyle="rgba(8,10,16,0.6)"; ctx.lineWidth=lw+1.5; ctx.beginPath(); ctx.ellipse(q[0],q[1],rx,ry,0,0,Math.PI*2); ctx.stroke();
+        ctx.strokeStyle=q[2]; ctx.lineWidth=lw; ctx.beginPath(); ctx.ellipse(q[0],q[1],rx,ry,0,0,Math.PI*2); ctx.stroke();
+      }
+      {   // Schild (Kuerzel wie an den Namensschildern, dazu das Wort der Karte): Platzsuche, damit es keinem Namensschild in die Quere kommt
+        const fs=Math.max(11,Math.round(0.13*fh)), txt=(kernKuerzel(k.a)+" > "+kernKuerzel(k.b)).toUpperCase()+" · "+k.wort, mx=(ax+bx)/2;
+        ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+        const w=Math.round(ctx.measureText(txt).width+fs*0.9), h=Math.round(fs*1.24), unten=Math.max(ay,by), oben=Math.min(ay,by);
+        // Namensschilder aller Figuren im Bild (geschaetzt: mittig unter dem Fuss, etwa 0,08 bis 0,42 Figurenhoehen tief, 0,3 breit je Seite)
+        const namen=l.map(e=>{ const f=52.5*e[3]; return {l:e[1]-0.3*f,r:e[1]+0.3*f,o:e[2]+0.08*f,u:e[2]+0.42*f}; });
+        const treffer=(cx,cy)=>{ let n=0; for(const r of namen)if(cx+w/2>r.l&&cx-w/2<r.r&&cy+h/2>r.o&&cy-h/2<r.u)n++; return n; };
+        const kand=[]; for(const dy of [0.5,0.78,1.06,1.34])for(const dx of [0,-1,1]) kand.push([mx+dx*(0.35*fh+w/2),unten+dy*fh]);
+        for(const dy of [1.2,1.5])for(const dx of [0,-1,1]) kand.push([mx+dx*(0.35*fh+w/2),oben-dy*fh]);   // zuletzt ueber den Koepfen
+        let best=null;
+        for(const c of kand){
+          if(c[0]-w/2<2||c[0]+w/2>W-2||c[1]-h/2<2||c[1]+h/2>H-2)continue;
+          const n=treffer(c[0],c[1]); if(!best||n<best.n){ best={x:c[0],y:c[1],n}; if(n===0)break; }
+        }
+        if(!best)best={x:Math.min(W-w/2-2,Math.max(w/2+2,mx)),y:Math.min(H-h/2-2,unten+0.5*fh),n:9};
+        const tx=best.x, ty=best.y;
+        if(Math.abs(ty-unten)>0.62*fh||Math.abs(tx-mx)>w*0.2){   // weit vom Paar weg: duenne Haltelinie zur Bandmitte
+          ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.globalAlpha*=0.8; ctx.beginPath(); ctx.moveTo(tx,ty+(ty<unten?h/2:-h/2)); ctx.lineTo(mx,(ay+by)/2); ctx.stroke(); ctx.globalAlpha/=0.8;
+        }
+        ctx.fillStyle="rgba(12,14,20,0.96)"; ctx.fillRect(Math.round(tx-w/2),Math.round(ty-h/2),w,h);
+        ctx.strokeStyle=hex; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(tx-w/2)+0.5,Math.round(ty-h/2)+0.5,w,h);
+        ctx.fillStyle="#f4f8ff"; ctx.fillText(txt,tx,ty+1);
+      }
+      ctx.restore();
+    }
   }
   const zfBzTempoPx=(fh)=>fh*0.9;
   // Lesesonde (Abnahme und Test): Beziehungen im Feld je Paar mit Wert, Posten und Stufe, laufende Faeden, Zaehler; schreibt nichts

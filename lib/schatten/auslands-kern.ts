@@ -251,7 +251,7 @@ export function schattenHandelsrunde(input: {
   const nachId = new Map(teams.map((t, i) => [t.id, i] as const));
   const reihe = [...teams].sort((a, b) => b.kasse - a.kasse || (a.id < b.id ? -1 : 1));
   const maxKaeufer = Math.round(HANDEL_KAEUFER_ANTEIL * teams.length);
-  const planBuch = auslandsEinnahmen({ teams, stammVon, faktor: 1, topfAlt: input.welt.topf, modus: input.buchung ?? "alt" }).plan;
+  const planBuch = auslandsEinnahmen({ teams, stammVon, faktor: 1, topfAlt: input.welt.topf, modus: input.buchung ?? "alt", ligageld: input.welt.ligageld ? {} : null }).plan;
   const verkauft = new Set<string>();
   const gekauft = new Set<string>();
   const freigesetzt: string[] = [];

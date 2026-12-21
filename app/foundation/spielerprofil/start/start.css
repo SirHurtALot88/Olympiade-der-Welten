@@ -214,3 +214,14 @@
 .sps-chip.is-mehr:hover { background: rgba(240, 195, 90, 0.08); }
 .sps-mitte { display: inline-flex; align-items: center; gap: 0.35em; margin-right: 0.6em; font-size: 0.78em; color: var(--bc-stumm); white-space: nowrap; cursor: help; }
 .sps-mitte u { display: inline-block; width: 1.1em; height: 0.12em; background: var(--bc-creme); opacity: 0.75; }
+
+/* Potenzial im Kopf: „bis …“ ist der Auslöser der Hover-Karte; die Karte hängt außerhalb der Seite an `.bc`, darum ohne `.spr`. */
+.sps-kz .w em.sps-bis { cursor: help; border-bottom: 1px dotted var(--bc-stumm); }
+.bc-hk .sps-pb { position: relative; }
+.bc-hk .sps-pb i { position: absolute; left: 0; top: 0; }
+.bc-hk .sps-pb i.max { opacity: 0.35; }
+.bc-hk .sps-pz { grid-template-columns: 34px minmax(0, 1fr) auto auto; column-gap: 10px; min-height: 24px; }
+.bc-hk .sps-pz > :nth-child(3) { text-align: left; }
+.bc-hk .sps-pz__max { display: inline-flex; align-items: center; gap: 5px; }
+.bc-hk .sps-pz__max small { font-size: 11px; color: var(--bc-stumm); letter-spacing: 0.08em; text-transform: uppercase; }
+.bc-hk .sps-pz.is-gesamt { margin-top: 3px; padding-top: 4px; border-top: 1px solid var(--bc-linie); }

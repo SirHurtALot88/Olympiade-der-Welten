@@ -118,6 +118,7 @@ export type SeasonV2StandingsRow = {
   salaryTotal: number | null;
   /** Posten der EINEN GuV — vollständig, auch die mit 0. Speist den GuV-Hover. */
   guvPosten?: import("@/lib/finance/season-end-guv").SeasonGuvPosten[] | null;
+  tvGeldCash?: number | null;
   /** Gebäude-Unterhalt p.a. (Summe der Season-Upkeeps gebauter Anlagen). */
   buildingCost: number | null;
   /**

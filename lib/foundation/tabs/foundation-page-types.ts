@@ -2540,6 +2540,8 @@ export type FoundationSeasonStandingsOverviewItem = {
    * Zahl im Saisonstand, im Sponsoren-Reiter und im Finanzen-Reiter dieselbe ist.
    */
   guvPosten: SeasonGuvPosten[] | null;
+  /** TV-Gelder (Ligageld) der Saison, fuer alle Teams der Liga sichtbar (kein Kassen-Nebel); `null` ohne Ligageld. `sponsorTotal` bleibt die Gesamtsumme. */
+  tvGeldCash?: number | null;
   cashTotal: number | null;
   form: number | null;
   transfers: number | null;

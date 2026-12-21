@@ -5,7 +5,7 @@ import { bucheAwardTruhen } from "@/lib/ausruestung/ausruestung-ruhm";
 import { randomUUID } from "@/lib/utils/random-id";
 import { sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { sichereSponsorTopf } from "@/lib/sponsors/sponsor-topf-stichtag";
-import { topfGrundJahr, topfRangAbschlag, topfRangFuerAbschlag, topfSaisonendeZeilen } from "@/lib/sponsors/sponsor-topf-buchung";
+import { ligageldPreisgeldZeile, topfGrundJahr, topfRangAbschlag, topfRangFuerAbschlag, topfSaisonendeZeilen } from "@/lib/sponsors/sponsor-topf-buchung";
 
 import type { GameState, SponsorOfferComponent, TeamSponsorContract } from "@/lib/data/olyDataTypes";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
@@ -24,7 +24,7 @@ export type SponsorSettlementRow = {
   teamId: string;
   teamName: string;
   componentId: string;
-  kind: SponsorOfferComponent["kind"] | "farbe";
+  kind: SponsorOfferComponent["kind"] | "farbe" | "ligageld";
   label: string;
   status: "paid" | "skipped" | "pending" | "failed_penalty";
   cashDelta: number;
@@ -194,13 +194,16 @@ export function previewSponsorSettlement(
 
   for (const team of gameState.teams) {
     const contract = getTeamSponsorContract(gameState, team.teamId);
-    if (!contract) {
-      warnings.push(`${team.shortCode}:sponsor_contract_missing`);
-      continue;
-    }
+    if (!contract) warnings.push(`${team.shortCode}:sponsor_contract_missing`);
     if (hasSeasonEndPayoutLog(gameState, seasonId, team.teamId)) {
       continue;
     }
+    // LIGAGELD: das Preisgeld ist TV-Geld und steht jedem Klub zu, auch ohne Sponsorvertrag.
+    const preis = ligageldPreisgeldZeile(gameState, team.teamId);
+    if (preis) {
+      rows.push({ teamId: team.teamId, teamName: team.name, componentId: `ligageld:${seasonId}:preisgeld`, kind: "ligageld", label: preis.label, status: preis.cashDelta > 0 ? "paid" : "skipped", cashDelta: preis.cashDelta, reason: preis.reason });
+    }
+    if (!contract) continue;
     rows.push(...buildSeasonEndRows(gameState, contract));
   }
 
@@ -252,11 +255,12 @@ export function applySponsorSettlement(input: {
     // SCHLUSSAUSGLEICH nur noch Praemie(Endrang) minus Summe der Abschlaege (darf negativ sein, dann zieht sie ab).
     const rangBereitsGebucht = jeSpieltag ? summeSpieltagBuchungen(input.gameState, team.teamId).rangAbschlag : 0;
     // Die Rang-Zeile bleibt auch bei Praemie 0 (Platz 32) in der Liste, wenn Abschlaege gezahlt sind: dann ist der Ausgleich negativ.
-    const teamRows = contract
-      ? preview.rows.filter(
-          (row) => row.teamId === team.teamId && (row.cashDelta !== 0 || (row.kind === "rank" && rangBereitsGebucht !== 0)),
-        )
-      : [];
+    const teamRows = preview.rows.filter(
+      (row) =>
+        row.teamId === team.teamId &&
+        (contract || row.kind === "ligageld") &&
+        (row.cashDelta !== 0 || (row.kind === "rank" && rangBereitsGebucht !== 0)),
+    );
     let basisRestAbgezogen = false;
     let rangRestAbgezogen = false;
     const zeilenRest = (row: SponsorSettlementRow) => {

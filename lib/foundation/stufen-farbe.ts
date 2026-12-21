@@ -279,6 +279,11 @@ export function kaestchenKlasse(erg: StufenErgebnis | null): string {
   return erg ? `wk-${erg.farbe} wk-${erg.art}` : "wk-leer";
 }
 
+/** CSS-Klassen eines Kaestchens fuer eine feste Stufe 1 bis 7 (Legenden); sonst `kaestchenKlasse`. */
+export function kaestchenKlasseFuerStufe(stufe: Stufe7): string {
+  return `wk-${STUFE7_FARBE[stufe - 1]} wk-${STUFE7_ART[stufe - 1]}`;
+}
+
 /** Text fuer das Ueberfahren eines Kaestchens: Stufe, Platz im Vergleichsfeld, Skala. */
 export function stufeErklaerung(erg: StufenErgebnis | null, skala: StufenSkala, feldName?: string): string {
   if (!erg) return "Kein Vergleich möglich";

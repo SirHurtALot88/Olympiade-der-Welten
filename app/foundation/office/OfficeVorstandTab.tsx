@@ -121,7 +121,7 @@ function Zielkarte({ z, m }: { z: OfficeZiel; m: OfficeModell }) {
             <small>
               {liebling.className ?? ""}
               {liebling.vertragBisSaison != null ? ` · Vertrag bis Ende Saison ${liebling.vertragBisSaison}` : ""}
-              {` · ${liebling.quelle === "vorsaison" ? "Bester der Vorsaison" : "Bester dieser Saison"}, PP ${zahl(liebling.pp, 1)}`}
+              {` · ${liebling.quelle === "vorsaison" ? "Bester der Vorsaison" : liebling.quelle === "marktwert" ? "Teuerster im Kader (Saisonstart)" : "Bester dieser Saison"}, PP ${zahl(liebling.pp, 1)}`}
             </small>
           </div>
           <div className="off-liebling__z">
