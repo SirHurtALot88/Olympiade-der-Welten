@@ -266,3 +266,22 @@ export const AUSLAND_TOPF_BREMSE = 0.06;
 export const AUSLAND_TOPF_UEBERSCHUSS = 0.18;
 /** Elastizitaet des festen Ueberschusses gegenueber dem Weltfaktor (der Topf selbst folgt voll, wie der Sponsor bei uns; Tickets 0,6 und Marketing 0,8 im Spiel). */
 export const AUSLAND_UEBERSCHUSS_ELASTIZITAET = 0.7;
+
+/* ------------------------------------------------------------------ AUSLAND_GELD (Stempel `auslandGeld`, 21.12.) */
+/**
+ * Dieselben Geldregeln wie unsere Liga (Chris 21.12.: „das Ausland soll nach den Saetzen, die wir konfiguriert haben, einfach TV-Gelder bekommen; Sponsoren und Fan-Einnahmen bekommen die ganz normal;
+ * nur die TV-Gelder sind in den zwei Top-Gebieten ein Vielfaches und in den anderen zwei niedriger; keine Ausnahmeregelung“). `docs/regeln/schatten-welt.md`, Abschnitt „Ausland-Geld“.
+ *
+ * TV-GELD (Ligageld, `lib/sponsors/ligageld-modell.ts`) = Vielfaches des Ligagelds UNSERER Liga je Kontinent (unsere Liga = 1). Eichung am Abbild (`scripts/schatten/probe-niveau.ts --geld=neu --tv=...`, 21.12.):
+ * mit den Anfangswerten aus dem Staerke-Zielverhaeltnis (1,45 / 1,22 / 0,88 / 0,55) reicht das feste Geld bei Weltpreis 0,22 x MW nur fuer Kader von zehn Spielern, 30 bis 40 arme Klubs gehen unter zehn und
+ * ins Minus. Erst ab etwa dem 1,4-fachen davon (2,1 / 1,8 / 1,3 / 1,1) bleiben alle Klubs solvent (1 von 160 im Minus nach drei Abschluessen, Kader 11 bis 12). Die Staerke liegt dann ueber dem Ziel (siehe Doku).
+ */
+export const AUSLAND_TV_VIELFACHES: Record<KontinentId, number> = { AUR: 2.1, SOL: 1.8, BRU: 1.3, VES: 1.1 }; // @stellschraube welt.auslandTv
+/** Eigene Sponsoren: C je Klub (Mittel beider Ligen) bei Weltfaktor 1, fuer ALLE Kontinente gleich (unser fester Topf: `festerEigenerTopf` 18 C je Klub). Liga 2 bekommt die Haelfte, Verteilung nach Ruf-Gewicht. */
+export const AUSLAND_SPONSOR_MITTE = 18;
+/** Fans, Marketing, Bande: Puffer je Klub (Liga 1, bei Weltfaktor 1), fuer alle Kontinente gleich, Liga 2 mal `LIGA2_EINNAHMEN_FAKTOR`. Zaehlt NICHT zum Gehaltsrahmen (wie bei uns). */
+export const AUSLAND_PUFFER_JE_KLUB = 16;
+/** Gehaltsrahmen = dieser Anteil der FESTEN Einnahmen (TV-Geld + eigene Sponsoren), wie unser Vorstand bei Vertrauen 5 (`GEHALT_ZIELQUOTE` 1,0). */
+export const AUSLAND_GEHALT_ZIELQUOTE = 1;
+/** Marktwert, mit dem ein Klub mit `auslandGeld` Gehalt fuer die offenen Kaderplaetze zurueckLEGT (Fuell-Reserve in Erstverteilung, guten Freien und Auffuellen). Hoeher als `FUELL_MW_WELT`: mit festem Geld bleiben die billigen Spieler nicht uebrig, die Mitte des Pools kostet mehr. */
+export const AUSLAND_GELD_FUELL_MW = 20; // @stellschraube welt.auslandFuell
