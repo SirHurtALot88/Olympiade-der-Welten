@@ -46,6 +46,7 @@ import type { PersistenceService } from "@/lib/persistence/types";
 import { VERHANDLUNG, schreibeVerhandlungsStand, verhandlungsKontext, verhandlungsStandFuer, verhandlungsUrteil, verhandlungsWunsch, type AngebotPaket, type VerhandlungsKontext, type VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 import { vorliebeHinweis } from "@/lib/market/angebot-verhandlung-text";
 import { zaehleVerhandlung, type VerhandlungsEreignis } from "@/lib/market/verhandlung-zaehler";
+import { verkaufeTauschAbgang } from "@/lib/ai/ki-tausch";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
@@ -778,7 +779,7 @@ function fuehreEinsAus(
     return { angebotId: angebot.id, ergebnis: "gescheitert", grund: genommen.has(angebot.playerId) ? "ueberboten" : "spieler_nicht_mehr_im_kader" };
   }
   const grenze = rosterMaxFuer(kaderPlusFuer(snapshot));
-  if (kaderGroesse(snapshot, angebot.kaeuferTeamId) >= grenze) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" };
+  if (kaderGroesse(snapshot, angebot.kaeuferTeamId) >= grenze && !aktuell.tauschAbgangPlayerId) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" };
   if (kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= 0) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
   const preis = runde(angebot.betrag);
   // ABLOESE-RATEN (21.12.): jetzt, im offenen Fenster, ist klar, in welche Saison die erste Rate faellt; Sofortbetrag und Saisonanteil rechnen auf diesem Stand.
@@ -798,6 +799,7 @@ function fuehreEinsAus(
       idempotencyKey: `${schluessel}:verkauf`,
     });
     if (!verkauf.activePlayerRemoved) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "verkauf_nicht_moeglich" };
+    verkaufeTauschAbgang(input, snapshot, aktuell, schluessel);
     const kauf = executeLocalTransfermarktBuy({
       saveId: input.saveId,
       seasonId: snapshot.season.id,

@@ -256,6 +256,8 @@ export type KiGebot = {
   gelegenheit?: boolean;
   /** Obergrenze durch die beste Alternative, nur wenn eine Alternative den Deckel gesetzt hat. */
   ersatzGrenze?: number | null;
+  /** KI-TAUSCH (21.12., lib/ai/ki-tausch.ts): der eigene Spieler, der fuer dieses Gebot geht, weil der Gehaltsrahmen sonst nicht reicht. */
+  tauschAbgangPlayerId?: string | null;
 };
 
 export type GameInboxItem = {
@@ -3571,6 +3573,8 @@ export type AngebotVorgangRecord = {
   verhandlungForderung?: number | null;
   /** KI_ANGEBOTE (21.12., V3): so viel zahlt das bietende KI-Team hoechstens (Zahlungsbereitschaft aus dem Gebot); darueber lehnt es eine Gegenforderung ab. Nur bei `anbieterart: "ki"`. */
   kiGrenze?: number | null;
+  /** KI-TAUSCH (21.12.): der eigene Spieler, der mit dem Kauf geht (verkauft im Wechsel vor dem Kauf); der Gehaltsrahmen des Kaeufers rechnet mit seinem Gehalt. */
+  tauschAbgangPlayerId?: string | null;
   /** VERHANDLUNG-INTERESSEN (21.12.): so viele andere Klubs fragen nach dem Spieler und ob der Kaeufer ein Rivale des Verkaeufers ist, beim letzten Urteil (der Verkaeufer verweist darauf). */
   verhandlungMitbieter?: number | null;
   verhandlungRivale?: boolean | null;

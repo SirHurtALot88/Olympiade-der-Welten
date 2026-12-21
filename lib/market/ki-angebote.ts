@@ -59,7 +59,8 @@ export function legeKiAngeboteAn(gameState: GameState): { gameState: GameState; 
       continue;
     }
     const kader = stand.rosters.filter((roster) => roster.teamId === gebot.teamId).length;
-    if (kader >= grenze) {
+    // KI-TAUSCH: mit gekoppeltem Abgang bleibt der Kader gleich gross, ein volles Team darf bieten.
+    if (kader >= grenze && !gebot.tauschAbgangPlayerId) {
       zaehle(bericht, "kader_voll");
       continue;
     }
@@ -93,7 +94,7 @@ export function legeKiAngeboteAn(gameState: GameState): { gameState: GameState; 
       continue;
     }
     // Die Zahlungsbereitschaft merkt der Vorgang: so weit geht der KI-Kaeufer bei einer Gegenforderung mit (aber nie ueber die Kasse hinaus, das prueft die Annahme).
-    const mitGrenze = { ...ergebnis.angebot, kiGrenze: Math.max(gebot.betrag, gebot.zahlungsbereitschaft) };
+    const mitGrenze = { ...ergebnis.angebot, kiGrenze: Math.max(gebot.betrag, gebot.zahlungsbereitschaft), ...(gebot.tauschAbgangPlayerId ? { tauschAbgangPlayerId: gebot.tauschAbgangPlayerId } : {}) };
     stand = {
       ...ergebnis.gameState,
       seasonState: {
