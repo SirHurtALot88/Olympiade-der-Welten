@@ -13,10 +13,12 @@
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { marktwertAufschlagAktivFuer } from "@/lib/resolve/marktwert-aufschlag";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { altersZufall, gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 import {
   MW_ZAHLEN,
+  aufschlagFaktorFuer,
   baueLwKurve,
   gedaempft,
   marktLueckeFuer,
@@ -138,7 +140,7 @@ export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: Mw
   const alterBasis = alterVonSpieler(gameState as never, spieler.id);
   if (staerke == null || alterBasis == null || lw <= 0) {
     const teile = marktwertTeileFuer({ lw, alter: 26, rating: staerke ?? 50, marktLuecke: 0, leistung, ruf: RUF_NEUTRAL, lwVon: () => Math.max(1, lw) }, Z);
-    return { ...teile, zukunft: 1, ziel: lw * teile.leistung * teile.ruf, lw, alter: alterBasis, staerke, luecke: 0 };
+    return { ...teile, zukunft: 1, aufschlag: 1, ziel: lw * teile.leistung * teile.ruf, lw, alter: alterBasis, staerke, luecke: 0 };
   }
   const alter = alterBasis + (anker?.anteil ?? saisonAnteil(gameState));
   const pot = potenzialKarte(gameState).get(spieler.id);
@@ -150,7 +152,9 @@ export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: Mw
   const g0 = anker ? anker.g0 : zeile ? zeile[2] : null;
   const zuwachs = g1 != null && g0 != null ? g0 - g1 : null;
   const tempo = marktTempoFuer({ zuwachs, marktLuecke, alter }, Z);
-  const teile = marktwertTeileFuer({ lw, alter, rating: staerke, marktLuecke, tempo, leistung, ruf: RUF_NEUTRAL, lwVon: lwKurveVon(gameState) }, Z);
+  // Zukunftsaufschlag (Stempel `marktwertAufschlag`, nur neue Spiele): Wunderkinder unter 24 mit grosser Potenzial-Luecke; nur der Marktwert, nie das Gehalt.
+  const aufschlag = marktwertAufschlagAktivFuer(gameState as never) ? aufschlagFaktorFuer({ alter, rating: staerke, wahreLuecke, hype01 }, Z) : 1;
+  const teile = marktwertTeileFuer({ lw, alter, rating: staerke, marktLuecke, tempo, leistung, ruf: RUF_NEUTRAL, lwVon: lwKurveVon(gameState), aufschlag }, Z);
   return { ...teile, lw, alter, staerke, luecke: marktLuecke };
 }
 

@@ -38,3 +38,26 @@ Rund 270 Dateien in `lib`, `app`, `components` nennen `marketValue`/`marktwert`.
 - Gerechnet wird **serverseitig** (`lib/marktwert/marktwert-sicht.ts`, in `foundation-browser-state-cache.ts`): setzt `players[].marktwertAnzeige` (immer `exakt: true`, `von` = `bis`) und entfernt `seasonState.marktwertBuch` (sonst verriete es die verdeckte Stärke); der Browser bekommt nur die fertige Zahl. Nur Lieferung, nie gespeichert; `rehydrateGameStateAfterCompactPut` wirft das Feld weg.
 - Sortieren, Filtern, Summen lesen den genauen Wert (`getPlayerDisplayMarketValue`). Das Feld `exakt` und der Spannen-Text (`marktwertGeld`) bleiben im Code als Reserve, werden aber nie mit `exakt: false` gefüttert.
 - Offen: Gehaltsspanne Fremder.
+
+## Zukunftsaufschlag für Wunderkinder (Stempel `marktwertAufschlag`, Chris 21.12.)
+
+**Anlass:** Im Football Manager sind Wunderkinder teuer. Im Marktwert-Modell kostete ein 18-Jähriger mit Potenzial 99 nur etwa 17 statt 15 wie ein normaler Junger, weil der Zukunftsfaktor nur 3 Saisons vorausschaut und der Markt vom Potenzial mit 18 nur 30 % sieht.
+
+- **Regel:** `MW = LW × Zukunft × Aufschlag × Leistung × Ruf`. Aufschlag = `1 + Gewicht(Alter) × Überhang`, Überhang = gesehenes Potenzial (Stärke + Lücke, wie der Markt sie sieht) über dem üblichen Potenzial 70, nie unter null. Alter unter 24, Gewicht 0,125 (18) / 0,11 / 0,095 / 0,075 / 0,055 / 0,035 (23) / 0 ab 24, zwischen den Altern linear (das Alter gleitet je Spieltag, keine Klippe). **Keine Obergrenze** (Potenzial 120 gäbe ×4 und mehr). Zahlen in `MW_ZAHLEN.aufschlag`, Funktion `aufschlagFaktorFuer` (`lib/marktwert/marktwert-kern.ts`), Anschluss in `marktwertZerlegungFuer`.
+- **Nur Marktwert:** Gehalt, Lohnklasse, Forderung und Kaderstärke lesen den Leistungswert und merken nichts (Handgeld-Staffel liest wie bisher das Größere aus LW und MW, ein Wunderkind bekommt also mehr Handgeld).
+- **Kein exaktes Potenzial:** Der Marktwert wird für alle genau gezeigt (Chris 21.12., #2822). Der Markt sieht die wahre Lücke nur zu 70 % (18) bis 100 % (ab 23), der Rest ist der feste Hype des Spielers. Bei gleicher Stärke streut der Faktor dadurch um etwa ±0,3 (18 Jahre, Potenzial 80: ×1,4 bis ×2,1), das Potenzial lässt sich aus dem Preis nur auf rund ±4 Punkte erraten.
+- **Stempel:** `seasonState.marktwertAufschlag` (`lib/resolve/marktwert-aufschlag.ts`, Abfrage `marktwertAufschlagAktivFuer`), **nur neue Spiele** (Marke `ursprung`), Rückweg `OLY_MARKTWERT_AUFSCHLAG=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`. Ohne Stempel `marktwertModell` gibt es keinen Marktwert und damit keinen Aufschlag.
+- **Prüfen:** `tests/marktwert-aufschlag.test.ts`, `tests/marktwert-aufschlag-stempel.test.ts`; Messwerkzeug `OLY_APP_SQLITE_PATH=... npx tsx scripts/marktwert-aufschlag-tabelle.ts` (reine Rechnung am Abbild, kein Saisonlauf). Tabelle vom 21.12.: `/mnt/project-files/marktwert-aufschlag/tabelle-21-12.md`.
+
+**Marktwert nach Alter und Potenzial** (Abbild 21.12., Hype 0,5, ohne → mit Aufschlag; Leistungswert Stärke 51 = 13,7):
+
+| Alter | Pot 66 | Pot 70 | Pot 80 | Pot 90 | Pot 99 |
+|---|---|---|---|---|---|
+| 18 | 15,3 → 15,3 | 15,4 → 15,4 | 15,6 → 27,0 (×1,72) | 15,9 → 41,3 (×2,60) | 16,2 → 55,0 (×3,39) |
+| 20 | 14,7 → 14,7 | 14,9 → 14,9 | 15,2 → 24,1 (×1,59) | 15,6 → 36,5 (×2,35) | 15,9 → 48,2 (×3,03) |
+| 22 | 14,5 → 14,5 | 14,7 → 14,7 | 15,0 → 21,5 (×1,43) | 15,4 → 29,7 (×1,93) | 15,8 → 37,5 (×2,38) |
+| 24 | 14,3 → 14,3 | 14,4 → 14,4 | 14,7 → 14,7 | 14,9 → 14,9 | 15,2 → 15,2 |
+
+**Welt am Abbild (Saisonbeginn, Rechenmodell):** Summe MW 80.387 → 82.827 (+3,0 %, Leistungswert-Summe 84.110). Median der Faktoren je Altersgruppe 1,00; 18-Jährige p90 ×1,55, Max ×2,2 (heute hat kein Junger Potenzial über 78, deshalb ist der Aufschlag im Startpool mäßig; die Spitze kommt mit der Wiedergeburt aus Potenzial-Zug). Anstieg nach Preislage: MW unter 15 +1,3 %, 15 bis 30 +4,9 %, 30 bis 60 +2,6 %, ab 60 unverändert (dort ist keiner unter 24). 25 % der 18-Jährigen bekommen ×1,2 oder mehr, ihr Median-Preis bleibt 12,7 → 13,2.
+
+**Frage Chris 21.12. „Welche Stärke hat ein Spieler mit MW 15 bis 20?“** Alle Spieler mit Leistungswert 15 bis 20 (506 am Abbild): Stärke Median 54,8, p10 bis p90 50,4 bis 58,9. Der 18-Jährige mit Stärke 51 liegt am unteren Rand (LW 13,7, MW 15,3), der **Median-18-Jährige hat Stärke 50 und MW 12,7**; ein 18-Jähriger mit Stärke 55 kostet etwa 18 bis 19. Weitere Stufen: LW 8 bis 12 → Stärke 48, LW 20 bis 30 → 59, LW 30 bis 50 → 64.
