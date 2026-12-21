@@ -1,17 +1,21 @@
 "use client";
 
 import { pronomen } from "@/lib/text/pronomen";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer, gebotText, gegenText, zahlweiseText } from "@/lib/market/angebot-lesen";
+import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer, gebotText, gegenText, gegenZahlweise, zahlweiseText } from "@/lib/market/angebot-lesen";
+import { REGLER, VERHANDLUNG, aufRaster, verhandlungsAbstand, type VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
+import { verkaeuferSpruch } from "@/lib/market/angebot-verhandlung-text";
+import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
 import { ABLOESE_RATEN_MAX, abloeseRatenBegrenzen, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { vormerkGrundText } from "@/lib/market/vormerk-regel";
 import { geld } from "./bausteine";
 import type { AngebotWeg } from "./TabVertrag";
+import { GeduldPunkte, ReglerZeile } from "./VerhandlungRegler";
 
 /** Gruende, die der Server beim Anlegen nennt, in einem Satz (sonst `vormerkGrundText`). */
 const ANLEGEN_GRUND: Record<string, string> = {
@@ -28,6 +32,9 @@ const ANLEGEN_GRUND: Record<string, string> = {
   vorstand_budget: "Der Vorstand gibt dafür nicht genug Transferbudget frei.",
   player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang für alle Teams gesperrt, bis zum Fenster der nächsten Saison.",
   nicht_dein_angebot: "Das ist nicht dein Angebot.",
+  verhandlung_gesperrt: "Das Team spricht gerade nicht mit dir. Warte ein paar Spieltage.",
+  letztes_angebot: "Das war das letzte Angebot: annehmen oder ablehnen.",
+  nicht_mehr_offen: "Das Angebot ist inzwischen verfallen oder zurückgenommen.",
 };
 
 /**
@@ -39,13 +46,17 @@ const ANLEGEN_GRUND: Record<string, string> = {
 const ohneC = (wert: number) => geld(wert, 1).replace(/\s*C$/, "");
 
 export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDrawerData; gameState: GameState; weg: AngebotWeg }) {
-  const aktiv = angebotVorgangFuer(gameState, gameState.matchdayState?.matchdayId ?? null) === "neu";
+  const matchdayId = gameState.matchdayState?.matchdayId ?? null;
+  const aktiv = angebotVorgangFuer(gameState, matchdayId) === "neu";
+  // VERHANDLUNG-GEDULD (21.12.): mehrere Runden mit Wunschvorschlag, Geduld, „letztem Angebot“ und Scheitern; ohne den Stempel bleibt es bei einer Runde.
+  const verhandlung = verhandlungGeduldAktivFuer(gameState, matchdayId);
   const marktwert = data.marketValue ?? 0;
-  const [betrag, setBetrag] = useState<string>(marktwert > 0 ? marktwert.toFixed(1) : "");
   // ABLOESE-RATEN (21.12., Football-Manager-Logik): Raten sind ein Baustein im Gebot. Frei sind der Sofortbetrag (auch 0) und 1 bis 5 jaehrliche Raten; nur mit Stempel `abloeseRaten`.
-  const ratenAktiv = abloeseRatenAktivFuer(gameState, gameState.matchdayState?.matchdayId ?? null);
+  const ratenAktiv = abloeseRatenAktivFuer(gameState, matchdayId);
+  const [gesamt, setGesamt] = useState<number>(marktwert > 0 ? aufRaster(marktwert) : 0);
   const [raten, setRaten] = useState(0);
-  const [sofortText, setSofortText] = useState<string>("0");
+  const [sofort, setSofort] = useState<number>(0);
+  const [wunsch, setWunsch] = useState<VerhandlungsWunsch | null>(null);
   const [busy, setBusy] = useState(false);
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   const meine = useMemo(
@@ -54,23 +65,73 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
   );
   const laufend = meine.find(angebotLebt) ?? null;
   const letztes = meine[0] ?? null;
+  const gegen = laufend?.status === "gegenforderung" ? gegenZahlweise(laufend) : null;
+  const nachbessern = verhandlung && laufend?.status === "gegenforderung" && !laufend.letztes;
+  const nurAntworten = verhandlung && laufend?.status === "gegenforderung" && Boolean(laufend.letztes);
+
+  // Wunschvorschlag des Verkaeufers holen (nur lesen); neu holen, wenn sich der Vorgang aendert (Geduld und Sperre aendern sich mit jeder Antwort).
+  const vorgangsMarke = `${letztes?.id ?? ""}:${letztes?.status ?? ""}:${letztes?.runde ?? 0}:${gameState.season.currentMatchday}`;
+  useEffect(() => {
+    if (!verhandlung || !aktiv || !weg.meinTeamId || weg.meinTeamId === data.teamId || !weg.wunsch) return;
+    let weiter = true;
+    void weg.wunsch(data.playerId).then((antwort) => {
+      if (!weiter) return;
+      setWunsch(antwort);
+    });
+    return () => {
+      weiter = false;
+    };
+  }, [verhandlung, aktiv, weg, data.playerId, data.teamId, vorgangsMarke]);
+  // Der erste Wunsch setzt die Regler auf den Vorschlag des Teams.
+  const wunschBetrag = wunsch?.ok ? wunsch.wunsch.betrag : null;
+  useEffect(() => {
+    if (wunschBetrag != null && !laufend) {
+      setGesamt(wunschBetrag);
+      setRaten(0);
+      setSofort(0);
+    }
+  }, [wunschBetrag, laufend?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Eine Gegenforderung stellt die Regler auf das Angebot des Teams; von dort schiebt der Spieler weiter.
+  const gegenMarke = laufend?.status === "gegenforderung" ? `${laufend.id}:${laufend.runde ?? 1}` : "";
+  useEffect(() => {
+    if (!gegen) return;
+    setGesamt(gegen.betrag);
+    setRaten(gegen.raten);
+    setSofort(gegen.sofort);
+  }, [gegenMarke]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!aktiv || !weg.meinTeamId || weg.meinTeamId === data.teamId) return null;
-  const zahl = Number(betrag.replace(",", "."));
-  const gueltig = Number.isFinite(zahl) && zahl > 0;
-  const sofortZahl = Number(sofortText.replace(",", "."));
-  const sofortGueltig = raten === 0 || (Number.isFinite(sofortZahl) && sofortZahl >= 0);
-  const zahlweise = ratenAktiv && gueltig && raten > 0 && sofortGueltig ? abloeseRatenBegrenzen(raten, sofortZahl, zahl) : null;
-  const ratenAnteil = zahlweise && zahlweise.raten > 0 ? ratenAnteilDerSaison(gameState, { betrag: zahl, raten: zahlweise.raten, sofort: zahlweise.sofort }) : null;
+
+  const reglerMax = Math.max(aufRaster(Math.max(marktwert, 1) * 3), wunschBetrag != null ? aufRaster(wunschBetrag * 2) : 0, 10);
+  const sofortWert = raten === 0 ? gesamt : Math.min(sofort, gesamt);
+  const gueltig = gesamt > 0;
+  const zahlweise = ratenAktiv && gueltig && raten > 0 ? abloeseRatenBegrenzen(raten, sofortWert, gesamt) : null;
+  const ratenAnteil = zahlweise && zahlweise.raten > 0 ? ratenAnteilDerSaison(gameState, { betrag: gesamt, raten: zahlweise.raten, sofort: zahlweise.sofort }) : null;
+  const ratenParam = zahlweise && zahlweise.raten > 0 ? { raten: zahlweise.raten, sofort: zahlweise.sofort } : undefined;
+  const gesperrt = verhandlung && wunsch != null && !wunsch.ok && wunsch.grund === "verhandlung_gesperrt";
+  const nichtZuHaben = verhandlung && wunsch != null && !wunsch.ok && !gesperrt && wunsch.grund !== "regel_aus";
+  const vorgangFertig = nurAntworten;
+  const reglerZu = busy || vorgangFertig || gesperrt || nichtZuHaben || (laufend != null && !nachbessern);
+  // Weit unter dem Wunsch: eine Warnung, nie eine Zahl (die Schwellen bleiben verdeckt).
+  const abstand =
+    verhandlung && wunsch?.ok && gueltig
+      ? verhandlungsAbstand(gameState, { betrag: gesamt, sofort: zahlweise?.sofort ?? gesamt, raten: zahlweise?.raten ?? 0, richtpreis: wunsch.richtpreis, lage: wunsch.lage }).abstand
+      : 0;
+  const warnung = abstand > VERHANDLUNG.mittelBis;
+  const spruch = letztes && !laufend ? verkaeuferSpruch(letztes, ohneC) : laufend ? verkaeuferSpruch(laufend, ohneC) : null;
 
   async function abschicken() {
-    if (!gueltig || !sofortGueltig || busy) return;
+    if (!gueltig || busy || reglerZu) return;
     setBusy(true);
     setMeldung(null);
     try {
-      const antwort = await weg.biete(data.playerId, Math.round(zahl * 100) / 100, zahlweise && zahlweise.raten > 0 ? { raten: zahlweise.raten, sofort: zahlweise.sofort } : undefined);
+      const betrag = Math.round(gesamt * 100) / 100;
+      const antwort =
+        nachbessern && laufend && weg.antworte
+          ? await weg.antworte(laufend.id, "nachbessern", betrag, ratenParam)
+          : await weg.biete(data.playerId, betrag, ratenParam);
       setMeldung(
         antwort.ok
-          ? { ok: true, text: "Angebot abgegeben. Das Team antwortet im nächsten Spieltagsabschluss, das Geld ist reserviert." }
+          ? { ok: true, text: verhandlung ? "Gebot abgegeben." : "Angebot abgegeben. Das Team antwortet im nächsten Spieltagsabschluss, das Geld ist reserviert." }
           : { ok: false, text: ANLEGEN_GRUND[antwort.reason ?? ""] ?? vormerkGrundText(antwort.reason) },
       );
     } finally {
@@ -78,74 +139,142 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
     }
   }
 
+  async function antworte(art: "gegen_annehmen" | "gegen_ablehnen") {
+    if (!laufend || !weg.antworte || busy) return;
+    setBusy(true);
+    setMeldung(null);
+    try {
+      const antwort = await weg.antworte(laufend.id, art);
+      setMeldung(
+        antwort.ok
+          ? { ok: true, text: art === "gegen_annehmen" ? "Einverstanden. Der Wechsel läuft im nächsten Transferfenster, das Geld ist reserviert." : "Angebot abgelehnt." }
+          : { ok: false, text: ANLEGEN_GRUND[antwort.reason ?? ""] ?? vormerkGrundText(antwort.reason) },
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const liegtAnTeam = laufend?.status === "offen";
   return (
-    <div className="spr-vor spr-angebot" data-testid="spielerprofil-angebot" title={`Du bietest dem Team Geld für ${{ m: "diesen Spieler", f: "diese Spielerin", n: "dieses Wesen" }[pronomen(data.gender).key]}. ${pronomen(data.gender).Er} wechselt nur im Transferfenster (Saisonmitte, Saisonwechsel), ohne Abschlag. Das Team nennt ${pronomen(data.gender).sein("en")} Preis erst mit der Antwort.`}>
+    <div className="spr-vor spr-angebot" data-testid="spielerprofil-angebot" title={`Du bietest dem Team Geld für ${{ m: "diesen Spieler", f: "diese Spielerin", n: "dieses Wesen" }[pronomen(data.gender).key]}. ${pronomen(data.gender).Er} wechselt nur im Transferfenster (Saisonmitte, Saisonwechsel), ohne Abschlag. ${verhandlung ? "Das Team macht zuerst seinen Vorschlag, du schiebst die Regler und verhandelst in mehreren Runden." : `Das Team nennt ${pronomen(data.gender).sein("en")} Preis erst mit der Antwort.`}`}>
       <h4>Angebot an {data.teamName ?? "das Team"}</h4>
-      {laufend ? (
+      {verhandlung && wunsch?.ok ? (
+        <div className="spr-angebot-kopf" data-testid="spielerprofil-angebot-wunsch">
+          <span>
+            {data.teamName ?? "Das Team"} wünscht sich <b>{zahlweiseText(wunsch.wunsch, ohneC)}</b>
+          </span>
+          <span className="spr-angebot-geduld">
+            Geduld <GeduldPunkte geduld={wunsch.geduld} />
+          </span>
+          {ratenAktiv ? <small title="Raten sind dem Team weniger wert als Sofortgeld. Je Jahr Wartezeit zählt eine Rate um diesen Satz weniger; er hängt an der Kasse des Teams.">Raten: {Math.round(wunsch.satz * 100)} % Abschlag je Jahr</small> : null}
+        </div>
+      ) : null}
+      {gesperrt && wunsch && !wunsch.ok ? (
+        <div className="is-minus" data-testid="spielerprofil-angebot-gesperrt">
+          {data.teamName ?? "Das Team"} spricht gerade nicht mit dir{wunsch.sperreRest ? `, noch ${wunsch.sperreRest} ${wunsch.sperreRest === 1 ? "Spieltag" : "Spieltage"}` : ""}.
+        </div>
+      ) : null}
+      {nichtZuHaben && wunsch && !wunsch.ok ? <div className="is-minus" data-testid="spielerprofil-angebot-nicht-zu-haben">{angebotGrundText(wunsch.grund)}.</div> : null}
+      {spruch ? (
+        <blockquote className={`spr-angebot-spruch${laufend?.letztes ? " is-letztes" : ""}${letztes?.grund === "verhandlung_geplatzt" && !laufend ? " is-geplatzt" : ""}`} data-testid="spielerprofil-angebot-spruch">
+          {spruch}
+        </blockquote>
+      ) : null}
+      {laufend && !verhandlung ? (
         <div data-testid="spielerprofil-angebot-laufend">
           Dein Angebot: <b>{(laufend.status === "gegenforderung" ? gegenText(laufend, ohneC) : null) ?? gebotText(laufend, ohneC)}</b>, {ANGEBOT_STATUS_TEXT[laufend.status]}
           {laufend.status === "gegenforderung" ? ". Antworte unter „Vorgemerkt“ im Transfermarkt oder im Postfach." : "."}
         </div>
       ) : (
         <>
-          <div className="spr-angebot-zeile">
-            <label>
-              <span>{ratenAktiv && raten > 0 ? "Gesamtpreis in C" : "Dein Gebot in C"}</span>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={betrag}
-                onChange={(e) => setBetrag(e.target.value)}
-                aria-label="Gebot in C"
-                data-testid="spielerprofil-angebot-betrag"
+          {laufend && verhandlung ? (
+            <div data-testid="spielerprofil-angebot-laufend">
+              Dein Gebot (Runde {laufend.runde ?? 1}): <b>{gebotText(laufend, ohneC)}</b>, {liegtAnTeam ? "wartet auf Antwort" : nurAntworten ? "das Team will es so, nicht anders" : "das Team verlangt mehr"}.
+            </div>
+          ) : null}
+          {gesperrt || nichtZuHaben ? null : (
+            <>
+          <ReglerZeile
+            label={ratenAktiv && raten > 0 ? "Gesamtpreis" : "Dein Gebot"}
+            wert={gesamt}
+            min={REGLER.abloeseSchritt}
+            max={reglerMax}
+            schritt={REGLER.abloeseSchritt}
+            anzeige={`${ohneC(gesamt)} C`}
+            onChange={setGesamt}
+            disabled={reglerZu}
+            testId="spielerprofil-angebot-regler-gesamt"
+          />
+          {ratenAktiv ? (
+            <>
+              <ReglerZeile
+                label="Raten"
+                wert={raten}
+                min={0}
+                max={ABLOESE_RATEN_MAX}
+                schritt={1}
+                anzeige={raten === 0 ? "alles sofort" : `${raten} ${raten === 1 ? "Rate" : "Raten"}`}
+                onChange={(neu) => {
+                  setRaten(neu);
+                  if (neu > 0 && raten === 0) setSofort(aufRaster(gesamt / 2));
+                }}
+                disabled={reglerZu}
+                hinweis="Raten sind jährlich. Die erste fällt in die laufende Saison (zur Saisonmitte), beim Kauf nach der Mitte in die nächste. Sofortgeld ist dem Verkäufer mehr wert als Raten."
+                testId="spielerprofil-angebot-regler-raten"
               />
-            </label>
-            {ratenAktiv ? (
-              <>
-                <label>
-                  <span>Raten</span>
-                  <select
-                    value={raten}
-                    onChange={(e) => setRaten(Number(e.target.value))}
-                    aria-label="Anzahl der Raten"
-                    title="Raten sind jährlich. Die erste fällt in die laufende Saison (zur Saisonmitte), beim Kauf nach der Mitte in die nächste. Sofortgeld ist dem Verkäufer mehr wert als Raten."
-                    data-testid="spielerprofil-angebot-raten"
-                  >
-                    <option value={0}>alles sofort</option>
-                    {Array.from({ length: ABLOESE_RATEN_MAX }, (_, i) => i + 1).map((n) => (
-                      <option key={n} value={n}>{n} {n === 1 ? "Rate" : "Raten"}</option>
-                    ))}
-                  </select>
-                </label>
-                {raten > 0 ? (
-                  <label>
-                    <span>Davon sofort</span>
-                    <input
-                      value={sofortText}
-                      onChange={(e) => setSofortText(e.target.value)}
-                      inputMode="decimal"
-                      aria-label="Sofortbetrag in C"
-                      data-testid="spielerprofil-angebot-sofort"
-                    />
-                  </label>
-                ) : null}
-              </>
-            ) : null}
-            <small>Marktwert {geld(marktwert, 1)}</small>
-            <button type="button" className={`spr-kn is-gold${!gueltig || !sofortGueltig || busy ? " is-zu" : ""}`} disabled={!gueltig || !sofortGueltig || busy} onClick={() => void abschicken()} data-testid="spielerprofil-angebot-senden">
-              Angebot abgeben
-            </button>
-          </div>
+              {raten > 0 ? (
+                <ReglerZeile
+                  label="Davon sofort"
+                  wert={Math.min(sofort, gesamt)}
+                  min={0}
+                  max={Math.max(gesamt, REGLER.abloeseSchritt)}
+                  schritt={REGLER.abloeseSchritt}
+                  anzeige={`${ohneC(Math.min(sofort, gesamt))} C`}
+                  onChange={setSofort}
+                  disabled={reglerZu}
+                  testId="spielerprofil-angebot-regler-sofort"
+                />
+              ) : null}
+            </>
+          ) : null}
+            </>
+          )}
+          {warnung ? (
+            <div className="is-minus" data-testid="spielerprofil-angebot-warnung">Weit unter dem Wunsch: das Team könnte die Verhandlung abbrechen.</div>
+          ) : null}
           {ratenAnteil ? (
             <div data-testid="spielerprofil-angebot-raten-text" title="Nur der Teil, der in dieser Saison fällig wird, zählt gegen das Transferbudget. Die Raten werden zur Saisonmitte gebucht; die erste fällt in die laufende Saison, wenn deren Saisonmitte noch aussteht, sonst in die nächste.">
-              {zahlweiseText({ betrag: zahl, sofort: ratenAnteil.sofort, raten: ratenAnteil.zerlegung.raten.length }, (wert) => geld(wert, 1).replace(/\s*C$/, ""))}
+              {zahlweiseText({ betrag: gesamt, sofort: ratenAnteil.sofort, raten: ratenAnteil.zerlegung.raten.length }, ohneC)}
               {ratenAnteil.zerlegung.raten[0] ? ` (je ${geld(ratenAnteil.zerlegung.raten[0].betrag, 1)} pro Saison)` : ""}. Diese Saison geht vom Topf: <b>{geld(ratenAnteil.dieseSaison, 1)}</b>
               {ratenAnteil.dieseSaison > ratenAnteil.sofort ? ` (sofort ${geld(ratenAnteil.sofort, 1)} + Rate ${geld(ratenAnteil.dieseSaison - ratenAnteil.sofort, 1)})` : ""}; später folgen {geld(ratenAnteil.spaeter, 1)} in den nächsten Saisons.
             </div>
           ) : null}
+          <div className="spr-angebot-zeile">
+            <small>Marktwert {geld(marktwert, 1)}</small>
+            {nurAntworten || (verhandlung && laufend?.status === "gegenforderung") ? (
+              <>
+                <button type="button" className={`spr-kn is-gold${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void antworte("gegen_annehmen")} data-testid="spielerprofil-angebot-gegen-annehmen">
+                  Angebot annehmen
+                </button>
+                {nachbessern ? (
+                  <button type="button" className={`spr-kn${!gueltig || busy ? " is-zu" : ""}`} disabled={!gueltig || busy} onClick={() => void abschicken()} data-testid="spielerprofil-angebot-nachbessern">
+                    Gegenbieten
+                  </button>
+                ) : null}
+                <button type="button" className={`spr-kn${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void antworte("gegen_ablehnen")} data-testid="spielerprofil-angebot-gegen-ablehnen">
+                  Ablehnen
+                </button>
+              </>
+            ) : laufend || gesperrt || nichtZuHaben ? null : (
+              <button type="button" className={`spr-kn is-gold${!gueltig || busy || reglerZu ? " is-zu" : ""}`} disabled={!gueltig || busy || reglerZu} onClick={() => void abschicken()} data-testid="spielerprofil-angebot-senden">
+                Angebot abgeben
+              </button>
+            )}
+          </div>
           {letztes && !angebotLebt(letztes) ? (
             <div data-testid="spielerprofil-angebot-letztes">
-              Letztes Angebot ({geld(letztes.betrag, 1)}): {ANGEBOT_STATUS_TEXT[letztes.status]}
+              Dein letztes Gebot ({geld(letztes.betrag, 1)}): {ANGEBOT_STATUS_TEXT[letztes.status]}
               {letztes.grund ? `. ${angebotGrundText(letztes.grund)}` : ""}.
             </div>
           ) : null}

@@ -3502,6 +3502,16 @@ export type AbloeseRatenPlan = {
 /** Vorgang „Angebot an ein anderes Team“ (siehe `SeasonState.angebote`). */
 export type AngebotStatus = "offen" | "gegenforderung" | "angenommen" | "abgelehnt" | "verfallen" | "ausgefuehrt" | "gescheitert" | "zurueckgenommen";
 
+/** Geduld des Verkaeufer-Teams gegenueber einem Kaeufer (Stempel `verhandlungGeduld`): `geduld` 0 bis 100 zum Spieltag `spieltag`, erholt sich je Spieltag; `sperreBis` = bis zu diesem Spieltag (ausschliesslich) spricht das Team nicht mit dem Kaeufer. */
+export type VerhandlungsStand = {
+  seasonId: string;
+  kaeuferTeamId: string;
+  verkaeuferTeamId: string;
+  geduld: number;
+  spieltag: number;
+  sperreBis?: number | null;
+};
+
 export type AngebotVorgangRecord = {
   id: string;
   seasonId: string;
@@ -3532,6 +3542,11 @@ export type AngebotVorgangRecord = {
   fristAbschluesse?: number;
   /** Der Preis, zu dem der Wechsel gebucht wurde (Status `ausgefuehrt`). */
   preis?: number | null;
+  /** VERHANDLUNG-GEDULD (21.12.): Runde (1 = erstes Gebot), Geduld des Verkaeufers nach seiner letzten Antwort (0 bis 100), `letztes` = die Gegenforderung ist sein letztes Angebot (nur annehmen oder ablehnen), Barwert des zuletzt beurteilten Gebots (Verschlechterung kostet extra). */
+  runde?: number | null;
+  geduld?: number | null;
+  letztes?: boolean | null;
+  verhandlungBarwert?: number | null;
   aktualisiertAm?: string | null;
 };
 
@@ -5074,6 +5089,10 @@ export type SeasonState = {
   abloeseRaten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABLOESE-RATEN: Ratenplaene aller Kaeufe mit Raten (bleiben ueber die Saisons, bis die letzte Rate gebucht ist). */
   abloeseRatenPlaene?: AbloeseRatenPlan[];
+  /** VERHANDLUNG-GEDULD (21.12., lib/resolve/verhandlung-geduld.ts): Wechselliste der laufenden Saison. */
+  verhandlungGeduld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** VERHANDLUNG-GEDULD: Geduld und Sperre je Paar (Kaeufer, Verkaeufer) in dieser Saison (`lib/market/angebot-verhandlung.ts`). */
+  verhandlungsStaende?: VerhandlungsStand[];
   /** AUSLAND_GELD (21.12., lib/resolve/ausland-geld.ts): Wechselliste der laufenden Saison. */
   auslandGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KARRIEREENDE-BUCH (21.12., lib/alter/karriere-ende.ts, Stempel `karriereEnde`): Entscheidungen, Ausfuehrung und Wiedergeburt der Saison. Fehlt ohne Regel. */
