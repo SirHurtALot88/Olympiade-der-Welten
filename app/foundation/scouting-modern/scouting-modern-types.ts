@@ -1,4 +1,5 @@
 import type { PlayerPotentialBand } from "@/lib/data/olyDataTypes";
+import type { GescouteterSpieler } from "@/lib/scouting/scout-uebersicht-gescoutet";
 import type { ScoutVerdict } from "@/lib/scouting/scout-verdict-service";
 import type { ScoutingReportData } from "@/lib/scouting/scouting-report-service";
 import type { ScoutingWishlistQueueState } from "@/lib/scouting/scouting-wishlist-slots";
@@ -18,6 +19,8 @@ export type ScoutingQueueRow = {
   queueState?: ScoutingWishlistQueueState;
   /** Scout-Urteil fuer den Bewertungskreis; fehlt = kein Kreis. */
   verdict?: ScoutVerdict | null;
+  /** Team, in dem der Spieler jetzt spielt; `null` = ohne Team. */
+  teamName?: string | null;
 };
 
 export type ScoutingHubV2WatchTarget = {
@@ -109,6 +112,8 @@ export type ScoutingHubV2ClientProps = {
   report?: ScoutingReportData | null;
   /** Sieben-Stufen-Grenzen je Spalte (pow bis soc, `d:<disziplin>`) aus den Kadern der eigenen Liga: `lib/scouting/scout-stufen-grenzen.ts`. */
   stufenGrenzen?: Readonly<Record<string, readonly number[]>>;
+  /** Vom Scout gesichtete Spieler außerhalb der Wunschliste (Funde, Kurzberichte, allgemein) mit Quelle und Team (21.12., Chris). */
+  gescoutete?: GescouteterSpieler[];
   selectedReportPlayerId?: string | null;
   onSelectReportPlayer?: (playerId: string) => void;
 };

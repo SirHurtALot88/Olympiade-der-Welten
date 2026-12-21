@@ -18,16 +18,16 @@ export type AushaengeschildPruefung = { ok: true } | { ok: false; reason: string
 
 export function pruefeAushaengeschildWahl(gameState: GameState, teamId: string, playerId: string | null): AushaengeschildPruefung {
   if (!werbeklauselAktiv(gameState)) {
-    return { ok: false, reason: "regel_aus", meldung: "Das Aushängeschild gilt erst mit der neuen Marketing-Regel (nächster Saisonwechsel)." };
+    return { ok: false, reason: "regel_aus", meldung: "Der Markenbotschafter gilt erst mit der neuen Marketing-Regel (nächster Saisonwechsel)." };
   }
   if (gewaehltesAushaengeschild(gameState, teamId)?.gesperrt) {
-    return { ok: false, reason: "gesperrt", meldung: "Das Aushängeschild ist bis Saisonende gesperrt." };
+    return { ok: false, reason: "gesperrt", meldung: "Der Markenbotschafter ist bis Saisonende gesperrt." };
   }
   if (gespielteSpieltage(gameState) > 0) {
     return { ok: false, reason: "zu_spaet", meldung: "Seit dem ersten Spieltag gilt die Wahl der KI; ein Wechsel ist erst nach dem Saisonwechsel wieder möglich." };
   }
   if (playerId != null && !besteSechs(gameState, teamId).some((k) => k.player.id === playerId)) {
-    return { ok: false, reason: "nicht_unter_den_besten_sechs", meldung: "Das Aushängeschild muss unter deinen sechs besten Spielern stehen." };
+    return { ok: false, reason: "nicht_unter_den_besten_sechs", meldung: "Der Markenbotschafter muss unter deinen sechs besten Spielern stehen." };
   }
   return { ok: true };
 }

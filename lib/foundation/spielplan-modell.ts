@@ -159,7 +159,10 @@ export type SpPod = {
 export type SpTag = {
   nr: number;
   matchdayId: string;
+  /** Mindestens eine der beiden Disziplinen des Tages ist gewertet (der Tag ist angebrochen oder fertig). */
   gewertet: boolean;
+  /** Je Disziplin des Tages: schon gewertet? Zwischen den beiden Disziplinen ist der Tag nur halb gewertet (Anzeige, keine Buchung). */
+  slotGewertet: [boolean, boolean];
   aktuell: boolean;
   slots: [SpSlot, SpSlot];
   paarungen: SpPaarung[];
@@ -411,7 +414,8 @@ export function baueSpielplanModell(input: {
       s.podGroesse = groesste > 0 ? groesste : 4;
     }
 
-    tage.push({ nr: spieltag, matchdayId, gewertet, aktuell: spieltag === aktuellerTag, slots, paarungen, pods });
+    const slotGewertet = [0, 1].map((i) => paarungen.some((pa) => pa.slots[i]?.gewertet) || pods.some((pd) => pd.slot === i && pd.gewertet)) as [boolean, boolean];
+    tage.push({ nr: spieltag, matchdayId, gewertet, slotGewertet, aktuell: spieltag === aktuellerTag, slots, paarungen, pods });
   }
 
   /* ---- Wege je Team */

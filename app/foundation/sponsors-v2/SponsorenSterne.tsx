@@ -896,6 +896,12 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
   const hoch = Math.max(z.ziel, ...werte, 1);
   const tief = z.kleinerBesser ? 0 : Math.min(0, ...werte);
   const h = (x: number) => (z.kleinerBesser ? ((z.nullWert - x) / Math.max(1, z.nullWert - 1)) * 100 : ((x - tief) / Math.max(1e-9, hoch - tief)) * 100);
+  /* Achsenmarken: so steht auch bei wenigen Spieltagen eine lesbare Skala in der Fläche. Bei „Platz“ gilt: Platz 1 oben, das Ziel, die Mitte dazwischen
+     und unten der Platz, ab dem es nichts mehr gibt; sonst null, Mitte und Spitze. Marken, die näher als 9 % beieinander liegen, entfallen. */
+  const rohMarken = z.kleinerBesser
+    ? [1, Math.round(z.ziel), Math.round((z.ziel + z.nullWert) / 2), Math.round(z.nullWert)]
+    : [tief, (tief + hoch) / 2, hoch].map((t) => Math.round(t));
+  const achsenMarken = Array.from(new Set(rohMarken)).reduce<number[]>((acc, t) => (acc.every((a) => Math.abs(h(a) - h(t)) >= 9) ? [...acc, t] : acc), []);
   return (
     <section className="st-karte st-ziel">
       <header>
@@ -935,6 +941,9 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
               {z.einheit} je Spieltag{z.vorlaeufig ? " · ab dem Stichtag" : ""} · gestrichelt: Zielwert {z.kleinerBesser ? `Platz ${z.ziel}` : ZIEL_EINHEIT_ZAHL(z.ziel)}
             </span>
             <div className="st-verlauf" style={{ "--n": n } as CSSProperties}>
+              {achsenMarken.map((t) => (
+                <u key={t} className="achse" data-t={zahlDe(t, 0)} style={{ bottom: `${Math.max(0, Math.min(100, h(t)))}%` }} aria-hidden="true" />
+              ))}
               <i className="zielh" style={{ bottom: `${Math.max(0, Math.min(100, h(z.ziel)))}%` }} />
               {verlauf.map((x, i) => (
                 <i key={i} className={x == null ? "offen" : undefined} style={x == null ? undefined : { height: `${Math.max(3, Math.min(100, h(x)))}%` }}>

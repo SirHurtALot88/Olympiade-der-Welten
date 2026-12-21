@@ -86,7 +86,7 @@ export async function POST(request: Request) {
       dryRun: false,
       success: true,
     });
-    return NextResponse.json({ ok: true, reason: null, meldung: "Das Aushängeschild steht bis Saisonende fest." });
+    return NextResponse.json({ ok: true, reason: null, meldung: "Der Markenbotschafter steht bis Saisonende fest." });
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;
