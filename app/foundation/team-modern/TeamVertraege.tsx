@@ -23,7 +23,7 @@ import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreiga
 import { contractShapeLabel } from "@/lib/foundation/contract-shape-label";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import type { KnopfStatus } from "@/lib/foundation/team-seite-karten";
-import { anteilAmGehalt, auslaufStand, formatSpanne, gehaltsSpanne10, gehaltsStufe4, kasseSpanne, vertrauenGrob, type VertragsEingabe } from "@/lib/foundation/team-seiten-ansichten";
+import { anteilAmGehalt, auslaufStand, formatSpanne, gehaltsStufe4, kasseSpanne, vertrauenGrob, type VertragsEingabe } from "@/lib/foundation/team-seiten-ansichten";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { Delta } from "@/components/foundation/broadcast/Delta";
