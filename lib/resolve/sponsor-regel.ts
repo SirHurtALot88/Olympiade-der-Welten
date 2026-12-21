@@ -123,7 +123,17 @@ export function sponsorRegelFuerNeueSaison(
     vorlaeufig: null,
     eingefroren: null,
     ...(version === "sterne" && vorher?.termine?.length ? { verlaesslichkeit: verlaesslichkeitAusStempel(vorher) } : {}),
+    ...(vorher?.ruf && Object.keys(vorher.ruf).length > 0 ? { rufVerlauf: rufVerlaufNachSaison(vorher) } : {}),
   };
+}
+
+/** Ruf-Verlauf fuer die neue Saison: der eingefrorene Ruf der beendeten Saison nach vorn, hoechstens zwei Vorsaisons (die dritte ist der aktuelle Ruf). */
+function rufVerlaufNachSaison(vorher: SponsorRegelStempel): Record<string, number[]> {
+  const aus: Record<string, number[]> = {};
+  for (const [teamId, stand] of Object.entries(vorher.ruf ?? {})) {
+    aus[teamId] = [stand.wert, ...(vorher.rufVerlauf?.[teamId] ?? [])].filter((w) => Number.isFinite(w)).slice(0, 2);
+  }
+  return aus;
 }
 
 /** Der Stempel eines neuen Saisonstands je Spielmodus: Battle bekommt ihn, Manager keinen. */

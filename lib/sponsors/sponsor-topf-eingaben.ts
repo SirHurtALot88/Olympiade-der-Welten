@@ -25,6 +25,9 @@ import { getLeagueOf } from "@/lib/season/league-split";
 import { ligageldAktiv, ligageldEigenAnteil } from "@/lib/sponsors/ligageld-spielstand";
 import { eigeneSponsorenAktivFuer } from "@/lib/resolve/eigene-sponsoren";
 import { LIGAGELD } from "@/lib/sponsors/ligageld-modell";
+import { beliebtheitZutat, rufTraege, starsWert, type MarkenZutaten } from "@/lib/sponsors/eigene-sponsoren-marke";
+import { rufFuer } from "@/lib/sponsors/sponsor-sterne-eingaben";
+import { holeArenaStand } from "@/lib/arena/arena-stand";
 import {
   SPONSOR_TOPF,
   SPONSOR_TOPF_LIGEN,
@@ -149,8 +152,53 @@ export function teamKaderwert(gameState: GameState, teamId: string): number {
   return gameState.rosters.filter((r) => r.teamId === teamId).reduce((s, r) => s + (wert.get(r.playerId) ?? 0), 0);
 }
 
+/**
+ * EIGENE SPONSOREN (S6): die Marke je Klub. Ruf = Mittel der letzten drei Saisons 50/30/20 (aktueller eingefrorener Ruf plus `rufVerlauf` im Stempel), Fans = Fanbasis der Arena, Stars = Marktwert der zwei
+ * teuersten Spieler des Kaders, Beliebtheit = Werbegeld des Kaders (Marketing, `kaderBeliebtheit`). Hangt weder an Gehaeltern noch an der Kasse.
+ */
+export function markeJeKlub(gameState: GameState): Record<string, MarkenZutaten> {
+  const ruf = rufFuer(gameState);
+  const verlauf = gueltigerSponsorStempel(gameState)?.rufVerlauf;
+  const wert = new Map(gameState.players.map((p) => [p.id, p.marketValue ?? 0] as const));
+  const ligen = ligaVonAlle(gameState);
+  // Liga-Mittel des ECHTEN Werbegelds (ohne den Rueckfall von `kaderBeliebtheit`, der in einer anderen Skala liegt).
+  const werbe = Object.fromEntries(gameState.teams.map((t) => [t.teamId, werbegeldVon(gameState, t.teamId)]));
+  const werbeMittel: Record<number, number> = {};
+  for (const liga of SPONSOR_TOPF_LIGEN) {
+    const ids = gameState.teams.filter((t) => ligen[t.teamId] === liga);
+    werbeMittel[liga] = ids.reduce((s, t) => s + werbe[t.teamId]!, 0) / Math.max(1, ids.length);
+  }
+  const werte = new Map<string, number[]>();
+  for (const r of gameState.rosters) {
+    const liste = werte.get(r.teamId) ?? [];
+    liste.push(wert.get(r.playerId) ?? 0);
+    werte.set(r.teamId, liste);
+  }
+  return Object.fromEntries(
+    gameState.teams.map((t) => [
+      t.teamId,
+      {
+        ruf: rufTraege(ruf[t.teamId]?.wert ?? 50, verlauf?.[t.teamId]),
+        fans: holeArenaStand(gameState, t.teamId).fanbasis,
+        stars: starsWert(werte.get(t.teamId) ?? []),
+        beliebtheit: beliebtheitZutat(popularitaet(gameState, t.teamId), werbe[t.teamId]!, werbeMittel[ligen[t.teamId]!]!),
+      },
+    ]),
+  );
+}
+
 function popularitaet(gameState: GameState, teamId: string): number {
   return gameState.teamIdentities.find((i) => i.teamId === teamId)?.popularity ?? 5;
+}
+
+/** Werbegeld des Kaders (Marketing) in C je Saison; 0 ohne Marketing-Daten. */
+function werbegeldVon(gameState: GameState, teamId: string): number {
+  try {
+    const w = marketingTeamUebersicht(gameState, teamId).werbegeld;
+    return Number.isFinite(w) && w > 0 ? w : 0;
+  } catch {
+    return 0;
+  }
 }
 
 /** Beliebtheit des Kaders: Werbegeld aller Spieler je Saison (Marketing-Modell); Rueckfall: Beliebtheit der Teamidentitaet x 10. */
@@ -233,6 +281,7 @@ export function sammleTopfEingabe(gameState: GameState): TopfSammlung {
   const erwartung = berechneErwartungsraenge(gameState);
   const mittel = werbegeldMittel(gameState);
   const sterne = sponsorSterneAktiv(gameState);
+  const marke = festerEigenerTopf(gameState) != null ? markeJeKlub(gameState) : null;
   const vertraege: Record<string, TeamSponsorContract | null> = {};
   const zeilen: Record<string, Record<string, number>> = {};
   const teams: TopfTeamEingabe[] = gameState.teams.map((team) => {
@@ -254,6 +303,7 @@ export function sammleTopfEingabe(gameState: GameState): TopfSammlung {
       kosten: plan.kosten,
       planEinnahmen: plan.planEinnahmen,
       kaderwert: teamKaderwert(gameState, team.teamId),
+      ...(marke ? { marke: marke[team.teamId]! } : {}),
       ...(sterne ? { wagnis: sp ? wagnisFaktor(tv!.vertragsart) : 1, zielReserve: sp ? SPONSOR_STERNE.zielPlan * sp.zielMax : 0 } : {}),
     };
   });
