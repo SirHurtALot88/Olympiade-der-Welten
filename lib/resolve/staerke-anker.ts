@@ -15,6 +15,7 @@
  * Ein Spielstand ohne Anker wird für die Anzeige im Speicher gemessen (gleiches Ergebnis wie beim Stempeln), ohne zu schreiben.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { attributSkalaAktivFuer } from "@/lib/resolve/attribut-skala";
 
 export const STAERKE_ANKER_MITTE = 60;
 export const STAERKE_ANKER_BESTER = 100;
@@ -68,7 +69,10 @@ export function messeStaerkeAnker(gameState: Pick<GameState, "players" | "season
   const best = mittel[mittel.length - 1]!;
   if (!(best > median)) return null;
   const anker: StaerkeAnker = { gemessenIn: gameState.season?.id ?? null, median, best, anzahl: mittel.length };
-  if (optionen.streckung ?? streckungAn()) {
+  if (attributSkalaAktivFuer(gameState as never)) {
+    // ATTRIBUT-SKALA (21.12.): die Attribute selbst sind schon gestreckt (Ziele wie die Knoten unten), die Anzeige darf nicht ein zweites Mal strecken: Identitaet.
+    anker.knoten = [...STAERKE_KNOTEN_ZIELE];
+  } else if (optionen.streckung ?? streckungAn()) {
     const knoten = STAERKE_KNOTEN_ANTEILE.map((a) => anteilWert(mittel, a));
     if (knotenGueltig(knoten)) anker.knoten = knoten;
   }

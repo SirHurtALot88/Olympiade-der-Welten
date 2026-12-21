@@ -5125,6 +5125,13 @@ export type SeasonState = {
    * `[Sicherheit, Saison-Nummer, Spieltag]` der letzten Begegnung. Verblasst wie eine Sichtung, faellt bei 0 weg, hoechstens `SCOUT_DUELL_JE_TEAM_MAX` je Team. Nur mit Stempel `scoutDuell` „neu“.
    */
   scoutDuellByTeamId?: Record<string, Record<string, [number, number, number]>>;
+  /** ATTRIBUT_SKALA (21.12., lib/resolve/attribut-skala.ts): Wechselliste der laufenden Saison, nur neue Spiele (`ursprung: "gestreckt"` = mit gestreckten Attributen angelegt). */
+  attributSkala?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "gestreckt" }>; ursprung?: "gestreckt" } | null;
+  /**
+   * ATTRIBUT_SKALA-ANKER (21.12.): beim Anlegen EINMAL gemessen, bleibt fuer das Spiel. `mittelAlt`/`mittelNeu` = neun Knoten des Schnitts der zwoelf Attribute (roh -> gestreckt),
+   * `gesamtAlt`/`gesamtNeu` dieselben Stellen des Gesamtwerts (`gesamtwertAusAttributen`, fuer den Vergleich mit dem Potenzial), `faktor` = mittlere Steigung (Budgets der Entwicklung).
+   */
+  attributSkalaAnker?: { mittelAlt: number[]; mittelNeu: number[]; gesamtAlt: number[]; gesamtNeu: number[]; faktor: number } | null;
   /** LOHN_GEBIET (21.12., lib/resolve/lohn-gebiet.ts): Wechselliste der laufenden Saison. */
   lohnGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MARKTWERT_AUFSCHLAG (21.12., lib/resolve/marktwert-aufschlag.ts): Wechselliste der laufenden Saison, nur neue Spiele. */
