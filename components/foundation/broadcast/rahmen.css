@@ -10,6 +10,7 @@
  */
 .foundation-shell-layout {
   --fb-u: clamp(12.5px, min(0.8333vw, 1.4815vh), 34px);
+  --fb-spalte: 16em;
   --fb-grund: #06080c;
   --fb-f1: #0c1017;
   --fb-f2: #121824;
@@ -51,8 +52,10 @@
   border-radius: 0;
 }
 .fb-band .fb-ort {
-  flex: none;
+  /* Feste Spalte für den Seitennamen: die Kennzahlen beider Kopfzeilen beginnen an derselben Kante (`--fb-spalte`). */
+  flex: 0 0 var(--fb-spalte);
   min-width: 0;
+  overflow: hidden;
   animation: fb-rutsch 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .fb-band .foundation-shell-breadcrumb {

@@ -54,8 +54,8 @@ import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/We
 import KaderLandkarte from "./KaderLandkarte";
 import TeamDepthChart from "./TeamDepthChart";
 import TeamEinsaetze from "./TeamEinsaetze";
-import TeamKopf, { type TeamReiterId } from "./TeamKopf";
-import { Kennzahl, type KennzahlKarte } from "./TeamKennzahlen";
+import TeamKopf, { TeamDach, type TeamReiterId } from "./TeamKopf";
+import { type KennzahlKarte } from "./TeamKennzahlen";
 import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
 import { leseTeamLigaEinsprung } from "@/lib/foundation/team-liga-einsprung";
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
@@ -67,7 +67,8 @@ import TeamLiga, { baueLigaZeilen } from "./TeamLiga";
 import TeamProfil from "./TeamProfil";
 import TeamTransfers from "./TeamTransfers";
 import { baueVertragsKacheln } from "./vertrags-kacheln";
-import type { SeitenKachel } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
+import { ohneDoppelte } from "./reiter-kurzwerte";
+import FoundationSeitenKennzahlen, { type SeitenKachel, type SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import TeamVertraege, { type VertragsZeile } from "./TeamVertraege";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
@@ -391,7 +392,6 @@ export default function TeamModern(props: TeamModernProps) {
 
   /* ---- Kopf-Kennzahlen ---- */
   const mwSumme = spieler.reduce((s, x) => s + (x.mw ?? 0), 0);
-  const vkSumme = eigenesTeam && !vkWeg ? spieler.reduce((s, x) => s + (x.vk ?? x.mw ?? 0), 0) : null;
   const gehaltSumme = eigenesTeam ? spieler.reduce((s, x) => s + (x.gehalt ?? 0), 0) : null;
 
   const inSaisonOffen = darfVerwalten && istVerlaengernInSaisonOffen(gameState);
@@ -732,14 +732,12 @@ export default function TeamModern(props: TeamModernProps) {
   const vormerk = darfVerwalten ? vormerkAnzeigeFuer(gameState, selectedTeam.teamId) : null;
   const vormerkTransfers = vormerk ? vormerk.kaeufe.length + vormerk.verkaeufe.length : 0;
 
-  /* ZWEITE KOPFZEILE (Chris 21.12.): Kennzahlen des Reiters. Reiter ohne eigene Liste behalten noch ihre alte Kopfzeile. */
+  /* ZWEITE KOPFZEILE (Chris 21.12.): Dachzeile, Stern und die Kennzahlen des Reiters im Regieband, höchstens 5.
+   * Fremdes Team: Zeile 1 zeigt das eigene, darum stehen hier immer Stärke, Wert und Gehälter des fremden (mit Nebel). */
   const gehaltText = gehaltSumme != null ? de(gehaltSumme) : gehaltSummeRoh > 0 ? formatSpanne(gehaltsSpanne10(gehaltSummeRoh)) : "—";
-  let seitenKacheln: SeitenKachel[] | undefined;
-  if (reiterTab === "contracts") {
-    seitenKacheln = baueVertragsKacheln({ gameState, teamId: selectedTeam.teamId, zeilen: vertragsZeilen, eigenesTeam: darfVerwalten, forderungen });
-    // Fremdes Team: Zeile 1 zeigt das eigene Team, darum stehen hier auch Stärke, Wert und Gehälter des fremden (mit Nebel).
-    if (!darfVerwalten) {
-      seitenKacheln = [
+  const fremdKacheln: SeitenKachel[] = darfVerwalten
+    ? []
+    : [
         {
           id: "staerke",
           label: "Kaderstärke",
@@ -770,99 +768,100 @@ export default function TeamModern(props: TeamModernProps) {
           onKlick: () => { setLigaStart({ key: "gehalt", richtung: "auf" }); props.onTab("liga"); },
           testId: "team-kachel-gehalt",
         },
-        ...seitenKacheln,
       ];
-    }
-    if (vormerk && vormerk.reserviert > 0) {
-      seitenKacheln.push({
-        id: "frei-vormerk",
-        label: "Frei nach Vormerkung",
-        gross: de(vormerk.frei ?? 0),
-        klein: `reserviert ${de(vormerk.reserviert)}`,
-        titel: "Kasse minus den Betrag, der für vorgemerkte Käufe reserviert ist. Klick öffnet die Transfers.",
-        onKlick: () => props.onTab("transfer"),
-        testId: "team-kachel-frei-vormerk",
-      });
-    }
-  }
+  const vormerkKacheln: SeitenKachel[] =
+    vormerk && vormerk.reserviert > 0
+      ? [
+          {
+            id: "frei-vormerk",
+            label: "Frei nach Vormerkung",
+            gross: de(vormerk.frei ?? 0),
+            klein: `reserviert ${de(vormerk.reserviert)}`,
+            titel: "Kasse minus den Betrag, der für vorgemerkte Käufe reserviert ist. Klick öffnet die Transfers.",
+            onKlick: () => props.onTab("transfer"),
+            testId: "team-kachel-frei-vormerk",
+          },
+        ]
+      : [];
+  const dach = (
+    <TeamDach
+      dach={`${ligaName ? `${ligaName} › ` : "Team › "}${selectedTeam.name}`}
+      merken={props.onToggleTeamMerken ? { gemerkt: Boolean(props.teamGemerkt), name: selectedTeam.name, onToggle: props.onToggleTeamMerken } : null}
+    />
+  );
+  const zweiteZeile: SeitenKopfZeile = (kacheln) => (
+    <FoundationSeitenKennzahlen testId="team-kennzahlen" vorne={dach} kacheln={[...fremdKacheln, ...kacheln, ...vormerkKacheln]} />
+  );
+  // Seiten, die ihre Kacheln selbst rechnen, bekommen die Funktion nur beim eigenen Team; sonst zeigt die Zeile die drei Team-Werte.
+  const kopfZeile = darfVerwalten ? zweiteZeile : undefined;
+
+  const verletztKachel: SeitenKachel = {
+    id: "verletzt",
+    label: "Verletzt",
+    gross: kaderLage.verletzt,
+    klein: "nicht einsetzbar",
+    titel: "Verletzte Spieler im Kader.",
+    warnt: kaderLage.verletzt > 0,
+    testId: "team-kachel-verletzt",
+  };
+  const rosterKacheln: SeitenKachel[] = darfVerwalten
+    ? [
+        {
+          id: "spieler",
+          label: "Spieler",
+          gross: spieler.length,
+          klein: `Soll ${soll} · Pflicht ${deriveRosterTargets(selectedTeam).playerMin}`,
+          titel: "Spieler im Kader, klein das Soll und der Pflichtkader.",
+          testId: "team-kachel-spieler",
+        },
+        verletztKachel,
+        {
+          id: "auslauf",
+          label: "Laufen aus",
+          gross: kaderLage.laufenAus,
+          klein: "Verträge",
+          titel: "Verträge, die nach dieser Saison enden. Klick öffnet die Verträge.",
+          warnt: kaderLage.laufenAus > 0,
+          onKlick: () => props.onTab("contracts"),
+          testId: "team-kachel-auslauf",
+        },
+        {
+          id: "kapitaen",
+          label: "Kapitän",
+          gross: <span className="fb-sk-name">{aktuellerKapitaen ? aktuellerKapitaen.playerName : "—"}</span>,
+          klein: aktuellerKapitaen ? "gewählt" : "noch offen",
+          titel: getTeamCaptainEffectsTooltip(gameState),
+          warnt: !aktuellerKapitaen,
+          onKlick: () => props.onTab("kapitaen"),
+          testId: "team-kachel-kapitaen",
+        },
+      ]
+    : [];
 
   return (
-    <div className={`bc tsm${seitenKacheln ? " tsm--zweite" : ""}`} data-testid="team-modern" data-tab={reiterTab}>
+    <div className="bc tsm" data-testid="team-modern" data-tab={reiterTab}>
+      {reiterTab === "roster" ? zweiteZeile(rosterKacheln) : null}
+      {reiterTab === "contracts"
+        ? zweiteZeile(baueVertragsKacheln({ gameState, teamId: selectedTeam.teamId, zeilen: vertragsZeilen, eigenesTeam: darfVerwalten, forderungen }))
+        : null}
+      {reiterTab === "liga" || (!darfVerwalten && reiterTab !== "roster" && reiterTab !== "contracts") ? zweiteZeile([]) : null}
       <TeamKopf
-        dach={
-          <>
-            Team{ligaName ? ` › ${ligaName}` : ""} › {selectedTeam.name}
-          </>
-        }
         aktiv={reiterTab}
         onReiter={(id) => { setLigaStart(null); props.onTab(id); }}
-        kurz={{
-          roster: { wert: spieler.length, note: `Soll ${soll}` },
-          depth: { wert: kaderLage.verletzt, note: "verletzt" },
-          einsaetze: { wert: "Saison", note: "wer spielt" },
-          contracts: { wert: kaderLage.laufenAus, note: "laufen aus" },
-          transfer: vormerkTransfers > 0 ? { wert: vormerkTransfers, note: "vorgemerkt" } : { wert: "→", note: "Chronik" },
-          profile: { wert: meinLiga ? `${meinLiga.totalRank}.` : "—", note: ligaName ?? "Liga" },
-          kapitaen: eigenesTeam ? { wert: aktuellerKapitaen ? aktuellerKapitaen.playerName : "—", note: aktuellerKapitaen ? "gewählt" : "offen" } : { wert: "→", note: "ansehen" },
-          liga: { wert: meinAlle ? `${meinAlle.totalRank}.` : "—", note: `von ${rangAlle.size}` },
-        }}
-        merken={props.onToggleTeamMerken ? { gemerkt: Boolean(props.teamGemerkt), name: selectedTeam.name, onToggle: props.onToggleTeamMerken } : null}
-        seitenKacheln={seitenKacheln}
-        kennzahlen={
-          <div className="tsm-kpis" data-testid="team-kennzahlen">
-            {/* Das EIGENE Team zeigt Kaderstärke, Kaderwert und Gehälter in der ersten Kopfzeile (FoundationKopfKennzahlen); hier nur bei fremden Teams (Nebel). */}
-            {darfVerwalten ? null : (
-              <>
-            <Kennzahl
-              label="Kaderstärke"
-              gross={meinLiga ? `${meinLiga.totalRank}.` : "—"}
-              klein={`${ligaName ?? "Liga"} · ${meinAlle ? `${meinAlle.totalRank}./${rangAlle.size}` : "—"}`}
-              titel="Kaderstärke = Mittel der besten 6 je Disziplin, Rang in der eigenen Liga, klein gegen alle Teams (Rang 1 ist der beste). Klick öffnet die Spieler-Ranks."
-              karte={kaderstaerkeKarte}
-              onKlick={props.onOpenRanks ? () => { merkeRanksEinsprung({ sicht: "spieler" }); props.onOpenRanks?.(); } : undefined}
-              testId="team-kachel-staerke"
-            />
-            <Kennzahl
-              label="Kaderwert MW"
-              gross={de(mwSumme)}
-              klein={
-                vkSumme != null ? (
-                  <>
-                    VK {de(vkSumme)} <Delta wert={vkSumme - mwSumme} tag="b" />
-                  </>
-                ) : (
-                  eigenesTeam ? "Summe der Marktwerte" : "Marktwert exakt sichtbar"
-                )
-              }
-              titel={eigenesTeam && !vkWeg ? "Kaderwert: Summe der Marktwerte, darunter die Summe der aktuellen Verkaufspreise mit Differenz VK − MW. Klick öffnet die Kaderwerte aller Teams." : "Kaderwert: Summe der Marktwerte. Klick öffnet die Kaderwerte aller Teams."}
-              karte={kaderwertKarte}
-              onKlick={() => { setLigaStart({ key: "kaderwert", richtung: "ab" }); props.onTab("liga"); }}
-              testId="team-kachel-kaderwert"
-            />
-            <Kennzahl
-              label="Gehälter / Saison"
-              gross={gehaltSumme != null ? de(gehaltSumme) : gehaltSummeRoh > 0 ? formatSpanne(gehaltsSpanne10(gehaltSummeRoh)) : "—"}
-              klein={gehaltSumme != null ? `${de(gehaltJeSpieltag(gehaltSumme) ?? 0, 2)} je ST` : "in 10er-Schritten"}
-              titel="Gehälter des Kaders: groß je Saison, klein je Spieltag. Klick öffnet die Gehälter aller Teams (günstigstes zuerst, Rang 1 ist das günstigste)."
-              karte={gehaltKarte}
-              onKlick={() => { setLigaStart({ key: "gehalt", richtung: "auf" }); props.onTab("liga"); }}
-              testId="team-kachel-gehalt"
-            />
-              </>
-            )}
-            {vormerk && vormerk.reserviert > 0 ? (
-              <Kennzahl
-                label="Frei nach Vormerkung"
-                gross={de(vormerk.frei ?? 0)}
-                klein={`Kasse ${de(vormerk.kasse ?? 0)} · reserviert ${de(vormerk.reserviert)}`}
-                titel="Kasse minus den Betrag, der für vorgemerkte Käufe reserviert ist. Gebucht wird erst im Transferfenster, der Betrag zählt aber schon gegen das Budget. Klick öffnet die Transfers."
-                karte={null}
-                onKlick={() => props.onTab("transfer")}
-                testId="team-kachel-frei-vormerk"
-              />
-            ) : null}
-          </div>
-        }
+        kurz={ohneDoppelte(
+          {
+            roster: { wert: spieler.length, note: `Soll ${soll}` },
+            depth: { wert: kaderLage.verletzt, note: "verletzt" },
+            einsaetze: { wert: "Saison", note: "wer spielt" },
+            contracts: { wert: kaderLage.laufenAus, note: "laufen aus" },
+            transfer: vormerkTransfers > 0 ? { wert: vormerkTransfers, note: "vorgemerkt" } : { wert: "→", note: "Chronik" },
+            profile: { wert: meinLiga ? `${meinLiga.totalRank}.` : "—", note: ligaName ?? "Liga" },
+            kapitaen: eigenesTeam ? { wert: aktuellerKapitaen ? aktuellerKapitaen.playerName : "—", note: aktuellerKapitaen ? "gewählt" : "offen" } : { wert: "→", note: "ansehen" },
+            liga: { wert: meinAlle ? `${meinAlle.totalRank}.` : "—", note: `von ${rangAlle.size}` },
+          },
+          reiterTab,
+          darfVerwalten,
+        )}
       />
 
       <div className="tsm-koerper">
@@ -873,10 +872,14 @@ export default function TeamModern(props: TeamModernProps) {
             kopfInhalt={
               <>
                 <SkalaSchild skala="liga" name={feldName} />
-                <span className="tsm-tag">{spieler.length} Spieler</span>
-                <span className="tsm-tag">
-                  Soll {soll} · Pflicht {deriveRosterTargets(selectedTeam).playerMin}
-                </span>
+                {!darfVerwalten ? (
+                  <>
+                    <span className="tsm-tag">{spieler.length} Spieler</span>
+                    <span className="tsm-tag">
+                      Soll {soll} · Pflicht {deriveRosterTargets(selectedTeam).playerMin}
+                    </span>
+                  </>
+                ) : null}
                 {!eigenesTeam ? (
                   <span className="tsm-tag a" title="Fremdes Team: nur Lesemodus, verdeckte Werte bleiben im Scouting-Nebel">
                     Lesemodus
@@ -884,7 +887,7 @@ export default function TeamModern(props: TeamModernProps) {
                 ) : null}
                 {eigenesTeam ? (
                   <button type="button" className={`tsm-chip kap${aktuellerKapitaen ? "" : " due"}`} onClick={() => { setKapitaenWahl(props.selectedTeamCaptainPlayerId ?? null); setKapitaenOffen(true); }} data-testid="team-kapitaen-knopf" id="foundation-teams-captain-picker" title={getTeamCaptainEffectsTooltip(gameState)}>
-                    {aktuellerKapitaen ? `Kapitän: ${aktuellerKapitaen.playerName}` : "Kapitän wählen"}
+                    {aktuellerKapitaen ? "Kapitän ändern" : "Kapitän wählen"}
                   </button>
                 ) : null}
               </>
@@ -1006,6 +1009,7 @@ export default function TeamModern(props: TeamModernProps) {
 
         {reiterTab === "depth" ? (
           <TeamDepthChart
+            kopfZeile={kopfZeile ? (k) => kopfZeile([...k, verletztKachel]) : undefined}
             gameState={gameState}
             teamId={selectedTeam.teamId}
             eigenesTeam={eigenesTeam}
@@ -1026,6 +1030,7 @@ export default function TeamModern(props: TeamModernProps) {
 
         {reiterTab === "einsaetze" ? (
           <TeamEinsaetze
+            kopfZeile={kopfZeile}
             gameState={gameState}
             teamId={selectedTeam.teamId}
             spieler={rows.map((r) => ({ id: r.player.id, name: r.player.name, className: r.player.className ?? null, verletzt: verletzt.has(r.player.id) }))}
@@ -1085,6 +1090,15 @@ export default function TeamModern(props: TeamModernProps) {
 
         {reiterTab === "transfer" ? (
           <TeamTransfers
+            kopfZeile={
+              kopfZeile
+                ? (k) =>
+                    kopfZeile([
+                      ...k,
+                      { id: "vorgemerkt", label: "Vorgemerkt", gross: vormerkTransfers, klein: "Wechsel", titel: "Vorgemerkte Käufe und Verkäufe, ausgeführt im nächsten Fenster.", testId: "team-kachel-vorgemerkt" },
+                    ])
+                : undefined
+            }
             gameState={gameState}
             team={selectedTeam}
             marktwertVon={(id) => props.playerRatingsById?.get(id)?.marketValue ?? null}
@@ -1096,6 +1110,7 @@ export default function TeamModern(props: TeamModernProps) {
 
         {reiterTab === "profile" ? (
           <TeamProfil
+            kopfZeile={kopfZeile}
             gameState={gameState}
             team={selectedTeam}
             data={props.profilData ?? null}
@@ -1117,6 +1132,7 @@ export default function TeamModern(props: TeamModernProps) {
 
         {reiterTab === "kapitaen" ? (
           <TeamKapitaen
+            kopfZeile={kopfZeile}
             gameState={gameState}
             teamId={selectedTeam.teamId}
             saveId={null}

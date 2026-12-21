@@ -14,7 +14,6 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, type CSSProperties } from "react";
 
-import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
 import { BcPanel, NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
@@ -200,7 +199,6 @@ export default function TeamVertraege({
             <tbody>
               {sortiert.map((z) => {
                 const farbe = klassenKartenfarbe(z.className);
-                const ik = getClassIconSrc(z.className);
                 const rs = getRaceIconSrc(z.race ?? null);
                 const verl = statusVerlaengern(z);
                 const verk = statusVerkaufen(z);
@@ -230,10 +228,6 @@ export default function TeamVertraege({
                           </b>
                           <span className="tsm-sm">
                             <span className="tsm-kt" style={farbe ? ({ "--kf": farbe.farbe } as CSSProperties) : undefined}>
-                              {ik ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={ik} alt="" width={16} height={16} loading="lazy" />
-                              ) : null}
                               <KlassenFarbTag className={z.className} mitAchse={false} />
                             </span>
                             {z.race ? (

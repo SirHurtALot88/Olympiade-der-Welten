@@ -1,47 +1,16 @@
 /*
- * TEAM-SEITE 29.11.: Kopfzeile ohne zweiten Titel (`tsm-kopf`), Reiter Verträge und Transfers (`tsv`), Liga-Übersicht (`tsl`), Profil (`tsp`).
+ * TEAM-SEITE 29.11.: Reiter Verträge und Transfers (`tsv`), Liga-Übersicht (`tsl`), Profil (`tsp`).
  * Dieselbe Einheit `--tsu` wie team-modern.css (Wurzelklasse `tsm`), Tokens des Broadcast-Fundaments (`bc`), Schrift nur über
- * `--bc-haus` (Überschriften, Namen) und `--bc-zahl` (Fließtext, Zahlen, Labels). Vorbild für die Kopfzeile: Spieler-Seite `.spm-kopf`.
+ * `--bc-haus` (Überschriften, Namen) und `--bc-zahl` (Fließtext, Zahlen, Labels).
  */
-
-/* ---------- Kopfzeile: Dachzeile, Reiter und Kennzahlen in EINER schmalen Zeile ---------- */
-.tsm-kopf {
-  flex: none;
-  display: flex;
-  align-items: flex-end;
-  gap: calc(1 * var(--tsu));
-  height: calc(4.4 * var(--tsu));
-  padding: 0 calc(0.8 * var(--tsu));
-  border-bottom: 1px solid var(--bc-linie);
-  background: linear-gradient(180deg, rgba(240, 195, 90, 0.06), transparent);
-}
-.tsm-dach {
-  align-self: center;
-  font-size: calc(0.72 * var(--tsu));
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--bc-gold);
-  font-weight: 700;
-  white-space: nowrap;
-}
-.tsm-kopf .tsm-merk-team {
-  align-self: center;
-  margin-left: 0;
-  font-size: calc(1.15 * var(--tsu));
-  vertical-align: baseline;
-}
-.tsm-kopf .tsm-kpis {
-  align-self: center;
-  margin-left: auto;
-}
-.tsm-kopf .tsm-kpis > :is(div, .tsm-kpi) {
-  padding-top: calc(0.2 * var(--tsu));
-  padding-bottom: calc(0.2 * var(--tsu));
-}
 
 /* Das eigenständige Profil sitzt in der Seitenfläche `.foundation-team-profile-panel` (Rand und Innenabstand): etwas niedriger, kein Seitenscroll. */
 .tsm.tsm-solo {
   height: max(640px, calc(100dvh - 158px - max(0px, (100vw - 1700px) * 0.04) - 34px));
+}
+/* Mit den Kennzahlen in der zweiten Kopfzeile ist das Band höher (nicht beim Überblick fremder Teams, der keine hat). */
+.tsm.tsm-solo:not(.tue) {
+  height: max(600px, calc(100dvh - 158px - 5.2 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.04) - 34px));
 }
 
 /* ---------- Verträge und Transfers: Haupttafel links, zwei Tafeln rechts ---------- */

@@ -38,6 +38,8 @@ export function KennzahlKachel({
   onKlick,
   testId,
   warnt = false,
+  hover,
+  tipp,
 }: {
   label: string;
   gross: ReactNode;
@@ -49,11 +51,15 @@ export function KennzahlKachel({
   testId: string;
   /** Orange Oberkante: hier ist etwas zu tun. */
   warnt?: boolean;
+  /** Eigene Hover-Karte statt der Listen-Karte (z. B. Vorstand mit Verlauf und Stufen). */
+  hover?: ReactNode;
+  /** Kurze Erklärung im App-Tooltip (`data-bc-tip`) statt im Browser-Titel. */
+  tipp?: string;
 }) {
   return (
-    <HoverKarte<HTMLButtonElement> inhalt={karte ? <ListenKarte karte={karte} /> : null} ausrichtung="mitte">
+    <HoverKarte<HTMLButtonElement> inhalt={hover ?? (karte ? <ListenKarte karte={karte} /> : null)} ausrichtung="mitte">
       {(p) => (
-        <button type="button" className={`fb-kz-kachel${warnt ? " is-warn" : ""}${onKlick ? "" : " ohne-klick"}`} {...p} onClick={onKlick} aria-label={titel} title={karte ? undefined : titel} data-testid={testId}>
+        <button type="button" className={`fb-kz-kachel${warnt ? " is-warn" : ""}${onKlick ? "" : " ohne-klick"}`} {...p} onClick={onKlick} aria-label={titel} title={karte || hover || tipp ? undefined : titel} data-bc-tip={tipp} data-testid={testId}>
           <small>{label}</small>
           <strong className="bc-t">{gross}</strong>
           <span className="bc-t">{klein}</span>
