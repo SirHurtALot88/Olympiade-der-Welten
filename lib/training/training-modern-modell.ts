@@ -50,7 +50,8 @@ import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { baueSaisonFortschritt, spBisSaisonende } from "@/lib/training/training-heatmap";
 import { nettoSeitSaisonstart, saisonZuwachsMaxFuer } from "@/lib/training/saison-zuwachs-deckel";
-import type { ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
+import { gebuchteQuellen, type ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
+import { gebuchteTageVon } from "@/lib/training/zuwachs-quellen-spieler";
 import { leiteTrainingsVorliebenAb, vorliebeArt, type VorliebeArt } from "@/lib/training/trainings-vorlieben";
 import {
   ORGANIC_GAP_ACCEL_CAP,
@@ -163,6 +164,8 @@ export type TrainingZeile = {
   nettoTeile: NettoTeile | null;
   /** Woher die Attributpunkte bis Saisonende kommen (Einsaetze, Training, Einrichtung, Anlage, Alter ...), `null` ohne Projektion. */
   quellen: ZuwachsQuellen | null;
+  /** Dasselbe für die schon gebuchten Spieltage der Saison (gebucht plus Prognose, 21.12.). */
+  quellenGebucht: ZuwachsQuellen | null;
   /** Transparenz des nächsten Spieltags (Potenzial-Beschleuniger, Deckel-Bremse), `null` bei Verletzung/ohne Ziel. */
   transparenz: SpieltagsTransparenz | null;
   wunsch: PlayerTrainingMode | null;
@@ -287,6 +290,7 @@ export function baueTrainingZeilen(input: {
           }
         : null,
       quellen: saison?.quellen ?? null,
+      quellenGebucht: saison && player ? gebuchteQuellen(gebuchteTageVon(gameState, player), saison.referenzQuellen) : null,
       transparenz:
         player && bestimmt && !verletzt
           ? (berechneSpieltagsZuwachs({ gameState, player, ziel: bestimmt.ziel, quelle: bestimmt.quelle, modus: row.mode })?.transparenz ?? null)

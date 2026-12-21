@@ -293,18 +293,17 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-pot strong.is-ziel { color: var(--bc-gold); }
 .spr-pot small { display: block; font-size: 0.8em; color: var(--bc-leise); }
 .spr-ent6 { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden auto; }
-.spr-enz { display: grid; grid-template-columns: 8em 3.2em 5.6em minmax(0, 1fr) 3.8em; gap: 0.6em; align-items: center; font-size: 0.96em; border-top: 1px solid rgba(244, 230, 196, 0.06); white-space: nowrap; padding: 0.28em 0; flex: none; }
-.spr-ent6.is-ohne-start .spr-enz { grid-template-columns: 8em 5.6em minmax(0, 1fr) 3.8em; }
-.spr-ent6.is-ohne-start .spr-enz > :nth-child(4) { text-align: right; }
+.spr-enz { display: grid; grid-template-columns: 8em 3.2em 5.6em minmax(0, 1.2fr) minmax(0, 1fr) 3.4em 3.8em; gap: 0.6em; align-items: center; font-size: 0.96em; border-top: 1px solid rgba(244, 230, 196, 0.06); white-space: nowrap; padding: 0.28em 0; flex: none; }
+.spr-ent6.is-ohne-start .spr-enz { grid-template-columns: 8em 5.6em minmax(0, 1.2fr) minmax(0, 1fr) 3.4em 3.8em; }
+.spr-ent6 .spr-enz:not(.is-kopf) { flex: 1 1 0; max-height: 3.6em; }
+.spr-enz > .is-r { text-align: right; }
 /* Spaltenbreiten sind em-Maße der Zeile: die kleine Schrift sitzt auf den Zellen, nicht auf der Zeile (sonst rutschen die Köpfe gegen die Werte; 20.12.) */
 .spr-enz.is-kopf { border-top: 0; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 600; }
 .spr-enz.is-kopf > * { font-size: 0.708em; }
-.spr-enz > :nth-child(2), .spr-enz > :nth-child(3), .spr-enz > :nth-child(5) { text-align: right; }
 .spr-enz b { color: var(--bc-creme); }
 .spr-enz .spr-delta { margin-left: 0.35em; font-size: 0.82em; font-weight: 700; }
-.spr-enz .spr-bn { height: 0.5em; }
-.spr-enz .spr-bn i { background: var(--ax); }
-.spr-enz .spr-bn u { background: var(--bc-gold); }
+.spr-enz .sb { height: 0.6em; }
+.spr-sb-leg { margin-top: 0.5em; flex: none; }
 .spr-trn { display: flex; flex-direction: column; gap: 0.5em; flex: none; }
 .spr-th { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden auto; }
 

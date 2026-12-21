@@ -209,3 +209,67 @@ export function quellenZeilen(q: ZuwachsQuellen): QuellenZeile[] {
       return Math.abs(b.punkte) - Math.abs(a.punkte);
     });
 }
+
+/** Ein schon gebuchter Spieltag so, wie ihn der Trainingsverlauf kennt (Summen über die Attribute, `a` und `t` >= 0, `l` mit Vorzeichen). */
+export type GebuchterTag = { t: number; l: number; a: number };
+
+/**
+ * Quellen der schon gebuchten Spieltage (Chris, 21.12.: gebucht plus Prognose auf derselben Basis). Der Verlauf kennt je Tag nur T, L und A;
+ * T und A werden hier mit den heutigen Faktoren (`referenz`, erster Prognose-Tag) aufgeteilt. Ohne Referenz (kein Training mehr bis Saisonende)
+ * bleibt T beim Posten „Training selbst“. Einsätze und die Summen T, L, A sind exakt die gebuchten. Nur Anzeige.
+ */
+export function gebuchteQuellen(tage: readonly GebuchterTag[], referenz: TagesQuellen | null): ZuwachsQuellen {
+  const summe = leereQuellen();
+  const neutral: TagesQuellen = {
+    faktoren: { budget: 1, routeBasis: 1, spezialtrakt: 1, zentrum: 1, akademie: 1, team: 1, potenzial: 1, wesenszuege: 1 },
+    entfaltungAnteil: 0,
+    abbauAlterAnteil: 0,
+    deckeVerlust: 0,
+  };
+  const basis = referenz ?? neutral;
+  for (const tag of tage) addiereTagesQuellen(summe, tag, { ...basis, deckeVerlust: 0 });
+  summe.deckeVerlust = 0;
+  return summe;
+}
+
+/** Summe zweier Quellen-Blöcke (gebucht plus Prognose = Saison). */
+export function addiereQuellen(a: ZuwachsQuellen, b: ZuwachsQuellen): ZuwachsQuellen {
+  return {
+    einsaetze: a.einsaetze + b.einsaetze,
+    training: a.training + b.training,
+    einrichtung: a.einrichtung + b.einrichtung,
+    anlage: a.anlage + b.anlage,
+    team: a.team + b.team,
+    entfaltung: a.entfaltung + b.entfaltung,
+    abbauAlter: a.abbauAlter + b.abbauAlter,
+    abbauRest: a.abbauRest + b.abbauRest,
+    deckeVerlust: a.deckeVerlust + b.deckeVerlust,
+  };
+}
+
+const VORZEICHEN: Record<QuelleId, (q: ZuwachsQuellen) => number> = {
+  einsaetze: (q) => q.einsaetze,
+  training: (q) => q.training,
+  einrichtung: (q) => q.einrichtung,
+  anlage: (q) => q.anlage,
+  team: (q) => q.team,
+  entfaltung: (q) => q.entfaltung,
+  abbauAlter: (q) => -q.abbauAlter,
+  abbauRest: (q) => -q.abbauRest,
+};
+
+export type QuellenZeileSaison = QuellenZeile & {
+  /** Davon schon gebucht (mit Vorzeichen). */
+  gebucht: number;
+  /** Davon noch Prognose bis Saisonende (mit Vorzeichen). `punkte` = gebucht + prognose. */
+  prognose: number;
+};
+
+/** Zeilen der Anzeige für die ganze Saison: Summe aus gebucht und Prognose, je Zeile mit beiden Teilen. */
+export function quellenZeilenSaison(gebucht: ZuwachsQuellen, prognose: ZuwachsQuellen): QuellenZeileSaison[] {
+  return quellenZeilen(addiereQuellen(gebucht, prognose)).map((zeile) => ({
+    ...zeile,
+    gebucht: r2(VORZEICHEN[zeile.id](gebucht)),
+    prognose: r2(VORZEICHEN[zeile.id](prognose)),
+  }));
+}

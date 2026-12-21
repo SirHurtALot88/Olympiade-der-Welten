@@ -4,7 +4,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
 import { prognostiziereSaisonEntwicklung } from "@/lib/training/saison-entwicklung-prognose";
 import { berechneSpieltagsZuwachs } from "@/lib/training/spieltag-training";
-import { addiereTagesQuellen, leereQuellen, quellenNetto, quellenZeilen, type TrainingsFaktoren } from "@/lib/training/zuwachs-quellen";
+import { addiereQuellen, addiereTagesQuellen, gebuchteQuellen, leereQuellen, quellenNetto, quellenZeilen, quellenZeilenSaison, type TrainingsFaktoren } from "@/lib/training/zuwachs-quellen";
 
 /**
  * ZUWACHS NACH QUELLE (Chris, 21.12.): die Aufschlüsselung ist reine Anzeige und muss die Summen der Prognose genau treffen.
@@ -90,5 +90,34 @@ describe("Quellen der Saison-Prognose treffen T, L und A der Prognose", () => {
     for (const f of Object.values(tag.quellen.faktoren)) expect(f).toBeGreaterThan(0);
     expect(tag.quellen.entfaltungAnteil).toBeGreaterThanOrEqual(0);
     expect(tag.quellen.entfaltungAnteil).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("Gebucht plus Prognose (Chris, 21.12.: ein Balken, zwei Teile)", () => {
+  const referenz = { faktoren: { ...EINS, zentrum: 1.5 }, entfaltungAnteil: 0, abbauAlterAnteil: 0.5, deckeVerlust: 0.2 };
+
+  it("gebuchte Tage: Summen T, L, A bleiben exakt, die Decke zählt nicht", () => {
+    const q = gebuchteQuellen([{ t: 3, l: 0.4, a: 1 }, { t: 3, l: -0.2, a: 1 }], referenz);
+    expect(q.training + q.einrichtung + q.anlage + q.team + q.entfaltung).toBeCloseTo(6, 9);
+    expect(q.einsaetze).toBeCloseTo(0.2, 9);
+    expect(q.abbauAlter + q.abbauRest).toBeCloseTo(2, 9);
+    expect(q.deckeVerlust).toBe(0);
+  });
+
+  it("ohne Referenz bleibt das ganze Training beim Posten Training, ohne Tage ist alles 0", () => {
+    const q = gebuchteQuellen([{ t: 2, l: 0, a: 0 }], null);
+    expect(q.training).toBeCloseTo(2, 9);
+    expect(q.einrichtung).toBe(0);
+    expect(quellenNetto(gebuchteQuellen([], referenz))).toBe(0);
+  });
+
+  it("Saisonzeilen: Punkte = gebucht + Prognose, je Quelle", () => {
+    const g = gebuchteQuellen([{ t: 3, l: 0.5, a: 1 }], referenz);
+    const p = gebuchteQuellen([{ t: 6, l: -0.1, a: 2 }], referenz);
+    const zeilen = quellenZeilenSaison(g, p);
+    for (const z of zeilen) expect(z.punkte).toBeCloseTo(z.gebucht + z.prognose, 1);
+    expect(quellenNetto(addiereQuellen(g, p))).toBeCloseTo(quellenNetto(g) + quellenNetto(p), 1);
+    const einr = zeilen.find((z) => z.id === "einrichtung")!;
+    expect(einr.prognose).toBeCloseTo(einr.gebucht * 2, 1);
   });
 });
