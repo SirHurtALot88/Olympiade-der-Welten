@@ -25,8 +25,10 @@ async function main() {
   const { startAdminSeasonSimulation, tickAdminSeasonSimulation } = await import("@/lib/admin/season-simulation-runner");
   const { getLeagueOf } = await import("@/lib/season/league-split");
   const { berechneVorstandBudgetStand } = await import("@/lib/finance/vorstand-budgetfreigabe");
-  const { nachhaltigeEinnahmenFuer } = await import("@/lib/finance/gehalt-nach-einnahmen");
+  const { festeEinnahmenFuer, planbareEinnahmenFuer } = await import("@/lib/finance/gehalt-nach-einnahmen");
   const { vorstandGehaltBasisFuer } = await import("@/lib/resolve/vorstand-gehalt-basis");
+  const { resolveSeasonGuvPartsByTeam } = await import("@/lib/finance/season-guv-resolver");
+  const { buildSeasonGuv } = await import("@/lib/finance/season-end-guv");
   type GS = import("@/lib/data/olyDataTypes").GameState;
 
   const persistence = createPersistenceService();
@@ -76,6 +78,8 @@ async function main() {
   const bericht = (titel: string, gs: GS, spieltag: number) => {
     const ids = gs.teams.map((t) => t.teamId);
     const vergeben = new Set(gs.rosters.map((r) => r.playerId));
+    // PUFFER-PRUEFUNG (Chris 21.12.): deckt der Puffer (Fans/Tickets, Marketing, Medaillen, Farb-Anteil) Gebaeude-Unterhalt und Zinsen? GuV = Saison-GuV (Hochrechnung bis Saisonende).
+    const teile = resolveSeasonGuvPartsByTeam(gs);
     console.log(`\n=== ${titel} (Spieltage gewertet: ${gs.seasonState.matchdayResults?.length ?? 0}; Regel ${vorstandGehaltBasisFuer(gs)}) ===`);
     for (const liga of ["liga1", "liga2"] as const) {
       const teamIds = ids.filter((id) => getLeagueOf(gs, id) === liga);
@@ -83,15 +87,17 @@ async function main() {
         const kader = gs.rosters.filter((r) => r.teamId === id);
         const summe = kader.reduce((s, r) => s + (r.salary ?? 0), 0);
         const stand = berechneVorstandBudgetStand(gs, id);
-        return { n: kader.length, summe, einnahmen: nachhaltigeEinnahmenFuer(gs, id), topf: stand.gehalt.gesamt - (stand.kaderpflicht.zuschlagGehalt ?? 0), kp: stand.kaderpflicht.zuschlagGehalt ?? 0, frei: stand.gehalt.frei, gedeckelt: stand.gedeckelt };
+        return { n: kader.length, summe, einnahmen: festeEinnahmenFuer(gs, id), alle: planbareEinnahmenFuer(gs, id), topf: stand.gehalt.gesamt - (stand.kaderpflicht.zuschlagGehalt ?? 0), kp: stand.kaderpflicht.zuschlagGehalt ?? 0, frei: stand.gehalt.frei, gedeckelt: stand.gedeckelt, puffer: planbareEinnahmenFuer(gs, id) - festeEinnahmenFuer(gs, id), unterhalt: teile.get(id)?.facilityUpkeep ?? 0, zins: teile.get(id)?.loanInterest ?? 0, guv: teile.get(id) ? buildSeasonGuv(teile.get(id)!).guv : 0, minus: (teile.get(id) ? buildSeasonGuv(teile.get(id)!).guv : 0) < 0 };
       });
       const m = (f: (z: (typeof zeilen)[number]) => number) => zeilen.reduce((s, z) => s + f(z), 0) / Math.max(1, zeilen.length);
       const unter12 = zeilen.filter((z) => z.n < 12).length;
       const minN = Math.min(...zeilen.map((z) => z.n));
       const e = m((z) => z.einnahmen);
+      const eAlle = m((z) => z.alle);
       console.log(
-        `${liga}: Kader Ø ${m((z) => z.n).toFixed(1)} (min ${minN}, unter 12: ${unter12}/${zeilen.length}) | Gehaltssumme Ø ${m((z) => z.summe).toFixed(1)} | nachhaltige Einnahmen Ø ${e.toFixed(1)} | Gehaltstopf ohne Kaderpflicht Ø ${m((z) => z.topf).toFixed(1)} (Kaderpflicht-Zuschlag Ø ${m((z) => z.kp).toFixed(1)}) (${((m((z) => z.topf) / Math.max(0.1, e)) * 100).toFixed(0)} % der Einnahmen) | Gehalt/Einnahmen ${((m((z) => z.summe) / Math.max(0.1, e)) * 100).toFixed(0)} % | noch frei im Topf Ø ${m((z) => z.frei).toFixed(1)} | gedeckelt ${zeilen.filter((z) => z.gedeckelt).length}/${zeilen.length}`,
+        `${liga}: Kader Ø ${m((z) => z.n).toFixed(1)} (min ${minN}, unter 12: ${unter12}/${zeilen.length}) | Gehaltssumme Ø ${m((z) => z.summe).toFixed(1)} | feste Einnahmen Ø ${e.toFixed(1)} (alle planbaren ${eAlle.toFixed(1)}, fest = ${((e / Math.max(0.1, eAlle)) * 100).toFixed(0)} %) | Gehaltstopf ohne Kaderpflicht Ø ${m((z) => z.topf).toFixed(1)} (Kaderpflicht-Zuschlag Ø ${m((z) => z.kp).toFixed(1)}) (${((m((z) => z.topf) / Math.max(0.1, e)) * 100).toFixed(0)} % der festen, ${((m((z) => z.topf) / Math.max(0.1, eAlle)) * 100).toFixed(0)} % aller) | Gehalt/fest ${((m((z) => z.summe) / Math.max(0.1, e)) * 100).toFixed(0)} %, Gehalt/alle ${((m((z) => z.summe) / Math.max(0.1, eAlle)) * 100).toFixed(0)} % | noch frei im Topf Ø ${m((z) => z.frei).toFixed(1)} | gedeckelt ${zeilen.filter((z) => z.gedeckelt).length}/${zeilen.length}`,
       );
+      console.log(`   PUFFER ${liga}: Puffer Ø ${m((z) => z.puffer).toFixed(1)} | Unterhalt Ø ${m((z) => z.unterhalt).toFixed(1)} + Zinsen Ø ${m((z) => z.zins).toFixed(1)} = ${m((z) => z.unterhalt + z.zins).toFixed(1)} | Puffer deckt es: ${zeilen.filter((z) => z.puffer >= z.unterhalt + z.zins).length}/${zeilen.length} Teams | GuV Ø ${m((z) => z.guv).toFixed(1)} (Minus bei ${zeilen.filter((z) => z.minus).length}/${zeilen.length} Teams, schlechtestes ${Math.min(...zeilen.map((z) => z.guv)).toFixed(1)})`);
     }
     poolBericht(gs, titel);
     const stars = (gs.players ?? []).filter((p) => !vergeben.has(p.id) && (p.marketValue ?? 0) >= 40);
@@ -115,6 +121,11 @@ async function main() {
       bericht(`Nach Spieltag ${n}`, gs, n);
     }
     if (n >= BIS) break;
+  }
+  if (zustand) {
+    console.log(`RUNNER: Status ${zustand.status}, Phase ${zustand.activePhase}, ${zustand.currentOperation}`);
+    for (const l of zustand.logs.slice(-8)) console.log(`RUNNER-LOG: ${JSON.stringify(l).slice(0, 260)}`);
+    for (const i of zustand.issues.slice(-5)) console.log(`RUNNER-ISSUE: ${JSON.stringify(i).slice(0, 260)}`);
   }
   bericht(`Nach ${BIS} Spieltagen`, persistence.getSaveById(saveId)!.gameState, BIS);
   process.exit(0);
