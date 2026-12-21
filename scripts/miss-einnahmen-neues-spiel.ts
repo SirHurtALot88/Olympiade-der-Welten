@@ -29,6 +29,7 @@ async function main() {
   const { einnahmenFaktorFuer } = await import("@/lib/resolve/sponsor-regel");
   const { eigeneSponsorenFuer } = await import("@/lib/resolve/eigene-sponsoren");
   const { ligageldFuer } = await import("@/lib/resolve/ligageld");
+  const { markeJeKlub } = await import("@/lib/sponsors/sponsor-topf-eingaben");
   type GS = import("@/lib/data/olyDataTypes").GameState;
 
   const persistence = createPersistenceService();
@@ -36,6 +37,27 @@ async function main() {
   const vorschau = buildNewGameStateFromBaseline(eingabe);
   const angelegt = applyNewGameSetup({ ...(eingabe as object), confirmToken: vorschau.preview.confirmToken } as never, persistence);
   const saveId = angelegt.save.saveId;
+
+  // Sponsor-Rest (ohne TV-Geld) je Klub mit den Zutaten der Marke, je Liga absteigend (Spitze, Mitte, Ende). Nur mit --klubs.
+  const klubTabelle = (gs: GS, teile: ReturnType<typeof resolveSeasonGuvPartsByTeam>) => {
+    const marke = markeJeKlub(gs);
+    for (const liga of ["liga1", "liga2"] as const) {
+      const zeilen = gs.teams
+        .filter((t) => getLeagueOf(gs, t.teamId) === liga)
+        .map((t) => {
+          const p = teile.get(t.teamId) as unknown as Record<string, number | null | undefined>;
+          const m = marke[t.teamId]!;
+          const grund = (gs.seasonState.sponsorRegel as { eingefroren?: { teams: Record<string, { grundbetrag: number }> } } | undefined)?.eingefroren?.teams?.[t.teamId]?.grundbetrag ?? 0;
+          return { name: t.name ?? t.teamId, rest: Number(p?.sponsorCash ?? 0) - Number(p?.tvGeldCash ?? 0), grund, ...m };
+        })
+        .sort((a, b) => b.rest - a.rest);
+      const mitteln = zeilen.reduce((s, z) => s + z.rest, 0) / Math.max(1, zeilen.length);
+      const nachGrund = [...zeilen].sort((a, b) => b.grund - a.grund);
+      const grundMittel = zeilen.reduce((s, z) => s + z.grund, 0) / Math.max(1, zeilen.length);
+      console.log(`  ${liga}: Sponsor-Rest je Klub (Mittel ${mitteln.toFixed(1)}, Platz 1 gegen letzter ${(zeilen[0]!.rest / Math.max(0.1, zeilen[zeilen.length - 1]!.rest)).toFixed(2)}); Grundbetrag Mittel ${grundMittel.toFixed(1)}, Spitze ${nachGrund[0]!.grund.toFixed(1)}, Ende ${nachGrund[nachGrund.length - 1]!.grund.toFixed(1)} (${(nachGrund[0]!.grund / Math.max(0.1, nachGrund[nachGrund.length - 1]!.grund)).toFixed(2)})`);
+      for (const z of zeilen) console.log(`    ${String(z.name).padEnd(24)} ${z.rest.toFixed(1).padStart(6)} Grund ${z.grund.toFixed(1).padStart(5)} | Ruf ${z.ruf.toFixed(0).padStart(3)} Fans ${z.fans.toFixed(0).padStart(6)} Stars ${z.stars.toFixed(0).padStart(4)} Beliebtheit ${z.beliebtheit.toFixed(1)}`);
+    }
+  };
 
   const bericht = (titel: string, gs: GS) => {
     const teile = resolveSeasonGuvPartsByTeam(gs);
@@ -63,7 +85,9 @@ async function main() {
         `${liga}: Einnahmen ${einnahmen.toFixed(1)} | TV ${tv.toFixed(1)} | Sponsor-Rest ${(sponsorGesamt - tv).toFixed(1)} | Tickets ${tickets.toFixed(1)} | Marketing ${marketing.toFixed(1)} | Medaillen ${medaillen.toFixed(1)} | Ziele ${ziele.toFixed(1)} | Gehalt ${gehalt.toFixed(1)} (${((gehalt / Math.max(0.1, einnahmen)) * 100).toFixed(0)} %) | Kader ${kaderN.toFixed(1)}`,
       );
     }
+    if (process.argv.includes("--klubs")) klubTabelle(gs, teile);
     const sp = gs.seasonState.sponsorRegel as { eingefroren?: { faktor: number; betriebsteil: number; topf: number; hauptTopf: number } } | undefined;
+    if (sp?.eingefroren) console.log(`Summe Grundbetraege ${Object.values((sp.eingefroren as unknown as { teams: Record<string, { grundbetrag: number }> }).teams).reduce((a, t) => a + t.grundbetrag, 0).toFixed(1)}`);
     if (sp?.eingefroren) console.log(`Topf eingefroren: Faktor ${sp.eingefroren.faktor.toFixed(3)}, Betriebsteil ${sp.eingefroren.betriebsteil.toFixed(0)}, Topf ${sp.eingefroren.topf.toFixed(0)}, Hauptsponsor-Topf ${sp.eingefroren.hauptTopf.toFixed(0)}`);
   };
 

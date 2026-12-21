@@ -186,6 +186,8 @@ export type SponsorRegelStempel = {
   verlaesslichkeit?: Record<string, number>;
   /** "sterne": Ruf je Team, beim Saisonwechsel bzw. Anlegen eingefroren (er bestimmt die Sterne der Angebote dieser Saison). */
   ruf?: Record<string, SponsorRufStand>;
+  /** EIGENE SPONSOREN (S6): Ruf-Wert (0..100) der beiden Vorsaisons je Team, neueste zuerst; der Saisonwechsel schiebt den eingefrorenen Ruf der gerade beendeten Saison nach vorn. Speist den traegen Ruf (50/30/20). */
+  rufVerlauf?: Record<string, number[]>;
   /** "sterne": Stand der Messgroesse des Sponsorziels je Team nach jedem gewerteten Spieltag (Verlauf auf der Seite, Postfach-Meldungen). */
   zielVerlauf?: Record<string, Array<{ spieltag: number; wert: number }>>;
 };

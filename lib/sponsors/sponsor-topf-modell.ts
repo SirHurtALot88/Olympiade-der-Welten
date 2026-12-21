@@ -14,6 +14,7 @@
  *   Ziel          Einsatz x (2 x Erfuellung - 1), Einsatz 0 / 4 / 8 C
  */
 import type { SponsorFarbe, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
+import { markenAnteile, type MarkenZutaten } from "@/lib/sponsors/eigene-sponsoren-marke";
 
 // ── Stellschrauben (Konzept 4.2 bis 4.6) ───────────────────────────────────────────────────────────
 
@@ -231,6 +232,11 @@ export type TopfTeamEingabe = {
   wagnis?: number;
   /** STERNE: Plan des Ziel-Bonus (50 % des Hoechstbetrags), vorab aus dem Topf genommen wie die Treueboni. Fehlt = 0. */
   zielReserve?: number;
+  /**
+   * EIGENE SPONSOREN (21.12., S6): Marke des Klubs (Ruf traege, Fans, Stars, Beliebtheit = Marketing). Nur mit `festerTopf`: sind sie bei ALLEN Teams gesetzt, verteilt der Topf
+   * nach Marke (25 % Stadt-Sponsoren gleich, 75 % nach Markenindex, Liga 2 x 0,5) statt nach Erwartungsrang und Beliebtheit.
+   */
+  marke?: MarkenZutaten;
 };
 
 export type TopfEingabe = {
@@ -257,7 +263,7 @@ export type TopfEingabe = {
   festerTopf?: number;
 };
 
-export type TopfTeamErgebnis = { teamId: string; x: number; passung: number; grundbetrag: number };
+export type TopfTeamErgebnis = { teamId: string; x: number; passung: number; grundbetrag: number; /** Anteil am Hauptsponsor-Topf nach Marke (nur mit Markenverteilung). */ markenAnteil?: number };
 
 export type TopfErgebnis = {
   faktor: number;
@@ -303,6 +309,9 @@ function bereinige(e: TopfEingabe): TopfEingabe {
     kosten: f(x.kosten, "kosten", x.teamId),
     planEinnahmen: f(x.planEinnahmen, "planEinnahmen", x.teamId),
     kaderwert: f(x.kaderwert, "kaderwert", x.teamId),
+    ...(x.marke
+      ? { marke: { ruf: f(x.marke.ruf, "marke.ruf", x.teamId), fans: f(x.marke.fans, "marke.fans", x.teamId), stars: f(x.marke.stars, "marke.stars", x.teamId), beliebtheit: f(x.marke.beliebtheit, "marke.beliebtheit", x.teamId) } }
+      : {}),
   }));
   const rein: TopfEingabe = {
     ...e,
@@ -347,11 +356,14 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
   const anteilSumme = e.teams.reduce((s, x) => s + t.anteil[x.liga], 0);
   const anteilMittel = anteilSumme / Math.max(1, n);
   const roh: Record<string, number> = {};
+  // EIGENE SPONSOREN (S6): fester Topf und Marke bei allen Teams -> Verteilung nach Marke statt nach Erwartungsrang und Liga-Anteil (Summe bleibt der Hauptsponsor-Topf).
+  const markenAnteil = fest && e.teams.length > 0 && e.teams.every((x) => x.marke) ? markenAnteile(e.teams.map((x) => ({ teamId: x.teamId, liga: x.liga, marke: x.marke! }))) : null;
   for (const x of e.teams) {
-    roh[x.teamId] =
-      (hauptTopf / Math.max(1, n)) * (t.anteil[x.liga] / anteilMittel) +
-      F * steigung[x.liga] * (mittel[x.liga]!.e - x.erwartungsrang) +
-      (e.ohneMarkt ? 0 : t.markt * (x.beliebtheit - mittel[x.liga]!.b));
+    roh[x.teamId] = markenAnteil
+      ? hauptTopf * markenAnteil[x.teamId]!
+      : (hauptTopf / Math.max(1, n)) * (t.anteil[x.liga] / anteilMittel) +
+        F * steigung[x.liga] * (mittel[x.liga]!.e - x.erwartungsrang) +
+        (e.ohneMarkt ? 0 : t.markt * (x.beliebtheit - mittel[x.liga]!.b));
   }
   // Passung: topfneutral je Liga (Summe x bleibt Summe G).
   const grund: Record<string, number> = {};
@@ -390,7 +402,7 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
   }
   const teams: Record<string, TopfTeamErgebnis> = {};
   for (const x of e.teams) {
-    teams[x.teamId] = { teamId: x.teamId, x: roh[x.teamId]!, passung: passungNormiert[x.teamId] ?? 1, grundbetrag: gerundet[x.teamId]! };
+    teams[x.teamId] = { teamId: x.teamId, x: roh[x.teamId]!, passung: passungNormiert[x.teamId] ?? 1, grundbetrag: gerundet[x.teamId]!, ...(markenAnteil ? { markenAnteil: markenAnteil[x.teamId]! } : {}) };
   }
   return {
     faktor: F,
