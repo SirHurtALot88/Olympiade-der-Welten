@@ -498,6 +498,10 @@ services:
       OLY_AUSLAND_REICHTUM: ${OLY_AUSLAND_REICHTUM:-}
       # welt-entwicklung (lib/resolve/welt-entwicklung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_WELT_ENTWICKLUNG: ${OLY_WELT_ENTWICKLUNG:-}
+      # marktwert-aufschlag (lib/resolve/marktwert-aufschlag.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_MARKTWERT_AUFSCHLAG: ${OLY_MARKTWERT_AUFSCHLAG:-}
+      # marktwert-nebel (lib/resolve/marktwert-nebel.ts, nur NEUE Spiele): leer = neue Regel (Bekanntheit des Aufschlags, Spanne bei Fremden), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_MARKTWERT_NEBEL: ${OLY_MARKTWERT_NEBEL:-}
       # verhandlung-spielraum (lib/resolve/verhandlung-spielraum.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERHANDLUNG_SPIELRAUM: ${OLY_VERHANDLUNG_SPIELRAUM:-}
       # vertragslose-angebot (lib/resolve/vertragslose-angebot.ts, docs/regeln/gehalts-markt.md): Standard "neu" (Vertragslose bieten sich selbst an, Einigung kann scheitern, Anzeige normal/jetzt; nur mit OLY_GEHALTS_MARKT=neu und OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
