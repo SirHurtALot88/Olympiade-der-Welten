@@ -190,6 +190,13 @@ export type Parameter = {
   /** Gebäude-Rendite (Chris 21.12., Fanshop u. a.): je Saison zahlen die Anlagen `anlagenRendite` × Bestand als zusätzliche Einnahme (neues Geld von außen), und der Bestand verfällt um `anlagenVerfall`. 0/fehlt = wie bisher. */
   anlagenRendite?: number;
   anlagenVerfall?: number;
+  /**
+   * GEBÄUDE-ARTEN (Chris 21.12., nur Modell): statt einer Rendite für alles teilt sich das Ausbau-Geld in drei Gebäude auf (Anteile `anteil`, Summe 1), mit eigener Rendite je Saison (`rendite`, Anteil am Bestand):
+   * Fanshop = flach (mal Fan-Faktor des Weltfaktors); Marketing/Sponsoren = hängt am Ruf und am Weltfaktor (Sponsor-Elastizität 1);
+   * Stadion = hängt an den Fans (Ruf ^ `fanExp`) und hat eine Kapazität: wirksamer Bestand = Bestand ÷ (1 + Bestand ÷ (`kap` × Einnahmen)), also sättigt es. Verfall `anlagenVerfall` gilt für alle drei.
+   * Fehlt = eine Rendite `anlagenRendite` für alles (wie bisher).
+   */
+  gebaeudeArten?: { fanshop: { anteil: number; rendite: number }; marketing: { anteil: number; rendite: number }; stadion: { anteil: number; rendite: number; kap: number; fanExp: number } };
   /** Kader-Ziel nach Reichtum (Chris 21.12.): Verschiebung des Kaderziels der normalen Plätze je Gebiet, [Liga 1, Liga 2] (additiv vor dem Runden). Fehlt = 0. */
   zielVerschiebung?: Partial<Record<Kontinent, [number, number]>>;
   /**
@@ -509,6 +516,10 @@ type Klub = {
   aufS?: number;
   /** Anlagen (Gebäude, Ausbau) zum Anschaffungswert: Summe des Ausbaus ohne Abschreibung. */
   anlagen: number;
+  /** Anlagen je Gebäude-Art (nur mit `gebaeudeArten`): Fanshop, Marketing, Stadion. */
+  aF: number;
+  aM: number;
+  aS: number;
   /** Ligageld: Platz der Vorsaison in der heutigen Liga (Aufsteiger 18–20, Absteiger 1–3), fehlt = Mittel. */
   tvPlatz?: number;
   /** Ligageld-Mehrjahreswertung: Gesamtplätze über beide Ligen (1 bis 40), jüngste Saison zuerst. */
@@ -607,6 +618,12 @@ export type WeltZeile = {
   imMinus: number;
   sanierung: number;
   wechsel: { gesamt: number; unterKlubs: number; ausPool: number; anPool: number };
+  /** Verkäufe zwischen Klubs mit bekanntem Einkaufspreis (Ablöse + Handgeld beim Zugang): Anzahl, davon mit Gewinn, Summe des Gewinns (nur die Gewinne). Spieler aus dem Startdraft haben keinen bekannten Preis und zählen nicht. */
+  gewinnVerk: { bekannt: number; mitGewinn: number; gewinnSumme: number; verkaufSumme: number };
+  /** Vereinsjahre aller Spieler unter Vertrag am Saisonende: Anzahl je Klasse 1 / 2 / 3–4 / 5–9 / 10+ und Mittel. */
+  vereinsJahre: { klassen: number[]; mittel: number };
+  /** Freie Spieler mit Marktwert unter 20 und alle Spieler dieser Klasse (Chris: sollen gepickt werden statt im Pool zu bleiben). */
+  schwach: { frei: number; alle: number; frei15: number; alle15: number };
   abloeseZuMw: number | null;
   anteilUnter09: number;
   anteilUeber11: number;
@@ -800,7 +817,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     for (let n = 0; n < 20; n++) {
       const rang = olyReihe.length ? n : n;
       const ruf = clamp(90 - rang * 3.5 + norm() * (L.kont === "OLY" ? 2 : 5), 15, 98);
-      klubs.push({ i: klubs.length, liga: L.id, kont: L.kont, stufe: L.stufe, oly: L.kont === "OLY", gk: P.geldkraft[L.kont], ruf, wille: R(), kasse: 0, kader: [], kredite: [], sanierung: false, sanJahre: 0, cc: false, tb: 0, kaufte: false, kSais: 0, angr: 0, anlagen: 0 });
+      klubs.push({ i: klubs.length, liga: L.id, kont: L.kont, stufe: L.stufe, oly: L.kont === "OLY", gk: P.geldkraft[L.kont], ruf, wille: R(), kasse: 0, kader: [], kredite: [], sanierung: false, sanJahre: 0, cc: false, tb: 0, kaufte: false, kSais: 0, angr: 0, anlagen: 0, aF: 0, aM: 0, aS: 0 });
     }
   }
   klubs.filter((c) => c.liga === "OLY-2")[3]!.cc = true; // Cash Creators
@@ -957,9 +974,9 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   type LB = { einn: number; lohn: number; ablRein: number; ablRaus: number; hand: number; abf: number; zins: number; tb: number; kann: number; kaeufe: number; zug: number; apron: number; preisSumme: number; preisMw: number; notkredite: number; investor: number; nichts: number; ausbau: number; angr: number };
   let lb!: Record<string, LB>;
   const jeLiga = (): Record<string, LB> => Object.fromEntries(LIGEN.map((l) => [l.id, { einn: 0, lohn: 0, ablRein: 0, ablRaus: 0, hand: 0, abf: 0, zins: 0, tb: 0, kann: 0, kaeufe: 0, zug: 0, apron: 0, preisSumme: 0, preisMw: 0, notkredite: 0, investor: 0, nichts: 0, ausbau: 0, angr: 0 }]));
-  type T = { gesamt: number; unterKlubs: number; ausPool: number; anPool: number; gebote: number; preisSumme: number; preisMw: number; preisN: number; unter09: number; ueber11: number; mehrBieter: number; verl: number; ende: number; aufl: number; laufN: number; laufSumme: number; laufHist: number[]; rentner: number; verlKern: number; verlKernEntscheidet: number; rueck: number; notv: number; ersetzt: number };
+  type T = { gesamt: number; unterKlubs: number; ausPool: number; anPool: number; gebote: number; preisSumme: number; preisMw: number; preisN: number; unter09: number; ueber11: number; mehrBieter: number; verl: number; ende: number; aufl: number; laufN: number; laufSumme: number; laufHist: number[]; rentner: number; verlKern: number; verlKernEntscheidet: number; rueck: number; notv: number; ersetzt: number; gvBekannt: number; gvGewinn: number; gvSumme: number; gvUmsatz: number };
   let Tz!: T;
-  const neuT = (): T => ({ gesamt: 0, unterKlubs: 0, ausPool: 0, anPool: 0, gebote: 0, preisSumme: 0, preisMw: 0, preisN: 0, unter09: 0, ueber11: 0, mehrBieter: 0, verl: 0, ende: 0, aufl: 0, laufN: 0, laufSumme: 0, laufHist: [0, 0, 0, 0, 0, 0], rentner: 0, verlKern: 0, verlKernEntscheidet: 0, rueck: 0, notv: 0, ersetzt: 0 });
+  const neuT = (): T => ({ gesamt: 0, unterKlubs: 0, ausPool: 0, anPool: 0, gebote: 0, preisSumme: 0, preisMw: 0, preisN: 0, unter09: 0, ueber11: 0, mehrBieter: 0, verl: 0, ende: 0, aufl: 0, laufN: 0, laufSumme: 0, laufHist: [0, 0, 0, 0, 0, 0], rentner: 0, verlKern: 0, verlKernEntscheidet: 0, rueck: 0, notv: 0, ersetzt: 0, gvBekannt: 0, gvGewinn: 0, gvSumme: 0, gvUmsatz: 0 });
 
   // Messung Gehaltsmarkt (zählt in beiden Modi, braucht keinen Zufall)
   const neuM = (): MarktZeile => ({
@@ -991,7 +1008,13 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     Tz.laufHist[l]!++;
     return l;
   };
+  /** Bindung an den Klub: seit welcher Saison und was der Zugang gekostet hat (Ablöse + Handgeld, 0 = unbekannt, z. B. Startdraft). */
+  const bindung = new WeakMap<Spieler, { k: Klub; seit: number; kosten: number }>();
+  let eingangKosten = 0;
+  let saisonJetzt = 1;
   const verpflichte = (p: Spieler, c: Klub) => {
+    bindung.set(p, { k: c, seit: saisonJetzt, kosten: eingangKosten });
+    eingangKosten = 0;
     p.geht = undefined;
     p.lohn = lohnBei(p, c);
     p.klub = c;
@@ -1448,6 +1471,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           buch.hand += hg;
           lb[k.liga]!.hand += hg;
           lb[k.liga]!.zug++;
+          eingangKosten = hg;
           verpflichte(p, k);
           zaehleGutFrei(p, k, hg);
           { const t = liste[0]!.tausch; if (t) { if (!k.oly && !P.ersetzenListe && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
@@ -1490,8 +1514,20 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         if (preis < 0.9 * p.mw) Tz.unter09++;
         if (preis > 1.1 * p.mw) Tz.ueber11++;
         if (liste.length > 1) Tz.mehrBieter++;
+        {
+          const b0 = bindung.get(p);
+          if (b0 && b0.kosten > 0) {
+            Tz.gvBekannt++;
+            Tz.gvUmsatz += preis;
+            if (preis > b0.kosten) {
+              Tz.gvGewinn++;
+              Tz.gvSumme += preis - b0.kosten;
+            }
+          }
+        }
         entlasse(p);
         p.warte = 9;
+        eingangKosten = preis + hgK;
         verpflichte(p, k);
         { const t = liste[0]!.tausch; if (t) { if (!k.oly && !P.ersetzenListe && t.klub === k) poolVerkauf(t, "ersetzt"); else t.liste = 1; } }
       }
@@ -1833,6 +1869,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
 
   let gehaltStart = 0;
   for (let s = 1; s <= P.saisons; s++) {
+    saisonJetzt = s;
     buch = neuesBuch();
     lb = jeLiga();
     Tz = neuT();
@@ -2021,19 +2058,41 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     const ausbauSum: Record<string, number> = {};
     const ausbauN: Record<string, number> = {};
     for (const c of klubs) {
-      if (P.anlagenRendite && c.anlagen > 0) {
+      if (P.gebaeudeArten && c.anlagen > 0) {
+        const G = P.gebaeudeArten;
+        const fanF = fansF(weltF);
+        const rufF = (0.5 + c.ruf / 100) / 1.07;
+        const stadionEff = c.aS / (1 + c.aS / Math.max(1e-9, G.stadion.kap * einn(c)));
+        const stadionFans = Math.pow(clamp(c.ruf / 55, 0.4, 2), G.stadion.fanExp);
+        const r = G.fanshop.rendite * c.aF * fanF + G.marketing.rendite * c.aM * rufF * weltF + G.stadion.rendite * stadionEff * stadionFans * fanF;
+        c.kasse += r;
+        buch.nichts += r;
+        lb[c.liga]!.nichts += r;
+        gebaeudeEin += r;
+        if (P.anlagenVerfall) {
+          c.aF *= 1 - P.anlagenVerfall;
+          c.aM *= 1 - P.anlagenVerfall;
+          c.aS *= 1 - P.anlagenVerfall;
+          c.anlagen = c.aF + c.aM + c.aS;
+        }
+      } else if (P.anlagenRendite && c.anlagen > 0) {
         const r = P.anlagenRendite * c.anlagen;
         c.kasse += r;
         buch.nichts += r;
         lb[c.liga]!.nichts += r;
         gebaeudeEin += r;
       }
-      if (P.anlagenVerfall) c.anlagen *= 1 - P.anlagenVerfall;
+      if (P.anlagenVerfall && !P.gebaeudeArten) c.anlagen *= 1 - P.anlagenVerfall;
       const ueber = c.kasse - 2.5 * ruecklage(c) - P.ausbauSchwelle * einn(c);
       if (ueber > 0) {
         const a = P.ausbau * ueber;
         c.kasse -= a;
         c.anlagen += a;
+        if (P.gebaeudeArten) {
+          c.aF += a * P.gebaeudeArten.fanshop.anteil;
+          c.aM += a * P.gebaeudeArten.marketing.anteil;
+          c.aS += a * P.gebaeudeArten.stadion.anteil;
+        }
         buch.ausbau += a;
         lb[c.liga]!.ausbau += a;
         c.ruf = clamp(c.ruf + (4 * a) / einn(c), 10, 99);
@@ -2369,6 +2428,26 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       imMinus: klubs.filter((c) => c.kasse < 0).length,
       sanierung: klubs.filter((c) => c.sanierung).length,
       wechsel: { gesamt: Tz.gesamt, unterKlubs: Tz.unterKlubs, ausPool: Tz.ausPool, anPool: Tz.anPool },
+      gewinnVerk: { bekannt: Tz.gvBekannt, mitGewinn: Tz.gvGewinn, gewinnSumme: Tz.gvSumme, verkaufSumme: Tz.gvUmsatz },
+      vereinsJahre: (() => {
+        const kl = [0, 0, 0, 0, 0];
+        let sum = 0;
+        let n = 0;
+        for (const c of klubs)
+          for (const p of c.kader) {
+            let b = bindung.get(p);
+            if (!b || b.k !== c) {
+              b = { k: c, seit: s, kosten: 0 };
+              bindung.set(p, b);
+            }
+            const j = s - b.seit + 1;
+            kl[j <= 1 ? 0 : j === 2 ? 1 : j <= 4 ? 2 : j <= 9 ? 3 : 4]!++;
+            sum += j;
+            n++;
+          }
+        return { klassen: kl, mittel: n ? sum / n : 0 };
+      })(),
+      schwach: { frei: frei().filter((p) => p.mw < 20).length, alle: spieler.filter((p) => p.mw < 20).length, frei15: frei().filter((p) => p.mw < 15).length, alle15: spieler.filter((p) => p.mw < 15).length },
       abloeseZuMw: Tz.preisMw > 0 ? Tz.preisSumme / Tz.preisMw : null,
       anteilUnter09: Tz.preisN ? Tz.unter09 / Tz.preisN : 0,
       anteilUeber11: Tz.preisN ? Tz.ueber11 / Tz.preisN : 0,
