@@ -16,6 +16,7 @@ Fehlt die Entscheidung (Spielstand erst nach der Mitte geladen), holt das Saison
 
 - **Chance auf ein Zusatzjahr:** 0,45 im ersten Jahr am Karriereende-Alter, je weiteres Zusatzjahr × 0,6 (0,45 / 0,27 / 0,16 / 0,10 …), immer zwischen 0,02 und 0,85. Dazu Ehrgeiz (±0,12 um 50), Professionalität (±0,08), Verlaufstyp (Dauerläufer +0,08, Frühabbau −0,08), Verletzung −0,10, Team im oberen Drittel +0,05, unteres −0,03. **Noch nicht drin:** Moral und Einsätze (eigene Scheibe), Mentor, Abschiedsspiel.
 - **Wiedergeburt:** neues Potenzial = altes + 10 % Zug zum Schnitt aller Spieler ± 15, zwischen 35 und 95. Start 55 bis 72 % des neuen Potenzials (Gesamtwert), gleiche Form der zwölf Attribute, je Attribut ± 6, Obergrenzen je Attribut rücken um denselben Abstand. Neue Entwicklungs- und Verlaufstypen, Frisch: Müdigkeit 0, Verletzung des alten Lebens endet. Bleibt: Name, Optik, Rasse, Klasse, Gesinnung, Eigenschaften, Akte. `fruehere` im Lebenslauf hält das alte Leben (Saison, Alter, Team, letzte Stärke).
+- **Wiedergeburt unter `entwicklungsRegel` neu8 (21.12.):** Form aus den Obergrenzen (Original, nicht der abgebaute Endstand), Potenzial-Zug 0,5, ±10, Start 62 bis 80 %, 0,4 % Wunderkinder mit Potenzial 90 bis 99; Rückweg `OLY_ENTWICKLUNG=neu7`. Zahlen `KARRIERE_ZAHLEN.neu8` und `.wunder`, Doku `docs/design/entwicklung-neu8-21-12.md`.
 - Die Zufallsziehungen sind deterministisch (Spielstand-Kennung, Saison, Spieler), nie `Math.random`.
 
 ## Stempel
