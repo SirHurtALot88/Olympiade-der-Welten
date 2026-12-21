@@ -14,6 +14,7 @@
  * `setzeEntwicklungsParameterFuerMessung` (`scripts/miss-entwicklung.ts`); die Umgebung wird im Spiel nie gelesen.
  */
 
+import { attributSkalaFaktorFuer } from "@/lib/resolve/attribut-skala";
 import { entwicklungAlterNeu6Fuer, entwicklungAlterStufeFuer, entwicklungKorridorNeu4Fuer, entwicklungMinusBremseNeu5Fuer, entwicklungTempoNeu3Fuer, entwicklungVerteilungFuer, type EntwicklungsRegelQuelle } from "@/lib/resolve/entwicklung-regel";
 
 export type EntwicklungsParameter = {
@@ -243,6 +244,44 @@ export function entwicklungsParameter(): EntwicklungsParameter {
 
 /** Die Parameter der Saison: Stempel "neu2" (Verteilung, 23.11.) rechnet mit `ENTWICKLUNGS_PARAMETER_NEU2`, "neu" mit dem Stand vom 22.11. */
 export function entwicklungsParameterFuer(gameState: EntwicklungsRegelQuelle): EntwicklungsParameter { // @stellschraube entwicklung.tempo
+  const basis = entwicklungsParameterOhneSkalaFuer(gameState);
+  // ATTRIBUT-SKALA (21.12., Stempel `attributSkala`): in einem gestreckten Spiel sind alle Budgets in Attributpunkten um den Streckungsfaktor groesser (gleiche Entwicklung, gestreckte Skala).
+  const faktor = attributSkalaFaktorFuer(gameState as Parameters<typeof attributSkalaFaktorFuer>[0]);
+  return faktor === 1 ? basis : skaliereParameter(basis, faktor);
+}
+
+const skaliertCache = new WeakMap<EntwicklungsParameter, Map<number, EntwicklungsParameter>>();
+
+/**
+ * Die Parameter fuer die gestreckte Attribut-Skala: jede Zahl, die Attributpunkte meint (Trainings- und Leistungsbudget, Grund- und Marktwertabbau, Schwung-Summe, Grenzen der Saison), mal `faktor`;
+ * Gewichte, Verhaeltnisse, Exponenten und Formen bleiben. Je Basis und Faktor einmal gebaut.
+ */
+export function skaliereParameter(basis: EntwicklungsParameter, faktor: number): EntwicklungsParameter {
+  let jeFaktor = skaliertCache.get(basis);
+  if (!jeFaktor) {
+    jeFaktor = new Map();
+    skaliertCache.set(basis, jeFaktor);
+  }
+  const hit = jeFaktor.get(faktor);
+  if (hit) return hit;
+  const neu: EntwicklungsParameter = {
+    ...basis,
+    trainingsSkala: basis.trainingsSkala * faktor,
+    leistungsSkala: basis.leistungsSkala * faktor,
+    abbauBasis: basis.abbauBasis * faktor,
+    abbauMarktwertSkala: basis.abbauMarktwertSkala * faktor,
+    schwungSumme: basis.schwungSumme * faktor,
+    negativSaisonGrenze: basis.negativSaisonGrenze * faktor,
+    saisonZuwachsMax: basis.saisonZuwachsMax * faktor,
+    saisonTaperStart: basis.saisonTaperStart * faktor,
+    saisonMinusStart: basis.saisonMinusStart * faktor,
+    saisonMinusMax: basis.saisonMinusMax * faktor,
+  };
+  jeFaktor.set(faktor, neu);
+  return neu;
+}
+
+function entwicklungsParameterOhneSkalaFuer(gameState: EntwicklungsRegelQuelle): EntwicklungsParameter {
   if (!entwicklungVerteilungFuer(gameState)) return entwicklungsParameter();
   if (entwicklungAlterStufeFuer(gameState) === "neu8") {
     if (!parameterNeu8Cache) parameterNeu8Cache = { ...ENTWICKLUNGS_PARAMETER_NEU8, ...messUeberschreibung };

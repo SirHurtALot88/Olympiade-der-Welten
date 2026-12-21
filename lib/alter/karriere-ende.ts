@@ -27,6 +27,7 @@ import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlich
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
 import { normalizePlayerAttributes } from "@/lib/training/organic-season-progression";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
+import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala, gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { getPotentialBand } from "@/lib/progression/player-potential-service";
 
@@ -326,14 +327,14 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
     const alteAttribute = normalizePlayerAttributes(spieler);
     if (!alteAttribute) continue;
     const rnd = strom(hash(`${saveId}:wiedergeburt:${buch.saison}:${e.playerId}`));
-    const altPotenzial = potenzialVon.get(e.playerId)?.hiddenPotentialScore ?? gesamtwertAusAttributen(alteAttribute) + 15;
+    const altPotenzial = potenzialVon.get(e.playerId)?.hiddenPotentialScore ?? gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(alteAttribute)) + 15;
     const neuPotenzialNormal = runde(klemme(altPotenzial + zahlen.potenzialZug * (schnitt - altPotenzial) + (rnd() * 2 - 1) * zahlen.potenzialStreuung, z.potenzialMin, z.potenzialMax), 0);
     const wunder = neu8 && strom(hash(`${saveId}:wunderkind:${buch.saison}:${e.playerId}`))() < z.wunder.chance;
     const neuPotenzial = wunder
       ? runde(z.wunder.von + strom(hash(`${saveId}:wunderkind-potenzial:${buch.saison}:${e.playerId}`))() * (z.wunder.bis - z.wunder.von), 0)
       : neuPotenzialNormal;
     const startAnteil = zahlen.startVon + rnd() * (zahlen.startBis - zahlen.startVon);
-    const attribute = neueAttribute(neu8 ? originalForm(alteAttribute, potenzialVon.get(e.playerId)?.hiddenAttributeCeiling) : alteAttribute, neuPotenzial * startAnteil, rnd);
+    const attribute = neueAttribute(neu8 ? originalForm(alteAttribute, potenzialVon.get(e.playerId)?.hiddenAttributeCeiling) : alteAttribute, gesamtwertAufNeueSkala(gameState, neuPotenzial * startAnteil), rnd);
     const verlauf = ziehVerdeckterVerlauf(rnd);
 
     const kern = {
@@ -369,7 +370,8 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
     });
     // Potenzial: neuer Wert, die Obergrenzen je Attribut ruecken um denselben Abstand mit (Form bleibt), abgeleitete Felder werden beim Lesen neu gebaut.
     const altRecord = potenzialVon.get(e.playerId);
-    const verschiebung = neuPotenzial - altPotenzial;
+    // ATTRIBUT-SKALA (21.12.): das Potenzial steht auf der alten Skala, die Obergrenzen je Attribut ruecken um die gestreckte Verschiebung.
+    const verschiebung = (neuPotenzial - altPotenzial) * attributSkalaFaktorFuer(gameState);
     const decke = altRecord?.hiddenAttributeCeiling
       ? (Object.fromEntries(ATTRIBUTE.map((a) => [a, klemme(Math.max(attribute[a], (altRecord.hiddenAttributeCeiling![a] ?? attribute[a]) + verschiebung), 1, 99)])) as Partial<Record<PlayerGeneratorAttributeName, number>>)
       : undefined;
