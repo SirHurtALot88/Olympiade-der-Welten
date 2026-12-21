@@ -22,6 +22,8 @@ import {
   bucheKaderRegelZumSaisonwechsel,
   kaderFuelltBisOpt,
   kaderGrenzenFuer,
+  kaderMinExtraFuer,
+  kaderMinPlusFuer,
   kaderPlusFuer,
   kaderRegelFuer,
   kaderRegelFuerNeueSaison,
@@ -49,15 +51,15 @@ describe("Kader-Regel: Stempel", () => {
 
   it("neues Battle-Spiel: Saison 1 mit plus2, Zusatzkasse im Startbudget, Identitaeten und Teams tragen die Verschiebung", () => {
     const gs = neuesSpiel();
-    expect(gs.seasonState.kaderRegel).toEqual({ seasonId: "season-1", version: "plus2", startkasseGebucht: true });
+    expect(gs.seasonState.kaderRegel).toEqual({ seasonId: "season-1", version: "plus2", startkasseGebucht: true, minExtra: 1 });
     expect(kaderRegelFuer(gs)).toBe("plus2");
     expect(kaderPlusFuer(gs)).toBe(2);
     expect(gs.teamIdentities.every((i) => i.kaderPlus === 2)).toBe(true);
     expect(gs.teams.every((t) => t.kaderPlus === 2)).toBe(true);
     for (const q of imSpiel(gs)) {
       const i = gs.teamIdentities.find((x) => x.teamId === q.teamId)!;
-      expect(i.playerOpt).toBe(q.playerOpt + 2);
-      expect(i.playerMin).toBe(q.playerMin + 2);
+      expect(i.playerMin).toBe(Math.max(q.playerMin + 2, 11));
+      expect(i.playerOpt).toBe(Math.max(q.playerOpt + 2, i.playerMin));
     }
   });
 
@@ -107,7 +109,7 @@ describe("Kader-Regel: Stempel", () => {
     vi.stubEnv("OLY_MESS_KADER_PLUS", "4");
     const gs = neuesSpiel();
     expect(kaderRegelFuer(gs)).toBe("plus4");
-    expect(pflichtKaderFuer(gs)).toBe(12);
+    expect(pflichtKaderFuer(gs)).toBe(13); // 8 + 4 + Mindestkader-Zusatz 1
     expect(gs.seasonState.startbudgetStaffel?.kaderStartkasse).toBe(80);
     expect([0, 2, 4, -2].map(kaderStartkassePlusFuer)).toEqual([0, 40, 80, 0]);
   });
@@ -155,7 +157,7 @@ describe("Kader-Regel: Stempel", () => {
   it("zweiter Saisonwechsel unter plus2: kein weiterer Zuschlag", () => {
     const gs = neuesSpiel();
     const stempel = kaderRegelFuerNeueSaison(gs, "season-2")!;
-    expect(stempel).toEqual({ seasonId: "season-2", version: "plus2", startkasseGebucht: true });
+    expect(stempel).toEqual({ seasonId: "season-2", version: "plus2", startkasseGebucht: true, minExtra: 1 });
     const naechste: GameState = { ...gs, seasonState: { ...gs.seasonState, seasonId: "season-2", kaderRegel: stempel } };
     expect(bucheKaderRegelZumSaisonwechsel(gs, naechste).teams).toBe(naechste.teams);
   });
@@ -171,9 +173,9 @@ describe("Kader-Regel: Stempel", () => {
 describe("Kader-Regel: Grenzen 10 / Opt + 2 / 16", () => {
   it("Pflichtkader, Maximum, Liga-Draft aus der Regel; ohne Regel 8 / 14 / 16-14-8", () => {
     const plus2 = neuesSpiel();
-    expect(kaderGrenzenFuer(plus2)).toMatchObject({ pflichtkader: 10, maximum: 16, ligaDraftRunden: 18, ligaDraftPicks: 16, ligaDraftMin: 10 });
+    expect(kaderGrenzenFuer(plus2)).toMatchObject({ pflichtkader: 11, maximum: 16, ligaDraftRunden: 18, ligaDraftPicks: 16, ligaDraftMin: 11 });
     expect(kaderGrenzenFuer(neuesSpiel("manager"))).toMatchObject({ pflichtkader: 8, maximum: 14, ligaDraftRunden: 16, ligaDraftPicks: 14, ligaDraftMin: 8 });
-    expect(pflichtKaderFuer(plus2)).toBe(10);
+    expect(pflichtKaderFuer(plus2)).toBe(11);
   });
 
   it("deriveRosterTargets / getTeamPlayerMax lesen die Verschiebung aus Team und Identitaet", () => {
@@ -182,12 +184,12 @@ describe("Kader-Regel: Grenzen 10 / Opt + 2 / 16", () => {
       const identity = gs.teamIdentities.find((i) => i.teamId === team.teamId)!;
       const quelle = QUELLE.find((q) => q.teamId === team.teamId)!;
       const z = deriveRosterTargets(team, identity);
-      expect(z.playerMin).toBe(10);
+      expect(z.playerMin).toBe(11);
       expect(z.playerMax).toBe(16);
-      expect(z.playerOpt).toBe(Math.min(16, quelle.playerOpt + 2));
+      expect(z.playerOpt).toBe(Math.max(Math.min(16, quelle.playerOpt + 2), 11));
       expect(getTeamPlayerMax(team, identity)).toBe(16);
       // Team allein (Kader-Seite, Team-Profil) liest dieselbe Zahl.
-      expect(deriveRosterTargets(team).playerMin).toBe(10);
+      expect(deriveRosterTargets(team).playerMin).toBe(11);
       expect(getTeamPlayerMax(team)).toBe(16);
     }
     // Ohne Regel unveraendert 8 / 14.
@@ -205,7 +207,7 @@ describe("Kader-Regel: Grenzen 10 / Opt + 2 / 16", () => {
   it("Liga-Draft legt Runden, Picks und Mindestkader aus der Regel in den Draft-Zustand", () => {
     const plus2 = neuesSpiel();
     const draft = baueLigaDraftStart({ gameState: plus2, saveId: "kader-regel-test", seed: "s", jetzt: "2026-11-29T00:00:00.000Z" });
-    expect(draft.regeln).toEqual({ maxRunden: 18, maxPicksJeTeam: 16, minKader: 10 });
+    expect(draft.regeln).toEqual({ maxRunden: 18, maxPicksJeTeam: 16, minKader: 11 });
     const alt = neuesSpiel("manager");
     const draftAlt = baueLigaDraftStart({ gameState: alt, saveId: "kader-regel-test", seed: "s", jetzt: "2026-11-29T00:00:00.000Z" });
     expect(draftAlt.regeln).toEqual({ maxRunden: 16, maxPicksJeTeam: 14, minKader: 8 });
@@ -231,5 +233,59 @@ describe("Kader-Regel: Auffuellen und harte Sperre rechnen mit derselben Zahl", 
     const rahmen = { ...kaufRahmen(gs, teamId), gedeckelt: true, pflichtKader: 10, abloeseFrei: 1, gehaltFrei: 1, grenzeFuer: () => ({ fee: 1, salary: 1 }) } as KaufRahmen;
     expect(pruefeKaufGegenRahmen(rahmen, teamId, { fee: 500, salary: 50, rosterBefore: 9 }).ok).toBe(true);
     expect(pruefeKaufGegenRahmen(rahmen, teamId, { fee: 500, salary: 50, rosterBefore: 10 }).ok).toBe(false);
+  });
+});
+
+describe("Mindestkader +1 (Stempelfeld minExtra, Chris 21.12.)", () => {
+  const battle = (minExtra?: number) =>
+    ({
+      scenarioMeta: { gameMode: "battle" },
+      season: { id: "season-1" },
+      seasonState: { seasonId: "season-1", kaderRegel: { seasonId: "season-1", version: "plus2", startkasseGebucht: true, ...(minExtra ? { minExtra } : {}) } },
+    }) as never;
+
+  it("neues Spiel stempelt minExtra 1: Pflichtkader und Draft-Minimum 11, Maximum und Opt-Verschiebung unverändert", () => {
+    const stempel = kaderRegelFuerNeuesSpiel("season-1", "plus2");
+    expect(stempel.minExtra).toBe(1);
+    const g = battle(stempel.minExtra);
+    expect(kaderMinExtraFuer(g)).toBe(1);
+    expect(kaderGrenzenFuer(g).pflichtkader).toBe(11);
+    expect(kaderGrenzenFuer(g).ligaDraftMin).toBe(11);
+    expect(kaderGrenzenFuer(g).maximum).toBe(16);
+    expect(kaderPlusFuer(g)).toBe(2);
+    expect(kaderMinPlusFuer(g)).toBe(3);
+  });
+
+  it("alter Stempel ohne Feld und Version alt: kein Zusatz", () => {
+    expect(kaderMinExtraFuer(battle())).toBe(0);
+    expect(kaderGrenzenFuer(battle()).pflichtkader).toBe(10);
+    expect(kaderRegelFuerNeuesSpiel("season-1", "alt").minExtra).toBeUndefined();
+  });
+
+  it("Rückweg OLY_KADER_MIN=alt: neues Spiel ohne Zusatz; aus-sofort rechnet sofort ohne", () => {
+    const vorher = process.env.OLY_KADER_MIN;
+    try {
+      process.env.OLY_KADER_MIN = "alt";
+      expect(kaderRegelFuerNeuesSpiel("season-1", "plus2").minExtra).toBeUndefined();
+      process.env.OLY_KADER_MIN = "aus-sofort";
+      expect(kaderMinExtraFuer(battle(1))).toBe(0);
+    } finally {
+      if (vorher === undefined) delete process.env.OLY_KADER_MIN;
+      else process.env.OLY_KADER_MIN = vorher;
+    }
+  });
+
+  it("Saisonwechsel: wer den Zusatz trägt, behält ihn; alte Spiele bekommen ihn nicht", () => {
+    expect(kaderRegelFuerNeueSaison(battle(1), "season-2", "plus2")?.minExtra).toBe(1);
+    expect(kaderRegelFuerNeueSaison(battle(), "season-2", "plus2")?.minExtra).toBeUndefined();
+  });
+
+  it("Identitäten: Team-Minimum wandert mit, Opt nie unter das Minimum", () => {
+    const zeilen = verschiebeIdentitaetsOpt([{ playerMin: 8, playerOpt: 8 }, { playerMin: 8, playerOpt: 12 }], 2, 1);
+    expect(zeilen[0]).toMatchObject({ playerMin: 11, playerOpt: 11, kaderPlus: 2, kaderMinExtra: 1 });
+    expect(zeilen[1]).toMatchObject({ playerMin: 11, playerOpt: 14 });
+    // Ein Team mit höherem Tabellen-Minimum (10 + 2 = 12) behält es, der Zusatz stapelt nicht.
+    expect(verschiebeIdentitaetsOpt([{ playerMin: 10, playerOpt: 10 }], 2, 1)[0]).toMatchObject({ playerMin: 12, playerOpt: 12 });
+    expect(deriveRosterTargets({ rosterLimit: 14, kaderPlus: 2, kaderMinExtra: 1 }, { playerMin: 11, playerOpt: 11, kaderPlus: 2, kaderMinExtra: 1 }).playerMin).toBe(11);
   });
 });
