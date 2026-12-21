@@ -1095,17 +1095,17 @@
   // Platzhalter-Welt (Kuestenkarten): keine Lava, eine Schlucht
   const ZFH_GEFAHR_SCHLUCHT=Object.freeze({wort:"Schlucht",titel:"Schlucht-Sturz",fall:"in die Schlucht",spritzer:Object.freeze(["#d8c8a0","#8d8070"]),ring:"#b9aa8f",blasen:Object.freeze(["#d8c8a0","#8d8070"])});
   const ZFH_GEBIET=Object.freeze({
-    hoellenschlund:Object.freeze({req:ZFH_REQ_HOELLE,reqErsatz:Object.freeze({busch:"spez_b",pflanze:"fels_gross",baum_b:"baum_a"}),bilder:Object.freeze(Object.assign({},ZFH_BILDER,ZFH_REQ_HOELLE.bilder,{r_tor8:"welten/zf-strecken/hoellenschlund/tor_8.png"})),fuss:Object.freeze(Object.assign({},ZFH_FUSS,ZFH_REQ_HOELLE.fuss,{r_tor8:[224,378]})),torBreit:"r_tor8",licht:Object.freeze(Object.assign({r_spez_a:[0,-40,70],r_tor:[0,-70,130],r_tafel:[6,-14,70]},ZFH_LICHT)),lichtTon:ZFH_LICHT_HOELLE,himmel:Object.freeze(["#3a0f0d","#1d0a0a","#0b0505"]),vig:0.5,fade:"11,5,5",dunst:Object.freeze(["58,16,12","48,14,10","40,10,8"]),grund:"#1d1a1c",
+    hoellenschlund:Object.freeze({req:ZFH_REQ_HOELLE,reqErsatz:Object.freeze({busch:"spez_b",pflanze:"fels_gross",baum_b:"baum_a"}),bilder:Object.freeze(Object.assign({},ZFH_BILDER,ZFH_REQ_HOELLE.bilder,{r_tor8:"welten/zf-strecken/hoellenschlund/tor_8.png",r_torF:"welten/zf-strecken/hoellenschlund/tor_front.png"})),fuss:Object.freeze(Object.assign({},ZFH_FUSS,ZFH_REQ_HOELLE.fuss,{r_tor8:[224,378],r_torF:[192,232]})),torBreit:"r_tor8",licht:Object.freeze(Object.assign({r_spez_a:[0,-40,70],r_tor:[0,-70,130],r_tafel:[6,-14,70]},ZFH_LICHT)),lichtTon:ZFH_LICHT_HOELLE,himmel:Object.freeze(["#3a0f0d","#1d0a0a","#0b0505"]),vig:0.5,fade:"11,5,5",dunst:Object.freeze(["58,16,12","48,14,10","40,10,8"]),grund:"#1d1a1c",
       russ:0.48,streifenZ0:80,stegX:Object.freeze([118,272]),wegHell:Object.freeze([1.22,64]),ufer:Object.freeze([0.5,0.42,0.4]),schlund:Object.freeze([0.78,0.62,0.6]),gefahrBild:null,gluehen:"lava",gluehStaerke:0.42,
       geroell:Object.freeze(["#3b3330","#4a403b","#2d2624","#5b4f47"]),geroellLicht:"#7a6a5e",steg:Object.freeze(["#2b2321","#3a302c","#8a7767"]),
       tor:"r_tor",torSk:2.6,tafel:"r_tafel",tafelSk:2.0,zentrum:"r_zentrum",zentrumSk:2.8,zentrumTief:6,start:Object.freeze(["t_feuerkessel","t_flammenduese"]),effekt:"funken",gefahr:ZFH_GEFAHR_HOELLE}),
-    frostpass:Object.freeze({req:ZFH_REQ_FROSTPASS,bilder:Object.freeze(Object.assign({},zfHGebietBilder("frostpass",[]),ZFH_REQ_FROSTPASS.bilder,{r_tor8:"welten/zf-strecken/frostpass/tor_8.png"})),fuss:Object.freeze(Object.assign({},ZFH_REQ_FROSTPASS.fuss,{r_tor8:[250,357]})),torBreit:"r_tor8",licht:Object.freeze({t_fackel:[0,-24,70],r_tor:[0,-60,120],r_tafel:[4,-14,60]}),lichtTon:Object.freeze(["120,190,255","60,120,240","30,80,230"]),
+    frostpass:Object.freeze({req:ZFH_REQ_FROSTPASS,bilder:Object.freeze(Object.assign({},zfHGebietBilder("frostpass",[]),ZFH_REQ_FROSTPASS.bilder,{r_tor8:"welten/zf-strecken/frostpass/tor_8.png",r_torF:"welten/zf-strecken/frostpass/tor_front.png"})),fuss:Object.freeze(Object.assign({},ZFH_REQ_FROSTPASS.fuss,{r_tor8:[250,357],r_torF:[209,210]})),torBreit:"r_tor8",licht:Object.freeze({t_fackel:[0,-24,70],r_tor:[0,-60,120],r_tafel:[4,-14,60]}),lichtTon:Object.freeze(["120,190,255","60,120,240","30,80,230"]),
       himmel:Object.freeze(["#16283f","#0e1a2b","#070d16"]),vig:0.3,fade:"7,13,22",dunst:Object.freeze(["30,60,95","30,60,95","30,60,95"]),grund:"#0e1a2b",
       russ:0.72,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([1.08,1.14,1.2]),schlund:Object.freeze([0.55,0.72,0.95]),gefahrBild:"gefahr",gluehen:"kalt",gluehStaerke:0.3,
       geroell:Object.freeze(["#aab8c8","#8fa0b4","#6f8197","#c8d6e4"]),geroellLicht:"#eef6ff",steg:Object.freeze(["#2a3340","#3e4a5a","#9fb4c8"]),
       tor:"r_tor",torSk:2.4,tafel:"r_tafel",tafelSk:2.0,zentrum:"r_zentrum",zentrumSk:2.8,zentrumTief:6,start:Object.freeze(["t_fackel","t_fackel"]),effekt:"schnee",
       gefahr:Object.freeze({wort:"Gletscherspalte",titel:"Spalten-Sturz",fall:"in die Gletscherspalte",spritzer:Object.freeze(["#ffffff","#9fe0ff"]),ring:"#bfeaff",blasen:Object.freeze(["#e8f8ff","#7fd0ff"])})}),
-    wuestenpfad:Object.freeze({req:ZFH_REQ_WUESTENPFAD,reqBlock:Object.freeze({namen:Object.freeze(["fels_gross","fels_breit","fels_klein","gruppe_felsen","gruppe_hang"]),max:3,abstand:18,ersatz:Object.freeze(["fels_spitz","baum_a","pflanze","busch","fels_spitz","baum_b"])}),bilder:Object.freeze(Object.assign({},zfHGebietBilder("wuestenpfad",[]),ZFH_REQ_WUESTENPFAD.bilder,{r_tor8:"welten/zf-strecken/wuestenpfad/tor_8.png"})),fuss:Object.freeze(Object.assign({},ZFH_REQ_WUESTENPFAD.fuss,{r_tor8:[251,376]})),torBreit:"r_tor8",torHoch:45,licht:Object.freeze({r_tor:[0,-60,110],r_tafel:[4,-14,60]}),lichtTon:Object.freeze(["255,200,110","255,150,50","255,110,20"]),
+    wuestenpfad:Object.freeze({req:ZFH_REQ_WUESTENPFAD,reqBlock:Object.freeze({namen:Object.freeze(["fels_gross","fels_breit","fels_klein","gruppe_felsen","gruppe_hang"]),max:3,abstand:18,ersatz:Object.freeze(["fels_spitz","baum_a","pflanze","busch","fels_spitz","baum_b"])}),bilder:Object.freeze(Object.assign({},zfHGebietBilder("wuestenpfad",[]),ZFH_REQ_WUESTENPFAD.bilder,{r_tor8:"welten/zf-strecken/wuestenpfad/tor_8.png",r_torF:"welten/zf-strecken/wuestenpfad/tor_front.png"})),fuss:Object.freeze(Object.assign({},ZFH_REQ_WUESTENPFAD.fuss,{r_tor8:[251,376],r_torF:[192,230]})),torBreit:"r_tor8",torHoch:45,licht:Object.freeze({r_tor:[0,-60,110],r_tafel:[4,-14,60]}),lichtTon:Object.freeze(["255,200,110","255,150,50","255,110,20"]),
       himmel:Object.freeze(["#7a3b2a","#4a2218","#24100c"]),vig:0.38,fade:"36,16,12",dunst:Object.freeze(["120,60,30","120,60,30","120,60,30"]),grund:"#3a2a1c",
       russ:0.8,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([0.7,0.62,0.5]),schlund:Object.freeze([0.6,0.55,0.5]),gefahrBild:"gefahr",gluehen:null,gluehStaerke:0,
       geroell:Object.freeze(["#8a6a44","#a07a4c","#6e5233","#b78e5a"]),geroellLicht:"#e0c08a",steg:Object.freeze(["#3a2a1c","#5a4430","#c9a66e"]),
@@ -1122,11 +1122,12 @@
   // Der Setzer (zfHTorWahl) legt die Pfostenachse quer zum Weg, waehlt die Ansicht, deren Achse im Bild am besten passt (auch gespiegelt), dreht den Rest per Scherung nach und skaliert
   // so, dass die Pfosten NEBEN dem Weg stehen (Wegbreite plus Rand). Nur Bild, die Wertung liest nichts davon. Weitere Ansichten (frontal, von der Seite) hier eintragen.
   const ZFH_TOR_ANSICHTEN=Object.freeze({
-    hoellenschlund:Object.freeze([Object.freeze({name:"r_tor8",F:Object.freeze([345,207])})]),
-    frostpass:Object.freeze([Object.freeze({name:"r_tor8",F:Object.freeze([296,166])})]),
+    hoellenschlund:Object.freeze([Object.freeze({name:"r_tor8",F:Object.freeze([345,207])}),Object.freeze({name:"r_torF",F:Object.freeze([191,0])})]),
+    frostpass:Object.freeze([Object.freeze({name:"r_tor8",F:Object.freeze([296,166])}),Object.freeze({name:"r_torF",F:Object.freeze([202,33])})]),
     moorwald:Object.freeze([Object.freeze({name:"r_tor8",F:Object.freeze([379,162])}),Object.freeze({name:"r_torF",F:Object.freeze([198,0])})]),
-    wuestenpfad:Object.freeze([Object.freeze({name:"r_tor8",F:Object.freeze([373,179])})])
+    wuestenpfad:Object.freeze([Object.freeze({name:"r_tor8",F:Object.freeze([373,179])}),Object.freeze({name:"r_torF",F:Object.freeze([144,0])})])
   });
+  const ZFH_TOR_SCHERUNG=18;   // Grad: so weit darf die gewaehlte Ansicht hoechstens nachgeschert werden (PM 21.12.: mehr sieht aus wie eine Rampe); der Rest bleibt als kleine Schieflage
   const ZFH_TOR_RAND=1.5;   // Abstand Pfostenmitte zum Wegrand in Metern (Pfosten stehen ausserhalb der Strasse)
   function zfHTorWahl(wid,t,hw){
     const V=ZFH_TOR_ANSICHTEN[wid]||ZFH_TOR_ANSICHTEN.hoellenschlund;
@@ -1136,7 +1137,7 @@
     for(const v of V){ const thv=Math.atan2(v.F[1],v.F[0])*180/Math.PI; for(const mir of (Math.abs(thv)>80?[false]:[false,true])){ const tv=mir?-thv:thv, d=Math.abs(th-tv); if(!best||d<best.d)best={v,mir,d,thv}; } }
     const v=best.v, Fx=v.F[0], Fy=v.F[1];
     if(Math.abs(best.thv)>80){ const a=len/Math.hypot(Fx,Fy); return {name:v.name,ta:[a,0,a],mir:false,th}; }   // Ansicht von der Seite (Achse senkrecht im Bild): nur skalieren
-    const te=Math.max(-60,Math.min(60,th))*Math.PI/180, Ax=len*Math.cos(te), Ay=len*Math.sin(te), a=Ax/Fx, Fym=best.mir?-Fy:Fy, sh=(Ay-a*Fym)/Ax, m11=best.mir?-a:a;
+    const tv=best.mir?-best.thv:best.thv, te=Math.max(tv-ZFH_TOR_SCHERUNG,Math.min(tv+ZFH_TOR_SCHERUNG,th))*Math.PI/180, Ax=len*Math.cos(te), Ay=len*Math.sin(te), a=Ax/Fx, Fym=best.mir?-Fy:Fy, sh=(Ay-a*Fym)/Ax, m11=best.mir?-a:a;
     return {name:v.name,ta:[m11,sh*m11,a],mir:best.mir,th};
   }
   let zfHWid="hoellenschlund";                // Welt, deren Bilder und Daten die Zeichner gerade lesen (setzt zfIsoWelt)
