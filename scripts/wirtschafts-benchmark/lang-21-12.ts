@@ -3,7 +3,7 @@
  *
  *   node_modules/.bin/tsx scripts/wirtschafts-benchmark/lang-21-12.ts --v b55-g50-t60,b55-g70-t65 [--seeds 3] [--saisons 40] [--out ordner]
  *
- * Variantenname: b<Boden Lohn unten in %>-g<festes Geld +%>-t<TV Liga 2 in % von Liga 1>[-l<luftAb des Höhe-Reglers, Standard 15>][-w<Wirtschaftsfaktor in %, Standard 100>][-s<Steilheit der Gehaltskurve: Start-Abstand der vier Lohnklassen zu 1 in %, Standard 100>][-z<Senke: Schwelle in % der festen Einnahmen>/<Anteil in %>/<a=Ausbau|l=Liga-Topf>[/<Schwelle2 %>/<Anteil2 %>]][-p<Apron-Linie1 %>/<Linie2 %>[/<Satz1 %>/<Satz2 %>]][-k<Kader-Profil nach Reichtum>][-e<Entwicklungsplätze>][-y<Apron-Anteil der Liga 1 an Liga 2 in %>][-o<Anteil der Senke Ausland → Olympiade in %>][-u<Lohnniveau je Gebiet: Exponent der Einnahmen-Stärke in %, z. B. 35>][-m<Geldkraft OLY/AUR/SOL/BRU/VES in %, Standard 100/170/135/90/75>][-b2<Ausbau-Anteil %>/<Schwelle % der Einnahmen>/<Rendite %>/<Verfall %>][-a<Ausblick: wie stark der Vorstand den Faktor schon im Plan einrechnet, in %>]; Grundlage wie `heute-21-12.ts` (Regeln 21.12.).
+ * Zusatz `-sv<Soll-Kader Vesperia Liga 1 in Zehnteln>/<Liga 2>` (z. B. -sv125/130). Variantenname: b<Boden Lohn unten in %>-g<festes Geld +%>-t<TV Liga 2 in % von Liga 1>[-l<luftAb des Höhe-Reglers, Standard 15>][-w<Wirtschaftsfaktor in %, Standard 100>][-s<Steilheit der Gehaltskurve: Start-Abstand der vier Lohnklassen zu 1 in %, Standard 100>][-z<Senke: Schwelle in % der festen Einnahmen>/<Anteil in %>/<a=Ausbau|l=Liga-Topf>[/<Schwelle2 %>/<Anteil2 %>]][-p<Apron-Linie1 %>/<Linie2 %>[/<Satz1 %>/<Satz2 %>]][-k<Kader-Profil nach Reichtum>][-e<Entwicklungsplätze>][-y<Apron-Anteil der Liga 1 an Liga 2 in %>][-o<Anteil der Senke Ausland → Olympiade in %>][-u<Lohnniveau je Gebiet: Exponent der Einnahmen-Stärke in %, z. B. 35>][-m<Geldkraft OLY/AUR/SOL/BRU/VES in %, Standard 100/170/135/90/75>][-b2<Ausbau-Anteil %>/<Schwelle % der Einnahmen>/<Rendite %>/<Verfall %>][-a<Ausblick: wie stark der Vorstand den Faktor schon im Plan einrechnet, in %>]; Grundlage wie `heute-21-12.ts` (Regeln 21.12.).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -37,7 +37,7 @@ const f = (x: number, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : "–");
 const pct = (x: number) => (Number.isFinite(x) ? `${(100 * x).toFixed(0)} %` : "–");
 
 function parameter(id: string): Partial<Parameter> {
-  const m = /^b(\d+)-g(\d+)-t(\d+)(?:-l(\d+))?(?:-w(\d+))?(?:-a(\d+))?(?:-s(\d+))?(?:-z(\d+)\/(\d+)\/([al])(?:\/(\d+)\/(\d+))?)?(?:-p(\d+)\/(\d+)(?:\/(\d+)\/(\d+))?)?(?:-k(\d+))?(?:-e(\d))?(?:-y(\d+))?(?:-o(\d+))?(?:-u(\d+))?(?:-m(\d+)\/(\d+)\/(\d+)\/(\d+)\/(\d+))?(?:-b2(\d+)\/(\d+)\/(\d+)\/(\d+))?(?:-r(\d+)\/(\d+)(?:\/(\d+)(?:\/(\d+)(?:\/(\d+))?)?)?)?$/.exec(id);
+  const m = /^b(\d+)-g(\d+)-t(\d+)(?:-l(\d+))?(?:-w(\d+))?(?:-a(\d+))?(?:-s(\d+))?(?:-z(\d+)\/(\d+)\/([al])(?:\/(\d+)\/(\d+))?)?(?:-p(\d+)\/(\d+)(?:\/(\d+)\/(\d+))?)?(?:-k(\d+))?(?:-e(\d))?(?:-y(\d+))?(?:-o(\d+))?(?:-u(\d+))?(?:-m(\d+)\/(\d+)\/(\d+)\/(\d+)\/(\d+))?(?:-b2(\d+)\/(\d+)\/(\d+)\/(\d+))?(?:-r(\d+)\/(\d+)(?:\/(\d+)(?:\/(\d+)(?:\/(\d+))?)?)?)?(?:-gb(\d+)\/(\d+)\/(\d+)\/(\d+)\/(\d+)\/(\d+)\/(\d+)\/(\d+))?(?:-sv(\d+)\/(\d+))?$/.exec(id);
   if (!m) throw new Error(`Variante ${id}?`);
   const boden = Number(m[1]) / 100;
   const geld = 1 + Number(m[2]) / 100;
@@ -49,7 +49,11 @@ function parameter(id: string): Partial<Parameter> {
   const KRAFT = m[22] ? { OLY: Number(m[22]) / 100, AUR: Number(m[23]) / 100, SOL: Number(m[24]) / 100, BRU: Number(m[25]) / 100, VES: Number(m[26]) / 100 } : KRAFT0;
   const geb = m[27] ? { ausbau: Number(m[27]) / 100, ausbauSchwelle: Number(m[28]) / 100, anlagenRendite: Number(m[29]) / 100, anlagenVerfall: Number(m[30]) / 100 } : undefined;
   // Lohnregler je Gebiet: -r<Feder in %>/<ab Saison>; Feder 0 = frei
-  const reglerJeGebiet = m[31] ? { feder: Number(m[31]) / 100, ab: Number(m[32]), ...(m[33] ? { zone: Number(m[33]) / 100, soll: SOLL_CHRIS, ...(m[34] ? { kasseAb: Number(m[34]) / 100 } : {}), ...(m[35] ? { ausbauAb: Number(m[35]) / 1000 } : {}) } : {}) } : undefined;
+  const reglerJeGebiet = m[31] ? { feder: Number(m[31]) / 100, ab: Number(m[32]), ...(m[33] ? { zone: Number(m[33]) / 100, soll: m[44] ? { ...SOLL_CHRIS, VES: [Number(m[44]) / 10, Number(m[45]) / 10] as [number, number] } : SOLL_CHRIS, ...(m[34] ? { kasseAb: Number(m[34]) / 100 } : {}), ...(m[35] ? { ausbauAb: Number(m[35]) / 1000 } : {}) } : {}) } : undefined;
+  // Gebäude-Arten: -gb<Fanshop %>/<Rendite ‰>/<Marketing %>/<Rendite ‰>/<Stadion %>/<Rendite ‰>/<Kapazität % der Einnahmen>/<Fan-Exponent in %>
+  const gebaeudeArten = m[36]
+    ? { fanshop: { anteil: Number(m[36]) / 100, rendite: Number(m[37]) / 1000 }, marketing: { anteil: Number(m[38]) / 100, rendite: Number(m[39]) / 1000 }, stadion: { anteil: Number(m[40]) / 100, rendite: Number(m[41]) / 1000, kap: Number(m[42]) / 100, fanExp: Number(m[43]) / 100 } }
+    : undefined;
   const gebietLohn = m[21] ? Number(m[21]) / 100 : 0;
   const apronL2 = m[19] ? Number(m[19]) / 100 : 0;
   const olyAnteil = m[20] ? Number(m[20]) / 100 : 0;
@@ -67,6 +71,7 @@ function parameter(id: string): Partial<Parameter> {
     ...(apronL2 ? { apronL2Anteil: apronL2 } : {}),
     ...(geb ?? {}),
     ...(gebietLohn ? { gebietLohn } : {}),
+    ...(gebaeudeArten ? { gebaeudeArten } : {}),
     ...(reglerJeGebiet ? { reglerJeGebiet } : {}),
     ...(apronSaetze ? { apronSaetze } : {}),
     ...(profil ? { zielVerschiebung: profil } : {}),
@@ -149,6 +154,19 @@ function auswerten(laeufe: Ergebnis[]) {
       add(o, "kaderMittel", w.kaderMittel);
       add(o, "top100", w.top100Mw);
       add(o, "pool", w.pool);
+      add(o, "wechselKlubs", w.wechsel.unterKlubs);
+      add(o, "wechselPool", w.wechsel.ausPool);
+      add(o, "wechselGesamt", w.wechsel.gesamt);
+      add(o, "gvAnteil", w.gewinnVerk.bekannt ? w.gewinnVerk.mitGewinn / w.gewinnVerk.bekannt : NaN);
+      add(o, "gvBekannt", w.gewinnVerk.bekannt);
+      add(o, "gvSumme", w.gewinnVerk.gewinnSumme);
+      const vj = w.vereinsJahre.klassen;
+      const vn = vj.reduce((a, b) => a + b, 0) || 1;
+      vj.forEach((x, i) => add(o, `vj${i}`, x / vn));
+      add(o, "vjMittel", w.vereinsJahre.mittel);
+      add(o, "schwachFrei", w.schwach.alle ? w.schwach.frei / w.schwach.alle : NaN);
+      add(o, "schwachFrei15", w.schwach.alle15 ? w.schwach.frei15 / w.schwach.alle15 : NaN);
+      add(o, "schwachN", w.schwach.frei);
     }
   }
   const L = (id: string, s: number, n: string) => mean(fenster(s).flatMap((x) => liga[id]?.[x]?.[n] ?? []));
@@ -193,6 +211,11 @@ for (const id of varianten) {
   md.push(`| Stärke-Rang der Olympiade (1 = stärkstes von 5 Gebieten) | ${PUNKTE.map((s) => f(W(s, "olyRang"), 1)).join(" | ")} |`);
   md.push(`| Gebäude: Bestand / Rendite je Saison / Anteil an Einnahmen | ${PUNKTE.map((s) => `${f(W(s, "gebBestand"), 0)} / ${f(W(s, "gebEin"), 0)} / ${pct(W(s, "gebEin") / W(s, "einnSumme"))}`).join(" | ")} |`);
   md.push(`| Welt: Kasse gesamt | ${PUNKTE.map((s) => f(W(s, "kasseSumme"), 0)).join(" | ")} |`);
+  md.push(`| Wechsel zwischen Klubs je Saison (alle 200 Klubs) / aus dem Pool | ${PUNKTE.map((s) => `${f(W(s, "wechselKlubs"), 0)} / ${f(W(s, "wechselPool"), 0)}`).join(" | ")} |`);
+  md.push(`| Verkäufe mit Gewinn: Anteil der Verkäufe mit bekanntem Einkaufspreis / deren Zahl / Gewinnsumme | ${PUNKTE.map((s) => `${pct(W(s, "gvAnteil"))} / ${f(W(s, "gvBekannt"), 0)} / ${f(W(s, "gvSumme"), 0)}`).join(" | ")} |`);
+  md.push(`| Vereinsjahre: Anteil der Spieler mit 1 / 2 / 3–4 / 5–9 / 10+ Jahren im Klub | ${PUNKTE.map((s) => [0, 1, 2, 3, 4].map((i) => pct(W(s, `vj${i}`))).join(" / ")).join(" | ")} |`);
+  md.push(`| Vereinsjahre Mittel | ${PUNKTE.map((s) => f(W(s, "vjMittel"), 1)).join(" | ")} |`);
+  md.push(`| Schwache Spieler (MW < 20 / < 15) ohne Klub: Anteil / Zahl | ${PUNKTE.map((s) => `${pct(W(s, "schwachFrei"))} / ${pct(W(s, "schwachFrei15"))} / ${f(W(s, "schwachN"), 0)}`).join(" | ")} |`);
   md.push(`| Welt: Pleiten je Saison | ${PUNKTE.map((s) => f(W(s, "pleiten"), 1)).join(" | ")} |`, "");
   j.welt = Object.fromEntries(PUNKTE.map((s) => [s, { gehaltInfl: W(s, "gehaltInfl"), mwInfl: W(s, "mwInfl"), gehaltMittel: W(s, "gehaltMittel"), mwMittel: W(s, "mwMittel"), lohnIndex: W(s, "lohnIndex"), kasseSumme: W(s, "kasseSumme"), pleiten: W(s, "pleiten") }]));
   json[id] = j;
