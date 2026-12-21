@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { marktwertFuer, marktwertUeberschreibung, preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { marktwertPerzentilListe } from "@/lib/contracts/handgeld-spielstand";
+import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
 import { stempleMarktwertModellNeuesSpiel } from "@/lib/resolve/marktwert-modell";
 
 const ATTR = ["power", "health", "stamina", "speed", "dexterity", "awareness", "intelligence", "determination", "will", "charisma", "spirit", "torment"];
@@ -82,5 +83,24 @@ describe("Marktwert-Preisleser (M4)", () => {
     const gsAlt = spielstand(false);
     expect(marktwertPerzentilListe(gs as never, alt as never)).toBeGreaterThanOrEqual(marktwertPerzentilListe(gsAlt as never, gsAlt.players.find((x) => x.id === "alt") as never) - 1e-9);
     expect(marktwertPerzentilListe(gs as never, mitte as never)).toBeGreaterThan(0.5);
+  });
+
+  it("Kaufpreis am Markt: derselbe Marktwert wie die Kaufbuchung (neu), der Vertragswert (alt)", () => {
+    const neu = spielstand(true);
+    const alt = spielstand(false);
+    const pN = neu.players.find((x) => x.id === "alt")!;
+    const pA = alt.players.find((x) => x.id === "alt")!;
+    expect(marktKaufpreisFuer(pN as never, neu as never)).toBeCloseTo(marktwertFuer(neu as never, pN as never), 10);
+    expect(marktKaufpreisFuer(pA as never, alt as never)).toBe(resolvePlayerEconomyContract({ player: pA as never }).marketValue);
+  });
+
+  it("Wunschlaufzeit liest den Leistungswert: das Perzentil `leistung` ist im neuen Modell dasselbe wie im alten", () => {
+    const neu = spielstand(true);
+    const alt = spielstand(false);
+    for (const id of ["alt", "mitte", "p3", "p30"]) {
+      const a = marktwertPerzentilListe(alt as never, alt.players.find((x) => x.id === id) as never, "leistung");
+      const n = marktwertPerzentilListe(neu as never, neu.players.find((x) => x.id === id) as never, "leistung");
+      expect(n).toBeCloseTo(a, 10);
+    }
   });
 });
