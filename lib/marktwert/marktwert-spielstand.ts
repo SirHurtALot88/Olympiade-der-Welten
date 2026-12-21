@@ -78,7 +78,7 @@ const weltCache = new WeakMap<object, { n: number; welt: (staerke: number) => nu
 const potenzialCache = new WeakMap<object, Map<string, number>>();
 
 /** Kurve Staerke -> Leistungswert aus allen Spielern der Welt (je Spielerliste einmal gebaut). */
-function lwKurveVon(gameState: Quelle): (staerke: number) => number {
+export function lwKurveVon(gameState: Quelle): (staerke: number) => number {
   const liste = gameState.players;
   const hit = weltCache.get(liste);
   if (hit && hit.n === liste.length) return hit.welt;
@@ -92,7 +92,7 @@ function lwKurveVon(gameState: Quelle): (staerke: number) => number {
   return kurve;
 }
 
-function potenzialKarte(gameState: Quelle): Map<string, number> {
+export function potenzialKarte(gameState: Quelle): Map<string, number> {
   const liste = gameState.playerPotential ?? [];
   let m = potenzialCache.get(liste);
   if (!m) {
