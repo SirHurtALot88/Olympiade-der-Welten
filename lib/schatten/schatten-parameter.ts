@@ -285,3 +285,22 @@ export const AUSLAND_PUFFER_JE_KLUB = 16;
 export const AUSLAND_GEHALT_ZIELQUOTE = 1;
 /** Marktwert, mit dem ein Klub mit `auslandGeld` Gehalt fuer die offenen Kaderplaetze zurueckLEGT (Fuell-Reserve in Erstverteilung, guten Freien und Auffuellen). Hoeher als `FUELL_MW_WELT`: mit festem Geld bleiben die billigen Spieler nicht uebrig, die Mitte des Pools kostet mehr. */
 export const AUSLAND_GELD_FUELL_MW = 20; // @stellschraube welt.auslandFuell
+
+/* ------------------------------------------------------------------ AUSLAND_VERTEILUNG (Stempel `auslandVerteilung`, 21.12.) */
+/**
+ * Startverteilung nach Reichtum (Chris 21.12.): Staerke der Gebiete im Vergleich zu unserer oberen Haelfte (Olympiade = 1,0): Aurelien 1,6, Solmara 1,3, Brumeval 0,85, Vesperia 0,65 (je +-0,1).
+ * Die Zahl ist hier nur die REIHENFOLGE-Groesse der Klubs (Reichtumsmass), kein Deckel: jeder Klub bekommt ueber die Lage seines Reichtums im Feld aller Klubs eine Mitte im Spielerfeld,
+ * und ein Spieler waehlt unter den Klubs mit Gewicht `exp(-(Abstand / Breite)^2)`. Weder Ablehnung noch Zielband: ein Star bleibt nie frei, er geht nur wahrscheinlicher an die reicheren Klubs.
+ */
+export type AuslandVerteilungModus = "alt" | "neu";
+/** Reichtumsmass je Gebiet fuer die Reihenfolge der Klubs (Chris' Staerke-Verhaeltnis). */
+export const REICHTUM_GEBIET: Record<KontinentId, number> = { AUR: 1.6, SOL: 1.3, BRU: 0.85, VES: 0.65 };
+export const REICHTUM_ZAHLEN = {
+  /** Liga 2 eines Gebiets steht im Reichtumsmass um diesen Faktor unter Liga 1 (die Topstars gehen an die Ligen 1, dann folgen die zweiten Ligen). */
+  liga2: 0.3,
+  /** Hoher Ruf (100) hebt den Reichtum um die Haelfte dieses Anteils, niedriger Ruf (0) senkt ihn (Klub-Reichtum innerhalb von Gebiet und Liga). */
+  ruf: 0.2,
+  /** Breite des Gewichts in der Lage der Spielerrangfolge (0 = staerkster, 1 = schwaechster): ein Spieler STAERKER als die Mitte des Klubs faellt steil ab, ein schwaecherer flach. */
+  breiteStark: 0.1,
+  breiteSchwach: 0.4,
+};

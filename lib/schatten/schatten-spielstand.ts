@@ -20,6 +20,7 @@ import { auslandsAngeboteSchalter as auslandsHandelSchalter } from "@/lib/resolv
 import { schattenHandschriftSchalter } from "@/lib/resolve/schatten-handschrift";
 import { NIVEAU_SPITZE } from "./schatten-parameter";
 import { auslandNiveauFuer } from "@/lib/resolve/ausland-niveau";
+import { auslandVerteilungAktivFuer } from "@/lib/resolve/ausland-verteilung";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
@@ -133,6 +134,30 @@ export function niveauVon(gameState: GameState): NiveauEingabe | undefined {
         else hi = mitte;
       }
       return niveauLageMitSpitze(Math.min(1, lo / n));
+    },
+  };
+}
+
+/**
+ * Die Reichtumsfolge der Erstverteilung (nur mit Stempel `auslandVerteilung` = "neu"), sonst `undefined`: `lage(mw)` = Anteil der Spieler OHNE Kader, die einen hoeheren Marktwert haben
+ * (0 = der Staerkste, 1 = der Schwaechste). Nur fuer die Gewichte der Klubs, nie eine Ablehnung.
+ */
+export function reichtumVon(gameState: GameState): { lage: (mw: number) => number } | undefined {
+  if (!auslandVerteilungAktivFuer(gameState)) return undefined;
+  const ros = rosterIdsVon(gameState);
+  const absteigend = gameState.players.filter((p) => !ros.has(p.id)).map((p) => p.marketValue).sort((a, b) => b - a);
+  if (absteigend.length < 100) return undefined;
+  const n = absteigend.length - 1;
+  return {
+    lage: (mw) => {
+      let lo = 0;
+      let hi = absteigend.length;
+      while (lo < hi) {
+        const mitte = (lo + hi) >> 1;
+        if (absteigend[mitte]! > mw) lo = mitte + 1;
+        else hi = mitte;
+      }
+      return Math.min(1, lo / n);
     },
   };
 }
@@ -270,7 +295,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
   if (!welt) {
     const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
-    return { ...gameState, schattenWelt: { ...erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState), ligageld: ligageldAktiv(gameState) }), ...ligageldMarke(gameState) } };
+    return { ...gameState, schattenWelt: { ...erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState), reichtum: reichtumVon(gameState), ligageld: ligageldAktiv(gameState) }), ...ligageldMarke(gameState) } };
   }
   const schatten = schattenSpielerIds(gameState);
   const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
@@ -363,6 +388,6 @@ function legeSchattenWeltBeiStartRoh(gameState: GameState): GameState {
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
   return {
     ...gameState,
-    schattenWelt: { ...erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison: 0, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState), ligageld: ligageldAktiv(gameState) }), ...ligageldMarke(gameState) },
+    schattenWelt: { ...erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison: 0, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState), reichtum: reichtumVon(gameState), ligageld: ligageldAktiv(gameState) }), ...ligageldMarke(gameState) },
   };
 }
