@@ -29,7 +29,10 @@ import { gehaltskurveAktivFuer } from "@/lib/resolve/gehaltskurve";
 import { lohnKlassenAktivFuer } from "@/lib/resolve/lohn-klassen";
 import { lohnUntenAktivFuer } from "@/lib/resolve/lohn-unten";
 import { lohnGebietAktivFuer } from "@/lib/resolve/lohn-gebiet";
-import { GELDKRAFT_WELT } from "@/lib/schatten/schatten-parameter";
+import { geldGebietAktivFuer } from "@/lib/resolve/geld-gebiet";
+import { auslandGeldAktivFuer } from "@/lib/resolve/ausland-geld";
+import { LIGAGELD } from "@/lib/sponsors/ligageld-modell";
+import { AUSLAND_SPONSOR_MITTE, AUSLAND_TV_GEBIET, GELDKRAFT_WELT } from "@/lib/schatten/schatten-parameter";
 import type { KontinentId } from "@/lib/schatten/schatten-typen";
 
 /** Stuetzstellen (Perzentil 0 bis 1, Faktor) in der Mitte jeder Stufe; dazwischen linear, ausserhalb konstant. */
@@ -123,10 +126,20 @@ export const LOHN_GEBIET = {
   notHoch: 0.2,
   /** Soll-Kader je Gebiet [Liga 1, Liga 2] (Chris 21.12.: reiche 16 bis 17 / 14 bis 15, wir um 14, Brumeval 12 bis 13, Vesperia Liga 2 13). */
   soll: { OLY: [14, 14], AUR: [16.5, 14.5], SOL: [16.5, 14.5], BRU: [12.5, 12.5], VES: [12.5, 13] } as Record<LohnGebietId, readonly [number, number]>,
+  /**
+   * START-HOEHE je Gebiet (Stempel `geldGebiet`, 21.12.): wo der Regler am Spielbeginn steht (Buch ohne Eintrag). Ohne den Stempel startet jedes Gebiet bei 1 und der Regler zieht erst am Saisonende (3 % je Saison)
+   * nach, der Startdraft der Auslandswelt liegt dann zu tief im Kader (Messung 21.12.: 11 bis 13 statt Ziel). Eichung am echten Startdraft (`scripts/schatten/messe-geld-gebiet.ts`, zwei Drafts): die Kader sind bis zu diesen Werten voll (Zielkader des Kerns 14/14/13/12), eine Stufe darueber kippt ein Teil der reichen Klubs unter 12. Die Modell-Endhoehen (1,4 bis 1,6) passen NICHT: die Modell-Hoehe multipliziert die Marktforderung des Modells, diese hier die Kurve 0,22 x MW. Olympiade bleibt 1 (die Hoehe bestimmt unseren Draft und unsere Vertraege). Doku `docs/regeln/lohn-klassen.md`.
+   */
+  start: { OLY: 1, AUR: 0.65, SOL: 0.75, BRU: 0.75, VES: 0.7 } as Record<LohnGebietId, number>,
 } as const;
 
 /** Aufschlag des Lohnniveaus nach Geld fuer ein Gebiet (Olympiade 1). */
-export function lohnGebietAufschlag(gebiet: LohnGebietId): number {
+export function lohnGebietAufschlag(gebiet: LohnGebietId, nachFestemGeld = false): number {
+  if (nachFestemGeld) {
+    // Stempel `geldGebiet`: wie im Modell nach den FESTEN Einnahmen (TV-Geld + Sponsoren) des Gebiets zu denen der Olympiade, nicht nach einer eigenen Geldkraft-Tabelle.
+    const fest = (tv: number) => tv * LIGAGELD.summeJeKlub + AUSLAND_SPONSOR_MITTE;
+    return Math.pow(fest(gebiet === "OLY" ? 1 : AUSLAND_TV_GEBIET[gebiet]) / fest(1), LOHN_GEBIET.exponent);
+  }
   const kraft = gebiet === "OLY" ? 1 : GELDKRAFT_WELT[gebiet];
   return Math.pow(kraft, LOHN_GEBIET.exponent);
 }
@@ -217,10 +230,11 @@ export function lohnHoeheNachziehen(hoehe: number, signal: number): number {
   return h;
 }
 
-/** Die allgemeine Lohnhoehe dieses Spielstands (Buch `lohnNiveau.hoehe`); ohne Eintrag 1 (heutige Gehaelter). */
+/** Die allgemeine Lohnhoehe dieses Spielstands (Buch `lohnNiveau.hoehe`); ohne Eintrag 1 (heutige Gehaelter), mit Stempel `geldGebiet` die Start-Hoehe der Olympiade. */
 export function lohnHoeheVon(gameState: Pick<GameState, "seasonState"> | null | undefined): number {
   const h = gameState?.seasonState?.lohnNiveau?.hoehe;
-  return typeof h === "number" && Number.isFinite(h) && h > 0 ? h : 1;
+  if (typeof h === "number" && Number.isFinite(h) && h > 0) return h;
+  return gameState && geldGebietWirktFuer(gameState as never) ? LOHN_GEBIET.start.OLY : 1;
 }
 
 /** Gilt der Lohn je Gebiet? Nur mit Lohnklassen UND Stempel `lohnGebiet` (nur neue Spiele). EINE Frage fuer alle Rechenstellen. */
@@ -228,12 +242,19 @@ export function lohnGebietWirktFuer(gameState: Parameters<typeof lohnKlassenAkti
   return Boolean(gameState) && lohnKlassenAktivFuer(gameState) && lohnGebietAktivFuer(gameState as never);
 }
 
-/** Die Lohnhoehe eines Gebiets (Buch): Olympiade ist `lohnNiveau.hoehe`, die vier Kontinente stehen in `lohnNiveau.hoeheGebiet`; ohne Eintrag 1. */
+/** Gilt Geld je Gebiet (TV-Vielfache, Aufschlag nach festem Geld, Start-Hoehe)? Nur mit Lohn je Gebiet UND Ausland-Geld UND Stempel `geldGebiet` (nur neue Spiele). EINE Frage fuer alle Rechenstellen. */
+export function geldGebietWirktFuer(gameState: Parameters<typeof lohnKlassenAktivFuer>[0]): boolean {
+  return Boolean(gameState) && lohnGebietWirktFuer(gameState) && auslandGeldAktivFuer(gameState as never) && geldGebietAktivFuer(gameState as never);
+}
+
+/** Die Lohnhoehe eines Gebiets (Buch): Olympiade ist `lohnNiveau.hoehe`, die vier Kontinente stehen in `lohnNiveau.hoeheGebiet`; ohne Eintrag die Start-Hoehe (1, mit `geldGebiet` `LOHN_GEBIET.start`). */
 export function lohnGebietHoeheVon(gameState: Pick<GameState, "seasonState"> | null | undefined, gebiet: LohnGebietId): number {
+  const start = gameState && geldGebietWirktFuer(gameState as never) ? LOHN_GEBIET.start[gebiet] : 1;
   if (gebiet === "OLY") return lohnHoeheVon(gameState);
   const h = gameState?.seasonState?.lohnNiveau?.hoeheGebiet?.[gebiet];
-  return typeof h === "number" && Number.isFinite(h) && h > 0 ? h : 1;
+  return typeof h === "number" && Number.isFinite(h) && h > 0 ? h : start;
 }
+
 
 /** Der Gehaltsboden dieses Spielstands (0,65 oder mit `lohnGebiet` 0,40). */
 export function lohnUntenBodenFuer(gameState: Parameters<typeof lohnKlassenAktivFuer>[0]): number {
@@ -402,11 +423,12 @@ export function lohnKlassenRelativFuer(gameState: Pick<GameState, "players" | "s
   const hoehe = lohnHoeheVon(gameState);
   const untenAktiv = lohnUntenAktivFuer(gameState);
   const gebiet = lohnGebietWirktFuer(gameState);
+  const geldGebiet = geldGebietWirktFuer(gameState);
   const boden = lohnUntenBodenFuer(gameState);
   return (marktwert, kontinent) => {
     const p = gehaltskurvePerzentil(marktwerte, marktwert);
     // Mit `lohnGebiet` und Kontinent: die Hoehe des Kontinents (eigener Regler) mal Aufschlag nach Geld; sonst die allgemeine Hoehe.
-    const hoeheHier = gebiet && kontinent ? lohnGebietHoeheVon(gameState, kontinent) * lohnGebietAufschlag(kontinent) : hoehe;
+    const hoeheHier = gebiet && kontinent ? lohnGebietHoeheVon(gameState, kontinent) * lohnGebietAufschlag(kontinent, geldGebiet) : hoehe;
     return (gehaltskurveStatusFaktor(p, jetzt) / gehaltskurveStatusFaktor(p, start)) * hoeheHier * (untenAktiv ? lohnUntenFaktor(marktwert, boden) : 1);
   };
 }
