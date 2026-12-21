@@ -170,7 +170,7 @@ function buildWarnings(input: {
 }
 
 /** GEBAEUDE_UEBERSCHUSS (21.12.): `ausUeberschuss` = Art des Rendite-Gebaeudes; der Ausbau zahlt aus dem Ueberschuss und verbraucht keinen Investitionstopf. */
-export type FacilityUpgradeOptionen = { ausUeberschuss?: "fanshop" | "marketing" | "stadion" };
+export type FacilityUpgradeOptionen = { ausUeberschuss?: "fanshop" | "marketing" | "stadion" | "bedarf" };
 
 export function previewFacilityUpgrade(
   save: PersistedSaveGame,

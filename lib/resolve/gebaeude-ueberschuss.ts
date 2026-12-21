@@ -9,9 +9,9 @@
  * WAS DIE REGEL TUT (nur KI-Klubs und Menschen-Teams mit delegiertem Bereich Gebäude; nach jedem Kassensturz, Spieltag 5, 10, 15):
  *  1. ÜBERSCHUSS = Kasse − 2,5 × Rücklage nach Finanzwert − 5 % der planbaren Einnahmen (Endmodell: Schwelle 5 % statt 10 %, der größte Hebel gegen dicke Polster).
  *  2. JAHRESBUDGET = 50 % des Überschusses der Saison (Endmodell V7: Variantenteil `-b250/5/6/5`, also `ausbau` 0,5, Schwelle 5 %, Verfall 5 %). Gebaut wird nur, was in den Rest dieses Budgets passt (Rest = 0,5 × (Überschuss + schon Verbautes) − schon Verbautes).
- *  3. DREI ARTEN, je ein Drittel (Endmodell 34/33/33 %): Fanshop (Rendite 1,5 %), Marketing und Sponsoren (4,5 %), Stadion mit Fan-Faktor (5 %, Kapazität 3 × Einnahmen). Gebaut wird die Art,
- *     in die bisher am wenigsten geflossen ist (Drittel-Ausgleich je Saison). Marketing und Sponsoren = das Gebäude mit dem besten Bedarfs-Wert im KI-Plan (die Marketing-Zentrale G4 gibt es
- *     noch nicht; die Gebäudestufen zählen als Sponsor-Achse), Stadion = ein Ausbau-Schritt der Arena mit voller Auslastung.
+ *  3. VIER ARTEN mit festen Anteilen (Bedarf 45 %, Stadion 25 %, Marketing 20 %, Fanshop 10 %; Chris 21.12. „die sollen alle Gebäude benutzen und nicht nur 3“): gebaut wird die Art, in die bisher
+ *     (nach Anteil) am wenigsten floss. Bedarf = alle Bedarfs-Gebäude (Reha, Training, Akademie, Scouting, Lagezentrum, Spezialtrakt) nach dem Plan-Wert des Teams (ab 40, Reha ab 28; Rang = Wert − 8 je Stufe).
+ *     Marketing und Sponsoren = die Marketing-Zentrale (Stempel `gebaeudeArten`), sonst das Gebäude mit dem besten Plan-Wert; Stadion = ein Arena-Schritt mit voller Auslastung.
  *  4. Einnahmegebäude (Fanshop) zählen nur bis Stufe 3 mit (Konzept 7.2), höchstens zwei Bauten je Kassensturz.
  *  5. Bezahlt aus dem Überschuss, NICHT aus dem Investitionstopf: die Bauten verbrauchen weder Baufreigabe noch Transfer-Topf (Marke `ausUeberschuss` am Ereignis). Die Sparauflage des
  *     Vorstands gilt weiter (keine Gebäude), Kasse, Bauzeit und Obergrenzen auch.
@@ -32,9 +32,12 @@ export type GebaeudeUeberschussStempel = RegelStempel<GebaeudeUeberschuss> & { u
 
 export const GEBAEUDE_UEBERSCHUSS_VORGABE: GebaeudeUeberschuss = "neu";
 
-/** Die drei Arten der Rendite-Gebäude (Endmodell `gebaeudeArten`). */
-export type UeberschussArt = "fanshop" | "marketing" | "stadion";
-export const UEBERSCHUSS_ARTEN: readonly UeberschussArt[] = ["fanshop", "marketing", "stadion"] as const;
+/**
+ * Die vier Arten (Endmodell `gebaeudeArten` plus BEDARF, Chris 21.12. „die sollen alle Gebäude benutzen und nicht nur 3“): drei Ertrags-Arten (Fanshop, Marketing, Stadion)
+ * und die Art „bedarf“ für alle Bedarfs-Gebäude (Reha, Trainingszentrum, Akademie, Scouting, Lagezentrum, Spezialtrakt), gewählt nach dem Bedarf des Teams.
+ */
+export type UeberschussArt = "fanshop" | "marketing" | "stadion" | "bedarf";
+export const UEBERSCHUSS_ARTEN: readonly UeberschussArt[] = ["bedarf", "marketing", "stadion", "fanshop"] as const;
 
 /**
  * Zahlen des Endmodells V7 (`scripts/wirtschafts-benchmark/lang-21-12.ts`, Schalter `-gb34/15/33/45/33/50/…`, Schwelle 5 %). Die Renditen stehen hier nur zur Dokumentation und für die
@@ -52,10 +55,18 @@ export const GEBAEUDE_UEBERSCHUSS = {
   /** Stadion-Kapazität im Modell: wirksamer Bestand = Bestand ÷ (1 + Bestand ÷ (Kapazität × Einnahmen)); Fan-Exponent auf Ruf ÷ 55. Nur Dokumentation und Messung. */
   stadionKapazitaet: 3,
   stadionFanExponent: 1.5,
-  /** Anteil je Art am Ausbaugeld (Fanshop 34 %, Marketing 33 %, Stadion 33 %). */
-  artAnteil: { fanshop: 0.34, marketing: 0.33, stadion: 0.33 } as Record<UeberschussArt, number>,
-  /** Rendite je Saison auf den Bestand (Modell): nur Dokumentation und Messung. */
-  rendite: { fanshop: 0.015, marketing: 0.045, stadion: 0.05 } as Record<UeberschussArt, number>,
+  /**
+   * Anteil je Art am Ausbaugeld. Die Ertrags-Arten behalten zusammen 55 % (die Geldsenke bleibt, Fanshop am kleinsten), die Bedarfs-Gebäude bekommen 45 % (Chris 21.12.: alle lebenden Gebäude nutzen,
+   * nicht nur Fanshop, Marketing und Stadion). Vorher 34/33/33 (Fanshop/Marketing/Stadion).
+   */
+  artAnteil: { fanshop: 0.1, marketing: 0.2, stadion: 0.25, bedarf: 0.45 } as Record<UeberschussArt, number>,
+  /** Rendite je Saison auf den Bestand (Modell): nur Dokumentation und Messung. Bedarfs-Gebäude bringen kein Geld, sie wirken über Reha, Training, Scouting usw. */
+  rendite: { fanshop: 0.015, marketing: 0.045, stadion: 0.05, bedarf: 0 } as Record<UeberschussArt, number>,
+  /** Bedarf: ein Gebäude kommt erst ab diesem Wert im KI-Plan in Frage (die Reha schon ab 28, wie die Bau-Schwelle des Plans bei echtem Verletzungs- und Ermüdungsdruck). */
+  bedarfSchwelle: 40,
+  bedarfSchwelleReha: 28,
+  /** Bedarf: Abzug je schon gebaute Stufe beim Reihen, damit zuerst viele Gebäude entstehen und nicht eines sofort auf Stufe 5 geht (die Wahl bleibt am Bedarf: unter der Schwelle wird nie gebaut). */
+  bedarfStufenAbzug: 8,
   /** Einnahmegebäude (Fanshop) zählen nur bis zu dieser Stufe mit (Konzept 7.2). */
   einnahmeGebaeudeMaxStufe: 3,
   /** Höchstens so viele Bauten je Kassensturz und Team. */
@@ -149,7 +160,7 @@ export function gebaeudeUeberschussRest(ueberschuss: number, schonVerbaut: numbe
   return Math.max(0, a * (Math.max(0, ueberschuss) + Math.max(0, schonVerbaut)) - Math.max(0, schonVerbaut));
 }
 
-/** Reihenfolge der Arten für den nächsten Bau: die mit dem geringsten bisherigen Anteil am Budget zuerst (Gleichstand: Fanshop, Marketing, Stadion). */
+/** Reihenfolge der Arten für den nächsten Bau: die mit dem geringsten bisherigen Anteil am Budget zuerst (Gleichstand: Bedarf, Marketing, Stadion, Fanshop: wer nichts verbaut hat, beginnt mit den Bedarfs-Gebäuden). */
 export function ueberschussArtenReihenfolge(verbautJeArt: Partial<Record<UeberschussArt, number>>): UeberschussArt[] {
   const z = GEBAEUDE_UEBERSCHUSS.artAnteil;
   return [...UEBERSCHUSS_ARTEN].sort((a, b) => {

@@ -1819,7 +1819,7 @@ export type FacilityEventRecord = {
   previousConditionPct?: number;
   nextConditionPct?: number;
   /** GEBAEUDE_UEBERSCHUSS (21.12.): gesetzt, wenn die KI diesen Bau aus dem Ueberschuss bezahlt hat (Art des Rendite-Gebaeudes); zaehlt nicht gegen Investitionstopf und Baufreigabe. */
-  ausUeberschuss?: "fanshop" | "marketing" | "stadion";
+  ausUeberschuss?: "fanshop" | "marketing" | "stadion" | "bedarf";
 };
 
 export type TeamSeasonObjectiveCategory =

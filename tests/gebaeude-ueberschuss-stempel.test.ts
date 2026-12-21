@@ -132,17 +132,20 @@ describe("gebaeudeUeberschuss: Rechnung des Endmodells", () => {
     expect(gebaeudeUeberschussRest(0, 50)).toBe(0);
   });
 
-  it("Drittel-Ausgleich: die Art mit dem geringsten Anteil kommt zuerst, Gleichstand in fester Reihenfolge", () => {
-    expect(ueberschussArtenReihenfolge({})).toEqual(["fanshop", "marketing", "stadion"]);
-    expect(ueberschussArtenReihenfolge({ fanshop: 20 })).toEqual(["marketing", "stadion", "fanshop"]);
-    expect(ueberschussArtenReihenfolge({ fanshop: 20, marketing: 20 })[0]).toBe("stadion");
+  it("Anteils-Ausgleich: die Art mit dem geringsten Anteil kommt zuerst, Gleichstand in fester Reihenfolge (Bedarf, Marketing, Stadion, Fanshop)", () => {
+    expect(ueberschussArtenReihenfolge({})).toEqual(["bedarf", "marketing", "stadion", "fanshop"]);
+    expect(ueberschussArtenReihenfolge({ bedarf: 20 })).toEqual(["marketing", "stadion", "fanshop", "bedarf"]);
+    expect(ueberschussArtenReihenfolge({ bedarf: 20, marketing: 20 })[0]).toBe("stadion");
+    // 20 C Bedarf (Anteil 45 %) sind weniger Anteil als 20 C Fanshop (Anteil 10 %): der Fanshop ist nach 20 C weit vorn "voll", der Bedarf nicht.
+    expect(ueberschussArtenReihenfolge({ bedarf: 20, marketing: 20, stadion: 20, fanshop: 20 })[0]).toBe("bedarf");
   });
 
-  it("Zahlen des Endmodells V7", () => {
+  it("Zahlen des Endmodells V7 mit Bedarfs-Art (Ertrags-Arten 55 %, Bedarf 45 %)", () => {
     const z = GEBAEUDE_UEBERSCHUSS;
     expect(z.schwelleEinnahmen).toBe(0.05);
     expect(z.jahresAnteil).toBe(0.5);
     expect(Object.values(z.artAnteil).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
-    expect(z.rendite).toEqual({ fanshop: 0.015, marketing: 0.045, stadion: 0.05 });
+    expect(z.rendite).toEqual({ fanshop: 0.015, marketing: 0.045, stadion: 0.05, bedarf: 0 });
+    expect(z.artAnteil).toEqual({ fanshop: 0.1, marketing: 0.2, stadion: 0.25, bedarf: 0.45 });
   });
 });
