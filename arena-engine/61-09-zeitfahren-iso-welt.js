@@ -689,7 +689,7 @@
       if(k.einstellung==="Zweier-Einstellung")k.einstellung=k.stufe==="nah"?"Nahaufnahme":"Verfolgerfahrt";
       // R7 (61-12): Feld-Einstellung der Rundfahrt: die Mitte der ganzen Gruppe, weit genug, dass alle ins Bild passen (nur Regie)
       const fb=(lauf&&zfRfGridAn()&&zfRegZ&&zfRegZ.erster===LAEUFER[0]&&zfRegZ.id===ak.id&&zfRegZ.feld&&!zfRegZ.abl)?zfRfR7Feldbild(ak):null;
-      if(fb){ zx=fb.x; zy=fb.y; k.einstellung="Gruppenbild"; if(fb.stufe!==k.stufe&&(fb.stufe==="weit"||rennT-k.stufeSeit>=2)){ k.stufe=fb.stufe; k.stufeSeit=rennT; } k.grund=zfRegZ.grund; }   // weiter rausgehen sofort (sonst steht ein Teil der Gruppe ausserhalb), wieder naeher erst nach 2 s
+      if(fb){ zx=fb.x; zy=fb.y; k.einstellung="Gruppenbild"; if(fb.stufe!==k.stufe&&(fb.stufe==="weit"||k.stufe==="weit"||rennT-k.stufeSeit>=2)){ k.stufe=fb.stufe; k.stufeSeit=rennT; } k.grund=zfRegZ.grund; }   // weiter rausgehen sofort (sonst steht ein Teil der Gruppe ausserhalb), wieder naeher erst nach 2 s, ausser aus "weit" (21.12.: aus der Totale oder Verfolger-weit kommend sofort auf "mittel", das Feldbild geht selbst nie mehr auf "weit")
       const dp=lauf?zfRegieDuellPartner(ak):null, zp=dp?zfIsoLaeuferZiel(dp):null;
       if(zp&&Math.hypot(zp[0]-z2[0],zp[1]-z2[1])<=ZF_REGIE.duellBildE){
         zx=(z2[0]+zp[0])/2; zy=(z2[1]+zp[1])/2; k.einstellung="Zweier-Einstellung"; k.grund=zfRegZ.grund;

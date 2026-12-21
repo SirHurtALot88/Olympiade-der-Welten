@@ -885,7 +885,8 @@ function maskPotentialForVisibility(
 ): { potential: number | null; scoutPotential: PlayerScoutPotential | null } {
   const { gameState, player, visibility, scoutingLevel, scoutPotential, ownedFacilityScoutingLevel } = input;
   if (visibility === "exact") {
-    if (ownedPotentialRevealsExact(ownedFacilityScoutingLevel)) {
+    // Chris 21.12.: auch der eigene Kader behält die Restspanne (±3 bei Scouting-Büro 5); exakt nur in der Debug-Sicht.
+    if (DEBUG_FORCE_PLAYER_VISIBILITY) {
       return {
         potential: resolvePlayerPotentialScoreFromGameState({ gameState, playerId: player.id }),
         scoutPotential,

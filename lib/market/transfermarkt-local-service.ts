@@ -3144,6 +3144,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
         matchdayId: gameState.matchdayState.matchdayId ?? null,
         phase: LOCAL_TRANSFER_WINDOW_PHASE,
         source: params.transferSource ?? "manual_transfermarkt_buy",
+        ...(params.transferGrund ? { grund: params.transferGrund } : {}),
         seasonLabel: getCanonicalSeasonLabel({
           seasonId: gameState.season.id,
           seasonName: gameState.season.name,
@@ -3271,6 +3272,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
         matchdayId: save.gameState.matchdayState.matchdayId ?? null,
         phase: LOCAL_TRANSFER_WINDOW_PHASE,
         source: params.transferSource ?? "manual_transfermarkt_buy",
+        ...(params.transferGrund ? { grund: params.transferGrund } : {}),
         seasonLabel: getCanonicalSeasonLabel({
           seasonId: save.gameState.season.id,
           seasonName: save.gameState.season.name,
@@ -3864,6 +3866,7 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
         matchdayId: save.gameState.matchdayState.matchdayId ?? null,
         phase: LOCAL_TRANSFER_WINDOW_PHASE,
         source: params.transferSource ?? "manual_transfermarkt_sell",
+        ...(params.transferGrund ? { grund: params.transferGrund } : {}),
         seasonLabel: getCanonicalSeasonLabel({
           seasonId: save.gameState.season.id,
           seasonName: save.gameState.season.name,
