@@ -75,7 +75,7 @@ describe("Saison-Spotlight-Karte", () => {
   it("zeigt die drei Kacheln mit den gemessenen Zahlen", () => {
     const markup = renderToStaticMarkup(<SaisonSpotlightCard model={modell()} />);
     expect(markup).toContain("+4,7");
-    expect(markup).toContain("SP netto im Team");
+    expect(markup).toContain("AP netto im Team");
     expect(markup).toContain("Klassenwechsel");
     // Die Kachel heisst bewusst NICHT „durch Training" — der Marktwert-Zuwachs ist im Save
     // nicht nach Herkunft zerlegt.

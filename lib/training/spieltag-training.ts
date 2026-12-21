@@ -67,6 +67,7 @@ import { fokusDominanz, istDiligent, ligaAbbauFaktor } from "@/lib/training/entw
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { kappeZuwachsAufRest, saisonRestFuer, type SaisonRest } from "@/lib/training/saison-zuwachs-deckel";
 import { altersAbbauTag, entfaltungTag } from "@/lib/training/entwicklung-alter-tag";
+import type { TagesQuellen } from "@/lib/training/zuwachs-quellen";
 
 import { isTrainingJeSpieltagAktiv, resolveTrainingJeSpieltagFaktor, trainingJeSpieltagFuer } from "@/lib/training/training-je-spieltag-schalter";
 
@@ -200,6 +201,8 @@ export type SpieltagsZuwachs = {
   vorliebe: { art: VorliebeArt; faktor: number };
   /** Trainingsguete (Stempel "neu2"): Passung, Belastung, Entfaltung; `null` bei "neu"/"alt". Der Faktor steckt schon in `budgetFaktor`, der Abbau-Aufschlag in `abbauFaktor`. */
   guete: TrainingsGuete | null;
+  /** Herkunft der Zahlen dieses Spieltags fuer die Anzeige „woher kommt der Zuwachs“ (`zuwachs-quellen.ts`); aendert keine Buchung. */
+  quellen: TagesQuellen;
 };
 
 /** Warum ein Attribut weniger zulegt als sein Anteil am Budget hergibt. */
@@ -310,6 +313,7 @@ export function berechneSpieltagsZuwachs(input: {
   });
   const abbauFaktor = entNeu ? ligaAbbauFaktor(input.gameState, input.spieltagId ?? null) : 1;
   const abbau: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
+  let abbauAlterSumme = 0;
   const deckelJeAttribut: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
   // ALTER ("neu6", A2): Altersabbau des Tages (Koerper zuerst) zaehlt zum Abbau und geht mit durch den Ligafaktor.
   const jetztStand: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
@@ -318,6 +322,7 @@ export function berechneSpieltagsZuwachs(input: {
   for (const zeile of ergebnis.attributeBreakdown) {
     const abbauAlter = alterAbbau[zeile.attribute] ?? 0;
     if (zeile.abbauTag > 0 || abbauAlter > 0) abbau[zeile.attribute] = rund((zeile.abbauTag + abbauAlter) * abbauFaktor * (guete?.abbauFaktor ?? 1), 3);
+    abbauAlterSumme += abbauAlter * abbauFaktor * (guete?.abbauFaktor ?? 1);
     deckelJeAttribut[zeile.attribute] = zeile.deckel;
   }
   let zuwachs: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
@@ -330,13 +335,18 @@ export function berechneSpieltagsZuwachs(input: {
     if (zeile.spillover > 0 && delta > 0) nebeneffekt[zeile.attribute] = rund(Math.min(delta, zeile.spillover));
   }
   // ENTFALTUNG ("neu6", A2): junge Spieler mit Luft zum Potenzial legen zusaetzlich zu; Hart > Mittel > Leicht wie das Training. Geht durch denselben Saison-Deckel.
+  let entfaltungSumme = 0;
   if (entNeu) {
     const modusFaktor = grundbudget / getTrainingSetpointsJeSpieltag("mittel");
     const entfaltung = entfaltungTag({ gameState: input.gameState, player: input.player, modusFaktor, jetzt: jetztStand, deckel: deckelJeAttribut, schonZugewachsen: zuwachs, spieltagId: input.spieltagId });
     for (const [attribut, wert] of Object.entries(entfaltung) as Array<[PlayerGeneratorAttributeName, number]>) {
-      if (wert > 0) zuwachs[attribut] = rund((zuwachs[attribut] ?? 0) + wert);
+      if (wert > 0) {
+        zuwachs[attribut] = rund((zuwachs[attribut] ?? 0) + wert);
+        entfaltungSumme += wert;
+      }
     }
   }
+  const zuwachsVorKappe = Object.values(zuwachs).reduce((a, b) => a + (b ?? 0), 0);
   // SAISON-DECKEL (13.12.): das Training des Tages darf den Rest der Saison nicht ueberschreiten (Stempel `saisonZuwachsDeckel`).
   const saisonRest = saisonRestFuer({ gameState: input.gameState, player: input.player, spieltagId: input.spieltagId, saisonStart: input.saisonStart });
   zuwachs = kappeZuwachsAufRest(zuwachs, saisonRest);
@@ -369,11 +379,29 @@ export function berechneSpieltagsZuwachs(input: {
   }
   const ungebremstSumme = rund(transparenzAttribute.reduce((a, e) => a + e.ungebremst, 0), 4);
   const verlustSumme = rund(transparenzAttribute.reduce((a, e) => a + e.verlust, 0), 4);
+  const faktoren = ergebnis.trainingsFaktoren;
+  const abbauSumme = Object.values(abbau).reduce((a, b) => a + (b ?? 0), 0);
+  const quellen: TagesQuellen = {
+    faktoren: {
+      budget: budgetFaktor,
+      routeBasis: faktoren?.routeBasis ?? 1,
+      spezialtrakt: faktoren?.spezialtrakt ?? 1,
+      zentrum: faktoren?.zentrum ?? 1,
+      akademie: faktoren?.akademie ?? 1,
+      team: faktoren?.team ?? 1,
+      potenzial: faktoren?.potenzial ?? 1,
+      wesenszuege: faktoren?.wesenszuege ?? 1,
+    },
+    entfaltungAnteil: zuwachsVorKappe > 0 ? Math.min(1, entfaltungSumme / zuwachsVorKappe) : 0,
+    abbauAlterAnteil: abbauSumme > 0 ? Math.min(1, abbauAlterSumme / abbauSumme) : 0,
+    deckeVerlust: verlustSumme,
+  };
   return {
     ziel: input.ziel,
     quelle: input.quelle,
     modus,
     profil,
+    quellen,
     grundbudget: rund(grundbudget, 4),
     abbau,
     abbauFaktor: rund(abbauFaktor, 3),

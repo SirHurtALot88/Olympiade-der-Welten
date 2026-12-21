@@ -1,0 +1,26 @@
+/* SAISON-BALKEN (21.12.): gefüllt = schon erreicht, schraffiert und umrandet = Prognose. Farben nur über die Variablen der Seite. */
+.sb { --sb-gold: var(--bc-gold, #d6b25e); --sb-rot: var(--richtung-schlecht, #c0605a); position: relative; display: block; height: 0.62em; min-width: 3em; border-radius: 0.14em; background: var(--bc-linie-2, rgba(255, 255, 255, 0.1)); overflow: visible; }
+.sb-leer { opacity: 0.4; }
+.sb > i { position: absolute; top: 0; bottom: 0; display: block; box-sizing: border-box; }
+.sb > .sb-basis { left: 0; border-radius: 0.14em 0 0 0.14em; background: color-mix(in srgb, var(--sb-gold) 38%, transparent); }
+.sb > i { min-width: 2px; }
+.sb > .sb-gebucht.is-plus { background: var(--sb-gold); }
+.sb > .sb-gebucht.is-minus { background: var(--sb-rot); }
+.sb > .sb-prognose { border: 1px solid var(--sb-gold); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--sb-gold) 55%, transparent) 0 2px, transparent 2px 5px); }
+.sb > .sb-prognose.is-minus { border-color: var(--sb-rot); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--sb-rot) 60%, transparent) 0 2px, transparent 2px 5px); }
+.sb > .sb-start { position: absolute; top: -0.14em; bottom: -0.14em; width: 1px; margin-left: -0.5px; background: var(--bc-tinte, #e8ecf0); opacity: 0.75; }
+.sb > .sb-decke { position: absolute; top: -0.22em; bottom: -0.22em; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--bc-creme, #f4e6c4); }
+
+.sb-legende { margin: 0; display: flex; flex-wrap: wrap; gap: 0.2em 1.1em; align-items: center; font-family: var(--schrift-zahl); font-size: 0.82em; color: var(--bc-leise, #9aa3ad); }
+.sb-legende span { display: inline-flex; align-items: center; gap: 0.4em; }
+.sb-legende i, .sb-legende u, .sb-legende b { display: inline-block; text-decoration: none; }
+.sb-l-basis { width: 1.2em; height: 0.55em; background: color-mix(in srgb, var(--bc-gold, #d6b25e) 38%, transparent); }
+.sb-l-gebucht { width: 1.2em; height: 0.55em; background: var(--bc-gold, #d6b25e); }
+.sb-l-prognose { width: 1.2em; height: 0.55em; box-sizing: border-box; border: 1px solid var(--bc-gold, #d6b25e); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--bc-gold, #d6b25e) 55%, transparent) 0 2px, transparent 2px 5px); }
+.sb-l-start { width: 1px; height: 0.9em; background: var(--bc-tinte, #e8ecf0); }
+.sb-l-decke { width: 2px; height: 0.9em; background: var(--bc-creme, #f4e6c4); }
+.sb-l-skala { margin-left: auto; }
+
+/* Zuwachs-Balken: Nulllinie, Zuwachs nach rechts, Rückgang nach links */
+.sb-zuwachs { margin-left: 0.6em; background: var(--bc-linie-2, rgba(255, 255, 255, 0.08)); }
+.sb > .sb-null { position: absolute; top: -0.18em; bottom: -0.18em; width: 1px; margin-left: -0.5px; background: var(--bc-leise, #9aa3ad); opacity: 0.7; }
