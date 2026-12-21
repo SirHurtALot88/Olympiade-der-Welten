@@ -112,6 +112,11 @@
 .st-art.aus b { color: var(--stumm); text-decoration: line-through; }
 .st-wenn { flex: 1; min-height: 6em; display: flex; flex-direction: column; padding: 0.5em 0.9em 0; }
 .st-wenn .kopf { flex: none; display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; font-size: 0.92em; }
+.st-teile .st-teilzeilen { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.7em; padding: 0.4em 0 0.8em; }
+.st-teile .st-teilzeilen > div { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.7em; padding: 0.55em 0.7em; border: 1px solid var(--linie-2); border-radius: 0.3em; background: color-mix(in srgb, var(--f, var(--gold)) 7%, transparent); }
+.st-teile .nr { display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; border: 1px solid var(--f, var(--gold)); font-weight: 700; font-size: 0.95em; color: var(--tinte); }
+.st-teile .st-teilzeilen b { color: var(--tinte); }
+.st-teile .st-teilzeilen small { display: block; color: var(--leise); font-size: 0.82em; }
 .st-balken { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.35em; align-items: end; padding-top: 1.3em; position: relative; }
 .st-balken .b { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
 .st-balken .s { position: relative; border-radius: 0.2em 0.2em 0 0; background: color-mix(in srgb, var(--f, var(--gold)) 70%, #10141c); min-height: 2px; }

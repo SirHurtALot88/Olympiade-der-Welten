@@ -5180,6 +5180,8 @@ export type SeasonState = {
   vorstandGehaltBasis?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EIGENE_SPONSOREN (21.12., lib/resolve/eigene-sponsoren.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = das Spiel wurde mit festem eigenem Sponsor-Topf angelegt. */
   eigeneSponsoren?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** SPONSOR OHNE RANG-PRAEMIEN (21.12., Chris; `lib/resolve/sponsor-ohne-rang.ts`): `neu` = Sockel-Vertraege plus Sonderziele, kein Platzgeld/Praemien-Marken (der Tabellenplatz zahlt das Ligageld). Nur neue Spiele. */
+  sponsorOhneRang?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** LOHN_KLASSEN (20.12., lib/resolve/lohn-klassen.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = das Spiel wurde als Lohnklassen-Spiel angelegt. */
   lohnKlassen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** DRAFT_GEHALT_RAHMEN (21.12., lib/resolve/draft-gehalt-rahmen.ts): Gehaltsrahmen im Startdraft, nur neue Spiele (`ursprung`). */

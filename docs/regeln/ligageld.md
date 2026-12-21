@@ -45,6 +45,22 @@ Der Stempel hat seit 21.12. **vier Werte**; die Entscheidung „Bundesliga pur�
 
 **Stempel:** `seasonState.eigeneSponsoren` (`lib/resolve/eigene-sponsoren.ts`, Abfrage nur `eigeneSponsorenAktivFuer`/`eigeneSponsorenFuer`). **Nur der Weg "neues Spiel" stempelt `neu`** (Marke `ursprung`), Laden und Saisonwechsel schalten nie von `alt` auf `neu`. Rueckweg `OLY_EIGENE_SPONSOREN=alt` (ab dem naechsten gewerteten Spieltag), Notbremse `alt-sofort`. Messung: `scripts/miss-einnahmen-neues-spiel.ts` (Saison 1 bis Spieltag N, Einnahmen je Liga zerlegt). Tests: `tests/eigene-sponsoren-stempel.test.ts`, `tests/eigene-sponsoren-topf.test.ts`.
 
+## Sponsor ohne Rang-Prämien (Stempel `sponsorOhneRang`, 21.12., nur neue Spiele)
+
+**Chris 21.12. 22:28:** „Das nach Rängen ist doch eigentlich nicht mehr aktuell, das macht doch jetzt das TV-Ding. Sponsoren haben einen Sockelbetrag und einige Sonderziele, die man erreichen kann, plus das Farb-Partner-Ding.“ Der Tabellenplatz wird über das Ligageld (TV-Gelder) bezahlt, im Sponsorvertrag gibt es kein Platzgeld und keine Prämien-Marken mehr.
+
+**Regel** (mit `sponsorOhneRang` = `neu` **und** Ligageld aktiv, Abfrage nur `sponsorOhneRangGilt` in `lib/sponsors/sponsor-ohne-rang.ts`):
+- Jede Marke bietet nur noch den **Sockel-Vertrag** (Vertragsart `fest`, jeder Rang zahlt gleich, je Spieltag gebucht). `artenFuer(…, ohneRang)`.
+- Das bisherige Rang-Geld wandert **zur Hälfte in den Sockel** (er ist jetzt sicher) und **zur Hälfte in die Sonderziele**: Ziel-Höchstbetrag je Stern 0 / 7 / 10 / 13 / 16 C statt 0 / 4 / 6 / 8 / 10 C (`SPONSOR_OHNE_RANG.zielMax`, `zielMaxFuer`). Herleitung: Rang-Geld je Stern 6 / 9 / 12 / 14 % von G (Platzgeld ±4 Plätze × 3 %, Prämien-Marken 17 %), bei G um 44 C (Liga 1) 2,6 / 4,0 / 5,3 / 6,2 C; die Hälfte steckt bei Plan 50 % der Ziel-Erfüllung in +3 / +4 / +5 / +6 C Höchstbetrag.
+- **Der Topf bleibt gleich groß:** die Ziel-Reserve (Plan 50 % des Höchstbetrags) nimmt `berechneTopf` vorab heraus wie bisher, der Sockel ist der Rest des Hauptsponsor-Topfs (Test `tests/sponsor-ohne-rang-spiel.test.ts`: Sockel + Treue + Ziel-Reserve + Farb-Töpfe = Topf, Reserve wächst um rund 5 % des Topfs).
+- **Sonderziele heute:** das Marken-Ziel (Farbplatz, Werbewert, Entwicklung, Saisonergebnis, Termine je nach Blick) und die Sponsorentermine; Farb-Partner-Topf, Treuebonus und Termine unverändert. Ein drittes Sonderziel (z. B. Werbegeld im Kader, Mockup #2904) ist noch nicht gebaut.
+- **KI:** wählt über `kiSterneWahl` weiter nach Risiko, Laufzeit, Hausfarbe und Ziel; mit nur einer Art entfällt nur die Artwahl, `kiAngebotWert` rechnet das höhere Ziel mit.
+- **Anzeige:** `SterneUebersicht.ohneRang` blendet Art-Wahl, „Wenn du Rang … wirst“, Auszahlung je Endrang, Prämien-Karte und „Platzgeld“-Zeilen aus; statt der Prämien-Karte steht „Und der Tabellenplatz?“ mit dem TV-Geld des Klubs.
+
+**Stempel:** `seasonState.sponsorOhneRang` (`lib/resolve/sponsor-ohne-rang.ts`, Muster `eigeneSponsoren`). **Nur der Weg „neues Spiel“ stempelt `neu`** (Marke `ursprung`), Laden und Saisonwechsel schalten nie von `alt` auf `neu`; laufende Spielstände und laufende Verträge behalten ihre Art. Rückweg `OLY_SPONSOR_OHNE_RANG=alt` (neues Spiel startet alt, Spieltage ab dem nächsten gewerteten), Notbremse `alt-sofort`. Server-Variable in `docker-compose.yml` und `.env.example`.
+
+**Nicht gemessen:** keine Saisonmessung (nur auf Chris’ Ja). Die Ziel-Zuschläge sind eine Größenschätzung bei G um 44 C; Liga 2 (G etwa halb so groß) bekommt dieselben Höchstbeträge wie bisher auch.
+
 ## Startbudget je Liga (Schritt 7, 20.12.)
 
 - **Regel** (`lib/resolve/startbudget-ligageld.ts`): Beim Anlegen eines neuen Battle-Spiels mit `ligageld` = `neu` wird `team.budget` je Liga mit einem Faktor skaliert: Schnitt Liga 2 ÷ Schnitt Liga 1 = 170 ÷ 320, **Summe gleich** (kein zusätzliches Geld). Ergebnis im 40er-Spiel: Liga 1 etwa 321 (heute 266 bis 276), Liga 2 etwa 170 (heute 216 bis 225). Reihenfolge innerhalb einer Liga bleibt, kein Deckel. Die Faktoren stehen als `seasonState.startbudgetStaffel.ligageldStart` (nur Anzeige/Messung, kein Rechenweg liest sie später). Gleicher Schalter wie der Stempel (`OLY_LIGAGELD=alt` = altes Startbudget); laufende Spielstände bleiben unverändert.
