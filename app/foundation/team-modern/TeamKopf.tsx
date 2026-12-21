@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { BcIcon } from "@/components/foundation/broadcast";
 import { PassendText } from "@/components/foundation/PassendText";
 import type { BcIconName } from "@/components/foundation/broadcast/BcIcon";
+import FoundationSeitenKennzahlen, { type SeitenKachel } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 
 export type TeamReiterId = "roster" | "depth" | "einsaetze" | "contracts" | "transfer" | "profile" | "kapitaen" | "liga";
 
@@ -36,6 +37,7 @@ export default function TeamKopf({
   kennzahlen,
   merken,
   kurz,
+  seitenKacheln,
 }: {
   dach: ReactNode;
   aktiv: TeamReiterId;
@@ -45,28 +47,50 @@ export default function TeamKopf({
   merken?: { gemerkt: boolean; name: string; onToggle: () => void } | null;
   /** Kurzwerte je Kachel; fehlt ein Eintrag, zeigt die Kachel nur Symbol und Titel. */
   kurz?: Partial<Record<TeamReiterId, TeamKachelKurz>>;
+  /**
+   * Kennzahlen des Reiters für die zweite Kopfzeile (Chris 21.12.). Sind sie gesetzt, stehen Dachzeile, Stern und Kacheln dort,
+   * und die eigene Kopfzeile der Seite entfällt.
+   */
+  seitenKacheln?: ReadonlyArray<SeitenKachel>;
 }) {
+  const stern = (klasse: string) =>
+    merken ? (
+      <button
+        type="button"
+        className={`${klasse}${merken.gemerkt ? " is-gemerkt" : ""}`}
+        aria-pressed={merken.gemerkt}
+        aria-label={merken.gemerkt ? `${merken.name} von der Merkliste nehmen` : `${merken.name} merken`}
+        title={merken.gemerkt ? "Team von der Merkliste nehmen" : "Team merken"}
+        onClick={merken.onToggle}
+        data-testid="team-merken"
+      >
+        {merken.gemerkt ? "★" : "☆"}
+      </button>
+    ) : null;
   return (
     <>
-    <header className="tsm-kopf" data-testid="team-kopf">
-      <span className="tsm-dach" data-testid="team-dachzeile">
-        {dach}
-      </span>
-      {merken ? (
-        <button
-          type="button"
-          className={`tsm-merk-team${merken.gemerkt ? " is-gemerkt" : ""}`}
-          aria-pressed={merken.gemerkt}
-          aria-label={merken.gemerkt ? `${merken.name} von der Merkliste nehmen` : `${merken.name} merken`}
-          title={merken.gemerkt ? "Team von der Merkliste nehmen" : "Team merken"}
-          onClick={merken.onToggle}
-          data-testid="team-merken"
-        >
-          {merken.gemerkt ? "★" : "☆"}
-        </button>
-      ) : null}
-      {kennzahlen}
-    </header>
+    {seitenKacheln ? (
+      <FoundationSeitenKennzahlen
+        testId="team-kennzahlen"
+        kacheln={seitenKacheln}
+        vorne={
+          <>
+            <span className="fb-sk-dach" data-testid="team-dachzeile">
+              {dach}
+            </span>
+            {stern("fb-sk-merk")}
+          </>
+        }
+      />
+    ) : (
+      <header className="tsm-kopf" data-testid="team-kopf">
+        <span className="tsm-dach" data-testid="team-dachzeile">
+          {dach}
+        </span>
+        {stern("tsm-merk-team")}
+        {kennzahlen}
+      </header>
+    )}
     <nav className="tsm-reiter" aria-label="Team-Bereiche" data-testid="team-kacheln">
       {TEAM_REITER.map((r) => {
         const k = kurz?.[r.id];

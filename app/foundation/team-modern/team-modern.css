@@ -25,6 +25,10 @@
   background: var(--bc-grund);
   font-size: calc(1 * var(--tsu));
 }
+/* Mit den Seiten-Kennzahlen in der zweiten Kopfzeile ist das Band höher (Chris 21.12.): die Seite gibt die Zeile ab, kein Seitenscroll. */
+.tsm.tsm--zweite {
+  height: max(600px, calc(100dvh - 150px - 5.2 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.04)));
+}
 .tsm .acht {
   color: var(--bc-acht);
 }

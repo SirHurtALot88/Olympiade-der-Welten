@@ -66,6 +66,8 @@ import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import TeamLiga, { baueLigaZeilen } from "./TeamLiga";
 import TeamProfil from "./TeamProfil";
 import TeamTransfers from "./TeamTransfers";
+import { baueVertragsKacheln } from "./vertrags-kacheln";
+import type { SeitenKachel } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import TeamVertraege, { type VertragsZeile } from "./TeamVertraege";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
@@ -730,8 +732,62 @@ export default function TeamModern(props: TeamModernProps) {
   const vormerk = darfVerwalten ? vormerkAnzeigeFuer(gameState, selectedTeam.teamId) : null;
   const vormerkTransfers = vormerk ? vormerk.kaeufe.length + vormerk.verkaeufe.length : 0;
 
+  /* ZWEITE KOPFZEILE (Chris 21.12.): Kennzahlen des Reiters. Reiter ohne eigene Liste behalten noch ihre alte Kopfzeile. */
+  const gehaltText = gehaltSumme != null ? de(gehaltSumme) : gehaltSummeRoh > 0 ? formatSpanne(gehaltsSpanne10(gehaltSummeRoh)) : "—";
+  let seitenKacheln: SeitenKachel[] | undefined;
+  if (reiterTab === "contracts") {
+    seitenKacheln = baueVertragsKacheln({ gameState, teamId: selectedTeam.teamId, zeilen: vertragsZeilen, eigenesTeam: darfVerwalten, forderungen });
+    // Fremdes Team: Zeile 1 zeigt das eigene Team, darum stehen hier auch Stärke, Wert und Gehälter des fremden (mit Nebel).
+    if (!darfVerwalten) {
+      seitenKacheln = [
+        {
+          id: "staerke",
+          label: "Kaderstärke",
+          gross: meinLiga ? `${meinLiga.totalRank}.` : "—",
+          klein: `${ligaName ?? "Liga"} · ${meinAlle ? `${meinAlle.totalRank}./${rangAlle.size}` : "—"}`,
+          titel: "Kaderstärke = Mittel der besten 6 je Disziplin, Rang in der eigenen Liga, klein gegen alle Teams (Rang 1 ist der beste).",
+          karte: kaderstaerkeKarte,
+          onKlick: props.onOpenRanks ? () => { merkeRanksEinsprung({ sicht: "spieler" }); props.onOpenRanks?.(); } : undefined,
+          testId: "team-kachel-staerke",
+        },
+        {
+          id: "kaderwert",
+          label: "Kaderwert MW",
+          gross: de(mwSumme),
+          klein: "Marktwert exakt sichtbar",
+          titel: "Kaderwert: Summe der Marktwerte. Klick öffnet die Kaderwerte aller Teams.",
+          karte: kaderwertKarte,
+          onKlick: () => { setLigaStart({ key: "kaderwert", richtung: "ab" }); props.onTab("liga"); },
+          testId: "team-kachel-kaderwert",
+        },
+        {
+          id: "gehalt",
+          label: "Gehälter / Saison",
+          gross: gehaltText,
+          klein: gehaltSumme != null ? `${de(gehaltJeSpieltag(gehaltSumme) ?? 0, 2)} je ST` : "in 10er-Schritten",
+          titel: "Gehälter des Kaders. Klick öffnet die Gehälter aller Teams (günstigstes zuerst).",
+          karte: gehaltKarte,
+          onKlick: () => { setLigaStart({ key: "gehalt", richtung: "auf" }); props.onTab("liga"); },
+          testId: "team-kachel-gehalt",
+        },
+        ...seitenKacheln,
+      ];
+    }
+    if (vormerk && vormerk.reserviert > 0) {
+      seitenKacheln.push({
+        id: "frei-vormerk",
+        label: "Frei nach Vormerkung",
+        gross: de(vormerk.frei ?? 0),
+        klein: `reserviert ${de(vormerk.reserviert)}`,
+        titel: "Kasse minus den Betrag, der für vorgemerkte Käufe reserviert ist. Klick öffnet die Transfers.",
+        onKlick: () => props.onTab("transfer"),
+        testId: "team-kachel-frei-vormerk",
+      });
+    }
+  }
+
   return (
-    <div className="bc tsm" data-testid="team-modern" data-tab={reiterTab}>
+    <div className={`bc tsm${seitenKacheln ? " tsm--zweite" : ""}`} data-testid="team-modern" data-tab={reiterTab}>
       <TeamKopf
         dach={
           <>
@@ -751,6 +807,7 @@ export default function TeamModern(props: TeamModernProps) {
           liga: { wert: meinAlle ? `${meinAlle.totalRank}.` : "—", note: `von ${rangAlle.size}` },
         }}
         merken={props.onToggleTeamMerken ? { gemerkt: Boolean(props.teamGemerkt), name: selectedTeam.name, onToggle: props.onToggleTeamMerken } : null}
+        seitenKacheln={seitenKacheln}
         kennzahlen={
           <div className="tsm-kpis" data-testid="team-kennzahlen">
             {/* Das EIGENE Team zeigt Kaderstärke, Kaderwert und Gehälter in der ersten Kopfzeile (FoundationKopfKennzahlen); hier nur bei fremden Teams (Nebel). */}

@@ -28,7 +28,8 @@ export type FoundationKopfKennzahlenProps = {
   onOpenAlleTeams?: (key: "kaderwert" | "gehalt", richtung: "auf" | "ab") => void;
 };
 
-function Kachel({
+/** Eine Kachel beider Kopfzeilen (Zeile 1 allgemein, Zeile 2 je Seite): gleiche Form, gleiche Hover-Karte. */
+export function KennzahlKachel({
   label,
   gross,
   klein,
@@ -36,19 +37,23 @@ function Kachel({
   karte,
   onKlick,
   testId,
+  warnt = false,
 }: {
   label: string;
   gross: ReactNode;
   klein: ReactNode;
+  /** Erklärung: mit Hover-Karte nur für Screenreader, ohne Karte als Hover-Text. */
   titel: string;
   karte: KennzahlKarte | null;
   onKlick?: () => void;
   testId: string;
+  /** Orange Oberkante: hier ist etwas zu tun. */
+  warnt?: boolean;
 }) {
   return (
     <HoverKarte<HTMLButtonElement> inhalt={karte ? <ListenKarte karte={karte} /> : null} ausrichtung="mitte">
       {(p) => (
-        <button type="button" className="fb-kz-kachel" {...p} onClick={onKlick} aria-label={titel} data-testid={testId}>
+        <button type="button" className={`fb-kz-kachel${warnt ? " is-warn" : ""}${onKlick ? "" : " ohne-klick"}`} {...p} onClick={onKlick} aria-label={titel} title={karte ? undefined : titel} data-testid={testId}>
           <small>{label}</small>
           <strong className="bc-t">{gross}</strong>
           <span className="bc-t">{klein}</span>
@@ -100,7 +105,7 @@ export default function FoundationKopfKennzahlen({ gameState, teamId, playerRati
   const offen = k.transferFrei != null || k.gehaltFrei != null;
   return (
     <div className="bc fb-kz" data-testid="foundation-kopf-kennzahlen">
-      <Kachel
+      <KennzahlKachel
         label="Kaderstärke"
         gross={k.rangLiga != null ? `${k.rangLiga}.` : "—"}
         klein={`${k.ligaName ?? "Liga"} · ${k.rangAlle != null ? `${k.rangAlle}./${k.alleGroesse}` : "—"}`}
@@ -109,7 +114,7 @@ export default function FoundationKopfKennzahlen({ gameState, teamId, playerRati
         onKlick={onOpenRanks}
         testId="kopf-kachel-staerke"
       />
-      <Kachel
+      <KennzahlKachel
         label="Kaderwert MW"
         gross={de(k.mwSumme)}
         klein={anzahl > 0 ? `Ø ${de(k.mwSumme / anzahl)} je Spieler` : "kein Kader"}
@@ -118,7 +123,7 @@ export default function FoundationKopfKennzahlen({ gameState, teamId, playerRati
         onKlick={onOpenAlleTeams ? () => onOpenAlleTeams("kaderwert", "ab") : undefined}
         testId="kopf-kachel-kaderwert"
       />
-      <Kachel
+      <KennzahlKachel
         label="Gehälter / Saison"
         gross={de(k.gehaltSumme)}
         klein={`${de(gehaltJeSpieltag(k.gehaltSumme) ?? 0, 2)} je ST`}

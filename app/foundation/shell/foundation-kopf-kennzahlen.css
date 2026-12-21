@@ -70,3 +70,58 @@
 .fb-kz .fb-kz-toepfe em {
   font-style: normal;
 }
+
+/*
+ * ZWEITE ZEILE (Chris 21.12. abends): die wichtigsten Kennzahlen der jeweiligen Seite, auf allen Teamseiten in derselben Form wie
+ * Zeile 1, nur eine Stufe kleiner. Links, was die Seite benennt (Team, Merken), die Kacheln in der Mitte.
+ */
+.fb-kz.fb-kz--seite {
+  flex: 1 1 100%;
+}
+.fb-kz--seite .fb-sk-vorne,
+.fb-kz--seite .fb-sk-hinten {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.fb-kz--seite .fb-kz-kachel {
+  min-width: 9em;
+}
+.fb-kz--seite .fb-kz-kachel strong {
+  font-size: 1.45em;
+}
+.fb-kz .fb-kz-kachel.is-warn {
+  border-top-color: var(--bc-acht, #f0a040);
+}
+.fb-kz button.fb-kz-kachel.ohne-klick {
+  cursor: default;
+}
+.fb-kz--seite .fb-sk-dach {
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bc-gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.fb-kz--seite .fb-sk-merk {
+  flex: none;
+  font: inherit;
+  font-size: 1.1em;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--bc-leise);
+}
+.fb-kz--seite .fb-sk-merk.is-gemerkt {
+  color: var(--bc-gold);
+}
+.fb-kz--seite .fb-sk-merk:hover {
+  color: var(--bc-creme);
+}
