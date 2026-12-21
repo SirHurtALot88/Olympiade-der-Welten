@@ -26,6 +26,7 @@ import { advancePlayerPotentialRevealTick } from "@/lib/progression/player-poten
 import { maybeGenerateSponsorEvents } from "@/lib/sponsor/sponsor-event-service";
 import { bucheSpieltagFinanzen } from "@/lib/finance/finanzen-je-spieltag-buchung";
 import { bucheFaelligeAbloeseRaten } from "@/lib/finance/abloese-raten";
+import { bucheKlauselnImAbschluss } from "@/lib/finance/klauseln-abschluss";
 import { bucheKassensturzNachSpieltag } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
 import { verfalleKiKreditAnfragen } from "@/lib/ai/ki-kredit-anfrage";
 import { beantworteTermineDerKi, erzeugeTermine } from "@/lib/sponsors/sponsor-topf-termine";
@@ -442,7 +443,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // FINANZEN JE SPIELTAG (22.11., docs/design/finanzen-je-spieltag-22-11.md): Gehalt, Sponsor-Basis, Gebaeude-Einnahme
   // und -Unterhalt dieses Spieltags, fuer alle Teams gleich und idempotent je Spieltag. Ohne Saison-Stempel unveraendert.
   // ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): die Raten zur Saisonmitte werden mit dem Mittelspieltag gebucht (Kasse des Kaeufers runter, des Verkaeufers rauf), idempotent je Rate.
-  const nextGameStateNachFinanzen: GameState = bucheFaelligeAbloeseRaten(bucheSpieltagFinanzen(nextGameStateOhneFinanzen, prepared.currentMatchdayId), prepared.currentMatchdayId);
+  const nextGameStateNachFinanzen: GameState = bucheKlauselnImAbschluss(bucheFaelligeAbloeseRaten(bucheSpieltagFinanzen(nextGameStateOhneFinanzen, prepared.currentMatchdayId), prepared.currentMatchdayId), prepared.currentMatchdayId);
   // KASSENSTURZ DES VORSTANDS (13.12., lib/finance/vorstand-baufreigabe-kassensturz.ts): nach Spieltag 5, 10 und 15, wenn die Kasse dieses Spieltags steht.
   // Baufreigabe fuer Gebaeude und Arena je Team; Stempel `vorstandBaufreigabe`, ohne Regel oder Termin dieselbe Referenz.
   const nextGameStateKassensturz: GameState = bucheKassensturzNachSpieltag(nextGameStateNachFinanzen, prepared.currentMatchdayId).gameState;

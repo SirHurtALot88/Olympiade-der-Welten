@@ -188,6 +188,8 @@ export type VerhandlungsWunsch =
       paket?: AngebotPaket | null;
       /** VERHANDLUNG-INTERESSEN: die Saetze zu Mitbietern, Rivale und Wechselwunsch dieses Geschaefts (ohne Zahlen); leer ohne Stempel. */
       interessen?: Array<{ art: "mitbieter" | "rivale" | "wechselwunsch" | "ehrgeiz"; text: string }>;
+      /** VERHANDLUNG-KLAUSELN (S7): WORTE (nie Zahlen), wie viel dem Verkaeufer die gerade eingestellten Klauseln wert sind; nur wenn der Kasten sie angefragt hat. */
+      klauselWorte?: { weiterverkauf: "kaum" | "etwas" | "spuerbar" | "viel" | null; bonus: "kaum" | "etwas" | "spuerbar" | "viel" | null };
     }
   | { ok: false; grund: string; sperreRest?: number };
 

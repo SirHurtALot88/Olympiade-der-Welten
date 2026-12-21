@@ -620,3 +620,7 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-ent .spr-rolle.ist-erwartet { border-style: dashed; }
 .spr-ent .spr-rolle.ist-gewaehlt { border-color: var(--bc-gold, #d9b45a); box-shadow: inset 0 0 0 1px var(--bc-gold, #d9b45a); background: var(--bc-flaeche-3, var(--bc-flaeche)); }
 .spr-ent .spr-rolle:disabled { opacity: 0.6; cursor: default; }
+
+/* KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus im Angebotskasten, Regler wie die Ablöse, Urteil als Wort. */
+.spr-angebot-klauseln { display: grid; gap: 4px; padding-top: 4px; border-top: 1px dashed rgba(255, 255, 255, 0.14); }
+.spr-angebot-klausel-urteil { font-size: 0.82em; opacity: 0.9; }

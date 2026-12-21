@@ -60,7 +60,7 @@ export const MW_ZAHLEN: MwZahlen = {
   sprungSchwelle: 0.15,
 };
 
-const stufe = (tabelle: Array<[number, number]>, alter: number) => (tabelle.find((z) => alter <= z[0]) ?? tabelle[tabelle.length - 1]!)[1];
+export const stufe = (tabelle: Array<[number, number]>, alter: number) => (tabelle.find((z) => alter <= z[0]) ?? tabelle[tabelle.length - 1]!)[1];
 
 /**
  * Kurve Staerke (Gesamtwert) -> Leistungswert aus der Welt: sortierte Staerken gegen sortierte Leistungswerte (Quantil-Abbildung), dazwischen linear, ueber dem Besten leicht

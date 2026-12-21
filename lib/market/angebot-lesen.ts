@@ -4,6 +4,7 @@
  */
 import type { AngebotStatus, AngebotVorgangRecord, GameState } from "@/lib/data/olyDataTypes";
 import { abloeseRatenBegrenzen, ratenAngebotText } from "@/lib/finance/abloese-raten";
+import { klauselSaetze } from "@/lib/market/klauseln";
 
 export type { AngebotStatus, AngebotVorgangRecord };
 
@@ -111,8 +112,10 @@ export function zahlweiseText(zahlweise: { betrag: number; sofort: number; raten
 }
 
 /** Das Gebot als Text (`zahlweiseText`). */
-export function gebotText(angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort" | "raten">, zahl: (wert: number) => string): string {
-  return zahlweiseText(gebotZahlweise(angebot), zahl);
+export function gebotText(angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort" | "raten"> & { klauseln?: AngebotVorgangRecord["klauseln"] }, zahl: (wert: number) => string): string {
+  // VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus gehoeren zum Gebot und stehen ueberall dahinter, wo das Gebot steht (Postfach, Vorgemerkt, Kasten).
+  const klauseln = klauselSaetze(angebot.klauseln, zahl);
+  return `${zahlweiseText(gebotZahlweise(angebot), zahl)}${klauseln.length > 0 ? ` + ${klauseln.join(" + ")}` : ""}`;
 }
 
 /**

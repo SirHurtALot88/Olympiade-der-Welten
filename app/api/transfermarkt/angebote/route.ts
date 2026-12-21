@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
+import type { AngebotKlauseln } from "@/lib/data/olyDataTypes";
 import { angeboteAnVerkaeufer, angeboteVonKaeufer, angebotReserviert } from "@/lib/market/angebot-lesen";
 import {
   angebotVorgangAktiv,
@@ -29,7 +30,8 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
  *   zuruecknehmen     Kaeufer: eigenes Angebot zurueck (angebotId)
  *   gegen_annehmen    Kaeufer: Gegenforderung des Verkaeufers annehmen (angebotId); gegen_ablehnen: ablehnen
  *   wunsch            (nur lesen) VERHANDLUNG-GEDULD: der Wunschvorschlag des Verkaeufers fuer einen Spieler (playerId), samt Kassenlage, Geduld und Sperre
- *   nachbessern       VERHANDLUNG-GEDULD, Kaeufer: auf eine Gegenforderung ein neues Gebot (angebotId, betrag, raten, sofort); neue Runde, die Verkaeufer-KI antwortet gleich
+ *   nachbessern       VERHANDLUNG-GEDULD, Kaeufer: auf eine Gegenforderung ein neues Gebot (angebotId, betrag, raten, sofort, klauseln); neue Runde, die Verkaeufer-KI antwortet gleich
+ *   (S7) `anbieten` und `nachbessern` nehmen `klauseln` (Weiterverkaufsanteil, Einsatz-Bonus); `wunsch` nimmt `klauseln` und `betrag` und nennt in `klauselWorte` WORTE, wie viel sie dem Verkaeufer wert sind.
  *   spieler_lesen     (nur lesen) VERHANDLUNG-SPIELER (S5): das Gespraech mit dem Spieler nach der Klub-Einigung (angebotId): sein Wunsch, die Kaderrollen, die letzte Antwort
  *   spieler_bieten    Kaeufer: Gehalt, Laufzeit und Kaderrolle bieten (angebotId, gehalt, laufzeit, rolle); er antwortet (Zusage, Gegenforderung, Lowball, Nein)
  *   spieler_gegen_annehmen / spieler_standard   seine Gegenforderung annehmen bzw. ohne Gespraech seine Standard-Konditionen nehmen
@@ -48,6 +50,8 @@ type Body = {
   /** ABLOESE-RATEN (21.12.): Anzahl der jaehrlichen Raten (0 bis 5) und Sofortbetrag in C (auch 0); `betrag` ist der Gesamtpreis. Nur beim Anbieten. */
   raten?: number;
   sofort?: number;
+  /** VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil (Prozent, 5er-Schritte) und Einsatz-Bonus (nach `einsaetze` Einsaetzen `betrag` C); der Server bringt sie in die erlaubte Form. */
+  klauseln?: AngebotKlauseln | null;
   /** VERHANDLUNG-SPIELER: Gehalt je Saison, Laufzeit in Saisons und Kaderrolle des Gebots an den Spieler. */
   gehalt?: number;
   laufzeit?: number;
@@ -95,7 +99,7 @@ export async function POST(request: Request) {
     if (aktion === "wunsch") {
       const playerId = body.playerId?.trim() ?? "";
       if (!playerId) return NextResponse.json({ success: false, error: "playerId ist noetig." }, { status: 400 });
-      const wunsch = verhandlungsWunschFuer(gameState, teamId, playerId, saveId);
+      const wunsch = verhandlungsWunschFuer(gameState, teamId, playerId, saveId, body.klauseln ? { klauseln: body.klauseln, betrag: body.betrag ?? null } : null);
       // S1: der Spieler im Kasten (Gehalt, Laufzeit, Handgeld, Rahmen des Vorstands) aus derselben Vorschau wie der echte Kauf.
       const paket = wunsch.ok ? angebotPaketFuer(gameState, saveId, teamId, playerId, wunsch.richtpreis) : null;
       return NextResponse.json({ success: true, wunsch: wunsch.ok ? { ...wunsch, paket } : wunsch });
@@ -153,11 +157,11 @@ export async function POST(request: Request) {
     if (aktion === "anbieten") {
       const playerId = body.playerId?.trim() ?? "";
       if (!playerId) return NextResponse.json({ success: false, error: "playerId ist noetig." }, { status: 400 });
-      ergebnis = legeAngebotAn(gameState, { kaeuferTeamId: teamId, playerId, betrag: Number(body.betrag), anbieterart: "mensch", raten: body.raten ?? null, sofort: body.sofort ?? null });
+      ergebnis = legeAngebotAn(gameState, { kaeuferTeamId: teamId, playerId, betrag: Number(body.betrag), anbieterart: "mensch", raten: body.raten ?? null, sofort: body.sofort ?? null, klauseln: body.klauseln ?? null });
     } else if (!angebotId) {
       return NextResponse.json({ success: false, error: "angebotId ist noetig." }, { status: 400 });
     } else if (aktion === "nachbessern") {
-      ergebnis = bessereAngebotNach(gameState, teamId, angebotId, { betrag: Number(body.betrag), raten: body.raten ?? null, sofort: body.sofort ?? null });
+      ergebnis = bessereAngebotNach(gameState, teamId, angebotId, { betrag: Number(body.betrag), raten: body.raten ?? null, sofort: body.sofort ?? null, ...(body.klauseln !== undefined ? { klauseln: body.klauseln } : {}) });
     } else if (aktion === "zuruecknehmen") {
       ergebnis = nimmAngebotZurueck(gameState, teamId, angebotId);
     } else if (aktion === "gegen_annehmen" || aktion === "gegen_ablehnen") {
