@@ -16,7 +16,9 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { erwarteterSponsorFuerKaufplanung, erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
+import { draftGeldAktivFuer, draftGeldFaktor } from "@/lib/resolve/draft-geld";
 import { vorstandGehaltBasisAktivFuer } from "@/lib/resolve/vorstand-gehalt-basis";
+import { getLeagueOf } from "@/lib/season/league-split";
 
 /** Anteil der festen Einnahmen, den der Vorstand bei normalem Vertrauen (volle Quote) als Gehalt traegt. */
 export const GEHALT_ZIELQUOTE = 1.0;
@@ -38,11 +40,23 @@ export function planbareEinnahmenFuer(gameState: GameState, teamId: string): num
   return Math.max(0, erwarteterSponsorFuerKaufplanung(gameState, teamId));
 }
 
+/**
+ * DRAFT_GELD (Stempel `draftGeld`, 21.12.): Faktor auf die festen Einnahmen eines Klubs UNSERER Liga, solange der Startdraft laeuft (Liga 1 und Liga 2 verschieden). 1 ohne Stempel, nach dem Draft und ausserhalb von Saison 1.
+ * Basis, harte Sperre und Auffuell-Deckel rechnen auf den vergroesserten Wert; alles andere (Quote, Anzeige der festen Einnahmen) bleibt.
+ */
+export function draftGeldFaktorFuer(gameState: GameState, teamId: string): number {
+  const draft = gameState.seasonState?.ligaDraft;
+  if (!draft || draft.status === "fertig" || !draftGeldAktivFuer(gameState)) return 1;
+  const liga = getLeagueOf(gameState, teamId);
+  return liga === "liga1" || liga === "liga2" ? draftGeldFaktor(liga) : 1;
+}
+
 /** Basis des Gehaltstopfs nach der neuen Regel; `null`, wenn die Regel nicht gilt oder es keine Einnahmen-Planung gibt (dann rechnet der Aufrufer wie bisher). */
 export function gehaltBasisNeuFuer(gameState: GameState, teamId: string, zielgehalt: number): GehaltBasisNeu | null {
   if (!vorstandGehaltBasisAktivFuer(gameState)) return null;
-  const einnahmen = festeEinnahmenFuer(gameState, teamId);
-  if (!(einnahmen > 0)) return null;
+  const feste = festeEinnahmenFuer(gameState, teamId);
+  if (!(feste > 0)) return null;
+  const einnahmen = feste * draftGeldFaktorFuer(gameState, teamId);
   const grund = GEHALT_ZIELQUOTE * einnahmen;
   const basis = Math.min(Math.max(grund, zielgehalt), grund * (1 + GEHALT_ZIELGEHALT_TOLERANZ));
   return { einnahmen, basis, sperre: GEHALT_HARTE_SPERRE * einnahmen };

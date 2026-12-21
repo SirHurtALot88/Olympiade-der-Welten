@@ -45,6 +45,8 @@ export type BilanzEingabe = {
   angebote?: readonly AuslandsAngebotRecord[];
   /** Nur diese Saisonkennung der Angebote prüfen und zählen (z. B. `season-3`). */
   angebotSaison?: string;
+  /** Höchstkader, über dem ein Klub als Verstoß zählt. Standard `WAECHTER_KADER_MAX` (16); mit Stempel `auslandKader` 18 (16 + 2 Entwicklungsplätze, `KADER_MAX_GEBIET`). */
+  kaderMax?: number;
   /** Zahl unserer Teams (für den Hinweis, ob unsere Ligen ihren fairen Anteil der Spitze halten). Fehlt sie, entfällt der Hinweis. */
   unsereTeams?: number;
   /** Größen der Spitzengruppen (Standard 100 und 300). */
@@ -158,9 +160,10 @@ export function schattenBilanz(eingabe: BilanzEingabe): Bilanz {
       let ueberMax = 0;
       let unterMin = 0;
       for (const team of klubs) {
-        if (team.spieler.length > WAECHTER_KADER_MAX) {
+        const kaderMax = eingabe.kaderMax ?? WAECHTER_KADER_MAX;
+        if (team.spieler.length > kaderMax) {
           ueberMax += 1;
-          verstoesse.push(`Klub ${team.id} hat ${team.spieler.length} Spieler (Höchstkader bei uns ${WAECHTER_KADER_MAX})`);
+          verstoesse.push(`Klub ${team.id} hat ${team.spieler.length} Spieler (Höchstkader bei uns ${kaderMax})`);
         }
         if (team.spieler.length < WAECHTER_KADER_MIN) unterMin += 1;
         const stamm = stammVon.get(team.id);

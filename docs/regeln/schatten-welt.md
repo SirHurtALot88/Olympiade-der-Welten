@@ -289,3 +289,7 @@ Chris 21.12.: Bei uns ist ein 50er schon ein Star (die Besten um 60), im Gebiet 
 ## Geld je Gebiet: TV-Geld und Start-Höhe (21.12.2026, Stempel `geldGebiet`)
 
 TV-Vielfache Aurelien 3,3, Solmara 2,0, Brumeval 0,55, Vesperia 0,3 (`AUSLAND_TV_GEBIET`), Aufschlag der Löhne nach festem Geld, Start-Höhe des Lohnreglers je Gebiet (`LOHN_GEBIET.start`). Nur neue Spiele, Rückweg `OLY_GELD_GEBIET=alt`. Zahlen, Messung am Startdraft und offene Punkte: `docs/regeln/lohn-klassen.md`, Abschnitt „Geld je Gebiet“.
+
+## Auslandskader je Gebiet und Liga (21.12.2026, Stempel `auslandKader`)
+
+Zielkader inklusive Entwicklungsplätze Aurelien/Solmara 16,5 / 14,5, Brumeval 12,5 / 12,5, Vesperia 12,5 / 13, Höchstkader 18 (`KADER_ZIEL_GEBIET`, `KADER_MAX_GEBIET`); dazu Draft-Geld für unsere Ligen (Stempel `draftGeld`) und `REICHTUM.liga2` 0,55. Nur neue Spiele, Rückweg `OLY_AUSLAND_KADER=alt`. Zahlen, Eichung und Messbefund: `docs/regeln/draft-geld.md`.
