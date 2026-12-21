@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BcHero, BcPanel } from "@/components/foundation/broadcast";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
 import { arenaUnterhaltDerSaison } from "@/lib/arena/arena-gebaeude";
 import { computeFacilitySeasonCash } from "@/lib/finance/season-end-guv";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -84,7 +85,9 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
   const readOnly = source === "prisma" || managementLocked;
   const arenaAn = arenaAktiv(gameState);
   // Mit der Arena-Regel ersetzen Steh, Sitz und Loge das alte Gebaeude "Arena Upgrade": es zahlt nichts und kostet nichts (`lib/arena/arena-gebaeude.ts`).
-  const rows = useMemo(() => facilityRows.filter((r) => !(arenaAn && r.id === "arena_upgrade")), [facilityRows, arenaAn]);
+  // GEBAEUDE_ARTEN (21.12.): die Marketing-Zentrale gibt es nur in Spielen mit dem Stempel (nur neue Spiele).
+  const artenAn = gebaeudeArtenAktivFuer(gameState);
+  const rows = useMemo(() => facilityRows.filter((r) => !(arenaAn && r.id === "arena_upgrade") && !(r.id === "marketing_center" && !artenAn)), [facilityRows, arenaAn, artenAn]);
 
   const f = useMemo(() => freigabeAnsicht(gameState, teamId), [gameState, teamId]);
   const kasse = f.kasse;

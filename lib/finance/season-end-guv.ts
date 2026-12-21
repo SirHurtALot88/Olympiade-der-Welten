@@ -45,9 +45,11 @@ import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebth
 import { apronKonjunkturKurzhinweis } from "@/lib/finance/apron-konjunktur-hinweis";
 import { getTeamAnnualLoanInterest } from "@/lib/finance/loan-service";
 import { kreditSaisonZerlegung, ratenSicht } from "@/lib/finance/kredit-raten";
-import { FACILITY_CATALOG, getFacilityLevelDefinition } from "@/lib/facilities/facility-catalog";
+import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
+import { einnahmeBeliebtheitSkaliert } from "@/lib/resolve/gebaeude-arten";
 import {
   calculateFacilitySeasonUpkeep,
+  facilityBaseIncome,
   getFacilityEfficiency,
   getFacilityLevel,
   getTeamFacilityState,
@@ -482,11 +484,10 @@ export function computeFacilitySeasonCash(
   const rows = FACILITY_CATALOG.map((facility) => {
     const effectLevel = getFacilityLevel(teamFacilities, facility.facilityId);
     const efficiencyPct = getFacilityEfficiency(teamFacilities, facility.facilityId).efficiencyPct;
-    const definition = getFacilityLevelDefinition(facility.facilityId, effectLevel);
-    const popularityFactor = facility.facilityId === "arena_upgrade" ? arenaPopularityFactor : 1;
+    const popularityFactor = einnahmeBeliebtheitSkaliert(facility.facilityId) ? arenaPopularityFactor : 1;
     return {
       label: facility.label,
-      income: round2(((definition?.seasonIncome ?? 0) * efficiencyPct * popularityFactor) / 100),
+      income: round2((facilityBaseIncome(teamFacilities, facility.facilityId, effectLevel) * efficiencyPct * popularityFactor) / 100),
       upkeep: round2(calculateFacilitySeasonUpkeep(facility.facilityId, teamFacilities)),
       alreadyPaid: teamFacilities.facilities[facility.facilityId]?.lastPaidSeasonId === seasonId,
     };

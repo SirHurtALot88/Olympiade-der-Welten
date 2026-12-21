@@ -1720,6 +1720,8 @@ export type TeamFacilityRecord = {
 
 export type TeamFacilityCollection = {
   facilities: Record<string, TeamFacilityRecord>;
+  /** GEBAEUDE_ARTEN (21.12.): ABGELEITET, nie gespeichert (`getTeamFacilityState` setzt ihn bei jedem Lesen neu). Gesetzt = Fanshop ist ein Fanartikel-Gebaeude mit diesem Fan-Faktor; fehlt = alte Zahlen. */
+  fanartikelFaktor?: number;
 };
 
 /**
@@ -5141,6 +5143,8 @@ export type SeasonState = {
   lohnUnten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** GEBAEUDE_UEBERSCHUSS (21.12., lib/resolve/gebaeude-ueberschuss.ts): Wechselliste der laufenden Saison, nur neue Spiele; KI baut Rendite-Gebaeude aus dem Ueberschuss. */
   gebaeudeUeberschuss?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** GEBAEUDE_ARTEN (21.12., lib/resolve/gebaeude-arten.ts): Wechselliste der laufenden Saison, nur neue Spiele; Fanshop wird Fanartikel-Gebaeude (kleine Rendite, Fan-Faktor), Marketing-Zentrale ist baubar. */
+  gebaeudeArten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**
    * LOHNNIVEAU JE LEISTUNGSKLASSE (20.12., lib/contracts/gehaltskurve.ts, Stempel `lohnKlassen`): das Buch der vier Klassen-Niveaus (schwach bis stark, Mittel 1).
    * `saison` = die Saison, an deren Ende zuletzt nachgezogen wurde (je Saison genau einmal). Fehlt es, gilt der Start (die heutige Gehaltskurve).

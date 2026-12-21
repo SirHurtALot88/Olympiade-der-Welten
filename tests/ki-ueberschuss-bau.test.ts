@@ -49,8 +49,8 @@ import { ueberschussFuerTeam, ueberschussVerbaut, waehleUeberschussBau } from "@
 
 const zeile = (buildingType: string, score: number, currentLevel = 1, action = "upgrade_existing") => ({ buildingType, score, currentLevel, action, cost: 0 });
 
-function speicher(opts: { stempel?: boolean; fanshopStufe?: number; events?: Array<Record<string, unknown>> } = {}) {
-  const { stempel = true, fanshopStufe = 0, events = [] } = opts;
+function speicher(opts: { stempel?: boolean; arten?: boolean; zentraleStufe?: number; fanshopStufe?: number; events?: Array<Record<string, unknown>> } = {}) {
+  const { stempel = true, arten = false, zentraleStufe = 0, fanshopStufe = 0, events = [] } = opts;
   return {
     saveId: "s1",
     status: "active",
@@ -61,7 +61,9 @@ function speicher(opts: { stempel?: boolean; fanshopStufe?: number; events?: Arr
         seasonId: "season-2",
         matchdayResults: [],
         gebaeudeUeberschuss: stempel ? { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } : undefined,
-        teamFacilities: { "K-1": { facilities: { fan_shop: { level: fanshopStufe } } } },
+        // GEBAEUDE_ARTEN (21.12.): mit Stempel `gebaeudeArten` ist die Marketing-Zentrale die Art „Marketing und Sponsoren“.
+        gebaeudeArten: arten ? { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } : undefined,
+        teamFacilities: { "K-1": { facilities: { fan_shop: { level: fanshopStufe }, marketing_center: { level: zentraleStufe } } } },
         facilityEvents: events.map((e, i) => ({ eventId: `e${i}`, seasonId: "season-2", teamId: "K-1", cost: 0, ...e })),
       },
     },
@@ -164,6 +166,40 @@ describe("waehleUeberschussBau", () => {
     bauzeit.imBau = null;
     bauzeit.passt = false;
     expect(waehleUeberschussBau(speicher(), "K-1")?.kind).not.toBe("facility");
+  });
+});
+
+describe("Marketing-Zentrale als Art Marketing (Stempel gebaeudeArten)", () => {
+  const nachFanshop = [{ ausUeberschuss: "fanshop" as const, cost: 5 }];
+
+  it("im neuen Regelstand baut die KI fuer Marketing die Zentrale, nicht das Bedarfs-Gebaeude", () => {
+    kosten.jeGebaeude.marketing_center = 8;
+    const w = waehleUeberschussBau(speicher({ arten: true, events: nachFanshop }), "K-1");
+    expect(w).toMatchObject({ art: "marketing", kind: "facility", facilityId: "marketing_center", kosten: 8, confirmToken: "token-marketing_center" });
+  });
+
+  it("ohne Stempel gebaeudeArten bleibt es beim Bedarfs-Gebaeude", () => {
+    kosten.jeGebaeude.marketing_center = 8;
+    expect(waehleUeberschussBau(speicher({ events: nachFanshop }), "K-1")).toMatchObject({ art: "marketing", facilityId: "training_center" });
+  });
+
+  it("ist die Zentrale auf Stufe 5, geht das Marketing-Geld wieder an das beste Bedarfs-Gebaeude", () => {
+    kosten.jeGebaeude.marketing_center = 8;
+    const w = waehleUeberschussBau(speicher({ arten: true, zentraleStufe: 5, events: nachFanshop }), "K-1");
+    expect(w).toMatchObject({ art: "marketing", facilityId: "training_center" });
+  });
+
+  it("die Zentrale zaehlt nie als Bedarfs-Gebaeude aus dem Plan (eigener Weg)", () => {
+    kosten.jeGebaeude = { marketing_center: 8 };
+    plan.rows = [zeile("marketing_center", 99)];
+    // Marketing findet nichts (Zentrale fertig, Plan nur die Zentrale), das Geld geht ans Stadion.
+    expect(waehleUeberschussBau(speicher({ arten: true, zentraleStufe: 5, events: nachFanshop }), "K-1")).toMatchObject({ art: "stadion" });
+  });
+
+  it("passt die naechste Stufe nicht in den Rest, probiert die Regel die naechste Art", () => {
+    kosten.jeGebaeude.marketing_center = 90;
+    const w = waehleUeberschussBau(speicher({ arten: true, events: nachFanshop }), "K-1");
+    expect(w?.art === "marketing" && w.kind === "facility" ? w.facilityId : null).not.toBe("marketing_center");
   });
 });
 

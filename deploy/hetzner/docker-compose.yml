@@ -476,6 +476,8 @@ services:
       OLY_LOHN_UNTEN: ${OLY_LOHN_UNTEN:-}
       # gebaeude-ueberschuss (lib/resolve/gebaeude-ueberschuss.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_GEBAEUDE_UEBERSCHUSS: ${OLY_GEBAEUDE_UEBERSCHUSS:-}
+      # gebaeude-arten (lib/resolve/gebaeude-arten.ts, nur NEUE Spiele): leer = Fanartikel-Fanshop und Marketing-Zentrale, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_GEBAEUDE_ARTEN: ${OLY_GEBAEUDE_ARTEN:-}
       # marktwert-modell (lib/resolve/marktwert-modell.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_MARKTWERT: ${OLY_MARKTWERT:-}
       # eigene-sponsoren (lib/resolve/eigene-sponsoren.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

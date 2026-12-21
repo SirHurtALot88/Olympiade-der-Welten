@@ -24,6 +24,7 @@ import {
   ueberschussArtenReihenfolge,
   type UeberschussArt,
 } from "@/lib/resolve/gebaeude-ueberschuss";
+import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
 import { kassensturzNachSpieltag } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
 
 /**
@@ -84,11 +85,21 @@ function facilityKandidat(save: PersistedSaveGame, teamId: string, facilityId: F
   return { art, kind: "facility", facilityId, kosten: vorschau.upgradeCost, confirmToken: vorschau.confirmToken, variant };
 }
 
-/** Marketing und Sponsoren: das Gebaeude mit dem besten Bedarfs-Wert im KI-Plan (Einnahmegebaeude und die alte Arena sind eigene Arten). Marketing-Zentrale: G4, noch nicht da. */
+/**
+ * Marketing und Sponsoren: im Regelstand `gebaeudeArten` zuerst die Marketing-Zentrale (G4, bis Stufe 5); ist sie fertig ausgebaut oder passt die naechste Stufe nicht, das Gebaeude mit dem
+ * besten Bedarfs-Wert im KI-Plan (Einnahmegebaeude und die alte Arena sind eigene Arten).
+ */
 function marketingKandidat(save: PersistedSaveGame, teamId: string, rest: number): UeberschussBauWahl | null {
+  if (gebaeudeArtenAktivFuer(save.gameState)) {
+    const stufe = save.gameState.seasonState?.teamFacilities?.[teamId]?.facilities?.marketing_center?.level ?? 0;
+    if (stufe < 5) {
+      const zentrale = facilityKandidat(save, teamId, "marketing_center", "marketing", rest);
+      if (zentrale) return zentrale;
+    }
+  }
   const plan = buildAiTeamManagementPreview(save.gameState, teamId)?.buildingPlan ?? [];
   const zeilen = plan
-    .filter((z) => z.buildingType !== "fan_shop" && z.buildingType !== "arena_upgrade" && (z.score ?? 0) >= 45 && z.action !== "downgrade_or_ignore_if_no_cash")
+    .filter((z) => z.buildingType !== "fan_shop" && z.buildingType !== "arena_upgrade" && z.buildingType !== "marketing_center" && (z.score ?? 0) >= 45 && z.action !== "downgrade_or_ignore_if_no_cash")
     .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
   for (const z of zeilen) {
     if (z.currentLevel >= 5) continue;

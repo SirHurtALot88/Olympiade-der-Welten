@@ -1,4 +1,5 @@
 import { GEBAEUDE_UEBERSCHUSS, gebaeudeUeberschussAktivFuer } from "@/lib/resolve/gebaeude-ueberschuss";
+import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
 import type {
   DisciplineCategory,
   GameState,
@@ -12,7 +13,7 @@ import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { previewFacilitySeasonEndFinance } from "@/lib/facilities/facility-season-end-service";
 import { FACILITY_CATALOG, getFacilityLevelDefinition, type FacilityId } from "@/lib/facilities/facility-catalog";
 import { calculateFacilityMaintenanceCost, FACILITY_CONDITION_FULL } from "@/lib/facilities/facility-condition";
-import { applyRecoveryFacilityModifiers, applyTrainingXpFacilityModifiers, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { applyRecoveryFacilityModifiers, applyTrainingXpFacilityModifiers, facilityBaseIncome, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { bauzeitAktiv, bauzeitFuerStufe, bauzeitPasstInSaison, leseGebaeudeBau } from "@/lib/facilities/facility-bauzeit";
 import { countTeamRosterFocusAxes } from "@/lib/facilities/specialist-wing-variant-choice";
 import { countTeamInjuredPlayers, getInjuryRiskPercent } from "@/lib/fatigue/fatigue-injury-service";
@@ -842,7 +843,7 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
     const currentDefinition = getFacilityLevelDefinition(facility.facilityId, currentLevel);
     const nextDefinition = getFacilityLevelDefinition(facility.facilityId, nextLevel);
     const maintenanceCost = currentDefinition?.seasonUpkeep ?? 0;
-    const currentIncome = currentDefinition?.seasonIncome ?? 0;
+    const currentIncome = facilityBaseIncome(teamFacilities, facility.facilityId, currentLevel);
     const upgradeCost = nextDefinition?.upgradeCost ?? 0;
     const positive: string[] = [];
     const negative: string[] = [];
@@ -935,7 +936,7 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
       // Facility architect weighs income buildings on NET cashflow: keep building/upgrading as long as
       // the next level's season income beats its upkeep (avoids the upkeep trap while still expanding).
       if (context.gmArchetype === "facility_architect") {
-        const nextIncome = nextDefinition?.seasonIncome ?? 0;
+        const nextIncome = facilityBaseIncome(teamFacilities, facility.facilityId, nextLevel);
         const nextUpkeep = nextDefinition?.seasonUpkeep ?? 0;
         const netCashflow = nextIncome - nextUpkeep;
         if (netCashflow > 0) {
@@ -948,7 +949,7 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
       // Level netto-positiv ist (Einnahmen > Unterhalt), damit der Unterhalt tragbar bleibt. Organisch
       // über commercialAppetite (Finanzen/Beliebtheit/Cash-Fokus) und surplusSignal skaliert.
       {
-        const nextIncome = nextDefinition?.seasonIncome ?? 0;
+        const nextIncome = facilityBaseIncome(teamFacilities, facility.facilityId, nextLevel);
         const nextUpkeep = nextDefinition?.seasonUpkeep ?? 0;
         if (nextIncome - nextUpkeep > 0) {
           const incomeInvestBoost = round(clamp(commercialAppetite * 14 + (ueberschussRegel ? 0 : surplusSignal * 16), 0, 26), 2);
@@ -969,6 +970,19 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
       if (profile.strategicIntent === "roster_repair") score -= 10;
       positive.push("langfristiger Cashflow hilft Reserven");
       if (profile.strategicIntent === "roster_repair") negative.push("akute Kaderbaustellen sind wichtiger");
+    } else if (facility.facilityId === "marketing_center") {
+      // GEBAEUDE_ARTEN (21.12., Konzept G4): die Marketing-Zentrale ist eine Geld-Senke mit kleinem Ertrag. Aus der Baufreigabe baut die KI sie nur bei starker Marken-Neigung (Kommerz-/Fan-Kultur);
+      // den Hauptweg geht ihr Marketing-Drittel aus dem Ueberschuss (`lib/ai/ai-ueberschuss-bau-service.ts`). Ohne den Stempel gibt es das Gebaeude nicht.
+      if (!gebaeudeArtenAktivFuer(gameState)) {
+        score -= 100;
+        negative.push("Marketing-Zentrale gibt es nur in neuen Spielen");
+      } else {
+        score += finances * 0.15 + commercialAppetite * 30;
+        if (currentLevel >= 3) score -= 20;
+        if (context.team.cash < 20) score -= 10;
+        positive.push("Marketing und Sponsoren: kleiner, verlaesslicher Zusatzertrag");
+        if (context.team.cash < 20) negative.push("Cash ist fuer Marketing knapp");
+      }
     } else if (facility.facilityId === "academy") {
       score += context.youthCount * 7 + ambition * 0.12 + (objectiveBias?.developmentPriority ?? 0) * 8;
       // Entwickler-/Mentor-Identität wertet die Development-Gebäude mit auf.

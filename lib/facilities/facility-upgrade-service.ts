@@ -11,6 +11,7 @@ import {
 } from "@/lib/facilities/facility-catalog";
 import {
   calculateFacilityIncome,
+  facilityEffectText,
   calculateFacilityUpkeep,
   getFacilityEfficiency,
   getTeamFacilityState,
@@ -20,6 +21,7 @@ import { fertigAnText, legeBauAn, leseGebaeudeBau, planeBauzeit } from "@/lib/fa
 import { FACILITY_CONDITION_FULL } from "@/lib/facilities/facility-condition";
 import { pruefeGebaeudeGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 
 export type FacilityUpgradePreview = {
@@ -206,13 +208,17 @@ export function previewFacilityUpgrade(
       : null;
   const nextTeamFacilities =
     facility && nextLevel != null && nextDefinition
-      ? buildNextFacilityState({
-          current: teamFacilities,
-          facilityId,
-          nextLevel,
-          seasonId: gameState.season.id,
-          variant: facilityId === "specialist_wing" ? normalizedVariant : undefined,
-        })
+      ? {
+          ...buildNextFacilityState({
+            current: teamFacilities,
+            facilityId,
+            nextLevel,
+            seasonId: gameState.season.id,
+            variant: facilityId === "specialist_wing" ? normalizedVariant : undefined,
+          }),
+          // GEBAEUDE_ARTEN (21.12.): der abgeleitete Fan-Faktor reist in die Vorschau mit (nur zum Rechnen, nie gespeichert).
+          ...(teamFacilities.fanartikelFaktor != null ? { fanartikelFaktor: teamFacilities.fanartikelFaktor } : {}),
+        }
       : teamFacilities;
   const currentUpkeep = calculateFacilityUpkeep(teamFacilities);
   const newUpkeep = calculateFacilityUpkeep(nextTeamFacilities);
@@ -255,6 +261,8 @@ export function previewFacilityUpgrade(
   }
   // ARENA (22.11.): mit den Platzarten ersetzt der Ausbau von Hand (Finanzen, Reiter Arena) das Gebaeude "Arena Upgrade".
   if (facilityId === "arena_upgrade" && action === "upgrade" && arenaAktiv(gameState)) blockingReasons.push("arena_ersetzt_durch_platzarten");
+  // GEBAEUDE_ARTEN (21.12.): die Marketing-Zentrale gibt es nur in Spielen mit dem Stempel `gebaeudeArten` (nur neue Spiele).
+  if (facilityId === "marketing_center" && action === "upgrade" && !gebaeudeArtenAktivFuer(gameState)) blockingReasons.push("marketing_zentrale_nur_neue_spiele");
   if (cashAfter != null && cashAfter < 0) blockingReasons.push("insufficient_cash");
   // Finanzkonzept V2: Gebaeude zahlen aus dem Investitionstopf des Vorstands (hart, Mensch und KI gleich).
   // GEBAEUDE_UEBERSCHUSS (21.12.): die KI zahlt aus dem Ueberschuss, nicht aus dem Investitionstopf; die Sparauflage des Vorstands gilt weiter (hart, Mensch und KI gleich).
@@ -292,8 +300,8 @@ export function previewFacilityUpgrade(
     facility: facility ? { facilityId, label: facility.label, variant: normalizedVariant } : null,
     currentLevel,
     nextLevel,
-    currentEffect: currentDefinition?.effectDescription ?? "Level 0: kein Effekt",
-    nextEffect: nextDefinition?.effectDescription ?? (action === "downgrade" && nextLevel === 0 ? "Level 0: kein Effekt" : null),
+    currentEffect: facilityEffectText(teamFacilities, facilityId, currentLevel) ?? "Level 0: kein Effekt",
+    nextEffect: (nextLevel != null ? facilityEffectText(nextTeamFacilities, facilityId, nextLevel) : null) ?? (action === "downgrade" && nextLevel === 0 ? "Level 0: kein Effekt" : null),
     upgradeCost,
     refundAmount,
     currentUpkeep,

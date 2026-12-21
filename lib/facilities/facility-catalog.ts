@@ -7,6 +7,7 @@ export type FacilityId =
   | "scouting_office"
   | "analytics_room"
   | "fan_shop"
+  | "marketing_center"
   | "arena_upgrade"
   | "academy"
   | "specialist_wing";
@@ -180,6 +181,24 @@ export const FACILITY_CATALOG: FacilityCatalogEntry[] = [
       { level: 3, effectDescription: "+11.7 Cash/Saison", upgradeCost: 23, seasonUpkeep: 1.4, seasonIncome: 11.7 },
       { level: 4, effectDescription: "+17.2 Cash/Saison", upgradeCost: 36, seasonUpkeep: 2.2, seasonIncome: 17.2 },
       { level: 5, effectDescription: "+25.0 Cash/Saison", upgradeCost: 56, seasonUpkeep: 3.4, seasonIncome: 25.0 },
+    ],
+  },
+  {
+    facilityId: "marketing_center",
+    label: "Marketing-Zentrale",
+    // GEBAEUDE_ARTEN (21.12., Konzept G4, Stempel `gebaeudeArten`, nur neue Spiele): Sponsor- und Marketing-Einnahmen, skaliert mit der Beliebtheit des Teams (wie die Arena).
+    // Die Zahlen unter `seasonIncome` sind die Rendite des Endmodells V7 (4,5 % der aufgelaufenen Baukosten, Modell `gebaeudeArten`); Unterhalt und Pflege fressen sie fast ganz auf:
+    // die Zentrale ist eine Senke fuer Geld mit kleinem Ertrag, keine Geldmaschine. In einem Spiel ohne den Stempel (`alt`) ist sie nicht baubar.
+    description: "Sponsor- und Marketing-Einnahmen, skaliert mit der Beliebtheit des Teams. Eine Geld-Senke mit kleinem Ertrag.",
+    maxLevel: 5,
+    effectType: "season_income",
+    effectDescription: "Marketing-Einnahmen (× Beliebtheit)",
+    levels: [
+      { level: 1, effectDescription: "+0.4 Cash/Saison × Beliebtheit", upgradeCost: 8, seasonUpkeep: 0.7, seasonIncome: 0.4 },
+      { level: 2, effectDescription: "+1.0 Cash/Saison × Beliebtheit", upgradeCost: 14, seasonUpkeep: 1.2, seasonIncome: 1.0 },
+      { level: 3, effectDescription: "+2.0 Cash/Saison × Beliebtheit", upgradeCost: 23, seasonUpkeep: 2.1, seasonIncome: 2.0 },
+      { level: 4, effectDescription: "+3.6 Cash/Saison × Beliebtheit", upgradeCost: 36, seasonUpkeep: 3.3, seasonIncome: 3.6 },
+      { level: 5, effectDescription: "+6.2 Cash/Saison × Beliebtheit", upgradeCost: 56, seasonUpkeep: 4.8, seasonIncome: 6.2 },
     ],
   },
   {
