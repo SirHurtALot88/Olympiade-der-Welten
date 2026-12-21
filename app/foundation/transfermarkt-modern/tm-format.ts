@@ -19,6 +19,26 @@ export function zahlC(wert: number | null | undefined, nachkomma = 1): string {
   return de(wert, nachkomma);
 }
 
+/** Marktwert-Spanne eines Fremden (Stempel `marktwertNebel`, Chris 21.12.); `null`/`undefined` oder exakt = die Zahl gilt. */
+export type MwSpanneAnzeige = { von: number; bis: number; exakt: boolean } | null | undefined;
+
+/** Ist der Marktwert dieser Zeile verschleiert (eine echte Spanne, nicht exakt)? */
+export function mwVerschleiert(spanne: MwSpanneAnzeige): spanne is { von: number; bis: number; exakt: false } {
+  return spanne != null && !spanne.exakt && Number.isFinite(spanne.von) && Number.isFinite(spanne.bis);
+}
+
+/** „24 bis 31“ (ohne C) bei einer Spanne, sonst die genaue Zahl mit `nachkomma` Stellen; `faktor` rechnet die Spanne auf eine abgeleitete Zahl um (zum Beispiel Ablöse = Marktwert x Faktor). */
+export function mwSpanneText(wert: number | null | undefined, spanne: MwSpanneAnzeige, nachkomma = 1, faktor = 1): string {
+  if (mwVerschleiert(spanne)) return `${de(spanne.von * faktor, 0)} bis ${de(spanne.bis * faktor, 0)}`;
+  return wert == null || !Number.isFinite(wert) ? "—" : de(wert, nachkomma);
+}
+
+/** Sortier- und Filterwert eines Marktwerts: bei einer Spanne nur der untere Rand (nie die wahre Zahl, Nebel), sonst der Wert. */
+export function mwSortWert(wert: number | null | undefined, spanne: MwSpanneAnzeige): number | null {
+  if (mwVerschleiert(spanne)) return spanne.von;
+  return wert == null || !Number.isFinite(wert) ? null : wert;
+}
+
 /** Jahresgehalt → je Spieltag (Finanzkonzept V2, Abschnitt 2.1: Jahresgehalt ÷ 20). */
 export const SPIELTAGE_JE_SAISON = 20;
 export function jeSpieltag(jahresgehalt: number | null | undefined): number | null {

@@ -1,25 +1,54 @@
 /**
  * MARKTWERT-ANZEIGE (M3, Stempel `marktwertModell`, Doku `docs/regeln/marktwert.md`): was ein Betrachter vom Marktwert eines Spielers sieht.
  *
- * Chris 21.12. (Aenderung am selben Tag): **Der Marktwert ist fuer ALLE Spieler genau zu sehen, auch fuer fremde, ohne Spanne nach Scouting-Stufe.** Er ist ohnehin nur ein Anhaltspunkt;
- * die verdeckte Staerke, das Potenzial und das Buch bleiben verborgen (das Buch geht nie an den Browser, nur der fertige Wert). Sortieren, Filtern und Summen rechnen mit dem genauen Wert.
- * Das Feld `exakt` bleibt im Typ (immer `true`), damit Anzeige-Stellen, die eine Spanne kennen, unveraendert laufen.
+ * Mit Stempel `marktwertNebel` (Chris 21.12., „Wunderkinder verschleiern“): EIGENE Spieler zeigen den Marktwert exakt, FREMDE eine SPANNE (zum Beispiel „24 bis 31“). Ungescoutet ist sie sehr breit
+ * (etwa ±45 %), mit jeder Wissensstufe (Scouting-Buero, Fund, frueherer Kader) wird sie enger (±30/18/11/7/4 %); erst in der Verhandlung nennt die Gegenseite ihre Forderung. Sehr junge
+ * Ungescoutete bekommen eine noch breitere Spanne (bis x1,4 bei 18 Jahren). Der wahre Wert liegt irgendwo in der Spanne, NICHT in der Mitte (Lage je Spieler fest, `altersZufall(id, "mw", "spanne")`).
+ * Sortieren und Filtern rechnen mit dem unteren Rand (`von`), nie mit dem wahren Wert. Ohne den Stempel (alte Spiele, Rueckweg) sind alle genau, wie seit Chris 21.12. (#2822).
+ * Das Buch (verdeckte Staerken) geht nie an den Browser, nur die fertige Anzeige. Der echte Marktwert (Abloese, Draft, Kaufpreise) bleibt serverseitig genau.
  *
- * Reine Funktion ohne IO.
+ * Reine Funktionen ohne IO (das Scouting-Wissen liefert der Aufrufer als Stufe).
  */
+import { altersZufall } from "@/lib/training/entwicklung-alter";
+
 export type MwAnzeige = { von: number; bis: number; exakt: boolean };
 
-/** Die Anzeige eines Marktwerts: immer eine genaue Zahl (zwei Stellen), `von` = `bis`. */
-export function marktwertAnzeigeVon(mw: number): MwAnzeige {
-  const wert = Math.max(0, Number.isFinite(mw) ? mw : 0);
-  const w = Math.round(wert * 100) / 100;
-  return { von: w, bis: w, exakt: true };
+/** Halbbreite der Spanne je Wissensstufe (0 bis 5): ungescoutet 45 %, dann 30, 18, 11, 7 und voll gescoutet 4 %. */
+export function spannenHalbbreite(stufe: number): number {
+  const s = Math.max(0, Math.min(5, Math.floor(Number.isFinite(stufe) ? stufe : 0)));
+  return [0.45, 0.3, 0.18, 0.11, 0.07, 0.04][s]!;
 }
 
-/** Der Wert fuer Sortieren, Filtern und Summen: der genaue Wert. */
+/** Zuschlag auf die Breite fuer sehr junge, kaum gescoutete Spieler (Stufe 0 und 1, Alter unter 24): 18 Jahre x1,375 ... 23 Jahre x1,06, ab 24 x1. Das Alter selbst bleibt verdeckt, nur die Breite verraet „jung“. */
+export function jugendBreite(stufe: number, alter: number | null | undefined): number {
+  if (stufe >= 2 || alter == null || !Number.isFinite(alter) || alter >= 24) return 1;
+  return 1 + (24 - Math.max(18, alter)) / 16;
+}
+
+const r1 = (x: number) => Math.round(x * 10) / 10;
+
+/**
+ * Die Anzeige eines Marktwerts. `exakt` (oder ohne Eingabe) = eine genaue Zahl (zwei Stellen, `von` = `bis`); sonst eine Spanne, in der der wahre Wert an fester, nicht mittiger Stelle liegt.
+ */
+export function marktwertAnzeigeVon(mw: number, playerId?: string, input?: { exakt: boolean; stufe: number; alter?: number | null }): MwAnzeige {
+  const wert = Math.max(0, Number.isFinite(mw) ? mw : 0);
+  if (!input || !playerId || input.exakt || wert <= 0) {
+    const w = Math.round(wert * 100) / 100;
+    return { von: w, bis: w, exakt: true };
+  }
+  const halb = spannenHalbbreite(input.stufe) * jugendBreite(input.stufe, input.alter);
+  // Lage 0,15 bis 0,40 oder 0,60 bis 0,85: der wahre Wert sitzt nie in der Mitte (0,5) und nie am Rand.
+  const z = altersZufall(playerId, "mw", "spanne");
+  const lage = z < 0.5 ? 0.15 + 0.25 * (z / 0.5) : 0.6 + 0.25 * ((z - 0.5) / 0.5);
+  const von = Math.max(0, Math.floor(wert * (1 - 2 * halb * lage) * 10) / 10);
+  const bis = Math.max(von, Math.ceil(wert * (1 + 2 * halb * (1 - lage)) * 10) / 10);
+  return { von: r1(von), bis: r1(bis), exakt: false };
+}
+
+/** Der Wert fuer Sortieren, Filtern und Summen: der untere Rand der Spanne (exakt: der Wert selbst). */
 export const marktwertAnzeigeSortWert = (a: MwAnzeige): number => a.von;
 
-/** Text fuer die Anzeige: „24,5“ (bei einer Spanne „24 bis 31“, falls ein Aufrufer sie noch baut). */
+/** Text fuer die Anzeige: „24,5“ oder „24 bis 31“. */
 export function marktwertAnzeigeText(a: MwAnzeige, stellen = 1): string {
   const f = (x: number) => x.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: stellen });
   return a.exakt ? f(a.von) : `${f(a.von)} bis ${f(a.bis)}`;
