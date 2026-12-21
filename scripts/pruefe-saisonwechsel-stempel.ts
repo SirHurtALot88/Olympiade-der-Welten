@@ -140,6 +140,7 @@ import { apronRegelFuer } from "@/lib/resolve/apron-regel";
 import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
 import { ligageldFuer } from "@/lib/resolve/ligageld";
 import { lohnKlassenFuer } from "@/lib/resolve/lohn-klassen";
+import { eigeneSponsorenFuer } from "@/lib/resolve/eigene-sponsoren";
 import { marktwertModellFuer } from "@/lib/resolve/marktwert-modell";
 import { auslandNiveauFuer } from "@/lib/resolve/ausland-niveau";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
@@ -297,6 +298,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("apronScharf", "apronScharf", apronScharfFuer(gs, md)),
     z("ligageld", "ligageld", ligageldFuer(gs, md)),
     z("lohnKlassen", "lohnKlassen", lohnKlassenFuer(gs, md)),
+    z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
     z("marktwertModell", "marktwertModell", marktwertModellFuer(gs, md)),
     z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),

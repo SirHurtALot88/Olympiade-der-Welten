@@ -35,11 +35,13 @@ afterAll(() => {
 });
 
 describe("Neues Spiel stempelt neu", () => {
-  it("Ligageld, Lohnklassen und Marktwert-Modell stehen nach dem Anlegen auf neu", () => {
+  it("Ligageld, Lohnklassen, Marktwert-Modell und eigene Sponsoren stehen nach dem Anlegen auf der neuen Regel", () => {
     const ss = legeAn("neu-stempel");
-    for (const feld of ["ligageld", "lohnKlassen", "marktwertModell"]) {
-      expect(ss[feld]?.wechsel?.[0]?.format, feld).toBe("neu");
-      expect(ss[feld]?.ursprung, feld).toBe("neu");
+    // Das Ligageld heisst seit #2809 im Standard `wertung` (Bundesliga pur), die anderen drei `neu`.
+    const soll: Record<string, string> = { ligageld: "wertung", lohnKlassen: "neu", marktwertModell: "neu", eigeneSponsoren: "neu" };
+    for (const [feld, wert] of Object.entries(soll)) {
+      expect(ss[feld]?.wechsel?.[0]?.format, feld).toBe(wert);
+      expect(ss[feld]?.ursprung, feld).toBe(wert);
     }
   }, 120_000);
 

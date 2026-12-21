@@ -250,6 +250,11 @@ export type TopfEingabe = {
   zusage?: Record<string, number>;
   /** STERNE (07.12.): der Marktgroessen-Term entfaellt (die Beliebtheit steckt im Ruf und damit in den Sternen). */
   ohneMarkt?: boolean;
+  /**
+   * EIGENE SPONSOREN (21.12., Stempel `eigeneSponsoren`): FESTER Topf in C (Summe aller Teams), unabhaengig von Gehaeltern, Kader-Ersatz, Bremse, Uebertrag und Liga-Wert-Korrektur.
+   * Ohne das Feld rechnet der Topf wie bisher aus Kosten minus Plan-Einnahmen.
+   */
+  festerTopf?: number;
 };
 
 export type TopfTeamErgebnis = { teamId: string; x: number; passung: number; grundbetrag: number };
@@ -317,10 +322,12 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
   const betriebsteilRoh = e.teams.reduce((s, x) => s + (x.kosten - x.planEinnahmen), 0);
   const vor = e.betriebsteilVorjahr ?? richtwertSaison1(e.teams);
   const betriebsteil = e.ohneBremse ? betriebsteilRoh : Math.min(vor * t.bremse[1], Math.max(vor * t.bremse[0], betriebsteilRoh));
-  const kaderErsatz = e.kaderErsatz === 1 ? (t.kaderErsatzAnteil + (e.saison1 ? t.kaderErsatzZuschlagSaison1 : 0)) * e.teams.reduce((s, x) => s + x.kaderwert, 0) : 0;
+  const fest = e.festerTopf != null && Number.isFinite(e.festerTopf);
+  const kaderErsatz = !fest && e.kaderErsatz === 1 ? (t.kaderErsatzAnteil + (e.saison1 ? t.kaderErsatzZuschlagSaison1 : 0)) * e.teams.reduce((s, x) => s + x.kaderwert, 0) : 0;
   const deckel = t.wertKorrekturDeckel * F * (betriebsteil + kaderErsatz);
-  const wertKorrektur = Math.round(Math.min(deckel, Math.max(-deckel, e.wertKorrektur ?? 0)) * 10) / 10;
-  const topf = F * (betriebsteil + kaderErsatz) - e.uebertrag - wertKorrektur;
+  const wertKorrektur = fest ? 0 : Math.round(Math.min(deckel, Math.max(-deckel, e.wertKorrektur ?? 0)) * 10) / 10;
+  const uebertrag = fest ? 0 : e.uebertrag;
+  const topf = fest ? (e.festerTopf as number) : F * (betriebsteil + kaderErsatz) - uebertrag - wertKorrektur;
   const farbTopf: [number, number] = [runde1(t.farbTopf[1] * F), runde1(t.farbTopf[2] * F)];
   const treueSumme = e.teams.reduce((s, x) => s + x.treue, 0);
   const zielReserve = e.teams.reduce((s, x) => s + (Number.isFinite(x.zielReserve) ? x.zielReserve! : 0), 0);
@@ -390,7 +397,7 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
     betriebsteil,
     betriebsteilRoh,
     kaderErsatz,
-    uebertrag: e.uebertrag,
+    uebertrag,
     wertKorrektur,
     topf,
     hauptTopf,
