@@ -10,3 +10,9 @@ Anlass: Der Befund „nach dem Startdraft nur 10 billige Spieler, danach vertrag
 
 ## Aufruf
 `OLY_APP_SQLITE_PATH=/tmp/x.sqlite [MESS_MODE=manager] [OLY_LIGA_FORMAT=40] [OLY_MARKTWERT=alt …] npx tsx scripts/miss-draft-verlauf-21-12.ts` (ca. 5 Minuten, schreibt nur in die genannte SQLite).
+
+## Passung der Picks zu den Teams (Werkzeug `scripts/pruefe-draft-picks-passung-21-12.ts`)
+Gleiche Funktion wie der Draft (`storyDelta`, `storyVerstoss`), je Team Ø Fit der Picks, Meiden-Treffer, Top-6 und Kader. 40 Teams, Battle:
+- Gesamtfit Ø je Team: heute 1,69, mit Marktwert/Ligageld/Lohnklassen auf `alt` 1,68, Live-Stand CF new 1,16 (alte Regeln). Meiden-Treffer je Team 2,3 / 2,2 / 3,0.
+- Schwere Teams heute gegen CF new: Death Peaches Fit −1,90 → 1,42 (Meiden 11 → 7), Project Suicide −1,31 → 1,29 (6 → 0), Cold Steel 1,72 → 2,57, Silver Soldiers 1,81 → 1,62 (Meiden 7 → 6).
+- Muster „wenige Stars, Kader 10 bis 11“ (P-S, R-L, H-R, H-T, V-V u. a.) gibt es unverändert auch im Live-Stand CF new; es kommt aus dem Kaderplan, nicht aus den neuen Stempeln.
