@@ -1,21 +1,20 @@
 /**
  * SICHT-WAECHTER (13.12., Chris: "Bild = Wertung"; docs/regeln/sicht-waechter.md): Pruefungen auf der Spur eines ganzen Rennens aus dem Node-Motor.
  *  A. Selbsttest: jede Pruefung bleibt bei einer guten Spur gruen und wird bei einer ABSICHTLICH KAPUTTEN Spur rot (sonst waechst ein Waechter, der nie anschlaegt).
- *  B. Echte Rennen (Zeitfahren Hoellenschlund, acht Saaten Spielregel, zwei Saaten Aufnahme-Hebel): Naehe, Blick, Kamera, Weg.
+ *  B. Echte Rennen (Zeitfahren, Feld-Etappen, Grosse Staffel): Naehe, Blick, Kamera, Weg, je eigene Datei (arena-sicht-waechter-*.test.ts, Aufteilung 21.12.).
  *     Bekannte Fehler stehen in ERWARTET_ROT (lib/battle/sicht-waechter.ts); alles andere muss gruen sein.
  *  C. Die Sonde ist reine Anzeige: sie aendert weder das Ergebnis eines Spiels noch bleibt ein QA-Schalter haengen.
- * Neue Disziplin: einen Eintrag in DISZIPLINEN, dessen Motor dieselbe Spur schreibt (docs/regeln/sicht-waechter.md).
+ * Neue Disziplin: einen Eintrag in DISZIPLINEN einer dieser Dateien (oder eine neue Datei mit echteRennen(...)), dessen Motor dieselbe Spur schreibt (docs/regeln/sicht-waechter.md).
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
-  BLICK_SCHLUESSEL_WINKEL, ERWARTET_ROT, KONTAKT_ARTEN, PRUEFUNGEN, SICHT_GRENZEN,
+  BLICK_SCHLUESSEL_WINKEL, KONTAKT_ARTEN, PRUEFUNGEN, SICHT_GRENZEN,
   pruefeBlick, pruefeKamera, pruefeKarte, pruefeNaehe, pruefeWeg,
-  type Befund, type PruefName, type SichtBild, type SichtSpur,
+  type SichtBild, type SichtSpur,
 } from "@/lib/battle/sicht-waechter";
 
 import { oeffneSichtSeite } from "../scripts/lib/sicht-waechter-lauf.mjs";
@@ -222,148 +221,7 @@ describe("Sicht-Waechter, Selbsttest: gute Spur gruen, kaputte Spur rot", () => 
   });
 });
 
-// ---------------------------------------------------------------------------------------------------------------- B. Echte Rennen
-type Lauf = { id: string; titel: string; spuren: () => SichtSpur[]; pruefungen: PruefName[]; mindestEreignisse?: number };
-// Seit der Naehe-Regel (Kontakt nur bei hoechstens 1,4 m, 13.12.) sind Koerperkontakte selten (rund einer je vier Spiele): feste Saaten, in denen die Spielregel Kontakt hat
-// (gefunden mit der Spur, scripts/pruefe-sicht-waechter.ts), damit Kamera und Naehe etwas zu pruefen haben.
-const SAATEN = [1337, 6, 10, 16, 17, 18, 25, 45, 58, 60];
-const SAATEN_QA = [1337, 1];
-
-/** Eine Disziplin = ein Eintrag. Weitere Disziplinen (TDM, Staffel, ...) tragen sich hier ein, sobald ihr Motor die Spur schreibt. */
-const DISZIPLINEN: { id: string; titel: string; laeufe: Lauf[] }[] = [];
-const ZF: { seite: Awaited<ReturnType<typeof oeffneSichtSeite>> | null; spuren: Map<string, SichtSpur> } = { seite: null, spuren: new Map() };
-const zfSpuren = (kontakt: string, saaten: number[]) => () => saaten.map((saat) => {
-  const k = `${kontakt}|${saat}`;
-  if (!ZF.spuren.has(k)) ZF.spuren.set(k, ZF.seite!.spur({ saat, kontakt }));
-  return ZF.spuren.get(k)!;
-});
-DISZIPLINEN.push({
-  id: "time-trial", titel: "Zeitfahren Hoellenschlund",
-  laeufe: [
-    { id: "neu", titel: "Spielregel (bahnKontakt neu), 8 Saaten", spuren: zfSpuren("neu", SAATEN), pruefungen: ["naehe", "blick", "kamera", "weg", "karte"], mindestEreignisse: 8 },
-    { id: "qa", titel: "Aufnahme-Hebel (bahnKontakt qa), 2 Saaten", spuren: zfSpuren("qa", SAATEN_QA), pruefungen: ["naehe"] },
-  ],
-});
-
-// FELD-ETAPPE DER RUNDFAHRT (20.12., Chris: "Interaktionen nur, wenn beide Figuren in Rechnung UND Bild direkt beieinander sind"): erste Etappe einer Rundfahrt mit Abschnitten (Massenstart, sechs Spuren, Trichter),
-// Stempel zeitfahrenKontaktNaehe an (Messhebel). Je Gebiet und Streckentyp feste Saaten mit Kontakten; die alte Regel faehrt zur Gegenprobe EIN Rennen, das rot sein MUSS (sonst prueft der Waechter nichts).
-// Bekannt: im Typ Bergig bleibt je fuenf Saaten etwa ein Blick-Befund bei kriechendem Lauf (4 Grad ueber der Grenze), darum ist Bergig nicht in der CI-Liste (docs/design/zeitfahren-kontakt-naehe-20-12.md).
-const FELD_LAEUFE = [
-  { id: "frostpass-flach", gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", saaten: [7, 11, 23] },
-  { id: "hoellenschlund-klassisch", gebiet: "hoellenschlund", typ: "klassisch", kulisse: "etappe-vulkan", saaten: [5, 17] },
-  { id: "wuestenpfad-dirt", gebiet: "wuestenpfad", typ: "dirt", kulisse: "wueste-hitze", saaten: [5, 29] },
-  // Die Etappen 2 und 3 der Rundfahrt (PM-Sichtung 20.12.: dort standen Kontakte im Bild weit auseinander, die Spur gilt sonst nur Etappe 1): Etappe 3 ist wieder ein Massenstart (Kopfstein, Moorwald),
-  // Etappe 2 das Zeitfahren (Naehe und Blick; die Kamera dort hat ein eigenes, aelteres Randproblem: ein zweiter Kontakt waehrend des Halts auf einem Treibsand-Sturz, nicht Teil dieser Regel).
-  { id: "frostpass-flach-etappe3", gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", saaten: [7, 11, 23], etappe: 2 },
-  { id: "frostpass-flach-etappe2", gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", saaten: [7, 11, 23], etappe: 1, nur: ["naehe", "blick"] },
-] as const satisfies ReadonlyArray<{ id: string; gebiet: string; typ: string; kulisse: string; saaten: readonly number[]; etappe?: number; nur?: readonly string[] }>;
-const FELD_SPUREN = new Map<string, SichtSpur>();
-const feldSpuren = (l: (typeof FELD_LAEUFE)[number], naehe = true) => () => l.saaten.map((saat) => {
-  const k = `${l.id}|${saat}|${naehe}`;
-  if (!FELD_SPUREN.has(k)) FELD_SPUREN.set(k, ZF.seite!.feldSpur({ saat, gebiet: l.gebiet, typ: l.typ, kulisse: l.kulisse, naehe, etappe: "etappe" in l ? l.etappe : 0 }) as SichtSpur);
-  return FELD_SPUREN.get(k)!;
-});
-DISZIPLINEN.push({
-  id: "time-trial-feld", titel: "Zeitfahren Rundfahrt, Feld-Etappe (Stempel zeitfahrenKontaktNaehe)",
-  laeufe: FELD_LAEUFE.map((l) => ({ id: l.id, titel: `${l.gebiet} ${l.typ}, ${l.saaten.length} Saaten`, spuren: feldSpuren(l), pruefungen: ("nur" in l ? l.nur : ["naehe", "blick", "kamera", "weg", "karte"]) as PruefName[], mindestEreignisse: 6 })),
-});
-
-// GROSSE STAFFEL (Anschluss B1, 18.12.): ein ganzes Liga-Rennen (16 Teams, k=6) im Node-Motor mit der Regie-Kamera der Arena-Leinwand (1240 x 470, Zoomfaktor 1,5,
-// Rangturm links; arena-engine/84-03 sgzSichtLauf). Geprueft: Uebergabe-Naehe (hoechstens 1,4 m), Kontakt-Naehe (Ellbogen, Verhaken, Abprall), Blickrichtung in Laufrichtung,
-// gefilmte Figuren im Bild, Fuesse auf dem Weg. Die Kader sind die der Kaderfamilie des Live-Stands (wie tests/staffel-gross-regie.test.ts).
-const STAFFEL_SAATEN = [11, 12, 13];
-const SG_SPUREN = new Map<number, SichtSpur>();
-function staffelTeams16(): unknown[][] {
-  const familie = JSON.parse(readFileSync(path.resolve(process.cwd(), "data/generated/kaderfamilie-live-save.json"), "utf8"));
-  const m = new Map<string, unknown[]>();
-  for (const v of familie.varianten) { if (!m.has(v.heimName)) m.set(v.heimName, v.heim); if (!m.has(v.gastName)) m.set(v.gastName, v.gast); }
-  const basis = [...m.values()] as Array<Array<Record<string, unknown>>>;
-  const aus: unknown[][] = [];
-  for (let i = 0; i < 16; i++) {
-    const b = basis[i % basis.length]!;
-    const suf = i >= basis.length ? " " + "I".repeat(Math.floor(i / basis.length)) : "";
-    aus.push(b.map((p) => ({ ...p, n: `${p.n}${suf}`, id: `${p.id}${suf}` })).slice(0, 6));
-  }
-  return aus;
-}
-const sgSpuren = (saaten: number[]) => () => saaten.map((saat) => {
-  if (!SG_SPUREN.has(saat)) SG_SPUREN.set(saat, ZF.seite!.staffelSpur({ teams: staffelTeams16(), saat, k: 6, spurDt: 0.05 }));
-  return SG_SPUREN.get(saat)!;
-});
-DISZIPLINEN.push({
-  id: "staffel-gross", titel: "Grosse Staffel (16 Teams, Kamera der Arena)",
-  laeufe: [{ id: "liga", titel: "Liga-Rennen, 3 Saaten", spuren: sgSpuren(STAFFEL_SAATEN), pruefungen: ["naehe", "blick", "kamera", "weg"], mindestEreignisse: 100 }],
-});
-
-function bewerte(schluessel: string, befunde: Befund[]) {
-  const grund = ERWARTET_ROT[schluessel];
-  const zeilen = befunde.slice(0, 5).map((b) => `Saat ${b.saat}, t=${b.t} s: ${b.text}`);
-  if (grund) {
-    if (befunde.length === 0) throw new Error(`ERWARTET ROT, IST ABER GRUEN: "${schluessel}" ist behoben. Eintrag in ERWARTET_ROT (lib/battle/sicht-waechter.ts) und in docs/regeln/sicht-waechter.md streichen. Bekannt war: ${grund}`);
-    return; // erwartet rot und rot: die Pruefung schlaegt an, wie vorgesehen
-  }
-  expect(zeilen, `Sicht-Waechter ${schluessel}: ${befunde.length} Befunde`).toEqual([]);
-}
-
-describe("Sicht-Waechter, echte Rennen", () => {
-  // Die Spuren (10 + 2 volle Rennen, lokal rund 16 s, auf der CI mit Last ein Mehrfaches) entstehen EINMAL hier, mit eigener grosszuegiger Frist,
-  // nicht im ersten Test: dort riss sie die allgemeine 20-s-Grenze (Rundfahrt-Stand ab #2288). Geprueft wird danach dasselbe wie vorher.
-  beforeAll(async () => {
-    ZF.seite = await oeffneSichtSeite(MOCKUPS);
-    for (const d of DISZIPLINEN) for (const lauf of d.laeufe) lauf.spuren();
-  }, 240_000);
-  afterAll(() => { ZF.seite?.schliessen(); });
-
-  it("Gegenprobe Feld-Etappe: mit der alten Regel (ohne Stempel) schlaegt die Naehe-Pruefung an, mit dem Stempel nicht", () => {
-    const alt = ZF.seite!.feldSpur({ saat: 11, gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", naehe: false }) as SichtSpur;
-    expect(PRUEFUNGEN.naehe(alt).length, "alte Regel: Fernkontakte").toBeGreaterThan(0);
-    const neu = feldSpuren(FELD_LAEUFE[0])()[1];
-    expect(PRUEFUNGEN.naehe(neu)).toEqual([]);
-  }, 60_000);
-
-  it("Gegenprobe Etappe 3 der Rundfahrt: ohne Stempel stehen Kontakte weit auseinander, mit dem Stempel nicht", () => {
-    const alt = ZF.seite!.feldSpur({ saat: 7, gebiet: "frostpass", typ: "flach", kulisse: "bergzeitfahren-alpen", naehe: false, etappe: 2 }) as SichtSpur;
-    expect(PRUEFUNGEN.naehe(alt).length, "alte Regel: Fernkontakte in Etappe 3").toBeGreaterThan(0);
-  }, 120_000);
-
-  for (const d of DISZIPLINEN) {
-    describe(d.titel, () => {
-      for (const lauf of d.laeufe) {
-        describe(lauf.titel, () => {
-          it("die Spur ist brauchbar (Iso-Welt aktiv, gezeichnet, Ereignisse und Bilder da)", () => {
-            for (const s of lauf.spuren()) {
-              expect(s.iso, `Saat ${s.saat}: Iso-Welt aktiv`).toBe(true);
-              expect(s.bilder.length, `Saat ${s.saat}: Messbilder`).toBeGreaterThan(lauf.id.includes("-etappe") ? 200 : 300);   // Rundfahrt-Etappen 2 und 3 sind kuerzer
-              expect(s.bilder.some((b) => b.laeufer.some((l) => l.blick != null)), `Saat ${s.saat}: Blick gezeichnet`).toBe(true);
-            }
-            if (lauf.pruefungen.includes("karte")) {
-              const sp = lauf.spuren();
-              for (const s of sp) expect(Array.isArray(s.karten), `Saat ${s.saat}: Spur traegt die Support-Karten`).toBe(true);
-              const support = sp.reduce((a, s) => a + s.ereignisse.filter((e) => e.art === "anschieben" || e.art === "hilfe").length, 0);
-              const karten = sp.reduce((a, s) => a + (s.karten?.length ?? 0), 0);
-              if (support >= 3) expect(karten, `${support} Support-Ereignisse, aber keine einzige Karte (die Karten-Pruefung wuerde nichts sehen)`).toBeGreaterThan(0);
-              // Paar-Marke (20.12.): zu jeder gezeigten Support-Karte liegt Ring und Band um das Paar, solange beide nah genug im Bild stehen (hoechstens 2,0 Figurenhoehen)
-              for (const s of sp) expect(Array.isArray(s.marken), `Saat ${s.saat}: Spur traegt die Paar-Marken`).toBe(true);
-              const gezeichnet = sp.reduce((a, s) => a + (s.marken ?? []).filter((m) => m.gezeichnet > 0).length, 0);
-              if (karten >= 3) expect(gezeichnet, `${karten} Support-Karten, aber keine einzige Paar-Marke gezeichnet`).toBeGreaterThan(0);
-            }
-            if (lauf.mindestEreignisse) {
-              const n = lauf.spuren().reduce((a, s) => a + s.ereignisse.filter((e) => KONTAKT_ARTEN[e.art]).length, 0);
-              expect(n, "Koerperkontakte ueber alle Saaten (sonst prueft die Kamera nichts)").toBeGreaterThanOrEqual(lauf.mindestEreignisse);
-            }
-          });
-          for (const p of lauf.pruefungen) {
-            const schluessel = `${d.id}/${lauf.id}/${p}`;
-            it(`${p}${ERWARTET_ROT[schluessel] ? " (ERWARTET ROT, bekannter Fehler)" : ""}`, () => {
-              const befunde = lauf.spuren().flatMap((s) => PRUEFUNGEN[p](s));
-              bewerte(schluessel, befunde);
-            });
-          }
-        });
-      }
-    });
-  }
-});
+// B. Echte Rennen: aufgeteilt in tests/arena-sicht-waechter-{zeitfahren,feld-etappe1,feld-etappe23,staffel}.test.ts (21.12.), gemeinsamer Kern tests/helpers/sicht-waechter-rennen.ts.
 
 // ---------------------------------------------------------------------------------------------------------------- C. Reine Anzeige
 describe("Sicht-Waechter, die Sonde veraendert nichts", () => {
