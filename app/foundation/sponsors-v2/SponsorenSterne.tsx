@@ -109,6 +109,19 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
                 {u.ruf.wert} <SterneZeile n={u.ruf.stufe} groesse="klein" />
               </b>
             </div>
+            {u.tvGeld ? (
+              <div
+                className="st-kpi"
+                data-testid="st-tv-geld"
+                title={`TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Preisgeld ${zahlDe(u.tvGeld.preisgeld, 1)} C ${u.tvGeld.rang == null ? "bei Ligamitte" : `bei Platz ${u.tvGeld.rang}`} (${u.tvGeld.gebucht ? "gebucht" : "Hochrechnung"}).`}
+              >
+                <span className="st-gk">TV-Gelder</span>
+                <b className="bc-t">
+                  {zahlDe(u.tvGeld.gesamt, 1)} C
+                  <small className="st-kpi-klein">Sockel {zahlDe(u.tvGeld.sockel, 1)} + Preisgeld {zahlDe(u.tvGeld.preisgeld, 1)}{u.tvGeld.gebucht ? "" : " (Hochrechnung)"}</small>
+                </b>
+              </div>
+            ) : null}
             <div
               className="st-kpi"
               title={

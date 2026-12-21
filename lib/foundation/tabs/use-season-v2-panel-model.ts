@@ -182,6 +182,7 @@ export function useSeasonV2PanelModel({
           buildingCost: computeTeamBuildingCost(gameState, row.teamId),
           guv: row.guv ?? null,
           guvPosten: row.guvPosten ?? null,
+          tvGeldCash: row.tvGeldCash ?? null,
           sponsorTotal: row.sponsorTotal ?? null,
           transferNet: row.transferNet ?? row.transfersSeasonValue ?? null,
           apronProjection: (() => {

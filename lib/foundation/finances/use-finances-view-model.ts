@@ -40,6 +40,7 @@ import type {
   TeamFinancesState,
 } from "@/lib/foundation/finances/finances-types";
 import { getSponsorV3Terms } from "@/lib/sponsor/sponsor-v3-offer-service";
+import { tvGeldDerSaison, tvGeldNotiz } from "@/lib/sponsors/tv-geld";
 
 /** Gleiche Rundung wie Cash-Werte im Kredit-/Sponsor-Service (1 Nachkommastelle). */
 
@@ -463,9 +464,13 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
   // DIE EINE GuV (`lib/finance/season-end-guv.ts`) — dieselbe Funktion, die auch der Saisonstand und
   // die Buchung benutzen. Vorher stand hier eine eigene Summenbildung; sie kannte den Apron nicht und
   // wich dadurch von der Zahl im Saisonstand ab. Genau das war die Meldung.
+  // TV-Gelder (Ligageld) stecken in der Sponsor-Einnahme und stehen in der GuV als eigener Posten (gleiche Summe). Bei einer reinen Schaetzung ohne Buchung wird nichts herausgeschnitten.
+  const tvGeld = sponsor?.totalIsEstimate ? null : tvGeldDerSaison(gameState, teamId);
   const seasonGuv = buildSeasonGuv({
     teamId,
     sponsorCash: sponsor?.total ?? 0,
+    tvGeldCash: tvGeld?.gesamt ?? null,
+    tvGeldNotiz: tvGeld ? tvGeldNotiz(tvGeld) : null,
     sponsorEventCash: sponsorEventCash.byTeamId.get(teamId) ?? 0,
     sponsorEventCount: sponsorEventCash.anzahlByTeamId.get(teamId) ?? 0,
     facilityIncome: facilityIncome?.total ?? 0,

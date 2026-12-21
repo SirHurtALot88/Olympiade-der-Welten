@@ -216,17 +216,27 @@ export function buildSponsorHover(input: {
   sponsorRank: number | null | undefined;
   sponsorSeason: number | null | undefined;
   sponsorTotal: number | null | undefined;
+  /** TV-Gelder (Ligageld) in der Gesamtsumme; steht der Posten in einer eigenen Spalte, zeigt die Sponsor-Spalte nur den Rest. */
+  tvGeld?: number | null;
 }): SaisonstandPostenZeile[] | null {
   const basis = endlich(input.sponsorBasis);
   const rang = endlich(input.sponsorRank);
   const saison = endlich(input.sponsorSeason);
   const gesamt = endlich(input.sponsorTotal);
   if (basis == null && rang == null && saison == null && gesamt == null) return null;
+  const tv = endlich(input.tvGeld);
+  // Mit TV-Gelder-Spalte: Basis, Rangbonus und Saisonanteil rechnen die Ligageld-Teile (Sockel, Preisgeld) noch mit; die Gesamt-Zeile zeigt, was davon eigene Sponsoren sind.
   return [
     { label: "Basis", wert: basis },
     { label: "Rangbonus", wert: rang, notiz: "hängt am aktuellen Tabellenplatz" },
     { label: "Saisonanteil", wert: saison },
-    { label: "Gesamt", wert: gesamt, istSumme: true },
+    ...(tv != null && gesamt != null
+      ? [
+          { label: "Gesamt inkl. TV-Gelder", wert: gesamt, istSumme: true },
+          { label: "davon TV-Gelder (eigene Spalte)", wert: runde(-tv) },
+          { label: "Sponsoren", wert: runde(gesamt - tv), istSumme: true },
+        ]
+      : [{ label: "Gesamt", wert: gesamt, istSumme: true }]),
   ];
 }
 
