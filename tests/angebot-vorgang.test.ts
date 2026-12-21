@@ -127,6 +127,25 @@ describe("Anlegen", () => {
     expect(zeilen[0]).toMatchObject({ art: "angebot", angebotId: r.angebot.id, reserviert: 12 });
   });
 
+  it("ABLOESE-RATEN: mit Stempel zaehlt nur Sofortbetrag + Rate dieser Saison (reserviert und Vorstand), ohne Stempel wird alles sofort gerechnet", () => {
+    const mitStempel = (gs: any) => ({ ...gs, seasonState: { ...gs.seasonState, abloeseRaten: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } } });
+    // 12 C, 6 sofort, drei Raten zu 2; die Mitte (Spieltag 10) steht aus, also faellt die erste Rate in diese Saison: 8 diese Saison, 4 spaeter.
+    const r = legeAngebotAn(mitStempel(spielstand()), { kaeuferTeamId: "M1", playerId: "p1", betrag: 12, raten: 3, sofort: 6 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.angebot).toMatchObject({ betrag: 12, raten: 3, sofort: 6, reserviert: 8 });
+    expect(angebotReserviert(r.gameState, "M1")).toBe(8);
+    // Der Vorstand gibt 9 frei: 12 auf einmal scheitert, 8 diese Saison passen.
+    dienst.vorstandFrei = 9;
+    expect(legeAngebotAn(mitStempel(spielstand()), { kaeuferTeamId: "M1", playerId: "p1", betrag: 12 })).toEqual({ ok: false, grund: "vorstand_budget" });
+    expect(legeAngebotAn(mitStempel(spielstand()), { kaeuferTeamId: "M1", playerId: "p1", betrag: 12, raten: 3, sofort: 6 }).ok).toBe(true);
+    // Ohne Stempel (altes Spiel) gelten die Raten nicht.
+    dienst.vorstandFrei = Infinity;
+    const alt = legeAngebotAn(spielstand(), { kaeuferTeamId: "M1", playerId: "p1", betrag: 12, raten: 3, sofort: 6 });
+    expect(alt.ok && alt.angebot.reserviert).toBe(12);
+    expect(alt.ok && alt.angebot.raten).toBeUndefined();
+  });
+
   it("lehnt ab: Regel aus, eigener Spieler, Vertragsende, Budget, zweites Angebot, mehr als drei offene", () => {
     expect(legeAngebotAn(spielstand({ angebot: "alt" }), { kaeuferTeamId: "M1", playerId: "p1", betrag: 5 })).toEqual({ ok: false, grund: "regel_aus" });
     expect(legeAngebotAn(spielstand(), { kaeuferTeamId: "M1", playerId: "p4", betrag: 5 })).toEqual({ ok: false, grund: "eigenes_team" });
@@ -197,6 +216,48 @@ describe("Antwort der Verkaeufer-KI (ohne Wuerfel)", () => {
     expect(JSON.stringify(verwalteAngebote(gs, { abschluss: true }))).toBe(JSON.stringify(verwalteAngebote(gs, { abschluss: true })));
     const leer = spielstand();
     expect(verwalteAngebote(leer, { abschluss: true })).toBe(leer);
+  });
+});
+
+describe("ABLOESE-RATEN: die Verkaeufer-KI bewertet Raten (Football-Manager-Logik)", () => {
+  const mitRatenRegel = (gs: any, cashV1?: number) => ({
+    ...gs,
+    seasonState: { ...gs.seasonState, abloeseRaten: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } },
+    teams: cashV1 == null ? gs.teams : gs.teams.map((t: any) => (t.teamId === "V1" ? { ...t, cash: cashV1 } : t)),
+  });
+  const ratenAngebot = (betrag: number, sofort: number, raten: number) => angebot("a1", "M1", betrag, { raten, sofort, reserviert: 0 });
+
+  it("Raten mit Aufschlag im Band: Gegenforderung mit gleichem Sofortbetrag und gleicher Ratenzahl, aber hoeherer Gesamtforderung", () => {
+    const neu = verwalteAngebote(mitRatenRegel(spielstand({ angebote: [ratenAngebot(10.5, 3, 4)] })), { abschluss: true });
+    const e = liste(neu)[0] as Record<string, unknown>;
+    expect(e).toMatchObject({ status: "gegenforderung", gegenSofort: 3, gegenRaten: 4 });
+    expect(e.gegenBetrag as number).toBeGreaterThan(10.5);
+  });
+
+  it("Geldnot des Verkaeufers: er besteht auf Sofortzahlung zum Richtpreis", () => {
+    const neu = verwalteAngebote(mitRatenRegel(spielstand({ angebote: [ratenAngebot(14, 0, 4)] }), 0), { abschluss: true });
+    expect(liste(neu)[0]).toMatchObject({ status: "gegenforderung", gegenBetrag: 10, gegenSofort: 10, gegenRaten: 0 });
+  });
+
+  it("genug Sofortgeld wird auch bei Raten angenommen; ohne Raten-Regel zaehlt der ganze Betrag als Sofortgeld", () => {
+    expect(liste(verwalteAngebote(mitRatenRegel(spielstand({ angebote: [ratenAngebot(14, 10, 2)] })), { abschluss: true }))[0]).toMatchObject({ status: "angenommen" });
+    expect(liste(verwalteAngebote(spielstand({ angebote: [ratenAngebot(10.5, 3, 4)] }), { abschluss: true }))[0]).toMatchObject({ status: "angenommen" });
+  });
+
+  it("der Kaeufer nimmt die Gegenforderung an: neue Zahlweise (hier „alles sofort“), Reservierung nach der neuen Zahlweise", () => {
+    const gs = mitRatenRegel(
+      spielstand({ angebote: [angebot("a1", "K1", 12, { raten: 4, sofort: 0, status: "gegenforderung", gegenBetrag: 10, gegenSofort: 10, gegenRaten: 0, reserviert: 3 })] }),
+    );
+    const r = antworteAufGegenforderung(gs, "K1", "a1", "annehmen");
+    if (!r.ok) throw new Error("erwartet ok");
+    expect(liste(r.gameState)[0]).toMatchObject({ status: "angenommen", betrag: 10, reserviert: 10, raten: null, sofort: null, gegenRaten: null });
+  });
+
+  it("die Gegenforderung eines Menschen behaelt die Zahlweise des Gebots", () => {
+    const gs = mitRatenRegel(spielstand({ mensch: ["M1", "V1"], angebote: [ratenAngebot(11, 3, 4)] }));
+    const r = antworteAlsVerkaeufer(gs, "V1", "a1", { art: "gegenfordern", betrag: 13 });
+    if (!r.ok) throw new Error("erwartet ok");
+    expect(liste(r.gameState)[0]).toMatchObject({ status: "gegenforderung", gegenBetrag: 13, gegenSofort: 3, gegenRaten: 4 });
   });
 });
 

@@ -19,6 +19,16 @@ import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { neuerKvCache } from "@/lib/ai/kaeufer-verfuegbarkeit";
 import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
 import type { AngebotStatus, AngebotVorgangRecord, GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
+import {
+  ABLOESE_ABZINSUNG,
+  abloeseRatenBegrenzen,
+  fuegeRatenplanHinzu,
+  ratenAnteilDerSaison,
+  ratenFaktor,
+  verkaeuferKassenlage,
+  verkaeuferRatenUrteil,
+} from "@/lib/finance/abloese-raten";
+import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
@@ -32,6 +42,7 @@ import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { executeLocalTransfermarktBuy, executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
 import { transferImmerAktiv } from "@/lib/market/vormerk-regel";
 import type { PersistenceService } from "@/lib/persistence/types";
+import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
@@ -105,7 +116,7 @@ export type AngebotAnlegenErgebnis =
 /** Legt ein Angebot an. Rein. Der Betrag wird im Budget des Kaeufers reserviert (Kasse minus schon Reserviertes muss reichen). */
 export function legeAngebotAn(
   gameState: GameState,
-  input: { kaeuferTeamId: string; playerId: string; betrag: number; anbieterart?: "mensch" | "ki" },
+  input: { kaeuferTeamId: string; playerId: string; betrag: number; anbieterart?: "mensch" | "ki"; raten?: number | null; sofort?: number | null },
 ): AngebotAnlegenErgebnis {
   if (!angebotVorgangAktiv(gameState)) return { ok: false, grund: "regel_aus" };
   if (!isTransferBuyPhaseOpen(gameState) && naechstesKaufFenster(gameState) == null) return { ok: false, grund: "kein_fenster" };
@@ -127,9 +138,11 @@ export function legeAngebotAn(
   );
   if (eigene.some((eintrag) => eintrag.playerId === input.playerId)) return { ok: false, grund: "schon_offen_fuer_spieler" };
   if (eigene.length >= ANGEBOT_MAX_OFFEN_JE_KAEUFER) return { ok: false, grund: "zu_viele_offene" };
+  // ABLOESE-RATEN (21.12.): nur der Teil dieser Saison (Sofortbetrag plus Rate dieser Saison) muss in die Kasse und in die Vorstandsfreigabe passen.
+  const ratenPlan = ratenFuerAngebot(gameState, betrag, input.raten, input.sofort);
   const frei = kaeufer.cash - kaufReserviertGesamt(gameState, input.kaeuferTeamId);
-  if (betrag > frei + 1e-9) return { ok: false, grund: "budget_reicht_nicht" };
-  if (!vorstandGibtAbloeseFrei(gameState, input.kaeuferTeamId, betrag)) return { ok: false, grund: "vorstand_budget" };
+  if (ratenPlan.dieseSaison > frei + 1e-9) return { ok: false, grund: "budget_reicht_nicht" };
+  if (!vorstandGibtAbloeseFrei(gameState, input.kaeuferTeamId, ratenPlan.dieseSaison)) return { ok: false, grund: "vorstand_budget" };
   const nummer = (gameState.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gameState.season.id).length + 1;
   const angebot: AngebotVorgangRecord = {
     id: `angebot-${gameState.season.id}-${input.kaeuferTeamId}-${input.playerId}-${nummer}`,
@@ -140,13 +153,21 @@ export function legeAngebotAn(
     playerId: input.playerId,
     activePlayerId: roster.id,
     betrag,
+    ...(ratenPlan.raten > 0 ? { raten: ratenPlan.raten, sofort: ratenPlan.sofort } : {}),
     gestelltAm: jetzt(gameState),
     status: "offen",
-    reserviert: betrag,
+    reserviert: ratenPlan.dieseSaison,
     fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE,
     aktualisiertAm: jetzt(gameState),
   };
   return { ok: true, angebot, gameState: ersetzeAngebote(gameState, [...(gameState.seasonState.angebote ?? []), angebot]) };
+}
+
+/** Sofortbetrag und Raten eines Angebots, soweit die Regel `abloeseRaten` gilt (sonst alles sofort), samt dem Teil, der in dieser Saison vom Topf abgeht. */
+export function ratenFuerAngebot(gameState: GameState, betrag: number, raten?: number | null, sofort?: number | null): { raten: number; sofort: number; dieseSaison: number } {
+  const begrenzt = abloeseRatenAktivFuer(gameState) ? abloeseRatenBegrenzen(raten, sofort, betrag) : { raten: 0, sofort: betrag };
+  const anteil = ratenAnteilDerSaison(gameState, { betrag, raten: begrenzt.raten, sofort: begrenzt.sofort });
+  return { raten: begrenzt.raten, sofort: anteil.sofort, dieseSaison: anteil.dieseSaison };
 }
 
 /**
@@ -212,7 +233,11 @@ export function antworteAlsVerkaeufer(gameState: GameState, verkaeuferTeamId: st
   if (antwort.art === "ablehnen") return aendere(gameState, mitStatus(angebot, gameState, "abgelehnt", { grund: null }));
   const gegen = runde(antwort.betrag);
   if (!Number.isFinite(gegen) || gegen <= angebot.betrag) return { ok: false, grund: "betrag_ungueltig" };
-  return aendere(gameState, mitStatus(angebot, gameState, "gegenforderung", { gegenBetrag: gegen, grund: null, fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE }));
+  // Ein Mensch fordert mehr bei gleicher Zahlweise (gleicher Sofortbetrag, gleiche Ratenzahl, hoehere Ratensumme).
+  return aendere(
+    gameState,
+    mitStatus(angebot, gameState, "gegenforderung", { gegenBetrag: gegen, gegenSofort: angebot.sofort ?? null, gegenRaten: angebot.raten ?? null, grund: null, fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE }),
+  );
 }
 
 /** Der Kaeufer antwortet auf eine Gegenforderung: Annehmen setzt den Betrag auf die Gegenforderung (das Budget muss reichen). */
@@ -224,8 +249,24 @@ export function antworteAufGegenforderung(gameState: GameState, kaeuferTeamId: s
   if (antwort === "ablehnen") return aendere(gameState, mitStatus(angebot, gameState, "abgelehnt", { grund: "zu_niedrig" }));
   const kaeufer = gameState.teams.find((team) => team.teamId === kaeuferTeamId);
   const frei = (kaeufer?.cash ?? 0) - (kaufReserviertGesamt(gameState, kaeuferTeamId) - angebot.reserviert);
-  if (angebot.gegenBetrag > frei + 1e-9) return { ok: false, grund: "budget_reicht_nicht" };
-  return aendere(gameState, mitStatus(angebot, gameState, "angenommen", { betrag: angebot.gegenBetrag, reserviert: angebot.gegenBetrag, gegenBetrag: null, grund: null }));
+  // Die Gegenforderung kann die Zahlweise aendern („alles sofort“ bei Geldnot des Verkaeufers); sonst gilt die des Gebots.
+  const gegenRaten = angebot.gegenRaten ?? angebot.raten ?? null;
+  const gegenSofort = angebot.gegenRaten != null || angebot.gegenSofort != null ? (angebot.gegenSofort ?? null) : (angebot.sofort ?? null);
+  const ratenPlan = ratenFuerAngebot(gameState, angebot.gegenBetrag, gegenRaten, gegenSofort);
+  if (ratenPlan.dieseSaison > frei + 1e-9) return { ok: false, grund: "budget_reicht_nicht" };
+  return aendere(
+    gameState,
+    mitStatus(angebot, gameState, "angenommen", {
+      betrag: angebot.gegenBetrag,
+      raten: ratenPlan.raten > 0 ? ratenPlan.raten : null,
+      sofort: ratenPlan.raten > 0 ? ratenPlan.sofort : null,
+      reserviert: ratenPlan.dieseSaison,
+      gegenBetrag: null,
+      gegenSofort: null,
+      gegenRaten: null,
+      grund: null,
+    }),
+  );
 }
 
 /** Die Antwort der Verkaeufer-KI auf ein offenes Angebot. Rein, ohne Wuerfel. */
@@ -234,11 +275,23 @@ export function antwortDerVerkaeuferKi(
   angebot: AngebotVorgangRecord,
   saveId: string | null,
   kvCache: ReturnType<typeof neuerKvCache> | null = null,
-): { status: "angenommen" | "gegenforderung" | "abgelehnt"; gegenBetrag?: number; grund?: string } {
+): { status: "angenommen" | "gegenforderung" | "abgelehnt"; gegenBetrag?: number; gegenSofort?: number; gegenRaten?: number; grund?: string } {
   const preis = verkaeuferPreis(gameState, angebot.verkaeuferTeamId, angebot.playerId, saveId, kvCache);
   if (!preis.ok) return { status: "abgelehnt", grund: preis.grund === "kein_preis" ? "nicht_zu_haben" : preis.grund };
-  if (angebot.betrag >= preis.richtpreis - 1e-9) return { status: "angenommen" };
-  if (angebot.betrag >= preis.richtpreis * ANGEBOT_BAND_UNTEN - 1e-9) return { status: "gegenforderung", gegenBetrag: runde(preis.richtpreis) };
+  // Raten bewertet der Verkaeufer dynamisch (Abzinsung nach seiner Kassenlage, bei Geldnot nur Sofortzahlung); ohne Raten bleibt es beim Richtpreis.
+  const verkaeufer = gameState.teams.find((team) => team.teamId === angebot.verkaeuferTeamId);
+  const lage = verkaeuferKassenlage(verkaeufer?.cash ?? 0, kaderJahresgehaltAmSpieltag(gameState, angebot.verkaeuferTeamId, null));
+  const urteil = verkaeuferRatenUrteil(gameState, {
+    betrag: angebot.betrag,
+    // Nach der Notbremse (`alt-sofort`) oder dem Rueckweg gilt ein altes Gebot als Sofortzahlung (so wird es auch gebucht).
+    sofort: abloeseRatenAktivFuer(gameState) ? angebot.sofort : null,
+    raten: abloeseRatenAktivFuer(gameState) ? angebot.raten : 0,
+    richtpreis: preis.richtpreis,
+    lage,
+    bandUnten: ANGEBOT_BAND_UNTEN,
+  });
+  if (urteil.art === "annehmen") return { status: "angenommen" };
+  if (urteil.art === "gegenfordern") return { status: "gegenforderung", gegenBetrag: runde(urteil.betrag), gegenSofort: urteil.sofort, gegenRaten: urteil.raten };
   return { status: "abgelehnt", grund: "zu_niedrig" };
 }
 
@@ -269,7 +322,13 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
           antwort.status === "angenommen"
             ? mitStatus(angebot, gameState, "angenommen", { grund: null })
             : antwort.status === "gegenforderung"
-              ? mitStatus(angebot, gameState, "gegenforderung", { gegenBetrag: antwort.gegenBetrag ?? null, grund: null, fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE })
+              ? mitStatus(angebot, gameState, "gegenforderung", {
+                  gegenBetrag: antwort.gegenBetrag ?? null,
+                  gegenSofort: antwort.gegenSofort ?? null,
+                  gegenRaten: antwort.gegenRaten ?? null,
+                  grund: null,
+                  fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE,
+                })
               : mitStatus(angebot, gameState, "abgelehnt", { grund: antwort.grund ?? "zu_niedrig" });
       } else if (opt.abschluss && (angebot.status === "offen" || angebot.status === "gegenforderung")) {
         // Wartet auf einen Menschen (Verkaeufer bzw. Kaeufer der Gegenforderung); eine KI als Kaeufer antwortet erst mit V3, bis dahin verfaellt es.
@@ -289,11 +348,18 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
   return geaendert ? ersetzeAngebote(gameState, gekappt) : gameState;
 }
 
-/** Reihenfolge der Ausfuehrung: Hoechstgebot zuerst, bei Gleichstand der Mensch vor der KI, dann die Reihenfolge des Anlegens. */
+/** Wert eines Gebots in Sofortgeld bei mittlerem Abzinsungssatz (Sofortbetrag voll, Raten abgezinst): ein Gebot mit Raten ist weniger wert als gleich viel sofort. */
+export function angebotWert(angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort" | "raten">): number {
+  const b = abloeseRatenBegrenzen(angebot.raten, angebot.sofort, angebot.betrag);
+  if (b.raten === 0) return angebot.betrag;
+  return b.sofort + (angebot.betrag - b.sofort) * ratenFaktor(b.raten, ABLOESE_ABZINSUNG.satzNormal, 0);
+}
+
+/** Reihenfolge der Ausfuehrung: Hoechstgebot (in Sofortgeld gerechnet) zuerst, bei Gleichstand der Mensch vor der KI, dann die Reihenfolge des Anlegens. */
 export function sortiereAngebote(angebote: readonly AngebotVorgangRecord[]): AngebotVorgangRecord[] {
   return angebote
     .map((eintrag, index) => ({ eintrag, index }))
-    .sort((a, b) => b.eintrag.betrag - a.eintrag.betrag || (a.eintrag.anbieterart === "ki" ? 1 : 0) - (b.eintrag.anbieterart === "ki" ? 1 : 0) || a.index - b.index)
+    .sort((a, b) => angebotWert(b.eintrag) - angebotWert(a.eintrag) || (a.eintrag.anbieterart === "ki" ? 1 : 0) - (b.eintrag.anbieterart === "ki" ? 1 : 0) || a.index - b.index)
     .map((zeile) => zeile.eintrag);
 }
 
@@ -424,6 +490,10 @@ function fuehreEinsAus(
   if (kaderGroesse(snapshot, angebot.kaeuferTeamId) >= grenze) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" };
   if (kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= 0) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
   const preis = runde(angebot.betrag);
+  // ABLOESE-RATEN (21.12.): jetzt, im offenen Fenster, ist klar, in welche Saison die erste Rate faellt; Sofortbetrag und Saisonanteil rechnen auf diesem Stand.
+  const rate = ratenFuerAngebot(snapshot, preis, angebot.raten, angebot.sofort);
+  const zerlegung = ratenAnteilDerSaison(snapshot, { betrag: preis, raten: rate.raten, sofort: rate.sofort });
+  const mitRaten = rate.raten > 0 && zerlegung.zerlegung.raten.length > 0;
   const schluessel = `angebot:${angebot.id}:${snapshot.season.id}:${snapshot.season.currentMatchday}`;
   try {
     const verkauf = executeLocalTransfermarktSell({
@@ -433,6 +503,7 @@ function fuehreEinsAus(
       activePlayerId: roster.id,
       transferSource: ANGEBOT_TRANSFER_QUELLE,
       vermittlerPreis: preis,
+      ...(mitRaten ? { abloeseSofort: zerlegung.sofort } : {}),
       idempotencyKey: `${schluessel}:verkauf`,
     });
     if (!verkauf.activePlayerRemoved) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "verkauf_nicht_moeglich" };
@@ -445,6 +516,7 @@ function fuehreEinsAus(
       ...(kiAntwortetFuer(snapshot, angebot.kaeuferTeamId) ? { transferSource: ANGEBOT_TRANSFER_QUELLE } : {}),
       purchasePriceOverride: preis,
       purchasePriceOverrideReason: ANGEBOT_TRANSFER_QUELLE,
+      ...(mitRaten ? { abloeseRaten: { sofort: zerlegung.sofort, saisonAnteil: zerlegung.dieseSaison } } : {}),
       bypassSoldThisSeasonCooldown: true,
       idempotencyKey: `${schluessel}:kauf`,
     });
@@ -452,6 +524,22 @@ function fuehreEinsAus(
       // Der Kaeufer kann doch nicht (Kasse, Vorstand, Kaderplatz): der Verkauf wird zurueckgenommen, kein Geisterwechsel.
       input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status });
       return { angebotId: angebot.id, ergebnis: "gescheitert", grund: grundAusKauf(kauf.blockingReasons) };
+    }
+    if (mitRaten) {
+      // Der Ratenplan steht erst, wenn beide Buchungen durch sind; er faellt mit dem Kauf zusammen (gleiche Idempotenz).
+      const nach = input.persistence.getSaveById(input.saveId);
+      if (nach) {
+        const spielerName = nach.gameState.players.find((p) => p.id === angebot.playerId)?.name ?? null;
+        const mitPlan = fuegeRatenplanHinzu(nach.gameState, {
+          id: `abloese-raten:${angebot.id}`,
+          playerId: angebot.playerId,
+          playerName: spielerName,
+          kaeuferTeamId: angebot.kaeuferTeamId,
+          verkaeuferTeamId: angebot.verkaeuferTeamId,
+          zerlegung: zerlegung.zerlegung,
+        });
+        if (mitPlan !== nach.gameState) input.persistence.saveSingleplayerState(input.saveId, mitPlan, { status: nach.status });
+      }
     }
     genommen.add(angebot.playerId);
     return { angebotId: angebot.id, ergebnis: "ausgefuehrt", preis };

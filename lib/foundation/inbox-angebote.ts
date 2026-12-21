@@ -9,7 +9,7 @@
  * Gegenforderung kommt aus Gebot und Marktwert. Kein React.
  */
 import type { AngebotVorgangRecord, GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
-import { ANGEBOT_QUELLE, ANGEBOT_STATUS_TEXT, angebotGrundText, angeboteAnVerkaeufer, angeboteVonKaeufer } from "@/lib/market/angebot-lesen";
+import { ANGEBOT_QUELLE, ANGEBOT_STATUS_TEXT, angebotGrundText, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
@@ -44,16 +44,20 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
   const verkaeufer = teamName(input.gameState, angebot.verkaeuferTeamId);
   const marktwert = spieler?.marketValue ?? 0;
   const offen = rolle === "verkaeufer" ? angebot.status === "offen" : angebot.status === "gegenforderung";
+  // ABLOESE-RATEN: mit Raten steht die Zahlweise im Text („30 C sofort + 40 C in 3 Raten“), ohne bleibt es beim Betrag.
+  const gebot = gebotText(angebot, zahl);
+  const gegenZeile = gegenText(angebot, zahl);
+  const gegen = gegenZeile ?? gebot;
   let titel: string;
   let text: string;
   if (rolle === "verkaeufer") {
-    titel = offen ? `${kaeufer} bietet ${zahl(angebot.betrag)} C für ${name}` : `Angebot von ${kaeufer} für ${name}: ${ANGEBOT_STATUS_TEXT[angebot.status]}`;
+    titel = offen ? `${kaeufer} bietet ${gebot} für ${name}` : `Angebot von ${kaeufer} für ${name}: ${ANGEBOT_STATUS_TEXT[angebot.status]}`;
     text = offen
-      ? `${kaeufer} will ${name} kaufen und bietet ${zahl(angebot.betrag)} C (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht er im nächsten Transferfenster (Saisonmitte oder Saisonwechsel) zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.`
+      ? `${kaeufer} will ${name} kaufen und bietet ${gebot} (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht er im nächsten Transferfenster (Saisonmitte oder Saisonwechsel) zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.`
       : `${name}, ${kaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${ANGEBOT_STATUS_TEXT[angebot.status]}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.`;
   } else if (offen) {
-    titel = `${verkaeufer} verlangt ${zahl(angebot.gegenBetrag ?? angebot.betrag)} C für ${name}`;
-    text = `Auf dein Angebot von ${zahl(angebot.betrag)} C für ${name} antwortet ${verkaeufer} mit einer Gegenforderung von ${zahl(angebot.gegenBetrag ?? angebot.betrag)} C. Nimmst du an, ist das Geld reserviert und der Wechsel läuft im nächsten Fenster. Ohne Antwort verfällt es.`;
+    titel = `${verkaeufer} verlangt ${gegen} für ${name}`;
+    text = `Auf dein Angebot von ${gebot} für ${name} antwortet ${verkaeufer} mit einer Gegenforderung von ${gegen}. Nimmst du an, ist das Geld reserviert und der Wechsel läuft im nächsten Fenster. Ohne Antwort verfällt es.`;
   } else {
     titel = `Dein Angebot für ${name}: ${ANGEBOT_STATUS_TEXT[angebot.status]}`;
     text = `${name} bei ${verkaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${ANGEBOT_STATUS_TEXT[angebot.status]}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.`;
@@ -78,6 +82,8 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
       rolle,
       betrag: angebot.betrag,
       gegenBetrag: angebot.gegenBetrag ?? null,
+      gebotText: gebot,
+      gegenText: gegenZeile,
       gegenVorschlag: Math.round(Math.max(marktwert, angebot.betrag * 1.1) * 10) / 10,
       marktwert,
       kaeufer,

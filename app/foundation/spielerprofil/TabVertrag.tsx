@@ -20,7 +20,7 @@ import { saisonAnzeige } from "@/lib/season/season-label";
 export type AngebotWeg = {
   /** Das aktive Team des Managers (der Kaeufer); `null`, wenn keins steuerbar ist. */
   meinTeamId: string | null;
-  biete: (playerId: string, betrag: number) => Promise<{ ok: boolean; reason: string | null }>;
+  biete: (playerId: string, betrag: number, raten?: { raten: number; sofort: number }) => Promise<{ ok: boolean; reason: string | null }>;
 };
 
 export type VertragsAktionen = {
