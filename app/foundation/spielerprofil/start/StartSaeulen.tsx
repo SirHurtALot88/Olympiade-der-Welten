@@ -94,7 +94,9 @@ export function StartSaeulen({
       <div className="sps-saeulen">
         {REIHENFOLGE.map((achse) => {
           const gruppe = data.disciplineValues.filter((zeile) => achseVonKategorie(zeile.category) === achse);
-          const karte = data.axisCards.find((eintrag) => eintrag.id === achse);
+          // Kopf = Mittel der Disziplin-Eignungen der Gruppe (Chris, 20.12.), nicht der gespeicherte Kernwert der Achse.
+          const gruppenWerte = gruppe.map((zeile) => zeile.value).filter((w): w is number => w != null && Number.isFinite(w));
+          const kopfWert = gruppenWerte.length > 0 ? gruppenWerte.reduce((a, b) => a + b, 0) / gruppenWerte.length : null;
           return (
             <div key={achse} className={`sps-sg ${achseKlasse(achse)}`}>
               <div className="sps-col">
@@ -136,7 +138,7 @@ export function StartSaeulen({
               </div>
               <div className="sps-ach">
                 <span>{BEREICH_NAME[achse]}</span>
-                {nebel ? <b className="spr-t is-stumm">?</b> : <WertKaestchen wert={karte?.value ?? null} skala="fest" feldName="Fest 0 bis 100" text={zahl(karte?.value ?? null, 0)} />}
+                {nebel ? <b className="spr-t is-stumm">?</b> : <WertKaestchen wert={kopfWert} skala="fest" feldName="Fest 0 bis 100" tip="Mittel der Disziplin-Eignungen" text={zahl(kopfWert, 0)} />}
               </div>
             </div>
           );

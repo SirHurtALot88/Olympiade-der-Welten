@@ -1,7 +1,6 @@
 "use client";
 
 import { Tafel, achseKlasse, zahl } from "../bausteine";
-import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { ATTRIBUT_LABEL, achseVonAttribut } from "@/lib/foundation/spielerprofil-modell";
 import type { EntwicklungStart } from "@/lib/foundation/spielerprofil-start-modell";
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
@@ -16,17 +15,15 @@ import { DeltaPfeil } from "./StartAttribute";
  * Kein Trainingsinhalt, kein Trainingsziel. Ungescoutete Spieler zeigen nichts (Nebel).
  */
 export function StartEntwicklung({
-  data,
   modell,
   entwicklung,
   onTab,
 }: {
-  data: PlayerDetailDrawerData;
   modell: SpielerprofilModell;
   entwicklung: EntwicklungStart | null;
   onTab: (tab: "development") => void;
 }) {
-  const luft = !modell.nebel && data.potential != null && data.ovr != null && data.ovr > 0 && data.potential > data.ovr ? data.potential - data.ovr : null;
+  const luft = !modell.nebel && modell.staerkePotenzial.luft != null && modell.staerkePotenzial.luft >= 0.05 ? modell.staerkePotenzial.luft : null;
   return (
     <Tafel
       titel="Entwicklung"
@@ -64,7 +61,7 @@ export function StartEntwicklung({
                 </div>
               )}
             </HoverKarte>
-            <div title="Stärke heute bis Potenzial">
+            <div title="Stärke heute bis Potenzial (Mittel der zwölf Attribute und der zwölf Obergrenzen)">
               <small>Luft bis Potenzial</small>
               <b>{luft != null ? `+${zahl(luft, 1)}` : "–"}</b>
             </div>

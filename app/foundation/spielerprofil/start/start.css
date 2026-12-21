@@ -270,3 +270,14 @@
 .sps-nz__legende { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; gap: 0.45em; font-size: 0.88em; color: var(--bc-leise); pointer-events: none; }
 .sps-nz__legende u { width: 1.3em; height: 0; border-top: 2px dashed var(--bc-leise); }
 .sps-nz[data-nebel="ja"] .sps-nz__eckwerte .wk { font-size: 1.08em; }
+
+/* Potenzial im Kopf: „bis …“ ist der Auslöser der Hover-Karte; die Karte hängt außerhalb der Seite an `.bc`, darum ohne `.spr`. */
+.sps-kz .w em.sps-bis { cursor: help; border-bottom: 1px dotted var(--bc-stumm); }
+.bc-hk .sps-pb { position: relative; }
+.bc-hk .sps-pb i { position: absolute; left: 0; top: 0; }
+.bc-hk .sps-pb i.max { opacity: 0.35; }
+.bc-hk .sps-pz { grid-template-columns: 34px minmax(0, 1fr) auto auto; column-gap: 10px; min-height: 24px; }
+.bc-hk .sps-pz > :nth-child(3) { text-align: left; }
+.bc-hk .sps-pz__max { display: inline-flex; align-items: center; gap: 5px; }
+.bc-hk .sps-pz__max small { font-size: 11px; color: var(--bc-stumm); letter-spacing: 0.08em; text-transform: uppercase; }
+.bc-hk .sps-pz.is-gesamt { margin-top: 3px; padding-top: 4px; border-top: 1px solid var(--bc-linie); }
