@@ -569,6 +569,7 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-ent .spr-angebot-zeile { display: flex; align-items: flex-end; gap: 0.7em; flex-wrap: wrap; }
 .spr-ent .spr-angebot label { display: flex; flex-direction: column; gap: 0.15em; font-size: 0.85em; color: var(--bc-leise); }
 .spr-ent .spr-angebot input { width: 7em; padding: 0.3em 0.5em; border-radius: 0.35em; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche); color: var(--bc-tinte); font-family: var(--schrift-zahl); font-size: 1.05em; }
+.spr-ent .spr-angebot select { padding: 0.3em 0.5em; border-radius: 0.35em; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche); color: var(--bc-tinte); font-family: var(--schrift-zahl); font-size: 1.05em; }
 .spr-ent .spr-angebot .is-plus { color: var(--bc-gruen, #8fd18f); }
 .spr-ent .spr-angebot .is-minus { color: var(--bc-rot, #e48b8b); }
 /* Startseite: Blättern mit Stand „5 von 13 im Kader“ und Skala-Schalter im Regieband (Mockup 19.12.) */

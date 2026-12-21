@@ -6,6 +6,8 @@ import { useMemo, useState } from "react";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer } from "@/lib/market/angebot-lesen";
+import { ABLOESE_ANZAHLUNG_STUFEN, ABLOESE_RATEN_MAX, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
+import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { vormerkGrundText } from "@/lib/market/vormerk-regel";
 import { geld } from "./bausteine";
@@ -37,6 +39,10 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
   const aktiv = angebotVorgangFuer(gameState, gameState.matchdayState?.matchdayId ?? null) === "neu";
   const marktwert = data.marketValue ?? 0;
   const [betrag, setBetrag] = useState<string>(marktwert > 0 ? marktwert.toFixed(1) : "");
+  // ABLOESE-RATEN (21.12.): Anzahl der Raten und Anteil der Anzahlung; nur mit Stempel `abloeseRaten`.
+  const ratenAktiv = abloeseRatenAktivFuer(gameState, gameState.matchdayState?.matchdayId ?? null);
+  const [raten, setRaten] = useState(0);
+  const [anzahlung, setAnzahlung] = useState(1 / 3);
   const [busy, setBusy] = useState(false);
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   const meine = useMemo(
@@ -48,13 +54,14 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
   if (!aktiv || !weg.meinTeamId || weg.meinTeamId === data.teamId) return null;
   const zahl = Number(betrag.replace(",", "."));
   const gueltig = Number.isFinite(zahl) && zahl > 0;
+  const ratenAnteil = ratenAktiv && gueltig && raten > 0 ? ratenAnteilDerSaison(gameState, { betrag: zahl, raten, anzahlungAnteil: anzahlung }) : null;
 
   async function abschicken() {
     if (!gueltig || busy) return;
     setBusy(true);
     setMeldung(null);
     try {
-      const antwort = await weg.biete(data.playerId, Math.round(zahl * 100) / 100);
+      const antwort = await weg.biete(data.playerId, Math.round(zahl * 100) / 100, ratenAktiv && raten > 0 ? { raten, anzahlungAnteil: anzahlung } : undefined);
       setMeldung(
         antwort.ok
           ? { ok: true, text: "Angebot abgegeben. Das Team antwortet im nächsten Spieltagsabschluss, das Geld ist reserviert." }
@@ -70,7 +77,8 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
       <h4>Angebot an {data.teamName ?? "das Team"}</h4>
       {laufend ? (
         <div data-testid="spielerprofil-angebot-laufend">
-          Dein Angebot: <b>{geld(laufend.status === "gegenforderung" && laufend.gegenBetrag != null ? laufend.gegenBetrag : laufend.betrag, 1)}</b>, {ANGEBOT_STATUS_TEXT[laufend.status]}
+          Dein Angebot: <b>{geld(laufend.status === "gegenforderung" && laufend.gegenBetrag != null ? laufend.gegenBetrag : laufend.betrag, 1)}</b>
+          {laufend.raten ? ` in ${laufend.raten} ${laufend.raten === 1 ? "Rate" : "Raten"} (Anzahlung ${Math.round((laufend.anzahlungAnteil ?? 1) * 100)} %)` : ""}, {ANGEBOT_STATUS_TEXT[laufend.status]}
           {laufend.status === "gegenforderung" ? ". Antworte unter „Vorgemerkt“ im Transfermarkt oder im Postfach." : "."}
         </div>
       ) : (
@@ -87,11 +95,40 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
                 data-testid="spielerprofil-angebot-betrag"
               />
             </label>
+            {ratenAktiv ? (
+              <>
+                <label>
+                  <span>Raten</span>
+                  <select value={raten} onChange={(e) => setRaten(Number(e.target.value))} aria-label="Anzahl der Raten" data-testid="spielerprofil-angebot-raten">
+                    <option value={0}>alles sofort</option>
+                    {Array.from({ length: ABLOESE_RATEN_MAX }, (_, i) => i + 1).map((n) => (
+                      <option key={n} value={n}>{n} {n === 1 ? "Rate" : "Raten"}</option>
+                    ))}
+                  </select>
+                </label>
+                {raten > 0 ? (
+                  <label>
+                    <span>Anzahlung</span>
+                    <select value={anzahlung} onChange={(e) => setAnzahlung(Number(e.target.value))} aria-label="Anteil der Anzahlung" data-testid="spielerprofil-angebot-anzahlung">
+                      {ABLOESE_ANZAHLUNG_STUFEN.map((s) => (
+                        <option key={s} value={s}>{Math.round(s * 100)} %</option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+              </>
+            ) : null}
             <small>Marktwert {geld(marktwert, 1)}</small>
             <button type="button" className={`spr-kn is-gold${!gueltig || busy ? " is-zu" : ""}`} disabled={!gueltig || busy} onClick={() => void abschicken()} data-testid="spielerprofil-angebot-senden">
               Angebot abgeben
             </button>
           </div>
+          {ratenAnteil ? (
+            <div data-testid="spielerprofil-angebot-raten-text" title="Nur der Teil, der in dieser Saison fällig wird, zählt gegen das Transferbudget. Die Raten werden zur Saisonmitte gebucht; die erste fällt in die laufende Saison, wenn deren Saisonmitte noch aussteht, sonst in die nächste.">
+              Diese Saison geht vom Topf: <b>{geld(ratenAnteil.dieseSaison, 1)}</b> (Anzahlung {geld(ratenAnteil.sofort, 1)}
+              {ratenAnteil.dieseSaison > ratenAnteil.sofort ? ` + Rate ${geld(ratenAnteil.dieseSaison - ratenAnteil.sofort, 1)}` : ""}); später folgen {geld(ratenAnteil.spaeter, 1)} in den nächsten Saisons.
+            </div>
+          ) : null}
           {letztes && !angebotLebt(letztes) ? (
             <div data-testid="spielerprofil-angebot-letztes">
               Letztes Angebot ({geld(letztes.betrag, 1)}): {ANGEBOT_STATUS_TEXT[letztes.status]}

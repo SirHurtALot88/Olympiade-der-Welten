@@ -36,6 +36,9 @@ type Body = {
   aktion?: Aktion;
   playerId?: string;
   betrag?: number;
+  /** ABLOESE-RATEN (21.12.): Anzahl der Raten (0 bis 3) und Anteil der Anzahlung (ein Drittel bis voll); nur beim Anbieten. */
+  raten?: number;
+  anzahlungAnteil?: number;
   angebotId?: string;
   roomCode?: string | null;
   participantId?: string | null;
@@ -104,7 +107,7 @@ export async function POST(request: Request) {
     if (aktion === "anbieten") {
       const playerId = body.playerId?.trim() ?? "";
       if (!playerId) return NextResponse.json({ success: false, error: "playerId ist noetig." }, { status: 400 });
-      ergebnis = legeAngebotAn(gameState, { kaeuferTeamId: teamId, playerId, betrag: Number(body.betrag), anbieterart: "mensch" });
+      ergebnis = legeAngebotAn(gameState, { kaeuferTeamId: teamId, playerId, betrag: Number(body.betrag), anbieterart: "mensch", raten: body.raten ?? null, anzahlungAnteil: body.anzahlungAnteil ?? null });
     } else if (!angebotId) {
       return NextResponse.json({ success: false, error: "angebotId ist noetig." }, { status: 400 });
     } else if (aktion === "zuruecknehmen") {
