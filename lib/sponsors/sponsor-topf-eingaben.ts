@@ -22,7 +22,9 @@ import { SPONSOR_STERNE, sternfaktor, treueBonusSterne, wagnisFaktor } from "@/l
 import { getCurrentSponsorSalaryFactor } from "@/lib/sponsor/sponsor-economy-calibration";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { getLeagueOf } from "@/lib/season/league-split";
-import { ligageldEigenAnteil } from "@/lib/sponsors/ligageld-spielstand";
+import { ligageldAktiv, ligageldEigenAnteil } from "@/lib/sponsors/ligageld-spielstand";
+import { eigeneSponsorenAktivFuer } from "@/lib/resolve/eigene-sponsoren";
+import { LIGAGELD } from "@/lib/sponsors/ligageld-modell";
 import {
   SPONSOR_TOPF,
   SPONSOR_TOPF_LIGEN,
@@ -63,12 +65,22 @@ export function sponsorFaktor(gameState: GameState): number {
   return sponsorFaktorRoh(gameState) * ligageldEigenAnteil(gameState);
 }
 
-function sponsorFaktorRoh(gameState: GameState): number {
+export function sponsorFaktorRoh(gameState: GameState): number {
   // LIGA-FAKTOR (07.12.): ungedaempft und derselbe Faktor wie auf allen anderen Einnahmen.
   if (einnahmenFaktorAktiv(gameState)) return einnahmenFaktorFuer(gameState);
   const stempel = gueltigerSponsorStempel(gameState);
   const grund = stempel?.saisonfaktor ?? 1;
   return Math.round(grund * sponsorKonjunktur(getCurrentSponsorSalaryFactor(gameState)) * 1e6) / 1e6;
+}
+
+/**
+ * EIGENE SPONSOREN (21.12., Stempel `eigeneSponsoren`): der FESTE Topf aller Klubs in C, `null` ohne die Regel. Je Klub `LIGAGELD.summeJeKlub` x `eigenAnteil / (1 - eigenAnteil)` = 18 C bei
+ * Faktor 1 (die Eichung: 36 C Ligageld + 18 C eigene = der alte Topf von rund 54 C), mal Klubzahl mal Welt-Faktor. Hangt nicht an Gehaeltern und Kader; gilt nur mit Ligageld.
+ */
+export function festerEigenerTopf(gameState: GameState): number | null {
+  if (!ligageldAktiv(gameState) || !eigeneSponsorenAktivFuer(gameState)) return null;
+  const jeKlub = (LIGAGELD.summeJeKlub * LIGAGELD.eigenAnteil) / (1 - LIGAGELD.eigenAnteil);
+  return Math.round(jeKlub * gameState.teams.length * sponsorFaktorRoh(gameState) * 10) / 10;
 }
 
 /** Saison 1? Die Saison-Nummer steht am Ende der Saison-Id. */
@@ -265,6 +277,7 @@ export function sammleTopfEingabe(gameState: GameState): TopfSammlung {
     kaderErsatz: stempel?.kaderErsatz ?? 1,
     betriebsteilVorjahr: stempel?.betriebsteilVorjahr ?? null,
     uebertrag: stempel?.uebertrag ?? 0,
+    ...(festerEigenerTopf(gameState) != null ? { festerTopf: festerEigenerTopf(gameState) as number } : {}),
     ...(stempel?.ohneBremse || alle ? { ohneBremse: true } : {}),
     ...(zusage ? { zusage } : {}),
     ...(sterne ? { ohneMarkt: true } : {}),
