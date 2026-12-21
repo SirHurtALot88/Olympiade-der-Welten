@@ -98,7 +98,7 @@ function step(input: Omit<GameFlowStep, "blockers" | "warnings"> & { blockers?: 
 function derivePreseasonPhase(gameState: GameState): GameFlowPhase | null {
   const gamePhase = gameState.gamePhase ?? "season_active";
   if (gamePhase === "season_completed" || gamePhase === "season_review") return "season_review";
-  if (gamePhase === "season_rewards" || gamePhase === "player_development") return "season_end";
+  if (gamePhase === "season_rewards" || gamePhase === "player_development" || gamePhase === "karriereenden") return "season_end";
   if (
     gamePhase === "season_end_management" ||
     gamePhase === "transfer_sell_phase" ||
@@ -1037,6 +1037,7 @@ const SEASON_BRIEFING_END_GAME_PHASES = new Set<GamePhase>([
   "season_review",
   "season_rewards",
   "player_development",
+  "karriereenden",
 ]);
 
 const SEASON_BRIEFING_PRESEASON_GAME_PHASES = new Set<GamePhase>([

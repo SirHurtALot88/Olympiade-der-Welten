@@ -42,6 +42,8 @@ export type GamePhase =
   | "season_review"
   | "season_rewards"
   | "player_development"
+  // Karriereenden (21.12.): Uebersicht, wer die Karriere beendet und wer als Wiedergeburt zurueckkommt. Liegt zwischen Entwicklung und Training/Ziele.
+  | "karriereenden"
   // Die Station des SAISONENDES (Training/Ziele, nach der Spielerentwicklung). Hiess bis 0.4.11
   // ebenfalls `preseason_management` — derselbe Name wie der frische Spielaufbau, obwohl es der
   // gegenteilige Zeitpunkt ist. Aus dieser Doppeldeutigkeit sind zwei Fehler entstanden (der
@@ -1469,6 +1471,8 @@ export type KarriereEndeEntscheidung = {
   playerId: string;
   /** Team am Entscheidungstag; `null` = ohne Team (Pool oder Ausland). */
   teamId: string | null;
+  /** Auslandsklub am Entscheidungstag (Kennung wie `SchattenTeam.id`); `null`/fehlt = nicht im Ausland. Die Welt verliert den Spieler am Saisonende, die Uebersicht braucht den Klub. */
+  auslandKlubId?: string | null;
   alter: number;
   zusatzJahre: number;
   chance: number;

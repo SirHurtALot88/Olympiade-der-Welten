@@ -74,7 +74,7 @@ export function vormerkGrundText(grund: string | null | undefined): string {
 }
 
 /** Stationen zwischen dem letzten Spieltag und den Vertraegen, in denen das Verlaengern zu ist. */
-const VOR_DEN_VERTRAEGEN = new Set(["season_completed", "season_review", "season_rewards", "player_development"]);
+const VOR_DEN_VERTRAEGEN = new Set(["season_completed", "season_review", "season_rewards", "player_development", "karriereenden"]);
 
 /** Liegt die Vertragsphase des Saisonendes noch vor uns, waehrend Verlaengern jetzt zu ist? (Letzter Spieltag gespielt, Vertraege noch nicht offen.) */
 export function vertragsFensterLiegtVoraus(gameState: GameState): boolean {
