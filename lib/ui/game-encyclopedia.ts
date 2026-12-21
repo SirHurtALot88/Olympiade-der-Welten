@@ -216,7 +216,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     category: "Kader",
     short: "Potenzial — die maximale Ausbaustufe eines Spielers.",
     meaning:
-      "PO (Potenzial) ist die Obergrenze, auf die ein Spieler mit Training wachsen kann. Bei unvollständigem Scouting als Bereich angezeigt (z. B. 2.5–4.0 Sterne). Je höher PO, desto größer der Trainingsertrag.",
+      "PO (Potenzial) ist die Obergrenze, auf die ein Spieler mit Training wachsen kann. Bei unvollständigem Scouting als Bereich angezeigt (z. B. 2.5–4.0 Sterne); bei fremden Spielern bleibt auch nach bestem Scouting eine kleine Restspanne. Je höher PO, desto größer der Trainingsertrag.",
     factors: ["Talent/Anlage", "Abstand zur aktuellen Stärke (Restwachstum)", "Scouting-Sicherheit (Range-Breite)"],
     usage: "Nutze PO, um Entwicklungsspieler zu erkennen. Die Lücke zwischen CA und PO ist der Wachstumsspielraum.",
     caveat: "Ein hohes PO ist kein Versprechen — schlechtes Training oder wenig Einsatz lassen es ungenutzt.",
