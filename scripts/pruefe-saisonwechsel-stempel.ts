@@ -148,6 +148,7 @@ import { auslandGeldFuer } from "@/lib/resolve/ausland-geld";
 import { abloeseRatenFuer } from "@/lib/resolve/abloese-raten";
 import { verhandlungGeduldFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumFuer } from "@/lib/resolve/verhandlung-spielraum";
+import { auslandReichtumFuer } from "@/lib/resolve/ausland-reichtum";
 import { vorstandGehaltBasisFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { eigeneSponsorenFuer } from "@/lib/resolve/eigene-sponsoren";
 import { marktwertModellFuer } from "@/lib/resolve/marktwert-modell";
@@ -317,6 +318,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("abloeseRaten", "abloeseRaten", abloeseRatenFuer(gs, md)),
     z("verhandlungGeduld", "verhandlungGeduld", verhandlungGeduldFuer(gs, md)),
     z("verhandlungSpielraum", "verhandlungSpielraum", verhandlungSpielraumFuer(gs, md)),
+    z("auslandReichtum", "auslandReichtum", auslandReichtumFuer(gs, md)),
     z("marktwertModell", "marktwertModell", marktwertModellFuer(gs, md)),
     z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),

@@ -494,6 +494,8 @@ services:
       OLY_ABLOESE_RATEN: ${OLY_ABLOESE_RATEN:-}
       # verhandlung-geduld (lib/resolve/verhandlung-geduld.ts): leer = neue Regel (Verhandlung mit Runden, Geduld, letztem Angebot, Scheitern), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_VERHANDLUNG_GEDULD: ${OLY_VERHANDLUNG_GEDULD:-}
+      # ausland-reichtum (lib/resolve/ausland-reichtum.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_AUSLAND_REICHTUM: ${OLY_AUSLAND_REICHTUM:-}
       # welt-entwicklung (lib/resolve/welt-entwicklung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_WELT_ENTWICKLUNG: ${OLY_WELT_ENTWICKLUNG:-}
       # verhandlung-spielraum (lib/resolve/verhandlung-spielraum.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
