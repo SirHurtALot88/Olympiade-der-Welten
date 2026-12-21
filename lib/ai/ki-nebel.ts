@@ -25,6 +25,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { getScoutingUncertainty } from "@/lib/progression/player-potential-service";
+import { scoutDuellSicherheiten } from "@/lib/scouting/scout-duell-wissen";
 import { scoutEhemaligenStufen, scoutRecordSicherheit, scoutWissenAktivFuer } from "@/lib/scouting/scout-wissen";
 
 /** Vielfaches der Scouting-Amplituden des Marktes. Begründung und Messung: docs/design/ki-nebel-21-11.md. */
@@ -118,6 +119,10 @@ export function baueKiSichtKontext(gameState: GameState, teamId: string): KiSich
     // Wissen für alle Gesichteten (14.12.): Aufträge-Records verblassen und gelten über die Saisongrenze (nur mit Stempel „neu“).
     const sicherheit = scoutRecordSicherheit(gameState, eintrag, wissenAktiv);
     if (sicherheit > (sicherheitJeSpieler.get(eintrag.playerId) ?? -1)) sicherheitJeSpieler.set(eintrag.playerId, sicherheit);
+  }
+  // KENNENLERNEN IM DUELL (21.12.): die eingesetzten Spieler der Gegner (nur mit Stempel); das Größere zählt.
+  for (const [playerId, sicherheit] of scoutDuellSicherheiten(gameState, teamId)) {
+    if (sicherheit > (sicherheitJeSpieler.get(playerId) ?? -1)) sicherheitJeSpieler.set(playerId, sicherheit);
   }
   const potenzialSicherheit = new Map<string, number>();
   for (const eintrag of gameState.playerPotential ?? []) potenzialSicherheit.set(eintrag.playerId, eintrag.confidence ?? 0);

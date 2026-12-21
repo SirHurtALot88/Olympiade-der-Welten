@@ -1,0 +1,20 @@
+# Scouting: Restspanne und Kennenlernen im Duell (Chris, 21.12.)
+
+Wörtlich: „Scouting kann das Potential niemals vollständig aufdecken, ein bisschen Bereich bleibt wie beim FM meist immer übrig. Und man sollte immer automatisch ein bisschen die Teams scouten, gegen die man im Match aufläuft, also die aktiven Spieler lernt man automatisch etwas kennen.“
+
+## 1. Restspanne beim Potenzial (reine Anzeige, kein Stempel)
+
+- **Zahl: 7 Punkte breit (±3)**, `SCOUT_POTENZIAL_REST` in `lib/scouting/scout-potenzial.ts`. Dieselbe Breite hat die Spanne des Profils bei vollem Scouting (`getScoutingUncertainty(5) = 3`).
+- Die Breite folgt weiter dem Wissen (30 Punkte bei 0 bis 25 %, 20 bei 50 %, 10 bei 75 %), fällt aber nie unter 7 (`potenzialBreite(wissen, rest)`); statt „genau ab 95 %“ gilt „7 Punkte ab etwa 82 %“. Der wahre Wert liegt immer drin, nie fest in der Mitte.
+- Gilt für **Fremde** auf der Aufträge-Seite und im Scouting-Hub (`scoutPotenzialFuer`, `scoutCaPoZahlen`). Der **eigene Kader** bleibt wie bisher (Aufträge: genau; Profil: ab Scouting-Büro Stufe 5 genau). Der Schalter „Nebel aus“ zeigt weiter genau.
+- **Marktwert-Spanne:** hatte schon einen Rest (Stufe 5 = ±4 %, `spannenHalbbreite`); unverändert. Eigene Spieler und die Verhandlung zeigen weiter genau.
+- Das Profil zeigt für Fremde schon immer eine Spanne (`getScoutingUncertainty`, Stufe 5 = ±3). Offen: ihre Mitte ist der wahre Wert (nicht versetzt wie in der Liste).
+
+## 2. Kennenlernen im Duell (Stempel `scoutDuell`)
+
+- **Wer an einem Spieltag gegen ein Team antritt, lernt dessen eingesetzte Spieler kennen** (mindestens eine Disziplin gewertet, keine Bank). Beide Seiten der Paarung, Menschen- und KI-Teams gleich.
+- **Zahl: +25 Sicherheit je Duell** (eine Wissensstufe, wie ein Kurzbericht), höchstens 50 (`SCOUT_DUELL_GEWINN`, `SCOUT_DUELL_MAX`, `SCOUT_DUELL_JE_TEAM_MAX` = 100 Einträge je Team in `lib/scouting/scout-auftrag-tabelle.ts`). Verblasst wie jede Sichtung (eine Stufe je 16 Spieltage), danach fällt der Eintrag weg.
+- **Es stapelt nicht mit Aufträgen:** das Größere aus Auftrags-Wissen, Wunschliste und Duell zählt (`getPlayerScoutCertainty`, `scoutFundWissensStufe`, KI-Sicht `baueKiSichtKontext`). Die Wissensstufe ist Büro + Sicherheit / 25, das Duell hebt sie also um eine Stufe an: engere Marktwert-Spanne, engere Potenzial-Spanne, mehr Werte im Profil.
+- Zustand: `seasonState.scoutDuellByTeamId` (`teamId` → `playerId` → `[Sicherheit, Saison, Spieltag]`), Logik `lib/scouting/scout-duell-wissen.ts`, aufgerufen nach jedem Spieltag in `matchday-progress-service.ts` (idempotent je Spieltag, Störung hält den Abschluss nie auf). Fremde-Teams-Schutz kennt das Feld.
+- **Stempel** `seasonState.scoutDuell` (`lib/resolve/scout-duell.ts`, Abfrage `scoutDuellAktivFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten gewerteten Spieltag, Rückweg `OLY_SCOUT_DUELL=alt`. Keine Messläufe; ändert keine Wertung, nur was Teams wissen (Anzeige und KI-Transfers).
+- Geprüft: `tests/scout-duell-wissen.test.ts`, `tests/scout-duell-stempel.test.ts`, `tests/scout-tempo-potenzial.test.ts`, `tests/scout-ca-po-zahlen.test.ts`.
