@@ -1455,8 +1455,37 @@ export type PlayerLifecycleRecord = {
   abbauTempo: number;
   /** Alter des Karriereendes (hoechstens 40). */
   karriereEnde: number;
-  /** Wievieltes Leben (1 = erstes; Wiedergeburt kommt mit A4). */
+  /** Wievieltes Leben (1 = erstes; Wiedergeburt A4, `lib/alter/karriere-ende.ts`). */
   leben: number;
+  /** Fruehere Leben (aelteste zuerst), eingetragen bei der Wiedergeburt; fehlt im ersten Leben. */
+  fruehere?: Array<{ leben: number; saison: number; alterEnde: number; teamId: string | null; staerke: number }>;
+};
+
+/**
+ * KARRIEREENDE: die Entscheidung eines Charakters am Spieltag der Saisonmitte (`lib/alter/karriere-ende.ts`, Stempel `karriereEnde`). `chance` ist die Wahrscheinlichkeit, noch ein Jahr
+ * dranzuhaengen; `ende` das Ergebnis der Ziehung. `zusatzJahre` zaehlt die Jahre ueber dem verdeckten Karriereende-Alter (kein festes Hoechstalter, die Chance sinkt je Zusatzjahr).
+ */
+export type KarriereEndeEntscheidung = {
+  playerId: string;
+  /** Team am Entscheidungstag; `null` = ohne Team (Pool oder Ausland). */
+  teamId: string | null;
+  alter: number;
+  zusatzJahre: number;
+  chance: number;
+  ende: boolean;
+};
+
+/** Das Karriereende-Buch EINER Saison (`seasonState.karriereBuch`): Entscheidungen am Spieltag 10, Ausfuehrung am Saisonende, Wiedergeburt zum Saisonwechsel. */
+export type KarriereBuch = {
+  seasonId: string;
+  saison: number;
+  /** Gebuchte Spieltage zum Zeitpunkt der Entscheidung. */
+  spieltag: number;
+  entscheidungen: KarriereEndeEntscheidung[];
+  /** Saisonende: Vertraege der Karriereenden sind beendet (ohne Zahlung), Spieler aus Kader und Ausland genommen. */
+  ausgefuehrt: boolean;
+  /** Saisonwechsel: die Wiedergeburten mit 18 sind gebucht. */
+  wiedergeboren: boolean;
 };
 
 export type Team = {
@@ -4974,6 +5003,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KARRIEREENDE-BUCH (21.12., lib/alter/karriere-ende.ts, Stempel `karriereEnde`): Entscheidungen, Ausfuehrung und Wiedergeburt der Saison. Fehlt ohne Regel. */
+  karriereBuch?: KarriereBuch | null;
+  /** KARRIERE_ENDE (21.12., lib/resolve/karriere-ende.ts): Wechselliste der laufenden Saison. */
+  karriereEnde?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** AUSLAND_GEHALT_WELT (21.12., lib/resolve/ausland-gehalt-welt.ts): Wechselliste der laufenden Saison. */
   auslandGehaltWelt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VORSTAND_GEHALT_BASIS (21.12., lib/resolve/vorstand-gehalt-basis.ts): Wechselliste der laufenden Saison. */
