@@ -9,6 +9,9 @@ import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer,
 import { REGLER, VERHANDLUNG, aufRaster, verhandlungsAbstand, type VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 import { verkaeuferSpruch } from "@/lib/market/angebot-verhandlung-text";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
+import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
+import { NEIN_TEXT } from "@/lib/market/spieler-gespraech-text";
+import { SpielerGespraech } from "./SpielerGespraech";
 import { ABLOESE_RATEN_MAX, abloeseRatenBegrenzen, ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
@@ -68,6 +71,9 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
   const gegen = laufend?.status === "gegenforderung" ? gegenZahlweise(laufend) : null;
   const nachbessern = verhandlung && laufend?.status === "gegenforderung" && !laufend.letztes;
   const nurAntworten = verhandlung && laufend?.status === "gegenforderung" && Boolean(laufend.letztes);
+  // VERHANDLUNG-SPIELER (S5): die Klubs sind einig; mit Stempel redet jetzt der Spieler mit (Gehalt, Laufzeit, Kaderrolle).
+  const klubsEinig = verhandlung && laufend?.status === "angenommen";
+  const spielerRedet = klubsEinig && verhandlungSpielerAktivFuer(gameState, matchdayId) && Boolean(weg.spieler);
 
   // Wunschvorschlag des Verkaeufers holen (nur lesen); neu holen, wenn sich der Vorgang aendert (Geduld und Sperre aendern sich mit jeder Antwort).
   const vorgangsMarke = `${letztes?.id ?? ""}:${letztes?.status ?? ""}:${letztes?.runde ?? 0}:${gameState.season.currentMatchday}`;
@@ -229,10 +235,12 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
         <>
           {laufend && verhandlung ? (
             <div data-testid="spielerprofil-angebot-laufend">
-              Dein Gebot (Runde {laufend.runde ?? 1}): <b>{gebotText(laufend, ohneC)}</b>, {liegtAnTeam ? "wartet auf Antwort" : nurAntworten ? "das Team will es so, nicht anders" : "das Team verlangt mehr"}.
+              Dein Gebot (Runde {laufend.runde ?? 1}): <b>{gebotText(laufend, ohneC)}</b>,{" "}
+              {klubsEinig ? "die Klubs sind sich einig, der Wechsel läuft im Transferfenster" : liegtAnTeam ? "wartet auf Antwort" : nurAntworten ? "das Team will es so, nicht anders" : "das Team verlangt mehr"}.
             </div>
           ) : null}
-          {gesperrt || nichtZuHaben ? null : (
+          {spielerRedet && laufend ? <SpielerGespraech angebot={laufend} spielerName={data.name} geschlecht={data.gender} weg={weg} /> : null}
+          {gesperrt || nichtZuHaben || klubsEinig ? null : (
             <>
           <ReglerZeile
             label={ratenAktiv && raten > 0 ? "Gesamtpreis" : "Dein Gebot"}
@@ -291,7 +299,7 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
           ) : null}
           <div className="spr-angebot-zeile">
             <small>Marktwert {geld(marktwert, 1)}</small>
-            {nurAntworten || (verhandlung && laufend?.status === "gegenforderung") ? (
+            {klubsEinig ? null : nurAntworten || (verhandlung && laufend?.status === "gegenforderung") ? (
               <>
                 <button type="button" className={`spr-kn is-gold${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void antworte("gegen_annehmen")} data-testid="spielerprofil-angebot-gegen-annehmen">
                   Angebot annehmen
@@ -311,6 +319,11 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
               </button>
             )}
           </div>
+          {letztes && !angebotLebt(letztes) && letztes.grund === "spieler_nein" ? (
+            <blockquote className="spr-angebot-spruch is-geplatzt" data-testid="spielerprofil-angebot-spieler-nein">
+              {NEIN_TEXT[letztes.spieler?.neinGrund ?? "geld"]}
+            </blockquote>
+          ) : null}
           {letztes && !angebotLebt(letztes) ? (
             <div data-testid="spielerprofil-angebot-letztes">
               Dein letztes Gebot ({geld(letztes.betrag, 1)}): {ANGEBOT_STATUS_TEXT[letztes.status]}

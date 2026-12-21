@@ -1182,7 +1182,10 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   const laufzeitFensterKauf =
     params.draftFestkonditionen === true ? null : laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile, teamId: params.teamId });
   // GEHALTSKURVE (L1): Draft-Festkonditionen tragen sie schon im Grundgehalt der Kaufkontext-Rechnung, die Verhandlung hier in der Forderung.
-  const gehaltskurveFaktorKauf = params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player);
+  // VERHANDLUNG-SPIELER (S5): das versprochene Rollen-Gewicht skaliert die Forderung (nicht das Gebot); begrenzt auf 0,85 bis 1,2.
+  const rollenFaktorKauf =
+    params.draftFestkonditionen === true || typeof params.rollenFaktor !== "number" || !Number.isFinite(params.rollenFaktor) ? 1 : Math.min(1.2, Math.max(0.85, params.rollenFaktor));
+  const gehaltskurveFaktorKauf = (params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player)) * rollenFaktorKauf;
   // FORDERUNGS-AUFSCHLAEGE (V4): Ego, Potenzial, Interessenten; Draft-Festkonditionen sind ausgenommen. `null` solange die Unterstempel alt sind.
   const forderungAufschlagKauf = params.draftFestkonditionen === true ? null : forderungAufschlagEingabeFuer(gameState, player, { teamId: params.teamId });
   const negotiationCacheKey = [

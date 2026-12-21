@@ -64,6 +64,7 @@ export function angebotGrundText(grund: string | null | undefined): string {
   if (code === "kader_am_minimum") return "Das Team hat nur den Mindestkader und gibt keinen Spieler ab";
   if (code === "zu_niedrig") return "Das Angebot liegt zu weit unter dem, was das Team verlangt";
   if (code === "verhandlung_geplatzt") return "Die Verhandlung ist geplatzt, das Team spricht eine Weile nicht mit dir";
+  if (code === "spieler_nein") return "Der Spieler hat abgelehnt, das Geschäft ist geplatzt";
   if (code === "letztes_abgelehnt") return "Du hast das letzte Angebot des Teams abgelehnt";
   if (code === "vertrag_endet") return "Der Vertrag läuft aus, der Spieler ist bald ablösefrei";
   if (code === "keine_antwort") return "Es kam keine Antwort bis zum Spieltagsabschluss";

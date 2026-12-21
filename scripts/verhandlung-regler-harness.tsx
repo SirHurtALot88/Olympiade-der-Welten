@@ -7,6 +7,8 @@ import { AngebotMachen } from "@/app/foundation/spielerprofil/AngebotMachen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
+import { KADERROLLEN, rollenFaktor, sollEinsaetze } from "@/lib/market/kaderrolle";
+import type { SpielerGespraechAnsicht } from "@/lib/market/spieler-gespraech";
 
 const stempel = (extra: Record<string, unknown> = {}) => ({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ...extra });
 
@@ -14,7 +16,7 @@ function spielstand(angebote: unknown[]): GameState {
   return {
     season: { id: "season-1", currentMatchday: 4, matchdayIds: Array.from({ length: 20 }, (_, i) => `season-1-matchday-${i + 1}`) },
     matchdayState: { matchdayId: "season-1-matchday-4", status: "planning" },
-    seasonState: { seasonId: "season-1", angebotVorgang: stempel(), abloeseRaten: stempel({ ursprung: "neu" }), verhandlungGeduld: stempel({ ursprung: "neu" }), angebote },
+    seasonState: { seasonId: "season-1", angebotVorgang: stempel(), abloeseRaten: stempel({ ursprung: "neu" }), verhandlungGeduld: stempel({ ursprung: "neu" }), verhandlungSpieler: stempel({ ursprung: "neu" }), angebote },
     teams: [{ teamId: "M1", name: "Death Peaches", cash: 120 }, { teamId: "V1", name: "Eisenfaust FC", cash: 80 }],
     rosters: [],
     players: [],
@@ -36,6 +38,24 @@ const paket = (eng: boolean) => ({
   gehalt: 9.4, laufzeit: 3, handgeld: 3.8, handgeldKlasse: "star", kasseFrei: eng ? 60 : 120, rahmen: { abloeseFrei: eng ? 55 : 90, gehaltFrei: eng ? 6 : 12 }, unterPflichtkader: false,
 });
 
+/** S5 (21.12.): das Spielergespraech nach der Klub-Einigung, so wie es der Server liefert (Rollen mit Einsaetzen und Gehaltswirkung, erwartet = Stammspieler). */
+function gespraech(phase: SpielerGespraechAnsicht["phase"], extra: Partial<SpielerGespraechAnsicht> = {}): SpielerGespraechAnsicht {
+  return {
+    phase,
+    spielerName: "Pia Sturmfels",
+    wunsch: { gehalt: 11.6, laufzeit: 3, form: "balanced", mindestLaufzeit: 2 },
+    erwartet: "stamm",
+    rang: 4,
+    kader: 12,
+    rollen: KADERROLLEN.map((r) => ({
+      key: r.key, name: r.name, satz: r.satz, einsaetze: sollEinsaetze(r.quote, 10),
+      gehaltAbweichungProzent: Math.round((rollenFaktor("stamm", r.key) - 1) * 1000) / 10, erwartet: r.key === "stamm",
+    })),
+    runde: 1, geduld: 100, gebot: null, gegen: null, einig: null, antwort: null, neinGrund: null, fristRest: 2,
+    ...extra,
+  };
+}
+
 function Wurzel() {
   const modus = new URLSearchParams(location.search).get("modus") ?? "vorschlag";
   const angebote =
@@ -44,7 +64,15 @@ function Wurzel() {
     : modus === "gescheitert" ? [angebot({ status: "abgelehnt", betrag: 40, grund: "verhandlung_geplatzt", reserviert: 0, runde: 2 })]
     : modus === "spielraum-runde2" ? [angebot({ status: "gegenforderung", betrag: 66, runde: 2, sofort: null, raten: null, gegenBetrag: 68, gegenSofort: 68, gegenRaten: 0, geduld: 65, verhandlungForderung: 67.6 })]
     : modus === "interessen-gegenangebot" ? [angebot({ status: "gegenforderung", betrag: 66, runde: 1, sofort: null, raten: null, gegenBetrag: 76, gegenSofort: 76, gegenRaten: 0, geduld: 90, verhandlungForderung: 76, verhandlungMitbieter: 2, verhandlungRivale: true })]
+    : modus === "gespraech-offen" || modus === "gespraech-gegen" || modus === "gespraech-einig" ? [angebot({ status: "angenommen", betrag: 66, runde: 2, reserviert: 16.5 })]
+    : modus === "gespraech-nein" ? [angebot({ status: "gescheitert", betrag: 66, runde: 2, reserviert: 0, grund: "spieler_nein", spieler: { phase: "nein" } })]
     : [];
+  const spielerAnsicht: SpielerGespraechAnsicht =
+    modus === "gespraech-gegen"
+      ? gespraech("offen", { runde: 2, geduld: 76, gebot: { gehalt: 10.2, laufzeit: 3, rolle: "rotation" }, gegen: { gehalt: 12.4, laufzeit: null, form: null }, antwort: "gegen" })
+      : modus === "gespraech-einig"
+        ? gespraech("einig", { runde: 2, geduld: 76, gebot: { gehalt: 11.0, laufzeit: 4, rolle: "schluessel" }, einig: { gehalt: 11.0, laufzeit: 4, form: "balanced", rolle: "schluessel" }, antwort: "zusage" })
+        : gespraech("offen");
   const antwort: VerhandlungsWunsch =
     modus === "gescheitert" ? { ok: false, grund: "verhandlung_gesperrt", sperreRest: 3 }
     : modus === "gegenangebot" ? wunsch(75)
@@ -61,6 +89,7 @@ function Wurzel() {
     biete: async () => ({ ok: true, reason: null }),
     wunsch: async () => antwort,
     antworte: async () => ({ ok: true, reason: null }),
+    spieler: async () => ({ ok: true, reason: null, gespraech: spielerAnsicht }),
   };
   document.title = "harness-bereit";
   return (
