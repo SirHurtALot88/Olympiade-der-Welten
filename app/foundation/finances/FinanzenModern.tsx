@@ -41,6 +41,7 @@ import { getSponsorV3Terms } from "@/lib/sponsor/sponsor-v3-offer-service";
 
 import ArenaAnsicht from "./ArenaAnsicht";
 import { GeldflussGrafik } from "./GeldflussGrafik";
+import { VorstandKachel } from "./VorstandKachel";
 import type { ArenaAktionFn } from "@/lib/arena/arena-aktion-typen";
 
 import FinanzenKredite, { FinanzenKreditKopfRechts, type KreditAbloeseFn, type KreditAufnahmeFn } from "./FinanzenKredite";
@@ -223,7 +224,8 @@ function startTip(zeilen: KontoauszugZeile[]): string {
 
 function BewegungsBalken({ verlauf, gew, onWahl }: { verlauf: VerlaufPunkt[]; gew: number; onWahl: (i: number) => void }) {
   const n = verlauf.length;
-  const hoehe = (p: VerlaufPunkt) => p.balken ?? p.bewegung;
+  // Unten stehen nur die Buchungen (Plus und Minus je Station), nie der Startwert (Chris, 21.12.): der steht oben im Kassenverlauf und in der Kennzahl „Kasse jetzt“.
+  const hoehe = (p: VerlaufPunkt) => (p.art === "start" ? 0 : (p.balken ?? p.bewegung));
   const maxBetrag = Math.max(1, ...verlauf.map((p) => Math.abs(hoehe(p))));
   return (
     <>
@@ -237,7 +239,7 @@ function BewegungsBalken({ verlauf, gew, onWahl }: { verlauf: VerlaufPunkt[]; ge
               type="button"
               className={`${p.gebucht ? "" : "is-prog "}${gew === i ? "is-gew" : ""}`}
               onClick={() => onWahl(i)}
-              data-bc-tip={`${p.art === "ende" ? (p.gebucht ? "Saisonabrechnung" : "Saisonabschluss (Prognose), ohne die Spieltage davor") : p.art === "start" ? "Start" : `Spieltag ${p.label}`}: ${Cv(w)}${p.gebucht ? "" : " (Prognose)"}${p.art === "start" ? startTip(p.zeilen) : ""}`}
+              data-bc-tip={`${p.art === "ende" ? (p.gebucht ? "Saisonabrechnung" : "Saisonabschluss (Prognose), ohne die Spieltage davor") : p.art === "start" ? "Start" : `Spieltag ${p.label}`}: ${Cv(p.art === "start" ? p.bewegung : w)}${p.gebucht ? "" : " (Prognose)"}${p.art === "start" ? ` (Startkasse, kein Balken: die Buchungen stehen ab Spieltag 1)${startTip(p.zeilen)}` : ""}`}
               aria-label={`${p.label}: ${Cv(w)}`}
             >
               {Math.abs(w) > 0.004 ? <i className={w < 0 ? "is-minus" : ""} style={{ height: `${Math.max(4, h)}%` }} /> : null}
@@ -256,11 +258,11 @@ function BewegungsBalken({ verlauf, gew, onWahl }: { verlauf: VerlaufPunkt[]; ge
   );
 }
 
-function Uebersicht({ m, gew, setGew }: { m: FinanzSeiteModell; gew: number; setGew: (i: number) => void }) {
+function Uebersicht({ m, gew, setGew, gameState }: { m: FinanzSeiteModell; gew: number; setGew: (i: number) => void; gameState: GameState }) {
   const jetzt = Math.min(m.verlauf.length - 2, Math.max(0, m.spieltag));
   return (
     <>
-      <div className="fin-rech is-gross" style={{ "--n": m.vormerk.reserviert > 0 ? 6 : 5 } as CSSProperties}>
+      <div className="fin-rech is-gross" style={{ "--n": m.vormerk.reserviert > 0 ? 7 : 6 } as CSSProperties}>
         <div className="is-su">
           <small>Kasse jetzt</small>
           <strong className={`bc-t ${m.kasse < 0 ? "bc-delta bc-minus" : ""}`}>{C(m.kasse, 1)}</strong>
@@ -274,6 +276,7 @@ function Uebersicht({ m, gew, setGew }: { m: FinanzSeiteModell; gew: number; set
             <strong className="bc-t">{C(m.vormerk.frei ?? 0, 1)}</strong>
           </div>
         ) : null}
+        <VorstandKachel stand={m.stand} gameState={gameState} teamId={m.teamId} />
         <div data-bc-tip={`Alle Zuflüsse dieser Saison laut Kontoauszug: ${Cv(m.einnahmenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`}>
           <small>Einnahmen bisher</small>
           <strong className="bc-t"><Delta wert={m.einnahmenBisher} nk={1} suffix="C" schwelle={0.05} /></strong>
@@ -909,6 +912,22 @@ function BudgetsAnsicht({
 
 /* ================================================================ Sponsor, GuV */
 
+/** Buchungsarten, die Sponsor-Cash sind (Kontoauszug): Basis und Rang-Abschläge je Spieltag, Abrechnung am Saisonende, Sponsor-Ereignisse. */
+const SPONSOR_ARTEN = new Set(["sponsor", "sponsor_basis_spieltag", "rang_abschlag_spieltag", "rang_schlussausgleich", "sponsor_ereignis"]);
+
+/** Wann zahlt der Baustein? Kurzer Text für die Spalte „Wann“; `je Spieltag` nur, wenn diese Saison je Spieltag bucht. */
+function sponsorWann(kind: string, jeSpieltag: boolean): { text: string; laufend: boolean } {
+  if (jeSpieltag && kind === "base") return { text: "je Spieltag (1/N)", laufend: true };
+  if (jeSpieltag && kind === "rank") return { text: "80 % je Spieltag, Rest am Saisonende", laufend: true };
+  if (kind === "farbe") return { text: "am Saisonende, nach Farbpunkten", laufend: false };
+  if (kind === "ligageld") return { text: "je Spieltag (TV-Geld der Liga)", laufend: true };
+  return { text: "am Saisonende", laufend: false };
+}
+
+/**
+ * SPONSOR in den Finanzen, nur die Cash-Sicht (Chris, 21.12.): wann der Sponsor was auszahlt, was schon gebucht ist und welche erfüllten
+ * Ziele wie viel Cash bringen. Die Vertragsdetails (Philosophie, Ziele, Bonus-Topf) stehen auf der Seite „Sponsoren“.
+ */
 function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: GameState }) {
   const vertrag = getTeamSponsorContract(gameState, m.teamId);
   const terms = getSponsorV3Terms(vertrag);
@@ -922,8 +941,17 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
   }
   const wappen = sponsorWappenPfadFuer(vertrag);
   const erwartet = m.stand.herleitung.sponsorErwartung;
-  // TV-Gelder (Ligageld): in der GuV ein eigener Posten, hier in der Vertragsliste noch im Grundbetrag und im Preisgeld enthalten (gleiche Summe).
+  const gesamt = sponsor?.total ?? erwartet;
+  // Schon gebucht: dieselben Zeilen wie im Kontoauszug (gezeigt = gebucht).
+  const gebuchtZeilen = m.kontoauszug.zeilen.filter((z) => SPONSOR_ARTEN.has(z.art));
+  const gebucht = Math.round(gebuchtZeilen.reduce((x, z) => x + z.betrag, 0) * 10) / 10;
+  const offen = Math.round((gesamt - gebucht) * 10) / 10;
+  const komponenten = (sponsor?.components ?? []).filter((c) => !c.label.includes("bereits gebucht") && !c.label.includes("gebucht)"));
   const tvGeld = (m.finanzen?.guvPosten ?? []).find((p) => p.key === "tvgeld") ?? null;
+  // Farb-Partner-Bonustopf: steckt in der Summe, aber nicht im Vertrag (eigener Topf der Liga, am Saisonende nach Farbpunkten). Rest = Summe minus Bausteine.
+  const bausteineSumme = (sponsor?.components ?? []).reduce((x, c) => x + c.rewardCash, 0);
+  const farbTopf = komponenten.some((c) => c.kind === "farbe") ? 0 : Math.round((gesamt - bausteineSumme) * 10) / 10;
+  const zielArt = (kind: string) => kind === "goal" || kind === "special" || kind === "ziel";
   return (
     <div className="fin-gr" style={{ gridTemplateRows: "auto minmax(0,1fr)" }} data-testid="fin-sponsor">
       <div className="fin-rech is-gross is-voll" style={{ "--n": 4, margin: 0 } as CSSProperties}>
@@ -934,65 +962,87 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
             <strong className="bc-t" style={{ fontSize: "clamp(18px,1.2vw,30px)" }}>{vertrag.name}</strong>
           </span>
         </div>
-        <div className="is-su">
-          <small>Erwartete Einnahme</small>
-          <strong className="bc-t">{C(erwartet)}</strong>
+        <div className="is-su" data-bc-tip={terms ? `Garantie des Vertrags ${C(erwartet)} (0,92 × Anker ${C(terms.anchor)}); die erwartete Summe rechnet erfüllte Ziele und den Farb-Partner-Plan dazu.` : undefined}>
+          <small>Erwartet diese Saison</small>
+          <strong className="bc-t">{C(gesamt)}</strong>
         </div>
-        <div>
-          <small>Vertrag</small>
-          <strong className="bc-t">{vertrag.seasonsRemaining ?? 1} Saison{(vertrag.seasonsRemaining ?? 1) === 1 ? "" : "en"}</strong>
+        <div data-bc-tip="Alles Sponsor-Cash, das laut Kontoauszug schon auf dem Konto ist.">
+          <small>Schon gebucht</small>
+          <strong className="bc-t"><Delta wert={gebucht} nk={1} suffix="C" schwelle={0.05} /></strong>
         </div>
-        <div>
-          <small>Anker (Erwartungswert)</small>
-          <strong className="bc-t">{terms ? C(terms.anchor) : "noch offen"}</strong>
+        <div data-bc-tip="Erwartete Summe minus schon gebucht: kommt bis Saisonende noch aufs Konto (Stand heute).">
+          <small>Noch offen</small>
+          <strong className="bc-t"><Delta wert={offen} nk={1} suffix="C" schwelle={0.05} /></strong>
         </div>
       </div>
       <div className="fin-sd is-voll">
         <div className="fin-kopf">
-          Was der Vertrag zahlt<small>{tvGeld ? "Zählt als Sponsor-Einnahme und TV-Gelder der GuV" : "Zählt als Sponsor-Einnahme der GuV"}</small>
+          Wann zahlt der Sponsor was<small>Nur Cash, Stand heute. Erfüllte Ziele bringen Geld, verfehlte kosten es.</small>
         </div>
         <div className="fin-in">
-          {(sponsor?.components ?? []).length === 0 ? (
+          {komponenten.length === 0 ? (
             <div className="fin-txt">Der Vertrag hat keine auszahlbaren Komponenten. Die Einnahme ist geschätzt aus der letzten Auszahlung.</div>
           ) : (
-            (sponsor?.components ?? []).map((c) => (
-              <div className="fin-rek" key={c.kind + c.label}>
-                <span>
-                  <b>{c.label}</b>
-                  <small>{SPONSOR_KOMPONENTE_TEXT[c.kind] ?? "Sponsor-Baustein"}</small>
-                </span>
-                <strong className="bc-t"><Delta wert={c.rewardCash} nk={1} suffix="C" schwelle={0.05} /></strong>
-              </div>
-            ))
+            komponenten.map((c) => {
+              const wann = sponsorWann(c.kind, m.jeSpieltag);
+              const ziel = zielArt(c.kind);
+              return (
+                <div className="fin-rek" key={c.kind + c.label} data-testid="fin-sponsor-zeile">
+                  <span>
+                    <b>{c.label}</b>
+                    <small>
+                      {wann.text}
+                      {ziel ? (c.rewardCash > 0 ? " · Ziel erfüllt" : c.rewardCash < 0 ? " · Ziel verfehlt" : " · Ziel offen") : ""}
+                    </small>
+                  </span>
+                  <strong className="bc-t"><Delta wert={c.rewardCash} nk={1} suffix="C" schwelle={0.05} /></strong>
+                </div>
+              );
+            })
           )}
+          {farbTopf > 0.04 ? (
+            <div className="fin-rek" data-testid="fin-sponsor-farbtopf">
+              <span>
+                <b>Farb-Partner-Bonustopf</b>
+                <small>am Saisonende, nach Farbpunkten · Bonus-Cash für deine Philosophie</small>
+              </span>
+              <strong className="bc-t"><Delta wert={farbTopf} nk={1} suffix="C" schwelle={0.05} /></strong>
+            </div>
+          ) : null}
           {tvGeld ? (
             <div className="fin-rek" data-testid="fin-sponsor-tv-geld">
               <span>
-                <b>Davon: TV-Gelder der Liga</b>
-                <small>{tvGeld.note ?? "Ligageld: Sockel plus Preisgeld"} · in der GuV ein eigener Posten, nicht Teil des Vertrags</small>
+                <b>TV-Gelder der Liga</b>
+                <small>je Spieltag · in der GuV ein eigener Posten, nicht Teil des Vertrags</small>
               </span>
               <strong className="bc-t"><Delta wert={tvGeld.amount} nk={1} suffix="C" schwelle={0.05} /></strong>
             </div>
           ) : null}
+          {gebuchtZeilen.length > 0 ? (
+            <>
+              <div className="fin-gk" style={{ marginTop: 8 }}>
+                <span>Schon gebucht</span>
+                <em>{gebuchtZeilen.length} {gebuchtZeilen.length === 1 ? "Buchung" : "Buchungen"}, die letzten sechs</em>
+              </div>
+              {gebuchtZeilen.slice(-6).map((z, i) => (
+                <div className="fin-rek" key={`${z.art}-${z.zeit ?? i}-${i}`}>
+                  <span>
+                    <b>{ART_TEXT[z.art] ?? z.text}</b>
+                    <small>{z.phase === "saisonende" ? "Saisonende" : z.matchdayId ? `Spieltag ${z.matchdayId.match(/(\d+)\s*$/)?.[1] ?? ""}` : "Saison"}</small>
+                  </span>
+                  <strong className="bc-t"><Delta wert={z.betrag} nk={1} suffix="C" schwelle={0.05} /></strong>
+                </div>
+              ))}
+            </>
+          ) : null}
           <div className="fin-txt">
-            Der Sponsor ist die Hauptquelle des Gehaltsbudgets: als Garantie erwartet werden <b>{C(erwartet)}</b>{terms ? " (0,92 × Anker)" : ""}; der Farb-Partner-Plan kommt in der GuV obendrauf (Seite Sponsoren). Je besser der Endrang, desto
-            mehr Rangbonus kommt am Saisonende.
+            Die Ziele, die Philosophie und den Bonus-Topf der Farb-Partner siehst du auf der Seite <b>Sponsoren</b>. Je besser der Endrang, desto mehr Rangbonus kommt am Saisonende.
           </div>
         </div>
       </div>
     </div>
   );
 }
-
-/** Deutsche Namen der Sponsor-Bausteine (statt des internen Schlüssels). */
-const SPONSOR_KOMPONENTE_TEXT: Record<string, string> = {
-  base: "Grundbetrag",
-  rank: "Tabellenplatz",
-  goal: "Sponsorziel",
-  special: "Sponsorziel",
-  ziel: "Sponsorziel",
-  farbe: "Farb-Partner",
-};
 
 // --- Gehaltsfaktor (Saison-Oekonomie) ---------------------------------------
 // Ton nach Nutzen fuer den Spieler, nicht nach Vorzeichen: ein STEIGENDER Faktor skaliert die Einnahmenseite der Liga
@@ -1700,7 +1750,7 @@ export default function FinanzenModern({
             ) : null}
           </div>
           <div className="fin-kb">
-            {ansicht === "uebersicht" ? <Uebersicht m={m} gew={gew} setGew={wahlStation} /> : null}
+            {ansicht === "uebersicht" ? <Uebersicht m={m} gew={gew} setGew={wahlStation} gameState={gameState} /> : null}
             {ansicht === "geldfluss" ? <GeldflussGrafik m={m} /> : null}
             {ansicht === "kontoauszug" ? <Kontoauszug m={m} gew={gewZeile} onZeile={setGewZeile} /> : null}
             {ansicht === "budgets" ? (
