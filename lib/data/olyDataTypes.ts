@@ -3055,8 +3055,19 @@ export type InjuryEventRecord = {
   riskPercent: number;
   roll: number;
   result: "healthy" | "injured";
-  /** Nur bei `injured` gespeichert; fehlt sie, ist sie `1` (der einzige je geschriebene Wert). */
-  unavailableForMatchdays?: 1;
+  /** Nur bei `injured` gespeichert; fehlt sie, ist sie `1`. Ab Stempel `verletzungsFolgen` auch laenger (Einsatzverletzung: Ausfall-Spieltage). */
+  unavailableForMatchdays?: number;
+  /**
+   * VERLETZUNGS_FOLGEN (V1, 21.12., lib/verletzung/): nur bei einer Verletzung unter Stempel `verletzungsFolgen` = "neu". Fehlen sie, ist es die alte Ausdauerverletzung.
+   * `ursache`: Ausdauerverletzung (wie bisher, Schwere leicht) oder Einsatzverletzung. `moment`: Anteil der Disziplin (0 bis 1), an dem es geschah.
+   * `ueberhangSpieltage`: Spieltage, die ueber das Saisonende hinausgehen (V1 schneidet die Sperre am Saisonende ab, der Rest steht hier fuer V4/V7).
+   */
+  ursache?: "ausdauer" | "einsatz";
+  schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
+  art?: string;
+  disziplinId?: string | null;
+  moment?: number;
+  ueberhangSpieltage?: number;
   unavailableUntil?: string | null;
   normalRecovery?: number | null;
   injuryRecovery?: number | null;
@@ -5003,6 +5014,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERLETZUNGS_FOLGEN (21.12., lib/resolve/verletzungs-folgen.ts): Wechselliste der laufenden Saison. */
+  verletzungsFolgen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KARRIEREENDE-BUCH (21.12., lib/alter/karriere-ende.ts, Stempel `karriereEnde`): Entscheidungen, Ausfuehrung und Wiedergeburt der Saison. Fehlt ohne Regel. */
   karriereBuch?: KarriereBuch | null;
   /** KARRIERE_ENDE (21.12., lib/resolve/karriere-ende.ts): Wechselliste der laufenden Saison. */

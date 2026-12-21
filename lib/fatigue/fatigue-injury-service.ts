@@ -44,6 +44,11 @@ import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { getPlayerFatigueLoadMultiplier } from "@/lib/traits/cosmetic-trait-soft-effects";
 import { kapitaensHaerteFaktor } from "@/lib/morale/kapitaens-binde";
 import { sperreFuer } from "@/lib/resolve/schiri-karten";
+import { verletzungsFolgenAktivFuer } from "@/lib/resolve/verletzungs-folgen";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { ARTEN } from "@/lib/verletzung/verletzungs-arten";
+import { SCHWERE_NAME } from "@/lib/verletzung/verletzungs-tabelle";
+import { ausdauerMoment, wuerfleEinsatzVerletzung, type EinsatzWurfErgebnis } from "@/lib/verletzung/verletzungs-wurf";
 
 export const FATIGUE_INJURY_SOURCE = "fatigue_injury_risk_v1" as const;
 export const FATIGUE_INJURY_REHEARSAL_SOURCE = "fatigue_injury_rehearsal_v1" as const;
@@ -457,6 +462,8 @@ type MatchdayUse = {
   intensity: MatchdayIntensityStage;
   /** Unter v2 die Plätze des Spielers (eine Seite oder beide); unter der alten Regel leer. */
   slots: MatchdayUseSlot[];
+  /** Die Disziplin-Seiten, auf denen der Spieler steht (d1 vor d2); VERLETZUNGS_FOLGEN wuerfelt je Seite. */
+  seiten: Array<"d1" | "d2">;
 };
 
 export type MatchdayInjuryRollKey = `${string}::${string}`;
@@ -659,6 +666,21 @@ function getMatchdayIndex(gameState: GameState, matchdayId: string) {
 function getNextMatchdayId(gameState: GameState, matchdayId: string) {
   const index = getMatchdayIndex(gameState, matchdayId);
   return index >= 0 ? gameState.season.matchdayIds[index + 1] ?? null : null;
+}
+
+/**
+ * VERLETZUNGS_FOLGEN (V1): das Ende der Sperre einer Verletzung mit `dauer` Ausfall-Spieltagen (Spieltag der Verletzung + dauer). Endet die Saison vorher, wird am letzten Spieltag
+ * abgeschnitten (`normalizeAvailabilityForNewSeason` stellt zum Saisonwechsel ohnehin auf gesund); was darueber hinausgeht, steht als `ueberhang` im Ereignis (V4/V7 fuehren es fort).
+ * Bei Dauer 1 genau der bisherige Folge-Spieltag.
+ */
+function ausfallEnde(gameState: GameState, matchdayId: string, dauer: number): { bis: string | null; ueberhang: number } {
+  const ids = gameState.season.matchdayIds ?? [];
+  const index = ids.indexOf(matchdayId);
+  if (index < 0) return { bis: null, ueberhang: 0 };
+  const ziel = index + dauer;
+  if (ziel <= ids.length - 1) return { bis: ids[ziel] ?? null, ueberhang: 0 };
+  if (index >= ids.length - 1) return { bis: null, ueberhang: dauer };
+  return { bis: ids[ids.length - 1], ueberhang: ziel - (ids.length - 1) };
 }
 
 function getRosterTeamForPlayer(gameState: GameState, playerId: string) {
@@ -1101,8 +1123,12 @@ function collectMatchdayUses(
       const slot: MatchdayUseSlot | null = slotRolle ? toUseSlot(slotRolle(draft, entry), intensity) : null;
       const existing = byKey.get(key);
       if (!existing) {
-        byKey.set(key, { teamId: draft.teamId, playerId: entry.playerId, intensity, slots: slot ? [slot] : [] });
+        byKey.set(key, { teamId: draft.teamId, playerId: entry.playerId, intensity, slots: slot ? [slot] : [], seiten: [entry.disciplineSide] });
         continue;
+      }
+      if (!existing.seiten.includes(entry.disciplineSide)) {
+        existing.seiten.push(entry.disciplineSide);
+        existing.seiten.sort();
       }
       if (INTENSITY_LOAD_RANK[intensity] > INTENSITY_LOAD_RANK[existing.intensity]) {
         existing.intensity = intensity;
@@ -1471,7 +1497,9 @@ function buildInjuryHighlight(event: InjuryEventRecord, playerName: string, matc
     importanceScore: event.result === "injured" ? 72 : 18,
     shortSummary:
       event.result === "injured"
-        ? `${playerName} verletzt sich nach Überlastung.`
+        ? event.ursache === "einsatz" && event.art && event.schwere
+          ? `${playerName} verletzt sich: ${ARTEN[event.art as keyof typeof ARTEN]?.name ?? event.art}, ${SCHWERE_NAME[event.schwere]}, ${event.unavailableForMatchdays ?? 1} Spieltage Ausfall.`
+          : `${playerName} verletzt sich nach Überlastung.`
         : `${playerName} übersteht den Injury-Risk-Roll.`,
     payload: {
       fatigueBefore: event.fatigueBefore,
@@ -1739,6 +1767,11 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
     input.commitThroughSide ?? "d2",
   );
   const nextMatchdayId = getNextMatchdayId(gameState, input.matchdayId);
+  // VERLETZUNGS_FOLGEN (V1): Einsatzverletzung neben der Ausdauerverletzung. Ohne Stempel `neu` (alte Spielstaende, Rueckweg, Notbremse) bleibt jede Zeile unten bit-identisch zu vorher.
+  const folgenAktiv = verletzungsFolgenAktivFuer(gameState, input.matchdayId);
+  const planEintrag = folgenAktiv ? getSeasonDisciplineScheduleEntry(gameState, input.matchdayId) : null;
+  const disziplinFuerSeite = (seite: "d1" | "d2"): string | null =>
+    (seite === "d1" ? planEintrag?.discipline1?.disciplineId : planEintrag?.discipline2?.disciplineId) ?? null;
   const injuryRollMap =
     input.precomputedInjuryRolls ??
     buildMatchdayInjuryRollMap({
@@ -1888,6 +1921,51 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
      * 593 KB. Siehe `slimInjuryEvent` in `lib/persistence/save-payload-slimming.ts`, das
      * bestehende Spielstaende beim naechsten Speichern auf denselben Stand bringt.
      */
+    // VERLETZUNGS_FOLGEN (V1): ein Wurf je Disziplin-Seite; die erste Seite mit Treffer zaehlt (wer in D1 ausfaellt, spielt D2 nicht mehr).
+    let einsatz: Extract<EinsatzWurfErgebnis, { verletzt: true }> | null = null;
+    if (folgenAktiv) {
+      const alter = alterVonSpieler(gameState, use.playerId);
+      for (const seite of use.seiten) {
+        const wurf = wuerfleEinsatzVerletzung({
+          saveId: input.saveId,
+          seasonId: input.seasonId,
+          matchdayId: input.matchdayId,
+          playerId: use.playerId,
+          seite,
+          disziplinId: disziplinFuerSeite(seite),
+          health: player.attributeSheetStats?.health,
+          erschoepfung: fatigueBeforeRoll,
+          alter,
+          intensitaet: use.intensity,
+        });
+        if (wurf.verletzt) {
+          einsatz = wurf;
+          break;
+        }
+      }
+    }
+    const verletzt = roll.result === "injured" || einsatz !== null;
+    const ausdauerVerletzt = roll.result === "injured";
+    const dauer = einsatz?.dauer ?? 1;
+    const ende = einsatz ? ausfallEnde(gameState, input.matchdayId, dauer) : { bis: nextMatchdayId, ueberhang: 0 };
+    const folgenFelder: Partial<InjuryEventRecord> =
+      folgenAktiv && verletzt
+        ? einsatz
+          ? {
+              ursache: "einsatz",
+              schwere: einsatz.schwere,
+              art: einsatz.art,
+              disziplinId: einsatz.disziplinId,
+              moment: einsatz.moment,
+              ...(ende.ueberhang > 0 ? { ueberhangSpieltage: ende.ueberhang } : {}),
+            }
+          : {
+              ursache: "ausdauer",
+              schwere: "leicht",
+              disziplinId: disziplinFuerSeite(use.seiten[use.seiten.length - 1] ?? "d1"),
+              moment: ausdauerMoment({ saveId: input.saveId, seasonId: input.seasonId, matchdayId: input.matchdayId, playerId: use.playerId }),
+            }
+        : {};
     const event: InjuryEventRecord = slimInjuryEvent({
       eventId: buildInjuryEventId({
         saveId: input.saveId,
@@ -1903,17 +1981,18 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
       fatigueBefore: roll.fatigueBefore,
       riskPercent: roll.riskPercent,
       roll: roll.roll,
-      result: roll.result,
-      unavailableForMatchdays: 1,
-      unavailableUntil: roll.result === "injured" ? nextMatchdayId : null,
+      result: verletzt ? "injured" : "healthy",
+      unavailableForMatchdays: dauer,
+      unavailableUntil: verletzt ? ende.bis : null,
       normalRecovery: recovery.normalRecovery,
-      injuryRecovery: roll.result === "injured" ? recovery.injuryRecovery : null,
+      injuryRecovery: verletzt ? recovery.injuryRecovery : null,
       fatigueAfterRecovery: null,
       source: roll.source,
       timestamp: input.timestamp,
+      ...folgenFelder,
     });
     newEvents.push(event);
-    if (roll.result === "injured") {
+    if (verletzt) {
       const historyRecord = injuryEventToPlayerHistoryRecord(event, gameState);
       if (historyRecord) {
         nextPlayers[playerIndex] = appendPlayerInjuryHistory(nextPlayers[playerIndex], historyRecord);
@@ -1924,11 +2003,11 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
       teamId: use.teamId,
       // Das KONTO bekommt den reinen Match-Stand — siehe die Begruendung an `risikoFatigue`.
       fatigue: matchFatigueNachEinsatz,
-      injuryStatus: roll.result === "injured" ? "injured" : availabilityView.injuryStatus === "recovering" ? "recovering" : "healthy",
-      injuryUntilMatchday: roll.result === "injured" ? nextMatchdayId ?? undefined : availabilityView.injuryUntilMatchday,
-      injuredAtSeasonId: roll.result === "injured" ? input.seasonId : availabilityView.injuredAtSeasonId,
-      injuredAtMatchdayId: roll.result === "injured" ? input.matchdayId : availabilityView.injuredAtMatchdayId,
-      injuryReason: roll.result === "injured" ? "fatigue_over_30_after_matchday_use" : availabilityView.injuryReason,
+      injuryStatus: verletzt ? "injured" : availabilityView.injuryStatus === "recovering" ? "recovering" : "healthy",
+      injuryUntilMatchday: verletzt ? ende.bis ?? undefined : availabilityView.injuryUntilMatchday,
+      injuredAtSeasonId: verletzt ? input.seasonId : availabilityView.injuredAtSeasonId,
+      injuredAtMatchdayId: verletzt ? input.matchdayId : availabilityView.injuredAtMatchdayId,
+      injuryReason: verletzt ? (ausdauerVerletzt ? "fatigue_over_30_after_matchday_use" : "einsatz_verletzung") : availabilityView.injuryReason,
       injuryRiskLastRoll: roll,
     });
     // Ebenso `player.fatigue`: reine Match-Fatigue. Der Akkumulator legt die Trainingsschicht
