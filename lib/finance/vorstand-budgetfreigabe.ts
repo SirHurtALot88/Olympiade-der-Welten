@@ -43,7 +43,7 @@ import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-reg
 import { startVertrauenNeutralFuer } from "@/lib/resolve/start-vertrauen";
 import { budgetHebelNotbremse } from "@/lib/resolve/budget-hebel";
 import { GEHALTSRAHMEN_ANTEIL, QUOTEN_LEITER, ruecklageAnteilVoll, VORGRIFF_QUOTE } from "@/lib/finance/budget-hebel-tabellen";
-import { KADER_BASIS, kaderFuelltBisOpt, kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { KADER_BASIS, kaderFuelltBisOpt, kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import type { GameState, VorstandBudgetZustand, VorstandKassensturzEintrag } from "@/lib/data/olyDataTypes";
 import { vorstandBaufreigabeNotbremse } from "@/lib/resolve/vorstand-baufreigabe";
 import { spieltagBuchungenNochOffen, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
@@ -64,7 +64,7 @@ export const GEHALTS_QUOTE_UNTERGRENZE = 0.75;
  */
 export const VORSTAND_PFLICHT_KADER = KADER_BASIS.min;
 export function pflichtKaderFuer(gameState: Parameters<typeof kaderPlusFuer>[0]): number {
-  return VORSTAND_PFLICHT_KADER + kaderPlusFuer(gameState);
+  return VORSTAND_PFLICHT_KADER + kaderMinPlusFuer(gameState);
 }
 
 export type VorstandStufe = "hoch" | "standard" | "niedrig" | "knapp" | "sparauflage";

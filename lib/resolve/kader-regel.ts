@@ -44,6 +44,11 @@ export type KaderRegelStempel = {
   version: KaderRegel;
   /** Die Zusatzkasse ist schon in der Kasse (beim Anlegen im Startbudget, sonst gebucht zum Saisonwechsel). */
   startkasseGebucht?: boolean;
+  /**
+   * MINDESTKADER +1 (Chris 21.12.): zusätzliche Plätze NUR auf das Minimum (Pflichtkader, Liga-Draft-Minimum, Team-Minimum), nie auf Opt,
+   * Maximum oder Startkasse. Fehlt das Feld, gilt 0 (alle Spielstände von vor dem 21.12. und `alt`). Nur neue Spiele tragen es.
+   */
+  minExtra?: number;
 };
 
 /** Plätze, die die Regel auf Minimum, Optimum und Maximum legt. */
@@ -57,6 +62,21 @@ export const KADER_BASIS = { min: 8, max: 14, ligaDraftRunden: 16, ligaDraftPick
 export type KaderRegelSchalter = KaderRegel | "aus-sofort";
 
 export const KADER_REGEL_VORGABE: KaderRegel = "plus2";
+
+/** MINDESTKADER +1 (Chris 21.12.): Plätze, die ein NEUES Spiel zusätzlich auf das Minimum bekommt (10 -> 11). */
+export const KADER_MIN_EXTRA_VORGABE = 1;
+
+/**
+ * SCHALTER `OLY_KADER_MIN` (nur Server): nicht gesetzt | "neu" | "an" -> neue Spiele mit Minimum +1; "alt" | "aus" | "0" | "false" -> neue Spiele wie
+ * vorher (Minimum 10); "aus-sofort" -> Notbremse, jeder Rechenweg rechnet sofort ohne den Zusatzplatz.
+ */
+export function kaderMinSchalter(): "neu" | "alt" | "aus-sofort" {
+  const env: Record<string, string | undefined> = typeof process === "undefined" || !process.env ? {} : process.env;
+  const w = (env.OLY_KADER_MIN ?? "").trim().toLowerCase();
+  if (w === "aus-sofort") return "aus-sofort";
+  if (w === "alt" || w === "aus" || w === "0" || w === "false" || w === "nein" || w === "off") return "alt";
+  return "neu";
+}
 
 function leseSchalter(wert: string | undefined): KaderRegelSchalter | null {
   const w = (wert ?? "").trim().toLowerCase();
@@ -113,7 +133,9 @@ function versionFuerNeueSaison(schalter: KaderRegelSchalter = kaderRegelSchalter
 
 /** Stempel eines neuen Spiels (Saison 1): Regel nach Schalter, die Zusatzkasse steckt im Startbudget (`startbudgetStaffelFuerNeuesSpiel`). */
 export function kaderRegelFuerNeuesSpiel(seasonId: string, schalter: KaderRegelSchalter = kaderRegelSchalter()): KaderRegelStempel {
-  return { seasonId, version: versionFuerNeueSaison(schalter), startkasseGebucht: true };
+  const version = versionFuerNeueSaison(schalter);
+  const minExtra = version !== "alt" && kaderMinSchalter() !== "alt" ? KADER_MIN_EXTRA_VORGABE : 0;
+  return { seasonId, version, startkasseGebucht: true, ...(minExtra > 0 ? { minExtra } : {}) };
 }
 
 /**
@@ -127,8 +149,11 @@ export function kaderRegelFuerNeueSaison(
 ): KaderRegelStempel | undefined {
   if (!istBattle(gameState)) return undefined;
   const version = versionFuerNeueSaison(schalter);
-  const vorher = KADER_PLUS_PLAETZE[gueltigerStempel(gameState)?.version ?? "alt"];
-  return { seasonId: nextSeasonId, version, startkasseGebucht: KADER_PLUS_PLAETZE[version] <= vorher };
+  const vorherStempel = gueltigerStempel(gameState);
+  const vorher = KADER_PLUS_PLAETZE[vorherStempel?.version ?? "alt"];
+  // Mindestkader +1: nur wer ihn schon trägt (neue Spiele) behält ihn; der Rückweg `OLY_KADER_MIN=alt` nimmt ihn zur neuen Saison zurück.
+  const minExtra = version !== "alt" && kaderMinSchalter() !== "alt" ? (vorherStempel?.minExtra ?? 0) : 0;
+  return { seasonId: nextSeasonId, version, startkasseGebucht: KADER_PLUS_PLAETZE[version] <= vorher, ...(minExtra > 0 ? { minExtra } : {}) };
 }
 
 /**
@@ -159,6 +184,23 @@ export function kaderPlusFuer(gameState: RegelQuelle): number {
   return KADER_PLUS_PLAETZE[kaderRegelFuer(gameState)];
 }
 
+/**
+ * MINDESTKADER +1: Zusatzplätze der laufenden Saison NUR auf das Minimum (0 ohne Stempelfeld, ohne Battle, mit Notbremse `OLY_KADER_MIN=aus-sofort`).
+ * Gezeigt = gebucht: die einzige Abfrage für Pflichtkader, Liga-Draft-Minimum und Team-Minimum.
+ */
+export function kaderMinExtraFuer(gameState: RegelQuelle): number {
+  if (!istBattle(gameState)) return 0;
+  if (kaderRegelFuer(gameState) === "alt") return 0;
+  if (kaderMinSchalter() === "aus-sofort") return 0;
+  const v = gueltigerStempel(gameState)?.minExtra;
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+}
+
+/** Verschiebung des MINIMUMS der laufenden Saison: `kaderPlusFuer` plus Mindestkader-Zusatz. Für jede Rechnung, die ein Minimum aus `8 + plus` bildet. */
+export function kaderMinPlusFuer(gameState: RegelQuelle): number {
+  return kaderPlusFuer(gameState) + kaderMinExtraFuer(gameState);
+}
+
 /** Zusatz-Startkasse je Team in C für eine Verschiebung (0 -> 0, 2 -> 40, 4 -> 80). */
 export function kaderStartkassePlusFuer(plus: number): number {
   return plus > 0 ? plus * KADER_STARTKASSE_JE_PLATZ_C : 0;
@@ -170,26 +212,35 @@ export function kaderStartkasseFuerNeuesSpiel(schalter: KaderRegelSchalter = kad
 }
 
 /** Alle festen Grenzen einer Verschiebung. */
-export function kaderGrenzenFuerPlus(plus: number) {
+export function kaderGrenzenFuerPlus(plus: number, minExtra = 0) {
   return {
     plus,
-    pflichtkader: KADER_BASIS.min + plus,
+    pflichtkader: KADER_BASIS.min + plus + minExtra,
     maximum: KADER_BASIS.max + plus,
     ligaDraftRunden: KADER_BASIS.ligaDraftRunden + plus,
     ligaDraftPicks: KADER_BASIS.ligaDraftPicks + plus,
-    ligaDraftMin: KADER_BASIS.ligaDraftMin + plus,
+    ligaDraftMin: KADER_BASIS.ligaDraftMin + plus + minExtra,
   };
 }
 
 /** Alle festen Grenzen der laufenden Saison eines Spielstands. */
 export function kaderGrenzenFuer(gameState: RegelQuelle) {
-  return kaderGrenzenFuerPlus(kaderPlusFuer(gameState));
+  return kaderGrenzenFuerPlus(kaderPlusFuer(gameState), kaderMinExtraFuer(gameState));
 }
 
 /** Die Verschiebung, die an Team oder Identität als abgeleitete Kopie hängt (fehlt = 0). */
 export function kaderPlusVon(...quellen: Array<{ kaderPlus?: number | null } | null | undefined>): number {
   for (const q of quellen) {
     const v = q?.kaderPlus;
+    if (typeof v === "number" && Number.isFinite(v) && v > 0) return v;
+  }
+  return 0;
+}
+
+/** Mindestkader-Zusatz aus der abgeleiteten Kopie an Team oder Identität (0 ohne). */
+export function kaderMinExtraVon(...quellen: Array<{ kaderMinExtra?: number | null } | null | undefined>): number {
+  for (const q of quellen) {
+    const v = q?.kaderMinExtra;
     if (typeof v === "number" && Number.isFinite(v) && v > 0) return v;
   }
   return 0;
@@ -209,16 +260,22 @@ export function kaderFuelltBisOpt(gameState: RegelQuelle): boolean {
  * Team-Opt und Team-Minimum der Identitäten aus der Team-Matrix um die Verschiebung anheben. Die Quelle wird bei jedem Laden neu gelesen
  * (`buildResolvedTeamIdentities`), deshalb sitzt die Verschiebung hier und nicht in den gespeicherten Zeilen. Ohne Verschiebung dieselbe Liste.
  */
-export function verschiebeIdentitaetsOpt<T extends { playerOpt?: number | null; playerMin?: number | null; kaderPlus?: number }>(
+export function verschiebeIdentitaetsOpt<T extends { playerOpt?: number | null; playerMin?: number | null; kaderPlus?: number; kaderMinExtra?: number }>(
   zeilen: T[],
   plus: number,
+  minExtra = 0,
 ): T[] {
   if (!(plus > 0)) return zeilen;
   return zeilen.map((z) => ({
     ...z,
-    ...(typeof z.playerOpt === "number" ? { playerOpt: z.playerOpt + plus } : {}),
-    ...(typeof z.playerMin === "number" ? { playerMin: z.playerMin + plus } : {}),
+    // Mindestkader +1: das Team-Minimum liegt nie unter dem Boden `8 + plus + minExtra`; ein Team, dessen Tabellen-Minimum schon höher liegt, behält es
+    // (kein Stapeln). Das Opt fällt nie unter das so verschobene Minimum.
+    ...(typeof z.playerMin === "number" ? { playerMin: Math.max(z.playerMin + plus, KADER_BASIS.min + plus + minExtra) } : {}),
+    ...(typeof z.playerOpt === "number"
+      ? { playerOpt: Math.max(z.playerOpt + plus, typeof z.playerMin === "number" ? Math.max(z.playerMin + plus, KADER_BASIS.min + plus + minExtra) : 0) }
+      : {}),
     kaderPlus: plus,
+    ...(minExtra > 0 ? { kaderMinExtra: minExtra } : {}),
   }));
 }
 
