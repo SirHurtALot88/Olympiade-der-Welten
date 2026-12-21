@@ -38,7 +38,7 @@ export type GeldDaten = {
   apron?: ApronAnzeige | null;
 };
 
-export type KaufEingabe = { fee: number | null | undefined; salary: number | null | undefined };
+export type KaufEingabe = { fee: number | null | undefined; salary: number | null | undefined; /** KAUF HALTBAR: Vertragslaufzeit; ohne sie prueft die Anzeige nur das erste Jahr. */ laufzeit?: number | null };
 
 export type KaufArt = "passt" | "kasse" | "transfer" | "gehalt";
 
@@ -125,7 +125,7 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
     const kasseJetzt = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
     const fee = Math.max(0, eingabe.fee ?? 0);
     const salary = Math.max(0, eingabe.salary ?? 0);
-    const server = pruefeKaufGegenRahmen(r, teamId, { fee, salary, rosterBefore: kaderIst });
+    const server = pruefeKaufGegenRahmen(r, teamId, { fee, salary, rosterBefore: kaderIst, laufzeit: eingabe.laufzeit ?? null });
     const grenze = r.gedeckelt ? r.grenzeFuer(kaderIst, 0, 0) : { fee: Infinity, salary: Infinity };
     const feeFrei = r.gedeckelt ? Math.max(r.abloeseFrei, grenze.fee) : Infinity;
     const salFrei = r.gedeckelt ? Math.max(r.gehaltFrei, grenze.salary) : Infinity;

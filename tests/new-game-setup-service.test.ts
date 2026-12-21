@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { knotenAbbildung, mittelAttribute } from "@/lib/alter/attribut-streckung";
+import { abgabeAufloesungAktivFuer } from "@/lib/resolve/abgabe-aufloesung";
 import { attributSkalaAktivFuer } from "@/lib/resolve/attribut-skala";
+import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
 
 import {
   buildNewGameStateFromBaseline,
@@ -76,6 +78,9 @@ describe("new-game-setup-service", () => {
     const proofBaseline = gameState.playerBaselines?.find((baseline) => baseline.playerId === proofPlayer.id)!;
     // ATTRIBUT-SKALA (21.12.): ein neues Spiel startet mit gestreckten Attributen (Baseline bleibt unveraendert, alte Skala); der Schnitt folgt der Abbildung des Ankers.
     expect(attributSkalaAktivFuer(gameState)).toBe(true);
+    // NEUES SPIEL stempelt kauf-haltbar und abgabe-aufloesung (sonst bleiben beide Regeln im neuen Spiel auf `alt`, 21.12.).
+    expect(kaufHaltbarAktivFuer(gameState)).toBe(true);
+    expect(abgabeAufloesungAktivFuer(gameState)).toBe(true);
     const anker = gameState.seasonState.attributSkalaAnker!;
     expect(Math.abs((mittelAttribute(proofPlayer.attributeSheetStats as never) as number) - knotenAbbildung(anker.mittelAlt, anker.mittelNeu, mittelAttribute(proofBaseline.attributes as never) as number))).toBeLessThan(0.1);
     expect(proofPlayer.marketValue).toBe(proofBaseline.marketValue);
