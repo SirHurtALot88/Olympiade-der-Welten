@@ -1035,8 +1035,8 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
               ))}
             </>
           ) : null}
-          <div className="fin-txt">
-            Die Ziele, die Philosophie und den Bonus-Topf der Farb-Partner siehst du auf der Seite <b>Sponsoren</b>. Je besser der Endrang, desto mehr Rangbonus kommt am Saisonende.
+          <div className="fin-txt" title="Die Ziele, die Philosophie und den Bonus-Topf der Farb-Partner siehst du auf der Seite Sponsoren.">
+            Mehr dazu: <b>Sponsoren</b>
           </div>
         </div>
       </div>
