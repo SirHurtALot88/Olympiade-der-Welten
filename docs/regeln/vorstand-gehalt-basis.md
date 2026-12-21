@@ -38,3 +38,6 @@ Mehrsaisons-Test 21.12. (`/mnt/project-files/marktwert-test/mehrsaisons-tabelle-
 - **Stempel:** Marke in `seasonState.vorstandGehaltBasis.quote`, **nur neue Spiele**, Rückweg `OLY_VORSTAND_QUOTE=alt`, Notbremse `alt-sofort`. Ändert sich die Rechenregel in einem Spielstand mit Marke, rechnet er ab dem nächsten Saisonstart nach der neuen Regel (die Regel steckt im Code).
 - **Rechenmodell** (kein Saisonlauf): `npx tsx scripts/rechne-vorstand-quote.ts` (Liga 1 aggressiv/Sicherheit/Cash Creators, Liga 2, Aufsteiger, Transfer-Variante, je guter und schlechter Verlauf). Tests: `tests/vorstand-quote-dynamisch.test.ts`, `tests/vorstand-quote-stand.test.ts`. Bericht `/mnt/project-files/gehalt-analyse/polster-rollierend-21-12.md`.
 - **Offen:** Anteile 50/33/15 und die Schwellen 1,0/0,6 sind Vorschläge; Messlauf nur nach Chris' Ja; die Rechenprobe nimmt an, dass Gehälter dem Rahmen sofort folgen (echte Verträge bremsen den Abbau).
+
+## Kauf haltbar (21.12., Stempel `kaufHaltbar`)
+Mit dem Stempel trägt das Polster nur Ablöse und Handgeld; die Gehaltsquote steigt nie über die harte Sperre (110 %), die Gehaltsreserve entfällt. Details `docs/regeln/kauf-haltbar.md`.

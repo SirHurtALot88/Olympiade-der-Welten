@@ -290,6 +290,11 @@ function price(player: OrganicPlayerView): number {
   return Math.max(0, player.marketValue);
 }
 
+/** Was der Kauf SOFORT aus Kasse und Topf nimmt: Abloese plus geschaetztes Handgeld (Stempel `kaufHaltbar`; ohne Handgeld = `price`). */
+function kaufKosten(player: OrganicPlayerView): number {
+  return price(player) + Math.max(0, player.handgeld ?? 0);
+}
+
 /**
  * Minimum spend still needed to reach the roster MINIMUM: the sum of the `count` cheapest available
  * prices. Reserving this keeps the hard min-roster rule FEASIBLE, so the builder can't blow its whole
@@ -760,17 +765,17 @@ export function organicBuyStep(
 
   const hauptDurchgang = (mitFuellerSperre: boolean) => {
     for (const candidate of pool) {
-      if (cash - price(candidate) - reserveForPlan < planBoden) continue;
+      if (cash - kaufKosten(candidate) - reserveForPlan < planBoden) continue;
       if (mitFuellerSperre && price(candidate) < KADERPLAN_PLATZ_MIN_MW) continue;
       // Mit Kaderplan plant der Topf dieselben Plaetze wie die Kasse (Chris: gegen den echten Rahmen planen, nicht gegen die Kasse).
       const feeReserve = kaderplan ? reserveForPlan : reserveForMin;
       const gehaltReserve = kaderplan ? reserveSalaryForPlan : reserveSalaryForMin;
       if (grenze) {
         // Kaderpflicht-Freigabe (#1618): die laufende Grenze ist schon „ab jetzt" (abzueglich des bisher Ausgegebenen).
-        if (price(candidate) + feeReserve > grenze.fee + 1e-9) continue;
+        if (kaufKosten(candidate) + feeReserve > grenze.fee + 1e-9) continue;
         if (Math.max(0, candidate.salary) + gehaltReserve > grenze.salary + 1e-9) continue;
       } else {
-        if (feeCap != null && spentFee + price(candidate) + feeReserve > feeCap + 1e-9) continue;
+        if (feeCap != null && spentFee + kaufKosten(candidate) + feeReserve > feeCap + 1e-9) continue;
         if (salaryCap != null && spentSalary + Math.max(0, candidate.salary) + gehaltReserve > salaryCap + 1e-9) continue;
       }
       if (salaryCeilingActive && salaryTotal + Math.max(0, candidate.salary) > salaryCeiling!) continue;
@@ -898,8 +903,8 @@ export function applyOrganicBuyStep(
   player: OrganicPlayerView,
 ): void {
   step.squad.push(player);
-  step.cash -= price(player);
-  step.spentFee += price(player);
+  step.cash -= kaufKosten(player);
+  step.spentFee += kaufKosten(player);
   step.spentSalary += Math.max(0, player.salary);
   step.salaryTotal += Math.max(0, player.salary);
   const index = step.pool.indexOf(player);
