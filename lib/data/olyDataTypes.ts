@@ -2682,6 +2682,9 @@ export type VorstandQuoteEintrag = {
   punkte: number;
   ziel: number;
   boostMax: number;
+  /** Gedaempfte Grundquote und Boost darauf (punkte = grund + boost). */
+  grund?: number;
+  boost?: number;
   zeilen: VorstandQuoteZeile[];
   /** Kasse, feste Einnahmen und Quote zum Saisonstart: Grundlage von Betriebsergebnis, Absturz-Schutz und Daempfung der Folgesaison. */
   kasse: number;

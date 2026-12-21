@@ -2,59 +2,78 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/finance/sponsor-erwartung", () => ({ erwarteterSponsorFuerPlanung: () => 80, erwarteterSponsorFuerKaufplanung: () => 100 }));
 
-import { boostGrenzeFuer, berechneQuote, friereVorstandQuoteEin, vorstandQuoteFuer, QUOTE_MAX, QUOTE_MIN, QUOTE_SCHRITT, type QuoteEingabe } from "@/lib/finance/vorstand-quote-dynamisch";
+import { boostGrenzeFuer, berechneQuote, deckungPunkteFuer, friereVorstandQuoteEin, vorstandQuoteFuer, QUOTE_MAX, QUOTE_MIN, QUOTE_SCHRITT, type QuoteEingabe } from "@/lib/finance/vorstand-quote-dynamisch";
 import { stempleVorstandGehaltBasisNeuesSpiel, vorstandQuoteDynamischAktivFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 
 const basis: QuoteEingabe = { vertrauen: 6, polsterC: 20, zielgehalt: 80, betriebsergebnisC: 0, finanzwert: 5, ehrgeiz: 5, weltFaktor: 1, feste: 80, planbar: 100, festeVorjahr: 80, quoteVorher: 100 };
 
-describe("Boost-Grenze", () => {
-  it("haelt Polster plus 30 % des Puffers: Liga 1 (80, Puffer 20) bei 30 C Polster 126 %, bei 80 C 150 %", () => {
-    expect(boostGrenzeFuer(80, 100, 30)).toBeCloseTo(126.25, 2);
-    expect(boostGrenzeFuer(80, 100, 80)).toBe(QUOTE_MAX);
-    expect(boostGrenzeFuer(80, 100, 500)).toBe(QUOTE_MAX);
+describe("Boost-Grenze (sitzt auf der Grundquote)", () => {
+  it("Liga 1 (80, Puffer 20): Grundquote 100 traegt bei 30 C Polster 126 %, bei 80 C 150 % (80 -> 120)", () => {
+    expect(boostGrenzeFuer(100, 80, 100, 30)).toBeCloseTo(126.25, 2);
+    expect(boostGrenzeFuer(100, 80, 100, 80)).toBe(QUOTE_MAX);
+    expect(deckungPunkteFuer(80, 100, 30)).toBeCloseTo(26.25, 2);
+  });
+  it("hoechstens 50 % der Grundquote: Grundquote 90 kommt nie ueber 135, Grundquote 80 nie ueber 120", () => {
+    expect(boostGrenzeFuer(90, 80, 100, 500)).toBeCloseTo(135, 6);
+    expect(boostGrenzeFuer(80, 80, 100, 500)).toBeCloseTo(120, 6);
   });
   it("ohne Polster nur 30 % des Puffers, ohne feste Einnahmen kein Boost", () => {
-    expect(boostGrenzeFuer(80, 100, -10)).toBeCloseTo(107.5, 2);
-    expect(boostGrenzeFuer(0, 100, 50)).toBe(100);
+    expect(boostGrenzeFuer(100, 80, 100, -10)).toBeCloseTo(107.5, 2);
+    expect(boostGrenzeFuer(100, 0, 100, 50)).toBe(100);
   });
 });
 
 describe("berechneQuote", () => {
-  it("normales Team ohne Polster: Quote bleibt bei 100 bis 110, nie ueber dem, was das Polster traegt", () => {
+  it("normales Team ohne Polster: Quote bleibt nahe der Grundquote, nie ueber dem, was Puffer und Polster tragen", () => {
     const q = berechneQuote({ ...basis, polsterC: 0, vertrauen: 5, betriebsergebnisC: 0 });
-    expect(q.punkte).toBeLessThanOrEqual(110);
+    expect(q.punkte).toBeLessThanOrEqual(q.boostMax + 1e-9);
     expect(q.punkte).toBeGreaterThanOrEqual(QUOTE_MIN);
+    expect(q.boost).toBe(0);
   });
-  it("Daempfung: hoechstens 10 Punkte je Saison, rauf wie runter", () => {
-    const hoch = berechneQuote({ ...basis, polsterC: 80, ehrgeiz: 9, finanzwert: 2, quoteVorher: 100 });
-    expect(hoch.ziel).toBeGreaterThan(130);
-    expect(hoch.punkte).toBe(100 + QUOTE_SCHRITT);
-    const tief = berechneQuote({ ...basis, polsterC: -10, vertrauen: 2, betriebsergebnisC: -30, quoteVorher: 100 });
+  it("die Grundquote kommt aus dem Vertrauen und ist nicht pauschal 110: Vertrauen 4 gibt weniger, Vertrauen 8 mehr", () => {
+    const tief = berechneQuote({ ...basis, vertrauen: 4, quoteVorher: 100, grundVorher: 100 });
+    const mittel = berechneQuote({ ...basis, vertrauen: 6, quoteVorher: 100, grundVorher: 100 });
+    const hoch = berechneQuote({ ...basis, vertrauen: 8, quoteVorher: 100, grundVorher: 100 });
+    expect(tief.grund).toBeLessThan(mittel.grund);
+    expect(hoch.grund).toBeGreaterThan(mittel.grund);
+    expect(mittel.grund).toBeLessThan(110);
+  });
+  it("Daempfung: Grundquote und Boost bewegen sich hoechstens 10 Punkte je Saison nach oben", () => {
+    const hoch = berechneQuote({ ...basis, polsterC: 80, ehrgeiz: 9, finanzwert: 2, quoteVorher: 100, grundVorher: 100, boostVorher: 0 });
+    expect(hoch.ziel).toBeGreaterThan(125);
+    expect(hoch.grund).toBeLessThanOrEqual(100 + QUOTE_SCHRITT);
+    expect(hoch.boost).toBeLessThanOrEqual(QUOTE_SCHRITT);
+    const tief = berechneQuote({ ...basis, polsterC: -10, vertrauen: 2, betriebsergebnisC: -30, quoteVorher: 100, grundVorher: 100 });
     expect(tief.punkte).toBe(100 - QUOTE_SCHRITT);
   });
-  it("Kasse unter der Ruecklage: Ziel hoechstens 90, kein Boost", () => {
+  it("Kasse unter der Ruecklage: Grundquote hoechstens 90, kein Boost", () => {
     const q = berechneQuote({ ...basis, polsterC: -5, ehrgeiz: 9, finanzwert: 2 });
-    expect(q.ziel).toBeLessThanOrEqual(90);
+    expect(q.grund).toBeLessThanOrEqual(90);
+    expect(q.boost).toBe(0);
     expect(q.zeilen.some((z) => z.schluessel === "boost")).toBe(false);
   });
-  it("Boost nur fuer gesunde Teams: Vertrauen unter 5 oder eingebrochene feste Einnahmen sperren ihn", () => {
-    const voll = { ...basis, polsterC: 70, ehrgeiz: 9, finanzwert: 2 };
-    expect(berechneQuote({ ...voll, quoteVorher: 140 }).punkte).toBeGreaterThan(110);
-    expect(berechneQuote({ ...voll, vertrauen: 4, quoteVorher: 140 }).punkte).toBeLessThanOrEqual(110);
-    expect(berechneQuote({ ...voll, festeVorjahr: 120, quoteVorher: 140 }).punkte).toBeLessThanOrEqual(110);
+  it("Boost nur fuer gesunde Teams: Grundquote unter 90 oder eingebrochene feste Einnahmen sperren ihn, und er faellt sofort weg", () => {
+    const voll = { ...basis, polsterC: 70, ehrgeiz: 9, finanzwert: 2, quoteVorher: 130, grundVorher: 105, boostVorher: 25 };
+    expect(berechneQuote(voll).boost).toBeGreaterThan(0);
+    const krise = berechneQuote({ ...voll, festeVorjahr: 120 });
+    expect(krise.boost).toBe(0);
+    expect(krise.punkte).toBe(krise.grund);
+    const schwach = berechneQuote({ ...voll, vertrauen: 1, betriebsergebnisC: -40 });
+    expect(schwach.boost).toBe(0);
   });
-  it("Angriffslust: bescheiden und sparsam bekommen keinen Boost, ehrgeizig und draengend den vollen", () => {
-    const reich = { ...basis, polsterC: 70, quoteVorher: 150 };
+  it("Angriffslust: bescheiden und sparsam bekommen keinen Boost, ehrgeizig und draengend den vollen, normal die Haelfte", () => {
+    const reich = { ...basis, polsterC: 70, quoteVorher: 130, grundVorher: 105, boostVorher: 45 };
     const sparsam = berechneQuote({ ...reich, ehrgeiz: 2, finanzwert: 9 });
     const draengend = berechneQuote({ ...reich, ehrgeiz: 9, finanzwert: 2 });
     const normal = berechneQuote({ ...reich });
-    expect(sparsam.punkte).toBeLessThanOrEqual(110);
-    expect(draengend.ziel).toBeGreaterThan(normal.ziel);
-    expect(normal.ziel).toBeGreaterThan(110);
+    expect(sparsam.boost).toBe(0);
+    expect(draengend.boost).toBeGreaterThan(normal.boost);
+    expect(normal.boost).toBeGreaterThan(0);
+    expect(draengend.boost).toBeLessThanOrEqual(0.5 * draengend.grund + 1e-9);
   });
-  it("faellt das Polster, faellt die Boost-Grenze und die Quote sofort mit (auch gegen die Daempfung)", () => {
-    const q = berechneQuote({ ...basis, polsterC: 0, ehrgeiz: 9, finanzwert: 2, quoteVorher: 150 });
-    expect(q.punkte).toBeLessThanOrEqual(Math.max(110, q.boostMax));
+  it("faellt das Polster, faellt die Boost-Grenze und der Boost sofort mit (gegen die Daempfung)", () => {
+    const q = berechneQuote({ ...basis, polsterC: 0, ehrgeiz: 9, finanzwert: 2, quoteVorher: 150, grundVorher: 100, boostVorher: 50 });
+    expect(q.boost).toBe(0);
     expect(q.punkte).toBeLessThan(150);
   });
   it("Absturz-Schutz: feste Einnahmen um mehr als 10 % gefallen halbiert die Abschlaege aus Vertrauen und Ergebnis", () => {
@@ -67,7 +86,7 @@ describe("berechneQuote", () => {
   });
   it("Quote liegt immer zwischen 75 und 150", () => {
     for (const polsterC of [-50, 0, 30, 500]) for (const v of [1, 4, 8]) for (const q0 of [75, 100, 150]) {
-      const q = berechneQuote({ ...basis, polsterC, vertrauen: v, quoteVorher: q0, ehrgeiz: 9, finanzwert: 2 });
+      const q = berechneQuote({ ...basis, polsterC, vertrauen: v, quoteVorher: q0, grundVorher: Math.min(q0, 110), boostVorher: Math.max(0, q0 - 110), ehrgeiz: 9, finanzwert: 2 });
       expect(q.punkte).toBeGreaterThanOrEqual(QUOTE_MIN);
       expect(q.punkte).toBeLessThanOrEqual(QUOTE_MAX);
     }

@@ -67,7 +67,7 @@ function fixture(opts: { hebel?: "neu" | "alt" | null; saison?: number; cash?: n
 
 
 const stempelMit = { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", quote: "dynamisch" };
-const eintrag = (punkte: number, boostMax = 150) => ({ "H-1": { seasonId: "season-2", punkte, ziel: punkte, boostMax, zeilen: [{ schluessel: "polster", punkte: 10, text: "Kassenpolster" }], kasse: 100, festeEinnahmen: 80 } });
+const eintrag = (punkte: number, boostMax = 150) => ({ "H-1": { seasonId: "season-2", punkte, ziel: punkte, boostMax, grund: Math.min(punkte, 110), boost: Math.max(0, punkte - 110), zeilen: [{ schluessel: "polster", punkte: 10, text: "Kassenpolster" }], kasse: 100, festeEinnahmen: 80 } });
 const topfGehalt = (gs: GameState) => berechneVorstandBudgetStand(gs, "H-1").gehalt;
 
 describe("Dynamische Gehaltsquote im Vorstands-Stand", () => {
