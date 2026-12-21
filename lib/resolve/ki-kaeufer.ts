@@ -6,7 +6,7 @@
  * (S7) statt mehr Bargeld und ziehen die Ausstiegsklausel eines Spielers (S8).
  *
  * NUR NEUE SPIELE: nur der Weg "neues Spiel" (`stempleKiKaeuferNeuesSpiel`) stempelt `neu`; Laden, Saisonwechsel und Spieltag fuehren den Wert fort und schalten NIE von `alt` auf `neu`.
- * Rueckweg `OLY_KI_KAEUFER=alt` ab dem naechsten gewerteten Spieltag (keine neuen KI-Angebote, die KI antwortet nicht mehr auf Gegenforderungen, wie vorher), Notbremse `alt-sofort` (sofort fuer jeden Spielstand).
+ * Rueckweg `OLY_KI_KAEUFER=alt` ab dem naechsten gewerteten Spieltag (dann wieder das einfache KI-Angebot aus `kiAngebote`, ohne Hin und Her), Notbremse `alt-sofort` (sofort fuer jeden Spielstand).
  *
  * Gezeigt = gebucht: die Regel steht IM SPIELSTAND (`seasonState.kiKaeufer`); jede Rechenstelle fragt `kiKaeuferAktivFuer(gameState)`, nie `process.env`.
  */

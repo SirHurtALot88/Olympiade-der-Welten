@@ -1,8 +1,12 @@
 # KI als Käufer (Scheibe S6, Stempel `kiKaeufer`, 21.12.)
 
-Lesen: bei jeder Änderung daran, wie KI-Klubs Angebote machen, nachbessern, in Raten zahlen, Klauseln bieten oder aussteigen. Baut auf `verhandlung-spielraum.md`, `verhandlung-klauseln.md`, `abloese-raten.md` und `angebote.md` auf (setzt `verhandlungSpielraum` voraus).
+Lesen: bei jeder Änderung daran, wie KI-Klubs Angebote machen, nachbessern, in Raten zahlen, Klauseln bieten oder aussteigen. Baut auf `verhandlung-spielraum.md`, `verhandlung-klauseln.md`, `abloese-raten.md` und `angebote.md` auf (setzt `verhandlungSpielraum` und `kiAngebote` voraus).
 
 **Chris, 21.12. (gekürzt):** KI-Klubs verhandeln wie der Mensch, mit echtem Hin und Her, ohne eigene Logiken zu erfinden; Richtschnur Football Manager. Raten oder Geld sofort nach der Vorliebe des Verkäufers. Klauseln aus S7/S8, wo es sinnvoll ist. Handgeld nur bei ablösefreien Wechseln (steht schon im Stempel `handgeldNurFrei`). Messung nur nach Chris' Ja. **Alle Zahlen sind Vorschläge, ungemessen** (`KI_KAEUFER` in `lib/market/ki-kaeufer.ts`).
+
+## Verhältnis zu `kiAngebote` (V3, `ki-angebote.md`)
+
+S6 setzt `kiAngebote` **und** `verhandlungSpielraum` voraus. Sind beide neu, legt nur S6 Angebote an; `OLY_KI_KAEUFER=alt` fällt auf das einfache V3-Angebot zurück, `OLY_KI_ANGEBOTE=alt` stellt alle KI-Angebote ab. Aus V3 übernommen: nie über die Liquiditätsreserve (`kiKaeuferBudget`), kein Angebot bei vollem Kader oder wenn der Spieler nicht zu haben ist. Unterschied zu V3: S6 nutzt auch Gebote früherer Spieltage derselben Saison (verteilt über die Abschlüsse), V3 nur die des laufenden.
 
 ## Ablauf
 
@@ -20,7 +24,7 @@ Jedes Ergebnis zählt in `seasonState.verhandlungsZaehler` (Angebot, angenommen,
 
 ## Stempel
 
-`seasonState.kiKaeufer`, **nur neue Spiele** (`ursprung: "neu"`), setzt `verhandlungSpielraum` voraus (`lib/resolve/ki-kaeufer.ts`). Rückweg `OLY_KI_KAEUFER=alt` (ab dem nächsten gewerteten Spieltag keine neuen KI-Angebote, die KI antwortet nicht mehr auf Gegenforderungen, sie verfallen wie vorher), Notbremse `alt-sofort`. Abfrage nur `kiKaeuferAktivFuer` bzw. `kiKaeuferAktiv` (`angebot-vorgang.ts`). Verdrahtet in `neues-spiel-regelstand.ts`, `save-repository.ts`, `legacy-matchday-result-apply-service.ts`, `scripts/pruefe-saisonwechsel-stempel.ts`, `deploy/hetzner/docker-compose.yml` und `.env.example`.
+`seasonState.kiKaeufer`, **nur neue Spiele** (`ursprung: "neu"`), setzt `verhandlungSpielraum` voraus (`lib/resolve/ki-kaeufer.ts`). Rückweg `OLY_KI_KAEUFER=alt` (ab dem nächsten gewerteten Spieltag das einfache V3-Angebot, ohne Hin und Her), Notbremse `alt-sofort`. Abfrage nur `kiKaeuferAktivFuer` bzw. `kiKaeuferAktiv` (`angebot-vorgang.ts`). Verdrahtet in `neues-spiel-regelstand.ts`, `save-repository.ts`, `legacy-matchday-result-apply-service.ts`, `scripts/pruefe-saisonwechsel-stempel.ts`, `deploy/hetzner/docker-compose.yml` und `.env.example`.
 
 ## Tests, Beleg
 
