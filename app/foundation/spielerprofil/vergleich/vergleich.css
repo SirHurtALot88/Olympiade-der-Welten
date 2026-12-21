@@ -68,7 +68,7 @@
 .vgl-wahl { position: relative; display: inline-flex; align-self: flex-start; margin-top: 0.2em; }
 .vgl-knopf { height: 2em; padding: 0 0.8em; border-radius: 0.4em; display: inline-flex; align-items: center; gap: 0.45em; font-weight: 700; font-size: 0.95em; letter-spacing: 0.03em; color: var(--bc-tinte); background: #1d2437; border: 1px solid var(--nz-b); white-space: nowrap; }
 .vgl-knopf.is-an { background: var(--bc-gold); color: #0a0e15; border-color: var(--bc-gold); }
-.vgl-liste { position: absolute; top: calc(100% + 0.4em); right: 0; z-index: 40; width: 21em; max-height: 25em; overflow: auto; padding: 0.6em 0.75em; background: #1b2236; border: 1px solid #4d5d85; border-radius: 0.6em; box-shadow: 0 0.9em 2.5em rgba(0, 0, 0, 0.65); display: flex; flex-direction: column; gap: 0.2em; }
+.vgl-liste { position: absolute; top: calc(100% + 0.4em); right: 0; z-index: var(--z-hover); width: 21em; max-height: 25em; overflow: auto; padding: 0.6em 0.75em; background: #1b2236; border: 1px solid #4d5d85; border-radius: 0.6em; box-shadow: 0 0.9em 2.5em rgba(0, 0, 0, 0.65); display: flex; flex-direction: column; gap: 0.2em; }
 .vgl-gruppe { display: flex; flex-direction: column; gap: 0.1em; }
 .vgl-gruppe small { font-weight: 700; letter-spacing: 0.12em; font-size: 0.78em; text-transform: uppercase; color: var(--bc-stumm); padding: 0.35em 0 0.15em; }
 .vgl-zeile { display: flex; align-items: center; gap: 0.6em; height: 2.9em; padding: 0 0.35em; border-radius: 0.4em; border-top: 1px solid #2c3757; text-align: left; color: var(--bc-tinte); }
