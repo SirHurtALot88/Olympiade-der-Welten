@@ -600,6 +600,8 @@
   // Gast nach links (fallendes x). Bei reset() auf null gestellt (s. dort).
   let tdmFrontLetzteX=null, tdmFrontFarbe=null;
 
+  // TDM T3 (21.12., Namensschilder ohne Ueberlappung): Stand der letzten Schilder-Zeichnung (nur Lesesonde `tdmSchilderStand`) und Hebel `tdmSchilder("alt")` (= die Entzerrung davor). Reine Zeichnung.
+  let TDM_SCHILDER_STAND=null, TDM_SCHILDER_ALT=false;
   function draw(){
     ctx.clearRect(0,0,W,H);
     kernAktuell=null; // KERN-BUEHNE (61-00): nur die Kampf-Zeichnung unten setzt die Raute, jede andere Disziplin bleibt ohne
@@ -886,12 +888,17 @@
           const hb=Math.max(...b.map(l=>l.hb));
           // Lagen: erst am Ort, dann tiefer (14 px je Stufe, die Plakette ist 15 px hoch), dann seitlich; passt keine frei, gilt die mit der kleinsten Ueberdeckung
           const kand=[[0,0],[0,14],[0,28],[hb+14,0],[-hb-14,0],[hb+14,14],[-hb-14,14],[0,42],[hb+14,28],[-hb-14,28],[2*hb+28,0],[-2*hb-28,0],[0,56],[hb+14,42],[-hb-14,42]];
-          const rechte=(k)=>b.map(l=>({x0:l.ox+k[0]-l.hb,x1:l.ox+k[0]+l.hb,y0:l.oy+k[1]-8,y1:l.oy+k[1]+8}));
+          if(!TDM_SCHILDER_ALT)kand.push([0,70],[hb+14,56],[-hb-14,56],[2*hb+28,14],[-2*hb-28,14],[2*hb+28,28],[-2*hb-28,28],[0,84],[hb+14,70],[-hb-14,70]);   // T3: mehr Lagen, bevor ein Schild ueberdeckt wird
+          let sichtbar=b;   // T3: passt der Block nirgends frei hin, faellt zuerst die Rollenzeile (HEILER) weg, danach das Schild selbst (ausduennen)
+          const rechte=(k)=>sichtbar.map(l=>({x0:l.ox+k[0]-l.hb,x1:l.ox+k[0]+l.hb,y0:l.oy+k[1]-8,y1:l.oy+k[1]+8}));
           const decke=(k)=>{ let a=0; for(const r of rechte(k))for(const q of belegt)a+=Math.max(0,Math.min(r.x1,q.x1)-Math.max(r.x0,q.x0))*Math.max(0,Math.min(r.y1,q.y1)-Math.max(r.y0,q.y0)); return a; };
-          let wahl=kand[0], best=Infinity;
-          for(const k of kand){ const a=decke(k); if(a<best){ best=a; wahl=k; if(a===0)break; } }
+          const suche=()=>{ let w=kand[0], bst=Infinity; for(const k of kand){ const a=decke(k); if(a<bst){ bst=a; w=k; if(a===0)break; } } return [w,bst]; };
+          let [wahl,best]=suche();
+          if(!TDM_SCHILDER_ALT&&best>0&&b.length>1){ sichtbar=b.filter(l=>l.zeile===0); const [w2,b2]=suche(); if(b2<best){ wahl=w2; best=b2; for(const l of b)if(l.zeile!==0)l.aus=true; } else sichtbar=b; }
+          if(!TDM_SCHILDER_ALT&&best>0.3*(2*hb*16)&&sichtbar.length){ for(const l of sichtbar)l.aus=true; sichtbar=[]; }
           for(const l of b){
             l.x=l.ox+wahl[0]; l.y=l.oy+wahl[1];
+            if(l.aus)continue;
             if(wahl[0]!==0||wahl[1]>=28)l.faden=true;
             belegt.push({x0:l.x-l.hb,x1:l.x+l.hb,y0:l.y-8,y1:l.y+8});
           }
@@ -899,14 +906,20 @@
         // Faden: von der Oberkante des Schilds zum Platz, an dem das Schild ohne Gedraenge stuende (der Fuss der Figur liegt genau dort darueber)
         ctx.save(); ctx.lineWidth=1; ctx.lineCap="round";
         for(const l of spaeteLabels){
-          if(!l.faden||l.zeile!==0)continue;
+          if(!l.faden||l.zeile!==0||l.aus)continue;
           ctx.globalAlpha=Math.min(.7,l.alpha); ctx.strokeStyle=l.farbe;
           ctx.beginPath(); ctx.moveTo(l.x,l.y-6); ctx.lineTo(l.ox,l.oy-9); ctx.stroke();
           ctx.fillStyle=l.farbe; ctx.beginPath(); ctx.arc(l.ox,l.oy-9,1.6,0,6.283); ctx.fill();
         }
         ctx.restore();
       }
+      if(kr){   // Lesesonde: wie viele Schilder stehen, wie viele sind ausgeduennt, wie viele Paare ueberdecken sich noch (Flaeche in Quadratpunkten)
+        const z=spaeteLabels.filter(l=>!l.aus&&l.hb); let paare=0, flaeche=0;
+        for(let i=0;i<z.length;i++)for(let j=i+1;j<z.length;j++){ if(z[i].grp===z[j].grp)continue; const p=z[i], q=z[j], w=Math.min(p.x+p.hb,q.x+q.hb)-Math.max(p.x-p.hb,q.x-q.hb), h=Math.min(p.y+8,q.y+8)-Math.max(p.y-8,q.y-8); if(w>0&&h>0){ paare++; flaeche+=w*h; } }
+        TDM_SCHILDER_STAND={schilder:z.length, aus:spaeteLabels.filter(l=>l.aus&&l.zeile===0).length, ohneRolle:spaeteLabels.filter(l=>l.aus&&l.zeile!==0).length, paare, flaeche:Math.round(flaeche)};
+      }
       for(const l of spaeteLabels){
+        if(l.aus)continue;
         ctx.globalAlpha=l.alpha;ctx.font=l.fontStr;
         if(kr&&l.hb){   // Schild: dunkle Plakette mit Rand in der Teamfarbe, damit die Kuerzel auf Sand, Blut und Sprites lesbar bleiben (TDM T4-Rest, 20.12.)
           const pw=l.hb+2, ph=7.5;
