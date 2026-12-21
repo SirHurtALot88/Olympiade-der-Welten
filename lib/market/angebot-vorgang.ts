@@ -48,6 +48,7 @@ import { vorliebeHinweis } from "@/lib/market/angebot-verhandlung-text";
 import { zaehleVerhandlung, type VerhandlungsEreignis } from "@/lib/market/verhandlung-zaehler";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
+import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
@@ -133,7 +134,7 @@ export type AngebotAnlegenErgebnis =
 /** Legt ein Angebot an. Rein. Der Betrag wird im Budget des Kaeufers reserviert (Kasse minus schon Reserviertes muss reichen). */
 export function legeAngebotAn(
   gameState: GameState,
-  input: { kaeuferTeamId: string; playerId: string; betrag: number; anbieterart?: "mensch" | "ki"; raten?: number | null; sofort?: number | null },
+  input: { kaeuferTeamId: string; playerId: string; betrag: number; anbieterart?: "mensch" | "ki"; raten?: number | null; sofort?: number | null; zahlungsbereitschaft?: number | null },
 ): AngebotAnlegenErgebnis {
   if (!angebotVorgangAktiv(gameState)) return { ok: false, grund: "regel_aus" };
   if (!isTransferBuyPhaseOpen(gameState) && naechstesKaufFenster(gameState) == null) return { ok: false, grund: "kein_fenster" };
@@ -179,6 +180,7 @@ export function legeAngebotAn(
     status: "offen",
     reserviert: ratenPlan.dieseSaison,
     fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE,
+    ...(input.zahlungsbereitschaft != null ? { zahlungsbereitschaft: runde(input.zahlungsbereitschaft) } : {}),
     ...(stand ? { runde: 1, geduld: stand.geduld } : {}),
     aktualisiertAm: jetzt(gameState),
   };
@@ -573,8 +575,11 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
       } else if (opt.abschluss && (angebot.status === "offen" || angebot.status === "gegenforderung")) {
         // Wartet auf einen Menschen (Verkaeufer bzw. Kaeufer der Gegenforderung); eine KI als Kaeufer antwortet erst mit V3, bis dahin verfaellt es.
         const wartetAufKi = angebot.status === "gegenforderung" && kiAntwortetFuer(gameState, angebot.kaeuferTeamId);
-        const rest = (angebot.fristAbschluesse ?? ANGEBOT_FRIST_ABSCHLUESSE) - 1;
-        angebot = rest <= 0 || wartetAufKi ? mitStatus(angebot, gameState, "verfallen", { grund: "keine_antwort" }) : { ...angebot, fristAbschluesse: rest };
+        // KI-ANGEBOTE (21.12.): ein KI-Kaeufer mit eigener Zahlungsbereitschaft beantwortet die Gegenforderung selbst (Nachlauf unten), sie verfaellt nicht.
+        if (!(wartetAufKi && kiKaeuferAntwortet(gameState, angebot))) {
+          const rest = (angebot.fristAbschluesse ?? ANGEBOT_FRIST_ABSCHLUESSE) - 1;
+          angebot = rest <= 0 || wartetAufKi ? mitStatus(angebot, gameState, "verfallen", { grund: "keine_antwort" }) : { ...angebot, fristAbschluesse: rest };
+        }
       }
     }
     if (angebot !== eintrag) geaendert = true;
@@ -585,7 +590,35 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
   const behalten = new Set(erledigt.slice(-ANGEBOT_ARCHIV_MAX));
   const gekappt = neu.filter((eintrag) => angebotLebt(eintrag) || behalten.has(eintrag));
   if (gekappt.length !== neu.length) geaendert = true;
-  return geaendert ? ersetzeAngebote(arbeit, gekappt) : gameState;
+  return beantworteKiGegenforderungen(geaendert ? ersetzeAngebote(arbeit, gekappt) : gameState);
+}
+
+/** KI-ANGEBOTE (21.12.): beantwortet die KI als Kaeufer selbst die Gegenforderung? Nur Angebote, die sie aus ihrem Gebot angelegt hat (mit Zahlungsbereitschaft), und nur mit dem Stempel. */
+function kiKaeuferAntwortet(gameState: GameState, angebot: AngebotVorgangRecord): boolean {
+  return angebot.anbieterart === "ki" && angebot.zahlungsbereitschaft != null && istKiTeam(gameState, angebot.kaeuferTeamId) && kiAngeboteAktivFuer(gameState);
+}
+
+/**
+ * KI-ANGEBOTE (21.12., V3 Punkt 2): ein KI-Kaeufer nimmt die Gegenforderung an, solange sie seine Zahlungsbereitschaft (aus dem Gebot, KB1a) nicht uebersteigt und die Kasse
+ * (Annehmen prueft sie wie beim Menschen) reicht; sonst lehnt er ab. Ohne Wuerfel, im selben Durchgang wie die Antwort der Verkaeufer-KI, damit der Wechsel noch im offenen Fenster laeuft.
+ */
+function beantworteKiGegenforderungen(gameState: GameState): GameState {
+  if (!kiAngeboteAktivFuer(gameState)) return gameState;
+  let arbeit = gameState;
+  for (const eintrag of gameState.seasonState.angebote ?? []) {
+    if (eintrag.seasonId !== gameState.season.id || eintrag.status !== "gegenforderung" || eintrag.gegenBetrag == null) continue;
+    if (!kiKaeuferAntwortet(arbeit, eintrag)) continue;
+    const frisch = finde(arbeit, eintrag.id);
+    if (!frisch || frisch.status !== "gegenforderung" || frisch.gegenBetrag == null) continue;
+    const nimmt = frisch.zahlungsbereitschaft != null && frisch.gegenBetrag <= frisch.zahlungsbereitschaft + 1e-9;
+    const antwort = antworteAufGegenforderung(arbeit, frisch.kaeuferTeamId, frisch.id, nimmt ? "annehmen" : "ablehnen");
+    if (antwort.ok) arbeit = antwort.gameState;
+    else {
+      const abgelehnt = mitStatus(frisch, arbeit, "abgelehnt", { grund: antwort.grund });
+      arbeit = ersetzeAngebote(arbeit, (arbeit.seasonState.angebote ?? []).map((e) => (e.id === abgelehnt.id ? abgelehnt : e)));
+    }
+  }
+  return arbeit;
 }
 
 /** Wert eines Gebots in Sofortgeld bei mittlerem Abzinsungssatz (Sofortbetrag voll, Raten abgezinst): ein Gebot mit Raten ist weniger wert als gleich viel sofort. */

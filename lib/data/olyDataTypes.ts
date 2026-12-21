@@ -3556,6 +3556,8 @@ export type AngebotVorgangRecord = {
   reserviert: number;
   /** Wie viele Spieltagsabschluesse der Vorgang noch auf eine Antwort wartet (Mensch als Verkaeufer bzw. als Kaeufer der Gegenforderung). */
   fristAbschluesse?: number;
+  /** KI-ANGEBOTE (21.12.): hoechster Preis, den der KI-Kaeufer laut seinem Gebot (KB1a) noch zahlen wuerde; nur bei Angeboten der KI, bis dahin nimmt er eine Gegenforderung an. */
+  zahlungsbereitschaft?: number | null;
   /** Der Preis, zu dem der Wechsel gebucht wurde (Status `ausgefuehrt`). */
   preis?: number | null;
   /** VERHANDLUNG-GEDULD (21.12.): Runde (1 = erstes Gebot), Geduld des Verkaeufers nach seiner letzten Antwort (0 bis 100), `letztes` = die Gegenforderung ist sein letztes Angebot (nur annehmen oder ablehnen), Barwert des zuletzt beurteilten Gebots (Verschlechterung kostet extra). */
@@ -5107,6 +5109,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_ANGEBOTE (21.12., lib/resolve/ki-angebote.ts): Wechselliste der laufenden Saison. */
+  kiAngebote?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABGABE_AUFLOESUNG (21.12., lib/resolve/abgabe-aufloesung.ts): Wechselliste der laufenden Saison. */
   abgabeAufloesung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** GELD_GEBIET (21.12., lib/resolve/geld-gebiet.ts): Wechselliste der laufenden Saison. */
