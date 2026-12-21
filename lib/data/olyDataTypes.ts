@@ -3593,6 +3593,8 @@ export type TransferHistoryEntry = {
    * `fee` bleibt der volle Preis; der Rest kommt als Raten (`seasonState.abloeseRatenPlaene`). Ohne Raten fehlt das Feld (dann ist `fee` ganz bar).
    */
   abloeseSofort?: number | null;
+  /** ABGABE_AUFLOESUNG (21.12.): Abgabe ohne Kaeufer = Vertragsaufloesung; `fee` ist 0, `buyoutCost` die gezahlte Abfindung (halbes Restgehalt). */
+  aufloesung?: boolean;
   marketValue: number;
   remainingContractLength: number;
   happenedAt: string;
@@ -5103,6 +5105,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ABGABE_AUFLOESUNG (21.12., lib/resolve/abgabe-aufloesung.ts): Wechselliste der laufenden Saison. */
+  abgabeAufloesung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** LOHN_GEBIET (21.12., lib/resolve/lohn-gebiet.ts): Wechselliste der laufenden Saison. */
   lohnGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MARKTWERT_AUFSCHLAG (21.12., lib/resolve/marktwert-aufschlag.ts): Wechselliste der laufenden Saison, nur neue Spiele. */
