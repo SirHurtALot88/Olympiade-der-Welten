@@ -29,7 +29,7 @@
 .kre-pfad { display: flex; align-items: flex-end; gap: calc(1 * var(--spu)); flex: none; min-height: calc(3.5 * var(--spu)); }
 .kre-kr { font-size: calc(0.82 * var(--spu)); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--kre-gold); white-space: nowrap; }
 .kre-kr i { font-style: normal; color: var(--bc-stumm); padding: 0 calc(0.35 * var(--spu)); }
-.kre-pfad h1 { margin: calc(0.2 * var(--spu)) 0 calc(0.25 * var(--spu)); font: 700 calc(1.9 * var(--spu)) / 1 var(--bc-haus); font-style: italic; color: var(--bc-creme); white-space: nowrap; }
+.kre-pfad h2 { margin: calc(0.2 * var(--spu)) 0 calc(0.25 * var(--spu)); font: 700 calc(1.9 * var(--spu)) / 1 var(--bc-haus); font-style: italic; color: var(--bc-creme); white-space: nowrap; }
 .kre-tag { display: inline-flex; align-items: center; height: calc(1.5 * var(--spu)); padding: 0 calc(0.65 * var(--spu)); margin-bottom: calc(0.45 * var(--spu)); border: 1px solid rgba(240, 195, 90, 0.5); border-radius: 1rem; font-size: calc(0.8 * var(--spu)); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--kre-gold); white-space: nowrap; }
 .kre-kenn { display: flex; gap: calc(0.55 * var(--spu)); }
 .kre-kenn > div { min-width: calc(7.2 * var(--spu)); padding: calc(0.3 * var(--spu)) calc(0.75 * var(--spu)); border-top: 2px solid var(--kre-gold); background: linear-gradient(180deg, rgba(240, 195, 90, 0.1), rgba(240, 195, 90, 0)); display: flex; flex-direction: column; transform: skewX(-8deg); }
@@ -189,3 +189,7 @@
 .kre table:has(th:nth-child(8)) th:nth-child(8) { width: 7%; }
 .kre table:not(:has(th:nth-child(5))) th:nth-child(2) { width: 8%; }
 .kre table:not(:has(th:nth-child(5))) th:nth-child(3) { width: 31%; }
+/* Kürzel-Ersatz der Bild-Bausteine (wenn ein Bild fehlt) */
+.kre-ph.optimized-media-image-fallback, .kre-lg.optimized-media-image-fallback, span.kre-gross[role="img"] { display: grid; place-items: center; font-weight: 800; color: var(--bc-leise); background: var(--bc-flaeche-2, #1a2231); font-size: calc(0.8 * var(--spu)); }
+span.kre-gross[role="img"] { font-size: calc(2.4 * var(--spu)); }
+.kre-tk-logo, .kre-mein-logo { display: block; }
