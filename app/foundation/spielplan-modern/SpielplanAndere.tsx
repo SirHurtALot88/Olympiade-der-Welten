@@ -13,7 +13,8 @@ function Zelle({ ctx, tag, p, slot }: { ctx: SpKontext; tag: SpTag; p: SpPaarung
   const { modell } = ctx;
   const sh = modell.wege.get(p.heim)?.[tag.nr - 1]?.seiten[slot.slot];
   const sg = modell.wege.get(p.gast)?.[tag.nr - 1]?.seiten[slot.slot];
-  if (!tag.gewertet) {
+  /* Halb gewerteter Tag: die offene Disziplin zeigt weiter den Rang statt „– · 0 : 0 Punkte“. */
+  if (!tag.slotGewertet[slot.slot]) {
     const r = modell.rangStaerke[slot.disziplinId] ?? {};
     const a = r[p.heim];
     const b = r[p.gast];
@@ -63,7 +64,7 @@ export default function SpielplanAndere({ ctx, tag, nahIds }: { ctx: SpKontext; 
         {tag.gewertet ? <span className="gk">Punkte</span> : null}
         <DiszMarke slot={tag.slots[1]} zusatz={String(tag.slots[1].spieler ?? "")} />
         <span className="gk r" data-bc-tip={tag.gewertet ? "Je Disziplin: Ergebnis 0 bis 10 (bei Gruppen der Platz, bei der Staffel der Platz im ganzen Feld), darunter die Punkte" : "Vor dem Spiel: Kaderstärke-Rang beider Teams in der Disziplin (Rang 1 ist der beste). Links spielt zu Hause."} tabIndex={0}>
-          {tag.gewertet ? "Ergebnis je Disziplin" : "Kaderstärke-Rang · links Heim"}
+          {tag.slotGewertet.every(Boolean) ? "Ergebnis je Disziplin" : tag.gewertet ? "Ergebnis oder Rang · links Heim" : "Kaderstärke-Rang · links Heim"}
         </span>
       </div>
       <div className="lst">

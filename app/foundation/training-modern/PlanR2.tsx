@@ -389,7 +389,6 @@ function Kaderliste({
                 <span>
                   <KlassenFarbTag className={z.klasse} mitAchse={false} />{" "}
                   <i>
-                    ·{" "}
                     {z.verletzt
                       ? "verletzt"
                       : (MODI.find((m) => m.id === modus)?.name ?? "")}

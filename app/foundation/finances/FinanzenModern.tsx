@@ -179,7 +179,7 @@ function Kassenverlauf({
             key={p.id}
             type="button"
             className={`fin-spalte${i === jetzt ? " is-jetzt" : ""}${gew === i ? " is-gew" : ""}`}
-            style={{ left: `${(i / n) * 100}%`, width: `${100 / n}%` }}
+            style={{ left: `${(i / n) * 100}%`, width: `${100 / n}%`, ["--tip-y" as string]: `${y(p.kasse)}%` }}
             aria-label={`${p.art === "ende" ? "Saisonende" : p.art === "start" ? "Start" : `Spieltag ${p.label}`}: Kasse ${C(p.kasse, 1)}`}
             data-bc-tip={`${p.art === "ende" ? "Saisonende" : p.art === "start" ? "Start" : `Spieltag ${p.label}`} · ${C(p.kasse, 1)}${p.gebucht ? "" : " (Prognose)"}`}
             onClick={() => onWahl(i)}
