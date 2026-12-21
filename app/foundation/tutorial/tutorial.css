@@ -13,8 +13,7 @@
 
 /* ---------- Abdunkeln, Loch und Rahmen ---------- */
 .tut-tour{position:fixed;inset:0;z-index:2000;pointer-events:none}
-.tut-sperre{position:fixed;background:transparent;pointer-events:auto}
-.tut-ring{position:fixed;border-radius:calc(var(--tu) * .6);pointer-events:none;box-shadow:0 0 0 250vmax rgba(2,3,5,.76);transition:left .22s ease,top .22s ease,width .22s ease,height .22s ease}
+.tut-ring{position:fixed;border-radius:calc(var(--tu) * .6);pointer-events:none;box-shadow:0 0 0 250vmax rgba(2,3,5,.62);transition:left .22s ease,top .22s ease,width .22s ease,height .22s ease}
 .tut-ring::after{content:"";position:absolute;inset:calc(var(--tu) * -.3);border-radius:calc(var(--tu) * .8)}
 .tut-tour.is-pflicht .tut-ring::after{border:calc(var(--tu) * .2) solid var(--tut-gold);animation:tut-puls 1.3s ease-in-out infinite}
 @keyframes tut-puls{0%,100%{box-shadow:0 0 0 0 rgba(240,195,90,.75),0 0 calc(var(--tu) * 1.2) rgba(240,195,90,.5)}50%{box-shadow:0 0 0 calc(var(--tu) * .65) rgba(240,195,90,0),0 0 calc(var(--tu) * 2.2) rgba(240,195,90,.75)}}

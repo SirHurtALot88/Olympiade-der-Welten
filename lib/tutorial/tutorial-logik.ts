@@ -80,6 +80,25 @@ export function istKapitelDurch(kapitel: Kapitel, gezeigt: ReadonlySet<string>, 
   return kapitel.schritte.every((s) => gezeigt.has(s.id) || istSchrittEntfallen(s, u));
 }
 
+/**
+ * Hat der Manager ein begonnenes Kapitel liegen lassen? Nur dann, wenn alle offenen Schritte zur verlassenen Seite gehoeren.
+ * Schritte einer anderen Seite warten auf ihren Besuch, auch wenn deren Ziele beim Seitenwechsel noch nicht stehen.
+ */
+export function istKapitelVerlassen(
+  kapitel: Kapitel,
+  gezeigt: ReadonlySet<string>,
+  startAnsicht: string,
+  u: TutorialUmfeld,
+): boolean {
+  const start = ansichtKanonisch(startAnsicht);
+  const jetzt = ansichtKanonisch(u.activeView);
+  if (start === jetzt) return false;
+  if (!kapitel.schritte.some((s) => gezeigt.has(s.id))) return false;
+  return kapitel.schritte
+    .filter((s) => !gezeigt.has(s.id) && !istSchrittEntfallen(s, u))
+    .every((s) => (s.ansichten ? s.ansichten.includes(start) && !s.ansichten.includes(jetzt) : !u.zielDa(s.ziel)));
+}
+
 export type ErsteSaisonWahl = { kapitel: Kapitel; schritt: TourSchritt };
 
 /** Das Kapitel, das jetzt dran ist: das erste offene mit einem geeigneten Schritt. Das „?“-Kapitel kommt erst, wenn alle anderen durch sind. */

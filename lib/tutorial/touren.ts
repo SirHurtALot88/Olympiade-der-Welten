@@ -6,7 +6,8 @@
  * (Reiter zu, Liste leer, Aufgabe schon erledigt), zeigt die Tour den Schritt nicht und bleibt nie auf einem leeren Rahmen stehen.
  *
  * Art: `P` Pflicht (goldener Rahmen, wartet auf den Klick ins Ziel; „Spaeter“ geht weiter), `K` Kann (gestrichelt), `I` Gut zu wissen.
- * Jeder Schritt erklaert in drei Zeilen: Was ist das, Was tust du, Was bewirkt es. Du-Form, kurze Saetze.
+ * Jeder Schritt sagt, was man tut (`tust`) und warum es sich lohnt (`wirkt`), in hoechstens zwei einfachen Saetzen (21.12.). Aeltere Schritte
+ * haben noch `was` (drei Zeilen: Was ist das, Was tust du, Was bewirkt es); neue und ueberarbeitete lassen `was` weg. Du-Form, kurze Saetze.
  */
 import type { DelegationBereich } from "@/lib/data/olyDataTypes";
 import { MARKT_SCHRITTE, MARKT_TOUREN } from "@/lib/tutorial/touren-markt";
@@ -27,7 +28,8 @@ export type TourSchritt = {
   /** Nur in diesen Ansichten (`activeView`); ohne Angabe ueberall. Noetig fuer Anker, die auf jeder Seite stehen (der gelbe Knopf). */
   ansichten?: readonly string[];
   titel: string;
-  was: string;
+  /** Nur noch in aelteren Schritten; neue Schritte erklaeren sich mit Titel, `tust` und `wirkt`. */
+  was?: string;
   tust: string;
   wirkt: string;
   /** Delegierbarer Bereich: ist er an die KI abgegeben (`isBereichDelegiert`), wird der Schritt ausgelassen. */
@@ -144,10 +146,9 @@ export const KAPITEL: readonly Kapitel[] = [
     schritte: [
       {
         id: "draft.startwahl", art: "P", ziel: t("draft-startwahl-dialog"),
-        titel: "Selbst picken oder picken lassen",
-        was: "Die Frage, ob du den Draft selbst spielst.",
-        tust: "„Selbst picken“ wählen. Du kannst später jederzeit abgeben.",
-        wirkt: "Wählst du die KI, pickt sie für dich nach deinem Budget.",
+        titel: "Wie baust du deinen Kader?",
+        tust: "Wähle „Draft spielen“ für Pick für Pick, oder „Selbst kaufen“ und hol dir danach Spieler im Transfermarkt.",
+        wirkt: "Im Draft sicherst du dir die Besten, bevor andere sie nehmen.",
         bereich: "draft",
       },
       {
@@ -205,27 +206,38 @@ export const KAPITEL: readonly Kapitel[] = [
         bereich: "transfers",
       },
       {
+        id: "markt.umschichten", art: "K", ziel: t("tm-umschichten"),
+        titel: "Budget verschieben",
+        tust: "Schieb Geld zwischen Transfer- und Gehaltsbudget und bestätige.",
+        wirkt: "So kaufst du mehr oder zahlst höhere Gehälter, wobei 2 C Transfer zu 1 C Gehalt je Saison werden.",
+        bereich: "transfers",
+      },
+      {
         id: "markt.filter", art: "K", ziel: t("tm-suche"),
         titel: "Suchen und filtern",
-        was: "Suche, Disziplin, Achsen und weitere Filter. Alle Tabellen sind sortierbar.",
-        tust: "Zum Beispiel eine Disziplin wählen und nach Eignung sortieren.",
-        wirkt: "Die Liste zeigt, wer in dieser Disziplin etwas bringt. Gekauft wird dadurch nichts.",
+        tust: "Such nach Name oder Disziplin und sortiere die Spalten; ein Klick auf den Namen öffnet das Profil.",
+        wirkt: "So findest du schnell, wer deinem Kader wirklich hilft.",
         bereich: "transfers",
       },
       {
         id: "markt.verhandeln", art: "K", ziel: t("tm-verhandeln-oeffnen"),
         titel: "Einen Spieler kaufen",
-        was: "Der Verhandlungstisch: Ablöse, Gehalt, Laufzeit 1 bis 5 Saisons.",
-        tust: "Spieler wählen, „Verhandeln“ anklicken, Laufzeit wählen und bieten.",
-        wirkt: "Im Transferfenster ist der Kauf sofort gebucht, sonst merkst du ihn vor (Knopf „vormerken“). Gehalt läuft jede Saison, bei stärkeren Spielern kommt einmalig Handgeld dazu. Vorzeitig verlängern geht nicht.",
+        tust: "Wähle einen freien Spieler, klick auf „Verhandeln“ und biete; einen Spieler eines anderen Teams bietest du in seinem Profil an.",
+        wirkt: "Freie Spieler kosten ihren Marktwert, dazu jede Saison Gehalt und manchmal einmal Handgeld.",
         bereich: "transfers",
       },
       {
         id: "markt.verkaufen", art: "K", ziel: t("tm-reiter-verkauf"),
         titel: "Verkaufen und Transferfenster",
-        was: "Der Reiter „Verkauf“ zeigt deine eigenen Spieler mit ihrem Marktwert. Gewechselt wird in zwei Fenstern: Saisonmitte und Saisonwechsel.",
-        tust: "Ist ein Fenster offen: Spieler wählen, Erlös ansehen, bestätigen. Sonst auf „vormerken“ klicken, das lässt sich zurücknehmen.",
-        wirkt: "Vorgemerkte Spieler spielen und kosten weiter, bis das nächste Fenster sie zum Wert von dann abgibt. Der Käufer übernimmt den Vertrag.",
+        tust: "Im Reiter „Verkauf“ wählst du einen Spieler und verkaufst ihn oder merkst ihn vor.",
+        wirkt: "Du bekommst höchstens den Marktwert, und gewechselt wird nur in den Fenstern Saisonmitte und Saisonwechsel.",
+        bereich: "transfers",
+      },
+      {
+        id: "markt.angebote", art: "I", ziel: t("tm-reiter-vorgemerkt"),
+        titel: "Angebote und Vormerkungen",
+        tust: "Sieh im Reiter „Vorgemerkt“ nach deinen Käufen, Verkäufen und Angeboten.",
+        wirkt: "Bietet ein anderes Team für deinen Spieler, antwortest du im Postfach.",
         bereich: "transfers",
       },
     ],
@@ -237,9 +249,8 @@ export const KAPITEL: readonly Kapitel[] = [
       {
         id: "geld.quellen", art: "I", ziel: t("fin-tab-sponsor"), ansichten: ["finances", "credits"],
         titel: "Woher dein Geld kommt",
-        was: "Vier Quellen: Sponsor (das meiste), Zuschauer, Marketing mit Fanartikeln und Prämien. Die Reiter Sponsor und Arena & Fans zeigen sie.",
-        tust: "Nur ansehen. Erfolg, Stadion und Ruf heben die Einnahmen.",
-        wirkt: "Ein schlechtes Jahr merkst du zuerst beim Marketing. Der Sponsor ist am stabilsten.",
+        tust: "Sieh nach, was reinkommt: TV-Gelder der Liga, Sponsor, Zuschauer und Marketing.",
+        wirkt: "Nur so weißt du, wie viel Gehalt du dir leisten kannst.",
       },
       {
         id: "geld.welt", art: "I", ziel: t("fin-tab-guv"), ansichten: ["finances", "credits"],
@@ -271,11 +282,24 @@ export const KAPITEL: readonly Kapitel[] = [
         bereich: "vorstand",
       },
       {
+        id: "geld.vertrauen", art: "I", ziel: t("fin-vorstand-kachel"), ansichten: ["finances", "credits"],
+        titel: "Vertrauen des Vorstands",
+        tust: "Schau auf das Vertrauen und die Freigabe.",
+        wirkt: "Je mehr Vertrauen du hast, desto mehr von deinem Geld darfst du ausgeben.",
+        bereich: "vorstand",
+      },
+      {
+        id: "geld.umschichten", art: "K", ziel: t("fin-umschicht-angleichen"), ansichten: ["finances", "credits"],
+        titel: "Budget angleichen",
+        tust: "Schieb den Regler zwischen Transfer- und Gehaltsbudget und drück „Budget angleichen“.",
+        wirkt: "So passt dein Budget zu deinem Plan, wobei 2 C Transfer zu 1 C Gehalt je Saison werden.",
+        bereich: "vorstand",
+      },
+      {
         id: "geld.kredite", art: "I", ziel: t("fin-reiter-kredite"), ansichten: ["finances", "credits"],
         titel: "Kredite",
-        was: "Reicht das Budget nicht, leihst du Geld bei der Bank oder bei anderen Teams. Der Rechner zeigt Zins und Rate vorher.",
-        tust: "Öffne den Reiter und probiere den Rechner aus. Gebucht wird erst mit „Aufnehmen“.",
-        wirkt: "Die Rate läuft jeden Spieltag, der Zins steht fest. Steht die Kasse nach dem Kauffenster im Minus, legt die Bank einen Notkredit auf.",
+        tust: "Reicht das Geld in der Kasse nicht, leih es dir hier im Reiter „Kredite“, bei der Bank oder bei anderen Teams.",
+        wirkt: "Zins und Rate siehst du vorher, die Rate geht dann jeden Spieltag ab.",
       },
       {
         id: "geld.vereinslose", art: "I", ziel: t("tm-reiter-vertraege"), ansichten: ["marketV2"],
@@ -297,6 +321,13 @@ export const KAPITEL: readonly Kapitel[] = [
         was: "Das Geld, das der Vorstand für Gebäude freigibt.",
         tust: "Vor jedem Ausbau darauf schauen.",
         wirkt: "Mehr als im Topf steht, lässt sich nicht bauen.",
+        bereich: "gebaeude",
+      },
+      {
+        id: "gebaeude.stadt", art: "K", ziel: t("gebaeude-stadt"),
+        titel: "Deine kleine Stadt",
+        tust: "Klick auf ein Gebäude in der Stadt.",
+        wirkt: "So siehst du auf einen Blick, was schon steht und was du noch ausbauen kannst.",
         bereich: "gebaeude",
       },
       {
@@ -386,9 +417,8 @@ export const KAPITEL: readonly Kapitel[] = [
       {
         id: "taktik.waage", art: "I", ziel: t("elm-waage"), ansichten: ["lineup", "lineupV2"],
         titel: "Die Waage: du gegen den Gegner",
-        was: "Dein Arenawert gegen den des Gegners, mit allem, was du gerade gesetzt hast.",
-        tust: "Nach jedem Umstellen hier schauen, ob es besser geworden ist.",
-        wirkt: "Die Waage ist eine Vorschau. Entschieden wird in der Arena.",
+        tust: "Vergleiche nach jedem Umstellen deinen Schnitt mit dem des Gegners.",
+        wirkt: "So siehst du sofort, ob deine Aufstellung stärker geworden ist.",
         bereich: "einsatzliste",
       },
       {
@@ -435,9 +465,8 @@ export const KAPITEL: readonly Kapitel[] = [
       {
         id: "ergebnis.tabelle", art: "I", ziel: t("ssm-teamkarte"),
         titel: "Die Tabelle",
-        was: "Dein Platz in der Liga, deine Form und was als Nächstes kommt. Die Bilanz heißt 3P-2P-U-N: Siege mit 3 Punkten (Disziplinen mit 5 oder 6 Plätzen, grün), Siege mit 2 Punkten, Unentschieden, Niederlagen.",
-        tust: "Den Abstand zum Saisonziel merken.",
-        wirkt: "Am Saisonende entscheidet der Platz über Prämien und das Vertrauen des Vorstands.",
+        tust: "Merke dir deinen Platz und den Abstand zum Saisonziel.",
+        wirkt: "Von deinem Platz hängen TV-Gelder und das Vertrauen des Vorstands ab.",
       },
     ],
   },
@@ -448,10 +477,15 @@ export const KAPITEL: readonly Kapitel[] = [
       {
         id: "sponsor.wahl", art: "P", ziel: t("sponsor-angebote"),
         titel: "Einen Sponsor wählen",
-        was: "Marken mit Sternen. Dazu drei Vertragsarten: Fest (sicheres Geld), Leistung (je nach Tabellenplatz mehr oder weniger) und Prämie (weniger sicher, dafür Prämien bei erreichten Zielen). Laufzeit 1 bis 3 Saisons.",
-        tust: "Marke, Art und Laufzeit wählen und unterschreiben, am besten vor dem ersten Spieltag.",
-        wirkt: "Je Spieltag zahlt der Sponsor den Sockel (die Garantie). Sonderziele und Farb-Boni kommen am Saisonende, in älteren Spielständen auch Platzgeld und Prämien. Den Tabellenplatz zahlt in neuen Spielen die Liga (TV-Gelder). Der Vorstand plant nur mit dem Sockel.",
+        tust: "Wähle eine Marke und die Laufzeit und unterschreibe vor dem ersten Spieltag.",
+        wirkt: "Der Sponsor zahlt je Spieltag einen festen Sockel, dazu am Saisonende Geld für Sonderziele und Farb-Partner.",
         bereich: "sponsor", erledigt: "sponsor",
+      },
+      {
+        id: "sponsor.tv", art: "I", ziel: t("st-tv-geld"),
+        titel: "TV-Gelder der Liga",
+        tust: "Sieh nach, was die Liga zahlt: ein Sockel für alle und ein Anteil nach Leistung, die laufende Saison zählt mit.",
+        wirkt: "Je weiter vorne du stehst, desto mehr Geld kommt je Spieltag.",
       },
     ],
   },
@@ -531,6 +565,24 @@ export const EIGENE_SCHRITTE: readonly TourSchritt[] = [
     wirkt: "Nur bei Zusage kommt das Geld, und der Spieler hat am nächsten Spieltag weniger Form. Antwortest du nicht, entscheidet nach zwei Spieltagen die KI.",
     bereich: "sponsor",
   },
+  {
+    id: "kredite.rahmen", art: "I", ziel: t("kre-kennzahlen"),
+    titel: "Deine Kredite",
+    tust: "Sieh oben nach, wie viel du schuldest und dir noch leihen kannst.",
+    wirkt: "Weniger Schulden lassen dir mehr Spielraum für Käufe und Gehälter.",
+  },
+  {
+    id: "kredite.aufnehmen", art: "K", ziel: t("kre-aufnehmen"),
+    titel: "Geld leihen",
+    tust: "Stell Betrag und Laufzeit ein und vergleiche Zins und Rate.",
+    wirkt: "Gebucht wird erst mit diesem Knopf, die Rate geht dann jeden Spieltag ab.",
+  },
+  {
+    id: "kredite.angebote", art: "I", ziel: t("kre-angebote"),
+    titel: "Wer dir Geld gibt",
+    tust: "Vergleiche die Angebote von Bank und Teams.",
+    wirkt: "Der günstigste Zins spart dir Geld über die ganze Laufzeit.",
+  },
   ...MARKT_SCHRITTE,
   ...TEAM_SCHRITTE,
   ...LIGA_SCHRITTE,
@@ -542,15 +594,17 @@ export const SEITEN_TOUREN: readonly SeitenTour[] = [
   { id: "office", titel: "Office", ansichten: ["homeV2"], anker: t("office-modern"), schritte: ["faden.vorstand", "office.ziel", "faden.zum-gespraech"] },
   { id: "budget", titel: "Budget-Gespräch", ansichten: [], anker: t("budget-gespraech"), schritte: ["budget.lage", "budget.weg", "budget.hebel", "budget.unterschreiben"] },
   { id: "draft", titel: "Draft", ansichten: [], anker: t("draft-brett"), schritte: ["draft.am-zug", "draft.brett", "draft.mein", "draft.picken"] },
-  { id: "markt", titel: "Transfermarkt", ansichten: ["marketV2"], anker: t("transfermarkt-modern"), schritte: ["markt.geld", "markt.filter", "markt.verhandeln", "markt.verkaufen"] },
-  { id: "finanzen", titel: "Finanzen und Geld", ansichten: ["finances", "credits"], anker: t("finanzen-modern"), schritte: ["geld.quellen", "geld.welt", "geld.ausgaben", "geld.apron", "geld.vorstand", "geld.kredite"] },
-  { id: "gebaeude", titel: "Gebäude", ansichten: ["facilitiesOverviewV2"], anker: t("foundation-facilities-v2"), schritte: ["gebaeude.topf", "gebaeude.liste", "gebaeude.freigabe", "gebaeude.tun"] },
+  { id: "markt", titel: "Transfermarkt", ansichten: ["marketV2"], anker: t("transfermarkt-modern"), schritte: ["markt.geld", "markt.umschichten", "markt.filter", "markt.verhandeln", "markt.verkaufen", "markt.angebote"] },
+  { id: "finanzen", titel: "Finanzen und Geld", ansichten: ["finances", "credits"], anker: t("finanzen-modern"), schritte: ["geld.quellen", "geld.welt", "geld.ausgaben", "geld.apron", "geld.vorstand", "geld.vertrauen", "geld.umschichten", "geld.kredite"] },
+  // Nach „finanzen“: der Reiter „Kredite“ liegt auf derselben Seite, sein Anker steht nur dort (der spaetere Treffer gewinnt).
+  { id: "kredite", titel: "Kredite", ansichten: ["finances", "credits"], anker: t("kre-kennzahlen"), schritte: ["kredite.rahmen", "kredite.aufnehmen", "kredite.angebote"] },
+  { id: "gebaeude", titel: "Gebäude", ansichten: ["facilitiesOverviewV2"], anker: t("foundation-facilities-v2"), schritte: ["gebaeude.topf", "gebaeude.stadt", "gebaeude.liste", "gebaeude.freigabe", "gebaeude.tun"] },
   { id: "training", titel: "Training", ansichten: ["trainingCompact"], anker: t("training-modern"), schritte: ["training.halle", "training.kader", "training.vorlieben", "training.plan"] },
   { id: "taktik", titel: "Taktik und Formkarten", ansichten: ["lineup", "lineupV2"], anker: t("lineup-modern"), schritte: ["taktik.feld", "taktik.karten", "taktik.waage", "taktik.abgeben"] },
   { id: "arena", titel: "Arena", ansichten: ["matchdayArena"], anker: t("arena-vorstellung"), schritte: ["arena.vorraum", "arena.start"] },
   { id: "nds", titel: "Nach dem Spieltag", ansichten: ["nachDemSpieltag"], anker: t("nach-dem-spieltag"), schritte: NDS_REIHE },
   { id: "saisonstand", titel: "Saisonstand", ansichten: ["seasonV2"], anker: t("saisonstand-modern"), schritte: SAISONSTAND_REIHE },
-  { id: "sponsoren", titel: "Sponsoren", ansichten: ["prize"], anker: t("sponsoren-modern"), schritte: ["sponsor.wahl", "sponsoren.termin"] },
+  { id: "sponsoren", titel: "Sponsoren", ansichten: ["prize"], anker: t("sponsoren-modern"), schritte: ["sponsor.wahl", "sponsor.tv", "sponsoren.termin"] },
   ...MARKT_TOUREN,
   ...TEAM_TOUREN,
   ...LIGA_TOUREN,

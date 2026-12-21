@@ -31,9 +31,8 @@ export const TEAM_SCHRITTE: readonly TourSchritt[] = [
   {
     id: "team.kader", art: "I", ziel: t("team-kartenraster"), ansichten: ["teams"],
     titel: "Deine Spieler",
-    was: "Ein Kader hat 10 bis 16 Spieler, dazu zwei Entwicklungsplätze für junge Spieler bis 23.",
-    tust: "Eine Karte öffnet das Kurzprofil. Oben schaltest du auf die Liste um.",
-    wirkt: "Ist der normale Kader voll, darfst du nur noch junge Spieler dazuholen.",
+    tust: "Klick auf einen Namen für das Profil, ein Klick daneben wählt nur die Karte.",
+    wirkt: "Du brauchst 10 bis 16 Spieler, dazu passen zwei junge Spieler bis 23 auf Entwicklungsplätze.",
   },
   {
     id: "team.tiefe", art: "I", ziel: t("team-depth"), ansichten: ["teams"],
@@ -47,9 +46,8 @@ export const TEAM_SCHRITTE: readonly TourSchritt[] = [
   {
     id: "spieler.suche", art: "I", ziel: t("spieler-suche"), ansichten: ["players"],
     titel: "Alle Spieler finden",
-    was: "Hier stehen die Spieler der Welt. Oben wählst du den Umfang, zum Beispiel Kader, Freie oder Merkliste. Die Suche kennt Name, Klasse, Rasse und Team.",
-    tust: "Tippen, filtern und eine Spalte anklicken zum Sortieren. Ein Klick auf die Zeile öffnet das Profil.",
-    wirkt: "Nichts wird gebucht. Der Stern merkt einen Spieler vor.",
+    tust: "Such, filtere und sortiere; ein Klick auf den Namen öffnet das Profil, ein Klick daneben wählt nur die Zeile.",
+    wirkt: "So findest du auch Spieler, die noch zu keinem Team gehören.",
   },
   {
     id: "spieler.nebel", art: "I", ziel: t("spieler-nebelhinweis"), ansichten: ["players"],
@@ -96,6 +94,13 @@ export const TEAM_SCHRITTE: readonly TourSchritt[] = [
     wirkt: "Verträge enden ablösefrei. Verkauft wird in den Transferfenstern, dazwischen merkst du nur vor.",
   },
 
+  {
+    id: "profil.angebot", art: "K", ziel: t("spielerprofil-verhandlung-start"), ansichten: ["playerProfile"],
+    titel: "Angebot machen",
+    tust: "Gehört der Spieler einem anderen Team, klick im Reiter „Vertrag“ auf „Verhandeln“ und mach ein Angebot.",
+    wirkt: "Nimmt das Team an, kommt er im nächsten Transferfenster zu dir.",
+  },
+
   // ---- Ausruestung ----
   {
     id: "ausruestung.ruhm", art: "I", ziel: t("ruhm-stand"), ansichten: ["ausruestung"],
@@ -123,6 +128,6 @@ export const TEAM_SCHRITTE: readonly TourSchritt[] = [
 export const TEAM_TOUREN: readonly SeitenTour[] = [
   { id: "team", titel: "Team", ansichten: ["teams"], anker: t("team-modern"), schritte: ["team.reiter", "team.staerke", "team.kader", "team.tiefe"] },
   { id: "spieler", titel: "Spieler", ansichten: ["players"], anker: t("spieler-modern"), schritte: ["spieler.suche", "spieler.nebel", "spieler.vergleich"] },
-  { id: "spielerprofil", titel: "Spielerprofil", ansichten: ["playerProfile"], anker: t("spielerprofil-seite"), schritte: ["profil.alter", "profil.zustand", "profil.reiter", "profil.vertrag"] },
+  { id: "spielerprofil", titel: "Spielerprofil", ansichten: ["playerProfile"], anker: t("spielerprofil-seite"), schritte: ["profil.alter", "profil.zustand", "profil.reiter", "profil.vertrag", "profil.angebot"] },
   { id: "ausruestung", titel: "Ausrüstung", ansichten: ["ausruestung"], anker: t("ausruestung-modern"), schritte: ["ausruestung.ruhm", "ausruestung.spieler", "ausruestung.teile"] },
 ];
