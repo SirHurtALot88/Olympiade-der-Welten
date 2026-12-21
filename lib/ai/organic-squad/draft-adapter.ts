@@ -11,6 +11,8 @@
  */
 
 import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
+import { abgabeAufloesungAktivFuer } from "@/lib/resolve/abgabe-aufloesung";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { kiDraftKleinBudgetFuer } from "@/lib/resolve/ki-draft-klein-budget";
 import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
@@ -1269,6 +1271,8 @@ function schaetzeVerkaufsAngebot(
       rosterAfter,
     });
     const realized = priced.preFloorSalePrice ?? priced.breakdown.salePrice ?? null;
+    // ABGABE_AUFLOESUNG (Stempel `abgabeAufloesung`): ohne Kaeufer gibt es keinen Preis (Erloes 0); die Abfindung steht als Restgehalt in `buyoutByPlayerId`.
+    if (realized != null && Number.isFinite(realized) && marktAbgabeFuer(gameState, rosterEntry)) return { preis: 0, leistungsFaktor };
     return { preis: realized != null && Number.isFinite(realized) ? realized : null, leistungsFaktor };
   } catch {
     return { preis: null, leistungsFaktor: 1 };
@@ -1470,15 +1474,20 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
   const buyoutByPlayerId = new Map<string, number>();
   const held = input.roster.map((player) => {
     const rosterEntry = rosterEntryByPlayerId.get(player.id) ?? null;
-    const openBuyoutCost = rosterEntry
-      ? resolveOpenBuyoutCostForRoster({ rosterEntry, gameState: input.gameState })
-      : 0;
+    // ABGABE_AUFLOESUNG (Stempel `abgabeAufloesung`): die Abgabe ohne Kaeufer kostet die Abfindung (halbes Restgehalt) und bringt nichts. Das steht als Restgehalt in der
+    // Abwaegung (Preis 0 aus `schaetzeVerkaufsAngebot`); die alte Nutzen-Runde sieht den Marktwert plus Abfindung als Abzug, ihr Netto liegt dann bei 0.
+    const aufloesung = rosterEntry ? marktAbgabeFuer(input.gameState, rosterEntry) : null;
+    const openBuyoutCost = aufloesung
+      ? aufloesung.abfindung
+      : rosterEntry
+        ? resolveOpenBuyoutCostForRoster({ rosterEntry, gameState: input.gameState })
+        : 0;
     if (openBuyoutCost > 0) buyoutByPlayerId.set(player.id, openBuyoutCost);
     return toOrganicPlayerView(
       player,
       undefined,
       input.purchasePriceByPlayerId?.[player.id],
-      openBuyoutCost,
+      aufloesung ? openBuyoutCost + preisWertFuer(input.gameState as never, player) : openBuyoutCost,
       input.gameState,
     );
   });
@@ -1494,8 +1503,10 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
   const frischVerlaengert = schwellen ? frischVerlaengerteSpieler(input.gameState, input.team.teamId) : new Set<string>();
   // VERTRAGSWERT (Stempel `vertragsPlan`, Chris 25.11., lib/contracts/vertragswert.ts): ersetzt die 0,9-Sperre (s. oben).
   const vertragsPlan = schwellen && vertragsPlanAktiv(input.gameState);
+  const aufloesungAktiv = abgabeAufloesungAktivFuer(input.gameState);
+  // ABGABE_AUFLOESUNG: kein harter Riegel mehr (Preis 0 liegt immer unter dem Restgehalt); ob sich die Abfindung lohnt, entscheidet die Abwaegung (Erloes = minus Abfindung).
   const restgehaltVerkaufErlaubt = (marketValue: number, preis: number, restgehalt: number): boolean =>
-    vertragsPlan ? !(restgehalt > 0) || preis - restgehalt > 0 : restgehaltVerkaufLohnt({ marketValue, realizedPrice: preis, openBuyout: restgehalt });
+    aufloesungAktiv ? true : vertragsPlan ? !(restgehalt > 0) || preis - restgehalt > 0 : restgehaltVerkaufLohnt({ marketValue, realizedPrice: preis, openBuyout: restgehalt });
 
   let cash = ctx.cash;
   let salaryTotal = held.reduce((sum, view) => sum + Math.max(0, view.salary), 0);
@@ -1670,7 +1681,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
         KERN_VERKAUF_LOG.push({ teamId: input.team.teamId, playerId: best.playerId, rang: verkaufterKernRang + 1, faktor: bestAbwaegung.erloes / best.marketValue, grund: finanznot ? "finanznot" : "gutes_angebot" });
       }
       held.splice(held.indexOf(best), 1);
-      cash += Math.max(0, bestAbwaegung.erloes);
+      cash += aufloesungAktiv ? bestAbwaegung.erloes : Math.max(0, bestAbwaegung.erloes);
       salaryTotal = Math.max(0, salaryTotal - Math.max(0, best.salary));
       // Buchbilanz: mit Vertragswert der Preis gegen den Marktwert (das Restgehalt faellt beim Halten genauso an), sonst das Netto.
       buchBilanz += (bestAbwaegung.vertragswert != null ? bestAbwaegung.erloes + (buyoutByPlayerId.get(best.playerId) ?? 0) : bestAbwaegung.erloes) - best.marketValue;
@@ -1755,7 +1766,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
         }
         if (!bester) break;
         held.splice(held.indexOf(bester.view), 1);
-        cash += Math.max(0, bester.erloes);
+        cash += aufloesungAktiv ? bester.erloes : Math.max(0, bester.erloes);
         salaryTotal = Math.max(0, salaryTotal - Math.max(0, bester.view.salary));
         buchBilanz += bester.erloes - bester.view.marketValue;
         decisions.push({ playerId: bester.view.playerId, step: decisions.length, utility: bester.gewinn, abgangsGrund: "umbau", umbau: bester.plan });
@@ -1790,7 +1801,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
             const staerkeGewinn = punktwert * (mit.staerke - halten.staerke);
             if (wertMit > halten.wert && wertMit > ohne.wert + restKorrektur && staerkeGewinn > rahmen.kosten) {
               held.splice(held.indexOf(tauschKandidat.view), 1);
-              cash += Math.max(0, erloes);
+              cash += aufloesungAktiv ? erloes : Math.max(0, erloes);
               salaryTotal = Math.max(0, salaryTotal - Math.max(0, tauschKandidat.view.salary));
               buchBilanz += erloes - tauschKandidat.view.marketValue;
               decisions.push({

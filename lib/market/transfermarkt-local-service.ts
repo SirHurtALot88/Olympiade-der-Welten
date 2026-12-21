@@ -57,6 +57,7 @@ import {
 import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale-service";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
+import { istMarktAbgabe, marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
 import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
 import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { vereinslosKaufpreis } from "@/lib/market/vereinslos-kaufpreis";
@@ -3146,6 +3147,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
         matchdayId: gameState.matchdayState.matchdayId ?? null,
         phase: LOCAL_TRANSFER_WINDOW_PHASE,
         source: params.transferSource ?? "manual_transfermarkt_buy",
+        ...(params.transferGrund ? { grund: params.transferGrund } : {}),
         seasonLabel: getCanonicalSeasonLabel({
           seasonId: gameState.season.id,
           seasonName: gameState.season.name,
@@ -3273,6 +3275,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
         matchdayId: save.gameState.matchdayState.matchdayId ?? null,
         phase: LOCAL_TRANSFER_WINDOW_PHASE,
         source: params.transferSource ?? "manual_transfermarkt_buy",
+        ...(params.transferGrund ? { grund: params.transferGrund } : {}),
         seasonLabel: getCanonicalSeasonLabel({
           seasonId: save.gameState.season.id,
           seasonName: save.gameState.season.name,
@@ -3642,7 +3645,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   });
   const saleFactorBreakdown = priced.breakdown;
   // SPIELERVERMITTLER (19.12.): der zugesagte Preis gilt statt des normalen Verkaufspreises (nur der Ausfuehrungsweg der Vormerkung setzt ihn).
-  const salePrice =
+  const salePriceMarkt =
     params.vermittlerPreis != null && Number.isFinite(params.vermittlerPreis) && params.vermittlerPreis >= 0
       ? params.vermittlerPreis
       : saleFactorBreakdown.salePrice ?? saleEconomy.marketValue;
@@ -3650,8 +3653,18 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
     activePlayer?.purchasePrice,
     saleEconomy.purchasePrice,
   );
-  const sellProceeds =
-    activePlayer && salePrice != null
+  // ABGABE_AUFLOESUNG (21.12., Stempel `abgabeAufloesung`): eine Abgabe ohne Kaeufer bringt nichts, der Vertrag wird aufgeloest und die Haelfte des Restgehalts kostet Abfindung.
+  // Vorschau und Buchung lesen diese eine Stelle (gezeigt = gebucht). Ein Verkauf mit zugesagtem Preis (Klub als Kaeufer) laeuft unveraendert.
+  const aufloesung = activePlayer && istMarktAbgabe(params) ? marktAbgabeFuer(gameState, activePlayer) : null;
+  const salePrice = aufloesung ? 0 : salePriceMarkt;
+  const sellProceeds = aufloesung
+    ? {
+        grossSalePrice: 0,
+        buyoutCost: aufloesung.abfindung,
+        netProceeds: roundValue(-aufloesung.abfindung, 2),
+        netProfitVsPurchase: normalizedPurchasePrice != null ? roundValue(-aufloesung.abfindung - normalizedPurchasePrice, 2) : null,
+      }
+    : activePlayer && salePrice != null
       ? resolveTransfermarktSellProceeds({
           rosterEntry: activePlayer,
           grossSalePrice: salePrice,
@@ -3662,7 +3675,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   const buyoutCost = sellProceeds?.buyoutCost ?? null;
   const netProceeds = sellProceeds?.netProceeds ?? salePrice;
   const marketValueReference = saleFactorBreakdown.baseMarketValue ?? saleEconomy.marketValue ?? null;
-  const saleFactor = saleFactorBreakdown.saleFactor;
+  const saleFactor = aufloesung ? 0 : saleFactorBreakdown.saleFactor;
   const profit =
     netProceeds != null && normalizedPurchasePrice != null
       ? roundValue(Math.abs(netProceeds - normalizedPurchasePrice) < 0.005 ? 0 : netProceeds - normalizedPurchasePrice, 2)
@@ -3686,6 +3699,11 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
     );
   }
 
+  // ABGABE_AUFLOESUNG: die Abfindung zahlt der Verkaeufer aus der Kasse; reicht sie nicht, bleibt der Spieler (kein Verkauf ins Minus).
+  if (aufloesung && aufloesung.abfindung > 0 && cashBefore != null && cashBefore < aufloesung.abfindung) {
+    blockingReasons.push("aufloesung_kasse_reicht_nicht");
+  }
+
   const canSell = blockingReasons.length === 0;
   const coaching =
     player && team
@@ -3702,7 +3720,9 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
         })
       : null;
 
-  if (netProceeds != null && netProceeds <= 0 && activePlayer && activePlayer.contractLength >= 2) {
+  if (aufloesung) {
+    warnings.push(`Kein Käufer: der Vertrag wird aufgelöst. Du zahlst die Hälfte des Restgehalts als Abfindung (${aufloesung.abfindung.toFixed(2)} C) und bekommst kein Geld.`);
+  } else if (netProceeds != null && netProceeds <= 0 && activePlayer && activePlayer.contractLength >= 2) {
     warnings.push("Netto-Verkaufserloes deckt den offenen Vertrags-Buyout nicht — Verkauf lohnt sich nicht.");
   }
   if (coaching?.gmSoftBlockStarSell && coaching.keepIntentScore != null && coaching.keepIntentScore >= 55) {
@@ -3784,6 +3804,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
     profit,
     salaryReduction,
     projectedReadinessAfterSell: readinessPreview.projectedReadinessAfterSell,
+    aufloesung,
     coaching,
     pricingPolicyMultiplier: priced.policy.combinedMultiplier,
     // Richtpreis der Ablöse (P1a): nur Anzeige, nur beim eigenen Team und nur bei eingeschaltetem Neubau.
@@ -3848,6 +3869,7 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
         matchdayId: save.gameState.matchdayState.matchdayId ?? null,
         phase: LOCAL_TRANSFER_WINDOW_PHASE,
         source: params.transferSource ?? "manual_transfermarkt_sell",
+        ...(params.transferGrund ? { grund: params.transferGrund } : {}),
         seasonLabel: getCanonicalSeasonLabel({
           seasonId: save.gameState.season.id,
           seasonName: save.gameState.season.name,
@@ -3858,6 +3880,7 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
         fee: salePrice,
         buyoutCost: preview.buyoutCost ?? null,
         netCashImpact: netProceeds,
+        ...(preview.aufloesung ? { aufloesung: true } : {}),
         ...(params.abloeseSofort != null ? { abloeseSofort: Math.min(salePrice, Math.max(0, params.abloeseSofort)) } : {}),
         salary: preview.salaryReduction ?? 0,
         marketValue: preview.marketValueReference ?? salePrice,

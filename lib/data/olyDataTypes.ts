@@ -3593,9 +3593,13 @@ export type TransferHistoryEntry = {
    * `fee` bleibt der volle Preis; der Rest kommt als Raten (`seasonState.abloeseRatenPlaene`). Ohne Raten fehlt das Feld (dann ist `fee` ganz bar).
    */
   abloeseSofort?: number | null;
+  /** ABGABE_AUFLOESUNG (21.12.): Abgabe ohne Kaeufer = Vertragsaufloesung; `fee` ist 0, `buyoutCost` die gezahlte Abfindung (halbes Restgehalt). */
+  aufloesung?: boolean;
   marketValue: number;
   remainingContractLength: number;
   happenedAt: string;
+  /** GRUND des Wechsels (21.12., nur KI-Kaderplanung, reine Anzeige/Messung): z. B. `kosten_nutzen`, `cash_verkauf`, `ausgleich`, `umbau`, `upgrade_churn`, `lore` beim Verkauf; beim Kauf `<Kaderplan-Grund> kader/opt`. */
+  grund?: string | null;
 };
 
 export type Matchday = {
@@ -5105,6 +5109,22 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAUF_HALTBAR (21.12., lib/resolve/kauf-haltbar.ts): Wechselliste der laufenden Saison, nur neue Spiele. */
   kaufHaltbar?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** ATTRIBUT_SKALA (21.12., lib/resolve/attribut-skala.ts): Wechselliste der laufenden Saison, nur neue Spiele (`ursprung: "gestreckt"` = mit gestreckten Attributen angelegt). */
+  attributSkala?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "gestreckt" }>; ursprung?: "gestreckt" } | null;
+  /**
+   * ATTRIBUT_SKALA-ANKER (21.12.): beim Anlegen EINMAL gemessen, bleibt fuer das Spiel. `mittelAlt`/`mittelNeu` = neun Knoten des Schnitts der zwoelf Attribute (roh -> gestreckt),
+   * `gesamtAlt`/`gesamtNeu` dieselben Stellen des Gesamtwerts (`gesamtwertAusAttributen`, fuer den Vergleich mit dem Potenzial), `faktor` = mittlere Steigung (Budgets der Entwicklung).
+   */
+  attributSkalaAnker?: { mittelAlt: number[]; mittelNeu: number[]; gesamtAlt: number[]; gesamtNeu: number[]; faktor: number } | null;
+  /** ABGABE_AUFLOESUNG (21.12., lib/resolve/abgabe-aufloesung.ts): Wechselliste der laufenden Saison. */
+  abgabeAufloesung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** SCOUT_DUELL (21.12., lib/resolve/scout-duell.ts): Wechselliste der laufenden Saison. */
+  scoutDuell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * KENNENLERNEN IM DUELL (21.12., lib/scouting/scout-duell-wissen.ts): je Team (Schluessel `teamId`) die Spieler seiner Gegner, die es an einem Spieltag im Einsatz gesehen hat:
+   * `[Sicherheit, Saison-Nummer, Spieltag]` der letzten Begegnung. Verblasst wie eine Sichtung, faellt bei 0 weg, hoechstens `SCOUT_DUELL_JE_TEAM_MAX` je Team. Nur mit Stempel `scoutDuell` „neu“.
+   */
+  scoutDuellByTeamId?: Record<string, Record<string, [number, number, number]>>;
   /** LOHN_GEBIET (21.12., lib/resolve/lohn-gebiet.ts): Wechselliste der laufenden Saison. */
   lohnGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MARKTWERT_AUFSCHLAG (21.12., lib/resolve/marktwert-aufschlag.ts): Wechselliste der laufenden Saison, nur neue Spiele. */

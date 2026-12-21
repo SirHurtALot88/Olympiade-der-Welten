@@ -32,6 +32,8 @@ export type TransfermarktSellParams = {
   teamId: string;
   activePlayerId: string;
   transferSource?: string;
+  /** Grund fuer den Transferverlauf (nur Anzeige und Messung, kein Einfluss auf Preis oder Wertung). */
+  transferGrund?: string;
   localRunContext?: unknown;
   deferPersist?: boolean;
   /**
@@ -92,6 +94,8 @@ export type TransfermarktSellPreview = {
   salePrice: number | null;
   buyoutCost?: number | null;
   netProceeds?: number | null;
+  /** ABGABE_AUFLOESUNG (21.12.): gesetzt, wenn die Abgabe ohne Kaeufer eine Vertragsaufloesung ist (Erloes 0, `buyoutCost` = Abfindung). */
+  aufloesung?: { abfindung: number } | null;
   profit: number | null;
   salaryReduction: number | null;
   projectedReadinessAfterSell: LegacyMatchdayReadinessStatus | "unknown" | null;

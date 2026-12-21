@@ -12,6 +12,7 @@
  */
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { entwicklungAlterStufeFuer, entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
+import { attributSkalaFaktorFuer } from "@/lib/resolve/attribut-skala";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { entwicklungsParameterFuer } from "@/lib/training/entwicklung-neu";
@@ -109,20 +110,26 @@ export function saisonRestFuer(input: {
   const alter = alterSaisonFuer(gameState, player as Player);
   const stufe = entwicklungAlterStufeFuer(gameState);
   const neu7 = alter != null && istNeu7Plus(stufe);
+  // ATTRIBUT-SKALA (21.12.): die festen Grenzen in Netto-Punkten wachsen mit dem Streckungsfaktor (1 bei alter Skala, dann bit-gleich).
+  const skala = attributSkalaFaktorFuer(gameState);
   const parameter = neu7
     ? {
         // "neu7": kein harter Deckel (die Summe darf beliebig hoch, je Attribut nur die Obergrenze des Spielers), die weiche Bremse steht unten bei `faktor`.
         ...ligaParameter,
         saisonZuwachsMax: KEIN_DECKEL_NEU7,
         saisonTaperStart: KEIN_DECKEL_NEU7,
-        ...(alter.imAbbau ? (stufe === "neu8" ? MINUS_BREMSE_ABBAU_NEU8 : { saisonMinusStart: Math.round(-ALTERSABBAU_BODEN * 0.6), saisonMinusMax: -ALTERSABBAU_BODEN }) : {}),
+        ...(alter.imAbbau
+          ? stufe === "neu8"
+            ? { saisonMinusStart: MINUS_BREMSE_ABBAU_NEU8.saisonMinusStart * skala, saisonMinusMax: MINUS_BREMSE_ABBAU_NEU8.saisonMinusMax * skala }
+            : { saisonMinusStart: Math.round(-ALTERSABBAU_BODEN * 0.6) * skala, saisonMinusMax: -ALTERSABBAU_BODEN * skala }
+          : {}),
       }
     : alter
     ? {
         ...ligaParameter,
         saisonZuwachsMax: alter.deckel,
         saisonTaperStart: Math.round(alter.deckel * 0.6),
-        ...(alter.imAbbau ? { saisonMinusStart: Math.round(-ALTERSABBAU_BODEN * 0.6), saisonMinusMax: -ALTERSABBAU_BODEN } : {}),
+        ...(alter.imAbbau ? { saisonMinusStart: Math.round(-ALTERSABBAU_BODEN * 0.6) * skala, saisonMinusMax: -ALTERSABBAU_BODEN * skala } : {}),
       }
     : ligaParameter;
   const max = parameter.saisonZuwachsMax;
@@ -133,7 +140,7 @@ export function saisonRestFuer(input: {
     bisher += delta;
     jeAttribut[a] = r3(Math.max(0, max - delta));
   }
-  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(neu7 && alter ? bremseFaktorNeu7(bisher, alter.alter, stufe === "neu8" ? "neu8" : "neu7") : saisonBremsFaktor(bisher, parameter)), minusFaktor: r3(saisonMinusBremsFaktor(bisher, parameter)) };
+  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(neu7 && alter ? bremseFaktorNeu7(bisher / skala, alter.alter, stufe === "neu8" ? "neu8" : "neu7") : saisonBremsFaktor(bisher, parameter)), minusFaktor: r3(saisonMinusBremsFaktor(bisher, parameter)) };
 }
 
 /**

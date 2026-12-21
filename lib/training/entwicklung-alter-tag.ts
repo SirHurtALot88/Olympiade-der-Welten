@@ -8,6 +8,7 @@
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
 import { entwicklungAlterNeu6Fuer, entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
+import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
 import {
@@ -67,11 +68,13 @@ export function alterSaisonFuer(gameState: GameState, player: Player): AlterSais
     return null;
   }
   const record = resolvePlayerPotentialRecordForProgression({ gameState, player });
-  const gesamtwert = gesamtwertAusAttributen(start);
+  // ATTRIBUT-SKALA (21.12.): der Gesamtwert aus den (gestreckten) Attributen wird auf die alte Skala zurueckgerechnet, auf der das Potenzial steht; die Netto-Punkte der Zwoelf wachsen mit dem Faktor.
+  const gesamtwert = gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(start));
+  const faktor = attributSkalaFaktorFuer(gameState);
   const potenzial = typeof record?.hiddenPotentialScore === "number" ? record.hiddenPotentialScore : gesamtwert;
   const stufe = entwicklungAlterStufeFuer(gameState) ?? "neu6";
-  const entfaltung = entfaltungSaisonNetto({ alter, entwicklung: lb.entwicklung, verlauf: lb.verlauf, luecke: Math.max(0, potenzial - gesamtwert), potenzial, stufe });
-  const abbau = altersAbbauSaisonNetto({
+  const entfaltung = faktor * entfaltungSaisonNetto({ alter, entwicklung: lb.entwicklung, verlauf: lb.verlauf, luecke: Math.max(0, potenzial - gesamtwert), potenzial, stufe });
+  const abbau = faktor * altersAbbauSaisonNetto({
     alter,
     abbauStart: lb.abbauStart,
     karriereEnde: lb.karriereEnde,
@@ -84,7 +87,7 @@ export function alterSaisonFuer(gameState: GameState, player: Player): AlterSais
     alter,
     entfaltung,
     abbau,
-    deckel: DECKEL_NACH_ALTER(alter, stufe),
+    deckel: DECKEL_NACH_ALTER(alter, stufe) * faktor,
     imAbbau: alter >= lb.abbauStart && alter <= lb.karriereEnde,
     start,
   };
@@ -101,7 +104,7 @@ export function deckelNachAlterFuer(gameState: GameState, playerId: string): num
 /** Boden des Saison-Minus fuer Spieler im Abbau (-35); sonst `null` (dann gilt die weiche Bremse von "neu5"). */
 export function abbauBodenFuerSpieler(gameState: GameState, player: Player): number | null {
   const s = alterSaisonFuer(gameState, player);
-  return s?.imAbbau ? ALTERSABBAU_BODEN : null;
+  return s?.imAbbau ? ALTERSABBAU_BODEN * attributSkalaFaktorFuer(gameState) : null;
 }
 
 /**

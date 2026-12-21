@@ -1,0 +1,248 @@
+{
+ "training_center_1": {
+  "b": 65,
+  "h": 72,
+  "fussX": 0.485,
+  "fussY": 1.0
+ },
+ "training_center_2": {
+  "b": 64,
+  "h": 67,
+  "fussX": 0.484,
+  "fussY": 0.997
+ },
+ "training_center_3": {
+  "b": 82,
+  "h": 91,
+  "fussX": 0.494,
+  "fussY": 1.0
+ },
+ "training_center_4": {
+  "b": 134,
+  "h": 127,
+  "fussX": 0.489,
+  "fussY": 0.996
+ },
+ "training_center_5": {
+  "b": 144,
+  "h": 121,
+  "fussX": 0.497,
+  "fussY": 0.998
+ },
+ "recovery_center_1": {
+  "b": 60,
+  "h": 69,
+  "fussX": 0.492,
+  "fussY": 0.992
+ },
+ "recovery_center_2": {
+  "b": 71,
+  "h": 74,
+  "fussX": 0.592,
+  "fussY": 0.993
+ },
+ "recovery_center_3": {
+  "b": 86,
+  "h": 96,
+  "fussX": 0.483,
+  "fussY": 0.996
+ },
+ "recovery_center_4": {
+  "b": 121,
+  "h": 76,
+  "fussX": 0.558,
+  "fussY": 0.993
+ },
+ "recovery_center_5": {
+  "b": 140,
+  "h": 140,
+  "fussX": 0.496,
+  "fussY": 0.997
+ },
+ "scouting_office_1": {
+  "b": 63,
+  "h": 77,
+  "fussX": 0.516,
+  "fussY": 0.997
+ },
+ "scouting_office_2": {
+  "b": 70,
+  "h": 88,
+  "fussX": 0.521,
+  "fussY": 0.992
+ },
+ "scouting_office_3": {
+  "b": 83,
+  "h": 105,
+  "fussX": 0.518,
+  "fussY": 0.996
+ },
+ "scouting_office_4": {
+  "b": 100,
+  "h": 117,
+  "fussX": 0.495,
+  "fussY": 1.0
+ },
+ "scouting_office_5": {
+  "b": 132,
+  "h": 136,
+  "fussX": 0.481,
+  "fussY": 0.995
+ },
+ "analytics_room_1": {
+  "b": 60,
+  "h": 70,
+  "fussX": 0.492,
+  "fussY": 1.0
+ },
+ "analytics_room_2": {
+  "b": 68,
+  "h": 68,
+  "fussX": 0.493,
+  "fussY": 1.0
+ },
+ "analytics_room_3": {
+  "b": 80,
+  "h": 92,
+  "fussX": 0.494,
+  "fussY": 0.998
+ },
+ "analytics_room_4": {
+  "b": 107,
+  "h": 126,
+  "fussX": 0.491,
+  "fussY": 0.995
+ },
+ "analytics_room_5": {
+  "b": 126,
+  "h": 135,
+  "fussX": 0.496,
+  "fussY": 0.998
+ },
+ "fan_shop_1": {
+  "b": 60,
+  "h": 70,
+  "fussX": 0.5,
+  "fussY": 0.994
+ },
+ "fan_shop_2": {
+  "b": 74,
+  "h": 85,
+  "fussX": 0.514,
+  "fussY": 0.994
+ },
+ "fan_shop_3": {
+  "b": 78,
+  "h": 115,
+  "fussX": 0.494,
+  "fussY": 0.994
+ },
+ "fan_shop_4": {
+  "b": 117,
+  "h": 105,
+  "fussX": 0.526,
+  "fussY": 0.995
+ },
+ "fan_shop_5": {
+  "b": 156,
+  "h": 120,
+  "fussX": 0.497,
+  "fussY": 1.0
+ },
+ "academy_1": {
+  "b": 68,
+  "h": 75,
+  "fussX": 0.551,
+  "fussY": 0.992
+ },
+ "academy_2": {
+  "b": 69,
+  "h": 91,
+  "fussX": 0.464,
+  "fussY": 0.992
+ },
+ "academy_3": {
+  "b": 79,
+  "h": 100,
+  "fussX": 0.487,
+  "fussY": 0.994
+ },
+ "academy_4": {
+  "b": 116,
+  "h": 121,
+  "fussX": 0.478,
+  "fussY": 1.0
+ },
+ "academy_5": {
+  "b": 111,
+  "h": 134,
+  "fussX": 0.5,
+  "fussY": 1.0
+ },
+ "specialist_wing_1": {
+  "b": 62,
+  "h": 68,
+  "fussX": 0.5,
+  "fussY": 0.987
+ },
+ "specialist_wing_2": {
+  "b": 67,
+  "h": 85,
+  "fussX": 0.493,
+  "fussY": 0.999
+ },
+ "specialist_wing_3": {
+  "b": 78,
+  "h": 80,
+  "fussX": 0.494,
+  "fussY": 0.993
+ },
+ "specialist_wing_4": {
+  "b": 122,
+  "h": 90,
+  "fussX": 0.496,
+  "fussY": 0.997
+ },
+ "specialist_wing_5": {
+  "b": 154,
+  "h": 126,
+  "fussX": 0.497,
+  "fussY": 0.995
+ },
+ "marketing_center_1": {
+  "b": 58,
+  "h": 60,
+  "fussX": 0.491,
+  "fussY": 0.999
+ },
+ "marketing_center_2": {
+  "b": 58,
+  "h": 73,
+  "fussX": 0.491,
+  "fussY": 0.998
+ },
+ "marketing_center_3": {
+  "b": 71,
+  "h": 95,
+  "fussX": 0.5,
+  "fussY": 1.0
+ },
+ "marketing_center_4": {
+  "b": 101,
+  "h": 127,
+  "fussX": 0.495,
+  "fussY": 0.994
+ },
+ "marketing_center_5": {
+  "b": 116,
+  "h": 134,
+  "fussX": 0.496,
+  "fussY": 0.999
+ },
+ "stadion": {
+  "b": 294,
+  "h": 222,
+  "fussX": 0.498,
+  "fussY": 0.811
+ }
+}

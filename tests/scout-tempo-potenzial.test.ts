@@ -4,7 +4,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { legeScoutAuftragAn, fuehreScoutAuftraegeAus, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { baueScoutAuftraegeAnsicht } from "@/lib/scouting/scout-auftraege-ansicht";
 import { SCOUT_AUFTRAG_STUFEN, SCOUT_SICHT_SICHERHEIT_SCHNELL, SCOUT_TEMPO_NEU, SCOUT_TEMPO_SCHNELL, SCOUT_VORSCHAU_SPIELTAGE, scoutAuftragStufe } from "@/lib/scouting/scout-auftrag-tabelle";
-import { potenzialBreite, potenzialSpanne, potenzialText, scoutPotenzialFuer } from "@/lib/scouting/scout-potenzial";
+import { potenzialBreite, potenzialSpanne, potenzialText, scoutPotenzialFuer, SCOUT_POTENZIAL_REST } from "@/lib/scouting/scout-potenzial";
 
 const TEAM = "M-M";
 
@@ -84,17 +84,42 @@ describe("Scout-Tempo (Stempel scoutTempo)", () => {
 });
 
 describe("Scout-Potenzial als Spanne (gekoppelt ans Wissen in %)", () => {
-  it("Breite: etwa 30 bis 25 %, 20 bei 50 %, 10 bei 75 %, genau erst ab 95 %", () => {
+  it("Breite: etwa 30 bis 25 %, 20 bei 50 %, 10 bei 75 %, danach nie unter der Restspanne (Chris, 21.12.)", () => {
     expect(potenzialBreite(0)).toBe(30);
     expect(potenzialBreite(25)).toBe(30);
     expect(potenzialBreite(50)).toBe(20);
     expect(potenzialBreite(75)).toBe(10);
-    expect(potenzialBreite(94)).toBeGreaterThan(1);
-    expect(potenzialBreite(95)).toBe(1);
+    expect(potenzialBreite(94)).toBe(SCOUT_POTENZIAL_REST);
+    expect(potenzialBreite(95)).toBe(SCOUT_POTENZIAL_REST);
+    expect(potenzialBreite(100)).toBe(SCOUT_POTENZIAL_REST);
+    expect(SCOUT_POTENZIAL_REST).toBeGreaterThan(1);
     let letzte = 99;
     for (let p = 0; p <= 100; p += 1) { expect(potenzialBreite(p)).toBeLessThanOrEqual(letzte); letzte = potenzialBreite(p); }
   });
-  it("der wahre Wert liegt immer drin, Stufe genau ab 95 %", () => {
+  it("ohne Restspanne (eigener Kader) gilt die alte Rechnung: genau ab 95 %", () => {
+    expect(potenzialBreite(94, 0)).toBeGreaterThan(1);
+    expect(potenzialBreite(95, 0)).toBe(1);
+    expect(potenzialSpanne(72, 95, 0.4, false, 0, 0)).toEqual({ von: 72, bis: 72, exakt: true });
+  });
+  it("Restspanne: auch bei vollem Wissen eine Spanne, der wahre Wert liegt drin, nie in der Mitte festgelegt", () => {
+    const mitten = new Set<number>();
+    for (const wahr of [1, 5, 33, 50, 77, 95, 99]) {
+      for (const anteil of [0, 0.3, 0.7, 0.99]) {
+        for (const p of [90, 95, 100]) {
+          const sp = potenzialSpanne(wahr, p, anteil, false);
+          expect(sp.exakt).toBe(false);
+          expect(sp.bis - sp.von + 1).toBe(SCOUT_POTENZIAL_REST);
+          expect(sp.von).toBeLessThanOrEqual(wahr);
+          expect(sp.bis).toBeGreaterThanOrEqual(wahr);
+        }
+      }
+    }
+    for (const anteil of [0, 0.25, 0.5, 0.75, 0.99]) { const sp = potenzialSpanne(60, 100, anteil, false); mitten.add((sp.von + sp.bis) / 2); }
+    expect(mitten.size).toBeGreaterThan(1);
+    // Nebel aus (Spielstand-Einstellung) bleibt genau.
+    expect(potenzialSpanne(72, 100, 0.4, true).exakt).toBe(true);
+  });
+  it("der wahre Wert liegt immer drin, die Breite folgt dem Wissen", () => {
     for (const wahr of [1, 5, 33, 50, 77, 95, 99]) {
       for (const anteil of [0, 0.3, 0.7, 0.99]) {
         for (const p of [0, 25, 40, 50, 60, 75, 90]) {
@@ -107,7 +132,6 @@ describe("Scout-Potenzial als Spanne (gekoppelt ans Wissen in %)", () => {
         }
       }
     }
-    expect(potenzialSpanne(72, 95, 0.4, false)).toEqual({ von: 72, bis: 72, exakt: true });
     expect(potenzialSpanne(72, 0, 0.4, true).exakt).toBe(true);
   });
   it("Nebel: die Mitte verrät den Wert nicht, und die engere Spanne liegt in der weiteren", () => {
@@ -121,15 +145,16 @@ describe("Scout-Potenzial als Spanne (gekoppelt ans Wissen in %)", () => {
     }
     expect(mitten.size).toBeGreaterThan(1);
   });
-  it("gleiche Spanne bei jedem Ansehen; eigener Kader sieht genau; Talent nur bei klarem Abstand", () => {
+  it("gleiche Spanne bei jedem Ansehen; eigener Kader behält die Restspanne; Talent nur bei klarem Abstand", () => {
     const gs = spielstand("neu");
     const fremd = gs.players.find((p) => p.id === "p-30")!;
     expect(scoutPotenzialFuer(gs, TEAM, fremd, 25)).toEqual(scoutPotenzialFuer(gs, TEAM, fremd, 25));
     const eigen = scoutPotenzialFuer(gs, TEAM, gs.players.find((p) => p.id === "p-1")!, 0)!;
-    expect(eigen.exakt).toBe(true);
+    // PM-Entscheid 21.12.: auch der eigene Kader sieht nie ganz genau (Restspanne bleibt)
+    expect(eigen.exakt).toBe(false);
     // wahres Potenzial 40 liegt unter der Stärke heute (49): gezeigt wird nie weniger als heute
     expect(eigen.von).toBeGreaterThanOrEqual(eigen.heute);
-    expect(potenzialText(eigen)).toBe(String(eigen.heute));
+    expect(eigen.bis).toBeGreaterThan(eigen.von);
     const sp = scoutPotenzialFuer(gs, TEAM, fremd, 25)!;
     expect(sp.talent).toBe(sp.von >= sp.heuteBis + 10);
     expect(scoutPotenzialFuer({ ...gs, playerPotential: [] } as GameState, TEAM, fremd, 25)).toBeNull();
@@ -147,8 +172,13 @@ describe("Scout-Potenzial als Spanne (gekoppelt ans Wissen in %)", () => {
         }
       }
     }
-    expect(potenzialSpanne(72, 95, 0.4, false, 80)).toEqual({ von: 80, bis: 80, exakt: true });
+    expect(potenzialSpanne(72, 95, 0.4, false, 80, 0)).toEqual({ von: 80, bis: 80, exakt: true });
     expect(potenzialSpanne(40, 0, 0.4, true, 49)).toEqual({ von: 49, bis: 49, exakt: true });
+    // mit Restspanne: Untergrenze nie unter heute, trotzdem eine Spanne
+    const rest = potenzialSpanne(72, 95, 0.4, false, 80);
+    expect(rest.exakt).toBe(false);
+    expect(rest.von).toBeGreaterThanOrEqual(80);
+    expect(rest.bis).toBeGreaterThan(rest.von);
   });
   it("die gezeigte Stärke heute geht als Spanne in die Untergrenze ein", () => {
     const gs = spielstand("neu");
