@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { leistungVon, leistungswertFuer, marktwertFuer, marktwertZerlegungFuer, saisonAnteil, schreibeMarktwertBuchFort } from "@/lib/marktwert/marktwert-spielstand";
+import { ereignisseDesSpieltags, leistungVon, leistungswertFuer, marktwertFuer, marktwertZerlegungFuer, saisonAnteil, schreibeMarktwertBuchFort } from "@/lib/marktwert/marktwert-spielstand";
 import { stempleMarktwertModellNeuesSpiel } from "@/lib/resolve/marktwert-modell";
 
 const ATTR = ["power", "health", "stamina", "speed", "dexterity", "awareness", "intelligence", "determination", "will", "charisma", "spirit", "torment"];
@@ -109,6 +109,25 @@ describe("marktwertFuer / Fortschreibung", () => {
     const start = gs1.seasonState.marktwertBuch.werte["mitte"]![0]!;
     const ziel = nach.seasonState.marktwertBuch.werte["mitte"]![1]!;
     expect((nach.seasonState.marktwertBuch.werte["mitte"]![0]! - start) / (ziel - start)).toBeCloseTo(0.5, 1);
+  });
+
+  it("Ereignisse des Spieltags: Wechsel und schwere Verletzung ja, leichte Verletzung und fremder Spieltag nein", () => {
+    const md = "season-1-md-3";
+    const gs = {
+      transferHistory: [
+        { playerId: "wechsler", matchdayId: md, transferType: "buy" },
+        { playerId: "anderer-tag", matchdayId: "season-1-md-2", transferType: "buy" },
+        { playerId: "ende", matchdayId: md, transferType: "contract_exit" },
+      ],
+      seasonState: {
+        playerAvailabilityState: [
+          { playerId: "schwer", teamId: "t", fatigue: 0, injuryStatus: "injured", injuredAtMatchdayId: md, injuryUntilMatchday: "season-1-md-6" },
+          { playerId: "leicht", teamId: "t", fatigue: 0, injuryStatus: "injured", injuredAtMatchdayId: md, injuryUntilMatchday: "season-1-md-3" },
+          { playerId: "alt-verletzt", teamId: "t", fatigue: 0, injuryStatus: "injured", injuredAtMatchdayId: "season-1-md-1", injuryUntilMatchday: "season-1-md-6" },
+        ],
+      },
+    };
+    expect([...ereignisseDesSpieltags(gs as never, md)].sort()).toEqual(["schwer", "wechsler"]);
   });
 
   it("Notbremse alt-sofort: Leistungswert, das Buch bleibt stehen", () => {

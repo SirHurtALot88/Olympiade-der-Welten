@@ -116,6 +116,8 @@ function zukunftRoh(alter: number, rating: number, luecke: number, lwVon: (ratin
 export function zukunftsFaktorFuer(e: { alter: number; rating: number; marktLuecke: number; tempo?: number; lwVon: (rating: number) => number }, Z: MwZahlen = MW_ZAHLEN): number {
   const ich = zukunftRoh(e.alter, e.rating, e.marktLuecke, e.lwVon, Z, e.tempo ?? 1);
   const bezug = zukunftRoh(26, e.rating, 0, e.lwVon, Z);
+  // Leere Spielerwelt (Kurve 0) oder Bezug 0: kein Zukunftsurteil moeglich, der Leistungswert traegt allein (nie Marktwert 0).
+  if (!(bezug > 1e-9) || !Number.isFinite(ich)) return 1;
   return Math.pow(ich / Math.max(1e-9, bezug), Z.zukunftGewicht);
 }
 
