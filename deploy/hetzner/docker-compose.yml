@@ -484,6 +484,8 @@ services:
       OLY_AUSLAND_GEHALT_WELT: ${OLY_AUSLAND_GEHALT_WELT:-}
       # karriere-ende (lib/resolve/karriere-ende.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KARRIERE_ENDE: ${OLY_KARRIERE_ENDE:-}
+      # draft-gehalt-rahmen (lib/resolve/draft-gehalt-rahmen.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_DRAFT_GEHALT_RAHMEN: ${OLY_DRAFT_GEHALT_RAHMEN:-}
       # ausland-geld (lib/resolve/ausland-geld.ts, docs/regeln/schatten-welt.md): leer = neue Spiele mit festem TV-Geld und Gehaltsrahmen im Ausland (nur neue Spiele), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_AUSLAND_GELD: ${OLY_AUSLAND_GELD:-}
       # vorstand-quote (lib/finance/vorstand-quote-dynamisch.ts): leer = neue Spiele mit dynamischer Gehaltsquote samt Polster-Bonus, "alt" = neue Spiele ohne (Rueckweg), "alt-sofort" = Notbremse fuer alle Spielstaende.
