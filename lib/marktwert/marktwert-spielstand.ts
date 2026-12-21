@@ -96,7 +96,7 @@ function potenzialKarte(gameState: Quelle): Map<string, number> {
   return m;
 }
 
-/** Das Buch der laufenden Spielstand-Saison (ohne Buch oder aus einer anderen Saison: `null`; das Buch wandert beim ersten Spieltag der neuen Saison weiter). */
+/** Das Buch, wie es im Spielstand steht (ohne Buch: `null`). Es kann noch aus der Vorsaison stammen: `schreibeMarktwertBuchFort` rollt es beim ersten Spieltag der neuen Saison weiter und behaelt bis dahin den zuletzt gezeigten Wert. */
 export function marktwertBuchVon(gameState: Pick<GameState, "seasonState">): MarktwertBuch | null {
   return ((gameState.seasonState as { marktwertBuch?: MarktwertBuch | null } | undefined)?.marktwertBuch ?? null) as MarktwertBuch | null;
 }
