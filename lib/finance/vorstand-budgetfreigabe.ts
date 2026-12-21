@@ -55,7 +55,8 @@ import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
-import { gehaltBasisNeuFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { draftGeldFaktorFuer, gehaltBasisNeuFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { vorstandGehaltBasisAktivFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { draftGehaltRahmenAktivFuer } from "@/lib/resolve/draft-gehalt-rahmen";
 import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
 import { barBezahltBeiKauf, ratenBelegung, ratenErloeseDerSaison } from "@/lib/finance/abloese-raten";
@@ -106,6 +107,29 @@ export const VORSTAND_STUFEN_NEU: ReadonlyArray<{ stufe: VorstandStufe; abVertra
 /** Die Stufenleiter, die für diesen Spielstand gilt (Stempel `notReserve`). Anzeige und Buchung lesen dieselbe Tabelle. */
 export function vorstandStufenFuer(gameState: Parameters<typeof notReserveAktivFuer>[0]): ReadonlyArray<{ stufe: VorstandStufe; abVertrauen: number; anteil: number }> {
   return notReserveAktivFuer(gameState) ? VORSTAND_STUFEN_NEU : VORSTAND_STUFEN;
+}
+
+/** Vertrauensbereiche der Stufenleiter für Anzeigen: von der höchsten Stufe abwärts, `von` null = „darunter“, `bis` null = „ab“. EINE Quelle: dieselbe Leiter wie die Buchung (`vorstandStufenFuer`). */
+export function vorstandStufenBereiche(stufen: ReadonlyArray<{ abVertrauen: number; anteil: number }>): Array<{ anteil: number; von: number | null; bis: number | null }> {
+  return stufen.map((s, i) => ({
+    anteil: s.anteil,
+    von: Number.isFinite(s.abVertrauen) ? s.abVertrauen : null,
+    bis: i === 0 ? null : stufen[i - 1]!.abVertrauen,
+  }));
+}
+
+/** Kurztext eines Bereichs, z. B. „ab 5“, „3 bis 5“ (`trenner` " bis unter " für die lange Form), „unter 1,5“. */
+export function vorstandBereichText(b: { von: number | null; bis: number | null }, trenner = " bis "): string {
+  const z = (n: number) => String(n).replace(".", ",");
+  if (b.bis == null) return b.von == null ? "immer" : `ab ${z(b.von)}`;
+  return b.von == null ? `unter ${z(b.bis)}` : `${z(b.von)}${trenner}${z(b.bis)}`;
+}
+
+/** Der im Budget-Gespräch dieser Saison vereinbarte Gehaltstopf, wenn er vom heutigen (`jetzt`) abweicht; sonst `null`. Nur Anzeige. */
+export function vereinbarterGehaltsTopf(gameState: GameState, teamId: string, jetzt: number): number | null {
+  const v = gameState.seasonState.budgetVereinbarung?.[teamId];
+  if (!v || v.seasonId !== gameState.season.id || !Number.isFinite(v.gehaltsTopf)) return null;
+  return Math.abs(v.gehaltsTopf - jetzt) > 0.5 ? v.gehaltsTopf : null;
 }
 
 /** A/B-Schalter: `OLY_VORSTAND_BUDGET=0` schaltet die Freigabe aus (Anteil immer 100 %). */
@@ -311,6 +335,12 @@ export type VorstandHerleitung = {
   gehaltsbudgetVorUmschichten: number;
   /** Einmaliges Sonderbudget aus dem Vorstandsgespraech (C je Saison), 0 wenn keines. */
   gehaltSonder: number;
+  /** Nur unter `vorstandGehaltBasis`: die festen Einnahmen, auf denen die Basis steht (im Startdraft inklusive Startgeld-Faktor). Fehlt ohne die Regel und ohne bekannte Einnahmen. */
+  festeEinnahmen?: number;
+  /** Startgeld-Faktor auf die festen Einnahmen im laufenden Startdraft (> 1); fehlt sonst. */
+  draftGeldFaktor?: number;
+  /** Regel „Gehalt nach Einnahmen“ gilt, aber es gibt noch keine festen Einnahmen (vor der Sponsorwahl): der Gehaltstopf rechnet vorläufig mit dem Zielgehalt und ändert sich noch. */
+  ohneEinnahmen?: boolean;
 };
 
 export type VorstandUmschichten = {
@@ -968,6 +998,9 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       tragbaresGehalt: r2(basis),
       gehaltsbudgetVorUmschichten: r2(gehaltBudget0),
       gehaltSonder: r2(sonderGehalt),
+      ...(basisNeu ? { festeEinnahmen: r2(basisNeu.einnahmen) } : {}),
+      ...(basisNeu && draftGeldFaktorFuer(gameState, teamId) > 1 ? { draftGeldFaktor: draftGeldFaktorFuer(gameState, teamId) } : {}),
+      ...(!basisNeu && gedeckelt && vorstandGehaltBasisAktivFuer(gameState) ? { ohneEinnahmen: true } : {}),
     },
     umschichten: {
       aktuell: r2(umschicht),
