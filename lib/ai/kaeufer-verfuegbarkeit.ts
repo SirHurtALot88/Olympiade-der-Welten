@@ -21,7 +21,7 @@ import { abgabedruckImKader } from "@/lib/market/abloese-modell";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { LUECKE_UNVERZICHTBAR, NIVEAU_ABSTAND, NIVEAU_MINDEST } from "@/lib/market/verkaufs-passung";
 import { FEHLPLATZ_WERT, KADER_TOP_ANZAHL } from "@/lib/market/transfermarkt-kaderstaerke";
-import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
 
 export type KvSicht = {
   status: KvStatus;
@@ -67,7 +67,7 @@ function baueTeamSicht(gameState: GameState, teamId: string): TeamSicht {
   const spielerNachId = new Map<string, Player>(gameState.players.map((spieler) => [spieler.id, spieler] as const));
   const imTeam = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).map((eintrag) => eintrag.playerId);
   const verletzt = new Set((gameState.seasonState.playerAvailabilityState ?? []).filter((e) => isPlayerAvailabilityInjured(e)).map((e) => e.playerId));
-  const plus = kaderPlusFuer(gameState);
+  const plus = kaderMinPlusFuer(gameState);
   const eintraege = new Map<string, TeamEintrag>(imTeam.map((id) => [id, { stamm: 0, einzigerSpitze: 0, unverzichtbarTop2: false }] as const));
   for (const disziplinId of DISZIPLINEN_GEORDNET as readonly string[]) {
     const werte: Array<{ id: string; wert: number; gesund: boolean }> = [];

@@ -151,6 +151,8 @@ export type OrganicIdentityInput = {
   playerOpt: number;
   /** Verschiebung der Kader-Regel der Saison (0 oder 2): Minimum und Maximum der Klammer um `optTarget`. */
   kaderPlus?: number;
+  /** MINDESTKADER +1 (21.12.): Zusatz nur auf das Minimum, siehe `kaderMinExtraFuer`. */
+  kaderMinExtra?: number;
 };
 
 /** GM bias fields the weight derivation reads (1–10 scale, neutral 5). All optional. */

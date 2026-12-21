@@ -15,6 +15,8 @@ Mehrsaisons-Test 21.12. (`/mnt/project-files/marktwert-test/mehrsaisons-tabelle-
 - Gehaltshöhen, Lohn-Regler und Forderung der Vertragslosen bleiben unberührt. Die Forderung sinkt über „Lernen am Markt“ höchstens bis 90 % des Grundgehalts (`lib/contracts/gehalts-markt.ts`, `untergrenze`).
 - **Vorher (PR #2821):** Basis 76 % aller planbaren Einnahmen (inklusive Fans, Marketing, Medaillen). Gleicher Stempel, nur neue Zahlen; Spielstände, die schon `neu` tragen, rechnen ab dem nächsten Rechenvorgang nach der neuen Regel (die Regel steckt im Code, nicht im Stempelwert).
 
+- **Auffüll-Deckel (21.12., gleicher Stempel):** Die Kaderpflicht-Freigabe quotenfrei gilt nur bis zum Pflichtkader (10). Die Plätze darüber bis Opt (Regel `plus2`, `bisOpt`) gaben das Gehalt zum Marktmedian aller Freien (7,8 C je Platz) über den Topf hinaus frei, unabhängig von den Einnahmen des Klubs, und der Zuschlag galt je Kauf, nicht für die Summe. Liga 2 (43 Einnahmen) kam so mit Kader 14,6 auf 67 Gehalt (156 %). Jetzt endet dieser Zuschlag an der harten Sperre (`KaderpflichtStand.auffuellDeckel` = 110 % der Einnahmen minus Gehaltssumme; `kaufRahmen().grenzeFuer` zieht das schon im Lauf Ausgegebene ab). Der Pflichtkader bleibt quotenfrei. Test `tests/auffuell-deckel-gehalt.test.ts`, Messskript `scripts/miss-liga2-gehalt.ts`.
+
 ## Stempel
 `seasonState.vorstandGehaltBasis`, **nur neue Spiele** (Marke `ursprung: "neu"`, Muster `lib/resolve/eigene-sponsoren.ts`), Rückweg `OLY_VORSTAND_GEHALT_BASIS=alt` ab dem nächsten gewerteten Spieltag, Notbremse `alt-sofort`. Abfrage nur `vorstandGehaltBasisAktivFuer(gameState)`.
 

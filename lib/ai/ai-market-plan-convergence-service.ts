@@ -1,7 +1,7 @@
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
 import { buildSeasonStrategyState } from "@/lib/ai/ai-manager-doctrine-service";
 import { gameplayHardRosterMin } from "@/lib/foundation/roster-limits";
-import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { kaderPlusFuer, kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
 import {
   CHUNKED_REDRAFT_TOPUP_CONFIRM_TOKEN,
   runChunkedRedraftTopup,
@@ -131,7 +131,7 @@ export function getSeasonMaxRequiredSlots(gameState: GameState) {
     .flatMap((entry) => [entry.discipline1?.playerCount ?? 0, entry.discipline2?.playerCount ?? 0])
     .map((value) => Number(value ?? 0))
     .filter((value) => Number.isFinite(value) && value > 0);
-  const hartesMin = gameplayHardRosterMin(kaderPlusFuer(gameState));
+  const hartesMin = gameplayHardRosterMin(kaderMinPlusFuer(gameState));
   if (counts.length === 0) return hartesMin;
   return Math.max(hartesMin, Math.max(...counts) * 2);
 }

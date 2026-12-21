@@ -57,7 +57,7 @@ import {
   AUSLAND_WELLE_MAX,
   AUSLAND_WELLE_SPIELTAG,
 } from "@/lib/schatten/schatten-parameter";
-import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM, freieNach, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";
+import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM, baueSchattenPassung, freieNach, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";
 import type { AuslandsAngebotRecord } from "@/lib/schatten/schatten-typen";
 
 /** Gilt die Regel in diesem Spielstand UND gibt es eine Welt UND das Fenster zur Saisonmitte (ohne Fenster kein Verkauf, also kein Angebot). */
@@ -498,6 +498,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
       bremse: schattenBremseFuer(zustand),
       selbstAngebot: selbstAngebotAuslandFuer(zustand),
       buchung: auslandBuchungFuer(zustand),
+      passung: baueSchattenPassung(zustand),
     }));
     if (gute !== zustand.schattenWelt) input.persistence.saveSingleplayerState(input.saveId, { ...zustand, schattenWelt: gute });
   }

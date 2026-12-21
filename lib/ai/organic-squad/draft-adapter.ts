@@ -84,7 +84,7 @@ import {
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { isPlayerTransferBuyBlocked } from "@/lib/market/transfer-sold-cooldown";
 import { risikoKreditRahmen } from "@/lib/ai/ai-loan-decision-service";
-import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { kaderPlusFuer, kaderMinPlusFuer, kaderMinExtraFuer } from "@/lib/resolve/kader-regel";
 import { resolveOpenBuyoutCostForRoster } from "@/lib/market/transfermarkt-sell-proceeds";
 import { laufenderVertragswert, vertragsPlanAktiv } from "@/lib/contracts/vertragswert-spielstand";
 import {
@@ -400,9 +400,10 @@ function resolveGmBias(gameState: GameState, teamId: string): OrganicGmBiasInput
 }
 
 /** Identity → the minimal management-scale inputs the weight/contract-length derivations read. */
-function buildOrganicIdentityInput(identity: TeamIdentity | null | undefined, kaderPlus = 0): OrganicIdentityInput {
+function buildOrganicIdentityInput(identity: TeamIdentity | null | undefined, kaderPlus = 0, kaderMinExtra = 0): OrganicIdentityInput {
   return {
     ...(kaderPlus > 0 ? { kaderPlus } : {}),
+    ...(kaderMinExtra > 0 ? { kaderMinExtra } : {}),
     ambition: identity?.ambition ?? 50,
     finances: identity?.finances ?? 55,
     boardConfidence: identity?.boardConfidence ?? 50,
@@ -510,7 +511,7 @@ function buildOrganicPlanContext(input: {
   /** Optional per-(save, team) seed for the reproducible strategy-weight jitter (see weights.ts). */
   draftSeed?: string | null;
 }): OrganicPlanContext {
-  const identityInput = buildOrganicIdentityInput(input.identity, kaderPlusFuer(input.gameState));
+  const identityInput = buildOrganicIdentityInput(input.identity, kaderPlusFuer(input.gameState), kaderMinExtraFuer(input.gameState));
   // Per-save/season strategy variance: same team identity + GM handwriting, but a slightly different
   // "budget feel" across saves/seasons (see STRATEGY_WEIGHT_JITTER/STRATEGY_OPT_JITTER in weights.ts).
   const variationSeed = input.draftSeed ? `${input.draftSeed}:${input.gameState.season.id}` : null;
@@ -645,7 +646,7 @@ export function planOrganicDraftForTeam(input: OrganicDraftPlanInput): OrganicDr
 
 /** Baut den Planrahmen (Eingabe der Greedy-Schleife) aus dem Spielstand, ohne zu planen. */
 export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDraftFrame {
-  const rosterMinSaison = rosterMinFuer(kaderPlusFuer(input.gameState));
+  const rosterMinSaison = rosterMinFuer(kaderMinPlusFuer(input.gameState));
   const rosterMaxSaison = rosterMaxFuer(kaderPlusFuer(input.gameState));
   const ctx = buildOrganicPlanContext({
     gameState: input.gameState,
@@ -1428,7 +1429,7 @@ function simuliereNachkauf(i: {
  * nothing — the caller applies the returned decisions via the market sell primitive.
  */
 export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSellPlanResult {
-  const rosterMinSaison = rosterMinFuer(kaderPlusFuer(input.gameState));
+  const rosterMinSaison = rosterMinFuer(kaderMinPlusFuer(input.gameState));
   const ctx = buildOrganicPlanContext({
     gameState: input.gameState,
     team: input.team,
@@ -1938,7 +1939,7 @@ export function resolveOrganicRenewalContractLength(input: {
   identity: TeamIdentity | null | undefined;
 }): number {
   return resolveRenewalContractLength(
-    buildOrganicIdentityInput(input.identity, kaderPlusFuer(input.gameState)),
+    buildOrganicIdentityInput(input.identity, kaderPlusFuer(input.gameState), kaderMinExtraFuer(input.gameState)),
     resolveGmBias(input.gameState, input.team.teamId),
   );
 }

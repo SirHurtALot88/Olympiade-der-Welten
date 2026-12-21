@@ -325,6 +325,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
       bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState),
       selbstAngebot: selbstAngebotAuslandFuer(gameState),
       buchung: auslandBuchungFuer(gameState),
+      passung: baueSchattenPassung(gameState),
     });
   }
   return { ...gameState, schattenWelt: weltNeu };

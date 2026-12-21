@@ -43,7 +43,7 @@ import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-reg
 import { startVertrauenNeutralFuer } from "@/lib/resolve/start-vertrauen";
 import { budgetHebelNotbremse } from "@/lib/resolve/budget-hebel";
 import { GEHALTSRAHMEN_ANTEIL, QUOTEN_LEITER, ruecklageAnteilVoll, VORGRIFF_QUOTE } from "@/lib/finance/budget-hebel-tabellen";
-import { KADER_BASIS, kaderFuelltBisOpt, kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { KADER_BASIS, kaderFuelltBisOpt, kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import type { GameState, VorstandBudgetZustand, VorstandKassensturzEintrag } from "@/lib/data/olyDataTypes";
 import { vorstandBaufreigabeNotbremse } from "@/lib/resolve/vorstand-baufreigabe";
 import { spieltagBuchungenNochOffen, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
@@ -65,7 +65,7 @@ export const GEHALTS_QUOTE_UNTERGRENZE = 0.75;
  */
 export const VORSTAND_PFLICHT_KADER = KADER_BASIS.min;
 export function pflichtKaderFuer(gameState: Parameters<typeof kaderPlusFuer>[0]): number {
-  return VORSTAND_PFLICHT_KADER + kaderPlusFuer(gameState);
+  return VORSTAND_PFLICHT_KADER + kaderMinPlusFuer(gameState);
 }
 
 export type VorstandStufe = "hoch" | "standard" | "niedrig" | "knapp" | "sparauflage";
@@ -417,6 +417,12 @@ export type KaderpflichtStand = {
   umschichtWirkungGehalt: number;
   /** Notruecklage: das Ruecklage-Ziel; darueber wirkt die Annaeherung an Opt. */
   notruecklage: number;
+  /**
+   * AUFFUELL-DECKEL (21.12., unter dem Stempel `vorstandGehaltBasis`): so viel Gehalt duerfen die Plaetze ZWISCHEN Pflichtkader und Opt hoechstens noch
+   * ueber den Topf hinaus ziehen, nicht mehr als die harte Sperre (110 % der Einnahmen) minus die Gehaltssumme. `Infinity` ohne die Regel.
+   * Der Pflichtkader selbst bleibt quotenfrei (kein Deckel).
+   */
+  auffuellDeckel?: number;
   /** Alte Regel (Stempel `quote: alt`): Zuschlag bis Opt ohne Quote. Neu: nur der Pflichtkader 8 ist quotenfrei. */
   bisOpt?: boolean;
   text: string | null;
@@ -770,9 +776,13 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // zum Platzpreis. Ueber Opt, fuer Gebaeude und Verlaengerungen gilt die Quote unveraendert. Ohne die Regel immer `quoteAlt`.
   const bisOpt = quoteAlt || kaderFuelltBisOpt(gameState);
   const platz = gedeckelt ? platzPreisAusMarkt(gameState) : { fee: 0, salary: 0 };
-  const zuschlag = gedeckelt
+  const zuschlagRoh = gedeckelt
     ? kaderpflichtZuschlag({ kaderIst, kaderMin, kaderOpt, platzAbloese: platz.fee, platzGehalt: platz.salary, cash, notruecklage: ruecklageErg.ruecklage, bisOpt })
     : { abloese: 0, gehalt: 0 };
+  // AUFFUELL-DECKEL (Stempel `vorstandGehaltBasis`): die Plaetze zwischen Pflichtkader und Opt tragen das Gehalt zum Platzpreis des GANZEN Marktes (Median 7,8 C), unabhaengig von den
+  // Einnahmen des Klubs, und zwar ueber den Topf hinaus. Liga 2 (43 Einnahmen) kam so auf 67 Gehalt (156 %). Jetzt endet auch dieser Zuschlag an der harten Sperre (110 % der Einnahmen).
+  const auffuellDeckel = gedeckelt && basisNeu ? Math.max(0, basisNeu.sperre - gehaltsSumme) : Infinity;
+  const zuschlag = kaderIst >= kaderMin && zuschlagRoh.gehalt > auffuellDeckel ? { ...zuschlagRoh, gehalt: auffuellDeckel } : zuschlagRoh;
   // Boden auf dem Stand VOR dem Umschichten: die Umschichtung kommt oben drauf bzw. geht ab (1 C Transfer = 1 C Jahresgehalt).
   const basisFreiAbloese = transferFreiVorUmschicht;
   const basisFreiGehalt = gehaltFreiVorUmschicht;
@@ -838,6 +848,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       umschichtWirkungAbloese: r2(umschichtWirkungAbloese),
       umschichtWirkungGehalt: r2(umschichtWirkungGehalt),
       notruecklage: r2(ruecklageErg.ruecklage),
+      auffuellDeckel: Number.isFinite(auffuellDeckel) ? r2(auffuellDeckel) : undefined,
       bisOpt,
       text: kaderpflichtText,
     },
@@ -977,10 +988,12 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
         notruecklage: kp.notruecklage,
         bisOpt: kp.bisOpt,
       });
+      // AUFFUELL-DECKEL: ueber dem Pflichtkader zieht der Zuschlag nie mehr Gehalt, als bis zur harten Sperre noch Platz ist (abzueglich dessen, was dieser Lauf schon ausgibt).
+      const zGehalt = rosterBefore >= kp.kaderMin && kp.auffuellDeckel != null ? Math.min(z.gehalt, Math.max(0, kp.auffuellDeckel - spentSalary)) : z.gehalt;
       return {
         // Die Umschichtung geht in Basis UND Kaderpflicht-Boden ein (wie im Stand: Zuschlag = Boden minus Basis vor dem Regler).
         fee: Math.max(kp.basisFreiAbloese + kp.umschichtWirkungAbloese - (stand.hebel?.gebundenOffen ?? 0) - spentFee, z.abloese + kp.umschichtWirkungAbloese),
-        salary: Math.max(kp.basisFreiGehalt + kp.umschichtWirkungGehalt - spentSalary, z.gehalt + kp.umschichtWirkungGehalt),
+        salary: Math.max(kp.basisFreiGehalt + kp.umschichtWirkungGehalt - spentSalary, zGehalt + kp.umschichtWirkungGehalt),
       };
     },
     stand,

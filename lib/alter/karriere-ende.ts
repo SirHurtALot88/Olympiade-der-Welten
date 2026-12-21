@@ -1,0 +1,366 @@
+/**
+ * KARRIEREENDE UND WIEDERGEBURT (Scheibe A4, 21.12., Konzept `/mnt/project-files/alter/konzept.md` Abschnitt 8, Stempel `karriereEnde`, `lib/resolve/karriere-ende.ts`).
+ *
+ * Chris 21.12.: Der Charakter entscheidet am Spieltag 10 (Saisonmitte), ob er noch ein Jahr dranhaengt oder sein Karriereende erreicht. Es gibt KEIN festes Hoechstalter, nur eine
+ * Chance, die mit jedem Zusatzjahr sinkt. Wiedergeburt mit 18 zum Saisonwechsel, gleicher Name als „Leben 2“. Ueberall heisst es „Karriereende“.
+ *
+ * DREI REINE SCHRITTE, je Saison genau einmal (Buch `seasonState.karriereBuch`, idempotent):
+ *   1. `entscheideKarriereEnden`   Spieltag 10: wer sein verdecktes Karriereende-Alter (`playerLifecycle[].karriereEnde`) erreicht hat, zieht „weiter“ oder „Karriereende“.
+ *   2. `fuehreKarriereEndenAus`     Saisonende (Schritt Spielerentwicklung, vor den Vertraegen): der Vertrag endet ohne Zahlung und ohne Ablöse, der Spieler verlaesst Kader und Auslandsklub.
+ *   3. `gebeWiedergeburten`        Saisonwechsel: gleicher Spieler, neues Leben, Alter 18, neues Potenzial (altes mit Zug 10 % zum Schnitt, +-15, hoechstens 95), Start 55 bis 72 %
+ *                                  des neuen Potenzials, gleiche Form der Attribute mit +-6 Streuung, neue Typen; er kommt als freier Spieler in den Pool.
+ *
+ * Die Anzeige („Letzte Saison“, Uebersicht, Inbox) ist eine eigene Scheibe und liest dieses Buch; hier steht nur die Rechnung. Alle Zahlen in `KARRIERE_ZAHLEN` (Regler).
+ * Die Entscheidung ist deterministisch (Spielstand-Kennung, Saison, Spieler), nie `Math.random`. Keine Messung der Karriereenden je Saison ohne Chris' Ja (Mess-Regel).
+ *
+ * Nicht in dieser Scheibe: Moral und Einsaetze als Einfluss (die Chance kennt Ehrgeiz, Professionalitaet, Verlaufstyp, Verletzung, Teamerfolg), Mentor, Abschiedsspiel.
+ */
+import type { GameState, KarriereBuch, KarriereEndeEntscheidung, Player, PlayerGeneratorAttributeName, PlayerLifecycleRecord, PlayerPotentialRecord } from "@/lib/data/olyDataTypes";
+import { hash, lebenslaufAlter, strom, ziehVerdeckterVerlauf, KARRIERE_HOECHSTENS } from "@/lib/alter/lebenslauf";
+import { alterRegelFuer } from "@/lib/resolve/alter-regel";
+import { karriereEndeAktivFuer } from "@/lib/resolve/karriere-ende";
+import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
+import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
+import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
+import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
+import { normalizePlayerAttributes } from "@/lib/training/organic-season-progression";
+import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
+import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
+import { getPotentialBand } from "@/lib/progression/player-potential-service";
+
+/** Alle Regler des Karriereendes an einer Stelle (Chris' Grundsatz: keine harten Deckel, nur Bremsen und Boosts). */
+export const KARRIERE_ZAHLEN = {
+  /** Chance auf ein Zusatzjahr, wenn der Spieler gerade sein Karriereende-Alter erreicht hat (Zusatzjahre 0). */
+  weiterBasis: 0.45,
+  /** Je weiteres Zusatzjahr wird die Chance mit diesem Faktor multipliziert (0,45 / 0,27 / 0,16 / 0,10 ...). */
+  weiterAbfall: 0.6,
+  /** Ehrgeiz 100 gibt +x, Ehrgeiz 1 gibt -x (linear um die Mitte 50). */
+  ehrgeiz: 0.12,
+  /** Professionalitaet wie Ehrgeiz. */
+  professionalitaet: 0.08,
+  /** Verlaufstyp: wer ohnehin lange traegt, haengt eher dran. */
+  verlauf: { dauerlaeufer: 0.08, spaetzuender: 0.04, regel: 0, fruehbluether: -0.04, fruehabbau: -0.08 } as Record<PlayerLifecycleRecord["verlauf"], number>,
+  /** Wer gerade verletzt ist, denkt eher ans Karriereende. */
+  verletzt: -0.1,
+  /** Teamerfolg: oberes Drittel der Tabelle +x, unteres Drittel -y. */
+  teamOben: 0.05,
+  teamUnten: -0.03,
+  /** Grenzen der Chance (keine Gewissheit, nie 0 oder 1). */
+  minimum: 0.02,
+  maximum: 0.85,
+  /** Wiedergeburt: Zug des alten Potenzials zum Schnitt aller Spieler, Streuung (+-), Obergrenze. */
+  potenzialZug: 0.1,
+  potenzialStreuung: 15,
+  potenzialMax: 95,
+  potenzialMin: 35,
+  /** Start des neuen Lebens als Anteil des neuen Potenzials (gleichverteilt) und Streuung je Attribut. */
+  startVon: 0.55,
+  startBis: 0.72,
+  attributStreuung: 6,
+  /** Alter bei der Wiedergeburt. */
+  startAlter: 18,
+} as const;
+
+const ATTRIBUTE = playerGeneratorAttributeKeys as readonly PlayerGeneratorAttributeName[];
+const klemme = (x: number, a: number, b: number) => Math.min(Math.max(x, a), b);
+const runde = (x: number, stellen: number) => Math.round(x * 10 ** stellen) / 10 ** stellen;
+
+/** Gilt die Regel in diesem Spielstand (Stempel `karriereEnde` UND `alterRegel`)? */
+function aktiv(gameState: GameState): boolean {
+  return karriereEndeAktivFuer(gameState as never) && alterRegelFuer(gameState as never) === "neu" && (gameState.playerLifecycle?.length ?? 0) > 0;
+}
+
+/** Das Buch der LAUFENDEN Saison, sonst `null`. */
+export function karriereBuchVon(gameState: Pick<GameState, "season" | "seasonState">): KarriereBuch | null {
+  const buch = gameState.seasonState?.karriereBuch;
+  return buch && buch.seasonId === gameState.season?.id ? buch : null;
+}
+
+/** Die Entscheidung eines Spielers in der laufenden Saison (`null` = keine). Grundlage fuer „Letzte Saison“ in der Anzeige. */
+export function karriereEntscheidungVon(gameState: Pick<GameState, "season" | "seasonState">, playerId: string): KarriereEndeEntscheidung | null {
+  return karriereBuchVon(gameState)?.entscheidungen.find((e) => e.playerId === playerId) ?? null;
+}
+
+/** Hat der Spieler in der laufenden Saison sein Karriereende entschieden (= „Letzte Saison“)? */
+export function istLetzteSaison(gameState: Pick<GameState, "season" | "seasonState">, playerId: string): boolean {
+  return karriereEntscheidungVon(gameState, playerId)?.ende === true;
+}
+
+function gebuchteSpieltage(gameState: GameState): number {
+  const ids = new Set((gameState.seasonState.matchdayResults ?? []).filter((r) => r.seasonId === gameState.season.id).map((r) => r.matchdayId));
+  return ids.size;
+}
+
+/** Spielertyp fuer die Chance: Wahrscheinlichkeit, noch ein Jahr dranzuhaengen. Rein, ohne Zufall. */
+export function weiterChance(input: {
+  zusatzJahre: number;
+  verlauf: PlayerLifecycleRecord["verlauf"];
+  ehrgeiz: number;
+  professionalitaet: number;
+  verletzt: boolean;
+  teamDrittel: "oben" | "mitte" | "unten" | null;
+}): number {
+  const z = KARRIERE_ZAHLEN;
+  let chance = z.weiterBasis * z.weiterAbfall ** Math.max(0, input.zusatzJahre);
+  chance += ((input.ehrgeiz - 50) / 50) * z.ehrgeiz;
+  chance += ((input.professionalitaet - 50) / 50) * z.professionalitaet;
+  chance += z.verlauf[input.verlauf] ?? 0;
+  if (input.verletzt) chance += z.verletzt;
+  if (input.teamDrittel === "oben") chance += z.teamOben;
+  else if (input.teamDrittel === "unten") chance += z.teamUnten;
+  return runde(klemme(chance, z.minimum, z.maximum), 3);
+}
+
+type Kontext = {
+  teamVon: Map<string, string>;
+  drittelVon: Map<string, "oben" | "mitte" | "unten">;
+  verletzt: Set<string>;
+};
+
+function baueKontext(gameState: GameState): Kontext {
+  const teamVon = new Map<string, string>();
+  for (const r of gameState.rosters) teamVon.set(r.playerId, r.teamId);
+  const punkte = gameState.teams.map((t) => ({ id: t.teamId, p: gameState.seasonState.standings?.[t.teamId]?.points ?? 0 })).sort((a, b) => b.p - a.p || (a.id < b.id ? -1 : 1));
+  const drittelVon = new Map<string, "oben" | "mitte" | "unten">();
+  punkte.forEach((t, i) => drittelVon.set(t.id, i < punkte.length / 3 ? "oben" : i >= (punkte.length * 2) / 3 ? "unten" : "mitte"));
+  const verletzt = new Set<string>();
+  for (const e of gameState.seasonState.playerAvailabilityState ?? []) {
+    if (e.injuryStatus === "injured" || (e as { status?: string }).status === "injured") verletzt.add(`${e.teamId}:${e.playerId}`);
+  }
+  return { teamVon, drittelVon, verletzt };
+}
+
+/**
+ * SPIELTAG 10 (Saisonmitte): jeder Spieler, der sein Karriereende-Alter erreicht oder ueberschritten hat, zieht die Entscheidung. Idempotent je Saison.
+ * `erzwingen` holt eine verpasste Entscheidung nach (Saisonende, Spielstand erst nach der Mitte geladen).
+ */
+export function entscheideKarriereEnden<T extends GameState>(saveId: string, gameState: T, optionen?: { erzwingen?: boolean }): T {
+  if (!aktiv(gameState) || karriereBuchVon(gameState)) return gameState;
+  const mitte = mittelSpieltagNummer(gameState);
+  const gebucht = gebuchteSpieltage(gameState);
+  if (!optionen?.erzwingen && (mitte == null || gebucht < mitte)) return gameState;
+  const saison = getCurrentSeasonNumber(gameState);
+  if (saison == null) return gameState;
+
+  const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const kontext = baueKontext(gameState);
+  const entscheidungen: KarriereEndeEntscheidung[] = [];
+  const lebenslaeufe = [...(gameState.playerLifecycle ?? [])].sort((a, b) => (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0));
+  for (const lauf of lebenslaeufe) {
+    const spieler = spielerVon.get(lauf.playerId);
+    if (!spieler) continue;
+    const alter = lebenslaufAlter(lauf, saison);
+    if (alter < lauf.karriereEnde) continue;
+    const zusatzJahre = alter - lauf.karriereEnde;
+    const teamId = kontext.teamVon.get(lauf.playerId) ?? null;
+    const werte = berechnePersoenlichkeitsWerte(spieler);
+    const chance = weiterChance({
+      zusatzJahre,
+      verlauf: lauf.verlauf,
+      ehrgeiz: werte.EHR,
+      professionalitaet: werte.PRO,
+      verletzt: teamId != null && kontext.verletzt.has(`${teamId}:${lauf.playerId}`),
+      teamDrittel: teamId ? kontext.drittelVon.get(teamId) ?? null : null,
+    });
+    const zug = strom(hash(`${saveId}:karriere-ende:${saison}:${lauf.playerId}`))();
+    entscheidungen.push({ playerId: lauf.playerId, teamId, alter, zusatzJahre, chance, ende: zug >= chance });
+  }
+  const buch: KarriereBuch = { seasonId: gameState.season.id, saison, spieltag: gebucht, entscheidungen, ausgefuehrt: false, wiedergeboren: false };
+  return { ...gameState, seasonState: { ...gameState.seasonState, karriereBuch: buch } };
+}
+
+/**
+ * SAISONENDE: die Karriereenden verlassen Kader und Auslandsklub. Der Vertrag endet OHNE Zahlung (kein Abloesewert, kein Restgehalt, die Saison ist abgerechnet). Idempotent.
+ * Gibt es noch kein Buch (Spielstand erst nach der Mitte geladen), wird die Entscheidung hier nachgeholt.
+ */
+export function fuehreKarriereEndenAus<T extends GameState>(saveId: string, gameState: T): T {
+  if (!aktiv(gameState)) return gameState;
+  const mitBuch = karriereBuchVon(gameState) ? gameState : entscheideKarriereEnden(saveId, gameState, { erzwingen: true });
+  const buch = karriereBuchVon(mitBuch);
+  if (!buch || buch.ausgefuehrt) return mitBuch;
+  const enden = new Set(buch.entscheidungen.filter((e) => e.ende).map((e) => e.playerId));
+  const zeit = new Date().toISOString();
+  const austritte = mitBuch.rosters.filter((r) => enden.has(r.playerId));
+  const ereignisse = austritte.map((r) => ({
+    eventId: `karriere-ende:${gameState.season.id}:${r.teamId}:${r.playerId}`,
+    seasonId: gameState.season.id,
+    teamId: r.teamId,
+    playerId: r.playerId,
+    eventType: "contract_expired_exit" as const,
+    exitValue: 0,
+    saleFactor: null,
+    marketValueAtExit: null,
+    purchasePrice: r.purchasePrice ?? null,
+    profitLoss: null,
+    oldSalary: r.salary,
+    newSalary: null,
+    oldLength: r.contractLength,
+    newLength: 0,
+    decisionReason: "karriere_ende",
+    timestamp: zeit,
+    source: "season_end_contract_tick" as const,
+  }));
+  const welt = mitBuch.schattenWelt;
+  const neueWelt = welt && welt.teams.some((t) => t.spieler.some((v) => enden.has(v.p)))
+    ? { ...welt, teams: welt.teams.map((t) => (t.spieler.some((v) => enden.has(v.p)) ? { ...t, spieler: t.spieler.filter((v) => !enden.has(v.p)) } : t)) }
+    : welt;
+  return {
+    ...mitBuch,
+    rosters: austritte.length > 0 ? mitBuch.rosters.filter((r) => !enden.has(r.playerId)) : mitBuch.rosters,
+    ...(neueWelt !== welt ? { schattenWelt: neueWelt } : {}),
+    seasonState: {
+      ...mitBuch.seasonState,
+      karriereBuch: { ...buch, ausgefuehrt: true },
+      contractEvents: ereignisse.length > 0 ? [...ereignisse, ...(mitBuch.seasonState.contractEvents ?? [])] : mitBuch.seasonState.contractEvents,
+    },
+  };
+}
+
+function schnittPotenzial(gameState: GameState): number {
+  let summe = 0;
+  let n = 0;
+  for (const r of gameState.playerPotential ?? []) {
+    if (typeof r.hiddenPotentialScore === "number") {
+      summe += r.hiddenPotentialScore;
+      n += 1;
+    }
+  }
+  return n > 0 ? summe / n : 60;
+}
+
+/**
+ * Die neuen Attribute eines Lebens: gleiche Form wie vorher (Anteile), Ziel-Gesamtwert `ziel`, je Attribut +-6 Streuung. Ein Skalierungsfaktor wird nachgeregelt, bis der
+ * Gesamtwert (`gesamtwertAusAttributen`) das Ziel trifft (die Streuung ist fest, damit das Ergebnis stabil bleibt).
+ */
+export function neueAttribute(alt: Record<PlayerGeneratorAttributeName, number>, ziel: number, rnd: () => number): Record<PlayerGeneratorAttributeName, number> {
+  const streuung = ATTRIBUTE.map(() => (rnd() * 2 - 1) * KARRIERE_ZAHLEN.attributStreuung);
+  const bauen = (faktor: number) => {
+    const aus = {} as Record<PlayerGeneratorAttributeName, number>;
+    ATTRIBUTE.forEach((a, i) => {
+      aus[a] = runde(klemme((alt[a] ?? 1) * faktor + streuung[i]!, 1, 99), 1);
+    });
+    return aus;
+  };
+  let faktor = ziel / Math.max(1, gesamtwertAusAttributen(alt));
+  let aus = bauen(faktor);
+  for (let i = 0; i < 12; i += 1) {
+    const ist = gesamtwertAusAttributen(aus);
+    if (Math.abs(ist - ziel) < 0.3) break;
+    faktor *= ziel / Math.max(1, ist);
+    aus = bauen(faktor);
+  }
+  return aus;
+}
+
+export type WiedergeburtErgebnis<T extends GameState> = { gameState: T; ids: string[] };
+
+/**
+ * SAISONWECHSEL (der Spielstand traegt schon die NEUE Saison, das Buch die alte): gleicher Spieler, neues Leben mit 18. Er kommt ohne Vertrag als freier Spieler in den Pool.
+ * Rein; die Neuberechnung der Disziplinwerte und Marktwerte aus den neuen Attributen (Rang in der ganzen Liga) macht `lib/alter/karriere-ende-saisonwechsel.ts`.
+ * Idempotent ueber `wiedergeboren`.
+ */
+export function gebeWiedergeburten<T extends GameState>(saveId: string, gameState: T): WiedergeburtErgebnis<T> {
+  const keine: WiedergeburtErgebnis<T> = { gameState, ids: [] };
+  const buch = gameState.seasonState?.karriereBuch;
+  if (!buch || buch.seasonId === gameState.season?.id || !buch.ausgefuehrt || buch.wiedergeboren) return keine;
+  if (alterRegelFuer(gameState as never) !== "neu") return keine;
+  const neueSaison = getCurrentSeasonNumber(gameState);
+  if (neueSaison == null) return keine;
+  const enden = buch.entscheidungen.filter((e) => e.ende);
+  const fertig = (): WiedergeburtErgebnis<T> => ({
+    gameState: { ...gameState, seasonState: { ...gameState.seasonState, karriereBuch: { ...buch, wiedergeboren: true } } },
+    ids: [],
+  });
+  if (enden.length === 0) return fertig();
+
+  const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const lebenVon = new Map((gameState.playerLifecycle ?? []).map((l) => [l.playerId, l] as const));
+  const potenzialVon = new Map((gameState.playerPotential ?? []).map((r) => [r.playerId, r] as const));
+  const schnitt = schnittPotenzial(gameState);
+  const z = KARRIERE_ZAHLEN;
+
+  const neuePlayers = new Map<string, Player>();
+  const neueLaeufe = new Map<string, PlayerLifecycleRecord>();
+  const neuePotenziale = new Map<string, PlayerPotentialRecord>();
+  for (const e of [...enden].sort((a, b) => (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0))) {
+    const spieler = spielerVon.get(e.playerId);
+    const lauf = lebenVon.get(e.playerId);
+    if (!spieler || !lauf) continue;
+    const alteAttribute = normalizePlayerAttributes(spieler);
+    if (!alteAttribute) continue;
+    const rnd = strom(hash(`${saveId}:wiedergeburt:${buch.saison}:${e.playerId}`));
+    const altPotenzial = potenzialVon.get(e.playerId)?.hiddenPotentialScore ?? gesamtwertAusAttributen(alteAttribute) + 15;
+    const neuPotenzial = runde(klemme(altPotenzial + z.potenzialZug * (schnitt - altPotenzial) + (rnd() * 2 - 1) * z.potenzialStreuung, z.potenzialMin, z.potenzialMax), 0);
+    const startAnteil = z.startVon + rnd() * (z.startBis - z.startVon);
+    const attribute = neueAttribute(alteAttribute, neuPotenzial * startAnteil, rnd);
+    const verlauf = ziehVerdeckterVerlauf(rnd);
+
+    const kern = {
+      pow: (attribute.power + attribute.health + attribute.stamina) / 3,
+      spe: (attribute.speed + attribute.dexterity + attribute.awareness) / 3,
+      men: (attribute.intelligence + attribute.awareness + attribute.determination + attribute.will) / 4,
+      soc: (attribute.charisma + attribute.spirit + attribute.torment) / 3,
+    };
+    neuePlayers.set(e.playerId, {
+      ...spieler,
+      attributeSheetStats: { ...spieler.attributeSheetStats, ...attribute },
+      coreStats: { pow: runde(kern.pow, 1), spe: runde(kern.spe, 1), men: runde(kern.men, 1), soc: runde(kern.soc, 1) },
+      rating: runde(computeCurrentAbilityScore(kern) ?? spieler.rating, 1),
+      potential: neuPotenzial,
+      fatigue: 0,
+      trainingMode: null,
+      trainingsZiel: null,
+      seasonTrainingAccumulator: null,
+      leistungsErwartung: null,
+      lastOrganicProgression: null,
+    });
+    neueLaeufe.set(e.playerId, {
+      playerId: e.playerId,
+      alterBasis: z.startAlter,
+      basisSaison: neueSaison,
+      entwicklung: verlauf.entwicklung,
+      verlauf: verlauf.verlauf,
+      abbauStart: verlauf.abbauStart,
+      abbauTempo: verlauf.tempo,
+      karriereEnde: Math.min(KARRIERE_HOECHSTENS, verlauf.karriereRoh),
+      leben: lauf.leben + 1,
+      fruehere: [...(lauf.fruehere ?? []), { leben: lauf.leben, saison: buch.saison, alterEnde: e.alter, teamId: e.teamId, staerke: runde(gesamtwertAusAttributen(alteAttribute), 1) }],
+    });
+    // Potenzial: neuer Wert, die Obergrenzen je Attribut ruecken um denselben Abstand mit (Form bleibt), abgeleitete Felder werden beim Lesen neu gebaut.
+    const altRecord = potenzialVon.get(e.playerId);
+    const verschiebung = neuPotenzial - altPotenzial;
+    const decke = altRecord?.hiddenAttributeCeiling
+      ? (Object.fromEntries(ATTRIBUTE.map((a) => [a, klemme(Math.max(attribute[a], (altRecord.hiddenAttributeCeiling![a] ?? attribute[a]) + verschiebung), 1, 99)])) as Partial<Record<PlayerGeneratorAttributeName, number>>)
+      : undefined;
+    const { hiddenPotentialCeilingByAxis: _a, hiddenPotentialOverallStars: _b, lastSeasonSnapshot: _c, revealedPotentialRange: _d, hiddenAttributeCeiling: _e, ...rest } = altRecord ?? ({} as PlayerPotentialRecord);
+    neuePotenziale.set(e.playerId, {
+      ...(altRecord ? {} : { confidence: 0.5, source: "generated" as const }),
+      ...rest,
+      playerId: e.playerId,
+      hiddenPotentialScore: neuPotenzial,
+      potentialBand: getPotentialBand(neuPotenzial),
+      ...(decke ? { hiddenAttributeCeiling: decke } : {}),
+    });
+  }
+  const ids = [...neuePlayers.keys()];
+  if (ids.length === 0) return fertig();
+  const idSet = new Set(ids);
+
+  const buchNeu = { ...buch, wiedergeboren: true };
+  const marktwertBuch = gameState.seasonState.marktwertBuch;
+  const werte = marktwertBuch && ids.some((id) => id in marktwertBuch.werte) ? Object.fromEntries(Object.entries(marktwertBuch.werte).filter(([id]) => !idSet.has(id))) : null;
+  const naechster = {
+    ...gameState,
+    players: gameState.players.map((p) => neuePlayers.get(p.id) ?? p),
+    playerLifecycle: (gameState.playerLifecycle ?? []).map((l) => neueLaeufe.get(l.playerId) ?? l),
+    playerPotential: (gameState.playerPotential ?? []).map((r) => neuePotenziale.get(r.playerId) ?? r).concat([...neuePotenziale.values()].filter((r) => !potenzialVon.has(r.playerId))),
+    seasonState: {
+      ...gameState.seasonState,
+      karriereBuch: buchNeu,
+      // Verletzungen und Sperren des alten Lebens enden mit ihm.
+      playerAvailabilityState: gameState.seasonState.playerAvailabilityState?.filter((v) => !idSet.has(v.playerId)),
+      ...(werte && marktwertBuch ? { marktwertBuch: { ...marktwertBuch, werte } } : {}),
+    },
+  } as T;
+  return { gameState: naechster, ids };
+}

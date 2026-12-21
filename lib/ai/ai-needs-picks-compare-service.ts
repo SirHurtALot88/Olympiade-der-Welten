@@ -13,7 +13,7 @@ import { getTeamStrategyProfile, withNormalizedTeamStrategyProfiles } from "@/li
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import type { TeamGeneralManagerProfile } from "@/lib/data/olyDataTypes";
 import { deriveRosterTargets, deriveSeason1TargetRosterSize, gameplayHardRosterMin } from "@/lib/foundation/roster-limits";
-import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { kaderPlusFuer, kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getPlayerClassColor } from "@/lib/lineups/legacy-lineup-modifiers";
 import {
@@ -7937,7 +7937,7 @@ function buildTeamEntry(input: {
     typeof identity?.playerMin === "number" && Number.isFinite(identity.playerMin)
       ? Math.round(identity.playerMin)
       : rosterTargets.playerMin;
-  const hartesMin = gameplayHardRosterMin(kaderPlusFuer(input.context.gameState));
+  const hartesMin = gameplayHardRosterMin(kaderMinPlusFuer(input.context.gameState));
   if (identityPlayerMin > hartesMin) {
     warnings.push(
       `Identity-Zielminimum ist ${identityPlayerMin}, harte Gameplay-Minimum bleibt ${hartesMin}.`,
