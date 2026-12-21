@@ -497,7 +497,7 @@ function mittelWelt(laeufe: any[][]) {
 
 // ── Teil 5: Bahn eines einzelnen Talents (18 bis Karriereende), Rechenfrage Chris 21.12. 14:08 ──
 function bahn(pop: Sp[], P: Parameter, lwVon: (x: number) => number, seeds: number) {
-  const vorlagen = pop.filter((s) => s.alter <= 19 && gw(s.w) >= 46 && gw(s.w) <= 54);
+  const vorlagen = pop.filter((s) => s.alter <= 19 && gw(s.w) >= Number(arg("--ca-von", "46")) && gw(s.w) <= Number(arg("--ca-bis", "54")));
   const aus: any[] = [];
   const bedingungen: Array<[string, number, number]> = [["normal", 1, 0], ["sehr gut", 1.2, 6]];
   for (const pot of [68, 80, 99]) {
@@ -610,6 +610,19 @@ async function main() {
   const variantenDatei = arg("--varianten", "");
   const varianten: Parameter[] = variantenDatei ? JSON.parse(fs.readFileSync(variantenDatei, "utf8")).map((v: Partial<Parameter>) => ({ ...HEUTE, ...v })) : VARIANTEN;
   const popEin = pop.map((s) => ({ ...s, imKader: true }));
+  if (process.argv.includes("--startmw")) {
+    // Marktwert eines jungen Spielers am Start nach Potenzial und Hype (Rechenfrage Chris 21.12. 14:14)
+    const v = popEin.filter((x) => x.alter <= 19 && gw(x.w) >= 49 && gw(x.w) <= 53);
+    for (const pot of [55, 68, 80, 99]) {
+      const row = [0, 0.5, 1].map((h) => rd(mittel(v.map((x) => mwVon({ ...x, pot, hype01: h, letzterZuwachs: null }, gw(x.w), lwKurve)))));
+      console.log(`Pot ${pot}: MW bei Hype 0/0,5/1 = ${row.join(" / ")}`);
+    }
+    for (const a of [18, 19, 20, 21]) {
+      const row = [50, 55, 60, 65].map((o) => rd(mwVon({ ...v[0]!, alter: a, pot: o + 8, hype01: 0.5, letzterZuwachs: null } as Sp, o, lwKurve)));
+      console.log(`Alter ${a}, Staerke 50/55/60/65 (Pot +8, Hype 0,5): MW ${row.join(" / ")}`);
+    }
+    return;
+  }
   if (process.argv.includes("--bahn")) {
     const P = varianten[0]!;
     const e: any = process.argv.includes("--stars60") ? { stars60: varianten.map((V) => ({ name: V.name, ...stars60(popEin, V, lwKurve, Number(arg("--seeds", "12"))) })) } : bahn(popEin, P, lwKurve, Number(arg("--seeds", "12")));
