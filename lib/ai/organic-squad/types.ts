@@ -70,6 +70,11 @@ export type OrganicPlayerView = {
   /** Per-season salary. */
   salary: number;
   /**
+   * KAUF HALTBAR (Stempel `kaufHaltbar`, 21.12.): geschaetztes Handgeld (einmalig bei Unterschrift, aus der Kasse und durch die Vorstands-Freigabe wie die Abloese). Der Planer zaehlt es zur
+   * Abloese (Paket aus Abloese, Handgeld und Gehalt). Fehlt es, gilt 0 (bit-gleich zu vorher).
+   */
+  handgeld?: number;
+  /**
    * What the club PAID for this player (roster entry purchasePrice). Basis for the profit-flip term in
    * sellUtility: profit = max(0, marketValue − purchasePrice). Undefined ⇒ unknown cost basis ⇒ NO
    * profit signal (the sell term contributes 0), so buy/draft views that never carry a cost basis are
