@@ -282,7 +282,7 @@
 .sps-nz__knopf.is-b { border-color: var(--nz-b); }
 .sps-nz__knopf.is-b u { width: 1.1em; height: 0; border-top: 3px dashed var(--nz-b); }
 .sps-nz__knopf.is-x { padding: 0 0.55em; color: var(--bc-leise); }
-.sps-nz__liste { position: absolute; top: calc(100% + 0.4em); right: 0; z-index: 30; width: 20.5em; max-height: 24em; overflow: auto; padding: 0.6em 0.75em; background: #1b2236; border: 1px solid #4d5d85; border-radius: 0.6em; box-shadow: 0 0.9em 2.5em rgba(0, 0, 0, 0.65); display: flex; flex-direction: column; gap: 0.2em; }
+.sps-nz__liste { position: absolute; top: calc(100% + 0.4em); right: 0; z-index: var(--z-hover); width: 20.5em; max-height: 24em; overflow: auto; padding: 0.6em 0.75em; background: #1b2236; border: 1px solid #4d5d85; border-radius: 0.6em; box-shadow: 0 0.9em 2.5em rgba(0, 0, 0, 0.65); display: flex; flex-direction: column; gap: 0.2em; }
 .sps-nz__gruppe { display: flex; flex-direction: column; gap: 0.1em; }
 .sps-nz__gruppe small { font-weight: 700; letter-spacing: 0.12em; font-size: 0.78em; text-transform: uppercase; color: var(--bc-stumm); padding: 0.35em 0 0.15em; }
 .sps-nz__zeile { display: flex; align-items: center; gap: 0.6em; height: 2.9em; padding: 0 0.35em; border-radius: 0.4em; border-top: 1px solid #2c3757; text-align: left; color: var(--bc-tinte); }
