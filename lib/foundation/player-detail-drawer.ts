@@ -303,7 +303,7 @@ export type PlayerDetailDrawerData = {
   mvsDeltaSourceLabel: string | null;
   mvsSourceLabel: string;
   marketValue: number | null;
-  /** Neues Marktwert-Modell (M3): die Spanne, die dieser Betrachter sieht (eigene Spieler exakt, fremde von bis); sonst `null`. `marketValue` ist dann der untere Rand. */
+  /** Neues Marktwert-Modell (M3): die Spanne, die dieser Betrachter sieht (im neuen Modell fuer alle Spieler genau, von = bis); sonst `null`. `marketValue` ist dann dieser Wert. */
   marktwertSpanne?: { von: number; bis: number; exakt: boolean } | null;
   marketValueSource: string;
   salary: number | null;
@@ -818,7 +818,7 @@ function maskEconomyForVisibility(
   if (visibility === "exact") {
     return economy;
   }
-  // Marktwert: Standard exakt für alle (Chris 18.11.); mit neuem Marktwertmodell zeigt der Server Fremden eine Spanne (`marktwertAnzeige`, Chris 21.12.); Gehalt und Kaufpreis bleiben verdeckt.
+  // Marktwert: Standard exakt für alle (Chris 18.11.); mit neuem Marktwertmodell liefert der Server allen Spielern den genauen Wert (`marktwertAnzeige`, Chris 21.12., keine Spanne); Gehalt und Kaufpreis bleiben verdeckt.
   return {
     ...economy,
     salary: null,
@@ -2299,7 +2299,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     }),
     attributeVisibility,
   );
-  // MARKTWERT-MODELL (M3): im neuen Modell zeigt das Profil den Marktwert des Betrachters (eigene exakt, fremde als Spanne, hier der untere Rand); sonst der Vertrag wie bisher.
+  // MARKTWERT-MODELL (M3): im neuen Modell zeigt das Profil den Marktwert des Betrachters (fuer alle genau, auch fremde); sonst der Vertrag wie bisher.
   const economy = player.marktwertAnzeige ? { ...economyVertrag, marketValue: player.marktwertAnzeige.von } : economyVertrag;
   // T-025: boardTrust ist eine interne AI-Bewertung (nutzt u. a. exakte marketValue/salary als
   // Input) und wird bei nicht-exakter Visibility komplett unterdrückt statt maskierter Werte

@@ -1,6 +1,6 @@
 /**
- * MARKTWERT FUER DEN BROWSER (M3, Chris 21.12.: Fremde sehen eine Spanne, Eigene den exakten Wert). Integration gegen einen echten Wegwerf-Spielstand mit Stempel `neu`.
- * Geprueft: Eigene exakt, Fremde Spanne mit wahrem Wert darin (nie in der Mitte), das Buch (verdeckte Staerken) geht nicht in den Browser, alter Stempel aendert nichts.
+ * MARKTWERT FUER DEN BROWSER (M3, Chris 21.12.: alle sehen den genauen Wert, auch Fremde). Integration gegen einen echten Wegwerf-Spielstand mit Stempel `neu`.
+ * Geprueft: alle genau (kein Spannen-Rest bei Fremden), das Buch (verdeckte Staerken) geht nicht in den Browser, alter Stempel aendert nichts.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -44,7 +44,7 @@ afterAll(() => {
 });
 
 describe("Marktwert im Browser (M3)", () => {
-  it("Eigene exakt, Fremde als Spanne, Buch bleibt draussen", () => {
+  it("Alle genau (auch Fremde), Buch bleibt draussen", () => {
     const gs = spielstand(true);
     const eigenesTeam = gs.teams[0]!.teamId;
     const gestempelt = {
@@ -59,22 +59,17 @@ describe("Marktwert im Browser (M3)", () => {
     expect(aus.seasonState.marktwertBuch).toBeUndefined();
     const eigene = new Set(aus.rosters.filter((r) => r.teamId === eigenesTeam).map((r) => r.playerId));
     expect(eigene.size).toBeGreaterThan(0);
-    let fremdeMitSpanne = 0;
+    let fremde = 0;
     for (const p of aus.players) {
       const a = p.marktwertAnzeige!;
       expect(a).toBeTruthy();
       const wahr = marktwertFuer(mitBuch, mitBuch.players.find((q) => q.id === p.id)!);
-      if (eigene.has(p.id)) {
-        expect(a.exakt).toBe(true);
-        expect(a.von).toBeCloseTo(wahr, 1);
-      } else if (!a.exakt) {
-        fremdeMitSpanne += 1;
-        expect(a.von).toBeLessThanOrEqual(wahr + 0.01);
-        expect(a.bis).toBeGreaterThanOrEqual(wahr - 0.01);
-        if (a.bis - a.von > 1e-6) expect(Math.abs(wahr - (a.von + a.bis) / 2)).toBeGreaterThan(1e-6);
-      }
+      expect(a.exakt).toBe(true);
+      expect(a.von).toBeCloseTo(wahr, 1);
+      expect(a.bis).toBe(a.von);
+      if (!eigene.has(p.id)) fremde += 1;
     }
-    expect(fremdeMitSpanne).toBeGreaterThan(100);
+    expect(fremde).toBeGreaterThan(100);
   });
 
   it("alter Stempel: unveraendert, Buch und Spieler bleiben wie sie sind", () => {

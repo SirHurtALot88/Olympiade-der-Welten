@@ -1,9 +1,9 @@
 /**
- * MARKTWERT-ANZEIGE (M3): eigene Spieler exakt, fremde als Spanne, der wahre Wert nie in der Mitte, Buch nicht im Browser, Rueckweg in den Spielstand streicht das Feld.
+ * MARKTWERT-ANZEIGE (M3, Chris 21.12.): ALLE Spieler genau, keine Spanne; Buch nicht im Browser, Rueckweg in den Spielstand streicht das Feld.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { marktwertAnzeigeText, marktwertAnzeigeVon, spannenHalbbreite } from "@/lib/marktwert/marktwert-anzeige";
+import { marktwertAnzeigeSortWert, marktwertAnzeigeText, marktwertAnzeigeVon } from "@/lib/marktwert/marktwert-anzeige";
 import { marktwertFuer, schreibeMarktwertBuchFort } from "@/lib/marktwert/marktwert-spielstand";
 import { marktwertFuerBrowser } from "@/lib/marktwert/marktwert-sicht";
 import { getPlayerDisplayMarketValue, getPlayerDisplayMarketValueRange } from "@/lib/foundation/player-display-market-value";
@@ -54,35 +54,15 @@ describe("Marktwert-Anzeige", () => {
     for (const n of ENV) { if (gemerkt[n] === undefined) delete process.env[n]; else process.env[n] = gemerkt[n]; }
   });
 
-  it("Spanne: der wahre Wert liegt drin, nie in der Mitte, enger bei besserer Kenntnis", () => {
-    const breiten: number[] = [];
-    for (const stufe of [0, 2, 4, 5]) {
-      let mitteImmer = true;
-      for (let i = 0; i < 40; i++) {
-        const a = marktwertAnzeigeVon(40, `x${i}`, { exakt: false, stufe });
-        expect(a.von).toBeLessThanOrEqual(40);
-        expect(a.bis).toBeGreaterThanOrEqual(40);
-        expect(a.exakt).toBe(false);
-        if (Math.abs((a.von + a.bis) / 2 - 40) > 0.3) mitteImmer = false;
-      }
-      expect(mitteImmer).toBe(false);
-      const a = marktwertAnzeigeVon(40, "x", { exakt: false, stufe });
-      breiten.push(a.bis - a.von);
-    }
-    expect(breiten[0]!).toBeGreaterThan(breiten[1]!);
-    expect(breiten[1]!).toBeGreaterThan(breiten[2]!);
-    expect(breiten[2]!).toBeGreaterThan(breiten[3]!);
-    expect(spannenHalbbreite(0)).toBe(0.2);
-    expect(spannenHalbbreite(5)).toBe(0.04);
+  it("genau: eine Zahl (von = bis), unabhaengig von Spieler und Kenntnis", () => {
+    expect(marktwertAnzeigeVon(24.567)).toEqual({ von: 24.57, bis: 24.57, exakt: true });
+    expect(marktwertAnzeigeVon(-3)).toEqual({ von: 0, bis: 0, exakt: true });
+    expect(marktwertAnzeigeVon(Number.NaN)).toEqual({ von: 0, bis: 0, exakt: true });
+    expect(marktwertAnzeigeSortWert(marktwertAnzeigeVon(31.4))).toBe(31.4);
+    expect(marktwertAnzeigeText(marktwertAnzeigeVon(24.57))).toBe("24,6");
   });
 
-  it("exakt: eine Zahl; Text", () => {
-    expect(marktwertAnzeigeVon(24.567, "a", { exakt: true, stufe: 0 })).toEqual({ von: 24.57, bis: 24.57, exakt: true });
-    expect(marktwertAnzeigeText({ von: 24.5, bis: 31, exakt: false })).toBe("24,5 bis 31");
-    expect(marktwertAnzeigeText({ von: 24.57, bis: 24.57, exakt: true })).toBe("24,6");
-  });
-
-  it("Browser-Stand (neu): eigene exakt, fremde Spanne, Buch nicht ausgeliefert, Server-Stand unveraendert", () => {
+  it("Browser-Stand (neu): alle genau (auch fremde), Buch nicht ausgeliefert, Server-Stand unveraendert", () => {
     const quelle = schreibeMarktwertBuchFort(welt(true) as never, "season-1-md-1") as GameState;
     expect(quelle.seasonState.marktwertBuch).toBeTruthy();
     const browser = marktwertFuerBrowser(quelle, quelle, "user_local", null);
@@ -92,11 +72,12 @@ describe("Marktwert-Anzeige", () => {
     const fremd = browser.players.find((p) => p.id === "p40")!;
     expect(eigen.marktwertAnzeige?.exakt).toBe(true);
     expect(eigen.marktwertAnzeige!.von).toBeCloseTo(marktwertFuer(quelle, quelle.players.find((p) => p.id === "p3")!), 2);
-    expect(fremd.marktwertAnzeige?.exakt).toBe(false);
+    // Fremde sehen denselben genauen Wert, keine Spanne.
+    expect(fremd.marktwertAnzeige?.exakt).toBe(true);
     const wahr = marktwertFuer(quelle, quelle.players.find((p) => p.id === "p40")!);
-    expect(fremd.marktwertAnzeige!.von).toBeLessThanOrEqual(wahr);
-    expect(fremd.marktwertAnzeige!.bis).toBeGreaterThanOrEqual(wahr);
-    // Sortieren und Filtern: unterer Rand
+    expect(fremd.marktwertAnzeige!.von).toBeCloseTo(wahr, 2);
+    expect(fremd.marktwertAnzeige!.bis).toBe(fremd.marktwertAnzeige!.von);
+    // Sortieren und Filtern: der genaue Wert
     expect(getPlayerDisplayMarketValue(fremd)).toBe(fremd.marktwertAnzeige!.von);
     expect(getPlayerDisplayMarketValueRange(fremd)).toEqual(fremd.marktwertAnzeige);
     // Der Server-Stand traegt das Feld nie
