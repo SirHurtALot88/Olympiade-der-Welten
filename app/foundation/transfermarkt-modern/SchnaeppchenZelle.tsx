@@ -13,13 +13,14 @@ export function schnaeppchenKlasse(verhaeltnis: number | null): "gut" | "teuer" 
  * Spalte „Schnäppchen“ der Marktsuche (TL1): Richtpreis ÷ Marktwert eines gelisteten Spielers, darunter der Richtpreis in C.
  * Freie Spieler kosten den Marktwert und zeigen nur einen Strich. Alle Faktoren stehen im Hover, kein Fließtext in der Zeile.
  */
-export default function SchnaeppchenZelle({ info }: { info: TransferlisteMarktInfo | null }) {
+export default function SchnaeppchenZelle({ info, verschleiert = false }: { info: TransferlisteMarktInfo | null; verschleiert?: boolean }) {
   if (!info) return <span className="re sn" title="Freier Spieler: kostet den Marktwert, kein Schnäppchen-Wert."><b className="t">–</b></span>;
   const klasse = schnaeppchenKlasse(info.schnaeppchen);
   return (
-    <span className={`re sn${klasse ? ` ${klasse}` : ""}`} title={info.hover} data-testid="tm-schnaeppchen">
+    // MARKTWERT-NEBEL (Chris 21.12.): bei verschleiertem Marktwert zeigt die Zelle nur das Verhaeltnis; Richtpreis in C und Marktwert im Hover wuerden die Spanne aufheben.
+    <span className={`re sn${klasse ? ` ${klasse}` : ""}`} title={verschleiert ? "Richtpreis geteilt durch Marktwert. Die Beträge bleiben verschleiert, bis du den Spieler besser kennst; genau nennt sie die Verhandlung." : info.hover} data-testid="tm-schnaeppchen">
       <b className="t">{info.schnaeppchen == null ? "frei" : `${de(info.schnaeppchen, 2)}×`}</b>
-      <small>{de(info.richtpreis, 1)} C</small>
+      {verschleiert ? null : <small>{de(info.richtpreis, 1)} C</small>}
     </span>
   );
 }

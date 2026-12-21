@@ -445,6 +445,7 @@
     KZW_PUSTE_AN=KP; KZW_PUSTE_LEER.clear();
     KZW_JAGD_ASS.clear();
     KZW_ROLLEN_AN=KLA&&koerper&&tdmRollenAktiv();   // T2: Rollen-Staffel (nur mit kampfLeicht, Koerper und Stempel tdmRollen)
+    KZW_VERT_AN=KZW_ROLLEN_AN&&TDM_VERTEILUNG_EXPLIZIT!=="alt";   // T3: Ziel-Verteilung und Luft (gleicher Stempel; Hebel tdmVerteilung("alt") = Stand von T2)
     // Das eigene Tor: Seite 0 links, Seite 1 rechts, die Kaempfer der Seite untereinander gefaechert (kein Stapeln beim Zurueckkehren).
     for(let s=0;s<N;s++){
       const eigene=kaempfer.filter(k=>k.side===s), n=eigene.length;
@@ -697,7 +698,7 @@
     if(koerper)TDM_KOERPER_ROLLEN.set(ergebnis,kaempfer.map(k=>k.rolle||"nahkampf"));
     if(SCH)ergebnis.schiri=tdmSchBeschreibung(SCH);
     if(HIND){ ergebnis.hind=kzwHindernisBeschreibung(HIND); ergebnis.hindEnde=HIND.waende.map(w=>w.seg.map(sg=>({hp:r10(sg.hp), bruch:sg.bruch}))); }
-    KZW_HIND_STAND=null; KZW_VERH_AN=false; KZW_PUSTE_AN=false; KZW_ROLLEN_AN=false; KZW_PUSTE_LEER.clear();
+    KZW_HIND_STAND=null; KZW_VERH_AN=false; KZW_PUSTE_AN=false; KZW_ROLLEN_AN=false; KZW_VERT_AN=false; KZW_PUSTE_LEER.clear();
     return ergebnis;
   }
   function tdmGefechtRespawn(seiten,saat,jeSeite){
@@ -1214,16 +1215,16 @@
     const treffer=e.typ!=="daneben";
     if(tdmKoerperFern(ra)){
       const vfx=tdmVfxFuer(A,ra);
-      tdmKoerperFxLegen({typ:"schuss", art:tdmSchussArt(A,ra), vfx:vfx.geschoss, ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:340, farbe:kampfSeitenFarbe(A.side), treffer, side:A.side});
+      tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"schuss", art:tdmSchussArt(A,ra), vfx:vfx.geschoss, ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:340, farbe:kampfSeitenFarbe(A.side), treffer, side:A.side});
       if(treffer){   // Einschlag: beginnt, wenn das Geschoss ankommt (Beginn in der Zukunft), liegt am Ziel
-        const d=TDM_VFX[vfx.einschlag]; tdmKoerperFxLegen({typ:"einschlag", vfx:vfx.einschlag, ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:kampfSeitenFarbe(A.side), treffer:true, schwach:e.typ==="schwachstelle"});
+        const d=TDM_VFX[vfx.einschlag]; tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"einschlag", vfx:vfx.einschlag, ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:kampfSeitenFarbe(A.side), treffer:true, schwach:e.typ==="schwachstelle"});
         tdmKoerperFx[tdmKoerperFx.length-1].ab+=TDM_FLUG_MS;
       }
     }else if(treffer){   // Nahkampf-Treffer: Aufprall am Ziel, kurz nach dem Ausholen
-      const d=TDM_VFX.fx_aufprall; tdmKoerperFxLegen({typ:"einschlag", vfx:"fx_aufprall", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:"#ffffff", treffer:true, schwach:e.typ==="schwachstelle"});
+      const d=TDM_VFX.fx_aufprall; tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"einschlag", vfx:"fx_aufprall", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:"#ffffff", treffer:true, schwach:e.typ==="schwachstelle"});
       tdmKoerperFx[tdmKoerperFx.length-1].ab+=70;
     }else if(rz==="nahkampf"||rz==="assassine"){   // Fehlschlag gegen einen Nahkaempfer: Block
-      tdmKoerperFxLegen({typ:"block", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:520, farbe:"#cfe3ff"});
+      tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"block", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:520, farbe:"#cfe3ff"});
       Z.lunge=Math.max(Z.lunge||0,0.12);
     }
   }
@@ -1979,6 +1980,9 @@
     tdmRueckzug:(v)=>{ const vorher=TDM_RUECK_EXPLIZIT; TDM_RUECK_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // T1a: Rueckzug ohne Heiler seltener, Verfolger folgen dem Ziel ('alt' = Stand von K3)
     tdmPuste:(v)=>{ const vorher=TDM_PUSTE_EXPLIZIT; TDM_PUSTE_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // K3: Puste und Rueckzug (nur mit kampfLeicht; 'alt' = Stand von K2)
     tdmRollen:(v)=>{ const vorher=TDM_ROLLEN_EXPLIZIT; TDM_ROLLEN_EXPLIZIT=(v==='an'||v==='alt')?v:null; return vorher; },   // T2: Rollen-Staffel (nur mit kampfLeicht; ohne Hebel gilt der Umschlag tdmRollen, Standard aus)
+    tdmSchilder:(v)=>{ const vorher=TDM_SCHILDER_ALT?"alt":null; TDM_SCHILDER_ALT=(v==="alt"); return vorher; },   // T3: Namensschilder ohne Ueberlappung ('alt' = Entzerrung davor; reine Zeichnung)
+    tdmSchilderStand:()=>TDM_SCHILDER_STAND,   // T3: Lesesonde der letzten Schilder-Zeichnung {schilder, aus, ohneRolle, paare, flaeche}
+    tdmVerteilung:(v)=>{ const vorher=TDM_VERTEILUNG_EXPLIZIT; TDM_VERTEILUNG_EXPLIZIT=(v==='an'||v==='alt')?v:null; return vorher; },   // T3: Ziel-Verteilung und Luft (nur mit Rollen-Staffel; 'alt' = Stand von T2)
     tdmVerhalten:(v)=>{ const vorher=TDM_VERHALTEN_EXPLIZIT; TDM_VERHALTEN_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // K2: Verhalten (Halt, Lage-Bewertung, wer schiesst steht, Erreichbarkeit; nur mit kampfLeicht; 'alt' = Stand von K4)
     tdmKnaeuel:(v)=>{ const vorher=TDM_KNAEUEL_EXPLIZIT; TDM_KNAEUEL_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8f: Rollen-Abstaende und Gedraenge-Abzug in allen Phasen (Messhebel; 'alt' = Stand von P8e)
     tdmHindernis:(v)=>{ const vorher=TDM_HINDERNIS_EXPLIZIT; TDM_HINDERNIS_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P9: Pappwaende und Stachelfalle (Messhebel; 'alt' = Stand von P8e)
@@ -1989,7 +1993,7 @@
     tdmFront:(v)=>{ const vorher=TDM_FRONT_EXPLIZIT; TDM_FRONT_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8c: Front-Linie, Rueckzug, Ausweichen ('alt' = Stand von P8b)
     tdmSupport:(v)=>{ const vorher=TDM_SUPPORT_EXPLIZIT; TDM_SUPPORT_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8b: Heilen, Abfangen, Support ('alt' = Stand von P8a)
     // Lesesonde und Aufnahme-Hebel (nur Anzeige): `tdmKoerperStand()` gibt die laufenden Effekte (Art, Alter 0..1) und die Rollen je Figur zurueck; `tdmKoerperFriere(true|false)` haelt ihre Zeit fuer ein Standbild an.
-    tdmKoerperStand:()=>{ const R=tdmReplay; if(!R||!R.respawn)return null; const ms=jetztMs(); return {rollen:U.map((u,i)=>tdmKoerperRolle(i)), pos:U.map(u=>({x:Math.round(u.x),y:Math.round(u.y),seite:u.side,raus:!!u.down})), fx:tdmKoerperFx.map(f=>({typ:f.typ, farbe:f.farbe||null, art:f.art||null, vfx:f.vfx||null, wer:U.findIndex(u=>u.x===f.ax&&u.y===f.ay), ziel:U.findIndex(u=>u.x===f.zx&&u.y===f.zy), abstand:Math.round(Math.hypot(f.ax-f.zx,f.ay-f.zy)), zx:f.zx, zy:f.zy, alter:Math.round(Math.min(1,(ms-f.ab)/f.dauer)*100)/100, treffer:f.treffer!==false}))}; },
+    tdmKoerperStand:()=>{ const R=tdmReplay; if(!R||!R.respawn)return null; const ms=jetztMs(); return {rollen:U.map((u,i)=>tdmKoerperRolle(i)), pos:U.map(u=>({x:Math.round(u.x),y:Math.round(u.y),seite:u.side,raus:!!u.down})), fx:tdmKoerperFx.map(f=>({wi:f.wi!=null?f.wi:-1, zi:f.zi!=null?f.zi:-1, typ:f.typ, farbe:f.farbe||null, art:f.art||null, vfx:f.vfx||null, wer:U.findIndex(u=>u.x===f.ax&&u.y===f.ay), ziel:U.findIndex(u=>u.x===f.zx&&u.y===f.zy), abstand:Math.round(Math.hypot(f.ax-f.zx,f.ay-f.zy)), zx:f.zx, zy:f.zy, alter:Math.round(Math.min(1,(ms-f.ab)/f.dauer)*100)/100, treffer:f.treffer!==false}))}; },
     tdmKoerperFriere:(an)=>{ tdmKoerperFrier=an?jetztMs():null; return an?tdmKoerperFrier:null; },
     tdmRespZeiten:()=>tdmRespZeiten(),
     tdmRespStand:()=>{ const r=tdmRespStand(); return r?JSON.parse(JSON.stringify(r)):null; },   // Lesestand der Uhr im Format respawn (Takt, Restsekunden, Phase, Tore) fuer Tests und Aufnahmen

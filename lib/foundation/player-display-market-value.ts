@@ -37,12 +37,12 @@ function resolveLegacySafeEconomyReference(input: {
 export function getPlayerDisplayMarketValue(
   player?: Pick<Player, "id" | "marketValue" | "displayMarketValue" | "marktwertAnzeige"> | null,
 ) {
-  // MARKTWERT-MODELL (M3): im neuen Modell liefert der Server den genauen Marktwert fuer ALLE Spieler (Chris 21.12., keine Spanne); Sortieren, Filtern und Summen rechnen mit diesem Wert. Ohne dieses Feld (alter Stempel, Server-Rechnung) bleibt der Wert aus dem Vertrag wie bisher.
+  // MARKTWERT-MODELL (M3): im neuen Modell liefert der Server den genauen Marktwert (ohne Stempel `marktwertNebel` fuer ALLE Spieler, Chris 21.12.); mit dem Stempel sehen Fremde eine Spanne und Sortieren, Filtern und Summen rechnen mit dem unteren Rand. Ohne dieses Feld (alter Stempel, Server-Rechnung) bleibt der Wert aus dem Vertrag wie bisher.
   if (player?.marktwertAnzeige) return player.marktwertAnzeige.von;
   return resolvePlayerEconomyContract({ playerId: player?.id ?? null, player }).marketValue;
 }
 
-/** Die Anzeige des Betrachters (`null` ohne neues Marktwert-Modell): im neuen Modell immer exakt (von = bis). */
+/** Die Anzeige des Betrachters (`null` ohne neues Marktwert-Modell): exakt (von = bis), mit Stempel `marktwertNebel` bei Fremden eine Spanne. */
 export function getPlayerDisplayMarketValueRange(
   player?: Pick<Player, "marktwertAnzeige"> | null,
 ): { von: number; bis: number; exakt: boolean } | null {
