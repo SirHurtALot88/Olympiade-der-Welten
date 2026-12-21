@@ -97,7 +97,7 @@ function potenzialKarte(gameState: Quelle): Map<string, number> {
   return m;
 }
 
-/** Das Buch der laufenden Spielstand-Saison (ohne Buch oder aus einer anderen Saison: `null`; das Buch wandert beim ersten Spieltag der neuen Saison weiter). */
+/** Das Buch, wie es im Spielstand steht (ohne Buch: `null`). Es kann noch aus der Vorsaison stammen: `schreibeMarktwertBuchFort` rollt es beim ersten Spieltag der neuen Saison weiter und behaelt bis dahin den zuletzt gezeigten Wert. */
 export function marktwertBuchVon(gameState: Pick<GameState, "seasonState">): MarktwertBuch | null {
   return ((gameState.seasonState as { marktwertBuch?: MarktwertBuch | null } | undefined)?.marktwertBuch ?? null) as MarktwertBuch | null;
 }
@@ -175,6 +175,33 @@ export function marktwertFuerId(gameState: Quelle | null | undefined, playerId: 
 
 /** Auf zwei Stellen gerundet (Buch klein halten). */
 const r2 = (x: number) => Math.round(x * 100) / 100;
+
+/** Eine Verletzung ab so vielen Spieltagen Ausfall zaehlt als schwer (Ereignis im Marktwert). */
+export const SCHWERE_VERLETZUNG_TAGE = 2;
+
+function spieltagNummer(matchdayId: string | null | undefined): number | null {
+  const m = /-md-(\d+)$/.exec(matchdayId ?? "");
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * EREIGNISSE EINES SPIELTAGS (Papier Abschnitt 6 „Wann der Marktwert sich bewegt“): wer in diesem Spieltag den Verein gewechselt hat (Kauf, Verkauf, Vertragsende in der
+ * Transfer-Historie dieses Spieltags) oder sich schwer verletzt hat (Ausfall ab `SCHWERE_VERLETZUNG_TAGE` Spieltagen), geht mit dem Sprung (halbe Luecke) statt der Daempfung.
+ * Talentsprung und Einbruch erkennt das Buch selbst (`sprungSchwelle`); Medaille, Rekord und Titel kommen mit dem Ruf (M7).
+ */
+export function ereignisseDesSpieltags(gameState: Pick<GameState, "seasonState" | "transferHistory">, matchdayId: string): Set<string> {
+  const ids = new Set<string>();
+  for (const t of gameState.transferHistory ?? []) {
+    if (t.matchdayId === matchdayId && (t.transferType === "buy" || t.transferType === "sell")) ids.add(t.playerId);
+  }
+  const jetzt = spieltagNummer(matchdayId);
+  for (const e of gameState.seasonState?.playerAvailabilityState ?? []) {
+    if (e.injuryStatus !== "injured" || e.injuredAtMatchdayId !== matchdayId) continue;
+    const bis = spieltagNummer(e.injuryUntilMatchday);
+    if (jetzt != null && bis != null && bis - jetzt + 1 >= SCHWERE_VERLETZUNG_TAGE) ids.add(e.playerId);
+  }
+  return ids;
+}
 
 /**
  * FORTSCHREIBUNG JE SPIELTAG (M2): bei Stempel `neu` geht der gezeigte Marktwert jedes Spielers um 20 % der Luecke auf den Zielwert zu, bei einem Ereignis (Talentsprung, Wechsel,
