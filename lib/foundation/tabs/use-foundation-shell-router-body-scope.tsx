@@ -458,7 +458,7 @@ import type { FoundationMarketV2ShellHostProps } from "@/app/foundation/transfer
 import EinstellungenModern from "@/app/foundation/einstellungen-modern/EinstellungenModern";
 import FoundationTeamsViewHost from "@/app/foundation/teams-v2/FoundationTeamsViewHost";
 import { PLAYER_PROFILE_TABS, normalisierePlayerProfileTab, type PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
-import { oeffneSpielerKurzprofil } from "@/lib/foundation/spieler-kurzprofil-store";
+import { oeffneSpielerKurzprofil, spielerDrawerErlaubt } from "@/lib/foundation/spieler-kurzprofil-store";
 
 import { useFoundationPageState } from "@/lib/foundation/tabs/use-foundation-page-state";
 import { useFoundationPersistenceActions } from "@/lib/foundation/tabs/use-foundation-persistence-actions";
@@ -3269,6 +3269,11 @@ export function useFoundationShellRouterBodyScope({
    * Drawer führt über `openPlayerProfileById` auf die Seite. Der Drawer selbst steht in `SpielerKurzprofilHost`.
    */
   async function openPlayerDrawerById(playerId: string, activePlayerId?: string | null) {
+    // Chris 21.12.: Ein Klick auf einen Spielernamen öffnet überall das ganze Profil. Den Drawer gibt es nur noch IN der Arena.
+    if (!spielerDrawerErlaubt(activeView as string)) {
+      await openPlayerProfileById(playerId, activePlayerId, { push: true });
+      return;
+    }
     oeffneSpielerKurzprofil({ playerId, activePlayerId });
   }
 
