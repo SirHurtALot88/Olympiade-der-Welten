@@ -202,7 +202,7 @@ export default function KaderLandkarte({
       </div>
 
       <p className="kl-fuss">
-        <span>Maus auf einen Kreis zeigt die genauen Zahlen, ein Klick öffnet das Profil. Kreise, die sich überdecken würden, sind leicht auseinandergeschoben.</span>
+        <span>Maus auf einen Kreis zeigt die Zahlen, ein Klick öffnet das Profil. Überdeckte Kreise sind leicht auseinandergeschoben.</span>
         {ohneAlter > 0 ? <span className="kl-warn">{ohneAlter === 1 ? "1 Spieler" : `${ohneAlter} Spieler`} ohne bekanntes Alter oder OVR, nicht eingezeichnet.</span> : null}
       </p>
     </div>

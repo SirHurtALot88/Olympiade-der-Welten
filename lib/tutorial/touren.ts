@@ -9,6 +9,7 @@
  * Jeder Schritt erklaert in drei Zeilen: Was ist das, Was tust du, Was bewirkt es. Du-Form, kurze Saetze.
  */
 import type { DelegationBereich } from "@/lib/data/olyDataTypes";
+import { MARKT_SCHRITTE, MARKT_TOUREN } from "@/lib/tutorial/touren-markt";
 import { TEAM_SCHRITTE, TEAM_TOUREN } from "@/lib/tutorial/touren-team";
 import { LIGA_SCHRITTE, LIGA_TOUREN } from "@/lib/tutorial/touren-liga";
 import { NDS_REIHE, REST_SCHRITTE, REST_TOUREN, SAISONSTAND_REIHE } from "@/lib/tutorial/touren-rest";
@@ -222,9 +223,9 @@ export const KAPITEL: readonly Kapitel[] = [
       {
         id: "markt.verkaufen", art: "K", ziel: t("tm-reiter-verkauf"),
         titel: "Verkaufen und Transferfenster",
-        was: "Der Reiter „Verkauf“ zeigt deine eigenen Spieler mit ihrem Verkaufswert. Verkauft und gekauft wird in zwei Fenstern: zur Saisonmitte und zum Saisonwechsel.",
+        was: "Der Reiter „Verkauf“ zeigt deine eigenen Spieler mit ihrem Verkaufswert. Gewechselt wird in zwei Fenstern: Saisonmitte und Saisonwechsel.",
         tust: "Ist ein Fenster offen: Spieler wählen, Erlös ansehen, bestätigen. Sonst auf „vormerken“ klicken, das lässt sich zurücknehmen.",
-        wirkt: "Vorgemerkte Spieler spielen und kosten weiter, bis das nächste Fenster sie zum Wert von dann abgibt. Der Käufer übernimmt den Vertrag, und der Vorstand merkt sich gute und schlechte Geschäfte.",
+        wirkt: "Vorgemerkte Spieler spielen und kosten weiter, bis das nächste Fenster sie zum Wert von dann abgibt. Der Käufer übernimmt den Vertrag.",
         bereich: "transfers",
       },
     ],
@@ -331,7 +332,7 @@ export const KAPITEL: readonly Kapitel[] = [
       {
         id: "training.halle", art: "I", ziel: t("training-halle"),
         titel: "Die Trainingshalle",
-        was: "Hier trainiert dein Kader. Jeder Spieler hat ein Ziel und einen Modus.",
+        was: "Hier trainiert dein Kader. Jeder Spieler hat ein Ziel und einen Modus. Die vier Gruppen sind die Achsen: POW Kraft, SPE Tempo, MEN Kopf, SOC Ausstrahlung.",
         tust: "Zuschauen. Die Zahlen daneben zeigen, was ankommt.",
         wirkt: "Training wirkt nach jedem Spieltag. Verletzte trainieren nicht. Junge wachsen schneller, Alte bauen ab, und wer oft spielt, entwickelt sich besser.",
         bereich: "training",
@@ -447,9 +448,9 @@ export const KAPITEL: readonly Kapitel[] = [
       {
         id: "sponsor.wahl", art: "P", ziel: t("sponsor-angebote"),
         titel: "Einen Sponsor wählen",
-        was: "Angebote mit Grundgeld und Bedingungen.",
-        tust: "Ein Angebot wählen, am besten vor dem ersten Spieltag.",
-        wirkt: "Geld je Spieltag. Hältst du die Bedingung nicht, zahlt der Sponsor weniger.",
+        was: "Marken mit Sternen. Dazu drei Vertragsarten: Fest (sicheres Geld), Leistung (je nach Tabellenplatz mehr oder weniger) und Prämie (weniger sicher, dafür Prämien bei erreichten Zielen). Laufzeit 1 bis 3 Saisons.",
+        tust: "Marke, Art und Laufzeit wählen und unterschreiben, am besten vor dem ersten Spieltag.",
+        wirkt: "Je Spieltag zahlt der Sponsor die Garantie. Platzgeld, Prämien und Farb-Boni kommen am Saisonende. Der Vorstand plant nur mit der Garantie.",
         bereich: "sponsor", erledigt: "sponsor",
       },
     ],
@@ -524,12 +525,13 @@ export const EIGENE_SCHRITTE: readonly TourSchritt[] = [
   },
   {
     id: "sponsoren.termin", art: "I", ziel: t("sponsor-termin"),
-    titel: "Deine Sponsoren",
-    was: "Angebote, laufender Vertrag und Bedingungen.",
-    tust: "Angebote ansehen, vergleichen und einen wählen.",
-    wirkt: "Ein Sponsor zahlt je Spieltag. Hältst du die Bedingung nicht, zahlt er weniger.",
+    titel: "Der Sponsorentermin",
+    was: "Zweimal je Saison lädt ein Sponsor zum Werksbesuch. Er zahlt dafür, aber ein benannter Spieler verliert eine Form-Stufe.",
+    tust: "Zusagen, absagen oder an die KI geben. Wird sie angeboten, nimmst du die Eisentruhe statt des Geldes.",
+    wirkt: "Nur bei Zusage kommt das Geld, und der Spieler hat am nächsten Spieltag weniger Form. Antwortest du nicht, entscheidet nach zwei Spieltagen die KI.",
     bereich: "sponsor",
   },
+  ...MARKT_SCHRITTE,
   ...TEAM_SCHRITTE,
   ...LIGA_SCHRITTE,
   ...REST_SCHRITTE,
@@ -549,6 +551,7 @@ export const SEITEN_TOUREN: readonly SeitenTour[] = [
   { id: "nds", titel: "Nach dem Spieltag", ansichten: ["nachDemSpieltag"], anker: t("nach-dem-spieltag"), schritte: NDS_REIHE },
   { id: "saisonstand", titel: "Saisonstand", ansichten: ["seasonV2"], anker: t("saisonstand-modern"), schritte: SAISONSTAND_REIHE },
   { id: "sponsoren", titel: "Sponsoren", ansichten: ["prize"], anker: t("sponsoren-modern"), schritte: ["sponsor.wahl", "sponsoren.termin"] },
+  ...MARKT_TOUREN,
   ...TEAM_TOUREN,
   ...LIGA_TOUREN,
   ...REST_TOUREN,

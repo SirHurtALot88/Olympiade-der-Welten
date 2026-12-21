@@ -484,7 +484,7 @@
   color: var(--bc-gut);
 }
 .off-chips i.is-minus {
-  border-color: rgba(255, 96, 88, 0.45);
+  border-color: rgba(238, 69, 64, 0.45);
   color: var(--bc-warn);
 }
 .off-chips i.is-plus {
@@ -511,8 +511,8 @@
   color: var(--bc-tinte);
 }
 .off-pruefung.is-konflikt {
-  border-color: rgba(255, 96, 88, 0.55);
-  background: rgba(255, 96, 88, 0.07);
+  border-color: rgba(238, 69, 64, 0.55);
+  background: rgba(238, 69, 64, 0.07);
 }
 .off-pruefung.is-konflikt .bc-icon {
   color: var(--bc-warn);
@@ -585,7 +585,7 @@
 }
 .off-marken i.is-st-failed {
   color: var(--bc-warn);
-  border-color: rgba(255, 96, 88, 0.55);
+  border-color: rgba(238, 69, 64, 0.55);
 }
 .off-ziel__titel {
   margin: 0;
@@ -792,7 +792,7 @@
 .off-quote strong {
   font-size: calc(var(--off-gross) * 1.8);
   line-height: 1;
-  color: #a8d36a;
+  color: var(--bc-tinte);
 }
 .off-quote p {
   margin: 0;
@@ -885,7 +885,7 @@
   min-width: 0;
 }
 .off-toepfe > div.is-zu {
-  border-color: rgba(255, 96, 88, 0.6);
+  border-color: rgba(238, 69, 64, 0.6);
 }
 .off-toepfe small {
   color: var(--bc-leise);
@@ -1083,7 +1083,7 @@
   border-color: rgba(98, 211, 148, 0.5);
 }
 .off-blase.is-ablehnung {
-  border-color: rgba(255, 96, 88, 0.5);
+  border-color: rgba(238, 69, 64, 0.5);
 }
 .off-blase.is-gegenangebot,
 .off-blase.is-einschaetzung.is-gegenangebot {
@@ -1449,3 +1449,8 @@
   font-size: clamp(16px, 1.15vw, 26px);
   white-space: nowrap;
 }
+
+/* Farbkonzept (Chris, 19.12.): Richtung nur Grün/Rot, Stufe nur im Kästchen; Platz in der Liga im WertKaestchen. */
+.off { --bc-gut: var(--richtung-gut); --bc-warn: var(--richtung-schlecht); --bc-acht: var(--stufe-orange); }
+.off-rang { display: inline-flex; align-items: center; gap: 0.4em; }
+.off-rang small { color: var(--bc-stumm); font-weight: 400; }

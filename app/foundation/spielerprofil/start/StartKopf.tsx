@@ -102,13 +102,13 @@ function PotenzialKarte({ sp, ovr, felder }: { sp: StaerkePotenzial; ovr: number
           </span>
         </div>
       ) : null}
-      <div className="bc-hk__klein">
+      <div className="bc-hk__klein" data-hover="potenzial-karte">
         Stärke: Mittel der zwölf Attribute{sp.staerkeRoh != null ? ` (${zahl(sp.staerkeRoh, 1)})` : ""}, an allen {sp.skala ? `${sp.skala.anzahl.toLocaleString("de-DE")} ` : ""}Spielern der Welt gemessen: die Mitte aller Spieler liegt bei 60, der Beste bei 100, ohne Kappung. Sonst müsste ein Spieler in jedem Attribut 100 haben, um 100 zu erreichen.
       </div>
-      <div className="bc-hk__klein">
+      <div className="bc-hk__klein" data-hover="potenzial-karte">
         Potenzial: was der Spieler nach seinem Potenzialwert aus den Obergrenzen der Attribute erreicht{sp.potenzialRoh != null ? ` (roh ${zahl(sp.potenzialRoh, 1)})` : ""}. Die Obergrenzen werden dafür gestaucht, denn nicht jeder erreicht alle auf einmal. Es liegt nie unter der Stärke und ist nicht gedeckelt. POW, SPE, MEN und SOC zeigen das einfache Mittel ihrer drei Attribute, ungestreckt.
       </div>
-      {ovr != null ? <div className="bc-hk__klein">Der OVR ({zahl(ovr, 1)}) ist etwas anderes: er vergleicht den Spieler mit allen anderen und hängt an PP und Form der Saison.</div> : null}
+      {ovr != null ? <div className="bc-hk__klein" data-hover="potenzial-karte">Der OVR ({zahl(ovr, 1)}) ist etwas anderes: er vergleicht den Spieler mit allen anderen und hängt an PP und Form der Saison.</div> : null}
     </>
   );
 }

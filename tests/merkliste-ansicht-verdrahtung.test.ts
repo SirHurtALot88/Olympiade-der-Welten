@@ -75,7 +75,7 @@ describe("Merkliste ist ein Reiter der Scouting-Seite (22.11.)", () => {
 
   it("hat fuer jede eigene Klasse eine Regel im Stylesheet", () => {
     const klassen = new Set(
-      [...ANSICHT.matchAll(/"(merkliste-[a-z0-9-]*(?<!-))"/g)].map((treffer) => treffer[1] as string),
+      [...ANSICHT.matchAll(/(?<!data-testid=)"(merkliste-[a-z0-9-]*(?<!-))"/g)].map((treffer) => treffer[1] as string),
     );
     expect(klassen.size).toBeGreaterThan(5);
     const ohneRegel = [...klassen].filter((klasse) => !CSS.includes(`.${klasse} `) && !CSS.includes(`.${klasse} {`));
