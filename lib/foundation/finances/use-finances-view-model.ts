@@ -1,4 +1,5 @@
 "use client";
+import { barBezahltBeiKauf, ratenGebuchtInSaison } from "@/lib/finance/abloese-raten";
 
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import { ticketsSaisonbetrag } from "@/lib/arena/arena-guv";
@@ -246,8 +247,10 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
   );
   const buys = seasonTransfers.filter((entry) => entry.transferType === "buy" && entry.toTeamId === teamId);
   const sells = seasonTransfers.filter((entry) => entry.transferType === "sell" && entry.fromTeamId === teamId);
-  const buyTotal = round1(buys.reduce((sum, entry) => sum + (entry.fee ?? 0), 0));
-  const sellTotal = round1(sells.reduce((sum, entry) => sum + (entry.netCashImpact ?? entry.fee ?? 0), 0));
+  // ABLOESE-RATEN (21.12.): gebucht ist die Anzahlung plus die in dieser Saison schon gebuchten Raten.
+  const ratenSaison = ratenGebuchtInSaison(gameState, teamId, gameState.season.id);
+  const buyTotal = round1(buys.reduce((sum, entry) => sum + barBezahltBeiKauf({ fee: entry.fee ?? 0, abloeseSofort: entry.abloeseSofort }), 0) + ratenSaison.ausgabe);
+  const sellTotal = round1(sells.reduce((sum, entry) => sum + (entry.netCashImpact ?? entry.fee ?? 0), 0) + ratenSaison.erloes);
   const bewegungen: FinanceTransferBalance | null =
     buys.length > 0 || sells.length > 0
       ? { net: round1(sellTotal - buyTotal), buyTotal, sellTotal, buyCount: buys.length, sellCount: sells.length }

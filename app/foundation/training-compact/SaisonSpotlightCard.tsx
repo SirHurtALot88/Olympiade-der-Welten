@@ -156,7 +156,7 @@ export default function SaisonSpotlightCard({ model, onOpenPlayerDetails }: Sais
           <div className="nl-spotlight-kpis" data-testid="nl-spotlight-kpis">
             <div className="nl-spotlight-kpi">
               <strong className="nl-tnum">{formatNlSignedNumber(model.netSetpointsTotal, 1)}</strong>
-              <span>SP netto im Team</span>
+              <span>AP netto im Team</span>
             </div>
             <div className="nl-spotlight-kpi">
               <strong className="nl-tnum">{model.classChangeCount}</strong>
@@ -175,14 +175,14 @@ export default function SaisonSpotlightCard({ model, onOpenPlayerDetails }: Sais
           {model.rows.length > 0 ? (
             <>
               <h3 className="nl-spotlight-subhead">
-                So hat dein Training gewirkt <small>sortiert nach SP netto</small>
+                So hat dein Training gewirkt <small>sortiert nach AP netto</small>
               </h3>
               <div className="nl-spotlight-table-scroll">
                 <table className="nl-spotlight-table" data-testid="nl-spotlight-table">
                   <thead>
                     <tr>
                       <th scope="col">Spieler</th>
-                      <th scope="col">SP netto</th>
+                      <th scope="col">AP netto</th>
                       <th scope="col">Bestes Attribut</th>
                       <th scope="col">Marktwert</th>
                       <th scope="col">Einsätze</th>
@@ -225,7 +225,7 @@ export default function SaisonSpotlightCard({ model, onOpenPlayerDetails }: Sais
             <p className="nl-spotlight-liga" data-testid="nl-spotlight-league">
               Zum Vergleich: Bester Trainierer der Liga war {model.leagueBestTrainer.playerName}
               {model.leagueBestTrainer.teamName ? ` (${model.leagueBestTrainer.teamName})` : ""} mit{" "}
-              {formatNlSignedNumber(model.leagueBestTrainer.netSetpoints, 1)} SP · ligaweit wechselten{" "}
+              {formatNlSignedNumber(model.leagueBestTrainer.netSetpoints, 1)} AP · ligaweit wechselten{" "}
               {model.leagueClassChangeCount} Spieler ihre Klasse.
             </p>
           ) : null}

@@ -15,12 +15,22 @@ import { GehaltAusLage } from "./GehaltAusLage";
 import { AngebotMachen } from "./AngebotMachen";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { saisonAnzeige } from "@/lib/season/season-label";
+import type { VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 
 /** Angebot an ein anderes Team (20.12., Stempel `angebotVorgang`): der Schreibweg der Shell. */
 export type AngebotWeg = {
   /** Das aktive Team des Managers (der Kaeufer); `null`, wenn keins steuerbar ist. */
   meinTeamId: string | null;
-  biete: (playerId: string, betrag: number) => Promise<{ ok: boolean; reason: string | null }>;
+  biete: (playerId: string, betrag: number, raten?: { raten: number; sofort: number }) => Promise<{ ok: boolean; reason: string | null }>;
+  /** VERHANDLUNG-GEDULD (21.12.): Wunschvorschlag des Verkaeufers (nur lesen); fehlt der Weg oder liefert er `null`, bleibt der Kasten bei der einen Runde. */
+  wunsch?: (playerId: string) => Promise<VerhandlungsWunsch | null>;
+  /** VERHANDLUNG-GEDULD: Gegenforderung annehmen oder ablehnen, Angebot zuruecknehmen, nachbessern (neue Runde mit Betrag und Zahlweise). */
+  antworte?: (
+    angebotId: string,
+    antwort: "gegen_annehmen" | "gegen_ablehnen" | "zuruecknehmen" | "nachbessern",
+    betrag?: number,
+    raten?: { raten: number; sofort: number },
+  ) => Promise<{ ok: boolean; reason: string | null }>;
 };
 
 export type VertragsAktionen = {
