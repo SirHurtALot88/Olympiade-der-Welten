@@ -10,6 +10,7 @@
  */
 .foundation-shell-layout {
   --fb-u: clamp(12.5px, min(0.8333vw, 1.4815vh), 34px);
+  --fb-spalte: 16em;
   --fb-grund: #06080c;
   --fb-f1: #0c1017;
   --fb-f2: #121824;
@@ -51,8 +52,10 @@
   border-radius: 0;
 }
 .fb-band .fb-ort {
-  flex: none;
-  min-width: 0;
+  /* Mindestbreite für den Seitennamen: die Kennzahlen beider Kopfzeilen beginnen an derselben Kante (`--fb-spalte`). Ein längerer
+     Name („Nach dem Spieltag“) macht die Spalte breiter, statt abgeschnitten zu werden. */
+  flex: 0 0 auto;
+  min-width: var(--fb-spalte);
   animation: fb-rutsch 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .fb-band .foundation-shell-breadcrumb {
@@ -86,6 +89,8 @@
   white-space: nowrap;
 }
 .fb-band .fb-reiter {
+  /* Hinter den Kennzahlen, damit diese auf jeder Seite an derselben Kante beginnen (22.12.). */
+  order: 1;
   flex: none;
   min-width: 0;
 }
@@ -158,6 +163,7 @@
   /* rechte Gruppe (Saison, Kasse, Suche, Info, Saisonstand, Weiter) schrumpft nie: der Mittelslot gibt Platz ab,
      sonst ragt der Weiter-Knopf über den Bildschirmrand (trainingCompact) */
   flex: 0 0 auto;
+  order: 2;
   min-width: 0;
   margin-left: 0;
   display: flex;

@@ -7,12 +7,14 @@
  * Reine Anzeige: alles aus `baueEinsatzTeppich` (`lib/foundation/einsatz-teppich-modell.ts`, Punkte-Ledger), nichts wird neu gewertet.
  */
 import { useMemo, type CSSProperties } from "react";
+import type { SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { BcPanel, NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { SkalaSchild } from "@/components/foundation/broadcast/WertKaestchen";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { PassendText } from "@/components/foundation/PassendText";
 import { baueEinsatzTeppich, type TeppichSpalte, type TeppichZeile, type TeppichZelle } from "@/lib/foundation/einsatz-teppich-modell";
 import { kaestchenKlasse, kaestchenKlasseFuerStufe, STUFEN_7 } from "@/lib/foundation/stufen-farbe";
 import { de } from "../transfermarkt-modern/tm-format";
@@ -80,12 +82,15 @@ export default function TeamEinsaetze({
   spieler,
   ligaName,
   onOpenSpieler,
+  kopfZeile,
 }: {
   gameState: GameState;
   teamId: string;
   spieler: readonly TeppichSpieler[];
   ligaName: string | null;
   onOpenSpieler: (playerId: string) => void;
+  /** Kennzahlen der Seite in der zweiten Kopfzeile; ohne sie stehen die Zahlen auf der Seite. */
+  kopfZeile?: SeitenKopfZeile;
 }) {
   const wahl = useZeilenWahl();
   const teppich = useMemo(() => baueEinsatzTeppich(gameState, teamId, spieler.map((s) => s.id)), [gameState, teamId, spieler]);
@@ -126,6 +131,7 @@ export default function TeamEinsaetze({
   if (teppich.spalten.length === 0) {
     return (
       <BcPanel className="tte" titel="Einsätze der Saison">
+        {kopfZeile?.([])}
         <p className="tte-leer" data-testid="team-einsaetze-leer">Noch kein Spielplan für diese Saison.</p>
       </BcPanel>
     );
@@ -139,12 +145,43 @@ export default function TeamEinsaetze({
       kopfInhalt={
         <>
           <SkalaSchild skala="liga" name={ligaName ?? undefined} />
-          <span className="tsm-tag">
-            {teppich.gespielteTage} von {teppich.tageGesamt} Spieltagen gewertet
-          </span>
+          {kopfZeile ? null : (
+            <span className="tsm-tag">
+              {teppich.gespielteTage} von {teppich.tageGesamt} Spieltagen gewertet
+            </span>
+          )}
         </>
       }
     >
+      {kopfZeile?.([
+        {
+          id: "spieltage",
+          label: "Spieltage gewertet",
+          gross: teppich.gespielteTage,
+          klein: `von ${teppich.tageGesamt}`,
+          titel: "Gewertete Spieltage dieser Saison.",
+          testId: "team-kachel-spieltage",
+        },
+        {
+          id: "ohne",
+          label: "Ohne Einsatz",
+          gross: teppich.gespielteSpalten === 0 ? "—" : ohneEinsatz.length,
+          klein: "Spieler",
+          titel: ohneEinsatz.length > 0 && teppich.gespielteSpalten > 0 ? `Noch ohne Einsatz: ${ohneEinsatz.map((z) => spielerVon.get(z.playerId)?.name).join(", ")}` : "Spieler ohne Einsatz in dieser Saison.",
+          warnt: teppich.gespielteSpalten > 0 && ohneEinsatz.length > 0,
+          testId: "team-kachel-ohne-einsatz",
+        },
+        {
+          id: "meiste",
+          label: "Meiste PP",
+          gross: <PassendText as="span" className="fb-sk-name" mindest={0.6}>{beste && beste.einsaetze > 0 ? (spielerVon.get(beste.playerId)?.name ?? "—") : "—"}</PassendText>,
+          klein: beste && beste.einsaetze > 0 ? `${de(beste.pp)} PP` : "noch offen",
+          titel: beste && beste.einsaetze > 0 ? `${de(beste.pp)} PP in ${beste.einsaetze} von ${teppich.gespielteSpalten} gewerteten Disziplinen.` : "Sobald der erste Spieltag gewertet ist.",
+          onKlick: beste && beste.einsaetze > 0 ? () => onOpenSpieler(beste.playerId) : undefined,
+          testId: "team-kachel-meiste-pp",
+        },
+      ])}
+
       <div className="tte-legende" aria-label="Legende">
         {STUFEN_7.map((stufe) => (
           <span key={stufe} className="tte-leg">
@@ -219,19 +256,21 @@ export default function TeamEinsaetze({
         {kommtNoch > 0 ? <div className="tte-fuss">Noch offen · {kommtNoch} Spieltage</div> : null}
       </div>
 
-      <p className="tte-fazit" data-testid="team-einsaetze-fazit">
-        {beste && beste.einsaetze > 0 ? (
-          <>
-            <b>{spielerVon.get(beste.playerId)?.name}</b>
-            {` liefert am meisten: ${de(beste.pp)} PP in ${beste.einsaetze} von ${teppich.gespielteSpalten} gewerteten Disziplinen. `}
-          </>
-        ) : null}
-        {teppich.gespielteSpalten === 0
-          ? "Sobald der erste Spieltag gewertet ist, füllt sich der Teppich."
-          : ohneEinsatz.length > 0
-            ? `Noch ganz ohne Einsatz: ${ohneEinsatz.map((z) => spielerVon.get(z.playerId)?.name).join(", ")}.`
-            : "Jeder war schon dran."}
-      </p>
+      {kopfZeile ? null : (
+        <p className="tte-fazit" data-testid="team-einsaetze-fazit">
+          {beste && beste.einsaetze > 0 ? (
+            <>
+              <b>{spielerVon.get(beste.playerId)?.name}</b>
+              {` liefert am meisten: ${de(beste.pp)} PP in ${beste.einsaetze} von ${teppich.gespielteSpalten} gewerteten Disziplinen. `}
+            </>
+          ) : null}
+          {teppich.gespielteSpalten === 0
+            ? "Sobald der erste Spieltag gewertet ist, füllt sich der Teppich."
+            : ohneEinsatz.length > 0
+              ? `Noch ganz ohne Einsatz: ${ohneEinsatz.map((z) => spielerVon.get(z.playerId)?.name).join(", ")}.`
+              : "Jeder war schon dran."}
+        </p>
+      )}
     </BcPanel>
   );
 }

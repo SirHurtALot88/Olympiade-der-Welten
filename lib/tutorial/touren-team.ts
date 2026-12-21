@@ -22,7 +22,7 @@ export const TEAM_SCHRITTE: readonly TourSchritt[] = [
     wirkt: "Nichts wird gebucht, du schaust nur.",
   },
   {
-    id: "team.staerke", art: "I", ziel: t("team-kennzahlen"), ansichten: ["teams"],
+    id: "team.staerke", art: "I", ziel: t("kopf-kachel-staerke"), ansichten: ["teams"],
     titel: "Kaderstärke",
     was: "Dein Rang nach Kaderstärke. Sie zählt in jeder Disziplin nur die besten 6 deiner Spieler. Rang 1 ist immer der Beste.",
     tust: "Auf eine Kachel klicken öffnet die Ränge dazu.",

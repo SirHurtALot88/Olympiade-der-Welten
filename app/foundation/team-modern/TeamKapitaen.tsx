@@ -9,6 +9,7 @@
  */
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useMemo, useState } from "react";
+import type { SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -43,6 +44,7 @@ export default function TeamKapitaen({
   portraitVon,
   onWechseln,
   onErnennen,
+  kopfZeile,
 }: {
   gameState: GameState;
   teamId: string;
@@ -52,6 +54,8 @@ export default function TeamKapitaen({
   onWechseln?: () => void;
   /** Nimmt den Vorschlag der Binde als Kapitän an (nur solange noch niemand ernannt ist). */
   onErnennen?: (playerId: string) => void | Promise<void>;
+  /** Kennzahlen der Seite in der zweiten Kopfzeile; ohne sie stehen die Zahlen auf der Seite. */
+  kopfZeile?: SeitenKopfZeile;
 }) {
   const kachel = useMemo(() => kapitaensKachel(gameState, teamId), [gameState, teamId]);
   const alt = useMemo(() => (kapitaensProfilAktiv(gameState) ? null : kapitaenAltFormel(gameState, teamId)), [gameState, teamId]);
@@ -64,6 +68,7 @@ export default function TeamKapitaen({
   if (!kapitaensProfilAktiv(gameState)) {
     return (
       <div className="kpt kpt-kachel-leer" data-testid="team-kapitaen-alt">
+        {kopfZeile?.([])}
         {alt ? (
           <section className="kpt-tafel kpt-tk" data-testid="team-kapitaen-alt-traeger">
             <div className="kpt-tk-kopf">
@@ -98,6 +103,7 @@ export default function TeamKapitaen({
   if (!kachel) {
     return (
       <div className="kpt kpt-kachel-leer" data-testid="team-kapitaen-leer">
+        {kopfZeile?.([])}
         <p>Kein Kader, keine Binde.</p>
       </div>
     );
@@ -122,6 +128,19 @@ export default function TeamKapitaen({
 
   return (
     <div className="kpt kpt-kachel" data-testid="team-kapitaen">
+      {kopfZeile?.([
+        { id: "moral", label: "Moral gepuffert", gross: vz(zaehler.moralGepuffert), klein: "Punkte im Kader", titel: `Punkte jetzt im Kader (${zaehler.spieler} Spieler): Rückhalt, Kabinenfrieden, Aufrichten.`, testId: "team-kachel-moral" },
+        { id: "form", label: "Form gebucht", gross: vz(zaehler.formGebucht), klein: "Punkte", titel: `Punkte in ${zaehler.formDisziplinen} von ${zaehler.disziplinen} Disziplinen.`, testId: "team-kachel-form" },
+        {
+          id: "druck",
+          label: "Vorstands-Druck",
+          gross: vz(-zaehler.vorstand),
+          klein: "Draht zum Vorstand",
+          titel: zaehler.druckJetzt != null && druckOhne != null ? `Jetzt ${zaehler.druckJetzt.toFixed(1).replace(".", ",")} statt ${druckOhne.toFixed(1).replace(".", ",")}.` : "Draht zum Vorstand.",
+          testId: "team-kachel-druck",
+        },
+        { id: "werbegeld", label: "Werbegeld", gross: vz(zaehler.werbegeld), klein: "Punkte Team-Anteil", titel: "Punkte Team-Anteil (Posten „Kapitän“).", testId: "team-kachel-werbegeld" },
+      ])}
       <section className="kpt-tafel kpt-tk">
         <div className="kpt-tk-kopf">
           <PortraitBild portrait={portraitVon(binde.traeger)} className="kachel" />
@@ -198,30 +217,32 @@ export default function TeamKapitaen({
       <section className="kpt-tafel">
         <h3>Was die Binde in dieser Saison bewirkt hat</h3>
         <p>Jeder Eintrag ist eine gebuchte Wirkung aus dem Profil. Nichts davon wird gewürfelt.</p>
-        <div className="kpt-zaehler">
-          <div>
-            <span className="kpt-gk">Moral gepuffert</span>
-            <b className={`kpt-t ${ton(zaehler.moralGepuffert)}`}>{vz(zaehler.moralGepuffert)}</b>
-            <small>Punkte jetzt im Kader ({zaehler.spieler} Spieler): Rückhalt, Kabinenfrieden, Aufrichten</small>
+        {kopfZeile ? null : (
+          <div className="kpt-zaehler">
+            <div>
+              <span className="kpt-gk">Moral gepuffert</span>
+              <b className={`kpt-t ${ton(zaehler.moralGepuffert)}`}>{vz(zaehler.moralGepuffert)}</b>
+              <small>Punkte jetzt im Kader ({zaehler.spieler} Spieler): Rückhalt, Kabinenfrieden, Aufrichten</small>
+            </div>
+            <div>
+              <span className="kpt-gk">Form gebucht</span>
+              <b className="kpt-t wertung">{vz(zaehler.formGebucht)}</b>
+              <small>
+                Punkte in {zaehler.formDisziplinen} von {zaehler.disziplinen} Disziplinen
+              </small>
+            </div>
+            <div>
+              <span className="kpt-gk">Vorstands-Druck</span>
+              <b className={`kpt-t ${ton(zaehler.vorstand)}`}>{vz(-zaehler.vorstand)}</b>
+              <small>{zaehler.druckJetzt != null && druckOhne != null ? `jetzt ${zaehler.druckJetzt.toFixed(1).replace(".", ",")} statt ${druckOhne.toFixed(1).replace(".", ",")}` : "Draht zum Vorstand"}</small>
+            </div>
+            <div>
+              <span className="kpt-gk">Werbegeld</span>
+              <b className={`kpt-t ${ton(zaehler.werbegeld)}`}>{vz(zaehler.werbegeld)}</b>
+              <small>Punkte Team-Anteil (Posten „Kapitän“)</small>
+            </div>
           </div>
-          <div>
-            <span className="kpt-gk">Form gebucht</span>
-            <b className="kpt-t wertung">{vz(zaehler.formGebucht)}</b>
-            <small>
-              Punkte in {zaehler.formDisziplinen} von {zaehler.disziplinen} Disziplinen
-            </small>
-          </div>
-          <div>
-            <span className="kpt-gk">Vorstands-Druck</span>
-            <b className={`kpt-t ${ton(zaehler.vorstand)}`}>{vz(-zaehler.vorstand)}</b>
-            <small>{zaehler.druckJetzt != null && druckOhne != null ? `jetzt ${zaehler.druckJetzt.toFixed(1).replace(".", ",")} statt ${druckOhne.toFixed(1).replace(".", ",")}` : "Draht zum Vorstand"}</small>
-          </div>
-          <div>
-            <span className="kpt-gk">Werbegeld</span>
-            <b className={`kpt-t ${ton(zaehler.werbegeld)}`}>{vz(zaehler.werbegeld)}</b>
-            <small>Punkte Team-Anteil (Posten „Kapitän“)</small>
-          </div>
-        </div>
+        )}
         {kachel.verlauf.length === 0 ? (
           <p className="kpt-leer" data-testid="team-kapitaen-verlauf-leer">
             Noch kein Spieltag gebucht. Nach jedem Spieltag steht hier, was die Binde in jeder Disziplin gebucht hat.

@@ -346,7 +346,7 @@ export const KAPITEL: readonly Kapitel[] = [
         bereich: "training",
       },
       {
-        id: "training.vorlieben", art: "I", ziel: t("training-kennzahl-vorlieben"),
+        id: "training.vorlieben", art: "I", ziel: t("training-spalte-vorlieben"),
         titel: "Lieblings-Disziplinen",
         was: "Jeder Spieler mag in dieser Saison zwei Disziplinen und eine nicht.",
         tust: "Wenn es passt: Wünsche erfüllen.",

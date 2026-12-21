@@ -2,15 +2,14 @@
 
 /**
  * KACHEL „VORSTAND“ in den Finanzen (Chris, 21.12.): Vertrauen des Vorstands und die Freigabe in Prozent stehen bei den Kassenzahlen, nicht
- * nur im Office und in den Budgets. Maus darüber zeigt den kleinen Verlauf (Vorsaison bis jetzt) und die Stufenleiter.
+ * nur im Office und in den Budgets. Maus darüber zeigt den kleinen Verlauf (Vorsaison bis jetzt) und die Stufenleiter. Seit 22.12. in der
+ * zweiten Kopfzeile, auf allen Reitern der Finanzen.
  *
  * Nur Anzeige. Die Zahlen kommen aus derselben Stelle wie das Budget (`VorstandBudgetStand`: Vertrauen, wirksame Quote, Stufe) und aus der
  * Stufentabelle dieses Spielstands (`vorstandStufenFuer`). Einen gespeicherten Vertrauensverlauf über die Spieltage gibt es im Spielstand nicht;
  * gezeigt wird deshalb, was da ist: das Vertrauen am Ende der Vorsaison und das von heute.
  */
-import type { CSSProperties } from "react";
-
-import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
+import type { SeitenKachel } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { VORSTAND_STUFE_NAME, vorstandStufenFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 
@@ -41,7 +40,8 @@ function Verlauf({ vorsaison, jetzt, grenzen }: { vorsaison: number | null; jetz
   );
 }
 
-export function VorstandKachel({ stand, gameState, teamId }: { stand: VorstandBudgetStand; gameState: GameState; teamId: string }) {
+/** Die Kachel „Vorstand“ für die zweite Kopfzeile: Vertrauen und Freigabe, Maus darüber zeigt Verlauf und Stufenleiter. */
+export function vorstandKachel(stand: VorstandBudgetStand, gameState: GameState, teamId: string): SeitenKachel {
   const vertrauen = stand.vertrauen;
   const prozent = Math.round((stand.gedeckelt ? stand.wirksamerAnteil : 1) * 100);
   const stufen = vorstandStufenFuer(gameState);
@@ -71,18 +71,13 @@ export function VorstandKachel({ stand, gameState, teamId }: { stand: VorstandBu
         })}
       </div>
     );
-  return (
-    <HoverKarte<HTMLDivElement> inhalt={hover} ausrichtung="mitte" breite={250}>
-      {(h) => (
-        <div {...h} tabIndex={0} className="fin-vst" data-testid="fin-vorstand-kachel" style={{ "--n": 1 } as CSSProperties}>
-          <small>Vorstand</small>
-          <strong className="bc-t">
-            {vertrauen == null ? "—" : de1(vertrauen)}
-            <span> Vertrauen</span>
-          </strong>
-          <small className="fin-vst-frei">Freigabe {prozent} %</small>
-        </div>
-      )}
-    </HoverKarte>
-  );
+  return {
+    id: "vorstand",
+    label: "Vorstand",
+    gross: vertrauen == null ? "—" : de1(vertrauen),
+    klein: `Freigabe ${prozent} %`,
+    titel: "Vertrauen des Vorstands (von 10) und wie viel Budget er freigibt.",
+    hover,
+    testId: "fin-vorstand-kachel",
+  };
 }

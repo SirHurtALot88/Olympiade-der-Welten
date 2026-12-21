@@ -2,6 +2,7 @@
 
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState, type CSSProperties } from "react";
+import type { SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -38,6 +39,8 @@ type Props = {
   stufeVon: (playerId: string) => NebelStufe;
   portraitVon: (playerId: string) => Portrait;
   onOpenSpieler: (playerId: string) => void;
+  /** Kennzahlen der Seite in der zweiten Kopfzeile; ohne sie stehen die Zahlen auf der Seite. */
+  kopfZeile?: SeitenKopfZeile;
 };
 
 const KURZ: Record<string, string> = {
@@ -147,7 +150,7 @@ function EinsaetzeZelle({ pp, name }: { pp: SpielerPpEinsaetze | null; name: str
   );
 }
 
-export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaName, rangLiga, rangAlle, stufeVon, portraitVon, onOpenSpieler }: Props) {
+export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaName, rangLiga, rangAlle, stufeVon, portraitVon, onOpenSpieler, kopfZeile }: Props) {
   const [fokus, setFokus] = useState<string | null>(null);
   const [reihenArt, setReihenArt] = useState<ReihenSortierung>("achse");
 
@@ -220,6 +223,26 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
   return (
     <div className={`tsm-dc${fokus ? " fok" : ""}`} data-testid="team-depth" data-fokus={fokus ?? undefined}>
       <SeitenInfo seite="team.tiefe" />
+      {kopfZeile?.([
+        {
+          id: "duenn",
+          label: "Dünn besetzt",
+          gross: modell.tafeln.reduce((summe, t) => summe + t.duennAnzahl, 0),
+          klein: `von ${modell.disziplinAnzahl} Disziplinen`,
+          titel: "Disziplinen, in denen die Bank dünn ist, über alle vier Achsen.",
+          warnt: modell.tafeln.some((t) => t.duennAnzahl > 0),
+          testId: "team-kachel-duenn",
+        },
+        {
+          id: "engstellen",
+          label: "Engstellen",
+          gross: engAnzahl,
+          klein: `von ${modell.disziplinAnzahl} Disziplinen`,
+          titel: "Disziplinen, deren Einsatzplätze nicht mit fähigen Spielern besetzbar sind.",
+          warnt: engAnzahl > 0,
+          testId: "team-kachel-engstellen",
+        },
+      ])}
       {modell.tafeln.map((t) => (
         <section key={t.achse} className={`tsm-pan tsm-dq a-${t.achse}`} data-testid={`depth-tafel-${t.achse}`}>
           <header className="tsm-pk">
@@ -287,9 +310,11 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
           <header className="tsm-pk">
             <h2>Engstellen</h2>
             <span className="tsm-spc" />
-            <span className={`tsm-tag ${engAnzahl ? "w" : "g"}`}>
-              {engAnzahl} von {modell.disziplinAnzahl}
-            </span>
+            {kopfZeile ? null : (
+              <span className={`tsm-tag ${engAnzahl ? "w" : "g"}`}>
+                {engAnzahl} von {modell.disziplinAnzahl}
+              </span>
+            )}
           </header>
           <div className="tsm-pb tsm-pb-eng">
             {engAnzahl === 0 ? (

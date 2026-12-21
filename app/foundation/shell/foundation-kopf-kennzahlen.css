@@ -5,7 +5,7 @@
 .fb-kz.bc {
   display: flex;
   align-items: stretch;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.5em;
   flex: 1 1 0;
   min-width: 0;
@@ -13,8 +13,10 @@
   background: none;
 }
 .fb-kz .fb-kz-kachel {
-  flex: 0 1 auto;
+  /* Feste Breite in beiden Zeilen: die Kacheln stehen genau untereinander (PM-Sichtung 22.12.). */
+  flex: 0 1 11em;
   min-width: 0;
+  overflow: hidden;
   font: inherit;
   color: var(--bc-tinte);
   text-align: left;
@@ -69,4 +71,80 @@
 }
 .fb-kz .fb-kz-toepfe em {
   font-style: normal;
+}
+
+/*
+ * ZWEITE ZEILE (Chris 21.12. abends): die wichtigsten Kennzahlen der jeweiligen Seite, auf allen Teamseiten in derselben Form wie
+ * Zeile 1. Links eine Spalte so breit wie der Seitenname oben (`--fb-spalte`), damit die Kacheln an derselben Kante beginnen.
+ */
+.fb-kz.fb-kz--seite {
+  flex: 1 1 100%;
+  /* Derselbe Abstand wie zwischen Seitenname und erster Kachel in Zeile 1 (Abstand des Bandes). */
+  gap: 1.1em;
+}
+.fb-kz--seite .fb-sk-vorne {
+  flex: 0 0 var(--fb-spalte);
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.fb-kz--seite .fb-sk-kacheln {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5em;
+  min-width: 0;
+}
+.fb-kz--seite .fb-sk-hinten {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.fb-kz--seite .fb-kz-kachel {
+  flex-basis: 11em;
+  width: 11em;
+}
+.fb-kz .fb-kz-kachel.is-warn {
+  border-top-color: var(--bc-acht, #f0a040);
+}
+.fb-kz button.fb-kz-kachel.ohne-klick {
+  cursor: default;
+}
+.fb-kz--seite .fb-sk-dach {
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bc-gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.fb-kz--seite .fb-sk-merk {
+  flex: none;
+  font: inherit;
+  font-size: 1.1em;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--bc-leise);
+}
+.fb-kz--seite .fb-sk-merk.is-gemerkt {
+  color: var(--bc-gold);
+}
+.fb-kz--seite .fb-sk-merk:hover {
+  color: var(--bc-creme);
+}
+/* Namen in einer Kachel (Kapitän, beste Spielerin): kleiner als eine Zahl, nie abgeschnitten ohne Zeichen. */
+.fb-kz .fb-sk-name {
+  display: block;
+  font-size: 0.68em;
+  line-height: 1.55;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
