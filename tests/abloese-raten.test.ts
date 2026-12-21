@@ -206,11 +206,12 @@ describe("KI-Kaeufer mit Raten", () => {
     expect(kiRatenGebot(gs, { preis: 40, kasseFrei: 50, jahresRahmen: 10, satz: 0.25 })).toEqual({ betrag: 40, sofort: 40, raten: 0 });
   });
   it("fehlt Sofortgeld, bietet er die halbe Kasse sofort und den Rest in so wenigen Raten wie noetig, mit Aufschlag", () => {
-    const g = kiRatenGebot(gs, { preis: 60, kasseFrei: 20, jahresRahmen: 15, satz: 0.25 })!;
+    // S6: die erste Rate faellt dort, wo der Kauf ausgefuehrt wird (im Fenster nach der Mitte, also in der naechsten Saison): eine Saison Wartezeit, daher etwas mehr Aufschlag und ein weiterer Rahmen.
+    const g = kiRatenGebot(gs, { preis: 60, kasseFrei: 20, jahresRahmen: 25, satz: 0.25 })!;
     expect(g.sofort).toBe(10);
     expect(g.raten).toBeGreaterThan(0);
     expect(g.betrag).toBeGreaterThan(60);
-    expect((g.betrag - g.sofort) / g.raten).toBeLessThanOrEqual(15 + 1e-9);
+    expect((g.betrag - g.sofort) / g.raten).toBeLessThanOrEqual(25 + 1e-9);
   });
   it("passt auch die fuenfte Rate nicht in sein Jahresbudget, bietet er nichts", () => {
     expect(kiRatenGebot(gs, { preis: 200, kasseFrei: 2, jahresRahmen: 5, satz: 0.25 })).toBeNull();

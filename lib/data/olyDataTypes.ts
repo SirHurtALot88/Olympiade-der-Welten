@@ -3644,6 +3644,10 @@ export type AngebotVorgangRecord = {
   spieler?: SpielerGespraechRecord | null;
   /** VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus im Gebot. */
   klauseln?: AngebotKlauseln | null;
+  /** KI_KAEUFER (S6): Zahlungsbereitschaft des KI-Kaeufers in Sofortgeld (aus `kiGebote`); damit antwortet er auf Gegenforderungen. Fehlt bei Angeboten von Menschen. */
+  kiZahlung?: number | null;
+  /** KI_KAEUFER (S6): der Verlauf der Verhandlung eines KI-Angebots, Zeile fuer Zeile (hoechstens 12), fuer Anzeige und Beleg. */
+  kiVerlauf?: Array<{ von: "kaeufer" | "verkaeufer"; art: "gebot" | "gegenforderung" | "letztes" | "angenommen" | "abgelehnt" | "gescheitert"; betrag: number | null }> | null;
   /** VERHANDLUNG-KLAUSELN (S8): der Wechsel kam ueber die Ausstiegsklausel des Spielers zustande (das Team musste nicht antworten, Betrag = Klausel). */
   ausstieg?: boolean | null;
   aktualisiertAm?: string | null;
@@ -5190,6 +5194,8 @@ export type SeasonState = {
   verhandlungInteressen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERHANDLUNG_SPIELER (S5, 21.12., lib/resolve/verhandlung-spieler.ts): Wechselliste der laufenden Saison. */
   verhandlungKlauseln?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KI_KAEUFER (S6, 21.12., lib/resolve/ki-kaeufer.ts): KI-Klubs verhandeln als Kaeufer. Wechselliste der laufenden Saison. */
+  kiKaeufer?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   verhandlungSpieler?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERHANDLUNG_SPIELRAUM (21.12., lib/resolve/verhandlung-spielraum.ts): Wechselliste der laufenden Saison. */
   verhandlungSpielraum?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;

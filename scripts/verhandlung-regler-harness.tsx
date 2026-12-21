@@ -67,7 +67,7 @@ function Wurzel() {
     : modus === "gespraech-offen" || modus === "gespraech-gegen" || modus === "gespraech-einig" || modus.startsWith("forderung") ? [angebot({ status: "angenommen", betrag: 66, runde: 2, reserviert: 16.5 })]
     : modus === "gespraech-nein" ? [angebot({ status: "gescheitert", betrag: 66, runde: 2, reserviert: 0, grund: "spieler_nein", spieler: { phase: "nein" } })]
     : [];
-  const ausstieg = { art: "ausstieg" as const, satz: "Sie kommt aus einem stärkeren Umfeld und will sich den Weg zurück offenhalten: eine Ausstiegsklausel über der Ablöse (66 C), 3 Saisons lang. Sie wünscht sich das 1,6-Fache. Wer so viel auf einen Schlag bietet, holt sie ohne Verhandlung.", gewaehrtProzent: -3, abgelehntProzent: 6.4, ausstieg: { basis: 66, wunsch: 1.6, min: 1.3, max: 2, schritt: 0.1, vielfaches: 1.6 } };
+  const ausstieg = { art: "ausstieg" as const, satz: "Sie kommt aus einem stärkeren Umfeld und will sich den Weg zurück offenhalten: eine Ausstiegsklausel über der Ablöse (66 C), über die ganze Vertragslaufzeit. Sie wünscht sich das 1,6-Fache. Wer so viel auf einen Schlag bietet, holt sie ohne Verhandlung.", gewaehrtProzent: -3, abgelehntProzent: 6.4, ausstieg: { basis: 66, wunsch: 1.6, min: 1.3, max: 2, schritt: 0.1, vielfaches: 1.6 } };
   const praemie = { art: "praemie" as const, satz: "Sie will sich ihren Platz verdienen: eine Prämie für jeden Einsatz in den ersten 10 Einsätzen (0,06 C je Einsatz).", gewaehrtProzent: -3, abgelehntProzent: 5.2, ausstieg: null };
   const spielerAnsicht: SpielerGespraechAnsicht =
     modus === "forderung-ausstieg" ? gespraech("offen", { forderung: ausstieg })

@@ -13,6 +13,7 @@
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { registriereEinsatzPraemie } from "@/lib/finance/klauseln-buchung";
 import { abloeseSaisonNr } from "@/lib/finance/abloese-raten";
+import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import { hash01 } from "@/lib/market/angebot-verhandlung";
 import { ausstiegBetragAus, ausstiegRabatt, ausstiegVielfachesBegrenzen, AUSSTIEG } from "@/lib/market/klauseln";
 import { traitsVon } from "@/lib/market/kaderrolle";
@@ -28,7 +29,10 @@ export const SPIELER_KLAUSELN = {
   /** Grundchance auf eine Einsatzpraemie; dazu Zuschlag bei Soeldner, Fleissigen, Besessenen. */
   praemieChance: 0.25,
   praemieTraitPlus: 0.5,
-  /** Laufzeit der Ausstiegsklausel in Saisons; Hoehe = Vielfaches von max(Marktwert, gezahlte Abloese), siehe `AUSSTIEG` in `klauseln.ts` (1,3 bis 2,0, sein Wunsch nach Staerke und Typ). */
+  /**
+   * Die Ausstiegsklausel gilt ueber die GANZE Vertragslaufzeit (Chris 21.12.: ein groesserer Verein soll ihn in den naechsten Jahren auf jeden Fall rauskaufen koennen; Laufzeit 1 bis 5).
+   * `ausstiegSaisons` ist nur der Ersatz, wenn die Laufzeit beim Wechsel nicht bekannt ist. Hoehe = Vielfaches von max(Marktwert, gezahlte Abloese), siehe `AUSSTIEG` in `klauseln.ts` (1,3 bis 2,0, sein Wunsch nach Staerke und Typ).
+   */
   ausstiegSaisons: 3,
   /** Einsatzpraemie: Einsaetze (je Disziplin) und Anteil seines Jahresgehalts je Einsatz, mindestens. */
   praemieEinsaetze: 10,
@@ -170,10 +174,22 @@ export function ausstiegBetragFuer(forderung: SpielerForderung, vielfaches?: num
 export function forderungSatz(forderung: SpielerForderung, gehalt: number | null, pr: Pronomen): string {
   if (forderung.art === "ausstieg") {
     const herkunft = forderung.herkunftStaerker ? `${pr.Er} kommt aus einem stärkeren Umfeld und will sich den Weg zurück offenhalten` : `${pr.Er} will sich den Weg offenhalten`;
-    return `${herkunft}: eine Ausstiegsklausel über der Ablöse (${zahl(forderung.ausstiegBasis ?? 0)} C), ${SPIELER_KLAUSELN.ausstiegSaisons} Saisons lang. ${pr.Er} wünscht sich das ${zahl(forderung.ausstiegWunsch ?? 0)}-Fache. Wer so viel auf einen Schlag bietet, holt ${pr.ihn} ohne Verhandlung.`;
+    return `${herkunft}: eine Ausstiegsklausel über der Ablöse (${zahl(forderung.ausstiegBasis ?? 0)} C), über die ganze Vertragslaufzeit. ${pr.Er} wünscht sich das ${zahl(forderung.ausstiegWunsch ?? 0)}-Fache. Wer so viel auf einen Schlag bietet, holt ${pr.ihn} ohne Verhandlung.`;
   }
   const je = gehalt != null ? ` (${zahl(praemieJeEinsatz(gehalt))} C je Einsatz)` : "";
   return `${pr.Er} will sich ${pr.sein("en")} Platz verdienen: eine Prämie für jeden Einsatz in den ersten ${forderung.einsaetze} Einsätzen${je}.`;
+}
+
+/**
+ * Bis zu welcher Saison (Laufnummer) gilt die Ausstiegsklausel? Ueber die ganze Vertragslaufzeit (1 bis 5 Saisons). Der Vertrag beginnt mit der Saison des Wechsels; im Fenster zum Saisonwechsel
+ * mit der naechsten. Ohne bekannte Laufzeit gilt `ersatz` (die Vorgabe der Forderung).
+ */
+export function ausstiegBisSaisonNr(gameState: GameState, laufzeit: number | null | undefined, ersatz: number | null | undefined): number {
+  const jetzt = abloeseSaisonNr(gameState.season.id);
+  const l = Number(laufzeit);
+  if (!Number.isFinite(l) || l < 1) return ersatz ?? jetzt;
+  const start = istWechselFensterOffen(gameState) ? jetzt + 1 : jetzt;
+  return start + Math.min(5, Math.round(l)) - 1;
 }
 
 /** Ist die Ausstiegsklausel dieses Eintrags jetzt noch gueltig? */
@@ -188,17 +204,18 @@ export function ausstiegGilt(gameState: GameState, eintrag: Pick<RosterEntry, "a
  */
 export function mitGewaehrterForderung(
   gameState: GameState,
-  eingabe: { angebotId: string; playerId: string; kaeuferTeamId: string; forderung: SpielerForderung; gehalt: number; vielfaches?: number | null },
+  eingabe: { angebotId: string; playerId: string; kaeuferTeamId: string; forderung: SpielerForderung; gehalt: number; vielfaches?: number | null; laufzeit?: number | null },
 ): GameState {
   const { forderung } = eingabe;
   if (forderung.art === "ausstieg") {
     const betrag = ausstiegBetragFuer(forderung, eingabe.vielfaches);
     if (!(betrag > 0)) return gameState;
+    const bis = ausstiegBisSaisonNr(gameState, eingabe.laufzeit, forderung.ausstiegBisSaisonNr);
     let gesetzt = false;
     const rosters = gameState.rosters.map((eintrag) => {
       if (eintrag.teamId !== eingabe.kaeuferTeamId || eintrag.playerId !== eingabe.playerId) return eintrag;
       gesetzt = true;
-      return { ...eintrag, ausstiegsKlausel: { betrag, bisSaisonNr: forderung.ausstiegBisSaisonNr ?? abloeseSaisonNr(gameState.season.id), seasonId: gameState.season.id } };
+      return { ...eintrag, ausstiegsKlausel: { betrag, bisSaisonNr: bis, seasonId: gameState.season.id } };
     });
     return gesetzt ? { ...gameState, rosters } : gameState;
   }

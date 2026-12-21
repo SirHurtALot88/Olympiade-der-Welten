@@ -1,0 +1,72 @@
+/**
+ * KI ALS KAEUFER, ANLEGEN (S6, 21.12., Stempel `kiKaeufer`, Doku `docs/regeln/ki-kaeufer.md`). Die Entscheidungen stehen in `ki-kaeufer.ts`, das Antworten auf Gegenforderungen im Vorgang
+ * (`kiKaeuferAntwortet`, `verwalteAngebote`); hier entstehen die ANGEBOTE selbst, aus den Geboten der KI-Teams (`seasonState.kiGebote`, KB1a).
+ *
+ * Im Spieltagsabschluss, bevor der Vorgang die Antworten verteilt: jeder KI-Klub legt hoechstens EIN neues Angebot je Abschluss an (die Gebote kommen zu den Fenstern; so verteilen sich seine Angebote
+ * ueber die Abschluesse und ballen sich nie), ein menschlicher Verkaeufer bekommt hoechstens zwei neue je Abschluss (Postfach nicht fluten). Eroeffnung unter dem Richtpreis, Zahlweise nach der Vorliebe des
+ * Verkaeufers; hat der Spieler eine gueltige Ausstiegsklausel (S8), die in die Zahlungsbereitschaft des Klubs passt, holt er ihn zur Klausel (sofort angenommen). Nie zweimal derselbe Klub fuer
+ * denselben Spieler in einer Saison (ein gescheiterter Versuch bleibt gescheitert).
+ */
+import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { angeboteDerSaison } from "@/lib/market/angebot-lesen";
+import { angebotVorgangAktiv, kiAntwortetFuer, kiKaeuferAktiv, kiKaeuferBudget, legeAngebotAn, verhandlungKlauselnAktiv } from "@/lib/market/angebot-vorgang";
+import { KI_KAEUFER, kiEroeffnung, kiZahlweise, verkaeuferSicht } from "@/lib/market/ki-kaeufer";
+import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
+import type { PersistenceService } from "@/lib/persistence/types";
+
+/** Legt die neuen Angebote der KI-Klubs an. Rein; ohne Regel oder ohne Gebote dieselbe Referenz. */
+export function legeKiAngebote(gameState: GameState): GameState {
+  if (!kiKaeuferAktiv(gameState)) return gameState;
+  const gebote = gameState.seasonState.kiGebote;
+  if (!gebote || gebote.seasonId !== gameState.season.id || gebote.gebote.length === 0) return gameState;
+  let stand = gameState;
+  const neuJeTeam = new Map<string, number>();
+  const anMensch = new Map<string, number>();
+  for (const gebot of gebote.gebote) {
+    if (!istKiTeam(stand, gebot.teamId)) continue;
+    if ((neuJeTeam.get(gebot.teamId) ?? 0) >= KI_KAEUFER.maxNeueJeTeam) continue;
+    const roster = stand.rosters.find((eintrag) => eintrag.teamId === gebot.besitzerTeamId && eintrag.playerId === gebot.playerId);
+    if (!roster) continue;
+    if (angeboteDerSaison(stand).some((eintrag) => eintrag.kaeuferTeamId === gebot.teamId && eintrag.playerId === gebot.playerId)) continue;
+    const mensch = !kiAntwortetFuer(stand, gebot.besitzerTeamId);
+    if (mensch && (anMensch.get(gebot.besitzerTeamId) ?? 0) >= KI_KAEUFER.maxAnMenschJeAbschluss) continue;
+    const zb = gebot.zahlungsbereitschaft;
+    const budget = kiKaeuferBudget(stand, gebot.teamId);
+    const klausel = roster.ausstiegsKlausel;
+    let zahlweise: { betrag: number; sofort: number; raten: number } | null;
+    if (verhandlungKlauselnAktiv(stand) && klausel && ausstiegGilt(stand, roster) && klausel.betrag <= zb + KI_KAEUFER.eps && klausel.betrag <= budget.kasseFrei + KI_KAEUFER.eps) {
+      // Die Ausstiegsklausel zieht er sofort und ohne Raten (so ist sie gemeint); der Vorgang nimmt das Angebot gleich an.
+      zahlweise = { betrag: klausel.betrag, sofort: klausel.betrag, raten: 0 };
+    } else {
+      zahlweise = kiZahlweise(stand, { wert: kiEroeffnung(gebot), zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
+    }
+    if (!zahlweise) continue;
+    const ergebnis = legeAngebotAn(stand, {
+      kaeuferTeamId: gebot.teamId,
+      playerId: gebot.playerId,
+      betrag: zahlweise.betrag,
+      sofort: zahlweise.raten > 0 ? zahlweise.sofort : null,
+      raten: zahlweise.raten > 0 ? zahlweise.raten : null,
+      anbieterart: "ki",
+      kiZahlung: zb,
+    });
+    if (!ergebnis.ok) continue;
+    stand = ergebnis.gameState;
+    neuJeTeam.set(gebot.teamId, (neuJeTeam.get(gebot.teamId) ?? 0) + 1);
+    if (mensch) anMensch.set(gebot.besitzerTeamId, (anMensch.get(gebot.besitzerTeamId) ?? 0) + 1);
+  }
+  return stand;
+}
+
+/** Hook des Spieltagsabschlusses (vor `fuehreAngeboteAus`): legt die Angebote an und speichert. Gibt die Zahl neuer Angebote zurueck; ein Fehler kippt den Spieltag nie (der Aufrufer faengt ihn). */
+export function legeKiAngeboteImAbschluss(input: { saveId: string; persistence: PersistenceService }): number {
+  const save = input.persistence.getSaveById(input.saveId);
+  if (!save) return 0;
+  const gs = save.gameState;
+  if (!angebotVorgangAktiv(gs, gs.matchdayState?.matchdayId ?? null) || !kiKaeuferAktiv(gs)) return 0;
+  const neu = legeKiAngebote(gs);
+  if (neu === gs) return 0;
+  input.persistence.saveSingleplayerState(input.saveId, neu, { status: save.status });
+  return (neu.seasonState.angebote?.length ?? 0) - (gs.seasonState.angebote?.length ?? 0);
+}
