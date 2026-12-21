@@ -118,11 +118,11 @@ describe("rateOrder", () => {
     // Ohne Kaeufer-Versand (Inland) bleibt es die Provision auf den Artikel.
     expect(rateOrder({ ...base, country: "DE", shippingPaid: 0 }).fee).toBeCloseTo(orderFee(7.99, S, AT, DEFAULT_EBAY_PROMO).fee, 2);
   });
-  it("Inland: Standardbrief unter 30 € Warenkorb, ab 30 € Einschreiben Einwurf plus 110er Marke (99 %)", () => {
+  it("Inland: Standardbrief unter 30 € Warenkorb, ab 30 € Einschreiben Einwurf plus Marke (voller Einwurf)", () => {
     const klein = rateOrder({ items: [{ qty: 1, unitPrice: 4.24, ek: 0.5 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "DE" });
     expect(klein.postage).toBeCloseTo(0.9725, 2);
     const gross = rateOrder({ items: [{ qty: 1, unitPrice: 32.93, ek: 9.4 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "DE" });
-    expect(gross.postage).toBeCloseTo(1.1 + 2.35 * 0.99, 2);
+    expect(gross.postage).toBeCloseTo(1.1 + 2.35, 2);
   });
   it("EK von Hand mit 0 zählt als bekannt (Karte aus dem Display)", () => {
     const base = { settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO };
@@ -183,6 +183,13 @@ describe("Versandart und Positionsrechnung (Review 02.12., B1/B2)", () => {
     const aus = rateOrder({ items: [{ qty: 1, unitPrice: 35, ek: 1 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "FR" });
     expect(aus.registered).toBe(false);
     expect(aus.foreign).toBe(true);
+  });
+  it("Einschreiben: voller Einwurf, Marke 0,95 / ab 4 Artikeln 1,10 / ab 12 Artikeln 1,80 (Chris, 21.12.)", () => {
+    const sh = { ...DEFAULT_ORDER_SHIPPING, domesticStamp: 0.95, domesticRegisteredShare: 0.15 };
+    const p = (n: number) => orderShipping(n, false, sh, S, SHOP, 50, "DE").postage;
+    expect(p(1)).toBeCloseTo(0.95 + 2.35, 5);
+    expect(p(4)).toBeCloseTo(1.1 + 2.35, 5);
+    expect(p(12)).toBeCloseTo(1.8 + 2.35, 5);
   });
   it("verteilt die Kosten nach Umsatzanteil, die Positionen ergeben die Rechnung", () => {
     const r = rateOrder({ items: [{ qty: 1, unitPrice: 5.94, ek: 1 }, { qty: 2, unitPrice: 13.5, ek: 8.4 }, { qty: 1, unitPrice: 1.01, ek: 0.3 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, adRate: 0.1, country: "AT" });
