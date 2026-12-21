@@ -40,7 +40,7 @@ describe("Startseite modern: beidseitige Klassen-Absicherung", () => {
     }
   }
   // dynamisch zusammengesetzte Klassen (Ampel, Papierform-Ton, Moral, Form)
-  for (const k of ["hm-a", "hm-b", "hm-c", "hm-plus", "hm-minus", "hm-acht", "hm-null", "hm-u", "hm-n", "hm-x", "hm-g", "hm-h"]) verwendet.add(k);
+  for (const k of ["hm-plus", "hm-minus", "hm-acht", "hm-null", "hm-u", "hm-n", "hm-x", "hm-g", "hm-h"]) verwendet.add(k);
 
   it("es gibt überhaupt Klassen (der Extraktor läuft nicht ins Leere)", () => {
     expect(verwendet.size).toBeGreaterThan(40);
