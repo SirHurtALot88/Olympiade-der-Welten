@@ -280,9 +280,10 @@ export function vermittleErsetzten(input: {
 }
 
 export function gehaltZiel(mw: number, kontinent: KontinentId): number {
-  const lohn = aktiveLohnKurve ? aktiveLohnKurve(mw) : 1;
+  const lohn = aktiveLohnKurve ? aktiveLohnKurve(mw, kontinent) : 1;
   // Stempel `auslandGehaltWelt` "neu": Weltpreis (ueberall gleich, reiche Laender nur ein paar Prozent mehr); sonst wie bisher Gehalt x Geldkraft.
-  const kraft = aktiveGehaltWelt ? GEHALT_WELT_AUFSCHLAG[kontinent] : Math.min(GEHALT_GELDKRAFT_MAX, GELDKRAFT[kontinent]);
+  // Stempel `lohnGebiet`: der Aufschlag nach Geld steckt schon in der Lohnkurve des Gebiets (`aktiveLohnKurve(mw, kontinent)`), hier ist die Kraft 1.
+  const kraft = aktiveGebietLohn ? 1 : aktiveGehaltWelt ? GEHALT_WELT_AUFSCHLAG[kontinent] : Math.min(GEHALT_GELDKRAFT_MAX, GELDKRAFT[kontinent]);
   return GEHALT_QUOTE * mw * kraft * (Number.isFinite(lohn) && lohn > 0 ? lohn : 1);
 }
 
@@ -325,20 +326,25 @@ export function fuellReserve(kontinent: KontinentId, kaderGroesse: number, brems
  * LOHNKLASSEN (Stempel `lohnKlassen`, Schritt 4): der Kern liest nie den Spielstand. Der Aufrufer (Spielstand-Anbindung) reicht die Kurve „Niveau jetzt zu Niveau beim Start“ fuer die Dauer EINES
  * (synchronen) Kern-Aufrufs herein; ohne sie ist das Gehalt wie bisher. Verschachtelt sich sauber (der alte Wert kommt zurueck), auch bei einer Stoerung.
  */
-let aktiveLohnKurve: ((marktwert: number) => number) | null = null;
-export function mitLohnKurve<T>(kurve: ((marktwert: number) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false): T {
+let aktiveLohnKurve: ((marktwert: number, kontinent?: KontinentId) => number) | null = null;
+/** LOHN JE GEBIET (Stempel `lohnGebiet`): die Kurve kennt den Kontinent (eigene Hoehe, Aufschlag nach Geld), `gehaltZiel` rechnet dann keine zweite Geldkraft ein. */
+let aktiveGebietLohn = false;
+export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false): T {
   const alt = aktiveLohnKurve;
   const altWelt = aktiveGehaltWelt;
   const altGeld = aktiveAuslandGeld;
+  const altGebiet = aktiveGebietLohn;
   aktiveLohnKurve = kurve ?? null;
   aktiveGehaltWelt = gehaltWelt;
   aktiveAuslandGeld = auslandGeld;
+  aktiveGebietLohn = Boolean(kurve) && gebietLohn;
   try {
     return arbeit();
   } finally {
     aktiveLohnKurve = alt;
     aktiveGehaltWelt = altWelt;
     aktiveAuslandGeld = altGeld;
+    aktiveGebietLohn = altGebiet;
   }
 }
 

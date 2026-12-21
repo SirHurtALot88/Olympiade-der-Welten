@@ -5035,6 +5035,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LOHN_GEBIET (21.12., lib/resolve/lohn-gebiet.ts): Wechselliste der laufenden Saison. */
+  lohnGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** WELT_ENTWICKLUNG (21.12., lib/resolve/welt-entwicklung.ts): Wechselliste der laufenden Saison. */
   weltEntwicklung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_GELD (21.12., lib/resolve/ausland-geld.ts): Wechselliste der laufenden Saison. */
@@ -5059,7 +5061,7 @@ export type SeasonState = {
    * LOHNNIVEAU JE LEISTUNGSKLASSE (20.12., lib/contracts/gehaltskurve.ts, Stempel `lohnKlassen`): das Buch der vier Klassen-Niveaus (schwach bis stark, Mittel 1).
    * `saison` = die Saison, an deren Ende zuletzt nachgezogen wurde (je Saison genau einmal). Fehlt es, gilt der Start (die heutige Gehaltskurve).
    */
-  lohnNiveau?: { saison: string; niveau: [number, number, number, number]; druck?: [number, number, number, number]; /** Allgemeine Lohnhoehe (weicher Regler, Start 1); fehlt = 1. */ hoehe?: number; /** Signal der Hoehe in dieser Messung: Anteil Klubs mit Kader unter 12 minus Anteil ab 15 (Kontrolle). */ hoeheSignal?: number } | null;
+  lohnNiveau?: { saison: string; niveau: [number, number, number, number]; druck?: [number, number, number, number]; /** Allgemeine Lohnhoehe (weicher Regler, Start 1); fehlt = 1. */ hoehe?: number; /** Signal der Hoehe in dieser Messung: Anteil Klubs mit Kader unter 12 minus Anteil ab 15 (Kontrolle). */ hoeheSignal?: number; /** Lohnhoehe der vier Kontinente (Stempel `lohnGebiet`); Olympiade steht in `hoehe`. Fehlt = 1. */ hoeheGebiet?: { AUR: number; SOL: number; BRU: number; VES: number }; /** Kontrolle (Stempel `lohnGebiet`): Abstand der Kader zum Soll und Anteil Klubs im Minus je Gebiet. */ gebietAbstand?: Record<string, number>; gebietNot?: Record<string, number> } | null;
   /** MARKTWERT_MODELL (21.12., lib/resolve/marktwert-modell.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = das Spiel wurde als Marktwert-Modell-Spiel angelegt. */
   marktwertModell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**
