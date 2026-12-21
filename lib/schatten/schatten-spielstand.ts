@@ -18,6 +18,9 @@ import { buildOrganicSeasonProgression } from "@/lib/training/organic-season-pro
 import { schattenWeltSchalter } from "@/lib/resolve/schatten-welt";
 import { auslandsAngeboteSchalter as auslandsHandelSchalter } from "@/lib/resolve/auslands-angebote";
 import { schattenHandschriftSchalter } from "@/lib/resolve/schatten-handschrift";
+import { weltEntwicklungFuer } from "@/lib/resolve/welt-entwicklung";
+import { entwicklungAlterNeu6Fuer } from "@/lib/resolve/entwicklung-regel";
+import { entwickleOhneKaderNeu } from "./welt-entwicklung-rechnung";
 import { NIVEAU_SPITZE } from "./schatten-parameter";
 import { auslandNiveauFuer } from "@/lib/resolve/ausland-niveau";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
@@ -156,6 +159,10 @@ export type NichtGefuehrteEntwicklung = {
  */
 export function entwickleNichtGefuehrteSpieler(gameState: GameState): NichtGefuehrteEntwicklung {
   const ros = rosterIdsVon(gameState);
+  // WELT-ENTWICKLUNG (21.12., Stempel `weltEntwicklung`): Alterskurve, Potenzial, Bremse und Einsatz wie bei unseren Spielern; Pool langsamer. Braucht die Alters-Regel (neu6/neu7).
+  if (weltEntwicklungFuer(gameState) === "neu" && entwicklungAlterNeu6Fuer(gameState)) {
+    return entwickleOhneKaderNeu(gameState, ros, schattenSpielerIds(gameState));
+  }
   const kandidaten = gameState.players.filter((p) => !ros.has(p.id));
   type Zeile = { player: Player; nachher: Record<string, number>; vorher: Record<string, number>; klasse: string; summeDelta: number };
   const zeilen: Zeile[] = [];

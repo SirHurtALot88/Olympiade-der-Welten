@@ -10,7 +10,7 @@
  * gebuchte Spieltage behalten ihren Wert. Neues Spiel und Saisonwechsel stempeln, die Lade-Migration holt Alt-Staende nach.
  * Die Mechanik liegt auf dem gemeinsamen Kern (lib/resolve/regel-stempel-kern.ts).
  *
- * STANDARD ALT bis zur Sichtung der Bilder (compose `OLY_TDM_ROLLEN`); Messung nur nach Chris' Ja.
+ * Im CODE bleibt der Standard ALT (Tests, Messlaeufe); auf dem SERVER steht er seit 21.12. auf "neu" (compose `OLY_TDM_ROLLEN`, wie `kampfLeicht`). Messung von rho, Pp, Dauer nur nach Chris' Ja.
  *
  * SCHALTER `OLY_TDM_ROLLEN` (Server):
  *   nicht gesetzt | "alt" | "aus" | "0" | "false"   alte Regel (Standard bis zur Freigabe)
