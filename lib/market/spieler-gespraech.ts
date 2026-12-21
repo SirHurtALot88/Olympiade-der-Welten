@@ -18,7 +18,7 @@ import { ANGEBOT_TRANSFER_QUELLE, kiAntwortetFuer, SPIELER_GESPRAECH_FRIST, verh
 import { AUSSTIEG, ausstiegVielfachesBegrenzen } from "@/lib/market/klauseln";
 import { ausstiegBetragFuer, forderungSatz, klauselFaktor, spielerForderungFuer, type SpielerForderung } from "@/lib/market/spieler-klauseln";
 import { pronomen } from "@/lib/text/pronomen";
-import { KADERROLLEN, SPIELER_NEIN_W, hatEgoAnspruch, istKaderRolle, nimmtTieferRolleGelassen, rolleMitEgo, rolleNachRang, rollenFaktor, sollEinsaetze, type KaderRolleInfo } from "@/lib/market/kaderrolle";
+import { GEDULD_SPIELER, KADERROLLEN, SPIELER_NEIN_W, geduldKosten, geduldStartFuer, rollenStufen, unterbietung, hatEgoAnspruch, istKaderRolle, nimmtTieferRolleGelassen, rolleMitEgo, rolleNachRang, rollenFaktor, sollEinsaetze, type KaderRolleInfo } from "@/lib/market/kaderrolle";
 import { buildContractNegotiationDraft } from "@/lib/market/contract-negotiation-preview";
 import { previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import type { TransfermarktBuyPreview } from "@/lib/market/transfermarkt-buy-service";
@@ -27,13 +27,8 @@ import type { PersistenceService } from "@/lib/persistence/types";
 
 /** Stellschrauben (Vorschlaege). */
 export const SPIELER_GESPRAECH = {
-  geduldStart: 100,
-  /** Gegenforderung (Geld oder Konditionen): kostet so viel Geduld. */
-  kostetGegen: 12,
-  /** Weit unter seinem Wunsch (Lowball): kostet viel. */
-  kostetLowball: 35,
-  /** Laufzeit unter seiner Mindestlaufzeit. */
-  kostetZuKurz: 5,
+  /** Obergrenze der Geduld; jeder Spieler startet mit seiner eigenen (`geduldStartFuer`), die Kosten je Runde stehen in `GEDULD_SPIELER` (kaderrolle.ts). */
+  geduldStart: GEDULD_SPIELER.max,
 } as const;
 
 /** `klausel` (S8, Stempel `verhandlungKlauseln`): gewaehrt der Kaeufer seine Forderung (Ausstiegsklausel bzw. Einsatzpraemie)? */
@@ -183,7 +178,7 @@ function ansichtAus(gameState: GameState, angebot: AngebotVorgangRecord, vorscha
     kader: erwartet.kader,
     rollen: rollenOptionen(gameState, erwartet.rolle, nimmtTieferRolleGelassen(player)),
     runde: sp?.runde ?? 1,
-    geduld: sp?.geduld ?? SPIELER_GESPRAECH.geduldStart,
+    geduld: sp?.geduld ?? geduldStartFuer(player, vorschau.acceptanceScore),
     gebot: sp?.gebot ?? null,
     gegen: sp?.gegen ?? null,
     einig: sp?.einig ?? null,
@@ -325,7 +320,7 @@ export function spielerGespraechRunde(
   const bescheiden = nimmtTieferRolleGelassen(player);
   const forderung = forderungImGeschaeft(gs, angebot0);
   const alt = angebot0.spieler ?? { phase: "offen" as const };
-  const basis: SpielerGespraechRecord = { ...alt, phase: "offen", erwartet, runde: alt.runde ?? 1, geduld: alt.geduld ?? SPIELER_GESPRAECH.geduldStart, fristRest: alt.fristRest ?? SPIELER_GESPRAECH_FRIST };
+  const basis: SpielerGespraechRecord = { ...alt, phase: "offen", erwartet, runde: alt.runde ?? 1, geduld: alt.geduld ?? null, fristRest: alt.fristRest ?? SPIELER_GESPRAECH_FRIST };
   const speichere = (neuerStand: GameState) => input.persistence.saveSingleplayerState(input.saveId, neuerStand, { status: save.status });
   const antwort = (angebot: AngebotVorgangRecord, stand: GameState, vorschau: Vorschau): SpielerGespraechErgebnis => ({ ok: true, angebot, gameState: stand, gespraech: ansichtAus(stand, angebot, vorschau, { rolle: erwartet, rang: frisch.rang, kader: frisch.kader }) });
 
@@ -389,10 +384,12 @@ export function spielerGespraechRunde(
   if (verdikt === "reject_not_about_money") return nein("geld");
   if (verdikt === "reject_affront") return nein("rueckzieher");
 
-  let geduld = basis.geduld ?? SPIELER_GESPRAECH.geduldStart;
+  let geduld = basis.geduld ?? geduldStartFuer(player, wille);
+  // Unverschaemtheit: wie weit das Gehalt unter seiner Forderung liegt, dazu eine Rolle unter seinem Wunsch (Egomanen nehmen das doppelt krumm).
+  const kostenEingabe = { unterbietung: unterbietung(vorschau.offerRatio), rollenStufenTiefer: Math.max(0, -rollenStufen(erwartet, aktion.rolle)), ego: hatEgoAnspruch(player) };
   const zuKurz = vorschau.laufzeitForderung?.abgelehnt === true;
   if (zuKurz) {
-    geduld -= SPIELER_GESPRAECH.kostetZuKurz;
+    geduld -= geduldKosten("zu_kurz", { ...kostenEingabe, fehlendeJahre: Math.max(1, (vorschau.laufzeitForderung?.mindest ?? laufzeit) - laufzeit) });
     const gegen = { gehalt: null, laufzeit: vorschau.laufzeitForderung?.mindest ?? laufzeit, form: null };
     const stand = entwurfSchreiben(gs, input.saveId, angebot0, vorschau, "countered");
     const neu = mitSpieler(angebot0, { ...basis, phase: "offen", gebot, runde, geduld, antwort: "zu_kurz", gegen }, stand);
@@ -401,7 +398,7 @@ export function spielerGespraechRunde(
     return antwort(neu, fertig, vorschau);
   }
   if (verdikt === "reject_lowball") {
-    geduld -= SPIELER_GESPRAECH.kostetLowball;
+    geduld -= geduldKosten("lowball", kostenEingabe);
     if (geduld <= 0) return nein("geduld");
     const stand = entwurfSchreiben(gs, input.saveId, angebot0, vorschau, "rejected_bad_experience");
     const neu = mitSpieler(angebot0, { ...basis, phase: "offen", gebot, runde, geduld, antwort: "lowball", gegen: null }, stand);
@@ -410,7 +407,7 @@ export function spielerGespraechRunde(
     return antwort(neu, fertig, vorschau);
   }
   if (verdikt === "counter_money" || verdikt === "counter_conditions") {
-    geduld -= SPIELER_GESPRAECH.kostetGegen;
+    geduld -= geduldKosten("gegen", kostenEingabe);
     if (geduld <= 0) return nein("geduld");
     const gegen =
       verdikt === "counter_money"

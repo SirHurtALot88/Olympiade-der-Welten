@@ -41,6 +41,7 @@ vi.mock("@/lib/market/transfermarkt-local-service", async (importOriginal) => ({
 import { ANGEBOT_FRIST_ABSCHLUESSE, SPIELER_GESPRAECH_FRIST, fuehreAngeboteAus, spielerGespraechOffen, verhandlungSpielerAktiv, verwalteAngebote } from "@/lib/market/angebot-vorgang";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import {
+  GEDULD_SPIELER,
   KADERROLLEN,
   ROLLEN_PREIS,
   SPIELER_NEIN_W,
@@ -51,10 +52,13 @@ import {
   rolleNachRang,
   rollenFaktor,
   rollenInfo,
+  geduldKosten,
+  geduldStartFuer,
   rollenStufen,
   sollEinsaetze,
+  unterbietung,
 } from "@/lib/market/kaderrolle";
-import { SPIELER_GESPRAECH, erwarteteRolleFuerWechsel, spielerGespraechLesen, spielerGespraechRunde } from "@/lib/market/spieler-gespraech";
+import { erwarteteRolleFuerWechsel, spielerGespraechLesen, spielerGespraechRunde } from "@/lib/market/spieler-gespraech";
 import { ROLLEN_VERSPRECHEN_QUELLE, buildPlayerDemandsForContext } from "@/lib/morale/player-demands-service";
 
 const MD = Array.from({ length: 20 }, (_, i) => `matchday-${i + 1}`);
@@ -317,7 +321,8 @@ describe("Spielergespraech: Runden", () => {
     expect(eins.gespraech.phase).toBe("offen");
     expect(eins.gespraech.antwort).toBe("gegen");
     expect(eins.gespraech.gegen).toMatchObject({ gehalt: 23 });
-    expect(eins.gespraech.geduld).toBe(SPIELER_GESPRAECH.geduldStart - SPIELER_GESPRAECH.kostetGegen);
+    const kosten = geduldKosten("gegen", { unterbietung: 0, rollenStufenTiefer: Math.max(0, -rollenStufen(eins.gespraech.erwartet, "stamm")), ego: false });
+    expect(eins.gespraech.geduld).toBe(geduldStartFuer({ traitsPositive: [], traitsNegative: [] }, 70) - kosten);
     const zwei = spielerGespraechRunde({ ...eingabe, persistence }, { art: "gegen_annehmen" });
     if (!zwei.ok) throw new Error(zwei.grund);
     expect(zwei.gespraech.phase).toBe("einig");
@@ -349,16 +354,49 @@ describe("Spielergespraech: Runden", () => {
     expect(r.gespraech.phase).toBe("einig");
   });
 
-  it("Lowball kostet viel Geduld; bei leerer Geduld sagt er nein", () => {
-    dienst.vorschau = () => basisVorschau({ verdict: "reject_lowball" });
+  it("Lowball kostet viel Geduld, je unverschaemter desto mehr; bei leerer Geduld sagt er nein", () => {
+    dienst.vorschau = () => basisVorschau({ verdict: "reject_lowball", offerRatio: 0.4 });
     const { persistence } = lauf(spielstand({ angebote: [angebot()] }));
     const eins = spielerGespraechRunde({ ...eingabe, persistence }, bieten(2));
     if (!eins.ok) throw new Error(eins.grund);
-    expect(eins.gespraech).toMatchObject({ phase: "offen", antwort: "lowball", geduld: SPIELER_GESPRAECH.geduldStart - SPIELER_GESPRAECH.kostetLowball });
-    spielerGespraechRunde({ ...eingabe, persistence }, bieten(2));
-    const drei = spielerGespraechRunde({ ...eingabe, persistence }, bieten(2));
-    if (!drei.ok) throw new Error(drei.grund);
-    expect(drei.gespraech).toMatchObject({ phase: "nein", neinGrund: "geduld" });
+    const kosten = geduldKosten("lowball", { unterbietung: 0.6, rollenStufenTiefer: Math.max(0, -rollenStufen(eins.gespraech.erwartet, "stamm")), ego: false });
+    expect(eins.gespraech).toMatchObject({ phase: "offen", antwort: "lowball", geduld: geduldStartFuer({ traitsPositive: [], traitsNegative: [] }, 70) - kosten });
+    let r = eins;
+    for (let i = 0; i < 4 && r.ok && r.gespraech.phase === "offen"; i++) r = spielerGespraechRunde({ ...eingabe, persistence }, bieten(2));
+    if (!r.ok) throw new Error(r.grund);
+    expect(r.gespraech).toMatchObject({ phase: "nein", neinGrund: "geduld" });
+  });
+
+  it("jeder Spieler startet mit eigener Geduld: Egomane wenig, Bescheidener viel, schwacher Wechselwille kostet", () => {
+    const traits = (t: string[]) => ({ traitsPositive: t, traitsNegative: [] as string[] });
+    const normal = geduldStartFuer(traits([]), 60);
+    expect(geduldStartFuer(traits(["egomaniac"]), 60)).toBeLessThan(normal - 20);
+    expect(geduldStartFuer(traits(["ambitious"]), 60)).toBeLessThan(normal);
+    expect(geduldStartFuer(traits(["humble"]), 60)).toBeGreaterThan(normal);
+    expect(geduldStartFuer(traits([]), 30)).toBeLessThan(normal);
+    expect(geduldStartFuer(traits(["humble"]), 90)).toBeLessThanOrEqual(GEDULD_SPIELER.max);
+    expect(geduldStartFuer(traits(["diva"]), 10)).toBeGreaterThanOrEqual(GEDULD_SPIELER.min);
+  });
+
+  it("die Gespraechs-Anzeige startet mit der Geduld DIESES Spielers", () => {
+    dienst.vorschau = () => basisVorschau({ acceptanceScore: 60 });
+    const ego = spielerGespraechLesen(spielstand({ angebote: [angebot()], traits: ["egomaniac"] }), "s", "M1", "a1");
+    const brav = spielerGespraechLesen(spielstand({ angebote: [angebot()], traits: ["humble"] }), "s", "M1", "a1");
+    if (!ego.ok || !brav.ok) throw new Error("erwartet ok");
+    expect(ego.gespraech.geduld).toBeLessThan(brav.gespraech.geduld - 30);
+  });
+
+  it("Geduld-Kosten: je unverschaemter das Gehalt, desto mehr; eine Rolle unter dem Wunsch kostet extra, Egomanen mehr; Lowball mehr als Gegenforderung", () => {
+    const k = (art: "gegen" | "lowball" | "zu_kurz", u: number, stufen = 0, ego = false) => geduldKosten(art, { unterbietung: u, rollenStufenTiefer: stufen, ego });
+    expect(k("gegen", 0.3)).toBeGreaterThan(k("gegen", 0.1));
+    expect(k("gegen", 0.1)).toBeGreaterThan(k("gegen", 0));
+    expect(k("gegen", 0.1, 2)).toBeGreaterThan(k("gegen", 0.1, 0));
+    expect(k("gegen", 0.1, 2, true)).toBeGreaterThan(k("gegen", 0.1, 2, false));
+    expect(k("lowball", 0.5)).toBeGreaterThan(k("gegen", 0.5));
+    expect(k("zu_kurz", 0)).toBeGreaterThan(0);
+    expect(unterbietung(0.8)).toBeCloseTo(0.2, 6);
+    expect(unterbietung(1.3)).toBe(0);
+    expect(unterbietung(null)).toBe(0);
   });
 
   it("zu kurze Laufzeit: Gegenforderung mit seiner Mindestlaufzeit, kleiner Geduldverlust", () => {
@@ -366,7 +404,7 @@ describe("Spielergespraech: Runden", () => {
     const { persistence } = lauf(spielstand({ angebote: [angebot()] }));
     const r = spielerGespraechRunde({ ...eingabe, persistence }, bieten(20, 1));
     if (!r.ok) throw new Error(r.grund);
-    expect(r.gespraech).toMatchObject({ antwort: "zu_kurz", gegen: { laufzeit: 3 }, geduld: SPIELER_GESPRAECH.geduldStart - SPIELER_GESPRAECH.kostetZuKurz });
+    expect(r.gespraech).toMatchObject({ antwort: "zu_kurz", gegen: { laufzeit: 3 }, geduld: geduldStartFuer({ traitsPositive: [], traitsNegative: [] }, 70) - geduldKosten("zu_kurz", { unterbietung: 0, rollenStufenTiefer: Math.max(0, -rollenStufen(r.gespraech.erwartet, "stamm")), ego: false, fehlendeJahre: 2 }) });
   });
 
   it("NEIN (selten): zu kleiner Wechselwille, Geld ist es nicht, Affront; die Klub-Einigung faellt weg, das Geld ist frei, der Verlauf nennt es", () => {

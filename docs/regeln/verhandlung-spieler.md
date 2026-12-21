@@ -26,12 +26,17 @@ Lesen: bei jeder Änderung am Angebotskasten im Spielerprofil, am Spielergesprä
 Ein Spieltag hat zwei Disziplinen, ein Einsatz zählt je Disziplin; `sollEinsaetze(quote, spieltage)` = Quote × Spieltage × 2, mindestens 1.
 
 - **Erwartete Rolle** (`erwarteteRolleFuerWechsel`): Rang seiner Stärke (`getPlayerRosterStrength`) im Kader des Käufers mit ihm, nach Anteil: ≤ 8 % Star, ≤ 22 % Schlüssel, ≤ 44 % Stamm, ≤ 65 % Rotation, ≤ 87 % Ersatz, sonst Reserve. **Egomane, Diva, Ehrgeiziger** erwarten eine Stufe mehr. Die erwartete Rolle wird beim ersten Gespräch festgehalten und bleibt (`spieler.erwartet`), damit kein Kaderwechsel mitten in der Runde den Preis verschiebt.
-- **Rollen-Preis** (`rollenFaktor`, wirkt auf SEINE Forderung, nie auf das gebotene Gehalt): je Stufe mehr als erwartet −2,5 % (höchstens 2 Stufen), je Stufe weniger +4 % (höchstens 3 Stufen, Bescheidene/Loyale/Flexible nur halb). Im Kauf auf 0,85 bis 1,2 geklemmt (`rollenFaktorKauf` in `transfermarkt-local-service.ts`, geht in den Cache-Schlüssel ein). Wer einem Reservisten „Star“ verspricht, spart jetzt und zahlt später über die Moral.
+- **Rollen-Preis** (`rollenFaktor`, wirkt auf SEINE Forderung, nie auf das gebotene Gehalt): je Stufe mehr als erwartet −3 % (höchstens 2 Stufen), je Stufe weniger +10 % (höchstens 5 Stufen, Bescheidene/Loyale/Flexible nur halb; Chris 21.12.: „in der Realität würde der mehr fordern“, Vorbild FM: ein Stammspieler, dem man Reserve anbietet, verlangt rund die Hälfte mehr oder geht). Im Kauf auf 0,85 bis 1,6 geklemmt (`rollenFaktorKauf` in `transfermarkt-local-service.ts`, geht in den Cache-Schlüssel ein). Wer einem Reservisten „Star“ verspricht, spart jetzt und zahlt später über die Moral.
 - **Rollenwechsel mitten im Gespräch:** sein letztes Geld-Wort fällt weg (Entwurf `accepted_pending_confirm`, `lastCounterSalary` null), der Trotz bleibt.
 
 ## Nein (selten)
 
-Nach der Klub-Einigung sagt er nein, wenn: Wechselwille **W < 20** (`SPIELER_NEIN_W`), das Urteil `reject_not_about_money` oder `reject_affront` lautet, oder seine **Geduld** aufgebraucht ist (Start 100; Gegenforderung −12, Lowball −35, zu kurze Laufzeit −5). Folge: Status `gescheitert`, Grund `spieler_nein`, `reserviert` 0 (das Geld ist frei), Zeile im Verlauf (Spieler und Grund), Entwurf `rejected_bad_experience`. Der Kasten zeigt einen Satz; danach lässt er nicht mehr mit sich reden. Die Nein-Quote ist ungemessen (W < 20 ist bei den meisten Käufen selten).
+Nach der Klub-Einigung sagt er nein, wenn: Wechselwille **W < 20** (`SPIELER_NEIN_W`), das Urteil `reject_not_about_money` oder `reject_affront` lautet, oder seine **Geduld** aufgebraucht ist (`GEDULD_SPIELER` in `kaderrolle.ts`, Chris 21.12.). Folge: Status `gescheitert`, Grund `spieler_nein`, `reserviert` 0 (das Geld ist frei), Zeile im Verlauf (Spieler und Grund), Entwurf `rejected_bad_experience`. Der Kasten zeigt einen Satz; danach lässt er nicht mehr mit sich reden. Die Nein-Quote ist ungemessen (W < 20 ist bei den meisten Käufen selten).
+
+### Geduld je Spieler und je Unverschämtheit
+
+- **Start (30 bis 100, `geduldStartFuer`):** Grundwert 90; Egomane/Diva −25, Ehrgeizige/Geldgierige/Söldner −10, Bescheidene/Loyale/Flexible +10; Wechselwille unter 40 −10, ab 70 +5. Die Punkte-Anzeige im Kasten zeigt diesen Start (ein Egomane beginnt mit zwei bis drei von fünf Punkten).
+- **Kosten je Runde ohne Einigung (`geduldKosten`):** Unterbietung u = 1 − Gebot/Forderung (0 bis 1). Gegenforderung 6 + 70·u (Gebot 10 % unter Forderung: 13, 30 %: 27), Lowball 30 + 60·u, zu kurze Laufzeit 5 + 4 je fehlendes Jahr. Dazu eine **Rolle unter seinem Wunsch**: +4 je Stufe (Egomanen ×1,5). Runden mit Einigung kosten nichts.
 
 ## Versprechen halten (Moral, Wechselwunsch)
 

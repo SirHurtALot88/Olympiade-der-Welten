@@ -34,14 +34,17 @@ export const KADERROLLEN: readonly KaderRolleInfo[] = [
   { key: "reserve", name: "Reservespieler", quote: 0.08, satz: "Wartet auf die eigene Chance.", moralStrafe: -3, moralLohn: 6 },
 ] as const;
 
-/** Stellschrauben des Rollen-Preises (Vorschlaege). */
+/**
+ * Stellschrauben des Rollen-Preises (Vorschlaege, ungemessen; Chris 21.12.: "in der Realitaet wuerde ein Spieler, dem man eine schlechtere Rolle anbietet, mehr fordern",
+ * Vorbild Football Manager: Ein Stammspieler, dem man Reserve anbietet, verlangt deutlich mehr oder geht).
+ */
 export const ROLLEN_PREIS = {
-  /** Je Stufe, die ihm mehr versprochen wird als seine Staerke im neuen Kader hergibt, gibt er sich mit so viel weniger Gehalt zufrieden. */
-  rabattJeStufe: 0.025,
-  /** Je Stufe darunter verlangt er so viel mehr. */
-  aufschlagJeStufe: 0.04,
+  /** Je Stufe, die ihm mehr versprochen wird als seine Staerke im neuen Kader hergibt, gibt er sich mit so viel weniger Gehalt zufrieden (klein: Versprechen sind ein Risiko). */
+  rabattJeStufe: 0.03,
+  /** Je Stufe darunter verlangt er so viel mehr (Bescheidene, Loyale, Flexible nur die Haelfte). */
+  aufschlagJeStufe: 0.1,
   maxStufenHoeher: 2,
-  maxStufenTiefer: 3,
+  maxStufenTiefer: 5,
 } as const;
 
 /** Ab dieser Wechselwille-Zahl (W, 0 bis 99) redet er ueberhaupt mit; darunter sagt er nach der Klub-Einigung nein (selten, Vorschlag). */
@@ -140,4 +143,75 @@ export function altePromisedRole(rolle: KaderRolle): RosterPromisedRole {
 
 export function istKaderRolle(wert: unknown): wert is KaderRolle {
   return typeof wert === "string" && INDEX.has(wert as KaderRolle);
+}
+
+/**
+ * GEDULD DES SPIELERS im Gespraech (S5-Feinschliff, Chris 21.12.): jeder Spieler startet mit eigener Geduld, und ein Angebot unter seiner Forderung kostet umso mehr,
+ * je unverschaemter es ist. Alle Zahlen sind Vorschlaege (ungemessen). Rein.
+ */
+export const GEDULD_SPIELER = {
+  /** Obergrenze (die Punkte-Anzeige rechnet 0 bis 100). */
+  max: 100,
+  basis: 90,
+  /** Bescheidene, Loyale, Flexible haben mehr Geduld. */
+  bescheidenPlus: 10,
+  /** Egomane und Diva haben viel weniger. */
+  egoMinus: 25,
+  /** Ehrgeizige und Geldgierige etwas weniger. */
+  gierMinus: 10,
+  /** Wer kaum Lust auf den Wechsel hat (Wechselwille unter 40), hoert schneller auf; wer richtig will (ab 70), gibt etwas mehr. */
+  willeSchwach: 40,
+  willeMinus: 10,
+  willeStark: 70,
+  willePlus: 5,
+  min: 30,
+  /** Kosten je Runde: Grundpreis plus je 100 % Unterbietung seiner Forderung. Gegenforderung (nahe dran), Lowball (weit weg), zu kurze Laufzeit (je fehlendes Jahr). */
+  gegenBasis: 6,
+  gegenJeUnterbietung: 70,
+  lowballBasis: 30,
+  lowballJeUnterbietung: 60,
+  zuKurzBasis: 5,
+  zuKurzJeJahr: 4,
+  /** Rolle unter seinem Wunsch bietet er als Beleidigung: je Stufe so viel Geduld extra (Egomanen das Anderthalbfache), nur in Runden ohne Einigung. */
+  rolleJeStufe: 4,
+} as const;
+
+const GIERIG = new Set(["ambitious", "mercenary", "greedy"]);
+const EGO_STARK = new Set(["egomaniac", "diva"]);
+
+/** Geduld, mit der er ins Gespraech geht (30 bis 100): Wesen und Wechselwille. */
+export function geduldStartFuer(player: Pick<Player, "traitsPositive" | "traitsNegative"> | null | undefined, wille: number | null | undefined): number {
+  let wert: number = GEDULD_SPIELER.basis;
+  if (player) {
+    const traits = traitsVon(player);
+    if (traits.some((t) => EGO_STARK.has(t))) wert -= GEDULD_SPIELER.egoMinus;
+    else if (traits.some((t) => GIERIG.has(t))) wert -= GEDULD_SPIELER.gierMinus;
+    if (traits.some((t) => BESCHEIDEN.has(t))) wert += GEDULD_SPIELER.bescheidenPlus;
+  }
+  if (wille != null) {
+    if (wille < GEDULD_SPIELER.willeSchwach) wert -= GEDULD_SPIELER.willeMinus;
+    else if (wille >= GEDULD_SPIELER.willeStark) wert += GEDULD_SPIELER.willePlus;
+  }
+  return Math.round(Math.max(GEDULD_SPIELER.min, Math.min(GEDULD_SPIELER.max, wert)));
+}
+
+/** Wie weit das Gehaltsangebot unter seiner Forderung liegt (0 = auf oder ueber der Forderung, 0,3 = 30 % darunter). */
+export function unterbietung(angebotVerhaeltnis: number | null | undefined): number {
+  if (angebotVerhaeltnis == null || !Number.isFinite(angebotVerhaeltnis)) return 0;
+  return Math.max(0, Math.min(1, 1 - angebotVerhaeltnis));
+}
+
+/** Geduld, die eine Runde ohne Einigung kostet: nach Art der Antwort, Unterbietung und angebotener Rolle unter seinem Wunsch. */
+export function geduldKosten(
+  art: "gegen" | "lowball" | "zu_kurz",
+  eingabe: { unterbietung: number; rollenStufenTiefer: number; ego: boolean; fehlendeJahre?: number },
+): number {
+  const g = GEDULD_SPIELER;
+  const u = Math.max(0, eingabe.unterbietung);
+  const grund =
+    art === "gegen" ? g.gegenBasis + g.gegenJeUnterbietung * u
+    : art === "lowball" ? g.lowballBasis + g.lowballJeUnterbietung * u
+    : g.zuKurzBasis + g.zuKurzJeJahr * Math.max(1, eingabe.fehlendeJahre ?? 1);
+  const rolle = Math.max(0, eingabe.rollenStufenTiefer) * g.rolleJeStufe * (eingabe.ego ? 1.5 : 1);
+  return Math.round(grund + rolle);
 }
