@@ -71,21 +71,21 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Kein harter Gehaltsdeckel** (`OLY_SALARY_CEILING_V2` aus). **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei (Stufen nach Vertrauen); die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
 - **Transfer-Bilanz (Chris, 07.12.):** nur kleines Vertrauen (±0,30/Saison), nie Strafe oder Sperre; Stempel `transferBilanzRegel`, Rückweg `OLY_TRANSFER_BILANZ=aus`.
 - **Gebäude haben Bauzeit (Chris, 07.12.):** Stufe 1 bis 5 = 1/2/3/5/7 Spieltage, bezahlt beim Baubeginn; Stempel `bauzeitRegel`, Rückweg `OLY_BAUZEIT=aus`; Arena-Ausbauten ohne Bauzeit.
-- **Kisten: nur für Ruhm oder als Belohnung, nie für Geld** (`docs/design/ruhm-truhen-rework-konzept-02-12.md`).
+- **Kisten: nur für Ruhm oder als Belohnung, nie für Geld**.
 - **Vertragswert W** (`lib/contracts/vertragswert.ts`), Laufzeit 1–5, **kein vorzeitiges Verlängern, keine Rollen-Etiketten**.
-- **Gehaltsanzeige:** groß je Saison, klein je Spieltag, nie umgekehrt. Einheit C. Kaderstärke über die besten 6.
+- **Gehaltsanzeige:** groß je Saison, klein je Spieltag. Einheit C. Kaderstärke: die besten 6. Messläufe: 32 KI-Teams von Anfang an.
 - **Rangregel:** Rang 1 ist immer der beste (bei Kosten das günstigste Team).
 - **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren/Filtern verraten nichts; Marktwert Fremder = Spanne (`marktwertNebel`).
 - **Scouting-Aufträge (Chris, 13.12.):** erster gratis, jeder weitere kostet je Spieltag, mit Office-Stufe günstiger; Stempel `scoutAuftragRegel`, Rückweg `OLY_SCOUT_AUFTRAEGE=aus`; Zahlen nur in `lib/scouting/scout-auftrag-tabelle.ts`.
 - **Wirtschaftssystem der Welt (Chris, 20.12.; `docs/regeln/wirtschaftssystem-welt.md`):** geschlossenes Geld, Kader 10–16; **Käufer übernimmt den Vertrag ab dem Wechsel**; Handgeld gestaffelt, Ablöse in Raten; **Gehalt dynamisch**. **Messung vor jedem Scharfschalten:** `scripts/wirtschafts-benchmark/lauf.ts`; jede Wirtschafts-PR zieht nach.
 - **Entwicklungsplätze (Chris, 20.12.):** 16 + 2 Plätze für Spieler bis 23 (abgeleitet); Stempel `entwicklungsplaetze`, Rückweg `OLY_ENTWICKLUNGSPLAETZE=alt`.
-- Messläufe: 32 KI-Teams von Anfang an, kein umgestelltes Menschenteam.
 - **Weltfaktor wirkt aufs Cash, nicht auf Marktwerte** (Chris, 20.12.; Stempel `weltBoerse`, Rückweg `OLY_WELT_BOERSE=alt`); `docs/regeln/welt-boerse.md`.
 - **Ligageld (Chris, 21.12.; `docs/regeln/ligageld.md`):** Bundesliga-Art: Sockel 50% + Rest nach Wertung 5:4:3:2:1 (laufende+4 Vorjahre) je Spieltag, kein Endgeld; Stempel `ligageld`, **nur neue Spiele**, Rückweg `OLY_LIGAGELD=wertung|neu|alt`.
+- **VK und Preis-Brackets entfallen** (Chris 21.12.; Stempel `vkWeg`, Rückweg `OLY_VK_WEG=alt`): `docs/regeln/vk-weg.md`.
 - **Kleine Notreserve statt Horten** (Chris, 20.12.): Rest frei, Abschlag 90 % nur auf Verkaufserlöse, KI investiert Überhang; Stempel `notReserve`, Rückweg `OLY_NOT_RESERVE=alt`; `docs/regeln/not-reserve.md`.
 - **Liga-Faktor wirkt auf alle Einnahmen, kein Kader-Ersatz** (Chris 07.12., nur neue Spiele; Rückweg `OLY_LIGA_FAKTOR=alt`).
 - **KI-Kredit-Anfragen (Chris, 17.12.):** Ablehnen oder Verfall → nächstbestes Angebot, nie wartet ein Spieltag; Stempel `kiKreditAnfrage`, Rückweg `OLY_KI_KREDIT_ANFRAGE=alt`.
-- **Vorstandsgespräch (13.12.):** Stempel `vorstandGespraechRegel`/`vorstandVerhandlung`, Rückweg `OLY_VORSTAND_GESPRAECH|VERHANDLUNG=alt`.
+- **Vorstandsgespräch (13.12.):** Stempel `vorstandGespraechRegel`/`vorstandVerhandlung`, Rückweg je `…=alt`.
 - Sponsor-Topf (Sterne, Rückweg `OLY_SPONSOR_STERNE=alt`), Marketing, Arena-Einnahmen, Medaillen, Feier: je ein Stempel (`sponsorRegel`, `marketingRegel`, `arenaRegel`/`medaillenRegel`, `feierRegel`), Rückweg je `OLY_SPONSOR_REGEL|MARKETING|ARENA|MEDAILLEN|FEIER=aus`.
 
 ## Stil und Bau (Details `docs/regeln/ui-stil.md`)

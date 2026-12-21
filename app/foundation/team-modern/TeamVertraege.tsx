@@ -9,6 +9,7 @@
  * Rechte und Phase kommen als fertige Knopf-Stati von der Team-Seite (`verlaengernStatus`, `verkaufenStatus`); hier wird nichts
  * selbst entschieden. Rechte fuer fremde Teams fehlen, die Knoepfe sind dort grau mit Hinweis.
  */
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, type CSSProperties } from "react";
@@ -122,6 +123,8 @@ export default function TeamVertraege({
 }) {
   const wahl = useZeilenWahl();
   const mitForderungen = eigenesTeam && (forderungen?.size ?? 0) > 0;
+  // VK_WEG (Stempel `vkWeg`, Chris 21.12.): keine Spalten Verkaufspreis und Netto bei Verkauf; der Marktwert bleibt.
+  const vkWeg = vkWegAktivFuer(gameState);
   const mitAlter = zeilen.some((z) => z.alter != null);
   const summeGehalt = zeilen.reduce((s, z) => s + (z.gehaltRoh ?? 0), 0);
   const stand = useMemo(
@@ -192,8 +195,8 @@ export default function TeamVertraege({
                 {eigenesTeam ? <th title="Anteil des Spielergehalts an der Gehaltssumme des Kaders">Anteil</th> : null}
                 <th title="Vertragsform: wie das Gehalt über die Jahre verteilt ist">Vertragsform</th>
                 {th("mw", "Marktwert", "Marktwert, für alle Teams exakt sichtbar")}
-                {eigenesTeam ? th("vk", "Verkaufspreis", "Brutto-Verkaufspreis heute") : null}
-                {eigenesTeam ? th("netto", "Netto bei Verkauf", "Brutto minus offene Ablöse des Restvertrags; klein die Differenz zum Marktwert") : null}
+                {eigenesTeam && !vkWeg ? th("vk", "Verkaufspreis", "Brutto-Verkaufspreis heute") : null}
+                {eigenesTeam && !vkWeg ? th("netto", "Netto bei Verkauf", "Brutto minus offene Ablöse des Restvertrags; klein die Differenz zum Marktwert") : null}
                 {mitForderungen ? <th title="Offene Spielerforderungen: Annehmen führt den vorhandenen Weg aus (Training, Kapitän), Ablehnen gibt es nur beim Trainingswunsch">Forderung</th> : null}
                 {eigenesTeam ? <th className="r">Aktionen</th> : null}
               </tr>
@@ -280,8 +283,8 @@ export default function TeamVertraege({
                     <td className="bc-t">
                       {z.mw != null && ligaFeldMw ? <WertKaestchen wert={z.mw} skala="liga" feld={ligaFeldMw} feldName={feldName} text={de(z.mw)} /> : z.mw != null ? de(z.mw) : "—"}
                     </td>
-                    {eigenesTeam ? <td className="bc-t">{z.vk != null ? de(z.vk) : "—"}</td> : null}
-                    {eigenesTeam ? (
+                    {eigenesTeam && !vkWeg ? <td className="bc-t">{z.vk != null ? de(z.vk) : "—"}</td> : null}
+                    {eigenesTeam && !vkWeg ? (
                       <td className="bc-t">
                         {z.netto != null ? (
                           <span className="tsv-geh">
@@ -322,7 +325,7 @@ export default function TeamVertraege({
             </tbody>
           </table>
         </div>
-        <footer className="tsv-fuss">Verlängern führt in die Verhandlung (nur im letzten Vertragsjahr) · Verkaufen öffnet das Verkaufsfenster und zeigt dort die Einschätzung</footer>
+        <footer className="tsv-fuss">Verlängern führt in die Verhandlung (nur im letzten Vertragsjahr) · Verkaufen öffnet das Verkaufsfenster{vkWeg ? " und zeigt dort den Marktwert und die Ablöse" : " und zeigt dort die Einschätzung"}</footer>
       </BcPanel>
 
       <aside className="tsv-seite">

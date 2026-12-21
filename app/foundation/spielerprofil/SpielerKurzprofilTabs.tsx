@@ -6,6 +6,7 @@
  * liest dieselben Quellen (`PlayerDetailDrawerData`, `useSpielerprofilModell`, `baueKurzEntwicklung`); nichts wird zweimal
  * gerechnet. Fremde Spieler bleiben im Scouting-Nebel (feste Stufen, keine verdeckten Zahlen).
  */
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import GrossesPortraet from "./GrossesPortraet";
 import { pronomen } from "@/lib/text/pronomen";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
@@ -556,7 +557,7 @@ const ABSICHT: Record<string, string> = {
 
 export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; onOpenFull: (tab?: PlayerProfileTabId) => void; aktionen?: VertragsAktionen }) {
   // Marktwert-Modell neu: kein eigener Verkaufswert (VK) mehr (Chris 21.12.).
-  const vkAnzeigen = !marktwertModellAktivFuer(modell.gameState as never);
+  const vkAnzeigen = !marktwertModellAktivFuer(modell.gameState as never) && !vkWegAktivFuer(modell.gameState ?? null);
   const absicht = data.morale?.contractIntent ? (ABSICHT[data.morale.contractIntent] ?? data.morale.contractIntent) : null;
   const forderungen = offeneForderungenVon(data.demands).slice(0, 2);
   return (

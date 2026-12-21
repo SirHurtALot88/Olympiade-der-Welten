@@ -1,5 +1,6 @@
 "use client";
 
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { useMemo } from "react";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -84,7 +85,7 @@ export function TabVertrag({
   aktionen: VertragsAktionen;
 }) {
   const jeSpieltag = gehaltJeSpieltag(data.salary);
-  const vkAnzeigen = !marktwertModellAktivFuer(modell.gameState as never);
+  const vkAnzeigen = !marktwertModellAktivFuer(modell.gameState as never) && !vkWegAktivFuer(modell.gameState ?? null);
   const gespielt = useMemo(() => {
     const gameState = modell.gameState;
     if (!gameState) return 0;

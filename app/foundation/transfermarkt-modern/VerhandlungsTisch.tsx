@@ -29,6 +29,8 @@ import { handgeldHoverText } from "@/lib/contracts/handgeld";
 import { bewerteLaufzeit, laufzeitForderungSatz, type LaufzeitBewertung } from "@/lib/contracts/laufzeit-forderung";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { pronomen } from "@/lib/text/pronomen";
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 
 /**
  * VERHANDLUNGSTISCH (Mockup 18.11.): EIN Dialog für Kauf und Verlängerung. Drei Spalten — der Spieler und warum er so
@@ -241,6 +243,8 @@ function ausstiegJeJahr(plan: ReadonlyArray<{ salary?: number | null }>): number
 export default function VerhandlungsTisch(props: TischProps) {
   const { modus, saveId, seasonId, teamId, source, controlMode, roomContext, playerId, name } = props;
   const pr = pronomen(props.geschlecht);
+  // VK_WEG (Stempel `vkWeg`, Chris 21.12.): es gibt keinen Verkaufswert mehr, ein Abgang am Vertragsende ist ablösefrei.
+  const vkWeg = vkWegAktivFuer(useFoundationStateOptional()?.gameState ?? null);
   const [laenge, setLaenge] = useState<number | null>(null);
   const [form, setForm] = useState<ContractShape | null>(null);
   const [gehalt, setGehalt] = useState<number | null>(null);
@@ -364,7 +368,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       setAntwort({
         art: "nein",
         titel: "Absage: zu kurz",
-        text: `${name} will mindestens ${lz.mindest} Saison${lz.mindest === 1 ? "" : "s"} oder geht.${modus === "verl" ? " Biete die Laufzeit an oder lass ${pr.ihn} zum Verkaufswert ziehen." : ""}`,
+        text: `${name} will mindestens ${lz.mindest} Saison${lz.mindest === 1 ? "" : "s"} oder geht.${modus === "verl" ? ` Biete die Laufzeit an oder lass ${pr.ihn} ${vkWeg ? "ziehen" : "zum Verkaufswert ziehen"}.` : ""}`,
         mindestLaufzeit: lz.mindest,
       });
       return;
@@ -806,7 +810,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                       </button>
                       {modus === "verl" && (
                         <button type="button" className="knopf klein rot" onClick={() => void ziehenLassen()} disabled={beschaeftigt} data-testid="tisch-ziehen-lassen">
-                          Zum VK ziehen lassen{stand?.abgang?.verkaufswert != null ? ` · ${betragC(stand.abgang.verkaufswert)}` : ""}
+                          {vkWeg ? "Ziehen lassen" : "Zum VK ziehen lassen"}{!vkWeg && stand?.abgang?.verkaufswert != null ? ` · ${betragC(stand.abgang.verkaufswert)}` : ""}
                         </button>
                       )}
                     </span>
@@ -844,7 +848,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <>
                   <div className="fw" data-testid="tisch-abgang">
                     <div className="z"><span>Marktwert</span><b className="t">{betragC(stand?.abgang?.marktwert ?? stand?.info?.marktwert ?? null)}</b></div>
-                    <div className="z"><span>Ohne Verlängerung: Abgang zum VK</span><b className="t">{betragC(stand?.abgang?.verkaufswert ?? null)}</b></div>
+                    <div className="z"><span>{vkWeg ? "Ohne Verlängerung: Abgang" : "Ohne Verlängerung: Abgang zum VK"}</span><b className="t">{betragC(stand?.abgang?.verkaufswert ?? null)}</b></div>
                     {stand?.vwUrteil ? (
                       <div className={`z sum ${stand.vwUrteil.lohnt ? "" : "neg"}`} data-testid="tisch-vertragswert" title="Vertragswert W dieses Angebots (Nutzen minus Gehalt nach Jahresplan, gewichtet nach der Erwartung) gegen den Abgang zum Verkaufswert minus die Kosten eines gleichwertigen Ersatzes. Dieselbe Rechnung wie die KI.">
                         <span>Vertragswert dieses Angebots</span>
@@ -857,7 +861,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                       Mitten in der Saison: gilt ab Spieltag {stand.inSaison.abSpieltag}{stand.inSaison.endSaisonLabel ? `, läuft bis Ende ${stand.inSaison.endSaisonLabel}` : ""}. Bisher {betragC(stand.inSaison.altesGehaltSaison)} je Saison ({betragC(stand.inSaison.altesGehaltProSpieltag, 2)} je Spieltag), neu {betragC(stand.inSaison.neuesGehaltSaison)} ({betragC(stand.inSaison.neuesGehaltProSpieltag, 2)} je Spieltag).
                     </div>
                   ) : (
-                    <div className="hin">Ohne Verlängerung endet der Vertrag nach dieser Saison; {name} geht dann ablösefrei zum Verkaufswert (Verkauf am Vertragsende).</div>
+                    <div className="hin">Ohne Verlängerung endet der Vertrag nach dieser Saison; {name} geht dann ablösefrei{vkWeg ? "" : " zum Verkaufswert"} (Verkauf am Vertragsende).</div>
                   )}
                 </>
               )}

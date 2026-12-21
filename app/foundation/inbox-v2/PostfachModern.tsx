@@ -475,7 +475,7 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
   if (ausland) {
     const hover = auslandsAngebotHover(ausland);
     return [
-      { titel: "Angebot", wert: `${auslandsZahl(ausland.betrag)} C`, unter: `Verkaufswert ${auslandsZahl(ausland.vk)} C`, hover: hover.angebot },
+      { titel: "Angebot", wert: `${auslandsZahl(ausland.betrag)} C`, unter: ausland.neuMw != null ? `Marktwert ${auslandsZahl(ausland.neuMw)} C` : `Verkaufswert ${auslandsZahl(ausland.vk)} C`, hover: hover.angebot },
       { titel: "Gehalt dort", wert: `${auslandsZahl(ausland.gehaltDort)} C`, unter: `bei dir ${auslandsZahl(ausland.gehaltJetzt)} C`, hover: hover.gehalt },
       { titel: "Nach Restgehalt", wert: `${auslandsZahl(ausland.betrag - ausland.restgehalt)} C`, unter: ausland.kontinent, hover: hover.annehmen },
     ];

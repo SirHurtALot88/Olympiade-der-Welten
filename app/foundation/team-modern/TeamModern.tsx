@@ -41,6 +41,7 @@ import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { buildExpectedSellValueByPlayerId } from "@/lib/market/transfermarkt-expected-sell-value";
 import { buildCaptainCandidateProfiles, buildCaptainEffectExplanations, getTeamCaptainEffectsTooltip } from "@/lib/morale/team-captain-service";
 import { resolveMwVkAnzeige } from "@/lib/foundation/teams-portrait-sell-value";
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
 import type { ExpectedSellValueEntry } from "@/lib/market/transfermarkt-expected-sell-value";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
@@ -234,6 +235,8 @@ function KlasseTag({ klasse, race, alter }: { klasse: string; race?: string | nu
 export default function TeamModern(props: TeamModernProps) {
   const { selectedTeam, gameState, viewerTeamId, tab, rows } = props;
   const eigenesTeam = Boolean(selectedTeam.humanControlled);
+  // VK_WEG (Stempel `vkWeg`, Chris 21.12.): kein Verkaufspreis auf Karten, Kacheln, Liste und Sortierung; es steht der Marktwert.
+  const vkWeg = vkWegAktivFuer(gameState);
   const darfVerwalten = Boolean(props.selectedTeamCanManage) && eigenesTeam;
   const [ansicht, setAnsicht] = useState<"karten" | "liste" | "landkarte">("karten");
   const kartenWahl = useZeilenWahl();
@@ -293,7 +296,7 @@ export default function TeamModern(props: TeamModernProps) {
       const mvsRang = row.mvsRank ?? bewertung?.mvsRank ?? resolveLeagueRankFromPool(row.playerMvs, props.leaguePlayerHeatPools.mvs);
       const mw = props.getRosterEntryDisplayMarketValue(entry, player);
       const vkEintrag = sellMap?.get(player.id) ?? null;
-      const anzeige = resolveMwVkAnzeige({ marketValue: mw, vkBrutto: vkEintrag?.grossSalePrice, vkSichtbar: eigenesTeam });
+      const anzeige = resolveMwVkAnzeige({ marketValue: mw, vkBrutto: vkEintrag?.grossSalePrice, vkSichtbar: eigenesTeam && !vkWeg });
       const gehaltRoh = props.getRosterEntryDisplaySalary(entry, player);
       const stufe = stufeVon(player.id);
       const fm = stufe >= 2 ? baueFormMoralAnzeige(gameState, player.id) : null;
@@ -386,7 +389,7 @@ export default function TeamModern(props: TeamModernProps) {
 
   /* ---- Kopf-Kennzahlen ---- */
   const mwSumme = spieler.reduce((s, x) => s + (x.mw ?? 0), 0);
-  const vkSumme = eigenesTeam ? spieler.reduce((s, x) => s + (x.vk ?? x.mw ?? 0), 0) : null;
+  const vkSumme = eigenesTeam && !vkWeg ? spieler.reduce((s, x) => s + (x.vk ?? x.mw ?? 0), 0) : null;
   const gehaltSumme = eigenesTeam ? spieler.reduce((s, x) => s + (x.gehalt ?? 0), 0) : null;
 
   const inSaisonOffen = darfVerwalten && istVerlaengernInSaisonOffen(gameState);
@@ -717,8 +720,8 @@ export default function TeamModern(props: TeamModernProps) {
     { key: "ovr", text: "OVR", titel: "Gesamtwert" },
     { key: "pp", text: "PP Saison", titel: "Player Points der Saison" },
     { key: "mvs", text: "MVS", titel: "Marktwert-Score" },
-    { key: "mw", text: "MW · VK", titel: "Gezeigte Zahl: VK bei eigenen Spielern, sonst Marktwert" },
-    { key: "diff", text: "VK − MW", titel: "Differenz zwischen Verkaufspreis und Marktwert" },
+    { key: "mw", text: vkWeg ? "MW" : "MW · VK", titel: vkWeg ? "Marktwert" : "Gezeigte Zahl: VK bei eigenen Spielern, sonst Marktwert" },
+    ...(vkWeg ? [] : [{ key: "diff" as const, text: "VK − MW", titel: "Differenz zwischen Verkaufspreis und Marktwert" }]),
     { key: "geh", text: "Gehalt", titel: "Gehalt je Saison (günstig zuerst)" },
     { key: "lz", text: "Laufzeit", titel: "Restlaufzeit (kurz zuerst)" },
   ];
@@ -771,10 +774,10 @@ export default function TeamModern(props: TeamModernProps) {
                     VK {de(vkSumme)} <Delta wert={vkSumme - mwSumme} tag="b" />
                   </>
                 ) : (
-                  "Marktwert exakt sichtbar"
+                  eigenesTeam ? "Summe der Marktwerte" : "Marktwert exakt sichtbar"
                 )
               }
-              titel={eigenesTeam ? "Kaderwert: Summe der Marktwerte, darunter die Summe der aktuellen Verkaufspreise mit Differenz VK − MW. Klick öffnet die Kaderwerte aller Teams." : "Kaderwert: Summe der Marktwerte. Klick öffnet die Kaderwerte aller Teams."}
+              titel={eigenesTeam && !vkWeg ? "Kaderwert: Summe der Marktwerte, darunter die Summe der aktuellen Verkaufspreise mit Differenz VK − MW. Klick öffnet die Kaderwerte aller Teams." : "Kaderwert: Summe der Marktwerte. Klick öffnet die Kaderwerte aller Teams."}
               karte={kaderwertKarte}
               onKlick={() => { setLigaStart({ key: "kaderwert", richtung: "ab" }); props.onTab("liga"); }}
               testId="team-kachel-kaderwert"
@@ -908,7 +911,7 @@ export default function TeamModern(props: TeamModernProps) {
                   <span
                     className="tsm-legende"
                     tabIndex={0}
-                    title={`Rahmen = Liga-Rang nach OVR: Bronze Top 50, Silber Top 25, Gold Top 10 (Holo), Diamant Top 3 (Holo).${eigenesTeam ? " MW = aktueller Verkaufspreis, in Klammern VK − MW: grün über, rot unter Marktwert." : ""}`}
+                    title={`Rahmen = Liga-Rang nach OVR: Bronze Top 50, Silber Top 25, Gold Top 10 (Holo), Diamant Top 3 (Holo).${eigenesTeam && !vkWeg ? " MW = aktueller Verkaufspreis, in Klammern VK − MW: grün über, rot unter Marktwert." : ""}`}
                   >
                     Legende
                   </span>
@@ -934,6 +937,7 @@ export default function TeamModern(props: TeamModernProps) {
                 spieler={sortiert}
                 kopf={kopf}
                 eigenesTeam={eigenesTeam}
+                vkWeg={vkWeg}
                 forderungen={forderungen}
                 ligaFeldOvr={ligaFeldOvr}
                 feldName={feldName}
@@ -1185,7 +1189,9 @@ function ListenAnsicht({
   ligaFeldOvr,
   feldName,
   onOpen,
+  vkWeg,
 }: {
+  vkWeg: boolean;
   forderungen: ReadonlyMap<string, ForderungsAnzeige[]>;
   ligaFeldOvr: ReadonlyArray<number>;
   feldName: string;
@@ -1218,7 +1224,7 @@ function ListenAnsicht({
             {mitAlter ? sp("alter", "Alter", "Alter in Jahren (alte zuerst)") : null}
             {sp("pp", "PP", "Player Points der Saison")}
             {sp("mvs", "MVS", "Marktwert-Score")}
-            {sp("mw", eigenesTeam ? "VK" : "MW", "Gezeigte Zahl: VK bei eigenen Spielern, sonst Marktwert; Klammer VK − MW")}
+            {sp("mw", eigenesTeam && !vkWeg ? "VK" : "MW", vkWeg ? "Marktwert" : "Gezeigte Zahl: VK bei eigenen Spielern, sonst Marktwert; Klammer VK − MW")}
             {eigenesTeam ? sp("geh", "Gehalt", "Gehalt je Saison, klein je Spieltag") : null}
             {sp("lz", "Vertrag", "Restlaufzeit in Saisons")}
             <th>Zustand</th>

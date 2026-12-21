@@ -152,6 +152,7 @@ import { eigenesKopfzeilenTeamId, kopfzeilenKasse } from "@/lib/foundation/shell
 import FoundationKopfKennzahlen from "@/app/foundation/shell/FoundationKopfKennzahlen";
 import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
 import { merkeTeamLigaEinsprung } from "@/lib/foundation/team-liga-einsprung";
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 
 // Perf/DX (#57): these view panels used to come in eagerly through the
 // `foundation-page-client-exports` barrel (or, for the last five, a direct
@@ -779,7 +780,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   };
   const vertragFreigeben = (input: { playerId: string; playerName: string }) => {
     if (!activeManagerTeamId) return;
-    if (!window.confirm(`${input.playerName} freigeben? ${pronomen(gameState.players.find((spieler: { id: string }) => spieler.id === input.playerId)).Er} wird zum aktuellen Verkaufspreis verkauft, der Erlös wird gebucht.`)) return;
+    if (!window.confirm(`${input.playerName} freigeben? ${pronomen(gameState.players.find((spieler: { id: string }) => spieler.id === input.playerId)).Er} ${vkWegAktivFuer(gameState) ? "geht ablösefrei, sein Vertrag endet." : "wird zum aktuellen Verkaufspreis verkauft, der Erlös wird gebucht."}`)) return;
     void (async () => {
       const ok = await runContractRenewalAction({
         teamId: activeManagerTeamId,
@@ -2156,7 +2157,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   detail:
                     art === "verlaengert"
                       ? `${name}: ${laufzeit != null ? `${laufzeit} Saison${laufzeit === 1 ? "" : "s"}` : "neuer Vertrag"}${vertrag?.gehalt != null ? ` zu ${vertrag.gehalt.toFixed(2).replace(".", ",")} C je Saison` : ""} unterschrieben.${laufzeit === 1 ? " Eine Saison heißt: der Vertrag läuft danach aus." : ""}`
-                      : `${name}: zum Verkaufswert freigegeben.`,
+                      : `${name}: ${vkWegAktivFuer(gameState) ? "freigegeben." : "zum Verkaufswert freigegeben."}`,
                 });
                 await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
                 if (isSeasonEndPhase(gameState.gamePhase)) void runPreSeasonWorkflowPreview();
