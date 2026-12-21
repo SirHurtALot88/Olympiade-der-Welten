@@ -25,7 +25,10 @@ describe("Ausland-Reichtum: Stars in die reichsten Ligen (Stempel auslandReichtu
     expect(reichtumVon(stamm("SOL"))).toBeLessThan(reichtumVon(stamm("AUR")));
     expect(reichtumVon(stamm("BRU"))).toBeLessThan(reichtumVon(stamm("SOL")));
     expect(reichtumVon(stamm("VES"))).toBeLessThan(reichtumVon(stamm("BRU")));
-    expect(reichtumVon(stamm("AUR", 2))).toBeLessThan(reichtumVon(stamm("VES", 1)) * 1.05);
+    // Liga 2 deutlich unter der eigenen Liga 1, aber (liga2 0,55, Eichung 21.12.) die Liga 2 der reichen Gebiete ueber der Liga 1 von Vesperia: so bleiben Brumeval und Vesperia schwaecher (Ziel 0,85 / 0,65).
+    expect(reichtumVon(stamm("AUR", 2))).toBeLessThan(reichtumVon(stamm("AUR", 1)) * 0.65);
+    expect(reichtumVon(stamm("AUR", 2))).toBeGreaterThan(reichtumVon(stamm("VES", 1)));
+    expect(reichtumVon(stamm("AUR", 2))).toBeLessThan(reichtumVon(stamm("SOL", 1)));
     expect(reichtumVon(stamm("AUR", 1, 90))).toBeGreaterThan(reichtumVon(stamm("AUR", 1, 20)));
   });
 
