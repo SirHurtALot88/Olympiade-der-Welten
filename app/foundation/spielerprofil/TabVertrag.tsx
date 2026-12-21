@@ -12,7 +12,7 @@ import { Tafel, geld, marktwertGeld, zahl } from "./bausteine";
 import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
 import { GehaltAusLage } from "./GehaltAusLage";
-import { AngebotMachen } from "./AngebotMachen";
+import { VerhandlungsStart } from "./VerhandlungsFenster";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { saisonAnzeige } from "@/lib/season/season-label";
 import type { VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
@@ -224,7 +224,7 @@ export function TabVertrag({
             ) : null}
           </div>
           {!vertragslos && !aktionen.steuerbar && aktionen.angebotWeg && modell.gameState ? (
-            <AngebotMachen data={data} gameState={modell.gameState} weg={aktionen.angebotWeg} />
+            <VerhandlungsStart data={data} gameState={modell.gameState} modell={modell} weg={aktionen.angebotWeg} />
           ) : null}
           <div className="spr-knreihe">
             <button
