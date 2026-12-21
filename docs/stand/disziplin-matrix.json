@@ -1,0 +1,2212 @@
+{
+ "stand": "2026-12-21",
+ "quelle": "Code auf origin/main (1706507a), docker-compose-Standards, Doku, Abnahmepakete; Basis: Messlatte vom 20.12. (plan/disziplin-vision-20-12.md), nachgeführt um alle Merges bis 21.12.",
+ "spalten": [
+  {
+   "key": "regeln",
+   "gruppe": "A Regeln und Rechnung",
+   "kurz": "Ablauf",
+   "kriterium": "Simulation und Ablauf: Format und Regeln laufen vollständig im Standardformat, Dauer 3 bis 5 Minuten."
+  },
+  {
+   "key": "slots",
+   "gruppe": "A Regeln und Rechnung",
+   "kurz": "2–6 Slots",
+   "kriterium": "2 bis 6 Spieler je Team, jeder Slot mit sichtbarer Aufgabe, Rollen nur als Neigung nach Werten."
+  },
+  {
+   "key": "wertung",
+   "gruppe": "A Regeln und Rechnung",
+   "kurz": "Wertung",
+   "kriterium": "Wertung hängt an Spielstand-Stempel mit Rückweg, in der Arena-Wertungsmenge, Server-Standard an."
+  },
+  {
+   "key": "balance",
+   "gruppe": "A Regeln und Rechnung",
+   "kurz": "Balance",
+   "kriterium": "rho je Spiel ab 0,75 und Pp-Abweichung höchstens 25 für das tatsächlich gespielte Format belegt."
+  },
+  {
+   "key": "seed",
+   "gruppe": "A Regeln und Rechnung",
+   "kurz": "Seed-Layout",
+   "kriterium": "Strecke, Karte oder Format wird je Spiel aus dem Seed anders gezogen (nicht nur die Kulisse)."
+  },
+  {
+   "key": "iso",
+   "gruppe": "B Bühne und Bild",
+   "kurz": "Iso-Bühne",
+   "kriterium": "2D-isometrische Bühne (Iso-Raute, Welt größer als der Schirm) im Standardpfad."
+  },
+  {
+   "key": "strecke",
+   "gruppe": "B Bühne und Bild",
+   "kurz": "Strecke / Feld",
+   "kriterium": "Strecke oder Spielfeld mit disziplintypischen Elementen (Start/Ziel, Tore, Linien, Planke) gemalt, kein Gitter-Look."
+  },
+  {
+   "key": "umgebung",
+   "gruppe": "B Bühne und Bild",
+   "kurz": "Umgebung",
+   "kriterium": "Kulisse: Gebiete, Zuschauer, Requisiten, Höhen sichtbar."
+  },
+  {
+   "key": "figuren",
+   "gruppe": "B Bühne und Bild",
+   "kurz": "Figuren 8 R.",
+   "kriterium": "Echte Spielerfiguren ohne Platzhalter, Blick in Laufrichtung (8 Richtungen)."
+  },
+  {
+   "key": "posen",
+   "gruppe": "B Bühne und Bild",
+   "kurz": "Posen",
+   "kriterium": "Aktions-Posen und Animationen (Angriff, Treffer, Sturz, Jubel) vorhanden; neue PixelLab-Posen nur mit Chris' Freigabe."
+  },
+  {
+   "key": "aktionen",
+   "gruppe": "B Bühne und Bild",
+   "kurz": "Aktion sichtbar",
+   "kriterium": "Jede gerechnete Aktion ist sichtbar, Akteur und Ziel zusammen im Bild, Kontakt nur bei echter Nähe (Bild = Wertung)."
+  },
+  {
+   "key": "persoenlichkeit",
+   "gruppe": "B Bühne und Bild",
+   "kurz": "Persönl. / Puste",
+   "kriterium": "Persönlichkeit, Beziehungen und sichtbare Erschöpfung (Schweiß, Atemwolken) wirken im Bild."
+  },
+  {
+   "key": "dreck",
+   "gruppe": "B Bühne und Bild",
+   "kurz": "Verletzung / Schiri",
+   "kriterium": "Verletzung, Dreck und Foul, Schiri mit Blickkegel sind im Bild und in der Rechnung."
+  },
+  {
+   "key": "kamera",
+   "gruppe": "C Kamera und Anzeige",
+   "kurz": "Kamera / Regie",
+   "kriterium": "Regie-Kamera folgt Führung und Spannung und hält kurz auf gerechnete Aktionen."
+  },
+  {
+   "key": "hud",
+   "gruppe": "C Kamera und Anzeige",
+   "kurz": "HUD",
+   "kriterium": "HUD „Spielerlebnis“: Stand oder Rangband, Hover-Karten, Endstand erklärt die Wertung."
+  },
+  {
+   "key": "icons",
+   "gruppe": "C Kamera und Anzeige",
+   "kurz": "Icons",
+   "kriterium": "Disziplin-, Rassen-, Klassen- und Status-Icons sauber im Spielbild eingebunden."
+  },
+  {
+   "key": "kommentar",
+   "gruppe": "D Ton",
+   "kurz": "Kommentar",
+   "kriterium": "Kommentar-Abspieler oder Hallensprecher angeschlossen."
+  },
+  {
+   "key": "sound",
+   "gruppe": "D Ton",
+   "kurz": "Soundkulisse",
+   "kriterium": "Effekte, Ambiente und Musik; Aufruf vorhanden und gehört."
+  },
+  {
+   "key": "waechter",
+   "gruppe": "E Prüfen und Betrieb",
+   "kurz": "Sicht-Wächter",
+   "kriterium": "Sicht-Wächter „Bild = Wertung“ in der CI angeschlossen."
+  },
+  {
+   "key": "abnahme",
+   "gruppe": "E Prüfen und Betrieb",
+   "kurz": "Abnahme-Skript",
+   "kriterium": "Festes Abnahme- und Aufnahme-Skript samt Abnahmepaket."
+  },
+  {
+   "key": "eingriff",
+   "gruppe": "E Prüfen und Betrieb",
+   "kurz": "Eingriff im Spiel",
+   "kriterium": "Manager kann im laufenden Spiel eingreifen (Zuruf, Haltung, Auszeit). Vor dem Spiel zählt nicht."
+  },
+  {
+   "key": "fluessig",
+   "gruppe": "E Prüfen und Betrieb",
+   "kurz": "Flüssig / Start",
+   "kriterium": "Start ohne Hänger (höchstens 10 s, keine Platzhalter) und flüssiges Bild, am echten Spiel belegt."
+  }
+ ],
+ "gruppen": {
+  "Bahn": [
+   "time-trial",
+   "spurt",
+   "staffel",
+   "takeshis-castle",
+   "climbing"
+  ],
+  "Kampf und Kraft": [
+   "tdm",
+   "mini-dm",
+   "battlefield",
+   "breaking",
+   "gewichtheben"
+  ],
+  "Feldspiel und Duell": [
+   "basketball",
+   "football",
+   "hockey",
+   "tennis",
+   "fechten"
+  ],
+  "Bühne und Kopf": [
+   "showcase",
+   "eiskunstlauf",
+   "speed-schach",
+   "i-spy",
+   "wettessen"
+  ]
+ },
+ "messlatte20_12": {
+  "time-trial": 42,
+  "spurt": 38,
+  "staffel": 30,
+  "takeshis-castle": 31,
+  "climbing": 37,
+  "tdm": 47,
+  "mini-dm": 31,
+  "battlefield": 34,
+  "breaking": 30,
+  "gewichtheben": 33,
+  "basketball": 33,
+  "football": 31,
+  "hockey": 39,
+  "tennis": 33,
+  "fechten": 29,
+  "showcase": 41,
+  "eiskunstlauf": 34,
+  "speed-schach": 30,
+  "i-spy": 31,
+  "wettessen": 39
+ },
+ "disziplinen": {
+  "time-trial": {
+   "name": "Zeitfahren (Rundfahrt)",
+   "zellen": {
+    "regeln": [
+     "T",
+     "Rundfahrt 3 Etappen Server-Standard; Siegerzeiten 1:46+1:54+1:07 (Bericht 21.12.); Dauer nicht per miss-spieldauer-gebucht gemessen"
+    ],
+    "slots": [
+     "E",
+     "2-6 je Team; Rollen und Kapitän in Gruppenleiste (#2659), Endstand zeigt Teamgröße; abnahme/rundfahrt-endstand-20-12"
+    ],
+    "wertung": [
+     "E",
+     "In ARENA_RESOLVED; Stempel zeitfahrenRundfahrt/EtappenLaenge/Profil/KontaktNaehe, compose Standard an, Rückweg je Stempel"
+    ],
+    "balance": [
+     "T",
+     "rho 0,906, Pp 12/12,5 nur Einzelzeitfahren (07.12.); Rundfahrt R8 (rho, Pp, Dauer) ungemessen, Server spielt Rundfahrt"
+    ],
+    "seed": [
+     "E",
+     "Strecke aus Seed (zeitfahren-strecke-seed.test), Streckentyp je Spiel gezogen, Rundfahrt-Satz zieheRundfahrtSatz, 3 Gebiete"
+    ],
+    "iso": [
+     "E",
+     "Iso-Welt 61-09 mit Höhen und Regie-Kamera im Standard; abnahme/zeitfahren-21-12 (Kontaktbögen Etappe 1-3)"
+    ],
+    "strecke": [
+     "E",
+     "Tor, Schachbrett-Ziel, Tafel; Tore nach Wegrichtung (#2862); abnahme/zeitfahren-tore-21-12, Bericht 21.12. 'Start/Ziel ja'"
+    ],
+    "umgebung": [
+     "E",
+     "Gebiete, echte Berge (#2763, #2623), Zuschauer blicken zur Strecke (#2871); abnahme/zeitfahren-zuschauer-21-12"
+    ],
+    "figuren": [
+     "E",
+     "Echte Figuren, 8 Richtungen (zeitfahren-laufrichtung.test); Bericht 21.12.: Laufrichtung ja; Geisterbild verdeckt (#2652)"
+    ],
+    "posen": [
+     "T",
+     "Tackle, Sturz, Abprall mit Flugbild, Angriff-Ring; abnahme/zeitfahren-kontakt-20-12; Jubel/Erschöpfungs-Posen nicht belegt"
+    ],
+    "aktionen": [
+     "E",
+     "Kontakt nur bei Nähe (#2738), Support-Karte nur mit Akteur+Ziel (#2778), Paar-Marke (#2789); Bericht 21.12. Prüfliste ja"
+    ],
+    "persoenlichkeit": [
+     "T",
+     "Typ im Hover, Strich und Paar-Hinweis (#2671, #2659); Atemwolken/Schweiß nur in alter Seitenansicht (61-06), nicht in Iso"
+    ],
+    "dreck": [
+     "T",
+     "Schiri 61-14 (OLY_SCHIRI an), tests/zeitfahren-schiri; Schiri-Blick im Standard nicht gesichtet, Verletzung nicht belegt"
+    ],
+    "kamera": [
+     "E",
+     "Regie ruhiger (#2605), Gruppenbild mittel (#2725, #2855), Kontakt-Kamera nah (#2746); zeitfahren-regie/-kamera.test; Chris-Urteil offen"
+    ],
+    "hud": [
+     "E",
+     "HUD entzerrt, ein Einblender-Slot (#2771, #2774), Rangband; abnahme/zeitfahren-hud-20-12, rundfahrt-endstand-20-12 (1920+2560)"
+    ],
+    "icons": [
+     "T",
+     "Disziplin-Icon im Arena-HUD, Klassen-Icons in Vorraum/Spielende; neue Rassen-/Klassen-SVG (#2881) im Spiel-HUD nicht belegt"
+    ],
+    "kommentar": [
+     "E",
+     "time-trial in KOM_DISZIPLINEN, Wechselreden/Füller (70-02), Standard an; Etappentafel-Kommentar offen"
+    ],
+    "sound": [
+     "T",
+     "4 sfx-Aufrufe (start, bergauf, zwischenzeit, ziel) + Höllenschlund-Ambiente; Pegel nicht gehört"
+    ],
+    "waechter": [
+     "E",
+     "arena-sicht-waechter-zeitfahren/-feld-etappe1/-feld-etappe23.test, Prüfung 'karte' (#2778); ERWARTET_ROT ohne Zeitfahren"
+    ],
+    "abnahme": [
+     "E",
+     "scripts/abnahme-zeitfahren.mjs (#2630), Pakete abnahme/zeitfahren-21-12, zeitfahren-etappen-20-12, r4-zeitfahr-etappe-19-12"
+    ],
+    "eingriff": [
+     "O",
+     "Nur Konzept #2381; im Code nur Datenfeld zurufPlan (olyDataTypes.ts), kein Stempel eingriffeRegel, keine Trainerbank"
+    ],
+    "fluessig": [
+     "T",
+     "Pulk entzerrt (#2626), Kamera-Nachlauf 18->11 px; Messung Ruckeln/Start im Standard fehlt; Fix #2593"
+    ]
+   },
+   "zusatz": [
+    "Rundfahrt R8: rho, Pp, Dauer messen (nur nach Chris' Ja)",
+    "Ausdauer/Regeneration zwischen den Etappen (Chris 15.12., fehlt)",
+    "Hauptfeld-Bildung und Start-Knäuel bei 12 Einzelstarts",
+    "Atemwolken/Schweiß in der Iso-Welt (heute nur Seitenansicht)",
+    "Kommentar-Anschluss der Etappentafel; Requisiten mit Bewegung (B5)"
+   ],
+   "stand": "Zuletzt 21.12. Tore nach Wegrichtung, größere Banner, Zuschauer (#2862, #2871) und Kamera-Feldbild (#2855); größte Lücke: Rundfahrt ungemessen (R8) und Eingriff im Spiel."
+  },
+  "spurt": {
+   "name": "Spurt (Hürden, Hatz, HYROX)",
+   "zellen": {
+    "regeln": [
+     "E",
+     "3 Formate je Spiel gezogen; Dauer gemessen: Hürden 208-226 s, HYROX 216-226 s, Hatz 274 s (k=3..6); Hatz k=2 nur 124 s"
+    ],
+    "slots": [
+     "T",
+     "Rolle am Namen (#2661); 2-6 nur per Doku-Regel, HYROX-Doppel mit Joker bei 3 (Variante C) nicht gebaut"
+    ],
+    "wertung": [
+     "E",
+     "In ARENA_RESOLVED; Kontakt-Nähe scharf seit 17.11. (bahn-kontakt, kontakt-spurt-schritt1.test); neue Varianten A-C nicht gebaut"
+    ],
+    "balance": [
+     "E",
+     "rho 0,891 (Mischung 0,883; Hatz 0,826, HYROX 0,852), Pp 13,2/11,5 (07.12., disziplin-abnahme.json)"
+    ],
+    "seed": [
+     "E",
+     "Format je Spiel aus Saat gezogen (FORMAT_VARIANTEN spurt: klassisch, Hatz, HYROX; pruefe-spurt-formatwahl.mjs)"
+    ],
+    "iso": [
+     "O",
+     "Flaches Bahn-Chassis, 61-05/61-03 ohne Raute (Code-Grep); keine Iso-Sicht"
+    ],
+    "strecke": [
+     "T",
+     "Hürden, Startschuss, Zielbogen; Fallgitter, Schlammgrube, Roxzone, Steinbruch fehlen (spurt-varianten-15-12)"
+    ],
+    "umgebung": [
+     "T",
+     "Gemalte Kulisse Halle/Bahn (kulissen-rework-spurt-08-11); Requisiten mit Zustand fehlen; keine Höhen"
+    ],
+    "figuren": [
+     "T",
+     "Echte Pixelfiguren (Sichtung 20.12.); Laufrichtung nur seitlich, nicht gesondert belegt"
+    ],
+    "posen": [
+     "T",
+     "Lauf, Sturz, Rempler vorhanden (Sichtung 20.12.: Sturz Wassergraben); probe-spurt-animation.mjs; keine Jubel-/Hürden-Umtreten-Pose"
+    ],
+    "aktionen": [
+     "T",
+     "Kamera nimmt Sturz-Akteur mit, Schwebetexte weichen aus (#2661; abnahme/spurt-kamera-20-12); Nähe 2 m nicht am Bild gemessen"
+    ],
+    "persoenlichkeit": [
+     "T",
+     "Persönlichkeit wirkt im Kontakt (Stand 17.11.), Rolle am Namen (#2661); Erschöpfungs-Effekt im Spurt nicht belegt"
+    ],
+    "dreck": [
+     "O",
+     "Kein Schiri, kein Fehlstart/Bein stellen/Hürde umtreten im Code (spurt-varianten-15-12 offen)"
+    ],
+    "kamera": [
+     "T",
+     "Stationsduell-Kamera 62-09, Sturz-Akteur im Bild (#2661); keine Regie-Kamera (Kern 61-10) angeschlossen"
+    ],
+    "hud": [
+     "T",
+     "Generisches ArenaHudErlebnis, Rolle am Namen, Endtabelle mit Legende (Sichtung 20.12.); Hover nicht gesichtet"
+    ],
+    "icons": [
+     "T",
+     "Disziplin-Icon im Arena-HUD, Klassen-Icons in Vorraum/Spielende; neue Rassen-/Klassen-SVG (#2881) im Spiel-HUD nicht belegt"
+    ],
+    "kommentar": [
+     "E",
+     "Seit #2673 in KOM_DISZIPLINEN; Probe: Hürden 13 Sätze in 231 s, Hatz/HYROX nur Ansage und Ende (kommentar-spurt-20-12)"
+    ],
+    "sound": [
+     "T",
+     "4 sfx-Aufrufe (startschuss, huerde, riss, ziel); Fallgitter/Fotofinish-Töne fehlen; nicht gehört"
+    ],
+    "waechter": [
+     "O",
+     "Kein Spurt-Eintrag in tests/arena-sicht-waechter*.test.ts"
+    ],
+    "abnahme": [
+     "T",
+     "Probe-Skripte (probe-kommentar-spurt, probe-spurt-animation), abnahme/spurt-kamera-20-12; kein festes Abnahme-Skript"
+    ],
+    "eingriff": [
+     "O",
+     "Nur Konzept #2381; im Code nur Datenfeld zurufPlan (olyDataTypes.ts), kein Stempel eingriffeRegel, keine Trainerbank"
+    ],
+    "fluessig": [
+     "T",
+     "Fix #2593 (kein Vorab-Download), Ruckel-Aufzeichner #2657; Messung dieser Disziplin nach dem Fix fehlt"
+    ]
+   },
+   "zusatz": [
+    "Variante A: Pulk, Innenbahn, Fotofinish im Standard (heute nur QA-Schalter)",
+    "Hatz im Steinbruch mit Fallgitter (Letzter fliegt raus)",
+    "HYROX als Doppel Läufer + Kraftmensch, Joker bei 3 Spielern",
+    "Dreck mit Schiri: Fehlstart, Bein stellen, Hürde umtreten; Iso-Bahn",
+    "Kopfwert 'Stand als Ergebnis' widerspricht Spielstand (5:1 gegen 10:0, Sichtung 20.12.)"
+   ],
+   "stand": "Zuletzt 20.12. Kommentar angeschlossen (#2673) und Kamera/Schwebetexte (#2661); größte Lücke: Varianten A-C (Pulk, Fallgitter, HYROX-Doppel) und Schiri/Dreck."
+  },
+  "staffel": {
+   "name": "Staffel (Große Staffel)",
+   "zellen": {
+    "regeln": [
+     "T",
+     "compose OLY_STAFFEL_FORMAT=gross, STRECKE=gelaende; Sieger 336-369 s, letztes Team bis 408 s (Chris-Ausnahme 6 Min); App-Dauer ungemessen"
+    ],
+    "slots": [
+     "E",
+     "2-6 Läufer je Team (staffel-weniger-als-sechs-laeufer.test, staffel-unterbesetzt-doppellauf.test), Wechsel Reihum sichtbar"
+    ],
+    "wertung": [
+     "E",
+     "In ARENA_RESOLVED; Stempel staffelFormat (gross) + staffelStrecke, Leiter 4,5-0,5, Bilanz nach Vierteln; Rückweg OLY_STAFFEL_FORMAT=alt"
+    ],
+    "balance": [
+     "T",
+     "rho 0,947, Pp 14/17,3 nur Vierergruppe alt (07.12.); Große Staffel ungemessen (nur nach Chris' Ja)"
+    ],
+    "seed": [
+     "E",
+     "Gebiet je Spiel aus Saat (#2528, staffel-gross-gebiet.test); Gelände-Profil je Rennen aus Rennsaat (#2643, staffel-strecke-stempel.test)"
+    ],
+    "iso": [
+     "E",
+     "Iso-Oval 84-03 im Server-Standard gross; disziplin-bau/staffel (battle-mode); Testansicht zeigt weiter flache Vierergruppe"
+    ],
+    "strecke": [
+     "E",
+     "Gelände-Rundkurs mit Steigung, Engstellen, Belag (#2643), Wechselgasse, Schachbrett; disziplin-bau/staffel/strecke-20-12"
+    ],
+    "umgebung": [
+     "E",
+     "Gebiet aus Zeitfahr-Baukasten mit Höhen, Zuschauer, Requisiten, Minikarte; disziplin-bau/staffel/gebiete, einschalten-20-12"
+    ],
+    "figuren": [
+     "E",
+     "Echte Figuren, Blick-Prüfung des Sicht-Wächters staffel-gross grün (ERWARTET_ROT nur kamera)"
+    ],
+    "posen": [
+     "T",
+     "Stab sichtbar, Stab fällt, Taumeln/Sturz im Gelände; Greif-Pose bei Übergabe fehlt (braucht Chris-Freigabe)"
+    ],
+    "aktionen": [
+     "E",
+     "Regie hält auf Stabübergabe (#2672), Berührung bei 0,55 m; abnahme/staffel-uebergabe-20-12; Ellbogen nur bei Nähe 1,4 m"
+    ],
+    "persoenlichkeit": [
+     "T",
+     "Kontakt-Profil aus Persönlichkeit, Puste-Zehrung in Rechnung (84-02); Erschöpfung und Persönlichkeit im Bild nicht belegt"
+    ],
+    "dreck": [
+     "T",
+     "Ellbogen, Verhaken, Foul, Abdrängen in Rechnung und Bild; kein Schiri, keine Strafen, keine Verletzung"
+    ],
+    "kamera": [
+     "T",
+     "Regie 84-05 (Gefilmter 100 % im Bild, staffel-gross-regie.test), Übergabe-Halt; bekannter Rotbefund Saat 12 (ERWARTET_ROT kamera)"
+    ],
+    "hud": [
+     "T",
+     "Rangturm 16/20, +1 Runde, halbe Punkte, Legende Endtabelle (#2662); echte App-Seite mit HUD nach Einschalten nicht gesichtet"
+    ],
+    "icons": [
+     "T",
+     "Disziplin-Icon im Arena-HUD, Klassen-Icons in Vorraum/Spielende; neue Rassen-/Klassen-SVG (#2881) im Spiel-HUD nicht belegt"
+    ],
+    "kommentar": [
+     "E",
+     "staffel in KOM_DISZIPLINEN (nur Große Staffel, kommentarStaffelBeobachten), staffel-gross-anschluss-b1.test; nicht gehört"
+    ],
+    "sound": [
+     "T",
+     "Katalog staffel + Publikum; sfx-Aufrufe nur im Vierer-Motor 64-03, Große Staffel 84-* ruft keine Effekte"
+    ],
+    "waechter": [
+     "T",
+     "arena-sicht-waechter-staffel.test (3 Saaten: Nähe, Blick, Kamera, Weg); ERWARTET_ROT staffel-gross/liga/kamera offen"
+    ],
+    "abnahme": [
+     "E",
+     "aufnahme-staffel-gross-arena/-uebergabe/-strecke.mjs; Pakete disziplin-bau/staffel, abnahme/staffel-uebergabe-20-12, staffel-takeshi-20-12"
+    ],
+    "eingriff": [
+     "O",
+     "Nur Konzept #2381; im Code nur Datenfeld zurufPlan (olyDataTypes.ts), kein Stempel eingriffeRegel, keine Trainerbank"
+    ],
+    "fluessig": [
+     "T",
+     "Bildrate Cloud-Chromium 31-33 fps (staffel-gross-bau-18-12), kein Ruckel-Messwert im echten Spiel"
+    ]
+   },
+   "zusatz": [
+    "Rho/Pp/Dauer der Großen Staffel messen (nur nach Chris' Ja)",
+    "6-Minuten-Ausnahme bestätigen (Frage an Chris)",
+    "Greif-Pose für Stabübergabe (PixelLab nur mit Chris-Freigabe)",
+    "Kamera-Rotbefund Saat 12 beheben, Überrundung in echtem Lauf sichten",
+    "Töne für Stab, Übergabe, Überrundung in der Großen Staffel"
+   ],
+   "stand": "Zuletzt 20.12. Große Staffel als Server-Standard (#2638), Gelände-Rundkurs (#2643), Übergabe-Kamera (#2672); größte Lücke: keine Messung (rho, Pp, Dauer) und kein Ton."
+  },
+  "takeshis-castle": {
+   "name": "Takeshi's Castle",
+   "zellen": {
+    "regeln": [
+     "T",
+     "Standard spielt weiter Bahn-Kurs weit (3:48 k=6, Sichtung 3:57); OLY_TAKESHI_POOL=pool steht an, Rechenkern an kein Rennen angeschlossen"
+    ],
+    "slots": [
+     "T",
+     "Bahn-Kurs: alle laufen, je-seite=6 gemessen; Wellen, Helfer-Rollen des Pools nicht im Spiel (takeshi-iso-bau Scheibe 6 offen)"
+    ],
+    "wertung": [
+     "T",
+     "In ARENA_RESOLVED, aber Stempel takeshiPool=pool wirkt nicht: tkPoolRennen nirgends im Chassis gerufen; Wertung bleibt alt"
+    ],
+    "balance": [
+     "E",
+     "rho 0,919, Pp 8,5/8,3 für Kurs weit (07.12.); Pool und Kurs lang ungemessen, gespielt wird weit"
+    ],
+    "seed": [
+     "T",
+     "3 benannte Kurse per Saat (Nordhof, Sumpfpfad, Die Mauern: Fallenfolge); Karte und Kurs weit je Saison fest"
+    ],
+    "iso": [
+     "T",
+     "Iso-Welt 61-15..61-20 nur über Vorschau-Sonde tkIsoVorschau; Standardpfad schräge Karte/Seitenansicht"
+    ],
+    "strecke": [
+     "T",
+     "Standard: gemalte Karte, Fallen, Zielband mit Zeiten (#2662); Iso-Strecke mit Start/Ziel-Tor nur Vorschau"
+    ],
+    "umgebung": [
+     "T",
+     "Gemalte Midoriyama-Kulisse (kulissen-rework-takeshi-08-11); Iso-Welt mit Zuschauerrand/Burg nur Vorschau"
+    ],
+    "figuren": [
+     "T",
+     "Echte Figuren, 8 Richtungen in Iso-Vorschau; im Standard Bahn-Chassis, Laufrichtung nicht gesondert belegt"
+    ],
+    "posen": [
+     "T",
+     "Gehen, Sturz, Treffer vorhanden (Bestand); Requisiten-Zustandsbilder (Fegearm, Kanone) nur Vorschau"
+    ],
+    "aktionen": [
+     "T",
+     "Fallen, Rempeln, Zielband mit Zeiten (#2662; abnahme/staffel-takeshi-20-12); Vorschau-Aktionen bucht nichts"
+    ],
+    "persoenlichkeit": [
+     "T",
+     "Etiketten Vorsichtig/Beherzt/Kopf voran sichtbar (Sichtung 20.12.); Beziehungen und Erschöpfung fehlen"
+    ],
+    "dreck": [
+     "O",
+     "Kein Schiri, keine Strafen, keine Verletzung in Takeshi (Vision 4.6 'nicht gebaut')"
+    ],
+    "kamera": [
+     "T",
+     "Bahn-Kamera folgt Spitze; Regie-Kamera 61-15 nur in Vorschau, hält dort auf Ereignisse"
+    ],
+    "hud": [
+     "T",
+     "Zielband mit Zeiten, Wechselzone/Bahnzahlen (#2662), Endtabelle mit Legende; Vier-Teams-Tafel, Hindernis-Tafel, Helfer fehlen"
+    ],
+    "icons": [
+     "T",
+     "Disziplin-Icon im Arena-HUD, Klassen-Icons in Vorraum/Spielende; neue Rassen-/Klassen-SVG (#2881) im Spiel-HUD nicht belegt"
+    ],
+    "kommentar": [
+     "O",
+     "takeshis-castle nicht in KOM_DISZIPLINEN (70-02 Zeile 27)"
+    ],
+    "sound": [
+     "T",
+     "4 sfx-Aufrufe (platsch, falle, sturz, tor), probe-takeshi-ton.mjs; keine Stimme/Musik, nicht gehört"
+    ],
+    "waechter": [
+     "O",
+     "Kein Takeshi-Eintrag in tests/arena-sicht-waechter*.test.ts (takeshi-iso-rechnung.test prüft nur Nähe der Rechnung)"
+    ],
+    "abnahme": [
+     "T",
+     "aufnahme-takeshi-iso.mjs, Pakete disziplin-bau/takeshi s1-s5; kein festes Abnahme-Skript für den Standardpfad"
+    ],
+    "eingriff": [
+     "O",
+     "Nur Konzept #2381; im Code nur Datenfeld zurufPlan (olyDataTypes.ts), kein Stempel eingriffeRegel, keine Trainerbank"
+    ],
+    "fluessig": [
+     "T",
+     "miss-takeshi-frametimes.mjs, takeshi-performance-diagnose-13-10; Messwert nach #2593 fehlt"
+    ]
+   },
+   "zusatz": [
+    "Chassis-Anschluss Pool (Scheibe 6): Stempel steht auf pool, wirkt aber nicht",
+    "Stationen O10 (Wippe) und O12 (Kurbel) fehlen, Bilder dafür nur mit Chris-Freigabe",
+    "Dauer langer Kurs über 5 Min (Chris 18.12. ok), rho/Pp Pool messen (nur nach Chris' Ja)",
+    "Helferpunkte und Hilfsbereitester (B8), Kein-Ausscheiden-Regel",
+    "Sicht-Wächter und Kommentar für Takeshi"
+   ],
+   "stand": "Zuletzt 20.12. Pool-Stempel im Server-Standard an (#2663) und Zielband/Wechselzone (#2662); größte Lücke: Pool-Rechenkern ist nicht ans Rennen angeschlossen, Spiel läuft alt."
+  },
+  "climbing": {
+   "name": "Climbing (Canyon, lange Route)",
+   "zellen": {
+    "regeln": [
+     "E",
+     "Canyon + lange Route (Canyon, Eisfall, Halle) Standard; 236 s k=6, k=3/5 304/316 s (climbing-lange-route-30-11); Seil-Regel fehlt"
+    ],
+    "slots": [
+     "E",
+     "Seilschaften 2-6, k=2..6 gemessen; Rollen unter Namen sichtbar (Sichtung 20.12.)"
+    ],
+    "wertung": [
+     "E",
+     "In ARENA_RESOLVED; Stempel climbingRoute (lang), CLIMBING_FORMAT leer = Canyon; bahn-climbing-gezeigt-gleich-gebucht.test"
+    ],
+    "balance": [
+     "E",
+     "rho 0,868, Pp 17,3/14,4 (07.12., disziplin-abnahme.json), Star Rang 1 72,5 %, Paartreue 99,8 %"
+    ],
+    "seed": [
+     "O",
+     "Route fest Canyon, Eisfall, Halle; keine aus Saat gezogene Karte belegt"
+    ],
+    "iso": [
+     "O",
+     "Flache Wand-Frontansicht, 65-01/61-07 ohne Iso-Projektion (Code-Grep)"
+    ],
+    "strecke": [
+     "E",
+     "Gemalte Wand mit Griffen, Band, Engstelle, Seil, Glocke je Gebiet; climbing-canyon-bau-18-11, screenshot-climbing-lange-route.mjs"
+    ],
+    "umgebung": [
+     "T",
+     "Canyon, Eisfall, Halle gemalt, Höhe sichtbar (Sichtung 20.12.); Zuschauer/animierte Requisiten (Seil spannbar) fehlen"
+    ],
+    "figuren": [
+     "T",
+     "Echte Pixelfiguren mit Namen (Sichtung 20.12.); Laufrichtung an der Wand nicht eindeutig"
+    ],
+    "posen": [
+     "T",
+     "Zustand rutsch/sturz mit Pause (65-01 Z.156), Balance-Ring; echte Kletteranimationen (Chris-Wunsch) fehlen"
+    ],
+    "aktionen": [
+     "T",
+     "Ereignistext 'hängt im Seil/Sturz ins Seil'; Test gezeigt=gebucht; Pose-Zuordnung im Bild nicht sicher (Sichtung 20.12.)"
+    ],
+    "persoenlichkeit": [
+     "T",
+     "Rollen unter den Namen (Tank, Rogue, Sprinter); Persönlichkeit und Erschöpfung nicht als Bild belegt"
+    ],
+    "dreck": [
+     "O",
+     "Kein Wandrichter, kein Seil kappen/Finger treten (Konzept offen, grep 'wandrichter' leer)"
+    ],
+    "kamera": [
+     "T",
+     "Regie-Kamera folgt Wandfuß und Seil (Sichtung 20.12.); Kamera-Halt auf Griff/Wandrichter nicht gesichtet"
+    ],
+    "hud": [
+     "T",
+     "Bedienleiste, hud-system-climbing.test, Zeiten und Legende der Wege im Endstand (Sichtung 20.12.); Hover nicht gesichtet"
+    ],
+    "icons": [
+     "T",
+     "Disziplin-Icon im Arena-HUD, Klassen-Icons in Vorraum/Spielende; neue Rassen-/Klassen-SVG (#2881) im Spiel-HUD nicht belegt"
+    ],
+    "kommentar": [
+     "O",
+     "climbing nicht in KOM_DISZIPLINEN (70-02 Zeile 27)"
+    ],
+    "sound": [
+     "T",
+     "6 sfx-Aufrufe (griff, zug, fehlgriff, topout...); keine Ambiente/Musik/Stimme (Sichtung 20.12.), nicht gehört"
+    ],
+    "waechter": [
+     "O",
+     "Kein Climbing-Eintrag in tests/arena-sicht-waechter*.test.ts"
+    ],
+    "abnahme": [
+     "T",
+     "screenshot-climbing-*.mjs, pruefe-climbing-route-app.mjs, Doku climbing-lange-route-30-11; kein Paket seit Dezember"
+    ],
+    "eingriff": [
+     "O",
+     "Nur Konzept #2381; im Code nur Datenfeld zurufPlan (olyDataTypes.ts), kein Stempel eingriffeRegel, keine Trainerbank"
+    ],
+    "fluessig": [
+     "T",
+     "Fix #2593 (kein Vorab-Download), Ruckel-Aufzeichner #2657; Messung dieser Disziplin nach dem Fix fehlt"
+    ]
+   },
+   "zusatz": [
+    "Seil-Regel (Seil ca. 9 m: reißen, warten, helfen) fehlt",
+    "Boulder-Halle (Variante B, Griff-Rätsel, Spotter); Varianten-Doc nur im Draft-PR #2310",
+    "Wandrichter mit Sichtkegel; Seil kappen behalten? (Frage an Chris)",
+    "Echte Kletteranimationen (PixelLab, nur mit Chris-Freigabe)",
+    "Iso-Wand und Zufalls-Route aus Saat"
+   ],
+   "stand": "Zuletzt 29.11./30.11. (Bedienleiste, lange Route); seit 19.12. nichts gemergt; größte Lücke: Seil-Regel, Wandrichter und Sichtbarkeit (Kamera, Kommentar, Wächter)."
+  },
+  "tdm": {
+   "name": "TDM (Team-Deathmatch)",
+   "zellen": {
+    "regeln": [
+     "E",
+     "Respawn 4:00 Standard (OLY_TDM_FORMAT neu), tests/tdm-format-respawn.test.ts; Endbild '4:00 gespielt' (abnahme/benchmark-runde-2)"
+    ],
+    "slots": [
+     "E",
+     "k=2..6 gemessen; Rollen-Staffel Nah/Fern/Heiler tdmRollen Standard seit 21.12. (#2846), tests/tdm-rollen-t2.test.ts"
+    ],
+    "wertung": [
+     "E",
+     "In ARENA_RESOLVED; Stempel tdmFormat, kampfLeicht, tdmRollen im Server-Standard 'neu' mit Rückweg alt"
+    ],
+    "balance": [
+     "T",
+     "rho 0,94, Pp 10,2/11,1 (k=6), k=2 20,9/19,6 vom 13.12.; vor K2/K3, leichtem Kampf, tdmRollen: Neumessung nötig"
+    ],
+    "seed": [
+     "T",
+     "Kulisse Basis/Lava/Frost je Begegnung gezogen; Hindernisse fest ('nur ein Layout je Arena'); Format nicht gezogen"
+    ],
+    "iso": [
+     "E",
+     "Raute 61-00 + gemalte Bühne 61-10 im Standard (arenaKern neu), Zoom 1-3x; abnahme/tdm-21-12"
+    ],
+    "strecke": [
+     "E",
+     "Gemalte Arena 61-10 mit Toren, Säulen, Fackeln, Pappwand, Stachelplatte; abnahme/tdm-21-12, benchmark-runde-2"
+    ],
+    "umgebung": [
+     "E",
+     "Zuschauer, Blut, Eis-Zäune, Knochen, Säulen sichtbar (abnahme/tdm-21-12/video-an-f08-3min34.jpg); Lava/Frost-Varianten"
+    ],
+    "figuren": [
+     "T",
+     "Echte Sprites nur S/O/W/N, keine Diagonalen (61-00 Z.25); Platzhalter bis 45 s (18.12.), danach nicht neu gemessen"
+    ],
+    "posen": [
+     "T",
+     "Treffer, Blut, Taumeln mit Sternen/Schild, Rückkehr da; Schlag auf Wand und Heil-Pose ohne eigene Animation"
+    ],
+    "aktionen": [
+     "T",
+     "Zielstriche nur für gezeigte Aktion (#2721), Halt auf Akteur+Ziel (#2741), abnahme/tdm-knaeuel-21-12; Endknäuel offen"
+    ],
+    "persoenlichkeit": [
+     "T",
+     "Plaketten Persönlichkeit/Status (#2784, #2741), Beziehungen B4 (tests/tdm-beziehung-b4), Puste-Balken; keine Schweiß/Atemwolken"
+    ],
+    "dreck": [
+     "T",
+     "Schiri 82-05 an (OLY_SCHIRI), Zeitstrafe/Platzverweis, tests/tdm-schiri-p10; Verletzungsfolge nicht belegt, keine Messung"
+    ],
+    "kamera": [
+     "E",
+     "Regie 82-04 + Halt 1,5 s auf Akteur und Ziel (#2741), tests/tdm-kamera-halt-t5, abnahme/tdm-t5-t7-20-12 (Kontaktbogen)"
+    ],
+    "hud": [
+     "T",
+     "Hover-Karten (#2775, tests/arena-hud-kampf-hover), Legende (#2758), Rangband; 'Stand als Ergebnis'-Rest (M12), 2560 nicht neu gesichtet"
+    ],
+    "icons": [
+     "T",
+     "Rollen-Symbole/Legende (KampfRolleSymbol), Status-Plaketten; Rassen-/Klassen-SVG (#2881) nicht in der Arena eingebunden"
+    ],
+    "kommentar": [
+     "E",
+     "tdm in KOM_DISZIPLINEN (70-02), 28 tdm_-Meldungen (#2378), scripts/aufnahme-tdm-kommentar.mjs; Respawn-Zeilen fehlen"
+    ],
+    "sound": [
+     "T",
+     "TON_KATALOG tdm (Treffer/Ausschaltung/Publikum) via sfx(disc,...) in 52-01; nicht gehört, keine Musik (Sichtung 20.12.)"
+    ],
+    "waechter": [
+     "T",
+     "Teilwächter tests/tdm-taumeln-sicht, tdm-verhalten-k2, tdm-kamera-halt-t5; nicht in arena-sicht-waechter-*.test.ts"
+    ],
+    "abnahme": [
+     "E",
+     "24 Skripte scripts/aufnahme-tdm-*.mjs, Pakete abnahme/tdm-21-12, tdm-knaeuel-21-12, tdm-rollen-20-12, tdm-t5-t7-20-12"
+    ],
+    "eingriff": [
+     "O",
+     "Kein eingriffeRegel/Trainerbank im Code (grep 21.12.); zurufPlan nur Datenfeld, wird nicht gelesen; Konzept #2381"
+    ],
+    "fluessig": [
+     "T",
+     "Fix #2593 (kein Vorab-Download) und #2525 gemergt; Start/fps für TDM nicht neu gemessen; Chris 20.12.: Ruckeln, Ursache unbekannt"
+    ]
+   },
+   "zusatz": [
+    "Neumessung rho/Pp nach leichtem Kampf, tdmRollen, K2/K3 (nur nach Chris' Ja, Mess-Regel)",
+    "Schweißtropfen/Atemwolken am Spieler (K3 Puste bisher nur Balken und Einblender)",
+    "Last Team Standing als zweites Format (Chris-Wunsch, ohne Rückkehr)",
+    "Diagonal-Richtungen (8 Richtungen) in der Raute; Attribute über Primär-/Nebenweg (besetzung-rollen.ts nicht angeschlossen)",
+    "Sicht-Wächter Vollanschluss (Nähe/Blick/Kamera) statt Teilwächter"
+   ],
+   "stand": "Zuletzt: Rollen-Staffel tdmRollen Server-Standard (#2846, 21.12.) und T3 Ziele verteilen/Luft zwischen Figuren (#2865, 21.12.); größte Lücke: Eingriff im Spiel, Neumessung der Balance, Sound/Schweiß-Effekte."
+  },
+  "mini-dm": {
+   "name": "Mini-DM",
+   "zellen": {
+    "regeln": [
+     "E",
+     "4-Team-FFA, Rollenrunden + Finale, 234 s bei k=6 (dauer-minidm-01-12.md, tests/dauer-minidm-01-12); gewählte Grube nicht gebaut"
+    ],
+    "slots": [
+     "T",
+     "Ein Kämpfer je Team und Runde (Rollenrunden), nicht 2-6 gleichzeitig; Rolle je Runde sichtbar (Sichtung 20.12.)"
+    ],
+    "wertung": [
+     "E",
+     "Pod-Pfad (nicht in Arena-Menge): MINI_DM_FFA_VORLAUF_AKTIV an, Rückweg OLY_MINI_DM_FFA_VORLAUF=aus; tests/mini-dm-pod-resolve"
+    ],
+    "balance": [
+     "E",
+     "mini-dm-ffa: rho je Runde 0,81-0,84, Pp 7-8, Star Rang 1 81 %, 'BESTANDEN (Chris 06.12.)' (disziplin-abnahme.json)"
+    ],
+    "seed": [
+     "T",
+     "Kulisse Grube/Sägewerk/Strom-Käfig je Begegnung aus Saat gezogen (50-01/61-01); Layout und Format fest"
+    ],
+    "iso": [
+     "O",
+     "Flache Draufsicht (80-01); Raute 61-00 gilt nur für TDM (Kopfkommentar 61-00)"
+    ],
+    "strecke": [
+     "T",
+     "Kulissenbild je Variante; Sichtung 20.12.: Boden wirkt wie flaches Gitter; keine Grube mit Fallen/Krone (nicht gebaut)"
+    ],
+    "umgebung": [
+     "T",
+     "Illustrierte Kulissen; keine Zuschauer, Höhen, Requisiten; Stachelfeld, Säge, Hammersäule, Sprengfass nicht gebaut"
+    ],
+    "figuren": [
+     "T",
+     "Echte Pixel-Figuren im Kampf (Sichtung 20.12.), Teamnamen 'Beispiel', leere Porträts; keine Diagonalen"
+    ],
+    "posen": [
+     "T",
+     "Angriff, Treffer, K.o. mit Funken vorhanden; 'Besiegte liegen bleiben' nicht gebaut"
+    ],
+    "aktionen": [
+     "T",
+     "Treffer bei Nähe sichtbar ('-31', 'K.O.'), aber Figuren als Knäuel am Mittelkreis (live-runde1-kampf-27s.jpg); kein Wächter"
+    ],
+    "persoenlichkeit": [
+     "T",
+     "Zielwahl nach Persönlichkeit (28.11., tests/kampf-tdm-minidm-28-11); Beziehungen nicht angeschlossen, keine Puste-Effekte"
+    ],
+    "dreck": [
+     "O",
+     "Kein Schiri/keine Strafen (Schiri nur Zeitfahren, TDM, Showcase); Falle und Dreck nicht gebaut"
+    ],
+    "kamera": [
+     "O",
+     "Starre Gesamtansicht in zwei Phasen (Sichtung 20.12.); Kern-Regie 61-10 nur TDM/Staffel/Showcase/Zeitfahren"
+    ],
+    "hud": [
+     "T",
+     "Titelkarte, Rundenbanner, Rang je Team (Sichtung 20.12.); keine Hover-Karten, keine Zeiten/Abstände, Paarungen nur per Tab"
+    ],
+    "icons": [
+     "O",
+     "Rassen-/Klassen-SVG (#2881, public/race-icons) und Leiden-Icons (#2878) nicht in der Arena eingebunden (grep app/lib)"
+    ],
+    "kommentar": [
+     "O",
+     "mini-dm nicht in KOM_DISZIPLINEN (time-trial, tdm, staffel, spurt)"
+    ],
+    "sound": [
+     "T",
+     "TON_KATALOG mini-dm (Treffer, Ausschaltung, Kulissen-Rauschen); Kontakt-Sounds in Sichtung 20.12. aufgerufen, nicht gehört"
+    ],
+    "waechter": [
+     "O",
+     "tests/arena-sicht-waechter-*.test.ts führt nur Zeitfahren und Staffel"
+    ],
+    "abnahme": [
+     "T",
+     "scripts/miss-mini-dm-ffa-abnahme.mjs, dauer-minidm-app-aufnahmen.mjs, abnahme/vision-sichtung-20-12/mini-dm; kein festes Paket"
+    ],
+    "eingriff": [
+     "O",
+     "Kein eingriffeRegel/Trainerbank im Code (grep 21.12.); zurufPlan nur Datenfeld, wird nicht gelesen; Konzept #2381"
+    ],
+    "fluessig": [
+     "T",
+     "Fix #2593 (kein Vorab-Download) und #2525 gemergt; Testansicht startet ohne Zusatzklick (#2658); Leertaste deckt Runde auf; keine Messung"
+    ]
+   },
+   "zusatz": [
+    "Grube greift an: Fallen (zwei scharf je Runde, neutral) und Stempel miniDmGrube bauen",
+    "Krone (Treffer x1,5 auf den Führenden, wandert) und 'Besiegte bleiben liegen'",
+    "Iso-Bühne und Regie-Kamera mit eigenem Ereignisstrom (kern-regie existiert, Mini-DM nicht angeschlossen)",
+    "Assets: Stachelfeld, Flammendüse, Säge, Hammersäule, Hebelpult, Sprengfass (PixelLab nur mit Chris-Freigabe) (Frage an Chris)",
+    "Beispiel-Teamnamen und leere Porträts in der Testansicht beheben"
+   ],
+   "stand": "Zuletzt: Testansicht startet Mini-DM ohne Zusatzklick (#2658, 20.12.); seit der FFA-Abnahme (06.12.) kein Spielcode; größte Lücke: gewählte Richtung Grube/Fallen/Krone und Iso/Kamera fehlen komplett."
+  },
+  "battlefield": {
+   "name": "Battlefield",
+   "zellen": {
+    "regeln": [
+     "E",
+     "domination5frei Standard, 218 s bei k=6 (spieldauer-alle-formate-30-11.md Z.85), tests/battlefield-domination5frei; k=2-5 knapp unter 3 Min"
+    ],
+    "slots": [
+     "E",
+     "Rollen je Kadergröße (tests/battlefield-rollen-je-kadergroesse), k=2..6 gemessen, Rollenlabel im Bild (Sichtung 20.12.)"
+    ],
+    "wertung": [
+     "E",
+     "Pod-Pfad (nicht in Arena-Menge): BATTLEFIELD_POD_VORLAUF_AKTIV, Format-Stempel domination5frei, Rückweg OLY_BATTLEFIELD_FORMAT=alt"
+    ],
+    "balance": [
+     "E",
+     "rho 0,882, Pp 9,9/11,8 (28.11., gespieltes Format); Star Rang 1 nur 7,5 %, Paartreue 69 % (07.12.) unter Schwellen"
+    ],
+    "seed": [
+     "T",
+     "Kulisse Eroberung/Wüstenruine je Begegnung; Format fest domination5frei, keine Ziehung (orte3/domination5 nur Rückweg)"
+    ],
+    "iso": [
+     "O",
+     "Flache Draufsicht (81-01); Raute 61-00 nur TDM; Mockup battlefield-varianten-15-12 zählt nicht"
+    ],
+    "strecke": [
+     "E",
+     "Fünf Punkte mit Flaggen, Zonenringen, gemalten Wegen (abnahme/vision-sichtung-20-12/battlefield/spiel-25s-1-22.jpg); Wagen/Gleis offen"
+    ],
+    "umgebung": [
+     "T",
+     "Gras, Wege, Ruinen; keine Zuschauer, keine Höhen; Pechfass/Hindernisse nicht verdrahtet (bildName null)"
+    ],
+    "figuren": [
+     "T",
+     "Teils nackte Platzhalterfiguren (Bild 1:22), Namen und HP-Balken; Laufrichtung nicht eindeutig, keine Diagonalen"
+    ],
+    "posen": [
+     "T",
+     "Nahschlag-Mechanik 52-01 wie TDM; Posen im Standbild nicht beurteilbar, Aktionen als Zahlen/Einblendungen"
+    ],
+    "aktionen": [
+     "T",
+     "Treffer als Zahlen sichtbar; Besitz ohne Besatzung nur über Ortsschrift lesbar; Orts-Labels überdecken Figuren"
+    ],
+    "persoenlichkeit": [
+     "O",
+     "Persönlichkeit/Beziehungen nicht angeschlossen (Stempel OLY_SPIELER_BEZIEHUNGEN nur TDM/Zeitfahren); keine Puste-Effekte"
+    ],
+    "dreck": [
+     "O",
+     "Kein Schiri/keine Strafen/Verletzungsfolge im Pod-Pfad; Verrat nicht gebaut"
+    ],
+    "kamera": [
+     "O",
+     "Gesamtfeld in drei Phasen unverändert (Sichtung 20.12.), folgt weder Führung noch Kampfstelle"
+    ],
+    "hud": [
+     "T",
+     "Kopfleiste je Team Platz/Punkte/Balken (Sichtung 20.12.); Endtabelle erklärt Punkte nicht; Hover nicht geprüft"
+    ],
+    "icons": [
+     "O",
+     "Rassen-/Klassen-SVG (#2881, public/race-icons) und Leiden-Icons (#2878) nicht in der Arena eingebunden (grep app/lib)"
+    ],
+    "kommentar": [
+     "O",
+     "battlefield nicht in KOM_DISZIPLINEN (time-trial, tdm, staffel, spurt)"
+    ],
+    "sound": [
+     "T",
+     "TON_KATALOG battlefield da; Sichtung 20.12.: nur UI-Klicks/Publikumsdatei, kein Kontakt-Ton; nicht gehört"
+    ],
+    "waechter": [
+     "O",
+     "tests/arena-sicht-waechter-*.test.ts führt nur Zeitfahren und Staffel"
+    ],
+    "abnahme": [
+     "T",
+     "scripts/miss-battlefield-pod-ffa-abnahme.mjs, abnahme/vision-sichtung-20-12/battlefield; kein festes Aufnahmeskript/Paket"
+    ],
+    "eingriff": [
+     "O",
+     "Kein eingriffeRegel/Trainerbank im Code (grep 21.12.); zurufPlan nur Datenfeld, wird nicht gelesen; Konzept #2381"
+    ],
+    "fluessig": [
+     "T",
+     "Fix #2593 (kein Vorab-Download) und #2525 gemergt; Bedienung (Pause, Tempo, Tab) gemessen 29.11.; Start/fps nicht gemessen"
+    ]
+   },
+   "zusatz": [
+    "Bündnisse und Verrat über Saisons (Variante A, Chris 15.12.); Beziehungs-Stempel liegt auf dem Server, nicht angeschlossen",
+    "Der Wagen (Variante C): Schub-Duell lib/resolve/schub-duell.ts hängt an OLY_SCHUB_DUELL (leer = aus), nicht in arena-engine",
+    "Platzhalterfiguren, Orts-Labels über Figuren, Besitz ohne Besatzung lesbar machen",
+    "Star Rang 1 (7,5 %) und Paartreue (69 %) liegen unter den Schwellen 60/97: Balance-Nachbesserung (Frage an Chris, ob Pflicht)",
+    "Zweites Format je Spiel ziehen (CTF/King of the Hill) statt nur domination5frei"
+   ],
+   "stand": "Zuletzt: Format domination5frei und Messung (28.11.); seither kein Spielcode; größte Lücke: Bündnisse/Wagen, Iso-Bühne und Regie-Kamera fehlen, Pod-Pfad ohne Wächter."
+  },
+  "breaking": {
+   "name": "Breaking (Folter)",
+   "zellen": {
+    "regeln": [
+     "E",
+     "Tag-Team-1v1 Standard (OLY_BREAKING_FORMAT leer), 250 s bei k=6 (dauer-breaking-ispy-01-12.md), tests/breaking-tagteam-regel"
+    ],
+    "slots": [
+     "E",
+     "Tag-Team 6 gegen 6, jeder kommt dran, Wartekarten im Bild (Sichtung 20.12.), Waffenfolge je Spieler (tests/breaking-waffen-aufstellung)"
+    ],
+    "wertung": [
+     "E",
+     "In ARENA_RESOLVED; Format-Stempel breaking (tagteam/gauntlet) mit Rückweg OLY_BREAKING_FORMAT=alt; tests/breaking-format"
+    ],
+    "balance": [
+     "T",
+     "rho 0,905, Pp 10,6/13,4 (07.12.); Spannweite 0,298, k=2 vor Umbau 0,721; Gauntlet und Stand nach 15.12. nicht neu gemessen"
+    ],
+    "seed": [
+     "E",
+     "Format Tag-Team/Gauntlet je Spiel gezogen (format-varianten.ts, OLY_FORMAT_VARIANTEN leer), Kulisse Keller; tests/breaking-format"
+    ],
+    "iso": [
+     "O",
+     "Alte flache Bühne 44-03 (Cypher/Kerker); Raute 61-00 nur TDM; Mockup breaking-varianten-15-12 zählt nicht"
+    ],
+    "strecke": [
+     "E",
+     "Kerker mit Mauern, Fackeln, Ketten, Werkzeugtisch, Folterbank (abnahme/vision-sichtung-20-12/breaking, Bild mitte-2-11)"
+    ],
+    "umgebung": [
+     "E",
+     "Galerie mit Publikum (Silhouetten), Fackeln, Blutspuren, Käfig mit Skelett sichtbar; Requisiten noch statisch"
+    ],
+    "figuren": [
+     "T",
+     "Echte Pixel-Figuren (Gronkslime, Henker), klein; Laufrichtung im Standbild nicht beurteilbar, keine Diagonalen"
+    ],
+    "posen": [
+     "T",
+     "Hieb/Peinigen mit Schadenszahl; Pose Liegen/Sitzen am Opfer fehlt (PixelLab-Freigabe offen); Werkzeug wirkt nicht im Bild"
+    ],
+    "aktionen": [
+     "T",
+     "Hieb -16 mit Verlauf und 'Gerät trifft Kanal'; Kontakt nur bei Nähe nicht messbar; kein Wächter"
+    ],
+    "persoenlichkeit": [
+     "T",
+     "On-Fire/Wie-erwartet-Plaketten, Willensbalken als Erschöpfung (durchgehend); Persönlichkeit/Beziehungen nicht ablesbar, keine Schweiß/Atem"
+    ],
+    "dreck": [
+     "O",
+     "Kein Schiri; Verwarnung bei Eingriff vom Rand (Die Reihe) und Werkzeug-gegen-Rüstung (B11) nicht gebaut"
+    ],
+    "kamera": [
+     "T",
+     "Feste Totale hält beide Kämpfer im Bild (Sichtung 20.12.); keine Regie-Kamera"
+    ],
+    "hud": [
+     "T",
+     "Team-Score, Balken, Phase, Verlauf, Impact-Karten (Sichtung 20.12.); Hover nicht geprüft; Waffenanzeige in Arena nicht gesichtet"
+    ],
+    "icons": [
+     "T",
+     "Werkzeug-Icon (Rute), ON-FIRE/STARK-Plaketten im HUD; Rassen-/Klassen-SVG (#2881) nicht eingebunden"
+    ],
+    "kommentar": [
+     "O",
+     "breaking nicht in KOM_DISZIPLINEN (time-trial, tdm, staffel, spurt); breaking.tsx nur Kommentar-Text"
+    ],
+    "sound": [
+     "T",
+     "9 x sfx(\"breaking\",...) in arena-engine, TON_KATALOG-Eintrag; nicht gehört, keine Musik/Ambiente (Sichtung 20.12.)"
+    ],
+    "waechter": [
+     "O",
+     "tests/arena-sicht-waechter-*.test.ts führt nur Zeitfahren und Staffel"
+    ],
+    "abnahme": [
+     "T",
+     "scripts/kulissen-ispy-breaking-app-aufnahmen-07-12.mjs, dauer-Messung, abnahme/vision-sichtung-20-12/breaking; kein festes Paket"
+    ],
+    "eingriff": [
+     "O",
+     "Waffenfolge je Gang (lib/lineups/breaking-waffen.ts) ist Planung vor dem Spiel; Eingriff vom Rand/Zuruf nicht gebaut"
+    ],
+    "fluessig": [
+     "T",
+     "Fix #2593 (kein Vorab-Download) und #2525 gemergt; Start/fps für Breaking nicht gemessen; Bedienung ok (29.11.)"
+    ]
+   },
+   "zusatz": [
+    "Doppelkerker (Variante A): zwei Plätze gleichzeitig, Werkzeugwahl nach Schwäche des Opfers",
+    "Die Reihe (Variante B): Sieger bleibt, Eingriff vom Rand mit Verwarnung durch den Schiri",
+    "Werkzeug gegen Rüstung (B11) und Rüstungstypen/Werkzeugtabelle (noch nicht festgelegt) (Frage an Chris)",
+    "Werkzeug im Bild: Eisen glüht, Dampf, Funken, Kurbelrad, Glocke; Pose Liegen/Sitzen (PixelLab-Freigabe) (Frage an Chris)",
+    "Balance k=2 absichern (rho vor Umbau 0,721) und Dauer-Vorgabe 3-5 Min gegen 4-6 Min der Vision klären (Frage an Chris)"
+   ],
+   "stand": "Zuletzt: Sichtung am Live-Stand 20.12. (Kerker, Werkzeugtisch, Willensbalken sichtbar); seit Tag-Team (22.11.) kein Spielcode; größte Lücke: Doppelkerker/Reihe, Werkzeug-Wirkung im Bild, Kamera/Sound/Kommentar."
+  },
+  "gewichtheben": {
+   "name": "Gewichtheben",
+   "zellen": {
+    "regeln": [
+     "E",
+     "Hantel-Duell Standard, 292 s (lange-disziplinen-kuerzen-30-11.md Z.27), rho 0,839; Seil (Tauziehen) nicht im Spiel"
+    ],
+    "slots": [
+     "E",
+     "6 Duelle Slot gegen Slot, jeder Slot ein Duell (Sichtung 20.12.); Schicht 6 gegen 6 in 41-04; Hantel zählt Solo"
+    ],
+    "wertung": [
+     "E",
+     "In ARENA_RESOLVED (erster Eintrag); Format-Stempel gewichthebenFormat (hantel/schicht), tests/gewichtheben-schicht-29-11"
+    ],
+    "balance": [
+     "E",
+     "Hantel rho 0,839, Pp 7,9/5,2 (07.12., Star 76,7 %, Paartreue 97,7 %); Schicht rho 0,81-0,91, Pp 8,9/9,5 (29.11., Bau-Doku)"
+    ],
+    "seed": [
+     "E",
+     "Format Hantel/Schicht je Spiel gezogen (format-varianten.ts, je 50 %, OLY_FORMAT_VARIANTEN leer); Kulisse Sandsack/Hafen/Oase"
+    ],
+    "iso": [
+     "O",
+     "Alte Bühne 40-04/41-02 (Seitenansicht); Raute 61-00 nur TDM"
+    ],
+    "strecke": [
+     "E",
+     "Matte mit Hantel, Plattenanzeige, Versuchsfeld (abnahme/vision-sichtung-20-12/gewichtheben/mitte-duell-5-totale-unveraendert.jpg)"
+    ],
+    "umgebung": [
+     "E",
+     "Hafenkulisse mit Schiff/Leuchtturm, Zuschauerreihe, Scheinwerfer, Konfetti (Sichtung 20.12.)"
+    ],
+    "figuren": [
+     "T",
+     "Echte Pixel-Figuren, Heben-Pose; Blick/Richtung nicht belegt, Figurenreihe links/rechts statisch"
+    ],
+    "posen": [
+     "T",
+     "Stemmen/Stoßen und Trage-Pose (41-03) da; Ziehen/Stemmen für das Seil fehlen (PixelLab-Freigabe offen)"
+    ],
+    "aktionen": [
+     "E",
+     "Versuch, kg und gültig/ungültig im Bild; tests/gewichtheben-kg-folgt-dem-score, heben-kg-anzeige-06-12"
+    ],
+    "persoenlichkeit": [
+     "T",
+     "Plaketten ON FIRE/STARK/UNTER WERT, Impact; Persönlichkeitsverhalten und Puste-Effekte nicht belegt"
+    ],
+    "dreck": [
+     "O",
+     "Dreck (Gewicht heimlich auflegen, Kreide sabotieren) Entscheidung offen, kein Schiri"
+    ],
+    "kamera": [
+     "O",
+     "Feste Totale in drei Duellen, keine Nachführung (Sichtung 20.12.)"
+    ],
+    "hud": [
+     "T",
+     "Duell-Leiste, Boxscore, Rang-Karten, Hover-Karte 'Stoßen'; Regelzeile Dauertext, Hover nicht geprüft; Kopfwert-Widerspruch möglich"
+    ],
+    "icons": [
+     "T",
+     "Status-Plaketten im HUD; Rassen-/Klassen-SVG (#2881) nicht eingebunden; keine Disziplin-Icons belegt"
+    ],
+    "kommentar": [
+     "O",
+     "gewichtheben nicht in KOM_DISZIPLINEN (time-trial, tdm, staffel, spurt)"
+    ],
+    "sound": [
+     "T",
+     "31 x sfx(\"gewichtheben\",...) in arena-engine, TON_KATALOG; Jubel/Raunen aufgerufen, nicht gehört, keine Musik"
+    ],
+    "waechter": [
+     "O",
+     "tests/arena-sicht-waechter-*.test.ts führt nur Zeitfahren und Staffel"
+    ],
+    "abnahme": [
+     "T",
+     "scripts/heben-kg-ticker-aufnahmen.mjs, abnahme/vision-sichtung-20-12/gewichtheben; Schicht-Aufnahmen von 06.10., kein festes Paket"
+    ],
+    "eingriff": [
+     "O",
+     "Kein eingriffeRegel/Trainerbank im Code (grep 21.12.); zurufPlan nur Datenfeld, wird nicht gelesen; Konzept #2381"
+    ],
+    "fluessig": [
+     "T",
+     "Fix #2593 (kein Vorab-Download) und #2525 gemergt; Start/fps für Gewichtheben nicht gemessen; Bedienung ok (29.11.)"
+    ]
+   },
+   "zusatz": [
+    "Das Seil (Tauziehen als Schub-/Zug-Duell, Variante A): Modul lib/resolve/schub-duell.ts nicht an die Arena angeschlossen",
+    "Schicht (Lastenlager) im Standardpfad sichten: im Lauf 20.12. kam sie nicht vor, Dauer 3-5 Min nicht gemessen",
+    "Entscheidungen offen: Fahne, 4 Versuche bis 6 Min, Dreck mit/ohne Strafe (Frage an Chris)",
+    "Posen Ziehen und Stemmen (PixelLab-Freigabe) (Frage an Chris)",
+    "Hover-Erklärung statt Dauertext der Regelzeile; Iso-Bühne mit Griffen und Schubbalken"
+   ],
+   "stand": "Zuletzt: Sichtung am Live-Stand 20.12. (Hantel-Duell 4:52, Hafenbühne); seit der Schicht (30.11.) kein Spielcode; größte Lücke: Seil nicht im Spiel, Iso/Kamera/Kommentar fehlen."
+  },
+  "basketball": {
+   "name": "Basketball",
+   "zellen": {
+    "regeln": [
+     "E",
+     "Spiel 244 s bei k=6, Dreier 217 s, Format gezogen (lange-disziplinen-kuerzen-30-11); nach Rebound-Regel #2602 nicht neu gemessen"
+    ],
+    "slots": [
+     "T",
+     "k=2..6 Dauer gemessen, Rollen über FELDSPIEL_ROLLEN (31-05); Slot-Aufgabe im Feldspiel nie gesichtet (Chip erst #2658)"
+    ],
+    "wertung": [
+     "E",
+     "In ARENA_RESOLVED; Stempel basketballRegel und basketballRebound (#2602), Server an, Rückweg alt; tests/basketball-rebound-stempel"
+    ],
+    "balance": [
+     "T",
+     "rho 0,762, Pp 16,3/19,9 (07.12.); Rebound-Regel #2602 (Standard an) drückt grobe rho auf ca. 0,725, Neumessung offen"
+    ],
+    "seed": [
+     "E",
+     "Format je Spiel gezogen Spiel/Dreier (format-varianten.ts, OLY_FORMAT_VARIANTEN leer, test format-varianten-29-11); Halle fest"
+    ],
+    "iso": [
+     "O",
+     "Flache Draufsicht, kein 61-00-Raute-Aufruf; seit 14.12. keine Iso-/Kamera-Arbeit in arena-engine/3x,4x gemergt (git log)"
+    ],
+    "strecke": [
+     "T",
+     "Parkett, FIBA-Linien, Korbanlage, Shotclock gemalt (35-06); gesichtet nur Dreier-Shootout, Feldspiel nie (vision-sichtung-20-12)"
+    ],
+    "umgebung": [
+     "T",
+     "Halle mit Tribüne, flach (35-03 Z.7-9, 35-06); keine Zuschauerfiguren, keine bewegten Requisiten (11-04 nicht verdrahtet)"
+    ],
+    "figuren": [
+     "T",
+     "Figurenbaukasten ohne Platzhalter im Code (10-01, 11-03, Wächter figuren-vollstaendig); 8 Richtungen im Spiel nicht gesichtet"
+    ],
+    "posen": [
+     "T",
+     "Kanon-Posen walk/angriff/treffer/tod wiederverwendet; Wurf-, Block-, Dunk-Pose im Dreier-Lauf 20.12. nicht im Bild"
+    ],
+    "aktionen": [
+     "T",
+     "Wurf, Steal, Freiwurf gerechnet und gezeigt (34-01, 35-05); Nähe-Prüfung (max. 2 m) nicht per Wächter belegt"
+    ],
+    "persoenlichkeit": [
+     "T",
+     "Puste-Leiste unter den Füßen (35-05 Z.283), Schweißtropfen nur beim Drive (35-06 Z.13); keine Persönlichkeit/Groll im Bild"
+    ],
+    "dreck": [
+     "T",
+     "Fouls, Freiwürfe, Teamfouls gerechnet (34-01, 30-05); Schiri mit Blickkegel (B1) nicht angeschlossen, Verletzung nicht belegt"
+    ],
+    "kamera": [
+     "T",
+     "Feld-Kamera mit Zielwahl (35-05 Z.497-524); Regie-Kern 61-10 nicht verdrahtet (nur TDM, Showcase, Zeitfahren)"
+    ],
+    "hud": [
+     "T",
+     "Motor-HUD plus Karten (35-01, ArenaHudErlebnis), Endstand; zuletzt 29.11. geprüft, Feldspiel nicht gesichtet, Hover ungeprüft"
+    ],
+    "icons": [
+     "T",
+     "Klassen-Icons nur in Vorraum und Endstand (ArenaVorraum.tsx:790, ArenaSpielende.tsx:490, #2881), nicht im Spielbild"
+    ],
+    "kommentar": [
+     "O",
+     "Nicht in KOM_DISZIPLINEN (70-02 Z.27: time-trial, tdm, staffel, spurt), kein Hallensprecher; seit 20.12. nichts gemergt"
+    ],
+    "sound": [
+     "T",
+     "bkSfx-Aufrufe (34-01, 34-03), 6 Dateien in public/sound/basketball, Buzzer nur Basketball (#2660); nie gehört"
+    ],
+    "waechter": [
+     "O",
+     "Kein Sicht-Wächter: tests/arena-sicht-waechter-* decken nur Zeitfahren und Staffel; Motor schreibt keine SichtSpur"
+    ],
+    "abnahme": [
+     "T",
+     "Sichtungspaket vision-sichtung-20-12/basketball (nur Dreier); alte screenshot-basketball-*.mjs; kein festes Abnahmeskript"
+    ],
+    "eingriff": [
+     "O",
+     "Nicht vorhanden (21.12.): kein eingriffeRegel/Trainerbank, zurufPlan nur Datenfeld (olyDataTypes.ts:5995), Konzept eingriffe-im-spiel-16-12"
+    ],
+    "fluessig": [
+     "T",
+     "Start-Fix #2593, Bildraten-Fixes #2410, Ruckel-Aufzeichner #2657 gebaut; für diese Disziplin keine Messung (Headless 3-13 fps)"
+    ]
+   },
+   "zusatz": [
+    "Spielzug-Duell A (Pick-and-Roll, Block, Hilfe, Ausboxen mit Schub-Balken, Foul-Meter) als Mechanik im Mannschaftsspiel (Chris-Wahl 15.12.)",
+    "Heißer Lauf B im Mannschaftsspiel: On Fire als echter Leistungsbonus, Flammen-Icon, Doppeln, Groll-Faden (nur im Dreier gerechnet)",
+    "Rebound-Regel #2602: rho und Pp neu messen, Stellschrauben kraft/groesse (nur nach Chris' Ja, Mess-Regel)",
+    "Feldspiel in der Testansicht sichten (Chip Feldspiel seit #2658): Halle, Figuren, Kamera, Ton, Dauer bei k=6",
+    "Käfig-Streetball 1 gegen 1 (C, Solo) und Zaun-Zeugen statt Schiri (Frage an Chris)"
+   ],
+   "stand": "Zuletzt Rebounds nach Kraft/Größe (#2602, 20.12., Server an) und Testansicht-Chip Feldspiel (#2658); größte Lücke: rho nach der Rebound-Regel unter 0,75 möglich und das Feldspiel nie gesichtet."
+  },
+  "football": {
+   "name": "Football",
+   "zellen": {
+    "regeln": [
+     "E",
+     "Spiel 284 s bei k=6 im Band, Goal-Line-Stand per Ziehung (spieldauer-alle-formate-30-11); Chris-Wahl A/B nicht gebaut"
+    ],
+    "slots": [
+     "T",
+     "SLOTS_FOOTBALL (31-01), Dauer für k=2..6 gemessen; Rollenentfall (zweiter Blocker, Ersatz-QB) nicht belegt"
+    ],
+    "wertung": [
+     "E",
+     "In ARENA_RESOLVED; Stempel footballFormat (Goal-Line) mit Rückweg, WERTUNG_FOOTBALL (33-02); tests/football-goalline-30-11"
+    ],
+    "balance": [
+     "E",
+     "rho 0,832, Pp 17,6/15,9, Star 60,8 %, Paartreue 97,5 % (disziplin-abnahme.json 07.12.); Goal-Line rho 0,84-0,87"
+    ],
+    "seed": [
+     "E",
+     "Format je Spiel gezogen Spiel/Goal-Line (format-varianten.ts, OLY_FORMAT_VARIANTEN leer, test format-varianten-29-11); Feld fest"
+    ],
+    "iso": [
+     "O",
+     "Flache Draufsicht, kein 61-00-Raute-Aufruf; seit 14.12. keine Iso-/Kamera-Arbeit in arena-engine/3x,4x gemergt (git log)"
+    ],
+    "strecke": [
+     "T",
+     "Yardlinien und Zahlen gemalt (33-02 footballFeldZeichnen, Sichtung 20.12.); Endzonen, Torpfosten, Graben fehlen"
+    ],
+    "umgebung": [
+     "T",
+     "Strandkulisse mit Palmen und Schirmen (Sichtung football/mitte-viertel-3); keine Zuschauer, Höhen oder bewegte Requisiten"
+    ],
+    "figuren": [
+     "T",
+     "Spieler in Teamfarbe (00-03), Namensschilder; Laufrichtung nicht gesichtet; Ball aus Kenney-CC0 statt PixelLab (61-01 Z.218)"
+    ],
+    "posen": [
+     "T",
+     "Kanon-Posen wiederverwendet; Block, Hechtsprung, Fangen, Jubel nicht gebaut (Konzept Stufe 2, nicht freigegeben)"
+    ],
+    "aktionen": [
+     "T",
+     "Downs, Snap, Sack, Interception, PRD gerechnet (33-02); Tackle-Nähe nicht geprüft; TOUCHDOWN-Schriftzug überdeckt Namen"
+    ],
+    "persoenlichkeit": [
+     "O",
+     "Keine Puste-Leiste im Football (35-05 Z.282), kein Schweiß/Atemwolken; Persönlichkeit im Verhalten nicht ablesbar (Sichtung)"
+    ],
+    "dreck": [
+     "O",
+     "Flagge, Strafen, Verletzung nicht gebaut (keine Treffer flagge|penalty in 33-02); Schiri-Figur nur Kulisse"
+    ],
+    "kamera": [
+     "T",
+     "Feld-Kamera mit Zielwahl (35-05), folgt dem Ball nicht auf größerem Feld; Regie-Kern nicht verdrahtet"
+    ],
+    "hud": [
+     "T",
+     "Scorebug, Yardzahlen, Endtabelle (35-01, 33-02), ON-FIRE-Marke in Karten; Hover ungeprüft, 4-Minuten-Verlauf nur Mockup"
+    ],
+    "icons": [
+     "T",
+     "Klassen-Icons nur in Vorraum und Endstand (ArenaVorraum.tsx:790, ArenaSpielende.tsx:490, #2881), nicht im Spielbild"
+    ],
+    "kommentar": [
+     "O",
+     "Nicht in KOM_DISZIPLINEN (70-02 Z.27: time-trial, tdm, staffel, spurt), kein Hallensprecher; seit 20.12. nichts gemergt"
+    ],
+    "sound": [
+     "T",
+     "TON_KATALOG.football mit Dateien (61-01 Z.580); Aufruf nur sfx(feldspielDisc,'pfiff') 34-03 Z.826, snap/tackle ohne Aufruf; nie gehört"
+    ],
+    "waechter": [
+     "O",
+     "Kein Sicht-Wächter: tests/arena-sicht-waechter-* decken nur Zeitfahren und Staffel; Motor schreibt keine SichtSpur"
+    ],
+    "abnahme": [
+     "T",
+     "Sichtungspaket vision-sichtung-20-12/football, screenshot-football-goalline.mjs; kein festes Abnahmeskript"
+    ],
+    "eingriff": [
+     "O",
+     "Nicht vorhanden (21.12.): kein eingriffeRegel/Trainerbank, zurufPlan nur Datenfeld (olyDataTypes.ts:5995), Konzept eingriffe-im-spiel-16-12"
+    ],
+    "fluessig": [
+     "T",
+     "Start-Fix #2593, Bildraten-Fixes #2410, Ruckel-Aufzeichner #2657 gebaut; für diese Disziplin keine Messung (Headless 3-13 fps)"
+    ]
+   },
+   "zusatz": [
+    "Lese-Duell A (Blitz-Erkennung, Passziel-Wechsel, Lücken-Ringe, Flagge) und umgebautes B (Graben vor den Endlinien, Korb in der Mitte) bauen",
+    "Korb-Wirkung und Auszeit/Challenge-Flagge als Trainer-Eingriff (Frage an Chris)",
+    "Ball-Sprite: Kenney-CC0 (61-01 Z.218-226) gegen Regel 'nur PixelLab' (Frage an Chris: Ausnahme oder Altlast?)",
+    "Endzonen, Torpfosten, Videobox als Requisiten; Überdeckung TOUCHDOWN-Schriftzug und Namen beheben",
+    "Formationsklumpen an der Goal-Line (bekannter Mangel, football-formationsklumpen-goalline-bekannt.png)"
+   ],
+   "stand": "Zuletzt nur Sound-Fix (#2660, 20.12.: Pfiff statt Basketball-Buzzer); größte Lücke: flaches Feld ohne Iso, Regie, Kommentar, Flagge und die Chris-Wahl Lese-Duell/Graben."
+  },
+  "hockey": {
+   "name": "Hockey",
+   "zellen": {
+    "regeln": [
+     "E",
+     "Feldspiel 245 s bei k=6, Shootout 250 s (disziplin-abnahme.json, spieldauer-alle-formate); Torwart-raus-Endphase gesichtet 20.12."
+    ],
+    "slots": [
+     "E",
+     "Rollen Scorer/Playmaker/Defensive/Torwart als Marke am Spieler (31-07), k=2..6 gemessen; tests/hockey-rollen-*, hockey-torwart-slot"
+    ],
+    "wertung": [
+     "E",
+     "In ARENA_RESOLVED; Stempel hockeyTorwart, hockeyRollen, hockeyModus mit Rückweg, WERTUNG_HOCKEY (34-02); tests/hockey-*"
+    ],
+    "balance": [
+     "T",
+     "rho 0,809, Pp 15,8/23,3 (07.12.), aber nur Feldspieler 0,716 unter 0,75; Hockey weiter ABNAHME_OFFEN (pruefe-rangtreue-schranke.mjs)"
+    ],
+    "seed": [
+     "E",
+     "Format Feldspiel/Shootout nach Spielplan gezogen (hockey-modus.ts, format-varianten.ts, test format-varianten-29-11); Eisfläche fest"
+    ],
+    "iso": [
+     "O",
+     "Flache Draufsicht, kein 61-00-Raute-Aufruf; seit 14.12. keine Iso-/Kamera-Arbeit in arena-engine/3x,4x gemergt (git log)"
+    ],
+    "strecke": [
+     "E",
+     "Eisfläche mit Mittel-/Blaulinien, Anspielkreisen, Toren, Bande, Strafbank gemalt (35-02); Sichtung hockey/mitte-2drittel"
+    ],
+    "umgebung": [
+     "T",
+     "Dunkle Tribüne am Rand, Publikums-Loop (35-02 Z.37); keine Zuschauerfiguren, keine bewegten Requisiten (B5 nicht verdrahtet)"
+    ],
+    "figuren": [
+     "T",
+     "Figurenbaukasten ohne Platzhalter im Code (10-01, 11-03, Wächter figuren-vollstaendig); 8 Richtungen im Spiel nicht gesichtet"
+    ],
+    "posen": [
+     "T",
+     "Kanon-Posen plus Schussablauf (30-06 HOCKEY_SCHUSS); Torwart-Hechtsprung, Parade, Niederschlag nicht gebaut"
+    ],
+    "aktionen": [
+     "T",
+     "Tor 'gezeigt = gebucht' (34-02), Bodycheck/Stockcheck mit Text im Bild (Sichtung); Nähe max. 1 Feldeinheit nicht per Wächter geprüft"
+    ],
+    "persoenlichkeit": [
+     "T",
+     "Puste-Leiste unter den Füßen (35-05 Z.283, miss-hockey-puste); keine Schweißtropfen/Atemwolken, keine Persönlichkeit/Groll im Bild"
+    ],
+    "dreck": [
+     "T",
+     "Strafen 2 min, Strafbank, Überzahl, Bodycheck gerechnet (31-04), Schiri-Figur im Bild; Schiri nur Anzeige, kein Faustkampf"
+    ],
+    "kamera": [
+     "T",
+     "Feld-Kamera (35-05); bei Check bleibt die Totale (Sichtung hockey/mitte-2drittel); Regie-Kern nicht verdrahtet"
+    ],
+    "hud": [
+     "T",
+     "Scorebug, Rollen-Marken, Shootout-HUD, WERTUNG_HOCKEY (35-01, 31-07, 32-01); Kopf 'Stand als Ergebnis 5:5' bei 0:0 widerspricht"
+    ],
+    "icons": [
+     "T",
+     "Klassen-Icons nur in Vorraum und Endstand (ArenaVorraum.tsx:790, ArenaSpielende.tsx:490, #2881), nicht im Spielbild"
+    ],
+    "kommentar": [
+     "O",
+     "Nicht in KOM_DISZIPLINEN (70-02 Z.27: time-trial, tdm, staffel, spurt), kein Hallensprecher; seit 20.12. nichts gemergt"
+    ],
+    "sound": [
+     "T",
+     "sfx hockey tor/schuss/treffer/pfiff plus Publikums-Loop (34-02, 34-01, 31-02, 31-04); falscher Buzzer behoben (#2660); nie gehört"
+    ],
+    "waechter": [
+     "O",
+     "Kein Sicht-Wächter: tests/arena-sicht-waechter-* decken nur Zeitfahren und Staffel; Motor schreibt keine SichtSpur"
+    ],
+    "abnahme": [
+     "T",
+     "Sichtungspaket vision-sichtung-20-12/hockey; screenshot-hockey-*.mjs, hockey-shootout-*; kein festes Abnahmeskript"
+    ],
+    "eingriff": [
+     "O",
+     "Nicht vorhanden (21.12.): kein eingriffeRegel/Trainerbank, zurufPlan nur Datenfeld (olyDataTypes.ts:5995), Konzept eingriffe-im-spiel-16-12"
+    ],
+    "fluessig": [
+     "T",
+     "Start-Fix #2593, Bildraten-Fixes #2410, Ruckel-Aufzeichner #2657 gebaut; für diese Disziplin keine Messung (Headless 3-13 fps)"
+    ]
+   },
+   "zusatz": [
+    "Chris-Strafschießen: Torwart-Slot, 10 Schüsse je Schütze, 30 s Puck-Jagd, beide Teams gleichzeitig (heute alte Shootout-Fassung 32-01)",
+    "Faustkampf mit Handschuhen und Schlägerei, Groll/Rache-Schlag (Frage an Chris: ja oder nein?)",
+    "Rangtreue der Feldspieler allein über 0,75 heben (heute 0,716) und Hockey von ABNAHME_OFFEN nehmen",
+    "Posen Schuss/Parade/Niederschlag, Torwart-Hechtsprung (PixelLab-Freigabe nötig, Frage an Chris)",
+    "Wechsel an der Bank (Ersatzspieler, Puste) und Auszeit/leeres Tor als Eingriff"
+   ],
+   "stand": "Zuletzt Sound-Fix (#2660, 20.12.: Pfiff statt Basketball-Buzzer); größte Lücke: flach ohne Iso, ohne Regie/Kommentar/Eingriff, Strafschießen nicht nach Chris und Feldspieler-rho 0,716."
+  },
+  "tennis": {
+   "name": "Tennis",
+   "zellen": {
+    "regeln": [
+     "E",
+     "Duell mit Aufschlag, Druck, Tiebreak, 236 s bei k=6 (dauer-nach-kadergroesse-30-11); Sichtung 20.12.: 5 Duelle in 3:36, keine Hänger"
+    ],
+    "slots": [
+     "E",
+     "Duelle Slot gegen Slot, k=2 90 s bis k=6 236 s gemessen, Slot-Bauchbinde (45-11); Sichtung 20.12. mit 5 Duellen plus Doppel"
+    ],
+    "wertung": [
+     "E",
+     "In ARENA_RESOLVED; WERTUNG_DUELL (46-04), tennisRubberPunkte aus Punktezeiten, Dauer-Regel neu2 mit Rückweg (OLY_DAUER_REGEL)"
+    ],
+    "balance": [
+     "E",
+     "rho 0,838 (sym), Pp 5,5/5,4, Star 63 %, Paartreue 97,9 % (disziplin-abnahme.json, tennis-rho-sym-07-12.md)"
+    ],
+    "seed": [
+     "O",
+     "Kein Format-Eintrag für Tennis in format-varianten.ts; Belag/Kulisse nur Optik (44-07 Z.221: 'Belag bleibt reine Optik')"
+    ],
+    "iso": [
+     "O",
+     "Platz in Schrägperspektive aus 44-07, keine Iso-Raute, Welt nicht größer als Schirm; seit 14.12. keine Iso-/Kamera-Arbeit gemergt"
+    ],
+    "strecke": [
+     "E",
+     "Platz mit Linien, Netz, Hochstuhl gemalt (44-07 tennisPlatzGeometrie); gesichtet tennis/mitte-duell2-schlag-am-netz"
+    ],
+    "umgebung": [
+     "E",
+     "Tribüne mit Publikum, Banner 'Olympiade der Welten', Rasen (Sichtung tennis/mitte-duell2); Ballkinder fehlen"
+    ],
+    "figuren": [
+     "T",
+     "Figuren rund 40 px hoch, keine Platzhalter (Sichtung 20.12.); Laufrichtung nicht gesichtet"
+    ],
+    "posen": [
+     "T",
+     "Schläger als Handrequisit (11-02), Angriff-Pose wiederverwendet; Schlag- und Standpose im Bild nicht trennbar (Sichtung)"
+    ],
+    "aktionen": [
+     "T",
+     "Aufschlag, Ass, Netz, Schlagarten mit Flugbogen sichtbar (44-07); Schlagwahl nicht als Wahl sichtbar; Verlauf überlappt"
+    ],
+    "persoenlichkeit": [
+     "O",
+     "Keine Puste-Leiste, keine Schweißtropfen/Atemwolken; Persönlichkeit im Verhalten nicht ablesbar (Sichtung 20.12.)"
+    ],
+    "dreck": [
+     "O",
+     "Körperschuss, Schläger werfen, Verwarnung nicht gebaut; kein Schiri-Stuhl mit Blickkegel (nur Mockup)"
+    ],
+    "kamera": [
+     "T",
+     "Nahansicht-Regie duellFokusWaehlen (45-10); kein Regie-Kern, folgt nicht Führung/Spannung"
+    ],
+    "hud": [
+     "T",
+     "Spielstand, Tiebreak, Aufschlag, Verlaufskurve, WERTUNG_DUELL (44-10, 45-11, 46-04); Verlauf überlappt zeilenweise (Sichtung)"
+    ],
+    "icons": [
+     "T",
+     "Klassen-Icons nur in Vorraum und Endstand (ArenaVorraum.tsx:790, ArenaSpielende.tsx:490, #2881), nicht im Spielbild"
+    ],
+    "kommentar": [
+     "O",
+     "Nicht in KOM_DISZIPLINEN (70-02 Z.27: time-trial, tdm, staffel, spurt), kein Hallensprecher; seit 20.12. nichts gemergt"
+    ],
+    "sound": [
+     "T",
+     "sfx tennis aufschlag/ass/netz (44-07 Z.94-95) im Katalog; kein Ambiente-Aufruf belegt; nie gehört"
+    ],
+    "waechter": [
+     "O",
+     "Kein Sicht-Wächter: tests/arena-sicht-waechter-* decken nur Zeitfahren und Staffel; Motor schreibt keine SichtSpur"
+    ],
+    "abnahme": [
+     "T",
+     "Sichtungspaket vision-sichtung-20-12/tennis; alt verify-tennis-schach-sequenziell-reveal-13-10.mjs; kein festes Abnahmeskript"
+    ],
+    "eingriff": [
+     "O",
+     "Nicht vorhanden (21.12.): kein eingriffeRegel/Trainerbank, zurufPlan nur Datenfeld (olyDataTypes.ts:5995), Konzept eingriffe-im-spiel-16-12"
+    ],
+    "fluessig": [
+     "T",
+     "Start-Fix #2593, Bildraten-Fixes #2410, Ruckel-Aufzeichner #2657 gebaut; für diese Disziplin keine Messung (Headless 3-13 fps)"
+    ]
+   },
+   "zusatz": [
+    "Variante B (Plan: Wandtennis 3 gegen 3 mit Wand, Zielscheibe, Loch; Bauplan 15.12.: Rundlauf) klären, Wand-Asset bestellen (Frage an Chris)",
+    "Schlagwahl (Lob, Slice, Volley, Stopp) als sichtbare Entscheidung vor dem Schlag",
+    "Schiri-Stuhl mit Blickkegel und Dreck (Körperschuss, Verwarnung) mit Folgen in der Rechnung",
+    "ZEIT_DEHNUNG: tennis fehlt in 70-01 Z.1775, Doku nennt 3,0 (Widerspruch beheben)",
+    "Iso-Platz mit neuem Netz-Asset (Netz heute Vorderansicht, PixelLab-Bestellung nötig, Frage an Chris)"
+   ],
+   "stand": "Seit der Messlatte unverändert (nur Sichtung 20.12.); Rechnung und Balance sind stark, größte Lücke: flacher Platz ohne Iso, Regie, Kommentar, Eingriff und Wandtennis."
+  },
+  "fechten": {
+   "name": "Fechten",
+   "zellen": {
+    "regeln": [
+     "T",
+     "Planke seit #2644 Server-Standard (Wortgefecht, Front); Dauer/Format der Planke nie gemessen, nur Sonde 8 Gefechte; Treppe 200 s"
+    ],
+    "slots": [
+     "T",
+     "Bahnen je Duell, k=2 70 s bis k=6 200 s gemessen (Treppe); Planke nur 6 gegen 6 gesondet; Bahn-Leiste im Bild (Sichtung)"
+    ],
+    "wertung": [
+     "E",
+     "In ARENA_RESOLVED; Stempel fechtenPlanke (#2332) Server neu, Rückweg alt; tests fechten-planke-motor/-stempel/-fundus"
+    ],
+    "balance": [
+     "T",
+     "rho 0,871, Pp 11,4/10,7 (07.12.) gelten für die alte Treppe; Planke (Standard) ungemessen, Messung nur nach Chris' Ja"
+    ],
+    "seed": [
+     "O",
+     "Neun Gänge/Bahnen und fünf Planken-Areale fest; kein Format-Eintrag in format-varianten.ts; Kulisse fest"
+    ],
+    "iso": [
+     "O",
+     "Bühne und Planke flach (44-06 Z.414-462, 44-11 ohne Zeichnung); #2644 war nur ein Schalter in compose, kein Bild-/Kamera-Umbau"
+    ],
+    "strecke": [
+     "T",
+     "Planke nur als graues Rechteck in der Bühne (Sichtung fechten/mitte-3-periode); Abgrundkante, Trefferlampen, Ständer fehlen"
+    ],
+    "umgebung": [
+     "T",
+     "Dunkle Stadion-Kulisse mit Scheinwerfern und Publikum (Sichtung 20.12., noch Treppe); Fackelpfosten, Tisch, Requisiten fehlen"
+    ],
+    "figuren": [
+     "T",
+     "Figurenbaukasten ohne Platzhalter im Code (10-01, 11-03, Wächter figuren-vollstaendig); 8 Richtungen im Spiel nicht gesichtet"
+    ],
+    "posen": [
+     "T",
+     "Degen als Handrequisit (11-02), Angriff-Pose wiederverwendet; Parade/Riposte/Entwaffnen nur Wunsch (PixelLab-Freigabe nötig)"
+    ],
+    "aktionen": [
+     "T",
+     "Klingenfunke, Treffer-Treppe 'gezeigt = gebucht' (44-06); Wortgang der Planke (108 je Gefecht) ohne Sprechblase unsichtbar"
+    ],
+    "persoenlichkeit": [
+     "O",
+     "Wort wirkt nur in der Rechnung (44-11), nicht im Bild; keine Puste/Erschöpfung, keine Persönlichkeit sichtbar"
+    ],
+    "dreck": [
+     "O",
+     "Schiri-Zettel, Gelb, Tritte/Sand/Stoßen (Scheibe 4) nicht gebaut; keine Schiri-Figur im Bild (Sichtung); Blut nur als Spruchtext"
+    ],
+    "kamera": [
+     "T",
+     "Nahansicht-Regie duellFokusWaehlen (45-10); Planke nicht schräg im Bild, kein Regie-Kern, folgt nicht der Front"
+    ],
+    "hud": [
+     "T",
+     "Treffer-Treppe, Perioden-HUD, Brett-Meldung mit Durchgängen (44-01 Z.316 fechtenPlankeBrettText); Gunst-Anzeige fehlt, Verlauf überlappt"
+    ],
+    "icons": [
+     "T",
+     "Klassen-Icons nur in Vorraum und Endstand (ArenaVorraum.tsx:790, ArenaSpielende.tsx:490, #2881), nicht im Spielbild"
+    ],
+    "kommentar": [
+     "O",
+     "Nicht in KOM_DISZIPLINEN (70-02 Z.27: time-trial, tdm, staffel, spurt), kein Hallensprecher; seit 20.12. nichts gemergt"
+    ],
+    "sound": [
+     "T",
+     "sfx fechten klingen/treffer/halt (44-06 Z.118-123), Katalog mit Lampe, Publikum-Loop; keine Schiri-Stimme, nie gehört"
+    ],
+    "waechter": [
+     "O",
+     "Kein Sicht-Wächter: tests/arena-sicht-waechter-* decken nur Zeitfahren und Staffel; Motor schreibt keine SichtSpur"
+    ],
+    "abnahme": [
+     "T",
+     "Sichtungspaket vision-sichtung-20-12/fechten (noch Treppe); alt verify-fechten-*.mjs; kein Abnahmeskript für die Planke"
+    ],
+    "eingriff": [
+     "O",
+     "Nicht vorhanden (21.12.): kein eingriffeRegel/Trainerbank, zurufPlan nur Datenfeld (olyDataTypes.ts:5995), Konzept eingriffe-im-spiel-16-12"
+    ],
+    "fluessig": [
+     "T",
+     "Start-Fix #2593, Bildraten-Fixes #2410, Ruckel-Aufzeichner #2657 gebaut; für diese Disziplin keine Messung (Headless 3-13 fps)"
+    ]
+   },
+   "zusatz": [
+    "Planke im Bild: fünf Areale, Front, Respawn-Anzeige, Abgrund, Sprechblasen, Gunst-Anzeige (Scheibe 3)",
+    "Schiri-Zettel, Gelb (Maulkorb), Dreck mit Folgen (Scheibe 4); Eingriff vom Rand über Fackelpfosten",
+    "Planke messen: rho, Pp, Dauer, Remis-Häufigkeit, Gummiband, Wort-Wirkung (nur nach Chris' Ja, Mess-Regel)",
+    "Spruch-Fundus (30 Sprüche, #2333) im Bild zeigen; Parade-/Riposte-Posen (PixelLab-Freigabe, Frage an Chris)",
+    "Varianten B Blinder Fleck und C Brüchiger Boden: noch ohne Chris-Urteil (Frage an Chris)"
+   ],
+   "stand": "Zuletzt Planke als Server-Standard eingeschaltet (#2644, 20.12.) nach Scheibe 1/2 (#2332/#2333, 15.12.); größte Lücke: die Planke ist nur Rechnung (kein Bild, keine Messung), Bühne weiter flach."
+  },
+  "showcase": {
+   "name": "Showcase",
+   "zellen": {
+    "regeln": [
+     "E",
+     "Doppelbühne + Jury Server-Standard (OLY_SHOWCASE:-neu, OLY_JURY:-an, #2644); Prüfung 6 Runden 4:15, Sichtung 20.12. 4:00"
+    ],
+    "slots": [
+     "E",
+     "Act/Ensemble/Helfer/Saboteur k=2..6; Aufnahmen s2 k2+k6, tests/showcase-doppelbuehne-s2, pruefe-showcase-doppel-s2.mjs"
+    ],
+    "wertung": [
+     "E",
+     "Stempel showcaseRegel + juryRegel mit Rückweg, Standard neu/an; in ARENA_RESOLVED; tests/showcase-regel-stempel, showcase-jury-s4"
+    ],
+    "balance": [
+     "T",
+     "rho 0,872, Pp 9,9/10,1 (07.12.) gelten für alte Talentshow; Doppelbühne + Jury ungemessen (showcase-jury-bau-20-12, Offen)"
+    ],
+    "seed": [
+     "T",
+     "Jury-Besetzung/Strenge aus Saat (46-09); Bühne und Format fest, Casting als zweites Format (S5) fehlt"
+    ],
+    "iso": [
+     "E",
+     "Iso-Raute im Standard (46-07, arenaKern neu); Bild abnahme/vision-sichtung-20-12/showcase/start-auftakt-iso-raute.jpg"
+    ],
+    "strecke": [
+     "E",
+     "Bühne mit Rampen, Vorhang, Gunstbalken, Jurypult gemalt (gesichtet); Bilder für Winde und Nebelmaschine fehlen noch"
+    ],
+    "umgebung": [
+     "E",
+     "Publikum, Vorhang, Podest, Höhen sichtbar (Sichtung 20.12.); Publikum aus wiederholten Sprites"
+    ],
+    "figuren": [
+     "E",
+     "Echte Figuren mit Ring und Schild (Act, Ensemble, Helfer), keine Platzhalter (Sichtung 20.12.)"
+    ],
+    "posen": [
+     "T",
+     "Requisiten animiert (Sandsack, Felsbrocken, Seil kappen, Wurf); Posen Singen/Tanzen/Verbeugen nicht beauftragt (Stufe 2)"
+    ],
+    "aktionen": [
+     "E",
+     "Sabotage 0,55 m an der Winde, Wurf, Seil kappen sichtbar; tests/showcase-sabotage-s3, Aufnahmen disziplin-bau/showcase/s3"
+    ],
+    "persoenlichkeit": [
+     "T",
+     "Persönlichkeit steuert Schiri-Neigung/Sabotage (46-08); Sichtung 20.12.: im Bild kein Persönlichkeits-/Beziehungsbezug"
+    ],
+    "dreck": [
+     "T",
+     "Schiri im Standard an (OLY_SCHIRI:-an) ahndet Sabotage (46-08); Aufnahme nur mit --schiri=an; keine Verletzung/Dreck-Folge"
+    ],
+    "kamera": [
+     "T",
+     "Regie-Ereignisse in 46-07 (Sabotage Wichtigkeit 9, Führungswechsel); Kamera-Halt nicht gegen Bild geprüft"
+    ],
+    "hud": [
+     "T",
+     "Rundenleiste, Gunstbalken, Jury-Tafeln mit Streichung (disziplin-bau/showcase/s4); Hover nur am Kopfband, keine Hover-Karten je Spieler"
+    ],
+    "icons": [
+     "T",
+     "Disziplin-Icon im HUD, Rasse/Klasse in Vorraum und Endstand (ArenaSpielende); in der laufenden Bühne nicht eingebunden"
+    ],
+    "kommentar": [
+     "O",
+     "Fehlt in KOM_DISZIPLINEN (70-02: time-trial, tdm, staffel, spurt); keine kommentarEreignis-Aufrufe"
+    ],
+    "sound": [
+     "T",
+     "13 sfx(\"showcase\"…) in 46-01/46-09, TON_KATALOG.showcase, Publikum-Schleife; nicht gehört, Jury-Stimme/Tomate ohne eigene Datei"
+    ],
+    "waechter": [
+     "O",
+     "Nicht in tests/arena-sicht-waechter*.test.ts, lib/battle/sicht-waechter.ts, docs/regeln/sicht-waechter.md (grep 21.12.)"
+    ],
+    "abnahme": [
+     "E",
+     "Skripte aufnahme-showcase-doppel(-app)-s2, aufnahme-showcase-iso-s1, pruefe-showcase-doppel-s2; Pakete disziplin-bau/showcase/s1..s4"
+    ],
+    "eingriff": [
+     "O",
+     "Kein Eingriff im Spiel: eingriffeRegel/Trainerbank nicht im Code (grep 21.12.); Konzept eingriffe-im-spiel-16-12 nur Doku"
+    ],
+    "fluessig": [
+     "T",
+     "Start-Fix #2593 (kein Vorab-Download, vorher 10,3 s); nach dem Fix für diese Disziplin weder Start noch fps gemessen"
+    ]
+   },
+   "zusatz": [
+    "Casting S5 als zweites gezogenes Format (Solo 1:1, Buzzer, drei Juroren)",
+    "Doppelbühne + Jury messen: rho, Pp, Dauer, Kipp-Häufigkeit der Jury (Chris-Messung offen)",
+    "Winde, Nebelmaschine, Zauberkiste, Hantel, Reifen, Falltür: fehlende Requisiten-Bilder",
+    "Seil beim Kappen nur dünne Linie; Ensemble Lyselith im hinteren Bogen (Rest aus S3-Sichtung)",
+    "Sicht-Wächter Showcase (Sabotage, Gunst, Jury) anschließen"
+   ],
+   "stand": "Zuletzt S4 Jury-Schlusswertung (#2650) und Server-Standards Doppelbühne + Jury an (#2644), beide 20.12.; größte Lücke: Doppelbühne + Jury sind ungemessen, danach Casting, Kommentar, Wächter und Eingriffe."
+  },
+  "eiskunstlauf": {
+   "name": "Eiskunstlauf",
+   "zellen": {
+    "regeln": [
+     "T",
+     "Alte Kür läuft, 260 s bei k=6 (dauer-nach-kadergroesse-30-11); gewählte Formate Eis-Duell (A) und Paarlauf (B) nicht gebaut"
+    ],
+    "slots": [
+     "T",
+     "Spotlight je Paar, Paare bis k=6 (46-02); Rolle nur im Endstand sichtbar, Paarlauf-Rollen (Spotter) fehlen"
+    ],
+    "wertung": [
+     "T",
+     "In ARENA_RESOLVED; Jury-Stempel (OLY_JURY:-an) wird vom Motor 44-02 nicht gelesen, Kür-Rechnung unverändert alt"
+    ],
+    "balance": [
+     "E",
+     "rho 0,890, Pp 10,7/12,4 (07.12., disziplin-abnahme.json) für die gespielte Kür; Star-Rang 59/50 %, schwach"
+    ],
+    "seed": [
+     "O",
+     "Eisfläche und Kür-Aufbau fest; nur Sturz-Würfe per rr() (44-02), kein gezogenes Layout oder Format"
+    ],
+    "iso": [
+     "O",
+     "Flach (45-08); KERN_BUEHNEN in 61-00 kennt nur tdm, Iso für Eiskunstlauf nicht gemergt (Stand 21.12.)"
+    ],
+    "strecke": [
+     "T",
+     "Eisfläche mit Bande und goldener Kante aus Canvas (45-08), gesichtet; Bande mit Tor, Jurytafeln, Ansage-Tafel fehlen"
+    ],
+    "umgebung": [
+     "T",
+     "Tribüne mit Zuschauern, Bandenwerbung sichtbar (Sichtung 20.12.); nur Kiss-and-Cry als Requisit"
+    ],
+    "figuren": [
+     "T",
+     "Baukasten-Figuren, im Bild klein; keine Eiskunst-Posen, Blickrichtung nicht belegt"
+    ],
+    "posen": [
+     "T",
+     "Sturz mit Wiederholungs-Fenster sichtbar; Sprung, Pirouette, Hebung nicht beauftragt (Stufe 2)"
+    ],
+    "aktionen": [
+     "T",
+     "Sturz und Elemente (+Pkt) im Bild; Kufen-Attacke (A) nicht gebaut; Bild = Wertung ohne Wächter"
+    ],
+    "persoenlichkeit": [
+     "O",
+     "Sichtung 20.12.: kein Persönlichkeits-/Beziehungsbezug; Puste-Kern (OLY_PUSTE leer) nicht angeschlossen"
+    ],
+    "dreck": [
+     "O",
+     "Kein Foul, Schiri oder Verletzung; Kufen-Attacke mit Gelb und bestechliche Richter nur Konzept"
+    ],
+    "kamera": [
+     "T",
+     "Spotlight auf dem Paar (44-02, 46-02); Folgen der Führung in Standbildern nicht erkennbar"
+    ],
+    "hud": [
+     "T",
+     "Zwischenstand-Tafel, Endstand erklärt Wertung (Bild ende-089s-endstand); Hover, Duell-Balken, Jury-Tafeln mit Streichung fehlen"
+    ],
+    "icons": [
+     "T",
+     "Disziplin-Icon im HUD, Rasse/Klasse in Vorraum und Endstand (ArenaSpielende); in der laufenden Bühne nicht eingebunden"
+    ],
+    "kommentar": [
+     "O",
+     "Fehlt in KOM_DISZIPLINEN (70-02: time-trial, tdm, staffel, spurt); keine kommentarEreignis-Aufrufe"
+    ],
+    "sound": [
+     "T",
+     "5 sfx(\"eiskunstlauf\"…) in 44-02, TON_KATALOG.eiskunstlauf, probe-eiskunstlauf-ton.mjs; nicht gehört, keine Musik"
+    ],
+    "waechter": [
+     "O",
+     "Nicht in tests/arena-sicht-waechter*.test.ts, lib/battle/sicht-waechter.ts, docs/regeln/sicht-waechter.md (grep 21.12.)"
+    ],
+    "abnahme": [
+     "T",
+     "Nur Sichtung abnahme/vision-sichtung-20-12/eiskunstlauf (4 Bilder), altes verify-showcase-eiskunstlauf-…-13-10; kein festes Paket"
+    ],
+    "eingriff": [
+     "O",
+     "Kein Eingriff im Spiel: eingriffeRegel/Trainerbank nicht im Code (grep 21.12.); Konzept eingriffe-im-spiel-16-12 nur Doku"
+    ],
+    "fluessig": [
+     "T",
+     "Start-Fix #2593 (kein Vorab-Download, vorher 10,3 s); nach dem Fix für diese Disziplin weder Start noch fps gemessen"
+    ]
+   },
+   "zusatz": [
+    "Eis-Duell (A): beide Läufer gleichzeitig, Kollision über Anläufe, Kufen-Attacke mit Gelb",
+    "Paarlauf (B): Hebung, Gleichlauf, Spotter an der Bande",
+    "Jury mit fünf Juroren (lib/resolve/jury-regel) im Eiskunstlauf-Motor anschließen",
+    "Posen Gleiten, Pirouette, Sprung, Hebung (PixelLab nur mit Chris-Freigabe)",
+    "Bestechliche Richter als Dreck mit Folge (Frage an Chris: noch gewollt?)"
+   ],
+   "stand": "Seit 14.12. kein Bau-PR für Eiskunstlauf; am 20.12. nur gesichtet, der Jury-Stempel steht seit #2644 an, wird aber nicht gelesen; größte Lücke: Eis-Duell und Paarlauf nicht gebaut."
+  },
+  "speed-schach": {
+   "name": "Speed-Schach",
+   "zellen": {
+    "regeln": [
+     "T",
+     "Brettduell läuft, 222 s bei k=6 (30.11.); gewählte Lebendschach-Rollen und Brettduelle mit Wellen/Wartenden nicht gebaut"
+    ],
+    "slots": [
+     "T",
+     "Brett i = Spieler i (bis 6 Bretter) mit Fokus-Brett; Zieher/Wächter/Ablenker nur Tabelle ohne Verbraucher (besetzung-rollen.ts)"
+    ],
+    "wertung": [
+     "T",
+     "In ARENA_RESOLVED; Stempel speedSchachFormat (drei Partien), Uhr-Flag an; Lebendschach-Mechanik fehlt"
+    ],
+    "balance": [
+     "E",
+     "rho 0,913, Pp 12,5/11,8 (07.12., disziplin-abnahme.json); Star-Rang 73 %, Paartreue 99,8 %"
+    ],
+    "seed": [
+     "O",
+     "Brettaufbau und Format fest (drei Partien); Zugwahl per rr() in 44-05, kein gezogenes Layout"
+    ],
+    "iso": [
+     "O",
+     "Flach (46-06), Konzept iso-alle-20 verlangt Iso; KERN_BUEHNEN nur tdm, nicht gemergt (Stand 21.12.)"
+    ],
+    "strecke": [
+     "T",
+     "Fokus-Brett mit Uhr, Zugliste, Partie-Tafel gemalt (46-06); Podeste, Tische, Kreidetafel, Trommel fehlen"
+    ],
+    "umgebung": [
+     "T",
+     "Park-Kulisse mit Brunnen, Bänken, Laub (Sichtung 20.12.); keine Zuschauer, nur Uhr als Requisit"
+    ],
+    "figuren": [
+     "E",
+     "Echte Figuren (Zephyra, Terratron) und Schachsteine schach_weiss/schwarz, gesichtet 20.12. (mitte-025s-Bild)"
+    ],
+    "posen": [
+     "T",
+     "Uhrschlag animiert (44-05), Laufen/Angriff aus Baukasten; Posen Uhr drücken, Trommeln, Schubsen fehlen"
+    ],
+    "aktionen": [
+     "T",
+     "Zug mit Pfeil und Güte-Marker am Brett, Zeitnot sichtbar; Dreck-Aktionen nicht gebaut; Wächter fehlt"
+    ],
+    "persoenlichkeit": [
+     "O",
+     "Kein Persönlichkeits-/Beziehungsbezug im Bild belegt; Puste-Kern nicht angeschlossen"
+    ],
+    "dreck": [
+     "O",
+     "Kein Foul, Ablenken, Schiri-Gelb oder Verletzung; Schiri-Kern (61-14) nicht an Schach angeschlossen"
+    ],
+    "kamera": [
+     "T",
+     "Fokus-Brett mit Wächter-Auswahl, folgt dem letzten Zieher (46-06); gegen Bild nicht geprüft"
+    ],
+    "hud": [
+     "T",
+     "Partie-Tafel „Brett 1 nach Partie 2 von 3“, Uhr; Vorteil-Balken ohne lesbaren Füllstand; Verlauf-Fix #2660 (q2-q3-20-12)"
+    ],
+    "icons": [
+     "T",
+     "Disziplin-Icon im HUD, Rasse/Klasse in Vorraum und Endstand (ArenaSpielende); in der laufenden Bühne nicht eingebunden"
+    ],
+    "kommentar": [
+     "O",
+     "Fehlt in KOM_DISZIPLINEN (70-02: time-trial, tdm, staffel, spurt); keine kommentarEreignis-Aufrufe"
+    ],
+    "sound": [
+     "T",
+     "3 sfx(\"speed-schach\"…) in 46-06, TON_KATALOG:553, probe-schach-ton.mjs; Uhrschlag-Quelle ungeklärt, nicht gehört"
+    ],
+    "waechter": [
+     "O",
+     "Nicht in tests/arena-sicht-waechter*.test.ts, lib/battle/sicht-waechter.ts, docs/regeln/sicht-waechter.md (grep 21.12.)"
+    ],
+    "abnahme": [
+     "T",
+     "Skripte screenshot-speed-schach*, miss-speed-schach-uhr/-spiegel, Sichtung vision-sichtung-20-12/speed-schach; kein festes Paket"
+    ],
+    "eingriff": [
+     "O",
+     "Kein Eingriff im Spiel: eingriffeRegel/Trainerbank nicht im Code (grep 21.12.); Konzept eingriffe-im-spiel-16-12 nur Doku"
+    ],
+    "fluessig": [
+     "T",
+     "Start-Fix #2593 (kein Vorab-Download, vorher 10,3 s); nach dem Fix für diese Disziplin weder Start noch fps gemessen"
+    ]
+   },
+   "zusatz": [
+    "Lebendschach-Rollen Zieher, Wächter an der Uhr, Ablenker, Kapitän (Besetzung 2 bis 6) verdrahten",
+    "Brettduelle in Wellen mit Wartenden (stören, schubsen, Zugwahl lernen)",
+    "Vorteil-Balken mit lesbarem Füllstand",
+    "Requisiten: Podeste, Tische, Kreidetafel, Trommel, Beuteschalen",
+    "Schiri-Gelb mit Zeitgutschrift (Schiri-Kern anschließen)"
+   ],
+   "stand": "Zuletzt #2660 (20.12., Schach-Verlauf ohne Wettessen-Zeilen, nur Anzeige); größte Lücke: Lebendschach/Wellen nicht gebaut, keine Iso-Sicht, kein Wächter."
+  },
+  "i-spy": {
+   "name": "I-Spy",
+   "zellen": {
+    "regeln": [
+     "T",
+     "Zwei Hallen à 22 Züge, 264 s bei k=6 (01.12.); gewählte Sternen-Rätsel mit zwei Plätzen (A) und Wege (B, C) nicht verdrahtet"
+    ],
+    "slots": [
+     "T",
+     "Je Spieler eigene Suche; Löser/Wache/Träger nur Vorschlag (besetzung-rollen.ts), im Bild nicht sichtbar (Sichtung 20.12.)"
+    ],
+    "wertung": [
+     "T",
+     "In ARENA_RESOLVED; Knack-Motor V2 mit Dauer-Block neu2; Pool-Zusammensteller (lib/resolve) ohne Verbraucher im Motor"
+    ],
+    "balance": [
+     "T",
+     "rho 0,829, Pp 11,3/8,9 (07.12.), aber bei k=2 nur 0,704 unter Schranke 0,75 (dauer-breaking-ispy-01-12)"
+    ],
+    "seed": [
+     "E",
+     "ISPY_LAYOUT_VARIANTEN und ispyHalleWechseln: Karte, Raumart, Fallakte, Kulisse je Spiel und Halle aus Seed (42-01)"
+    ],
+    "iso": [
+     "O",
+     "Flach (45-06); die 38 Iso-Bilder aus PR #2441 sind nicht eingebaut (kein Iso-Bezug in den I-Spy-Modulen)"
+    ],
+    "strecke": [
+     "T",
+     "Halle mit Fundorten, Truhen, Spuren und Zug-Uhr (gesichtet); Sternenuhr, Tor-Kammer, Tresor nur Asset-Probe"
+    ],
+    "umgebung": [
+     "T",
+     "Sechs Kulissen (Museum, Archiv, Aztec, Horror …) mit Hallenwechsel; flache JPG-Hüllen, Requisiten fehlen"
+    ],
+    "figuren": [
+     "E",
+     "Echte Figuren mit Lupen- und Rassen-Marken in der Halle, gesichtet 20.12. (mitte-037s-Bild); flach"
+    ],
+    "posen": [
+     "T",
+     "Lupen-/Sprechblasen-Marker statt Posen; Hantieren und Kauern nicht gebaut (Bauplan Zeile 236)"
+    ],
+    "aktionen": [
+     "T",
+     "Suchen, Fund, Schubsen im Bild (42-01); Nähe beim Schubsen nicht gegen das Bild geprüft"
+    ],
+    "persoenlichkeit": [
+     "T",
+     "Haftfaktor aus Persönlichkeit in der Rechnung (42-01); im Bild nicht sichtbar, Vertrauens-Beziehungen fehlen"
+    ],
+    "dreck": [
+     "O",
+     "Schubsen kostet nur Zeit (Schutzregel), kein Foul, Schiri oder Verletzung"
+    ],
+    "kamera": [
+     "O",
+     "Sichtung 20.12.: immer die ganze Halle, kein Nahschwenk auf Akteur und Ziel"
+    ],
+    "hud": [
+     "T",
+     "Zug-Uhr Halle/Zug, Team-Score-Balken, Fallakte; Staffelzeile-Fix #2660 (q2-q3-20-12); Hover-Karten fehlen"
+    ],
+    "icons": [
+     "T",
+     "Disziplin-Icon im HUD, Rasse/Klasse in Vorraum und Endstand (ArenaSpielende); in der laufenden Bühne nicht eingebunden"
+    ],
+    "kommentar": [
+     "O",
+     "Fehlt in KOM_DISZIPLINEN (70-02: time-trial, tdm, staffel, spurt); keine kommentarEreignis-Aufrufe"
+    ],
+    "sound": [
+     "T",
+     "5 sfx(\"i-spy\"…) in 44-08/44-10, TON_KATALOG:779; nicht gehört, keine Musik"
+    ],
+    "waechter": [
+     "O",
+     "Nicht in tests/arena-sicht-waechter*.test.ts, lib/battle/sicht-waechter.ts, docs/regeln/sicht-waechter.md (grep 21.12.)"
+    ],
+    "abnahme": [
+     "T",
+     "Skripte verify-ispy-fallakte, ispy-kontaktbogen, Sichtung vision-sichtung-20-12/i-spy; kein festes Paket"
+    ],
+    "eingriff": [
+     "O",
+     "Kein Eingriff im Spiel: eingriffeRegel/Trainerbank nicht im Code (grep 21.12.); Konzept eingriffe-im-spiel-16-12 nur Doku"
+    ],
+    "fluessig": [
+     "T",
+     "Start-Fix #2593 (kein Vorab-Download, vorher 10,3 s); nach dem Fix für diese Disziplin weder Start noch fps gemessen"
+    ]
+   },
+   "zusatz": [
+    "Pool-Zusammensteller (Saat, Familien, Budget) an den Motor anschließen",
+    "Vier-/Fünf-Sterne-Rätsel mit zwei Plätzen (Sternenuhr) und Wege B/C (Tor eintreten, Fährtenlinie)",
+    "rho bei k=2 über 0,75 heben (bekannte Schwäche 0,704)",
+    "38 Iso-Bilder aus PR #2441 einbauen (Chris-Entscheidung zur Iso-Bühne offen)",
+    "Kamera: Nahschwenk auf Akteur und Ziel bei Fund und Schubsen"
+   ],
+   "stand": "Zuletzt #2660 (20.12., Staffelzeile im Pod-Hinweis nur zur gewählten Disziplin, nur Anzeige); größte Lücke: Sternen-Rätsel/Wege nicht verdrahtet und rho bei k=2 unter Schranke."
+  },
+  "wettessen": {
+   "name": "Wettessen",
+   "zellen": {
+    "regeln": [
+     "T",
+     "Drei Gänge + Mauer (Magen) laufen, 188 s für alle k (spieldauer-alle-formate-30-11); gewähltes Band (B), Klauen/Treten fehlen"
+    ],
+    "slots": [
+     "T",
+     "Einzelplatz je Slot, 6 gegen 6 gesichtet 20.12.; 2v2 und 4v4 nur Bilder vom 03.11.; Rolle nur im Endstand"
+    ],
+    "wertung": [
+     "T",
+     "In ARENA_RESOLVED; Stempel wettessenFormat (drei Gänge), Mauer-Flag an (40-16); Band-Mechanik fehlt"
+    ],
+    "balance": [
+     "E",
+     "rho 0,908, Pp 10,7/10,7 (07.12., disziplin-abnahme.json); Star-Rang 87,5 %, Paartreue 99,0 %; #2660 nur Anzeige"
+    ],
+    "seed": [
+     "T",
+     "Gericht des Spieltags je Spiel gewählt (45-15, W-F2), aber nur Anzeige; Layout und Format fest"
+    ],
+    "iso": [
+     "O",
+     "Flach (40-08, 45-15); KERN_BUEHNEN in 61-00 nur tdm, Iso für Wettessen nicht gemergt (Stand 21.12.)"
+    ],
+    "strecke": [
+     "T",
+     "Tresen mit Plätzen, Zahlenschildern, Menüschild und Kopf-an-Kopf-Band gemalt; Band mit Gerichten, Würmer, Krug nicht gebaut"
+    ],
+    "umgebung": [
+     "T",
+     "Taverne mit Regalen, Girlanden, Lampen (gesichtet 20.12.); keine Zuschauer, fünf Requisiten-Bilder"
+    ],
+    "figuren": [
+     "E",
+     "Esser als echte Figuren mit Essens-Zuständen (Kauen, Schlingen, Pause), gesichtet 20.12. (mitte-012s-Bild)"
+    ],
+    "posen": [
+     "T",
+     "Kauen, Schlingen, Pause aus Baukasten (44-09); Posen Sitzen/Essen und Zurücklehnen nicht bestellt"
+    ],
+    "aktionen": [
+     "T",
+     "Biss und Schlingen im Bild mit +Punkte-Schwebetext (44-09); Klauen/Treten fehlen; Wächter fehlt"
+    ],
+    "persoenlichkeit": [
+     "O",
+     "Kein Persönlichkeits-/Beziehungsbezug; Puste-Kern (OLY_PUSTE leer) nicht angeschlossen, keine Schweißtropfen"
+    ],
+    "dreck": [
+     "O",
+     "Würgen/Platzen, Klauen-Foul, Schiri verwarnt Treten: nicht gebaut"
+    ],
+    "kamera": [
+     "T",
+     "Kopf-an-Kopf-Band und Nahaufnahme der Esser (45-15); feste Ansicht, folgt keiner Aktion"
+    ],
+    "hud": [
+     "T",
+     "Kopf-an-Kopf-Leiste, Gang-Uhr, Menü; Endstand „30:00 gespielt“ mit Legende (Q2-Fix #2660, q2-q3-20-12); Hover-Karten fehlen"
+    ],
+    "icons": [
+     "T",
+     "Disziplin-Icon im HUD, Rasse/Klasse in Vorraum und Endstand (ArenaSpielende); in der laufenden Bühne nicht eingebunden"
+    ],
+    "kommentar": [
+     "O",
+     "Fehlt in KOM_DISZIPLINEN (70-02: time-trial, tdm, staffel, spurt); keine kommentarEreignis-Aufrufe"
+    ],
+    "sound": [
+     "T",
+     "9 sfx(\"wettessen\"…) in 44-09/45-15 (Biss, Schlingen, Pause), TON_KATALOG:741; nicht gehört, keine Musik"
+    ],
+    "waechter": [
+     "O",
+     "Nicht in tests/arena-sicht-waechter*.test.ts, lib/battle/sicht-waechter.ts, docs/regeln/sicht-waechter.md (grep 21.12.)"
+    ],
+    "abnahme": [
+     "T",
+     "Skripte screenshot-wettessen-matrix, pruefe-wettessen-identisch, miss-wettessen-mauer; abnahme/q2-q3-20-12; kein festes Paket"
+    ],
+    "eingriff": [
+     "O",
+     "Nur Vorab-Strategie (strategie-vorlagen, Pilot); im Spiel kein Eingriff, eingriffeRegel nicht im Code (grep 21.12.)"
+    ],
+    "fluessig": [
+     "T",
+     "Start-Fix #2593 (kein Vorab-Download, vorher 10,3 s); nach dem Fix für diese Disziplin weder Start noch fps gemessen"
+    ]
+   },
+   "zusatz": [
+    "Band (B): Gerichte fahren vorbei, Richtungswechsel, Wahl nach Magen und Wille",
+    "Klauen erlaubt, Treten verwarnt (Schiri) als gerechnete Aktion",
+    "Puste-Balken und Schweißtropfen/Atemwolken (Puste-Kern B3 anschließen)",
+    "Würgen und Platzen an der Mauer als sichtbare Folge (Chris-Wunsch)",
+    "Krug als Teamhilfe (C2) (Frage an Chris: noch gewollt?)"
+   ],
+   "stand": "Zuletzt #2660 (20.12.): Endstand zeigt gespielte Zeit, Regeltext mit echter Spielerzahl (nur Anzeige, Bildpaar q2-q3-20-12); größte Lücke: Band, Klauen und Treten fehlen."
+  }
+ }
+}
