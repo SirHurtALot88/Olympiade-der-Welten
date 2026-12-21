@@ -16,6 +16,8 @@ type Szenario = {
   vertrauen: number;
   finanzwert: number;
   ehrgeiz: number;
+  /** Sonderregel-Team (Cash Creators). */
+  sonderAngriff?: boolean;
   /** Je Saison: Faktor auf feste Einnahmen und Puffer (Verlauf gut/schlecht), Welt, Aufsteiger-Saison, Ablöse-Ausgabe aus dem Rest des Polsters (Anteil 0 bis 1). */
   verlauf: { feste: number; puffer: number; welt?: number; aufsteiger?: boolean; ablöseAnteil?: number }[];
 };
@@ -41,7 +43,7 @@ function lauf(s: Szenario) {
     const be = vorKasse == null ? null : kasse - vorKasse + (boostV / 100) * (vorFeste ?? 0);
     const q = berechneQuote({
       vertrauen, polsterC: polster, zielgehalt: feste, betriebsergebnisC: be, finanzwert: s.finanzwert, ehrgeiz: s.ehrgeiz, weltFaktor: v.welt ?? 1, feste, planbar: feste + puffer,
-      festeVorjahr: vorFeste, quoteVorher: quote, grundVorher: grundV, boostVorher: boostV, wuchtVorher: wuchtV, aufsteiger: v.aufsteiger === true,
+      festeVorjahr: vorFeste, quoteVorher: quote, grundVorher: grundV, boostVorher: boostV, wuchtVorher: wuchtV, aufsteiger: v.aufsteiger === true, sonderAngriff: s.sonderAngriff === true,
     });
     const gehalt = (q.punkte / 100) * feste;
     const reserve = (q.boost / 100) * feste;
@@ -70,9 +72,9 @@ lauf({ name: "L1 Liga 1, aggressiv (Ehrgeiz 8, Finanzwert 3), Kasse 80, guter Ve
 lauf({ name: "L2 Liga 1, aggressiv, Kasse 80, schlechter Verlauf (ab Saison 4 feste -15 %, Puffer -50 %)", feste: 80, puffer: 20, kasseStart: 80, vertrauen: 6, finanzwert: 3, ehrgeiz: 8, verlauf: schlecht(6) });
 lauf({ name: "S1 Sicherheitsteam (Ehrgeiz 3, Finanzwert 8), Kasse 80, guter Verlauf", feste: 80, puffer: 20, kasseStart: 80, vertrauen: 6, finanzwert: 8, ehrgeiz: 3, verlauf: gut(6) });
 lauf({ name: "S2 Sicherheitsteam, Kasse 80, schlechter Verlauf", feste: 80, puffer: 20, kasseStart: 80, vertrauen: 6, finanzwert: 8, ehrgeiz: 3, verlauf: schlecht(6) });
-lauf({ name: "C1 Cash Creators (Ehrgeiz 2, Finanzwert 10), Kasse 110 (Polster ca. 1 Saison feste): Angriff, guter Verlauf", feste: 80, puffer: 20, kasseStart: 110, vertrauen: 6, finanzwert: 10, ehrgeiz: 2, verlauf: gut(6) });
-lauf({ name: "C2 Cash Creators, Kasse 110, schlechter Verlauf", feste: 80, puffer: 20, kasseStart: 110, vertrauen: 6, finanzwert: 10, ehrgeiz: 2, verlauf: schlecht(6) });
-lauf({ name: "C3 Cash Creators, Kasse 40 (kein großes Polster): wie Sicherheit", feste: 80, puffer: 20, kasseStart: 40, vertrauen: 6, finanzwert: 10, ehrgeiz: 2, verlauf: gut(6) });
+lauf({ sonderAngriff: true, name: "C1 Cash Creators (Ehrgeiz 2, Finanzwert 10), Kasse 110 (Polster ca. 1 Saison feste): Angriff, guter Verlauf", feste: 80, puffer: 20, kasseStart: 110, vertrauen: 6, finanzwert: 10, ehrgeiz: 2, verlauf: gut(6) });
+lauf({ sonderAngriff: true, name: "C2 Cash Creators, Kasse 110, schlechter Verlauf", feste: 80, puffer: 20, kasseStart: 110, vertrauen: 6, finanzwert: 10, ehrgeiz: 2, verlauf: schlecht(6) });
+lauf({ sonderAngriff: true, name: "C3 Cash Creators, Kasse 40 (kein großes Polster): wie Sicherheit", feste: 80, puffer: 20, kasseStart: 40, vertrauen: 6, finanzwert: 10, ehrgeiz: 2, verlauf: gut(6) });
 lauf({ name: "K1 Liga 2 (Chris' Fall): Grundbudget 30, Polster 80 (Kasse 90), normal, guter Verlauf", feste: 30, puffer: 12, kasseStart: 90, vertrauen: 5, finanzwert: 5, ehrgeiz: 5, verlauf: gut(6) });
 lauf({ name: "K2 Liga 2, Kasse 90, schlechter Verlauf", feste: 30, puffer: 12, kasseStart: 90, vertrauen: 5, finanzwert: 5, ehrgeiz: 5, verlauf: schlecht(6) });
 lauf({ name: "K3 Liga 2, Kasse 30 (kleines Polster), gut", feste: 30, puffer: 12, kasseStart: 30, vertrauen: 5, finanzwert: 5, ehrgeiz: 5, verlauf: gut(6) });

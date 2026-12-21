@@ -9,8 +9,8 @@
  * POLSTER-BONUS (Punkte der festen Einnahmen) = 100 x Anteil x Polster / feste Einnahmen. Nur fuer gesunde Teams (Grundquote ab 90, Polster ueber der Ruecklage, feste Einnahmen nicht eingebrochen).
  * ANTEIL nach Haltung h (-1 sparsam und bescheiden bis +1 draengend und ehrgeizig, aus Ehrgeiz und Finanzwert der Identitaet): aggressiv 50 %, normal 33 %, Sicherheit 15 %, dazwischen linear
  * (`polsterAnteilFuerHaltung`; die Haltung erreicht die Enden schon bei 0,6, damit typische Profile wie 8/3 und 2/10 die genannten Marken treffen).
- * SONDERREGEL SPARSAME MIT GROSSEM POLSTER (Cash Creators: Ehrgeiz 2, Finanzwert 10): ein Team mit sparsamem GM-Typ (Finanzwert ab 7) greift mit 50 % an, sobald das Polster mindestens eine Saison feste
- * Einnahmen betraegt, und haelt den Anteil, solange es mindestens 0,6 Saisons bleiben; sonst gilt wie bei der Sicherheit 15 %.
+ * SONDERREGEL CASH CREATORS (Team `C-C`, Chris 21.12.: wegen ihrer Taktik; Ehrgeiz 2, Finanzwert 10): greifen mit 50 % an, sobald das Polster mindestens eine Saison feste Einnahmen betraegt und sie gesund sind
+ * (kein negatives Betriebsergebnis der Vorsaison, keine Krise), und halten den Anteil, solange es mindestens 0,6 Saisons bleiben; sonst gilt wie bei der Sicherheit 15 %. Andere sparsame Teams bleiben bei 15 %.
  * NOTBREMSE: der Rahmen betraegt hoechstens das Doppelte des Grundbudgets (Quote hoechstens 2 x G). Eine feste +50-%-Grenze gibt es nicht mehr.
  * RUECKZUG gedaempft: sinkt der Rahmen (Polster verbraucht, Einnahmen weg), faellt die Quote je Saison um hoechstens 15 Punkte, in echter Krise um 25. Laufende Vertraege bleiben; ein sinkender Rahmen heisst abbauen
  * ueber Verkauf oder Nichtverlaengern. Der Anstieg ist dagegen nicht gedaempft: das Polster selbst ist die Bremse.
@@ -24,6 +24,9 @@ import { festeEinnahmenFuer, planbareEinnahmenFuer } from "@/lib/finance/gehalt-
 import { notReserveRuecklageFaktorFuer } from "@/lib/resolve/not-reserve";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { stempleVorstandGehaltBasis, vorstandQuoteDynamischAktivFuer } from "@/lib/resolve/vorstand-gehalt-basis";
+
+/** Das Team der Sonderregel (Angriff bei grossem Polster): die Cash Creators. */
+export const SONDERREGEL_TEAM_ID = "C-C";
 
 /** Untergrenze der Quote (Chris 18.11.: der Vorstand kuerzt das Gehaltsbudget hoechstens auf 75 %). */
 export const QUOTE_MIN = 75;
@@ -82,6 +85,8 @@ export type QuoteEingabe = {
   boostVorher?: number;
   /** Griff das Team in der Vorsaison voll an (Sonderregel Sparsame mit grossem Polster)? Dann gilt die niedrigere Halte-Schwelle. */
   wuchtVorher?: boolean;
+  /** Sonderregel-Team (nur die Cash Creators, Chris 21.12.: wegen ihrer Taktik): greift bei grossem Polster mit 50 % an. Andere sparsame Teams bleiben bei 15 %. */
+  sonderAngriff?: boolean;
   /** Aufsteiger: das Team spielt zum ersten Mal nach dem Aufstieg in der hoeheren Liga (nur diese Saison: Polster-Anteil wie aggressiv). */
   aufsteiger?: boolean;
 };
@@ -156,8 +161,9 @@ export function berechneQuote(e: QuoteEingabe): QuoteErgebnis {
   const haltung = haltungFuer(e.ehrgeiz, e.finanzwert);
   let anteil = polsterAnteilFuerHaltung(haltung);
   let wucht = false;
-  // SONDERREGEL: sparsamer GM-Typ mit grossem Polster greift mit 50 % an (sonst wie Sicherheit); gehalten bis 0,6 Saisons feste Einnahmen.
-  if (gesund && gm < 0 && e.feste > 0) {
+  // SONDERREGEL (nur Cash Creators): grosses Polster, gesund -> 50 % (sonst wie Sicherheit); gehalten bis 0,6 Saisons feste Einnahmen.
+  // Nur fuer die Cash Creators und nur im gesunden Zustand: kein Angriff direkt nach einem schlechten Jahr (Betriebsergebnis der Vorsaison unter 0) oder in der Krise.
+  if (gesund && e.sonderAngriff === true && (e.betriebsergebnisC == null || e.betriebsergebnisC >= 0) && e.feste > 0) {
     const schwelle = e.wuchtVorher ? WUCHT_POLSTER_HALTEN : WUCHT_POLSTER_AB;
     if (e.polsterC >= schwelle * e.feste) {
       wucht = true;
@@ -234,6 +240,7 @@ export function quoteEingabeFuer(gameState: GameState, teamId: string, vorjahr: 
     grundVorher: vorjahr?.grund ?? vorjahr?.punkte ?? QUOTE_NORMAL,
     boostVorher: vorjahr?.boost ?? 0,
     wuchtVorher: vorjahr?.wucht ?? false,
+    sonderAngriff: teamId === SONDERREGEL_TEAM_ID,
     // Aufsteiger: Vorjahr Liga 2, jetzt Liga 1 (Liga am Eintrag der Vorsaison).
     aufsteiger: vorjahr?.liga === 2 && ligaZahl(gameState, teamId) === 1,
   };

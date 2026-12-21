@@ -103,8 +103,8 @@ describe("Aufsteiger: im ersten Jahr Anteil wie aggressiv", () => {
   });
 });
 
-describe("Sonderregel: sparsames Team (Cash Creators) mit grossem Polster greift mit 50 % an", () => {
-  const cc: QuoteEingabe = { ...basis, finanzwert: 10, ehrgeiz: 2, quoteVorher: 110, grundVorher: 100, boostVorher: 10, feste: 80, planbar: 100 };
+describe("Sonderregel: nur die Cash Creators greifen bei grossem Polster mit 50 % an", () => {
+  const cc: QuoteEingabe = { ...basis, sonderAngriff: true, finanzwert: 10, ehrgeiz: 2, quoteVorher: 110, grundVorher: 100, boostVorher: 10, feste: 80, planbar: 100 };
   it("ohne grosses Polster (unter 1 Saison feste) gilt der Sicherheits-Anteil 15 %, keine Marke", () => {
     const q = berechneQuote({ ...cc, polsterC: 60 });
     expect(q.wucht).toBe(false);
@@ -116,8 +116,15 @@ describe("Sonderregel: sparsames Team (Cash Creators) mit grossem Polster greift
     expect(q.boost).toBeCloseTo((100 * WUCHT_ANTEIL * 90) / 80, 0);
     expect(q.punkte).toBeLessThanOrEqual(quoteObergrenzeFuer(q.grund));
   });
-  it("ein Team mit Finanzwert 5 bekommt die Sonderregel nicht", () => {
-    expect(berechneQuote({ ...cc, finanzwert: 5, ehrgeiz: 2, polsterC: 90 }).wucht).toBe(false);
+  it("andere sparsame Teams (Finanzwert 10, nicht die Cash Creators) bleiben bei 15 %, auch mit grossem Polster", () => {
+    const q = berechneQuote({ ...cc, sonderAngriff: false, polsterC: 90 });
+    expect(q.wucht).toBe(false);
+    expect(q.boost).toBeCloseTo((100 * ANTEIL_SICHERHEIT * 90) / 80, 0);
+  });
+  it("auch die Cash Creators greifen nicht direkt nach einem schlechten Jahr an (Betriebsergebnis der Vorsaison unter 0)", () => {
+    const q = berechneQuote({ ...cc, polsterC: 90, betriebsergebnisC: -5 });
+    expect(q.wucht).toBe(false);
+    expect(q.boost).toBeCloseTo((100 * ANTEIL_SICHERHEIT * 90) / 80, 0);
   });
   it("Halte-Schwelle: ein Team, das schon angreift, bleibt bei 0,6 Saisons Polster dabei, ein neues nicht", () => {
     const polster = 0.7 * 80;
