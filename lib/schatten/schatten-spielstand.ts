@@ -159,7 +159,7 @@ export type NichtGefuehrteEntwicklung = {
  */
 export function entwickleNichtGefuehrteSpieler(gameState: GameState): NichtGefuehrteEntwicklung {
   const ros = rosterIdsVon(gameState);
-  // WELT-ENTWICKLUNG (21.12., Stempel `weltEntwicklung`): Alterskurve, Potenzial, Bremse und Einsatz wie bei unseren Spielern; Pool langsamer. Braucht die Alters-Regel (neu6/neu7).
+  // WELT-ENTWICKLUNG (21.12., Stempel `weltEntwicklung`): Alterskurve, Potenzial, Bremse und Einsatz wie bei unseren Spielern; Pool langsamer. Braucht die Alters-Regel (neu6/neu7/neu8).
   if (weltEntwicklungFuer(gameState) === "neu" && entwicklungAlterNeu6Fuer(gameState)) {
     return entwickleOhneKaderNeu(gameState, ros, schattenSpielerIds(gameState));
   }

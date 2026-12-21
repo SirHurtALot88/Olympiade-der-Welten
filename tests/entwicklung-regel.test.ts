@@ -33,7 +33,8 @@ describe("Entwicklungsregel: Stempel im Spielstand", () => {
 
   it("neues Spiel: neu ab Saison 1, idempotent; die Prozessvariable wirkt nur beim Stempeln", () => {
     const gs = stempleEntwicklungsRegelBeimAnlegen(neuesSpiel());
-    expect(gs.seasonState.entwicklungsRegel).toEqual({ seasonId: "season-1", regel: "neu7" });
+    // 21.12.: neues Spiel = "neu8"; der Saisonwechsel fuehrt es fort (siehe tests/entwicklung-neu8-talente.test.ts)
+    expect(gs.seasonState.entwicklungsRegel).toEqual({ seasonId: "season-1", regel: "neu8" });
     expect(stempleEntwicklungsRegelBeimAnlegen(gs)).toBe(gs);
     process.env.OLY_ENTWICKLUNG = "alt";
     expect(entwicklungNeuFuer(gs)).toBe(true);
