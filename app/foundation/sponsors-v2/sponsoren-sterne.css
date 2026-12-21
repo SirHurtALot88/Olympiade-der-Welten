@@ -42,7 +42,7 @@
 .st-seite .bc-hero__mitte { justify-content: flex-start; }
 .st-seite button { font: inherit; color: inherit; cursor: pointer; }
 .st-seite button:disabled { cursor: default; }
-.st-nr { width: 2.1em; height: 2.1em; border-radius: 0.5em; display: grid; place-items: center; font-weight: 700; font-size: 1.15em; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--linie); color: var(--creme); }
+.st-nr { font-family: var(--schrift-zahl); line-height: 1; font-weight: 700; color: var(--creme); }
 .st-gk { font-size: 0.78em; letter-spacing: 0.13em; text-transform: uppercase; color: var(--leise); font-weight: 600; white-space: nowrap; }
 .st-leise { color: var(--leise); }
 .st-seite .plus { color: var(--gut); }

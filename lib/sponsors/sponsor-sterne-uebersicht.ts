@@ -339,7 +339,9 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
     };
     ziel = sterneZielStand(gameState, contract);
     const v = sterneVariabel(gameState, teamId);
-    const farbHeute = farbVert?.jeTeam[teamId] ?? 0;
+    // Vor dem ersten gewerteten Spieltag gibt es keine Farbpunkte (Betrag 0): dann zaehlt dieselbe Erwartung wie auf der Farb-Karte (Summe der zwei Vertrags-Farben).
+    const farbErwartung = r1(farben.filter((f) => vertragFarben.includes(f.farbe)).reduce((s, f) => s + f.betrag, 0));
+    const farbHeute = gebucht.anzahl === 0 ? farbErwartung : (farbVert?.jeTeam[teamId] ?? 0);
     const termineBetrag = r1(
       sponsorTermine(gameState, teamId).filter((x) => x.status === "zugesagt").reduce((sum, x) => sum + x.betrag, 0),
     );
@@ -440,7 +442,8 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
     ruf: { ...ruf, ligaGroesse: n },
     ligaTopf,
     ligaFaktor: einnahmenFaktorAktiv(gameState) ? einnahmenFaktorFuer(gameState) : null,
-    tvGeld: tvGeldDerSaison(gameState, teamId),
+    // Vor der Unterschrift zeigt die Kachel schon den Wert, den der Klub mit Vertrag bekommt (gebucht wird der Sockel erst mit dem Vertrag).
+    tvGeld: tvGeldDerSaison(gameState, teamId, !contract),
     farben,
     angebote,
     kiWahl,

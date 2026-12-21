@@ -597,6 +597,12 @@ function AngeboteAnsicht(
 
 /* ─────────────────────────────────────────────── Vertrag im Detail ──────────────────────────────────── */
 
+/** Farb-Partner-Erwartung in C: die Summe der Beträge der Vertrags-Farben (wie auf der Farb-Karte), ohne Vertrag die der Hausfarbe. Eine Rechnung für alle Stellen. */
+function farbErwartungVon(u: SterneUebersicht, hausfarbe: SponsorFarbe | null | undefined): number {
+  const farben = u.vertrag?.farben ?? (hausfarbe ? [hausfarbe] : []);
+  return Math.round(u.farben.filter((f) => farben.includes(f.farbe)).reduce((s, f) => s + f.betrag, 0) * 10) / 10;
+}
+
 function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte: SterneAngebotKarte | null; art: SponsorVertragsart | null; setArt: (art: SponsorVertragsart) => void }) {
   const v = u.vertrag;
   // Mit Vertrag: der Vertrag; sonst das ausgewaehlte Angebot mit der gewaehlten Art.
@@ -695,10 +701,10 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
               <div className="st-kz3">
                 <span className="st-gk">3 · Farb-Partner</span>
                 <b className="bc-t">
-                  ≈ +{zahlDe(u.vorstand?.farbe ?? (4 * (u.farben[0]?.topf ?? 0)) / n, 1)}
+                  ≈ +{zahlDe(farbErwartungVon(u, profil?.hausfarbe), 1)}
                   <small>C</small>
                 </b>
-                <span>Bonustopf deiner zwei Farben, nach Farbpunkten geteilt</span>
+                <span>{v ? `Bonustopf ${v.farben.map((f) => f.toUpperCase()).join(" + ")}, nach Farbpunkten geteilt` : "Hausfarbe, dazu eine frei gewählte Farbe; nach Farbpunkten geteilt"}</span>
               </div>
             </div>
           ) : (
@@ -846,9 +852,13 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
                 {(
                   [
                     ["Grundbetrag", (s: SterneUebersicht["sterneTabelle"][number]) => (s.faktor === 0 ? "±0" : `${s.faktor > 0 ? "+" : "−"}${Math.round(Math.abs(s.faktor) * 100)} %`)],
-                    ["Fest", (s) => s.fest],
-                    ["Leistung", (s) => s.leistung],
-                    ["Prämie", (s) => s.praemie],
+                    ...(u.ohneRang
+                      ? []
+                      : ([
+                          ["Fest", (s) => s.fest],
+                          ["Leistung", (s) => s.leistung],
+                          ["Prämie", (s) => s.praemie],
+                        ] as Array<[string, (s: SterneUebersicht["sterneTabelle"][number]) => string]>)),
                     ["Ziel-Bonus bis", (s) => (s.ziel > 0 ? `${s.ziel} C` : "kein Ziel")],
                     ["Laufzeit", (s) => s.laufzeit],
                     ["Treue 2. / 3. Jahr", (s) => s.treue],
@@ -929,7 +939,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
             </div>
             <div>
               <span>
-                Farb-Partner<small>Plan, am Saisonende</small>
+                Farb-Partner<small>{u.ohneRang ? "Plan: Mittel je Klub der Liga, am Saisonende" : "Plan, am Saisonende"}</small>
               </span>
               <b className="bc-t">≈ {zahlDe(u.vorstand?.farbe ?? (4 * (u.farben[0]?.topf ?? 0)) / n, 1)} C</b>
             </div>
