@@ -55,11 +55,32 @@ const heute = (mehr: Partial<Parameter> = {}): Partial<Parameter> => ({
 });
 const R = (m: Partial<NonNullable<Parameter["rahmen"]>>): NonNullable<Parameter["rahmen"]> => ({ ...heute().rahmen!, ...m });
 
+/** Variante mit mehr festem Geld (TV-Geld und Sponsor-Garantie mal `geld`, Puffer bleibt) und anderem Boden für Lohn unten. */
+const geldVariante = (geld: number, boden: number, mehr: { regler?: number; kraft?: typeof KRAFT } = {}): Partial<Parameter> => {
+  const b = heute().ligageld!;
+  const h = heute();
+  const kraft = mehr.kraft ?? KRAFT;
+  return heute({
+    lohnUnten: boden,
+    geldkraft: kraft,
+    ligageld: { ...b, kraft, tv1: b.tv1 * geld, eigenFest: (b.eigenFest ?? 0) * geld },
+    ...(mehr.regler ? { lohnKlassen: { ...h.lohnKlassen!, hoehe: { ...h.lohnKlassen!.hoehe!, schritt: mehr.regler } } } : {}),
+  });
+};
 type Variante = { id: string; titel: string; extra: Partial<Parameter> };
 const VARIANTEN: Variante[] = [
   { id: "heute", titel: "Heutige Regeln (Löhne wie heute), Draft am Gehaltsrahmen 100 %, Aufsteiger im 1. Jahr mit 50 % Polster-Anteil", extra: heute() },
   { id: "ohne-aufsteiger-bonus", titel: "wie heute, aber Aufsteiger ohne Sonderanteil (nur ihr normaler Polster-Anteil)", extra: heute({ rahmen: R({ aufsteiger: 0 }) }) },
   { id: "draft-110", titel: "wie heute, Draft bis 110 % der festen Einnahmen (Stand #2837)", extra: heute({ rahmen: R({ draft: 1.1 }) }) },
+  { id: "b55", titel: "Boden Lohn unten 0,55 statt 0,65, Geld wie heute", extra: geldVariante(1, 0.55) },
+  { id: "b55-g15", titel: "Boden 0,55, festes Geld +15 %", extra: geldVariante(1.15, 0.55) },
+  { id: "b55-g25", titel: "Boden 0,55, festes Geld +25 %", extra: geldVariante(1.25, 0.55) },
+  { id: "b55-g35", titel: "Boden 0,55, festes Geld +35 %", extra: geldVariante(1.35, 0.55) },
+  { id: "b55-g50", titel: "Boden 0,55, festes Geld +50 %", extra: geldVariante(1.5, 0.55) },
+  { id: "b55-g70", titel: "Boden 0,55, festes Geld +70 %", extra: geldVariante(1.7, 0.55) },
+  { id: "b55-g35-r6", titel: "Boden 0,55, festes Geld +35 %, Lohn-Regler 6 % statt 3 % je Saison", extra: geldVariante(1.35, 0.55, { regler: 0.06 }) },
+  { id: "b45-g35", titel: "Boden 0,45, festes Geld +35 %", extra: geldVariante(1.35, 0.45) },
+  { id: "b55-g35-arm", titel: "Boden 0,55, festes Geld +35 %, ärmere Gebiete TV-Faktor 1,0 / 0,9 statt 0,9 / 0,75", extra: geldVariante(1.35, 0.55, { kraft: { ...KRAFT, BRU: 1.0, VES: 0.9 } }) },
   { id: "draft-frei", titel: "Eichung: Draft ohne Rahmen (143 % der festen Einnahmen, Stand vor #2837)", extra: heute({ rahmen: R({ draft: 1.43 }) }) },
 ];
 
@@ -220,7 +241,20 @@ const md = [
   ...kopf(),
   ...Array.from({ length: SAISONS }, (_, i) => zeile(`Saison ${i + 1}`, (k) => f(k[`lohnIndex_s${i + 1}`]!, 2), (e) => e.oly)),
 ];
+// Tabelle je Liga (10 Ligen) für alle Varianten: Kader / Stars / Gehalt % / Kasse / Notkredit, Saison 3 und 5
+const LIGEN10: Array<[string, string, 1 | 2]> = [["OLY", "Olympiade", 1], ["OLY", "Olympiade", 2], ["AUR", "Aurelien", 1], ["AUR", "Aurelien", 2], ["SOL", "Solmara", 1], ["SOL", "Solmara", 2], ["BRU", "Brumeval", 1], ["BRU", "Brumeval", 2], ["VES", "Vesperia", 1], ["VES", "Vesperia", 2]];
+const ligenMd: string[] = ["# Je Liga (10 Ligen), Saison 3 und 5: Kader / Stars je Team / Gehalt % der festen Einnahmen / Kasse / Notkredit-Anteil / Teams unter 12", ""];
+for (const e of erg) {
+  ligenMd.push(`## ${e.v.id}: ${e.v.titel}`, "", "| Liga | Saison 3 | Saison 5 |", "| --- | --- | --- |");
+  for (const [k, name, L] of LIGEN10) {
+    const w = k === "OLY" ? e.oly : e.kont[k]!;
+    const z = (s: number) => `${f(w[`kader${L}_s${s}`]!, 1)} / ${f(w[`stars${L}_s${s}`]!, 1)} / ${pct(w[`quote${L}_s${s}`]!)} / ${f(w[`kasse${L}_s${s}`]!, 0)} / ${pct(w[`notkredite${L}_s${s}`]!)} / ${pct(w[`unter12_${L}_s${s}`]!)}`;
+    ligenMd.push(`| ${name} ${L} | ${z(3)} | ${z(5)} |`);
+  }
+  ligenMd.push("");
+}
 fs.mkdirSync(ausgabe, { recursive: true });
+fs.writeFileSync(path.join(ausgabe, "ligen.md"), ligenMd.join("\n") + "\n");
 fs.writeFileSync(path.join(ausgabe, "tabellen.md"), md.join("\n") + "\n");
 fs.writeFileSync(path.join(ausgabe, "kennzahlen.json"), JSON.stringify(json, null, 1));
 console.log(md.join("\n"));
