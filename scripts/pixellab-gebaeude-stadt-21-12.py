@@ -2,10 +2,11 @@
 """Gebaeude-Stadt (21.12.): je Gebaeude und Stufe ein freigestelltes Iso-Bild, damit die Gebaeude-Seite unten eine kleine Stadt zeigt.
 
     flock /tmp/pixellab-bestell.lock python3 -I scripts/pixellab-gebaeude-stadt-21-12.py bestelle <gebaeude>_<stufe>
+    flock /tmp/pixellab-bestell.lock python3 -I scripts/pixellab-gebaeude-stadt-21-12.py gebaeude <gebaeude>   (alle 5 Stufen, je Stufe ein POST)
     python3 -I scripts/pixellab-gebaeude-stadt-21-12.py summe | liste | guthaben
 
 Je Name genau EIN POST, nie eine Wiederholung (ein Name im Protokoll wird nie ein zweites Mal bestellt; Neubestellung = neue Namensendung von Hand).
-Probe: HARTES LIMIT 5 Generationen (nur training_center_1 bis _5), danach Pflicht-Halt und PM-Sichtung. Bildgroesse waechst mit der Stufe
+Probe (5 Gen., training_center_1 bis _5) und Serie zusammen: HARTES LIMIT 55 Generationen laut Protokoll (PM-Ok 21.12.). Bildgroesse waechst mit der Stufe
 (ca. 40 px je Meter). create-image-pixflux (Iso, freigestellt, ohne Sockel). Rohbilder data/generated/gebaeude-stadt-roh/,
 Protokoll data/generated/gebaeude-stadt-bestellung.json. Der Netzwerk-Proxy setzt den Schluessel (Platzhalter-Header). Keine Figuren, keine Animationen.
 """
@@ -16,7 +17,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.pixellab.ai/v2"
 ROH = os.path.join(WURZEL, "data", "generated", "gebaeude-stadt-roh")
 PROTOKOLL = os.path.join(WURZEL, "data", "generated", "gebaeude-stadt-bestellung.json")
-OBERGRENZE = 5.0   # Probe 21.12.: hoechstens 5 Generationen
+OBERGRENZE = 55.0   # PM-Ok 21.12.: Probe 5 + Serie, insgesamt hoechstens 55 Generationen
 A = {}
 
 STIL = ("16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, "
@@ -40,6 +41,96 @@ for s, t in TRAINING.items():
         endpunkt="/create-image-pixflux", gen=(w, h), saat=21100 + s,
         zweck=f"Gebaeude-Stadt Trainingszentrum Stufe {s}",
         prompt=t + ", " + STIL, extra=EXTRA)
+
+
+# Stufe 3 der Probe sah wie ein Wohnhaus aus: Neubestellung mit Hallentor und Hantel-Schild (PM-Ok 21.12.)
+A["training_center_3b"] = dict(
+    endpunkt="/create-image-pixflux", gen=GROESSE[3], saat=21103,
+    zweck="Gebaeude-Stadt Trainingszentrum Stufe 3, zweiter Versuch (Hallentor, Hantel-Schild)",
+    prompt=("a wide solid brick and steel training hall, two storeys high, a big arched hall gate at the front, a huge dumbbell shaped sign above the gate, "
+            "large windows showing weight racks inside, a flat roof with a team banner and a small chimney, " + STIL), extra=EXTRA)
+
+SERIE = {
+    "recovery_center": [
+        "a tiny wooden recovery hut with a green medical cross sign, a hammock and a small wooden bench, a bucket of water beside it",
+        "a small white plaster clinic with a green door and a green cross sign, a round wooden hot tub with steam next to the wall",
+        "a two storey sanatorium with a green tiled roof, a covered porch with deck chairs, a small steaming hot spring pool at the side, a green cross sign",
+        "a large modern rehabilitation clinic with a glass front wing, a heated outdoor pool with steam, wheelchair ramps, a green cross on a tall sign, a rooftop garden",
+        "a grand spa and rehabilitation palace with a big glass atrium, a domed roof with green copper tiles, a steaming hot spring fountain at the entrance, banners and a large green cross emblem on the tower",
+    ],
+    "scouting_office": [
+        "a tiny wooden scout hut with a brass telescope on a tripod on the porch and a cork pin board with maps",
+        "a small stone office with a little round tower on one corner holding a spyglass, a map table visible in the window, a pair of binoculars shaped signboard",
+        "a two storey scouting office with a wooden observation tower, a rooftop antenna, big maps in the windows and a binoculars shaped signboard",
+        "a large scouting office building with a tall observation tower, two satellite dishes, a glass front showing maps and screens, a searchlight",
+        "a huge scouting headquarters with a very tall observation tower, a rotating radar dish, a glowing glass globe on the roof, searchlight beams, flags and a big binoculars emblem",
+    ],
+    "analytics_room": [
+        "a tiny concrete shed with one glowing monitor in the window, a short antenna mast and a few cables",
+        "a small concrete control room with a satellite dish on the roof, a row of small blinking lights and one big window with a screen",
+        "a two storey control centre with large screens visible through big windows, a radar dish on the roof, a thin antenna mast",
+        "a large operations centre with several satellite dishes, a glass front full of glowing screens and graphs, a tall mast with red lights",
+        "a grand mission control complex with a large radar array, a glowing blue holographic globe floating above the roof, tall antenna towers, curved glass front full of screens",
+    ],
+    "fan_shop": [
+        "a tiny wooden market stall with a striped red and white awning, a few scarves and small jerseys hanging on a line",
+        "a small fan shop with a striped awning, a display window with jerseys and little flags, a hanging sign shaped like a scarf",
+        "a two storey merchandise store with big windows full of jerseys and banners, colourful bunting, a giant foam finger on the roof",
+        "a big fan megastore with a large glass front, a giant scarf banner over the entrance, a mascot statue at the door, glowing neon sign without letters",
+        "an enormous fan palace with a huge golden mascot statue on the roof, rows of banners and flags, colourful bunting, a giant trophy shaped sign, grand entrance",
+    ],
+    "academy": [
+        "a tiny old schoolhouse hut with a small bell hanging on a wooden post and a chalkboard leaning at the wall",
+        "a small brick schoolhouse with a little bell tower, arched windows and wooden double doors",
+        "a two storey school building with a clock tower, stone entrance steps, a slate roof and tall windows",
+        "a large academy with two wings, a clock tower and a round library dome, a flag on the tower, ivy on the walls",
+        "a grand university palace with a very tall clock tower, a golden dome, stone columns at the entrance, rich banners and a golden globe on top",
+    ],
+    "specialist_wing": [
+        "a small round roofed workshop shed with mixed training gear outside: an anvil, a balance beam, a chess board on a table",
+        "a small hall with four differently coloured doors, red green blue and yellow, and a small weathervane",
+        "a hexagonal hall with four coloured annexes, a red gym, a green obstacle course, a blue laboratory with a glass dome, a yellow stage with curtains",
+        "a larger pavilion with four colourful wings, red green blue and yellow, around a central tower, flags on each wing",
+        "a grand four wing pavilion around a big central glass dome, one red wing with a weights roof, one green wing with an obstacle course, one blue wing with a lab dome, one yellow wing with a stage, golden roof trim and banners",
+    ],
+    "marketing_center": [
+        "a tiny wooden kiosk office with a megaphone on the roof and a poster board leaning at the wall",
+        "a small office with a billboard on the roof, two loudspeakers, a colourful poster window",
+        "a two storey advertising agency with a large billboard on the roof, spotlights, a long banner on the facade",
+        "a large media building with a big glowing LED billboard screen, a camera crane on the side, rows of banners and loudspeakers",
+        "a grand media tower with a huge glowing billboard, searchlight beams, a small blimp airship moored on the roof, banners and a golden megaphone emblem",
+    ],
+}
+for gid, texte in SERIE.items():
+    for s_, t in enumerate(texte, 1):
+        w, h = GROESSE[s_]
+        A[f"{gid}_{s_}"] = dict(
+            endpunkt="/create-image-pixflux", gen=(w, h), saat=21100 + s_ + 10 * (list(SERIE).index(gid) + 1),
+            zweck=f"Gebaeude-Stadt {gid} Stufe {s_}", prompt=t + ", " + STIL, extra=EXTRA)
+
+# Nachbestellungen nach der Sichtung 21.12.: specialist_wing_3 kam als aufgeschnittener Innenraum, fan_shop_4 mit Schriftzug
+A["specialist_wing_3b"] = dict(
+    endpunkt="/create-image-pixflux", gen=GROESSE[3], saat=21153,
+    zweck="Gebaeude-Stadt Spezialtrakt Stufe 3, zweiter Versuch (Aussenansicht, geschlossene Waende)",
+    prompt=("the closed outside of a hexagonal training hall with solid walls and a roof, four coloured annexes attached to its sides, a red gym annex, a green annex with an obstacle course on the roof, "
+            "a blue annex with a glass lab dome, a yellow annex with a stage canopy, exterior view only, no interior visible, " + STIL), extra=EXTRA)
+A["fan_shop_4b"] = dict(
+    endpunkt="/create-image-pixflux", gen=GROESSE[4], saat=21144,
+    zweck="Gebaeude-Stadt Fanartikel Stufe 4, zweiter Versuch (ohne Schriftzug)",
+    prompt=("a big fan megastore with a large glass front, a giant striped scarf banner over the entrance, a mascot statue at the door, a plain glowing neon sign with no letters, "
+            "jerseys and flags in the windows, " + STIL), extra=EXTRA)
+
+A["specialist_wing_3c"] = dict(
+    endpunkt="/create-image-pixflux", gen=GROESSE[3], saat=21163,
+    zweck="Gebaeude-Stadt Spezialtrakt Stufe 3, dritter Versuch (Vorbild Stufe 4: Dach in vier Farben)",
+    prompt=("a medium sized pavilion building with a solid roof divided into four coloured sections, red green blue and yellow, a central small tower with a flag, "
+            "windows and a double door on the walls, intact closed walls, " + STIL), extra=EXTRA)
+
+A["stadion"] = dict(
+    endpunkt="/create-image-pixflux", gen=(320, 256), saat=21199,
+    zweck="Gebaeude-Stadt Stadion als Mittelpunkt der Stadt",
+    prompt=("a huge football stadium, oval bowl with tall double tier stands in team colours, four tall floodlight towers, rows of flags on the rim, "
+            "a glimpse of the green pitch inside, a big arched main gate with banners, grand and colourful, " + STIL), extra=EXTRA)
 
 
 def protokoll():
@@ -120,3 +211,5 @@ if __name__ == "__main__":
         p = protokoll()
         for n, a in A.items(): print(f"{n:20s} {'ok' if n in p else '--'}  {a['zweck']}")
     elif k == "bestelle": bestelle(sys.argv[2])
+    elif k == "gebaeude":
+        for st in range(1, 6): bestelle(f"{sys.argv[2]}_{st}")

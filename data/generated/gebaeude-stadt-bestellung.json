@@ -163,5 +163,1325 @@
    192,
    160
   ]
+ },
+ "training_center_3b": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a wide solid brick and steel training hall, two storeys high, a big arched hall gate at the front, a huge dumbbell shaped sign above the gate, large windows showing weight racks inside, a flat roof with a team banner and a small chimney, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21103,
+  "zweck": "Gebaeude-Stadt Trainingszentrum Stufe 3, zweiter Versuch (Hallentor, Hantel-Schild)",
+  "gen": [
+   128,
+   128
+  ],
+  "datum": "2026-12-21T17:06:54Z",
+  "gen_vorher": 1049.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1048.032,
+  "dateien": [
+   "training_center_3b.png"
+  ],
+  "groesse": [
+   128,
+   128
+  ]
+ },
+ "recovery_center_1": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny wooden recovery hut with a green medical cross sign, a hammock and a small wooden bench, a bucket of water beside it, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21111,
+  "zweck": "Gebaeude-Stadt recovery_center Stufe 1",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-21T17:07:13Z",
+  "gen_vorher": 1048.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1047.032,
+  "dateien": [
+   "recovery_center_1.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "recovery_center_2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small white plaster clinic with a green door and a green cross sign, a round wooden hot tub with steam next to the wall, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21112,
+  "zweck": "Gebaeude-Stadt recovery_center Stufe 2",
+  "gen": [
+   112,
+   112
+  ],
+  "datum": "2026-12-21T17:07:24Z",
+  "gen_vorher": 1047.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1046.032,
+  "dateien": [
+   "recovery_center_2.png"
+  ],
+  "groesse": [
+   112,
+   112
+  ]
+ },
+ "recovery_center_3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a two storey sanatorium with a green tiled roof, a covered porch with deck chairs, a small steaming hot spring pool at the side, a green cross sign, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21113,
+  "zweck": "Gebaeude-Stadt recovery_center Stufe 3",
+  "gen": [
+   128,
+   128
+  ],
+  "datum": "2026-12-21T17:07:54Z",
+  "gen_vorher": 1046.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1045.032,
+  "dateien": [
+   "recovery_center_3.png"
+  ],
+  "groesse": [
+   128,
+   128
+  ]
+ },
+ "recovery_center_4": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a large modern rehabilitation clinic with a glass front wing, a heated outdoor pool with steam, wheelchair ramps, a green cross on a tall sign, a rooftop garden, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21114,
+  "zweck": "Gebaeude-Stadt recovery_center Stufe 4",
+  "gen": [
+   160,
+   144
+  ],
+  "datum": "2026-12-21T17:08:08Z",
+  "gen_vorher": 1045.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1044.032,
+  "dateien": [
+   "recovery_center_4.png"
+  ],
+  "groesse": [
+   160,
+   144
+  ]
+ },
+ "recovery_center_5": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a grand spa and rehabilitation palace with a big glass atrium, a domed roof with green copper tiles, a steaming hot spring fountain at the entrance, banners and a large green cross emblem on the tower, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21115,
+  "zweck": "Gebaeude-Stadt recovery_center Stufe 5",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-21T17:08:23Z",
+  "gen_vorher": 1044.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1043.032,
+  "dateien": [
+   "recovery_center_5.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "scouting_office_1": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny wooden scout hut with a brass telescope on a tripod on the porch and a cork pin board with maps, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21121,
+  "zweck": "Gebaeude-Stadt scouting_office Stufe 1",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-21T17:08:42Z",
+  "gen_vorher": 1043.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1042.032,
+  "dateien": [
+   "scouting_office_1.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "scouting_office_2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small stone office with a little round tower on one corner holding a spyglass, a map table visible in the window, a pair of binoculars shaped signboard, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21122,
+  "zweck": "Gebaeude-Stadt scouting_office Stufe 2",
+  "gen": [
+   112,
+   112
+  ],
+  "datum": "2026-12-21T17:09:02Z",
+  "gen_vorher": 1042.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1041.032,
+  "dateien": [
+   "scouting_office_2.png"
+  ],
+  "groesse": [
+   112,
+   112
+  ]
+ },
+ "scouting_office_3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a two storey scouting office with a wooden observation tower, a rooftop antenna, big maps in the windows and a binoculars shaped signboard, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21123,
+  "zweck": "Gebaeude-Stadt scouting_office Stufe 3",
+  "gen": [
+   128,
+   128
+  ],
+  "datum": "2026-12-21T17:09:20Z",
+  "gen_vorher": 1041.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1040.032,
+  "dateien": [
+   "scouting_office_3.png"
+  ],
+  "groesse": [
+   128,
+   128
+  ]
+ },
+ "scouting_office_4": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a large scouting office building with a tall observation tower, two satellite dishes, a glass front showing maps and screens, a searchlight, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21124,
+  "zweck": "Gebaeude-Stadt scouting_office Stufe 4",
+  "gen": [
+   160,
+   144
+  ],
+  "datum": "2026-12-21T17:09:39Z",
+  "gen_vorher": 1040.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1039.032,
+  "dateien": [
+   "scouting_office_4.png"
+  ],
+  "groesse": [
+   160,
+   144
+  ]
+ },
+ "scouting_office_5": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a huge scouting headquarters with a very tall observation tower, a rotating radar dish, a glowing glass globe on the roof, searchlight beams, flags and a big binoculars emblem, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21125,
+  "zweck": "Gebaeude-Stadt scouting_office Stufe 5",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-21T17:09:55Z",
+  "gen_vorher": 1039.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1038.032,
+  "dateien": [
+   "scouting_office_5.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "analytics_room_1": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny concrete shed with one glowing monitor in the window, a short antenna mast and a few cables, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21131,
+  "zweck": "Gebaeude-Stadt analytics_room Stufe 1",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-21T17:10:11Z",
+  "gen_vorher": 1038.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1037.032,
+  "dateien": [
+   "analytics_room_1.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "analytics_room_2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small concrete control room with a satellite dish on the roof, a row of small blinking lights and one big window with a screen, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21132,
+  "zweck": "Gebaeude-Stadt analytics_room Stufe 2",
+  "gen": [
+   112,
+   112
+  ],
+  "datum": "2026-12-21T17:10:29Z",
+  "gen_vorher": 1037.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1036.032,
+  "dateien": [
+   "analytics_room_2.png"
+  ],
+  "groesse": [
+   112,
+   112
+  ]
+ },
+ "analytics_room_3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a two storey control centre with large screens visible through big windows, a radar dish on the roof, a thin antenna mast, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21133,
+  "zweck": "Gebaeude-Stadt analytics_room Stufe 3",
+  "gen": [
+   128,
+   128
+  ],
+  "datum": "2026-12-21T17:10:47Z",
+  "gen_vorher": 1036.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1035.032,
+  "dateien": [
+   "analytics_room_3.png"
+  ],
+  "groesse": [
+   128,
+   128
+  ]
+ },
+ "analytics_room_4": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a large operations centre with several satellite dishes, a glass front full of glowing screens and graphs, a tall mast with red lights, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21134,
+  "zweck": "Gebaeude-Stadt analytics_room Stufe 4",
+  "gen": [
+   160,
+   144
+  ],
+  "datum": "2026-12-21T17:11:08Z",
+  "gen_vorher": 1035.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1034.032,
+  "dateien": [
+   "analytics_room_4.png"
+  ],
+  "groesse": [
+   160,
+   144
+  ]
+ },
+ "analytics_room_5": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a grand mission control complex with a large radar array, a glowing blue holographic globe floating above the roof, tall antenna towers, curved glass front full of screens, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21135,
+  "zweck": "Gebaeude-Stadt analytics_room Stufe 5",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-21T17:11:22Z",
+  "gen_vorher": 1034.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1033.032,
+  "dateien": [
+   "analytics_room_5.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "fan_shop_1": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny wooden market stall with a striped red and white awning, a few scarves and small jerseys hanging on a line, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21141,
+  "zweck": "Gebaeude-Stadt fan_shop Stufe 1",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-21T17:11:46Z",
+  "gen_vorher": 1033.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1032.032,
+  "dateien": [
+   "fan_shop_1.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "fan_shop_2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small fan shop with a striped awning, a display window with jerseys and little flags, a hanging sign shaped like a scarf, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21142,
+  "zweck": "Gebaeude-Stadt fan_shop Stufe 2",
+  "gen": [
+   112,
+   112
+  ],
+  "datum": "2026-12-21T17:11:58Z",
+  "gen_vorher": 1032.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1031.032,
+  "dateien": [
+   "fan_shop_2.png"
+  ],
+  "groesse": [
+   112,
+   112
+  ]
+ },
+ "fan_shop_3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a two storey merchandise store with big windows full of jerseys and banners, colourful bunting, a giant foam finger on the roof, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21143,
+  "zweck": "Gebaeude-Stadt fan_shop Stufe 3",
+  "gen": [
+   128,
+   128
+  ],
+  "datum": "2026-12-21T17:12:21Z",
+  "gen_vorher": 1031.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1030.032,
+  "dateien": [
+   "fan_shop_3.png"
+  ],
+  "groesse": [
+   128,
+   128
+  ]
+ },
+ "fan_shop_4": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a big fan megastore with a large glass front, a giant scarf banner over the entrance, a mascot statue at the door, glowing neon sign without letters, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21144,
+  "zweck": "Gebaeude-Stadt fan_shop Stufe 4",
+  "gen": [
+   160,
+   144
+  ],
+  "datum": "2026-12-21T17:12:48Z",
+  "gen_vorher": 1030.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1029.032,
+  "dateien": [
+   "fan_shop_4.png"
+  ],
+  "groesse": [
+   160,
+   144
+  ]
+ },
+ "fan_shop_5": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "an enormous fan palace with a huge golden mascot statue on the roof, rows of banners and flags, colourful bunting, a giant trophy shaped sign, grand entrance, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21145,
+  "zweck": "Gebaeude-Stadt fan_shop Stufe 5",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-21T17:13:06Z",
+  "gen_vorher": 1029.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1028.032,
+  "dateien": [
+   "fan_shop_5.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "academy_1": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny old schoolhouse hut with a small bell hanging on a wooden post and a chalkboard leaning at the wall, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21151,
+  "zweck": "Gebaeude-Stadt academy Stufe 1",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-21T17:13:29Z",
+  "gen_vorher": 1028.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1027.032,
+  "dateien": [
+   "academy_1.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "academy_2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small brick schoolhouse with a little bell tower, arched windows and wooden double doors, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21152,
+  "zweck": "Gebaeude-Stadt academy Stufe 2",
+  "gen": [
+   112,
+   112
+  ],
+  "datum": "2026-12-21T17:13:43Z",
+  "gen_vorher": 1027.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1026.032,
+  "dateien": [
+   "academy_2.png"
+  ],
+  "groesse": [
+   112,
+   112
+  ]
+ },
+ "academy_3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a two storey school building with a clock tower, stone entrance steps, a slate roof and tall windows, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21153,
+  "zweck": "Gebaeude-Stadt academy Stufe 3",
+  "gen": [
+   128,
+   128
+  ],
+  "datum": "2026-12-21T17:13:57Z",
+  "gen_vorher": 1026.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1025.032,
+  "dateien": [
+   "academy_3.png"
+  ],
+  "groesse": [
+   128,
+   128
+  ]
+ },
+ "academy_4": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a large academy with two wings, a clock tower and a round library dome, a flag on the tower, ivy on the walls, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21154,
+  "zweck": "Gebaeude-Stadt academy Stufe 4",
+  "gen": [
+   160,
+   144
+  ],
+  "datum": "2026-12-21T17:14:22Z",
+  "gen_vorher": 1025.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1024.032,
+  "dateien": [
+   "academy_4.png"
+  ],
+  "groesse": [
+   160,
+   144
+  ]
+ },
+ "academy_5": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a grand university palace with a very tall clock tower, a golden dome, stone columns at the entrance, rich banners and a golden globe on top, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21155,
+  "zweck": "Gebaeude-Stadt academy Stufe 5",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-21T17:14:37Z",
+  "gen_vorher": 1024.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1023.032,
+  "dateien": [
+   "academy_5.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "specialist_wing_1": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small round roofed workshop shed with mixed training gear outside: an anvil, a balance beam, a chess board on a table, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21161,
+  "zweck": "Gebaeude-Stadt specialist_wing Stufe 1",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-21T17:14:59Z",
+  "gen_vorher": 1023.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1022.032,
+  "dateien": [
+   "specialist_wing_1.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "specialist_wing_2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small hall with four differently coloured doors, red green blue and yellow, and a small weathervane, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21162,
+  "zweck": "Gebaeude-Stadt specialist_wing Stufe 2",
+  "gen": [
+   112,
+   112
+  ],
+  "datum": "2026-12-21T17:15:11Z",
+  "gen_vorher": 1022.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1021.032,
+  "dateien": [
+   "specialist_wing_2.png"
+  ],
+  "groesse": [
+   112,
+   112
+  ]
+ },
+ "specialist_wing_3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a hexagonal hall with four coloured annexes, a red gym, a green obstacle course, a blue laboratory with a glass dome, a yellow stage with curtains, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21163,
+  "zweck": "Gebaeude-Stadt specialist_wing Stufe 3",
+  "gen": [
+   128,
+   128
+  ],
+  "datum": "2026-12-21T17:15:34Z",
+  "gen_vorher": 1021.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1020.032,
+  "dateien": [
+   "specialist_wing_3.png"
+  ],
+  "groesse": [
+   128,
+   128
+  ]
+ },
+ "specialist_wing_4": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a larger pavilion with four colourful wings, red green blue and yellow, around a central tower, flags on each wing, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21164,
+  "zweck": "Gebaeude-Stadt specialist_wing Stufe 4",
+  "gen": [
+   160,
+   144
+  ],
+  "datum": "2026-12-21T17:15:56Z",
+  "gen_vorher": 1020.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1019.032,
+  "dateien": [
+   "specialist_wing_4.png"
+  ],
+  "groesse": [
+   160,
+   144
+  ]
+ },
+ "specialist_wing_5": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a grand four wing pavilion around a big central glass dome, one red wing with a weights roof, one green wing with an obstacle course, one blue wing with a lab dome, one yellow wing with a stage, golden roof trim and banners, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21165,
+  "zweck": "Gebaeude-Stadt specialist_wing Stufe 5",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-21T17:16:14Z",
+  "gen_vorher": 1019.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1018.032,
+  "dateien": [
+   "specialist_wing_5.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "marketing_center_1": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tiny wooden kiosk office with a megaphone on the roof and a poster board leaning at the wall, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21171,
+  "zweck": "Gebaeude-Stadt marketing_center Stufe 1",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-21T17:16:33Z",
+  "gen_vorher": 1018.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1017.032,
+  "dateien": [
+   "marketing_center_1.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "marketing_center_2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a small office with a billboard on the roof, two loudspeakers, a colourful poster window, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21172,
+  "zweck": "Gebaeude-Stadt marketing_center Stufe 2",
+  "gen": [
+   112,
+   112
+  ],
+  "datum": "2026-12-21T17:17:00Z",
+  "gen_vorher": 1017.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1016.032,
+  "dateien": [
+   "marketing_center_2.png"
+  ],
+  "groesse": [
+   112,
+   112
+  ]
+ },
+ "marketing_center_3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a two storey advertising agency with a large billboard on the roof, spotlights, a long banner on the facade, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21173,
+  "zweck": "Gebaeude-Stadt marketing_center Stufe 3",
+  "gen": [
+   128,
+   128
+  ],
+  "datum": "2026-12-21T17:17:14Z",
+  "gen_vorher": 1016.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1015.032,
+  "dateien": [
+   "marketing_center_3.png"
+  ],
+  "groesse": [
+   128,
+   128
+  ]
+ },
+ "marketing_center_4": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a large media building with a big glowing LED billboard screen, a camera crane on the side, rows of banners and loudspeakers, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21174,
+  "zweck": "Gebaeude-Stadt marketing_center Stufe 4",
+  "gen": [
+   160,
+   144
+  ],
+  "datum": "2026-12-21T17:17:33Z",
+  "gen_vorher": 1015.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1014.032,
+  "dateien": [
+   "marketing_center_4.png"
+  ],
+  "groesse": [
+   160,
+   144
+  ]
+ },
+ "marketing_center_5": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a grand media tower with a huge glowing billboard, searchlight beams, a small blimp airship moored on the roof, banners and a golden megaphone emblem, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21175,
+  "zweck": "Gebaeude-Stadt marketing_center Stufe 5",
+  "gen": [
+   192,
+   160
+  ],
+  "datum": "2026-12-21T17:17:47Z",
+  "gen_vorher": 1014.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1013.032,
+  "dateien": [
+   "marketing_center_5.png"
+  ],
+  "groesse": [
+   192,
+   160
+  ]
+ },
+ "stadion": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a huge football stadium, oval bowl with tall double tier stands in team colours, four tall floodlight towers, rows of flags on the rim, a glimpse of the green pitch inside, a big arched main gate with banners, grand and colourful, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21199,
+  "zweck": "Gebaeude-Stadt Stadion als Mittelpunkt der Stadt",
+  "gen": [
+   320,
+   256
+  ],
+  "datum": "2026-12-21T17:18:03Z",
+  "gen_vorher": 1013.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1012.032,
+  "dateien": [
+   "stadion.png"
+  ],
+  "groesse": [
+   320,
+   256
+  ]
+ },
+ "specialist_wing_3b": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "the closed outside of a hexagonal training hall with solid walls and a roof, four coloured annexes attached to its sides, a red gym annex, a green annex with an obstacle course on the roof, a blue annex with a glass lab dome, a yellow annex with a stage canopy, exterior view only, no interior visible, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21153,
+  "zweck": "Gebaeude-Stadt Spezialtrakt Stufe 3, zweiter Versuch (Aussenansicht, geschlossene Waende)",
+  "gen": [
+   128,
+   128
+  ],
+  "datum": "2026-12-21T17:18:43Z",
+  "gen_vorher": 1012.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1011.032,
+  "dateien": [
+   "specialist_wing_3b.png"
+  ],
+  "groesse": [
+   128,
+   128
+  ]
+ },
+ "fan_shop_4b": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a big fan megastore with a large glass front, a giant striped scarf banner over the entrance, a mascot statue at the door, a plain glowing neon sign with no letters, jerseys and flags in the windows, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21144,
+  "zweck": "Gebaeude-Stadt Fanartikel Stufe 4, zweiter Versuch (ohne Schriftzug)",
+  "gen": [
+   160,
+   144
+  ],
+  "datum": "2026-12-21T17:18:57Z",
+  "gen_vorher": 1011.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1010.032,
+  "dateien": [
+   "fan_shop_4b.png"
+  ],
+  "groesse": [
+   160,
+   144
+  ]
+ },
+ "specialist_wing_3c": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a medium sized pavilion building with a solid roof divided into four coloured sections, red green blue and yellow, a central small tower with a flag, windows and a double door on the walls, intact closed walls, 16-bit pixel art, black outline, soft shading, warm lit, isometric view seen diagonally from a corner, a single isolated building cut out on a fully transparent background, free standing silhouette, no ground plate, no base, no pavement slab, no landscaping, no text, no characters",
+  "saat": 21163,
+  "zweck": "Gebaeude-Stadt Spezialtrakt Stufe 3, dritter Versuch (Vorbild Stufe 4: Dach in vier Farben)",
+  "gen": [
+   128,
+   128
+  ],
+  "datum": "2026-12-21T17:19:18Z",
+  "gen_vorher": 1010.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1009.032,
+  "dateien": [
+   "specialist_wing_3c.png"
+  ],
+  "groesse": [
+   128,
+   128
+  ]
  }
 }
