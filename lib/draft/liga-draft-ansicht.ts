@@ -12,6 +12,7 @@
  * `vorschau` Folgezuege (Standard 6 = „Danach am Zug“ im Mockup) und merkt sich das Ergebnis je Draft-Stand.
  * „gefragt“ zaehlt deshalb ueber diese Teams, nicht ueber alle 32.
  */
+import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, LigaDraftEintrag, LigaDraftZustand } from "@/lib/data/olyDataTypes";
 import { bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
@@ -261,7 +262,7 @@ export function baueLigaDraftAnsicht(input: {
       name: spieler.name,
       className: spieler.className ?? null,
       race: spieler.race ?? null,
-      marktwert: Math.max(0, spieler.marketValue ?? spieler.displayMarketValue ?? 0),
+      marktwert: preisWertFuer(gameState, spieler),
       // Gezeigt = gebucht: der Draft bucht das Grundgehalt MIT Gehaltskurve (Faktor 1, solange der Stempel alt ist).
       gehalt: Math.max(0, Math.round((spieler.salaryDemand ?? spieler.displaySalary ?? 0) * gehaltskurveFaktorFuer(gameState, spieler) * 100) / 100),
       portraitUrl: getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath),
@@ -309,7 +310,7 @@ export function baueLigaDraftAnsicht(input: {
   const mwJeTeam = new Map<string, number>();
   for (const eintrag of gameState.rosters) {
     const sp = spielerById.get(eintrag.playerId);
-    mwJeTeam.set(eintrag.teamId, (mwJeTeam.get(eintrag.teamId) ?? 0) + Math.max(0, sp?.marketValue ?? sp?.displayMarketValue ?? 0));
+    mwJeTeam.set(eintrag.teamId, (mwJeTeam.get(eintrag.teamId) ?? 0) + (sp ? preisWertFuer(gameState, sp) : 0));
   }
   const abloeseJeTeam = new Map<string, { abloese: number; gehalt: number }>();
   for (const e of draft.verlauf) {
@@ -369,7 +370,7 @@ export function baueLigaDraftAnsicht(input: {
     const vorstandAbloese = unterPflicht ? Number.POSITIVE_INFINITY : Math.max(rahmen.abloeseFrei, grenze.fee);
     const vorstandGehalt = unterPflicht ? Number.POSITIVE_INFINITY : Math.max(rahmen.gehaltFrei, grenze.salary);
     const billigster = pool.reduce(
-      (min, spieler) => Math.min(min, Math.max(0, spieler.marketValue ?? spieler.displayMarketValue ?? 0)),
+      (min, spieler) => Math.min(min, preisWertFuer(gameState, spieler)),
       Number.POSITIVE_INFINITY,
     );
     const vorschlag =

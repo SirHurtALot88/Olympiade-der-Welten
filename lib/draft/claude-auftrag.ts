@@ -11,6 +11,7 @@
  *
  * Reine Funktionen, kein Netz. Der Aufruf selbst steht in `claude-draft.ts`.
  */
+import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -381,7 +382,7 @@ function kandidatZeile(
 function kaderText(gs: GameState, teamId: string, spielerById: Map<string, Player>): string {
   const kader = gs.rosters.filter((r) => r.teamId === teamId).map((r) => spielerById.get(r.playerId)).filter((s): s is Player => !!s);
   if (kader.length === 0) return "Noch niemand im Kader.";
-  return kader.map((s) => `${s.name} (${s.className}, ${s.race}, MW ${r1(s.marketValue ?? 0)}; ${staerkenEigen(gs, s, 2)})`).join("; ");
+  return kader.map((s) => `${s.name} (${s.className}, ${s.race}, MW ${r1(preisWertFuer(gs, s))}; ${staerkenEigen(gs, s, 2)})`).join("; ");
 }
 
 /** Der Block „Team“ eines Auftrags (Draft, später Kauf und Verkauf): Story, Rolle, Lage. */

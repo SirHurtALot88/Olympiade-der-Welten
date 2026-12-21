@@ -10,6 +10,7 @@
  * time and are refined in P3 — the P2 goal is the emergent buy/stop/coverage behaviour, not exact cash.
  */
 
+import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { kiDraftKleinBudgetFuer } from "@/lib/resolve/ki-draft-klein-budget";
 import { baueStoryKontext, ladeSpielerOptik, loreMarktAktiv, loreMarktPassung, loreVerkaufsAnpassung, storyAktiv, storyDelta } from "@/lib/ai/organic-squad/draft-story";
@@ -180,7 +181,7 @@ function resolveRosterMarketValues(gameState: GameState, teamId: string): number
   for (const entry of gameState.rosters ?? []) {
     if (entry.teamId !== teamId) continue;
     const player = players.find((candidate) => candidate.id === entry.playerId);
-    if (player) values.push(Math.max(0, player.marketValue ?? player.displayMarketValue ?? 0));
+    if (player) values.push(preisWertFuer(gameState, player));
   }
   return values;
 }
@@ -207,11 +208,12 @@ export function toOrganicPlayerView(
   themeFit?: number,
   purchasePrice?: number | null,
   openBuyoutCost?: number | null,
-  gameState?: { playerPotential?: PlayerPotentialRecord[] } | null,
+  gameState?: ({ playerPotential?: PlayerPotentialRecord[] } & Partial<Pick<GameState, "players" | "season" | "seasonState" | "rosters">>) | null,
   /** KI-Nebel (21.11.): Wissensstand des kaufenden Teams. Nur fuer Kauf-/Draft-Kandidaten gesetzt; ohne (oder null) gelten die wahren Werte. */
   kiSicht?: KiSichtKontext | null,
 ): OrganicPlayerView {
-  const marketValue = Math.max(0, player.marketValue ?? player.displayMarketValue ?? 0);
+  // MARKTWERT-MODELL (M9): der Preis der KI ist im neuen Modell der Marktwert (ohne Spielstand oder Stempel der alte Wert).
+  const marketValue = preisWertFuer(gameState as never, player);
   const buyoutCost =
     typeof openBuyoutCost === "number" && Number.isFinite(openBuyoutCost) ? Math.max(0, openBuyoutCost) : 0;
   const wahresPotenzial = gameState ? resolvePlayerPotentialScoreFromGameState({ gameState, playerId: player.id }) : null;
@@ -450,9 +452,9 @@ export type OrganicDraftPlanInput = {
  * KADERPLAN: Platzpreis-Liste aus einem Pool (Marktwert > 0, aufsteigend). Aufrufer reichen den Pool zu Beginn des
  * Drafts bzw. des Kauffensters herein, nicht den Restpool.
  */
-export function kaderplanPlatzPreise(pool: readonly Player[]): number[] {
+export function kaderplanPlatzPreise(pool: readonly Player[], gameState?: GameState | null): number[] {
   return pool
-    .map((player) => Math.max(0, player.marketValue ?? player.displayMarketValue ?? 0))
+    .map((player) => preisWertFuer(gameState as never, player))
     .filter((wert) => wert > 0)
     .sort((left, right) => left - right);
 }

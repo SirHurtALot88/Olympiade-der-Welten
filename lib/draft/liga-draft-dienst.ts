@@ -20,9 +20,11 @@ import { stempleDraftPicksS1 } from "@/lib/contracts/draft-pick-markierung";
 import { legeSchattenWeltBeiStart } from "@/lib/schatten/schatten-spielstand";
 import { meldeHintergrundArbeit } from "@/lib/hintergrund/hintergrund-arbeit";
 import { istKaderplanAktiv } from "@/lib/ai/organic-squad/draft-adapter";
+import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { getNextWishlistPriorityRank } from "@/lib/scouting/scouting-wishlist-slots";
 import { syncWishlistToScoutingWatchlist } from "@/lib/scouting/scouting-watchlist-service";
 import type {
+  Player,
   TransferWishlistEntry,
   GameState,
   LeagueSetupTeamWarning,
@@ -110,8 +112,9 @@ function rosterMaxFuer(gameState: GameState, teamId: string): number {
   return Math.min(ROSTER_MAX + plus, (team?.rosterLimit ?? ROSTER_MAX) + plus);
 }
 
-function preisVon(spieler: { marketValue?: number | null; displayMarketValue?: number | null }): number {
-  return Math.max(0, spieler.marketValue ?? spieler.displayMarketValue ?? 0);
+// MARKTWERT-MODELL (M9, Chris 21.12.: der Draft zahlt nach dem EINEN Marktwert): im neuen Modell der Marktwert, sonst wie bisher der Leistungswert.
+function preisVon(gameState: GameState, spieler: Player): number {
+  return preisWertFuer(gameState, spieler);
 }
 
 /**
@@ -127,7 +130,7 @@ export function nichtsLeistbar(gameState: GameState, teamId: string): boolean {
   const vorstand = !rahmen.gedeckelt || kader < rahmen.pflichtKader ? Number.POSITIVE_INFINITY : Math.max(rahmen.abloeseFrei, rahmen.grenzeFuer(kader, 0, 0).fee);
   const grenze = Math.min(kasse, vorstand);
   return !freieSpieler(gameState).some((spieler) => {
-    const preis = preisVon(spieler);
+    const preis = preisVon(gameState, spieler);
     return preis > 0 && preis <= grenze;
   });
 }
@@ -495,8 +498,8 @@ function fuehreAutomatischenZugAus(ctx: RunContext, saveId: string): LigaDraftZu
     notfall: () =>
       unterMinimum && !kaderplan
         ? freieSpieler(gameState)
-            .filter((spieler) => preisVon(spieler) > 0 && preisVon(spieler) <= kasse)
-            .sort((a, b) => preisVon(a) - preisVon(b))
+            .filter((spieler) => preisVon(gameState, spieler) > 0 && preisVon(gameState, spieler) <= kasse)
+            .sort((a, b) => preisVon(gameState, a) - preisVon(gameState, b))
             .map((spieler) => spieler.id)
         : [],
     kaufe: (playerId) => {
@@ -525,7 +528,7 @@ function fuehreAutomatischenZugAus(ctx: RunContext, saveId: string): LigaDraftZu
       teamId: zug.teamId,
       playerId: kauf.playerId,
       quelle,
-      abloese: kauf.ergebnis.purchasePrice ?? kandidat?.marketValue ?? (spieler ? preisVon(spieler) : null),
+      abloese: kauf.ergebnis.purchasePrice ?? kandidat?.marketValue ?? (spieler ? preisVon(gameState, spieler) : null),
       gehalt: kauf.ergebnis.offeredSalary ?? kauf.ergebnis.salary ?? kandidat?.salary ?? null,
       transferId: kauf.ergebnis.transferId!,
       top3,
@@ -665,7 +668,7 @@ export function pflichtReserve(gameState: GameState, teamId: string, minKader: n
   if (fehlenNachPick === 0) return 0;
   const preise = freieSpieler(gameState)
     .filter((spieler) => spieler.id !== ohnePlayerId)
-    .map((spieler) => Math.max(0, spieler.marketValue ?? spieler.displayMarketValue ?? 0))
+    .map((spieler) => preisWertFuer(gameState, spieler))
     .filter((preis) => preis > 0)
     .sort((a, b) => a - b);
   return preise.slice(0, fehlenNachPick).reduce((summe, preis) => summe + preis, 0);
@@ -722,11 +725,11 @@ export function bucheMenschPick(input: {
     }
     // Pflichtplaetze: nach dem Pick muss die Kasse die billigsten Spieler fuer die noch fehlenden Pflichtplaetze tragen.
     // Unter dem Minimum bleibt der billigste freie Spieler immer pickbar (Mockup, Abschnitt 3).
-    const preis = Math.max(0, spieler.marketValue ?? spieler.displayMarketValue ?? 0);
+    const preis = preisWertFuer(gameState, spieler);
     const kasse = gameState.teams.find((eintrag) => eintrag.teamId === input.teamId)?.cash ?? 0;
     const reserve = pflichtReserve(gameState, input.teamId, draft.regeln.minKader, input.playerId);
     const billigster = Math.min(
-      ...freieSpieler(gameState).map((eintrag) => Math.max(0, eintrag.marketValue ?? eintrag.displayMarketValue ?? 0)),
+      ...freieSpieler(gameState).map((eintrag) => preisWertFuer(gameState, eintrag)),
     );
     if (kasse - preis < reserve && preis > billigster) throw new LigaDraftFehler("reserve_fuer_pflichtplaetze");
 
@@ -929,7 +932,7 @@ export function setzeDraftWunschliste(input: {
           playerName: e.playerName ?? spieler.name,
           className: e.className ?? spieler.className ?? "",
           race: e.race ?? spieler.race ?? "",
-          marketValue: e.marketValue ?? spieler.marketValue ?? spieler.displayMarketValue ?? null,
+          marketValue: e.marketValue ?? preisWertFuer(gameState, spieler),
           salary: e.salary ?? spieler.salaryDemand ?? spieler.displaySalary ?? null,
           bracket: e.bracket ?? null,
           pow: e.pow ?? null,
