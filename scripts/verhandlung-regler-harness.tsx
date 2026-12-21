@@ -23,7 +23,7 @@ function spielstand(angebote: unknown[]): GameState {
   } as unknown as GameState;
 }
 
-const daten = { playerId: "p1", name: "Pia Sturmfels", teamId: "V1", teamName: "Eisenfaust FC", marketValue: 60, gender: "m" } as unknown as PlayerDetailDrawerData;
+const daten = { playerId: "p1", name: "Pia Sturmfels", teamId: "V1", teamName: "Eisenfaust FC", marketValue: 60, gender: "f" } as unknown as PlayerDetailDrawerData;
 const angebot = (extra: Record<string, unknown>) => ({
   id: "a1", seasonId: "season-1", anbieterart: "mensch", kaeuferTeamId: "M1", verkaeuferTeamId: "V1", playerId: "p1", activePlayerId: "r1",
   betrag: 60, gestelltAm: null, status: "offen", reserviert: 15, runde: 1, ...extra,
@@ -67,12 +67,12 @@ function Wurzel() {
     : modus === "gespraech-offen" || modus === "gespraech-gegen" || modus === "gespraech-einig" || modus.startsWith("forderung") ? [angebot({ status: "angenommen", betrag: 66, runde: 2, reserviert: 16.5 })]
     : modus === "gespraech-nein" ? [angebot({ status: "gescheitert", betrag: 66, runde: 2, reserviert: 0, grund: "spieler_nein", spieler: { phase: "nein" } })]
     : [];
-  const ausstieg = { art: "ausstieg" as const, satz: "Er kommt aus einem stärkeren Umfeld und will sich den Weg zurück offenhalten: eine Ausstiegsklausel über 37,5 C, 3 Saisons lang. Wer so viel auf einen Schlag bietet, holt ihn ohne Verhandlung.", gewaehrtProzent: -3, abgelehntProzent: 6.4 };
-  const praemie = { art: "praemie" as const, satz: "Er will sich seinen Platz verdienen: eine Prämie für jeden Einsatz in den ersten 10 Einsätzen (0,06 C je Einsatz).", gewaehrtProzent: -3, abgelehntProzent: 5.2 };
+  const ausstieg = { art: "ausstieg" as const, satz: "Sie kommt aus einem stärkeren Umfeld und will sich den Weg zurück offenhalten: eine Ausstiegsklausel über der Ablöse (66 C), 3 Saisons lang. Sie wünscht sich das 1,6-Fache. Wer so viel auf einen Schlag bietet, holt sie ohne Verhandlung.", gewaehrtProzent: -3, abgelehntProzent: 6.4, ausstieg: { basis: 66, wunsch: 1.6, min: 1.3, max: 2, schritt: 0.1, vielfaches: 1.6 } };
+  const praemie = { art: "praemie" as const, satz: "Sie will sich ihren Platz verdienen: eine Prämie für jeden Einsatz in den ersten 10 Einsätzen (0,06 C je Einsatz).", gewaehrtProzent: -3, abgelehntProzent: 5.2, ausstieg: null };
   const spielerAnsicht: SpielerGespraechAnsicht =
     modus === "forderung-ausstieg" ? gespraech("offen", { forderung: ausstieg })
     : modus === "forderung-praemie" ? gespraech("offen", { forderung: praemie })
-    : modus === "forderung-einig" ? gespraech("einig", { runde: 2, geduld: 76, forderung: ausstieg, gebot: { gehalt: 11.2, laufzeit: 3, rolle: "stamm", klausel: true }, einig: { gehalt: 11.2, laufzeit: 3, form: "balanced", rolle: "stamm", klausel: "ausstieg" }, antwort: "zusage" })
+    : modus === "forderung-einig" ? gespraech("einig", { runde: 2, geduld: 76, forderung: ausstieg, gebot: { gehalt: 11.2, laufzeit: 3, rolle: "stamm", klausel: true, klauselVielfaches: 1.8 }, einig: { gehalt: 11.2, laufzeit: 3, form: "balanced", rolle: "stamm", klausel: "ausstieg", klauselVielfaches: 1.8 }, antwort: "zusage" })
     : modus === "gespraech-gegen"
       ? gespraech("offen", { runde: 2, geduld: 76, gebot: { gehalt: 10.2, laufzeit: 3, rolle: "rotation" }, gegen: { gehalt: 12.4, laufzeit: null, form: null }, antwort: "gegen" })
       : modus === "gespraech-einig"

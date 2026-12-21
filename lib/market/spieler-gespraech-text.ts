@@ -4,7 +4,7 @@
  */
 import type { ContractShape, KaderRolle, SpielerGespraechRecord } from "@/lib/data/olyDataTypes";
 import { CONTRACT_SHAPE_LABELS } from "@/lib/foundation/contract-shape-label";
-import { rollenInfo } from "@/lib/market/kaderrolle";
+import { rollenInfo, rollenNameFuer } from "@/lib/market/kaderrolle";
 
 const jahre = (n: number) => `${n} ${n === 1 ? "Jahr" : "Jahre"}`;
 
@@ -22,8 +22,10 @@ export function spielerSpruch(
   rolle: KaderRolle | null,
   neinGrund: SpielerGespraechRecord["neinGrund"] | null,
   formatiereGehalt: (gehalt: number) => string,
+  /** Geschlecht des Spielers (m/f/n): die Rolle steht in seiner Form („Stammspielerin“). */
+  gender?: string | null,
 ): string | null {
-  if (antwort === "zusage") return rolle ? `Abgemacht. Ich komme als ${rollenInfo(rolle).name}.` : "Abgemacht.";
+  if (antwort === "zusage") return rolle ? `Abgemacht. Ich komme als ${rollenNameFuer(rollenInfo(rolle).name, gender)}.` : "Abgemacht.";
   if (antwort === "lowball") return "Das ist nicht dein Ernst. Komm mit einer Zahl wieder, über die man reden kann.";
   if (antwort === "zu_kurz") return gegen?.laufzeit ? `So kurz binde ich mich nicht. Mindestens ${jahre(gegen.laufzeit)}.` : "So kurz binde ich mich nicht.";
   if (antwort === "nein") return NEIN_TEXT[neinGrund ?? "geld"];

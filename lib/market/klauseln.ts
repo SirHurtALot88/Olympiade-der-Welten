@@ -88,3 +88,37 @@ export const KLAUSEL_WORT_TEXT: Record<KlauselWertWort, string> = {
   spuerbar: "spürbar wert",
   viel: "viel wert",
 };
+
+/**
+ * AUSSTIEGSKLAUSEL des Spielers (S8): Hoehe als Vielfaches von max(Marktwert, gezahlter Abloese), nie darunter; der Spieler hat einen Wunsch, der Kaeufer verhandelt (Regler).
+ * Rein und leicht, damit der Kasten im Browser mitrechnen kann. Alle Zahlen Vorschlaege.
+ */
+export const AUSSTIEG = {
+  vielfachesMin: 1.3,
+  vielfachesMax: 2,
+  schritt: 0.1,
+  /** Gehaltsrabatt, wenn die Klausel genau auf seinem Wunsch liegt; je Schritt darueber kommt dazu, je Schritt darunter geht ab. */
+  rabatt: 0.03,
+  rabattJeSchrittUeber: 0.005,
+  rabattJeSchrittUnter: 0.01,
+  rabattMax: 0.08,
+} as const;
+
+/** Vielfaches auf den Raster (0,1) und in die Grenzen gebracht. */
+export function ausstiegVielfachesBegrenzen(wert: number | null | undefined, wunsch: number): number {
+  const roh = Number.isFinite(Number(wert)) && wert != null ? Number(wert) : wunsch;
+  const raster = Math.round(roh / AUSSTIEG.schritt) * AUSSTIEG.schritt;
+  return Math.round(Math.min(AUSSTIEG.vielfachesMax, Math.max(AUSSTIEG.vielfachesMin, raster)) * 10) / 10;
+}
+
+/** Klauselbetrag (C) aus Basis und Vielfachem, auf 0,5 gerundet. */
+export function ausstiegBetragAus(basis: number, vielfaches: number): number {
+  return Math.max(0.5, Math.round(basis * vielfaches * 2) / 2);
+}
+
+/** Rabatt auf seine Gehaltsforderung (Anteil, 0 bis 8 %), wenn die Klausel bei `vielfaches` liegt und er `wunsch` wollte. */
+export function ausstiegRabatt(vielfaches: number, wunsch: number): number {
+  const schritte = Math.round((vielfaches - wunsch) / AUSSTIEG.schritt);
+  const rabatt = AUSSTIEG.rabatt + (schritte >= 0 ? schritte * AUSSTIEG.rabattJeSchrittUeber : schritte * AUSSTIEG.rabattJeSchrittUnter);
+  return Math.round(Math.min(AUSSTIEG.rabattMax, Math.max(0, rabatt)) * 10000) / 10000;
+}

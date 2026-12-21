@@ -612,8 +612,8 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 /* VERHANDLUNG-SPIELER (S5, 21.12.): Spielergespraech im Angebotskasten, Kaderrollen als sechs Karten */
 .spr-ent .spr-gespraech { display: flex; flex-direction: column; gap: 0.4em; padding: 0.5em 0.7em; border: 1px solid var(--bc-linie-2); border-left: 3px solid var(--bc-gold, #d9b45a); background: var(--bc-flaeche-2, var(--bc-flaeche)); border-radius: 0.35em; }
 .spr-ent .spr-rollen { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.35em; }
-.spr-ent .spr-rolle { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1em; padding: 0.35em 0.5em; text-align: left; border-radius: 0.35em; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche); color: var(--bc-tinte); cursor: pointer; font-family: var(--schrift-zahl); }
-.spr-ent .spr-rolle b { max-width: 100%; font-family: var(--schrift-haus); font-size: 0.8em; overflow-wrap: anywhere; line-height: 1.25; }
+.spr-ent .spr-rolle { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1em; padding: 0.35em 0.4em; text-align: left; border-radius: 0.35em; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche); color: var(--bc-tinte); cursor: pointer; font-family: var(--schrift-zahl); }
+.spr-ent .spr-rolle b { max-width: 100%; font-family: var(--schrift-haus); font-size: 0.7em; letter-spacing: -0.01em; overflow-wrap: anywhere; line-height: 1.25; }
 .spr-ent .spr-rolle small { font-size: 0.8em; color: var(--bc-leise); }
 .spr-ent .spr-rolle small.is-plus { color: var(--bc-gruen, #8fd18f); }
 .spr-ent .spr-rolle small.is-minus { color: var(--bc-rot, #e48b8b); }

@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { AngebotVorgangRecord, KaderRolle } from "@/lib/data/olyDataTypes";
 import { CONTRACT_SHAPE_LABELS } from "@/lib/foundation/contract-shape-label";
 import type { SpielerGespraechAnsicht } from "@/lib/market/spieler-gespraech";
+import { AUSSTIEG, ausstiegBetragAus, ausstiegRabatt } from "@/lib/market/klauseln";
+import { rollenNameFuer } from "@/lib/market/kaderrolle";
 import { spielerSpruch } from "@/lib/market/spieler-gespraech-text";
 import { pronomen } from "@/lib/text/pronomen";
 import { geld } from "./bausteine";
@@ -27,6 +29,7 @@ const FEHLER_TEXT: Record<string, string> = {
  */
 export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { angebot: AngebotVorgangRecord; spielerName: string; geschlecht?: string | null; weg: AngebotWeg }) {
   const pr = pronomen(geschlecht);
+  const rn = (name: string) => rollenNameFuer(name, geschlecht);
   const [ansicht, setAnsicht] = useState<SpielerGespraechAnsicht | null>(null);
   const [gehalt, setGehalt] = useState<number>(0);
   const [laufzeit, setLaufzeit] = useState<number>(2);
@@ -36,6 +39,7 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
   const [gestartet, setGestartet] = useState(false);
   // S8: gewaehre ich seine Forderung (Ausstiegsklausel bzw. Einsatzpraemie)?
   const [klausel, setKlausel] = useState(false);
+  const [vielfaches, setVielfaches] = useState<number>(AUSSTIEG.vielfachesMin);
 
   const uebernimm = useCallback((neu: SpielerGespraechAnsicht, ersteMal: boolean) => {
     setAnsicht(neu);
@@ -44,6 +48,7 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
       setLaufzeit(neu.gebot?.laufzeit ?? neu.wunsch.laufzeit);
       setRolle(neu.gebot?.rolle ?? neu.erwartet);
       setKlausel(Boolean(neu.gebot?.klausel));
+      setVielfaches(neu.gebot?.klauselVielfaches ?? neu.forderung?.ausstieg?.wunsch ?? AUSSTIEG.vielfachesMin);
       setGestartet(true);
     }
   }, []);
@@ -61,12 +66,14 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
 
   if (!weg.spieler || !ansicht) return null;
   const forderung = ansicht.forderung;
+  // Der Rabatt haengt bei der Ausstiegsklausel an der gewaehlten Hoehe (ueber seinem Wunsch mehr, darunter weniger); sonst der feste Satz vom Server.
+  const folgeProzent = forderung?.ausstieg ? Math.round(ausstiegRabatt(vielfaches, forderung.ausstieg.wunsch) * 1000) / 10 : Math.abs(forderung?.gewaehrtProzent ?? 0);
   const fertig = ansicht.phase === "einig" || ansicht.phase === "standard";
   const wunschGehalt = ansicht.wunsch.gehalt ?? gehalt;
   const reglerMin = Math.max(0.5, Math.round(wunschGehalt * 5) / 10);
   const reglerMax = Math.max(reglerMin + 1, Math.round(wunschGehalt * 16) / 10);
   const gewaehlt = ansicht.rollen.find((r) => r.key === rolle) ?? ansicht.rollen[0]!;
-  const spruch = spielerSpruch(ansicht.antwort ?? null, ansicht.gegen, ansicht.gebot?.rolle ?? null, ansicht.neinGrund ?? null, (g) => geld(g, 1));
+  const spruch = spielerSpruch(ansicht.antwort ?? null, ansicht.gegen, ansicht.gebot?.rolle ?? null, ansicht.neinGrund ?? null, (g) => geld(g, 1), geschlecht);
   const erwartetInfo = ansicht.rollen.find((r) => r.key === ansicht.erwartet);
 
   async function aktion(art: "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard") {
@@ -74,7 +81,7 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
     setBusy(true);
     setMeldung(null);
     try {
-      const r = await weg.spieler(angebot.id, art, art === "spieler_bieten" ? { gehalt, laufzeit, rolle, ...(ansicht?.forderung ? { klausel } : {}) } : undefined);
+      const r = await weg.spieler(angebot.id, art, art === "spieler_bieten" ? { gehalt, laufzeit, rolle, ...(ansicht?.forderung ? { klausel } : {}), ...(ansicht?.forderung?.ausstieg && klausel ? { klauselVielfaches: vielfaches } : {}) } : undefined);
       if (r.gespraech) uebernimm(r.gespraech, false);
       if (!r.ok) setMeldung(FEHLER_TEXT[r.reason ?? ""] ?? "Das ging nicht.");
     } finally {
@@ -94,13 +101,13 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
           </span>
         ) : null}
       </div>
-      <div className="spr-angebot-paket" data-testid="spielerprofil-gespraech-wunsch" title="Sein Wunsch, bevor ihr redet. Eine höhere Rolle macht ihn billiger, eine tiefere teurer.">
+      <div className="spr-angebot-paket" data-testid="spielerprofil-gespraech-wunsch" title={`${pr.Sein()} Wunsch, bevor ihr redet. Eine höhere Rolle macht ${pr.ihn} billiger, eine tiefere teurer.`}>
         <span>
           {pr.Er} will etwa <b>{ansicht.wunsch.gehalt != null ? geld(ansicht.wunsch.gehalt, 1) : "—"}</b> Gehalt je Saison und <b>{ansicht.wunsch.laufzeit} {ansicht.wunsch.laufzeit === 1 ? "Jahr" : "Jahre"}</b>
           {ansicht.wunsch.form !== "balanced" ? <>, Form „{CONTRACT_SHAPE_LABELS[ansicht.wunsch.form]}“</> : null}.
         </span>
         <span data-testid="spielerprofil-gespraech-erwartet">
-          {pr.Er} sieht sich bei euch als <b>{erwartetInfo?.name ?? ansicht.erwartet}</b> (Rang {ansicht.rang} von {ansicht.kader} im Kader), etwa {erwartetInfo?.einsaetze ?? "?"} Einsätze in der Saison.
+          {pr.Er} sieht sich bei euch als <b>{rn(erwartetInfo?.name ?? ansicht.erwartet)}</b> (Rang {ansicht.rang} von {ansicht.kader} im Kader), etwa {erwartetInfo?.einsaetze ?? "?"} Einsätze in der Saison.
         </span>
       </div>
       {spruch ? (
@@ -112,10 +119,10 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
         <div className="spr-angebot-paket" data-testid="spielerprofil-gespraech-einig">
           {ansicht.phase === "einig" && ansicht.einig ? (
             <span>
-              Einigung: <b>{geld(ansicht.einig.gehalt, 1)}</b> je Saison, <b>{ansicht.einig.laufzeit} {ansicht.einig.laufzeit === 1 ? "Jahr" : "Jahre"}</b>, Rolle <b>{ansicht.rollen.find((r) => r.key === ansicht.einig!.rolle)?.name}</b>{ansicht.einig.klausel === "ausstieg" ? ", mit Ausstiegsklausel" : ansicht.einig.klausel === "praemie" ? ", mit Einsatzprämie" : ""}. Der Wechsel läuft im Transferfenster.
+              Einigung: <b>{geld(ansicht.einig.gehalt, 1)}</b> je Saison, <b>{ansicht.einig.laufzeit} {ansicht.einig.laufzeit === 1 ? "Jahr" : "Jahre"}</b>, Rolle <b>{ansicht.rollen.find((r) => r.key === ansicht.einig!.rolle)?.name ? rn(ansicht.rollen.find((r) => r.key === ansicht.einig!.rolle)!.name) : null}</b>{ansicht.einig.klausel === "ausstieg" ? ", mit Ausstiegsklausel" : ansicht.einig.klausel === "praemie" ? ", mit Einsatzprämie" : ""}. Der Wechsel läuft im Transferfenster.
             </span>
           ) : (
-            <span>Ohne Gespräch: {pr.er} nimmt seine Standardbedingungen, ohne Rollenzusage. Der Wechsel läuft im Transferfenster.</span>
+            <span>Ohne Gespräch: {pr.er} nimmt {pr.sein("e")} Standardbedingungen, ohne Rollenzusage. Der Wechsel läuft im Transferfenster.</span>
           )}
         </div>
       ) : (
@@ -132,10 +139,10 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
                 className={`spr-rolle${r.key === rolle ? " ist-gewaehlt" : ""}${r.erwartet ? " ist-erwartet" : ""}`}
                 disabled={busy}
                 onClick={() => setRolle(r.key)}
-                title={`${r.satz} Etwa ${r.einsaetze} Einsätze in der Saison. ${r.erwartet ? "So sieht er sich selbst." : r.gehaltAbweichungProzent < 0 ? "Mehr Rolle als erwartet: er gibt sich mit weniger Gehalt zufrieden, du musst es aber einlösen." : "Weniger Rolle als erwartet: das kostet Gehalt."}`}
+                title={`${r.satz} Etwa ${r.einsaetze} Einsätze in der Saison. ${r.erwartet ? `So sieht ${pr.er} sich selbst.` : r.gehaltAbweichungProzent < 0 ? `Mehr Rolle als erwartet: ${pr.er} gibt sich mit weniger Gehalt zufrieden, du musst es aber einlösen.` : "Weniger Rolle als erwartet: das kostet Gehalt."}`}
                 data-testid={`spielerprofil-gespraech-rolle-${r.key}`}
               >
-                <b>{r.name}</b>
+                <b>{rn(r.name)}</b>
                 <small>≈ {r.einsaetze} Einsätze</small>
                 <small className={r.gehaltAbweichungProzent < 0 ? "is-plus" : r.gehaltAbweichungProzent > 0 ? "is-minus" : ""}>
                   {r.erwartet ? "wie erwartet" : `${r.gehaltAbweichungProzent > 0 ? "+" : "−"}${Math.abs(r.gehaltAbweichungProzent).toLocaleString("de-DE")} % Gehalt`}
@@ -160,25 +167,38 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
                 </button>
                 <small className={klausel ? "is-plus" : "is-minus"} data-testid="spielerprofil-gespraech-forderung-folge">
                   {klausel
-                    ? `Gewährt: ${pr.er} fordert ${Math.abs(forderung.gewaehrtProzent).toLocaleString("de-DE")} % weniger Gehalt.`
+                    ? `Gewährt: ${pr.er} fordert ${folgeProzent.toLocaleString("de-DE")} % weniger Gehalt.`
                     : `Abgelehnt: ${pr.er} fordert ${Math.abs(forderung.abgelehntProzent).toLocaleString("de-DE")} % mehr Gehalt.`}
                 </small>
               </div>
+              {klausel && forderung.ausstieg ? (
+                <ReglerZeile
+                  label="Höhe der Klausel"
+                  wert={vielfaches}
+                  min={forderung.ausstieg.min}
+                  max={forderung.ausstieg.max}
+                  schritt={forderung.ausstieg.schritt}
+                  anzeige={`${vielfaches.toLocaleString("de-DE", { minimumFractionDigits: 1 })}× · ${geld(ausstiegBetragAus(forderung.ausstieg.basis, vielfaches), 1)}`}
+                  onChange={(w) => setVielfaches(Math.round(w * 10) / 10)}
+                  disabled={busy}
+                  testId="spielerprofil-gespraech-regler-klausel"
+                />
+              ) : null}
             </div>
           ) : null}
           <div className="spr-angebot-zeile">
             <small>
-              {gewaehlt.name}: {gewaehlt.satz}
+              {rn(gewaehlt.name)}: {gewaehlt.satz}
             </small>
             {ansicht.gegen ? (
               <button type="button" className={`spr-kn is-gold${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void aktion("spieler_gegen_annehmen")} data-testid="spielerprofil-gespraech-gegen-annehmen">
-                Seinen Vorschlag annehmen
+                {pr.Sein("en")} Vorschlag annehmen
               </button>
             ) : null}
             <button type="button" className={`spr-kn${ansicht.gegen ? "" : " is-gold"}${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void aktion("spieler_bieten")} data-testid="spielerprofil-gespraech-bieten">
               {gestartet && ansicht.gebot ? "Neu anbieten" : "Anbieten"}
             </button>
-            <button type="button" className={`spr-kn${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void aktion("spieler_standard")} data-testid="spielerprofil-gespraech-standard" title="Du sprichst nicht mit ihm: er nimmt seine Standardbedingungen, ohne Rollenzusage.">
+            <button type="button" className={`spr-kn${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void aktion("spieler_standard")} data-testid="spielerprofil-gespraech-standard" title={`Du sprichst nicht mit ${pr.ihm}: ${pr.er} nimmt ${pr.sein("e")} Standardbedingungen, ohne Rollenzusage.`}>
               Ohne Gespräch
             </button>
           </div>

@@ -14,7 +14,9 @@ import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { registriereEinsatzPraemie } from "@/lib/finance/klauseln-buchung";
 import { abloeseSaisonNr } from "@/lib/finance/abloese-raten";
 import { hash01 } from "@/lib/market/angebot-verhandlung";
+import { ausstiegBetragAus, ausstiegRabatt, ausstiegVielfachesBegrenzen, AUSSTIEG } from "@/lib/market/klauseln";
 import { traitsVon } from "@/lib/market/kaderrolle";
+import type { Pronomen } from "@/lib/text/pronomen";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 
@@ -26,8 +28,7 @@ export const SPIELER_KLAUSELN = {
   /** Grundchance auf eine Einsatzpraemie; dazu Zuschlag bei Soeldner, Fleissigen, Besessenen. */
   praemieChance: 0.25,
   praemieTraitPlus: 0.5,
-  /** Klauselbetrag = so oft sein Marktwert bei der Unterschrift (auf 0,5 C gerundet), Laufzeit in Saisons. */
-  ausstiegVielfaches: 1.5,
+  /** Laufzeit der Ausstiegsklausel in Saisons; Hoehe = Vielfaches von max(Marktwert, gezahlte Abloese), siehe `AUSSTIEG` in `klauseln.ts` (1,3 bis 2,0, sein Wunsch nach Staerke und Typ). */
   ausstiegSaisons: 3,
   /** Einsatzpraemie: Einsaetze (je Disziplin) und Anteil seines Jahresgehalts je Einsatz, mindestens. */
   praemieEinsaetze: 10,
@@ -52,8 +53,9 @@ export type SpielerForderung = {
   /** Gehaltsfaktor, wenn der Kaeufer die Forderung gewaehrt (unter 1) bzw. ablehnt (ueber 1). */
   faktorGewaehrt: number;
   faktorAbgelehnt: number;
-  /** Ausstiegsklausel: Betrag und letzte Saison (Laufnummer). Praemie: nur `einsaetze`. */
-  ausstiegBetrag: number | null;
+  /** Ausstiegsklausel: Basis (max aus Marktwert und gezahlter Abloese), sein Wunsch als Vielfaches und letzte Saison (Laufnummer). Praemie: nur `einsaetze`. */
+  ausstiegBasis: number | null;
+  ausstiegWunsch: number | null;
   ausstiegBisSaisonNr: number | null;
   einsaetze: number;
   /** Sein Grund, den der Text nennt. */
@@ -95,9 +97,22 @@ function hatEinenVon(player: Pick<Player, "traitsPositive" | "traitsNegative">, 
   return traitsVon(player).some((trait) => menge.has(trait));
 }
 
-/** Klauselbetrag der Ausstiegsklausel, so wie sie bei der Unterschrift gaelte. */
-export function ausstiegBetragFuer(gameState: GameState, player: Player): number {
-  return Math.max(0.5, Math.round(marktwertFuer(gameState, player) * SPIELER_KLAUSELN.ausstiegVielfaches * 2) / 2);
+/** Basis der Klausel: nie unter dem Marktwert und nie unter der Abloese, die gerade fuer ihn gezahlt wird. */
+export function ausstiegBasisFuer(gameState: GameState, player: Player, kaufpreis?: number | null): number {
+  return Math.max(marktwertFuer(gameState, player), Number.isFinite(Number(kaufpreis)) ? Number(kaufpreis) : 0, 1);
+}
+
+/**
+ * Sein Wunsch fuer die Hoehe (Vielfaches der Basis, 1,3 bis 2,0): Grundwert 1,3, +0,1 weil er aus staerkerem Umfeld kommt, dazu bis +0,4 je nachdem, wie weit er ueber dem Schnitt der besten
+ * sechs des Kaeufers liegt (je 0,2 mehr Staerke +0,1), und +0,1 bei ehrgeizigen oder geldgierigen Typen.
+ */
+export function ausstiegWunschFuer(gameState: GameState, player: Player, kaeuferTeamId: string): number {
+  const eintrag = gameState.rosters.find((r) => r.playerId === player.id) ?? null;
+  const staerke = getPlayerRosterStrength(player, eintrag);
+  const schnitt = topSechs(gameState, kaeuferTeamId) / 6;
+  const ueber = schnitt > 0 ? Math.min(0.4, Math.max(0, Math.round((staerke / schnitt - 1) * 5) / 10)) : 0;
+  const typ = hatEinenVon(player, AUSSTIEG_TYPEN) ? 0.1 : 0;
+  return ausstiegVielfachesBegrenzen(AUSSTIEG.vielfachesMin + 0.1 + ueber + typ, AUSSTIEG.vielfachesMin);
 }
 
 /** Einsatzpraemie je Einsatz bei diesem Jahresgehalt (C). */
@@ -109,7 +124,7 @@ export function praemieJeEinsatz(gehalt: number): number {
  * Was dieser Spieler im Gespraech zusaetzlich verlangt (hoechstens eine Forderung), oder `null`. Deterministisch.
  * Ausstieg bevorzugt, wenn beides in Frage kaeme; die Ausstiegsklausel fordert nur, wer aus staerkerer Herkunft kommt.
  */
-export function spielerForderungFuer(gameState: GameState, playerId: string, kaeuferTeamId: string, verkaeuferTeamId: string): SpielerForderung | null {
+export function spielerForderungFuer(gameState: GameState, playerId: string, kaeuferTeamId: string, verkaeuferTeamId: string, kaufpreis?: number | null): SpielerForderung | null {
   const player = gameState.players.find((p) => p.id === playerId);
   if (!player) return null;
   const schluessel = `${playerId}|${kaeuferTeamId}|${gameState.season.id}`;
@@ -123,29 +138,42 @@ export function spielerForderungFuer(gameState: GameState, playerId: string, kae
   };
   const ausstiegWahr = SPIELER_KLAUSELN.ausstiegChance + (hatEinenVon(player, AUSSTIEG_TYPEN) ? SPIELER_KLAUSELN.ausstiegTraitPlus : 0);
   if (staerker && hash01(`ausstieg|${schluessel}`) < ausstiegWahr) {
-    return { art: "ausstieg", ...basis, ausstiegBetrag: ausstiegBetragFuer(gameState, player), ausstiegBisSaisonNr: abloeseSaisonNr(gameState.season.id) + SPIELER_KLAUSELN.ausstiegSaisons - 1 };
+    return { art: "ausstieg", ...basis, ausstiegBasis: ausstiegBasisFuer(gameState, player, kaufpreis), ausstiegWunsch: ausstiegWunschFuer(gameState, player, kaeuferTeamId), ausstiegBisSaisonNr: abloeseSaisonNr(gameState.season.id) + SPIELER_KLAUSELN.ausstiegSaisons - 1 };
   }
   const praemieWahr = SPIELER_KLAUSELN.praemieChance + (hatEinenVon(player, PRAEMIE_TYPEN) ? SPIELER_KLAUSELN.praemieTraitPlus : 0);
   if (hash01(`praemie|${schluessel}`) < praemieWahr) {
-    return { art: "praemie", ...basis, ausstiegBetrag: null, ausstiegBisSaisonNr: null };
+    return { art: "praemie", ...basis, ausstiegBasis: null, ausstiegWunsch: null, ausstiegBisSaisonNr: null };
   }
   return null;
 }
 
-/** Gehaltsfaktor aus der Forderung: gewaehrt = Rabatt, nicht gewaehrt = Aufschlag, keine Forderung = 1. */
-export function klauselFaktor(forderung: SpielerForderung | null, gewaehrt: boolean): number {
+/**
+ * Gehaltsfaktor aus der Forderung: gewaehrt = Rabatt, nicht gewaehrt = Aufschlag, keine Forderung = 1. Bei der Ausstiegsklausel haengt der Rabatt an der gewaehlten Hoehe
+ * (`vielfaches`, ohne Angabe sein Wunsch): ueber seinem Wunsch mehr Rabatt, darunter weniger.
+ */
+export function klauselFaktor(forderung: SpielerForderung | null, gewaehrt: boolean, vielfaches?: number | null): number {
   if (!forderung) return 1;
-  return gewaehrt ? forderung.faktorGewaehrt : forderung.faktorAbgelehnt;
+  if (!gewaehrt) return forderung.faktorAbgelehnt;
+  if (forderung.art === "ausstieg" && forderung.ausstiegWunsch != null) {
+    return Math.round((1 - ausstiegRabatt(ausstiegVielfachesBegrenzen(vielfaches, forderung.ausstiegWunsch), forderung.ausstiegWunsch)) * 10000) / 10000;
+  }
+  return forderung.faktorGewaehrt;
 }
 
-/** Satz fuer den Kasten (nur was der Spieler selbst wuesste, Zahlen des Klauselbetrags und der Praemie je Einsatz stehen im Vertrag). */
-export function forderungSatz(forderung: SpielerForderung, gehalt: number | null): string {
+/** Der Klauselbetrag bei gewaehltem Vielfachen (ohne Angabe sein Wunsch). */
+export function ausstiegBetragFuer(forderung: SpielerForderung, vielfaches?: number | null): number {
+  const v = ausstiegVielfachesBegrenzen(vielfaches, forderung.ausstiegWunsch ?? AUSSTIEG.vielfachesMin);
+  return ausstiegBetragAus(forderung.ausstiegBasis ?? 1, v);
+}
+
+/** Satz fuer den Kasten, nach dem Geschlecht des Spielers (`pr`). Zahlen: nur was er selbst wuesste. */
+export function forderungSatz(forderung: SpielerForderung, gehalt: number | null, pr: Pronomen): string {
   if (forderung.art === "ausstieg") {
-    const herkunft = forderung.herkunftStaerker ? "Er kommt aus einem stärkeren Umfeld und will sich den Weg zurück offenhalten" : "Er will sich den Weg offenhalten";
-    return `${herkunft}: eine Ausstiegsklausel über ${zahl(forderung.ausstiegBetrag ?? 0)} C, ${SPIELER_KLAUSELN.ausstiegSaisons} Saisons lang. Wer so viel auf einen Schlag bietet, holt ihn ohne Verhandlung.`;
+    const herkunft = forderung.herkunftStaerker ? `${pr.Er} kommt aus einem stärkeren Umfeld und will sich den Weg zurück offenhalten` : `${pr.Er} will sich den Weg offenhalten`;
+    return `${herkunft}: eine Ausstiegsklausel über der Ablöse (${zahl(forderung.ausstiegBasis ?? 0)} C), ${SPIELER_KLAUSELN.ausstiegSaisons} Saisons lang. ${pr.Er} wünscht sich das ${zahl(forderung.ausstiegWunsch ?? 0)}-Fache. Wer so viel auf einen Schlag bietet, holt ${pr.ihn} ohne Verhandlung.`;
   }
   const je = gehalt != null ? ` (${zahl(praemieJeEinsatz(gehalt))} C je Einsatz)` : "";
-  return `Er will sich seinen Platz verdienen: eine Prämie für jeden Einsatz in den ersten ${forderung.einsaetze} Einsätzen${je}.`;
+  return `${pr.Er} will sich ${pr.sein("en")} Platz verdienen: eine Prämie für jeden Einsatz in den ersten ${forderung.einsaetze} Einsätzen${je}.`;
 }
 
 /** Ist die Ausstiegsklausel dieses Eintrags jetzt noch gueltig? */
@@ -160,11 +188,11 @@ export function ausstiegGilt(gameState: GameState, eintrag: Pick<RosterEntry, "a
  */
 export function mitGewaehrterForderung(
   gameState: GameState,
-  eingabe: { angebotId: string; playerId: string; kaeuferTeamId: string; forderung: SpielerForderung; gehalt: number },
+  eingabe: { angebotId: string; playerId: string; kaeuferTeamId: string; forderung: SpielerForderung; gehalt: number; vielfaches?: number | null },
 ): GameState {
   const { forderung } = eingabe;
   if (forderung.art === "ausstieg") {
-    const betrag = forderung.ausstiegBetrag ?? 0;
+    const betrag = ausstiegBetragFuer(forderung, eingabe.vielfaches);
     if (!(betrag > 0)) return gameState;
     let gesetzt = false;
     const rosters = gameState.rosters.map((eintrag) => {

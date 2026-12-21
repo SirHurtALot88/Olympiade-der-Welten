@@ -26,12 +26,12 @@ export type KaderRolleInfo = {
 };
 
 export const KADERROLLEN: readonly KaderRolleInfo[] = [
-  { key: "star", name: "Star", quote: 0.75, satz: "Das Team baut auf ihn, er spielt fast immer, wenn er passt.", moralStrafe: -16, moralLohn: 8 },
-  { key: "schluessel", name: "Schlüsselspieler", quote: 0.65, satz: "Einer der Wichtigsten, selten ohne ihn.", moralStrafe: -14, moralLohn: 8 },
-  { key: "stamm", name: "Stammspieler", quote: 0.5, satz: "Gesetzt, wenn er fit ist und passt.", moralStrafe: -12, moralLohn: 8 },
+  { key: "star", name: "Star", quote: 0.75, satz: "Die Hauptrolle im Team: fast immer dabei, wenn fit und passend.", moralStrafe: -16, moralLohn: 8 },
+  { key: "schluessel", name: "Schlüsselspieler", quote: 0.65, satz: "Eine der wichtigsten Rollen, selten wird darauf verzichtet.", moralStrafe: -14, moralLohn: 8 },
+  { key: "stamm", name: "Stammspieler", quote: 0.5, satz: "Gesetzt, wenn fit und passend.", moralStrafe: -12, moralLohn: 8 },
   { key: "rotation", name: "Rotation", quote: 0.35, satz: "Spielt etwa jede dritte Disziplin.", moralStrafe: -8, moralLohn: 6 },
   { key: "ersatz", name: "Ersatzspieler", quote: 0.2, satz: "Kommt ein paar Mal die Saison dran.", moralStrafe: -5, moralLohn: 6 },
-  { key: "reserve", name: "Reservespieler", quote: 0.08, satz: "Wartet auf seine Chance.", moralStrafe: -3, moralLohn: 6 },
+  { key: "reserve", name: "Reservespieler", quote: 0.08, satz: "Wartet auf die eigene Chance.", moralStrafe: -3, moralLohn: 6 },
 ] as const;
 
 /** Stellschrauben des Rollen-Preises (Vorschlaege). */
@@ -48,6 +48,12 @@ export const ROLLEN_PREIS = {
 export const SPIELER_NEIN_W = 20;
 
 const INDEX = new Map(KADERROLLEN.map((rolle, i) => [rolle.key, i] as const));
+
+/** Rollenname nach dem Geschlecht: bei Spielerinnen „Stammspielerin“ statt „Stammspieler“ (Star und Rotation bleiben). */
+export function rollenNameFuer(name: string, gender: string | { gender?: string | null } | null | undefined): string {
+  const g = (typeof gender === "string" ? gender : gender?.gender ?? "").trim().toLowerCase();
+  return g === "f" || g === "w" || g === "female" || g === "weiblich" ? name.replace(/spieler$/, "spielerin") : name;
+}
 
 export function rollenInfo(rolle: KaderRolle): KaderRolleInfo {
   return KADERROLLEN[INDEX.get(rolle) ?? 3]!;

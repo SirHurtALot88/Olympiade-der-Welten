@@ -39,6 +39,7 @@ vi.mock("@/lib/market/transfermarkt-local-service", async (importOriginal) => ({
 
 import { ANGEBOT_FRIST_ABSCHLUESSE, fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { spielerGespraechLesen, spielerGespraechRunde } from "@/lib/market/spieler-gespraech";
+import { spielerSpruch } from "@/lib/market/spieler-gespraech-text";
 import { SPIELER_KLAUSELN, spielerForderungFuer } from "@/lib/market/spieler-klauseln";
 
 const MD = Array.from({ length: 20 }, (_, i) => `matchday-${i + 1}`);
@@ -157,9 +158,12 @@ describe("Gespraech mit Forderung (S8)", () => {
     const lesen = spielerGespraechLesen(spielstand(id, { angebote: [angebot(id)] }), "s", "M1", "a1");
     if (!lesen.ok) throw new Error(lesen.grund);
     expect(lesen.gespraech.forderung?.art).toBe("ausstieg");
-    expect(lesen.gespraech.forderung?.gewaehrtProzent).toBeCloseTo(-3, 5);
+    expect(lesen.gespraech.forderung?.gewaehrtProzent).toBeLessThan(0);
     expect(lesen.gespraech.forderung?.abgelehntProzent).toBeGreaterThanOrEqual(4);
     expect(lesen.gespraech.forderung?.satz).toContain("Ausstiegsklausel");
+    expect(lesen.gespraech.forderung?.satz).toContain("Ablöse");
+    expect(lesen.gespraech.forderung?.ausstieg?.vielfaches).toBeGreaterThanOrEqual(1.3);
+    expect(lesen.gespraech.forderung?.ausstieg?.basis).toBeGreaterThanOrEqual(12);
     const keine = idMit(null);
     const l2 = spielerGespraechLesen(spielstand(keine, { angebote: [angebot(keine)] }), "s", "M1", "a1");
     expect(l2.ok && l2.gespraech.forderung).toBeNull();
@@ -195,6 +199,33 @@ describe("Gespraech mit Forderung (S8)", () => {
     expect(staat.gameState).toBeTruthy();
   });
 
+  it("die gewaehlte Hoehe der Klausel (Vielfaches) wandert in Gebot und Einigung und wirkt auf den Preis", () => {
+    dienst.vorschau = () => basisVorschau();
+    const id = idMit("ausstieg");
+    const faktor = (v: number) => {
+      dienst.eingaben = [];
+      const l = lauf(spielstand(id, { angebote: [angebot(id)] }));
+      const r = spielerGespraechRunde({ ...eingabe, persistence: l.persistence }, { ...bieten(true), klauselVielfaches: v });
+      if (!r.ok) throw new Error(r.grund);
+      expect(r.gespraech.einig?.klauselVielfaches).toBe(v);
+      return dienst.eingaben.at(-1)!.rollenFaktor as number;
+    };
+    expect(faktor(2)).toBeLessThan(faktor(1.3));
+  });
+
+  it("Pronomen und Rollenname folgen dem Geschlecht (Satz der Forderung, Spruch)", () => {
+    dienst.vorschau = () => basisVorschau();
+    const id = idMit("ausstieg");
+    const gs = spielstand(id, { angebote: [angebot(id)] }) as unknown as { players: Array<Record<string, unknown>> };
+    const weiblich = { ...(gs as object), players: gs.players.map((p) => (p.id === id ? { ...p, gender: "f" } : p)) } as never;
+    const lesen = spielerGespraechLesen(weiblich, "s", "M1", "a1");
+    if (!lesen.ok) throw new Error(lesen.grund);
+    expect(lesen.gespraech.forderung?.satz).toMatch(/^Sie /);
+    expect(lesen.gespraech.forderung?.satz).not.toMatch(/\b(Er|ihn)\b/);
+    expect(spielerSpruch("zusage", null, "stamm", null, String, "f")).toContain("Stammspielerin");
+    expect(spielerSpruch("zusage", null, "stamm", null, String, "m")).toContain("Stammspieler.");
+  });
+
   it("Ausfuehrung: die gewaehrte Ausstiegsklausel steht danach am Kadereintrag des Kaeufers", () => {
     const id = idMit("ausstieg");
     const einig = { gehalt: 20, laufzeit: 3, form: "balanced", rolle: "stamm", klausel: "ausstieg" };
@@ -203,7 +234,7 @@ describe("Gespraech mit Forderung (S8)", () => {
     expect(erg.map((e) => e.ergebnis)).toEqual(["ausgefuehrt"]);
     const rosters = (c.staat.gameState as { rosters: Array<{ playerId: string; teamId: string; ausstiegsKlausel?: { betrag: number } }> }).rosters;
     const neu = rosters.find((r) => r.playerId === id && r.teamId === "M1")!;
-    expect(neu.ausstiegsKlausel?.betrag).toBeGreaterThan(0);
+    expect(neu.ausstiegsKlausel?.betrag).toBeGreaterThanOrEqual(12 * 1.3 - 0.5);
     expect(dienst.kaeufe[0]!.rollenFaktor as number).toBeLessThan(1);
   });
 

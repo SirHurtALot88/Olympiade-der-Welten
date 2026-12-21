@@ -129,7 +129,10 @@ afterEach(() => {
   dienst.einsaetze = {};
 });
 
-import { ausstiegBetragFuer, ausstiegGilt, forderungSatz, herkunftStaerker, klauselFaktor, mitGewaehrterForderung, praemieJeEinsatz, SPIELER_KLAUSELN, spielerForderungFuer } from "@/lib/market/spieler-klauseln";
+import { AUSSTIEG, ausstiegBetragAus, ausstiegRabatt, ausstiegVielfachesBegrenzen } from "@/lib/market/klauseln";
+import { pronomen } from "@/lib/text/pronomen";
+import { rollenNameFuer } from "@/lib/market/kaderrolle";
+import { ausstiegBasisFuer, ausstiegBetragFuer, ausstiegGilt, forderungSatz, herkunftStaerker, klauselFaktor, mitGewaehrterForderung, praemieJeEinsatz, SPIELER_KLAUSELN, spielerForderungFuer } from "@/lib/market/spieler-klauseln";
 
 function mitLigen(gs: GS, ligen: Record<string, string> | null): GS {
   const g = gs as unknown as { seasonState: Record<string, unknown> };
@@ -211,8 +214,48 @@ describe("Spieler-Forderung: wer was fordert", () => {
     expect(praemieJeEinsatz(1)).toBe(SPIELER_KLAUSELN.praemieMin);
     const { f, gs, id } = findeForderung("ausstieg", { V1: "liga1", M1: "liga2" });
     const player = (gs as unknown as { players: Array<{ id: string }> }).players.find((p) => p.id === id)!;
-    expect(f?.ausstiegBetrag).toBe(ausstiegBetragFuer(gs, player as never));
-    expect(forderungSatz(f!, 2)).toContain(String(f!.ausstiegBetrag).replace(".", ","));
+    expect(f?.ausstiegBasis).toBe(ausstiegBasisFuer(gs, player as never, null));
+    expect(forderungSatz(f!, 2, pronomen("f"))).toContain("Sie ");
+    expect(forderungSatz(f!, 2, pronomen("m"))).toContain("Er ");
+    expect(forderungSatz(f!, 2, pronomen("f"))).not.toMatch(/\b(Er|er|ihn|seinen)\b/);
+    const pr = findeForderung("praemie", null).f!;
+    expect(forderungSatz(pr, 2, pronomen("f"))).toContain("ihren Platz");
+    expect(forderungSatz(pr, 2, pronomen("m"))).toContain("seinen Platz");
+  });
+});
+
+describe("Ausstiegsklausel: Hoehe", () => {
+  it("liegt immer ueber Marktwert und gezahlter Abloese (mindestens das 1,3-fache der groesseren Zahl), sein Wunsch 1,3 bis 2,0", () => {
+    const { f, gs, id } = findeForderung("ausstieg", { V1: "liga1", M1: "liga2" });
+    const player = (gs as unknown as { players: Array<{ id: string }> }).players.find((p) => p.id === id)!;
+    const mw = ausstiegBasisFuer(gs, player as never, null);
+    // Wird mehr als der Marktwert gezahlt, zaehlt die Abloese.
+    const teuer = spielerForderungFuer(gs, id, "M1", "V1", mw * 3)!;
+    expect(teuer.ausstiegBasis).toBe(mw * 3);
+    expect(f!.ausstiegWunsch!).toBeGreaterThanOrEqual(AUSSTIEG.vielfachesMin);
+    expect(f!.ausstiegWunsch!).toBeLessThanOrEqual(AUSSTIEG.vielfachesMax);
+    for (const v of [1.3, 1.6, 2]) expect(ausstiegBetragFuer(teuer, v)).toBeGreaterThanOrEqual(mw * 3 * 1.3 - 0.5);
+    expect(ausstiegBetragFuer(teuer, 0.5)).toBe(ausstiegBetragAus(mw * 3, 1.3));
+    expect(ausstiegVielfachesBegrenzen(9, 1.5)).toBe(2);
+    expect(ausstiegVielfachesBegrenzen(null, 1.5)).toBe(1.5);
+  });
+
+  it("die Verhandlung ueber die Hoehe: ueber seinem Wunsch mehr Rabatt, darunter weniger, nie negativ", () => {
+    expect(ausstiegRabatt(1.6, 1.6)).toBeCloseTo(AUSSTIEG.rabatt, 5);
+    expect(ausstiegRabatt(1.9, 1.6)).toBeGreaterThan(ausstiegRabatt(1.6, 1.6));
+    expect(ausstiegRabatt(1.4, 1.6)).toBeLessThan(ausstiegRabatt(1.6, 1.6));
+    expect(ausstiegRabatt(1.3, 2)).toBe(0);
+    expect(ausstiegRabatt(2, 1.3)).toBeLessThanOrEqual(AUSSTIEG.rabattMax);
+    const { f } = findeForderung("ausstieg", { V1: "liga1", M1: "liga2" });
+    expect(klauselFaktor(f, true, 2)).toBeLessThanOrEqual(klauselFaktor(f, true, f!.ausstiegWunsch));
+    expect(klauselFaktor(f, true, 1.3)).toBeGreaterThanOrEqual(klauselFaktor(f, true, f!.ausstiegWunsch));
+  });
+
+  it("Rollenname nach Geschlecht: Stammspielerin, Star bleibt", () => {
+    expect(rollenNameFuer("Stammspieler", "f")).toBe("Stammspielerin");
+    expect(rollenNameFuer("Schlüsselspieler", { gender: "f" })).toBe("Schlüsselspielerin");
+    expect(rollenNameFuer("Stammspieler", "m")).toBe("Stammspieler");
+    expect(rollenNameFuer("Star", "f")).toBe("Star");
   });
 });
 
@@ -222,7 +265,7 @@ describe("Spieler-Forderung: Wirkung nach dem Wechsel", () => {
     const rosters = (a.gs as unknown as { rosters: Array<Record<string, unknown>> }).rosters.map((r) => (r.playerId === a.id ? { ...r, teamId: "M1" } : r));
     const nach = mitGewaehrterForderung({ ...(a.gs as object), rosters } as never, { angebotId: "a1", playerId: a.id, kaeuferTeamId: "M1", forderung: a.f!, gehalt: 3 }) as unknown as { rosters: Array<{ playerId: string; ausstiegsKlausel?: { betrag: number } }> };
     const eintrag = nach.rosters.find((r) => r.playerId === a.id)!;
-    expect(eintrag.ausstiegsKlausel?.betrag).toBe(a.f!.ausstiegBetrag);
+    expect(eintrag.ausstiegsKlausel?.betrag).toBe(ausstiegBetragFuer(a.f!));
     expect(ausstiegGilt(a.gs, eintrag as never)).toBe(true);
     expect(ausstiegGilt(a.gs, { ausstiegsKlausel: { betrag: 5, bisSaisonNr: 0, seasonId: "season-2" } })).toBe(false);
 
