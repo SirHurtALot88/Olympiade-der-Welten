@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { knotenAbbildung, mittelAttribute } from "@/lib/alter/attribut-streckung";
+import { attributSkalaAktivFuer } from "@/lib/resolve/attribut-skala";
+
 import {
   buildNewGameStateFromBaseline,
   previewNewGameSetup,
@@ -71,8 +74,10 @@ describe("new-game-setup-service", () => {
     expect(gameState.players.every((player) => (player.fatigue ?? 0) === 0)).toBe(true);
     const proofPlayer = gameState.players.find((player) => player.attributeSheetStats?.power != null)!;
     const proofBaseline = gameState.playerBaselines?.find((baseline) => baseline.playerId === proofPlayer.id)!;
-    expect(proofPlayer.attributeSheetStats?.power).toBe(proofBaseline.attributes.power);
-    expect(proofPlayer.currentDisciplineValues).toEqual(proofBaseline.disciplineRatings);
+    // ATTRIBUT-SKALA (21.12.): ein neues Spiel startet mit gestreckten Attributen (Baseline bleibt unveraendert, alte Skala); der Schnitt folgt der Abbildung des Ankers.
+    expect(attributSkalaAktivFuer(gameState)).toBe(true);
+    const anker = gameState.seasonState.attributSkalaAnker!;
+    expect(Math.abs((mittelAttribute(proofPlayer.attributeSheetStats as never) as number) - knotenAbbildung(anker.mittelAlt, anker.mittelNeu, mittelAttribute(proofBaseline.attributes as never) as number))).toBeLessThan(0.1);
     expect(proofPlayer.marketValue).toBe(proofBaseline.marketValue);
     expect(proofPlayer.salaryDemand).toBe(proofBaseline.salary);
     expect(gameState.transferHistory).toEqual([]);

@@ -17,6 +17,7 @@ import { marktwertAufschlagAktivFuer } from "@/lib/resolve/marktwert-aufschlag";
 import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { altersZufall, gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
+import { gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import {
   MW_ZAHLEN,
   aufschlagFaktorFuer,
@@ -161,7 +162,8 @@ export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: Mw
   }
   const alter = alterBasis + (anker?.anteil ?? saisonAnteil(gameState));
   const pot = potenzialKarte(gameState).get(spieler.id);
-  const wahreLuecke = pot == null ? 0 : Math.max(0, pot - staerke);
+  // ATTRIBUT-SKALA (21.12.): Potenzial steht auf der alten Skala, die Staerke wird dorthin zurueckgerechnet (ohne Stempel unveraendert).
+  const wahreLuecke = pot == null ? 0 : Math.max(0, pot - gesamtwertAufAlteSkala(gameState as never, staerke));
   const hype01 = altersZufall(spieler.id, "mw", "hype");
   const marktLuecke = marktLueckeFuer({ alter, wahreLuecke, hype01 }, Z);
   const zeile = marktwertBuchVon(gameState)?.werte[spieler.id];
