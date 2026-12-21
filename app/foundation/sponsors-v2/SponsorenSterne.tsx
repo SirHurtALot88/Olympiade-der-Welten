@@ -113,14 +113,16 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
               <div
                 className="st-kpi"
                 data-testid="st-tv-geld"
-                title={u.tvGeld.modus === "wertung"
+                title={u.tvGeld.modus === "laufend"
+                  ? `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Leistung ${zahlDe(u.tvGeld.preisgeld, 1)} C nach der Wertung aus laufender Saison (Tabelle von heute) und den vier Vorjahren (${u.tvGeld.rang == null ? "Ligamitte, noch keine Wertung" : `Rang ${zahlDe(u.tvGeld.rang, 1)}`}), je Spieltag gezahlt, kein Preisgeld am Saisonende.`
+                  : u.tvGeld.modus === "wertung"
                   ? `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Leistung ${zahlDe(u.tvGeld.preisgeld, 1)} C nach der Fünfjahreswertung (${u.tvGeld.rang == null ? "Ligamitte, noch keine abgeschlossene Saison" : `Rang ${zahlDe(u.tvGeld.rang, 1)}`}), je Spieltag gezahlt, kein Preisgeld am Saisonende.`
                   : `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Preisgeld ${zahlDe(u.tvGeld.preisgeld, 1)} C ${u.tvGeld.rang == null ? "bei Ligamitte" : `bei Platz ${u.tvGeld.rang}`} (${u.tvGeld.gebucht ? "gebucht" : "Hochrechnung"}).`}
               >
                 <span className="st-gk">TV-Gelder</span>
                 <b className="bc-t">
                   {zahlDe(u.tvGeld.gesamt, 1)} C
-                  <small className="st-kpi-klein">Sockel {zahlDe(u.tvGeld.sockel, 1)} + {u.tvGeld.modus === "wertung" ? "Leistung" : "Preisgeld"} {zahlDe(u.tvGeld.preisgeld, 1)}{u.tvGeld.gebucht ? "" : " (Hochrechnung)"}</small>
+                  <small className="st-kpi-klein">Sockel {zahlDe(u.tvGeld.sockel, 1)} + {u.tvGeld.modus === "neu" ? "Preisgeld" : "Leistung"} {zahlDe(u.tvGeld.preisgeld, 1)}{u.tvGeld.gebucht ? "" : " (Hochrechnung)"}</small>
                 </b>
               </div>
             ) : null}

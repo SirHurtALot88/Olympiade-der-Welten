@@ -468,7 +468,7 @@ services:
       OLY_AUSLAND_BUCHUNG: ${OLY_AUSLAND_BUCHUNG:-}
       # apron-scharf (lib/resolve/apron-scharf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_APRON_SCHARF: ${OLY_APRON_SCHARF:-}
-      # ligageld (lib/resolve/ligageld.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      # ligageld (lib/resolve/ligageld.ts, nur NEUE Spiele): leer = neue Regel ("laufend": laufende Saison plus vier Vorjahre), "wertung" = nur Vorjahre, "neu" = Preisgeld am Saisonende, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_LIGAGELD: ${OLY_LIGAGELD:-}
       # lohn-klassen (lib/resolve/lohn-klassen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_LOHN_KLASSEN: ${OLY_LOHN_KLASSEN:-}

@@ -7,7 +7,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-service";
-import { ligageldAktiv, ligageldLaufendJahr, ligageldPreisgeldFuer, ligageldSockelJahr, ligageldWertungAktiv, ligageldWertungsRang } from "@/lib/sponsors/ligageld-spielstand";
+import { ligageldAktiv, ligageldHatWertung, ligageldLaufendAktiv, ligageldLaufendJahr, ligageldPreisgeldFuer, ligageldSockelJahr, ligageldWertungAktiv, ligageldWertungsRang } from "@/lib/sponsors/ligageld-spielstand";
 import { ligageldPlatzFuer } from "@/lib/sponsors/sponsor-topf-buchung";
 
 export type TvGeldDerSaison = {
@@ -16,6 +16,7 @@ export type TvGeldDerSaison = {
   /**
    * Der Teil nach Platz (C). Stempel `neu`: das Preisgeld, gebucht (Log) oder Hochrechnung auf den heutigen Platz bzw. die Ligamitte.
    * Stempel `wertung` (Bundesliga pur): die LEISTUNG nach der Fuenfjahreswertung, je Spieltag gezahlt, steht vor der Saison fest.
+   * Stempel `laufend`: die Leistung nach laufender Saison plus vier Vorjahren, je Spieltag nach der Tabelle von heute (aendert sich mit jedem Spieltag).
    */
   preisgeld: number;
   /** Sockel + Preisgeld (bzw. Sockel + Leistung). */
@@ -24,8 +25,8 @@ export type TvGeldDerSaison = {
   rang: number | null;
   /** `true`, wenn der Teil nach Platz schon gebucht ist (`neu`: Saisonabrechnung gelaufen; `wertung`: immer, er laeuft je Spieltag und ist keine Hochrechnung). */
   gebucht: boolean;
-  /** `neu` = Preisgeld am Saisonende, `wertung` = Leistung nach der Fuenfjahreswertung je Spieltag. */
-  modus: "neu" | "wertung";
+  /** `neu` = Preisgeld am Saisonende, `wertung` = Leistung nach der Fuenfjahreswertung je Spieltag, `laufend` = dasselbe, aber die laufende Saison zaehlt mit (aktuelle plus vier letzte). */
+  modus: "neu" | "wertung" | "laufend";
 };
 
 function runde2(v: number): number {
@@ -44,9 +45,9 @@ export function tvGeldDerSaison(gameState: GameState, teamId: string): TvGeldDer
     const sockelW = vertrag ? ligageldSockelJahr(gameState, teamId) : 0;
     const laufend = vertrag ? ligageldLaufendJahr(gameState, teamId) : 0;
     const wertungsRang = ligageldWertungsRang(gameState, teamId);
-    // Die Mitte ohne abgeschlossene Saison (erste Saison) ist KEIN echter Platz: dann zeigt die Anzeige "Ligamitte".
-    const hatWertung = (gameState.seasonState?.foundationSeasonHistory?.length ?? 0) + (gameState.seasonState?.seasonSnapshots?.length ?? 0) > 0;
-    return { sockel: runde2(sockelW), preisgeld: runde2(laufend - sockelW), gesamt: runde2(laufend), rang: hatWertung ? wertungsRang : null, gebucht: true, modus: "wertung" };
+    // Die Mitte ohne Wertung (erste Saison vor dem ersten Spieltag) ist KEIN echter Platz: dann zeigt die Anzeige "Ligamitte".
+    const hatWertung = ligageldHatWertung(gameState);
+    return { sockel: runde2(sockelW), preisgeld: runde2(laufend - sockelW), gesamt: runde2(laufend), rang: hatWertung ? wertungsRang : null, gebucht: true, modus: ligageldLaufendAktiv(gameState) ? "laufend" : "wertung" };
   }
   const sockel = getTeamSponsorContract(gameState, teamId) ? ligageldSockelJahr(gameState, teamId) : 0;
   const logId = `ligageld:${gameState.season.id}:preisgeld`;
@@ -60,6 +61,10 @@ export function tvGeldDerSaison(gameState: GameState, teamId: string): TvGeldDer
 /** Hover-/Notiztext des Postens "TV-Gelder": Sockel, Preisgeld (bzw. Leistung), Platz, gebucht oder Hochrechnung. */
 export function tvGeldNotiz(tv: TvGeldDerSaison): string {
   const komma = (v: number) => (Math.round(v * 10) / 10).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  if (tv.modus === "laufend") {
+    const rang = tv.rang == null ? "Ligamitte, noch keine Wertung" : `Rang ${komma(tv.rang)} in der Wertung aus laufender Saison und vier Vorjahren`;
+    return `Sockel ${komma(tv.sockel)} + Leistung ${komma(tv.preisgeld)} (${rang}), je Spieltag gezahlt`;
+  }
   if (tv.modus === "wertung") {
     const rang = tv.rang == null ? "Ligamitte, noch keine abgeschlossene Saison" : `Rang ${komma(tv.rang)} in der Fünfjahreswertung`;
     return `Sockel ${komma(tv.sockel)} + Leistung ${komma(tv.preisgeld)} (${rang}), je Spieltag gezahlt`;

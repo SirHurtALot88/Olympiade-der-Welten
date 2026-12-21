@@ -100,6 +100,8 @@ export type SchattenWeltDaten = {
   ligageld?: boolean;
   /** Zusatz zu `ligageld` (Stempelwert `wertung`, 21.12.): das Ligageld folgt der Mehrjahreswertung (Plaetze der letzten Saisons) statt dem Preisgeld der laufenden Saison. */
   ligageldWertung?: boolean;
+  /** Zusatz zu `ligageldWertung` (Stempelwert `laufend`, 21.12.): die Schnell-Wertung der laufenden Saison zaehlt mit Gewicht 5, dazu die vier letzten Vorjahre. */
+  ligageldLaufend?: boolean;
   /** Sponsor-Topf je Auslandsliga (`<Kontinent>-<Stufe>`) der letzten Saison, Bezug der Bremse (nur mit Stempel `auslandBuchung`). */
   topf?: Record<string, number>;
 };
