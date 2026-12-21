@@ -146,8 +146,8 @@ export function quellenNetto(q: ZuwachsQuellen): number {
 
 const TEXTE: Record<QuelleId, { label: string; erklaerung: string }> = {
   einsaetze: {
-    label: "Einsätze in Disziplinen",
-    erklaerung: "Leistung in den Spielen: gute Auftritte legen Attributpunkte drauf, schwache nehmen welche weg. Je Spieltag aus den echten Ergebnissen, für die Zukunft als Erwartung.",
+    label: "Leistung in Disziplinen (gegen Erwartung)",
+    erklaerung: "Spielt er unter Erwartung, kostet das Punkte; spielt er darüber, bringt es welche. Je Spieltag aus den echten Ergebnissen, für die Zukunft als Erwartung.",
   },
   training: {
     label: "Training selbst",
