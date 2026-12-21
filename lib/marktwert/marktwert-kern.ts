@@ -38,6 +38,8 @@ export type MwZahlen = {
   daempfung: number;
   /** Sprung bei Ereignissen (Talentsprung, Medaille, Rekord, Titel, schwere Verletzung, Wechsel): sofort dieser Anteil der Luecke. */
   sprung: number;
+  /** Ein Ziel, das um mindestens diesen Anteil vom gezeigten Wert abweicht (Talentsprung, Einbruch), zaehlt selbst als Ereignis: der Markt reagiert sofort mit `sprung`. */
+  sprungSchwelle: number;
 };
 
 export const MW_ZAHLEN: MwZahlen = {
@@ -54,6 +56,7 @@ export const MW_ZAHLEN: MwZahlen = {
   rufNull: 0.25,
   daempfung: 0.2,
   sprung: 0.5,
+  sprungSchwelle: 0.15,
 };
 
 const stufe = (tabelle: Array<[number, number]>, alter: number) => (tabelle.find((z) => alter <= z[0]) ?? tabelle[tabelle.length - 1]!)[1];

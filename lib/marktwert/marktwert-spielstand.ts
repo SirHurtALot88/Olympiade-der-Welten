@@ -129,7 +129,7 @@ export type MarktwertZerlegung = MwTeile & {
 };
 
 /** Zielwert und die drei Faktoren eines Spielers (ohne Daempfung). Ohne Alter oder Attributbogen: Zukunft 1 (der Leistungswert traegt allein). */
-export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: MwZahlen = MW_ZAHLEN, anker?: { g0: number | null; g1: number | null }): MarktwertZerlegung {
+export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: MwZahlen = MW_ZAHLEN, anker?: { g0: number | null; g1: number | null; anteil?: number }): MarktwertZerlegung {
   const lw = leistungswertFuer(spieler);
   const leistung = leistungVon(spieler, gameState.season.id);
   const staerke = staerkeVon(spieler);
@@ -138,7 +138,7 @@ export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: Mw
     const teile = marktwertTeileFuer({ lw, alter: 26, rating: staerke ?? 50, marktLuecke: 0, leistung, ruf: RUF_NEUTRAL, lwVon: () => Math.max(1, lw) }, Z);
     return { ...teile, zukunft: 1, ziel: lw * teile.leistung * teile.ruf, lw, alter: alterBasis, staerke, luecke: 0 };
   }
-  const alter = alterBasis + saisonAnteil(gameState);
+  const alter = alterBasis + (anker?.anteil ?? saisonAnteil(gameState));
   const pot = potenzialKarte(gameState).get(spieler.id);
   const wahreLuecke = pot == null ? 0 : Math.max(0, pot - staerke);
   const hype01 = altersZufall(spieler.id, "mw", "hype");
@@ -174,6 +174,33 @@ export function marktwertFuerId(gameState: Quelle | null | undefined, playerId: 
 /** Auf zwei Stellen gerundet (Buch klein halten). */
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
+/** Eine Verletzung ab so vielen Spieltagen Ausfall zaehlt als schwer (Ereignis im Marktwert). */
+export const SCHWERE_VERLETZUNG_TAGE = 2;
+
+function spieltagNummer(matchdayId: string | null | undefined): number | null {
+  const m = /-md-(\d+)$/.exec(matchdayId ?? "");
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * EREIGNISSE EINES SPIELTAGS (Papier Abschnitt 6 „Wann der Marktwert sich bewegt“): wer in diesem Spieltag den Verein gewechselt hat (Kauf, Verkauf, Vertragsende in der
+ * Transfer-Historie dieses Spieltags) oder sich schwer verletzt hat (Ausfall ab `SCHWERE_VERLETZUNG_TAGE` Spieltagen), geht mit dem Sprung (halbe Luecke) statt der Daempfung.
+ * Talentsprung und Einbruch erkennt das Buch selbst (`sprungSchwelle`); Medaille, Rekord und Titel kommen mit dem Ruf (M7).
+ */
+export function ereignisseDesSpieltags(gameState: Pick<GameState, "seasonState" | "transferHistory">, matchdayId: string): Set<string> {
+  const ids = new Set<string>();
+  for (const t of gameState.transferHistory ?? []) {
+    if (t.matchdayId === matchdayId && (t.transferType === "buy" || t.transferType === "sell")) ids.add(t.playerId);
+  }
+  const jetzt = spieltagNummer(matchdayId);
+  for (const e of gameState.seasonState?.playerAvailabilityState ?? []) {
+    if (e.injuryStatus !== "injured" || e.injuredAtMatchdayId !== matchdayId) continue;
+    const bis = spieltagNummer(e.injuryUntilMatchday);
+    if (jetzt != null && bis != null && bis - jetzt + 1 >= SCHWERE_VERLETZUNG_TAGE) ids.add(e.playerId);
+  }
+  return ids;
+}
+
 /**
  * FORTSCHREIBUNG JE SPIELTAG (M2): bei Stempel `neu` geht der gezeigte Marktwert jedes Spielers um 20 % der Luecke auf den Zielwert zu, bei einem Ereignis (Talentsprung, Wechsel,
  * schwere Verletzung) um die Haelfte; das Alter gleitet mit dem Saisonanteil. Je Spieltag genau einmal (`letzter`), rein, idempotent, ohne Stempel `neu` dieselbe Referenz.
@@ -184,6 +211,7 @@ export function schreibeMarktwertBuchFort<T extends Quelle>(gameState: T, matchd
   const buch = marktwertBuchVon(gameState);
   if (buch && buch.saison === gameState.season.id && buch.letzter === matchdayId) return gameState;
   const neueSaison = !buch || buch.saison !== gameState.season.id;
+  const anteil = saisonAnteil(gameState);
   const werte: Record<string, MwBuchZeile> = {};
   for (const p of gameState.players) {
     const lw = leistungswertFuer(p);
@@ -192,8 +220,9 @@ export function schreibeMarktwertBuchFort<T extends Quelle>(gameState: T, matchd
     const staerke = staerkeVon(p);
     const g0 = neueSaison ? (staerke ?? alt?.[2] ?? 0) : (alt?.[2] ?? staerke ?? 0);
     const g1 = neueSaison ? (alt ? alt[2] : null) : (alt ? alt[3] : null);
-    const ziel = marktwertZerlegungFuer(gameState, p, Z, { g0, g1 }).ziel;
-    const gezeigt = alt ? gedaempft(alt[0], ziel, ereignisIds?.has(p.id) ? Z.sprung : Z.daempfung) : ziel;
+    const ziel = marktwertZerlegungFuer(gameState, p, Z, { g0, g1, anteil }).ziel;
+    const ereignis = ereignisIds?.has(p.id) || (alt != null && alt[0] > 0 && Math.abs(ziel / alt[0] - 1) >= Z.sprungSchwelle);
+    const gezeigt = alt ? gedaempft(alt[0], ziel, ereignis ? Z.sprung : Z.daempfung) : ziel;
     werte[p.id] = [r2(gezeigt), r2(ziel), r2(g0), g1 == null ? null : r2(g1)];
   }
   const neu: MarktwertBuch = { saison: gameState.season.id, tag: (neueSaison ? 0 : buch!.tag) + 1, letzter: matchdayId, werte };

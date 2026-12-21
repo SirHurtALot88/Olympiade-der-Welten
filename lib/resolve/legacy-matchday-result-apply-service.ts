@@ -140,6 +140,7 @@ import type { PersistenceService } from "@/lib/persistence/types";
 import { db } from "@/src/server/db";
 import { applyFatigueAndInjuryAfterMatchday, attachMatchdayInjuryPerformanceToContexts, buildMatchdayInjuryRollMap } from "@/lib/fatigue/fatigue-injury-service";
 import { accumulateMatchdayTrainingProgress } from "@/lib/training/matchday-training-accumulator";
+import { ereignisseDesSpieltags, schreibeMarktwertBuchFort } from "@/lib/marktwert/marktwert-spielstand";
 import { bestimmeAusfallSpielerFuerSpieltag } from "@/lib/training/spieltag-training";
 import { trainingJeSpieltagFuer } from "@/lib/training/training-je-spieltag-schalter";
 import { refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-service";
@@ -1177,13 +1178,17 @@ export class LegacyMatchdayResultApplyService {
       spieltagOffen,
     });
 
+    // MARKTWERT-BUCH (21.12., Stempel `marktwertModell`, lib/marktwert/marktwert-spielstand.ts): nach dem Training dieses Spieltags (frische Staerke, frische Einsatz-Einheiten) geht der gezeigte
+    // Marktwert jedes Spielers 20 % der Luecke auf den Zielwert zu (Ereignis: die Haelfte). Je Spieltag genau einmal, erst wenn der Spieltag komplett gewertet ist; ohne Stempel `neu` dieselbe Referenz.
+    const marktwertGameState = spieltagOffen ? accumulatedGameState : schreibeMarktwertBuchFort(accumulatedGameState, params.matchdayId, ereignisseDesSpieltags(accumulatedGameState, params.matchdayId));
+
     // STAFFEL O7 "EINGESPIELTE PAARE" (11.10., lib/season/staffel-wechsel-paar-bonus-service.ts):
     // der Paar-Zaehler wird HIER fortgeschrieben, nicht im Auto-Run — durch diesen Apply laeuft
     // jeder Spieltagspfad (Arena-Hintergrundlauf, Auto-Run, Apply-Route, MVP-Scoring). Nur Teams,
     // deren Staffel in genau diesem Apply gebucht ist (eine Teil-Buchung nach D1 ohne Staffel
     // zaehlt nichts); idempotent je Spieltag, damit der D2-Commit nach dem D1-Commit und jedes
     // erneute Buchen nichts doppelt zaehlen. Ohne Staffel an diesem Spieltag: derselbe gameState.
-    const staffelPaarGameState = updateStaffelWechselPaareAfterMatchday(accumulatedGameState, {
+    const staffelPaarGameState = updateStaffelWechselPaareAfterMatchday(marktwertGameState, {
       saveId: params.saveId,
       seasonId: params.seasonId,
       matchdayId: params.matchdayId,
