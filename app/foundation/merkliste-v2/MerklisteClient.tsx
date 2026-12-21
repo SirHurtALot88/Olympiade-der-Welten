@@ -48,7 +48,7 @@ export default function MerklisteClient({
   return (
     <div className="merkliste-view" data-testid="merkliste-view">
       <SeitenInfo seite="merkliste" />
-      <div className="merkliste-head">
+      <div className="merkliste-head" data-testid="merkliste-kopf">
         <div>
           <span className="merkliste-eyebrow">Merkliste</span>
           <h2 className="merkliste-title">Was du im Auge behältst</h2>
@@ -66,7 +66,7 @@ export default function MerklisteClient({
       ) : null}
 
       {ansicht.teams.length > 0 ? (
-        <section className="merkliste-block" aria-label="Gemerkte Teams">
+        <section className="merkliste-block" aria-label="Gemerkte Teams" data-testid="merkliste-teams">
           <h3 className="merkliste-block-title">
             Teams <span className="merkliste-block-count nl-tnum">{formatNlNumber(ansicht.teams.length, 0)}</span>
           </h3>
@@ -109,7 +109,7 @@ export default function MerklisteClient({
       ) : null}
 
       {ansicht.spieler.length > 0 ? (
-        <section className="merkliste-block" aria-label="Gemerkte Spieler">
+        <section className="merkliste-block" aria-label="Gemerkte Spieler" data-testid="merkliste-spieler">
           <h3 className="merkliste-block-title">
             Spieler <span className="merkliste-block-count nl-tnum">{formatNlNumber(ansicht.spieler.length, 0)}</span>
           </h3>
