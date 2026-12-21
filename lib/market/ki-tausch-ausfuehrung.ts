@@ -13,21 +13,24 @@ import { kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
 
 const TAUSCH_QUELLE = "angebot_vorgang";
 
-export type TauschWeg = "tausch" | "markt" | null;
+export type TauschWeg = { weg: "tausch" | "markt" | null; /** Gehalt des abgegebenen Spielers: der Kauf des Ziels rechnet es netto (`tauschGehalt`). */ gehaltAbgang: number };
 
 export function fuehreTauschAbgangAus(
   input: { saveId: string; persistence: PersistenceService },
-  angebot: Pick<AngebotVorgangRecord, "id" | "kaeuferTeamId" | "verkaeuferTeamId" | "tauschAbgangPlayerId" | "betrag" | "kiGrenze" | "kiZahlung">,
+  angebot: Pick<AngebotVorgangRecord, "id" | "kaeuferTeamId" | "verkaeuferTeamId" | "playerId" | "tauschAbgangPlayerId" | "betrag" | "kiGrenze" | "kiZahlung">,
   schluessel: string,
+  /** Gehalt des Ziels beim Verkaeufer (der Verkauf ist schon gebucht, der Eintrag nicht mehr da). */
+  gehaltZiel: number,
 ): TauschWeg {
   const abgang = angebot.tauschAbgangPlayerId;
-  if (!abgang) return null;
+  if (!abgang) return { weg: null, gehaltAbgang: 0 };
   const vorher = input.persistence.getSaveById(input.saveId);
   if (!vorher) throw new Error("tausch_kein_spielstand");
   const g: GameState = vorher.gameState;
   const roster = g.rosters.find((eintrag) => eintrag.teamId === angebot.kaeuferTeamId && eintrag.playerId === abgang);
   if (!roster) throw new Error("tausch_abgang_nicht_mehr_im_kader");
   const spieler = g.players.find((eintrag) => eintrag.id === abgang);
+  const gehaltAbgang = roster.salary ?? 0;
   const preis = Math.round(marktwertFuer(g, spieler) * 100) / 100;
   const verkaeuferKader = g.rosters.filter((eintrag) => eintrag.teamId === angebot.verkaeuferTeamId).length;
 
@@ -53,9 +56,11 @@ export function fuehreTauschAbgangAus(
           purchasePriceOverride: preis,
           purchasePriceOverrideReason: TAUSCH_QUELLE,
           bypassSoldThisSeasonCooldown: true,
+          // Der Verkaeufer hat das Ziel schon abgegeben: sein Gehalt zaehlt netto gegen das, was er zuruecknimmt.
+          ...(gehaltZiel > 0 ? { tauschGehalt: gehaltZiel } : {}),
           idempotencyKey: `${schluessel}:tausch-kauf`,
         });
-        if (kauf.activePlayerCreated) return "tausch";
+        if (kauf.activePlayerCreated) return { weg: "tausch", gehaltAbgang };
       }
     } catch {
       // weiter zur zweiten Wahl, nach Rueckkehr zum Stand davor
@@ -77,5 +82,5 @@ export function fuehreTauschAbgangAus(
   const abfindung = Math.max(0, -(verkauf.netProceeds ?? 0));
   const spielraum = Math.max(0, (angebot.kiGrenze ?? angebot.kiZahlung ?? angebot.betrag) - angebot.betrag);
   if (abfindung > spielraum + 1e-9) throw new Error("tausch_abfindung_zu_teuer");
-  return "markt";
+  return { weg: "markt", gehaltAbgang };
 }

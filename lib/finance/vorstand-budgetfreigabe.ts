@@ -1081,7 +1081,7 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
 export function pruefeKaufGegenVorstandFreigabe(
   gameState: GameState,
   teamId: string,
-  input: { fee: number; salary: number; rosterBefore: number; playerMin: number | null; laufzeit?: number | null },
+  input: { fee: number; salary: number; rosterBefore: number; playerMin: number | null; laufzeit?: number | null; tauschGehalt?: number },
 ): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
   return pruefeKaufGegenRahmen(kaufRahmen(gameState, teamId), teamId, input);
 }
@@ -1106,9 +1106,13 @@ export function gehaltPolsterBedarf(stand: Pick<VorstandBudgetStand, "gehalt">, 
 export function pruefeKaufGegenRahmen(
   rahmen: KaufRahmen,
   teamId: string,
-  input: { fee: number; salary: number; rosterBefore: number; playerMin?: number | null; laufzeit?: number | null },
+  input: { fee: number; salary: number; rosterBefore: number; playerMin?: number | null; laufzeit?: number | null; tauschGehalt?: number },
 ): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
   const stand = rahmen.stand;
+  // KI-TAUSCH: der Abgang des selben Wechsels ist schon verkauft; das Gehalt zaehlt netto (nur der Zuwachs ueber dem, was ging), der Stand davor ist der Massstab fuer Rahmen und Polster.
+  const tausch = Math.max(0, input.tauschGehalt ?? 0);
+  const standDavor = tausch > 0 ? { ...stand, gehalt: { ...stand.gehalt, ausgegeben: stand.gehalt.ausgegeben + tausch } } : stand;
+  const gehaltNetto = Math.max(0, Math.max(0, input.salary) - tausch);
   if (!rahmen.gedeckelt) return { ok: true, reason: null, stand };
   if (input.rosterBefore < rahmen.pflichtKader) return { ok: true, reason: null, stand };
   const grenze = rahmen.grenzeFuer(input.rosterBefore, 0, 0);
@@ -1118,11 +1122,11 @@ export function pruefeKaufGegenRahmen(
     return { ok: false, reason: "vorstand_transferbudget_nicht_freigegeben", stand };
   }
   // KAUF HALTBAR: das Gehalt ueber den festen Einnahmen muss ueber die Laufzeit aus dem Polster gedeckt sein (dasselbe Polster wie die Abloese, jeder Coin nur einmal).
-  if (input.fee + gehaltPolsterBedarf(stand, Math.max(0, input.salary), input.laufzeit) > feeGrenze + 1e-9) {
+  if (input.fee + gehaltPolsterBedarf(standDavor, gehaltNetto, input.laufzeit) > feeGrenze + 1e-9) {
     zaehleSperre("kauf_gehalt", teamId);
     return { ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben", stand };
   }
-  if (Math.max(0, input.salary) > Math.max(rahmen.gehaltFrei, grenze.salary) + 1e-9) {
+  if (gehaltNetto > Math.max(rahmen.gehaltFrei - tausch, grenze.salary) + 1e-9) {
     zaehleSperre("kauf_gehalt", teamId);
     return { ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben", stand };
   }

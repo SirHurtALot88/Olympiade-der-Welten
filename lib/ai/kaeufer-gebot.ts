@@ -83,6 +83,8 @@ type Ziel = {
   disziplinId: string | null;
   /** KI-TAUSCH: der Gehaltsrahmen reicht nur mit einem Abgang (gewaehlt erst bei der Nennung). */
   tausch: boolean;
+  /** KI-TAUSCH: das Gehalt, das der Verkaeufer mit dem Ziel abgibt (sein Rahmen nach dem Abgang). */
+  besitzerGehalt: number;
 };
 
 type TeamRechnung = {
@@ -166,7 +168,7 @@ function bereiteTeamVor(
     // KI-TAUSCH: reicht der freie Gehaltsrahmen nicht, kommt das Ziel nur in Frage, wenn ein eigener Abgang das Gehalt deckt (Kauf und Abgang sind im Wechsel gekoppelt).
     const brauchtTausch = gehaltFrei != null && view.salary > gehaltFrei;
     // Gehoert das Ziel einem Menschen, gibt es keinen Tausch (kein ungefragter Tauschspieler), nur Geld.
-    if (brauchtTausch && !(kiTauschAktivFuer(gameState) && istKiTeam(gameState, zeile.eintrag.teamId) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei, new Set(), verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, view.salary)) != null)) continue;
+    if (brauchtTausch && !(kiTauschAktivFuer(gameState) && istKiTeam(gameState, zeile.eintrag.teamId) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei, new Set(), verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0)) != null)) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     if (!(buyUtility({ ...view, preisAbloese: 0.1 * view.marketValue }, zustand) > stoppGelegenheit)) continue;
     const richtpreisErgebnis = abloeseFuerMitStufe(gameState, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId });
@@ -211,6 +213,7 @@ function bereiteTeamVor(
       view,
       disziplinId: besteDisziplin(zustand, view),
       tausch: brauchtTausch,
+      besitzerGehalt: zeile.eintrag.salary ?? 0,
     });
   }
   ziele.sort((a, b) => b.vorsprung - a.vorsprung || (a.playerId < b.playerId ? -1 : 1));
@@ -304,7 +307,7 @@ export function berechneKaeuferGebote(
       // KI-TAUSCH: den Abgang jetzt waehlen (jeder Abgang nur einmal je Abschluss); keiner mehr frei, dann kein Gebot.
       let abgang: string | null = null;
       if (ziel.tausch) {
-        const wahl = waehleTauschAbgang(gameState, team.teamId, ziel.view.salary, team.gehaltFrei ?? 0, team.abgaengeVergeben, verkaeuferKapazitaetFuer(gameState, ziel.besitzerTeamId, ziel.view.salary));
+        const wahl = waehleTauschAbgang(gameState, team.teamId, ziel.view.salary, team.gehaltFrei ?? 0, team.abgaengeVergeben, verkaeuferKapazitaetFuer(gameState, ziel.besitzerTeamId, ziel.besitzerGehalt));
         if (!wahl) continue;
         abgang = wahl.playerId;
       }
