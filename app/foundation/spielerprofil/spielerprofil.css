@@ -612,7 +612,7 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 /* Wahl des Vergleichsspielers im Regieband (Chris, 21.12.) */
 .spr-slot .spr-vgl-wahl { display: inline-flex; align-items: center; gap: 0.5em; }
 .spr-slot .vgl-wahl { margin-top: 0; align-self: center; }
-.vgl-liste--fest { position: fixed; right: auto; width: 340px; z-index: 400; }
+.vgl-liste--fest { position: fixed; right: auto; width: 340px; z-index: var(--z-hover); }
 .vgl-portal { display: contents; }
 .spr-slot .vgl-knopf { max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; padding: 0 0.55em; font-size: 0.82em; }
 .vgl-zeile--kein .vgl-ohne { background: transparent; border: 1px dashed var(--bc-linie-2); }
