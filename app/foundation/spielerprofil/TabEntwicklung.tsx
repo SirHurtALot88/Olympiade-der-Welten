@@ -12,6 +12,7 @@ import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/officia
 import { NebelBand, Tafel, achseKlasse, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { saisonAnzeige } from "@/lib/season/season-label";
+import { ZuwachsQuellenBlock } from "@/components/foundation/zuwachs-quellen/ZuwachsQuellen";
 
 export type TrainingSteuerung = {
   row: TrainingPlayerRowView | null;
@@ -146,7 +147,7 @@ export function TabEntwicklung({
         </div>
       </Tafel>
 
-      <div style={{ display: "grid", gridTemplateRows: "auto minmax(0, 1fr) minmax(0, 0.8fr)", gap: "0.72em", minHeight: 0 }}>
+      <div style={{ display: "grid", gridTemplateRows: "auto auto minmax(0, 1fr) minmax(0, 0.8fr)", gap: "0.72em", minHeight: 0 }}>
         <Tafel titel="Training" klein={training.readOnly ? "nur Ansicht" : "dein Plan"} testId="spielerprofil-training">
           {training.row && !nebel ? (
             <div className="spr-trn">
@@ -185,6 +186,13 @@ export function TabEntwicklung({
                 <strong className="spr-t">{zahl(training.row.totalXp, 0)}</strong>
               </div>
             </div>
+          ) : (
+            <div className="spr-leer">{nebel ? "Das Training eines fremden Spielers siehst du nicht." : "Nur für Spieler deines Teams."}</div>
+          )}
+        </Tafel>
+        <Tafel titel="Zuwachs nach Quelle" klein="bis Saisonende" testId="spielerprofil-zuwachs-quellen">
+          {data.zuwachsQuellen && !nebel ? (
+            <ZuwachsQuellenBlock quellen={data.zuwachsQuellen} testId="spielerprofil-quellen" />
           ) : (
             <div className="spr-leer">{nebel ? "Das Training eines fremden Spielers siehst du nicht." : "Nur für Spieler deines Teams."}</div>
           )}

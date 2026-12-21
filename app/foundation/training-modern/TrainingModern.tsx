@@ -70,6 +70,7 @@ import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
 import PlanR2 from "./PlanR2";
 import "./training-modern.css";
+import { ZuwachsQuellenBlock } from "@/components/foundation/zuwachs-quellen/ZuwachsQuellen";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 
@@ -368,7 +369,7 @@ function BremseZeichen({ bremse }: { bremse: BremseKurz | null }) {
     <span
       className={`te-brems${bremse.mitMaximum ? " is-max" : ""}`}
       data-testid="training-bremse-zeichen"
-      data-bc-tip={`${bremse.text}. ${grund}. Davon fließen ${zahl(bremse.umgeleitet, 2)} SP als Nebeneffekt in andere Attribute.`}
+      data-bc-tip={`${bremse.text}. ${grund}. Davon fließen ${zahl(bremse.umgeleitet, 2)} AP als Nebeneffekt in andere Attribute.`}
     >
       ▲ −{bremse.verlustProzent} %
     </span>
@@ -402,7 +403,7 @@ function TransparenzBlock({ t, rechts }: { t: SpieltagsTransparenz | null; recht
         <Tipp
           text={
             bremse
-              ? `${bremse.attribute.map(bremsGrundText).join(". ")}. Der Weg bringt ${bremse.verlustProzent} % weniger als ohne Bremse; nur ${zahl(bremse.umgeleitet, 2)} SP davon fließen als Nebeneffekt in andere Attribute.`
+              ? `${bremse.attribute.map(bremsGrundText).join(". ")}. Der Weg bringt ${bremse.verlustProzent} % weniger als ohne Bremse; nur ${zahl(bremse.umgeleitet, 2)} AP davon fließen als Nebeneffekt in andere Attribute.`
               : "Alle Attribute des Weges haben noch Luft bis zu ihrem Limit und zum Maximum 99: keine Bremse."
           }
           rechts={rechts}
@@ -1202,6 +1203,10 @@ function SpielerAnsicht({
             <p className="te-hinweis">Kein Ziel gesetzt.</p>
           )}
         </div>
+        <div className="te-blick__plan te-quellen" data-testid="training-quellen">
+          <span className="te-gk">Woher der Zuwachs kommt</span>
+          <ZuwachsQuellenBlock quellen={zeile.quellen} />
+        </div>
         <div className="te-blick__plan">
           <span className="te-gk">Entwicklung vor Verkauf</span>
           <div className="te-kv">
@@ -1239,7 +1244,7 @@ function SpielerAnsicht({
             <>
               <div className="te-verlauf__balken">
                 {verlauf.map((v) => (
-                  <span key={v.matchdayId} className="te-verlauf__tag" data-bc-tip={`Spieltag ${v.spieltag ?? "?"}: ${v.status === "verletzt" ? "verletzt, kein Training" : `${vz(v.summe, 2)} SP · ${v.modus ?? ""}`}`}>
+                  <span key={v.matchdayId} className="te-verlauf__tag" data-bc-tip={`Spieltag ${v.spieltag ?? "?"}: ${v.status === "verletzt" ? "verletzt, kein Training" : `${vz(v.summe, 2)} AP · ${v.modus ?? ""}`}`}>
                     <b className={`bc-t ${v.status === "verletzt" ? "" : deltaKlasse(v.summe, 0.005)}`}>{v.status === "verletzt" ? "Reha" : vz(v.summe, 2)}</b>
                     <span className="te-verlauf__saeule">
                       <i
@@ -1254,7 +1259,7 @@ function SpielerAnsicht({
                 ))}
               </div>
               <p className="te-hinweis">
-                Gebucht bisher <b className={`bc-t ${deltaKlasse(gesamtVerlauf, 0.005)}`}>{vz(gesamtVerlauf, 2)}</b> SP in {verlauf.filter((v) => v.status === "trainiert").length}{" "}
+                Gebucht bisher <b className={`bc-t ${deltaKlasse(gesamtVerlauf, 0.005)}`}>{vz(gesamtVerlauf, 2)}</b> AP in {verlauf.filter((v) => v.status === "trainiert").length}{" "}
                 Spieltagen.
               </p>
             </>
@@ -1424,13 +1429,13 @@ export default function TrainingModern(props: TrainingModernProps) {
               ) : null}
             </div>
             <div className="te-kennzahlen">
-              <div data-bc-tip="Netto: Zuwachs durch Training minus Abbau, als Summe über den Kader bis Saisonende (Prognose). SP = Skillpunkte.">
+              <div data-bc-tip="Netto: Zuwachs durch Training minus Abbau, als Summe über den Kader bis Saisonende (Prognose). AP = Attributpunkte.">
                 <em>Kader netto</em>
                 <strong className={`bc-t ${ton(kenn.nettoSumme)}`}>{vz(kenn.nettoSumme, 1)}</strong>
-                <small>SP bis Saisonende</small>
+                <small>AP bis Saisonende</small>
               </div>
-              <div data-testid="training-kennzahl-sp" data-bc-tip="SP = Skillpunkte: Summe der Skillpunkte aus dem Training im Kader bis Saisonende (Prognose). Kader netto rechnet Leistung und Abbau dazu.">
-                <em>Skillpunkte</em>
+              <div data-testid="training-kennzahl-sp" data-bc-tip="AP = Attributpunkte: Summe der Attributpunkte aus dem Training im Kader bis Saisonende (Prognose). Kader netto rechnet Leistung und Abbau dazu.">
+                <em>Attributpunkte</em>
                 <strong className={`bc-t ${ton(kenn.spSumme)}`}>{vz(kenn.spSumme, 1)}</strong>
                 <small>Kader, bis Saisonende</small>
               </div>
@@ -1556,7 +1561,7 @@ export default function TrainingModern(props: TrainingModernProps) {
             <button type="button" className="te-link" onClick={onZurKlassik}>
               Klassische Trainingsseite
             </button>
-            <span>Einheit SP = Skillpunkte · Zuwächse sind Prognosen der Engine, gebucht wird je Spieltag</span>
+            <span>Einheit AP = Attributpunkte · Zuwächse sind Prognosen der Engine, gebucht wird je Spieltag</span>
           </footer>
         ) : null}
       </div>

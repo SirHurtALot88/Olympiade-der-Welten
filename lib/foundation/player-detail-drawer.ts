@@ -1,3 +1,5 @@
+import { zuwachsQuellenFuerSpieler } from "@/lib/training/zuwachs-quellen-spieler";
+import type { ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
 import { jahresplanMitSaisonLabels } from "@/lib/contracts/vertragslaufzeit";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { ContractYearSalary, DisciplineCategory, GameState, Player, PlayerGeneratorAttributeName, RosterEntry, SeasonSnapshotTransferRecord, Team, TeamStrategyProfile } from "@/lib/data/olyDataTypes";
@@ -484,6 +486,8 @@ export type PlayerDetailDrawerData = {
   attributeHistoryRows: PlayerAttributeHistoryRow[];
   /** Kumulierte Trainings-Prognose der laufenden Saison (null wenn keine Spieltage gespielt). */
   seasonTrainingForecast: PlayerSeasonTrainingForecast | null;
+  /** Woher die Attributpunkte bis Saisonende kommen (Einsaetze, Training, Einrichtung, Anlage, Alter ...); nur eigene Spieler, sonst `null`. */
+  zuwachsQuellen?: ZuwachsQuellen | null;
   /** Uebersetzung des Attribut-Forecasts in Diszi-Werte (siehe player-discipline-training-forecast). */
   disciplineTrainingForecast: PlayerDisciplineTrainingForecast | null;
   progressionEconomyPreview: {
@@ -2543,6 +2547,8 @@ export function buildPlayerDrawerDataFromGameState(input: {
           facilities: team ? getTeamFacilityState(input.gameState, team.teamId) : undefined,
         })
       : null;
+  // Herkunft des Zuwachses (21.12.): gleiche Sichtbarkeit wie die Saison-Prognose, eigene Rechnung mit dem Ziel der Buchung.
+  const zuwachsQuellen = team && rosterEntry && (team.humanControlled !== false || DEBUG_FORCE_PLAYER_VISIBILITY) ? zuwachsQuellenFuerSpieler(input.gameState, player.id) : null;
   // Was der Attribut-Forecast in den DISZIPLINEN bedeutet. Haengt am selben Sichtbarkeitsgatter
   // wie `seasonTrainingForecast` — ohne Forecast gibt es hier nichts zu uebersetzen.
   const disciplineTrainingForecast = buildPlayerDisciplineTrainingForecast({
@@ -2802,6 +2808,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     trainingHistoryRows,
     attributeHistoryRows,
     seasonTrainingForecast,
+    zuwachsQuellen,
     disciplineTrainingForecast,
     seasonPerformance,
     transferContext: {

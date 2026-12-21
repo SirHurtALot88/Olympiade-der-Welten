@@ -12,6 +12,7 @@ import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
 import { stufeFuer } from "@/lib/foundation/stufen-farbe";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
+import { ZuwachsQuellenBlock } from "@/components/foundation/zuwachs-quellen/ZuwachsQuellen";
 import type { KurzEntwicklung } from "@/lib/foundation/spielerprofil-kurz-entwicklung";
 import { ACHSEN, ATTRIBUT_LABEL, PP_ZIELLINIE, bestimmeEinsatzHinweis, gehaltJeSpieltag, grobBereich, grobeRangStufe } from "@/lib/foundation/spielerprofil-modell";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
@@ -373,6 +374,12 @@ export function ReiterEntwicklung({
           <TrainingKurz entwicklung={entwicklung} />
         )}
       </Abschnitt>
+
+      {eigener && !nebel && data.zuwachsQuellen ? (
+        <Abschnitt titel="Woher der Zuwachs kommt" klein="Prognose bis Saisonende" testId="spielerkurzprofil-zuwachs-quellen">
+          <ZuwachsQuellenBlock quellen={data.zuwachsQuellen} testId="spielerkurzprofil-quellen" />
+        </Abschnitt>
+      ) : null}
 
       {aenderungen.length > 0 ? (
         <Abschnitt titel="Seit Saisonstart" klein="größte Veränderungen" testId="spielerkurzprofil-aenderungen">

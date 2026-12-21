@@ -22,6 +22,7 @@ import { fuehreTagZusammen, leistungsErwartungJeTag, type AttributWerte } from "
 import { berechneSpieltagsZuwachs, bestimmeAusfallSpielerFuerSpieltag, hatVollenAttributbogen } from "@/lib/training/spieltag-training";
 import type { TrainingsGuete } from "@/lib/training/trainings-guete";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+import { addiereTagesQuellen, leereQuellen, type ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
 
 export type SaisonEntwicklungsPrognose = {
   modus: PlayerTrainingMode;
@@ -39,6 +40,8 @@ export type SaisonEntwicklungsPrognose = {
   abbauSumme: number;
   /** T + L - A, Summe ueber die zwoelf Attribute. */
   nettoSumme: number;
+  /** Woher die Punkte kommen (Einsaetze, Training, Einrichtung, Anlage, Entfaltung, Alter ...), nur Anzeige; die Teile ergeben T, L und A. */
+  quellen: ZuwachsQuellen;
   /** Trainingsguete des ersten trainierten Spieltags (Wunsch-Passung, Belastung, Entfaltung), `null` ausserhalb von neu2. */
   guete: TrainingsGuete | null;
   /** Der Spieler mit den projizierten Attributen (fuer die Eignung ueber den Ligarang). */
@@ -122,6 +125,7 @@ export function prognostiziereSaisonEntwicklung(input: {
   const training: AttributWerte = {};
   const leistung: AttributWerte = {};
   const abbau: AttributWerte = {};
+  const quellen = leereQuellen();
   let trainiert = 0;
   let verletzt = 0;
   let guete: TrainingsGuete | null = null;
@@ -145,6 +149,7 @@ export function prognostiziereSaisonEntwicklung(input: {
     addiere(training, tag.t);
     addiere(leistung, tag.p);
     addiere(abbau, tag.a);
+    addiereTagesQuellen(quellen, { t: summe(tag.t), l: summe(tag.p), a: summe(tag.a) }, schritt.quellen);
     const stats = { ...(player.attributeSheetStats as NonNullable<Player["attributeSheetStats"]>) };
     for (const attribute of PROGRESSION_ATTRIBUTE_ORDER) {
       const delta = (tag.t[attribute] ?? 0) + (tag.p[attribute] ?? 0) - (tag.a[attribute] ?? 0);
@@ -169,6 +174,7 @@ export function prognostiziereSaisonEntwicklung(input: {
     leistungSumme: summe(leistung),
     abbauSumme: summe(abbau),
     nettoSumme: r3(summe(training) + summe(leistung) - summe(abbau)),
+    quellen,
     guete,
     spielerNachher: player,
     ersterTrainingsSpieltag,

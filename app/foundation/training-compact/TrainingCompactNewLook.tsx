@@ -79,7 +79,7 @@ const DEVELOPMENT_FILTERS: Array<{ id: TrainingDevelopmentFilter; label: string;
      * keine Upgrades mehr gibt - bitte entfernen".
      *
      * Der NAME war falsch, die Auswahl ist es nicht: der Filter greift auf den Netto-Forecast
-     * (>= +2 SP), und den gibt es unveraendert. Die eigene Kurzbeschreibung sagte das sogar schon
+     * (>= +2 AP), und den gibt es unveraendert. Die eigene Kurzbeschreibung sagte das sogar schon
      * — „Kein Sofort-Upgrade, sondern die Saisonend-Tendenz" —, sie stand nur hinter einem Namen,
      * der das Gegenteil behauptet.
      *
@@ -94,7 +94,7 @@ const DEVELOPMENT_FILTERS: Array<{ id: TrainingDevelopmentFilter; label: string;
      * nennen und keine Bewegung.
      */
     label: "Wächst",
-    hint: "Netto-Forecast ≥ +2 SP über die Saison: Training und Performance übersteigen die Regression deutlich. Eine Tendenz zum Saisonende, keine Sofort-Wirkung.",
+    hint: "Netto-Forecast ≥ +2 AP über die Saison: Training und Performance übersteigen die Regression deutlich. Eine Tendenz zum Saisonende, keine Sofort-Wirkung.",
   },
   {
     id: "regression",
@@ -104,7 +104,7 @@ const DEVELOPMENT_FILTERS: Array<{ id: TrainingDevelopmentFilter; label: string;
   {
     id: "stable",
     label: "Stabil",
-    hint: "Netto-Forecast zwischen 0 und +2 SP ohne hohes Risiko — Training gleicht die laufende Regression etwa aus.",
+    hint: "Netto-Forecast zwischen 0 und +2 AP ohne hohes Risiko — Training gleicht die laufende Regression etwa aus.",
   },
   { id: "all", label: "Alle", hint: "Kompletter Kader" },
 ];
@@ -201,9 +201,9 @@ function getToneBadgeLabel(tone: ReturnType<typeof getDevelopmentTone>) {
  * Zeile (`getCoreTakeaway`).
  */
 function getToneBadgeTooltip(tone: ReturnType<typeof getDevelopmentTone>): string {
-  if (tone === "growth") return "Netto-Forecast ≥ +2 SP. Begründung in der aufgeklappten Zeile.";
+  if (tone === "growth") return "Netto-Forecast ≥ +2 AP. Begründung in der aufgeklappten Zeile.";
   if (tone === "regression") return "Netto-Forecast negativ oder Rückschritt-Risiko hoch. Begründung in der aufgeklappten Zeile.";
-  return "Netto-Forecast 0 bis +2 SP. Begründung in der aufgeklappten Zeile.";
+  return "Netto-Forecast 0 bis +2 AP. Begründung in der aufgeklappten Zeile.";
 }
 
 /** Sanftes Scrollen respektiert `prefers-reduced-motion` statt es zu ignorieren. */
@@ -256,7 +256,7 @@ function sortTrainingPlayerRows(rows: TrainingPlayerRowView[], sortKey: Training
 function getCoreTakeaway(row: TrainingPlayerRowView): string {
   if (row.organicForecast.netSetpoints < 0) {
     const missing = Math.abs(row.organicForecast.netSetpoints);
-    return `Regression drückt stärker als Training + Performance — es fehlen ca. ${formatNlNumber(missing, 1)} SP zum Halten.`;
+    return `Regression drückt stärker als Training + Performance — es fehlen ca. ${formatNlNumber(missing, 1)} AP zum Halten.`;
   }
   if (row.forecast.regressionRisk === "high") {
     return `Wächst noch, aber hohes Rückschritt-Risiko (Druck ${formatNlNumber(row.forecast.regressionPressure, 0)}) — kippt der Druck weiter, fällt das Netto ins Minus.`;
@@ -293,7 +293,7 @@ function NlTrainingForecastBar({
   // der Cap-Marker unten trägt exakt diesen Text bereits in seinem eigenen `title`
   // (Deklutter: keine zweite, identische Tooltip-Kopie für dieselbe Zeile).
   const tooltip = `${entry.attribute}: ${formatNlNumber(entry.before, 1)} → ${formatNlNumber(entry.after, 1)} (${formatNlSignedNumber(entry.delta, 1)}) · T ${formatNlSignedNumber(entry.training, 1)} · Leistung (Erwartung) ${formatNlSignedNumber(entry.performance, 1)} · Abbau ${formatNlSignedNumber(entry.regression, 1)}${
-    regression ? ` · kann fallen: fehlen ca. ${formatNlNumber(Math.abs(entry.delta), 1)} SP zum Halten` : ""
+    regression ? ` · kann fallen: fehlen ca. ${formatNlNumber(Math.abs(entry.delta), 1)} AP zum Halten` : ""
   }`;
 
   return (
@@ -412,7 +412,7 @@ function NlTrainingClassAttributePreview({
     <span
       className="nl-training-class-attrs nl-tnum"
       data-testid="nl-training-class-attr-preview"
-      title={`${entry.label} verteilt das Trainingsbudget so über die Attribute (Schätzung, keine Garantie): ${fullList}. Die Summe dieser Beiträge IST die Brutto-Schätzung der Klasse (${formatNlNumber(entry.estimatedGain, 1)} SP) — gleiche Rechnung, nur vor der Summierung abgegriffen.`}
+      title={`${entry.label} verteilt das Trainingsbudget so über die Attribute (Schätzung, keine Garantie): ${fullList}. Die Summe dieser Beiträge IST die Brutto-Schätzung der Klasse (${formatNlNumber(entry.estimatedGain, 1)} AP) — gleiche Rechnung, nur vor der Summierung abgegriffen.`}
     >
       {top.map((gain) => (
         <span className="nl-training-class-attr-tag" key={`${entry.className}-${gain.attribute}`}>
@@ -425,7 +425,7 @@ function NlTrainingClassAttributePreview({
 }
 
 /**
- * Klassen nach geschätztem Trainings-SP-Zugewinn (siehe `buildTrainingClassGainRanking` für die
+ * Klassen nach geschätztem Trainings-AP-Zugewinn (siehe `buildTrainingClassGainRanking` für die
  * Herleitung). Die aktuell trainierte Klasse ist klar markiert („aktiv"), der Bestwert trägt Gold
  * (Muster-2-Rangskala — nie die Teamfarbe). Seit T6 zeigt jede Klasse zusätzlich, WELCHE Attribute
  * sie für diesen Spieler verbessert (`NlTrainingClassAttributePreview`).
@@ -466,13 +466,13 @@ function NlTrainingClassRanking({
       className="nl-training-class-ranking is-selectable"
       data-testid="nl-training-class-ranking"
       role="radiogroup"
-      aria-label="Trainingsklasse wählen — alle Klassen nach geschätztem Netto-SP"
+      aria-label="Trainingsklasse wählen — alle Klassen nach geschätztem Netto-AP"
     >
       <span
         className="nl-training-class-ranking-title"
-        title={`Netto-vergleichbar: verankert am echten Netto-Forecast deiner aktuellen Klasse (${formatNlSignedNumber(row.organicForecast.netSetpoints, 1)} SP, nach Performance − Regression). Jede andere Klasse zeigt, wo dein Netto läge, wenn du sie trainierst (Delta aus Klassen-Attributgewichtung, Potential-Decke, Signature-/Weak-Affinität und Route-Bonus). Der Balken zeigt das relative Brutto-Trainingsbudget, die Attribut-Tags dessen Verteilung. Alles Schätzungen, keine Garantie.`}
+        title={`Netto-vergleichbar: verankert am echten Netto-Forecast deiner aktuellen Klasse (${formatNlSignedNumber(row.organicForecast.netSetpoints, 1)} AP, nach Performance − Regression). Jede andere Klasse zeigt, wo dein Netto läge, wenn du sie trainierst (Delta aus Klassen-Attributgewichtung, Potential-Decke, Signature-/Weak-Affinität und Route-Bonus). Der Balken zeigt das relative Brutto-Trainingsbudget, die Attribut-Tags dessen Verteilung. Alles Schätzungen, keine Garantie.`}
       >
-        Alle Klassen · Netto-SP{" "}
+        Alle Klassen · Netto-AP{" "}
         {readOnly ? "" : <span className="nl-training-intensity-hint-inline">· tippen zum Wählen</span>}
       </span>
       <div className="nl-training-class-ranking-rows">
@@ -487,7 +487,7 @@ function NlTrainingClassRanking({
             aria-checked={entry.isCurrent}
             disabled={readOnly}
             onClick={() => onSelectClass(entry.className)}
-            title={`${entry.label} als Trainingsklasse wählen: Rang ${entry.rank} · Netto ca. ${formatNlSignedNumber(entry.netComparableGain, 1)} SP${
+            title={`${entry.label} als Trainingsklasse wählen: Rang ${entry.rank} · Netto ca. ${formatNlSignedNumber(entry.netComparableGain, 1)} AP${
               entry.isCurrent ? " · wird aktuell trainiert (= Intensitäts-Netto)" : ""
             }`}
           >
@@ -508,7 +508,7 @@ function NlTrainingClassRanking({
                 style={{ width: `${Math.min(100, (entry.estimatedGain / best) * 100)}%` }}
               />
             </span>
-            <span className="nl-training-class-ranking-value nl-tnum">≈{formatNlSignedNumber(entry.netComparableGain, 1)} SP</span>
+            <span className="nl-training-class-ranking-value nl-tnum">≈{formatNlSignedNumber(entry.netComparableGain, 1)} AP</span>
           </button>
         ))}
       </div>
@@ -589,7 +589,7 @@ function NlTrainingPlayerCard({
       <div className="nl-training-takeaway" data-testid="nl-training-takeaway">
         <NlDeltaChip
           value={row.organicForecast.netSetpoints}
-          format={(n) => `${formatNlSignedNumber(n, 1)} SP`}
+          format={(n) => `${formatNlSignedNumber(n, 1)} AP`}
           title="Netto-Forecast: Training + Performance − Regression über alle 12 Attribute"
         />
         <p>{getCoreTakeaway(row)}</p>
@@ -613,7 +613,7 @@ function NlTrainingPlayerCard({
           aufgelaufene Stand, keine zweite Buchung. */}
       {row.seasonSoFar ? (
         <small className="nl-training-sofar nl-tnum" data-testid="nl-training-sofar">
-          <strong>Bisher</strong> {formatNlSignedNumber(row.seasonSoFar.netCumulative, 1)} SP
+          <strong>Bisher</strong> {formatNlSignedNumber(row.seasonSoFar.netCumulative, 1)} AP
           <span
             className="nl-training-hint"
             title={`Bereits aufgelaufen nach ${row.seasonSoFar.matchdaysPlayed} von ${row.seasonSoFar.totalMatchdays} Spieltagen — gleiche Rechnung wie der Forecast, aber nur mit dem bis heute gesammelten Trainings-Budget und den bisher gespielten Spieltagen. Gebucht wird erst am Saisonende.`}
@@ -928,7 +928,7 @@ function NlTrainingPlayerRow({
                 aria-checked={entry.isCurrent}
                 disabled={trainingModeReadOnly}
                 onClick={() => onSetTrainingMode(row.player.id, entry.mode as PlayerTrainingMode)}
-                title={`${entry.label} wählen · Netto ${formatNlSignedNumber(entry.net, 1)} SP = Training +${formatNlNumber(entry.trainingGain, 1)}${entry.performanceGain ? ` + Performance +${formatNlNumber(entry.performanceGain, 1)}` : ""} − Regression ${formatNlNumber(Math.abs(entry.regression), 1)} − Potential-Decke ${formatNlNumber(entry.ceilingLoss, 1)} · Fatigue-Last ${formatNlNumber(entry.fatigueLoad, 0)} · Erholungs-Tempo ${formatSignedPercent(entry.recoveryDeltaPct)}${
+                title={`${entry.label} wählen · Netto ${formatNlSignedNumber(entry.net, 1)} AP = Training +${formatNlNumber(entry.trainingGain, 1)}${entry.performanceGain ? ` + Performance +${formatNlNumber(entry.performanceGain, 1)}` : ""} − Regression ${formatNlNumber(Math.abs(entry.regression), 1)} − Potential-Decke ${formatNlNumber(entry.ceilingLoss, 1)} · Fatigue-Last ${formatNlNumber(entry.fatigueLoad, 0)} · Erholungs-Tempo ${formatSignedPercent(entry.recoveryDeltaPct)}${
                   demandMode === entry.mode && demand ? ` · Spielerwunsch (${demand.label})` : ""
                 }`}
               >
@@ -946,7 +946,7 @@ function NlTrainingPlayerRow({
         <td className="nl-training-row-net">
           <NlDeltaChip
             value={net}
-            format={(n) => `${formatNlSignedNumber(n, 1)} SP`}
+            format={(n) => `${formatNlSignedNumber(n, 1)} AP`}
             title="Netto-Forecast über die Saison: Training + Performance − Regression über alle 12 Attribute. Begründung in der aufgeklappten Zeile."
           />
           <span className="nl-training-row-netbar" aria-hidden="true">
@@ -991,7 +991,7 @@ function NlTrainingPlayerRow({
             <span
               className="nl-training-chip is-class-suggest"
               data-testid="training-class-suggestion"
-              title={`Beste Klasse laut Schätzung: ${bestClass.label} (Netto ca. ${formatNlSignedNumber(bestClass.netComparableGain, 1)} SP statt ${formatNlSignedNumber(currentClass?.netComparableGain ?? net, 1)} SP als ${currentTrainingClassLabel}). Details und Auswahl in der aufgeklappten Klassenliste.`}
+              title={`Beste Klasse laut Schätzung: ${bestClass.label} (Netto ca. ${formatNlSignedNumber(bestClass.netComparableGain, 1)} AP statt ${formatNlSignedNumber(currentClass?.netComparableGain ?? net, 1)} AP als ${currentTrainingClassLabel}). Details und Auswahl in der aufgeklappten Klassenliste.`}
             >
               <span className="sr-only">Vorschlag: Klasse </span>
               <NlTrainingGlyph kind="signature" /> {bestClass.label}
@@ -1002,7 +1002,7 @@ function NlTrainingPlayerRow({
               title={
                 bestClass && bestClass.isCurrent
                   ? `${currentTrainingClassLabel} ist laut Schätzung bereits die beste Trainingsklasse für diesen Spieler.`
-                  : `Keine Klasse verspricht deutlich mehr als ${currentTrainingClassLabel} (Unterschied unter 0,3 SP) — Wechsel lohnt aktuell nicht.`
+                  : `Keine Klasse verspricht deutlich mehr als ${currentTrainingClassLabel} (Unterschied unter 0,3 AP) — Wechsel lohnt aktuell nicht.`
               }
             >
               <span className="sr-only">{currentTrainingClassLabel} </span>
@@ -1258,7 +1258,7 @@ export default function TrainingCompactNewLook({
               <span className="nl-training-simflag">Simulation · alle auf {simulationLabel} — nichts übernommen</span>
               <NlDeltaChip
                 value={displayKpis.net - teamKpis.net}
-                format={(n) => `${formatNlSignedNumber(n, 1)} SP Netto ggü. Ist`}
+                format={(n) => `${formatNlSignedNumber(n, 1)} AP Netto ggü. Ist`}
                 title="Differenz des Team-Netto-Forecasts zwischen der Simulation und dem aktuellen Ist-Zustand."
               />
               <span className="nl-training-sim-actions">
@@ -1285,35 +1285,35 @@ export default function TrainingCompactNewLook({
           <StatChipRow aria-label="Trainings-Kennzahlen: Performance, Trainings-Zugewinn, Regression, Potential-Decke, Netto">
             <StatChip
               label="Performance"
-              value={`+${formatNlNumber(animatedTeamPerformance ?? displayKpis.performance, 1)} SP`}
+              value={`+${formatNlNumber(animatedTeamPerformance ?? displayKpis.performance, 1)} AP`}
               sub={simulated ? `Simulation · alle ${simulationLabel}` : "aus Matchday-Ergebnissen"}
               tone="pow"
-              title="SP-Zuwachs aus echten Matchday-Ergebnissen (Score, Rang, Beitrag) über den ganzen Kader — unabhängig von der Trainingsintensität."
+              title="AP-Zuwachs aus echten Matchday-Ergebnissen (Score, Rang, Beitrag) über den ganzen Kader — unabhängig von der Trainingsintensität."
             />
             <StatChip
               label="Trainings-Zugewinn"
-              value={`+${formatNlNumber(animatedTeamTraining ?? displayKpis.training, 1)} SP`}
+              value={`+${formatNlNumber(animatedTeamTraining ?? displayKpis.training, 1)} AP`}
               sub={simulated ? `Simulation · alle ${simulationLabel}` : "aus Trainingsintensität"}
               tone="accent"
-              title="Auf die Attribute angewendeter SP-Zuwachs durch Training über den ganzen Kader — abhängig von Trainingsintensität (Leicht/Mittel/Hart), Potential und Facility-Boni."
+              title="Auf die Attribute angewendeter AP-Zuwachs durch Training über den ganzen Kader — abhängig von Trainingsintensität (Leicht/Mittel/Hart), Potential und Facility-Boni."
             />
             <StatChip
               label="Regression"
-              value={`−${formatNlNumber(Math.abs(animatedTeamRegression ?? displayKpis.regression), 1)} SP`}
+              value={`−${formatNlNumber(Math.abs(animatedTeamRegression ?? displayKpis.regression), 1)} AP`}
               sub="Alterung & Marktwert-Druck"
               tone="risk"
-              title="SP-Verlust, den der Kader automatisch durch Alterung, Marktwert-Druck und Belastung verliert — muss durch Training + Performance ausgeglichen werden. Intensitätsunabhängig."
+              title="AP-Verlust, den der Kader automatisch durch Alterung, Marktwert-Druck und Belastung verliert — muss durch Training + Performance ausgeglichen werden. Intensitätsunabhängig."
             />
             <StatChip
               label="Potential-Decke"
-              value={`${formatNlSignedNumber(animatedTeamCeiling ?? displayKpis.ceiling, 1)} SP`}
+              value={`${formatNlSignedNumber(animatedTeamCeiling ?? displayKpis.ceiling, 1)} AP`}
               sub="Decken-Kappung ± Spillover"
               tone={displayKpis.ceiling < 0 ? "risk" : "neutral"}
               title="Restglied der Kette: Netto − (Performance + Training − Regression). Negativ = Zuwachs verpufft an den Potential-Obergrenzen; positiv = Spillover auf Nebenstats hat mehr aufgefangen als die Decke gekappt hat. Damit gilt exakt: Performance + Training − Regression + Decke = Netto."
             />
             <StatChip
               label="Netto"
-              value={`${formatNlSignedNumber(animatedTeamNet ?? displayKpis.net, 1)} SP`}
+              value={`${formatNlSignedNumber(animatedTeamNet ?? displayKpis.net, 1)} AP`}
               sub="Performance + Training − Regression ± Decke"
               tone={displayKpis.net >= 0 ? "good" : "risk"}
               title="Team-Netto-Forecast über den ganzen Kader. Positiv = Kader wächst im Schnitt, negativ = Kader baut im Schnitt ab."
@@ -1425,7 +1425,7 @@ export default function TrainingCompactNewLook({
                   <th scope="col" title="Fähigkeit (CA) und Potenzial (PO) als Sterne — dieselbe Skala wie überall sonst (Kaderliste, Profil).">
                     CA/PO
                   </th>
-                  <th scope="col" title="Trainingsintensität — die tägliche Entscheidung. Zahl = erwarteter Trainings-Zuwachs (SP) bei dieser Stufe.">
+                  <th scope="col" title="Trainingsintensität — die tägliche Entscheidung. Zahl = erwarteter Trainings-Zuwachs (AP) bei dieser Stufe.">
                     Intensität
                   </th>
                   <th scope="col" title="Netto-Forecast über die Saison: Training + Performance − Regression. Balkenlänge = |Netto| relativ zum betragsstärksten Wert des Kaders.">
