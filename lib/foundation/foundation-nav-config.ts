@@ -3,7 +3,10 @@ import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing"
 // Kredite tab visibility gate. The credit game-system (interest math,
 // eligibility, cash mutations, borrow UX) is wired to the real bank credit
 // service (lib/finance/loan-service.ts, see docs/design/kredit-system.md).
-export const CREDITS_TAB_ENABLED = true;
+//
+// 21.12. (Chris): die eigene Seite „Kredite“ fällt aus der Seitenleiste. Ihr Inhalt steht im Reiter „Kredite“ der Finanzen-Seite
+// (`FinanzenModern`, Reiter im Kopf); die Ansicht „credits“ bleibt als Sprungziel (Inbox, Tour, alte Links) und öffnet genau diesen Reiter.
+export const CREDITS_TAB_ENABLED = false;
 
 export type FoundationNavItem = {
   id: FoundationViewId;

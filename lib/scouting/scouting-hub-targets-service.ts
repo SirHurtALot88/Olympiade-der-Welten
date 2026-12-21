@@ -13,6 +13,7 @@ import {
   type ScoutingWishlistQueueState,
 } from "@/lib/scouting/scouting-wishlist-slots";
 import { syncWishlistToScoutingWatchlist } from "@/lib/scouting/scouting-watchlist-service";
+import { teamNameDesSpielers } from "@/lib/scouting/scout-spieler-team";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 
 export type ScoutingHubTargetDraft = {
@@ -131,6 +132,8 @@ export type ScoutingQueueEntryDraft = {
   queueState: ScoutingWishlistQueueState;
   /** Scout-Urteil (Note 1+ bis 6, Empfehlung, Bericht) — siehe scout-verdict-service.ts. */
   verdict: ScoutVerdict | null;
+  /** Team, in dem der Spieler jetzt spielt (21.12., Chris); `null` = ohne Team. */
+  teamName: string | null;
 };
 
 /**
@@ -172,6 +175,7 @@ export function buildScoutingQueueEntries(input: {
         isFullyScouted: effectiveScoutingLevel >= 5,
         queueState: queue.stateByPlayerId.get(entry.playerId) ?? "waiting",
         verdict: player ? buildScoutVerdict({ gameState, teamId, playerId: entry.playerId }) : null,
+        teamName: teamNameDesSpielers(gameState, entry.playerId),
       };
     })
     .filter((entry): entry is ScoutingQueueEntryDraft => Boolean(entry));
