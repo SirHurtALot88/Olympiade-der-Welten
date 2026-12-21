@@ -3596,6 +3596,8 @@ export type TransferHistoryEntry = {
    * `fee` bleibt der volle Preis; der Rest kommt als Raten (`seasonState.abloeseRatenPlaene`). Ohne Raten fehlt das Feld (dann ist `fee` ganz bar).
    */
   abloeseSofort?: number | null;
+  /** ABGABE_AUFLOESUNG (21.12.): Abgabe ohne Kaeufer = Vertragsaufloesung; `fee` ist 0, `buyoutCost` die gezahlte Abfindung (halbes Restgehalt). */
+  aufloesung?: boolean;
   marketValue: number;
   remainingContractLength: number;
   happenedAt: string;
@@ -5112,6 +5114,8 @@ export type SeasonState = {
   handgeldNurFrei?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERHANDLUNG_INTERESSEN (21.12., lib/resolve/verhandlung-interessen.ts): Wechselliste der laufenden Saison. */
   verhandlungInteressen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** ABGABE_AUFLOESUNG (21.12., lib/resolve/abgabe-aufloesung.ts): Wechselliste der laufenden Saison. */
+  abgabeAufloesung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** GELD_GEBIET (21.12., lib/resolve/geld-gebiet.ts): Wechselliste der laufenden Saison. */
   geldGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SCOUT_DUELL (21.12., lib/resolve/scout-duell.ts): Wechselliste der laufenden Saison. */
@@ -5159,6 +5163,10 @@ export type SeasonState = {
   lohnKlassen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** DRAFT_GEHALT_RAHMEN (21.12., lib/resolve/draft-gehalt-rahmen.ts): Gehaltsrahmen im Startdraft, nur neue Spiele (`ursprung`). */
   draftGehaltRahmen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** DRAFT_GELD (21.12., lib/resolve/draft-geld.ts): mehr Gehaltsrahmen unserer Ligen im Startdraft, nur neue Spiele (`ursprung`). */
+  draftGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** AUSLAND_KADER (21.12., lib/resolve/ausland-kader.ts): Zielkader der Auslandsklubs je Gebiet und Liga, Hoechstkader 18, nur neue Spiele (`ursprung`). */
+  auslandKader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** LOHN_UNTEN (21.12., lib/resolve/lohn-unten.ts): Wechselliste der laufenden Saison, nur neue Spiele. */
   lohnUnten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**

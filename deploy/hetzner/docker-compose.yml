@@ -486,6 +486,10 @@ services:
       OLY_KARRIERE_ENDE: ${OLY_KARRIERE_ENDE:-}
       # draft-gehalt-rahmen (lib/resolve/draft-gehalt-rahmen.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_DRAFT_GEHALT_RAHMEN: ${OLY_DRAFT_GEHALT_RAHMEN:-}
+      # draft-geld (lib/resolve/draft-geld.ts, docs/regeln/draft-geld.md, nur NEUE Spiele): leer = mehr Gehaltsrahmen unserer Ligen im Startdraft, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_DRAFT_GELD: ${OLY_DRAFT_GELD:-}
+      # ausland-kader (lib/resolve/ausland-kader.ts, docs/regeln/schatten-welt.md, nur NEUE Spiele): leer = Zielkader der Auslandsklubs je Gebiet und Liga, Hoechstkader 18, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_AUSLAND_KADER: ${OLY_AUSLAND_KADER:-}
       # ausland-geld (lib/resolve/ausland-geld.ts, docs/regeln/schatten-welt.md): leer = neue Spiele mit festem TV-Geld und Gehaltsrahmen im Ausland (nur neue Spiele), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_AUSLAND_GELD: ${OLY_AUSLAND_GELD:-}
       # vorstand-quote (lib/finance/vorstand-quote-dynamisch.ts): leer = neue Spiele mit dynamischer Gehaltsquote samt Polster-Bonus, "alt" = neue Spiele ohne (Rueckweg), "alt-sofort" = Notbremse fuer alle Spielstaende.
@@ -510,6 +514,8 @@ services:
       OLY_VERHANDLUNG_INTERESSEN: ${OLY_VERHANDLUNG_INTERESSEN:-}
       # handgeld-nur-frei (lib/resolve/handgeld-nur-frei.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_HANDGELD_NUR_FREI: ${OLY_HANDGELD_NUR_FREI:-}
+      # abgabe-aufloesung (lib/resolve/abgabe-aufloesung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ABGABE_AUFLOESUNG: ${OLY_ABGABE_AUFLOESUNG:-}
       # geld-gebiet (lib/resolve/geld-gebiet.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_GELD_GEBIET: ${OLY_GELD_GEBIET:-}
       # scout-duell (lib/resolve/scout-duell.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
