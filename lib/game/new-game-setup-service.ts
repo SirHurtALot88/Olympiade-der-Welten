@@ -28,6 +28,7 @@ import { startbudgetLigageldAnwenden } from "@/lib/resolve/startbudget-ligageld"
 import { ligageldSchalter, stempleLigageldNeuesSpiel } from "@/lib/resolve/ligageld";
 import { stempleLohnKlassenNeuesSpiel } from "@/lib/resolve/lohn-klassen";
 import { stempleDraftGehaltRahmenNeuesSpiel } from "@/lib/resolve/draft-gehalt-rahmen";
+import { stempleVorstandReglerNeuesSpiel } from "@/lib/resolve/vorstand-regler";
 import { stempleDraftGeldNeuesSpiel } from "@/lib/resolve/draft-geld";
 import { stempleAuslandKaderNeuesSpiel } from "@/lib/resolve/ausland-kader";
 import { stempleLohnUntenNeuesSpiel } from "@/lib/resolve/lohn-unten";
@@ -812,7 +813,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   // ATTRIBUT-SKALA (21.12., lib/resolve/attribut-skala.ts): ganz innen, VOR allen anderen Stempeln und Rechnungen streckt `streckeNeuesSpiel` die Attribute der ganzen Welt (nur mit Stempel `gestreckt`).
   // NEUES SPIEL (einziger Weg nach `neu`, 21.12.; Ausland-Geld, Weltpreis und Ausland-Reichtum: Chris 21.12. „das Ausland hat dieselben Regeln wie wir“): Ligageld, Lohnklassen, Marktwert-Modell und Karriereende stempeln ab Saison 1 mit dem Schalter des Servers. Ohne diese Zeile blieben die drei
   // Stempel nach dem Anlegen `alt` (Laden und Saisonwechsel schalten nie von `alt` auf `neu`). Der Stempel steht VOR der Angebotserzeugung (Sponsor-Planung liest `ligageld`).
-  const mitNeuStempeln = (zustand: GameState): GameState => stempleKaufHaltbarNeuesSpiel(stempleAbgabeAufloesungNeuesSpiel(stempleAuslandReichtumNeuesSpiel(stempleAuslandGeldNeuesSpiel(stempleAuslandGehaltWeltNeuesSpiel(stempleAuslandKaderNeuesSpiel(stempleDraftGeldNeuesSpiel(stempleDraftGehaltRahmenNeuesSpiel(stempleKarriereEndeNeuesSpiel(stempleVorstandGehaltBasisNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleGeldGebietNeuesSpiel(stempleLohnGebietNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleMarktwertNebelNeuesSpiel(stempleMarktwertAufschlagNeuesSpiel(stempleMarktwertModellNeuesSpiel(streckeNeuesSpiel(stempleAttributSkalaNeuesSpiel(zustand)))))))))))))))))))));
+  const mitNeuStempeln = (zustand: GameState): GameState => stempleKaufHaltbarNeuesSpiel(stempleAbgabeAufloesungNeuesSpiel(stempleAuslandReichtumNeuesSpiel(stempleAuslandGeldNeuesSpiel(stempleAuslandGehaltWeltNeuesSpiel(stempleAuslandKaderNeuesSpiel(stempleDraftGeldNeuesSpiel(stempleDraftGehaltRahmenNeuesSpiel(stempleKarriereEndeNeuesSpiel(stempleVorstandGehaltBasisNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleGeldGebietNeuesSpiel(stempleLohnGebietNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleMarktwertNebelNeuesSpiel(stempleMarktwertAufschlagNeuesSpiel(stempleMarktwertModellNeuesSpiel(streckeNeuesSpiel(stempleAttributSkalaNeuesSpiel(stempleVorstandReglerNeuesSpiel(zustand))))))))))))))))))))));
   const gameStateWithSponsorOffers: GameState = ensureSeasonSponsorOffers(
     stempleSponsorRegelBeimAnlegen(
       // KADER-REGEL: Team-Opt und -Minimum der Identitaeten tragen die Verschiebung ab dem ersten Draft (sie wird bei jedem Laden aus dem Stempel neu gesetzt).

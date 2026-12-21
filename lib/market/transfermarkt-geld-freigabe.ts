@@ -33,7 +33,7 @@ export type GeldDaten = {
   gehaltGrund: string;
   kaderpflicht: string | null;
   /** Umschichtung: + = Transfer -> Gehalt (C Jahresgehalt); `von`/`bis` ist der erlaubte Bereich des ABSOLUTEN Werts. */
-  umschichtung: { aktuell: number; von: number; bis: number; grenze: number };
+  umschichtung: { aktuell: number; von: number; bis: number; grenze: number; /** C Transfer je 1 C Jahresgehalt (Stempel `vorstandRegler`: 2, sonst 1). */ verhaeltnis: number };
   /** Apron-Balken des Verhandlungstischs (Verlängerung): Gehaltssumme gegen die Linien, Zone; `null`, wenn keine Linien vorliegen. */
   apron?: ApronAnzeige | null;
 };
@@ -117,6 +117,7 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
       von: stand.umschichten.moeglichVon,
       bis: stand.umschichten.moeglichBis,
       grenze: stand.umschichten.grenze,
+      verhaeltnis: stand.umschichten.verhaeltnis,
     },
     apron: apronAnzeige(gameState, teamId),
   };
@@ -186,6 +187,7 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
     if (p.art === "kasse") return keine("Das Geld fehlt auf dem Konto, nicht im Topf: Verschieben hilft hier nicht. Erst verkaufen.");
     if (p.fehltTransfer > 1e-9 && p.fehltGehalt > 1e-9) return keine("Transfer- und Gehaltstopf reichen beide nicht. Erst verkaufen oder ein günstigeres Angebot wählen.");
     const u0 = daten.umschichtung.aktuell;
+    const ver = daten.umschichtung.verhaeltnis;
     const richtung: 1 | -1 = p.art === "gehalt" ? 1 : -1;
     const art: AngleichArt = richtung > 0 ? "zum_gehalt" : "zum_transfer";
     const grenzText = () =>
@@ -194,7 +196,7 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
         : `Auch mit der größten erlaubten Verschiebung in den Transfer (${c(Math.max(0, -daten.umschichtung.von))}) reicht es nicht. Erst verkaufen oder einen günstigeren Spieler wählen.`;
     // Das Gehalts-/Transfer-Frei der Anzeige ist bei 0 abgeschnitten (liegt ein Topf schon über seinem Budget, fehlt mehr als „frei 0“
     // vermuten lässt). Deshalb: verschieben, neu rechnen, den Rest nachlegen, bis es passt oder die Vorstandsgrenze greift.
-    let ziel = aufrunden(u0 + richtung * (richtung > 0 ? p.fehltGehalt : p.fehltTransfer), 0.1, richtung);
+    let ziel = aufrunden(u0 + richtung * (richtung > 0 ? p.fehltGehalt : p.fehltTransfer / ver), 0.1, richtung);
     for (let runde = 0; runde < 8; runde += 1) {
       const r = setzeUmschichtung(gameState, teamId, ziel);
       if (!r.ok) return keine(r.reason === "ueber_der_grenze" ? grenzText() : r.meldung);
@@ -202,13 +204,13 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
       if (p2.passt) {
         const delta = r1(ziel - u0);
         const von = richtung > 0 ? "dem Transfertopf in den Gehaltstopf" : "dem Gehaltstopf in den Transfertopf";
-        return { moeglich: true, betrag: ziel, delta, art, text: `${c(Math.abs(delta))} aus ${von} schieben, dann passt der Kauf.` };
+        return { moeglich: true, betrag: ziel, delta, art, text: ver > 1 ? `${c(Math.abs(delta) * ver)} Transfer gegen ${c(Math.abs(delta))} Gehalt je Saison tauschen (aus ${von}), dann passt der Kauf.` : `${c(Math.abs(delta))} aus ${von} schieben, dann passt der Kauf.` };
       }
       const rest = richtung > 0 ? p2.fehltGehalt : p2.fehltTransfer;
       if (p2.art === "kasse" || rest <= 1e-9 || (richtung > 0 ? p2.fehltTransfer : p2.fehltGehalt) > 1e-9) {
         return keine("Mit dieser Verschiebung ginge der andere Topf aus. Erst verkaufen oder ein günstigeres Angebot wählen.");
       }
-      ziel = aufrunden(ziel + richtung * rest, 0.1, richtung);
+      ziel = aufrunden(ziel + richtung * (richtung > 0 ? rest : rest / ver), 0.1, richtung);
     }
     return keine(grenzText());
   }
