@@ -145,15 +145,16 @@ describe("Scout-Potenzial als Spanne (gekoppelt ans Wissen in %)", () => {
     }
     expect(mitten.size).toBeGreaterThan(1);
   });
-  it("gleiche Spanne bei jedem Ansehen; eigener Kader sieht genau; Talent nur bei klarem Abstand", () => {
+  it("gleiche Spanne bei jedem Ansehen; eigener Kader behält die Restspanne; Talent nur bei klarem Abstand", () => {
     const gs = spielstand("neu");
     const fremd = gs.players.find((p) => p.id === "p-30")!;
     expect(scoutPotenzialFuer(gs, TEAM, fremd, 25)).toEqual(scoutPotenzialFuer(gs, TEAM, fremd, 25));
     const eigen = scoutPotenzialFuer(gs, TEAM, gs.players.find((p) => p.id === "p-1")!, 0)!;
-    expect(eigen.exakt).toBe(true);
+    // PM-Entscheid 21.12.: auch der eigene Kader sieht nie ganz genau (Restspanne bleibt)
+    expect(eigen.exakt).toBe(false);
     // wahres Potenzial 40 liegt unter der Stärke heute (49): gezeigt wird nie weniger als heute
     expect(eigen.von).toBeGreaterThanOrEqual(eigen.heute);
-    expect(potenzialText(eigen)).toBe(String(eigen.heute));
+    expect(eigen.bis).toBeGreaterThan(eigen.von);
     const sp = scoutPotenzialFuer(gs, TEAM, fremd, 25)!;
     expect(sp.talent).toBe(sp.von >= sp.heuteBis + 10);
     expect(scoutPotenzialFuer({ ...gs, playerPotential: [] } as GameState, TEAM, fremd, 25)).toBeNull();

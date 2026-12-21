@@ -7,7 +7,7 @@
  * Reine Anzeige (keine Wertung): der Scout zeigt, was er auf seiner Wissensstufe sieht. Je mehr er über den Spieler weiß, desto
  * schmaler die Spanne: Stufe 0 etwa 30 Punkte, danach enger, aber NIE ganz genau (Chris, 21.12.: „Scouting kann das Potenzial niemals vollständig
  * aufdecken, ein bisschen Bereich bleibt wie beim FM meist immer übrig“): eine Restspanne von `SCOUT_POTENZIAL_REST` Punkten bleibt auch bei vollem Wissen.
- * Genau ist nur der eigene Kader (wie im Profil, Scouting-Büro Stufe 5) und der Schalter „Nebel aus“.
+ * Auch der eigene Kader behält die Restspanne (PM-Entscheid 21.12., wie im Profil bei Scouting-Büro 5: ±3); genau ist nur der Schalter „Nebel aus“.
  *
  * NEBEL: die Spanne ist NICHT um den wahren Wert zentriert (sonst verriete die Mitte ihn), sondern um einen festen, aus Spieler und
  * Saison gewürfelten Anteil verschoben; der wahre Wert liegt immer drin. Dieselbe Spanne bei jedem Ansehen, bei höherer Stufe liegt die
@@ -25,7 +25,7 @@ export const SCOUT_POTENZIAL_STUETZEN: ReadonlyArray<readonly [number, number]> 
 export const SCOUT_POTENZIAL_GENAU_AB = 95;
 /**
  * RESTSPANNE (Chris, 21.12.): so viele Punkte breit (±3, wie die Spanne des Profils bei vollem Scouting) bleibt die Spanne eines FREMDEN Spielers immer.
- * `0` = alte Rechnung (ab `SCOUT_POTENZIAL_GENAU_AB` genau); so rechnet der eigene Kader.
+ * `0` = alte Rechnung (ab `SCOUT_POTENZIAL_GENAU_AB` genau); nur für Vergleiche und Tests.
  */
 export const SCOUT_POTENZIAL_REST = 7;
 
@@ -88,14 +88,14 @@ export function potenzialSpanne(wahr: number, wissenProzent: number, anteil: num
 
 /**
  * Das Potenzial, das `teamId` bei diesem Spieler bei `wissenProzent` Wissen sieht; `null`, wenn der Spielstand keinen Potenzialwert hat.
- * Der eigene Kader sieht es genau.
+ * Der eigene Kader sieht es wie volles Wissen: mit Restspanne (die Stärke heute kennt er genau).
  */
 export function scoutPotenzialFuer(gameState: GameState, teamId: string, player: Player, wissenProzent: number, heuteSpanne?: ScoutHeuteSpanne): ScoutPotenzial | null {
   const eigen = gameState.rosters.some((r) => r.teamId === teamId && r.playerId === player.id);
   const genau = Math.round(computeCurrentAbilityScore(player.coreStats) ?? 0);
   const heuteVon = eigen || !heuteSpanne ? genau : heuteSpanne.von;
   const heuteBis = eigen || !heuteSpanne ? genau : heuteSpanne.bis;
-  const spanne = potenzialSpanneFuerSpieler(gameState, player, eigen ? 100 : wissenProzent, heuteBis, eigen ? 0 : SCOUT_POTENZIAL_REST);
+  const spanne = potenzialSpanneFuerSpieler(gameState, player, eigen ? 100 : wissenProzent, heuteBis, SCOUT_POTENZIAL_REST);
   if (!spanne) return null;
   return { ...spanne, heute: Math.round((heuteVon + heuteBis) / 2), heuteVon, heuteBis, talent: spanne.von >= heuteBis + SCOUT_TALENT_ABSTAND };
 }

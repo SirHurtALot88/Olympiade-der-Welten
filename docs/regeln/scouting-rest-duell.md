@@ -6,9 +6,10 @@ Wörtlich: „Scouting kann das Potential niemals vollständig aufdecken, ein bi
 
 - **Zahl: 7 Punkte breit (±3)**, `SCOUT_POTENZIAL_REST` in `lib/scouting/scout-potenzial.ts`. Dieselbe Breite hat die Spanne des Profils bei vollem Scouting (`getScoutingUncertainty(5) = 3`).
 - Die Breite folgt weiter dem Wissen (30 Punkte bei 0 bis 25 %, 20 bei 50 %, 10 bei 75 %), fällt aber nie unter 7 (`potenzialBreite(wissen, rest)`); statt „genau ab 95 %“ gilt „7 Punkte ab etwa 82 %“. Der wahre Wert liegt immer drin, nie fest in der Mitte.
-- Gilt für **Fremde** auf der Aufträge-Seite und im Scouting-Hub (`scoutPotenzialFuer`, `scoutCaPoZahlen`). Der **eigene Kader** bleibt wie bisher (Aufträge: genau; Profil: ab Scouting-Büro Stufe 5 genau). Der Schalter „Nebel aus“ zeigt weiter genau.
+- Gilt für **Fremde** auf der Aufträge-Seite und im Scouting-Hub (`scoutPotenzialFuer`, `scoutCaPoZahlen`). Auch der **eigene Kader** behält die Restspanne (PM-Entscheid 21.12.): Aufträge-Seite wie volles Wissen (7 breit), Profil auch bei Scouting-Büro 5 mit ±3 (vorher exakt; `maskPotentialForVisibility`). Nur der Schalter „Nebel aus“ (und die Debug-Sicht) zeigt genau. Achsen-Sterne und Attribut-Decken des eigenen Kaders ab Büro 5 bleiben unverändert (offen, siehe unten).
 - **Marktwert-Spanne:** hatte schon einen Rest (Stufe 5 = ±4 %, `spannenHalbbreite`); unverändert. Eigene Spieler und die Verhandlung zeigen weiter genau.
-- Das Profil zeigt für Fremde schon immer eine Spanne (`getScoutingUncertainty`, Stufe 5 = ±3). Offen: ihre Mitte ist der wahre Wert (nicht versetzt wie in der Liste).
+- **Profil-Mitte (PM-Entscheid 21.12.):** Die Spanne des Profils (`getScoutingUncertainty`, Stufe 0..5 = ±16/10/8/6/4/3) ist gleich breit geblieben, der wahre Wert liegt aber je Spieler und Saison an einer festen Stelle darin (15 bis 85 % der Breite, nie genau mittig; `buildScoutPotentialFromScore`, Saat `versatzSaat`). Folge: `scoutRating`, Stufe/Band und Sterne aus der Mitte sind nur noch eine Schätzung; Training, Marktwert-Aufschlag und Wertung lesen weiter den wahren Wert. Reine Anzeige, daher kein Stempel.
+- Offen für Chris: Achsen-Sterne und Attribut-Decken des eigenen Kaders ab Scouting-Büro 5 sind weiter exakt (bleiben als Büro-5-Vorteil stehen).
 
 ## 2. Kennenlernen im Duell (Stempel `scoutDuell`)
 
