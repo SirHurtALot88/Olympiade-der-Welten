@@ -8,6 +8,7 @@ import { pronomen } from "@/lib/text/pronomen";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { scoutAuftraegeAktivFuer } from "@/lib/scouting/scout-auftraege";
 import { scoutStufenGrenzen } from "@/lib/scouting/scout-stufen-grenzen";
+import { baueGescoutetUebersicht } from "@/lib/scouting/scout-uebersicht-gescoutet";
 import { useTrainingLook } from "@/lib/training/training-look";
 import dynamic from "next/dynamic";
 import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
@@ -2439,6 +2440,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onOpenFacilities={() => setFoundationView("facilitiesOverviewV2", setActiveView)}
                 onOpenPlayer={(playerId) => void openPlayerDrawerById(playerId)}
                 queueEntries={scoutingQueueEntries}
+                gescoutete={activeManagerTeamId ? baueGescoutetUebersicht(gameState, activeManagerTeamId, new Set(scoutingQueueEntries.map((e: { playerId: string }) => e.playerId))) : []}
                 wishlistSlotLimit={selectedTeam ? getScoutingWishlistSlotLimit(gameState, selectedTeam.teamId) : null}
                 focusEtaLabel={
                   scoutingFocusSummary && Number.isFinite(scoutingFocusSummary.etaMatchdays)

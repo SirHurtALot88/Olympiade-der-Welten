@@ -221,7 +221,7 @@ function KaderTabelle({
               <small>
                 <i className="mk-kl" />
                 <KlassenFarbTag className={z.className} mitAchse={false} /> · {z.race}
-                {z.istGesicht ? <Marke text="GESICHT" art="neu" /> : null}
+                {z.istGesicht ? <Marke text="BOTSCHAFTER" art="neu" /> : null}
                 {z.ergebnis.verletztHalb ? <Marke text="VERLETZT" art="ne" /> : null}
               </small>
             </span>
@@ -259,7 +259,7 @@ function KaderTabelle({
 }
 
 function Karten({ u, grenze }: { u: ReturnType<typeof marketingTeamUebersicht>; grenze: number }) {
-  const teamAnteilTipp = `Team-Anteil: dynamisch. Ausgangswert ${MARKETING_KONFIG.teamAnteilBasis} % · Persönlichkeit ±20 · Klausel · Laufzeit ±10 · ±5 · Moral · Gesicht ±5 · +8 · Grenzen · Netz · Deckel: 15 bis ${grenze} % · 22 / 25 / 28 % vom Gehalt (je Klausel) · 12 C je Team`;
+  const teamAnteilTipp = `Team-Anteil: dynamisch. Ausgangswert ${MARKETING_KONFIG.teamAnteilBasis} % · Persönlichkeit ±20 · Klausel · Laufzeit ±10 · ±5 · Moral · Markenbotschafter ±5 · +8 · Grenzen · Netz · Deckel: 15 bis ${grenze} % · 22 / 25 / 28 % vom Gehalt (je Klausel) · 12 C je Team`;
   return (
     <div className="mk-karten">
       <section className="mk-karte" aria-label="Wohin das Werbegeld geht">
@@ -467,13 +467,13 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
             <BcReiter aktiv={ansicht === "kader" && kontext === "fan"} onClick={() => { setAnsicht("kader"); setKontext("fan"); }} eyebrow="Fanprofil" titel="Fans" symbol={<BcIcon name="team" />} wert={vz(Math.round(u.profil.ton * 100) / 100)} wertNote="Ton" />
             <BcReiter aktiv={ansicht === "kader" && kontext === "spieler"} onClick={() => { setAnsicht("kader"); setKontext("spieler"); }} eyebrow="Kasse je Saison" titel="Marketing" symbol={<BcIcon name="karte" />} wert={z1(u.ansKasse)} wertNote="C" />
             <BcReiter aktiv={ansicht === "kader" && kontext === "verlauf"} onClick={() => { setAnsicht("kader"); setKontext("verlauf"); }} eyebrow="Farbe der Fans" titel="Verlauf" symbol={<BcIcon name="krone" />} wert={String(Math.max(1, (gueltigerMarketingStempel(gameState)?.verlauf?.[teamId]?.length ?? 1)))} wertNote={Math.max(1, (gueltigerMarketingStempel(gameState)?.verlauf?.[teamId]?.length ?? 1)) === 1 ? "Saison" : "Saisons"} />
-            <BcReiter aktiv={ansicht === "gesicht"} onClick={() => setAnsicht("gesicht")} eyebrow="Wahl" titel="Gesicht" symbol={<BcIcon name="zauber" />} wertNote={werbeklauselAktiv(gameState) ? "" : "ab Saisonwechsel"} />
+            <BcReiter aktiv={ansicht === "gesicht"} onClick={() => setAnsicht("gesicht")} eyebrow="Wahl" titel="Markenbotschafter" symbol={<BcIcon name="zauber" />} wertNote={werbeklauselAktiv(gameState) ? "" : "ab Saisonwechsel"} />
           </>
         }
         rechts={
           <div className="fin-hr">
             <div className="fin-frist" data-testid="mk-gesicht-kopf">
-              <em>Aushängeschild der Saison</em>
+              <em>Markenbotschafter der Saison</em>
               <strong className="bc-t">{gesicht ? `${gesicht.name} · ${Math.round(gesicht.ergebnis.marketability)}` : "—"}</strong>
             </div>
           </div>

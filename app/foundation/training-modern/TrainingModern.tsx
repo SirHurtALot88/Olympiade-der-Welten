@@ -1684,7 +1684,7 @@ export default function TrainingModern(props: TrainingModernProps) {
         {onZurKlassik ? (
           <footer className="te-fuss">
             <button type="button" className="te-link" onClick={onZurKlassik}>
-              Klassische Trainingsseite
+              Zur alten Ansicht
             </button>
             <span>Einheit AP = Attributpunkte · Zuwächse sind Prognosen der Engine, gebucht wird je Spieltag</span>
           </footer>

@@ -38,6 +38,7 @@ import { scoutPotenzialFuer, type ScoutPotenzial } from "@/lib/scouting/scout-po
 import { scoutDuellSicherheit } from "@/lib/scouting/scout-duell-wissen";
 import { scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
+import { teamNameDesSpielers } from "@/lib/scouting/scout-spieler-team";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
 
@@ -86,6 +87,8 @@ export type ScoutFundZeile = {
   note: number;
   /** Steht in einem Kader (nicht frei). */
   vergeben: boolean;
+  /** Team, in dem er jetzt spielt (21.12., Chris); `null` = ohne Team. */
+  teamName: string | null;
   /** Schon auf der Wunschliste dieses Teams. */
   aufWunschliste: boolean;
   /** Vergleich mit dem EIGENEN Kader (öffentliche Achsen, exakt) auf der Leitachse des Auftrags; `null` ohne Leitachse. */
@@ -368,6 +371,7 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     gehalt: player.salaryDemand ?? null,
     note: fund.note,
     vergeben: vergeben.has(player.id),
+    teamName: teamNameDesSpielers(gameState, player.id),
     aufWunschliste: wunschliste.has(player.id),
     vergleich: (() => {
       const achse = scoutLeitachse(auftrag);

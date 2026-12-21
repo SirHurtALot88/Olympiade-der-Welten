@@ -234,6 +234,11 @@
 .ld-kz3 .nm b { font-weight: 600; font-size: 0.94em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ld-kz3 .nm.wir b { color: var(--bc-heim); }
 .ld-kz3 .w { font-weight: 700; font-size: 0.98em; white-space: nowrap; }
+.ld-dg--zeilen { grid-auto-flow: row; }
+.ld-med:not(.g):not(.s):not(.b) { background: var(--bc-flaeche-3); color: var(--bc-tinte); }
+.ld-offen { flex: none; display: flex; align-items: baseline; gap: 0.8em; padding: 0.55em 0.9em; border-top: 1px solid var(--bc-linie); color: var(--bc-stumm); font-size: 0.9em; }
+.ld-offen b { flex: none; color: var(--bc-leise); font-weight: 700; letter-spacing: 0.04em; }
+.ld-offen span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ld-karte .off { flex: 1; display: grid; place-items: center; color: var(--bc-stumm); font-size: 0.86em; }
 .ld-tg { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em; padding: 0.6em; overflow: hidden; }
 .ld-tg .ld-karte .kk { padding: 0.55em 0.7em 0.4em; border-bottom: 1px solid var(--bc-linie); }

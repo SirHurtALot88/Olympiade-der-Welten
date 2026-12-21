@@ -416,7 +416,8 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
         <Portrait id={z.playerId} name={z.name} />
         <span className="sau-nm" title={z.name}>
           <b><PassendText as="span" className="sau-nm-t" mindest={0.7}>{z.name}</PassendText>{z.neu ? <u className="sau-neu-marke">NEU</u> : null}</b>
-          <small><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.alter != null ? <span title={alterHinweis(z.alter, z.alterWorte)} data-testid="sau-fund-alter">{z.alter} J. · </span> : null}{z.race}{z.vergeben ? " · im Kader eines Teams" : ""}</small>
+          <small><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.alter != null ? <span title={alterHinweis(z.alter, z.alterWorte)} data-testid="sau-fund-alter">{z.alter} J. · </span> : null}{z.race}</small>
+          <small className="sau-team" title={z.vergeben ? `Spielt gerade bei ${z.teamName ?? "einem Team"}` : "Zurzeit ohne Team"} data-testid="sau-fund-team">{z.vergeben ? z.teamName ?? "im Kader eines Teams" : "ohne Team"}</small>
           <AlterWorteChips worte={z.alterWorte} praefix="sau-fund" />
         </span>
       </span>

@@ -381,6 +381,12 @@
 .fin-ch .fin-spalte:hover {
   background: rgba(244, 230, 196, 0.06);
 }
+/* Der Hinweis sitzt über dem Punkt im Diagramm, nicht unter der Spalte: dort deckte er die Achsenzahlen der Spieltage ab. */
+.fin-ch .fin-spalte:hover::after,
+.fin-ch .fin-spalte:focus-visible::after {
+  top: auto;
+  bottom: min(calc(100% - 40px), calc(100% - var(--tip-y, 50%) + 34px));
+}
 .fin-ch .fin-spalte.is-jetzt {
   background: linear-gradient(180deg, rgba(240, 195, 90, 0.1), rgba(240, 195, 90, 0.02));
 }
@@ -1341,3 +1347,14 @@ button.fin-tz:hover {
   text-align: right;
   color: var(--bc-creme);
 }
+
+/* Kachel „Vorstand“ in der Kennzahl-Leiste (21.12., Chris): Vertrauen und Freigabe, Hover mit Verlauf und Stufen */
+.fin-rech > div.fin-vst { cursor: default; }
+.fin-rech > div.fin-vst:hover, .fin-rech > div.fin-vst:focus-visible { background: var(--bc-flaeche-2); outline: none; }
+.fin-vst strong span { font-size: 0.5em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bc-stumm); }
+.fin-vst .fin-vst-frei { color: var(--bc-gold); letter-spacing: 0.06em; margin-top: 1px; }
+.fin-vst-hk { min-width: 230px; }
+.fin-vst-verlauf { display: block; width: 100%; height: auto; margin: 2px 0 2px; }
+.fin-vst-note { color: var(--bc-stumm); font-size: 11.5px; margin-top: 2px; }
+.fin-vst-stufe { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) auto; column-gap: 8px; min-height: 19px; align-items: center; color: var(--bc-leise); }
+.fin-vst-stufe.is-jetzt { color: var(--bc-gold); font-weight: 700; }
