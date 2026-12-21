@@ -59,7 +59,7 @@ export default function VertragsentscheidungNachholen(props: Vertragsentscheidun
             <strong>Verlängern oder freigeben ({zeilen.length} offen)</strong>
             <small>
               Diese Verträge sind schon zum Ende der letzten Saison ausgelaufen, die Entscheidung fehlt noch. Verlängern öffnet die
-              Gehaltsverhandlung, Freigeben {vkWegAktivFuer(gameState) ? "gibt den Spieler ablösefrei ab" : "verkauft zum aktuellen Verkaufspreis"}.
+              Gehaltsverhandlung, Freigeben {vkWegAktivFuer(gameState) ? "gibt den Spieler ablösefrei ab" : "verkauft den Spieler"}.
             </small>
           </div>
           <ul className="nl-season-finale-vertraege">

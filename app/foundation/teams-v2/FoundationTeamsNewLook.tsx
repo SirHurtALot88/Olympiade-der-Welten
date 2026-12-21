@@ -1291,7 +1291,7 @@ export default function FoundationTeamsNewLook({
                   label: "MW",
                   value: buildTeamsPortraitMwValueText({ marketValue, sellValueDisplay }),
                   title: sellValueDisplay
-                    ? `MW — aktueller Verkaufspreis (VK), in Klammern VK − Marktwert (gruen = VK liegt ueber dem MW). ${sellValueDisplay.tooltip}`
+                    ? `MW — aktueller Preis (VK), in Klammern VK − Marktwert (gruen = VK liegt ueber dem MW). ${sellValueDisplay.tooltip}`
                     : "MW — Marktwert",
                   ...buildTeamsPortraitMwDelta(sellValueDisplay),
                 },
@@ -1492,11 +1492,11 @@ export default function FoundationTeamsNewLook({
                   <td>{formatNlNumber(row.playerPps, 1)}</td>
                   <td>
                     <span className="nl-teams-money-stack">
-                      <span title={mwDisplay ? "MW = aktueller Verkaufspreis (VK, Brutto); in Klammern VK − Marktwert" : "Marktwert"}>
+                      <span title={mwDisplay ? "MW = aktueller Preis (VK, Brutto); in Klammern VK − Marktwert" : "Marktwert"}>
                         {buildTeamsPortraitMwValueText({ marketValue, sellValueDisplay: mwDisplay })}
                       </span>
                       {mwDiff.delta != null ? (
-                        <small className={mwDiff.deltaClass} title="VK − MW: Verkaufspreis (Brutto) minus Marktwert">
+                        <small className={mwDiff.deltaClass} title="VK − MW: Preis (Brutto) minus Marktwert">
                           {mwDiff.delta}
                         </small>
                       ) : null}

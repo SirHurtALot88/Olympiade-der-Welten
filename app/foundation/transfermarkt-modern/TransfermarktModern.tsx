@@ -1081,7 +1081,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             }}
             onFreigegeben={async () => {
               setDialog(null);
-              setHinweis(`${reihe.name}: ${vkWegAktivFuer(alterKontext) ? "freigegeben." : "zum Verkaufswert freigegeben."}`);
+              setHinweis(`${reihe.name}: ${vkWegAktivFuer(alterKontext) ? "freigegeben." : "verkauft."}`);
               await props.onRenewCompleted?.({ teamId });
               setNeuLaden((n) => n + 1);
             }}

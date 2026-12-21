@@ -257,7 +257,7 @@ describe("VerkaufsTischHost — der Saison-MW ist als solcher benannt (Chris-Mel
     const html = render({ marketSellPreview: makeSummary() });
     expect(html).toContain("<span>Saison-MW</span>");
     expect(html).toContain("<span>MW aktuell</span>");
-    expect(html).toContain("auf Saison-MW");
+    expect(html).not.toContain("auf Saison-MW");
   });
 });
 

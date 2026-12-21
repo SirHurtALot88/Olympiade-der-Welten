@@ -1104,7 +1104,7 @@ export function useFoundationCrossTabTeamsRoster(input: {
           const sale = saleByPlayerId.get(player.id) ?? null;
           // VK nur fuer eigene Spieler (Marktwert ist exakt sichtbar, der VK gilt fuer das eigene Team);
           // fremde Karten zeigen den Marktwert (`resolveMwVkAnzeige`-Regel).
-          const vkSichtbar = input.gameState.teams.find((team) => team.teamId === entry.teamId)?.humanControlled === true;
+          const vkSichtbar = false; // VK entfaellt in der Oberflaeche (Chris 21.12.)
           const saleValue = vkSichtbar ? sale?.exitValue ?? null : null;
           // Basis des Aufschlags ist `marketValueAtExit` (der Marktwert, gegen den der
           // Verkaufsfaktor gerechnet hat), nicht `economy.marketValue` — sonst stünde in der

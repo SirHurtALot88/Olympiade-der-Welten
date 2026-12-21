@@ -912,7 +912,7 @@ function FoundationTeamsDetailPanel({
                               <strong>{formatNlMoney(netto)}</strong>
                             </span>
                             <small className="muted">
-                              {formatNlMoney(offer.salePrice)} Verkaufspreis
+                              {formatNlMoney(offer.salePrice)} Preis
                               {zahlbar > 0 ? ` − ${formatNlMoney(zahlbar)} Buyout` : ""}
                             </small>
                           </div>
@@ -923,7 +923,7 @@ function FoundationTeamsDetailPanel({
                               className="primary-button nl-teams-action"
                               disabled={busy || anyBusy}
                               onClick={() => void onDecideContractDissolution?.(offer.playerId, "accepted")}
-                              title="Der Spieler geht; das Team kassiert den Verkaufspreis abzüglich des nicht erlassenen Buyout-Rests."
+                              title="Der Spieler geht; das Team kassiert den Preis abzüglich des nicht erlassenen Buyout-Rests."
                             >
                               {busy ? "…" : "Auflösen"}
                             </button>
@@ -1737,12 +1737,12 @@ function FoundationTeamsDetailPanel({
                                           <dd>{row.buyoutCost != null ? formatNlMoney(row.buyoutCost) : "—"}</dd>
                                         </div>
                                         <div>
-                                          <dt>VK/Ablöse</dt>
+                                          <dt>Preis/Ablöse</dt>
                                           <dd>{row.exitValue != null ? formatNlMoney(row.exitValue) : "—"}</dd>
                                         </div>
                                         {netProceeds != null ? (
                                           <div>
-                                            <dt>Netto b. VK</dt>
+                                            <dt>Netto beim Verkauf</dt>
                                             <dd>
                                               <span
                                                 className={`team-auslauf-net ${netProceeds >= 0 ? "is-good" : "is-bad"}`}
@@ -1808,10 +1808,10 @@ function FoundationTeamsDetailPanel({
                                           {assessment.vkAbweichung != null ? (
                                             <div
                                               className="team-auslauf-gauge is-vk"
-                                              title="Erzielbarer Verkaufspreis im Vergleich zum aktuellen Marktwert. Unter Marktwert heißt: ein Verkauf jetzt verbrennt Wert."
+                                              title="Erzielbarer Preis im Vergleich zum aktuellen Marktwert. Unter Marktwert heißt: ein Verkauf jetzt verbrennt Wert."
                                             >
                                               <span className="team-auslauf-gauge-head">
-                                                <small>VK gegen Marktwert</small>
+                                                <small>Preis gegen Marktwert</small>
                                                 <strong className={assessment.vkAbweichung >= 0 ? "is-good" : "is-bad"}>
                                                   {formatSignedDisplayMoney(assessment.vkAbweichung)}
                                                 </strong>
@@ -2171,7 +2171,7 @@ function FoundationTeamsDetailPanel({
                           { key: "morale", label: "Moral", align: "center", sortable: true },
                           { key: "intent", label: "Intent", sortable: true },
                           { key: "buyout", label: "Buyout", align: "right", sortable: true },
-                          { key: "exit", label: "VK", align: "right", sortable: true },
+                          { key: "exit", label: "Preis", align: "right", sortable: true },
                           {
                             key: "marketValueNow",
                             label: "Akt. MW",
@@ -2341,7 +2341,7 @@ function FoundationTeamsDetailPanel({
                                     <NlDeltaChip
                                       value={aufschlag}
                                       format={(n) => `${n > 0 ? "+" : ""}${formatNlNumber(n, 1)}`}
-                                      title={`Aufschlag des Verkaufsfaktors: ${formatNlMoney(row.exitValue)} Verkaufspreis − ${formatNlMoney(mw!)} Marktwert`}
+                                      title={`Aufschlag des Verkaufsfaktors: ${formatNlMoney(row.exitValue)} Preis − ${formatNlMoney(mw!)} Marktwert`}
                                     />
                                   ) : null}
                                 </span>

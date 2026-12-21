@@ -9,7 +9,7 @@
  * Rechte und Phase kommen als fertige Knopf-Stati von der Team-Seite (`verlaengernStatus`, `verkaufenStatus`); hier wird nichts
  * selbst entschieden. Rechte fuer fremde Teams fehlen, die Knoepfe sind dort grau mit Hinweis.
  */
-import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
+import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, type CSSProperties } from "react";
@@ -124,7 +124,7 @@ export default function TeamVertraege({
   const wahl = useZeilenWahl();
   const mitForderungen = eigenesTeam && (forderungen?.size ?? 0) > 0;
   // VK_WEG (Stempel `vkWeg`, Chris 21.12.): keine Spalten Verkaufspreis und Netto bei Verkauf; der Marktwert bleibt.
-  const vkWeg = vkWegAktivFuer(gameState);
+  const vkWeg = VK_ANZEIGE_WEG;
   const mitAlter = zeilen.some((z) => z.alter != null);
   const summeGehalt = zeilen.reduce((s, z) => s + (z.gehaltRoh ?? 0), 0);
   const stand = useMemo(
