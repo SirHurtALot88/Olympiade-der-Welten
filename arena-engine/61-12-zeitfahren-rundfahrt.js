@@ -778,10 +778,19 @@
   function zfRfR7Feldbild(ak){
     const R=zfRfR7Rn.get(LAEUFER); if(!R)return null;
     const g=R.gruppen.find(q=>q.includes(ak)); if(!g||g.length<2)return null;
-    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-    for(const o of g){ const q=zfIsoLaeuferZiel(o); x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
-    const T=ZF_ISO_STUFEN.mittel, passt=(x1-x0)*T<W*0.7&&(y1-y0)*T<H*0.34;   // Sichtung Runde 3 (Z5, 20.12.): bisher 0,55/0,3, danach fast immer "weit" (Figuren unter 50 px); die Gruppe darf bis 70 % der Bildbreite einnehmen und bleibt auf "mittel" (nur Kamera)
-    return {x:0.5*(x0+x1),y:0.5*(y0+y1),stufe:passt?"mittel":"weit",n:g.length};
+    // 21.12. (Sichtung: bei weit gezogenem Feld "Gruppenbild weit" mit winzigen Figuren): die Kamera bleibt auf "mittel" und nimmt von der Gruppe so viele, wie in 70 % der Bildbreite und 34 % der Bildhoehe passen,
+    // der Reihe nach vom Gefilmten aus (die Naechsten zuerst); die uebrigen laufen am Bildrand ein oder aus. Nur Kamera, keine Wertung.
+    const T=ZF_ISO_STUFEN.mittel, bw=W*0.7/T, bh=H*0.34/T, za=zfIsoLaeuferZiel(ak);
+    const pt=g.map(o=>({o,q:zfIsoLaeuferZiel(o)})).sort((p,q)=>Math.hypot(p.q[0]-za[0],p.q[1]-za[1])-Math.hypot(q.q[0]-za[0],q.q[1]-za[1])||p.o.id-q.o.id);
+    let x0=za[0],x1=za[0],y0=za[1],y1=za[1],n=1;
+    for(const p of pt){
+      if(p.o===ak)continue;
+      const a0=Math.min(x0,p.q[0]), a1=Math.max(x1,p.q[0]), b0=Math.min(y0,p.q[1]), b1=Math.max(y1,p.q[1]);
+      if(a1-a0>=bw||b1-b0>=bh)continue;
+      x0=a0; x1=a1; y0=b0; y1=b1; n++;
+    }
+    if(n<2)return null;   // niemand in Bildweite: die Kamera folgt dem Gefilmten wie sonst
+    return {x:0.5*(x0+x1),y:0.5*(y0+y1),stufe:"mittel",n};
   }
   // Bild: kleines Etikett ueber dem Kopf (ABLOESUNG blau beim Ausscherenden, FUEHRT weiss beim Vordersten des Hauptfelds); sonst nichts
   function zfRfR7Zeichnen(u,x,y,sk,arg){

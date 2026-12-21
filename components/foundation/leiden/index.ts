@@ -1,0 +1,1 @@
+export { LeidenIcon } from "./LeidenIcon";

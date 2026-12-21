@@ -134,6 +134,15 @@ Seit #2710 entsteht die Welt direkt nach dem Startdraft; diese Scheibe liefert d
 - **Anzeige Auslandsligen (20.12., nur Anzeige, kein Stempel):** eine Welt-Auswahl (Olympiade | Aurelien | Solmara | Brumeval | Vesperia, bei einem Kontinent dazu seine zwei Ligen) in Saisonstand (Tabelle, Bestenliste), Spielplan (Saison: Weg eines Klubs plus alle Paarungen des Spieltags mit Ergebnis je Disziplin; kein Kalender) und Bestenliste/Leaders (PP-Liste plus Tabelle der Liga). EINE Wahl für alle drei Seiten (`lib/foundation/welt-wahl.ts`, sessionStorage). Lesemodul `lib/schatten/schatten-anzeige.ts` (rechnet nichts, liest nur `schattenTabelle`, `schattenPaarungen` und die Rohzahlen der Wertung); Bausteine `app/foundation/welt-ansicht/`. Die Auswahl erscheint nur mit `gameState.schattenWelt`; ohne Wertung steht die Tabelle nach Ruf mit Nullen und einem Hinweis. Nebel: nur Ergebnisse, nie OVR, Potenzial oder Marktwert. Auslandsklubs haben kein Wappenbild, die Marke ist Kürzel auf Klubfarben. Klick auf einen Auslandsspieler öffnet noch kein Profil.
 - **Nicht gebaut:** Teamprofil und Spielerprofil der Auslandsklubs (lesen dieselben Funktionen), Kalender-Ansicht im Spielplan für Auslandsligen, MVS der Auslandsspieler, Auf- und Abstieg innerhalb der Kontinente, Wirkung der PP auf Marktwerte oder Auslandsangebote (die Angebote lesen weiter Marktwert und Lücke), Cup (T9).
 
+## Logos der Auslandsklubs (21.12., Chris: „für alle 160 ein Logo, damit es nicht wie ein Platzhalter aussieht“)
+
+- 160 PixelLab-Bilder (`/v2/create-image-pixflux`, 400x400, freigestellt, auf die Bildmitte zugeschnitten) unter `public/sprites/ausland-logos/<klubId>.png`, Herkunft und Prompt je Datei in der `quellen.json` daneben. Stil wie die Team-Logos (Maskottchen im Wappen, dicke Kontur), **ohne Schrift** (der Name steht in der App daneben).
+- Sinnbilder von Hand aus Name und Geschichte: `scripts/daten/ausland-logo-motive.json`; Bestellskript `scripts/pixellab-ausland-logos-21-12.py` (`bestelle` / `ersetze`, höchstens 10 Klubs je Aufruf, ein POST je Logo). Verbrauch rund 205 Generationen für 160 Logos (37 Ausreißer neu, 6 davon zweimal).
+- Anzeige: `KlubMarke` (`app/foundation/welt-ansicht/WeltTeile.tsx`) zeigt das Logo (`lib/schatten/ausland-logo.ts`); fehlt die Datei, bleibt wie vorher das Kürzel auf den Klubfarben. Nur Anzeige, keine Wertung, kein Stempel.
+- Noch Text-anfällig: Prompts mit Banner, Zunft oder Schild lassen PixelLab Schrift malen; bei Neubestellung das Maskottchen als Nahaufnahme beschreiben, die Fläche füllend.
+
+- **neu8 (21.12.):** bei `entwicklungsRegel` „neu8“ gibt `entwickleOhneKaderNeu` Ausland und Pool zusätzlich die Grundentwicklung der Kader (`WELT_GRUND_NEU8`), der Pool wächst voll (nicht mehr 2/3), der Abbau nimmt den Kopf mit (Gewichte `ABBAU_GEWICHT_JE_ATTRIBUT_NEU8`); `docs/design/entwicklung-neu8-21-12.md`.
+
 ## Offen (Folge-Scheiben)
 
 Teamprofil und Spielerprofil der Auslandsklubs (S1, Mockup; Saisonstand, Spielplan und Bestenliste sind gebaut), MVS der Auslandsspieler, Cup (T9), Spielstandgröße
@@ -258,6 +267,7 @@ Chris 21.12.: „Das Ausland soll nach den Sätzen, die wir konfiguriert haben, 
 - **Freier Pool (ohne Klub):** Entfaltung nur zu 2/3 (`POOL_ENTFALTUNG_ANTEIL` = 3,6 / 5,4: Talente ohne Klub schließen etwa 3,6 statt 5,4 % ihrer Potenzial-Lücke je Saison); der Altersabbau gilt voll.
 - **Probe** (`OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/probe-welt-entwicklung.ts --regel=alt|neu --saisons=2`, Abbild „CF new“, Stempel neu7/alterRegel gesetzt): Ø Änderung des Gesamtwerts je Saisonende Ausland jung +0,40 / mittel +0,07 / alt −0,83, Pool jung +0,28 / mittel +0,07 / alt −0,85 (alt: +0,45/−0,02/−0,17 und +0,34/+0,07/−0,08); Ø alle Ausland −0,11, Pool −0,24 (alt +0,08 / +0,07). Der Schnitt ist damit leicht negativ, aber im Korridor (Gesamtwert ×7 ≈ −0,7 Attributpunkte).
 - Wertungs-Fingerabdruck: bewegt sich nicht (nur Saisonende, kein Spieltag).
+
 ## Ausland-Reichtum: die Stars in die reichsten Ligen (21.12.2026, Stempel `auslandReichtum`)
 
 Chris 21.12.: Bei uns ist ein 50er schon ein Star (die Besten um 60), im Gebiet auf Platz 4 liegen die Topstars um 50, in den 2. Ligen ist kaum jemand über 40, in reichen Gebieten etwas mehr. Stärke-Verhältnis Aurelien 1,6 / Solmara 1,3 / Olympiade 1,0 / Brumeval 0,85 / Vesperia 0,65.
