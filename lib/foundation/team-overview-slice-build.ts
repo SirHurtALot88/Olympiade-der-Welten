@@ -13,6 +13,7 @@
  * darf nur Typen und reine Funktionen enthalten. Alles, was den Spielstand von der Platte liest,
  * gehoert auf diese Seite der Trennlinie.
  */
+import { tvGeldAusPosten } from "@/lib/finance/season-end-guv";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { resolveSeasonGuvByTeam } from "@/lib/finance/season-guv-resolver";
 import { buildGameStateContentSignature } from "@/lib/foundation/season-derivations-signature";
@@ -97,6 +98,7 @@ export function buildTeamOverviewSlice(input: {
                 sponsorTotal: liveSponsorCash ?? existing?.sponsorTotal ?? null,
                 guv: liveGuv?.guv ?? existing?.guv ?? null,
                 guvPosten: liveGuv?.posten ?? existing?.guvPosten ?? null,
+                tvGeldCash: tvGeldAusPosten(liveGuv?.posten)?.betrag ?? existing?.tvGeldCash ?? null,
                 cashTotal: existing?.cashTotal ?? null,
               },
             ] as const;

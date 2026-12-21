@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { tvGeldAusPosten } from "@/lib/finance/season-end-guv";
 import { NextResponse } from "next/server";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -496,6 +497,7 @@ export async function GET(request: Request) {
                  */
                 guv: liveGuv?.guv ?? standing?.guv ?? null,
                 guvPosten: liveGuv?.posten ?? null,
+                tvGeldCash: tvGeldAusPosten(liveGuv?.posten)?.betrag ?? null,
                 cashTotal: standing?.cashTotal ?? prizeSummary?.cashTotal ?? null,
                 /**
                  * `form` BLEIBT BEWUSST NULL, und zwar in beiden Zweigen und auch im
