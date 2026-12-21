@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/finance/sponsor-erwartung", () => ({ erwarteterSponsorFuerPlanung: () => 80, erwarteterSponsorFuerKaufplanung: () => 100 }));
 
-import { boostGrenzeFuer, berechneQuote, deckungFuerHaltung, deckungPunkteFuer, haltungFuer, vorschauGrenzeFuer, DECKUNG_WUCHT, WUCHT_MIN_BOOST, friereVorstandQuoteEin, vorstandQuoteFuer, QUOTE_MAX, QUOTE_MIN, QUOTE_SCHRITT, type QuoteEingabe } from "@/lib/finance/vorstand-quote-dynamisch";
+import { boostGrenzeFuer, berechneQuote, deckungFuerHaltung, deckungPunkteFuer, haltungFuer, vorschauGrenzeFuer, DECKUNG_WUCHT, WUCHT_MIN_BOOST, friereVorstandQuoteEin, vorstandQuoteFuer, QUOTE_FALL_KRISE, QUOTE_FALL_SCHRITT, QUOTE_MAX, QUOTE_MIN, QUOTE_SCHRITT, type QuoteEingabe } from "@/lib/finance/vorstand-quote-dynamisch";
 import { stempleVorstandGehaltBasisNeuesSpiel, vorstandQuoteDynamischAktivFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 
 const basis: QuoteEingabe = { vertrauen: 6, polsterC: 20, zielgehalt: 80, betriebsergebnisC: 0, finanzwert: 5, ehrgeiz: 5, weltFaktor: 1, feste: 80, planbar: 100, festeVorjahr: 80, quoteVorher: 100 };
@@ -52,29 +52,35 @@ describe("berechneQuote", () => {
     expect(q.boost).toBe(0);
     expect(q.zeilen.some((z) => z.schluessel === "boost")).toBe(false);
   });
-  it("Boost nur fuer gesunde Teams: Grundquote unter 90 oder eingebrochene feste Einnahmen sperren ihn, und er faellt sofort weg", () => {
+  it("Boost nur fuer gesunde Teams: Grundquote unter 90 oder eingebrochene feste Einnahmen sperren ihn, der Rueckzug ist gedaempft (hoechstens 15, in der Krise 25 Punkte je Saison)", () => {
     const voll = { ...basis, polsterC: 70, ehrgeiz: 9, finanzwert: 2, quoteVorher: 130, grundVorher: 105, boostVorher: 25 };
     expect(berechneQuote(voll).boost).toBeGreaterThan(0);
     const krise = berechneQuote({ ...voll, festeVorjahr: 120 });
-    expect(krise.boost).toBe(0);
-    expect(krise.punkte).toBe(krise.grund);
+    expect(krise.punkte).toBeGreaterThanOrEqual(130 - QUOTE_FALL_KRISE);
+    expect(krise.punkte).toBeLessThan(130);
+    expect(krise.zeilen.some((z) => z.schluessel === "boost")).toBe(krise.boost > 0);
     const schwach = berechneQuote({ ...voll, vertrauen: 1, betriebsergebnisC: -40 });
-    expect(schwach.boost).toBe(0);
+    expect(schwach.punkte).toBeGreaterThanOrEqual(130 - QUOTE_FALL_SCHRITT);
   });
   it("Angriffslust: bescheiden und sparsam bekommen keinen Boost, ehrgeizig und draengend den vollen, normal die Haelfte", () => {
     const reich = { ...basis, polsterC: 70, quoteVorher: 130, grundVorher: 105, boostVorher: 45 };
     const sparsam = berechneQuote({ ...reich, ehrgeiz: 2, finanzwert: 9 });
     const draengend = berechneQuote({ ...reich, ehrgeiz: 9, finanzwert: 2 });
     const normal = berechneQuote({ ...reich });
-    expect(sparsam.boost).toBe(0);
+    expect(sparsam.punkte).toBeGreaterThanOrEqual(130 - QUOTE_FALL_SCHRITT);
+    expect(sparsam.boost).toBeLessThan(draengend.boost);
     expect(draengend.boost).toBeGreaterThan(normal.boost);
     expect(normal.boost).toBeGreaterThan(0);
     expect(draengend.boost).toBeLessThanOrEqual(0.5 * draengend.grund + 1e-9);
   });
-  it("faellt das Polster, faellt die Boost-Grenze und der Boost sofort mit (gegen die Daempfung)", () => {
+  it("Rueckzug gedaempft: Quote faellt je Saison um hoechstens 15 Punkte (Polster 0), in der Krise (Kasse unter der Ruecklage) um hoechstens 25", () => {
     const q = berechneQuote({ ...basis, polsterC: 0, ehrgeiz: 9, finanzwert: 2, quoteVorher: 150, grundVorher: 100, boostVorher: 50 });
-    expect(q.boost).toBe(0);
-    expect(q.punkte).toBeLessThan(150);
+    expect(q.punkte).toBe(150 - QUOTE_FALL_SCHRITT);
+    expect(q.boost).toBeCloseTo(q.punkte - q.grund, 6);
+    const krise = berechneQuote({ ...basis, polsterC: -10, ehrgeiz: 9, finanzwert: 2, quoteVorher: 150, grundVorher: 100, boostVorher: 50 });
+    expect(krise.punkte).toBe(150 - QUOTE_FALL_KRISE);
+    const crash = berechneQuote({ ...basis, polsterC: 20, feste: 60, festeVorjahr: 80, ehrgeiz: 9, finanzwert: 2, quoteVorher: 150, grundVorher: 100, boostVorher: 50 });
+    expect(crash.punkte).toBe(150 - QUOTE_FALL_KRISE);
   });
   it("Absturz-Schutz: feste Einnahmen um mehr als 10 % gefallen halbiert die Abschlaege aus Vertrauen und Ergebnis", () => {
     const e = { ...basis, vertrauen: 4, betriebsergebnisC: -20, polsterC: 24 };
@@ -206,8 +212,8 @@ describe("Sonderregel: sparsames Team (Cash Creators) mit grossem Polster greift
     // Polster verbraucht (unter 0,6 Saisons): Rueckzug, Boost faellt sofort auf 0.
     const rueck = berechneQuote({ ...cc, polsterC: 0.5 * 80, wuchtVorher: true, quoteVorher: 130, grundVorher: 106, boostVorher: 24 });
     expect(rueck.wucht).toBe(false);
-    expect(rueck.boost).toBe(0);
-    expect(rueck.punkte).toBe(rueck.grund);
+    expect(rueck.punkte).toBeGreaterThanOrEqual(130 - QUOTE_FALL_SCHRITT);
+    expect(rueck.punkte).toBeLessThan(130);
   });
   it("Halte-Schwelle: ein Team, das schon angreift, bleibt bei 0,6 Saisons Polster dabei, ein neues nicht", () => {
     const polster = 0.7 * 80;

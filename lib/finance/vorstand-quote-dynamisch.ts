@@ -11,14 +11,14 @@
  * hoechstens +50 % von G (G 100 -> 150, G 90 -> 135), nie ueber 150, und nur soweit er gedeckt ist: die Mehrkosten ueber G tragen 30 % des Puffers (Fans, Marketing, Medaillen) und das Polster ueber der
  * Ruecklage, verteilt auf `BOOST_LAUFZEIT` = 2 Saisons (Mehrbetrag_max = 0,3 x Puffer + Polster / 2). Nur gesunde Teams (Grundquote ab 90, Polster ueber der Ruecklage, feste Einnahmen nicht eingebrochen);
  * wie viel der Vorstand davon freigibt, bestimmt die Angriffslust (ehrgeizig und draengend 100 %, normal 50 %, bescheiden und sparsam 0 %). Die Grundquote bewegt sich je Saison um hoechstens 10 Punkte, der Boost
- * waechst um hoechstens 10 Punkte je Saison und FAELLT SOFORT WEG, sobald das Team nicht mehr gesund ist oder das Polster ihn nicht mehr traegt; dann gilt wieder die Grundquote.
+ * waechst um hoechstens 10 Punkte je Saison und faellt, sobald das Team nicht mehr gesund ist oder das Polster ihn nicht mehr traegt, gedaempft (je Saison hoechstens 15 Punkte weniger, in Krise 25) zurueck auf die Grundquote.
  *
  * HALTUNG (Chris 21.12., Ambition und Finanzstil): wie viel Polster und Puffer ein Team braucht, um hohe Prozente zu erreichen, haengt von seiner Haltung h ab (-1 sparsam und bescheiden bis +1 ehrgeizig und draengend,
  * aus Ehrgeiz und Finanzwert der Identitaet). Ein aggressives Team darf mehr vom Puffer mittragen (30 % + 15 % x h) und verteilt das Polster auf weniger Saisons (2 - 0,75 x h): es erreicht dieselbe Quote mit weniger Polster.
  * Ein Sicherheitsteam verlangt mehr Polster fuer dieselbe Quote und pusht kaum.
  * SONDERREGEL SPARSAME MIT GROSSEM POLSTER (Cash Creators: Ehrgeiz 2, Finanzwert 10): ein Team mit sparsamem GM-Typ (Finanzwert ab 7) greift trotzdem voll an (Angriffslust 100 %, Puffer-Anteil 40 %, Polster auf 1,5 Saisons),
  * sobald das Polster ueber der Ruecklage mindestens eine Saison feste Einnahmen betraegt; gehalten wird der Angriff, solange es mindestens 0,6 Saisons bleiben. Eine Vorschau ueber 3 Saisons (Kasse bei voller Ausgabe) deckelt ihn:
- * traegt das Polster die Quote nicht ueber 3 Jahre, bleibt weniger Boost uebrig, und reicht es fuer keine 5 Punkte mehr, zieht sich das Team zurueck (Angriffslust wieder nach Typ, der Boost faellt sofort weg).
+ * traegt das Polster die Quote nicht ueber 3 Jahre, bleibt weniger Boost uebrig, und reicht es fuer keine 5 Punkte mehr, zieht sich das Team zurueck (Angriffslust wieder nach Typ). Der Rueckzug ist gedaempft: die Quote faellt je Saison um hoechstens 15 Punkte, in echter Krise um hoechstens 25.
  *
  * Nur Gehalt: die Transfer-Quote (Ablose-Topf) bleibt die Vertrauensquote. Kein harter Deckel im Sinne des Grundsatzes: 150 % ist die Grenze dessen, was Polster und Puffer tragen koennen.
  */
@@ -39,6 +39,10 @@ export const QUOTE_OHNE_BOOST = 110;
 export const QUOTE_MAX = 150;
 /** Daempfung: wie weit sich die Quote je Saison hoechstens bewegt (Punkte). */
 export const QUOTE_SCHRITT = 10;
+/** Daempfung nach unten: die Quote faellt je Saison um hoechstens so viele Punkte (Rueckzug, Chris 21.12.: Mavericks 110 -> 100 statt 80). */
+export const QUOTE_FALL_SCHRITT = 15;
+/** Bei echter Krise (feste Einnahmen um mehr als 20 % gefallen oder Kasse unter der Ruecklage) darf die Quote bis zu so viele Punkte fallen. */
+export const QUOTE_FALL_KRISE = 25;
 /** Ab dieser Grundquote gilt ein Team als gesund genug fuer den Boost. */
 export const QUOTE_BOOST_AB = 90;
 /** Der Boost betraegt hoechstens diesen Anteil der Grundquote (Chris 21.12.: bis zu 50 % mehr). */
@@ -201,9 +205,16 @@ export function berechneQuote(e: QuoteEingabe): QuoteErgebnis {
   // Waechst nur schrittweise, faellt sofort (Krise, Polster verbraucht): dann gilt wieder die Grundquote.
   // Insgesamt steigt die Quote je Saison um hoechstens 10 Punkte (Grundquote und Boost zusammen).
   const boost = Math.max(0, Math.min(boostZiel, boostVorher + QUOTE_SCHRITT, e.quoteVorher + QUOTE_SCHRITT - grund));
-  if (boost > 0) zeilen.push({ schluessel: "boost", punkte: r1(boost), text: wucht ? `Großes Polster: voller Angriff (Vorschau trägt bis ${Math.round(grenze)} %)` : `Boost aus dem Polster (trägt bis ${Math.round(grenze)} %, Angriffslust ${Math.round(lust * 100)} %)` });
-  const punkte = klemme(grund + boost, QUOTE_MIN, QUOTE_MAX);
-  return { punkte: r1(punkte), ziel: r1(basisZiel + boostZiel), boostMax: r1(grenze), grund: r1(grund), boost: r1(boost), wucht: wucht && boost > 0, haltung: r1(haltung), zeilen };
+  // RUECKZUG GEDAEMPFT: die Quote faellt je Saison um hoechstens 15 Punkte, in echter Krise (feste Einnahmen -20 % oder Kasse unter der Ruecklage) um hoechstens 25. Der Rest des Boosts bleibt stehen und
+  // laeuft ueber die naechsten Saisons aus (Boost = Quote minus Grundquote).
+  const krise = e.polsterC < 0 || (e.festeVorjahr != null && e.festeVorjahr > 0 && e.feste < 0.8 * e.festeVorjahr);
+  const fallGrenze = e.quoteVorher - (krise ? QUOTE_FALL_KRISE : QUOTE_FALL_SCHRITT);
+  const gedaempft = Math.max(grund + boost, fallGrenze);
+  const punkte = klemme(gedaempft, QUOTE_MIN, QUOTE_MAX);
+  const boostWirksam = Math.max(boost, punkte - grund);
+  if (boostWirksam > boost + 1e-9) zeilen.push({ schluessel: "boost", punkte: r1(boostWirksam), text: `Boost läuft gedämpft aus (höchstens ${krise ? QUOTE_FALL_KRISE : QUOTE_FALL_SCHRITT} Punkte weniger je Saison)` });
+  else if (boost > 0) zeilen.push({ schluessel: "boost", punkte: r1(boost), text: wucht ? `Großes Polster: voller Angriff (Vorschau trägt bis ${Math.round(grenze)} %)` : `Boost aus dem Polster (trägt bis ${Math.round(grenze)} %, Angriffslust ${Math.round(lust * 100)} %)` });
+  return { punkte: r1(punkte), ziel: r1(basisZiel + boostZiel), boostMax: r1(grenze), grund: r1(grund), boost: r1(boostWirksam), wucht: wucht && boost > 0, haltung: r1(haltung), zeilen };
 }
 
 /** Wirksame Quote dieses Teams in der laufenden Saison (Punkte) samt Zerlegung; `null`, wenn die Regel nicht gilt oder noch nichts eingefroren ist (dann gilt die Vertrauensquote). */
