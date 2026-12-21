@@ -18,7 +18,7 @@ Stempel `seasonState.angebotVorgang` (`lib/resolve/angebot-vorgang.ts`, `angebot
 
 ## Noch nicht gebaut (V2/V3)
 - **V3:** die KI legt selbst Angebote an (aus `seasonState.kiGebote`, KB1a), auch an Menschen (Postfach), und beantwortet Gegenforderungen. Heute verfällt eine Gegenforderung an einen KI-Käufer mit „keine Antwort“.
-- **V2:** Zusage des Spielers (Wechselwille, Gründe), „Preis anfragen“ (Richtpreis mit Scouting-Nebel), Klauseln.
+- **V2:** (Zusage des Spielers ist mit S5 gebaut, siehe `verhandlung-spieler.md`) Zusage des Spielers (Wechselwille, Gründe), „Preis anfragen“ (Richtpreis mit Scouting-Nebel), Klauseln.
 - Mehrere Angebote auf einen Spieler werden nur nach Höchstgebot geordnet (Teamerfolg als zweites Kriterium fehlt).
 - Gehaltsbudget des Vorstands wird erst beim Wechsel geprüft (Gehalt ist beim Anlegen unbekannt).
 - Messung der Wirkung (Messläufe nur nach Chris' Ja). Probe: `scripts/probe-angebot-vorgang.ts` (immer auf eine Kopie zeigen, schreibt).

@@ -538,6 +538,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   antworteAuslandsAngebot,
   antworteAngebot,
   bieteFuerSpieler,
+  spielerGespraechAktion,
   wunschFuerSpieler,
   persistenceError,
   playerBracketCounts,
@@ -739,6 +740,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     meinTeamId: activeManagerTeamId ?? null,
     biete: (playerId: string, betrag: number, raten?: { raten: number; sofort: number }) => bieteFuerSpieler(playerId, betrag, raten),
     wunsch: (playerId: string) => wunschFuerSpieler(playerId),
+    spieler: (angebotId: string, aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard", daten?: { gehalt: number; laufzeit: number; rolle: string }) =>
+      spielerGespraechAktion(angebotId, aktion, daten),
     antworte: (angebotId: string, antwort: "gegen_annehmen" | "gegen_ablehnen" | "zuruecknehmen" | "nachbessern", betrag?: number, raten?: { raten: number; sofort: number }) =>
       antworteAngebot(angebotId, antwort as never, betrag, raten),
   };
