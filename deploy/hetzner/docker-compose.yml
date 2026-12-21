@@ -490,6 +490,8 @@ services:
       OLY_AUSLAND_GELD: ${OLY_AUSLAND_GELD:-}
       # vorstand-quote (lib/finance/vorstand-quote-dynamisch.ts): leer = neue Spiele mit dynamischer Gehaltsquote samt Polster-Bonus, "alt" = neue Spiele ohne (Rueckweg), "alt-sofort" = Notbremse fuer alle Spielstaende.
       OLY_VORSTAND_QUOTE: ${OLY_VORSTAND_QUOTE:-}
+      # ausland-reichtum (lib/resolve/ausland-reichtum.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_AUSLAND_REICHTUM: ${OLY_AUSLAND_REICHTUM:-}
       # welt-entwicklung (lib/resolve/welt-entwicklung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_WELT_ENTWICKLUNG: ${OLY_WELT_ENTWICKLUNG:-}
       # lohn-gebiet (lib/resolve/lohn-gebiet.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

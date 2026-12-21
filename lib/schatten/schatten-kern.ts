@@ -67,6 +67,8 @@ import {
   NOTVERKAUF_AB,
   RUECKLAGE_ANTEIL,
   TOP6_KAPPE,
+  REICHTUM,
+  REICHTUM_NIVEAU,
   UEBERSTAERKE,
   VERKAUF_ANTEIL,
   VERLAUF_SAISONS,
@@ -405,6 +407,33 @@ export function niveauPassung(stamm: TeamStammKurz, lage: number): number {
   return Math.exp(-((d / breite) ** 2));
 }
 
+/** Reichtum eines Auslandsklubs fuer die Erstverteilung (`auslandReichtum`): 1 = Aurelien Liga 1, Liga 2 deutlich darunter, Ruf +-`REICHTUM.ruf`/2. */
+export function reichtumVon(stamm: TeamStammKurz): number {
+  const spitze = Math.max(...Object.values(REICHTUM_NIVEAU));
+  return (REICHTUM_NIVEAU[stamm.kontinent] / spitze) * (stamm.ligaStufe === 1 ? 1 : REICHTUM.liga2) * (1 + REICHTUM.ruf * (stamm.ruf / 100 - 0.5));
+}
+
+/**
+ * Zielstaerke je Klub (1 = staerkster Spieler ohne Kader, 0 = schwaechster) bei einer Reihenfolge nach Reichtum: der Klub steht an Platz c der Kaderplaetze aller Klubs und
+ * bekommt die Spieler um den Rang c im Pool. Die Mitte der eigenen Plaetze zaehlt.
+ */
+export function reichtumZiele(stamm: readonly TeamStammKurz[], plaetze: (k: KontinentId) => number, poolGroesse: number): Map<string, number> {
+  const geordnet = [...stamm].sort((a, b) => reichtumVon(b) - reichtumVon(a) || (a.id < b.id ? -1 : 1));
+  const ziele = new Map<string, number>();
+  let davor = 0;
+  for (const klub of geordnet) {
+    const eigene = plaetze(klub.kontinent);
+    ziele.set(klub.id, 1 - (davor + eigene / 2) / Math.max(1, poolGroesse));
+    davor += eigene;
+  }
+  return ziele;
+}
+
+/** Gewicht eines Klubs mit Zielstaerke `ziel` fuer einen Spieler der Staerke `staerke01`: exp(-(Abstand/Breite)^2), nie unter `REICHTUM.boden`. */
+export function reichtumGewicht(ziel: number, staerke01: number): number {
+  return Math.max(REICHTUM.boden, Math.exp(-(((staerke01 - ziel) / REICHTUM.breite) ** 2)));
+}
+
 export function summeBesteSechs(mws: number[]): number {
   return [...mws].sort((a, b) => b - a).slice(0, 6).reduce((a, b) => a + b, 0);
 }
@@ -436,6 +465,8 @@ export function erzeugeSchattenWelt(input: {
   bremse?: SchattenBremseModus;
   /** Stempel `auslandNiveau`: weiches Zielband je Klub (Lage im Pool). Ohne Angabe die alte Rechnung. */
   niveau?: NiveauEingabe;
+  /** Stempel `auslandReichtum`: die Staerksten gehen in die reichsten Ligen (Gewicht Reichtum^(Exponent x Staerke^Form)), kein Deckel. Ohne Angabe die alte Rechnung. */
+  reichtum?: boolean;
   /**
    * Stempel `ligageld` (Gehaltskonzept Schritt 7): die Startkasse einer Auslandsliga 2 folgt dem Ligageld (gut die Haelfte von Liga 1, wie bei uns das Startbudget), die Geldkraft des
    * Kontinents steckt wie immer in `einnahmenVon`. Das Start-Gehalt (Kadergroesse) bleibt wie es ist: ein knapperer Start-Kader unterschritte die 12 (Probe 20.12.); die Gehaelter stellen
@@ -448,6 +479,9 @@ export function erzeugeSchattenWelt(input: {
   const kaderStart = (k: KontinentId): number => (neu ? KADER_ZIEL_NEU[k] : KADER_START[k]);
   const rng = zufall(saatAus(`${input.seed}:erzeugen`));
   const sortiert = [...input.pool].sort((a, b) => b.mw - a.mw || (a.id < b.id ? -1 : 1));
+  // Staerke im Pool (1 = der staerkste Spieler ohne Kader) fuer die Reichtums-Gewichtung (Stempel `auslandReichtum`).
+  const staerkeImPool = new Map<string, number>(input.reichtum ? sortiert.map((s, i) => [s.id, 1 - i / Math.max(1, sortiert.length - 1)] as const) : []);
+  const reichtumZiel = input.reichtum ? reichtumZiele(input.stamm, kaderStart, sortiert.length) : new Map<string, number>();
   type Arbeit = { stamm: TeamStammKurz; kappe: number; kader: Array<{ p: string; mw: number; auf: number }>; top6: number; gehalt: number; gehaltMax: number };
   // AUSLAND-GELD (Stempel `auslandGeld`, nur mit `ligageld`): Gehaltsrahmen der Erstverteilung = feste Einnahmen (TV-Geld + Sponsoren), Startkasse nach allen Einnahmen.
   const geldNeuStart = aktiveAuslandGeld && Boolean(input.ligageld);
@@ -515,6 +549,7 @@ export function erzeugeSchattenWelt(input: {
           gewicht = 0.5 * ((kaderStart(team.stamm.kontinent) - n) / kaderStart(team.stamm.kontinent)) * (team.stamm.ruf / 100);
         }
         if (input.passung) gewicht *= Math.exp(PASSUNG_ERSTVERTEILUNG * input.passung(team.stamm.id, spieler.id));
+        if (input.reichtum) gewicht *= reichtumGewicht(reichtumZiel.get(team.stamm.id) ?? 0, staerkeImPool.get(spieler.id) ?? 0);
         if (input.niveau) {
           const passt = niveauPassung(team.stamm, input.niveau.lage(spieler.mw));
           gewicht *= passt;
