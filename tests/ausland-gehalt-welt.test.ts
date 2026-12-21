@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bietAufschlag, bietSpielraum, erzeugeSchattenWelt, gehaltZiel, mitLohnKurve, zufall, type SpielerMw } from "@/lib/schatten/schatten-kern";
+import { bietAufschlag, bietSpielraum, erzeugeSchattenWelt, gehaltZiel, geldkraftVon, mitLohnKurve, zufall, type SpielerMw } from "@/lib/schatten/schatten-kern";
 import { GEHALT_QUOTE, GEHALT_WELT_AUFSCHLAG, GELDKRAFT } from "@/lib/schatten/schatten-parameter";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
 
@@ -23,6 +23,16 @@ describe("Auslandsgehalt: Weltpreis (Stempel auslandGehaltWelt)", () => {
     // der Modus ist danach wieder aus (auch verschachtelt)
     expect(gehaltZiel(50, "AUR")).toBeCloseTo(GEHALT_QUOTE * 50 * GELDKRAFT.AUR, 6);
     expect(GEHALT_WELT_AUFSCHLAG.AUR).toBeLessThanOrEqual(1.1);
+  });
+
+  it("Geldkraft der Einnahmen: mit Weltpreis sind nur die armen Kontinente etwas enger", () => {
+    expect(geldkraftVon("BRU")).toBe(GELDKRAFT.BRU);
+    mitLohnKurve(null, () => {
+      expect(geldkraftVon("AUR")).toBe(GELDKRAFT.AUR);
+      expect(geldkraftVon("SOL")).toBe(GELDKRAFT.SOL);
+      expect(geldkraftVon("BRU")).toBeLessThan(GELDKRAFT.BRU);
+      expect(geldkraftVon("VES")).toBeLessThan(GELDKRAFT.VES);
+    }, true);
   });
 
   it("Biet-Spielraum: nur im Weltpreis-Modus, nur ab Star-Marktwert, ohne Passung die Haelfte", () => {

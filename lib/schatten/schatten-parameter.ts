@@ -24,7 +24,13 @@ export const GEHALT_WELT_AUFSCHLAG: Record<KontinentId, number> = { AUR: 1.05, S
  */
 export const BIET_SPIELRAUM: Record<KontinentId, number> = { AUR: 0.3, SOL: 0.2, BRU: 0.08, VES: 0.04 };
 export const BIET_PASSUNG_VOLL = 1;
-export const BIET_GEWICHT_EXPONENT = 1;
+export const BIET_GEWICHT_EXPONENT = 6;
+/**
+ * GELDKRAFT mit Weltpreis (Stempel `auslandGehaltWelt`): bei gleichem Gehalt fuer alle bestimmt allein das Geld, wie viel sich ein Klub leisten kann. Die armen Kontinente bekommen etwas
+ * weniger Einnahmen als bisher (BRU 0,8 -> 0,70, VES 0,65 -> 0,58), sonst holen sie sich Spieler fuer die sechs Plaetze, die ihnen nicht zustehen (Messung 21.12.: Liga 1 zu unserer
+ * oberen Haelfte BRU 1,16 / VES 0,92 statt 0,98 / 0,77). Die reichen Kontinente bleiben wie sie sind.
+ */
+export const GELDKRAFT_WELT: Record<KontinentId, number> = { AUR: 1.9, SOL: 1.6, BRU: 0.7, VES: 0.58 };
 
 /** Geldkraft je Kontinent (gleich `data/source/schatten-teams.json`; hier fest, damit der Kern ohne Datei rechnet). */
 export const GELDKRAFT: Record<KontinentId, number> = { AUR: 1.9, SOL: 1.6, BRU: 0.8, VES: 0.65 }; // @stellschraube welt.geldkraft

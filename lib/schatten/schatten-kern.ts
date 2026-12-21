@@ -41,6 +41,7 @@ import {
   GEHALT_WELT_AUFSCHLAG,
   GEHALT_QUOTE,
   GELDKRAFT,
+  GELDKRAFT_WELT,
   GRUNDWERT_EINNAHMEN,
   FREI_ANTEIL,
   KADER_MIN,
@@ -133,7 +134,7 @@ export function zufall(saat: number): () => number {
 }
 
 export function einnahmenVon(stamm: TeamStammKurz, faktor: number, liga2Faktor: number = LIGA2_EINNAHMEN_FAKTOR): number {
-  return GRUNDWERT_EINNAHMEN * GELDKRAFT[stamm.kontinent] * (0.7 + (0.6 * stamm.ruf) / 100) * (stamm.ligaStufe === 1 ? 1 : liga2Faktor) * faktor;
+  return GRUNDWERT_EINNAHMEN * geldkraftVon(stamm.kontinent) * (0.7 + (0.6 * stamm.ruf) / 100) * (stamm.ligaStufe === 1 ? 1 : liga2Faktor) * faktor;
 }
 
 /** Liga-Schluessel eines Auslandsklubs fuer den Sponsor-Topf: "AUR-1". */
@@ -191,14 +192,14 @@ export function auslandsEinnahmen(input: {
     const summeGewicht = liste.reduce((a, { stamm }) => a + gewicht(stamm), 0);
     for (const { team, stamm } of liste) {
       const sponsor = (eigenRoh * gewicht(stamm)) / summeGewicht;
-      const rest = AUSLAND_TOPF_UEBERSCHUSS * GRUNDWERT_EINNAHMEN * GELDKRAFT[stamm.kontinent] * (stamm.ligaStufe === 1 ? 1 : LIGA2_EINNAHMEN_FAKTOR) * gewicht(stamm);
+      const rest = AUSLAND_TOPF_UEBERSCHUSS * GRUNDWERT_EINNAHMEN * geldkraftVon(stamm.kontinent) * (stamm.ligaStufe === 1 ? 1 : LIGA2_EINNAHMEN_FAKTOR) * gewicht(stamm);
       let lgPlan = 0;
       let lgIst = 0;
       if (input.ligageld) {
         // Gleiche Rechnung wie bei uns (`lib/sponsors/ligageld-modell.ts`), je Kontinent mit seinen beiden Ligen und seiner Geldkraft.
         const n1 = ligen.get(`${stamm.kontinent}-1`)?.length ?? 0;
         const n2 = ligen.get(`${stamm.kontinent}-2`)?.length ?? 0;
-        const mitte = ligageldMitte({ liga: stamm.ligaStufe === 2 ? 2 : 1, n1, n2, faktor: 1, geldkraft: GELDKRAFT[stamm.kontinent] });
+        const mitte = ligageldMitte({ liga: stamm.ligaStufe === 2 ? 2 : 1, n1, n2, faktor: 1, geldkraft: geldkraftVon(stamm.kontinent) });
         const groesse = stamm.ligaStufe === 2 ? n2 : n1;
         const platz = input.ligageld.plaetze?.get(team.id) ?? (groesse + 1) / 2;
         lgPlan = mitte;
@@ -270,6 +271,11 @@ export function gehaltZiel(mw: number, kontinent: KontinentId): number {
  * (`mitLohnKurve(kurve, arbeit, true)`); ohne ihn rechnet alles wie bisher.
  */
 let aktiveGehaltWelt = false;
+
+/** Geldkraft der Einnahmen: mit Weltpreis die etwas engere Tabelle der armen Kontinente (`GELDKRAFT_WELT`), sonst die alte. */
+export function geldkraftVon(kontinent: KontinentId): number {
+  return aktiveGehaltWelt ? GELDKRAFT_WELT[kontinent] : GELDKRAFT[kontinent];
+}
 
 /** Spielraum eines Klubs im Wettbieten um einen Star (0 ohne Weltpreis-Modus oder unter `GUT_MW`). Passung ab `BIET_PASSUNG_VOLL` voll, sonst (auch ohne Handschrift) die Haelfte. */
 export function bietSpielraum(kontinent: KontinentId, mw: number, passung?: number): number {
