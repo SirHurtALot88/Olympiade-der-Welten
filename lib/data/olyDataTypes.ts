@@ -588,6 +588,8 @@ export type StandingRecord = {
    * Fehlt das Feld (ältere Spielstände), fällt der Hover auf die schmale Herleitung zurück.
    */
   guvPosten?: SeasonGuvPosten[] | null;
+  /** TV-Gelder (Ligageld) der Saison; fehlt ohne Ligageld. Nur Anzeige: `sponsorTotal` bleibt die Gesamtsumme. */
+  tvGeldCash?: number | null;
   cashTotal?: number | null;
 };
 

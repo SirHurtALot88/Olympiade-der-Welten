@@ -18,6 +18,7 @@
 | Chris sagt | Im Spiel steht |
 |---|---|
 | Trait, Traits | Wesenszug, Wesenszüge |
+| TV-Gelder, TV-Geld | Ligageld (Sockel + Preisgeld nach Platz); in GuV, Saisonstand, Finanzen und Sponsor-Seite steht „TV-Gelder“, Kennung `tvgeld` (nur Anzeige, Rechenweg bleibt `ligageld`) |
 
 ## Positive Traits
 

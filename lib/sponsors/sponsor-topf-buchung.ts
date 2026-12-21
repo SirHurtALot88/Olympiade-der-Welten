@@ -410,8 +410,8 @@ export function topfZielAuszahlung(gameState: GameState, contract: TeamSponsorCo
  * Rang-Abschlaege und Schlussausgleich beruehren sie nicht). Platz = Endrang in der eigenen Liga, sonst Ligamitte; `null` ohne Ligageld.
  */
 const ligaRangCache = new WeakMap<object, Map<string, number | null>>();
-export function ligageldPreisgeldZeile(gameState: GameState, teamId: string): { label: string; cashDelta: number; reason: string } | null {
-  if (!ligageldAktiv(gameState)) return null;
+/** Der Platz des Teams in der EIGENEN Liga (Endrang bzw. heutiger Stand); `null` = noch keine Tabelle (Ligamitte). Eine Quelle fuer Buchung und Anzeige. */
+export function ligageldPlatzFuer(gameState: GameState, teamId: string): number | null {
   let raenge = ligaRangCache.get(gameState);
   if (!raenge) {
     raenge = new Map();
@@ -422,7 +422,12 @@ export function ligageldPreisgeldZeile(gameState: GameState, teamId: string): { 
     }
     ligaRangCache.set(gameState, raenge);
   }
-  const rang = raenge.get(teamId) ?? null;
+  return raenge.get(teamId) ?? null;
+}
+
+export function ligageldPreisgeldZeile(gameState: GameState, teamId: string): { label: string; cashDelta: number; reason: string } | null {
+  if (!ligageldAktiv(gameState)) return null;
+  const rang = ligageldPlatzFuer(gameState, teamId);
   const preis = runde1(ligageldPreisgeldFuer(gameState, teamId, rang));
   return { label: "Ligageld-Preisgeld", cashDelta: preis, reason: rang == null ? `Ligageld-Preisgeld bei Ligamitte ${preis.toFixed(1)} C` : `Ligageld-Preisgeld bei Platz ${rang}` };
 }
