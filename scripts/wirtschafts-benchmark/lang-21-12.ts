@@ -21,8 +21,15 @@ const varianten = (arg("--v") ?? "b55-g70-t50").split(",");
 const ausgabe = path.resolve(arg("--out") ?? "outputs/wirtschafts-benchmark/lang-21-12");
 const roh = ladeSpielerliste();
 const KRAFT0 = { OLY: 1, AUR: 1.7, SOL: 1.35, BRU: 0.9, VES: 0.75 };
+// Soll-Kader je Gebiet [Liga 1, Liga 2] inkl. Entwicklungsplätze, Mitte von Chris' Bändern (21.12.)
+const SOLL_CHRIS = { OLY: [14, 14], AUR: [16.5, 14.5], SOL: [16.5, 14.5], BRU: [12.5, 12.5], VES: [12.5, 12.5] } as Record<"OLY" | "AUR" | "SOL" | "BRU" | "VES", [number, number]>;
+// Profil 3 (Chris 21.12., Ziel inkl. 2 Entwicklungsplätze): Aurelien/Solmara L1 16-17, L2 14-15; Olympiade um 14; Brumeval/Vesperia 12-13
 const KADER_PROFILE: Record<number, Partial<Record<"OLY" | "AUR" | "SOL" | "BRU" | "VES", [number, number]>>> = {
   1: { AUR: [1.5, 0], SOL: [1, 0], OLY: [0.5, 0.5], BRU: [-1.5, -1], VES: [-2.5, -2] },
+  3: { AUR: [1.5, 0], SOL: [1.5, 0], OLY: [-1.5, -0.5], BRU: [-2.5, -1.5], VES: [-3.5, -2.5] },
+  4: { AUR: [1.5, -0.7], SOL: [1.5, -0.7], OLY: [-1.5, -0.9], BRU: [-2.5, -1.5], VES: [-3.5, -2.5] },
+  5: { AUR: [1, -1.2], SOL: [1, -1.2], OLY: [-2.5, -1.9], BRU: [-3.5, -2.5], VES: [-4.5, -3.5] },
+  6: { AUR: [1.2, -0.9], SOL: [1.2, -0.9], OLY: [-2, -1.4], BRU: [-3, -2], VES: [-3.5, -2.5] },
   2: { AUR: [2.5, 0.5], SOL: [2, 0.5], OLY: [0.5, 0.5], BRU: [-2.5, -2], VES: [-3.5, -3] },
 };
 const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
@@ -30,7 +37,7 @@ const f = (x: number, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : "–");
 const pct = (x: number) => (Number.isFinite(x) ? `${(100 * x).toFixed(0)} %` : "–");
 
 function parameter(id: string): Partial<Parameter> {
-  const m = /^b(\d+)-g(\d+)-t(\d+)(?:-l(\d+))?(?:-w(\d+))?(?:-a(\d+))?(?:-s(\d+))?(?:-z(\d+)\/(\d+)\/([al])(?:\/(\d+)\/(\d+))?)?(?:-p(\d+)\/(\d+)(?:\/(\d+)\/(\d+))?)?(?:-k(\d+))?(?:-e(\d))?(?:-y(\d+))?(?:-o(\d+))?(?:-u(\d+))?(?:-m(\d+)\/(\d+)\/(\d+)\/(\d+)\/(\d+))?(?:-b2(\d+)\/(\d+)\/(\d+)\/(\d+))?$/.exec(id);
+  const m = /^b(\d+)-g(\d+)-t(\d+)(?:-l(\d+))?(?:-w(\d+))?(?:-a(\d+))?(?:-s(\d+))?(?:-z(\d+)\/(\d+)\/([al])(?:\/(\d+)\/(\d+))?)?(?:-p(\d+)\/(\d+)(?:\/(\d+)\/(\d+))?)?(?:-k(\d+))?(?:-e(\d))?(?:-y(\d+))?(?:-o(\d+))?(?:-u(\d+))?(?:-m(\d+)\/(\d+)\/(\d+)\/(\d+)\/(\d+))?(?:-b2(\d+)\/(\d+)\/(\d+)\/(\d+))?(?:-r(\d+)\/(\d+)(?:\/(\d+)(?:\/(\d+)(?:\/(\d+))?)?)?)?$/.exec(id);
   if (!m) throw new Error(`Variante ${id}?`);
   const boden = Number(m[1]) / 100;
   const geld = 1 + Number(m[2]) / 100;
@@ -41,6 +48,8 @@ function parameter(id: string): Partial<Parameter> {
   const ausblick = m[6] ? Number(m[6]) / 100 : undefined;
   const KRAFT = m[22] ? { OLY: Number(m[22]) / 100, AUR: Number(m[23]) / 100, SOL: Number(m[24]) / 100, BRU: Number(m[25]) / 100, VES: Number(m[26]) / 100 } : KRAFT0;
   const geb = m[27] ? { ausbau: Number(m[27]) / 100, ausbauSchwelle: Number(m[28]) / 100, anlagenRendite: Number(m[29]) / 100, anlagenVerfall: Number(m[30]) / 100 } : undefined;
+  // Lohnregler je Gebiet: -r<Feder in %>/<ab Saison>; Feder 0 = frei
+  const reglerJeGebiet = m[31] ? { feder: Number(m[31]) / 100, ab: Number(m[32]), ...(m[33] ? { zone: Number(m[33]) / 100, soll: SOLL_CHRIS, ...(m[34] ? { kasseAb: Number(m[34]) / 100 } : {}), ...(m[35] ? { ausbauAb: Number(m[35]) / 1000 } : {}) } : {}) } : undefined;
   const gebietLohn = m[21] ? Number(m[21]) / 100 : 0;
   const apronL2 = m[19] ? Number(m[19]) / 100 : 0;
   const olyAnteil = m[20] ? Number(m[20]) / 100 : 0;
@@ -58,6 +67,7 @@ function parameter(id: string): Partial<Parameter> {
     ...(apronL2 ? { apronL2Anteil: apronL2 } : {}),
     ...(geb ?? {}),
     ...(gebietLohn ? { gebietLohn } : {}),
+    ...(reglerJeGebiet ? { reglerJeGebiet } : {}),
     ...(apronSaetze ? { apronSaetze } : {}),
     ...(profil ? { zielVerschiebung: profil } : {}),
     ...(ep ? { entw: { plaetze: ep, maxAlter: 23, lust: 0.8, minLuecke: 8, budgetAnteil: 1, apron: "ohne" as const, einsatz: "bank" as const } } : {}),
@@ -116,6 +126,8 @@ function auswerten(laeufe: Ergebnis[]) {
         const o2 = (welt[w.saison] ??= {});
         const t6 = (kont: string) => mean((w.klubs ?? []).filter((k) => k.liga === `${kont}-1`).map((k) => k.t6));
         for (const kont of ["OLY", "AUR", "SOL", "BRU", "VES"]) add(o2, `st_${kont}`, t6(kont) / t6("OLY"));
+        const t6L = (kont: string, st: number) => mean((w.klubs ?? []).filter((k) => k.liga === `${kont}-${st}`).map((k) => k.t6));
+        for (const kont of ["OLY", "AUR", "SOL", "BRU", "VES"]) for (const st of [1, 2]) add(o2, `sl_${kont}${st}`, t6L(kont, st) / t6L("OLY", st));
         add(o2, "olyRang", 1 + ["AUR", "SOL", "BRU", "VES"].filter((kont) => t6(kont) > t6("OLY")).length);
       }
       const o = (welt[w.saison] ??= {});
@@ -124,6 +136,9 @@ function auswerten(laeufe: Ergebnis[]) {
       add(o, "gehaltMittel", w.gehaltMittel);
       add(o, "mwMittel", w.mwMittel);
       add(o, "lohnIndex", w.lohnIndex);
+      for (const kont of ["OLY", "AUR", "SOL", "BRU", "VES"]) add(o, `aq_${kont}`, w.gebietAusbauQ?.[kont] ?? NaN);
+      for (const kont of ["OLY", "AUR", "SOL", "BRU", "VES"]) add(o, `kq_${kont}`, w.gebietKasseQ?.[kont] ?? NaN);
+      for (const kont of ["OLY", "AUR", "SOL", "BRU", "VES"]) add(o, `niv_${kont}`, (w.gebietNiveau?.[kont] ?? 1) * w.lohnIndex);
       add(o, "kasseSumme", w.kasseSumme);
       add(o, "gebEin", w.gebaeude ?? 0);
       add(o, "gebBestand", w.gebaeudeBestand ?? 0);
@@ -148,11 +163,11 @@ for (const id of varianten) {
   const laeufe = Array.from({ length: seeds }, (_, i) => fuehreBenchmarkAus({ seed: 1 + i, ...parameter(id) }, roh));
   const { L, W } = auswerten(laeufe);
   console.error(`${id}: ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-  md.push(`## ${id}`, "", "Kader / Kasse / Notkredit-Anteil / Teams unter 12 / Gehalt in % der festen Einnahmen", "", `| Liga | ${PUNKTE.map((s) => `Saison ${s}`).join(" | ")} |`, `| --- | ${PUNKTE.map(() => "---").join(" | ")} |`);
+  md.push(`## ${id}`, "", "Kader (inkl. Entwicklungsplätze) / Kasse je Klub / Stärke (Top-6, Liga ÷ Olympiade derselben Stufe) / Teams unter 12 / Notkredit-Anteil / Gehalt in % der festen Einnahmen", "", `| Liga | ${PUNKTE.map((s) => `Saison ${s}`).join(" | ")} |`, `| --- | ${PUNKTE.map(() => "---").join(" | ")} |`);
   const j: Record<string, unknown> = {};
   for (const [k, name, st] of LIGEN10) {
     const lid = `${k}${st}`;
-    md.push(`| ${name} ${st} | ${PUNKTE.map((s) => `${f(L(lid, s, "kader"))} / ${f(L(lid, s, "kasse"), 0)} / ${pct(L(lid, s, "kredit"))} / ${pct(L(lid, s, "unter12"))} / ${pct(L(lid, s, "quote"))}`).join(" | ")} |`);
+    md.push(`| ${name} ${st} | ${PUNKTE.map((s) => `${f(L(lid, s, "kader"))} / ${f(L(lid, s, "kasse"), 0)} / ${f(W(s, `sl_${lid}`), 2)} / ${pct(L(lid, s, "unter12"))} / ${pct(L(lid, s, "kredit"))} / ${pct(L(lid, s, "quote"))}`).join(" | ")} |`);
     j[lid] = Object.fromEntries(PUNKTE.map((s) => [s, { kader: L(lid, s, "kader"), kasse: L(lid, s, "kasse"), kredit: L(lid, s, "kredit"), unter12: L(lid, s, "unter12"), quote: L(lid, s, "quote"), stars: L(lid, s, "stars") }]));
   }
   const ligen1 = LIGEN10.filter((x) => x[2] === 1).map((x) => `${x[0]}1`);
@@ -168,6 +183,9 @@ for (const id of varianten) {
   md.push(`| Welt: Ø Marktwert je Spieler | ${PUNKTE.map((s) => f(W(s, "mwMittel"), 1)).join(" | ")} |`);
   md.push(`| Welt: Gehalts-Inflation je Saison | ${PUNKTE.map((s) => pct(W(s, "gehaltInfl"))).join(" | ")} |`);
   md.push(`| Welt: MW-Inflation je Saison | ${PUNKTE.map((s) => pct(W(s, "mwInfl"))).join(" | ")} |`);
+  md.push(`| Lohnniveau je Gebiet (OLY / AUR / SOL / BRU / VES) | ${PUNKTE.map((s) => ["OLY", "AUR", "SOL", "BRU", "VES"].map((k) => f(W(s, `niv_${k}`), 2)).join(" / ")).join(" | ")} |`);
+  md.push(`| Kasse ÷ feste Einnahmen je Gebiet (OLY / AUR / SOL / BRU / VES) | ${PUNKTE.map((s) => ["OLY", "AUR", "SOL", "BRU", "VES"].map((k) => f(W(s, `kq_${k}`), 2)).join(" / ")).join(" | ")} |`);
+  md.push(`| Gebäude-Zufluss je Saison in % der Einnahmen je Gebiet (OLY / AUR / SOL / BRU / VES) | ${PUNKTE.map((s) => ["OLY", "AUR", "SOL", "BRU", "VES"].map((k) => pct(W(s, `aq_${k}`))).join(" / ")).join(" | ")} |`);
   md.push(`| Welt: Lohnhöhe (Regler) | ${PUNKTE.map((s) => f(W(s, "lohnIndex"), 2)).join(" | ")} |`);
   md.push(`| Welt: Ungleichheit der Kassen (Gini) | ${PUNKTE.map((s) => f(W(s, "gini"), 2)).join(" | ")} |`);
   md.push(`| Reichster Klub ÷ Median der Liga (Liga 1 / Liga 2) | ${PUNKTE.map((s) => `${f(W(s, "max_1"), 1)} / ${f(W(s, "max_2"), 1)}`).join(" | ")} |`);
