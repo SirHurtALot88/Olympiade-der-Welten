@@ -41,6 +41,37 @@ async function main() {
     chooseSponsorOfferForAiTeams(applyGameModeOwnership(persistence.getSaveById(saveId)!.gameState, { saveMode: "solo_1", chrisTeamIds: [], frankyTeamIds: [] })),
   );
 
+  const { NETZ_DISZIPLIN_IDS, eignungVon } = await import("@/lib/foundation/disziplin-netz-modell");
+  const { schattenSpielerIds } = await import("@/lib/schatten/schatten-spielstand");
+  // POOL-MESSUNG (Chris 21.12.): starke Vertragslose (beste Eignung >= 70 bzw. >= 80, Hockey >= 70 wie im Screenshot) nach dem Draft, wer sie spaeter holt (Ausland oder unsere Liga), wie viele frei bleiben.
+  const besteEignung = (p: GS["players"][number]) => Math.max(0, ...NETZ_DISZIPLIN_IDS.map((d) => eignungVon(p, d) ?? 0));
+  let poolStart: { ids70: Set<string>; ids80: Set<string>; idsHockey70: Set<string> } | null = null;
+  const poolBericht = (gs: GS, label: string) => {
+    const unsere = new Map(gs.rosters.map((r) => [r.playerId, r.teamId] as const));
+    const ausland = schattenSpielerIds(gs);
+    const frei = (gs.players ?? []).filter((p) => !unsere.has(p.id) && !ausland.has(p.id));
+    const f70 = new Set(frei.filter((p) => besteEignung(p) >= 70).map((p) => p.id));
+    const f80 = new Set(frei.filter((p) => besteEignung(p) >= 80).map((p) => p.id));
+    const fH = new Set(frei.filter((p) => (eignungVon(p, "hockey") ?? 0) >= 70).map((p) => p.id));
+    if (!poolStart) {
+      poolStart = { ids70: f70, ids80: f80, idsHockey70: fH };
+      console.log(`POOL ${label}: frei mit Eignung >= 70 (beste Disziplin): ${f70.size}, >= 80: ${f80.size}, Hockey >= 70: ${fH.size} (Ausland-Spieler gesamt: ${ausland.size})`);
+      return;
+    }
+    const wo = (ids: Set<string>) => {
+      let uns = 0, aus = 0, fr = 0, unsL1 = 0;
+      for (const id of ids) {
+        const team = unsere.get(id);
+        if (team) { uns += 1; if (getLeagueOf(gs, team) === "liga1") unsL1 += 1; }
+        else if (ausland.has(id)) aus += 1;
+        else fr += 1;
+      }
+      return `von ${ids.size}: Ausland ${aus}, unsere Liga ${uns} (davon Liga 1: ${unsL1}), noch frei ${fr}`;
+    };
+    console.log(`POOL ${label}: Eignung >= 70 (nach Draft frei) ${wo(poolStart.ids70)}`);
+    console.log(`POOL ${label}: Eignung >= 80 ${wo(poolStart.ids80)}`);
+    console.log(`POOL ${label}: Hockey >= 70 ${wo(poolStart.idsHockey70)}`);
+  };
   const starsFrei = new Map<string, number>();
   const bericht = (titel: string, gs: GS, spieltag: number) => {
     const ids = gs.teams.map((t) => t.teamId);
@@ -62,6 +93,7 @@ async function main() {
         `${liga}: Kader Ø ${m((z) => z.n).toFixed(1)} (min ${minN}, unter 12: ${unter12}/${zeilen.length}) | Gehaltssumme Ø ${m((z) => z.summe).toFixed(1)} | nachhaltige Einnahmen Ø ${e.toFixed(1)} | Gehaltstopf ohne Kaderpflicht Ø ${m((z) => z.topf).toFixed(1)} (Kaderpflicht-Zuschlag Ø ${m((z) => z.kp).toFixed(1)}) (${((m((z) => z.topf) / Math.max(0.1, e)) * 100).toFixed(0)} % der Einnahmen) | Gehalt/Einnahmen ${((m((z) => z.summe) / Math.max(0.1, e)) * 100).toFixed(0)} % | noch frei im Topf Ø ${m((z) => z.frei).toFixed(1)} | gedeckelt ${zeilen.filter((z) => z.gedeckelt).length}/${zeilen.length}`,
       );
     }
+    poolBericht(gs, titel);
     const stars = (gs.players ?? []).filter((p) => !vergeben.has(p.id) && (p.marketValue ?? 0) >= 40);
     for (const p of stars) if (!starsFrei.has(p.id)) starsFrei.set(p.id, spieltag);
     const nochFrei = stars.length;
@@ -69,7 +101,9 @@ async function main() {
     console.log(`Freie Stars (MW >= 40): ${nochFrei}, davon schon beim frueheren Messpunkt frei: ${lang}`);
   };
 
+  poolStart = null;
   bericht("Nach dem Anlegen", persistence.getSaveById(saveId)!.gameState, 0);
+  poolStart = null;
   let zustand = startAdminSeasonSimulation({ saveId, seasonCount: 1, mode: "apply", fullChurnStress: false, injuriesTestMode: false }) as Awaited<ReturnType<typeof tickAdminSeasonSimulation>>;
   let letzter = -1;
   for (let tick = 1; tick <= 4000 && zustand && zustand.status === "running"; tick++) {
