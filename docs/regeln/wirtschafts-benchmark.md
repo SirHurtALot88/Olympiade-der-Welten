@@ -34,3 +34,7 @@ Die 160 Auslandsklubs sind synthetisch (Ruf aus Rang plus Streuung); die 40 unse
 ## Heutige Geldregeln (21.12., Messung ohne Saisonlauf)
 
 `node_modules/.bin/tsx scripts/wirtschafts-benchmark/heute-21-12.ts [--seeds 6] [--saisons 5] [--nur id,id]` rechnet die Regeln, die gerade ins Spiel kommen (Ligageld Bundesliga-Art, feste Einnahmen und Puffer, Gehaltsrahmen 100 % mit Sperre 110 %, Polster-Bonus 50/33/15 %, Aufsteiger-Anteil, Lohn unten, Draft am Rahmen, Ausland unter denselben Regeln). Schalter in `Parameter`: `rahmen`, `lohnUnten`, `startKasse`, `draftSterne`, `ligageld.eigenFest/puffer/ohneKraftEigen`; alle standardmäßig aus. Bericht und Grenzen: `/mnt/project-files/gehalt-analyse/heute-messung-21-12.md`. Nicht abgebildet: Vertrauensverlauf, Paket-Regel, Kaderpflicht-Freigabe als eigene Regel.
+
+## Lohnregler je Gebiet (21.12., nur Modell-Schalter)
+
+`Parameter.reglerJeGebiet` (`feder`, `ab`, `soll`, `zone`, `kasseAb`, `ausbauAb`): jedes der fünf Gebiete regelt sein eigenes Lohnniveau (Faktor auf Forderung und Zahlungsbereitschaft, `gebFak`) aus dem Mittel seiner Kader gegen ein Soll je Liga (inkl. Entwicklungsplätze) und aus dem Überschuss, der in Gebäude fließt; Notkredit-Wächter je Gebiet. Nur mit `lohnKlassen.hoehe.signal = "kaderZiel"`; das Welt-Lohnniveau bleibt dann fest. Messung `lang-21-12.ts`, Variante `…-k6-…-r<Feder %>/<ab Saison>/<Zone in 0,01 Spielern>/<Kasse-Auslöser>/<Gebäude-Zufluss-Auslöser in 0,1 %>` (Endvariante `-r5/1/50/100000/200`). Bericht `/mnt/project-files/gehalt-analyse/lohnregler-gebiet-21-12.md`. Kein Spielcode.

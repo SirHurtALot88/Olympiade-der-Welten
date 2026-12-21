@@ -185,6 +185,8 @@ export type Parameter = {
   zbKonjunktur?: boolean;
   /** Lohnniveau je Gebiet nach Geld (Chris 21.12.): Forderungen und Zahlungsbereitschaft steigen mit (Ø feste Einnahmen des Gebiets ÷ Ø aller Klubs) ^ `gebietLohn`; nicht 1:1 (0,35 heißt: bei 1,7-facher Kraft rund 20 % mehr). Wird je Saison neu gerechnet. */
   gebietLohn?: number;
+  /** LOHNREGLER JE GEBIET (Chris 21.12., nur Modell): statt einem Lohnniveau für die ganze Welt regelt jedes Gebiet sein eigenes Niveau (Faktor auf Forderung und Zahlungsbereitschaft) aus seinem eigenen Kader-Signal und seinen eigenen Notkrediten (Schalter `lohnKlassen.hoehe.signal = "kaderZiel"`). `schritt`/`schwelle`/`luftAb` wie beim Welt-Regler, das Welt-Lohnniveau bleibt dann fest. Fehlt = ein Regler für alle. */
+  reglerJeGebiet?: { /** Ab hier (Saison) regelt das Gebiet; davor bleibt das Niveau bei 1. */ ab?: number; /** Anteil, mit dem das Gebiets-Niveau in Richtung des Welt-Mittels gezogen wird (Feder, 0 = frei). */ feder?: number; /** Soll-Kader je Gebiet [Liga 1, Liga 2] inkl. Entwicklungsplätze (Chris 21.12.). Mit `soll` + `zone` regelt das Gebiet auf den Mittelwert seiner Kader (Abstand zum Soll, Mittel der beiden Ligen), nicht auf den Anteil satter/knapper Klubs. */ soll?: Partial<Record<Kontinent, [number, number]>>; /** Totzone in Spielern: Mittel-Abstand über +zone → Löhne rauf, unter −zone → runter. */ zone?: number; /** Geld treibt die Löhne (Chris 21.12.): liegt die Kasse im Gebiets-Mittel über diesem Vielfachen der festen Einnahmen, steigt das Lohnniveau des Gebiets auch bei vollem Kader (außer der Kader liegt unter Soll). */ kasseAb?: number; /** Überschuss geht in Gebäude (Ausbau-Fluss ÷ Einnahmen, Gebiets-Mittel): liegt er über diesem Wert, steigt das Lohnniveau des Gebiets (Geld treibt die Löhne), außer der Kader liegt unter Soll. */ ausbauAb?: number };
   /** Gebäude-Rendite (Chris 21.12., Fanshop u. a.): je Saison zahlen die Anlagen `anlagenRendite` × Bestand als zusätzliche Einnahme (neues Geld von außen), und der Bestand verfällt um `anlagenVerfall`. 0/fehlt = wie bisher. */
   anlagenRendite?: number;
   anlagenVerfall?: number;
@@ -593,6 +595,12 @@ export type WeltZeile = {
   gehaltInflationGesamt: number;
   forderungMittel: number;
   lohnIndex: number;
+  /** Lohnniveau je Gebiet (nur mit `reglerJeGebiet`). */
+  gebietNiveau?: Record<string, number>;
+  /** Kasse ÷ feste Einnahmen je Gebiet (nur mit `reglerJeGebiet`). */
+  gebietKasseQ?: Record<string, number>;
+  /** Ausbau-Fluss ÷ Einnahmen je Gebiet (nur mit `reglerJeGebiet`). */
+  gebietAusbauQ?: Record<string, number>;
   einnahmenSumme: number;
   pleiten: number;
   notkredite: number;
@@ -905,9 +913,14 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       ? forderungMarktFuer({ grundgehalt: p.sal * li(p), geldSinn: p.geld, anspruch01: perzentil(p.mw), prestige01: prestigeVon(c), standFaktor: p.klub ? 1 : p.stand, ratingZuwachs: p.rating - p.rA2, wachstumsFaktor: wachstumVon(p) }).forderung
       : p.sal * li(p) * (p.klub ? 1 : 1 + Math.max(0, P.freiAufschlag - P.freiAbbau * p.warte));
   const gebF: Record<string, number> = {};
-  const lohnBei = (p: Spieler, c: Klub) => lohnBeiRoh(p, c) * Math.pow(fGlatt, P.lohnKonjunktur) * (P.gebietLohn ? (gebF[c.kont] ?? 1) : 1) * (c.stufe === 2 ? (P.lohnL2 ?? 1) : 1);
+  /** Lohnregler je Gebiet (Modell-Schalter `reglerJeGebiet`): eigenes Niveau je Kontinent. */
+  const regF: Record<string, number> = { OLY: 1, AUR: 1, SOL: 1, BRU: 1, VES: 1 };
+  const kasseQLetzte: Record<string, number> = {};
+  const ausbauQ: Record<string, number> = {};
+  const gebFak = (k: string): number => (P.gebietLohn ? (gebF[k] ?? 1) : 1) * (P.reglerJeGebiet ? (regF[k] ?? 1) : 1);
+  const lohnBei = (p: Spieler, c: Klub) => lohnBeiRoh(p, c) * Math.pow(fGlatt, P.lohnKonjunktur) * gebFak(c.kont) * (c.stufe === 2 ? (P.lohnL2 ?? 1) : 1);
   /** Reparatur 21.12.: die Zahlungsbereitschaft muss mit demselben Konjunktur-Faktor wachsen wie die Forderung (`lohnBei`), sonst kauft bei Wirtschaftsfaktor 1,24 niemand mehr (Forderung × 1,24 über der Obergrenze). Nur mit `zbKonjunktur`. */
-  const zbKonj = (c?: Klub): number => (P.zbKonjunktur ? Math.pow(fGlatt, P.lohnKonjunktur) * (P.gebietLohn && c ? (gebF[c.kont] ?? 1) : 1) : 1);
+  const zbKonj = (c?: Klub): number => (P.zbKonjunktur ? Math.pow(fGlatt, P.lohnKonjunktur) * (c ? gebFak(c.kont) : 1) : 1);
   const lohnSumme = (c: Klub) => summe(c.kader, (p) => p.lohn);
   const finanzwert = (c: Klub) => (c.cc ? 10 : clamp(5 + 4 * Math.log2(einnBasis(c) / 76) + (c.wille - 0.5) * 2, 1, 10));
   const ruecklage = (c: Klub) => P.ruecklageFaktor * (0.05 + (0.2 * (finanzwert(c) - 1)) / 9) * lohnSumme(c);
@@ -2005,6 +2018,8 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     }
     // Ausbau (Senke) und Ruf
     gebaeudeEin = 0;
+    const ausbauSum: Record<string, number> = {};
+    const ausbauN: Record<string, number> = {};
     for (const c of klubs) {
       if (P.anlagenRendite && c.anlagen > 0) {
         const r = P.anlagenRendite * c.anlagen;
@@ -2023,8 +2038,11 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
         lb[c.liga]!.ausbau += a;
         c.ruf = clamp(c.ruf + (4 * a) / einn(c), 10, 99);
       }
+      ausbauSum[c.kont] = (ausbauSum[c.kont] ?? 0) + (ueber > 0 ? (P.ausbau * ueber) / einn(c) : 0);
+      ausbauN[c.kont] = (ausbauN[c.kont] ?? 0) + 1;
       c.ruf = clamp(c.ruf + norm() * 1.5 - (c.ruf - 55) * 0.01, 10, 99);
     }
+    for (const k of KONTINENTE) ausbauQ[k] = (ausbauSum[k] ?? 0) / Math.max(1, ausbauN[k] ?? 1);
     // Geldsenke (Konzept 21.12.): reiche Klubs geben jede Saison einen Teil ihres Überhangs ab.
     senkeLetzte = 0;
     if (P.senke) {
@@ -2144,6 +2162,9 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     }
     if (P.lohnKlassen) {
       let hoeheSignal = NaN;
+      const gebietSignal: Record<string, number> = {};
+      const gebietAbstand: Record<string, number> = {};
+      const gebietKasseQ: Record<string, number> = {};
       const druck = [0, 0, 0, 0];
       const zahl = [0, 0, 0, 0];
       const medianVon = new Map<boolean, number>();
@@ -2191,7 +2212,44 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
           if (nA > hh.notWacht[1]) sig = Math.max(sig, hh.schwelle + 0.01);
           else if (nA > hh.notWacht[0]) sig = Math.max(sig, 0);
         }
-        if (sig > hh.schwelle) lohnIndex = lohnIndex * (1 - hh.schritt);
+        if (P.reglerJeGebiet && hh.signal === "kaderZiel") {
+          // Jedes Gebiet liest nur seine eigenen Klubs: Kader gegen das eigene Ziel (inkl. Entwicklungsplätze) und die eigenen Notkredite.
+          if (s >= (P.reglerJeGebiet.ab ?? 1)) {
+            const ep = E ? E.plaetze : 0;
+            const off = (hh.luftAb ?? 17) - 17;
+            for (const k of KONTINENTE) {
+              const cs = klubs.filter((c) => c.kont === k);
+              let g = summe(cs, (c) => (c.kader.length < ziel(c) + ep - 2.5 ? 1 : c.kader.length >= ziel(c) + ep + off ? -1 : 0)) / cs.length;
+              if (hh.notWacht) {
+                const nK = cs.filter((c) => notSet.has(c.i)).length / cs.length;
+                if (nK > hh.notWacht[1]) g = Math.max(g, hh.schwelle + 0.01);
+                else if (nK > hh.notWacht[0]) g = Math.max(g, 0);
+              }
+              const R = P.reglerJeGebiet;
+              const sollK = R.soll?.[k as Kontinent];
+              if (sollK && R.zone != null) {
+                // Mittel-Abstand zum Soll, je Liga einzeln gemittelt, dann beide Ligen gleich gewichtet; Notkredit-Wächter wirkt wie oben nur nach unten (`g`).
+                const ab = [1, 2].map((st) => {
+                  const l = cs.filter((c) => c.stufe === st);
+                  return l.length ? summe(l, (c) => c.kader.length) / l.length - sollK[st - 1]! : 0;
+                });
+                const d = (ab[0]! + ab[1]!) / 2;
+                const kasseQ = summe(cs, (c) => c.kasse / Math.max(1, festPlan(c))) / cs.length;
+                gebietKasseQ[k] = kasseQ;
+                kasseQLetzte[k] = kasseQ;
+                gebietAbstand[k] = d;
+                const notHoch = hh.notWacht && cs.filter((c) => notSet.has(c.i)).length / cs.length > hh.notWacht[1];
+                const notMittel = hh.notWacht && cs.filter((c) => notSet.has(c.i)).length / cs.length > hh.notWacht[0];
+                if (d < -R.zone || notHoch) regF[k] = regF[k]! * (1 - hh.schritt);
+                else if ((d > R.zone || (R.kasseAb != null && kasseQ > R.kasseAb && d > -R.zone) || (R.ausbauAb != null && (ausbauQ[k] ?? 0) > R.ausbauAb && d > -R.zone)) && !notMittel) regF[k] = regF[k]! * (1 + hh.schritt);
+                g = NaN;
+              } else if (g > hh.schwelle) regF[k] = regF[k]! * (1 - hh.schritt);
+              else if (g < -hh.schwelle) regF[k] = regF[k]! * (1 + hh.schritt);
+              if (P.reglerJeGebiet.feder) regF[k] = Math.pow(regF[k]!, 1 - P.reglerJeGebiet.feder);
+              gebietSignal[k] = g;
+            }
+          }
+        } else if (sig > hh.schwelle) lohnIndex = lohnIndex * (1 - hh.schritt);
         else if (sig < -hh.schwelle) lohnIndex = lohnIndex * (1 + hh.schritt);
       }
       const mittelF = summe(klassenF, (x) => x) / 4;
@@ -2304,6 +2362,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       gehaltInflationGesamt: gehaltStart > 0 ? gehaltMittel / gehaltStart - 1 : 0,
       forderungMittel: summe(spieler, (p) => p.sal) / spieler.length,
       lohnIndex,
+      ...(P.reglerJeGebiet ? { gebietNiveau: { ...regF }, gebietKasseQ: { ...kasseQLetzte }, gebietAusbauQ: { ...ausbauQ } } : {}),
       einnahmenSumme: buch.einn,
       pleiten: summe(Object.values(lb), (l) => l.investor),
       notkredite: summe(Object.values(lb), (l) => l.notkredite),
