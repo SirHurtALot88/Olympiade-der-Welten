@@ -35,6 +35,18 @@ export function geld(wert: number | null | undefined, stellen = 1): string {
   return wert == null || !Number.isFinite(wert) ? "—" : `${formatNlNumber(wert, stellen, stellen)} C`;
 }
 
+/** Marktwert als Spanne bei Fremden („24,5 bis 31 C“), sonst exakt wie `geld`. */
+export function marktwertGeld(wert: number | null | undefined, spanne: { von: number; bis: number; exakt: boolean } | null | undefined, stellen = 1): string {
+  if (spanne && !spanne.exakt) return `${formatNlNumber(spanne.von, 0, stellen)} bis ${formatNlNumber(spanne.bis, 0, stellen)} C`;
+  return geld(wert, stellen);
+}
+
+/** Wie `marktwertGeld`, aber ohne „C“ (Kennzahl-Kachel mit eigener Einheit). */
+export function marktwertZahl(wert: number | null | undefined, spanne: { von: number; bis: number; exakt: boolean } | null | undefined, stellen = 1): string {
+  if (spanne && !spanne.exakt) return `${formatNlNumber(spanne.von, 0, stellen)} bis ${formatNlNumber(spanne.bis, 0, stellen)}`;
+  return zahl(wert, stellen);
+}
+
 export function achseKlasse(achse: AchseId): string {
   return `spr-${achse}`;
 }

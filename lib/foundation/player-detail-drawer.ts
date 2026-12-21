@@ -303,6 +303,8 @@ export type PlayerDetailDrawerData = {
   mvsDeltaSourceLabel: string | null;
   mvsSourceLabel: string;
   marketValue: number | null;
+  /** Neues Marktwert-Modell (M3): die Spanne, die dieser Betrachter sieht (eigene Spieler exakt, fremde von bis); sonst `null`. `marketValue` ist dann der untere Rand. */
+  marktwertSpanne?: { von: number; bis: number; exakt: boolean } | null;
   marketValueSource: string;
   salary: number | null;
   salarySource: string;
@@ -816,7 +818,7 @@ function maskEconomyForVisibility(
   if (visibility === "exact") {
     return economy;
   }
-  // Marktwert ist für ALLE Spieler exakt sichtbar, auch für fremde und ungescoutete (Chris 18.11.); Gehalt und Kaufpreis bleiben verdeckt.
+  // Marktwert: Standard exakt für alle (Chris 18.11.); mit neuem Marktwertmodell zeigt der Server Fremden eine Spanne (`marktwertAnzeige`, Chris 21.12.); Gehalt und Kaufpreis bleiben verdeckt.
   return {
     ...economy,
     salary: null,
@@ -2289,7 +2291,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
   // T-023: economy wird direkt nach der Auflösung maskiert, sodass jede nachgelagerte
   // Verwendung (Output-Felder, historyRows, boardTrust-Input, transferContext) automatisch
   // die maskierte Fassung sieht.
-  const economy = maskEconomyForVisibility(
+  const economyVertrag = maskEconomyForVisibility(
     resolvePlayerEconomyContract({
       playerId: player.id,
       player,
@@ -2297,6 +2299,8 @@ export function buildPlayerDrawerDataFromGameState(input: {
     }),
     attributeVisibility,
   );
+  // MARKTWERT-MODELL (M3): im neuen Modell zeigt das Profil den Marktwert des Betrachters (eigene exakt, fremde als Spanne, hier der untere Rand); sonst der Vertrag wie bisher.
+  const economy = player.marktwertAnzeige ? { ...economyVertrag, marketValue: player.marktwertAnzeige.von } : economyVertrag;
   // T-025: boardTrust ist eine interne AI-Bewertung (nutzt u. a. exakte marketValue/salary als
   // Input) und wird bei nicht-exakter Visibility komplett unterdrückt statt maskierter Werte
   // durchzureichen.
@@ -2659,6 +2663,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
         ? "MVS aus Retool-Season-Rankpunkten, Clutch, Vielseitigkeit und Einsaetzen"
         : "Keine belegte MVS-Quelle",
     marketValue: economy.marketValue,
+    marktwertSpanne: player.marktwertAnzeige ?? null,
     marketValueSource: economy.marketValueSource,
     // AKTUELLES Saison-Gehalt zuerst (`economy.salary`, aus dem Kader-Eintrag
     // aufgelöst), Jahres-/Nominalwert (`annualSalary`) nur als Fallback —
@@ -2866,7 +2871,7 @@ export function buildPlayerDrawerDataFromLegacyContext(input: {
     rankPoolPlayerIds: activePlayerIds,
   }).find((entry) => entry.playerId === input.playerId) ?? null;
   // T-023: dieselbe zentrale Maskierung wie im gameState-Hauptpfad.
-  const economy = maskEconomyForVisibility(
+  const economyVertrag = maskEconomyForVisibility(
     resolvePlayerEconomyContract({
       playerId: input.playerId,
       player: catalogPlayer,
@@ -2881,6 +2886,7 @@ export function buildPlayerDrawerDataFromLegacyContext(input: {
     }),
     attributeVisibility,
   );
+  const economy = catalogPlayer?.marktwertAnzeige ? { ...economyVertrag, marketValue: catalogPlayer.marktwertAnzeige.von } : economyVertrag;
 
   const disciplineValues = catalogPlayer
     ? buildDisciplineValuesFromPlayer(catalogPlayer, input.context.disciplines)
@@ -3119,6 +3125,7 @@ export function buildPlayerDrawerDataFromLegacyContext(input: {
         ? "MVS aus Retool-Season-Rankpunkten, Clutch, Vielseitigkeit und Einsaetzen"
         : "Keine belegte MVS-Quelle",
     marketValue: economy.marketValue,
+    marktwertSpanne: catalogPlayer?.marktwertAnzeige ?? null,
     marketValueSource: economy.marketValueSource,
     // Aktuelles Saison-Gehalt zuerst, Jahres-/Nominalwert nur Fallback
     // (gleiche Priorität wie `getRosterEntryDisplaySalary`, s. o.).

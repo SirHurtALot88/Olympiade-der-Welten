@@ -316,6 +316,8 @@ function mergePlayerAfterCompactEdit(
   }
 
   const merged = { ...existingPlayer, ...incomingPlayer };
+  // MARKTWERT-ANZEIGE (M3): reine Auslieferung an den Browser, nie in den Spielstand.
+  delete (merged as { marktwertAnzeige?: unknown }).marktwertAnzeige;
   const strippedFields = [
     "attributeSheetStats",
     "attributeSheetRatings",
@@ -359,7 +361,8 @@ export function rehydrateGameStateAfterCompactPut(existing: GameState, incoming:
     const existingPlayer = existingPlayersById.get(incomingPlayer.id);
     const compactPlayer = compactPlayersById.get(incomingPlayer.id);
     if (!existingPlayer || !compactPlayer) {
-      return incomingPlayer;
+      const { marktwertAnzeige: _anzeige, ...ohneAnzeige } = incomingPlayer;
+      return ohneAnzeige as typeof incomingPlayer;
     }
     return mergePlayerAfterCompactEdit(existingPlayer, incomingPlayer, compactPlayer);
   });
@@ -412,6 +415,11 @@ export function rehydrateGameStateAfterCompactPut(existing: GameState, incoming:
        * derselbe leere Stand.
        */
       staffelWechselPaare: existing.seasonState.staffelWechselPaare ?? incoming.seasonState.staffelWechselPaare,
+      /**
+       * MARKTWERT-BUCH: der SPIELSTAND gewinnt immer. Das Buch faehrt nicht zum Browser (aus ihm waeren die verdeckten Staerken fremder Spieler abzulesen, siehe
+       * `lib/marktwert/marktwert-sicht.ts`), also hat ein eingehender Wert hier nichts zu suchen; geschrieben wird es nur serverseitig je Spieltag.
+       */
+      marktwertBuch: existing.seasonState.marktwertBuch ?? incoming.seasonState.marktwertBuch,
       // Append-only-Archive: der kompakte Client stempelt eine leere Liste `[]` an diese
       // Stelle. Die Wache haelt jeden vorhandenen Eintrag unveraendert fest und laesst nur
       // NEUE hinzukommen — siehe `preserveAppendOnlyArchive`.

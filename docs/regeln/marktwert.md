@@ -31,3 +31,10 @@ Rund 270 Dateien in `lib`, `app`, `components` nennen `marketValue`/`marktwert`.
 ## Prüfen
 
 `tests/marktwert-kern.test.ts` (Formeln, Zahlen des Papiers), `tests/marktwert-spielstand.test.ts` (Abfrage, Buch, Fortschreibung), `tests/marktwert-modell-stempel.test.ts` (Stempel, nur neue Spiele, Rückweg). Messung am echten Spiel erst nach Chris' Ja (Rechenmodell `transferwelt/marktwert-rework-fable-20-12-skripte/mw-lauf.ts`).
+
+## Anzeige (M3, Chris 21.12.)
+
+- Eigene Spieler: exakter Marktwert. Fremde: Spanne (`lib/marktwert/marktwert-anzeige.ts`), Breite nach Scouting-Stufe (0–1: ±20 %, 2–3: ±10 %, 4: ±7 %, 5: ±4 %); der wahre Wert liegt nie in der Mitte. Bei ausgeschaltetem Nebel überall exakt.
+- Gerechnet wird **serverseitig je Betrachter** (`lib/marktwert/marktwert-sicht.ts`, in `foundation-browser-state-cache.ts`): setzt `players[].marktwertAnzeige` und entfernt `seasonState.marktwertBuch` (sonst verriete es die verdeckte Stärke). Nur Lieferung, nie gespeichert; `rehydrateGameStateAfterCompactPut` wirft das Feld weg.
+- Sortieren, Filtern, Summen lesen den unteren Rand (`getPlayerDisplayMarketValue`); Profil und Kurzprofil zeigen „von bis“ (`marktwertGeld`).
+- Offen: Gehaltsspanne Fremder.

@@ -19,7 +19,7 @@ import { formatLeagueTierShortLabel } from "@/lib/season/league-history";
 import { bremsGrundText } from "@/lib/training/training-modern-modell";
 import { getTrainingModePresentation } from "@/lib/training/training-mode-presentation";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
-import { BelastungsSparkline, PpBalken, achseKlasse, geld, kategorieAchse, zahl } from "./bausteine";
+import { BelastungsSparkline, PpBalken, achseKlasse, geld, kategorieAchse, marktwertGeld, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, untergrenzeAusBereich } from "./stufen-anzeige";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
@@ -575,7 +575,7 @@ export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: Pl
       <Abschnitt titel="Wert" testId="spielerkurzprofil-wert">
         <div className="spr-zeile">
           <span>Marktwert</span>
-          <strong className="spr-t">{geld(data.marketValue, 1)}</strong>
+          <strong className="spr-t">{marktwertGeld(data.marketValue, data.marktwertSpanne, 1)}</strong>
         </div>
         {modell.marketability ? (
           <div className="spr-zeile" data-testid="spielerkurzprofil-marketability" title="Vermarktbarkeit für dein Team (Fanprofil), Stufe nach Scouting; dieselbe Rechnung wie im Transfermarkt und im Draft">

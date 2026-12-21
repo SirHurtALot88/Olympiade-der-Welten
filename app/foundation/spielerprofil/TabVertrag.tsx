@@ -8,7 +8,7 @@ import { gehaltAusJahresplan } from "@/lib/foundation/player-economy-contract";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { istOffeneForderung, offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
-import { Tafel, geld, zahl } from "./bausteine";
+import { Tafel, geld, marktwertGeld, zahl } from "./bausteine";
 import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
 import { GehaltAusLage } from "./GehaltAusLage";
@@ -145,7 +145,7 @@ export function TabVertrag({
       <Tafel titel="Wert und Vergleich" klein="Marktwert, Kader" testId="spielerprofil-marktwert">
         <div className="spr-zeile">
           <span>Marktwert</span>
-          <strong className="spr-t">{geld(data.marketValue, 1)}</strong>
+          <strong className="spr-t">{marktwertGeld(data.marketValue, data.marktwertSpanne, 1)}</strong>
         </div>
         {modell.marketability ? (
           <div className="spr-zeile" data-testid="spielerprofil-marketability" title="Vermarktbarkeit für dein Team (Fanprofil), Stufe nach Scouting; dieselbe Rechnung wie im Transfermarkt und im Draft">
