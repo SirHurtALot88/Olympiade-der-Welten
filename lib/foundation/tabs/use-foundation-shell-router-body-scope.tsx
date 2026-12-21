@@ -3205,8 +3205,10 @@ export function useFoundationShellRouterBodyScope({
     setPlayerProfileLoading(true);
     setPlayerProfileTab(options?.tab ?? "overview");
     setActiveView("playerProfile");
+    // Chris 21.12.: Zurück führt immer in das Menü, aus dem das Profil kam. Wer von einer anderen Seite kommt, legt darum einen neuen
+    // History-Eintrag an (statt den Herkunfts-Eintrag zu überschreiben); nur das Blättern innerhalb des Profils ersetzt ihn.
     syncFoundationViewInUrl("playerProfile", options?.tab ?? "overview", playerId, {
-      push: options?.push ?? false,
+      push: options?.push ?? (activeView as string) !== "playerProfile",
       team: selectedTeamId,
     });
     try {
@@ -3439,6 +3441,7 @@ export function useFoundationShellRouterBodyScope({
       setPlayerProfileLoading(true);
       void openPlayerProfileById(state.playerId, null, {
         tab: normalisierePlayerProfileTab(state.tab),
+        push: false,
       });
     } else if (state.view === "playerProfile") {
       playerProfileHydrationSequenceRef.current += 1;
@@ -5435,7 +5438,7 @@ export function useFoundationShellRouterBodyScope({
     }
 
     pendingPlayerProfileHydrationRef.current = null;
-    void openPlayerProfileById(playerId, null, { tab });
+    void openPlayerProfileById(playerId, null, { tab, push: false });
   }, [activeView, gameState.players.length, gameState.season.id, playerProfileData, playerProfileTab]);
 
   useEffect(() => {
@@ -13303,6 +13306,7 @@ export function useFoundationShellRouterBodyScope({
     saveId: activeSaveId || null,
     getUebersicht: seasonV2Spieltage?.verfuegbar ? seasonV2Spieltage.getUebersicht : null,
     onOpenTeam: openTeamProfileById,
+    onOpenPlayer: (playerId: string) => void openPlayerDrawerById(playerId),
   };
 
   const foundationTrainingCompactHostProps: Omit<FoundationTrainingCompactShellHostProps, "selectedTeam"> = {

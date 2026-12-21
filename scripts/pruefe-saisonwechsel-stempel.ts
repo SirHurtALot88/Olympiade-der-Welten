@@ -141,12 +141,18 @@ import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
 import { ligageldFuer } from "@/lib/resolve/ligageld";
 import { lohnKlassenFuer } from "@/lib/resolve/lohn-klassen";
 import { draftGehaltRahmenFuer } from "@/lib/resolve/draft-gehalt-rahmen";
+import { vorstandReglerFuer } from "@/lib/resolve/vorstand-regler";
 import { draftGeldFuer } from "@/lib/resolve/draft-geld";
 import { auslandKaderFuer } from "@/lib/resolve/ausland-kader";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
+import { gebaeudeUeberschussFuer } from "@/lib/resolve/gebaeude-ueberschuss";
+import { gebaeudeArtenFuer } from "@/lib/resolve/gebaeude-arten";
 import { lohnGebietFuer } from "@/lib/resolve/lohn-gebiet";
 import { abgabeAufloesungFuer } from "@/lib/resolve/abgabe-aufloesung";
+import { vkWegFuer } from "@/lib/resolve/vk-weg";
 import { kaufHaltbarFuer } from "@/lib/resolve/kauf-haltbar";
+import { kiAngeboteFuer } from "@/lib/resolve/ki-angebote";
+import { kaderTrainingFuer } from "@/lib/resolve/kader-training";
 import { geldGebietFuer } from "@/lib/resolve/geld-gebiet";
 import { attributSkalaFuer } from "@/lib/resolve/attribut-skala";
 import { karriereEndeFuer } from "@/lib/resolve/karriere-ende";
@@ -161,6 +167,7 @@ import { handgeldNurFreiFuer } from "@/lib/resolve/handgeld-nur-frei";
 import { auslandReichtumFuer } from "@/lib/resolve/ausland-reichtum";
 import { vorstandGehaltBasisFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { eigeneSponsorenFuer } from "@/lib/resolve/eigene-sponsoren";
+import { sponsorOhneRangFuer } from "@/lib/resolve/sponsor-ohne-rang";
 import { marktwertModellFuer } from "@/lib/resolve/marktwert-modell";
 import { marktwertAufschlagFuer } from "@/lib/resolve/marktwert-aufschlag";
 import { marktwertNebelFuer } from "@/lib/resolve/marktwert-nebel";
@@ -322,15 +329,22 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("ligageld", "ligageld", ligageldFuer(gs, md)),
     z("lohnKlassen", "lohnKlassen", lohnKlassenFuer(gs, md)),
     z("lohnUnten", "lohnUnten", lohnUntenFuer(gs, md)),
+    z("gebaeudeUeberschuss", "gebaeudeUeberschuss", gebaeudeUeberschussFuer(gs, md)),
+    z("gebaeudeArten", "gebaeudeArten", gebaeudeArtenFuer(gs, md)),
     z("lohnGebiet", "lohnGebiet", lohnGebietFuer(gs, md)),
     z("abgabeAufloesung", "abgabeAufloesung", abgabeAufloesungFuer(gs, md)),
+    z("vkWeg", "vkWeg", vkWegFuer(gs, md)),
     z("kaufHaltbar", "kaufHaltbar", kaufHaltbarFuer(gs, md)),
+    z("kiAngebote", "kiAngebote", kiAngeboteFuer(gs, md)),
+    z("kaderTraining", "kaderTraining", kaderTrainingFuer(gs, md)),
     z("geldGebiet", "geldGebiet", geldGebietFuer(gs, md)),
     z("attributSkala", "attributSkala", attributSkalaFuer(gs)),
     z("draftGehaltRahmen", "draftGehaltRahmen", draftGehaltRahmenFuer(gs, md)),
+    z("vorstandRegler", "vorstandRegler", vorstandReglerFuer(gs, md)),
     z("draftGeld", "draftGeld", draftGeldFuer(gs, md)),
     z("auslandKader", "auslandKader", auslandKaderFuer(gs, md)),
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
+    z("sponsorOhneRang", "sponsorOhneRang", sponsorOhneRangFuer(gs, md)),
     z("vorstandGehaltBasis", "vorstandGehaltBasis", vorstandGehaltBasisFuer(gs, md)),
     z("auslandGehaltWelt", "auslandGehaltWelt", auslandGehaltWeltFuer(gs, md)),
     z("auslandGeld", "auslandGeld", auslandGeldFuer(gs, md)),

@@ -1,0 +1,72 @@
+/*
+ * Allgemeine Kennzahlen in der ersten Kopfzeile (Chris 21.12.). Maße in em (das Band legt die Schriftgröße fest, `--fb-u`),
+ * Kacheln im Stil der Seitenkacheln (Schrägkante, Goldrand oben).
+ */
+.fb-kz.bc {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.5em;
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: inherit;
+  background: none;
+}
+.fb-kz .fb-kz-kachel {
+  flex: 0 1 auto;
+  min-width: 0;
+  font: inherit;
+  color: var(--bc-tinte);
+  text-align: left;
+  padding: 0.28em 1.15em 0.34em 1.2em;
+  background: rgba(14, 19, 29, 0.82);
+  border: 1px solid var(--bc-linie);
+  border-top: 2px solid var(--bc-gold);
+  clip-path: polygon(0.7em 0, 100% 0, calc(100% - 0.7em) 100%, 0 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  white-space: nowrap;
+  line-height: 1.12;
+}
+.fb-kz button.fb-kz-kachel {
+  cursor: pointer;
+}
+.fb-kz button.fb-kz-kachel:hover,
+.fb-kz button.fb-kz-kachel:focus-visible {
+  background: rgba(26, 34, 49, 0.95);
+  border-top-color: var(--bc-creme);
+  outline: none;
+}
+.fb-kz .fb-kz-kachel small {
+  font-size: 0.68em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bc-leise);
+  font-weight: 600;
+}
+.fb-kz .fb-kz-kachel strong {
+  font-size: 1.8em;
+  line-height: 1.02;
+  color: var(--bc-creme);
+  font-variant-numeric: tabular-nums;
+}
+.fb-kz .fb-kz-kachel > span {
+  font-size: 0.82em;
+  color: var(--bc-leise);
+  font-variant-numeric: tabular-nums;
+}
+.fb-kz .fb-kz-kachel > span b {
+  font-weight: 700;
+}
+/* Cash: groß die Kasse, klein darunter, was in den beiden Töpfen noch offen ist. */
+.fb-kz .fb-kz-cash {
+  border-top-color: var(--bc-gut);
+}
+.fb-kz .fb-kz-toepfe {
+  display: flex;
+  gap: 0.7em;
+}
+.fb-kz .fb-kz-toepfe em {
+  font-style: normal;
+}

@@ -67,7 +67,8 @@ import {
   type ContractNegotiationPreview,
 } from "@/lib/market/contract-negotiation-preview";
 import { applySellPricingPolicyToBreakdown } from "@/lib/market/transfermarkt-sell-pricing-policy";
-import { pruefeVerlaengerungGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneVorstandBudgetStand, gehaltPolsterBedarf, pflichtKaderFuer, pruefeVerlaengerungGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
 import { bucheTreuepraemie } from "@/lib/finance/vorstand-praemien";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { MARKET_BRACKET_DEFINITIONS } from "@/lib/ai/market-pick-engine/market-brackets";
@@ -1684,6 +1685,57 @@ function istVerkaufGeplant(absicht: KiVerkaufsabsicht | null | undefined, teamId
   return absicht?.get(teamId)?.has(playerId) === true;
 }
 
+/**
+ * KAUF HALTBAR AM SAISONWECHSEL (Stempel `kaufHaltbar`, 21.12., Messlauf Nacht 21.12.): die KI-Verlaengerungen des Vertrags-Ticks fragten nur Kasse und Vertragswert, nie den Gehaltsrahmen
+ * (der Tick laeuft noch in Saison 1, dort ist die Sperre aus). Ergebnis: Gehaelter stiegen beim Verlaengern auf das Dreifache und ein Klub landete bei 240 % seiner festen Einnahmen.
+ * Jetzt zaehlt je KI-Team die kuenftige Gehaltssumme (fortlaufende Vertraege plus bereits verlaengerte) gegen den Gehaltstopf des Vorstands (`stand.gehalt.gesamt`, mit Polster-Bonus, kein harter
+ * 110-%-Deckel) und das Mehrgehalt ueber den festen Einnahmen gegen den Polster (`gehaltPolsterBedarf`). Wer nicht mehr hineinpasst, laeuft aus (abloesefreier Abgang, die Kaufrunde fuellt
+ * auf). Gleiches oder niedrigeres Gehalt geht immer, bis zum Pflichtkader auch eine Erhoehung. Die Wertvollsten kommen zuerst an die Reihe. Rueckweg `OLY_KAUF_HALTBAR=alt`.
+ */
+function bestimmeNichtHaltbareVerlaengerungen(
+  state: GameState,
+  rowsByRosterId: Map<string, ContractRenewalPreviewRow>,
+  kiVerkaufsabsicht: KiVerkaufsabsicht | null | undefined,
+  playersById: Map<string, Player>,
+): Set<string> {
+  const blockiert = new Set<string>();
+  if (!kaufHaltbarAktivFuer(state)) return blockiert;
+  const jeTeam = new Map<string, RosterEntry[]>();
+  for (const entry of state.rosters) jeTeam.set(entry.teamId, [...(jeTeam.get(entry.teamId) ?? []), entry]);
+  const pflicht = pflichtKaderFuer(state);
+  for (const [teamId, eintraege] of jeTeam) {
+    const kandidaten = eintraege.filter((entry) => {
+      if (statusAfterSeasonTick(entry).nextStatus !== "out_of_contract") return false;
+      const row = rowsByRosterId.get(entry.id);
+      return row?.controlMode === "ai" && row.recommendedAction === "renew" && row.canRenewEffective && !istVerkaufGeplant(kiVerkaufsabsicht, teamId, entry.playerId);
+    });
+    if (kandidaten.length === 0) continue;
+    const stand = berechneVorstandBudgetStand(state, teamId);
+    let rechnung = eintraege
+      .filter((entry) => statusAfterSeasonTick(entry).nextStatus !== "out_of_contract")
+      .reduce((summe, entry) => summe + (entry.salary ?? 0), 0);
+    let kader = eintraege.filter((entry) => statusAfterSeasonTick(entry).nextStatus !== "out_of_contract").length;
+    const wert = (entry: RosterEntry) => playersById.get(entry.playerId)?.marketValue ?? entry.currentValue ?? 0;
+    for (const entry of [...kandidaten].sort((a, b) => wert(b) - wert(a))) {
+      const row = rowsByRosterId.get(entry.id)!;
+      const neu = roundMoney(row.renewalSalaryPreview ?? entry.salary) ?? entry.salary ?? 0;
+      const alt = entry.salary ?? 0;
+      const laufzeit = row.recommendedLength;
+      const gleichOderBilliger = neu <= alt + 1e-9;
+      const ueberRahmen = rechnung + neu > stand.gehalt.gesamt + 1e-9;
+      const polsterFehlt =
+        gehaltPolsterBedarf({ gehalt: { ...stand.gehalt, ausgegeben: rechnung } }, neu, laufzeit) > (stand.investition.freiAbloese ?? stand.investition.frei) + 1e-9;
+      if (!gleichOderBilliger && kader >= pflicht && (ueberRahmen || polsterFehlt)) {
+        blockiert.add(entry.id);
+        continue;
+      }
+      rechnung += neu;
+      kader += 1;
+    }
+  }
+  return blockiert;
+}
+
 export type SeasonEndContractTickComputation = {
   /** Fortgeschriebener GameState (rosters/teams.cash/contractEvents/transferHistory + Marker) — NICHT persistiert. */
   gameState: GameState;
@@ -1806,6 +1858,7 @@ export function computeSeasonEndContractTick(
    * Chris nicht herauskam („er sagt zwar verlängert aber sie steht einfach immernoch auf
    * auslaufendem vertrag").
    */
+  const nichtHaltbar = bestimmeNichtHaltbareVerlaengerungen(sourceState, rowsByRosterId, kiVerkaufsabsicht, playersById);
   for (const entry of sourceState.rosters) {
     const tick = statusAfterSeasonTick(entry);
     if (tick.nextStatus === "out_of_contract") {
@@ -1834,7 +1887,7 @@ export function computeSeasonEndContractTick(
        */
       const verkaufGeplant =
         row?.controlMode === "ai" && istVerkaufGeplant(kiVerkaufsabsicht, entry.teamId, entry.playerId);
-      if (row?.controlMode === "ai" && row.recommendedAction === "renew" && canRenewEffective && !verkaufGeplant) {
+      if (row?.controlMode === "ai" && row.recommendedAction === "renew" && canRenewEffective && !verkaufGeplant && !nichtHaltbar.has(entry.id)) {
         const newSalary = roundMoney(row.renewalSalaryPreview ?? entry.salary) ?? entry.salary;
         const contractShape = row.recommendedContractShape ?? "balanced";
         const bridgeRenew =
@@ -2384,6 +2437,7 @@ export function previewContractRenewalAction(input: {
     const vorstand = pruefeVerlaengerungGegenVorstandFreigabe(input.save.gameState, input.teamId, {
       altesGehalt: rosterEntry.salary ?? 0,
       neuesGehalt,
+      laufzeit: contractLength,
     });
     if (!vorstand.ok && vorstand.reason) vorstandBlockingReasons.push(vorstand.reason);
   }

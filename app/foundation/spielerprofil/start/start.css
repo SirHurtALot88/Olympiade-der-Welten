@@ -281,3 +281,11 @@
 .bc-hk .sps-pz__max { display: inline-flex; align-items: center; gap: 5px; }
 .bc-hk .sps-pz__max small { font-size: 11px; color: var(--bc-stumm); letter-spacing: 0.08em; text-transform: uppercase; }
 .bc-hk .sps-pz.is-gesamt { margin-top: 3px; padding-top: 4px; border-top: 1px solid var(--bc-linie); }
+
+/* Netz: maximales Potenzial und Vergleichsspieler (Chris, 21.12.) */
+.sps-nz__linie-max { fill: none; stroke: #6fd3a8; stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; stroke-linejoin: round; stroke-opacity: 0.95; }
+.sps-nz__linie-b { fill: var(--nz-b, #c58cff); fill-opacity: 0.14; stroke: var(--nz-b, #c58cff); stroke-width: 3; stroke-dasharray: 9 6; stroke-linejoin: round; }
+.sps-nz__legende { flex-direction: column; align-items: flex-start; gap: 0.15em; }
+.sps-nz__legende > span { display: inline-flex; align-items: center; gap: 0.45em; }
+.sps-nz__legende .is-max u { border-top: 2px dotted #6fd3a8; }
+.sps-nz__legende .is-b u { border-top: 2px dashed var(--nz-b, #c58cff); }

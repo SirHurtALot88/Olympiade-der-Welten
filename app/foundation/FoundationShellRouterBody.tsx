@@ -148,7 +148,11 @@ import { zaehleUngelesenFuerTeams } from "@/lib/foundation/inbox-postfach";
 import { canAdvanceMatchdayFromStep } from "@/lib/foundation/resolve-game-flow-action-step";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { disziplinReihenfolgeAusSpielplan } from "@/lib/season/saisonstand-modern-logik";
-import { kopfzeilenKasse } from "@/lib/foundation/shell-kasse";
+import { eigenesKopfzeilenTeamId, kopfzeilenKasse } from "@/lib/foundation/shell-kasse";
+import FoundationKopfKennzahlen from "@/app/foundation/shell/FoundationKopfKennzahlen";
+import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
+import { merkeTeamLigaEinsprung } from "@/lib/foundation/team-liga-einsprung";
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 
 // Perf/DX (#57): these view panels used to come in eagerly through the
 // `foundation-page-client-exports` barrel (or, for the last five, a direct
@@ -776,7 +780,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   };
   const vertragFreigeben = (input: { playerId: string; playerName: string }) => {
     if (!activeManagerTeamId) return;
-    if (!window.confirm(`${input.playerName} freigeben? ${pronomen(gameState.players.find((spieler: { id: string }) => spieler.id === input.playerId)).Er} wird zum aktuellen Verkaufspreis verkauft, der Erlös wird gebucht.`)) return;
+    if (!window.confirm(`${input.playerName} freigeben? ${pronomen(gameState.players.find((spieler: { id: string }) => spieler.id === input.playerId)).Er} ${vkWegAktivFuer(gameState) ? "geht ablösefrei, sein Vertrag endet." : "wird verkauft, der Erlös wird gebucht."}`)) return;
     void (async () => {
       const ok = await runContractRenewalAction({
         teamId: activeManagerTeamId,
@@ -1188,6 +1192,30 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         kasseLabel={(() => {
           const kasse = kopfzeilenKasse({ gameState, selectedTeamId: selectedTeam?.teamId, activeOwnerId: effectiveActiveOwnerId, ausStandRow: selectedStandingRow?.cash ?? null });
           return kasse != null ? formatNlCoins(kasse) : null;
+        })()}
+        kopfKennzahlen={(() => {
+          // ALLGEMEINE Kennzahlen der ersten Zeile (Chris 21.12.): immer das Team, das der angemeldete Manager steuert.
+          const eigenesId = eigenesKopfzeilenTeamId(gameState, selectedTeam?.teamId, effectiveActiveOwnerId);
+          if (!eigenesId) return null;
+          const kasse = kopfzeilenKasse({ gameState, selectedTeamId: selectedTeam?.teamId, activeOwnerId: effectiveActiveOwnerId, ausStandRow: selectedStandingRow?.cash ?? null });
+          return (
+            <FoundationKopfKennzahlen
+              gameState={gameState}
+              teamId={eigenesId}
+              playerRatingsById={playerRatingsById}
+              kasseLabel={kasse != null ? formatNlCoins(kasse) : null}
+              onOpenRanks={() => {
+                merkeRanksEinsprung({ sicht: "spieler" });
+                setFoundationView("ranks", setActiveView, { push: true });
+              }}
+              onOpenAlleTeams={(key, richtung) => {
+                merkeTeamLigaEinsprung({ key, richtung });
+                setFoundationView("teams", setActiveView, { push: true });
+                foundationTeamsViewHostProps.setSelectedTeamDetailTab?.("liga");
+                syncFoundationViewInUrl("teams", "liga");
+              }}
+            />
+          );
         })()}
         onOpenSeason={() => setFoundationView("diszis", setActiveView, { push: true })}
         teamName={selectedTeam?.name ?? null}
@@ -2129,7 +2157,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   detail:
                     art === "verlaengert"
                       ? `${name}: ${laufzeit != null ? `${laufzeit} Saison${laufzeit === 1 ? "" : "s"}` : "neuer Vertrag"}${vertrag?.gehalt != null ? ` zu ${vertrag.gehalt.toFixed(2).replace(".", ",")} C je Saison` : ""} unterschrieben.${laufzeit === 1 ? " Eine Saison heißt: der Vertrag läuft danach aus." : ""}`
-                      : `${name}: zum Verkaufswert freigegeben.`,
+                      : `${name}: ${vkWegAktivFuer(gameState) ? "freigegeben." : "verkauft."}`,
                 });
                 await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
                 if (isSeasonEndPhase(gameState.gamePhase)) void runPreSeasonWorkflowPreview();
@@ -2445,6 +2473,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onAuslandsAntwort={(angebotId: string, antwort: "annehmen" | "ablehnen") => void antworteAuslandsAngebot(angebotId, antwort)}
                 onAngebotAntwort={(angebotId, antwort, betrag) => void antworteAngebot(angebotId, antwort, betrag)}
                 onOeffne={navigateToInboxItem}
+                onOpenPlayer={(playerId: string) => void openPlayerDrawerById(playerId)}
+                onOpenTeam={(teamId: string) => openTeamProfileById(teamId)}
                 schreibgeschuetzt={readMeta.readOnly || !selectedTeamCanManage}
               />
             ) : null}

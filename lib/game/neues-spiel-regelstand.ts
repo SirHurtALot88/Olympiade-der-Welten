@@ -8,6 +8,7 @@
  *
  * Reine Funktion, kein Schreibzugriff.
  */
+import { stempleGebaeudeUeberschussNeuesSpiel } from "@/lib/resolve/gebaeude-ueberschuss";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { awardsAktiv } from "@/lib/awards/awards-regel";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -84,12 +85,16 @@ import { stempleApronScharf } from "@/lib/resolve/apron-scharf";
 import { stempleLigageldNeuesSpiel } from "@/lib/resolve/ligageld";
 import { stempleLohnKlassenNeuesSpiel } from "@/lib/resolve/lohn-klassen";
 import { stempleDraftGehaltRahmenNeuesSpiel } from "@/lib/resolve/draft-gehalt-rahmen";
+import { stempleVorstandReglerNeuesSpiel } from "@/lib/resolve/vorstand-regler";
 import { stempleLohnUntenNeuesSpiel } from "@/lib/resolve/lohn-unten";
+import { stempleGebaeudeArtenNeuesSpiel } from "@/lib/resolve/gebaeude-arten";
 import { stempleLohnGebietNeuesSpiel } from "@/lib/resolve/lohn-gebiet";
 import { stempleKaufHaltbarNeuesSpiel } from "@/lib/resolve/kauf-haltbar";
 import { stempleAbgabeAufloesungNeuesSpiel } from "@/lib/resolve/abgabe-aufloesung";
 import { stempleDraftGeldNeuesSpiel } from "@/lib/resolve/draft-geld";
 import { stempleAuslandKaderNeuesSpiel } from "@/lib/resolve/ausland-kader";
+import { stempleKiAngeboteNeuesSpiel } from "@/lib/resolve/ki-angebote";
+import { stempleKaderTrainingNeuesSpiel } from "@/lib/resolve/kader-training";
 import { stempleGeldGebietNeuesSpiel } from "@/lib/resolve/geld-gebiet";
 import { stempleKarriereEndeNeuesSpiel } from "@/lib/resolve/karriere-ende";
 import { stempleAuslandGehaltWeltNeuesSpiel } from "@/lib/resolve/ausland-gehalt-welt";
@@ -103,8 +108,10 @@ import { stempleHandgeldNurFreiNeuesSpiel } from "@/lib/resolve/handgeld-nur-fre
 import { stempleAuslandReichtumNeuesSpiel } from "@/lib/resolve/ausland-reichtum";
 import { stempleVorstandGehaltBasisNeuesSpiel } from "@/lib/resolve/vorstand-gehalt-basis";
 import { stempleEigeneSponsorenNeuesSpiel } from "@/lib/resolve/eigene-sponsoren";
+import { stempleSponsorOhneRangNeuesSpiel } from "@/lib/resolve/sponsor-ohne-rang";
 import { stempleMarktwertAufschlagNeuesSpiel } from "@/lib/resolve/marktwert-aufschlag";
 import { stempleMarktwertNebelNeuesSpiel } from "@/lib/resolve/marktwert-nebel";
+import { stempleVkWegNeuesSpiel } from "@/lib/resolve/vk-weg";
 import { stempleMarktwertModellNeuesSpiel } from "@/lib/resolve/marktwert-modell";
 import { stempleSchattenWelt } from "@/lib/resolve/schatten-welt";
 import { stempleSchattenBremse } from "@/lib/resolve/schatten-bremse";
@@ -192,7 +199,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleStaffelStrecke(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleArenaStart(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stemplePusteRegel(stempleJuryRegel(stempleSchubDuellRegel(stempleTakeshiPool(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleTrainingsWunsch(stempleShowcaseRegel(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleScoutTrupp(stempleScoutTempo(stempleAufstiegPlayoff(stempleAuslandsAngebote(stempleSchattenWertung(stempleAuslandNiveau(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleAlterRegel(stempleVorstandFensterTopf(stempleSpielervermittler(stempleBasketballRebound(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleKiLoreMarkt(stempleGeldKreislauf(stempleEntwicklungsplaetze(stempleEntfaltungEinsatz(stempleWeltEntwicklung(stempleNotReserve(stempleWeltBoerse(stempleAuslandBuchung(stempleStartVertrauen(stempleApronScharf(stempleVertragsloseAngebot(stempleTdmRollenAufstellung(stempleVereinslosAbloese(stempleApronRegel(stempleVorstandGehaltBasisNeuesSpiel(stempleAuslandGehaltWeltNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleLigageldNeuesSpiel(stempleAuslandKaderNeuesSpiel(stempleDraftGeldNeuesSpiel(stempleDraftGehaltRahmenNeuesSpiel(stempleKarriereEndeNeuesSpiel(stempleMarktwertNebelNeuesSpiel(stempleMarktwertAufschlagNeuesSpiel(stempleMarktwertModellNeuesSpiel(stempleAuslandReichtumNeuesSpiel(stempleAbloeseRatenNeuesSpiel(stempleVerhandlungGeduldNeuesSpiel(stempleHandgeldNurFreiNeuesSpiel(stempleVerhandlungInteressenNeuesSpiel(stempleVerhandlungSpielraumNeuesSpiel(stempleGeldGebietNeuesSpiel(stempleLohnGebietNeuesSpiel(stempleKaufHaltbarNeuesSpiel(stempleAbgabeAufloesungNeuesSpiel(stempleScoutDuell(stempleAuslandGeldNeuesSpiel(gameState)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
+                                      stempleStaffelStrecke(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleArenaStart(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stemplePusteRegel(stempleJuryRegel(stempleSchubDuellRegel(stempleTakeshiPool(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleTrainingsWunsch(stempleShowcaseRegel(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleScoutTrupp(stempleScoutTempo(stempleAufstiegPlayoff(stempleAuslandsAngebote(stempleSchattenWertung(stempleAuslandNiveau(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleAlterRegel(stempleVorstandFensterTopf(stempleSpielervermittler(stempleBasketballRebound(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleKiLoreMarkt(stempleGeldKreislauf(stempleEntwicklungsplaetze(stempleEntfaltungEinsatz(stempleWeltEntwicklung(stempleNotReserve(stempleWeltBoerse(stempleAuslandBuchung(stempleStartVertrauen(stempleApronScharf(stempleVertragsloseAngebot(stempleTdmRollenAufstellung(stempleVereinslosAbloese(stempleApronRegel(stempleVorstandGehaltBasisNeuesSpiel(stempleAuslandGehaltWeltNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleGebaeudeArtenNeuesSpiel(stempleGebaeudeUeberschussNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleLigageldNeuesSpiel(stempleAuslandKaderNeuesSpiel(stempleDraftGeldNeuesSpiel(stempleDraftGehaltRahmenNeuesSpiel(stempleKarriereEndeNeuesSpiel(stempleMarktwertNebelNeuesSpiel(stempleMarktwertAufschlagNeuesSpiel(stempleMarktwertModellNeuesSpiel(stempleAuslandReichtumNeuesSpiel(stempleAbloeseRatenNeuesSpiel(stempleVerhandlungGeduldNeuesSpiel(stempleHandgeldNurFreiNeuesSpiel(stempleVerhandlungInteressenNeuesSpiel(stempleVerhandlungSpielraumNeuesSpiel(stempleGeldGebietNeuesSpiel(stempleLohnGebietNeuesSpiel(stempleKaufHaltbarNeuesSpiel(stempleAbgabeAufloesungNeuesSpiel(stempleKiAngeboteNeuesSpiel(stempleScoutDuell(stempleVkWegNeuesSpiel(stempleAuslandGeldNeuesSpiel(stempleSponsorOhneRangNeuesSpiel(stempleKaderTrainingNeuesSpiel(stempleVorstandReglerNeuesSpiel(gameState))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
                                     ),
                                   ),
                                 ),

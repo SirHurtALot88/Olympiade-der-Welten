@@ -58,7 +58,9 @@ function ansichtenAusNavigation() {
   const typ = /type FoundationNavGroup = \{\s*id:\s*([^;]+);/.exec(src);
   const gruppenIds = new Set(typ ? [...typ[1].matchAll(/"(\w+)"/g)].map((m) => m[1]) : []);
   if (!gruppenIds.size) throw new Error("Gruppen-Ids im Typ FoundationNavGroup nicht gefunden");
-  return gruppen.filter((g) => !gruppenIds.has(g.id));
+  // Kredite sind seit 21.12. ein Reiter der Finanzen-Seite (CREDITS_TAB_ENABLED = false): kein eigener Schienenpunkt, also nicht als Schiene erwarten (siehe EXTRAS).
+  const kreditePunkt = !/CREDITS_TAB_ENABLED\s*=\s*false/.test(src);
+  return gruppen.filter((g) => !gruppenIds.has(g.id) && (g.id !== "credits" || kreditePunkt));
 }
 // Nicht in der Schiene, aber echte Ansichten (Reiter/Unterseiten); per URL geladen.
 const EXTRAS = [
@@ -70,6 +72,7 @@ const EXTRAS = [
   { id: "nachDemSpieltag", label: "Nach dem Spieltag" },
   { id: "seasonPreview", label: "Saisonvorschau" },
   { id: "teamProfile", label: "Teamprofil" },
+  { id: "credits", label: "Finanzen: Kredite" },
 ];
 let ansichten = ansichtenAusNavigation().map((a) => ({ ...a, schiene: true }));
 if (MIT_EXTRAS) ansichten = ansichten.concat(EXTRAS.map((a) => ({ ...a, schiene: false })));

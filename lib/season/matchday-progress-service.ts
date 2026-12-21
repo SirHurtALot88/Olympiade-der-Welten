@@ -1,5 +1,6 @@
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
+import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreAuslandsAngeboteAus } from "@/lib/schatten/auslands-angebote";
 import { schattenWertungNachSpieltag } from "@/lib/schatten/schatten-wertung-spielstand";
@@ -12,6 +13,7 @@ import { advancePlayerFormState, isFormMoralEnabled } from "@/lib/morale/form-mo
 import type { Fixture, GameLogEntry, GameState, LineupDraft, MatchdayAdvanceLogRecord, PlayerMoraleState } from "@/lib/data/olyDataTypes";
 import { bauKiRehaBeiSpieltagsabschluss } from "@/lib/ai/ai-reha-bau-service";
 import { bauKiAusBaufreigabeBeiKassensturz } from "@/lib/ai/ai-baufreigabe-bau-service";
+import { bauKiAusUeberschussBeiKassensturz } from "@/lib/ai/ai-ueberschuss-bau-service";
 import { bauKiArenaBeiSpieltagsabschluss } from "@/lib/arena/arena-ki";
 import { fuehreKiVerlaengerungenInSaisonAus } from "@/lib/contracts/ki-verlaengerung-in-saison";
 import { reevaluateAiTrainingModesForMatchday } from "@/lib/ai/ai-training-mode-reevaluation-service";
@@ -550,6 +552,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     } catch {
       // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
     }
+    // KI BAUT AUS DEM UEBERSCHUSS (21.12., Stempel `gebaeudeUeberschuss`, lib/ai/ai-ueberschuss-bau-service.ts): nach dem Kassensturz stecken KI-Teams mit Ueberschuss (Kasse ueber 2,5 x Ruecklage
+    // plus 5 % der Einnahmen) bis zu 50 % davon je Saison in Fanshop, Marketing/Sponsoren und Stadion. Ohne Stempel oder Termin ein No-Op.
+    try {
+      bauKiAusUeberschussBeiKassensturz({ saveId: save.saveId, matchdayId: prepared.currentMatchdayId, persistence });
+    } catch {
+      // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+    }
     // KI-ARENA-AUSBAU (22.11., docs/design/arena-tickets-medaillen-22-11.md): wo der Schnitt der letzten drei Heimspiele bei 90 % liegt und sich der Ausbau
     // in vier Saisons bezahlt, baut die KI nach denselben Regeln wie der Mensch (Kasse, Obergrenze, harte Vorstands-Freigabe).
     try {
@@ -611,6 +620,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // ANGEBOTE ZWISCHEN TEAMS (20.12., lib/market/angebot-vorgang.ts, Stempel `angebotVorgang`): die Verkaeufer-KI antwortet auf offene Angebote, die Fristen der
   // Menschen laufen, und ist das Fenster offen, laufen die angenommenen Wechsel (Hoechstgebot zuerst). Vor dem KI-Lauf, damit der Kaderplatz dort schon fehlt.
   // Ohne Regel oder ohne Vorgang ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
+  // KI-ANGEBOTE (V3, 21.12., lib/market/ki-angebote.ts, Stempel `kiAngebote`): die KI-Teams legen aus ihren Geboten (`kiGebote`) echte Angebote an Teams an, damit Spieler direkt von Team zu Team
+  // wechseln und nicht nur ueber den freien Markt. Sie stehen vor dem Antworten und Ausfuehren unten. Ohne Regel ein No-Op.
+  try {
+    fuehreKiAngeboteAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben.
+  }
   try {
     fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true });
   } catch {

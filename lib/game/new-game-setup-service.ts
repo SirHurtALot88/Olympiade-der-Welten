@@ -1,3 +1,4 @@
+import { stempleGebaeudeUeberschussNeuesSpiel } from "@/lib/resolve/gebaeude-ueberschuss";
 import { stempleArenaBeimAnlegen } from "@/lib/arena/arena-regel";
 import { stempleKapitaenBeimAnlegen } from "@/lib/resolve/kapitaen-regel";
 import { stempleKapitaensProfilBeimAnlegen } from "@/lib/resolve/kapitaens-profil";
@@ -28,12 +29,18 @@ import { startbudgetLigageldAnwenden } from "@/lib/resolve/startbudget-ligageld"
 import { ligageldSchalter, stempleLigageldNeuesSpiel } from "@/lib/resolve/ligageld";
 import { stempleLohnKlassenNeuesSpiel } from "@/lib/resolve/lohn-klassen";
 import { stempleDraftGehaltRahmenNeuesSpiel } from "@/lib/resolve/draft-gehalt-rahmen";
+import { stempleVorstandReglerNeuesSpiel } from "@/lib/resolve/vorstand-regler";
 import { stempleDraftGeldNeuesSpiel } from "@/lib/resolve/draft-geld";
 import { stempleAuslandKaderNeuesSpiel } from "@/lib/resolve/ausland-kader";
 import { stempleLohnUntenNeuesSpiel } from "@/lib/resolve/lohn-unten";
+import { stempleGebaeudeArtenNeuesSpiel } from "@/lib/resolve/gebaeude-arten";
 import { stempleLohnGebietNeuesSpiel } from "@/lib/resolve/lohn-gebiet";
+import { stempleKiAngeboteNeuesSpiel } from "@/lib/resolve/ki-angebote";
 import { stempleGeldGebietNeuesSpiel } from "@/lib/resolve/geld-gebiet";
 import { stempleKaufHaltbarNeuesSpiel } from "@/lib/resolve/kauf-haltbar";
+import { stempleHandgeldNurFreiNeuesSpiel } from "@/lib/resolve/handgeld-nur-frei";
+import { stempleVerhandlungInteressenNeuesSpiel } from "@/lib/resolve/verhandlung-interessen";
+import { stempleKaderTrainingNeuesSpiel } from "@/lib/resolve/kader-training";
 import { stempleAbgabeAufloesungNeuesSpiel } from "@/lib/resolve/abgabe-aufloesung";
 import { stempleAttributSkalaNeuesSpiel } from "@/lib/resolve/attribut-skala";
 import { streckeNeuesSpiel } from "@/lib/alter/attribut-skala-neues-spiel";
@@ -42,9 +49,11 @@ import { stempleAuslandGeldNeuesSpiel } from "@/lib/resolve/ausland-geld";
 import { stempleAuslandGehaltWeltNeuesSpiel } from "@/lib/resolve/ausland-gehalt-welt";
 import { stempleKarriereEndeNeuesSpiel } from "@/lib/resolve/karriere-ende";
 import { stempleEigeneSponsorenNeuesSpiel } from "@/lib/resolve/eigene-sponsoren";
+import { stempleSponsorOhneRangNeuesSpiel } from "@/lib/resolve/sponsor-ohne-rang";
 import { stempleVorstandGehaltBasisNeuesSpiel } from "@/lib/resolve/vorstand-gehalt-basis";
 import { stempleMarktwertAufschlagNeuesSpiel } from "@/lib/resolve/marktwert-aufschlag";
 import { stempleMarktwertNebelNeuesSpiel } from "@/lib/resolve/marktwert-nebel";
+import { stempleVkWegNeuesSpiel } from "@/lib/resolve/vk-weg";
 import { stempleMarktwertModellNeuesSpiel } from "@/lib/resolve/marktwert-modell";
 import { kaderRegelFuerNeuesSpiel } from "@/lib/resolve/kader-regel";
 import { withNormalizedTeamIdentityOverrides } from "@/lib/foundation/team-identity-settings";
@@ -812,7 +821,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   // ATTRIBUT-SKALA (21.12., lib/resolve/attribut-skala.ts): ganz innen, VOR allen anderen Stempeln und Rechnungen streckt `streckeNeuesSpiel` die Attribute der ganzen Welt (nur mit Stempel `gestreckt`).
   // NEUES SPIEL (einziger Weg nach `neu`, 21.12.; Ausland-Geld, Weltpreis und Ausland-Reichtum: Chris 21.12. „das Ausland hat dieselben Regeln wie wir“): Ligageld, Lohnklassen, Marktwert-Modell und Karriereende stempeln ab Saison 1 mit dem Schalter des Servers. Ohne diese Zeile blieben die drei
   // Stempel nach dem Anlegen `alt` (Laden und Saisonwechsel schalten nie von `alt` auf `neu`). Der Stempel steht VOR der Angebotserzeugung (Sponsor-Planung liest `ligageld`).
-  const mitNeuStempeln = (zustand: GameState): GameState => stempleKaufHaltbarNeuesSpiel(stempleAbgabeAufloesungNeuesSpiel(stempleAuslandReichtumNeuesSpiel(stempleAuslandGeldNeuesSpiel(stempleAuslandGehaltWeltNeuesSpiel(stempleAuslandKaderNeuesSpiel(stempleDraftGeldNeuesSpiel(stempleDraftGehaltRahmenNeuesSpiel(stempleKarriereEndeNeuesSpiel(stempleVorstandGehaltBasisNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleGeldGebietNeuesSpiel(stempleLohnGebietNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleMarktwertNebelNeuesSpiel(stempleMarktwertAufschlagNeuesSpiel(stempleMarktwertModellNeuesSpiel(streckeNeuesSpiel(stempleAttributSkalaNeuesSpiel(zustand)))))))))))))))))))));
+  const mitNeuStempeln = (zustand: GameState): GameState => stempleHandgeldNurFreiNeuesSpiel(stempleVerhandlungInteressenNeuesSpiel(stempleKaderTrainingNeuesSpiel(stempleKiAngeboteNeuesSpiel(stempleKaufHaltbarNeuesSpiel(stempleAbgabeAufloesungNeuesSpiel(stempleAuslandReichtumNeuesSpiel(stempleAuslandGeldNeuesSpiel(stempleAuslandGehaltWeltNeuesSpiel(stempleAuslandKaderNeuesSpiel(stempleDraftGeldNeuesSpiel(stempleDraftGehaltRahmenNeuesSpiel(stempleKarriereEndeNeuesSpiel(stempleVorstandGehaltBasisNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleGeldGebietNeuesSpiel(stempleLohnGebietNeuesSpiel(stempleGebaeudeArtenNeuesSpiel(stempleGebaeudeUeberschussNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleMarktwertNebelNeuesSpiel(stempleMarktwertAufschlagNeuesSpiel(stempleMarktwertModellNeuesSpiel(streckeNeuesSpiel(stempleVkWegNeuesSpiel(stempleAttributSkalaNeuesSpiel(stempleSponsorOhneRangNeuesSpiel(stempleVorstandReglerNeuesSpiel(zustand))))))))))))))))))))))))))))));
   const gameStateWithSponsorOffers: GameState = ensureSeasonSponsorOffers(
     stempleSponsorRegelBeimAnlegen(
       // KADER-REGEL: Team-Opt und -Minimum der Identitaeten tragen die Verschiebung ab dem ersten Draft (sie wird bei jedem Laden aus dem Stempel neu gesetzt).

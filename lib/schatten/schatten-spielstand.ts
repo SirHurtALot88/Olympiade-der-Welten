@@ -29,7 +29,7 @@ import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { apronRegelFuer } from "@/lib/resolve/apron-regel";
 import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
-import { ligageldAktiv, ligageldWertungAktiv } from "@/lib/sponsors/ligageld-spielstand";
+import { ligageldAktiv, ligageldLaufendAktiv, ligageldWertungAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { auslandReichtumAktivFuer } from "@/lib/resolve/ausland-reichtum";
 import { ligageldWertungsRaenge, ligageldWertungsZahl, LIGAGELD_WERTUNG_GEWICHTE } from "@/lib/sponsors/ligageld-modell";
 import { plaetzeAusTabelle } from "./schatten-wertung";
@@ -220,25 +220,29 @@ function faktorDerSaison(gameState: GameState): number {
 }
 
 /** Marke fuer eine neu angelegte Welt: rechnet sie das Ligageld (Stempel `ligageld` des Spielstands)? */
-function ligageldMarke(gameState: GameState): { ligageld?: true; ligageldWertung?: true } {
-  return ligageldAktiv(gameState) ? { ligageld: true, ...(ligageldWertungAktiv(gameState) ? { ligageldWertung: true as const } : {}) } : {};
+function ligageldMarke(gameState: GameState): { ligageld?: true; ligageldWertung?: true; ligageldLaufend?: true } {
+  return ligageldAktiv(gameState) ? { ligageld: true, ...(ligageldWertungAktiv(gameState) ? { ligageldWertung: true as const } : {}), ...(ligageldLaufendAktiv(gameState) ? { ligageldLaufend: true as const } : {}) } : {};
 }
 
 /**
  * Stempelwert `wertung` (Bundesliga pur): Platz je Klub in der eigenen Liga aus der MEHRJAHRESWERTUNG (letzte abgeschlossene Saisons vor `saison`, 5:4:3:2:1, juengste zuerst), nicht aus
  * der laufenden Tabelle. Ohne eine einzige abgeschlossene Saison (erste Saison der Welt) `undefined`: dann gilt die Ligamitte fuer alle.
+ * Stempelwert `laufend` (`mitLaufender`): die Schnell-Wertung der laufenden Saison zaehlt mit Gewicht 5, dazu die vier letzten Vorjahre 4:3:2:1; gibt es noch keine Tabelle der Saison,
+ * fehlt sie und die Vorjahre zaehlen allein.
  */
-export function ligageldWertungsPlaetzeVon(welt: NonNullable<GameState["schattenWelt"]>, saison: number): ReadonlyMap<string, number> | undefined {
+export function ligageldWertungsPlaetzeVon(welt: NonNullable<GameState["schattenWelt"]>, saison: number, mitLaufender = false): ReadonlyMap<string, number> | undefined {
   const historie = (welt.wertung?.platzHistorie ?? [])
     .filter((h) => h.saison < saison)
     .sort((a, b) => b.saison - a.saison)
-    .slice(0, LIGAGELD_WERTUNG_GEWICHTE.length);
-  if (historie.length === 0) return undefined;
+    .slice(0, mitLaufender ? LIGAGELD_WERTUNG_GEWICHTE.length - 1 : LIGAGELD_WERTUNG_GEWICHTE.length);
+  const jetzt = mitLaufender ? ligageldPlaetzeVon(welt, saison) : undefined;
+  if (historie.length === 0 && !jetzt) return undefined;
   const jeLiga = new Map<string, Map<string, number | null>>();
   SCHATTEN_STAMM.forEach((s, i) => {
     const schluessel = `${s.kontinent}-${s.ligaStufe}`;
     const zahlen = jeLiga.get(schluessel) ?? new Map<string, number | null>();
-    zahlen.set(s.id, ligageldWertungsZahl(historie.map((h) => (h.platz[i] ?? 0) > 0 ? h.platz[i]! : null)));
+    const vorjahre = historie.map((h) => ((h.platz[i] ?? 0) > 0 ? h.platz[i]! : null));
+    zahlen.set(s.id, ligageldWertungsZahl(mitLaufender ? [jetzt?.get(s.id) ?? null, ...vorjahre] : vorjahre));
     jeLiga.set(schluessel, zahlen);
   });
   const aus = new Map<string, number>();
@@ -269,8 +273,8 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
   }
   const saison = parseSeasonNumber(gameState.season.id);
   // LIGAGELD: die Welt folgt dem Stempel (Marke je Saison neu gesetzt, damit der Rueckweg auch im Ausland wirkt).
-  const welt = gameState.schattenWelt && (ligageldAktiv(gameState) !== Boolean(gameState.schattenWelt.ligageld) || ligageldWertungAktiv(gameState) !== Boolean(gameState.schattenWelt.ligageldWertung))
-    ? { ...gameState.schattenWelt, ligageld: ligageldAktiv(gameState), ligageldWertung: ligageldWertungAktiv(gameState) }
+  const welt = gameState.schattenWelt && (ligageldAktiv(gameState) !== Boolean(gameState.schattenWelt.ligageld) || ligageldWertungAktiv(gameState) !== Boolean(gameState.schattenWelt.ligageldWertung) || ligageldLaufendAktiv(gameState) !== Boolean(gameState.schattenWelt.ligageldLaufend))
+    ? { ...gameState.schattenWelt, ligageld: ligageldAktiv(gameState), ligageldWertung: ligageldWertungAktiv(gameState), ligageldLaufend: ligageldLaufendAktiv(gameState) }
     : gameState.schattenWelt;
   const ros = rosterIdsVon(gameState);
   const bezug = unserBestes6Von(gameState);
@@ -299,7 +303,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
     apron: apronRegelFuer(gameState),
     apronScharf: apronScharfFuer(gameState),
     buchung: auslandBuchungFuer(gameState),
-    ...(welt.ligageld ? { ligageldPlaetze: welt.ligageldWertung ? ligageldWertungsPlaetzeVon(welt, saison) : ligageldPlaetzeVon(welt, saison) } : {}),
+    ...(welt.ligageld ? { ligageldPlaetze: welt.ligageldWertung ? ligageldWertungsPlaetzeVon(welt, saison, Boolean(welt.ligageldLaufend)) : ligageldPlaetzeVon(welt, saison) } : {}),
   });
   // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
   // Klub der Welt (Geld bleibt in der Welt). Nur mit Stempel `auslandsAngebote` und nur, wenn der Abschluss eben gerechnet hat.

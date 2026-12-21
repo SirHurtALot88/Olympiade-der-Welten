@@ -48,6 +48,7 @@ import { vorliebeHinweis } from "@/lib/market/angebot-verhandlung-text";
 import { zaehleVerhandlung, type VerhandlungsEreignis } from "@/lib/market/verhandlung-zaehler";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
+import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
@@ -218,7 +219,7 @@ function vorstandGibtAbloeseFrei(gameState: GameState, teamId: string, betrag: n
 }
 
 /** Kasse, die fuer Kauf-Vormerkungen UND Angebote schon festgehalten ist (ohne Rundungsabweichung zu `kaufReserviert`). */
-function kaufReserviertGesamt(gameState: GameState, teamId: string): number {
+export function kaufReserviertGesamt(gameState: GameState, teamId: string): number {
   const vormerkungen = (gameState.seasonState.kaufVormerkungen ?? [])
     .filter((eintrag) => eintrag.teamId === teamId)
     .reduce((summe, eintrag) => summe + Math.max(0, eintrag.reserviert ?? 0), 0);
@@ -525,6 +526,16 @@ export function antwortDerVerkaeuferKi(
 }
 
 /**
+ * KI_ANGEBOTE (V3, 21.12.): ein KI-Team als KAEUFER antwortet auf die Gegenforderung des Verkaeufers. Annehmen, wenn der Gegenbetrag unter seiner Zahlungsbereitschaft liegt (`kiGrenze`,
+ * bei Alt-Vorgaengen ohne Grenze 10 % ueber dem eigenen Gebot), sonst ablehnen. Rein; `ok: false` = die Antwort ging nicht (z. B. Kasse), der Vorgang verfaellt dann mit dem Grund.
+ */
+export function kiKaeuferAntwortet(gameState: GameState, angebot: AngebotVorgangRecord): AngebotAenderungErgebnis {
+  const gegen = angebot.gegenBetrag ?? Number.POSITIVE_INFINITY;
+  const grenze = angebot.kiGrenze ?? angebot.betrag * 1.1;
+  return antworteAufGegenforderung(gameState, angebot.kaeuferTeamId, angebot.id, gegen <= grenze + 1e-9 ? "annehmen" : "ablehnen");
+}
+
+/**
  * Pflegt alle Vorgaenge der Saison: Spieler weg = verfallen, die Verkaeufer-KI beantwortet offene Angebote, im Spieltagsabschluss (`abschluss`)
  * laeuft die Frist der Menschen, Vorgaenge fruehere Saisons und ein Ueberhang an erledigten fallen weg. Rein; dieselbe Referenz ohne Aenderung.
  */
@@ -587,11 +598,34 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
                   ...verhandlung,
                 })
               : mitStatus(angebot, gameState, "abgelehnt", { grund: antwort.grund ?? "zu_niedrig", ...verhandlung });
+        // KI_ANGEBOTE (V3): ein KI-Kaeufer antwortet auf die Gegenforderung gleich im selben Durchgang, damit der Wechsel im offenen Fenster nicht einen Spieltag warten muss.
+        if (angebot.status === "gegenforderung" && kiAngeboteAktivFuer(arbeit) && kiAntwortetFuer(arbeit, angebot.kaeuferTeamId)) {
+          const arbeitsStand: GameState = ersetzeAngebote(arbeit, alle.map((e) => (e.id === angebot.id ? angebot : e)));
+          const kaeufer = kiKaeuferAntwortet(arbeitsStand, angebot);
+          if (kaeufer.ok) {
+            arbeit = kaeufer.gameState;
+            angebot = kaeufer.angebot;
+          } else {
+            angebot = mitStatus(angebot, gameState, "verfallen", { grund: kaeufer.grund });
+          }
+        }
       } else if (opt.abschluss && (angebot.status === "offen" || angebot.status === "gegenforderung")) {
-        // Wartet auf einen Menschen (Verkaeufer bzw. Kaeufer der Gegenforderung); eine KI als Kaeufer antwortet erst mit V3, bis dahin verfaellt es.
+        // Wartet auf einen Menschen (Verkaeufer bzw. Kaeufer der Gegenforderung); eine KI als Kaeufer antwortet mit dem Stempel `kiAngebote` (V3) selbst, sonst verfaellt es.
         const wartetAufKi = angebot.status === "gegenforderung" && kiAntwortetFuer(gameState, angebot.kaeuferTeamId);
         const rest = (angebot.fristAbschluesse ?? ANGEBOT_FRIST_ABSCHLUESSE) - 1;
-        angebot = rest <= 0 || wartetAufKi ? mitStatus(angebot, gameState, "verfallen", { grund: "keine_antwort" }) : { ...angebot, fristAbschluesse: rest };
+        if (wartetAufKi && kiAngeboteAktivFuer(arbeit)) {
+          // KI_ANGEBOTE (V3): die KI als Kaeufer antwortet auf eine noch offene Gegenforderung (Rest aus einem frueheren Abschluss).
+          const arbeitsStand: GameState = ersetzeAngebote(arbeit, alle.map((e) => (e.id === angebot.id ? angebot : e)));
+          const kaeufer = kiKaeuferAntwortet(arbeitsStand, angebot);
+          if (kaeufer.ok) {
+            arbeit = kaeufer.gameState;
+            angebot = kaeufer.angebot;
+          } else {
+            angebot = mitStatus(angebot, gameState, "verfallen", { grund: kaeufer.grund });
+          }
+        } else {
+          angebot = rest <= 0 || wartetAufKi ? mitStatus(angebot, gameState, "verfallen", { grund: "keine_antwort" }) : { ...angebot, fristAbschluesse: rest };
+        }
       }
     }
     if (angebot !== eintrag) geaendert = true;

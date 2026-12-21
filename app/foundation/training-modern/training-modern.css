@@ -10,7 +10,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: max(660px, calc(100dvh - 158px - max(0px, (100vw - 1700px) * 0.07)));
+  height: max(660px, calc(100dvh - 158px - 56px - max(0px, (100vw - 1700px) * 0.07)));
   border: 1px solid var(--bc-linie);
   border-radius: var(--bc-r);
   overflow: hidden;
@@ -1071,32 +1071,12 @@
   font-size: clamp(13px, 0.72vw, 19px);
   letter-spacing: 0.08em;
 }
-@media (max-width: 2300px) {
-  .te-slot .te-kennzahlen small {
-    display: none;
-  }
-}
-@media (max-width: 1500px) {
-  .te-slot .te-kennzahlen > div:nth-child(5) {
-    display: none;
-  }
-}
 
 /* Layout-Reste 07.12.: Im Regieband war der Knopf „Zur Taktik“ gekappt (Band zu voll). Das Trainingszentrum steht schon
    im Kopf der Trainingshalle („Trainingszentrum +2 %“), im Band ist es doppelt und fliegt dort raus; Reiter und Kennzahlen
    rücken enger (em-Maße, gilt bei 1920, 2560 und 1710 gleich); der Knopf behält seine Breite. Nur Bänder mit Training-Kopf. */
 .te-slot .te-kennzahlen > div.is-zentrum {
   display: none;
-}
-.fb-band:has(.te-slot) {
-  gap: 0.7em;
-}
-.fb-band:has(.te-slot) .foundation-subnav-item {
-  padding: 0.4em 0.42em;
-  letter-spacing: 0.07em;
-}
-.fb-band:has(.te-slot) .fb-rechts {
-  gap: 0.4em;
 }
 .fb-band:has(.te-slot) .fb-rechts .foundation-screen-action-button {
   flex: none;
@@ -1186,6 +1166,38 @@
   text-align: left;
   white-space: normal;
   pointer-events: none;
+}
+.te-tipp.is-schlicht {
+  display: block;
+  border-bottom: 0;
+}
+.te-tipp__tab {
+  border-collapse: collapse;
+  min-width: 14em;
+}
+.te-tipp__tab th {
+  padding: 1px 14px 1px 0;
+  color: var(--bc-leise);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.te-tipp__tab td {
+  padding: 1px 0;
+  text-align: right;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.te-tipp__tab tr.is-summe th,
+.te-tipp__tab tr.is-summe td {
+  padding-top: 4px;
+  border-top: 1px solid var(--bc-linie-2);
+  color: var(--bc-tinte);
+}
+.te-tipp__regel {
+  margin: 6px 0 0;
+  max-width: 24em;
+  color: var(--bc-stumm);
 }
 .te-trans {
   display: flex;
@@ -1360,15 +1372,10 @@
   color: var(--bc-gold);
 }
 
-/* Das Band ist bei 1920 voll: die Reiter behalten ihre Breite (sonst schrumpfte der Block auf 36 px und die Kennzahlen lagen über
-   „Plan“ und „Gebäude“), dafür weichen die zwei seltensten Kennzahlen (Team-Stimmung, Verletzt; beide stehen auch in der Tabelle). */
+/* Die Reiter behalten ihre Breite. Seit 21.12. steht der Training-Kopf in der zweiten Bandzeile (die erste gehört den allgemeinen
+   Kennzahlen): alle Kennzahlen samt Erklärzeile passen wieder, nichts muss mehr weichen. */
 .te-slot .te-reiter {
   flex: none;
-}
-@media (max-width: 2300px) {
-  .te-slot .te-kennzahlen > div:nth-child(n + 7) {
-    display: none;
-  }
 }
 
 /* Vorlieben im Reiter Kader (23.11.): zwei Lieblinge, eine ungeliebte Disziplin, kurz; das aktuelle Ziel ist hervorgehoben. */

@@ -9,7 +9,7 @@
 import { useMemo, type CSSProperties } from "react";
 
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
-import { BcPanel } from "@/components/foundation/broadcast";
+import { BcPanel, NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { SkalaSchild } from "@/components/foundation/broadcast/WertKaestchen";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -87,6 +87,7 @@ export default function TeamEinsaetze({
   ligaName: string | null;
   onOpenSpieler: (playerId: string) => void;
 }) {
+  const wahl = useZeilenWahl();
   const teppich = useMemo(() => baueEinsatzTeppich(gameState, teamId, spieler.map((s) => s.id)), [gameState, teamId, spieler]);
   const spielerVon = useMemo(() => new Map(spieler.map((s) => [s.id, s] as const)), [spieler]);
 
@@ -192,17 +193,15 @@ export default function TeamEinsaetze({
           if (!sp) return null;
           const farbe = klassenKartenfarbe(sp.className);
           return (
-            <div key={z.playerId} className="tte-reihe" role="row" data-testid="team-einsaetze-zeile">
-              <button
-                type="button"
-                className="tte-name"
-                style={farbe ? ({ "--kf": farbe.farbe } as CSSProperties) : undefined}
-                onClick={() => onOpenSpieler(z.playerId)}
-                title={sp.className ?? undefined}
-              >
-                <span className="tte-name__text">{sp.name}</span>
+            <div key={z.playerId} {...wahl.zeile(z.playerId, "tte-reihe")} role="row" data-testid="team-einsaetze-zeile">
+              <div className="tte-name" style={farbe ? ({ "--kf": farbe.farbe } as CSSProperties) : undefined} title={sp.className ?? undefined}>
+                <span className="tte-name__text">
+                  <NamenLink onOpen={() => onOpenSpieler(z.playerId)} titel={`${sp.name} · Spielerprofil öffnen`} testId="team-einsaetze-name">
+                    {sp.name}
+                  </NamenLink>
+                </span>
                 {sp.verletzt ? <em className="tte-verl" title="verletzt">+</em> : null}
-              </button>
+              </div>
               <div className="tte-tage">
                 {tage.map((paar) => (
                   <div key={paar[0]!.matchdayId} className={`tte-tag${paar[0]!.zuletzt ? " zuletzt" : ""}`}>

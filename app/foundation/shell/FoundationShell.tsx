@@ -11,6 +11,7 @@ import FoundationSidebar from "@/app/foundation/shell/FoundationSidebar";
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
 import FoundationTaktgeber, { type FoundationTaktgeberProps } from "@/app/foundation/shell/FoundationTaktgeber";
 import { useNavRailPinned } from "@/lib/ui/nav-rail-preference";
+import { useTooltipImBild } from "@/lib/foundation/tooltip-im-bild";
 import "@/components/foundation/broadcast/broadcast.css";
 import "@/components/foundation/broadcast/rahmen.css";
 
@@ -68,8 +69,13 @@ type FoundationShellProps = {
   nurAnsicht?: string | null;
   /** Suche öffnen (Lupe im Band). */
   onSearch?: () => void;
-  /** Kasse des aktiven Teams, fertig formatiert („3,2 Mio“). */
+  /** Kasse des aktiven Teams, fertig formatiert („3,2 Mio“). Nur der Rückfall-Chip; mit `kopfKennzahlen` steht Cash dort. */
   kasseLabel?: string | null;
+  /**
+   * ALLGEMEINE Kennzahlen der ersten Zeile (Chris 21.12.): in jedem Reiter dieselben, außer in der Arena (dort fährt das ganze Band weg).
+   * Seiteneigene Kennzahlen gehören in den Seiten-Slot (`FoundationBandSlot`), der darunter als zweite Zeile steht.
+   */
+  kopfKennzahlen?: ReactNode;
   /** Spielplan öffnen (Klick auf den Saison-Chip). */
   onOpenSeason?: () => void;
   /** Wappen des aktiven Teams (Schienenkopf). */
@@ -120,6 +126,7 @@ export default function FoundationShell({
   nurAnsicht,
   onSearch,
   kasseLabel,
+  kopfKennzahlen,
   onOpenSeason,
   teamCrest,
   teamName,
@@ -128,6 +135,8 @@ export default function FoundationShell({
   onOpenMeldungen,
 }: FoundationShellProps) {
   const [railPinned, setRailPinned] = useNavRailPinned();
+  // Text-Tooltips (`data-bc-tip`) bleiben immer im Bild (Chris, 21.12.).
+  useTooltipImBild();
   const seasonContextLabel =
     seasonLabel && matchdayDisplayLabel
       ? buildSeasonContextLabel(seasonLabel, matchdayDisplayLabel, currentMatchday)
@@ -246,12 +255,13 @@ export default function FoundationShell({
             „Zum Hauptinhalt springen" (Ziel `#foundation-main-content`) direkt auf sie faellt. */}
         {viewTitle ? <h1 className="sr-only">{viewTitle}</h1> : null}
         {/* Regieband (18.11., App-Rahmen modern): EIN Band statt Rahmenzeile + Seitenkopf + Reiterzeile.
-            Plätze: Ort (Brotkrume/Titel) · Unterreiter · Seiten-Slot · Saison · Kasse · Suche · Hauptaktion ·
-            Taktgeber. Seiten füllen den Slot über `FoundationBandSlot`. */}
+            ZEILE 1 (in jedem Reiter gleich): Ort (Brotkrume/Titel) · Unterreiter · allgemeine Kennzahlen (Kaderstärke, Kaderwert,
+            Gehälter, Cash) · Saison · Suche · Hauptaktion · Taktgeber.
+            ZEILE 2: Seiten-Slot, den die Seite über `FoundationBandSlot` füllt (seiteneigene Kennzahlen, Reiter); leer = Zeile entfällt. */}
         <header className="foundation-shell-header fb-band" data-testid="foundation-regieband">
           <div key={activeView} className="foundation-shell-breadcrumb-slot fb-ort">{breadcrumb}</div>
           {subNav ? <div className="fb-reiter">{subNav}</div> : null}
-          <FoundationBandSlotTarget />
+          {kopfKennzahlen && !istArena ? kopfKennzahlen : <div className="fb-kz-platz" aria-hidden="true" />}
           <div className="foundation-shell-header-actions fb-rechts">
             {nurAnsicht ? (
               <span className="fb-hinweis" data-testid="foundation-band-nur-ansicht" title={nurAnsicht} role="status">
@@ -274,7 +284,7 @@ export default function FoundationShell({
                 </span>
               </button>
             ) : null}
-            {kasseLabel ? (
+            {kasseLabel && !kopfKennzahlen ? (
               <span className="fb-chip fb-kasse" data-testid="foundation-band-kasse" title="Kasse des aktiven Teams">
                 <small>Kasse</small>
                 <b>{kasseLabel}</b>
@@ -298,6 +308,7 @@ export default function FoundationShell({
             {headerActions}
             {takt ? <FoundationTaktgeber {...takt} activities={activities} /> : null}
           </div>
+          <FoundationBandSlotTarget />
         </header>
         {/* key={activeView}: der Content-Wrapper wird bei jedem echten View-Wechsel neu gemountet, damit der
             gestaffelte Einstieg (`foundation-view-enter`, Kinder steigen nacheinander auf) erneut spielt.

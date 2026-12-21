@@ -489,7 +489,7 @@ export function ManagerOfficeClient({
             ) : null}
             {sellRows.length > 0 ? (
               <button type="button" className="foundation-hq-notes-row" onClick={() => onNavigate("teams")}>
-                <span className="foundation-hq-notes-label">VK vorgemerkt</span>
+                <span className="foundation-hq-notes-label">Verkauf vorgemerkt</span>
                 <strong>{sellRows.map((entry) => entry.playerName).join(" · ")}</strong>
                 <small>{hqTransferSellMarkers.length} für den Abgang markiert — zum Kader</small>
               </button>

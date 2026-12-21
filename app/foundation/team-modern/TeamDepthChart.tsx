@@ -6,6 +6,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { stufe7GrenzenAusFeld, stufenKlasse } from "@/lib/foundation/stufen-farbe";
 import { baueTeamPpEinsaetze, type SpielerPpEinsaetze } from "@/lib/foundation/team-pp-einsaetze";
@@ -205,7 +206,11 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
             text={z.text}
             tip={hinweis}
           />
-          <span>{z.name}</span>
+          <span>
+            <NamenLink als="span" onOpen={() => onOpenSpieler(z.playerId)} titel={`${z.name} · Spielerprofil öffnen`} testId="depth-name">
+              {z.name}
+            </NamenLink>
+          </span>
         </span>
         {z.verletzt ? <em className="verl-tag" title="verletzt">verl.</em> : z.muede ? <u title="müde" /> : null}
       </button>
@@ -356,7 +361,11 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
                 <button key={t.playerId} type="button" className={`tsm-trg${fokus === t.playerId ? " an" : ""}${t.verletzt ? " verl" : ""}`} onClick={() => setFokus((alt) => (alt === t.playerId ? null : t.playerId))} onDoubleClick={() => onOpenSpieler(t.playerId)}>
                   <Por portrait={portraitVon(t.playerId)} name={t.name} />
                   <span className="nm">
-                    <i>{t.name}</i>
+                    <i>
+                      <NamenLink als="span" onOpen={() => onOpenSpieler(t.playerId)} titel={`${t.name} · Spielerprofil öffnen`} testId="depth-trager-name">
+                        {t.name}
+                      </NamenLink>
+                    </i>
                     {t.verletzt ? <em title="verletzt, nicht einsetzbar">verl.</em> : null}
                   </span>
                   <b className="bc-t st">{t.start}</b>

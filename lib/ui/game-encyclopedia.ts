@@ -318,7 +318,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Gewinn oder Verlust eines Transfers.",
     meaning:
       "GuV (Gewinn und Verlust) ist die Differenz aus Verkaufserlös und Einstands-/Buchwert eines Spielers. Kennzahl der Transfer-Historie und der Saison-Bilanz.",
-    factors: ["Verkaufspreis", "Kaufpreis/Buchwert", "Marktwert-Entwicklung", "Vertragsrestwert"],
+    factors: ["Preis", "Kaufpreis/Buchwert", "Marktwert-Entwicklung", "Vertragsrestwert"],
     usage: "Nutze GuV, um zu sehen, ob deine Transferpolitik über die Saison Geld verdient oder verbrennt.",
   },
   {
@@ -348,7 +348,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     term: "Bracket",
     aliases: ["vergleichsgruppe", "preis-bracket", "bracket-gruppe"],
     category: "Finanzen",
-    short: "Vergleichsgruppe für den Verkaufspreis.",
+    short: "Vergleichsgruppe für den Preis.",
     meaning:
       "Ein Bracket ist die Gruppe vergleichbarer Spieler (nach MVS), in die ein Spieler für die Preisfindung einsortiert wird. Der Rang innerhalb der Bracket-Gruppe beeinflusst den erzielbaren Preis.",
     factors: ["MVS des Spielers", "Größe der Bracket-Gruppe", "Rang innerhalb der Gruppe"],

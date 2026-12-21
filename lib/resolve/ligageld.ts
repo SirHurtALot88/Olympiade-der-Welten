@@ -14,34 +14,39 @@
  * Gezeigt = gebucht: die Regel steht IM SPIELSTAND als Wechselliste der laufenden Saison (`seasonState.ligageld`); die Funktion `ligageldFuer(gameState)` ist die einzige
  * Abfrage (nie `process.env` in einem Rechenweg). Die Mechanik liegt auf dem gemeinsamen Kern (lib/resolve/regel-stempel-kern.ts).
  *
- * DREI WERTE (Chris 21.12.: „dann macht das doch genauso wie in der Bundesliga und nicht wie in der Premier League“):
- *   `wertung` (Standard fuer neue Spiele) BUNDESLIGA PUR: Sockel 50 % gleich, die andere Haelfte nach der Fuenfjahreswertung ueber beide Ligen (5:4:3:2:1, Liga-2-Platz zaehlt
- *             Groesse der Liga 1 plus Platz), alles je Spieltag zu 1/N, KEIN Preisgeld am Saisonende, keine Sonderregel fuer Auf- und Absteiger. Erste Saison: alle Ligamitte.
+ * VIER WERTE (Chris 21.12.: „dann macht das doch genauso wie in der Bundesliga und nicht wie in der Premier League“):
+ *   `laufend` (Standard fuer neue Spiele, Chris 21.12. abends: „S1 nach Ergebnis von S1 und S2 dann nach S2+S1, also die aktuelle plus die vier letzten“) wie `wertung`, aber die
+ *             LAUFENDE Saison zaehlt mit Gewicht 5 mit (aktuelle Tabelle je Spieltag), danach vier Vorjahre 4:3:2:1. Vor dem ersten Spieltag zaehlen nur die Vorjahre; in Saison 1
+ *             ohne Tabelle Ligamitte. Planung (Vorstand, Kredit, KI) liest nur die Vorjahre.
+ *   `wertung` BUNDESLIGA PUR (#2809): Sockel 50 % gleich, die andere Haelfte nach der Fuenfjahreswertung ueber beide Ligen (5:4:3:2:1, Liga-2-Platz zaehlt
+ *             Groesse der Liga 1 plus Platz), alles je Spieltag zu 1/N, KEIN Preisgeld am Saisonende, keine Sonderregel fuer Auf- und Absteiger. Nur abgeschlossene Saisons, erste Saison: alle Ligamitte.
  *   `neu`     Preisgeld am Saisonende fuer den in dieser Saison erreichten Platz (die Fassung von #2788); bleibt als Rueckweg und fuer Spiele, die als `neu` angelegt wurden.
  *   `alt`     der alte Sponsor-Topf ohne Ligageld.
- * Ein als `neu` angelegtes Spiel (Marke `ursprung: "neu"`) schaltet NIE auf `wertung`; ein `wertung`-Spiel darf per Schalter auf `neu` oder `alt` zurueck.
+ * Ein als `neu` angelegtes Spiel (Marke `ursprung: "neu"`) schaltet NIE auf `wertung`/`laufend`, ein als `wertung` angelegtes NIE auf `laufend`; `laufend` darf per Schalter auf `wertung`,
+ * `neu` oder `alt` zurueck.
  *
  * SCHALTER `OLY_LIGAGELD` (Server):
- *   nicht gesetzt | "wertung" | "an" | alles Unbekannte   neues Spiel bekommt `wertung` (Standard)
- *   "neu" | "preisgeld"                                    Rueckweg auf das Preisgeld am Saisonende (neue Spiele starten `neu`; ein laufendes `wertung`-Spiel wechselt ab dem naechsten gewerteten Spieltag)
+ *   nicht gesetzt | "laufend" | "an" | alles Unbekannte   neues Spiel bekommt `laufend` (Standard)
+ *   "wertung" | "vorjahre"                                 Rueckweg auf die Wertung nur mit Vorjahren (neue Spiele starten `wertung`; ein laufendes `laufend`-Spiel wechselt ab dem naechsten gewerteten Spieltag)
+ *   "neu" | "preisgeld"                                    Rueckweg auf das Preisgeld am Saisonende (neue Spiele starten `neu`; ein laufendes `wertung`/`laufend`-Spiel wechselt ab dem naechsten gewerteten Spieltag)
  *   "alt" | "aus" | "0" | "false"                          Rueckweg: neue Spiele starten `alt`, ein laufendes Ligageld-Spiel wechselt ab dem naechsten gewerteten Spieltag zurueck
  *   "alt-sofort" | "aus-sofort"                            Notbremse: wie "alt" (Ligageld und Linien wirken nur ueber den Stempel, gebuchte Spieltage behalten ihren Wert)
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
-export type Ligageld = "alt" | "neu" | "wertung";
+export type Ligageld = "alt" | "neu" | "wertung" | "laufend";
 
 export type LigageldWechsel = RegelWechsel<Ligageld>;
 
 /**
  * `ursprung` = das Spiel wurde als Ligageld-Spiel angelegt (einzige Marke, die den Rueckweg von der Dauerregel `alt` unterscheidet): `"neu"` = Preisgeld-Spiel (#2788),
- * `"wertung"` = Bundesliga-Spiel. Spiele ohne Marke bleiben `alt`.
+ * `"wertung"` = Bundesliga-Spiel (nur Vorjahre, #2809), `"laufend"` = Bundesliga-Spiel mit laufender Saison in der Wertung (21.12.). Spiele ohne Marke bleiben `alt`.
  */
-export type LigageldUrsprung = "neu" | "wertung";
+export type LigageldUrsprung = "neu" | "wertung" | "laufend";
 export type LigageldStempel = RegelStempel<Ligageld> & { ursprung?: LigageldUrsprung };
 
-export const LIGAGELD_VORGABE: Ligageld = "wertung";
+export const LIGAGELD_VORGABE: Ligageld = "laufend";
 
 /** Wirkt das Ligageld (egal in welcher Fassung)? Eine Stelle fuer alle `=== "neu"`-Abfragen von frueher (Linien der Luxusabgabe, Schutzgrenze, Bagatellgrenze). */
 export function ligageldGilt(wert: Ligageld): boolean {
@@ -56,18 +61,20 @@ const kern = definiereRegelStempel<Ligageld>({
   feld: "ligageld",
   envName: "OLY_LIGAGELD",
   altWert: "alt",
-  neuWert: "wertung",
+  neuWert: "laufend",
   vorgabe: LIGAGELD_VORGABE,
   zusatzAltWoerter: ["alt-sofort", "aus-sofort"],
 });
 
 const PREISGELD_WOERTER = new Set(["neu", "preisgeld"]);
+const WERTUNG_WOERTER = new Set(["wertung", "vorjahre"]);
 
 /** Ein Schalterwort in einen Wert (`null` = leer). Der Kern kennt nur zwei Werte; das Preisgeld-Wort wird hier vor seiner Lesart abgefangen. */
 function leseSchalter(wert: string | undefined): Ligageld | null {
   const w = (wert ?? "").trim().toLowerCase();
   if (w === "") return null;
   if (PREISGELD_WOERTER.has(w)) return "neu";
+  if (WERTUNG_WOERTER.has(w)) return "wertung";
   return kern.leseSchalter(w);
 }
 
@@ -81,7 +88,7 @@ type Quelle = RegelStempelQuelle & { seasonState?: { ligageld?: LigageldStempel 
 /** Die Marke, mit der dieses Spiel angelegt wurde (`null` = nie ein Ligageld-Spiel). Sie wandert mit jedem Stempel in die naechste Saison. */
 function ursprungVon(gameState: Quelle): LigageldUrsprung | null {
   const u = gameState?.seasonState?.ligageld?.ursprung;
-  return u === "neu" || u === "wertung" ? u : null;
+  return u === "neu" || u === "wertung" || u === "laufend" ? u : null;
 }
 
 /**
@@ -92,7 +99,11 @@ function wirksamerSchalter(gameState: Quelle): Ligageld {
   const ursprung = ursprungVon(gameState);
   if (!ursprung) return "alt";
   const sw = ligageldSchalter();
-  return ursprung === "neu" && sw === "wertung" ? "neu" : sw;
+  // Der Standard (`laufend`) gilt nur fuer Spiele, die als `laufend` angelegt wurden: ein Preisgeld- oder Vorjahre-Spiel bleibt bei seiner Fassung (nur neue Spiele).
+  if (sw === "laufend") return ursprung;
+  // `wertung` (Rueckweg von `laufend`): ein Preisgeld-Spiel bleibt beim Preisgeld, alle anderen zaehlen nur die Vorjahre.
+  if (sw === "wertung") return ursprung === "neu" ? "neu" : "wertung";
+  return sw;
 }
 
 /** Stempel nach dem Laden (rein); `null` ohne bekannte Saison. Fuehrt den Wert der Vorsaison fort, schaltet nie von `alt` auf `neu`. */

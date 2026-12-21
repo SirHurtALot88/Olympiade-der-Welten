@@ -385,6 +385,7 @@ export function TabUeberblick({
   data,
   modell,
   skala,
+  gegnerId = null,
   onTab,
   onOpenDisziplin,
   onDepthChart,
@@ -392,6 +393,7 @@ export function TabUeberblick({
   data: PlayerDetailDrawerData;
   modell: SpielerprofilModell;
   skala: ProfilSkala;
+  gegnerId?: string | null;
   onTab: (tab: "performance" | "contract" | "development" | "career") => void;
   onOpenDisziplin: (id: string) => void;
   onDepthChart?: () => void;
@@ -430,7 +432,7 @@ export function TabUeberblick({
           <StartAttribute data={data} modell={modell} entwicklung={entwicklung} />
         </div>
         <div className="sps-raster">
-          <StartSaeulen data={data} modell={modell} felder={felder} onOpenDisziplin={onOpenDisziplin} />
+          <StartSaeulen data={data} modell={modell} felder={felder} onOpenDisziplin={onOpenDisziplin} gegnerId={gegnerId} />
           <div className="sps-paar">
             <StartEntwicklung modell={modell} entwicklung={entwicklung} onTab={onTab} />
             <StartRolle data={data} modell={modell} felder={felder} rolle={rolle} onDepthChart={onDepthChart} />

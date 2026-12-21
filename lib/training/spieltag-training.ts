@@ -25,6 +25,7 @@
  *
  * Der Motor (Arena-Engine) bleibt unangetastet; der Wertungs-Fingerabdruck verschiebt sich nicht.
  */
+import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
 import type {
   GameState,
   Player,
@@ -300,7 +301,9 @@ export function berechneSpieltagsZuwachs(input: {
   const vorliebeF = vorlieben ? vorliebeFaktor(vorliebeKind) : 1;
   // TRAININGSGUETE (neu2, 23.11.): Passung der Intensitaet zum Wunsch, Belastung, Entfaltung der Saison (`trainings-guete.ts`); `null` ausserhalb von "neu2".
   const guete = entNeu ? trainingsGueteFuerSpieler(input.gameState, input.player, modus) : null;
-  const budgetFaktor = budgetEntwicklung * vorliebeF * (vorlieben ? TRAININGS_VORLIEBEN_AUSGLEICH : 1) * (guete?.faktor ?? 1);
+  // KADER-TRAINING (21.12., Stempel `kaderTraining`): Alters-Fenster auf das Training; 1 ohne Regel. Entfaltung und Altersabbau bleiben davon unberuehrt.
+  const kaderFaktor = kaderTrainingFaktorFuer(input.gameState, input.player.id, input.spieltagId ?? null);
+  const budgetFaktor = budgetEntwicklung * vorliebeF * (vorlieben ? TRAININGS_VORLIEBEN_AUSGLEICH : 1) * (guete?.faktor ?? 1) * kaderFaktor;
   const ergebnis = buildOrganicSeasonProgression({
     gameState: input.gameState,
     player: input.player,

@@ -125,10 +125,12 @@
 .spm-th .k.r { text-align: right; }
 .spm-th .kombi { overflow: visible; cursor: default; }
 .spm-tb { flex: 1; min-height: 0; display: grid; overflow: hidden; }
-.spm-tr { border-top: 1px solid rgba(244, 230, 196, 0.06); cursor: pointer; position: relative; min-height: 0; overflow: hidden; }
+.spm-tr { border-top: 1px solid rgba(244, 230, 196, 0.06); cursor: default; position: relative; min-height: 0; overflow: hidden; }
 .spm-tr:first-child { border-top: 0; }
 .spm-tr:hover { background: rgba(244, 230, 196, 0.04); }
 .spm-tr.ich { background: rgba(242, 160, 61, 0.07); box-shadow: inset calc(0.2 * var(--spu)) 0 0 var(--bc-heim); }
+.spm-tr.is-gewaehlt { background: rgba(244, 230, 196, 0.09); outline: 1px solid rgba(244, 230, 196, 0.28); outline-offset: -1px; }
+.spm-tr .spm-tm:hover span, .spm-tr .spm-tm:focus-visible span { text-decoration: underline; text-underline-offset: 0.18em; }
 .spm-tr.verl { box-shadow: inset calc(0.2 * var(--spu)) 0 0 var(--bc-warn); }
 .spm-tr.verl .nm b { color: #ffb8b2; }
 .spm-tr .c { min-width: 0; display: flex; align-items: center; gap: calc(0.3 * var(--spu)); font-size: calc(1 * var(--spu)); white-space: nowrap; overflow: hidden; }

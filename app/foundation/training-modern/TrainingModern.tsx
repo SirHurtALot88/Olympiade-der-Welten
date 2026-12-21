@@ -51,6 +51,8 @@ import {
   nettoSaison,
   potenzialKurz,
   potenzialTipp,
+  potenzialTabelle,
+  potenzialRegelKurz,
   wunschFolge,
   naechsteSortierung,
   risikoProzent,
@@ -330,7 +332,28 @@ function AttributBalken({
  * Erklärung zum Anfassen: Hover oder Fokus öffnet das Feld (auch per Tastatur), nichts davon ist Dauertext. Das Feld ist
  * `position: fixed` und wird an den Bildschirm geklemmt, damit scrollende Tafeln es nicht abschneiden.
  */
-function Tipp({ text, children }: { text: string; children: React.ReactNode; rechts?: boolean }) {
+type TipTabelle = { zeilen: ReadonlyArray<readonly [string, string]>; regel?: string };
+
+/** Hover als kleine Tabelle (Chris, 21.12.): Zeile je Wert, darunter höchstens eine Zeile Regel. */
+function TabelleInhalt({ tabelle }: { tabelle: TipTabelle }) {
+  return (
+    <>
+      <table className="te-tipp__tab">
+        <tbody>
+          {tabelle.zeilen.map(([name, wert], i) => (
+            <tr key={name} className={i === tabelle.zeilen.length - 1 ? "is-summe" : undefined}>
+              <th scope="row">{name}</th>
+              <td className="bc-t">{wert}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {tabelle.regel ? <p className="te-tipp__regel">{tabelle.regel}</p> : null}
+    </>
+  );
+}
+
+function Tipp({ text, tabelle, schlicht, children }: { text?: string; tabelle?: TipTabelle | null; schlicht?: boolean; children: React.ReactNode; rechts?: boolean }) {
   const [pos, setPos] = useState<{
     left: number;
     top?: number;
@@ -346,7 +369,7 @@ function Tipp({ text, children }: { text: string; children: React.ReactNode; rec
   };
   return (
     <span
-      className="te-tipp"
+      className={`te-tipp${schlicht ? " is-schlicht" : ""}`}
       tabIndex={0}
       onMouseEnter={(e) => oeffne(e.currentTarget)}
       onFocus={(e) => oeffne(e.currentTarget)}
@@ -356,7 +379,7 @@ function Tipp({ text, children }: { text: string; children: React.ReactNode; rec
       {children}
       {pos ? (
         <span className="te-tipp__box" role="tooltip" style={pos}>
-          {text}
+          {tabelle ? <TabelleInhalt tabelle={tabelle} /> : text}
         </span>
       ) : null}
     </span>
@@ -371,7 +394,7 @@ function BremseZeichen({ bremse }: { bremse: BremseKurz | null }) {
     <span
       className={`te-brems${bremse.mitMaximum ? " is-max" : ""}`}
       data-testid="training-bremse-zeichen"
-      data-bc-tip={`${bremse.text}. ${grund}. Davon fließen ${zahl(bremse.umgeleitet, 2)} AP als Nebeneffekt in andere Attribute.`}
+      data-bc-tip={`${bremse.text}. ${grund}.`}
     >
       ▲ −{bremse.verlustProzent} %
     </span>
@@ -387,7 +410,7 @@ function TransparenzBlock({ t, rechts }: { t: SpieltagsTransparenz | null; recht
   return (
     <div className="te-trans" data-testid="training-transparenz">
       <div className="te-trans__zeile">
-        <Tipp text={potenzialTipp(t)} rechts={rechts}>
+        <Tipp {...(potenzialTabelle(t) ? { tabelle: { zeilen: potenzialTabelle(t)!, regel: potenzialRegelKurz() } } : { text: potenzialTipp(t) })} rechts={rechts}>
           <span className="te-gk">Potenzial</span>
         </Tipp>
         {kurz ? (
@@ -553,18 +576,21 @@ function WunschMoral({ zeile }: { zeile: TrainingZeile }) {
 }
 
 /** Zerlegung der Netto-Spalte: Training + Leistung − Abbau bis Saisonende, dazu Wunsch und Überlastung (gezeigt = gebucht). */
-function nettoTipp(z: TrainingZeile): string {
+function nettoTabelle(z: TrainingZeile): TipTabelle {
   const t = z.nettoTeile;
-  const saison = `Netto Saison ${vz(nettoSaison(z), 1)} = bisher gebucht ${vz(z.nettoBisher, 1)} + bis Saisonende ${vz(z.netto, 1)} (Summe der zwölf Attribute; ${z.saisonMax == null ? "wer schon viel zugelegt hat, wächst langsamer, eine feste Obergrenze gibt es nicht" : `mehr als ${z.saisonMax} legt kein Spieler in einer Saison zu`}).`;
-  if (!t) return saison;
-  const teile = [
-    `${saison} Die Prognose bis Saisonende: Training ${vz(t.training, 1)}`,
-    t.leistung !== 0 ? ` · Leistung (Erwartung) ${vz(t.leistung, 1)}` : "",
-    ` · Abbau ${vz(-t.abbau, 1)}.`,
-    t.wunschFaktor !== 1 ? ` Wunsch ×${zahl(t.wunschFaktor, 2)} auf das Training.` : "",
-    t.belastung < 0 ? ` Überlastung ${vz(t.belastung * 100, 0)} % auf das Training (kann Hart unter Mittel drücken).` : "",
+  const zeilen: Array<[string, string]> = [
+    ["Bisher gebucht", vz(z.nettoBisher, 1)],
+    ["Bis Saisonende", vz(z.netto, 1)],
   ];
-  return teile.join("");
+  if (t) {
+    zeilen.push(["· Training", vz(t.training, 1)]);
+    if (t.leistung !== 0) zeilen.push(["· Leistung (Erwartung)", vz(t.leistung, 1)]);
+    zeilen.push(["· Abbau", vz(-t.abbau, 1)]);
+    if (t.wunschFaktor !== 1) zeilen.push(["· Wunsch auf Training", `×${zahl(t.wunschFaktor, 2)}`]);
+    if (t.belastung < 0) zeilen.push(["· Überlastung auf Training", `${vz(t.belastung * 100, 0)} %`]);
+  }
+  zeilen.push(["Netto Saison", vz(nettoSaison(z), 1)]);
+  return { zeilen, regel: "Summe der zwölf Attribute, Prognose bis Saisonende." };
 }
 
 function KaderTabelle({
@@ -647,9 +673,11 @@ function KaderTabelle({
       rechts: true,
       ...kopf("netto", "Netto Saison"),
       render: (z) => (
-        <b className={`bc-t ${ton(nettoSaison(z))}`} data-testid="training-kader-netto" data-bc-tip={nettoTipp(z)}>
-          {vz(nettoSaison(z), 1)}
-        </b>
+        <Tipp tabelle={nettoTabelle(z)} schlicht>
+          <b className={`bc-t ${ton(nettoSaison(z))}`} data-testid="training-kader-netto">
+            {vz(nettoSaison(z), 1)}
+          </b>
+        </Tipp>
       ),
     },
     {
@@ -658,10 +686,13 @@ function KaderTabelle({
       ...kopf("potenzial", "Potenzial ×"),
       render: (z) =>
         z.gesamt != null && z.potenzial != null ? (
-          <span
-            className="te-pot"
-            data-bc-tip={`Fähigkeit ${zahl(z.gesamt, 1)} (absolute Skala aus den Kernwerten, nicht der Liga-Gesamtwert OVR) von Potenzial ${zahl(z.potenzial, 1)}.${z.transparenz?.beschleuniger.potenzial != null ? ` Potenzial-Beschleuniger auf den Zuwachs: × ${zahl(z.transparenz.beschleuniger.faktor, 2)}. ${potenzialTipp(z.transparenz)}` : ""}`}
+          <Tipp
+            schlicht
+            {...(potenzialTabelle(z.transparenz, z.gesamt)
+              ? { tabelle: { zeilen: potenzialTabelle(z.transparenz, z.gesamt)!, regel: potenzialRegelKurz() } }
+              : { text: `Stärke ${zahl(z.gesamt, 1)} von Potenzial ${zahl(z.potenzial, 1)}.` })}
           >
+          <span className="te-pot">
             <span className="te-pot__bar">
               <i
                 style={{
@@ -677,6 +708,7 @@ function KaderTabelle({
               </em>
             ) : null}
           </span>
+          </Tipp>
         ) : (
           <span className="bc-null">—</span>
         ),
@@ -698,7 +730,7 @@ function KaderTabelle({
                 <span
                   className="te-vorl"
                   data-testid="training-kader-vorlieben"
-                  data-bc-tip={`Lieblinge: ${zielLabel(z.vorlieben.lieblinge[0])}, ${zielLabel(z.vorlieben.lieblinge[1])} (Budget ×1,30, Moral +3) · ungeliebt: ${zielLabel(z.vorlieben.ungeliebt)} (Budget ×0,50, Moral −6), jeweils solange es das Ziel ist. Gilt für diese Saison.`}
+                  data-bc-tip={`Lieblinge ${zielLabel(z.vorlieben.lieblinge[0])}, ${zielLabel(z.vorlieben.lieblinge[1])}: Budget ×1,30, Moral +3 · ungeliebt ${zielLabel(z.vorlieben.ungeliebt)}: ×0,50, Moral −6 · diese Saison`}
                 >
                   {z.vorlieben.lieblinge.map((d) => (
                     <b key={d} className={`te-vorl__l${z.ziel?.disziplinId === d ? " is-ziel" : ""}`}>
@@ -945,7 +977,7 @@ function ImBlick({
             <span className="te-gk">
               Wo das ankommt · Eignung bis Saisonende
               {wirkung.eignungsModus === "schaetzung" ? (
-                <small className="te-ankommt__hinweis" data-bc-tip="Alle 20 Disziplinen über die Matrix, die sechs größten. Geschätzt, fremde Kader sind verdeckt.">
+                <small className="te-ankommt__hinweis" data-bc-tip="Die sechs größten von 20 Disziplinen (geschätzt)">
                   {" "}
                   · geschätzt
                 </small>
@@ -1522,12 +1554,12 @@ export default function TrainingModern(props: TrainingModernProps) {
               ) : null}
             </div>
             <div className="te-kennzahlen">
-              <div data-bc-tip="Netto: Zuwachs durch Training minus Abbau, als Summe über den Kader bis Saisonende (Prognose). AP = Attributpunkte.">
+              <div data-bc-tip="Training minus Abbau, Summe im Kader bis Saisonende (Prognose)">
                 <em>Kader netto</em>
                 <strong className={`bc-t ${ton(kenn.nettoSumme)}`}>{vz(kenn.nettoSumme, 1)}</strong>
                 <small>AP bis Saisonende</small>
               </div>
-              <div data-testid="training-kennzahl-sp" data-bc-tip="AP = Attributpunkte: Summe der Attributpunkte aus dem Training im Kader bis Saisonende (Prognose). Kader netto rechnet Leistung und Abbau dazu.">
+              <div data-testid="training-kennzahl-sp" data-bc-tip="AP = Attributpunkte aus dem Training, Summe im Kader bis Saisonende">
                 <em>Attributpunkte</em>
                 <strong className={`bc-t ${ton(kenn.spSumme)}`}>{vz(kenn.spSumme, 1)}</strong>
                 <small>Kader, bis Saisonende</small>
@@ -1560,7 +1592,7 @@ export default function TrainingModern(props: TrainingModernProps) {
                 <div
                   className={stimmung.moral > 0 ? "" : "is-wunsch"}
                   data-testid="training-kennzahl-stimmung"
-                  data-bc-tip={`Team-Stimmung: ${stimmung.erfuellt} von ${stimmung.mitWunsch} Trainingswünschen erfüllt → ${vz(stimmung.moral, 0)} Moral für jeden im Kader. Ab 50 % erfüllt +1, ab 75 % +2 (ab zwei Wünschen im Kader).`}
+                  data-bc-tip={`${stimmung.erfuellt} von ${stimmung.mitWunsch} Wünschen erfüllt: ${vz(stimmung.moral, 0)} Moral für alle · ab 50 % +1, ab 75 % +2`}
                 >
                   <em>Team-Stimmung</em>
                   <strong className={`bc-t ${ton(stimmung.moral)}`}>{vz(stimmung.moral, 0)}</strong>

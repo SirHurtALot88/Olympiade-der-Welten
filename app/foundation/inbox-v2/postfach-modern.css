@@ -41,7 +41,7 @@
   grid-template-columns: calc(15.5 * var(--ibx-u)) minmax(0, 1fr) minmax(0, 1fr) calc(37 * var(--ibx-u));
   grid-template-rows: minmax(0, 1fr);
   gap: calc(0.72 * var(--ibx-u));
-  height: max(560px, calc(100dvh - 184px - max(0px, (100vw - 1700px) * 0.04)));
+  height: max(560px, calc(100dvh - 184px - 3.7 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.04)));
   min-height: 0;
   font-family: var(--zahl);
   font-size: var(--ibx-u);

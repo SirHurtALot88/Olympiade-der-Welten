@@ -16,6 +16,8 @@ export type FacilityRowView = {
   nextUpkeep: number;
   currentIncome: number;
   nextIncome: number;
+  /** GEBAEUDE_ARTEN (21.12.): gesetzt, wenn der Fanshop ein Fanartikel-Gebaeude ist (Fan-Faktor des Teams); sonst `null`. */
+  fanartikelFaktor?: number | null;
   conditionPct: number;
   efficiencyPct: number;
   conditionStatus: string;

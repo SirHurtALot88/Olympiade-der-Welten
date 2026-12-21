@@ -490,7 +490,7 @@ function BudgetsAnsicht({
   const fenster = evaluateGamePhaseAction(gameState, "credit_borrow").allowed;
   const nGes = m.spieltageGesamt;
   const [draft, setDraft] = useState<number | null>(null);
-  const [meldung, setMeldung] = useState<{ ton: "gut" | "acht"; text: string } | null>(null);
+  const [meldung, setMeldung] = useState<{ ton: "gut" | "acht"; text: string; art?: string } | null>(null);
   const [bitte, setBitte] = useState(false);
   const fordert = vorstandFordertAlleAufEineKarte(gameState, m.teamId);
   const alle = s.alleAufEineKarte.aktiv;
@@ -499,7 +499,11 @@ function BudgetsAnsicht({
   const h = s.herleitung;
   const tUeber = s.investition.frei < 0.005 && s.investition.ausgegeben > s.investition.gesamt + 0.005;
   const gUeber = s.gehalt.ausgegeben > s.gehalt.gesamt + 0.005;
+  const ver = s.umschichten.verhaeltnis;
+  // VORSTAND_REGLER (Chris 21.12.): der Schieber allein bucht nichts, erst „Budget angleichen“; Gehalt -> Transfer geht jederzeit.
+  const knopf = ver > 1;
   const umWert = draft ?? s.umschichten.aktuell;
+  const umWertKlemm = klemme(umWert, s.umschichten.moeglichVon, s.umschichten.moeglichBis);
   const rmax = Math.max(0.5, Math.floor(s.umschichten.moeglichBis * 2) / 2);
   const rmin = Math.min(-0.5, Math.ceil(s.umschichten.moeglichVon * 2) / 2);
   const kannUm = s.gedeckelt && kannSchreiben && Boolean(onAktion) && s.umschichten.moeglichBis - s.umschichten.moeglichVon > 0.01;
@@ -508,7 +512,7 @@ function BudgetsAnsicht({
     setBitte(true);
     try {
       const r = await onAktion(input);
-      setMeldung({ ton: r.ok ? "gut" : "acht", text: r.meldung });
+      setMeldung({ ton: r.ok ? "gut" : "acht", text: r.meldung, art: input.aktion });
     } finally {
       setBitte(false);
       setDraft(null);
@@ -593,7 +597,7 @@ function BudgetsAnsicht({
             {Math.abs(s.umschichten.aktuell) > 0.004 ? (
               <Zeile
                 l={s.umschichten.aktuell > 0 ? "− ins Gehalt umgeschichtet" : "+ aus dem Gehalt umgeschichtet"}
-                w={<Delta wert={-s.umschichten.aktuell} nk={1} suffix="C" schwelle={0.05} />}
+                w={<Delta wert={-s.umschichten.aktuell * s.umschichten.verhaeltnis} nk={1} suffix="C" schwelle={0.05} />}
               />
             ) : null}
             {s.kaderpflicht.text ? (
@@ -715,7 +719,7 @@ function BudgetsAnsicht({
 
       <div className={`fin-sd${s.gedeckelt ? "" : " is-aus"}`}>
         <div className="fin-kopf">
-          Umschichten<small>10 C Transfer ↔ 10 C Jahresgehalt</small>
+          Umschichten<small>{ver === 1 ? "1 C Transfer ↔ 1 C Jahresgehalt" : `${ver} C Transfer ↔ 1 C Gehalt je Saison`}</small>
         </div>
         <div className="fin-in">
           <div className="fin-zl">
@@ -724,8 +728,8 @@ function BudgetsAnsicht({
                 {Math.abs(umWert) < 0.005
                   ? "Nichts umgeschichtet"
                   : umWert > 0
-                    ? `${zahl(umWert)} C Transfer → ${zahl(umWert / nGes)} C Gehalt je Spieltag`
-                    : `${zahl(-umWert / nGes)} C Gehalt je Spieltag → ${zahl(-umWert)} C Transfer`}
+                    ? `${zahl(umWert * ver)} C Transfer → ${zahl(umWert)} C Gehalt je Saison`
+                    : `${zahl(-umWert)} C Gehalt je Saison → ${zahl(-umWert * ver)} C Transfer`}
               </b>
             </span>
             {Math.abs(s.umschichten.aktuell) > 0.004 ? (
@@ -745,8 +749,8 @@ function BudgetsAnsicht({
               disabled={!kannUm || bitte}
               aria-label="Umschichten zwischen Transfer- und Gehaltsbudget"
               onChange={(e) => setDraft(Number(e.target.value))}
-              onPointerUp={() => draft != null && schreib({ aktion: "umschichten", betrag: klemme(draft, s.umschichten.moeglichVon, s.umschichten.moeglichBis) })}
-              onKeyUp={() => draft != null && schreib({ aktion: "umschichten", betrag: klemme(draft, s.umschichten.moeglichVon, s.umschichten.moeglichBis) })}
+              onPointerUp={() => !knopf && draft != null && schreib({ aktion: "umschichten", betrag: klemme(draft, s.umschichten.moeglichVon, s.umschichten.moeglichBis) })}
+              onKeyUp={() => !knopf && draft != null && schreib({ aktion: "umschichten", betrag: klemme(draft, s.umschichten.moeglichVon, s.umschichten.moeglichBis) })}
             />
             <div className="fin-skl">
               <span>← mehr Transfer</span>
@@ -754,18 +758,37 @@ function BudgetsAnsicht({
               <span>mehr Gehalt →</span>
             </div>
           </div>
+          {knopf ? (
+            <div className="fin-zl">
+              <span>
+                <b data-testid="fin-umschicht-wirkung">
+                  {Math.abs(umWert - s.umschichten.aktuell) < 0.005 ? "Keine Änderung zum gebuchten Stand" : `Transfer ${umWert - s.umschichten.aktuell > 0 ? MINUS : "+"}${zahl(Math.abs(umWert - s.umschichten.aktuell) * ver)} C, Gehalt ${umWert - s.umschichten.aktuell > 0 ? "+" : MINUS}${zahl(Math.abs(umWert - s.umschichten.aktuell))} C je Saison`}
+                </b>
+              </span>
+              <button
+                type="button"
+                className="fin-btn"
+                data-testid="fin-umschicht-angleichen"
+                disabled={bitte || !kannUm || Math.abs(umWertKlemm - s.umschichten.aktuell) < 0.005}
+                onClick={() => schreib({ aktion: "umschichten", betrag: umWertKlemm })}
+              >
+                Budget angleichen
+              </button>
+            </div>
+          ) : null}
+          {knopf && meldung?.art === "umschichten" ? <div className={`fin-meldung${meldung.ton === "gut" ? " is-gut" : ""}`} data-testid="fin-umschicht-meldung">{meldung.text}</div> : null}
           <Zeile
-            l={<>Grenze des Vorstands<small>Gehaltsbudget ± {Math.round(s.umschichten.grenzeAnteil * 100)} %</small></>}
-            w={`± ${zahl(s.umschichten.grenze)} C`}
+            l={<>Grenze des Vorstands<small>{knopf ? `Transfer-Verschiebung bis ${Math.round(s.umschichten.grenzeAnteil * 100)} % des Gehaltsbudgets` : `Gehaltsbudget ± ${Math.round(s.umschichten.grenzeAnteil * 100)} %`}</small></>}
+            w={knopf ? `± ${zahl(s.umschichten.grenze)} C Transfer = ± ${zahl(s.umschichten.grenze / ver)} C Gehalt` : `± ${zahl(s.umschichten.grenze)} C`}
           />
           <Zeile
             l="Jetzt möglich"
-            w={`${s.umschichten.moeglichVon < -0.004 && fenster ? `${MINUS}${zahl(-s.umschichten.moeglichVon)}` : "0"} bis +${zahl(s.umschichten.moeglichBis)} C`}
+            w={`${s.umschichten.moeglichVon < -0.004 && (fenster || knopf) ? `${MINUS}${zahl(-s.umschichten.moeglichVon)}` : "0"} bis +${zahl(s.umschichten.moeglichBis)} C Gehalt${knopf ? " je Saison" : ""}`}
           />
           <div className="fin-txt">
             {!s.gedeckelt
               ? "Umschichten gibt es ab Saison 2. "
-              : !fenster
+              : !fenster && !knopf
                 ? "In der Saison geht nur Transfer → Gehalt (für Verlängerungen). "
                 : ""}
             Gilt für diese Saison; im nächsten Fenster rechnet der Vorstand neu.
@@ -863,7 +886,7 @@ function BudgetsAnsicht({
             </button>
           </div>
           {s.zustand.letzterAntragAbgelehnt && !alle ? <div className="fin-meldung">{s.zustand.letzterAntragAbgelehnt.grund}</div> : null}
-          {meldung ? <div className={`fin-meldung${meldung.ton === "gut" ? " is-gut" : ""}`}>{meldung.text}</div> : null}
+          {meldung && !(knopf && meldung.art === "umschichten") ? <div className={`fin-meldung${meldung.ton === "gut" ? " is-gut" : ""}`}>{meldung.text}</div> : null}
         </div>
       </div>
 
@@ -1035,8 +1058,8 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
               ))}
             </>
           ) : null}
-          <div className="fin-txt">
-            Die Ziele, die Philosophie und den Bonus-Topf der Farb-Partner siehst du auf der Seite <b>Sponsoren</b>. Je besser der Endrang, desto mehr Rangbonus kommt am Saisonende.
+          <div className="fin-txt" title="Die Ziele, die Philosophie und den Bonus-Topf der Farb-Partner siehst du auf der Seite Sponsoren.">
+            Mehr dazu: <b>Sponsoren</b>
           </div>
         </div>
       </div>

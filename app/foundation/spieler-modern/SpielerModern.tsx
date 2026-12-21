@@ -20,7 +20,7 @@ import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/Discipline
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
 import { getPlayerPortraitModel, getTeamLogoModel } from "@/app/foundation/foundation-page-client-exports";
-import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { BcFormPfeil, BcMoralGesicht, NamenLink } from "@/components/foundation/broadcast";
 import { KuerzelHover, kuerzelTitel } from "@/components/ui/GameTerm";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { formatMwVkDifferenz } from "@/lib/foundation/teams-portrait-sell-value";
@@ -63,6 +63,7 @@ import {
 import "./spieler-modern.css";
 import { PassendText } from "@/components/foundation/PassendText";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
 
 export type SpielerModernProps = {
   /** Verzeichnis-Zeilen der Shell. Die Seite filtert selbst, sie setzt Umfang, Team und Klasse der Shell auf "alle". */
@@ -211,7 +212,7 @@ function verkaufsFaktorTafel(name: string, b: TransfermarktSaleFactorBreakdown |
   const anpassung = vorAnpassung != null && vorAnpassung > 0 ? b.saleFactor / vorAnpassung : null;
   return (
     <>
-      <h5>Verkaufspreis — {name}</h5>
+      <h5>Preis — {name}</h5>
       <Posten label="Saison-Marktwert" wert={geld(b.baseMarketValue)} />
       <Posten
         label="Rang-Faktor"
@@ -231,7 +232,7 @@ function verkaufsFaktorTafel(name: string, b: TransfermarktSaleFactorBreakdown |
 function mwTitel(z: SpielerZeile): string {
   const s = z.row.sellPreview;
   if (z.mwAnzeige.istVk && s) {
-    const kern = `MW = aktueller VK. Verkaufspreis = Saison-MW × Verkaufsfaktor = ${geld(s.grossSalePrice)}. ${SAISON_MW_ERKLAERUNG}`;
+    const kern = `MW = aktueller Preis ${geld(s.grossSalePrice)}. ${SAISON_MW_ERKLAERUNG}`;
     if (!z.eigen) return kern;
     return (
       kern +
@@ -243,10 +244,13 @@ function mwTitel(z: SpielerZeile): string {
         : "")
     );
   }
-  return "Marktwert, immer exakt sichtbar. Freie Spieler haben keinen Verkaufspreis.";
+  return "Marktwert: der Wert zwischen den Klubs, immer exakt sichtbar.";
 }
 
 /* ------------------------------------------------------------------ Hauptkomponente */
+
+/** Zuletzt gewählte Zeile der Spielerliste, über das Aus- und Einblenden der Seite hinweg. */
+let letzteGewaehlteZeile: string | null = null;
 
 export default function SpielerModern(props: SpielerModernProps) {
   const { gameState, viewerTeamId, rows } = props;
@@ -263,6 +267,8 @@ export default function SpielerModern(props: SpielerModernProps) {
   const meineLiga = viewerTeamId ? getLeagueOf(gameState, viewerTeamId) : null;
   const meineLigaNr = meineLiga === "liga1" ? 1 : meineLiga === "liga2" ? 2 : null;
   const nebelAus = isScoutingNebelAus(gameState);
+  // VK_WEG (Stempel `vkWeg`, Chris 21.12.): kein Verkaufspreis in der Liste; die MW-Spalte zeigt nur den Marktwert, die Spalte „Wertänderung“ (VK − MW) entfällt.
+  const vkWeg = VK_ANZEIGE_WEG;
   const disziplinen = useMemo(() => buildOrderedFoundationDisciplines(gameState.disciplines), [gameState.disciplines]);
   const dNamen = useMemo(() => disziplinen.map((d) => ({ kuerzel: disziplinKuerzel(d), name: d.name, id: d.id })), [disziplinen]);
   const dAchse = useMemo(() => disziplinen.map((d) => KATEGORIE_ACHSE[d.category] ?? 0), [disziplinen]);
@@ -282,6 +288,13 @@ export default function SpielerModern(props: SpielerModernProps) {
   const [sort, setSort] = useState<{ key: string; richtung: SortRichtung }>({ key: "pps", richtung: "ab" });
   const [blatt, setBlatt] = useState(0);
   const [vgl, setVgl] = useState<string[]>([]);
+  // Gewählte Zeile (Klick in die Zeile); das Profil öffnet nur der Klick auf den Namen (Chris, 21.12.).
+  // Die Wahl überlebt den Weg ins Profil und zurück (Chris, 21.12.: Zurück stellt die Seite samt Auswahl wieder her).
+  const [gewaehlt, setGewaehltZustand] = useState<string | null>(letzteGewaehlteZeile);
+  const setGewaehlt = (id: string | null) => {
+    letzteGewaehlteZeile = id;
+    setGewaehltZustand(id);
+  };
   const [vglOffen, setVglOffen] = useState(false);
   const [streuY, setStreuY] = useState<StreuAchse>("pps");
   const [pro, setPro] = useState(14);
@@ -766,7 +779,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     moral: { key: "moral", titel: "Moral", breite: W(4.2), tip: "Gesicht in Farbe plus Zahl. Unbekannt: ?, beobachtet: nur das Gesicht, gescoutet: mit Zahl.", zelle: moralZelle },
     stat: { key: "stat", titel: "Zustand", breite: W(6.4), tip: "Verletzt heißt: nicht einsetzbar", zelle: zustandZelle },
     mw: {
-      key: "mw", titel: "MW · VK", breite: W(5.6), rechts: true, tip: "Marktwert, immer exakt. Spieler mit Kader (eigene und fremde): aktueller Verkaufspreis (VK), in Klammern VK minus Marktwert; Hover zeigt den Marktwert und den Verkaufsfaktor. Freie Spieler: Marktwert.",
+      key: "mw", titel: vkWeg ? "MW" : "MW · VK", breite: W(5.6), rechts: true, tip: vkWeg ? "Marktwert: der Wert zwischen den Klubs. Eigene Spieler genau, bei Fremden hängt die Genauigkeit vom Scouting ab." : "Marktwert, immer exakt. Spieler mit Kader (eigene und fremde): aktueller Verkaufspreis (VK), in Klammern VK minus Marktwert; Hover zeigt den Marktwert und den Verkaufsfaktor. Freie Spieler: Marktwert.",
       zelle: (z) => {
         if (z.mwAnzeige.zahl == null) return <span className="spm-zu">–</span>;
         const d = formatMwVkDifferenz(z.mwAnzeige.differenz);
@@ -776,11 +789,11 @@ export default function SpielerModern(props: SpielerModernProps) {
           : null;
         return (
           <span className="spm-mw" title={mwTitel(z)}>
-            <MwHover id={`spm-mw-${z.id}`} label={`${z.mwAnzeige.istVk ? "Verkaufspreis" : "Marktwert"} ${z.name}`} panel={panel}>
+            <MwHover id={`spm-mw-${z.id}`} label={`Marktwert ${z.name}`} panel={panel}>
               <b className="t">{de(z.mwAnzeige.zahl)}</b>
             </MwHover>
             {d.delta ? (
-              <em className={`t ${z.mwAnzeige.differenz! > 0 ? "plus" : "minus"}`} title={`Differenz zum normalen Marktwert: ${geld(z.mwAnzeige.zahl)} Verkaufspreis − ${geld(z.mw)} Marktwert`}>
+              <em className={`t ${z.mwAnzeige.differenz! > 0 ? "plus" : "minus"}`} title={`Differenz zum normalen Marktwert: ${geld(z.mwAnzeige.zahl)} − ${geld(z.mw)} Marktwert`}>
                 {d.delta}
               </em>
             ) : null}
@@ -824,7 +837,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     kauf: { key: "kauf", titel: "Kaufpreis", breite: W(5), rechts: true, tip: "Gezahlte Ablöse. Öffentlich (Transfer-Historie).", zelle: (z) => (z.kauf ? <span className="t">{de(z.kauf)}</span> : <span className="spm-zu">–</span>) },
     wert: {
       key: "wert", titel: "Wertänderung", breite: W(5.8), rechts: true,
-      tip: "Dieselbe Änderung wie in Klammern bei MW · VK: Verkaufspreis minus Marktwert. Nur eigene Spieler, fremde zeigen –.",
+      tip: "Änderung gegenüber dem Marktwert. Nur eigene Spieler, fremde zeigen –.",
       zelle: (z) => {
         if (z.wertAenderung == null) return <span className="spm-zu">–</span>;
         const d = formatMwVkDifferenz(z.wertAenderung);
@@ -887,7 +900,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     ueber: ["ov", "ax", "best", "pps", "ppe", "eins", "form", "moral", "stat", "mw", "geh", "vt", "traits"],
     leist: ["eins", "pps", "ppbar", "topd", "form", "fv", "moral", "bel", "stat"],
     eig: ["ov", "e20", "pps"],
-    geld: ["mw", "kauf", "wert", "geh", "dem", "vt", "vform", "pl", "werb", "wgeld"],
+    geld: ["mw", "kauf", ...(vkWeg ? [] : ["wert"]), "geh", "dem", "vt", "vform", "pl", "werb", "wgeld"],
     train: ["ov", "pot", "dev", "ziel", "vor", "bel", "form", "moral", "stat", "traits"],
     attr: ["ov", "a12", "pot", "pps"],
   };
@@ -928,14 +941,15 @@ export default function SpielerModern(props: SpielerModernProps) {
           return (
             <div
               key={z.id}
-              className={`spm-tr${z.eigen ? " ich" : ""}${z.verletzt ? " verl" : ""}`}
+              className={`spm-tr${z.eigen ? " ich" : ""}${z.verletzt ? " verl" : ""}${gewaehlt === z.id ? " is-gewaehlt" : ""}`}
               style={{ gridTemplateColumns: gitter }}
               role="row"
               data-testid="spieler-zeile"
               data-player-id={z.id}
               data-stufe={z.stufe}
-              onClick={() => props.openPlayerDrawerById(z.id, z.roster?.id ?? null)}
-              title={`${z.name} · Spielerprofil öffnen`}
+              onClick={() => setGewaehlt(z.id)}
+              title="Zeile wählen · auf den Namen klicken öffnet das Spielerprofil"
+              aria-selected={gewaehlt === z.id}
             >
               <span className="c" onClick={(e) => { e.stopPropagation(); toggleVgl(z.id); }}>
                 <i className={`spm-wahl${imVgl ? " an" : ""}`} role="checkbox" aria-checked={imVgl} aria-label={`${z.name} vergleichen`} title="Für den Vergleich wählen (2 bis 4)">✓</i>
@@ -951,7 +965,11 @@ export default function SpielerModern(props: SpielerModernProps) {
                 </span>
               </span>
               <span className="c nm">
-                <PassendText as="b">{z.name}</PassendText>
+                <PassendText as="b">
+                  <NamenLink onOpen={() => props.openPlayerDrawerById(z.id, z.roster?.id ?? null)} titel={`${z.name} · Spielerprofil öffnen`} testId="spieler-name">
+                    {z.name}
+                  </NamenLink>
+                </PassendText>
                 <small>
                   <KlasseTag klasse={z.klasse} />
                   <RasseTag rasse={z.rasse} />
