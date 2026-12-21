@@ -144,9 +144,11 @@ import { draftGehaltRahmenFuer } from "@/lib/resolve/draft-gehalt-rahmen";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
 import { gebaeudeUeberschussFuer } from "@/lib/resolve/gebaeude-ueberschuss";
 import { gebaeudeArtenFuer } from "@/lib/resolve/gebaeude-arten";
+import { lohnGebietFuer } from "@/lib/resolve/lohn-gebiet";
 import { karriereEndeFuer } from "@/lib/resolve/karriere-ende";
 import { auslandGehaltWeltFuer } from "@/lib/resolve/ausland-gehalt-welt";
 import { auslandGeldFuer } from "@/lib/resolve/ausland-geld";
+import { scoutDuellFuer } from "@/lib/resolve/scout-duell";
 import { abloeseRatenFuer } from "@/lib/resolve/abloese-raten";
 import { verhandlungGeduldFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumFuer } from "@/lib/resolve/verhandlung-spielraum";
@@ -316,11 +318,13 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("lohnUnten", "lohnUnten", lohnUntenFuer(gs, md)),
     z("gebaeudeUeberschuss", "gebaeudeUeberschuss", gebaeudeUeberschussFuer(gs, md)),
     z("gebaeudeArten", "gebaeudeArten", gebaeudeArtenFuer(gs, md)),
+    z("lohnGebiet", "lohnGebiet", lohnGebietFuer(gs, md)),
     z("draftGehaltRahmen", "draftGehaltRahmen", draftGehaltRahmenFuer(gs, md)),
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
     z("vorstandGehaltBasis", "vorstandGehaltBasis", vorstandGehaltBasisFuer(gs, md)),
     z("auslandGehaltWelt", "auslandGehaltWelt", auslandGehaltWeltFuer(gs, md)),
     z("auslandGeld", "auslandGeld", auslandGeldFuer(gs, md)),
+    z("scoutDuell", "scoutDuell", scoutDuellFuer(gs, md)),
     z("abloeseRaten", "abloeseRaten", abloeseRatenFuer(gs, md)),
     z("verhandlungGeduld", "verhandlungGeduld", verhandlungGeduldFuer(gs, md)),
     z("verhandlungSpielraum", "verhandlungSpielraum", verhandlungSpielraumFuer(gs, md)),

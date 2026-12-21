@@ -32,6 +32,8 @@ export type TransfermarktSellParams = {
   teamId: string;
   activePlayerId: string;
   transferSource?: string;
+  /** Grund fuer den Transferverlauf (nur Anzeige und Messung, kein Einfluss auf Preis oder Wertung). */
+  transferGrund?: string;
   localRunContext?: unknown;
   deferPersist?: boolean;
   /**

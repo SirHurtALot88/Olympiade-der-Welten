@@ -48,6 +48,15 @@ export const SCOUT_STAERKEN_MAX = 2;
  */
 export const SCOUT_WISSENSSTUFE = 25;
 export const SCOUT_VERBLASSEN_ANTEIL = 0.8;
+/**
+ * KENNENLERNEN IM DUELL (Chris, 21.12.: „man sollte immer automatisch ein bisschen die Teams scouten, gegen die man im Match aufläuft, also die aktiven Spieler lernt man automatisch etwas kennen“).
+ * Wer an einem Spieltag gegen ein Team antritt, lernt dessen EINGESETZTE Spieler (mindestens eine Disziplin gewertet) um `SCOUT_DUELL_GEWINN` Sicherheit kennen (eine Wissensstufe, wie ein Kurzbericht);
+ * mehrere Duelle innerhalb des Verblassens addieren sich bis `SCOUT_DUELL_MAX`. Es verblasst wie jede Sichtung (`SCOUT_VERBLASSEN_ANTEIL`) und gilt für Menschen- und KI-Teams gleich.
+ * Gegen das Wissen aus Aufträgen zählt das Größere, es stapelt nicht. Je Team höchstens `SCOUT_DUELL_JE_TEAM_MAX` Einträge, damit der Spielstand nicht wächst.
+ */
+export const SCOUT_DUELL_GEWINN = 25;
+export const SCOUT_DUELL_MAX = 50;
+export const SCOUT_DUELL_JE_TEAM_MAX = 100;
 /** Höchstens so viele Kurzberichte (Records außerhalb der Fundlisten) je Team, damit der Spielstand nicht wächst; die schwächsten und ältesten fallen zuerst. */
 export const SCOUT_KURZBERICHT_MAX = 60;
 /** Stufen der verdeckten Stärken. */

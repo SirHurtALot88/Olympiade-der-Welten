@@ -6,6 +6,8 @@
 .wlt-wahl .bc-seg button { font-size: 17px; padding: 6px 16px; }
 
 .wlt-marke { flex: none; display: inline-grid; place-items: center; width: 2.1em; height: 2.1em; border-radius: 50%; background: var(--wk-grund, #222); border: 2px solid var(--wk-vorn, #888); color: var(--wk-vorn, #eee); font: 700 0.62em/1 var(--schrift-zahl, inherit); letter-spacing: 0.04em; }
+.wlt-logo { flex: none; width: 2.6em; height: 2.6em; object-fit: contain; image-rendering: auto; }
+.wlt-logo--klein { width: 2em; height: 2em; }
 .wlt-marke--klein { width: 1.7em; height: 1.7em; font-size: 0.52em; border-width: 1.5px; }
 
 .wlt-name { display: inline-flex; align-items: center; gap: 0.6em; min-width: 0; font-size: 1em; }

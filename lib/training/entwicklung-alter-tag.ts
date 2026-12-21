@@ -1,7 +1,7 @@
 /**
  * ENTWICKLUNG NEU6, JE SPIELTAG (Scheibe A2): bindet die Zahlen aus `entwicklung-alter.ts` an Spielstand und Spieler.
  *
- * Gilt nur beim Stempel `entwicklungsRegel = "neu6"` oder `"neu7"` UND wenn der Spieler einen Lebenslauf hat (Stempel `alterRegel`); sonst liefert jede Funktion `null`
+ * Gilt nur beim Stempel `entwicklungsRegel = "neu6"`, `"neu7"` oder `"neu8"` UND wenn der Spieler einen Lebenslauf hat (Stempel `alterRegel`); sonst liefert jede Funktion `null`
  * bzw. nichts, und alles rechnet wie "neu5". Alle Zahlen einer Saison haengen am Stand ZU SAISONBEGINN (`seasonTrainingAccumulator.startAttribute`), nicht am
  * laufenden Stand: der Saison-Betrag ist fuer jeden Spieltag derselbe, gebucht, Vorschau und Prognose rechnen damit dasselbe.
  */
@@ -78,6 +78,7 @@ export function alterSaisonFuer(gameState: GameState, player: Player): AlterSais
     tempo: lb.abbauTempo,
     gesamtwert,
     streuung: altersAbbauStreuung(altersZufall(player.id, gameState.season.id, "abbau")),
+    stufe,
   });
   const ergebnis: AlterSaison = {
     alter,
@@ -142,5 +143,5 @@ export function altersAbbauTag(input: { gameState: GameState; player: Player; je
   const s = alterSaisonFuer(input.gameState, input.player);
   if (!s || s.abbau <= 0) return {};
   const tage = Math.max(1, resolveSeasonTotalMatchdaysForProgression(input.gameState));
-  return verteileAltersAbbau(s.abbau / tage, input.jetzt);
+  return verteileAltersAbbau(s.abbau / tage, input.jetzt, entwicklungAlterStufeFuer(input.gameState) ?? "neu6");
 }

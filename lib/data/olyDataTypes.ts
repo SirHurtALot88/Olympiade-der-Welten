@@ -3600,6 +3600,8 @@ export type TransferHistoryEntry = {
   marketValue: number;
   remainingContractLength: number;
   happenedAt: string;
+  /** GRUND des Wechsels (21.12., nur KI-Kaderplanung, reine Anzeige/Messung): z. B. `kosten_nutzen`, `cash_verkauf`, `ausgleich`, `umbau`, `upgrade_churn`, `lore` beim Verkauf; beim Kauf `<Kaderplan-Grund> kader/opt`. */
+  grund?: string | null;
 };
 
 export type Matchday = {
@@ -5107,6 +5109,15 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SCOUT_DUELL (21.12., lib/resolve/scout-duell.ts): Wechselliste der laufenden Saison. */
+  scoutDuell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * KENNENLERNEN IM DUELL (21.12., lib/scouting/scout-duell-wissen.ts): je Team (Schluessel `teamId`) die Spieler seiner Gegner, die es an einem Spieltag im Einsatz gesehen hat:
+   * `[Sicherheit, Saison-Nummer, Spieltag]` der letzten Begegnung. Verblasst wie eine Sichtung, faellt bei 0 weg, hoechstens `SCOUT_DUELL_JE_TEAM_MAX` je Team. Nur mit Stempel `scoutDuell` „neu“.
+   */
+  scoutDuellByTeamId?: Record<string, Record<string, [number, number, number]>>;
+  /** LOHN_GEBIET (21.12., lib/resolve/lohn-gebiet.ts): Wechselliste der laufenden Saison. */
+  lohnGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MARKTWERT_AUFSCHLAG (21.12., lib/resolve/marktwert-aufschlag.ts): Wechselliste der laufenden Saison, nur neue Spiele. */
   marktwertAufschlag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MARKTWERT_NEBEL (21.12., lib/resolve/marktwert-nebel.ts): Wechselliste der laufenden Saison, nur neue Spiele (Bekanntheit des Aufschlags, Spanne bei Fremden). */
@@ -5153,7 +5164,7 @@ export type SeasonState = {
    * LOHNNIVEAU JE LEISTUNGSKLASSE (20.12., lib/contracts/gehaltskurve.ts, Stempel `lohnKlassen`): das Buch der vier Klassen-Niveaus (schwach bis stark, Mittel 1).
    * `saison` = die Saison, an deren Ende zuletzt nachgezogen wurde (je Saison genau einmal). Fehlt es, gilt der Start (die heutige Gehaltskurve).
    */
-  lohnNiveau?: { saison: string; niveau: [number, number, number, number]; druck?: [number, number, number, number]; /** Allgemeine Lohnhoehe (weicher Regler, Start 1); fehlt = 1. */ hoehe?: number; /** Signal der Hoehe in dieser Messung: Anteil Klubs mit Kader unter 12 minus Anteil ab 15 (Kontrolle). */ hoeheSignal?: number } | null;
+  lohnNiveau?: { saison: string; niveau: [number, number, number, number]; druck?: [number, number, number, number]; /** Allgemeine Lohnhoehe (weicher Regler, Start 1); fehlt = 1. */ hoehe?: number; /** Signal der Hoehe in dieser Messung: Anteil Klubs mit Kader unter 12 minus Anteil ab 15 (Kontrolle). */ hoeheSignal?: number; /** Lohnhoehe der vier Kontinente (Stempel `lohnGebiet`); Olympiade steht in `hoehe`. Fehlt = 1. */ hoeheGebiet?: { AUR: number; SOL: number; BRU: number; VES: number }; /** Kontrolle (Stempel `lohnGebiet`): Abstand der Kader zum Soll und Anteil Klubs im Minus je Gebiet. */ gebietAbstand?: Record<string, number>; gebietNot?: Record<string, number> } | null;
   /** MARKTWERT_MODELL (21.12., lib/resolve/marktwert-modell.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = das Spiel wurde als Marktwert-Modell-Spiel angelegt. */
   marktwertModell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**
@@ -5547,7 +5558,7 @@ export type SeasonState = {
    * ENTWICKLUNGSREGEL DIESER SAISON (22.11., lib/resolve/entwicklung-regel.ts): "neu" (PP-Faktor auf das Training, Ertragskurve,
    * Verfall, mittelwertneutrale Potentialdrift) oder "alt". Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel.
    */
-  entwicklungsRegel?: { seasonId: string; regel: "alt" | "neu" | "neu2" | "neu3" | "neu4" | "neu5" | "neu6" | "neu7" } | null;
+  entwicklungsRegel?: { seasonId: string; regel: "alt" | "neu" | "neu2" | "neu3" | "neu4" | "neu5" | "neu6" | "neu7" | "neu8" } | null;
   /**
    * TRAININGSVORLIEBEN DIESER SAISON (22.11., lib/resolve/trainings-vorlieben.ts): "v1" = zwei Lieblings-Disziplinen (Training x1,15, Moral +3) und eine
    * ungeliebte (x0,80, Moral -6) je Spieler gelten; "aus" = nichts davon. Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel, nie mitten in der Saison.
