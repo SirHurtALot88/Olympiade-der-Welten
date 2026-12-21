@@ -6,6 +6,7 @@ import { schattenWertungNachSpieltag } from "@/lib/schatten/schatten-wertung-spi
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreKiTransferlisteAus } from "@/lib/market/transferliste-ki-service";
 import { fuehreKiVermittlerAus } from "@/lib/market/spielervermittler-ki-service";
+import { fuehreKarriereEntscheidungenAus } from "@/lib/alter/karriere-ende-spieltag";
 import { fuehreVermittlerSucheAus } from "@/lib/market/spielervermittler-markt";
 import { advancePlayerFormState, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import type { Fixture, GameLogEntry, GameState, LineupDraft, MatchdayAdvanceLogRecord, PlayerMoraleState } from "@/lib/data/olyDataTypes";
@@ -550,6 +551,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     }
   }
 
+  // KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): ist die Saisonmitte (Spieltag 10) gebucht, entscheiden die Charaktere mit erreichtem Karriereende-Alter, ob sie noch ein Jahr
+  // dranhaengen (je Saison einmal, vor dem Fenster zur Saisonmitte, Verkauf bleibt erlaubt). Ohne Regel ein No-Op; ein Fehler kippt den Spieltagswechsel nicht.
+  try {
+    fuehreKarriereEntscheidungenAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben: der Spieltagswechsel steht bereits.
+  }
   // TRANSFERLISTE (TL1, 19.12., Stempel `transferlisteRegel`): die KI-Teams tragen ihre Ueberzaehligen ein, hoechstens 3 je Team; nie beim Klick.
   // Ohne aktive Regel ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
   try {

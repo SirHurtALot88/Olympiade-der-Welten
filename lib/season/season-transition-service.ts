@@ -26,6 +26,7 @@ import { getNextStepAfter, getPhaseAfterStep, isStepBehind } from "@/lib/season/
 import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
 import { SEASON_TRANSITION_STEPS, type SeasonTransitionStepId } from "@/lib/season/season-transition-steps";
 import { applyDefaultTrainingFieldsToRosteredPlayers } from "@/lib/training/player-training-backfill";
+import { fuehreKarriereEndenAus } from "@/lib/alter/karriere-ende";
 
 // Audit R2/V1: Phasen, die der Saisonübergang NICHT auf "season_review" zurücksetzen darf (der User ist im
 // Saisonende-Wizard bereits über den Review hinaus). undefined/season_active/season_completed/season_review
@@ -605,6 +606,20 @@ function computeSeasonTransitionAdvance(
    * Saison schon gelaufen ist. Der Aufruf im Saisonstart bleibt deshalb unveraendert stehen und
    * faengt Spielstaende ab, die diesen Hop nie gesehen haben.
    */
+  /**
+   * KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): die Charaktere, die am Spieltag 10 ihr Karriereende gezogen haben, verlassen jetzt Kader und Auslandsklub. Der Vertrag endet OHNE
+   * Zahlung. Es steht VOR dem Vertrags-Tick (ein Rentner wird nie verlaengert oder mit Abloese verkauft) und NACH der Entwicklung und dem Marktwert-Freeze (seine letzte Staerke steht fest).
+   * Idempotent ueber das Buch; ohne Regel dieselbe Referenz. Scheitert es, sperrt es den Weg nicht (wie die Alterung darunter), die Warnung sagt es.
+   */
+  if (currentStep === "player_development") {
+    try {
+      const mitKarriereEnden = fuehreKarriereEndenAus(save.saveId, progressionSave.gameState);
+      if (mitKarriereEnden !== progressionSave.gameState) progressionSave = { ...progressionSave, gameState: mitKarriereEnden };
+    } catch (error) {
+      progressionWarnings = [...progressionWarnings, `karriere_ende_failed:${error instanceof Error ? error.message : "unknown"}`];
+    }
+  }
+
   let vertragsWarnungen: string[] = [];
   if (currentStep === "player_development") {
     try {

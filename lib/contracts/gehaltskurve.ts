@@ -89,7 +89,7 @@ export const LOHN_KLASSEN = {
  * Ein stetiger Faktor nach MARKTWERT (nicht Perzentil): unter `ab` der `boden`, ab `bis` genau 1 (Stars und Mittelklasse unveraendert), dazwischen Smoothstep (keine Spruenge, kein harter Deckel).
  * Er steht AUSSERHALB der Normierung (die Summe sinkt, die Hoehe regelt der weiche Regler), gilt fuer neue Vertraege in unserer Liga und, ueber `lohnKlassenRelativFuer`, fuer die Auslandswelt.
  */
-export const LOHN_UNTEN = { boden: 0.5, ab: 10, bis: 48 } as const;
+export const LOHN_UNTEN = { boden: 0.65, ab: 10, bis: 48 } as const;
 
 /** Faktor des unteren Endes der Gehaltskurve fuer einen Marktwert (rein, 1 ab `bis` und ohne Marktwert). */
 export function lohnUntenFaktor(marktwert: number | null | undefined): number {
