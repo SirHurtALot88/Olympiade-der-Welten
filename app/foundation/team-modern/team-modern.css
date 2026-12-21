@@ -309,6 +309,17 @@ button.tsm-kpi:focus-visible {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  color-scheme: dark;
+}
+/* Ausgeklappte Liste: dunkler Grund, helle Schrift (Chris, 21.12.: auf Weiß kaum lesbar); der Rahmen der Auswahl bleibt transparent. */
+.tsm-sort option {
+  background: var(--bc-flaeche-2, #121824);
+  color: var(--bc-tinte, #e8ecf2);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.tsm-sort option:disabled {
+  color: var(--bc-leise, #8b94a6);
 }
 .tsm-legende {
   color: var(--bc-stumm);
@@ -729,19 +740,6 @@ button.tsm-kpi:focus-visible {
   font-size: 0.6em;
   color: var(--bc-leise);
   font-weight: 600;
-}
-.tsm-stz {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.68em;
-  color: var(--bc-leise);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-.tsm-stz .nl-ability-stars {
-  width: 100%;
-  justify-content: space-between;
-  font-size: 1.3em;
 }
 .tsm-eco {
   display: grid;
@@ -1171,6 +1169,12 @@ button.tsm-kpi:focus-visible {
   object-fit: cover;
   object-position: center 12%;
   z-index: 1;
+}
+/* Gegenschutz (21.12.): allgemeine Klassennamen anderer Seiten (früher `.bank img` der Arena-Vorstellung) dürfen das Porträt nie verkleinern. */
+.tsm-por img {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
 }
 .tsm-por b {
   position: absolute;

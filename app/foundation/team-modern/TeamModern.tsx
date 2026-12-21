@@ -10,7 +10,7 @@ import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
 import { BcFormPfeil, BcMoralGesicht, BcPanel, BcSheet } from "@/components/foundation/broadcast";
 import { buildAxisPpsFromRating } from "@/components/foundation/player-portrait-card/FoundationPlayerPortraitCard";
-import { NlAbilityStars } from "@/components/foundation/velo-ui";
+import { achsenWert } from "@/lib/foundation/achsen-schnitt";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
@@ -87,6 +87,7 @@ export type TeamModernRow = {
     race?: string | null;
     fatigue?: number | null;
     coreStats: { pow: number | null; spe: number | null; men: number | null; soc: number | null };
+    attributeSheetStats?: Partial<Record<string, number | null>> | null;
   };
   playerOvr: number | null;
   playerMvs: number | null;
@@ -333,7 +334,7 @@ export default function TeamModern(props: TeamModernProps) {
     [gameState, selectedTeam.teamId, props.playerRatingsById],
   );
   const ligaFeldAchsen = useMemo(
-    () => (["pow", "spe", "men", "soc"] as const).map((k) => ligaFeldJeKader(gameState, selectedTeam.teamId, (id) => spielerVonId.get(id)?.coreStats?.[k])),
+    () => (["pow", "spe", "men", "soc"] as const).map((k) => ligaFeldJeKader(gameState, selectedTeam.teamId, (id) => achsenWert(spielerVonId.get(id), k))),
     [gameState, selectedTeam.teamId, spielerVonId],
   );
   const feldName = ligaName ?? "Liga";
@@ -482,7 +483,7 @@ export default function TeamModern(props: TeamModernProps) {
     const portrait = props.getPlayerPortraitModel(player);
     const farbe = klassenKartenfarbe(player.className);
     const achseNr = farbe ? ({ POW: 0, SPE: 1, MEN: 2, SOC: 3 } as Record<string, number>)[farbe.achse] ?? 0 : 0;
-    const werte = [player.coreStats.pow, player.coreStats.spe, player.coreStats.men, player.coreStats.soc];
+    const werte = (["pow", "spe", "men", "soc"] as const).map((k) => achsenWert(player, k));
     const hoch = werte.reduce<number>((best, v, idx) => ((v ?? -1) > (werte[best] ?? -1) ? idx : best), 0);
     const achsPp = buildAxisPpsFromRating(props.playerRatingsById?.get(player.id));
     const achsPpWerte = [achsPp?.pow, achsPp?.spe, achsPp?.men, achsPp?.soc];
@@ -602,17 +603,6 @@ export default function TeamModern(props: TeamModernProps) {
                   <em className="bc-t">{achsPpWerte[a] != null ? `${de(achsPpWerte[a] as number)} PP` : "—"}</em>
                 </span>
               ))}
-            </div>
-            <div className="tsm-stz">
-              <NlAbilityStars
-                caStars={row.caStars ?? null}
-                caScore={row.caScore ?? null}
-                poStarRange={row.poStarRange ?? null}
-                poScoreRange={row.poScoreRange ?? null}
-                known={Boolean(row.known)}
-                compact
-                label={player.name}
-              />
             </div>
             <div className="tsm-eco">
               <span className="mwvk" title={s.vk != null ? "MW = aktueller Verkaufspreis (VK), Klammer = VK − Marktwert" : "Marktwert"}>
