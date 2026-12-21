@@ -29,19 +29,19 @@ export const CLASS_COLOR_LEGEND: ReadonlyArray<{ token: "red" | "green" | "blue"
 }));
 
 const CLASS_ICON_BY_KEY: Record<string, string> = {
-  badass: "/class-icons/Badass.png",
-  bard: "/class-icons/Bard.png",
-  berserker: "/class-icons/Berserker.png",
-  charger: "/class-icons/Charger.png",
-  hero: "/class-icons/Hero.png",
-  mage: "/class-icons/Mage.png",
-  overseer: "/class-icons/Overseer.png",
-  rogue: "/class-icons/Rogue.png",
-  sprinter: "/class-icons/Sprinter.png",
-  tactician: "/class-icons/Tactician.png",
-  tank: "/class-icons/Tank.png",
-  templar: "/class-icons/Templar.png",
-  warlord: "/class-icons/Warlord.png",
+  badass: "/class-icons/Badass.svg",
+  bard: "/class-icons/Bard.svg",
+  berserker: "/class-icons/Berserker.svg",
+  charger: "/class-icons/Charger.svg",
+  hero: "/class-icons/Hero.svg",
+  mage: "/class-icons/Mage.svg",
+  overseer: "/class-icons/Overseer.svg",
+  rogue: "/class-icons/Rogue.svg",
+  sprinter: "/class-icons/Sprinter.svg",
+  tactician: "/class-icons/Tactician.svg",
+  tank: "/class-icons/Tank.svg",
+  templar: "/class-icons/Templar.svg",
+  warlord: "/class-icons/Warlord.svg",
 };
 
 function normalizeClassKey(className: string | null | undefined) {
