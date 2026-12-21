@@ -24,6 +24,7 @@ const PHASEN_VOR_DEM_FAKTOR_VORRUECKEN = new Set<GamePhase>([
   "season_review",
   "season_rewards",
   "player_development",
+  "karriereenden",
   "season_end_management",
   "transfer_sell_phase",
   "transfer_buy_phase",

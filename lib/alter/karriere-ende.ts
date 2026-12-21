@@ -76,6 +76,11 @@ export function karriereBuchVon(gameState: Pick<GameState, "season" | "seasonSta
   return buch && buch.seasonId === gameState.season?.id ? buch : null;
 }
 
+/** Wird der Schritt „Karriereenden“ gezeigt? Nur mit Buch der Saison und mindestens einem Karriereende; sonst läuft der Assistent einfach durch. */
+export function karriereendenZeigen(gameState: Pick<GameState, "season" | "seasonState">): boolean {
+  return karriereBuchVon(gameState)?.entscheidungen.some((e) => e.ende) === true;
+}
+
 /** Die Entscheidung eines Spielers in der laufenden Saison (`null` = keine). Grundlage fuer „Letzte Saison“ in der Anzeige. */
 export function karriereEntscheidungVon(gameState: Pick<GameState, "season" | "seasonState">, playerId: string): KarriereEndeEntscheidung | null {
   return karriereBuchVon(gameState)?.entscheidungen.find((e) => e.playerId === playerId) ?? null;
@@ -145,6 +150,8 @@ export function entscheideKarriereEnden<T extends GameState>(saveId: string, gam
   const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
   const kontext = baueKontext(gameState);
   const entscheidungen: KarriereEndeEntscheidung[] = [];
+  const auslandKlubVon = new Map<string, string>();
+  for (const klub of gameState.schattenWelt?.teams ?? []) for (const vertrag of klub.spieler) auslandKlubVon.set(vertrag.p, klub.id);
   const lebenslaeufe = [...(gameState.playerLifecycle ?? [])].sort((a, b) => (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0));
   for (const lauf of lebenslaeufe) {
     const spieler = spielerVon.get(lauf.playerId);
@@ -163,7 +170,7 @@ export function entscheideKarriereEnden<T extends GameState>(saveId: string, gam
       teamDrittel: teamId ? kontext.drittelVon.get(teamId) ?? null : null,
     });
     const zug = strom(hash(`${saveId}:karriere-ende:${saison}:${lauf.playerId}`))();
-    entscheidungen.push({ playerId: lauf.playerId, teamId, alter, zusatzJahre, chance, ende: zug >= chance });
+    entscheidungen.push({ playerId: lauf.playerId, teamId, auslandKlubId: teamId ? null : auslandKlubVon.get(lauf.playerId) ?? null, alter, zusatzJahre, chance, ende: zug >= chance });
   }
   const buch: KarriereBuch = { seasonId: gameState.season.id, saison, spieltag: gebucht, entscheidungen, ausgefuehrt: false, wiedergeboren: false };
   return { ...gameState, seasonState: { ...gameState.seasonState, karriereBuch: buch } };
