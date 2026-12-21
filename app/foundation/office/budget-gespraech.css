@@ -12,7 +12,7 @@
   --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
   --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
   --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
-  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:var(--richtung-gut); --warn:var(--richtung-schlecht); --acht:var(--stufe-orange);
   --r:calc(.625 * var(--bgu)); --r-s:calc(.375 * var(--bgu));
   position:relative;display:flex;flex-direction:column;height:var(--bg-h);overflow:hidden;
   border:1px solid var(--bc-linie,rgba(244,230,196,.13));border-radius:var(--bc-r,10px);background:var(--grund);color:var(--tinte);
@@ -58,7 +58,7 @@
 .bgs .vs-bild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;image-rendering:pixelated;border-radius:calc(.6 * var(--bgu));border:2px solid rgba(244,230,196,.3)}
 .bgs .vs-bild.zusage img{border-color:rgba(98,211,148,.75)}
 .bgs .vs-bild.gegen img{border-color:rgba(243,181,74,.8)}
-.bgs .vs-bild.nein img{border-color:rgba(255,96,88,.8)}
+.bgs .vs-bild.nein img{border-color:rgba(238,69,64,.8)}
 .bgs .vs-bild .rasse{position:absolute;left:0;right:0;bottom:0;padding:calc(.9 * var(--bgu)) calc(.35 * var(--bgu)) calc(.2 * var(--bgu));font:600 calc(.72 * var(--bgu))/1 var(--bg-zahl);letter-spacing:.06em;text-transform:uppercase;text-align:center;color:#f4e6c4;background:linear-gradient(transparent,rgba(6,8,12,.88))}
 .bgs .vs-bild.ohne .rasse{display:none}
 .bgs .vs-kopf h3{margin:0;font:400 calc(1.5 * var(--bgu))/1.05 var(--bg-haus);color:#fff}
@@ -72,8 +72,8 @@
 .bgs .blase.zusage::before{border-color:rgba(98,211,148,.6)}
 .bgs .blase.gegen{border-color:rgba(243,181,74,.7)}
 .bgs .blase.gegen::before{border-color:rgba(243,181,74,.7)}
-.bgs .blase.nein{border-color:rgba(255,96,88,.7)}
-.bgs .blase.nein::before{border-color:rgba(255,96,88,.7)}
+.bgs .blase.nein{border-color:rgba(238,69,64,.7)}
+.bgs .blase.nein::before{border-color:rgba(238,69,64,.7)}
 .bgs .blase .urteil{display:flex;align-items:center;gap:calc(.5 * var(--bgu));margin-bottom:calc(.35 * var(--bgu))}
 .bgs .blase .urteil b{font:400 calc(1.3 * var(--bgu))/1 var(--bg-haus)}
 .bgs .blase.zusage .urteil b{color:var(--gut)}
@@ -248,7 +248,7 @@
 .bgs .schalt[aria-pressed=true]{border-color:var(--gold);background:rgba(240,195,90,.12)}
 .bgs .schalt[aria-pressed=true] .kipp{background:var(--gold);border-color:var(--gold)}
 .bgs .schalt[aria-pressed=true] .kipp::after{left:calc(1.13 * var(--bgu));background:#17120a}
-.bgs .schalt.rot[aria-pressed=true]{border-color:var(--warn);background:rgba(255,96,88,.12)}
+.bgs .schalt.rot[aria-pressed=true]{border-color:var(--warn);background:rgba(238,69,64,.12)}
 .bgs .schalt.rot[aria-pressed=true] .kipp{background:var(--warn);border-color:var(--warn)}
 .bgs .schalt strong{display:block;font-size:calc(1.05 * var(--bgu));font-weight:700;color:var(--tinte);white-space:nowrap}
 .bgs .schalt span.txt{display:block;font-size:calc(.84 * var(--bgu));line-height:1.15;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
