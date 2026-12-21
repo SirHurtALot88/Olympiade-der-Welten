@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 
+import { PassendText } from "@/components/foundation/PassendText";
 import "./broadcast.css";
 import { BcHeroKulisse } from "./BcHeroKulisse";
 
@@ -94,7 +95,7 @@ export function BcReiter({
       <span className="bc-reiter__ic">{symbol}</span>
       <span style={{ minWidth: 0 }}>
         <span className="bc-reiter__ey">{eyebrow}</span>
-        <span className="bc-reiter__ti">{titel}</span>
+        {typeof titel === "string" ? <PassendText className="bc-reiter__ti" mindest={0.6}>{titel}</PassendText> : <span className="bc-reiter__ti">{titel}</span>}
         {strich && strich.length > 0 ? (
           <span className="bc-reiter__strich" aria-hidden="true">
             {strich.map((art, index) => (

@@ -3,6 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 
 import ClassIcon from "@/app/foundation/ClassIcon";
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { RasseIkon } from "@/app/foundation/RaceIcon";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
@@ -128,7 +129,7 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
       </div>
       <div className="vf-ub">
         <div className="vf-sp-kopf vf-rund">
-          {data.portraitUrl ? <img className="vf-por" src={data.portraitUrl} alt={data.name} /> : <span className="vf-por" />}
+          <OptimizedMediaImage className="vf-por" src={data.portraitUrl} alt={data.name} fallbackLabel={data.name} fallback={<span className="vf-por" />} />
           <div className="vf-pi">
             <h3>{data.name}</h3>
             <div className="vf-zeile">
@@ -149,7 +150,7 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
               )}
             </div>
             <div className="vf-zeile">
-              {logo ? <img className="vf-wp" src={logo} alt="" /> : null}
+              {logo ? <OptimizedMediaImage className="vf-wp" src={logo} alt="" /> : null}
               <span className="vf-tm">{data.teamName ?? "Vertragslos"}</span>
             </div>
           </div>
@@ -294,7 +295,7 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
 
         <div className="vf-gr">
           Bei uns: {meinTeam?.name ?? "dein Team"}
-          {meinLogo ? <img className="vf-wp" src={meinLogo} alt="" /> : null}
+          {meinLogo ? <OptimizedMediaImage className="vf-wp" src={meinLogo} alt="" /> : null}
         </div>
         {kader ? (
           <div className="vf-fit" data-testid="verhandlung-bei-uns">
