@@ -99,6 +99,25 @@ try {
     await knipse("15-einigung-mit-rolle");
     await oeffne("gespraech-nein");
     await knipse("16-spieler-sagt-nein");
+    // S7/S8 (21.12.): Klauseln im Klub-Angebot, Ausstiegsklausel des Spielers, seine Forderung im Gespraech.
+    await oeffne("klauseln");
+    await setze("spielerprofil-angebot-regler-weiterverkauf", 15);
+    await setze("spielerprofil-angebot-regler-bonus-einsaetze", 10);
+    await page.waitForTimeout(200);
+    await setze("spielerprofil-angebot-regler-bonus-betrag", 2);
+    await page.waitForTimeout(600);
+    await knipse("17-klauseln-weiterverkauf-und-bonus");
+    await oeffne("ausstieg");
+    await knipse("18-ausstiegsklausel-ziehen");
+    await oeffne("forderung-ausstieg");
+    await knipse("19-forderung-ausstiegsklausel-abgelehnt");
+    await page.getByTestId("spielerprofil-gespraech-forderung-schalter").click();
+    await knipse("20-forderung-ausstiegsklausel-gewaehrt");
+    await oeffne("forderung-praemie");
+    await page.getByTestId("spielerprofil-gespraech-forderung-schalter").click();
+    await knipse("21-forderung-einsatzpraemie-gewaehrt");
+    await oeffne("forderung-einig");
+    await knipse("22-einigung-mit-ausstiegsklausel");
     bericht.push({ w, h, fehler });
     await ctx.close();
   }

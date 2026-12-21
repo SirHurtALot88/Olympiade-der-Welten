@@ -16,7 +16,7 @@ function spielstand(angebote: unknown[]): GameState {
   return {
     season: { id: "season-1", currentMatchday: 4, matchdayIds: Array.from({ length: 20 }, (_, i) => `season-1-matchday-${i + 1}`) },
     matchdayState: { matchdayId: "season-1-matchday-4", status: "planning" },
-    seasonState: { seasonId: "season-1", angebotVorgang: stempel(), abloeseRaten: stempel({ ursprung: "neu" }), verhandlungGeduld: stempel({ ursprung: "neu" }), verhandlungSpieler: stempel({ ursprung: "neu" }), angebote },
+    seasonState: { seasonId: "season-1", angebotVorgang: stempel(), abloeseRaten: stempel({ ursprung: "neu" }), verhandlungGeduld: stempel({ ursprung: "neu" }), verhandlungSpieler: stempel({ ursprung: "neu" }), verhandlungKlauseln: stempel({ ursprung: "neu" }), angebote },
     teams: [{ teamId: "M1", name: "Death Peaches", cash: 120 }, { teamId: "V1", name: "Eisenfaust FC", cash: 80 }],
     rosters: [],
     players: [],
@@ -51,7 +51,7 @@ function gespraech(phase: SpielerGespraechAnsicht["phase"], extra: Partial<Spiel
       key: r.key, name: r.name, satz: r.satz, einsaetze: sollEinsaetze(r.quote, 10),
       gehaltAbweichungProzent: Math.round((rollenFaktor("stamm", r.key) - 1) * 1000) / 10, erwartet: r.key === "stamm",
     })),
-    runde: 1, geduld: 100, gebot: null, gegen: null, einig: null, antwort: null, neinGrund: null, fristRest: 2,
+    runde: 1, geduld: 100, gebot: null, gegen: null, einig: null, antwort: null, neinGrund: null, fristRest: 2, forderung: null,
     ...extra,
   };
 }
@@ -64,11 +64,16 @@ function Wurzel() {
     : modus === "gescheitert" ? [angebot({ status: "abgelehnt", betrag: 40, grund: "verhandlung_geplatzt", reserviert: 0, runde: 2 })]
     : modus === "spielraum-runde2" ? [angebot({ status: "gegenforderung", betrag: 66, runde: 2, sofort: null, raten: null, gegenBetrag: 68, gegenSofort: 68, gegenRaten: 0, geduld: 65, verhandlungForderung: 67.6 })]
     : modus === "interessen-gegenangebot" ? [angebot({ status: "gegenforderung", betrag: 66, runde: 1, sofort: null, raten: null, gegenBetrag: 76, gegenSofort: 76, gegenRaten: 0, geduld: 90, verhandlungForderung: 76, verhandlungMitbieter: 2, verhandlungRivale: true })]
-    : modus === "gespraech-offen" || modus === "gespraech-gegen" || modus === "gespraech-einig" ? [angebot({ status: "angenommen", betrag: 66, runde: 2, reserviert: 16.5 })]
+    : modus === "gespraech-offen" || modus === "gespraech-gegen" || modus === "gespraech-einig" || modus.startsWith("forderung") ? [angebot({ status: "angenommen", betrag: 66, runde: 2, reserviert: 16.5 })]
     : modus === "gespraech-nein" ? [angebot({ status: "gescheitert", betrag: 66, runde: 2, reserviert: 0, grund: "spieler_nein", spieler: { phase: "nein" } })]
     : [];
+  const ausstieg = { art: "ausstieg" as const, satz: "Er kommt aus einem stärkeren Umfeld und will sich den Weg zurück offenhalten: eine Ausstiegsklausel über 37,5 C, 3 Saisons lang. Wer so viel auf einen Schlag bietet, holt ihn ohne Verhandlung.", gewaehrtProzent: -3, abgelehntProzent: 6.4 };
+  const praemie = { art: "praemie" as const, satz: "Er will sich seinen Platz verdienen: eine Prämie für jeden Einsatz in den ersten 10 Einsätzen (0,06 C je Einsatz).", gewaehrtProzent: -3, abgelehntProzent: 5.2 };
   const spielerAnsicht: SpielerGespraechAnsicht =
-    modus === "gespraech-gegen"
+    modus === "forderung-ausstieg" ? gespraech("offen", { forderung: ausstieg })
+    : modus === "forderung-praemie" ? gespraech("offen", { forderung: praemie })
+    : modus === "forderung-einig" ? gespraech("einig", { runde: 2, geduld: 76, forderung: ausstieg, gebot: { gehalt: 11.2, laufzeit: 3, rolle: "stamm", klausel: true }, einig: { gehalt: 11.2, laufzeit: 3, form: "balanced", rolle: "stamm", klausel: "ausstieg" }, antwort: "zusage" })
+    : modus === "gespraech-gegen"
       ? gespraech("offen", { runde: 2, geduld: 76, gebot: { gehalt: 10.2, laufzeit: 3, rolle: "rotation" }, gegen: { gehalt: 12.4, laufzeit: null, form: null }, antwort: "gegen" })
       : modus === "gespraech-einig"
         ? gespraech("einig", { runde: 2, geduld: 76, gebot: { gehalt: 11.0, laufzeit: 4, rolle: "schluessel" }, einig: { gehalt: 11.0, laufzeit: 4, form: "balanced", rolle: "schluessel" }, antwort: "zusage" })
@@ -82,6 +87,8 @@ function Wurzel() {
     : modus === "interessen" ? wunsch(100, { richtpreis: 78.2, wunsch: { betrag: 78.5, sofort: 78.5, raten: 0 }, interessen: [{ art: "mitbieter", text: "Zwei andere Klubs fragen nach ihm." }, { art: "rivale", text: "Verkauft wird ungern an einen alten Rivalen, das kostet extra." }], paket: { ...paket(false), handgeld: 0 } })
     : modus === "interessen-gegenangebot" ? wunsch(90, { richtpreis: 78.2, wunsch: { betrag: 78.5, sofort: 78.5, raten: 0 }, interessen: [{ art: "mitbieter", text: "Zwei andere Klubs fragen nach ihm." }, { art: "rivale", text: "Verkauft wird ungern an einen alten Rivalen, das kostet extra." }], paket: { ...paket(false), handgeld: 0 } })
     : modus === "interessen-wechsel" ? wunsch(100, { richtpreis: 41.4, wunsch: { betrag: 41.5, sofort: 41.5, raten: 0 }, interessen: [{ art: "wechselwunsch", text: "Er ist unzufrieden und denkt an einen Wechsel." }, { art: "ehrgeiz", text: "Er will noch um etwas spielen, nicht im Tabellenkeller." }], paket: { ...paket(false), handgeld: 0 } })
+    : modus === "klauseln" ? wunsch(100, { richtpreis: 69.4, klauselWorte: { weiterverkauf: "spuerbar", bonus: "etwas" } })
+    : modus === "ausstieg" ? wunsch(100, { richtpreis: 69.4, ausstieg: { betrag: 90, bisSaisonNr: 3 }, paket: paket(false) })
     : modus === "spielraum-runde2" ? wunsch(65, { satz: 0.18, vorliebe: "cash", hinweis: "Uns wäre Geld jetzt lieber.", paket: paket(false) })
     : wunsch(100);
   const weg = {
