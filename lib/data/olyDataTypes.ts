@@ -3155,12 +3155,6 @@ export type Discipline = {
 
 export type RosterPromisedRole = "starter" | "rotation" | "bench" | "prospect";
 
-/** VERHANDLUNG-SPIELER (S5, 21.12.): die Kaderrollen des Football Managers, von oben nach unten (`lib/market/kaderrolle.ts`). */
-export type KaderRolle = "star" | "schluessel" | "stamm" | "rotation" | "ersatz" | "reserve";
-
-/** VERHANDLUNG-SPIELER: das Versprechen beim Wechsel (gespeichert am Kadereintrag); `quote` = erwarteter Anteil der gewerteten Spieltage, an denen er spielt. */
-export type RollenVersprechen = { rolle: KaderRolle; quote: number; seasonId: string; gegebenAm: string | null };
-
 export type RosterEntry = {
   id: string;
   teamId: string;
@@ -3214,8 +3208,6 @@ export type RosterEntry = {
   purchasePrice?: number | null;
   currentValue?: number | null;
   promisedRole?: RosterPromisedRole | null;
-  /** VERHANDLUNG-SPIELER (S5): Rollen-Versprechen aus dem Spielergespraech; wirkt nur mit Stempel `verhandlungSpieler`. */
-  rollenVersprechen?: RollenVersprechen | null;
   joinedSeasonId: string;
   /**
    * Saison-1-Draft-Pick (Review 22.11. Befund 9): gesetzt, sobald der Spieler im Liga-Setup-Draft (Blocklauf ODER Einzelschritt) zum
@@ -3536,28 +3528,6 @@ export type VerhandlungsStand = {
   sperreBis?: number | null;
 };
 
-/** VERHANDLUNG-SPIELER (S5): das Gespraech mit dem Spieler nach der Einigung der Klubs; steht am Angebot (`AngebotVorgangRecord.spieler`). */
-export type SpielerGespraechRecord = {
-  /** `offen` = der Mensch redet noch mit ihm (das Geschaeft wartet), `einig` = Bedingungen stehen, `standard` = er nimmt seine Standard-Konditionen (nicht gesprochen oder Frist um), `nein` = er hat abgelehnt. */
-  phase: "offen" | "einig" | "standard" | "nein";
-  /** Spieltagsabschluesse bei offenem Fenster, die er noch wartet (Start 2). */
-  fristRest?: number | null;
-  runde?: number | null;
-  /** Seine Geduld (0 bis 100); jede Runde ohne Einigung kostet, ein Lowball viel. */
-  geduld?: number | null;
-  /** Die Rolle, die er nach seiner Staerke im neuen Kader erwartet (mit Ego). */
-  erwartet?: KaderRolle | null;
-  /** Mein letztes Gebot an ihn. */
-  gebot?: { gehalt: number; laufzeit: number; rolle: KaderRolle } | null;
-  /** Seine Gegenforderung (Gehalt je Saison und/oder Laufzeit und Form). */
-  gegen?: { gehalt: number | null; laufzeit: number | null; form: ContractShape | null } | null;
-  /** Die vereinbarten Bedingungen (Phase `einig`). */
-  einig?: { gehalt: number; laufzeit: number; form: ContractShape; rolle: KaderRolle } | null;
-  /** Seine letzte Antwort (fuer den Satz im Kasten). */
-  antwort?: "zusage" | "gegen" | "lowball" | "zu_kurz" | "nein" | null;
-  neinGrund?: "wille" | "geld" | "rueckzieher" | "geduld" | null;
-};
-
 export type AngebotVorgangRecord = {
   id: string;
   seasonId: string;
@@ -3595,11 +3565,6 @@ export type AngebotVorgangRecord = {
   verhandlungBarwert?: number | null;
   /** VERHANDLUNG-SPIELRAUM (21.12.): die letzte Forderung des Verkaeufers in Sofortgeld (Barwert), von der aus er in der naechsten Runde nachgibt; fehlt in Runde 1 (dann gilt der Wunschpreis). */
   verhandlungForderung?: number | null;
-  /** VERHANDLUNG-INTERESSEN (21.12.): so viele andere Klubs fragen nach dem Spieler und ob der Kaeufer ein Rivale des Verkaeufers ist, beim letzten Urteil (der Verkaeufer verweist darauf). */
-  verhandlungMitbieter?: number | null;
-  verhandlungRivale?: boolean | null;
-  /** VERHANDLUNG-SPIELER (S5): das Gespraech mit dem Spieler nach der Klub-Einigung. */
-  spieler?: SpielerGespraechRecord | null;
   aktualisiertAm?: string | null;
 };
 
@@ -5138,12 +5103,6 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
-  /** HANDGELD_NUR_FREI (21.12., lib/resolve/handgeld-nur-frei.ts): Wechselliste der laufenden Saison. */
-  handgeldNurFrei?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
-  /** VERHANDLUNG_INTERESSEN (21.12., lib/resolve/verhandlung-interessen.ts): Wechselliste der laufenden Saison. */
-  verhandlungInteressen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
-  /** VERHANDLUNG_SPIELER (S5, 21.12., lib/resolve/verhandlung-spieler.ts): Wechselliste der laufenden Saison. */
-  verhandlungSpieler?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERHANDLUNG_SPIELRAUM (21.12., lib/resolve/verhandlung-spielraum.ts): Wechselliste der laufenden Saison. */
   verhandlungSpielraum?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABLOESE_RATEN (21.12., lib/resolve/abloese-raten.ts): Wechselliste der laufenden Saison. */
@@ -5254,8 +5213,8 @@ export type SeasonState = {
   zeitfahrenEtappenLaenge?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ALTER_REGEL (19.12., lib/resolve/alter-regel.ts, Konzept alter/konzept.md): Wechselliste der laufenden Saison. */
   alterRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
-  /** STÄRKE-ANKER (20.12., lib/resolve/staerke-anker.ts): einmal gemessener Maßstab der Anzeige „Stärke“ (Mitte aller Spieler = 60, Bester = 100). Nur Anzeige. */
-  staerkeAnker?: { gemessenIn: string | null; median: number; best: number; anzahl: number } | null;
+  /** STÄRKE-ANKER (20.12., lib/resolve/staerke-anker.ts): einmal gemessener Maßstab der Anzeige „Stärke“ (Mitte aller Spieler = 60). Ohne `knoten`: Bester = 100, linear. Mit `knoten` (21.12.): gestreckt, Rohwerte an neun Stellen der Welt. Nur Anzeige. */
+  staerkeAnker?: { gemessenIn: string | null; median: number; best: number; anzahl: number; knoten?: number[] } | null;
   /** AUSLANDSANGEBOTE an unsere Teams (T5 bis T7, 19.12., lib/schatten/auslands-angebote.ts); nur mit Stempel `auslandsAngebote` „neu“. */
   auslandsAngebotListe?: import("@/lib/schatten/schatten-typen").AuslandsAngebotRecord[];
   /** AUSLANDS_ANGEBOTE (19.12., lib/resolve/auslands-angebote.ts): Wechselliste der laufenden Saison. */

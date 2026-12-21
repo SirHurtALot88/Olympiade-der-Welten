@@ -6570,40 +6570,6 @@ export function useFoundationShellRouterBodyScope({
   }
 
   /**
-   * SPIELERGESPRAECH (S5, 21.12., Stempel `verhandlungSpieler`): lesen (kein Neuladen) und die Runden Bieten, Gegenforderung annehmen, Standard-Konditionen. Immer das
-   * aktive Team des Managers als Kaeufer; Gehalt, Laufzeit und Rolle bringt nur das Gebot mit, alles andere liest der Server aus dem Vorgang.
-   */
-  async function spielerGespraechAktion(
-    angebotId: string,
-    aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard",
-    daten?: { gehalt: number; laufzeit: number; rolle: string },
-  ): Promise<{ ok: boolean; reason: string | null; gespraech: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht | null }> {
-    if (!activeManagerTeamId || readMeta.source === "prisma") return { ok: false, reason: "not_available", gespraech: null };
-    if (aktion !== "spieler_lesen") {
-      if (readMeta.readOnly) {
-        showReadOnlyNotice();
-        return { ok: false, reason: "not_available", gespraech: null };
-      }
-      if (!canManageTeamId(activeManagerTeamId)) {
-        showTeamManagementLockedNotice();
-        return { ok: false, reason: "not_available", gespraech: null };
-      }
-    }
-    try {
-      const response = await fetch("/api/transfermarkt/angebote", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, aktion, angebotId, ...(daten ?? {}), source: readMeta.source })),
-      });
-      const payload = (await response.json()) as { success?: boolean; error?: string | null; gespraech?: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht };
-      if (aktion !== "spieler_lesen") await loadSave(activeSaveId);
-      return { ok: Boolean(response.ok && payload.success), reason: payload.error ?? null, gespraech: payload.gespraech ?? null };
-    } catch {
-      return { ok: false, reason: "network_error", gespraech: null };
-    }
-  }
-
-  /**
    * Finanzseite: Umschichten, Ruecklage anzapfen, „Alles auf eine Karte“ (Finanzkonzept V2). Gleiches Muster wie die
    * Kredit-Aktionen: POST, dann den Spielstand neu laden. Immer das aktive Team des Managers (Fog of War), nie ein
    * `teamId`-Parameter; der Server prueft den Besitz ueber `authorizeServerRoomWrite`.
@@ -13654,7 +13620,6 @@ export function useFoundationShellRouterBodyScope({
     antworteAuslandsAngebot,
     antworteAngebot,
     bieteFuerSpieler,
-    spielerGespraechAktion,
     wunschFuerSpieler,
     ownerQuickSwitchTeams,
     passiveTeams,

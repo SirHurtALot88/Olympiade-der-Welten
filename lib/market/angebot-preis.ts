@@ -12,10 +12,9 @@ import { rosterMinFuer } from "@/lib/ai/organic-squad/types";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
 import { kaderPlusFuer, kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
-import { interessenFuer, type Interessen } from "@/lib/market/angebot-interessen";
 
 export type VerkaeuferPreis =
-  | { ok: true; richtpreis: number; marktwert: number; richtpreisNormal: number; sicht: KvSicht | null; interessen: Interessen | null }
+  | { ok: true; richtpreis: number; marktwert: number; richtpreisNormal: number; sicht: KvSicht | null }
   | { ok: false; grund: "nicht_zu_haben" | "kader_am_minimum" | "vertrag_endet" | "kein_preis"; detail?: string | null };
 
 export function verkaeuferPreis(
@@ -24,17 +23,13 @@ export function verkaeuferPreis(
   playerId: string,
   saveId: string | null = null,
   cache: KvCache | null = null,
-  /** VERHANDLUNG-INTERESSEN: nur gesetzt, wenn der Stempel gilt (der Aufrufer fragt ihn). Dann fliessen Mitbieter, Rivale und Wechselwunsch dieses Kaeufers in den Preis. */
-  interessen: { kaeuferTeamId: string } | null = null,
 ): VerkaeuferPreis {
   const rosterEntry = gameState.rosters.find((eintrag) => eintrag.teamId === besitzerTeamId && eintrag.playerId === playerId);
   const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
   if (!rosterEntry || !spieler) return { ok: false, grund: "kein_preis" };
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === besitzerTeamId).length;
   if (kader <= rosterMinFuer(kaderMinPlusFuer(gameState))) return { ok: false, grund: "kader_am_minimum" };
-  const wirkung = interessen ? interessenFuer(gameState, { kaeuferTeamId: interessen.kaeuferTeamId, verkaeuferTeamId: besitzerTeamId, playerId }) : null;
-  const faktoren = wirkung ? { nachfrage: wirkung.nachfrage, wechselwunsch: wirkung.wechselwunsch } : {};
-  const erg = abloeseFuerMitStufe(gameState, spieler, rosterEntry, { ohneStempel: true, saveId, ...faktoren });
+  const erg = abloeseFuerMitStufe(gameState, spieler, rosterEntry, { ohneStempel: true, saveId });
   if (!erg) return { ok: false, grund: "kein_preis" };
   if (erg.ergebnis.abloesefrei) return { ok: false, grund: "vertrag_endet" };
   const normal = erg.ergebnis.richtpreis;
@@ -46,11 +41,11 @@ export function verkaeuferPreis(
     if (sicht) {
       const ohneDruck =
         !sicht.zuHaben && sicht.abgabedruck > 0
-          ? abloeseFuerMitStufe(gameState, spieler, rosterEntry, { ohneStempel: true, saveId, abgabedruck: 0, ...faktoren })?.ergebnis.richtpreis ?? normal
+          ? abloeseFuerMitStufe(gameState, spieler, rosterEntry, { ohneStempel: true, saveId, abgabedruck: 0 })?.ergebnis.richtpreis ?? normal
           : normal;
       richtpreis = kvVerfuegbarkeitPreis({ richtpreis: normal, richtpreisOhneDruck: ohneDruck, zuHaben: sicht.zuHaben, bedeutung: sicht.bedeutung }).preis;
     }
   }
   if (!(richtpreis > 0)) return { ok: false, grund: "kein_preis" };
-  return { ok: true, richtpreis, marktwert: erg.ergebnis.marktwert, richtpreisNormal: normal, sicht, interessen: wirkung };
+  return { ok: true, richtpreis, marktwert: erg.ergebnis.marktwert, richtpreisNormal: normal, sicht };
 }

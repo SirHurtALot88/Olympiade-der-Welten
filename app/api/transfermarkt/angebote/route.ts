@@ -16,7 +16,6 @@ import {
   verhandlungsWunschFuer,
   type AngebotAenderungErgebnis,
 } from "@/lib/market/angebot-vorgang";
-import { spielerGespraechLesen, spielerGespraechRunde, type SpielerAktion } from "@/lib/market/spieler-gespraech";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -30,14 +29,11 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
  *   gegen_annehmen    Kaeufer: Gegenforderung des Verkaeufers annehmen (angebotId); gegen_ablehnen: ablehnen
  *   wunsch            (nur lesen) VERHANDLUNG-GEDULD: der Wunschvorschlag des Verkaeufers fuer einen Spieler (playerId), samt Kassenlage, Geduld und Sperre
  *   nachbessern       VERHANDLUNG-GEDULD, Kaeufer: auf eine Gegenforderung ein neues Gebot (angebotId, betrag, raten, sofort); neue Runde, die Verkaeufer-KI antwortet gleich
- *   spieler_lesen     (nur lesen) VERHANDLUNG-SPIELER (S5): das Gespraech mit dem Spieler nach der Klub-Einigung (angebotId): sein Wunsch, die Kaderrollen, die letzte Antwort
- *   spieler_bieten    Kaeufer: Gehalt, Laufzeit und Kaderrolle bieten (angebotId, gehalt, laufzeit, rolle); er antwortet (Zusage, Gegenforderung, Lowball, Nein)
- *   spieler_gegen_annehmen / spieler_standard   seine Gegenforderung annehmen bzw. ohne Gespraech seine Standard-Konditionen nehmen
  *   annehmen          Verkaeufer (Mensch): Angebot zum gebotenen Betrag annehmen; ablehnen; gegenfordern (betrag ueber dem Gebot)
  * Betrag und Konditionen kommen beim Antworten NIE vom Client, sondern aus dem Vorgang im Spielstand. Ist ein Kauffenster schon offen, laufen
  * Antwort der Verkaeufer-KI und der Wechsel gleich danach (`fuehreAngeboteAus`), sonst im naechsten Spieltagsabschluss bzw. Fenster.
  */
-type Aktion = "lesen" | "wunsch" | "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard" | "nachbessern" | "anbieten" | "zuruecknehmen" | "gegen_annehmen" | "gegen_ablehnen" | "annehmen" | "ablehnen" | "gegenfordern";
+type Aktion = "lesen" | "wunsch" | "nachbessern" | "anbieten" | "zuruecknehmen" | "gegen_annehmen" | "gegen_ablehnen" | "annehmen" | "ablehnen" | "gegenfordern";
 
 type Body = {
   saveId?: string;
@@ -48,10 +44,6 @@ type Body = {
   /** ABLOESE-RATEN (21.12.): Anzahl der jaehrlichen Raten (0 bis 5) und Sofortbetrag in C (auch 0); `betrag` ist der Gesamtpreis. Nur beim Anbieten. */
   raten?: number;
   sofort?: number;
-  /** VERHANDLUNG-SPIELER: Gehalt je Saison, Laufzeit in Saisons und Kaderrolle des Gebots an den Spieler. */
-  gehalt?: number;
-  laufzeit?: number;
-  rolle?: string;
   angebotId?: string;
   roomCode?: string | null;
   participantId?: string | null;
@@ -63,7 +55,7 @@ type Body = {
   expectedConfirmToken?: string | null;
 };
 
-const AKTIONEN = new Set<Aktion>(["lesen", "wunsch", "spieler_lesen", "spieler_bieten", "spieler_gegen_annehmen", "spieler_standard", "nachbessern", "anbieten", "zuruecknehmen", "gegen_annehmen", "gegen_ablehnen", "annehmen", "ablehnen", "gegenfordern"]);
+const AKTIONEN = new Set<Aktion>(["lesen", "wunsch", "nachbessern", "anbieten", "zuruecknehmen", "gegen_annehmen", "gegen_ablehnen", "annehmen", "ablehnen", "gegenfordern"]);
 
 export async function POST(request: Request) {
   try {
@@ -101,11 +93,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, wunsch: wunsch.ok ? { ...wunsch, paket } : wunsch });
     }
 
-    if (aktion === "spieler_lesen") {
-      const gesprochen = spielerGespraechLesen(gameState, saveId, teamId, body.angebotId?.trim() ?? "");
-      return NextResponse.json(gesprochen.ok ? { success: true, gespraech: gesprochen.gespraech, angebot: gesprochen.angebot } : { success: false, error: gesprochen.grund });
-    }
-
     const alsVerkaeufer = aktion === "annehmen" || aktion === "ablehnen" || aktion === "gegenfordern";
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
     const writeAuth = authorizeServerRoomWrite({
@@ -129,26 +116,6 @@ export async function POST(request: Request) {
     }
 
     const angebotId = body.angebotId?.trim() ?? "";
-    if (aktion === "spieler_bieten" || aktion === "spieler_gegen_annehmen" || aktion === "spieler_standard") {
-      const spielerAktion: SpielerAktion =
-        aktion === "spieler_bieten"
-          ? { art: "bieten", gehalt: Number(body.gehalt), laufzeit: Number(body.laufzeit), rolle: body.rolle as never }
-          : aktion === "spieler_gegen_annehmen"
-            ? { art: "gegen_annehmen" }
-            : { art: "standard" };
-      const runde = spielerGespraechRunde({ saveId, persistence, kaeuferTeamId: teamId, angebotId }, spielerAktion);
-      if (!runde.ok) return NextResponse.json({ success: false, error: runde.grund, ...antwortLesen(gameState) }, { status: 409 });
-      // Stehen die Bedingungen und ist das Fenster offen, bucht der Wechsel gleich (sonst im Fenster bzw. im naechsten Abschluss).
-      let ausfuehrungen: Awaited<ReturnType<typeof fuehreAngeboteAus>> = [];
-      try {
-        ausfuehrungen = fuehreAngeboteAus({ saveId, persistence, abschluss: false });
-      } catch {
-        // Die Einigung steht; die Ausfuehrung holt der naechste Abschluss nach.
-      }
-      const neu = persistence.getSaveById(saveId)?.gameState ?? runde.gameState;
-      notifyRoomGameplayWrite(writeAuth, { saveId, teamId, action: "transfermarkt_buy", eventType: "transfer_completed", affectedViews: ["team", "market", "inbox"], dryRun: false, success: true });
-      return NextResponse.json({ success: true, gespraech: runde.gespraech, angebot: (neu.seasonState.angebote ?? []).find((eintrag) => eintrag.id === angebotId) ?? runde.angebot, ausfuehrungen, ...antwortLesen(neu) });
-    }
     let ergebnis: AngebotAenderungErgebnis | { ok: true; gameState: typeof gameState } | { ok: false; grund: string };
     if (aktion === "anbieten") {
       const playerId = body.playerId?.trim() ?? "";

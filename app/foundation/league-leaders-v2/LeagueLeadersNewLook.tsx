@@ -177,7 +177,7 @@ const NL_LEADERS_PENDING_SLOT_CONFIG: Record<string, { ring: ReactNode; label: s
   },
   mvs: { ring: "MVS", label: "Marktwert-Score" },
   ovr: { ring: "OVR", label: "Gesamtstärke" },
-  training: { ring: "SP", label: "Trainings-Fortschritt" },
+  training: { ring: "AP", label: "Trainings-Fortschritt" },
   mostImproved: { ring: "MI", label: "Most Improved" },
 };
 

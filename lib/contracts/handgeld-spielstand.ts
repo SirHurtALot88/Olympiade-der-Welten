@@ -8,7 +8,6 @@ import { berechneHandgeld, type HandgeldInfo } from "@/lib/contracts/handgeld";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
 import { handgeldAktivFuer } from "@/lib/resolve/handgeld-regel";
-import { handgeldNurFreiAktivFuer } from "@/lib/resolve/handgeld-nur-frei";
 
 // Marktwerte der ganzen Spielerliste, aufsteigend, je Liste (Identitaet) gemerkt.
 // MARKTWERT-MODELL (21.12.): das Buch gehoert zum Schluessel, damit die Liste nach der Fortschreibung neu gebaut wird.
@@ -59,15 +58,13 @@ export function marktwertPerzentilListe(gameState: Pick<GameState, "players"> & 
   return (kleiner + (lo - kleiner) / 2) / werte.length;
 }
 
-/** Das Handgeld eines neuen Vertrags, oder `null`, solange die Regel nicht gilt (mit `handgeldNurFrei` auch `null` bei jedem Kauf mit Ablöse, also für Spieler, die noch in einem Kader stehen). */
+/** Das Handgeld eines neuen Vertrags, oder `null`, solange die Regel nicht gilt. */
 export function handgeldFuerKauf(
   gameState: GameState | null | undefined,
   player: Player | null | undefined,
   vertrag: { jahresgehalt: number | null | undefined; laufzeit: number },
 ): HandgeldInfo | null {
   if (!gameState || !player || !handgeldAktivFuer(gameState)) return null;
-  // HANDGELD-NUR-FREI (Chris 21.12.: „keine Ablöse, kein Handgeld“): wer noch in einem Kader steht, wird gekauft (Ablöse), dann gibt es kein Handgeld obendrauf. Nur Vertragslose bekommen es.
-  if (handgeldNurFreiAktivFuer(gameState) && gameState.rosters?.some((eintrag) => eintrag.playerId === player.id)) return null;
   return berechneHandgeld({ perzentil: marktwertPerzentilListe(gameState, player), jahresgehalt: vertrag.jahresgehalt, laufzeit: vertrag.laufzeit });
 }
 

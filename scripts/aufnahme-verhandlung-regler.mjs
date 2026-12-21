@@ -81,24 +81,6 @@ try {
     await knipse("07-paket-rot-kasse-und-gehalt-reichen-nicht");
     await oeffne("spielraum-runde2");
     await knipse("08-runde-2-gegenangebot-naeher-dran");
-    // S3 (21.12.): Interessen der Gegenseite (Mitbieter, Rivale, Wechselwunsch) und ohne Handgeld bei Kauf mit Ablöse.
-    await oeffne("interessen");
-    await knipse("09-interessen-mitbieter-und-rivale");
-    await oeffne("interessen-gegenangebot");
-    await knipse("10-gegenangebot-mit-verweis");
-    await oeffne("interessen-wechsel");
-    await knipse("11-wechselwunsch-und-veteran");
-    // S5 (21.12.): der Spieler redet nach der Klub-Einigung mit (Rollen wie im FM), Gegenforderung, Einigung mit Rolle, Nein.
-    await oeffne("gespraech-offen");
-    await knipse("12-spielergespraech-offen-rollen");
-    await page.getByTestId("spielerprofil-gespraech-rolle-star").click();
-    await knipse("13-rolle-star-gewaehlt");
-    await oeffne("gespraech-gegen");
-    await knipse("14-spieler-gegenforderung");
-    await oeffne("gespraech-einig");
-    await knipse("15-einigung-mit-rolle");
-    await oeffne("gespraech-nein");
-    await knipse("16-spieler-sagt-nein");
     bericht.push({ w, h, fehler });
     await ctx.close();
   }

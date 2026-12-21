@@ -24,12 +24,6 @@ export type AngebotWeg = {
   biete: (playerId: string, betrag: number, raten?: { raten: number; sofort: number }) => Promise<{ ok: boolean; reason: string | null }>;
   /** VERHANDLUNG-GEDULD (21.12.): Wunschvorschlag des Verkaeufers (nur lesen); fehlt der Weg oder liefert er `null`, bleibt der Kasten bei der einen Runde. */
   wunsch?: (playerId: string) => Promise<VerhandlungsWunsch | null>;
-  /** VERHANDLUNG-SPIELER (S5): das Gespraech mit dem Spieler nach der Klub-Einigung (lesen, bieten, Gegenforderung annehmen, Standard); fehlt der Weg, zeigt der Kasten es nicht. */
-  spieler?: (
-    angebotId: string,
-    aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard",
-    daten?: { gehalt: number; laufzeit: number; rolle: string },
-  ) => Promise<{ ok: boolean; reason: string | null; gespraech: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht | null }>;
   /** VERHANDLUNG-GEDULD: Gegenforderung annehmen oder ablehnen, Angebot zuruecknehmen, nachbessern (neue Runde mit Betrag und Zahlweise). */
   antworte?: (
     angebotId: string,

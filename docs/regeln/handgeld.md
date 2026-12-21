@@ -10,10 +10,6 @@ Quelle: `transferwelt/gesamtkonzept.md` Abschnitt 6 (Handgeld, Wunschlaufzeit), 
 - **Frage 20 (Beschluss):** Das Handgeld wird **über die Vertragslaufzeit verteilt zur Apron-Basis** gerechnet (Handgeld ÷ Laufzeit je Saison), damit niemand Gehalt in Handgeld verschiebt.
 - **Wunschlaufzeit** gibt es schon (Laufzeit-Forderung 28.11.). Neu: sie hängt auch an der Stärke.
 
-## Nur bei ablösefreien Wechseln (Chris 21.12., Stempel `handgeldNurFrei`)
-
-Chris: „Keine Ablöse, kein Handgeld“ (und umgekehrt: wer ablösefrei kommt, bekommt Handgeld). Wer einen Spieler von einem Team **kauft**, zahlt die Ablöse und nichts obendrauf. Bis 21.12. buchte H1 das Handgeld auch bei Käufen mit Ablöse (Vorschau, Menschen-Kauf, KI-Schnellkauf). Jetzt gibt `handgeldFuerKauf` (`lib/contracts/handgeld-spielstand.ts`) `null` für jeden Spieler, der noch in einem Kader steht; Vertragslose zahlen es weiter. Stempel `seasonState.handgeldNurFrei` (`lib/resolve/handgeld-nur-frei.ts`), **nur neue Spiele**, Rückweg `OLY_HANDGELD_NUR_FREI=alt` (Handgeld auch bei Ablöse-Käufen wie bisher), Notbremse `alt-sofort`. Der Angebotskasten zeigt die Handgeld-Zeile nur noch, wenn es welches gibt. Test `tests/verhandlung-interessen.test.ts`.
-
 ## Stempel und Rückweg
 
 - Unterstempel `seasonState.handgeldRegel` (`lib/resolve/handgeld-regel.ts`), Abfrage nur `handgeldAktivFuer(gameState)`: wahr nur, wenn der Oberschalter `verhandlungNeuFuer` wahr ist **und** dieser Stempel auf neu steht.
