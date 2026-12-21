@@ -5139,6 +5139,10 @@ export type SeasonState = {
   lohnKlassen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** DRAFT_GEHALT_RAHMEN (21.12., lib/resolve/draft-gehalt-rahmen.ts): Gehaltsrahmen im Startdraft, nur neue Spiele (`ursprung`). */
   draftGehaltRahmen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** DRAFT_GELD (21.12., lib/resolve/draft-geld.ts): mehr Gehaltsrahmen unserer Ligen im Startdraft, nur neue Spiele (`ursprung`). */
+  draftGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** AUSLAND_KADER (21.12., lib/resolve/ausland-kader.ts): Zielkader der Auslandsklubs je Gebiet und Liga, Hoechstkader 18, nur neue Spiele (`ursprung`). */
+  auslandKader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** LOHN_UNTEN (21.12., lib/resolve/lohn-unten.ts): Wechselliste der laufenden Saison, nur neue Spiele. */
   lohnUnten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**

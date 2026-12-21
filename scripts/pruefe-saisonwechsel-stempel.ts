@@ -141,6 +141,8 @@ import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
 import { ligageldFuer } from "@/lib/resolve/ligageld";
 import { lohnKlassenFuer } from "@/lib/resolve/lohn-klassen";
 import { draftGehaltRahmenFuer } from "@/lib/resolve/draft-gehalt-rahmen";
+import { draftGeldFuer } from "@/lib/resolve/draft-geld";
+import { auslandKaderFuer } from "@/lib/resolve/ausland-kader";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
 import { lohnGebietFuer } from "@/lib/resolve/lohn-gebiet";
 import { geldGebietFuer } from "@/lib/resolve/geld-gebiet";
@@ -315,6 +317,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("lohnGebiet", "lohnGebiet", lohnGebietFuer(gs, md)),
     z("geldGebiet", "geldGebiet", geldGebietFuer(gs, md)),
     z("draftGehaltRahmen", "draftGehaltRahmen", draftGehaltRahmenFuer(gs, md)),
+    z("draftGeld", "draftGeld", draftGeldFuer(gs, md)),
+    z("auslandKader", "auslandKader", auslandKaderFuer(gs, md)),
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
     z("vorstandGehaltBasis", "vorstandGehaltBasis", vorstandGehaltBasisFuer(gs, md)),
     z("auslandGehaltWelt", "auslandGehaltWelt", auslandGehaltWeltFuer(gs, md)),
