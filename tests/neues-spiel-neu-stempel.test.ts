@@ -1,7 +1,7 @@
 /**
- * NEUES SPIEL STEMPELT `neu` (21.12.): ein ueber `applyNewGameSetup` angelegtes Battle-Spiel traegt nach dem Speichern und Laden die Stempel `ligageld` und `lohnKlassen`
- * mit `ursprung: "neu"` (Laden und Saisonwechsel schalten nie von `alt` auf `neu`; ohne diesen Weg blieben beide Regeln in jedem echten neuen Spiel aus).
- * Mit dem Rueckweg `OLY_LIGAGELD=alt` startet ein neues Spiel `alt` (kein `ursprung`).
+ * NEUES SPIEL STEMPELT `neu` (21.12.): ein ueber `applyNewGameSetup` angelegtes Battle-Spiel traegt nach dem Speichern und Laden die Stempel `ligageld`, `lohnKlassen` und
+ * `marktwertModell` mit `ursprung: "neu"` (Laden und Saisonwechsel schalten nie von `alt` auf `neu`; ohne diesen Weg blieben die drei Regeln in jedem echten neuen Spiel aus).
+ * Mit dem Rueckweg `OLY_MARKTWERT=alt` startet ein neues Spiel `alt` (kein `ursprung`).
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -23,30 +23,30 @@ function legeAn(name: string) {
 
 beforeAll(async () => {
   process.env.OLY_APP_SQLITE_PATH = DB;
-  delete process.env.OLY_LIGAGELD;
+  delete process.env.OLY_MARKTWERT;
   neuesSpiel = await import("@/lib/game/new-game-setup-service");
   const { createPersistenceService } = await import("@/lib/persistence/persistence-service");
   persistence = createPersistenceService();
 }, 120_000);
 
 afterAll(() => {
-  delete process.env.OLY_LIGAGELD;
+  delete process.env.OLY_MARKTWERT;
   for (const endung of ["", "-wal", "-shm"]) fs.rmSync(`${DB}${endung}`, { force: true });
 });
 
 describe("Neues Spiel stempelt neu", () => {
-  it("Ligageld und Lohnklassen stehen nach dem Anlegen auf neu", () => {
+  it("Ligageld, Lohnklassen und Marktwert-Modell stehen nach dem Anlegen auf neu", () => {
     const ss = legeAn("neu-stempel");
-    for (const feld of ["ligageld", "lohnKlassen"]) {
+    for (const feld of ["ligageld", "lohnKlassen", "marktwertModell"]) {
       expect(ss[feld]?.wechsel?.[0]?.format, feld).toBe("neu");
       expect(ss[feld]?.ursprung, feld).toBe("neu");
     }
   }, 120_000);
 
-  it("Rueckweg OLY_LIGAGELD=alt: das neue Spiel startet alt", () => {
-    process.env.OLY_LIGAGELD = "alt";
+  it("Rueckweg OLY_MARKTWERT=alt: das neue Spiel startet alt", () => {
+    process.env.OLY_MARKTWERT = "alt";
     const ss = legeAn("neu-stempel-alt");
-    expect(ss.ligageld?.wechsel?.[0]?.format).toBe("alt");
-    expect(ss.ligageld?.ursprung).toBeUndefined();
+    expect(ss.marktwertModell?.wechsel?.[0]?.format).toBe("alt");
+    expect(ss.marktwertModell?.ursprung).toBeUndefined();
   }, 120_000);
 });
