@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/finance/sponsor-erwartung", () => ({ erwarteterSponsorFuerPlanung: () => 80, erwarteterSponsorFuerKaufplanung: () => 100 }));
 
 import type { GameState, Player, RosterEntry, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
-import { berechneVorstandBudgetStand, gehaltPolsterBedarf, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneVorstandBudgetStand, gehaltPolsterBedarf, pruefeKaufGegenRahmen, pruefeVerlaengerungGegenVorstandFreigabe, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { wirtschaftsRegelnFuerNeueSaison } from "@/lib/resolve/wirtschafts-regeln";
 
 const team = (teamId: string, human: boolean, cash = 200): Team =>
@@ -112,5 +112,48 @@ describe("Kauf haltbar: Gehalt ueber den festen Einnahmen ueber die Laufzeit aus
   it("der Pflichtkader bleibt ungesperrt", () => {
     const rahmen = { gedeckelt: true, pflichtKader: 8, abloeseFrei: 0, gehaltFrei: 0, grenzeFuer: () => ({ fee: 0, salary: 0 }), stand: standMit(70) } as unknown as KaufRahmen;
     expect(pruefeKaufGegenRahmen(rahmen, "H-1", { fee: 50, salary: 20, rosterBefore: 7, laufzeit: 5 }).ok).toBe(true);
+  });
+});
+
+describe("Kauf haltbar: auch die Verlaengerung rechnet ueber die Laufzeit (nicht nur der Kauf)", () => {
+  const mitKader = (gs: GameState, n: number, gehalt: number): GameState =>
+    ({
+      ...gs,
+      rosters: Array.from({ length: n }, (_, i) => ({ id: `r-${i}`, teamId: "H-1", playerId: `frei-${i}`, salary: gehalt, contractLength: 2 })),
+    }) as unknown as GameState;
+  const basis = () => mitKader(mitHaltbar(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(150), cash: 40 })), 12, 8);
+
+  it("Gehalt ueber den festen Einnahmen (80): Erhoehung kostet Polster ueber die Laufzeit, zu viel wird gesperrt", () => {
+    const gs = basis();
+    const s = stand(gs);
+    const polster = s.investition.freiAbloese ?? s.investition.frei;
+    expect(s.gehalt.ausgegeben).toBeGreaterThan(80);
+    const erhoehung = s.gehalt.frei * 0.9;
+    expect(erhoehung * 3).toBeGreaterThan(polster);
+    const kurz = pruefeVerlaengerungGegenVorstandFreigabe(gs, "H-1", { altesGehalt: 8, neuesGehalt: 8 + erhoehung, laufzeit: 1 });
+    const lang = pruefeVerlaengerungGegenVorstandFreigabe(gs, "H-1", { altesGehalt: 8, neuesGehalt: 8 + erhoehung, laufzeit: 4 });
+    expect(kurz.ok).toBe(true);
+    expect(lang.ok).toBe(false);
+    expect(lang.reason).toBe("vorstand_gehaltsbudget_nicht_freigegeben");
+  });
+  it("kleine Erhoehung, die das Polster ueber die Laufzeit deckt, geht durch", () => {
+    const gs = mitKader(mitHaltbar(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(150), cash: 200 })), 12, 8);
+    const s = stand(gs);
+    const polster = s.investition.freiAbloese ?? s.investition.frei;
+    const erhoehung = Math.min(s.gehalt.frei * 0.5, polster / 6);
+    expect(erhoehung).toBeGreaterThan(0);
+    expect(pruefeVerlaengerungGegenVorstandFreigabe(gs, "H-1", { altesGehalt: 8, neuesGehalt: 8 + erhoehung, laufzeit: 4 }).ok).toBe(true);
+  });
+  it("ohne Stempel, ohne Laufzeit oder bis zum Pflichtkader wie bisher", () => {
+    const gs = basis();
+    const s = stand(gs);
+    const polster = s.investition.freiAbloese ?? s.investition.frei;
+    const erhoehung = s.gehalt.frei * 0.9;
+    const e = { altesGehalt: 8, neuesGehalt: 8 + erhoehung };
+    expect(pruefeVerlaengerungGegenVorstandFreigabe(gs, "H-1", e).ok).toBe(true);
+    const ohne = mitKader(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(150) }), 12, 8);
+    expect(pruefeVerlaengerungGegenVorstandFreigabe(ohne, "H-1", { ...e, laufzeit: 4 }).ok).toBe(true);
+    const klein = mitKader(mitHaltbar(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(150) })), 8, 12);
+    expect(pruefeVerlaengerungGegenVorstandFreigabe(klein, "H-1", { ...e, laufzeit: 4 }).ok).toBe(true);
   });
 });

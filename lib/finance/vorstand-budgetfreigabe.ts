@@ -1151,7 +1151,7 @@ export function pruefeGebaeudeGegenStand(
 export function pruefeVerlaengerungGegenVorstandFreigabe(
   gameState: GameState,
   teamId: string,
-  input: { altesGehalt: number; neuesGehalt: number },
+  input: { altesGehalt: number; neuesGehalt: number; laufzeit?: number | null },
 ): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
   const erhoehung = input.neuesGehalt - input.altesGehalt;
   const stand = berechneVorstandBudgetStand(gameState, teamId);
@@ -1159,6 +1159,16 @@ export function pruefeVerlaengerungGegenVorstandFreigabe(
   if (erhoehung > stand.gehalt.frei + 1e-9) {
     zaehleSperre("verlaengerung", teamId);
     return { ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben", stand };
+  }
+  // KAUF HALTBAR (Stempel `kaufHaltbar`, 21.12.): dieselbe Haltbarkeit wie im Kaufweg. Die Gehaltserhoehung ueber den festen Einnahmen muss ueber die neue Laufzeit aus dem Polster
+  // (Abloese-Topf) gedeckt sein, sonst steigt das Gehalt beim Saisonwechsel an der Sperre vorbei. Kein harter Deckel: der Polster-Bonus der Quote bleibt. Kader bis zum Pflichtkader bleibt frei.
+  const bedarf = gehaltPolsterBedarf(stand, erhoehung, input.laufzeit);
+  if (bedarf > 0) {
+    const kader = gameState.rosters.filter((r) => r.teamId === teamId).length;
+    if (kader > pflichtKaderFuer(gameState) && bedarf > (stand.investition.freiAbloese ?? stand.investition.frei) + 1e-9) {
+      zaehleSperre("verlaengerung", teamId);
+      return { ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben", stand };
+    }
   }
   return { ok: true, reason: null, stand };
 }
