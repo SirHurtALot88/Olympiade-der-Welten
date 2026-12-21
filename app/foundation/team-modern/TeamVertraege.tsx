@@ -14,7 +14,6 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, type CSSProperties } from "react";
 
-import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
 import { BcPanel, NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
@@ -23,7 +22,7 @@ import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreiga
 import { contractShapeLabel } from "@/lib/foundation/contract-shape-label";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import type { KnopfStatus } from "@/lib/foundation/team-seite-karten";
-import { anteilAmGehalt, auslaufStand, formatSpanne, gehaltsSpanne10, gehaltsStufe4, kasseSpanne, vertrauenGrob, type VertragsEingabe } from "@/lib/foundation/team-seiten-ansichten";
+import { anteilAmGehalt, auslaufStand, formatSpanne, gehaltsStufe4, kasseSpanne, vertrauenGrob, type VertragsEingabe } from "@/lib/foundation/team-seiten-ansichten";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { Delta } from "@/components/foundation/broadcast/Delta";
@@ -153,7 +152,6 @@ export default function TeamVertraege({
     );
   };
 
-  const laufenAus = stand.nach[0];
   const budget = useMemo(() => (eigenesTeam ? berechneVorstandBudgetStand(gameState, team.teamId) : null), [eigenesTeam, gameState, team.teamId]);
   const formMix = useMemo(() => {
     const zaehler = new Map<string, number>();
@@ -167,7 +165,6 @@ export default function TeamVertraege({
   // Marker „geht“ / „bleibt“ (Stempel `transferImmer`): nur das eigene Team, gleiche Rechenstelle wie Chronik, Finanzen und Kader.
   const vormerkMarker = useMemo(() => (eigenesTeam ? vormerkMarkerNachEintrag(vormerkAnzeigeFuer(gameState, team.teamId)) : null), [eigenesTeam, gameState, team.teamId]);
   const maxGebunden = Math.max(1, ...stand.gebunden);
-  const summeAnzeige = eigenesTeam ? de(summeGehalt) : formatSpanne(gehaltsSpanne10(summeGehalt));
 
   return (
     <div className="tsv" data-testid="team-vertraege">
@@ -177,8 +174,6 @@ export default function TeamVertraege({
         kopfInhalt={
           <>
             {ligaFeldMw ? <SkalaSchild skala="liga" name={feldName} /> : null}
-            <span className="tsm-tag">{zeilen.length} Spieler</span>
-            {laufenAus > 0 ? <span className="tsm-tag w">{laufenAus} laufen aus</span> : null}
             {!eigenesTeam ? <span className="tsm-tag a" title="Fremdes Team: Laufzeiten und Marktwerte sind öffentlich, Gehälter nicht">Lesemodus</span> : null}
             <span className="tsv-hinweis">Gehalt groß je Saison, klein je Spieltag · ein Abgang durch Vertragsende ist ein ablösefreier Verkauf</span>
           </>
@@ -204,7 +199,6 @@ export default function TeamVertraege({
             <tbody>
               {sortiert.map((z) => {
                 const farbe = klassenKartenfarbe(z.className);
-                const ik = getClassIconSrc(z.className);
                 const rs = getRaceIconSrc(z.race ?? null);
                 const verl = statusVerlaengern(z);
                 const verk = statusVerkaufen(z);
@@ -234,10 +228,6 @@ export default function TeamVertraege({
                           </b>
                           <span className="tsm-sm">
                             <span className="tsm-kt" style={farbe ? ({ "--kf": farbe.farbe } as CSSProperties) : undefined}>
-                              {ik ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={ik} alt="" width={16} height={16} loading="lazy" />
-                              ) : null}
                               <KlassenFarbTag className={z.className} mitAchse={false} />
                             </span>
                             {z.race ? (
@@ -329,20 +319,17 @@ export default function TeamVertraege({
       </BcPanel>
 
       <aside className="tsv-seite">
-        <BcPanel titel="Wer läuft wann aus" aktionen={<span className="tsm-u">Auslauf</span>}>
+        <BcPanel titel="Wer läuft wann aus" aktionen={<span className="tsm-u" title="Ohne Verlängerung gehen die Spieler nach Vertragsende ablösefrei (das zählt als Verkauf). Der Pflichtkader ist nie gesperrt.">Auslauf</span>}>
           <div className="tsv-auslauf" data-testid="team-auslauf">
             {(["Nach Saison 1", "Nach Saison 2", "Nach Saison 3", "Später"] as const).map((text, i) => (
               <div key={text} className={`tsv-ak${i === 0 && stand.nach[0] > 0 ? " w" : ""}`}>
                 <small>{text}</small>
                 <strong className="bc-t">{stand.nach[i]}</strong>
-                <span className="bc-t">{eigenesTeam ? `${de(stand.gebunden[i])} C gebunden` : "Verträge"}</span>
+                <span className="bc-t">Verträge</span>
               </div>
             ))}
           </div>
-          <p className="tsv-satz">
-            {stand.nach[0]} von {stand.gesamt} Verträgen enden nach dieser Saison. Ohne Verlängerung gehen die Spieler ablösefrei (das zählt als Verkauf). Der Pflichtkader ist nie gesperrt.
-          </p>
-          <h4 className="tsv-ueb">Gebundene Gehälter je Saison {eigenesTeam ? <small>in C</small> : <small>Summe heute {summeAnzeige} C</small>}</h4>
+          <h4 className="tsv-ueb">Gebundene Gehälter je Saison {eigenesTeam ? <small>in C</small> : null}</h4>
           {eigenesTeam ? (
             <div className="tsv-saeulen" data-testid="team-gebunden">
               {stand.gebunden.map((g, i) => (
@@ -357,12 +344,11 @@ export default function TeamVertraege({
             <p className="tsv-satz">Die Gehaltssumme fremder Teams ist nur in 10er-Schritten sichtbar.</p>
           )}
         </BcPanel>
-        <BcPanel titel={eigenesTeam ? "Zwei Budgets" : "Geld-Lage"} aktionen={budget ? <span className="tsm-u">Vorstand gibt {Math.round(budget.wirksamerAnteil * 100)} % frei</span> : null}>
+        <BcPanel titel={eigenesTeam ? "Zwei Budgets" : "Geld-Lage"}>
           {budget ? (
             <div className="tsv-bud" data-testid="team-budgets">
               <div className="tsv-bz">
                 <span>Transfer- und Investitionstopf</span>
-                <b className="bc-t">{de(budget.investition.frei)} C frei</b>
               </div>
               <div className="tsv-bal" title={budget.investition.grund}>
                 <i style={{ width: `${budget.investition.gesamt > 0 ? Math.max(0, Math.min(100, (budget.investition.ausgegeben / budget.investition.gesamt) * 100)) : 0}%` }} />
@@ -372,7 +358,7 @@ export default function TeamVertraege({
                 {budget.investition.ausgegeben > budget.investition.gesamt + 0.05
                   ? ` (${de(budget.investition.ausgegeben - budget.investition.gesamt)} C über dem Topf)`
                   : ""}
-                . {budget.grund}
+                .
               </small>
               {budget.investition.raten ? (
                 <small className="tsv-bn" data-testid="team-ablose-raten" title="Bei einer Ablöse in Raten zählt in jeder Saison nur der Teil, der in dieser Saison fällig wird: die Anzahlung beim Kauf und die Raten zur Saisonmitte.">
@@ -385,7 +371,6 @@ export default function TeamVertraege({
               ) : null}
               <div className="tsv-bz">
                 <span>Gehaltstopf je Saison</span>
-                <b className="bc-t">{de(budget.gehalt.frei)} C frei</b>
               </div>
               <div className="tsv-bal g" title={budget.gehalt.grund}>
                 <i style={{ width: `${budget.gehalt.gesamt > 0 ? Math.max(0, Math.min(100, (budget.gehalt.ausgegeben / budget.gehalt.gesamt) * 100)) : 0}%` }} />
@@ -393,12 +378,6 @@ export default function TeamVertraege({
               <small className="tsv-bn">
                 Gebunden {de(budget.gehalt.ausgegeben)} von {de(budget.gehalt.gesamt)} C je Saison, das sind {de(gehaltJeSpieltag(budget.gehalt.ausgegeben) ?? 0, 2)} C je Spieltag.
               </small>
-              <div className="tsv-bz">
-                <span>Vertrauen des Vorstands</span>
-                <b className="bc-t">
-                  {budget.vertrauen != null ? `${de(budget.vertrauen)} von 10` : "—"} → {Math.round(budget.wirksamerAnteil * 100)} %
-                </b>
-              </div>
               <div className="tsv-bz">
                 <span>Vertragsmix</span>
                 <b>{formMix.map(([t, n]) => `${n} ${t}`).join(" · ") || "—"}</b>
@@ -411,16 +390,8 @@ export default function TeamVertraege({
                 <b className="bc-t">{kasse != null ? `${formatSpanne(kasseSpanne(kasse, team.teamId, gameState.season?.id ?? ""))} C` : "—"}</b>
               </div>
               <div className="tsv-bz">
-                <span>Gehälter je Saison</span>
-                <b className="bc-t">{formatSpanne(gehaltsSpanne10(summeGehalt))} C</b>
-              </div>
-              <div className="tsv-bz">
                 <span>Vorstand</span>
                 <b>{grob ? `Vertrauen ${grob}` : "—"}</b>
-              </div>
-              <div className="tsv-bz">
-                <span>Marktwert des Kaders</span>
-                <b className="bc-t">{de(zeilen.reduce((s, z) => s + (z.mw ?? 0), 0))} C</b>
               </div>
               <p className="tsv-satz">Budgets und Freigabe eines fremden Teams sind nicht einsehbar. Öffentlich sind Laufzeiten, Marktwerte und bezahlte Ablösen.</p>
             </div>
