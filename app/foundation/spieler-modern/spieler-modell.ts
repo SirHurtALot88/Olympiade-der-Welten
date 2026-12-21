@@ -38,7 +38,7 @@ import {
 } from "@/lib/training/trainings-vorlieben-sicht";
 import { leiteTrainingsVorliebenAb, vorliebeArt, vorliebeFaktor, type VorliebeArt } from "@/lib/training/trainings-vorlieben";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
-import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
+import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import { attributKuerzel } from "@/lib/ui/attribut-kuerzel";
 
@@ -253,7 +253,7 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
   const saisonId = gameState.season?.id ?? "";
   const vorliebenAktiv = trainingsVorliebenAktivFuer(gameState);
   // VK_WEG (Stempel `vkWeg`): kein Verkaufspreis in der Liste, nur der Marktwert.
-  const vkWeg = vkWegAktivFuer(gameState);
+  const vkWeg = VK_ANZEIGE_WEG;
   const marketing = basis.mitGeld && marketingAktiv(gameState);
   const werbeKarten = new Map<string, { werbewert: number; werbegeld: number }>();
   const ligaVon = new Map<string, 1 | 2 | null>();

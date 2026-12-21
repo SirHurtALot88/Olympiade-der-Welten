@@ -223,7 +223,7 @@ export const KAPITEL: readonly Kapitel[] = [
       {
         id: "markt.verkaufen", art: "K", ziel: t("tm-reiter-verkauf"),
         titel: "Verkaufen und Transferfenster",
-        was: "Der Reiter „Verkauf“ zeigt deine eigenen Spieler mit ihrem Verkaufswert. Gewechselt wird in zwei Fenstern: Saisonmitte und Saisonwechsel.",
+        was: "Der Reiter „Verkauf“ zeigt deine eigenen Spieler mit ihrem Marktwert. Gewechselt wird in zwei Fenstern: Saisonmitte und Saisonwechsel.",
         tust: "Ist ein Fenster offen: Spieler wählen, Erlös ansehen, bestätigen. Sonst auf „vormerken“ klicken, das lässt sich zurücknehmen.",
         wirkt: "Vorgemerkte Spieler spielen und kosten weiter, bis das nächste Fenster sie zum Wert von dann abgibt. Der Käufer übernimmt den Vertrag.",
         bereich: "transfers",

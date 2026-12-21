@@ -1,6 +1,5 @@
 "use client";
 
-import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { useMemo } from "react";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -10,7 +9,6 @@ import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { istOffeneForderung, offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { Tafel, geld, marktwertGeld, zahl } from "./bausteine";
-import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
 import { GehaltAusLage } from "./GehaltAusLage";
 import { VerhandlungsStart } from "./VerhandlungsFenster";
@@ -168,15 +166,7 @@ export function TabVertrag({
           <span>Kaufpreis</span>
           <strong className="spr-t">{geld(data.purchasePrice, 1)}</strong>
         </div>
-        {/* VK_WEG (Stempel `vkWeg`, Chris 21.12.): kein Verkaufswert, es zählen Marktwert und Ablöse. */}
-        {vkWegAktivFuer(modell.gameState ?? null) ? null : (
-          <div className="spr-zeile">
-            <span>Verkaufswert (erwartet)</span>
-            <strong className="spr-t">
-              <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
-            </strong>
-          </div>
-        )}
+        {/* VK entfaellt (Chris 21.12.): kein Verkaufswert in der Akte, es zaehlen Marktwert und Abloese. */}
         <RichtpreisAbloese abloese={data.transferContext.abloese} />
         {kader ? (
           <div className="spr-zeile" data-testid="spielerprofil-gehalt-kader">

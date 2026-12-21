@@ -1,6 +1,5 @@
 "use client";
 
-import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { PassendText } from "@/components/foundation/PassendText";
 import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -483,8 +482,7 @@ export default function KaderAnsichten(props: Props) {
                     <div className="z" data-testid="tm-verkauf-aufloesung"><span title="Ohne Käufer gibt es kein Geld vom Markt: Du löst den Vertrag auf und zahlst die Hälfte des Restgehalts als Abfindung. Ein Verkauf an einen anderen Klub bleibt normal (Spielervermittler, Angebot).">Kein Käufer: Vertrag auflösen</span><b className="t">kein Erlös</b></div>
                   ) : (
                     <>
-                      {vkWegAktivFuer(vormerkGameState) ? null : <div className="z"><span>Verkaufsfaktor</span><b className="t">{vorschau?.saleFactor != null ? de(vorschau.saleFactor, 2) : "—"}</b></div>}
-                      <div className="z"><span>{vkWegAktivFuer(vormerkGameState) ? (heuteGeschaetzt ? "Preis · heute geschätzt" : "Preis") : heuteGeschaetzt ? "Verkaufspreis · heute geschätzt" : "Verkaufspreis"}</span><b className="t">{betragC(vorschau?.salePrice ?? null)}</b></div>
+                                            <div className="z"><span>{heuteGeschaetzt ? "Preis · heute geschätzt" : "Preis"}</span><b className="t">{betragC(vorschau?.salePrice ?? null)}</b></div>
                     </>
                   )}
                   {vorschau?.buyoutCost != null && vorschau.buyoutCost > 0 && (

@@ -41,7 +41,7 @@ import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { buildExpectedSellValueByPlayerId } from "@/lib/market/transfermarkt-expected-sell-value";
 import { buildCaptainCandidateProfiles, buildCaptainEffectExplanations, getTeamCaptainEffectsTooltip } from "@/lib/morale/team-captain-service";
 import { resolveMwVkAnzeige } from "@/lib/foundation/teams-portrait-sell-value";
-import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
+import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
 import type { ExpectedSellValueEntry } from "@/lib/market/transfermarkt-expected-sell-value";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
@@ -234,7 +234,7 @@ export default function TeamModern(props: TeamModernProps) {
   const { selectedTeam, gameState, viewerTeamId, tab, rows } = props;
   const eigenesTeam = Boolean(selectedTeam.humanControlled);
   // VK_WEG (Stempel `vkWeg`, Chris 21.12.): kein Verkaufspreis auf Karten, Kacheln, Liste und Sortierung; es steht der Marktwert.
-  const vkWeg = vkWegAktivFuer(gameState);
+  const vkWeg = VK_ANZEIGE_WEG;
   const darfVerwalten = Boolean(props.selectedTeamCanManage) && eigenesTeam;
   const [ansicht, setAnsicht] = useState<"karten" | "liste" | "landkarte">("karten");
   const [kapitaenOffen, setKapitaenOffen] = useState(false);

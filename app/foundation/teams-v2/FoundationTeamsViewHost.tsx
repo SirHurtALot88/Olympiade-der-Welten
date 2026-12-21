@@ -203,7 +203,7 @@ export default function FoundationTeamsViewHost({
       resolveMwVkAnzeige({
         marketValue: marktwertFuerSort(row.entry, row.player),
         vkBrutto: sellForSort?.get((row.player as unknown as { id: string }).id)?.grossSalePrice,
-        vkSichtbar: selectedTeam.humanControlled,
+        vkSichtbar: false,
       }).zahl,
     [marktwertFuerSort, sellForSort, selectedTeam.humanControlled],
   );

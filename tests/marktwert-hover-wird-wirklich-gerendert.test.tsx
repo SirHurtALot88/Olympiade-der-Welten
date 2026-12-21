@@ -115,17 +115,14 @@ function rendere(opt: { mitHerleitung: boolean; mitVk: boolean }) {
 }
 
 describe("Marktwert-/Verkaufspreis-Hover · wirklich gerendert", () => {
-  it("zeigt bei einem fremden Spieler mit Kader Verkaufsfaktor und Preis", () => {
+  it("zeigt bei einem fremden Spieler mit Kader keinen Verkaufspreis, keinen Verkaufsfaktor und kein Bracket mehr (VK entfaellt, Chris 21.12.)", () => {
     // viewerTeamId ist null: der Spieler ist fuer den Betrachter fremd.
     const { markup } = rendere({ mitHerleitung: true, mitVk: true });
-    expect(markup).toContain("Verkaufspreis — ");
-    expect(markup).toContain("Rang-Faktor");
-    expect(markup).toContain("Platz 5 von 40 in Bracket 4");
-    expect(markup).toContain("Rangbonus");
-    expect(markup).toContain("= Verkaufsfaktor");
-    expect(markup).not.toContain("Grundfaktor");
-    // Hauptzahl ist der Verkaufspreis, nicht der Marktwert.
-    expect(markup).toContain("40,5");
+    expect(markup).not.toContain("Verkaufspreis");
+    expect(markup).not.toContain("Rang-Faktor");
+    expect(markup).not.toContain("Bracket");
+    expect(markup).not.toContain("Rangbonus");
+    expect(markup).not.toContain("= Verkaufsfaktor");
   });
 
   it("zeigt die Aufteilung nach Disziplin und Rang fuer niemanden mehr (Spoiler)", () => {
@@ -138,12 +135,10 @@ describe("Marktwert-/Verkaufspreis-Hover · wirklich gerendert", () => {
     }
   });
 
-  it("steht vor dem Darueberfahren auf `hidden` — sichtbar wird es erst per Maus", () => {
+  it("kein Verkaufspreis-Hover mehr, auch nicht versteckt (VK entfaellt, Chris 21.12.)", () => {
     const { markup } = rendere({ mitHerleitung: false, mitVk: true });
-    const anfang = markup.indexOf('aria-label="Verkaufspreis ');
-    expect(anfang).toBeGreaterThan(0);
-    const oeffnend = markup.lastIndexOf("<div", anfang);
-    expect(markup.slice(oeffnend, anfang + 120)).toContain("hidden");
+    expect(markup).not.toContain('aria-label="Verkaufspreis ');
+    expect(markup).toContain("spm-mw");
   });
 
   it("rendert die Zelle weiterhin, auch ohne Verkaufsvorschau (freier Spieler: nur Marktwert, kein Panel)", () => {

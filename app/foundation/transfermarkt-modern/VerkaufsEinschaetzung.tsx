@@ -127,7 +127,7 @@ export function VerkaufsEinschaetzungFenster({
           </div>
           <div className="dg">
             <div>
-              <VerkaufsSpielerSpalte subject={subject} besteDisziplin={besteDisziplin} bild={bild} gehalt={gehalt} laufzeit={laufzeit} mw={mw} mwAktuell={info?.marktwert ?? null} preis={preis} vkWeg={vkWegAktivFuer(gameState as never)} />
+              <VerkaufsSpielerSpalte subject={subject} besteDisziplin={besteDisziplin} bild={bild} gehalt={gehalt} laufzeit={laufzeit} mw={mw} mwAktuell={info?.marktwert ?? null} preis={preis} vkWeg />
               <PassungsKacheln info={info} gameState={gameState as unknown as GameState} teamId={teamId} playerId={subject.playerId} />
             </div>
             <div>
@@ -159,7 +159,7 @@ export function VerkaufsEinschaetzungFenster({
                       </div>
                     </div>
                     <div className="fw" data-testid="roster-sell-peek-zahlen">
-                      <div className="z"><span>Ablöse brutto</span><b className="t" title={SAISON_MW_ERKLAERUNG}>{betragC(preis)}<small>{vkWegAktivFuer(gameState as never) ? "nach Marktwert" : "Saison-MW × Faktor"}</small></b></div>
+                      <div className="z"><span>Ablöse brutto</span><b className="t" title={SAISON_MW_ERKLAERUNG}>{betragC(preis)}<small>{vkWegAktivFuer(gameState as never) ? "nach Marktwert" : ""}</small></b></div>
                       <div className="z"><span>Restgehalt zahlt der Verkäufer</span><b className="t">{restgehalt != null && restgehalt > 0 ? `−${betragC(restgehalt).replace("−", "")}` : betragC(0)}<small>{restgehalt != null && restgehalt > 0 ? "geht vom Brutto ab" : "keines fällig"}</small></b></div>
                       <div className="z sum"><span>Netto-Erlös</span><b className="t">{betragC(netto)}</b></div>
                       <div className="z"><span>Kader danach</span><b className="t">{preview.rosterAfter ?? "—"}</b></div>

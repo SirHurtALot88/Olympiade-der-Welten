@@ -24,6 +24,9 @@ export type VkWegStempel = RegelStempel<VkWeg> & { ursprung?: "neu" };
 
 export const VK_WEG_VORGABE: VkWeg = "neu";
 
+/** Anzeige (Chris 21.12., PM): der VK steht in KEINEM Spielstand mehr in der Oberfläche, auch nicht in laufenden. Nur die Preis-Rechnung hängt am Stempel. */
+export const VK_ANZEIGE_WEG = true;
+
 const kern = definiereRegelStempel<VkWeg>({
   feld: "vkWeg",
   envName: "OLY_VK_WEG",
