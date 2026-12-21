@@ -19,7 +19,11 @@ export type VorstandGehaltBasis = "alt" | "neu";
 export type VorstandGehaltBasisWechsel = RegelWechsel<VorstandGehaltBasis>;
 
 /** `ursprung: "neu"` = das Spiel wurde als Gehalt-nach-Einnahmen-Spiel angelegt (einzige Marke, die den Rueckweg von der Dauerregel `alt` unterscheidet). */
-export type VorstandGehaltBasisStempel = RegelStempel<VorstandGehaltBasis> & { ursprung?: "neu" };
+export type VorstandGehaltBasisStempel = RegelStempel<VorstandGehaltBasis> & {
+  ursprung?: "neu";
+  /** DYNAMISCHE GEHALTSQUOTE (21.12., `lib/finance/vorstand-quote-dynamisch.ts`): nur Spiele, die damit angelegt wurden; sie wandert mit jedem Stempel in die naechste Saison. */
+  quote?: "dynamisch";
+};
 
 export const VORSTAND_GEHALT_BASIS_VORGABE: VorstandGehaltBasis = "neu";
 
@@ -52,9 +56,20 @@ export function vorstandGehaltBasisStempelNachLaden(gameState: Quelle, schalter?
   return kern.stempelNachLaden(gameState, schalter ?? wirksamerSchalter(gameState));
 }
 
-function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState: T, stempel: RegelStempel<VorstandGehaltBasis> | null, ursprungNeu: boolean): T {
+/** Traegt dieses Spiel die Marke der dynamischen Gehaltsquote? (Marke, nicht Schalter: ein Spiel ohne Marke bleibt bei der festen Quote.) */
+function traegtQuoteMarke(gameState: Quelle): boolean {
+  return gameState?.seasonState?.vorstandGehaltBasis?.quote === "dynamisch";
+}
+
+/** Schalter `OLY_VORSTAND_QUOTE`: `alt` legt NEUE Spiele ohne die dynamische Quote an (Rueckweg), alles andere mit. */
+export function vorstandQuoteSchalterDynamisch(): boolean {
+  const roh = (process.env["OLY_VORSTAND_QUOTE"] ?? "").trim().toLowerCase();
+  return !(roh === "alt" || roh === "aus" || roh === "alt-sofort" || roh === "aus-sofort");
+}
+
+function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState: T, stempel: RegelStempel<VorstandGehaltBasis> | null, ursprungNeu: boolean, quoteMarke = false): T {
   if (!gameState?.seasonState || !stempel) return gameState;
-  const neu: VorstandGehaltBasisStempel = ursprungNeu ? { ...stempel, ursprung: "neu" } : stempel;
+  const neu: VorstandGehaltBasisStempel = ursprungNeu ? { ...stempel, ursprung: "neu", ...(quoteMarke ? { quote: "dynamisch" as const } : {}) } : stempel;
   const alt = (gameState.seasonState as unknown as Record<string, unknown>).vorstandGehaltBasis;
   if (alt && JSON.stringify(alt) === JSON.stringify(neu)) return gameState;
   return { ...gameState, seasonState: { ...gameState.seasonState, vorstandGehaltBasis: neu } };
@@ -63,14 +78,17 @@ function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState
 /** LADE-MIGRATION, SAISONWECHSEL und SPIELTAG: setzt bzw. ergaenzt `seasonState.vorstandGehaltBasis`, ohne je von `alt` auf `neu` zu schalten. Rein und idempotent. */
 export function stempleVorstandGehaltBasis<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
   if (!gameState?.seasonState) return gameState;
-  return schreibe(gameState, vorstandGehaltBasisStempelNachLaden(gameState as Quelle), istVorstandGehaltBasisSpiel(gameState as Quelle));
+  return schreibe(gameState, vorstandGehaltBasisStempelNachLaden(gameState as Quelle), istVorstandGehaltBasisSpiel(gameState as Quelle), traegtQuoteMarke(gameState as Quelle));
 }
 
 /** NEUES SPIEL (einziger Weg nach `neu`): stempelt ab Saison 1 mit dem Schalter des Servers. Rein und idempotent. */
 export function stempleVorstandGehaltBasisNeuesSpiel<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
   if (!gameState?.seasonState) return gameState;
   const schonAlt = Boolean(gameState.seasonState.vorstandGehaltBasis) && !istVorstandGehaltBasisSpiel(gameState as Quelle);
-  return schreibe(gameState, kern.stempelNachLaden(gameState as Quelle, schonAlt ? "alt" : kern.schalter()), !schonAlt && kern.schalter() === "neu");
+  const neuesSpiel = !schonAlt && kern.schalter() === "neu";
+  // Marke bleibt, wenn der Stand sie schon traegt; ein frisches Spiel bekommt sie nur mit dem Schalter (Rueckweg `OLY_VORSTAND_QUOTE=alt`).
+  const quoteMarke = neuesSpiel && (traegtQuoteMarke(gameState as Quelle) || vorstandQuoteSchalterDynamisch());
+  return schreibe(gameState, kern.stempelNachLaden(gameState as Quelle, schonAlt ? "alt" : kern.schalter()), neuesSpiel, quoteMarke);
 }
 
 /** Die Regel eines Spieltags (EINE Quelle fuer Host, Runner und Motor). Ohne gueltigen Stempel der Saison: Wert der Vorsaison, sonst `alt`. */
@@ -91,4 +109,16 @@ export function vorstandGehaltBasisNotbremse(): boolean {
 export function vorstandGehaltBasisAktivFuer(gameState: Quelle | null | undefined, matchdayId?: string | null): boolean {
   if (!gameState || vorstandGehaltBasisNotbremse()) return false;
   return vorstandGehaltBasisFuer(gameState, matchdayId) === "neu";
+}
+
+/** NOTBREMSE `OLY_VORSTAND_QUOTE=alt-sofort`: die dynamische Quote ruht sofort fuer jeden Spielstand (feste Quote nach Vertrauen). */
+export function vorstandQuoteNotbremse(): boolean {
+  const roh = (process.env["OLY_VORSTAND_QUOTE"] ?? "").trim().toLowerCase();
+  return roh === "alt-sofort" || roh === "aus-sofort";
+}
+
+/** Gilt die dynamische Gehaltsquote? EINE Frage fuer alle Rechenstellen: Gehalt-nach-Einnahmen aktiv UND das Spiel traegt die Marke UND keine Notbremse. */
+export function vorstandQuoteDynamischAktivFuer(gameState: Quelle | null | undefined, matchdayId?: string | null): boolean {
+  if (!gameState || vorstandQuoteNotbremse()) return false;
+  return vorstandGehaltBasisAktivFuer(gameState, matchdayId) && traegtQuoteMarke(gameState);
 }

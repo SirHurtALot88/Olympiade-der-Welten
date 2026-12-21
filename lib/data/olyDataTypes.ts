@@ -2670,6 +2670,25 @@ export type VorstandBudgetProtokollEintrag = {
   betrag?: number;
 };
 
+/** Eine Zeile der Quoten-Rechnung (Anzeige im Vorstandsgespraech: gezeigt = gebucht). */
+export type VorstandQuoteZeile = { schluessel: string; punkte: number; text: string };
+
+/**
+ * DYNAMISCHE GEHALTSQUOTE (21.12.): was der Vorstand einem Team fuer EINE Saison freigibt, eingefroren zum Saisonstart (nie mitten in der Saison neu gerechnet).
+ * `punkte` = gedaempfte Quote (100 = feste Einnahmen), `ziel` = Zielquote Q* vor der Daempfung, `boostMax` = was das Polster ueber der Ruecklage hoechstens traegt.
+ */
+export type VorstandQuoteEintrag = {
+  seasonId: string;
+  punkte: number;
+  ziel: number;
+  boostMax: number;
+  zeilen: VorstandQuoteZeile[];
+  /** Kasse, feste Einnahmen und Quote zum Saisonstart: Grundlage von Betriebsergebnis, Absturz-Schutz und Daempfung der Folgesaison. */
+  kasse: number;
+  festeEinnahmen: number;
+  vorjahr?: { seasonId: string; punkte: number; kasse: number; festeEinnahmen: number } | null;
+};
+
 export type VorstandBudgetZustand = {
   seasonId: string;
   /** C Jahresgehalt, die vom Transfer- in den Gehaltstopf geschoben wurden (negativ: umgekehrt). */
@@ -4848,6 +4867,8 @@ export type SeasonState = {
   boardConfidence?: Record<string, TeamBoardConfidenceRecord>;
   /** Finanzkonzept V2: Umschichten, Ruecklage anzapfen, "Alles auf eine Karte" je Team (siehe `VorstandBudgetZustand`). */
   vorstandBudget?: Record<string, VorstandBudgetZustand>;
+  /** DYNAMISCHE GEHALTSQUOTE (21.12., `lib/finance/vorstand-quote-dynamisch.ts`): je Team die zum Saisonstart eingefrorene Quote des Vorstands (Punkte, 100 = Basis). */
+  vorstandQuote?: Record<string, VorstandQuoteEintrag>;
   /** Budget-Vereinbarung je Team in der laufenden Saison (23.11., `BudgetVereinbarungStempel`). */
   budgetVereinbarung?: Record<string, BudgetVereinbarungStempel>;
   /** Vorstandsgespraeche je Team (Office 21.11). */

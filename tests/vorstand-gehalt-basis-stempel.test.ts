@@ -43,7 +43,7 @@ describe("vorstandGehaltBasis: Stempel, nur neue Spiele, Rueckweg", () => {
 
   it("neues Spiel: Stempel neu ab Saisonbeginn mit Marke, idempotent", () => {
     const gs = stempleVorstandGehaltBasisNeuesSpiel(spielstand());
-    expect(gs.seasonState.vorstandGehaltBasis).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" });
+    expect(gs.seasonState.vorstandGehaltBasis).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", quote: "dynamisch" });
     expect(stempleVorstandGehaltBasisNeuesSpiel(gs)).toBe(gs);
     expect(stempleVorstandGehaltBasis(gs)).toBe(gs);
     expect(vorstandGehaltBasisFuer(gs, "season-1-md-1")).toBe("neu");
@@ -72,7 +72,7 @@ describe("vorstandGehaltBasis: Stempel, nur neue Spiele, Rueckweg", () => {
   it("Saisonwechsel: ein neues Spiel fuehrt neu fort (Marke wandert mit)", () => {
     const s1 = stempleVorstandGehaltBasisNeuesSpiel(spielstand());
     const s2 = stempleVorstandGehaltBasis(spielstand([], 2, { vorstandGehaltBasis: s1.seasonState.vorstandGehaltBasis }));
-    expect(s2.seasonState.vorstandGehaltBasis).toEqual({ seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" });
+    expect(s2.seasonState.vorstandGehaltBasis).toEqual({ seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", quote: "dynamisch" });
     expect(vorstandGehaltBasisFuer(s2, "season-2-md-1")).toBe("neu");
   });
 
