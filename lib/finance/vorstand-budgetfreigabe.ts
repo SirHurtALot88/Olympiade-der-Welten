@@ -55,6 +55,7 @@ import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsa
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
 import { gehaltBasisNeuFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { QUOTE_MAX, QUOTE_MIN, QUOTE_OHNE_BOOST, vorstandQuoteFuer } from "@/lib/finance/vorstand-quote-dynamisch";
 
 /** Untergrenze der Gehalts-Quote (Chris 18.11.: der Vorstand kuerzt das Gehaltsbudget hoechstens auf 75 %). */
 export const GEHALTS_QUOTE_UNTERGRENZE = 0.75;
@@ -619,8 +620,14 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // GEHALT NACH EINNAHMEN (Stempel `vorstandGehaltBasis`, 21.12.): Basis aus den FESTEN Einnahmen (Ligageld, Sponsor-Garantie; Fans/Marketing sind Puffer); ohne Stempel die alte Rechnung max(Sponsor, Zielgehalt).
   const basisNeu = gehaltBasisNeuFuer(gameState, teamId, zielgehalt);
   const basis = basisNeu?.basis ?? Math.max(sponsor, zielgehalt);
-  const gehaltsQuote = alle || freigabe.anteil >= 1 ? 1 : Math.max(GEHALTS_QUOTE_UNTERGRENZE, freigabe.anteil);
-  const gehaltBudget0 = gehaltsQuote * basis;
+  // DYNAMISCHE GEHALTSQUOTE (21.12.): ab Saison 2 und mit der Marke im Spielstand ersetzt die zum Saisonstart eingefrorene Quote (75 bis 150 Punkte) die Vertrauensstufe. Die Hebel des
+  // Budget-Gespraechs (Schritte, Bescheiden, Anheben) verschieben sie um denselben Abstand, den sie auf der Vertrauensstufe verschieben, bleiben aber unter der Boost-Grenze.
+  const dyn = alle || !basisNeu ? null : vorstandQuoteFuer(gameState, teamId);
+  const hebelVerschiebung = dyn && freigabe.grund === "vertrauen" && freigabe.vertrauen != null ? freigabe.anteil - stufeFuerVertrauen(freigabe.vertrauen, vorstandStufenFuer(gameState)).anteil : 0;
+  const dynPunkte = dyn ? Math.min(Math.max(QUOTE_MIN, dyn.punkte + 100 * hebelVerschiebung), Math.max(QUOTE_OHNE_BOOST, dyn.boostMax, QUOTE_MIN), QUOTE_MAX) : null;
+  const gehaltsQuote = dynPunkte != null ? dynPunkte / 100 : alle || freigabe.anteil >= 1 ? 1 : Math.max(GEHALTS_QUOTE_UNTERGRENZE, freigabe.anteil);
+  // Ueber 100 % rechnet die Quote auf die festen Einnahmen selbst (nicht auf die Basis mit der Zielgehalt-Toleranz), damit sich 10 % Toleranz und 50 % Boost nie multiplizieren.
+  const gehaltBudget0 = dynPunkte != null && gehaltsQuote > 1 ? Math.max(basis, gehaltsQuote * basisNeu!.einnahmen) : gehaltsQuote * basis;
 
   // Ruecklage-Ziel nach Finanzwert (ab Saison 2 voll, Konzept 1) und Gehaltspuffer.
   const identity = gameState.teamIdentities?.find((i) => i.teamId === teamId);
@@ -742,11 +749,15 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       : -Math.max(0, Math.min(-rahmenAnteil * basis, gehaltBudget0 - GEHALTS_QUOTE_UNTERGRENZE * basis));
   const gehaltGesamt0 = gedeckelt ? gehaltBudget0 + umschicht + sonderGehalt + gehaltAufschlag : Math.max(basis, gehaltsSumme);
   // Harte Sperre auf die kalkulierten Einnahmen (Chris 21.12.: 80 Einnahmen, Rahmen 110 % -> hoechstens 88). Greift nur auf die Zusaetze; die Quote selbst liegt darunter.
-  const gehaltGesamt = gedeckelt && basisNeu ? Math.min(gehaltGesamt0, Math.max(basisNeu.sperre, gehaltBudget0)) : gehaltGesamt0;
+  // Bei dynamischer Quote reicht die Sperre bis zur Quote selbst (110 % oder mehr, nie ueber 150 %): die Rahmen-Zusaetze koennen den Boost nicht ueberbieten.
+  const sperre = basisNeu ? (dynPunkte != null ? Math.max(basisNeu.sperre, (dynPunkte / 100) * basisNeu.einnahmen) : basisNeu.sperre) : 0;
+  const gehaltGesamt = gedeckelt && basisNeu ? Math.min(gehaltGesamt0, Math.max(sperre, gehaltBudget0)) : gehaltGesamt0;
   let gehaltFrei = Math.max(0, gehaltGesamt - gehaltsSumme);
   const gehaltFreiVorUmschicht = Math.max(0, gehaltGesamt - umschicht - gehaltsSumme);
   const gehaltGrund = !gedeckelt
     ? "Saison 1: Gehaltsbudget voll freigegeben."
+    : basisNeu && dynPunkte != null
+      ? `Gehaltsbudget nach den festen Einnahmen (Ligageld und Sponsor, ${zahlText(basisNeu.einnahmen)} C): Quote ${Math.round(dynPunkte)} % (${dyn!.zeilen.filter((z) => Math.abs(z.punkte) >= 0.5).map((z) => `${z.text} ${z.punkte > 0 ? "+" : "−"}${Math.abs(Math.round(z.punkte))}`).join(", ") || "alle Bausteine neutral"})${(dyn!.boost ?? 0) > 0 ? `; darin ${Math.round(dyn!.boost ?? 0)} Punkte Boost aus dem Polster über der Rücklage (trägt bis ${Math.round(dyn!.boostMax)} %)` : ""}; nie mehr als ${zahlText(sperre)} C.`
     : basisNeu
       ? `Gehaltsbudget nach den festen Einnahmen (Ligageld und Sponsor, ${zahlText(basisNeu.einnahmen)} C): ${Math.round((basis / basisNeu.einnahmen) * 100)} % davon als Basis${gehaltsQuote < 1 ? `, davon ${Math.round(gehaltsQuote * 100)} % freigegeben` : ""}; nie mehr als ${zahlText(basisNeu.sperre)} C.`
     : gehaltsQuote >= 1
