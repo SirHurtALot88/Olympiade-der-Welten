@@ -5,15 +5,14 @@ import { useEffect, useState } from "react";
 const inputStyle = { width: "100%", padding: "8px 10px", marginTop: 4, borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit" } as const;
 const btn = { padding: "7px 12px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" } as const;
 
-type Vals = Record<"domesticLetter" | "domesticLetterHigh" | "domesticHighShare" | "domesticRegisteredFrom" | "domesticStamp" | "domesticRegistered" | "domesticRegisteredShare" | "foreignLetter" | "foreignTracking" | "foreignBuyerPays" | "foreignUntrackedBelow", string>;
+type Vals = Record<"domesticLetter" | "domesticLetterHigh" | "domesticHighShare" | "domesticRegisteredFrom" | "domesticStamp" | "domesticRegistered" | "foreignLetter" | "foreignTracking" | "foreignBuyerPays" | "foreignUntrackedBelow", string>;
 const LABELS: { key: keyof Vals; label: string; hint?: string }[] = [
   { key: "domesticLetter", label: "Inland, kleine Bestellung: Standardbrief (€)" },
   { key: "domesticLetterHigh", label: "Inland, kleine Bestellung: der teurere Brief, wenn die Karten dicker sind (€)", hint: "Das Porto je kleine Bestellung ist der Erwartungswert aus beiden Briefen" },
   { key: "domesticHighShare", label: "Anteil der kleinen Bestellungen mit dem teureren Brief (0 bis 1)", hint: "0,15 = 15 %" },
   { key: "domesticRegisteredFrom", label: "Inland: Einschreiben ab einem Warenkorb von (€)" },
-  { key: "domesticStamp", label: "Inland, Einschreiben: Briefmarke (€)" },
+  { key: "domesticStamp", label: "Inland, Einschreiben: Briefmarke bis 3 Artikel (€)", hint: "ab 4 Artikeln 1,10 €, ab 12 Artikeln 1,80 €; das Einschreiben Einwurf fällt immer an" },
   { key: "domesticRegistered", label: "Inland, Einschreiben: Einschreiben Einwurf (€)" },
-  { key: "domesticRegisteredShare", label: "Einschreiben-Sendungen mit Einwurf und 110er Marke (0 bis 1)", hint: "0,99 = 99 %" },
   { key: "foreignLetter", label: "Ausland: Brief kompakt international (€)" },
   { key: "foreignTracking", label: "Ausland: Tracking (€)" },
   { key: "foreignUntrackedBelow", label: "Ausland: ohne Tracking (nur 180er Marke) unter einem Artikelwert von (€)", hint: "gilt für EU und Schweiz, nicht für Malta (dorthin immer mit Tracking)" },

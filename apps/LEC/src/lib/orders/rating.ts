@@ -35,7 +35,7 @@ export interface OrderShippingSettings {
   domesticStamp: number;
   /** Einschreiben Einwurf, EUR. */
   domesticRegistered: number;
-  /** Anteil der Einschreiben-Sendungen mit Einschreiben Einwurf plus 110er Marke (0..1), Chris: 99 %. */
+  /** @deprecated Ohne Wirkung: jedes Einschreiben zahlt den vollen Einwurf (Chris, 21.12.). */
   domesticRegisteredShare: number;
   /** Brief kompakt international, EUR. */
   foreignLetter: number;
@@ -178,6 +178,18 @@ export function isTrackedForeign(country: string | null | undefined, revenue: nu
 
 export const isForeign = (country: string | null | undefined): boolean => !!country && country.trim().toUpperCase() !== "DE" && !/^(deutschland|germany)$/i.test(country.trim());
 
+/**
+ * Briefmarke beim Einschreiben nach Artikelzahl (Chris, 21.12.): bis 3 Artikel die Grundmarke (Einstellung, z. B. 0,95), ab 4 Artikeln 1,10, ab 12 Artikeln 1,80.
+ * Das Einschreiben Einwurf zahlt jede Bestellung ab dem Warenkorb-Schwellwert voll (kein Anteil mehr, `domesticRegisteredShare` ist ohne Wirkung).
+ */
+export const STAMP_FROM_4 = 1.1;
+export const STAMP_FROM_12 = 1.8;
+export function registeredStamp(units: number, shipping: Pick<OrderShippingSettings, "domesticStamp">): number {
+  if (units >= 12) return Math.max(STAMP_FROM_12, shipping.domesticStamp);
+  if (units >= 4) return Math.max(STAMP_FROM_4, shipping.domesticStamp);
+  return shipping.domesticStamp;
+}
+
 /** Porto je Bestellung nach Inland/Ausland plus Verpackung je Stueck. */
 export function orderShipping(units: number, foreign: boolean, shipping: OrderShippingSettings, settings: CostSettingsValues, shop: ShopVolume | null, revenue = 0, country: string | null = null): { postage: number; packaging: number; tracked: boolean; registered: boolean } {
   const registered = !foreign && revenue >= shipping.domesticRegisteredFrom;
@@ -185,7 +197,7 @@ export function orderShipping(units: number, foreign: boolean, shipping: OrderSh
   const postage = foreign
     ? shipping.foreignLetter + (tracked ? shipping.foreignTracking : 0)
     : registered
-      ? shipping.domesticStamp + shipping.domesticRegistered * shipping.domesticRegisteredShare
+      ? registeredStamp(units, shipping) + shipping.domesticRegistered
       : shipping.domesticLetter * (1 - shipping.domesticHighShare) + shipping.domesticLetterHigh * shipping.domesticHighShare;
   return { postage, packaging: packagingPerUnit("single", shop, settings) * units, tracked, registered };
 }

@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
   const out: Record<string, number> = {};
   const current = (await loadOrderShipping(prisma)) as unknown as Record<string, number>;
   for (const f of FIELDS) {
-    const v = b[f] === undefined && (f === "domesticLetterHigh" || f === "domesticHighShare") ? current[f] : Number(b[f]);
+    const v = b[f] === undefined && (f === "domesticLetterHigh" || f === "domesticHighShare" || f === "domesticRegisteredShare") ? current[f] : Number(b[f]);
     if (!(v >= 0 && v <= MAX[f])) return NextResponse.json({ error: `${f}: Wert zwischen 0 und ${MAX[f]} nötig` }, { status: 400 });
     out[f] = v;
   }
