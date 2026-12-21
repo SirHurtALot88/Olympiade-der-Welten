@@ -71,3 +71,15 @@ export function verkaufeTauschAbgang(
   });
   if (!verkauf.activePlayerRemoved) throw new Error("tausch_abgang_nicht_verkaeuflich");
 }
+
+/** Haengt den gekoppelten Abgang an einen eben angelegten Vorgang (die Angebotswege kennen kein Feld dafuer). Ohne Abgang dieselbe Referenz. */
+export function mitTauschAbgang(gameState: GameState, angebotId: string, abgang: string | null | undefined): GameState {
+  if (!abgang) return gameState;
+  return {
+    ...gameState,
+    seasonState: {
+      ...gameState.seasonState,
+      angebote: (gameState.seasonState.angebote ?? []).map((eintrag) => (eintrag.id === angebotId ? { ...eintrag, tauschAbgangPlayerId: abgang } : eintrag)),
+    },
+  };
+}
