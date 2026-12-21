@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ereignis-Katalog: Brief, Zeitung, Ereignisbuch, Welt (Mockup 21.12.)</title>
+<!--
+  EREIGNIS-KATALOG, klickbarer Entwurf (Fable, 21.12.). Entwurfstext: docs/design/ereignis-katalog-21-12.md
+  - Reines HTML/CSS/Inline-JS/SVG, keine externen Skripte, keine Netzwerkzugriffe. Schriften lokal (public/fonts).
+  - ECHT (Live-Stand Well Done, Saison 1, Spieltag 4, 21.12.): Spieler, Portraits, Klassen, Rassen, Alter, Traits, Kapitaen,
+    Tabelle Liga 1, Spielplan, Sponsor, Vorstandsziel, Einnahmen (Sponsor 46,7 / Tickets 9,6 / Marketing 5,36 C),
+    Weltfaktor mit Ausblick (1,08 / 1,04 / 0,85 / 1,02 / 1,15), Auslandsklubs und Gebiete (data/source/schatten-teams.json).
+  - ERFUNDEN: alle Ereignisse, die Antworten der Liga, Moral-Verlaeufe, Zaehlerstaende, der Name der Zeitung.
+  - Der Katalog (79 Ereignisse) ist aus derselben Quelle erzeugt wie die Tabellen im Entwurfstext.
+  - URL-Schalter: ?szene=brief|zeitung|spielerakte|teamakte|welt|katalog  &brief=1..6  &wahl=0..2  &still=1
+  Die App (components/, app/) und der Motor sind nicht beruehrt.
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:block}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:block}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:block}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:block}
+:root{
+  --grund:#06080c; --fl1:#0c1017; --fl2:#121824; --fl3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --s-blau:#5cd0ff; --s-gruen:#62d394; --s-gelb:#f0dc50; --s-orange:#f79a3e; --s-rot:#ee4540;
+  --pow:#e8695c; --spe:#5fcf8f; --men:#62a6ec; --soc:#f0c35a;
+  --e-s:#f0c35a; --e-t:#62d394; --e-l:#5cd0ff; --e-w:#c39cff;
+  --haus:"RaniraSeason",Georgia,serif;
+  --zahl:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+/* 1 rem = 16 px bei 1920 Breite, waechst mit dem Bildschirm (2560 -> 21,3 px). */
+html{font-size:clamp(12px,.8333vw,24px)}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased;overflow:hidden}
+body{font-size:1rem;font-weight:500;line-height:1.3}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+img{display:block}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.t{font-variant-numeric:tabular-nums}
+.haus{font-family:var(--haus)}
+.gk{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.plus{color:var(--s-gruen)} .minus{color:var(--s-rot)} .null{color:var(--stumm)}
+
+/* ---------- Mockup-Steuerung (gehoert NICHT zur Seite) ---------- */
+.demo{height:2.4rem;display:flex;align-items:center;gap:.5rem;padding:0 .9rem;background:#0d1016;border-bottom:1px solid #222a38;font-size:.9rem;color:var(--leise);white-space:nowrap}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem;margin-right:.25rem}
+.demo button{padding:.15rem .65rem;border:1px solid #2b3445;border-radius:99px;color:var(--tinte);font-weight:600}
+.demo button:hover{border-color:var(--gold)} .demo button[aria-pressed=true]{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.demo span{margin-left:auto}
+body.still .demo{display:none}
+
+/* ---------- Geruest ---------- */
+.app{display:grid;grid-template-columns:4rem minmax(0,1fr);height:calc(100vh - 2.4rem);background:var(--grund)}
+body.still .app{height:100vh}
+.rail{display:flex;flex-direction:column;align-items:center;gap:.35rem;padding:.6rem 0;background:#080b11;border-right:1px solid var(--linie)}
+.rail img{width:2.6rem;height:2.6rem;border-radius:.55rem;border:1px solid var(--linie2);margin-bottom:.6rem;object-fit:cover}
+.rail i{width:2.6rem;height:2.4rem;border-radius:.5rem;display:grid;place-items:center;font-size:1.2rem;color:var(--stumm);font-style:normal}
+.rail i.an{background:var(--fl3);color:var(--gold);box-shadow:inset 3px 0 0 var(--gold)}
+.seite{display:grid;grid-template-rows:3.6rem minmax(0,1fr);gap:.7rem;padding:0 .9rem .8rem;min-width:0;min-height:0}
+.kopf{display:flex;align-items:center;gap:1.2rem;border-bottom:1px solid var(--linie)}
+.kopf h1{margin:0;font-family:var(--haus);font-size:2rem;font-weight:700;line-height:1}
+.kopf .gk{display:block;color:var(--gold);margin-bottom:.15rem}
+.kopf .zahlen{display:flex;gap:1.6rem;margin-left:2rem}
+.kopf .zahlen div b{display:block;font-size:1.45rem;font-weight:700;line-height:1}
+.kopf .rechts{margin-left:auto;display:flex;align-items:center;gap:.7rem}
+.pille{border:1px solid var(--linie2);border-radius:.5rem;padding:.35rem .8rem;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--leise)}
+.pille b{color:var(--tinte);font-size:1.05rem}
+.sz{display:none;min-height:0;min-width:0}
+.sz.an{display:grid}
+.pan{background:var(--fl1);border:1px solid var(--linie);border-radius:.7rem;min-width:0;min-height:0}
+.pan>h2{margin:0;padding:.75rem 1rem .6rem;font-family:var(--haus);font-size:1.3rem;line-height:1;border-bottom:1px solid var(--linie);display:flex;align-items:center;gap:.6rem}
+.pan>h2 small{font-family:var(--zahl);font-size:.9rem;color:var(--leise);font-weight:500}
+
+/* ---------- kleine Bausteine ---------- */
+.chip{display:inline-flex;align-items:center;gap:.3rem;height:1.25rem;padding:0 .45rem;border:1px solid var(--linie2);border-radius:.25rem;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--leise);white-space:nowrap}
+.chip.eS{color:var(--e-s);border-color:var(--e-s)} .chip.eT{color:var(--e-t);border-color:var(--e-t)}
+.chip.eL{color:var(--e-l);border-color:var(--e-l)} .chip.eW{color:var(--e-w);border-color:var(--e-w)}
+.chip.neu{color:#17120a;background:var(--gold);border-color:var(--gold)}
+.chip.rot{color:var(--s-rot);border-color:var(--s-rot)} .chip.gruen{color:var(--s-gruen);border-color:var(--s-gruen)}
+.chip.voll{color:#0b0f15;background:var(--leise);border-color:var(--leise)}
+.kl{font-weight:700} .kl.pow{color:var(--pow)} .kl.spe{color:var(--spe)} .kl.men{color:var(--men)} .kl.soc{color:var(--soc)}
+.marke{display:inline-flex;align-items:center;height:1.45rem;padding:0 .5rem;border:1px solid var(--linie2);border-radius:.25rem;font-size:.9rem;font-weight:600;white-space:nowrap}
+.marke.p{color:var(--s-gruen);border-color:rgba(98,211,148,.55)} .marke.m{color:var(--s-rot);border-color:rgba(238,69,64,.55)}
+.marke.n{color:var(--leise)} .marke.i{color:var(--s-blau);border-color:rgba(92,208,255,.5)} .marke.z{color:var(--gold);border-color:rgba(240,195,90,.6)}
+.marken{display:flex;flex-wrap:wrap;gap:.35rem}
+.gesicht{width:1.5rem;height:1.5rem;flex:none}
+.pt{border-radius:.5rem;border:1px solid var(--linie2);object-fit:cover;background:#111}
+.punkt{width:.6rem;height:.6rem;border-radius:50%;flex:none;display:inline-block}
+.aG{background:var(--s-gruen)} .aY{background:var(--s-gelb)} .aR{background:var(--s-rot)}
+.hinweis{font-size:.82rem;color:var(--stumm);font-style:italic}
+
+/* ---------- Szene 1: Brief im Postfach ---------- */
+#sz-brief{grid-template-columns:15rem 31rem minmax(0,1fr);gap:.7rem}
+.nav{padding-bottom:.6rem;display:flex;flex-direction:column}
+.nav ul{list-style:none;margin:0;padding:.4rem .6rem}
+.nav li{display:flex;align-items:center;gap:.55rem;height:1.9rem;padding:0 .5rem;border-radius:.35rem;color:var(--tinte);font-size:1rem}
+.nav li span{margin-left:auto;font-weight:700} .nav li.aus{color:var(--stumm)}
+.nav li.an{background:var(--fl3);box-shadow:inset 3px 0 0 var(--gold)}
+.nav .gk{padding:.6rem 1.1rem 0}
+.budget{margin:auto .6rem 0;padding:.7rem;border:1px solid var(--linie2);border-radius:.5rem;background:var(--fl2)}
+.budget .z{display:flex;align-items:center;gap:.5rem;height:1.6rem;font-size:.95rem}
+.budget .z b{margin-left:auto}
+.pips{display:flex;gap:.2rem} .pips u{width:1.1rem;height:.45rem;border-radius:.15rem;background:var(--fl3);border:1px solid var(--linie2);text-decoration:none}
+.pips u.v{background:var(--gold);border-color:var(--gold)} .pips u.o{background:var(--s-orange);border-color:var(--s-orange)}
+.liste{display:flex;flex-direction:column}
+.liste .rolle{padding:.5rem .6rem;display:flex;flex-direction:column;gap:.45rem;min-height:0}
+.karte{display:grid;grid-template-columns:2.6rem minmax(0,1fr);gap:.6rem;padding:.5rem .6rem;border:1px solid var(--linie);border-radius:.5rem;background:var(--fl2);text-align:left;width:100%}
+.karte:hover{border-color:var(--linie2)} .karte.an{border-color:var(--gold);background:#1b1a14}
+.karte img,.karte .ic{width:2.6rem;height:2.6rem}
+.karte .ic{display:grid;place-items:center;border:1px solid var(--linie2);border-radius:.5rem;font-size:1.3rem;color:var(--creme);background:var(--fl3)}
+.karte .o{display:flex;align-items:center;gap:.4rem;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.karte .o em{margin-left:auto;font-style:normal;color:var(--s-orange)}
+.karte .o em.ok{color:var(--s-gruen)}
+.karte h3{margin:.1rem 0 0;font-family:var(--haus);font-size:1.12rem;line-height:1.1}
+.karte p{margin:.1rem 0 0;font-size:.92rem;color:var(--leise)}
+.brief{display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.brief .bk{display:grid;grid-template-columns:6rem minmax(0,1fr);gap:1rem;padding:1rem 1.2rem;border-bottom:1px solid var(--linie)}
+.brief .bk img,.brief .bk .ic{width:6rem;height:6rem}
+.brief .bk .ic{display:grid;place-items:center;border:1px solid var(--linie2);border-radius:.6rem;font-size:3rem;color:var(--creme);background:var(--fl3)}
+.brief .bk h2{margin:.35rem 0 .3rem;font-family:var(--haus);font-size:2rem;line-height:1.05}
+.brief .bk .von{font-size:1rem;color:var(--leise)} .brief .bk .von b{color:var(--tinte)}
+.brief .inh{padding:1rem 1.2rem;display:flex;flex-direction:column;gap:.8rem;min-height:0}
+.brief .text{font-size:1.18rem;line-height:1.4;color:var(--tinte);max-width:62rem;margin:0}
+.brief .text .gruss{color:var(--leise)}
+.kacheln{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}
+.kachel{border:1px solid var(--linie);border-radius:.5rem;padding:.5rem .7rem;background:var(--fl2)}
+.kachel .w{display:flex;align-items:center;gap:.4rem;font-size:1.5rem;font-weight:700;line-height:1.15}
+.kachel small{color:var(--leise);font-size:.88rem}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.3rem 1rem;padding:.6rem .9rem;border:1px solid var(--linie2);border-radius:.5rem;background:var(--fl2);width:100%}
+.opt:hover{border-color:var(--gold)}
+.opt h4{margin:0;font-size:1.25rem;font-weight:700;display:flex;align-items:center;gap:.5rem}
+.opt p{margin:.1rem 0 .35rem;color:var(--leise);font-size:.98rem}
+.opt .re{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--gold);white-space:nowrap}
+.opt.gewaehlt{border-color:var(--s-gruen);background:#101d17}
+.opt.weg{opacity:.38}
+.opt.zu{border-style:dashed;background:none;cursor:default}
+.opt.zu h4{color:var(--stumm)} .opt.zu:hover{border-color:var(--linie2)}
+.opts{display:flex;flex-direction:column;gap:.45rem}
+.brief .fuss{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:.6rem;padding:.8rem 1.2rem;border-top:1px solid var(--linie);background:#0a0d13}
+.fuss .box{font-size:.95rem;color:var(--leise)} .fuss .box b{color:var(--tinte)}
+.fuss .box .gk{display:block;margin-bottom:.3rem}
+.balken{display:flex;height:.7rem;border-radius:.2rem;overflow:hidden;margin:.25rem 0}
+.balken u{display:block;height:100%} .legende{display:flex;gap:.8rem;font-size:.85rem;flex-wrap:wrap}
+.legende span{display:inline-flex;align-items:center;gap:.3rem}
+.stempel{display:none;align-items:center;gap:.7rem;padding:.55rem .9rem;border:1px solid var(--s-gruen);border-radius:.5rem;background:#0f1c16;color:var(--s-gruen);font-weight:600;font-size:1.05rem}
+.stempel.an{display:flex}
+.warum{margin-top:auto;display:grid;grid-template-columns:1.3fr .8fr 1.3fr;gap:.3rem 1.2rem;padding:.6rem .9rem;border:1px dashed var(--linie2);border-radius:.5rem;font-size:.95rem;color:var(--leise)}
+.warum .gk{display:block;margin-bottom:.15rem;color:var(--stumm)}
+.warum i{grid-column:1/-1;font-size:.82rem;color:var(--stumm)}
+.stempel button{margin-left:auto;padding:.2rem .8rem;border-radius:.3rem;background:var(--gold);color:#17120a;font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
+
+/* ---------- Szene 2: Liga-Zeitung ---------- */
+#sz-zeitung{grid-template-columns:minmax(0,1fr)}
+.blatt{background:linear-gradient(#17130d,#110e09);border:1px solid rgba(244,230,196,.28);border-radius:.5rem;padding:.9rem 1.4rem 1rem;color:var(--creme);display:grid;grid-template-rows:auto minmax(0,1.62fr) minmax(0,.78fr) minmax(0,1.12fr);gap:.8rem;min-height:0}
+.blatt .titel{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;border-bottom:3px double rgba(244,230,196,.55);padding-bottom:.45rem}
+.blatt .titel h2{margin:0;font-family:var(--haus);font-size:3.1rem;line-height:.95;letter-spacing:.01em;text-align:center}
+.blatt .titel p{margin:0;font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(244,230,196,.7)}
+.blatt .titel p:last-child{text-align:right}
+.blatt .reihe{display:grid;gap:1.3rem;min-height:0}
+.blatt .r1{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
+.blatt .r2{grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid rgba(244,230,196,.25);padding-top:.7rem}
+.blatt .r3{grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.95fr) minmax(0,1fr);border-top:1px solid rgba(244,230,196,.25);padding-top:.7rem}
+.blatt .spalte{min-width:0;min-height:0}
+.blatt .r2 .spalte+.spalte,.blatt .r3 .spalte+.spalte,.blatt .r1 .spalte+.spalte{border-left:1px solid rgba(244,230,196,.18);padding-left:1.3rem}
+.blatt .rub{font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold);display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem}
+.blatt h3{margin:0;font-family:var(--haus);line-height:1.08}
+.blatt .auf h3{font-size:2.55rem}
+.blatt .auf .unter{font-size:1.35rem;font-weight:600;margin:.5rem 0 .5rem;color:#fff3d6}
+.blatt .auf .koerper{display:grid;grid-template-columns:9.5rem minmax(0,1fr);gap:1.1rem;margin-top:.6rem}
+.blatt .auf .koerper img{width:9.5rem;height:9.5rem;border-radius:.3rem;border:1px solid rgba(244,230,196,.4);object-fit:cover;filter:saturate(.75) contrast(1.05)}
+.blatt blockquote{margin:.9rem 0 0;padding:.1rem 0 .1rem 1rem;border-left:3px solid var(--gold);font-family:var(--haus);font-size:1.7rem;line-height:1.1;color:#fff3d6}
+.blatt blockquote cite{display:block;font-family:var(--zahl);font-style:normal;font-size:.9rem;color:rgba(244,230,196,.65);margin-top:.3rem;letter-spacing:.06em;text-transform:uppercase}
+.blatt p{margin:.3rem 0 0;font-size:1.05rem;line-height:1.36;color:rgba(244,230,196,.86)}
+.blatt .r2 h3{font-size:1.5rem} .blatt .r3 h3{font-size:1.15rem}
+.blatt .kopfbild{display:grid;grid-template-columns:3.6rem minmax(0,1fr);gap:.7rem;align-items:start}
+.blatt .kopfbild img{width:3.6rem;height:3.6rem;border-radius:.3rem;border:1px solid rgba(244,230,196,.4);object-fit:cover;filter:saturate(.75)}
+.blatt table{width:100%;border-collapse:collapse;font-size:1rem;margin-top:.3rem}
+.blatt td{padding:.1rem .3rem;border-bottom:1px solid rgba(244,230,196,.14)}
+.blatt td:first-child{width:1.8rem;color:rgba(244,230,196,.65)} .blatt td:last-child{text-align:right;font-weight:700}
+.blatt tr.wir td{color:var(--gold);font-weight:700} .blatt tr.luecke td{border:0;color:rgba(244,230,196,.4);padding:0 .3rem;line-height:.55;font-size:.8rem}
+.blatt .knopf{display:inline-flex;align-items:center;gap:.3rem;margin-top:.35rem;padding:.12rem .6rem;border:1px solid var(--gold);border-radius:.25rem;color:var(--gold);font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.blatt .knopf.ok{background:var(--gold);color:#17120a}
+.blatt .eintrag+.eintrag{margin-top:.6rem;padding-top:.55rem;border-top:1px dotted rgba(244,230,196,.25)}
+.blatt .klein{font-size:.9rem;color:rgba(244,230,196,.65)}
+.blatt .funke{display:flex;align-items:flex-end;gap:.3rem;height:2.6rem;margin-top:.4rem}
+.blatt .funke div{flex:1;text-align:center;font-size:.8rem;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.blatt .funke u{display:block;background:rgba(244,230,196,.55);border-radius:.1rem .1rem 0 0}
+.blatt .funke .tief u{background:var(--s-rot)}
+
+/* ---------- Szene 3 und 4: Ereignisbuch ---------- */
+#sz-spielerakte,#sz-teamakte{grid-template-columns:minmax(0,1fr) 30rem;grid-template-rows:auto minmax(0,1fr);gap:.7rem}
+.akte{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1.1rem;align-items:center;padding:.8rem 1.1rem}
+.akte img{width:5.4rem;height:5.4rem}
+.akte h2{margin:0 0 .3rem;font-family:var(--haus);font-size:2.1rem;line-height:1}
+.akte .zeile{display:flex;align-items:center;gap:.7rem;font-size:1.05rem;color:var(--leise)}
+.reiter{display:flex;gap:.3rem;align-self:end}
+.reiter b{padding:.4rem .9rem;border:1px solid var(--linie);border-radius:.4rem .4rem 0 0;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stumm);font-weight:600}
+.reiter b.an{color:#17120a;background:var(--gold);border-color:var(--gold)}
+.strahl{padding:.8rem 1.1rem;display:flex;flex-direction:column;gap:.55rem;position:relative;min-height:0}
+.ein{display:grid;grid-template-columns:4.6rem 1.3rem minmax(0,1fr);gap:.8rem;align-items:start}
+.ein .wann{text-align:right;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:600;padding-top:.75rem}
+.ein .wann b{display:block;font-size:1.5rem;color:var(--tinte);letter-spacing:0;line-height:1}
+.ein .knoten{position:relative;align-self:stretch;display:flex;justify-content:center}
+.ein .knoten::before{content:"";position:absolute;top:0;bottom:-.6rem;width:2px;background:var(--linie2)}
+.ein:last-child .knoten::before{bottom:50%}
+.ein .knoten u{position:relative;margin-top:.95rem;width:1.05rem;height:1.05rem;border-radius:50%;border:3px solid var(--fl1);background:var(--gold)}
+.ein.eT .knoten u{background:var(--e-t)} .ein.eL .knoten u{background:var(--e-l)} .ein.eW .knoten u{background:var(--e-w)}
+.ein.offen .knoten u{background:var(--fl1);border:3px solid var(--s-orange)}
+.ein .inhalt{border:1px solid var(--linie);border-radius:.5rem;background:var(--fl2);padding:.55rem .8rem}
+.ein.offen .inhalt{border-color:var(--s-orange)}
+.ein .inhalt .o{display:flex;align-items:center;gap:.45rem}
+.ein .inhalt h3{margin:.25rem 0 .15rem;font-family:var(--haus);font-size:1.3rem;line-height:1.1}
+.ein .inhalt p{margin:0 0 .35rem;color:var(--leise);font-size:1rem}
+.ein .inhalt p b{color:var(--tinte)}
+.seitlich{display:flex;flex-direction:column;gap:.7rem;min-height:0}
+.seitlich .pan{padding-bottom:.7rem}
+.seitlich .pan .in{padding:.6rem 1rem 0;font-size:1rem;color:var(--leise)}
+.seitlich .pan .in b{color:var(--tinte)}
+.seitlich ul{margin:0;padding:0;list-style:none}
+.seitlich li{display:flex;gap:.55rem;align-items:baseline;padding:.22rem 0}
+.seitlich li .punkt{transform:translateY(-.05rem)}
+.zus{border:1px solid rgba(240,195,90,.5);border-radius:.45rem;padding:.5rem .7rem;background:#17150f}
+.zus h4{margin:0 0 .2rem;font-size:1.1rem;color:var(--tinte);font-weight:700}
+.zus .drei{display:flex;gap:.35rem;margin-top:.4rem;flex-wrap:wrap}
+.kurve{width:100%;height:6.2rem;display:block;margin-top:.3rem}
+.band{padding:.7rem 1rem .8rem}
+.band .raster{display:grid;grid-template-columns:5.2rem repeat(20,minmax(0,1fr));row-gap:.3rem;align-items:center}
+.band .raster .kopfz{font-size:.8rem;color:var(--stumm);text-align:center;font-weight:600}
+.band .raster .kopfz.jetzt{color:#17120a;background:var(--gold);border-radius:.2rem;font-weight:700}
+.band .raster .kopfz.fest{color:var(--tinte)}
+.band .spur{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.band .feld{height:2.1rem;border-left:1px solid var(--linie);display:flex;align-items:center;justify-content:center;gap:.15rem;background:rgba(255,255,255,.012)}
+.band .feld.halb{border-left:2px solid var(--linie2)}
+.band .feld.zukunft{background:none}
+.band .m{width:1.25rem;height:1.25rem;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:700;color:#0b0f15;cursor:pointer}
+.band .m.ber{border-radius:.2rem;width:1.05rem;height:1.05rem;opacity:.75}
+.band .m.off{background:none!important;border:2px solid var(--s-orange);color:var(--s-orange)}
+.band .m.gepl{background:none!important;border:2px dashed currentColor}
+.band .leg{display:flex;gap:1.2rem;margin-top:.55rem;font-size:.88rem;color:var(--leise);flex-wrap:wrap}
+.band .leg span{display:inline-flex;align-items:center;gap:.35rem}
+.tabelle{padding:0 .4rem .5rem;min-height:0;overflow:hidden}
+.tabelle table{width:100%;border-collapse:collapse;font-size:1rem}
+.tabelle th{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:600;text-align:left;padding:.5rem .6rem .35rem;border-bottom:1px solid var(--linie2);white-space:nowrap;cursor:pointer}
+.tabelle th::after{content:" ↕";color:var(--stumm)}
+.tabelle td{padding:.38rem .6rem;border-bottom:1px solid var(--linie);vertical-align:top}
+.tabelle td .marken{gap:.25rem}
+.tabelle tr.an td{background:#1b1a14}
+#sz-teamakte .links{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:.7rem;min-height:0}
+.vergleich{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem 1.4rem;padding:.8rem 1rem;align-content:start}
+.vergleich b{display:block;font-size:1.15rem}.vergleich small{color:var(--leise);font-size:.92rem}.vergleich .balken{height:1rem;margin:.45rem 0 .35rem}.vergleich p{grid-column:1/-1;margin:.5rem 0 0}
+.bilanz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;padding:.6rem 1rem 0}
+.bilanz div{border:1px solid var(--linie);border-radius:.4rem;padding:.35rem .5rem;background:var(--fl2)}
+.bilanz b{display:block;font-size:1.35rem;line-height:1.1} .bilanz small{font-size:.82rem;color:var(--leise)}
+.akteL{display:flex;align-items:center;gap:.6rem}
+.akteL .pips u{width:1.6rem}
+
+/* ---------- Szene 5: Welt-Schlagzeile ---------- */
+#sz-welt{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:.7rem}
+.wkopf{padding:1.1rem 1.5rem 1.2rem;border:1px solid rgba(195,156,255,.45);border-radius:.7rem;background:radial-gradient(120% 180% at 0% 0%,#2a1a3f 0%,#120d1c 55%,#0b0c12 100%)}
+.wkopf .o{display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem}
+.wkopf h2{margin:0;font-family:var(--haus);font-size:3.6rem;line-height:1;color:#fff}
+.wkopf p{margin:.55rem 0 0;font-size:1.4rem;color:#e6dcf7;max-width:78rem}
+.wmitte{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1.15fr);gap:.7rem;min-height:0}
+.wmitte .pan{display:flex;flex-direction:column}
+.wmitte .in{padding:.7rem 1rem .8rem;flex:1;min-height:0;display:flex;flex-direction:column}
+.saeulen{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.8rem;align-items:end;position:relative;min-height:9rem;padding-top:1.6rem}
+.saeulen .s{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.saeulen .s u{display:block;width:100%;border-radius:.25rem .25rem 0 0;background:var(--stumm)}
+.saeulen .s.jetzt u{background:var(--s-rot)} .saeulen .s.prog u{background:none;border:2px dashed var(--leise);border-bottom:0}
+.saeulen .s b{font-size:1.5rem;line-height:1.2} .saeulen .s.jetzt b{color:var(--s-rot)}
+.saeulen .eins{position:absolute;left:0;right:0;border-top:1px dashed var(--linie2);font-size:.8rem;color:var(--leise);text-align:right;line-height:1.5;z-index:2}
+.sunten{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.8rem;text-align:center;font-size:.85rem;color:var(--leise);margin-top:.3rem;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.rechnung{width:100%;border-collapse:collapse;font-size:1.08rem}
+.rechnung td{padding:.5rem .3rem;border-bottom:1px solid var(--linie)}
+.rechnung td:nth-child(n+2){text-align:right;white-space:nowrap}
+.rechnung tr.summe td{border:0;font-weight:700;font-size:1.3rem;padding-top:.7rem}
+.rechnung small{color:var(--leise);display:block;font-size:.88rem}
+.gebiete{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;flex:1}
+.gebiet{border-radius:.5rem;padding:.55rem .75rem;border:1px solid var(--linie2);display:flex;flex-direction:column;gap:.15rem}
+.gebiet h4{margin:0;font-family:var(--haus);font-size:1.3rem;display:flex;align-items:center;gap:.5rem}
+.gebiet h4 img{width:1.7rem;height:1.7rem;border-radius:.2rem}
+.gebiet p{margin:0;font-size:.98rem;color:#dfe5ee}
+.gebiet small{color:var(--leise);font-size:.85rem}
+.wunten{padding:.75rem 1rem .85rem}
+.wunten .kopfz{display:flex;align-items:baseline;gap:.8rem;margin-bottom:.5rem}
+.wunten .drei{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+
+/* ---------- Szene 6: Katalog ---------- */
+#sz-katalog{grid-template-columns:minmax(0,1fr) 34rem;grid-template-rows:auto minmax(0,1fr);gap:.7rem}
+.filter{grid-column:1/-1;display:flex;align-items:center;gap:.4rem;padding:.55rem .8rem;flex-wrap:wrap}
+.filter .gk{margin:0 .3rem 0 .8rem} .filter .gk:first-child{margin-left:0}
+.filter button{height:1.7rem;padding:0 .7rem;border:1px solid var(--linie2);border-radius:99px;font-weight:600;font-size:.95rem;display:inline-flex;align-items:center;gap:.35rem}
+.filter button[aria-pressed=true]{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.filter .anz{margin-left:auto;color:var(--leise)}
+.kliste{overflow:auto;min-height:0}
+.kliste table{width:100%;border-collapse:collapse;font-size:1rem}
+.kliste th{position:sticky;top:0;background:var(--fl1);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:600;text-align:left;padding:.55rem .7rem .4rem;border-bottom:1px solid var(--linie2);cursor:pointer;white-space:nowrap}
+.kliste th::after{content:" ↕";color:var(--stumm)}
+.kliste td{padding:.3rem .7rem;border-bottom:1px solid var(--linie);white-space:nowrap}
+.kliste tr{cursor:pointer} .kliste tr:hover td{background:var(--fl2)} .kliste tr.an td{background:#1b1a14}
+.kliste td.nm{font-weight:700;font-size:1.05rem}
+.kdet{padding-bottom:.8rem;overflow:auto}
+.kdet .in{padding:.8rem 1rem 0}
+.kdet h3{margin:.4rem 0 .5rem;font-family:var(--haus);font-size:1.8rem;line-height:1.05}
+.kdet dl{margin:0;display:grid;grid-template-columns:5.6rem minmax(0,1fr);gap:.45rem .7rem;font-size:1rem}
+.kdet dt{color:var(--leise);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600;padding-top:.2rem}
+.kdet dd{margin:0}
+.kdet .ant{border:1px solid var(--linie2);border-radius:.45rem;padding:.45rem .65rem;background:var(--fl2);margin-top:.4rem}
+.kdet .ant b{display:block;font-size:1.08rem} .kdet .ant span{color:var(--leise)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="g-gut" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="10" r="1.3" fill="currentColor"/><circle cx="15.5" cy="10" r="1.3" fill="currentColor"/><path d="M7.5 14.5c1.2 1.6 2.7 2.4 4.5 2.4s3.3-.8 4.5-2.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="g-mittel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="10" r="1.3" fill="currentColor"/><circle cx="15.5" cy="10" r="1.3" fill="currentColor"/><path d="M8 15.5h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="g-schlecht" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="10" r="1.3" fill="currentColor"/><circle cx="15.5" cy="10" r="1.3" fill="currentColor"/><path d="M7.5 16.8c1.2-1.6 2.7-2.4 4.5-2.4s3.3.8 4.5 2.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-post" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-haus" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></symbol>
+  <symbol id="i-liste" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2 5 5"/></symbol>
+  <symbol id="i-tausch" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+  <symbol id="i-geld" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.4 6 4.3 0 1.3-1.3 2.3-3 2.3-1.400 0-2.600-.600-3.200-1.600M12 6v12"/></symbol>
+  <symbol id="i-pokal" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4c0 3 1.500 4.500 3.500 4.500M17 6h3c0 3-1.500 4.500-3.500 4.500M12 14v4M8 20h8"/></symbol>
+  <symbol id="i-welt" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+  <symbol id="i-zeitung" viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 12h7M7 15h4"/></symbol>
+  <symbol id="i-pfeil" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-schloss" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-haken" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-uhr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-kreuz" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-fahne" viewBox="0 0 24 24"><path d="M5 21V4M5 5h12l-2 4 2 4H5"/></symbol>
+  <symbol id="i-buch" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></symbol>
+</svg>
+
+<div class="demo">
+  <b>Mockup Ereignisse</b>
+  <button data-sz="brief">1 Brief im Postfach</button>
+  <button data-sz="zeitung">2 Liga-Zeitung</button>
+  <button data-sz="spielerakte">3 Ereignisbuch Spieler</button>
+  <button data-sz="teamakte">4 Ereignisbuch Team</button>
+  <button data-sz="welt">5 Welt-Schlagzeile</button>
+  <button data-sz="katalog">6 Katalog (79)</button>
+  <span>Namen, Tabelle und Geldzahlen echt (Well Done, Saison 1, Spieltag 4). Ereignisse erfunden.</span>
+</div>
+
+<div class="app">
+  <nav class="rail">
+    <img src="../team-logos/W-D.jpg" alt="Well Done">
+    <i><svg class="i"><use href="#i-haus"/></svg></i>
+    <i id="r-post"><svg class="i"><use href="#i-post"/></svg></i>
+    <i><svg class="i"><use href="#i-liste"/></svg></i>
+    <i id="r-team"><svg class="i"><use href="#i-team"/></svg></i>
+    <i><svg class="i"><use href="#i-tausch"/></svg></i>
+    <i><svg class="i"><use href="#i-geld"/></svg></i>
+    <i><svg class="i"><use href="#i-pokal"/></svg></i>
+    <i id="r-zeitung"><svg class="i"><use href="#i-zeitung"/></svg></i>
+    <i id="r-welt"><svg class="i"><use href="#i-welt"/></svg></i>
+  </nav>
+  <main class="seite">
+    <header class="kopf" id="kopf"></header>
+
+    <section class="sz" id="sz-brief">
+      <div class="pan nav" id="b-nav"></div>
+      <div class="pan liste" id="b-liste"></div>
+      <div class="pan brief" id="b-brief"></div>
+    </section>
+
+    <section class="sz" id="sz-zeitung"><div class="blatt" id="blatt"></div></section>
+
+    <section class="sz" id="sz-spielerakte">
+      <div class="pan akte" id="sa-kopf"></div>
+      <div class="pan" style="display:flex;flex-direction:column"><h2>Ereignisbuch <small>Was mit Geargrinder passiert ist und wie du entschieden hast</small></h2><div class="strahl" id="sa-strahl"></div></div>
+      <div class="seitlich" id="sa-seite"></div>
+    </section>
+
+    <section class="sz" id="sz-teamakte">
+      <div class="pan akte" id="ta-kopf"></div>
+      <div class="links">
+        <div class="pan"><h2>Die Saison in Ereignissen <small>Vier Spuren, ein Punkt je Ereignis</small></h2><div class="band" id="ta-band"></div></div>
+        <div class="pan"><h2>Alle Einträge <small>sortierbar</small></h2><div class="tabelle" id="ta-tab"></div></div>
+        <div class="pan" style="display:flex;flex-direction:column"><h2>Du und die Liga <small>So haben die anderen Klubs bei denselben Briefen geantwortet</small></h2><div class="vergleich" id="ta-liga"></div></div>
+      </div>
+      <div class="seitlich" id="ta-seite"></div>
+    </section>
+
+    <section class="sz" id="sz-welt">
+      <div class="wkopf" id="w-kopf"></div>
+      <div class="wmitte" id="w-mitte"></div>
+      <div class="pan wunten" id="w-unten"></div>
+    </section>
+
+    <section class="sz" id="sz-katalog">
+      <div class="pan filter" id="k-filter"></div>
+      <div class="pan kliste" id="k-liste"></div>
+      <div class="pan kdet" id="k-det"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const KATALOG=[{"nr":"S01","name":"Strafe nach Vergehen","art":"Brief","feld":"Persönlich","absender":"Liga & Spieltag","ausloeser":"Platzverweis, grobes Foul oder Streit mit dem Schiedsrichter im letzten Spiel. Spieler mit Feisty, Cruel oder Renegade trifft es öfter.","oft":"nur bei Anlass, je Team höchstens 1 je Halbserie","antworten":[["Strafe übernehmen","Kasse −2,0 C (an den Liga-Topf), Spieler Moral +6"],["Spieler zahlt selbst","Kasse ±0, Spieler Moral −8 (die Strafe geht von seinem Gehalt an den Liga-Topf)"],["Einspruch","Kasse −0,3 C Gebühr, Strafe halb (1,0 C), Moral −2, Liga-Akte +1"]],"risiko":"Moral mit Geld kaufen. Bremse: Gewöhnung (beim zweiten Mal +3, beim dritten +1).","ampel":"g","scheibe":"E4","stand":"neu","notiz":""},{"nr":"S02","name":"Freier Tag","art":"Brief","feld":"Persönlich","absender":"Kabine","ausloeser":"Privater Anlass (Hochzeit, Familienfest, Ritual der Rasse), aus der Saat. Nie an Spieltag 1, 10, 20 und nie vor einem Derby.","oft":"höchstens 1 je Halbserie","antworten":[["Erlauben","fehlt an Spieltag X (angekündigt), Moral +8"],["Erst nach seinem Einsatz","spielt eine Disziplin, dann frei, Moral +3"],["Ablehnen","Moral −6"]],"risiko":"Ein Star fehlt am falschen Tag. Deshalb immer zwei Spieltage Vorlauf.","ampel":"y","scheibe":"E4","stand":"neu","notiz":""},{"nr":"S03","name":"Forderung nach Einsätzen","art":"Brief","feld":"Persönlich","absender":"Kabine","ausloeser":"Dreimal in Folge auf der Bank, obwohl einsatzfähig. Ambitious und Diva melden sich früher.","oft":"bei Anlass","antworten":[["Einsätze zusagen","Zusage „2 Einsätze in 3 Spieltagen“: Moral +5 sofort, gehalten +3, gebrochen −10"],["Vertrösten","Moral −4"],["Wechsel anbieten","Spieler wird zum Verkauf vorgemerkt, Moral +2, Fans −1"]],"risiko":"Die Zusage bindet die Aufstellung. Die KI muss offene Zusagen beim Aufstellen kennen.","ampel":"g","scheibe":"E4","stand":"teil","notiz":""},{"nr":"S04","name":"Prämienwunsch","art":"Brief","feld":"Geld","absender":"Verträge","ausloeser":"Drei Einsätze klar über Erwartung, Gehalt unter dem Marktgehalt. Mercenary fragt öfter.","oft":"selten","antworten":[["Einmal-Prämie","Kasse −1,0 C (an den Spieler), Moral +6"],["Aufs Vertragsende vertrösten","Moral −2, er merkt es sich: Forderung bei der Verlängerung +5 %"],["Ablehnen","Moral −6"]],"risiko":"Darf kein vorzeitiges Verlängern werden (Chris-Regel). Deshalb nur eine Einmalzahlung.","ampel":"g","scheibe":"E4","stand":"neu","notiz":""},{"nr":"S05","name":"Will Kapitän werden","art":"Brief","feld":"Kabine","absender":"Kabine","ausloeser":"Führungswert höher als der des Kapitäns, dazu Ambitious oder Egomaniac.","oft":"höchstens 1 je Saison","antworten":[["Binde geben","neuer Kapitän Moral +8, alter −8, Beziehung der beiden −10"],["Zum Vize machen","Moral +3, alter Vize −3"],["Ablehnen","Moral −5"]],"risiko":"Die Kapitänswirkung gibt es schon. Der Brief ändert nur, wer es ist, wie ein Wechsel von Hand.","ampel":"g","scheibe":"E5","stand":"teil","notiz":""},{"nr":"S06","name":"Wechselwunsch","art":"Brief","feld":"Markt","absender":"Verträge","ausloeser":"Ein stärkerer Klub zeigt Interesse, dazu Mercenary oder Ambitious, oder Moral unter 35.","oft":"bei Anlass","antworten":[["Zum Verkauf vormerken","Moral +3, bei Fan-Liebling Fans −2"],["Kapitän redet mit ihm","Wunsch ruht bis zum Fenster, Moral −1"],["Ablehnen","Moral −8, Kader −1"]],"risiko":"Kein Sofortverkauf, nur vormerken (Fenster-Regel).","ampel":"g","scheibe":"E4","stand":"teil","notiz":""},{"nr":"S07","name":"Treueschwur","art":"Brief","feld":"Persönlich","absender":"Kabine","ausloeser":"Loyal, letztes Vertragsjahr, Moral über 60.","oft":"selten","antworten":[["Verlängerung zusagen","Zusage fürs Vertragsende: Moral +6 sofort, gebrochen −12 und Fans −3"],["Offen lassen","±0"]],"risiko":"Die Zusage kostet heute nichts. Seine Forderung wird später ganz normal gerechnet, kein Rabatt.","ampel":"g","scheibe":"E4","stand":"neu","notiz":""},{"nr":"S08","name":"Lauf","art":"Bericht","feld":"Sport","absender":"Liga-Zeitung","ausloeser":"Drei Einsätze in Folge klar über Erwartung.","oft":"bei Anlass","antworten":[],"risiko":"Keins, nur Erzählung.","ampel":"g","scheibe":"E3","stand":"neu","notiz":"Eintrag in der Akte, Satz im Kommentar, Fans +1"},{"nr":"S09","name":"Formtief","art":"Brief","feld":"Sport","absender":"Kabine","ausloeser":"Drei Einsätze in Folge klar unter Erwartung.","oft":"bei Anlass","antworten":[["Auszeit","Zusage „nächster Spieltag frei“, Moral +4"],["Sondertraining","Training dieser Woche +10 %, Moral −3"],["Laufen lassen","±0"]],"risiko":"Training berührt die Entwicklung. Vor dem Scharfschalten ins Rechenmodell.","ampel":"y","scheibe":"E4","stand":"neu","notiz":""},{"nr":"S10","name":"Meilenstein","art":"Bericht","feld":"Sport","absender":"Liga-Zeitung","ausloeser":"50. oder 100. Einsatz, erste Medaille, Disziplin-Rekord, fünf Saisons im Klub.","oft":"bei Anlass","antworten":[],"risiko":"Keins.","ampel":"g","scheibe":"E3","stand":"teil","notiz":"Eintrag in Akte und Ruhmeshalle, Moral +2"},{"nr":"S11","name":"Abschied","art":"Brief","feld":"Persönlich","absender":"Kabine","ausloeser":"Das Karriereende steht fest (Spieltag 10). Keine Überredung.","oft":"1 je betroffenem Spieler","antworten":[["Abschiedsrunde im letzten Heimspiel","Kasse −0,5 C (Fest, an die Stadt), Fans +4, Kader +2"],["Stiller Abschied","±0"]],"risiko":"Keins. Ändert nichts am Karriereende.","ampel":"g","scheibe":"E4","stand":"teil","notiz":""},{"nr":"S12","name":"Legende meldet sich","art":"Brief","feld":"Kabine","absender":"Kabine","ausloeser":"Ex-Spieler mit fünf oder mehr Saisons oder einem Titel im Klub.","oft":"höchstens 1 je Saison","antworten":[["Besuch in der Kabine","Kasse −0,3 C (Reise), Kader +2"],["Ehrenplatz im Stadion","Fans +3"],["Absagen","±0"]],"risiko":"Braucht Vereinsgeschichte, lohnt erst ab Saison 3.","ampel":"g","scheibe":"E10","stand":"neu","notiz":""},{"nr":"S13","name":"Beiname","art":"Bericht","feld":"Sport","absender":"Liga-Zeitung","ausloeser":"Fan-Liebling mit Serie oder besonderer Szene (Rekord, Rettungstat, Tackle).","oft":"selten","antworten":[],"risiko":"Der Text muss sitzen, sonst weglassen.","ampel":"g","scheibe":"E3","stand":"neu","notiz":"Beiname in Akte und Kommentar"},{"nr":"S14","name":"Trauerfall","art":"Brief","feld":"Persönlich","absender":"Kabine","ausloeser":"Aus der Saat, sehr selten.","oft":"Liga: etwa 4 je Saison","antworten":[["Freigeben","fehlt 1 Spieltag (angekündigt), Moral +6"],["Klub trägt die Reise","dazu Kasse −0,5 C, Moral +9"],["Er entscheidet selbst","er spielt, Moral −4"]],"risiko":"Ton: ernst, nie in der Zeitung verulkt. Verfügbarkeit.","ampel":"y","scheibe":"E4","stand":"neu","notiz":""},{"nr":"S15","name":"Spielschulden","art":"Brief","feld":"Geld","absender":"Kabine","ausloeser":"Trait Gambler, häufiger bei hohem Gehalt.","oft":"selten","antworten":[["Vorschuss geben","ein Fünftel seines Saisongehalts jetzt aus der Kasse, kommt über 5 Spieltage aus seinem Gehalt zurück, Moral +4"],["Ablehnen","Moral −6"],["Zum Psychologischen Dienst","braucht Reha-Zentrum Stufe 3: Moral −1, Sucht-Risiko dieser Saison halb"]],"risiko":"Schnittstelle zum Leiden „Sucht“. Der Vorschuss ist ein Umlauf, kein Geschenk.","ampel":"g","scheibe":"E4","stand":"neu","notiz":""},{"nr":"S16","name":"Schlagzeile aus der Nacht","art":"Brief","feld":"Fans","absender":"Vorstand","ausloeser":"Scandalous, Diva oder Egomaniac nach einem Sieg oder einer Feier.","oft":"selten","antworten":[["Decken","Moral +5, Fans −2"],["Intern rügen","Moral −5, Vertrauen +0,1"],["Öffentlich entschuldigen lassen","Fans +3, Moral −3"]],"risiko":"Fans-Hebel klein halten.","ampel":"g","scheibe":"E6","stand":"neu","notiz":""},{"nr":"S17","name":"Werbeangebot","art":"Brief","feld":"Geld","absender":"Sponsor","ausloeser":"Fan-Liebling oder viel Ruhm. Der Sponsor des Klubs fragt an.","oft":"selten","antworten":[["Erlauben","Kasse +0,6 C (vom Sponsor), Spieler Moral +4, sein Training dieser Woche −25 %"],["Nur am freien Tag","Kasse +0,3 C, Moral +2"],["Ablehnen","Moral −3, Sponsor-Laune −1"]],"risiko":"Geld-Plus. Es muss aus dem eigenen Sponsor-Vertrag vorgezogen sein, nicht obendrauf kommen.","ampel":"y","scheibe":"E6","stand":"neu","notiz":""},{"nr":"S18","name":"Benefiz","art":"Brief","feld":"Fans","absender":"Kabine","ausloeser":"Altruistic oder Caring.","oft":"selten","antworten":[["Klub verdoppelt die Spende","Kasse −0,5 C (an die Stadt), Fans +3, Moral +3"],["Nur loben","Fans +1"]],"risiko":"Keins.","ampel":"g","scheibe":"E6","stand":"neu","notiz":""},{"nr":"S19","name":"Ritual","art":"Brief","feld":"Kabine","absender":"Kabine","ausloeser":"Obsessive. Er will Platz, Nummer oder Ablauf eines Mitspielers.","oft":"selten","antworten":[["Geben","Moral +4, Mitspieler −3"],["Kapitän entscheidet","Ergebnis aus der Beziehung beider zum Kapitän, vorher sichtbar"],["Ablehnen","Moral −3"]],"risiko":"Klein, bringt Farbe in die Kabine.","ampel":"g","scheibe":"E5","stand":"neu","notiz":""},{"nr":"S20","name":"Lampenfieber","art":"Brief","feld":"Gesundheit","absender":"Teamarzt","ausloeser":"FaintHearted oder Timid vor Derby, Topspiel oder Abstiegsduell.","oft":"höchstens 1 je Halbserie","antworten":[["Kapitän zur Seite stellen","Moral +3, Beziehung zum Kapitän +5"],["Schonen","Zusage „spielt nicht“, Moral +2"],["Reinwerfen","gewinnt er sein Duell Moral +6, verliert er −6"]],"risiko":"Die bedingte Folge steht vorher im Brief. Vorstufe des Leidens „Angststörung“.","ampel":"g","scheibe":"E4","stand":"neu","notiz":""},{"nr":"S21","name":"Heimweh","art":"Brief","feld":"Persönlich","absender":"Kabine","ausloeser":"Neu im Klub (vor allem aus dem Ausland), in den ersten fünf Spieltagen höchstens ein Einsatz.","oft":"nur im ersten Jahr","antworten":[["Einsatz zusagen","Zusage 1 Einsatz, Moral +6"],["Freund zur Seite stellen","Beziehung +5, Moral +3"],["Abwarten","Moral −4, das Leiden „Heimweh“ wird wahrscheinlicher"]],"risiko":"Schnittstelle zum Leiden-Konzept.","ampel":"g","scheibe":"E5","stand":"neu","notiz":""},{"nr":"S22","name":"Leiden beginnt","art":"Brief","feld":"Gesundheit","absender":"Teamarzt","ausloeser":"Würfel des Leiden-Systems (etwa 0,6 Fälle je Team und Saison).","oft":"zählt nicht ins Brief-Budget","antworten":[["Behandlungsplatz geben","15 % seines Tagesgehalts je Spieltag, Heilung schneller"],["Schonen","Heilung ×1,5, Spieler fehlt"],["Weiterspielen lassen","±0, Verlauf normal"]],"risiko":"Gehört dem Leiden-Konzept (Scheibe L7). Hier steht nur die Brief-Form.","ampel":"y","scheibe":"L7","stand":"neu","notiz":""},{"nr":"S23","name":"Rückfall","art":"Brief","feld":"Gesundheit","absender":"Teamarzt","ausloeser":"Sucht oder Depression nach der Heilung (20 % in der nächsten Saison).","oft":"selten","antworten":[["Behandlungsplatz geben","wie S22"],["Freund zur Seite stellen","Beziehung +5, Moral +3"],["Weiterspielen lassen","±0"]],"risiko":"Wie S22.","ampel":"y","scheibe":"L7","stand":"neu","notiz":""},{"nr":"S24","name":"Über den Berg","art":"Bericht","feld":"Gesundheit","absender":"Teamarzt","ausloeser":"Ein Leiden ist geheilt oder eine Stufe besser.","oft":"bei Anlass","antworten":[],"risiko":"Keins.","ampel":"g","scheibe":"L7","stand":"neu","notiz":"Moral +4, Eintrag in der Akte"},{"nr":"S25","name":"Sagt den Einsatz ab","art":"Brief","feld":"Gesundheit","absender":"Teamarzt","ausloeser":"Leiden Stufe 3 (Depression, Sucht), kleine Chance aus der Saat.","oft":"sehr selten","antworten":[["Pause geben","fehlt 1 Spieltag, Moral +3"],["Kapitän schickt ihn","er spielt, Moral −6, Beziehung zum Kapitän −5"],["Platz im Psychologischen Dienst","Kosten wie Behandlung, fehlt 1 Spieltag"]],"risiko":"Einziger Brief ohne Vorlauf. Kommt nur vor dem Aufstellen, nie danach.","ampel":"y","scheibe":"L7","stand":"neu","notiz":""},{"nr":"T01","name":"Platzhirsch","art":"Brief","feld":"Kabine","absender":"Kabine","ausloeser":"Zwei Spieler derselben Klasse unter den besten drei, einer ist Kapitän.","oft":"Kabinen-Budget (1 je Halbserie)","antworten":[["Einen stützen","er +6, der andere −8"],["Aussprache","beide +3, Beziehung +5"],["Laufen lassen","beide −2, Beziehung −5"]],"risiko":"Aus dem alten Baustein B18 übernommen.","ampel":"g","scheibe":"E5","stand":"neu","notiz":""},{"nr":"T02","name":"Streit","art":"Brief","feld":"Kabine","absender":"Kabine","ausloeser":"Zwei Spieler auf demselben Platz, einer dreimal Bank, Stimmung unter 40.","oft":"Kabinen-Budget","antworten":[["Kapitän schlichtet","beide −1, Beziehung +5"],["Partei ergreifen","er +5, der andere −7"],["Beide zum Sondertraining","beide −3, Vertrauen +0,1"]],"risiko":"Der Vorstand straft nie mit Geld, deshalb gibt es keine Geldstrafe als Antwort.","ampel":"g","scheibe":"E5","stand":"neu","notiz":""},{"nr":"T03","name":"Freundschaft","art":"Brief","feld":"Kabine","absender":"Kabine","ausloeser":"Zwei Spieler fünfmal gemeinsam eingesetzt und gewonnen, oder eine Hilfe im Rennen.","oft":"Kabinen-Budget","antworten":[["Fördern","Beziehung +10, beide +2"],["Nichts tun","±0"]],"risiko":"Beziehungen wirken später über den Zusammenhalt (gibt es schon).","ampel":"g","scheibe":"E5","stand":"teil","notiz":""},{"nr":"T04","name":"Mentor und Schützling","art":"Brief","feld":"Kabine","absender":"Kabine","ausloeser":"Veteran ab 30 und Talent bis 23, gleiche Klasse oder Achse.","oft":"Kabinen-Budget","antworten":[["Zusammenspannen","Beziehung +10, Talent Moral +4 und Training +10 % für 5 Spieltage, Veteran Moral +2"],["Getrennt lassen","±0"]],"risiko":"Training berührt die Entwicklung, deshalb ins Rechenmodell.","ampel":"y","scheibe":"E5","stand":"neu","notiz":""},{"nr":"T05","name":"Feier","art":"Brief","feld":"Kabine","absender":"Kabine","ausloeser":"Drei Siege in Folge, Derby-Sieg oder Medaille.","oft":"Kabinen-Budget","antworten":[["Feiern lassen","Kader +4, Kasse −0,3 C (an die Stadt)"],["Fokus halten","Kapitän +3, Rest ±0"]],"risiko":"Früher mit „Erschöpfung +“. Gestrichen, weil das an die Wertung rührt.","ampel":"g","scheibe":"E5","stand":"neu","notiz":""},{"nr":"T06","name":"Teamabend","art":"Brief","feld":"Kabine","absender":"Kabine","ausloeser":"Kader-Moral im Schnitt unter 45.","oft":"Kabinen-Budget","antworten":[["Teamabend","Kasse −0,8 C, Kader +3"],["Mannschaftsfahrt (nur Saisonmitte)","Kasse −2,0 C, Kader +6, ein offener Streit endet"],["Nichts tun","±0"]],"risiko":"Moral mit Geld kaufen. Bremse: Gewöhnung je Saison.","ampel":"g","scheibe":"E5","stand":"neu","notiz":""},{"nr":"T07","name":"Ruhige Woche","art":"Bericht","feld":"Kabine","absender":"Kabine","ausloeser":"Am Ereignis-Spieltag ist keine Bedingung erfüllt.","oft":"füllt das Budget auf","antworten":[],"risiko":"Sorgt dafür, dass alle Teams gleich viele Ereignisse haben.","ampel":"g","scheibe":"E0","stand":"neu","notiz":"Kader +1, kein Knopf"},{"nr":"T08","name":"Alte gegen Neue","art":"Brief","feld":"Kabine","absender":"Kabine","ausloeser":"Mehr als ein Drittel des Kaders kam im letzten Fenster neu.","oft":"höchstens 1 je Fenster","antworten":[["Gemeinsamer Abend","Kasse −0,8 C, Beziehungen zwischen Alt und Neu +5"],["Kapitän vermittelt","Beziehungen +3, Kapitän −2"],["Laufen lassen","Neue −3 für 3 Spieltage"]],"risiko":"Macht große Umbauten spürbar, ohne sie zu verbieten.","ampel":"g","scheibe":"E5","stand":"neu","notiz":""},{"nr":"T09","name":"Kabine will leichter trainieren","art":"Brief","feld":"Kabine","absender":"Kabine","ausloeser":"Mindestens vier Spieler wünschen „leichter“, das Training steht auf Hart.","oft":"bei Anlass","antworten":[["Nachgeben","Training eine Woche auf Mittel, Kader +3"],["Hart bleiben","Kader −3, Vertrauen +0,1"],["Ein freier Tag","Kader +1"]],"risiko":"Nutzt den vorhandenen Trainingswunsch, keine neue Mechanik.","ampel":"g","scheibe":"E5","stand":"teil","notiz":""},{"nr":"T10","name":"Kapitän in der Kritik","art":"Brief","feld":"Kabine","absender":"Kabine","ausloeser":"Vier Niederlagen in Folge und der Kapitän steckt im Formtief.","oft":"selten","antworten":[["Stützen","Kapitän +6, Kader −1"],["Vize übernimmt","wie ein Kapitänswechsel (+8 / −8)"],["Kabine stimmt ab","Ergebnis aus den Beziehungswerten, vorher sichtbar"]],"risiko":"Klein.","ampel":"g","scheibe":"E5","stand":"neu","notiz":""},{"nr":"T11","name":"Vertrauen kippt","art":"Bericht","feld":"Geld","absender":"Vorstand","ausloeser":"Das Vertrauen des Vorstands fällt unter eine Stufe.","oft":"bei Anlass","antworten":[],"risiko":"Gibt es schon, hier nur besserer Text.","ampel":"g","scheibe":"E6","stand":"teil","notiz":"Hinweis, welches Ziel am nächsten liegt. Nie eine Geldstrafe."},{"nr":"T12","name":"Zeichen an den Vorstand","art":"Brief","feld":"Geld","absender":"Vorstand","ausloeser":"Ein Saisonziel steht ab Spieltag 5 auf „in Gefahr“.","oft":"höchstens 1 je Saison","antworten":[["Zusage „Rang X bis Spieltag 15“","Vertrauen +0,2 sofort, gehalten +0,2, gebrochen −0,5"],["Ehrlich bleiben","±0"],["Ziel senken lassen","Vertrauen −0,2, Ziel einen Rang tiefer"]],"risiko":"Eine Wette aufs eigene Team. Der Verlust ist größer als der Gewinn.","ampel":"g","scheibe":"E6","stand":"neu","notiz":""},{"nr":"T13","name":"Sonderwunsch des Sponsors","art":"Brief","feld":"Geld","absender":"Sponsor","ausloeser":"Sponsor-Termin: Werbedreh mit einem bestimmten Spieler.","oft":"1 je Saison","antworten":[["Zusagen","Kasse +0,8 C (vom Sponsor), Spieler Moral −2, sein Training dieser Woche −25 %"],["Anderen Spieler schicken","Kasse +0,4 C"],["Absagen","Sponsor-Laune −1"]],"risiko":"Geld-Plus, vorgezogen aus dem eigenen Sponsor-Vertrag.","ampel":"y","scheibe":"E6","stand":"teil","notiz":""},{"nr":"T14","name":"Sponsor wackelt","art":"Brief","feld":"Geld","absender":"Sponsor","ausloeser":"Der Weltfaktor fällt oder der Rang liegt klar unter dem Sponsor-Ziel.","oft":"selten","antworten":[["Mit Nachlass halten","Sponsor-Einnahme −5 % bis Saisonende"],["Zusage „Rang X“","Einnahme bleibt voll, bei Bruch −10 %"],["Ziehen lassen","−15 % bis Saisonende, neuer Sponsor zum Saisonwechsel"]],"risiko":"Greift in den Sponsor-Topf ein, deshalb ins Rechenmodell.","ampel":"y","scheibe":"E6","stand":"neu","notiz":""},{"nr":"T15","name":"Gebäude-Panne","art":"Brief","feld":"Geld","absender":"Gebäude","ausloeser":"Der Zustand eines Gebäudes fällt unter 60 %.","oft":"bei Anlass","antworten":[["Sofort reparieren","Kasse −0,6 C je Stufe"],["Flicken","Kasse −0,2 C, hält 5 Spieltage, dann wird die Reparatur fällig"],["Warten","das Gebäude wirkt eine Stufe schwächer, bis es repariert ist"]],"risiko":"Den Zustand gibt es schon. Neu ist nur die Wahl.","ampel":"g","scheibe":"E6","stand":"teil","notiz":""},{"nr":"T16","name":"Gönner mit Bedingung","art":"Brief","feld":"Geld","absender":"Sponsor","ausloeser":"Aus der Saat, für jeden Klub gleich wahrscheinlich.","oft":"Liga: etwa 6 je Saison","antworten":[["Annehmen","Kasse +2,0 C (aus dem Sponsor-Topf), Zusage „Liebling X, 3 Einsätze in 5 Spieltagen“, bei Bruch Geld zurück und Fans −3"],["Ablehnen","Vertrauen +0,1"]],"risiko":"Geld-Plus. Nur für arme Klubs wäre es ein Gummiband, deshalb gleiche Chance für alle.","ampel":"y","scheibe":"E6","stand":"neu","notiz":""},{"nr":"T17","name":"Fan-Protest","art":"Brief","feld":"Fans","absender":"Fanblock","ausloeser":"Vier Niederlagen in Folge oder fünf Plätze unter der Erwartung.","oft":"bei Anlass","antworten":[["Freikarten","Kasse −0,6 C (entgangene Einnahme), Fans +4"],["Kapitän stellt sich","Fans +2, Kapitän −3"],["Aussitzen","Fans −3"]],"risiko":"Fans wirken auf die Zuschauer-Einnahmen (gibt es schon).","ampel":"g","scheibe":"E6","stand":"neu","notiz":""},{"nr":"T18","name":"Liebling verkauft","art":"Brief","feld":"Fans","absender":"Fanblock","ausloeser":"Ein Fan-Liebling wurde verkauft.","oft":"bei Anlass","antworten":[["Ersatz versprechen","Zusage „ein Kauf im selben Fenster“: Fans −1, gebrochen −4"],["Abschiedsgeste","Kasse −0,3 C, Fans −1"],["Schweigen","Fans −3"]],"risiko":"Verkaufen bleibt immer erlaubt. Es geht nur um Stimmung.","ampel":"g","scheibe":"E6","stand":"neu","notiz":""},{"nr":"T19","name":"Derby-Woche","art":"Brief","feld":"Fans","absender":"Fanblock","ausloeser":"Spieltag gegen den Erzrivalen.","oft":"2 je Saison","antworten":[["Fanmarsch und Choreo","Kasse −0,4 C, Fans +3, Kader +1"],["Normal","±0"]],"risiko":"Das Zuschauer-Plus kommt vom Derby-Faktor (gibt es schon).","ampel":"g","scheibe":"E6","stand":"teil","notiz":""},{"nr":"T20","name":"Fan-Info der Woche","art":"Bericht","feld":"Fans","absender":"Fanblock","ausloeser":"Die Fanbasis wächst, das Stadion ist voll, eine Serie läuft.","oft":"gebündelt","antworten":[],"risiko":"Keins.","ampel":"g","scheibe":"E3","stand":"teil","notiz":"Nur lesen"},{"nr":"T21","name":"Sondertrikot","art":"Brief","feld":"Geld","absender":"Gebäude","ausloeser":"Fanshop ab Stufe 2 und ein Spieler mit Lauf oder Beiname.","oft":"höchstens 1 je Saison","antworten":[["Auflegen","Kasse −0,5 C jetzt, +0,2 C je Heimspiel für 5 Heimspiele, solange er im Kader ist"],["Lassen","±0"]],"risiko":"Plus-Geschäft. Ertrag an die Fanshop-Stufe binden und im Modell prüfen.","ampel":"y","scheibe":"E6","stand":"neu","notiz":""},{"nr":"T22","name":"Beschwerde über den Schiri","art":"Brief","feld":"Sport","absender":"Liga & Spieltag","ausloeser":"Knappe Niederlage mit einer Strafe gegen das eigene Team.","oft":"bei Anlass","antworten":[["Protest einlegen","Kasse −0,3 C (an den Liga-Topf), Fans +2, Liga-Akte +1"],["Über die Zeitung sticheln","Fans +3, Liga-Akte +2"],["Schweigen","±0"]],"risiko":"Ändert nie ein Ergebnis. Die Liga-Akte wirkt erst mit dem Dreck-System (Wiederholungstäter).","ampel":"g","scheibe":"E6","stand":"neu","notiz":""},{"nr":"L01","name":"Tabellendrama","art":"Bericht","feld":"Sport","absender":"Liga-Zeitung","ausloeser":"Spitzenwechsel, punktgleiche Spitze, Abstiegskampf.","oft":"höchstens 1 je Spieltag","antworten":[],"risiko":"Keins.","ampel":"g","scheibe":"E3","stand":"teil","notiz":"Aufmacher der Zeitung"},{"nr":"L02","name":"Rekord gebrochen","art":"Bericht","feld":"Sport","absender":"Liga-Zeitung","ausloeser":"Disziplin-Rekord, Serie, Karrierewert.","oft":"bei Anlass","antworten":[],"risiko":"Keins.","ampel":"g","scheibe":"E3","stand":"teil","notiz":"Zeitung und Ruhmeshalle"},{"nr":"L03","name":"Auszeichnungen","art":"Bericht","feld":"Sport","absender":"Liga-Zeitung","ausloeser":"Spieler der Saison, Hilfsbereitester, größter Sprung.","oft":"Saisonmitte und Saisonende","antworten":[],"risiko":"Keins.","ampel":"g","scheibe":"E3","stand":"teil","notiz":"Ausgezeichnete Moral +3"},{"nr":"L04","name":"Fenster-Bilanz","art":"Bericht","feld":"Markt","absender":"Liga-Zeitung","ausloeser":"Ende jedes Transferfensters.","oft":"2 je Saison","antworten":[],"risiko":"Keins.","ampel":"g","scheibe":"E3","stand":"neu","notiz":"Eine Zusammenfassung statt vieler Einzelkarten: teuerster Transfer, größter Umbau"},{"nr":"L05","name":"Rivale in Not","art":"Bericht","feld":"Geld","absender":"Liga-Zeitung","ausloeser":"Notkredit, Gehaltslinie gerissen oder der Vorstand sperrt das Budget.","oft":"bei Anlass","antworten":[],"risiko":"Verrät nur, was die Liga ohnehin sieht.","ampel":"g","scheibe":"E3","stand":"teil","notiz":"Mit Grund. Knopf „Spieler dieses Klubs merken“"},{"nr":"L06","name":"Erzrivalität entsteht","art":"Bericht","feld":"Sport","absender":"Liga-Zeitung","ausloeser":"Zwei Klubs mit drei knappen Duellen oder mehreren Narben-Paaren.","oft":"selten","antworten":[],"risiko":"Mehr Derbys heißt mehr Zuschauergeld. Weiche Bremse: der Derby-Faktor teilt sich auf.","ampel":"y","scheibe":"E8","stand":"neu","notiz":"Ab dann gilt für diese Paarung der Derby-Faktor"},{"nr":"L07","name":"Transfergerücht","art":"Bericht","feld":"Markt","absender":"Markt & Scouting","ausloeser":"Plan eines KI-Klubs, Merkliste, ein Auslandsklub bereitet ein Angebot vor.","oft":"1 bis 2 je Spieltag in der Zeitung","antworten":[["Merken","Spieler kommt auf die Beobachtungsliste"],["Ignorieren","±0"]],"risiko":"Nebel-Regel: nur Wort, nie Zahl. Die Absicht darf scheitern.","ampel":"g","scheibe":"E7","stand":"teil","notiz":""},{"nr":"L08","name":"Wunderkind-Gerücht","art":"Brief","feld":"Markt","absender":"Markt & Scouting","ausloeser":"Junger Spieler mit hohem Potenzial, den du noch nicht kennst.","oft":"Liga: 3 bis 5 je Saison","antworten":[["Scouting-Auftrag anlegen","kostet wie jeder Auftrag"],["Ignorieren","±0"]],"risiko":"Nebel-Regel: nur Wort und Richtung.","ampel":"g","scheibe":"E7","stand":"neu","notiz":""},{"nr":"L09","name":"Sponsorenflaute","art":"Lage","feld":"Geld","absender":"Liga & Spieltag","ausloeser":"Weltfaktor unter 0,95. Im Boom nie.","oft":"höchstens 1 je Saison, 3 Spieltage, einen Spieltag vorher angekündigt","antworten":[["Aus der Rücklage tragen","Sponsor-Einnahme −5 % für 3 Spieltage"],["Marketing hochfahren","Kasse −0,5 C, Einbuße nur −2 %"],["Extra-Termin für den Sponsor","keine Einbuße, Kader −2"]],"risiko":"Trifft alle gleich. Das Geld bleibt im Sponsor-Topf der nächsten Saison.","ampel":"y","scheibe":"E8","stand":"neu","notiz":""},{"nr":"L10","name":"Feiertagsspiele","art":"Lage","feld":"Geld","absender":"Liga & Spieltag","ausloeser":"Aus der Saat. Im Boom (Weltfaktor über 1,05) wahrscheinlicher.","oft":"höchstens 1 je Saison, 2 Spieltage","antworten":[["Preise rauf","Zuschauer-Einnahme +10 %, Fans −2"],["Familientag","Einnahme ±0, Fans +3"],["Normal","Einnahme +5 %"]],"risiko":"Geld-Plus für alle gleich, Quelle sind die Zuschauer.","ampel":"y","scheibe":"E8","stand":"neu","notiz":""},{"nr":"L11","name":"Bücherprüfung der Liga","art":"Lage","feld":"Geld","absender":"Liga & Spieltag","ausloeser":"Aus der Saat, höchstens jede zweite Saison.","oft":"selten","antworten":[["Sofort zahlen","Kasse −1,0 C (an den Liga-Topf)"],["In zwei Raten","2 × −0,55 C"],["Einspruch","−0,3 C Gebühr, Zahlung halb, Liga-Akte +1"]],"risiko":"Der Topf fließt nach dem Ligageld-Schlüssel zurück. Das Geld läuft um, es verschwindet nicht.","ampel":"g","scheibe":"E8","stand":"neu","notiz":""},{"nr":"L12","name":"Festwoche der Liga","art":"Lage","feld":"Fans","absender":"Liga & Spieltag","ausloeser":"Aus der Saat, gern zu einem Jubiläum der Liga.","oft":"höchstens 1 je Saison","antworten":[["Mitfeiern","Kasse −0,3 C, Fans +3"],["Legenden-Spiel ausrichten (ab Saison 3)","Kasse −0,6 C, Fans +5, Kader +1"],["Fernbleiben","Fans −1"]],"risiko":"Keins.","ampel":"g","scheibe":"E8","stand":"neu","notiz":""},{"nr":"L13","name":"Hitzewelle","art":"Lage","feld":"Geld","absender":"Liga & Spieltag","ausloeser":"Aus der Saat, im Sommerdrittel.","oft":"höchstens 1 je Saison, 2 Spieltage","antworten":[["Freigetränke","Kasse −0,3 C, Zuschauer normal, Fans +2"],["Nichts tun","Zuschauer-Einnahme −8 %"]],"risiko":"Bewusst ohne Erschöpfung, das wäre Wertung. Eine Fassung mit Erschöpfung nur mit eigenem Stempel und Messung.","ampel":"g","scheibe":"E8","stand":"neu","notiz":""},{"nr":"L14","name":"Grippewelle","art":"Lage","feld":"Gesundheit","absender":"Liga & Spieltag","ausloeser":"Aus der Saat, im Winterdrittel.","oft":"höchstens 1 je Saison","antworten":[["Vorsorge","Kasse −0,5 C, kein Ausfall"],["Durchstehen","ein Spieler (aus der Saat, Rang 4 bis 8 im Kader) fehlt 1 Spieltag, angekündigt"]],"risiko":"Verfügbarkeit. Trifft alle gleich, nie den besten Spieler.","ampel":"y","scheibe":"E8","stand":"neu","notiz":""},{"nr":"L15","name":"Abstimmung auf Zeit","art":"Lage","feld":"Sport","absender":"Liga & Spieltag","ausloeser":"Aus der Saat, nie an Spieltag 10. Die Liga stimmt über eine befristete Regel ab (Beispiele: Freikarten-Spieltag, ein Vormerk-Platz mehr im Fenster).","oft":"höchstens 1 je Saison","antworten":[["Ja","Stimme zählt"],["Nein","Stimme zählt"],["Enthalten","Vertrauen +0,1"]],"risiko":"Jede Regel braucht einen eigenen Stempel und ist befristet. Wertungsnahe Regeln stehen nicht zur Wahl.","ampel":"y","scheibe":"E8","stand":"neu","notiz":""},{"nr":"L16","name":"Dopingkontrolle","art":"Brief","feld":"Sport","absender":"Liga & Spieltag","ausloeser":"Zufall, Spitzenteams etwas öfter (Bibel).","oft":"wartet auf das Doping-System","antworten":[["Hinnehmen","Sperre und Strafe laut Liga"],["Einspruch","Gebühr, zweite Probe"]],"risiko":"Wartet auf das Dreck-System. Hier steht nur die Brief-Form.","ampel":"r","scheibe":"E10","stand":"neu","notiz":""},{"nr":"L17","name":"Schiri unter Verdacht","art":"Bericht","feld":"Sport","absender":"Liga-Zeitung","ausloeser":"Ein Schiedsrichter mit dem Zug „bestechlich“ fällt auf.","oft":"wartet auf Schiri-Charaktere","antworten":[],"risiko":"Wartet auf das Dreck-System.","ampel":"r","scheibe":"E10","stand":"neu","notiz":"Offizielle Meldung, Folgen laut Liga"},{"nr":"L18","name":"Stadtfest","art":"Lage","feld":"Fans","absender":"Liga & Spieltag","ausloeser":"Aus der Saat, für alle Klubs am selben Spieltag.","oft":"höchstens 1 je Saison","antworten":[["Stand bezahlen","Kasse −0,5 C (an die Stadt), Fans +3"],["Zwei Spieler schicken","Fans +4, die zwei Moral −2"],["Absagen","Fans −2"]],"risiko":"Keins.","ampel":"g","scheibe":"E8","stand":"neu","notiz":""},{"nr":"W01","name":"Börse bricht ein","art":"Schlagzeile","feld":"Welt","absender":"Liga-Zeitung","ausloeser":"Der Weltfaktor fällt zum Saisonwechsel um mindestens 0,08.","oft":"so oft, wie der Faktor es hergibt (Einbruch etwa in jeder achten Saison)","antworten":[["Rücklage aufstocken","Notreserve höher, Vertrauen +0,1"],["Marketing zurückfahren","spart Kosten, Fans −1"],["Gegen den Strom investieren","Baufreigabe wie üblich, Vertrauen −0,1"]],"risiko":"Keine neue Mechanik. Die Antworten nutzen nur vorhandene Hebel, der Faktor bleibt, wie er gewürfelt ist.","ampel":"g","scheibe":"E1","stand":"neu","notiz":""},{"nr":"W02","name":"Die Welt boomt","art":"Schlagzeile","feld":"Welt","absender":"Liga-Zeitung","ausloeser":"Der Weltfaktor steigt zum Saisonwechsel um mindestens 0,08.","oft":"wie W01","antworten":[["Rücklage aufstocken","Notreserve höher, Vertrauen +0,1"],["Marketing hochfahren","Kosten jetzt, Fans +1"],["Ausbauen","Baufreigabe wie üblich"]],"risiko":"Wie W01.","ampel":"g","scheibe":"E1","stand":"neu","notiz":""},{"nr":"W03","name":"Ausblick kippt","art":"Schlagzeile","feld":"Welt","absender":"Liga-Zeitung","ausloeser":"Die Prognose für die Saisons +2 bis +4 dreht das Vorzeichen.","oft":"höchstens 1 je Saison","antworten":[],"risiko":"Die Prognose bleibt Prognose, es gibt kein neues Wissen.","ampel":"g","scheibe":"E1","stand":"neu","notiz":"Nur lesen"},{"nr":"W04","name":"Regionale Konjunktur","art":"Schlagzeile","feld":"Welt","absender":"Liga-Zeitung","ausloeser":"Geldwerte der vier Gebiete (Aurelien, Solmara, Brumeval, Vesperia).","oft":"1 je Saison","antworten":[],"risiko":"Nur Erzählung zu vorhandenen Zahlen.","ampel":"g","scheibe":"E1","stand":"teil","notiz":"Hinweis, woher Auslandsangebote kommen dürften"},{"nr":"W05","name":"Zwischenschock","art":"Schlagzeile","feld":"Welt","absender":"Liga-Zeitung","ausloeser":"Aus der Saat, einen Spieltag vorher angekündigt. Faktor ±0,05 bis ±0,12 für 3 bis 5 Spieltage, dann linear zurück.","oft":"höchstens 1 je Saison","antworten":[["Wie W01","drei Antworten aus vorhandenen Hebeln"]],"risiko":"NUR nach Modellrechnung und Chris' Ja. Grob 1 % der Jahreseinnahmen.","ampel":"r","scheibe":"E9","stand":"neu","notiz":""},{"nr":"W06","name":"Großereignis eines Gebiets","art":"Schlagzeile","feld":"Welt","absender":"Liga-Zeitung","ausloeser":"Krönung in Aurelien, Vulkan in Solmara, Weinlese in Brumeval, Sturmflut in Vesperia.","oft":"1 je Saison","antworten":[],"risiko":"Stufe 1 ist nur Erzählung. Stufe 2 (das Gebiet kauft im nächsten Fenster mehr oder weniger) erst nach Modell.","ampel":"y","scheibe":"E9","stand":"neu","notiz":"Macht die Welt lebendig"},{"nr":"W07","name":"Star wechselt über die Grenze","art":"Schlagzeile","feld":"Markt","absender":"Liga-Zeitung","ausloeser":"Transfer über einer Marktwert-Schwelle zwischen unserer Liga und dem Ausland.","oft":"bei Anlass","antworten":[],"risiko":"Keins.","ampel":"g","scheibe":"E3","stand":"neu","notiz":"Nur lesen"},{"nr":"W08","name":"Meister der Welten","art":"Schlagzeile","feld":"Sport","absender":"Liga-Zeitung","ausloeser":"Saisonende: Meister der Auslandsligen und Rangliste der Ligen (Fünfjahreswertung).","oft":"1 je Saison","antworten":[],"risiko":"Keins.","ampel":"g","scheibe":"E3","stand":"teil","notiz":"Nur lesen"},{"nr":"W09","name":"Auslandsklub in Not","art":"Schlagzeile","feld":"Geld","absender":"Liga-Zeitung","ausloeser":"Notkredit oder Ersetzen bei einem Auslandsklub.","oft":"bei Anlass","antworten":[["Merken","Spieler dieses Klubs beobachten"],["Ignorieren","±0"]],"risiko":"Verrät keine Preise.","ampel":"g","scheibe":"E3","stand":"teil","notiz":""},{"nr":"W10","name":"Heimkehr","art":"Bericht","feld":"Persönlich","absender":"Kabine","ausloeser":"Ein Ex-Spieler kommt aus dem Ausland in unsere Liga zurück.","oft":"selten","antworten":[],"risiko":"Keins.","ampel":"g","scheibe":"E7","stand":"neu","notiz":"Alte Freunde im Kader Moral +2"},{"nr":"W11","name":"Jahrgang der Wunderkinder","art":"Schlagzeile","feld":"Markt","absender":"Liga-Zeitung","ausloeser":"Überdurchschnittlich viele Talente im Pool (Wiedergeburten).","oft":"selten","antworten":[],"risiko":"Nebel-Regel: nur Gebiet und Richtung, nie Namen oder Zahlen.","ampel":"g","scheibe":"E7","stand":"neu","notiz":"Nur lesen"},{"nr":"W12","name":"Abschied einer Weltlegende","art":"Schlagzeile","feld":"Persönlich","absender":"Liga-Zeitung","ausloeser":"Karriereende eines Auslandsstars.","oft":"bei Anlass","antworten":[],"risiko":"Keins. Ton würdig.","ampel":"g","scheibe":"E3","stand":"neu","notiz":"Nur lesen"},{"nr":"W13","name":"Kaufrausch","art":"Schlagzeile","feld":"Markt","absender":"Liga-Zeitung","ausloeser":"Ein reiches Gebiet hat nach einem Boom viel Kasse.","oft":"zum Transferfenster","antworten":[],"risiko":"Nur Erzählung zu vorhandenen Zahlen.","ampel":"g","scheibe":"E7","stand":"neu","notiz":"Vorwarnung: Angebote aus diesem Gebiet sind wahrscheinlicher"},{"nr":"W14","name":"Krankenakte der Welt","art":"Schlagzeile","feld":"Gesundheit","absender":"Liga-Zeitung","ausloeser":"Ein Auslandsstar bekommt ein schweres Leiden (Leiden gelten in allen Ligen).","oft":"bei Anlass","antworten":[],"risiko":"Ton ernst, kein Witz.","ampel":"g","scheibe":"L7","stand":"neu","notiz":"Nur lesen"}];
+const Q=new URLSearchParams(location.search);
+if(Q.get("still")==="1")document.body.classList.add("still");
+const $=s=>document.querySelector(s);
+const ic=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
+const ACHSE={Tank:"pow",Warlord:"pow",Berserker:"pow",Rogue:"spe",Sprinter:"spe",Charger:"spe",Mage:"men",Templar:"men",Overseer:"men",Tactician:"soc",Bard:"soc",Hero:"soc"};
+const kl=c=>`<span class="kl ${ACHSE[c]}">${c}</span>`;
+const pt=(id,cls="")=>`<img class="pt ${cls}" src="../portraits/${id}.jpg" alt="">`;
+const EB={S:["Spieler","eS","--e-s"],T:["Team","eT","--e-t"],L:["Liga","eL","--e-l"],W:["Welt","eW","--e-w"]};
+const eb=k=>`<span class="chip ${EB[k][1]}">${EB[k][0]}</span>`;
+const mk=a=>`<span class="marken">${a.map(([t,c])=>`<span class="marke ${c}">${t}</span>`).join("")}</span>`;
+function gesicht(m){const a=m>=60?["gut","--s-gruen"]:m>=45?["mittel","--s-gelb"]:["schlecht","--s-rot"];return `<svg class="gesicht" style="color:var(${a[1]})"><use href="#g-${a[0]}"/></svg>`}
+const moral=m=>`${gesicht(m)}<span style="color:var(${m>=60?"--s-gruen":m>=45?"--s-gelb":"--s-rot"})">${m}</span>`;
+
+/* ================= Szene 1: Briefe ================= */
+const BRIEFE=[
+ {nr:"S01",eb:"S",abs:"Liga & Spieltag",bild:"geargrinder",titel:"Geldstrafe gegen Geargrinder",kurz:"Schiedsrichter gestoßen. Die Liga verlangt 2,0 C.",
+  wer:`Geargrinder · ${kl("Tank")} · Construct · 25`,
+  text:["Geargrinder (Tank) hat nach dem Hockey gegen die Crownless Kings den Schiedsrichter gestoßen. Die Liga setzt eine Geldstrafe von <b>2,0 C</b> fest. Sie ist bis zum übernächsten Spieltag zu begleichen. Wer zahlt, entscheidet der Klub."],
+  kacheln:[["Moral Geargrinder",moral(60),"Feisty, Mercenary, Obsessive"],["Kasse","55,3 C","nach der Strafe 53,3 C"],["Sein Gehalt","4,7 C","je Saison · 0,24 C je Spieltag"],["Liga-Akte","0 <small>von 4</small>","ab 4 Punkten Verwarnung"]],
+  opt:[["Strafe übernehmen","Der Klub zahlt. Die Strafe geht in den Liga-Topf, an dem alle Klubs ihren Anteil haben.",[["Kasse −2,0 C","m"],["Geargrinder Moral +6","p"]],"gilt sofort",1],
+       ["Geargrinder zahlt selbst","Die Liga zieht die Strafe von seinem Gehalt ab.",[["Kasse ±0","n"],["Geargrinder Moral −8","m"]],"gilt sofort"],
+       ["Einspruch","Gebühr an die Liga. Die Strafe wird halbiert, der Rest geht vom Gehalt ab. Die Liga merkt sich den Streit.",[["Kasse −0,3 C","m"],["Strafe halb","i"],["Moral −2","m"],["Liga-Akte +1","m"]],"gilt sofort"]],
+  frist:"Geargrinder zahlt selbst",merkt:["Geargrinder","Kabine","Liga"],
+  liga:{t:"So antwortete die Liga bei Strafen (diese Saison, 7 Fälle)",w:[["Klub zahlt",4,"--s-gruen"],["Spieler zahlt",2,"--s-rot"],["Einspruch",1,"--s-blau"]]},
+  gewohn:"Erste Strafe, die du für ihn zahlst: volle Wirkung. Beim zweiten Mal +3, beim dritten +1."},
+ {nr:"S02",eb:"S",abs:"Kabine",bild:"dorga",titel:"Dorga bittet um Spieltag 7",kurz:"Ihr Clan weiht den Stein ihres Vaters.",
+  wer:`Dorga · ${kl("Templar")} · Dwarf · 35`,
+  text:["Chef, Dorga will an Spieltag 7 fehlen. Ihr Clan weiht den Stein ihres Vaters, das macht man bei den Zwergen nur einmal. Sie fragt nicht gern. Gegen die Golden Gladiators fehlt uns dann unsere Beste. Sag du, wie wir es machen.","<span class='gruss'>Grolok Stonewhisper, Kapitän</span>"],
+  kacheln:[["Moral Dorga",moral(69),"Diligent, Ambitious, Fearless, Diva"],["Spieltag 7","Heimspiel","gegen Golden Gladiators (Rang 13)"],["Dorga im Kader","Nr. 1","stärkste Spielerin, Gehalt 12,0 C"],["Vorlauf","2 Spieltage","angekündigt, nie kurzfristig"]],
+  opt:[["Erlauben","Dorga fehlt an Spieltag 7. Du weißt es jetzt und kannst die Einsatzliste danach setzen.",[["Dorga fehlt an ST 7","m"],["Dorga Moral +8","p"]],"gilt an ST 7"],
+       ["Erst nach ihrem Einsatz","Sie spielt eine Disziplin deiner Wahl und reist danach ab.",[["1 Disziplin an ST 7","i"],["Dorga Moral +3","p"]],"gilt an ST 7",1],
+       ["Ablehnen","Dorga bleibt und spielt.",[["Dorga Moral −6","m"]],"gilt sofort"]],
+  frist:"Erst nach ihrem Einsatz",merkt:["Dorga","Kabine"],privat:1},
+ {nr:"S22",eb:"S",abs:"Teamarzt",bild:"orinex",titel:"Orinex: Versagensangst, leicht",kurz:"Leiden Stufe 1. Kein Behandlungsplatz vorhanden.",
+  wer:`Orinex · ${kl("Warlord")} · Construct · 31`,
+  text:["Befund nach dem Spiel gegen Cold Steel: Orinex (Warlord) zeigt eine leichte Angststörung. Ohne Behandlung rechne ich mit etwa acht Spieltagen. Wir haben kein Reha-Zentrum. Einen Behandlungsplatz kann ich deshalb nicht anbieten."],
+  kacheln:[["Moral Orinex",moral(64),"mit Leiden: 67 − 3"],["Will","−5 %","Awareness −2,5 %"],["Training","−10 %","solange das Leiden anhält"],["Verlauf","8 Spieltage","Stufe 1 von 3, heilbar"]],
+  opt:[["Kapitän zur Seite stellen","Grolok Stonewhisper kümmert sich um ihn. Je enger die beiden, desto schwächer das Leiden.",[["Beziehung zu Grolok +5","p"],["Orinex Moral +3","p"]],"gilt sofort",1],
+       ["Schonen","Orinex pausiert, bis es ihm besser geht.",[["Heilung ×1,5","p"],["fehlt in der Aufstellung","m"]],"gilt sofort"],
+       ["Weiterspielen lassen","Nichts ändern.",[["±0","n"],["Verlauf wie beschrieben","n"]],"gilt sofort"]],
+  zu:["Behandlungsplatz geben","Nicht verfügbar: Well Done hat kein Reha-Zentrum. Mit Reha-Zentrum heilt er schneller, Kosten 15 % seines Tagesgehalts je Spieltag."],
+  frist:"Weiterspielen lassen",merkt:["Orinex","Teamarzt"],privat:1,ohneBudget:1},
+ {nr:"T12",eb:"T",abs:"Vorstand",icon:"fahne",titel:"Der Vorstand erwartet ein Zeichen",kurz:"Rang 16 statt Rang 13. Eine Zusage ist gefragt.",
+  wer:"Well Done · Saisonziel „Rang 13 halten“ · in Gefahr",
+  text:["Der Vorstand hat die Lage beraten. Well Done steht auf Rang 16. Das Ziel war, Rang 13 zu halten. Wir erwarten keine Erklärungen. Wir erwarten eine Zahl, an der wir Sie messen können."],
+  kacheln:[["Vertrauen","5,1 <small>von 10</small>","Druck 7"],["Tabelle","Rang 16","5 Punkte, 3 hinter Rang 13"],["Ziel","Rang 13","aus der Kaderstärke"],["Bis Spieltag 15","10 Spieltage","Zeit für die Zusage"]],
+  opt:[["Zusage „Rang 13 bis Spieltag 15“","Du gibst dem Vorstand dein Wort. Hältst du es, wächst das Vertrauen noch einmal. Brichst du es, fällt es tiefer, als es gestiegen ist.",[["Vertrauen +0,2 sofort","p"],["gehalten +0,2","z"],["gebrochen −0,5","m"]],"Zusage"],
+       ["Ehrlich bleiben","Kein Versprechen. Der Vorstand misst dich weiter am alten Ziel.",[["±0","n"]],"gilt sofort",1],
+       ["Ziel senken lassen","Der Vorstand setzt das Ziel auf Rang 14 und notiert sich das.",[["Vertrauen −0,2","m"],["Ziel: Rang 14","i"]],"gilt sofort"]],
+  frist:"Ehrlich bleiben",merkt:["Vorstand"],privat:1},
+ {nr:"T13",eb:"T",abs:"Sponsor",bild:"amber",titel:"Hyondai Motor Group: Anfrage für einen Drehtag",kurz:"Der Sponsor wünscht sich Amber als Gesicht.",
+  wer:`Amber · ${kl("Rogue")} · Human · 22`,
+  text:["Guten Tag. Wir freuen uns über die Partnerschaft mit Well Done. Für unsere neue Kampagne wünschen wir uns Amber als Gesicht. Der Dreh dauert einen Tag und liegt in der Trainingswoche vor Spieltag 6. Wir sind sicher, dass Sie eine Lösung finden."],
+  kacheln:[["Moral Amber",moral(72),"Flexible, Renegade"],["Sponsor","46,7 C","Hochrechnung dieser Saison"],["Sponsor-Laune","gut","sinkt bei Absage"],["Drehtag","vor ST 6","ein Trainingstag"]],
+  opt:[["Zusagen","Amber dreht einen Tag. Das Geld ist vorgezogen aus dem Sponsor-Vertrag.",[["Kasse +0,8 C","p"],["Amber Moral −2","m"],["ihr Training −25 % (1 Woche)","m"]],"gilt vor ST 6"],
+       ["Anderen Spieler schicken","Der Sponsor nimmt, wen er bekommt, und zahlt die Hälfte.",[["Kasse +0,4 C","p"]],"gilt vor ST 6",1],
+       ["Absagen","Kein Dreh.",[["Sponsor-Laune −1","m"]],"gilt sofort"]],
+  frist:"Absagen",merkt:["Amber","Sponsor"],privat:1},
+ {nr:"S15",eb:"S",abs:"Kabine",bild:"sage",titel:"Sage braucht einen Vorschuss",kurz:"Spielschulden. Er bittet um 0,5 C aufs Gehalt.",
+  wer:`Sage · ${kl("Mage")} · Human · 32`,
+  text:["Chef, Sage hat Schulden. Karten, sagt er, und dass es das letzte Mal war. Er bittet um 0,5 C Vorschuss auf sein Gehalt. Das mit dem letzten Mal glaube ich ihm nicht. Dass er Angst hat, glaube ich ihm.","<span class='gruss'>Grolok Stonewhisper, Kapitän</span>"],
+  kacheln:[["Moral Sage",moral(59),"Altruistic, Gambler"],["Sein Gehalt","2,5 C","je Saison · 0,13 C je Spieltag"],["Vorschuss","0,5 C","ein Fünftel des Saisongehalts"],["Rückzahlung","5 Spieltage","je 0,1 C aus dem Gehalt"]],
+  opt:[["Vorschuss geben","Das Geld kommt zurück. Es ist kein Geschenk.",[["Kasse −0,5 C jetzt","m"],["+0,1 C je Spieltag (5×)","p"],["Sage Moral +4","p"]],"gilt sofort",1],
+       ["Ablehnen","Sage muss selbst sehen, wie er klarkommt.",[["Sage Moral −6","m"]],"gilt sofort"]],
+  zu:["Zum Psychologischen Dienst schicken","Nicht verfügbar: braucht ein Reha-Zentrum ab Stufe 3. Würde das Sucht-Risiko dieser Saison halbieren."],
+  frist:"Ablehnen",merkt:["Sage","Kabine"],privat:1}
+];
+let briefNr=Math.max(0,Math.min(5,(+Q.get("brief")||1)-1)), gewaehlt={};
+if(Q.get("wahl")!==null)gewaehlt[briefNr]=+Q.get("wahl");
+function zeigBriefe(){
+  $("#b-nav").innerHTML=`<h2>Postfach <span class="chip neu" style="margin-left:auto">7 ungelesen</span></h2>
+   <ul><li class="an">${ic("post")}Posteingang<span>7</span></li><li>${ic("haken")}Erledigt<span>3</span></li></ul>
+   <div class="gk">Absender</div>
+   <ul>${[["Kabine",2],["Teamarzt",1],["Vorstand",1],["Sponsor",1],["Markt & Scouting",0],["Verträge",0],["Liga & Spieltag",1],["Gebäude",0]].map(([n,z])=>`<li class="${z?"":"aus"}">${n}<span>${z}</span></li>`).join("")}
+   <li class="aus">Fanblock <span class="chip neu" style="margin:0 0 0 .2rem">neu</span><span>0</span></li>
+   <li>Liga-Zeitung <span class="chip neu" style="margin:0 0 0 .2rem">neu</span><span>1</span></li></ul>
+   <div class="budget"><div class="gk" style="margin-bottom:.35rem">Briefe dieser Halbserie</div>
+    <div class="z">${eb("S")}<span class="pips"><u class="o"></u></span><b>1 von 1</b></div>
+    <div class="z">${eb("T")}<span class="pips"><u class="v"></u></span><b>1 von 1</b></div>
+    <div class="z">${eb("L")}<span class="pips"><u></u></span><b>0 von 1</b></div>
+    <div class="hinweis" style="margin-top:.35rem">Höchstens ein neuer Brief je Spieltag, höchstens zwei zugleich offen. Jedes Team bekommt gleich viele. Das Mockup zeigt alle sechs Beispiele auf einmal.</div></div>`;
+  $("#b-liste").innerHTML=`<h2>Handeln <small>Sechs Beispiel-Briefe aus der Textprobe</small></h2>
+   <div class="rolle">${BRIEFE.map((b,i)=>`<button class="karte ${i===briefNr?"an":""}" data-b="${i}">
+     ${b.bild?pt(b.bild):`<span class="ic">${ic(b.icon)}</span>`}
+     <span><span class="o">${b.abs} ${eb(b.eb)}<em class="${gewaehlt[i]!==undefined?"ok":""}">${gewaehlt[i]!==undefined?"entschieden":"Frist 2 Spieltage"}</em></span>
+     <h3>${b.titel}</h3><p>${b.kurz}</p></span></button>`).join("")}
+   </div>
+   <h2 style="border-top:1px solid var(--linie)">Info <small>nur lesen</small></h2>
+   <div class="rolle"><button class="karte" data-sz="zeitung"><span class="ic">${ic("zeitung")}</span><span><span class="o">Liga-Zeitung ${eb("L")}</span><h3>Der Arenabote, Ausgabe 5</h3><p>Maldred, das Spruchband und ein Gerücht um The D.</p></span></button></div>`;
+  const b=BRIEFE[briefNr], w=gewaehlt[briefNr];
+  $("#b-brief").innerHTML=`<div class="bk">${b.bild?pt(b.bild):`<span class="ic">${ic(b.icon)}</span>`}
+    <div><div class="marken">${eb(b.eb)}<span class="chip">${b.privat?"privat":"Strafe ist öffentlich"}</span><span class="chip">Katalog ${b.nr}</span>${b.ohneBudget?`<span class="chip">zählt nicht ins Budget</span>`:""}</div>
+    <h2>${b.titel}</h2><div class="von">Von <b>${b.abs}</b> · ${b.wer} · vor Spieltag 5</div></div></div>
+   <div class="inh">
+    ${b.text.map(t=>`<p class="text">${t}</p>`).join("")}
+    <div class="kacheln">${b.kacheln.map(k=>`<div class="kachel"><small>${k[0]}</small><div class="w">${k[1]}</div><small>${k[2]}</small></div>`).join("")}</div>
+    <div class="gk">Deine Optionen <span style="letter-spacing:0;text-transform:none;font-weight:500">mit festen Folgen. Was hier steht, passiert genau so.</span></div>
+    <div class="opts">${b.opt.map((o,i)=>`<button class="opt ${w===i?"gewaehlt":w!==undefined?"weg":""}" data-o="${i}">
+       <div><h4>${o[0]}${o[0]===b.frist?` <span class="chip" style="color:var(--gold);border-color:var(--gold)">gilt nach der Frist</span>`:""}${w===i?` <span class="chip gruen">gewählt</span>`:""}</h4><p>${o[1]}</p>${mk(o[2])}</div>
+       <span class="re">${o[3]} ${ic("pfeil")}</span></button>`).join("")}
+     ${b.zu?`<div class="opt zu"><div><h4>${ic("schloss")} ${b.zu[0]}</h4><p style="margin-bottom:0">${b.zu[1]}</p></div></div>`:""}
+    </div>
+    ${(()=>{const k=KATALOG.find(x=>x.nr===b.nr);return k&&w===undefined?`<div class="warum"><div><span class="gk">Warum kommt dieser Brief?</span>${k.ausloeser}</div><div><span class="gk">Wie oft</span>${k.oft}</div><div><span class="gk">Risiko fürs Balancing</span>${k.risiko}</div><i>Erklärung aus dem Katalog, nur im Mockup. Im Spiel steht sie als Hover am Brief.</i></div>`:""})()}
+    <div class="stempel ${w!==undefined?"an":""}">${ic("buch")} Eingetragen ins Ereignisbuch, Spieltag 5: „${w!==undefined?b.opt[w][0]:""}“ <button data-sz="${b.eb==="S"?"spielerakte":"teamakte"}">Ereignisbuch öffnen</button></div>
+   </div>
+   <div class="fuss">
+    <div class="box"><span class="gk">Frist</span><span class="pips" style="display:inline-flex;vertical-align:middle;margin-right:.5rem">${w!==undefined?`<u class="v"></u><u class="v"></u>`:`<u class="o"></u><u class="o"></u>`}</span>${w!==undefined?`<b>entschieden vor Spieltag 5</b><br>Die Frist ist erledigt. Der Brief wandert nach „Erledigt“.`:`<b>noch 2 Spieltage</b><br>Danach gilt: <b>${b.frist}</b>. Kein Spieltag wartet auf diesen Brief.`}</div>
+    <div class="box"><span class="gk">Das merkt sich</span><span class="marken">${b.merkt.map(m=>`<span class="marke z">${m}</span>`).join("")}</span><div style="margin-top:.35rem">${b.gewohn||"Die Antwort steht danach im Ereignisbuch und in späteren Briefen."}</div></div>
+    <div class="box">${b.liga?`<span class="gk">${b.liga.t}</span><div class="balken">${b.liga.w.map(x=>`<u style="flex:${x[1]};background:var(${x[2]})"></u>`).join("")}</div><div class="legende">${b.liga.w.map(x=>`<span><i class="punkt" style="background:var(${x[2]})"></i>${x[0]} ${x[1]}</span>`).join("")}</div>`
+      :`<span class="gk">Wer es sieht</span>Privater Brief. Deine Mitspieler sehen nur eine öffentliche Folge, zum Beispiel wenn jemand am Spieltag fehlt. KI-Teams bekommen dieselben Briefe und antworten nach ihrer Art.`}</div>
+   </div>`;
+}
+document.addEventListener("click",e=>{
+  const k=e.target.closest("[data-b]"); if(k){briefNr=+k.dataset.b;zeigBriefe();return}
+  const o=e.target.closest("[data-o]"); if(o){const i=+o.dataset.o;gewaehlt[briefNr]=gewaehlt[briefNr]===i?undefined:i;if(gewaehlt[briefNr]===undefined)delete gewaehlt[briefNr];zeigBriefe();return}
+  const s=e.target.closest("[data-sz]"); if(s){szene(s.dataset.sz);return}
+  const mb=e.target.closest(".knopf"); if(mb){mb.classList.toggle("ok");mb.innerHTML=mb.classList.contains("ok")?ic("haken")+" "+mb.dataset.ok:mb.dataset.aus;return}
+});
+
+/* ================= Szene 2: Zeitung ================= */
+function zeigZeitung(){
+  const tab=[[1,"Natures Wrath",14],[2,"Raging Lunatics",14],[3,"Zero Heroes",13],[4,"Crownless Kings",11],[5,"Royal Court",10],0,[16,"Well Done",5,1],0,[19,"Wicked Wizards",3],[20,"Silver Soldiers",3]];
+  $("#blatt").innerHTML=`
+  <div class="titel"><p>Ausgabe 5 · Saison 1<br>erscheint nach jedem Spieltag</p><h2>Der Arenabote</h2><p>Unabhängig. Unbestechlich. Meistens.<br>Preis: deine Aufmerksamkeit</p></div>
+  <div class="reihe r1">
+   <div class="spalte auf"><div class="rub">Aufmacher · Strafe ${eb("L")}</div>
+    <h3>General Maldred stößt Schiedsrichter. Die Liga verlangt 2,0 C, der Schiedsrichter einen anderen Beruf.</h3>
+    <div class="koerper">${pt("general-maldred")}<div>
+     <div class="unter" style="margin-top:0">Die Crownless Kings zahlen für ihren General. Die Kabine jubelt, der Kassenwart nicht.</div>
+     <p>Nach dem Hockey gegen Well Done schob General Maldred den Unparteiischen in die Bande. Er ließ ausrichten, er habe den Mann lediglich neu positioniert. Die Liga sah das anders und setzte 2,0 C fest. Der Klub übernahm die Strafe noch am selben Abend.</p>
+     <p>In derselben Partie wurde auch Geargrinder von Well Done belangt. Sein Klub hat noch zwei Spieltage Zeit, sich zu entscheiden.</p>
+     <blockquote>„Ich habe ihn lediglich neu positioniert.“<cite>General Maldred, Warlord, Crownless Kings</cite></blockquote></div></div>
+   </div>
+   <div class="spalte"><div class="rub">Tabelle · Liga 1 nach Spieltag 4</div>
+    <h3 style="font-size:1.5rem">Natures Wrath und Raging Lunatics punktgleich an der Spitze. Experten rechnen damit, dass einer von beiden demnächst gewinnt.</h3>
+    <p>Zero Heroes lauern einen Punkt dahinter und sagen, sie hätten das genau so geplant.</p>
+    <table>${tab.map(z=>z?`<tr class="${z[3]?"wir":""}"><td class="t">${z[0]}</td><td>${z[1]}</td><td class="t">${z[2]}</td></tr>`:`<tr class="luecke"><td></td><td>⋮</td><td></td></tr>`).join("")}</table>
+   </div>
+  </div>
+  <div class="reihe r2">
+   <div class="spalte"><div class="rub">Fans ${eb("T")}</div><div class="kopfbild"><img src="../team-logos/W-D.jpg" alt=""><h3>Spruchband bei Well Done: „Medium wäre schon ein Fortschritt.“</h3></div>
+    <p>Rang 16 nach vier Spieltagen. Der Klub verteilt Freikarten. Das Spruchband bleibt hängen, aber jemand lächelt.</p></div>
+   <div class="spalte"><div class="rub">Rekord ${eb("L")}</div><div class="kopfbild">${pt("the-d")}<h3>The D gewinnt das Mini-DM, ohne sich umzudrehen.</h3></div>
+    <p>Die Liga lässt nachmessen, ob er regelkonform groß ist. Die Hell Raisers stehen trotzdem nur auf Rang 14. Einer allein reicht nicht, auch wenn er für drei isst.</p></div>
+   <div class="spalte"><div class="rub">Krise ${eb("L")}</div><div class="kopfbild"><img src="../team-logos/S-S.jpg" alt=""><h3>Silver Soldiers weiter Letzter.</h3></div>
+    <p>Der Vorstand spricht von einem Projekt. Die Fans benutzen ein kürzeres Wort. In der Kasse liegen 93,7 C. Es fehlt also nicht am Geld, sagen die, die keins haben.</p></div>
+  </div>
+  <div class="reihe r3">
+   <div class="spalte"><div class="rub">Gerüchteküche ${eb("L")}</div>
+    <div class="eintrag"><h3>Die Gilded Hounds prüfen einen Zugriff auf The D.</h3><p class="klein">Die Hell Raisers prüfen, ob man einen Dämon überhaupt verkaufen kann, ohne dass er es merkt.</p><button class="knopf" data-aus="The D merken" data-ok="gemerkt">The D merken</button></div>
+    <div class="eintrag"><h3>In den Hinterhöfen von Solmara kippt ein Achtzehnjähriger Tische.</h3><p class="klein">Die Scouts stehen schon Schlange. Die Wirte auch.</p><button class="knopf" data-aus="Scouting-Auftrag anlegen" data-ok="Auftrag angelegt">Scouting-Auftrag anlegen</button></div>
+   </div>
+   <div class="spalte"><div class="rub">Aus aller Welt ${eb("W")}</div>
+    <div class="eintrag"><div class="kopfbild"><img src="../sprites/ausland-logos/VES-2-08.png" alt=""><div><h3>Leaky Longboats melden Notkredit an.</h3><p class="klein" style="margin-top:.15rem">Der Name war offenbar ein Geschäftsbericht. (Vesperia, Dünenliga)</p></div></div></div>
+    <div class="eintrag"><h3>Analysten sehen für Saison 3 schwarz.</h3><p class="klein">Dieselben Analysten sahen schon für Saison 1 schwarz.</p>
+     <div class="funke">${[["S1",1.08],["S2",1.04],["S3",.85,1],["S4",1.02],["S5",1.15]].map(f=>`<div class="${f[2]?"tief":""}"><b class="t">${f[1].toFixed(2).replace(".",",")}</b><u style="height:${(f[1]-.7)*130}%"></u></div>`).join("")}</div></div>
+   </div>
+   <div class="spalte"><div class="rub">So antwortete die Liga ${eb("L")}</div>
+    <h3>Sieben Strafen, drei Wege</h3>
+    <div class="balken" style="height:1rem;margin-top:.5rem"><u style="flex:4;background:var(--s-gruen)"></u><u style="flex:2;background:var(--s-rot)"></u><u style="flex:1;background:var(--s-blau)"></u></div>
+    <p class="klein"><i class="punkt aG"></i> 4 Klubs zahlten für ihren Spieler<br><i class="punkt aR"></i> 2 ließen den Spieler zahlen<br><i class="punkt" style="background:var(--s-blau)"></i> 1 legte Einspruch ein: die Golden Gladiators. Man habe Zeit und Anwälte, hieß es.</p>
+   </div>
+   <div class="spalte"><div class="rub">Kurz notiert</div>
+    <div class="eintrag"><div class="kopfbild">${pt("greybeard")}<div><h3>Greybeard, 37, gewinnt das Wettessen.</h3><p class="klein" style="margin-top:.15rem">Er sagt, er habe sich zwanzig Jahre darauf vorbereitet, meistens abends.</p></div></div></div>
+    <div class="eintrag"><div class="kopfbild">${pt("prof-noctwing")}<div><h3>Prof Noctwing lässt das Training ausfallen, um sein Denkmal zu besichtigen.</h3><p class="klein" style="margin-top:.15rem">Es steht noch nicht. Die Wicked Wizards rügen intern.</p></div></div></div>
+   </div>
+  </div>`;
+}
+
+/* ================= Szene 3: Spielerakte ================= */
+function zeigSpielerakte(){
+  $("#sa-kopf").innerHTML=`${pt("geargrinder")}<div><h2>Geargrinder</h2><div class="zeile">${kl("Tank")} · Construct · 25 Jahre · Well Done · <span style="display:inline-flex;align-items:center;gap:.3rem;font-weight:700">${moral(60)}</span> · Feisty, Mercenary, Obsessive, Flexible</div></div>
+   <div class="reiter"><b>Überblick</b><b>Disziplinen</b><b>Vertrag</b><b>Charakter</b><b class="an">Ereignisbuch</b><b>Beziehungen</b></div>`;
+  const E=[
+   {k:"S",offen:1,wann:["vor","ST 5"],o:`${eb("S")}<span class="chip">Strafe nach Vergehen</span><span class="chip rot">offen · Frist 2 Spieltage</span>`,t:"Geldstrafe der Liga: 2,0 C",p:"Schiedsrichter gestoßen im Hockey gegen die Crownless Kings. Du hast noch nicht entschieden. Ohne Antwort zahlt Geargrinder selbst.",m:[["Kasse −2,0 C oder Moral −8","n"]],knopf:1},
+   {k:"L",ber:1,wann:["","ST 4"],o:`${eb("L")}<span class="chip">Spielbericht</span>`,t:"Platzverweis im Hockey",p:"Zeitstrafe, dann Platzverweis nach dem Stoß gegen den Schiedsrichter. Die Liga-Zeitung berichtet.",m:[["Anlass für die Strafe","i"]]},
+   {k:"T",wann:["vor","ST 4"],o:`${eb("T")}<span class="chip">Streit</span><span class="chip gruen">entschieden</span>`,t:"Streit mit Greybeard um den Platz im Wettessen",p:"Deine Antwort: <b>Kapitän schlichtet.</b> Grolok Stonewhisper hat mit beiden gesprochen.",m:[["Geargrinder Moral −1","m"],["Greybeard Moral −1","m"],["Beziehung der beiden +5","p"]]},
+   {k:"S",wann:["vor","ST 4"],o:`${eb("S")}<span class="chip">Forderung nach Einsätzen</span><span class="chip" style="color:var(--gold);border-color:var(--gold)">Zusage läuft</span>`,t:"Dreimal Bank: „Ich will spielen.“",p:"Deine Antwort: <b>Einsätze zugesagt.</b> 2 Einsätze in 3 Spieltagen. An Spieltag 4 hat er gespielt.",m:[["Moral +5 sofort","p"],["gehalten +3","z"],["gebrochen −10","m"]]},
+   {k:"S",ber:1,wann:["","Start"],o:`${eb("S")}<span class="chip">Bericht</span>`,t:"Im Draft zu Well Done",p:"Vertrag über 1 Saison, Gehalt 4,7 C. Erster Eintrag im Buch.",m:[]}
+  ];
+  $("#sa-strahl").innerHTML=E.map(e=>`<div class="ein e${e.k} ${e.offen?"offen":""}"><div class="wann">${e.wann[0]}<b>${e.wann[1]}</b></div><div class="knoten"><u></u></div>
+    <div class="inhalt"><div class="o">${e.o}</div><h3>${e.t}</h3><p>${e.p}</p><div style="display:flex;align-items:center;gap:.6rem">${mk(e.m)}${e.knopf?`<button class="chip neu" data-sz="brief" style="margin-left:auto;height:1.6rem;padding:0 .7rem">Zum Brief ${ic("pfeil")}</button>`:""}</div></div></div>`).join("");
+  $("#sa-seite").innerHTML=`
+   <div class="pan"><h2>Was er sich merkt</h2><div class="in"><ul>
+     <li><i class="punkt" style="background:var(--gold)"></i><span>Du hast ihm <b>Einsätze zugesagt</b>. Er zählt mit.</span></li>
+     <li><i class="punkt aG"></i><span>Der <b>Streit mit Greybeard</b> wurde geschlichtet, nicht entschieden. Keiner fühlt sich übergangen.</span></li>
+     <li><i class="punkt" style="background:var(--s-orange)"></i><span>Die <b>Strafe</b> ist offen. Zahlst du, vergisst er das nicht so schnell.</span></li></ul></div></div>
+   <div class="pan"><h2>Offene Zusagen <small>1</small></h2><div class="in"><div class="zus"><h4>2 Einsätze in 3 Spieltagen</h4>
+     <div style="display:flex;align-items:center;gap:.6rem"><span class="pips"><u class="v"></u><u></u></span><b>1 von 2</b><span style="margin-left:auto">noch Spieltag 5 und 6</span></div>
+     <div class="drei">${mk([["gehalten +3","z"],["gebrochen −10","m"]])}</div></div>
+     <div class="hinweis" style="margin-top:.4rem">Offene Zusagen stehen auch in der Einsatzliste, damit du sie nicht vergisst.</div></div></div>
+   <div class="pan"><h2>Gewöhnung <small>dieselbe Geste wirkt beim Wiederholen schwächer</small></h2><div class="in">
+     <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.3rem"><b style="width:9.5rem">Strafe übernehmen</b>${mk([["1. Mal +6","p"],["2. Mal +3","n"],["3. Mal +1","n"]])}</div>
+     <div style="display:flex;align-items:center;gap:.6rem"><b style="width:9.5rem">Einsätze zusagen</b>${mk([["1. Mal +5","z"],["2. Mal +3","n"],["3. Mal +1","n"]])}</div>
+     <div class="hinweis" style="margin-top:.4rem">Grün: das bekommst du beim nächsten Mal. Gold: schon genutzt. Nach einer Saison ohne diese Geste wirkt sie wieder voll.</div></div></div>
+   <div class="pan" style="flex:1;display:flex;flex-direction:column"><h2>Moral und Ereignisse</h2><div class="in" style="flex:1;display:flex;flex-direction:column">
+     <svg class="kurve" viewBox="0 0 400 100" preserveAspectRatio="none" style="flex:1"><line x1="0" x2="400" y1="62" y2="62" stroke="rgba(244,230,196,.18)" stroke-dasharray="4 4"/>
+      <polyline points="20,58 110,62 200,70 290,48 380,36" fill="none" stroke="#62d394" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+      <line x1="290" x2="290" y1="8" y2="92" stroke="#f0c35a" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="380" x2="380" y1="8" y2="92" stroke="#f79a3e" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg>
+     <div style="display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:.85rem"><span>ST 1<br><b>52</b></span><span>ST 2<br><b>50</b></span><span>ST 3<br><b>47</b></span><span style="color:var(--gold)">ST 4<br><b>55</b></span><span style="color:var(--s-orange)">ST 5<br><b>60</b></span></div>
+     <div class="hinweis" style="margin-top:.3rem">Gold: Zusage und Streit. Orange: Strafe, noch offen.</div></div></div>`;
+}
+
+/* ================= Szene 4: Teamakte ================= */
+function zeigTeamakte(){
+  $("#ta-kopf").innerHTML=`<img class="pt" src="../team-logos/W-D.jpg" alt=""><div><h2>Well Done</h2><div class="zeile">Liga 1 · Rang 16 · 5 Punkte · Kasse 55,3 C · Vertrauen 5,1 · Kapitän Grolok Stonewhisper</div></div>
+   <div class="reiter"><b>Überblick</b><b>Kader</b><b>Finanzen</b><b>Gebäude</b><b class="an">Ereignisbuch</b><b>Geschichte</b></div>`;
+  // Marker: [spur, spieltag, art, kürzel, titel]
+  const M=[["W",1,"ber","W","Die Welt boomt leicht: Faktor 1,08"],["T",2,"ber","R","Ruhige Woche"],["L",3,"ber","G","Gerücht: Cold Steel beobachtet Dorga"],["S",4,"ent","F","Forderung Geargrinder (zugesagt)"],["T",4,"ent","S","Streit Geargrinder und Greybeard (geschlichtet)"],["S",5,"off","!","Strafe Geargrinder (offen)"],
+           ["L",6,"gepl","S","Stadtfest (angekündigt für Spieltag 6)"],["W",20,"gepl","W","Saisonwechsel: neuer Weltfaktor 1,04"]];
+  let h=`<div class="raster"><span></span>${Array.from({length:20},(_,i)=>`<span class="kopfz t ${i+1===5?"jetzt":[1,10,20].includes(i+1)?"fest":""}">${i+1}</span>`).join("")}`;
+  for(const k of ["S","T","L","W"]){h+=`<span class="spur" style="color:var(${EB[k][2]})">${EB[k][0]}</span>`;
+    for(let s=1;s<=20;s++){const ms=M.filter(m=>m[0]===k&&m[1]===s);
+      h+=`<span class="feld ${s===11?"halb":""} ${s>5?"zukunft":""}">${ms.map(m=>`<span class="m ${m[2]==="ber"?"ber":m[2]==="off"?"off":m[2]==="gepl"?"gepl":""}" title="${m[4]}" style="background:var(${EB[k][2]});color:${m[2]==="gepl"?`var(${EB[k][2]})`:m[2]==="off"?"":"#0b0f15"}">${m[3]}</span>`).join("")}</span>`}}
+  h+=`</div><div class="leg"><span><i class="m" style="background:var(--leise);width:.9rem;height:.9rem;display:inline-block;border-radius:50%"></i>Brief, entschieden</span><span><i style="width:.8rem;height:.8rem;display:inline-block;border-radius:.15rem;background:var(--leise);opacity:.75"></i>Bericht, nur lesen</span><span><i style="width:.9rem;height:.9rem;display:inline-block;border-radius:50%;border:2px solid var(--s-orange)"></i>offen</span><span><i style="width:.9rem;height:.9rem;display:inline-block;border-radius:50%;border:2px dashed var(--leise)"></i>angekündigt</span><span style="margin-left:auto">Spieltag 1, 10 und 20 bleiben frei von Briefen. Gold = heute.</span></div>`;
+  $("#ta-band").innerHTML=h;
+  const Z=[["vor ST 5","S","Strafe nach Vergehen","Geargrinder","<span class='chip rot'>offen</span>",[["Kasse −2,0 C oder Moral −8","n"]]],
+           ["vor ST 4","T","Streit","Geargrinder, Greybeard","Kapitän schlichtet",[["beide Moral −1","m"],["Beziehung +5","p"]]],
+           ["vor ST 4","S","Forderung nach Einsätzen","Geargrinder","Einsätze zugesagt",[["Moral +5","p"],["Zusage läuft","z"]]],
+           ["ST 3","L","Transfergerücht","Dorga","gelesen",[["Cold Steel beobachtet sie","i"]]],
+           ["ST 2","T","Ruhige Woche","Kader","kein Knopf",[["Kader Moral +1","p"]]],
+           ["Start","W","Die Welt boomt leicht","alle Klubs","gelesen",[["Weltfaktor 1,08","i"]]]];
+  $("#ta-tab").innerHTML=`<table><tr><th>Wann</th><th>Ebene</th><th>Ereignis</th><th>Wen es betrifft</th><th>Deine Antwort</th><th>Folgen</th></tr>
+   ${Z.map((z,i)=>`<tr class="${i===0?"an":""}"><td class="t">${z[0]}</td><td>${eb(z[1])}</td><td><b>${z[2]}</b></td><td>${z[3]}</td><td>${z[4]}</td><td>${mk(z[5])}</td></tr>`).join("")}</table>`;
+  $("#ta-seite").innerHTML=`
+   <div class="pan"><h2>Briefe dieser Halbserie</h2><div class="in">
+     <div class="budget" style="margin:0;border:0;padding:0;background:none"><div class="z">${eb("S")}<span class="pips"><u class="o"></u></span>Strafe, offen<b>1 von 1</b></div><div class="z">${eb("T")}<span class="pips"><u class="v"></u></span>Streit<b>1 von 1</b></div><div class="z">${eb("L")}<span class="pips"><u></u></span>Stadtfest an ST 6<b>0 von 1</b></div></div>
+     <div class="hinweis" style="margin-top:.3rem">Forderungen, Verträge und Briefe vom Teamarzt zählen nicht mit.</div></div></div>
+   <div class="pan"><h2>Bilanz deiner Antworten <small>Saison 1</small></h2>
+     <div class="bilanz"><div><small>Kasse</small><b>±0 C</b></div><div><small>Moral</small><b class="plus">+4</b></div><div><small>Vertrauen</small><b>±0</b></div><div><small>Fans</small><b>±0</b></div></div>
+     <div class="in"><div class="hinweis">Summe aller festen Folgen aus Briefen. Offen: Strafe (bis −2,0 C).</div></div></div>
+   <div class="pan"><h2>Offene Zusagen <small>1</small></h2><div class="in"><div class="zus"><h4>Geargrinder: 2 Einsätze in 3 Spieltagen</h4>
+     <div style="display:flex;align-items:center;gap:.6rem"><span class="pips"><u class="v"></u><u></u></span><b>1 von 2</b><span style="margin-left:auto">noch ST 5 und 6</span></div></div></div></div>
+   <div class="pan"><h2>Liga-Akte</h2><div class="in"><div class="akteL"><span class="pips"><u></u><u></u><u></u><u></u></span><b>0 von 4</b></div>
+     <div style="margin-top:.3rem">Die Liga merkt sich Vergehen, Einsprüche und Sticheleien. Ab 4 Punkten gibt es eine Verwarnung. Je Saison sinkt der Zähler um 1.</div></div></div>
+   <div class="pan" style="flex:1"><h2>Angekündigt</h2><div class="in"><ul>
+     <li>${eb("L")}<span><b>ST 6 · Stadtfest.</b> Gilt für alle 40 Klubs. Stand bezahlen, zwei Spieler schicken oder absagen. Der Brief kommt morgen.</span></li>
+     <li>${eb("W")}<span><b>Saisonwechsel · Weltfaktor 1,04.</b> Steht schon im Ausblick. Springt er stärker, gibt es eine Schlagzeile.</span></li></ul>
+     <div class="hinweis" style="margin-top:.4rem">Lagen der Liga werden einen Spieltag vorher angekündigt. Je Halbserie kommt genau eine.</div></div></div>`;
+  const V=[["Strafe nach Vergehen","7 Fälle in der Liga","noch offen",[["Klub zahlt",4,"--s-gruen"],["Spieler zahlt",2,"--s-rot"],["Einspruch",1,"--s-blau"]]],
+           ["Streit","9 Fälle in der Liga","Du: Kapitän schlichtet",[["Kapitän schlichtet",4,"--s-gruen"],["Partei ergreifen",3,"--s-rot"],["Sondertraining",2,"--s-blau"]]],
+           ["Forderung nach Einsätzen","12 Fälle in der Liga","Du: Einsätze zugesagt",[["zugesagt",6,"--s-gruen"],["vertröstet",4,"--s-rot"],["Wechsel angeboten",2,"--s-blau"]]]];
+  $("#ta-liga").innerHTML=V.map(v=>`<div><b>${v[0]}</b><small>${v[1]} · ${v[2]}</small><div class="balken">${v[3].map(x=>`<u style="flex:${x[1]};background:var(${x[2]})"></u>`).join("")}</div><div class="legende">${v[3].map(x=>`<span><i class="punkt" style="background:var(${x[2]})"></i>${x[0]} ${x[1]}</span>`).join("")}</div></div>`).join("")+`<p class="hinweis">Abnahme-Regel: Keine Antwort soll von mehr als 60 % oder weniger als 15 % der KI-Teams gewählt werden. Sonst ist sie zu gut oder zu schlecht.</p>`;
+}
+
+/* ================= Szene 5: Welt ================= */
+let weltWahl=null;
+function zeigWelt(){
+  $("#w-kopf").innerHTML=`<div class="o">${eb("W")}<span class="chip">Schlagzeile zum Saisonwechsel</span><span class="chip">Vorschau: Saison 3</span><span class="chip">Katalog W01</span><span class="hinweis" style="margin-left:auto;color:#c9bfdc">Der Arenabote · Sonderausgabe</span></div>
+   <h2>Börse von Aurelburg bricht ein. Sponsoren entdecken das Kleingedruckte.</h2>
+   <p>Der Weltfaktor fällt von 1,04 auf 0,85. Alle Klubs der Welt bekommen in dieser Saison weniger Sponsorgeld. Die Gilded Hounds kaufen trotzdem ein, aus Gewohnheit.</p>`;
+  const F=[["Saison 1",1.08,""],["Saison 2",1.04,""],["Saison 3",.85,"jetzt"],["Saison 4",1.02,"prog"],["Saison 5",1.15,"prog"]];
+  const hh=v=>((v-.6)/.6*100).toFixed(1);
+  $("#w-mitte").innerHTML=`
+   <div class="pan"><h2>Der Weltfaktor <small>wie er im Spielstand steht</small></h2><div class="in">
+     <div class="saeulen"><span class="eins" style="bottom:${hh(1)}%"></span>${F.map(f=>`<div class="s ${f[2]}"><b class="t">${f[1].toFixed(2).replace(".",",")}</b><u style="height:${hh(f[1])}%"></u></div>`).join("")}</div>
+     <div class="sunten">${F.map(f=>`<span>${f[0]}${f[2]==="prog"?"<br>Prognose":f[2]==="jetzt"?"<br>jetzt":"<br>&nbsp;"}</span>`).join("")}</div>
+     <div class="hinweis" style="margin-top:.5rem">Gestrichelte Linie: 1,00 ist normal. Die Schlagzeile erfindet nichts. Sie erzählt nur, was der Faktor ohnehin tut.</div></div></div>
+   <div class="pan"><h2>Was das für Well Done heißt <small>Überschlag</small></h2><div class="in">
+     <table class="rechnung">
+      <tr><td>Sponsor<small>folgt dem Faktor 1 zu 1</small></td><td class="t">46,7 C</td><td class="t minus">−15 %</td><td class="t minus"><b>−7,0 C</b></td></tr>
+      <tr><td>Marketing<small>nach unten doppelt</small></td><td class="t">5,4 C</td><td class="t minus">−30 %</td><td class="t minus"><b>−1,6 C</b></td></tr>
+      <tr><td>Zuschauer<small>reagieren nur halb</small></td><td class="t">9,6 C</td><td class="t minus">−7,5 %</td><td class="t minus"><b>−0,7 C</b></td></tr>
+      <tr><td>Marktwerte der Spieler<small>bleiben, wie sie sind</small></td><td></td><td class="t null">±0</td><td class="t null">±0</td></tr>
+      <tr class="summe"><td>Diese Saison</td><td></td><td></td><td class="t minus">−9,3 C</td></tr>
+     </table>
+     <div class="gk" style="margin-top:1.1rem">Alle trifft es gleich, aber nicht gleich hart</div>
+     <table class="rechnung" style="font-size:1rem">
+      <tr><td>Golden Gladiators<small>reichster Klub der Liga</small></td><td class="t">Kasse 123,5 C</td><td>hält das lange aus</td></tr>
+      <tr><td>Well Done<small>dein Klub</small></td><td class="t">Kasse 55,3 C</td><td>ein Sechstel der Kasse</td></tr>
+      <tr><td>Crownless Kings<small>kleinste Kasse der Liga 1</small></td><td class="t">Kasse 26,6 C</td><td>muss reagieren</td></tr>
+     </table>
+     <div class="hinweis" style="margin-top:auto">Gerechnet mit den Einnahmen und Kassen aus Saison 1, gegen den Normalwert 1,00.</div></div></div>
+   <div class="pan"><h2>Die Welt in dieser Saison <small>nur Erzählung</small></h2><div class="in"><div class="gebiete">
+     ${[["Aurelien","AUR-1-01","#e3b341","#3a2a0c","Die Münzhäuser wanken. Die Kronenliga spart zum ersten Mal an den Kronleuchtern.","Angebote aus Aurelien werden seltener.","Kronenliga, Kupferliga","1,9","Gilded Hounds"],
+        ["Solmara","SOL-1-01","#e5533d","#3d0e08","Die Feste gehen weiter. Bezahlt wird später, sagen die Scarlet Matadors.","Kaum verändert.","Sonnenliga, Küstenliga","1,6","Scarlet Matadors"],
+        ["Brumeval","BRU-1-01","#8e7cc3","#1a1530","Die Akademien verkaufen ihre Talente früher als geplant.","Mehr junge Spieler auf dem Markt.","Nebelliga, Rebenliga","0,8","Misty Maestros"],
+        ["Vesperia","VES-1-01","#45b0c9","#08222b","Im Hafen merkt man wenig. Wer nichts hat, verliert nichts.","Kaum verändert.","Hafenliga, Dünenliga","0,65","Salty Skippers"]]
+       .map(g=>`<div class="gebiet" style="background:linear-gradient(135deg,${g[3]},#0c1017 85%);border-color:${g[2]}77"><h4 style="color:${g[2]}"><img src="../sprites/ausland-logos/${g[1]}.png" alt="">${g[0]}</h4><p>${g[4]}</p><small>${g[5]}</small>
+        <div class="marken" style="margin-top:auto"><span class="marke n">${g[6]}</span><span class="marke n">Geldkraft ${g[7]}</span><span class="marke n">Größter Klub: ${g[8]}</span></div></div>`).join("")}
+     </div></div></div>`;
+  const O=[["Rücklage aufstocken","Du legst mehr in die Notreserve und gibst diese Saison weniger frei.",[["Notreserve höher","i"],["Vertrauen +0,1","p"]]],
+           ["Marketing zurückfahren","Du sparst Marketingkosten, solange es sich weniger lohnt.",[["Kosten sinken","p"],["Fans −1","m"]]],
+           ["Gegen den Strom investieren","Du baust jetzt aus. Der Vorstand gibt frei wie üblich, sieht es aber skeptisch.",[["Baufreigabe wie üblich","i"],["Vertrauen −0,1","m"]]]];
+  $("#w-unten").innerHTML=`<div class="kopfz"><span class="haus" style="font-size:1.3rem">Deine Antwort für Well Done</span><span class="gk">drei vorhandene Hebel · der Faktor selbst ändert sich durch keine Antwort</span><span class="hinweis" style="margin-left:auto">${weltWahl!==null?"Eingetragen ins Ereignisbuch. Die Zeitung zeigt nächste Woche, wie die Liga geantwortet hat.":"Frist 2 Spieltage, danach: Rücklage aufstocken"}</span></div>
+   <div class="drei">${O.map((o,i)=>`<button class="opt ${weltWahl===i?"gewaehlt":weltWahl!==null?"weg":""}" data-w="${i}"><div><h4>${o[0]}${weltWahl===i?` <span class="chip gruen">gewählt</span>`:""}</h4><p>${o[1]}</p>${mk(o[2])}</div><span class="re">${ic("pfeil")}</span></button>`).join("")}</div>`;
+}
+document.addEventListener("click",e=>{const w=e.target.closest("[data-w]");if(w){weltWahl=weltWahl===+w.dataset.w?null:+w.dataset.w;zeigWelt()}});
+
+/* ================= Szene 6: Katalog ================= */
+let kf={eb:"",feld:"",amp:""},kAn=Q.get("nr")||"S01",kSort=["nr",1];
+const AMP={g:["aG","sicher"],y:["aY","erst rechnen"],r:["aR","wartet"]};
+function zeigKatalog(){
+  const felder=[...new Set(KATALOG.map(k=>k.feld))];
+  const z=(k,v)=>KATALOG.filter(x=>(k==="eb"?x.nr[0]:k==="feld"?x.feld:x.ampel)===v).length;
+  const kn=(k,v,t)=>`<button data-kf="${k}" data-v="${v}" aria-pressed="${kf[k]===v}">${t}</button>`;
+  const L=KATALOG.filter(x=>(!kf.eb||x.nr[0]===kf.eb)&&(!kf.feld||x.feld===kf.feld)&&(!kf.amp||x.ampel===kf.amp))
+    .sort((a,b)=>(kSort[0]==="nr"?KATALOG.indexOf(a)-KATALOG.indexOf(b):String(a[kSort[0]]).localeCompare(String(b[kSort[0]]),"de",{numeric:true}))*kSort[1]);
+  $("#k-filter").innerHTML=`<span class="gk">Ebene</span>${kn("eb","","Alle "+KATALOG.length)}${["S","T","L","W"].map(k=>kn("eb",k,`${EB[k][0]} ${z("eb",k)}`)).join("")}
+   <span class="gk">Feld</span>${kn("feld","","Alle")}${felder.map(f=>kn("feld",f,`${f} ${z("feld",f)}`)).join("")}
+   <span class="gk">Ampel</span>${kn("amp","","Alle")}${["g","y","r"].map(a=>kn("amp",a,`<i class="punkt ${AMP[a][0]}"></i>${AMP[a][1]} ${z("amp",a)}`)).join("")}
+   <span class="anz"><b>${L.length}</b> Ereignisse</span>`;
+  if(!L.find(x=>x.nr===kAn)&&L[0])kAn=L[0].nr;
+  $("#k-liste").innerHTML=`<table><tr>${[["nr","Nr"],["name","Ereignis"],["art","Art"],["feld","Feld"],["absender","Absender"],["oft","Wie oft"],["ampel","Ampel"],["scheibe","Scheibe"]].map(c=>`<th data-ks="${c[0]}">${c[1]}</th>`).join("")}</tr>
+   ${L.map(x=>`<tr data-kn="${x.nr}" class="${x.nr===kAn?"an":""}"><td class="t">${x.nr}</td><td class="nm">${x.name}</td><td>${x.art}</td><td>${x.feld}</td><td>${x.absender}</td><td>${x.oft.length>44?x.oft.split(",")[0]:x.oft}</td><td><i class="punkt ${AMP[x.ampel][0]}"></i> ${AMP[x.ampel][1]}</td><td>${x.scheibe}</td></tr>`).join("")}</table>`;
+  const x=KATALOG.find(k=>k.nr===kAn); if(!x){$("#k-det").innerHTML="";return}
+  $("#k-det").innerHTML=`<h2>Ereignis ${x.nr} <small>${x.stand==="teil"?"Teile gibt es schon im Spiel":"neu"}</small></h2><div class="in">
+   <div class="marken">${eb(x.nr[0])}<span class="chip">${x.art}</span><span class="chip">${x.feld}</span><span class="chip"><i class="punkt ${AMP[x.ampel][0]}"></i>${AMP[x.ampel][1]}</span><span class="chip">Scheibe ${x.scheibe}</span></div>
+   <h3>${x.name}</h3>
+   <dl><dt>Absender</dt><dd>${x.absender}</dd><dt>Auslöser</dt><dd>${x.ausloeser}</dd><dt>Wie oft</dt><dd>${x.oft}</dd>
+   <dt>${x.antworten.length?"Antworten":"Folge"}</dt><dd>${x.antworten.length?x.antworten.map(a=>`<div class="ant"><b>${a[0]}</b><span>${a[1]}</span></div>`).join(""):`<div class="ant"><b>Keine Wahl</b><span>${x.notiz}</span></div>`}</dd>
+   <dt>Risiko</dt><dd>${x.risiko}</dd></dl></div>`;
+}
+document.addEventListener("click",e=>{
+  const f=e.target.closest("[data-kf]");if(f){kf[f.dataset.kf]=f.dataset.v;zeigKatalog();return}
+  const n=e.target.closest("[data-kn]");if(n){kAn=n.dataset.kn;zeigKatalog();return}
+  const s=e.target.closest("[data-ks]");if(s){kSort=[s.dataset.ks,kSort[0]===s.dataset.ks?-kSort[1]:1];zeigKatalog()}
+});
+for(const k of ["eb","feld","amp"])if(Q.get(k))kf[k]=Q.get(k);
+
+/* ================= Kopf und Szenenwechsel ================= */
+const KOPF={
+ brief:["Spieltag","Inbox",[["Ungelesen",7],["Handeln",6],["Info",1]],"r-post"],
+ zeitung:["Liga-Zeitung","Der Arenabote",[["Ausgabe",5],["Meldungen",12]],"r-zeitung"],
+ spielerakte:["Spielerakte","Geargrinder",[["Einträge",5],["offen",1],["Zusagen",1]],"r-team"],
+ teamakte:["Teamakte","Well Done",[["Einträge",6],["offen",1],["angekündigt",2]],"r-team"],
+ welt:["Welt","Saisonwechsel",[["Weltfaktor","0,85"],["vorher","1,04"]],"r-welt"],
+ katalog:["Konzept","Ereignis-Katalog",[["Ereignisse",KATALOG.length],["mit Wahl",KATALOG.filter(k=>k.art==="Brief"||k.art==="Lage").length]],"r-post"]};
+function szene(n){
+  if(!KOPF[n])n="brief";
+  document.querySelectorAll(".sz").forEach(s=>s.classList.toggle("an",s.id==="sz-"+n));
+  document.querySelectorAll(".demo button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sz===n));
+  document.querySelectorAll(".rail i").forEach(i=>i.classList.toggle("an",i.id===KOPF[n][3]));
+  const k=KOPF[n];
+  $("#kopf").innerHTML=`<div><span class="gk">${k[0]}</span><h1>${k[1]}</h1></div><div class="zahlen">${k[2].map(z=>`<div><span class="gk">${z[0]}</span><b class="t">${z[1]}</b></div>`).join("")}</div>
+   <div class="rechts">${n==="katalog"?`<span class="pille">Stand <b>21.12.</b></span>`:`<span class="pille">${n==="welt"?"Saison 3 · Spieltag <b>1</b> / 20":"Saison 1 · Spieltag <b>5</b> / 20"}</span>`}</div>`;
+  ({brief:zeigBriefe,zeitung:zeigZeitung,spielerakte:zeigSpielerakte,teamakte:zeigTeamakte,welt:zeigWelt,katalog:zeigKatalog})[n]();
+  history.replaceState(null,"","?"+new URLSearchParams({...Object.fromEntries(Q),szene:n}));
+}
+if(Q.get("wwahl")!==null)weltWahl=+Q.get("wwahl");
+szene(Q.get("szene")||"brief");
+</script>
+</body>
+</html>
