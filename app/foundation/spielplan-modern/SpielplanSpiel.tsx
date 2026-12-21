@@ -8,7 +8,7 @@
  */
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 
-import { BcIcon } from "@/components/foundation/broadcast";
+import { BcIcon, NamenLink } from "@/components/foundation/broadcast";
 import { PassendText } from "@/components/foundation/PassendText";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
@@ -42,7 +42,7 @@ function beziehung(a: string, b: string) {
   );
 }
 
-function Koepfe({ spieler, gewertet }: { spieler: SpTopSpieler[]; gewertet: boolean }) {
+function Koepfe({ spieler, gewertet, onOpenPlayer }: { spieler: SpTopSpieler[]; gewertet: boolean; onOpenPlayer?: (playerId: string) => void }) {
   const viele = spieler.length > 3;
   return (
     <span className={`spl-ko${viele ? " viele" : ""}`}>
@@ -54,7 +54,16 @@ function Koepfe({ spieler, gewertet }: { spieler: SpTopSpieler[]; gewertet: bool
           ) : (
             <i className="ph">{p.initials}</i>
           )}
-          {viele ? <PassendText as="span" className="na" mindest={0.74}>{p.name}</PassendText> : <span className="na">{p.name}</span>}
+          {(() => {
+            const name = onOpenPlayer ? (
+              <NamenLink als="span" onOpen={() => onOpenPlayer(p.playerId)} titel={`${p.name} · Spielerprofil öffnen`} testId="spielplan-spieler-name">
+                {p.name}
+              </NamenLink>
+            ) : (
+              p.name
+            );
+            return viele ? <PassendText as="span" className="na" mindest={0.74}>{name}</PassendText> : <span className="na">{name}</span>;
+          })()}
           <b className={`bc-t${p.exakt === false ? " nebel" : ""}`}>
             {p.wert ?? "–"}
             {gewertet ? <small>PP</small> : null}
@@ -199,7 +208,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
       </div>
       <div className="kb">
         <b className={`bc-t${vl ? " vorn" : ""}${zl.length > 2 ? " z2" : ""}`}>{zl}</b>
-        <Koepfe spieler={sh} gewertet={tag.gewertet} />
+        <Koepfe spieler={sh} gewertet={tag.gewertet} onOpenPlayer={ctx.onOpenPlayer} />
         <span className="mi">
           <span className="gk" data-bc-tip={mittelTipp} tabIndex={0}>
             {mittelLabel}
@@ -211,7 +220,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
           ) : null}
           <GruppeMitte ctx={ctx} tag={tag} slot={slot} />
         </span>
-        <Koepfe spieler={sg} gewertet={tag.gewertet} />
+        <Koepfe spieler={sg} gewertet={tag.gewertet} onOpenPlayer={ctx.onOpenPlayer} />
         <b className={`bc-t r${vr ? " vorn" : ""}${zr.length > 2 ? " z2" : ""}`}>{zr}</b>
       </div>
     </div>
@@ -277,7 +286,15 @@ export default function SpielplanSpiel({ ctx, tag, gameState, nach }: { ctx: SpK
             </span>
             {du ? <span className="spl-tag go">du</span> : null}
           </span>
-          <h3>{t.name}</h3>
+          <h3>
+            {ctx.onOpenTeam ? (
+              <NamenLink onOpen={() => ctx.onOpenTeam?.(t.teamId)} titel={`${t.name} · Teamseite öffnen`} testId="spielplan-team-name">
+                {t.name}
+              </NamenLink>
+            ) : (
+              t.name
+            )}
+          </h3>
           <span className="zl">
             {seite === "g" ? <Form punkte={f} von={tag.nr} /> : null}
             <span className="gk">Form</span>

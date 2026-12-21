@@ -16,7 +16,8 @@ import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-c
 
 import { erloesFreigabe } from "@/lib/market/transfermarkt-freigabe";
 import { translateSellBlockingReason } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
-import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil, useListenTasten } from "@/app/foundation/shared/klickregel";
+import { nameKlickAuswahlUndProfil, useListenTasten } from "@/app/foundation/shared/klickregel";
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag } from "@/lib/market/vormerk-anzeige";
@@ -376,7 +377,7 @@ export default function KaderAnsichten(props: Props) {
             const verletzt = props.verletzt.has(r.playerId);
             const name = (
               <span className="nm">
-                <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(r.playerId, true, setWahl, props.onProfil); }} data-testid="tm-kader-profil-link">{r.name}</u></b>
+                <b><NamenLink als="span" onOpen={() => nameKlickAuswahlUndProfil(r.playerId, true, setWahl, props.onProfil)} titel={`${r.name} · Spielerprofil öffnen`} testId="tm-kader-profil-link">{r.name}</NamenLink></b>
                 <small><KlassenFarbTag className={r.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={r.race ?? ""}>· {r.race ?? ""}</PassendText>{verletzt && <span className="tag w">verletzt</span>}{(() => { const marke = vormerkMarker?.get(r.activePlayerId); return marke ? <span className={`tag ${marke.art === "geht" ? "a" : "g"}`} title={marke.titel} data-testid="tm-kader-vormerk-marke" data-art={marke.art}>{marke.text}</span> : null; })()}{(liste?.eintraege ?? []).some((e) => e.activePlayerId === r.activePlayerId) && <span className="tag go" title="Steht auf deiner Transferliste: andere Teams sehen, dass du den Spieler abgeben willst." data-testid="tm-kader-gelistet">Liste</span>}</small>
               </span>
             );
@@ -386,7 +387,7 @@ export default function KaderAnsichten(props: Props) {
               </span>
             );
             return (
-              <div key={r.playerId} className={`mz${gewaehlt?.playerId === r.playerId ? " an" : ""}`} onClick={() => klickAuswahlOderProfil(r.playerId, gewaehlt?.playerId ?? null, setWahl, props.onProfil)} title={gewaehlt?.playerId === r.playerId ? "Ausgewählt · nochmal klicken oder Enter öffnet das Profil" : "Klick wählt aus"} aria-selected={gewaehlt?.playerId === r.playerId} data-testid="tm-kaderzeile" data-player-id={r.playerId}>
+              <div key={r.playerId} className={`mz${gewaehlt?.playerId === r.playerId ? " an" : ""}`} onClick={() => setWahl(r.playerId)} title={gewaehlt?.playerId === r.playerId ? "Ausgewählt · Enter oder Klick auf den Namen öffnet das Profil" : "Klick wählt aus, Klick auf den Namen öffnet das Profil"} aria-selected={gewaehlt?.playerId === r.playerId} data-testid="tm-kaderzeile" data-player-id={r.playerId}>
                 {r.portraitUrl ? <img className="por" src={r.portraitUrl} alt="" loading="lazy" /> : <span className="por" />}
                 {name}
                 {kopfSpalten ? (
@@ -552,7 +553,7 @@ export default function KaderAnsichten(props: Props) {
                   {auslaufend.length === 0 && <div><span>Kein Vertrag läuft aus.</span></div>}
                   {auslaufend.map((r) => (
                     <div key={r.playerId}>
-                      <span><u className="tmk-pl" role="link" title="Profil öffnen" onClick={() => props.onProfil(r.playerId)}>{r.name}</u> <small style={{ color: "var(--leise)" }}>· Stamm in {stammInDisziplinen({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinIds: props.disziplinIds, playerId: r.playerId, ausgeschlossen: props.verletzt })} Disziplinen</small></span>
+                      <span><NamenLink als="span" onOpen={() => props.onProfil(r.playerId)} titel={`${r.name} · Spielerprofil öffnen`}>{r.name}</NamenLink> <small style={{ color: "var(--leise)" }}>· Stamm in {stammInDisziplinen({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinIds: props.disziplinIds, playerId: r.playerId, ausgeschlossen: props.verletzt })} Disziplinen</small></span>
                       <button type="button" className="knopf klein" disabled={!props.darfVerwalten} onClick={() => props.onVerlaengern(r.playerId)}>Verlängern</button>
                     </div>
                   ))}

@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { BcHero, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, BcChip, BcLast, type BcTableColumn } from "@/components/foundation/broadcast";
+import { BcHero, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, BcChip, BcLast, NamenLink, type BcTableColumn } from "@/components/foundation/broadcast";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { KlasseIkon } from "@/app/foundation/ClassIcon";
 import { getPlayerPortraitInitials, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -1387,7 +1387,11 @@ export default function EinsatzlisteModern(props: Props) {
         {karte ? (
           <>
             <SpielerKreis klasse="elm-slot__por" spielerId={karte.id} url={karte.portraitUrl} name={karte.name} />
-            <PassendText mindest={0.6} className="elm-slot__nm" data-bc-tip={karte.name}>{karte.name}</PassendText>
+            <PassendText mindest={0.6} className="elm-slot__nm" data-bc-tip={karte.name}>
+              <NamenLink als="span" onOpen={() => onOpenPlayer(karte.id, karte.activePlayerId)} titel={`${karte.name} · Spielerprofil öffnen`} testId="elm-slot-name">
+                {karte.name}
+              </NamenLink>
+            </PassendText>
             <span className="elm-slot__ze bc-t">
               <strong>{f1(vorschau?.projected.totalProjected)}</strong>
               {glyphe ? <span className={`pg ${GLYPHEN_TON[glyphe]}`} data-bc-tip={`Rollenpassung ${rollenAufschlag != null ? `${rollenAufschlag > 0 ? "+" : ""}${f1(rollenAufschlag)}` : ""} Punkte (Aufschlag der Rolle, steht in der Aufschlüsselung Form & Moral)`}>{glyphe}</span> : null}
@@ -1500,7 +1504,11 @@ export default function EinsatzlisteModern(props: Props) {
       aktiv: sortKey === "name",
       render: (z) => (
         <span className="elm-kz__nm">
-          <b>{z.karte.name}</b>
+          <b>
+            <NamenLink als="span" onOpen={() => onOpenPlayer(z.karte.id, z.karte.activePlayerId)} titel={`${z.karte.name} · Spielerprofil öffnen`} testId="elm-kader-name">
+              {z.karte.name}
+            </NamenLink>
+          </b>
           <span>
             {z.sperre ? <BcMarke ton="rot">{z.sperre}</BcMarke> : null}
             {z.platz ? (
@@ -1776,7 +1784,11 @@ export default function EinsatzlisteModern(props: Props) {
             <div className="elm-bes" style={{ "--pc": fokusFarbe } as React.CSSProperties}>
               <Por klasse="por" url={fokusKarte.portraitUrl} name={fokusKarte.name} />
               <div>
-                <b>{fokusKarte.name}</b>
+                <b>
+                  <NamenLink onOpen={() => onOpenPlayer(fokusKarte.id, fokusKarte.activePlayerId)} titel={`${fokusKarte.name} · Spielerprofil öffnen`} testId="elm-besetzt-name">
+                    {fokusKarte.name}
+                  </NamenLink>
+                </b>
                 <span><KlasseIkon klasse={fokusKarte.className} />{fokusKarte.className ?? ""}</span>
               </div>
             </div>
@@ -1883,7 +1895,11 @@ export default function EinsatzlisteModern(props: Props) {
           <button key={k.activePlayerId} type="button" className="elm-kand" disabled={!kannBedienen} onClick={() => setzeAuf(fokusSlot.key, k.activePlayerId)} data-bc-tip={k.fitDetail}>
             <span className="bc-t bc-null">{index + 1}</span>
             <Por klasse="por" url={rosterCardByActivePlayerId.get(k.activePlayerId)?.portraitUrl} name={k.name} />
-            <b>{k.name}</b>
+            <b>
+              <NamenLink als="span" onOpen={() => onOpenPlayer(rosterCardByActivePlayerId.get(k.activePlayerId)?.id ?? k.activePlayerId, k.activePlayerId)} titel={`${k.name} · Spielerprofil öffnen`} testId="elm-kandidat-name">
+                {k.name}
+              </NamenLink>
+            </b>
             <strong className="bc-t">{f1(k.projectedScore)}</strong>
           </button>
         ))}

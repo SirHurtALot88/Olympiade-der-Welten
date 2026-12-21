@@ -18,6 +18,7 @@ import DisciplineIcon from "@/app/foundation/DisciplineIcon";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { formatScoutedImpactDelta } from "@/lib/market/transfermarkt-scouting";
@@ -487,7 +488,11 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                     </span>
                     <Portrait id={e.playerId} name={e.playerName} />
                     <span className="nm">
-                      <b>{e.playerName}</b>
+                      <b>
+                        <NamenLink als="span" onOpen={() => onOpenPlayer(e.playerId)} titel={`${e.playerName} · Spielerprofil öffnen`} testId="scouting-name">
+                          {e.playerName}
+                        </NamenLink>
+                      </b>
                       <KlasseZeile klasse={e.className} rasse={e.race} />
                     </span>
                     <span>
@@ -692,7 +697,11 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
             <button key={e.playerId} type="button" className={`scm-mini${gewaehlt?.playerId === e.playerId ? " an" : ""}`} onClick={() => waehle(e.playerId)}>
               <Portrait id={e.playerId} name={e.playerName} />
               <span>
-                <b>{e.playerName}</b>
+                <b>
+                  <NamenLink als="span" onOpen={() => onOpenPlayer(e.playerId)} titel={`${e.playerName} · Spielerprofil öffnen`} testId="scouting-mini-name">
+                    {e.playerName}
+                  </NamenLink>
+                </b>
                 <small>
                   {s.label} · {scoutingNebelAus ? "exakt" : `${e.certainty} %`}
                 </small>

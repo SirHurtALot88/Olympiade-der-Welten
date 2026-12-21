@@ -38,6 +38,7 @@ import type { VormerkAnzeige } from "@/lib/market/vormerk-anzeige";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { Delta, formatDelta } from "@/components/foundation/broadcast/Delta";
+import { NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
 import { de } from "../transfermarkt-modern/tm-format";
 
 type Daten = TransferZeile & { mwHeute: number | null; aenderung: number | null; klasse: string | null; sortFenster: number; fenster: string; artText: ReturnType<typeof chronikArt> };
@@ -105,6 +106,7 @@ function TransferTafel({
   teams: Map<string, Team>;
   onOpenSpieler: (playerId: string) => void;
 }) {
+  const wahl = useZeilenWahl();
   type Z = Daten;
   const spalten = {
     tag: { wert: (z: Z) => z.sortFenster, standard: "ab" as const },
@@ -174,14 +176,18 @@ function TransferTafel({
               : stufe(wertAbl, 1, skala.abloeseHoch, "Erlös", vergleich);
             const geh = stufe(z.gehalt, -1, skala.gehaltTief, "Gehalt", vergleich);
             return (
-              <tr key={z.id} onClick={() => onOpenSpieler(z.playerId)} data-testid="team-transfer-zeile" title={`${z.name} · ${ART_HOVER[z.artText]}`}>
+              <tr key={z.id} {...wahl.zeile(z.id)} data-testid="team-transfer-zeile" title={`${z.name} · ${ART_HOVER[z.artText]}`}>
                 <td className="l tch-fe bc-t">
                   {alle ? <small>S{z.saisonId.replace(/\D+/g, "")}</small> : null}
                   {z.fenster}
                 </td>
                 <td className="l">
                   <span className="tch-nm">
-                    <b>{z.name}</b>
+                    <b>
+                      <NamenLink onOpen={() => onOpenSpieler(z.playerId)} titel={`${z.name} · Spielerprofil öffnen`} testId="team-transfer-name">
+                        {z.name}
+                      </NamenLink>
+                    </b>
                     {z.klasse ? (
                       <span className="tsm-kt" style={farbe ? ({ "--kf": farbe.farbe } as React.CSSProperties) : undefined}>
                         {ik ? (
@@ -225,6 +231,7 @@ function TransferTafel({
 
 /** Vorgemerkte Zu- und Abgänge der laufenden Saison (Stempel `transferImmer`): abgesetzt, in keiner Summe, gebucht ist noch nichts. */
 function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: (playerId: string) => void }) {
+  const wahl = useZeilenWahl();
   const zeilen = [
     ...v.kaeufe.map((k) => ({
       id: `k-${k.playerId}`,
@@ -260,9 +267,13 @@ function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: 
       </header>
       <ul className="tch-vm">
         {zeilen.map((z) => (
-          <li key={z.id} className={`tch-vm-${z.art}`} title={z.titel} onClick={() => onOpenSpieler(z.playerId)} data-testid="team-transfer-vorgemerkt-zeile">
+          <li key={z.id} {...wahl.zeile(z.id, `tch-vm-${z.art}`)} title={z.titel} data-testid="team-transfer-vorgemerkt-zeile">
             <span className="tch-vm-art">{z.art === "zugang" ? "kommt" : "geht"}</span>
-            <b className="tch-vm-nm">{z.name}</b>
+            <b className="tch-vm-nm">
+              <NamenLink onOpen={() => onOpenSpieler(z.playerId)} titel={`${z.name} · Spielerprofil öffnen`} testId="team-transfer-vorgemerkt-name">
+                {z.name}
+              </NamenLink>
+            </b>
             <span className="tch-vm-wann">
               {z.text}, {z.wann}
             </span>

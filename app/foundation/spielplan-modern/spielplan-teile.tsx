@@ -30,6 +30,7 @@ export type SpKontext = {
   ansicht: SpAnsicht;
   setAnsicht: (a: SpAnsicht) => void;
   onOpenTeam?: (teamId: string) => void;
+  onOpenPlayer?: (playerId: string) => void;
   onNavigate?: (ziel: "lineup" | "matchdayArena" | "seasonV2") => void;
 };
 

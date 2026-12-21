@@ -255,9 +255,10 @@ describe("Verdrahtung: Draft und Transfermarkt folgen derselben Regel", () => {
     expect(q).toContain("useListenTasten(");
   });
 
-  it("Transfermarkt Verkauf/Verträge: Zeile, Name und Kopf öffnen das Profil über onProfil", () => {
+  it("Transfermarkt Verkauf/Verträge: Zeile wählt nur (Chris 21.12.), Name und Kopf öffnen das Profil über onProfil", () => {
     const q = lies("app/foundation/transfermarkt-modern/KaderAnsichten.tsx");
-    expect(q).toContain("klickAuswahlOderProfil(r.playerId");
+    expect(q).toContain("onClick={() => setWahl(r.playerId)}");
+    expect(q).toContain("<NamenLink");
     expect(q).toContain("props.onProfil");
     expect(q).toContain("useListenTasten(");
     expect(lies("app/foundation/transfermarkt-modern/TransfermarktModern.tsx")).toContain("onProfil={profilOeffnen}");

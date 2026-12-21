@@ -2443,6 +2443,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onAuslandsAntwort={(angebotId: string, antwort: "annehmen" | "ablehnen") => void antworteAuslandsAngebot(angebotId, antwort)}
                 onAngebotAntwort={(angebotId, antwort, betrag) => void antworteAngebot(angebotId, antwort, betrag)}
                 onOeffne={navigateToInboxItem}
+                onOpenPlayer={(playerId: string) => void openPlayerDrawerById(playerId)}
+                onOpenTeam={(teamId: string) => openTeamProfileById(teamId)}
                 schreibgeschuetzt={readMeta.readOnly || !selectedTeamCanManage}
               />
             ) : null}
