@@ -386,7 +386,7 @@ import {
   resolveFoundationLineupIssueTeamId,
   useFoundationCrossTabMatchdayLineup,
 } from "@/lib/foundation/tabs/use-foundation-cross-tab-matchday-lineup";
-import { useFoundationCrossTabSeasonBriefing } from "@/lib/foundation/tabs/use-foundation-cross-tab-season-briefing";
+import { seasonBriefingTeamAchsen, useFoundationCrossTabSeasonBriefing } from "@/lib/foundation/tabs/use-foundation-cross-tab-season-briefing";
 import { useFoundationCrossTabHomeV2 } from "@/lib/foundation/tabs/use-foundation-cross-tab-home-v2";
 import { useFoundationCrossTabGameFlow } from "@/lib/foundation/tabs/use-foundation-cross-tab-game-flow";
 import { useFoundationCrossTabSeasonPrize } from "@/lib/foundation/tabs/use-foundation-cross-tab-season-prize";
@@ -9549,6 +9549,7 @@ export function useFoundationShellRouterBodyScope({
     seasonReadinessChecklist,
   } = useFoundationCrossTabSeasonBriefing({
     activeView,
+    seasonBriefingOpen,
     activeSaveId,
     activeManagerTeamId,
     gameState,
@@ -10212,9 +10213,7 @@ export function useFoundationShellRouterBodyScope({
     // holt sie der Arena-Eintritt (`arena_open`) nach.
     void reloadLiveSeasonState("manual_apply", { compactReload: true });
   };
-  const seasonBriefingTeamAxes = selectedIdentity
-    ? `${formatWholeNumber(selectedIdentity.pow)}/${formatWholeNumber(selectedIdentity.spe)}/${formatWholeNumber(selectedIdentity.men)}/${formatWholeNumber(selectedIdentity.soc)}`
-    : "—";
+  const seasonBriefingTeamAxes = seasonBriefingTeamAchsen(gameState, selectedTeam?.teamId, formatWholeNumber);
   const seasonBriefingTeamCash =
     selectedTeam && Number.isFinite(selectedTeam.cash)
       ? selectedTeam.cash
