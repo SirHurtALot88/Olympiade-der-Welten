@@ -97,7 +97,7 @@ export type TrainingIntensityProjectionEntry = {
   /**
    * Potential-Decke: der Teil des Trainingsbudgets, der NICHT im Netto landet, weil er auf
    * Attribute nahe ihrer Potential-Obergrenze verteilt und dort abgeschnitten wird (plus der
-   * Budget→Angewendet-Verteilungsverlust). Positiver Wert = so viel SP verpufft. Es gilt exakt:
+   * Budget→Angewendet-Verteilungsverlust). Positiver Wert = so viel AP verpufft. Es gilt exakt:
    * `net = trainingGain + performanceGain − |regression| − ceilingLoss`.
    */
   ceilingLoss: number;
@@ -270,14 +270,14 @@ export type TrainingClassGainEstimate = {
   /** Geschätzter BRUTTO-Trainingsbudget-Zugewinn für diese Klasse (siehe Doku unten) — Schätzung, keine Garantie. Für Bar-Länge/Sortierung. */
   estimatedGain: number;
   /**
-   * Netto-vergleichbarer SP-Zugewinn: additiv auf den echten Netto-Forecast (`organicForecast.netSetpoints`)
+   * Netto-vergleichbarer AP-Zugewinn: additiv auf den echten Netto-Forecast (`organicForecast.netSetpoints`)
    * der AKTUELLEN Klasse verankert, sodass die aktuelle Klasse exakt den Intensitäts-Netto-Wert zeigt und
    * jede andere Klasse ihren echten Delta dazu (`+Δ` vs. aktuell). Kann negativ sein. Das ist der Wert, der
-   * in der Karte angezeigt wird — damit „Klassen-SP" und „Intensitäts-SP" dieselbe (Netto-)Einheit sprechen.
+   * in der Karte angezeigt wird — damit „Klassen-AP" und „Intensitäts-AP" dieselbe (Netto-)Einheit sprechen.
    */
   netComparableGain: number;
   /**
-   * T6 · Klassen-Stat-Vorschau: welche Attribute diese Klasse mit wie viel SP trainiert —
+   * T6 · Klassen-Stat-Vorschau: welche Attribute diese Klasse mit wie viel AP trainiert —
    * 1:1 aus `estimateClassTrainingGains` durchgereicht (dort in derselben Schleife berechnet,
    * aus der auch `estimatedGain` summiert wird; Invariante `roundTo(Σ gain, 1) === estimatedGain`).
    */
@@ -296,7 +296,7 @@ export type TrainingClassGainEstimate = {
 };
 
 /**
- * #53 — Top-N Klassen nach geschätztem Trainings-SP-Zugewinn.
+ * #53 — Top-N Klassen nach geschätztem Trainings-AP-Zugewinn.
  *
  * Thin UI-Adapter: Die eigentliche Schätzung kommt aus `estimateClassTrainingGains`
  * (lib/training/class-training-gain-estimate.ts), die je Klasse Signature-/Weak-
@@ -348,7 +348,7 @@ export function buildTrainingClassGainRanking(
   const gainByClassName = new Map(gains.map((entry) => [entry.className, entry]));
 
   // #24 — Die Klassen-Schätzung ist ein BRUTTO-Trainingsbudget; die Karte zeigt daneben den echten
-  // NETTO-Forecast (netSetpoints, nach Performance − Regression). Damit beide SP-Zahlen dieselbe
+  // NETTO-Forecast (netSetpoints, nach Performance − Regression). Damit beide AP-Zahlen dieselbe
   // Einheit sprechen, verankern wir die Rangliste additiv am echten Netto der AKTUELLEN Klasse:
   //   netComparableGain(c) = netSetpoints + (brutto(c) − brutto(aktuelle Klasse))
   // → die aktuelle Klasse zeigt exakt den Intensitäts-Netto-Wert, jede andere Klasse ihren echten
@@ -464,7 +464,7 @@ export function buildTrainingBudgetBreakdown(row: TrainingPlayerRowView): Traini
       operator: "add",
       label: "Trainingsfokus-Route-Bonus",
       value: "+8%",
-      detail: `Team-Trainingsfokus aktuell: ${axisLabel}. Klassen auf dieser Achse (siehe "Beste Klassen"-Rangliste oben) erhalten +8% auf ihren geschätzten SP-Zugewinn.`,
+      detail: `Team-Trainingsfokus aktuell: ${axisLabel}. Klassen auf dieser Achse (siehe "Beste Klassen"-Rangliste oben) erhalten +8% auf ihren geschätzten AP-Zugewinn.`,
     });
   }
 
@@ -712,8 +712,8 @@ function TrainingCardCompactBadges({ row }: { row: TrainingPlayerRowView }) {
   );
 }
 
-// XP-System abgeschafft: TrainingAttributeUpgradeStrip (dekorativer „+1 · ~40 SP"-Streifen)
-// entfernt — er suggerierte manuelle XP-/SP-Attribut-Upgrades, die es nicht mehr gibt.
+// XP-System abgeschafft: TrainingAttributeUpgradeStrip (dekorativer „+1 · ~40 AP"-Streifen)
+// entfernt — er suggerierte manuelle XP-/AP-Attribut-Upgrades, die es nicht mehr gibt.
 
 function TrainingWhyDisclosure({ row }: { row: TrainingPlayerRowView }) {
   const reasons = [
@@ -785,10 +785,10 @@ function TrainingCardDetails({ row }: { row: TrainingPlayerRowView }) {
               className="muted training-v2-accumulator-forecast"
               title="Anti-Cheese: Das Saison-End-Trainingsbudget akkumuliert pro Spieltag aus dem jeweils aktiven Modus. Bisher = bereits gesammelt; Rest projiziert die verbleibenden Spieltage im aktuell gewaehlten Modus."
             >
-              Bisher {formatNlNumber(row.trainingAccumulatorForecast.accumulatedBudget, 2)} SP (
+              Bisher {formatNlNumber(row.trainingAccumulatorForecast.accumulatedBudget, 2)} AP (
               {row.trainingAccumulatorForecast.matchdaysCounted} Spieltage) · Rest bei{" "}
               {getTrainingModePresentation(row.mode).label} →{" "}
-              {formatNlNumber(row.trainingAccumulatorForecast.forecastBudget, 2)} SP
+              {formatNlNumber(row.trainingAccumulatorForecast.forecastBudget, 2)} AP
             </p>
           ) : null}
 

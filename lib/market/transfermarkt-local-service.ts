@@ -1600,13 +1600,14 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
       playerMin: teamContext?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
-    }) < purchasePrice
+    }) < (params.abloeseRaten ? Math.min(purchasePrice, params.abloeseRaten.sofort) : purchasePrice)
   ) {
     blockingReasons.push("insufficient_cash");
   }
   if (team && purchasePrice != null && salary != null) {
     const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
-      fee: purchasePrice,
+      // ABLOESE-RATEN (21.12.): nur der Teil der Ablöse, der in dieser Saison vom Topf abgeht (Anzahlung plus Rate dieser Saison).
+      fee: params.abloeseRaten ? Math.min(purchasePrice, params.abloeseRaten.saisonAnteil) : purchasePrice,
       salary,
       rosterBefore: rosterBefore,
       playerMin: teamContext?.playerMin ?? null,
@@ -3225,13 +3226,15 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
   // HANDGELD (H1): sofort aus der Kasse, zusaetzlich zur Ablöse; steht im Kadereintrag (Apron-Basis) und in der Transferhistorie (GuV).
   const handgeldBuchungSlow = handgeldBuchung(preview.handgeld ?? null);
   const handgeldBetragSlow = handgeldBuchungSlow?.betrag ?? 0;
+  // ABLOESE-RATEN (21.12.): bei einem Kauf mit Raten fliesst nur die Anzahlung aus der Kasse; `fee` bleibt der volle Preis, die Anzahlung steht als `abloeseSofort` im Verlauf.
+  const abloeseBarSlow = params.abloeseRaten ? Math.min(preview.purchasePrice!, Math.max(0, params.abloeseRaten.sofort)) : preview.purchasePrice!;
   const nextStateBase: GameState = {
     ...save.gameState,
     teams: save.gameState.teams.map((team) =>
       team.teamId === params.teamId
         ? {
             ...team,
-            cash: team.cash - preview.purchasePrice! - handgeldBetragSlow,
+            cash: team.cash - abloeseBarSlow - handgeldBetragSlow,
           }
         : team,
     ),
@@ -3277,6 +3280,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
         fee: preview.purchasePrice,
         salary: preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary,
         ...(handgeldBetragSlow > 0 ? { handgeld: handgeldBetragSlow } : {}),
+        ...(params.abloeseRaten ? { abloeseSofort: abloeseBarSlow } : {}),
         marketValue: marketValueReference,
         remainingContractLength: preview.contractLength,
         happenedAt: new Date().toISOString(),
@@ -3312,7 +3316,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
   const nextState = friereKaufErwartungEin(
     applyDefaultTrainingFieldsToRosteredPlayers(
       entferneEntwurfNachUnterschrift(
-        applyTransferBudgetSpend(nextStateBase, params.teamId, preview.purchasePrice! + handgeldBetragSlow),
+        applyTransferBudgetSpend(nextStateBase, params.teamId, abloeseBarSlow + handgeldBetragSlow),
         { teamId: params.teamId, playerId: params.playerId },
       ),
     ),
@@ -3818,8 +3822,10 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
       };
     }
   }
-  const netProceeds = preview.netProceeds ?? preview.salePrice ?? 0;
   const salePrice = preview.salePrice ?? 0;
+  // ABLOESE-RATEN (21.12.): bei einem Verkauf mit Raten kommt nur die Anzahlung sofort in die Kasse; die Raten bucht der Ratenplan zur Saisonmitte.
+  const sellRatenAbzug = params.abloeseSofort != null ? Math.max(0, salePrice - Math.max(0, params.abloeseSofort)) : 0;
+  const netProceeds = (preview.netProceeds ?? preview.salePrice ?? 0) - sellRatenAbzug;
   let nextState: GameState = {
     ...save.gameState,
     teams: save.gameState.teams.map((team) =>
@@ -3849,6 +3855,7 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
         fee: salePrice,
         buyoutCost: preview.buyoutCost ?? null,
         netCashImpact: netProceeds,
+        ...(params.abloeseSofort != null ? { abloeseSofort: Math.min(salePrice, Math.max(0, params.abloeseSofort)) } : {}),
         salary: preview.salaryReduction ?? 0,
         marketValue: preview.marketValueReference ?? salePrice,
         remainingContractLength: preview.activePlayer.contractLength,
