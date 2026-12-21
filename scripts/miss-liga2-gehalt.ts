@@ -1,11 +1,11 @@
 
 /**
- * MESSUNG LIGA 2 GEHALT (21.12., Analyse) (21.12., Stempel `vorstandGehaltBasis`): legt ueber den echten Anlegeweg ein Battle-Spiel an, laesst den Admin-Runner Draft und die ersten
- * Spieltage spielen und haelt je Liga fest: Kadergroesse (Ø, Teams unter 12), Gehaltssumme, nachhaltige Einnahmen, Gehaltstopf des Vorstands (gesamt) und sein Verhaeltnis zu den Einnahmen,
- * dazu die freien Stars (Marktwert >= 40) und wie lange sie frei bleiben. Wegwerf-Datenbank, nichts geht an einen echten Spielstand.
+ * MESSUNG LIGA 2 GEHALT (21.12.): legt ueber den echten Anlegeweg ein Battle-Spiel an, laesst den Admin-Runner Draft und eine Saison (10 Spieltage inkl. Mittelfenster) spielen und haelt je Liga fest:
+ * Kader, Gehaltssumme gegen nachhaltige Einnahmen, Gehaltsverteilung der Spieler, Gehalt je Marktwert-Klasse, wer seit dem letzten Messpunkt neu im Kader ist (Ø Marktwert/Gehalt, wie viele unter 2 C),
+ * dazu die freien Spieler nach Marktwert-Klasse mit ihrer Forderung an einen Liga-2-Klub. Wegwerf-Datenbank, nichts geht an einen echten Spielstand.
  *
- * Nutzung: npx tsx scripts/miss-liga2-gehalt.ts [--bis-spieltag 10]
- * Im Container braucht der Arena-Vorlauf `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`.
+ * Nutzung: npx tsx scripts/miss-liga2-gehalt.ts [--bis-spieltag 99]
+ * Im Container braucht der Arena-Vorlauf `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`. Laufzeit etwa 12 Minuten.
  */
 import { loadEnvConfig } from "@next/env";
 
