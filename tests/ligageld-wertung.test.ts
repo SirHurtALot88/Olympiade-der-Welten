@@ -13,7 +13,7 @@ import {
   ligageldWertungsRaenge,
   ligageldWertungsZahl,
 } from "@/lib/sponsors/ligageld-modell";
-import { ligageldAktiv, ligageldLaufendJahr, ligageldTeam, ligageldWertungAktiv, ligageldWertungsRang } from "@/lib/sponsors/ligageld-spielstand";
+import { ligageldAktiv, ligageldLaufendAktiv, ligageldLaufendJahr, ligageldPlanungsJahr, ligageldTeam, ligageldVorjahreRang, ligageldWertungAktiv, ligageldWertungsRang } from "@/lib/sponsors/ligageld-spielstand";
 import { ligageldPreisgeldZeile } from "@/lib/sponsors/sponsor-topf-buchung";
 
 vi.setConfig({ testTimeout: 240_000 });
@@ -99,9 +99,10 @@ describe("ligageld wertung: Spielstand", () => {
 
   const ids = (gs: GameState) => gs.teams.map((t) => t.teamId);
 
-  it("Standard fuer neue Spiele: wertung, Ligageld gilt, kein Preisgeld am Saisonende", () => {
+  it("Standard fuer neue Spiele: laufend, Ligageld gilt, kein Preisgeld am Saisonende", () => {
     const gs = spiel(1, []);
-    expect(ligageldFuer(gs)).toBe("wertung");
+    expect(ligageldFuer(gs)).toBe("laufend");
+    expect(ligageldLaufendAktiv(gs)).toBe(true);
     expect(ligageldAktiv(gs)).toBe(true);
     expect(ligageldWertungAktiv(gs)).toBe(true);
     expect(ligageldPreisgeldZeile(gs, gs.teams[0]!.teamId)).toBeNull();
@@ -175,6 +176,134 @@ describe("ligageld wertung: Spielstand", () => {
     const gs = spiel(1, []);
     expect(ligageldAktiv(gs)).toBe(false);
     expect(ligageldLaufendJahr(gs, gs.teams[0]!.teamId)).toBe(0);
+  });
+});
+
+/** Ein Spielstand nach einem gewerteten Spieltag: `punkte` je Team in `seasonState.standings`. */
+function mitTabelle(gs: GameState, punkte: Record<string, number>): GameState {
+  return {
+    ...gs,
+    seasonState: {
+      ...gs.seasonState,
+      matchdayResults: [{ seasonId: gs.seasonState.seasonId, matchdayId: `${gs.seasonState.seasonId}-md-1` }],
+      standings: Object.fromEntries(Object.entries(punkte).map(([id, p]) => [id, { points: p }])),
+    },
+  } as unknown as GameState;
+}
+
+describe("ligageld laufend: die laufende Saison zaehlt mit (Chris 21.12., die aktuelle plus die vier letzten)", () => {
+  beforeEach(() => {
+    for (const n of ENV) {
+      gemerkt[n] = process.env[n];
+      delete process.env[n];
+    }
+  });
+  afterEach(() => {
+    for (const n of ENV) {
+      if (gemerkt[n] === undefined) delete process.env[n];
+      else process.env[n] = gemerkt[n];
+    }
+  });
+
+  const alle = (gs: GameState) => gs.teams.map((t) => t.teamId);
+  /** Absteigende Punkte je Liga nach Position in `ids`: der Erste jeder Liga hat die meisten. */
+  const punkteNachPosition = (ids: string[]) => Object.fromEntries(ids.map((id, i) => [id, i < 16 ? 100 - i : 100 - (i - 16)]));
+
+  it("Saison 1 nach dem ersten Spieltag: die Tabelle von Saison 1 zaehlt schon, nicht mehr alle gleich", () => {
+    const gs0 = spiel(1, []);
+    const ids = alle(gs0);
+    const gs = mitTabelle(gs0, punkteNachPosition(ids));
+    expect(ligageldLaufendAktiv(gs)).toBe(true);
+    expect(ligageldWertungsRang(gs, ids[0]!)).toBe(1);
+    expect(ligageldWertungsRang(gs, ids[15]!)).toBe(16);
+    expect(ligageldWertungsRang(gs, ids[16]!)).toBe(1);
+    const bester = ligageldLaufendJahr(gs, ids[0]!);
+    const letzter = ligageldLaufendJahr(gs, ids[15]!);
+    expect(bester).toBeGreaterThan(letzter);
+    expect(bester / letzter).toBeCloseTo(3, 0);
+    // Summe der Liga bleibt wie bei der Ligamitte
+    const summe = ids.slice(0, 16).reduce((a, id) => a + ligageldLaufendJahr(gs, id), 0);
+    expect(summe).toBeCloseTo(16 * ligageldTeam(gs, ids[0]!)!.mitte, -1);
+  });
+
+  it("vor dem ersten gewerteten Spieltag zaehlt keine Tabelle: Saison 1 Ligamitte fuer alle, auch bei Punktestaenden im Spielstand", () => {
+    const gs0 = spiel(1, []);
+    const ids = alle(gs0);
+    const gs = { ...gs0, seasonState: { ...gs0.seasonState, standings: Object.fromEntries(Object.entries(punkteNachPosition(ids)).map(([id, p]) => [id, { points: p }])) } } as unknown as GameState;
+    for (const id of ids.slice(0, 16)) expect(ligageldWertungsRang(gs, id)).toBe(8.5);
+  });
+
+  it("Gleichstand in der Tabelle teilt den Mittelwert der Plaetze (alle 0 Punkte: Ligamitte)", () => {
+    const gs0 = spiel(1, []);
+    const ids = alle(gs0);
+    const gs = mitTabelle(gs0, Object.fromEntries(ids.map((id) => [id, 0])));
+    for (const id of ids.slice(0, 16)) expect(ligageldWertungsRang(gs, id)).toBe(8.5);
+    const zwei = mitTabelle(gs0, { ...Object.fromEntries(ids.map((id) => [id, 0])), [ids[0]!]: 3, [ids[1]!]: 3 });
+    expect(ligageldWertungsRang(zwei, ids[0]!)).toBe(1.5);
+    expect(ligageldWertungsRang(zwei, ids[1]!)).toBe(1.5);
+  });
+
+  it("Gewicht 5 fuer die laufende Saison, vier Vorjahre 4:3:2:1: ein Absturz in der Tabelle zieht gegen eine gute Vergangenheit, bleibt aber nicht Erster", () => {
+    const ts = createSingleplayerGameState().teams.map((t) => t.teamId);
+    const gut = Object.fromEntries(ts.map((id, i) => [id, i < 16 ? { liga: 1 as const, rank: i + 1 } : { liga: 2 as const, rank: i - 15 }]));
+    const gs0 = spiel(5, [gut, gut, gut, gut]);
+    // Team 0 war vier Jahre Erster, ist jetzt Letzter der Tabelle; alle anderen behalten ihre Reihenfolge
+    const punkte = Object.fromEntries(ts.map((id, i) => [id, i === 0 ? 0 : i < 16 ? 100 - i : 100 - (i - 16)]));
+    const gs = mitTabelle(gs0, punkte);
+    // (5*16 + 4*1 + 3*1 + 2*1 + 1*1) / 15 = 6,0; Team 1: (5*1 + 4*2 + 3*2 + 2*2 + 1*2) / 15 = 1,67 ... Team 0 faellt zurueck, aber nicht ans Ende
+    const r0 = ligageldWertungsRang(gs, ts[0]!)!;
+    expect(r0).toBeGreaterThan(1);
+    expect(r0).toBeLessThan(16);
+    // Nur mit den Vorjahren (Stempel wertung) bliebe Team 0 Erster
+    const mitVorjahren = ligageldVorjahreRang(gs, ts[0]!);
+    expect(mitVorjahren).toBe(1);
+  });
+
+  it("Planung: Sockel plus Platzgeld nach den Vorjahren allein, springt nicht mit der Tabelle; in Saison 1 fuer alle gleich", () => {
+    const gs0 = spiel(1, []);
+    const ids = alle(gs0);
+    const gs = mitTabelle(gs0, punkteNachPosition(ids));
+    for (const id of ids.slice(0, 16)) expect(ligageldPlanungsJahr(gs, id)).toBe(ligageldPlanungsJahr(gs0, id));
+    expect(ligageldPlanungsJahr(gs, ids[0]!)).toBe(ligageldPlanungsJahr(gs, ids[15]!));
+    // Fuer die Auszahlung zaehlt die Tabelle dagegen sehr wohl
+    expect(ligageldLaufendJahr(gs, ids[0]!)).toBeGreaterThan(ligageldLaufendJahr(gs, ids[15]!));
+    const ts = createSingleplayerGameState().teams.map((t) => t.teamId);
+    const gut = Object.fromEntries(ts.map((id, i) => [id, i < 16 ? { liga: 1 as const, rank: i + 1 } : { liga: 2 as const, rank: i - 15 }]));
+    const g3 = spiel(3, [gut, gut]);
+    expect(ligageldPlanungsJahr(g3, ts[0]!)).toBeGreaterThan(ligageldPlanungsJahr(g3, ts[15]!));
+  });
+
+  it("Stempel wertung: die laufende Tabelle zaehlt NICHT (Rueckweg OLY_LIGAGELD=wertung)", () => {
+    process.env.OLY_LIGAGELD = "wertung";
+    const gs0 = spiel(1, []);
+    const ids = alle(gs0);
+    expect(ligageldFuer(gs0)).toBe("wertung");
+    const gs = mitTabelle(gs0, punkteNachPosition(ids));
+    for (const id of ids.slice(0, 16)) expect(ligageldWertungsRang(gs, id)).toBe(8.5);
+    expect(ligageldPlanungsJahr(gs, ids[0]!)).toBe(ligageldLaufendJahr(gs, ids[0]!));
+  });
+
+  it("Ausland: die Schnell-Wertung der laufenden Saison zaehlt mit Gewicht 5, vier Vorjahre danach", async () => {
+    const { ligageldWertungsPlaetzeVon, SCHATTEN_STAMM } = await import("@/lib/schatten/schatten-spielstand");
+    const n = SCHATTEN_STAMM.length;
+    // Tabelle der laufenden Saison 4: Punkte so, dass der Klub mit der hoechsten Stamm-Position je Liga Meister ist
+    const tabelle = SCHATTEN_STAMM.map((_, i) => [i, 0, 0, 0, 0, 0]);
+    const welt = {
+      version: 1, angelegtNach: 0, letzterAbschluss: 0, teams: [], verlauf: [],
+      wertung: { version: 1, saison: 4, bisSpieltag: 3, tabelle, duelle: [], spieler: [], platzHistorie: [{ saison: 3, platz: new Array<number>(n).fill(1) }] },
+    } as never;
+    const ohne = ligageldWertungsPlaetzeVon(welt, 4, false)!;
+    const mit = ligageldWertungsPlaetzeVon(welt, 4, true)!;
+    // Nur Vorjahre: alle gleich (jeder war Erster) = Ligamitte je Liga; mit laufender Tabelle ist der Punktbeste vorn
+    const gruppen = new Map<string, number[]>();
+    SCHATTEN_STAMM.forEach((s, i) => gruppen.set(`${s.kontinent}-${s.ligaStufe}`, [...(gruppen.get(`${s.kontinent}-${s.ligaStufe}`) ?? []), i]));
+    for (const idx of gruppen.values()) {
+      if (idx.length < 2) continue;
+      expect(ohne.get(SCHATTEN_STAMM[idx[0]!]!.id)!).toBe(ohne.get(SCHATTEN_STAMM[idx[1]!]!.id)!);
+      expect(mit.get(SCHATTEN_STAMM[idx[idx.length - 1]!]!.id)!).toBeLessThan(mit.get(SCHATTEN_STAMM[idx[0]!]!.id)!);
+    }
+    // Ohne Tabelle der Saison und ohne Vorjahre: nichts
+    expect(ligageldWertungsPlaetzeVon({ version: 1, angelegtNach: 0, letzterAbschluss: 0, teams: [], verlauf: [] } as never, 4, true)).toBeUndefined();
   });
 });
 

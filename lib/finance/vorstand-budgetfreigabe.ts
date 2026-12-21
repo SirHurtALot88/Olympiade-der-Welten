@@ -46,6 +46,7 @@ import { GEHALTSRAHMEN_ANTEIL, QUOTEN_LEITER, ruecklageAnteilVoll, VORGRIFF_QUOT
 import { KADER_BASIS, kaderFuelltBisOpt, kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import type { GameState, VorstandBudgetZustand, VorstandKassensturzEintrag } from "@/lib/data/olyDataTypes";
 import { vorstandBaufreigabeNotbremse } from "@/lib/resolve/vorstand-baufreigabe";
+import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
 import { spieltagBuchungenNochOffen, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { projectSalaryAtPlannerTarget } from "@/lib/ai/salary-projection";
 import { berechneKiRuecklage, KI_RUECKLAGE_GEHALTS_FAKTOR } from "@/lib/finance/ki-ruecklage";
@@ -214,6 +215,12 @@ function resolveVorstandFreigabeRoh(gameState: GameState, teamId: string): Vorst
   return { teamId, stufe, anteil, vertrauen: wert, grund: "vertrauen" };
 }
 
+/** Laeuft gerade der Startdraft der Liga (noch nicht „fertig“)? Dann gibt der Vorstand mit dem Stempel `vorstandRegler` 100 % frei. */
+function imStartdraftLaufend(gameState: GameState): boolean {
+  const draft = gameState.seasonState?.ligaDraft;
+  return draft != null && draft.status !== "fertig";
+}
+
 /** Anteil des Ruecklage-Ziels im ersten Fenster (Saison 2). */
 export const RUECKLAGE_ERSTES_FENSTER = 0.5;
 /** Anteils-Stufen der Transfer-Quote, von streng nach locker. */
@@ -222,6 +229,8 @@ export const QUOTEN_STUFEN = [0.5, 0.7, 0.8, 0.9, 1] as const;
 export const LOCKERUNG_PUFFER_ANTEIL: Record<number, number> = { 0.5: 0.3, 0.7: 0.2, 0.8: 0.15, 0.9: 0.1 };
 /** Umschicht-Grenze: Anteil des Gehaltstopfs je Ausgangsquote. */
 export const UMSCHICHT_GRENZE_ANTEIL: Record<number, number> = { 1: 0.25, 0.9: 0.2, 0.8: 0.175, 0.7: 0.15, 0.5: 0.1 };
+/** Stempel `vorstandRegler` (Chris 21.12.): so viele C Transfer entsprechen 1 C Jahresgehalt beim Umschichten (alt: 1). */
+export const UMSCHICHT_VERHAELTNIS_NEU = 2;
 /** „Alles auf eine Karte“: nur dieser Anteil des Budgets bleibt als Puffer auf dem Konto. */
 export const ALLES_PUFFER_ANTEIL = 0.05;
 /** „Ruecklage anzapfen“: hoechstens dieser Anteil des Ruecklage-Ziels. */
@@ -307,8 +316,10 @@ export type VorstandHerleitung = {
 export type VorstandUmschichten = {
   /** + = Transfer -> Gehalt (C Jahresgehalt). */
   aktuell: number;
-  /** Grenze |Umschichtung| (Anteil x Gehaltstopf). */
+  /** Grenze der Verschiebung in C TRANSFER (Anteil x Gehaltstopf); in C Jahresgehalt ist es `grenze / verhaeltnis`. */
   grenze: number;
+  /** C Transfer je 1 C Jahresgehalt: 1 (alt) oder 2 (Stempel `vorstandRegler`, Chris 21.12.). */
+  verhaeltnis: number;
   /** Anteil der Grenze am Gehaltstopf (0,25 / 0,2 / 0,15 / 0,1). */
   grenzeAnteil: number;
   /** Erlaubter Bereich der Umschichtung: von (negativ) bis (positiv). */
@@ -706,7 +717,10 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const gehaltspuffer = gedeckelt && !notReserveAktivFuer(gameState) ? Math.max(0, KI_RUECKLAGE_GEHALTS_FAKTOR * s1Faktor * gehaltBudget0 - ruecklageZiel) : 0;
 
   // Transfertopf.
-  const q0 = freigabe.anteil;
+  // VORSTAND_REGLER (Chris 21.12.): im laufenden Startdraft gibt der Vorstand 100 % frei, sonst waere das Rücklage-Ziel UND die Quote abgezogen (doppelt gekuerzt). Nur der Transfertopf;
+  // der Gehaltstopf (`gehaltsQuote`, oben) rechnet weiter mit der Vertrauensstufe. Danach gilt die Quote wie bisher.
+  const draftVoll = gedeckelt && !alle && imStartdraftLaufend(gameState) && vorstandReglerAktivFuer(gameState) && freigabe.anteil < 1 - 1e-9;
+  const q0 = draftVoll ? 1 : freigabe.anteil;
   const anzapfenMax = ruecklageZiel * ANZAPFEN_MAX_ANTEIL;
   const angezapft = alle ? 0 : Math.min(Math.max(0, zustand.ruecklageAngezapft), anzapfenMax);
   // EIN TOPF (Chris 21.12., Paket-Regel): das Polster traegt Ablöse UND Mehrgehalt, jeder Coin nur einmal. Die Gehaltsreserve (Polster-Bonus der Quote, in C) wird ZUERST abgezogen,
@@ -749,14 +763,16 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   else if (alle) transferGesamt = Math.max(0, (Math.max(0, anfangskasse) + verkaeufe) * (1 - ALLES_PUFFER_ANTEIL));
   else transferGesamt = gesamtBei(q0, verkaeufe) + (lockerungAktiv ? mehrFrei : 0);
 
-  // Umschichten (Konzept 3): 1 C Transfer <-> 1 C Jahresgehalt, begrenzt am Gehaltstopf.
+  // Umschichten (Konzept 3): 1 C Transfer <-> 1 C Jahresgehalt, begrenzt am Gehaltstopf. VORSTAND_REGLER (21.12.): 2 C Transfer = 1 C Jahresgehalt; die Grenze (in Transfer-C wie bisher)
+  // ergibt sich daraus, im Gehalt ist sie halb so gross. `zustand.umschichtung` bleibt in C Jahresgehalt.
+  const verhaeltnis = gedeckelt && vorstandReglerAktivFuer(gameState) ? UMSCHICHT_VERHAELTNIS_NEU : 1;
   const grenzeAnteil = alle ? UMSCHICHT_GRENZE_ANTEIL[1]! : (UMSCHICHT_GRENZE_ANTEIL[q0] ?? 0.25);
   const grenze = gedeckelt ? grenzeAnteil * gehaltBudget0 : 0;
   const haelfteSicherheit = 0.5 * (ruecklageZiel + gehaltspuffer);
-  const maxHinZuGehalt = grenze;
-  const maxHinZuTransfer = Math.min(grenze, haelfteSicherheit);
+  const maxHinZuGehalt = grenze / verhaeltnis;
+  const maxHinZuTransfer = Math.min(grenze, haelfteSicherheit) / verhaeltnis;
   const umschicht = gedeckelt ? Math.max(-maxHinZuTransfer, Math.min(maxHinZuGehalt, zustand.umschichtung)) : 0;
-  transferGesamt -= umschicht;
+  transferGesamt -= umschicht * verhaeltnis;
 
   const transferFreiFuer = (gesamt: number): number => {
     let frei = Math.max(0, Math.min(cash, gesamt - ausgegebenTransfer));
@@ -768,7 +784,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   };
   let transferFrei = transferFreiFuer(transferGesamt);
   // Stand VOR dem Umschichten: Basis fuer den Kaderpflicht-Boden (sonst frisst der Zuschlag die Umschichtung wieder auf).
-  const transferFreiVorUmschicht = transferFreiFuer(transferGesamt + umschicht);
+  const transferFreiVorUmschicht = transferFreiFuer(transferGesamt + umschicht * verhaeltnis);
   const gesperrt = Math.max(0, cash - transferFrei);
   const prozent = Math.round(wirksamerAnteil * 100);
   const grund = !gedeckelt
@@ -777,6 +793,8 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       : "Saison 1: der Vorstand gibt das gesamte Budget frei."
     : alle
       ? `Alles auf eine Karte: bis auf ${Math.round(ALLES_PUFFER_ANTEIL * 100)} % Puffer darf alles ausgegeben werden.`
+      : draftVoll
+        ? "Draft: der Vorstand gibt 100 % frei (nach dem Rücklage-Ziel wird nicht noch einmal gekürzt)."
       : freigabe.grund === "vertrauen"
         ? `Vorstandsvertrauen ${freigabe.vertrauen!.toFixed(1).replace(".", ",")} (Stufe: ${VORSTAND_STUFE_NAME[freigabe.stufe]}): ${prozent} % des Budgets sind zum Ausgeben freigegeben, der Rest bleibt als Puffer auf dem Konto.`
         : "Kein Vertrauenswert vorhanden: der Vorstand gibt das gesamte Budget frei.";
@@ -855,7 +873,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const gebunden = bindAnteil > 0 ? r2(bindAnteil * Math.max(0, transferGesamt - verkaeufe)) : 0;
   const gebundenOffen = Math.max(0, gebunden - Math.max(0, gebaeudeImTopf - bauVerbaut));
   const freiAbloese = Math.max(0, transferFrei - gebundenOffen);
-  const vorgriff = gedeckelt && !alle && q0 > 1 + 1e-9 ? Math.max(0, Math.min(transferGesamt - verkaeufe * verkaufserloeseFreiAnteil(q0, gameState) + umschicht - (verfuegbar + angezapft), ruecklageZiel + gehaltspuffer)) : 0;
+  const vorgriff = gedeckelt && !alle && q0 > 1 + 1e-9 ? Math.max(0, Math.min(transferGesamt - verkaeufe * verkaufserloeseFreiAnteil(q0, gameState) + umschicht * verhaeltnis - (verfuegbar + angezapft), ruecklageZiel + gehaltspuffer)) : 0;
   const hebel: VorstandHebelStand = {
     vorgriff: r2(vorgriff),
     vorgriffGedeckelt: q0 > 1 + 1e-9 && gedeckelt && !alle && (verfuegbar + angezapft) * (q0 - 1) > vorgriff + 0.005,
@@ -925,8 +943,8 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       ...(haltbar && gedeckelt && !alle ? { haltbarFeste: r2(basisNeu!.einnahmen) } : {}),
     },
     teamId,
-    stufe: freigabe.stufe,
-    anteil: freigabe.anteil,
+    stufe: draftVoll ? "hoch" : freigabe.stufe,
+    anteil: q0,
     wirksamerAnteil,
     erloesFrei: verkaufserloeseFreiAnteil(q0, gameState),
     vertrauen: freigabe.vertrauen,
@@ -954,6 +972,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
     umschichten: {
       aktuell: r2(umschicht),
       grenze: r2(grenze),
+      verhaeltnis,
       grenzeAnteil,
       moeglichVon: r2(-maxHinZuTransfer),
       moeglichBis: r2(maxHinZuGehalt),

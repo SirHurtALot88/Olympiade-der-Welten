@@ -19,7 +19,7 @@ import { sponsorOhneTvGeld, tvGeldAusPosten, tvGeldVonZeile } from "@/lib/financ
 import { PassendText } from "@/components/foundation/PassendText";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
-import { BcHero, BcIcon, BcMarke, BcPanel, BcSeg, BcSheet, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
+import { BcHero, BcIcon, BcMarke, BcPanel, BcSeg, BcSheet, BcTable, NamenLink, type BcTableColumn } from "@/components/foundation/broadcast";
 import { formatNlMoney } from "@/components/foundation/new-look";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import type { SeasonStandingsV2ClientProps, SeasonV2StandingsRow } from "@/app/foundation/season-v2/SeasonStandingsV2Client";
@@ -413,7 +413,9 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const teamZelle = (z: Zeile) => (
     <span className="ssm-team" data-bc-tip={kaderTip(z, "marketValue")} data-testid="ssm-team">
       <Wappen zeile={z} />
-      <PassendText as="span" className="ssm-team__name" mindest={0.7}>{z.teamName}</PassendText>
+      <PassendText as="span" className="ssm-team__name" mindest={0.7}>
+        <NamenLink als="span" onOpen={() => onOpenTeam(z.teamId)} titel={`${z.teamName} · Teamprofil öffnen`} testId="ssm-team-name">{z.teamName}</NamenLink>
+      </PassendText>
       <span className="ssm-team__kz">{z.teamCode}</span>
       {z.isSelected ? <BcMarke ton="gelb" titel="Dein Team">DU</BcMarke> : null}
       {!z.isSelected && z.isFrankyTeam ? <BcMarke farbe="var(--bc-gast)" titel="Von einem Mitspieler gesteuert">FRANKY</BcMarke> : null}
@@ -818,7 +820,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
             <tr key={z.teamId} className={z.isSelected ? "is-eigene" : undefined}>
               <th className="ssm-matrix__team">
                 <button type="button" onClick={() => waehleTeam(z.teamId)}>
-                  <Wappen zeile={z} /> <span className="ssm-team__kz">{z.teamCode}</span> {phone ? null : <PassendText as="span" className="ssm-team__name" mindest={0.7}>{z.teamName}</PassendText>}
+                  <Wappen zeile={z} /> <span className="ssm-team__kz">{z.teamCode}</span> {phone ? null : <PassendText as="span" className="ssm-team__name" mindest={0.7}><NamenLink als="span" onOpen={() => onOpenTeam(z.teamId)} titel={`${z.teamName} · Teamprofil öffnen`} testId="ssm-matrix-team-name">{z.teamName}</NamenLink></PassendText>}
                 </button>
               </th>
               {SEASON_DISCIPLINE_AREA_GROUPS_IN_STANDARD_ORDER.map((g, gi) => (
@@ -939,13 +941,13 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           <ol className="ssm-liste">
             {bestenMatchwinner.map((m, i) => (
               <li key={m.playerId}>
-                <button type="button" onClick={() => onOpenPlayer(m.playerId)}>
+                <div className="ssm-liste__zeile" data-player-id={m.playerId}>
                   <span className="ssm-liste__rang bc-t">{i + 1}</span>
                   <Portrait url={m.portraitUrl} name={m.name} />
-                  <span className="ssm-liste__name">{m.name}<em>{teamCode(m.teamId)}</em></span>
+                  <span className="ssm-liste__name"><NamenLink onOpen={() => onOpenPlayer(m.playerId)} titel={`${m.name} · Spielerprofil öffnen`} testId="ssm-spieler-name">{m.name}</NamenLink><em>{teamCode(m.teamId)}</em></span>
                   <span className="ssm-liste__einsaetze bc-t" data-bc-tip="Gewertete Einsätze der Saison">{m.einsaetze} Eins.</span>
                   <strong className="bc-t">{m.matchwinner}</strong>
-                </button>
+                </div>
               </li>
             ))}
           </ol>
@@ -958,12 +960,12 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           <ol className="ssm-liste">
             {bestenDisziplinen.map((l) => (
               <li key={l.disciplineId}>
-                <button type="button" onClick={() => onOpenPlayer(l.playerId)}>
+                <div className="ssm-liste__zeile" data-player-id={l.playerId}>
                   <span className="ssm-liste__rang">{l.disciplineName}</span>
-                  <span className="ssm-liste__name">{l.playerName}<em>{l.teamCode ?? ""}</em></span>
+                  <span className="ssm-liste__name"><NamenLink onOpen={() => onOpenPlayer(l.playerId)} titel={`${l.playerName} · Spielerprofil öffnen`} testId="ssm-spieler-name">{l.playerName}</NamenLink><em>{l.teamCode ?? ""}</em></span>
                   <span className="ssm-liste__einsaetze bc-t">{l.appearances}×</span>
                   <strong className="bc-t">{zahl(l.totalContribution)}</strong>
-                </button>
+                </div>
               </li>
             ))}
           </ol>
@@ -974,12 +976,12 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           <ol className="ssm-liste">
             {bestenSpieler.map((p) => (
               <li key={p.playerId}>
-                <button type="button" onClick={() => onOpenPlayer(p.playerId)}>
+                <div className="ssm-liste__zeile" data-player-id={p.playerId}>
                   <span className="ssm-liste__rang bc-t">{p.rangAnzeige}</span>
                   <Portrait url={p.portraitUrl} name={p.name} />
-                  <span className="ssm-liste__name">{p.name}<em>{p.teamCode ?? ""}</em></span>
+                  <span className="ssm-liste__name"><NamenLink onOpen={() => onOpenPlayer(p.playerId)} titel={`${p.name} · Spielerprofil öffnen`} testId="ssm-spieler-name">{p.name}</NamenLink><em>{p.teamCode ?? ""}</em></span>
                   <strong className="bc-t">{zahl(p.pps)}</strong>
-                </button>
+                </div>
               </li>
             ))}
           </ol>
@@ -1115,7 +1117,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     const seite = (z: Zeile | undefined, id: string, klasse: string) => (
       <button type="button" className={klasse} onClick={() => z && waehleTeam(z.teamId)}>
         {z ? <Wappen zeile={z} klasse="ssm-wappen ssm-wappen--mittel" /> : null}
-        <b>{z?.teamName ?? id}</b>
+        <b>{z ? <NamenLink als="span" onOpen={() => onOpenTeam(z.teamId)} titel={`${z.teamName} · Teamprofil öffnen`} testId="ssm-showdown-name">{z.teamName}</NamenLink> : id}</b>
         <small className="bc-t">{z?.rank != null ? `${z.rank}. · ${zahl(z.points)} Pkt` : ""}</small>
       </button>
     );

@@ -17,7 +17,7 @@ export type LigaDraftBudgetAnsicht = {
   /** Topf fuer Jahresgehaelter. */
   gehalt: LigaDraftTopf;
   /** + = Transfer -> Gehalt (C Jahresgehalt); `von` (negativ) bis `bis` ist der erlaubte Bereich des ABSOLUTEN Werts. */
-  umschichtung: { aktuell: number; von: number; bis: number };
+  umschichtung: { aktuell: number; von: number; bis: number; /** C Transfer je 1 C Jahresgehalt (Stempel `vorstandRegler`: 2, sonst 1). */ verhaeltnis: number };
 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -27,6 +27,6 @@ export function baueDraftBudgetAnsicht(stand: Pick<VorstandBudgetStand, "investi
   return {
     transfer: topf(stand.investition),
     gehalt: topf(stand.gehalt),
-    umschichtung: { aktuell: stand.umschichten.aktuell, von: stand.umschichten.moeglichVon, bis: stand.umschichten.moeglichBis },
+    umschichtung: { aktuell: stand.umschichten.aktuell, von: stand.umschichten.moeglichVon, bis: stand.umschichten.moeglichBis, verhaeltnis: stand.umschichten.verhaeltnis },
   };
 }

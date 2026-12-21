@@ -12,6 +12,7 @@ import "./broadcast.css";
  *   <NamenLink onOpen={() => openPlayerDrawerById(id)} titel="Spielerprofil öffnen">{name}</NamenLink>
  *
  * Tastatur: der Name ist ein Knopf (Tab, Enter, Leertaste). REINE ANZEIGE, keine eigene Navigation.
+ * Steckt der Name selbst in einem Knopf, `als="span"` (Rolle "link", Tab, Enter öffnet).
  */
 export function NamenLink({
   children,
@@ -19,12 +20,15 @@ export function NamenLink({
   titel,
   className,
   testId,
+  als = "knopf",
 }: {
   children: ReactNode;
   onOpen: () => void;
   titel?: string;
   className?: string;
   testId?: string;
+  /** "span": der Name steckt schon in einem Knopf (Depth-Chart-Zelle); ein Knopf im Knopf ist ungültig, darum Span mit Rolle "link". */
+  als?: "knopf" | "span";
 }) {
   const beiKlick = (ereignis: MouseEvent) => {
     ereignis.stopPropagation();
@@ -34,6 +38,20 @@ export function NamenLink({
     // Enter und Leertaste gehören dem Namen, nicht der Zeile darum herum.
     if (ereignis.key === "Enter" || ereignis.key === " ") ereignis.stopPropagation();
   };
+  if (als === "span") {
+    const beiSpanTaste = (ereignis: KeyboardEvent) => {
+      if (ereignis.key === "Enter" || ereignis.key === " ") {
+        ereignis.preventDefault();
+        ereignis.stopPropagation();
+        onOpen();
+      }
+    };
+    return (
+      <span role="link" tabIndex={0} className={className ? `bc-name ${className}` : "bc-name"} title={titel} onClick={beiKlick} onKeyDown={beiSpanTaste} data-testid={testId}>
+        {children}
+      </span>
+    );
+  }
   return (
     <button type="button" className={className ? `bc-name ${className}` : "bc-name"} title={titel} onClick={beiKlick} onKeyDown={beiTaste} data-testid={testId}>
       {children}

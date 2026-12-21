@@ -38,6 +38,7 @@ import {
 } from "@/lib/training/trainings-vorlieben-sicht";
 import { leiteTrainingsVorliebenAb, vorliebeArt, vorliebeFaktor, type VorliebeArt } from "@/lib/training/trainings-vorlieben";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
+import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import { attributKuerzel } from "@/lib/ui/attribut-kuerzel";
 
@@ -251,6 +252,8 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
   const { gameState, viewerTeamId, disziplinen } = basis;
   const saisonId = gameState.season?.id ?? "";
   const vorliebenAktiv = trainingsVorliebenAktivFuer(gameState);
+  // VK_WEG (Stempel `vkWeg`): kein Verkaufspreis in der Liste, nur der Marktwert.
+  const vkWeg = VK_ANZEIGE_WEG;
   const marketing = basis.mitGeld && marketingAktiv(gameState);
   const werbeKarten = new Map<string, { werbewert: number; werbegeld: number }>();
   const ligaVon = new Map<string, 1 | 2 | null>();
@@ -280,7 +283,7 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
     const at = ATTRIBUT_SPALTEN.map((a) => zahl((player.attributeSheetStats as Record<string, unknown> | undefined)?.[a.key]));
     const fm = baueFormMoralAnzeige(gameState, player.id);
     const mw = roster ? zahl(getRosterEntryDisplayMarketValue(roster, player)) : zahl(getPlayerDisplayMarketValue(player));
-    const mwAnzeige = resolveMwVkAnzeige({ marketValue: mw, vkBrutto: row.sellPreview?.grossSalePrice, vkSichtbar: !frei });
+    const mwAnzeige = resolveMwVkAnzeige({ marketValue: mw, vkBrutto: row.sellPreview?.grossSalePrice, vkSichtbar: !frei && !vkWeg });
     const saisonPp = row.playerPps;
     const einsaetze = (zeitraumEins(row, basis.zeitraum) ?? 0);
     const pps = basis.zeitraum === "alltime" && row.careerLeagueStats ? row.careerLeagueStats.totalPps : zahl(saisonPp);

@@ -51,7 +51,7 @@ describe("Der Chip neben dem VK-Wert ist nachrechenbar", () => {
 
   it("nennt im Chip-Tooltip beide Summanden, damit die Rechnung nachvollziehbar ist", () => {
     expect(zelle).toContain("Differenz zum normalen Marktwert");
-    expect(zelle).toContain("Verkaufspreis − ");
+    expect(zelle).toContain("} − ${");
     expect(zelle).toContain("Marktwert`");
   });
 
