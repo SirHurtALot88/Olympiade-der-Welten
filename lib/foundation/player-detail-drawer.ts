@@ -303,7 +303,7 @@ export type PlayerDetailDrawerData = {
   mvsDeltaSourceLabel: string | null;
   mvsSourceLabel: string;
   marketValue: number | null;
-  /** Neues Marktwert-Modell (M3): die Spanne, die dieser Betrachter sieht (im neuen Modell fuer alle Spieler genau, von = bis); sonst `null`. `marketValue` ist dann dieser Wert. */
+  /** Neues Marktwert-Modell (M3): die Spanne, die dieser Betrachter sieht (genau mit von = bis, mit Stempel `marktwertNebel` bei Fremden eine Spanne); sonst `null`. `marketValue` ist dann dieser Wert. */
   marktwertSpanne?: { von: number; bis: number; exakt: boolean } | null;
   marketValueSource: string;
   salary: number | null;
@@ -818,7 +818,7 @@ function maskEconomyForVisibility(
   if (visibility === "exact") {
     return economy;
   }
-  // Marktwert: Standard exakt für alle (Chris 18.11.); mit neuem Marktwertmodell liefert der Server allen Spielern den genauen Wert (`marktwertAnzeige`, Chris 21.12., keine Spanne); Gehalt und Kaufpreis bleiben verdeckt.
+  // Marktwert: Standard exakt für alle (Chris 18.11.); mit neuem Marktwertmodell liefert der Server den genauen Wert (`marktwertAnzeige`, Chris 21.12.), mit Stempel `marktwertNebel` bei Fremden eine Spanne; Gehalt und Kaufpreis bleiben verdeckt.
   return {
     ...economy,
     salary: null,

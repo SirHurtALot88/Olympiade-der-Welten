@@ -150,6 +150,7 @@ import { vorstandGehaltBasisFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { eigeneSponsorenFuer } from "@/lib/resolve/eigene-sponsoren";
 import { marktwertModellFuer } from "@/lib/resolve/marktwert-modell";
 import { marktwertAufschlagFuer } from "@/lib/resolve/marktwert-aufschlag";
+import { marktwertNebelFuer } from "@/lib/resolve/marktwert-nebel";
 import { auslandNiveauFuer } from "@/lib/resolve/ausland-niveau";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
@@ -316,6 +317,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("auslandReichtum", "auslandReichtum", auslandReichtumFuer(gs, md)),
     z("marktwertModell", "marktwertModell", marktwertModellFuer(gs, md)),
     z("marktwertAufschlag", "marktwertAufschlag", marktwertAufschlagFuer(gs, md)),
+    z("marktwertNebel", "marktwertNebel", marktwertNebelFuer(gs, md)),
     z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("arenaKern", "arenaKern", arenaKernFuer(gs, md)),
     z("arenaStart", "arenaStart", arenaStartFuer(gs, md)),

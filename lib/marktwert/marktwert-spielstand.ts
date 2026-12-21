@@ -14,12 +14,14 @@ import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { marktwertAufschlagAktivFuer } from "@/lib/resolve/marktwert-aufschlag";
+import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { altersZufall, gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 import {
   MW_ZAHLEN,
   aufschlagFaktorFuer,
   baueLwKurve,
+  bekanntheitFuer,
   gedaempft,
   marktLueckeFuer,
   marktTempoFuer,
@@ -40,6 +42,7 @@ export type MarktwertBuch = { saison: string; tag: number; letzter?: string | nu
 type Quelle = Pick<GameState, "players" | "season" | "seasonState" | "rosters"> & {
   playerLifecycle?: GameState["playerLifecycle"];
   playerPotential?: GameState["playerPotential"];
+  playerFormState?: GameState["playerFormState"];
   scenarioMeta?: { gameMode?: string | null } | null;
 };
 
@@ -99,6 +102,20 @@ function potenzialKarte(gameState: Quelle): Map<string, number> {
   return m;
 }
 
+const einsatzCache = new WeakMap<object, Map<string, number>>();
+
+/** Einsaetze (Spieltage mit Einsatz, ganze Laufbahn) je Spieler aus dem Formstand (`playerFormState.appearances`); je Liste einmal gebaut. Wer keinen Eintrag hat, hat noch nie gespielt (0). */
+export function einsaetzeKarte(gameState: Pick<Quelle, "playerFormState">): Map<string, number> {
+  const liste = gameState.playerFormState ?? [];
+  let m = einsatzCache.get(liste);
+  if (!m) {
+    m = new Map();
+    for (const r of liste) if (typeof r.appearances === "number" && Number.isFinite(r.appearances)) m.set(r.playerId, Math.max(m.get(r.playerId) ?? 0, r.appearances));
+    einsatzCache.set(liste, m);
+  }
+  return m;
+}
+
 /** Das Buch, wie es im Spielstand steht (ohne Buch: `null`). Es kann noch aus der Vorsaison stammen: `schreibeMarktwertBuchFort` rollt es beim ersten Spieltag der neuen Saison weiter und behaelt bis dahin den zuletzt gezeigten Wert. */
 export function marktwertBuchVon(gameState: Pick<GameState, "seasonState">): MarktwertBuch | null {
   return ((gameState.seasonState as { marktwertBuch?: MarktwertBuch | null } | undefined)?.marktwertBuch ?? null) as MarktwertBuch | null;
@@ -153,7 +170,12 @@ export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: Mw
   const zuwachs = g1 != null && g0 != null ? g0 - g1 : null;
   const tempo = marktTempoFuer({ zuwachs, marktLuecke, alter }, Z);
   // Zukunftsaufschlag (Stempel `marktwertAufschlag`, nur neue Spiele): Wunderkinder unter 24 mit grosser Potenzial-Luecke; nur der Marktwert, nie das Gehalt.
-  const aufschlag = marktwertAufschlagAktivFuer(gameState as never) ? aufschlagFaktorFuer({ alter, rating: staerke, wahreLuecke, hype01 }, Z) : 1;
+  // Mit Stempel `marktwertNebel` sieht der Markt davon nur den bekannten Teil (Einsaetze, gezeigte Leistung, Ruf); ohne ihn der volle Aufschlag wie bisher.
+  const tage = Math.max(1, Math.floor(gameState.season.totalMatchdays ?? gameState.season.matchdayIds?.length ?? 10));
+  const bekanntheit = marktwertNebelAktivFuer(gameState as never)
+    ? bekanntheitFuer({ einsaetze: einsaetzeKarte(gameState).get(spieler.id) ?? 0, leistung, ruf: RUF_NEUTRAL, tage }, Z)
+    : undefined;
+  const aufschlag = marktwertAufschlagAktivFuer(gameState as never) ? aufschlagFaktorFuer({ alter, rating: staerke, wahreLuecke, hype01, bekanntheit }, Z) : 1;
   const teile = marktwertTeileFuer({ lw, alter, rating: staerke, marktLuecke, tempo, leistung, ruf: RUF_NEUTRAL, lwVon: lwKurveVon(gameState), aufschlag }, Z);
   return { ...teile, lw, alter, staerke, luecke: marktLuecke };
 }

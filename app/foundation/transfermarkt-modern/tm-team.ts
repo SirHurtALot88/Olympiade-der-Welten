@@ -11,7 +11,7 @@
  * `gesamt` = Ablöse + Handgeld ist das, was bei der Unterschrift aus der Kasse geht. Gerechnet wird hier nichts Neues.
  */
 import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read-service";
-import { de } from "./tm-format";
+import { de, mwSpanneText, mwVerschleiert } from "./tm-format";
 
 export type TeamAnzeige =
   | { art: "team"; text: string; kuerzel: string; teamId: string; hover: string }
@@ -51,7 +51,22 @@ export type ForderungAnzeige = {
   hover: string;
 };
 
-export function forderungAnzeige(item: Pick<TransfermarktFreeAgentItem, "marketValue" | "transferliste" | "handgeldRichtwert" | "kaufpreis">): ForderungAnzeige {
+export function forderungAnzeige(item: Pick<TransfermarktFreeAgentItem, "marketValue" | "transferliste" | "handgeldRichtwert" | "kaufpreis"> & Partial<Pick<TransfermarktFreeAgentItem, "marktwertSpanne">>): ForderungAnzeige {
+  const roh = forderungRoh(item);
+  // MARKTWERT-NEBEL (Chris 21.12.): Fremde zeigen die Forderung als Spanne (Marktwert-Spanne x Verhaeltnis Forderung zu Marktwert), nie die genaue Zahl; erst die Verhandlung nennt sie.
+  // Die Beträge (`betrag`, `gesamt`) bleiben fuer Kasse und Buchung wahr, Text, Sortierwert und Hover verraten nichts.
+  const spanne = item.marktwertSpanne;
+  if (!mwVerschleiert(spanne) || roh.betrag == null || roh.betrag <= 0 || !item.marketValue || item.marketValue <= 0) return roh;
+  const faktor = roh.betrag / item.marketValue;
+  return {
+    ...roh,
+    text: mwSpanneText(null, spanne, 0, faktor),
+    sortWert: Math.max(0, spanne.von * faktor),
+    hover: `Die Forderung ist noch verschleiert (Scouting-Stufe niedrig): grob ${mwSpanneText(null, spanne, 0, faktor)} C. Je besser du den Spieler kennst, desto enger die Spanne; genau erfährst du sie in der Verhandlung.${item.handgeldRichtwert ? ` ${item.handgeldRichtwert.hover}` : ""}`,
+  };
+}
+
+function forderungRoh(item: Pick<TransfermarktFreeAgentItem, "marketValue" | "transferliste" | "handgeldRichtwert" | "kaufpreis">): ForderungAnzeige {
   const t = item.transferliste;
   const mw = item.marketValue;
   const handgeld = item.handgeldRichtwert?.betrag ?? 0;

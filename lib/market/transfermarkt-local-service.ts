@@ -30,6 +30,7 @@ import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles"
 import { applyDefaultTrainingFieldsToRosteredPlayers } from "@/lib/training/player-training-backfill";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
+import { marktwertAnzeigeFuerTeam } from "@/lib/marktwert/marktwert-sicht";
 import { getEffectiveScoutingLevel } from "@/lib/scouting/facility-scout-pipeline-service";
 import { buildPlayerStarScoutingSnapshot, type PlayerStarScoutingSnapshot } from "@/lib/scouting/player-star-scouting-bridge";
 import { buildPlayerScoutPotentialFromGameState } from "@/lib/progression/player-potential-service";
@@ -2274,6 +2275,8 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       return {
         ...baseItem,
         scoutingLevel: playerScoutingLevel,
+        // MARKTWERT-NEBEL (Chris 21.12.): Fremde zeigen den Marktwert als Spanne nach der Wissensstufe dieses Teams; `marketValue` bleibt die wahre Zahl (Kauf, Buchung), die Liste liest die Spanne.
+        marktwertSpanne: player ? marktwertAnzeigeFuerTeam(gameState, selectedTeam.teamId, player) : null,
         topDisciplineScores,
         disciplineEstimates,
         // MARKETABILITY (22.11.): fuer das gewaehlte Team, nur als Stufe nach dem Scouting-Stand dieses Spielers; ohne gueltige Regel keine Spalte.
@@ -2427,6 +2430,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
 
     return {
       ...baseItem,
+      marktwertSpanne: player ? marktwertAnzeigeFuerTeam(gameState, selectedTeam.teamId, player) : null,
       // MARKETABILITY (22.11.): auch im vollen Pfad, gleiche Stufe nach Scouting wie in der Kompaktliste.
       marketability: player && marketingAktiv(gameState) ? baueMarktMarketability(gameState, selectedTeam.teamId, player, playerScoutingLevel) : null,
       traitsPositive: traitView.visiblePositiveTraits,

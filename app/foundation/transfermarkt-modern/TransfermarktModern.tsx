@@ -70,7 +70,7 @@ import VergleichDialog from "./VergleichDialog";
 import VerhandlungsTisch from "./VerhandlungsTisch";
 import { postJson, schreibKontext, useMarktFeed } from "./tm-daten";
 import VormerkListe from "./VormerkListe";
-import { betragC, begrenze, de, jeSpieltag, rangText } from "./tm-format";
+import { betragC, begrenze, de, jeSpieltag, mwSortWert, mwSpanneText, rangText } from "./tm-format";
 import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
 import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
@@ -524,7 +524,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     if (gewaehlt) return { name: gewaehlt.item.name, fee: abloeseFuerKauf(gewaehlt.item), salary: gewaehlt.item.salary, herkunft: "ausgewaehlt" };
     const wunsch = zeilen
       .filter((z) => merkliste.has(z.item.playerId))
-      .reduce<(typeof zeilen)[number] | undefined>((best, z) => (!best || (z.item.marketValue ?? 0) > (best.item.marketValue ?? 0) ? z : best), undefined);
+      .reduce<(typeof zeilen)[number] | undefined>((best, z) => (!best || (mwSortWert(z.item.marketValue, z.item.marktwertSpanne) ?? 0) > (mwSortWert(best.item.marketValue, best.item.marktwertSpanne) ?? 0) ? z : best), undefined);
     if (wunsch) return { name: wunsch.item.name, fee: abloeseFuerKauf(wunsch.item), salary: wunsch.item.salary, herkunft: "merkliste" };
     return fokus ? { name: fokus.item.name, fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, herkunft: "ausgewaehlt" } : null;
   }, [zeilen, fokusId, fokus, merkliste]);
@@ -843,7 +843,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     <span className="re" title={it.marketability ? (it.marketability.exakt ? "Vermarktbarkeit für dein Team (gescoutet)" : `Vermarktbarkeit für dein Team als Stufe ${it.marketability.text} (Scouting-Stufe ${it.marketability.stufe}); Scouten schärft das Bild`) : "Marketing gilt in dieser Saison noch nicht"} data-testid="tm-marketability"><b className="t">{it.marketability ? it.marketability.text : "—"}</b></span>
                     <span className={`re fo ${teuer ? "zt" : ""}`} title={`${forderung.hover}${teuer ? " Das liegt über deiner Kasse." : ""}`} data-testid="tm-forderung">
                       <b className="t">{forderung.text}</b>
-                      {forderung.handgeld > 0 ? <small>+ {de(forderung.handgeld, 1)} Handgeld</small> : it.transferliste || forderung.betrag === 0 ? <small>MW {de(it.marketValue ?? 0, 1)}</small> : null}
+                      {forderung.handgeld > 0 ? <small>+ {de(forderung.handgeld, 1)} Handgeld</small> : it.transferliste || forderung.betrag === 0 ? <small>MW {mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)}</small> : null}
                     </span>
                     {hatListe ? <SchnaeppchenZelle info={it.transferliste ?? null} /> : null}
                     {it.forderungMarkt ? (
@@ -1172,7 +1172,7 @@ function FokusSpieler(props: {
       </div>
       <div className="fb">
         <div className="kost">
-          <div title={forderungAnzeige(it).hover}><small>Ablöse</small><strong className={`t ${props.ueberKasse ? "minus" : ""}`}>{forderungAnzeige(it).text}{forderungAnzeige(it).betrag != null ? " C" : ""}</strong><em>{it.transferliste ? `Richtpreis · MW ${de(it.marketValue ?? 0, 1)} C` : forderungAnzeige(it).betrag === 0 ? `vereinslos · MW ${de(it.marketValue ?? 0, 1)} C` : "fest = Marktwert"}{forderungAnzeige(it).handgeld > 0 ? ` · + ${de(forderungAnzeige(it).handgeld, 1)} Handgeld` : ""}</em></div>
+          <div title={forderungAnzeige(it).hover}><small>Ablöse</small><strong className={`t ${props.ueberKasse ? "minus" : ""}`}>{forderungAnzeige(it).text}{forderungAnzeige(it).betrag != null ? " C" : ""}</strong><em>{it.transferliste ? `Richtpreis · MW ${mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)} C` : forderungAnzeige(it).betrag === 0 ? `vereinslos · MW ${mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)} C` : "fest = Marktwert"}{forderungAnzeige(it).handgeld > 0 ? ` · + ${de(forderungAnzeige(it).handgeld, 1)} Handgeld` : ""}</em></div>
           <div title={vertrag.hover} data-testid="tm-fokus-vertrag"><small>Vertrag</small><strong className={`t${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`}>{vertrag.art === "vereinslos" ? "○ frei" : vertrag.bisSaison != null ? `S${vertrag.bisSaison}` : "—"}</strong><em>{vertrag.art === "vereinslos" ? "kein Vertrag, neu verhandelbar" : `bis Ende Saison ${vertrag.bisSaison ?? "?"}${vertrag.letztesJahr ? " · läuft aus" : ""}`}</em></div>
           {it.forderungMarkt ? (
             <div title={it.forderungMarkt.hover} data-testid="tm-fokus-forderung-jetzt"><small>Forderung jetzt</small><strong className="t">{de(it.forderungMarkt.jetzt, 1)} C</strong><em>normal <s>{de(it.forderungMarkt.normal, 1)} C</s> · je Saison</em></div>
