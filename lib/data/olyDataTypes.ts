@@ -3475,6 +3475,30 @@ export type TransferBilanzRecord = {
   ligaPunkte?: Array<[number, number]>;
 };
 
+/** Eine Rate einer Ablöse: faellig zur Saisonmitte der Saison mit der Nummer `saison`. */
+export type AbloeseRate = {
+  /** Saisonnummer, in deren Saisonmitte die Rate faellig ist (season-3 = 3). */
+  saison: number;
+  betrag: number;
+  /** Gebucht (Kasse des Kaeufers runter, Kasse des Verkaeufers rauf): Saison, Spieltag, Zeitpunkt. Fehlt, solange offen. */
+  gebucht?: { seasonId: string; matchdayId: string; createdAt: string } | null;
+};
+
+/** Ratenplan einer Ablöse (`seasonState.abloeseRatenPlaene`, Stempel `abloeseRaten`). `gesamt` = `sofort` + Summe der Raten. */
+export type AbloeseRatenPlan = {
+  id: string;
+  playerId: string;
+  playerName?: string | null;
+  kaeuferTeamId: string;
+  verkaeuferTeamId: string;
+  /** Saison und Spieltag des Kaufs. */
+  kaufSeasonId: string;
+  kaufSaison: number;
+  gesamt: number;
+  sofort: number;
+  raten: AbloeseRate[];
+};
+
 /** Vorgang „Angebot an ein anderes Team“ (siehe `SeasonState.angebote`). */
 export type AngebotStatus = "offen" | "gegenforderung" | "angenommen" | "abgelehnt" | "verfallen" | "ausgefuehrt" | "gescheitert" | "zurueckgenommen";
 
@@ -3490,6 +3514,9 @@ export type AngebotVorgangRecord = {
   activePlayerId: string;
   /** Der gebotene Betrag in C; nach einer angenommenen Gegenforderung der Betrag der Gegenforderung. */
   betrag: number;
+  /** ABLOESE-RATEN (21.12.): Anzahl der Raten (1 bis 3) und Anteil der Anzahlung am Betrag; fehlt = alles sofort. */
+  raten?: number | null;
+  anzahlungAnteil?: number | null;
   gestelltAm: string | null;
   status: AngebotStatus;
   /** Gegenforderung des Verkaeufers (nur Status `gegenforderung`). */
@@ -3525,6 +3552,11 @@ export type TransferHistoryEntry = {
   salary: number;
   /** HANDGELD (H1): bei diesem Kauf zusaetzlich zur Ablöse aus der Kasse gezahlt (nie Teil der Ablöse). */
   handgeld?: number | null;
+  /**
+   * ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): bei einem Kauf mit Raten der Teil der Ablöse, der bei der Unterschrift bar gezahlt wurde (Anzahlung).
+   * `fee` bleibt der volle Preis; der Rest kommt als Raten (`seasonState.abloeseRatenPlaene`). Ohne Raten fehlt das Feld (dann ist `fee` ganz bar).
+   */
+  abloeseSofort?: number | null;
   marketValue: number;
   remainingContractLength: number;
   happenedAt: string;
@@ -5035,6 +5067,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ABLOESE_RATEN (21.12., lib/resolve/abloese-raten.ts): Wechselliste der laufenden Saison. */
+  abloeseRaten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** ABLOESE-RATEN: Ratenplaene aller Kaeufe mit Raten (bleiben ueber die Saisons, bis die letzte Rate gebucht ist). */
+  abloeseRatenPlaene?: AbloeseRatenPlan[];
   /** AUSLAND_GELD (21.12., lib/resolve/ausland-geld.ts): Wechselliste der laufenden Saison. */
   auslandGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KARRIEREENDE-BUCH (21.12., lib/alter/karriere-ende.ts, Stempel `karriereEnde`): Entscheidungen, Ausfuehrung und Wiedergeburt der Saison. Fehlt ohne Regel. */

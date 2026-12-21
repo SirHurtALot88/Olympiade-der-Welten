@@ -127,6 +127,25 @@ describe("Anlegen", () => {
     expect(zeilen[0]).toMatchObject({ art: "angebot", angebotId: r.angebot.id, reserviert: 12 });
   });
 
+  it("ABLOESE-RATEN: mit Stempel zaehlt nur Anzahlung + Rate dieser Saison (reserviert und Vorstand), ohne Stempel wird alles sofort gerechnet", () => {
+    const mitStempel = (gs: any) => ({ ...gs, seasonState: { ...gs.seasonState, abloeseRaten: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } } });
+    // 12 C, drei Raten, halbe Anzahlung: 6 sofort + 3 x 2; die Mitte (Spieltag 10) steht aus, also faellt die erste Rate in diese Saison: 8 diese Saison, 4 spaeter.
+    const r = legeAngebotAn(mitStempel(spielstand()), { kaeuferTeamId: "M1", playerId: "p1", betrag: 12, raten: 3, anzahlungAnteil: 0.5 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.angebot).toMatchObject({ betrag: 12, raten: 3, anzahlungAnteil: 0.5, reserviert: 8 });
+    expect(angebotReserviert(r.gameState, "M1")).toBe(8);
+    // Der Vorstand gibt 9 frei: 12 auf einmal scheitert, 8 diese Saison passen.
+    dienst.vorstandFrei = 9;
+    expect(legeAngebotAn(mitStempel(spielstand()), { kaeuferTeamId: "M1", playerId: "p1", betrag: 12 })).toEqual({ ok: false, grund: "vorstand_budget" });
+    expect(legeAngebotAn(mitStempel(spielstand()), { kaeuferTeamId: "M1", playerId: "p1", betrag: 12, raten: 3, anzahlungAnteil: 0.5 }).ok).toBe(true);
+    // Ohne Stempel (altes Spiel) gelten die Raten nicht.
+    dienst.vorstandFrei = Infinity;
+    const alt = legeAngebotAn(spielstand(), { kaeuferTeamId: "M1", playerId: "p1", betrag: 12, raten: 3, anzahlungAnteil: 0.5 });
+    expect(alt.ok && alt.angebot.reserviert).toBe(12);
+    expect(alt.ok && alt.angebot.raten).toBeUndefined();
+  });
+
   it("lehnt ab: Regel aus, eigener Spieler, Vertragsende, Budget, zweites Angebot, mehr als drei offene", () => {
     expect(legeAngebotAn(spielstand({ angebot: "alt" }), { kaeuferTeamId: "M1", playerId: "p1", betrag: 5 })).toEqual({ ok: false, grund: "regel_aus" });
     expect(legeAngebotAn(spielstand(), { kaeuferTeamId: "M1", playerId: "p4", betrag: 5 })).toEqual({ ok: false, grund: "eigenes_team" });

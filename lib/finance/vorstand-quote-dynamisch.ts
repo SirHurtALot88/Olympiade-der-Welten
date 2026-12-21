@@ -21,6 +21,7 @@ import type { GameState, VorstandQuoteEintrag, VorstandQuoteZeile } from "@/lib/
 import { projectSalaryAtPlannerTarget } from "@/lib/ai/salary-projection";
 import { berechneKiRuecklage, normalisiereFinanzwert } from "@/lib/finance/ki-ruecklage";
 import { festeEinnahmenFuer, planbareEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { barBezahltBeiKauf, ratenGebuchtInSaison } from "@/lib/finance/abloese-raten";
 import { notReserveRuecklageFaktorFuer } from "@/lib/resolve/not-reserve";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { stempleVorstandGehaltBasis, vorstandQuoteDynamischAktivFuer } from "@/lib/resolve/vorstand-gehalt-basis";
@@ -217,9 +218,13 @@ export function quoteEingabeFuer(gameState: GameState, teamId: string, vorjahr: 
     let verkaeufe = 0;
     for (const t of gameState.transferHistory ?? []) {
       if (t.seasonId !== vorjahr.seasonId) continue;
-      if (t.transferType === "buy" && t.toTeamId === teamId) kaeufe += t.fee + (t.handgeld ?? 0);
+      if (t.transferType === "buy" && t.toTeamId === teamId) kaeufe += barBezahltBeiKauf(t) + (t.handgeld ?? 0);
       else if (t.transferType === "sell" && t.fromTeamId === teamId) verkaeufe += t.netCashImpact ?? t.fee;
     }
+    // ABLOESE-RATEN (21.12.): gebuchte Raten der Vorsaison sind Kauf- bzw. Verkaufsgeld wie die Anzahlung.
+    const raten = ratenGebuchtInSaison(gameState, teamId, vorjahr.seasonId);
+    kaeufe += raten.ausgabe;
+    verkaeufe += raten.erloes;
     // Der geplante Boost der Vorsaison (Mehrkosten ueber der Grundquote) wird dem Team nicht als schlechtes Ergebnis angelastet.
     betriebsergebnisC = kasse - vorjahr.kasse + kaeufe - verkaeufe + ((vorjahr.boost ?? 0) / 100) * vorjahr.festeEinnahmen;
   }

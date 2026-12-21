@@ -55,6 +55,7 @@ import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsa
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
 import { gehaltBasisNeuFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { barBezahltBeiKauf, ratenBelegung, ratenErloeseDerSaison } from "@/lib/finance/abloese-raten";
 import { QUOTE_MIN, QUOTE_OHNE_BOOST, quoteObergrenzeFuer, vorstandQuoteFuer } from "@/lib/finance/vorstand-quote-dynamisch";
 
 /** Untergrenze der Gehalts-Quote (Chris 18.11.: der Vorstand kuerzt das Gehaltsbudget hoechstens auf 75 %). */
@@ -252,6 +253,12 @@ export type VorstandTopf = {
   freiAbloese?: number;
   /** EIN TOPF (21.12.): so viel vom Polster behaelt der Vorstand fuer das Mehrgehalt ueber 100 % der festen Einnahmen zurueck; der Transfertopf rechnet erst nach diesem Abzug (nur Gehaltstopf, nur mit dynamischer Quote). */
   gehaltReserve?: number;
+  /**
+   * ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): in `ausgegeben` stecken schon die Anzahlungen und die Raten, die in DIESER Saison faellig sind (offen oder gebucht).
+   * `ratenDieseSaison` = Raten dieser Saison (C), `ratenOffen` = alle noch nicht gebuchten Raten, `ratenSpaeter` = davon in spaeteren Saisons (belegen dort das Transferbudget).
+   * Nur gesetzt, wenn das Team Raten hat.
+   */
+  raten?: { dieseSaison: number; offenDieseSaison: number; ratenSpaeter: Array<{ saison: number; betrag: number }>; offenGesamt: number };
 };
 
 /** BUDGET-HEBEL (13.12.): Wirkung der vier Hebel im Stand (alles 0/null, wenn nichts gewaehlt ist). */
@@ -586,9 +593,18 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
     if (e.seasonId !== seasonId) continue;
     // FENSTER-TOPF (20.12.): zur Saisonmitte zaehlt nur, was ab dem Mittelspieltag gebucht wurde (Draft und Saisonstart haben ihren eigenen Topf).
     if (fensterTopf && spieltagNummerAusId(e.matchdayId) < fensterAb) continue;
-    if (e.transferType === "buy" && e.toTeamId === teamId) kaeufe += e.fee + (e.handgeld ?? 0);
+    if (e.transferType === "buy" && e.toTeamId === teamId) kaeufe += barBezahltBeiKauf(e) + (e.handgeld ?? 0);
     else if (e.transferType === "sell" && e.fromTeamId === teamId) verkaeufe += e.netCashImpact ?? e.fee;
   }
+  // ABLOESE-RATEN (21.12.): bei einem Kauf mit Raten zaehlt im Topf nur die Anzahlung (oben) plus die Raten, die in DIESER Saison faellig sind. Gebuchte Raten haben die Kasse schon gesenkt
+  // (wie ein Kauf), offene zaehlen als ausgegeben, ohne die Kasse zu bewegen. Eine gebuchte Rate des Verkaeufers ist ein Verkaufserloes. Im Fenster-Topf ist die Rate zur Mitte schon vor dem Fenster gebucht.
+  const ratenBel = ratenBelegung(gameState, teamId);
+  const ratenErloes = ratenErloeseDerSaison(gameState, teamId);
+  if (!fensterTopf) {
+    kaeufe += ratenBel.gebuchtDieseSaison;
+    verkaeufe += ratenErloes;
+  }
+  const ratenDieseSaison = ratenBel.offenDieseSaison + (fensterTopf ? 0 : ratenBel.gebuchtDieseSaison);
   let gebaeude = 0;
   let gebaeudeSaison = 0;
   for (const ev of gameState.seasonState?.facilityEvents ?? []) {
@@ -609,7 +625,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const bauVerbaut = Math.min(bauGesamt, Math.max(0, gebaeudeSaison - (bauZustand?.gebaeudeBisher ?? gebaeudeSaison)));
   const bauOffen = Math.max(0, bauGesamt - bauVerbaut);
   // Ohne Fenster-Topf ist `gebaeude >= bauVerbaut`, die Klammer aendert dann nichts.
-  const ausgegebenTransfer = kaeufe + Math.max(0, gebaeude - bauVerbaut);
+  const ausgegebenTransfer = kaeufe + ratenBel.offenDieseSaison + Math.max(0, gebaeude - bauVerbaut);
 
   // Gehaltstopf: Basis = max(erwarteter Sponsor, Zielgehalt bei Soll-Kader) = „tragbares Gehalt“.
   const gehaltsSumme0 = gameState.rosters.filter((r) => r.teamId === teamId).reduce((x, r) => x + (r.salary ?? 0), 0);
@@ -865,6 +881,9 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       gesperrt: r2(gesperrt),
       quote: wirksamerAnteil,
       grund,
+      ...(ratenBel.offenGesamt > 0 || ratenDieseSaison > 0
+        ? { raten: { dieseSaison: r2(ratenDieseSaison), offenDieseSaison: ratenBel.offenDieseSaison, ratenSpaeter: ratenBel.spaeter, offenGesamt: ratenBel.offenGesamt } }
+        : {}),
     },
     gehalt: {
       gesamt: r2(gehaltGesamt + kpGehalt),
