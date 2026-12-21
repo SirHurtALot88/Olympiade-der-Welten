@@ -9,6 +9,8 @@
 - Bestehende Verträge behalten ihr Gehalt. Die Lohnhöhe (weicher Regler, `docs/regeln/lohn-klassen.md`) bleibt: füllen sich die Kader, steigt sie je Saison um 3 %.
 - **Stempel** `seasonState.lohnUnten` (`lib/resolve/lohn-unten.ts`, Abfrage nur `lohnUntenAktivFuer`), **nur neue Spiele** (Marke `ursprung`, wie `lohnKlassen`), Rückweg `OLY_LOHN_UNTEN=alt`, Notbremse `alt-sofort`. Keine Wertungsänderung (Fingerabdruck unberührt).
 
+**Spielentscheidung, kein Realismus-Argument:** Im echten Fußball ist das Gehalt gemessen am Marktwert bei Ersatzspielern eher nicht niedriger (Mindestgehälter); belegt ist nur die Starprämie oben (Scarfe u. a. 2021). Die Senkung unten ist eine Entscheidung für das Spiel (Liga-2-Einnahmen, volle Kader), nicht Fußballwahrheit.
+
 ## Zahlen (Tabelle `npx tsx scripts/lohn-unten-tabelle.ts`, Spielerliste `oly-player-stats.json`, Höhe 1)
 
 | MW | Gehalt vorher (Lohnklassen) | Gehalt nachher | Faktor |
