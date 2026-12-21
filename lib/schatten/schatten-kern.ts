@@ -8,6 +8,8 @@
 import {
   ABFINDUNG_FAKTOR,
   AUSLAND_GEHALT_ZIELQUOTE,
+  AUSLAND_TV_GEBIET,
+  AUSLAND_TV_VIELFACHES,
   AUSLAND_GELD_FUELL_MW,
   AUSLAND_KASSE_ANTEIL_MAX,
   AUSLAND_TOPF_BREMSE,
@@ -197,7 +199,7 @@ export function auslandsEinnahmen(input: {
       const summeGewicht = liste.reduce((a, { stamm }) => a + gewicht(stamm), 0);
       let festSumme = 0;
       for (const { team, stamm } of liste) {
-        const teile = auslandGeldTeile({ kontinent: k, liga: stamm.ligaStufe === 2 ? 2 : 1, n1, n2, gewicht: gewicht(stamm), summeGewicht, platz: input.ligageld.plaetze?.get(team.id), faktor: input.faktor });
+        const teile = auslandGeldTeile({ kontinent: k, liga: stamm.ligaStufe === 2 ? 2 : 1, n1, n2, gewicht: gewicht(stamm), summeGewicht, platz: input.ligageld.plaetze?.get(team.id), faktor: input.faktor, tvVielfaches: tvVielfachesVon(k) });
         plan.set(team.id, (AUSLAND_GEHALT_ZIELQUOTE * teile.fest) / GEHALT_ANTEIL_FUELLEN);
         ist.set(team.id, teile.ist);
         festSumme += teile.fest;
@@ -296,6 +298,13 @@ export function gehaltZiel(mw: number, kontinent: KontinentId): number {
 let aktiveGehaltWelt = false;
 /** AUSLAND-GELD (Stempel `auslandGeld`): wie `aktiveGehaltWelt` fuer die Dauer EINES Kern-Aufrufs hereingereicht (`mitLohnKurve`). */
 let aktiveAuslandGeld = false;
+/** GELD JE GEBIET (Stempel `geldGebiet`): TV-Vielfache nach Endmodell (`AUSLAND_TV_GEBIET`); wie die anderen Schalter fuer die Dauer EINES Kern-Aufrufs hereingereicht. */
+let aktiveGeldGebiet = false;
+
+/** TV-Vielfaches eines Kontinents (Stempel `geldGebiet` neu: Endmodell, sonst `AUSLAND_TV_VIELFACHES`). */
+export function tvVielfachesVon(kontinent: KontinentId): number {
+  return aktiveGeldGebiet ? AUSLAND_TV_GEBIET[kontinent] : AUSLAND_TV_VIELFACHES[kontinent];
+}
 
 /** Geldkraft der Einnahmen: mit Weltpreis die etwas engere Tabelle der armen Kontinente (`GELDKRAFT_WELT`), sonst die alte. */
 export function geldkraftVon(kontinent: KontinentId): number {
@@ -331,15 +340,17 @@ export function fuellReserve(kontinent: KontinentId, kaderGroesse: number, brems
 let aktiveLohnKurve: ((marktwert: number, kontinent?: KontinentId) => number) | null = null;
 /** LOHN JE GEBIET (Stempel `lohnGebiet`): die Kurve kennt den Kontinent (eigene Hoehe, Aufschlag nach Geld), `gehaltZiel` rechnet dann keine zweite Geldkraft ein. */
 let aktiveGebietLohn = false;
-export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false): T {
+export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false): T {
   const alt = aktiveLohnKurve;
   const altWelt = aktiveGehaltWelt;
   const altGeld = aktiveAuslandGeld;
   const altGebiet = aktiveGebietLohn;
+  const altGeldGebiet = aktiveGeldGebiet;
   aktiveLohnKurve = kurve ?? null;
   aktiveGehaltWelt = gehaltWelt;
   aktiveAuslandGeld = auslandGeld;
   aktiveGebietLohn = Boolean(kurve) && gebietLohn;
+  aktiveGeldGebiet = auslandGeld && geldGebiet;
   try {
     return arbeit();
   } finally {
@@ -347,6 +358,7 @@ export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: Kontinen
     aktiveGehaltWelt = altWelt;
     aktiveAuslandGeld = altGeld;
     aktiveGebietLohn = altGebiet;
+    aktiveGeldGebiet = altGeldGebiet;
   }
 }
 
@@ -487,8 +499,8 @@ export function erzeugeSchattenWelt(input: {
   const geldNeuStart = aktiveAuslandGeld && Boolean(input.ligageld);
   const ligaZahl = (k: KontinentId, stufe: number) => input.stamm.filter((s) => s.kontinent === k && s.ligaStufe === stufe).length;
   const gewichtStart = (s: TeamStammKurz) => 0.8 + (0.4 * s.ruf) / 100;
-  const festStart = (s: TeamStammKurz) => auslandFesteEinnahmen(s.kontinent, s.ligaStufe === 2 ? 2 : 1, ligaZahl(s.kontinent, 1), ligaZahl(s.kontinent, 2), gewichtStart(s));
-  const gesamtStart = (s: TeamStammKurz) => auslandGeldTeile({ kontinent: s.kontinent, liga: s.ligaStufe === 2 ? 2 : 1, n1: ligaZahl(s.kontinent, 1), n2: ligaZahl(s.kontinent, 2), gewicht: gewichtStart(s), summeGewicht: 0, faktor: 1 }).ist;
+  const festStart = (s: TeamStammKurz) => auslandFesteEinnahmen(s.kontinent, s.ligaStufe === 2 ? 2 : 1, ligaZahl(s.kontinent, 1), ligaZahl(s.kontinent, 2), gewichtStart(s), tvVielfachesVon(s.kontinent));
+  const gesamtStart = (s: TeamStammKurz) => auslandGeldTeile({ kontinent: s.kontinent, liga: s.ligaStufe === 2 ? 2 : 1, n1: ligaZahl(s.kontinent, 1), n2: ligaZahl(s.kontinent, 2), gewicht: gewichtStart(s), summeGewicht: 0, faktor: 1, tvVielfaches: tvVielfachesVon(s.kontinent) }).ist;
   const arbeit: Arbeit[] = input.stamm.map((stamm) => ({
     stamm,
     kappe: kappeVon(stamm, input.unserBestes6, input.bremse),

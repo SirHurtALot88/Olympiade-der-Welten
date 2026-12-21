@@ -545,11 +545,23 @@ function resolvePlayerPotentialRecord(input: {
   });
 }
 
+// Kleine Streuung 0..1 aus Text (gleiche Art wie in scout-potenzial.ts; dort nicht importiert, sonst Zirkel).
+function streuungAusText(text: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) / 4294967296;
+}
+
 function buildScoutPotentialFromScore(input: {
   potentialScore: number | null;
   scoutingLevel?: number | null;
   source: PlayerPotentialSource;
   sourceWarning?: string | null;
+  /** Je Spieler und Saison fest: legt fest, wo der wahre Wert in der Spanne liegt (nie genau in der Mitte). */
+  versatzSaat?: string | null;
 }): PlayerScoutPotential {
   const scoutingLevel = normalizeScoutingLevel(input.scoutingLevel);
   if (!isFiniteNumber(input.potentialScore) || input.potentialScore <= 0) {
@@ -573,9 +585,17 @@ function buildScoutPotentialFromScore(input: {
 
   const hiddenPotential = roundValue(clamp(input.potentialScore, 1, 99), 0);
   const uncertainty = getScoutingUncertainty(scoutingLevel);
+  // Chris 21.12.: Scouting deckt das Potenzial nie ganz auf. Die Spanne bleibt gleich breit, der wahre Wert liegt
+  // aber je Spieler und Saison an einer anderen Stelle darin (zwischen 15 % und 85 % der Breite), damit die Mitte
+  // ihn nicht verrät. Ohne Saat (alte Aufrufer) bleibt es mittig.
+  const spannenBreite = 2 * uncertainty;
+  const streuung = input.versatzSaat ? streuungAusText(input.versatzSaat) : null;
+  let untenAbstand = streuung != null ? Math.round((0.15 + 0.7 * streuung) * spannenBreite) : uncertainty;
+  // Nie genau mittig, sonst verrät die Mitte den Wert.
+  if (streuung != null && untenAbstand === uncertainty && uncertainty > 0) untenAbstand += streuung < 0.5 ? -1 : 1;
   const potentialRange = {
-    min: roundValue(clamp(hiddenPotential - uncertainty, 35, 99), 0),
-    max: roundValue(clamp(hiddenPotential + uncertainty, 35, 99), 0),
+    min: roundValue(clamp(hiddenPotential - untenAbstand, 35, 99), 0),
+    max: roundValue(clamp(hiddenPotential - untenAbstand + spannenBreite, 35, 99), 0),
   };
   const scoutRating = roundValue((potentialRange.min + potentialRange.max) / 2, 0);
   const band = getPotentialBand(scoutRating);
@@ -626,6 +646,7 @@ export function revealPlayerPotentialRecord(input: {
     scoutingLevel: input.scoutingLevel,
     source: input.record.source,
     sourceWarning: input.record.source === "missing" ? "potential_source_missing" : null,
+    versatzSaat: input.record.playerId,
   });
   return {
     ...input.record,
@@ -697,6 +718,7 @@ export function buildPlayerScoutPotentialFromGameState(input: {
       scoutingLevel: input.scoutingLevel,
       source: record.source,
       sourceWarning: record.source === "missing" ? "potential_source_missing" : null,
+      versatzSaat: `${input.player.id}|${gs.season.id}`,
     });
     perState.set(input.player.id, result);
     return result;
@@ -707,6 +729,7 @@ export function buildPlayerScoutPotentialFromGameState(input: {
     scoutingLevel: input.scoutingLevel,
     source: record.source,
     sourceWarning: record.source === "missing" ? "potential_source_missing" : null,
+    versatzSaat: `${input.player.id}|${input.gameState?.season?.id ?? ""}`,
   });
 }
 

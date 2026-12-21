@@ -7,7 +7,10 @@
  * WARUM NICHT DER ADMIN-RUNNER (`lib/admin/season-simulation-runner.ts`): er überspringt die KI-Märkte (`runMarketPhase` meldet „übersprungen“, solange
  * `fullChurnStress` aus ist), nutzt die Leichtbau-Transition und füllt Kader mit eigenen Schnellkäufen. Messungen damit zeigen keine KI-Käufe.
  *
- * KONTROLLPUNKTE (je eine JSON- und eine MD-Datei im Ausgabeordner): `01-nach-draft`, je Saison `saisonende-sN` (nach dem Saisonabschluss, vor der
+ * STANDARDTEST (Chris, 21.12.): `--saisons 1`, eine Saison bis zum Start von Saison 2. Am Ende entsteht `bericht.md` (Ampel oben) und `bericht.json` aus allen Kontrollpunkten
+ * (Kasse, Vermögen, Gehalt zu fest, Kader, Marktwert, Entwicklung nach Quelle, Gebäude, Transfers je Gebiet): `scripts/saisonlauf-bericht.ts`.
+ *
+ * KONTROLLPUNKTE (je eine JSON- und eine MD-Datei im Ausgabeordner): `01-nach-draft`, je Saison `nach-mitte-sN`, `saisonende-sN` (nach dem Saisonabschluss, vor der
  * Kette) und `saisonstart-sN+1` (nach Setup und KI-Kauflauf). Inhalt: Stempel, Draft-Echtheit, Kader/Gehalt/Kasse/Stars je Liga, Stärke-Verhältnis
  * der vier Auslandsgebiete zu unseren Teams, Welt-Schnitt der zwölf Attribute, Top 10, Verhandlungszähler, Transfers seit dem letzten Punkt, Gebäude.
  *
@@ -76,6 +79,8 @@ async function main() {
   const { applySeasonEndContractTickMitVerkaufsabsicht } = await import("@/lib/contracts/ki-verkaufsabsicht-saisonende");
   const { starteKiSaisonstartKaufLaufImHintergrund } = await import("@/lib/ai/ai-preseason-background-service");
   const { istMittelFensterOffen } = await import("@/lib/market/transfer-mitte-fenster");
+  const { gebuchteTageVon, referenzQuellenFuerSpieler } = await import("@/lib/training/zuwachs-quellen-spieler");
+  const bericht = await import("./saisonlauf-bericht");
 
   const persistence: PersistenceService = createPersistenceService();
   const ordner = path.resolve(opt("ordner", "outputs/saisonlauf")!);
@@ -87,9 +92,16 @@ async function main() {
   let nummer = fs.readdirSync(ordner).filter((f) => /^\d\d-.*\.json$/.test(f)).length;
   let historieStand = 0;
   let vorherOrt: Map<string, string> | null = null;
+  // Bericht (`scripts/saisonlauf-bericht.ts`): je Kontrollpunkt eine Momentaufnahme, am Ende bericht.json und bericht.md.
+  const punkte: Array<import("./saisonlauf-bericht").Punkt> = [];
+  const verfolger = new bericht.EntwicklungsVerfolger();
+  const hilfen: import("./saisonlauf-bericht").Lesehilfen = {
+    ligaVon: (g, teamId) => getLeagueOf(g, teamId) as "liga1" | "liga2" | null,
+    festeEinnahmen: (g, teamId) => festeEinnahmenFuer(g, teamId),
+  };
 
   /** Ein Kontrollpunkt: Zahlen aus dem Spielstand lesen, als JSON und MD schreiben. */
-  function kontrollpunkt(label: string, saveId: string, extra: Zeile = {}) {
+  function kontrollpunkt(label: string, saveId: string, extra: Zeile = {}, typ: import("./saisonlauf-bericht").PunktTyp = "ende", saisonNr = 1) {
     const g: GameState = persistence.getSaveById(saveId)!.gameState;
     const ss = g.seasonState as unknown as Record<string, unknown>;
     const mw = new Map(g.players.map((p) => [p.id, p.marketValue ?? 0] as const));
@@ -144,7 +156,11 @@ async function main() {
     const top10 = [...g.players].sort((a, b) => (b.marketValue ?? 0) - (a.marketValue ?? 0)).slice(0, 10).map((p) => ({ name: p.name, mw: r1(p.marketValue ?? 0), wo: ort.get(p.id) ?? "frei", alter: (p as unknown as Zeile).age ?? (p as unknown as Zeile).alter ?? null }));
     const historie = g.transferHistory as unknown as Historie;
     const neu = historie.slice(historieStand);
+    const neuEchte = g.transferHistory.slice(historieStand);
     historieStand = historie.length;
+    // Entwicklung nach Quelle: gebuchte Tage seit dem letzten Punkt je Team; die Faktoren für den nächsten Abschnitt nur, solange die Saison läuft (nicht am Saisonende und nicht nach der letzten Saison).
+    const entwicklung = verfolger.erfasse(g, { tageVon: gebuchteTageVon, faktoren: referenzQuellenFuerSpieler }, typ === "draft" || typ === "mitte" || (typ === "start" && saisonNr <= saisonen));
+    punkte.push(bericht.liesPunkt(g, { label, typ, saisonNr, hilfen, historie: neuEchte, entwicklung }));
     const jeQuelle: Record<string, { n: number; ablöse: number }> = {};
     for (const e of neu) {
       const k = `${e.source ?? "?"}/${e.transferType ?? "?"}`;
@@ -200,6 +216,18 @@ async function main() {
     return ergebnis;
   }
 
+  /** Der Gesamtbericht aus allen Kontrollpunkten dieses Aufrufs (Ampel oben, dazu JSON). */
+  function schreibeBericht() {
+    if (punkte.length < 2) {
+      console.log("Bericht: weniger als zwei Kontrollpunkte, kein Gesamtbericht.");
+      return;
+    }
+    const b = bericht.baueBericht(punkte, { saveId, ligaFormat: process.env.OLY_LIGA_FORMAT, saisons: saisonen, laufzeitGesamtSek: sek(t00), laufzeiten });
+    fs.writeFileSync(path.join(ordner, "bericht.json"), JSON.stringify(b, null, 1));
+    fs.writeFileSync(path.join(ordner, "bericht.md"), bericht.berichtAlsMarkdown(b));
+    console.log(`BERICHT: ${path.join(ordner, "bericht.md")} (${b.befunde.length} Befunde, davon rot ${b.befunde.filter((x) => x.farbe === "rot").length})`);
+  }
+
   function alsMarkdown(e: Zeile): string {
     const tab = (z: Zeile[]) => (z.length ? `| ${Object.keys(z[0]!).join(" | ")} |\n|${Object.keys(z[0]!).map(() => "---").join("|")}|\n${z.map((r) => `| ${Object.values(r).join(" | ")} |`).join("\n")}` : "(leer)");
     const eine = (z: Zeile) => tab([z]);
@@ -241,7 +269,7 @@ async function main() {
     const mitSponsoren = chooseSponsorOfferForAiTeams(persistence.getSaveById(saveId)!.gameState);
     persistence.saveSingleplayerState(saveId, mitSponsoren, {} as never);
     laufzeiten.push({ schritt: "Startdraft", sek: sek(t0) });
-    kontrollpunkt("nach-draft", saveId, { laufzeiten });
+    kontrollpunkt("nach-draft", saveId, { laufzeiten }, "draft", 1);
     if (args.includes("--nur-draft")) return;
   } else {
     const g0 = persistence.getSaveById(saveId)!.gameState;
@@ -309,6 +337,7 @@ async function main() {
         mitteStatus = st;
         laufzeiten.push({ schritt: `S${s} Fenster Saisonmitte (KI kauft/verkauft)`, sek: sek(tM), status: st });
         console.log(`Fenster Saisonmitte nach ${matchdayId}: ${st}, ${sek(tM)} s`);
+        kontrollpunkt(`nach-mitte-s${s}`, saveId, { laufzeiten, mitteFenster: st }, "mitte", s);
       }
     }
     laufzeiten.push({ schritt: `S${s} ${tage} Spieltage`, sek: sek(tTage) });
@@ -317,7 +346,7 @@ async function main() {
     const abschluss = await runLocalSeasonCompletion({ saveId, seasonId, source: "sqlite", execute: true, dryRun: false, confirmToken: SEASON_COMPLETION_CONFIRM_TOKEN }, persistence);
     if (!(abschluss.ok && abschluss.applied)) throw new Error(`Saisonabschluss: ${abschluss.blockingReasons.join(", ") || "kein Grund"}`);
     laufzeiten.push({ schritt: `S${s} Saisonabschluss`, sek: sek(tAb) });
-    kontrollpunkt(`saisonende-s${s}`, saveId, { laufzeiten, mitteFenster: mitteStatus });
+    kontrollpunkt(`saisonende-s${s}`, saveId, { laufzeiten, mitteFenster: mitteStatus }, "ende", s);
 
     const tKette = Date.now();
     for (let hop = 1; hop <= 12; hop += 1) {
@@ -353,11 +382,12 @@ async function main() {
     }
     laufzeiten.push({ schritt: `S${s + 1} KI-Saisonstart-Kauflauf`, sek: sek(tKauf), ...kauflauf });
     console.log(`KI-Saisonstart-Kauflauf: ${JSON.stringify(kauflauf)}`);
-    kontrollpunkt(`saisonstart-s${s + 1}`, saveId, { laufzeiten, kauflauf });
+    kontrollpunkt(`saisonstart-s${s + 1}`, saveId, { laufzeiten, kauflauf }, "start", s + 1);
     console.log(`Saison ${s} fertig in ${sek(sStart)} s`);
   }
   console.log(`FERTIG nach ${sek(t00)} s. Ausgabe: ${ordner}`);
   fs.writeFileSync(path.join(ordner, "laufzeiten.json"), JSON.stringify(laufzeiten, null, 1));
+  schreibeBericht();
 }
 
 main()
