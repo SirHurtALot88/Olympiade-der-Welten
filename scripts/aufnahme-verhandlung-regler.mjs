@@ -81,6 +81,13 @@ try {
     await knipse("07-paket-rot-kasse-und-gehalt-reichen-nicht");
     await oeffne("spielraum-runde2");
     await knipse("08-runde-2-gegenangebot-naeher-dran");
+    // S3 (21.12.): Interessen der Gegenseite (Mitbieter, Rivale, Wechselwunsch) und ohne Handgeld bei Kauf mit Ablöse.
+    await oeffne("interessen");
+    await knipse("09-interessen-mitbieter-und-rivale");
+    await oeffne("interessen-gegenangebot");
+    await knipse("10-gegenangebot-mit-verweis");
+    await oeffne("interessen-wechsel");
+    await knipse("11-wechselwunsch-und-veteran");
     bericht.push({ w, h, fehler });
     await ctx.close();
   }
