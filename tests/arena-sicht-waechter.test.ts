@@ -342,6 +342,10 @@ describe("Sicht-Waechter, echte Rennen", () => {
               const support = sp.reduce((a, s) => a + s.ereignisse.filter((e) => e.art === "anschieben" || e.art === "hilfe").length, 0);
               const karten = sp.reduce((a, s) => a + (s.karten?.length ?? 0), 0);
               if (support >= 3) expect(karten, `${support} Support-Ereignisse, aber keine einzige Karte (die Karten-Pruefung wuerde nichts sehen)`).toBeGreaterThan(0);
+              // Paar-Marke (20.12.): zu jeder gezeigten Support-Karte liegt Ring und Band um das Paar, solange beide nah genug im Bild stehen (hoechstens 2,0 Figurenhoehen)
+              for (const s of sp) expect(Array.isArray(s.marken), `Saat ${s.saat}: Spur traegt die Paar-Marken`).toBe(true);
+              const gezeichnet = sp.reduce((a, s) => a + (s.marken ?? []).filter((m) => m.gezeichnet > 0).length, 0);
+              if (karten >= 3) expect(gezeichnet, `${karten} Support-Karten, aber keine einzige Paar-Marke gezeichnet`).toBeGreaterThan(0);
             }
             if (lauf.mindestEreignisse) {
               const n = lauf.spuren().reduce((a, s) => a + s.ereignisse.filter((e) => KONTAKT_ARTEN[e.art]).length, 0);

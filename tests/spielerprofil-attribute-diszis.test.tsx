@@ -46,6 +46,9 @@ function modell(d: PlayerDetailDrawerData, vertragslos = false, nebel = false): 
     nebelBreite: nebel ? 10 : 0,
     experte: nebel ? [] : experte,
     raenge: { ligaAktiv: true, ligaName: "liga1", vertragslos, disziplinen },
+    // Stärke und Potenzial aus den zwölf Attributen (das Modell rechnet sie, hier nur durchgereicht): ohne Potenzial im Profil nichts.
+    staerkePotenzial: { staerke: 60, staerkeRoh: 50, potenzialRoh: d.potential != null ? 58 : null, potenzial: d.potential != null ? 70 : null, potenzialBis: null, luft: d.potential != null ? 10 : null, skala: null, bereiche: [] },
+    staerkeFelder: { absolut: [40, 60, 80], liga: [50, 60, 70] },
   } as unknown as SpielerprofilModell;
 }
 
@@ -55,19 +58,19 @@ describe("Attribute-Panel", () => {
     const html = renderToStaticMarkup(<AttributeTafel data={d} modell={modell(d)} />);
     expect(html.match(/class="spr-at"/g)).toHaveLength(12);
     expect(html.match(/<h4>/g)).toHaveLength(4);
-    expect(html).toContain("Gesamt");
-    expect(html).toContain("Potenzial");
+    expect(html).toContain("Stärke");
+    expect(html).toContain("Potenzial bis");
     // Farbkonzept: keine Notenbuchstaben neben der Zahl, die Stufe zeigen Kästchen und Balken (feste Skala).
     expect(html).not.toContain("S+");
     expect(html.match(/class="wk /g)!.length).toBeGreaterThanOrEqual(13);
     expect(html.match(/class="wk-balken/g)).toHaveLength(12);
-    expect(html).toContain("Absolut");
+    expect(html).toContain("Fest 0 bis 100");
   });
 
   it("lässt das Potenzial weg, wenn es nicht im Profil steht", () => {
     const d = daten({ potential: null });
     const html = renderToStaticMarkup(<AttributeTafel data={d} modell={modell(d)} />);
-    expect(html).toContain("Gesamt");
+    expect(html).toContain("Stärke");
     expect(html).not.toContain("Potenzial");
   });
 
@@ -78,7 +81,7 @@ describe("Attribute-Panel", () => {
     });
     const html = renderToStaticMarkup(<AttributeTafel data={d} modell={modell(d, false, true)} />);
     expect(html).toContain("40–49");
-    expect(html).not.toContain("Gesamt");
+    expect(html).not.toContain("Stärke");
     expect(html).not.toContain("Potenzial");
     expect(html).toContain("wk-nebel");
     expect(html).not.toContain('class="is-top"');
