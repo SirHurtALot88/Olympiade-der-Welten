@@ -8,6 +8,7 @@
  *
  * Reine Funktion, kein Schreibzugriff.
  */
+import { stempleGebaeudeUeberschussNeuesSpiel } from "@/lib/resolve/gebaeude-ueberschuss";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { awardsAktiv } from "@/lib/awards/awards-regel";
 import type { GameState } from "@/lib/data/olyDataTypes";

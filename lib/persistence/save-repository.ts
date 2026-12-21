@@ -1,3 +1,4 @@
+import { stempleGebaeudeUeberschuss } from "@/lib/resolve/gebaeude-ueberschuss";
 import { stempleArenaNachLaden } from "@/lib/arena/arena-regel";
 import { stempleKapitaenNachLaden } from "@/lib/resolve/kapitaen-regel";
 import { stempleKapitaensProfilNachLaden } from "@/lib/resolve/kapitaens-profil";

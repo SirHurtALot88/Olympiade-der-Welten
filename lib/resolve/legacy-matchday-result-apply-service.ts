@@ -1,3 +1,4 @@
+import { stempleGebaeudeUeberschuss } from "@/lib/resolve/gebaeude-ueberschuss";
 import { stempleBattlefieldFormat } from "@/lib/resolve/battlefield-format";
 import { stempleClimbingFormat } from "@/lib/resolve/climbing-format";
 import { stempleHockeyTorwart } from "@/lib/resolve/hockey-torwart";

@@ -1,3 +1,4 @@
+import { stempleGebaeudeUeberschussNeuesSpiel } from "@/lib/resolve/gebaeude-ueberschuss";
 import { stempleArenaBeimAnlegen } from "@/lib/arena/arena-regel";
 import { stempleKapitaenBeimAnlegen } from "@/lib/resolve/kapitaen-regel";
 import { stempleKapitaensProfilBeimAnlegen } from "@/lib/resolve/kapitaens-profil";
