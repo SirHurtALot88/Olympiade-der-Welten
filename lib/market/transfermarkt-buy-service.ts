@@ -44,6 +44,8 @@ export type TransfermarktBuyParams = {
   marketingKlausel?: Werbeklausel | null;
   promisedRole?: RosterPromisedRole;
   transferSource?: string;
+  /** Grund fuer den Transferverlauf (nur Anzeige und Messung, kein Einfluss auf Preis oder Wertung). */
+  transferGrund?: string;
   purchasePriceOverride?: number;
   purchasePriceOverrideReason?: string;
   /**

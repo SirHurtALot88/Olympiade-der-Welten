@@ -62,6 +62,7 @@ import {
   type ScoutTempoModus,
 } from "@/lib/scouting/scout-auftrag-tabelle";
 import { getPlayerRevealConfidence, getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
+import { scoutDuellSicherheit } from "@/lib/scouting/scout-duell-wissen";
 import { scoutEhemaligenStufe, scoutSichtStempel, scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
 
 const ACHSEN: readonly ScoutAuftragAchse[] = ["pow", "spe", "men", "soc"];
@@ -536,7 +537,7 @@ function wissensStufeNach(gameState: GameState, teamId: string, playerId: string
 /** Wissensstufe (0 bis 5), mit der dieses Team den Spieler jetzt sieht; dieselbe Rechnung wie bei der Bewertung des Funds (für die Seite). */
 export function scoutFundWissensStufe(gameState: GameState, teamId: string, playerId: string): number {
   const record = gameState.seasonState.scoutIntelByTeamId?.[teamId]?.find((r) => r.playerId === playerId);
-  return wissensStufeNach(gameState, teamId, playerId, record ? scoutWissenSicherheit(gameState, record) : 0, getScoutingOfficeLevel(gameState, teamId));
+  return wissensStufeNach(gameState, teamId, playerId, Math.max(record ? scoutWissenSicherheit(gameState, record) : 0, scoutDuellSicherheit(gameState, teamId, playerId)), getScoutingOfficeLevel(gameState, teamId));
 }
 
 /** Ein verdecktes Ziel eines Auftrags, so wie die Seite es zeigt: Schlüssel, Schwelle und der Bereich, den der Scout JETZT zeigt (nie der wahre Wert). */

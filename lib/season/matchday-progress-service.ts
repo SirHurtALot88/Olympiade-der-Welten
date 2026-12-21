@@ -22,6 +22,7 @@ import type { PersistenceService } from "@/lib/persistence/types";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import { advanceScoutIntelTick } from "@/lib/scouting/facility-scout-pipeline-service";
+import { lerneAusDuellen } from "@/lib/scouting/scout-duell-wissen";
 import { fuehreScoutAuftraegeMitChefscout } from "@/lib/scouting/scout-chefscout";
 import { advancePlayerPotentialRevealTick } from "@/lib/progression/player-potential-service";
 import { maybeGenerateSponsorEvents } from "@/lib/sponsor/sponsor-event-service";
@@ -158,6 +159,19 @@ function scoutAuftraegeNachSpieltag(gameState: GameState, matchdayId: string): G
     // Nicht still schlucken (19.12.): der Grund steht im Spielstand, die Aufträge-Seite zeigt „Scouting heute nicht gelaufen“.
     const meldung = (error instanceof Error ? error.message : String(error)).slice(0, 200);
     return { ...gameState, seasonState: { ...gameState.seasonState, scoutLetzterFehler: { matchdayId, meldung, zeit: new Date().toISOString() } } };
+  }
+}
+
+/**
+ * KENNENLERNEN IM DUELL (21.12., lib/scouting/scout-duell-wissen.ts, Stempel `scoutDuell`): wer an diesem Spieltag gegen ein Team angetreten ist, kennt dessen eingesetzte Spieler etwas besser.
+ * Ohne Stempel dieselbe Referenz; eine Störung hält den Abschluss nie auf.
+ */
+function scoutDuelleNachSpieltag(gameState: GameState, matchdayId: string): GameState {
+  try {
+    return lerneAusDuellen(gameState, matchdayId);
+  } catch (error) {
+    console.warn("[scout-duell] Spieltag uebersprungen:", error);
+    return gameState;
   }
 }
 
@@ -398,7 +412,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   };
 
   const nextGameStateOhneFinanzen: GameState = maybeGenerateSponsorEvents(
-    advancePlayerPotentialRevealTick(scoutAuftraegeNachSpieltag(advanceScoutIntelTick({
+    advancePlayerPotentialRevealTick(scoutDuelleNachSpieltag(scoutAuftraegeNachSpieltag(advanceScoutIntelTick({
       gameState: {
         ...save.gameState,
         gamePhase: prepared.nextMatchdayId ? "season_active" : "season_completed",
@@ -437,7 +451,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
       },
       phase: "matchday",
       matchdayId: prepared.currentMatchdayId,
-    }), prepared.currentMatchdayId)),
+    }), prepared.currentMatchdayId), prepared.currentMatchdayId)),
     prepared.saveId,
   );
   // FINANZEN JE SPIELTAG (22.11., docs/design/finanzen-je-spieltag-22-11.md): Gehalt, Sponsor-Basis, Gebaeude-Einnahme

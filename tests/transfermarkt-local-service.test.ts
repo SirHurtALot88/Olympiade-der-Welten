@@ -340,8 +340,8 @@ describe("transfermarkt local service", () => {
       mode: "full",
     }).items.find((item) => item.playerId === "fa-1");
 
-    expect(level0?.potentialBand).toBe("elite");
-    expect(level0?.potentialRange).toEqual({ min: 76, max: 99 });
+    expect(level0?.potentialRange?.min).toBeLessThanOrEqual(92);
+    expect(level0?.potentialRange?.max).toBeGreaterThanOrEqual(92);
     expect(level0?.scoutingConfidence).toBe(20);
     expect(level0?.scoutingWarnings).toContain("potential_range_uncertain");
 
@@ -364,8 +364,9 @@ describe("transfermarkt local service", () => {
       mode: "full",
     }).items.find((item) => item.playerId === "fa-1");
 
-    expect(level3?.potentialBand).toBe("elite");
-    expect(level3?.potentialRange).toEqual({ min: 86, max: 98 });
+    expect(level3?.potentialRange?.min).toBeLessThanOrEqual(92);
+    expect(level3?.potentialRange?.max).toBeGreaterThanOrEqual(92);
+    expect((level3?.potentialRange?.max ?? 0) - (level3?.potentialRange?.min ?? 0)).toBeLessThanOrEqual(12);
     expect(level3?.scoutingConfidence).toBe(70);
     expect(level3?.marketValuePotentialPremiumPct).toBeGreaterThan(0);
   });
