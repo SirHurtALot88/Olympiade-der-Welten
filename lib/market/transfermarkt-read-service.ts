@@ -88,6 +88,8 @@ export type TransfermarktFreeAgentItem = {
   traitNeg2: string | null;
   traitNeg3: string | null;
   marketValue: number | null;
+  /** Stempel `marktwertNebel` (21.12.): was das gewaehlte Team vom Marktwert sieht (Spanne bei Fremden, je Wissensstufe); fehlt ohne den Stempel, dann gilt `marketValue` als genaue Zahl. */
+  marktwertSpanne?: { von: number; bis: number; exakt: boolean } | null;
   ovr: number | null;
   mvs: number | null;
   salary: number | null;
