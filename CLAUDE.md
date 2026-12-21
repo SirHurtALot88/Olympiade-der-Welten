@@ -63,7 +63,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **PP:** Leistungsmaß, Top-Spieler um 5 je Disziplin; Skala C2, Ergebnisskala E1, Tagesanker (Stempel `seasonState.wertungsSkalen`, `ppSkalaModus(gameState)`, `ppTagesankerFuer`). Jede PP-Änderung muss alle Abnehmer kennen.
 - **Training wirkt je Spieltag**, Ziel-Disziplin mit Primär-/Nebenweg, Matrix nur gelesen; Verletzte trainieren nicht. **Alter gibt es** (Chris, 18.12.; Stempel `alterRegel`). Vorlieben: je Saison 2 Lieblings-, 1 ungeliebte Disziplin (Stempel, `trainingsVorliebenAktivFuer`). **Leicht < Mittel < Hart immer** (Chris, 07.12.): der Intensitätswunsch ist nur ein kleiner Trainingsfaktor, wirkt über Moral (Stempel `trainingsWunsch`).
 - **Drei Punkte (Chris, 13.12.):** Ein Sieg in einer Disziplin mit 5 oder 6 Slots bringt 3 statt 2 Punkte (Remis 1, Niederlage 0); Bilanzspalte überall **3P-2P-U-N**, 5er/6er grün markiert; Stempel `dreiPunkte` (`siegPunkteFuer`), Rückweg `OLY_DREI_PUNKTE=alt`; `docs/regeln/wertung-spieler.md`.
-- **Entwicklung** je Saison nach Verteilung 10/20/40/20/10 %, aus Ursachen, nicht Würfel. **Spiele zählen** (20.12.): Entfaltung 60 % fest, 40 % Einsatz (`entfaltungEinsatz`, Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`). **Korridor** (Chris, 13.12.): Liga-Schnitt der Netto-Entwicklung −1 bis +1, Spitze etwa +15; Stempel `entwicklungsRegel` „neu7“ (**weiche Bremse statt hartem Deckel**; Rückweg `OLY_ENTWICKLUNG=neu6`); `docs/regeln/wertung-spieler.md`.
+- **Entwicklung** je Saison nach Verteilung 10/20/40/20/10 %, aus Ursachen, nicht Würfel. **Spiele zählen** (20.12.): Entfaltung 60 % fest, 40 % Einsatz (`entfaltungEinsatz`, Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`). **Korridor** (21.12.): Welt-Schnitt der Stärke (`welt-staerke.ts`), Spitze eng; Stempel `entwicklungsRegel` „neu8“ (nur neue Spiele, **weiche Bremse statt Deckel**; Rückweg `OLY_ENTWICKLUNG=neu7`); `docs/regeln/wertung-spieler.md`.
 
 ## Wirtschaft: harte Vorgaben (Details `docs/regeln/wirtschaft.md`)
 
@@ -75,7 +75,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Vertragswert W** (`lib/contracts/vertragswert.ts`), Laufzeit 1–5, **kein vorzeitiges Verlängern, keine Rollen-Etiketten**.
 - **Gehaltsanzeige:** groß je Saison, klein je Spieltag, nie umgekehrt. Einheit C. Kaderstärke über die besten 6.
 - **Rangregel:** Rang 1 ist immer der beste (bei Kosten das günstigste Team).
-- **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren/Filtern verraten nichts; Marktwert für alle genau (Chris, 21.12.).
+- **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren/Filtern verraten nichts; Marktwert Fremder = Spanne (`marktwertNebel`).
 - **Scouting-Aufträge (Chris, 13.12.):** erster gratis, jeder weitere kostet je Spieltag, mit Office-Stufe günstiger; Stempel `scoutAuftragRegel`, Rückweg `OLY_SCOUT_AUFTRAEGE=aus`; Zahlen nur in `lib/scouting/scout-auftrag-tabelle.ts`.
 - **Wirtschaftssystem der Welt (Chris, 20.12.; `docs/regeln/wirtschaftssystem-welt.md`):** geschlossenes Geld, Kader 10–16; **Käufer übernimmt den Vertrag ab dem Wechsel**; Handgeld gestaffelt, Ablöse in Raten; **Gehalt dynamisch**. **Messung vor jedem Scharfschalten:** `scripts/wirtschafts-benchmark/lauf.ts`; jede Wirtschafts-PR zieht nach.
 - **Entwicklungsplätze (Chris, 20.12.):** 16 + 2 Plätze für Spieler bis 23 (abgeleitet); Stempel `entwicklungsplaetze`, Rückweg `OLY_ENTWICKLUNGSPLAETZE=alt`.

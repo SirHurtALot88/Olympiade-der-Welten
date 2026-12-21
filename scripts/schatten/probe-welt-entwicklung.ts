@@ -1,6 +1,6 @@
 /**
  * Probe der Entwicklung ohne Kader am Abbild (21.12.2026, Stempel `weltEntwicklung`).
- * Aufruf: OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/probe-welt-entwicklung.ts [--regel=alt|neu] [--saisons=3]
+ * Aufruf: OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/probe-welt-entwicklung.ts [--regel=alt|neu] [--stufe=neu7|neu8] [--saisons=3]
  * Legt die Welt wie beim Spielstart an und rechnet N Saisonenden der Spieler ohne Kader (`entwickleNichtGefuehrteSpieler`); unsere Teams entwickeln sich in der Probe nicht mit.
  * Ausgabe je Saisonende und Ort (Ausland, Pool): Anteil mit Veraenderung, Ø Aenderung des Gesamtwerts, Ø Aenderung nach Alter (jung/mittel/alt). Nur Lesen.
  */
@@ -14,13 +14,14 @@ const args = process.argv.slice(2);
 const opt = (name: string, vorgabe: string) => args.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? vorgabe;
 const regel = opt("regel", "neu");
 const saisons = Number(opt("saisons", "3"));
+const stufe = opt("stufe", "neu7");
 
 const p = createPersistenceService();
 const liste = p.listSaves();
 let gs: GameState = p.getSaveById(liste.find((s) => s.name === "CF new")?.saveId ?? liste[0]!.saveId)!.gameState;
 if (gs.scenarioMeta?.gameMode !== "battle") gs = { ...gs, scenarioMeta: { ...(gs.scenarioMeta as object), gameMode: "battle" } as GameState["scenarioMeta"] };
 const st = (format: string) => ({ seasonId: gs.season.id, wechsel: [{ ab: null, format }] });
-gs = { ...gs, seasonState: { ...(gs.seasonState as object), matchdayResults: [], schattenWelt: st("neu"), weltEntwicklung: st(regel), alterRegel: st("neu"), entfaltungEinsatz: st("neu"), entwicklungsRegel: { seasonId: gs.season.id, regel: "neu7" } } as unknown as GameState["seasonState"] };
+gs = { ...gs, seasonState: { ...(gs.seasonState as object), matchdayResults: [], schattenWelt: st("neu"), weltEntwicklung: st(regel), alterRegel: st("neu"), entfaltungEinsatz: st("neu"), entwicklungsRegel: { seasonId: gs.season.id, regel: stufe } } as unknown as GameState["seasonState"] };
 gs = ergaenzeLebenslaeufe("probe", gs);
 gs = legeSchattenWeltBeiStart(gs);
 

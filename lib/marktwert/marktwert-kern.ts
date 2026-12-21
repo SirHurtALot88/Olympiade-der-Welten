@@ -3,7 +3,7 @@
  *
  * REINE RECHNUNG, haengt an keinem Spielstand (Port von `mw-neu.ts` des Rechenmodells, gleiche Zahlen, gleiche Formeln). Zwei Zahlen statt einer:
  *   Leistungswert (LW) = der heutige `player.marketValue` (Rang je Disziplin), unveraendert; Quelle fuer Gehalt, Lohnklasse, Kaderstaerke.
- *   Marktwert (MW)     = LW x Zukunft (Alter, vom Markt geschaetztes Potenzial, 3 Saisons Blick) x Leistung (+-12 %) x Ruf (-5 bis +15 %).
+ *   Marktwert (MW)     = LW x Zukunft (Alter, vom Markt geschaetztes Potenzial, 3 Saisons Blick) x Aufschlag (Wunderkinder unter 24, Stempel `marktwertAufschlag`) x Leistung (+-12 %) x Ruf (-5 bis +15 %).
  * Vertrag, Wechselwunsch, Abgabedruck und Bietgefecht bleiben in der Abloese (`lib/market/abloese-modell.ts`), nicht im Marktwert. Weltfaktor wirkt nie auf den Marktwert.
  *
  * Anker ohne Eichung: ein 26-Jaehriger ohne Luft nach oben, mit normaler Leistung und neutralem Ruf hat MW = LW. Keine harten Deckel (Grundsatz Chris 20.12.): alles Bremsen
@@ -40,6 +40,23 @@ export type MwZahlen = {
   sprung: number;
   /** Ein Ziel, das um mindestens diesen Anteil vom gezeigten Wert abweicht (Talentsprung, Einbruch), zaehlt selbst als Ereignis: der Markt reagiert sofort mit `sprung`. */
   sprungSchwelle: number;
+  /**
+   * ZUKUNFTSAUFSCHLAG (Chris 21.12.: Wunderkinder sind im Football Manager teuer): Faktor 1 + gewicht(Alter) x Ueberhang. Der Ueberhang ist das GESEHENE Potenzial (Staerke plus die
+   * Luecke, wie der Markt sie sieht: `sicht` Anteil der wahren Luecke, der Rest ist der feste Hype des Spielers) ueber dem ueblichen Potenzial (`ueblich`, etwa das 65. Perzentil der
+   * Jungen). Nur unter 24 (Gewicht 0 ab 24), mit dem Alter abnehmend; Tabellen werden zwischen den Alterspunkten linear verbunden (das Alter gleitet je Spieltag, keine Klippe).
+   * Keine Obergrenze: der Aufschlag waechst mit dem Ueberhang.
+   */
+  aufschlag: {
+    sicht: Array<[number, number]>;
+    ueblich: Array<[number, number]>;
+    gewicht: Array<[number, number]>;
+  };
+  /**
+   * BEKANNTHEIT (Stempel `marktwertNebel`, Chris 21.12.: ein Wunderkind darf nicht schon am Marktwert erkennbar sein): der Markt kennt das Potenzial eines Jungen erst, wenn er ihn gesehen hat.
+   * Der Zukunftsaufschlag wirkt nur mit dem Anteil `b` (0 bis 1) der Bekanntheit: Aufschlag gezeigt = 1 + (Aufschlag - 1) x b. Bekanntheit = `grund` + (1 - `grund`) x (1 - exp(-P / tau)), P =
+   * Einsaetze x (1 + `leistungGewicht` x gute Leistung) + `rufGewicht` x Ruf ueber neutral. `tau` ist in Saisons (ein Einsatz je Spieltag): nach einer Saison etwa 63 %, nach zwei etwa 86 %. Keine harte Klammer.
+   */
+  bekanntheit: { grund: number; tauSaisons: number; leistungGewicht: number; rufGewicht: number };
 };
 
 export const MW_ZAHLEN: MwZahlen = {
@@ -58,9 +75,32 @@ export const MW_ZAHLEN: MwZahlen = {
   daempfung: 0.2,
   sprung: 0.5,
   sprungSchwelle: 0.15,
+  // Eichung (Abbild 21.12., Messskript `scripts/marktwert-aufschlag-tabelle.ts`): gesehenes Potenzial der Jungen im Abbild Median 67, 75. Perzentil 72, 90. Perzentil 75 (fast gleich fuer 18 bis 23).
+  // Staerke 51, 18 Jahre: Potenzial 80 etwa x1,7, Potenzial 95 etwa x3,0, Potenzial 99 etwa x3,4; Median der Jungen x1,0.
+  aufschlag: {
+    sicht: [[18, 0.7], [19, 0.75], [20, 0.8], [21, 0.85], [22, 0.9], [23, 0.95], [99, 1]],
+    ueblich: [[18, 70], [99, 70]],
+    gewicht: [[18, 0.125], [19, 0.11], [20, 0.095], [21, 0.075], [22, 0.055], [23, 0.035], [24, 0]],
+  },
+  // Ohne Einsatz kennt der Markt 8 % des Aufschlags (Pot 99, 18 J.: x3,39 -> x1,19); eine Saison Einsaetze 63 %, zwei Saisons 86 %. Gute Leistung beschleunigt um bis zur Haelfte, Ruf (bis M7 neutral) zaehlt wie Einsaetze.
+  bekanntheit: { grund: 0.08, tauSaisons: 1, leistungGewicht: 0.5, rufGewicht: 6 },
 };
 
 export const stufe = (tabelle: Array<[number, number]>, alter: number) => (tabelle.find((z) => alter <= z[0]) ?? tabelle[tabelle.length - 1]!)[1];
+
+/** Linear zwischen den Alterspunkten einer Tabelle (vor dem ersten und nach dem letzten Punkt gilt der Randwert). */
+const zwischen = (tabelle: Array<[number, number]>, alter: number) => {
+  const erster = tabelle[0]!;
+  if (alter <= erster[0]) return erster[1];
+  for (let i = 1; i < tabelle.length; i++) {
+    const [a1, w1] = tabelle[i]!;
+    if (alter <= a1) {
+      const [a0, w0] = tabelle[i - 1]!;
+      return w0 + ((w1 - w0) * (alter - a0)) / Math.max(1e-9, a1 - a0);
+    }
+  }
+  return tabelle[tabelle.length - 1]![1];
+};
 
 /**
  * Kurve Staerke (Gesamtwert) -> Leistungswert aus der Welt: sortierte Staerken gegen sortierte Leistungswerte (Quantil-Abbildung), dazwischen linear, ueber dem Besten leicht
@@ -91,6 +131,34 @@ export function marktLueckeFuer(e: { alter: number; wahreLuecke: number; hype01:
   const s = stufe(Z.sicht, e.alter);
   const hype = stufe(Z.typLuecke, e.alter) * (Z.hype[0] + (Z.hype[1] - Z.hype[0]) * e.hype01);
   return s * Math.max(0, e.wahreLuecke) + (1 - s) * hype;
+}
+
+/**
+ * ZUKUNFTSAUFSCHLAG: 1 fuer alle ab 24 und fuer Junge mit ueblichem Potenzial; darueber waechst er mit dem Ueberhang des gesehenen Potenzials (Wunderkinder). Der Markt sieht die wahre
+ * Luecke nur zum Teil (`aufschlag.sicht`), der Rest ist der feste Hype des Spielers (`hype01`): so verraet der genaue Marktwert das Potenzial nicht exakt.
+ */
+export function aufschlagFaktorFuer(e: { alter: number; rating: number; wahreLuecke: number; hype01: number; bekanntheit?: number }, Z: MwZahlen = MW_ZAHLEN): number {
+  const gewicht = zwischen(Z.aufschlag.gewicht, e.alter);
+  if (!(gewicht > 0)) return 1;
+  const s = zwischen(Z.aufschlag.sicht, e.alter);
+  const hype = zwischen(Z.typLuecke, e.alter) * (Z.hype[0] + (Z.hype[1] - Z.hype[0]) * e.hype01);
+  const luecke = s * Math.max(0, e.wahreLuecke) + (1 - s) * hype;
+  const ueberhang = Math.max(0, e.rating + luecke - zwischen(Z.aufschlag.ueblich, e.alter));
+  // Bekanntheit (Stempel `marktwertNebel`): der Markt sieht nur den bekannten Teil des Aufschlags; ohne Angabe (alter Weg) voll.
+  const sichtbar = e.bekanntheit == null || !Number.isFinite(e.bekanntheit) ? 1 : Math.max(0, e.bekanntheit);
+  return 1 + gewicht * ueberhang * sichtbar;
+}
+
+/**
+ * BEKANNTHEIT eines Spielers (0 bis 1, Stempel `marktwertNebel`): wie viel vom Zukunftsaufschlag der Markt schon sieht. `einsaetze` = Spieltage mit Einsatz (ganze Laufbahn), `leistung` = gezeigte Leistung
+ * (-1 bis +1, nur gute Leistung beschleunigt), `ruf` (0 bis 1, 0,25 neutral), `tage` = Spieltage einer Saison. Ohne Einsatz und Ruf: `grund`; waechst ueber etwa ein bis zwei Saisons gegen 1.
+ */
+export function bekanntheitFuer(e: { einsaetze: number; leistung: number; ruf: number; tage: number }, Z: MwZahlen = MW_ZAHLEN): number {
+  const B = Z.bekanntheit;
+  const gut = Math.max(0, weichUeberEins(e.leistung));
+  const punkte = Math.max(0, e.einsaetze) * (1 + B.leistungGewicht * gut) + B.rufGewicht * Math.max(0, e.ruf - Z.rufNull);
+  const tau = Math.max(1, B.tauSaisons * Math.max(1, e.tage));
+  return B.grund + (1 - B.grund) * (1 - Math.exp(-punkte / tau));
 }
 
 /** Erwarteter Wert der naechsten Saisons (roh). `lwVon` = Leistungswert-Kurve ueber die Staerke. */
@@ -143,17 +211,18 @@ export const leistungsFaktorFuer = (leistung: number, Z: MwZahlen = MW_ZAHLEN) =
 /** Ruf-Faktor: Ruf 0 = keine Erfolge (natuerlicher Nullpunkt), 1 = Legende, darueber weich weiter (keine Obergrenze); 0,25 = neutral. */
 export const rufFaktorFuer = (ruf: number, Z: MwZahlen = MW_ZAHLEN) => 1 + Z.rufSpanne * (weichUeberEins(Math.max(0, ruf)) - Z.rufNull);
 
-export type MwTeile = { zukunft: number; leistung: number; ruf: number; ziel: number };
+export type MwTeile = { zukunft: number; aufschlag: number; leistung: number; ruf: number; ziel: number };
 
 /** Ziel-Marktwert mit den drei Faktoren (Anker ohne Eichung: Faktoren multiplizieren sich genau zum Wert). */
 export function marktwertTeileFuer(
-  e: { lw: number; alter: number; rating: number; marktLuecke: number; tempo?: number; leistung: number; ruf: number; lwVon: (rating: number) => number },
+  e: { lw: number; alter: number; rating: number; marktLuecke: number; tempo?: number; leistung: number; ruf: number; lwVon: (rating: number) => number; aufschlag?: number },
   Z: MwZahlen = MW_ZAHLEN,
 ): MwTeile {
   const zukunft = zukunftsFaktorFuer(e, Z);
+  const aufschlag = e.aufschlag != null && Number.isFinite(e.aufschlag) ? Math.max(0, e.aufschlag) : 1;
   const leistung = leistungsFaktorFuer(e.leistung, Z);
   const ruf = rufFaktorFuer(e.ruf, Z);
-  return { zukunft, leistung, ruf, ziel: e.lw * zukunft * leistung * ruf };
+  return { zukunft, aufschlag, leistung, ruf, ziel: e.lw * zukunft * aufschlag * leistung * ruf };
 }
 
 /** Daempfung je Spieltag: der gezeigte Marktwert geht um `anteil` der Luecke auf den Zielwert zu (Ereignis: `Z.sprung`). */
