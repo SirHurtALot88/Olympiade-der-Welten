@@ -506,6 +506,8 @@ services:
       OLY_MARKTWERT_NEBEL: ${OLY_MARKTWERT_NEBEL:-}
       # verhandlung-spielraum (lib/resolve/verhandlung-spielraum.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERHANDLUNG_SPIELRAUM: ${OLY_VERHANDLUNG_SPIELRAUM:-}
+      # abgabe-aufloesung (lib/resolve/abgabe-aufloesung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ABGABE_AUFLOESUNG: ${OLY_ABGABE_AUFLOESUNG:-}
       # geld-gebiet (lib/resolve/geld-gebiet.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_GELD_GEBIET: ${OLY_GELD_GEBIET:-}
       # scout-duell (lib/resolve/scout-duell.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
