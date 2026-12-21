@@ -20,8 +20,12 @@
 
 ## Noch offen (nächste Schritte)
 
-Schritt 2 Geldkraft 1,7/1,35/1/0,9/0,75; 3 Namen und Anzeige; 4 Lohnklassen (gebaut, `docs/regeln/lohn-klassen.md`); Verkaufsdruck 12 C und KI-Sparziel mit-eichen (Schritt 6). Anzeige des Sponsor-Faktors zeigt den auf ein Drittel skalierten Wert.
+Schritt 2 Geldkraft 1,7/1,35/1/0,9/0,75; 3 Namen und Anzeige (**TV-Gelder als eigener Posten gebaut, 20.12.**, siehe unten); 4 Lohnklassen (gebaut, `docs/regeln/lohn-klassen.md`); Verkaufsdruck 12 C und KI-Sparziel mit-eichen (Schritt 6). Anzeige des Sponsor-Faktors zeigt den auf ein Drittel skalierten Wert.
+
+## Anzeige: TV-Gelder als eigener Posten (Chris 20.12., nur Anzeige, Summe gleich)
+
+Das Ligageld steckt in der Sponsor-Einnahme (`getSeasonSponsorCashByTeam`); die Anzeige schneidet es als **„TV-Gelder“** heraus, nur wenn `ligageldAktiv`. `lib/sponsors/tv-geld.ts` (`tvGeldDerSaison`: Sockel, Preisgeld, Platz, gebucht oder Hochrechnung) → GuV-Posten `tvgeld` vor „Sponsor“ (`SeasonGuvParts.tvGeldCash`, `sponsorCash` bleibt die Gesamtsumme, „Sponsor“ zeigt den Rest). Der Sockel zählt nur mit Sponsorvertrag (nur dann steckt er in der Sponsor-Einnahme). Gezeigt in: GuV-Hover, Saisonstand (Spalte „TV-Gelder“, Sponsoren = Rest), Finanzen (GuV-Liste, Geldfluss-Grafik automatisch, Sponsor-Ansicht „Darin: TV-Gelder“), Sponsor-Seite (Sterne: Kennzahl „TV-Gelder“ im Kopf). Alte Spiele ohne Ligageld sehen aus wie vorher. Wächter: `tests/tv-geld-posten.test.ts`, `tests/tv-geld-anzeige.test.ts`. Der Sponsoren-Umbau (Marke statt Gehalt) steht in `/mnt/project-files/transferwelt/sponsoren-neu-fable-20-12.md`.
 
 ## Prüfen
 
-`tests/ligageld-stempel.test.ts`, `tests/ligageld-modell.test.ts`, `tests/ligageld-preisgeld-ohne-vertrag.test.ts`, `tests/apron-regel-stempel.test.ts`, `tests/apron-scharf-stempel.test.ts`; Messung am Spiel erst nach Chris' Ja (`scripts/wirtschafts-benchmark/lauf.ts`).
+`tests/ligageld-stempel.test.ts`, `tests/ligageld-modell.test.ts`, `tests/ligageld-preisgeld-ohne-vertrag.test.ts`, `tests/tv-geld-posten.test.ts`, `tests/tv-geld-anzeige.test.ts`, `tests/apron-regel-stempel.test.ts`, `tests/apron-scharf-stempel.test.ts`; Messung am Spiel erst nach Chris' Ja (`scripts/wirtschafts-benchmark/lauf.ts`).
