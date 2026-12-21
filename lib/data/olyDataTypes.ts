@@ -5181,6 +5181,8 @@ export type SeasonState = {
   /** LOHN_KLASSEN (20.12., lib/resolve/lohn-klassen.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = das Spiel wurde als Lohnklassen-Spiel angelegt. */
   lohnKlassen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** DRAFT_GEHALT_RAHMEN (21.12., lib/resolve/draft-gehalt-rahmen.ts): Gehaltsrahmen im Startdraft, nur neue Spiele (`ursprung`). */
+  /** VORSTAND_REGLER (21.12., lib/resolve/vorstand-regler.ts): Draft 100 % Freigabe, Umschichten 2:1 mit Bestaetigung; nur neue Spiele. */
+  vorstandRegler?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   draftGehaltRahmen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** DRAFT_GELD (21.12., lib/resolve/draft-geld.ts): mehr Gehaltsrahmen unserer Ligen im Startdraft, nur neue Spiele (`ursprung`). */
   draftGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;

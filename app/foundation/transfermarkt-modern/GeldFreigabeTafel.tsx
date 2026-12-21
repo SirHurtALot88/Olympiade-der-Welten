@@ -93,8 +93,17 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
   const rmin = Math.min(-0.5, Math.ceil(um.von * 2) / 2);
   const kannRegeln = kannSchreiben && !bitte && um.bis - um.von > 0.01;
   const wert = entwurf ?? um.aktuell;
+  const ver = um.verhaeltnis;
+  // VORSTAND_REGLER (Chris 21.12.): 2 C Transfer = 1 C Gehalt je Saison; der Regler allein bucht nichts, erst „Budget angleichen“.
+  const knopf = ver > 1;
   const verschiebText =
-    Math.abs(um.aktuell) < 0.04 ? "Aufteilung wie vom Vorstand vorgegeben" : `${de(Math.abs(um.aktuell), 1)} C ${um.aktuell > 0 ? "vom Transfer ins Gehalt" : "vom Gehalt in den Transfer"} verschoben`;
+    Math.abs(um.aktuell) < 0.04
+      ? "Aufteilung wie vom Vorstand vorgegeben"
+      : knopf
+        ? um.aktuell > 0
+          ? `${de(Math.abs(um.aktuell) * ver, 1)} C Transfer in ${de(Math.abs(um.aktuell), 1)} C Gehalt je Saison getauscht`
+          : `${de(Math.abs(um.aktuell), 1)} C Gehalt je Saison in ${de(Math.abs(um.aktuell) * ver, 1)} C Transfer getauscht`
+        : `${de(Math.abs(um.aktuell), 1)} C ${um.aktuell > 0 ? "vom Transfer ins Gehalt" : "vom Gehalt in den Transfer"} verschoben`;
   const stufe = d.transferQuote >= 1 ? "ok" : d.transferQuote < 0.6 ? "rot" : "";
 
   return (
@@ -134,7 +143,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
 
       {d.gedeckelt && (
         <div className="regl" data-testid="tm-umschichten">
-          <div className="gz"><span title={verschiebText}>Transfer ↔ Gehalt</span><b className="t">{um.aktuell > 0 ? "+" : ""}{de(wert, 1)} C</b></div>
+          <div className="gz"><span title={verschiebText}>Transfer ↔ Gehalt</span><b className="t">{um.aktuell > 0 ? "+" : ""}{de(wert, 1)} C{knopf ? " Gehalt" : ""}</b></div>
           <input
             type="range"
             className="gf-regler"
@@ -146,10 +155,22 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
             aria-label="Budget zwischen Transfertopf und Gehaltstopf verschieben"
             data-testid="tm-regler"
             onChange={(e) => setEntwurf(Number(e.target.value))}
-            onPointerUp={() => entwurf != null && void schreibe(begrenze(entwurf, um.von, um.bis))}
-            onKeyUp={() => entwurf != null && void schreibe(begrenze(entwurf, um.von, um.bis))}
+            onPointerUp={() => !knopf && entwurf != null && void schreibe(begrenze(entwurf, um.von, um.bis))}
+            onKeyUp={() => !knopf && entwurf != null && void schreibe(begrenze(entwurf, um.von, um.bis))}
           />
           <div className="skl"><span>← mehr Transfer</span><span>mehr Gehalt →</span></div>
+          {knopf ? (
+            <button
+              type="button"
+              className={`knopf${entwurf != null && kannRegeln && Math.abs(begrenze(entwurf, um.von, um.bis) - um.aktuell) >= 0.005 ? " haupt" : " zu"}`}
+              disabled={!(entwurf != null && kannRegeln && Math.abs(begrenze(entwurf, um.von, um.bis) - um.aktuell) >= 0.005)}
+              onClick={() => entwurf != null && void schreibe(begrenze(entwurf, um.von, um.bis))}
+              title={`${ver} C Transfer = 1 C Gehalt je Saison`}
+              data-testid="tm-regler-angleichen"
+            >
+              Schieber bestätigen
+            </button>
+          ) : null}
           {Math.abs(um.aktuell) < 0.04 && darfVerwalten && um.bis - um.von > 0.01 ? null : (
             <small className="hin">{Math.abs(um.aktuell) < 0.04 ? "" : `${verschiebText}.`}{!darfVerwalten ? " Dieses Team ist nur zum Ansehen freigegeben." : um.bis - um.von <= 0.01 ? " Der Vorstand erlaubt gerade kein Verschieben." : ""}</small>
           )}

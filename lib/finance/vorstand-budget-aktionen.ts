@@ -9,6 +9,7 @@
  * Konzept offen blieb, stehen in `docs/design/finanzen-v2-seite-18-11.md`.
  */
 
+import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
 import { vorstandGespraechNeuFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
 import type { AlleAufEineKarteRecord, GameState, VorstandBudgetProtokollEintrag, VorstandBudgetZustand } from "@/lib/data/olyDataTypes";
@@ -74,7 +75,8 @@ export function setzeUmschichtung(gameState: GameState, teamId: string, betrag: 
   if (!vorstandGespraechNeuFuer(gameState) && wert > vorher.umschichten.aktuell && lesVorstandGespraech(gameState, teamId).zusagen.some((x) => x.art === "deckel")) {
     return fehler(gameState, "gehaltsdeckel_zugesagt", "Du hast dem Vorstand einen Gehaltsdeckel zugesagt: kein Umschichten ins Gehalt in dieser Saison.");
   }
-  if (wert < 0 && !fenster(gameState)) {
+  // VORSTAND_REGLER (Chris 21.12.): Gehalt -> Transfer geht jederzeit, nicht nur im Transferfenster (gilt fuer Mensch und KI, dieselbe Funktion).
+  if (wert < 0 && !fenster(gameState) && !vorstandReglerAktivFuer(gameState)) {
     return fehler(gameState, "nur_im_fenster", "Gehalt in den Transfertopf schieben geht nur im Transferfenster.");
   }
   if (wert > vorher.umschichten.moeglichBis + 1e-9 || wert < vorher.umschichten.moeglichVon - 1e-9) {
@@ -285,12 +287,12 @@ export function entscheideKiVorstandMassnahmen(
     const t = stand.investition;
     const gehaltBindet = g.frei < t.frei * 0.35;
     if (gehaltBindet && t.frei > 1) {
-      const betrag = r2(Math.min(stand.umschichten.moeglichBis * anteil, t.frei * 0.5));
+      const betrag = r2(Math.min(stand.umschichten.moeglichBis * anteil, (t.frei * 0.5) / stand.umschichten.verhaeltnis));
       if (betrag > 0.25) {
         const r = setzeUmschichtung(gs, teamId, betrag);
         if (r.ok) {
           gs = r.gameState;
-          massnahmen.push({ art: "umschichten", text: `Transfer -> Gehalt: ${betrag.toFixed(1)} C (Gehaltstopf bindet zuerst)`, betrag });
+          massnahmen.push({ art: "umschichten", text: `Transfer -> Gehalt: ${(betrag * stand.umschichten.verhaeltnis).toFixed(1)} C Transfer = ${betrag.toFixed(1)} C Gehalt (Gehaltstopf bindet zuerst)`, betrag });
         }
       }
     }
