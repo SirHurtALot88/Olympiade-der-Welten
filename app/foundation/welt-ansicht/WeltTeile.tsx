@@ -4,7 +4,9 @@
  * Kleine gemeinsame Teile der Auslands-Ansichten (Saisonstand, Spielplan, Bestenliste), nur Anzeige:
  * Welt-Umschalter, Klub-Marke (Wappen aus Kuerzel und Klubfarben) und Bilanz-Text.
  */
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+
+import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 
 import { BcSeg } from "@/components/foundation/broadcast";
 import type { WeltWahl } from "@/lib/foundation/welt-wahl";
@@ -13,8 +15,27 @@ import type { SchattenTeamStamm } from "@/lib/schatten/schatten-typen";
 
 import "./welt-ansicht.css";
 
-/** Ein Wappen fuer Auslandsklubs: es gibt keine Bilddatei, das Kuerzel steht auf den Klubfarben (nie eine leere Flaeche). */
-export function KlubMarke({ klub, klein = false }: { klub: Pick<SchattenTeamStamm, "kuerzel" | "farben" | "name">; klein?: boolean }) {
+/**
+ * Das Wappen eines Auslandsklubs: das PixelLab-Logo unter `/sprites/ausland-logos/<klubId>.png` (reine Anzeige).
+ * Fehlt die Datei oder laedt sie nicht, steht wie bisher das Kuerzel auf den Klubfarben (nie eine leere Flaeche).
+ */
+export function KlubMarke({ klub, klein = false }: { klub: Pick<SchattenTeamStamm, "id" | "kuerzel" | "farben" | "name">; klein?: boolean }) {
+  const [bildFehlt, setBildFehlt] = useState(false);
+  if (!bildFehlt) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- kleines lokales Bild, wie die anderen Wappen
+      <img
+        className={`wlt-logo${klein ? " wlt-logo--klein" : ""}`}
+        src={auslandLogoUrl(klub.id)}
+        alt=""
+        title={klub.name}
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        onError={() => setBildFehlt(true)}
+      />
+    );
+  }
   const stil = { "--wk-vorn": klub.farben[0], "--wk-grund": klub.farben[1] } as CSSProperties;
   return (
     <span className={`wlt-marke${klein ? " wlt-marke--klein" : ""}`} style={stil} aria-hidden="true">

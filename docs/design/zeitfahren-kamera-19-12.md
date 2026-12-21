@@ -30,3 +30,7 @@ Messung (`scripts/aufnahme-zeitfahren-zoom-maus.mjs`, 1920×1080, Pause bei 20 s
 ## Offen
 
 - Die Bildrate der Cloud-Aufnahme (Software-Zeichnen, 4 bis 10 Bilder/s) taugt nicht, um das Ruckeln im Video zu beurteilen; maßgeblich ist die Messung oben und Chris' Rechner.
+
+## Feld-Etappe: Gruppenbild bei weit gezogenem Feld (21.12.)
+
+Sichtung 21.12.: Ist das Feld weit auseinandergezogen (ein Nachzügler weit hinten), wählte `zfRfR7Feldbild` (61-12) die Stufe „weit“ und alle Figuren waren winzig (44 bis 51 px). Jetzt bleibt das Gruppenbild auf „mittel“: es nimmt vom Gefilmten aus die nächsten Läufer der Gruppe, solange sie in 70 % der Bildbreite und 34 % der Bildhöhe passen, der Rest läuft am Bildrand ein oder aus. Steht niemand in Bildweite, folgt die Kamera dem Gefilmten wie sonst. Aus „weit“ (Totale, Verfolger weit) geht das Gruppenbild ohne die 2-s-Verzögerung auf „mittel“ zurück (61-09). Nur Kamera, Fingerabdruck gleich Soll. Bilder: `/mnt/project-files/abnahme/zeitfahren-kamera-21-12/` (Rundfahrt Wüstenpfad dirt, Moorwald bergig, Saat 23, Etappe 2, bei ca. 9 bis 10 s).

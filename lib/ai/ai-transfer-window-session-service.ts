@@ -496,6 +496,7 @@ async function runTeamCycle(input: {
         activePlayerId,
         transferSource:
           decision.reason === "upgrade_churn" ? "ai_organic_squad_upgrade_sell" : "ai_organic_squad_sell",
+        transferGrund: decision.abgangsGrund ?? decision.reason ?? "kosten_nutzen",
         localRunContext: input.sessionRunContext,
         deferPersist: true,
       });
@@ -608,6 +609,7 @@ async function runTeamCycle(input: {
         teamId: input.teamId,
         playerId: decision.playerId,
         transferSource: "ai_organic_squad_buy",
+        transferGrund: `${plan.kaderplan?.grund ?? "kaderplan"}${plan.kaderplan ? ` kader ${plan.kaderplan.kader}/opt ${plan.kaderplan.optTarget}` : ""}; nutzen ${Math.round(decision.utility * 100) / 100}`,
         localRunContext: input.sessionRunContext,
         deferPersist: true,
       });

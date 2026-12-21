@@ -3599,6 +3599,8 @@ export type TransferHistoryEntry = {
   marketValue: number;
   remainingContractLength: number;
   happenedAt: string;
+  /** GRUND des Wechsels (21.12., nur KI-Kaderplanung, reine Anzeige/Messung): z. B. `kosten_nutzen`, `cash_verkauf`, `ausgleich`, `umbau`, `upgrade_churn`, `lore` beim Verkauf; beim Kauf `<Kaderplan-Grund> kader/opt`. */
+  grund?: string | null;
 };
 
 export type Matchday = {
