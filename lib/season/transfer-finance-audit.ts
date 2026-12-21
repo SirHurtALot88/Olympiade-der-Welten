@@ -1,4 +1,5 @@
 import type { GameState, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
+import { barBezahltBeiKauf, ratenGebuchtInSaison } from "@/lib/finance/abloese-raten";
 import { resolveTransferDoctrine } from "@/lib/ai/ai-transfer-doctrine-layer";
 import { isMarketBuyTransferEntry } from "@/lib/season/transfer-season-policy";
 import { buildTeamSeasonObjectiveSettlement } from "@/lib/board/team-season-objectives-service";
@@ -350,12 +351,15 @@ export function buildTransferFinanceAudit(gameState: GameState): TransferFinance
       const sells = transfers.filter((entry) => entry.transferType === "sell" && entry.fromTeamId === teamId);
       const contractExits = transfers.filter((entry) => entry.transferType === "contract_exit" && entry.fromTeamId === teamId);
       // Handgeld (H1) fliesst zusaetzlich zur Ablöse aus der Kasse.
-      const buyFeesPaid = round(buys.reduce((sum, entry) => sum + (entry.fee ?? 0) + (entry.handgeld ?? 0), 0));
+      // ABLOESE-RATEN (21.12.): bei einem Kauf mit Raten fliesst bei der Unterschrift nur die Anzahlung; die gebuchten Raten dieser Saison kommen dazu.
+      const raten = ratenGebuchtInSaison(gameState, teamId, seasonId);
+      const buyFeesPaid = round(buys.reduce((sum, entry) => sum + barBezahltBeiKauf({ fee: entry.fee ?? 0, abloeseSofort: entry.abloeseSofort }) + (entry.handgeld ?? 0), 0) + raten.ausgabe);
       // Sells: use the real net cash impact (fee − buyout), not the gross fee, so this
       // reconciles against the actual team.cash delta caused by the sale.
       const sellProceeds = round(
         sells.reduce((sum, entry) => sum + (entry.netCashImpact ?? entry.fee ?? 0), 0) +
-          contractExits.reduce((sum, entry) => sum + (entry.netCashImpact ?? entry.fee ?? 0), 0),
+          contractExits.reduce((sum, entry) => sum + (entry.netCashImpact ?? entry.fee ?? 0), 0) +
+          raten.erloes,
       );
       const netTransferCash = round(sellProceeds - buyFeesPaid);
       const teamSponsorLogs = sponsorLogs.filter((log) => log.teamId === teamId);
