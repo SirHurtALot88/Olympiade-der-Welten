@@ -18,9 +18,15 @@ Anlass (Chris, 21.12.): Die Zuschauer am Streckenrand schauten immer nach vorn, 
 - Position: neben dem Weg, Abstand mindestens Halbbreite + 2,5 m und `ok(p, Halbbreite + 1,8)`, plus Halt-Regel der Requisiten: nie auf der Fahrbahn.
 - Ansicht nach der Wegnormale am Ort: der Zuschauer blickt von seiner Seite quer zum Weg, auf die nächste Gitterachse gerundet (+gx: so, +gy: so gespiegelt, -gy: no, -gx: no gespiegelt).
 - Maßstab je Gebiet und Ansicht in `ZFH_ZUS_SK` (Figurengröße der Rohbilder angleichen).
-- Sonde: `__arena.zfIsoWelt()` Bildersatz `r_zuschauer_so/no`, Zähler `reqStat.zuschauer`.
+- Sichtbarkeit: eine Gruppe wird nur gesetzt, wenn das Gelände vor ihr (Richtung +gx+gy, zur Kamera) nicht steiler als 1 m je Kachel ansteigt; sonst stünde sie hinter einer Kante und wäre nicht zu sehen (erster Entwurf: viele gespiegelte Gruppen unsichtbar). Dazu bis zu 12 Versuche je Gruppe (versetzt, weiter vom Weg). Auf Bergstrecken bleibt dadurch oft nur eine Wegseite übrig, je Gebiet entstehen 5 bis 7 Gruppen. Gruppen werden vor dem Dekor gesetzt, das ihnen ausweicht.
+- Sonde: `__arena.zfIsoWelt().requisiten` (Zähler `zuschauer`, Ablehnungen `zo` Boden/Weg, `zv` verdeckt, `zn` zu nah, `zh` Halt) und `__arena.zfZuschauerSonde(i, zoom)` (Liste der Gruppen bzw. freie Kamera auf Gruppe i). Aufnahme: `scripts/aufnahme-zeitfahren-zuschauer.mjs` (Nahaufnahmen), Gesamtbilder `scripts/abnahme-zeitfahren.mjs`.
 
 ## Tor-Banner
 Das Tuch am Tor ist um den Faktor 1,35 größer (`ZFH_TUCH_GROESSE`, Breite und Fall).
 
 Bilder: `/mnt/project-files/abnahme/zeitfahren-zuschauer-21-12/`.
+
+## Prüfung
+- Fingerabdruck der Wertung gleich Soll (GESAMT e66607abe917), reine Anzeige. Keine Messläufe.
+- Kontaktbogen je Gebiet (`kontaktbogen-<gebiet>.jpg`, Nahaufnahmen) und Gesamtbilder (`gesamt-<gebiet>-start|ziel|berg-gipfel.jpg`); die vier Ansichten auf dem Boden: `zuschauer-<gebiet>.jpg`.
+- Offen: Hölle ohne zugewandte Ansicht (siehe oben); Wüsten-Zuschauer (so) sind kleine, gesichtslose Figuren, bei Bedarf Neubestellung; Zuschauer-Gruppen an einer Wegseite fehlen, wo dort ein Abhang liegt.
