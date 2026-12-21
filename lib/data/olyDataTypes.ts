@@ -3503,6 +3503,22 @@ export type AbloeseRatenPlan = {
 export type AngebotStatus = "offen" | "gegenforderung" | "angenommen" | "abgelehnt" | "verfallen" | "ausgefuehrt" | "gescheitert" | "zurueckgenommen";
 
 /** Geduld des Verkaeufer-Teams gegenueber einem Kaeufer (Stempel `verhandlungGeduld`): `geduld` 0 bis 100 zum Spieltag `spieltag`, erholt sich je Spieltag; `sperreBis` = bis zu diesem Spieltag (ausschliesslich) spricht das Team nicht mit dem Kaeufer. */
+/** VERHANDLUNG-SPIELRAUM: Zaehler je Saison fuer die spaetere Messung (`lib/market/verhandlung-zaehler.ts`). */
+export type VerhandlungsZaehler = {
+  seasonId: string;
+  /** Neue Vorgaenge (erstes Gebot). */
+  angebote: number;
+  /** Antworten der Verkaeufer-KI insgesamt (jede Runde). */
+  runden: number;
+  angenommen: number;
+  gegenangebot: number;
+  letztes: number;
+  /** Absage mit Grund (zu niedrig, nicht zu haben) und ausgeschlagenes „letztes Angebot“. */
+  abgelehnt: number;
+  /** Das Team hat die Verhandlung abgebrochen (Sperre). */
+  gescheitert: number;
+};
+
 export type VerhandlungsStand = {
   seasonId: string;
   kaeuferTeamId: string;
@@ -3547,6 +3563,8 @@ export type AngebotVorgangRecord = {
   geduld?: number | null;
   letztes?: boolean | null;
   verhandlungBarwert?: number | null;
+  /** VERHANDLUNG-SPIELRAUM (21.12.): die letzte Forderung des Verkaeufers in Sofortgeld (Barwert), von der aus er in der naechsten Runde nachgibt; fehlt in Runde 1 (dann gilt der Wunschpreis). */
+  verhandlungForderung?: number | null;
   aktualisiertAm?: string | null;
 };
 
@@ -5085,6 +5103,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERHANDLUNG_SPIELRAUM (21.12., lib/resolve/verhandlung-spielraum.ts): Wechselliste der laufenden Saison. */
+  verhandlungSpielraum?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABLOESE_RATEN (21.12., lib/resolve/abloese-raten.ts): Wechselliste der laufenden Saison. */
   abloeseRaten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABLOESE-RATEN: Ratenplaene aller Kaeufe mit Raten (bleiben ueber die Saisons, bis die letzte Rate gebucht ist). */
@@ -5093,6 +5113,8 @@ export type SeasonState = {
   verhandlungGeduld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERHANDLUNG-GEDULD: Geduld und Sperre je Paar (Kaeufer, Verkaeufer) in dieser Saison (`lib/market/angebot-verhandlung.ts`). */
   verhandlungsStaende?: VerhandlungsStand[];
+  /** VERHANDLUNG-SPIELRAUM: Zaehler je Saison (Angebote, Antworten, Annahmen, Gegenangebote, Absagen, Scheitern). */
+  verhandlungsZaehler?: VerhandlungsZaehler[];
   /** WELT_ENTWICKLUNG (21.12., lib/resolve/welt-entwicklung.ts): Wechselliste der laufenden Saison. */
   weltEntwicklung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_GELD (21.12., lib/resolve/ausland-geld.ts): Wechselliste der laufenden Saison. */

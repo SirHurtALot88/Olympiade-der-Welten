@@ -30,6 +30,21 @@ export const ABSAGE = [
   "Rechnen ist offenbar nicht deine Stärke. Wir reden vorerst nicht mehr miteinander.",
 ] as const;
 
+/** Angedeutete Vorliebe des Klubs (VERHANDLUNG-SPIELRAUM): sagt, wie er Sofortbetrag und Raten sieht, nie wie viel Spielraum er hat. */
+export const VORLIEBE_CASH = [
+  "Uns wäre Geld jetzt lieber.",
+  "Wir wollen investieren, da hilft uns Bargeld.",
+  "Raten sind nett, aber wir brauchen das Geld bald.",
+] as const;
+
+export const VORLIEBE_RATEN = [
+  "Wir planen über mehrere Saisons, Raten sind uns recht.",
+  "Verteilt über ein paar Jahre können wir damit rechnen.",
+  "Wir haben es nicht eilig, Raten sind in Ordnung.",
+] as const;
+
+export const VORLIEBE_GELDNOT = "Wir brauchen das Geld sofort, Raten kommen nicht in Frage.";
+
 export const ABGELEHNT_LETZTES = "Schade, dann eben nicht. Melde dich in ein paar Tagen wieder.";
 export const GEDULD_KNAPP = " Meine Geduld wird knapp.";
 
@@ -62,7 +77,15 @@ export function verkaeuferSpruch(
   return null;
 }
 
+/** Der Satz zur Vorliebe des Klubs, oder `null` (neutral). Die Variante waehlt ein Hash aus der Team-Id (ein Klub sagt immer dasselbe). */
+export function vorliebeHinweis(vorliebe: "cash" | "raten" | "neutral", geldnot: boolean, teamId: string): string | null {
+  if (geldnot) return VORLIEBE_GELDNOT;
+  if (vorliebe === "neutral") return null;
+  const liste = vorliebe === "cash" ? VORLIEBE_CASH : VORLIEBE_RATEN;
+  return liste[hash(`vorliebe:${teamId}`) % liste.length]!;
+}
+
 /** Alle Saetze, die der Verkaeufer sagen kann (fuer den Ton-Wächter). */
 export function alleVerkaeuferSaetze(): string[] {
-  return [...GEGENANGEBOT_KLEIN, ...GEGENANGEBOT_MITTEL, ...LETZTES_ANGEBOT, ...ABSAGE, ABGELEHNT_LETZTES, GEDULD_KNAPP];
+  return [...GEGENANGEBOT_KLEIN, ...GEGENANGEBOT_MITTEL, ...LETZTES_ANGEBOT, ...ABSAGE, ABGELEHNT_LETZTES, GEDULD_KNAPP, ...VORLIEBE_CASH, ...VORLIEBE_RATEN, VORLIEBE_GELDNOT];
 }

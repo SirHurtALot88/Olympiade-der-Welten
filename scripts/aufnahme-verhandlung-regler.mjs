@@ -71,6 +71,16 @@ try {
     await knipse("04-letztes-angebot");
     await oeffne("gescheitert");
     await knipse("05-gescheitert-gesperrt");
+    // S1 und S2 (21.12.): Spieler im Kasten (Gehalt, Handgeld, Paket), Vorliebe des Klubs als Satz, zweite Runde mit beweglichem Gegenangebot.
+    await oeffne("paket");
+    await knipse("06-paket-und-vorliebe-geld-jetzt");
+    await oeffne("paket-rot");
+    await setze("spielerprofil-angebot-regler-raten", 3);
+    await page.waitForTimeout(200);
+    await setze("spielerprofil-angebot-regler-sofort", 30);
+    await knipse("07-paket-rot-kasse-und-gehalt-reichen-nicht");
+    await oeffne("spielraum-runde2");
+    await knipse("08-runde-2-gegenangebot-naeher-dran");
     bericht.push({ w, h, fehler });
     await ctx.close();
   }

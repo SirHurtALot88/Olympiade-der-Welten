@@ -9,7 +9,7 @@ import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer,
 import { REGLER, VERHANDLUNG, aufRaster, verhandlungsAbstand, type VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 import { verkaeuferSpruch } from "@/lib/market/angebot-verhandlung-text";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
-import { ABLOESE_RATEN_MAX, abloeseRatenBegrenzen, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
+import { ABLOESE_RATEN_MAX, abloeseRatenBegrenzen, ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { vormerkGrundText } from "@/lib/market/vormerk-regel";
@@ -105,7 +105,9 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
   const sofortWert = raten === 0 ? gesamt : Math.min(sofort, gesamt);
   const gueltig = gesamt > 0;
   const zahlweise = ratenAktiv && gueltig && raten > 0 ? abloeseRatenBegrenzen(raten, sofortWert, gesamt) : null;
-  const ratenAnteil = zahlweise && zahlweise.raten > 0 ? ratenAnteilDerSaison(gameState, { betrag: gesamt, raten: zahlweise.raten, sofort: zahlweise.sofort }) : null;
+  // Die erste Rate faellt dort, wo der Wechsel wirklich ausgefuehrt wird (Fenster nach der Mitte), nicht dort, wo das Team antwortet.
+  const ersteRate = ersteRateSaisonFuerAngebot(gameState);
+  const ratenAnteil = zahlweise && zahlweise.raten > 0 ? ratenAnteilDerSaison(gameState, { betrag: gesamt, raten: zahlweise.raten, sofort: zahlweise.sofort, ersteRateSaison: ersteRate }) : null;
   const ratenParam = zahlweise && zahlweise.raten > 0 ? { raten: zahlweise.raten, sofort: zahlweise.sofort } : undefined;
   const gesperrt = verhandlung && wunsch != null && !wunsch.ok && wunsch.grund === "verhandlung_gesperrt";
   const nichtZuHaben = verhandlung && wunsch != null && !wunsch.ok && !gesperrt && wunsch.grund !== "regel_aus";
@@ -114,9 +116,16 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
   // Weit unter dem Wunsch: eine Warnung, nie eine Zahl (die Schwellen bleiben verdeckt).
   const abstand =
     verhandlung && wunsch?.ok && gueltig
-      ? verhandlungsAbstand(gameState, { betrag: gesamt, sofort: zahlweise?.sofort ?? gesamt, raten: zahlweise?.raten ?? 0, richtpreis: wunsch.richtpreis, lage: wunsch.lage }).abstand
+      ? verhandlungsAbstand(gameState, { betrag: gesamt, sofort: zahlweise?.sofort ?? gesamt, raten: zahlweise?.raten ?? 0, richtpreis: wunsch.richtpreis, lage: wunsch.lage, satz: wunsch.satz, ersteRateSaison: ersteRate }).abstand
       : 0;
   const warnung = abstand > VERHANDLUNG.mittelBis;
+  // S1: das Paket dieser Saison (Abloese, die in dieser Saison vom Topf geht, plus Handgeld) gegen Kasse und Vorstand; das Gehalt gegen den Gehaltsrahmen.
+  const paket = verhandlung && wunsch?.ok ? (wunsch.paket ?? null) : null;
+  const abloeseDieseSaison = gueltig ? (ratenAnteil ? ratenAnteil.dieseSaison : gesamt) : 0;
+  const paketSumme = paket ? Math.round((abloeseDieseSaison + paket.handgeld) * 100) / 100 : 0;
+  const kasseReicht = !paket || paketSumme <= paket.kasseFrei + 1e-9;
+  const vorstandTransferOk = !paket?.rahmen || paket.unterPflichtkader || paketSumme <= paket.rahmen.abloeseFrei + 1e-9;
+  const vorstandGehaltOk = !paket?.rahmen || paket.unterPflichtkader || paket.gehalt <= paket.rahmen.gehaltFrei + 1e-9;
   const spruch = letztes && !laufend ? verkaeuferSpruch(letztes, ohneC) : laufend ? verkaeuferSpruch(laufend, ohneC) : null;
 
   async function abschicken() {
@@ -168,6 +177,27 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
             Geduld <GeduldPunkte geduld={wunsch.geduld} />
           </span>
           {ratenAktiv ? <small title="Raten sind dem Team weniger wert als Sofortgeld. Je Jahr Wartezeit zählt eine Rate um diesen Satz weniger; er hängt an der Kasse des Teams.">Raten: {Math.round(wunsch.satz * 100)} % Abschlag je Jahr</small> : null}
+        </div>
+      ) : null}
+      {verhandlung && wunsch?.ok && wunsch.hinweis ? (
+        <div className="spr-angebot-hinweis" data-testid="spielerprofil-angebot-vorliebe">
+          „{wunsch.hinweis}“
+        </div>
+      ) : null}
+      {paket ? (
+        <div className="spr-angebot-paket" data-testid="spielerprofil-angebot-paket" title="So würde der Wechsel gebucht: Gehalt und Handgeld kommen aus denselben Standard-Konditionen wie beim echten Kauf im Transferfenster.">
+          <span>
+            {pronomen(data.gender).Er} will etwa <b>{geld(paket.gehalt, 1)}</b> Gehalt je Saison, <b>{paket.laufzeit} {paket.laufzeit === 1 ? "Jahr" : "Jahre"}</b>
+            {paket.handgeld > 0 ? <>, Handgeld <b>{geld(paket.handgeld, 1)}</b> einmalig</> : ", kein Handgeld"}
+          </span>
+          {gueltig ? (
+            <span data-testid="spielerprofil-angebot-paket-summe">
+              Diese Saison: Ablöse {geld(abloeseDieseSaison, 1)}{paket.handgeld > 0 ? ` + Handgeld ${geld(paket.handgeld, 1)}` : ""} = <b>{geld(paketSumme, 1)}</b>, dazu {geld(paket.gehalt, 1)} Gehalt
+            </span>
+          ) : null}
+          {!kasseReicht ? <span className="is-minus" data-testid="spielerprofil-angebot-paket-kasse">Die freie Kasse ({geld(paket.kasseFrei, 1)}) reicht für Ablöse und Handgeld nicht.</span> : null}
+          {kasseReicht && !vorstandTransferOk ? <span className="is-minus" data-testid="spielerprofil-angebot-paket-vorstand">Der Vorstand gibt dafür nicht genug Transferbudget frei.</span> : null}
+          {!vorstandGehaltOk ? <span className="is-minus" data-testid="spielerprofil-angebot-paket-gehalt">Der Vorstand gibt dafür nicht genug Gehaltsbudget frei, der Wechsel scheitert im Fenster.</span> : null}
         </div>
       ) : null}
       {gesperrt && wunsch && !wunsch.ok ? (

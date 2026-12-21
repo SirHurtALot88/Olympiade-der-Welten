@@ -26,3 +26,7 @@ Lesen: bei jeder Änderung an Ablöse, Angeboten zwischen Teams, Vorstands-Trans
 
 ## Tests, Messung
 `tests/abloese-raten.test.ts` (Zerlegung, Texte, Verkäufer-Urteil, KI-Käufer, Saisonanteil, Topf, Buchung, Kontoauszug, Folgesaison), `tests/abloese-raten-stempel.test.ts`, Fälle in `tests/angebot-vorgang.test.ts`. **Keine Saisonmessung** (Mess-Regel: nur nach Chris' Ja); die Abzinsungssätze und die Geldnot-Schwelle sind ungemessen. **Folge-Liste (nicht gebaut):** Zahlung nach X Einsätzen, Betrag je Einsatz, Weiterverkaufsbeteiligung (% der Ablöse oder des Gewinns), Ausstiegsklauseln nur bei stärkeren Ländern (fordert der Spieler, nicht das Team), KI legt selbst Angebote mit Raten an (V3).
+
+
+## Zeitversatz-Fix (21.12.)
+Für Angebote zwischen Teams fällt die erste Rate immer dort, wo der Wechsel ausgeführt wird (Fenster nach der Mitte = nächste Saison): `ersteRateSaisonFuerAngebot` in `lib/finance/abloese-raten.ts`, gilt für Antwort, Reservierung, Anzeige und Ausführung; Einzelheiten in `verhandlung-spielraum.md`.

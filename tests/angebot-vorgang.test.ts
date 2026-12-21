@@ -129,13 +129,14 @@ describe("Anlegen", () => {
 
   it("ABLOESE-RATEN: mit Stempel zaehlt nur Sofortbetrag + Rate dieser Saison (reserviert und Vorstand), ohne Stempel wird alles sofort gerechnet", () => {
     const mitStempel = (gs: any) => ({ ...gs, seasonState: { ...gs.seasonState, abloeseRaten: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } } });
-    // 12 C, 6 sofort, drei Raten zu 2; die Mitte (Spieltag 10) steht aus, also faellt die erste Rate in diese Saison: 8 diese Saison, 4 spaeter.
+    // 12 C, 6 sofort, drei Raten zu 2. ZEITVERSATZ-FIX (21.12.): ausgefuehrt wird erst im Fenster NACH der Mitte, dort faellt die erste Rate in die naechste Saison,
+    // also zaehlt schon bei der Antwort nur der Sofortbetrag (6) in dieser Saison, die 6 Raten folgen spaeter.
     const r = legeAngebotAn(mitStempel(spielstand()), { kaeuferTeamId: "M1", playerId: "p1", betrag: 12, raten: 3, sofort: 6 });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.angebot).toMatchObject({ betrag: 12, raten: 3, sofort: 6, reserviert: 8 });
-    expect(angebotReserviert(r.gameState, "M1")).toBe(8);
-    // Der Vorstand gibt 9 frei: 12 auf einmal scheitert, 8 diese Saison passen.
+    expect(r.angebot).toMatchObject({ betrag: 12, raten: 3, sofort: 6, reserviert: 6 });
+    expect(angebotReserviert(r.gameState, "M1")).toBe(6);
+    // Der Vorstand gibt 9 frei: 12 auf einmal scheitert, 6 diese Saison passen.
     dienst.vorstandFrei = 9;
     expect(legeAngebotAn(mitStempel(spielstand()), { kaeuferTeamId: "M1", playerId: "p1", betrag: 12 })).toEqual({ ok: false, grund: "vorstand_budget" });
     expect(legeAngebotAn(mitStempel(spielstand()), { kaeuferTeamId: "M1", playerId: "p1", betrag: 12, raten: 3, sofort: 6 }).ok).toBe(true);

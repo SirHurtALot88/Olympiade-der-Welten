@@ -19,7 +19,8 @@
  * Reine Funktionen; nichts hier fragt `process.env` (die Regel liefert `abloeseRatenAktivFuer`).
  */
 import type { AbloeseRate, AbloeseRatenPlan, GameState } from "@/lib/data/olyDataTypes";
-import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
+import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
+import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 
 /** Hoechstens so viele jaehrliche Raten je Ablöse (Chris 21.12.: „bis zu 5 Jahre“). */
 export const ABLOESE_RATEN_MAX = 5;
@@ -116,6 +117,17 @@ export function ersteRateSaisonJetzt(gameState: Pick<GameState, "season" | "matc
   return mitteStehtNochAus(gameState) ? jetzt : jetzt + 1;
 }
 
+/**
+ * ZEITVERSATZ-FIX (21.12.): ein ANGEBOT wird im Spieltagsabschluss beantwortet, aber nur im Transferfenster ausgefuehrt (Saisonmitte, Saisonwechsel; beide liegen NACH der Mitte,
+ * die erste Rate faellt dort in die naechste Saison). Wer die Raten schon bei der Antwort mit „erste Rate diese Saison“ rechnet (vor der Mitte), bewertet sie anders, als sie
+ * spaeter gebucht werden. Diese Saisonnummer gilt fuer Antwort, Reservierung und Anzeige: ist jetzt ein Fenster offen, faellt der Kauf JETZT, sonst im naechsten Fenster
+ * (nach der Mitte), also in die naechste Saison.
+ */
+export function ersteRateSaisonFuerAngebot(gameState: GameState): number {
+  const fensterJetzt = istMittelFensterOffen(gameState) || istWechselFensterOffen(gameState);
+  return fensterJetzt ? ersteRateSaisonJetzt(gameState) : abloeseSaisonNr(gameState.season.id) + 1;
+}
+
 /** Was eine Zerlegung in der Saison `saison` belegt: Anzahlung (nur in der Kaufsaison) plus die Raten dieser Saison. */
 export function belegungInSaison(zerlegung: { sofort: number; raten: readonly AbloeseRate[] }, saison: number, kaufSaison: number): number {
   const rate = zerlegung.raten.filter((r) => r.saison === saison).reduce((s, r) => s + r.betrag, 0);
@@ -123,7 +135,10 @@ export function belegungInSaison(zerlegung: { sofort: number; raten: readonly Ab
 }
 
 /** Der Teil einer Ablöse, der in der LAUFENDEN Saison vom Topf abgeht (fuer Pruefung, Reservierung und Anzeige eines Angebots). */
-export function ratenAnteilDerSaison(gameState: Pick<GameState, "season" | "matchdayState">, eingabe: { betrag: number; raten?: number | null; sofort?: number | null }): {
+export function ratenAnteilDerSaison(
+  gameState: Pick<GameState, "season" | "matchdayState">,
+  eingabe: { betrag: number; raten?: number | null; sofort?: number | null; ersteRateSaison?: number | null },
+): {
   gesamt: number;
   sofort: number;
   dieseSaison: number;
@@ -135,7 +150,7 @@ export function ratenAnteilDerSaison(gameState: Pick<GameState, "season" | "matc
     betrag: eingabe.betrag,
     raten: eingabe.raten ?? 0,
     sofort: eingabe.sofort ?? null,
-    ersteRateSaison: ersteRateSaisonJetzt(gameState),
+    ersteRateSaison: eingabe.ersteRateSaison ?? ersteRateSaisonJetzt(gameState),
   });
   const dieseSaison = belegungInSaison(z, saison, saison);
   return { gesamt: z.gesamt, sofort: z.sofort, dieseSaison, spaeter: r2(z.gesamt - dieseSaison), zerlegung: z };
@@ -202,10 +217,10 @@ export type VerkaeuferRatenUrteil =
  */
 export function verkaeuferRatenUrteil(
   gameState: Pick<GameState, "season" | "matchdayState">,
-  eingabe: { betrag: number; sofort?: number | null; raten?: number | null; richtpreis: number; lage: VerkaeuferKassenlage; bandUnten: number },
+  eingabe: { betrag: number; sofort?: number | null; raten?: number | null; richtpreis: number; lage: VerkaeuferKassenlage; bandUnten: number; ersteRateSaison?: number | null },
 ): VerkaeuferRatenUrteil {
   const kaufSaison = abloeseSaisonNr(gameState.season.id);
-  const z = ratenAnteilDerSaison(gameState, { betrag: eingabe.betrag, raten: eingabe.raten, sofort: eingabe.sofort }).zerlegung;
+  const z = ratenAnteilDerSaison(gameState, { betrag: eingabe.betrag, raten: eingabe.raten, sofort: eingabe.sofort, ersteRateSaison: eingabe.ersteRateSaison }).zerlegung;
   const satz = abzinsungssatz(eingabe.lage);
   const barwert = ratenBarwert(z, kaufSaison, satz);
   const richtpreis = eingabe.richtpreis;

@@ -1,5 +1,7 @@
 # Verhandlung mit Geduld und Scheitern (Stempel `verhandlungGeduld`, 21.12.)
 
+**Weiter ausgebaut in `verhandlung-spielraum.md`** (verdeckter Spielraum je Klub, schrittweises Gegenangebot, Vorliebe Geld jetzt oder Raten, Zähler, Gehalt und Handgeld im Kasten). Die festen Schwellen unten gelten mit `OLY_VERHANDLUNG_SPIELRAUM=alt` bzw. in Spielen ohne den Spielraum-Stempel.
+
 Lesen: bei jeder Änderung an Angeboten zwischen Teams, am Angebotskasten im Spielerprofil, an der Verkäufer-KI und an Absagen.
 
 **Chris, 21.12. (wörtlich, gekürzt):** „Ich hätte lieber Regler für Ablösethemen, wo man in 0,5er Schritten regeln kann. Beim Gehalt 0,1er, wie bisher. 0,5er bei der Ablöse und bei Boni. 5 % Schritte beim Weiterverkauf. Der verkaufende Part, also die KI, macht mir schon einen Vorschlag, wie sie sich das am liebsten vorstellt, und dann kann man den Regler drehen und nachverhandeln. Das soll nicht zu einfach sein, aber nicht unschaffbar. Ab einem gewissen Punkt soll es unschaffbar sein: Ich gebe 60 Millionen über 4 Raten, er will 70 sofort, das ist fernab von Gut und Böse. Dann sagt er: Das ist mein letztes Angebot, man kann es annehmen oder nicht, oder die Verhandlungen scheitern. Verhandlungen sollen nicht immer funktionieren, wie im echten Leben, bei Transfers und bei Vertragsgesprächen mit Spielern.“

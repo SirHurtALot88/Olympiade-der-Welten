@@ -21,15 +21,20 @@ function spielstand(angebote: unknown[]): GameState {
   } as unknown as GameState;
 }
 
-const daten = { playerId: "p1", teamId: "V1", teamName: "Eisenfaust FC", marketValue: 60 } as unknown as PlayerDetailDrawerData;
+const daten = { playerId: "p1", teamId: "V1", teamName: "Eisenfaust FC", marketValue: 60, gender: "m" } as unknown as PlayerDetailDrawerData;
 const angebot = (extra: Record<string, unknown>) => ({
   id: "a1", seasonId: "season-1", anbieterart: "mensch", kaeuferTeamId: "M1", verkaeuferTeamId: "V1", playerId: "p1", activePlayerId: "r1",
   betrag: 60, gestelltAm: null, status: "offen", reserviert: 15, runde: 1, ...extra,
 });
 
-function wunsch(geduld: number): VerhandlungsWunsch {
-  return { ok: true, richtpreis: 69.4, wunsch: { betrag: 70, sofort: 70, raten: 0 }, lage: "normal", satz: 0.12, geduld, sperreRest: 0 };
+function wunsch(geduld: number, extra: Record<string, unknown> = {}): VerhandlungsWunsch {
+  return { ok: true, richtpreis: 69.4, wunsch: { betrag: 70, sofort: 70, raten: 0 }, lage: "normal", satz: 0.12, geduld, sperreRest: 0, ...extra } as VerhandlungsWunsch;
 }
+
+/** S1 (21.12.): der Spieler im Kasten: Gehalt, Laufzeit, Handgeld und die Grenzen des Vorstands; `eng` = Kasse und Gehaltsbudget reichen nicht. */
+const paket = (eng: boolean) => ({
+  gehalt: 9.4, laufzeit: 3, handgeld: 3.8, handgeldKlasse: "star", kasseFrei: eng ? 60 : 120, rahmen: { abloeseFrei: eng ? 55 : 90, gehaltFrei: eng ? 6 : 12 }, unterPflichtkader: false,
+});
 
 function Wurzel() {
   const modus = new URLSearchParams(location.search).get("modus") ?? "vorschlag";
@@ -37,11 +42,15 @@ function Wurzel() {
     modus === "gegenangebot" ? [angebot({ status: "gegenforderung", betrag: 64, sofort: null, raten: null, gegenBetrag: 70, gegenSofort: 70, gegenRaten: 0, geduld: 75 })]
     : modus === "letztes" ? [angebot({ status: "gegenforderung", betrag: 54, runde: 3, sofort: 0, raten: 4, reserviert: 13.5, gegenBetrag: 82.5, gegenSofort: 0, gegenRaten: 4, geduld: 0, letztes: true })]
     : modus === "gescheitert" ? [angebot({ status: "abgelehnt", betrag: 40, grund: "verhandlung_geplatzt", reserviert: 0, runde: 2 })]
+    : modus === "spielraum-runde2" ? [angebot({ status: "gegenforderung", betrag: 66, runde: 2, sofort: null, raten: null, gegenBetrag: 68, gegenSofort: 68, gegenRaten: 0, geduld: 65, verhandlungForderung: 67.6 })]
     : [];
   const antwort: VerhandlungsWunsch =
     modus === "gescheitert" ? { ok: false, grund: "verhandlung_gesperrt", sperreRest: 3 }
     : modus === "gegenangebot" ? wunsch(75)
     : modus === "letztes" ? wunsch(0)
+    : modus === "paket" ? wunsch(100, { satz: 0.18, vorliebe: "cash", hinweis: "Uns wäre Geld jetzt lieber.", paket: paket(false) })
+    : modus === "paket-rot" ? wunsch(100, { satz: 0.06, vorliebe: "raten", hinweis: "Verteilt über ein paar Jahre können wir damit rechnen.", paket: paket(true) })
+    : modus === "spielraum-runde2" ? wunsch(65, { satz: 0.18, vorliebe: "cash", hinweis: "Uns wäre Geld jetzt lieber.", paket: paket(false) })
     : wunsch(100);
   const weg = {
     meinTeamId: "M1",

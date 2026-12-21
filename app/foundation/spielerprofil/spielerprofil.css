@@ -572,6 +572,10 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-ent .spr-angebot select { padding: 0.3em 0.5em; border-radius: 0.35em; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche); color: var(--bc-tinte); font-family: var(--schrift-zahl); font-size: 1.05em; }
 .spr-ent .spr-angebot .is-plus { color: var(--bc-gruen, #8fd18f); }
 .spr-ent .spr-angebot .is-minus { color: var(--bc-rot, #e48b8b); }
+/* VERHANDLUNG-SPIELRAUM (21.12.): Vorliebe des Klubs als Satz, Paket-Zeilen (Gehalt, Laufzeit, Handgeld, Summe dieser Saison). */
+.spr-ent .spr-angebot-hinweis { font-style: italic; opacity: 0.85; }
+.spr-ent .spr-angebot-paket { display: grid; gap: 0.2em; padding: 0.4em 0.6em; border-left: 2px solid var(--bc-gold, #d9b45a); }
+.spr-ent .spr-angebot-paket b { font-variant-numeric: tabular-nums; }
 /* VERHANDLUNG (21.12.): Regler, Geduld, Spruch des Verkaeufers. */
 .spr-ent .spr-angebot-kopf { display: flex; align-items: baseline; gap: 0.8em; flex-wrap: wrap; }
 .spr-ent .spr-angebot-geduld { display: inline-flex; align-items: center; gap: 0.4em; }

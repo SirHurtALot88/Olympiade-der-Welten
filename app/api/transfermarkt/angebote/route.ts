@@ -12,6 +12,7 @@ import {
   fuehreAngeboteAus,
   legeAngebotAn,
   nimmAngebotZurueck,
+  angebotPaketFuer,
   verhandlungsWunschFuer,
   type AngebotAenderungErgebnis,
 } from "@/lib/market/angebot-vorgang";
@@ -86,7 +87,10 @@ export async function POST(request: Request) {
     if (aktion === "wunsch") {
       const playerId = body.playerId?.trim() ?? "";
       if (!playerId) return NextResponse.json({ success: false, error: "playerId ist noetig." }, { status: 400 });
-      return NextResponse.json({ success: true, wunsch: verhandlungsWunschFuer(gameState, teamId, playerId, saveId) });
+      const wunsch = verhandlungsWunschFuer(gameState, teamId, playerId, saveId);
+      // S1: der Spieler im Kasten (Gehalt, Laufzeit, Handgeld, Rahmen des Vorstands) aus derselben Vorschau wie der echte Kauf.
+      const paket = wunsch.ok ? angebotPaketFuer(gameState, saveId, teamId, playerId, wunsch.richtpreis) : null;
+      return NextResponse.json({ success: true, wunsch: wunsch.ok ? { ...wunsch, paket } : wunsch });
     }
 
     const alsVerkaeufer = aktion === "annehmen" || aktion === "ablehnen" || aktion === "gegenfordern";
