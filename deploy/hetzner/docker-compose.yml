@@ -480,6 +480,8 @@ services:
       OLY_VORSTAND_GEHALT_BASIS: ${OLY_VORSTAND_GEHALT_BASIS:-}
       # ausland-gehalt-welt (lib/resolve/ausland-gehalt-welt.ts, docs/regeln/schatten-welt.md): leer = neue Spiele mit Weltpreis im Ausland (nur neue Spiele), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_AUSLAND_GEHALT_WELT: ${OLY_AUSLAND_GEHALT_WELT:-}
+      # karriere-ende (lib/resolve/karriere-ende.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KARRIERE_ENDE: ${OLY_KARRIERE_ENDE:-}
       # vertragslose-angebot (lib/resolve/vertragslose-angebot.ts, docs/regeln/gehalts-markt.md): Standard "neu" (Vertragslose bieten sich selbst an, Einigung kann scheitern, Anzeige normal/jetzt; nur mit OLY_GEHALTS_MARKT=neu und OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_VERTRAGSLOSE_ANGEBOT: ${OLY_VERTRAGSLOSE_ANGEBOT:-neu}
       # laufzeit-tendenz (lib/resolve/laufzeit-tendenz.ts, docs/regeln/laufzeit-tendenz.md): leer = neu (Standard seit 20.12.: Laufzeit als Tendenz statt harter Ablehnung, Fit und Teamruf als Hebel, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

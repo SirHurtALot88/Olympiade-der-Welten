@@ -64,6 +64,8 @@ import { sponsorRegelFuerSpielmodus } from "@/lib/resolve/sponsor-regel";
 import { stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
 import { stempleAlterRegel } from "@/lib/resolve/alter-regel";
 import { ergaenzeLebenslaeufe } from "@/lib/alter/lebenslauf";
+import { gebeWiedergeburtenMitNeuberechnung } from "@/lib/alter/karriere-ende-saisonwechsel";
+import { fuehreKarriereEndenAus } from "@/lib/alter/karriere-ende";
 import { uebertragFuerSaisonwechsel } from "@/lib/sponsors/sponsor-topf-uebertrag";
 import { ueberfuehreAltvertraege } from "@/lib/sponsors/sponsor-topf-wahl";
 
@@ -555,10 +557,15 @@ function carryOverTeamCaptains(previousGameState: GameState, nextSeasonId: strin
 }
 
 function buildNextSeasonGameState(
-  inputSave: PersistedSaveGame,
+  inputSaveVorKarriereEnde: PersistedSaveGame,
   opts?: { transferPipelineFast?: boolean },
 ): { gameState: GameState; auditLog: PreSeasonWorkflowLogRecord } {
   const transferPipelineFast = opts?.transferPipelineFast ?? isTransferPipelineFastMode();
+  // KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): normalerweise lief es schon im Schritt Spielerentwicklung des Assistenten (idempotent ueber das Buch). Wer den Saisonwechsel
+  // ohne den Assistenten erreicht (Sim, Schnellpfad), bekommt es hier nachgeholt, VOR dem Vertrags-Tick (ein Rentner wird nie verlaengert). Ohne Regel dieselbe Referenz.
+  const gameStateMitKarriereEnden = fuehreKarriereEndenAus(inputSaveVorKarriereEnde.saveId, inputSaveVorKarriereEnde.gameState);
+  const inputSave: PersistedSaveGame =
+    gameStateMitKarriereEnden === inputSaveVorKarriereEnde.gameState ? inputSaveVorKarriereEnde : { ...inputSaveVorKarriereEnde, gameState: gameStateMitKarriereEnden };
   // KERN DES SAISON-LOOPS: Vertragsalterung GENAU EINMAL pro echtem Saisonübergang anwenden. Der Tick
   // schreibt contractLength/Status/Gehaltsplan fort, lässt 0-Jahres-Verträge auslaufen (Free-Agent-
   // Exit-Cash fließt in team.cash) und fährt KI-Verlängern/-Freigeben. Menschen-Teams altern EBENSO
@@ -988,9 +995,13 @@ function buildNextSeasonGameState(
   // KADER-REGEL (29.11.): einmalig +40 C je Team in die Kasse, wenn die Regel in dieser Saison zum ersten Mal gilt; gespeicherte Strategieziele ruecken mit.
   // ALTER (19.12., lib/alter/lebenslauf.ts): Stempel der neuen Saison; Spieler ohne Lebenslauf (Spielstand von vor der Regel, neue Spieler) bekommen
   // hier einen. Das Alter selbst steigt von selbst (Basis + Saisonen), hier muss nichts fortgeschrieben werden.
-  const nextGameState = ergaenzeLebenslaeufe(
+  // KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): wer in der abgeschlossenen Saison sein Karriereende hatte, kommt mit 18 als „Leben 2“ in den Pool. Ohne Regel dieselbe Referenz.
+  const nextGameState = gebeWiedergeburtenMitNeuberechnung(
     save.saveId,
-    stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(nextGameStateOhneVorab))),
+    ergaenzeLebenslaeufe(
+      save.saveId,
+      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(nextGameStateOhneVorab))),
+    ),
   );
 
   // Apron-Linien werden hier BEWUSST NICHT MEHR eingefroren. Ein frueherer Stand tat es und

@@ -1,0 +1,280 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  KARRIERE_ZAHLEN,
+  entscheideKarriereEnden,
+  fuehreKarriereEndenAus,
+  gebeWiedergeburten,
+  istLetzteSaison,
+  karriereBuchVon,
+  neueAttribute,
+  weiterChance,
+} from "@/lib/alter/karriere-ende";
+import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
+import type { GameState, Player, PlayerLifecycleRecord } from "@/lib/data/olyDataTypes";
+
+const ATTR = ["power", "health", "determination", "stamina", "intelligence", "awareness", "speed", "dexterity", "charisma", "will", "spirit", "torment"] as const;
+
+function spieler(id: string, wert: number): Player {
+  const sheet = Object.fromEntries(ATTR.map((a, i) => [a, wert + (i % 4) * 3])) as Record<(typeof ATTR)[number], number>;
+  return {
+    id,
+    name: `Spieler ${id}`,
+    rating: wert,
+    marketValue: 10,
+    salaryDemand: 1,
+    className: "Kaempfer",
+    race: "Human",
+    alignment: "neutral",
+    gender: "m",
+    subclasses: [],
+    traitsPositive: [],
+    traitsNegative: [],
+    coreStats: { pow: wert, spe: wert, men: wert, soc: wert },
+    attributeSheetStats: sheet,
+    preferredDisciplineIds: [],
+    disciplineRatings: {},
+    disciplineTierCounts: { above20: 0, above40: 0, above60: 0, above80: 0 },
+    flavorEn: "",
+    flavorDe: "",
+    fatigue: 3,
+    form: 0,
+    potential: wert + 10,
+  } as unknown as Player;
+}
+
+function lauf(playerId: string, alterBasis: number, karriereEnde: number, extra: Partial<PlayerLifecycleRecord> = {}): PlayerLifecycleRecord {
+  return { playerId, alterBasis, basisSaison: 1, entwicklung: "normal", verlauf: "regel", abbauStart: karriereEnde - 2, abbauTempo: 0.045, karriereEnde, leben: 1, ...extra };
+}
+
+function stempel(feld: string) {
+  return { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ...(feld === "karriereEnde" ? { ursprung: "neu" } : {}) };
+}
+
+/** 20 Spieltage, `gebucht` davon gewertet; drei Alte (Karriereende erreicht), ein Junger. */
+function spielstand(gebucht: number): GameState {
+  const ids = Array.from({ length: 20 }, (_, i) => `season-1-md-${i + 1}`);
+  return {
+    scenarioMeta: { gameMode: "battle" },
+    season: { id: "season-1", name: "Season 1", matchdayIds: ids },
+    seasonState: {
+      seasonId: "season-1",
+      matchdayResults: ids.slice(0, gebucht).map((matchdayId) => ({ seasonId: "season-1", matchdayId })),
+      standings: { T1: { points: 30 }, T2: { points: 10 } },
+      karriereEnde: stempel("karriereEnde"),
+      alterRegel: stempel("alterRegel"),
+    },
+    matchdayState: {},
+    teams: [{ teamId: "T1" }, { teamId: "T2" }],
+    players: [spieler("alt1", 70), spieler("alt2", 55), spieler("pool", 40), spieler("jung", 50)],
+    rosters: [
+      { id: "r1", teamId: "T1", playerId: "alt1", contractLength: 1, salary: 5, upkeep: 5 },
+      { id: "r2", teamId: "T2", playerId: "alt2", contractLength: 2, salary: 3, upkeep: 3 },
+      { id: "r3", teamId: "T2", playerId: "jung", contractLength: 2, salary: 3, upkeep: 3 },
+    ],
+    playerLifecycle: [lauf("alt1", 36, 34), lauf("alt2", 35, 35), lauf("pool", 40, 38), lauf("jung", 22, 36)],
+    playerPotential: [
+      { playerId: "alt1", potentialBand: "high", hiddenPotentialScore: 80, confidence: 1, source: "generated", hiddenAttributeCeiling: Object.fromEntries(ATTR.map((a) => [a, 90])) },
+      { playerId: "alt2", potentialBand: "medium", hiddenPotentialScore: 60, confidence: 1, source: "generated" },
+      { playerId: "pool", potentialBand: "low", hiddenPotentialScore: 45, confidence: 1, source: "generated" },
+      { playerId: "jung", potentialBand: "medium", hiddenPotentialScore: 70, confidence: 1, source: "generated" },
+    ],
+    logs: [],
+    schattenWelt: { version: 1, angelegtNach: 0, letzterAbschluss: 0, verlauf: [], teams: [{ id: "AUR-1-01", k: "AUR", liga: 1, kasse: 0, spieler: [{ p: "pool", g: 1, e: 2 }, { p: "andere", g: 1, e: 2 }] }] },
+  } as unknown as GameState;
+}
+
+const ENV = ["OLY_KARRIERE_ENDE", "NEXT_PUBLIC_OLY_KARRIERE_ENDE"] as const;
+const gemerkt: Record<string, string | undefined> = {};
+
+describe("karriere-ende: Chance", () => {
+  const basis = { zusatzJahre: 0, verlauf: "regel" as const, ehrgeiz: 50, professionalitaet: 50, verletzt: false, teamDrittel: null };
+  it("sinkt mit jedem Zusatzjahr, bleibt aber immer ueber 0 (kein festes Hoechstalter)", () => {
+    const chancen = [0, 1, 2, 3, 6, 12].map((zusatzJahre) => weiterChance({ ...basis, zusatzJahre }));
+    for (let i = 1; i < chancen.length; i += 1) expect(chancen[i]!).toBeLessThan(chancen[i - 1]!);
+    expect(chancen[0]).toBeCloseTo(KARRIERE_ZAHLEN.weiterBasis, 2);
+    expect(chancen[chancen.length - 1]).toBeGreaterThanOrEqual(KARRIERE_ZAHLEN.minimum);
+  });
+  it("Ehrgeiz, Professionalitaet und Dauerlaeufer heben sie, Verletzung und Fruehabbau senken sie", () => {
+    const mitte = weiterChance(basis);
+    expect(weiterChance({ ...basis, ehrgeiz: 100 })).toBeGreaterThan(mitte);
+    expect(weiterChance({ ...basis, professionalitaet: 100 })).toBeGreaterThan(mitte);
+    expect(weiterChance({ ...basis, verlauf: "dauerlaeufer" })).toBeGreaterThan(mitte);
+    expect(weiterChance({ ...basis, verletzt: true })).toBeLessThan(mitte);
+    expect(weiterChance({ ...basis, verlauf: "fruehabbau" })).toBeLessThan(mitte);
+    expect(weiterChance({ ...basis, teamDrittel: "oben" })).toBeGreaterThan(mitte);
+  });
+  it("bleibt in den Grenzen", () => {
+    const hoch = weiterChance({ ...basis, ehrgeiz: 100, professionalitaet: 100, verlauf: "dauerlaeufer", teamDrittel: "oben" });
+    expect(hoch).toBeLessThanOrEqual(KARRIERE_ZAHLEN.maximum);
+  });
+});
+
+describe("karriere-ende: Entscheidung am Spieltag 10", () => {
+  beforeEach(() => {
+    for (const n of ENV) {
+      gemerkt[n] = process.env[n];
+      delete process.env[n];
+    }
+  });
+  afterEach(() => {
+    for (const n of ENV) {
+      if (gemerkt[n] === undefined) delete process.env[n];
+      else process.env[n] = gemerkt[n];
+    }
+  });
+
+  it("vor der Saisonmitte nichts, danach genau einmal, nur fuer Spieler am Karriereende-Alter", () => {
+    const frueh = spielstand(9);
+    expect(entscheideKarriereEnden("save-a", frueh)).toBe(frueh);
+    const mitte = spielstand(10);
+    const nach = entscheideKarriereEnden("save-a", mitte);
+    const buch = karriereBuchVon(nach)!;
+    expect(buch).toBeTruthy();
+    expect(buch.spieltag).toBe(10);
+    expect(buch.entscheidungen.map((e) => e.playerId).sort()).toEqual(["alt1", "alt2", "pool"]);
+    const alt1 = buch.entscheidungen.find((e) => e.playerId === "alt1")!;
+    expect(alt1.alter).toBe(36);
+    expect(alt1.zusatzJahre).toBe(2);
+    expect(alt1.teamId).toBe("T1");
+    expect(buch.entscheidungen.find((e) => e.playerId === "pool")!.teamId).toBeNull();
+    expect(buch.entscheidungen.find((e) => e.playerId === "alt2")!.zusatzJahre).toBe(0);
+    expect(entscheideKarriereEnden("save-a", nach)).toBe(nach);
+  });
+
+  it("deterministisch je Spielstand-Kennung, andere Kennung darf anders ziehen", () => {
+    const a = karriereBuchVon(entscheideKarriereEnden("save-a", spielstand(10)))!;
+    const b = karriereBuchVon(entscheideKarriereEnden("save-a", spielstand(10)))!;
+    expect(b.entscheidungen).toEqual(a.entscheidungen);
+    const viele = Array.from({ length: 40 }, (_, i) => karriereBuchVon(entscheideKarriereEnden(`s${i}`, spielstand(10)))!.entscheidungen.filter((e) => e.ende).length);
+    expect(new Set(viele).size).toBeGreaterThan(1);
+  });
+
+  it("ohne Stempel, Notbremse oder Alter-Regel keine Entscheidung", () => {
+    const alt = spielstand(10);
+    (alt.seasonState as { karriereEnde?: unknown }).karriereEnde = { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] };
+    expect(entscheideKarriereEnden("save-a", alt)).toBe(alt);
+    const ohneAlter = spielstand(10);
+    (ohneAlter.seasonState as { alterRegel?: unknown }).alterRegel = { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] };
+    expect(entscheideKarriereEnden("save-a", ohneAlter)).toBe(ohneAlter);
+    process.env.OLY_KARRIERE_ENDE = "alt-sofort";
+    const sofort = spielstand(10);
+    expect(entscheideKarriereEnden("save-a", sofort)).toBe(sofort);
+  });
+
+  it("istLetzteSaison liest die Entscheidung", () => {
+    const nach = entscheideKarriereEnden("save-a", spielstand(10));
+    const buch = karriereBuchVon(nach)!;
+    for (const e of buch.entscheidungen) expect(istLetzteSaison(nach, e.playerId)).toBe(e.ende);
+    expect(istLetzteSaison(nach, "jung")).toBe(false);
+  });
+});
+
+function mitFesterEntscheidung(gebucht = 20): GameState {
+  const gs = spielstand(gebucht);
+  return {
+    ...gs,
+    seasonState: {
+      ...gs.seasonState,
+      karriereBuch: {
+        seasonId: "season-1",
+        saison: 1,
+        spieltag: 10,
+        ausgefuehrt: false,
+        wiedergeboren: false,
+        entscheidungen: [
+          { playerId: "alt1", teamId: "T1", alter: 36, zusatzJahre: 2, chance: 0.2, ende: true },
+          { playerId: "alt2", teamId: "T2", alter: 35, zusatzJahre: 0, chance: 0.4, ende: false },
+          { playerId: "pool", teamId: null, alter: 40, zusatzJahre: 2, chance: 0.2, ende: true },
+        ],
+      },
+    },
+  } as GameState;
+}
+
+describe("karriere-ende: Ausfuehrung am Saisonende", () => {
+  it("Karriereenden verlassen Kader und Auslandsklub ohne Zahlung, die anderen bleiben", () => {
+    const gs = mitFesterEntscheidung();
+    const nach = fuehreKarriereEndenAus("save-a", gs);
+    expect(nach.rosters.map((r) => r.playerId).sort()).toEqual(["alt2", "jung"]);
+    expect(nach.schattenWelt!.teams[0]!.spieler.map((v) => v.p)).toEqual(["andere"]);
+    expect(karriereBuchVon(nach)!.ausgefuehrt).toBe(true);
+    const ereignisse = nach.seasonState.contractEvents ?? [];
+    expect(ereignisse).toHaveLength(1);
+    expect(ereignisse[0]).toMatchObject({ playerId: "alt1", teamId: "T1", exitValue: 0, newLength: 0, decisionReason: "karriere_ende" });
+    expect(nach.teams).toEqual(gs.teams);
+    expect(fuehreKarriereEndenAus("save-a", nach)).toBe(nach);
+  });
+
+  it("holt eine verpasste Entscheidung am Saisonende nach", () => {
+    const nach = fuehreKarriereEndenAus("save-a", spielstand(20));
+    const buch = karriereBuchVon(nach)!;
+    expect(buch.ausgefuehrt).toBe(true);
+    expect(buch.entscheidungen.length).toBe(3);
+    const ende = new Set(buch.entscheidungen.filter((e) => e.ende).map((e) => e.playerId));
+    expect(nach.rosters.some((r) => ende.has(r.playerId))).toBe(false);
+  });
+});
+
+describe("karriere-ende: Wiedergeburt zum Saisonwechsel", () => {
+  function naechsteSaison(): GameState {
+    const gs = fuehreKarriereEndenAus("save-a", mitFesterEntscheidung());
+    return { ...gs, season: { ...gs.season, id: "season-2", name: "Season 2" }, seasonState: { ...gs.seasonState, seasonId: "season-2" } } as GameState;
+  }
+
+  it("gleicher Spieler, Leben 2, Alter 18, Start 55 bis 72 % des neuen Potenzials, Potenzial hoechstens 95", () => {
+    const { gameState, ids } = gebeWiedergeburten("save-a", naechsteSaison());
+    expect(ids.sort()).toEqual(["alt1", "pool"]);
+    for (const id of ids) {
+      const lauf = gameState.playerLifecycle!.find((l) => l.playerId === id)!;
+      expect(lauf.leben).toBe(2);
+      expect(lauf.alterBasis).toBe(18);
+      expect(lauf.basisSaison).toBe(2);
+      expect(lauf.fruehere).toHaveLength(1);
+      expect(lauf.fruehere![0]).toMatchObject({ leben: 1, saison: 1 });
+      const p = gameState.players.find((x) => x.id === id)!;
+      expect(p.name).toBe(`Spieler ${id}`);
+      const pot = gameState.playerPotential!.find((r) => r.playerId === id)!.hiddenPotentialScore!;
+      expect(pot).toBeLessThanOrEqual(KARRIERE_ZAHLEN.potenzialMax);
+      expect(pot).toBeGreaterThanOrEqual(KARRIERE_ZAHLEN.potenzialMin);
+      const start = gesamtwertAusAttributen(p.attributeSheetStats as never);
+      expect(start / pot).toBeGreaterThan(KARRIERE_ZAHLEN.startVon - 0.06);
+      expect(start / pot).toBeLessThan(KARRIERE_ZAHLEN.startBis + 0.06);
+      expect(p.fatigue).toBe(0);
+    }
+    const alt1Vorher = naechsteSaison().playerPotential!.find((r) => r.playerId === "alt1")!;
+    expect(Math.abs(gameState.playerPotential!.find((r) => r.playerId === "alt1")!.hiddenPotentialScore! - alt1Vorher.hiddenPotentialScore!)).toBeLessThanOrEqual(KARRIERE_ZAHLEN.potenzialStreuung + 8);
+    // Unbeteiligte bleiben dieselbe Referenz.
+    const vorher = naechsteSaison();
+    const nachher = gebeWiedergeburten("save-a", vorher).gameState;
+    expect(nachher.players.find((p) => p.id === "jung")).toBe(vorher.players.find((p) => p.id === "jung"));
+    expect(nachher.playerLifecycle!.find((l) => l.playerId === "jung")).toBe(vorher.playerLifecycle!.find((l) => l.playerId === "jung"));
+    expect(karriereBuchVon(nachher)).toBeNull();
+    expect(nachher.seasonState.karriereBuch!.wiedergeboren).toBe(true);
+  });
+
+  it("idempotent, deterministisch und nur nach der Ausfuehrung", () => {
+    const erst = gebeWiedergeburten("save-a", naechsteSaison());
+    expect(gebeWiedergeburten("save-a", erst.gameState).ids).toEqual([]);
+    const nochmal = gebeWiedergeburten("save-a", naechsteSaison());
+    expect(nochmal.gameState.players.find((p) => p.id === "alt1")!.attributeSheetStats).toEqual(erst.gameState.players.find((p) => p.id === "alt1")!.attributeSheetStats);
+    // In derselben Saison (Buch gehoert zur laufenden Saison) und vor der Ausfuehrung: nichts.
+    const gleiche = mitFesterEntscheidung();
+    expect(gebeWiedergeburten("save-a", gleiche).ids).toEqual([]);
+    const nichtAusgefuehrt = { ...naechsteSaison() } as GameState;
+    nichtAusgefuehrt.seasonState = { ...nichtAusgefuehrt.seasonState, karriereBuch: { ...nichtAusgefuehrt.seasonState.karriereBuch!, ausgefuehrt: false } };
+    expect(gebeWiedergeburten("save-a", nichtAusgefuehrt).ids).toEqual([]);
+  });
+
+  it("neueAttribute trifft den Ziel-Gesamtwert und haelt die Form", () => {
+    const alt = Object.fromEntries(ATTR.map((a, i) => [a, 60 + i * 2])) as Record<(typeof ATTR)[number], number>;
+    let s = 1;
+    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const neu = neueAttribute(alt, 40, rnd);
+    expect(Math.abs(gesamtwertAusAttributen(neu) - 40)).toBeLessThan(1);
+    expect(neu.determination).toBeLessThan(neu.torment + 20);
+    for (const a of ATTR) {
+      expect(neu[a]).toBeGreaterThanOrEqual(1);
+      expect(neu[a]).toBeLessThanOrEqual(99);
+    }
+  });
+});

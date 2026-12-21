@@ -1,0 +1,29 @@
+# Karriereende und Wiedergeburt (Stempel `karriereEnde`, Scheibe A4, Chris 21.12.)
+
+**Anlass und Wortlaut (Chris 21.12.):** Der Charakter entscheidet **am Spieltag 10** (Saisonmitte), ob er noch eine Saison dranhängt oder sein **Karriereende** erreicht. Wiedergeburt **mit 18 zum Saisonwechsel, gleicher Name als „Leben 2“**. **Kein festes Höchstalter**, nur eine mit jedem Zusatzjahr sinkende Chance (Grundsatz keine Hardcaps). **Überall das Wort „Karriereende“**, nie „hört auf“ oder „Rücktritt“. Konzept `/mnt/project-files/alter/konzept.md` Abschnitt 8, Entwurf der Übersicht `/mnt/project-files/abnahme/saisonende-uebersicht-21-12/bericht.md`.
+
+## Ablauf (je Saison genau einmal, Buch `seasonState.karriereBuch`)
+
+| Wann | Was | Funktion |
+|---|---|---|
+| Spieltag 10 (nach `mittelSpieltagNummer`, im Spieltagsabschluss) | wer sein verdecktes Karriereende-Alter (`playerLifecycle[].karriereEnde`) erreicht oder überschritten hat, zieht „weiter“ oder „Karriereende“; gilt für Kader, Pool und Ausland gleich | `entscheideKarriereEnden` (Haken `fuehreKarriereEntscheidungenAus`) |
+| Saisonende, Schritt Spielerentwicklung, nach Entwicklung und Marktwert-Freeze, vor dem Vertrags-Tick | Vertrag endet **ohne Zahlung** (kein Ablösewert, kein Restgehalt, Ereignis `contract_expired_exit` mit `decisionReason: karriere_ende`, Wert 0); Spieler verlässt Kader und Auslandsklub | `fuehreKarriereEndenAus` |
+| Saisonwechsel (Pre-Season-Workflow) | gleicher Spieler, neues Leben, Alter 18, freier Spieler im Pool | `gebeWiedergeburtenMitNeuberechnung` (Rechnung `gebeWiedergeburten`) |
+
+Fehlt die Entscheidung (Spielstand erst nach der Mitte geladen), holt das Saisonende sie nach.
+
+## Zahlen (Regler `KARRIERE_ZAHLEN` in `lib/alter/karriere-ende.ts`)
+
+- **Chance auf ein Zusatzjahr:** 0,45 im ersten Jahr am Karriereende-Alter, je weiteres Zusatzjahr × 0,6 (0,45 / 0,27 / 0,16 / 0,10 …), immer zwischen 0,02 und 0,85. Dazu Ehrgeiz (±0,12 um 50), Professionalität (±0,08), Verlaufstyp (Dauerläufer +0,08, Frühabbau −0,08), Verletzung −0,10, Team im oberen Drittel +0,05, unteres −0,03. **Noch nicht drin:** Moral und Einsätze (eigene Scheibe), Mentor, Abschiedsspiel.
+- **Wiedergeburt:** neues Potenzial = altes + 10 % Zug zum Schnitt aller Spieler ± 15, zwischen 35 und 95. Start 55 bis 72 % des neuen Potenzials (Gesamtwert), gleiche Form der zwölf Attribute, je Attribut ± 6, Obergrenzen je Attribut rücken um denselben Abstand. Neue Entwicklungs- und Verlaufstypen, Frisch: Müdigkeit 0, Verletzung des alten Lebens endet. Bleibt: Name, Optik, Rasse, Klasse, Gesinnung, Eigenschaften, Akte. `fruehere` im Lebenslauf hält das alte Leben (Saison, Alter, Team, letzte Stärke).
+- Die Zufallsziehungen sind deterministisch (Spielstand-Kennung, Saison, Spieler), nie `Math.random`.
+
+## Stempel
+
+`seasonState.karriereEnde` (`lib/resolve/karriere-ende.ts`, Abfrage nur `karriereEndeFuer` bzw. `karriereEndeAktivFuer`), **nur neue Spiele** (Marke `ursprung: "neu"`, Muster Lohnklassen). Rückweg `OLY_KARRIERE_ENDE=alt`, Notbremse `alt-sofort` (keine Entscheidung, kein Karriereende, keine neue Wiedergeburt; gebuchte bleiben). Wirkt nur mit `alterRegel` = neu und Lebenslauf. **Keine Messung der Karriereenden je Saison ohne Chris' Ja** (Konzept: etwa 170 je Saison, Olympiade etwa 25).
+
+## Offen (Folge-Scheiben)
+
+Neuer Assistent-Schritt „Karriereenden“ mit Übersicht (Mockup `…/saisonende-uebersicht-21-12/mockup/index.html`), Meldungen (News, Inbox „X ist zurück“), „Letzte Saison“ in Profil und Inbox (`istLetzteSaison`), Pool-Entwicklung der Wiedergeborenen (A6), Mess-Lauf im Rechenmodell.
+
+**Tutorial-Satz:** kein Tutorial-Satz betroffen (noch nichts sichtbar).

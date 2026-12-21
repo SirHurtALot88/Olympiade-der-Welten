@@ -76,12 +76,12 @@ const STARTALTER_BAENDER: ReadonlyArray<readonly [number, number, number]> = [
 export const STERN_SCHWELLE = 65;
 const STERN_ALTER_VON = 24;
 const STERN_ALTER_BIS = 31;
-const KARRIERE_HOECHSTENS = 40;
+export const KARRIERE_HOECHSTENS = 40;
 const ABBAU_FRUEHESTENS = 26;
 const ABBAU_SPAETESTENS = 38;
 const SPIELBARES_MINDESTALTER = 18;
 
-function hash(text: string): number {
+export function hash(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i += 1) {
     h ^= text.charCodeAt(i);
@@ -91,7 +91,7 @@ function hash(text: string): number {
 }
 
 /** Kleiner deterministischer Zufallsstrom (mulberry32). */
-function strom(seed: number): () => number {
+export function strom(seed: number): () => number {
   let s = seed >>> 0;
   return () => {
     s = (s + 0x6d2b79f5) >>> 0;
@@ -123,6 +123,19 @@ function ziehGewichtet(rnd: () => number, liste: ReadonlyArray<readonly [number,
 
 const runde = (wert: number, stellen: number) => Math.round(wert * 10 ** stellen) / 10 ** stellen;
 
+/**
+ * Der verdeckte Verlauf EINES Lebens (Entwicklungstyp, Verlaufstyp, Abbaustart, Karriereende, Tempo) aus dem Zufallsstrom. Dieselbe Ziehung nutzt die Wiedergeburt
+ * (`lib/alter/karriere-ende.ts`) fuer das neue Leben; die Reihenfolge der Zuege darf sich nie aendern (stabile Spielstaende).
+ */
+export function ziehVerdeckterVerlauf(rnd: () => number): { entwicklung: Entwicklung; verlauf: Verlauf; abbauStart: number; karriereRoh: number; tempo: number } {
+  const entwicklung = ziehe(rnd, ENTWICKLUNGS_TYPEN).typ;
+  const verlaufDef = ziehe(rnd, VERLAUFS_TYPEN);
+  const abbauStart = Math.min(ABBAU_SPAETESTENS, Math.max(ABBAU_FRUEHESTENS, ziehGewichtet(rnd, ABBAU_START_GEWICHTE) + verlaufDef.abbauVerschiebung));
+  const karriereRoh = abbauStart + 1 + Math.floor(rnd() * 4) + verlaufDef.karriereZusatz;
+  const tempo = runde(ziehGewichtet(rnd, ABBAU_TEMPI) * verlaufDef.tempo, 4);
+  return { entwicklung, verlauf: verlaufDef.typ, abbauStart, karriereRoh, tempo };
+}
+
 type Ausgangswert = { playerId: string; rating: number; potenzial: number | null };
 
 /**
@@ -134,14 +147,7 @@ export function erzeugeLebenslaeufe(input: { saveId: string; saisonNummer: numbe
   const rnd = strom(hash(`${input.saveId}:alter-v1:${input.saisonNummer}:${spieler.length}`));
 
   // Verdeckter Verlauf je Spieler (Reihenfolge fest, damit der Zufallsstrom stabil bleibt).
-  const verdeckt = spieler.map(() => {
-    const entwicklung = ziehe(rnd, ENTWICKLUNGS_TYPEN).typ;
-    const verlaufDef = ziehe(rnd, VERLAUFS_TYPEN);
-    const abbauStart = Math.min(ABBAU_SPAETESTENS, Math.max(ABBAU_FRUEHESTENS, ziehGewichtet(rnd, ABBAU_START_GEWICHTE) + verlaufDef.abbauVerschiebung));
-    const karriereRoh = abbauStart + 1 + Math.floor(rnd() * 4) + verlaufDef.karriereZusatz;
-    const tempo = runde(ziehGewichtet(rnd, ABBAU_TEMPI) * verlaufDef.tempo, 4);
-    return { entwicklung, verlauf: verlaufDef.typ, abbauStart, karriereRoh, tempo };
-  });
+  const verdeckt = spieler.map(() => ziehVerdeckterVerlauf(rnd));
 
   // Startalter: Sterne eigenes Fenster, alle anderen nach Reife auf die Altersverteilung verteilt.
   const alter = new Array<number>(spieler.length).fill(0);
