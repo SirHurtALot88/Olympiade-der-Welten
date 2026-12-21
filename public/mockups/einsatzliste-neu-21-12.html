@@ -12,7 +12,7 @@
   - VEREINFACHT/ERFUNDEN: die Rechnung der echten Staerke und der Kosten (nur damit das Mockup beim Umstellen mitrechnet),
     die Rollenpassung der nicht aufgestellten Spieler, die beiden Leiden-Beispiele, die Rassen-/Klassen-Zeichen
     (nur in der Art der neuen flachen Icons, der echte Satz kommt aus dem Icon-Auftrag).
-  - URL-Schalter: ?szene=zeitfahren|schach|zustand|beide|vorschau|treppe|vorher  &still=1
+  - URL-Schalter: ?szene=zeitfahren|schach|beide|zustand|ziehen|vorschau|treppe|vorher  &still=1
   Die App (components/, app/) und der Motor sind nicht beruehrt.
 -->
 <style>
@@ -94,7 +94,7 @@ body.still .app{height:100vh}
 .knopf:hover{border-color:var(--gold);color:var(--gold)}
 
 /* ---------- Arbeitsflaeche ---------- */
-.arbeit{display:grid;grid-template-columns:48.8rem minmax(0,1fr) 20rem;gap:.7rem;min-height:0}
+.arbeit{display:grid;grid-template-columns:40.6rem minmax(0,1fr) 20rem;gap:.7rem;min-height:0}
 .tafel{background:var(--fl1);border:1px solid var(--linie);border-radius:.6rem;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
 
 /* ---------- Kader ---------- */
@@ -122,10 +122,18 @@ body.still .app{height:100vh}
 .th button.an{color:var(--gold)}
 .th button.haupt{color:var(--creme)}
 .trs{flex:1;min-height:0;display:flex;flex-direction:column}
-.tr{flex:1 1 0;min-height:0;max-height:3.5rem;border-bottom:1px solid rgba(244,230,196,.07);width:100%;position:relative}
+.tr{cursor:grab;flex:1 1 0;min-height:0;max-height:3.5rem;border-bottom:1px solid rgba(244,230,196,.07);width:100%;position:relative}
 .tr:hover{background:var(--fl2)}
 .tr.hier{background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 20%,transparent),transparent 75%);box-shadow:inset 3px 0 0 var(--pc)}
 .tr.aus{opacity:.45}
+.tr.gehoben,.slot.gehoben{opacity:.38;outline:2px dashed var(--creme);outline-offset:-2px}
+.pw{position:relative;display:block;width:2.5rem;height:2.5rem}
+.pw .steht{position:absolute;right:-.3rem;bottom:-.25rem;width:1.15rem;height:1.15rem;border-radius:.3rem;border:2px solid var(--pc);background:#0b0e14;display:grid;place-items:center;overflow:hidden}
+.pw .steht img{width:100%;height:100%;display:block}
+.zwei{justify-self:stretch!important;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.1rem .45rem;align-items:center;min-width:0}
+.zwei .ersch{grid-template-columns:minmax(0,1fr)}
+.zwei .unter{grid-column:1/-1;font-size:.78rem;font-weight:600;color:var(--leise);overflow:hidden;text-overflow:ellipsis;line-height:1.05}
+.zwei .unter b{font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.72rem}
 .tr>*{justify-self:end;white-space:nowrap}
 .sp{justify-self:stretch!important;display:grid;grid-template-columns:2.5rem minmax(0,1fr);gap:.55rem;align-items:center;min-width:0}
 .por{width:2.5rem;height:2.5rem;border-radius:.4rem;object-fit:cover;border:1px solid var(--linie2);background:#000}
@@ -136,11 +144,6 @@ body.still .app{height:100vh}
 .ik{width:1.05rem;height:1.05rem;flex:none}
 .leid{width:1.15rem;height:1.15rem;flex:none;padding:.1rem;border-radius:.25rem;border:1px solid currentColor;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cap{font-size:.7rem;font-weight:700;background:var(--gold);color:#17120a;border-radius:.2rem;padding:0 .28rem}
-.eins{justify-self:stretch!important;display:flex;align-items:center;gap:.35rem;min-width:0;font-weight:600;font-size:.9rem;line-height:1.05}
-.eins img{width:1.6rem;height:1.6rem;flex:none}
-.eins span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.eins small{display:block;font-size:.72rem;color:var(--stumm);font-weight:600;letter-spacing:.04em}
-.eins.frei{color:var(--stumm)}
 .wk{min-width:2.3rem;text-align:center;font-weight:700;border-radius:.25rem;padding:.02rem .3rem;font-size:1rem;border:1px solid transparent}
 .wk.s1{background:var(--s-blau);color:#06202c}.wk.s2{background:var(--s-gruen);color:#062414}.wk.s3{border-color:var(--s-gruen);color:var(--s-gruen)}
 .wk.s4{border-color:var(--s-gelb);color:var(--s-gelb)}.wk.s5{border-color:var(--s-orange);color:var(--s-orange)}.wk.s6{border-color:var(--s-rot);color:var(--s-rot)}.wk.s7{background:var(--s-rot);color:#2a0605}
@@ -164,7 +167,6 @@ body.still .app{height:100vh}
 .beste b{font-size:1.15rem;font-weight:700;color:#fff;min-width:2.4rem;text-align:right}
 .beste span{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.88rem;color:var(--leise);line-height:1.05}
 .beste span small{display:block;color:var(--stumm);font-size:.74rem}
-.hinweis{justify-self:stretch!important;font-size:.84rem;color:var(--leise);overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- Mitte ---------- */
 .mitte{gap:0}
@@ -195,25 +197,44 @@ body.still .app{height:100vh}
 .feld.gross{grid-template-rows:minmax(0,1fr) auto}
 .feld .ziel{position:absolute;right:0;top:0;bottom:0;width:.35rem;background:repeating-linear-gradient(180deg,#fff 0 .5rem,#0c1017 .5rem 1rem);opacity:.5}
 .unsere{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;align-content:center}
-.slot{position:relative;display:grid;grid-template-columns:3.9rem minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:.65rem;row-gap:.4rem;padding:.45rem .65rem .6rem;border:1px solid color-mix(in srgb,var(--pc) 55%,transparent);border-top:3px solid var(--pc);border-radius:.5rem;background:rgba(9,12,18,.94);min-width:0}
+.slot{cursor:grab;position:relative;display:grid;grid-template-columns:4.6rem minmax(0,1fr);grid-template-rows:auto auto auto auto;column-gap:.7rem;row-gap:.38rem;padding:.45rem .65rem .6rem;border:1px solid color-mix(in srgb,var(--pc) 55%,transparent);border-top:3px solid var(--pc);border-radius:.5rem;background:rgba(9,12,18,.94);min-width:0}
 .slot:hover{border-color:var(--pc)}
 .slot.gew{box-shadow:0 0 0 2px var(--gold);border-color:var(--gold);border-top-color:var(--pc)}
 .slot .ro{grid-column:1/-1;display:flex;align-items:center;gap:.35rem;font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--pc);white-space:nowrap}
 .slot .ro .best{margin-left:auto;display:flex;align-items:center;gap:.3rem;color:var(--gold);letter-spacing:.04em;font-size:.7rem}
 .slot .ro .besser{margin-left:auto;color:var(--s-orange);letter-spacing:.04em;font-size:.7rem}
-.slot .por{width:3.9rem;height:3.9rem;grid-row:2}
+.slot .por{width:4.6rem;height:4.6rem;grid-row:2}
 .slot .wer{min-width:0;line-height:1.05}
 .slot .wer b{display:block;font-family:var(--haus);font-weight:400;font-size:1.12rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slot .wer b.lang{font-size:.92rem}
 .slot .wer .es{display:flex;align-items:baseline;gap:.4rem;margin-top:.2rem;white-space:nowrap}
-.slot .wer .es strong{font-size:2.1rem;font-weight:700;line-height:1;color:#fff}
+.slot .wer .kl{display:flex;align-items:center;gap:.28rem;font-size:.82rem;font-weight:600;margin-top:.14rem;white-space:nowrap}
+.bau{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.25rem}
+.bau>span{--bc:var(--stumm);background:var(--fl2);border-radius:.3rem;border-top:2px solid var(--bc);padding:.1rem .1rem .14rem;text-align:center;line-height:1.05;min-width:0}
+.bau>span.basis{--bc:var(--creme)}.bau>span.plus{--bc:var(--s-gruen)}.bau>span.minus{--bc:var(--s-rot)}
+.bau>span.gelegt{box-shadow:inset 0 0 0 1px var(--kf);background:color-mix(in srgb,var(--kf) 22%,var(--fl2))}
+.bau small{display:block;font-size:.66rem;color:var(--leise);font-weight:600;white-space:nowrap}
+.bau b{display:block;font-size:.98rem;font-weight:700;color:var(--bc);white-space:nowrap}
+.bau>span.basis b{color:#fff}
+.zieh{position:absolute;left:-1px;right:-1px;bottom:-1px;height:4.3rem;background:#f4e6c4;color:#17120a;border-radius:0 0 .5rem .5rem;padding:.4rem .65rem;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.6rem;align-items:center;white-space:nowrap;line-height:1.1;pointer-events:none}
+.zieh strong{font-size:2.4rem;font-weight:700;line-height:1}
+.zieh small{display:block;font-size:.86rem;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.zieh em{display:block;font-style:normal;font-weight:700;font-size:1.05rem}
+.zieh i{position:absolute;right:.5rem;top:-.75rem;box-shadow:0 0 0 2px #f4e6c4;font-style:normal;font-size:.68rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;background:#17120a;color:var(--gold);border-radius:.25rem;padding:.12rem .4rem}
+.zieh.hier{grid-template-columns:minmax(0,1fr);border-top:1px solid var(--linie2);background:var(--fl3);color:var(--leise);font-weight:700;text-align:center}
+body.zieht .slot.bester{box-shadow:0 0 0 2px var(--gold),0 0 1.2rem color-mix(in srgb,var(--gold) 45%,transparent)}
+body.zieht .slot.drueber,body.zieht .puck.drueber{outline:3px solid #fff;outline-offset:2px}
+body.zieht #kader.drueber{outline:3px dashed var(--creme);outline-offset:-3px}
+body.zieht .puck strong{background:#f4e6c4;color:#17120a;border-radius:.25rem;padding:0 .3rem}
+#ziehbild{position:fixed;left:0;top:-12rem;z-index:60;display:flex;align-items:center;gap:.5rem;background:#141a28;border:2px solid var(--creme);border-radius:.5rem;padding:.3rem .7rem .3rem .3rem;font-family:var(--haus);font-size:1.1rem;color:#fff;white-space:nowrap;box-shadow:0 .8rem 1.6rem rgba(0,0,0,.6)}
+#ziehbild .por{width:2.6rem;height:2.6rem}
+#ziehbild.schwebt{transform:rotate(-3deg)}
+#ziehbild.schwebt::after{content:"";position:absolute;right:-.5rem;bottom:-.9rem;width:1.3rem;height:1.6rem;background:#fff;clip-path:polygon(0 0,0 78%,24% 60%,42% 100%,58% 92%,40% 54%,72% 54%);filter:drop-shadow(0 1px 1px #000)}
+.slot .wer .es strong{font-size:2.2rem;font-weight:700;line-height:1;color:#fff}
 .slot .wer .es span{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--leise);font-weight:600}
-.slot .unten{grid-column:1/-1;display:flex;align-items:center;gap:.45rem;font-size:.84rem;font-weight:600;color:var(--leise);white-space:nowrap}
+.slot .unten{grid-column:1/-1;display:flex;align-items:center;gap:.55rem;font-size:.84rem;font-weight:600;color:var(--leise);white-space:nowrap}
 .slot .unten .ersch{flex:1;min-width:0}
 .slot .unten .warn{color:var(--s-rot);display:flex;align-items:center;gap:.15rem;font-weight:700}
-.slot .z3{grid-column:1/-1;display:flex;align-items:center;gap:.7rem;font-size:.84rem;font-weight:600;color:var(--leise);white-space:nowrap;border-top:1px solid var(--linie);padding-top:.35rem}
-.slot .z3 span{display:flex;align-items:center;gap:.25rem}
-.slot .z3 .karte-m{margin-left:auto;font-size:.8rem}
 .slot .vorschau{position:absolute;left:-1px;right:-1px;bottom:-1px;background:#f4e6c4;color:#17120a;border-radius:0 0 .5rem .5rem;padding:.5rem .65rem;font-weight:700;font-size:.95rem;display:flex;gap:.4rem;align-items:center;white-space:nowrap;overflow:hidden}
 .slot .vorschau em{margin-left:auto;font-style:normal}
 .slot.offen{border-style:dashed;place-items:center;color:var(--stumm)}
@@ -232,6 +253,10 @@ body.still .app{height:100vh}
 .duellfeld .g-z b{font-family:var(--haus);font-weight:400;font-size:1rem}
 .duellfeld .g-z b.lang{font-size:.86rem}
 .duellfeld .g-z .sp2{font-size:1.5rem}
+.duellfeld .slot{grid-template-columns:3.5rem minmax(0,1fr)}
+.duellfeld .slot .por{width:3.5rem;height:3.5rem}
+.duellfeld .slot .wer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:.7rem}
+.duellfeld .slot .wer .es{flex-direction:column;align-items:flex-end;gap:.05rem;margin-top:0}
 .ander{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.8rem;align-items:center;padding:.45rem .9rem;border-top:1px solid var(--linie);background:linear-gradient(90deg,color-mix(in srgb,var(--dk) 14%,transparent),transparent 50%)}
 .ander .tt{display:flex;align-items:center;gap:.5rem;line-height:1.05}
 .ander .tt img{width:2.1rem;height:2.1rem}
@@ -310,12 +335,13 @@ body.still.zeig-vorher #vorher{inset:0}
   <b>Mockup</b>
   <button data-sz="zeitfahren">Zeitfahren</button>
   <button data-sz="schach">Schach</button>
-  <button data-sz="zustand">Ansicht „Zustand“</button>
   <button data-sz="beide">Ansicht „Beide Disziplinen“</button>
+  <button data-sz="zustand">Ansicht „Zustand“</button>
+  <button data-sz="ziehen">Ziehen und Ablegen</button>
   <button data-sz="vorschau">Tausch-Vorschau</button>
   <button data-sz="treppe">Erklärung der Zahl</button>
   <button data-sz="vorher">Vorher (heutige Seite)</button>
-  <span>Alles ist klickbar: Platz wählen, Spieler anklicken, Spalten sortieren, mit der Maus über Zahlen fahren.</span>
+  <span>Alles ist klickbar und ziehbar: Spieler auf einen Platz ziehen, Plätze tauschen, Spalten sortieren, mit der Maus über Zahlen fahren.</span>
 </div>
 <div class="app">
   <aside class="rail" id="rail"></aside>
@@ -340,6 +366,7 @@ body.still.zeig-vorher #vorher{inset:0}
 </div>
 <div id="vorher"><img src="einsatzliste-neu-21-12/vorher-1920.jpg" alt="Heutige Einsatzliste"></div>
 <div id="tip"></div>
+<div id="ziehbild"></div>
 
 <script>
 /* ===================== Daten (Live-Stand 21.12., siehe Kopfkommentar) ===================== */
@@ -398,7 +425,7 @@ const KARTEN=[["spe",8,"adam-tricky",1],["soc",6,"runenhuhn"],["soc",6,"sgt-atti
 const EINSATZ={schonen:{n:"Schonen",st:-3,kf:.6,t:"etwas weniger Stärke, deutlich weniger Kosten"},normal:{n:"Normal",st:0,kf:1,t:"volle Stärke, normale Kosten"},vollgas:{n:"Vollgas",st:2.5,kf:1.35,t:"etwas mehr Stärke, deutlich höhere Kosten"}};
 
 /* ===================== Zustand ===================== */
-const Z={d:"zf",slot:1,ansicht:"aufstellen",filter:"alle",sort:null,sortAb:true,hover:null,
+const Z={d:"zf",slot:1,ansicht:"aufstellen",filter:"alle",sort:null,sortAb:true,hover:null,zieh:null,
   bes:{zf:[...DISZ.zf.start],sc:[...DISZ.sc.start]},einsatz:{zf:"normal",sc:"normal"}};
 
 /* ===================== Rechnung (vereinfacht, nur fuers Mockup) ===================== */
@@ -491,9 +518,9 @@ function zTag(){
     <div class="tun"><button class="knopf" data-tip="Setzt nur auf die noch offenen Plätze den jeweils besten freien Spieler.">${I(IK.stab)}Lücken füllen</button><button class="knopf" data-tip="Stellt beide Disziplinen so auf, dass die Summe der echten Stärke am größten ist.">${I(IK.krone)}Beste Aufstellung</button><button class="knopf" data-tip="Letzten Schritt zurücknehmen">${I(IK.zurueck)}</button></div>`;
 }
 const ANSICHT={
- aufstellen:{sp:"minmax(0,1fr) 7.9rem 2.9rem 4.2rem 3.1rem 4.3rem 3.9rem 4.6rem",k:[["name","Spieler","l"],["einsatz","Einsatz heute","l","Wo der Spieler heute steht. Das Zeichen zeigt die Disziplin, daneben die Rolle."],["staerke","Stärke","","<b>Stärke</b><br>Wie gut der Spieler diese Disziplin grundsätzlich kann. Ohne Form, Moral, Karten und Ausrüstung."],["wid","Widerstand","","<b>Widerstand</b><br>Wie gut er die Belastung dieses Platzes wegsteckt. Liegt er unter dem, was der Platz verlangt, wird der Einsatz teurer."],["kosten","Kosten","","<b>Ausdauerkosten</b><br>So viel Erschöpfung kostet ihn dieser Einsatz. Weniger ist besser."],["echt","Echte Stärke","haupt","<b>Echte Stärke</b><br>Das zählt heute auf diesem Platz wirklich: Stärke plus Rolle, Form, Moral, Formkarten, Ausrüstung und Kapitän. Dieselbe Zahl steht auf dem Feld und geht in die Arena."],["wechsel","Wechsel bringt","","<b>Wechsel bringt</b><br>Um so viel ändert sich unsere Summe in dieser Disziplin, wenn du den Spieler anklickst. Ein Tausch ist schon eingerechnet (Zeichen ⇄)."],["ersch","Erschöpfung","l","<b>Erschöpfung</b><br>Voller Teil: jetzt. Gestreifter Teil: kommt durch diesen Einsatz dazu."]]},
- zustand:{sp:"12.5rem 11.5rem 4.4rem 4.6rem 3.4rem minmax(0,1fr)",k:[["name","Spieler","l"],["ersch","Erschöpfung jetzt → nach dem Spieltag","l","Voller Teil: jetzt. Gestreifter Teil: kommt mit dem jetzigen Platz und Einsatz dazu."],["risiko","Risiko","","<b>Verletzungsrisiko</b><br>Wie wahrscheinlich er sich bei diesem Einsatz verletzt. Folgt allein aus der Erschöpfung danach."],["form","Form","l"],["moral","Moral",""],["hinweis","Hinweis","l"]]},
- beide:{sp:"minmax(0,1fr) 11.5rem 11.5rem 8.4rem",k:[["name","Spieler","l"],["bzf","Zeitfahren · bester Platz","l","Seine beste Rolle im Zeitfahren mit der echten Stärke dort."],["bsc","Schach · bester Platz","l","Seine beste Rolle im Schach mit der echten Stärke dort."],["empf","Gehört heute ins","l","Jeder Spieler darf am Spieltag nur in einer Disziplin antreten. Hier steht, wo er im Vergleich zum Rest des Kaders mehr bringt."]]},
+ aufstellen:{sp:"minmax(0,1fr) 2.9rem 4.2rem 3.1rem 4.3rem 3.9rem 4.6rem",k:[["name","Spieler","l"],["staerke","Stärke","","<b>Stärke</b><br>Wie gut der Spieler diese Disziplin grundsätzlich kann. Ohne Form, Moral, Karten und Ausrüstung."],["wid","Widerstand","","<b>Widerstand</b><br>Wie gut er die Belastung dieses Platzes wegsteckt. Liegt er unter dem, was der Platz verlangt, wird der Einsatz teurer."],["kosten","Kosten","","<b>Ausdauerkosten</b><br>So viel Erschöpfung kostet ihn dieser Einsatz. Weniger ist besser."],["echt","Echte Stärke","haupt","<b>Echte Stärke</b><br>Das zählt heute auf diesem Platz wirklich: Stärke plus Rolle, Form, Moral, Formkarten, Ausrüstung und Kapitän. Dieselbe Zahl steht auf dem Feld und geht in die Arena."],["wechsel","Wechsel bringt","","<b>Wechsel bringt</b><br>Um so viel ändert sich unsere Summe in dieser Disziplin, wenn du den Spieler anklickst oder hierher ziehst. Ein Tausch ist schon eingerechnet (Zeichen ⇄)."],["ersch","Erschöpfung","l","<b>Erschöpfung</b><br>Voller Teil: jetzt. Gestreifter Teil: kommt durch diesen Einsatz dazu."]]},
+ beide:{sp:"minmax(0,1fr) 9.2rem 9.2rem 6.6rem",k:[["name","Spieler","l"],["bzf","Zeitfahren · bester Platz","l","Seine beste Rolle im Zeitfahren mit der echten Stärke dort."],["bsc","Schach · bester Platz","l","Seine beste Rolle im Schach mit der echten Stärke dort."],["empf","Gehört ins","l","Jeder Spieler darf am Spieltag nur in einer Disziplin antreten. Hier steht, wo er im Vergleich zum Rest des Kaders mehr bringt. „Beide“ heißt: er wäre in beiden unter den Besten, du musst dich entscheiden."]]},
+ zustand:{sp:"minmax(0,1fr) 13rem 3.9rem 4.4rem 3.2rem",k:[["name","Spieler","l"],["ersch","Erschöpfung jetzt → danach","l","Voller Teil: jetzt. Gestreifter Teil: kommt mit dem jetzigen Platz und Einsatz dazu."],["risiko","Risiko","","<b>Verletzungsrisiko</b><br>Wie wahrscheinlich er sich bei diesem Einsatz verletzt. Folgt allein aus der Erschöpfung danach."],["form","Form","l"],["moral","Moral",""]]},
 };
 function zeilenDaten(){
   const d=Z.d,i=Z.slot,bes=Z.bes[d][i],besWert=bes?echt(P[bes],d,i):0;
@@ -501,7 +528,7 @@ function zeilenDaten(){
   return SP.map(p=>{const w=wo(p.id),k=kosten(p,d,i),e=echt(p,d,i),eig=w?kosten(p,w.d,w.i):null;
     const rz=rang.zf.indexOf(p.id)+1,rs=rang.sc.indexOf(p.id)+1,inZ=rz<=6,inS=rs<=3;
     return {p,w,k,e,eig,staerke:p[d],wid:k.res,wechsel:p.id===bes?null:netto(p.id,d,i),bzf:besterPlatz(p,"zf"),bsc:besterPlatz(p,"sc"),rz,rs,
-      empf:inZ&&inS?["überall gefragt","var(--gold)",0]:inS?["Schach",DISZ.sc.dk,1]:inZ?["Zeitfahren",DISZ.zf.dk,2]:["Reserve","var(--stumm)",3]}});
+      empf:inZ&&inS?["Beide","var(--gold)",0]:inS?["Schach",DISZ.sc.dk,1]:inZ?["Zeitfahren",DISZ.zf.dk,2]:["Reserve","var(--stumm)",3]}});
 }
 const SORT={name:z=>z.p.n,einsatz:z=>z.w?(z.w.d==="zf"?0:10)+z.w.i:99,staerke:z=>-z.staerke,wid:z=>-z.wid,kosten:z=>z.k.k,echt:z=>-z.e,wechsel:z=>-(z.wechsel?z.wechsel.hier:999),ersch:z=>z.p.e,nach:z=>(z.eig?z.eig.nach:z.p.e),risiko:z=>(z.eig?z.eig.risiko:-1),form:z=>-z.p.f,moral:z=>-z.p.m,karte:z=>-(z.p.k?z.p.k[1]:-99),hinweis:z=>z.p.leid?0:1,bzf:z=>-z.bzf.v,bsc:z=>-z.bsc.v,empf:z=>z.empf[2]};
 function zKader(){
@@ -514,50 +541,57 @@ function zKader(){
   if(Z.ansicht==="zustand"&&!Z.sort)zs.reverse();
   const stW=alle.map(z=>z.staerke),eW=alle.map(z=>z.e),kW=alle.map(z=>z.k.k);
   const zelle={
-   name:z=>`<span class="sp">${por(z.p.id)}<span class="nm"><b class="${z.p.n.length>15?"lang":""}">${z.p.n}</b><span>${rasseIcon(z.p.r)}${klasseIcon(z.p.c)}<span style="color:${ACHSE[KLASSE[z.p.c]]}" data-tip="Klasse: <b>${z.p.c}</b>">${z.p.c}</span>${z.w&&DISZ[z.w.d].kapitaen===z.p.id?'<span class="cap" data-tip="Kapitän im Zeitfahren">C</span>':""}${leidIcon(z.p)}</span></span></span>`,
-   einsatz:z=>z.w?`<span class="eins" data-tip="Steht heute im <b>${DISZ[z.w.d].name}</b> als <b>${DISZ[z.w.d].rollen[z.w.i].n}</b>."><img src="../discipline-icons/${DISZ[z.w.d].icon}" alt=""><span style="color:${PF[z.w.i]}">${DISZ[z.w.d].rollen[z.w.i].n}<small>${DISZ[z.w.d].name}</small></span></span>`:`<span class="eins frei">frei</span>`,
+   name:z=>`<span class="sp"><span class="pw">${por(z.p.id)}${z.w?`<i class="steht" style="--pc:${PF[z.w.i]}" data-tip="Steht heute im <b>${DISZ[z.w.d].name}</b> als <b>${DISZ[z.w.d].rollen[z.w.i].n}</b>."><img src="../discipline-icons/${DISZ[z.w.d].icon}" alt=""></i>`:""}</span><span class="nm"><b class="${z.p.n.length>15?"lang":""}">${z.p.n}</b><span>${rasseIcon(z.p.r)}${klasseIcon(z.p.c)}<span style="color:${ACHSE[KLASSE[z.p.c]]}" data-tip="Klasse: <b>${z.p.c}</b>">${z.p.c}</span>${z.w&&DISZ[z.w.d].kapitaen===z.p.id?'<span class="cap" data-tip="Kapitän im Zeitfahren">C</span>':""}${leidIcon(z.p)}</span></span></span>`,
    staerke:z=>`<span class="wk t s${stufeNachRang(stW,z.staerke)}">${f0(z.staerke)}</span>`,
    wid:z=>{const ab=z.wid-D.schwelle;return `<span class="zahl t ${ab>=0?"plus":ab>=-15?"":"minus"}" style="${ab<0&&ab>=-15?"color:var(--s-gelb)":""}" data-tip="<b>Widerstand ${f0(z.wid)}</b> (${D.last})<br>Dieser Platz verlangt ${D.schwelle}. ${ab>=0?"Er liegt "+f0(ab)+" darüber, der Einsatz wird etwas billiger.":"Ihm fehlen "+f0(-ab)+", der Einsatz wird teurer."}">${f0(z.wid)}</span>`},
    kosten:z=>`<span class="wk t s${stufeNachRang(kW,z.k.k,true)}">${f1(z.k.k)}</span>`,
    echt:z=>`<span class="echt t" data-treppe="${z.p.id}">${f1(z.e)}</span>`,
    wechsel:z=>{if(z.wechsel==null)return `<span class="wechsel hier">steht hier</span>`;const n=z.wechsel,o=Z.d==="zf"?"sc":"zf";
      return `<span class="wechsel t ${n.hier>.04?"plus":n.hier<-.04?"minus":"null"}" data-tip="<b>Wechsel bringt ${vz(n.hier)}</b><br>So ändert sich unsere Summe im ${D.name}, wenn ${z.p.n} ${R.n} wird.${z.w&&z.w.d===Z.d?"<br>Er steht schon im "+D.name+". Beim Klick tauscht er mit "+(bes?P[bes].n:"dem leeren Platz")+" den Platz, das ist eingerechnet.":""}${z.w&&z.w.d!==Z.d?"<br>Er fehlt dann im "+DISZ[o].name+": dort "+vz(n.dort)+".":""}">${z.w?"⇄ ":""}${vz(n.hier)}</span>`},
-   ersch:z=>Z.ansicht==="zustand"?`<span style="justify-self:stretch;display:grid;grid-template-columns:minmax(0,1fr) 3.4rem 3.6rem;gap:.45rem;align-items:center">${erschBalken(z.p.e,z.eig?z.eig.nach:null,false)}<span class="zahl t" style="text-align:right">${f0(z.p.e)}${z.eig?" → "+f0(z.eig.nach):""}</span><span class="wort" style="color:${erschFarbe(z.eig?z.eig.nach:z.p.e)}">${z.eig?erschWort(z.eig.nach):"Pause"}</span></span>`:erschBalken(z.p.e,z.k.nach,true),
+   ersch:z=>{if(Z.ansicht!=="zustand")return erschBalken(z.p.e,z.k.nach,true);const n=z.eig?z.eig.nach:z.p.e;
+     const hin=z.p.leid?`<span style="color:${ACHSE[LEIDEN[z.p.leid].a]}" data-tip="<h6>Leiden · Beispiel</h6>${LEIDEN[z.p.leid].t}">${LEIDEN[z.p.leid].n}</span>`:z.eig&&z.eig.risiko>=5?'<span class="minus">hohes Risiko</span>':z.p.e>=40?"sollte bald pausieren":!z.eig?"hat heute Pause":"";
+     return `<span class="zwei">${erschBalken(z.p.e,z.eig?z.eig.nach:null,false)}<span class="zahl t">${f0(z.p.e)}${z.eig?" → "+f0(z.eig.nach):""}</span><span class="unter"><b style="color:${erschFarbe(n)}">${erschWort(n)}</b>${hin?" · "+hin:""}</span></span>`},
    nach:z=>z.eig?`<span class="zahl t" style="color:${erschFarbe(z.eig.nach)}">${f0(z.eig.nach)} <small style="color:var(--stumm)">(+${f0(z.eig.nach-z.p.e)})</small></span>`:`<span class="null">Pause</span>`,
    risiko:z=>z.eig?`<span class="zahl t ${z.eig.risiko>=5?"minus":""}">${z.eig.risiko>=5?I(IK.warn,'style="vertical-align:-.12em"')+" ":""}${f1(z.eig.risiko)} %</span>`:`<span class="null">–</span>`,
    form:z=>`<span class="wort ${z.p.f>0?"plus":z.p.f<0?"minus":"null"}" style="justify-self:start">${z.p.f>0?"▲ steigt":z.p.f<0?"▼ fällt":"– stabil"}</span>`,
    moral:z=>`<span style="display:flex;align-items:center;gap:.3rem" class="zahl t">${gesicht(z.p.m)}${z.p.m}</span>`,
    karte:z=>z.p.k?`<span class="karte-m t${z.p.id==="adam-tricky"?" gelegt":""}" style="--kf:${ACHSE[z.p.k[0]]}" data-tip="Formkarte ${z.p.k[0]==="spe"?"Speed":z.p.k[0]==="pow"?"Power":z.p.k[0]==="men"?"Mental":"Social"} ${vz(z.p.k[1])}">${z.p.k[1]>0?"+":"−"}${Math.abs(z.p.k[1])}</span>`:`<span class="null">–</span>`,
-   hinweis:z=>`<span class="hinweis">${z.p.leid?`<span style="color:${ACHSE[LEIDEN[z.p.leid].a]}" data-tip="<h6>Leiden · Beispiel</h6>${LEIDEN[z.p.leid].t}">${LEIDEN[z.p.leid].n}</span>`:z.eig&&z.eig.risiko>=5?'<span class="minus">hohes Risiko</span>':z.p.e>=40?"sollte bald pausieren":""}</span>`,
    bzf:z=>bestZelle(z,"zf"),bsc:z=>bestZelle(z,"sc"),
    empf:z=>`<span class="empf" style="--ec:${z.empf[1]};justify-self:start">${z.empf[0]}</span>`,
   };
   function bestZelle(z,d){const b=d==="zf"?z.bzf:z.bsc,r=d==="zf"?z.rz:z.rs,hier=z.w&&z.w.d===d;
-    return `<span class="beste" data-tip="Rang ${r} im eigenen Kader für ${DISZ[d].name}. Rang 1 ist der Beste."><b class="t" style="${r<=DISZ[d].plaetze?"":"color:var(--stumm)"}">${f1(b.v)}</b><span>${DISZ[d].rollen[b.i].n}<small>Rang ${r} im Kader${hier?" · steht dort":""}</small></span></span>`}
+    return `<span class="beste" data-tip="Rang ${r} im eigenen Kader für ${DISZ[d].name}. Rang 1 ist der Beste."><b class="t" style="${r<=DISZ[d].plaetze?"":"color:var(--stumm)"}">${f1(b.v)}</b><span>${DISZ[d].rollen[b.i].n}<small>Rang ${r}${hier?" · steht dort":" im Kader"}</small></span></span>`}
   kader.innerHTML=`<div class="k-kopf"><h3>Kader</h3>
-     <div class="reiter">${[["aufstellen","Aufstellen"],["zustand","Zustand"],["beide","Beide Disziplinen"]].map(a=>`<button data-ansicht="${a[0]}" aria-pressed="${Z.ansicht===a[0]}">${a[1]}</button>`).join("")}</div>
+     <div class="reiter">${[["aufstellen","Aufstellen"],["beide","Beide Disziplinen"],["zustand","Zustand"]].map(a=>`<button data-ansicht="${a[0]}" aria-pressed="${Z.ansicht===a[0]}">${a[1]}</button>`).join("")}</div>
      <label class="such">${I(IK.such)}<input placeholder="Spieler suchen"></label></div>
    <div class="k-fuer" style="--pc:${Z.ansicht==="beide"?"var(--gold)":pc}">${Z.ansicht==="aufstellen"?`<i></i><span>Zahlen gelten für</span><b>${R.n}</b><span>im ${D.name}</span>`:Z.ansicht==="zustand"?`<i></i><span>Wie es jedem Spieler geht und was der Spieltag mit ihm macht</span>`:`<i></i><span>Wo bringt wer am meisten? Jeder darf nur in einer Disziplin antreten.</span>`}
      <span class="chips">${[["alle","Alle"],["frei","Frei"],["gesetzt","Im Einsatz"]].map(c=>`<button class="chip" data-filter="${c[0]}" aria-pressed="${Z.filter===c[0]}">${c[1]}<b>${zahl[c[0]]}</b></button>`).join("")}</span></div>
    <div class="tab"><div class="th" style="grid-template-columns:${A.sp}">${A.k.map(k=>`<button class="${k[2]||""}${key===k[0]?" an":""}" data-sort="${k[0]}"${k[3]?` data-tip="${k[3]}"`:""}>${k[1]}${key===k[0]?(Z.sortAb?" ▾":" ▴"):""}</button>`).join("")}</div>
-   <div class="trs">${zs.map(z=>`<button class="tr${z.p.id===bes&&Z.ansicht==="aufstellen"?" hier":""}" style="grid-template-columns:${A.sp};--pc:${pc}" data-sp="${z.p.id}">${A.k.map(k=>zelle[k[0]](z)).join("")}</button>`).join("")}</div></div>
-   <div class="k-fuss">${Z.ansicht==="aufstellen"?`${I(IK.info)}<span>Klick auf einen Spieler setzt ihn als <b style="color:var(--creme)">${R.n}</b> ein. Einen anderen Platz wählst du in der Mitte.</span>`:Z.ansicht==="zustand"?`${I(IK.info)}<span>Erschöpfung: <b class="plus">frisch</b> bis 29, <b style="color:var(--s-gelb)">belastet</b> bis 49, <b style="color:var(--s-orange)">müde</b> bis 69, <b class="minus">am Limit</b> ab 70.</span>`:`${I(IK.info)}<span>Helle Zahl: gehört zu den besten ${DISZ.zf.plaetze} im Zeitfahren bzw. besten ${DISZ.sc.plaetze} im Schach.</span>`}</div>`;
+   <div class="trs">${zs.map(z=>`<div class="tr${z.p.id===bes&&Z.ansicht==="aufstellen"?" hier":""}" draggable="true" style="grid-template-columns:${A.sp};--pc:${pc}" data-sp="${z.p.id}">${A.k.map(k=>zelle[k[0]](z)).join("")}</div>`).join("")}</div></div>
+   <div class="k-fuss">${Z.ansicht==="aufstellen"?`${I(IK.info)}<span>Klick setzt ihn als <b style="color:var(--creme)">${R.n}</b> ein. Oder ziehen: dann zeigt jeder Platz seine Stärke dort.</span>`:Z.ansicht==="zustand"?`${I(IK.info)}<span>Erschöpfung: <b class="plus">frisch</b> bis 29, <b style="color:var(--s-gelb)">belastet</b> bis 49, <b style="color:var(--s-orange)">müde</b> bis 69, <b class="minus">am Limit</b> ab 70.</span>`:`${I(IK.info)}<span>Helle Zahl: gehört zu den besten ${DISZ.zf.plaetze} im Zeitfahren bzw. besten ${DISZ.sc.plaetze} im Schach.</span>`}</div>`;
 }
 function slotKarte(d,i,gewaehlt){
   const D=DISZ[d],id=Z.bes[d][i],R=D.rollen[i],pc=PF[i];
-  if(!id)return `<button class="slot offen${gewaehlt?" gew":""}" style="--pc:${pc}" data-slot="${i}"><span class="ro">${R.n}</span><span style="grid-column:1/-1;text-align:center;padding:1rem 0">Offen. Spieler links anklicken.</span></button>`;
-  const p=P[id],e=echt(p,d,i),k=kosten(p,d,i);
+  if(!id)return `<div class="slot offen${gewaehlt?" gew":""}" style="--pc:${pc}" data-slot="${i}"><span class="ro">${R.n}</span><span style="grid-column:1/-1;text-align:center;padding:1.6rem 0">Offen. Spieler anklicken oder hierher ziehen.</span></div>`;
+  const p=P[id],e=echt(p,d,i),k=kosten(p,d,i),T=treppe(p,d,i),teil=n=>T.teile.find(t=>t[0].startsWith(n))[2];
   const frei=SP.filter(q=>!wo(q.id)).map(q=>({q,v:echt(q,d,i)})).sort((a,b)=>b.v-a.v)[0];
-  const besser=frei&&frei.v>e+.5;
+  const besser=frei&&frei.v>e+.5,ro=teil("Rolle"),gelegt=p.k&&KARTEN.some(x=>x[2]===id&&x[3]);
   const h=gewaehlt&&Z.hover&&Z.hover!==id?P[Z.hover]:null,hv=h?echt(h,d,i):0;
-  return `<button class="slot${gewaehlt?" gew":""}" style="--pc:${pc}" data-slot="${i}">
+  const bau=[["Stärke",teil("Stärke"),`<b>Stärke ${f1(teil("Stärke"))}</b><br>Wie gut ${p.n} ${D.name} grundsätzlich kann.`,"basis"],
+    ["Rolle",ro,`<b>Rolle ${R.n}: ${passt(ro)}</b><br>So gut liegt ihm genau dieser Platz.`],
+    ["Form",teil("Form"),`<b>Form ${p.f>0?"steigt":p.f<0?"fällt":"stabil"}</b><br>Trend der letzten Spieltage.`],
+    ["Moral",teil("Moral"),`<b>Moral ${p.m} von 100</b>`],
+    ["Karten",teil("Formkarten"),`<b>Formkarten</b><br>${KLASSE[p.c]===D.achse?"Seine Klassenfarbe passt zur Kartenfarbe, die Karte zählt doppelt.":"Anteil an der Teamkarte."}${gelegt?" Seine eigene Karte ist heute gelegt.":""}`,gelegt?"gelegt":""]];
+  if(D.kapitaen===id)bau.push(["Kapitän",16.9,"<b>Kapitän</b><br>Zuschlag für den Kapitän dieser Disziplin."]);
+  if(D.kapitaen!==id||Math.abs(teil("Einsatz"))>.04)bau.push(["Einsatz",teil("Einsatz"),`<b>Einsatz ${EINSATZ[Z.einsatz[d]].n}</b><br>${EINSATZ[Z.einsatz[d]].t}.`]);
+  return `<div class="slot${gewaehlt?" gew":""}" style="--pc:${pc}" data-slot="${i}" data-zieh="${id}" draggable="true">
     <span class="ro"><span data-tip="<b>${R.n}</b><br>${R.t}<br>Wichtig: ${R.a}">${R.n}</span>${D.kapitaen===id?'<span class="cap" data-tip="Kapitän: bringt hier +16,9 echte Stärke.">C</span>':""}${besser?`<span class="besser" data-tip="<b>${frei.q.n}</b> ist frei und wäre hier um ${f1(frei.v-e)} stärker.">besser möglich</span>`:`<span class="best" data-tip="<b>Bestbesetzung</b><br>Kein freier Spieler wäre hier stärker."><i class="raute"></i></span>`}</span>
     ${por(id)}
-    <span class="wer"><b class="${p.n.length>15?"lang":""}">${p.n}</b><span class="es"><strong class="t" data-treppe="${id}" data-ts="${i}">${f1(e)}</strong><span>echte Stärke</span></span></span>
-    <span class="unten">${erschBalken(p.e,k.nach,false)}<span class="t" data-tip="<b>Kosten ${f1(k.k)}</b><br>Erschöpfung steigt von ${f0(p.e)} auf ${f0(k.nach)}.">Kosten ${f1(k.k)}</span>${k.risiko>=5?`<span class="warn t" data-tip="<b>Verletzungsrisiko ${f1(k.risiko)} %</b><br>Er ist nach diesem Einsatz stark erschöpft. Schonen oder tauschen senkt das Risiko.">${I(IK.warn)}${f0(k.risiko)} %</span>`:""}${p.leid?leidIcon(p):""}</span>
-    <span class="z3"><span data-tip="Moral ${p.m} von 100">${gesicht(p.m)}Moral ${p.m}</span><span class="${p.f>0?"plus":p.f<0?"minus":""}" data-tip="Formtrend der letzten Spieltage">${p.f>0?"▲ Form steigt":p.f<0?"▼ Form fällt":"Form stabil"}</span>${p.k&&KARTEN.some(k=>k[2]===id&&k[3])?`<span class="karte-m gelegt t" style="--kf:${ACHSE[p.k[0]]}" data-tip="Seine Formkarte ist heute gelegt.">Karte +${p.k[1]}</span>`:""}</span>
+    <span class="wer"><span><b class="${p.n.length>15?"lang":""}">${p.n}</b><span class="kl">${rasseIcon(p.r)}${klasseIcon(p.c)}<span style="color:${ACHSE[KLASSE[p.c]]}">${p.c}</span>${leidIcon(p)}</span></span><span class="es"><strong class="t" data-treppe="${id}" data-ts="${i}">${f1(e)}</strong><span>echte Stärke</span></span></span>
+    <span class="bau">${bau.map(b=>`<span class="${b[3]==="basis"?"basis":b[1]>.04?"plus":b[1]<-.04?"minus":""}${b[3]==="gelegt"?" gelegt":""}"${b[3]==="gelegt"?` style="--kf:${ACHSE[p.k[0]]}"`:""} data-tip="${b[2]}"><small>${b[0]}</small><b class="t">${b[3]==="basis"?f0(b[1]):vz(b[1])}</b></span>`).join("")}</span>
+    <span class="unten">${erschBalken(p.e,k.nach,false)}<span class="t" data-tip="<b>Kosten ${f1(k.k)}</b><br>Erschöpfung steigt von ${f0(p.e)} auf ${f0(k.nach)}.">Kosten ${f1(k.k)}</span><span class="t${k.risiko>=5?" warn":""}" data-tip="<b>Verletzungsrisiko ${f1(k.risiko)} %</b><br>Folgt aus der Erschöpfung nach diesem Einsatz.${k.risiko>=5?" Er ist danach stark erschöpft. Schonen oder tauschen senkt das Risiko.":""}">${k.risiko>=5?I(IK.warn):""}Risiko ${f1(k.risiko)} %</span></span>
     ${h?(()=>{const n=netto(h.id,d,i).hier;return `<span class="vorschau t">Vorschau: ${h.n.split(" ")[0]} hier ${f1(hv)}<em style="color:${n>=0?"#0a6b33":"#b3201c"}">fürs Team ${vz(n)}</em></span>`})():""}
-  </button>`;
+  </div>`;
 }
 function gegnerZeile(d,i,gross){const g=DISZ[d].gegner[i];return `<div class="g-z">${por(g[0])}<span><b class="${g[1].length>14?"lang":""}">${g[1]}</b><small>${DISZ[d].rollen[i].n}</small></span><span class="sp2 t" data-tip="Geschätzte echte Stärke des Gegners. Seine Form und seine Karten kennen wir nicht, deshalb eine Spanne.">${g[2]}–${g[3]}</span></div>`}
 function zMitte(){
@@ -581,7 +615,7 @@ function zMitte(){
     ${waage}${feld}
     <button class="ander" style="--dk:${O.dk}" data-d="${o}" data-tip="Klick wechselt zur Aufstellung im ${O.name}.">
       <span class="tt"><img src="../discipline-icons/${O.icon}" alt=""><span><small>Außerdem heute</small><b>${O.name}</b></span></span>
-      <span class="pk">${O.rollen.map((r,i)=>{const id=Z.bes[o][i];return `<span class="puck${O.plaetze>3?" eng":""}" style="--pc:${PF[i]}" data-tip="<b>${r.n}</b>: ${id?P[id].n:"offen"}">${id?por(id):'<span class="por"></span>'}<small>${r.n}</small><b>${id?P[id].n.split(" ")[0]:"offen"}</b><strong class="t">${id?f1(echt(P[id],o,i)):"–"}</strong></span>`}).join("")}</span>
+      <span class="pk">${O.rollen.map((r,i)=>{const id=Z.bes[o][i];return `<span class="puck${O.plaetze>3?" eng":""}" data-pi="${i}" style="--pc:${PF[i]}" data-tip="<b>${r.n}</b>: ${id?P[id].n:"offen"}">${id?por(id):'<span class="por"></span>'}<small>${r.n}</small><b>${id?P[id].n.split(" ")[0]:"offen"}</b><strong class="t">${id?f1(echt(P[id],o,i)):"–"}</strong></span>`}).join("")}</span>
       <span class="urt" style="--uc:${og.u[1]}">${og.u[0]}</span></button>
     <div class="hand"><div class="hk"><span class="gk">Formkarten · 1 von 2 gelegt · Farbe ${D.achseName} zählt heute doppelt</span><b class="t" data-tip="So viel bringen die gelegten Karten dem ganzen Team in dieser Disziplin.">Karten fürs Team ${d==="zf"?"+102,0":"+14,0"}</b></div>
       <div class="reihe"><span class="gk plus">Pluskarten</span><div class="ks">${KARTEN.filter(k=>k[1]>0).map(karteHtml).join("")}</div></div>
@@ -626,9 +660,38 @@ document.addEventListener("click",ev=>{
   else if(t.dataset.einsatz){Z.einsatz[Z.d]=t.dataset.einsatz}
   tipAus();zeichne();
 });
+/* Ziehen und Ablegen: beim Hochheben zeigt jeder Platz die echte Staerke des Spielers dort */
+function ziehAn(id,quelle){
+  Z.zieh=id;Z.hover=null;clearTimeout(hoverZeit);document.body.classList.add("zieht");if(quelle)quelle.classList.add("gehoben");
+  const p=P[id],d=Z.d,D=DISZ[d],o=d==="zf"?"sc":"zf",werte=D.rollen.map((r,i)=>echt(p,d,i)),max=Math.max(...werte);
+  document.querySelectorAll("#mitte .slot[data-slot]").forEach(el=>{const i=+el.dataset.slot;
+    el.querySelectorAll(".vorschau,.zieh").forEach(x=>x.remove());
+    if(Z.bes[d][i]===id){el.insertAdjacentHTML("beforeend",`<span class="zieh hier">${p.n.split(" ")[0]} steht hier</span>`);return}
+    const n=netto(id,d,i).hier,best=werte[i]===max;if(best)el.classList.add("bester");
+    el.insertAdjacentHTML("beforeend",`<span class="zieh"><strong class="t">${f1(werte[i])}</strong><span><small>${p.n.split(" ")[0]} als ${D.rollen[i].n}</small><em class="t" style="color:${n>=0?"#0a6b33":"#b3201c"}">fürs Team ${vz(n)}</em></span>${best?"<i>sein bester Platz</i>":""}</span>`)});
+  document.querySelectorAll("#mitte .puck[data-pi]").forEach(el=>{const st=el.querySelector("strong");if(st)st.textContent=f1(echt(p,o,+el.dataset.pi))});
+  const tt=document.querySelector("#mitte .ander .tt small");if(tt)tt.textContent=p.n.split(" ")[0]+" wäre dort";
+}
+function ziehAus(){Z.zieh=null;document.body.classList.remove("zieht");ziehbild.classList.remove("schwebt");ziehbild.style.cssText="";zeichne()}
+function ziehZiel(ev){return ev.target.closest&&ev.target.closest("#mitte .slot[data-slot],#mitte .puck[data-pi],#kader")}
+document.addEventListener("dragstart",ev=>{
+  const q=ev.target.closest&&ev.target.closest("[data-zieh],.tr[data-sp]");if(!q)return;const id=q.dataset.zieh||q.dataset.sp;
+  ev.dataTransfer.setData("text/plain",id);ev.dataTransfer.effectAllowed="move";
+  ziehbild.innerHTML=por(id)+`<span>${P[id].n}</span>`;try{ev.dataTransfer.setDragImage(ziehbild,28,28)}catch(e){}
+  tipAus();Z.zieh=id;Z.hover=null;clearTimeout(hoverZeit);setTimeout(()=>{if(Z.zieh===id)ziehAn(id,q)},0)});
+document.addEventListener("dragover",ev=>{if(!Z.zieh)return;const z=ziehZiel(ev);
+  document.querySelectorAll(".drueber").forEach(x=>{if(x!==z)x.classList.remove("drueber")});
+  if(z&&!(z.id==="kader"&&!wo(Z.zieh))){ev.preventDefault();ev.dataTransfer.dropEffect="move";z.classList.add("drueber")}});
+document.addEventListener("drop",ev=>{if(!Z.zieh)return;const z=ziehZiel(ev);if(!z)return;ev.preventDefault();const id=Z.zieh,o=Z.d==="zf"?"sc":"zf";
+  if(z.id==="kader"){const w=wo(id);if(w)Z.bes[w.d][w.i]=null}
+  else if(z.dataset.slot!=null){tausche(id,Z.d,+z.dataset.slot);Z.slot=+z.dataset.slot}
+  else tausche(id,o,+z.dataset.pi);
+  Z.hover=null});
+document.addEventListener("dragend",()=>{if(Z.zieh)ziehAus()});
 let hoverZeit;
 document.addEventListener("mouseover",ev=>{
   const z=ev.target.closest(".tr[data-sp]");
+  if(Z.zieh)return;
   if(Z.ansicht==="aufstellen"){const id=z?z.dataset.sp:null;if(id!==Z.hover){Z.hover=id;clearTimeout(hoverZeit);hoverZeit=setTimeout(()=>{zMitte()},40)}}
   const tr=ev.target.closest("[data-treppe]"),tp=ev.target.closest("[data-tip]");
   if(tr)tipAn(tr,treppeTip(tr.dataset.treppe,tr.dataset.ts!=null?+tr.dataset.ts:Z.slot));
@@ -640,10 +703,14 @@ function tipAn(el,html){tip.innerHTML=html;tip.style.display="block";const r=el.
 function tipAus(){tip.style.display="none"}
 function setzeSzene(s){
   szene=s;document.body.classList.toggle("zeig-vorher",s==="vorher");
+  Z.zieh=null;document.body.classList.remove("zieht");ziehbild.classList.remove("schwebt");ziehbild.style.cssText="";
   Z.bes={zf:[...DISZ.zf.start],sc:[...DISZ.sc.start]};Z.hover=null;Z.sort=null;Z.sortAb=true;Z.filter="alle";Z.einsatz={zf:"normal",sc:"normal"};
   Z.d=s==="schach"?"sc":"zf";Z.slot=s==="schach"?0:1;Z.ansicht=s==="zustand"?"zustand":s==="beide"?"beide":"aufstellen";
   zeichne();tipAus();
   if(s==="vorschau"){Z.hover="lamayan";zMitte();const z=document.querySelector('.tr[data-sp="lamayan"]');if(z)z.style.background="var(--fl3)"}
+  if(s==="ziehen"){const id="lamayan";ziehAn(id,document.querySelector(`.tr[data-sp="${id}"]`));
+    const ziel=document.querySelector('#mitte .slot[data-slot="1"]');if(ziel){ziel.classList.add("drueber");const r=ziel.getBoundingClientRect();
+      ziehbild.innerHTML=por(id)+`<span>${P[id].n}</span>`;ziehbild.classList.add("schwebt");ziehbild.style.left=(r.left+r.width*.42)+"px";ziehbild.style.top=(r.top+r.height*.3)+"px"}}
   if(s==="treppe"){const el=document.querySelector('.slot.gew [data-treppe]');if(el)tipAn(el,treppeTip(el.dataset.treppe,Z.slot))}
 }
 const q=new URLSearchParams(location.search);
