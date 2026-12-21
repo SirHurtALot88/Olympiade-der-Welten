@@ -23,7 +23,7 @@ function spielstand(angebote: unknown[]): GameState {
   } as unknown as GameState;
 }
 
-const daten = { playerId: "p1", teamId: "V1", teamName: "Eisenfaust FC", marketValue: 60, gender: "m" } as unknown as PlayerDetailDrawerData;
+const daten = { playerId: "p1", name: "Pia Sturmfels", teamId: "V1", teamName: "Eisenfaust FC", marketValue: 60, gender: "m" } as unknown as PlayerDetailDrawerData;
 const angebot = (extra: Record<string, unknown>) => ({
   id: "a1", seasonId: "season-1", anbieterart: "mensch", kaeuferTeamId: "M1", verkaeuferTeamId: "V1", playerId: "p1", activePlayerId: "r1",
   betrag: 60, gestelltAm: null, status: "offen", reserviert: 15, runde: 1, ...extra,

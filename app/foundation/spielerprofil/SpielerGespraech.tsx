@@ -82,7 +82,7 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
     <div className="spr-gespraech" data-testid="spielerprofil-gespraech">
       <div className="spr-angebot-kopf">
         <span>
-          Die Klubs sind sich einig. Jetzt redet <b>{spielerName}</b> mit.
+          Die Klubs sind sich einig. Jetzt redet <b>{spielerName || ansicht.spielerName}</b> mit.
         </span>
         {!fertig ? (
           <span className="spr-angebot-geduld">
