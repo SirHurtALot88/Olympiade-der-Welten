@@ -177,6 +177,7 @@ describe("season transition service", () => {
       "season_review",
       "season_rewards",
       "player_development",
+      "karriereenden",
       "season_end_management",
       "transfer_sell_phase",
       "transfer_buy_phase",
@@ -288,7 +289,7 @@ describe("season transition service", () => {
 
       // Der eigentliche Beweis: identischer GameState, nicht nur identische Endphase.
       expect(batchedFinal.gameState).toEqual(manualCurrent.gameState);
-      // Und beide haben tatsaechlich dieselben vier Hops durchlaufen (kein Kurzschluss).
+      // Und beide haben tatsaechlich dieselben Hops durchlaufen (kein Kurzschluss).
       // `season_check` selbst taucht hier NICHT auf — der schaltet ueber `startSeasonTransition`
       // (bzw. dessen In-Memory-Pendant `computeStartSeasonTransition`), das `completedSteps`
       // unangetastet laesst; das war schon vor diesem Umbau so.
@@ -296,6 +297,7 @@ describe("season transition service", () => {
         "season_review",
         "season_rewards",
         "player_development",
+        "karriereenden",
       ]);
       expect(manualCurrent.gameState.seasonTransition?.completedSteps).toEqual(
         batchedFinal.gameState.seasonTransition?.completedSteps,
