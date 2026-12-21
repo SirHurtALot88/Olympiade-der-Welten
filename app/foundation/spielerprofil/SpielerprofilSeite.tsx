@@ -23,6 +23,8 @@ import { TabUeberblick } from "./TabUeberblick";
 import { TabVertrag, type VertragsAktionen } from "./TabVertrag";
 import { useSpielerMerken } from "./use-spieler-merken";
 import { useSpielerprofilModell } from "./use-spielerprofil-modell";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
+import { merkeAngesehen } from "@/lib/foundation/zuletzt-angesehen-spieler";
 import type { ProfilSkala } from "./start/start-felder";
 import "./spielerprofil.css";
 
@@ -65,6 +67,11 @@ export default function SpielerprofilSeite({
   onStartDisziplin,
 }: SpielerprofilSeiteProps) {
   const modell = useSpielerprofilModell(data);
+  // „Zuletzt angesehen“ für die Auswahl im Disziplin-Netz (je Manager-Team, nur lokal im Browser).
+  const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
+  useEffect(() => {
+    merkeAngesehen(betrachterTeamId, data.playerId);
+  }, [betrachterTeamId, data.playerId]);
   // Skala der Startseite (Mockup 19.12.): Absolut ist der Standard, der Schalter sitzt im Regieband.
   const [skala, setSkala] = useState<ProfilSkala>("absolut");
   const merken = useSpielerMerken(data.playerId, ownerId);
