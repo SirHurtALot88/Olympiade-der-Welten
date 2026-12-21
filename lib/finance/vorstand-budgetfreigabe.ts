@@ -622,11 +622,18 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const ratenDieseSaison = ratenBel.offenDieseSaison + (fensterTopf ? 0 : ratenBel.gebuchtDieseSaison);
   let gebaeude = 0;
   let gebaeudeSaison = 0;
+  let gebaeudeTopfSaison = 0;
   for (const ev of gameState.seasonState?.facilityEvents ?? []) {
-    if (ev.seasonId === seasonId && ev.teamId === teamId && Number.isFinite(ev.cost)) gebaeudeSaison += ev.cost;
+    if (ev.seasonId === seasonId && ev.teamId === teamId && Number.isFinite(ev.cost)) {
+      gebaeudeSaison += ev.cost;
+      // GEBAEUDE_UEBERSCHUSS (21.12.): Bauten aus dem Ueberschuss haben die Kasse gesenkt (sie gehoeren in die Anfangskasse zurueck), zahlen aber nicht aus dem Investitionstopf und
+      // verbrauchen keine Baufreigabe.
+      if (!ev.ausUeberschuss) gebaeudeTopfSaison += ev.cost;
+    }
   }
   // Gebaeude-Ereignisse tragen keinen Spieltag: im Fensterbetrieb zaehlen sie nicht in den Topf, sie haben die Kasse schon gesenkt.
   if (!fensterTopf) gebaeude = gebaeudeSaison;
+  const gebaeudeImTopf = fensterTopf ? 0 : gebaeudeTopfSaison;
   // FINANZEN JE SPIELTAG (22.11.): Gehalt, Sponsor-Basis und Gebaeude-Betrieb laufen je Spieltag ueber die Kasse. Sie sind
   // keine Transfer-Ausgabe und duerfen die Freigabe der Saison nicht Spieltag fuer Spieltag schrumpfen: die Quote rechnet
   // weiter auf die Kasse VOR diesen Buchungen, die harte Grenze `min(cash, ...)` unten schuetzt die echte Kasse.
@@ -637,10 +644,10 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // Die Notbremse (`OLY_VORSTAND_BAUFREIGABE=aus-sofort`) blendet sie sofort aus.
   const bauZustand = vorstandBaufreigabeNotbremse() ? undefined : zustand.baufreigabe;
   const bauGesamt = Math.max(0, bauZustand?.summe ?? 0);
-  const bauVerbaut = Math.min(bauGesamt, Math.max(0, gebaeudeSaison - (bauZustand?.gebaeudeBisher ?? gebaeudeSaison)));
+  const bauVerbaut = Math.min(bauGesamt, Math.max(0, gebaeudeTopfSaison - (bauZustand?.gebaeudeBisher ?? gebaeudeTopfSaison)));
   const bauOffen = Math.max(0, bauGesamt - bauVerbaut);
-  // Ohne Fenster-Topf ist `gebaeude >= bauVerbaut`, die Klammer aendert dann nichts.
-  const ausgegebenTransfer = kaeufe + ratenBel.offenDieseSaison + Math.max(0, gebaeude - bauVerbaut);
+  // Ohne Fenster-Topf ist `gebaeudeImTopf >= bauVerbaut`, die Klammer aendert dann nichts.
+  const ausgegebenTransfer = kaeufe + ratenBel.offenDieseSaison + Math.max(0, gebaeudeImTopf - bauVerbaut);
 
   // Gehaltstopf: Basis = max(erwarteter Sponsor, Zielgehalt bei Soll-Kader) = „tragbares Gehalt“.
   const gehaltsSumme0 = gameState.rosters.filter((r) => r.teamId === teamId).reduce((x, r) => x + (r.salary ?? 0), 0);
@@ -846,7 +853,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // fuer Abloesen nicht frei. Gebaeude und Arena duerfen ihn ausgeben (`gebaeude` zaehlt beide); nicht Ausgegebenes bleibt in der Kasse.
   const bindAnteil = gedeckelt && hebelWirkt ? Math.max(0, Math.min(0.15, zustand.investitionAnteil ?? 0)) : 0;
   const gebunden = bindAnteil > 0 ? r2(bindAnteil * Math.max(0, transferGesamt - verkaeufe)) : 0;
-  const gebundenOffen = Math.max(0, gebunden - Math.max(0, gebaeude - bauVerbaut));
+  const gebundenOffen = Math.max(0, gebunden - Math.max(0, gebaeudeImTopf - bauVerbaut));
   const freiAbloese = Math.max(0, transferFrei - gebundenOffen);
   const vorgriff = gedeckelt && !alle && q0 > 1 + 1e-9 ? Math.max(0, Math.min(transferGesamt - verkaeufe * verkaufserloeseFreiAnteil(q0, gameState) + umschicht - (verfuegbar + angezapft), ruecklageZiel + gehaltspuffer)) : 0;
   const hebel: VorstandHebelStand = {
@@ -855,7 +862,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
     ruecklageAnteil: hebelRuecklage,
     gehaltAufschlag: r2(gehaltAufschlag),
     gebunden,
-    gebundenAusgegeben: r2(Math.min(gebunden, Math.max(0, gebaeude - bauVerbaut))),
+    gebundenAusgegeben: r2(Math.min(gebunden, Math.max(0, gebaeudeImTopf - bauVerbaut))),
     gebundenOffen: r2(gebundenOffen),
   };
 

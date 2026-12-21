@@ -24,6 +24,12 @@ const GEBAEUDE_PFAD: Record<FacilityId, React.ReactNode> = {
   ),
   analytics_room: <path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7" />,
   fan_shop: <path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9c0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0M10 20v-5h4v5" />,
+  marketing_center: (
+    <>
+      <path d="M3 10v4h3l7 4V6L6 10H3z" />
+      <path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11" />
+    </>
+  ),
   academy: (
     <>
       <path d="M2 9l10-5 10 5-10 5z" />

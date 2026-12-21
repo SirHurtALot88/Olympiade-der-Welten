@@ -5,12 +5,15 @@ import { useMemo } from "react";
 import { buildTeamPlayerTrainingLoadPlanMap, type AiPlayerTrainingLoadPlan } from "@/lib/ai/ai-player-training-load-service";
 import type { GameState, Team, TeamFacilityCollection } from "@/lib/data/olyDataTypes";
 import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
+import { FANARTIKEL_BESCHREIBUNG } from "@/lib/resolve/gebaeude-arten";
 import { calculateFacilityMaintenanceCost, getFacilityConditionStatus } from "@/lib/facilities/facility-condition";
 import {
   applyRecoveryFacilityModifiers,
   describeTrainingXpFacilityEffect,
   calculateFacilityIncome,
   calculateFacilityUpkeep,
+  facilityBaseIncome,
+  facilityEffectText,
   getAnalyticsForecastQuality,
   getFacilityEfficiency,
   getFacilityLevel,
@@ -377,7 +380,7 @@ export function useFoundationCrossTabTraining(input: {
       return {
         id: facility.facilityId,
         name: facility.label,
-        description: facility.description,
+        description: facility.facilityId === "fan_shop" && input.selectedTeamFacilityState.fanartikelFaktor != null ? FANARTIKEL_BESCHREIBUNG : facility.description,
         effect: facility.effectDescription,
         level,
         nextLevel,
@@ -386,8 +389,10 @@ export function useFoundationCrossTabTraining(input: {
         stufenKosten: berechneAusbauLeiter(input.gameState, input.selectedTeam.teamId, facility.facilityId),
         currentUpkeep: currentLevel?.seasonUpkeep ?? 0,
         nextUpkeep: nextLevelDefinition?.seasonUpkeep ?? currentLevel?.seasonUpkeep ?? 0,
-        currentIncome: currentLevel?.seasonIncome ?? 0,
-        nextIncome: nextLevelDefinition?.seasonIncome ?? currentLevel?.seasonIncome ?? 0,
+        // GEBAEUDE_ARTEN (21.12.): gezeigt = gebucht, auch fuer den Fanartikel-Fanshop (`facilityBaseIncome` kennt den Regelstand).
+        currentIncome: facilityBaseIncome(input.selectedTeamFacilityState, facility.facilityId, level),
+        nextIncome: nextLevelDefinition ? facilityBaseIncome(input.selectedTeamFacilityState, facility.facilityId, nextLevel) : facilityBaseIncome(input.selectedTeamFacilityState, facility.facilityId, level),
+        fanartikelFaktor: facility.facilityId === "fan_shop" ? (input.selectedTeamFacilityState.fanartikelFaktor ?? null) : null,
         conditionPct: efficiency.conditionPct,
         efficiencyPct: efficiency.efficiencyPct,
         conditionStatus,
@@ -401,8 +406,8 @@ export function useFoundationCrossTabTraining(input: {
             ? ("ready" as const)
             : ("preview_only" as const),
         sourceStatus: state?.disabledReason ?? (level > 0 ? "save_state" : "not_built"),
-        currentEffect: currentLevel?.effectDescription ?? "Level 0: kein Effekt",
-        nextLevelEffect: nextLevelDefinition?.effectDescription ?? "Max Level erreicht",
+        currentEffect: (level > 0 ? facilityEffectText(input.selectedTeamFacilityState, facility.facilityId, level) : null) ?? currentLevel?.effectDescription ?? "Level 0: kein Effekt",
+        nextLevelEffect: (nextLevelDefinition ? facilityEffectText(input.selectedTeamFacilityState, facility.facilityId, nextLevel) : null) ?? "Max Level erreicht",
         variant: facility.facilityId === "specialist_wing" && level > 0 ? (state?.activeVariant ?? null) : null,
         bauzeitAktiv: bauzeitAn,
         bau: (() => {

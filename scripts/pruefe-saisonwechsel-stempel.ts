@@ -144,6 +144,8 @@ import { draftGehaltRahmenFuer } from "@/lib/resolve/draft-gehalt-rahmen";
 import { draftGeldFuer } from "@/lib/resolve/draft-geld";
 import { auslandKaderFuer } from "@/lib/resolve/ausland-kader";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
+import { gebaeudeUeberschussFuer } from "@/lib/resolve/gebaeude-ueberschuss";
+import { gebaeudeArtenFuer } from "@/lib/resolve/gebaeude-arten";
 import { lohnGebietFuer } from "@/lib/resolve/lohn-gebiet";
 import { abgabeAufloesungFuer } from "@/lib/resolve/abgabe-aufloesung";
 import { kaufHaltbarFuer } from "@/lib/resolve/kauf-haltbar";
@@ -322,6 +324,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("ligageld", "ligageld", ligageldFuer(gs, md)),
     z("lohnKlassen", "lohnKlassen", lohnKlassenFuer(gs, md)),
     z("lohnUnten", "lohnUnten", lohnUntenFuer(gs, md)),
+    z("gebaeudeUeberschuss", "gebaeudeUeberschuss", gebaeudeUeberschussFuer(gs, md)),
+    z("gebaeudeArten", "gebaeudeArten", gebaeudeArtenFuer(gs, md)),
     z("lohnGebiet", "lohnGebiet", lohnGebietFuer(gs, md)),
     z("abgabeAufloesung", "abgabeAufloesung", abgabeAufloesungFuer(gs, md)),
     z("kaufHaltbar", "kaufHaltbar", kaufHaltbarFuer(gs, md)),
