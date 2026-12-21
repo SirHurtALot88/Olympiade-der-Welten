@@ -450,7 +450,7 @@ export const KAPITEL: readonly Kapitel[] = [
         titel: "Einen Sponsor wählen",
         was: "Marken mit Sternen. Dazu drei Vertragsarten: Fest (sicheres Geld), Leistung (je nach Tabellenplatz mehr oder weniger) und Prämie (weniger sicher, dafür Prämien bei erreichten Zielen). Laufzeit 1 bis 3 Saisons.",
         tust: "Marke, Art und Laufzeit wählen und unterschreiben, am besten vor dem ersten Spieltag.",
-        wirkt: "Je Spieltag zahlt der Sponsor die Garantie. Platzgeld, Prämien und Farb-Boni kommen am Saisonende. Der Vorstand plant nur mit der Garantie.",
+        wirkt: "Je Spieltag zahlt der Sponsor den Sockel (die Garantie). Sonderziele und Farb-Boni kommen am Saisonende, in älteren Spielständen auch Platzgeld und Prämien. Den Tabellenplatz zahlt in neuen Spielen die Liga (TV-Gelder). Der Vorstand plant nur mit dem Sockel.",
         bereich: "sponsor", erledigt: "sponsor",
       },
     ],
