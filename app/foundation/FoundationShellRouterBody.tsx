@@ -12,6 +12,7 @@ import { useTrainingLook } from "@/lib/training/training-look";
 import dynamic from "next/dynamic";
 import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
+import { karriereendenZeigen } from "@/lib/alter/karriere-ende";
 import { FoundationShellRouterCockpit, FoundationShellRouterHistoryV2, FoundationShellRouterMarketSell, FoundationShellRouterMarketV2, FoundationShellRouterPrize, FoundationShellRouterSeasonPreview, FoundationShellRouterTeams, FoundationShellRouterTraining } from "@/app/foundation/FoundationShellRouter";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { formatNlMoney, formatNlCoins } from "@/components/foundation/new-look/nl-format";
@@ -212,6 +213,8 @@ const FoundationSeasonFinalePanel = dynamic(
   () => import("@/app/foundation/season-v2/FoundationSeasonFinalePanel"),
   { ssr: false },
 );
+/** Karriereenden (21.12.): der Schritt nach der Spielerentwicklung, erst beim Oeffnen geladen. */
+const KarriereendenUebersicht = dynamic(() => import("@/app/foundation/karriereenden/KarriereendenUebersicht"), { ssr: false });
 /** Das eine Verhandlungsfenster fuer Verlaengerungen (Chris 28.11.), erst beim Oeffnen geladen. */
 const VerlaengerungsTischHost = dynamic(() => import("@/app/foundation/transfermarkt-modern/VerlaengerungsTischHost"), { ssr: false });
 const VertragsentscheidungNachholen = dynamic(
@@ -2851,7 +2854,19 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               hier `season_completed || season_review` — die Liste verschwand also genau dann,
               wenn der Spieler ueber den Rueckblick hinaus war und die restlichen Schritte
               (Transferfenster, Vertraege, neue Saison) noch offen hatte. */}
-          {activeView === "seasonV2" && isSeasonEndPhase(gameState.gamePhase) ? (
+          {/* KARRIEREENDEN (21.12.): in der Station nach der Spielerentwicklung steht die Uebersicht an Stelle von Saisonabschluss und Tabelle (eigener Bildschirm, Mockup 21.12.). */}
+          {activeView === "seasonV2" && gameState.gamePhase === "karriereenden" && karriereendenZeigen(gameState) ? (
+            <KarriereendenUebersicht
+              gameState={gameState}
+              activeTeamId={activeManagerTeamId}
+              busy={Boolean(preSeasonWorkflowBusy) || cockpitBusyKey != null}
+              readOnly={readMeta.readOnly}
+              onWeiter={() => void runSeasonTransition("open_transfer_window")}
+              onOpenPlayer={(playerId) => void openPlayerDrawerById(playerId)}
+            />
+          ) : null}
+
+          {activeView === "seasonV2" && isSeasonEndPhase(gameState.gamePhase) && !(gameState.gamePhase === "karriereenden" && karriereendenZeigen(gameState)) ? (
             <FoundationSeasonFinalePanel
               gameState={gameState}
               activeTeamId={activeManagerTeamId}
@@ -2896,7 +2911,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             />
           ) : null}
 
-          {(activeView === "seasonV2") ? (
+          {(activeView === "seasonV2" && !(gameState.gamePhase === "karriereenden" && karriereendenZeigen(gameState))) ? (
             <FoundationSeasonV2Panel
               active={activeView === "seasonV2"}
               selectedSeasonId={seasonOverviewSeasonId}

@@ -108,6 +108,21 @@ function runMigrations(database: Database.Database) {
       updated_at TEXT NOT NULL
     );
 
+    -- Bildbeschreibungen der Spieler (globaler Katalog, nicht je Spielstand). Quelle bleibt
+    -- data/generated/spieler-optik.json; geladen beim Serverstart (lib/persistence/spieler-optik-db.ts).
+    CREATE TABLE IF NOT EXISTS player_optik (
+      player_id TEXT PRIMARY KEY,
+      payload_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS player_optik_quelle (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      quell_hash TEXT NOT NULL,
+      anzahl INTEGER NOT NULL,
+      geladen_am TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS disciplines (
       save_id TEXT NOT NULL,
       discipline_id TEXT NOT NULL,

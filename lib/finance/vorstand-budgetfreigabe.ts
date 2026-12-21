@@ -55,6 +55,7 @@ import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsa
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
 import { gehaltBasisNeuFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { QUOTE_MIN, QUOTE_OHNE_BOOST, quoteObergrenzeFuer, vorstandQuoteFuer } from "@/lib/finance/vorstand-quote-dynamisch";
 
 /** Untergrenze der Gehalts-Quote (Chris 18.11.: der Vorstand kuerzt das Gehaltsbudget hoechstens auf 75 %). */
 export const GEHALTS_QUOTE_UNTERGRENZE = 0.75;
@@ -249,6 +250,8 @@ export type VorstandTopf = {
   grund: string;
   /** BUDGET-HEBEL: was der Investitionstopf fuer Abloesen frei hat (frei minus der noch nicht ausgegebene, an Arena/Gebaeude gebundene Teil). */
   freiAbloese?: number;
+  /** EIN TOPF (21.12.): so viel vom Polster behaelt der Vorstand fuer das Mehrgehalt ueber 100 % der festen Einnahmen zurueck; der Transfertopf rechnet erst nach diesem Abzug (nur Gehaltstopf, nur mit dynamischer Quote). */
+  gehaltReserve?: number;
 };
 
 /** BUDGET-HEBEL (13.12.): Wirkung der vier Hebel im Stand (alles 0/null, wenn nichts gewaehlt ist). */
@@ -416,6 +419,12 @@ export type KaderpflichtStand = {
   umschichtWirkungGehalt: number;
   /** Notruecklage: das Ruecklage-Ziel; darueber wirkt die Annaeherung an Opt. */
   notruecklage: number;
+  /**
+   * AUFFUELL-DECKEL (21.12., unter dem Stempel `vorstandGehaltBasis`): so viel Gehalt duerfen die Plaetze ZWISCHEN Pflichtkader und Opt hoechstens noch
+   * ueber den Topf hinaus ziehen, nicht mehr als die harte Sperre (110 % der Einnahmen) minus die Gehaltssumme. `Infinity` ohne die Regel.
+   * Der Pflichtkader selbst bleibt quotenfrei (kein Deckel).
+   */
+  auffuellDeckel?: number;
   /** Alte Regel (Stempel `quote: alt`): Zuschlag bis Opt ohne Quote. Neu: nur der Pflichtkader 8 ist quotenfrei. */
   bisOpt?: boolean;
   text: string | null;
@@ -613,8 +622,14 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // GEHALT NACH EINNAHMEN (Stempel `vorstandGehaltBasis`, 21.12.): Basis aus den FESTEN Einnahmen (Ligageld, Sponsor-Garantie; Fans/Marketing sind Puffer); ohne Stempel die alte Rechnung max(Sponsor, Zielgehalt).
   const basisNeu = gehaltBasisNeuFuer(gameState, teamId, zielgehalt);
   const basis = basisNeu?.basis ?? Math.max(sponsor, zielgehalt);
-  const gehaltsQuote = alle || freigabe.anteil >= 1 ? 1 : Math.max(GEHALTS_QUOTE_UNTERGRENZE, freigabe.anteil);
-  const gehaltBudget0 = gehaltsQuote * basis;
+  // DYNAMISCHE GEHALTSQUOTE (21.12.): ab Saison 2 und mit der Marke im Spielstand ersetzt die zum Saisonstart eingefrorene Quote (75 bis 150 Punkte) die Vertrauensstufe. Die Hebel des
+  // Budget-Gespraechs (Schritte, Bescheiden, Anheben) verschieben sie um denselben Abstand, den sie auf der Vertrauensstufe verschieben, bleiben aber unter der Boost-Grenze.
+  const dyn = alle || !basisNeu ? null : vorstandQuoteFuer(gameState, teamId);
+  const hebelVerschiebung = dyn && freigabe.grund === "vertrauen" && freigabe.vertrauen != null ? freigabe.anteil - stufeFuerVertrauen(freigabe.vertrauen, vorstandStufenFuer(gameState)).anteil : 0;
+  const dynPunkte = dyn ? Math.min(Math.max(QUOTE_MIN, dyn.punkte + 100 * hebelVerschiebung), Math.max(QUOTE_OHNE_BOOST, dyn.boostMax, dyn.punkte, QUOTE_MIN), quoteObergrenzeFuer(dyn.grund ?? dyn.punkte)) : null;
+  const gehaltsQuote = dynPunkte != null ? dynPunkte / 100 : alle || freigabe.anteil >= 1 ? 1 : Math.max(GEHALTS_QUOTE_UNTERGRENZE, freigabe.anteil);
+  // Ueber 100 % rechnet die Quote auf die festen Einnahmen selbst (nicht auf die Basis mit der Zielgehalt-Toleranz), damit sich 10 % Toleranz und 50 % Boost nie multiplizieren.
+  const gehaltBudget0 = dynPunkte != null && gehaltsQuote > 1 ? Math.max(basis, gehaltsQuote * basisNeu!.einnahmen) : gehaltsQuote * basis;
 
   // Ruecklage-Ziel nach Finanzwert (ab Saison 2 voll, Konzept 1) und Gehaltspuffer.
   const identity = gameState.teamIdentities?.find((i) => i.teamId === teamId);
@@ -653,7 +668,10 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const q0 = freigabe.anteil;
   const anzapfenMax = ruecklageZiel * ANZAPFEN_MAX_ANTEIL;
   const angezapft = alle ? 0 : Math.min(Math.max(0, zustand.ruecklageAngezapft), anzapfenMax);
-  const verfuegbar = alle ? Math.max(0, anfangskasse) : Math.max(0, anfangskasse - ruecklageZiel - gehaltspuffer);
+  // EIN TOPF (Chris 21.12., Paket-Regel): das Polster traegt Ablöse UND Mehrgehalt, jeder Coin nur einmal. Die Gehaltsreserve (Polster-Bonus der Quote, in C) wird ZUERST abgezogen,
+  // der Transfertopf rechnet mit dem Rest. Das Gehalt selbst muss zusaetzlich in den Gehaltsrahmen passen (`gehalt.frei`). Kauf, Auffuellen, Vormerken und Verlaengern lesen alle dieses `kaufRahmen`.
+  const gehaltReserve = gedeckelt && !alle && dyn && basisNeu ? Math.max(0, ((dyn.boost ?? 0) / 100) * basisNeu.einnahmen) : 0;
+  const verfuegbar = alle ? Math.max(0, anfangskasse) : Math.max(0, anfangskasse - ruecklageZiel - gehaltspuffer - gehaltReserve);
   // Gemeinsames Transferfenster (Chris 18.11.): Verkaufserloese aus dem Fenster sind zu 100 % frei, die Quote gilt nur fuer die Kasse zu Fensterbeginn.
   // BUDGET-HEBEL: bei 110 % ist der Vorgriff ein Zehntel mehr aus der Ruecklage; die Kasse bleibt immer ueber 5 % (derselbe Boden wie „Alles“).
   const vorgriffBoden = Math.max(0, anfangskasse) * (1 - ALLES_PUFFER_ANTEIL);
@@ -736,11 +754,15 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       : -Math.max(0, Math.min(-rahmenAnteil * basis, gehaltBudget0 - GEHALTS_QUOTE_UNTERGRENZE * basis));
   const gehaltGesamt0 = gedeckelt ? gehaltBudget0 + umschicht + sonderGehalt + gehaltAufschlag : Math.max(basis, gehaltsSumme);
   // Harte Sperre auf die kalkulierten Einnahmen (Chris 21.12.: 80 Einnahmen, Rahmen 110 % -> hoechstens 88). Greift nur auf die Zusaetze; die Quote selbst liegt darunter.
-  const gehaltGesamt = gedeckelt && basisNeu ? Math.min(gehaltGesamt0, Math.max(basisNeu.sperre, gehaltBudget0)) : gehaltGesamt0;
+  // Bei dynamischer Quote reicht die Sperre bis zur Quote selbst (110 % oder mehr, nie ueber dem Doppelten der Grundquote): die Rahmen-Zusaetze koennen den Boost nicht ueberbieten.
+  const sperre = basisNeu ? (dynPunkte != null ? Math.max(basisNeu.sperre, (dynPunkte / 100) * basisNeu.einnahmen) : basisNeu.sperre) : 0;
+  const gehaltGesamt = gedeckelt && basisNeu ? Math.min(gehaltGesamt0, Math.max(sperre, gehaltBudget0)) : gehaltGesamt0;
   let gehaltFrei = Math.max(0, gehaltGesamt - gehaltsSumme);
   const gehaltFreiVorUmschicht = Math.max(0, gehaltGesamt - umschicht - gehaltsSumme);
   const gehaltGrund = !gedeckelt
     ? "Saison 1: Gehaltsbudget voll freigegeben."
+    : basisNeu && dynPunkte != null
+      ? `Gehaltsbudget nach den festen Einnahmen (Ligageld und Sponsor, ${zahlText(basisNeu.einnahmen)} C): Quote ${Math.round(dynPunkte)} % (${dyn!.zeilen.filter((z) => Math.abs(z.punkte) >= 0.5).map((z) => `${z.text} ${z.punkte > 0 ? "+" : "−"}${Math.abs(Math.round(z.punkte))}`).join(", ") || "alle Bausteine neutral"})${(dyn!.boost ?? 0) > 0 ? `; darin ${Math.round(dyn!.boost ?? 0)} Punkte Polster-Bonus (${zahlText(gehaltReserve)} C vom Polster über der Rücklage sind dafür zurückgelegt und fehlen im Transfertopf)` : ""}; nie mehr als ${zahlText(sperre)} C.`
     : basisNeu
       ? `Gehaltsbudget nach den festen Einnahmen (Ligageld und Sponsor, ${zahlText(basisNeu.einnahmen)} C): ${Math.round((basis / basisNeu.einnahmen) * 100)} % davon als Basis${gehaltsQuote < 1 ? `, davon ${Math.round(gehaltsQuote * 100)} % freigegeben` : ""}; nie mehr als ${zahlText(basisNeu.sperre)} C.`
     : gehaltsQuote >= 1
@@ -759,9 +781,13 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // zum Platzpreis. Ueber Opt, fuer Gebaeude und Verlaengerungen gilt die Quote unveraendert. Ohne die Regel immer `quoteAlt`.
   const bisOpt = quoteAlt || kaderFuelltBisOpt(gameState);
   const platz = gedeckelt ? platzPreisAusMarkt(gameState) : { fee: 0, salary: 0 };
-  const zuschlag = gedeckelt
+  const zuschlagRoh = gedeckelt
     ? kaderpflichtZuschlag({ kaderIst, kaderMin, kaderOpt, platzAbloese: platz.fee, platzGehalt: platz.salary, cash, notruecklage: ruecklageErg.ruecklage, bisOpt })
     : { abloese: 0, gehalt: 0 };
+  // AUFFUELL-DECKEL (Stempel `vorstandGehaltBasis`): die Plaetze zwischen Pflichtkader und Opt tragen das Gehalt zum Platzpreis des GANZEN Marktes (Median 7,8 C), unabhaengig von den
+  // Einnahmen des Klubs, und zwar ueber den Topf hinaus. Liga 2 (43 Einnahmen) kam so auf 67 Gehalt (156 %). Jetzt endet auch dieser Zuschlag an der harten Sperre (110 % der Einnahmen).
+  const auffuellDeckel = gedeckelt && basisNeu ? Math.max(0, basisNeu.sperre - gehaltsSumme) : Infinity;
+  const zuschlag = kaderIst >= kaderMin && zuschlagRoh.gehalt > auffuellDeckel ? { ...zuschlagRoh, gehalt: auffuellDeckel } : zuschlagRoh;
   // Boden auf dem Stand VOR dem Umschichten: die Umschichtung kommt oben drauf bzw. geht ab (1 C Transfer = 1 C Jahresgehalt).
   const basisFreiAbloese = transferFreiVorUmschicht;
   const basisFreiGehalt = gehaltFreiVorUmschicht;
@@ -827,6 +853,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       umschichtWirkungAbloese: r2(umschichtWirkungAbloese),
       umschichtWirkungGehalt: r2(umschichtWirkungGehalt),
       notruecklage: r2(ruecklageErg.ruecklage),
+      auffuellDeckel: Number.isFinite(auffuellDeckel) ? r2(auffuellDeckel) : undefined,
       bisOpt,
       text: kaderpflichtText,
     },
@@ -846,6 +873,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       gesperrt: r2(Math.max(0, basis - gehaltBudget0 - sonderGehalt)),
       quote: gehaltsQuote,
       grund: gehaltGrund,
+      gehaltReserve: r2(gehaltReserve),
     },
     teamId,
     stufe: freigabe.stufe,
@@ -966,10 +994,12 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
         notruecklage: kp.notruecklage,
         bisOpt: kp.bisOpt,
       });
+      // AUFFUELL-DECKEL: ueber dem Pflichtkader zieht der Zuschlag nie mehr Gehalt, als bis zur harten Sperre noch Platz ist (abzueglich dessen, was dieser Lauf schon ausgibt).
+      const zGehalt = rosterBefore >= kp.kaderMin && kp.auffuellDeckel != null ? Math.min(z.gehalt, Math.max(0, kp.auffuellDeckel - spentSalary)) : z.gehalt;
       return {
         // Die Umschichtung geht in Basis UND Kaderpflicht-Boden ein (wie im Stand: Zuschlag = Boden minus Basis vor dem Regler).
         fee: Math.max(kp.basisFreiAbloese + kp.umschichtWirkungAbloese - (stand.hebel?.gebundenOffen ?? 0) - spentFee, z.abloese + kp.umschichtWirkungAbloese),
-        salary: Math.max(kp.basisFreiGehalt + kp.umschichtWirkungGehalt - spentSalary, z.gehalt + kp.umschichtWirkungGehalt),
+        salary: Math.max(kp.basisFreiGehalt + kp.umschichtWirkungGehalt - spentSalary, zGehalt + kp.umschichtWirkungGehalt),
       };
     },
     stand,

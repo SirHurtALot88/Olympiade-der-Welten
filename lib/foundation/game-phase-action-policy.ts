@@ -43,6 +43,7 @@ const PROGRESSION_PHASES = new Set<GamePhase>([
   "season_review",
   "season_rewards",
   "player_development",
+  "karriereenden",
   "season_end_management",
   "transfer_sell_phase",
   "transfer_buy_phase",

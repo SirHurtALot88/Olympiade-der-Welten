@@ -22,8 +22,15 @@ Fehlt die Entscheidung (Spielstand erst nach der Mitte geladen), holt das Saison
 
 `seasonState.karriereEnde` (`lib/resolve/karriere-ende.ts`, Abfrage nur `karriereEndeFuer` bzw. `karriereEndeAktivFuer`), **nur neue Spiele** (Marke `ursprung: "neu"`, Muster Lohnklassen). Rückweg `OLY_KARRIERE_ENDE=alt`, Notbremse `alt-sofort` (keine Entscheidung, kein Karriereende, keine neue Wiedergeburt; gebuchte bleiben). Wirkt nur mit `alterRegel` = neu und Lebenslauf. **Keine Messung der Karriereenden je Saison ohne Chris' Ja** (Konzept: etwa 170 je Saison, Olympiade etwa 25).
 
+## Assistent-Schritt „Karriereenden“ (Scheibe 2, 21.12.)
+
+- Neue Phase und neuer Schritt `karriereenden` in `lib/season/season-transition-steps.ts` und `-chain.ts`: nach `player_development`, vor `season_end_management` (Verträge). Die Ausführung (`fuehreKarriereEndenAus`) läuft weiter im Hop `player_development`; der Schritt zeigt nur an und bestätigt.
+- **Halt:** `advanceSeasonTransitionToTransferWindow` bleibt in der Phase `karriereenden` stehen, wenn es mindestens ein Karriereende gibt (`karriereendenZeigen`); der nächste Klick („Weiter zu den Verträgen“) läuft ohne Halt weiter. Ohne Karriereende (alter Stempel, Notbremse) läuft die Kette durch wie früher.
+- Bildschirm `app/foundation/karriereenden/KarriereendenUebersicht.tsx` (Daten `lib/alter/karriereenden-uebersicht.ts`, reine Funktionen, Test `tests/karriereenden-uebersicht.test.ts`): Reiter Karriereenden (Filter Liga-Welt, Liga, Entscheidung; Logo-Leiste und Kasten „Dein Team“ in der Olympiade; Abschiedskarte) und Wiedergeburten. Gründe und Chance nur für eigene Spieler (Nebel). Auslandsklub des Spielers steht seit dieser Scheibe in `KarriereEndeEntscheidung.auslandKlubId`.
+- Aufnahmen: `scripts/screenshot-karriereenden.ts` (Rezept im Kopf des Skripts; Saisonende-Feier und Tutorial werden vorher weggeklickt).
+
 ## Offen (Folge-Scheiben)
 
-Neuer Assistent-Schritt „Karriereenden“ mit Übersicht (Mockup `…/saisonende-uebersicht-21-12/mockup/index.html`), Meldungen (News, Inbox „X ist zurück“), „Letzte Saison“ in Profil und Inbox (`istLetzteSaison`), Pool-Entwicklung der Wiedergeborenen (A6), Mess-Lauf im Rechenmodell.
+Meldungen (News, Inbox „X ist zurück“), „Letzte Saison“ in Profil und Inbox (`istLetzteSaison`), Reiter „Auch zum Saisonende“, Pool-Entwicklung der Wiedergeborenen (A6), Mess-Lauf im Rechenmodell.
 
-**Tutorial-Satz:** kein Tutorial-Satz betroffen (noch nichts sichtbar).
+**Tutorial-Satz:** kein Tutorial-Satz betroffen (der Schritt hat keinen Coach-Text, er ist selbsterklärend).

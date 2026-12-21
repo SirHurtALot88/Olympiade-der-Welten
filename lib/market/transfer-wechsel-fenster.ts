@@ -30,6 +30,7 @@ const VOR_DEM_WECHSEL_FENSTER: ReadonlySet<GamePhase> = new Set<GamePhase>([
   "season_review",
   "season_rewards",
   "player_development",
+  "karriereenden",
   "season_end_management",
 ]);
 

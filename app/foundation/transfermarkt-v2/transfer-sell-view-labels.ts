@@ -327,6 +327,10 @@ function buildSellWindowClosedByPhase(totalMatchdays: number): Record<string, { 
     message: "Die Spielerentwicklung läuft — direkt danach öffnet das Verkaufsfenster.",
     hint: "Schließe die Entwicklung ab, dann kannst du hier verkaufen.",
   },
+  karriereenden: {
+    message: "Die Karriereenden stehen fest — direkt danach öffnet das Verkaufsfenster.",
+    hint: "Schau dir die Übersicht an und geh weiter, dann kannst du hier verkaufen.",
+  },
   transfer_buy_phase: {
     message: "Gerade läuft die Kaufphase — die Verkaufsphase dieser Saisonwende ist bereits vorbei.",
     hint: "Das nächste Verkaufsfenster öffnet am Ende der kommenden Saison.",

@@ -69,11 +69,11 @@ describe("Saisonende-Assistent: die Kette ist von der Oberflaeche aus bedienbar"
     expect(disabled).not.toContain("seasonTransitionFeed");
   });
 
-  it("bis zum Verkaufsfenster sind es DREI weitere Klicks — deshalb reicht „Saison abschließen“ nicht", () => {
+  it("bis zum Verkaufsfenster sind es VIER weitere Klicks — deshalb reicht „Saison abschließen“ nicht", () => {
     // Der Grund, warum der Knopf ueberhaupt gebraucht wird: „Saison abschließen" schaltet auf
     // `season_review` und ist damit fertig. Verkaufen oeffnet erst in `season_end_management`
-    // (`transfer-window-policy.ts`) — von dort aus drei Stationen weiter. Ohne zweiten Knopf
-    // waren diese drei Klicks nicht ausfuehrbar, und das Verkaufsfenster blieb zu.
+    // (`transfer-window-policy.ts`) — von dort aus vier Stationen weiter (seit 21.12. mit der Station „Karriereenden“). Ohne zweiten Knopf
+    // waren diese Klicks nicht ausfuehrbar, und das Verkaufsfenster blieb zu.
     //
     // Faellt die Distanz je auf null, ist der Knopf ueberfluessig; dann soll das hier auffallen
     // statt still gruen zu bleiben.
@@ -83,6 +83,6 @@ describe("Saisonende-Assistent: die Kette ist von der Oberflaeche aus bedienbar"
       SELL_OPEN_PHASES.has(getPhaseAfterStep(step) ?? ""),
     );
     expect(ab).toBeGreaterThanOrEqual(0);
-    expect(klicks + 1).toBe(3);
+    expect(klicks + 1).toBe(4);
   });
 });
