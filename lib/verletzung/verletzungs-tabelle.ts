@@ -51,11 +51,17 @@ export const NACH_DEM_MOMENT: Record<VerletzungsSchwere, number> = { leicht: 0.5
 
 export type GefahrStufe = "hoch" | "mittel" | "niedrig";
 
-/** Einsatzverletzung je Einsatz, Grundwert vor dem Haeufigkeitsfaktor (Papier Abschnitt 3). */
+/** Einsatzverletzung je Einsatz, Grundwert vor dem Haeufigkeitsfaktor (Papier Abschnitt 3): 1,2 / 0,45 / 0,08 Prozent. */
 export const GEFAHR_JE_EINSATZ: Record<GefahrStufe, number> = { hoch: 0.012, mittel: 0.0045, niedrig: 0.0008 };
 
-/** Faktor 2 gegenueber dem Grundwert (Chris 21.12.: Haeufigkeit nur etwas niedriger als in Fassung 1, daneben bleibt die Ausdauerverletzung). */
-export const HAEUFIGKEIT_FAKTOR = 2;
+/**
+ * Faktor auf den Grundwert, GEEICHT AM ZIEL „55 Einsatzverletzungen je Saison in der Liga mit 40 Teams“ = 1,375 je Team und Saison (Papier Fassung 3, Chris 21.12.: Haeufigkeit nur etwas niedriger
+ * als in Fassung 1, daneben bleibt die Ausdauerverletzung). Der Faktor 2 aus dem Papier war an der Einsatzmischung des Abbilds gerechnet (vier Spieltage, fuenfmal wiederholt); der echte
+ * Spielplan hat 20 Spieltage mit allen 20 Disziplinen je zweimal und viele Hochrisiko-Plaetze (TDM, Mini-DM, Battlefield, Hockey, Takeshi), dort ergab der Faktor 2 rechnerisch 2,16 je Team
+ * (86 in 40 Teams) statt 1,4. Die Eichung 1,3 ergibt 1,40 je Team (56 in 40 Teams) bei neutraler Erschoepfung; Test `tests/verletzungs-folgen-wurf.test.ts` haelt das fest.
+ * Keine Messung am echten Spiel (nur nach Chris' Ja).
+ */
+export const HAEUFIGKEIT_FAKTOR = 1.3;
 
 export const GEFAHR_STUFE_JE_DISZIPLIN: Record<string, GefahrStufe> = {
   tdm: "hoch",

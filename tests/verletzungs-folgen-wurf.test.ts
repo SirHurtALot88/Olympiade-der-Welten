@@ -52,10 +52,10 @@ describe("Einsatzverletzung: Tabelle", () => {
     expect(SCHWERE.leicht.pSchaden).toBe(0);
   });
 
-  it("Gefahr je Disziplin: Faktor 2 auf 1,2 / 0,45 / 0,08 Prozent; unbekannte Disziplin wuerfelt nie", () => {
-    expect(gefahrJeEinsatz("tdm")).toBeCloseTo(0.024, 10);
-    expect(gefahrJeEinsatz("basketball")).toBeCloseTo(0.009, 10);
-    expect(gefahrJeEinsatz("showcase")).toBeCloseTo(0.0016, 10);
+  it("Gefahr je Disziplin: Faktor 1,3 auf 1,2 / 0,45 / 0,08 Prozent; unbekannte Disziplin wuerfelt nie", () => {
+    expect(gefahrJeEinsatz("tdm")).toBeCloseTo(0.0156, 10);
+    expect(gefahrJeEinsatz("basketball")).toBeCloseTo(0.00585, 10);
+    expect(gefahrJeEinsatz("showcase")).toBeCloseTo(0.00104, 10);
     expect(gefahrJeEinsatz("gibt-es-nicht")).toBe(0);
     expect(gefahrJeEinsatz(null)).toBe(0);
     expect(Object.keys(GEFAHR_STUFE_JE_DISZIPLIN)).toHaveLength(20);
@@ -85,10 +85,24 @@ describe("Einsatzverletzung: Modelltest gegen mc2.py", () => {
   const N = 200_000;
   const treffer = ziehe(N);
 
-  it("Haeufigkeit in einer hohen Disziplin: 2,4 Prozent je Einsatz", () => {
+  it("Haeufigkeit in einer hohen Disziplin: 1,56 Prozent je Einsatz", () => {
     const rate = treffer.length / N;
-    expect(rate).toBeGreaterThan(0.022);
-    expect(rate).toBeLessThan(0.026);
+    expect(rate).toBeGreaterThan(0.0145);
+    expect(rate).toBeLessThan(0.0167);
+  });
+
+  it("Eichung am Ziel: im echten 20-Spieltage-Plan etwa 1,4 Einsatzverletzungen je Team und Saison (Papier: 55 in 40 Teams)", () => {
+    // Plaetze je Disziplin und Seite in Saison 1 eines neuen Spiels (20 Spieltage, jede Disziplin zweimal), gelesen aus dem Spielplan.
+    const plan = "climbing:5 basketball:6 breaking:4 time-trial:3 tdm:5 speed-schach:6 fechten:4 tennis:2 staffel:6 hockey:6 showcase:3 football:4 takeshis-castle:4 spurt:2 battlefield:2 mini-dm:3 eiskunstlauf:5 gewichtheben:2 i-spy:3 wettessen:5 football:2 showcase:5 eiskunstlauf:3 spurt:5 wettessen:2 mini-dm:6 battlefield:6 gewichtheben:5 breaking:3 basketball:4 takeshis-castle:6 hockey:4 i-spy:4 staffel:4 fechten:2 tennis:5 climbing:3 time-trial:6 speed-schach:3 tdm:2";
+    let jeTeam = 0;
+    for (const eintrag of plan.split(" ")) {
+      const [id, plaetze] = eintrag.split(":");
+      jeTeam += Number(plaetze) * einsatzRisiko({ disziplinId: id, erschoepfung: 50, intensitaet: "normal" });
+    }
+    expect(jeTeam).toBeGreaterThan(1.3);
+    expect(jeTeam).toBeLessThan(1.5);
+    expect(jeTeam * 40).toBeGreaterThan(52);
+    expect(jeTeam * 40).toBeLessThan(60);
   });
 
   it("Anteile der Schweren: 40 / 33 / 20 / 7 Prozent (je mit einem Prozentpunkt Luft)", () => {
