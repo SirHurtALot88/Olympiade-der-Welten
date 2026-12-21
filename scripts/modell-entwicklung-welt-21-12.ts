@@ -79,6 +79,14 @@ async function main() {
     wWelt += welt * z.length;
     console.log(name.padEnd(6), String(z.length).padStart(5), String(r(welt)).padStart(8), String(r(vor)).padStart(8), String(r(nach)).padStart(8), String(r(w)).padStart(6));
   }
+  // Liga 1 / Liga 2 aus den gemessenen Quellen des Ein-Saison-Tests (Summe der Attribute je Spieler und Saison): Netto 14,95 / 24,67 mit Training+Einsaetze+Anlage+Team 21,3 / 21,0.
+  // Nach "neu" (Fenster, Mittel je Liga aus dem Alters-Mix der Stufe 0,62-Fenster: 0,46 / 0,55 des Fensters von #2893-Fassung 1) x Verhaeltnis neues/altes Fenster.
+  const altFenster = [0.62, 0.58, 0.5, 0.42, 0.3];
+  const neuFenster = [23, 27, 30, 32, 99].map((a) => kaderTrainingFaktor(a));
+  const m = neuFenster.reduce((x, y) => x + y, 0) / altFenster.reduce((x, y) => x + y, 0);
+  const l1 = 14.95 - 21.3 * (1 - 0.46 * m);
+  const l2 = 24.67 - 21.0 * (1 - 0.55 * m);
+  console.log(`Liga-Netto (Naeherung aus den Quellen, Fenster-Verhaeltnis ${r(m)} zu Fassung 1): Liga 1 ${r(l1, 1)}, Liga 2 ${r(l2, 1)}, beide zusammen ${r((l1 + l2) / 2, 1)} (Chris-Korridor -2,5 bis +5)`);
   console.log("Mittel ueber Weltalter:", "Welt-Weg", r(wWelt / zeilen.length), "Kader vorher", r(wVor / zeilen.length), "Kader nachher", r(wNach / zeilen.length));
 }
 main().catch((e) => {

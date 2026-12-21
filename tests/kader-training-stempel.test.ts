@@ -82,8 +82,8 @@ describe("kaderTraining: Alters-Fenster", () => {
   it("faellt mit dem Alter, nie ueber 1 und nie auf 0 (kein harter Deckel)", () => {
     const werte = [18, 23, 24, 27, 28, 30, 31, 32, 33, 40].map((a) => kaderTrainingFaktor(a));
     for (let i = 1; i < werte.length; i += 1) expect(werte[i]!).toBeLessThanOrEqual(werte[i - 1]!);
-    expect(werte[0]).toBe(0.62);
-    expect(werte[werte.length - 1]).toBe(0.3);
+    expect(werte[0]).toBe(0.37);
+    expect(werte[werte.length - 1]).toBe(0.18);
     expect(Math.min(...werte)).toBeGreaterThan(0);
     expect(KADER_TRAINING_NEU.every(([, f]) => f <= 1)).toBe(true);
   });
@@ -110,8 +110,8 @@ describe("kaderTraining: Faktor je Spieler", () => {
 
   it("Junge bekommen das grosse, Alte das kleine Fenster; ohne Regel, ohne Lebenslauf oder bei Rueckweg 1", () => {
     const gs = mit({});
-    expect(kaderTrainingFaktorFuer(gs, "jung")).toBe(0.62);
-    expect(kaderTrainingFaktorFuer(gs, "alt")).toBe(0.3);
+    expect(kaderTrainingFaktorFuer(gs, "jung")).toBe(0.37);
+    expect(kaderTrainingFaktorFuer(gs, "alt")).toBe(0.18);
     expect(kaderTrainingFaktorFuer(gs, "unbekannt")).toBe(1);
     process.env.OLY_KADER_TRAINING = "alt-sofort";
     expect(kaderTrainingFaktorFuer(gs, "jung")).toBe(1);
