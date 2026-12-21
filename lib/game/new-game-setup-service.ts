@@ -28,6 +28,7 @@ import { startbudgetLigageldAnwenden } from "@/lib/resolve/startbudget-ligageld"
 import { ligageldSchalter, stempleLigageldNeuesSpiel } from "@/lib/resolve/ligageld";
 import { stempleLohnKlassenNeuesSpiel } from "@/lib/resolve/lohn-klassen";
 import { stempleEigeneSponsorenNeuesSpiel } from "@/lib/resolve/eigene-sponsoren";
+import { stempleVorstandGehaltBasisNeuesSpiel } from "@/lib/resolve/vorstand-gehalt-basis";
 import { stempleMarktwertModellNeuesSpiel } from "@/lib/resolve/marktwert-modell";
 import { kaderRegelFuerNeuesSpiel } from "@/lib/resolve/kader-regel";
 import { withNormalizedTeamIdentityOverrides } from "@/lib/foundation/team-identity-settings";
@@ -794,7 +795,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   // Der Stempel steht VOR der Angebotserzeugung: die KI-Wahl unten haengt Vertragsart, Laufzeit und Farben an den Vertrag.
   // NEUES SPIEL (einziger Weg nach `neu`, 21.12.): Ligageld, Lohnklassen und Marktwert-Modell stempeln ab Saison 1 mit dem Schalter des Servers. Ohne diese Zeile blieben die drei
   // Stempel nach dem Anlegen `alt` (Laden und Saisonwechsel schalten nie von `alt` auf `neu`). Der Stempel steht VOR der Angebotserzeugung (Sponsor-Planung liest `ligageld`).
-  const mitNeuStempeln = (zustand: GameState): GameState => stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleMarktwertModellNeuesSpiel(zustand))));
+  const mitNeuStempeln = (zustand: GameState): GameState => stempleVorstandGehaltBasisNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleMarktwertModellNeuesSpiel(zustand)))));
   const gameStateWithSponsorOffers: GameState = ensureSeasonSponsorOffers(
     stempleSponsorRegelBeimAnlegen(
       // KADER-REGEL: Team-Opt und -Minimum der Identitaeten tragen die Verschiebung ab dem ersten Draft (sie wird bei jedem Laden aus dem Stempel neu gesetzt).
