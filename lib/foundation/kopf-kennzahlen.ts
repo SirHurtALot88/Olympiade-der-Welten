@@ -1,0 +1,123 @@
+/**
+ * ALLGEMEINE KENNZAHLEN DER KOPFZEILE (Chris, 21.12.): Kaderstärke (Rang), Kaderwert MW, Gehälter je Saison und Cash stehen in JEDEM
+ * Reiter in der ersten Zeile (außer in der Arena), dazu klein, was im Transfer- und im Gehaltstopf des Vorstands noch offen ist.
+ * Immer das Team, das der angemeldete Manager steuert (`eigenesKopfzeilenTeamId`), nie ein betrachtetes fremdes Team.
+ *
+ * Rechnet nichts Neues: Rang aus der Rangmaschine (wie Ranks), MW und Gehalt aus denselben Funktionen wie die Team-Seite,
+ * Töpfe aus `kaufRahmen` (dieselbe Zahl wie Kaufweg und Transfermarkt).
+ *
+ * Farbe der Gehalts-Balken (Chris 21.12.): Gehalt im Verhältnis zur Leistung = C je OVR-Punkt, verglichen mit allen Spielern der eigenen
+ * Liga (Skala Liga, weniger ist besser). Der Balken ist so lang wie das Gehalt, die Farbe sagt, ob es dafür günstig oder teuer ist.
+ * Aus fremden Gehältern entsteht nur das Vergleichsfeld, nie eine einzelne Zahl.
+ */
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
+import { getRosterEntryDisplayMarketValue, getRosterEntryDisplaySalary } from "@/lib/foundation/tabs/season-stand-render-helpers";
+import { buildOrderedFoundationDisciplines } from "@/lib/foundation/tabs/teams-ui-helpers";
+import { ligaFeldJeKader, verletzteIdsVon } from "@/lib/foundation/team-seite-modell";
+import { formatLeagueTierLabel } from "@/lib/season/league-history";
+import { getLeagueOf, getLeagueTeamIds, isLeagueSplitActive } from "@/lib/season/league-split";
+
+export type KopfKennzahlZeile = {
+  id: string;
+  name: string;
+  /** Balkenlänge und Sortierwert. */
+  wert: number | null;
+  /** Wert für die Stufenfarbe, wenn er vom Balkenwert abweicht (Gehalt: C je OVR-Punkt). */
+  stufenWert?: number | null;
+  verletzt: boolean;
+};
+
+export type KopfKennzahlen = {
+  teamId: string;
+  ligaName: string | null;
+  rangLiga: number | null;
+  rangAlle: number | null;
+  alleGroesse: number;
+  mwSumme: number;
+  gehaltSumme: number;
+  ovrZeilen: KopfKennzahlZeile[];
+  mwZeilen: KopfKennzahlZeile[];
+  gehaltZeilen: KopfKennzahlZeile[];
+  feldOvr: number[];
+  feldMw: number[];
+  /** Vergleichsfeld der Gehaltsfarbe: C je OVR-Punkt aller Spieler der eigenen Liga. */
+  feldGehaltJeOvr: number[];
+  /** Noch offen im Transfertopf (Ablöse) bzw. Gehaltstopf; `null` = kein Deckel (Saison 1 oder Freigabe aus). */
+  transferFrei: number | null;
+  gehaltFrei: number | null;
+};
+
+const endlich = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+
+export function baueKopfKennzahlen(input: {
+  gameState: GameState;
+  teamId: string;
+  /** Bewertungen je Spieler (`ovrNormalized`); ohne sie gilt `player.ovr`. */
+  ovrVon: (playerId: string) => number | null | undefined;
+  /** Marktwert je Spieler aus den Bewertungen (Vergleichsfeld „Liga“ des Kaderwerts, wie auf der Team-Seite). */
+  mwVon: (playerId: string) => number | null | undefined;
+}): KopfKennzahlen {
+  const { gameState, teamId, ovrVon, mwVon } = input;
+  const spielerVonId = new Map(gameState.players.map((p) => [p.id, p] as const));
+
+  const disziplinen = buildOrderedFoundationDisciplines(gameState.disciplines);
+  const liga = buildTeamDisciplineRankRowsFromGameState(gameState, disziplinen, "scoped").find((z) => z.teamId === teamId) ?? null;
+  const alleRows = buildTeamDisciplineRankRowsFromGameState(gameState, disziplinen, "combined");
+  const alle = alleRows.find((z) => z.teamId === teamId) ?? null;
+
+  const ligaAktiv = isLeagueSplitActive(gameState);
+  const tier = ligaAktiv ? getLeagueOf(gameState, teamId) : null;
+  const ligaName = tier ? formatLeagueTierLabel(tier) ?? null : null;
+  const ligaTeams = tier ? new Set(getLeagueTeamIds(gameState, tier)) : null;
+
+  const verletzt = verletzteIdsVon(gameState);
+  const ovrFuer = (id: string): number | null => {
+    const v = ovrVon(id) ?? spielerVonId.get(id)?.ovr ?? spielerVonId.get(id)?.rating;
+    return endlich(v) ? v : null;
+  };
+
+  const feldGehaltJeOvr: number[] = [];
+  const meine: Array<{ id: string; name: string; mw: number | null; gehalt: number | null; ovr: number | null }> = [];
+  for (const eintrag of gameState.rosters) {
+    const spieler = spielerVonId.get(eintrag.playerId);
+    if (!spieler) continue;
+    const ovr = ovrFuer(spieler.id);
+    const gehalt = getRosterEntryDisplaySalary(eintrag, spieler);
+    if ((!ligaTeams || ligaTeams.has(eintrag.teamId)) && endlich(gehalt) && endlich(ovr) && ovr > 0) feldGehaltJeOvr.push(gehalt / ovr);
+    if (eintrag.teamId === teamId) {
+      const mw = getRosterEntryDisplayMarketValue(eintrag, spieler);
+      meine.push({ id: spieler.id, name: spieler.name, mw: endlich(mw) ? mw : null, gehalt: endlich(gehalt) ? gehalt : null, ovr });
+    }
+  }
+
+  const ovrZeilen = meine.map((s) => ({ id: s.id, name: s.name, wert: s.ovr, verletzt: verletzt.has(s.id) }));
+  const mwZeilen = meine.map((s) => ({ id: s.id, name: s.name, wert: s.mw, verletzt: verletzt.has(s.id) }));
+  const gehaltZeilen = meine.map((s) => ({
+    id: s.id,
+    name: s.name,
+    wert: s.gehalt,
+    stufenWert: s.gehalt != null && s.ovr != null && s.ovr > 0 ? s.gehalt / s.ovr : null,
+    verletzt: verletzt.has(s.id),
+  }));
+
+  const rahmen = kaufRahmen(gameState, teamId);
+  return {
+    teamId,
+    ligaName,
+    rangLiga: liga?.totalRank ?? null,
+    rangAlle: alle?.totalRank ?? null,
+    alleGroesse: alleRows.length,
+    mwSumme: meine.reduce((s, x) => s + (x.mw ?? 0), 0),
+    gehaltSumme: meine.reduce((s, x) => s + (x.gehalt ?? 0), 0),
+    ovrZeilen,
+    mwZeilen,
+    gehaltZeilen,
+    feldOvr: ligaFeldJeKader(gameState, teamId, ovrVon),
+    feldMw: ligaFeldJeKader(gameState, teamId, mwVon),
+    feldGehaltJeOvr,
+    transferFrei: rahmen.gedeckelt && endlich(rahmen.abloeseFrei) ? rahmen.abloeseFrei : null,
+    gehaltFrei: rahmen.gedeckelt && endlich(rahmen.gehaltFrei) ? rahmen.gehaltFrei : null,
+  };
+}

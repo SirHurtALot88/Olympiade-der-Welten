@@ -56,6 +56,7 @@ import TeamEinsaetze from "./TeamEinsaetze";
 import TeamKopf, { type TeamReiterId } from "./TeamKopf";
 import { Kennzahl, type KennzahlKarte } from "./TeamKennzahlen";
 import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
+import { leseTeamLigaEinsprung } from "@/lib/foundation/team-liga-einsprung";
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
 import type { LigaSortSchluessel } from "@/lib/foundation/team-seiten-ansichten";
 import KapitaenWahl from "./KapitaenWahl";
@@ -237,7 +238,8 @@ export default function TeamModern(props: TeamModernProps) {
   const [kapitaenOffen, setKapitaenOffen] = useState(false);
   const [kapitaenWahl, setKapitaenWahl] = useState<string | null>(null);
   // Sprung von einer Kopfkachel nach „Alle Teams“: gewünschte Sortierung (Chris 18.12.); jeder Reiterklick setzt sie zurück.
-  const [ligaStart, setLigaStart] = useState<{ key: LigaSortSchluessel; richtung: "auf" | "ab" } | null>(null);
+  // Seit 21.12. stehen die Kopfkacheln des EIGENEN Teams in der ersten Kopfzeile der Shell; ihr Klick merkt die Sortierung in `team-liga-einsprung`.
+  const [ligaStart, setLigaStart] = useState<{ key: LigaSortSchluessel; richtung: "auf" | "ab" } | null>(() => leseTeamLigaEinsprung());
 
   const reiterTab: TeamReiterId = tab === "portraits" ? "roster" : tab;
 
@@ -754,6 +756,9 @@ export default function TeamModern(props: TeamModernProps) {
         merken={props.onToggleTeamMerken ? { gemerkt: Boolean(props.teamGemerkt), name: selectedTeam.name, onToggle: props.onToggleTeamMerken } : null}
         kennzahlen={
           <div className="tsm-kpis" data-testid="team-kennzahlen">
+            {/* Das EIGENE Team zeigt Kaderstärke, Kaderwert und Gehälter in der ersten Kopfzeile (FoundationKopfKennzahlen); hier nur bei fremden Teams (Nebel). */}
+            {darfVerwalten ? null : (
+              <>
             <Kennzahl
               label="Kaderstärke"
               gross={meinLiga ? `${meinLiga.totalRank}.` : "—"}
@@ -789,6 +794,8 @@ export default function TeamModern(props: TeamModernProps) {
               onKlick={() => { setLigaStart({ key: "gehalt", richtung: "auf" }); props.onTab("liga"); }}
               testId="team-kachel-gehalt"
             />
+              </>
+            )}
             {vormerk && vormerk.reserviert > 0 ? (
               <Kennzahl
                 label="Frei nach Vormerkung"
