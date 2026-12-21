@@ -41,8 +41,8 @@
 .tte-z.wk { padding: 0; width: 100%; }
 .tte-z.wk[data-stufe="4"] { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
 .tte-z.noch { border: 1px solid rgba(255, 255, 255, 0.09); }
-.tte-z.bank { position: relative; }
-.tte-z.bank::after { content: ""; width: calc(0.45 * var(--tsu)); height: 2px; border-radius: 1px; background: var(--bc-stumm); opacity: 0.8; }
+.tte-z.tte-bank { position: relative; }
+.tte-z.tte-bank::after { content: ""; width: calc(0.45 * var(--tsu)); height: 2px; border-radius: 1px; background: var(--bc-stumm); opacity: 0.8; }
 
 .tte-sum { text-align: right; font: 700 calc(1 * var(--tsu)) / 1 var(--bc-zahl); color: var(--bc-creme); font-variant-numeric: tabular-nums; padding-right: calc(0.3 * var(--tsu)); }
 .tte-sum.null { color: var(--richtung-schlecht); }
