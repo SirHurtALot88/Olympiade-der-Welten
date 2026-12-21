@@ -33,6 +33,8 @@ export type TutorialOverlayProps = {
   /** Wie viele Schritte schon gezeigt wurden (Punkte in der Fuss-Leiste). */
   gezeigtImKapitel: ReadonlySet<string>;
   schrittIds: readonly string[];
+  /** Nach diesem Schritt kommt hier keiner mehr: der Knopf heisst dann „Fertig“. */
+  letzter: boolean;
   onWeiter: () => void;
   onZurueck: () => void;
   onSpaeter: () => void;
@@ -230,7 +232,7 @@ export default function TutorialOverlay(props: TutorialOverlayProps) {
           {schritt.art === "P" ? (
             <button type="button" className="tut-btn" onClick={onSpaeter} data-testid="tutorial-spaeter" title="Die Tour geht weiter, die Aufgabe bleibt im Taktgeber offen">Später</button>
           ) : (
-            <button type="button" className="tut-btn ja" onClick={onWeiter} data-testid="tutorial-weiter">Weiter</button>
+            <button type="button" className="tut-btn ja" onClick={onWeiter} data-testid="tutorial-weiter">{props.letzter ? "Fertig" : "Weiter"}</button>
           )}
         </div>
         <div className="tut-ende">

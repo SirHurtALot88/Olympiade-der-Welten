@@ -153,7 +153,7 @@ export const KAPITEL: readonly Kapitel[] = [
       },
       {
         id: "draft.am-zug", art: "I", ziel: t("draft-am-zug"),
-        titel: "Du bist dran",
+        titel: "Wer gerade pickt",
         was: "Hier siehst du, wer jetzt pickt und wie lange du noch Zeit hast.",
         tust: "Einen Spieler im Brett anklicken, um ihn vorzumerken.",
         wirkt: "Läuft die Uhr ab, pickt die KI für dich.",
@@ -257,7 +257,7 @@ export const KAPITEL: readonly Kapitel[] = [
         titel: "Die Weltwirtschaft",
         was: "Die Welt hat gute und schlechte Jahre. Der Weltfaktor in der GuV zeigt es: 0,9 heißt etwa 10 % weniger Einnahmen.",
         tust: "Nur lesen. Der Pfeil zeigt, wohin es nächste Saison geht.",
-        wirkt: "Sponsor und Marketing schwanken mit, Zuschauer kaum. Spielerwerte und Gehälter ändern sich nicht, nur dein Bargeld.",
+        wirkt: "TV-Gelder, Sponsor und Marketing schwanken mit, Zuschauer weniger. Spielerwerte und Gehälter ändern sich nicht, nur dein Bargeld.",
       },
       {
         id: "geld.ausgaben", art: "I", ziel: t("fin-tab-kontoauszug"), ansichten: ["finances", "credits"],

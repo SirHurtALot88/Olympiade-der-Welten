@@ -402,6 +402,7 @@ export default function TutorialHost(props: TutorialHostProps) {
           istKapitel={wahl.typ === "erste"}
           schrittIds={wahl.schrittIds}
           gezeigtImKapitel={gezeigtFuer(wahl.schluessel)}
+          letzter={umfeld != null && naechsterGeeigneterSchritt(schritteVon(wahl), new Set([...gezeigtFuer(wahl.schluessel), wahl.schritt.id]), umfeld) == null}
           hatZurueck={wahl.schrittIds.some((id) => id !== wahl.schritt.id && gezeigtFuer(wahl.schluessel).has(id))}
           onWeiter={weiter}
           onZurueck={zurueck}

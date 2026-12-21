@@ -51,11 +51,12 @@
 .tut-punkte i.war{background:var(--tut-stumm)}
 .tut-punkte i.an{background:var(--tut-gold);width:calc(var(--tu) * 1.1);border-radius:calc(var(--tu) * .25)}
 .tut-nr{font-size:calc(var(--tu) * .9);color:var(--tut-leise);font-weight:600;white-space:nowrap;margin-right:auto;margin-left:calc(var(--tu) * .4)}
-.tut-btn{height:calc(var(--tu) * 2.2);padding:0 calc(var(--tu) * .9);border-radius:calc(var(--tu) * .45);border:1px solid var(--tut-linie-2);background:var(--tut-f2);display:inline-flex;align-items:center;justify-content:center;gap:calc(var(--tu) * .5);font-weight:600;font-size:calc(var(--tu) * .98);white-space:nowrap}
-.tut-btn:hover{background:var(--tut-f3)}
-.tut-btn.ja{background:linear-gradient(180deg,#f7d277,#e6b340);border-color:#e6b340;color:#17120a;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
-.tut-btn.ja:hover{background:linear-gradient(180deg,#fbe093,#eebd4f)}
-.tut-btn[disabled]{opacity:.4;cursor:default}
+/* `.tut-wurzel` davor: sonst gewinnt der Knopf-Reset oben und der Knopf verliert Innenabstand, Rahmen und Schrift. */
+.tut-wurzel .tut-btn{height:calc(var(--tu) * 2.2);padding:0 calc(var(--tu) * .9);border-radius:calc(var(--tu) * .45);border:1px solid var(--tut-linie-2);background:var(--tut-f2);display:inline-flex;align-items:center;justify-content:center;gap:calc(var(--tu) * .5);font-weight:600;font-size:calc(var(--tu) * .98);white-space:nowrap}
+.tut-wurzel .tut-btn:hover{background:var(--tut-f3)}
+.tut-wurzel .tut-btn.ja{background:linear-gradient(180deg,#f7d277,#e6b340);border-color:#e6b340;color:#17120a;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.tut-wurzel .tut-btn.ja:hover{background:linear-gradient(180deg,#fbe093,#eebd4f)}
+.tut-wurzel .tut-btn[disabled]{opacity:.4;cursor:default}
 .tut-warte{display:flex;align-items:center;gap:calc(var(--tu) * .55);margin-top:calc(var(--tu) * .8);padding:calc(var(--tu) * .5) calc(var(--tu) * .8);border-radius:calc(var(--tu) * .45);background:rgba(240,195,90,.12);border:1px solid rgba(240,195,90,.45);color:var(--tut-gold);font-weight:700;font-size:calc(var(--tu) * .98)}
 .tut-warte i{width:calc(var(--tu) * .6);height:calc(var(--tu) * .6);border-radius:50%;background:var(--tut-gold);animation:tut-puls 1.3s ease-in-out infinite;flex:none}
 .tut-ende{display:flex;align-items:center;gap:calc(var(--tu) * 1);margin-top:calc(var(--tu) * .7);padding-top:calc(var(--tu) * .6);border-top:1px solid var(--tut-linie);font-size:calc(var(--tu) * .9);color:var(--tut-leise)}
