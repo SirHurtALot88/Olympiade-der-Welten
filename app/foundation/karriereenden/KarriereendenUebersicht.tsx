@@ -444,9 +444,9 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
                   )}
                 </div>
                 {aktiv.ende ? (
-                  <div className="kre-wieder">
+                  <div className="kre-wieder" title="Gleiche Figur mit gleichem Namen, gleicher Klasse und Rasse. Mit 18 Jahren, neuem Potenzial und deutlich schwächer am Start kommt sie als freier Spieler in den Pool. Kein Verkaufswert, kein Abschiedsgeld.">
                     <h4>Kommt zum Saisonwechsel als Leben {aktiv.leben + 1} zurück</h4>
-                    <p>Gleiche Figur, Name <b>{aktiv.name}</b>, Klasse <b>{aktiv.className ?? "–"}</b>, Rasse <b>{aktiv.race ?? "–"}</b>. 18 Jahre, neues Potenzial, deutlich schwächer am Start, als freier Spieler im Pool. Kein Verkaufswert, kein Abschiedsgeld.</p>
+                    <p><b>{aktiv.name}</b> · <b>{aktiv.className ?? "–"}</b> · <b>{aktiv.race ?? "–"}</b> · mit 18 Jahren, deutlich schwächer, als freier Spieler im Pool.</p>
                   </div>
                 ) : null}
                 {onOpenPlayer ? (
@@ -505,7 +505,7 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
       ) : null}
 
       <footer className="kre-fuss">
-        <p>Die Verträge der Karriereenden sind ohne Zahlung beendet, verlängert wird da nichts mehr. Die Wiedergeburten stehen erst nach dem Saisonwechsel im Pool.</p>
+        <p title="Die Verträge der Karriereenden sind ohne Zahlung beendet, verlängert wird da nichts mehr. Die Wiedergeburten stehen erst nach dem Saisonwechsel im Pool.">Verträge enden ohne Zahlung, Wiedergeburten stehen erst nach dem Saisonwechsel im Pool.</p>
         <button type="button" className="kre-knopf kre-leise" onClick={() => setAblauf((x) => !x)} aria-expanded={ablauf}>
           Wann passiert das?
         </button>
