@@ -18,7 +18,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: max(600px, calc(100dvh - 150px - 5.2 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.04)));
+  height: max(600px, calc(100dvh - 150px - 5.7 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.04)));
   border: 1px solid var(--bc-linie);
   border-radius: var(--bc-r);
   overflow: hidden;
@@ -801,7 +801,8 @@
   padding: 0 calc(1 * var(--tsu));
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: calc(0.4 * var(--tsu));
   text-align: center;
 }

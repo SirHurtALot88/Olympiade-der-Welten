@@ -10,7 +10,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: max(660px, calc(100dvh - 158px - 56px - max(0px, (100vw - 1700px) * 0.07)));
+  height: max(600px, calc(100dvh - 158px - 5.1 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.07)));
   border: 1px solid var(--bc-linie);
   border-radius: var(--bc-r);
   overflow: hidden;

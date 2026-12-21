@@ -1352,14 +1352,11 @@ function KontextLage({ m }: { m: FinanzSeiteModell }) {
           <span>{m.lage.text}</span>
         </div>
       </div>
-      <div className="fin-rech" style={{ "--n": 2 } as CSSProperties}>
+      {/* Das Saisonende steht oben in der zweiten Kopfzeile. */}
+      <div className="fin-rech" style={{ "--n": 1 } as CSSProperties}>
         <div>
           <small>Gehaltsraten</small>
           <strong className="bc-t">{zahl(m.gehaltsraten)}</strong>
-        </div>
-        <div className="is-su">
-          <small>Saisonende</small>
-          <strong className="bc-t">{zahl(m.prognoseEnde, 1)}</strong>
         </div>
       </div>
       <div className="fin-ab2">

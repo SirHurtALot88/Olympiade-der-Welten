@@ -14,6 +14,7 @@ import { BcPanel, NamenLink, useZeilenWahl } from "@/components/foundation/broad
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { SkalaSchild } from "@/components/foundation/broadcast/WertKaestchen";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { PassendText } from "@/components/foundation/PassendText";
 import { baueEinsatzTeppich, type TeppichSpalte, type TeppichZeile, type TeppichZelle } from "@/lib/foundation/einsatz-teppich-modell";
 import { kaestchenKlasse, kaestchenKlasseFuerStufe, STUFEN_7 } from "@/lib/foundation/stufen-farbe";
 import { de } from "../transfermarkt-modern/tm-format";
@@ -173,7 +174,7 @@ export default function TeamEinsaetze({
         {
           id: "meiste",
           label: "Meiste PP",
-          gross: <span className="fb-sk-name">{beste && beste.einsaetze > 0 ? (spielerVon.get(beste.playerId)?.name ?? "—") : "—"}</span>,
+          gross: <PassendText as="span" className="fb-sk-name" mindest={0.6}>{beste && beste.einsaetze > 0 ? (spielerVon.get(beste.playerId)?.name ?? "—") : "—"}</PassendText>,
           klein: beste && beste.einsaetze > 0 ? `${de(beste.pp)} PP` : "noch offen",
           titel: beste && beste.einsaetze > 0 ? `${de(beste.pp)} PP in ${beste.einsaetze} von ${teppich.gespielteSpalten} gewerteten Disziplinen.` : "Sobald der erste Spieltag gewertet ist.",
           onKlick: beste && beste.einsaetze > 0 ? () => onOpenSpieler(beste.playerId) : undefined,

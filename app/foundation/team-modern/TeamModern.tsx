@@ -68,6 +68,7 @@ import TeamProfil from "./TeamProfil";
 import TeamTransfers from "./TeamTransfers";
 import { baueVertragsKacheln } from "./vertrags-kacheln";
 import { ohneDoppelte } from "./reiter-kurzwerte";
+import { PassendText } from "@/components/foundation/PassendText";
 import FoundationSeitenKennzahlen, { type SeitenKachel, type SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import TeamVertraege, { type VertragsZeile } from "./TeamVertraege";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -828,7 +829,7 @@ export default function TeamModern(props: TeamModernProps) {
         {
           id: "kapitaen",
           label: "Kapitän",
-          gross: <span className="fb-sk-name">{aktuellerKapitaen ? aktuellerKapitaen.playerName : "—"}</span>,
+          gross: <PassendText as="span" className="fb-sk-name" mindest={0.6}>{aktuellerKapitaen ? aktuellerKapitaen.playerName : "—"}</PassendText>,
           klein: aktuellerKapitaen ? "gewählt" : "noch offen",
           titel: getTeamCaptainEffectsTooltip(gameState),
           warnt: !aktuellerKapitaen,
@@ -946,14 +947,19 @@ export default function TeamModern(props: TeamModernProps) {
                         {spieler.length} / {soll} <small>Kader / Soll</small>
                       </span>
                       <dl className="tsm-frei-lage" data-testid="team-frei-lage">
-                        <div className={kaderLage.laufenAus > 0 ? "w" : undefined}>
-                          <dt>Läuft aus</dt>
-                          <dd className="bc-t">{kaderLage.laufenAus}</dd>
-                        </div>
-                        <div className={kaderLage.verletzt > 0 ? "w" : undefined}>
-                          <dt>Verletzt</dt>
-                          <dd className="bc-t">{kaderLage.verletzt}</dd>
-                        </div>
+                        {/* Beim eigenen Team stehen beide Zahlen schon in der zweiten Kopfzeile. */}
+                        {darfVerwalten ? null : (
+                          <>
+                            <div className={kaderLage.laufenAus > 0 ? "w" : undefined}>
+                              <dt>Läuft aus</dt>
+                              <dd className="bc-t">{kaderLage.laufenAus}</dd>
+                            </div>
+                            <div className={kaderLage.verletzt > 0 ? "w" : undefined}>
+                              <dt>Verletzt</dt>
+                              <dd className="bc-t">{kaderLage.verletzt}</dd>
+                            </div>
+                          </>
+                        )}
                         <div>
                           <dt>OVR Schnitt</dt>
                           <dd className="bc-t">{kaderLage.ovr != null ? Math.round(kaderLage.ovr) : "—"}</dd>

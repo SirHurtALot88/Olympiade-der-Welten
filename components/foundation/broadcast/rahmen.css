@@ -89,6 +89,8 @@
   white-space: nowrap;
 }
 .fb-band .fb-reiter {
+  /* Hinter den Kennzahlen, damit diese auf jeder Seite an derselben Kante beginnen (22.12.). */
+  order: 1;
   flex: none;
   min-width: 0;
 }
@@ -161,6 +163,7 @@
   /* rechte Gruppe (Saison, Kasse, Suche, Info, Saisonstand, Weiter) schrumpft nie: der Mittelslot gibt Platz ab,
      sonst ragt der Weiter-Knopf über den Bildschirmrand (trainingCompact) */
   flex: 0 0 auto;
+  order: 2;
   min-width: 0;
   margin-left: 0;
   display: flex;
