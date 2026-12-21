@@ -205,6 +205,8 @@ export function leistungFuerTag(input: {
   einheiten?: Map<string, number>;
   /** Parameter der Saison (`entwicklungsParameterFuer(gameState)`); ohne Angabe der Stand vom 22.11. */
   parameter?: EntwicklungsParameter;
+  /** Stempel `kaderTraining` (21.12.): Alters-Fenster auf den POSITIVEN Teil der Leistung (`kaderTrainingFaktorFuer`); fehlt = 1. */
+  positivFaktor?: number;
 }): AttributWerte {
   const roh = leistungsEinheitFuerTag(input.index, input.matchdayId, input.player.id);
   if (!roh) return {};
@@ -212,7 +214,7 @@ export function leistungFuerTag(input: {
   if (roh.einheit === 0) return {};
   const p = input.parameter ?? entwicklungsParameter();
   const faktor = leistungsFaktor(istDiligent(input.player), p) * schwungFaktor(nettoBisher(input.verlauf, input.matchdayId), roh.einheit, p);
-  const verteilt = verteileLeistung(roh.jeDisziplin, faktor);
+  const verteilt = skalierePositiv(verteileLeistung(roh.jeDisziplin, faktor), input.positivFaktor);
   // Saisongrenze fuer den negativen Anteil: nur die negativen Attributteile dieses Tages zaehlen gegen den Rest der Grenze.
   let negativHeute = 0;
   for (const wert of Object.values(verteilt)) if ((wert ?? 0) < 0) negativHeute -= wert ?? 0;
@@ -230,6 +232,14 @@ export function leistungFuerTag(input: {
 }
 
 const r3 = (wert: number) => Math.round(wert * 1000) / 1000;
+
+/** Skaliert nur die positiven Attributteile der Leistung (Alters-Fenster des Kader-Trainings); Faktor 1 oder fehlend laesst alles unveraendert. */
+export function skalierePositiv(werte: AttributWerte, faktor: number | undefined): AttributWerte {
+  if (faktor == null || faktor === 1) return werte;
+  const aus: AttributWerte = {};
+  for (const [attribute, wert] of Object.entries(werte) as Array<[PlayerGeneratorAttributeName, number]>) aus[attribute] = wert > 0 ? wert * faktor : wert;
+  return aus;
+}
 
 /**
  * Fingerabdruck der PP-Grundlage eines Spielers an einem Spieltag (je Disziplin: PP und Median seiner Liga). Steht im Verlaufseintrag (`h`);
@@ -290,12 +300,13 @@ export function mittleresZJeEinsatz(erwartung: Player["leistungsErwartung"] | nu
 export function leistungsErwartungJeTag(
   player: Pick<Player, "leistungsErwartung" | "traitsPositive">,
   parameter: EntwicklungsParameter = entwicklungsParameter(),
+  positivFaktor?: number,
 ): AttributWerte | null {
   const e = player.leistungsErwartung;
   if (!e || e.tage <= 0) return null;
   const jeDisziplin = new Map<string, number>();
   for (const [disziplinId, z] of Object.entries(e.jeDisziplin)) jeDisziplin.set(disziplinId, z.summe / e.tage);
-  return verteileLeistung(jeDisziplin, leistungsFaktor(istDiligent(player), parameter));
+  return skalierePositiv(verteileLeistung(jeDisziplin, leistungsFaktor(istDiligent(player), parameter)), positivFaktor);
 }
 
 const abbauFaktorCache = new WeakMap<object, Map<string, { seasonId: string; wert: number }>>();

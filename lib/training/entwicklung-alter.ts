@@ -220,6 +220,26 @@ export function abbauAltersFaktorFuer(alter: number, stufe: AlterStufe = "neu7")
 }
 
 /**
+ * KADER-TRAINING (21.12. abends, Stempel `kaderTraining`, `lib/resolve/kader-training.ts`, Doku `docs/regeln/kader-training.md`): Alters-Fenster auf das Training (Budget je Spieltag) und die positive
+ * Leistung der Kader-Spieler unter "neu8". Eichung am Ein-Saison-Test vom 21.12. abends: Training + Einsaetze + Anlage brachten im Kader rund +21 Attributpunkte je Spieler und Saison in JEDEM Alter,
+ * der Welt-Weg (Ausland, Pool) nur im Mittel +3,6 (`WELT_GRUND_NEU8`); bei einem Fenster von im Mittel etwa 0,5 liegt der Kader auf dem Welt-Weg plus kleinem Vorsprung (Modell `scripts/modell-entwicklung-welt-21-12.ts`: Mittel +3,6 statt +13,6 gegen Welt-Weg +2,8). Ein Regler je Zeile, kein Deckel:
+ * (bis Alter, Faktor), der letzte Eintrag gilt fuer alle Aelteren. Die Altersabbau-Kurve selbst bleibt unveraendert (Stufe "neu8").
+ */
+export const KADER_TRAINING_NEU: ReadonlyArray<readonly [bisAlter: number, faktor: number]> = [
+  [23, 0.62],
+  [27, 0.58],
+  [30, 0.5],
+  [32, 0.42],
+  [Infinity, 0.3],
+];
+
+/** Faktor des Alters-Fensters auf Training und positive Leistung (siehe `KADER_TRAINING_NEU`). */
+export function kaderTrainingFaktor(alter: number): number {
+  for (const [bis, faktor] of KADER_TRAINING_NEU) if (alter <= bis) return faktor;
+  return KADER_TRAINING_NEU[KADER_TRAINING_NEU.length - 1]![1];
+}
+
+/**
  * Altersabbau einer Saison in Netto-Punkten (>= 0). Null vor dem Abbaustart und nach dem Karriereende (die Wiedergeburt A4 fehlt noch; ein
  * Ausgedienter bleibt auf seinem Stand). Boden: `ALTERSABBAU_BODEN` (hart -35 bis "neu7"); "neu8": weicher Boden, ueber `ALTERSABBAU_WEICH_AB_NEU8` zaehlt der Rest halb.
  */
