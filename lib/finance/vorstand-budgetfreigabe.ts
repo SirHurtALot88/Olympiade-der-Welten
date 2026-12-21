@@ -55,6 +55,7 @@ import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsa
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
 import { gehaltBasisNeuFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { draftGehaltRahmenAktivFuer } from "@/lib/resolve/draft-gehalt-rahmen";
 import { QUOTE_MIN, QUOTE_OHNE_BOOST, quoteObergrenzeFuer, vorstandQuoteFuer } from "@/lib/finance/vorstand-quote-dynamisch";
 
 /** Untergrenze der Gehalts-Quote (Chris 18.11.: der Vorstand kuerzt das Gehaltsbudget hoechstens auf 75 %). */
@@ -425,10 +426,21 @@ export type KaderpflichtStand = {
    * Der Pflichtkader selbst bleibt quotenfrei (kein Deckel).
    */
   auffuellDeckel?: number;
+  /**
+   * DRAFT-GEHALTSRAHMEN (21.12., Stempel `draftGehaltRahmen`): im laufenden Startdraft gilt der Auffuell-Deckel auch UNTER dem Pflichtkader (dort steht jedes Team bei 0 und der
+   * Zuschlag rechnete 11 Plaetze zum Marktmedian, 86 C, auch fuer ein Team mit 31 Einnahmen). `false` ausserhalb des Startdrafts und ohne die Regel.
+   */
+  draftRahmen?: boolean;
   /** Alte Regel (Stempel `quote: alt`): Zuschlag bis Opt ohne Quote. Neu: nur der Pflichtkader 8 ist quotenfrei. */
   bisOpt?: boolean;
   text: string | null;
 };
+
+/** Laeuft gerade der Startdraft der Liga (Saison 1, noch nicht „fertig“)? Nur dann gilt der Gehaltsrahmen unter dem Pflichtkader (Stempel `draftGehaltRahmen`). */
+function imStartdraft(gameState: GameState): boolean {
+  const draft = gameState.seasonState?.ligaDraft;
+  return draft != null && draft.status !== "fertig";
+}
 
 /** Platzpreis eines sinnvollen Spielers: Median des freien Marktes (Marktwert und Gehaltsforderung). Wird je Spielerliste einmal gerechnet. */
 const PLATZPREIS_CACHE = new WeakMap<object, { fee: number; salary: number; rosterSize: number; buch?: unknown }>();
@@ -787,7 +799,10 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // AUFFUELL-DECKEL (Stempel `vorstandGehaltBasis`): die Plaetze zwischen Pflichtkader und Opt tragen das Gehalt zum Platzpreis des GANZEN Marktes (Median 7,8 C), unabhaengig von den
   // Einnahmen des Klubs, und zwar ueber den Topf hinaus. Liga 2 (43 Einnahmen) kam so auf 67 Gehalt (156 %). Jetzt endet auch dieser Zuschlag an der harten Sperre (110 % der Einnahmen).
   const auffuellDeckel = gedeckelt && basisNeu ? Math.max(0, basisNeu.sperre - gehaltsSumme) : Infinity;
-  const zuschlag = kaderIst >= kaderMin && zuschlagRoh.gehalt > auffuellDeckel ? { ...zuschlagRoh, gehalt: auffuellDeckel } : zuschlagRoh;
+  // Startdraft (Stempel `draftGehaltRahmen`): derselbe Deckel gilt auch unter dem Pflichtkader. Der Pflichtkader bleibt fuellbar: der Builder reserviert die billigsten Plaetze
+  // und hat sein Auffangnetz (`topf_ueberzogen`), nur der QUOTENFREIE Freibetrag auf Marktmedian-Gehalt entfaellt.
+  const draftRahmen = gedeckelt && basisNeu != null && draftGehaltRahmenAktivFuer(gameState) && imStartdraft(gameState);
+  const zuschlag = (kaderIst >= kaderMin || draftRahmen) && zuschlagRoh.gehalt > auffuellDeckel ? { ...zuschlagRoh, gehalt: auffuellDeckel } : zuschlagRoh;
   // Boden auf dem Stand VOR dem Umschichten: die Umschichtung kommt oben drauf bzw. geht ab (1 C Transfer = 1 C Jahresgehalt).
   const basisFreiAbloese = transferFreiVorUmschicht;
   const basisFreiGehalt = gehaltFreiVorUmschicht;
@@ -854,6 +869,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       umschichtWirkungGehalt: r2(umschichtWirkungGehalt),
       notruecklage: r2(ruecklageErg.ruecklage),
       auffuellDeckel: Number.isFinite(auffuellDeckel) ? r2(auffuellDeckel) : undefined,
+      draftRahmen: draftRahmen || undefined,
       bisOpt,
       text: kaderpflichtText,
     },
@@ -995,7 +1011,7 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
         bisOpt: kp.bisOpt,
       });
       // AUFFUELL-DECKEL: ueber dem Pflichtkader zieht der Zuschlag nie mehr Gehalt, als bis zur harten Sperre noch Platz ist (abzueglich dessen, was dieser Lauf schon ausgibt).
-      const zGehalt = rosterBefore >= kp.kaderMin && kp.auffuellDeckel != null ? Math.min(z.gehalt, Math.max(0, kp.auffuellDeckel - spentSalary)) : z.gehalt;
+      const zGehalt = (rosterBefore >= kp.kaderMin || kp.draftRahmen) && kp.auffuellDeckel != null ? Math.min(z.gehalt, Math.max(0, kp.auffuellDeckel - spentSalary)) : z.gehalt;
       return {
         // Die Umschichtung geht in Basis UND Kaderpflicht-Boden ein (wie im Stand: Zuschlag = Boden minus Basis vor dem Regler).
         fee: Math.max(kp.basisFreiAbloese + kp.umschichtWirkungAbloese - (stand.hebel?.gebundenOffen ?? 0) - spentFee, z.abloese + kp.umschichtWirkungAbloese),
