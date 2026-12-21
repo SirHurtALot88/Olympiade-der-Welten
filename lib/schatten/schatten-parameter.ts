@@ -61,6 +61,13 @@ export type SchattenBremseModus = "alt" | "neu";
  */
 export const KADER_ZIEL_NEU: Record<KontinentId, number> = { AUR: 14, SOL: 14, BRU: 13, VES: 12 };
 export const KADER_MAX_NEU = 16;
+/**
+ * AUSLAND_KADER (Stempel `auslandKader`, Chris 21.12.): Zielkader der Auslandsklubs je Gebiet und Liga [Liga 1, Liga 2], INKLUSIVE der Entwicklungsplaetze (wie bei uns 16 + 2). Reiche Gebiete (Aurelien, Solmara)
+ * 16,5 / 14,5, Brumeval 12,5 / 12,5, Vesperia 12,5 / 13: dieselben Zahlen wie das Soll des Lohn-Reglers (`LOHN_GEBIET.soll`, Test), sonst drueckt der Regler die Hoehe jede Saison. Eine Kommazahl heisst: ein Teil der
+ * Klubs hat einen Platz mehr (fester Hash je Klub, kein Zufall). Der Hoechstkader gilt fuer alle Gebiete gleich (16 + 2 Entwicklungsplaetze, wie bei uns).
+ */
+export const KADER_ZIEL_GEBIET: Record<KontinentId, readonly [number, number]> = { AUR: [16.5, 14.5], SOL: [16.5, 14.5], BRU: [12.5, 12.5], VES: [12.5, 13] };
+export const KADER_MAX_GEBIET = 18;
 /** "neu": beim Nachfuellen und Aufruesten darf die Gehaltssumme diesen Anteil der Einnahmen nicht uebersteigen (Luft fuer Zins, Verwaltung und Zukaeufe). */
 export const GEHALT_ANTEIL_FUELLEN = 0.9;
 /** "neu": Anteil des Gehaltsrahmens, den die besten sechs Plaetze bei der Erstverteilung beanspruchen duerfen (ersetzt die Top-6-Kappe als Rahmen des Platz-Budgets). */
@@ -240,7 +247,7 @@ export const NIVEAU_PFLICHTKADER = 10;
  * sind die Passenden voll, rutscht er durch). Aenderbar (Messung mit `--param=breite:0.2,boden:0.01`).
  */
 export const REICHTUM_NIVEAU: Record<KontinentId, number> = { AUR: 1.6, SOL: 1.3, BRU: 0.85, VES: 0.65 };
-export const REICHTUM = { liga2: 0.4, ruf: 0.2, breite: 0.1, boden: 0.00001 };
+export const REICHTUM = { liga2: 0.55, ruf: 0.2, breite: 0.1, boden: 0.00001 };
 /**
  * SCHNELL-WERTUNG (T4, Stempel `schattenWertung`): Zahlen der Rechnung ohne Arena. Gemessen an UNSERER Liga (`scripts/schatten/probe-wertung.ts`, Abbild
  * Spielstand "CF new"): der Staerkere gewinnt etwa 84 %, das Remis kommt in etwa 9 % vor, Median |Verhaeltnis| 3, PP und Eignung haengen mit r etwa 0,65 zusammen (Echtwerte: 83 bis 86 %, 9 %, 3, 0,55 bis 0,80).

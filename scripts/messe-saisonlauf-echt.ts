@@ -48,6 +48,7 @@ const STEMPEL = [
   "lohnKlassen", "lohnUnten", "transferMitte", "transferWechsel", "angebotVorgang", "verhandlungSpielraum", "kiVormerken", "kaeuferGebot", "kaeuferVerfuegbarkeit",
   "eigeneSponsoren", "apronScharf", "notReserve", "abloeseModell", "abloeseRaten", "handgeldRegel", "alterRegel", "entwicklungsRegel", "marktwertModell",
   "gebaeudeUeberschuss", "weltBoerse", "kiDraftClaude", "kiDraftTabelle", "draftGeldRahmen", "draftGehaltRahmen", "karriereEnde", "schattenWelt",
+  "kaufHaltbar", "abgabeAufloesung", "attributSkala", "scoutDuell",
 ] as const;
 
 type Zeile = Record<string, unknown>;

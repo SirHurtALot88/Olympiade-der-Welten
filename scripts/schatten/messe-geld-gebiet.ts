@@ -6,6 +6,7 @@
  *   1. OLY_GELD_DB=/tmp/geld-draft.sqlite npx tsx scripts/schatten/messe-geld-gebiet.ts --draft
  *      legt ueber den echten Anlegeweg ein Battle-Spiel mit 32 KI-Teams an, laesst den Startdraft laufen (rund 3,5 Minuten) und druckt die Tabelle. Der Schalter OLY_GELD_GEBIET (alt|neu) gilt fuer die Welt, die dabei entsteht.
  *   2. OLY_GELD_DB=/tmp/geld-draft.sqlite npx tsx scripts/schatten/messe-geld-gebiet.ts --welt=alt|neu [--start=AUR:1.2,SOL:1.1,BRU:0.9,VES:0.9] [--tv=3.3,2,0.55,0.3]
+ *      Weitere Schalter: `--draft-geld=1.3,1.6` (Faktor Liga 1, Liga 2, nur mit `--draft`, Stempel `draftGeld`), `--kader=alt|neu` (Stempel `auslandKader` fuer die neu angelegte Welt), `--soll=AUR:16.5/14.5,...` (Zielkader je Gebiet fuer diesen Lauf), `--reichtum=liga2:0.6,ruf:0.2,breite:0.1,AUR:1.6,...` (Reichtums-Zahlen der Erstverteilung).
  *      nimmt den Spielstand NACH dem Draft, wirft die Welt weg und legt sie mit dem gewaehlten Stempel neu an (gleicher Draft). `--start` ueberschreibt `LOHN_GEBIET.start`, `--tv` die TV-Vielfachen
  *      (AUR,SOL,BRU,VES) fuer diesen Lauf. Olympiade (OLY) in `--start` aendert den Draft selbst und braucht einen neuen Schritt 1.
  * Wegwerf-Datenbank, nichts geht an einen echten Spielstand.
@@ -24,6 +25,15 @@ async function main() {
   const { LOHN_GEBIET } = await import("@/lib/contracts/gehaltskurve");
   const { AUSLAND_TV_GEBIET } = await import("@/lib/schatten/schatten-parameter");
   // Start-Hoehen VOR dem Draft setzen: die Olympiade (OLY) bestimmt schon den Draft unserer Teams.
+  const { DRAFT_GELD } = await import("@/lib/resolve/draft-geld");
+  const dg = opt("draft-geld");
+  if (dg) [DRAFT_GELD.liga1, DRAFT_GELD.liga2] = dg.split(",").map(Number) as [number, number];
+  const { KADER_ZIEL_GEBIET } = await import("@/lib/schatten/schatten-parameter");
+  const soll = opt("soll");
+  if (soll) for (const e of soll.split(",")) { const [k, v] = e.split(":"); const [a, b] = v!.split("/").map(Number); (KADER_ZIEL_GEBIET as Record<string, readonly number[]>)[k!] = [a!, b!]; }
+  const { REICHTUM, REICHTUM_NIVEAU } = await import("@/lib/schatten/schatten-parameter");
+  const rp = opt("reichtum");
+  if (rp) for (const e of rp.split(",")) { const [k, v] = e.split(":"); if (k! in REICHTUM) (REICHTUM as Record<string, number>)[k!] = Number(v); else (REICHTUM_NIVEAU as Record<string, number>)[k!] = Number(v); }
   const start = opt("start");
   if (start) for (const [g, v] of start.split(",").map((x) => x.split(":"))) (LOHN_GEBIET.start as Record<string, number>)[g!] = Number(v);
   const persistence = createPersistenceService();
@@ -56,7 +66,8 @@ async function main() {
   }
   if (welt) {
     const stempel = { seasonId: gs.season.id, wechsel: [{ ab: null, format: welt }], ursprung: "neu" };
-    gs = { ...gs, schattenWelt: undefined, seasonState: { ...gs.seasonState, geldGebiet: stempel } as never };
+    const kader = opt("kader");
+    gs = { ...gs, schattenWelt: undefined, seasonState: { ...gs.seasonState, geldGebiet: stempel, ...(kader ? { auslandKader: { seasonId: gs.season.id, wechsel: [{ ab: null, format: kader }], ursprung: "neu" } } : {}) } as never };
     gs = legeSchattenWeltBeiStart(gs);
     if (!gs.schattenWelt) throw new Error("keine Welt angelegt");
   }
@@ -89,6 +100,16 @@ async function main() {
   }
   const ros = new Set(gs.rosters.map((r) => r.playerId));
   const belegt = schattenSpielerIds(gs);
+  const alle = [...mw.entries()].sort((a, b) => b[1] - a[1]);
+  const ort = new Map<string, string>();
+  for (const r of gs.rosters) ort.set(r.playerId, "OLY");
+  for (const t of sw.teams) for (const v of t.spieler) ort.set(v.p, t.k);
+  const verteile = (liste: string[]) => ["OLY", "AUR", "SOL", "BRU", "VES", "frei"].map((o) => `${o} ${liste.filter((x) => (ort.get(x) ?? "frei") === o).length}`).join("  ");
+  const ab40 = alle.filter(([, v]) => v >= 40).map(([id]) => id);
+  console.log(`\nSpieler ab MW 40: ${ab40.length} (${verteile(ab40)}); Anteil OLY ${((100 * ab40.filter((x) => ort.get(x) === "OLY").length) / ab40.length).toFixed(1)} %`);
+  console.log(`Top 30: ${verteile(alle.slice(0, 30).map(([id]) => id))} | Top 100: ${verteile(alle.slice(0, 100).map(([id]) => id))}`);
+  const starsJe = (teams: Array<{ spieler: Array<{ p: string }> }>) => (teams.length ? teams.reduce((a, t) => a + t.spieler.filter((v) => (mw.get(v.p) ?? 0) >= 40).length, 0) / teams.length : 0);
+  console.log(`Stars (MW >= 40) je Klub: OLY L1 ${f(mittel(unsereL1.map((u) => (jeTeam.get(u.teamId) ?? []).filter((i) => (mw.get(i) ?? 0) >= 40).length)), 2)}, L2 ${f(mittel(unsereL2.map((u) => (jeTeam.get(u.teamId) ?? []).filter((i) => (mw.get(i) ?? 0) >= 40).length)), 2)}` + (["AUR", "SOL", "BRU", "VES"] as const).map((k) => ` | ${k} L1 ${f(starsJe(sw.teams.filter((t) => t.k === k && t.liga === 1)), 2)} L2 ${f(starsJe(sw.teams.filter((t) => t.k === k && t.liga === 2)), 2)}`).join(""));
   console.log("\nFreier Pool (Spieler ohne Klub):", gs.players.filter((p) => !ros.has(p.id) && !belegt.has(p.id)).length);
   console.log("Buch lohnNiveau:", JSON.stringify(gs.seasonState.lohnNiveau ?? null));
   process.exit(0);
