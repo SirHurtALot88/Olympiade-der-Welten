@@ -26,7 +26,7 @@ export const ABLOESE_RATEN_MAX = 5;
 
 /**
  * ABZINSUNG DES VERKAEUFERS (Vorschlag, Chris kann ihn aendern): je Jahr Wartezeit verliert eine Rate diesen Anteil ihres Werts, nach Kassenlage des Verkaeufers
- * (Kasse im Verhaeltnis zum Jahresgehalt seines Kaders). Der mittlere Satz entspricht Chris' Beispielen (60 sofort ~ 30 sofort + 40 in 3 Raten ~ 80 in 4 Raten).
+ * (Kasse im Verhaeltnis zum Jahresgehalt seines Kaders). Chris 21.12.: Raten sind etwas guenstiger als ein Kredit (Kredit-Benchmark rund 20 %), also 8 bis 18 %, je nachdem, wie dringend der Verkaeufer Geld braucht.
  * Geldnot: der Klub nimmt keine Raten, er verlangt den vollen Preis sofort.
  */
 export const ABLOESE_ABZINSUNG = {
@@ -36,9 +36,9 @@ export const ABLOESE_ABZINSUNG = {
   normalAb: 0.25,
   /** Kasse unter so vielen Jahresgehaeltern: Geldnot (nur Sofortzahlung). */
   geldnotUnter: 0.1,
-  satzKomfortabel: 0.15,
-  satzNormal: 0.25,
-  satzKnapp: 0.35,
+  satzKomfortabel: 0.08,
+  satzNormal: 0.12,
+  satzKnapp: 0.18,
 } as const;
 
 export type VerkaeuferKassenlage = "komfortabel" | "normal" | "knapp" | "geldnot";

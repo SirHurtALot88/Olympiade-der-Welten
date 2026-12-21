@@ -68,6 +68,7 @@ function fixture(opts: { hebel?: "neu" | "alt" | null; saison?: number; cash?: n
 
 
 import {
+  ABLOESE_ABZINSUNG,
   ABLOESE_RATEN_MAX,
   barBezahltBeiKauf,
   bucheFaelligeAbloeseRaten,
@@ -160,7 +161,7 @@ describe("Der Verkaeufer bewertet Raten", () => {
     expect(urteil({ betrag: 60, sofort: 60, raten: 0 }).art).toBe("annehmen");
     const a = urteil({ betrag: 70, sofort: 30, raten: 3 });
     const b = urteil({ betrag: 80, sofort: 0, raten: 4 });
-    // Beide Zahlweisen sind knapp unter oder ueber dem Preis von 60 (Abzinsung 25 %): hoechstens Annahme oder Gegenforderung, nie Absage.
+    // Beide Zahlweisen sind knapp unter oder ueber dem Preis von 60 (Abzinsung 12 %): hoechstens Annahme oder Gegenforderung, nie Absage.
     expect(a.art).not.toBe("ablehnen");
     expect(b.art).not.toBe("ablehnen");
   });
@@ -174,10 +175,10 @@ describe("Der Verkaeufer bewertet Raten", () => {
     expect(lang).toMatchObject({ sofort: 30, raten: 4 });
     // Eine einzige Rate dieser Saison ist fast Sofortgeld (Gesamtforderung = Richtpreis 60), vier Raten kosten spuerbar mehr.
     expect(kurz.betrag).toBeCloseTo(60, 1);
-    expect(lang.betrag).toBeGreaterThan(kurz.betrag + 5);
+    expect(lang.betrag).toBeGreaterThan(kurz.betrag + 3);
     // Zahlt der Kaeufer die Gegenforderung, ist sie dem Verkaeufer genau den Richtpreis wert.
     const z = zerlegeAbloese({ betrag: lang.betrag, raten: lang.raten, sofort: lang.sofort, ersteRateSaison: 1 });
-    expect(ratenBarwert(z, 1, 0.25)).toBeCloseTo(60, 0);
+    expect(ratenBarwert(z, 1, ABLOESE_ABZINSUNG.satzNormal)).toBeCloseTo(60, 0);
   });
   it("ein reicher Verkaeufer (niedriger Satz) verlangt weniger Aufschlag als ein knapper", () => {
     const reich = urteil({ betrag: 62, sofort: 30, raten: 4 }, "komfortabel");

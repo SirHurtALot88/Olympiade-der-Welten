@@ -228,10 +228,10 @@ describe("ABLOESE-RATEN: die Verkaeufer-KI bewertet Raten (Football-Manager-Logi
   const ratenAngebot = (betrag: number, sofort: number, raten: number) => angebot("a1", "M1", betrag, { raten, sofort, reserviert: 0 });
 
   it("Raten mit Aufschlag im Band: Gegenforderung mit gleichem Sofortbetrag und gleicher Ratenzahl, aber hoeherer Gesamtforderung", () => {
-    const neu = verwalteAngebote(mitRatenRegel(spielstand({ angebote: [ratenAngebot(11, 3, 4)] })), { abschluss: true });
+    const neu = verwalteAngebote(mitRatenRegel(spielstand({ angebote: [ratenAngebot(10.5, 3, 4)] })), { abschluss: true });
     const e = liste(neu)[0] as Record<string, unknown>;
     expect(e).toMatchObject({ status: "gegenforderung", gegenSofort: 3, gegenRaten: 4 });
-    expect(e.gegenBetrag as number).toBeGreaterThan(11);
+    expect(e.gegenBetrag as number).toBeGreaterThan(10.5);
   });
 
   it("Geldnot des Verkaeufers: er besteht auf Sofortzahlung zum Richtpreis", () => {
@@ -241,7 +241,7 @@ describe("ABLOESE-RATEN: die Verkaeufer-KI bewertet Raten (Football-Manager-Logi
 
   it("genug Sofortgeld wird auch bei Raten angenommen; ohne Raten-Regel zaehlt der ganze Betrag als Sofortgeld", () => {
     expect(liste(verwalteAngebote(mitRatenRegel(spielstand({ angebote: [ratenAngebot(14, 10, 2)] })), { abschluss: true }))[0]).toMatchObject({ status: "angenommen" });
-    expect(liste(verwalteAngebote(spielstand({ angebote: [ratenAngebot(11, 3, 4)] }), { abschluss: true }))[0]).toMatchObject({ status: "angenommen" });
+    expect(liste(verwalteAngebote(spielstand({ angebote: [ratenAngebot(10.5, 3, 4)] }), { abschluss: true }))[0]).toMatchObject({ status: "angenommen" });
   });
 
   it("der Kaeufer nimmt die Gegenforderung an: neue Zahlweise (hier „alles sofort“), Reservierung nach der neuen Zahlweise", () => {
