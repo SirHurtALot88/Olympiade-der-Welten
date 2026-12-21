@@ -75,6 +75,7 @@ import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
 import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 import { PassendText } from "@/components/foundation/PassendText";
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 
 export type { TransfermarktModernProps } from "./tm-typen";
 
@@ -1078,7 +1079,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             }}
             onFreigegeben={async () => {
               setDialog(null);
-              setHinweis(`${reihe.name}: zum Verkaufswert freigegeben.`);
+              setHinweis(`${reihe.name}: ${vkWegAktivFuer(alterKontext) ? "freigegeben." : "zum Verkaufswert freigegeben."}`);
               await props.onRenewCompleted?.({ teamId });
               setNeuLaden((n) => n + 1);
             }}

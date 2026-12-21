@@ -6,6 +6,7 @@
  * liest dieselben Quellen (`PlayerDetailDrawerData`, `useSpielerprofilModell`, `baueKurzEntwicklung`); nichts wird zweimal
  * gerechnet. Fremde Spieler bleiben im Scouting-Nebel (feste Stufen, keine verdeckten Zahlen).
  */
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import GrossesPortraet from "./GrossesPortraet";
 import { pronomen } from "@/lib/text/pronomen";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
@@ -594,14 +595,17 @@ export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: Pl
           <span>Kaufpreis</span>
           <strong className="spr-t">{geld(data.purchasePrice, 1)}</strong>
         </div>
-        <div className="spr-zeile">
-          <span>
-            Verkaufswert<small>erwartet</small>
-          </span>
-          <strong className="spr-t">
-            <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
-          </strong>
-        </div>
+        {/* VK_WEG (Stempel `vkWeg`, Chris 21.12.): kein Verkaufswert, es zählen Marktwert und Ablöse. */}
+        {vkWegAktivFuer(modell.gameState ?? null) ? null : (
+          <div className="spr-zeile">
+            <span>
+              Verkaufswert<small>erwartet</small>
+            </span>
+            <strong className="spr-t">
+              <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
+            </strong>
+          </div>
+        )}
         <RichtpreisAbloese abloese={data.transferContext.abloese} />
       </Abschnitt>
       {forderungen.length > 0 ? (

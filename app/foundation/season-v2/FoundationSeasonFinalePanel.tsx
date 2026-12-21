@@ -27,6 +27,7 @@ import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-poli
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
 import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
 import { buildSeasonReview } from "@/lib/season/season-review-service";
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import type { SeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
 
 export type SeasonFinaleStepState = "done" | "ready" | "blocked" | "busy";
@@ -337,7 +338,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
               ? "Verträge sind an die KI delegiert: sie verlängert oder gibt frei, sobald die Verträge offen sind."
               : "Über jeden auslaufenden Vertrag ist entschieden."
           : sellWindowOpen
-                ? "Pflicht vor der neuen Saison: je Spieler verlängern (Gehaltsverhandlung) oder freigeben (Verkauf zum aktuellen Verkaufspreis). Ohne Entscheidung startet keine neue Saison."
+                ? `Pflicht vor der neuen Saison: je Spieler verlängern (Gehaltsverhandlung) oder freigeben (${vkWegAktivFuer(gameState) ? "ablösefrei" : "Verkauf zum aktuellen Verkaufspreis"}). Ohne Entscheidung startet keine neue Saison.`
                 : "Pflicht vor der neuen Saison: erst „Verträge öffnen“, dann je Spieler verlängern oder freigeben.",
       state: entscheidungen.length === 0 ? "done" : sellWindowOpen ? "ready" : "blocked",
       // Kein Knopf ins Leere: solange gesperrt ist, was dort zu tun waere, schickt diese Zeile

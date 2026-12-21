@@ -5110,6 +5110,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VK_WEG (21.12., lib/resolve/vk-weg.ts): Wechselliste der laufenden Saison. */
+  vkWeg?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** HANDGELD_NUR_FREI (21.12., lib/resolve/handgeld-nur-frei.ts): Wechselliste der laufenden Saison. */
   handgeldNurFrei?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERHANDLUNG_INTERESSEN (21.12., lib/resolve/verhandlung-interessen.ts): Wechselliste der laufenden Saison. */

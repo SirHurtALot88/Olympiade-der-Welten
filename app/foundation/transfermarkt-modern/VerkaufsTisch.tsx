@@ -1,5 +1,6 @@
 "use client";
 
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { useMemo } from "react";
 
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
@@ -98,7 +99,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
           </div>
           <div className="dg">
             {/* Spieler und Vertrag heute */}
-            <VerkaufsSpielerSpalte subject={subject} besteDisziplin={besteDisziplin} bild={bild} gehalt={gehalt} laufzeit={laufzeit} mw={mw} mwAktuell={info?.marktwert ?? null} preis={preis} />
+            <VerkaufsSpielerSpalte subject={subject} besteDisziplin={besteDisziplin} bild={bild} gehalt={gehalt} laufzeit={laufzeit} mw={mw} mwAktuell={info?.marktwert ?? null} preis={preis} vkWeg={vkWegAktivFuer(gameState as never)} />
             {/* Leistung und Zustand */}
             <LeistungsSpalte info={info} modus="verl" laedt={false} />
             {/* Verkauf jetzt */}
@@ -122,7 +123,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                     </div>
                     <h4>Angebot</h4>
                     <div className="gz" data-testid="tm-verkauf-angebot">
-                      <span>{vormerkModus ? "Markt · Schätzung von heute" : "Markt · Sofortverkauf"}<small title={SAISON_MW_ERKLAERUNG}> Faktor {preview.saleFactor != null ? de(preview.saleFactor, 2) : "—"} auf Saison-MW</small></span>
+                      <span>{vormerkModus ? "Markt · Schätzung von heute" : "Markt · Sofortverkauf"}<small title={SAISON_MW_ERKLAERUNG}>{vkWegAktivFuer(gameState as never) ? " nach Marktwert" : ` Faktor ${preview.saleFactor != null ? de(preview.saleFactor, 2) : "—"} auf Saison-MW`}</small></span>
                       <b className="t">{betragC(preis)}</b>
                     </div>
                   </>

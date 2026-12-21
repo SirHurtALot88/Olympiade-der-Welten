@@ -1,5 +1,6 @@
 "use client";
 
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { useMemo } from "react";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -167,12 +168,15 @@ export function TabVertrag({
           <span>Kaufpreis</span>
           <strong className="spr-t">{geld(data.purchasePrice, 1)}</strong>
         </div>
-        <div className="spr-zeile">
-          <span>Verkaufswert (erwartet)</span>
-          <strong className="spr-t">
-            <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
-          </strong>
-        </div>
+        {/* VK_WEG (Stempel `vkWeg`, Chris 21.12.): kein Verkaufswert, es zählen Marktwert und Ablöse. */}
+        {vkWegAktivFuer(modell.gameState ?? null) ? null : (
+          <div className="spr-zeile">
+            <span>Verkaufswert (erwartet)</span>
+            <strong className="spr-t">
+              <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
+            </strong>
+          </div>
+        )}
         <RichtpreisAbloese abloese={data.transferContext.abloese} />
         {kader ? (
           <div className="spr-zeile" data-testid="spielerprofil-gehalt-kader">

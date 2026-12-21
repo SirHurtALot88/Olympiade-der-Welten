@@ -9,6 +9,7 @@
  * Knöpfe wie im Finale, dieselbe Quelle (`offeneVertragsentscheidungen`); die Vertragsroute lässt genau diese Fälle auch
  * außerhalb des Saisonende-Fensters zu (`istVertragsentscheidungNachzuholen`).
  */
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { useMemo } from "react";
 
 import { offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
@@ -58,7 +59,7 @@ export default function VertragsentscheidungNachholen(props: Vertragsentscheidun
             <strong>Verlängern oder freigeben ({zeilen.length} offen)</strong>
             <small>
               Diese Verträge sind schon zum Ende der letzten Saison ausgelaufen, die Entscheidung fehlt noch. Verlängern öffnet die
-              Gehaltsverhandlung, Freigeben verkauft zum aktuellen Verkaufspreis.
+              Gehaltsverhandlung, Freigeben {vkWegAktivFuer(gameState) ? "gibt den Spieler ablösefrei ab" : "verkauft zum aktuellen Verkaufspreis"}.
             </small>
           </div>
           <ul className="nl-season-finale-vertraege">

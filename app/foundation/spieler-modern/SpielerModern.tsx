@@ -63,6 +63,7 @@ import {
 import "./spieler-modern.css";
 import { PassendText } from "@/components/foundation/PassendText";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 
 export type SpielerModernProps = {
   /** Verzeichnis-Zeilen der Shell. Die Seite filtert selbst, sie setzt Umfang, Team und Klasse der Shell auf "alle". */
@@ -263,6 +264,8 @@ export default function SpielerModern(props: SpielerModernProps) {
   const meineLiga = viewerTeamId ? getLeagueOf(gameState, viewerTeamId) : null;
   const meineLigaNr = meineLiga === "liga1" ? 1 : meineLiga === "liga2" ? 2 : null;
   const nebelAus = isScoutingNebelAus(gameState);
+  // VK_WEG (Stempel `vkWeg`, Chris 21.12.): kein Verkaufspreis in der Liste; die MW-Spalte zeigt nur den Marktwert, die Spalte „Wertänderung“ (VK − MW) entfällt.
+  const vkWeg = vkWegAktivFuer(gameState);
   const disziplinen = useMemo(() => buildOrderedFoundationDisciplines(gameState.disciplines), [gameState.disciplines]);
   const dNamen = useMemo(() => disziplinen.map((d) => ({ kuerzel: disziplinKuerzel(d), name: d.name, id: d.id })), [disziplinen]);
   const dAchse = useMemo(() => disziplinen.map((d) => KATEGORIE_ACHSE[d.category] ?? 0), [disziplinen]);
@@ -766,7 +769,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     moral: { key: "moral", titel: "Moral", breite: W(4.2), tip: "Gesicht in Farbe plus Zahl. Unbekannt: ?, beobachtet: nur das Gesicht, gescoutet: mit Zahl.", zelle: moralZelle },
     stat: { key: "stat", titel: "Zustand", breite: W(6.4), tip: "Verletzt heißt: nicht einsetzbar", zelle: zustandZelle },
     mw: {
-      key: "mw", titel: "MW · VK", breite: W(5.6), rechts: true, tip: "Marktwert, immer exakt. Spieler mit Kader (eigene und fremde): aktueller Verkaufspreis (VK), in Klammern VK minus Marktwert; Hover zeigt den Marktwert und den Verkaufsfaktor. Freie Spieler: Marktwert.",
+      key: "mw", titel: vkWeg ? "MW" : "MW · VK", breite: W(5.6), rechts: true, tip: vkWeg ? "Marktwert: der Wert zwischen den Klubs. Eigene Spieler genau, bei Fremden hängt die Genauigkeit vom Scouting ab." : "Marktwert, immer exakt. Spieler mit Kader (eigene und fremde): aktueller Verkaufspreis (VK), in Klammern VK minus Marktwert; Hover zeigt den Marktwert und den Verkaufsfaktor. Freie Spieler: Marktwert.",
       zelle: (z) => {
         if (z.mwAnzeige.zahl == null) return <span className="spm-zu">–</span>;
         const d = formatMwVkDifferenz(z.mwAnzeige.differenz);
@@ -887,7 +890,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     ueber: ["ov", "ax", "best", "pps", "ppe", "eins", "form", "moral", "stat", "mw", "geh", "vt", "traits"],
     leist: ["eins", "pps", "ppbar", "topd", "form", "fv", "moral", "bel", "stat"],
     eig: ["ov", "e20", "pps"],
-    geld: ["mw", "kauf", "wert", "geh", "dem", "vt", "vform", "pl", "werb", "wgeld"],
+    geld: ["mw", "kauf", ...(vkWeg ? [] : ["wert"]), "geh", "dem", "vt", "vform", "pl", "werb", "wgeld"],
     train: ["ov", "pot", "dev", "ziel", "vor", "bel", "form", "moral", "stat", "traits"],
     attr: ["ov", "a12", "pot", "pps"],
   };

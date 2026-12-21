@@ -146,6 +146,7 @@ import { auslandKaderFuer } from "@/lib/resolve/ausland-kader";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
 import { lohnGebietFuer } from "@/lib/resolve/lohn-gebiet";
 import { abgabeAufloesungFuer } from "@/lib/resolve/abgabe-aufloesung";
+import { vkWegFuer } from "@/lib/resolve/vk-weg";
 import { kaufHaltbarFuer } from "@/lib/resolve/kauf-haltbar";
 import { geldGebietFuer } from "@/lib/resolve/geld-gebiet";
 import { attributSkalaFuer } from "@/lib/resolve/attribut-skala";
@@ -324,6 +325,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("lohnUnten", "lohnUnten", lohnUntenFuer(gs, md)),
     z("lohnGebiet", "lohnGebiet", lohnGebietFuer(gs, md)),
     z("abgabeAufloesung", "abgabeAufloesung", abgabeAufloesungFuer(gs, md)),
+    z("vkWeg", "vkWeg", vkWegFuer(gs, md)),
     z("kaufHaltbar", "kaufHaltbar", kaufHaltbarFuer(gs, md)),
     z("geldGebiet", "geldGebiet", geldGebietFuer(gs, md)),
     z("attributSkala", "attributSkala", attributSkalaFuer(gs)),
