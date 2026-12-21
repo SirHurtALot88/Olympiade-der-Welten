@@ -15,6 +15,16 @@ IV = "#f4f1e4"  # Elfenbein (Hauer, Zähne)
 HDR = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-hidden="true">'
 
 
+def mische(c, t, mit=D):
+    """Mischt Farbe c mit `mit`; t = Anteil von c (0..1)."""
+    a = [int(c[i:i + 2], 16) for i in (1, 3, 5)]
+    b = [int(mit[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x * t + y * (1 - t)):02x}" for x, y in zip(a, b))
+
+
+HAUT = "#f0c9a0"  # Hautton für Gesichter (Zwerg, Gnom)
+
+
 def kreis(c):
     return (
         f'<circle cx="32" cy="32" r="28.5" fill="{D}" stroke="{c}" stroke-width="3.5"/>'
@@ -45,16 +55,16 @@ def stern(cx, cy, R, r, n=5):
 
 # ---------------------------------------------------------------- Rassen
 def rasse_elf(c):
-    ohr = f'<path d="M23.5 30 L10 19 L14.5 34 L23.5 38 Z" fill="{c}"/>'
+    # Schmales Gesicht, sehr lange Ohren schräg nach oben, Blatt-Diadem, große Mandelaugen.
+    ohr = f'<path d="M24 29.5 L12 14.5 L14.5 36 L24 38 Z" fill="{c}"/>'
+    blatt = lambda x, y, r: f'<ellipse cx="{x}" cy="{y}" rx="2" ry="4.4" transform="rotate({r} {x} {y})" fill="{D}"/>'
     return (
         kreis(c)
-        + f'<path d="M32 14 C25.5 14 23 20 23 27 C23 37 27 45 32 51 C37 45 41 37 41 27 C41 20 38.5 14 32 14 Z" fill="{c}"/>'
-        + ohr
-        + spiegel(ohr)
-        + f'<path d="M23.4 23.6 H40.6" stroke="{D}" stroke-width="1.8"/>'
-        + f'<path d="M32 17.2 L34.2 20.6 L32 24 L29.8 20.6 Z" fill="{D}"/>'
-        + f'<path d="M25 31.5 L30.5 34 L25.6 35.2 Z M39 31.5 L33.5 34 L38.4 35.2 Z" fill="{D}"/>'
-        + f'<path d="M29.5 44 H34.5" stroke="{D}" stroke-width="1.6" stroke-linecap="round"/>'
+        + ohr + spiegel(ohr)
+        + f'<path d="M32 13 C26 13 22.5 19 22.5 26.5 C22.5 36 27.5 44.5 32 51 C36.5 44.5 41.5 36 41.5 26.5 C41.5 19 38 13 32 13 Z" fill="{c}"/>'
+        + blatt(32, 20, 0) + blatt(26.8, 22.6, -42) + blatt(37.2, 22.6, 42)
+        + f'<path d="M24.8 31 L31 34.2 L25.4 35.4 Z M39.2 31 L33 34.2 L38.6 35.4 Z" fill="{D}"/>'
+        + f'<path d="M30 44.5 H34" stroke="{D}" stroke-width="1.5" stroke-linecap="round"/>'
     )
 
 
@@ -73,16 +83,17 @@ def rasse_orc(c):
 
 
 def rasse_goblin(c):
-    ohr = f'<path d="M21.5 29 L7 31 L11 40 L21.5 38 Z" fill="{c}"/>'
+    # Kahler Rundkopf, riesige hängende Ohren, Hakennase, Haifisch-Grinsen.
+    ohr = f'<path d="M22 27 L5.5 36 L10 47 L23.5 40 Z" fill="{c}"/>'
     return (
         kreis(c)
-        + f'<ellipse cx="32" cy="34" rx="12" ry="14" fill="{c}"/>'
-        + ohr
-        + spiegel(ohr)
-        + f'<path d="M23.5 29 L30 32 L23.5 35.5 Z" fill="{D}"/>'
-        + spiegel(f'<path d="M23.5 29 L30 32 L23.5 35.5 Z" fill="{D}"/>')
-        + f'<path d="M24 42 H40 V46 H24 Z" fill="{D}"/>'
-        + f'<path d="M26 42 L28 45.5 L30 42 M30 46 L32 42.5 L34 46 M34 42 L36 45.5 L38 42" fill="{IV}"/>'
+        + ohr + spiegel(ohr)
+        + f'<ellipse cx="32" cy="32" rx="12.5" ry="14.5" fill="{c}"/>'
+        + f'<circle cx="25.5" cy="27" r="3.6" fill="{D}"/><circle cx="38.5" cy="27" r="3.6" fill="{D}"/>'
+        + f'<circle cx="26.3" cy="27.4" r="1.3" fill="{IV}"/><circle cx="37.7" cy="27.4" r="1.3" fill="{IV}"/>'
+        + f'<path d="M32 28 L36.5 38 L32 38.5 Z" fill="{mische(c, 0.55)}"/>'
+        + f'<path d="M22 41 C27 46 37 46 42 41 L42 43 C37 49 27 49 22 43 Z" fill="{D}"/>'
+        + f'<path d="M24.5 43 L26 46 L27.5 44.2 M29 45 L30.5 48 L32 45.5 M32.5 45.5 L34 48 L35.5 45 M36.5 44.2 L38 46 L39.5 43" fill="{IV}"/>'
     )
 
 
@@ -97,27 +108,32 @@ def rasse_human(c):
 
 
 def rasse_dwarf(c):
+    # Breiter Helm mit Nasenschutz, buschige Brauen, Schnauzer und zwei geflochtene Bartzöpfe.
+    helm = mische(c, 0.75)
     return (
         kreis(c)
-        + f'<path d="M20 28 C20 17 25 13 32 13 C39 13 44 17 44 28 Z" fill="{c}"/>'
-        + f'<path d="M19 26.5 H45 V30 H19 Z" fill="{D}"/>'
-        + f'<path d="M30.5 13 H33.5 V9.5 H30.5 Z" fill="{c}"/>'
-        + f'<path d="M21 29 H43 V38 C43 46 38 52 32 52 C26 52 21 46 21 38 Z" fill="{c}" stroke="{D}" stroke-width="1.2"/>'
-        + f'<path d="M25.5 32.5 H29 M35 32.5 H38.5" stroke="{D}" stroke-width="2.2" stroke-linecap="round"/>'
-        + f'<path d="M29 37 H35 L32 41.5 Z" fill="{D}"/>'
-        + f'<path d="M26 44 V49 M32 45 V51 M38 44 V49" stroke="{D}" stroke-width="1.5" stroke-linecap="round"/>'
+        + f'<path d="M15.5 28 C15.5 17 22 11.5 32 11.5 C42 11.5 48.5 17 48.5 28 Z" fill="{helm}"/>'
+        + f'<path d="M30 12 H34 V8 H30 Z" fill="{c}"/>'
+        + f'<path d="M14 27 H50 V30.5 H14 Z" fill="{c}"/>'
+        + f'<path d="M29.5 30 H34.5 V38 H29.5 Z" fill="{helm}"/>'
+        + f'<path d="M20.5 30.5 H43.5 V37 C43.5 41 40 42 32 42 C24 42 20.5 41 20.5 37 Z" fill="{HAUT}"/>'
+        + f'<path d="M22.5 33.5 L29 35 M41.5 33.5 L35 35" stroke="{D}" stroke-width="2.4" stroke-linecap="round"/>'
+        + f'<circle cx="32" cy="38.5" r="2.8" fill="{mische(HAUT, 0.8)}"/>'
+        + f'<path d="M19.5 38 C19.5 42 26 41 32 41 C38 41 44.5 42 44.5 38 C46 44 44 52 38 55 L26 55 C20 52 18 44 19.5 38 Z" fill="{c}" stroke="{D}" stroke-width="1.3"/>'
+        + f'<path d="M24.5 45 L27.5 49.5 M31 46.5 L32 51.5 M37 46.5 L36 51.5 M40 45 L37 49.5" stroke="{D}" stroke-width="1.4" stroke-linecap="round"/>'
     )
 
 
 def rasse_gnom(c):
+    # Gartenzwerg: hohe Zipfelmütze, Knollennase, großer weißer Bart.
     return (
         kreis(c)
-        + f'<path d="M33 9 C34 17 39 22 45 29 H19 C24 24 30 19 33 9 Z" fill="{c}"/>'
-        + f'<path d="M17 28 Q32 24 47 28 Q32 33 17 28 Z" fill="{c}" stroke="{D}" stroke-width="1.2"/>'
-        + f'<circle cx="32" cy="36.5" r="7.5" fill="{c}"/>'
-        + f'<circle cx="32" cy="38" r="3.4" fill="{D}" opacity=".45"/>'
-        + f'<path d="M23 41 C23 50 28 54 32 54 C36 54 41 50 41 41 C37 45 27 45 23 41 Z" fill="{c}" stroke="{D}" stroke-width="1.2"/>'
-        + f'<circle cx="28.8" cy="34.2" r="1.3" fill="{D}"/><circle cx="35.2" cy="34.2" r="1.3" fill="{D}"/>'
+        + f'<path d="M33 7 C34 13 40 19 46 29 H18 C23 22 30 16 33 7 Z" fill="{c}"/>'
+        + f'<path d="M17 28 Q32 24 47 28 L47 31 Q32 27 17 31 Z" fill="{mische(c, 0.6)}"/>'
+        + f'<path d="M20.5 31 H43.5 C44 40 41 46 38 50 C36 54 28 54 26 50 C23 46 20 40 20.5 31 Z" fill="{IV}"/>'
+        + f'<circle cx="32" cy="35.5" r="5.2" fill="{HAUT}"/>'
+        + f'<path d="M24 42 C27 44.5 29 44 32 41.5 C35 44 37 44.5 40 42" stroke="{mische(IV, 0.6)}" stroke-width="1.4" fill="none"/>'
+        + f'<path d="M29 48 C31 50 33 50 35 48" stroke="{mische(IV, 0.6)}" stroke-width="1.4" fill="none"/>'
     )
 
 
@@ -214,26 +230,36 @@ def rasse_divine(c):
 
 
 def rasse_dragon(c):
+    # Zerfetzter Drachenkopf: gebrochenes Horn, Narbe, Reißzähne, gezackter Kiefer.
     horn = f'<path d="M27 23 C20 20 18 14 21 8.5 C23 14 27 16 30 17 Z" fill="{c}"/>'
+    horn_kaputt = f'<path d="M37 23 C44 20 46 15 44.5 11.5 L41.5 13 L40.5 10.5 C40 14 38 16 34 17 Z" fill="{c}"/>'
     return (
         kreis(c)
-        + horn + spiegel(horn)
-        + f'<path d="M32 12 L38 23 L46 22 L43 30 L46.5 37 L39 38.5 L36.5 50 L32 54 L27.5 50 L25 38.5 L17.5 37 L21 30 L18 22 L26 23 Z" fill="{c}"/>'
+        + horn + horn_kaputt
+        + f'<path d="M32 12 L38 23 L46 21 L43.5 28.5 L47 33 L41 36 L43 41 L38.5 40 L36.5 50 L32 54 L27.5 50 L25 38.5 L17.5 37 L21 30 L17 22 L26 23 Z" fill="{c}"/>'
         + f'<path d="M22.5 28 L29.5 31 L23.5 32.5 Z" fill="{D}"/>'
-        + spiegel(f'<path d="M22.5 28 L29.5 31 L23.5 32.5 Z" fill="{D}"/>')
-        + f'<circle cx="29.2" cy="43" r="1.5" fill="{D}"/><circle cx="34.8" cy="43" r="1.5" fill="{D}"/>'
+        + f'<path d="M41.5 28 L34.5 31 L40.5 32.5 Z" fill="{D}"/>'
+        + f'<path d="M37 23.5 L42.5 34" stroke="{D}" stroke-width="1.7" stroke-linecap="round"/>'
+        + f'<circle cx="29.2" cy="42" r="1.5" fill="{D}"/><circle cx="34.8" cy="42" r="1.5" fill="{D}"/>'
+        + f'<path d="M26.5 49 L28 53.5 L30 49.5 M34 49.5 L36 53.5 L37.5 49" fill="{IV}" stroke="{D}" stroke-width="1"/>'
+        + f'<path d="M30 17 L32 21 L34 17" stroke="{D}" stroke-width="1.5" fill="none"/>'
     )
 
 
 def rasse_lizard(c):
-    bein = (
-        f'<path d="M28.5 25 L17 21 L14.5 27 M28 38 L17 40 L15 47" fill="none" stroke="{c}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>'
+    # Echsenkopf von vorn: Stirnleiste, hervorstehende Schlitzaugen, gespaltene Zunge.
+    auge = (
+        f'<circle cx="21.5" cy="26" r="6.2" fill="{c}"/><circle cx="21.5" cy="26" r="4.2" fill="{IV}"/>'
+        f'<ellipse cx="21.5" cy="26" rx="1.3" ry="3.6" fill="{D}"/>'
     )
     return (
         kreis(c)
-        + bein + spiegel(bein)
-        + f'<path d="M32 12 C38.5 12 38.5 21 37.5 28 C36.5 38 36.5 44 32 53 C27.5 44 27.5 38 26.5 28 C25.5 21 25.5 12 32 12 Z" fill="{c}"/>'
-        + f'<circle cx="29.3" cy="17" r="1.5" fill="{D}"/><circle cx="34.7" cy="17" r="1.5" fill="{D}"/>'
+        + f'<path d="M32 13 C41 13 47 21 46 31 C45 40 38 48 32 49 C26 48 19 40 18 31 C17 21 23 13 32 13 Z" fill="{c}"/>'
+        + auge + spiegel(auge)
+        + f'<path d="M27 41.5 C30 43 34 43 37 41.5" stroke="{D}" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
+        + f'<circle cx="29.3" cy="35.5" r="1.3" fill="{D}"/><circle cx="34.7" cy="35.5" r="1.3" fill="{D}"/>'
+        + f'<path d="M32 43 V50.5 M32 50.5 L29.5 54 M32 50.5 L34.5 54" stroke="#e0584c" stroke-width="2" fill="none" stroke-linecap="round"/>'
+        + f'<path d="M26 15.5 L32 12 L38 15.5" stroke="{D}" stroke-width="1.3" fill="none" opacity=".6"/>'
     )
 
 
@@ -256,7 +282,7 @@ RASSEN = {
     "Divine": ("#f3c969", rasse_divine),
     "Dragon": ("#5fdc8a", rasse_dragon),
     "Dwarf": ("#f09a45", rasse_dwarf),
-    "Elf": ("#8ee073", rasse_elf),
+    "Elf": ("#7fe3b0", rasse_elf),
     "Gnom": ("#64d8f2", rasse_gnom),
     "Goblin": ("#b6d94a", rasse_goblin),
     "Human": ("#d9c4a1", rasse_human),
@@ -273,10 +299,12 @@ ROT, GRUEN, BLAU, GELB = "#ff7b6e", "#9fe88d", "#8fbfff", "#f5c65b"
 
 
 def klasse_tank(c):
+    # Großer Wappenschild mit Buckel.
     return (
         schild(c)
-        + f'<path d="M19 16 H25 V21 H29.5 V16 H34.5 V21 H39 V16 H45 V27 H41 V44 H47 V49 H17 V44 H23 V27 H19 Z" fill="{c}"/>'
-        + f'<path d="M29 44 V36 Q32 32 35 36 V44 Z" fill="{D}"/>'
+        + f'<path d="M32 12 L46.5 17 V31 C46.5 41 40 47.5 32 52.5 C24 47.5 17.5 41 17.5 31 V17 Z" fill="{c}"/>'
+        + f'<path d="M32 16.5 L42.5 20 V31 C42.5 38 38 43 32 47 C26 43 21.5 38 21.5 31 V20 Z" fill="none" stroke="{D}" stroke-width="1.8"/>'
+        + f'<circle cx="32" cy="31" r="6.2" fill="{D}"/><circle cx="32" cy="31" r="2.8" fill="{c}"/>'
     )
 
 
@@ -309,11 +337,14 @@ def klasse_warlord(c):
 
 
 def klasse_sprinter(c):
+    # Laufschuh nach rechts: Sohle, Schnürung, Streifen, Tempolinien.
     return (
         schild(c)
-        + f'<path d="M15 17 L28 32 L15 47" fill="none" stroke="{c}" stroke-width="6" stroke-linejoin="miter" stroke-linecap="butt"/>'
-        + f'<path d="M29 17 L42 32 L29 47" fill="none" stroke="{c}" stroke-width="6" stroke-linejoin="miter" stroke-linecap="butt"/>'
-        + f'<path d="M43 24 L47 32 L43 40" fill="none" stroke="{c}" stroke-width="3" stroke-linejoin="miter" opacity=".6"/>'
+        + f'<path d="M16 44 V26 C16 24.5 17 23.5 18.5 23.5 H25 C27 23.5 27.5 27 29.5 29 L34 33.5 C38 36.5 44 36.5 48.5 39.5 C51 41.5 51.5 43.5 51 44 Z" fill="{c}"/>'
+        + f'<path d="M15.5 46 H51.5 C52.5 46 52.5 49.5 50.5 50 H17.5 C15 50 14 46 15.5 46 Z" fill="{c}"/>'
+        + f'<path d="M22 40 C28 36.5 35 37.5 41 41" stroke="{D}" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+        + f'<path d="M28.5 30.5 L32 34 M31.5 28.5 L35 32" stroke="{D}" stroke-width="1.8" stroke-linecap="round"/>'
+        + f'<path d="M16.5 31 H12 M16.5 37 H13" stroke="{c}" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>'
     )
 
 
@@ -326,15 +357,29 @@ def dolch():
 
 def klasse_rogue(c):
     d = dolch().replace("C", c)
+    # Zweiter Dolch bekommt einen dunklen Rand, damit man die Kreuzung erkennt.
+    d2 = d.replace(f'fill="{c}"', f'fill="{c}" stroke="{D}" stroke-width="2.2" paint-order="stroke"')
     return (
         schild(c)
-        + f'<g transform="translate(32 32) scale(.95) rotate(40) translate(-32 -30)">{d}</g>'
-        + f'<g transform="translate(32 32) scale(.95) rotate(-40) translate(-32 -30)">{d}</g>'
+        + f'<g transform="translate(32 32) scale(1) rotate(-34) translate(-32 -30)">{d}</g>'
+        + f'<g transform="translate(32 32) scale(1) rotate(34) translate(-32 -30)">{d2}</g>'
     )
 
 
 def klasse_charger(c):
-    return schild(c) + f'<path d="M37 10 L18 36 H29.5 L26 53 L46 26 H34.5 Z" fill="{c}"/>'
+    # Geballte Faust mit Tempostreifen: Kraft, die geradeaus durchgeht.
+    finger = "".join(
+        f'<rect x="{x}" y="17" width="5.6" height="15" rx="2.8" fill="{c}"/>' for x in (21, 26.9, 32.8, 38.7)
+    )
+    return (
+        schild(c)
+        + finger
+        + f'<path d="M21 28 H44.3 V41 C44.3 47 40 50 32.6 50 C25 50 21 47 21 41 Z" fill="{c}"/>'
+        + f'<path d="M21 32 C27 35 34 35 44.3 32" stroke="{D}" stroke-width="1.6" fill="none"/>'
+        + f'<path d="M26.4 20 V32 M32.3 20 V32 M38.2 20 V32" stroke="{D}" stroke-width="1.3"/>'
+        + f'<path d="M23.5 36 C23.5 41 28 43 33 41" stroke="{D}" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
+        + f'<path d="M15.5 22 V38 M48.5 22 V38" stroke="{c}" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>'
+    )
 
 
 def klasse_overseer(c):
@@ -346,13 +391,10 @@ def klasse_overseer(c):
 
 
 def klasse_templar(c):
-    return (
-        schild(c)
-        + f'<path d="M28.5 20 H35.5 V43 L32 54 L28.5 43 Z" fill="{c}"/>'
-        + f'<rect x="19" y="16.5" width="26" height="4.6" rx="1.5" fill="{c}"/>'
-        + f'<rect x="29.6" y="9.5" width="4.8" height="8" fill="{c}"/>'
-        + f'<path d="M32 24 V42" stroke="{D}" stroke-width="1.6" stroke-linecap="round"/>'
-    )
+    # Kreuz mit verbreiterten Enden (Tatzenkreuz) wie bei den Kreuzrittern.
+    arm = f'<path d="M29 32 L28 22 L24.5 15.5 H39.5 L36 22 L35 32 Z" fill="{c}"/>'
+    arme = "".join(f'<g transform="rotate({a} 32 32)">{arm}</g>' for a in (0, 90, 180, 270))
+    return schild(c) + arme + f'<rect x="29" y="29" width="6" height="6" fill="{c}"/><circle cx="32" cy="32" r="2.4" fill="{D}"/>'
 
 
 def klasse_bard(c):
@@ -366,10 +408,19 @@ def klasse_bard(c):
 
 
 def klasse_hero(c):
+    # Schwert im Lorbeerkranz.
+    blatt = "".join(
+        f'<ellipse cx="{x}" cy="{y}" rx="2.1" ry="4" transform="rotate({r} {x} {y})" fill="{c}"/>'
+        for x, y, r in ((17.5, 42, -30), (15.5, 33.5, -8), (17, 25, 18), (21, 17.5, 40), (24.5, 47.5, -50))
+    )
     return (
         schild(c)
-        + f'<path d="{stern(32, 33, 21, 9)}" fill="{c}"/>'
-        + f'<circle cx="32" cy="34" r="3.2" fill="{D}"/>'
+        + f'<path d="M24.5 47.5 C14.5 44 12 30 18 20" fill="none" stroke="{c}" stroke-width="1.6"/>'
+        + blatt + spiegel(blatt)
+        + f'<path d="M24.5 47.5 C14.5 44 12 30 18 20" fill="none" stroke="{c}" stroke-width="1.6" transform="translate(64 0) scale(-1 1)"/>'
+        + f'<path d="M29.5 17 L32 10 L34.5 17 V37 H29.5 Z" fill="{c}"/>'
+        + f'<rect x="24" y="37" width="16" height="3.6" rx="1.3" fill="{c}"/>'
+        + f'<rect x="30.4" y="40.6" width="3.2" height="7" fill="{c}"/><circle cx="32" cy="49.5" r="2.4" fill="{c}"/>'
     )
 
 
