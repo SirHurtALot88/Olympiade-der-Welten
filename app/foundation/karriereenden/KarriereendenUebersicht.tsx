@@ -8,6 +8,8 @@
 import { useMemo, useState } from "react";
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import GrossesPortraet from "@/app/foundation/spielerprofil/GrossesPortraet";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import {
   baueKarriereendenKarte,
@@ -63,8 +65,12 @@ function Klub({ z }: { z: KarriereendenZeile }) {
   return (
     <span className="kre-klub">
       {z.logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className="kre-lg" src={z.logoUrl} alt="" loading="lazy" decoding="async" />
+        <OptimizedMediaImage
+          src={z.logoUrl}
+          alt={z.klubName ?? ""}
+          className="kre-lg"
+          fallbackLabel={(z.klubKurz ?? "").slice(0, 3)}
+        />
       ) : (
         <span className="kre-wp" style={{ ["--a" as string]: z.klubFarbe ?? "#888" }}>{(z.klubKurz ?? "").slice(0, 3)}</span>
       )}
@@ -165,7 +171,7 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
               </>
             ) : null}
           </div>
-          <h1>{reiter === "karriere" ? "Wer beendet die Karriere?" : "Wer kommt zurück?"}</h1>
+          <h2>{reiter === "karriere" ? "Wer beendet die Karriere?" : "Wer kommt zurück?"}</h2>
         </div>
         <div className="kre-sp" />
         <span className="kre-tag">{reiter === "karriere" ? "Saisonende · vor den Verträgen" : "Kommen zum Saisonwechsel"}</span>
@@ -263,8 +269,7 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
                         data-testid={`kre-team-${t.teamId}`}
                       >
                         {t.logoUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={t.logoUrl} alt={t.name} loading="lazy" decoding="async" />
+                          <OptimizedMediaImage src={t.logoUrl} alt={t.name} className="kre-tk-logo" fallbackLabel={t.kurz.slice(0, 3)} />
                         ) : (
                           <span className="kre-wp">{t.kurz.slice(0, 3)}</span>
                         )}
@@ -279,8 +284,7 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
             <div className="kre-mb" data-testid="kre-mein-team">
               <h3>
                 {eigenesTeam.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={eigenesTeam.logoUrl} alt="" />
+                  <OptimizedMediaImage src={eigenesTeam.logoUrl} alt={eigenesTeam.name} className="kre-mein-logo" fallbackLabel={eigenesTeam.name.slice(0, 2)} />
                 ) : null}
                 {eigenesTeam.name} nach den Karriereenden
                 <small>Dein Team</small>
@@ -328,8 +332,7 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
                       <td className="kre-l">
                         <span className="kre-nm">
                           {z.portraitUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img className="kre-ph" src={z.portraitUrl} alt="" loading="lazy" decoding="async" />
+                            <OptimizedMediaImage src={z.portraitUrl} alt={z.name} className="kre-ph" fallbackLabel={z.name.slice(0, 1).toUpperCase()} />
                           ) : (
                             <span className="kre-ph" />
                           )}
@@ -370,8 +373,7 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
                       <td className="kre-l">
                         <span className="kre-nm">
                           {z.portraitUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img className="kre-ph" src={z.portraitUrl} alt="" loading="lazy" decoding="async" />
+                            <OptimizedMediaImage src={z.portraitUrl} alt={z.name} className="kre-ph" fallbackLabel={z.name.slice(0, 1).toUpperCase()} />
                           ) : (
                             <span className="kre-ph" />
                           )}
@@ -401,8 +403,7 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
               <div className="kre-karte">
                 <div className="kre-kk">
                   {aktiv.portraitUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img className={`kre-gross ${aktiv.ende ? "kre-grau" : ""}`} src={aktiv.portraitUrl} alt="" decoding="async" />
+                    <GrossesPortraet url={aktiv.portraitUrl} name={aktiv.name} className={`kre-gross ${aktiv.ende ? "kre-grau" : ""}`} ersatzKlasse="kre-gross" />
                   ) : (
                     <span className="kre-gross" />
                   )}
