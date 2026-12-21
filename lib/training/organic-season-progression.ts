@@ -131,6 +131,16 @@ export type OrganicSeasonProgressionResult = {
     tone: "positive" | "negative" | "neutral";
   }>;
   facilityModifierPct: number;
+  /** Einzelne Multiplikatoren des Trainingsbudgets (nur Anzeige: Herkunft des Zuwachses, `zuwachs-quellen.ts`); fehlt im Leer-Ergebnis. */
+  trainingsFaktoren?: {
+    routeBasis: number;
+    spezialtrakt: number;
+    zentrum: number;
+    akademie: number;
+    team: number;
+    potenzial: number;
+    wesenszuege: number;
+  };
   baseRegressionPerAttribute: number;
   marketValuePressureTotal: number;
   marketValuePressurePerAttribute: number;
@@ -477,6 +487,20 @@ function getFacilityTrainingModifierPct(
   const levelModifier = level <= 0 ? 0 : getFacilityLevelDefinition("training_center", level)?.modifierPct ?? 0;
   const developmentBonus = roundValue(developmentTendencyScore * 15, 2);
   return roundValue((levelModifier * efficiencyPct) / 100 + developmentBonus, 2);
+}
+
+/** Zerlegung von `getFacilityTrainingModifierPct` fuer die Anzeige: Trainingszentrum und Team-Ausrichtung (Summe identisch). */
+function getFacilityTrainingModifierTeile(
+  facilities: TeamFacilityCollection | null | undefined,
+  developmentTendencyScore = 0,
+) {
+  const level = getFacilityLevel(facilities, "training_center");
+  const efficiencyPct = getFacilityEfficiency(facilities, "training_center").efficiencyPct;
+  const levelModifier = level <= 0 ? 0 : getFacilityLevelDefinition("training_center", level)?.modifierPct ?? 0;
+  return {
+    zentrumPct: (levelModifier * efficiencyPct) / 100,
+    teamPct: roundValue(developmentTendencyScore * 15, 2),
+  };
 }
 
 /**
@@ -1594,6 +1618,24 @@ export function buildOrganicSeasonProgression(input: {
             : ("neutral" as const),
     })),
     facilityModifierPct,
+    trainingsFaktoren: (() => {
+      const teile = getFacilityTrainingModifierTeile(input.facilities, developmentTendency?.score ?? 0);
+      const gebaeude = 1 + facilityModifierPct / 100;
+      const gesamtPct = teile.zentrumPct + teile.teamPct;
+      // Das Gebaeude-/Team-Prozent steht als EIN Faktor in der Formel; die Aufteilung ist anteilig nach Logarithmen.
+      const lnGebaeude = gebaeude > 0 ? Math.log(gebaeude) : 0;
+      const zentrumAnteil = gesamtPct !== 0 ? teile.zentrumPct / gesamtPct : 0;
+      const routeBasis = routeBonusMultiplier > 1 ? 1 + DEVELOPMENT_ROUTE_BONUS_BASE_PCT / 100 : 1;
+      return {
+        routeBasis,
+        spezialtrakt: routeBasis > 0 ? routeBonusMultiplier / routeBasis : 1,
+        zentrum: Math.exp(lnGebaeude * zentrumAnteil),
+        akademie: 1 + academyDevelopmentBoostPct / 100,
+        team: Math.exp(lnGebaeude * (1 - zentrumAnteil)) * talentBuilderPotentialFactor,
+        potenzial: globalPotentialAccelerator,
+        wesenszuege: traitSignal.trainingTraitMultiplier,
+      };
+    })(),
     baseRegressionPerAttribute: entNeu ? entP.abbauBasis : ORGANIC_BASE_REGRESSION_PER_ATTRIBUTE,
     marketValuePressureTotal,
     marketValuePressurePerAttribute,

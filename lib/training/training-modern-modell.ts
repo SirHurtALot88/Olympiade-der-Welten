@@ -50,6 +50,8 @@ import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { baueSaisonFortschritt, spBisSaisonende } from "@/lib/training/training-heatmap";
 import { nettoSeitSaisonstart, saisonZuwachsMaxFuer } from "@/lib/training/saison-zuwachs-deckel";
+import { gebuchteQuellen, type ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
+import { gebuchteTageVon } from "@/lib/training/zuwachs-quellen-spieler";
 import { leiteTrainingsVorliebenAb, vorliebeArt, type VorliebeArt } from "@/lib/training/trainings-vorlieben";
 import {
   ORGANIC_GAP_ACCEL_CAP,
@@ -160,6 +162,10 @@ export type TrainingZeile = {
   saisonMax: number | null;
   /** Zerlegung des Netto fuer die Anzeige, `null` ohne Projektion (dann ist `netto` die Saisonend-Rechnung). */
   nettoTeile: NettoTeile | null;
+  /** Woher die Attributpunkte bis Saisonende kommen (Einsaetze, Training, Einrichtung, Anlage, Alter ...), `null` ohne Projektion. */
+  quellen: ZuwachsQuellen | null;
+  /** Dasselbe für die schon gebuchten Spieltage der Saison (gebucht plus Prognose, 21.12.). */
+  quellenGebucht: ZuwachsQuellen | null;
   /** Transparenz des nächsten Spieltags (Potenzial-Beschleuniger, Deckel-Bremse), `null` bei Verletzung/ohne Ziel. */
   transparenz: SpieltagsTransparenz | null;
   wunsch: PlayerTrainingMode | null;
@@ -169,7 +175,7 @@ export type TrainingZeile = {
   vorlieben: { lieblinge: [string, string]; ungeliebt: string } | null;
   /** Art des aktuellen Ziels (1 Liebling, -1 ungeliebt, 0 neutral oder Regel aus). */
   vorliebeAktuell: VorliebeArt;
-  /** Skillpunkte bis Saisonende mit dem aktuellen Plan (Ziel, Weg, Intensitaet): dieselbe Rechnung wie die Heatmap, Spieltag fuer Spieltag. */
+  /** Attributpunkte bis Saisonende mit dem aktuellen Plan (Ziel, Weg, Intensitaet): dieselbe Rechnung wie die Heatmap, Spieltag fuer Spieltag. */
   sp: number;
   /** Was er sich diese Saison schon gebucht hat (Summe der Trainings-Zuwaechse). */
   spBisher: number;
@@ -283,6 +289,8 @@ export function baueTrainingZeilen(input: {
             belastung: saison.guete?.belastung ?? 0,
           }
         : null,
+      quellen: saison?.quellen ?? null,
+      quellenGebucht: saison && player ? gebuchteQuellen(gebuchteTageVon(gameState, player), saison.referenzQuellen) : null,
       transparenz:
         player && bestimmt && !verletzt
           ? (berechneSpieltagsZuwachs({ gameState, player, ziel: bestimmt.ziel, quelle: bestimmt.quelle, modus: row.mode })?.transparenz ?? null)
@@ -403,7 +411,7 @@ export type KaderKennzahlen = {
   /** Spieler mit Trainingswunsch, davon (noch) nicht erfüllt. */
   wuenscheGesamt: number;
   wuenscheOffen: number;
-  /** Skillpunkte des Kaders bis Saisonende (Summe von `sp`). */
+  /** Attributpunkte des Kaders bis Saisonende (Summe von `sp`). */
   spSumme: number;
   /** Trainingsvorlieben: Spieler, deren Ziel eine Lieblings- bzw. die ungeliebte Disziplin ist; `vorliebenAktiv` false, wenn die Regel der Saison aus ist. */
   vorliebenAktiv: boolean;
@@ -803,7 +811,7 @@ export function baueLegende(): LegendeEintrag[] {
     {
       id: "intensitaet",
       titel: "Intensität",
-      text: `Leicht ${zahlDe(lL!.sp, 3)}, Mittel ${zahlDe(lM!.sp, 3)}, Hart ${zahlDe(lH!.sp, 3)} SP Grundbudget je Spieltag (vor Potenzial, Wesenszug, Gebäude). Belastung je Training: +${lL!.last} / +${lM!.last} / +${lH!.last}; ab ${UEBERLASTUNG_SCHWELLE} überlastet, das drückt die Form leicht. Ein Intensitätswunsch ändert das Training nur um ×1,05 (erfüllt) / ×0,97 / ×0,92, die Reihenfolge Leicht < Mittel < Hart bleibt; er wirkt über Moral und Team-Stimmung.`,
+      text: `Leicht ${zahlDe(lL!.sp, 3)}, Mittel ${zahlDe(lM!.sp, 3)}, Hart ${zahlDe(lH!.sp, 3)} AP Grundbudget je Spieltag (vor Potenzial, Wesenszug, Gebäude). Belastung je Training: +${lL!.last} / +${lM!.last} / +${lH!.last}; ab ${UEBERLASTUNG_SCHWELLE} überlastet, das drückt die Form leicht. Ein Intensitätswunsch ändert das Training nur um ×1,05 (erfüllt) / ×0,97 / ×0,92, die Reihenfolge Leicht < Mittel < Hart bleibt; er wirkt über Moral und Team-Stimmung.`,
     },
   ];
 }
