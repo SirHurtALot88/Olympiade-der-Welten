@@ -11,7 +11,7 @@ import { kaeuferVerfuegbarkeitAktiv } from "@/lib/ai/kaeufer-gebot";
 import { rosterMinFuer } from "@/lib/ai/organic-squad/types";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
-import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { kaderPlusFuer, kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
 
 export type VerkaeuferPreis =
   | { ok: true; richtpreis: number; marktwert: number; richtpreisNormal: number; sicht: KvSicht | null }
@@ -28,7 +28,7 @@ export function verkaeuferPreis(
   const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
   if (!rosterEntry || !spieler) return { ok: false, grund: "kein_preis" };
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === besitzerTeamId).length;
-  if (kader <= rosterMinFuer(kaderPlusFuer(gameState))) return { ok: false, grund: "kader_am_minimum" };
+  if (kader <= rosterMinFuer(kaderMinPlusFuer(gameState))) return { ok: false, grund: "kader_am_minimum" };
   const erg = abloeseFuerMitStufe(gameState, spieler, rosterEntry, { ohneStempel: true, saveId });
   if (!erg) return { ok: false, grund: "kein_preis" };
   if (erg.ergebnis.abloesefrei) return { ok: false, grund: "vertrag_endet" };

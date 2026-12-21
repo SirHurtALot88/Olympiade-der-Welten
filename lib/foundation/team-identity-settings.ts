@@ -1,6 +1,6 @@
 import teamIdentitiesSource from "@/data/source/team-identities.json";
 import type { GameState, Team, TeamIdentity, TeamIdentityOverride } from "@/lib/data/olyDataTypes";
-import { kaderPlusFuer, verschiebeIdentitaetsOpt } from "@/lib/resolve/kader-regel";
+import { kaderMinExtraFuer, kaderPlusFuer, verschiebeIdentitaetsOpt } from "@/lib/resolve/kader-regel";
 
 export type TeamIdentityAxisBias = {
   axisSum: number;
@@ -11,9 +11,9 @@ export type TeamIdentityAxisBias = {
   warning: "identity_axis_sum_zero" | null;
 };
 
-function loadDefaultIdentityMap(kaderPlus = 0) {
+function loadDefaultIdentityMap(kaderPlus = 0, kaderMinExtra = 0) {
   // KADER-REGEL (29.11., lib/resolve/kader-regel.ts): Team-Opt und Team-Minimum um die Verschiebung der Saison angehoben; ohne Regel unveraendert.
-  const rows = verschiebeIdentitaetsOpt(structuredClone(teamIdentitiesSource as TeamIdentity[]), kaderPlus);
+  const rows = verschiebeIdentitaetsOpt(structuredClone(teamIdentitiesSource as TeamIdentity[]), kaderPlus, kaderMinExtra);
   return new Map(rows.map((row) => [row.teamId, row] as const));
 }
 
@@ -53,8 +53,8 @@ function mergeIdentity(base: TeamIdentity, override?: TeamIdentityOverride | nul
   };
 }
 
-export function loadDefaultTeamIdentities(kaderPlus = 0): TeamIdentity[] {
-  return verschiebeIdentitaetsOpt(structuredClone(teamIdentitiesSource as TeamIdentity[]), kaderPlus);
+export function loadDefaultTeamIdentities(kaderPlus = 0, kaderMinExtra = 0): TeamIdentity[] {
+  return verschiebeIdentitaetsOpt(structuredClone(teamIdentitiesSource as TeamIdentity[]), kaderPlus, kaderMinExtra);
 }
 
 export function deriveTeamIdentityAxisBias(
@@ -112,18 +112,24 @@ export function buildResolvedTeamIdentities(
   existingTeamIdentities?: TeamIdentity[] | null,
   overrides?: Record<string, TeamIdentityOverride> | null,
   kaderPlus = 0,
+  kaderMinExtra = 0,
 ): TeamIdentity[] {
-  const defaultsByTeamId = loadDefaultIdentityMap(kaderPlus);
+  const defaultsByTeamId = loadDefaultIdentityMap(kaderPlus, kaderMinExtra);
   const existingByTeamId = new Map((existingTeamIdentities ?? []).map((row) => [row.teamId, row] as const));
 
   return teams.map((team) => {
     const base = defaultsByTeamId.get(team.teamId) ?? existingByTeamId.get(team.teamId) ?? buildFallbackIdentity(team);
     const merged = mergeIdentity(base, overrides?.[team.teamId] ?? null);
     // Die abgeleitete Kopie der Kader-Regel gehoert nie zu einer gespeicherten Zeile: sie folgt dem Stempel der Saison.
-    if (kaderPlus > 0) return { ...merged, kaderPlus };
-    if (merged.kaderPlus === undefined) return merged;
-    const { kaderPlus: _weg, ...ohne } = merged;
+    if (kaderPlus > 0) {
+      const { kaderMinExtra: _alt, ...rest } = merged;
+      void _alt;
+      return { ...rest, kaderPlus, ...(kaderMinExtra > 0 ? { kaderMinExtra } : {}) };
+    }
+    if (merged.kaderPlus === undefined && merged.kaderMinExtra === undefined) return merged;
+    const { kaderPlus: _weg, kaderMinExtra: _weg2, ...ohne } = merged;
     void _weg;
+    void _weg2;
     return ohne;
   });
 }
@@ -132,8 +138,9 @@ export function buildTeamIdentityOverrideMap(
   teams: Team[],
   draftMap: Record<string, TeamIdentity>,
   kaderPlus = 0,
+  kaderMinExtra = 0,
 ): Record<string, TeamIdentityOverride> {
-  const defaultsByTeamId = loadDefaultIdentityMap(kaderPlus);
+  const defaultsByTeamId = loadDefaultIdentityMap(kaderPlus, kaderMinExtra);
 
   return Object.fromEntries(
     teams.flatMap((team) => {
@@ -176,16 +183,18 @@ export function buildTeamIdentityOverrideMap(
 export function withNormalizedTeamIdentityOverrides(gameState: GameState): GameState {
   // KADER-REGEL (29.11.): die Verschiebung der Saison kommt aus dem Stempel, nie aus einer Variable.
   const kaderPlus = kaderPlusFuer(gameState);
-  const teamsAbweichend = gameState.teams.some((team) => (team.kaderPlus ?? 0) !== kaderPlus);
+  const kaderMinExtra = kaderMinExtraFuer(gameState);
+  const teamsAbweichend = gameState.teams.some((team) => (team.kaderPlus ?? 0) !== kaderPlus || (team.kaderMinExtra ?? 0) !== kaderMinExtra);
   return {
     ...gameState,
     ...(teamsAbweichend
       ? {
           teams: gameState.teams.map((team) => {
-            if ((team.kaderPlus ?? 0) === kaderPlus) return team;
-            if (kaderPlus > 0) return { ...team, kaderPlus };
-            const { kaderPlus: _weg, ...ohne } = team;
+            if ((team.kaderPlus ?? 0) === kaderPlus && (team.kaderMinExtra ?? 0) === kaderMinExtra) return team;
+            const { kaderPlus: _weg, kaderMinExtra: _weg2, ...ohne } = team;
             void _weg;
+            void _weg2;
+            if (kaderPlus > 0) return { ...ohne, kaderPlus, ...(kaderMinExtra > 0 ? { kaderMinExtra } : {}) };
             return ohne;
           }),
         }
@@ -195,6 +204,7 @@ export function withNormalizedTeamIdentityOverrides(gameState: GameState): GameS
       gameState.teamIdentities,
       gameState.seasonState.teamIdentityOverrides,
       kaderPlus,
+      kaderMinExtra,
     ),
   };
 }

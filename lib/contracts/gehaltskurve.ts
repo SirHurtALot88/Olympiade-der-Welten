@@ -27,6 +27,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { gehaltskurveAktivFuer } from "@/lib/resolve/gehaltskurve";
 import { lohnKlassenAktivFuer } from "@/lib/resolve/lohn-klassen";
+import { lohnUntenAktivFuer } from "@/lib/resolve/lohn-unten";
 
 /** Stuetzstellen (Perzentil 0 bis 1, Faktor) in der Mitte jeder Stufe; dazwischen linear, ausserhalb konstant. */
 export const GEHALTSKURVE_STUETZEN: ReadonlyArray<readonly [number, number]> = [
@@ -82,6 +83,21 @@ export const LOHN_KLASSEN = {
    */
   hoehe: { schritt: 0.03, schwelle: 0.05, luftAb: 15 },
 } as const;
+
+/**
+ * LOHN UNTEN (21.12., Stempel `lohnUnten`, Doku `docs/regeln/lohn-unten.md`). Chris: „flach die Gehaltskurve unten rum noch mal ab“, „schwache Spieler muessen noch weniger kosten, damit die unteren Ligen sauber waehlen koennen“.
+ * Ein stetiger Faktor nach MARKTWERT (nicht Perzentil): unter `ab` der `boden`, ab `bis` genau 1 (Stars und Mittelklasse unveraendert), dazwischen Smoothstep (keine Spruenge, kein harter Deckel).
+ * Er steht AUSSERHALB der Normierung (die Summe sinkt, die Hoehe regelt der weiche Regler), gilt fuer neue Vertraege in unserer Liga und, ueber `lohnKlassenRelativFuer`, fuer die Auslandswelt.
+ */
+export const LOHN_UNTEN = { boden: 0.65, ab: 10, bis: 48 } as const;
+
+/** Faktor des unteren Endes der Gehaltskurve fuer einen Marktwert (rein, 1 ab `bis` und ohne Marktwert). */
+export function lohnUntenFaktor(marktwert: number | null | undefined): number {
+  if (marktwert == null || !Number.isFinite(marktwert) || marktwert >= LOHN_UNTEN.bis) return 1;
+  const x = Math.max(0, (marktwert - LOHN_UNTEN.ab) / (LOHN_UNTEN.bis - LOHN_UNTEN.ab));
+  const s = x * x * (3 - 2 * x);
+  return LOHN_UNTEN.boden + (1 - LOHN_UNTEN.boden) * s;
+}
 
 export type LohnNiveau = [number, number, number, number];
 
@@ -301,7 +317,8 @@ export function gehaltskurveFaktorFuer(
   const norm = normFuer(gameState as Pick<GameState, "players" | "rosters" | "teams">, pool, stuetzen);
   // Die Normierung haelt die Summe der Gehaelter gleich (nur die Form), die allgemeine Hoehe kommt vom weichen Regler (nur mit Lohnklassen, sonst 1).
   const hoehe = lohnKlassenAktivFuer(gameState) ? lohnHoeheVon(gameState) : 1;
-  return gehaltskurveStatusFaktor(gehaltskurvePerzentil(pool.tabelle.marktwerte, marktwert), stuetzen) * norm * hoehe;
+  const unten = lohnUntenAktivFuer(gameState) ? lohnUntenFaktor(marktwert) : 1;
+  return gehaltskurveStatusFaktor(gehaltskurvePerzentil(pool.tabelle.marktwerte, marktwert), stuetzen) * norm * hoehe * unten;
 }
 
 /**
@@ -314,8 +331,9 @@ export function lohnKlassenRelativFuer(gameState: Pick<GameState, "players" | "s
   const jetzt = lohnNiveauStuetzen(lohnNiveauVon(gameState));
   const start = lohnNiveauStuetzen(lohnNiveauStart());
   const hoehe = lohnHoeheVon(gameState);
+  const untenAktiv = lohnUntenAktivFuer(gameState);
   return (marktwert) => {
     const p = gehaltskurvePerzentil(marktwerte, marktwert);
-    return (gehaltskurveStatusFaktor(p, jetzt) / gehaltskurveStatusFaktor(p, start)) * hoehe;
+    return (gehaltskurveStatusFaktor(p, jetzt) / gehaltskurveStatusFaktor(p, start)) * hoehe * (untenAktiv ? lohnUntenFaktor(marktwert) : 1);
   };
 }

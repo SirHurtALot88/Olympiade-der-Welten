@@ -168,7 +168,7 @@ export function deriveUtilityWeights(
   // the sheet value; a large K re-inflated the sheet opt (e.g. an 11 depth-team drifted to 14).
   const K = 1;
   // Kader-Regel (29.11.): Minimum und Maximum der Klammer verschieben sich mit der Saison-Regel (`identity.kaderPlus`).
-  const ROSTER_MIN = rosterMinFuer(identity?.kaderPlus ?? 0);
+  const ROSTER_MIN = rosterMinFuer((identity?.kaderPlus ?? 0) + (identity?.kaderMinExtra ?? 0));
   const ROSTER_MAX = rosterMaxFuer(identity?.kaderPlus ?? 0);
   const optTargetRaw =
     (Number.isFinite(identity?.playerOpt) ? Number(identity.playerOpt) : (ROSTER_MIN + ROSTER_MAX) / 2) +

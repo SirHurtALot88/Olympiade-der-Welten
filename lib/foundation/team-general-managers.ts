@@ -501,9 +501,9 @@ function clampAxis(value: number) {
   return clamp(value, 0, 20);
 }
 
-function clampPlayerOpt(value: number, kaderPlus = 0) {
+function clampPlayerOpt(value: number, kaderPlus = 0, kaderMinExtra = 0) {
   // Kader-Regel (29.11., lib/resolve/kader-regel.ts): Minimum und Maximum der Klammer verschieben sich mit der Saison-Regel.
-  return Math.max(8 + kaderPlus, Math.min(14 + kaderPlus, Math.round(value)));
+  return Math.max(8 + kaderPlus + kaderMinExtra, Math.min(14 + kaderPlus, Math.round(value)));
 }
 
 function clampBiasValue(value: number) {
@@ -1087,7 +1087,7 @@ export function applyGeneralManagerIdentityEffect(
     return identity;
   }
 
-  const playerOpt = clampPlayerOpt(identity.playerOpt + profile.playerOptDelta, identity.kaderPlus ?? 0);
+  const playerOpt = clampPlayerOpt(identity.playerOpt + profile.playerOptDelta, identity.kaderPlus ?? 0, identity.kaderMinExtra ?? 0);
   return {
     ...identity,
     pow: blend(identity.pow, profile.pow, influencePct),
@@ -1112,6 +1112,7 @@ export function applyGeneralManagerStrategyProfileEffect(
   gmProfile: TeamGeneralManagerProfile | null,
   influencePct = GM_INFLUENCE_PCT,
   kaderPlus = 0,
+  kaderMinExtra = 0,
 ): TeamStrategyProfile {
   if (!gmProfile || profile.strategyVersion?.includes(`+gm-v2:${gmProfile.gmId}`)) {
     return profile;
@@ -1132,7 +1133,7 @@ export function applyGeneralManagerStrategyProfileEffect(
     transferStyleNote: `${profile.transferStyleNote ?? profile.buyStyle} GM: ${gmProfile.marketDoctrine}`,
     lineupStyleNote: `${profile.lineupStyleNote ?? profile.rosterStyle} GM: ${gmProfile.lineupDoctrine}`,
     rosterOptTarget:
-      profile.rosterOptTarget != null ? clampPlayerOpt(profile.rosterOptTarget + gmProfile.playerOptDelta, kaderPlus) : profile.rosterOptTarget,
+      profile.rosterOptTarget != null ? clampPlayerOpt(profile.rosterOptTarget + gmProfile.playerOptDelta, kaderPlus, kaderMinExtra) : profile.rosterOptTarget,
     powBias: profile.powBias != null ? Math.round(profile.powBias * (1 - influencePct / 100) + gmAxisShares.pow * (influencePct / 100)) : gmAxisShares.pow,
     speBias: profile.speBias != null ? Math.round(profile.speBias * (1 - influencePct / 100) + gmAxisShares.spe * (influencePct / 100)) : gmAxisShares.spe,
     menBias: profile.menBias != null ? Math.round(profile.menBias * (1 - influencePct / 100) + gmAxisShares.men * (influencePct / 100)) : gmAxisShares.men,

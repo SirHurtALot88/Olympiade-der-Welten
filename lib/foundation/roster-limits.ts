@@ -1,6 +1,6 @@
 import type { GameState, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { getTeamRosterStressRecord } from "@/lib/ai/season-roster-stress-service";
-import { KADER_BASIS, kaderPlusVon } from "@/lib/resolve/kader-regel";
+import { KADER_BASIS, kaderMinExtraVon, kaderPlusVon } from "@/lib/resolve/kader-regel";
 
 /**
  * 14 ohne Kader-Regel. KADER-REGEL (29.11., lib/resolve/kader-regel.ts): in einer Saison mit Regel "plus2" gilt 16; die Funktionen unten
@@ -13,8 +13,8 @@ export const FIXED_ROSTER_MIN = KADER_BASIS.min;
 export const GAMEPLAY_HARD_ROSTER_MIN = FIXED_ROSTER_MIN;
 export const DEFAULT_ROSTER_MIN_FLOOR = FIXED_ROSTER_MIN;
 
-export type TeamRosterLimitInput = (Pick<Team, "rosterLimit"> & { kaderPlus?: number }) | null | undefined;
-export type TeamRosterIdentityInput = (Pick<TeamIdentity, "playerMin" | "playerOpt"> & { kaderPlus?: number }) | null | undefined;
+export type TeamRosterLimitInput = (Pick<Team, "rosterLimit"> & { kaderPlus?: number; kaderMinExtra?: number }) | null | undefined;
+export type TeamRosterIdentityInput = (Pick<TeamIdentity, "playerMin" | "playerOpt"> & { kaderPlus?: number; kaderMinExtra?: number }) | null | undefined;
 
 /** Verschiebung der Kader-Regel aus Team/Identität (0 ohne Regel). */
 export function rosterPlusVon(team?: TeamRosterLimitInput, identity?: TeamRosterIdentityInput): number {
@@ -56,7 +56,8 @@ export function deriveRosterTargets(
 ) {
   const playerMax = getTeamPlayerMax(team, identity);
   // Kader-Minimum ist fix 8 (mit Kader-Regel 10) für alle Teams (Sheet-/Identity-playerMin wird ignoriert).
-  const playerMin = Math.min(FIXED_ROSTER_MIN + rosterPlusVon(team, identity), playerMax);
+  // MINDESTKADER +1 (21.12.): `kaderMinExtra` hebt nur das Minimum, nie das Maximum.
+  const playerMin = Math.min(FIXED_ROSTER_MIN + rosterPlusVon(team, identity) + kaderMinExtraVon(identity, team), playerMax);
   const rawOpt = finiteRounded(identity?.playerOpt) ?? Math.max(fallbackOpt, playerMin);
   const playerOpt = Math.min(Math.max(rawOpt, playerMin), playerMax);
   return { playerMin, playerOpt, playerMax };
