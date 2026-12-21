@@ -5,16 +5,17 @@ export {
 } from "@/lib/foundation/player-detail-drawer";
 
 /**
- * Die sechs Reiter des neuen Spielerprofils (18.11.): je ein Bildschirm ohne Scrollen. Der Reiter „Report“ (Scouting) ist
+ * Die Reiter des neuen Spielerprofils (18.11., „Vergleich“ seit 20.12.): je ein Bildschirm ohne Scrollen. Der Reiter „Report“ (Scouting) ist
  * entfallen (Chris 18.11.): bei fremden, nicht voll gescouteten Spielern zeigt jede Tafel nur grobe Bereiche.
  * Die Ids bleiben die alten, wo es sie gab (`overview`, `contract`, `career`), damit URLs weiter tragen.
  */
-export type PlayerProfileTabId = "overview" | "disciplines" | "performance" | "development" | "contract" | "career" | "achievements" | "relations";
+export type PlayerProfileTabId = "overview" | "disciplines" | "performance" | "compare" | "development" | "contract" | "career" | "achievements" | "relations";
 
 export const PLAYER_PROFILE_TABS: Array<{ id: PlayerProfileTabId; label: string }> = [
   { id: "overview", label: "Überblick" },
   { id: "disciplines", label: "Disziplinen" },
   { id: "performance", label: "Leistung" },
+  { id: "compare", label: "Vergleich" },
   { id: "development", label: "Entwicklung" },
   { id: "contract", label: "Vertrag" },
   { id: "career", label: "Karriere" },

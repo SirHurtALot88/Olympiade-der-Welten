@@ -20,6 +20,7 @@ import { beziehungenAnzeigeFuer } from "@/lib/beziehungen/beziehungen-anzeige";
 import { TabAchievements } from "./TabAchievements";
 import { TabLeistung } from "./TabLeistung";
 import { TabUeberblick } from "./TabUeberblick";
+import { TabVergleich } from "./vergleich/TabVergleich";
 import { TabVertrag, type VertragsAktionen } from "./TabVertrag";
 import { useSpielerMerken } from "./use-spieler-merken";
 import { useSpielerprofilModell } from "./use-spielerprofil-modell";
@@ -74,6 +75,8 @@ export default function SpielerprofilSeite({
   }, [betrachterTeamId, data.playerId]);
   // Skala der Startseite (Mockup 19.12.): Absolut ist der Standard, der Schalter sitzt im Regieband.
   const [skala, setSkala] = useState<ProfilSkala>("absolut");
+  // Vergleichsspieler des Reiters „Vergleich“ (nur lokal, ohne Wahl schlägt der Reiter einen vor).
+  const [vergleichId, setVergleichId] = useState<string | null>(null);
   const merken = useSpielerMerken(data.playerId, ownerId);
   const position = modell.kaderIds.indexOf(data.playerId);
   const vorher = position > 0 ? modell.kaderIds[position - 1] : null;
@@ -227,6 +230,7 @@ export default function SpielerprofilSeite({
       ) : null}
       {activeTab === "disciplines" ? <TabDisziplinen key={`${data.playerId}-${startDisziplin ?? ""}`} data={data} modell={modell} startDisziplin={startDisziplin} /> : null}
       {activeTab === "performance" ? <TabLeistung data={data} modell={modell} /> : null}
+      {activeTab === "compare" ? <TabVergleich data={data} modell={modell} skala={skala} gegnerId={vergleichId} onGegner={setVergleichId} /> : null}
       {activeTab === "development" ? <TabEntwicklung data={data} modell={modell} training={training} /> : null}
       {activeTab === "contract" ? <TabVertrag data={data} modell={modell} aktionen={aktionen} /> : null}
       {activeTab === "career" ? <TabKarriere data={data} /> : null}

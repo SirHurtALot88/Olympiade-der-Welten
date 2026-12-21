@@ -10,7 +10,7 @@ import { achseVonKategorie, type AchseId } from "@/lib/foundation/spielerprofil-
 import { medianWert } from "@/lib/foundation/spielerprofil-start-modell";
 import { Tafel, achseKlasse, zahl } from "../bausteine";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
-import { NetzKoerper, NetzVergleichsWahl, useNetzDaten, type NetzAnsicht } from "./StartNetz";
+import { NetzKoerper, useNetzDaten, type NetzAnsicht } from "./StartNetz";
 import { FeldKaestchen, type StartFelder } from "./start-felder";
 
 /** Gemerkter Wunsch (Balken oder Netz); Standard bleibt BALKEN wie bisher (Chris, 20.12.). */
@@ -40,8 +40,6 @@ export function StartSaeulen({
   const nebel = modell.nebel;
   const ligaName = modell.liga?.name ?? "Liga";
   const [ansicht, setAnsicht] = useState<NetzAnsicht>("balken");
-  const [gegnerId, setGegnerId] = useState<string | null>(null);
-  const [wahlOffen, setWahlOffen] = useState(false);
   useEffect(() => {
     try {
       if (window.localStorage.getItem(ANSICHT_SCHLUESSEL) === "netz") setAnsicht("netz");
@@ -51,21 +49,19 @@ export function StartSaeulen({
   }, []);
   const waehleAnsicht = (neu: NetzAnsicht) => {
     setAnsicht(neu);
-    setWahlOffen(false);
     try {
       window.localStorage.setItem(ANSICHT_SCHLUESSEL, neu);
     } catch {
       /* egal */
     }
   };
-  const netz = useNetzDaten(data, modell, felder, ansicht === "netz", gegnerId);
+  const netz = useNetzDaten(data, modell, felder, ansicht === "netz");
   const zeigtNetz = ansicht === "netz" && netz != null;
   return (
     <Tafel
       titel="Disziplinen"
       rechts={
         <>
-          {zeigtNetz ? <NetzVergleichsWahl data={data} modell={modell} gegnerId={gegnerId} setGegnerId={setGegnerId} onOffen={setWahlOffen} /> : null}
           <span className="sps-schalter" role="group" aria-label="Disziplinen als Balken oder als Netz zeigen" data-testid="spielerprofil-disziplinen-schalter">
             {(["balken", "netz"] as const).map((art) => (
               <button
@@ -90,7 +86,7 @@ export function StartSaeulen({
         </>
       }
       testId="spielerprofil-disziplinen-saeulen"
-      className={`sps-disziplinen${zeigtNetz ? " is-netz" : ""}${wahlOffen ? " is-wahl" : ""}`}
+      className={`sps-disziplinen${zeigtNetz ? " is-netz" : ""}`}
     >
       {zeigtNetz ? (
         <NetzKoerper daten={netz} data={data} modell={modell} felder={felder} onOpenDisziplin={onOpenDisziplin} />

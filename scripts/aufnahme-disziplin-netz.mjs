@@ -1,4 +1,4 @@
-// Sichtprüfung Disziplin-Netz im Spielerprofil (20.12.): Balken, Netz, Vergleich und Nebel bei 1920x1080 und 2560x1440 am Abbild-Stand.
+// Sichtprüfung Disziplin-Netz im Spielerprofil (20.12.): Balken, Netz und Nebel bei 1920x1080 und 2560x1440 am Abbild-Stand.
 //   DN_SAVE=<saveId> DN_PORT=3297 DN_EIGEN=<spielerId> DN_GEGNER=<spielerId> DN_FREMD=<spielerId> flock /tmp/oly-aufnahme.lock node scripts/aufnahme-disziplin-netz.mjs <ausgabeOrdner>
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync } from "node:fs";
@@ -55,23 +55,12 @@ try {
     await page.getByTestId("netz-ecke-fuehrung").hover();
     await bild("3-ecke-gewaehlt");
     await page.getByTestId("netz-ecke-fuehrung").click();
-    await page.getByTestId("netz-vergleichen").click();
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(OUT, `4-auswahl-seite-${w}.png`) });
-    if (GEGNER) {
-      await page.getByTestId(`netz-gegner-${GEGNER}`).click();
-      await page.mouse.move(w - 5, h - 5);
-      await bild("5-vergleich");
-    }
+    // Der Vergleich liegt seit 20.12. im eigenen Reiter (scripts/aufnahme-vergleich-reiter.mjs).
     if (FREMD) {
       await oeffneProfil(page, FREMD);
       await page.mouse.move(w - 5, h - 5);
       await bild("6-nebel");
       console.log(w, "nebel:", await page.getByTestId("spielerprofil-netz").getAttribute("data-nebel"));
-      await page.getByTestId("netz-vergleichen").click();
-      await page.getByTestId(`netz-gegner-${EIGEN}`).click();
-      await page.mouse.move(w - 5, h - 5);
-      await bild("7-nebel-vergleich");
     }
     await ctx.close();
   }

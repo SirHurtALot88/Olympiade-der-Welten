@@ -71,6 +71,15 @@ export function gruppenUntergrenzeNebel(
   });
 }
 
+/** Eckwert einer Seite: exakt (`breite` 0) oder im Nebel aus den Untergrenzen der Disziplinen. */
+export function eckWert(
+  gruppe: NetzGruppe,
+  wertVon: (disziplinId: string) => number | null | undefined,
+  breite: 0 | 5 | 10,
+): number | null {
+  return breite > 0 ? gruppenUntergrenzeNebel(gruppe, wertVon, breite) : gruppenWert(gruppe, wertVon);
+}
+
 /** Text des Bereichs im Nebel, zum Beispiel „50–59“ bzw. bei verschobener Untergrenze „53–63“; bei 100 gedeckelt. */
 export function nebelBereichText(untergrenze: number, breite: number): string {
   const unten = Math.max(0, Math.floor(untergrenze));

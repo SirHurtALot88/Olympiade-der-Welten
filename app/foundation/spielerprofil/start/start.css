@@ -218,8 +218,6 @@
 /* ---------- Disziplin-Netz (Chris, 20.12.: „bau das so“, Mockup disziplin-netz-20-12, Ansicht „Im Profil“) ----------
  * Zweite Ansicht der Kachel „Disziplinen“, Schalter BALKEN / NETZ im Kachelkopf (Standard BALKEN). Nur Anzeige.
  * Maße in em der Seitenwurzel (Mockup-Pixel / 16). Bereichsfarbe nur als Streifen und Rand, die Kästchen tragen die Stufenfarbe. */
-.spr { --nz-b: #c58cff; }
-.sps-disziplinen.is-wahl { overflow: visible; position: relative; z-index: 6; }
 .sps-schalter { display: inline-flex; padding: 0.12em; border-radius: 0.4em; background: #0a0d16; border: 1px solid var(--bc-linie-2); flex: none; }
 .sps-schalter button { height: 1.5em; padding: 0 0.7em; border-radius: 0.3em; font-weight: 700; font-size: 0.82em; letter-spacing: 0.1em; color: var(--bc-leise); background: transparent; line-height: 1; }
 .sps-schalter button.is-an { background: var(--bc-gold); color: #0a0e15; }
@@ -235,8 +233,6 @@
 .sps-nz__mitte { fill: none; stroke: var(--bc-leise); stroke-width: 1.5; stroke-dasharray: 3 5; stroke-opacity: 0.9; }
 .sps-nz__band { fill: #eef1f7; fill-opacity: 0.2; stroke: #eef1f7; stroke-opacity: 0.8; stroke-width: 1.5; stroke-dasharray: 5 4; }
 .sps-nz__linie-a { fill: #eef1f7; fill-opacity: 0.16; stroke: #eef1f7; stroke-width: 3; stroke-linejoin: round; }
-.sps-nz__linie-a.is-vergleich { fill-opacity: 0.1; }
-.sps-nz__linie-b { fill: var(--nz-b); fill-opacity: 0.14; stroke: var(--nz-b); stroke-width: 3; stroke-dasharray: 8 5; stroke-linejoin: round; }
 .sps-nz__punkt { fill: #eef1f7; stroke: #0c1017; stroke-width: 1.5; }
 
 .sps-nz__ecke { position: absolute; display: flex; align-items: center; gap: 0.3em; padding: 0.28em 0.42em; border-radius: 0.45em; background: transparent; z-index: 1; }
@@ -253,8 +249,6 @@
 .sps-nz__eckwerte { display: flex; gap: 0.35em; }
 .sps-nz__eckwerte .wk, .sps-nz__zahlen .wk { box-shadow: 0 0.17em 0 transparent; }
 .sps-nz__eckwerte .wk { font-size: 1.28em; min-width: 1.9em; height: 1.35em; }
-.sps-nz__ecke.is-vergleich .sps-nz__eckwerte .wk:first-child { box-shadow: 0 0.17em 0 #eef1f7; }
-.sps-nz .wk.is-b { box-shadow: 0 0.17em 0 var(--nz-b); }
 
 .sps-nz__fokus { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid var(--bc-linie-2); padding-left: 0.7em; }
 .sps-nz__fkopf { display: flex; align-items: center; gap: 0.5em; height: 1.65em; flex: none; }
@@ -265,8 +259,6 @@
 .sps-nz__glied { flex: 0 1 5.2em; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.2em; }
 .sps-nz__stabraum { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 0.25em; border-bottom: 1px solid var(--bc-linie-2); }
 .sps-nz__stabraum .sps-nz__stab { width: 2.2em; height: 100%; flex: none; }
-.sps-nz__stab-b { position: relative; width: 2.2em; height: 100%; flex: none; }
-.sps-nz__stab-b i { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; border-radius: 0.16em 0.16em 0 0; background: rgba(197, 140, 255, 0.22); border: 1.5px dashed var(--nz-b); }
 .sps-nz__stabraum u { position: absolute; left: 0.3em; right: 0.3em; height: 0; border-top: 1.5px solid #e9dfc3; opacity: 0.85; pointer-events: none; }
 .sps-nz__zahlen { display: flex; gap: 0.2em; justify-content: center; }
 .sps-nz__zahlen .wk { font-size: 1.05em; min-width: 1.75em; height: 1.35em; }
@@ -275,24 +267,6 @@
 .sps-nz__dname { font-weight: 600; font-size: 0.95em; line-height: 1.1; white-space: nowrap; color: var(--bc-tinte); }
 .sps-nz__dinfo { font-size: 0.8em; line-height: 1.1; white-space: nowrap; color: var(--bc-leise); min-height: 1.1em; }
 
-/* „Vergleichen“ im Kachelkopf und die Auswahl darunter */
-.sps-nz__wahl { position: relative; display: inline-flex; align-items: center; gap: 0.4em; flex: none; }
-.sps-nz__knopf { height: 1.75em; padding: 0 0.65em; border-radius: 0.35em; display: inline-flex; align-items: center; gap: 0.45em; font-weight: 700; font-size: 0.9em; letter-spacing: 0.04em; color: var(--bc-tinte); background: #1d2437; border: 1px solid var(--bc-linie-2); white-space: nowrap; }
-.sps-nz__knopf.is-an { background: var(--bc-gold); color: #0a0e15; border-color: var(--bc-gold); }
-.sps-nz__knopf.is-b { border-color: var(--nz-b); }
-.sps-nz__knopf.is-b u { width: 1.1em; height: 0; border-top: 3px dashed var(--nz-b); }
-.sps-nz__knopf.is-x { padding: 0 0.55em; color: var(--bc-leise); }
-.sps-nz__liste { position: absolute; top: calc(100% + 0.4em); right: 0; z-index: 30; width: 20.5em; max-height: 24em; overflow: auto; padding: 0.6em 0.75em; background: #1b2236; border: 1px solid #4d5d85; border-radius: 0.6em; box-shadow: 0 0.9em 2.5em rgba(0, 0, 0, 0.65); display: flex; flex-direction: column; gap: 0.2em; }
-.sps-nz__gruppe { display: flex; flex-direction: column; gap: 0.1em; }
-.sps-nz__gruppe small { font-weight: 700; letter-spacing: 0.12em; font-size: 0.78em; text-transform: uppercase; color: var(--bc-stumm); padding: 0.35em 0 0.15em; }
-.sps-nz__zeile { display: flex; align-items: center; gap: 0.6em; height: 2.9em; padding: 0 0.35em; border-radius: 0.4em; border-top: 1px solid #2c3757; text-align: left; color: var(--bc-tinte); }
-.sps-nz__zeile:hover, .sps-nz__zeile:focus-visible { background: #232c46; }
-.sps-nz__zeile img, .sps-nz__ohne { width: 2.25em; height: 2.25em; border-radius: 0.3em; object-fit: cover; flex: none; background: #101622; }
-.sps-nz__zeile span { display: flex; flex-direction: column; min-width: 0; }
-.sps-nz__zeile b { font-weight: 600; font-size: 1.1em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sps-nz__zeile em { font-style: normal; font-size: 0.88em; color: var(--bc-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sps-nz__leer { color: var(--bc-leise); font-size: 0.92em; padding: 0.4em 0; }
 .sps-nz__legende { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; gap: 0.45em; font-size: 0.88em; color: var(--bc-leise); pointer-events: none; }
 .sps-nz__legende u { width: 1.3em; height: 0; border-top: 2px dashed var(--bc-leise); }
 .sps-nz[data-nebel="ja"] .sps-nz__eckwerte .wk { font-size: 1.08em; }
-.sps-nz[data-nebel="ja"][data-vergleich="ja"] .sps-nz__zahlen { flex-direction: column; align-items: center; gap: 0.12em; }
