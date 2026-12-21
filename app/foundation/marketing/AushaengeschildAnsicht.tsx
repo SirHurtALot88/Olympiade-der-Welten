@@ -88,7 +88,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
     return (
       <div className="fin-hinweis" data-testid="ag-nicht-aktiv">
         <span>
-          <b>Das Aushängeschild gilt in dieser Saison noch nicht.</b> Die neue Marketing-Regel (Werbeklausel und Aushängeschild) startet mit dem nächsten Saisonwechsel, in einem neuen Spiel ab Saison 1.
+          <b>Der Markenbotschafter gilt in dieser Saison noch nicht.</b> Die neue Marketing-Regel (Werbeklausel und Markenbotschafter) startet mit dem nächsten Saisonwechsel, in einem neuen Spiel ab Saison 1.
         </span>
       </div>
     );
@@ -99,7 +99,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
   const zweiteSaison = vorsaison === aktuell.playerId;
   const kannWaehlen = kannSchreiben && Boolean(onAktion) && pruefung.ok;
   const warum = !kannSchreiben
-    ? "Nur lesen: das Aushängeschild setzt der Manager dieses Teams."
+    ? "Nur lesen: den Markenbotschafter setzt der Manager dieses Teams."
     : gesperrt
       ? "Gesperrt bis Saisonende."
       : !pruefung.ok
@@ -120,16 +120,16 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
 
   return (
     <div className="fin-work ag" data-testid="aushaengeschild-ansicht">
-      <section className="fin-pan" aria-label="Aushängeschild wählen">
+      <section className="fin-pan" aria-label="Markenbotschafter wählen">
         <div className="fin-pk">
-          <h2>Aushängeschild der Saison</h2>
+          <h2>Markenbotschafter der Saison</h2>
           <span className="fin-hin">eines unter deinen sechs besten Spielern · Zeile anklicken, rechts bestätigen</span>
           <span className="fin-sp" />
         </div>
         <div className="fin-kb">
           {gesperrt && gewaehlt ? (
             <div className="ag-banner is-gut" data-testid="ag-gesperrt">
-              <b>{kader.get(gewaehlt.playerId)?.name ?? "Dein Aushängeschild"} ist das Gesicht der Saison.</b> Gesperrt bis Saisonende; ein Wechsel ist erst nach dem Saisonwechsel wieder möglich.
+              <b>{kader.get(gewaehlt.playerId)?.name ?? "Dein Markenbotschafter"} ist der Markenbotschafter der Saison.</b> Gesperrt bis Saisonende; ein Wechsel ist erst nach dem Saisonwechsel wieder möglich.
             </div>
           ) : (
             <div className="ag-banner" data-testid="ag-offen">
@@ -151,7 +151,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
               <span className="fin-re">Vermarktbarkeit</span>
               <span className="fin-re">Werbegeld jetzt<br />je Saison</span>
               <span className="fin-re">Team-Anteil</span>
-              <span className="fin-re ag-g">Als Gesicht<br />Werbegeld +25 %</span>
+              <span className="fin-re ag-g">Als Markenbotschafter<br />Werbegeld +25 %</span>
               <span className="fin-re ag-g">Team-Anteil</span>
               <span className="fin-re ag-g">ans Team<br />je Saison</span>
               <span className="fin-re ag-g">Moral<br />Zuschlag</span>
@@ -213,14 +213,14 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
           </div>
         </div>
         <div className="fin-kf">
-          <span>„jetzt“ = ohne Gesicht, „als Gesicht“ = Werbegeld +25 % und Team-Anteil +8 Punkte. Spieltagswerte klein darunter.</span>
+          <span>„jetzt“ = ohne Markenbotschafter, „als Markenbotschafter“ = Werbegeld +25 % und Team-Anteil +8 Punkte. Spieltagswerte klein darunter.</span>
           <span className="fin-sp" />
           <span>Sicherheitsnetz (22 / 25 / 28 % des Gehalts je Klausel) und Grenze {teamAnteilMaxFuer(gameState)} % gelten weiter.</span>
         </div>
       </section>
       <aside className="fin-pan" aria-label="Vorschau und Bestätigen">
         <div className="fin-pk">
-          <h2>{spieler?.name ?? "Spieler"} als Gesicht</h2>
+          <h2>{spieler?.name ?? "Spieler"} als Markenbotschafter</h2>
           <span className="fin-sp" />
           <span className="fin-hin">Vorschau</span>
         </div>

@@ -76,7 +76,7 @@ describe("Marketing-Seite", () => {
     const u = marketingTeamUebersicht(gs, A);
     const z = u.zeilen[0]!;
     const html = render(gs, A, "spieler", z.playerId);
-    for (const t of ["Warum fällt er auf?", "Warum passt er zu deinen Fans?", "Wie viel davon bekommt das Team?", "Persönlichkeit", "Vertragslaufzeit", "Werbeklausel", "Moral", "Aushängeschild", "Teamerfolg"]) {
+    for (const t of ["Warum fällt er auf?", "Warum passt er zu deinen Fans?", "Wie viel davon bekommt das Team?", "Persönlichkeit", "Vertragslaufzeit", "Werbeklausel", "Moral", "Botschafter", "Teamerfolg"]) {
       expect(html).toContain(t);
     }
   });

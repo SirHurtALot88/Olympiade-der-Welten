@@ -47,7 +47,7 @@
 .scm-fokusname { font-size: 1.15em !important; max-width: 12em; overflow: hidden; text-overflow: ellipsis; }
 
 .scm-arbeit { flex: 1; min-height: 0; display: grid; gap: 0.7em; padding: 0.7em 0.8em; }
-.scm-arbeit.ue { grid-template-columns: minmax(0, 0.95fr) minmax(0, 2.3fr) minmax(0, 1.15fr); }
+.scm-arbeit.ue { grid-template-columns: minmax(0, 0.92fr) minmax(0, 2.55fr) minmax(0, 1.1fr); }
 .scm-arbeit.rp { grid-template-columns: minmax(0, 0.8fr) minmax(0, 2.1fr) minmax(0, 1fr); }
 .scm-pan { min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); overflow: hidden; }
 .scm-pk { flex: none; display: flex; align-items: center; gap: 0.55em; padding: 0.5em 0.8em; border-bottom: 1px solid var(--bc-linie); min-height: 2.85em; white-space: nowrap; }
@@ -106,7 +106,7 @@
 .scm-pillen { display: flex; flex-wrap: wrap; gap: 0.3em; margin-top: 0.4em; }
 
 /* Wunschliste: eine Zeile je Spieler */
-.scm-wz { display: grid; grid-template-columns: 1.6em 1.5em 2.9em minmax(0, 1.4fr) 5.6em minmax(0, 1.1fr) 4em 7em 7.5em 3.2em 4.6em 4.4em; gap: 0.5em; align-items: center; padding: 0 0.8em; }
+.scm-wz { display: grid; grid-template-columns: 1.6em 1.5em 2.9em minmax(0, 1.5fr) minmax(0, 1fr) 5.2em minmax(0, 1.1fr) 4em 6em 6.5em 3.2em 4.6em 4.4em; gap: 0.5em; align-items: center; padding: 0 0.8em; }
 .scm-wz.kopf { flex: none; height: 2.2em; border-bottom: 1px solid var(--bc-linie); letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 600; }
 .scm-wz.kopf > * { font-size: 0.72em; }
 .scm-wz.kopf button { color: inherit; letter-spacing: inherit; text-transform: inherit; font-weight: inherit; text-align: left; white-space: nowrap; }
@@ -206,3 +206,12 @@
 }
 
 .scm-pan-bericht { min-width: 0; }
+
+/* Mitte der Übersicht: Wunschliste oben, Gescoutete darunter (21.12., Chris) */
+.scm-mitte { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.7em; }
+.scm-mitte > .scm-pan:first-child { flex: 0 1 auto; max-height: 56%; }
+.scm-mitte > .scm-pan-gz { flex: 1 1 0; min-height: 30%; }
+.scm-wz .tm { min-width: 0; color: var(--bc-leise); font-size: 0.9em; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.scm-wz.scm-gz { grid-template-columns: 2.9em minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1.5fr) 6.2em minmax(0, 1fr) 4em 5em; }
+.scm-wz .qu { min-width: 0; color: var(--bc-tinte); font-size: 0.92em; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.scm-pan-gz .scm-wl .scm-wz { min-height: 3.3em; }
