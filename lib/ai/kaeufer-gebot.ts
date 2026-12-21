@@ -18,7 +18,7 @@ import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic
 import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
-import { kiTauschAktivFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
+import { kiTauschAktivFuer, verkaeuferKapazitaetFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import {
   KB_MAX_GEBOTE_JE_TEAM,
@@ -165,7 +165,8 @@ function bereiteTeamVor(
     if ((kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= rosterMin) continue;
     // KI-TAUSCH: reicht der freie Gehaltsrahmen nicht, kommt das Ziel nur in Frage, wenn ein eigener Abgang das Gehalt deckt (Kauf und Abgang sind im Wechsel gekoppelt).
     const brauchtTausch = gehaltFrei != null && view.salary > gehaltFrei;
-    if (brauchtTausch && !(kiTauschAktivFuer(gameState) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei, new Set()) != null)) continue;
+    // Gehoert das Ziel einem Menschen, gibt es keinen Tausch (kein ungefragter Tauschspieler), nur Geld.
+    if (brauchtTausch && !(kiTauschAktivFuer(gameState) && istKiTeam(gameState, zeile.eintrag.teamId) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei, new Set(), verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, view.salary)) != null)) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     if (!(buyUtility({ ...view, preisAbloese: 0.1 * view.marketValue }, zustand) > stoppGelegenheit)) continue;
     const richtpreisErgebnis = abloeseFuerMitStufe(gameState, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId });
@@ -303,7 +304,7 @@ export function berechneKaeuferGebote(
       // KI-TAUSCH: den Abgang jetzt waehlen (jeder Abgang nur einmal je Abschluss); keiner mehr frei, dann kein Gebot.
       let abgang: string | null = null;
       if (ziel.tausch) {
-        const wahl = waehleTauschAbgang(gameState, team.teamId, ziel.view.salary, team.gehaltFrei ?? 0, team.abgaengeVergeben);
+        const wahl = waehleTauschAbgang(gameState, team.teamId, ziel.view.salary, team.gehaltFrei ?? 0, team.abgaengeVergeben, verkaeuferKapazitaetFuer(gameState, ziel.besitzerTeamId, ziel.view.salary));
         if (!wahl) continue;
         abgang = wahl.playerId;
       }
