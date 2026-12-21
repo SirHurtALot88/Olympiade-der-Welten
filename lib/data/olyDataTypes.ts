@@ -3571,6 +3571,9 @@ export type AngebotVorgangRecord = {
   verhandlungForderung?: number | null;
   /** KI_ANGEBOTE (21.12., V3): so viel zahlt das bietende KI-Team hoechstens (Zahlungsbereitschaft aus dem Gebot); darueber lehnt es eine Gegenforderung ab. Nur bei `anbieterart: "ki"`. */
   kiGrenze?: number | null;
+  /** VERHANDLUNG-INTERESSEN (21.12.): so viele andere Klubs fragen nach dem Spieler und ob der Kaeufer ein Rivale des Verkaeufers ist, beim letzten Urteil (der Verkaeufer verweist darauf). */
+  verhandlungMitbieter?: number | null;
+  verhandlungRivale?: boolean | null;
   aktualisiertAm?: string | null;
 };
 
@@ -5117,6 +5120,10 @@ export type SeasonState = {
   kiAngebote?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KADER_TRAINING (21.12., lib/resolve/kader-training.ts): Wechselliste der laufenden Saison. */
   kaderTraining?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** HANDGELD_NUR_FREI (21.12., lib/resolve/handgeld-nur-frei.ts): Wechselliste der laufenden Saison. */
+  handgeldNurFrei?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** VERHANDLUNG_INTERESSEN (21.12., lib/resolve/verhandlung-interessen.ts): Wechselliste der laufenden Saison. */
+  verhandlungInteressen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABGABE_AUFLOESUNG (21.12., lib/resolve/abgabe-aufloesung.ts): Wechselliste der laufenden Saison. */
   abgabeAufloesung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KAUF_HALTBAR (21.12., lib/resolve/kauf-haltbar.ts): Wechselliste der laufenden Saison, nur neue Spiele. */

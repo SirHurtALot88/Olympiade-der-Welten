@@ -184,18 +184,27 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
           „{wunsch.hinweis}“
         </div>
       ) : null}
+      {verhandlung && wunsch?.ok && wunsch.interessen && wunsch.interessen.length > 0 ? (
+        <ul className="spr-angebot-interessen" data-testid="spielerprofil-angebot-interessen" title="Wer sonst noch Interesse hat und wie es dem Spieler im Klub geht, bestimmt den Preis mit. Es zählen nur echte Interessenten, nie ein Bluff.">
+          {wunsch.interessen.map((zeile) => (
+            <li key={zeile.art} className={`ist-${zeile.art}`} data-testid={`spielerprofil-angebot-interessen-${zeile.art}`}>
+              {zeile.text}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {paket ? (
-        <div className="spr-angebot-paket" data-testid="spielerprofil-angebot-paket" title="So würde der Wechsel gebucht: Gehalt und Handgeld kommen aus denselben Standard-Konditionen wie beim echten Kauf im Transferfenster.">
+        <div className="spr-angebot-paket" data-testid="spielerprofil-angebot-paket" title="So würde der Wechsel gebucht: Gehalt (und, wenn es eines gibt, das Handgeld) kommen aus denselben Standard-Konditionen wie beim echten Kauf im Transferfenster.">
           <span>
             {pronomen(data.gender).Er} will etwa <b>{geld(paket.gehalt, 1)}</b> Gehalt je Saison, <b>{paket.laufzeit} {paket.laufzeit === 1 ? "Jahr" : "Jahre"}</b>
-            {paket.handgeld > 0 ? <>, Handgeld <b>{geld(paket.handgeld, 1)}</b> einmalig</> : ", kein Handgeld"}
+            {paket.handgeld > 0 ? <>, Handgeld <b>{geld(paket.handgeld, 1)}</b> einmalig</> : null}
           </span>
           {gueltig ? (
             <span data-testid="spielerprofil-angebot-paket-summe">
               Diese Saison: Ablöse {geld(abloeseDieseSaison, 1)}{paket.handgeld > 0 ? ` + Handgeld ${geld(paket.handgeld, 1)}` : ""} = <b>{geld(paketSumme, 1)}</b>, dazu {geld(paket.gehalt, 1)} Gehalt
             </span>
           ) : null}
-          {!kasseReicht ? <span className="is-minus" data-testid="spielerprofil-angebot-paket-kasse">Die freie Kasse ({geld(paket.kasseFrei, 1)}) reicht für Ablöse und Handgeld nicht.</span> : null}
+          {!kasseReicht ? <span className="is-minus" data-testid="spielerprofil-angebot-paket-kasse">Die freie Kasse ({geld(paket.kasseFrei, 1)}) reicht für {paket.handgeld > 0 ? "Ablöse und Handgeld" : "die Ablöse"} nicht.</span> : null}
           {kasseReicht && !vorstandTransferOk ? <span className="is-minus" data-testid="spielerprofil-angebot-paket-vorstand">Der Vorstand gibt dafür nicht genug Transferbudget frei.</span> : null}
           {!vorstandGehaltOk ? <span className="is-minus" data-testid="spielerprofil-angebot-paket-gehalt">Der Vorstand gibt dafür nicht genug Gehaltsbudget frei, der Wechsel scheitert im Fenster.</span> : null}
         </div>

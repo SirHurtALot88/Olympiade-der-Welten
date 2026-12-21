@@ -84,6 +84,8 @@ describe("new-game-setup-service", () => {
     // NEUES SPIEL stempelt kauf-haltbar und abgabe-aufloesung (sonst bleiben beide Regeln im neuen Spiel auf `alt`, 21.12.).
     expect(kaufHaltbarAktivFuer(gameState)).toBe(true);
     expect(gameState.seasonState.kaderTraining?.ursprung).toBe("neu");
+    expect(gameState.seasonState.handgeldNurFrei?.ursprung).toBe("neu");
+    expect(gameState.seasonState.verhandlungInteressen?.ursprung).toBe("neu");
     expect(kiAngeboteAktivFuer(gameState)).toBe(true);
     expect(gebaeudeUeberschussAktivFuer(gameState)).toBe(true);
     expect(gebaeudeArtenAktivFuer(gameState)).toBe(true);
