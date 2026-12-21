@@ -512,6 +512,10 @@ services:
       OLY_MARKTWERT_NEBEL: ${OLY_MARKTWERT_NEBEL:-}
       # verhandlung-spielraum (lib/resolve/verhandlung-spielraum.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERHANDLUNG_SPIELRAUM: ${OLY_VERHANDLUNG_SPIELRAUM:-}
+      # verhandlung-interessen (lib/resolve/verhandlung-interessen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VERHANDLUNG_INTERESSEN: ${OLY_VERHANDLUNG_INTERESSEN:-}
+      # handgeld-nur-frei (lib/resolve/handgeld-nur-frei.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_HANDGELD_NUR_FREI: ${OLY_HANDGELD_NUR_FREI:-}
       # kauf-haltbar (lib/resolve/kauf-haltbar.ts): leer = neue Regel (nur neue Spiele), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_KAUF_HALTBAR: ${OLY_KAUF_HALTBAR:-}
       # abgabe-aufloesung (lib/resolve/abgabe-aufloesung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

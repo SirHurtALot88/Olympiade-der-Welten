@@ -51,6 +51,7 @@ import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
+import { verhandlungInteressenAktivFuer } from "@/lib/resolve/verhandlung-interessen";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
 
 /** Je Kaeufer hoechstens so viele lebendige Angebote gleichzeitig. */
@@ -89,6 +90,16 @@ export function verhandlungGeduldAktiv(gameState: GameState, matchdayId?: string
 /** Verhandelt der Verkaeufer mit verdecktem Spielraum und beweglichem Gegenangebot (Stempel `verhandlungSpielraum`, setzt `verhandlungGeduld` voraus)? */
 export function verhandlungSpielraumAktiv(gameState: GameState, matchdayId?: string | null): boolean {
   return verhandlungGeduldAktiv(gameState, matchdayId) && verhandlungSpielraumAktivFuer(gameState, matchdayId);
+}
+
+/** Zaehlen Mitbieter, Rivale und Wechselwunsch im Preis (Stempel `verhandlungInteressen`, setzt `verhandlungSpielraum` voraus)? */
+export function verhandlungInteressenAktiv(gameState: GameState, matchdayId?: string | null): boolean {
+  return verhandlungSpielraumAktiv(gameState, matchdayId) && verhandlungInteressenAktivFuer(gameState, matchdayId);
+}
+
+/** Der Preis des Verkaeufers fuer DIESEN Kaeufer (mit Interessen der Gegenseite, wenn der Stempel gilt). Eine Stelle fuer Wunsch und Antwort. */
+function preisFuerKaeufer(gameState: GameState, kaeuferTeamId: string, verkaeuferTeamId: string, playerId: string, saveId: string | null, kvCache: ReturnType<typeof neuerKvCache> | null = null) {
+  return verkaeuferPreis(gameState, verkaeuferTeamId, playerId, saveId, kvCache, verhandlungInteressenAktiv(gameState) ? { kaeuferTeamId } : null);
 }
 
 /** Antwortet die KI fuer dieses Team? KI-Teams immer, menschliche Teams nur mit Bereich Transfers = KI (`isBereichDelegiert`). */
@@ -408,7 +419,7 @@ export function angebotPaketFuer(
 function kontextFuer(
   gameState: GameState,
   geschaeft: { kaeuferTeamId: string; verkaeuferTeamId: string; playerId: string },
-  preis: { richtpreis: number; sicht: { zuHaben: boolean; abgabedruck: number } | null },
+  preis: { richtpreis: number; sicht: { zuHaben: boolean; abgabedruck: number } | null; interessen?: { spielraumFaktor: number; druck: boolean } | null },
 ): VerhandlungsKontext {
   const verkaeufer = gameState.teams.find((team) => team.teamId === geschaeft.verkaeuferTeamId);
   return verhandlungsKontext({
@@ -420,7 +431,8 @@ function kontextFuer(
     kaeuferTeamId: geschaeft.kaeuferTeamId,
     playerId: geschaeft.playerId,
     seasonId: gameState.season.id,
-    druck: preis.sicht != null && (preis.sicht.zuHaben || preis.sicht.abgabedruck > 0),
+    druck: (preis.sicht != null && (preis.sicht.zuHaben || preis.sicht.abgabedruck > 0)) || preis.interessen?.druck === true,
+    spielraumFaktor: preis.interessen?.spielraumFaktor ?? 1,
   });
 }
 
@@ -431,11 +443,11 @@ export function verhandlungsWunschFuer(gameState: GameState, kaeuferTeamId: stri
   if (roster.teamId === kaeuferTeamId) return { ok: false, grund: "eigenes_team" };
   const stand = verhandlungsStandFuer(gameState, kaeuferTeamId, roster.teamId);
   if (stand.sperreRest > 0) return { ok: false, grund: "verhandlung_gesperrt", sperreRest: stand.sperreRest };
-  const preis = verkaeuferPreis(gameState, roster.teamId, playerId, saveId);
+  const preis = preisFuerKaeufer(gameState, kaeuferTeamId, roster.teamId, playerId, saveId);
   if (!preis.ok) return { ok: false, grund: preis.grund === "kein_preis" ? "nicht_zu_haben" : preis.grund };
   const kontext = kontextFuer(gameState, { kaeuferTeamId, verkaeuferTeamId: roster.teamId, playerId }, preis);
   const hinweis = kontext.neu ? vorliebeHinweis(kontext.vorliebe, kontext.lage === "geldnot", roster.teamId) : null;
-  return { ok: true, richtpreis: preis.richtpreis, wunsch: verhandlungsWunsch(preis.richtpreis), lage: kontext.lage, satz: kontext.satz, geduld: stand.geduld, sperreRest: 0, vorliebe: kontext.vorliebe, hinweis };
+  return { ok: true, richtpreis: preis.richtpreis, wunsch: verhandlungsWunsch(preis.richtpreis), lage: kontext.lage, satz: kontext.satz, geduld: stand.geduld, sperreRest: 0, vorliebe: kontext.vorliebe, hinweis, interessen: preis.interessen?.gruende ?? [] };
 }
 
 /** Die Antwort der Verkaeufer-KI auf ein offenes Angebot. Rein, ohne Wuerfel. */
@@ -457,8 +469,11 @@ export function antwortDerVerkaeuferKi(
   abbruch?: boolean;
   /** VERHANDLUNG-SPIELRAUM: seine Forderung (Sofortgeld) nach dieser Antwort; von dort gibt er in der naechsten Runde nach. */
   forderung?: number;
+  /** VERHANDLUNG-INTERESSEN: echte Mitbieter und Rivale beim Urteil (der Verkaeufer verweist darauf). */
+  mitbieter?: number;
+  rivale?: boolean;
 } {
-  const preis = verkaeuferPreis(gameState, angebot.verkaeuferTeamId, angebot.playerId, saveId, kvCache);
+  const preis = preisFuerKaeufer(gameState, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.playerId, saveId, kvCache);
   if (!preis.ok) return { status: "abgelehnt", grund: preis.grund === "kein_preis" ? "nicht_zu_haben" : preis.grund };
   // Raten bewertet der Verkaeufer dynamisch (Abzinsung nach seiner Kassenlage, bei Geldnot nur Sofortzahlung); ohne Raten bleibt es beim Richtpreis.
   const verkaeufer = gameState.teams.find((team) => team.teamId === angebot.verkaeuferTeamId);
@@ -491,6 +506,7 @@ export function antwortDerVerkaeuferKi(
       letztes: v.art === "letztes",
       barwert: v.barwert,
       ...(v.forderung != null ? { forderung: v.forderung } : {}),
+      ...(preis.interessen ? { mitbieter: preis.interessen.mitbieter, rivale: preis.interessen.rivale } : {}),
     };
   }
   const urteil = verkaeuferRatenUrteil(gameState, {
@@ -540,6 +556,7 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
               letztes: antwort.letztes ? true : null,
               verhandlungBarwert: antwort.barwert ?? null,
               ...(antwort.forderung != null ? { verhandlungForderung: antwort.forderung } : {}),
+              ...(antwort.mitbieter != null ? { verhandlungMitbieter: antwort.mitbieter, verhandlungRivale: antwort.rivale ? true : null } : {}),
             }
           : {};
         if (antwort.geduld != null) {
