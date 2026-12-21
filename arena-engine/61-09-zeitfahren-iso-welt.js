@@ -1148,8 +1148,8 @@
   const ZFH_TOR_PAAR=Object.freeze({
     moorwald:Object.freeze({L:Object.freeze({r:[30,0,105,256],fu:[92,240],hb:192}),R:Object.freeze({r:[250,0,95,256],fu:[290,240],hb:192}),t:14,dunkel:"#46341f",hell:"#7a6548",tuch:"#5b2f7a",tw:46,td:70}),
     frostpass:Object.freeze({L:Object.freeze({r:[66,0,80,256],fu:[108,193],hb:148}),R:Object.freeze({r:[250,0,80,256],fu:[310,226],hb:181}),t:14,dunkel:"#4a5d70",hell:"#cfe6f7",tuch:"#a9d0e8",tw:44,td:62}),
-    wuestenpfad:Object.freeze({L:Object.freeze({r:[80,0,70,256],fu:[120,230],hb:130}),R:Object.freeze({r:[235,0,70,256],fu:[264,230],hb:130}),t:9,dunkel:"#8a6040",hell:"#c99a64",tuch:"#2eb5aa",tw:40,td:62}),
-    hoellenschlund:Object.freeze({L:Object.freeze({r:[50,0,88,256],fu:[96,232],hb:173}),R:Object.freeze({r:[245,0,90,256],fu:[287,232],hb:173}),t:11,dunkel:"#241d22",hell:"#4a3d46",tuch:"#7a1620",tw:36,td:60})
+    wuestenpfad:Object.freeze({L:Object.freeze({r:[80,0,70,256],fu:[120,230],hb:130}),R:Object.freeze({r:[235,0,70,256],fu:[264,230],hb:130}),hmax:175,H:213,t:9,dunkel:"#8a6040",hell:"#c99a64",tuch:"#2eb5aa",tw:40,td:62}),
+    hoellenschlund:Object.freeze({L:Object.freeze({r:[50,0,88,256],fu:[96,232],hb:173}),R:Object.freeze({r:[245,0,90,256],fu:[287,232],hb:173}),hmax:175,H:217,t:11,dunkel:"#241d22",hell:"#4a3d46",tuch:"#7a1620",tw:36,td:60})
   });
   function zfHTorPaar(prop,wid,stelle,s0,ref,P,hAt,cellTyp,WB,HB){
     // jeder Pfosten steht auf der Hoehe des Gelaendes an SEINEM Ort (nicht auf Wegmitte-Hoehe: am Plateaurand stuende er sonst in der Luft oder im Hang) und nach aussen nur auf Boden (Rand/Ebene)
@@ -1157,10 +1157,13 @@
     const pa=rand(-1), pb=rand(1), ha=hAt(pa.gx,pa.gy), hb=hAt(pb.gx,pb.gy);
     const links=(pa.gx-pa.gy)<=(pb.gx-pb.gy), pl=links?pa:pb, pr=links?pb:pa;   // das Stueck nach Bildlage: kleineres gx-gy ist links
     const hl=links?ha:hb, hr=links?hb:ha;
-    prop("r_torF",pl.gx,pl.gy,hl,1,{tor:true,pf:{r:G.L.r,fu:G.L.fu,k:P.kf}});
-    prop("r_torF",pr.gx,pr.gy,hr,1,{tor:true,pf:{r:G.R.r,fu:G.R.fu,k:P.kf}});
+    // PM-Sichtung 21.12.: Pfosten hoechstens etwa das 2,4-Fache eines Laeufers (G.hmax = Bildhoehe in Atlas-Punkten bei Kachelbreite 48), und beide Koepfe auf gleicher Welthoehe:
+    // der Pfosten auf dem tieferen Gelaende wird unterhalb des Kopfes gestreckt (ex, Atlas-Punkte), damit der Balken der Iso-Kante folgt und das Tor nicht schief wirkt
+    const kf=G.hmax?Math.min(P.kf,G.hmax/G.H):P.kf, hm=Math.max(hl,hr), el=hm-hl, er=hm-hr;
+    prop("r_torF",pl.gx,pl.gy,hl,1,{tor:true,pf:{r:G.L.r,fu:G.L.fu,k:kf,ex:el}});
+    prop("r_torF",pr.gx,pr.gy,hr,1,{tor:true,pf:{r:G.R.r,fu:G.R.fu,k:kf,ex:er}});
     const kA=pl.gx+pl.gy, kB=pr.gx+pr.gy;
-    prop("r_torF",(pl.gx+pr.gx)/2,(pl.gy+pr.gy)/2,(hl+hr)/2,1,{tor:true,key:(kA+kB)/2+0.0001,pb:{a:[pl.gx,pl.gy,hl/ZFH_PX],b:[pr.gx,pr.gy,hr/ZFH_PX],ha:G.L.hb,hb:G.R.hb,k:P.kf,t:G.t,dunkel:G.dunkel,hell:G.hell,tuch:G.tuch,tw:G.tw,td:G.td}});
+    prop("r_torF",(pl.gx+pr.gx)/2,(pl.gy+pr.gy)/2,(hl+hr)/2,1,{tor:true,key:(kA+kB)/2+0.0001,pb:{a:[pl.gx,pl.gy,hl/ZFH_PX],b:[pr.gx,pr.gy,hr/ZFH_PX],ha:G.L.hb,hb:G.R.hb,ea:el,eb:er,k:kf,t:G.t,dunkel:G.dunkel,hell:G.hell,tuch:G.tuch,tw:G.tw,td:G.td}});
   }
   let zfHWid="hoellenschlund";                // Welt, deren Bilder und Daten die Zeichner gerade lesen (setzt zfIsoWelt)
   const zfHGb=(wid)=>ZFH_GEBIET[wid||zfHWid]||ZFH_GEBIET.hoellenschlund;
@@ -1980,13 +1983,19 @@
     const wid=zfIsoF.welt.welt, im=zfHBild(s.name,wid); if(!im)return;
     const gb=zfHGb(wid), fu=gb.fuss[s.name]||[im.naturalWidth/2,im.naturalHeight-2], z=zfIsoF.T/48*s.sc, imS=ctx.imageSmoothingEnabled;
     if(s.pf){   // Pfostenpaar (zfHTorPaar): ein Pfosten aus dem Frontal-Bild, Fusspunkt auf p
-      const P=s.pf, kz=P.k*z, rx=P.r[0], ry=P.r[1], rw=P.r[2], rh=P.r[3], x0=Math.round(p[0]-(P.fu[0]-rx)*kz), y0=Math.round(p[1]-(P.fu[1]-ry)*kz), bw=Math.round(rw*kz), bh=Math.round(rh*kz);
-      ctx.imageSmoothingEnabled=kz<1; ctx.drawImage(im,rx,ry,rw,rh,x0,y0,bw,bh); ctx.imageSmoothingEnabled=imS;
+      const P=s.pf, kz=P.k*z, rx=P.r[0], ry=P.r[1], rw=P.r[2], rh=P.r[3], ex=(P.ex||0)*z, x0=Math.round(p[0]-(P.fu[0]-rx)*kz), bw=Math.round(rw*kz), y0=Math.round(p[1]-(P.fu[1]-ry)*kz-ex), bh=Math.round(rh*kz+ex);
+      ctx.imageSmoothingEnabled=kz<1;
+      if(ex>1){   // Kopf (obere 55 % bis Fussmarke) unveraendert, der Schaft darunter wird gestreckt
+        const sp=Math.round((P.fu[1]-ry)*0.55), kh=Math.round(sp*kz);
+        ctx.drawImage(im,rx,ry,rw,sp,x0,y0,bw,kh);
+        ctx.drawImage(im,rx,ry+sp,rw,rh-sp,x0,y0+kh,bw,bh-kh);
+      }else ctx.drawImage(im,rx,ry,rw,rh,x0,y0,bw,bh);
+      ctx.imageSmoothingEnabled=imS;
       if(s.key!=null)zfRVerdeckung(s.key,x0,y0,x0+bw,y0+bh);
       return;
     }
     if(s.pb){   // Balken und Tuch zwischen den Pfosten (gezeichnet): Ansatzhoehe je Pfosten, Tuch haengt in der Mitte
-      const B=s.pb, kz=B.k*z, qa=zfIsoBild(B.a[0],B.a[1],B.a[2]), qb=zfIsoBild(B.b[0],B.b[1],B.b[2]), ax=qa[0], ay=qa[1]-B.ha*kz, bx=qb[0], by=qb[1]-B.hb*kz, th=Math.max(3,B.t*kz);
+      const B=s.pb, kz=B.k*z, qa=zfIsoBild(B.a[0],B.a[1],B.a[2]), qb=zfIsoBild(B.b[0],B.b[1],B.b[2]), ax=qa[0], ay=qa[1]-B.ha*kz-(B.ea||0)*z, bx=qb[0], by=qb[1]-B.hb*kz-(B.eb||0)*z, th=Math.max(3,B.t*kz);
       ctx.save();
       ctx.fillStyle=B.dunkel; ctx.beginPath(); ctx.moveTo(ax,ay-th/2); ctx.lineTo(bx,by-th/2); ctx.lineTo(bx,by+th/2); ctx.lineTo(ax,ay+th/2); ctx.closePath(); ctx.fill();
       ctx.fillStyle=B.hell; ctx.beginPath(); ctx.moveTo(ax,ay-th/2); ctx.lineTo(bx,by-th/2); ctx.lineTo(bx,by-th*0.1); ctx.lineTo(ax,ay-th*0.1); ctx.closePath(); ctx.fill();
