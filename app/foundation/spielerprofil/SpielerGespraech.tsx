@@ -34,6 +34,8 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
   const [busy, setBusy] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [gestartet, setGestartet] = useState(false);
+  // S8: gewaehre ich seine Forderung (Ausstiegsklausel bzw. Einsatzpraemie)?
+  const [klausel, setKlausel] = useState(false);
 
   const uebernimm = useCallback((neu: SpielerGespraechAnsicht, ersteMal: boolean) => {
     setAnsicht(neu);
@@ -41,6 +43,7 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
       setGehalt(neu.gebot?.gehalt ?? neu.wunsch.gehalt ?? 1);
       setLaufzeit(neu.gebot?.laufzeit ?? neu.wunsch.laufzeit);
       setRolle(neu.gebot?.rolle ?? neu.erwartet);
+      setKlausel(Boolean(neu.gebot?.klausel));
       setGestartet(true);
     }
   }, []);
@@ -57,6 +60,7 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
   }, [weg, angebot.id, uebernimm]);
 
   if (!weg.spieler || !ansicht) return null;
+  const forderung = ansicht.forderung;
   const fertig = ansicht.phase === "einig" || ansicht.phase === "standard";
   const wunschGehalt = ansicht.wunsch.gehalt ?? gehalt;
   const reglerMin = Math.max(0.5, Math.round(wunschGehalt * 5) / 10);
@@ -70,7 +74,7 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
     setBusy(true);
     setMeldung(null);
     try {
-      const r = await weg.spieler(angebot.id, art, art === "spieler_bieten" ? { gehalt, laufzeit, rolle } : undefined);
+      const r = await weg.spieler(angebot.id, art, art === "spieler_bieten" ? { gehalt, laufzeit, rolle, ...(ansicht?.forderung ? { klausel } : {}) } : undefined);
       if (r.gespraech) uebernimm(r.gespraech, false);
       if (!r.ok) setMeldung(FEHLER_TEXT[r.reason ?? ""] ?? "Das ging nicht.");
     } finally {
@@ -108,7 +112,7 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
         <div className="spr-angebot-paket" data-testid="spielerprofil-gespraech-einig">
           {ansicht.phase === "einig" && ansicht.einig ? (
             <span>
-              Einigung: <b>{geld(ansicht.einig.gehalt, 1)}</b> je Saison, <b>{ansicht.einig.laufzeit} {ansicht.einig.laufzeit === 1 ? "Jahr" : "Jahre"}</b>, Rolle <b>{ansicht.rollen.find((r) => r.key === ansicht.einig!.rolle)?.name}</b>. Der Wechsel läuft im Transferfenster.
+              Einigung: <b>{geld(ansicht.einig.gehalt, 1)}</b> je Saison, <b>{ansicht.einig.laufzeit} {ansicht.einig.laufzeit === 1 ? "Jahr" : "Jahre"}</b>, Rolle <b>{ansicht.rollen.find((r) => r.key === ansicht.einig!.rolle)?.name}</b>{ansicht.einig.klausel === "ausstieg" ? ", mit Ausstiegsklausel" : ansicht.einig.klausel === "praemie" ? ", mit Einsatzprämie" : ""}. Der Wechsel läuft im Transferfenster.
             </span>
           ) : (
             <span>Ohne Gespräch: {pr.er} nimmt seine Standardbedingungen, ohne Rollenzusage. Der Wechsel läuft im Transferfenster.</span>
@@ -139,6 +143,29 @@ export function SpielerGespraech({ angebot, spielerName, geschlecht, weg }: { an
               </button>
             ))}
           </div>
+          {forderung ? (
+            <div className="spr-gespraech-forderung" data-testid="spielerprofil-gespraech-forderung">
+              <span data-testid="spielerprofil-gespraech-forderung-satz">{forderung.satz}</span>
+              <div className="spr-gespraech-forderung-zeile">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={klausel}
+                  className={`spr-kn${klausel ? " is-gold" : ""}${busy ? " is-zu" : ""}`}
+                  disabled={busy}
+                  onClick={() => setKlausel(!klausel)}
+                  data-testid="spielerprofil-gespraech-forderung-schalter"
+                >
+                  {forderung.art === "ausstieg" ? "Ausstiegsklausel gewähren" : "Einsatzprämie gewähren"}
+                </button>
+                <small className={klausel ? "is-plus" : "is-minus"} data-testid="spielerprofil-gespraech-forderung-folge">
+                  {klausel
+                    ? `Gewährt: ${pr.er} fordert ${Math.abs(forderung.gewaehrtProzent).toLocaleString("de-DE")} % weniger Gehalt.`
+                    : `Abgelehnt: ${pr.er} fordert ${Math.abs(forderung.abgelehntProzent).toLocaleString("de-DE")} % mehr Gehalt.`}
+                </small>
+              </div>
+            </div>
+          ) : null}
           <div className="spr-angebot-zeile">
             <small>
               {gewaehlt.name}: {gewaehlt.satz}

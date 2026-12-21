@@ -624,3 +624,9 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 /* KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus im Angebotskasten, Regler wie die Ablöse, Urteil als Wort. */
 .spr-angebot-klauseln { display: grid; gap: 4px; padding-top: 4px; border-top: 1px dashed rgba(255, 255, 255, 0.14); }
 .spr-angebot-klausel-urteil { font-size: 0.82em; opacity: 0.9; }
+
+.spr-ent .spr-angebot-ausstieg { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5em; padding: 0.35em 0.6em; border-left: 2px solid var(--bc-gold, #d9b45a); font-size: 0.95em; }
+.spr-ent .spr-gespraech-forderung { display: grid; gap: 0.3em; padding: 0.4em 0.6em; border-left: 2px solid var(--bc-gold, #d9b45a); }
+.spr-ent .spr-gespraech-forderung-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+.spr-ent .spr-gespraech-forderung small.is-plus { color: var(--bc-gruen, #7fcf8e); }
+.spr-ent .spr-gespraech-forderung small.is-minus { color: var(--bc-rot, #e48b8b); }

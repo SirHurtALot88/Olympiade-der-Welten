@@ -76,7 +76,7 @@ function normalisiere(wert: string): string {
   return wert.toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
-function traitsVon(player: Pick<Player, "traitsPositive" | "traitsNegative">): string[] {
+export function traitsVon(player: Pick<Player, "traitsPositive" | "traitsNegative">): string[] {
   return [...(player.traitsPositive ?? []), ...(player.traitsNegative ?? [])].map(normalisiere);
 }
 

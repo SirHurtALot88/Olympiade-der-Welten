@@ -237,6 +237,26 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
           ))}
         </ul>
       ) : null}
+      {verhandlung && wunsch?.ok && wunsch.ausstieg ? (
+        <div className="spr-angebot-ausstieg" data-testid="spielerprofil-angebot-ausstieg" title="Seine Ausstiegsklausel: Wer mindestens so viel auf einen Schlag bietet, holt ihn ohne Verhandlung mit dem Team. Danach redet er selbst mit.">
+          <span>
+            {pronomen(data.gender).Er} hat eine Ausstiegsklausel über <b>{geld(wunsch.ausstieg.betrag, 1)}</b>. Wer so viel sofort bietet, holt {pronomen(data.gender).ihn} ohne Verhandlung.
+          </span>
+          <button
+            type="button"
+            className="spr-kn is-gold"
+            disabled={reglerZu || (gesamt === wunsch.ausstieg.betrag && raten === 0)}
+            onClick={() => {
+              setGesamt(wunsch.ausstieg!.betrag);
+              setRaten(0);
+              setSofort(0);
+            }}
+            data-testid="spielerprofil-angebot-ausstieg-ziehen"
+          >
+            Klausel ziehen
+          </button>
+        </div>
+      ) : null}
       {paket ? (
         <div className="spr-angebot-paket" data-testid="spielerprofil-angebot-paket" title="So würde der Wechsel gebucht: Gehalt (und, wenn es eines gibt, das Handgeld) kommen aus denselben Standard-Konditionen wie beim echten Kauf im Transferfenster.">
           <span>

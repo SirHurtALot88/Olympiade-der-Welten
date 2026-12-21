@@ -47,7 +47,7 @@ Mit Stempel und Versprechen am Kadereintrag baut `buildAppearanceDemand` (`playe
 
 ## Nicht gebaut / Folge
 
-- Weitere Spieler-Bedingungen: Ausstiegsklausel, Einsatzprämie (erste 10 Spiele), Weiterverkaufsanteil, Werbeklausel wählbar (S7/S8); Form kommt nur aus seinen Gegenforderungen.
+- Ausstiegsklausel, Einsatzprämie und Weiterverkaufsanteil sind mit S7/S8 gebaut (`verhandlung-klauseln.md`); offen: Werbeklausel wählbar. Form kommt nur aus seinen Gegenforderungen.
 - Spieler-Geduld über mehrere Spieltage und Scheitern bei Vertragsgesprächen innerhalb des Kaders (S9). Spieler im eigenen Kader bekommen noch keine Rollenversprechen bei Verlängerungen.
 - Hinweis im Postfach/Vorgemerkt auf ein offenes Gespräch; KI als Käufer redet nie (S6).
 - Versprechen werden nach einer Saison nicht abgebaut oder erneuert; die Forderung folgt dem Versprechen bis zum Wechsel oder Verlassen des Klubs.

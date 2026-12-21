@@ -34,6 +34,7 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
  *   (S7) `anbieten` und `nachbessern` nehmen `klauseln` (Weiterverkaufsanteil, Einsatz-Bonus); `wunsch` nimmt `klauseln` und `betrag` und nennt in `klauselWorte` WORTE, wie viel sie dem Verkaeufer wert sind.
  *   spieler_lesen     (nur lesen) VERHANDLUNG-SPIELER (S5): das Gespraech mit dem Spieler nach der Klub-Einigung (angebotId): sein Wunsch, die Kaderrollen, die letzte Antwort
  *   spieler_bieten    Kaeufer: Gehalt, Laufzeit und Kaderrolle bieten (angebotId, gehalt, laufzeit, rolle); er antwortet (Zusage, Gegenforderung, Lowball, Nein)
+ *   (S8) `spieler_bieten` nimmt `klausel` (true = seine Forderung gewaehren: Ausstiegsklausel bzw. Einsatzpraemie); die Forderung steht in `gespraech.forderung`.
  *   spieler_gegen_annehmen / spieler_standard   seine Gegenforderung annehmen bzw. ohne Gespraech seine Standard-Konditionen nehmen
  *   annehmen          Verkaeufer (Mensch): Angebot zum gebotenen Betrag annehmen; ablehnen; gegenfordern (betrag ueber dem Gebot)
  * Betrag und Konditionen kommen beim Antworten NIE vom Client, sondern aus dem Vorgang im Spielstand. Ist ein Kauffenster schon offen, laufen
@@ -56,6 +57,8 @@ type Body = {
   gehalt?: number;
   laufzeit?: number;
   rolle?: string;
+  /** VERHANDLUNG-KLAUSELN (S8): gewaehrt der Kaeufer die Forderung des Spielers (Ausstiegsklausel bzw. Einsatzpraemie)? */
+  klausel?: boolean;
   angebotId?: string;
   roomCode?: string | null;
   participantId?: string | null;
@@ -136,7 +139,7 @@ export async function POST(request: Request) {
     if (aktion === "spieler_bieten" || aktion === "spieler_gegen_annehmen" || aktion === "spieler_standard") {
       const spielerAktion: SpielerAktion =
         aktion === "spieler_bieten"
-          ? { art: "bieten", gehalt: Number(body.gehalt), laufzeit: Number(body.laufzeit), rolle: body.rolle as never }
+          ? { art: "bieten", gehalt: Number(body.gehalt), laufzeit: Number(body.laufzeit), rolle: body.rolle as never, klausel: body.klausel === true }
           : aktion === "spieler_gegen_annehmen"
             ? { art: "gegen_annehmen" }
             : { art: "standard" };

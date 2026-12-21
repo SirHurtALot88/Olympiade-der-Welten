@@ -3216,6 +3216,11 @@ export type RosterEntry = {
   promisedRole?: RosterPromisedRole | null;
   /** VERHANDLUNG-SPIELER (S5): Rollen-Versprechen aus dem Spielergespraech; wirkt nur mit Stempel `verhandlungSpieler`. */
   rollenVersprechen?: RollenVersprechen | null;
+  /**
+   * VERHANDLUNG-KLAUSELN (S8): Ausstiegsklausel aus dem Spielergespraech (Stempel `verhandlungKlauseln`). Bietet ein Klub mindestens `betrag` (alles sofort), wechselt der Spieler OHNE Verhandlung mit dem
+   * Verkaeufer; gilt bis einschliesslich Saison `bisSaisonNr`. Steht am Kadereintrag des Klubs, der sie gewaehrt hat; mit dem Wechsel faellt sie weg.
+   */
+  ausstiegsKlausel?: { betrag: number; bisSaisonNr: number; seasonId: string } | null;
   joinedSeasonId: string;
   /**
    * Saison-1-Draft-Pick (Review 22.11. Befund 9): gesetzt, sobald der Spieler im Liga-Setup-Draft (Blocklauf ODER Einzelschritt) zum
@@ -3584,12 +3589,12 @@ export type SpielerGespraechRecord = {
   geduld?: number | null;
   /** Die Rolle, die er nach seiner Staerke im neuen Kader erwartet (mit Ego). */
   erwartet?: KaderRolle | null;
-  /** Mein letztes Gebot an ihn. */
-  gebot?: { gehalt: number; laufzeit: number; rolle: KaderRolle } | null;
+  /** Mein letztes Gebot an ihn. `klausel` (S8): habe ich seine Forderung (Ausstiegsklausel bzw. Einsatzpraemie) gewaehrt? */
+  gebot?: { gehalt: number; laufzeit: number; rolle: KaderRolle; klausel?: boolean | null } | null;
   /** Seine Gegenforderung (Gehalt je Saison und/oder Laufzeit und Form). */
   gegen?: { gehalt: number | null; laufzeit: number | null; form: ContractShape | null } | null;
   /** Die vereinbarten Bedingungen (Phase `einig`). */
-  einig?: { gehalt: number; laufzeit: number; form: ContractShape; rolle: KaderRolle } | null;
+  einig?: { gehalt: number; laufzeit: number; form: ContractShape; rolle: KaderRolle; klausel?: "ausstieg" | "praemie" | null } | null;
   /** Seine letzte Antwort (fuer den Satz im Kasten). */
   antwort?: "zusage" | "gegen" | "lowball" | "zu_kurz" | "nein" | null;
   neinGrund?: "wille" | "geld" | "rueckzieher" | "geduld" | null;
@@ -3639,6 +3644,8 @@ export type AngebotVorgangRecord = {
   spieler?: SpielerGespraechRecord | null;
   /** VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus im Gebot. */
   klauseln?: AngebotKlauseln | null;
+  /** VERHANDLUNG-KLAUSELN (S8): der Wechsel kam ueber die Ausstiegsklausel des Spielers zustande (das Team musste nicht antworten, Betrag = Klausel). */
+  ausstieg?: boolean | null;
   aktualisiertAm?: string | null;
 };
 
