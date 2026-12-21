@@ -1,8 +1,25 @@
-# Ligageld und Luxusabgabe-Linien 1,15/1,35 (Stempel `ligageld`, Chris 20.12.)
+# Ligageld und Luxusabgabe-Linien 1,15/1,35 (Stempel `ligageld`, Chris 20.12., Bundesliga-Art 21.12.)
 
 **Anlass:** Gehaltskonzept Schritt 1 und 1b (Papier `/mnt/project-files/transferwelt/gehalt-ligageld-fable-20-12.md`, Abschnitt 15.4/15.6/15.9, Speicher `gehalt-ligageld-konzept.md`). Das Geld einer Liga hängt an Weltwirtschaft und Kontinent, nicht an den Gehältern; die Gehälter stellen sich darauf ein (spätere Schritte). Chris 20.12. 22:04: „ich will das mal ingame testen“, deshalb **nur neue Spiele**.
 
-## Regel
+## Drei Werte (Chris 21.12.: „dann macht das doch genauso wie in der Bundesliga und nicht wie in der Premier League“)
+
+Der Stempel hat seit 21.12. **drei Werte**; die Entscheidung „Bundesliga pur“ steht im Papier Abschnitt 15.10, Speicher `ligageld-bundesliga-weg.md`.
+
+- **`wertung` (Standard fuer neue Spiele, Bundesliga pur):** Sockel 50 % gleich fuer alle Klubs der Liga; die andere Haelfte nach der **Fuenfjahreswertung ueber beide Ligen**, Gewichte **5:4:3:2:1, juengste Saison zuerst** (`LIGAGELD_WERTUNG_GEWICHTE`; die echte Bundesliga-Gewichtung ist nicht offiziell bestaetigt). Ein Platz in Liga 2 zaehlt als **Groesse der Liga 1 plus Platz** (`ligageldGesamtPlatz`), fehlende Saisons eines Klubs werden ausgelassen (Gewichte nach Alter der Saison, Mittelwert ueber die vorhandenen). Der **Rang gilt innerhalb der Liga, in der der Klub die laufende Saison spielt** (`ligageldWertungsRang`); gleiche Wertungszahl teilt sich den Mittelwert der Plaetze, ein Klub ohne Wertung zaehlt wie der Durchschnitt, die Summe der Raenge ist n(n+1)/2 (die Summe des Ligagelds der Liga bleibt). Gewicht des Platzgelds ist dieselbe Gerade wie beim Preisgeld (`preisgeldGewicht`, 2 bis 0): der Beste der Wertung bekommt mit dem Sockel das Dreifache des Letzten.
+  - **Alles fliesst je Spieltag zu 1/N** (`ligageldLaufendJahr` in `topfGrundJahr`); **am Saisonende gibt es kein Preisgeld** (`ligageldPreisgeldZeile` liefert `null`). Der Klub kennt sein Ligageld vor dem ersten Spieltag.
+  - **Erste Saison eines neuen Spiels: noch keine Plaetze, alle bekommen die Ligamitte.**
+  - **Keine Sonderregel fuer Auf- und Absteiger** (Chris 21.12. 00:18): wer aufsteigt, steht mit 20 plus Platz unten in der neuen Liga, wer absteigt, oben in Liga 2. Die bekannte Folge (Modell: etwa 25 % der Aufsteiger halten die Klasse, 45 % der Absteiger sind sofort wieder oben, „Fahrstuhl“) wird in der Messung am Spiel geprueft.
+  - **Planung** (Vorstand, Kredit, KI): liest den festen Betrag der Saison (`ligageldPlanung`); die Sonderregel „Aufsteiger plant mit Ligamitte“ gilt nur bei `neu`.
+  - **Ablage:** keine zweite. Die Plaetze kommen aus der vorhandenen Saison-Historie (`seasonState.seasonSnapshots`, im Browser die Kurzfassung `foundationSeasonHistory`; je Team `rank` und die damals eingefrorene `leagueTier`), nur Saisons VOR der laufenden. Ausland: `schattenWelt.wertung.platzHistorie` (die letzten fuenf abgeschlossenen Saisons, Platz in der eigenen Liga, kein Auf-/Abstieg), Marke `schattenWelt.ligageldWertung`; dieselbe Rechnung (`ligageldWertungsPlaetzeVon`), ohne Historie Ligamitte. Gebucht wird dort weiter einmal im Jahresabschluss.
+- **`neu` (Preisgeld, Rueckweg `OLY_LIGAGELD=neu`):** die Fassung von #2788, unten unter „Regel“ beschrieben.
+- **`alt`:** der alte Sponsor-Topf (Rueckweg `OLY_LIGAGELD=alt`, Notbremse `alt-sofort`).
+
+**Nur neue Spiele.** Ein Spiel mit Marke `ursprung: "neu"` (als Preisgeld-Spiel angelegt) bleibt beim Preisgeld und schaltet **nie** auf `wertung`; ein `wertung`-Spiel kann per Schalter auf `neu` oder `alt` zurueck (ab dem naechsten gewerteten Spieltag; wechselt man mitten in der Saison von `wertung` auf `neu`, bekommt der Klub das Preisgeld am Ende voll, der Notfall-Weg rechnet nicht anteilig). `ligageldGilt(wert)` ist die eine Abfrage fuer Linien, Schutz- und Bagatellgrenze (`!== "alt"`).
+
+**Schalter `OLY_LIGAGELD`:** leer, `wertung`, `an` oder Unbekanntes = `wertung`; `neu`/`preisgeld` = Preisgeld; `alt`/`aus`/`0`/`false` = alt; `alt-sofort`/`aus-sofort` Notbremse.
+
+## Regel (Fassung `neu`, Preisgeld am Saisonende; Sockel, Liga-2-Haelfte, Eichung und Linien gelten fuer beide Fassungen)
 
 - Stempel `seasonState.ligageld` (`lib/resolve/ligageld.ts`, Abfrage nur `ligageldFuer(gameState, matchdayId?)`, Rückweg `OLY_LIGAGELD=alt`, Notbremse `alt-sofort`). **Nur der Weg „neues Spiel“ stempelt `neu`** (Marke `ursprung: "neu"` wandert in jede Saison); Laden, Saisonwechsel und Spieltag führen den Wert fort und schalten nie von `alt` auf `neu`. Ein laufender Spielstand bleibt für immer `alt` (mit heutigen Kadern und Startbudgets schrumpft Liga 2 unter dem neuen Geld auf ~10,7 Spieler, Konzept 15.9).
 - **Ligageld** (`lib/sponsors/ligageld-modell.ts`, rein; Lesen aus dem Spielstand `ligageld-spielstand.ts`): Sockel 50 % gleich für alle Klubs der Liga, Preisgeld 50 % am **Saisonende** nach dem in dieser Saison und Liga erreichten Platz, linear gewichtet, **Platz 1 = 3 × Platz 20**. Liga 2 = 50 % von Liga 1. Höhe = Ligamitte × Weltfaktor (`einnahmenFaktorFuer`) × Geldkraft (unsere Liga 1, Ausland `GELDKRAFT[kontinent]`). Kein Fallschirm, keine Aufsteiger-Hilfe; ein Absteiger bekommt im Abstiegsjahr noch den vollen Liga-1-Sockel (Sockel hängt an der Liga, in der gespielt wird). Keine harten Deckel.
@@ -28,4 +45,4 @@ Das Ligageld steckt in der Sponsor-Einnahme (`getSeasonSponsorCashByTeam`); die 
 
 ## Prüfen
 
-`tests/ligageld-stempel.test.ts`, `tests/ligageld-modell.test.ts`, `tests/ligageld-preisgeld-ohne-vertrag.test.ts`, `tests/tv-geld-posten.test.ts`, `tests/tv-geld-anzeige.test.ts`, `tests/apron-regel-stempel.test.ts`, `tests/apron-scharf-stempel.test.ts`; Messung am Spiel erst nach Chris' Ja (`scripts/wirtschafts-benchmark/lauf.ts`).
+`tests/ligageld-stempel.test.ts`, `tests/ligageld-modell.test.ts`, `tests/ligageld-wertung.test.ts` (Rechnung, Auf-/Absteiger, Ausland), `tests/ligageld-preisgeld-ohne-vertrag.test.ts`, `tests/tv-geld-posten.test.ts`, `tests/tv-geld-anzeige.test.ts`, `tests/apron-regel-stempel.test.ts`, `tests/apron-scharf-stempel.test.ts`; Messung am Spiel erst nach Chris' Ja (`scripts/wirtschafts-benchmark/lauf.ts`).

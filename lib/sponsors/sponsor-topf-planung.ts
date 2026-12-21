@@ -5,7 +5,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { gueltigerSponsorStempel, istTopfVersion, sponsorAnkerFuer } from "@/lib/resolve/sponsor-regel";
 import { aufAbsteigerPlaetze } from "@/lib/resolve/erwartungsrang-aufsteiger";
-import { ligageldAktiv, ligageldPreisgeldFuer, ligageldSockelJahr } from "@/lib/sponsors/ligageld-spielstand";
+import { ligageldAktiv, ligageldLaufendJahr, ligageldPreisgeldFuer, ligageldWertungAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { SPONSOR_TOPF, runde1 } from "@/lib/sponsors/sponsor-topf-modell";
 import { istErsteSaison, ligaGroesseVon, sponsorLigaVon, teamPlanPosten } from "@/lib/sponsors/sponsor-topf-eingaben";
@@ -23,14 +23,16 @@ export function topfPlanungSponsor(gameState: GameState, teamId: string, opts: {
 }
 
 /**
- * LIGAGELD in der Planung (Vorstand, Kredit, KI-Kauf): Sockel plus das erwartete Preisgeld. Neulinge (Auf- und Absteiger) planen mit der Ligamitte, alle anderen mit
- * ihrem Erwartungsrang (derselbe Anker wie der Vorstand), ohne Anker mit der Mitte. Keine Strafe fuer Aufsteiger, kein Geschenk: nur die Planung (Konzept 15.7).
+ * LIGAGELD in der Planung (Vorstand, Kredit, KI-Kauf). Stempel `wertung` (Bundesliga pur): der FESTE Betrag der Saison (Sockel plus Platzgeld nach der Mehrjahreswertung, steht vor
+ * dem ersten Spieltag fest), keine Schaetzung und keine Sonderregel fuer Aufsteiger. Stempel `neu` (Preisgeld): Sockel plus das erwartete Preisgeld; Neulinge (Auf- und Absteiger)
+ * planen mit der Ligamitte, alle anderen mit ihrem Erwartungsrang (derselbe Anker wie der Vorstand), ohne Anker mit der Mitte (Konzept 15.7).
  */
 function ligageldPlanung(gameState: GameState, teamId: string): number {
   if (!ligageldAktiv(gameState)) return 0;
+  if (ligageldWertungAktiv(gameState)) return ligageldLaufendJahr(gameState, teamId);
   const neuling = aufAbsteigerPlaetze(gameState)?.[teamId] != null;
   const rang = neuling ? null : sponsorAnkerFuer(gameState, teamId);
-  return ligageldSockelJahr(gameState, teamId) + ligageldPreisgeldFuer(gameState, teamId, rang);
+  return ligageldLaufendJahr(gameState, teamId) + ligageldPreisgeldFuer(gameState, teamId, rang);
 }
 
 function topfPlanungSponsorEigen(gameState: GameState, teamId: string, opts: { mitVerdraengtem?: boolean } = {}): number | null {

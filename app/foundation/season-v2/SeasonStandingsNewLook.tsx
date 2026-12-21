@@ -1925,7 +1925,7 @@ export default function SeasonStandingsNewLook({
               <th className="nl-standings-th-mw">{renderTableSortHeader("mw", "MW")}</th>
               <th className="nl-standings-th-fin">{renderTableSortHeader("cash", "Cash")}</th>
               {hatTvGeld ? (
-                <th className="nl-standings-th-fin">{renderTableSortHeader("tv", "TV-Gelder", "Ligageld: Sockel plus Preisgeld nach Platz, gleich für alle Klubs der Liga")}</th>
+                <th className="nl-standings-th-fin">{renderTableSortHeader("tv", "TV-Gelder", "Ligageld: Sockel (gleich für alle Klubs der Liga) plus Platzgeld, entweder als Preisgeld am Saisonende oder als Leistung nach der Fünfjahreswertung je Spieltag")}</th>
               ) : null}
               <th className="nl-standings-th-fin">{renderTableSortHeader("sponsor", "Sponsoren")}</th>
               <th className="nl-standings-th-fin">{renderTableSortHeader("salary", "Gehälter")}</th>
@@ -2303,7 +2303,7 @@ export default function SeasonStandingsNewLook({
                 ariaLabel={`TV-Gelder ${row.teamName}`}
                 panel={(() => {
                   const tv = tvGeldVonZeile(row);
-                  return tv != null ? renderPostenPanel("TV-Gelder", row.teamName, [{ label: "TV-Gelder (Ligageld)", wert: tv, notiz: tvGeldAusPosten(row.guvPosten)?.note ?? "Sockel plus Preisgeld nach Platz", istSumme: true }]) : null;
+                  return tv != null ? renderPostenPanel("TV-Gelder", row.teamName, [{ label: "TV-Gelder (Ligageld)", wert: tv, notiz: tvGeldAusPosten(row.guvPosten)?.note ?? "Sockel plus Platzgeld", istSumme: true }]) : null;
                 })()}
               >
                 {formatNlMoney(tvGeldVonZeile(row))}

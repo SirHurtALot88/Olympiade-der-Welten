@@ -70,3 +70,64 @@ export function ligageldPreisgeld(mitte: number, platz: number, ligaGroesse: num
 export function ligageldGesamt(mitte: number, platz: number, ligaGroesse: number): number {
   return Math.round((ligageldSockel(mitte) + ligageldPreisgeld(mitte, platz, ligaGroesse)) * 10) / 10;
 }
+
+// ── Mehrjahreswertung (Stempelwert `wertung`, Chris 21.12.: „Bundesliga pur“) ────────────────────────────────────────────
+
+/**
+ * Gewichte der Saisons in der Wertung, JUENGSTE ZUERST (Bundesliga: Fuenfjahreswertung; die genaue Gewichtung ist nicht offiziell bestaetigt, gerechnet wird mit 5:4:3:2:1).
+ * Die Stelle im Feld ist das Alter der Saison (0 = letzte abgeschlossene Saison); fehlt eine Saison, wird sie ausgelassen und die uebrigen zaehlen mit ihrem Gewicht.
+ */
+export const LIGAGELD_WERTUNG_GEWICHTE: readonly number[] = [5, 4, 3, 2, 1];
+
+/**
+ * Gesamtplatz ueber beide Ligen: Liga 1 Platz p zaehlt p, Liga 2 Platz p zaehlt (Groesse der Liga 1) + p (Chris 21.12.: „ein Platz in Liga 2 zaehlt als 20 plus Platz“).
+ * Ein ungueltiger Platz (null, NaN, kleiner 1) ergibt `null` (Saison wird ausgelassen).
+ */
+export function ligageldGesamtPlatz(liga: number, platz: number | null | undefined, ligaGroesse1: number): number | null {
+  if (typeof platz !== "number" || !Number.isFinite(platz) || platz < 1) return null;
+  const stufe = Number.isFinite(liga) && liga >= 1 ? Math.trunc(liga) : 1;
+  return (stufe - 1) * Math.max(0, ligaGroesse1) + platz;
+}
+
+/**
+ * Die Wertungszahl eines Klubs: gewichteter Mittelwert seiner Gesamtplaetze, juengste Saison zuerst (`null`/`undefined` = Saison ausgelassen). Kleiner ist besser.
+ * `null` ohne eine einzige Saison.
+ */
+export function ligageldWertungsZahl(gesamtplaetze: ReadonlyArray<number | null | undefined>): number | null {
+  let summe = 0;
+  let gewicht = 0;
+  for (let alter = 0; alter < LIGAGELD_WERTUNG_GEWICHTE.length && alter < gesamtplaetze.length; alter += 1) {
+    const p = gesamtplaetze[alter];
+    if (typeof p !== "number" || !Number.isFinite(p)) continue;
+    const g = LIGAGELD_WERTUNG_GEWICHTE[alter]!;
+    summe += g * p;
+    gewicht += g;
+  }
+  return gewicht > 0 ? summe / gewicht : null;
+}
+
+/**
+ * Der Rang je Klub INNERHALB EINER LIGA (der Liga, in der der Klub die kommende Saison spielt) aus den Wertungszahlen. 1 = bester. Gleiche Zahlen teilen sich den Mittelwert ihrer
+ * Plaetze, ein Klub ohne Wertung (neu im Spiel, noch keine Saison) wird wie der Durchschnitt der Gewerteten behandelt; ohne Gewertete stehen alle auf der Ligamitte
+ * (erste Saison eines neuen Spiels: alle bekommen die Mitte). Die Summe der Raenge ist immer n(n+1)/2, damit die Summe des Ligagelds der Liga gleich bleibt.
+ */
+export function ligageldWertungsRaenge(zahlen: ReadonlyMap<string, number | null | undefined>): Map<string, number> {
+  const ids = [...zahlen.keys()];
+  const gewertet = ids.map((id) => zahlen.get(id)).filter((z): z is number => typeof z === "number" && Number.isFinite(z));
+  const mittel = gewertet.length > 0 ? gewertet.reduce((a, b) => a + b, 0) / gewertet.length : 0;
+  const wert = new Map(ids.map((id) => {
+    const z = zahlen.get(id);
+    return [id, typeof z === "number" && Number.isFinite(z) ? z : mittel] as const;
+  }));
+  const geordnet = [...ids].sort((a, b) => wert.get(a)! - wert.get(b)! || (a < b ? -1 : 1));
+  const raenge = new Map<string, number>();
+  let i = 0;
+  while (i < geordnet.length) {
+    let j = i;
+    while (j + 1 < geordnet.length && Math.abs(wert.get(geordnet[j + 1]!)! - wert.get(geordnet[i]!)!) < 1e-9) j += 1;
+    const mittelRang = (i + 1 + (j + 1)) / 2;
+    for (let k = i; k <= j; k += 1) raenge.set(geordnet[k]!, mittelRang);
+    i = j + 1;
+  }
+  return raenge;
+}

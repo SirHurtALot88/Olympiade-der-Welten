@@ -7,20 +7,25 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-service";
-import { ligageldAktiv, ligageldPreisgeldFuer, ligageldSockelJahr } from "@/lib/sponsors/ligageld-spielstand";
+import { ligageldAktiv, ligageldLaufendJahr, ligageldPreisgeldFuer, ligageldSockelJahr, ligageldWertungAktiv, ligageldWertungsRang } from "@/lib/sponsors/ligageld-spielstand";
 import { ligageldPlatzFuer } from "@/lib/sponsors/sponsor-topf-buchung";
 
 export type TvGeldDerSaison = {
   /** Sockel der Saison (C), je Spieltag zu 1/N gezahlt. */
   sockel: number;
-  /** Preisgeld (C): gebucht (Log) oder Hochrechnung auf den heutigen Platz bzw. die Ligamitte. */
+  /**
+   * Der Teil nach Platz (C). Stempel `neu`: das Preisgeld, gebucht (Log) oder Hochrechnung auf den heutigen Platz bzw. die Ligamitte.
+   * Stempel `wertung` (Bundesliga pur): die LEISTUNG nach der Fuenfjahreswertung, je Spieltag gezahlt, steht vor der Saison fest.
+   */
   preisgeld: number;
-  /** Sockel + Preisgeld. */
+  /** Sockel + Preisgeld (bzw. Sockel + Leistung). */
   gesamt: number;
-  /** Platz in der eigenen Liga, auf den das Preisgeld gerechnet ist; `null` = Ligamitte (noch keine Tabelle). */
+  /** Platz in der eigenen Liga, auf den der Teil nach Platz gerechnet ist; `null` = Ligamitte (noch keine Tabelle bzw. keine abgeschlossene Saison). Mit `wertung` der Rang in der Fuenfjahreswertung. */
   rang: number | null;
-  /** `true`, wenn das Preisgeld schon gebucht ist (Saisonabrechnung gelaufen). */
+  /** `true`, wenn der Teil nach Platz schon gebucht ist (`neu`: Saisonabrechnung gelaufen; `wertung`: immer, er laeuft je Spieltag und ist keine Hochrechnung). */
   gebucht: boolean;
+  /** `neu` = Preisgeld am Saisonende, `wertung` = Leistung nach der Fuenfjahreswertung je Spieltag. */
+  modus: "neu" | "wertung";
 };
 
 function runde2(v: number): number {
@@ -34,19 +39,32 @@ function runde2(v: number): number {
  */
 export function tvGeldDerSaison(gameState: GameState, teamId: string): TvGeldDerSaison | null {
   if (!ligageldAktiv(gameState)) return null;
+  if (ligageldWertungAktiv(gameState)) {
+    const vertrag = getTeamSponsorContract(gameState, teamId) != null;
+    const sockelW = vertrag ? ligageldSockelJahr(gameState, teamId) : 0;
+    const laufend = vertrag ? ligageldLaufendJahr(gameState, teamId) : 0;
+    const wertungsRang = ligageldWertungsRang(gameState, teamId);
+    // Die Mitte ohne abgeschlossene Saison (erste Saison) ist KEIN echter Platz: dann zeigt die Anzeige "Ligamitte".
+    const hatWertung = (gameState.seasonState?.foundationSeasonHistory?.length ?? 0) + (gameState.seasonState?.seasonSnapshots?.length ?? 0) > 0;
+    return { sockel: runde2(sockelW), preisgeld: runde2(laufend - sockelW), gesamt: runde2(laufend), rang: hatWertung ? wertungsRang : null, gebucht: true, modus: "wertung" };
+  }
   const sockel = getTeamSponsorContract(gameState, teamId) ? ligageldSockelJahr(gameState, teamId) : 0;
   const logId = `ligageld:${gameState.season.id}:preisgeld`;
   const log = (gameState.seasonState.sponsorPayoutLogs ?? []).find((l) => l.teamId === teamId && l.seasonId === gameState.season.id && l.componentId === logId);
   const rang = ligageldPlatzFuer(gameState, teamId);
   const gebucht = log != null;
   const preisgeld = gebucht ? log.cashDelta : Math.round(ligageldPreisgeldFuer(gameState, teamId, rang) * 10) / 10;
-  return { sockel: runde2(sockel), preisgeld: runde2(preisgeld), gesamt: runde2(sockel + preisgeld), rang, gebucht };
+  return { sockel: runde2(sockel), preisgeld: runde2(preisgeld), gesamt: runde2(sockel + preisgeld), rang, gebucht, modus: "neu" };
 }
 
-/** Hover-/Notiztext des Postens "TV-Gelder": Sockel, Preisgeld, Platz, gebucht oder Hochrechnung. */
+/** Hover-/Notiztext des Postens "TV-Gelder": Sockel, Preisgeld (bzw. Leistung), Platz, gebucht oder Hochrechnung. */
 export function tvGeldNotiz(tv: TvGeldDerSaison): string {
+  const komma = (v: number) => (Math.round(v * 10) / 10).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  if (tv.modus === "wertung") {
+    const rang = tv.rang == null ? "Ligamitte, noch keine abgeschlossene Saison" : `Rang ${komma(tv.rang)} in der Fünfjahreswertung`;
+    return `Sockel ${komma(tv.sockel)} + Leistung ${komma(tv.preisgeld)} (${rang}), je Spieltag gezahlt`;
+  }
   const platz = tv.rang == null ? "bei Ligamitte" : `bei Platz ${tv.rang}`;
   const zustand = tv.gebucht ? "gebucht" : "Hochrechnung";
-  const komma = (v: number) => (Math.round(v * 10) / 10).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return `Sockel ${komma(tv.sockel)} + Preisgeld ${komma(tv.preisgeld)} ${platz} (${zustand})`;
 }

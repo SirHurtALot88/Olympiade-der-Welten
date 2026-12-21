@@ -28,7 +28,7 @@ import {
   zielAuszahlung,
   type TopfErgebnis,
 } from "@/lib/sponsors/sponsor-topf-modell";
-import { ligageldAktiv, ligageldPreisgeldFuer, ligageldSockelJahr } from "@/lib/sponsors/ligageld-spielstand";
+import { ligageldAktiv, ligageldLaufendJahr, ligageldPreisgeldFuer, ligageldWertungAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { berechneTopfLive, istErsteSaison, ligaGroesseVon, teamPlanPosten, type TopfSammlung } from "@/lib/sponsors/sponsor-topf-eingaben";
 import type { SponsorFarbe, SponsorSterneProfil, SponsorTopfTeamStand, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
 
@@ -268,8 +268,9 @@ function sterneBlockOhneZiel(profil: SponsorSterneProfil, art: SponsorVertragsar
  * Praemien-Marken, Ziel und Farben kommen am Saisonende (Konzept Frage 13).
  */
 export function topfGrundJahr(gameState: GameState, teamId: string): number {
-  // LIGAGELD (20.12.): der Sockel (50 % des Ligageldes, gleich fuer alle Klubs der Liga) kommt je Spieltag zu 1/N, das Preisgeld erst am Saisonende (`topfSaisonendeZeilen`).
-  const sockel = ligageldSockelJahr(gameState, teamId);
+  // LIGAGELD (20.12.): der Sockel (50 % des Ligageldes, gleich fuer alle Klubs der Liga) kommt je Spieltag zu 1/N, das Preisgeld mit Stempel `neu` erst am Saisonende (`ligageldPreisgeldZeile`).
+  // Stempel `wertung` (21.12., Bundesliga pur): Sockel UND Platzgeld nach der Mehrjahreswertung kommen je Spieltag, am Saisonende gibt es nichts mehr.
+  const sockel = ligageldLaufendJahr(gameState, teamId);
   if (topfRechnetGerade) return runde1((gueltigerSponsorStempel(gameState)?.vorlaeufig?.grund[teamId] ?? 0) + sockel);
   const stand = topfStandFuer(gameState);
   const t = stand?.teams[teamId];
@@ -426,7 +427,8 @@ export function ligageldPlatzFuer(gameState: GameState, teamId: string): number 
 }
 
 export function ligageldPreisgeldZeile(gameState: GameState, teamId: string): { label: string; cashDelta: number; reason: string } | null {
-  if (!ligageldAktiv(gameState)) return null;
+  // Stempel `wertung` (Bundesliga pur): kein Preisgeld am Saisonende, alles fliesst je Spieltag (`topfGrundJahr`).
+  if (!ligageldAktiv(gameState) || ligageldWertungAktiv(gameState)) return null;
   const rang = ligageldPlatzFuer(gameState, teamId);
   const preis = runde1(ligageldPreisgeldFuer(gameState, teamId, rang));
   return { label: "Ligageld-Preisgeld", cashDelta: preis, reason: rang == null ? `Ligageld-Preisgeld bei Ligamitte ${preis.toFixed(1)} C` : `Ligageld-Preisgeld bei Platz ${rang}` };
