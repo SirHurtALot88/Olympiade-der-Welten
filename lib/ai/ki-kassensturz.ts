@@ -20,6 +20,7 @@
 import { resolveAiLoanDecision } from "@/lib/ai/ai-loan-decision-service";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { applyInsolvencyBackstop, buildLoanOffers, originateLoan } from "@/lib/finance/loan-service";
+import { abgabeAufloesungAktivFuer } from "@/lib/resolve/abgabe-aufloesung";
 import { executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
 import type { PersistenceService } from "@/lib/persistence/types";
 
@@ -114,8 +115,9 @@ export function fuehreKiKassensturzAus(input: {
   }
 
   // 3) Notverkauf — nur, wo auch der Notkredit nicht half, und nur fuer KI-Teams.
+  // ABGABE_AUFLOESUNG (Stempel `abgabeAufloesung`): ein Notverkauf an den freien Markt bringt kein Geld mehr (Aufloesung gegen Abfindung), er entfaellt; der Notkredit oben deckt den Fehlbetrag.
   const nachKredit = lese();
-  if (nachKredit) {
+  if (nachKredit && !abgabeAufloesungAktivFuer(nachKredit.gameState)) {
     for (const team of nachKredit.gameState.teams) {
       if (!kiTeams.has(team.teamId) || team.cash >= -0.01) continue;
       const kandidaten = nachKredit.gameState.rosters
