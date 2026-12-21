@@ -1,5 +1,6 @@
 "use client";
 
+import { gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
 import { useMemo } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -121,12 +122,14 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
     const staerkeSkala = gameState ? staerkeSkalaFuer(gameState) : null;
     // Potenzialwert des Spiels (Fähigkeitsskala): genau beim eigenen Spieler mit Scouting 5, sonst die Spanne des Scouts (nie der wahre Wert).
     const bereich = data.scoutPotential?.potentialRange;
-    const potenzialWert =
+    const potenzialRoh =
       typeof data.potential === "number" && Number.isFinite(data.potential)
         ? { von: data.potential, bis: data.potential }
         : bereich && Number.isFinite(bereich.min) && Number.isFinite(bereich.max)
           ? { von: bereich.min, bis: bereich.max }
           : null;
+    // ATTRIBUT-SKALA (21.12.): das Potenzial steht auf der alten Skala, die Attribute (und damit der Gesamtwert) auf der gestreckten; ohne Stempel unveraendert.
+    const potenzialWert = potenzialRoh && gameState ? { von: gesamtwertAufNeueSkala(gameState, potenzialRoh.von), bis: gesamtwertAufNeueSkala(gameState, potenzialRoh.bis) } : potenzialRoh;
     const staerkePotenzial: StaerkePotenzial = nebel
       ? { staerke: null, staerkeRoh: null, potenzialRoh: null, potenzial: null, potenzialBis: null, luft: null, skala: null, bereiche: [] }
       : baueStaerkePotenzial(werte, data.attributeCeilingPreview, staerkeSkala, potenzialWert);

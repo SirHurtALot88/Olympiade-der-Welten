@@ -215,3 +215,7 @@ Chris, 21.12. (sinngemäß): Das Spektrum von 1 bis 100 besser nutzen, ohne die 
 - **Skala:** Anker `seasonState.staerkeAnker` (`lib/resolve/staerke-anker.ts`), einmal gemessen, wandert nicht mit (Stärken über Jahre vergleichbar). Neu seit 21.12.: `knoten` = Rohmittel an neun Stellen der Welt (Schwächster, p1, p10, p25, Mitte, p75, p90, p99, Bester), stückweise linear auf **6 / 24 / 40 / 50 / 60 / 70 / 80 / 90 / 98**, jenseits der Ränder mit der Steigung des Randstücks weiter (kein Deckel). Rangtreu, Mitte bleibt 60. Live-Abbild: Zehnerstufen vorher 3 1 26 162 485 807 864 489 137 9 1, nachher 2 5 70 222 444 741 746 451 272 31 0 (80er ×2, 90er ×3,4); Zahlen `STAERKE_KNOTEN_ZIELE`.
 - **Laufende Spielstände:** ein Anker ohne `knoten` wird beim Laden einmal neu gemessen (`stempleStaerkeAnker`), danach fest. Rückweg `OLY_STAERKE_SKALA=alt` (Server, nur beim Stempeln gelesen): lineare Fassung (Mitte 60, Bester 100).
 - Potenzial liegt auf derselben Skala; der Erklärtext im Profil nennt die Streckung.
+
+## Attribut-Skala gestreckt (Chris, 21.12.)
+
+Neue Spiele starten mit gestreckten Attributen (Schnitt 4 bis 96 statt 15 bis 75, rangtreu, Stempel `attributSkala`, Rückweg `OLY_ATTRIBUT_SKALA=alt`); Entwicklung, Wiedergeburt, Marktwert-Lücke und Profil rechnen mit. Alles Weitere: `docs/regeln/attribut-skala.md`.
