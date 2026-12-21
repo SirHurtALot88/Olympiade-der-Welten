@@ -15,10 +15,12 @@ import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { abloesefreiEinstand } from "@/lib/market/vereinslos-kaufpreis";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { marktPreisGleichFuer } from "@/lib/resolve/markt-preis-gleich";
+import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
 
 /** Der Kaufpreis eines Spielers am Markt (ohne Handgeld): sein Marktwert. Die Kaufbuchung und die Deckelung lesen dieselbe Zahl. */
-export function marktKaufpreisFuer(player: Player): number | null {
-  return resolvePlayerEconomyContract({ player }).marketValue ?? null;
+export function marktKaufpreisFuer(player: Player, gameState?: Pick<GameState, "players" | "season" | "seasonState"> | null): number | null {
+  // MARKTWERT-MODELL (21.12.): im neuen Modell ist der Kaufpreis der Marktwert; Kaufbuchung, Deckel und Vorschau lesen dieselbe Zahl.
+  return marktwertUeberschreibung(gameState as never, player) ?? resolvePlayerEconomyContract({ player }).marketValue ?? null;
 }
 
 /** Gilt die Regel jetzt (laufender Spieltag laut Spielstand)? EINE Frage für alle Rechenstellen. */
@@ -55,7 +57,7 @@ export function deckeleVerkaufAnMarkt<T extends MitPreis>(gameState: GameState, 
 
 function deckeleAnKaufpreis<T extends MitPreis>(gameState: GameState, breakdown: T, player?: Player | null, matchdayId?: string | null): T {
   if (!marktPreisGleichAktivFuer(gameState, matchdayId)) return breakdown;
-  const kauf = player ? marktKaufpreisFuer(player) : null;
+  const kauf = player ? marktKaufpreisFuer(player, gameState) : null;
   const grenze = kauf != null && kauf > 0 && breakdown.baseMarketValue != null ? Math.min(kauf, breakdown.baseMarketValue) : (kauf ?? breakdown.baseMarketValue);
   const gedeckelt = deckeleVerkaufspreis(breakdown.salePrice, grenze);
   if (gedeckelt == null || breakdown.salePrice == null || gedeckelt >= breakdown.salePrice) return breakdown;

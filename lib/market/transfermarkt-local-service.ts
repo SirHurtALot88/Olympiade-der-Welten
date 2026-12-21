@@ -57,7 +57,7 @@ import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
 import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
-import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
+import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { vereinslosKaufpreis } from "@/lib/market/vereinslos-kaufpreis";
 import { buildTransfermarktSellCoachingView } from "@/lib/market/transfermarkt-sell-coaching-service";
 import { applySellBoardReactionToGameState } from "@/lib/market/transfermarkt-sell-board-reaction";
@@ -519,7 +519,7 @@ export function localMarketContextCacheApproxBytesForTests() {
 
 // MARKT_PREIS_GLEICH (20.12.): der Kaufpreis am Markt und die Verkaufs-Deckelung lesen dieselbe Funktion (`lib/market/markt-preis-gleich.ts`).
 // MARKTWERT-MODELL (21.12., Stempel `marktwertModell`): der Kaufpreis ist der neue Marktwert; ohne Stempel `neu` wie bisher.
-const getPlayerMarketValue = (player: Player, gameState?: GameState | null) => marktwertUeberschreibung(gameState, player) ?? marktKaufpreisFuer(player);
+const getPlayerMarketValue = (player: Player, gameState?: GameState | null) => marktKaufpreisFuer(player, gameState);
 const getPlayerSalary = (player: Player) => resolvePlayerEconomyContract({ player }).salary;
 
 function getQuickPotentialBand(score: number | null | undefined) {
@@ -3616,7 +3616,8 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   const player = activePlayer ? playersById.get(activePlayer.playerId) ?? null : null;
   const cashBefore = teamContext?.cash ?? null;
   const salePlayer = activePlayer ? playersById.get(activePlayer.playerId) ?? null : null;
-  const saleEconomy = resolvePlayerEconomyContract({ player: salePlayer, rosterEntry: activePlayer });
+  // Preis-Vertrag: im neuen Marktwert-Modell traegt `marketValue` den Marktwert (Vorschau = Buchung), das Gehalt bleibt am Leistungswert.
+  const saleEconomy = preisVertragFuer(gameState, salePlayer, activePlayer);
   const saleFactorBreakdownBase = buildTransfermarktSaleFactorBreakdown(gameState, salePlayer, activePlayer);
   const rosterBefore = teamContext?.rosterCount ?? 0;
   const rosterAfterPreview = Math.max(0, rosterBefore - 1);
