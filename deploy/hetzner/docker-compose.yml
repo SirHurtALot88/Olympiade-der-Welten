@@ -458,8 +458,8 @@ services:
       OLY_ENTWICKLUNGSPLAETZE: ${OLY_ENTWICKLUNGSPLAETZE:-}
       # vereinslos-abloese (lib/resolve/vereinslos-abloese.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VEREINSLOS_ABLOESE: ${OLY_VEREINSLOS_ABLOESE:-}
-      # tdm-rollen-aufstellung (lib/resolve/tdm-rollen-aufstellung.ts, T2): Staffel Nahkampf - Fernkampf - Heiler im TDM-Respawn, nur zusammen mit OLY_KAMPF_LEICHT=neu. Standard "alt" bis zur Sichtung der Bilder; "neu" = ab dem naechsten Saisonwechsel, Notbremse "aus-sofort".
-      OLY_TDM_ROLLEN: ${OLY_TDM_ROLLEN:-alt}
+      # tdm-rollen-aufstellung (lib/resolve/tdm-rollen-aufstellung.ts, T2): Staffel Nahkampf - Fernkampf - Heiler im TDM-Respawn, nur zusammen mit OLY_KAMPF_LEICHT=neu. SERVER-STANDARD seit 21.12. "neu" (Chris 14.12.: Fernkaempfer halten Abstand, Heiler hinten, Nahkaempfer vorn; Sichtung der Bilder 21.12.). Neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel. Rueckweg OLY_TDM_ROLLEN=alt in deploy/hetzner/.env, Notbremse "aus-sofort".
+      OLY_TDM_ROLLEN: ${OLY_TDM_ROLLEN:-neu}
       # not-reserve (lib/resolve/not-reserve.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_NOT_RESERVE: ${OLY_NOT_RESERVE:-}
       # apron-regel (lib/resolve/apron-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
