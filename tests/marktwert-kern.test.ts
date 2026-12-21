@@ -77,12 +77,16 @@ describe("Marktwert-Kern: Luecke, Schwung, Leistung, Ruf, Daempfung", () => {
     expect(marktTempoFuer({ zuwachs: 8, marktLuecke: 12, alter: 20 })).toBeGreaterThan(marktTempoFuer({ zuwachs: 1, marktLuecke: 12, alter: 20 }));
     expect(marktTempoFuer({ zuwachs: 5, marktLuecke: 10, alter: 30 })).toBe(1);
   });
-  it("Leistung hoechstens +-12 %, Ruf -5 % bis +15 %", () => {
+  it("Leistung +-12 % bis +-1 (weich darueber), Ruf -5 % bis +15 % (weich darueber)", () => {
     expect(leistungsFaktorFuer(1)).toBeCloseTo(1.12, 10);
-    expect(leistungsFaktorFuer(-1)).toBeCloseTo(0.88, 10);
-    expect(leistungsFaktorFuer(7)).toBeCloseTo(1.12, 10);
+    expect(leistungsFaktorFuer(-1)).toBeCloseTo(1 / 1.12, 10);
+    // weich statt Klammer: ueber +1 waechst der Faktor weiter, aber nur mit dem Logarithmus (kein Deckel)
+    expect(leistungsFaktorFuer(2)).toBeGreaterThan(leistungsFaktorFuer(1));
+    expect(leistungsFaktorFuer(4)).toBeGreaterThan(leistungsFaktorFuer(2));
+    expect(leistungsFaktorFuer(2)).toBeCloseTo(Math.pow(1.12, 1 + Math.log(2)), 10);
     expect(rufFaktorFuer(0.25)).toBe(1);
     expect(rufFaktorFuer(1)).toBeCloseTo(1.15, 10);
+    expect(rufFaktorFuer(2)).toBeGreaterThan(1.15);
     expect(rufFaktorFuer(0)).toBeCloseTo(0.95, 10);
   });
   it("Marktwert = Leistungswert mal die drei Faktoren, genau (keine Eichung)", () => {

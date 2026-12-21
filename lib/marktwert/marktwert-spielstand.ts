@@ -102,7 +102,7 @@ export function marktwertBuchVon(gameState: Pick<GameState, "seasonState">): Mar
   return ((gameState.seasonState as { marktwertBuch?: MarktwertBuch | null } | undefined)?.marktwertBuch ?? null) as MarktwertBuch | null;
 }
 
-/** Gezeigte Leistung (-1 bis +1) aus den Einheiten `y` der letzten vier Spieltage mit Einsatz im Trainingsverlauf der Saison; ohne Einsatz 0 (neutral). */
+/** Gezeigte Leistung (-1 bis +1, darueber weich) aus den Einheiten `y` der letzten vier Spieltage mit Einsatz im Trainingsverlauf der Saison; ohne Einsatz 0 (neutral). */
 export const LEISTUNG_TAGE = 4;
 export const LEISTUNG_SKALA = 2;
 export function leistungVon(spieler: Pick<Player, "seasonTrainingAccumulator">, saisonId: string): number {
@@ -117,7 +117,8 @@ export function leistungVon(spieler: Pick<Player, "seasonTrainingAccumulator">, 
   const letzte = werte.slice(-LEISTUNG_TAGE);
   if (letzte.length === 0) return 0;
   const mittel = letzte.reduce((a, b) => a + b, 0) / letzte.length;
-  return Math.max(-1, Math.min(1, mittel / LEISTUNG_SKALA));
+  // keine harte Klammer (Fassung 2c): ueber +-1 bremst der Leistungsfaktor weich (Logarithmus), `weichUeberEins` im Kern.
+  return mittel / LEISTUNG_SKALA;
 }
 
 export type MarktwertZerlegung = MwTeile & {
