@@ -29,6 +29,11 @@ describe("Marktwert-Kern: Kurve Staerke -> Leistungswert", () => {
     expect(lwVon(95)).toBeGreaterThan(lwVon(90));
   });
   it("leere Welt liefert 0", () => expect(baueLwKurve([])(50)).toBe(0));
+  it("Leere Spielerwelt (Kurve 0): Zukunft 1, der Leistungswert traegt allein, nie Marktwert 0", () => {
+    const t = marktwertTeileFuer({ lw: 40, alter: 20, rating: 60, marktLuecke: 10, leistung: 0, ruf: 0.25, lwVon: baueLwKurve([]) });
+    expect(t.zukunft).toBe(1);
+    expect(t.ziel).toBeCloseTo(40, 10);
+  });
 });
 
 describe("Marktwert-Kern: Zukunftsfaktor (Blick 3 Saisons)", () => {
