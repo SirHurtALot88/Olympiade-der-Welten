@@ -54,7 +54,7 @@ import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
-import { GEHALT_HARTE_SPERRE, gehaltBasisNeuFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { gehaltBasisNeuFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 import { draftGehaltRahmenAktivFuer } from "@/lib/resolve/draft-gehalt-rahmen";
 import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
 import { barBezahltBeiKauf, ratenBelegung, ratenErloeseDerSaison } from "@/lib/finance/abloese-raten";
@@ -255,6 +255,8 @@ export type VorstandTopf = {
   freiAbloese?: number;
   /** EIN TOPF (21.12.): so viel vom Polster behaelt der Vorstand fuer das Mehrgehalt ueber 100 % der festen Einnahmen zurueck; der Transfertopf rechnet erst nach diesem Abzug (nur Gehaltstopf, nur mit dynamischer Quote). */
   gehaltReserve?: number;
+  /** KAUF HALTBAR (Stempel `kaufHaltbar`): die festen Einnahmen (C), ueber denen ein Gehalt ueber die Vertragslaufzeit aus dem Polster gedeckt sein muss. Nur gesetzt, wenn die Regel gilt (nur Gehaltstopf). */
+  haltbarFeste?: number;
   /**
    * ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): in `ausgegeben` stecken schon die Anzahlungen und die Raten, die in DIESER Saison faellig sind (offen oder gebucht).
    * `ratenDieseSaison` = Raten dieser Saison (C), `ratenOffen` = alle noch nicht gebuchten Raten, `ratenSpaeter` = davon in spaeteren Saisons (belegen dort das Transferbudget).
@@ -655,11 +657,10 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // Budget-Gespraechs (Schritte, Bescheiden, Anheben) verschieben sie um denselben Abstand, den sie auf der Vertrauensstufe verschieben, bleiben aber unter der Boost-Grenze.
   const dyn = alle || !basisNeu ? null : vorstandQuoteFuer(gameState, teamId);
   const hebelVerschiebung = dyn && freigabe.grund === "vertrauen" && freigabe.vertrauen != null ? freigabe.anteil - stufeFuerVertrauen(freigabe.vertrauen, vorstandStufenFuer(gameState)).anteil : 0;
-  // KAUF HALTBAR (Stempel `kaufHaltbar`, 21.12.): das Polster traegt nur Abloese und Handgeld, nie Gehalt. Die Gehaltsquote steigt deshalb nie ueber die harte Sperre (110 % der festen Einnahmen);
-  // ein Gehalt, das auf Dauer ueber den festen Einnahmen liegt, ist nicht nachhaltig. Ohne Stempel (alte Spiele, Rueckweg) wie bisher.
+  // KAUF HALTBAR (Stempel `kaufHaltbar`, 21.12.): Gehalt ueber den festen Einnahmen bleibt moeglich (Polster-Bonus der Quote, kein harter 110-%-Deckel), muss aber ueber die Vertragslaufzeit aus
+  // dem Polster gedeckt sein (`gehaltPolsterBedarf`, geprueft in `pruefeKaufGegenRahmen` und im Planer). Ohne Stempel (alte Spiele, Rueckweg) wie bisher.
   const haltbar = basisNeu != null && kaufHaltbarAktivFuer(gameState);
-  const dynPunkteRoh = dyn ? Math.min(Math.max(QUOTE_MIN, dyn.punkte + 100 * hebelVerschiebung), Math.max(QUOTE_OHNE_BOOST, dyn.boostMax, dyn.punkte, QUOTE_MIN), quoteObergrenzeFuer(dyn.grund ?? dyn.punkte)) : null;
-  const dynPunkte = dynPunkteRoh != null && haltbar ? Math.min(dynPunkteRoh, 100 * GEHALT_HARTE_SPERRE) : dynPunkteRoh;
+  const dynPunkte = dyn ? Math.min(Math.max(QUOTE_MIN, dyn.punkte + 100 * hebelVerschiebung), Math.max(QUOTE_OHNE_BOOST, dyn.boostMax, dyn.punkte, QUOTE_MIN), quoteObergrenzeFuer(dyn.grund ?? dyn.punkte)) : null;
   const gehaltsQuote = dynPunkte != null ? dynPunkte / 100 : alle || freigabe.anteil >= 1 ? 1 : Math.max(GEHALTS_QUOTE_UNTERGRENZE, freigabe.anteil);
   // Ueber 100 % rechnet die Quote auf die festen Einnahmen selbst (nicht auf die Basis mit der Zielgehalt-Toleranz), damit sich 10 % Toleranz und 50 % Boost nie multiplizieren.
   const gehaltBudget0 = dynPunkte != null && gehaltsQuote > 1 ? Math.max(basis, gehaltsQuote * basisNeu!.einnahmen) : gehaltsQuote * basis;
@@ -703,7 +704,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const angezapft = alle ? 0 : Math.min(Math.max(0, zustand.ruecklageAngezapft), anzapfenMax);
   // EIN TOPF (Chris 21.12., Paket-Regel): das Polster traegt Ablöse UND Mehrgehalt, jeder Coin nur einmal. Die Gehaltsreserve (Polster-Bonus der Quote, in C) wird ZUERST abgezogen,
   // der Transfertopf rechnet mit dem Rest. Das Gehalt selbst muss zusaetzlich in den Gehaltsrahmen passen (`gehalt.frei`). Kauf, Auffuellen, Vormerken und Verlaengern lesen alle dieses `kaufRahmen`.
-  const gehaltReserve = gedeckelt && !alle && !haltbar && dyn && basisNeu ? Math.max(0, ((dyn.boost ?? 0) / 100) * basisNeu.einnahmen) : 0;
+  const gehaltReserve = gedeckelt && !alle && dyn && basisNeu ? Math.max(0, ((dyn.boost ?? 0) / 100) * basisNeu.einnahmen) : 0;
   const verfuegbar = alle ? Math.max(0, anfangskasse) : Math.max(0, anfangskasse - ruecklageZiel - gehaltspuffer - gehaltReserve);
   // Gemeinsames Transferfenster (Chris 18.11.): Verkaufserloese aus dem Fenster sind zu 100 % frei, die Quote gilt nur fuer die Kasse zu Fensterbeginn.
   // BUDGET-HEBEL: bei 110 % ist der Vorgriff ein Zehntel mehr aus der Ruecklage; die Kasse bleibt immer ueber 5 % (derselbe Boden wie „Alles“).
@@ -795,7 +796,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const gehaltGrund = !gedeckelt
     ? "Saison 1: Gehaltsbudget voll freigegeben."
     : basisNeu && dynPunkte != null
-      ? `Gehaltsbudget nach den festen Einnahmen (Ligageld und Sponsor, ${zahlText(basisNeu.einnahmen)} C): Quote ${Math.round(dynPunkte)} % (${dyn!.zeilen.filter((z) => Math.abs(z.punkte) >= 0.5).map((z) => `${z.text} ${z.punkte > 0 ? "+" : "−"}${Math.abs(Math.round(z.punkte))}`).join(", ") || "alle Bausteine neutral"})${(dyn!.boost ?? 0) > 0 && !haltbar ? `; darin ${Math.round(dyn!.boost ?? 0)} Punkte Polster-Bonus (${zahlText(gehaltReserve)} C vom Polster über der Rücklage sind dafür zurückgelegt und fehlen im Transfertopf)` : ""}; nie mehr als ${zahlText(sperre)} C.`
+      ? `Gehaltsbudget nach den festen Einnahmen (Ligageld und Sponsor, ${zahlText(basisNeu.einnahmen)} C): Quote ${Math.round(dynPunkte)} % (${dyn!.zeilen.filter((z) => Math.abs(z.punkte) >= 0.5).map((z) => `${z.text} ${z.punkte > 0 ? "+" : "−"}${Math.abs(Math.round(z.punkte))}`).join(", ") || "alle Bausteine neutral"})${(dyn!.boost ?? 0) > 0 ? `; darin ${Math.round(dyn!.boost ?? 0)} Punkte Polster-Bonus (${zahlText(gehaltReserve)} C vom Polster über der Rücklage sind dafür zurückgelegt und fehlen im Transfertopf)` : ""}; nie mehr als ${zahlText(sperre)} C.`
     : basisNeu
       ? `Gehaltsbudget nach den festen Einnahmen (Ligageld und Sponsor, ${zahlText(basisNeu.einnahmen)} C): ${Math.round((basis / basisNeu.einnahmen) * 100)} % davon als Basis${gehaltsQuote < 1 ? `, davon ${Math.round(gehaltsQuote * 100)} % freigegeben` : ""}; nie mehr als ${zahlText(basisNeu.sperre)} C.`
     : gehaltsQuote >= 1
@@ -914,6 +915,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       quote: gehaltsQuote,
       grund: gehaltGrund,
       gehaltReserve: r2(gehaltReserve),
+      ...(haltbar && gedeckelt && !alle ? { haltbarFeste: r2(basisNeu!.einnahmen) } : {}),
     },
     teamId,
     stufe: freigabe.stufe,
@@ -1053,9 +1055,22 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
 export function pruefeKaufGegenVorstandFreigabe(
   gameState: GameState,
   teamId: string,
-  input: { fee: number; salary: number; rosterBefore: number; playerMin: number | null },
+  input: { fee: number; salary: number; rosterBefore: number; playerMin: number | null; laufzeit?: number | null },
 ): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
   return pruefeKaufGegenRahmen(kaufRahmen(gameState, teamId), teamId, input);
+}
+
+/**
+ * KAUF HALTBAR (Stempel `kaufHaltbar`, Chris 21.12.): so viel Polster (C) bindet ein neues Gehalt ueber die Vertragslaufzeit. Der Teil des Gehalts, der ueber den festen Einnahmen liegt (Gehaltssumme
+ * davor und danach gegen die festen Einnahmen), muss ab dem zweiten Jahr der Laufzeit aus dem Polster gedeckt sein; das erste Jahr deckt der Polster-Bonus der Quote (`gehaltReserve`).
+ * 0 ohne Stempel, ohne Laufzeit oder wenn das Gehalt innerhalb der festen Einnahmen bleibt.
+ */
+export function gehaltPolsterBedarf(stand: Pick<VorstandBudgetStand, "gehalt">, salary: number, laufzeit: number | null | undefined): number {
+  const feste = stand.gehalt.haltbarFeste;
+  if (feste == null || !(salary > 0) || !(typeof laufzeit === "number" && laufzeit > 1)) return 0;
+  const summe = stand.gehalt.ausgegeben;
+  const mehr = Math.max(0, summe + salary - feste) - Math.max(0, summe - feste);
+  return mehr * (Math.round(laufzeit) - 1);
 }
 
 /**
@@ -1065,15 +1080,21 @@ export function pruefeKaufGegenVorstandFreigabe(
 export function pruefeKaufGegenRahmen(
   rahmen: KaufRahmen,
   teamId: string,
-  input: { fee: number; salary: number; rosterBefore: number; playerMin?: number | null },
+  input: { fee: number; salary: number; rosterBefore: number; playerMin?: number | null; laufzeit?: number | null },
 ): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
   const stand = rahmen.stand;
   if (!rahmen.gedeckelt) return { ok: true, reason: null, stand };
   if (input.rosterBefore < rahmen.pflichtKader) return { ok: true, reason: null, stand };
   const grenze = rahmen.grenzeFuer(input.rosterBefore, 0, 0);
-  if (input.fee > Math.max(rahmen.abloeseFrei, grenze.fee) + 1e-9) {
+  const feeGrenze = Math.max(rahmen.abloeseFrei, grenze.fee);
+  if (input.fee > feeGrenze + 1e-9) {
     zaehleSperre("kauf", teamId);
     return { ok: false, reason: "vorstand_transferbudget_nicht_freigegeben", stand };
+  }
+  // KAUF HALTBAR: das Gehalt ueber den festen Einnahmen muss ueber die Laufzeit aus dem Polster gedeckt sein (dasselbe Polster wie die Abloese, jeder Coin nur einmal).
+  if (input.fee + gehaltPolsterBedarf(stand, Math.max(0, input.salary), input.laufzeit) > feeGrenze + 1e-9) {
+    zaehleSperre("kauf_gehalt", teamId);
+    return { ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben", stand };
   }
   if (Math.max(0, input.salary) > Math.max(rahmen.gehaltFrei, grenze.salary) + 1e-9) {
     zaehleSperre("kauf_gehalt", teamId);

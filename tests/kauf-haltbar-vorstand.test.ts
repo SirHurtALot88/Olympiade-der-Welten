@@ -1,15 +1,15 @@
 // Altregel-Test: Notreserve ist hier bewusst aus (wie budget-hebel-wahl.test.ts); die dynamische Quote prueft diese Datei.
 process.env.OLY_NOT_RESERVE = "alt";
 /**
- * KAUF HALTBAR im Vorstands-Stand (Stempel `kaufHaltbar`, 21.12.): das Polster traegt nur Abloese und Handgeld, nie Gehalt. Feste Einnahmen 80 (Mock): mit Stempel nie mehr Gehalt als 88 (110 %), die Gehaltsreserve
- * aus dem Polster entfaellt und der Transfertopf wird groesser; ohne Stempel (laufendes Spiel, Rueckweg) bleibt der Boost bis 120.
+ * KAUF HALTBAR im Vorstands-Stand (Stempel `kaufHaltbar`, 21.12., Chris-Korrektur): KEIN harter 110-%-Deckel, der Polster-Bonus der Quote bleibt (Feste Einnahmen 80, Quote 150 -> Gehalt bis 120).
+ * Neu ist die Haltbarkeit: das Gehalt ueber den festen Einnahmen muss ueber die Vertragslaufzeit aus dem Polster gedeckt sein (`gehaltPolsterBedarf`), geprueft in `pruefeKaufGegenRahmen`.
  */
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/finance/sponsor-erwartung", () => ({ erwarteterSponsorFuerPlanung: () => 80, erwarteterSponsorFuerKaufplanung: () => 100 }));
 
 import type { GameState, Player, RosterEntry, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
-import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneVorstandBudgetStand, gehaltPolsterBedarf, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { wirtschaftsRegelnFuerNeueSaison } from "@/lib/resolve/wirtschafts-regeln";
 
 const team = (teamId: string, human: boolean, cash = 200): Team =>
@@ -72,27 +72,45 @@ const eintrag = (punkte: number, boostMax = 150) => ({ "H-1": { seasonId: "seaso
 const mitHaltbar = (gs: GameState, wert: unknown = haltbar): GameState => ({ ...gs, seasonState: { ...gs.seasonState, kaufHaltbar: wert } }) as unknown as GameState;
 const stand = (gs: GameState) => berechneVorstandBudgetStand(gs, "H-1");
 
-describe("Kauf haltbar: das Polster traegt nur Abloese und Handgeld", () => {
-  it("ohne Stempel traegt der Boost Gehalt bis 120 (alte Regel, laufende Spiele)", () => {
-    expect(stand(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(150) })).gehalt.gesamt).toBeCloseTo(120, 1);
-  });
-  it("mit Stempel steigt das Gehalt nie ueber die harte Sperre (110 % von 80 = 88)", () => {
-    const s = stand(mitHaltbar(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(150) })));
-    expect(s.gehalt.gesamt).toBeCloseTo(88, 1);
-    expect(s.gehalt.grund).not.toContain("Polster-Bonus");
-  });
-  it("mit Stempel entfaellt die Gehaltsreserve, der Transfertopf rechnet mit dem ganzen Polster", () => {
+describe("Kauf haltbar: kein harter Deckel, Polster-Bonus bleibt", () => {
+  it("mit Stempel bleibt die Quote 150 (Gehalt bis 120), die Gehaltsreserve steht wie ohne Stempel", () => {
     const alt = stand(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(150) }));
     const neu = stand(mitHaltbar(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(150) })));
-    expect(alt.gehalt.gehaltReserve).toBeGreaterThan(0);
-    expect(neu.gehalt.gehaltReserve).toBe(0);
-    expect(neu.herleitung.verfuegbar).toBeGreaterThan(alt.herleitung.verfuegbar);
+    expect(neu.gehalt.gesamt).toBeCloseTo(120, 1);
+    expect(neu.gehalt.gehaltReserve).toBe(alt.gehalt.gehaltReserve);
+    expect(neu.herleitung.verfuegbar).toBe(alt.herleitung.verfuegbar);
   });
-  it("eine Quote unter der Sperre bleibt unberuehrt (100 -> 80)", () => {
-    expect(stand(mitHaltbar(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(100) }))).gehalt.gesamt).toBeCloseTo(80, 1);
-  });
-  it("Rueckweg: Stempel `alt` rechnet wie ohne Stempel", () => {
+  it("der Stand nennt die festen Einnahmen nur mit Stempel", () => {
+    expect(stand(mitHaltbar(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(150) }))).gehalt.haltbarFeste).toBeCloseTo(80, 1);
+    expect(stand(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(150) })).gehalt.haltbarFeste).toBeUndefined();
     const alt = { seasonId: "season-2", wechsel: [{ ab: null, format: "alt" }], ursprung: "neu" };
-    expect(stand(mitHaltbar(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(150) }), alt)).gehalt.gesamt).toBeCloseTo(120, 1);
+    expect(stand(mitHaltbar(fixture({ saison: 2, stempel: stempelMit, quote: eintrag(150) }), alt)).gehalt.haltbarFeste).toBeUndefined();
+  });
+});
+
+describe("Kauf haltbar: Gehalt ueber den festen Einnahmen ueber die Laufzeit aus dem Polster", () => {
+  const standMit = (ausgegeben: number) => ({ gehalt: { haltbarFeste: 80, ausgegeben } }) as never;
+  it("bindet nur den Teil ueber den festen Einnahmen, ab dem zweiten Jahr", () => {
+    expect(gehaltPolsterBedarf(standMit(70), 20, 3)).toBeCloseTo(20, 9);
+    expect(gehaltPolsterBedarf(standMit(90), 5, 4)).toBeCloseTo(15, 9);
+  });
+  it("0 innerhalb der festen Einnahmen, bei Laufzeit 1, ohne Laufzeit und ohne Stempel", () => {
+    expect(gehaltPolsterBedarf(standMit(50), 10, 5)).toBe(0);
+    expect(gehaltPolsterBedarf(standMit(90), 10, 1)).toBe(0);
+    expect(gehaltPolsterBedarf(standMit(90), 10, null)).toBe(0);
+    expect(gehaltPolsterBedarf({ gehalt: { ausgegeben: 90 } } as never, 10, 4)).toBe(0);
+  });
+  it("die Sperre im Kaufweg: Abloese passt, Abloese plus Polster-Bedarf nicht", () => {
+    const rahmen = { gedeckelt: true, pflichtKader: 8, abloeseFrei: 30, gehaltFrei: 100, grenzeFuer: () => ({ fee: 30, salary: 100 }), stand: standMit(70) } as unknown as KaufRahmen;
+    const eingabe = { fee: 15, salary: 20, rosterBefore: 12 };
+    expect(pruefeKaufGegenRahmen(rahmen, "H-1", { ...eingabe, laufzeit: 1 }).ok).toBe(true);
+    const zuLang = pruefeKaufGegenRahmen(rahmen, "H-1", { ...eingabe, laufzeit: 3 });
+    expect(zuLang.ok).toBe(false);
+    expect(zuLang.reason).toBe("vorstand_gehaltsbudget_nicht_freigegeben");
+    expect(pruefeKaufGegenRahmen(rahmen, "H-1", { fee: 10, salary: 20, rosterBefore: 12, laufzeit: 3 }).ok).toBe(true);
+  });
+  it("der Pflichtkader bleibt ungesperrt", () => {
+    const rahmen = { gedeckelt: true, pflichtKader: 8, abloeseFrei: 0, gehaltFrei: 0, grenzeFuer: () => ({ fee: 0, salary: 0 }), stand: standMit(70) } as unknown as KaufRahmen;
+    expect(pruefeKaufGegenRahmen(rahmen, "H-1", { fee: 50, salary: 20, rosterBefore: 7, laufzeit: 5 }).ok).toBe(true);
   });
 });

@@ -40,4 +40,4 @@ Mehrsaisons-Test 21.12. (`/mnt/project-files/marktwert-test/mehrsaisons-tabelle-
 - **Offen:** Anteile 50/33/15 und die Schwellen 1,0/0,6 sind Vorschläge; Messlauf nur nach Chris' Ja; die Rechenprobe nimmt an, dass Gehälter dem Rahmen sofort folgen (echte Verträge bremsen den Abbau).
 
 ## Kauf haltbar (21.12., Stempel `kaufHaltbar`)
-Mit dem Stempel trägt das Polster nur Ablöse und Handgeld; die Gehaltsquote steigt nie über die harte Sperre (110 %), die Gehaltsreserve entfällt. Details `docs/regeln/kauf-haltbar.md`.
+Mit dem Stempel muss das Gehalt über den festen Einnahmen über die Vertragslaufzeit aus dem Polster gedeckt sein (kein harter Deckel, Polster-Bonus bleibt); der Kaderplaner füllt zuerst bis zum Ziel auf. Details `docs/regeln/kauf-haltbar.md`.

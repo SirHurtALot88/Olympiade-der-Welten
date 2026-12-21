@@ -205,6 +205,16 @@ export type OrganicSquadPlanInput = {
      */
     kleinBudgetPlan?: boolean;
     /**
+     * KAUF HALTBAR (Stempel `kaufHaltbar`, Chris 21.12.): ein Team unter dem Zielkader fuellt ZUERST auf. Der Rahmen reserviert alle Plaetze bis Opt zum Preis und Gehalt der billigsten Spieler des Marktes
+     * (nicht zum Marktmedian-Platzpreis) und gibt die Fueller-Sperre frei: ein teurer Kandidat kommt nur durch, wenn danach noch alle offenen Plaetze billig besetzbar bleiben. Fehlt das Feld, bit-gleich zu vorher.
+     */
+    fuellenZuerst?: boolean;
+    /**
+     * KAUF HALTBAR: Gehalt ueber den festen Einnahmen (`feste`, C) muss ueber die Vertragslaufzeit (`laufzeit`, Saisons, Schaetzung) aus dem Polster gedeckt sein: ab dem zweiten Jahr zaehlt der Teil des neuen
+     * Gehalts ueber `feste` zur Abloese (`gehaltPolsterBedarf` im Vorstand, dieselbe Rechnung wie die Sperre im Kaufweg). Fehlt das Feld, gilt nichts davon.
+     */
+    haltbarKauf?: { feste: number; laufzeit: number };
+    /**
      * ANPASSUNG SALCEIL (flag-gated OLY_SALARY_CEILING_V2 — see draft-adapter.ts wiring / salary-ceiling.ts
      * computeTeamSalaryCeiling doc). Soft cap on TOTAL salary (existing roster + planned additions),
      * anchored on expected sponsor income and team value rather than the volatile cash snapshot. Enforced
@@ -288,6 +298,15 @@ export type KaderplanProtokoll = {
 
 function price(player: OrganicPlayerView): number {
   return Math.max(0, player.marketValue);
+}
+
+/** KAUF HALTBAR: so viel Polster bindet das Gehalt des Kandidaten ueber die Laufzeit (Teil ueber den festen Einnahmen, ab dem zweiten Jahr). 0 ohne `economy.haltbarKauf`. */
+function haltbarBedarf(input: OrganicSquadPlanInput, salaryTotal: number, player: OrganicPlayerView): number {
+  const h = input.economy.haltbarKauf;
+  if (!h || !(h.laufzeit > 1)) return 0;
+  const salary = Math.max(0, player.salary);
+  const mehr = Math.max(0, salaryTotal + salary - h.feste) - Math.max(0, salaryTotal - h.feste);
+  return mehr * (Math.round(h.laufzeit) - 1);
 }
 
 /** Was der Kauf SOFORT aus Kasse und Topf nimmt: Abloese plus geschaetztes Handgeld (Stempel `kaufHaltbar`; ohne Handgeld = `price`). */
@@ -603,6 +622,17 @@ export function kaderplanRahmen(input: OrganicSquadPlanInput, step: OrganicPlanS
   const billigsterGehalt = billigster ? Math.max(0, billigster.salary) : 0;
   let plaetzeGesamt = voll;
   while (plaetzeGesamt > 0 && !traegt(0, plaetzeGesamt, billigsterPreis, billigsterGehalt)) plaetzeGesamt -= 1;
+  // KAUF HALTBAR (Stempel `kaufHaltbar`): zuerst auffuellen. Alle tragbaren Plaetze bis Opt zum Preis und Gehalt der billigsten Spieler reservieren, keine Fueller-Sperre. Der Marktmedian-Platzpreis
+  // (Gehalt 5 bis 6 C) passt nicht zu einem Klub, dessen Gehaltsrahmen je Platz 2 bis 3 C traegt; mit ihm sank das Ziel (GM-Senkung) und teure Gehaelter kamen vor den letzten Plaetzen.
+  if (input.economy.fuellenZuerst && belowOpt) {
+    return {
+      plaetze: squad.length + 1 + plaetzeGesamt,
+      reserve: reserveFuer(0, plaetzeGesamt),
+      reserveGehalt: gehaltFuer(0, plaetzeGesamt),
+      fuellerSperre: false,
+      untergrenze: bodenFuer(plaetzeGesamt),
+    };
+  }
   // (2) Davon zum Platzpreis: gerechnet mit dem aktuellen Kauf ZUM PLATZPREIS (Review S2: mit dem absolut billigsten, oft einem
   // Fueller, war die Zaehlung um bis zu 1 zu hoch, die Fueller-Sperre fiel spaeter, und ein Fueller kam unter Opt).
   const platzGehalt = platzPaar?.gehalt ?? 0;
@@ -772,10 +802,10 @@ export function organicBuyStep(
       const gehaltReserve = kaderplan ? reserveSalaryForPlan : reserveSalaryForMin;
       if (grenze) {
         // Kaderpflicht-Freigabe (#1618): die laufende Grenze ist schon „ab jetzt" (abzueglich des bisher Ausgegebenen).
-        if (kaufKosten(candidate) + feeReserve > grenze.fee + 1e-9) continue;
+        if (kaufKosten(candidate) + haltbarBedarf(input, salaryTotal, candidate) + feeReserve > grenze.fee + 1e-9) continue;
         if (Math.max(0, candidate.salary) + gehaltReserve > grenze.salary + 1e-9) continue;
       } else {
-        if (feeCap != null && spentFee + kaufKosten(candidate) + feeReserve > feeCap + 1e-9) continue;
+        if (feeCap != null && spentFee + kaufKosten(candidate) + haltbarBedarf(input, salaryTotal, candidate) + feeReserve > feeCap + 1e-9) continue;
         if (salaryCap != null && spentSalary + Math.max(0, candidate.salary) + gehaltReserve > salaryCap + 1e-9) continue;
       }
       if (salaryCeilingActive && salaryTotal + Math.max(0, candidate.salary) > salaryCeiling!) continue;
@@ -784,7 +814,8 @@ export function organicBuyStep(
   };
   // Review S5: ueber dem Zielkader mit Kaderplan nie ein Fueller unter dem Platzpreis (auch kein zweiter Durchgang ohne Sperre).
   const ueberOptSperre = kaderplan && !belowOpt;
-  const sperreAktiv = rahmen ? (fuellerSperreImmer() ? true : fuellerSperre) : ueberOptSperre;
+  // KAUF HALTBAR (`fuellenZuerst`): unter Opt konkurrieren die billigen Spieler mit den teuren, die Sperre entfaellt; die Reserve der billigen Plaetze (kaderplanRahmen) haelt die letzten Plaetze frei.
+  const sperreAktiv = rahmen ? (fuellerSperreImmer() && !input.economy.fuellenZuerst ? true : fuellerSperre) : ueberOptSperre;
   hauptDurchgang(sperreAktiv);
   // Plaetze, die der Plan selbst als guenstige Plaetze vorsieht (Rahmen traegt nicht alle zum Platzpreis), duerfen mit dem
   // bestbewerteten guenstigeren Spieler besetzt werden — das ist Plan, kein Notweg. Sah der Plan ALLE Plaetze zum Platzpreis
@@ -904,7 +935,8 @@ export function applyOrganicBuyStep(
 ): void {
   step.squad.push(player);
   step.cash -= kaufKosten(player);
-  step.spentFee += kaufKosten(player);
+  // KAUF HALTBAR: das Polster, das dieses Gehalt ueber die Laufzeit bindet, zaehlt gegen den Abloese-Topf (nicht gegen die Kasse).
+  step.spentFee += kaufKosten(player) + haltbarBedarf(input, step.salaryTotal, player);
   step.spentSalary += Math.max(0, player.salary);
   step.salaryTotal += Math.max(0, player.salary);
   const index = step.pool.indexOf(player);

@@ -733,6 +733,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   // affordable — fewer, better bodies instead of a Reserve tail. Rich clubs get strain 0 (untouched).
   let planWeights = ctx.weights;
   const kaderplan = istKaderplanAktiv(input.gameState);
+  const kaufHaltbarPlan = kaderplan && kaufHaltbarAktivFuer(input.gameState);
   if (FILLQ_B_ENABLED) {
     const slotsToFill = Math.max(1, ctx.weights.optTarget - startingSquad.length);
     const budgetPerSlot = (planCash - ORGANIC_CASH_BUFFER) / slotsToFill;
@@ -778,6 +779,9 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     notruecklage: vorstand.gedeckelt ? vorstand.kaderpflicht?.notruecklage : undefined,
     // Stempel `kiDraftKleinBudget`: nur im Draft (Saat gesetzt), sonst undefined => bit-gleich zu vorher.
     kleinBudgetPlan: input.draftSeed && kiDraftKleinBudgetFuer(input.gameState) === "neu" ? true : undefined,
+    // KAUF HALTBAR (Stempel `kaufHaltbar`): erst auffuellen, und das Gehalt ueber den festen Einnahmen muss ueber die Laufzeit aus dem Polster gedeckt sein. Fehlt die Regel, undefined => bit-gleich.
+    fuellenZuerst: kaufHaltbarPlan ? true : undefined,
+    haltbarKauf: kaufHaltbarPlan && vorstand.gehalt.haltbarFeste != null ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG } : undefined,
   });
 
   let optEntscheidung: KaderplanOptEntscheidung | undefined;

@@ -5,9 +5,9 @@
  * bezahlt ueber den Polster-Bonus der Gehaltsquote, waehrend 12 von 20 Teams bei 11 Spielern blieben. Chris: Die KI holt nur Spieler, die sie auf Dauer halten kann; Gehalt ueber den festen
  * Einnahmen ist nicht nachhaltig; wer Budget hat, fuellt lieber den Kader (z. B. 13 Spieler) auf, statt teure Spieler zu kaufen, die er sich nicht leisten kann.
  *
- * Wirkung (Mensch und KI gleich, ein Kern): (1) das Polster traegt nur Abloese und Handgeld, nie Gehalt: die Gehaltsquote steigt nie ueber die harte Sperre (110 % der festen Einnahmen), die
- * Gehaltsreserve aus dem Polster entfaellt und der Transfertopf rechnet mit dem ganzen Polster; (2) der Planer zaehlt das Handgeld zur Abloese (Paket aus Abloese, Handgeld, Gehalt) und
- * kauft ueber dem Pflichtkader zuerst die Plaetze bis Opt mit bezahlbaren Spielern, bevor er einen teureren Spieler holt.
+ * Wirkung (Mensch und KI gleich, ein Kern; KEIN harter 110-%-Deckel, der Polster-Bonus der Quote bleibt): (1) das Gehalt ueber den festen Einnahmen muss ueber die Vertragslaufzeit aus dem Polster
+ * gedeckt sein (`gehaltPolsterBedarf`, Sperre im Kaufweg und Planer); (2) der Planer zaehlt das Handgeld zur Abloese; (3) der Kaderplaner fuellt unter dem Ziel zuerst auf: Plaetze bis Opt zum
+ * Preis der billigsten Spieler reserviert, keine Fueller-Sperre (`economy.fuellenZuerst`); (4) kein Upgrade-Tausch und kein Umbau unter dem Optimum.
  *
  * NUR NEUE SPIELE (Muster `ursprung`, wie `lohnGebiet`): nur der Weg „neues Spiel“ stempelt `neu`; Laden, Saisonwechsel und Spieltag fuehren den Wert fort und schalten nie von `alt` auf `neu`.
  * Rueckweg `OLY_KAUF_HALTBAR=alt` (ab dem naechsten gewerteten Spieltag), Notbremse `alt-sofort` (sofort fuer jeden Spielstand).
