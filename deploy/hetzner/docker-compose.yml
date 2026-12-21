@@ -488,6 +488,8 @@ services:
       OLY_VERLETZUNG_FOLGEN: ${OLY_VERLETZUNG_FOLGEN:-}
       # draft-gehalt-rahmen (lib/resolve/draft-gehalt-rahmen.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_DRAFT_GEHALT_RAHMEN: ${OLY_DRAFT_GEHALT_RAHMEN:-}
+      # reha-verletzung (lib/resolve/reha-verletzung.ts, nur NEUE Spiele): leer = Reha-Stufe senkt Verletzungsdauer und -chance, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_REHA_VERLETZUNG: ${OLY_REHA_VERLETZUNG:-}
       # ausland-geld (lib/resolve/ausland-geld.ts, docs/regeln/schatten-welt.md): leer = neue Spiele mit festem TV-Geld und Gehaltsrahmen im Ausland (nur neue Spiele), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_AUSLAND_GELD: ${OLY_AUSLAND_GELD:-}
       # vorstand-quote (lib/finance/vorstand-quote-dynamisch.ts): leer = neue Spiele mit dynamischer Gehaltsquote samt Polster-Bonus, "alt" = neue Spiele ohne (Rueckweg), "alt-sofort" = Notbremse fuer alle Spielstaende.

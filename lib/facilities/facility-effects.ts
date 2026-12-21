@@ -9,6 +9,7 @@ import {
 } from "@/lib/facilities/facility-catalog";
 import { clampFacilityCondition, getFacilityEfficiencyPct } from "@/lib/facilities/facility-condition";
 import { legeLeihgabenUeberBestand, type SponsorLeihgabe } from "@/lib/sponsor/sponsor-leih-overlay";
+import { rehaMinderungPct } from "@/lib/verletzung/verletzungs-reha";
 import {
   DEVELOPMENT_ROUTE_BONUS_BASE_PCT,
   DEVELOPMENT_ROUTE_BONUS_MAX_PCT,
@@ -231,6 +232,16 @@ export function getRecoveryFlatBonus(facilities: TeamFacilityCollection | null |
   const level = getFacilityLevel(facilities, "recovery_center");
   const efficiencyPct = getFacilityEfficiency(facilities, "recovery_center").efficiencyPct;
   return roundValue(getRecoveryFlatBonusAtLevel(level) * (efficiencyPct / 100));
+}
+
+/**
+ * REHA_VERLETZUNG (21.12.): relative Minderung (Prozent) von Verletzungsdauer und Chance auf Einsatzverletzung, 6 % je Reha-Stufe mal Gebaeude-Effizienz
+ * (`lib/verletzung/verletzungs-reha.ts`). Wirkt nur, wo der Stempel `rehaVerletzung` es erlaubt (Abfrage dort, nicht hier).
+ */
+export function getRecoveryInjuryReductionPct(facilities: TeamFacilityCollection | null | undefined) {
+  const level = getFacilityLevel(facilities, "recovery_center");
+  const efficiencyPct = getFacilityEfficiency(facilities, "recovery_center").efficiencyPct;
+  return rehaMinderungPct(level, efficiencyPct);
 }
 
 export function applyRecoveryFacilityModifiers(baseRecovery: number, facilities: TeamFacilityCollection | null | undefined) {

@@ -144,6 +144,7 @@ import { draftGehaltRahmenFuer } from "@/lib/resolve/draft-gehalt-rahmen";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
 import { karriereEndeFuer } from "@/lib/resolve/karriere-ende";
 import { verletzungsFolgenFuer } from "@/lib/resolve/verletzungs-folgen";
+import { rehaVerletzungFuer } from "@/lib/resolve/reha-verletzung";
 import { auslandGehaltWeltFuer } from "@/lib/resolve/ausland-gehalt-welt";
 import { auslandGeldFuer } from "@/lib/resolve/ausland-geld";
 import { vorstandGehaltBasisFuer } from "@/lib/resolve/vorstand-gehalt-basis";
@@ -338,6 +339,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("auslandNiveau", "auslandNiveau", auslandNiveauFuer(gs, md)),
     z("karriereEnde", "karriereEnde", karriereEndeFuer(gs, md)),
     z("verletzungsFolgen", "verletzungsFolgen", verletzungsFolgenFuer(gs, md)),
+    z("rehaVerletzung", "rehaVerletzung", rehaVerletzungFuer(gs, md)),
     z("schattenWertung", "schattenWertung", schattenWertungFuer(gs, md)),
     z("auslandsAngebote", "auslandsAngebote", auslandsAngeboteFuer(gs, md)),
     z("schattenHandschrift", "schattenHandschrift", schattenHandschriftFuer(gs, md)),
