@@ -6,17 +6,21 @@ Grundlage (gilt weiter, hier nicht neu erfunden): im Projektordner `inbox-events
 
 Mockup: `public/mockups/ereignis-katalog-21-12.html` (sechs Ansichten, klickbar). Aufnahmen: `docs/design/ereignis-katalog-21-12/`.
 
+**Stand nach Chris' Rückmeldung (21.12., 22:30 bis 22:35):** „sehr cool mit den Events, gefällt mir richtig gut“. Entschieden: Die Zeitung heißt **Der Arenabote**. Welt-Ereignisse sind **Pflicht-Briefe** (Abschnitt 5). Namen von Spielern und Teams sind in der Zeitung **unterstrichen und anklickbar** (Abschnitt 9.6). Freigegeben: eine **zweite Runde Ereignisse** (33 neue, in den Tabellen mit *Runde 2* markiert) und der **Ausbau der Zeitung** zu einem Baukasten, der jede Ausgabe füllt (Abschnitt 9). Die Fragen 1 bis 5 in Abschnitt 11 sind noch offen.
+
 ---
 
 ## 0. Das Wichtigste in Kürze
 
-1. **79 Ereignisse in vier Ebenen:** Spieler 25, Team 22, Liga 18, Welt 14. Davon sind 50 Briefe oder Lagen mit Wahl, 29 sind Berichte und Schlagzeilen zum Lesen.
+1. **112 Ereignisse in vier Ebenen** (79 aus Runde 1, 33 aus Runde 2): Spieler 35, Team 31, Liga 26, Welt 20. Davon haben 73 eine Wahl, 39 sind Berichte und Schlagzeilen zum Lesen.
 2. **Jede Antwort zeigt ihre Folgen vorher.** Kein versteckter Würfel. Gewürfelt wird nur, *ob* ein Ereignis kommt, nie, *was* eine Antwort bewirkt.
 3. **Die Wertung bleibt unberührt.** Kein Ereignis ändert Eignung, Disziplinwert, Erschöpfung oder Verletzungsrisiko. Die Hebel sind Kasse, Moral, Vertrauen, Beziehung, Fans und angekündigtes Fehlen.
 4. **Geld hat immer eine Gegenseite.** Strafen und Gebühren gehen in den Liga-Topf, Sponsorgeld kommt aus dem Sponsor-Topf, ein Vorschuss kommt aus dem Gehalt zurück. Nichts entsteht aus dem Nichts.
-5. **Ampel je Ereignis:** 🟢 58 sind sicher und können so gebaut werden. 🟡 18 brauchen vorher das Rechenmodell (Geld-Plus, Training, Fehlen). 🔴 3 warten auf ein anderes System oder auf dein Ja (Welt-Zwischenschock, Doping, Schiri).
+5. **Ampel je Ereignis:** 🟢 86 sind sicher und können so gebaut werden. 🟡 23 brauchen vorher das Rechenmodell (Geld-Plus, Training, Fehlen). 🔴 3 warten auf ein anderes System oder auf dein Ja (Welt-Zwischenschock, Doping, Schiri).
 6. **Drei neue Bausteine** tragen den Katalog (Abschnitt 6): die **Zusage** (ein Versprechen mit „gehalten“ und „gebrochen“), die **Gewöhnung** (dieselbe nette Geste wirkt beim Wiederholen schwächer) und die **Liga-Akte** (die Liga merkt sich Streit und Vergehen).
 7. **Textprobe liegt bei** (Abschnitt 8): zwölf Schlagzeilen der Liga-Zeitung und sechs Briefe. Briefe ernst, Humor nur in der Zeitung.
+8. **Der Arenabote hat einen Baukasten** (Abschnitt 9): 60 Bausteine für zwölf Meldungen je Ausgabe, eine Füllregel und Regeln für Texte, die nicht komisch klingen.
+9. **Welt-Ereignisse sind Pflicht** (Chris, 21.12., Abschnitt 5): rot im Postfach, „Weiter“ bleibt gesperrt, bis sie abgehandelt sind, und die Leertaste springt zuerst zu ihnen.
 
 ---
 
@@ -29,7 +33,7 @@ Mockup: `public/mockups/ereignis-katalog-21-12.html` (sechs Ansichten, klickbar)
 | **Brief** | Post an dein Team mit zwei oder drei Antworten. Privat. | ja (3 je Halbserie, je einer aus Spieler, Team, Liga) |
 | **Lage** | Gilt für alle Klubs der Liga gleich, einen Spieltag vorher angekündigt, befristet. Jeder Klub antwortet für sich. | ja (der Liga-Brief) |
 | **Bericht** | Etwas ist passiert. Nur lesen, landet im Ereignisbuch und in der Zeitung. | nein |
-| **Schlagzeile** | Welt-Ebene, öffentlich. Meist nur lesen, bei W01, W02 und W05 mit Antwort für den eigenen Klub. | nein |
+| **Schlagzeile** | Welt-Ebene, öffentlich. Meist nur lesen, bei W01, W02, W05 und W09 mit Antwort für den eigenen Klub. Immer ein roter Pflicht-Brief (Abschnitt 5). | nein |
 
 Briefe vom Teamarzt zu Leiden (S22 bis S25) zählen **nicht** ins Budget, weil das Leiden-System sie auslöst.
 
@@ -67,7 +71,7 @@ Briefe vom Teamarzt zu Leiden (S22 bis S25) zählen **nicht** ins Budget, weil d
 
 ---
 
-## 2. Ebene Spieler (25 Ereignisse, privat)
+## 2. Ebene Spieler (35 Ereignisse, privat)
 
 Ein Brief kommt nur, wenn er zur Figur passt (Traits und Persönlichkeit). Das macht die Welt glaubhaft: Geargrinder (Feisty) bekommt die Strafe, Sage (Gambler) die Schulden, Orinex (FaintHearted) das Lampenfieber.
 
@@ -98,10 +102,20 @@ Ein Brief kommt nur, wenn er zur Figur passt (Traits und Persönlichkeit). Das m
 | S23 | **Rückfall**<br>Brief · Teamarzt · Gesundheit | Sucht oder Depression nach der Heilung (20 % in der nächsten Saison). | selten | **Behandlungsplatz geben:** wie S22 <br> **Freund zur Seite stellen:** Beziehung +5, Moral +3 <br> **Weiterspielen lassen:** ±0 | Wie S22. | 🟡 L7 |
 | S24 | **Über den Berg**<br>Bericht · Teamarzt · Gesundheit | Ein Leiden ist geheilt oder eine Stufe besser. | bei Anlass | *Keine Wahl.* Moral +4, Eintrag in der Akte | Keins. | 🟢 L7 |
 | S25 | **Sagt den Einsatz ab**<br>Brief · Teamarzt · Gesundheit | Leiden Stufe 3 (Depression, Sucht), kleine Chance aus der Saat. | sehr selten | **Pause geben:** fehlt 1 Spieltag, Moral +3 <br> **Kapitän schickt ihn:** er spielt, Moral −6, Beziehung zum Kapitän −5 <br> **Platz im Psychologischen Dienst:** Kosten wie Behandlung, fehlt 1 Spieltag | Einziger Brief ohne Vorlauf. Kommt nur vor dem Aufstellen, nie danach. | 🟡 L7 |
+| S26 | **Wunschdisziplin**<br>Brief · Kabine · Sport · *Runde 2* | Seine Lieblingsdisziplin der Saison war zweimal dran und er stand beide Male nicht drin. | höchstens 1 je Halbserie | **Einsatz zusagen:** Zusage „1 Einsatz in seiner Lieblingsdisziplin in 3 Spieltagen“: Moral +4 sofort, gehalten +3, gebrochen −8 <br> **Erklären, warum nicht:** Moral −2, Beziehung zum Kapitän +2 <br> **Abwinken:** Moral −5 | Die Zusage bindet die Aufstellung, nicht die Wertung. Wer zusagt, stellt vielleicht schwächer auf. Das ist der Preis. | 🟢 E4 |
+| S27 | **Starallüren**<br>Brief · Kabine · Kabine · *Runde 2* | Spieler bis 23 Jahre nach drei Einsätzen klar über Erwartung. Egomaniac und Diva trifft es öfter. | selten | **Kapitän holt ihn runter:** Moral −3, Beziehung zum Kapitän +4, Kabine Moral +1 <br> **Laufen lassen:** ±0 jetzt, „Platzhirsch“ (T01) wird wahrscheinlicher <br> **Öffentlich loben:** Moral +4, Fans +1, zwei ältere Mitspieler Moral −2 | Klein. Kein Hebel berührt Entwicklung oder Potenzial. | 🟢 E5 |
+| S28 | **Auslandsklub lockt**<br>Brief · Verträge · Markt · *Runde 2* | Ein Auslandsklub hat ihn auf dem Zettel, ein Angebot gibt es noch nicht. Mercenary und Ambitious werden unruhiger. | höchstens 1 je Saison | **Gespräch führen:** Moral +2, er bleibt ruhig bis zum Fenster <br> **Zukunft zusagen:** Zusage „Angebot zur Verlängerung am Vertragsende“: Moral +5, gebrochen −10 und Fans −2 <br> **Ziehen lassen:** zum Verkauf vorgemerkt, Moral +1, Fans −1 | Verrät keinen Preis (Nebel-Regel) und ist kein vorzeitiges Verlängern. | 🟢 E7 |
+| S29 | **Verletzter langweilt sich**<br>Brief · Teamarzt · Gesundheit · *Runde 2* | Verletzt, noch mindestens vier Spieltage Ausfall. | höchstens 1 je Verletzung | **Als Helfer ins Training holen:** Moral +3, Beziehung zu zwei Mitspielern +4 <br> **Heimaturlaub geben:** Moral +6, Beziehung zur Kabine −2 <br> **Nichts tun:** Moral −3 | Heilung und Ausfalldauer bleiben unberührt. | 🟢 E4 |
+| S30 | **Comeback**<br>Bericht · Liga-Zeitung · Gesundheit · *Runde 2* | Erster Einsatz nach mindestens fünf Spieltagen Ausfall. | bei Anlass | *Keine Wahl.* Spieler Moral +3, Fans +1 | Keins. | 🟢 E3 |
+| S31 | **Fanpost**<br>Brief · Fanblock · Fans · *Runde 2* | Ein Kind schreibt einem Spieler. Trifft eher beliebte und auffällige Figuren. | selten | **Zum Training einladen:** Fans +2, Spieler Moral +2 <br> **Autogramm schicken:** Fans +1 | Fans als Hebel, deshalb kleine Schritte. | 🟢 E6 |
+| S32 | **Nebenbei ein Laden**<br>Brief · Kabine · Geld · *Runde 2* | Ein Spieler ab 30 will in der Stadt eine Taverne oder Schmiede aufmachen. Mercenary häufiger. | 1 je Spieler | **Erlauben:** Moral +5, Fans +1, sein Training −10 % für 3 Spieltage <br> **Erst nach der Saison:** Moral −1 <br> **Verbieten:** Moral −5 | Training als Hebel, hier nur nach unten. Trotzdem vorher rechnen. | 🟡 E4 |
+| S33 | **Familienzuwachs**<br>Bericht · Kabine · Persönlich · *Runde 2* | Aus der Saat, Spieler zwischen 24 und 36 Jahren. | selten | *Keine Wahl.* Spieler Moral +5, Kabine Moral +1 | Keins. | 🟢 E4 |
+| S34 | **Gegen den alten Klub**<br>Brief · Kabine · Persönlich · *Runde 2* | Das nächste Spiel geht gegen den Klub, der ihn verkauft hat. | 1 je Saison und Spieler | **Einsatz zusagen:** Zusage „Einsatz gegen den Ex-Klub“: Moral +4 sofort, gehalten +2, gebrochen −6 <br> **Binde für einen Tag:** Moral +6, Kapitän Moral −2 <br> **Schonen:** Moral −2 | Bindet nur die Aufstellung. | 🟢 E4 |
+| S35 | **Sündenbock**<br>Brief · Kabine · Fans · *Runde 2* | Knappe Niederlage, er war klar der Schwächste. Die Zeitung nennt seinen Namen. | höchstens 1 je Halbserie | **Öffentlich hinter ihn stellen:** Moral +5, Fans −1 <br> **Intern klären:** Moral +1 <br> **Schweigen:** Moral −4, Beziehung zum Kapitän −2 | Klein. Die Zeitung nennt nur, was öffentlich war. | 🟢 E4 |
 
 ---
 
-## 3. Ebene Team (22 Ereignisse, privat; Fans teils öffentlich)
+## 3. Ebene Team (31 Ereignisse, privat; Fans teils öffentlich)
 
 Drei Gruppen: **Kabine** (T01 bis T10), **Verein** mit Vorstand, Sponsor und Gebäuden (T11 bis T16, T21) und **Fans und Öffentlichkeit** (T17 bis T20, T22).
 
@@ -129,10 +143,19 @@ Drei Gruppen: **Kabine** (T01 bis T10), **Verein** mit Vorstand, Sponsor und Geb
 | T20 | **Fan-Info der Woche**<br>Bericht · Fanblock · Fans (Teile gibt es schon) | Die Fanbasis wächst, das Stadion ist voll, eine Serie läuft. | gebündelt | *Keine Wahl.* Nur lesen | Keins. | 🟢 E3 |
 | T21 | **Sondertrikot**<br>Brief · Gebäude · Geld | Fanshop ab Stufe 2 und ein Spieler mit Lauf oder Beiname. | höchstens 1 je Saison | **Auflegen:** Kasse −0,5 C jetzt, +0,2 C je Heimspiel für 5 Heimspiele, solange er im Kader ist <br> **Lassen:** ±0 | Plus-Geschäft. Ertrag an die Fanshop-Stufe binden und im Modell prüfen. | 🟡 E6 |
 | T22 | **Beschwerde über den Schiri**<br>Brief · Liga & Spieltag · Sport | Knappe Niederlage mit einer Strafe gegen das eigene Team. | bei Anlass | **Protest einlegen:** Kasse −0,3 C (an den Liga-Topf), Fans +2, Liga-Akte +1 <br> **Über die Zeitung sticheln:** Fans +3, Liga-Akte +2 <br> **Schweigen:** ±0 | Ändert nie ein Ergebnis. Die Liga-Akte wirkt erst mit dem Dreck-System (Wiederholungstäter). | 🟢 E6 |
+| T23 | **Dieb in der Kabine**<br>Brief · Kabine · Kabine · *Runde 2* | Aus der Saat. In der Kabine fehlt etwas. | selten | **Kapitän klärt es:** Beziehung zweier Spieler −5, Kabine Moral +1 <br> **Klub ersetzt den Schaden:** Kasse −0,3 C (an die Spieler), Kabine Moral +2 <br> **Aussitzen:** Kabine Moral −2 | Klein. | 🟢 E5 |
+| T24 | **Strafenkatalog**<br>Brief · Kabine · Kabine · *Runde 2* | Zweites Vergehen im Kader in einer Saison. Der Kapitän schlägt eine Mannschaftskasse vor. | höchstens 1 je Saison | **Einführen:** „Strafe nach Vergehen“ (S01) kommt diese Saison seltener, Feisty und Renegade Moral −2 <br> **Dem Kapitän überlassen:** Kapitän Moral +2, Wirkung halb <br> **Ablehnen:** ±0 | Ändert nur, wie oft ein Brief kommt. Karten und Sperren bleiben, wie sie sind. | 🟢 E5 |
+| T25 | **Einstand**<br>Brief · Kabine · Kabine · *Runde 2* | Nach einem Transferfenster mit Neuzugängen, alle in einem Brief. | höchstens 1 je Fenster | **Einstandsabend:** Kasse −0,2 C (Ausgabe in der Stadt), Beziehung der Neuen zur Kabine +5 <br> **Kapitän nimmt sie an die Hand:** Beziehung der Neuen zum Kapitän +3 <br> **Nichts tun:** ±0, „Heimweh“ (S21) wird wahrscheinlicher | Klein. | 🟢 E5 |
+| T26 | **Der Vorstand ist zufrieden**<br>Brief · Vorstand · Geld · *Runde 2* | Nach Spieltag 10 liegt der Klub mindestens drei Ränge über dem Saisonziel. | höchstens 1 je Saison | **Prämie für den Kader:** Kasse −1,0 C (an die Spieler), Kader Moral +3 <br> **Spielraum erbitten:** im nächsten Vorstandsgespräch eine Bitte mehr, Vertrauen −0,1 <br> **Bescheiden bleiben:** Vertrauen +0,1 | Gegenstück zu T12, darf nicht größer sein. Der Vorstand gibt kein neues Geld. | 🟢 E6 |
+| T27 | **Maskottchen-Wahl**<br>Brief · Fanblock · Fans · *Runde 2* | Einmal je Spielstand, in Saison 1 oder 2. Drei Vorschläge aus Klubname und Rasse. | einmal je Spielstand | **Einen der drei Vorschläge nehmen:** Fans +1, der Name bleibt und taucht in der Zeitung auf <br> **Die Fans abstimmen lassen:** Fans +2, du hast keinen Einfluss auf den Namen | Reine Zierde mit Gedächtnis. | 🟢 E6 |
+| T28 | **Auswärtsfahrt der Fans**<br>Brief · Fanblock · Fans · *Runde 2* | Vor einem Derby oder einem Spiel gegen den Tabellennachbarn auswärts. | 1 je Saison | **Sonderzug bezuschussen:** Kasse −0,4 C (an die Zuschauer), Fans +3 <br> **Grußwort schicken:** Fans +1 <br> **Nichts tun:** ±0 | Fans als Geldhebel, deshalb kleiner Schritt. | 🟢 E6 |
+| T29 | **Kapitän fällt aus**<br>Brief · Kabine · Kabine · *Runde 2* | Der Kapitän ist mindestens drei Spieltage verletzt oder wurde verkauft. | bei Anlass | **Vize rückt auf:** ±0 <br> **Kabine wählt:** Gewählter Moral +5, Verlierer −3, Kabine Moral +1 <br> **Eigenen Kandidaten setzen:** Kandidat Moral +6, Vize −5 | Kein neuer Hebel, die Kapitänsrolle gibt es schon. | 🟢 E5 |
+| T30 | **Der Zeugwart geht**<br>Bericht · Kabine · Persönlich · *Runde 2* | Einmal je Spielstand, aus der Saat. | einmal je Spielstand | *Keine Wahl.* Ein Satz in der Zeitung, Kabine Moral +1 | Keins. | 🟢 E3 |
+| T31 | **Freundschaftsspiel in der Pause**<br>Brief · Liga & Spieltag · Geld · *Runde 2* | Ein Auslandsklub lädt in der Saisonpause ein. | 1 je Saison | **Annehmen:** Kasse +0,5 C (von den Zuschauern dort), Kader Moral +1 <br> **Mit der zweiten Reihe:** Kasse +0,3 C, Bankspieler Moral +2 <br> **Absagen:** ±0 | Geld-Plus. Zählt nie als Einsatz, bringt keine Entwicklung und keine Verletzung. | 🟡 E6 |
 
 ---
 
-## 4. Ebene Liga (18 Ereignisse, öffentlich, für alle gleich)
+## 4. Ebene Liga (26 Ereignisse, öffentlich, für alle gleich)
 
 Berichte und Gerüchte stehen in der Liga-Zeitung. Lagen (L09 bis L15 und L18) gelten für beide Ligen und alle 40 Klubs gleich, sind befristet und werden einen Spieltag vorher angekündigt. Nach dem Spieltag zeigt die Zeitung, wie die Liga geantwortet hat. **Je Halbserie wird genau eine Lage gezogen**, also zwei von acht je Saison. So sieht jede Saison anders aus, und keine Lage wird zur Gewohnheit.
 
@@ -156,12 +179,36 @@ Berichte und Gerüchte stehen in der Liga-Zeitung. Lagen (L09 bis L15 und L18) g
 | L16 | **Dopingkontrolle**<br>Brief · Liga & Spieltag · Sport | Zufall, Spitzenteams etwas öfter (Bibel). | wartet auf das Doping-System | **Hinnehmen:** Sperre und Strafe laut Liga <br> **Einspruch:** Gebühr, zweite Probe | Wartet auf das Dreck-System. Hier steht nur die Brief-Form. | 🔴 E10 |
 | L17 | **Schiri unter Verdacht**<br>Bericht · Liga-Zeitung · Sport | Ein Schiedsrichter mit dem Zug „bestechlich“ fällt auf. | wartet auf Schiri-Charaktere | *Keine Wahl.* Offizielle Meldung, Folgen laut Liga | Wartet auf das Dreck-System. | 🔴 E10 |
 | L18 | **Stadtfest**<br>Lage · Liga & Spieltag · Fans | Aus der Saat, für alle Klubs am selben Spieltag. | höchstens 1 je Saison | **Stand bezahlen:** Kasse −0,5 C (an die Stadt), Fans +3 <br> **Zwei Spieler schicken:** Fans +4, die zwei Moral −2 <br> **Absagen:** Fans −2 | Keins. | 🟢 E8 |
+| L19 | **Kampfansage**<br>Brief · Liga & Spieltag · Fans · *Runde 2* | Der Erzrivale oder Tabellennachbar stichelt öffentlich vor dem direkten Spiel. | höchstens 1 je Halbserie | **Zurücksticheln:** Kader Moral +2, Fans +1, Liga-Akte +1 <br> **Auf dem Platz antworten:** bei Sieg im direkten Spiel Moral +4 und Fans +2, bei Niederlage Moral −2 <br> **Schweigen:** ±0 | Die Antwort ändert nichts am Spiel, nur an dem, was danach kommt. | 🟢 E6 |
+| L20 | **Manager-Wette**<br>Brief · Liga & Spieltag · Geld · *Runde 2* | Zwei Manager vor dem direkten Spiel, Mensch oder KI. | höchstens 1 je Saison und Paar | **Annehmen:** der Verlierer zahlt 0,5 C an den Sieger, bei Remis nichts <br> **Um die Ehre:** kein Geld, Sieger Fans +1 <br> **Ablehnen:** ±0 | Geld zwischen zwei Menschen ist eine Hintertür für Absprachen. Deshalb fester kleiner Betrag, nie frei wählbar. | 🟡 E6 |
+| L21 | **Trainerstuhl wackelt**<br>Schlagzeile · Liga-Zeitung · Sport · *Runde 2* | Ein KI-Klub fällt beim Vertrauen seines Vorstands unter eine Schwelle. | bei Anlass | *Keine Wahl.* Nur lesen | Stufe 1 ist nur Erzählung. Stufe 2 (der Klub bekommt einen Manager mit anderer Art) erst nach eigener Prüfung. | 🟡 E3 |
+| L22 | **Zuschauerrekord**<br>Bericht · Liga-Zeitung · Fans (Teile gibt es schon) · *Runde 2* | Höchste oder niedrigste Auslastung des Spieltags. | bei Anlass | *Keine Wahl.* Nur lesen | Keins. | 🟢 E3 |
+| L23 | **Aufsteiger und Absteiger**<br>Schlagzeile · Liga-Zeitung · Sport · *Runde 2* | Saisonwechsel: wer zwischen Liga 1 und Liga 2 wechselt. | 1 je Saison | *Keine Wahl.* Nur lesen | Keins, die Regeln dazu gelten ohnehin. | 🟢 E3 |
+| L24 | **Team der Halbserie**<br>Bericht · Liga-Zeitung · Sport · *Runde 2* | Nach Spieltag 10 und 20: die besten sechs Spieler der Liga nach PP. | 2 je Saison | *Keine Wahl.* Gewählte Spieler Moral +3 | Klein. | 🟢 E3 |
+| L25 | **Pechvogel der Woche**<br>Bericht · Liga-Zeitung · Sport · *Runde 2* | Die knappste Niederlage des Spieltags. | je Spieltag möglich | *Keine Wahl.* Nur lesen | Keins. | 🟢 E3 |
+| L26 | **Wer wird Meister?**<br>Bericht · Liga-Zeitung · Sport · *Runde 2* | Vor Spieltag 1 und nach Spieltag 10: Tipp der Kapitäne. | 2 je Saison | *Keine Wahl.* Nur lesen | Nebel-Regel: der Tipp nutzt nur, was öffentlich ist (Tabelle, Vorsaison). | 🟢 E3 |
 
 ---
 
-## 5. Ebene Welt (14 Ereignisse, öffentlich)
+## 5. Ebene Welt (20 Ereignisse, öffentlich)
 
 Stufe 1 ist reine Erzählung zu Zahlen, die es schon gibt (Weltfaktor, Geldwerte der Gebiete, Auslandsklubs). Sie ändert nichts an der Rechnung. Stufe 2 (W05, zweiter Teil von W06) ist neue Mechanik und kommt **nur nach Modellrechnung und Chris' Ja**.
+
+### Welt-Ereignisse sind Pflicht-Briefe (Chris, 21.12. 21:29)
+
+> „Sorge dann auf jeden Fall dafür, wenn so Weltevents sind, dass man die nicht einfach überspringt, sondern die sind rot markiert in der Inbox. Und man kann erst weitergehen, wenn man die abgehandelt hat. Und mit Leertaste springt man natürlich dann auch immer priorisiert zu diesen Inbox-Dingern, bis man die alle durch hat.“
+
+So setzt der Katalog das um:
+
+- **Rot im Postfach.** Jedes Welt-Ereignis (W01 bis W14) kommt als roter Pflicht-Brief in den Raum „Pflicht“ ganz oben, zusätzlich zur Meldung in der Liga-Zeitung. Es nutzt den vorhandenen Weg der roten Pflicht-Meldungen für Verletzung und Sperre (`docs/design/inbox-pflicht-meldungen-16-12.md`), es wird nichts Zweites gebaut.
+- **„Weiter“ ist gesperrt**, solange ein Pflicht-Brief offen ist. Der Knopf zeigt, wie viele offen sind.
+- **Die Leertaste springt zuerst zum nächsten offenen Pflicht-Brief**, vor allen anderen roten Punkten des Spieltags, so lange, bis alle durch sind. Erst dann geht sie weiter.
+- **Abgehandelt heißt:** Bei einer Schlagzeile ohne Wahl reicht Öffnen und „Zur Kenntnis genommen“. Bei einer Welt-Meldung mit Wahl (W01, W02, W05, W09) muss eine Antwort gewählt sein. Für diese Briefe gibt es deshalb **keine Frist und keine stille Standardantwort** für den Menschen, der am Zug ist.
+- **„Alle gelesen“ lässt Pflicht-Briefe aus.** Der vorhandene Knopf räumt wie heute nur den Raum „Info“ auf.
+- **Mehrspieler:** Die Sperre gilt je Manager für das eigene „Weiter“. Hat ein Mensch den Bereich `ereignisse` delegiert oder ist er abwesend, antwortet die KI mit der Standardantwort, damit kein Spieltag hängt. KI-Teams bekommen dieselben Briefe und antworten nach ihrer Art.
+- **Damit die Sperre nicht nervt:** Fallen an einem Spieltag mehrere Welt-Meldungen an, stehen sie zusammen in **einem** roten Welt-Brief. Die großen (W01, W02, W05) kommen ohnehin höchstens einmal je Saison.
+
+*Meine Lesart:* Ich habe **alle 14** Welt-Ereignisse zur Pflicht gemacht, auch die kleinen (Abschied einer Weltlegende, Star wechselt über die Grenze). Wer nur die großen Wirtschafts-Meldungen sperren lassen will, ändert dafür eine Spalte im Katalog. Beim Bau gehört die Regel wörtlich nach `docs/regeln/` und in die Scheiben E0 (Kennzeichen „Pflicht“ im Ereignis) und E1 (erste Welt-Schlagzeile).
 
 | Nr | Ereignis | Auslöser | Wie oft | Antworten und feste Folgen | Risiko fürs Balancing | Ampel, Scheibe |
 |---|---|---|---|---|---|---|
@@ -179,6 +226,12 @@ Stufe 1 ist reine Erzählung zu Zahlen, die es schon gibt (Weltfaktor, Geldwerte
 | W12 | **Abschied einer Weltlegende**<br>Schlagzeile · Liga-Zeitung · Persönlich | Karriereende eines Auslandsstars. | bei Anlass | *Keine Wahl.* Nur lesen | Keins. Ton würdig. | 🟢 E3 |
 | W13 | **Kaufrausch**<br>Schlagzeile · Liga-Zeitung · Markt | Ein reiches Gebiet hat nach einem Boom viel Kasse. | zum Transferfenster | *Keine Wahl.* Vorwarnung: Angebote aus diesem Gebiet sind wahrscheinlicher | Nur Erzählung zu vorhandenen Zahlen. | 🟢 E7 |
 | W14 | **Krankenakte der Welt**<br>Schlagzeile · Liga-Zeitung · Gesundheit | Ein Auslandsstar bekommt ein schweres Leiden (Leiden gelten in allen Ligen). | bei Anlass | *Keine Wahl.* Nur lesen | Ton ernst, kein Witz. | 🟢 L7 |
+| W15 | **Was macht eigentlich …?**<br>Bericht · Liga-Zeitung · Persönlich · *Runde 2* | Ein früherer Spieler deines Klubs erreicht im Ausland einen Meilenstein. | selten | *Keine Wahl.* Nur lesen | Keins. | 🟢 E7 |
+| W16 | **Die reichsten Klubs der Welt**<br>Schlagzeile · Liga-Zeitung · Geld · *Runde 2* | Saisonwechsel: Rangliste nach Vermögen. | 1 je Saison | *Keine Wahl.* Nur lesen | Nur Ränge, keine fremden Kontostände, falls die nicht öffentlich sind. | 🟢 E1 |
+| W17 | **Auf und Ab im Ausland**<br>Schlagzeile · Liga-Zeitung · Sport · *Runde 2* | Saisonwechsel: Auf- und Abstieg in den Auslandsligen. | 1 je Saison | *Keine Wahl.* Nur lesen | Keins. | 🟢 E3 |
+| W18 | **Handelsstreit zweier Gebiete**<br>Schlagzeile · Liga-Zeitung · Welt · *Runde 2* | Aus der Saat. Zwei Gebiete liegen im Streit. | höchstens 1 in zwei Saisons | *Keine Wahl.* Nur lesen | Stufe 1 ist nur Erzählung. Stufe 2 (zwischen beiden ein Fenster lang weniger Transfers) erst nach Modell. | 🟡 E9 |
+| W19 | **Talentwanderung**<br>Schlagzeile · Liga-Zeitung · Markt · *Runde 2* | Ein Gebiet verliert in einem Fenster auffällig viele junge Spieler an ein anderes. | 1 je Saison | *Keine Wahl.* Nur lesen | Nur Erzählung zu Wechseln, die es wirklich gab. | 🟢 E7 |
+| W20 | **Rekord-Ablöse der Welt**<br>Schlagzeile · Liga-Zeitung · Markt · *Runde 2* | Die höchste Ablöse eines Fensters weltweit. | zum Transferfenster | *Keine Wahl.* Nur lesen | Nur, wenn gezahlte Ablösen ohnehin öffentlich sind. | 🟢 E3 |
 
 ---
 
@@ -200,21 +253,24 @@ Dazu zwei kleine Ergänzungen: ein neuer Absender **Fanblock** (neben den acht v
 
 | Risiko | Wo es auftaucht | Antwort im Entwurf |
 |---|---|---|
-| **Moral mit Geld kaufen** | S01, S04, T05, T06 | Gewöhnung. Dazu das Budget: höchstens 6 Briefe je Saison. |
-| **Geld-Plus aus dem Nichts** | S17, T13, T16, T21, L10 | Geld kommt aus einem vorhandenen Topf oder von den Zuschauern. Alle 🟡. |
+| **Moral mit Geld kaufen** | S01, S04, T05, T06, T26 | Gewöhnung. Dazu das Budget: höchstens 6 Briefe je Saison. |
+| **Geld-Plus aus dem Nichts** | S17, T13, T16, T21, T31, L10 | Geld kommt aus einem vorhandenen Topf oder von den Zuschauern. Alle 🟡. |
 | **Gummiband** (Arme bekommen mehr) | T16 Gönner | gleiche Chance für jeden Klub, nicht nach Kassenstand. |
 | **Ein Star fehlt am falschen Tag** | S02, S14, S25, L14 | immer angekündigt, nie Spieltag 1, 10, 20, nie vor einem Derby, bei der Grippe nie der Beste. |
 | **Training als Hintertür** | S09, S17, T04, T13 | nur ein Spieler, nur eine Woche bis fünf Spieltage. Alle 🟡. |
-| **Zusagen ohne Preis** | S03, S07, T12, T14, T18 | gebrochen wiegt immer schwerer als gehalten. |
+| **Zusagen ohne Preis** | S03, S07, S26, S28, S34, T12, T14, T18 | gebrochen wiegt immer schwerer als gehalten. |
 | **Fans als Geldhebel** | T17 bis T19, L10, L12, L18 | Fans wirken nur über den vorhandenen Weg zu den Zuschauern, Schritte von höchstens ±5. |
 | **Pech und Glück ungleich** | alle | gleiche **Anzahl** für alle (Ruhige Woche füllt auf), der Inhalt hängt an der Figur. |
+| **Sperre nervt** (Chris: Welt-Ereignisse sind Pflicht) | alle W | mehrere Welt-Meldungen eines Spieltags in einem Brief, Lesen genügt bei Schlagzeilen ohne Wahl, delegiert oder abwesend sperrt nie. |
+| **Geld zwischen zwei Menschen** | L20 Manager-Wette | fester kleiner Betrag (0,5 C), höchstens einmal je Saison und Paar, nie frei wählbar. 🟡 |
+| **Mehr Vorrat, gleicher Takt** | Runde 2 | Die 33 neuen Ereignisse ändern nichts am Takt. Es bleiben 3 Briefe je Halbserie. Mehr Vorrat heißt weniger Wiederholung, nicht mehr Post. |
 | **KI findet die beste Antwort** | alle Briefe | Abnahme am Modell: keine Antwort wird von mehr als 60 % oder weniger als 15 % der KI-Teams gewählt. |
 
 **Überschlag, nicht gemessen:** Wer bei allen sechs Briefen einer Saison die teure, nette Antwort wählt, gibt etwa 4 bis 5 C aus (rund 4 % der Jahreseinnahmen von etwa 106 C) und bekommt dafür verteilt etwa +30 Moral, mit Gewöhnung eher +20. Wer nie zahlt, spart das Geld und liegt etwa 25 Moral darunter. Beides ist spürbar, keines kippt eine Saison.
 
 **Messung (nur nach Chris' Ja):** ein Rechenmodell über 40 Saisons und 40 Teams mit der KI-Antworttabelle, ausgewertet nach Kasse, Moral, Antwortverteilung und Anzahl je Team. Kein Saisonlauf.
 
-**Zuordnung zu den Scheiben:** E0: 1 · E1: 4 · E3: 13 · E4: 11 · E5: 12 · E6: 14 · E7: 5 · E8: 9 · E9: 2 · E10: 3 · L7: 5.
+**Zuordnung zu den Scheiben:** E0: 1 · E1: 5 · E3: 23 · E4: 17 · E5: 17 · E6: 21 · E7: 8 · E8: 9 · E9: 3 · E10: 3 · L7: 5.
 
 ---
 
@@ -310,34 +366,203 @@ Regeln, die die Probe einhält: Der Witz trifft Klubs, Geld und Eitelkeit, **nie
 
 ---
 
-## 9. Mockup
+## 9. Der Arenabote: Baukasten für jede Ausgabe (Chris, 21.12.)
 
-Datei `public/mockups/ereignis-katalog-21-12.html`, reines HTML, CSS und Inline-JS, keine Netzzugriffe, Schriften lokal. Schalter in der Adresse: `?szene=brief|zeitung|spielerakte|teamakte|welt|katalog`, dazu `&brief=1..6` und `&still=1`.
+> „Der Arenabote ist cool! Können wir genug Bausteine schaffen, dass wir die eine Seite jeden Spieltag mit coolen Infos dynamisch befüllen können?“
 
-| Ansicht | Was sie zeigt |
+Ja. Die Seite hat feste Plätze. Jeder Platz zieht aus einem Vorrat von Bausteinen. Jeder Baustein liest Zahlen, die das Spiel nach dem Spieltag ohnehin hat, und meldet sich nur, wenn er etwas zu sagen hat. Die Zeitung rechnet nichts und ändert nichts.
+
+### 9.1 Die Seite: sieben Plätze, zwölf Meldungen
+
+| Platz | Meldungen | Was dort steht |
+|---|---|---|
+| **A Aufmacher** | 1, groß, mit Bild und Zitat | die wichtigste Meldung des Spieltags |
+| **B Tabelle** | 1 | Schlagzeile zur Lage, Tabelle mit dem eigenen Klub |
+| **C Mittelreihe** | 3, mit Bild | Sport, Menschen, Fans, Geld |
+| **D Gerüchteküche** | 2, mit Knopf (merken, Scouting-Auftrag) | Markt und Scouting |
+| **E Aus aller Welt** | 2 | Welt |
+| **F Kasten** | 1, mit Grafik oder Rangliste | Zahlen der Liga |
+| **G Kurz notiert** | 2, kurz | Buntes, Leser, Vorschau |
+
+Dazu drei **Sonderausgaben**, die denselben Aufbau nutzen: Halbzeit (nach Spieltag 10, mit Team der Halbserie und Fenster-Bilanz), Schlussausgabe (nach Spieltag 20, mit Meister, Abschieden, Rangliste der Saison) und die Welt-Sonderausgabe zum Saisonwechsel, wenn der Weltfaktor springt.
+
+### 9.2 Die 60 Bausteine
+
+„Immer“ heißt: Dieser Baustein hat an jedem Spieltag etwas zu melden. Die Spalte „Liest“ nennt die Daten in einfachen Worten. Wo ein Ereignis aus dem Katalog dahintersteht, steht seine Nummer.
+
+**Sport**
+
+| Nr | Baustein | Platz | Liest | Wann |
+|---|---|---|---|---|
+| Z01 | Lage an der Spitze | B | Tabelle | immer |
+| Z02 | Kampf im Keller | B, C | Tabelle | ab Spieltag 4 |
+| Z03 | Spiel des Spieltags | A, C | knappstes oder höchstes Ergebnis | immer |
+| Z04 | Überraschung | A, C | Ergebnis gegen die Kaderstärke | bei Anlass |
+| Z05 | Kantersieg | C, G | Ergebnisse | bei Anlass |
+| Z06 | Serie | A, C | Siege, Niederlagen oder ungeschlagen in Folge | ab drei in Folge |
+| Z07 | Serie gerissen | C | wie Z06 | bei Anlass |
+| Z08 | Spieler des Spieltags | A, C | meiste PP | immer |
+| Z09 | Disziplin des Spieltags | C, G | bester Einzelwert einer Disziplin | immer |
+| Z10 | Rekord | A, C | Rekordbuch (L02) | bei Anlass |
+| Z11 | Pechvogel | G | knappste Niederlage (L25) | immer |
+| Z12 | Helfer des Spieltags | G | Support-Wert | immer |
+| Z13 | Derby | A, C | Erzrivalität (L06) | bei Anlass |
+| Z14 | Vorschau | F, G | Spielplan und Tabelle | immer |
+| Z15 | Team der Halbserie | A, C | PP der Halbserie (L24) | nach Spieltag 10 und 20 |
+| Z16 | Meister, Aufsteiger, Absteiger | A, B | Endstand (L23) | Saisonende |
+| Z17 | Drei-Punkte-Jäger | G | wer in den großen Disziplinen die meisten Dreier holt | ab Spieltag 5 |
+| Z18 | Aus der anderen Liga | C, G | Tabelle der anderen Liga | immer |
+
+**Menschen**
+
+| Nr | Baustein | Platz | Liest | Wann |
+|---|---|---|---|---|
+| Z19 | Lauf | C | drei Einsätze über Erwartung (S08) | bei Anlass |
+| Z20 | Formtief | C, G | drei Einsätze unter Erwartung, nur öffentliche Leistung | bei Anlass |
+| Z21 | Meilenstein | G | Einsätze, PP der Karriere (S10) | bei Anlass |
+| Z22 | Comeback | C, G | erster Einsatz nach langer Pause (S30) | bei Anlass |
+| Z23 | Verletzung | C | Verletzung eines Stammspielers, ohne Witz | bei Anlass |
+| Z24 | Strafe und Sperre | A, C | Karten, Sperren, Geldstrafen (S01) | bei Anlass |
+| Z25 | Abschied | A, C | Karriereende (S11) | meist Saisonende |
+| Z26 | Wunderkind fällt auf | C, D | junger Spieler mit Lauf, nur seine Leistung | selten |
+| Z27 | Die Binde | G | neuer Kapitän (S05, T29) | bei Anlass |
+| Z28 | Zitat der Woche | A, G | Trait und Anlass des Spielers | immer |
+| Z29 | Beiname | G | (S13) | selten |
+
+**Geld und Markt**
+
+| Nr | Baustein | Platz | Liest | Wann |
+|---|---|---|---|---|
+| Z30 | Transfer | A, C, D | vollzogene Wechsel | in den Fenstern |
+| Z31 | Transfergerücht | D | Vormerkungen und Scouting (L07) | fast immer |
+| Z32 | Wunderkind-Gerücht | D | Talente im Ausland, nur Gebiet und Richtung (L08) | fast immer |
+| Z33 | Fenster-Bilanz | F | Käufe und Verkäufe der Liga (L04) | nach jedem Fenster |
+| Z34 | Verträge laufen aus | D | Zahl der auslaufenden Verträge je Klub | zweite Halbserie |
+| Z35 | Klub in Geldnot | C | Notkredit eines Klubs (L05) | bei Anlass |
+| Z36 | Zuschauerrekord | C, F, G | Auslastung (L22) | bei Anlass |
+| Z37 | Bau fertig | G | fertiges Gebäude eines Klubs | bei Anlass |
+| Z38 | Liga-Lage angekündigt | C, F | die Lage der Halbserie (L10 bis L18) | zweimal je Saison |
+
+**Fans und Liga**
+
+| Nr | Baustein | Platz | Liest | Wann |
+|---|---|---|---|---|
+| Z39 | Spruchband | C | Fans und Tabellenlage eines Klubs | immer |
+| Z40 | Stimmung der Liga | F | wer Fans gewonnen und verloren hat | ab Spieltag 3 |
+| Z41 | Fanaktion | G | Maskottchen, Auswärtsfahrt (T27, T28) | bei Anlass |
+| Z42 | Protest | C | (T17) | bei Anlass |
+| Z43 | Verwarnung der Liga | C | Liga-Akte ab 4 Punkten | bei Anlass |
+| Z44 | Kampfansage | C | (L19) | bei Anlass |
+
+**Welt**
+
+| Nr | Baustein | Platz | Liest | Wann |
+|---|---|---|---|---|
+| Z45 | Börse | A, E | Weltfaktor und Ausblick (W01 bis W03) | immer, groß zum Saisonwechsel |
+| Z46 | Gebiet der Woche | E | Geldkraft und Großereignis eines Gebiets (W04, W06) | immer |
+| Z47 | Auslandsklub | E | Not oder Kaufrausch (W09, W13) | bei Anlass |
+| Z48 | Wechsel über die Grenze | E | große Transfers der Welt (W07, W20) | in den Fenstern |
+| Z49 | Meister der Welten | E | Meister der Auslandsligen (W08) | Saisonende |
+| Z50 | Was macht eigentlich …? | E, G | frühere Spieler im Ausland (W15) | selten |
+| Z51 | Weltlegende | E | Abschied oder Krankenakte, ohne Witz (W12, W14) | bei Anlass |
+
+**Buntes und Leser**
+
+| Nr | Baustein | Platz | Liest | Wann |
+|---|---|---|---|---|
+| Z52 | So antwortete die Liga | F | wie alle Klubs auf denselben Brief geantwortet haben, nur als Zählung | wenn ein Brief mindestens fünf Klubs traf |
+| Z53 | Zahl der Woche | F | die auffälligste Zahl des Spieltags | immer |
+| Z54 | Vor einer Saison | G | Ereignisbuch und Tabelle des Vorjahrs | ab Saison 2 |
+| Z55 | Aus den Kabinen | G | Trait und Figur, aus der Saat | immer |
+| Z56 | Leserbrief vom Fanblock | G | Fans und Lage des Klubs | immer |
+| Z57 | Kleinanzeige | G | greift eine Meldung der Ausgabe auf | immer |
+| Z58 | Orakel | G | Tipp der Kapitäne (L26) | vor Spieltag 1 und zur Halbzeit |
+| Z59 | Rangliste | F | beste fünf nach PP, Support oder Siegen | immer |
+| Z60 | Korrektur | D, G | ein Gerücht aus einer früheren Ausgabe, das nicht eintrat | bei Anlass |
+
+### 9.3 So füllt sich eine Ausgabe
+
+1. **Sammeln.** Nach dem Spieltag prüft jeder Baustein, ob er etwas zu melden hat.
+2. **Punkte.** Jede Meldung bekommt Punkte: wie wichtig der Baustein ist, wie außergewöhnlich die Zahl ist und wie nah sie dem Leser ist. Der eigene Klub, der Rivale und der nächste Gegner zählen mehr.
+3. **Aufmacher zuerst.** Die Meldung mit den meisten Punkten wird Aufmacher. Danach wird Platz für Platz gefüllt.
+4. **Abwechslung.** Kein Baustein zweimal in einer Ausgabe. Derselbe Baustein steht nicht zwei Ausgaben nacheinander am selben Platz (außer der Tabelle). Kein Spieler und kein Klub öfter als zweimal je Ausgabe. Jede Ausgabe hat mindestens eine Meldung über den eigenen Klub.
+5. **Nie leer.** 15 Bausteine gehen immer (Z01, Z03, Z08, Z09, Z11, Z12, Z14, Z18, Z28, Z39, Z53, Z55, Z56, Z57, Z59). Damit ist die Seite auch an einem ruhigen Spieltag voll.
+6. **Eine Zeitung für alle.** Alle Manager einer Liga lesen dieselbe Ausgabe, nur der eigene Klub ist hervorgehoben. Chris, Franky und Ramona können also über dieselbe Schlagzeile reden.
+7. **Privat bleibt privat.** Briefe und ihre Antworten erscheinen nur als Zählung (Z52), nie mit Klubnamen. Ausnahme: Die Folge war öffentlich (Strafe, Fehlen am Spieltag).
+8. **Nebel gilt.** Die Zeitung nennt keine Zahl, die das Scouting schützt. Gerüchte nennen Namen und Richtung, nie Preise. Gerüchte über Absichten dürfen scheitern, dann druckt die Zeitung eine Korrektur (Z60).
+9. **Gedächtnis.** Die Zeitung kennt ihre alten Ausgaben: Korrektur, „Vor einer Saison“, das Spruchband, das wieder auftaucht. Alte Ausgaben kann man nachlesen.
+
+### 9.4 Reicht der Vorrat? (Überschlag, nicht gemessen)
+
+- Eine Saison hat 20 Ausgaben mit je 12 Meldungen, also **240 Meldungen**.
+- An einem normalen Spieltag melden sich schätzungsweise 25 bis 35 der 60 Bausteine. Die Auswahl ist also zwei- bis dreimal so groß wie der Platz.
+- Jeder Baustein bekommt mehrere fertig geschriebene Fassungen. Mit 6 Fassungen sind das **360 Texte**. Eine Fassung erscheint dann im Schnitt seltener als einmal je Saison, und jedes Mal mit anderen Namen.
+- **Startpaket:** die 15 Immer-Bausteine und 15 weitere mit je 4 Fassungen, also 120 Texte. Damit ist jede Ausgabe schon voll. Der Rest kommt scheibenweise dazu.
+
+### 9.5 Damit die Texte nicht komisch klingen (Chris, 21.12.)
+
+> „… was für ein Modell nutzt man für deutsche Texte, die nicht so komisch klingen sollen?“
+
+Es liegt selten am Modell und fast immer an der Machart. Deshalb gelten für alle Texte diese Regeln:
+
+- **Ganze Sätze, keine Lückentexte.** Jede Fassung ist ein fertig geschriebener Satz. Eingesetzt werden nur Namen und Zahlen.
+- **Die deutschen Fallen vorher lösen.** Jeder Klub bekommt das Merkmal Einzahl oder Mehrzahl und seinen Artikel („Die Crownless Kings zahlen“, „Well Done zahlt“). Spieler haben ihr Geschlecht schon im Spielstand (m, f, n), also gibt es je Fassung die passende Form oder einen Satz ohne Fürwort. Kein Genitiv an Namen („die Strafe für Geargrinder“). Zahlen bis zwölf als Wort, Dezimalkomma, Einheit C.
+- **Die Überschrift nennt die Tatsache, die Pointe sitzt im Nachsatz.** Höchstens eine Pointe je Meldung, kurz und trocken. Keine Pointe über Leiden, Trauer und Verletzungen.
+- **Ein Stilblatt aus deinen Beispielen.** Du markierst Zeilen mit „so ja“ und „so nicht“, daraus werden feste Regeln. Es liegt später neben den Texten im Repo.
+- **Probe vor Masse.** Je Scheibe erst 12 Zeilen, du streichst, dann der Rest.
+- **Kein Textmodell zur Laufzeit.** Alle Texte liegen fertig im Spiel. Das kostet nichts, klingt immer gleich und läuft ohne Netz.
+
+### 9.6 Namen sind anklickbar (Chris, 21.12.)
+
+> „… in der Zeitung gerne auch Teams und Spieler kontextsensitiv mit dem Underline highlighten, dass man sieht, man kann die anklicken“
+
+Jeder Spieler- und Klubname in der Zeitung ist gepunktet unterstrichen. Ein Klick öffnet die Spielerakte oder die Teamakte. Der Hover zeigt die Kurzinfo: Klasse in Klassenfarbe, Klub, Rang. Bei fremden Spielern zeigt er nur, was der Scouting-Nebel erlaubt. Dasselbe gilt in Briefen und im Ereignisbuch.
+
+### 9.7 Bau in Scheiben (gehört zu E3 „Liga-Zeitung“)
+
+| Scheibe | Inhalt |
 |---|---|
-| **Brief im Postfach** | Das Postfach, wie es heute aussieht, mit sechs Ereignis-Briefen. Rechts der Brief mit Ebene, Absender, „Deine Optionen mit Folgen“, Frist, Standardantwort, „Das merkt sich“. Ein Klick auf eine Antwort trägt sie ins Ereignisbuch ein. Links der Zähler „Briefe dieser Halbserie“. |
-| **Liga-Zeitung** | „Der Arenabote“, Ausgabe zum Spieltag: Aufmacher, Tabelle, Gerüchteküche mit Merk-Knopf, Aus aller Welt, „So antwortete die Liga“. |
-| **Ereignisbuch in der Spielerakte** | Zeitstrahl eines Spielers (Geargrinder) mit seinen Ereignissen, deiner Antwort und den Folgen. Daneben, was er sich merkt, offene Zusagen und die Gewöhnung. |
-| **Ereignisbuch in der Teamakte** | Die Saison als Band mit vier Spuren (Spieler, Team, Liga, Welt), Liste aller Einträge, Bilanz deiner Antworten, offene Zusagen, Liga-Akte. |
-| **Welt-Schlagzeile** | Die Meldung zum Saisonwechsel, wenn der Weltfaktor springt, mit Verlauf, den vier Gebieten, der Rechnung für den eigenen Klub und drei Antworten aus vorhandenen Hebeln. |
-| **Katalog** | Alle 79 Ereignisse zum Filtern nach Ebene, Feld und Ampel, mit Auslöser, Antworten und Risiko. |
+| Z-a | Seite mit sieben Plätzen, Füllregel, die 15 Immer-Bausteine, anklickbare Namen |
+| Z-b | Sport und Menschen (Z02 bis Z29) |
+| Z-c | Geld, Markt, Fans (Z30 bis Z44), Gerüchte mit Merk-Knopf |
+| Z-d | Welt und Buntes (Z45 bis Z60), Korrektur |
+| Z-e | Sonderausgaben und Archiv alter Ausgaben |
 
-**Echt** (Live-Stand Well Done, Saison 1, Spieltag 4): Spieler, Bilder, Klassen, Rassen, Alter, Traits, Kapitän, Tabelle, Gegner im Spielplan, Sponsor, Vorstandsziel, Einnahmen, Weltfaktor mit Ausblick (1,08 · 1,04 · 0,85 · 1,02 · 1,15), Auslandsklubs und Gebiete. **Erfunden:** alle Ereignisse, die Antworten der Liga, die Moral-Verläufe, die Zählerstände.
+Vor jeder Scheibe steht die Textprobe mit zwölf Zeilen.
+
 
 ---
 
-## 10. Fragen an Chris
+## 10. Mockup
 
-1. **Menge:** Passen rund 80 Ereignisse als Vorrat, oder willst du erst mit den 40 sichersten starten?
+Datei `public/mockups/ereignis-katalog-21-12.html`, reines HTML, CSS und Inline-JS, keine Netzzugriffe, Schriften lokal. Schalter in der Adresse: `?szene=brief|zeitung|spielerakte|teamakte|welt|katalog`, dazu `&brief=1..7` (7 ist der rote Welt-Brief), `&wahl=0..2`, `&wwahl=0..2` und `&still=1`. Die Leertaste springt im Mockup zum offenen Pflicht-Brief.
+
+| Ansicht | Was sie zeigt |
+|---|---|
+| **Brief im Postfach** | Das Postfach, wie es heute aussieht, mit sechs Ereignis-Briefen. Rechts der Brief mit Ebene, Absender, „Deine Optionen mit Folgen“, Frist, Standardantwort, „Das merkt sich“. Ein Klick auf eine Antwort trägt sie ins Ereignisbuch ein. Links der Zähler „Briefe dieser Halbserie“. Ganz oben der Raum **Pflicht** mit einem roten Welt-Brief; oben rechts ist „Weiter“ gesperrt, bis er abgehandelt ist. |
+| **Liga-Zeitung** | „Der Arenabote“ in **drei Ausgaben** zum Umschalten (nach Spieltag 4, Halbzeit, Saisonende), alle aus denselben zwölf Plätzen gebaut. „Bausteine zeigen“ blendet an jeder Meldung die Nummer ihres Bausteins ein. Namen von Spielern und Teams sind unterstrichen und anklickbar (Geargrinder und Well Done öffnen die Akte im Mockup). Schalter `&ausgabe=5|11|21`, `&bau=1`. |
+| **Ereignisbuch in der Spielerakte** | Zeitstrahl eines Spielers (Geargrinder) mit seinen Ereignissen, deiner Antwort und den Folgen. Daneben, was er sich merkt, offene Zusagen und die Gewöhnung. |
+| **Ereignisbuch in der Teamakte** | Die Saison als Band mit vier Spuren (Spieler, Team, Liga, Welt), Liste aller Einträge, Bilanz deiner Antworten, offene Zusagen, Liga-Akte. |
+| **Welt-Schlagzeile** | Die Meldung zum Saisonwechsel, wenn der Weltfaktor springt, mit Verlauf, den vier Gebieten, der Rechnung für den eigenen Klub und drei Antworten aus vorhandenen Hebeln. Als Pflicht-Brief markiert: „Weiter“ wird erst mit der Antwort frei. |
+| **Katalog** | Alle 112 Ereignisse zum Filtern nach Ebene, Feld und Ampel, mit Auslöser, Antworten und Risiko. Ein goldener Punkt markiert die Ereignisse aus Runde 2, Welt-Ereignisse tragen „Pflicht“. |
+
+**Echt** (Live-Stand Well Done, Saison 1, Spieltag 4): Spieler, Bilder, Klassen, Rassen, Alter, Traits, Kapitän, Tabelle, Gegner im Spielplan, Sponsor, Vorstandsziel, Einnahmen, Weltfaktor mit Ausblick (1,08 · 1,04 · 0,85 · 1,02 · 1,15), Auslandsklubs und Gebiete. **Erfunden:** alle Ereignisse, die Antworten der Liga, die Moral-Verläufe, die Zählerstände, und in der Zeitung alles nach Spieltag 4 (Tabellen der Halbzeit und zum Saisonende, Transfers, Meister).
+
+---
+
+## 11. Fragen an Chris
+
+1. **Menge:** Alle 112 Ereignisse bauen, oder erst mit den rund 40 sichersten starten?
 2. **Zusagen:** Gefällt dir das Versprechen als Antwort („2 Einsätze in 3 Spieltagen“, gehalten oder gebrochen)? Es macht Gedächtnis, kostet aber Aufmerksamkeit beim Aufstellen.
 3. **Freier Tag und Trauerfall:** Darf ein Spieler wegen eines Briefs einen Spieltag fehlen, wenn es zwei Spieltage vorher angekündigt ist? Oder soll kein Ereignis jemanden aus der Aufstellung nehmen?
 4. **Geld-Plus:** Dürfen Briefe auch Geld bringen (Werbedreh, Gönner, Sondertrikot), solange es aus einem vorhandenen Topf kommt? Oder sollen Ereignisse nur kosten?
 5. **Ton der Zeitung:** Sitzen die zwölf Schlagzeilen? Nenn mir gern die zwei besten und die zwei schwächsten, dann treffe ich den Ton bei der Masse.
-6. **Name der Zeitung:** „Der Arenabote“, oder hast du einen besseren?
+6. ~~Name der Zeitung~~ **Entschieden (Chris, 21.12.): „Der Arenabote ist cool!“**
+7. **Texte:** Welche Zeilen der Textprobe klingen für dich komisch? Zwei oder drei Beispiele reichen für das Stilblatt (Abschnitt 9.5).
+8. **Pflicht-Briefe:** Sollen wirklich alle Welt-Ereignisse „Weiter“ sperren, oder nur die großen (Börse, Boom, Schock)?
 
 ---
 
-## 11. Verbrauch dieses Threads
+## 12. Verbrauch dieses Threads
 
-Konzept, Textprobe und Mockup von Fable geschrieben, keine Subagenten. Aufteilung: **Fable 100 %, Opus 0 %, Sonnet 0 %.** Grobe Selbstschätzung 6 bis 9 Mio. Tokens (Selbstschätzungen liegen erfahrungsgemäß zu tief, die echten Zahlen stehen in der App).
+Konzept, Textprobe und Mockup von Fable geschrieben, keine Subagenten. Aufteilung: **Fable 100 %, Opus 0 %, Sonnet 0 %.** Grobe Selbstschätzung 12 bis 16 Mio. Tokens mit Runde 2 (Selbstschätzungen liegen erfahrungsgemäß zu tief, die echten Zahlen stehen in der App).
