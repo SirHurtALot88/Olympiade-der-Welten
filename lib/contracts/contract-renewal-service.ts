@@ -2384,6 +2384,7 @@ export function previewContractRenewalAction(input: {
     const vorstand = pruefeVerlaengerungGegenVorstandFreigabe(input.save.gameState, input.teamId, {
       altesGehalt: rosterEntry.salary ?? 0,
       neuesGehalt,
+      laufzeit: contractLength,
     });
     if (!vorstand.ok && vorstand.reason) vorstandBlockingReasons.push(vorstand.reason);
   }
