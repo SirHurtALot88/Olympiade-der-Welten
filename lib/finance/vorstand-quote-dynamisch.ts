@@ -7,8 +7,8 @@
  * Jede Saison (zum Saisonstart, nie mittendrin) rechnet der Vorstand je Team eine ZIELQUOTE Q* = 100 + sechs Zu- und Abschlaege (Punkte): Vertrauen, Kassenpolster, Betriebsergebnis der
  * Vorsaison, GM-Typ (Finanzwert der Identitaet), Ehrgeiz, Weltwirtschaft. Die wirksame Quote folgt Q* nur in Schritten von hoechstens 10 Punkten je Saison (Daempfung).
  *
- * BOOST-REGEL (Quote ueber 110; nur gesunde Teams, Anteil nach Angriffslust aus Ehrgeiz und GM-Typ): die Mehrkosten ueber den festen Einnahmen tragen zur Haelfte der Puffer (Fans, Marketing, Medaillen) und sonst das Polster ueber der Ruecklage, verteilt auf
- * `BOOST_LAUFZEIT` = 2 Saisons: Mehrbetrag_max = 0,5 x Puffer + Polster / 2. Daraus folgt die Boost-Grenze `boostMax` (nie ueber 150 %). Ein Boost laeuft so nie auf Pump: schrumpft das
+ * BOOST-REGEL (Quote ueber 110; nur gesunde Teams, Anteil nach Angriffslust aus Ehrgeiz und GM-Typ): die Mehrkosten ueber den festen Einnahmen tragen zu 30 % der Puffer (Fans, Marketing, Medaillen) und sonst das Polster ueber der Ruecklage, verteilt auf
+ * `BOOST_LAUFZEIT` = 2 Saisons: Mehrbetrag_max = 0,3 x Puffer + Polster / 2. Daraus folgt die Boost-Grenze `boostMax` (nie ueber 150 %). Ein Boost laeuft so nie auf Pump: schrumpft das
  * Polster, faellt die Grenze, und die Quote faellt mit (auch ohne Daempfung, der Boost ist immer gedeckt).
  *
  * Nur Gehalt: die Transfer-Quote (Ablose-Topf) bleibt die Vertrauensquote. Kein harter Deckel im Sinne des Grundsatzes: 150 % ist die Grenze dessen, was Polster und Puffer tragen koennen.
@@ -35,7 +35,7 @@ export const QUOTE_BOOST_AB = 105;
 /** Auf wie viele Saisons das Polster den Mehrbetrag ueber dem Puffer tragen muss. */
 export const BOOST_LAUFZEIT = 2;
 /** Anteil des Puffers (Fans, Marketing, Medaillen), der den Mehrbetrag mittragen darf; der Rest bleibt fuer Gebaeude, Zinsen und schlechte Jahre. */
-export const BOOST_PUFFER_ANTEIL = 0.5;
+export const BOOST_PUFFER_ANTEIL = 0.3;
 /** Polster (in Saisons Gehalt), ab dem der Vorstand neutral rechnet. */
 export const POLSTER_NEUTRAL = 0.3;
 

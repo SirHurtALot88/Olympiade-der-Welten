@@ -8,13 +8,13 @@ import { stempleVorstandGehaltBasisNeuesSpiel, vorstandQuoteDynamischAktivFuer }
 const basis: QuoteEingabe = { vertrauen: 6, polsterC: 20, zielgehalt: 80, betriebsergebnisC: 0, finanzwert: 5, ehrgeiz: 5, weltFaktor: 1, feste: 80, planbar: 100, festeVorjahr: 80, quoteVorher: 100 };
 
 describe("Boost-Grenze", () => {
-  it("haelt Polster plus halben Puffer: Liga 1 (80, Puffer 20) bei 30 C Polster 131 %, bei 60 C 150 %", () => {
-    expect(boostGrenzeFuer(80, 100, 30)).toBeCloseTo(131.25, 2);
-    expect(boostGrenzeFuer(80, 100, 60)).toBe(QUOTE_MAX);
+  it("haelt Polster plus 30 % des Puffers: Liga 1 (80, Puffer 20) bei 30 C Polster 126 %, bei 80 C 150 %", () => {
+    expect(boostGrenzeFuer(80, 100, 30)).toBeCloseTo(126.25, 2);
+    expect(boostGrenzeFuer(80, 100, 80)).toBe(QUOTE_MAX);
     expect(boostGrenzeFuer(80, 100, 500)).toBe(QUOTE_MAX);
   });
-  it("ohne Polster nur der halbe Puffer, ohne feste Einnahmen kein Boost", () => {
-    expect(boostGrenzeFuer(80, 100, -10)).toBeCloseTo(112.5, 2);
+  it("ohne Polster nur 30 % des Puffers, ohne feste Einnahmen kein Boost", () => {
+    expect(boostGrenzeFuer(80, 100, -10)).toBeCloseTo(107.5, 2);
     expect(boostGrenzeFuer(0, 100, 50)).toBe(100);
   });
 });
