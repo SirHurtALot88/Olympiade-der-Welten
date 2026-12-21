@@ -1,0 +1,236 @@
+{
+ "f_zusch_so": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "three small cheering people in thick grey fur coats with pale blue scarves and white fur hats standing close together side by side, raising their arms, one of them holds a blue flag on a pole, all three look towards the lower right, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 9641,
+  "richtung": "south-east",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-21T15:01:01Z",
+  "gen_vorher": 1140.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1139.032,
+  "dateien": [
+   "f_zusch_so.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "f_zusch_no": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "three small cheering people in thick grey fur coats with pale blue scarves and white fur hats standing close together side by side, raising their arms, one of them holds a blue flag on a pole, all three look towards the upper right, seen from behind, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 9642,
+  "richtung": "north-east",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-21T15:01:19Z",
+  "gen_vorher": 1139.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1137.032,
+  "dateien": [
+   "f_zusch_no.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "w_zusch_so": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "three small cheering desert nomads in sand coloured robes and turbans with turquoise sashes standing close together side by side, raising their arms, one of them holds a turquoise flag on a pole, all three look towards the lower right, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, turquoise accents",
+  "saat": 9655,
+  "richtung": "south-east",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-21T15:03:49Z",
+  "gen_vorher": 1133.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1131.032,
+  "dateien": [
+   "w_zusch_so.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "w_zusch_no": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "three small cheering desert nomads in sand coloured robes and turbans with turquoise sashes standing close together side by side, raising their arms, one of them holds a turquoise flag on a pole, all three look towards the upper right, seen from behind, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, turquoise accents",
+  "saat": 9658,
+  "richtung": "north-east",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-21T15:04:07Z",
+  "gen_vorher": 1131.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1130.032,
+  "dateien": [
+   "w_zusch_no.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "h_zusch_so": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "three small cheering horned demons with dark skin and glowing orange eyes standing close together side by side, raising their arms, one of them holds a tattered red flag on a pole, all three look towards the lower right, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers",
+  "saat": 9659,
+  "richtung": "south-east",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-21T15:04:25Z",
+  "gen_vorher": 1130.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1129.032,
+  "dateien": [
+   "h_zusch_so.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "h_zusch_no": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "three small cheering horned demons with dark skin and glowing orange eyes standing close together side by side, raising their arms, one of them holds a tattered red flag on a pole, all three look towards the upper right, seen from behind, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers",
+  "saat": 9662,
+  "richtung": "north-east",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-21T15:04:39Z",
+  "gen_vorher": 1129.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1127.032,
+  "dateien": [
+   "h_zusch_no.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "m_zusch_so": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "three small cheering swamp folk in ragged hooded purple cloaks standing close together side by side, raising their arms, one of them holds a glowing green lantern on a pole, all three look towards the lower right, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 9663,
+  "richtung": "south-east",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-21T15:04:56Z",
+  "gen_vorher": 1127.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1126.032,
+  "dateien": [
+   "m_zusch_so.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "m_zusch_no": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "three small cheering swamp folk in ragged hooded purple cloaks standing close together side by side, raising their arms, one of them holds a glowing green lantern on a pole, all three look towards the upper right, seen from behind, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 9666,
+  "richtung": "north-east",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-21T15:05:06Z",
+  "gen_vorher": 1126.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1124.032,
+  "dateien": [
+   "m_zusch_no.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "h_zusch_so2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "three small cheering horned demons with dark purple skin and glowing orange eyes standing close together side by side in a row, raising their arms, one of them holds a tattered red flag on a pole, all three look towards the lower right, plain empty background, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, dark fantasy hell, black basalt rock, smouldering embers and ash, glowing orange cracks",
+  "saat": 9671,
+  "richtung": "south-east",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-21T15:43:49Z",
+  "gen_vorher": 1066.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1064.032,
+  "dateien": [
+   "h_zusch_so2.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ }
+}
