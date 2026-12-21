@@ -26,9 +26,9 @@ export const REST_SCHRITTE: readonly TourSchritt[] = [
   {
     id: "marketing.fans", art: "I", ziel: t("mk-kontext-fan"), ansichten: ["marketing"],
     titel: "Deine Fans",
-    was: "Wer deine Fans sind, was sie mögen und was sie meiden. Der Ton sagt, ob sie eher den Bösewicht oder den Liebling feiern. Die Farbe der Fans zeigt, welche Klassenfarben sie mögen.",
+    was: "Wer deine Fans sind, was sie mögen und was sie meiden. Der Ton sagt, ob sie eher den Bösewicht oder den Liebling feiern, die Farbe, welche Klassenfarben sie mögen.",
     tust: "Nur lesen. Oben rechts wechselst du zu „Spieler“ und „Verlauf“.",
-    wirkt: "Spieler, die zu deinen Fans passen, bringen mehr Werbegeld. Die Farbe wandert beim Saisonwechsel langsam mit deinem Kader und deinem Erfolg, ein Fanprofil kippt nicht in einer Saison.",
+    wirkt: "Spieler, die zu deinen Fans passen, bringen mehr Werbegeld. Die Farbe wandert beim Saisonwechsel nur langsam mit Kader und Erfolg.",
   },
   {
     id: "marketing.gesicht", art: "I", ziel: t("mk-gesicht-kopf"), ansichten: ["marketing"],

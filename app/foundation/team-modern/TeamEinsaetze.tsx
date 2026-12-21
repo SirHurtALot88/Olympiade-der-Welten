@@ -22,6 +22,9 @@ import "./team-einsaetze.css";
 
 export type TeppichSpieler = { id: string; name: string; className: string | null; verletzt: boolean };
 
+/** Gemeinsame Kästchen-Klasse aus `app/globals.css` (WertKaestchen); als Konstante, weil sie bewusst nicht Teil der Team-Klassen ist. */
+const WK_KLASSE = "wk";
+
 const LEGENDE_TEXT = ["beste 10 %", "sehr stark", "stark", "Mittelfeld", "schwächer", "schwach", "schwächste 10 %"];
 
 function Zelle({ zelle, spalte, spieler }: { zelle: TeppichZelle; spalte: TeppichSpalte; spieler: string }) {
@@ -41,7 +44,7 @@ function Zelle({ zelle, spalte, spieler }: { zelle: TeppichZelle; spalte: Teppic
           </>
         }
       >
-        {(p) => <span {...p} className="tte-z bank" />}
+        {(p) => <span {...p} className="tte-z tte-bank" />}
       </HoverKarte>
     );
   }
@@ -63,7 +66,7 @@ function Zelle({ zelle, spalte, spieler }: { zelle: TeppichZelle; spalte: Teppic
       }
     >
       {(p) => (
-        <span {...p} className={`tte-z wk ${kaestchenKlasse(zelle.stufe)}`} data-stufe={zelle.stufe?.stufe ?? undefined}>
+        <span {...p} className={`tte-z ${WK_KLASSE} ${kaestchenKlasse(zelle.stufe)}`} data-stufe={zelle.stufe?.stufe ?? undefined}>
           {de(zelle.pp)}
         </span>
       )}
@@ -144,17 +147,17 @@ export default function TeamEinsaetze({
       <div className="tte-legende" aria-label="Legende">
         {STUFEN_7.map((stufe) => (
           <span key={stufe} className="tte-leg">
-            <i className={`tte-z wk ${kaestchenKlasseFuerStufe(stufe)}`} data-stufe={stufe} />
+            <i className={`tte-z ${WK_KLASSE} ${kaestchenKlasseFuerStufe(stufe)}`} data-stufe={stufe} />
             {LEGENDE_TEXT[stufe - 1]}
           </span>
         ))}
         <span className="tte-leg">
-          <i className="tte-z bank" />
+          <i className="tte-z tte-bank" />
           gespielt, nicht eingesetzt
         </span>
         <span className="tte-leg">
           <i className="tte-z noch" />
-          kommt noch
+          noch offen
         </span>
         <span className="tte-leg stumm">Zahl im Kästchen = PP</span>
       </div>
@@ -214,7 +217,7 @@ export default function TeamEinsaetze({
             </div>
           );
         })}
-        {kommtNoch > 0 ? <div className="tte-fuss">Kommt noch · {kommtNoch} Spieltage</div> : null}
+        {kommtNoch > 0 ? <div className="tte-fuss">Noch offen · {kommtNoch} Spieltage</div> : null}
       </div>
 
       <p className="tte-fazit" data-testid="team-einsaetze-fazit">

@@ -12,7 +12,7 @@
   --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
   --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
   --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#7a869c;
-  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:var(--richtung-gut); --warn:var(--richtung-schlecht); --acht:var(--stufe-orange);
   --r:calc(.625 * var(--tbu));
   flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;
   font-family:var(--tb-zahl);font-size:calc(1 * var(--tbu));color:var(--tinte);-webkit-font-smoothing:antialiased;
@@ -238,7 +238,7 @@
 .tbl .ez.aus{background:none;border-style:dashed}
 .tbl .ez.aus .dn{opacity:.45}
 .tbl .ez.aus small{color:var(--stumm)}
-.tbl .ez.verl{background:repeating-linear-gradient(135deg,rgba(255,96,88,.14) 0 calc(.4 * var(--tbu)),transparent calc(.4 * var(--tbu)) calc(.8 * var(--tbu)));border-color:rgba(255,96,88,.5)}
+.tbl .ez.verl{background:repeating-linear-gradient(135deg,rgba(238,69,64,.14) 0 calc(.4 * var(--tbu)),transparent calc(.4 * var(--tbu)) calc(.8 * var(--tbu)));border-color:rgba(238,69,64,.5)}
 .tbl .ez.verl small{color:var(--warn);font-weight:700}
 .tbl .bd{display:grid;grid-template-columns:calc(2.4 * var(--tbu)) minmax(0,1fr) auto;gap:calc(.2 * var(--tbu)) calc(.7 * var(--tbu));align-items:center;flex:1;min-height:0;align-content:space-evenly}
 .tbl .bd img{width:calc(2.4 * var(--tbu));height:calc(2.4 * var(--tbu));object-fit:contain}
