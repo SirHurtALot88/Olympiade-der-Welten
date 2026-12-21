@@ -5,6 +5,8 @@ import { gehaltZiel } from "@/lib/schatten/schatten-kern";
 import { GELDKRAFT_WELT } from "@/lib/schatten/schatten-parameter";
 import { mitLohnKlassen } from "@/lib/schatten/schatten-lohn";
 import { stempleLohnKlassenNeuesSpiel } from "@/lib/resolve/lohn-klassen";
+import { aktualisiereLohnKlassen } from "@/lib/contracts/lohn-klassen-spielstand";
+import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
 import { lohnGebietFuer, lohnGebietSchalter, stempleLohnGebiet, stempleLohnGebietNeuesSpiel } from "@/lib/resolve/lohn-gebiet";
 
 const ENV = ["OLY_LOHN_GEBIET", "NEXT_PUBLIC_OLY_LOHN_GEBIET"] as const;
@@ -177,5 +179,52 @@ describe("lohnGebiet: Regler je Gebiet, Aufschlag, Boden", () => {
     // ohne Stempel: wie bisher (allgemeine Hoehe, Weltpreis-Aufschlag des Kerns)
     const alt = { ...mitBuch, seasonState: { ...(mitBuch as { seasonState: object }).seasonState, lohnGebiet: undefined } } as never;
     expect(lohnKlassenRelativFuer(alt)!(80, "AUR")).toBeCloseTo(0.9, 6);
+  });
+});
+
+describe("lohnGebiet: Saisonende, jedes Gebiet liest nur seine Klubs", () => {
+  it("zu kleine Kader in Aurelien senken nur Aurelien, volle Kader in Vesperia heben nur Vesperia; Olympiade bleibt (Totzone), Kontrollwerte im Buch, einmal je Saison", () => {
+    const spieler = (id: string, mw: number) => ({ id, marketValue: mw, displayMarketValue: mw, salaryDemand: mw * 0.3, displaySalary: mw * 0.3 }) as never;
+    const roh = {
+      ...(spielstand() as object),
+      players: Array.from({ length: 80 }, (_, i) => spieler(`p${i}`, 10 + i)),
+      teams: [{ teamId: "t1", cash: 10 }, { teamId: "t2", cash: 10 }],
+      teamIdentities: [],
+      rosters: Array.from({ length: 28 }, (_, i) => ({ teamId: i < 14 ? "t1" : "t2", playerId: `p${i}`, salary: 3 })),
+    };
+    const gs = stempleLohnGebietNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(roh as never) as never));
+    const ids = (k: string, liga: number) => SCHATTEN_STAMM.filter((s) => s.kontinent === k && s.ligaStufe === liga).map((s) => s.id);
+    const mitKader = (k: string, liga: 1 | 2, n: number) => ids(k, liga).map((id) => ({ id, k, liga, kasse: 5, spieler: Array.from({ length: n }, (_, j) => ({ p: `${id}-${j}`, g: 3, e: 3 })) }));
+    const welt = {
+      teams: [
+        ...mitKader("AUR", 1, 11), ...mitKader("AUR", 2, 11),
+        ...mitKader("SOL", 1, 16), ...mitKader("SOL", 2, 14),
+        ...mitKader("BRU", 1, 12), ...mitKader("BRU", 2, 12),
+        ...mitKader("VES", 1, 14), ...mitKader("VES", 2, 14),
+      ],
+    };
+    const mitWelt = { ...gs, schattenWelt: welt } as never;
+    const neu = aktualisiereLohnKlassen(mitWelt) as never as { seasonState: { lohnNiveau: { hoehe: number; hoeheGebiet: Record<string, number>; gebietAbstand: Record<string, number>; gebietNot: Record<string, number> } } };
+    const b = neu.seasonState.lohnNiveau;
+    const feder = (f: number) => Math.pow(f, 1 - LOHN_GEBIET.feder);
+    expect(b.hoeheGebiet.AUR).toBeCloseTo(feder(1 - LOHN_GEBIET.schritt), 5);
+    expect(b.hoeheGebiet.VES).toBeCloseTo(feder(1 + LOHN_GEBIET.schritt), 5);
+    expect(b.hoeheGebiet.BRU).toBeCloseTo(1, 5);
+    expect(b.gebietAbstand.AUR).toBeLessThan(-LOHN_GEBIET.zone);
+    expect(b.gebietAbstand.VES).toBeGreaterThan(LOHN_GEBIET.zone);
+    expect(b.gebietNot.AUR).toBe(0);
+    // Olympiade: beide Ligen Kader 14 bei zwei Klubs (alle in Liga 1), Liga 2 leer zaehlt 0: Abstand 0, Hoehe bleibt 1
+    expect(b.hoehe).toBeCloseTo(1, 5);
+    expect(aktualisiereLohnKlassen(neu as never)).toBe(neu);
+  });
+
+  it("Kassen-Waechter: ueber 20 % der Klubs im Minus senkt das Niveau auch bei vollem Kader", () => {
+    const spieler = (id: string, mw: number) => ({ id, marketValue: mw, displayMarketValue: mw, salaryDemand: mw * 0.3, displaySalary: mw * 0.3 }) as never;
+    const gs = stempleLohnGebietNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel({ ...(spielstand() as object), players: Array.from({ length: 40 }, (_, i) => spieler(`p${i}`, 10 + i)), teams: [], rosters: [] } as never) as never));
+    const ids = SCHATTEN_STAMM.filter((s) => s.kontinent === "VES").map((s) => s.id);
+    const teams = ids.map((id, i) => ({ id, k: "VES", liga: SCHATTEN_STAMM.find((s) => s.id === id)!.ligaStufe, kasse: i < ids.length * 0.3 ? -5 : 5, spieler: Array.from({ length: 16 }, (_, j) => ({ p: `${id}-${j}`, g: 3, e: 3 })) }));
+    const neu = aktualisiereLohnKlassen({ ...gs, schattenWelt: { teams } } as never) as never as { seasonState: { lohnNiveau: { hoeheGebiet: Record<string, number>; gebietNot: Record<string, number> } } };
+    expect(neu.seasonState.lohnNiveau.gebietNot.VES).toBeGreaterThan(0.2);
+    expect(neu.seasonState.lohnNiveau.hoeheGebiet.VES).toBeLessThan(1);
   });
 });

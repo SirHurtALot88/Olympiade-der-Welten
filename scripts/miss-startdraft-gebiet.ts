@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /**
  * MESSUNG (21.12., Stempel `lohnGebiet`): Kader je Gebiet (Olympiade und die vier Kontinente der Auslandswelt, je Liga) nach dem ECHTEN Startdraft, dazu Ø Auslandsgehalt und freier Pool.
  * Legt ueber den echten Anlegeweg ein Battle-Spiel mit 32 KI-Teams an, laesst `kickoffLeagueSetupDraft` laufen (rund 4 Minuten, der Admin-Runner misst den Draft NICHT)
@@ -35,7 +34,6 @@ async function main() {
   }
   const gs = persistence.getSaveById(saveId)!.gameState;
   console.log("Stempel draftGehaltRahmen:", JSON.stringify((gs.seasonState as unknown as Record<string, unknown>).draftGehaltRahmen ?? null));
-  const mw = new Map((gs.players ?? []).map((p) => [p.id, p.marketValue ?? 0] as const));
   const sw = gs.schattenWelt;
   console.log("Stempel lohnGebiet:", JSON.stringify((gs.seasonState as unknown as Record<string, unknown>).lohnGebiet ?? null), "| lohnKlassen:", JSON.stringify((gs.seasonState as unknown as Record<string, unknown>).lohnKlassen ?? null));
   if (!sw) console.log("Keine Schattenwelt im Spielstand nach dem Startdraft.");
