@@ -167,12 +167,16 @@ function buildWarnings(input: {
   return warnings;
 }
 
+/** GEBAEUDE_UEBERSCHUSS (21.12.): `ausUeberschuss` = Art des Rendite-Gebaeudes; der Ausbau zahlt aus dem Ueberschuss und verbraucht keinen Investitionstopf. */
+export type FacilityUpgradeOptionen = { ausUeberschuss?: "fanshop" | "marketing" | "stadion" };
+
 export function previewFacilityUpgrade(
   save: PersistedSaveGame,
   teamId: string,
   facilityId: FacilityId,
   variant?: string | null,
   action: FacilityUpgradeAction = "upgrade",
+  optionen?: FacilityUpgradeOptionen,
 ): FacilityUpgradePreview {
   const gameState = save.gameState;
   const team = gameState.teams.find((entry) => entry.teamId === teamId) ?? null;
@@ -253,7 +257,11 @@ export function previewFacilityUpgrade(
   if (facilityId === "arena_upgrade" && action === "upgrade" && arenaAktiv(gameState)) blockingReasons.push("arena_ersetzt_durch_platzarten");
   if (cashAfter != null && cashAfter < 0) blockingReasons.push("insufficient_cash");
   // Finanzkonzept V2: Gebaeude zahlen aus dem Investitionstopf des Vorstands (hart, Mensch und KI gleich).
-  if (action === "upgrade" && team && facility && upgradeCost != null && upgradeCost > 0) {
+  // GEBAEUDE_UEBERSCHUSS (21.12.): die KI zahlt aus dem Ueberschuss, nicht aus dem Investitionstopf; die Sparauflage des Vorstands gilt weiter (hart, Mensch und KI gleich).
+  if (action === "upgrade" && team && facility && upgradeCost != null && upgradeCost > 0 && optionen?.ausUeberschuss) {
+    const vorstand = pruefeGebaeudeGegenVorstandFreigabe(gameState, teamId, 0);
+    if (vorstand.stand.gedeckelt && vorstand.stand.stufe === "sparauflage" && !vorstand.stand.alleAufEineKarte.aktiv) blockingReasons.push("vorstand_gebaeude_sparauflage");
+  } else if (action === "upgrade" && team && facility && upgradeCost != null && upgradeCost > 0) {
     const vorstand = pruefeGebaeudeGegenVorstandFreigabe(gameState, teamId, upgradeCost);
     if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
   }
@@ -322,10 +330,11 @@ export function applyFacilityUpgrade(
   variant?: string | null,
   actionOrPersistence: FacilityUpgradeAction | PersistenceService = "upgrade",
   persistenceOverride?: PersistenceService,
+  optionen?: FacilityUpgradeOptionen,
 ): FacilityUpgradeApplyResult {
   const action = typeof actionOrPersistence === "string" ? actionOrPersistence : "upgrade";
   const persistence = typeof actionOrPersistence === "string" ? persistenceOverride ?? createPersistenceService() : actionOrPersistence;
-  const preview = previewFacilityUpgrade(save, teamId, facilityId, variant, action);
+  const preview = previewFacilityUpgrade(save, teamId, facilityId, variant, action, optionen);
   if (!preview.ok || !preview.confirmToken || confirmToken !== preview.confirmToken) {
     return {
       ...preview,
@@ -388,6 +397,7 @@ export function applyFacilityUpgrade(
             cost: preview.upgradeCost,
             timestamp: now,
             source: "facility_build_started",
+            ...(optionen?.ausUeberschuss ? { ausUeberschuss: optionen.ausUeberschuss } : {}),
             previousConditionPct: getFacilityEfficiency(currentFacilities, facilityId).conditionPct,
             nextConditionPct: getFacilityEfficiency(currentFacilities, facilityId).conditionPct,
           },
@@ -433,6 +443,7 @@ export function applyFacilityUpgrade(
           cost: action === "downgrade" ? -(preview.refundAmount ?? 0) : preview.upgradeCost,
           timestamp: new Date().toISOString(),
           source: action === "downgrade" ? "manual_facility_downgrade" : "manual_facility_upgrade",
+          ...(optionen?.ausUeberschuss && action === "upgrade" ? { ausUeberschuss: optionen.ausUeberschuss } : {}),
           previousConditionPct: getFacilityEfficiency(currentFacilities, facilityId).conditionPct,
           nextConditionPct: FACILITY_CONDITION_FULL,
         },

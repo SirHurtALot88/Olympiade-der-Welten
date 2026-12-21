@@ -12,6 +12,7 @@ import { advancePlayerFormState, isFormMoralEnabled } from "@/lib/morale/form-mo
 import type { Fixture, GameLogEntry, GameState, LineupDraft, MatchdayAdvanceLogRecord, PlayerMoraleState } from "@/lib/data/olyDataTypes";
 import { bauKiRehaBeiSpieltagsabschluss } from "@/lib/ai/ai-reha-bau-service";
 import { bauKiAusBaufreigabeBeiKassensturz } from "@/lib/ai/ai-baufreigabe-bau-service";
+import { bauKiAusUeberschussBeiKassensturz } from "@/lib/ai/ai-ueberschuss-bau-service";
 import { bauKiArenaBeiSpieltagsabschluss } from "@/lib/arena/arena-ki";
 import { fuehreKiVerlaengerungenInSaisonAus } from "@/lib/contracts/ki-verlaengerung-in-saison";
 import { reevaluateAiTrainingModesForMatchday } from "@/lib/ai/ai-training-mode-reevaluation-service";
@@ -533,6 +534,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     // (und jedes Menschen-Team mit delegiertem Bereich Gebaeude) hoechstens eine Stufe aus seiner Baufreigabe; ohne Regel oder Termin ein No-Op.
     try {
       bauKiAusBaufreigabeBeiKassensturz({ saveId: save.saveId, matchdayId: prepared.currentMatchdayId, persistence });
+    } catch {
+      // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+    }
+    // KI BAUT AUS DEM UEBERSCHUSS (21.12., Stempel `gebaeudeUeberschuss`, lib/ai/ai-ueberschuss-bau-service.ts): nach dem Kassensturz stecken KI-Teams mit Ueberschuss (Kasse ueber 2,5 x Ruecklage
+    // plus 5 % der Einnahmen) bis zu 50 % davon je Saison in Fanshop, Marketing/Sponsoren und Stadion. Ohne Stempel oder Termin ein No-Op.
+    try {
+      bauKiAusUeberschussBeiKassensturz({ saveId: save.saveId, matchdayId: prepared.currentMatchdayId, persistence });
     } catch {
       // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
     }

@@ -37,7 +37,7 @@ export function bauArenaAus(
   gameState: GameState,
   teamId: string,
   schritte: Partial<Record<ArenaBereich, number>>,
-  optionen?: { von?: "mensch" | "ki"; jetzt?: string },
+  optionen?: { von?: "mensch" | "ki"; jetzt?: string; /** GEBAEUDE_UEBERSCHUSS (21.12.): bezahlt aus dem Ueberschuss, nicht aus dem Investitionstopf (Sparauflage gilt weiter). */ ausUeberschuss?: boolean },
 ): ArenaAusbauErgebnis {
   if (!arenaAktiv(gameState)) return fehler(gameState, "arena_regel_aus", "In dieser Saison gilt noch das alte Gebäude „Arena-Ausbau“.");
   if (!ausbauErlaubt(gameState)) return fehler(gameState, "phase_gesperrt", "Während der Saisonabrechnung wird nicht gebaut.");
@@ -57,7 +57,10 @@ export function bauArenaAus(
   }
   const kosten = ausbauKosten(gameState, teamId, wunsch);
   if (kosten > team.cash + 1e-9) return fehler(gameState, "kasse", "Dafür reicht die Kasse nicht.");
-  const vorstand = pruefeGebaeudeGegenVorstandFreigabe(gameState, teamId, kosten);
+  const vorstand = pruefeGebaeudeGegenVorstandFreigabe(gameState, teamId, optionen?.ausUeberschuss ? 0 : kosten);
+  if (optionen?.ausUeberschuss && vorstand.stand.gedeckelt && vorstand.stand.stufe === "sparauflage" && !vorstand.stand.alleAufEineKarte.aktiv) {
+    return fehler(gameState, "vorstand_gebaeude_sparauflage", "Der Vorstand gibt in der Sparauflage keine Gebäude frei.");
+  }
   if (!vorstand.ok) {
     return fehler(
       gameState,
@@ -104,6 +107,7 @@ export function bauArenaAus(
           cost: kosten,
           timestamp: zeit,
           source: "manual_facility_upgrade" as const,
+          ...(optionen?.ausUeberschuss ? { ausUeberschuss: "stadion" as const } : {}),
         },
         ...(gameState.seasonState.facilityEvents ?? []),
       ],

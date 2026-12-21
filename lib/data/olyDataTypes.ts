@@ -1816,6 +1816,8 @@ export type FacilityEventRecord = {
     | "manual_facility_maintenance";
   previousConditionPct?: number;
   nextConditionPct?: number;
+  /** GEBAEUDE_UEBERSCHUSS (21.12.): gesetzt, wenn die KI diesen Bau aus dem Ueberschuss bezahlt hat (Art des Rendite-Gebaeudes); zaehlt nicht gegen Investitionstopf und Baufreigabe. */
+  ausUeberschuss?: "fanshop" | "marketing" | "stadion";
 };
 
 export type TeamSeasonObjectiveCategory =
@@ -5137,6 +5139,8 @@ export type SeasonState = {
   draftGehaltRahmen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** LOHN_UNTEN (21.12., lib/resolve/lohn-unten.ts): Wechselliste der laufenden Saison, nur neue Spiele. */
   lohnUnten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** GEBAEUDE_UEBERSCHUSS (21.12., lib/resolve/gebaeude-ueberschuss.ts): Wechselliste der laufenden Saison, nur neue Spiele; KI baut Rendite-Gebaeude aus dem Ueberschuss. */
+  gebaeudeUeberschuss?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**
    * LOHNNIVEAU JE LEISTUNGSKLASSE (20.12., lib/contracts/gehaltskurve.ts, Stempel `lohnKlassen`): das Buch der vier Klassen-Niveaus (schwach bis stark, Mittel 1).
    * `saison` = die Saison, an deren Ende zuletzt nachgezogen wurde (je Saison genau einmal). Fehlt es, gilt der Start (die heutige Gehaltskurve).

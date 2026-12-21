@@ -1,3 +1,4 @@
+import { GEBAEUDE_UEBERSCHUSS, gebaeudeUeberschussAktivFuer } from "@/lib/resolve/gebaeude-ueberschuss";
 import type {
   DisciplineCategory,
   GameState,
@@ -830,6 +831,9 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
     1,
   );
   const surplusSignal = clamp((budgetPlan.freeCashAfterReserves ?? 0) / 40, 0, 1);
+  // GEBAEUDE_UEBERSCHUSS (21.12., Konzept 7.2, Stempel `gebaeudeUeberschuss`): der Ueberschuss-Bonus gilt fuer ALLE Gebaeude nach Bedarf, nicht nur fuer Fanshop und Arena (das war ein Horten-
+  // Verstaerker); Einnahmegebaeude zaehlen nur bis Stufe 3 mit.
+  const ueberschussRegel = gebaeudeUeberschussAktivFuer(gameState);
   let spendCursor = 0;
   return FACILITY_CATALOG.map((facility) => {
     const currentLevel = teamFacilities.facilities[facility.facilityId]?.level ?? 0;
@@ -947,13 +951,17 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
         const nextIncome = nextDefinition?.seasonIncome ?? 0;
         const nextUpkeep = nextDefinition?.seasonUpkeep ?? 0;
         if (nextIncome - nextUpkeep > 0) {
-          const incomeInvestBoost = round(clamp(commercialAppetite * 14 + surplusSignal * 16, 0, 26), 2);
+          const incomeInvestBoost = round(clamp(commercialAppetite * 14 + (ueberschussRegel ? 0 : surplusSignal * 16), 0, 26), 2);
           if (incomeInvestBoost > 0) {
             score += incomeInvestBoost;
             if (commercialAppetite >= 0.4) positive.push("Kommerz-/Fan-Identität profitiert von Income-Gebäuden");
             if (surplusSignal >= 0.4) positive.push("Cash-Überschuss wird in tragbare Income-Infrastruktur gelenkt");
           }
         }
+      }
+      if (ueberschussRegel && currentLevel >= GEBAEUDE_UEBERSCHUSS.einnahmeGebaeudeMaxStufe) {
+        score -= 30;
+        negative.push("Einnahmegebäude zählen nur bis Stufe 3 mit (Überschuss-Regel)");
       }
       if (currentLevel === 0) {
         positive.push("Income-Gebäude fehlt komplett");
@@ -1024,6 +1032,11 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
         score -= 8;
         negative.push("wenig freies Cash für Spezial-Investments");
       }
+    }
+
+    if (ueberschussRegel && facility.facilityId !== "fan_shop" && facility.facilityId !== "arena_upgrade" && surplusSignal > 0) {
+      score += round(surplusSignal * 12, 2);
+      if (surplusSignal >= 0.4) positive.push("Cash-Überschuss geht nach Bedarf in dieses Gebäude (Überschuss-Regel)");
     }
 
     // Facility architect: general build bonus across all facilities — the archetype leads on
