@@ -6,9 +6,28 @@ import {
   previewSeasonEndXpSpend,
   type SeasonEndProgressionTeamApply,
 } from "@/lib/progression/season-end-xp-apply-service";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { aktualisiereLohnKlassen } from "@/lib/contracts/lohn-klassen-spielstand";
 import { entwickleNichtGefuehrteSpieler, schattenSaisonende, schattenSaisonwechselAktiv } from "@/lib/schatten/schatten-spielstand";
+
+/**
+ * Der Schatten-Teil des Saisonendes allein (Entwicklung der Spieler ohne Kader, Neu-Rangen der Liga, Lohnklassen, Jahresabschluss der Auslandsklubs), wie ihn
+ * `runSeasonEndProgressionBatch` rechnet. Fuer den Admin-Saisonsimulator (`lib/admin/season-simulation-runner.ts`): dort entwickelt die Phase „xp_development"
+ * unsere Teams selbst, der Batch am Ende findet dann keine Team-Arbeit mehr (`teamApplies` leer) und ueberspringt den ganzen Schatten-Teil. Ohne Schatten-Stempel/Schalter
+ * unveraendert zurueck.
+ */
+export function wendeSchattenSaisonendeAn(gameState: GameState): GameState {
+  if (!schattenSaisonwechselAktiv(gameState)) return gameState;
+  const entwicklung = entwickleNichtGefuehrteSpieler(gameState);
+  const nachEntwicklung = finalizeSeasonEndProgressionLeagueEconomy({
+    gameState: entwicklung.gameState,
+    seasonId: gameState.season.id,
+    progressedPlayerIds: entwicklung.ids,
+    disciplineBaselinesBefore: entwicklung.vorher,
+  });
+  return schattenSaisonende(aktualisiereLohnKlassen(nachEntwicklung));
+}
 
 export type SeasonEndProgressionBatchResult = {
   save: PersistedSaveGame;

@@ -41,6 +41,7 @@ import { assertOlyProjectRoot } from "@/lib/persistence/project-root-guard";
 import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { applySeasonEndXpSpend, previewSeasonEndXpSpend } from "@/lib/progression/season-end-xp-apply-service";
+import { wendeSchattenSaisonendeAn } from "@/lib/progression/season-end-progression-batch";
 import { CASH_PRIZE_APPLY_CONFIRM_TOKEN, executeCashPrizeApply } from "@/lib/season/cash-prize-apply-service";
 import { MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, runLocalMatchdayAutoRun } from "@/lib/season/matchday-auto-run-service";
 import { ADVANCE_MATCHDAY_CONFIRM_TOKEN, executeMatchdayAdvance } from "@/lib/season/matchday-progress-service";
@@ -1574,6 +1575,16 @@ function runXpDevelopment(run: AdminSeasonSimulationRunState, save: PersistedSav
     }
   }
   run.activeTeamId = null;
+  // SCHATTEN-WELT: Auslandsspieler und freier Pool entwickeln sich mit, die Auslandsklubs rechnen ihren Jahresabschluss (im echten Spiel macht das der Batch, der hier
+  // keine Team-Arbeit mehr findet und den Schatten-Teil ueberspringt). Ohne Welt-Stempel unveraendert.
+  {
+    const aktuell = resolveSave(persistence, developmentSave.saveId);
+    const mitWelt = wendeSchattenSaisonendeAn(aktuell.gameState);
+    if (mitWelt !== aktuell.gameState) {
+      persistence.saveSingleplayerState(aktuell.saveId, mitWelt);
+      log(run, "info", "xp_development", "Schatten-Welt: Entwicklung ohne Kader und Jahresabschluss gerechnet.");
+    }
+  }
   log(run, "info", "xp_development", `XP materialisiert fuer ${appliedPlayers} Spieler, Upgrades ${appliedUpgrades}.`);
   advanceUnit(run);
   run.cursor.phaseIndex += 1;
