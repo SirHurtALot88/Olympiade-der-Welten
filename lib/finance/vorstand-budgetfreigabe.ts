@@ -54,6 +54,7 @@ import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
+import { gehaltBasisNeuFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 
 /** Untergrenze der Gehalts-Quote (Chris 18.11.: der Vorstand kuerzt das Gehaltsbudget hoechstens auf 75 %). */
 export const GEHALTS_QUOTE_UNTERGRENZE = 0.75;
@@ -528,7 +529,8 @@ export function schaetzeFreigabeNaechsteSaison(
     gehaltsSumme0 += r.salary ?? 0;
   }
   const zielgehalt = projectSalaryAtPlannerTarget({ gameState, teamId, currentSalary: gehaltsSumme0 });
-  const basis = Math.max(erwarteterSponsorFuerPlanung(gameState, teamId), zielgehalt);
+  // GEHALT NACH EINNAHMEN (Stempel `vorstandGehaltBasis`): Basis aus den nachhaltigen Einnahmen statt aus dem Zielgehalt.
+  const basis = gehaltBasisNeuFuer(gameState, teamId, zielgehalt)?.basis ?? Math.max(erwarteterSponsorFuerPlanung(gameState, teamId), zielgehalt);
   const gehaltsQuote = anteil >= 1 ? 1 : Math.max(GEHALTS_QUOTE_UNTERGRENZE, anteil);
   const gehaltBudget = gehaltsQuote * basis;
   const erg = berechneKiRuecklage({ finances: identity?.finances, budget: Math.max(0, kasse) + kaderWert, zielgehalt, saison: naechste, faktor: notReserveRuecklageFaktorFuer(gameState) });
@@ -608,7 +610,9 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const gehaltsSumme = gehaltsSumme0 + praemienGebucht;
   const zielgehalt = projectSalaryAtPlannerTarget({ gameState, teamId, currentSalary: gehaltsSumme0 });
   const sponsor = erwarteterSponsorFuerPlanung(gameState, teamId);
-  const basis = Math.max(sponsor, zielgehalt);
+  // GEHALT NACH EINNAHMEN (Stempel `vorstandGehaltBasis`, 21.12.): Basis aus den nachhaltigen Einnahmen; ohne Stempel die alte Rechnung max(Sponsor, Zielgehalt).
+  const basisNeu = gehaltBasisNeuFuer(gameState, teamId, zielgehalt);
+  const basis = basisNeu?.basis ?? Math.max(sponsor, zielgehalt);
   const gehaltsQuote = alle || freigabe.anteil >= 1 ? 1 : Math.max(GEHALTS_QUOTE_UNTERGRENZE, freigabe.anteil);
   const gehaltBudget0 = gehaltsQuote * basis;
 
@@ -728,13 +732,17 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const gehaltAufschlag = !gedeckelt || rahmenAnteil === 0
     ? 0
     : rahmenAnteil > 0
-      ? rahmenAnteil * gehaltBudget0
+      ? rahmenAnteil * (basisNeu ? basisNeu.einnahmen : gehaltBudget0)
       : -Math.max(0, Math.min(-rahmenAnteil * basis, gehaltBudget0 - GEHALTS_QUOTE_UNTERGRENZE * basis));
-  const gehaltGesamt = gedeckelt ? gehaltBudget0 + umschicht + sonderGehalt + gehaltAufschlag : Math.max(basis, gehaltsSumme);
+  const gehaltGesamt0 = gedeckelt ? gehaltBudget0 + umschicht + sonderGehalt + gehaltAufschlag : Math.max(basis, gehaltsSumme);
+  // Harte Sperre auf die kalkulierten Einnahmen (Chris 21.12.: 80 Einnahmen, Rahmen 110 % -> hoechstens 88). Greift nur auf die Zusaetze; die Quote selbst liegt darunter.
+  const gehaltGesamt = gedeckelt && basisNeu ? Math.min(gehaltGesamt0, Math.max(basisNeu.sperre, gehaltBudget0)) : gehaltGesamt0;
   let gehaltFrei = Math.max(0, gehaltGesamt - gehaltsSumme);
   const gehaltFreiVorUmschicht = Math.max(0, gehaltGesamt - umschicht - gehaltsSumme);
   const gehaltGrund = !gedeckelt
     ? "Saison 1: Gehaltsbudget voll freigegeben."
+    : basisNeu
+      ? `Gehaltsbudget nach den erwarteten Einnahmen (${zahlText(basisNeu.einnahmen)} C): ${Math.round((basis / basisNeu.einnahmen) * 100)} % davon als Basis${gehaltsQuote < 1 ? `, davon ${Math.round(gehaltsQuote * 100)} % freigegeben` : ""}; nie mehr als ${zahlText(basisNeu.sperre)} C.`
     : gehaltsQuote >= 1
       ? "Gehaltsbudget voll freigegeben."
       : `Gehaltsbudget auf ${Math.round(gehaltsQuote * 100)} % gekürzt (nie unter 75 %); frei werdendes Gehalt aus Verkäufen kommt zu 100 % zurueck.`;
