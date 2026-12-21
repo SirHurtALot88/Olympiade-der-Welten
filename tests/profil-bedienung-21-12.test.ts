@@ -51,9 +51,10 @@ describe("Spielerprofil: Bedienung (Chris 21.12.)", () => {
     const shell = readFileSync("lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx", "utf8");
     expect(shell).toContain('push: options?.push ?? (activeView as string) !== "playerProfile"');
   });
-  it("Entwicklung zeigt Stufenfarben, VK entfällt im neuen Marktwert-Modell", () => {
+  it("Entwicklung zeigt Stufenfarben, der Verkaufswert (VK) steht nirgends mehr in der Akte (vkWeg, #2907)", () => {
     expect(readFileSync("app/foundation/spielerprofil/TabEntwicklung.tsx", "utf8")).toContain("AttributWert");
-    expect(readFileSync("app/foundation/spielerprofil/TabVertrag.tsx", "utf8")).toContain("marktwertModellAktivFuer");
+    expect(readFileSync("app/foundation/spielerprofil/TabVertrag.tsx", "utf8")).not.toContain("VerkaufswertMitVeraenderung");
+    expect(readFileSync("app/foundation/spielerprofil/SpielerKurzprofilTabs.tsx", "utf8")).not.toContain("VerkaufswertMitVeraenderung");
   });
   it("Spielerliste: nur der Name öffnet das Profil, die Zeile wählt", () => {
     const liste = readFileSync("app/foundation/spieler-modern/SpielerModern.tsx", "utf8");
