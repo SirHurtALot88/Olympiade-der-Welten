@@ -12,6 +12,7 @@
  */
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { barBezahltBeiKauf, gebuchteRaten } from "@/lib/finance/abloese-raten";
 import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transferbilanz-buchung";
 import {
   apronText, baueSpielerNamen, baueTeamNamen, gebaeudeName, notfallKasseText, sponsorAuszahlungText, transferZeilenText,
@@ -26,6 +27,8 @@ export type KontoauszugArt =
   /** Handgeld bei Unterschrift (H1, Stempel `handgeldRegel`): einmalig zusaetzlich zur Ablöse. */
   | "handgeld"
   | "transfer_verkauf"
+  /** Rate einer Ablöse (Stempel `abloeseRaten`): Kaeufer −, Verkaeufer +, gebucht zur Saisonmitte; die Anzahlung steht als `transfer_kauf`/`transfer_verkauf`. */
+  | "abloese_rate"
   | "vertragsende_abloese"
   | "sponsor"
   | "gehalt_und_sponsor_saisonende"
@@ -137,7 +140,7 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     if (e.transferType === "buy") {
       add(e.toTeamId, {
         seasonId: e.seasonId, matchdayId: e.matchdayId ?? null, phase: phase === "saison" ? "saison" : "kaufphase",
-        art: kaderaufbau ? "kaderaufbau" : "transfer_kauf", quelle: "transferHistory", text, betrag: -e.fee, zeit: e.happenedAt,
+        art: kaderaufbau ? "kaderaufbau" : "transfer_kauf", quelle: "transferHistory", text, betrag: -barBezahltBeiKauf(e), zeit: e.happenedAt,
       });
       if ((e.handgeld ?? 0) > 0) {
         add(e.toTeamId, {
@@ -156,6 +159,14 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
         art: "vertragsende_abloese", quelle: "transferHistory", text, betrag: e.netCashImpact ?? e.fee, zeit: e.happenedAt,
       });
     }
+  }
+
+  // 1b) RATEN DER ABLOESE (21.12.): jede gebuchte Rate je eine Zeile beim Kaeufer (−) und beim Verkaeufer (+).
+  for (const g of gebuchteRaten(gameState)) {
+    const spieler = g.plan.playerName ?? spielerNamen.get(g.plan.playerId) ?? "Spieler";
+    const basis = { seasonId: g.seasonId, matchdayId: g.matchdayId, phase: "saison" as const, art: "abloese_rate" as const, quelle: "abloeseRatenPlaene", zeit: g.createdAt };
+    add(g.plan.kaeuferTeamId, { ...basis, text: `Ablöse-Rate für ${spieler} an ${teamName(g.plan.verkaeuferTeamId) ?? "ein Team"}`, betrag: -g.rate.betrag });
+    add(g.plan.verkaeuferTeamId, { ...basis, text: `Ablöse-Rate für ${spieler} von ${teamName(g.plan.kaeuferTeamId) ?? "einem Team"}`, betrag: g.rate.betrag });
   }
 
   // 2) Sponsor- und Gehaltszeilen (Auszahlungslog; die Saisonende-Zeilen enthalten auch den Gehaltsabzug).

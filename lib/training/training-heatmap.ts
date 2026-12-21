@@ -1,7 +1,7 @@
 /**
  * ZIEL-HEATMAP (Training Runde 2, 22.11., docs/design/training-r2-22-11.md Abschnitt 2 und docs/design/training-r2-bau-22-11.md).
  *
- * Eine Zelle je (Ziel-Disziplin, Weg): 20 Disziplinen x 3 Wege. STANDARDMASS sind die SKILLPUNKTE (SP), die der Spieler mit diesem Ziel und diesem
+ * Eine Zelle je (Ziel-Disziplin, Weg): 20 Disziplinen x 3 Wege. STANDARDMASS sind die SKILLPUNKTE (AP), die der Spieler mit diesem Ziel und diesem
  * Weg bis Saisonende sammelt (Chris, 22.11.: "das soll der Standardwert sein, mit dem gerechnet wird").
  *
  * GEZEIGT = GEBUCHT, KEINE ZWEITE FORMEL: jeder Spieltag der Rechnung ist ein Aufruf von `berechneSpieltagsZuwachs` -- derselben Funktion, die je
@@ -92,9 +92,9 @@ export type HeatmapZelle = {
   weg: TrainingsWeg;
   art: "primaer" | "neben";
   hauptAttribut: PlayerGeneratorAttributeName;
-  /** Skillpunkte bis Saisonende (Summe ueber alle Attribute inkl. Nebeneffekt). */
+  /** Attributpunkte bis Saisonende (Summe ueber alle Attribute inkl. Nebeneffekt). */
   sp: number;
-  /** Eignungszuwachs im Ziel bis Saisonende (SP x Matrixgewicht). */
+  /** Eignungszuwachs im Ziel bis Saisonende (AP x Matrixgewicht). */
   eignung: number;
   /** Abstand des Hauptattributs zur Decke. */
   luft: number;
@@ -363,7 +363,7 @@ export function zellenWert(zelle: HeatmapZelle, mass: HeatmapMass): number {
 }
 
 /**
- * Die beste Zelle im Mass: groesster Wert; bei gleichem Wert (SP) entscheidet der groessere Eignungszuwachs, dann Matrix-Reihenfolge. `null` ohne Zellen.
+ * Die beste Zelle im Mass: groesster Wert; bei gleichem Wert (AP) entscheidet der groessere Eignungszuwachs, dann Matrix-Reihenfolge. `null` ohne Zellen.
  */
 export function besteZelle(
   heatmap: ZielHeatmap,
@@ -404,7 +404,7 @@ export function wertSpanne(
   return Number.isFinite(min) ? { min, max } : { min: 0, max: 0 };
 }
 
-/** Summe der SP-Zelle des gesetzten bzw. gewaehlten Ziels: der Wert, der in Kaderliste, Kopf und Vorschau steht (eine Funktion, eine Zahl). */
+/** Summe der AP-Zelle des gesetzten bzw. gewaehlten Ziels: der Wert, der in Kaderliste, Kopf und Vorschau steht (eine Funktion, eine Zahl). */
 export function spBisSaisonende(input: {
   gameState: GameState;
   player: Player;

@@ -292,9 +292,9 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     term: "Netto-Forecast",
     aliases: ["netto forecast", "netto", "setpoints forecast", "sp-forecast", "entwicklungsforecast"],
     category: "Training",
-    short: "Prognostizierte Saison-Attributänderung in Setpoints.",
+    short: "Prognostizierte Saison-Attributänderung in Attributpunkten.",
     meaning:
-      "Der Netto-Forecast ist Training plus Performance minus Regression über alle Attribute, gemessen in Setpoints (SP). Er zeigt die Saisonend-Tendenz: ab etwa +2 SP wächst der Spieler, unter 0 fällt er.",
+      "Der Netto-Forecast ist Training plus Performance minus Regression über alle Attribute, gemessen in Attributpunkten (AP). Er zeigt die Saisonend-Tendenz: ab etwa +2 AP wächst der Spieler, unter 0 fällt er.",
     factors: ["Trainingsmodus und Facility", "Einsatzleistung", "Regressions-Druck", "Potenzial-Multiplikator"],
     usage: "Nutze den Netto-Forecast, um zu sehen, wer sich entwickelt und wo Training oder Einsatz nachgesteuert werden muss.",
     caveat: "Es ist eine Saison-Tendenz, kein Sofort-Upgrade.",
@@ -323,14 +323,14 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
   },
   {
     id: "setpoints",
-    term: "Setpoints",
-    aliases: ["sp", "trainingspunkte", "attributpunkte", "setpoint"],
+    term: "Attributpunkte",
+    aliases: ["ap", "sp", "skillpunkte", "trainingspunkte", "attributpunkte", "setpoint"],
     category: "Training",
-    short: "Einheit für Trainings- und Attributwachstum (SP).",
+    short: "Einheit für Trainings- und Attributwachstum (AP).",
     meaning:
-      "Setpoints (SP) sind die Einheit, in der Wachstumsbudget, Attributzuwachs und der Netto-Forecast gemessen werden. Mehr SP bedeuten mehr echte Attributentwicklung.",
+      "Attributpunkte (AP) sind die Einheit, in der Wachstumsbudget, Attributzuwachs und der Netto-Forecast gemessen werden. Mehr AP bedeuten mehr echte Attributentwicklung.",
     factors: ["Trainingsmodus", "Potenzial-Multiplikator", "Facility-Boni", "Einsatzleistung"],
-    usage: "Nutze SP als Währung der Entwicklung: Wohin fliesst das knappe Wachstumsbudget?",
+    usage: "Nutze AP als Währung der Entwicklung: Wohin fliesst das knappe Wachstumsbudget?",
   },
   {
     id: "reha",

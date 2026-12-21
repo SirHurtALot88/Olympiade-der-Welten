@@ -46,6 +46,12 @@ export type TransfermarktBuyParams = {
   transferSource?: string;
   purchasePriceOverride?: number;
   purchasePriceOverrideReason?: string;
+  /**
+   * ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): Kauf mit Anzahlung und Raten. `sofort` wird bei der Unterschrift bar gezahlt (Kasse, Transferverlauf `abloeseSofort`),
+   * `saisonAnteil` ist der Teil, der in dieser Saison vom Topf abgeht (Anzahlung plus Rate dieser Saison) und gegen die Vorstandsfreigabe geprueft wird.
+   * Der volle Preis bleibt `purchasePriceOverride`. Nur der Angebotsweg setzt das.
+   */
+  abloeseRaten?: { sofort: number; saisonAnteil: number };
   allowRecentlySoldRebuyOverride?: boolean;
   /**
    * Root-cause fix (2026-07-04, W-W chronically stuck below hardMin — see
