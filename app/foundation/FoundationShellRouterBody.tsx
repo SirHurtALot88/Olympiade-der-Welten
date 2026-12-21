@@ -538,6 +538,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   antworteAuslandsAngebot,
   antworteAngebot,
   bieteFuerSpieler,
+  wunschFuerSpieler,
   persistenceError,
   playerBracketCounts,
   playerClassFilter,
@@ -736,7 +737,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   /** ANGEBOT AN EIN ANDERES TEAM (20.12.): Profil und Kurzprofil bieten ueber den Weg der Shell (aktives Team als Kaeufer). */
   const angebotWeg = {
     meinTeamId: activeManagerTeamId ?? null,
-    biete: (playerId: string, betrag: number) => bieteFuerSpieler(playerId, betrag),
+    biete: (playerId: string, betrag: number, raten?: { raten: number; sofort: number }) => bieteFuerSpieler(playerId, betrag, raten),
+    wunsch: (playerId: string) => wunschFuerSpieler(playerId),
+    antworte: (angebotId: string, antwort: "gegen_annehmen" | "gegen_ablehnen" | "zuruecknehmen" | "nachbessern", betrag?: number, raten?: { raten: number; sofort: number }) =>
+      antworteAngebot(angebotId, antwort as never, betrag, raten),
   };
   const forderungsWege = {
     annehmen: (spielerId: string, teamId: string | null | undefined, f: ForderungsAnzeige) => {

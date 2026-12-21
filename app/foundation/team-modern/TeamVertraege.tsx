@@ -368,6 +368,15 @@ export default function TeamVertraege({
                   : ""}
                 . {budget.grund}
               </small>
+              {budget.investition.raten ? (
+                <small className="tsv-bn" data-testid="team-ablose-raten" title="Bei einer Ablöse in Raten zählt in jeder Saison nur der Teil, der in dieser Saison fällig wird: die Anzahlung beim Kauf und die Raten zur Saisonmitte.">
+                  Ablöse-Raten: {de(budget.investition.raten.dieseSaison)} C gehen diese Saison vom Topf ab
+                  {budget.investition.raten.ratenSpaeter.length > 0
+                    ? `, danach ${budget.investition.raten.ratenSpaeter.map((r) => `${de(r.betrag)} C in Saison ${r.saison}`).join(", ")}`
+                    : ""}
+                  .
+                </small>
+              ) : null}
               <div className="tsv-bz">
                 <span>Gehaltstopf je Saison</span>
                 <b className="bc-t">{de(budget.gehalt.frei)} C frei</b>

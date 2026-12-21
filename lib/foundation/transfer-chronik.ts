@@ -70,6 +70,8 @@ const GRUPPE_VON_ART: Record<KontoauszugArt, GuvGruppeId> = {
   transfer_kauf: "abloeseKauf",
   handgeld: "handgeld",
   transfer_verkauf: "abloeseVerkauf",
+  // Raten der Ablöse: je nach Vorzeichen Kauf (Käufer zahlt) oder Verkauf (Verkäufer erhält), siehe `gruppeVonZeile`.
+  abloese_rate: "abloeseKauf",
   vertragsende_abloese: "abloeseVerkauf",
   sponsor: "sponsoren",
   gehalt_und_sponsor_saisonende: "sponsoren",
@@ -226,7 +228,7 @@ function kontoJeSaison(gameState: GameState): KontoJeSaison {
     for (const z of a.zeilen) {
       if (z.art === "startkasse") continue;
       const summe = jeSaison.get(z.seasonId) ?? jeSaison.set(z.seasonId, leereSumme()).get(z.seasonId)!;
-      summe[GRUPPE_VON_ART[z.art]] += z.betrag;
+      summe[z.art === "abloese_rate" && z.betrag > 0 ? "abloeseVerkauf" : GRUPPE_VON_ART[z.art]] += z.betrag;
     }
     out.set(teamId, jeSaison);
   }

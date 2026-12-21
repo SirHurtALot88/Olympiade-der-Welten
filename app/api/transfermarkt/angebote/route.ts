@@ -8,9 +8,12 @@ import {
   angebotVorgangAktiv,
   antworteAlsVerkaeufer,
   antworteAufGegenforderung,
+  bessereAngebotNach,
   fuehreAngeboteAus,
   legeAngebotAn,
   nimmAngebotZurueck,
+  angebotPaketFuer,
+  verhandlungsWunschFuer,
   type AngebotAenderungErgebnis,
 } from "@/lib/market/angebot-vorgang";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -24,11 +27,13 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
  *   anbieten          Kaeufer: Angebot fuer einen Spieler eines anderen Teams (playerId, betrag), der Betrag wird im Budget reserviert
  *   zuruecknehmen     Kaeufer: eigenes Angebot zurueck (angebotId)
  *   gegen_annehmen    Kaeufer: Gegenforderung des Verkaeufers annehmen (angebotId); gegen_ablehnen: ablehnen
+ *   wunsch            (nur lesen) VERHANDLUNG-GEDULD: der Wunschvorschlag des Verkaeufers fuer einen Spieler (playerId), samt Kassenlage, Geduld und Sperre
+ *   nachbessern       VERHANDLUNG-GEDULD, Kaeufer: auf eine Gegenforderung ein neues Gebot (angebotId, betrag, raten, sofort); neue Runde, die Verkaeufer-KI antwortet gleich
  *   annehmen          Verkaeufer (Mensch): Angebot zum gebotenen Betrag annehmen; ablehnen; gegenfordern (betrag ueber dem Gebot)
  * Betrag und Konditionen kommen beim Antworten NIE vom Client, sondern aus dem Vorgang im Spielstand. Ist ein Kauffenster schon offen, laufen
  * Antwort der Verkaeufer-KI und der Wechsel gleich danach (`fuehreAngeboteAus`), sonst im naechsten Spieltagsabschluss bzw. Fenster.
  */
-type Aktion = "lesen" | "anbieten" | "zuruecknehmen" | "gegen_annehmen" | "gegen_ablehnen" | "annehmen" | "ablehnen" | "gegenfordern";
+type Aktion = "lesen" | "wunsch" | "nachbessern" | "anbieten" | "zuruecknehmen" | "gegen_annehmen" | "gegen_ablehnen" | "annehmen" | "ablehnen" | "gegenfordern";
 
 type Body = {
   saveId?: string;
@@ -36,6 +41,9 @@ type Body = {
   aktion?: Aktion;
   playerId?: string;
   betrag?: number;
+  /** ABLOESE-RATEN (21.12.): Anzahl der jaehrlichen Raten (0 bis 5) und Sofortbetrag in C (auch 0); `betrag` ist der Gesamtpreis. Nur beim Anbieten. */
+  raten?: number;
+  sofort?: number;
   angebotId?: string;
   roomCode?: string | null;
   participantId?: string | null;
@@ -47,7 +55,7 @@ type Body = {
   expectedConfirmToken?: string | null;
 };
 
-const AKTIONEN = new Set<Aktion>(["lesen", "anbieten", "zuruecknehmen", "gegen_annehmen", "gegen_ablehnen", "annehmen", "ablehnen", "gegenfordern"]);
+const AKTIONEN = new Set<Aktion>(["lesen", "wunsch", "nachbessern", "anbieten", "zuruecknehmen", "gegen_annehmen", "gegen_ablehnen", "annehmen", "ablehnen", "gegenfordern"]);
 
 export async function POST(request: Request) {
   try {
@@ -76,6 +84,14 @@ export async function POST(request: Request) {
     };
 
     if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
+    if (aktion === "wunsch") {
+      const playerId = body.playerId?.trim() ?? "";
+      if (!playerId) return NextResponse.json({ success: false, error: "playerId ist noetig." }, { status: 400 });
+      const wunsch = verhandlungsWunschFuer(gameState, teamId, playerId, saveId);
+      // S1: der Spieler im Kasten (Gehalt, Laufzeit, Handgeld, Rahmen des Vorstands) aus derselben Vorschau wie der echte Kauf.
+      const paket = wunsch.ok ? angebotPaketFuer(gameState, saveId, teamId, playerId, wunsch.richtpreis) : null;
+      return NextResponse.json({ success: true, wunsch: wunsch.ok ? { ...wunsch, paket } : wunsch });
+    }
 
     const alsVerkaeufer = aktion === "annehmen" || aktion === "ablehnen" || aktion === "gegenfordern";
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
@@ -104,9 +120,11 @@ export async function POST(request: Request) {
     if (aktion === "anbieten") {
       const playerId = body.playerId?.trim() ?? "";
       if (!playerId) return NextResponse.json({ success: false, error: "playerId ist noetig." }, { status: 400 });
-      ergebnis = legeAngebotAn(gameState, { kaeuferTeamId: teamId, playerId, betrag: Number(body.betrag), anbieterart: "mensch" });
+      ergebnis = legeAngebotAn(gameState, { kaeuferTeamId: teamId, playerId, betrag: Number(body.betrag), anbieterart: "mensch", raten: body.raten ?? null, sofort: body.sofort ?? null });
     } else if (!angebotId) {
       return NextResponse.json({ success: false, error: "angebotId ist noetig." }, { status: 400 });
+    } else if (aktion === "nachbessern") {
+      ergebnis = bessereAngebotNach(gameState, teamId, angebotId, { betrag: Number(body.betrag), raten: body.raten ?? null, sofort: body.sofort ?? null });
     } else if (aktion === "zuruecknehmen") {
       ergebnis = nimmAngebotZurueck(gameState, teamId, angebotId);
     } else if (aktion === "gegen_annehmen" || aktion === "gegen_ablehnen") {
