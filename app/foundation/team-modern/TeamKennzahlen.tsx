@@ -17,6 +17,8 @@ export type KennzahlZeile = {
   name: string;
   /** Sortier- und Balkenwert; `null` = nicht sichtbar (Nebel), landet unten. */
   wert: number | null;
+  /** Wert für die Stufenfarbe, wenn er vom Balkenwert abweicht (Gehalt: C je OVR-Punkt, Balken = Gehalt). */
+  stufenWert?: number | null;
   /** Gezeigte Zahl (schon formatiert). */
   text: string;
   verletzt?: boolean;
@@ -29,6 +31,8 @@ export type KennzahlKarte = {
   zeilen: KennzahlZeile[];
   /** Vergleichsfeld „Liga“ (beste sechs je Kader der eigenen Liga, `ligaFeldJeKader`); ohne Feld neutral, nichts erfunden. */
   feld?: ReadonlyArray<number> | null;
+  /** Kosten-Skala: kleiner Wert ist gut (Rang 1 = günstigster). */
+  wenigerIstBesser?: boolean;
   /** Name der Liga im Schild und in der Hover-Karte, zum Beispiel „Liga 1“. */
   feldName?: string;
   /** Erklärzeile unten (z. B. Nebel). */
@@ -54,13 +58,13 @@ export function ListenKarte({ karte }: { karte: KennzahlKarte }) {
             {z.verletzt ? " · verletzt" : ""}
           </span>
           {karte.feld ? (
-            <WertBalken wert={z.wert} max={max} skala="liga" feld={karte.feld} feldName={karte.feldName} />
+            <WertBalken wert={z.stufenWert ?? z.wert} laenge={z.wert} max={max} skala="liga" feld={karte.feld} feldName={karte.feldName} wenigerIstBesser={karte.wenigerIstBesser} />
           ) : (
             <span className="bc-hk__balken">
               <i style={{ width: `${max > 0 && z.wert != null ? Math.max(3, (z.wert / max) * 100) : 0}%` }} />
             </span>
           )}
-          {karte.feld ? <WertKaestchen wert={z.wert} skala="liga" feld={karte.feld} feldName={karte.feldName} text={z.text} /> : <span className="bc-t">{z.text}</span>}
+          {karte.feld ? <WertKaestchen wert={z.stufenWert ?? z.wert} skala="liga" feld={karte.feld} feldName={karte.feldName} text={z.text} wenigerIstBesser={karte.wenigerIstBesser} /> : <span className="bc-t">{z.text}</span>}
         </div>
       ))}
       {karte.fuss ? <div className="bc-hk__klein">{karte.fuss}</div> : null}

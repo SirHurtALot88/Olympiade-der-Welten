@@ -147,7 +147,10 @@ import { zaehleUngelesenFuerTeams } from "@/lib/foundation/inbox-postfach";
 import { canAdvanceMatchdayFromStep } from "@/lib/foundation/resolve-game-flow-action-step";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { disziplinReihenfolgeAusSpielplan } from "@/lib/season/saisonstand-modern-logik";
-import { kopfzeilenKasse } from "@/lib/foundation/shell-kasse";
+import { eigenesKopfzeilenTeamId, kopfzeilenKasse } from "@/lib/foundation/shell-kasse";
+import FoundationKopfKennzahlen from "@/app/foundation/shell/FoundationKopfKennzahlen";
+import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
+import { merkeTeamLigaEinsprung } from "@/lib/foundation/team-liga-einsprung";
 
 // Perf/DX (#57): these view panels used to come in eagerly through the
 // `foundation-page-client-exports` barrel (or, for the last five, a direct
@@ -1187,6 +1190,30 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         kasseLabel={(() => {
           const kasse = kopfzeilenKasse({ gameState, selectedTeamId: selectedTeam?.teamId, activeOwnerId: effectiveActiveOwnerId, ausStandRow: selectedStandingRow?.cash ?? null });
           return kasse != null ? formatNlCoins(kasse) : null;
+        })()}
+        kopfKennzahlen={(() => {
+          // ALLGEMEINE Kennzahlen der ersten Zeile (Chris 21.12.): immer das Team, das der angemeldete Manager steuert.
+          const eigenesId = eigenesKopfzeilenTeamId(gameState, selectedTeam?.teamId, effectiveActiveOwnerId);
+          if (!eigenesId) return null;
+          const kasse = kopfzeilenKasse({ gameState, selectedTeamId: selectedTeam?.teamId, activeOwnerId: effectiveActiveOwnerId, ausStandRow: selectedStandingRow?.cash ?? null });
+          return (
+            <FoundationKopfKennzahlen
+              gameState={gameState}
+              teamId={eigenesId}
+              playerRatingsById={playerRatingsById}
+              kasseLabel={kasse != null ? formatNlCoins(kasse) : null}
+              onOpenRanks={() => {
+                merkeRanksEinsprung({ sicht: "spieler" });
+                setFoundationView("ranks", setActiveView, { push: true });
+              }}
+              onOpenAlleTeams={(key, richtung) => {
+                merkeTeamLigaEinsprung({ key, richtung });
+                setFoundationView("teams", setActiveView, { push: true });
+                foundationTeamsViewHostProps.setSelectedTeamDetailTab?.("liga");
+                syncFoundationViewInUrl("teams", "liga");
+              }}
+            />
+          );
         })()}
         onOpenSeason={() => setFoundationView("diszis", setActiveView, { push: true })}
         teamName={selectedTeam?.name ?? null}

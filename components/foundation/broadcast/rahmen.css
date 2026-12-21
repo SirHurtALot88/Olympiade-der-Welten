@@ -34,10 +34,11 @@
   top: 0;
   z-index: 40;
   display: flex;
-  flex-wrap: nowrap;
+  /* Zeile 1 bleibt in einer Reihe (ihre Teile schrumpfen, brechen nie um); der Seiten-Slot ist die zweite Zeile (`order: 9`, volle Breite). */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 1.1em 1.1em;
+  gap: 0.35em 1.1em;
   min-height: 4.5em;
   margin: 0;
   padding: 0.5em 1em;
@@ -134,13 +135,24 @@
   margin-left: 0.4em;
   color: var(--fb-gold);
 }
+.fb-band .fb-kz-platz {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* ZWEITE ZEILE (Chris 21.12.): seiteneigene Kennzahlen und Reiter der Seite; ohne Inhalt entfällt die Zeile. */
 .fb-band .fb-slot {
-  flex: 1 1 auto;
+  order: 9;
+  flex: 0 0 100%;
   min-width: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.5em;
+  padding-top: 0.35em;
+  border-top: 1px solid var(--fb-linie);
+}
+.fb-band .fb-slot:empty {
+  display: none;
 }
 .foundation-shell.app-shell .fb-band .fb-rechts {
   /* rechte Gruppe (Saison, Kasse, Suche, Info, Saisonstand, Weiter) schrumpft nie: der Mittelslot gibt Platz ab,
