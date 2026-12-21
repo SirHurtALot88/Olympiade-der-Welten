@@ -7,6 +7,8 @@
  * zeigen. Schreibt nie in den Spielstand. Mehrere Saisons nur nach Chris' Ja (`scripts/schatten/probe-welt.ts <Saisons>`).
  * Beendet sich mit Code 1, wenn eine harte Regel verletzt ist (Kaderziel, Doppelbesitz, Kappe, Deckel der Angebote).
  */
+import { auslandKaderAktivFuer } from "@/lib/resolve/ausland-kader";
+import { KADER_MAX_GEBIET } from "@/lib/schatten/schatten-parameter";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { finalizeSeasonEndProgressionLeagueEconomy } from "@/lib/progression/season-end-xp-apply-service";
 import { bilanzAlsText, schattenBilanz, type Bilanz } from "@/lib/schatten/schatten-bilanz";
@@ -44,6 +46,7 @@ function bilanz(stand: GameState): Bilanz | null {
     angebote: stand.seasonState.auslandsAngebotListe ?? [],
     unsereTeams: new Set(stand.rosters.map((r) => r.teamId)).size,
     topGroessen,
+    kaderMax: auslandKaderAktivFuer(stand) ? KADER_MAX_GEBIET : undefined,
   });
 }
 

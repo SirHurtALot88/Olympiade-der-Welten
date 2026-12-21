@@ -8,7 +8,7 @@ import { createElement, useLayoutEffect, useRef, type CSSProperties, type ReactN
  * bleibt mit „…“ und dem Namen im Tooltip stehen. Reine Anzeige, ändert nichts am Spielstand.
  */
 export type PassendTextProps = {
-  as?: "span" | "b" | "strong" | "small" | "h2";
+  as?: "span" | "b" | "strong" | "small" | "h2" | "h3";
   className?: string;
   style?: CSSProperties;
   /** Kleinster Schriftfaktor (1 = ursprüngliche Größe). */

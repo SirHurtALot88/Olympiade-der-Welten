@@ -1168,7 +1168,7 @@ function FokusSpieler(props: {
           {props.gemerkt && <span className="tag go">★ Wunschliste</span>}
         </div>
         <div className="gr"><strong className="t">{potenzial}</strong><small>Potenzial (Spanne)</small></div>
-        <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={it.className} /> · {it.race}</em><h3 title={it.name}>{it.name}</h3></div>
+        <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={it.className} /> · {it.race}</em><PassendText as="h3" mindest={0.5} title={it.name}>{it.name}</PassendText></div>
       </div>
       <div className="fb">
         <div className="kost">
