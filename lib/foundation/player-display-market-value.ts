@@ -35,9 +35,19 @@ function resolveLegacySafeEconomyReference(input: {
 }
 
 export function getPlayerDisplayMarketValue(
-  player?: Pick<Player, "id" | "marketValue" | "displayMarketValue"> | null,
+  player?: Pick<Player, "id" | "marketValue" | "displayMarketValue" | "marktwertAnzeige"> | null,
 ) {
+  // MARKTWERT-MODELL (M3): im neuen Modell liefert der Server dem Betrachter SEINEN Marktwert (eigene exakt, fremde als Spanne); Sortieren, Filtern und Summen rechnen mit dem
+  // unteren Rand. Ohne dieses Feld (alter Stempel, Server-Rechnung) bleibt der Wert aus dem Vertrag wie bisher.
+  if (player?.marktwertAnzeige) return player.marktwertAnzeige.von;
   return resolvePlayerEconomyContract({ playerId: player?.id ?? null, player }).marketValue;
+}
+
+/** Die Spanne, die der Betrachter sieht (`null` ohne neues Marktwert-Modell): exakt bei eigenen Spielern, sonst von bis. */
+export function getPlayerDisplayMarketValueRange(
+  player?: Pick<Player, "marktwertAnzeige"> | null,
+): { von: number; bis: number; exakt: boolean } | null {
+  return player?.marktwertAnzeige ?? null;
 }
 
 /**

@@ -1232,6 +1232,11 @@ export type Player = {
   marketValue: number;
   salaryDemand: number;
   displayMarketValue?: number;
+  /**
+   * MARKTWERT-ANZEIGE (M3, nur im neuen Marktwert-Modell und nur in der Auslieferung an den Browser, nie im Spielstand): der Marktwert, den DIESER Betrachter sieht.
+   * Eigene Spieler exakt (`exakt: true`, von = bis), fremde als Spanne nach Wissensstufe; der wahre Wert liegt irgendwo darin, nicht in der Mitte. Rueckweg in den Spielstand wird gestrichen.
+   */
+  marktwertAnzeige?: { von: number; bis: number; exakt: boolean };
   displaySalary?: number;
   pps?: number | null;
   ovr?: number | null;

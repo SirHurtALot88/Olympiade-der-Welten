@@ -26,6 +26,7 @@ import { withNormalizedTeamGeneralManagers } from "@/lib/foundation/team-general
 import { withNormalizedTeamIdentityOverrides } from "@/lib/foundation/team-identity-settings";
 import { withNormalizedTeamStrategyProfiles } from "@/lib/foundation/team-strategy-profiles";
 import { compactFoundationInitialGameState } from "@/lib/persistence/foundation-initial-compact-state";
+import { marktwertFuerBrowser } from "@/lib/marktwert/marktwert-sicht";
 
 const MAX_BETRACHTER = 6;
 
@@ -84,8 +85,13 @@ function ablageFuer(input: FoundationBrowserStateInput): Ablage {
   }
   zaehler.fehlgriffe += 1;
   const gebaut: Ablage = {
-    gameState: nebelKasseFuerBrowser(
-      spielstandFuerBrowser(compactFoundationInitialGameState(withNormalizedLocalTeamSettings(input.quelle)), input.ownerId),
+    gameState: marktwertFuerBrowser(
+      input.quelle,
+      nebelKasseFuerBrowser(
+        spielstandFuerBrowser(compactFoundationInitialGameState(withNormalizedLocalTeamSettings(input.quelle)), input.ownerId),
+        input.ownerId,
+        input.erstellerId,
+      ),
       input.ownerId,
       input.erstellerId,
     ),

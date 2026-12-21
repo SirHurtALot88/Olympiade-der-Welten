@@ -17,7 +17,7 @@ import { moralStufe } from "@/lib/morale/moral-anzeige";
 import type { StaerkePotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { CharakterSchild } from "../TabCharakter";
 import { figurEinpassen, useFigurHuelle } from "../figur-huelle";
-import { geld, zahl, useKastenGroesse } from "../bausteine";
+import { geld, marktwertZahl, zahl, useKastenGroesse } from "../bausteine";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { FeldKaestchen, type StartFelder } from "./start-felder";
 
@@ -217,7 +217,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           ) : null}
         </Kennzahl>
         <Kennzahl klein="Marktwert" unter={data.purchasePrice != null ? <>gekauft für <b>{geld(data.purchasePrice, 1)}</b></> : null}>
-          {zahl(data.marketValue, 1)}
+          {marktwertZahl(data.marketValue, data.marktwertSpanne, 1)}
           <em>C</em>
         </Kennzahl>
         <Kennzahl klein="Gehalt je Saison" unter={jeSpieltag != null ? <span data-testid="spielerprofil-gehalt-spieltag-kurz">{geld(jeSpieltag, 2)} je Spieltag</span> : null}>
