@@ -3596,6 +3596,8 @@ export type TransferHistoryEntry = {
   marketValue: number;
   remainingContractLength: number;
   happenedAt: string;
+  /** GRUND des Wechsels (21.12., nur KI-Kaderplanung, reine Anzeige/Messung): z. B. `kosten_nutzen`, `cash_verkauf`, `ausgleich`, `umbau`, `upgrade_churn`, `lore` beim Verkauf; beim Kauf `<Kaderplan-Grund> kader/opt`. */
+  grund?: string | null;
 };
 
 export type Matchday = {
@@ -5110,6 +5112,13 @@ export type SeasonState = {
    * `gesamtAlt`/`gesamtNeu` dieselben Stellen des Gesamtwerts (`gesamtwertAusAttributen`, fuer den Vergleich mit dem Potenzial), `faktor` = mittlere Steigung (Budgets der Entwicklung).
    */
   attributSkalaAnker?: { mittelAlt: number[]; mittelNeu: number[]; gesamtAlt: number[]; gesamtNeu: number[]; faktor: number } | null;
+  /** SCOUT_DUELL (21.12., lib/resolve/scout-duell.ts): Wechselliste der laufenden Saison. */
+  scoutDuell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * KENNENLERNEN IM DUELL (21.12., lib/scouting/scout-duell-wissen.ts): je Team (Schluessel `teamId`) die Spieler seiner Gegner, die es an einem Spieltag im Einsatz gesehen hat:
+   * `[Sicherheit, Saison-Nummer, Spieltag]` der letzten Begegnung. Verblasst wie eine Sichtung, faellt bei 0 weg, hoechstens `SCOUT_DUELL_JE_TEAM_MAX` je Team. Nur mit Stempel `scoutDuell` „neu“.
+   */
+  scoutDuellByTeamId?: Record<string, Record<string, [number, number, number]>>;
   /** LOHN_GEBIET (21.12., lib/resolve/lohn-gebiet.ts): Wechselliste der laufenden Saison. */
   lohnGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MARKTWERT_AUFSCHLAG (21.12., lib/resolve/marktwert-aufschlag.ts): Wechselliste der laufenden Saison, nur neue Spiele. */

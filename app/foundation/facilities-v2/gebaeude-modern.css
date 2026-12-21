@@ -223,3 +223,55 @@
 .geb-bau .geb-bauband { display: block; width: 100%; height: calc(var(--u) * .55); margin: 0; }
 .geb-bau p { margin: 0; font-size: calc(var(--u) * .92); color: var(--bc-tinte); line-height: 1.3; }
 .geb-leiter--bau > button, .geb-leiter--bau .geb-leiter__kopf { grid-template-columns: calc(var(--u) * 2) minmax(0, 1fr) calc(var(--u) * 5.2) calc(var(--u) * 4) calc(var(--u) * 4.4); }
+
+/* STADT (21.12.): Gebaeude als kleine Stadt, Boden gemalt (scripts/gebaeude-stadt-boden-21-12.py), Bilder aus PixelLab ohne Bodenplatte */
+.geb-p-stadt__in { padding: 0; overflow: hidden; }
+.geb-stadt {
+  --k: calc(var(--u) * 1.3 / 16);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: #2f6a38 url("/sprites/gebaeude-stadt/boden.png") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  overflow: hidden;
+}
+.geb-stadt img { image-rendering: pixelated; display: block; height: auto; user-select: none; }
+.geb-stadt__baum { position: absolute; transform: translateX(-50%); width: calc(var(--k) * 30px); pointer-events: none; opacity: .95; filter: drop-shadow(0 calc(var(--u) * .15) 0 rgba(0, 0, 0, .25)); }
+.geb-stadt__ort {
+  position: absolute;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.geb-stadt__ort img { filter: drop-shadow(0 calc(var(--u) * .2) calc(var(--u) * .1) rgba(0, 0, 0, .4)); transition: filter .15s, transform .15s; }
+.geb-stadt__ort:hover img, .geb-stadt__ort:focus-visible img { filter: drop-shadow(0 0 calc(var(--u) * .35) rgba(240, 195, 90, .85)); transform: translateY(calc(var(--u) * -.15)); }
+.geb-stadt__ort:focus-visible { outline: none; }
+.geb-stadt__ort.is-wahl img { filter: drop-shadow(0 0 calc(var(--u) * .45) var(--bc-gold)); }
+.geb-stadt__ort.is-bau img { opacity: .85; }
+.geb-stadt__ort.is-leer.is-bau img { opacity: .5; }
+.geb-stadt__name {
+  margin-top: calc(var(--u) * -.35);
+  padding: calc(var(--u) * .12) calc(var(--u) * .5);
+  background: rgba(14, 19, 29, .82);
+  border: 1px solid var(--bc-linie);
+  color: var(--bc-tinte);
+  font-size: calc(var(--u) * .78);
+  white-space: nowrap;
+  line-height: 1.15;
+}
+.geb-stadt__name b { color: var(--bc-gold); font-weight: 700; }
+.geb-stadt__name i { color: var(--bc-gold); font-style: normal; }
+.geb-stadt__ort.is-wahl .geb-stadt__name { border-color: var(--bc-gold); }
+.geb-stadt__platz { width: calc(var(--u) * 6); height: auto; overflow: visible; }
+.geb-stadt__platz polygon { fill: rgba(222, 196, 140, .32); stroke: rgba(255, 244, 214, .75); stroke-width: 2.4; stroke-dasharray: 7 6; }
+.geb-stadt__ort.is-wahl .geb-stadt__platz polygon { stroke: var(--bc-gold); }
+@media (max-width: 1100px) { .geb-stadt { height: calc(var(--u) * 26); } }
