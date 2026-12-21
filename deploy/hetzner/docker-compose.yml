@@ -472,6 +472,8 @@ services:
       OLY_LIGAGELD: ${OLY_LIGAGELD:-}
       # lohn-klassen (lib/resolve/lohn-klassen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_LOHN_KLASSEN: ${OLY_LOHN_KLASSEN:-}
+      # lohn-unten (lib/resolve/lohn-unten.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_LOHN_UNTEN: ${OLY_LOHN_UNTEN:-}
       # marktwert-modell (lib/resolve/marktwert-modell.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_MARKTWERT: ${OLY_MARKTWERT:-}
       # eigene-sponsoren (lib/resolve/eigene-sponsoren.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
