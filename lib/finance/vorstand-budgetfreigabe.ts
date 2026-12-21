@@ -610,7 +610,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const gehaltsSumme = gehaltsSumme0 + praemienGebucht;
   const zielgehalt = projectSalaryAtPlannerTarget({ gameState, teamId, currentSalary: gehaltsSumme0 });
   const sponsor = erwarteterSponsorFuerPlanung(gameState, teamId);
-  // GEHALT NACH EINNAHMEN (Stempel `vorstandGehaltBasis`, 21.12.): Basis aus den nachhaltigen Einnahmen; ohne Stempel die alte Rechnung max(Sponsor, Zielgehalt).
+  // GEHALT NACH EINNAHMEN (Stempel `vorstandGehaltBasis`, 21.12.): Basis aus den FESTEN Einnahmen (Ligageld, Sponsor-Garantie; Fans/Marketing sind Puffer); ohne Stempel die alte Rechnung max(Sponsor, Zielgehalt).
   const basisNeu = gehaltBasisNeuFuer(gameState, teamId, zielgehalt);
   const basis = basisNeu?.basis ?? Math.max(sponsor, zielgehalt);
   const gehaltsQuote = alle || freigabe.anteil >= 1 ? 1 : Math.max(GEHALTS_QUOTE_UNTERGRENZE, freigabe.anteil);
@@ -742,7 +742,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const gehaltGrund = !gedeckelt
     ? "Saison 1: Gehaltsbudget voll freigegeben."
     : basisNeu
-      ? `Gehaltsbudget nach den erwarteten Einnahmen (${zahlText(basisNeu.einnahmen)} C): ${Math.round((basis / basisNeu.einnahmen) * 100)} % davon als Basis${gehaltsQuote < 1 ? `, davon ${Math.round(gehaltsQuote * 100)} % freigegeben` : ""}; nie mehr als ${zahlText(basisNeu.sperre)} C.`
+      ? `Gehaltsbudget nach den festen Einnahmen (Ligageld und Sponsor, ${zahlText(basisNeu.einnahmen)} C): ${Math.round((basis / basisNeu.einnahmen) * 100)} % davon als Basis${gehaltsQuote < 1 ? `, davon ${Math.round(gehaltsQuote * 100)} % freigegeben` : ""}; nie mehr als ${zahlText(basisNeu.sperre)} C.`
     : gehaltsQuote >= 1
       ? "Gehaltsbudget voll freigegeben."
       : `Gehaltsbudget auf ${Math.round(gehaltsQuote * 100)} % gekürzt (nie unter 75 %); frei werdendes Gehalt aus Verkäufen kommt zu 100 % zurueck.`;

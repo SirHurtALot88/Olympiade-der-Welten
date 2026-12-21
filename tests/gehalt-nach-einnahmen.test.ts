@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/finance/sponsor-erwartung", () => ({ erwarteterSponsorFuerKaufplanung: () => 80 }));
+vi.mock("@/lib/finance/sponsor-erwartung", () => ({ erwarteterSponsorFuerPlanung: () => 80, erwarteterSponsorFuerKaufplanung: () => 110 }));
 
-import { GEHALT_HARTE_SPERRE, GEHALT_ZIELGEHALT_TOLERANZ, GEHALT_ZIELQUOTE, gehaltBasisNeuFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { GEHALT_HARTE_SPERRE, GEHALT_ZIELGEHALT_TOLERANZ, GEHALT_ZIELQUOTE, gehaltBasisNeuFuer, planbareEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 
 function spielstand(regel: "alt" | "neu" | null) {
   return {
@@ -24,11 +24,20 @@ describe("Vorstand: Gehalt nach Einnahmen", () => {
     expect(klein.basis).toBeCloseTo(80 * GEHALT_ZIELQUOTE, 6);
     const hoch = gehaltBasisNeuFuer(gs, "t1", 500)!;
     expect(hoch.basis).toBeCloseTo(80 * GEHALT_ZIELQUOTE * (1 + GEHALT_ZIELGEHALT_TOLERANZ), 6);
-    const mittel = gehaltBasisNeuFuer(gs, "t1", 64)!;
-    expect(mittel.basis).toBeCloseTo(64, 6);
+    const mittel = gehaltBasisNeuFuer(gs, "t1", 84)!;
+    expect(mittel.basis).toBeCloseTo(84, 6);
   });
 
-  it("harte Sperre: 80 Einnahmen erlauben hoechstens 88", () => {
+  it("Basis = 100 % der festen Einnahmen, der Puffer (Tickets, Marketing) zaehlt nicht", () => {
+    const gs = spielstand("neu");
+    expect(GEHALT_ZIELQUOTE).toBe(1);
+    const r = gehaltBasisNeuFuer(gs, "t1", 10)!;
+    expect(r.einnahmen).toBe(80);
+    expect(r.basis).toBe(80);
+    expect(planbareEinnahmenFuer(gs, "t1")).toBe(110);
+  });
+
+  it("harte Sperre: 80 feste Einnahmen erlauben hoechstens 88", () => {
     const r = gehaltBasisNeuFuer(spielstand("neu"), "t1", 0)!;
     expect(r.sperre).toBeCloseTo(88, 6);
     expect(GEHALT_HARTE_SPERRE).toBe(1.1);
