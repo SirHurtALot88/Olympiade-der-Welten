@@ -1127,6 +1127,7 @@
     moorwald:Object.freeze([Object.freeze({name:"r_tor8",F:Object.freeze([379,162])}),Object.freeze({name:"r_torF",F:Object.freeze([198,0])})]),
     wuestenpfad:Object.freeze([Object.freeze({name:"r_tor8",F:Object.freeze([373,179])}),Object.freeze({name:"r_torF",F:Object.freeze([144,0])})])
   });
+  const ZFH_TUCH_GROESSE=1.35;   // 21.12. (Chris): das Banner am Tor etwas groesser (Faktor auf Breite und Fall des Tuchs)
   const ZFH_TOR_REST=-1;      // Grad: bleibt nach der Scherung mehr Schieflage, werden stattdessen zwei einzelne Pfosten aus dem Frontal-Tor gesetzt, Balken und Tuch gezeichnet (zfHTorPaar)
   const ZFH_TOR_SCHERUNG=18;   // Grad: so weit darf die gewaehlte Ansicht hoechstens nachgeschert werden (PM 21.12.: mehr sieht aus wie eine Rampe); der Rest bleibt als kleine Schieflage
   const ZFH_TOR_RAND=1.5;   // Abstand Pfostenmitte zum Wegrand in Metern (Pfosten stehen ausserhalb der Strasse)
@@ -1163,7 +1164,7 @@
     prop("r_torF",pl.gx,pl.gy,hl,1,{tor:true,pf:{r:G.L.r,fu:G.L.fu,k:kf,ex:el}});
     prop("r_torF",pr.gx,pr.gy,hr,1,{tor:true,pf:{r:G.R.r,fu:G.R.fu,k:kf,ex:er}});
     const kA=pl.gx+pl.gy, kB=pr.gx+pr.gy;
-    prop("r_torF",(pl.gx+pr.gx)/2,(pl.gy+pr.gy)/2,(hl+hr)/2,1,{tor:true,key:(kA+kB)/2+0.0001,pb:{a:[pl.gx,pl.gy,hl/ZFH_PX],b:[pr.gx,pr.gy,hr/ZFH_PX],ha:G.L.hb,hb:G.R.hb,ea:el,eb:er,k:kf,t:G.t,dunkel:G.dunkel,hell:G.hell,tuch:G.tuch,tw:G.tw,td:G.td}});
+    prop("r_torF",(pl.gx+pr.gx)/2,(pl.gy+pr.gy)/2,(hl+hr)/2,1,{tor:true,key:(kA+kB)/2+0.0001,pb:{a:[pl.gx,pl.gy,hl/ZFH_PX],b:[pr.gx,pr.gy,hr/ZFH_PX],ha:G.L.hb,hb:G.R.hb,ea:el,eb:er,k:kf,t:G.t,dunkel:G.dunkel,hell:G.hell,tuch:G.tuch,tw:G.tw*ZFH_TUCH_GROESSE,td:G.td*ZFH_TUCH_GROESSE}});
   }
   let zfHWid="hoellenschlund";                // Welt, deren Bilder und Daten die Zeichner gerade lesen (setzt zfIsoWelt)
   const zfHGb=(wid)=>ZFH_GEBIET[wid||zfHWid]||ZFH_GEBIET.hoellenschlund;

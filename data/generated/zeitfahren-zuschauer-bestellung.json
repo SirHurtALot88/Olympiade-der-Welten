@@ -1,0 +1,54 @@
+{
+ "f_zusch_so": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "three small cheering people in thick grey fur coats with pale blue scarves and white fur hats standing close together side by side, raising their arms, one of them holds a blue flag on a pole, all three look towards the lower right, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 9641,
+  "richtung": "south-east",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-21T15:01:01Z",
+  "gen_vorher": 1140.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1139.032,
+  "dateien": [
+   "f_zusch_so.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "f_zusch_no": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "three small cheering people in thick grey fur coats with pale blue scarves and white fur hats standing close together side by side, raising their arms, one of them holds a blue flag on a pole, all three look towards the upper right, seen from behind, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, no text, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light",
+  "saat": 9642,
+  "richtung": "north-east",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-21T15:01:19Z",
+  "gen_vorher": 1139.032,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1137.032,
+  "dateien": [
+   "f_zusch_no.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ }
+}
