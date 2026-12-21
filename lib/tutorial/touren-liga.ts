@@ -60,14 +60,14 @@ export const LIGA_SCHRITTE: readonly TourSchritt[] = [
   {
     id: "spielplan.spieltag", art: "I", ziel: t("spielplan-spiel"), ansichten: ["diszis"],
     titel: "Ein Spieltag im Detail",
-    was: "Das Duell mit seinen Disziplinen. Die Farbe zeigt die Achse: Power, Speed, Mental oder Social.",
+    was: "Das Duell mit seinen Disziplinen. Die Farbe zeigt die Achse: POW (Kraft), SPE (Tempo), MEN (Kopf) oder SOC (Ausstrahlung).",
     tust: "Mit den Pfeilen blätterst du durch die Spieltage. „Gegner ansehen“ öffnet sein Teamprofil.",
     wirkt: "Wer seine Stärken kennt, stellt für die richtigen Disziplinen auf.",
   },
   {
     id: "spielplan.disziplinen", art: "I", ziel: t("spielplan-disziplinen"), ansichten: ["diszis"],
     titel: "Alle Disziplinen der Saison",
-    was: "Jede Disziplin kommt zweimal je Saison vor, mit eigener Platzzahl. Dazu Format, Wertung und dein Rang.",
+    was: "Jede Disziplin kommt zweimal je Saison vor, mit eigener Platzzahl. Dazu Format, Wertung und dein Rang. Ein Sieg gibt 3 Punkte bei 5 oder 6 Plätzen, sonst 2.",
     tust: "Auf eine Spalte klicken sortiert. Oben filterst du nach der Achse. Ein Termin öffnet den Spieltag.",
     wirkt: "So planst du Training und Kader auf das, was in dieser Saison wirklich gespielt wird.",
   },
@@ -97,8 +97,8 @@ export const LIGA_SCHRITTE: readonly TourSchritt[] = [
   {
     id: "raenge.spieler", art: "I", ziel: t("ranks-spieler"), ansichten: ["ranks"],
     titel: "Spieler-Ränge",
-    was: "Alle Spieler nach ihrer Eignung je Disziplin. Von Fremden siehst du feste Stufen, nicht den genauen Wert. PP sind öffentlich.",
-    tust: "Nach Klassenfarbe filtern oder auf „Mein Kader“ schalten. Eine Zeile öffnet das Profil rechts.",
+    was: "Alle Spieler nach ihrer Eignung je Disziplin. Von Fremden siehst du feste Stufen, nicht den genauen Wert. PP (Leistungspunkte) sind öffentlich.",
+    tust: "Mit den Chips POW, SPE, MEN, SOC nach Achse filtern, nach Klassenfarbe filtern oder auf „Mein Kader“ schalten. Eine Zeile öffnet das Profil rechts.",
     wirkt: "Hilft dir, Lücken im eigenen Kader und gute Käufe zu finden.",
   },
 
