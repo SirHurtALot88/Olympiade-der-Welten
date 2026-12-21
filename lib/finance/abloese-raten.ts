@@ -1,32 +1,47 @@
 /**
- * ABLOESE IN RATEN (21.12., Stempel `abloeseRaten`, Doku `docs/regeln/abloese-raten.md`; Entscheid Chris 20.12.: Ablöse in höchstens 3 Raten).
+ * ABLOESE IN RATEN (Stempel `abloeseRaten`, Doku `docs/regeln/abloese-raten.md`).
  *
- * Chris 21.12.: „Es muss ja nicht die gesamte Ablöse passen, sondern nur der Teil, der auch in diese Saison fällt.“ Beispiel: 60 Ablöse, 30 sofort, drei Raten zu 10. Wer zum
- * Saisonstart kauft, belegt in dieser Saison 30 + 10 (die erste Rate zur Saisonmitte); die zweite und dritte Rate fallen zur Saisonmitte der beiden Folgesaisons an und
- * belegen dort das Transferbudget. Die Anzeige sagt, was in dieser Saison vom Topf abgeht.
+ * FOOTBALL-MANAGER-LOGIK (Chris 21.12.): Raten sind EIN BAUSTEIN im Kaufangebot, keine feste Anzahlung. Frei sind der Sofortbetrag (auch 0) und 1 bis 5 jaehrliche Raten.
+ * Beispiel 60 Ablöse: „60 sofort“ oder „30 sofort + 30 in 3 Raten“ oder „60 in 4 Raten“. Die erste Rate faellt in die laufende Saison (zur Saisonmitte), beim Kauf
+ * nach der Mitte in die naechste Saison; die uebrigen folgen je eine Saison spaeter. Ins Budget dieser Saison zaehlen nur der Sofortbetrag und die Rate dieser Saison.
+ *
+ * Der VERKAEUFER bewertet Raten dynamisch (`ratenBarwert`, `verkaeuferRatenUrteil`): Sofortgeld ist mehr wert als Raten (Abzinsung nach seiner Kassenlage), je laenger die
+ * Raten laufen, desto hoeher die Gesamtforderung; ein Klub in Geldnot besteht auf Sofortzahlung. Es gibt KEINEN festen Aufpreis (der Abzinsungssatz ersetzt ihn).
  *
  * Aufbau:
- *  - Plan je Kauf in `seasonState.abloeseRatenPlaene` (Anzahlung `sofort` + Raten, jede mit ihrer Saisonnummer). Die Anzahlung wird beim Kauf bar gezahlt und steht als
+ *  - Plan je Kauf in `seasonState.abloeseRatenPlaene` (Sofortbetrag `sofort` + Raten, jede mit ihrer Saisonnummer). Der Sofortbetrag wird beim Kauf bar gezahlt und steht als
  *    `abloeseSofort` im Transferverlauf (`fee` bleibt der volle Preis).
  *  - Faellig sind die Raten zur SAISONMITTE: sie werden beim Abschluss des Mittelspieltags gebucht (`bucheFaelligeAbloeseRaten`, idempotent je Rate), Kasse des Kaeufers runter,
  *    Kasse des Verkaeufers rauf (Kontoauszug und Kontobuch zeigen sie als eigene Zeile `abloese_rate`).
- *  - Die erste Rate faellt in die laufende Saison, wenn deren Mittelspieltag noch aussteht, sonst in die naechste.
- *  - Budget: die Vorstandsrechnung zaehlt je Saison nur Anzahlung + die Raten, die in dieser Saison faellig sind (`ratenAnteilDerSaison`, `ratenBelegung`).
- *  - KEIN harter Deckel: der Aufpreis fuer Raten (`ABLOESE_RATEN_AUFPREIS`) ist noch offen und steht auf 0; die Schutzwirkung kommt aus der Belegung der Folgesaisons.
+ *  - Budget: die Vorstandsrechnung zaehlt je Saison nur Sofortbetrag + die Raten, die in dieser Saison faellig sind (`ratenAnteilDerSaison`, `ratenBelegung`).
+ *  - KEIN harter Deckel: die Schutzwirkung kommt aus der Belegung der Folgesaisons und aus dem Abschlag des Verkaeufers.
  *
  * Reine Funktionen; nichts hier fragt `process.env` (die Regel liefert `abloeseRatenAktivFuer`).
  */
 import type { AbloeseRate, AbloeseRatenPlan, GameState } from "@/lib/data/olyDataTypes";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 
-/** Hoechstens so viele Raten je Ablöse (Chris 20.12.). */
-export const ABLOESE_RATEN_MAX = 3;
-/** Die Anzahlung betraegt mindestens ein Drittel (Chris 20.12.: „ein Drittel gilt sofort“). */
-export const ABLOESE_ANZAHLUNG_MIN = 1 / 3;
-/** Die wählbaren Anzahlungen in der Oberfläche. */
-export const ABLOESE_ANZAHLUNG_STUFEN: readonly number[] = [1 / 3, 1 / 2, 2 / 3];
-/** Aufpreis je Ablöse für Raten (Anteil an der Ratensumme). OFFEN, Chris hat die Höhe noch nicht entschieden: bis dahin 0. */
-export const ABLOESE_RATEN_AUFPREIS = 0;
+/** Hoechstens so viele jaehrliche Raten je Ablöse (Chris 21.12.: „bis zu 5 Jahre“). */
+export const ABLOESE_RATEN_MAX = 5;
+
+/**
+ * ABZINSUNG DES VERKAEUFERS (Vorschlag, Chris kann ihn aendern): je Jahr Wartezeit verliert eine Rate diesen Anteil ihres Werts, nach Kassenlage des Verkaeufers
+ * (Kasse im Verhaeltnis zum Jahresgehalt seines Kaders). Der mittlere Satz entspricht Chris' Beispielen (60 sofort ~ 30 sofort + 40 in 3 Raten ~ 80 in 4 Raten).
+ * Geldnot: der Klub nimmt keine Raten, er verlangt den vollen Preis sofort.
+ */
+export const ABLOESE_ABZINSUNG = {
+  /** Kasse mindestens so viele Jahresgehaelter: guter Satz. */
+  komfortabelAb: 0.75,
+  /** Kasse mindestens so viele Jahresgehaelter: mittlerer Satz; darunter knapp. */
+  normalAb: 0.25,
+  /** Kasse unter so vielen Jahresgehaeltern: Geldnot (nur Sofortzahlung). */
+  geldnotUnter: 0.1,
+  satzKomfortabel: 0.15,
+  satzNormal: 0.25,
+  satzKnapp: 0.35,
+} as const;
+
+export type VerkaeuferKassenlage = "komfortabel" | "normal" | "knapp" | "geldnot";
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
 
@@ -44,36 +59,41 @@ function spieltagNr(matchdayId: string | null | undefined): number {
 }
 
 export type AbloeseRatenEingabe = {
-  /** Voller Preis der Ablöse. */
+  /** Gesamtpreis der Ablöse (Sofortbetrag plus alle Raten). */
   betrag: number;
   /** Anzahl der Raten, 0 = alles sofort. */
   raten: number;
-  /** Anteil der Anzahlung am Preis (mindestens ein Drittel). */
-  anzahlungAnteil: number;
+  /** Sofortbetrag in C (auch 0); fehlt er, zahlt ohne Raten der ganze Preis sofort, mit Raten 0. */
+  sofort?: number | null;
   /** Saisonnummer der ersten Rate (die laufende, wenn deren Mitte noch aussteht, sonst die naechste). */
   ersteRateSaison: number;
 };
 
 export type AbloeseZerlegung = { sofort: number; raten: AbloeseRate[]; gesamt: number };
 
-/** Begrenzt Raten (0 bis 3) und Anzahlung (ein Drittel bis voll); ohne Raten zahlt die Anzahlung alles. */
-export function abloeseRatenBegrenzen(raten: number | null | undefined, anzahlungAnteil: number | null | undefined): { raten: number; anzahlungAnteil: number } {
+/** Begrenzt Raten (0 bis 5) und Sofortbetrag (0 bis Preis); ohne Raten, oder wenn der Sofortbetrag den Preis deckt, zahlt der Sofortbetrag alles. */
+export function abloeseRatenBegrenzen(
+  raten: number | null | undefined,
+  sofort: number | null | undefined,
+  betrag: number,
+): { raten: number; sofort: number } {
+  const preis = Math.max(0, r2(betrag));
   const n = Math.max(0, Math.min(ABLOESE_RATEN_MAX, Math.floor(Number.isFinite(raten ?? NaN) ? (raten as number) : 0)));
-  if (n === 0) return { raten: 0, anzahlungAnteil: 1 };
-  const a = Number.isFinite(anzahlungAnteil ?? NaN) ? (anzahlungAnteil as number) : ABLOESE_ANZAHLUNG_MIN;
-  return { raten: n, anzahlungAnteil: Math.max(ABLOESE_ANZAHLUNG_MIN, Math.min(0.95, a)) };
+  if (n === 0) return { raten: 0, sofort: preis };
+  const s = r2(Math.max(0, Math.min(preis, Number.isFinite(sofort ?? NaN) ? (sofort as number) : 0)));
+  if (preis - s < 0.01) return { raten: 0, sofort: preis };
+  return { raten: n, sofort: s };
 }
 
 /**
- * Zerlegt eine Ablöse in Anzahlung und Raten. Die Raten sind gleich hoch, die letzte nimmt den Rundungsrest; der Aufpreis (derzeit 0) liegt auf der Ratensumme.
- * Beispiel 60, drei Raten, Anzahlung 50 %: sofort 30, Raten 10 / 10 / 10 in den Saisons `ersteRateSaison` bis +2.
+ * Zerlegt eine Ablöse in Sofortbetrag und Raten. Die Raten sind gleich hoch, die letzte nimmt den Rundungsrest.
+ * Beispiel 70, Sofortbetrag 30, drei Raten: sofort 30, Raten 13,33 / 13,33 / 13,34 in den Saisons `ersteRateSaison` bis +2.
  */
 export function zerlegeAbloese(eingabe: AbloeseRatenEingabe): AbloeseZerlegung {
   const betrag = Math.max(0, r2(eingabe.betrag));
-  const { raten: n, anzahlungAnteil } = abloeseRatenBegrenzen(eingabe.raten, eingabe.anzahlungAnteil);
+  const { raten: n, sofort } = abloeseRatenBegrenzen(eingabe.raten, eingabe.sofort, betrag);
   if (n === 0 || betrag <= 0) return { sofort: betrag, raten: [], gesamt: betrag };
-  const sofort = r2(betrag * anzahlungAnteil);
-  const rest = r2((betrag - sofort) * (1 + ABLOESE_RATEN_AUFPREIS));
+  const rest = r2(betrag - sofort);
   const je = r2(rest / n);
   const raten: AbloeseRate[] = [];
   for (let i = 0; i < n; i += 1) {
@@ -103,7 +123,7 @@ export function belegungInSaison(zerlegung: { sofort: number; raten: readonly Ab
 }
 
 /** Der Teil einer Ablöse, der in der LAUFENDEN Saison vom Topf abgeht (fuer Pruefung, Reservierung und Anzeige eines Angebots). */
-export function ratenAnteilDerSaison(gameState: Pick<GameState, "season" | "matchdayState">, eingabe: { betrag: number; raten?: number | null; anzahlungAnteil?: number | null }): {
+export function ratenAnteilDerSaison(gameState: Pick<GameState, "season" | "matchdayState">, eingabe: { betrag: number; raten?: number | null; sofort?: number | null }): {
   gesamt: number;
   sofort: number;
   dieseSaison: number;
@@ -114,11 +134,122 @@ export function ratenAnteilDerSaison(gameState: Pick<GameState, "season" | "matc
   const z = zerlegeAbloese({
     betrag: eingabe.betrag,
     raten: eingabe.raten ?? 0,
-    anzahlungAnteil: eingabe.anzahlungAnteil ?? 1,
+    sofort: eingabe.sofort ?? null,
     ersteRateSaison: ersteRateSaisonJetzt(gameState),
   });
   const dieseSaison = belegungInSaison(z, saison, saison);
   return { gesamt: z.gesamt, sofort: z.sofort, dieseSaison, spaeter: r2(z.gesamt - dieseSaison), zerlegung: z };
+}
+
+/** Ein Angebot als Text im Football-Manager-Stil: „60 sofort“, „30 sofort + 40 in 3 Raten“, „80 in 4 Raten“. `zahl` formatiert einen Betrag (Standard eine Nachkommastelle, deutsch). */
+export function ratenAngebotText(
+  angebot: { betrag: number; sofort?: number | null; raten?: number | null },
+  zahl: (wert: number) => string = (wert) => (Math.round(wert * 10) / 10).toLocaleString("de-DE", { maximumFractionDigits: 1 }),
+): string {
+  const b = abloeseRatenBegrenzen(angebot.raten, angebot.sofort, angebot.betrag);
+  if (b.raten === 0) return `${zahl(b.sofort)} sofort`;
+  const rest = r2(Math.max(0, angebot.betrag) - b.sofort);
+  const ratenTeil = `${zahl(rest)} in ${b.raten} ${b.raten === 1 ? "Rate" : "Raten"}`;
+  return b.sofort > 0 ? `${zahl(b.sofort)} sofort + ${ratenTeil}` : ratenTeil;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// DER VERKAEUFER BEWERTET RATEN
+// ---------------------------------------------------------------------------------------------------------------------------------------
+
+/** Die Kassenlage des Verkaeufers: Kasse im Verhaeltnis zum Jahresgehalt seines Kaders. Ohne Jahresgehalt (leerer Kader) zaehlt nur das Vorzeichen der Kasse. */
+export function verkaeuferKassenlage(kasse: number, jahresgehalt: number): VerkaeuferKassenlage {
+  const reichweite = jahresgehalt > 0 ? kasse / jahresgehalt : kasse > 0 ? 99 : -1;
+  if (reichweite < ABLOESE_ABZINSUNG.geldnotUnter) return "geldnot";
+  if (reichweite < ABLOESE_ABZINSUNG.normalAb) return "knapp";
+  if (reichweite < ABLOESE_ABZINSUNG.komfortabelAb) return "normal";
+  return "komfortabel";
+}
+
+/** Jaehrlicher Abzinsungssatz des Verkaeufers; bei Geldnot gilt der knappe Satz fuer die Einordnung (die Annahme prueft dort nur den Sofortbetrag). */
+export function abzinsungssatz(lage: VerkaeuferKassenlage): number {
+  if (lage === "komfortabel") return ABLOESE_ABZINSUNG.satzKomfortabel;
+  if (lage === "normal") return ABLOESE_ABZINSUNG.satzNormal;
+  return ABLOESE_ABZINSUNG.satzKnapp;
+}
+
+/** Barwert einer Zerlegung fuer den Verkaeufer: Sofortbetrag voll, jede Rate abgezinst um ihre Wartezeit in Saisons ab dem Kauf (erste Rate dieser Saison = keine Wartezeit). */
+export function ratenBarwert(zerlegung: { sofort: number; raten: readonly AbloeseRate[] }, kaufSaison: number, satz: number): number {
+  let wert = zerlegung.sofort;
+  for (const rate of zerlegung.raten) wert += rate.betrag / (1 + satz) ** Math.max(0, rate.saison - kaufSaison);
+  return r2(wert);
+}
+
+/** Wie viel der Verkaeufer fuer 1 C Raten (n gleiche Raten, erste nach `ersteRateSaison - kaufSaison` Saisons) in Sofortgeld bewertet. */
+export function ratenFaktor(n: number, satz: number, wartezeitErste: number): number {
+  if (n <= 0) return 1;
+  let summe = 0;
+  for (let i = 0; i < n; i += 1) summe += 1 / (1 + satz) ** (wartezeitErste + i);
+  return summe / n;
+}
+
+export type VerkaeuferRatenUrteil =
+  | { art: "annehmen" }
+  | { art: "gegenfordern"; betrag: number; sofort: number; raten: number }
+  | { art: "ablehnen" };
+
+/**
+ * Das Urteil des Verkaeufers ueber ein Angebot (`betrag` gesamt, `sofort`, `raten`) bei seinem Richtpreis (in Sofortgeld gerechnet):
+ *  - Barwert >= Richtpreis: Annahme. In Geldnot zaehlt nur der Sofortbetrag (Raten nimmt er nicht).
+ *  - Barwert >= `bandUnten` x Richtpreis: Gegenforderung. In Geldnot „alles sofort“ zum Richtpreis; sonst derselbe Sofortbetrag und dieselbe Ratenzahl, aber eine hoehere
+ *    Ratensumme, die zusammen genau den Richtpreis wert ist (je laenger die Raten, desto hoeher die Gesamtforderung).
+ *  - sonst Absage.
+ */
+export function verkaeuferRatenUrteil(
+  gameState: Pick<GameState, "season" | "matchdayState">,
+  eingabe: { betrag: number; sofort?: number | null; raten?: number | null; richtpreis: number; lage: VerkaeuferKassenlage; bandUnten: number },
+): VerkaeuferRatenUrteil {
+  const kaufSaison = abloeseSaisonNr(gameState.season.id);
+  const z = ratenAnteilDerSaison(gameState, { betrag: eingabe.betrag, raten: eingabe.raten, sofort: eingabe.sofort }).zerlegung;
+  const satz = abzinsungssatz(eingabe.lage);
+  const barwert = ratenBarwert(z, kaufSaison, satz);
+  const richtpreis = eingabe.richtpreis;
+  const eps = 1e-9;
+  if (z.raten.length === 0) {
+    if (z.sofort >= richtpreis - eps) return { art: "annehmen" };
+    if (z.sofort >= richtpreis * eingabe.bandUnten - eps) return { art: "gegenfordern", betrag: r2(richtpreis), sofort: r2(richtpreis), raten: 0 };
+    return { art: "ablehnen" };
+  }
+  if (eingabe.lage === "geldnot") {
+    if (z.sofort >= richtpreis - eps) return { art: "annehmen" };
+    if (barwert >= richtpreis * eingabe.bandUnten - eps) return { art: "gegenfordern", betrag: r2(richtpreis), sofort: r2(richtpreis), raten: 0 };
+    return { art: "ablehnen" };
+  }
+  if (barwert >= richtpreis - eps) return { art: "annehmen" };
+  if (barwert < richtpreis * eingabe.bandUnten - eps) return { art: "ablehnen" };
+  const n = z.raten.length;
+  const wartezeitErste = Math.max(0, z.raten[0]!.saison - kaufSaison);
+  const faktor = ratenFaktor(n, satz, wartezeitErste);
+  const ratenSumme = r2((richtpreis - z.sofort) / faktor);
+  return { art: "gegenfordern", betrag: r2(z.sofort + ratenSumme), sofort: z.sofort, raten: n };
+}
+
+/**
+ * Ein KI-KAEUFER, dem Sofortgeld fehlt, bietet Raten. Reicht seine freie Kasse fuer den vollen Preis, zahlt er alles sofort. Sonst gibt er die Haelfte seiner freien Kasse sofort
+ * (die andere Haelfte bleibt als Puffer fuer die Rate dieser Saison) und verteilt den Rest auf so wenige Raten wie noetig (1 bis 5), sodass jede Rate in sein Jahresbudget
+ * (`jahresRahmen`, z. B. das freie Transferbudget je Saison) passt. Die Ratensumme ist um den Abschlag des Verkaeufers (`satz`) erhoeht, der Verkaeufer steht also nicht
+ * schlechter als bei Sofortzahlung. Passt auch 5 Raten nicht, gibt es kein Gebot (null).
+ */
+export function kiRatenGebot(
+  gameState: Pick<GameState, "season" | "matchdayState">,
+  eingabe: { preis: number; kasseFrei: number; jahresRahmen: number; satz: number },
+): { betrag: number; sofort: number; raten: number } | null {
+  const preis = r2(eingabe.preis);
+  const kasse = Math.max(0, eingabe.kasseFrei);
+  if (kasse >= preis - 1e-9) return { betrag: preis, sofort: preis, raten: 0 };
+  const rahmen = Math.max(0, eingabe.jahresRahmen);
+  const wartezeitErste = Math.max(0, ersteRateSaisonJetzt(gameState) - abloeseSaisonNr(gameState.season.id));
+  const sofort = r2(kasse * 0.5);
+  for (let n = 1; n <= ABLOESE_RATEN_MAX; n += 1) {
+    const ratenSumme = r2((preis - sofort) / ratenFaktor(n, eingabe.satz, wartezeitErste));
+    if (ratenSumme / n <= rahmen + 1e-9) return { betrag: r2(sofort + ratenSumme), sofort, raten: n };
+  }
+  return null;
 }
 
 /** Alle Ratenplaene eines Kaeufers mit noch offenen oder in dieser Saison gebuchten Raten. */

@@ -3514,13 +3514,16 @@ export type AngebotVorgangRecord = {
   activePlayerId: string;
   /** Der gebotene Betrag in C; nach einer angenommenen Gegenforderung der Betrag der Gegenforderung. */
   betrag: number;
-  /** ABLOESE-RATEN (21.12.): Anzahl der Raten (1 bis 3) und Anteil der Anzahlung am Betrag; fehlt = alles sofort. */
+  /** ABLOESE-RATEN (21.12., Football-Manager-Logik): Sofortbetrag in C (auch 0) und Anzahl der jaehrlichen Raten (1 bis 5); `betrag` ist der Gesamtpreis. Fehlt = alles sofort. */
+  sofort?: number | null;
   raten?: number | null;
-  anzahlungAnteil?: number | null;
   gestelltAm: string | null;
   status: AngebotStatus;
   /** Gegenforderung des Verkaeufers (nur Status `gegenforderung`). */
   gegenBetrag?: number | null;
+  /** ABLOESE-RATEN: Sofortbetrag und Ratenzahl der Gegenforderung („60 sofort“, „30 sofort + 40 in 3 Raten“, „80 in 4 Raten“); fehlen sie, gilt die Zahlweise des Gebots. */
+  gegenSofort?: number | null;
+  gegenRaten?: number | null;
   /** Code, warum es abgelehnt wurde oder nicht ausgefuehrt werden konnte (Anzeige ueber `vormerkGrundText`/`angebotGrundText`). */
   grund?: string | null;
   /** Im Budget des Kaeufers reservierter Betrag; nur solange der Vorgang offen, in Gegenforderung oder angenommen ist. */
