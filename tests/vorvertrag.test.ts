@@ -374,4 +374,18 @@ describe("Vorvertrag: keine Abloese im letzten Vertragsjahr", () => {
     const laenger = { ...stand, rosters: stand.rosters.map((r) => (r.playerId === "p1" ? { ...r, contractLength: 3 } : r)) };
     expect(angebot(laenger)).not.toEqual({ ok: false, grund: "vertrag_endet" });
   });
+
+  it("mit normalPreis bis zum Winterfenster auch gegen Abloese, danach oder nach Zusage nur noch per Vorvertrag", () => {
+    const mit = (gespielt: number, vorvertraege: VorvertragRecord[] = []) => {
+      const basis = zustand(gespielt, vorvertraege);
+      const stempel = { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" as const }] };
+      return { ...basis, seasonState: { ...basis.seasonState, angebotVorgang: stempel, normalPreis: { ...stempel, ursprung: "neu" } } } as GameState;
+    };
+    const angebot = (s: GameState) => legeAngebotAn(s, { kaeuferTeamId: "B", playerId: "p1", betrag: 20 });
+    expect(angebot(mit(8))).not.toEqual({ ok: false, grund: "vertrag_endet" }); // Winterfenster noch vor uns
+    expect(angebot(mit(10))).not.toEqual({ ok: false, grund: "vertrag_endet" }); // Winterfenster offen
+    expect(angebot(mit(11))).toEqual({ ok: false, grund: "vertrag_endet" });
+    const zugesagt = { id: "v1", seasonId: "season-2", playerId: "p1", teamId: "B", vonTeamId: "A", gehalt: 5, laufzeit: 2, status: "zugesagt" } as unknown as VorvertragRecord;
+    expect(angebot(mit(8, [zugesagt]))).toEqual({ ok: false, grund: "vertrag_endet" });
+  });
 });

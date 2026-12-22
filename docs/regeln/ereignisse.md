@@ -28,6 +28,7 @@ Trifft ein Brief einen bestimmten Spieler, hängen die Folgen an ihm (`lib/ereig
 - **Haltung:** je Anlass zählen bestimmte Wesenszüge als passend oder störend (`ANLAESSE`). Mehr passende als störende heißt „mag es“, umgekehrt „mag es nicht“, sonst neutral. Jede Vorlage nennt ihre Anlässe in `charakter` (leer, wenn sie keinen bestimmten Spieler trifft).
 - **Fest im Brief:** die Zahlen und ein kurzer Grund werden beim Zustellen in den Brief geschrieben.
 - **KI:** bei S16 und L18 wählt sie nach genau diesen Zahlen die beste Antwort (1 je Fan-Prozent, 0,5 je Moral-Punkt, 10 je Vertrauens-Punkt, −2 je C). Geld gibt sie nur ab 20 C Kasse aus, delegierte Manager nie.
+- **Nula (Chris 22.12., wörtlich):** „P-S versucht auch immer Nula happy zu halten wenn es netscheidungen dafür gibt weil sie so wenig spielt soll sie wneigstens abseits vom platz happy sein“. Führt der Computer P-S (auch delegiert), nimmt er die Antwort mit der besten Wirkung auf Nulas Moral und verspricht keine Einsätze; delegierte Manager weiter nie mit Geld. Der Mensch entscheidet selbst. Unverkäuflichen Spielern wird bei S03 kein Wechsel angeboten (`lib/ereignisse/takt.ts`).
 - Folgen für den ganzen Kader (T05 „Feiern lassen“, T06, T07, L12, W02) sind weiter für alle gleich.
 
 ### Moral und Nutzen je Spieler

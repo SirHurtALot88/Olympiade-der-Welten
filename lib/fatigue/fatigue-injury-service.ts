@@ -8,6 +8,8 @@ import type {
   PlayerInjuryRiskRollRecord,
   PlayerInjuryStatus,
 } from "@/lib/data/olyDataTypes";
+import { auslandsVerletzungAm } from "@/lib/schatten/schatten-verletzungen";
+import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { applyRecoveryFacilityModifiers, getRecoveryInjuryReductionPct, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import {
   appendPlayerInjuryHistory,
@@ -917,6 +919,25 @@ export function getPlayerAvailabilityView(
   options?: PlayerAvailabilityViewOptions,
 ): PlayerAvailabilityView {
   const player = gameState.players.find((entry) => entry.id === playerId) ?? null;
+  // Verletzungen aus dem Ausland (Stempel `auslandsVerletzungen`) fuehrt die Schnell-Wertung; sie gelten auch noch, wenn der Spieler inzwischen bei uns spielt.
+  const spieltag = getMatchdayIndex(gameState, matchdayId) + 1;
+  const ausland = spieltag > 0 ? auslandsVerletzungAm(gameState.schattenWelt?.wertung, playerId, parseSeasonNumber(gameState.season.id), spieltag) : null;
+  if (ausland) {
+    const ids = gameState.season.matchdayIds ?? [];
+    return {
+      playerId,
+      teamId,
+      fatigue: 0,
+      injuryStatus: "injured",
+      injuryUntilMatchday: ids[ausland[1] + ausland[2] - 1],
+      injuredAtSeasonId: gameState.season.id,
+      injuredAtMatchdayId: ids[ausland[1] - 1],
+      injuryReason: undefined,
+      injuryRiskLastRoll: undefined,
+      isUnavailable: true,
+      blocker: "player_injured_unavailable",
+    };
+  }
   const activeTeamId = getRosterTeamForPlayer(gameState, playerId);
   const isActive = Boolean(teamId && activeTeamId === teamId);
   if (!isActive) {
