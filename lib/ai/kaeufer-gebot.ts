@@ -33,6 +33,8 @@ import { kiTauschAktivFuer, schonGewechselt, verkaeuferKapazitaetFuer, tauschKan
 import { alleTransferlisten, gueltigerWunschpreis, transferlisteAktiv } from "@/lib/market/transferliste";
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import { klubWissenFuer, type KlubWissenParameter } from "@/lib/scouting/klub-wissen";
+import { einstiegsGebot } from "@/lib/ai/kaeufer-einstieg";
+import { kaeuferEinstiegAktivFuer } from "@/lib/resolve/kaeufer-einstieg";
 import {
   KB_MAX_GEBOTE_JE_TEAM,
   KB_MAX_ZIELE_PRUEFEN,
@@ -394,6 +396,7 @@ export function berechneKaeuferGebote(
   }
 
   const gebote: KiGebot[] = [];
+  const einstieg = kaeuferEinstiegAktivFuer(gameState);
   let verloren = 0;
   const vergeben = new Set<string>();
   const runden = mehr ? MW_PARAMETER.nachrueckRunden : 1;
@@ -537,6 +540,11 @@ export function berechneKaeuferGebote(
         ...(sieger.mindestGebot != null ? { ueberWert: true } : {}),
         ...(sieger.ziel.eroeffnungFaktor != null && sieger.ziel.eroeffnungFaktor < 1 ? { eroeffnungFaktor: Math.round(sieger.ziel.eroeffnungFaktor * 1000) / 1000 } : {}),
       });
+      // KAEUFER_EINSTIEG: ohne Konkurrenz, ohne Star und ohne Sperre des Verkaeufers steigt er am Richtpreis ein, seine Grenze darueber ist weich gebremst.
+      if (einstieg && ergebnis.mitbieter === 0 && !sieger.ziel.nurUeberWert && sieger.ziel.nachlegen == null) {
+        const roh = gebote[gebote.length - 1]!;
+        gebote[gebote.length - 1] = einstiegsGebot(roh, { rang: sieger.team.ziele.findIndex((z) => z.playerId === playerId), stufe: sieger.ziel.stufe, wissensgrad: sieger.wissensgrad });
+      }
       if (sieger.ziel.gelegenheit) gelegenheitTeams.add(sieger.team.teamId);
     }
   }

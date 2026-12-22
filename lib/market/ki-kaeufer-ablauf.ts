@@ -7,13 +7,13 @@
  * Verkaeufers; hat der Spieler eine gueltige Ausstiegsklausel (S8), die in die Zahlungsbereitschaft des Klubs passt, holt er ihn zur Klausel (sofort angenommen). Nie zweimal derselbe Klub fuer
  * denselben Spieler in einer Saison (ein gescheiterter Versuch bleibt gescheitert).
  */
-import { klubWunschFaktor } from "@/lib/scouting/klub-wissen";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { angeboteDerSaison } from "@/lib/market/angebot-lesen";
 import { angebotVorgangAktiv, kiAntwortetFuer, kiKaeuferAktiv, kiKaeuferBudget, legeAngebotAn, verhandlungKlauselnAktiv, verhandlungsWunschFuer } from "@/lib/market/angebot-vorgang";
 import { verkaeuferWichtigkeitAktivFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
+import { kiKlubWissenAktivFuer } from "@/lib/resolve/ki-klub-wissen";
 import { sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { KI_KAEUFER, kiEroeffnung, kiZahlweise, verkaeuferSicht } from "@/lib/market/ki-kaeufer";
 import { mitTauschAbgang } from "@/lib/ai/ki-tausch";
@@ -56,9 +56,9 @@ export function legeKiAngebote(gameState: GameState): GameState {
       zahlweise = { betrag: klausel.betrag, sofort: klausel.betrag, raten: 0 };
     } else {
       // VERKAEUFER_WICHTIGKEIT: der KI-Kaeufer hoert wie ein Mensch den Preiswunsch und eroeffnet daran (hoechstens mit seiner Zahlungsbereitschaft), statt an seiner eigenen Schaetzung.
-      const wunsch = verkaeuferWichtigkeitAktivFuer(stand) && !mensch ? verhandlungsWunschFuer(stand, gebot.teamId, gebot.playerId) : null;
-      // KI_KLUB_WISSEN: auch den Preiswunsch kennt er nur so gut wie den Spieler (voll gescoutet oder eigener Spieler: genau).
-      const eroeffnung = wunsch?.ok ? kiEroeffnung({ ...gebot, richtpreis: wunsch.richtpreis * klubWunschFaktor(stand, gebot.teamId, gebot.playerId) }) : kiEroeffnung(gebot);
+      // Mit KI_KLUB_WISSEN bleibt er bei seiner Schaetzung; die Forderung hoert er dann erst in der Verhandlung.
+      const wunsch = verkaeuferWichtigkeitAktivFuer(stand) && !kiKlubWissenAktivFuer(stand) && !mensch ? verhandlungsWunschFuer(stand, gebot.teamId, gebot.playerId) : null;
+      const eroeffnung = wunsch?.ok ? kiEroeffnung({ ...gebot, richtpreis: wunsch.richtpreis }) : kiEroeffnung(gebot);
       zahlweise = kiZahlweise(stand, { wert: gebot.ueberWert ? gebot.betrag * (gebot.eroeffnungFaktor ?? 1) : eroeffnung, zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
     }
     if (!zahlweise) continue;

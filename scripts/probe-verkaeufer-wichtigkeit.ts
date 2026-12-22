@@ -19,7 +19,10 @@ import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 
-const regel = process.argv.includes("alt") ? "alt" : "neu";
+const regel = process.argv[process.argv.indexOf("--regel") + 1] === "alt" ? "alt" : "neu";
+// Zusatz KAEUFER_EINSTIEG: `--einstieg alt|neu` (Vorgabe alt), `--wissen` schaltet KI_KLUB_WISSEN dazu.
+const einstieg = process.argv[process.argv.indexOf("--einstieg") + 1] === "neu" ? "neu" : "alt";
+const wissen = process.argv.includes("--wissen");
 const persistence = createPersistenceService();
 const save = persistence.getActiveSave();
 if (!save) {
@@ -43,6 +46,8 @@ gs = {
     mehrWechsel: { ...stempel, wechsel: [{ ab: null, format: "neu" }] },
     gehaltPuffer: { ...stempel, wechsel: [{ ab: null, format: "neu" }] },
     verkaeuferWichtigkeit: stempel,
+    kaeuferEinstieg: { ...stempel, wechsel: [{ ab: null, format: einstieg as "alt" | "neu" }] },
+    kiKlubWissen: wissen ? { ...stempel, wechsel: [{ ab: null, format: "neu" as const }] } : null,
   },
 };
 persistence.saveSingleplayerState(save.saveId, gs, { status: save.status });
@@ -99,3 +104,15 @@ for (const stufe of ["leistungstraeger", "stamm", "rotation", "ergaenzung", "ohn
   if (z) console.log(`${stufe.padEnd(16)} Angebote ${z.angebote}, angenommen ${z.angenommen} (${Math.round((100 * z.angenommen) / z.angebote)} %), vollzogen ${z.vollzogen}`);
 }
 console.log(`QUOTE Klub-Angebote: ${summe.angenommen} von ${summe.angebote} angenommen (${Math.round((100 * summe.angenommen) / Math.max(1, summe.angebote))} %)`);
+// Was wurde wirklich gezahlt, gemessen am Marktwert (vor dem Fenster)?
+const median = (werte: number[]) => [...werte].sort((a, b) => a - b)[Math.floor(werte.length / 2)] ?? 0;
+const gezahlt: Record<string, number[]> = {};
+for (const a of ende.seasonState.angebote ?? []) {
+  if (a.seasonId !== ende.season.id || a.status !== "ausgefuehrt") continue;
+  const mw = gs.players.find((p) => p.id === a.playerId)?.marketValue ?? 0;
+  if (!(mw > 0)) continue;
+  const stufe = wichtigkeitFuer(gs, { verkaeuferTeamId: a.verkaeuferTeamId, playerId: a.playerId })?.stufe ?? "ohne";
+  (gezahlt[stufe] ??= []).push((a.preis ?? a.betrag) / mw);
+  (gezahlt["alle"] ??= []).push((a.preis ?? a.betrag) / mw);
+}
+for (const [stufe, werte] of Object.entries(gezahlt)) console.log(`GEZAHLT/MW ${stufe.padEnd(16)} n=${werte.length} Median ${median(werte).toFixed(2)} Mittel ${(werte.reduce((s, w) => s + w, 0) / werte.length).toFixed(2)} max ${Math.max(...werte).toFixed(2)}`);

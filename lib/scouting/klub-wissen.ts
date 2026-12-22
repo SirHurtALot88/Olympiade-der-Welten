@@ -89,9 +89,3 @@ export function klubWissenFuer(gameState: GameState, klubId: string, parameter: 
     },
   };
 }
-
-/** Faktor auf einen genannten Preiswunsch: so gut, wie der Klub den Spieler kennt (1 = genau oder Regel aus). */
-export function klubWunschFaktor(gameState: GameState, klubId: string, playerId: string): number {
-  const spieler = gameState.players.find((p) => p.id === playerId);
-  return spieler ? klubWissenFuer(gameState, klubId)?.spieler(spieler).wunschFaktor ?? 1 : 1;
-}
