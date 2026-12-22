@@ -1,7 +1,8 @@
 /**
  * SPIELER FREIGEBEN (Chris 22.12.: „man kann spieler auch freigeben, das bedeutet team und spieler wissen dass der vertrag nicht verlaengert wird“; Stempel
- * `verlaengerungPlan`). Im letzten Vertragsjahr sagt der Klub, dass er nicht verlaengert. Der Spieler darf sofort mit anderen Klubs reden (`vorvertrag`), seine Moral
- * sinkt je nach Rolle und Charakter, zuruecknehmen geht, kostet aber Vertrauen (halbe Moral-Strafe bleibt, die Forderung steigt). Rein, ohne Speicherzugriff.
+ * `verlaengerungPlan`). Im letzten Vertragsjahr sagt der Klub, dass er nicht verlaengert. Das ist eine Information (Chris 22.12.): ab wann andere Klubs mit dem Spieler reden
+ * duerfen, regelt allein der Vorvertrag. Seine Moral sinkt je nach Rolle und Charakter, zuruecknehmen geht, kostet aber Vertrauen (halbe Moral-Strafe bleibt, die
+ * Forderung steigt). Rein, ohne Speicherzugriff.
  */
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";

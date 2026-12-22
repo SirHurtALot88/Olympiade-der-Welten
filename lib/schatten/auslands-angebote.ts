@@ -25,7 +25,7 @@
  */
 import { beraterHaken } from "@/lib/ai/berater-haken";
 import { vorvertragAltersGrenzeFuer } from "@/lib/market/vorvertrag-alter";
-import { legeAuslandVorvertragAn, vorvertragFensterOffen, vorvertragFensterOffenFuer, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
+import { legeAuslandVorvertragAn, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { abfindungAnteilFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
@@ -466,7 +466,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
     const kaeufer = welt.teams.find((t) => t.id === beste!.stammId)!;
     benutzteKlubs.add(kaeufer.id);
     // VORVERTRAG (22.12.): laeuft der Vertrag aus, spricht der Auslandsklub ab Saisonmitte den Spieler direkt an (keine Abloese, kein Klub-Gespraech).
-    if (!listen && kandidat.eintrag.contractLength === 1 && vorvertragFensterOffenFuer(gameState, kandidat.eintrag)) {
+    if (!listen && kandidat.eintrag.contractLength === 1 && vorvertragFensterOffen(gameState)) {
       aktuell = legeAuslandVorvertragAn(aktuell, {
         klubId: kaeufer.id,
         klubName: stammVon.get(kaeufer.id)?.name ?? kaeufer.id,

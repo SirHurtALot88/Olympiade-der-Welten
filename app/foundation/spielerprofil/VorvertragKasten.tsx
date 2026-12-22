@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
-import { vorvertraegeDerSaison, vorvertragAbSpieltag, vorvertragBestes, vorvertragEntscheidetNach, vorvertragFensterOffenFuer, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
+import { vorvertraegeDerSaison, vorvertragAbSpieltag, vorvertragBestes, vorvertragEntscheidetNach, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import type { VorvertragAnsicht } from "@/lib/market/vorvertrag-ansicht";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
 import { geld } from "./bausteine";
@@ -43,7 +43,7 @@ const gehaltFeld = (wert: number) => (Math.ceil(wert * 10 - 1e-6) / 10).toFixed(
 export function VorvertragKasten({ data, gameState, weg }: { data: PlayerDetailDrawerData; gameState: GameState; weg: AngebotWeg }) {
   const eintrag = gameState.rosters.find((r) => r.playerId === data.playerId) ?? null;
   const zeigen = vorvertragAktivFuer(gameState) && eintrag != null && eintrag.contractLength === 1 && Boolean(weg.vorvertrag) && Boolean(weg.meinTeamId) && eintrag.teamId !== weg.meinTeamId;
-  const offen = zeigen && vorvertragFensterOffenFuer(gameState, eintrag);
+  const offen = zeigen && vorvertragFensterOffen(gameState);
   const zugesagt = zeigen ? vorvertragZugesagt(gameState, data.playerId) : null;
   const marke = `${data.playerId}:${gameState.season.currentMatchday}:${vorvertraegeDerSaison(gameState).map((v) => `${v.id}${v.status}`).join("")}`;
   const [ansicht, setAnsicht] = useState<VorvertragAnsicht | null>(null);
