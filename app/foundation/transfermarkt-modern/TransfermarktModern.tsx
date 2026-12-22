@@ -219,6 +219,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const team = teams.find((t) => t.teamId === teamId) ?? null;
   const darfVerwalten = Boolean(teamId && manageableTeamIds.includes(teamId));
   const controlMode = props.teamControlModesByTeamId?.[teamId] ?? null;
+  // Vormerkungen (samt Kasse) gibt der Server nur fuer selbst gefuehrte Teams heraus; bei KI-Teams gar nicht erst fragen (403).
+  const darfVormerkungenLesen = darfVerwalten && controlMode !== "ai" && controlMode !== "passive";
 
   // KAUF VORMERKEN (Chris 18.12., Stempel transferMitte): Ist kein Kauffenster offen, merkt man einen freien Spieler fuer die Saisonmitte vor.
   // Kein Sofort-Kauf: bezahlt wird erst im Fenster, zum Preis dieses Zeitpunkts mit den Standard-Konditionen.
@@ -254,10 +256,14 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     }
   }
   useEffect(() => {
-    if (source !== "sqlite" || !defaultSaveId || defaultSaveId === "loading-save" || !teamId) return;
+    if (source !== "sqlite" || !defaultSaveId || defaultSaveId === "loading-save" || !teamId || !darfVormerkungenLesen) {
+      setKaufVormerk(null);
+      setVormerkAnzahl(0);
+      return;
+    }
     void ladeKaufVormerkung("lesen");
     void zaehleVormerkungen();
-  }, [defaultSaveId, teamId, source, transferWindow?.canBuy]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [defaultSaveId, teamId, source, transferWindow?.canBuy, darfVormerkungenLesen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nebelAus = props.nebelAus === true;
   // Die Seite füllt den Rest des Fensters: Höhe = Fensterhöhe minus Abstand von oben minus Rand (der Rahmen kann

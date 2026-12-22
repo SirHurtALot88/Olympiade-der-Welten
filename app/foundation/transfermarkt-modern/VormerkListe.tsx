@@ -55,9 +55,10 @@ export default function VormerkListe(props: {
   );
 
   useEffect(() => {
-    if (!props.saveId || props.saveId === "loading-save" || !props.teamId) return;
+    // KI-Teams: der Server gibt die Liste nicht heraus, also gar nicht erst fragen.
+    if (!props.saveId || props.saveId === "loading-save" || !props.teamId || !props.darfVerwalten || props.controlMode === "ai" || props.controlMode === "passive") return;
     void rufe({ aktion: "lesen" }).catch(() => undefined);
-  }, [props.saveId, props.teamId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [props.saveId, props.teamId, props.darfVerwalten, props.controlMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function storno(zeile: VormerkZeile) {
     setBusy(zeile.id);
