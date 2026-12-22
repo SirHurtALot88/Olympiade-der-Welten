@@ -312,3 +312,80 @@ table.st-profil td.stumm { color: var(--stumm); }
   .st-v-angebote { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(24em, 28em); }
   .st-mess { grid-template-columns: 8.6em minmax(0, 1fr) 2.6em; }
 }
+
+/* TV-Gelder (22.12., Mockup marketing-preisgeld-21-12.html, Ansicht "tv") */
+.st-seite .tv-sicht { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.st-seite .tv-oben { grid-column: 1 / 3; min-width: 0; display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.5fr) minmax(0, 1.05fr); gap: 0.9em; }
+.st-seite .tv-oben .st-inh { gap: 0.45em; }
+.st-seite .tv-gross-zeile { display: flex; align-items: flex-end; gap: 0.9em; }
+.st-seite .tv-gross { font-size: 3em; font-weight: 700; line-height: 1; color: #fff; white-space: nowrap; }
+.st-seite .tv-gross small { font-size: 0.45em; }
+.st-seite .tv-gross.plus, .st-seite .tv-sicht b.plus { color: var(--gut); }
+.st-seite .tv-gross.minus, .st-seite .tv-sicht b.minus { color: var(--warn); }
+.st-seite .tv-klein { margin: 0; padding-bottom: 0.25em; font-size: 0.92em; color: var(--leise); }
+.st-seite .tv-klein b { color: var(--creme); }
+.st-seite .tv-skala { position: relative; height: 0.55em; border-radius: 999px; background: linear-gradient(90deg, var(--warn), #39404d 50%, var(--gut)); margin: 0.35em 0 0.2em; }
+.st-seite .tv-skala.gold { background: linear-gradient(90deg, #8a7335, var(--gold)); }
+.st-seite .tv-skala u { position: absolute; top: -0.15em; width: 2px; height: 0.85em; background: rgba(255, 255, 255, 0.55); transform: translateX(-50%); }
+.st-seite .tv-skala i { position: absolute; top: -0.3em; width: 0.3em; height: 1.15em; border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px #000; transform: translateX(-50%); }
+.st-seite .tv-skala-text { display: flex; justify-content: space-between; gap: 0.5em; font-size: 0.78em; color: var(--stumm); white-space: nowrap; }
+.st-seite .tv-skala-text .du { color: var(--creme); }
+.st-seite .tv-jahre { display: grid; gap: 0.3em; }
+.st-seite .tv-jahre div { padding: 0.2em 0.15em; text-align: center; border: 1px solid var(--linie); border-radius: 0.375em; background: rgba(0, 0, 0, 0.28); min-width: 0; }
+.st-seite .tv-jahre div.jetzt { border-color: var(--gold); }
+.st-seite .tv-jahre em { display: block; font-style: normal; font-size: 0.68em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--leise); white-space: nowrap; }
+.st-seite .tv-jahre b { display: block; font-size: 1.2em; font-weight: 700; color: var(--creme); }
+.st-seite .tv-jahre b.plus { color: var(--gut); }
+.st-seite .tv-jahre b.minus { color: var(--warn); }
+.st-seite .tv-jahre span { display: block; font-size: 0.74em; color: var(--stumm); }
+.st-seite .tv-topfkopf { display: flex; font-size: 0.9em; color: var(--leise); gap: 0.5em; }
+.st-seite .tv-topfkopf span { flex-basis: 0; min-width: 0; white-space: nowrap; }
+.st-seite .tv-topfkopf b { color: var(--creme); }
+.st-seite .tv-topf { display: flex; min-height: 3.1em; border-radius: 0.375em; overflow: hidden; border: 1px solid var(--linie); }
+.st-seite .tv-topf i { display: flex; flex-direction: column; justify-content: center; flex-basis: 0; padding: 0 0.6em; font-style: normal; border-right: 2px solid #06080c; min-width: 0; white-space: nowrap; overflow: hidden; }
+.st-seite .tv-topf i b { font-size: 1.05em; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.st-seite .tv-topf i small { font-size: 0.76em; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; }
+.st-seite .tv-topf .s1 { background: #8a7335; color: #fff; }
+.st-seite .tv-topf .l1 { background: var(--gold); color: #17120a; }
+.st-seite .tv-topf .s2 { background: #3d5f8f; color: #fff; }
+.st-seite .tv-topf .l2 { background: var(--men); color: #06162b; }
+.st-seite .tv-kz { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5em; }
+.st-seite .tv-kz div { padding: 0.35em 0.7em; border: 1px solid var(--linie); border-radius: 0.375em; background: rgba(0, 0, 0, 0.28); min-width: 0; }
+.st-seite .tv-kz em { display: block; font-style: normal; font-size: 0.7em; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--leise); }
+.st-seite .tv-kz b { display: block; font-size: 1.3em; font-weight: 700; color: #fff; white-space: nowrap; }
+.st-seite .tv-kz span { display: block; font-size: 0.8em; color: var(--leise); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.st-seite .tv-zl { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6em; padding: 0.18em 0; border-bottom: 1px solid var(--linie); }
+.st-seite .tv-zl small { color: var(--stumm); font-size: 0.82em; }
+.st-seite .tv-zl b { font-size: 1.1em; color: var(--creme); white-space: nowrap; }
+.st-seite .tv-zl.summe { border-bottom: 0; border-top: 1px solid var(--linie-2); }
+.st-seite .tv-kopfrechts { display: flex; gap: 0.45em; align-items: center; min-width: 0; }
+.st-seite .tv-kopfrechts .st-gk { overflow: hidden; text-overflow: ellipsis; }
+.st-seite .tv-kopfrechts .st-knopf { padding: 0.15em 0.75em; font-size: 0.9em; }
+.st-seite .tv-tab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.st-seite .tv-koerper { flex: 1; min-height: 0; overflow: auto; display: grid; grid-auto-rows: minmax(1.55em, 1fr); }
+.st-seite .tv-zeile { display: grid; grid-template-columns: 3.2em minmax(0, 12em) minmax(0, 1fr) 5.2em 5.6em 6.6em 5.8em; gap: 0.6em; align-items: center; padding: 0 0.9em; border-bottom: 1px solid var(--linie); border-left: 3px solid transparent; }
+.st-seite .tv-zeile .re { text-align: right; white-space: nowrap; }
+.st-seite .tv-zeile.ich { background: rgba(240, 195, 90, 0.1); box-shadow: inset 0 0 0 1px rgba(240, 195, 90, 0.5); border-left-color: var(--gold); }
+.st-seite .tv-th { padding-top: 0.3em; padding-bottom: 0.3em; font-size: 0.78em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--leise); }
+.st-seite .tv-th button { background: none; border: 0; padding: 0; text-align: left; font-weight: 700; text-transform: inherit; letter-spacing: inherit; white-space: nowrap; color: var(--leise); }
+.st-seite .tv-th button.re { text-align: right; }
+.st-seite .tv-th button.an { color: var(--gold); }
+.st-seite .tv-th { grid-template-columns: 4.1em minmax(0, 15.4em) minmax(0, 1fr) 6.66em 7.18em 8.46em 7.44em; }
+.st-seite .tv-th .q { display: inline-block; width: 0.75em; height: 0.75em; border-radius: 2px; }
+.st-seite .tv-klub { display: flex; align-items: center; gap: 0.45em; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-seite .tv-klub img { width: 1.25em; height: 1.25em; border-radius: 0.2em; object-fit: cover; flex: none; }
+.st-seite .tv-balken { display: flex; height: 0.65em; border-radius: 0.2em; overflow: hidden; background: rgba(244, 230, 196, 0.05); }
+.st-seite .tv-tabkarte .so { background: #8a7335; }
+.st-seite .tv-tabkarte .le { background: var(--gold); }
+.st-seite .tv-tabkarte.liga2 .so { background: #3d5f8f; }
+.st-seite .tv-tabkarte.liga2 .le { background: var(--men); }
+.st-seite .tv-schritte { justify-content: space-between; gap: 0.5em; overflow: auto; }
+.st-seite .tv-schritt { display: grid; grid-template-columns: 2em minmax(0, 1fr); gap: 0.6em; align-items: start; }
+.st-seite .tv-schritt .n { width: 2em; height: 2em; border-radius: 0.5em; display: grid; place-items: center; font-weight: 700; color: var(--gold); border: 1px solid rgba(240, 195, 90, 0.5); background: rgba(0, 0, 0, 0.35); }
+.st-seite .tv-schritt > div > b { display: block; font-size: 1.02em; font-weight: 700; color: #fff; }
+.st-seite .tv-schritt > div > span { display: block; font-size: 0.92em; color: var(--leise); line-height: 1.3; }
+.st-seite .tv-schritt > div > span b { color: var(--creme); font-weight: 600; }
+.st-seite .tv-gewichte { display: inline-flex; gap: 0.2em; vertical-align: middle; }
+.st-seite .tv-gewichte i { font-style: normal; display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 0.25em; background: var(--gold); color: #17120a; font-weight: 700; font-size: 0.9em; }
+.st-seite .tv-hinweisbox { padding: 0.5em 0.8em; border: 1px solid rgba(240, 195, 90, 0.4); border-radius: 0.375em; background: rgba(240, 195, 90, 0.06); font-size: 0.9em; color: var(--leise); }
+.st-seite .tv-hinweisbox b { color: var(--gold); }

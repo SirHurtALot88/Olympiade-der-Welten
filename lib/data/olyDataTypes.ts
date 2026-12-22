@@ -2385,6 +2385,16 @@ export type SpieltagFinanzBuchung = {
   kreditTilgung?: number;
   kreditEingang?: number;
   kredit?: SpieltagKreditPosten[];
+  /**
+   * TV-GELD JE SPIELTAG (22.12., Stempel `seasonState.tvGeldSpieltag`): der TV-Anteil (Ligageld), der IN `sponsorBasis` steckt (kein eigener Zufluss, nur "davon"), nach der Tabelle
+   * nach diesem Spieltag. Fehlt ohne die Regel.
+   */
+  tvGeld?: number;
+  /**
+   * TV-KORREKTUR (nur die Buchung des letzten Spieltags): Anspruch nach Endtabelle minus Summe aller `tvGeld` der Saison, darf negativ sein, in `cashDelta` enthalten (NICHT in
+   * `sponsorBasis`). Ab hier steht das TV-Geld der Saison fest.
+   */
+  tvKorrektur?: number;
   rest: {
     gehalt: number;
     sponsorBasis: number;
@@ -2392,6 +2402,7 @@ export type SpieltagFinanzBuchung = {
     gebaeudeUnterhalt: number;
     marketing?: number;
     tickets?: number;
+    tvGeld?: number;
   };
   createdAt: string;
 };
@@ -5208,6 +5219,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TV_GELD_SPIELTAG (22.12., lib/resolve/tv-geld-spieltag.ts): Wechselliste der laufenden Saison. */
+  tvGeldSpieltag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERTRAGSENDE_OHNE_GELD (22.12., lib/resolve/vertragsende-ohne-geld.ts): Wechselliste der laufenden Saison. */
   vertragsendeOhneGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ERSATZ_DECKEL (22.12., lib/resolve/ersatz-deckel.ts): Wechselliste der laufenden Saison. */
