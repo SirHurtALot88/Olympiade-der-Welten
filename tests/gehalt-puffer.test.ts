@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { gehaltPufferAktivFuer, gehaltPufferFuer, stempleGehaltPuffer, stempleGehaltPufferNeuesSpiel } from "@/lib/resolve/gehalt-puffer";
 import { pruefeKauf } from "@/lib/schatten/auslands-kern";
-import { einnahmenVon, gehaltZiel, mitLohnKurve, pufferRaum, pufferTraegtKauf } from "@/lib/schatten/schatten-kern";
+import { auslandVerlaengerungSinnvoll, einnahmenVon, gehaltZiel, mitLohnKurve, pufferRaum, pufferTraegtKauf } from "@/lib/schatten/schatten-kern";
 import type { SchattenTeam } from "@/lib/schatten/schatten-typen";
 
 const ENV = ["OLY_GEHALT_PUFFER", "NEXT_PUBLIC_OLY_GEHALT_PUFFER"] as const;
@@ -86,5 +86,14 @@ describe("gehaltPuffer im Ausland", () => {
     expect(ohne(() => pruefeKauf({ ...eingabe, team: { ...reich, kasse: 1_000_000 } }))).toEqual({ ok: false, grund: "gehalt" });
     expect(mit(() => pruefeKauf({ ...eingabe, team: { ...reich, kasse: 1_000_000 } })).ok).toBe(true);
     expect(mit(() => pruefeKauf({ ...eingabe, team: { ...reich, kasse: 50 } })).ok).toBe(false);
+  });
+
+  it("Verlaengern wird nie gesperrt: Kern, Mindestkader und guenstige Vertraege gehen immer, nur ein teurer Bankspieler kann auslaufen", () => {
+    const knapp = { imKern: false, kader: 13, gehaltBisher: 100, gehaltNeu: 12, schnitt: 8, tragbar: 100 };
+    expect(auslandVerlaengerungSinnvoll(knapp)).toBe(false);
+    expect(auslandVerlaengerungSinnvoll({ ...knapp, imKern: true })).toBe(true);
+    expect(auslandVerlaengerungSinnvoll({ ...knapp, kader: 11 })).toBe(true);
+    expect(auslandVerlaengerungSinnvoll({ ...knapp, gehaltNeu: 8 })).toBe(true);
+    expect(auslandVerlaengerungSinnvoll({ ...knapp, tragbar: 120 })).toBe(true);
   });
 });

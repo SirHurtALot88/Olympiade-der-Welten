@@ -9,7 +9,8 @@
 2. **Die Mehrjahres-Prüfung `kaufHaltbar` entfällt** in neuen Spielen für alle Klubs (auch für den Menschen; das erste Jahr deckt sein Vorstandsrahmen). Spätere Jahre übernimmt ein künftiger Saisonplaner.
 3. **Vertragslose und Verlängerungen** dürfen an Rücklage oder Puffer nie scheitern (Verlängerungen und Vorstand: Stempel `kaderSicherung`, eigener PR). Das KI-Auffüllen (`draft-adapter.ts`) prüft für KI-Klubs mit dieser Regel nichts Zusätzliches.
 4. **Volle KI-Klubs tauschen.** Ein voller Klub darf für einen mindestens 15 % wertvolleren Spieler eines anderen Klubs bieten und gibt dabei einen eigenen ab (nicht die besten sechs), nur direkt von Klub zu Klub, nie über den freien Markt.
-5. **Ausland gleich:** Kauf mit Ablöse (Angebote, Handel, Weitervermittlung) nach derselben Rechnung mit der Auslands-Rücklage (25 %). Bei Vereinslosen kommt das Geld über der Rücklage nur als Spielraum dazu (nie enger), beim Aufrüsten die ganze freie Kasse statt der halben. Die Verlängerung im Ausland ist nicht angefasst.
+5. **Ausland gleich:** Kauf mit Ablöse (Angebote, Handel, Weitervermittlung) nach derselben Rechnung mit der Auslands-Rücklage (25 %). Bei Vereinslosen kommt das Geld über der Rücklage nur als Spielraum dazu (nie enger), beim Aufrüsten die ganze freie Kasse statt der halben.
+6. **Verlängern im Ausland ohne Sperre** (die feste Grenze von etwa 108 % fällt weg). Der Klub wählt nur noch aus, die Wertvollsten zuerst: Kern (beste acht), alles bis zum Mindestkader 12 und jeder Vertrag bis zum Kaderschnitt geht immer; nur ein teurer Bankspieler läuft aus, wenn das Gehalt dieses Jahres nicht mehr aus Rahmen und freiem Geld bezahlbar wäre. Die bisherige Zufalls-Auswahl (gute fast immer, zu teure und schwache meist nicht) bleibt davor.
 
 **Bewusste Abweichung** von „für Mensch und KI gleich“: der Puffer-Teil (Punkt 1 und 4) gilt nur für die KI, der Vorstandsrahmen des Menschen bleibt (PM 22.12.).
 

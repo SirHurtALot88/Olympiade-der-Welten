@@ -430,6 +430,14 @@ export function verlaengernWahrscheinlichkeit(mw: number, gehalt: number, ziel: 
   return imKern ? VERLAENGERN_KERN_NEU : VERLAENGERN_REST;
 }
 
+/**
+ * GEHALT_PUFFER, Verlaengern im Ausland (Chris 22.12.: „eigene verlängern darf davon niemals geblockt sein“): keine Sperre mehr. Der Klub waehlt nur noch aus: der Kern, alles bis zum Mindestkader
+ * und jeder Vertrag bis zum Kaderschnitt geht immer; nur ein teurer Bankspieler laeuft aus, wenn das Gehalt dieses Jahres nicht mehr aus Rahmen und freiem Geld bezahlbar waere.
+ */
+export function auslandVerlaengerungSinnvoll(i: { imKern: boolean; kader: number; gehaltBisher: number; gehaltNeu: number; schnitt: number; tragbar: number }): boolean {
+  return i.imKern || i.kader < KADER_MIN || i.gehaltNeu <= i.schnitt || i.gehaltBisher + i.gehaltNeu <= i.tragbar;
+}
+
 /** Obergrenze der Top-6-Marktwertsumme dieses Klubs. "neu" (Stempel `schattenBremse`): keine Kappe, das Geld bremst. */
 export function kappeVon(stamm: TeamStammKurz, unserBestes6: number, bremse?: SchattenBremseModus): number {
   if (bremse === "neu") return Number.POSITIVE_INFINITY;
@@ -829,12 +837,23 @@ export function schattenJahresabschluss(input: {
     // AUSLAND-GELD (Stempel `auslandGeld`): eine Verlaengerung braucht Platz im Rahmen (wie bei uns: Verlaengern ist ein Kauf und geht ueber den Vorstand). Klubs ueber der Sperre lassen auslaufen.
     let laufendeGehaelter = aktiveAuslandGeld ? team.spieler.filter((v) => v.e > input.saison).reduce((a, v) => a + v.g, 0) : 0;
     const sperreGehalt = GEHALT_ANTEIL_MAX * (einnahmen.plan.get(team.id) ?? Number.POSITIVE_INFINITY);
-    for (const v of team.spieler) {
+    // GEHALT_PUFFER: statt der Sperre nur noch Auswahl (`auslandVerlaengerungSinnvoll`), die Wertvollsten zuerst.
+    let kaderBleibt = team.spieler.filter((v) => v.e > input.saison).length;
+    const schnitt = team.spieler.length > 0 ? team.spieler.reduce((a, v) => a + gehaltZiel(mw(v.p), team.k), 0) / team.spieler.length : 0;
+    const passtInsJahr = (v: SchattenVertrag): boolean => {
+      if (!aktiveAuslandGeld) return true;
+      const gehaltNeu = gehaltZiel(mw(v.p), team.k);
+      if (!aktiveGehaltPuffer) return laufendeGehaelter + gehaltNeu <= sperreGehalt;
+      const tragbar = GEHALT_ANTEIL_FUELLEN * (einnahmen.plan.get(team.id) ?? Number.POSITIVE_INFINITY) + pufferRaum(team.kasse, laufendeGehaelter);
+      return auslandVerlaengerungSinnvoll({ imKern: kern.has(v.p), kader: kaderBleibt, gehaltBisher: laufendeGehaelter, gehaltNeu, schnitt, tragbar });
+    };
+    for (const v of aktiveGehaltPuffer ? rang : team.spieler) {
       if (v.e > input.saison) {
         bleiben.push(v);
-      } else if ((neu ? rng() < verlaengernWahrscheinlichkeit(mw(v.p), v.g, gehaltZiel(mw(v.p), team.k), kern.has(v.p)) : kern.has(v.p) && rng() < VERLAENGERN_KERN) && (!aktiveAuslandGeld || laufendeGehaelter + gehaltZiel(mw(v.p), team.k) <= sperreGehalt)) {
+      } else if ((neu ? rng() < verlaengernWahrscheinlichkeit(mw(v.p), v.g, gehaltZiel(mw(v.p), team.k), kern.has(v.p)) : kern.has(v.p) && rng() < VERLAENGERN_KERN) && passtInsJahr(v)) {
         bleiben.push({ p: v.p, g: runde(gehaltZiel(mw(v.p), team.k)), e: input.saison + laufzeitZiehen(rng) });
         laufendeGehaelter += gehaltZiel(mw(v.p), team.k);
+        kaderBleibt += 1;
         verlaengert += 1;
       } else {
         poolLegen(v.p);

@@ -7,7 +7,7 @@
  * Wirkung (nur KI-Klubs und Ausland, ab Saison 2; der menschliche Vorstandsrahmen bleibt): (1) die festen Polster-Anteile (15/33/50 %) und die Verdopplungs-Grenze der Gehaltsquote fallen weg; es gilt nur noch,
  * was Chris am 22.12. festgelegt hat: „Das Budget gilt immer fürs aktuelle Jahr.“ Abloese plus das Gehalt DIESES Jahres ueber den festen Einnahmen muss aus dem Geld ueber der Ruecklage kommen; jede Saison rechnet neu.
  * Die Mehrjahres-Pruefung `kaufHaltbar` entfaellt fuer neue Spiele. (2) Volle KI-Klubs duerfen fuer einen klar besseren Spieler (15 % wertvoller) einen eigenen abgeben, nur direkt von Klub zu Klub.
- * (3) Im Ausland ersetzt dieselbe Regel die festen 90 bis 97 % beim Kauf; bei Vereinslosen kommt der Puffer nur als Spielraum dazu. Die Ausland-Verlaengerung ist nicht angefasst.
+ * (3) Im Ausland ersetzt dieselbe Regel die festen 90 bis 97 % beim Kauf; bei Vereinslosen kommt der Puffer nur als Spielraum dazu; die Verlaengerung dort hat keine Sperre mehr, der Klub waehlt nur noch aus.
  *
  * NUR NEUE SPIELE (Muster `ursprung`, wie `kaufHaltbar`): nur der Weg „neues Spiel“ stempelt `neu`; Laden, Saisonwechsel und Spieltag fuehren den Wert fort und schalten nie von `alt` auf `neu`.
  * Rueckweg `OLY_GEHALT_PUFFER=alt` (ab dem naechsten gewerteten Spieltag), Notbremse `alt-sofort` (sofort fuer jeden Spielstand).
