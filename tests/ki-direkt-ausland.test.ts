@@ -43,7 +43,7 @@ const klub = SCHATTEN_STAMM[0]!;
 const neu = () => ({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" as const }], ursprung: "neu" as const });
 
 /** Frisches Spiel: ein KI-Klub mit `eigene` guenstigen Spielern und viel Geld, ein Auslandsklub mit 16 starken. */
-function spielstand(opt: { eigene?: number; mitRegel?: boolean; mensch?: boolean } = {}) {
+function spielstand(opt: { eigene?: number; mitRegel?: boolean; mensch?: boolean; amWechsel?: boolean } = {}) {
   const basis = createFreshSeasonOneGameState();
   const teamId = basis.teams.find((t) => istKiTeam(basis, t.teamId))!.teamId;
   const nachWert = [...basis.players].filter((p) => p.marketValue > 0).sort((a, b) => a.marketValue - b.marketValue || (a.id < b.id ? -1 : 1));
@@ -68,6 +68,8 @@ function spielstand(opt: { eigene?: number; mitRegel?: boolean; mensch?: boolean
     auslandDirektkauf: neu(),
     handgeldNurFrei: neu(),
     kiDirektAusland: opt.mitRegel === false ? undefined : neu(),
+    // KADER_AM_WECHSEL (22.12.): ohne Angabe die alte Regel, damit die Faelle hier den heutigen Kader pruefen.
+    kaderAmWechsel: { seasonId: "season-1", wechsel: [{ ab: null, format: opt.amWechsel ? ("neu" as const) : ("alt" as const) }] },
     kaderRegel: { seasonId: "season-1", version: "plus2" as const, startkasseGebucht: true, minExtra: 1 },
   };
   const gameState = {
@@ -210,6 +212,19 @@ describe("Auslandsklub kauft bei uns", () => {
     const persistence = inMemory(gameState);
     expect(vollziehAngenommene({ saveId: "s", persistence })).toMatchObject([{ ergebnis: "entfallen", grund: "kader_zu_klein" }]);
     expect(beimUns(persistence.getSaveById("s")!.gameState, angebot.playerId)).toHaveLength(1);
+  });
+
+  it("Kader am Wechsel: ein Platz darf offen sein, der zweite nicht", () => {
+    for (const [eigene, ergebnis] of [[11, "vollzogen"], [10, "entfallen"]] as const) {
+      const basis = spielstand({ eigene, amWechsel: true });
+      const { gameState } = auslandsAngebot(basis.gameState, basis.teamId, "ki");
+      expect(vollziehAngenommene({ saveId: "s", persistence: inMemory(gameState) })).toMatchObject([{ ergebnis }]);
+    }
+  });
+
+  it("Kader am Wechsel: der Mensch liest die Frist zum Auffuellen", () => {
+    const basis = spielstand({ eigene: 11, mensch: true, amWechsel: true });
+    expect(verkaufsWarnung(basis.gameState, basis.teamId, basis.eigene[0]!.id)).toContain("nur noch 10 Spieler, Minimum sind 11");
   });
 
   it("verkauft der Mensch selbst, bleibt es erlaubt, mit Warnung", () => {

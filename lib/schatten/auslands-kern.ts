@@ -46,6 +46,7 @@ import {
 import { bucheKonto, kontoSaison } from "./kontobuch";
 import { angebotsGehaltBeimWechsel, wechselAusnahme } from "@/lib/market/spieler-zustimmung";
 import { kaufRolle } from "./kauf-rolle";
+import { GM_MUT, gmMut, gmReserve, gmRollen, gmVonKlub } from "./auslands-gm";
 import { bedarfsRunde } from "./bedarf-runde";
 import type { FremdBild } from "./fremde-werte";
 import type { SchattenHandelJahr, SchattenTeam, SchattenVertrag, SchattenWeltDaten } from "./schatten-typen";
@@ -147,14 +148,14 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
     const slotSchnitt = rest.length > 0 ? summeBesteSechs(rest) / Math.min(6, rest.length) : Number.isFinite(sicht.kappe) ? sicht.kappe / 6 : mwNeu;
     if (ohnePassung && sicht.stark) {
       // Der Bedarf ersetzt die Rollen- bzw. Staerkepruefung.
-    } else if (nachRolle ? !kaufRolle(rest, mwNeu) : sicht.stark ? mwNeu < PASSUNG_STARK_MIN * slotSchnitt : mwNeu > PASSUNG_SCHWACH_MAX * slotSchnitt) {
+    } else if (nachRolle ? !kaufRolle(rest, mwNeu, gmRollen(gmVonKlub(team)).breiteUnter) : sicht.stark ? mwNeu < PASSUNG_STARK_MIN * slotSchnitt : mwNeu > PASSUNG_SCHWACH_MAX * slotSchnitt) {
       letzterGrund = "passung";
       continue;
     }
     const gehaltSumme = sicht.gehaltAlle - (index == null ? 0 : aufsteigend[index]!.g) + gehaltNeu;
     // GEHALT_PUFFER: ein Kauf mit Abloese wird nur noch daran gemessen, ob Abloese und Mehrgehalt dieses Jahres aus dem Geld ueber der Ruecklage kommen.
     if (gehaltPufferWirkt()) {
-      if (!pufferTraegtKauf(kaufKasse(team, sicht.einnahmen), gehaltSumme, preis, sicht.einnahmen)) {
+      if (!pufferTraegtKauf(kaufKasse(team, sicht.einnahmen), gehaltSumme, preis, sicht.einnahmen, gmReserve(team))) {
         letzterGrund = gehaltSumme > GEHALT_ANTEIL_MAX * sicht.einnahmen ? "gehalt" : "kasse";
         continue;
       }
@@ -164,10 +165,10 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
       letzterGrund = "gehalt";
       continue;
     }
-    const ruecklage = RUECKLAGE_ANTEIL * gehaltSumme;
+    const ruecklage = RUECKLAGE_ANTEIL * gmReserve(team) * gehaltSumme;
     const kasse = kaufKasse(team, sicht.einnahmen);
     const frei = Math.max(0, kasse - ruecklage);
-    if (kasse - preis < ruecklage || preis > AUSLAND_KASSE_ANTEIL_MAX * frei) {
+    if (kasse - preis < ruecklage || preis > AUSLAND_KASSE_ANTEIL_MAX * (1 + GM_MUT.kasseJeKauf * gmMut(team)) * frei) {
       letzterGrund = "kasse";
       continue;
     }

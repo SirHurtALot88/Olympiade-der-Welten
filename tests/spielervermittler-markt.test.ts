@@ -37,6 +37,8 @@ vi.mock("@/lib/market/transfermarkt-local-service", () => ({
   },
 }));
 vi.mock("@/lib/market/spielervermittler", () => ({ vermittlerAngebotFuer: () => ({ preisMin: 10, preisMax: 12, mwFix: 20, faktorMin: 0.55, faktorMax: 0.59, restSaisons: 1 }) }));
+// Die Zusage im Postfach hat ihren eigenen Test (vermittler-angebot); hier geht es um den Verkauf im Fenster.
+vi.mock("@/lib/market/vermittler-angebot", () => ({ verkauftNurNachZusage: () => false, legeVermittlerAngebote: (gs: unknown) => gs }));
 vi.mock("@/lib/market/transfer-window-policy", () => ({ isTransferSellPhaseOpen: () => true }));
 vi.mock("@/lib/marketing/marketing-kontext", () => ({ istVerletzt: () => false }));
 

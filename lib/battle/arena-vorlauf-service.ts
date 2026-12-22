@@ -2,6 +2,7 @@ import type { ArenaVorlaufDisziplinEintrag, ArenaVorlaufRecord, ArenaVorlaufStat
 import { loadAllLocalLegacyLineupContexts } from "@/lib/lineups/legacy-lineup-local-service";
 import type { LegacyLineupLoadedContext } from "@/lib/lineups/legacy-lineup-types";
 import { resolveMatchdayMutatorTraitsForDiscipline } from "@/lib/lineups/legacy-lineup-modifiers";
+import type { PpTagesKurve } from "@/lib/resolve/pp-tages-kurve";
 import {
   ARENA_RESOLVED_DISCIPLINE_IDS,
   runBattleModeArenaMatchday,
@@ -533,6 +534,7 @@ async function fuehreVorlaufAusOhneFortschritt(
   const arenaIndividualBoxscorePpsByDisciplineId = new Map<string, Map<string, number>>();
   // PP-TAGESANKER: C2-PP vor dem Anker, nur fuer E1 (lib/resolve/ergebnis-skala-anwenden.ts).
   const arenaIndividualBoxscorePpsVorAnkerByDisciplineId = new Map<string, Map<string, number>>();
+  const arenaPpTagesKurveByDisciplineId = new Map<string, PpTagesKurve>();
   // SUPPORT (Teamhilfe, 13.12.): Hilfen je Spieler, reine Statistik fuer die Leistungszeile (lib/resolve/arena-support.ts).
   const arenaSupportByDisciplineId = new Map<string, Map<string, SupportWerte>>();
   // BEZIEHUNGEN (B2, 15.12.): Koerperkontakte je Disziplin (Zeitfahren), reine Nachlese; gebucht wird erst beim Buchen des Spieltags (lib/beziehungen/ereignis-buchung.ts).
@@ -575,13 +577,13 @@ async function fuehreVorlaufAusOhneFortschritt(
     // als naechstes fragt). Jetzt wird NUR NOCH das ENDGUELTIGE Ergebnis geschrieben -- "failed"
     // ist ab dem Schreiben immer terminal, kein Leser muss das Zwei-Zustaende-Raetsel mehr loesen.
     await semaphor(async () => {
-      let erfolg: { overridesByTeamId: Map<string, ArenaTeamPointsOverride>; individualBoxscorePpsByPlayerId: Map<string, number>; individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>; supportByPlayerId?: Map<string, SupportWerte>; begegnungen?: Begegnung[]; karten?: Karte[] } | null = null;
+      let erfolg: { overridesByTeamId: Map<string, ArenaTeamPointsOverride>; individualBoxscorePpsByPlayerId: Map<string, number>; individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>; ppTagesKurve?: PpTagesKurve; supportByPlayerId?: Map<string, SupportWerte>; begegnungen?: Begegnung[]; karten?: Karte[] } | null = null;
       let letzterAusfall: ArenaAusfall | null = null;
       let versucheIntern = 0;
       for (let lokalerVersuch = 1; lokalerVersuch <= maxVersuche; lokalerVersuch += 1) {
         versucheIntern = lokalerVersuch;
         try {
-          const { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, supportByPlayerId, begegnungen, karten, warnings } = await runBattleModeArenaMatchday({
+          const { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, ppTagesKurve, supportByPlayerId, begegnungen, karten, warnings } = await runBattleModeArenaMatchday({
             gameState: current.gameState,
             saveId: input.saveId,
             seasonId: input.seasonId,
@@ -604,7 +606,7 @@ async function fuehreVorlaufAusOhneFortschritt(
           });
           const ausfall = ableiteArenaAusfall(warnings, lokalerVersuch);
           if (!ausfall) {
-            erfolg = { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, supportByPlayerId, begegnungen, karten };
+            erfolg = { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, ppTagesKurve, supportByPlayerId, begegnungen, karten };
             letzterAusfall = null;
             break;
           }
@@ -638,6 +640,7 @@ async function fuehreVorlaufAusOhneFortschritt(
         arenaTeamPointsByDisciplineId.set(disziplinId, erfolg.overridesByTeamId);
         arenaIndividualBoxscorePpsByDisciplineId.set(disziplinId, erfolg.individualBoxscorePpsByPlayerId);
         if (erfolg.individualBoxscorePpsVorAnkerByPlayerId) arenaIndividualBoxscorePpsVorAnkerByDisciplineId.set(disziplinId, erfolg.individualBoxscorePpsVorAnkerByPlayerId);
+        if (erfolg.ppTagesKurve) arenaPpTagesKurveByDisciplineId.set(disziplinId, erfolg.ppTagesKurve);
         if (erfolg.supportByPlayerId) arenaSupportByDisciplineId.set(disziplinId, erfolg.supportByPlayerId);
         if (erfolg.begegnungen && erfolg.begegnungen.length > 0) arenaBegegnungenByDisciplineId.set(disziplinId, erfolg.begegnungen);
         if (erfolg.karten && erfolg.karten.length > 0) arenaKartenByDisciplineId.set(disziplinId, erfolg.karten);
@@ -999,6 +1002,7 @@ async function fuehreVorlaufAusOhneFortschritt(
         arenaTeamPointsByDisciplineId,
         arenaIndividualBoxscorePpsByDisciplineId,
         ...(arenaIndividualBoxscorePpsVorAnkerByDisciplineId.size > 0 ? { arenaIndividualBoxscorePpsVorAnkerByDisciplineId } : {}),
+        ...(arenaPpTagesKurveByDisciplineId.size > 0 ? { arenaPpTagesKurveByDisciplineId } : {}),
         ...(arenaSupportByDisciplineId.size > 0 ? { arenaSupportByDisciplineId } : {}),
         ...(arenaBegegnungenByDisciplineId.size > 0 ? { arenaBegegnungenByDisciplineId } : {}),
         ...(arenaKartenByDisciplineId.size > 0 ? { arenaKartenByDisciplineId } : {}),

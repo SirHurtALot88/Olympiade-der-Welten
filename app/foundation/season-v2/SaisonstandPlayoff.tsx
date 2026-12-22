@@ -64,6 +64,10 @@ export default function SaisonstandPlayoff({
         body: JSON.stringify(arena.withRoomBody({ saveId: arena.saveId, teamId: arena.teamId, duellNr, spielIndex })),
       });
       const inhalt = (await antwort.json().catch(() => ({}))) as { success?: boolean; error?: string };
+      if (inhalt.error === "playoff_aufstellung_fehlt") {
+        setFehler("Erst aufstellen: „Weiter“ führt in die Einsatzliste.");
+        return;
+      }
       if (!antwort.ok || !inhalt.success) throw new Error(inhalt.error ?? `HTTP ${antwort.status}`);
       await arena.neuLaden();
       setAnsicht({ art: "spiel", duellNr, spielIndex });

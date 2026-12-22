@@ -13,6 +13,7 @@
  * „gefragt“ zaehlt deshalb ueber diese Teams, nicht ueber alle 32.
  */
 import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, LigaDraftEintrag, LigaDraftZustand } from "@/lib/data/olyDataTypes";
 import { bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
@@ -20,6 +21,7 @@ import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufSta
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
 import { gehaltskurveNormFuer } from "@/lib/contracts/gehaltskurve";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
+import { gehaltsbudgetNachDraft } from "@/lib/finance/draft-gehalt-boden-ansicht";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { MINDESTKADER_AUSNAHME_MW_MAX, mindestkaderAusnahmeAktivFuer, mindestkaderZielFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { baueDraftBudgetAnsicht, type LigaDraftBudgetAnsicht } from "@/lib/draft/liga-draft-budget";
@@ -129,6 +131,8 @@ export type LigaDraftAnsicht = {
   saveId: string;
   status: LigaDraftZustand["status"];
   regeln: LigaDraftZustand["regeln"];
+  /** Nachwuchsplaetze zusaetzlich zu `regeln.maxPicksJeTeam` (0 oder 2, bis 23 Jahre). Nur Anzeige: im Draft selbst gilt das Pick-Limit. */
+  entwicklungsPlaetze?: number;
   runde: number;
   /** Zahl der gebuchten Picks (ohne Auslassen/Ausstieg). */
   picks: number;
@@ -199,6 +203,8 @@ export type LigaDraftAnsicht = {
     budget: LigaDraftBudgetAnsicht | null;
     /** Gehaltstopf des Vorstands (19.12., Chris: „wie viel Gehalt noch frei ist“): Jahresgehalt gesamt, schon vergeben, frei. Auch in Saison 1 gerechnet (dort sperrt er nicht). */
     gehaltTopf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
+    /** DRAFT_GEHALT_BODEN (22.12.): Gehaltsbudget, das nach dem Draft gilt (mindestens die Gehaelter von heute); `null`, wenn die Regel nicht gilt. */
+    gehaltNachDraft?: number | null;
     /** Reserve fuer die noch fehlenden Pflichtplaetze (billigste freie Spieler) nach einem Pick. */
     pflichtReserve: number;
     /** Hoechstens so viel Abloese fuer diesen Pick (Kasse − Pflichtreserve; unter dem Minimum bleibt der billigste immer). */
@@ -421,6 +427,7 @@ export function baueLigaDraftAnsicht(input: {
       pflichtKader: rahmen.pflichtKader,
       // Dieselbe „Transfer frei“-Zahl wie in der Kopfzeile (ohne den an Gebäude gebundenen Teil).
       budget: budget && transferFrei != null ? { ...budget, transfer: { ...budget.transfer, frei: transferFrei } } : budget,
+      gehaltNachDraft: gehaltsbudgetNachDraft(gameState, teamId),
       gehaltTopf: {
         gesamt: Math.round(rahmen.stand.gehalt.gesamt * 100) / 100,
         ausgegeben: Math.round(rahmen.stand.gehalt.ausgegeben * 100) / 100,
@@ -451,6 +458,7 @@ export function baueLigaDraftAnsicht(input: {
     saveId,
     status: draft.status,
     regeln: draft.regeln,
+    entwicklungsPlaetze: entwicklungsplaetzeAnzahl(gameState),
     runde: draft.runde,
     picks: draft.verlauf.filter((eintrag) => eintrag.art === "pick").length,
     sonderPick,

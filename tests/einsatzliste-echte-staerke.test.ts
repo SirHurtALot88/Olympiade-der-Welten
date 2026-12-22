@@ -187,6 +187,20 @@ describe("Einsatzliste: echte Stärke = Arena-Wert", () => {
     }
   });
 
+  it("vor der ersten Speicherung zählt die eben gelegte Karte auf der Kachel mit", () => {
+    const ohneEntwurf: GameState = {
+      ...gameState,
+      seasonState: {
+        ...gameState.seasonState,
+        lineupDrafts: gameState.seasonState.lineupDrafts!.filter((d) => !(d.teamId === teamId && d.matchdayId === scope.matchdayId)),
+        formCardPlans: [],
+      },
+    };
+    const slot = slots.find((s) => s.disciplineSide === "d1")!;
+    const a = baueEchteStaerke({ ...eingabe, gameState: ohneEntwurf })(auswahl[slot.key]!, slot.key)!;
+    expect(a.schritte.find((s) => s.art === "formkarte")!.delta).toBeGreaterThan(0);
+  });
+
   it("die Einsatzstufen sind die des Motors (arena-engine/20-03)", () => {
     const motor = readFileSync("arena-engine/20-03-kern-slots-traits-mutator-formkarten.js", "utf8");
     const block = motor.slice(motor.indexOf("const INTENSITAET={"), motor.indexOf("let STUFE="));

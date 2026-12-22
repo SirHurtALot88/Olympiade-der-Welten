@@ -222,21 +222,23 @@ type KaufVormerkAntwort = {
   mittelFensterLiegtVoraus?: boolean;
   /** Fenster, das eine Vormerkung jetzt ausführen würde (Stempel transferMitte / transferWechsel). */
   naechstesFenster?: "mitte" | "wechsel" | null;
-  vormerkungen?: Array<{ playerId: string; zusage?: unknown }>;
+  vormerkungen?: Array<{ playerId: string; zusage?: unknown; bestaetigung?: "offen" }>;
+  /** ABSCHLUSS_BESTAETIGUNG: nach der Einigung kommt noch „Akzeptieren“ oder „Abbrechen“. */
+  abschlussRegel?: boolean;
   /** KAUF_ZUSAGE: verhandeln geht auch ohne offenes Fenster; `zusageFenster` sagt, wann er dann kommt. */
   zusageFenster?: { fenster: "mitte" | "wechsel"; nachSpieltag: number | null } | null;
   anderswoZugesagt?: string[];
 };
 
 const KAUF_VORMERK_GRUND: Record<string, string> = {
-  regel_aus: "Vormerken ist in diesem Spielstand nicht eingeschaltet.",
+  regel_aus: "Vorab planen ist in diesem Spielstand nicht eingeschaltet.",
   fenster_offen_direkt_kaufen: "Das Fenster ist offen: Du kannst direkt verhandeln.",
   kein_kauffenster_mehr_in_dieser_saison: "In dieser Saison kommt kein Kauffenster mehr. Gekauft wird wieder zum Saisonstart.",
   spieler_nicht_frei: "Der Spieler ist nicht mehr frei.",
-  schon_vorgemerkt: "Der Spieler ist schon vorgemerkt.",
+  schon_vorgemerkt: "Der Spieler ist schon eingeplant.",
   unverkaeuflich: "Unverkäuflich: Project Suicide gibt Nula nie her.",
   player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang noch gesperrt, bis das Fenster der nächsten Saison offen ist.",
-  budget_reicht_nicht: "Das Budget reicht nicht: Preis von heute, abzüglich dessen, was für andere Vormerkungen schon reserviert ist.",
+  budget_reicht_nicht: "Das Budget reicht nicht: Preis von heute, abzüglich dessen, was für andere Zusagen und Pläne schon reserviert ist.",
   [ZUGESAGT_ANDERSWO_GRUND]: "Er hat sich schon mit einem anderen Klub geeinigt.",
 };
 
@@ -280,37 +282,37 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   // Kein Sofort-Kauf: bezahlt wird erst im Fenster, zum Preis dieses Zeitpunkts mit den Standard-Konditionen.
   const [kaufVormerk, setKaufVormerk] = useState<KaufVormerkAntwort | null>(null);
   const [kaufVormerkFehler, setKaufVormerkFehler] = useState<string | null>(null);
-  /** Zahl der Vormerkungen (Plakette am Reiter „Vorgemerkt“), von der Liste gemeldet. */
+  /** Zahl der festen Zusagen (Plakette am Reiter „Zugesagt“), von der Liste gemeldet. */
   const [vormerkAnzahl, setVormerkAnzahl] = useState(0);
   async function zaehleVormerkungen() {
     try {
-      const { daten } = await postJson<{ zeilen?: unknown[] }>(
+      const { daten } = await postJson<{ zeilen?: { gruppe?: string }[] }>(
         "/api/transfermarkt/vormerkungen",
         schreibKontext({ saveId: defaultSaveId, teamId, aktion: "lesen", source }, { teamId, controlMode, roomContext: props.roomContext }),
       );
-      setVormerkAnzahl(daten.zeilen?.length ?? 0);
+      setVormerkAnzahl(daten.zeilen?.filter((z) => z.gruppe === "zugesagt").length ?? 0);
     } catch {
       // Ohne Zahl bleibt die Plakette weg.
     }
   }
   /** Gibt bei Fehlschlag den Anzeigetext zurück, sonst `null`. */
-  async function ladeKaufVormerkung(aktion: "lesen" | "vormerken" | "zuruecknehmen", playerId?: string, vertrag?: ZusageVertrag): Promise<string | null> {
+  async function ladeKaufVormerkung(aktion: "lesen" | "vormerken" | "zuruecknehmen", playerId?: string, vertrag?: ZusageVertrag, wann?: "sofort" | "fenster"): Promise<string | null> {
     try {
       const { daten } = await postJson<KaufVormerkAntwort>(
         "/api/transfermarkt/buy-vormerken",
         schreibKontext(
-          { saveId: defaultSaveId, teamId, playerId, aktion, source, ...(vertrag ? { vertrag } : {}) },
+          { saveId: defaultSaveId, teamId, playerId, aktion, source, ...(vertrag ? { vertrag } : {}), ...(wann ? { wann } : {}) },
           { teamId, controlMode, roomContext: props.roomContext },
         ),
       );
       setKaufVormerk(daten);
       void zaehleVormerkungen();
-      const meldung = aktion !== "lesen" && daten.success === false ? (KAUF_VORMERK_GRUND[daten.error ?? ""] ?? (vertrag ? marktGrundText(daten.error) ?? "Die Einigung hat nicht geklappt." : "Vormerken hat nicht geklappt.")) : null;
+      const meldung = aktion !== "lesen" && daten.success === false ? (KAUF_VORMERK_GRUND[daten.error ?? ""] ?? (vertrag ? marktGrundText(daten.error) ?? "Die Einigung hat nicht geklappt." : "Das Einplanen hat nicht geklappt.")) : null;
       setKaufVormerkFehler(meldung);
       return meldung;
     } catch {
-      setKaufVormerkFehler("Vormerken hat nicht geklappt.");
-      return "Vormerken hat nicht geklappt.";
+      setKaufVormerkFehler("Das Einplanen hat nicht geklappt.");
+      return "Das Einplanen hat nicht geklappt.";
     }
   }
   useEffect(() => {
@@ -490,7 +492,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     // „bezahlbar“ = die Topf-Logik des Kaufwegs: Ablöse aus dem Transfertopf UND Gehalt aus dem Gehaltstopf (28.11.); ohne Freigabe-Daten die Kasse.
     if (nurBezahlbar) {
       liste = geld
-        ? liste.filter((z) => geld.pruefe({ fee: abloeseFuerKauf(z.item), salary: z.item.salary, vereinslosMarktwert: z.item.marketValue }).passt)
+        ? liste.filter((z) => geld.pruefe({ fee: abloeseFuerKauf(z.item), salary: z.item.salary, playerId: z.item.playerId }).passt)
         : cash != null
           ? liste.filter((z) => (abloeseFuerKauf(z.item) ?? Infinity) <= cash)
           : liste;
@@ -588,6 +590,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const slotsGesamt = Object.values(bedarf).reduce((m, e) => Math.max(m, ...e.auftritte.map((a) => a.nr)), 0);
   // Wer schon zugesagt hat, ist bezahlt reserviert: seine Auswahl rechnet keinen zweiten Kauf vor.
   const zusageEigene = (id: string) => Boolean(kaufVormerk?.vormerkungen?.some((v) => v.playerId === id && v.zusage));
+  const bestaetigungOffen = (id: string) => Boolean(kaufVormerk?.vormerkungen?.some((v) => v.playerId === id && v.bestaetigung === "offen"));
+  const abschlussRegel = Boolean(kaufVormerk?.abschlussRegel) && darfVerwalten && source === "sqlite" && !props.ligaDraftLaeuft;
   const fokusZugesagt = fokus ? zusageEigene(fokus.item.playerId) : false;
   const fokusAblöse = fokus && !fokusZugesagt ? abloeseFuerKauf(fokus.item) : null;
   // Regel `vereinslosSofort`: bei geschlossenem Fenster darf ein Vertragsloser trotzdem unterschreiben (der Server prüft es genauso).
@@ -624,20 +628,20 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       })
     : null;
   // Kauf-Vorschau des gewählten Spielers: aus welchem Topf was bezahlt wird und ob es passt (dieselbe Rechnung wie der Kaufweg).
-  const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus && !fokusZugesagt ? geld.pruefe({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, vereinslosMarktwert: fokus.item.marketValue }) : null), [geld, fokus, fokusZugesagt]);
-  const fokusPlan = useMemo<AngleichPlan | null>(() => (geld && fokus && fokusPruefung && !fokusPruefung.passt ? geld.plane({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, vereinslos: true }) : null), [geld, fokus, fokusPruefung]);
+  const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus && !fokusZugesagt ? geld.pruefe({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, playerId: fokus.item.playerId }) : null), [geld, fokus, fokusZugesagt]);
+  const fokusPlan = useMemo<AngleichPlan | null>(() => (geld && fokus && fokusPruefung && !fokusPruefung.passt ? geld.plane({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, playerId: fokus.item.playerId }) : null), [geld, fokus, fokusPruefung]);
   const fokusSperre = fokusPruefung && !fokusPruefung.passt ? fokusPruefung.text : null;
   const ueberKasse = fokusPruefung ? !fokusPruefung.passt : fokusAblöse != null && cash != null && fokusAblöse > cash;
   // Ziel des Knopfs „Budget angleichen“: der bewusst gewählte Spieler, sonst der teuerste Wunsch auf der Merkliste, sonst der erste der Liste.
   const geldZiel = useMemo<GeldZiel | null>(() => {
     // Zugesagte sind keine Kauf-Wünsche mehr: ihr Geld ist schon reserviert.
     const gewaehlt = fokusId && !zusageEigene(fokusId) ? zeilen.find((z) => z.item.playerId === fokusId) : null;
-    if (gewaehlt) return { name: gewaehlt.item.name, fee: abloeseFuerKauf(gewaehlt.item), salary: gewaehlt.item.salary, herkunft: "ausgewaehlt" };
+    if (gewaehlt) return { name: gewaehlt.item.name, playerId: gewaehlt.item.playerId, fee: abloeseFuerKauf(gewaehlt.item), salary: gewaehlt.item.salary, herkunft: "ausgewaehlt" };
     const wunsch = zeilen
       .filter((z) => merkliste.has(z.item.playerId) && !zusageEigene(z.item.playerId))
       .reduce<(typeof zeilen)[number] | undefined>((best, z) => (!best || (mwSortWert(z.item.marketValue, z.item.marktwertSpanne) ?? 0) > (mwSortWert(best.item.marketValue, best.item.marktwertSpanne) ?? 0) ? z : best), undefined);
-    if (wunsch) return { name: wunsch.item.name, fee: abloeseFuerKauf(wunsch.item), salary: wunsch.item.salary, herkunft: "merkliste" };
-    return fokus && !fokusZugesagt ? { name: fokus.item.name, fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, herkunft: "ausgewaehlt" } : null;
+    if (wunsch) return { name: wunsch.item.name, playerId: wunsch.item.playerId, fee: abloeseFuerKauf(wunsch.item), salary: wunsch.item.salary, herkunft: "merkliste" };
+    return fokus && !fokusZugesagt ? { name: fokus.item.name, playerId: fokus.item.playerId, fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, herkunft: "ausgewaehlt" } : null;
   }, [zeilen, fokusId, fokus, merkliste, fokusZugesagt, kaufVormerk]); // eslint-disable-line react-hooks/exhaustive-deps
   async function budgetAngleichen(plan: AngleichPlan) {
     if (!props.onVorstandAktion) return;
@@ -722,7 +726,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 ["markt", "Markt"],
                 ["verkauf", "Verkauf"],
                 ["vertraege", "Verträge"],
-                ["vorgemerkt", "Vorgemerkt"],
+                ["vorgemerkt", "Zugesagt"],
               ] as Array<[Ansicht, string]>
             ).map(([id, label]) => (
               <button key={id} type="button" className={ansicht === id ? "an" : ""} onClick={() => setAnsicht(id)} data-testid={`tm-reiter-${id}`}>
@@ -991,7 +995,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     {eng ? null : <span className="ak">
                       {istFokus ? (
                         <>
-                          {zusageEigene(it.playerId) ? (
+                          {bestaetigungOffen(it.playerId) ? (
+                            <button type="button" className="knopf klein haupt" onClick={(e) => { e.stopPropagation(); verhandeln(it); }} title="Er hat zugestimmt. Akzeptieren oder abbrechen." data-testid="tm-zeile-bestaetigen">Bestätigen</button>
+                          ) : zusageEigene(it.playerId) ? (
                             <span className="tag g" title="Er hat dir zugesagt und kommt im nächsten Fenster.">zugesagt</span>
                           ) : zusageAnderswo(it.playerId) ? (
                             <span className="tag a" title="Er hat sich schon mit einem anderen Klub geeinigt.">vergeben</span>
@@ -1035,6 +1041,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 cash={cash}
                 ueberKasse={ueberKasse}
                 freigabeSperre={fokusSperre}
+                freigabeHinweis={fokusPruefung?.hinweis ?? null}
                 freigabeAktiv={geld != null}
                 angleichPlan={fokusPlan}
                 kannAngleichen={Boolean(darfVerwalten && props.onVorstandAktion)}
@@ -1046,7 +1053,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 vormerkFenster={vormerkFensterName}
                 vorgemerkt={Boolean(kaufVormerk?.vormerkungen?.some((v) => v.playerId === fokus.item.playerId))}
                 zusage={
-                  zusageEigene(fokus.item.playerId)
+                  bestaetigungOffen(fokus.item.playerId)
+                    ? { art: "bestaetigen", satz: `${pronomen(fokus.item.gender).Er} hat zugestimmt. Erst mit „Akzeptieren“ ist der Wechsel fest.` }
+                    : zusageEigene(fokus.item.playerId)
                     ? { art: "eigene", satz: `Zugesagt: ${zusageWannSatz(pronomen(fokus.item.gender).Er, zusageFenster ?? { fenster: kaufVormerk?.naechstesFenster ?? "mitte", nachSpieltag: null })}` }
                     : zusageAnderswo(fokus.item.playerId)
                       ? { art: "anderswo", satz: `${pronomen(fokus.item.gender).Er} hat sich schon mit einem anderen Klub geeinigt.` }
@@ -1183,12 +1192,29 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 return null;
               },
             } : null}
+            abschluss={abschlussRegel ? {
+              kontext: { saveId: defaultSaveId, teamId, controlMode, roomContext: props.roomContext },
+              offen: bestaetigungOffen(z.item.playerId),
+              onZugestimmt: async (vertrag, wann) => {
+                const meldung = await ladeKaufVormerkung("vormerken", z.item.playerId, vertrag, wann);
+                if (!meldung) await props.onZusage?.({ teamId });
+                return meldung;
+              },
+              onFertig: (ergebnis, ansicht) => {
+                setDialog(null);
+                props.onCloseOfferPanel?.();
+                setHinweis(ergebnis === "abgebrochen" ? `${z.item.name}: abgebrochen, das kostet nichts.` : `${z.item.name} ist fest, der Wechsel kommt ${ansicht.wann}.`);
+                void ladeKaufVormerkung("lesen");
+                void props.onZusage?.({ teamId });
+                setNeuLaden((n) => n + 1);
+              },
+            } : null}
             disziplinNamen={disziplinNamen}
             cash={cash}
             teamGehalt={teamGehalt}
             kader={kader}
             kaderMin={kaderMin}
-            gesperrtGrund={kaufSperre ?? (zusageEigene(z.item.playerId) ? "Er hat dir schon zugesagt." : zusageAnderswo(z.item.playerId) ? "Er hat sich schon mit einem anderen Klub geeinigt." : null) ?? (abloeseFuerKauf(z.item) != null && cash != null && (abloeseFuerKauf(z.item) ?? 0) > cash ? "Die Kasse reicht nicht für diese Ablöse. Erst verkaufen, dann verhandeln." : null)}
+            gesperrtGrund={kaufSperre ?? (zusageEigene(z.item.playerId) ? "Er hat dir schon zugesagt." : zusageAnderswo(z.item.playerId) ? "Er hat sich schon mit einem anderen Klub geeinigt." : null) ?? (abloeseFuerKauf(z.item) != null && cash != null && (abloeseFuerKauf(z.item) ?? 0) > cash + (zusageFenster ? (geld?.daten.festeVerkaeufe?.erloes ?? 0) : 0) ? "Die Kasse reicht nicht für diese Ablöse. Erst verkaufen, dann verhandeln." : null)}
             geld={geld}
             onVorstandAktion={props.onVorstandAktion ?? null}
             darfVerwalten={darfVerwalten}
@@ -1290,6 +1316,7 @@ function FokusSpieler(props: {
   ueberKasse: boolean;
   freigabeSperre: string | null;
   freigabeAktiv: boolean;
+  freigabeHinweis: string | null;
   angleichPlan: AngleichPlan | null;
   kannAngleichen: boolean;
   onAngleichen: (plan: AngleichPlan) => void;
@@ -1301,7 +1328,7 @@ function FokusSpieler(props: {
   vormerkFenster: string;
   vorgemerkt: boolean;
   /** KAUF_ZUSAGE: Satz unter den Knöpfen; `eigene`: er hat zugesagt (zurücknehmen), `anderswo`: vergeben, `moeglich`: wann er käme. */
-  zusage: { art: "eigene" | "anderswo" | "moeglich"; satz: string } | null;
+  zusage: { art: "eigene" | "anderswo" | "moeglich" | "bestaetigen"; satz: string } | null;
   /** Andere Teams, die ihn vorgemerkt haben (nur echte Vormerkungen). */
   konkurrenz: Konkurrenz | null;
   vormerkFehler: string | null;
@@ -1379,25 +1406,28 @@ function FokusSpieler(props: {
               )
             ) : null}
           </div>
-        ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> {mwVerschleiert(it.marktwertSpanne) ? "den genauen Preis nennt die Verhandlung." : <>es fehlen {betragC((abloeseFuerKauf(it) ?? 0) - (props.cash ?? 0))}.</>}</div> : <div className="hin">{props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
+        ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> {mwVerschleiert(it.marktwertSpanne) ? "den genauen Preis nennt die Verhandlung." : <>es fehlen {betragC((abloeseFuerKauf(it) ?? 0) - (props.cash ?? 0))}.</>}</div> : <div className="hin">{props.freigabeHinweis ? `Passt. ${props.freigabeHinweis}` : props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
         <KonkurrenzKasten konkurrenz={props.konkurrenz} pr={pronomen(it.gender)} testid="konkurrenz-markt" />
         <div className="akt">
           <button type="button" className={`knopf haupt${props.kannKaufen ? "" : " zu"}`} disabled={!props.kannKaufen} onClick={props.onVerhandeln} data-testid="tm-verhandeln-oeffnen">Verhandeln</button>
           {props.vormerkenMoeglich ? (
             props.vorgemerkt ? (
-              <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Nimmt den Spieler wieder von der Vormerkliste." data-testid="tm-kauf-vormerken-zurueck">Vormerkung zurücknehmen</button>
+              <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Nimmt den geplanten Kauf wieder heraus." data-testid="tm-kauf-vormerken-zurueck">Plan zurücknehmen</button>
             ) : vormerkFrageFuer === it.playerId ? (
               <span className="vorst" data-testid="tm-vormerk-preisfrage">
                 <b>Heute kostet {it.name} {betragC(heutePreis)}.</b>
                 <small>Bezahlt wird zum Preis im Fenster, er kann abweichen.</small>
                 <span className="akt">
                   <button type="button" className="knopf klein" onClick={() => setVormerkFrageFuer(null)} data-testid="tm-vormerk-abbrechen">Abbrechen</button>
-                  <button type="button" className="knopf klein haupt" onClick={() => { setVormerkFrageFuer(null); props.onVormerken(); }} data-testid="tm-vormerk-ja">Vormerken</button>
+                  <button type="button" className="knopf klein haupt" onClick={() => { setVormerkFrageFuer(null); props.onVormerken(); }} data-testid="tm-vormerk-ja">Einplanen</button>
                 </span>
               </span>
             ) : (
-              <button type="button" className="knopf haupt" onClick={vormerkKlick} title={`Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub noch holen, dann entfällt die Vormerkung. Gekauft wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.`} data-testid="tm-kauf-vormerken">{props.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel vormerken" : "Zur Saisonmitte vormerken"}</button>
+              <button type="button" className="knopf haupt" onClick={vormerkKlick} title={`Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub noch holen, dann entfällt der Plan. Gekauft wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.`} data-testid="tm-kauf-vormerken">{props.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel einplanen" : "Zur Saisonmitte einplanen"}</button>
             )
+          ) : null}
+          {props.zusage?.art === "bestaetigen" ? (
+            <button type="button" className="knopf haupt" onClick={props.onVerhandeln} data-testid="tm-bestaetigen">Jetzt bestätigen</button>
           ) : null}
           {props.zusage?.art === "eigene" ? (
             <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Löst die Einigung, das reservierte Geld wird wieder frei." data-testid="tm-zusage-zurueck">Zusage zurücknehmen</button>
@@ -1407,7 +1437,7 @@ function FokusSpieler(props: {
           <button type="button" className="knopf" onClick={props.onMerken}>{props.gemerkt ? "★ Gescoutet" : "★ Scouten"}</button>
         </div>
         {props.zusage ? <div className="hin" data-testid="tm-zusage-satz">{props.zusage.satz}</div> : null}
-        {props.vorgemerkt && props.zusage?.art !== "eigene" ? <div className="hin" title={`Noch nicht zugesagt. Der Kauf läuft im Fenster ${props.vormerkFenster}, zum Preis von dann. Bis dahin wird nichts bezahlt; holt ein anderer Klub den Spieler vorher, entfällt die Vormerkung.`} data-testid="tm-kauf-vormerk-hinweis">{props.vormerkFenster === "zum Saisonwechsel" ? "Vorgemerkt für den Saisonwechsel" : "Vorgemerkt für die Saisonmitte"}</div> : null}
+        {props.vorgemerkt && props.zusage?.art !== "eigene" && props.zusage?.art !== "bestaetigen" ? <div className="hin" title={`Noch nicht zugesagt. Der Kauf läuft im Fenster ${props.vormerkFenster}, zum Preis von dann. Bis dahin wird nichts bezahlt; holt ein anderer Klub den Spieler vorher, entfällt der Plan.`} data-testid="tm-kauf-vormerk-hinweis">{props.vormerkFenster === "zum Saisonwechsel" ? "Geplant für den Saisonwechsel" : "Geplant für die Saisonmitte"}</div> : null}
         {props.vormerkFehler ? <div className="hin w">{props.vormerkFehler}</div> : null}
         <WirkungAufKader wirkungen={props.wirkungen} namen={disziplinNamen} />
         <MeinKaderListe

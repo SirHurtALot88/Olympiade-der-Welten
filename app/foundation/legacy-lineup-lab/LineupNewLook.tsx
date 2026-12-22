@@ -162,6 +162,8 @@ export type LineupNewLookProps = Pick<
 > & {
   /** Die Abgabe (PUT der Einsatzliste) laeuft gerade — Sofort-Rueckmeldung am Abgabe-Knopf. */
   isSavingLineup?: boolean;
+  /** Die Abgabe ist festgelegt (Entwurf "locked"/"resolved"): Verteilen und Leeren lehnt der Server dann ab. */
+  festgelegt?: boolean;
   /**
    * Mehrere Plaetze in einem Schritt neu belegen (nur die moderne Einsatzliste nutzt das; die
    * klassische ignoriert es). Slot -> activePlayerId, "" = leer. Der Client prueft jede Belegung
