@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
-import { sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
+import { fuehreVermittlerAuftraegeAus, sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
 import { bucheVermittler, vermittlerAktiv, vermittlerAngebotFuer, vermittlerAuftraegeFuer, VERMITTLER_MAX_JE_TEAM } from "@/lib/market/spielervermittler";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -98,7 +98,15 @@ export async function POST(request: Request) {
       dryRun: false,
       success: true,
     });
-    return NextResponse.json({ success: true, ...antwortLesen(mitAngeboten) });
+    // Fenster offen: der Vermittler verkauft sofort an den besten Klub (kein Sofortverkauf an niemanden); findet er keinen, faellt der Auftrag weg.
+    let sofort: "verkauft" | "kein_kaeufer" | null = null;
+    let stand = mitAngeboten;
+    if (isTransferSellPhaseOpen(mitAngeboten)) {
+      const ergebnisse = fuehreVermittlerAuftraegeAus({ saveId, persistence, nur: [activePlayerId] });
+      sofort = ergebnisse.length === 0 ? null : ergebnisse.some((e) => e.ergebnis === "verkauft") ? "verkauft" : "kein_kaeufer";
+      stand = persistence.getSaveById(saveId)?.gameState ?? mitAngeboten;
+    }
+    return NextResponse.json({ success: true, sofort, ...antwortLesen(stand) });
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;

@@ -5,6 +5,7 @@ import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { SPANNE_BLASS_AB } from "@/app/foundation/spielerprofil/stufen-anzeige";
 import { fertigesKaestchen } from "@/lib/foundation/stufen-farbe";
 import type { ScoutPlanSpieler, ScoutPlanWert } from "@/lib/scouting/scout-plan-ansicht";
+import { scoutNoteHinweis } from "@/lib/scouting/scout-plan-note";
 
 /** Obergrenze der Geld-Balken: aus dem ersten Eindruck des ganzen Felds (dieselbe wie bei den Schiebern). */
 export type GeldMax = { marktwert: number; gehalt: number };
@@ -25,7 +26,7 @@ function Balken({ von, bis, max }: { von: number; bis: number; max: number }) {
   );
 }
 
-/** `max` = Ende der Skala des Balkens (Potenzial reicht bis 120, alles andere bis 100). */
+/** `max` = Ende der Skala des Balkens (Werte reichen bis 100, Geld bis zum Höchsten im Feld). */
 export function Wert({ wert, max = 100 }: { wert: ScoutPlanWert; max?: number }) {
   if (!wert) return <span className="sp-frage">?</span>;
   const blass = !wert.exakt && wert.bis - wert.von >= SPANNE_BLASS_AB;
@@ -46,7 +47,14 @@ export function Geld({ wert, max }: { wert: { von: number; bis: number; exakt: b
   );
 }
 
-export const POTENZIAL_MAX = 120;
+export function Note({ note, gross }: { note: ScoutPlanSpieler["note"]; gross?: boolean }) {
+  return (
+    <span className={`sp-notenfeld${gross ? " gross" : ""}`} title={note ? scoutNoteHinweis(note) : "Zu wenig gesehen für eine Note."}>
+      <span className={`sp-note n${note?.stufe ?? 0}${gross ? " gross" : ""}`}>{note?.text ?? "?"}</span>
+      {note ? <small>{note.sicher}</small> : null}
+    </span>
+  );
+}
 
 export function Ring({ prozent, klein }: { prozent: number; klein?: boolean }) {
   return (

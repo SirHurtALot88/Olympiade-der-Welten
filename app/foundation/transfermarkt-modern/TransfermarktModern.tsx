@@ -78,6 +78,7 @@ import { postJson, schreibKontext, useMarktFeed } from "./tm-daten";
 import VormerkListe from "./VormerkListe";
 import { KonkurrenzKasten } from "@/app/foundation/shared/KonkurrenzKasten";
 import { konkurrenzVormerkung, type Konkurrenz } from "@/lib/market/konkurrenz";
+import { naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
 import { pronomen } from "@/lib/text/pronomen";
 import { useWunschGehaelter, type MarktZeileMitWunsch } from "./wunsch-gehalt";
 import { betragC, begrenze, de, jeSpieltag, mwSortWert, mwSpanneText, mwVerschleiert, rangText } from "./tm-format";
@@ -703,7 +704,12 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             <button type="button" onClick={() => props.onOpenHistory?.()} data-testid="tm-reiter-historie">Historie</button>
           </nav>
           <div className="tmk-bs-fenster" data-testid="tm-fenster" title={`Kauf und Verkauf teilen sich ein Transferfenster${transferWindow ? ` · Kauf ${transferWindow.canBuy ? "offen" : "zu"} · Verkauf ${transferWindow.canSell ? "offen" : "zu"}` : ""}`}>
-            <b className={transferWindow?.open === false ? "zu" : "auf"}>{transferWindow ? transferWindow.phaseLabel : "Transferfenster"}</b>
+            {/* Kein Fehler, nur noch nicht dran (Chris 22.12.): mit Vormerken steht ruhig da, wann gewechselt wird. */}
+            {transferWindow?.open === false && alterKontext && transferImmerAktiv(alterKontext) ? (
+              <b className="wartet">Wechsel {VORMERK_FENSTER_ZU[naechstesVerkaufsFenster(alterKontext)]}</b>
+            ) : (
+              <b className={transferWindow?.open === false ? "zu" : "auf"}>{transferWindow ? transferWindow.phaseLabel : "Transferfenster"}</b>
+            )}
           </div>
         </div>
       </FoundationBandSlot>

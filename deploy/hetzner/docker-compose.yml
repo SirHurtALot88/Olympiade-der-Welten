@@ -385,7 +385,7 @@ services:
       # verhandlung-regel (lib/resolve/verhandlung-regel.ts, Oberschalter Transfer-Neubau, V0 ohne Wirkung): leer = neu (Standard seit 19.12., Chris testet), "alt" = Rueckweg, "alt-sofort" = Notbremse.
       OLY_VERHANDLUNG: ${OLY_VERHANDLUNG:-neu}
       # aufstieg-playoff (lib/resolve/aufstieg-playoff.ts, docs/regeln/aufstieg-playoff.md): leer/"alt" = einfacher Tausch von 3 Teams, "neu" = 2 feste Auf-/Absteiger plus zwei Playoff-Duelle (Best of 3), im laufenden Spielstand ab dem naechsten Saisonwechsel.
-      OLY_AUFSTIEG_PLAYOFF: ${OLY_AUFSTIEG_PLAYOFF:-}
+      OLY_AUFSTIEG_PLAYOFF: ${OLY_AUFSTIEG_PLAYOFF:-neu}
       # gehaltskurve (lib/resolve/gehaltskurve.ts): leer = neu (Standard seit 19.12.: Gehaltskurve fuer neue Vertraege, Stars teurer, Ersatz guenstiger), "alt" = Rueckweg, "alt-sofort" = Notbremse.
       OLY_GEHALTSKURVE: ${OLY_GEHALTSKURVE:-neu}
       # abloese-modell (lib/resolve/abloese-modell.ts, Richtpreis-Anzeige P1a, ohne Spielwirkung): leer = neu; sichtbar nur zusammen mit OLY_VERHANDLUNG=neu; "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

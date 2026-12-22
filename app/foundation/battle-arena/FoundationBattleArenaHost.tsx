@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { ArenaSpieltagAnsicht } from "@/lib/foundation/battle-arena/arena-spieltag-ansicht";
 import ArenaRegieleiste, { type ArenaRegie } from "@/app/foundation/battle-arena/ArenaRegieleiste";
@@ -226,6 +226,10 @@ export default function FoundationBattleArenaHost({
      * (dann haengt der Host keinen Motor ein, damit nicht kurz das Spiel von heute laeuft).
      */
     gebucht?: ArenaReplayZustand | null;
+    /** PLAYOFF (22.12.): eigener Kopf, Hinweis in der Vorstellung und ein Zurück-Knopf statt „Seite“. */
+    kopf?: { titel: ReactNode; paarung: ReactNode; hinweis: string; zusatz: ReactNode; anlass: { klein: string; titel: string; text: string } } | null;
+    /** PLAYOFF (22.12.): immer Zwei-Team-Duell, keine Vierergruppe (auch nicht bei Disziplinen, die sonst als Pod gebucht werden). */
+    ohnePods?: boolean;
     /**
      * WEITER ZU DISZIPLIN 2 (07.12.): gesetzt, wenn nach diesem Spiel die naechste Disziplin des Spieltags dran ist (Bedingung
      * wie der Wechsel-Screen der Arena-Seite). Der Host zeigt den Knopf erst nach dem Spielende in der Kopfleiste der Vollflaeche.
@@ -276,6 +280,7 @@ export default function FoundationBattleArenaHost({
   // beide las, ist seit 07.12. entfernt, `eigeneSeite` lesen weiter die Pod-Tafeln). Reine Anzeige: Gruppenreihenfolge, Saat und
   // Aufstellung bleiben die der Buchung ("gezeigt = gebucht").
   const podGegnerTeamId = podBezugTeamId === heimTeamId ? gastTeamId : heimTeamId;
+  const ohnePods = spieltag?.ohnePods === true;
 
   // MINI-DM 4-TEAM-FFA, "GEZEIGT = GEBUCHT" (PR 6 des 6-PR-Opus-Plans 21.10., "Buehnen-
   // Anzeige" — Nachtrag zu PR 5s Vorlauf-Verdrahtung). Bis hierher zog dieser Block ZWEI
@@ -297,9 +302,9 @@ export default function FoundationBattleArenaHost({
   // unabhaengig davon, ob Mini-DM an diesem Spieltag ueberhaupt gespielt wird).
   const miniDmPod = useMemo(() => {
     const matchdayId = gameState.matchdayState?.matchdayId;
-    if (!podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
+    if (ohnePods || !podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
     return getMiniDmPodForTeam(gameState, podBezugTeamId, matchdayId, { saveId });
-  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId]);
+  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId, ohnePods]);
 
   // Primitive Strings statt des Pod-Objekts selbst als Hook-Abhaengigkeiten weiter unten —
   // `miniDmPod` ist bei gleichen Eingaben zwar bereits memoisiert (dieselbe Referenz bleibt
@@ -319,12 +324,12 @@ export default function FoundationBattleArenaHost({
   // Aufstellung, also genau das Gefecht, das dort gebucht wird. In der Spieltags-Ansicht nur "heute".
   const battlefieldPodTreffer = useMemo(() => {
     const matchdayId = gameState.matchdayState?.matchdayId;
-    if (!podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
+    if (ohnePods || !podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
     return findeArenaPodMitVorschau(gameState, podBezugTeamId, matchdayId, "battlefield", {
       saveId,
       nurHeute: spieltag != null,
     });
-  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId, spieltag]);
+  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId, spieltag, ohnePods]);
   const battlefieldPod = battlefieldPodTreffer?.pod ?? null;
   const [bfPodTeamId0, bfPodTeamId1, bfPodTeamId2, bfPodTeamId3] =
     battlefieldPod?.teamIds ?? (["", "", "", ""] as const);
@@ -341,20 +346,20 @@ export default function FoundationBattleArenaHost({
   // Staffel an, die Suche nur am aktuellen Spieltag fand keinen Pod, und der Motor zeigte das Duell.
   const bahnPodTakeshiTreffer = useMemo(() => {
     const matchdayId = gameState.matchdayState?.matchdayId;
-    if (!podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
+    if (ohnePods || !podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
     return findeArenaPodMitVorschau(gameState, podBezugTeamId, matchdayId, "takeshis-castle", {
       saveId,
       nurHeute: spieltag != null,
     });
-  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId, spieltag]);
+  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId, spieltag, ohnePods]);
   const bahnPodStaffelTreffer = useMemo(() => {
     const matchdayId = gameState.matchdayState?.matchdayId;
-    if (!podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
+    if (ohnePods || !podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
     return findeArenaPodMitVorschau(gameState, podBezugTeamId, matchdayId, "staffel", {
       saveId,
       nurHeute: spieltag != null,
     });
-  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId, spieltag]);
+  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId, spieltag, ohnePods]);
   const bahnPodTakeshi = bahnPodTakeshiTreffer?.pod ?? null;
   const bahnPodStaffel = bahnPodStaffelTreffer?.pod ?? null;
   const bahnPodTeamIdsSchluessel = [...(bahnPodTakeshi?.teamIds ?? []), ...(bahnPodStaffel?.teamIds ?? [])].join("|");
@@ -1465,19 +1470,23 @@ export default function FoundationBattleArenaHost({
           istSpieltag
           spielKennung={vorstellungsSchluessel}
           titel={
-            spieltag.regie ? (
+            spieltag.kopf ? (
+              spieltag.kopf.titel
+            ) : spieltag.regie ? (
               <ArenaRegieleiste regie={spieltag.regie} aktuellerTitel={spieltag.disziplinName ?? disziplin} />
             ) : (
               <>Battle Arena · {spieltag.disziplinName ?? disziplin}</>
             )
           }
           paarung={
-            spieltag.regie ? undefined : podTeams ? `4 Teams · Pod · ${podTeams.join(", ")}` : `${heimName} gegen ${gastName}`
+            spieltag.kopf ? spieltag.kopf.paarung : spieltag.regie ? undefined : podTeams ? `4 Teams · Pod · ${podTeams.join(", ")}` : `${heimName} gegen ${gastName}`
           }
           seiteHervorheben={spielEnde && !weiterKnopf}
-          seiteKnopf={!spielEnde || !!weiterKnopf}
+          seiteKnopf={!spieltag.kopf && (!spielEnde || !!weiterKnopf)}
           zusatz={({ zurSeite }) =>
-            spielEnde ? (
+            !spielEnde && spieltag.kopf ? (
+              spieltag.kopf.zusatz
+            ) : spielEnde ? (
               <SpielendeWeiterKnopf weiter={weiterKnopf} onZurSeite={zurSeite} />
             ) : null
           }
@@ -1513,9 +1522,10 @@ export default function FoundationBattleArenaHost({
               disziplinAnzahl={spieltag.disziplinAnzahl ?? 1}
               art={vorraumArt}
               hinweis={
-                vorraumArt === "pod"
+                spieltag.kopf?.hinweis ??
+                (vorraumArt === "pod"
                   ? "Deine Vierergruppe dieses Spieltags · gezeigt = gebucht"
-                  : "Das ist das gewertete Spiel deines Teams · gezeigt = gebucht"
+                  : "Das ist das gewertete Spiel deines Teams · gezeigt = gebucht")
               }
               onStart={() => {
                 if (arenaGeladen) setVorstellungErledigt(true);
@@ -1547,6 +1557,7 @@ export default function FoundationBattleArenaHost({
               wiedergabe={instanzPasst ? instanz?.wiedergabe ?? null : null}
               onQuickSim={quickSimMitStart}
               quickSimLaeuft={spultVor}
+              eigenerAnlass={spieltag.kopf?.anlass ?? null}
             />
           ) : null}
         </ArenaVollflaecheBuehne>

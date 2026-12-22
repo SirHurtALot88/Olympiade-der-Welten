@@ -42,7 +42,7 @@ import { baueDraftErgebnis } from "./draft-ergebnis";
 import { useLigaDraft } from "./draft-daten";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
-import { betragC, de, draftSperre, draftKopfSchluessel, naechsterPickText } from "./draft-format";
+import { betragC, de, draftGeldKachel, draftSperre, draftKopfSchluessel, naechsterPickText } from "./draft-format";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
 import { mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
@@ -417,7 +417,7 @@ export default function LigaDraftSeite({
         { id: "picks", label: "Picks", gross: String(ansicht.picks), klein: "gemacht", titel: "So viele Spieler wurden im Draft schon gezogen.", testId: "draft-kachel-picks" },
         ...(mein
           ? [
-              { id: "frei", label: "Frei (Vorstand)", gross: de(mein.freigabeAbloese ?? mein.kasse), klein: "C für Ablöse", titel: "So viel darfst du laut Vorstand noch an Ablöse ausgeben.", testId: "draft-kachel-frei" },
+              { id: "frei", ...draftGeldKachel(mein), testId: "draft-kachel-frei" },
               { id: "kader", label: "Mein Kader", gross: String(mein.kader), klein: `Pflicht ${ansicht.regeln.minKader}`, titel: "Spieler in deinem Kader, klein der Pflichtkader.", testId: "draft-kachel-kader" },
             ]
           : []),

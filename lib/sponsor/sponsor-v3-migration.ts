@@ -35,6 +35,7 @@ import {
   getSponsorV3Terms,
   rerollSponsorV3TermsForNewSeason,
   resolveSponsorLeagueTier,
+  sponsorZonenRaengeFuer,
   SPONSOR_V3_FLOOR_C,
 } from "@/lib/sponsor/sponsor-v3-offer-service";
 import {
@@ -253,6 +254,7 @@ export function migrateSponsorLadderToLeagueRankSpace(gameState: GameState): Spo
       newSalaryFactor: terms.salaryFactor,
       contractYear: vertragsjahrAus(contract),
       leagueTier: resolveSponsorLeagueTier(gameState, teamId),
+      zonenRaenge: sponsorZonenRaengeFuer(gameState),
       leagueSize,
     });
     // Wache: nur uebernehmen, was wirklich eine gueltige Leiter im Liga-Rangraum ist.
