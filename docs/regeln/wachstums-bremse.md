@@ -8,49 +8,68 @@
 
 **Chris, 22.12., zum Maß:** „aber achtung nicht den "gestreckten" schnitt nehmen sondern den realen schnitt der 12 attribute! der ist niemals 99 im aktuellen was den besten spieler angeht“
 
+**Chris, 22.12., zur doppelten Bremse:** „Zuwachs limitieren je mehr man am Potential ist hatten wir doch eh PRO attribut schon oider nicht? ist das nun doppelt drin?“
+
+**Chris, 22.12., zu den Quellen:** „ich würde sagen 40% aus talent + alter 30% aus Leistung 30% training ca“
+
+**Chris, 22.12., zur Grenze:** „ok sagen wir 78 ist im AVG die absolute grenze“ (ersetzt „nie über 80“ und „ca 75“).
+
 Maß ist überall der **echte Schnitt der zwölf Attribute** (Datenbank-Skala; bester Spieler heute 75), nicht der Gesamtwert aus `gesamtwertAusAttributen`. Neue Spiele strecken die Attribute nicht mehr (eigener PR). In schon gestreckten Spielen rechnet die Kurve vorher zurück (`schnittAufEchteSkala`) und die Wiedergeburt danach wieder in die Spielskala (`aufSpielSkala`).
 
 ## Regel
 
-Unter `entwicklungsRegel` "neu8" und Stempel `wachstumsBremse` = "neu" (Zahlen `WACHSTUMS_KURVE` in `lib/training/wachstums-kurve.ts`):
+Unter `entwicklungsRegel` "neu8" und Stempel `wachstumsBremse` = "neu" (Zahlen `WACHSTUMS_KURVE` und `WACHSTUMS_QUELLEN` in `lib/training/wachstums-kurve.ts`):
 
-1. **Zielhöhe je Spieler** (`zielSchnitt`): Grundschnitt aus der Datenbank (`playerBaselines`) × 1,14 × Talentart, plus 0,3 × (60 − Grundschnitt) für schwache Grundwerte. Über 78 wird sie weich und erreicht 81 nie. **Ausnahmetalente** (Potenzial ab 90) zielen mindestens auf 79,5.
-2. **Ankommender Anteil:** Vom Zuwachs aus Training und Einsatz kommt Abstand zur Zielhöhe / 10 an, höchstens das 1,8-Fache (Aufholen weit darunter), mindestens 1 % (**kein Deckel**), ab 30 Jahren nur noch 1 %.
-3. **Weiche Tempogrenze** je Saison: 4,5 Punkte Schnitt bis 23 Jahre, danach 3,6 und 2,7; Talentart 0,7 bis 1,2; schwache Zielhöhen langsamer (bis 70 %), nahe an der Zielhöhe höchstens 0,8 × Abstand. Darüber bleiben 2 % vom Zuwachs.
-4. **Wiedergeborene** (`attributeAusGrundwerten`, `KARRIERE_ZAHLEN.wachstumsBremse`): Schnitt 58 bis 63 % (im Mittel 60,5 %) des Grundschnitts aus der Datenbank, nicht der angepassten Werte. Profil der Grundwerte, je Attribut ±5 %. Gleich für alle. Fehlen Grundwerte, gilt der neu8-Weg.
-5. **Wunderkinder** (Potenzial 90 bis 99) bei der Wiedergeburt 3 % statt 0,4 %: aus ihnen entsteht die Spitze.
+1. **Zielhöhe je Spieler** (`zielSchnitt`): Grundschnitt aus der Datenbank (`playerBaselines`) × Förderung × Talentart, plus 0,3 × (60 − Grundschnitt) für schwache Grundwerte. **Förderung** nach Einsatzquote: 0,87 (kaum Einsätze) über 1,045 (Liga-Mittel) bis 1,09 (fast immer). Ohne Team zählt „kaum Einsätze“, Ausland nach seiner Quote (ohne Wertung: Mittel). Über 73 wird die Höhe weich und erreicht 78 nie. Wunderkinder mit Potenzial ab 90 zielen mindestens auf 77.
+2. **Absolute Grenze 78:** ab echtem Schnitt 78 kommt kein Zuwachs mehr an (`platz`). Sie ist die einzige harte Grenze, von Chris ausdrücklich verlangt; die Kurve flacht vorher von selbst aus.
+3. **Ankommender Anteil:** Abstand zur Zielhöhe / 10, höchstens das 1,8-Fache (Aufholen weit darunter), mindestens 1 %, ab 30 Jahren nur noch 1 %.
+4. **Weiche Tempogrenze** je Saison: 4,5 Punkte Schnitt bis 23 Jahre, danach 3,6 und 2,7; Talentart 0,7 bis 1,2; schwache Zielhöhen langsamer (bis 70 %), nahe an der Zielhöhe höchstens 0,8 × Abstand. Darüber bleiben 2 % vom Zuwachs.
+5. **Eine Bremse für die Menge:** Die Kurve ersetzt die neu8-Saisonbremse. Die Abflachung je Attribut nahe der Obergrenze (`ertragsFaktor`) entscheidet nur noch, **welche** Attribute wachsen, nicht wie viel (`verteileOhneMengenVerlust`); die Obergrenze je Attribut bleibt.
+6. **Quellen im Kader** (Ziel 40 % Talent und Alter, 30 % Leistung, 30 % Training bei mittlerem Training): Talent × 0,45, Training × 1,56, Leistung × 1,85 (auch die negative). Zum Talent gehört jetzt auch die Grundentwicklung nach der Lücke zum Potenzial, die bisher nur Spieler ohne Team bekamen.
+7. **Kader nie langsamer als ohne Team:** Liegt das gewichtete Talent unter Entfaltung plus Grundentwicklung eines Spielers ohne Team (abzüglich 75 % des Trainings), wird es angehoben (`kaderTalentTag`).
+8. **Wiedergeborene** (`attributeAusGrundwerten`, `KARRIERE_ZAHLEN.wachstumsBremse`): Schnitt 58 bis 63 % (im Mittel 60,5 %) des Grundschnitts aus der Datenbank, nicht der angepassten Werte. Profil der Grundwerte, je Attribut ±5 %. Gleich für alle. Fehlen Grundwerte, gilt der neu8-Weg.
+9. **Wunderkinder** bei der Wiedergeburt 3 % statt 0,4 %.
 
-Gilt für Kader (`saisonRestFuer`, Buchung und Prognose) und Spieler ohne Kader (`entwickleOhneKaderNeu`). Altersabbau, Grundabbau und negative Leistung bleiben unverändert.
+Altersabbau und Grundabbau bleiben unverändert.
 
 ## Zahlen (Rechenmodell mit den echten Funktionen, kein Saisonlauf)
 
 Abbild „Start Saison 6“ aus Lauf 7, auf ungestreckte Grundwerte zurückgesetzt. Alle Werte echt.
 
-**Verlauf eines Wiedergeborenen** (Talentart normal). „viel“ = 1,5-fache übliche Menge aus Training und Einsatz, „wenig“ = ein Drittel.
+**Wiedergeborene im Kader, Spieltag für Spieltag über die echte Buchung** (`scripts/modell-wachstum-kader-22-12.ts`, mittleres Training, Talentart normal, Obergrenzen offen; die Leistung ist mit den in Lauf 7 gemessenen Werten je Einsatzgruppe eingesetzt):
 
 | Alter | 18 | 20 | 22 | 24 | 26 | 28 | 30 | 32 | 34 | 36 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Tyrael (Grundschnitt 72), viel | 44 | 53 | 62 | 68 | 72 | 73 | 73 | 72 | 69 | 62 |
-| Tyrael, normal | 44 | 53 | 61 | 66 | 69 | 71 | 72 | 70 | 68 | 61 |
-| Tyrael, wenig | 44 | 48 | 53 | 56 | 59 | 61 | 62 | 61 | 59 | 53 |
-| Mittlerer (50), viel | 31 | 38 | 45 | 51 | 54 | 55 | 56 | 55 | 52 | 45 |
-| Mittlerer, wenig | 31 | 35 | 39 | 42 | 44 | 46 | 47 | 46 | 43 | 37 |
-| Schwacher (35), viel | 21 | 28 | 34 | 39 | 42 | 43 | 44 | 43 | 41 | 36 |
-| 25er (Grundschnitt 24), viel | 18 | 25 | 32 | 37 | 39 | 40 | 41 | 39 | 37 | 32 |
-| 25er, wenig | 18 | 22 | 26 | 29 | 31 | 32 | 33 | 32 | 30 | 26 |
+| Tyrael (72), viel Einsatz | 44 | 53 | 63 | 71 | 73 | 74 | 74 | 74 | 70 | 62 |
+| Tyrael, mittel | 44 | 53 | 62 | 69 | 71 | 71 | 71 | 70 | 67 | 59 |
+| Tyrael, wenig | 44 | 52 | 60 | 64 | 65 | 65 | 65 | 65 | 61 | 54 |
+| Tyrael, ohne Team | 44 | 52 | 60 | 62 | 63 | 63 | 63 | 63 | 60 | 53 |
+| Mittlerer (49), viel | 30 | 37 | 44 | 50 | 52 | 53 | 53 | 53 | 53 | 50 |
+| Mittlerer, wenig | 30 | 37 | 42 | 44 | 45 | 46 | 46 | 46 | 45 | 43 |
+| Schwacher (36), viel | 22 | 28 | 35 | 40 | 41 | 43 | 43 | 43 | 41 | 38 |
+| Schwacher, wenig | 22 | 28 | 32 | 35 | 36 | 37 | 37 | 37 | 35 | 33 |
 
-Zwischen „viel“ und „normal“ liegen nur 1 bis 2 Punkte, weil beide nahe an der Zielhöhe zusammenlaufen; „wenig“ bleibt klar darunter.
+**Anteile am positiven Zuwachs**, Kader bis 29, ohne Kurve (Punktsumme je Spieler und Saison in Spielpunkten):
 
-**Welt, 40 Saisonwechsel** (`scripts/modell-wachstum-bremse-22-12.ts`, Weg der Spieler ohne Kader für alle, ungestreckt):
+| Training | Talent und Alter | Training | Leistung | Summe |
+|---|---|---|---|---|
+| vorher, mittel | 16,1 (53 %) | 7,7 (25 %) | 6,7 (22 %) | 30,5 |
+| neu, leicht | 19,4 (46 %) | 10,1 (24 %) | 12,4 (30 %) | 41,9 |
+| neu, mittel | 18,2 (42 %) | 12,6 (29 %) | 12,4 (29 %) | 43,2 |
+| neu, hart | 16,9 (36 %) | 18,1 (38 %) | 12,4 (26 %) | 47,4 |
 
-| Wechsel | 0 | 1 | 5 | 10 | 20 | 30 | 40 |
-|---|---|---|---|---|---|---|---|
-| Weltschnitt | 50,3 | 49,3 | 47,1 | 47,1 | 47,7 | 47,4 | 48,0 |
-| höchster Schnitt | 75 | 76 | 77 | 79 | 79 | 79 | 79 |
-| Spieler 75 bis 80 | 1 | 1 | 3 | 3 | 17 | 15 | 14 |
-| Spieler über 80 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+Der einsatzabhängige Teil der Entfaltung bewegt nur wenige Punkte; der Einfluss der Einsätze kommt vor allem aus der Leistung und der Förderung.
 
-**Frühere Tabellen dieses Tages waren zu hoch:** Sie rechneten ungestreckte Wiedergeburten in einem gestreckten Abbild (Zuwachs × 1,7).
+**Welt, 40 Saisonwechsel** (`scripts/modell-wachstum-bremse-22-12.ts`, Kader und Ausland je Saison neu besetzt):
+
+| Wechsel | 0 | 1 | 10 | 20 | 40 |
+|---|---|---|---|---|---|
+| Weltschnitt | 50,3 | 49,0 | 45,4 | 45,5 | 45,7 |
+| höchster Schnitt | 75 | 74,8 | 68,7 | 72,6 | 72,1 |
+| Spieler über 70 | 8 | 6 | 0 | 5 | 2 |
+| Spieler über 73 | 2 | 2 | 0 | 0 | 0 |
+
+Haben alle Kaderspieler viel Einsatz: höchster Schnitt 71,2 / 74,6 / 74,0 in Saison 10 / 20 / 40, über 73 sind es 0 / 2 / 1, über 75 niemand.
 
 ## Stempel und Rückweg
 
@@ -60,4 +79,4 @@ Nur neue Spiele (`stempleWachstumsBremseNeuesSpiel`), nur mit "neu8"; Laden, Sai
 
 ## Offen
 
-Messung über echte Saisons nur mit Chris' Ja. Das Kadertraining ist im Modell nicht Tag für Tag nachgerechnet (Trainingsmenge als Faktor). Der Wirtschafts-Benchmark kennt den Stempel nicht.
+Messung über echte Saisons nur mit Chris' Ja. Leicht, mittel und hart liegen bei Spielern weit unter ihrer Zielhöhe fast gleichauf, weil die Kurve sie deckelt; das Verhältnis stimmt ein eigener Auftrag ab. Der Wirtschafts-Benchmark kennt den Stempel nicht.
