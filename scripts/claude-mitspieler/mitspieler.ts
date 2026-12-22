@@ -34,6 +34,7 @@ import { legeVorvertragAn, vorvertragWunsch } from "@/lib/market/vorvertrag";
 import { vorvertragAnsprechbar, vorvertragFensterOffen } from "@/lib/market/vorvertrag-lesen";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
+import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { beantworteAuslandsAngebot, kiAntwortAufAngebot, vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
@@ -290,7 +291,7 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
     const frei = Math.max(0, planInput.economy.cash - (planInput.economy.cashBuffer ?? 0));
     const kontext = baueKiSichtKontext(gs, teamId);
     const bewertet = planInput.candidates
-      .filter((c: any) => !eigene.has(c.playerId) && c.marketValue > 0 && c.marketValue <= Math.max(10, team.cash * 1.5))
+      .filter((c: any) => !eigene.has(c.playerId) && c.marketValue > 0 && c.marketValue <= Math.max(10, team.cash * 1.5) && !getSoldPlayerSeasonBan({ gameState: gs, playerId: c.playerId }))
       .map((c: any) => ({ c, nutzen: buyUtility({ ...c, preisAbloese: 0.05 * c.marketValue }, zustand) - stopp }))
       .sort((a: any, b: any) => b.nutzen - a.nutzen || (a.c.playerId < b.c.playerId ? -1 : 1));
     const liga = (id: string) => w.eintrag.get(id)?.teamId ?? null;
@@ -669,8 +670,11 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
       uebernehmeTeams();
       await auslandsKlubs("start");
       const ausgefallen = await ligaTeams("start");
-      // Regel als Ersatz: fuer ausgefallene Teams kauft und verkauft sie in diesem Fenster selbst.
-      if (ausgefallen.length) uebernehmeTeams(ausgefallen);
+      // Regel als Ersatz: fuer ausgefallene Teams und fuer Teams, die nach Claude unter 11 Spielern stehen, kauft sie in diesem Fenster selbst.
+      const gs = gsNow();
+      const zuKlein = waehle().teams.filter((id) => !ausgefallen.includes(id) && gs.rosters.filter((r: any) => r.teamId === id).length < 11);
+      for (const id of zuKlein) protokoll(gs, { art: "notfall", wer: id, ergebnis: "unter 11 nach Claude, die Regel fuellt auf" });
+      if (ausgefallen.length || zuKlein.length) uebernehmeTeams([...ausgefallen, ...zuKlein]);
       pruefe();
     },
     /** Nach dem KI-Kauflauf: die Transfers wieder an Claude. */
