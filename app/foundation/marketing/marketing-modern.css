@@ -3,6 +3,10 @@
  * Finanz-Stil (`.fin`, importiert in MarketingModern.tsx); hier nur, was das Marketing ist: Karten, gestapelte Reichweite, Passung mit
  * vier Beitraegen, Team-Anteil-Balken, Kontext (Fanprofil, Spieler, Verlauf). Groessen skalieren mit den Tokens der Finanzseite.
  */
+/* Die Seite hat keine zweite Kopfzeile: die gemeinsame .fin-Hoehe liess darunter 100 px frei, waehrend die Spielerliste schon scrollte. */
+.mk.fin {
+  height: max(600px, calc(100dvh - 64px - 5.6 * var(--fb-u, 16px)));
+}
 .mk .fin-work {
   grid-template-columns: minmax(0, 1fr) var(--fin-kontext);
 }
