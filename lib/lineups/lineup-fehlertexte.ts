@@ -24,7 +24,7 @@ const TEXTE: Record<string, string> = {
   lineup_draft_is_locked:
     "Diese Aufstellung ist festgenagelt: der Spieltag wurde bereits in der Arena gezeigt und laesst sich danach nicht mehr aendern.",
   lineup_matchday_is_not_active:
-    "Dieser Spieltag laeuft gerade nicht — gespeichert wird immer nur fuer den aktuellen Spieltag.",
+    "Dieser Spieltag läuft gerade nicht — gespeichert wird immer nur für den aktuellen Spieltag.",
   lineup_not_operationally_ready:
     "Die Aufstellung ist so noch nicht abgabebereit — es fehlt noch etwas, das der Spieltag zwingend braucht.",
   form_cards_season_is_not_active:

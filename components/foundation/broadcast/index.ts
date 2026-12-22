@@ -12,3 +12,5 @@ export { BcMoralGesicht, BcFormPfeil } from "./BcMoralGesicht";
 export { Delta, formatDelta, deltaTon, deltaKlasse, DELTA_SCHWELLE, type DeltaTon } from "./Delta";
 export { WertKaestchen, WertBalken, SkalaSchild } from "./WertKaestchen";
 export { HoverKarte, type HoverKarteAusloeser } from "./HoverKarte";
+export { NamenLink } from "./NamenLink";
+export { useZeilenWahl } from "./ZeilenWahl";

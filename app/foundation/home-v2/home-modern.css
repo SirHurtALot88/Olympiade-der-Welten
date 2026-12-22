@@ -68,7 +68,7 @@
 .hm-p-ent{grid-column:10/13;grid-row:1} .hm-p-fin{grid-column:10/13;grid-row:2}
 .hm-p-dis{grid-column:1/13;grid-row:3} .hm-ticker{grid-column:1/13;grid-row:4}
 .hm-pk{display:flex;align-items:center;gap:.6rem;padding:0 .9rem;border-bottom:1px solid var(--linie);height:2.7rem;flex:none}
-.hm-pk h2{min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0;font:400 1.19rem/1 var(--haus);color:var(--creme);white-space:nowrap}
+.hm-pk h2{min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0;padding-right:.2em;font:400 1.19rem/1 var(--haus);color:var(--creme);white-space:nowrap}
 .hm-pk .hm-sp{flex:1} .hm-pk .hm-mehr{font-size:.85rem;font-weight:600;color:var(--gold);white-space:nowrap}
 .hm-pk .hm-marke{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:.12rem .5rem;border-radius:.2rem;background:rgba(242,160,61,.18);color:var(--heim);border:1px solid rgba(242,160,61,.5)}
 .hm-pk .hm-marke.hm-g{background:rgba(69,176,201,.14);color:var(--gast);border-color:rgba(69,176,201,.5)}
@@ -290,7 +290,6 @@ svg.hm-ges{width:1.25em;height:1.25em;flex:none;vertical-align:-.25em}
 .hm-sk b { white-space: nowrap; line-height: 1.15; display: block; overflow: hidden; text-overflow: ellipsis; }
 .hm-sk .hm-rg { left: auto; right: 0; padding: .05rem .5rem .05rem .6rem; clip-path: polygon(0 0,100% 0,100% 100%,.45rem 100%); }
 .hm-tz .hm-tm > span { white-space: normal; line-height: 1.05; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.hm-tfk .hm-weg { white-space: normal; line-height: 1.05; }
 @media (max-width: 1800px) { .hm-sk b { font-size: 0.96rem; } }
 /* 13.12. Drei Punkte: Disziplinen mit 5 oder 6 Plätzen grün markiert (Sieg bringt 3 Punkte) */
 .hm-dk.hm-gross small{color:var(--gut,#62d394)}
@@ -303,3 +302,95 @@ svg.hm-ges{width:1.25em;height:1.25em;flex:none;vertical-align:-.25em}
 .hm .hm-dk small img.hm-dik{width:1.25em;height:1.25em;vertical-align:-.3em;margin-right:.35em}
 .hm .hm-dz .hm-kopf b img.hm-dik{width:1.1em;height:1.1em;vertical-align:-.15em;margin-right:.35em}
 .hm .hm-sk img.hm-kik{width:1.05em;height:1.05em;vertical-align:-.2em}
+
+/* Vierergruppe: nie ueber die Einsatz-Zeile laufen; Namen kuerzen statt ueberlappen. */
+.hm-pod{overflow:hidden}
+.hm-pod .hm-pn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 22.12. (M7): Vereinsnamen im Duell stehen immer ganz da, lange Namen brechen in zwei Zeilen. Vorher kappte der Namen-Link
+   sich selbst („Well Do…“), obwohl daneben Platz war. */
+.hm-match .hm-s>div{min-width:0}
+.hm-match b{white-space:normal;line-height:1.05}
+.hm-match b .bc-name{display:inline;white-space:normal;overflow:visible;max-width:none}
+
+/* 22.12. (S2, M1): Bei wenig Hoehe (1920x1080 mit Kopfzeile der App) alles etwas dichter, damit Spieltag-Karte, Kader und
+   Tabelle ganz hineinpassen. Grosse Bildschirme (2560x1440) bleiben wie im Entwurf. */
+@media (min-width:761px) and (max-height:1150px){
+.hm-hero{padding:.45rem 1.5rem .4rem}
+.hm-hk .hm-crest{width:3.6rem;height:3.6rem}
+.hm-hk .hm-name{font-size:1.75rem;margin:.05rem 0 .1rem}
+.hm-raster{gap:.5rem;padding:.5rem .8rem}
+.hm-pk{height:2.2rem}
+.hm-pk h2{font-size:1.08rem}
+.hm-pb{padding:.45rem .7rem}
+.hm-match img,.hm-match .hm-s .hm-wappen-leer{width:2.7rem;height:2.7rem}
+.hm-dzs{margin-top:.35rem}
+.hm-dz{padding:.35rem .6rem;gap:.16rem}
+.hm-dz .hm-kopf b{font-size:1.15rem}
+.hm-pod{gap:0}
+.hm-pod div{font-size:.8rem;line-height:1.1}
+.hm-pod img,.hm-pod .hm-wappen-leer{width:1.05rem;height:1.05rem}
+.hm-spiel{margin-top:.3rem;padding-top:.3rem}
+.hm-tfk{margin-bottom:.3rem}
+.hm-tfk .hm-zz{padding:.12rem .6rem}
+.hm-dr{padding:.4rem .6rem;gap:.35rem}
+.hm-dk{height:2.85rem;padding-top:.2rem;padding-bottom:.2rem}
+.hm-dk small{line-height:1.1}
+.hm-dk strong{font-size:1.1rem}
+.hm-dk .hm-rk .wk{font-size:.9rem;height:1.35em}
+.hm-ticker{height:2rem}
+.hm-tab{grid-template-rows:1.4rem repeat(16,minmax(0,1fr))}
+.hm-tz{font-size:.88rem;line-height:1}
+.hm-tz>:nth-child(1){font-size:.95rem}
+.hm-tz strong{font-size:1.02rem}
+.hm-tz .hm-tm img,.hm-tm .hm-wappen-leer{width:1.05rem;height:1.05rem}
+.hm-tz .hm-tm>span{-webkit-line-clamp:1;line-clamp:1}
+.hm-tz .hm-fm i{width:.7rem;height:.7rem}
+.hm-tfuss{height:1.7rem}
+.hm-sk .hm-un{bottom:.3rem}
+.hm-sk .hm-ov{margin-top:.1rem}
+}
+/* Letzter Buchstabe rechts nie abgeschnitten. */
+.hm-dz .hm-st em{padding-right:.15em}
+
+/* Innenabstand: `.hm button{padding:0}` schlägt sonst die Klassen-Regeln, Platzziffer und Punkte kleben dann am Rand. */
+.hm .hm-tab .hm-tz{padding:0 1rem 0 .6rem}
+.hm .hm-dzs button.hm-dz{padding:.35rem .6rem}
+
+/* ------------------------------------------------------------------------------------------------
+   22.12. (Rundgang 3, M7 und K14): Nichts abschneiden auf dem MacBook (1710 und 1512 breit).
+   Die Maße der Seite stehen in rem und schrumpfen nicht mit dem Fenster; unter 1800 px werden deshalb die engen Stellen
+   dichter gesetzt. Der Aufbau bleibt gleich.
+------------------------------------------------------------------------------------------------ */
+/* Untertitel der Disziplin-Karten steht unter der Überschrift statt daneben in sie hineinzulaufen. */
+.hm-dz .hm-kopf{flex-wrap:wrap;row-gap:.1rem}
+.hm-dz .hm-kopf small{flex:1 1 100%}
+/* „Auf dem Spiel“: passt die Zeile nicht, bricht sie um, statt die letzte Zahl zu kappen. */
+.hm-spiel{flex-wrap:wrap;row-gap:.15rem}
+/* Kaderkarten: Name sowie Klasse und Rasse brechen um, statt mit „…“ zu enden. */
+.hm-sk b{white-space:normal;line-height:1}
+.hm-sk small{display:block;white-space:normal;line-height:1.05}
+.hm-pk .hm-zusatz{font-size:.78rem;color:var(--leise);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hm-tz .hm-du,.hm-tz .hm-gg{flex:none}
+
+@media (min-width:761px) and (max-width:1800px){
+.hm-spiel{column-gap:.7rem;font-size:.8rem}
+.hm-spiel b{font-size:.95rem;margin-left:.2rem}
+.hm-match{gap:.5rem}
+.hm-match .hm-s{gap:.5rem}
+.hm-match b{font-size:1.08rem}
+.hm-kk{gap:.3rem}
+.hm-sk .hm-un{left:.2rem;right:.2rem}
+.hm-sk small{font-size:.74rem}
+.hm-sk .hm-ov{gap:.1rem;font-size:.8rem}
+.hm-sk .hm-ov strong{font-size:1.05rem}
+.hm-sk .hm-ov .bc-moral{gap:1px}
+.hm-sk .hm-ov .bc-moral svg{width:13px;height:13px}
+.hm-tz{grid-template-columns:1.6rem 1.5rem minmax(0,1fr) 3.7rem 2.8rem 3.9rem 2.2rem;gap:.2rem}
+.hm .hm-tab .hm-tz{padding:0 .55rem 0 .35rem}
+.hm-tz .hm-tm{gap:.35rem}
+.hm-tz .hm-tm>span{font-size:.8rem}
+.hm-tz .hm-fm{gap:.12rem}
+.hm-tz .hm-fm i{width:.6rem;height:.6rem}
+.hm-tfuss{flex-wrap:wrap;height:auto;min-height:1.7rem;column-gap:.7rem;padding:.15rem .7rem;font-size:.74rem;line-height:1.1}
+.hm-tfuss .hm-weg{white-space:normal}
+}

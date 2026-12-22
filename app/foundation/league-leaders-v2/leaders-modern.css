@@ -23,6 +23,9 @@
 }
 .ld .bc-hero { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; --bc-kul-deckkraft: 0.5; padding: 0.85em 1.25em 0; gap: 1.4em; }
 .ld .bc-hero__mitte { justify-content: flex-start; }
+/* Neues Spiel mit fünf Welten (22.12.): der Welt-Umschalter bekommt eine eigene Zeile, sonst drückt er die drei Kacheln zusammen. */
+.ld .bc-hero__mitte { flex-wrap: wrap; row-gap: 0.5em; align-content: flex-end; }
+.ld .bc-hero__mitte > .wlt-wahl { flex: 0 0 100%; }
 .ld .bc-hero__titel { font-size: 2.1em; }
 .ld .bc-hero__sub { font-size: 0.94em; }
 .ld .bc-hero__crest { width: 3.9em; height: 3.9em; }
@@ -234,6 +237,11 @@
 .ld-kz3 .nm b { font-weight: 600; font-size: 0.94em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ld-kz3 .nm.wir b { color: var(--bc-heim); }
 .ld-kz3 .w { font-weight: 700; font-size: 0.98em; white-space: nowrap; }
+.ld-dg--zeilen { grid-auto-flow: row; }
+.ld-med:not(.g):not(.s):not(.b) { background: var(--bc-flaeche-3); color: var(--bc-tinte); }
+.ld-offen { flex: none; display: flex; align-items: baseline; gap: 0.8em; padding: 0.55em 0.9em; border-top: 1px solid var(--bc-linie); color: var(--bc-stumm); font-size: 0.9em; }
+.ld-offen b { flex: none; color: var(--bc-leise); font-weight: 700; letter-spacing: 0.04em; }
+.ld-offen span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ld-karte .off { flex: 1; display: grid; place-items: center; color: var(--bc-stumm); font-size: 0.86em; }
 .ld-tg { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em; padding: 0.6em; overflow: hidden; }
 .ld-tg .ld-karte .kk { padding: 0.55em 0.7em 0.4em; border-bottom: 1px solid var(--bc-linie); }
@@ -274,3 +282,15 @@
   .ld-karte .kk b { font-size: 0.94em; }
   .ld-kz3 .nm b { font-size: 0.84em; }
 }
+
+/* 22.12. (Rundgang 3, K13): Namen stehen ganz da. Reicht die Breite nicht (späte Saison, viele Disziplin-Karten), brechen sie um. */
+.ld-kz3 .nm b, .ld-team b, .ld-dli .dz b, .ld-pd1 h3, .ld-karte .kk b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.05;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.ld-offen span { white-space: normal; line-height: 1.2; }

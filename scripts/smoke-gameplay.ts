@@ -853,12 +853,19 @@ async function main() {
           const profileButton = page.locator(profileButtonSelector).first();
           await profileButton.waitFor({ state: "visible", timeout: viewTimeoutMs });
           await profileButton.click({ timeout: viewTimeoutMs });
-          // Neuer Ablauf (18.11.): Klick -> Kurzprofil (Drawer) -> "Ganzes Profil öffnen" -> Profilseite.
+          // Ablauf seit 21.12. (Chris): ein Klick auf den Spielernamen öffnet überall direkt die Profilseite, das Kurzprofil (Drawer) gibt es nur in der Arena.
+          // Öffnet eine Ansicht noch das Kurzprofil, führt "Ganzes Profil öffnen" zur selben Seite.
           const kurzprofil = page.getByTestId("spielerkurzprofil");
-          await kurzprofil.waitFor({ state: "visible", timeout: viewTimeoutMs });
-          const kurzText = await kurzprofil.innerText();
-          assertStep(step, kurzText.trim().length > 20, "Kurzprofil zeigt Inhalt.");
-          await page.getByTestId("spielerkurzprofil-ganzes-profil").click({ timeout: viewTimeoutMs });
+          const profilDirekt = page.getByTestId("spielerprofil-seite");
+          await Promise.race([
+            profilDirekt.waitFor({ state: "visible", timeout: viewTimeoutMs }),
+            kurzprofil.waitFor({ state: "visible", timeout: viewTimeoutMs }),
+          ]);
+          if (!(await profilDirekt.isVisible().catch(() => false))) {
+            const kurzText = await kurzprofil.innerText();
+            assertStep(step, kurzText.trim().length > 20, "Kurzprofil zeigt Inhalt.");
+            await page.getByTestId("spielerkurzprofil-ganzes-profil").click({ timeout: viewTimeoutMs });
+          }
           const profilSeite = page.getByTestId("spielerprofil-seite");
           await profilSeite.waitFor({ state: "visible", timeout: viewTimeoutMs });
           const drawerText = await profilSeite.innerText();

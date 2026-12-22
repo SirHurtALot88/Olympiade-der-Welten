@@ -209,12 +209,12 @@ export function rechneArenaWert(input: {
     { art: "formkarte", label: "Formkarte", delta: formkarte, text: formkarte !== 0 ? "Kartenwert dieses Spielers (Farbregel), im Formkanal" : "keine gebuchte Karte" },
     {
       art: "kapitaen",
-      label: "Captain",
+      label: "Kapitän",
       delta: kapitaenSichtbar,
       text:
         kapitaenSichtbar !== 0
-          ? `Captain-Zuschlag ${faktor.toLocaleString("de-DE")} × ${input.kapitaenHalbiert ? "halbe " : ""}Eignung (Beitrag etwa ${input.kapitaenGleich ? "+30 %" : "×1,5"})`
-          : "kein Captain-Zuschlag",
+          ? `Kapitäns-Zuschlag ${faktor.toLocaleString("de-DE")} × ${input.kapitaenHalbiert ? "halbe " : ""}Eignung (Beitrag etwa ${input.kapitaenGleich ? "+30 %" : "×1,5"})`
+          : "kein Kapitäns-Zuschlag",
     },
     {
       art: "verletzung",
@@ -229,7 +229,7 @@ export function rechneArenaWert(input: {
       art: "kapitaenAusgleich",
       label: "Ausgleich",
       delta: kapitaenAusgleich,
-      text: "Ausgleich dieser Disziplin im Motor, damit der Captain dort wie +30 % der Eignung wirkt",
+      text: "Ausgleich dieser Disziplin im Motor, damit der Kapitän dort wie +30 % der Eignung wirkt",
     });
   }
   if (ausruestung !== 0) {

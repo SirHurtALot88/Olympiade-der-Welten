@@ -127,10 +127,12 @@ describe("Was NICHT wandern darf", () => {
     expect(zaehleJeFenster("manueller-kauf-s1").get("season-1")).toBe(9);
   });
 
-  it("auslaufende Vertraege bleiben bei ihrer Saison — kein Transfer, keine Einnahme", () => {
-    // Liegen ebenfalls auf Spieltag 10, tragen aber `contract_renewal`.
-    expect(zaehleJeFenster("vertragsende").get("season-1")).toBe(54);
-    expect(zaehleJeFenster("vertragsende").get("season-2")).toBeUndefined();
+  it("auslaufende Vertraege vom Saisonende gehoeren seit 22.12. ins selbe Fenster wie die Verkaeufe", () => {
+    // Liegen ebenfalls auf Spieltag 10, tragen aber `contract_renewal`. Vorher blieben sie bei Saison 1; dann stand im
+    // „Fenster vor Saison 2" „Abgaenge: 0" (Fehler-Rundgang 3, W2). Sie zaehlen wie ein Verkauf (Chris 22.11.), in der
+    // Transferbilanz weiterhin nicht (`bucheTransferEintrag`).
+    expect(zaehleJeFenster("vertragsende").get("season-2")).toBe(54);
+    expect(zaehleJeFenster("vertragsende").get("season-1")).toBeUndefined();
   });
 
   /**

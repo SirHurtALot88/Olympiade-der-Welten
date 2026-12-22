@@ -12,6 +12,7 @@ import { getSeasonDerivations } from "@/lib/foundation/get-season-derivations";
 import { buildPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { getTransfermarktBracket } from "@/lib/market/transfermarkt-fit";
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import {
   getBracketRange,
   getRankBonus,
@@ -57,8 +58,25 @@ export type TransfermarktSaleFactorBreakdown = {
   rankBonus: number | null;
   saleFactor: number | null;
   salePrice: number | null;
-  factorSource: "bracket_mvs_live" | "bracket_snapshot_pps" | "fallback_no_ranked_group" | "missing_market_value";
+  factorSource: "bracket_mvs_live" | "bracket_snapshot_pps" | "fallback_no_ranked_group" | "missing_market_value" | "vk_weg";
 };
+
+/**
+ * VK_WEG (Stempel `vkWeg`, Chris 21.12.): kein Verkaufsfaktor, kein Bracket-Rang. Der Preis ist der Marktwert (Faktor 1), nie darueber.
+ * Ohne Marktwert bleibt es bei `missing_market_value`. Der Bracket wird nicht mehr gerechnet (kein Preis haengt daran).
+ */
+function vkWegBreakdown(baseMarketValue: number | null): TransfermarktSaleFactorBreakdown {
+  if (baseMarketValue == null || baseMarketValue <= 0) {
+    return {
+      bracket: null, bracketGroupSize: 0, baseMarketValue: null, mvs: null, ppsSeason: null, rankInBracket: null,
+      baseFactor: null, rankBonus: null, saleFactor: null, salePrice: null, factorSource: "missing_market_value",
+    };
+  }
+  return {
+    bracket: null, bracketGroupSize: 0, baseMarketValue, mvs: null, ppsSeason: null, rankInBracket: null,
+    baseFactor: 1, rankBonus: 0, saleFactor: 1, salePrice: baseMarketValue, factorSource: "vk_weg",
+  };
+}
 
 type RankedCandidate = {
   playerId: string;
@@ -361,6 +379,13 @@ export function buildTransfermarktSaleFactorBreakdown(
   options?: { saveId?: string | null; playerRatingsById?: Map<string, PlayerRatingContractRow> | null },
 ): TransfermarktSaleFactorBreakdown {
   const saveId = options?.saveId ?? null;
+
+  // VK_WEG (Stempel `vkWeg`): Faktor 1, Preis = Marktwert. Im Freeze-Fenster gilt der eingefrorene Saison-MW, sonst der laufende.
+  if (vkWegAktivFuer(gameState)) {
+    const frozen = player && isValuationFrozen(gameState) ? getFrozenValuationRow(gameState, player.id) : null;
+    if (frozen) return vkWegBreakdown(frozen.frozenMw ?? null);
+    return vkWegBreakdown(preisVertragFuer(gameState, player, rosterEntry).marketValue ?? null);
+  }
 
   // Read-Gate: im Freeze-Fenster (nach MD10) den eingefrorenen MW + Bracket-Rang nutzen, damit
   // Verkäufe im Fenster den Preis der übrigen Spieler nicht mehr über das Live-Pool-Ranking bewegen.

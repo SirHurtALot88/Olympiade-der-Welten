@@ -23,9 +23,8 @@ export const LIGA_SCHRITTE: readonly TourSchritt[] = [
   {
     id: "inbox.handeln", art: "I", ziel: t("postfach-bahn-handeln"), ansichten: ["inboxV2"],
     titel: "Handeln",
-    was: "Hier liegt, was dich etwas kostet, wenn du es liegen lässt. Rot hält den Spieltag auf, zum Beispiel eine Verletzung oder eine Sperre in der Aufstellung.",
-    tust: "Eine Meldung anklicken. Rechts im Brief wählst du eine Option, die Folgen stehen darunter.",
-    wirkt: "Eine erledigte Meldung wandert in den Ordner „Erledigt“.",
+    tust: "Öffne eine Meldung und wähle rechts eine Antwort, auch bei Angeboten anderer Teams für deine Spieler.",
+    wirkt: "Rote Meldungen halten den Spieltag auf, bis du geantwortet hast.",
   },
   {
     id: "inbox.info", art: "I", ziel: t("postfach-bahn-info"), ansichten: ["inboxV2"],

@@ -44,6 +44,8 @@ import {
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import type { TrainingClassDraft, TrainingModeDraft } from "@/lib/foundation/tabs/foundation-page-types";
 import { foundationFetchWithRetry } from "@/lib/foundation/foundation-fetch-with-retry";
+import { ohneUeberlappung } from "@/lib/foundation/ohne-ueberlappung";
+import { istStandAbgleichPausiert, sollStandNachladen, STAND_ABGLEICH_TAKT_MS } from "@/lib/foundation/stand-abgleich";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { FoundationPanelId } from "@/lib/foundation/foundation-navigation-history";
 import type {
@@ -246,6 +248,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
   const autoPersistPausedRef = useRef(false);
   const autoPersistUnpauseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoPersistTimerRef = useRef<number | null>(null);
+  const loadSaveInFlightRef = useRef(0);
   const autoPersistInFlightRef = useRef(false);
   const autoPersistContentSignatureRef = useRef<string | null>(null);
   const foundationViewTransitionUntilRef = useRef(0);
@@ -414,6 +417,19 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     saveId?: string,
     saveMode: FoundationSaveMode = foundationSaveMode,
     options: { compactInitial?: boolean } = { compactInitial: true },
+  ) {
+    loadSaveInFlightRef.current += 1;
+    try {
+      return await ladeSave(saveId, saveMode, options);
+    } finally {
+      loadSaveInFlightRef.current -= 1;
+    }
+  }
+
+  async function ladeSave(
+    saveId: string | undefined,
+    saveMode: FoundationSaveMode,
+    options: { compactInitial?: boolean },
   ) {
       const requestVersion = loadSaveRequestVersion.current + 1;
       loadSaveRequestVersion.current = requestVersion;
@@ -1045,6 +1061,53 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       }
     };
   }, [activeSaveId, foundationSaveMode, gameState, readMeta.readOnly, setActiveSaveName, setGameState, setSaveSummaries, setPersistenceError]);
+
+  // STAND-ABGLEICH (lib/foundation/stand-abgleich.ts): eine Stelle fuer alle Seiten. Raeume haben ihren eigenen Takt
+  // (use-foundation-live-sync).
+  const loadSaveRef = useRef(loadSave);
+  loadSaveRef.current = loadSave;
+  useEffect(() => {
+    if (roomContext || readMeta.source !== "sqlite" || !activeSaveId || activeSaveId === "loading-save") {
+      return undefined;
+    }
+    let cancelled = false;
+    let vorherServerVersion: number | null = null;
+    let nachgeladenFuer: number | null = null;
+
+    const beschaeftigt = () =>
+      !hasLoadedPersistentState.current ||
+      loadSaveInFlightRef.current > 0 ||
+      autoPersistPausedRef.current ||
+      autoPersistInFlightRef.current ||
+      autoPersistTimerRef.current != null ||
+      istStandAbgleichPausiert() ||
+      document.visibilityState === "hidden";
+
+    const abgleichen = async () => {
+      if (beschaeftigt()) return;
+      const params = new URLSearchParams({ saveId: activeSaveId });
+      const response = await fetch(`/api/singleplayer-state/version?${params.toString()}`, { cache: "no-store" });
+      const payload = (await response.json()) as { ok?: boolean; saveVersion?: number };
+      if (cancelled || !response.ok || !payload.ok || typeof payload.saveVersion !== "number") return;
+      const laden = sollStandNachladen({
+        serverVersion: payload.saveVersion,
+        clientVersion: gameStateRef.current.saveVersion ?? 0,
+        vorherServerVersion,
+        nachgeladenFuer,
+        beschaeftigt: beschaeftigt(),
+      });
+      vorherServerVersion = payload.saveVersion;
+      if (!laden) return;
+      nachgeladenFuer = payload.saveVersion;
+      await loadSaveRef.current(activeSaveId);
+    };
+
+    const intervalId = window.setInterval(ohneUeberlappung(abgleichen), STAND_ABGLEICH_TAKT_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [activeSaveId, readMeta.source, roomContext]);
 
   return {
     loadSave,

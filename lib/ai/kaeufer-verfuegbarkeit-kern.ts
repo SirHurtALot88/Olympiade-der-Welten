@@ -24,6 +24,8 @@ export const KV_EINZIGER_MIN_DISZIPLINEN = 2;
 export const KV_ERSATZ_NUTZEN_ANTEIL = 0.8;
 /** Anteil des Nutzen-Mehrwerts, den der Käufer über den Preis der Alternative hinaus zahlt. */
 export const KV_ERSATZ_FAKTOR = 0.5;
+/** Stempel `ersatzDeckel` neu: hoechstens dieses Vielfache des Preises der gleichwertigen Alternative. */
+export const KV_ERSATZ_DOPPELT = 2;
 /** Gelegenheitskauf: Preis unter diesem Anteil des normalen Richtpreises, Schwelle sinkt um diesen Anteil. */
 export const KV_GELEGENHEIT_PREIS_ANTEIL = 0.8;
 export const KV_GELEGENHEIT_SCHWELLE_SENKUNG = 0.15;
@@ -96,12 +98,13 @@ export type KvAlternative = {
  * `Preis(Alt) + 0,5 × (N − N(Alt))`. Ohne passende Alternative gilt N voll (einzigartiger Star). Ist eine Alternative besser als der Wunsch,
  * wird der Mehrwert negativ gerechnet, also bleibt der Deckel unter ihrem Preis.
  */
-export function kvErsatzGrenze(n: number, alternativen: readonly KvAlternative[]): { grenze: number; ersatz: KvAlternative | null } {
+export function kvErsatzGrenze(n: number, alternativen: readonly KvAlternative[], doppel = false): { grenze: number; ersatz: KvAlternative | null } {
   let grenze = n;
   let ersatz: KvAlternative | null = null;
   for (const alt of alternativen) {
     if (!(alt.n >= KV_ERSATZ_NUTZEN_ANTEIL * n)) continue;
-    const g = alt.preis + KV_ERSATZ_FAKTOR * (n - alt.n);
+    // Stempel `ersatzDeckel` neu: nie das Doppelte (oder mehr) einer gleichwertigen, verfuegbaren Alternative (Chris 18.12.: nichts voellig ausserhalb der Sinnhaftigkeit).
+    const g = doppel ? KV_ERSATZ_DOPPELT * alt.preis : alt.preis + KV_ERSATZ_FAKTOR * (n - alt.n);
     if (g < grenze) {
       grenze = g;
       ersatz = alt;

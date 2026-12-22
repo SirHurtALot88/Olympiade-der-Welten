@@ -81,6 +81,8 @@ export type SpieltagFanEingabe = {
   deltaPunkte: number | null;
   erwartetePunkte: number;
   serie: number;
+  /** GEBAEUDE_ARTEN (21.12., Fanartikel-Gebaeude): Faktor auf den ABKUEHL-Schwund der Fanbasis (Anker unter Fanbasis); 1 oder fehlend = keine Bremse. */
+  schwundFaktor?: number;
 };
 
 /** Die Aenderungen der Fanbasis nach einem Spieltag (ohne Stars), als Gruende mit Fans. */
@@ -94,7 +96,7 @@ export function fanGruendeSpieltag(e: SpieltagFanEingabe): FanGrund[] {
   }
   if (e.serie >= 3) aus.push({ id: "serie", label: `Siegesserie (${e.serie})`, delta: e.fanbasis * FAN_KONFIG.serie });
   else if (e.serie <= -3) aus.push({ id: "serie", label: `Niederlagenserie (${-e.serie})`, delta: -e.fanbasis * FAN_KONFIG.serie });
-  aus.push({ id: "anker", label: e.anker >= e.fanbasis ? "Rückkehr zur Stammkundschaft" : "Abkühlung zur Stammkundschaft", delta: (e.anker - e.fanbasis) * FAN_KONFIG.zerfall });
+  aus.push({ id: "anker", label: e.anker >= e.fanbasis ? "Rückkehr zur Stammkundschaft" : "Abkühlung zur Stammkundschaft", delta: (e.anker - e.fanbasis) * FAN_KONFIG.zerfall * (e.anker < e.fanbasis ? e.schwundFaktor ?? 1 : 1) });
   return aus;
 }
 

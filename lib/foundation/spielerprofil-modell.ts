@@ -256,7 +256,7 @@ export type EinsatzHinweis = {
   text: string;
 };
 
-function spieltagNummer(matchdayId: string | null | undefined): number | null {
+export function spieltagNummer(matchdayId: string | null | undefined): number | null {
   const treffer = matchdayId?.match(/(\d+)$/);
   return treffer ? Number(treffer[1]) : null;
 }
@@ -553,7 +553,7 @@ export function baueMatchdayPpReihe(gameState: GameState, playerId: string): PpS
       jeSpieltag.get(eintrag.matchdayId) ??
       ({
         matchdayId: eintrag.matchdayId,
-        nummer: Number(eintrag.matchdayId.match(/(\d+)/)?.[1] ?? NaN) || null,
+        nummer: spieltagNummer(eintrag.matchdayId),
         eintraege: [],
         summe: 0,
       } satisfies PpSpieltag);

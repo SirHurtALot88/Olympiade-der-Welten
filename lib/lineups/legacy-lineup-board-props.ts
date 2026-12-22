@@ -282,6 +282,8 @@ export type LegacyLineupFocusV2BoardProps = {
   onOpenNachDemSpieltag?: () => void;
   /** Sprung zur Teamseite, Reiter Kader, für offene Spieler-Forderungen (16.12.). */
   onOpenTeamForderungen?: () => void;
+  /** Teamprofil öffnen (Gegner-Reiter, 22.12.). */
+  onOpenTeam?: (teamId: string) => void;
   /** Per-side projected totals at Schonen/Normal/Push for tactic preview cards. */
   disciplineTacticPreviewBySide?: Record<
     "d1" | "d2",

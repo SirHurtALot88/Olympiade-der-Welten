@@ -27,7 +27,6 @@ import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { VertragsAktionen } from "./TabVertrag";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
-import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
 import { saisonAnzeige } from "@/lib/season/season-label";
 
@@ -487,7 +486,7 @@ export function ReiterLeistung({ data, modell, onOpenFull }: Gemeinsam & { onOpe
   const einsaetze = modell.ppReihe.length;
   const proEinsatz = gesamt != null && einsaetze > 0 ? gesamt / einsaetze : null;
   const achseVon = (id: string) => kategorieAchse(data.disciplineValues.find((zeile) => zeile.id === id)?.category);
-  const aktuell = modell.gameState ? Number(modell.gameState.matchdayState.matchdayId.match(/(\d+)/)?.[1] ?? NaN) || null : null;
+  const aktuell = modell.gameState?.season.currentMatchday ?? null;
   const zeilen = [...modell.ppReihe].reverse().flatMap((spieltag) => spieltag.eintraege.map((eintrag) => ({ spieltag, eintrag })));
   return (
     <>
@@ -554,6 +553,7 @@ const ABSICHT: Record<string, string> = {
 };
 
 export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; onOpenFull: (tab?: PlayerProfileTabId) => void; aktionen?: VertragsAktionen }) {
+  // Marktwert-Modell neu: kein eigener Verkaufswert (VK) mehr (Chris 21.12.).
   const absicht = data.morale?.contractIntent ? (ABSICHT[data.morale.contractIntent] ?? data.morale.contractIntent) : null;
   const forderungen = offeneForderungenVon(data.demands).slice(0, 2);
   return (
@@ -594,14 +594,7 @@ export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: Pl
           <span>Kaufpreis</span>
           <strong className="spr-t">{geld(data.purchasePrice, 1)}</strong>
         </div>
-        <div className="spr-zeile">
-          <span>
-            Verkaufswert<small>erwartet</small>
-          </span>
-          <strong className="spr-t">
-            <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
-          </strong>
-        </div>
+        {/* VK entfaellt (Chris 21.12.): kein Verkaufswert in der Akte, es zaehlen Marktwert und Abloese. */}
         <RichtpreisAbloese abloese={data.transferContext.abloese} />
       </Abschnitt>
       {forderungen.length > 0 ? (

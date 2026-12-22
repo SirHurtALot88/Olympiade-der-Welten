@@ -13,6 +13,7 @@
  */
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useMemo, useState } from "react";
+import type { SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 
 import KlassenFarbTag, { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -38,6 +39,7 @@ import type { VormerkAnzeige } from "@/lib/market/vormerk-anzeige";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { Delta, formatDelta } from "@/components/foundation/broadcast/Delta";
+import { NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
 import { de } from "../transfermarkt-modern/tm-format";
 
 type Daten = TransferZeile & { mwHeute: number | null; aenderung: number | null; klasse: string | null; sortFenster: number; fenster: string; artText: ReturnType<typeof chronikArt> };
@@ -105,6 +107,7 @@ function TransferTafel({
   teams: Map<string, Team>;
   onOpenSpieler: (playerId: string) => void;
 }) {
+  const wahl = useZeilenWahl();
   type Z = Daten;
   const spalten = {
     tag: { wert: (z: Z) => z.sortFenster, standard: "ab" as const },
@@ -174,14 +177,18 @@ function TransferTafel({
               : stufe(wertAbl, 1, skala.abloeseHoch, "Erlös", vergleich);
             const geh = stufe(z.gehalt, -1, skala.gehaltTief, "Gehalt", vergleich);
             return (
-              <tr key={z.id} onClick={() => onOpenSpieler(z.playerId)} data-testid="team-transfer-zeile" title={`${z.name} · ${ART_HOVER[z.artText]}`}>
+              <tr key={z.id} {...wahl.zeile(z.id)} data-testid="team-transfer-zeile" title={`${z.name} · ${ART_HOVER[z.artText]}`}>
                 <td className="l tch-fe bc-t">
                   {alle ? <small>S{z.saisonId.replace(/\D+/g, "")}</small> : null}
                   {z.fenster}
                 </td>
                 <td className="l">
                   <span className="tch-nm">
-                    <b>{z.name}</b>
+                    <b>
+                      <NamenLink onOpen={() => onOpenSpieler(z.playerId)} titel={`${z.name} · Spielerprofil öffnen`} testId="team-transfer-name">
+                        {z.name}
+                      </NamenLink>
+                    </b>
                     {z.klasse ? (
                       <span className="tsm-kt" style={farbe ? ({ "--kf": farbe.farbe } as React.CSSProperties) : undefined}>
                         {ik ? (
@@ -225,6 +232,7 @@ function TransferTafel({
 
 /** Vorgemerkte Zu- und Abgänge der laufenden Saison (Stempel `transferImmer`): abgesetzt, in keiner Summe, gebucht ist noch nichts. */
 function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: (playerId: string) => void }) {
+  const wahl = useZeilenWahl();
   const zeilen = [
     ...v.kaeufe.map((k) => ({
       id: `k-${k.playerId}`,
@@ -260,9 +268,13 @@ function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: 
       </header>
       <ul className="tch-vm">
         {zeilen.map((z) => (
-          <li key={z.id} className={`tch-vm-${z.art}`} title={z.titel} onClick={() => onOpenSpieler(z.playerId)} data-testid="team-transfer-vorgemerkt-zeile">
+          <li key={z.id} {...wahl.zeile(z.id, `tch-vm-${z.art}`)} title={z.titel} data-testid="team-transfer-vorgemerkt-zeile">
             <span className="tch-vm-art">{z.art === "zugang" ? "kommt" : "geht"}</span>
-            <b className="tch-vm-nm">{z.name}</b>
+            <b className="tch-vm-nm">
+              <NamenLink onOpen={() => onOpenSpieler(z.playerId)} titel={`${z.name} · Spielerprofil öffnen`} testId="team-transfer-vorgemerkt-name">
+                {z.name}
+              </NamenLink>
+            </b>
             <span className="tch-vm-wann">
               {z.text}, {z.wann}
             </span>
@@ -296,6 +308,7 @@ export default function TeamTransfers({
   onOpenSpieler,
   onOpenMarkt,
   eigenesTeam,
+  kopfZeile,
 }: {
   gameState: GameState;
   team: Team;
@@ -304,6 +317,8 @@ export default function TeamTransfers({
   onOpenSpieler: (playerId: string) => void;
   onOpenMarkt?: () => void;
   eigenesTeam: boolean;
+  /** Kennzahlen der Seite in der zweiten Kopfzeile; ohne sie stehen die Zahlen auf der Seite. */
+  kopfZeile?: SeitenKopfZeile;
 }) {
   const chronik = useMemo(() => baueTransferChronik(gameState, team.teamId, eigenesTeam), [gameState, team.teamId, eigenesTeam]);
   const teams = useMemo(() => new Map(gameState.teams.map((t) => [t.teamId, t] as const)), [gameState.teams]);
@@ -403,6 +418,13 @@ export default function TeamTransfers({
 
   return (
     <div className="tch" data-testid="team-transfers">
+      {kopfZeile?.(
+        [
+          { id: "einnahmen", label: "Einnahmen", gross: de(G.einSumme), titel: "Alle Einnahmen der gewählten Saison.", testId: "team-kachel-einnahmen" },
+          { id: "ausgaben", label: "Ausgaben", gross: de(G.ausSumme), titel: "Alle Ausgaben der gewählten Saison.", testId: "team-kachel-ausgaben" },
+          { id: "ergebnis", label: "Ergebnis", gross: fv(G.ergebnis), titel: `Einnahmen minus Ausgaben. ${vorzeichenTitel ?? ""}`.trim(), testId: "team-kachel-ergebnis" },
+        ].map((k) => ({ ...k, klein: alle ? "alle Saisons" : `Saison ${S.nr}` })),
+      )}
       <section className="tch-saisons" data-testid="team-chronik-saisons">
         {kachel(gesamt)}
         <div className="tch-sk-reihe">{saisons.map(kachel)}</div>
@@ -441,20 +463,22 @@ export default function TeamTransfers({
             <span className="tch-summe">{alle ? "Summe" : S.laufend ? `Zwischenstand, nur Gebuchtes${S.spieltagText ? ` ${S.spieltagText}` : ""}` : "abgeschlossen"}</span>
           </header>
           <div className="tch-in">
-            <div className="tch-dr">
-              <div className="tch-gt" title={eigenesTeam ? "Alle Einnahmen der Saison" : "Erlöse aus Verkäufen, öffentlich"}>
-                <small>{eigenesTeam ? "Einnahmen" : "Erlöse"}</small>
-                <b className="bc-t">{de(G.einSumme)}</b>
+            {kopfZeile ? null : (
+              <div className="tch-dr">
+                <div className="tch-gt" title={eigenesTeam ? "Alle Einnahmen der Saison" : "Erlöse aus Verkäufen, öffentlich"}>
+                  <small>{eigenesTeam ? "Einnahmen" : "Erlöse"}</small>
+                  <b className="bc-t">{de(G.einSumme)}</b>
+                </div>
+                <div className="tch-gt" title={eigenesTeam ? "Alle Ausgaben der Saison" : "Ablösen für Zugänge, öffentlich"}>
+                  <small>{eigenesTeam ? "Ausgaben" : "Ablösen"}</small>
+                  <b className="bc-t">{de(G.ausSumme)}</b>
+                </div>
+                <div className="tch-gt erg" title={`${eigenesTeam ? "Einnahmen minus Ausgaben." : "Erlöse minus Ablösen."} ${vorzeichenTitel ?? ""}`.trim()}>
+                  <small>{eigenesTeam ? "Ergebnis" : "Saldo"}</small>
+                  <b className="bc-t">{fv(G.ergebnis)}</b>
+                </div>
               </div>
-              <div className="tch-gt" title={eigenesTeam ? "Alle Ausgaben der Saison" : "Ablösen für Zugänge, öffentlich"}>
-                <small>{eigenesTeam ? "Ausgaben" : "Ablösen"}</small>
-                <b className="bc-t">{de(G.ausSumme)}</b>
-              </div>
-              <div className="tch-gt erg" title={`${eigenesTeam ? "Einnahmen minus Ausgaben." : "Erlöse minus Ablösen."} ${vorzeichenTitel ?? ""}`.trim()}>
-                <small>{eigenesTeam ? "Ergebnis" : "Saldo"}</small>
-                <b className="bc-t">{fv(G.ergebnis)}</b>
-              </div>
-            </div>
+            )}
             {G.ein.length === 0 && G.aus.length === 0 ? (
               <p className="tsv-leer">Für diese Saison sind noch keine Buchungen vorhanden.</p>
             ) : (
@@ -462,7 +486,7 @@ export default function TeamTransfers({
                 <div className="tch-blk">
                   <div className="tch-bk">
                     <h4>{eigenesTeam ? "Einnahmen" : "Erlöse"}</h4>
-                    <span className="bc-t">{de(G.einSumme)}</span>
+                    {kopfZeile ? null : <span className="bc-t">{de(G.einSumme)}</span>}
                   </div>
                   {G.ein.map((z) => (
                     <GuvZeile key={z.id} z={z} saison={S} vergleich={gruppe} />
@@ -471,7 +495,7 @@ export default function TeamTransfers({
                 <div className="tch-blk">
                   <div className="tch-bk">
                     <h4>{eigenesTeam ? "Ausgaben" : "Ablösen"}</h4>
-                    <span className="bc-t">{de(G.ausSumme)}</span>
+                    {kopfZeile ? null : <span className="bc-t">{de(G.ausSumme)}</span>}
                   </div>
                   {G.aus.map((z) => (
                     <GuvZeile key={z.id} z={z} saison={S} vergleich={gruppe} />
@@ -488,10 +512,13 @@ export default function TeamTransfers({
             )}
             {eigenesTeam && S.kasseEnde != null ? (
               <div className="tch-kasse" title="Kasse = der Kontostand des Teams. Frühere Saisonenden sind aus den Buchungen zurückgerechnet.">
-                <div>
-                  <small>{alle ? "Kasse jetzt" : S.laufend ? "Kasse jetzt" : "Kasse am Saisonende"}</small>
-                  <b className="bc-t">{f1(S.kasseEnde)}</b>
-                </div>
+                {/* „Kasse jetzt“ steht schon oben als Cash; nur das Saisonende einer früheren Saison ist hier neu. */}
+                {kopfZeile && (alle || S.laufend) ? null : (
+                  <div>
+                    <small>{alle ? "Kasse jetzt" : S.laufend ? "Kasse jetzt" : "Kasse am Saisonende"}</small>
+                    <b className="bc-t">{f1(S.kasseEnde)}</b>
+                  </div>
+                )}
                 {S.kasseStart != null ? (
                   <div className="tch-dd bc-t">
                     <small>{alle ? "Start der Chronik" : "Saisonstart"}</small>

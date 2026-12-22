@@ -25,6 +25,8 @@
  *
  * Der Motor (Arena-Engine) bleibt unangetastet; der Wertungs-Fingerabdruck verschiebt sich nicht.
  */
+import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
+import { kaderSymmetrieFaktorFuer } from "@/lib/resolve/kader-symmetrie";
 import type {
   GameState,
   Player,
@@ -300,7 +302,9 @@ export function berechneSpieltagsZuwachs(input: {
   const vorliebeF = vorlieben ? vorliebeFaktor(vorliebeKind) : 1;
   // TRAININGSGUETE (neu2, 23.11.): Passung der Intensitaet zum Wunsch, Belastung, Entfaltung der Saison (`trainings-guete.ts`); `null` ausserhalb von "neu2".
   const guete = entNeu ? trainingsGueteFuerSpieler(input.gameState, input.player, modus) : null;
-  const budgetFaktor = budgetEntwicklung * vorliebeF * (vorlieben ? TRAININGS_VORLIEBEN_AUSGLEICH : 1) * (guete?.faktor ?? 1);
+  // KADER-TRAINING (21.12., Stempel `kaderTraining`): Alters-Fenster auf das Training; 1 ohne Regel. Entfaltung und Altersabbau bleiben davon unberuehrt.
+  const kaderFaktor = kaderTrainingFaktorFuer(input.gameState, input.player.id, input.spieltagId ?? null);
+  const budgetFaktor = budgetEntwicklung * vorliebeF * (vorlieben ? TRAININGS_VORLIEBEN_AUSGLEICH : 1) * (guete?.faktor ?? 1) * kaderFaktor;
   const ergebnis = buildOrganicSeasonProgression({
     gameState: input.gameState,
     player: input.player,
@@ -314,6 +318,8 @@ export function berechneSpieltagsZuwachs(input: {
   const abbauFaktor = entNeu ? ligaAbbauFaktor(input.gameState, input.spieltagId ?? null) : 1;
   const abbau: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
   let abbauAlterSumme = 0;
+  // KADER-SYMMETRIE (22.12., Stempel `kaderSymmetrie`): der uebrige Abbau (Grundabbau + Marktwert-Druck, nicht der Altersabbau) bekommt dasselbe Alters-Fenster wie Training und Leistung; 1 ohne Regel.
+  const symmetrieFaktor = kaderSymmetrieFaktorFuer(input.gameState, input.player.id, input.spieltagId ?? null);
   const deckelJeAttribut: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
   // ALTER ("neu6", A2): Altersabbau des Tages (Koerper zuerst) zaehlt zum Abbau und geht mit durch den Ligafaktor.
   const jetztStand: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
@@ -321,7 +327,7 @@ export function berechneSpieltagsZuwachs(input: {
   const alterAbbau = entNeu ? altersAbbauTag({ gameState: input.gameState, player: input.player, jetzt: jetztStand }) : {};
   for (const zeile of ergebnis.attributeBreakdown) {
     const abbauAlter = alterAbbau[zeile.attribute] ?? 0;
-    if (zeile.abbauTag > 0 || abbauAlter > 0) abbau[zeile.attribute] = rund((zeile.abbauTag + abbauAlter) * abbauFaktor * (guete?.abbauFaktor ?? 1), 3);
+    if (zeile.abbauTag > 0 || abbauAlter > 0) abbau[zeile.attribute] = rund((zeile.abbauTag * symmetrieFaktor + abbauAlter) * abbauFaktor * (guete?.abbauFaktor ?? 1), 3);
     abbauAlterSumme += abbauAlter * abbauFaktor * (guete?.abbauFaktor ?? 1);
     deckelJeAttribut[zeile.attribute] = zeile.deckel;
   }

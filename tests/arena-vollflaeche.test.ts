@@ -146,3 +146,13 @@ describe("Vertraege Host / CSS / Motor", () => {
     expect(css).toContain("@media (max-width:2300px)");
   });
 });
+
+describe("Ersatzweg ohne Motor (22.12.)", () => {
+  it("die Buehne laedt ihre Gestaltung selbst, mit derselben Datei wie die Motor-Huelle", () => {
+    const lies = (datei: string) => readFileSync(path.join(process.cwd(), datei), "utf8");
+    const buehne = lies("app/foundation/battle-arena/ArenaVollflaecheBuehne.tsx");
+    expect(buehne).toContain('const BUEHNE_STYLESHEET = "/mockups/battle-mode.css"');
+    expect(buehne).toContain('import "./arena-hud-erlebnis.css"');
+    expect(lies("public/mockups/battle-mode.html")).toContain('href="battle-mode.css"');
+  });
+});

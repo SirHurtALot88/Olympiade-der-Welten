@@ -11,14 +11,24 @@ import {
   AUSLAND_KI_ANNAHME_ANTEIL,
   AUSLAND_LUECKE_BIS,
   AUSLAND_LUECKE_VON,
+  AUSLAND_HOECHST_OHNE_BRACKET,
   AUSLAND_SPANNE_ANTEIL_AN_BRACKET,
 } from "./schatten-parameter";
 import type { KontinentId } from "./schatten-typen";
 
 /** Groesster denkbarer Aufschlag (Anteil des MW) bei diesem Marktwert: Aufschlag des Bracket-Hoechstfaktors (billig 0,5 … teuer 0,2) mal 0,8. */
-export function auslandsSpanne(mw: number): number {
-  const hoechst = getBracketRange(getTransfermarktBracket(mw)).maxFactor;
+export function auslandsSpanne(mw: number, ohneBracket = false): number {
+  const hoechst = ohneBracket ? hoechstfaktorAusMarktwert(mw) : getBracketRange(getTransfermarktBracket(mw)).maxFactor;
   return (hoechst - 1) * AUSLAND_SPANNE_ANTEIL_AN_BRACKET;
+}
+
+/** Stempel `vkWeg`: hoechster Faktor stetig aus dem Marktwert (kein Bracket), siehe `AUSLAND_HOECHST_OHNE_BRACKET`. */
+export function hoechstfaktorAusMarktwert(mw: number): number {
+  const p = AUSLAND_HOECHST_OHNE_BRACKET;
+  if (!(mw > p.mwKlein)) return p.faktorKlein;
+  if (mw >= p.mwGross) return p.faktorGross;
+  const t = Math.log(mw / p.mwKlein) / Math.log(p.mwGross / p.mwKlein);
+  return p.faktorKlein + (p.faktorGross - p.faktorKlein) * t;
 }
 
 /**
@@ -44,11 +54,11 @@ export function auslandsAnteil(kontinent: KontinentId, nutzen: number): number {
 }
 
 /** Der Preis in C (ungerundet). */
-export function auslandsPreisFuerSpieler(mw: number, kontinent: KontinentId, nutzen: number): number {
-  return mw * (1 + auslandsSpanne(mw) * auslandsAnteil(kontinent, nutzen));
+export function auslandsPreisFuerSpieler(mw: number, kontinent: KontinentId, nutzen: number, ohneBracket = false): number {
+  return mw * (1 + auslandsSpanne(mw, ohneBracket) * auslandsAnteil(kontinent, nutzen));
 }
 
 /** Ab diesem Preis nimmt die KI ein Angebot an (statt fest 1,4 × MW). */
-export function auslandsKiAnnahmeSchwelle(mw: number): number {
-  return mw * (1 + AUSLAND_KI_ANNAHME_ANTEIL * auslandsSpanne(mw));
+export function auslandsKiAnnahmeSchwelle(mw: number, ohneBracket = false): number {
+  return mw * (1 + AUSLAND_KI_ANNAHME_ANTEIL * auslandsSpanne(mw, ohneBracket));
 }

@@ -59,8 +59,8 @@ export type OfficeModernProps = {
 
 export default function OfficeModern({ gameState, teamId, onVorstandAktion, kannVerwalten = false, kabine, startReiter = "vorstand", onTransferSpielerAktion }: OfficeModernProps) {
   // Transfer-Bilanz (07.12.): Postfach und „Nach dem Spieltag" oeffnen den Reiter ueber eine Anfrage (lib/foundation/office-reiter-anfrage.ts).
-  const [reiter, setReiter] = useState<OfficeReiter>(() => (nimmOfficeReiterAnfrage() === "transfer" ? "transfer" : startReiter));
-  useEffect(() => hoereAufOfficeReiterAnfrage((a) => { if (a === "transfer") setReiter("transfer"); }), []);
+  const [reiter, setReiter] = useState<OfficeReiter>(() => nimmOfficeReiterAnfrage() ?? startReiter);
+  useEffect(() => hoereAufOfficeReiterAnfrage(setReiter), []);
   const [startBitte, setStartBitte] = useState<VorstandBitteArt | null>(null);
   const schubladeOffen = reiter === "gespraech" || reiter === "praemien" || reiter === "transfer" || reiter === "kabine";
   useEffect(() => {

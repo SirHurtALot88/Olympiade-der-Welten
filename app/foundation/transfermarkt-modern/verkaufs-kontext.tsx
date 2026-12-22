@@ -59,6 +59,8 @@ export function VerkaufsSpielerSpalte(props: {
   mw: number | null;
   mwAktuell: number | null;
   preis: number | null;
+  /** VK_WEG (Stempel `vkWeg`): kein „Aktueller VK“, der Preis steht im Fenster als Ablöse. */
+  vkWeg?: boolean;
 }) {
   const { subject, laufzeit } = props;
   return (
@@ -77,7 +79,7 @@ export function VerkaufsSpielerSpalte(props: {
         {/* Zwei Marktwerte, zwei Namen (Chris-Meldung zuxbr3): der Verkauf rechnet gegen den zum Saisonende EINGEFRORENEN Saison-MW, das Profil zeigt den laufenden. */}
         <div className="gz" title={SAISON_MW_ERKLAERUNG} data-testid="tm-verkauf-saison-mw"><span>Saison-MW</span><b className="t">{betragC(props.mw)}</b></div>
         <div className="gz"><span>MW aktuell</span><b className="t">{betragC(props.mwAktuell ?? props.mw)}</b></div>
-        <div className="gz"><span>Aktueller VK</span><b className="t">{betragC(props.preis)}</b></div>
+        {props.vkWeg ? null : <div className="gz"><span>Aktueller VK</span><b className="t">{betragC(props.preis)}</b></div>}
       </div>
     </div>
   );

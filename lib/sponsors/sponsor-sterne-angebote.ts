@@ -16,6 +16,7 @@ import { getSponsorBrandParentById, SPONSOR_BRAND_PARENTS } from "@/lib/sponsor/
 import { getRecentSponsorParentIds } from "@/lib/sponsor/sponsor-contract-lifecycle";
 import { gueltigerSponsorStempel } from "@/lib/resolve/sponsor-regel";
 import { SPONSOR_MARKEN_STERNE } from "@/lib/sponsors/sponsor-marken-sterne";
+import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import {
   BLICK_LABEL,
   SPONSOR_STERNE,
@@ -83,6 +84,7 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
   const team = gameState.teams.find((t) => t.teamId === teamId);
   if (!team) return [];
   const seasonId = gameState.season.id;
+  const ohneRang = sponsorOhneRangGilt(gameState);
   const ruf = rufFuer(gameState)[teamId];
   const stufe = (ruf?.stufe ?? 3) as SponsorSterne;
   const sterne = angebotsSterne(stufe);
@@ -121,7 +123,7 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
     if (!g) continue;
     const parent = getSponsorBrandParentById(g.id) ?? SPONSOR_BRAND_PARENTS[0]!;
     const m = SPONSOR_MARKEN_STERNE[g.id]!;
-    const profil = sterneProfil(g.id, slot, "");
+    const profil = sterneProfil(g.id, slot, "", ohneRang);
     profil.warum = warumText({
       stufe: slot,
       hausfarbe: m.hausfarbe,

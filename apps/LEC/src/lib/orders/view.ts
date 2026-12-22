@@ -197,7 +197,10 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
       if (v.answer !== "unklar") verdictInputs.set(idx, vIn);
       verdict = { answer: v.answer, label: LABEL[v.answer], reason: v.reason };
       // Neuer Artikel ohne EK (erster Verkauf): mit dem Marktwert als Naeherung eine brauchbare Aussage statt nur "EK fehlt".
-      if (v.answer === "unklar" && manualEk !== null) {
+      if (v.answer === "unklar" && manualEk !== null && row.active && row.stock <= 0) {
+        // Bestand 0 darf nie „Bestand reicht“ heißen, auch wenn der EK nur von Hand (oder 0,00 €) gesetzt ist.
+        verdict = { answer: "ja", label: LABEL.ja, reason: `Bestand 0, ausverkauft. EK von Hand gesetzt (${eur(manualEk)}), darum kein genaues Nachbestell-Urteil. EK im Artikel prüfen.` };
+      } else if (v.answer === "unklar" && manualEk !== null) {
         verdict = { answer: "abwarten", label: LABEL.abwarten, reason: `EK von Hand gesetzt (${eur(manualEk)}). Für ein Nachbestell-Urteil den EK im Artikel eintragen.` };
       } else if (v.answer === "unklar" && row.active && marketValue !== null && row.reorderedAt == null) {
         const marge = i.unitPrice > 0 ? (i.unitPrice - marketValue) / i.unitPrice : null;

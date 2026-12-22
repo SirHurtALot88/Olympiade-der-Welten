@@ -18,7 +18,8 @@ import type { GameState, LigaDraftEintrag, LigaDraftZustand } from "@/lib/data/o
 import { bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
 import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufStartWahl, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
-import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
+import { gehaltskurveNormFuer } from "@/lib/contracts/gehaltskurve";
+import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { baueDraftBudgetAnsicht, type LigaDraftBudgetAnsicht } from "@/lib/draft/liga-draft-budget";
 import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
@@ -136,6 +137,8 @@ export type LigaDraftAnsicht = {
   anzeigeVersatz: 0 | 1;
   /** Laenge des Verlaufs — als `erwarteteNr` an jede POST-Aktion zurueckgeben (Schutz vor Doppelklick/Wettlauf). */
   stand: number;
+  /** Normierung der Gehaltskurve im Serverstand (1 ohne Kurve); die Seite rechnet damit die Gehaelter des Bretts (`draftGehaltFuer`). */
+  gehaltNorm: number;
   amZug: LigaDraftZugAnsicht | null;
   /** Der Draft steht bei Pick 1, bis jeder Mensch „Draft spielen“ oder „Selbst kaufen“ gewaehlt hat (19.11.). */
   wartetAufStart: boolean;
@@ -202,7 +205,7 @@ export type LigaDraftAnsicht = {
     kaderOpt: number | null;
     /** Eigene Startwahl (`null`: keine Wahl noetig oder KI). */
     startWahl: "offen" | "spielen" | "selbst" | null;
-    /** Picks bis zum eigenen Zug (0 = jetzt; `null` = nicht in Sicht oder nicht in der Reihenfolge). */
+    /** Picks bis zum eigenen Zug (0 = jetzt; `null` = nicht in der Reihenfolge). Ueber die Rundengrenze nach heutigem Stand geschaetzt. */
     picksBisZug: number | null;
   };
 };
@@ -264,7 +267,7 @@ export function baueLigaDraftAnsicht(input: {
       race: spieler.race ?? null,
       marktwert: preisWertFuer(gameState, spieler),
       // Gezeigt = gebucht: der Draft bucht das Grundgehalt MIT Gehaltskurve (Faktor 1, solange der Stempel alt ist).
-      gehalt: Math.max(0, Math.round((spieler.salaryDemand ?? spieler.displaySalary ?? 0) * gehaltskurveFaktorFuer(gameState, spieler) * 100) / 100),
+      gehalt: Math.max(0, draftGehaltFuer(gameState, spieler) ?? 0),
       portraitUrl: getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath),
       achsenGruppen: spieler.coreStats
         ? {
@@ -378,7 +381,9 @@ export function baueLigaDraftAnsicht(input: {
         ? kiBewertungGemerkt(gameState, saveId, draft, teamId, pool).top
         : [];
     vorschlag.forEach(karte);
-    const index = folge.findIndex((zug) => zug.teamId === teamId);
+    // Ueber die ganze Reihenfolge suchen (Rest der Runde plus naechste), nicht nur in der kurzen Vorschau: sonst hiess es ab 13 Picks
+    // Abstand „nicht in der Reihenfolge“. Ohne KI-Bewertung, also billig.
+    const index = naechsteZuege(draft, gameState, draft.reihenfolge.length * 2).findIndex((zug) => zug.teamId === teamId);
     const mensch = betrachter.art === "mensch";
     const leer = mensch && betrachter.status !== "fertig" && nichtsLeistbar(gameState, teamId);
     mein = {
@@ -428,6 +433,7 @@ export function baueLigaDraftAnsicht(input: {
     sonderPick,
     anzeigeVersatz: versatz,
     stand: draft.verlauf.length,
+    gehaltNorm: gehaltskurveNormFuer(gameState),
     amZug: naechste[0] && jetzt && naechste[0].teamId === jetzt.teamId ? naechste[0] : null,
     wartetAufStart: wartetAufStartWahl(draft),
     wartetAufMensch: Boolean(jetzt && !jetzt.automatisch),

@@ -7,6 +7,8 @@ import type {
   PlayerPotentialRecord,
   TeamFacilityCollection,
 } from "@/lib/data/olyDataTypes";
+import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
+import { kaderSymmetrieFaktorFuer } from "@/lib/resolve/kader-symmetrie";
 import { ppSkalaUmrechnung } from "@/lib/resolve/pp-skala";
 import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { entwicklungsParameter, entwicklungsParameterFuer, ertragsFaktor, trainingsBudgetFaktor, type EntwicklungsParameter } from "@/lib/training/entwicklung-neu";
@@ -887,7 +889,7 @@ function offenerAnteil(rest: EntwicklungsRest): { z: AttributWerte; a: AttributW
  *  - Ohne gebuchten Spieltag: die Erwartung aus der Vorsaison; ohne Vorsaison 0.
  * Offene Spieltage (`o`) zaehlen mit ihrem erwarteten L zum Rest.
  */
-function restLeistung(player: Player, rest: EntwicklungsRest, parameter: EntwicklungsParameter): AttributWerte {
+function restLeistung(player: Player, rest: EntwicklungsRest, parameter: EntwicklungsParameter, positivFaktor?: number, negativFaktor?: number): AttributWerte {
   const summe: AttributWerte = {};
   const addiere = (werte: AttributWerte, faktor = 1) => {
     for (const [attribute, wert] of Object.entries(werte) as Array<[PlayerGeneratorAttributeName, number]>) {
@@ -897,7 +899,7 @@ function restLeistung(player: Player, rest: EntwicklungsRest, parameter: Entwick
   const tage = rest.zukunft + rest.offen.length;
   if (tage <= 0) return summe;
   const gebucht = rest.verlauf.filter((e) => e.s === "t" && !e.o);
-  const erwartung = leistungsErwartungJeTag(player, parameter);
+  const erwartung = leistungsErwartungJeTag(player, parameter, positivFaktor, negativFaktor);
   const gewicht = erwartung ? entwicklungsParameter().erwartungGewichtTage : 0;
   const nenner = gebucht.length + gewicht;
   if (nenner <= 0) return summe;
@@ -1342,12 +1344,12 @@ export function buildOrganicSeasonProgression(input: {
   const entNeu = entwicklungNeuFuer(input.gameState);
   const entP = entwicklungsParameterFuer(input.gameState);
   const entRest = entNeu && !input.nurTraining ? bestimmeEntwicklungsRest(input.gameState, input.player) : null;
-  const entLeistungRest = entRest ? restLeistung(input.player, entRest, entP) : null;
+  const entLeistungRest = entRest ? restLeistung(input.player, entRest, entP, kaderTrainingFaktorFuer(input.gameState, input.player.id), kaderSymmetrieFaktorFuer(input.gameState, input.player.id)) : null;
   const entOffen = entRest ? offenerAnteil(entRest) : null;
   const entGuete = entRest ? trainingsGueteFuerSpieler(input.gameState, input.player) : null;
   const entAbbauFaktor = entRest ? ligaAbbauFaktor(input.gameState) * (entGuete?.abbauFaktor ?? 1) : 1;
   const entBudgetFaktor = entRest
-    ? trainingsBudgetFaktor(istDiligent(input.player), fokusDominanz(entRest.verlauf), entP) * (entGuete?.faktor ?? 1)
+    ? trainingsBudgetFaktor(istDiligent(input.player), fokusDominanz(entRest.verlauf), entP) * (entGuete?.faktor ?? 1) * kaderTrainingFaktorFuer(input.gameState, input.player.id)
     : 1;
   const baseTrainingBudgetRoh =
     input.accumulatedBaseTrainingBudget != null && Number.isFinite(input.accumulatedBaseTrainingBudget)
@@ -1473,7 +1475,7 @@ export function buildOrganicSeasonProgression(input: {
     const regression = nurTraining
       ? 0
       : entNeu
-        ? -abbauJeSpieltag * (entRest?.restAnzahl ?? 0) * entAbbauFaktor - (entOffen?.a[attribute] ?? 0)
+        ? -abbauJeSpieltag * kaderSymmetrieFaktorFuer(input.gameState, input.player.id) * (entRest?.restAnzahl ?? 0) * entAbbauFaktor - (entOffen?.a[attribute] ?? 0)
         : -(ORGANIC_BASE_REGRESSION_PER_ATTRIBUTE + marketValuePressurePerAttribute) * regressionHeadroomMultiplier * regressionScale;
     const training =
       applyTrainingGrowthMultiplier(primaryTrainingDeltas[attribute] + secondaryTrainingDeltas[attribute], trainingMultiplier) +

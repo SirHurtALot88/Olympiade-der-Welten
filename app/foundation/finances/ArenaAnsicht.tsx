@@ -33,6 +33,7 @@ import {
   volleHausSaison,
 } from "@/lib/arena/arena-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { fanGruendeAnzeige } from "@/lib/arena/fan-modell";
 import type { ArenaFanGrund } from "@/lib/arena/arena-typen";
 import {
@@ -253,7 +254,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
               <>
                 <div className="fin-rek"><span>Disziplin-Medaillen <small>{meineMedaillen.length} Stück</small></span><b className="bc-t plus">{vergabe?.seasonId === gameState.season.id ? C(medGeld.medaillen) : "am Saisonende"}</b></div>
                 <div className="fin-rek"><span>Farb-Meister <small>{meineFarben.map((f) => FARBE_LABEL[f.farbe]).join(", ") || "Liga 1: 3,0 · Liga 2: 2,0 C je Farbe"}</small></span><b className="bc-t plus">{vergabe?.seasonId === gameState.season.id ? C(medGeld.farbe) : "am Saisonende"}</b></div>
-                <div className="fin-txt">Je Disziplin zählen die Ergebnispunkte aus <b>zwei Duellen</b> je Saison; die Vierer-Disziplinen werten nach dem Verhältnis. Das Geld kommt aus dem Rangprämien-Topf: jede Rangprämie sinkt um {zahl((stempel?.rangAbzug ?? 0) * 100, 1)} %. Spieler mit Ehrgeiz- oder Ruhm-Trait bekommen Moral (Gold +6, Silber +4, Bronze +2). Die Hochrechnung steht in der Bestenliste.</div>
+                <div className="fin-txt">Je Disziplin zählen die Ergebnispunkte aus <b>zwei Duellen</b> je Saison; die Vierer-Disziplinen werten nach dem Verhältnis. {sponsorTopfAktiv(gameState) ? "Das Geld zahlt die Liga. Dein Sponsor-Vertrag wird dafür nicht gekürzt." : `Das Geld kommt aus dem Rangprämien-Topf: jede Rangprämie sinkt um ${zahl((stempel?.rangAbzug ?? 0) * 100, 1)} %.`} Spieler mit Ehrgeiz- oder Ruhm-Trait bekommen Moral (Gold +6, Silber +4, Bronze +2). Die Hochrechnung steht in der Bestenliste.</div>
               </>
             )}
           </div>

@@ -9,7 +9,7 @@ export function StartBild({ data, modell, kaderPlatz }: { data: PlayerDetailDraw
   return (
     <div className={`sps-gross${modell.verletzung.verletzt ? " is-verletzt" : ""}`} data-testid="spielerprofil-start-bild">
       <GrossesPortraet className="sps-gross__bild" ersatzKlasse="sps-gross__bild sps-gross__ersatz" url={data.portraitUrl} name={data.name} testId="spielerprofil-portrait-gross" />
-      {kaderPlatz ? <span className="sps-nr">Nr. {kaderPlatz.platz} im Kader</span> : null}
+      {kaderPlatz ? <span className="sps-nr">Nr. {kaderPlatz.platz} {modell.fremdesTeam ? `bei ${modell.fremdesTeam.kurz}` : "im Kader"}</span> : null}
       {modell.verletzung.verletzt ? <span className="sps-gross__band">Verletzt</span> : null}
     </div>
   );

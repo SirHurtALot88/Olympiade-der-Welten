@@ -215,3 +215,18 @@ Chris 21.12.: „was ich da nicht brauche, ist diese Bezeichnung so D2RS, D2PA. 
 - **„Wechsel bringt“** zeigt die Wirkung fürs ganze Team (Tausch eingerechnet). **Verletzungsrisiko** steht auf der Platzkarte immer als Zahl.
 - **Ziehen und Ablegen** (Chris, 21.12.: „wenn ich den so hochhebe, dass man dann sieht, wie wäre seine Stärke pro Slot“): Solange ein Spieler gehoben ist, zeigt jeder Platz seine echte Stärke dort und die Wirkung fürs Team.
 - **Kader:** keine Spalte „Einsatz heute“ (Marke am Bild genügt); Ansichten in der Reihenfolge Aufstellen, Beide Disziplinen, Zustand.
+
+## Kaderkarte, Achsenwerte, Hover (Chris, 21.12.)
+
+- **POW/SPE/MEN/SOC = Schnitt der drei Attribute der Achse** (`lib/foundation/achsen-schnitt.ts`, `achsenWert`; Gruppen wie im Profil). Gilt auf Kaderkarte, Profil, Achsen-Rängen. Nur wo ausdrücklich Disziplinen stehen (Depth Chart, „beste 6“), bleibt es der Schnitt der Disziplinen.
+- **Kaderkarte ohne CA/PO-Sterne.** Auswahlliste „Sortieren“ dunkel mit heller Schrift (`color-scheme: dark`).
+- **Hover kurz und tabellarisch:** Zeile je Wert, höchstens eine Zeile Regel (`Tipp` mit `tabelle` in `TrainingModern.tsx`); keine Absatz-Hover.
+- **CSS-Klassen allgemein benannter Seiten immer unter der Seitenwurzel** (`.oly-vst …`); ein loses `.bank img` verkleinerte im Produktionsbau die Porträts der Depth-Chart-Bank (Wächter `tests/achsen-schnitt.test.ts`).
+
+## Tastatursteuerung (Chris, 21.12.)
+
+„Tastatursteuerung überall: Pfeiltasten bewegen die Auswahl in Listen, Tab springt durch die sichtbaren Fenster einer Seite."
+
+- Ein Baustein, keine Kopien je Seite: `lib/foundation/use-tastatur-steuerung.ts` (einmal in der Foundation-Schale). Eine neue Liste markiert nur ihr Fenster: `{...tastenListe(zeilenSelektor, { haupt: true })}`, Seitenspalte `{...tastenBereich()}`, Reiter `{...tastenReiter()}` (`lib/foundation/tastatur-fenster.ts`).
+- ↑/↓ wirkt wie ein Klick auf die Zeile, Enter wie ein Klick auf den Namen (`NamenLink`). Die gewählte Zeile trägt `aria-selected`, `aria-current` oder `is-gewaehlt`.
+- Eingabefelder, Auswahllisten und offene Dialoge behalten ihre Tasten. Leertaste („Weiter") und Esc bleiben, wie sie sind. Arena und Einsatzliste markieren keine Fenster.

@@ -619,6 +619,25 @@ export function potenzialKurz(t: SpieltagsTransparenz | null): string | null {
   return `Zuwachs × ${zahlDe(b.faktor)} (Rest ${Math.round(b.luecke)} bis Potenzial ${zahlDe(b.potenzial as number, 1)})`;
 }
 
+/** Eine Zeile Regel für die Tabelle im Hover (Chris, 21.12.: kurz, tabellarisch). */
+export function potenzialRegelKurz(): string {
+  return `Beschleuniger, nie Bremse: bis ${ORGANIC_GAP_ACCEL_NEUTRAL} Abstand × 1,00, darüber +${zahlDe(ORGANIC_GAP_ACCEL_SLOPE * 100, 0)} % je Punkt (höchstens × ${zahlDe(ORGANIC_GAP_ACCEL_CAP)}); ab Potenzial 70 +${zahlDe(100 / ORGANIC_PO_STEEP_DIVISOR, 1)} % je Punkt dazu.`;
+}
+
+/** Die Zeilen der Hover-Tabelle: Stärke, Potenzial, Abstand, zwei Faktoren, Gesamt. `null`, wenn kein Potenzial vorliegt. */
+export function potenzialTabelle(t: SpieltagsTransparenz | null | undefined, staerke?: number | null): Array<[string, string]> | null {
+  const b = t?.beschleuniger;
+  if (!b || b.potenzial == null) return null;
+  return [
+    ["Stärke", zahlDe(b.aktuell ?? staerke ?? 0, 1)],
+    ["Potenzial", zahlDe(b.potenzial, 1)],
+    ["Abstand", zahlDe(b.luecke, 1)],
+    ["Faktor Abstand", `×${zahlDe(b.gapAccel)}`],
+    ["Faktor Höhe", `×${zahlDe(b.poSteep)}`],
+    ["Gesamt", `×${zahlDe(b.faktor)}`],
+  ];
+}
+
 export function potenzialTipp(t: SpieltagsTransparenz | null): string {
   const b = t?.beschleuniger;
   const regel = `Potenzial wirkt nur als Beschleuniger, nie als Bremse: Bis ${ORGANIC_GAP_ACCEL_NEUTRAL} Punkte Abstand zwischen Stärke und Potenzial gilt × 1,00, darüber +${zahlDe(ORGANIC_GAP_ACCEL_SLOPE * 100, 0)} % je Punkt (höchstens × ${zahlDe(ORGANIC_GAP_ACCEL_CAP)}); ab Potenzial 70 kommt je Punkt +${zahlDe(100 / ORGANIC_PO_STEEP_DIVISOR, 1)} % dazu. Je näher ein Spieler am Potenzial ist, desto kleiner der Faktor, bis × 1,00.`;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
 import ClassIcon from "@/app/foundation/ClassIcon";
 import { NETZ_DISZIPLIN_IDS, type NetzGruppeId } from "@/lib/foundation/disziplin-netz-modell";
@@ -16,6 +16,7 @@ import { useSpielerprofilModell, type SpielerprofilModell } from "../use-spieler
 import { seiteAusProfil, useNetzReferenz } from "../start/StartNetz";
 import type { ProfilSkala, StartFelder } from "../start/start-felder";
 import { GegnerWahl } from "./GegnerWahl";
+import { useGegnerDaten } from "./use-gegner-daten";
 import { VergleichListen, kurz, type Spieler } from "./VergleichListen";
 import { VergleichNetz } from "./VergleichNetz";
 import "./vergleich.css";
@@ -115,10 +116,6 @@ export function TabVergleich({
   onGegner: (id: string) => void;
 }) {
   const kontext = useFoundationStateOptional();
-  const kontextRef = useRef(kontext);
-  useEffect(() => {
-    kontextRef.current = kontext;
-  });
   const betrachterTeamId = kontext?.activeManagerTeamId ?? null;
   const gameState = modell.gameState;
 
@@ -137,37 +134,7 @@ export function TabVergleich({
   }, [gameState, betrachterTeamId, data.playerId]);
   const wahlId = gegnerId && gegnerId !== data.playerId ? gegnerId : vorschlag;
 
-  const [geladen, setGeladen] = useState<{ id: string; data: PlayerDetailDrawerData } | null>(null);
-  const [fehler, setFehler] = useState<{ id: string } | null>(null);
-  useEffect(() => {
-    if (!wahlId) return;
-    let abgebrochen = false;
-    void (async () => {
-      const k = kontextRef.current;
-      if (!k) return;
-      try {
-        // Derselbe Weg wie beim Öffnen eines Profils: fremde Attribute werden vom Server nachgeladen, die Sichtbarkeit richtet sich nach dem Manager.
-        const { buildHydratedPlayerDrawerData } = await import("@/lib/foundation/build-hydrated-player-drawer-data");
-        const ergebnis = await buildHydratedPlayerDrawerData({
-          gameState: k.gameState,
-          playerId: wahlId,
-          source: k.readMeta.source,
-          manageableTeamIds: k.foundationManageableTeamIds,
-          saveId: k.activeSaveId,
-        });
-        if (abgebrochen) return;
-        if (ergebnis) setGeladen({ id: wahlId, data: ergebnis });
-        else setFehler({ id: wahlId });
-      } catch {
-        if (!abgebrochen) setFehler({ id: wahlId });
-      }
-    })();
-    return () => {
-      abgebrochen = true;
-    };
-  }, [wahlId]);
-
-  const gegner = geladen && geladen.id === wahlId ? geladen.data : null;
+  const { gegner, fehler } = useGegnerDaten(wahlId);
   const wahl = gameState ? (
     <GegnerWahl
       gameState={gameState}
@@ -189,7 +156,7 @@ export function TabVergleich({
           <p>
             {!wahlId
               ? "Noch kein anderer Spieler zur Auswahl. Öffne ein paar Profile, dann erscheinen sie hier unter „Zuletzt angesehen“."
-              : fehler && fehler.id === wahlId
+              : fehler
                 ? "Der Spieler konnte nicht geladen werden."
                 : "Der Vergleichsspieler wird geladen …"}
           </p>

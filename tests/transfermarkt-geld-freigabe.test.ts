@@ -81,7 +81,8 @@ describe("Geld & Freigabe: Zahlen und Kaufvorschau nach Töpfen", () => {
     const p = geld.pruefe({ fee: 5, salary: geld.daten.gehalt.frei + 1.5 });
     expect(p.passt).toBe(false);
     expect(p.art).toBe("gehalt");
-    expect(p.fehltGehalt).toBeCloseTo(1.5, 1);
+    // Der Kader liegt hier schon 1,6 über dem Budget (72 gebunden, 70,4 frei gegeben): freizumachen sind 1,5 + 1,6.
+    expect(p.fehltGehalt).toBeCloseTo(3.1, 1);
     expect(p.text).toContain("Gehaltstopf");
     expect(p.text).not.toMatch(/vorstand_/);
   });

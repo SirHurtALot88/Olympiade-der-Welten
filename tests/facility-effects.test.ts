@@ -59,6 +59,7 @@ describe("facility effects", () => {
       "scouting_office",
       "analytics_room",
       "fan_shop",
+      "marketing_center",
       "arena_upgrade",
       "academy",
       "specialist_wing",

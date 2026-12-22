@@ -1,7 +1,9 @@
 "use client";
+import { vertragsStandVon } from "@/lib/foundation/vertrags-stand";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { pronomen } from "@/lib/text/pronomen";
 import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
+import { ohneUeberlappung } from "@/lib/foundation/ohne-ueberlappung";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { getBelastungsPauseMatchdayId } from "@/lib/fatigue/fatigue-injury-service";
 import { applyTeamCashPatch } from "@/lib/foundation/apply-team-cash-patch";
@@ -227,10 +229,11 @@ import { baueTaktPlan, entscheideLeertaste, ersterKritischerSprung } from "@/lib
 import { setTaktAblaufOffen } from "@/lib/foundation/takt-ablauf-store";
 import { setzePostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { istAusfallPflicht, istOffeneAusfallPflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
-import { buildGameInboxItems, filterGameInboxItems, getPrimaryInboxTask } from "@/lib/foundation/game-inbox-service";
+import { buildGameInboxItems, filterGameInboxItems, getPrimaryInboxTask, schwereFuerWeiter } from "@/lib/foundation/game-inbox-service";
 import { buildMatchdaySummary, getMatchdaySummaryOptions } from "@/lib/foundation/matchday-summary";
 import { buildSeasonReadinessChecklist } from "@/lib/foundation/season-readiness-checklist";
 import { normalizeLineupDisciplineFieldName } from "@/lib/lineups/team-discipline-ranks";
+import { aufloesungFehlerText } from "@/lib/morale/contract-dissolution-texte";
 import { buildTeamPlayerDemandMap, selectTeamCaptain } from "@/lib/morale/player-demands-service";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import {
@@ -385,7 +388,7 @@ import {
   resolveFoundationLineupIssueTeamId,
   useFoundationCrossTabMatchdayLineup,
 } from "@/lib/foundation/tabs/use-foundation-cross-tab-matchday-lineup";
-import { useFoundationCrossTabSeasonBriefing } from "@/lib/foundation/tabs/use-foundation-cross-tab-season-briefing";
+import { seasonBriefingTeamAchsen, useFoundationCrossTabSeasonBriefing } from "@/lib/foundation/tabs/use-foundation-cross-tab-season-briefing";
 import { useFoundationCrossTabHomeV2 } from "@/lib/foundation/tabs/use-foundation-cross-tab-home-v2";
 import { useFoundationCrossTabGameFlow } from "@/lib/foundation/tabs/use-foundation-cross-tab-game-flow";
 import { useFoundationCrossTabSeasonPrize } from "@/lib/foundation/tabs/use-foundation-cross-tab-season-prize";
@@ -3205,8 +3208,10 @@ export function useFoundationShellRouterBodyScope({
     setPlayerProfileLoading(true);
     setPlayerProfileTab(options?.tab ?? "overview");
     setActiveView("playerProfile");
+    // Chris 21.12.: Zurück führt immer in das Menü, aus dem das Profil kam. Wer von einer anderen Seite kommt, legt darum einen neuen
+    // History-Eintrag an (statt den Herkunfts-Eintrag zu überschreiben); nur das Blättern innerhalb des Profils ersetzt ihn.
     syncFoundationViewInUrl("playerProfile", options?.tab ?? "overview", playerId, {
-      push: options?.push ?? false,
+      push: options?.push ?? (activeView as string) !== "playerProfile",
       team: selectedTeamId,
     });
     try {
@@ -3338,7 +3343,7 @@ export function useFoundationShellRouterBodyScope({
 
     clearPendingTeamActivation();
     setTeamProfileTeamId(teamId);
-    syncFoundationTeamIdInUrl(teamId);
+    // Kein `syncFoundationTeamIdInUrl` davor: das schrieb das fremde Team in den Verlaufseintrag der Ausgangsseite (K8).
     setActiveView("teamProfile");
     syncFoundationUrlState({
       view: "teamProfile",
@@ -3439,6 +3444,7 @@ export function useFoundationShellRouterBodyScope({
       setPlayerProfileLoading(true);
       void openPlayerProfileById(state.playerId, null, {
         tab: normalisierePlayerProfileTab(state.tab),
+        push: false,
       });
     } else if (state.view === "playerProfile") {
       playerProfileHydrationSequenceRef.current += 1;
@@ -5435,7 +5441,7 @@ export function useFoundationShellRouterBodyScope({
     }
 
     pendingPlayerProfileHydrationRef.current = null;
-    void openPlayerProfileById(playerId, null, { tab });
+    void openPlayerProfileById(playerId, null, { tab, push: false });
   }, [activeView, gameState.players.length, gameState.season.id, playerProfileData, playerProfileTab]);
 
   useEffect(() => {
@@ -6480,6 +6486,7 @@ export function useFoundationShellRouterBodyScope({
     antwort: "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen" | "nachbessern",
     betrag?: number,
     raten?: { raten: number; sofort: number },
+    klauseln?: import("@/lib/data/olyDataTypes").AngebotKlauseln | null,
   ): Promise<{ ok: boolean; reason: string | null }> {
     if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
       showReadOnlyNotice();
@@ -6500,6 +6507,7 @@ export function useFoundationShellRouterBodyScope({
           angebotId,
           ...(betrag != null ? { betrag } : {}),
           ...(raten && raten.raten > 0 ? { raten: raten.raten, sofort: raten.sofort } : {}),
+          ...(klauseln !== undefined ? { klauseln } : {}),
           source: readMeta.source,
         })),
       });
@@ -6523,13 +6531,13 @@ export function useFoundationShellRouterBodyScope({
    * Wunschvorschlag des Verkaeufers (21.12., Stempel `verhandlungGeduld`, nur lesen): Richtpreis, Kassenlage, Geduld und Sperre des Teams gegenueber dem aktiven Team.
    * Kein Schreibweg, kein Neuladen des Spielstands.
    */
-  async function wunschFuerSpieler(playerId: string): Promise<import("@/lib/market/angebot-verhandlung").VerhandlungsWunsch | null> {
+  async function wunschFuerSpieler(playerId: string, probe?: { klauseln: import("@/lib/data/olyDataTypes").AngebotKlauseln | null; betrag?: number | null }): Promise<import("@/lib/market/angebot-verhandlung").VerhandlungsWunsch | null> {
     if (!activeManagerTeamId || readMeta.source === "prisma") return null;
     try {
       const response = await fetch("/api/transfermarkt/angebote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, aktion: "wunsch", playerId, source: readMeta.source })),
+        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, aktion: "wunsch", playerId, ...(probe ? { klauseln: probe.klauseln, betrag: probe.betrag ?? undefined } : {}), source: readMeta.source })),
       });
       const payload = (await response.json()) as { success?: boolean; wunsch?: import("@/lib/market/angebot-verhandlung").VerhandlungsWunsch };
       return response.ok && payload.success && payload.wunsch ? payload.wunsch : null;
@@ -6542,7 +6550,7 @@ export function useFoundationShellRouterBodyScope({
    * Angebot fuer einen Spieler eines anderen Teams (20.12., Spielerprofil, Stempel `angebotVorgang`): POST, dann den Spielstand neu laden. Immer das aktive
    * Team des Managers als Kaeufer; der Server reserviert den Betrag und prueft alles (Regel, Fenster, Budget, Grenzen).
    */
-  async function bieteFuerSpieler(playerId: string, betrag: number, raten?: { raten: number; sofort: number }): Promise<{ ok: boolean; reason: string | null }> {
+  async function bieteFuerSpieler(playerId: string, betrag: number, raten?: { raten: number; sofort: number }, klauseln?: import("@/lib/data/olyDataTypes").AngebotKlauseln | null): Promise<{ ok: boolean; reason: string | null }> {
     if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
       showReadOnlyNotice();
       return { ok: false, reason: "not_available" };
@@ -6562,6 +6570,7 @@ export function useFoundationShellRouterBodyScope({
           playerId,
           betrag,
           ...(raten && raten.raten > 0 ? { raten: raten.raten, sofort: raten.sofort } : {}),
+          ...(klauseln ? { klauseln } : {}),
           source: readMeta.source,
         })),
       });
@@ -6571,6 +6580,40 @@ export function useFoundationShellRouterBodyScope({
       return { ok: true, reason: null };
     } catch {
       return { ok: false, reason: "network_error" };
+    }
+  }
+
+  /**
+   * SPIELERGESPRAECH (S5, 21.12., Stempel `verhandlungSpieler`): lesen (kein Neuladen) und die Runden Bieten, Gegenforderung annehmen, Standard-Konditionen. Immer das
+   * aktive Team des Managers als Kaeufer; Gehalt, Laufzeit und Rolle bringt nur das Gebot mit, alles andere liest der Server aus dem Vorgang.
+   */
+  async function spielerGespraechAktion(
+    angebotId: string,
+    aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard",
+    daten?: { gehalt: number; laufzeit: number; rolle: string; klausel?: boolean },
+  ): Promise<{ ok: boolean; reason: string | null; gespraech: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht | null }> {
+    if (!activeManagerTeamId || readMeta.source === "prisma") return { ok: false, reason: "not_available", gespraech: null };
+    if (aktion !== "spieler_lesen") {
+      if (readMeta.readOnly) {
+        showReadOnlyNotice();
+        return { ok: false, reason: "not_available", gespraech: null };
+      }
+      if (!canManageTeamId(activeManagerTeamId)) {
+        showTeamManagementLockedNotice();
+        return { ok: false, reason: "not_available", gespraech: null };
+      }
+    }
+    try {
+      const response = await fetch("/api/transfermarkt/angebote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, aktion, angebotId, ...(daten ?? {}), source: readMeta.source })),
+      });
+      const payload = (await response.json()) as { success?: boolean; error?: string | null; gespraech?: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht };
+      if (aktion !== "spieler_lesen") await loadSave(activeSaveId);
+      return { ok: Boolean(response.ok && payload.success), reason: payload.error ?? null, gespraech: payload.gespraech ?? null };
+    } catch {
+      return { ok: false, reason: "network_error", gespraech: null };
     }
   }
 
@@ -6728,6 +6771,8 @@ export function useFoundationShellRouterBodyScope({
     contractShape?: ContractShape;
     /** Token aus der Vorschau, die der Nutzer gesehen hat — spart die eigene Dry-Run-Runde. */
     confirmToken?: string | null;
+    /** Rückfrage mit den Zahlen der Vorschau, vor dem Buchen; `false` bricht ohne Buchung ab (nur ohne eigenen `confirmToken`). */
+    bestaetigen?: (vorschau: NonNullable<ContractRenewalApiResponse["summary"]>) => boolean;
   }): Promise<boolean> {
     if (readMeta.readOnly || readMeta.source === "prisma") {
       showReadOnlyNotice();
@@ -6786,6 +6831,7 @@ export function useFoundationShellRouterBodyScope({
           return false;
         }
         confirmToken = previewPayload.summary.confirmToken;
+        if (input.bestaetigen && !input.bestaetigen(previewPayload.summary)) return false;
       }
 
       const applyResponse = await fetch("/api/contracts/renewal", {
@@ -7348,6 +7394,12 @@ export function useFoundationShellRouterBodyScope({
       setShowGameFlowPanel(false);
       return;
     }
+    if (targetPanel === "board-objectives") {
+      navigateHomeTab("office");
+      fordereOfficeReiterAn("vorstand");
+      setShowGameFlowPanel(false);
+      return;
+    }
     if (targetView === "teams") {
       if (targetPanel === "contracts") {
         setSelectedTeamDetailTab("contracts");
@@ -7644,6 +7696,13 @@ export function useFoundationShellRouterBodyScope({
       setActiveManagerTeam(navigationTeamId, "manual_select");
     }
     const panel = typeof item.targetParams.panel === "string" ? item.targetParams.panel : null;
+    if (panel === "board-objectives") {
+      // Die Vorstandsziele stehen im Office, nicht im Kader (Rundgang 3, W11); die Meldungstexte bleiben unberührt.
+      navigateHomeTab("office");
+      fordereOfficeReiterAn("vorstand");
+      setShowGameFlowPanel(false);
+      return;
+    }
     if (targetView === "lineup") {
       setLineupFocusRequestKey(`lineup-${navigationTeamId ?? activeManagerTeamId ?? "team"}-${Date.now()}`);
       if (panel === "form-board") {
@@ -7654,6 +7713,8 @@ export function useFoundationShellRouterBodyScope({
       item.playerId ??
       (typeof item.targetParams.player === "string" ? item.targetParams.player : null);
     if (targetView === "teams") {
+      // Die Meldung meint ihr Team, auch wenn zuletzt ein fremdes angesehen wurde.
+      if (navigationTeamId) setSelectedTeamId(navigationTeamId);
       if (panel === "contracts") {
         setSelectedTeamDetailTab("contracts");
       } else {
@@ -7986,7 +8047,7 @@ export function useFoundationShellRouterBodyScope({
       title: item.title,
       detail: item.description,
       // Ein schreibgeschützter Spielstand kann „gelesen“ nicht buchen: dort darf eine Pflicht-Meldung die Leertaste nicht festhalten.
-      severity: istOffeneAusfallPflicht(item) && (readMeta.readOnly || readMeta.source === "prisma") ? "info" : item.severity,
+      severity: istOffeneAusfallPflicht(item) && (readMeta.readOnly || readMeta.source === "prisma") ? "info" : schwereFuerWeiter(item),
       sprung: () => (istOffeneAusfallPflicht(item) ? oeffnePostfachBeiMeldung(item) : navigateToInboxItem(item)),
       pflicht: istAusfallPflicht(item),
     })),
@@ -8246,12 +8307,29 @@ export function useFoundationShellRouterBodyScope({
    * mitschickt: die Liste, die der Spieler tatsaechlich vor sich hat, ist hier die verlaesslichere
    * Quelle als ein Feed, der oft leer ist.
    */
+  // W8 (22.12.): wer schon im eigenen Kader steht, ist kein Kaufkandidat mehr, sonst bietet die Kopfzeile nach dem Kauf weiter „Vertragsangebot öffnen“ an.
   const marketPreviewPlayer = useMemo(
     () =>
-      marketFeed?.items.find((item) => item.playerId === marketPreviewPlayerId) ??
-      (marketPreviewPlayerSummary?.playerId === marketPreviewPlayerId ? marketPreviewPlayerSummary : null),
-    [marketFeed?.items, marketPreviewPlayerId, marketPreviewPlayerSummary],
+      marketPreviewPlayerId != null && gameState.rosters.some((r) => r.teamId === marketTeamId && r.playerId === marketPreviewPlayerId)
+        ? null
+        : (marketFeed?.items.find((item) => item.playerId === marketPreviewPlayerId) ??
+          (marketPreviewPlayerSummary?.playerId === marketPreviewPlayerId ? marketPreviewPlayerSummary : null)),
+    [gameState.rosters, marketTeamId, marketFeed?.items, marketPreviewPlayerId, marketPreviewPlayerSummary],
   );
+
+  // W8 (22.12.): das offene Spielerprofil ist eine Momentaufnahme. Ändert sich der Vertrag des gezeigten Spielers (Kauf, Verkauf,
+  // Verlängerung), wird es neu gebaut.
+  const profilVertragsStand = playerProfileData ? vertragsStandVon(gameState, playerProfileData.playerId) : null;
+  const profilVertragsStandRef = useRef<{ playerId: string; stand: string } | null>(null);
+  useEffect(() => {
+    if (!playerProfileData || profilVertragsStand == null) return;
+    const vorher = profilVertragsStandRef.current;
+    profilVertragsStandRef.current = { playerId: playerProfileData.playerId, stand: profilVertragsStand };
+    if (vorher && vorher.playerId === playerProfileData.playerId && vorher.stand !== profilVertragsStand) {
+      void refreshOpenPlayerProfileAfterTrainingChange(gameState, playerProfileData.playerId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profilVertragsStand, playerProfileData?.playerId]);
   useEffect(() => {
     setMarketBuyPreview(null);
     setMarketBuyPreviewContext(null);
@@ -9176,6 +9254,7 @@ export function useFoundationShellRouterBodyScope({
   useFoundationSeasonOverviewFeedEffect({
     activeSaveId,
     gameStateSeasonId: gameState.season.id,
+    seasonContentSignature,
     isFoundationBootstrapState,
     seasonOverviewSeasonId,
     setSeasonOverviewSeasonId,
@@ -9545,6 +9624,7 @@ export function useFoundationShellRouterBodyScope({
     seasonReadinessChecklist,
   } = useFoundationCrossTabSeasonBriefing({
     activeView,
+    seasonBriefingOpen,
     activeSaveId,
     activeManagerTeamId,
     gameState,
@@ -10208,9 +10288,7 @@ export function useFoundationShellRouterBodyScope({
     // holt sie der Arena-Eintritt (`arena_open`) nach.
     void reloadLiveSeasonState("manual_apply", { compactReload: true });
   };
-  const seasonBriefingTeamAxes = selectedIdentity
-    ? `${formatWholeNumber(selectedIdentity.pow)}/${formatWholeNumber(selectedIdentity.spe)}/${formatWholeNumber(selectedIdentity.men)}/${formatWholeNumber(selectedIdentity.soc)}`
-    : "—";
+  const seasonBriefingTeamAxes = seasonBriefingTeamAchsen(gameState, selectedTeam?.teamId, formatWholeNumber);
   const seasonBriefingTeamCash =
     selectedTeam && Number.isFinite(selectedTeam.cash)
       ? selectedTeam.cash
@@ -10553,9 +10631,8 @@ export function useFoundationShellRouterBodyScope({
       setGameState(nextGameState);
     };
 
-    const intervalId = window.setInterval(() => {
-      void pollLeagueSetupStatus();
-    }, 5000);
+    // Nie ein zweites Laden, solange das erste noch läuft: sonst verwirft `loadSave` jede Antwort als überholt (siehe `ohneUeberlappung`).
+    const intervalId = window.setInterval(ohneUeberlappung(pollLeagueSetupStatus), 5000);
 
     return () => {
       cancelled = true;
@@ -10599,9 +10676,7 @@ export function useFoundationShellRouterBodyScope({
       setGameState(nextGameState);
     };
 
-    const intervalId = window.setInterval(() => {
-      void pollArenaMatchdayResolveStatus();
-    }, 5000);
+    const intervalId = window.setInterval(ohneUeberlappung(pollArenaMatchdayResolveStatus), 5000);
 
     return () => {
       cancelled = true;
@@ -12695,6 +12770,7 @@ export function useFoundationShellRouterBodyScope({
           salePrice: number;
           waivedBuyout: number;
           payableBuyout?: number;
+          ohneMarktwert?: boolean;
         } | null;
       };
 
@@ -12704,10 +12780,7 @@ export function useFoundationShellRouterBodyScope({
         setFoundationActionFeedback({
           tone: "warning",
           title: "Vertragsauflösung nicht möglich",
-          detail:
-            payload.error === "offer_not_available"
-              ? "Das Angebot steht nicht mehr offen — in dieser Saison wurde bereits entschieden."
-              : formatRoomWriteErrorCode(payload.error) ?? "Die Entscheidung konnte nicht gespeichert werden.",
+          detail: aufloesungFehlerText(payload.error) ?? formatRoomWriteErrorCode(payload.error) ?? "Die Entscheidung konnte nicht gespeichert werden.",
         });
         return;
       }
@@ -12718,7 +12791,7 @@ export function useFoundationShellRouterBodyScope({
         title: applied.decision === "accepted" ? "Vertrag aufgelöst" : "Auflösung abgelehnt",
         detail:
           applied.decision === "accepted"
-            ? `${applied.playerName} geht. Erlös ${formatTransfermarktCurrency(applied.salePrice)}${
+            ? `${applied.playerName} geht. ${applied.ohneMarktwert ? "Kein Erlös" : `Erlös ${formatTransfermarktCurrency(applied.salePrice)}`}${
                 (applied.payableBuyout ?? 0) > 0
                   ? ` · Buyout: ${formatTransfermarktCurrency(applied.waivedBuyout)} erlassen, ${formatTransfermarktCurrency(applied.payableBuyout ?? 0)} gezahlt`
                   : applied.waivedBuyout > 0
@@ -13303,6 +13376,7 @@ export function useFoundationShellRouterBodyScope({
     saveId: activeSaveId || null,
     getUebersicht: seasonV2Spieltage?.verfuegbar ? seasonV2Spieltage.getUebersicht : null,
     onOpenTeam: openTeamProfileById,
+    onOpenPlayer: (playerId: string) => void openPlayerDrawerById(playerId),
   };
 
   const foundationTrainingCompactHostProps: Omit<FoundationTrainingCompactShellHostProps, "selectedTeam"> = {
@@ -13625,6 +13699,7 @@ export function useFoundationShellRouterBodyScope({
     antworteAuslandsAngebot,
     antworteAngebot,
     bieteFuerSpieler,
+    spielerGespraechAktion,
     wunschFuerSpieler,
     ownerQuickSwitchTeams,
     passiveTeams,

@@ -17,12 +17,14 @@ import { OVR_SPALTE, ovrAusEignungen, ovrAusSicht } from "./draft-ovr";
 import { baueKartenfarbenLage } from "./DraftMeinKopf";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { sichereDraftMarke } from "./draft-tor";
+import { setFoundationView } from "@/lib/foundation/foundation-navigation";
 
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
 import { getTeamLogoModel, getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import { getTransfermarktPortraitModel } from "@/lib/market/transfermarkt-lab";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
+import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
 import { bereiteTeamVor } from "@/lib/market/transfermarkt-kaderstaerke";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import type { FoundationMarketV2ShellHostProps } from "@/app/foundation/transfermarkt-v2/FoundationMarketV2ShellHost";
@@ -42,6 +44,7 @@ import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
 import { betragC, de, draftKopfSchluessel, naechsterPickText } from "./draft-format";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
+import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
 import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
 import "./draft-modern.css";
 import "./draft-ergebnis.css";
@@ -107,6 +110,7 @@ export default function LigaDraftSeite({
   const [abbruchOffen, setAbbruchOffen] = useState(false);
   const [auslassenOffen, setAuslassenOffen] = useState(false);
   const [fertigOffen, setFertigOffen] = useState(false);
+  const [marktOeffnet, setMarktOeffnet] = useState(false);
   const [profilId, setProfilId] = useState<string | null>(null);
   // 21.11.: Zurück/Vor (Maustasten 4/5) führen aus dem Profilblatt und zwischen den Reitern, nicht aus der ganzen Draft-Seite.
   // Vor jedem eigenen History-Push muss der aktuelle Eintrag die Marke „Draft offen“ tragen, sonst erbt der neue Eintrag sie nicht
@@ -128,6 +132,11 @@ export default function LigaDraftSeite({
     fortsetzGesehen.current = ansicht.stand;
     void aktionen.kiHintergrund(true);
   }, [ansicht, draft.hintergrund, draft.busy, draft.tempo, setupFehlgeschlagen, aktionen]);
+
+  // Waehrend der Draft laeuft, fuehrt diese Seite den Kopf selbst (unten); der allgemeine Abgleich wuerde bei jedem eigenen Zug 15 MB nachladen.
+  // Ist der Draft fertig oder die Seite verlassen, greift er wieder (lib/foundation/stand-abgleich.ts).
+  const draftLaeuft = ansicht?.status === "laeuft";
+  useEffect(() => (draftLaeuft ? pausiereStandAbgleich() : undefined), [draftLaeuft]);
 
   // ABNAHME 19.11., Fehler F4 (docs/design/abnahme-saison-19-11.md): der Kopf der Shell (Kasse, Saisonfortschritt) liest den
   // geladenen Spielstand, und den lud waehrend des Drafts niemand nach — nach dem Draft stand oben noch die Kasse nach dem ersten
@@ -164,10 +173,20 @@ export default function LigaDraftSeite({
     const ovr = stufenSchwellenAusPool(gameState.players.map((p) => ovrAusEignungen(p.disciplineRatings)));
     return ovr ? { ...basis, [OVR_SPALTE]: ovr } : basis;
   }, [gameState.players, gameState.disciplines]);
-  const alleZeilen = useMemo<DraftZeile[]>(() => feed.items.map((item) => ({ item, sicht: baueSpielerSicht(item, { nebelAus }) })), [feed.items, nebelAus]);
+  const spielerById = useMemo(() => new Map(gameState.players.map((p) => [p.id, p])), [gameState.players]);
+  // Gezeigt = gebucht: der Markt-Feed liefert das Gehalt ohne Gehaltskurve, ein Draft-Pick bucht es mit Kurve (`draftGehaltFuer`).
+  const alleZeilen = useMemo<DraftZeile[]>(
+    () =>
+      feed.items.map((roh) => {
+        const spieler = spielerById.get(roh.playerId);
+        const salary = spieler ? draftGehaltFuer(gameState, spieler, ansicht?.gehaltNorm) : null;
+        const item = salary != null ? { ...roh, salary } : roh;
+        return { item, sicht: baueSpielerSicht(item, { nebelAus }) };
+      }),
+    [feed.items, nebelAus, spielerById, gameState, ansicht?.gehaltNorm],
+  );
   const zeilen = useMemo(() => alleZeilen.filter((z) => !gepickt.has(z.item.playerId)), [alleZeilen, gepickt]);
   const zeilenById = useMemo(() => new Map(alleZeilen.map((z) => [z.item.playerId, z])), [alleZeilen]);
-  const spielerById = useMemo(() => new Map(gameState.players.map((p) => [p.id, p])), [gameState.players]);
   const teamsById = useMemo(() => new Map(gameState.teams.map((t) => [t.teamId, t])), [gameState.teams]);
 
   // Bug J (19.11.): `transferWishlistEntriesForMarketV2` wird nur in der Transfermarkt-Ansicht gebaut — hier war die Liste leer, der
@@ -419,8 +438,12 @@ export default function LigaDraftSeite({
           k={kontext}
           daten={ergebnis}
           onWeiter={onWeiter}
+          marktOeffnet={marktOeffnet}
+          // 22.12.: die Draft-Seite bleibt stehen, bis der Spielstand da ist (`onWeiter` laedt und schliesst dann). Der Wechsel
+          // baut sie nicht mehr neu auf (Shell-Schluessel „liga-draft“) und steht mit in der Adresse, sonst landete ein Neuladen im Office.
           onZumMarkt={() => {
-            hostProps.setActiveView("marketV2");
+            setMarktOeffnet(true);
+            setFoundationView("marketV2", hostProps.setActiveView);
             onWeiter();
           }}
         />
@@ -481,6 +504,7 @@ export default function LigaDraftSeite({
         <DraftProfil
           hostProps={hostProps}
           playerId={profilId}
+          draftGehalt={ansicht?.verlauf.find((e) => e.art === "pick" && e.playerId === profilId)?.gehalt ?? kontext.zeilenById.get(profilId)?.item.salary ?? null}
           darfPicken={Boolean(mein?.darfPicken && kontext.zeilenById.has(profilId))}
           onPicken={(id, name) => aktionen.pick(id, name)}
           onWechsel={(id) => setProfilId(id)}

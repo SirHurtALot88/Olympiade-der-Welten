@@ -203,7 +203,7 @@ export default function FoundationTeamsViewHost({
       resolveMwVkAnzeige({
         marketValue: marktwertFuerSort(row.entry, row.player),
         vkBrutto: sellForSort?.get((row.player as unknown as { id: string }).id)?.grossSalePrice,
-        vkSichtbar: selectedTeam.humanControlled,
+        vkSichtbar: false,
       }).zahl,
     [marktwertFuerSort, sellForSort, selectedTeam.humanControlled],
   );
@@ -336,6 +336,9 @@ export default function FoundationTeamsViewHost({
       onOpenMarkt={onOpenMarkt}
       onTrainingModus={onTrainingModus}
       onForderungAblehnen={onForderungAblehnen}
+      aufloesungen={panelProps.contractDissolutionOffers as TeamModernProps["aufloesungen"]}
+      aufloesungBeschaeftigt={(panelProps.contractDissolutionBusyPlayerId as string | null | undefined) ?? null}
+      onAufloesungEntscheiden={panelProps.onDecideContractDissolution as TeamModernProps["onAufloesungEntscheiden"]}
       meinTeamId={meinTeamId}
       viewerOwnerId={activeOwnerId ?? null}
     />

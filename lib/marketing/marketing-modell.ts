@@ -283,9 +283,9 @@ export function berechneTeamAnteil(
       id: "moral",
       label: "Moral",
       punkte: moral,
-      text: e.moralOhne == null ? "Moral unbekannt" : `Moral ${Math.round(e.moralOhne)} · (Moral − 60) ÷ 4`,
+      text: e.moralOhne == null ? "Moral unbekannt" : `ohne Werbeverträge ${Math.round(e.moralOhne)} · (Moral − 60) ÷ 4`,
     },
-    { id: "gesicht", label: "Aushängeschild", punkte: gesicht, text: e.istGesicht ? "der Verein führt die Kampagne" : "nicht das Gesicht der Saison" },
+    { id: "gesicht", label: "Markenbotschafter", punkte: gesicht, text: e.istGesicht ? "der Verein führt die Kampagne" : "nicht der Markenbotschafter der Saison" },
     { id: "erfolg", label: "Teamerfolg", punkte: t.erfolgPunkte, text: t.erfolgGrund },
   ];
   if (typeof t.kapitaenPunkte === "number") {
