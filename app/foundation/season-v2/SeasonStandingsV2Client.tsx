@@ -290,6 +290,8 @@ export type SeasonStandingsV2ClientProps = {
   aufstiegPlayoff?: boolean;
   /** Die gespielten Playoff-Duelle der gezeigten Saison (`playoffErgebnisFuer`); `null`/fehlt = noch keine. */
   playoffDuelle?: LeagueMovementPlayoffRecord[] | null;
+  /** Volle Disziplinnamen zu den Duellen (Katalog-ID zu Name). */
+  playoffDisziplinNamen?: Record<string, string>;
   seasonOptions: SeasonV2Option[];
   selectedTeamSummary: SeasonV2TeamSummary | null;
   leaderTeam: SeasonV2StandingsRow | null;

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, StandingRecord, Team } from "@/lib/data/olyDataTypes";
 import { ereignisseFuerHeimspiel } from "@/lib/arena/arena-stand";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
-import { aufAbErgebnis, aufAbGrenzen, bewegungsPlaetze, playoffErgebnisFuer, playoffPaarungenNachTabelle } from "@/lib/season/auf-abstieg";
+import { aufAbErgebnis, aufAbGrenzen, bewegungsPlaetze, playoffErgebnisFuer, playoffPaarungenNachTabelle, playoffSatz } from "@/lib/season/auf-abstieg";
 import { computeLeagueMovement, schreibePlayoffErgebnisFest } from "@/lib/season/league-movement-service";
 import type { LeagueTier } from "@/lib/season/league-split";
 
@@ -68,6 +68,14 @@ describe("Auf-/Abstieg: eine Quelle", () => {
     expect(aufAbErgebnis({ liga: 2, rank: 4, ligaGroesse: 20, teamId: "B4", playoff: [duell] })).toEqual({ aufstieg: true, abstieg: false });
     expect(aufAbErgebnis({ liga: 1, rank: 18, ligaGroesse: 20, teamId: "A18", playoff: [] }).abstieg).toBe(false);
     expect(aufAbErgebnis({ liga: 1, rank: 18, ligaGroesse: 20, teamId: "A18", playoff: null }).abstieg).toBe(true);
+  });
+
+  it("nach dem Duell sagt der Satz den Ausgang; wer in keinem stand, bekommt keinen", () => {
+    const duelle = [{ nr: 1, liga1TeamId: "A17", liga1Rang: 17, liga2TeamId: "B4", liga2Rang: 4, siegerTeamId: "A17", spiele: [] }];
+    expect(playoffSatz("A17", duelle)).toBe("Playoff gewonnen · bleibt in Liga 1");
+    expect(playoffSatz("B4", duelle)).toBe("Playoff verloren · bleibt in Liga 2");
+    expect(playoffSatz("A1", duelle)).toBeNull();
+    expect(playoffSatz(null, duelle)).toBeNull();
   });
 
   it("Paarungen nach heutigem Stand: 17. gegen 4., 18. gegen 3.", () => {

@@ -9,7 +9,7 @@
  *
  * React-frei, damit Papierform-Regel, Ampel, Liga-Tabelle und Saisonbilanz ohne Rendering prüfbar sind.
  */
-import { playoffErgebnisFuer } from "@/lib/season/auf-abstieg";
+import { playoffErgebnisFuer, playoffSatz } from "@/lib/season/auf-abstieg";
 import { mitPlayoffRegel } from "@/lib/season/playoff-anzeige";
 import { spieltagKurz, spieltagStand } from "@/lib/season/spieltag-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -350,7 +350,9 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
 
   const ligaFuerLage = zeilen.map((z) => ({ teamId: z.teamId, teamName: z.name, rank: z.rang, points: z.punkte, leagueTier: tier }));
   const lageZeile = eigene ? { teamId: eigene.teamId, teamName: eigene.name, rank: eigene.rang, points: hatWertung ? eigene.punkte : null, leagueTier: tier } : null;
-  const lage = lageZeile ? lagesatz(lageZeile, ligaFuerLage, mitPlayoff) : "";
+  // Nach dem Saisonende zaehlt der Ausgang des Duells, nicht mehr der Abstand zum Platz davor.
+  const duellSatz = saisonEnde && mitPlayoff ? playoffSatz(teamId, playoffErgebnisFuer(gameState, gameState.season.id)) : null;
+  const lage = duellSatz ?? (lageZeile ? lagesatz(lageZeile, ligaFuerLage, mitPlayoff) : "");
   const verbleibend = Math.max(0, gesamtSpieltage - gespielteSpieltage);
   const aufDemSpiel = lageZeile && hatWertung && !saisonEnde ? stehtAufDemSpiel({ ...lageZeile, points: eigene?.punkte ?? null }, ligaFuerLage, verbleibend, maxJeSpieltag, mitPlayoff) : [];
 

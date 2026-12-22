@@ -67,6 +67,15 @@ export function playoffErgebnisFuer(
   return fest?.seasonId === seasonId ? fest.duelle : null;
 }
 
+/** Wie das Duell eines Teams ausging, in einem Satz; `null`, wenn es in keinem stand. Ersetzt nach dem Saisonende die Abstands-Sätze. */
+export function playoffSatz(teamId: string | null | undefined, duelle: readonly LeagueMovementPlayoffRecord[] | null | undefined): string | null {
+  const d = teamId ? duelle?.find((x) => x.liga1TeamId === teamId || x.liga2TeamId === teamId) : undefined;
+  if (!d) return null;
+  const gewonnen = d.siegerTeamId === teamId;
+  if (d.liga1TeamId === teamId) return gewonnen ? "Playoff gewonnen · bleibt in Liga 1" : "Playoff verloren · steigt ab";
+  return gewonnen ? "Playoff gewonnen · steigt auf" : "Playoff verloren · bleibt in Liga 2";
+}
+
 export type PlayoffPaarung = {
   nr: number;
   liga1TeamId: string;

@@ -16,10 +16,11 @@ export function saisonstandPlayoff(
   gameState: GameState,
   seasonId: string,
   archiviert: boolean,
-): { aufstiegPlayoff: boolean; playoffDuelle: LeagueMovementPlayoffRecord[] | null } {
+): { aufstiegPlayoff: boolean; playoffDuelle: LeagueMovementPlayoffRecord[] | null; playoffDisziplinNamen: Record<string, string> } {
+  const playoffDisziplinNamen = Object.fromEntries((gameState.disciplines ?? []).map((d) => [d.id, d.name]));
   if (archiviert) {
     const duelle = leseSaisonHistorie(gameState).find((e) => e.seasonId === seasonId)?.playoff ?? playoffErgebnisFuer(gameState, seasonId);
-    return { aufstiegPlayoff: duelle != null, playoffDuelle: duelle };
+    return { aufstiegPlayoff: duelle != null, playoffDuelle: duelle, playoffDisziplinNamen };
   }
-  return { aufstiegPlayoff: aufstiegPlayoffFuer(gameState) === "neu", playoffDuelle: playoffErgebnisFuer(gameState, gameState.season.id) };
+  return { aufstiegPlayoff: aufstiegPlayoffFuer(gameState) === "neu", playoffDuelle: playoffErgebnisFuer(gameState, gameState.season.id), playoffDisziplinNamen };
 }

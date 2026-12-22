@@ -70,7 +70,7 @@ import type { SpieltagsPaarung } from "@/lib/foundation/season-matchday-fixtures
 import { besteFuerTeams } from "@/lib/season/saisonstand-disziplin-beste";
 import "./saisonstand-modern.css";
 import SaisonstandPlayoff from "@/app/foundation/season-v2/SaisonstandPlayoff";
-import { aufAbGrenzen, playoffPaarungenAusErgebnis, playoffPaarungenNachTabelle } from "@/lib/season/auf-abstieg";
+import { aufAbGrenzen, playoffPaarungenAusErgebnis, playoffPaarungenNachTabelle, playoffSatz } from "@/lib/season/auf-abstieg";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { siegRegelKurz } from "@/lib/resolve/drei-punkte";
 import { saisonAnzeige } from "@/lib/season/season-label";
@@ -171,6 +171,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     isSeasonEnded = false,
     aufstiegPlayoff = false,
     playoffDuelle = null,
+    playoffDisziplinNamen,
     standingsRows: standingsRowsRoh,
     rivalTeamIds,
     teamBilanzByTeamId,
@@ -715,7 +716,9 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   );
 
   const verbleibend = gesamtSpieltage > 0 ? gesamtSpieltage - gespielteAnzahl : null;
-  const stehtAuf = kartenTeam ? stehtAufDemSpiel(kartenTeam, kartenLiga, isSeasonEnded ? 0 : verbleibend, maxJeSpieltag, aufstiegPlayoff) : [];
+  // Ist das Duell gespielt, sagt der Satz den Ausgang; „was auf dem Spiel steht" entfällt dann.
+  const duellSatz = (teamId: string) => (isSeasonEnded || isArchived ? playoffSatz(teamId, playoffDuelle) : null);
+  const stehtAuf = kartenTeam && !duellSatz(kartenTeam.teamId) ? stehtAufDemSpiel(kartenTeam, kartenLiga, isSeasonEnded ? 0 : verbleibend, maxJeSpieltag, aufstiegPlayoff) : [];
 
   const stehtBlock = (liste: StehtAufDemSpiel[]) =>
     liste.length > 0 ? (
@@ -737,7 +740,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
             {kartenTeam.gmName ? <>GM {kartenTeam.gmName} · </> : null}
             {hatLiga && kartenTeam.leagueTier ? (kartenTeam.leagueTier === "liga1" ? "Liga 1" : "Liga 2") : "Liga"}
             {/* Die Lage in einem Satz steht im Kopf, wenn es das eigene Team ist: hier nur, wenn ein fremdes Team offen ist. */}
-            {kartenTeam.teamId !== eigene?.teamId ? <> · {lagesatz(kartenTeam, kartenLiga, aufstiegPlayoff)}</> : null}
+            {kartenTeam.teamId !== eigene?.teamId ? <> · {duellSatz(kartenTeam.teamId) ?? lagesatz(kartenTeam, kartenLiga, aufstiegPlayoff)}</> : null}
           </div>
         </div>
       </div>
@@ -1038,7 +1041,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
 
   // Der Kopf gehört zur gewählten Liga: das eigene Team in seiner Liga, in der anderen Liga deren Spitze (nie die Lage aus Liga 1 über Liga 2).
   const kopfTeam = eigeneInAktiverLiga ? eigene : ligaSpitze ?? eigene;
-  const kopfLage = !kopfTeam ? null : kopfTeam.teamId === eigene?.teamId ? lagesatz(kopfTeam, ligaDerZeile(kopfTeam), aufstiegPlayoff) : `Spitze Liga ${kopfTeam.leagueTier === "liga2" ? 2 : 1} · ${zahl(kopfTeam.points)} Punkte`;
+  const kopfLage = !kopfTeam ? null : kopfTeam.teamId === eigene?.teamId ? duellSatz(kopfTeam.teamId) ?? lagesatz(kopfTeam, ligaDerZeile(kopfTeam), aufstiegPlayoff) : `Spitze Liga ${kopfTeam.leagueTier === "liga2" ? 2 : 1} · ${zahl(kopfTeam.points)} Punkte`;
   // Je Liga gerechnet (`lib/season/title-race.ts`): Titel (Liga 1), Aufstieg (Liga 2), Abstieg (Liga 1).
   const aufstiegOffen = titleRace?.leagues.find((r) => r.promotion)?.promotion;
   const abstiegOffen = titleRace?.leagues.find((r) => r.relegation)?.relegation;
@@ -1200,7 +1203,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     <div className="ssm-showdown" data-testid="ssm-showdown">
       <h3 className="bc-gk" title="Balken = Verhältnis der Kaderstärke beider Teams (Top-6-Eignung der Disziplin), kein Ergebnis und keine Prognose.">{naechsterSpieltag?.label ?? "Nächster Spieltag"} · Kaderstärke der Disziplin</h3>
       {showdownPaarungen.map(({ tag, paarung }) => showdownKarte(tag, paarung))}
-      {eigene && kartenTeam?.teamId !== eigene.teamId ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend, maxJeSpieltag, aufstiegPlayoff)) : null}
+      {eigene && kartenTeam?.teamId !== eigene.teamId && !duellSatz(eigene.teamId) ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend, maxJeSpieltag, aufstiegPlayoff)) : null}
     </div>
   ) : null;
 
@@ -1215,7 +1218,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     <SaisonstandPlayoff
       paarungen={playoffPaarungen}
       teamVon={(id) => teamKurz(id) ?? null}
-      disziplinName={(id) => kurzVonKatalogId.get(id) ?? id}
+      disziplinName={(id) => playoffDisziplinNamen?.[id] ?? kurzVonKatalogId.get(id) ?? id}
       eigeneTeamId={eigene?.teamId ?? null}
       onTeam={waehleTeam}
     />
