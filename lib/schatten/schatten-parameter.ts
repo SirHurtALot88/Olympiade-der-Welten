@@ -69,6 +69,8 @@ export const KADER_MAX_NEU = 16;
  */
 export const KADER_ZIEL_GEBIET: Record<KontinentId, readonly [number, number]> = { AUR: [16.5, 14.5], SOL: [16.5, 14.5], BRU: [12.5, 12.5], VES: [12.5, 13] };
 export const KADER_MAX_GEBIET = 18;
+/** KADER_NACH_BEDARF (Stempel `kaderNachBedarf`, 22.12.): Zielkader Liga 2 der reichen Gebiete 13 statt 14,5 (Liga 1 AUR/SOL bleibt bei 16 und mehr), damit 150 bis 250 Spieler frei bleiben. */
+export const KADER_ZIEL_NACH_BEDARF: typeof KADER_ZIEL_GEBIET = { AUR: [16.5, 13], SOL: [16.5, 13], BRU: [12.5, 12.5], VES: [12.5, 13] };
 /** "neu": beim Nachfuellen und Aufruesten darf die Gehaltssumme diesen Anteil der Einnahmen nicht uebersteigen (Luft fuer Zins, Verwaltung und Zukaeufe). */
 export const GEHALT_ANTEIL_FUELLEN = 0.9;
 /** "neu": Anteil des Gehaltsrahmens, den die besten sechs Plaetze bei der Erstverteilung beanspruchen duerfen (ersetzt die Top-6-Kappe als Rahmen des Platz-Budgets). */

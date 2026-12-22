@@ -5544,6 +5544,8 @@ export type SeasonState = {
   draftGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** AUSLAND_KADER (21.12., lib/resolve/ausland-kader.ts): Zielkader der Auslandsklubs je Gebiet und Liga, Hoechstkader 18, nur neue Spiele (`ursprung`). */
   auslandKader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KADER_NACH_BEDARF (22.12., lib/resolve/kader-nach-bedarf.ts): Auslandsklubs nehmen nur bei Bedarf auf, nur neue Spiele (`ursprung`). */
+  kaderNachBedarf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** LOHN_UNTEN (21.12., lib/resolve/lohn-unten.ts): Wechselliste der laufenden Saison, nur neue Spiele. */
   lohnUnten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** GEBAEUDE_UEBERSCHUSS (21.12., lib/resolve/gebaeude-ueberschuss.ts): Wechselliste der laufenden Saison, nur neue Spiele; KI baut Rendite-Gebaeude aus dem Ueberschuss. */

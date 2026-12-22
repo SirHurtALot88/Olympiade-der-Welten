@@ -145,6 +145,7 @@ import { draftGehaltRahmenFuer } from "@/lib/resolve/draft-gehalt-rahmen";
 import { vorstandReglerFuer } from "@/lib/resolve/vorstand-regler";
 import { draftGeldFuer } from "@/lib/resolve/draft-geld";
 import { auslandKaderFuer } from "@/lib/resolve/ausland-kader";
+import { kaderNachBedarfFuer } from "@/lib/resolve/kader-nach-bedarf";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
 import { gebaeudeUeberschussFuer } from "@/lib/resolve/gebaeude-ueberschuss";
 import { gebaeudeArtenFuer } from "@/lib/resolve/gebaeude-arten";
@@ -426,6 +427,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vorstandRegler", "vorstandRegler", vorstandReglerFuer(gs, md)),
     z("draftGeld", "draftGeld", draftGeldFuer(gs, md)),
     z("auslandKader", "auslandKader", auslandKaderFuer(gs, md)),
+    z("kaderNachBedarf", "kaderNachBedarf", kaderNachBedarfFuer(gs, md)),
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
     z("sponsorOhneRang", "sponsorOhneRang", sponsorOhneRangFuer(gs, md)),
     z("sponsorScheinZiel", "sponsorScheinZiel", sponsorScheinZielFuer(gs, md)),

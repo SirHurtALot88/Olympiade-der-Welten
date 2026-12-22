@@ -51,7 +51,7 @@ const opt = (name: string, fallback: string | null = null): string | null => {
 
 const ATTRIBUTE = ["power", "health", "stamina", "intelligence", "awareness", "determination", "speed", "dexterity", "charisma", "will", "spirit", "torment"] as const;
 const STEMPEL = [
-  "draftGeld", "auslandKader", "geldGebiet", "lohnGebiet", "auslandGeld", "auslandReichtum", "auslandNiveau", "ligageld", "gehaltsModell", "gehaltsMarkt",
+  "draftGeld", "auslandKader", "kaderNachBedarf", "geldGebiet", "lohnGebiet", "auslandGeld", "auslandReichtum", "auslandNiveau", "ligageld", "gehaltsModell", "gehaltsMarkt",
   "lohnKlassen", "lohnUnten", "transferMitte", "transferWechsel", "angebotVorgang", "verhandlungSpielraum", "kiVormerken", "kaeuferGebot", "kaeuferVerfuegbarkeit",
   "eigeneSponsoren", "sponsorOhneRang", "sponsorScheinZiel", "apronScharf", "notReserve", "abloeseModell", "abloeseRaten", "handgeldRegel", "alterRegel", "entwicklungsRegel", "marktwertModell",
   "gebaeudeUeberschuss", "weltBoerse", "kiDraftClaude", "kiDraftTabelle", "draftGeldRahmen", "draftGehaltRahmen", "karriereEnde", "schattenWelt",
