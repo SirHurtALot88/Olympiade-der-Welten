@@ -152,16 +152,19 @@ export function TabCharakter({
   charakter,
   beziehungen,
   onOpenPlayer,
+  geschichte = null,
 }: {
   data: PlayerDetailDrawerData;
   charakter: CharakterAnzeige;
   beziehungen: BeziehungenAnzeige | null;
   onOpenPlayer?: (id: string) => void;
+  /** Ab der zweiten Saison steht die Geschichte hier statt auf der Karriereseite. */
+  geschichte?: string | null;
 }) {
   const eigen = charakter.stufe === 3;
   const versteckt = data.hiddenPositiveTraitCount + data.hiddenNegativeTraitCount;
   return (
-    <div className="spr-tab spr-t-cha" data-testid="spielerprofil-tab-charakter" data-stufe={charakter.stufe}>
+    <div className={`spr-tab spr-t-cha${geschichte ? " hat-geschichte" : ""}`} data-testid="spielerprofil-tab-charakter" data-stufe={charakter.stufe}>
       <Tafel
         titel="Charakter"
         klein={
@@ -210,6 +213,11 @@ export function TabCharakter({
           </>
         ) : null}
       </Tafel>
+      {geschichte ? (
+        <Tafel titel="Geschichte" testId="spielerprofil-geschichte" className="spr-cha-story">
+          <div className="spr-story">{geschichte}</div>
+        </Tafel>
+      ) : null}
       <BeziehungenTafeln name={data.name} anzeige={beziehungen} onOpenPlayer={onOpenPlayer} eingebettet />
     </div>
   );
