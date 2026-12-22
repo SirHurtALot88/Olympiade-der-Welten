@@ -12,9 +12,10 @@ export type KaufRolle = "stamm" | "breite";
 export const BREITE_KADER_UNTER = 12;
 
 /** `rest` = Marktwerte des Kaders ohne den, der für den Neuen geht (beliebige Reihenfolge). */
-export function kaufRolle(rest: readonly number[], mwNeu: number): KaufRolle | null {
+/** `breiteUnter`: bis zu welcher Kadergroesse der Klub jede Verstaerkung in der Breite nimmt (GM, Stempel `auslandsGm`). */
+export function kaufRolle(rest: readonly number[], mwNeu: number, breiteUnter: number = BREITE_KADER_UNTER): KaufRolle | null {
   const absteigend = [...rest].sort((a, b) => b - a);
   if (absteigend.length < 6 || mwNeu >= absteigend[5]!) return "stamm";
-  if (absteigend.length < BREITE_KADER_UNTER || mwNeu > absteigend[absteigend.length - 1]!) return "breite";
+  if (absteigend.length < breiteUnter || mwNeu > absteigend[absteigend.length - 1]!) return "breite";
   return null;
 }

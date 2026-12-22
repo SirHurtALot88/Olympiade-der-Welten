@@ -107,7 +107,8 @@ describe("Kauf-Zusage", () => {
     expect(kaderMitZusagen(a.gameState, "T1", 16, "p-zwei", true)).toBe(17);
     const mitVerkauf = {
       ...a.gameState,
-      seasonState: { ...a.gameState.seasonState, verkaufVormerkungen: [{ teamId: "T1", playerId: "p-weg" }] },
+      rosters: [{ id: "r-weg", teamId: "T1", playerId: "p-weg", contractLength: 2 }],
+      seasonState: { ...a.gameState.seasonState, verkaufVormerkungen: [{ teamId: "T1", playerId: "p-weg", seasonId: "season-2" }] },
     } as never;
     expect(kaderMitZusagen(mitVerkauf, "T1", 16, "p-zwei", true)).toBe(16);
     // Ein direkter Kauf ohne Zusagen bleibt wie bisher.

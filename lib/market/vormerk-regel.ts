@@ -50,12 +50,12 @@ export function naechstesVerkaufsFenster(gameState: GameState): VormerkFenster {
 export function vormerkGrundText(grund: string | null | undefined): string {
   const code = (grund ?? "").trim();
   if (!code) return "aus einem unbekannten Grund";
-  if (code === "alte_saison") return "die Vormerkung stammt aus einer früheren Saison";
+  if (code === "alte_saison") return "die Zusage stammt aus einer früheren Saison";
   if (code === "spieler_nicht_mehr_frei" || code === "spieler_nicht_frei") return "der Spieler ist inzwischen bei einem anderen Team";
   if (code === "spieler_nicht_im_team" || code === "player_not_on_team_roster") return "der Spieler ist nicht mehr im Kader";
-  if (code === "budget_reicht_nicht") return "das Budget reicht nicht (abzüglich anderer Vormerkungen)";
+  if (code === "budget_reicht_nicht") return "das Budget reicht nicht (abzüglich anderer Zusagen und Pläne)";
   if (code === "vertrag_beendet") return "der Vertrag ist beendet, der Spieler ist schon weg";
-  if (code === "schon_vorgemerkt") return "ist schon vorgemerkt";
+  if (code === "schon_vorgemerkt") return "ist schon eingeplant";
   if (code === "player_zugesagt_anderswo") return "er hat bereits bei einem anderen Team zugesagt";
   if (code === "ueberboten") return "ein anderes Team hat für ihn mehr geboten";
   if (code === "einigung_gescheitert") return "der Spieler und das Team haben sich nicht geeinigt";
@@ -92,10 +92,10 @@ export function vertragsFensterLiegtVoraus(gameState: GameState): boolean {
 export function vormerkSatz(input: { vorgemerkt: boolean; fenster: string; aufloesung: boolean }): string {
   if (input.aufloesung) {
     return input.vorgemerkt
-      ? `Vorgemerkt: Der Vertrag wird ${input.fenster} aufgelöst. Kein Erlös, du zahlst die Abfindung.`
+      ? `Zugesagt: Der Vertrag wird ${input.fenster} aufgelöst. Kein Erlös, du zahlst die Abfindung.`
       : `Kein Fenster offen: Auflösung ${input.fenster}. Kein Käufer, kein Erlös, du zahlst die Abfindung.`;
   }
-  return `${input.vorgemerkt ? "Vorgemerkt" : "Kein Fenster offen"}: Verkauf ${input.fenster} zum dann gültigen Wert.`;
+  return `${input.vorgemerkt ? "Zugesagt" : "Kein Fenster offen"}: Verkauf ${input.fenster} zum dann gültigen Wert.`;
 }
 
 /** Deutliche Warnung, wenn nach einem Abgang weniger als die Mindestzahl Spieler bleibt. Verkaufen bleibt erlaubt (Chris 24.11.). */

@@ -13,5 +13,7 @@ Ein Spieltag braucht höchstens **12 Plätze** (zwei 6er-Disziplinen; der Spielp
 - **Ausland** (ohne Stempel): Mindestkader, Notverkauf-Grenze, Abgabe an den Pool und an uns, Pflichtkader der Erstverteilung und Verkaufs-Warnung stehen auf 12.
 - Rückweg `OLY_KADER_MIN=alt` (neue Spiele und neue Saisons ohne Zusatz, Minimum 10), Notbremse `OLY_KADER_MIN=aus-sofort`. Nur Server.
 
+- **Wann das Minimum gilt:** am Tag, an dem die Wechsel vollzogen werden, nicht am Tag der Zusage (`kader-am-wechsel.md`).
+
 ## Offen
 - Ausland auffüllen, auch wenn Geld oder Pool knapp sind, baut der Entwurf #2964 (`kaderSicherung` im Ausland).

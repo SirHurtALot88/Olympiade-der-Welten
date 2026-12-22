@@ -50,7 +50,7 @@ export function GehaltAusLage({ lage, gehalt }: { lage: GehaltsLageErgebnis | nu
       <span className="spr-gk">Gehalt aus der Lage</span>
       <div className="spr-zeile" data-testid="spielerprofil-marktgehalt" title={marktHover}>
         <span>
-          Marktgehalt<small>Anzeige</small>
+          Marktgehalt<small> nur zur Info</small>
         </span>
         <strong className="spr-t">{geld(markt.marktgehalt, 1)}</strong>
       </div>

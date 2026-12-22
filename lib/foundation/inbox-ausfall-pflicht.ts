@@ -40,9 +40,9 @@ export function istAusfallPflicht(item: Pick<GameInboxItem, "source">): boolean 
   return item.source === AUSFALL_PFLICHT_QUELLE;
 }
 
-/** Rote Meldungen, die erst gelesen sein wollen: Verletzung, Sperre und das fertige Suchprofil (22.12.). */
+/** Rote Meldungen, die erst gelesen sein wollen: Verletzung, Sperre, das fertige Suchprofil und die offene Abschluss-Bestätigung (22.12.). */
 export function istLesePflicht(item: Pick<GameInboxItem, "source">): boolean {
-  return istAusfallPflicht(item) || item.source === "scout_fertig";
+  return istAusfallPflicht(item) || item.source === "scout_fertig" || item.source === "abschluss_bestaetigung";
 }
 
 /** Ungelesene rote Pflicht-Meldung: die Leertaste geht erst nach dem Lesen weiter. */

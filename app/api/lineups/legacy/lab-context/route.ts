@@ -28,6 +28,7 @@ import {
   SEASON_CAPTAIN_SLOTS,
 } from "@/lib/lineups/lineup-discipline-contract";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
+import { playoffSicht } from "@/lib/season/playoff-spielstand";
 import { db } from "@/src/server/db";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 
@@ -542,7 +543,8 @@ export async function GET(request: Request) {
     if (!resolved) {
       return NextResponse.json({ error: "No local save available for legacy lineup lab." }, { status: 404 });
     }
-    const { save } = resolved;
+    // Auf-/Abstiegs-Playoff: sein Spieltag steht nur in einer Kopie des Spielstands (nie speichern).
+    const save = { ...resolved.save, gameState: playoffSicht(resolved.save.gameState, parsed.matchdayId) };
     const params = resolveDefaultSqliteParamsFromSave(save, parsed);
     const versionMeta = persistence.getSaveVersionMetadata(save.saveId);
     const cacheKey = buildLegacyLineupLabContextCacheKey({
