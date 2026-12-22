@@ -10,7 +10,7 @@ import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { verhindertZwischen } from "@/lib/ereignisse/helfer";
 import { beantworteEreignis, bucheMoral, istBezahlbar, kostenVon, wirkungFuer } from "@/lib/ereignisse/anwenden";
-import { aktuelleSaisonId, ereignisEintraege, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
+import { aktuelleSaisonId, ereignisEintraege, halbserieVon, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { EREIGNIS_VORLAGEN, kader, saat, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
 import { disziplinGewonnen, einsatzGezaehlt, pauseStatus, pruefeVersprechen, zahleVorschussZurueck, spielerKandidaten, spielerKiOption, zusageUnmoeglich } from "@/lib/ereignisse/takt-spieler";
 import type { EreignisEbene, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
@@ -21,9 +21,7 @@ export const EREIGNIS_MAX_OFFEN = 2;
 /** Der erste Spieltag, vor dem Briefe kommen koennen (nach dem ersten „Weiter“ der Saison). */
 const SAISONSTART_SPIELTAG = 2;
 
-export function halbserieVon(spieltag: number, laenge: number): 1 | 2 {
-  return spieltag <= Math.floor(laenge / 2) ? 1 : 2;
-}
+export { halbserieVon };
 
 /** Fruehester Spieltag eines Takt-Platzes. Liga: fuer alle Klubs gleich; Spieler und Team: je Klub aus der Saat. */
 export function platzSpieltag(input: { saveId: string; seasonId: string; teamId: string; platz: "spieler" | "team" | "liga"; halbserie: 1 | 2; laenge: number }): number {

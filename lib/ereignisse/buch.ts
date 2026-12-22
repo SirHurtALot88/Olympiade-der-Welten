@@ -126,3 +126,8 @@ export function ereignisBuchNachSaisonwechsel(
     weltfaktorVorsaison: alterFaktor == null ? null : { seasonId: neueSaisonId, factor: alterFaktor },
   };
 }
+
+/** Erste oder zweite Saisonhaelfte. Steht hier, weil die Anzeige sie braucht: `takt.ts` und die Kataloge laufen nur auf dem Server. */
+export function halbserieVon(spieltag: number, laenge: number): 1 | 2 {
+  return spieltag <= Math.floor(laenge / 2) ? 1 : 2;
+}
