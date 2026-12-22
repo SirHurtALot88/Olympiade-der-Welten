@@ -200,13 +200,13 @@
     const E=sz.ereignisse, add=(t,fn)=>E.push({t,fn,getan:false});
     const T0=sz.laufVon, st=sz.stationen;
     const tr=(side,i)=>sz.seiten[side].traeger[i];
-    add(0.2,()=>feed(0,"Sandsack-Schicht: "+sz.seiten[0].traeger.length+" gegen "+sz.seiten[1].traeger.length+
+    add(0.2,()=>feed(null,"Sandsack-Schicht: "+sz.seiten[0].traeger.length+" gegen "+sz.seiten[1].traeger.length+
       ", alle gleichzeitig an drei Stationen, "+Math.round(sz.T)+" Sekunden. "+(ghSchichtModus()==="solo"?"Gewertet werden Solo-Duelle (Slot gegen Slot nach Beitrag zum Silo-kg).":"Gewertet wird der Team-Score: Silo-kg."),false,undefined,"aufstellung"));
     add(SSP_AUFTAKT+0.2,()=>sz.seiten.forEach(S=>{
       const teil=[2,1,0].map(s=>"Station "+(s+1)+": "+(S.traeger.filter(x=>x.start===s).map(x=>sspName(x.u)).join(" & ")||"—"));
       feed(S.side,sspTeam(S.side)+" — "+teil.join(" · ")+".",false,undefined,"aufstellung");
     }));
-    add(T0,()=>{ sfx("gewichtheben","hupe"); feed(0,"Hupe — die Schicht läuft.",false,undefined,"zwischenstand"); });
+    add(T0,()=>{ sfx("gewichtheben","hupe"); feed(null,"Hupe — die Schicht läuft.",false,undefined,"zwischenstand"); });
     const ersteDirekt=[false,false];
     let letzteEntschZeile=-99;
     const fokusZu=(t)=>{ let k=0; while(k+1<sz.fokus.length&&sz.fokus[k+1].t<=t)k++; return sz.fokus[k].row; };
@@ -232,12 +232,12 @@
         }
       }
     }
-    for(let m=30;m<sz.T;m+=30)add(T0+m,()=>{ const st2=sspStand(), gs=ghSchichtStand(m); feed(0,"Zwischenstand nach "+sspZeit(m)+": "+(gs.modus==="solo"?"Duelle "+gs.text+", ":"")+"Silo "+
+    for(let m=30;m<sz.T;m+=30)add(T0+m,()=>{ const st2=sspStand(), gs=ghSchichtStand(m); feed(null,"Zwischenstand nach "+sspZeit(m)+": "+(gs.modus==="solo"?"Duelle "+gs.text+", ":"")+"Silo "+
       Math.round(st2.kg[0])+" : "+Math.round(st2.kg[1])+" kg (Arbeitswert "+Math.round(st2.aw[0])+" : "+Math.round(st2.aw[1])+").",false,undefined,"zwischenstand"); });
     add(sz.schlussVon,()=>{
       sfx("gewichtheben","hupe");
       const s=sz.sieger, st2=sspStand(), gs=ghSchichtStand(Infinity);
-      feed(s==null?0:s,"Schlusshupe — "+(s==null?"unentschieden"+(gs.modus==="solo"?" ("+gs.text+" Duelle)":""):sspTeam(s)+" gewinnt die Schicht"+(gs.modus==="solo"?" ("+gs.text+" Duelle)":""))+". Silo "+Math.round(st2.kg[0])+" : "+Math.round(st2.kg[1])+
+      feed(s,"Schlusshupe — "+(s==null?"unentschieden"+(gs.modus==="solo"?" ("+gs.text+" Duelle)":""):sspTeam(s)+" gewinnt die Schicht"+(gs.modus==="solo"?" ("+gs.text+" Duelle)":""))+". Silo "+Math.round(st2.kg[0])+" : "+Math.round(st2.kg[1])+
         " kg (Arbeitswert "+Math.round(st2.aw[0])+" : "+Math.round(st2.aw[1])+").",false,undefined,"laufsieg");
       sfx("gewichtheben","laufsieg");
       if(s!=null)teamFeierAusloesen(s,"gross",null);

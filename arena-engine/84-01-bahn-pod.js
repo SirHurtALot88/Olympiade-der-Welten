@@ -310,7 +310,7 @@
     bahnPodLeisteZeigen(st,schnitt);
     if(done&&!bahnEndeGemeldet){
       bahnEndeGemeldet=true;
-      feed(vorn?vorn.side:0,(vorn?vorn.name+" gewinnt das 4-Team-Rennen — ":"Rennen beendet — ")
+      feed(vorn?vorn.side:null,(vorn?vorn.name+" gewinnt das 4-Team-Rennen — ":"Rennen beendet — ")
         +st.reihe.map(t=>t.platz+". "+t.name+" "+t.anzeige).join(" · "),true,undefined,"endstand");
       endstandVormerken(renderEndstandBahn,vorn&&vorn.side<2?vorn.side:null);
     }

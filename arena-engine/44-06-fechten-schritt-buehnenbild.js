@@ -648,7 +648,7 @@
         // einzeln wie vor dieser PR aufrufen, damit kein echter Timer ueber das Ende
         // eines stummen Laufs hinaus ueberlebt.
         if(stumm){
-          feed(0,"Periode "+periode+" beendet — "+seite0.n+" gegen "+seite1.n+
+          feed(null,"Periode "+periode+" beendet — "+seite0.n+" gegen "+seite1.n+
             ": Treffer "+seite0.treffer+":"+(seite1.treffer||0)+"."
             +fechtPeriodenSatz(seite0,seite1,periode,BB().rundenN),true,undefined,"zwischenstand");
         } else {

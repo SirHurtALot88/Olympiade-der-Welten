@@ -164,7 +164,7 @@
         const seite0=u.side===0?eigeneSeite:andere, seite1=u.side===0?andere:eigeneSeite;
         const namen=(arr)=>arr.map(x=>x.n).join(" & ")||"—";
         const worteS=duellWorte(BB());
-        feed(0,"Duell "+nr+" von "+von+": "+namen(seite0)+" gegen "+namen(seite1)
+        feed(null,"Duell "+nr+" von "+von+": "+namen(seite0)+" gegen "+namen(seite1)
           +" ("+worteS.brett+" "+((u.brett??0)+1)+").",false,undefined,undefined,undefined,undefined);
       }
     }

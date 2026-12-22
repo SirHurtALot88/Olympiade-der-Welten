@@ -5,13 +5,16 @@
 import fs from "node:fs";
 import path from "node:path";
 
-/** Chris 22.12.: hoechstens 10 $ insgesamt, ueber alle Laeufe (auch die Probe mit `lernmass-handel-claude.ts`). */
-export const DECKEL_GESAMT_USD = 10;
+/** Harte Grenze je Kassenbuch (ueber alle Prozesse, die es teilen). Chris 22.12.: 15 $ fuer den Lauf ueber 3 Saisons (`OLY_CLAUDE_DECKEL_USD`), Standard 10 $. */
+export const DECKEL_GESAMT_USD = Number(process.env.OLY_CLAUDE_DECKEL_USD ?? 10);
 const MODELL = process.env.OLY_HANDEL_CLAUDE_MODELL ?? "claude-opus-5-6";
 // Listenpreise in $ je Million Tokens (Eingabe, Ausgabe); unbekannte Modelle rechnen mit dem teureren Satz, damit der Deckel haelt.
-const PREISE: Record<string, [number, number]> = { "claude-opus-5-6": [4, 20], "claude-sonnet-5-6": [2, 10] };
-const PREIS_EIN = (PREISE[MODELL]?.[0] ?? 10) / 1e6;
-const PREIS_AUS = (PREISE[MODELL]?.[1] ?? 50) / 1e6;
+const PREISE: Record<string, [number, number]> = { "claude-opus-5-6": [4, 20], "claude-sonnet-5-6": [2, 10], "claude-sonnet-5-5": [2, 10], "claude-sonnet-5": [2, 10] };
+const preisVon = (modell: string): [number, number] => {
+  const [ein, aus] = PREISE[modell] ?? [10, 50];
+  return [ein / 1e6, aus / 1e6];
+};
+const [PREIS_EIN, PREIS_AUS] = preisVon(MODELL);
 const MAX_AUSGABE = 6000;
 
 export type Json = Record<string, any>;
@@ -113,7 +116,9 @@ export async function frageClaude(
       const j = JSON.parse(roh);
       const ein = (j.usage?.input_tokens ?? 0) + (j.usage?.cache_creation_input_tokens ?? 0) * 1.25 + (j.usage?.cache_read_input_tokens ?? 0) * 0.1;
       const aus = j.usage?.output_tokens ?? 0;
-      const usd = ein * PREIS_EIN + aus * PREIS_AUS;
+      // Antwortet ein Ersatzmodell (fallbacks), zaehlt dessen Preis.
+      const [preisEin, preisAus] = preisVon(typeof j.model === "string" ? j.model : MODELL);
+      const usd = ein * preisEin + aus * preisAus;
       kasse.aufrufe += 1;
       kasse.ein += ein;
       kasse.aus += aus;
