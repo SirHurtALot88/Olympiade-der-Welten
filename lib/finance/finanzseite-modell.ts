@@ -10,6 +10,9 @@
  * Transfer-Buchungen, die Prognose bis zum Saisonende und die Saisonabrechnung als eigenen Balken — ohne Spieltags-Posten zu erfinden.
  */
 
+import { offeneRatenBisSaisonende } from "@/lib/finance/abloese-raten";
+import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
+import { tiefAbHeute } from "@/lib/finance/saison-kredit-tief";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { erwarteteSpieltagBuchung } from "@/lib/finance/finanzen-je-spieltag-erwartung";
 import { spieltagStand } from "@/lib/season/spieltag-stand";
@@ -205,7 +208,10 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const vormerkAbgangText = aufloesungen === 0 ? "Verkäufe" : aufloesungen === vormerk.verkaeufe.length ? "Auflösungen" : "Verkäufe und Auflösungen";
   // OFFENE BONI (22.12.): was bis Saisonende an Einsatz-Boni noch faellig werden kann, zaehlt als Ausgabe (Hoechstbetrag); eigene Anspruechen zaehlen nicht (ungewiss).
   const boni = saisonendeGebucht ? 0 : boniZahlungBisSaisonende(gameState, teamId);
-  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - jeSpieltagGebucht - kreditTilgung - vormerkKauf + vormerkVerkauf - boni);
+  // SAISON_KREDIT (22.12.): Abloese-Raten, die bis Saisonende faellig werden, sind sicher und gehoeren in die Vorschau (die GuV kennt sie nicht).
+  const raten = saisonKreditAktivFuer(gameState) && !saisonendeGebucht ? offeneRatenBisSaisonende(gameState, teamId, aktuell) : [];
+  const ratenSumme = r2(raten.reduce((x, p) => x + p.betrag, 0));
+  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - jeSpieltagGebucht - kreditTilgung - vormerkKauf + vormerkVerkauf + ratenSumme - boni);
   const prognosePosten = saisonendeGebucht
     ? undefined
     : [
@@ -219,6 +225,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
         ...(vormerkKauf > 0.004 ? [{ key: "vormerk_kauf", label: "Vorgemerkte Käufe (reserviert)", betrag: r2(-vormerkKauf) }] : []),
         ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: `Vorgemerkte ${vormerkAbgangText} (Schätzung)`, betrag: r2(vormerkVerkauf) }] : []),
         ...(boni > 0.004 ? [{ key: "einsatz_boni", label: "Offene Einsatz-Boni (höchstens)", betrag: r2(-boni) }] : []),
+        ...(Math.abs(ratenSumme) > 0.004 ? [{ key: "abloese_raten", label: "Offene Ablöse-Raten", betrag: ratenSumme }] : []),
       ];
   const prognoseEnde = saisonendeGebucht ? kasse : r2(kasse + erwartung);
   // Gespielte Spieltage nach heute tragen die heutige Kasse fort (flach), damit die Linie bis zum Ende sichtbar bleibt.
@@ -233,7 +240,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   let laufKasse = kasse;
   for (const p of verlauf) {
     if (p.art === "spieltag" && !p.gebucht) {
-      const heuteWert = heimTage && heimTage.size > 0 ? r2(ohneTickets + (heimTage.has(p.spieltag ?? -1) ? heimWert : 0)) : erwartetJeSpieltag;
+      const rateHeute = raten.reduce((x, posten) => x + (posten.spieltag === p.spieltag ? posten.betrag : 0), 0);
+      const heuteWert = r2((heimTage && heimTage.size > 0 ? r2(ohneTickets + (heimTage.has(p.spieltag ?? -1) ? heimWert : 0)) : erwartetJeSpieltag) + rateHeute);
       laufKasse = r2(laufKasse + heuteWert);
       p.kasse = laufKasse;
       p.bewegung = heuteWert;
@@ -264,6 +272,12 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const lage: FinanzLage =
     kasse < 0
       ? { titel: "Im Minus", ton: "warn", text: "Die Kasse ist negativ. Am Kassensturz kommt der Pflichtkredit." }
+      : saisonKreditAktivFuer(gameState) && !saisonendeGebucht && tiefAbHeute({ kasse, prognoseEnde, saisonendeGebucht, verlauf }) < -0.049
+        ? {
+            titel: "Kasse reicht nicht bis Saisonende",
+            ton: "warn",
+            text: `Laut Prognose fehlen dir bis Saisonende bis zu ${zahlDe(-tiefAbHeute({ kasse, prognoseEnde, saisonendeGebucht, verlauf }))} C. Den passenden Kreditvorschlag findest du im Reiter Kredite.`,
+          }
       : !saisonendeGebucht && prognoseEnde < 0
         ? {
             titel: "Saisonende im Minus",

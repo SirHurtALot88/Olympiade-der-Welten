@@ -18,6 +18,7 @@ import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { baueMarktMarketability } from "@/lib/marketing/marketing-markt";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { pruefeKaufGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { kiKaufOhneKreditTragbar } from "@/lib/ai/ki-kredit-sperre";
 import { mindestkaderSperreFrei, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
 import { randomUUID } from "node:crypto";
@@ -209,6 +210,17 @@ function isSystemTransferSellSource(source: string | null | undefined) {
 // re-litigating AI scheduling.
 function isHumanInitiatedTransferSource(source: string | null | undefined) {
   return source == null || source.trim().length === 0;
+}
+
+/**
+ * Vorstand plus SAISON_KREDIT (22.12., `lib/ai/ki-kredit-sperre.ts`): die KI schliesst einen teuren Vertrag nur, wenn die Vorschau bis Saisonende ihn ohne
+ * weiteren Kredit traegt. Derselbe Sperrgrund wie beim Gehaltsrahmen, damit Planer und Anzeige damit umgehen wie bisher.
+ */
+function pruefeKaufMitKreditSperre(gameState: GameState, teamId: string, input: Parameters<typeof pruefeKaufGegenVorstandFreigabe>[2]) {
+  const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, teamId, input);
+  if (!vorstand.ok) return vorstand;
+  const tragbar = kiKaufOhneKreditTragbar(gameState, teamId, { fee: input.fee, gehalt: input.salary, kaderVorher: input.rosterBefore, vertragslos: input.vereinslosMarktwert != null });
+  return tragbar ? vorstand : { ...vorstand, ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben" };
 }
 
 function buildDiverseFreeAgentSlice(items: TransfermarktFreeAgentItem[], limit: number) {
@@ -1340,7 +1352,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   // VORSTANDS-SPERRE (22.12.): geprueft wird genau das Gehalt, das gebucht wird (erste Saison des Jahresplans), nicht das Grundgehalt.
   const gebuchtesGehalt = gehaltAusJahresplan(festSchedule ?? klauselSchedule ?? negotiationPreview.yearlySalarySchedule, contractSalary ?? salary) ?? 0;
   const pruefeVorstand = (fee: number) =>
-    pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
+    pruefeKaufMitKreditSperre(gameState, params.teamId, {
       fee,
       salary: gebuchtesGehalt,
       rosterBefore,
@@ -3080,7 +3092,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
         })
       : [];
   if (team && purchasePrice != null && salary != null) {
-    const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
+    const vorstand = pruefeKaufMitKreditSperre(gameState, params.teamId, {
       fee: purchasePrice + handgeldBetragFast,
       // Geprueft wird genau das Gehalt, das gebucht wird (erste Saison), wie im verhandelten Kauf.
       salary: gehaltAusJahresplan(yearlySalarySchedule, salary),

@@ -26,7 +26,20 @@ Stempel `seasonState.kaderSicherung` (`lib/resolve/kader-sicherung.ts`), **nur n
 
 Käufe mit Ablöse bleiben wie bisher begrenzt. Für menschliche Teams wird nichts automatisch gekauft.
 
+## Ausland (22.12.)
+
+Derselbe Stempel gilt für die 160 Auslandsklubs (`lib/schatten`).
+
+| Baustein | Was | Stelle |
+|---|---|---|
+| Auffüllen | beim Anlegen der Welt, nach dem Jahresabschluss und nach dem Fenster zur Saisonmitte: jeder Klub unter 12 nimmt reihum die günstigsten Vertragslosen, ohne Gehaltsgrenze und ohne Rücklage | `schatten-kader-sicherung.ts` |
+| Pool reserviert | ein Klub ab 12 nimmt nichts mehr aus dem Pool, wenn dort nur noch so viele sind, wie den kleineren bis 12 fehlen | `poolReserviert` |
+| Kredit | erst die Kasse, der Rest als Bankkredit zu unseren Konditionen (`kredit-konditionen-rein.ts`, 4 Jahre, Annuität, Finanzwert 5), Rate je Jahresabschluss. Wer aufgefüllt wurde, leiht auch die Gehaltslücke der kommenden Saison (`auffuellKreditBetrag`); jeder Klub mit negativer Kasse leiht den Fehlbetrag | `schatten-kredit.ts` |
+| Verlängern | keine Rücklage und keine Prozentgrenze. Kern, alles bis 12 und jeder Vertrag bis zum Kaderschnitt geht immer; nur ein teurer Bankspieler läuft aus, wenn feste Einnahmen + Kasse + Kreditrahmen nicht reichen | `schatten-kern.ts` |
+| Kauf mit Ablöse | Kreditraten und Unterhalt (Verwaltung) dieser Saison gehen vom Kaufgeld ab | `kaufKasse` |
+
+Die Untergrenze beim Abgeben (11) kommt aus `kiDirektAusland`. Ist der Pool ganz leer, kann niemand auffüllen.
+
 ## Offen
 
-- **Ausland** (`lib/schatten/schatten-kern.ts`) rechnet mit eigenen Regeln (Kader mindestens 12, eigene Gehaltsgrenze, keine Kredite) und ist von dieser Regel nicht berührt.
 - **Vorausschauende Saisonplanung** (Kasse während der Saison beobachten, früh reagieren) ist nicht gebaut.

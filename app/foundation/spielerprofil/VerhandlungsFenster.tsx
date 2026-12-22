@@ -7,7 +7,7 @@ import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { ANGEBOT_STATUS_TEXT, angebotLebt, angeboteVonKaeufer, gebotText } from "@/lib/market/angebot-lesen";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
-import { AngebotMachen } from "./AngebotMachen";
+import { AngebotMachen, VORSTAND_SCHEITERT_TEXT } from "./AngebotMachen";
 import { geld } from "./bausteine";
 import type { AngebotWeg } from "./TabVertrag";
 import { VerhandlungKosten } from "./VerhandlungKosten";
@@ -31,6 +31,8 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
   // `null` = noch nichts gewählt, dann gilt sein Wunsch.
   const [zahlungsplan, setZahlungsplan] = useState<ContractShape | null>(null);
   const [kontext, setKontext] = useState<VertragsKontext>({ entwurf: null, gehaltFrei: null, unterPflichtkader: false });
+
+  const [vorstandScheitert, setVorstandScheitert] = useState(false);
 
   useEffect(() => {
     const taste = (ereignis: KeyboardEvent) => {
@@ -64,7 +66,7 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
           </div>
           <div className="vf-scroll">
             <div className="spr-ent">
-              <AngebotMachen data={data} gameState={gameState} weg={weg} zahlungsplan={zahlungsplan} onZahlungsplan={setZahlungsplan} onKontext={setKontext} />
+              <AngebotMachen data={data} gameState={gameState} weg={weg} zahlungsplan={zahlungsplan} onZahlungsplan={setZahlungsplan} onKontext={setKontext} onVorstandScheitert={setVorstandScheitert} />
             </div>
           </div>
         </section>
@@ -81,6 +83,11 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
                 <small>Runde {angebot.runde ?? 1}</small>
                 <b className="vf-t">{gebotText(angebot, ohneC)}</b>
                 <em>{ANGEBOT_STATUS_TEXT[angebot.status]}</em>
+                {vorstandScheitert && angebotLebt(angebot) ? (
+                  <span className="vf-warn" data-testid="verhandlung-verlauf-warnung">
+                    {VORSTAND_SCHEITERT_TEXT}
+                  </span>
+                ) : null}
               </div>
             ))}
           </div>

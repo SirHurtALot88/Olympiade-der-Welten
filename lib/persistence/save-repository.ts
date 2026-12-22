@@ -120,6 +120,9 @@ import { stempleLohnUnten } from "@/lib/resolve/lohn-unten";
 import { stempleGebaeudeArten } from "@/lib/resolve/gebaeude-arten";
 import { stempleLohnGebiet } from "@/lib/resolve/lohn-gebiet";
 import { stempleKaufHaltbar } from "@/lib/resolve/kauf-haltbar";
+import { stempleGehaltPuffer } from "@/lib/resolve/gehalt-puffer";
+import { stempleMehrWechsel } from "@/lib/resolve/mehr-wechsel";
+import { stempleGeldVerteilung } from "@/lib/resolve/geld-verteilung";
 import { stempleAbgabeAufloesung } from "@/lib/resolve/abgabe-aufloesung";
 import { stempleAbgangsRegeln } from "@/lib/resolve/abgangs-regeln";
 import { stempleAufloesungOhneMarktwert } from "@/lib/resolve/aufloesung-ohne-marktwert";
@@ -132,12 +135,14 @@ import { stempleDraftGeld } from "@/lib/resolve/draft-geld";
 import { stempleAuslandKader } from "@/lib/resolve/ausland-kader";
 import { stempleKiAngebote } from "@/lib/resolve/ki-angebote";
 import { stempleAuslandDirektkauf } from "@/lib/resolve/ausland-direktkauf";
+import { stempleKiDirektAusland } from "@/lib/resolve/ki-direkt-ausland";
 import { stempleKaderTraining } from "@/lib/resolve/kader-training";
 import { stempleKaderSymmetrie } from "@/lib/resolve/kader-symmetrie";
 import { stempleMindestkaderAusnahme } from "@/lib/resolve/mindestkader-ausnahme";
 import { stempleErsatzDeckel } from "@/lib/resolve/ersatz-deckel";
 import { stempleKiNotkader } from "@/lib/resolve/ki-notkader";
 import { stempleKaderSicherung } from "@/lib/resolve/kader-sicherung";
+import { stempleSaisonKredit } from "@/lib/resolve/saison-kredit";
 import { stempleGeldGebiet } from "@/lib/resolve/geld-gebiet";
 import { stempleAuslandGehaltWelt } from "@/lib/resolve/ausland-gehalt-welt";
 import { stempleAuslandGeld } from "@/lib/resolve/ausland-geld";
@@ -1674,7 +1679,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
-  const baselineResult = ensurePlayerBaselines(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaStart(stempleAuslandsAngebote(stempleSchattenWertung(stempleAuslandNiveau(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleAufstiegPlayoff(stempleGeldKreislauf(stempleEntwicklungsplaetze(stempleEntfaltungEinsatz(stempleWeltEntwicklung(stempleKiLoreMarkt(stempleNotReserve(stempleWeltBoerse(stempleAuslandBuchung(stempleApronScharf(stempleVertragsloseAngebot(stempleVereinslosAbloese(stempleApronRegel(stempleVorstandGehaltBasisMitQuote(stempleAuslandGehaltWelt(stempleEigeneSponsoren(stempleGebaeudeArten(stempleGebaeudeUeberschuss(stempleLohnUnten(stempleLohnKlassen(stempleLigageld(stempleAuslandKader(stempleDraftGeld(stempleDraftGehaltRahmen(stempleKarriereEnde(stempleMarktwertNebel(stempleMarktwertAufschlag(stempleMarktwertModell(stempleAuslandReichtum(stempleAbloeseRaten(stempleVerhandlungGeduld(stempleHandgeldNurFrei(stempleVerhandlungSpieler(stempleEinsatzBoni(stempleVerhandlungKlauseln(stempleKiKaeufer(stempleVerhandlungInteressen(stempleVerhandlungSpielraum(stempleGeldGebiet(stempleLohnGebiet(stempleKaufHaltbar(stempleAbgabeAufloesung(stempleAttributSkala(stempleAuslandDirektkauf(stempleKiAngebote(stempleScoutDuell(stempleVkWeg(stempleAuslandGeld(stempleKiNotkader(stempleKaderSicherung(stempleErsatzDeckel(stempleMindestkaderAusnahme(stempleKaderSymmetrie(stempleSponsorScheinZiel(stempleSponsorOhneRang(stempleKaderTraining(stempleVorstandRegler(stempleAufloesungOhneMarktwert(stempleVorvertrag(stempleAbgangsRegeln(stempleTvGeldSpieltag(stempleVertragsendeOhneGeld(stempleHandgeldAufschlag(stempleEreignisse(gameStateWithoutBaseline))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), {
+  const baselineResult = ensurePlayerBaselines(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaStart(stempleAuslandsAngebote(stempleSchattenWertung(stempleAuslandNiveau(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleAufstiegPlayoff(stempleGeldKreislauf(stempleEntwicklungsplaetze(stempleEntfaltungEinsatz(stempleWeltEntwicklung(stempleKiLoreMarkt(stempleNotReserve(stempleWeltBoerse(stempleAuslandBuchung(stempleApronScharf(stempleVertragsloseAngebot(stempleVereinslosAbloese(stempleApronRegel(stempleVorstandGehaltBasisMitQuote(stempleAuslandGehaltWelt(stempleEigeneSponsoren(stempleGebaeudeArten(stempleGebaeudeUeberschuss(stempleLohnUnten(stempleLohnKlassen(stempleLigageld(stempleAuslandKader(stempleDraftGeld(stempleDraftGehaltRahmen(stempleKarriereEnde(stempleMarktwertNebel(stempleMarktwertAufschlag(stempleMarktwertModell(stempleAuslandReichtum(stempleAbloeseRaten(stempleVerhandlungGeduld(stempleHandgeldNurFrei(stempleVerhandlungSpieler(stempleEinsatzBoni(stempleVerhandlungKlauseln(stempleKiKaeufer(stempleVerhandlungInteressen(stempleVerhandlungSpielraum(stempleGeldGebiet(stempleLohnGebiet(stempleKaufHaltbar(stempleAbgabeAufloesung(stempleAttributSkala(stempleAuslandDirektkauf(stempleMehrWechsel(stempleGeldVerteilung(stempleGehaltPuffer(stempleSaisonKredit(stempleKiAngebote(stempleScoutDuell(stempleVkWeg(stempleAuslandGeld(stempleKiNotkader(stempleKaderSicherung(stempleErsatzDeckel(stempleMindestkaderAusnahme(stempleKaderSymmetrie(stempleSponsorScheinZiel(stempleSponsorOhneRang(stempleKaderTraining(stempleVorstandRegler(stempleAufloesungOhneMarktwert(stempleKiDirektAusland(stempleVorvertrag(stempleAbgangsRegeln(stempleTvGeldSpieltag(stempleVertragsendeOhneGeld(stempleHandgeldAufschlag(stempleEreignisse(gameStateWithoutBaseline)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), {
     sourcePlayers: loadBaselineSourcePlayers(),
     createdAt: row.created_at,
   });
@@ -1891,6 +1896,50 @@ export function baselinesSindDeckungsgleich(
   return true;
 }
 
+/** Die Angleichungen, die jeder Schreibvorgang vor dem Speichern macht (ohne Ausgangswerte). */
+function normalisiereVorDemSchreiben(gameState: GameState, saveId: string): GameState {
+  return withNormalizedSeasonDisciplineSchedule(
+    // Damit ein frisch geschriebener Stand die Endsaison schon traegt und sie nicht erst beim
+    // naechsten Laden bekommt.
+    trageEndsaisonNach(
+      normalizeLegacyRosterTargets(
+        normalizeLegacyFinanceScale(
+          withNormalizedTeamGeneralManagers(withNormalizedTeamIdentityOverrides(normalizeLegacyCashCreatorsColdSteelCodes(gameState)), {
+            saveId,
+          }),
+        ),
+      ),
+    ),
+    saveId,
+  );
+}
+
+/** Raeumt den Stand unmittelbar vor dem Speichern. */
+function putzeVorDemSchreiben(gameState: GameState): GameState {
+  return raeumeAbgeschalteteTeamPowers(
+    // TEAM-POWERS AUCH BEIM SCHREIBEN, aus demselben Grund wie der Trainingsmodus eine Zeile
+    // tiefer: der Sitzungs-Cache haelt sonst den ungeraeumten Stand am Leben. Ausserdem verlassen
+    // die Records den Spielstand so wirklich — ein Nachzug nur beim Lesen wuerde sie beim
+    // naechsten Schreiben unveraendert zurueckschreiben.
+    applyDefaultTrainingFieldsToRosteredPlayers(
+      // TRAININGSMODUS AUCH BEIM SCHREIBEN — sonst haelt der Sitzungs-Cache die Luecke am Leben.
+      // Der Nachzug beim Laden (siehe `materializePersistedSave`) erreicht bestehende Spielstaende,
+      // aber `saveGameState` legt seinen Rueckgabewert in `writeSaveSessionCache` ab; ein Lauf, der
+      // speichert und gleich wieder liest, bekaeme sonst weiter den ungeheilten Stand. Beide Wege
+      // brauchen den Nachzug, und er ist idempotent — der zweite Aufruf aendert nichts mehr.
+      slimGameStateForWrite(gameState),
+    ),
+  );
+}
+
+/**
+ * Der Stand so, wie ein Schreibvorgang ihn dem naechsten Leser hinterlaesst, ohne zu schreiben (Gesammelt speichern, `gesammelt-speichern.ts`).
+ * Die Ausgangswerte der Spieler (`playerBaselines`) kommen erst beim echten Schreiben dazu.
+ */
+export function angleichenWieBeimSchreiben(gameState: GameState, saveId: string): GameState {
+  return putzeVorDemSchreiben(normalisiereVorDemSchreiben(gameState, saveId));
+}
+
 function createPersistedSaveRecord(input: {
   saveId: string;
   name: string;
@@ -1907,20 +1956,7 @@ function createPersistedSaveRecord(input: {
   const now = new Date().toISOString();
   const createdAt = input.createdAt ?? now;
   const updatedAt = input.updatedAt ?? now;
-  const normalizedWithoutBaselines = withNormalizedSeasonDisciplineSchedule(
-    // Damit ein frisch geschriebener Stand die Endsaison schon traegt und sie nicht erst beim
-    // naechsten Laden bekommt.
-    trageEndsaisonNach(
-      normalizeLegacyRosterTargets(
-        normalizeLegacyFinanceScale(
-          withNormalizedTeamGeneralManagers(withNormalizedTeamIdentityOverrides(normalizeLegacyCashCreatorsColdSteelCodes(input.gameState)), {
-            saveId: input.saveId,
-          }),
-        ),
-      ),
-    ),
-    input.saveId,
-  );
+  const normalizedWithoutBaselines = normalisiereVorDemSchreiben(input.gameState, input.saveId);
   const phase = (label: string) => {
     if (process.env.OLY_DEBUG_SAVE_TIMING === "1") console.timeLog("createPersistedSaveRecord", label);
   };
@@ -1961,24 +1997,11 @@ function createPersistedSaveRecord(input: {
   // gesunden Wuerfen, der byte-identische Zwilling der Saison-Spielerwerte). Beim SCHREIBEN und
   // nicht beim Lesen — so kostet es einmal ein paar Millisekunden statt bei jedem Laden, und
   // bestehende Spielstaende schrumpfen beim naechsten Speichern von selbst.
-  const guardedGameState: GameState = raeumeAbgeschalteteTeamPowers(
-    // TEAM-POWERS AUCH BEIM SCHREIBEN, aus demselben Grund wie der Trainingsmodus eine Zeile
-    // tiefer: der Sitzungs-Cache haelt sonst den ungeraeumten Stand am Leben. Ausserdem verlassen
-    // die Records den Spielstand so wirklich — ein Nachzug nur beim Lesen wuerde sie beim
-    // naechsten Schreiben unveraendert zurueckschreiben.
-    applyDefaultTrainingFieldsToRosteredPlayers(
-    // TRAININGSMODUS AUCH BEIM SCHREIBEN — sonst haelt der Sitzungs-Cache die Luecke am Leben.
-    // Der Nachzug beim Laden (siehe `materializePersistedSave`) erreicht bestehende Spielstaende,
-    // aber `saveGameState` legt seinen Rueckgabewert in `writeSaveSessionCache` ab; ein Lauf, der
-    // speichert und gleich wieder liest, bekaeme sonst weiter den ungeheilten Stand. Beide Wege
-    // brauchen den Nachzug, und er ist idempotent — der zweite Aufruf aendert nichts mehr.
-      slimGameStateForWrite({
-        ...normalizedGameState,
-        playerBaselines: guardedBaselineWrite.baselines,
-        baselineWriteGuardEvents,
-      }),
-    ),
-  );
+  const guardedGameState: GameState = putzeVorDemSchreiben({
+    ...normalizedGameState,
+    playerBaselines: guardedBaselineWrite.baselines,
+    baselineWriteGuardEvents,
+  });
 
   const upsertSave = database.prepare(`
     INSERT INTO saves (

@@ -11,6 +11,7 @@ import type { AngebotKlauseln, AngebotVorgangRecord, GameState, KiGebot } from "
 import { abloeseRatenBegrenzen, abzinsungssatz, kiRatenGebot, ratenFaktor, ABLOESE_ABZINSUNG, verkaeuferKassenlage, type VerkaeuferKassenlage } from "@/lib/finance/abloese-raten";
 import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag";
 import { REGLER, SPIELRAUM, verkaeuferVorliebe, type VerkaeuferVorliebe } from "@/lib/market/angebot-verhandlung";
+import { sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { KLAUSELN, jeSpieltagMaxFuer } from "@/lib/market/klauseln";
 import { klauselnWertFuer, spieltagBonusWert } from "@/lib/market/klauseln-wert";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
@@ -57,8 +58,9 @@ export type VerkaeuferSicht = { lage: VerkaeuferKassenlage; vorliebe: Verkaeufer
 
 /** Kassenlage, Vorliebe (nur als Wort sichtbar, auch fuer Menschen) und Abzinsungssatz des Verkaeufers: so rechnet der KI-Kaeufer seine Zahlweise. */
 export function verkaeuferSicht(gameState: GameState, verkaeuferTeamId: string): VerkaeuferSicht {
-  const kasse = gameState.teams.find((team) => team.teamId === verkaeuferTeamId)?.cash ?? 0;
-  const lage = verkaeuferKassenlage(kasse, kaderJahresgehaltAmSpieltag(gameState, verkaeuferTeamId, null));
+  const stand = sichtFuerVerein(gameState, verkaeuferTeamId); // Auslandsklub: seine Kasse und sein Kader
+  const kasse = stand.teams.find((team) => team.teamId === verkaeuferTeamId)?.cash ?? 0;
+  const lage = verkaeuferKassenlage(kasse, kaderJahresgehaltAmSpieltag(stand, verkaeuferTeamId, null));
   const vorliebe = verkaeuferVorliebe(lage, verkaeuferTeamId);
   const faktor = vorliebe === "cash" ? SPIELRAUM.satzCash : vorliebe === "raten" ? SPIELRAUM.satzRaten : 1;
   return { lage, vorliebe, satz: Math.round(abzinsungssatz(lage) * faktor * 10000) / 10000 };

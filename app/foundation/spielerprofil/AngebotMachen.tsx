@@ -56,6 +56,9 @@ const ANLEGEN_GRUND: Record<string, string> = {
 /** Betrag ohne Einheit (Zahlweise-Texte haengen „C“ selbst an). */
 const ohneC = (wert: number) => geld(wert, 1).replace(/\s*C$/, "");
 
+/** Ein lebendes Gebot, das im Fenster am Gehaltsbudget scheitern wuerde: dieser Satz steht beim Paket, beim Gebot und im Verlauf. */
+export const VORSTAND_SCHEITERT_TEXT = "Der Vorstand gibt nicht genug frei, der Wechsel scheitert im Fenster.";
+
 export function AngebotMachen({
   data,
   gameState,
@@ -63,6 +66,7 @@ export function AngebotMachen({
   zahlungsplan = null,
   onZahlungsplan,
   onKontext,
+  onVorstandScheitert,
 }: {
   data: PlayerDetailDrawerData;
   gameState: GameState;
@@ -71,6 +75,7 @@ export function AngebotMachen({
   zahlungsplan?: ContractShape | null;
   onZahlungsplan?: (neu: ContractShape) => void;
   onKontext?: (kontext: VertragsKontext) => void;
+  onVorstandScheitert?: (scheitert: boolean) => void;
 }) {
   const matchdayId = gameState.matchdayState?.matchdayId ?? null;
   const aktiv = angebotVorgangFuer(gameState, matchdayId) === "neu";
@@ -213,6 +218,13 @@ export function AngebotMachen({
       clearTimeout(timer);
     };
   }, [klauselnAktiv, klauselnMarke]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Nach der Einigung mit dem Spieler zaehlt das vereinbarte Gehalt, vorher das, was er ueblicherweise will. Der Hinweis steht vor dem Ausstieg unten (Hooks).
+  const gehaltPaket = verhandlung && wunsch?.ok ? (wunsch.paket ?? null) : null;
+  const vorstandGehaltOk = !gehaltPaket?.rahmen || gehaltPaket.unterPflichtkader || (laufend?.spieler?.einig?.gehalt ?? gehaltErsteSaison) <= gehaltPaket.rahmen.gehaltFrei + 1e-9;
+  useEffect(() => {
+    onVorstandScheitert?.(!vorstandGehaltOk);
+  }, [vorstandGehaltOk, onVorstandScheitert]);
+
   if (!aktiv || !weg.meinTeamId || weg.meinTeamId === data.teamId) return null;
 
   const reglerMax = Math.max(aufRaster(Math.max(marktwert, 1) * 3), wunschBetrag != null ? aufRaster(wunschBetrag * 2) : 0, 10);
@@ -239,7 +251,6 @@ export function AngebotMachen({
   const gegenZuTeuer = Boolean(gegen) && kasseVerfuegbar != null && gegenDieseSaison > kasseVerfuegbar + 1e-9;
   const gebotZuTeuer = kasseVerfuegbar != null && abloeseDieseSaison > kasseVerfuegbar + 1e-9;
   const vorstandTransferOk = !paket?.rahmen || paket.unterPflichtkader || paketSumme <= paket.rahmen.abloeseFrei + 1e-9;
-  const vorstandGehaltOk = !paket?.rahmen || paket.unterPflichtkader || gehaltErsteSaison <= paket.rahmen.gehaltFrei + 1e-9;
   const spruch = letztes && !laufend ? verkaeuferSpruch(letztes, ohneC) : laufend ? verkaeuferSpruch(laufend, ohneC) : null;
 
   async function abschicken() {
@@ -366,6 +377,7 @@ export function AngebotMachen({
         <div data-testid="spielerprofil-angebot-laufend">
           Dein Angebot: <b>{(laufend.status === "gegenforderung" ? gegenText(laufend, ohneC) : null) ?? gebotText(laufend, ohneC)}</b>, {ANGEBOT_STATUS_TEXT[laufend.status]}
           {laufend.status === "gegenforderung" ? ". Antworte unter „Vorgemerkt“ im Transfermarkt oder im Postfach." : "."}
+          {!vorstandGehaltOk ? <span className="is-minus"> {VORSTAND_SCHEITERT_TEXT}</span> : null}
         </div>
       ) : (
         <>
@@ -373,6 +385,7 @@ export function AngebotMachen({
             <div data-testid="spielerprofil-angebot-laufend">
               Dein Gebot (Runde {laufend.runde ?? 1}): <b>{gebotText(laufend, ohneC)}</b>,{" "}
               {klubsEinig ? "die Klubs sind sich einig, der Wechsel läuft im Transferfenster" : liegtAnTeam ? "wartet auf Antwort" : nurAntworten ? "das Team will es so, nicht anders" : "das Team verlangt mehr"}.
+              {!vorstandGehaltOk ? <span className="is-minus" data-testid="spielerprofil-angebot-laufend-vorstand"> {VORSTAND_SCHEITERT_TEXT}</span> : null}
               {klauselSaetze(laufend.klauseln, ohneC).length > 0 ? <span data-testid="spielerprofil-angebot-laufend-klauseln"> Dazu: {klauselSaetze(laufend.klauseln, ohneC).join(", ")}.</span> : null}
             </div>
           ) : null}
@@ -485,7 +498,7 @@ export function AngebotMachen({
                 <span className="is-minus" data-testid="spielerprofil-angebot-paket-vorstand">Der Vorstand gibt dafür nicht genug Transferbudget frei.</span>
               ) : null}
               {!vorstandGehaltOk ? (
-                <span className="is-minus" data-testid="spielerprofil-angebot-paket-gehalt">Der Vorstand gibt dafür nicht genug Gehaltsbudget frei, der Wechsel scheitert im Fenster.</span>
+                <span className="is-minus" data-testid="spielerprofil-angebot-paket-gehalt">{VORSTAND_SCHEITERT_TEXT}</span>
               ) : null}
             </div>
           ) : null}
