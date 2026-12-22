@@ -65,7 +65,10 @@ const PRAEMISSEN = [
   "5. Reiche Klubs bieten auch über Wert. Auslandsklubs sind dafür da, unseren Teams Spieler abzuwerben. Gebäude sind Luxus.",
   "6. Jedes Team spielt nach seiner Identität; Stärke und Bedarf zuerst, die Geschichte gleich danach.",
   "Preise in C (MW = Marktwert), Gehälter je Saison. Transfers gibt es nur in zwei Fenstern (Saisonmitte, Saisonwechsel).",
-  "Antworte knapp, Begründungen höchstens ein kurzer Satz. Im Feld „auffaellig“ meldest du nur Dinge, die nach einem Fehler im Spiel aussehen (widersprüchliche Zahlen, unmögliche Angebote, falsche Budgets, unlogische Sperren); sonst leer.",
+  "WOZU DU MITSPIELST (Chris 22.12.): Dein Klub muss nicht besser dastehen als andere. Entscheide vernünftig und gut, aber vor allem sollen die Mechaniken sauber werden, mehr Interaktion zwischen Klubs entstehen und Wirtschaft und Welt stimmig sein.",
+  "Antworte knapp, Begründungen höchstens ein kurzer Satz.",
+  "Bei JEDER Entscheidung: „gefehlt“ = in wenigen Worten, was dir dafür gefehlt hat oder unlogisch war (Information, Aktion, Antwort, Preis, Sperre); sonst leer. Nicht erfinden.",
+  "„auffaellig“: was darüber hinaus auffällt. bereich = mechanik (du wolltest etwas Sinnvolles und das Spiel lässt es nicht zu, rechnet komisch oder reagiert unlogisch), interaktion (ein Gespräch endet zu früh, eine Antwort oder ein Grund fehlt, es passiert zu wenig zwischen Klubs), wirtschaft (Preise, Gehälter, Kassen, Kadergrößen wirken nicht stimmig) oder fehler (widersprüchliche Zahlen, falsche Budgets). „regel“ = dein Vorschlag für eine feste Regel. Sonst leer.",
 ].join("\n");
 const SYSTEM_TEAM = `${PRAEMISSEN}\nDu bist der Manager eines Liga-Teams und entscheidest selbst. Rate nicht: nimm nur Kennungen aus den Listen.`;
 const SYSTEM_KLUB = `${PRAEMISSEN}\nDu bist der Manager eines Auslandsklubs. Du willst deinen Kader verstärken. Gib nur Geld aus, das du hast, und halte dein Gehalt dauerhaft unter deinen Einnahmen. Nimm nur Kennungen aus den Listen.`;
@@ -75,25 +78,25 @@ const liste = (items: Json) => ({ type: "array", items });
 const text = { type: "string" };
 const zahl = { type: "number" };
 const ganz = { type: "integer" };
-const auffaellig = liste(obj({ was: text, details: text }));
 const wahl = (...werte: string[]) => ({ type: "string", enum: werte });
+const auffaellig = liste(obj({ bereich: wahl("mechanik", "interaktion", "wirtschaft", "fehler"), was: text, details: text, regel: text }));
 
-export const SCHEMA_ANGEBOTE = obj({ angebote: liste(obj({ id: text, antwort: wahl("annehmen", "gegenfordern", "ablehnen"), gegenBetrag: zahl, warum: text })), auffaellig });
+export const SCHEMA_ANGEBOTE = obj({ angebote: liste(obj({ id: text, antwort: wahl("annehmen", "gegenfordern", "ablehnen"), gegenBetrag: zahl, warum: text, gefehlt: text })), auffaellig });
 export const SCHEMA_TEAM = obj({
   angebote: SCHEMA_ANGEBOTE.properties!.angebote,
-  vertraege: liste(obj({ playerId: text, entscheidung: wahl("verlaengern", "auslaufen"), laufzeit: ganz, gehaltMax: zahl, warum: text })),
-  verkaufen: liste(obj({ playerId: text, warum: text })),
-  kaeufe: liste(obj({ playerId: text, angebot: zahl, hoechstpreis: zahl, warum: text })),
-  vorvertraege: liste(obj({ playerId: text, gehalt: zahl, laufzeit: ganz, warum: text })),
+  vertraege: liste(obj({ playerId: text, entscheidung: wahl("verlaengern", "auslaufen"), laufzeit: ganz, gehaltMax: zahl, warum: text, gefehlt: text })),
+  verkaufen: liste(obj({ playerId: text, warum: text, gefehlt: text })),
+  kaeufe: liste(obj({ playerId: text, angebot: zahl, hoechstpreis: zahl, warum: text, gefehlt: text })),
+  vorvertraege: liste(obj({ playerId: text, gehalt: zahl, laufzeit: ganz, warum: text, gefehlt: text })),
   training: obj({ intensitaet: wahl("beibehalten", "light", "normal", "hard"), fokus: wahl("POW", "SPE", "MEN", "SOC", "BALANCED", "RECOVERY") }),
   kredit: obj({ betrag: ganz, laufzeit: ganz }),
   auffaellig,
 });
 export const SCHEMA_KLUB = obj({
-  bieten: liste(obj({ playerId: text, betrag: zahl, warum: text })),
-  kaufen: liste(obj({ playerId: text, hoechstpreis: zahl, warum: text })),
-  verlaengern: liste(obj({ playerId: text, ja: { type: "boolean" }, warum: text })),
-  verkaufAb: liste(obj({ playerId: text, preis: zahl, warum: text })),
+  bieten: liste(obj({ playerId: text, betrag: zahl, warum: text, gefehlt: text })),
+  kaufen: liste(obj({ playerId: text, hoechstpreis: zahl, warum: text, gefehlt: text })),
+  verlaengern: liste(obj({ playerId: text, ja: { type: "boolean" }, warum: text, gefehlt: text })),
+  verkaufAb: liste(obj({ playerId: text, preis: zahl, warum: text, gefehlt: text })),
   auffaellig,
 });
 
@@ -131,6 +134,25 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
   const zeile = (datei: string, eintrag: Json) => fs.appendFileSync(path.join(ordner, datei), `${JSON.stringify(eintrag)}\n`);
   const stempel = (gs: any) => ({ saison: Number(String(gs.season.id).replace(/\D/g, "")), spieltag: gebuchteSpieltage(gs), saisonId: gs.season.id as string });
   const protokoll = (gs: any, eintrag: Json) => zeile("protokoll.jsonl", { ...stempel(gs), ...eintrag });
+  /** Was aus den Zuegen dieses Klubs seit seiner letzten Frage wurde, damit Claude unlogische Reaktionen des Spiels sieht. */
+  const rueckmeldung = (wer: string, name: (id: string) => string) => {
+    const datei = path.join(ordner, "protokoll.jsonl");
+    if (!fs.existsSync(datei)) return "";
+    const eigene = fs.readFileSync(datei, "utf8").split("\n").filter(Boolean).map((z) => JSON.parse(z)).filter((e) => e.wer === wer);
+    let ab = 0;
+    eigene.forEach((e, i) => {
+      if (e.art === "frage" || e.art === "klub") ab = i + 1;
+    });
+    const zeilen = eigene
+      .slice(ab)
+      .filter((e) => ["kauf", "vertrag", "verkauf", "vorvertrag", "kredit", "angebot", "gegenfordern", "freigabe", "ausland_welle", "ausland_verkauf"].includes(e.art))
+      .slice(-12)
+      .map((e) => {
+        const zusatz = [e.gebot != null ? `dein Gebot ${e.gebot}` : null, e.gegen != null ? `Gegenforderung ${e.gegen}` : null, e.grund ? `Grund ${e.grund}` : null].filter(Boolean).join(", ");
+        return `- ${e.art}${e.playerId ? ` ${name(e.playerId)}` : ""}: ${e.ergebnis}${zusatz ? ` (${zusatz})` : ""}`;
+      });
+    return zeilen.length ? `WAS AUS DEINEM LETZTEN ZUG WURDE:\n${zeilen.join("\n")}` : "";
+  };
   const gemeldet = new Set<string>();
   const fehler = (gs: any, was: string, wer: string, details: string, quelle: "claude" | "skript") => {
     const s = stempel(gs);
@@ -297,7 +319,8 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
     const liga = (id: string) => w.eintrag.get(id)?.teamId ?? null;
     // Ligaspieler im letzten Vertragsjahr sind nicht gegen Abloese zu haben (nur Vorvertrag).
     const nurVorvertrag = (id: string) => liga(id) != null && w.eintrag.get(id)?.contractLength === 1 && vorvertragAktivFuer(gs);
-    const gewaehlt = [
+    // Am Saisonende sperrt das Spiel Kaeufe (Phase Saisonabschluss); gekauft wird erst nach dem Saisonwechsel.
+    const gewaehlt = moment === "ende" ? [] : [
       ...bewertet.filter((x: any) => liga(x.c.playerId) != null && !nurVorvertrag(x.c.playerId)).slice(0, 8),
       ...bewertet.filter((x: any) => w.klubVon.has(x.c.playerId)).slice(0, 4),
       ...bewertet.filter((x: any) => liga(x.c.playerId) == null && !w.klubVon.has(x.c.playerId)).slice(0, 5),
@@ -338,10 +361,13 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
         })
         .join("\n")}`);
     }
-    teile.push(`MÖGLICHE ZUGÄNGE (0 bis 4, in deiner Reihenfolge; „angebot“ = erstes Gebot, „hoechstpreis“ = bis hierhin gehst du bei einer Gegenforderung mit; unter „verkaufen“ nennst du eigene Spieler, die du sofort abgibst):\n${kaufZeilen.join("\n")}`);
+    if (moment === "ende") teile.push("Jetzt sind keine Käufe möglich (erst nach dem Saisonwechsel); „kaeufe“ bleibt leer.");
+    else teile.push(`MÖGLICHE ZUGÄNGE (0 bis 4, in deiner Reihenfolge; „angebot“ = erstes Gebot, „hoechstpreis“ = bis hierhin gehst du bei einer Gegenforderung mit; unter „verkaufen“ nennst du eigene Spieler, die du sofort abgibst):\n${kaufZeilen.join("\n")}`);
     teile.push(
       `${moment === "start" ? "Lege Trainingshärte und Schwerpunkt fest." : "Training nur ändern, wenn nötig (sonst „beibehalten“)."} Kredit: betrag in ganzen C, 0 = keiner; laufzeit 1 bis 5 Saisons. Leere Listen sind erlaubt.`,
     );
+    const rueck = rueckmeldung(teamId, w.name);
+    if (rueck) teile.splice(1, 0, rueck);
     return { gs, user: teile.join("\n\n"), angebote, codeVertraege, codeKauf, gewaehlt: gewaehlt.map((x: any) => x.c.playerId as string) };
   }
 
@@ -460,7 +486,16 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
 
   function meldeAuffaellig(wer: string, eintraege: any[] | undefined) {
     const gs = gsNow();
-    for (const a of eintraege ?? []) fehler(gs, String(a.was), wer, String(a.details), "claude");
+    for (const a of eintraege ?? []) zeile("hinweise.jsonl", { ...stempel(gs), wer, bereich: a.bereich, was: a.was, details: a.details, regel: a.regel });
+  }
+
+  /** Die „gefehlt“-Felder aller Entscheidungen einer Antwort. */
+  function meldeGefehlt(wer: string, antwort: Json) {
+    const gs = gsNow();
+    for (const [art, eintraege] of Object.entries(antwort)) {
+      if (art === "auffaellig" || !Array.isArray(eintraege)) continue;
+      for (const e of eintraege) if (String(e?.gefehlt ?? "").trim()) zeile("gefehlt.jsonl", { ...stempel(gs), wer, art, text: String(e.gefehlt).trim() });
+    }
   }
 
   // ---- Nachgemachte Antworten (Probelauf ohne API) ---------------------------------------------------------------------------
@@ -514,6 +549,7 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
       for (const v of (j.vorvertraege ?? []).slice(0, 3)) vorvertrag(teamId, v);
       training(teamId, j.training);
       meldeAuffaellig(teamId, j.auffaellig);
+      meldeGefehlt(teamId, j);
     }
     return ausgefallen;
   }
@@ -566,7 +602,10 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
             .join("\n")}`,
           `SPIELER ANDERER AUSLANDSKLUBS (unter „kaufen“: wen du am Saisonende holen willst, mit Höchstpreis; höchstens 2):\n${fremde.map((e: any) => `[${e.id}] ${w.name(e.id)} | MW ${r1(e.mw)} | bei ${w.teamName(e.von)}`).join("\n") || "keine (nach Spielregel gerade nicht möglich)"}`,
           "Unter „verlaengern“ entscheidest du JEDEN auslaufenden Vertrag. Unter „verkaufAb“ nennst du deine Preise für eigene Spieler, falls jemand anfragt (preis 0 = unverkäuflich); nur für Spieler, bei denen dir das wichtig ist.",
-        ].join("\n\n");
+          rueckmeldung(klubId, w.name),
+        ]
+          .filter(Boolean)
+          .join("\n\n");
         return [{ klubId, user, erlaubt: [...zeigen.values()].filter((e) => e.darf), fremde, kader: klub.spieler, saison, gesperrt, alle: geprueft.length }];
       });
     });
@@ -601,6 +640,7 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
       };
       protokoll(gs, { art: "klub", wer: f.klubId, moment, gesperrt: `${f.gesperrt}/${f.alle}`, erlaubtGezeigt: f.erlaubt.length, claude: j });
       meldeAuffaellig(f.klubId, j.auffaellig);
+      meldeGefehlt(f.klubId, j);
     }
     fs.writeFileSync(vorgabenDatei, JSON.stringify(vorgaben, null, 1));
   }
@@ -658,6 +698,29 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
       .sort((a, b) => b.length - a.length)
       .map((g) => `## ${g[0].was} (${g.length}×, gemeldet von ${g[0].quelle === "claude" ? "Claude, ungeprüft" : "Skript"})\n${g.slice(0, 5).map((e) => `- ${e.wer}, Saison ${e.saison}, Spieltag ${e.spieltag}: ${e.details}`).join("\n")}${g.length > 5 ? `\n- … und ${g.length - 5} weitere` : ""}`);
     fs.writeFileSync(path.join(ordner, "fehlerliste.md"), `# Fehlerliste${k.attrappe ? " (Attrappenlauf)" : ""}\n\n${md.join("\n\n") || "Nichts aufgefallen."}\n`);
+
+    const lese = (name: string): Json[] => {
+      const d = path.join(ordner, name);
+      return fs.existsSync(d) ? fs.readFileSync(d, "utf8").trim().split("\n").filter(Boolean).map((z) => JSON.parse(z)) : [];
+    };
+    const hinweise = lese("hinweise.jsonl");
+    const teile = (["mechanik", "interaktion", "wirtschaft", "fehler"] as const).map((bereich) => {
+      const liste = hinweise.filter((h) => h.bereich === bereich);
+      return `## ${bereich} (${liste.length}, ungeprüft)\n${liste.map((h) => `- ${h.was}: ${h.details}${h.regel ? ` Vorschlag: ${h.regel}` : ""} (${h.wer}, S${h.saison}/${h.spieltag})`).join("\n") || "nichts"}`;
+    });
+    const gefehlt = lese("gefehlt.jsonl");
+    teile.push(
+      `## Bei einer Entscheidung gefehlt (${gefehlt.length})\n${[...new Set(gefehlt.map((g) => g.art))]
+        .map((art) => `### ${art}\n${gefehlt.filter((g) => g.art === art).map((g) => `- ${g.text} (${g.wer}, S${g.saison}/${g.spieltag})`).join("\n")}`)
+        .join("\n") || "nichts"}`,
+    );
+    const ausgang = new Map<string, number>();
+    for (const e of lese("protokoll.jsonl")) if (["angebot", "gegenfordern", "kauf", "vorvertrag", "vertrag", "verkauf", "ausland_welle", "ausland_verkauf", "ausland"].includes(e.art)) {
+      const s = `${e.art} | ${String(e.ergebnis).split(":")[0]}`;
+      ausgang.set(s, (ausgang.get(s) ?? 0) + 1);
+    }
+    teile.push(`## Wie die Gespräche der Claude-Teams ausgingen\n| Art | Ergebnis | Anzahl |\n|---|---|---|\n${[...ausgang].sort().map(([s, n]) => `| ${s} | ${n} |`).join("\n")}`);
+    fs.writeFileSync(path.join(ordner, "befunde.md"), `# Befunde: Mechaniken, Interaktion, Wirtschaft${k.attrappe ? " (Attrappenlauf)" : ""}\n\n${teile.join("\n\n")}\n`);
   }
 
   // ---- Anschluss an den Messlauf ----------------------------------------------------------------------------------------------
