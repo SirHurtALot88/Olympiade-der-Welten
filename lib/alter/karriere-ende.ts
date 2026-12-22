@@ -28,7 +28,8 @@ import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlich
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
 import { normalizePlayerAttributes } from "@/lib/training/organic-season-progression";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
-import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala, gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
+import { mittelAttribute, streckeProfil } from "@/lib/alter/attribut-streckung";
+import { attributSkalaAktivFuer, attributSkalaFaktorFuer, gesamtwertAufAlteSkala, gesamtwertAufNeueSkala, schnittAufSpielSkala } from "@/lib/resolve/attribut-skala";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { getPotentialBand } from "@/lib/progression/player-potential-service";
 
@@ -68,10 +69,10 @@ export const KARRIERE_ZAHLEN = {
    */
   neu8: { potenzialZug: 0.5, potenzialStreuung: 10, startVon: 0.62, startBis: 0.8 },
   /**
-   * Stempel `wachstumsBremse` (22.12., Chris: "der start AVG von wiedergeburten liegt bei ca 65% toleranz 62-68"): Anteil am GRUNDSCHNITT aus der Datenbank
+   * Stempel `wachstumsBremse` (22.12., Chris: "vllt 58-63%? sonst uebertrifft er sich ja recht leicht"): Anteil am GRUNDSCHNITT aus der Datenbank
    * (nicht an den angepassten Werten), Profil bleibt, je Attribut +-`attributStreuungProzent` %. Der Schnitt des Spielers liegt in der Spanne. `wunderChance`: Wunderkinder (Potenzial 90 bis 99) sind die Ausnahmetalente der Wachstumskurve und darum etwas haeufiger als ohne die Regel.
    */
-  wachstumsBremse: { startVon: 0.62, startBis: 0.68, attributStreuungProzent: 5, wunderChance: 0.03 },
+  wachstumsBremse: { startVon: 0.58, startBis: 0.63, attributStreuungProzent: 5, wunderChance: 0.03 },
   /**
    * Seltene Wunderkinder (PM-Entscheid 21.12., nur „neu8“): etwa 0,4 % der Wiedergeburten bekommen ein Potenzial von 90 bis 99 (zieht die Obergrenze 95 durch), sonst bleibt die Spitze eng.
    * Eigener Zufallsstrom je Spieler und Saison, die uebrigen Zuege bleiben unberuehrt. Ein Regler, kein Deckel: 0 schaltet sie ab.
@@ -293,6 +294,12 @@ export function originalForm(aktuell: Record<PlayerGeneratorAttributeName, numbe
   return aus;
 }
 
+/** Echte (Datenbank-)Attribute in die gespeicherte Skala: in gestreckten Spielen dieselbe Abbildung wie beim Anlegen des Spiels, sonst unveraendert. */
+export function aufSpielSkala(gameState: GameState, echt: Record<PlayerGeneratorAttributeName, number>): Record<PlayerGeneratorAttributeName, number> {
+  if (!attributSkalaAktivFuer(gameState)) return echt;
+  return streckeProfil(echt, schnittAufSpielSkala(gameState, mittelAttribute(echt)!)) as Record<PlayerGeneratorAttributeName, number>;
+}
+
 /**
  * Die Attribute eines Lebens aus den Grundwerten (Stempel `wachstumsBremse`): `anteil` des Grundschnitts, Profil der Grundwerte, je Attribut +-`attributStreuungProzent` %.
  * Danach wird auf den Ziel-Schnitt nachgezogen, damit der Spieler genau bei `anteil` landet.
@@ -357,7 +364,7 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
     const spanne = grund ? z.wachstumsBremse : zahlen;
     const startAnteil = spanne.startVon + rnd() * (spanne.startBis - spanne.startVon);
     const attribute = grund
-      ? attributeAusGrundwerten(grund as unknown as Record<PlayerGeneratorAttributeName, number>, startAnteil, rnd)
+      ? aufSpielSkala(gameState, attributeAusGrundwerten(grund as unknown as Record<PlayerGeneratorAttributeName, number>, startAnteil, rnd))
       : neueAttribute(neu8 ? originalForm(alteAttribute, potenzialVon.get(e.playerId)?.hiddenAttributeCeiling) : alteAttribute, gesamtwertAufNeueSkala(gameState, neuPotenzial * startAnteil), rnd);
     const verlauf = ziehVerdeckterVerlauf(rnd);
 

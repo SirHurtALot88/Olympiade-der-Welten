@@ -4,7 +4,7 @@
  * Anlass, Chris 22.12.: „Spielerwachstum staerker bremsen, ja.“ Messlauf 7: ein Viertel der Spieler legt je Saison mehr als 30 Attributpunkte zu (die Juengsten im Schnitt +36 bis +41).
  *
  *   "neu"  Die weiche Saisonbremse kommt aus der Wachstumskurve (Ziel-Zuwachs je Alter, Grundschnitt und Talent; Schnitt der Attribute laeuft unter 80 aus),
- *          fuer Kader und Spieler ohne Kader gleich; Wiedergeborene starten bei 62 bis 68 % ihres Grundschnitts aus der Datenbank (`KARRIERE_ZAHLEN.wachstumsBremse`). Kein Deckel.
+ *          fuer Kader und Spieler ohne Kader gleich; Wiedergeborene starten bei 58 bis 63 % ihres Grundschnitts aus der Datenbank (`KARRIERE_ZAHLEN.wachstumsBremse`). Kein Deckel.
  *   "alt"  Bremse und Wiedergeburt wie in "neu8"
  *
  * Der Wiedergeburts-Start ist EINZELN umstellbar (er aendert einen Wert von Chris vom 21.12.): `OLY_WIEDERGEBURT_START=alt` schreibt `wiedergeburt: "alt"` in den Stempel
@@ -16,7 +16,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
-import { attributSkalaFaktorFuer } from "@/lib/resolve/attribut-skala";
+import { attributSkalaFaktorFuer, schnittAufEchteSkala, schnittAufSpielSkala } from "@/lib/resolve/attribut-skala";
 import { reinerSchnitt, wachstumsZiel, type WachstumsZiel } from "@/lib/training/wachstums-kurve";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
@@ -122,16 +122,18 @@ export function wachstumsZielFuer(gameState: BremsQuelle | null | undefined, spi
   const grund = grundSchnittFuer(gameState!, spieler.playerId);
   if (grund == null) return undefined;
   return wachstumsZiel({
-    schnitt: reinerSchnitt(spieler.saisonStart as never),
+    // Kurve, Grundwerte und Grenze 80 rechnen in echten Werten (Datenbank-Skala); gestreckte Attribute werden vorher zurueckgerechnet.
+    schnitt: schnittAufEchteSkala(gameState as never, reinerSchnitt(spieler.saisonStart as never)),
     alter: spieler.alter,
     grund,
     talent: gameState!.playerLifecycle?.find((l) => l.playerId === spieler.playerId)?.entwicklung,
     potenzial: gameState!.playerPotential?.find((r) => r.playerId === spieler.playerId)?.hiddenPotentialScore,
     skala: attributSkalaFaktorFuer(gameState as never),
+    aufSpielSkala: (echt) => schnittAufSpielSkala(gameState as never, echt),
   });
 }
 
-/** Gilt der Wiedergeburts-Start der Wachstumsbremse (62 bis 68 % des Grundschnitts)? Nur mit ihr und solange der Stempel nicht `wiedergeburt: "alt"` traegt. */
+/** Gilt der Wiedergeburts-Start der Wachstumsbremse (58 bis 63 % des Grundschnitts)? Nur mit ihr und solange der Stempel nicht `wiedergeburt: "alt"` traegt. */
 export function wiedergeburtsStartNeuAktivFuer(gameState: Quelle | null | undefined): boolean {
   return wachstumsBremseAktivFuer(gameState) && gameState?.seasonState?.wachstumsBremse?.wiedergeburt !== "alt";
 }

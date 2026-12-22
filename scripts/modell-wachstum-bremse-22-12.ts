@@ -6,7 +6,7 @@
  *
  * "Normale" = nie wiedergeboren (erstes Leben). Mit `--verlauf 99` bekommen die Wiedergeborenen des ERSTEN Wechsels alle dieses Potenzial; ausgegeben wird ihr Weg von 18 an.
  *
- *   OLY_APP_SQLITE_PATH=/tmp/x.sqlite npx tsx scripts/modell-wachstum-bremse-22-12.ts --save <id> [--saisons 8] [--verlauf 99] [--variante alt|neu] [--start-von 0.62 --start-bis 0.68]
+ *   OLY_APP_SQLITE_PATH=/tmp/x.sqlite npx tsx scripts/modell-wachstum-bremse-22-12.ts --save <id> [--saisons 8] [--verlauf 99] [--variante alt|neu] [--gestreckt] [--start-von 0.58 --start-bis 0.63]
  */
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -47,6 +47,16 @@ function main() {
   if (!save) throw new Error(`Spielstand ${saveId} nicht gefunden`);
   let g = save.gameState;
   const saisons = Number(arg("--saisons", "8"));
+  // Ohne `--gestreckt` ein neues Spiel ohne Streckung (Chris, 22.12.): Grundwerte der Datenbank als Start, kein Anker.
+  if (!process.argv.includes("--gestreckt")) {
+    const grund = new Map((g.playerBaselines ?? []).map((b) => [b.playerId, b.attributes] as const));
+    g = {
+      ...g,
+      players: g.players.map((p) => ({ ...p, attributeSheetStats: { ...p.attributeSheetStats, ...grund.get(p.id) } as Player["attributeSheetStats"] })),
+      playerPotential: (g.playerPotential ?? []).map(({ hiddenAttributeCeiling: _d, ...r }) => r),
+      seasonState: { ...g.seasonState, attributSkalaAnker: null },
+    };
+  }
   // Variante "neu" setzt den Stempel wie beim Anlegen eines neuen Spiels; die Regler lassen sich zum Eichen ueberschreiben (nur in diesem Prozess).
   const variante = arg("--variante", "alt");
   const karriere = KARRIERE_ZAHLEN.wachstumsBremse as { startVon: number; startBis: number };

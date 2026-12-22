@@ -1,7 +1,7 @@
 /**
  * WACHSTUMSKURVE (22.12., Stempel `wachstumsBremse`, Doku `docs/regeln/wachstums-bremse.md`). Rein, ohne Spielstand.
  * Chris 22.12.: "max target 5 staerke pro season fuer ausnahmetalente 4 sind stark 3 sind gut aber hinten raus muesste es auch mal wieder runter gehen" und
- * "dass der schnitt der reinen attribute nicht 80 irgendwann uebersteigt". Mass ist der Schnitt der zwoelf Attribute.
+ * "dass der schnitt der reinen attribute nicht 80 irgendwann uebersteigt". Mass ist der ECHTE Schnitt der zwoelf Attribute (Datenbank-Skala), auch in gestreckten Spielen.
  *
  * Jeder Spieler hat eine Zielhoehe aus dem Grundschnitt der Datenbank, der Talentart und (nur Ausnahmetalente) dem Potenzial; sie bleibt unter `ende`; in der Buchung kommt der Schnitt damit nicht dauerhaft ueber 80. Vom Zuwachs aus Training und
  * Einsatz kommt der Anteil `q` aus dem Abstand zur Zielhoehe an: viel Training bringt anteilig mehr, nahe an der Zielhoehe wird es wenig. Darueber liegt eine weiche Grenze
@@ -9,17 +9,17 @@
  */
 export const WACHSTUMS_KURVE = {
   /** Zielhoehe = Grundschnitt x `faktor` x Talent + `aufstieg` x (`aufstiegBis` - Grundschnitt) fuer schwache Grundwerte, ab `weichAb` weich gegen `ende`. */
-  ziel: { faktor: 1.14, aufstieg: 0.8, aufstiegBis: 60, weichAb: 79, ende: 82 },
+  ziel: { faktor: 1.14, aufstieg: 0.3, aufstiegBis: 60, weichAb: 78, ende: 81 },
   /** Ausnahmetalente: Potenzial ab `abPotenzial` hebt die Zielhoehe auf mindestens `ziel`. */
   ausnahme: { abPotenzial: 90, ziel: 79.5 },
   /** Ankommender Anteil: (Abstand zur Zielhoehe / `spanne`) hoch `form`, zwischen `rest` (kein Deckel) und `hoechstens`; ab `bisAlter` + 1 nur noch `rest`. */
-  anteil: { spanne: 22, form: 0.75, hoechstens: 1, rest: 0.01, bisAlter: 29 },
+  anteil: { spanne: 10, form: 1, hoechstens: 1.8, rest: 0.01, bisAlter: 29 },
   /**
    * Weiche Grenze des Tempos (Schnitt je Saison, Talentart obenauf): voll bei Zielhoehe ab `vollAb`, darunter anteilig bis `mindestens`; dazu der Anteil nach Alter [bis Alter, Anteil].
    * Nahe an der Zielhoehe hoechstens `jeAbstand` x Abstand (mindestens `nahMindestens`).
    * Frei bis `frei` x Tempo, dann ausgleitend auf (`frei` + `weite`) x Tempo; darueber bleibt `rest` vom Zuwachs.
    */
-  tempo: { jeSaison: 4, frei: 0.85, weite: 0.25, rest: 0.02, vollAb: 78, mindestens: 0.7, jeAbstand: 0.35, nahMindestens: 0.3, alter: [[23, 1], [26, 0.8], [Infinity, 0.6]] as ReadonlyArray<readonly [number, number]> },
+  tempo: { jeSaison: 4.5, frei: 0.85, weite: 0.25, rest: 0.02, vollAb: 78, mindestens: 0.7, jeAbstand: 0.8, nahMindestens: 0.3, alter: [[23, 1], [26, 0.8], [Infinity, 0.6]] as ReadonlyArray<readonly [number, number]> },
   /** Talentart: [Faktor auf die Zielhoehe, Faktor auf das Tempo]. */
   talent: { wunder: [1.04, 1.2], blitz: [1.02, 1.1], schnell: [1.01, 1.05], normal: [1, 1], langsam: [0.99, 0.85], stockend: [0.97, 0.7] } as Record<string, readonly [number, number]>,
 };
@@ -49,8 +49,11 @@ export type WachstumsZiel = {
   tempo: number;
 };
 
-/** Anteil und Tempo einer Saison; `skala` = Streckungsfaktor der Attribute. */
-export function wachstumsZiel(input: { schnitt: number; alter: number; grund: number; talent?: string | null; potenzial?: number | null; skala: number }): WachstumsZiel {
+/**
+ * Anteil und Tempo einer Saison. `schnitt` und `grund` sind ECHTE Schnitte (Datenbank-Skala). In gestreckten Spielen ist `skala` der Streckungsfaktor der Netto-Budgets und
+ * `aufSpielSkala` die Abbildung echter Schnitt -> gespeicherter Schnitt; ohne Streckung fehlen beide Wirkungen (1 und Identitaet).
+ */
+export function wachstumsZiel(input: { schnitt: number; alter: number; grund: number; talent?: string | null; potenzial?: number | null; skala: number; aufSpielSkala?: (echt: number) => number }): WachstumsZiel {
   const { spanne, form, hoechstens, rest, bisAlter } = WACHSTUMS_KURVE.anteil;
   const ziel = zielSchnitt(input.grund, input.talent, input.potenzial);
   const abstand = ziel - input.schnitt;
@@ -60,7 +63,8 @@ export function wachstumsZiel(input: { schnitt: number; alter: number; grund: nu
   const nachHoehe = Math.max(mindestens, Math.min(1, ziel / vollAb));
   // Nahe an der Zielhoehe wird auch das Tempo klein, sonst traegt viel Zuwachs (Potenzial 99) glatt darueber hinaus.
   const schnittJeSaison = Math.min(jeSaison * nachAlter * nachHoehe * talentVon(input.talent)[1], Math.max(nahMindestens, jeAbstand * Math.max(0, abstand)));
-  return { anteil, tempo: (12 * schnittJeSaison) / input.skala };
+  const zu = input.aufSpielSkala ?? ((x: number) => x);
+  return { anteil, tempo: (12 * (zu(input.schnitt + schnittJeSaison) - zu(input.schnitt))) / input.skala };
 }
 
 /** Tagesfaktor aus dem bisherigen Netto der Saison. */

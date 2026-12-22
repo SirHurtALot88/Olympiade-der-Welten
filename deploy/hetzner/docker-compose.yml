@@ -555,7 +555,7 @@ services:
       OLY_KI_NOTKADER: ${OLY_KI_NOTKADER:-}
       # wachstums-bremse (lib/resolve/wachstums-bremse.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_WACHSTUMS_BREMSE: ${OLY_WACHSTUMS_BREMSE:-}
-      # wachstums-bremse, Teil Wiedergeburt: leer = Start 62 bis 68 % des Grundschnitts, "alt" = 62 bis 80 % vom Potenzial (nur neue Spiele), die Bremse bleibt.
+      # wachstums-bremse, Teil Wiedergeburt: leer = Start 58 bis 63 % des Grundschnitts, "alt" = 62 bis 80 % vom Potenzial (nur neue Spiele), die Bremse bleibt.
       OLY_WIEDERGEBURT_START: ${OLY_WIEDERGEBURT_START:-}
       # vertragsende-ohne-geld (lib/resolve/vertragsende-ohne-geld.ts, docs/regeln/vertragsende-ohne-geld.md): nur neue Spiele, Vertragsende bringt auch beim ersten Draft-Vertrag 0. "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_VERTRAGSENDE_OHNE_GELD: ${OLY_VERTRAGSENDE_OHNE_GELD:-}
