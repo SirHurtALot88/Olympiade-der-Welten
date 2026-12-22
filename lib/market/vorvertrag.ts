@@ -3,7 +3,7 @@
  * mit dem Spieler (kein Klub-Gespraech, keine Abloese). Der Spieler entscheidet zwischen den Angeboten und seinem eigenen Klub und wechselt beim
  * Saisonwechsel direkt (`vorvertrag-vollzug.ts`); er ist dazwischen nie vereinslos.
  *
- * Die Antwort des Spielers kommt aus der BESTEHENDEN Verhandlung (`previewLocalTransfermarktBuy`: Wechselwille und Verdikt); angeboten werden kann nur, was
+ * Die Antwort des Spielers kommt aus der BESTEHENDEN Verhandlung (`kaufAntwortDesSpielers` aus der Kaufvorschau: Wechselwille und Verdikt); angeboten werden kann nur, was
  * er annehmen wuerde. Mehrere Angebote und der eigene Klub werden ueber Punkte verglichen (`vorvertragPunkte`), der eigene Klub gewinnt bei Gleichstand.
  */
 import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
@@ -17,7 +17,7 @@ import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
 import { kaufReserviertGesamt, kiAntwortetFuer } from "@/lib/market/angebot-vorgang";
 import { vorvertragAltersGrenzeFuer } from "@/lib/market/vorvertrag-alter";
-import { previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
+import { kaufAntwortDesSpielers } from "@/lib/market/transfermarkt-local-service";
 import {
   VORVERTRAG,
   mitVorvertraegen,
@@ -68,7 +68,7 @@ function runde(wert: number): number {
 
 function vorschau(gameState: GameState, saveId: string, teamId: string, playerId: string, eingabe: { gehalt?: number; laufzeit?: number; aufschlag?: number }) {
   try {
-    return previewLocalTransfermarktBuy({
+    return kaufAntwortDesSpielers({
       saveId,
       seasonId: gameState.season.id,
       teamId,
