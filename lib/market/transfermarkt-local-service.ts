@@ -75,6 +75,7 @@ import {
   baueSoldCooldownBlocker,
   buildSoldPlayerSeasonBans,
   getSoldPlayerSeasonBan,
+  rueckkehrMindestAbloese,
   SOLD_PLAYER_SEASON_COOLDOWN_OVERRIDE_WARNING,
 } from "@/lib/market/transfer-sold-cooldown";
 import {
@@ -1606,7 +1607,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
       ? Math.max(0, roundValue(params.purchasePriceOverride))
       : null;
   // VEREINSLOS_ABLOESE (20.12.): wer keinen Verein hat, kostet ausserhalb des Drafts keine Abloese (nur Handgeld); der Marktwert bleibt Referenz.
-  const purchasePrice = purchasePriceOverride ?? vereinslosKaufpreis(gameState, marketValueReference, { draftFestkonditionen: params.draftFestkonditionen, transferSource: params.transferSource });
+  const purchasePrice = kaufpreisMitRueckkehr(gameState, params, purchasePriceOverride ?? vereinslosKaufpreis(gameState, marketValueReference, { draftFestkonditionen: params.draftFestkonditionen, transferSource: params.transferSource }));
   // GEHALTSKURVE (L1): neue Vertraege (Kauf, Draft) tragen den Statusfaktor; 1 solange der Stempel alt ist.
   const gehaltskurveFaktor = player ? gehaltskurveFaktorFuer(gameState, player) : 1;
   const salaryOhneKurve = player ? getPlayerSalary(player) : null;
@@ -1692,7 +1693,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     blockingReasons.push(new TransferWindowClosedError("buy_players", gameState).reason);
   }
   // GLOBALE VERKAUFS-SPERRE (Chris 22.11.): fuer alle Teams, Mensch wie KI; Notfall-Nachbesetzung unter dem Kader-Minimum darf sie
-  // umgehen, aber NIE fuer den eigenen Abgang (Rueckkauf gibt es nicht).
+  // umgehen, aber NIE fuer den eigenen Abgang (Rueckkauf nach Verkauf oder Aufloesung gibt es nicht; ein ausgelaufener Vertrag sperrt nicht).
   const soldBan = getSoldPlayerSeasonBan({ gameState, playerId: params.playerId });
   const bypassErlaubt = (Boolean(params.bypassSoldThisSeasonCooldown) || mindestkaderSperreFrei(gameState, params.teamId, rosterBefore, vereinslosMarktwertFuer(gameState, params.playerId))) && soldBan?.fromTeamId !== params.teamId;
   if (soldBan && !bypassErlaubt) {
@@ -2861,6 +2862,12 @@ export function invalidateLocalTransfermarktCachesForSave(saveId: string) {
   }
 }
 
+/** Kaufpreis beim Zurueckholen nach Vertragsende: nie unter dem, was der alte Klub dafuer bekam (`rueckkehrMindestAbloese`). */
+function kaufpreisMitRueckkehr(gameState: GameState, params: Pick<TransfermarktBuyParams, "teamId" | "playerId" | "draftFestkonditionen">, preis: number | null): number | null {
+  if (preis == null || params.draftFestkonditionen) return preis;
+  return Math.max(preis, roundValue(rueckkehrMindestAbloese(gameState, params.playerId, params.teamId)));
+}
+
 export function previewLocalTransfermarktBuy(params: TransfermarktBuyParams): TransfermarktBuyPreview {
   const context = resolveLocalTransfermarktBuyContext(params);
   return buildLocalTransfermarktBuyPreviewFromContext(params, context);
@@ -2909,7 +2916,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
     typeof params.purchasePriceOverride === "number" && Number.isFinite(params.purchasePriceOverride)
       ? Math.max(0, roundValue(params.purchasePriceOverride))
       : null;
-  const purchasePrice = purchasePriceOverride ?? vereinslosKaufpreis(gameState, marketValueReference, { draftFestkonditionen: params.draftFestkonditionen, transferSource: params.transferSource });
+  const purchasePrice = kaufpreisMitRueckkehr(gameState, params, purchasePriceOverride ?? vereinslosKaufpreis(gameState, marketValueReference, { draftFestkonditionen: params.draftFestkonditionen, transferSource: params.transferSource }));
   // GEHALTSKURVE (L1): neue Vertraege (Kauf, Draft) tragen den Statusfaktor; 1 solange der Stempel alt ist.
   const gehaltskurveFaktor = player ? gehaltskurveFaktorFuer(gameState, player) : 1;
   const salaryOhneKurve = player ? getPlayerSalary(player) : null;
@@ -3000,7 +3007,10 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   const salaryOhneKlausel = baseSalary != null ? roundValue(baseSalary * contractLengthSalaryFactor, 2) : null;
   // WERBEKLAUSEL (23.11.): auch der KI-Massenkauf folgt der Regel (KI-Wahl nach Finanzwert); Draft-Festkonditionen bleiben Standard.
   const klauselFast = werbeklauselAktiv(gameState) && params.draftFestkonditionen !== true && player != null ? klauselFuerVertrag(gameState, params.teamId, player, params.marketingKlausel) : null;
-  const salary = salaryOhneKlausel != null && klauselFast != null && player ? gehaltMitKlausel(salaryOhneKlausel, klauselFast, alleTraitsVon(player)) : salaryOhneKlausel;
+  const salaryMitKlausel = salaryOhneKlausel != null && klauselFast != null && player ? gehaltMitKlausel(salaryOhneKlausel, klauselFast, alleTraitsVon(player)) : salaryOhneKlausel;
+  // Rueckkehr zum frueheren Klub (Chris 22.12.): auch auf diesem Weg entscheidet der Spieler selbst (Moral), wie im Verhandlungsweg.
+  const rueckkehrFast = player && team && !playerAlreadyOwned ? assessFreeAgentDispositionTowardTeam({ gameState, playerId: player.id, teamId: params.teamId }) : null;
+  const salary = salaryMitKlausel != null && rueckkehrFast?.applies ? roundValue(salaryMitKlausel * rueckkehrFast.salaryMultiplier, 2) : salaryMitKlausel;
   const promisedRole = derivePromisedRoleForBuy({
     explicitRole: params.promisedRole ?? null,
     contractLength,
@@ -3023,7 +3033,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
     blockingReasons.push(new TransferWindowClosedError("buy_players", gameState).reason);
   }
   // GLOBALE VERKAUFS-SPERRE (Chris 22.11.): fuer alle Teams, Mensch wie KI; Notfall-Nachbesetzung unter dem Kader-Minimum darf sie
-  // umgehen, aber NIE fuer den eigenen Abgang (Rueckkauf gibt es nicht).
+  // umgehen, aber NIE fuer den eigenen Abgang (Rueckkauf nach Verkauf oder Aufloesung gibt es nicht; ein ausgelaufener Vertrag sperrt nicht).
   const soldBan = getSoldPlayerSeasonBan({ gameState, playerId: params.playerId });
   const bypassErlaubt = (Boolean(params.bypassSoldThisSeasonCooldown) || mindestkaderSperreFrei(gameState, params.teamId, rosterEntries.length, vereinslosMarktwertFuer(gameState, params.playerId))) && soldBan?.fromTeamId !== params.teamId;
   if (soldBan && !bypassErlaubt) {
@@ -3035,6 +3045,8 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   if (purchasePrice == null || (purchasePrice <= 0 && (marketValueReference == null || marketValueReference <= 0))) blockingReasons.push("market_value_missing");
   if (salary == null || salary <= 0) blockingReasons.push("salary_demand_missing");
   if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, rosterEntries.length, getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
+  if (rueckkehrFast?.blockingReason) blockingReasons.push(rueckkehrFast.blockingReason);
+  if (rueckkehrFast?.warnings.length) warnings.push(...rueckkehrFast.warnings);
   if (
     team &&
     purchasePrice != null &&
