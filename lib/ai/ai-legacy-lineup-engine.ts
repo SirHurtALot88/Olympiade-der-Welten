@@ -369,7 +369,9 @@ function getRosterHealth(context: LegacyLineupLoadedContext, playerId: string): 
     roster?.fatigue ??
     context.fatigueByPlayerId?.[playerId]?.count ??
     0;
-  const injuryRiskPercent = roster?.injuryRiskPercent ?? getInjuryRiskPercent(fatigue);
+  // Die KI-Schwellen (8/10/12/20/25 %) sind Erschoepfungs-Schwellen an der ALTEN Kurve: sie liest bewusst nicht die angezeigte Zahl (`verletzungsQuote`),
+  // sonst wuerde sie bei der hoeheren Quote deutlich frueher schonen und die Quote wieder wegbremsen.
+  const injuryRiskPercent = getInjuryRiskPercent(fatigue);
   return { fatigue, injuryRiskPercent };
 }
 
@@ -378,7 +380,7 @@ function inferLineupStrategyFromRoster(context: LegacyLineupLoadedContext): AiLi
   const highFatigue = players.filter((player) => (player.fatigue ?? 0) >= 70).length;
   const criticalFatigue = players.filter((player) => (player.fatigue ?? 0) >= 85).length;
   const highInjuryRisk = players.filter(
-    (player) => (player.injuryRiskPercent ?? getInjuryRiskPercent(player.fatigue ?? 0)) >= 12,
+    (player) => getInjuryRiskPercent(player.fatigue ?? 0) >= 12,
   ).length;
   if (criticalFatigue >= 2 || highInjuryRisk >= 3) return "avoid_injury";
   if (highFatigue >= 3) return "rotate_depth";

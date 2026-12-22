@@ -9,6 +9,7 @@
 // festen Fixture ueber `vitest` (node-Umgebung, kein jsdom) direkt pruefbar. Siehe
 // tests/lineup-candidate-model.test.ts.
 
+import type { VerletzungsQuote } from "@/lib/fatigue/fatigue-calibration";
 import type { LegacyLineupLabPlayerOption, LegacyLineupLabSlot } from "@/lib/lineups/legacy-lineup-lab";
 import type { LegacyLineupPreviewResult, LegacyLineupScoreResult } from "@/lib/lineups/legacy-lineup-types";
 import {
@@ -495,8 +496,10 @@ export function buildSlotIssuesByKey(input: {
   duplicateSelectionIds: Set<string>;
   moraleDecisionsByActivePlayerId: Map<string, LineupMoraleDecision[]>;
   activeSlotKey: string | null;
+  /** Risikokurve des Spielstands fuer den Hinweistext (`context.verletzungsQuote`). */
+  verletzungsQuote?: VerletzungsQuote;
 }): Map<string, LineupSlotIssue[]> {
-  const { slots, selections, playerOptions, rosterCardByActivePlayerId, slotPreviewByKey, duplicateSelectionIds, moraleDecisionsByActivePlayerId, activeSlotKey } = input;
+  const { slots, selections, playerOptions, rosterCardByActivePlayerId, slotPreviewByKey, duplicateSelectionIds, moraleDecisionsByActivePlayerId, activeSlotKey, verletzungsQuote } = input;
 
   return new Map(
     slots.map((slot) => {
@@ -564,8 +567,8 @@ export function buildSlotIssuesByKey(input: {
           tone: "warning",
           label: "Fatigue-Risiko",
           detail: ersatz
-            ? `${formatFatigueImpactDetail(selectedOption?.fatigueCount)}: frischer wäre ${ersatz.name} (Fatigue ${ersatz.fatigue}).`
-            : `${formatFatigueImpactDetail(selectedOption?.fatigueCount)}: eher rotieren oder Team-Einsatz senken.`,
+            ? `${formatFatigueImpactDetail(selectedOption?.fatigueCount, verletzungsQuote)}: frischer wäre ${ersatz.name} (Fatigue ${ersatz.fatigue}).`
+            : `${formatFatigueImpactDetail(selectedOption?.fatigueCount, verletzungsQuote)}: eher rotieren oder Team-Einsatz senken.`,
         });
       }
       const firstWarning = slotPreview?.projected.warnings[0];

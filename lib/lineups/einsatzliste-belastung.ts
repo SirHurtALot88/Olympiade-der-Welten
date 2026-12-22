@@ -22,7 +22,7 @@ import {
   type BelastungsTon,
   type SlotBelastungsTeile,
 } from "@/lib/fatigue/belastung-regel";
-import { getInjuryRiskBand, getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
+import { getInjuryRiskBand, getInjuryRiskPercent, type VerletzungsQuote } from "@/lib/fatigue/fatigue-calibration";
 import type { LegacyBelastungsBasisRef, LegacyRosterPlayerRef } from "@/lib/lineups/legacy-lineup-types";
 import type { MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
 
@@ -54,6 +54,7 @@ export function slotEinsatzProjektion(input: {
   context:
     | {
         belastungsRegel?: BelastungsRegelVersion | null;
+        verletzungsQuote?: VerletzungsQuote | null;
         activePlayers?: ReadonlyArray<{ id: string; playerId: string }> | null;
         rosterPlayers?: ReadonlyArray<LegacyRosterPlayerRef> | null;
       }
@@ -74,6 +75,7 @@ export function slotEinsatzProjektion(input: {
     basis: ref.belastungsBasis ?? null,
     intensitaet: input.intensitaet,
     aktuelleFatigue: ref.fatigue ?? 0,
+    quote: input.context.verletzungsQuote,
   });
   if (!b) return null;
   return {
@@ -93,6 +95,7 @@ export function baueSlotBelastungsVorschau(input: {
   intensitaet: MatchdayIntensityStage;
   /** Gesamt-Erschöpfung des Spielers (Konto + Trainingsschicht), wie die Einsatzliste sie zeigt. */
   aktuelleFatigue: number | null | undefined;
+  quote?: VerletzungsQuote | null;
 }): SlotBelastungsVorschau | null {
   if (!input.basis) return null;
   const regel: BelastungsRegelVersion = input.regel === "v2" ? "v2" : "alt";
@@ -125,7 +128,7 @@ export function baueSlotBelastungsVorschau(input: {
     aktiveErholung: input.basis.aktiveErholung,
     fatigueVorher,
     fatigueNachher,
-    risikoProzent: getInjuryRiskPercent(fatigueNachher),
+    risikoProzent: getInjuryRiskPercent(fatigueNachher, input.quote ?? "alt"),
     ton: belastungsTon(teile),
     zusatzText: belastungsZusatzText(teile),
   };
