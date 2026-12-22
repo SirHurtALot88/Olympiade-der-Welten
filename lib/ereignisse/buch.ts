@@ -89,6 +89,7 @@ export function ereignisVertrauenPunkte(gameState: Quelle, teamId: string): numb
   for (const e of ereignisEintraege(gameState)) {
     if (e.seasonId !== saison || e.teamId !== teamId) continue;
     for (const f of e.antwort?.wirkung ?? []) if (f.art === "vertrauen") summe += f.punkte;
+    if (e.wette?.art === "rang" && e.wette.status !== "offen") summe += e.wette[e.wette.status];
   }
   return Math.round(summe * 100) / 100;
 }

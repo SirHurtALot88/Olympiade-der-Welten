@@ -24,6 +24,8 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
       return { text: `${f.wer} wird ${f.rolle === "vize" ? "Vize-Kapitän" : "Kapitän"}`, ton: "n" };
     case "vormerken":
       return { text: `${f.wer} zum Verkauf gemerkt`, ton: "n" };
+    case "wette":
+      return { text: f.satz, ton: "n" };
     case "zusage":
       return { text: `Zusage: ${f.einsaetze} Einsätze in ${f.spieltage} Spieltagen (gehalten Moral ${vz(f.gehalten)}, gebrochen ${vz(f.gebrochen)})`, ton: "n" };
   }

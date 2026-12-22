@@ -3,7 +3,8 @@
  * Jede Vorlage findet ihren Anlass im Spielstand (`finde`) und baut daraus den Brief (`baue`). Rein: kein Zufall ausser der festen Saat.
  *
  * Abweichungen vom Katalog (im PR genannt): W01/W02 bieten nur Antworten mit vorhandenen Hebeln (es gibt keinen Marketing- oder Notreserve-Regler
- * fuer den Manager); bei T06 entfaellt „ein offener Streit endet“.
+ * fuer den Manager); bei T06 endet mit der Mannschaftsfahrt der schlimmste offene Streit
+ * (lib/ereignisse/streit.ts).
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { NUTZEN, WICHTIGKEIT_WORT, moralFolge, wichtigkeitVon, type Anlass, type Wichtigkeit } from "@/lib/ereignisse/charakter";
@@ -12,6 +13,8 @@ import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
+import { streitEndeFolgen } from "@/lib/ereignisse/streit";
+import { TEAM_VORLAGEN } from "@/lib/ereignisse/katalog-team";
 import type { EreignisAbsender, EreignisArt, EreignisEbene, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 
 export { aufgestelltAm, ergebnisseAm, kader, moralVon, saat, teamName, type KaderSpieler } from "@/lib/ereignisse/helfer";
@@ -231,7 +234,7 @@ const T06: EreignisVorlage = {
     ];
     const laenge = gameState.season.matchdayIds?.length || 20;
     if (Math.abs(spieltag - (laenge / 2 + 1)) <= 1) {
-      optionen.push({ id: "fahrt", label: "Mannschaftsfahrt", detail: "Drei Tage raus aus allem. Geht nur zur Saisonmitte.", geste: "teamabend", folgen: [{ art: "kasse", betrag: 2, an: STADT }, { art: "moral", spielerIds: alle, punkte: 6, wer: "Kader" }] });
+      optionen.push({ id: "fahrt", label: "Mannschaftsfahrt", detail: "Drei Tage raus aus allem. Geht nur zur Saisonmitte.", geste: "teamabend", folgen: [{ art: "kasse", betrag: 2, an: STADT }, { art: "moral", spielerIds: alle, punkte: 6, wer: "Kader" }, ...streitEndeFolgen(gameState, k)] });
     }
     optionen.push({ id: "nichts", label: "Nichts tun", detail: "Ihr macht weiter wie bisher.", folgen: [] });
     return {
@@ -432,5 +435,5 @@ const W04: EreignisVorlage = {
   },
 };
 
-export const EREIGNIS_VORLAGEN = { S03, S16, T05, T06, T07, L12, L18, W01, W02, W04 } as const;
+export const EREIGNIS_VORLAGEN = { S03, S16, T05, T06, T07, L12, L18, W01, W02, W04, ...TEAM_VORLAGEN } as const;
 export type EreignisNr = keyof typeof EREIGNIS_VORLAGEN;

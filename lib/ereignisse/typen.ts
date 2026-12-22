@@ -22,7 +22,17 @@ export type EreignisFolge =
   | { art: "beziehung"; paare: Array<{ a: string; b: string; punkte: number }>; wer: string }
   /** Binde umhaengen wie von Hand (samt deren Moral-Preis mitten in der Saison). */
   | { art: "kapitaen"; spielerId: string; wer: string; rolle: "kapitaen" | "vize" }
-  | ({ art: "zusage"; spielerId: string; wer: string } & EreignisZusageVorgabe);
+  | ({ art: "zusage"; spielerId: string; wer: string } & EreignisZusageVorgabe)
+  /** Versprechen, das nicht an Einsaetzen haengt. `satz` = fertige Zeile am Brief, beim Zustellen geschrieben. */
+  | { art: "wette"; wette: EreignisWetteVorgabe; satz: string };
+
+/**
+ * `rang`: bis Spieltag `bisSpieltag` mindestens Rang `zielRang` (gehalten/gebrochen in Vertrauens-Punkten).
+ * `kauf`: bis dahin ein neuer Spieler (gebrochen in Fans-Prozent).
+ */
+export type EreignisWetteVorgabe = { art: "rang" | "kauf"; bisSpieltag: number; zielRang?: number; kaeufeVorher?: number; gehalten: number; gebrochen: number };
+
+export type EreignisWette = EreignisWetteVorgabe & { status: "offen" | "gehalten" | "gebrochen"; geschlossenSpieltag?: number };
 
 export type EreignisOption = {
   id: string;
@@ -77,6 +87,7 @@ export type EreignisEintrag = {
   fristSpieltage: number | null;
   antwort?: EreignisAntwort | null;
   zusage?: EreignisZusage | null;
+  wette?: EreignisWette | null;
 };
 
 export type EreignisBuch = {

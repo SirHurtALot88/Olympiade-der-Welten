@@ -49,8 +49,17 @@ S03 „Einsätze zusagen“: Moral +5 sofort, gehalten +3, gebrochen −8 / −1
 
 Zum Vergleich L18: „Stand bezahlen“ bringt Fans +3 % für 0,5 C, „Absagen“ Fans −2 %. Zwei Stars bringen also bis zu +5 %, kosten bei zwei Unwilligen aber zusammen 24 Moral.
 
+## Team-Ereignisse (`katalog-team.ts`, `takt-team.ts`)
+
+Gebaut: T01, T02, T05, T06, T07, T10, T12, T17, T18, T19, T29. Die Zahl der Briefe bleibt gleich, nur die Auswahl wird breiter.
+
+- **Vorrang:** dringende Anlässe (Kapitän fällt aus, Liebling verkauft, Vorstand, Kapitän in der Kritik, Stimmung im Keller) gehen vor, der Rest wechselt je Klub. „Eine ruhige Woche“ wartet bis zu zwei Spieltage auf einen echten Anlass.
+- **Versprechen ohne Einsätze** (`wette`): Rang bis Spieltag 15 (gehalten Vertrauen +0,2, gebrochen −0,5) oder ein Neuzugang bis Spieltag X (gebrochen Fans −4 %).
+- **KI:** wählt nach dem Charakter ihres Sportchefs (`gmGewichte`), zahlt erst ab 20 C Kasse. Delegierte Manager nie mit Geld, Versprechen oder Kapitänswechsel.
+- **Kapitänswechsel** aus einem Brief ist der echte Wechsel mit seinem Moralpreis, höchstens einer je Saison.
+
 ## Wo was liegt
 
-`lib/ereignisse/` (Katalog, Takt, Anwenden, Ereignisbuch), `lib/resolve/ereignisse.ts` (Stempel), `app/foundation/inbox-v2/EreignisBrief.tsx`, `app/api/ereignisse/antwort/route.ts`, Tests `tests/ereignisse*.test.ts`.
+`lib/ereignisse/` (Katalog, Takt, Anwenden, Ereignisbuch, Lesehelfer in `helfer.ts`), `lib/resolve/ereignisse.ts` (Stempel), `app/foundation/inbox-v2/EreignisBrief.tsx`, `app/api/ereignisse/antwort/route.ts`, Tests `tests/ereignisse*.test.ts`.
 
 Neues Ereignis: eine Vorlage in `lib/ereignisse/katalog.ts`, dann in `takt.ts` in den Platz eintragen.

@@ -11,6 +11,7 @@ import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { beantworteEreignis, bucheMoral, istBezahlbar, kostenVon, wirkungFuer } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { EREIGNIS_VORLAGEN, aufgestelltAm, kader, saat, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
+import { rechneWettenAb, teamKandidaten, teamKiOption } from "@/lib/ereignisse/takt-team";
 import type { EreignisEbene, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 
 /** So viele Spieltage bleibt ein Brief offen, dann gilt die Standardantwort. */
@@ -66,6 +67,8 @@ export function kiWert(folgen: EreignisFolge[]): number {
 
 function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): string {
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
+  const teamWahl = teamKiOption(gameState, eintrag, team, delegierterMensch);
+  if (teamWahl != null) return teamWahl;
   if (KI_RECHNET.has(eintrag.katalogNr)) {
     // Delegierte Menschen nie mit Geld.
     const darfZahlen = (o: EreignisOption) => !o.folgen.some((f) => f.art === "kasse") || (!delegierterMensch && (team.cash ?? 0) >= KI_RECHNET_AB_KASSE && istBezahlbar(gameState, team.teamId, o));
@@ -96,7 +99,7 @@ function kiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): s
   if (team.teamId !== NULA_TEAM_ID || !gameState.rosters.some((r) => r.teamId === NULA_TEAM_ID && r.playerId === NULA_PLAYER_ID)) return ueblich;
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
   const wahl = (eintrag.optionen ?? [])
-    .filter((o) => !o.folgen.some((f) => f.art === "zusage"))
+    .filter((o) => !o.folgen.some((f) => f.art === "zusage" || f.art === "wette" || (delegierterMensch && f.art === "kapitaen")))
     .filter((o) => istBezahlbar(gameState, team.teamId, o) && !(delegierterMensch && kostenVon(o.folgen) > 0))
     .map((o) => {
       const wirkung = wirkungFuer(gameState, eintrag, o);
@@ -184,7 +187,7 @@ function zieheFuerTeam(gameState: GameState, ctx: EreignisKontext, team: Team): 
     if (offen >= EREIGNIS_MAX_OFFEN) continue;
     let kandidaten: EreignisNr[];
     if (platz === "spieler") kandidaten = saat(`${ctx.saveId}|${ctx.seasonId}|${ctx.teamId}|${ctx.halbserie}|wahl`) % 2 ? ["S03", "S16", "T07"] : ["S16", "S03", "T07"];
-    else if (platz === "team") kandidaten = ["T06", "T05", "T07"];
+    else if (platz === "team") kandidaten = teamKandidaten(ctx, platzSpieltag({ saveId: ctx.saveId, seasonId: ctx.seasonId, teamId: ctx.teamId, platz, halbserie: ctx.halbserie, laenge }));
     else {
       // Beide Lagen je Saison einmal, Reihenfolge aus der Saat, fuer alle Klubs gleich.
       const stadtfestZuerst = saat(`${ctx.saveId}|${ctx.seasonId}|lage`) % 2 === 0;
@@ -253,7 +256,7 @@ export function ziehEreignisse(gameState: GameState, input: { saveId: string; sp
  */
 export function ereignisseNachSpieltag(gameState: GameState, input: { saveId: string; gewertet: number; naechster: number | null }): GameState {
   if (!ereignisseAktivFuer(gameState) || input.gewertet < 1) return gameState;
-  let stand = rechneZusagenAb(gameState, input.gewertet);
+  let stand = rechneWettenAb(rechneZusagenAb(gameState, input.gewertet), input.gewertet);
   stand = schliesseAbgelaufene(stand, input.saveId, input.naechster);
   if (input.naechster != null) stand = ziehEreignisse(stand, { saveId: input.saveId, spieltag: input.naechster });
   return stand;

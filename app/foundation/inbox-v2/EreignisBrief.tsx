@@ -42,6 +42,11 @@ function merktText(eintrag: EreignisEintrag): string {
     if (z.status === "gebrochen") return `Zusage gebrochen (${stand}).`;
     return "Die Zusage ist entfallen, weil er nicht mehr einsatzfähig ist.";
   }
+  const w = eintrag.wette;
+  if (w) {
+    const was = w.art === "rang" ? `Zusage Rang ${w.zielRang} nach Spieltag ${w.bisSpieltag}` : `Versprechen: ein Neuer bis Spieltag ${w.bisSpieltag}`;
+    return w.status === "offen" ? `${was}.` : `${was}: ${w.status}.`;
+  }
   if (eintrag.optionen?.some((o) => o.geste)) return "Dieselbe nette Geste wirkt beim zweiten Mal halb, beim dritten Mal ein Viertel.";
   if (eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage"))) return "Ein Versprechen zählt: gebrochen wiegt schwerer als gehalten.";
   return "Die Antwort steht im Ereignisbuch.";
