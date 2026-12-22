@@ -14,6 +14,10 @@ import {
   erwartungsHinweis,
   eignungsRang,
   typischerTagesFaktor,
+  tagesPpQuantile,
+  impactImSpieltag,
+  quantilVonWert,
+  wertAusQuantil,
   HUD_ERWARTUNG_MINDEST_PP,
   hochrechnung,
   HUD_RANGTREUE_JE_SPIEL,
@@ -414,6 +418,45 @@ describe("Erwartung auf der Skala der Buchung und Erklaer-Satz (13.12., „Erwar
       bereitsGewertet: false,
     });
     expect([...(k.eingesetzteIds ?? [])].sort()).toEqual(["p1", "p2", "p3"]);
+  });
+  it("Erwartung aus dem gebuchten Spieltag liegt im Mittel bei dem, was gebucht wurde (22.12.)", () => {
+    // schiefe Verteilung wie im Schnellschach: viele kleine Werte, wenige Spitzen
+    const tag = Array.from({ length: 120 }, (_, i) => Math.round(4.8 * ((i + 0.5) / 120) ** 3 * 100) / 100);
+    const q = tagesPpQuantile(tag)!;
+    const erw = Array.from({ length: 120 }, (_, i) => erwartungAusEignung({ lage: (i + 0.5) / 120, rho: 0.8, quantile: q, ppAusWert: (w) => w }).pp);
+    const mittel = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+    expect(Math.abs(mittel(erw) - mittel(tag))).toBeLessThan(0.05);
+    expect(erw[119]!).toBeGreaterThan(erw[0]!);
+    expect(tagesPpQuantile(tag.slice(0, 8))).toBeNull();
+    expect(tagesPpQuantile(Array.from({ length: 40 }, () => 0))).toBeNull();
+  });
+  it("laufender Impact startet auf der Erwartung und endet an der Stelle des Rohwerts in der Tagesverteilung", () => {
+    const quantile: Array<[number, number]> = [[0, 0], [0.5, 10], [1, 30]];
+    const tagQuantile: Array<[number, number]> = [[0, 0], [0.5, 1], [1, 5]];
+    for (const w of [2, 10, 22]) expect(wertAusQuantil(quantilVonWert(w, quantile), quantile)).toBeCloseTo(w, 6);
+    const start = impactImSpieltag({ hochgerechnet: 12, erwartetRoh: 12, erwartung: 1.7, fortschritt: 0, quantile, tagQuantile });
+    expect(start).toBeCloseTo(1.7, 6);
+    const ende = impactImSpieltag({ hochgerechnet: 30, erwartetRoh: 12, erwartung: 1.7, fortschritt: 1, quantile, tagQuantile });
+    expect(ende).toBeCloseTo(5, 6);
+  });
+  it("Kontext sammelt fuer die Tagesverteilung nur Motor-PP", () => {
+    const k = baueArenaHudKontext({
+      gameState: { teams: [], seasonState: { schedule: [], standings: {} }, season: { id: "s", currentMatchday: 1 } } as never,
+      preview: {
+        disciplinePreviews: [
+          { disciplineId: "tdm", teamResults: [{ teamId: "A", entries: [{ playerId: "p1", pointsAwarded: 2.5, arenaBoxscoreImpactApplied: true }, { playerId: "p2", pointsAwarded: 9 }] }] },
+        ],
+      } as never,
+      matchdayId: "matchday-1",
+      disciplineId: "tdm",
+      heimTeamId: "A",
+      gastTeamId: "B",
+      disziplinNr: 1,
+      disziplinAnzahl: 2,
+      danachName: null,
+      bereitsGewertet: false,
+    });
+    expect(k.tagesPp).toEqual([2.5]);
   });
   it("Quelle: HUD und Spielende zeigen den Hinweis (Tooltip, sichtbare Erklaerzeile), die Buchung bleibt unberuehrt", () => {
     const hud = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");

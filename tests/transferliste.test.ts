@@ -145,7 +145,7 @@ describe("Transferliste: Regel, Liste, Mehrspieler", () => {
     expect(zeile.info.marktwert).toBeGreaterThan(0);
     if (zeile.info.schnaeppchen != null) expect(zeile.info.schnaeppchen).toBeCloseTo(zeile.info.richtpreis / zeile.info.marktwert, 2);
     expect(zeile.info.hover).toContain("Transferliste");
-    expect(zeile.info.hover).toContain("Richtpreis");
+    expect(zeile.info.hover).toContain("Verkaufswert heute");
   });
 });
 

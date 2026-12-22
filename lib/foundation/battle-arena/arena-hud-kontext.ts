@@ -95,6 +95,11 @@ export type ArenaHudKontext = {
    * Vorschau keine Einsatzliste traegt.
    */
   eingesetzteIds?: string[];
+  /**
+   * Gebuchte Motor-PP aller Eingesetzten dieser Disziplin (beide Ligen). Darin liest das HUD die Erwartung ab (22.12.,
+   * `tagesPpQuantile`); nur Zeilen mit Boxscore-PP aus dem Motor, sonst leer.
+   */
+  tagesPp?: number[];
 };
 
 export function baueArenaHudKontext(input: {
@@ -242,5 +247,8 @@ export function baueArenaHudKontext(input: {
     gebuchtePp,
     gruende,
     eingesetzteIds: [...new Set((disziplin?.teamResults ?? []).flatMap((z) => (z.entries ?? []).map((e) => e.playerId)).filter((id): id is string => typeof id === "string" && id.length > 0))],
+    tagesPp: (disziplin?.teamResults ?? []).flatMap((z) =>
+      (z.entries ?? []).flatMap((e) => (e.arenaBoxscoreImpactApplied && typeof e.pointsAwarded === "number" ? [e.pointsAwarded] : [])),
+    ),
   };
 }

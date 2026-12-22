@@ -51,11 +51,11 @@ const opt = (name: string, fallback: string | null = null): string | null => {
 
 const ATTRIBUTE = ["power", "health", "stamina", "intelligence", "awareness", "determination", "speed", "dexterity", "charisma", "will", "spirit", "torment"] as const;
 const STEMPEL = [
-  "draftGeld", "auslandKader", "geldGebiet", "lohnGebiet", "auslandGeld", "auslandReichtum", "auslandNiveau", "ligageld", "gehaltsModell", "gehaltsMarkt",
+  "draftGeld", "auslandKader", "kaderNachBedarf", "geldGebiet", "lohnGebiet", "auslandGeld", "auslandReichtum", "auslandNiveau", "ligageld", "gehaltsModell", "gehaltsMarkt",
   "lohnKlassen", "lohnUnten", "transferMitte", "transferWechsel", "angebotVorgang", "verhandlungSpielraum", "kiVormerken", "kaeuferGebot", "kaeuferVerfuegbarkeit",
   "eigeneSponsoren", "sponsorOhneRang", "sponsorScheinZiel", "apronScharf", "notReserve", "abloeseModell", "abloeseRaten", "handgeldRegel", "alterRegel", "entwicklungsRegel", "marktwertModell",
   "gebaeudeUeberschuss", "weltBoerse", "kiDraftClaude", "kiDraftTabelle", "draftGeldRahmen", "draftGehaltRahmen", "karriereEnde", "schattenWelt",
-  "kaufHaltbar", "vorvertrag", "handgeldAufschlag", "auslandDirektkauf", "kiDirektAusland", "auslandMarkt", "gehaltPuffer", "geldVerteilung", "mehrWechsel", "verkaeuferWichtigkeit", "angebotsStreuung", "kiKlubWissen", "vertrauenAktuell", "kaeuferEinstieg", "abgabeAufloesung", "aufloesungOhneMarktwert", "vertragsendeOhneGeld", "verletzungsQuote", "ereignisse", "attributSkala", "scoutDuell", "vkWeg", "kiAngebote", "vorstandRegler", "kaderTraining", "kaderSymmetrie", "wachstumsBremse", "mindestkaderAusnahme", "ersatzDeckel", "kiNotkader", "kaderSicherung", "verhandlungGeduld", "kiGebote", "kiKaeufer", "verhandlungInteressen", "verhandlungKlauseln", "verhandlungSpieler", "abloeseRaten",
+  "kaufHaltbar", "vorvertrag", "handgeldAufschlag", "auslandDirektkauf", "kiDirektAusland", "auslandMarkt", "auslandsVerletzungen", "kaufBedarf", "gehaltPuffer", "geldVerteilung", "mehrWechsel", "verkaeuferWichtigkeit", "angebotsStreuung", "kiKlubWissen", "vertrauenAktuell", "kaeuferEinstieg", "normalPreis", "abgabeAufloesung", "aufloesungOhneMarktwert", "vertragsendeOhneGeld", "verletzungsQuote", "ereignisse", "attributSkala", "scoutDuell", "vkWeg", "kiAngebote", "vorstandRegler", "kaderTraining", "kaderSymmetrie", "wachstumsBremse", "mindestkaderAusnahme", "ersatzDeckel", "kiNotkader", "kaderSicherung", "verhandlungGeduld", "kiGebote", "kiKaeufer", "verhandlungInteressen", "verhandlungKlauseln", "verhandlungSpieler", "abloeseRaten",
 ] as const;
 
 type Zeile = Record<string, unknown>;

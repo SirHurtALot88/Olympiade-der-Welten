@@ -216,7 +216,7 @@ async function main() {
   const { bewerteVertraegeFuerKi } = await import("@/lib/contracts/contract-renewal-service");
   const { festeEinnahmenFuer } = await import("@/lib/finance/gehalt-nach-einnahmen");
   const { marktwertFuer } = await import("@/lib/marktwert/marktwert-spielstand");
-  const { kiAntwortAufAngebot } = await import("@/lib/schatten/auslands-angebote");
+  const { auslandsPlanEinnahmen, kiAntwortAufAngebot } = await import("@/lib/schatten/auslands-angebote");
   const { bereiteKaeufer, pruefeKaufMitSicht } = await import("@/lib/schatten/auslands-kern");
   const { auslandsPreisFuerSpieler, lueckenNutzen } = await import("@/lib/schatten/auslands-preis");
   const { einnahmenVon, kaderMaxVon } = await import("@/lib/schatten/schatten-kern");
@@ -412,7 +412,7 @@ async function main() {
       for (const klub of klubs) {
         const stamm = stammVon.get(klub.id);
         const profil = schattenProfil(stamm) as any;
-        const sicht = bereiteKaeufer({ team: klub, stamm, mwVon: (id: string) => mwVon(id), unserBestes6: bezug, bremse });
+        const sicht = bereiteKaeufer({ team: klub, stamm, mwVon: (id: string) => mwVon(id), unserBestes6: bezug, bremse, einnahmenPlan: auslandsPlanEinnahmen(gs).get(klub.id) });
         const pruefe = (e: any) => {
           const grundPreis = r2(auslandsPreisFuerSpieler(e.mw, klub.k, 0, vkWegAktivFuer(gs)));
           const grund = pruefeKaufMitSicht(sicht, e.mw, grundPreis);
@@ -468,7 +468,7 @@ async function main() {
       const liga = gs.rosters.map((r: any) => mwVon(r.playerId)).filter((mw: number) => mw > 0);
       const gruende: Record<string, number> = {};
       const jeKlub = welt.teams.map((klub: any) => {
-        const sicht = bereiteKaeufer({ team: klub, stamm: stammVon.get(klub.id), mwVon, unserBestes6: bezug, bremse });
+        const sicht = bereiteKaeufer({ team: klub, stamm: stammVon.get(klub.id), mwVon, unserBestes6: bezug, bremse, einnahmenPlan: auslandsPlanEinnahmen(gs).get(klub.id) });
         let n = 0;
         for (const mw of liga) {
           const p = pruefeKaufMitSicht(sicht, mw, r2(auslandsPreisFuerSpieler(mw, klub.k, 0, vkWegAktivFuer(gs))));

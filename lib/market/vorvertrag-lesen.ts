@@ -2,10 +2,13 @@
  * VORVERTRAG, LESEN (22.12., Doku `docs/regeln/vorvertrag.md`): reine Fragen an `seasonState.vorvertraege`. Ohne schwere Abhaengigkeiten, damit
  * Verlaengerung, Verkauf, Auslandsangebote und Postfach sie benutzen koennen.
  */
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import type { GameState, RosterEntry, VorvertragRecord } from "@/lib/data/olyDataTypes";
 import { istLetzteSaison } from "@/lib/alter/karriere-ende";
 import { gesamtSpieltage, gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
-import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
+import { mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
+import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
+import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
 
 /** Vorschlaege (ungemessen). */
@@ -36,6 +39,30 @@ export function vorvertragFensterOffen(gameState: GameState): boolean {
   const mitte = mittelSpieltagNummer(gameState);
   const gespielt = gespielteSpieltage(gameState);
   return mitte != null && gespielt >= mitte && gespielt < gesamtSpieltage(gameState);
+}
+
+/**
+ * Kann JETZT (bzw. im kommenden Winterfenster) noch gegen Abloese gekauft werden, ohne dass der Vertrag vorher ausgelaufen ist? Winterfenster offen oder noch vor uns,
+ * oder das Fenster nach dem Vertrags-Tick. Danach liefe der Vertrag vor dem naechsten Fenster aus.
+ */
+function sofortKaufMoeglich(gameState: GameState): boolean {
+  if (isTransferBuyPhaseOpen(gameState)) return true;
+  const mitte = mittelSpieltagNummer(gameState);
+  return (
+    transferMitteAktiv(gameState) && mitte != null && (gameState.gamePhase ?? "season_active") === "season_active" && (gameState.season.currentMatchday ?? 1) <= mitte
+  );
+}
+
+/**
+ * Darf der Spieler NUR NOCH abloesefrei wechseln? Nach einer Zusage immer. Im letzten Vertragsjahr mit Vorvertrag: ohne `normalPreis` immer;
+ * mit `normalPreis` nur dann, wenn kein Kauffenster mehr vor Vertragsende liegt (Sofortkauf gegen kleine Abloese UND Vorvertrag stehen beide offen).
+ * Ausnahme Auslandsklubs: dort kann der Mensch noch niemanden direkt ansprechen, das Gebot mit Abloese bleibt der einzige Weg.
+ */
+export function nurNochAbloesefrei(gameState: GameState, roster: { playerId: string; teamId: string; contractLength?: number | null }): boolean {
+  if (istAuslandKlubId(roster.teamId)) return false;
+  if (vorvertragZugesagt(gameState, roster.playerId) != null) return true;
+  if (roster.contractLength !== 1 || !vorvertragAktivFuer(gameState)) return false;
+  return !(normalPreisAktivFuer(gameState) && sofortKaufMoeglich(gameState));
 }
 
 export function vorvertraegeDerSaison(gameState: GameState): VorvertragRecord[] {

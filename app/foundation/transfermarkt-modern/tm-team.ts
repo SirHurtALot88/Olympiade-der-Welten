@@ -88,7 +88,7 @@ function forderungRoh(item: Pick<TransfermarktFreeAgentItem, "marketValue" | "tr
       sortWert: t.richtpreis,
       handgeld,
       gesamt: mitHandgeld(t.richtpreis),
-      hover: `Ablöseforderung von ${t.teamName}: ${t.wunschpreis != null ? "Wunschpreis" : "Richtpreis"} ${de(t.richtpreis, 1)} C, Marktwert ${mw != null ? de(mw, 1) : de(t.marktwert, 1)} C. ${t.hover}${handgeldSatz}`,
+      hover: `Ablöseforderung von ${t.teamName}: ${t.wunschpreis != null ? "Wunschpreis" : "Verkaufswert heute"} ${de(t.richtpreis, 1)} C, Marktwert ${mw != null ? de(mw, 1) : de(t.marktwert, 1)} C. ${t.hover}${handgeldSatz}`,
     };
   }
   const abloese = abloeseFuerKauf(item);

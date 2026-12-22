@@ -6,8 +6,11 @@
  * Schreibvorgang des Spieltags, also ohne zusaetzliches Speichern. Ohne Welt, ohne Stempel "neu" oder ohne Spielplan-Eintrag gibt es denselben Spielstand zurueck;
  * ein Fehler kippt nie den Spieltagswechsel.
  */
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { auslandsVerletzungenWirksam } from "@/lib/resolve/auslands-verletzungen";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
+import { verletzungsFolgenAktivFuer } from "@/lib/resolve/verletzungs-folgen";
 import { schattenWertungFuer } from "@/lib/resolve/schatten-wertung";
 import { buildSeasonFixtureSchedule } from "@/lib/season/season-fixture-schedule";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
@@ -101,6 +104,17 @@ export function schattenWertungNachSpieltag(gameState: GameState, matchdayId: st
       anker,
       paarungen,
       seed,
+      ...(auslandsVerletzungenWirksam(gameState, matchdayId) === "neu"
+        ? {
+            verletzungen: {
+              spieltage: (gameState.season.matchdayIds ?? []).length,
+              // Echte Verletzungen nur, wenn sie auch bei unseren Teams gelten (Stempel `verletzungsFolgen`): dieselbe Regel, dieselbe Tabelle.
+              ...(verletzungsFolgenAktivFuer(gameState, matchdayId)
+                ? { echte: (spielerId: string) => ({ health: spielerVon.get(spielerId)?.attributeSheetStats?.health, alter: alterVonSpieler(gameState, spielerId) }) }
+                : {}),
+            },
+          }
+        : {}),
     });
     return neu === welt ? gameState : { ...gameState, schattenWelt: neu };
   } catch {
