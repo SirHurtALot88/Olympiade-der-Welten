@@ -113,6 +113,8 @@ export type SpaltenLayout = {
   angepasst: boolean;
   setBreite: (id: string, w: number) => void;
   setzeStandard: (id: string) => void;
+  /** Breite ohne Ziehen wählen (z. B. Bildstufe) und gleich speichern. */
+  waehleBreite: (id: string, w: number) => void;
   zuruecksetzen: () => void;
   /** Aktuell gezogene Spalte (für die Markierung des Griffs). */
   ziehend: string | null;
@@ -151,15 +153,22 @@ export function useSpaltenLayout(liste: string, defs: SpaltenDef[], portraitId =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ziehend]);
 
-  const setzeStandard = useCallback(
-    (id: string) => {
+  const waehleBreite = useCallback(
+    (id: string, w: number) => {
       const d = defs.find((x) => x.id === id);
       if (!d) return;
-      const neu = { ...breiten, [id]: d.standard };
+      const neu = { ...breiten, [id]: begrenzeBreite(d, w) };
       setBreiten(neu);
       schreibe(neu);
     },
     [defs, breiten, schreibe],
+  );
+  const setzeStandard = useCallback(
+    (id: string) => {
+      const d = defs.find((x) => x.id === id);
+      if (d) waehleBreite(id, d.standard);
+    },
+    [defs, waehleBreite],
   );
   const zuruecksetzen = useCallback(() => {
     const neu = standardBreiten(defs);
@@ -179,11 +188,12 @@ export function useSpaltenLayout(liste: string, defs: SpaltenDef[], portraitId =
       angepasst: defs.some((d) => b[d.id] !== d.standard),
       setBreite,
       setzeStandard,
+      waehleBreite,
       zuruecksetzen,
       ziehend,
       setZiehend,
       };
     },
-    [breiten, defs, portraitId, setBreite, setzeStandard, zuruecksetzen, ziehend],
+    [breiten, defs, portraitId, setBreite, setzeStandard, waehleBreite, zuruecksetzen, ziehend],
   );
 }

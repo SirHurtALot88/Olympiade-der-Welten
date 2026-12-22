@@ -14,7 +14,7 @@ import {
   type SpaltenDef,
 } from "@/app/foundation/shared/spalten-layout";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
-import { TM_SPALTEN } from "@/app/foundation/transfermarkt-modern/TransfermarktModern";
+import { breitenMitBild, TM_BILDSTUFEN, TM_SPALTEN } from "@/app/foundation/transfermarkt-modern/TransfermarktModern";
 import { DRAFT_SPALTEN } from "@/app/foundation/draft-modern/DraftLive";
 
 const DEFS: SpaltenDef[] = [
@@ -76,6 +76,28 @@ describe("Spaltenbreiten: speichern, laden, zurücksetzen", () => {
     const tm = readFileSync("app/foundation/transfermarkt-modern/TransfermarktModern.tsx", "utf8");
     expect(tm).not.toContain("ppz");
     expect(tm).not.toContain("Klick sortiert nach Eignung");
+  });
+});
+
+describe("Bildstufen im Transfermarkt", () => {
+  const por = TM_SPALTEN.find((d) => d.id === "por")!;
+  const nm = TM_SPALTEN.find((d) => d.id === "nm")!;
+
+  it("Klein ist der Standard, Mittel und Groß machen die Zeilen höher", () => {
+    expect(TM_BILDSTUFEN[0].u).toBe(por.standard);
+    const hoehen = TM_BILDSTUFEN.map((s) => zeilenMinU("por", TM_SPALTEN, { ...standardBreiten(TM_SPALTEN), por: s.u }));
+    expect(hoehen[0]).toBe(0);
+    expect(hoehen[1]).toBeGreaterThan(0);
+    expect(hoehen[2]).toBeGreaterThan(hoehen[1]);
+    for (const s of TM_BILDSTUFEN) expect(begrenzeBreite(por, s.u)).toBe(s.u);
+  });
+
+  it("Größere Bilder nehmen der Namensspalte Platz, aber nie unter ihr Minimum und nicht bei selbst gezogener Breite", () => {
+    const basis = standardBreiten(TM_SPALTEN);
+    expect(breitenMitBild(basis, TM_SPALTEN)).toBe(basis);
+    expect(breitenMitBild({ ...basis, por: 4.2 }, TM_SPALTEN).nm).toBeCloseTo(nm.standard - 1.5);
+    expect(breitenMitBild({ ...basis, por: 9 }, TM_SPALTEN).nm).toBe(nm.min);
+    expect(breitenMitBild({ ...basis, por: 6.2, nm: 15 }, TM_SPALTEN).nm).toBe(15);
   });
 });
 
