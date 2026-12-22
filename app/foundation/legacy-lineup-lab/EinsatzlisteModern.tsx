@@ -808,7 +808,8 @@ export default function EinsatzlisteModern(props: Props) {
     return [...gesehen.values()];
   }, [candidateGroups, platzWahl, seite, slotsJeSeite, fokusWert, fokusBesetzer, platzVonSpieler, echtZahl, eignung, gold, belastungFuer]);
   /**
-   * Freie Spieler für einen Platz. Gezeigt wird die echte Stärke, die Reihenfolge ist die der Aufstell-Knöpfe: Erschöpfung zählt mit.
+   * Freie Spieler für einen Platz, sortiert nach der Zahl, die daneben steht (Rang 1 ist der beste; Spieltest 22.12.: Devi 64,2 stand hinter
+   * Rocky 59,1). Die Wertung der Aufstell-Knöpfe (mit Erschöpfung) entscheidet nur noch bei Gleichstand.
    */
   const auswahlWert = (id: string, slotKey: string) =>
     playerBestSlotSummaryByActivePlayerId.get(id)?.find((e) => e.slotKey === slotKey)?.projectedScore ?? -Infinity;
@@ -819,7 +820,7 @@ export default function EinsatzlisteModern(props: Props) {
         const a = arenaWertFuer(z.id, slotKey);
         return a ? [{ id: z.id, name: z.karte.name, wert: platzZahl(a), erklaerung: arenaWertKurztext(a) }] : [];
       })
-      .sort((a, b) => auswahlWert(b.id, slotKey) - auswahlWert(a.id, slotKey) || b.wert - a.wert || a.name.localeCompare(b.name, "de"));
+      .sort((a, b) => b.wert - a.wert || auswahlWert(b.id, slotKey) - auswahlWert(a.id, slotKey) || a.name.localeCompare(b.name, "de"));
 
   const sichtbarBasis = useMemo(() => {
     const suche = playerFilter.trim().toLowerCase();
@@ -1870,7 +1871,7 @@ export default function EinsatzlisteModern(props: Props) {
 
       {/* Direkt unter der Besetzung: am Ende der Spalte lag die Liste bei 1920×1080 unter dem sichtbaren Rand (Spieltest 22.12.). */}
       <div className="elm-ab">
-        <span className="bc-gk" data-bc-tip="Die Reihenfolge achtet auch darauf, wie müde jemand ist. Die Zahl ist die echte Stärke.">Beste Kandidaten</span>
+        <span className="bc-gk" data-bc-tip="Sortiert nach der echten Stärke, also der Zahl daneben.">Beste Kandidaten</span>
         {topKandidaten.length === 0 ? <p style={{ color: "var(--bc-leise)", fontSize: 14 }}>Keine Kandidaten.</p> : null}
         {topKandidaten.map((k, index) => (
           <button key={k.id} type="button" className="elm-kand" onClick={() => klick({ typ: "spieler", id: k.id })} data-bc-tip={k.erklaerung}>

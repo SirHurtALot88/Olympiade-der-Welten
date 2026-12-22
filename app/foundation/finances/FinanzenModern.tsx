@@ -590,7 +590,7 @@ function BudgetsAnsicht({
   const loFehlt = Math.max(0, loSchwelle - lo.verkaufserloese);
   const verkaufText = s.erloesFrei >= 1 ? "Erlös zu 100 % frei (gemeinsames Fenster), Gehalt voll zurück" : `Erlös × ${erloesPz} % ins Transferbudget, Gehalt voll zurück`;
   return (
-    <div className="fin-gr" style={{ gridTemplateRows: "auto minmax(0, 1fr) auto" }} data-testid="fin-budgets">
+    <div className="fin-gr is-budgets" style={{ gridTemplateRows: "auto minmax(0, 1fr) auto" }} data-testid="fin-budgets">
       <div className="fin-sd is-farbe" style={{ "--pc": "var(--bc-gut)" } as CSSProperties}>
         <div className="fin-kopf">
           Transfer- und Investitionsbudget<small>Ablösen · Gebäude</small>
