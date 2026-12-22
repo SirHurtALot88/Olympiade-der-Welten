@@ -11,7 +11,8 @@ import {
   type HistorieSaison,
   type HistorieTeamSaison,
 } from "@/lib/foundation/historie-modern";
-import { LEAGUE_SIZE, RELEGATION_COUNT } from "@/lib/season/league-split";
+import { LEAGUE_SIZE } from "@/lib/season/league-split";
+import { aufAbGrenzen } from "@/lib/season/auf-abstieg";
 import { leseSaisonHistorie } from "@/lib/persistence/foundation-season-history-projection";
 import { saisonNummer } from "@/lib/foundation/transfer-window-zuordnung";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
@@ -194,13 +195,13 @@ function LigaKarte({
             </span>
             <span>
               <i className="z" style={{ background: "var(--warn)" }} />
-              Platz {(liga.zeilen[0]?.ligaGroesse ?? LEAGUE_SIZE) - RELEGATION_COUNT + 1} bis {liga.zeilen[0]?.ligaGroesse ?? LEAGUE_SIZE} steigen ab
+              Platz {aufAbGrenzen(liga.zeilen[0]?.ligaGroesse ?? LEAGUE_SIZE, saison.mitPlayoff).abstiegVon} bis {liga.zeilen[0]?.ligaGroesse ?? LEAGUE_SIZE} steigen ab{saison.mitPlayoff ? ", dazu die Playoff-Verlierer" : ""}
             </span>
           </>
         ) : ligaNr === 2 ? (
           <span>
             <i className="z" style={{ background: "var(--gut)" }} />
-            Platz 1 bis {RELEGATION_COUNT} steigen auf
+            Platz 1 bis {aufAbGrenzen(liga.zeilen[0]?.ligaGroesse ?? LEAGUE_SIZE, saison.mitPlayoff).aufstiegBis} steigen auf{saison.mitPlayoff ? ", dazu die Playoff-Sieger" : ""}
           </span>
         ) : null}
         <span className="sp" />

@@ -2507,7 +2507,8 @@ export type LeagueMovementPlayoffRecord = {
   liga1Rang: number;
   liga2TeamId: string;
   liga2Rang: number;
-  spiele: Array<{ disziplinId: string; siegerTeamId: string }>;
+  /** `staerkeLiga1/2`: Kaderstärke beider Teams in der Disziplin beim Festschreiben (seit 22.12., ältere Protokolle ohne). */
+  spiele: Array<{ disziplinId: string; siegerTeamId: string; staerkeLiga1?: number; staerkeLiga2?: number }>;
   siegerTeamId: string;
 };
 
@@ -4668,6 +4669,8 @@ export type SeasonSnapshotRecord = {
    * ERINNERUNGSFOTOS dieser Saison (29.11., lib/feier/): Datensaetze, keine Bilder. Beim Saisonabschluss geschrieben, wenn die Feier-Regel der
    * Saison "an" war; fehlt das Feld, gab es keine Feier. Ein Foto zeigt eine Figur, sobald es sie gibt (beim Zeichnen gilt der aktuelle Index).
    */
+  /** AUFSTIEG_PLAYOFF (22.12.): die Duelle dieser Saison. Vorhanden heißt: diese Saison lief mit der Playoff-Regel. */
+  playoff?: LeagueMovementPlayoffRecord[];
   erinnerungsfotos?: ErinnerungsFoto[];
   /** Die Award-Vergabe mit Stufen (29.11., lib/awards): additiv, Altstaende tragen sie nicht. */
   awardsVergabe?: AwardsVergabe | null;
@@ -6103,6 +6106,11 @@ export type SeasonState = {
    * Battle-Mode-Saves mit aktivem Liga-Split befüllt.
    */
   leagueMovementLogs?: LeagueMovementLogRecord[];
+  /**
+   * AUFSTIEG_PLAYOFF (22.12.): die zwei Duelle, festgeschrieben am letzten Spieltag (`schreibePlayoffErgebnisFest`). Der Auf-/Abstieg im
+   * Saisonwechsel übernimmt genau dieses Ergebnis, auch wenn sich bis dahin Kader geändert haben (gezeigt = gebucht).
+   */
+  aufstiegPlayoffErgebnis?: { seasonId: string; duelle: LeagueMovementPlayoffRecord[] } | null;
   /**
    * Migrationsmarker fuer den Liga-Split, nach dem Muster von `sponsorLadderMigrationVersion` oben
    * (Plan-Abschnitt 8). Optional, von keinem heutigen Code gesetzt oder gelesen.
