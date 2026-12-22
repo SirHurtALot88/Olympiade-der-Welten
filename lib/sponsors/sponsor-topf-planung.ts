@@ -23,6 +23,14 @@ export function topfPlanungSponsor(gameState: GameState, teamId: string, opts: {
 }
 
 /**
+ * Der TV-Anteil (Ligageld) INNERHALB des Planwerts `topfPlanungSponsor`, fuer die getrennte Anzeige "TV-Gelder" / "Sponsor" im Budget-Gespraech und bei den
+ * Budgets. Dieselbe Rechnung wie im Planwert selbst, die beiden Teile ergeben zusammen wieder den Planwert. 0 ohne Ligageld oder ohne Topf.
+ */
+export function topfPlanungTvAnteil(gameState: GameState, teamId: string): number {
+  return topfPlanungSponsorEigen(gameState, teamId) == null ? 0 : runde1(ligageldPlanung(gameState, teamId));
+}
+
+/**
  * LIGAGELD in der Planung (Vorstand, Kredit, KI-Kauf). Stempel `wertung` (Bundesliga pur): der FESTE Betrag der Saison (Sockel plus Platzgeld nach der Mehrjahreswertung, steht vor
  * dem ersten Spieltag fest), keine Schaetzung und keine Sonderregel fuer Aufsteiger. Stempel `laufend`: Sockel plus Platzgeld nach den VORJAHREN allein (ohne die laufende Tabelle,
  * `ligageldPlanungsJahr`), also ueber die ganze Saison stabil, damit der Vorstand nicht mit jedem Spieltag umplant. Stempel `neu` (Preisgeld): Sockel plus das erwartete Preisgeld; Neulinge (Auf- und Absteiger)
