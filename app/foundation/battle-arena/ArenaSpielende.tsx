@@ -665,7 +665,7 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
 
 // ============================================================ Warum ============================================================
 
-type WarumAnsicht = { daten: WarumErgebnis; links: WarumSeite; rechts: WarumSeite; ichRechts: boolean; bretter: WarumBrett[] };
+type WarumAnsicht = { daten: WarumErgebnis; links: WarumSeite; rechts: WarumSeite; ichRechts: boolean; schach: boolean; bretter: WarumBrett[] };
 
 /**
  * Die Daten des Reiters „Warum“. Zweikampf: Heim links, Gast rechts. Vierergruppe: das eigene Team (sonst der Sieger) gegen den
@@ -706,8 +706,10 @@ function warumFuer(p: ArenaSpielendeProps, podZeilen: Array<{ teamId: string | n
   }
   const daten = baueWarum({ links, rechts, ich, ausgang, platz, disziplin: p.discName });
   if (!daten) return null;
-  return { daten, links, rechts, ichRechts: ich === "rechts", bretter: p.istPod ? [] : bretterFuer(p, links, rechts) };
+  return { daten, links, rechts, ichRechts: ich === "rechts", schach: istSchach(p.disc), bretter: p.istPod ? [] : bretterFuer(p, links, rechts) };
 }
+
+const istSchach = (disc: string) => /schach|chess/i.test(disc);
 
 /** Die Bretter (Duelle) mit Eignung und Ergebnis; Außenseiter nur, wenn das Ergebnis auch bei groben Spannen eindeutig ist. */
 function bretterFuer(p: ArenaSpielendeProps, links: WarumSeite, rechts: WarumSeite): WarumBrett[] {
@@ -725,7 +727,7 @@ function bretterFuer(p: ArenaSpielendeProps, links: WarumSeite, rechts: WarumSei
     const aussenR = !!(gewR && eL && eR && eR.bis < eL.von);
     return [
       {
-        titel: d.label ?? `Brett ${i + 1}`,
+        titel: d.label ?? `${istSchach(p.disc) ? "Brett" : "Duell"} ${i + 1}`,
         stand,
         links: { name: d.a.join(" & "), eignung: spanne(eL), gewonnen: gewL, aussenseiter: aussenL },
         rechts: { name: d.b.join(" & "), eignung: spanne(eR), gewonnen: gewR, aussenseiter: aussenR },
@@ -818,6 +820,7 @@ function TafelVerlauf({ p, warum }: { p: ArenaSpielendeProps; warum: WarumAnsich
           rechts={warum.rechts}
           ichRechts={warum.ichRechts}
           bretter={warum.bretter}
+          schach={warum.schach}
         />
       ) : null}
       {!zeigtWarum && szene ? (
@@ -1008,7 +1011,7 @@ function TafelSpieltag({ p }: { p: ArenaSpielendeProps }) {
           <b>
             {nr} <i>von {anzahl}</i>
           </b>
-          <em>{nr < anzahl ? `${anzahl - nr} Disziplin${anzahl - nr === 1 ? "" : "en"} noch offen` : "letzte Disziplin"}</em>
+          <em>{kontext?.spieltagKomplett ? "komplett gewertet" : nr < anzahl ? `${anzahl - nr} Disziplin${anzahl - nr === 1 ? "" : "en"} noch offen` : "letzte Disziplin"}</em>
         </div>
         <div>
           <small>Tabelle jetzt</small>
@@ -1022,7 +1025,7 @@ function TafelSpieltag({ p }: { p: ArenaSpielendeProps }) {
       <div className="pk" style={{ height: "calc(2.3*var(--r))" }}>
         <h2 style={{ fontSize: "calc(1.1*var(--r))" }}>Live-Tabelle {ligaText}</h2>
         <span className="sp" />
-        <small>Disziplin {nr} von {anzahl} gewertet</small>
+        <small>Disziplin {kontext?.spieltagKomplett ? anzahl : nr} von {anzahl} gewertet</small>
       </div>
       <div className="lt" data-testid="arena-spielende-tabelle">
         <div className="tk">

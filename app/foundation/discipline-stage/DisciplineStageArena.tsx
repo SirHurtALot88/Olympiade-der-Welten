@@ -2894,6 +2894,7 @@ export default function DisciplineStageArena({
         : scoringProgress?.d2.disciplineId === disciplineId
           ? scoringProgress.d2.scored
           : false;
+    const spieltagKomplett = !!danachId && ((scoringProgress?.d2.disciplineId === danachId && scoringProgress.d2.scored) ?? false);
     return baueArenaHudKontext({
       gameState,
       preview,
@@ -2903,7 +2904,8 @@ export default function DisciplineStageArena({
       gastTeamId: battleArenaSpieltag.gastTeamId,
       disziplinNr: nr,
       disziplinAnzahl: matchdayDisciplineOptions.length || 1,
-      danachName: danachId ? matchdayDisciplineOptions.find((o) => o.id === danachId)?.name ?? null : null,
+      danachName: danachId && !spieltagKomplett ? matchdayDisciplineOptions.find((o) => o.id === danachId)?.name ?? null : null,
+      spieltagKomplett,
       davorId,
       davorName: davorId ? matchdayDisciplineOptions.find((o) => o.id === davorId)?.name ?? null : null,
       bereitsGewertet: !!gewertet,

@@ -126,16 +126,24 @@ function diffSpanne(mein: [number, number], fremd: [number, number]): [number, n
   return [mein[0] - fremd[1], mein[1] - fremd[0]];
 }
 
-function diffWorte(d: [number, number], fuer: string, gegen: string): { text: string; ton: WarumZeile["diffTon"] } {
+/**
+ * Der Unterschied in Worten, ohne Minus vor dem Vorteil des anderen („22,4 Vorteil Gegner“, nicht „−22,4 für den Gegner“). Reicht die
+ * Spanne über null, steht sie neutral aus Sicht des Betrachters da („unklar, −10 bis +20 aus deiner Sicht“).
+ */
+function diffWorte(d: [number, number], wir: string, sie: string, sicht: string): { text: string; ton: WarumZeile["diffTon"] } {
+  const wer = (v: number) => ({ text: v > 0 ? wir : sie, ton: (v > 0 ? "plus" : "minus") as WarumZeile["diffTon"] });
   const mitte = (d[0] + d[1]) / 2;
   if (Math.abs(d[1] - d[0]) < 0.5) {
     if (Math.abs(mitte) < 0.05) return { text: "kein Unterschied", ton: "null" };
-    return { text: `${warumPlus(mitte)} ${mitte > 0 ? fuer : gegen}`, ton: mitte > 0 ? "plus" : "minus" };
+    return { text: `${warumZahl(Math.abs(mitte))} Vorteil ${wer(mitte).text}`, ton: wer(mitte).ton };
   }
   const von = Math.round(d[0]);
   const bis = Math.round(d[1]);
-  const wer = mitte > 0 ? fuer : mitte < 0 ? gegen : "";
-  return { text: `${warumPlus(von, 0)} bis ${warumPlus(bis, 0)}${wer ? ` ${wer}` : ""}`, ton: mitte > 0 ? "plus" : mitte < 0 ? "minus" : "null" };
+  if (von < 0 && bis > 0) return { text: `unklar, ${warumPlus(von, 0)} bis ${warumPlus(bis, 0)} ${sicht}`, ton: "null" };
+  if (von === 0 && bis === 0) return { text: "kein Unterschied", ton: "null" };
+  const [klein, gross] = [Math.abs(von), Math.abs(bis)].sort((x, y) => x - y);
+  const spanne = klein === gross ? String(klein) : `${klein} bis ${gross}`;
+  return { text: `${spanne} Vorteil ${wer(von + bis).text}`, ton: wer(von + bis).ton };
 }
 
 export type WarumEingabe = {
@@ -160,8 +168,9 @@ export function baueWarum(e: WarumEingabe): WarumErgebnis | null {
   const r = fasse(e.rechts, e.ich === "rechts");
   const [mein, fremd] = blickLinks ? [l, r] : [r, l];
   const dabei = e.ich !== null;
-  const fuer = dabei ? "für dich" : `für ${mein.seite.kurz}`;
-  const gegen = dabei ? "für den Gegner" : `für ${fremd.seite.kurz}`;
+  const wir = dabei ? "für dich" : mein.seite.kurz;
+  const sie = dabei ? "Gegner" : fremd.seite.kurz;
+  const sicht = dabei ? "aus deiner Sicht" : `aus Sicht ${mein.seite.kurz}`;
   const simulation = l.seite.daten.teile?.quelle === "arena" && r.seite.daten.teile?.quelle === "arena";
   const alt = !l.seite.daten.teile || !r.seite.daten.teile;
 
@@ -173,7 +182,7 @@ export function baueWarum(e: WarumEingabe): WarumErgebnis | null {
     info: WarumZeile["info"],
   ): WarumZeile => {
     const diff = diffSpanne(wert(mein), wert(fremd));
-    const worte = diffWorte(diff, fuer, gegen);
+    const worte = diffWorte(diff, wir, sie, sicht);
     const li = zeigen(l);
     const re = zeigen(r);
     return { id, titel, links: li.text, rechts: re.text, linksArt: li.art, rechtsArt: re.art, diff, diffText: worte.text, diffTon: worte.ton, info };

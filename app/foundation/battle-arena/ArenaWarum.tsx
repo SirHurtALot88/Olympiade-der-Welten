@@ -1,9 +1,8 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- lokale Wappen wie in ArenaSpielende */
-
 import { useState, type CSSProperties } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { kartenFarbName, warumPlus, type WarumErgebnis, type WarumZeile } from "@/lib/foundation/battle-arena/arena-warum";
 import type { WarumKarte } from "@/lib/foundation/battle-arena/arena-warum-daten";
@@ -28,6 +27,7 @@ export default function ArenaWarum({
   rechts,
   ichRechts,
   bretter,
+  schach,
 }: {
   daten: WarumErgebnis;
   links: { teamId: string; kurz: string };
@@ -35,11 +35,13 @@ export default function ArenaWarum({
   /** Das gesteuerte Team steht rechts: die Balken wachsen dann nach rechts, wenn es vorn liegt. */
   ichRechts: boolean;
   bretter: WarumBrett[];
+  /** Nur beim Schach heißen die Duelle Bretter. */
+  schach: boolean;
 }) {
   const [offen, setOffen] = useState<string | null>(null);
   const wappen = (id: string) => {
     const url = getStaticTeamLogoUrl(id);
-    return url ? <img src={url} alt="" /> : null;
+    return <OptimizedMediaImage src={url} alt="" className="" fallback={<span className="wapleer" />} />;
   };
   const balken = (z: WarumZeile) => {
     const [a, b] = z.diff;
@@ -151,7 +153,7 @@ export default function ArenaWarum({
       </div>
       {bretter.length ? (
         <div className={`brt ${bretter.length > 4 ? "dicht" : ""}`} data-testid="arena-warum-bretter">
-          <p className="ue">So lief es an den Brettern · Eignung und Ergebnis</p>
+          <p className="ue">{schach ? "So lief es an den Brettern" : "So liefen die Duelle"} · Eignung und Ergebnis</p>
           {bretter.map((b, i) => (
             <div key={i} className="bz">
               <span className={`s ${b.links.gewonnen ? "gew" : ""} ${b.links.name.length > 16 ? "lang" : ""}`}>

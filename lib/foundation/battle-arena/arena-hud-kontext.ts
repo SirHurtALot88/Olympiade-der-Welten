@@ -72,6 +72,8 @@ export type ArenaHudKontext = {
   disziplinNr: number;
   disziplinAnzahl: number;
   danachName: string | null;
+  /** Wiederholung von Disziplin 1, nachdem auch die zweite schon gebucht ist: dann steht nichts mehr offen. */
+  spieltagKomplett?: boolean;
   /** Die schon gespielte andere Disziplin dieses Spieltags (nur bei Disziplin 2): Name und gebuchtes Ergebnis [heim, gast]. */
   davor: {
     name: string;
@@ -120,6 +122,8 @@ export function baueArenaHudKontext(input: {
   disziplinNr: number;
   disziplinAnzahl: number;
   danachName: string | null;
+  /** Wiederholung von Disziplin 1, nachdem auch die zweite schon gebucht ist: dann steht nichts mehr offen. */
+  spieltagKomplett?: boolean;
   /** Nur bei Disziplin 2: die erste Disziplin des Spieltags (ihr Ergebnis ist gebucht und gezeigt). */
   davorId?: string | null;
   davorName?: string | null;
@@ -259,6 +263,7 @@ export function baueArenaHudKontext(input: {
     disziplinNr: input.disziplinNr,
     disziplinAnzahl: input.disziplinAnzahl,
     danachName: input.danachName,
+    spieltagKomplett: !!input.spieltagKomplett,
     davor,
     ligaName,
     bereitsGewertet: input.bereitsGewertet,
