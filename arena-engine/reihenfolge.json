@@ -747,6 +747,15 @@
       "inhalt": "TDM-Buehne P4: gemalte Arena (Atlas: Sandboden aus PixelLab-Bildern, Tribuene mit Publikum, Mauer), Requisiten (Saeulen, Barrikaden, Kessel), Tore, Kabine, Effekt-Blaetter; nur mit Stempel arenaKern"
     },
     {
+      "datei": "61-22-battlefield-iso.js",
+      "anker": "  // <hash-aus> BATTLEFIELD ISO (22.12.)",
+      "davor": 0,
+      "disziplinen": [
+        "battlefield"
+      ],
+      "inhalt": "Battlefield-Pod in der Raute (hash-aus, nur Darstellung, Schalter ?bfAnsicht=iso): Feld mit vier Lagern und fuenf Orten, Figuren, Besitz-Ringe, Fahnen, Schilder"
+    },
+    {
       "datei": "61-01-kern-boden-kulisse-ton.js",
       "anker": "  // DER BODEN, auf dem gekaempft wird.",
       "davor": 1,
