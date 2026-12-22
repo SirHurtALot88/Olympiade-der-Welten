@@ -162,6 +162,8 @@ import { gehaltPufferFuer } from "@/lib/resolve/gehalt-puffer";
 import { mehrWechselFuer } from "@/lib/resolve/mehr-wechsel";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
 import { kiAngeboteFuer } from "@/lib/resolve/ki-angebote";
+import { kiOhneTauschFuer } from "@/lib/resolve/ki-ohne-tausch";
+import { wechselGehaltFuer } from "@/lib/resolve/wechsel-gehalt";
 import { auslandDirektkaufFuer } from "@/lib/resolve/ausland-direktkauf";
 import { kiDirektAuslandFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { auslandMarktFuer } from "@/lib/resolve/ausland-markt";
@@ -372,6 +374,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("mehrWechsel", "mehrWechsel", mehrWechselFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
     z("kiAngebote", "kiAngebote", kiAngeboteFuer(gs, md)),
+    z("kiOhneTausch", "kiOhneTausch", kiOhneTauschFuer(gs, md)),
+    z("wechselGehalt", "wechselGehalt", wechselGehaltFuer(gs, md)),
     z("auslandDirektkauf", "auslandDirektkauf", auslandDirektkaufFuer(gs, md)),
     z("kiDirektAusland", "kiDirektAusland", kiDirektAuslandFuer(gs, md)),
     z("auslandMarkt", "auslandMarkt", auslandMarktFuer(gs, md)),

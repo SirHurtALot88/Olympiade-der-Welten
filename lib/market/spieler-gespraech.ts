@@ -12,6 +12,7 @@
  *
  * Alle Zahlen sind Vorschlaege (`SPIELER_GESPRAECH`), ungemessen. Mehrspieler: nur der Kaeufer-Mensch redet; delegierte Teams und KI nehmen Standard-Konditionen.
  */
+import { mindestGehaltImWechsel } from "@/lib/market/wechsel-gehalt";
 import type { AngebotVorgangRecord, ContractNegotiationDraft, ContractNegotiationDraftStatus, ContractShape, GameLogEntry, GameState, KaderRolle, SpielerGespraechRecord } from "@/lib/data/olyDataTypes";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { ANGEBOT_TRANSFER_QUELLE, kiAntwortetFuer, laufzeitWunschAus, SPIELER_GESPRAECH_FRIST, verhandlungKlauselnAktiv, verhandlungSpielerAktiv } from "@/lib/market/angebot-vorgang";
@@ -182,6 +183,11 @@ export function forderungImGeschaeft(gameState: GameState, angebot: Pick<Angebot
   return spielerForderungFuer(sichtFuerVerein(gameState, angebot.verkaeuferTeamId), angebot.playerId, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.betrag ?? null);
 }
 
+/** WECHSEL_GEHALT: unter diesem Gehalt geht er von seinem heutigen Klub nicht weg (0 = keine Huerde). */
+function mindestGehaltVon(gameState: GameState, angebot: Pick<AngebotVorgangRecord, "playerId" | "verkaeuferTeamId">): number {
+  return mindestGehaltImWechsel(gameState, gameState.rosters.find((r) => r.teamId === angebot.verkaeuferTeamId && r.playerId === angebot.playerId));
+}
+
 /**
  * SEINE WUENSCHE zum Anzeigen und Vorbelegen (22.12.): das Gehalt gehoert zur Wunschlaufzeit und -form. Die Vorschau ohne Laufzeit rechnet den
  * Vertragsvorschlag des Spiels (andere Laufzeit, andere Forderung), darum eine zweite mit seinem Wunsch.
@@ -189,7 +195,10 @@ export function forderungImGeschaeft(gameState: GameState, angebot: Pick<Angebot
 function wunschFuer(saveId: string, gameState: GameState, angebot: AngebotVorgangRecord, vorschau: Vorschau): SpielerGespraechAnsicht["wunsch"] {
   const wunsch = wunschAus(vorschau);
   const zumWunsch = vorschauFuer(saveId, gameState, angebot, { laufzeit: wunsch.laufzeit, form: wunsch.form });
-  return { ...wunsch, gehalt: zumWunsch?.expectedSalary != null ? runde2(zumWunsch.expectedSalary) : wunsch.gehalt };
+  const gehalt = zumWunsch?.expectedSalary != null ? runde2(zumWunsch.expectedSalary) : wunsch.gehalt;
+  // WECHSEL_GEHALT: er wuenscht nie weniger als das Gehalt, unter dem er nicht geht.
+  const mindest = mindestGehaltVon(gameState, angebot);
+  return { ...wunsch, gehalt: mindest > 0 && (gehalt == null || gehalt < mindest) ? mindest : gehalt };
 }
 
 function ansichtAus(saveId: string, gameState: GameState, angebot: AngebotVorgangRecord, vorschau: Vorschau, erwartet: { rolle: KaderRolle; rang: number; kader: number }): SpielerGespraechAnsicht {
@@ -407,7 +416,11 @@ export function spielerGespraechRunde(
   const gebot = { gehalt: runde2(gehalt), laufzeit, rolle: aktion.rolle, form, ...(forderung ? { klausel } : {}), ...(vielfaches != null ? { klauselVielfaches: vielfaches } : {}) };
   const runde = (basis.runde ?? 1) + (basis.gebot ? 1 : 0);
   const wille = vorschau.acceptanceScore ?? 100;
-  const verdikt = vorschau.verdict ?? "accept";
+  // WECHSEL_GEHALT: unter seiner Untergrenze sagt er nicht zu, er nennt sie als Gegenforderung.
+  const mindest = mindestGehaltVon(gs, angebot0);
+  const zuWenig = mindest > 0 && gehalt < mindest - 1e-9;
+  const urteil = vorschau.verdict ?? "accept";
+  const verdikt = zuWenig && (urteil === "accept" || urteil === "counter_conditions" || urteil === "counter_money") ? ("counter_money" as const) : urteil;
 
   const nein = (neinGrund: NonNullable<SpielerGespraechRecord["neinGrund"]>): SpielerGespraechErgebnis => {
     let stand = entwurfSchreiben(gs, input.saveId, angebot0, vorschau, "rejected_bad_experience");
@@ -450,7 +463,7 @@ export function spielerGespraechRunde(
     if (geduld <= 0) return nein("geduld");
     const gegen =
       verdikt === "counter_money"
-        ? { gehalt: runde2(vorschau.counterSalary ?? gehalt), laufzeit: null, form: null }
+        ? { gehalt: runde2(Math.max(vorschau.counterSalary ?? gehalt, mindest)), laufzeit: null, form: null }
         : { gehalt: null, laufzeit: vorschau.counterConditions?.contractLength ?? laufzeit, form: vorschau.counterConditions?.contractShape ?? null };
     const stand = entwurfSchreiben(gs, input.saveId, angebot0, vorschau, "countered");
     const neu = mitSpieler(angebot0, { ...basis, phase: "offen", gebot, runde, geduld, antwort: "gegen", gegen }, stand);
