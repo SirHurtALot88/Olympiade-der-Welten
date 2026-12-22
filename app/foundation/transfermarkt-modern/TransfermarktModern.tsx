@@ -204,6 +204,7 @@ const KAUF_VORMERK_GRUND: Record<string, string> = {
   kein_kauffenster_mehr_in_dieser_saison: "In dieser Saison kommt kein Kauffenster mehr. Gekauft wird wieder zum Saisonstart.",
   spieler_nicht_frei: "Der Spieler ist nicht mehr frei.",
   schon_vorgemerkt: "Der Spieler ist schon vorgemerkt.",
+  unverkaeuflich: "Unverkäuflich: Project Suicide gibt Nula nie her.",
   player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang für alle Teams gesperrt, bis das Fenster der nächsten Saison offen ist.",
   budget_reicht_nicht: "Das Budget reicht nicht: Preis von heute, abzüglich dessen, was für andere Vormerkungen schon reserviert ist.",
 };

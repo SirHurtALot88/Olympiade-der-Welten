@@ -26,6 +26,7 @@
 // des Restgehalts, und nur wenn die Kasse reicht. Einen Erloes bringt allein der Verkauf an einen Klub (Angebot). Die PREISRECHNUNG der alten Regel wird von dort uebernommen (`buildTransfermarktSaleFactorBreakdown`),
 // damit Angebot und regulaerer Verkauf nicht auseinanderlaufen.
 
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameState, Player, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { derivePlayerNatureDemandSignals } from "@/lib/market/contract-negotiation-preview";
@@ -167,6 +168,9 @@ export function buildContractDissolutionOffers(input: OfferInput): ContractDisso
      * heisst Verlaengern oder Gehenlassen.
      */
     if (istVertragAmAuslaufen(rosterEntry)) continue;
+
+    // UNVERKAEUFLICH: eine Aufloesung waere auch ein Abgang, also wird keine angeboten.
+    if (istUnverkaeuflich(input.gameState, rosterEntry.playerId)) continue;
 
     // In derselben Saison wird nur einmal entschieden — sonst koennte man ein
     // abgelehntes Angebot beliebig oft neu aufrufen, bis der Preis passt.

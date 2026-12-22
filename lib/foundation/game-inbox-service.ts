@@ -1,4 +1,5 @@
 import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { transferMeldungstext } from "@/lib/foundation/inbox-meldungstext";
 import { istSponsorPlatzhalterZiel } from "@/lib/sponsors/sponsor-platzhalter-ziel";
 import { pronomen } from "@/lib/text/pronomen";
@@ -1067,7 +1068,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
     const sellCandidates: Array<{ entry: typeof roster[number]; player: NonNullable<ReturnType<typeof playerById.get>>; profit: number; isExpiring: boolean }> = [];
     for (const entry of roster) {
         const player = playerById.get(entry.playerId);
-        if (!player) continue;
+        if (!player || istUnverkaeuflich(input.gameState, player.id)) continue;
         const purchase = entry.purchasePrice ?? player?.marketValue ?? 0;
         const current = entry.currentValue ?? player?.displayMarketValue ?? player?.marketValue ?? 0;
         const profit = current - purchase;
