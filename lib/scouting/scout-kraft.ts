@@ -248,6 +248,8 @@ export type ScoutProfilLauf = {
   anteil: number;
   /** Regler tief (0) bis breit (1). */
   breite: number;
+  /** Bis hierhin deckt das Profil seine Passenden auf (fehlt = 100). */
+  ziel?: number;
   /** Passende Spieler, der beste erste Eindruck zuerst. */
   kandidaten: readonly string[];
   /** Attribute, die dieses Profil zuerst ansehen will. */
@@ -302,20 +304,21 @@ export function verteileScoutKraft(input: {
 
   input.profile.forEach((profil, i) => {
     angesehen.set(profil.id, []);
+    const ziel = profil.ziel ?? 100;
     const { neuJeBreite, neuZiel, halbZiel, standard } = SCOUT_KRAFT_REGLER;
     const breite = Number.isFinite(profil.breite) ? Math.max(0, Math.min(1, profil.breite)) : standard;
     const anteilNeu = neuJeBreite * breite;
     const budget = budgets[i]!;
     const fuerHalb = Math.floor((budget * (1 - anteilNeu)) / 2);
     const fuerGanz = fuerHalb;
-    const restNeu = arbeite(budget - fuerHalb - fuerGanz, profil.kandidaten, neuZiel, 0, profil);
-    const restHalb = arbeite(fuerHalb + restNeu, profil.kandidaten, halbZiel, neuZiel, profil);
+    const restNeu = arbeite(budget - fuerHalb - fuerGanz, profil.kandidaten, Math.min(neuZiel, ziel), 0, profil);
+    const restHalb = arbeite(fuerHalb + restNeu, profil.kandidaten, Math.min(halbZiel, ziel), neuZiel, profil);
     let rest = fuerGanz + restHalb;
     rest = arbeite(rest, input.favoriten ?? [], 100, 0, profil);
-    rest = arbeite(rest, profil.funde ?? [], 100, 0, profil);
-    rest = arbeite(rest, profil.kandidaten, 100, halbZiel, profil);
+    rest = arbeite(rest, profil.funde ?? [], ziel, 0, profil);
+    rest = arbeite(rest, profil.kandidaten, ziel, halbZiel, profil);
     // Enge Suche durch: alle Passenden weiter vertiefen.
-    uebrig += arbeite(rest, profil.kandidaten, 100, 0, profil);
+    uebrig += arbeite(rest, profil.kandidaten, ziel, 0, profil);
   });
 
   uebrig = arbeite(uebrig, input.favoriten ?? [], 100, 0);

@@ -19,6 +19,7 @@ Konzept (abgenommen): `docs/design/scouting-neu-konzept-22-12.md`. Stempel `scou
 - Die 50 größten Namen (Marktwert) kennt jeder mindestens zu 30 %.
 - Keine Scout-Zuteilung, keine Gebühr je Auftrag, kein Büro-Zuschlag auf die Wissensstufe (Stufe 5 nur bei 100 %).
 - Mensch und KI gleich.
+- Ziel je Profil: „halb“ (50 %) oder „ganz“ (Standard). Ist alles Passende so weit oder passt niemand, kommt EINMAL je Profil eine rote Pflicht-Meldung (Chris 22.12.: „inbox benachrichtigung als blocker“). Je Spieltag eine Meldung, gelesen = weiter. Nur eigene Aufträge auf manuell geführten Teams; KI-Aufträge nicht. Modul `lib/foundation/inbox-scout-fertig.ts`.
 
 ## Wie schnell die Welt bekannt wird (Rechnung 22.12.)
 Chris, 22.12.: „ich will ja dass spieler immer mehr bekannt werden, nach 20 seasons würde es mich auch gar nicht stören wenn man alle halb oder genau kennt“.

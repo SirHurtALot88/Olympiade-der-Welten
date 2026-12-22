@@ -2173,6 +2173,8 @@ export type ScoutWissenStand = {
   gelaufen?: string;
   duelle?: string;
   /** Je Team Spieler, die der Mensch auffrischen will; sie kommen beim nächsten Lauf zuerst dran. */
+  /** Fertige Suchprofile der Manager je Team und Auftrag (je Profil einmal; `sig` = Profil, für das gemeldet wurde). */
+  fertig?: Record<string, Record<string, { sig: string; schluessel: string; saisonId: string; grund: "ziel" | "leer" }>>;
   auffrischen?: Record<string, string[]>;
 };
 
@@ -2276,6 +2278,8 @@ export type ScoutAuftrag = {
   /** SCOUT-KRAFT (22.12.): Anteil an der Scout-Kraft (1 wenig, 2 normal, 3 viel; fehlt = normal) und Regler 0 (tief) bis 1 (breit; fehlt = 2/3). */
   anteil?: number;
   breite?: number;
+  /** Bis wohin das Profil aufdeckt (fehlt = ganz). Ist alles Passende so weit, meldet es sich einmal im Postfach. */
+  ziel?: "halb" | "ganz";
   /**
    * SCOUT_TRUPP (19.12.): so viele Scouts des Trupps sind diesem Auftrag zugeteilt (0 bis Trupp-Größe). Fehlt der Wert, gilt die Standardzuteilung
    * (so viele Scouts, wie das alte Tempo der Office-Stufe an Sichtungen brachte); ein Auftrag ohne Scout sichtet nichts. Ohne Stempel ohne Wirkung.

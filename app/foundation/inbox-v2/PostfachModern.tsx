@@ -14,7 +14,7 @@ import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege } from "@/lib/er
 import { EREIGNIS_QUELLE } from "@/lib/ereignisse/meldungen";
 import { halbserieVon } from "@/lib/ereignisse/takt";
 import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
-import { istAusfallPflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
+import { istLesePflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { ANGEBOT_QUELLE } from "@/lib/market/angebot-lesen";
 import { abonnierePostfachFokus, getPostfachFokus, nimmPostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { entscheidePostfachTaste } from "@/lib/foundation/postfach-tasten";
@@ -1179,7 +1179,7 @@ export default function PostfachModern({
               <span>· {KATEGORIE_WORT[item.category] ?? item.category}</span>
             )}
             {eintrag.haelt && item.source !== EREIGNIS_QUELLE ? <span className="ibx-mk ibx-halt">Hält den Spieltag auf</span> : null}
-            {!eintrag.haelt && istAusfallPflicht(item) ? <span className="ibx-mk ibx-krit" data-testid="postfach-pflicht-gelesen">Pflicht-Meldung · gelesen</span> : null}
+            {!eintrag.haelt && istLesePflicht(item) ? <span className="ibx-mk ibx-krit" data-testid="postfach-pflicht-gelesen">Pflicht-Meldung · gelesen</span> : null}
             {!eintrag.haelt && item.severity === "critical" ? <span className="ibx-mk ibx-krit">Kritisch</span> : null}
             {!eintrag.haelt && item.severity === "warning" && item.source !== EREIGNIS_QUELLE ? <span className="ibx-mk ibx-warn">Warnung</span> : null}
             {eintrag.kiErledigt ? <span className="ibx-mk ibx-neu" data-testid="postfach-ki-marke">KI hat erledigt</span> : null}
@@ -1298,7 +1298,7 @@ function Brief({
             <span className="ibx-mk">{eintrag.bahn === "handeln" ? "Handeln" : "Info"}</span>
             <span className="ibx-mk">{KATEGORIE_WORT[item.category] ?? item.category}</span>
             {eintrag.haelt ? <span className="ibx-mk ibx-halt">Hält den Spieltag auf</span> : null}
-            {!eintrag.haelt && istAusfallPflicht(item) ? <span className="ibx-mk ibx-krit">Pflicht-Meldung · gelesen</span> : null}
+            {!eintrag.haelt && istLesePflicht(item) ? <span className="ibx-mk ibx-krit">Pflicht-Meldung · gelesen</span> : null}
             {eintrag.kiErledigt ? <span className="ibx-mk ibx-neu">KI hat erledigt</span> : null}
           </div>
           <h3 data-testid="postfach-brief-titel">{item.title}</h3>

@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { buildScoutFertigMeldungen } from "@/lib/foundation/inbox-scout-fertig";
+import { istOffeneAusfallPflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { scoutKraftAktivFuer, stempleScoutKraft, stempleScoutKraftNeuesSpiel } from "@/lib/resolve/scout-kraft";
-import { fuehreScoutAuftraegeAus, legeScoutAuftragAn, scoutAuftragPlaetze } from "@/lib/scouting/scout-auftraege";
+import { fuehreScoutAuftraegeAus, legeScoutAuftragAn, scoutAuftragPlaetze, setzeScoutProfil } from "@/lib/scouting/scout-auftraege";
 import {
   duellKontakt,
   oeffneScoutMappe,
@@ -161,5 +163,54 @@ describe("Scout-Kraft: Spieltag", () => {
     }
     expect(nach.teams.map((t) => t.cash)).toEqual(gs.teams.map((t) => t.cash));
     expect(fuehreScoutAuftraegeAus(nach, { matchdayId: "md-1", jetzt: "2026-12-22T00:00:00.000Z" }).seasonState.scoutWissen).toEqual(nach.seasonState.scoutWissen);
+  });
+});
+
+describe("Scout-Kraft: fertiges Suchprofil", () => {
+  const lauf = (gs: GameState, nr: number) =>
+    fuehreScoutAuftraegeAus({ ...gs, season: { ...gs.season, currentMatchday: nr } }, { matchdayId: `md-${nr}`, jetzt: "2026-12-22T00:00:00.000Z" });
+  const meldungen = (gs: GameState, teamId = TEAM, controlMode = "manual") =>
+    buildScoutFertigMeldungen({ saveId: "s", gameState: gs, team: gs.teams.find((t) => t.teamId === teamId)!, controlMode, createdAt: "x" });
+
+  function mitProfil(anzahl: number, ziel: "halb" | "ganz") {
+    const angelegt = legeScoutAuftragAn(neu(spielstand(anzahl)), TEAM, { bereich: { art: "offen" } });
+    if (!angelegt.ok) throw new Error(angelegt.fehler);
+    const gesetzt = setzeScoutProfil(angelegt.gameState, TEAM, angelegt.auftragId, { ziel });
+    if (!gesetzt.ok) throw new Error(gesetzt.fehler);
+    return { gs: gesetzt.gameState, id: angelegt.auftragId };
+  }
+
+  it("meldet sich rot, sobald alles Passende bis zum Ziel bekannt ist, und nur einmal", () => {
+    const { gs } = mitProfil(6, "halb");
+    const nach = lauf(gs, 1);
+    const [meldung] = meldungen(nach);
+    expect(meldung?.severity).toBe("critical");
+    expect(istOffeneAusfallPflicht(meldung!)).toBe(true);
+    const gelesen = { ...nach, seasonState: { ...nach.seasonState, inboxGelesen: { user_local: [meldung!.itemId] } } } as unknown as GameState;
+    const spaeter = lauf(gelesen, 2);
+    expect(Object.values(spaeter.seasonState.scoutWissen!.fertig![TEAM]!).map((e) => e.schluessel)).toEqual(["season-1:md-1"]);
+  });
+
+  it("geändertes Ziel darf sich neu melden; ein großes Feld ist noch nicht fertig", () => {
+    const klein = mitProfil(6, "halb");
+    const nach = lauf(klein.gs, 1);
+    const neuesZiel = setzeScoutProfil(nach, TEAM, klein.id, { ziel: "ganz" });
+    if (!neuesZiel.ok) throw new Error(neuesZiel.fehler);
+    expect(meldungen(neuesZiel.gameState)).toEqual([]);
+    expect(meldungen(lauf(neuesZiel.gameState, 2)).length).toBe(1);
+    expect(meldungen(lauf(mitProfil(400, "halb").gs, 1))).toEqual([]);
+  });
+
+  it("KI-geführte Teams bekommen keine Meldung", () => {
+    const nach = lauf(mitProfil(6, "halb").gs, 1);
+    expect(meldungen(nach, TEAM, "ai")).toEqual([]);
+    expect(nach.seasonState.scoutWissen?.fertig?.[KI]).toBeUndefined();
+  });
+
+  it("mit Ziel „halb“ geht das Profil nicht über 50 %", () => {
+    const mappe = oeffneScoutMappe(neu(), TEAM);
+    const kandidaten = ["p-3", "p-4"];
+    verteileScoutKraft({ mappe, punkte: 500, profile: [{ id: "a", anteil: 1, breite: 2 / 3, ziel: 50, kandidaten }] });
+    expect(kandidaten.map((id) => mappe.wissen(id))).toEqual([50, 50]);
   });
 });

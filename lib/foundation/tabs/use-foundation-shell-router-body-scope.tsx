@@ -229,7 +229,7 @@ import { ligaAufbauAktivitaetStatus } from "@/lib/foundation/takt-auswahl";
 import { baueTaktPlan, entscheideLeertaste, ersterKritischerSprung } from "@/lib/foundation/foundation-takt-plan";
 import { setTaktAblaufOffen } from "@/lib/foundation/takt-ablauf-store";
 import { setzePostfachFokus } from "@/lib/foundation/postfach-fokus-store";
-import { istAusfallPflicht, istOffeneAusfallPflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
+import { istLesePflicht, istOffeneAusfallPflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { buildGameInboxItems, filterGameInboxItems, getPrimaryInboxTask, schwereFuerWeiter } from "@/lib/foundation/game-inbox-service";
 import { buildMatchdaySummary, getMatchdaySummaryOptions } from "@/lib/foundation/matchday-summary";
 import { buildSeasonReadinessChecklist } from "@/lib/foundation/season-readiness-checklist";
@@ -8125,7 +8125,7 @@ export function useFoundationShellRouterBodyScope({
       // Ein schreibgeschützter Spielstand kann „gelesen“ nicht buchen: dort darf eine Pflicht-Meldung die Leertaste nicht festhalten.
       severity: istOffeneAusfallPflicht(item) && (readMeta.readOnly || readMeta.source === "prisma") ? "info" : schwereFuerWeiter(item),
       sprung: () => (istOffeneAusfallPflicht(item) ? oeffnePostfachBeiMeldung(item) : navigateToInboxItem(item)),
-      pflicht: istAusfallPflicht(item),
+      pflicht: istLesePflicht(item),
     })).filter((eintrag) => !(eintrag.id.startsWith("ereignis:") && eintrag.severity === "critical")),
     ],
   });

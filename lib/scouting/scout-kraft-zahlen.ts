@@ -37,3 +37,7 @@ export const SCOUT_WELTSTARS = { anzahl: 50, prozent: 30 } as const;
 /** So viel Prozent bringt ein Duell über jeden eingesetzten Gegner. */
 export const SCOUT_DUELL_PROZENT = 15;
 
+
+/** Das Ziel eines Profils: bis wohin es seine Passenden aufdeckt (Favoriten gehen immer bis 100). Fehlt = „ganz“. */
+export const SCOUT_PROFIL_ZIEL = { halb: 50, ganz: 100 } as const;
+export type ScoutProfilZiel = keyof typeof SCOUT_PROFIL_ZIEL;
