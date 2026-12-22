@@ -96,6 +96,21 @@ function gameState(partial?: Partial<GameState>): GameState {
 }
 
 describe("game flow controller", () => {
+  it("oeffnet den Saison-Einstieg nicht fuer eine schon gespielte Saison, auch nicht nach 'Vertraege oeffnen' (Rundgang 4, N10)", () => {
+    const gespielt = gameState({
+      gamePhase: "season_end_management",
+      season: { id: "season-1", name: "Season 1", year: 2026, currentMatchday: 20, matchdayIds: ["season-1-md-20"], isCompleted: false },
+      seasonState: {
+        seasonId: "season-1",
+        schedule: [],
+        standings: { "M-M": { points: 12 } },
+        newGameFlow: { active: true, dismissed: false, selectedTeamId: "M-M", steps: [{ stepId: "season_intro", status: "open" }] },
+      },
+    });
+    expect(shouldAutoOpenSeasonBriefing(gespielt, "open")).toBe(false);
+    expect(buildGameFlowState({ gameState: gespielt, activeTeamId: "M-M" }).steps.find((s) => s.stepId === "season_intro")?.status ?? "completed").toBe("completed");
+  });
+
   it("auto-opens season briefing only at season start", () => {
     expect(
       shouldAutoOpenSeasonBriefing(

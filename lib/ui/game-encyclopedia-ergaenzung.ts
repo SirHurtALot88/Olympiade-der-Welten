@@ -145,9 +145,9 @@ export const GAME_ENCYCLOPEDIA_ERGAENZUNG: GameEncyclopediaEntry[] = [
     term: "Vertragsende",
     aliases: ["vertragsende", "ablösefrei", "auslaufen"],
     category: "Finanzen",
-    short: "Läuft ein Vertrag aus, geht der Spieler ablösefrei. Nur der erste Draft-Vertrag bringt noch seinen Wert.",
+    short: "Läuft ein Vertrag aus, geht der Spieler ablösefrei, du bekommst dafür nichts.",
     meaning:
-      "Wenn die Laufzeit endet, verlässt der Spieler dein Team und du bekommst nichts dafür. Eine Ausnahme ist der erste Vertrag aus dem Draft. Wer einen wertvollen Spieler nicht verlängert, verkauft ihn besser vorher.",
+      "Wenn die Laufzeit endet, verlässt der Spieler dein Team und du bekommst nichts dafür, auch nicht beim ersten Vertrag aus dem Draft. In älteren Spielständen bringt nur dieser noch seinen Wert. Wer einen wertvollen Spieler nicht verlängert, verkauft ihn besser vorher.",
     factors: ["Laufzeit 1 bis 5 Saisons", "kein vorzeitiges Verlängern"],
     usage: "Schau im Vertrags-Reiter auf die letzte Saison deiner Stars.",
   },
