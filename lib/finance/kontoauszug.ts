@@ -14,6 +14,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { barBezahltBeiKauf, gebuchteRaten } from "@/lib/finance/abloese-raten";
+import { gebuchteKlauseln } from "@/lib/finance/klauseln-buchung";
 import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transferbilanz-buchung";
 import {
   apronText, baueSpielerNamen, baueTeamNamen, gebaeudeName, notfallKasseText, sponsorAuszahlungText, transferZeilenText,
@@ -30,6 +31,10 @@ export type KontoauszugArt =
   | "transfer_verkauf"
   /** Rate einer Ablöse (Stempel `abloeseRaten`): Kaeufer −, Verkaeufer +, gebucht zur Saisonmitte; die Anzahlung steht als `transfer_kauf`/`transfer_verkauf`. */
   | "abloese_rate"
+  /** Klauseln (Stempel `verhandlungKlauseln`): Weiterverkaufsanteil (Gewinn-Anteil an den frueheren Verkaeufer), Einsatz-Bonus (an den Verkaeufer), Einsatzpraemie (an den Spieler, Senke). */
+  | "weiterverkauf_anteil"
+  | "einsatz_bonus"
+  | "einsatz_praemie"
   | "vertragsende_abloese"
   | "sponsor"
   | "gehalt_und_sponsor_saisonende"
@@ -168,6 +173,19 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     const basis = { seasonId: g.seasonId, matchdayId: g.matchdayId, phase: "saison" as const, art: "abloese_rate" as const, quelle: "abloeseRatenPlaene", zeit: g.createdAt };
     add(g.plan.kaeuferTeamId, { ...basis, text: `Ablöse-Rate für ${spieler} an ${teamName(g.plan.verkaeuferTeamId) ?? "ein Team"}`, betrag: -g.rate.betrag });
     add(g.plan.verkaeuferTeamId, { ...basis, text: `Ablöse-Rate für ${spieler} von ${teamName(g.plan.kaeuferTeamId) ?? "einem Team"}`, betrag: g.rate.betrag });
+  }
+
+  // 1c) KLAUSELN (S7/S8): Weiterverkaufsanteil und Einsatz-Bonus je eine Zeile beim Zahler (−) und beim Empfaenger (+); die Einsatzpraemie nur beim Zahler (an den Spieler).
+  for (const g of gebuchteKlauseln(gameState)) {
+    const v = g.vertrag;
+    const spieler = v.playerName ?? spielerNamen.get(v.playerId) ?? "Spieler";
+    const art = v.art === "weiterverkauf" ? "weiterverkauf_anteil" : v.art === "einsatz_bonus" ? "einsatz_bonus" : "einsatz_praemie";
+    const basis = { seasonId: g.seasonId, matchdayId: g.matchdayId, phase: "saison" as const, art, quelle: "klauselVertraege", zeit: g.createdAt } as const;
+    const wohin = teamName(v.empfaengerTeamId ?? "") ?? "ein Team";
+    const woher = teamName(v.zahlerTeamId) ?? "einem Team";
+    const nenner = v.art === "weiterverkauf" ? `Weiterverkaufsanteil für ${spieler}` : v.art === "einsatz_bonus" ? `Einsatz-Bonus für ${spieler}` : `Einsatzprämie für ${spieler}`;
+    add(v.zahlerTeamId, { ...basis, text: v.art === "einsatz_praemie" ? `${nenner} (an den Spieler)` : `${nenner} an ${wohin}`, betrag: -g.betrag });
+    if (v.empfaengerTeamId) add(v.empfaengerTeamId, { ...basis, text: `${nenner} von ${woher}`, betrag: g.betrag });
   }
 
   // 2) Sponsor- und Gehaltszeilen (Auszahlungslog; die Saisonende-Zeilen enthalten auch den Gehaltsabzug).

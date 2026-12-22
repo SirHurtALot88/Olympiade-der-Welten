@@ -17,6 +17,7 @@ import { OVR_SPALTE, ovrAusEignungen, ovrAusSicht } from "./draft-ovr";
 import { baueKartenfarbenLage } from "./DraftMeinKopf";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { sichereDraftMarke } from "./draft-tor";
+import { setFoundationView } from "@/lib/foundation/foundation-navigation";
 
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
 import { getTeamLogoModel, getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
@@ -107,6 +108,7 @@ export default function LigaDraftSeite({
   const [abbruchOffen, setAbbruchOffen] = useState(false);
   const [auslassenOffen, setAuslassenOffen] = useState(false);
   const [fertigOffen, setFertigOffen] = useState(false);
+  const [marktOeffnet, setMarktOeffnet] = useState(false);
   const [profilId, setProfilId] = useState<string | null>(null);
   // 21.11.: Zurück/Vor (Maustasten 4/5) führen aus dem Profilblatt und zwischen den Reitern, nicht aus der ganzen Draft-Seite.
   // Vor jedem eigenen History-Push muss der aktuelle Eintrag die Marke „Draft offen“ tragen, sonst erbt der neue Eintrag sie nicht
@@ -419,8 +421,12 @@ export default function LigaDraftSeite({
           k={kontext}
           daten={ergebnis}
           onWeiter={onWeiter}
+          marktOeffnet={marktOeffnet}
+          // 22.12.: die Draft-Seite bleibt stehen, bis der Spielstand da ist (`onWeiter` laedt und schliesst dann). Der Wechsel
+          // baut sie nicht mehr neu auf (Shell-Schluessel „liga-draft“) und steht mit in der Adresse, sonst landete ein Neuladen im Office.
           onZumMarkt={() => {
-            hostProps.setActiveView("marketV2");
+            setMarktOeffnet(true);
+            setFoundationView("marketV2", hostProps.setActiveView);
             onWeiter();
           }}
         />

@@ -77,6 +77,10 @@ const GRUPPE_VON_ART: Record<KontoauszugArt, GuvGruppeId> = {
   transfer_verkauf: "abloeseVerkauf",
   // Raten der Ablöse: je nach Vorzeichen Kauf (Käufer zahlt) oder Verkauf (Verkäufer erhält), siehe `gruppeVonZeile`.
   abloese_rate: "abloeseKauf",
+  // Klauseln (S7/S8): wer zahlt, bucht auf die Kauf-Seite; wer erhaelt (Weiterverkaufsanteil, Bonus), auf die Verkauf-Seite (siehe `kontoJeSaison`).
+  weiterverkauf_anteil: "abloeseKauf",
+  einsatz_bonus: "abloeseKauf",
+  einsatz_praemie: "gehaelter",
   vertragsende_abloese: "abloeseVerkauf",
   sponsor: "sponsoren",
   gehalt_und_sponsor_saisonende: "sponsoren",
@@ -233,7 +237,7 @@ function kontoJeSaison(gameState: GameState): KontoJeSaison {
     for (const z of a.zeilen) {
       if (z.art === "startkasse") continue;
       const summe = jeSaison.get(z.seasonId) ?? jeSaison.set(z.seasonId, leereSumme()).get(z.seasonId)!;
-      summe[z.art === "abloese_rate" && z.betrag > 0 ? "abloeseVerkauf" : GRUPPE_VON_ART[z.art]] += z.betrag;
+      summe[(z.art === "abloese_rate" || z.art === "weiterverkauf_anteil" || z.art === "einsatz_bonus") && z.betrag > 0 ? "abloeseVerkauf" : GRUPPE_VON_ART[z.art]] += z.betrag;
     }
     // TV-Gelder stecken in den Sponsor-Buchungen: in der laufenden Saison werden sie als eigene Zeile herausgeschnitten (dieselbe Rechnung wie die Finanzen).
     const jetzt = jeSaison.get(gameState.season.id);

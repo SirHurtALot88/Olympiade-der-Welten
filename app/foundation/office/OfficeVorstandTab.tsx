@@ -15,7 +15,7 @@ import { RangKaestchen } from "@/app/foundation/spielerprofil/stufen-anzeige";
 import { CHARAKTER_TEXT } from "@/lib/finance/vorstand-gespraech";
 import { GESPRAECHE_JE_SAISON } from "@/lib/finance/vorstand-gespraech-zustand";
 import type { OfficeModell, OfficeZiel } from "@/lib/finance/office-modell";
-import { stufeFuerVertrauen, ALLES_PUFFER_ANTEIL } from "@/lib/finance/vorstand-budgetfreigabe";
+import { stufeFuerVertrauen, ALLES_PUFFER_ANTEIL, vorstandBereichText, vorstandStufenBereiche } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { VorstandBitteArt } from "@/lib/data/olyDataTypes";
 import { C, prozent, vz, vzKlasse, zahl } from "./office-format";
 
@@ -188,6 +188,7 @@ export function OfficeVorstandTab({
   const teileSumme = Math.max(0.01, teile.reduce((a, t) => a + t[0], 0));
   const sichtbar = m.ziele;
   const aufKurs = sichtbar.filter((z) => z.anzeigeStatus === "completed" || z.anzeigeStatus === "open").length;
+  const bereiche = vorstandStufenBereiche(m.stufenTabelle);
   const naechsteStufe = m.vertrauen != null ? stufeFuerVertrauen(Math.max(1, Math.min(10, m.vertrauen + m.hochrechnung.vertrauen)), m.stufenTabelle) : null;
   const paare = new Set<string>();
   for (let i = 0; i < sichtbar.length; i += 1) {
@@ -228,7 +229,7 @@ export function OfficeVorstandTab({
           <tbody>
             {m.stufen.map((st, i) => {
               const gehalt = Math.max(0.75, st.anteil);
-              const bis = ["ab 7,5", "5 bis unter 7,5", "3 bis unter 5", "1,5 bis unter 3", "unter 1,5"][i] ?? "";
+              const bis = bereiche[i] ? vorstandBereichText(bereiche[i]!, " bis unter ") : "";
               return (
                 <tr key={st.anteil} className={st.aktiv ? "is-aktiv" : ""}>
                   <td className="bc-t">{bis}</td>
