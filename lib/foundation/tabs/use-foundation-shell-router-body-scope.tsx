@@ -14076,6 +14076,7 @@ export function useFoundationShellRouterBodyScope({
     toggleGameModeOwnershipTeam,
     toggleScoutingWatch,
     aendereScoutAuftraege,
+    mitRaum: withRoomBody,
     toggleTableSort,
     toggleTransferSellMarker,
     toggleTransferWishlist,

@@ -1,0 +1,301 @@
+"use client";
+
+/**
+ * SCOUT-PLAN (Chris, 22.12.; Mockup `public/mockups/scouting-neu-22-12.html`, erste Scheibe): bis zu drei eigene Suchprofile, Punkte
+ * verteilen, live geschätzte Trefferzahl und die Scout-Mappe. Nur in Spielen mit Stempel `scoutKraft`.
+ *
+ * Alles, was ein fremder Spieler zeigt, kommt fertig als Spanne vom Server (`/api/scouting/plan`); hier wird nur angezeigt. Die Profile
+ * selbst sind die Aufträge des Teams im Spielstand (`scoutAuftraegeByTeamId`), geändert über `onAendern`.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
+import type { GameState, ScoutAuftrag, ScoutProfilAlter, ScoutProfilArt, ScoutProfilSuche, ScoutAuftragAchse, Team } from "@/lib/data/olyDataTypes";
+import { buildScoutFertigMeldungen } from "@/lib/foundation/inbox-scout-fertig";
+import { aendereScoutAuftrag, beendeScoutAuftrag, legeScoutAuftragAn, scoutAuftragStand, scoutProfilSignatur, setzeScoutProfil } from "@/lib/scouting/scout-auftraege";
+import { SCOUT_KRAFT_ANTEIL, SCOUT_KRAFT_PROFILE_MAX, SCOUT_KRAFT_REGLER } from "@/lib/scouting/scout-kraft-zahlen";
+import type { ScoutPlanAnsicht } from "@/lib/scouting/scout-plan-ansicht";
+
+import ProfilAnsicht from "./ProfilAnsicht";
+import MappeAnsicht from "./MappeAnsicht";
+import "./scout-plan.css";
+
+export type ScoutPlanProps = {
+  gameState: GameState;
+  saveId: string;
+  team: Team | null;
+  kannSchreiben: boolean;
+  onAendern: (aenderung: (aktuell: GameState) => GameState) => void;
+  onNeuLaden: () => Promise<unknown> | void;
+  onInboxGelesen: (teamId: string, itemIds: string[], gelesen: boolean) => unknown;
+  onOpenPlayer: (playerId: string) => void;
+  mitRaum: <T extends Record<string, unknown>>(body: T) => Record<string, unknown>;
+};
+
+export type ProfilStand = {
+  /** `null` = noch nicht gespeichert (leeres Profil, das erst mit der ersten Auswahl entsteht). */
+  id: string | null;
+  profil: ScoutProfilSuche;
+  anteil: number;
+  breite: number;
+  ziel: "halb" | "ganz";
+};
+
+export const NEUES_PROFIL: ProfilStand = { id: null, profil: { fitAb: 0 }, anteil: SCOUT_KRAFT_ANTEIL.normal, breite: SCOUT_KRAFT_REGLER.standard, ziel: "ganz" };
+
+const vonAuftrag = (a: ScoutAuftrag): ProfilStand => ({
+  id: a.id,
+  profil: a.filter.profil ?? {},
+  anteil: a.anteil ?? SCOUT_KRAFT_ANTEIL.normal,
+  breite: a.breite ?? SCOUT_KRAFT_REGLER.standard,
+  ziel: a.ziel ?? "ganz",
+});
+
+export default function ScoutPlanSeite(props: ScoutPlanProps) {
+  const { gameState, saveId, team, kannSchreiben, onAendern, mitRaum } = props;
+  const teamId = team?.teamId ?? "";
+  const stand = useMemo(() => (teamId ? scoutAuftragStand(gameState, teamId) : null), [gameState, teamId]);
+  const eigene = useMemo(() => (stand?.auftraege ?? []).filter((a) => a.quelle === "mensch"), [stand]);
+  const profile: ProfilStand[] = eigene.length > 0 ? eigene.map(vonAuftrag) : [NEUES_PROFIL];
+
+  const [reiter, setReiter] = useState<"profil" | "mappe">("profil");
+  const [aktiv, setAktiv] = useState(0);
+  const [gewaehlt, setGewaehlt] = useState<string | null>(null);
+  const [ansicht, setAnsicht] = useState<ScoutPlanAnsicht | null>(null);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [laeuft, setLaeuft] = useState(false);
+  const index = Math.min(aktiv, profile.length - 1);
+
+  // Profile als Text: ändert sich nur, wenn sich eine Suche ändert (dann neu rechnen).
+  const profilSchluessel = JSON.stringify(profile.map(({ profil, anteil, breite }) => ({ profil, anteil, breite })));
+  const wissenSchluessel = gameState.seasonState.scoutWissen?.gelaufen ?? "";
+  const vorDraftSchluessel = gameState.seasonState.scoutWissen?.vorDraft?.[teamId] ?? "";
+  const favoritenSchluessel = (gameState.seasonState.scoutingWatchlist ?? []).filter((e) => e.teamId === teamId).length;
+
+  const koerper = useCallback(
+    (extra: Record<string, unknown>) =>
+      JSON.stringify(mitRaum({ saveId, teamId, profile: (JSON.parse(profilSchluessel) as Array<Record<string, unknown>>).map((p, i) => ({ ...p, id: profile[i]?.id ?? undefined, ziel: profile[i]?.ziel })), ...extra })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mitRaum, saveId, teamId, profilSchluessel],
+  );
+
+  useEffect(() => {
+    if (!teamId) return;
+    const abbruch = new AbortController();
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const antwort = await fetch("/api/scouting/plan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: koerper({ aktion: "ansicht", mappe: reiter === "mappe", bericht: gewaehlt }),
+            signal: abbruch.signal,
+          });
+          const daten = (await antwort.json().catch(() => ({}))) as { success?: boolean; ansicht?: ScoutPlanAnsicht; error?: string };
+          if (!antwort.ok || !daten.success || !daten.ansicht) {
+            setFehler(daten.error ?? "Die Ansicht konnte nicht geladen werden.");
+            return;
+          }
+          setFehler(null);
+          setAnsicht(daten.ansicht);
+        } catch (e) {
+          if (!abbruch.signal.aborted) setFehler(e instanceof Error ? e.message : "Die Ansicht konnte nicht geladen werden.");
+        }
+      })();
+    }, 200);
+    return () => {
+      clearTimeout(timer);
+      abbruch.abort();
+    };
+  }, [teamId, koerper, reiter, gewaehlt, wissenSchluessel, vorDraftSchluessel, favoritenSchluessel]);
+
+  /** Speichert das Profil Nummer `i` (legt es bei der ersten Änderung an). */
+  const speichere = useCallback(
+    (i: number, neu: ProfilStand) => {
+      if (!kannSchreiben) return;
+      onAendern((aktuell) => {
+        const filter = { auchAndereTeams: true, profil: neu.profil };
+        const alt = scoutAuftragStand(aktuell, teamId).auftraege.filter((a) => a.quelle === "mensch")[i];
+        let next = aktuell;
+        let id = alt?.id;
+        if (!alt) {
+          const angelegt = legeScoutAuftragAn(next, teamId, { bereich: { art: "offen" }, filter });
+          if (!angelegt.ok) return aktuell;
+          next = angelegt.gameState;
+          id = angelegt.auftragId;
+        } else if (JSON.stringify(alt.filter.profil ?? {}) !== JSON.stringify(neu.profil)) {
+          const geaendert = aendereScoutAuftrag(next, teamId, alt.id, { bereich: { art: "offen" }, filter });
+          if (!geaendert.ok) return aktuell;
+          next = geaendert.gameState;
+        }
+        const eingestellt = setzeScoutProfil(next, teamId, id!, { anteil: neu.anteil, breite: neu.breite, ziel: neu.ziel });
+        return eingestellt.ok ? eingestellt.gameState : next;
+      });
+    },
+    [kannSchreiben, onAendern, teamId],
+  );
+
+  const dazu = (vorlage: ProfilStand) => {
+    if (!kannSchreiben || profile.length >= SCOUT_KRAFT_PROFILE_MAX) return;
+    onAendern((aktuell) => {
+      let next = aktuell;
+      // Ein noch nicht gespeichertes erstes Profil entsteht zuerst, sonst nähme das neue seinen Platz.
+      if (eigene.length === 0) {
+        const erstes = legeScoutAuftragAn(next, teamId, { bereich: { art: "offen" }, filter: { auchAndereTeams: true, profil: profile[0]!.profil } });
+        if (erstes.ok) next = erstes.gameState;
+      }
+      const angelegt = legeScoutAuftragAn(next, teamId, { bereich: { art: "offen" }, filter: { auchAndereTeams: true, profil: vorlage.profil } });
+      if (!angelegt.ok) return next;
+      const eingestellt = setzeScoutProfil(angelegt.gameState, teamId, angelegt.auftragId, { anteil: vorlage.anteil, breite: vorlage.breite, ziel: vorlage.ziel });
+      return eingestellt.ok ? eingestellt.gameState : angelegt.gameState;
+    });
+    setAktiv(profile.length);
+  };
+
+  const weg = (i: number) => {
+    const id = profile[i]?.id;
+    if (!kannSchreiben || !id) return;
+    onAendern((aktuell) => {
+      const ergebnis = beendeScoutAuftrag(aktuell, teamId, id);
+      return ergebnis.ok ? ergebnis.gameState : aktuell;
+    });
+    setAktiv(0);
+  };
+
+  /** „Scout wählt selbst“: ohne eigene Profile sieht sich der Scout allgemein um. */
+  const scoutWaehlt = () => {
+    if (!kannSchreiben) return;
+    onAendern((aktuell) =>
+      eigene.reduce((s, a) => {
+        const ergebnis = beendeScoutAuftrag(s, teamId, a.id);
+        return ergebnis.ok ? ergebnis.gameState : s;
+      }, aktuell),
+    );
+    setAktiv(0);
+  };
+
+  const losschicken = async (ohneProfile: boolean) => {
+    if (!kannSchreiben || laeuft) return;
+    setLaeuft(true);
+    try {
+      const antwort = await fetch("/api/scouting/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: koerper({ aktion: "vor_draft", mappe: true, ...(ohneProfile ? { profile: [] } : {}) }),
+      });
+      const daten = (await antwort.json().catch(() => ({}))) as { success?: boolean; error?: string; ansicht?: ScoutPlanAnsicht };
+      if (!antwort.ok || !daten.success) {
+        setFehler(daten.error ?? "Die Scouts konnten nicht losziehen.");
+        return;
+      }
+      if (daten.ansicht) setAnsicht(daten.ansicht);
+      await props.onNeuLaden();
+      setReiter("mappe");
+      setGewaehlt(null);
+    } finally {
+      setLaeuft(false);
+    }
+  };
+
+  // Fertige Suchprofile (Postfach-Meldung): dieselbe Ableitung wie im Postfach.
+  const meldungen = useMemo(
+    () => (team ? buildScoutFertigMeldungen({ saveId, gameState, team, controlMode: "manual", createdAt: "" }).filter((m) => m.severity === "critical") : []),
+    [gameState, saveId, team],
+  );
+  const fertigeProfile = eigene.flatMap((a, i) => {
+    const eintrag = gameState.seasonState.scoutWissen?.fertig?.[teamId]?.[a.id];
+    return meldungen.length > 0 && eintrag && eintrag.saisonId === gameState.season.id && eintrag.sig === scoutProfilSignatur(a) ? [{ nummer: i, leer: eintrag.grund === "leer", ziel: a.ziel ?? "ganz" }] : [];
+  });
+  const meldungGelesen = () => void props.onInboxGelesen(teamId, meldungen.map((m) => m.itemId), true);
+
+  const vorDraftOffen = Boolean(ansicht?.vorDraft.moeglich && !ansicht.vorDraft.gelaufen);
+  const reiterRef = useRef<HTMLDivElement>(null);
+
+  if (!team) return <section className="scoutplan" data-testid="scout-plan"><p className="sp-leer">Kein Team ausgewählt.</p></section>;
+
+  return (
+    <section className="scoutplan" data-testid="scout-plan" data-reiter={reiter} ref={reiterRef}>
+      <header className="sp-band">
+        <div className="sp-ort">
+          <em>
+            {team.name} <span>· {ansicht?.vorDraft.moeglich ? "vor dem Draft" : "in der Saison"}</span>
+          </em>
+          <h1>Scout-Plan</h1>
+        </div>
+        <nav className="sp-weg">
+          <button type="button" className={reiter === "profil" ? "an" : ""} onClick={() => setReiter("profil")}>
+            <u>1</u>Suchprofile
+          </button>
+          <button type="button" className={reiter === "mappe" ? "an" : ""} onClick={() => setReiter("mappe")}>
+            <u>2</u>Scout-Mappe
+          </button>
+        </nav>
+        <div className="sp-slot">
+          <div className="sp-kpi">
+            <span className="sp-gk">{vorDraftOffen ? "Scout-Kraft vor dem Draft" : "Scout-Kraft je Spieltag"}</span>
+            <strong>
+              {(ansicht?.punkte ?? 0).toLocaleString("de-DE")} <small>Punkte</small>
+            </strong>
+          </div>
+          <div className="sp-kpi">
+            <span className="sp-gk">Profile</span>
+            <strong>
+              {eigene.length} <small>von {SCOUT_KRAFT_PROFILE_MAX}</small>
+            </strong>
+          </div>
+          <div className="sp-kpi">
+            <span className="sp-gk">In der Mappe</span>
+            <strong>
+              {(ansicht?.bekannt ?? 0).toLocaleString("de-DE")} <small>Spieler</small>
+            </strong>
+          </div>
+        </div>
+      </header>
+
+      {fehler ? <p className="sp-fehler" role="alert">{fehler}</p> : null}
+
+      {!ansicht ? (
+        <p className="sp-leer">Der Scout sortiert seine Zettel …</p>
+      ) : reiter === "profil" ? (
+        <ProfilAnsicht
+          ansicht={ansicht}
+          teamName={team.name}
+          profile={profile}
+          index={index}
+          kannSchreiben={kannSchreiben}
+          fertige={fertigeProfile}
+          onGelesen={meldungGelesen}
+          onIndex={setAktiv}
+          onSpeichern={speichere}
+          onDazu={dazu}
+          onWeg={weg}
+          onScoutWaehlt={scoutWaehlt}
+          onLosschicken={(ohne) => void losschicken(ohne)}
+          onZurMappe={() => setReiter("mappe")}
+          laeuft={laeuft}
+          gewaehlt={gewaehlt}
+          onGewaehlt={setGewaehlt}
+          onOpenPlayer={props.onOpenPlayer}
+        />
+      ) : (
+        <MappeAnsicht
+          ansicht={ansicht}
+          anzahlProfile={eigene.length}
+          gewaehlt={gewaehlt}
+          onGewaehlt={setGewaehlt}
+          gameState={gameState}
+          teamId={teamId}
+          kannSchreiben={kannSchreiben}
+          onAendern={onAendern}
+          onOpenPlayer={props.onOpenPlayer}
+        />
+      )}
+    </section>
+  );
+}
+
+export function spielerBild(spieler: { id: string; portraitUrl: string | null; portraitPath: string | null }): string | undefined {
+  return getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath) ?? undefined;
+}
+
+export type { ScoutProfilAlter, ScoutProfilArt, ScoutAuftragAchse };

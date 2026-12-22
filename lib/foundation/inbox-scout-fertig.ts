@@ -33,10 +33,12 @@ export function buildScoutFertigMeldungen(input: Eingabe): GameInboxItem[] {
   }
 
   const gelesen = gelesenIdsFuer(gameState, inboxBesitzerFuerTeam(gameState, team.teamId));
+  // Vor dem ersten Spieltag gibt es noch keinen Spieltagslauf: dann gilt der Lauf vor dem Draft als der aktuelle.
+  const aktuell = gameState.seasonState.scoutWissen?.gelaufen ?? `${gameState.season.id}:vor-draft`;
   return [...jeLauf].flatMap(([schluessel, zeilen]) => {
     const itemId = `scout_fertig:${input.saveId}:${team.teamId}:${schluessel}`;
     // Gelesenes bleibt nur bis zum nächsten Spieltag stehen.
-    if (gelesen.has(itemId) && schluessel !== gameState.seasonState.scoutWissen?.gelaufen) return [];
+    if (gelesen.has(itemId) && schluessel !== aktuell) return [];
     return [
       {
         itemId,

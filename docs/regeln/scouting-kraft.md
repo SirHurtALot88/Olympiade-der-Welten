@@ -34,8 +34,15 @@ Von rund 2970 fremden Spielern kennt man mindestens halb (Suchprofile wechseln j
 | 4 | 240 | 590 | 1200 | 2460 | 2600 |
 | 5 | 270 | 690 | 1790 | 2480 | 2600 |
 
+## Oberfläche Scout-Plan (erste Scheibe)
+
+- Seite Scouting in Spielen mit `scoutKraft`: `app/foundation/scouting-plan/` (Suchprofile und Scout-Mappe). Alles über fremde Spieler rechnet der Server (`app/api/scouting/plan`, `lib/scouting/scout-plan-ansicht.ts`), der Browser zeigt nur an.
+- Suchprofil (`filter.profil`, `lib/scouting/scout-profil.ts`): sucht nur nach dem ersten Eindruck; Seite und Spieltagslauf nutzen dieselben Funktionen.
+- **Einmalig 8.000 Punkte vor dem Draft** (`SCOUT_KRAFT_VOR_DRAFT`), derselbe Stempel `scoutKraft`: läuft mit „Scouts losschicken“ (eigenes Team und alle KI-Teams) oder spätestens, wenn alle Menschen die Startwahl im Draft getroffen haben. Je Team einmal (`scoutWissen.vorDraft`).
+- Offen: Scouting-Büro, Draft-Reise, Fragerunde, Probetraining, Tutorial (eigene Aufträge).
+
 ## Offen
 - Duelle machen über die Prozentzahl auch Potenzial und Preis etwas klarer; das Konzept sah nur Attribute vor.
-- Oberfläche, Draft-Reise mit Mappe und Probetraining, die übrigen Vorschläge des Konzepts.
+- Draft-Reise, Probetraining, die übrigen Vorschläge des Konzepts.
 
 Tutorial: Der Satz „Der erste Auftrag ist gratis, jeder weitere kostet je Spieltag etwas“ (`lib/tutorial/touren-markt.ts`) gilt in neuen Spielen nicht mehr; er wird mit der neuen Oberfläche ersetzt.

@@ -80,7 +80,8 @@ function istKiGefuehrt(gameState: GameState, teamId: string): boolean {
 /** Die Automatik eines Teams: KI-Teams immer, Menschen nach Schalter; sind „Käufe, Verkäufe und Verträge“ an die KI delegiert, ist sie immer an. */
 export function chefscoutAktiv(gameState: GameState, teamId: string, stand: ScoutAuftragTeamStand = scoutAuftragStand(gameState, teamId)): boolean {
   if (istKiGefuehrt(gameState, teamId)) return true;
-  if (stand.chefscout) return true;
+  // Scout-Plan (22.12.): wer selbst spielt, legt seine Profile selbst an (keine vorgefertigten). Ohne Profil sieht sich der Scout allgemein um.
+  if (stand.chefscout && !scoutKraftAktivFuer(gameState)) return true;
   return isBereichDelegiert(getTeamControlSettings(gameState, teamId), "transfers");
 }
 

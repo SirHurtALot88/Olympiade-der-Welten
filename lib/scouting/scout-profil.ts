@@ -1,0 +1,252 @@
+/**
+ * SUCHPROFILE DES SCOUT-PLANS (Chris, 22.12.; Konzept `docs/design/scouting-neu-konzept-22-12.md`): wer passt zu einem Profil, und in welcher
+ * Reihenfolge sieht der Scout sich die Passenden an. DIE EINE STELLE für Trefferzahl auf der Seite und Spieltagslauf.
+ *
+ * ERSTER EINDRUCK: Stärke, Potenzial, POW/SPE/MEN/SOC, Disziplinen, Marktwert und Gehalt werden nur als Spanne OHNE Wissen gelesen (ihre Mitte).
+ * Eine Trefferzahl verrät deshalb nie mehr, als die Spannen zeigen, die jeder neue Spieler ohnehin hat. Alter, Klasse, Fit und der Söldner-Zug
+ * sind offen. Die Schwellen sind Anteile am Feld („die stärksten 30 %“), keine festen Zahlen, damit sie in jeder Welt gleich streng sind.
+ *
+ * Nur Server (braucht die Attributbögen aller Spieler; der Browser bekommt fertige Ansichten, `scout-plan-ansicht.ts`).
+ */
+import type { GameState, Player, ScoutAuftragAchse, ScoutProfilAlter, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { buildPlayerPotentialDisplaySnapshot } from "@/lib/foundation/player-potential-display-service";
+import { baueStaerkePotenzial, staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { buildTransfermarktRosterTokenCounts, calculateTransfermarktFit, hasMercenaryTrait } from "@/lib/market/transfermarkt-fit";
+import { marktwertAnzeigeVon, type MwAnzeige } from "@/lib/marktwert/marktwert-anzeige";
+import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
+import { playerGeneratorAttributeKeys, type PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
+import { gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
+import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
+import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
+import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
+import { disziplinAttribute } from "@/lib/scouting/scout-kraft";
+import { SCOUT_ACHSEN_DISZIPLINEN } from "@/lib/scouting/scout-sicht";
+import { spielerSpannen, type Spanne } from "@/lib/scouting/scout-spanne";
+
+export const SCOUT_PROFIL_ALTER: ReadonlyArray<{ id: ScoutProfilAlter; label: string; von: number; bis: number }> = [
+  { id: "u21", label: "U21", von: 0, bis: 20 },
+  { id: "21-23", label: "21–23", von: 21, bis: 23 },
+  { id: "24-27", label: "24–27", von: 24, bis: 27 },
+  { id: "28-31", label: "28–31", von: 28, bis: 31 },
+  { id: "ue32", label: "Ü32", von: 32, bis: 999 },
+];
+
+export const SCOUT_PROFIL_ACHSEN: readonly ScoutAuftragAchse[] = ["pow", "spe", "men", "soc"];
+
+/** STELLSCHRAUBE: welchen Anteil des Felds eine Auswahl meint (0,7 = „besser als 70 % nach erstem Eindruck“). @stellschraube */
+export const SCOUT_PROFIL_SCHWELLEN = { bereich: 0.7, disziplin: 0.75, sofort: 0.8, talentLuecke: 0.66, talentAlter: 23, schnaeppchen: 0.66 } as const;
+
+export type ScoutEindruck = {
+  alter: number | null;
+  staerke: number | null;
+  potenzial: number | null;
+  achsen: Partial<Record<ScoutAuftragAchse, number>>;
+  disziplinen: Record<string, number>;
+  mw: number;
+  gehalt: number;
+  fit: number | null;
+  soeldner: boolean;
+};
+
+export type ScoutProfilFeld = {
+  eindruck: (player: Player) => ScoutEindruck;
+  /** Schwellen aus allen Spielern außerhalb des eigenen Kaders. */
+  schwellen: () => ScoutProfilSchwellen;
+};
+
+export type ScoutProfilSchwellen = {
+  achsen: Partial<Record<ScoutAuftragAchse, number>>;
+  disziplinen: Record<string, number>;
+  staerkeSofort: number;
+  staerkeMitte: number;
+  luecke: number;
+  guterPreis: number;
+};
+
+const mitte = (spanne: Spanne | null | undefined): number | null => (spanne ? (spanne.von + spanne.bis) / 2 : null);
+
+/** Potenzial wie im Spielerprofil (gestauchte Decken). Teuer und je Spieltag fest, deshalb über die Anfragen hinweg gemerkt. */
+const POTENZIAL = new Map<string, number | null>();
+
+export function scoutPotenzialWert(gameState: GameState, player: Player): number | null {
+  const roh = resolvePlayerPotentialScoreFromGameState({ gameState, playerId: player.id });
+  if (roh == null) return null;
+  const bogen = player.attributeSheetStats ?? {};
+  const summe = playerGeneratorAttributeKeys.reduce((s, k) => s + (Number(bogen[k]) || 0), 0);
+  const schluessel = `${gameState.season.id}|${gameState.season.currentMatchday}|${player.id}|${roh}|${summe}`;
+  const bekannt = POTENZIAL.get(schluessel);
+  if (bekannt !== undefined) return bekannt;
+  const decken = buildPlayerPotentialDisplaySnapshot({ gameState, player, saveId: gameState.season.id })?.attributeCeilingPreview ?? [];
+  const wert = gesamtwertAufNeueSkala(gameState, roh);
+  const zahl = baueStaerkePotenzial(bogen, decken.map((zeile) => ({ ...zeile, ceilingRevealed: true })), staerkeSkalaFuer(gameState), { von: wert, bis: wert }).potenzial;
+  if (POTENZIAL.size > 20000) POTENZIAL.clear();
+  POTENZIAL.set(schluessel, zahl);
+  return zahl;
+}
+
+/** Marktwert-Anzeige eines fremden Spielers bei Wissensstufe `stufe` (ohne Stempel `marktwertNebel` die Zahl selbst). */
+export function scoutMarktwertAnzeige(gameState: GameState, player: Player, stufe: number): MwAnzeige {
+  const mw = marktwertFuer(gameState, player);
+  const nebel = marktwertModellAktivFuer(gameState as never) && marktwertNebelAktivFuer(gameState as never) && !isScoutingNebelAus(gameState);
+  return nebel ? marktwertAnzeigeVon(mw, player.id, { exakt: false, stufe, alter: alterVonSpieler(gameState as never, player.id) }) : marktwertAnzeigeVon(mw);
+}
+
+/** Gehalt fremder Spieler als Spanne (Chris, 22.12.), nach derselben Rechnung wie der Marktwert. */
+export function scoutGehaltAnzeige(gameState: GameState, player: Player, stufe: number): MwAnzeige {
+  const gehalt = player.salaryDemand ?? 0;
+  if (isScoutingNebelAus(gameState)) return marktwertAnzeigeVon(gehalt);
+  return marktwertAnzeigeVon(gehalt, `${player.id}:gehalt`, { exakt: false, stufe, alter: alterVonSpieler(gameState as never, player.id) });
+}
+
+function fitRechner(gameState: GameState, teamId: string): (player: Player) => number | null {
+  const ids = new Set((gameState.rosters ?? []).filter((r) => r.teamId === teamId).map((r) => r.playerId));
+  const kader = gameState.players.filter((p) => ids.has(p.id)).map(tokens);
+  const zaehler = buildTransfermarktRosterTokenCounts(kader);
+  return (player) => calculateTransfermarktFit(tokens(player), kader, { teamId, rosterTokenCounts: zaehler }).teamFit;
+}
+
+function tokens(player: Player) {
+  return {
+    race: player.race,
+    alignment: player.alignment,
+    subclasses: player.subclasses ?? [],
+    traitsPositive: player.traitsPositive ?? [],
+    traitsNegative: player.traitsNegative ?? [],
+  };
+}
+
+function quantil(werte: readonly number[], q: number): number {
+  if (werte.length === 0) return 0;
+  const sortiert = [...werte].sort((a, b) => a - b);
+  return sortiert[Math.min(sortiert.length - 1, Math.floor(q * sortiert.length))]!;
+}
+
+const FELDER = new WeakMap<object, Map<string, ScoutProfilFeld>>();
+
+/** Der erste Eindruck aller Spieler aus Sicht von `teamId`, faul gerechnet und je Spielstand gemerkt. */
+export function scoutProfilFeld(gameState: GameState, teamId: string): ScoutProfilFeld {
+  let jeTeam = FELDER.get(gameState.players);
+  if (!jeTeam) FELDER.set(gameState.players, (jeTeam = new Map()));
+  const vorhanden = jeTeam.get(teamId);
+  if (vorhanden) return vorhanden;
+
+  const skala = staerkeSkalaFuer(gameState);
+  const fit = fitRechner(gameState, teamId);
+  const karte = new Map<string, ScoutEindruck>();
+
+  const eindruck = (player: Player): ScoutEindruck => {
+    let e = karte.get(player.id);
+    if (e) return e;
+    const disziplinWerte = { ...(player.disciplineRatings ?? {}), ...(player.currentDisciplineValues ?? {}) };
+    const achsen = Object.fromEntries(
+      (Object.entries(SCOUT_ACHSEN_DISZIPLINEN) as Array<[ScoutAuftragAchse, string]>).map(([achse, kategorie]) => [
+        achse,
+        { wert: player.coreStats?.[achse] ?? null, disziplinIds: gameState.disciplines.filter((d) => d.category === kategorie).map((d) => d.id) },
+      ]),
+    );
+    const staerke = skala?.jeSpieler.get(player.id) ?? null;
+    const spannen = spielerSpannen({ playerId: player.id, saat: teamId, wissen: {}, disziplinen: disziplinWerte, staerke, achsen });
+    let potenzialMitte: number | null | undefined;
+    const stufe = 0;
+    e = {
+      alter: alterVonSpieler(gameState as never, player.id),
+      staerke: mitte(spannen.staerke),
+      get potenzial() {
+        if (potenzialMitte === undefined) {
+          const wahr = scoutPotenzialWert(gameState, player);
+          potenzialMitte = wahr == null ? null : mitte(spielerSpannen({ playerId: player.id, saat: teamId, wissen: {}, disziplinen: {}, staerke, potenzial: wahr }).potenzial);
+        }
+        return potenzialMitte;
+      },
+      achsen: Object.fromEntries(Object.entries(spannen.achsen).map(([achse, s]) => [achse, mitte(s)!])),
+      disziplinen: Object.fromEntries(Object.entries(spannen.disziplinen).map(([id, s]) => [id, mitte(s)!])),
+      mw: mitte(scoutMarktwertAnzeige(gameState, player, stufe))!,
+      gehalt: mitte(scoutGehaltAnzeige(gameState, player, stufe))!,
+      fit: fit(player),
+      soeldner: hasMercenaryTrait(tokens(player)),
+    };
+    karte.set(player.id, e);
+    return e;
+  };
+
+  let schwellenWert: ScoutProfilSchwellen | null = null;
+  const schwellen = (): ScoutProfilSchwellen => {
+    if (schwellenWert) return schwellenWert;
+    const eigene = new Set((gameState.rosters ?? []).filter((r) => r.teamId === teamId).map((r) => r.playerId));
+    const alle = gameState.players.filter((p) => !eigene.has(p.id)).map(eindruck);
+    const zahlen = (f: (e: ScoutEindruck) => number | null | undefined) => alle.map(f).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+    const S = SCOUT_PROFIL_SCHWELLEN;
+    schwellenWert = {
+      achsen: Object.fromEntries(SCOUT_PROFIL_ACHSEN.map((a) => [a, quantil(zahlen((e) => e.achsen[a]), S.bereich)])),
+      disziplinen: Object.fromEntries(gameState.disciplines.map((d) => [d.id, quantil(zahlen((e) => e.disziplinen[d.id]), S.disziplin)])),
+      staerkeSofort: quantil(zahlen((e) => e.staerke), S.sofort),
+      staerkeMitte: quantil(zahlen((e) => e.staerke), 0.5),
+      // Die Lücke ist teuer (Potenzial je Spieler): aus jedem fünften, das reicht für eine Schwelle.
+      luecke: quantil(alle.filter((_, i) => i % 5 === 0).map((e) => (e.potenzial ?? 0) - (e.staerke ?? 0)), S.talentLuecke),
+      guterPreis: quantil(alle.map((e) => (e.staerke ?? 0) / Math.max(0.5, e.gehalt)), S.schnaeppchen),
+    };
+    return schwellenWert;
+  };
+
+  const feld: ScoutProfilFeld = { eindruck, schwellen };
+  jeTeam.set(teamId, feld);
+  return feld;
+}
+
+const irgendeins = <T,>(liste: readonly T[] | undefined, pruefe: (x: T) => boolean): boolean => !liste || liste.length === 0 || liste.some(pruefe);
+
+/** Passt der Spieler nach erstem Eindruck ins Profil? (Ob er zu uns käme, prüft `kommtZuUns`.) */
+export function passtInsProfil(feld: ScoutProfilFeld, profil: ScoutProfilSuche, player: Player): boolean {
+  if (profil.klassen && profil.klassen.length > 0 && !profil.klassen.includes(player.className)) return false;
+  const e = feld.eindruck(player);
+  if (!irgendeins(profil.alter, (id) => { const band = SCOUT_PROFIL_ALTER.find((b) => b.id === id); return !!band && e.alter != null && e.alter >= band.von && e.alter <= band.bis; })) return false;
+  if (profil.mwVon != null && e.mw < profil.mwVon) return false;
+  if (profil.mwBis != null && e.mw > profil.mwBis) return false;
+  if (profil.gehaltBis != null && e.gehalt > profil.gehaltBis) return false;
+  if (!irgendeins(profil.bereiche, (a) => (e.achsen[a] ?? 0) >= (feld.schwellen().achsen[a] ?? 0))) return false;
+  if (!irgendeins(profil.disziplinen, (id) => (e.disziplinen[id] ?? 0) >= (feld.schwellen().disziplinen[id] ?? 0))) return false;
+  return irgendeins(profil.art, (art) => {
+    switch (art) {
+      case "sofort": return (e.staerke ?? 0) >= feld.schwellen().staerkeSofort;
+      case "talent": return e.alter != null && e.alter <= SCOUT_PROFIL_SCHWELLEN.talentAlter && (e.potenzial ?? 0) - (e.staerke ?? 0) >= feld.schwellen().luecke;
+      case "schnaeppchen": return (e.staerke ?? 0) >= feld.schwellen().staerkeMitte && (e.staerke ?? 0) / Math.max(0.5, e.gehalt) >= feld.schwellen().guterPreis;
+      case "soeldner": return e.soeldner;
+    }
+  });
+}
+
+export function kommtZuUns(feld: ScoutProfilFeld, profil: ScoutProfilSuche, player: Player): boolean {
+  if (profil.fitAb == null) return true;
+  const e = feld.eindruck(player);
+  return e.soeldner || (e.fit ?? 0) >= profil.fitAb;
+}
+
+/** Wie vielversprechend ein Passender nach erstem Eindruck ist (höher = der Scout sieht ihn sich früher an). */
+export function profilZielwert(feld: ScoutProfilFeld, profil: ScoutProfilSuche, player: Player): number {
+  const e = feld.eindruck(player);
+  const gesucht = [...(profil.bereiche ?? []).map((a) => e.achsen[a] ?? 0), ...(profil.disziplinen ?? []).map((id) => e.disziplinen[id] ?? 0)];
+  let wert = gesucht.length > 0 ? gesucht.reduce((a, b) => a + b, 0) / gesucht.length : e.staerke ?? 0;
+  if (profil.art?.includes("talent")) wert += ((e.potenzial ?? 0) - (e.staerke ?? 0)) / 2 + 4;
+  if (profil.art?.includes("schnaeppchen")) wert += Math.min(8, (e.staerke ?? 0) / Math.max(0.5, e.gehalt));
+  if ((e.fit ?? 0) > 0) wert += Math.min(4, (e.fit ?? 0) / 3);
+  return wert;
+}
+
+/** Die Passenden, die zu uns kämen, der vielversprechendste zuerst. */
+export function profilReihenfolge(feld: ScoutProfilFeld, profil: ScoutProfilSuche, spieler: readonly Player[]): Player[] {
+  return spieler
+    .map((player) => ({ player, wert: profilZielwert(feld, profil, player) }))
+    .sort((a, b) => b.wert - a.wert || (a.player.id < b.player.id ? -1 : 1))
+    .map((x) => x.player);
+}
+
+/** Welche Attribute der Scout bei diesem Profil zuerst ansieht: die der gesuchten Disziplinen und Bereiche. */
+export function profilFokusAttribute(gameState: GameState, profil: ScoutProfilSuche): PlayerGeneratorAttributeKey[] {
+  const ids = [
+    ...(profil.disziplinen ?? []),
+    ...gameState.disciplines.filter((d) => (profil.bereiche ?? []).some((a) => SCOUT_ACHSEN_DISZIPLINEN[a] === d.category)).map((d) => d.id),
+  ];
+  return [...new Set(ids.flatMap((id) => disziplinAttribute(id)))];
+}

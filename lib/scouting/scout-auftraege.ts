@@ -34,18 +34,22 @@ import type {
   ScoutAuftragFilter,
   ScoutAuftragQuelle,
   ScoutAuftragSuche,
+  ScoutProfilSuche,
   ScoutAuftragStaerke,
   ScoutAuftragTeamStand,
   ScoutAttributName,
   ScoutFund,
 } from "@/lib/data/olyDataTypes";
+import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
+import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { attributSpanne, attributWissenFuerAnteil, disziplinSpanne, scoutStufeAusWissen, type AttributWissen } from "@/lib/scouting/scout-spanne";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { disziplinAttribute, oeffneScoutMappe, schreibeScoutEintraege, scoutKraftJeSpieltag, verteileScoutKraft, type ScoutEintrag } from "@/lib/scouting/scout-kraft";
-import { SCOUT_KRAFT_ANTEIL, SCOUT_KRAFT_PROFILE_MAX, SCOUT_KRAFT_REGLER, SCOUT_PROFIL_ZIEL } from "@/lib/scouting/scout-kraft-zahlen";
+import { SCOUT_KRAFT_ANTEIL, SCOUT_KRAFT_PROFILE_MAX, SCOUT_KRAFT_REGLER, SCOUT_KRAFT_VOR_DRAFT, SCOUT_PROFIL_ZIEL } from "@/lib/scouting/scout-kraft-zahlen";
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
+import { kommtZuUns, passtInsProfil, profilFokusAttribute, profilReihenfolge, scoutProfilFeld, SCOUT_PROFIL_ALTER, type ScoutProfilFeld } from "@/lib/scouting/scout-profil";
 import { scoutNurSpannen, scoutWissenProzentFuer } from "@/lib/scouting/scout-sicht";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
 import { scoutTempoFuer } from "@/lib/resolve/scout-tempo";
@@ -302,8 +306,18 @@ function sucheOk(suche: ScoutAuftragSuche | undefined): boolean {
   return true;
 }
 
+function profilOk(profil: ScoutProfilSuche | undefined): boolean {
+  if (!profil) return true;
+  const teil = (liste: unknown, erlaubt?: readonly string[]): boolean =>
+    liste == null || (Array.isArray(liste) && liste.length <= 40 && liste.every((x) => typeof x === "string" && x.length > 0 && (!erlaubt || erlaubt.includes(x))));
+  if (!teil(profil.alter, SCOUT_PROFIL_ALTER.map((b) => b.id)) || !teil(profil.art, ["sofort", "talent", "schnaeppchen", "soeldner"])) return false;
+  if (!teil(profil.bereiche, ACHSEN) || !teil(profil.disziplinen) || !teil(profil.klassen)) return false;
+  for (const zahl of [profil.mwVon, profil.mwBis, profil.gehaltBis]) if (zahl != null && !zahlOk(zahl, 0, Number.MAX_SAFE_INTEGER)) return false;
+  return profil.fitAb == null || zahlOk(profil.fitAb, -100, 100);
+}
+
 function filterOk(filter: ScoutAuftragFilter): boolean {
-  if (!sucheOk(filter.suche)) return false;
+  if (!sucheOk(filter.suche) || !profilOk(filter.profil)) return false;
   const { marktwertVon: von, marktwertBis: bis, gehaltBis } = filter;
   if (von != null && !zahlOk(von, 0, Number.MAX_SAFE_INTEGER)) return false;
   if (bis != null && !zahlOk(bis, 0, Number.MAX_SAFE_INTEGER)) return false;
@@ -470,6 +484,8 @@ type SuchfeldKontext = {
   eigeneIds: ReadonlySet<string>;
   /** Spieler, die in irgendeinem Kader stehen (= nicht frei). */
   vergebeneIds: ReadonlySet<string>;
+  /** Erster Eindruck für Suchprofile (faul: nur gerechnet, wenn ein Profil ihn braucht). */
+  profilFeld: () => ScoutProfilFeld;
 };
 
 function baueSuchfeldKontext(gameState: GameState, teamId: string): SuchfeldKontext {
@@ -479,7 +495,7 @@ function baueSuchfeldKontext(gameState: GameState, teamId: string): SuchfeldKont
     vergeben.add(eintrag.playerId);
     if (eintrag.teamId === teamId) eigene.add(eintrag.playerId);
   }
-  return { eigeneIds: eigene, vergebeneIds: vergeben };
+  return { eigeneIds: eigene, vergebeneIds: vergeben, profilFeld: () => scoutProfilFeld(gameState, teamId) };
 }
 
 /** Öffentliche Kriterien: Achse, Klasse, Rasse, Marktwert, Gehalt, frei oder auch andere Teams. Verdeckte Stärken zählen hier nie. */
@@ -502,6 +518,10 @@ function erfuelltOeffentliches(player: Player, bereich: ScoutAuftragBereich, sta
   }
   for (const staerke of staerken) {
     if (staerke.art === "achse" && (player.coreStats?.[staerke.achse] ?? 0) < staerke.ab) return false;
+  }
+  if (filter.profil) {
+    const feld = kontext.profilFeld();
+    if (!passtInsProfil(feld, filter.profil, player) || !kommtZuUns(feld, filter.profil, player)) return false;
   }
   return true;
 }
@@ -940,9 +960,10 @@ function profilAttribute(ziele: readonly VerdecktesZiel[]): PlayerGeneratorAttri
   return [...new Set(attribute)];
 }
 
-function laufeScoutKraft(gameState: GameState, optionen: ScoutAuftragLaufOptionen): GameState {
-  const schluessel = scoutSpieltagSchluessel(gameState, optionen.matchdayId);
-  if (gameState.seasonState.scoutWissen?.gelaufen === schluessel) return gameState;
+function laufeScoutKraft(gameState: GameState, optionen: ScoutAuftragLaufOptionen, vorDraft = false): GameState {
+  // Der Lauf vor dem Draft merkt sich je Team (`vorDraft`), nicht je Spieltag: er zählt nicht als Spieltagslauf.
+  const schluessel = vorDraft ? `${gameState.season.id}:vor-draft` : scoutSpieltagSchluessel(gameState, optionen.matchdayId);
+  if (!vorDraft && gameState.seasonState.scoutWissen?.gelaufen === schluessel) return gameState;
   const jetzt = gameState.seasonState.scoutWissen;
   const nebelAus = isScoutingNebelAus(gameState);
   const spielerNach = new Map<string, Player>(gameState.players.map((p) => [p.id, p] as const));
@@ -976,8 +997,10 @@ function laufeScoutKraft(gameState: GameState, optionen: ScoutAuftragLaufOptione
             anteil: auftrag.anteil ?? SCOUT_KRAFT_ANTEIL.normal,
             breite: auftrag.breite ?? SCOUT_KRAFT_REGLER.standard,
             ziel: SCOUT_PROFIL_ZIEL[auftrag.ziel ?? "ganz"],
-            kandidaten: nachEindruck(feld, bereich, ziele, sicht, lore),
-            zuerst: profilAttribute(ziele),
+            kandidaten: auftrag.filter.profil
+              ? profilReihenfolge(kontext.profilFeld(), auftrag.filter.profil, feld).map((p) => p.id)
+              : nachEindruck(feld, bereich, ziele, sicht, lore),
+            zuerst: auftrag.filter.profil ? profilFokusAttribute(gameState, auftrag.filter.profil) : profilAttribute(ziele),
             funde: auftrag.funde.map((f) => f.playerId),
           },
         },
@@ -993,7 +1016,7 @@ function laufeScoutKraft(gameState: GameState, optionen: ScoutAuftragLaufOptione
     ])].filter((id) => !kontext.eigeneIds.has(id));
     const ergebnis = verteileScoutKraft({
       mappe,
-      punkte: scoutKraftJeSpieltag(getScoutingOfficeLevel(gameState, teamId)),
+      punkte: vorDraft ? SCOUT_KRAFT_VOR_DRAFT : scoutKraftJeSpieltag(getScoutingOfficeLevel(gameState, teamId)),
       profile: laeufe,
       auffrischen: (jetzt?.auffrischen?.[teamId] ?? []).filter((id) => !kontext.eigeneIds.has(id)),
       favoriten,
@@ -1033,7 +1056,39 @@ function laufeScoutKraft(gameState: GameState, optionen: ScoutAuftragLaufOptione
     });
     next = mitStand(next, teamId, { ...stand, auftraege, letzterSpieltag: schluessel });
   }
+  if (vorDraft) {
+    const gelaufen = { ...jetzt?.vorDraft, ...Object.fromEntries(teamIds.map((id) => [id, gameState.season.id])) };
+    return schreibeScoutEintraege(next, mappen, { vorDraft: gelaufen, fertig });
+  }
   return schreibeScoutEintraege(next, mappen, { gelaufen: schluessel, auffrischen: {}, fertig });
+}
+
+/** Ob vor dem ersten Draft noch gescoutet werden kann: neue Spiele, erste Saison, kein Spieltag gespielt, Kader noch nicht voll. */
+export function scoutVorDraftMoeglich(gameState: GameState, teamId: string): boolean {
+  if (!scoutKraftAktivFuer(gameState) || Number(gameState.season.id.match(/(\d+)\D*$/)?.[1] ?? 0) !== 1) return false;
+  if (Object.keys(gameState.seasonState.matchdayResults ?? {}).length > 0) return false;
+  const kader = (gameState.rosters ?? []).filter((r) => r.teamId === teamId).length;
+  return kader < pflichtKaderFuer(gameState);
+}
+
+export function scoutVorDraftGelaufen(gameState: GameState, teamId: string): boolean {
+  return gameState.seasonState.scoutWissen?.vorDraft?.[teamId] === gameState.season.id;
+}
+
+/**
+ * DER LAUF VOR DEM DRAFT (Konzept 22.12.; PM: „einmalig 8.000 Punkte, gleich für alle Teams und im selben Moment“). Ein Manager schickt
+ * seine Scouts los: sein Team und alle KI-Teams, die noch nicht waren, laufen zusammen. Startet der Draft, holt `alleTeams` die übrigen
+ * Menschen nach, damit niemand blind draftet. Je Team einmal.
+ */
+export function laufeScoutVorDraft(gameState: GameState, ausloeser: string | null, alleTeams = false): GameState {
+  if (!scoutKraftAktivFuer(gameState)) return gameState;
+  const steuerung = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);
+  const teamIds = gameState.teams
+    .map((t) => t.teamId)
+    .filter((id) => !scoutVorDraftGelaufen(gameState, id) && scoutVorDraftMoeglich(gameState, id))
+    .filter((id) => alleTeams || id === ausloeser || steuerung[id]?.controlMode === "ai");
+  if (teamIds.length === 0) return gameState;
+  return laufeScoutKraft(gameState, { teamIds }, true);
 }
 
 /** Woran sich ein Profil wiedererkennt: ändert der Manager Suche oder Ziel, darf es sich neu melden. */

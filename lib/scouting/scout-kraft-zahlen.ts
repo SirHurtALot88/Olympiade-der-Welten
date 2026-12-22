@@ -7,6 +7,9 @@
 /** Punkte je Spieltag nach Stufe des Scouting-Büros (0 bis 5). */
 export const SCOUT_KRAFT_JE_STUFE: readonly number[] = [500, 600, 750, 900, 1100, 1300] as const;
 
+/** Einmalig vor dem ersten Draft, für jedes Team gleich viel (Konzept 22.12.; keine Büro-Stufe, keine Gebühr). */
+export const SCOUT_KRAFT_VOR_DRAFT = 8000;
+
 /** So viele Suchprofile (Aufträge) laufen gleichzeitig; weniger Profile heißt tiefer. */
 export const SCOUT_KRAFT_PROFILE_MAX = 3;
 

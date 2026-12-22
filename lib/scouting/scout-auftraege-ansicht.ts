@@ -8,10 +8,11 @@
  * MEHRSPIELER: alles für genau das übergebene Team (aktives Team des Aufrufers), nie ein festes.
  */
 import { alterAnzeigeFuerSpieler, type AlterWorte } from "@/lib/alter/alter-anzeige";
-import type { GameState, Player, ScoutAuftrag, ScoutAuftragAchse, ScoutAuftragBereich, ScoutAuftragStaerke, ScoutAuftragSuche, ScoutFund, ScoutStaerkeStufe } from "@/lib/data/olyDataTypes";
+import type { GameState, Player, ScoutAuftrag, ScoutAuftragAchse, ScoutAuftragBereich, ScoutAuftragStaerke, ScoutAuftragSuche, ScoutFund, ScoutProfilArt, ScoutProfilSuche, ScoutStaerkeStufe } from "@/lib/data/olyDataTypes";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { scoutNurSpannen, scoutSichtFuer } from "@/lib/scouting/scout-sicht";
+import { SCOUT_PROFIL_ALTER } from "@/lib/scouting/scout-profil";
 import { SCOUT_TALENT_ABSTAND } from "@/lib/scouting/scout-potenzial";
 import {
   scoutAuftraegeAktivFuer,
@@ -239,6 +240,7 @@ export function sucheTeile(gameState: GameState, filter: ScoutAuftrag["filter"] 
 
 /** Kurzer Name der Karte: der Suchbereich (der Spieler nennt Aufträge nicht selbst). */
 export function auftragTitel(gameState: GameState, auftrag: Pick<ScoutAuftrag, "bereich" | "staerken"> & Partial<Pick<ScoutAuftrag, "filter">>): string {
+  if (auftrag.filter?.profil) return scoutProfilText(gameState, auftrag.filter.profil);
   const teile = sucheTeile(gameState, auftrag.filter);
   if (auftrag.bereich.art === "offen" && teile.length > 0) return teile.map((t) => t.text).join(" · ");
   return auftrag.bereich.art === "offen" && auftrag.staerken[0] ? staerkeText(gameState, auftrag.staerken[0]) : bereichText(gameState, auftrag.bereich);
@@ -248,7 +250,24 @@ function geldText(wert: number): string {
   return wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
+const PROFIL_ART_NAME: Record<ScoutProfilArt, string> = { sofort: "Sofort-Verstärkung", talent: "Talent", schnaeppchen: "Schnäppchen", soeldner: "Söldner" };
+
+/** Ein Suchprofil in Worten: „U21 · Talent · POW/SPE · Football“; ohne jede Auswahl „alle Spieler“. */
+export function scoutProfilText(gameState: GameState, profil: ScoutProfilSuche): string {
+  const teile = [
+    (profil.alter ?? []).map((id) => SCOUT_PROFIL_ALTER.find((b) => b.id === id)?.label ?? id).join("/"),
+    (profil.art ?? []).map((a) => PROFIL_ART_NAME[a]).join("/"),
+    (profil.bereiche ?? []).map((a) => a.toUpperCase()).join("/"),
+    (profil.disziplinen ?? []).map((id) => disziplinName(gameState, id)).join("/"),
+    (profil.klassen ?? []).join("/"),
+    profil.mwBis != null ? `MW ${geldText(profil.mwVon ?? 0)}–${geldText(profil.mwBis)}` : profil.mwVon != null ? `MW ab ${geldText(profil.mwVon)}` : "",
+    profil.gehaltBis != null ? `Gehalt bis ${geldText(profil.gehaltBis)}` : "",
+  ].filter(Boolean);
+  return teile.length > 0 ? teile.join(" · ") : "alle Spieler";
+}
+
 export function auftragKriterien(gameState: GameState, auftrag: Pick<ScoutAuftrag, "bereich" | "staerken" | "filter">): ScoutKriterium[] {
+  if (auftrag.filter.profil) return [{ art: "bereich", titel: "Profil", text: scoutProfilText(gameState, auftrag.filter.profil) }];
   const liste: ScoutKriterium[] = [];
   const achse = auftrag.bereich.art === "achse" ? auftrag.bereich.achse : undefined;
   const teile = sucheTeile(gameState, auftrag.filter);

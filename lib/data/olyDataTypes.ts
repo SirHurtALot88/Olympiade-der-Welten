@@ -2176,6 +2176,8 @@ export type ScoutWissenStand = {
   /** Fertige Suchprofile der Manager je Team und Auftrag (je Profil einmal; `sig` = Profil, für das gemeldet wurde). */
   fertig?: Record<string, Record<string, { sig: string; schluessel: string; saisonId: string; grund: "ziel" | "leer" }>>;
   auffrischen?: Record<string, string[]>;
+  /** Je Team die Saison, in der der einmalige Lauf vor dem Draft (8.000 Punkte) schon gelaufen ist. */
+  vorDraft?: Record<string, string>;
 };
 
 export type PlayerScoutIntelRecord = {
@@ -2246,6 +2248,28 @@ export type ScoutAuftragFilter = {
   auchAndereTeams?: boolean;
   /** Kombinierter Suchbereich (19.12.): mehrere Kriterien zugleich. Fehlt = es gilt `bereich`. */
   suche?: ScoutAuftragSuche;
+  /** Suchprofil nach erstem Eindruck (Scout-Plan, 22.12.; Stempel `scoutKraft`, `lib/scouting/scout-profil.ts`). */
+  profil?: ScoutProfilSuche;
+};
+
+export type ScoutProfilAlter = "u21" | "21-23" | "24-27" | "28-31" | "ue32";
+export type ScoutProfilArt = "sofort" | "talent" | "schnaeppchen" | "soeldner";
+
+/**
+ * Ein Suchprofil: je Zeile gilt „eines davon“, zwischen den Zeilen alle. Leer = „Alle“. Alles, was Stärke, Potenzial oder Disziplinen betrifft,
+ * prüft nur den ERSTEN EINDRUCK (Spannen ohne Wissen), damit die Trefferzahl nichts verrät.
+ */
+export type ScoutProfilSuche = {
+  alter?: ScoutProfilAlter[];
+  art?: ScoutProfilArt[];
+  bereiche?: ScoutAuftragAchse[];
+  disziplinen?: string[];
+  klassen?: string[];
+  mwVon?: number | null;
+  mwBis?: number | null;
+  gehaltBis?: number | null;
+  /** Ab welchem Team-Fit ein Spieler zu uns käme (Söldner immer); `null` = auch Unwillige. */
+  fitAb?: number | null;
 };
 
 /**
