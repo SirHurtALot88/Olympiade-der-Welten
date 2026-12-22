@@ -201,7 +201,7 @@ function GegnerRangKopf({ gegner }: { gegner: GegnerRangZeile[] }) {
     return `${g.name}: ${r != null ? `${r}.` : "ohne Rang"}${g.liga != null && g.ligaName ? ` in ${g.ligaName}` : ""}${g.gesamt != null && g.gesamtVon != null ? `, ${g.gesamt}. von ${g.gesamtVon}` : ""}`;
   };
   return (
-    <span className="elm-rang__geg" data-testid="elm-gegner-rang" data-pod={pod ? "1" : undefined} title={`${pod ? "Gegner der Vierergruppe" : "Gegner"}, Rang in dieser Disziplin: ${gegner.map(text).join(" · ")}`}>
+    <span className="elm-rang__geg" data-testid="elm-gegner-rang" title={`${pod ? "Gegner der Vierergruppe" : "Gegner"}, Rang in dieser Disziplin: ${gegner.map(text).join(" · ")}`}>
       <em>{pod ? "Pod" : "gegen"}</em>
       {gegner.map((g) => {
         const r = g.liga ?? g.gesamt;

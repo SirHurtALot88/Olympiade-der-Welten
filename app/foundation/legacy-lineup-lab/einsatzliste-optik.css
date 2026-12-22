@@ -1279,12 +1279,12 @@
     width: 30px;
     height: 30px;
   }
-  .elm .bc-reiter.has-dk .bc-reiter__ey {
-    flex-wrap: wrap;
+  /* Die Marken (Kopfstein, Team-Score) brechen um, statt rechts aus der Kachel zu laufen. */
+  .elm .bc-reiter.has-dk .elm-rang__ko {
     white-space: normal;
   }
-  /* Gruppe mit drei Gegnern: nur der Liga-Rang, der Gesamtrang steht im Hover (sonst drei Zeilen und Seitenscroll). */
-  .elm .bc-reiter.has-dk .elm-rang__geg[data-pod="1"] small {
+  /* Beim Gegner nur der Liga-Rang, der Gesamtrang steht im Hover (sonst lief die Zeile in die Punkte). */
+  .elm .bc-reiter.has-dk .elm-rang__geg small {
     display: none;
   }
 }
