@@ -12,7 +12,9 @@ import { baueDiszZeilen, SP_ACHSE_KURZ, SP_ACHSE_NAME, SP_ACHSEN, type SpAchse, 
 import { WERTUNGS_MODUS_MARKE, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
-import { DiszIcon, deZahl, kuerzelVon, PodZeichen, type SpKontext } from "./spielplan-teile";
+import { formatPunkte } from "@/lib/standings/punkte-format";
+
+import { DiszIcon, deZahl, kuerzelVon, PodZeichen, tippZeilen, type SpKontext } from "./spielplan-teile";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 type Key = "orig" | "reihenfolge" | "name" | "achse" | "format" | "wertung" | "t1" | "p1" | "t2" | "p2" | "m1" | "m2" | "rang" | "punkte" | "medaille";
@@ -146,7 +148,7 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
           return (
             <span className="fvl" data-testid={`spielplan-format-${z.disziplin.id}`}>
               {z.termine.map((t, i) => (
-                <span key={t.nr} className={`spl-tag fv${t.formatVariante ? " v" : ""}`} data-bc-tip={t.formatTipp ?? undefined}>
+                <span key={t.nr} className={`spl-tag fv${t.formatVariante ? " v" : ""}`} data-bc-tip={t.formatTipp ? tippZeilen(t.formatTipp) : undefined}>
                   {i + 1}. {t.formatKurz ?? t.formatName ?? "–"}
                 </span>
               ))}
@@ -177,7 +179,7 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
       case "punkte":
         return (
           <span className="bz2">
-            <b className="bc-t">{z.punkte != null ? `${z.punkte} P` : "–"}</b>
+            <b className="bc-t">{z.punkte != null ? `${formatPunkte(z.punkte)} P` : "–"}</b>
             <small>{z.einsaetze ? `aus ${z.einsaetze}` : "noch offen"}</small>
           </span>
         );

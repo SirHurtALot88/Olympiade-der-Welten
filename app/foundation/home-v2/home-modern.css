@@ -68,7 +68,7 @@
 .hm-p-ent{grid-column:10/13;grid-row:1} .hm-p-fin{grid-column:10/13;grid-row:2}
 .hm-p-dis{grid-column:1/13;grid-row:3} .hm-ticker{grid-column:1/13;grid-row:4}
 .hm-pk{display:flex;align-items:center;gap:.6rem;padding:0 .9rem;border-bottom:1px solid var(--linie);height:2.7rem;flex:none}
-.hm-pk h2{min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0;font:400 1.19rem/1 var(--haus);color:var(--creme);white-space:nowrap}
+.hm-pk h2{min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0;padding-right:.2em;font:400 1.19rem/1 var(--haus);color:var(--creme);white-space:nowrap}
 .hm-pk .hm-sp{flex:1} .hm-pk .hm-mehr{font-size:.85rem;font-weight:600;color:var(--gold);white-space:nowrap}
 .hm-pk .hm-marke{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:.12rem .5rem;border-radius:.2rem;background:rgba(242,160,61,.18);color:var(--heim);border:1px solid rgba(242,160,61,.5)}
 .hm-pk .hm-marke.hm-g{background:rgba(69,176,201,.14);color:var(--gast);border-color:rgba(69,176,201,.5)}
@@ -303,3 +303,46 @@ svg.hm-ges{width:1.25em;height:1.25em;flex:none;vertical-align:-.25em}
 .hm .hm-dk small img.hm-dik{width:1.25em;height:1.25em;vertical-align:-.3em;margin-right:.35em}
 .hm .hm-dz .hm-kopf b img.hm-dik{width:1.1em;height:1.1em;vertical-align:-.15em;margin-right:.35em}
 .hm .hm-sk img.hm-kik{width:1.05em;height:1.05em;vertical-align:-.2em}
+
+/* Vierergruppe: nie ueber die Einsatz-Zeile laufen; Namen kuerzen statt ueberlappen. */
+.hm-pod{overflow:hidden}
+.hm-pod .hm-pn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-match b .bc-name,.hm-match b span{max-width:100%}
+
+/* 22.12. (S2, M1): Bei wenig Hoehe (1920x1080 mit Kopfzeile der App) alles etwas dichter, damit Spieltag-Karte, Kader und
+   Tabelle ganz hineinpassen. Grosse Bildschirme (2560x1440) bleiben wie im Entwurf. */
+@media (min-width:761px) and (max-height:1150px){
+.hm-hero{padding:.45rem 1.5rem .4rem}
+.hm-hk .hm-crest{width:3.6rem;height:3.6rem}
+.hm-hk .hm-name{font-size:1.75rem;margin:.05rem 0 .1rem}
+.hm-raster{gap:.5rem;padding:.5rem .8rem}
+.hm-pk{height:2.2rem}
+.hm-pk h2{font-size:1.08rem}
+.hm-pb{padding:.45rem .7rem}
+.hm-match img,.hm-match .hm-s .hm-wappen-leer{width:2.7rem;height:2.7rem}
+.hm-dzs{margin-top:.35rem}
+.hm-dz{padding:.35rem .6rem;gap:.16rem}
+.hm-dz .hm-kopf b{font-size:1.15rem}
+.hm-pod{gap:0}
+.hm-pod div{font-size:.8rem;line-height:1.1}
+.hm-pod img,.hm-pod .hm-wappen-leer{width:1.05rem;height:1.05rem}
+.hm-spiel{margin-top:.3rem;padding-top:.3rem}
+.hm-tfk{margin-bottom:.3rem}
+.hm-tfk .hm-zz{padding:.12rem .6rem}
+.hm-dr{padding:.4rem .6rem;gap:.35rem}
+.hm-dk{height:2.75rem;padding-top:.22rem;padding-bottom:.22rem}
+.hm-dk strong{font-size:1.2rem}
+.hm-ticker{height:2rem}
+.hm-tab{grid-template-rows:1.4rem repeat(16,minmax(0,1fr))}
+.hm-tz{font-size:.88rem;line-height:1}
+.hm-tz>:nth-child(1){font-size:.95rem}
+.hm-tz strong{font-size:1.02rem}
+.hm-tz .hm-tm img,.hm-tm .hm-wappen-leer{width:1.05rem;height:1.05rem}
+.hm-tz .hm-tm>span{-webkit-line-clamp:1;line-clamp:1}
+.hm-tz .hm-fm i{width:.7rem;height:.7rem}
+.hm-tfuss{height:1.7rem}
+.hm-sk .hm-un{bottom:.3rem}
+.hm-sk .hm-ov{margin-top:.1rem}
+}
+/* Letzter Buchstabe rechts nie abgeschnitten. */
+.hm-dz .hm-st em{padding-right:.15em}

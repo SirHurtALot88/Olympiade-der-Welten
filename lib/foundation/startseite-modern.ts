@@ -21,9 +21,12 @@ import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import {
   bestimmeZone,
   formAusVerlauf,
+  formGrenzen,
   istDuellVerlauf,
   lagesatz,
+  restPunkteMax,
   stehtAufDemSpiel,
+  tagespunkteMaxJeSpieltag,
   ZONEN_MARKE_ENDE,
   type FormTon,
   type SaisonVerlauf,
@@ -31,7 +34,7 @@ import {
   type StehtAufDemSpiel,
 } from "@/lib/season/saisonstand-modern-logik";
 import { grosseDisziplinenDerSaison, moeglichePunkteJeEinsatz, slotsJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
-import { bilanzNachVierteln, leiterPunkte, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
+import { bilanzNachVierteln, formatPunkte, leiterPunkte, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 import { formatiereBilanz, summiereSaisonBilanz, type SaisonBilanz } from "@/lib/standings/standings-bilanz";
 import {
   baueAbgeleiteteEntscheidungen,
@@ -202,7 +205,10 @@ export type StartseiteDaten = {
   /** Die zwei Kulissenbilder für den Kopf (Disziplin 1 links, 2 rechts). */
   kopfBilder: string[];
   formMoral: Record<string, FormMoralAnzeige>;
-  tabellenfuehrer: { name: string; punkte: number } | null;
+  tabellenfuehrer: { teamId: string; name: string; punkte: number } | null;
+  /** Höchstens erreichbare Punkte am nächsten Spieltag und in allen noch offenen (aus der Punkte-Regel des Spielstands). */
+  punkteHeuteMax: number | null;
+  punkteRestMax: number;
   einsatz: EinsatzStatus | null;
   /** Aus dem echten Zustand abgeleitete Entscheidungen (Einsatzliste, Minuskarte, Moral, Verträge). */
   entscheidungen: AbgeleiteteEntscheidung[];
@@ -284,7 +290,9 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
   const eigeneRow = rows.find((r) => r.teamId === teamId) ?? null;
   const tier = eigeneRow?.leagueTier ?? null;
   const bilanzen = summiereSaisonBilanz(gameState, gameState.season.id);
-  const duellVerlauf = istDuellVerlauf(verlauf);
+  const maxJeSpieltag = tagespunkteMaxJeSpieltag(gameState);
+  const duellVerlauf = istDuellVerlauf(verlauf, maxJeSpieltag);
+  const grenzen = formGrenzen(verlauf, maxJeSpieltag);
 
   const gesamtSpieltage = gameState.season.matchdayIds.length;
   const gespielteAusVerlauf = verlauf ? verlauf.spieltage.filter((t) => t.played).length : null;
@@ -317,7 +325,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
     punkte: r.points ?? 0,
     verhaeltnis: hatWertung ? r.verhaeltnis : null,
     bilanz: bilanzen?.get(r.teamId) ?? null,
-    form: duellVerlauf ? formAusVerlauf(verlauf?.byTeamId[r.teamId], 5).map((f) => f.ton) : [],
+    form: duellVerlauf ? formAusVerlauf(verlauf?.byTeamId[r.teamId], 5, grenzen).map((f) => f.ton) : [],
     bewegung: hatWertung ? eingabe.bewegungByTeamId?.(r.teamId) ?? null : null,
     zone: hatWertung || saisonEnde ? bestimmeZone(r.leagueTier, r.rank, ligaRows.length) : null,
     istEigen: r.teamId === teamId,
@@ -332,7 +340,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
   const lageZeile = eigene ? { teamId: eigene.teamId, teamName: eigene.name, rank: eigene.rang, points: hatWertung ? eigene.punkte : null, leagueTier: tier } : null;
   const lage = lageZeile ? lagesatz(lageZeile, ligaFuerLage) : "";
   const verbleibend = Math.max(0, gesamtSpieltage - gespielteSpieltage);
-  const aufDemSpiel = lageZeile && hatWertung && !saisonEnde ? stehtAufDemSpiel({ ...lageZeile, points: eigene?.punkte ?? null }, ligaFuerLage, verbleibend) : [];
+  const aufDemSpiel = lageZeile && hatWertung && !saisonEnde ? stehtAufDemSpiel({ ...lageZeile, points: eigene?.punkte ?? null }, ligaFuerLage, verbleibend, maxJeSpieltag) : [];
 
   /* ---- Kaderstärke je Disziplin */
   const staerke = eingabe.staerkeZeilen ?? buildTeamDisciplineRankRowsFromGameState(gameState, gameState.disciplines);
@@ -513,18 +521,18 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
     const schwaechste = [...zellen].sort((a, b) => anteil(a[1]) - anteil(b[1]) || b[1].moeglich - a[1].moeglich)[0];
     const naechsterDarunter = zeilen.find((z) => z.rang === (eigene.rang ?? 0) + 1);
     const zeilenBilanz: Saisonbilanz["zeilen"] = [];
-    if (beste) zeilenBilanz.push({ label: "Beste Disziplin", wert: `${dName(beste[0])} · ${beste[1].punkte} von ${beste[1].moeglich} Pkt` });
-    if (schwaechste && schwaechste[0] !== beste?.[0]) zeilenBilanz.push({ label: "Schwächste Disziplin", wert: `${dName(schwaechste[0])} · ${schwaechste[1].punkte} von ${schwaechste[1].moeglich} Pkt` });
+    if (beste) zeilenBilanz.push({ label: "Beste Disziplin", wert: `${dName(beste[0])} · ${formatPunkte(beste[1].punkte)} von ${formatPunkte(beste[1].moeglich)} Pkt` });
+    if (schwaechste && schwaechste[0] !== beste?.[0]) zeilenBilanz.push({ label: "Schwächste Disziplin", wert: `${dName(schwaechste[0])} · ${formatPunkte(schwaechste[1].punkte)} von ${formatPunkte(schwaechste[1].moeglich)} Pkt` });
     if (naechsterDarunter) {
       const d = eigene.punkte - naechsterDarunter.punkte;
-      zeilenBilanz.push({ label: "Abstand nach hinten", wert: `${d >= 0 ? "+" : "−"}${Math.abs(d)} Pkt auf ${naechsterDarunter.name} (${naechsterDarunter.rang}.)` });
+      zeilenBilanz.push({ label: "Abstand nach hinten", wert: `${d >= 0 ? "+" : "−"}${formatPunkte(Math.abs(d))} Pkt auf ${naechsterDarunter.name} (${naechsterDarunter.rang}.)` });
     }
     const saisonSpieler = spielerDerSaison(gameState, teamId);
     if (saisonSpieler) zeilenBilanz.push({ label: "Spieler der Saison", wert: `${saisonSpieler.name} · ${saisonSpieler.text}` });
     const heim = bestesHeimspiel(gameState, teamId);
     if (heim) {
       const gegnerName = zeileDe(heim.gegnerId)?.teamName ?? heim.gegnerId;
-      zeilenBilanz.push({ label: "Bestes Heimspiel", wert: `Spieltag ${heim.spieltag} · ${heim.punkte} von ${heim.moeglich} Pkt gegen ${gegnerName}` });
+      zeilenBilanz.push({ label: "Bestes Heimspiel", wert: `Spieltag ${heim.spieltag} · ${formatPunkte(heim.punkte)} von ${formatPunkte(heim.moeglich)} Pkt gegen ${gegnerName}` });
     }
     bilanzEnde = {
       rang: eigene.rang,
@@ -569,7 +577,9 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
     bilanzEnde,
     kopfBilder,
     formMoral,
-    tabellenfuehrer: fuehrer ? { name: fuehrer.name, punkte: fuehrer.punkte } : null,
+    tabellenfuehrer: fuehrer ? { teamId: fuehrer.teamId, name: fuehrer.name, punkte: fuehrer.punkte } : null,
+    punkteHeuteMax: naechster ? maxJeSpieltag[naechster.nummer - 1] ?? null : null,
+    punkteRestMax: restPunkteMax(gesamtSpieltage - gespielteSpieltage, maxJeSpieltag),
     einsatz,
     entscheidungen,
     besterDuellsieg: besterDuellsiegAus(letzterSpieltag?.meldungen),

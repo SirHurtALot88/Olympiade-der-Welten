@@ -9,7 +9,9 @@ import { Fragment } from "react";
 
 import { erwartungTag, SP_KNAPP } from "@/lib/foundation/spielplan-prognose";
 
-import { DiszMarke, Ico, nurGruppenName, podArt, Wappen, type SpKontext } from "./spielplan-teile";
+import { formatPunkte } from "@/lib/standings/punkte-format";
+
+import { DiszMarke, Ico, nurGruppenName, PodZeichen, podArt, tippZeilen, Wappen, type SpKontext } from "./spielplan-teile";
 
 export type SpPrognoseEnde = { ende: Map<string, number>; platz: Map<string, number> };
 
@@ -28,7 +30,7 @@ export default function SpielplanWeg({ ctx, prognose }: { ctx: SpKontext; progno
       <div className="spl-pk">
         <h2>{eigen ? "Dein Weg" : `Weg von ${blick?.name ?? ""}`}</h2>
         <span className="sp" />
-        <span className="gk" data-bc-tip={`Heimspiele bringen Ticket-Einnahmen. ${heimN} von ${modell.anzahlTage} Spieltagen sind Heimspiele, ${heimRest} davon kommen noch.`} tabIndex={0}>
+        <span className="gk" data-bc-tip={`Heimspiele: ${heimN} von ${modell.anzahlTage}\nnoch offen: ${heimRest}\nbringen Ticket-Einnahmen`} tabIndex={0}>
           {heimN} Heim · {wege.length - heimN} Auswärts
         </span>
       </div>
@@ -45,7 +47,7 @@ export default function SpielplanWeg({ ctx, prognose }: { ctx: SpKontext; progno
           return (
             <Fragment key={w.nr}>
               {modell.pauseNach != null && w.nr === modell.pauseNach + 1 ? (
-                <div className="spl-pause" data-bc-tip={`Spielfreier Tag zwischen Spieltag ${modell.pauseNach} und ${w.nr}: alle erholen sich, keine Wertung.`} tabIndex={0}>
+                <div className="spl-pause" data-bc-tip={`Spielfrei (Spieltag ${modell.pauseNach} bis ${w.nr})\nalle erholen sich\nkeine Wertung`} tabIndex={0}>
                   Pause · Regeneration
                 </div>
               ) : null}
@@ -57,13 +59,19 @@ export default function SpielplanWeg({ ctx, prognose }: { ctx: SpKontext; progno
                 <span className="tp bc-t" data-bc-tip={gegner ? "Tabellenplatz des Gegners heute" : undefined}>
                   {gegner?.tabellenRang != null ? `${gegner.tabellenRang}.` : ""}
                 </span>
-                {gegner ? <Wappen team={gegner} klasse="s" /> : <span className="spl-wap s" />}
+                {gegner ? (
+                  <Wappen team={gegner} klasse="s" />
+                ) : (
+                  <span className="spl-wap s gruppe" data-bc-tip="Gruppenspieltag: kein einzelner Gegner">
+                    <PodZeichen art={tag.slots.some((s) => podArt(s) === "alle") ? "alle" : "vier"} />
+                  </span>
+                )}
                 <span className="nn">
                   {nameTeile.length ? `${nameTeile.join(" ")} ` : ""}
                   <span>
                     {letztes}
                     {hinspiel ? (
-                      <span className="rk" data-bc-tip={`Rückspiel. Das Hinspiel war am Spieltag ${w.hinspielNr}${hinspiel.punkte != null ? `: ${hinspiel.punkte} Punkte` : ""}.`}>
+                      <span className="rk" data-bc-tip={`Rückspiel\nHinspiel: Spieltag ${w.hinspielNr}${hinspiel.punkte != null ? `\n${formatPunkte(hinspiel.punkte)} Punkte` : ""}`}>
                         <Ico name="rueck" />
                       </span>
                     ) : null}
@@ -77,12 +85,12 @@ export default function SpielplanWeg({ ctx, prognose }: { ctx: SpKontext; progno
                 </span>
                 <span className="re bc-t">
                   {tag.gewertet ? (
-                    <b className={`spl-pkt p${Math.min(w.punkte ?? 0, 4)}`} data-bc-tip="Punkte dieses Spieltags">
-                      {w.punkte ?? 0} P
+                    <b className={`spl-pkt p${Math.min(Math.floor(w.punkte ?? 0), 4)}`} data-bc-tip="Punkte dieses Spieltags">
+                      {formatPunkte(w.punkte ?? 0)} P
                     </b>
                   ) : erw ? (
-                    <span className={`spl-erw p${Math.min(erw.punkte, 4)}`} data-bc-tip={erw.text}>
-                      {erw.punkte} P
+                    <span className={`spl-erw p${Math.min(Math.floor(erw.punkte), 4)}`} data-bc-tip={tippZeilen(erw.text)}>
+                      {formatPunkte(erw.punkte)} P
                     </span>
                   ) : null}
                 </span>
@@ -93,7 +101,7 @@ export default function SpielplanWeg({ ctx, prognose }: { ctx: SpKontext; progno
       </div>
       <div
         className="spl-wfuss"
-        data-bc-tip={`Prognose: In jedem offenen Spiel gewinnt je Disziplin das Team mit dem besseren Kaderstärke-Rang. Liegen die Ränge höchstens ${SP_KNAPP} auseinander, zählt es als Unentschieden. In Vierergruppen entscheidet die Reihenfolge der Ränge. Gestrichelt umrandete Zahlen sind erwartet, nicht gespielt.`}
+        data-bc-tip={`Prognose je Disziplin:\nbesserer Rang gewinnt\nbis ${SP_KNAPP} Ränge Abstand: Remis\nGruppen: Reihenfolge der Ränge\ngestrichelt = erwartet`}
         tabIndex={0}
       >
         <span className="spl-erw klein">erwartet</span>
@@ -102,7 +110,7 @@ export default function SpielplanWeg({ ctx, prognose }: { ctx: SpKontext; progno
         {endPlatz != null && endPunkte != null ? (
           <>
             <b>Platz {endPlatz}</b>
-            <strong className="bc-t">{endPunkte} Punkte</strong>
+            <strong className="bc-t">{formatPunkte(endPunkte)} Punkte</strong>
           </>
         ) : (
           <span className="gk">–</span>

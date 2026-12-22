@@ -9,7 +9,11 @@
 import { LEAGUE_SIZE, ligaGroesseAusAnzahl, RELEGATION_COUNT, type LeagueTier } from "@/lib/season/league-split";
 import { playoffZone } from "@/lib/season/aufstieg-playoff";
 import type { SpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
-import { addierePunkte, bilanzNachVierteln, formatPunkte, leiterPunkte, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
+import { addierePunkte, bilanzNachVierteln, formatPunkte, leiterPunkte, istStaffelGrossGroesse, summierePunkte } from "@/lib/standings/punkte-format";
+import { GROSSE_DISZIPLIN_AB_SLOTS, siegPunkteFuer } from "@/lib/resolve/drei-punkte";
+import { staffelGrossAktivFuer } from "@/lib/resolve/staffel-format";
+import { STAFFEL_DISCIPLINE_ID } from "@/lib/season/season-discipline-schedule";
+import type { GameState } from "@/lib/data/olyDataTypes";
 
 /** Titel (Liga 1, Platz 1), Aufstieg (Liga 2, Plätze 1–3), Abstieg (Liga 1, Plätze 14–16). */
 export type SaisonstandZone = "titel" | "aufstieg" | "abstieg" | "playoff";
@@ -80,7 +84,7 @@ export function teileNachLiga<T extends { leagueTier?: LeagueTier | null; rank: 
 }
 
 const punkte = (z: Pick<SaisonstandZeile, "points"> | undefined | null) => (z?.points != null && Number.isFinite(z.points) ? z.points : null);
-const pktText = (n: number) => `${Math.abs(n)} ${Math.abs(n) === 1 ? "Pkt" : "Pkt"}`;
+const pktText = (n: number) => `${formatPunkte(Math.abs(n))} Pkt`;
 
 /**
  * Die Lage in einem Satz („1 Pkt hinter Aufstiegsplatz 3"). `liga` ist die nach Rang sortierte
@@ -91,7 +95,7 @@ export function lagesatz(zeile: SaisonstandZeile, liga: readonly SaisonstandZeil
   if (eigene == null) return zeile.rank != null ? `Startplatz ${zeile.rank}` : "Noch keine Wertung";
   const tier = zeile.leagueTier ?? null;
   const rang = zeile.rank;
-  if (!tier || rang == null) return `${new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(eigene)} Punkte`;
+  if (!tier || rang == null) return `${formatPunkte(eigene)} Punkte`;
   const beiRang = (r: number) => punkte(liga.find((z) => z.rank === r));
   if (tier === "liga2") {
     const grenze = beiRang(RELEGATION_COUNT);
@@ -117,14 +121,50 @@ export function lagesatz(zeile: SaisonstandZeile, liga: readonly SaisonstandZeil
 
 export type StehtAufDemSpiel = { id: string; label: string; wert: string; ton: "gut" | "warn" | "leise" };
 
+/** Was die Logik vom Spielstand braucht, um die Punkte-Regel eines Spieltags zu lesen. */
+export type PunkteRegelStand = Pick<GameState, "seasonState" | "season" | "scenarioMeta">;
+
+/** Höchstpunkte ohne Spielstand: zwei Einsätze zu je 2 Punkten. */
+const TAGESPUNKTE_MAX_ALTE_REGEL = 4;
+
+/** Ligagrößen aus dem Spielstand (Teams je Liga); leer ohne Liga-Split. */
+function ligaGroessen(stand: PunkteRegelStand): number[] {
+  const jeLiga = new Map<string, number>();
+  for (const liga of Object.values(stand.seasonState.leagueByTeamId ?? {})) jeLiga.set(liga, (jeLiga.get(liga) ?? 0) + 1);
+  return [...jeLiga.values()];
+}
+
+/**
+ * Höchste Tagespunkte, die EIN Team an jedem Spieltag laut Punkte-Regel des Spielstands holen kann, in
+ * Spieltags-Reihenfolge (Index = Spieltag − 1). Ein Spieltag hat zwei Einsätze: je Einsatz der Siegwert
+ * (`siegPunkteFuer`, 2 oder 3 in 5er/6er-Disziplinen), bei der Staffel im Format „gross“ der erste Platz der
+ * Leiter (16 Teams 4,5, 20 Teams 5). Nennt der Spielplan eine Disziplin nicht, gilt der höchstmögliche Wert.
+ */
+export function tagespunkteMaxJeSpieltag(stand: PunkteRegelStand): number[] {
+  const staffelSieg = Math.max(0, ...ligaGroessen(stand).map((teams) => (istStaffelGrossGroesse(teams) ? leiterPunkte(1, teams) ?? 0 : 0)));
+  return stand.season.matchdayIds.map((matchdayId) => {
+    const eintrag = (stand.seasonState.disciplineSchedule ?? []).find((e) => e.matchdayId === matchdayId);
+    const staffelMax = staffelGrossAktivFuer(stand, matchdayId) ? staffelSieg : 0;
+    const siegGross = siegPunkteFuer(stand, matchdayId, GROSSE_DISZIPLIN_AB_SLOTS);
+    // Ohne Spielplan-Eintrag: zwei große Siege, höchstens einer davon durch die Staffel-Leiter ersetzt.
+    if (!eintrag?.discipline1 || !eintrag.discipline2) return siegGross + Math.max(siegGross, staffelMax);
+    return [eintrag.discipline1, eintrag.discipline2].reduce((summe, slot) => {
+      if (slot.disciplineId === STAFFEL_DISCIPLINE_ID && staffelMax > 0) return summe + staffelMax;
+      return summe + siegPunkteFuer(stand, matchdayId, slot.playerCount);
+    }, 0);
+  });
+}
+
 /**
  * „Was auf dem Spiel steht": Abstand an Titel-, Aufstiegs- und Abstiegslinie, plus die höchstens noch
- * erreichbaren Punkte (Basis 2 Einsätze × 2 Punkte je Spieltag; Bonus und Mutator sind darin nicht gerechnet).
+ * erreichbaren Punkte der offenen Spieltage laut `tagespunkteMaxJeSpieltag` (Bonus und Mutator sind darin nicht gerechnet).
  */
 export function stehtAufDemSpiel(
   zeile: SaisonstandZeile,
   liga: readonly SaisonstandZeile[],
   verbleibendeSpieltage: number | null,
+  /** Aus `tagespunkteMaxJeSpieltag`; ohne Angabe die alte Regel (4 je Spieltag). */
+  maxJeSpieltag?: readonly number[],
 ): StehtAufDemSpiel[] {
   const eigene = punkte(zeile);
   const tier = zeile.leagueTier ?? null;
@@ -132,7 +172,10 @@ export function stehtAufDemSpiel(
   const aus: StehtAufDemSpiel[] = [];
   if (eigene == null || !tier || rang == null) return aus;
   const beiRang = (r: number) => punkte(liga.find((z) => z.rank === r));
-  const vorzeichen = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "±0");
+  const vorzeichen = (n: number) => {
+    const betrag = formatPunkte(Math.abs(n));
+    return betrag === "0" ? "±0" : `${n > 0 ? "+" : "−"}${betrag}`;
+  };
   if (tier === "liga1") {
     const erster = beiRang(1);
     if (erster != null && rang !== 1) aus.push({ id: "titel", label: "Zum Titel", wert: `${vorzeichen(eigene - erster)} Pkt`, ton: "leise" });
@@ -148,9 +191,16 @@ export function stehtAufDemSpiel(
     else if (darunter != null) aus.push({ id: "polster", label: "Polster auf Platz 4", wert: `${vorzeichen(eigene - darunter)} Pkt`, ton: "gut" });
   }
   if (verbleibendeSpieltage != null && verbleibendeSpieltage >= 0) {
-    aus.push({ id: "rest", label: `Noch ${verbleibendeSpieltage} Spieltage`, wert: `bis ${verbleibendeSpieltage * 4} Pkt`, ton: "leise" });
+    aus.push({ id: "rest", label: `Noch ${verbleibendeSpieltage} Spieltage`, wert: `bis ${formatPunkte(restPunkteMax(verbleibendeSpieltage, maxJeSpieltag))} Pkt`, ton: "leise" });
   }
   return aus;
+}
+
+/** Höchstens noch erreichbare Punkte der letzten `verbleibend` Spieltage der Saison. */
+export function restPunkteMax(verbleibend: number, maxJeSpieltag?: readonly number[]): number {
+  if (verbleibend <= 0) return 0;
+  if (!maxJeSpieltag || maxJeSpieltag.length === 0) return verbleibend * TAGESPUNKTE_MAX_ALTE_REGEL;
+  return summierePunkte(maxJeSpieltag.slice(-verbleibend));
 }
 
 /** Zeile des Feld-Rennen-Ledgers, so schmal wie die Ansicht sie braucht. */
@@ -161,24 +211,29 @@ export type SaisonVerlauf = {
   byTeamId: Record<string, VerlaufEintrag[]>;
 };
 
-/** Mehr Tagespunkte als 3 + 3 (zwei Siege in 5er/6er-Disziplinen) gibt es im Duell nicht. */
-const DUELL_TAGESPUNKTE_MAX = 6;
+/**
+ * Die Höchstpunkte passend zu den Einträgen eines Verlaufs: der Verlauf führt nur gewertete Spieltage, darum wird
+ * nach der Spieltag-Nummer zugeordnet, nicht nach der Stelle in der Liste.
+ */
+export function formGrenzen(verlauf: SaisonVerlauf | null | undefined, maxJeSpieltag: readonly number[]): number[] {
+  return (verlauf?.spieltage ?? []).map((t) => maxJeSpieltag[t.nummer - 1] ?? Math.max(TAGESPUNKTE_MAX_ALTE_REGEL, ...maxJeSpieltag));
+}
 
 /**
- * Die Form-Schwellen (3+ / 2 / 0–1) gelten nur für Duell-Wertung, in der ein Spieltag höchstens 4 Punkte
- * bringt, mit der Drei-Punkte-Regel (Sieg in einer 5er/6er-Disziplin = 3) höchstens 6. Früher stand hier 4:
- * ein einziger Tag mit 5 Punkten ließ die Form für ALLE verschwinden („noch kein Spieltag“ auf der Startseite,
- * Prüf-Durchgang 16.12., c2). Ältere Saves (Manager Mode, Rangtabelle) tragen als Tagespunkte die PPs-Summe — dort
- * wäre jede Form „Sieg", also zeigt die Ansicht gar keine.
+ * Trägt der Verlauf Duell-Punkte? Mehr Tagespunkte, als die Punkte-Regel des Spielstands an diesem Spieltag
+ * hergibt, gibt es im Duell nicht. Ältere Saves (Manager Mode, Rangtabelle) tragen als Tagespunkte die PPs-Summe —
+ * dort wäre jede Form „Sieg", also zeigt die Ansicht gar keine. Früher stand hier eine feste Zahl (erst 4, dann 6):
+ * ein einziger Tag darüber ließ die Form für ALLE verschwinden („noch kein Spieltag“, neues Spiel mit bis zu 8 Punkten).
  */
-export function istDuellVerlauf(verlauf: SaisonVerlauf | null | undefined): boolean {
+export function istDuellVerlauf(verlauf: SaisonVerlauf | null | undefined, maxJeSpieltag: readonly number[]): boolean {
   if (!verlauf) return false;
+  const grenzen = formGrenzen(verlauf, maxJeSpieltag);
   let gesehen = false;
   for (const eintraege of Object.values(verlauf.byTeamId)) {
-    for (const e of eintraege) {
+    for (const [index, e] of eintraege.entries()) {
       if (!e.played || e.tagespunkte == null) continue;
       gesehen = true;
-      if (e.tagespunkte > DUELL_TAGESPUNKTE_MAX) return false;
+      if (e.tagespunkte > (grenzen[index] ?? TAGESPUNKTE_MAX_ALTE_REGEL)) return false;
     }
   }
   return gesehen;
@@ -199,16 +254,27 @@ export function formPlaetze(form: ReadonlyArray<{ ton: FormTon; punkte: number }
 }
 
 /**
- * Form aus den Tagespunkten der letzten gespielten Spieltage: 3–4 Punkte = Sieg (grün),
- * 2 = Unentschieden (grau), 0–1 = Niederlage (rot). Ältester zuerst. Ein Spieltag trägt zwei Einsätze
- * zu je 2/1/0 Punkten, daher höchstens 4 — die Schwellen sind Anzeige, keine Wertungsregel.
+ * Ton eines Spieltags, gemessen an dem, was an diesem Tag zu holen war (`max`): grün = mehr als die Hälfte plus
+ * einen halben Punkt, rot = unter 2 Punkten (nicht einmal zwei Unentschieden), dazwischen grau. Bei der alten
+ * Regel (max 4) sind das die bekannten Schwellen 3–4 / 2 / 0–1; mit zwei 3-Punkte-Disziplinen (max 6) bleibt
+ * „ein Sieg, eine Niederlage“ (3) grau. Reine Anzeige, keine Wertungsregel.
  */
-export function formAusVerlauf(eintraege: readonly VerlaufEintrag[] | undefined | null, anzahl = FORM_ANZAHL): Array<{ ton: FormTon; punkte: number }> {
-  const gespielt = (eintraege ?? []).filter((e) => e.played && e.tagespunkte != null);
-  return gespielt.slice(-anzahl).map((e) => {
-    const p = e.tagespunkte ?? 0;
-    return { ton: p >= 3 ? "s" : p >= 2 ? "u" : "n", punkte: p };
-  });
+export function formTon(punkteDesTages: number, max: number = TAGESPUNKTE_MAX_ALTE_REGEL): FormTon {
+  if (punkteDesTages < 2) return "n";
+  return punkteDesTages > max / 2 + 0.5 ? "s" : "u";
+}
+
+/** Form der letzten gespielten Spieltage, ältester zuerst. `grenzen` aus `formGrenzen` (gleiche Reihenfolge wie die Einträge). */
+export function formAusVerlauf(
+  eintraege: readonly VerlaufEintrag[] | undefined | null,
+  anzahl = FORM_ANZAHL,
+  grenzen?: readonly number[],
+): Array<{ ton: FormTon; punkte: number }> {
+  return (eintraege ?? [])
+    .map((e, index) => ({ e, max: grenzen?.[index] }))
+    .filter(({ e }) => e.played && e.tagespunkte != null)
+    .slice(-anzahl)
+    .map(({ e, max }) => ({ ton: formTon(e.tagespunkte ?? 0, max), punkte: e.tagespunkte ?? 0 }));
 }
 
 export type VerlaufsLinie = { teamId: string; raenge: Array<number | null>; punkte: Array<number | null> };

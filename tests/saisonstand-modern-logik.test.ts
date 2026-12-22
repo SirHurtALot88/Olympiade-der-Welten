@@ -18,6 +18,10 @@ import {
   kaderStaerkeAnteil,
   waehleShowdownPaarungen,
   istDuellVerlauf,
+  formTon,
+  restPunkteMax,
+  tagespunkteMaxJeSpieltag,
+  type PunkteRegelStand,
   lagesatz,
   matrixAnteil,
   anteilStufe,
@@ -85,15 +89,54 @@ describe("Saisonstand modern: Form, Verlauf, Heatmap", () => {
     expect(f.map((x) => x.ton)).toEqual(["n", "s", "n"]);
     expect(formAusVerlauf(undefined)).toEqual([]);
   });
-  it("Form nur bei Duell-Wertung (Tagespunkte höchstens 4), nicht bei PPs-Summen", () => {
+  it("Form nur bei Duell-Wertung: Grenze je Spieltag aus der Punkte-Regel, nicht bei PPs-Summen", () => {
     const sp = [{ nummer: 1, played: true }];
-    expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(4)] } })).toBe(true);
-    expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(4)], b: [e(31.5)] } })).toBe(false);
-    // Drei-Punkte-Regel: zwei Siege in 5er/6er-Disziplinen = 6 Punkte an einem Tag, das bleibt Duell (Home zeigte sonst „noch kein Spieltag“).
-    expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(5)], b: [e(6)] } })).toBe(true);
-    expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(7)] } })).toBe(false);
-    expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(null, false)] } })).toBe(false);
-    expect(istDuellVerlauf(null)).toBe(false);
+    expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(4)] } }, [4])).toBe(true);
+    expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(4)], b: [e(31.5)] } }, [8])).toBe(false);
+    expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(5)] } }, [4])).toBe(false);
+    // Neues Spiel: Staffel „gross“ (20 Teams, 5 Punkte) plus Sieg in einer 5er-Disziplin (3) = 8. Vorher verschwand die Form für alle.
+    expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(8)], b: [e(6.5)] } }, [8])).toBe(true);
+    // Zugeordnet wird nach Spieltag-Nummer: der Verlauf führt nur gewertete Spieltage.
+    expect(istDuellVerlauf({ spieltage: [{ nummer: 2, played: true }], byTeamId: { a: [e(7)] } }, [4, 8])).toBe(true);
+    expect(istDuellVerlauf({ spieltage: sp, byTeamId: { a: [e(null, false)] } }, [8])).toBe(false);
+    expect(istDuellVerlauf(null, [8])).toBe(false);
+  });
+  it("Höchstpunkte je Spieltag folgen dem Spielstand (alte Regel, Drei-Punkte, Staffel gross)", () => {
+    const zwanzig = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`t${i}`, i < 20 ? "liga1" : "liga2"]));
+    const stand = (extra: Record<string, unknown>) =>
+      ({
+        season: { id: "s1", matchdayIds: ["m1", "m2", "m3"] },
+        scenarioMeta: { gameMode: "battle" },
+        seasonState: {
+          leagueByTeamId: zwanzig,
+          disciplineSchedule: [
+            { matchdayId: "m1", discipline1: { disciplineId: "tennis", playerCount: 2 }, discipline2: { disciplineId: "hockey", playerCount: 6 } },
+            { matchdayId: "m2", discipline1: { disciplineId: "staffel", playerCount: 4 }, discipline2: { disciplineId: "football", playerCount: 5 } },
+          ],
+          ...extra,
+        },
+      }) as unknown as PunkteRegelStand;
+    const drei = { dreiPunkte: { seasonId: "s1", wechsel: [{ ab: null, format: "neu" }] } };
+    const alt = { dreiPunkte: { seasonId: "s1", wechsel: [{ ab: null, format: "alt" }] } };
+    const gross = { staffelFormat: { seasonId: "s1", wechsel: [{ ab: null, format: "gross" }] } };
+    expect(tagespunkteMaxJeSpieltag(stand(alt))).toEqual([4, 4, 4]);
+    expect(tagespunkteMaxJeSpieltag(stand(drei))).toEqual([5, 5, 6]);
+    expect(tagespunkteMaxJeSpieltag(stand({ ...drei, ...gross }))).toEqual([5, 8, 8]);
+  });
+  it("Form-Ton gemessen an dem, was an dem Tag zu holen war", () => {
+    const toene = (max: number, punkte: number[]) => punkte.map((p) => formTon(p, max));
+    expect(toene(4, [0, 1, 2, 3, 4])).toEqual(["n", "n", "u", "s", "s"]);
+    // Zwei 3-Punkte-Disziplinen: ein Sieg und eine Niederlage (3) und zwei Unentschieden (2) bleiben grau.
+    expect(toene(6, [1, 2, 3, 4, 6])).toEqual(["n", "u", "u", "s", "s"]);
+    expect(toene(8, [1.5, 3, 4.5, 5, 8])).toEqual(["n", "u", "u", "s", "s"]);
+  });
+  it("„Noch N Spieltage“ rechnet mit den Höchstpunkten der offenen Spieltage, Zahlen mit Komma", () => {
+    expect(restPunkteMax(2, [4, 8, 7.5])).toBe(15.5);
+    expect(restPunkteMax(2)).toBe(8);
+    expect(restPunkteMax(0, [8])).toBe(0);
+    const liga = [zeile("a", 1, 9, "liga1"), zeile("b", 2, 5.5, "liga1")];
+    expect(stehtAufDemSpiel(liga[1]!, liga, 2, [8, 8, 7.5]).map((x) => x.wert)).toContain("bis 15,5 Pkt");
+    expect(stehtAufDemSpiel(liga[1]!, liga, 2).find((x) => x.id === "titel")?.wert).toBe("−3,5 Pkt");
   });
   it("Verlauf zählt den Rang INNERHALB der Liga, Gleichstand nach Tabellenrang", () => {
     const zeilen = [zeile("a", 1, 4, "liga1"), zeile("b", 2, 4, "liga1"), zeile("c", 1, 8, "liga2")];
