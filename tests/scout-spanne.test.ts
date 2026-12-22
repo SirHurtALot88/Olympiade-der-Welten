@@ -146,3 +146,29 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
     }
   });
 });
+
+describe("Achsen als Schnitt der drei Attribute (Attribute-Kasten im Profil)", () => {
+  const attribute = ["power", "health", "determination"] as const;
+
+  it("der Attribut-Schnitt liegt auf jeder Stufe in seiner Spanne, auch wenn der Disziplin-Schnitt weit weg ist", () => {
+    for (let i = 0; i < 300; i += 1) {
+      const playerId = `achse-${i}`;
+      const wahr = 5 + (i % 95);
+      let zuletzt: { von: number; bis: number } | null = null;
+      for (let stufe = 0; stufe <= 5; stufe += 1) {
+        const spanne = spielerSpannen({
+          playerId,
+          wissen: attributWissenFuerStufe(stufe, playerId),
+          disziplinen: {},
+          achsen: { pow: { wert: 100 - wahr, disziplinIds: ["tdm"] } },
+          attributAchsen: { pow: { wert: wahr, attribute } },
+        }).attributAchsen.pow!;
+        expect(spanne.von).toBeLessThanOrEqual(wahr);
+        expect(spanne.bis).toBeGreaterThanOrEqual(wahr);
+        if (zuletzt) expect(spanne.bis - spanne.von).toBeLessThanOrEqual(zuletzt.bis - zuletzt.von);
+        zuletzt = spanne;
+      }
+      expect(zuletzt).toMatchObject({ von: wahr, bis: wahr });
+    }
+  });
+});

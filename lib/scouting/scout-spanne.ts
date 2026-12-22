@@ -189,6 +189,8 @@ export type SpielerSpannenEingabe = {
   potenzial?: number | null;
   /** Wahre Achsenwerte und die Disziplinen je Achse. */
   achsen?: Partial<Record<SpannenAchse, { wert: number | null | undefined; disziplinIds: readonly string[] }>>;
+  /** Die zweite Lesart derselben Achsen: Schnitt ihrer drei Attribute (Profil, Attribute-Kasten) und welche Attribute das sind. */
+  attributAchsen?: Partial<Record<SpannenAchse, { wert: number | null | undefined; attribute: readonly PlayerGeneratorAttributeKey[] }>>;
 };
 
 export type SpielerSpannen = {
@@ -196,6 +198,7 @@ export type SpielerSpannen = {
   staerke: Spanne | null;
   potenzial: Spanne | null;
   achsen: Partial<Record<SpannenAchse, Spanne>>;
+  attributAchsen: Partial<Record<SpannenAchse, Spanne>>;
 };
 
 const endlich = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
@@ -226,5 +229,12 @@ export function spielerSpannen(eingabe: SpielerSpannenEingabe): SpielerSpannen {
     const breite = angabe.disziplinIds.reduce((s, id) => s + spannenBreite("eignung", unsicherheitsAnteil(wissen, resolveDisciplineWeightProfile(id))), 0) / angabe.disziplinIds.length;
     achsen[achse] = spanneUm(angabe.wert, breite, { playerId, groesse: `achse:${achse}`, saat });
   }
-  return { disziplinen, staerke, potenzial, achsen };
+  // Wo ein Kasten den Schnitt der drei Attribute zeigt, muss auch die Spanne um diesen Schnitt liegen, sonst springt die Zahl beim Aufdecken aus ihr heraus.
+  const attributAchsen: Partial<Record<SpannenAchse, Spanne>> = {};
+  for (const [achse, angabe] of Object.entries(eingabe.attributAchsen ?? {}) as Array<[SpannenAchse, { wert: number | null | undefined; attribute: readonly PlayerGeneratorAttributeKey[] }]>) {
+    if (!endlich(angabe.wert) || angabe.attribute.length === 0) continue;
+    const breite = spannenBreite("eignung", unsicherheitsAnteil(wissen, Object.fromEntries(angabe.attribute.map((a) => [a, 1]))));
+    attributAchsen[achse] = spanneUm(angabe.wert, breite, { playerId, groesse: `attribut-achse:${achse}`, saat });
+  }
+  return { disziplinen, staerke, potenzial, achsen, attributAchsen };
 }
