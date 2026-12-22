@@ -18,6 +18,8 @@ import { erwartungJeHeimspiel } from "@/lib/arena/arena-guv";
 import { heimSpieltage } from "@/lib/arena/arena-stand";
 import { istJeSpieltagSaison, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { kreditSaisonTilgungRaten } from "@/lib/finance/kredit-raten";
+import { sponsorBasisJahr } from "@/lib/sponsor/sponsor-settlement-service";
+import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { buildTeamKontoauszug, type KontoauszugZeile, type TeamKontoauszug } from "@/lib/finance/kontoauszug";
 import { berechneVorstandBudgetStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { FinancesViewModel, TeamFinancesState } from "@/lib/foundation/finances/finances-types";
@@ -127,7 +129,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const aktuell = tagStand.abgeschlossen;
   const kontoauszug = buildTeamKontoauszug(gameState, teamId, saisonId);
   const stand = berechneVorstandBudgetStand(gameState, teamId);
-  const f = finanzen.status === "ready" ? finanzen.team : null;
+  let f = finanzen.status === "ready" ? finanzen.team : null;
 
   const gehaltSaison = gameState.rosters.filter((r) => r.teamId === teamId).reduce((x, r) => x + (r.salary ?? 0), 0);
   const gehaltJeSpieltag = gehaltSaison / gesamt;
@@ -167,10 +169,21 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   }
   // Prognose Saisonende: gebucht = Kasse ist schon drin; sonst Kasse + erwartetes GuV. Die GuV zählt Transfers nicht (Abgrenzung,
   // season-end-guv.ts), die schon verbuchten stecken in der Kasse; sie dürfen hier nicht noch einmal abgezogen werden (20.12.).
-  const guv = f?.guv ?? null;
   // FINANZEN JE SPIELTAG (22.11.): die GuV ist die GANZE Saison; was davon je Spieltag schon gebucht ist, steckt in der Kasse
   // und kommt am Saisonende nicht noch einmal. Die Prognose zeigt nur den Rest.
   const jeSpieltag = istJeSpieltagSaison(gameState);
+  // TV-GELDER VOR DER SPONSORWAHL (22.12., Rundgang 3 M5): das Ligageld wird je Spieltag auch ohne Vertrag gebucht (`sponsorBasisJahr`),
+  // die GuV fuehrt es erst mit Vertrag. Ohne den Posten stieg die Linie um das TV-Geld und "Ende" fiel wieder darunter.
+  if (f && f.guv != null && jeSpieltag && !saisonendeGebucht && getTeamSponsorContract(gameState, teamId) == null) {
+    const bisher = f.guvPosten ?? [];
+    const steckt = bisher.some((p) => (p.key === "sponsor" || p.key === "tvgeld") && Math.abs(p.amount) > 0.004);
+    const tv = steckt ? 0 : r2(sponsorBasisJahr(gameState, teamId));
+    if (tv > 0.004) {
+      const posten = { key: "tvgeld" as const, label: "TV-Gelder", amount: tv, counted: true, note: "je Spieltag gezahlt, auch vor der Sponsorwahl" };
+      f = { ...f, guv: r2(f.guv + tv), totalIncome: r2(f.totalIncome + tv), guvPosten: [posten, ...bisher.filter((p) => p.key !== "tvgeld")] };
+    }
+  }
+  const guv = f?.guv ?? null;
   const jeSpieltagGebucht = jeSpieltag ? summeSpieltagBuchungen(gameState, teamId).cashDelta : 0;
   // KREDITRATEN JE SPIELTAG (22.11.): die GuV zaehlt nur den Zins, die Tilgung steht aber in der Kasse (gebucht) und kommt noch (offen).
   // Die ganze Saisontilgung zieht die Prognose deshalb zusaetzlich ab; ohne Raten-Saison ist es 0 und nichts aendert sich.
@@ -243,6 +256,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
             ton: "warn",
             text: `Die Prognose zum Saisonende liegt bei ${zahlDe(prognoseEnde)} C. Ohne Gegensteuern kommt am Kassensturz der Pflichtkredit.`,
           }
+      : gehaltJeSpieltag <= 0
+        ? { titel: "Solide", ton: "gut", text: "Noch keine Gehälter. Die Kasse steht ganz für den Kader bereit." }
       : gehaltsraten < 1
         ? { titel: "Knapp", ton: "acht", text: "Weniger als eine Gehaltsrate Reserve. Jeder Kauf geht auf die Rate." }
         : gehaltsraten < 2
