@@ -21,6 +21,7 @@ import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufSta
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
 import { gehaltskurveNormFuer } from "@/lib/contracts/gehaltskurve";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
+import { gehaltsbudgetNachDraft } from "@/lib/finance/draft-gehalt-boden-ansicht";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { MINDESTKADER_AUSNAHME_MW_MAX, mindestkaderAusnahmeAktivFuer, mindestkaderZielFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { baueDraftBudgetAnsicht, type LigaDraftBudgetAnsicht } from "@/lib/draft/liga-draft-budget";
@@ -202,6 +203,8 @@ export type LigaDraftAnsicht = {
     budget: LigaDraftBudgetAnsicht | null;
     /** Gehaltstopf des Vorstands (19.12., Chris: „wie viel Gehalt noch frei ist“): Jahresgehalt gesamt, schon vergeben, frei. Auch in Saison 1 gerechnet (dort sperrt er nicht). */
     gehaltTopf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
+    /** DRAFT_GEHALT_BODEN (22.12.): Gehaltsbudget, das nach dem Draft gilt (mindestens die Gehaelter von heute); `null`, wenn die Regel nicht gilt. */
+    gehaltNachDraft?: number | null;
     /** Reserve fuer die noch fehlenden Pflichtplaetze (billigste freie Spieler) nach einem Pick. */
     pflichtReserve: number;
     /** Hoechstens so viel Abloese fuer diesen Pick (Kasse − Pflichtreserve; unter dem Minimum bleibt der billigste immer). */
@@ -424,6 +427,7 @@ export function baueLigaDraftAnsicht(input: {
       pflichtKader: rahmen.pflichtKader,
       // Dieselbe „Transfer frei“-Zahl wie in der Kopfzeile (ohne den an Gebäude gebundenen Teil).
       budget: budget && transferFrei != null ? { ...budget, transfer: { ...budget.transfer, frei: transferFrei } } : budget,
+      gehaltNachDraft: gehaltsbudgetNachDraft(gameState, teamId),
       gehaltTopf: {
         gesamt: Math.round(rahmen.stand.gehalt.gesamt * 100) / 100,
         ausgegeben: Math.round(rahmen.stand.gehalt.ausgegeben * 100) / 100,

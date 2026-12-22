@@ -17,6 +17,7 @@
  */
 
 import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
+import { NULA_BUY_TRANSFER_SOURCE } from "@/lib/foundation/ensure-nula-on-project-suicide";
 import { getTeamObjectives } from "@/lib/board/team-season-objectives-service";
 import type {
   BudgetVereinbarungStempel,
@@ -483,9 +484,14 @@ export function budgetGespraechSperre(gameState: GameState, teamId: string): str
   return null;
 }
 
-/** Anzahl Kaeufe dieses Teams in der laufenden Saison (Draft-Picks zaehlen mit). */
+/**
+ * Anzahl Kaeufe dieses Teams in der laufenden Saison (Draft-Picks zaehlen mit). Die Nula-Sonderregel zaehlt NICHT: sie bucht Nula
+ * schon beim Anlegen als Kauf von Project Suicide, sonst kaeme dessen Manager nie durch das Gespraech vor dem Draft.
+ */
 export function kaeufeDieserSaison(gameState: GameState, teamId: string): number {
-  return (gameState.transferHistory ?? []).filter((e) => e.seasonId === gameState.season.id && e.transferType === "buy" && e.toTeamId === teamId).length;
+  return (gameState.transferHistory ?? []).filter(
+    (e) => e.seasonId === gameState.season.id && e.transferType === "buy" && e.toTeamId === teamId && e.source !== NULA_BUY_TRANSFER_SOURCE,
+  ).length;
 }
 
 /**

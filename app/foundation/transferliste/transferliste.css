@@ -150,9 +150,9 @@
   gap: 0.5em;
 }
 .tl-knopf.is-haupt {
-  background: #7fdcf2;
-  border-color: #7fdcf2;
-  color: #06121a;
+  background: var(--bc-gold);
+  border-color: var(--bc-gold);
+  color: #17120a;
 }
 .tl-knopf.is-weg {
   color: var(--bc-warn);
@@ -161,4 +161,39 @@
 .tl-knopf:disabled {
   opacity: 0.55;
   cursor: default;
+}
+/* Wie der Spieler die Liste aufnimmt (22.12.). */
+.tl-reaktion {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8em;
+  padding: 0.6em 0.75em;
+  border: 1px solid var(--bc-linie-2);
+  border-left-width: 4px;
+  border-radius: 0.4em;
+}
+.tl-reaktion.is-gekraenkt {
+  border-color: rgba(255, 96, 88, 0.6);
+  background: rgba(255, 96, 88, 0.09);
+}
+.tl-reaktion.is-erfreut {
+  border-color: rgba(98, 211, 148, 0.6);
+  background: rgba(98, 211, 148, 0.09);
+}
+.tl-reaktion > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  min-width: 0;
+}
+.tl-reaktion b {
+  font-size: 1.05em;
+}
+.tl-reaktion span {
+  color: var(--bc-leise);
+  font-size: 0.86em;
+  line-height: 1.35;
+}
+.tl-reaktion .tl-unruhe {
+  color: var(--bc-acht);
 }

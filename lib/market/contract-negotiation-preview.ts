@@ -674,7 +674,7 @@ export function buildPlayerContractPreference(
 
   if (hasToken(tokens, ["loyal", "disciplined", "diligent", "humble", "teamplayer", "honorable", "stable"])) {
     longScore += 3;
-    reasons.push("Traits sprechen fuer Sicherheit und langfristige Bindung.");
+    reasons.push("Traits sprechen für Sicherheit und langfristige Bindung.");
   }
   if (hasToken(tokens, ["ambitious", "motivated", "leader", "royalty", "lord"])) {
     longScore += 1;
@@ -682,7 +682,7 @@ export function buildPlayerContractPreference(
   }
   if (hasToken(tokens, ["mercenary", "opportunist", "manipulative", "devious", "independent"])) {
     shortScore += 3;
-    reasons.push("Flexibilitaets- oder Geldmotiv bevorzugt kuerzere Bindung.");
+    reasons.push("Flexibilitäts- oder Geldmotiv bevorzugt kürzere Bindung.");
   }
   if (hasToken(tokens, ["diva", "egomaniac", "scandalous", "relaxed", "coldblooded"])) {
     shortScore += 2;
@@ -721,22 +721,22 @@ export function buildPlayerContractPreference(
   const likesDelayedUpside = hasToken(tokens, ["ambitious", "motivated", "leader", "royalty", "lord"]);
   if (likesEarlyMoney) {
     shapePreference = shapeSeed < 0.72 ? "front_loaded" : "balanced";
-    reasons.push("Spielertyp nimmt lieber frueh Geld mit als spaeter auf bessere Struktur zu warten.");
+    reasons.push("Spielertyp nimmt lieber früh Geld mit als später auf bessere Struktur zu warten.");
   } else if (likesStability) {
     shapePreference = shapeSeed < 0.84 ? "balanced" : "back_loaded";
     reasons.push("Spielertyp mag stabile Verteilung und nicht jede Form von Cash-Spielchen.");
   } else if (likesDelayedUpside) {
     shapePreference = shapeSeed < 0.25 ? "front_loaded" : shapeSeed > 0.7 ? "back_loaded" : "balanced";
-    reasons.push("Spielertyp ist offen fuer unterschiedliche Vertragsformen, solange die Rolle stimmt.");
+    reasons.push("Spielertyp ist offen für unterschiedliche Vertragsformen, solange die Rolle stimmt.");
   } else if (shapeSeed < 0.22) {
     shapePreference = "front_loaded";
-    reasons.push("Persoenliche Vertragsform tendiert eher zu fruehem Geld.");
+    reasons.push("Persönliche Vertragsform tendiert eher zu frühem Geld.");
   } else if (shapeSeed > 0.78) {
     shapePreference = "back_loaded";
-    reasons.push("Persoenliche Vertragsform tendiert eher zu spaeterem Geld.");
+    reasons.push("Persönliche Vertragsform tendiert eher zu späterem Geld.");
   } else {
     shapePreference = "balanced";
-    reasons.push("Persoenliche Vertragsform bleibt eher ausgeglichen.");
+    reasons.push("Persönliche Vertragsform bleibt eher ausgeglichen.");
   }
 
   const contractLength = normalizeContractLength(input?.contractLength ?? idealLength);
@@ -984,11 +984,11 @@ export function recommendContractOfferForPlayer(input: {
   }
   if ((input.teamStrategyProfile?.bias.longContractPreference ?? 0) >= 8 && basePreference.lengthPreference !== "short") {
     contractLength = Math.max(contractLength, 3);
-    reasons.push("Teamstrategie bevorzugt Bindung und Gehaltsstabilitaet.");
+    reasons.push("Teamstrategie bevorzugt Bindung und Gehaltsstabilität.");
   }
   if (!cashTight && cashComfortable && longOrCoreDeal && (aggressiveProfile || valueExitProfile)) {
     contractShape = "front_loaded";
-    reasons.push("Cashpuffer ist stark: front-loaded Empfehlung zahlt frueh mehr und senkt spaetere Last/Buyout.");
+    reasons.push("Cashpuffer ist stark: front-loaded Empfehlung zahlt früh mehr und senkt spätere Last/Buyout.");
   } else if (!cashTight && cashComfortable && contractLength >= 4 && basePreference.lengthPreference !== "short") {
     contractShape = "front_loaded";
     reasons.push("Langer Vertrag mit Cashpuffer: front-loaded entlastet kommende Seasons.");
@@ -1002,16 +1002,16 @@ export function recommendContractOfferForPlayer(input: {
       if (!cashTight && aggressiveProfile && market >= 45) {
         contractLength = Math.max(contractLength, 4);
       }
-      reasons.push("AI-Rolle Premium/Core: echter Impact-Pick wird nicht nur fuer eine Season gebunden.");
+      reasons.push("AI-Rolle Premium/Core: echter Impact-Pick wird nicht nur für eine Season gebunden.");
     } else if (isCoreRole) {
       contractLength = Math.max(contractLength, market >= 35 ? 3 : 2);
       if (!cashTight && (input.teamStrategyProfile?.bias.longContractPreference ?? 0) >= 7) {
         contractLength = Math.max(contractLength, 3);
       }
-      reasons.push("AI-Rolle Core/Starter: mittlere Bindung schuetzt den Kaderkern.");
+      reasons.push("AI-Rolle Core/Starter: mittlere Bindung schützt den Kaderkern.");
     } else if (isReserveRole) {
       contractLength = market <= 15 ? Math.min(contractLength, 1) : Math.min(Math.max(contractLength, 2), 2);
-      reasons.push("AI-Rolle Depth/Fill: kurze Laufzeit haelt Reserve-Picks flexibel.");
+      reasons.push("AI-Rolle Depth/Fill: kurze Laufzeit hält Reserve-Picks flexibel.");
     }
     if (!isReserveRole && rosterBefore != null && rosterMin != null && rosterBefore < rosterMin) {
       contractLength = Math.max(contractLength, 2);
@@ -1037,11 +1037,11 @@ export function recommendContractOfferForPlayer(input: {
   }
   if (stableValueContract) {
     contractLength = Math.max(contractLength, commitmentScore >= 7.8 || longContractPreference >= 8 ? 4 : 3);
-    reasons.push("Value-Vertrag: mittleres Gehalt kann ueber mehrere Spieler echte Savings bringen.");
+    reasons.push("Value-Vertrag: mittleres Gehalt kann über mehrere Spieler echte Savings bringen.");
   }
   if (commitmentScore >= 7.2 && !cashTight && !isReserveRole) {
     contractLength = Math.max(contractLength, marketValue != null && marketValue >= 55 ? 4 : 3);
-    reasons.push("Board/Harmony/GM-Vertrauen erlauben laengere Bindung.");
+    reasons.push("Board/Harmony/GM-Vertrauen erlauben längere Bindung.");
   } else if (commitmentScore <= 4.2 && !isPremiumRole) {
     contractLength = Math.min(contractLength, 2);
     reasons.push("Niedriges Board-/Teamvertrauen begrenzt Laufzeit.");
@@ -1142,19 +1142,19 @@ export function recommendContractOfferForPlayer(input: {
     let seasonOneCap = 1;
     if (fit < 0 && netCommitment < 1.4) {
       seasonOneCap = 1;
-      reasons.push("Saison 1: negativer Fit braucht fast immer Exit-Flexibilitaet.");
+      reasons.push("Saison 1: negativer Fit braucht fast immer Exit-Flexibilität.");
     } else if (market >= 70) {
       seasonOneCap = netCommitment >= 1.1 && !rosterStillBuilding ? 3 : netCommitment >= -0.2 ? 2 : 1;
       reasons.push("Saison 1 Kapitalbindung: teure Spieler bekommen nur bei starkem Gesamtpaket lange Bindung.");
     } else if (netCommitment >= 1.45 && !cashTight && !rosterStillBuilding) {
       seasonOneCap = 3;
-      reasons.push("Saison 1 Value-Bindung: Fit, Preis/Gehalt und Team-Identity rechtfertigen laengeren Deal.");
+      reasons.push("Saison 1 Value-Bindung: Fit, Preis/Gehalt und Team-Identity rechtfertigen längeren Deal.");
     } else if (netCommitment >= 0.05 || (valueRatio >= 3.4 && fit >= 14 && !cashTight)) {
       seasonOneCap = 2;
       reasons.push("Saison 1 Mix-Deal: gutes Value/Fit-Paket bekommt zwei Saisons, aber keinen langen Lock.");
     } else {
       seasonOneCap = 1;
-      reasons.push("Saison 1 Flex-Deal: Team haelt Exit und Verkaufsoption offen.");
+      reasons.push("Saison 1 Flex-Deal: Team hält Exit und Verkaufsoption offen.");
     }
 
     if (rosterStillBuilding && market < 55 && netCommitment < 1.2) {
@@ -1318,13 +1318,13 @@ function deriveTraitCultureSignals(player: Player, identity: TeamIdentity | null
   if (hasAnyTrait(player, ["diva", "egomaniac"]) && (popularity >= 7 || ambition >= 7)) {
     salaryMultiplier += 0.1;
     score -= 5;
-    reasons.push("Star-Ego erwartet sichtbare Wertschaetzung.");
+    reasons.push("Star-Ego erwartet sichtbare Wertschätzung.");
     pushDemandBreakdown(demandEntries, {
       key: "ego_status_premium",
       label: "Status-Erwartung",
       category: "personality",
       multiplier: 1.1,
-      reason: "Diva/Egomaniac erwartet bei populaerem oder ambitioniertem Umfeld ein Statussignal.",
+      reason: "Diva/Egomaniac erwartet bei populärem oder ambitioniertem Umfeld ein Statussignal.",
     });
   }
 
@@ -1332,7 +1332,7 @@ function deriveTraitCultureSignals(player: Player, identity: TeamIdentity | null
     const mercenaryPremium = finance >= 8 ? 0.08 : 0.05;
     salaryMultiplier += mercenaryPremium;
     score += finance >= 8 ? 2 : -3;
-    reasons.push("Mercenary verhandelt stark ueber Geld.");
+    reasons.push("Mercenary verhandelt stark über Geld.");
     pushDemandBreakdown(demandEntries, {
       key: "mercenary_money_premium",
       label: "Mercenary",
@@ -1345,13 +1345,13 @@ function deriveTraitCultureSignals(player: Player, identity: TeamIdentity | null
   if (hasTrait(player, "loyal") && harmony >= 7) {
     salaryMultiplier -= 0.05;
     score += 7;
-    reasons.push("Loyalitaet und stabile Kultur senken die Forderung.");
+    reasons.push("Loyalität und stabile Kultur senken die Forderung.");
     pushDemandBreakdown(demandEntries, {
       key: "loyal_harmony_discount",
       label: "Loyal + Harmony",
       category: "culture",
       multiplier: 0.95,
-      reason: "Loyaler Spieler akzeptiert stabile Teamharmonie guenstiger.",
+      reason: "Loyaler Spieler akzeptiert stabile Teamharmonie günstiger.",
     });
   }
 
@@ -1510,7 +1510,7 @@ export function derivePlayerNatureDemandSignals(player: Player) {
     reason:
       traitDelta > 0
         ? "Ego-/geldgetriebene Traits treiben die Nachverhandlungs-Forderung hoch."
-        : "Bescheidene/teamorientierte Traits daempfen die Forderung.",
+        : "Bescheidene/teamorientierte Traits dämpfen die Forderung.",
   });
   pushDemandBreakdown(demandEntries, {
     key: "nature_subclass_demand",
@@ -1520,7 +1520,7 @@ export function derivePlayerNatureDemandSignals(player: Player) {
     reason:
       subclassDelta > 0
         ? "Prestige-Archetyp erwartet ein Status-Gehalt."
-        : "Dienender Archetyp verhandelt zurueckhaltender.",
+        : "Dienender Archetyp verhandelt zurückhaltender.",
   });
   pushDemandBreakdown(demandEntries, {
     key: "nature_alignment_demand",
@@ -1687,7 +1687,7 @@ function deriveRetoolContractSalarySignal(
   const fitReason = fit25Multiplier < 1 ? " Teamfit 25+: 10% Fit-Rabatt wird ganz am Ende abgezogen." : "";
   const pressureReason =
     longFitPressure > 0
-      ? ` Niedriger Fit bei ${years} Jahren drueckt die Zusage, aber nicht den Langvertragsrabatt.`
+      ? ` Niedriger Fit bei ${years} Jahren drückt die Zusage, aber nicht den Langvertragsrabatt.`
       : "";
   const preferenceReason =
     preferenceAdjustment > 0
@@ -1799,7 +1799,7 @@ function deriveContractShapeDemandSignal(contractShape: ContractShape) {
       label: CONTRACT_SHAPE_LABELS.front_loaded,
       category: "contract",
       multiplier: 0.98,
-      reason: "Fruehes Geld reduziert die Jahresforderung leicht.",
+      reason: "Frühes Geld reduziert die Jahresforderung leicht.",
     });
   } else if (contractShape === "back_loaded") {
     pushDemandBreakdown(entries, {
@@ -1807,7 +1807,7 @@ function deriveContractShapeDemandSignal(contractShape: ContractShape) {
       label: CONTRACT_SHAPE_LABELS.back_loaded,
       category: "contract",
       multiplier: 1.02,
-      reason: "Spaeteres Geld verlangt leichte Kompensation.",
+      reason: "Späteres Geld verlangt leichte Kompensation.",
     });
   }
 
@@ -2286,12 +2286,12 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       points: BASE_INTEREST_ANCHOR + stammplatzPunkte + kaderplatzPunkte,
       reason:
         stammplatzPunkte >= 2
-          ? `${pr.Er} waere bei euch sofort gesetzt — das macht den Wechsel attraktiv.`
+          ? `${pr.Er} wäre bei euch sofort gesetzt — das macht den Wechsel attraktiv.`
           : stammplatzPunkte <= -2
-            ? `${pr.Er} saehe sich bei euch hinter dem halben Kader — wenig Aussicht auf Spielzeit.`
+            ? `${pr.Er} sähe sich bei euch hinter dem halben Kader — wenig Aussicht auf Spielzeit.`
             : freiePlaetze === 0
-              ? `Euer Kader ist voll; Spielzeit waere fuer ${pr.ihn} unsicher.`
-              : "Spieler ist grundsaetzlich offen fuer ein Angebot.",
+              ? `Euer Kader ist voll; Spielzeit wäre für ${pr.ihn} unsicher.`
+              : "Spieler ist grundsätzlich offen für ein Angebot.",
     });
 
     // Kein "salary_offer"-Score-Eintrag mehr (Defekt aus verhandlung-rework.md Abschnitt 0):
@@ -2318,7 +2318,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       reasons.push(
         teamFit >= 25
           ? `Hoher Team-Fit (${roundMoney(teamFit, 1)}) gibt Bonus.`
-          : `Team-Fit (${roundMoney(teamFit, 1)}) stuetzt das Angebot.`,
+          : `Team-Fit (${roundMoney(teamFit, 1)}) stützt das Angebot.`,
       );
     }
 
@@ -2340,7 +2340,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
         label: "Vertragsstruktur",
         category: "contract",
         points: contractStyleScore,
-        reason: "Laenge/Form passen zur Team- oder Spielerlogik.",
+        reason: "Länge/Form passen zur Team- oder Spielerlogik.",
       });
     }
 
@@ -2390,7 +2390,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
         label: "Traits & Teamkultur",
         category: "culture",
         points: cultureSignals.score,
-        reason: cultureSignals.reasons.join(" ") || "Traits veraendern die Teamwirkung.",
+        reason: cultureSignals.reasons.join(" ") || "Traits verändern die Teamwirkung.",
       });
     }
 
@@ -2405,7 +2405,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     if (input.player && hasTrait(input.player, "loyal") && teamFit >= LOYAL_FIT_THRESHOLD) {
       pushScoreBreakdown(scoreBreakdown, {
         key: "loyal_fit",
-        label: "Loyalitaet",
+        label: "Loyalität",
         category: "personality",
         points: 6,
         reason: "Loyaler Spieler akzeptiert guten Fit eher.",
@@ -2466,13 +2466,13 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     // EXTRA-HANDGELD: alle Geld-Vergleiche laufen in „gefühltem Gehalt" (Angebot × f); genannte Gehälter werden am Ende zurückgerechnet.
     const hgFaktor = 1 + handgeldBonusFuer(input.handgeldAufschlag, offeredSalary);
     if (offerRatio >= 1.1) {
-      reasons.push("Angebot liegt deutlich ueber dem Erwartungsgehalt.");
+      reasons.push("Angebot liegt deutlich über dem Erwartungsgehalt.");
     } else if (offerRatio >= 1) {
       reasons.push("Angebot deckt das Erwartungsgehalt.");
     } else {
       warnings.push("offer_below_expected_salary");
     }
-    if (hgFaktor > 1) reasons.push(`Das Extra-Handgeld zaehlt fuer ${pr.ihn} wie ${((hgFaktor - 1) * 100).toFixed(1).replace(".", ",")} % mehr Gehalt.`);
+    if (hgFaktor > 1) reasons.push(`Das Extra-Handgeld zählt für ${pr.ihn} wie ${((hgFaktor - 1) * 100).toFixed(1).replace(".", ",")} % mehr Gehalt.`);
 
     // --- Achse A: Wechselwille W (verhandlung-rework.md Abschnitt 1) ---
     // NUR diese neun Keys (acht Faktoren, ambition_match/mismatch teilen sich einen Faktor)
@@ -2563,13 +2563,13 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
         reason: `Euer Lowball in dieser Verhandlung hat ${pr.er} persönlich genommen: +${Math.round(priorSurcharge * 1000) / 10} % auf die Forderung, für den Rest dieser Verhandlung.`,
       });
       reasons.push(
-        `${pr.Sein("e")} Forderung steht wegen eures frueheren Lowballs bei ${roundMoney(D, 2)} statt ${roundMoney(D0, 2)}.`,
+        `${pr.Sein("e")} Forderung steht wegen eures früheren Lowballs bei ${roundMoney(D, 2)} statt ${roundMoney(D0, 2)}.`,
       );
     }
     if (surchargeFromOffer > priorSurcharge) {
       warnings.push("defiance_surcharge_pending");
       reasons.push(
-        `Wenn ihr DAS verhandelt, steigt ${pr.sein("e")} Forderung auf ${roundMoney(D0 * (1 + pendingSurcharge), 2)} — mehr als ${Math.round((1 - insultRatio) * 100)} % unter der Forderung nimmt ${pr.er} persoenlich.`,
+        `Wenn ihr DAS verhandelt, steigt ${pr.sein("e")} Forderung auf ${roundMoney(D0 * (1 + pendingSurcharge), 2)} — mehr als ${Math.round((1 - insultRatio) * 100)} % unter der Forderung nimmt ${pr.er} persönlich.`,
       );
     }
 
@@ -2592,7 +2592,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       // Vorschau, sobald "rejected_bad_experience" persistiert und priorBadExperience gesetzt ist.
       verdict = "reject_affront";
       warnings.push("retreat_after_counter_affront");
-      reasons.push(`Ihr seid nach ${pr.sein("em")} Entgegenkommen mit einem niedrigeren Angebot zurueckgerudert — ${pr.er} bricht ab.`);
+      reasons.push(`Ihr seid nach ${pr.sein("em")} Entgegenkommen mit einem niedrigeren Angebot zurückgerudert — ${pr.er} bricht ab.`);
     } else if (laufzeitBewertung?.abgelehnt) {
       // LAUFZEIT-FORDERUNG (28.11.): mehr als eine Saison unter seiner Mindestlaufzeit — am Geld liegt es nicht, kein Betrag rettet das.
       // Er nennt seine Bedingung (Mindestlaufzeit, Wunschform) statt einer Zahl.
@@ -2628,13 +2628,13 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
           contractShape: contractPreference.shapePreference,
         };
       }
-      reasons.push(`Beim Gehalt ist man sich einig — ${pr.er} verhandelt jetzt ueber Laufzeit/Form statt ueber Geld.`);
+      reasons.push(`Beim Gehalt ist man sich einig — ${pr.er} verhandelt jetzt über Laufzeit/Form statt über Geld.`);
     } else if (r >= pride) {
       // Ueber Anspruch + Stolz-Kappe, aber unter der Geld-Schwelle: mehr Geld zu fordern waere
       // fuer ihn selbst unglaubwuerdig (er nennt nie mehr als D*P). Er sagt ehrlich ab, statt
       // eine Zahl zu nennen, die er selbst nicht vertreten kann.
       verdict = "reject_not_about_money";
-      reasons.push(`Am Geld liegt es nicht — ${pr.er} will einfach nicht zu euch, unabhaengig vom Angebot.`);
+      reasons.push(`Am Geld liegt es nicht — ${pr.er} will einfach nicht zu euch, unabhängig vom Angebot.`);
     } else {
       const target = D * Math.min(rFull, pride);
       if (target - O < 0.02) {
@@ -2721,7 +2721,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
           reasons.push(
             concededFromLastCounter
               ? `Ihr seid ${pr.ihm} entgegengekommen — ${pr.er} geht mit und senkt ${pr.sein("e")} Forderung auf ${counterSalary}.`
-              : `${pr.Er} verhandelt nach: ein hoeheres Gehalt als euer aktuelles Angebot.`,
+              : `${pr.Er} verhandelt nach: ein höheres Gehalt als euer aktuelles Angebot.`,
           );
         }
       }
@@ -2748,11 +2748,11 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
   }
 
   if (contractShape === "front_loaded") {
-    reasons.push(`${CONTRACT_SHAPE_LABELS.front_loaded} legt frueh mehr Gehalt in den Vertrag.`);
+    reasons.push(`${CONTRACT_SHAPE_LABELS.front_loaded} legt früh mehr Gehalt in den Vertrag.`);
   } else if (contractShape === "back_loaded") {
-    reasons.push(`${CONTRACT_SHAPE_LABELS.back_loaded} schiebt Gehalt in spaetere Seasons.`);
+    reasons.push(`${CONTRACT_SHAPE_LABELS.back_loaded} schiebt Gehalt in spätere Seasons.`);
   } else {
-    reasons.push(`${CONTRACT_SHAPE_LABELS.balanced} verteilt das Gehalt gleichmaessig.`);
+    reasons.push(`${CONTRACT_SHAPE_LABELS.balanced} verteilt das Gehalt gleichmäßig.`);
   }
 
   warnings.push("preview_only_contract_negotiation");

@@ -155,7 +155,7 @@ export default function TeamFinanzKopf({ kopf }: { kopf: FinKopf }) {
               className="tue-fk__prog"
               title={
                 prognose != null
-                  ? "Erwarteter Kassenstand nach der Saisonabrechnung: Kasse plus erwartete Posten, vorgemerkte Käufe und Verkäufe eingerechnet"
+                  ? "Erwarteter Kassenstand nach der Saisonabrechnung: Kasse plus erwartete Posten, zugesagte und geplante Wechsel eingerechnet"
                   : "Die Prognose gibt es nur für Teams, deren Kasse du exakt siehst"
               }
             >

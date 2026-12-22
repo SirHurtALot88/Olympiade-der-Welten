@@ -42,7 +42,7 @@ const TRANSFER_QUELLE: Record<string, string> = {
   angebot_vorgang: "Transfer nach Angebot",
   auslandsangebot: "Angebot aus dem Ausland",
   spielervermittler: "Über den Spielervermittler",
-  verkauf_vormerkung: "Vorgemerkter Verkauf",
+  verkauf_vormerkung: "Zugesagter Verkauf",
 };
 
 /** Zusätze, die der Saisonlauf an eine Quelle hängt (`…_refill_buy_funding_sell`). */

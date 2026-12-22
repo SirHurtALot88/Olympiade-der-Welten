@@ -22,6 +22,7 @@ const VIEW_ONLY_ACKNOWLEDGEABLE_STEP_IDS = new Set<string>([
   "scouting_facilities",
   "review_matchday_results",
   "open_season_standings",
+  "playoff_ergebnis",
   // Empfohlene Schritte nach den Transfers: Anschauen genuegt. Auch ueber die Anschau-Liste, weil die
   // Oberflaeche sie beim Finalisieren quittiert, wenn der Spielstand sie noch als erledigt fuehrt.
   POST_TRANSFER_FACILITIES_STEP_ID,

@@ -6,6 +6,8 @@
  * Nebel: gezeigt werden nur Ergebnisse (Punkte, PP, Duelle), nie OVR, Potenzial oder Marktwert fremder Klubs und Spieler.
  */
 import { auslandsVerletzungsText } from "./schatten-verletzungen";
+import { auslandsGm, saeulenMitGm } from "./auslands-gm";
+import { SAEULEN, SAEULEN_NAME, schattenProfil } from "./schatten-profil";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM } from "./schatten-spielstand";
@@ -209,4 +211,21 @@ export function weltWeg(gameState: GameState, klubId: string): WeltWegZeile[] {
     weg.push({ spieltag: t, heim, gegner: heim ? p.gast : p.heim, gewertet: tag.gewertet, duelle, punkte: heim ? p.punkteHeim : p.punkteGast, gegnerPunkte: heim ? p.punkteGast : p.punkteHeim });
   }
   return weg;
+}
+
+export type WeltKlubGm = { name: string; rasse: string; title: string; archetype: string; satz: string; achtetAuf: string; /** Nach einer Entlassung: seit wann er da ist und wer vorher da war. */ wechsel: { seit: number; vorher: string } | null };
+
+/** GM eines Auslandsklubs fuer die Anzeige (Stempel `auslandsGm`); `null` ohne GM. `achtetAuf`: die vier Saeulen, wie der Klub sie mit diesem GM gewichtet. */
+export function weltKlubGm(gameState: Pick<GameState, "schattenWelt">, klubId: string): WeltKlubGm | null {
+  const team = gameState.schattenWelt?.teams.find((t) => t.id === klubId);
+  const gm = auslandsGm(team?.gm);
+  const vorher = auslandsGm(team?.gmVorher);
+  const stamm = weltKlub(klubId);
+  if (!gm || !stamm) return null;
+  const saeulen = saeulenMitGm(schattenProfil(stamm).saeulen, gm);
+  const achtetAuf = [...SAEULEN]
+    .sort((a, b) => saeulen[b] - saeulen[a])
+    .map((s) => `${SAEULEN_NAME[s]} ${saeulen[s].toLocaleString("de-DE")}`)
+    .join(" · ");
+  return { name: gm.name, rasse: gm.rasse, title: gm.title, archetype: gm.archetype, satz: gm.satz, achtetAuf, wechsel: team?.gmSeit && vorher ? { seit: team.gmSeit, vorher: vorher.name } : null };
 }

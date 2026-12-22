@@ -88,6 +88,18 @@ Schalter ist der Stempel `seasonState.wertungsSkalen.ppTagesanker` (neues Spiel 
 ab dem nächsten Saisonwechsel, gebuchte Spieltage bleiben), jeder Rechenweg fragt `ppTagesankerFuer(gameState, matchdayId)`.
 Rückweg `OLY_PP_TAGESANKER=aus` (neue Saisons), Notbremse `=aus-sofort`. Doku: `docs/design/pp-tagesanker-live-22-11.md`.
 
+**PP nach Platz im Feld (22.12., Auftrag „gleich gute Leistung bringt in jeder Disziplin ähnlich viele PP“):** Der
+Tagesanker glich nur die Spitze an; darunter hing die Verteilung an den gezogenen Referenzen je Disziplin, die bei jedem
+Motorwechsel veralten (Mitte Basketball 1,98, Gewichtheben 0,63). Mit dem Stempel `wertungsSkalen.ppTagesverteilung`
+werden je Disziplin und Spieltag die Werte am unteren Zehntel, unteren Viertel, in der Mitte, am oberen Viertel und
+oberen Zehntel des Feldes auf 0,2 / 0,5 / 1,2 / 2,5 / 4,0 gelegt, dazwischen linear; die Spitze bleibt wie beim
+Tagesanker (wer das Feld weit abhängt, bekommt etwas mehr als ein knapper Erster und setzt sich stärker ab, unter 5).
+Gleichstand heißt gemittelter Platz: ein großer Block gleicher Werte (Climbing, Spurt, Staffel) liegt auf der Mitte
+seiner Plätze, auch an der Spitze (zehn Prozent gemeinsame Erste: je 4,5 statt 4,8). Reihenfolge, Sieg, Niederlage, Tabellenpunkte und die Ergebnisskala E1 ändern sich nicht. Keine Referenz
+nötig, neue Strecken und Formate passen von selbst. Unter 16 Werten gilt nur der Tagesanker.
+**Nur neue Spiele** (der Saisonwechsel trägt den Stempel weiter), jeder Rechenweg fragt
+`ppTagesverteilungFuer(gameState, matchdayId)`. Rückweg `OLY_PP_VERTEILUNG=aus` (neue Spiele), Notbremse `=aus-sofort`.
+
 ## Trainingsvorlieben (Chris, 23.11.)
 
 Jeder Spieler hat je Saison zwei **Lieblings-Disziplinen** und eine **ungeliebte**. Training mit einem Liebling wirkt **×1,30**, mit der
@@ -188,7 +200,7 @@ Wörtlich (15.12.): bei der Staffel sind „einfach immer ALLE Teams der Liga be
 ## Erwartung im Arena-HUD und auf dem Spielende-Bildschirm (13.12., nur Anzeige)
 
 - **Erwartung** = Rang der Eignung unter allen Eingesetzten dieser Disziplin an diesem Spieltag (beide Ligen, `kontext.eingesetzteIds`) → übliche PP dieses Rangs (`erwartungAusEignung`, Rangtreue je Disziplin), mindestens 0,3.
-- **Woher „üblich“ kommt (22.12.):** aus den gebuchten Motor-PP dieses Spieltags (`kontext.tagesPp` → `tagesPpQuantile`, ab 16 Einsätzen). Vorher kam es aus der gezogenen Referenz, die bei mehreren Disziplinen nicht mehr zum Motor passte (Schnellschach 0,89 gebucht gegen 1,84 erwartet, 93 % darunter). Der laufende Impact wird dann auf dieselbe Skala gelegt (`impactImSpieltag`), am Ende steht wie immer der gebuchte Wert.
+- **Woher „üblich“ kommt (22.12.):** aus den gebuchten Motor-PP dieses Spieltags (`kontext.tagesPp` → `tagesPpQuantile`, ab 16 Einsätzen). Vorher kam es aus der gezogenen Referenz, die bei mehreren Disziplinen nicht mehr zum Motor passte (Schnellschach 0,89 gebucht gegen 1,84 erwartet, 93 % darunter). Der laufende Impact wird dann auf dieselbe Skala gelegt (`impactImSpieltag`), am Ende steht wie immer der gebuchte Wert. Umgerechnet wird er über die Paare Rohwert → gebuchte PP aller Eingesetzten dieses Spieltags (`lib/resolve/pp-tages-kurve.ts`, ohne Spieler-IDs), deshalb springt er beim Abpfiff nicht. Aus der laufenden Zahl lässt sich das eigene Ende nicht ablesen: sie hängt nur am sichtbaren Stand und an der Erwartung.
 - **Ohne Buchung** (Testarena, Wiederholung mit heutigem Stand) gilt weiter die Referenz mit typischem Tagesfaktor (`typischerTagesFaktor`, `weicheKappe`).
 - **Prüfen:** `scripts/messe-erwartung-gegen-buchung.ts <saveId>` an einer Spielstand-Kopie (Impact gegen Erwartung je Disziplin).
 - **Erklär-Satz** `erwartungsHinweis`: „Eignung 61 = Rang 47 von 128 → üblich 1,9 PP“, unter Scouting-Nebel nur die Stufe (nie der Rang). Tooltip auf Erw. und Eig, sichtbare Zeile unter der Spielerleistung.
