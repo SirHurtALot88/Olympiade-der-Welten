@@ -1172,6 +1172,16 @@ type KaufVerhandlungsFelder = Pick<
   | "lastNegotiatedSalary"
 >;
 
+/** EXTRA-HANDGELD (Stempel `handgeldAufschlag`): nur dort, wo es Handgeld gibt (Vertragslose und Vorvertrag, nie auf eine Ablöse). */
+function kaufHandgeldAufschlag(params: TransfermarktBuyParams, gameState: GameState, player: LocalTransfermarktBuyContext["player"]) {
+  const moeglich =
+    params.draftFestkonditionen !== true &&
+    player != null &&
+    handgeldAufschlagAktivFuer(gameState) &&
+    (params.purchasePriceOverrideReason === "vorvertrag" || (!params.klubAbloese && !gameState.rosters.some((entry) => entry.playerId === player.id)));
+  return { moeglich, betrag: moeglich ? aufschlagBetrag(params.handgeldAufschlag) : 0 };
+}
+
 /** Die Verhandlung eines Kaufs (Forderung, Angebot, Jahresplan): EINE Rechnung fuer Verhandlungstisch, Kauf und Markt-Liste. */
 function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlungsFelder) {
   const {
@@ -1201,13 +1211,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
   const gehaltskurveFaktorKauf = (params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player)) * rollenFaktorKauf;
   // FORDERUNGS-AUFSCHLAEGE (V4): Ego, Potenzial, Interessenten; Draft-Festkonditionen sind ausgenommen. `null` solange die Unterstempel alt sind.
   const forderungAufschlagKauf = params.draftFestkonditionen === true ? null : forderungAufschlagEingabeFuer(gameState, player, { teamId: params.teamId });
-  // EXTRA-HANDGELD (Stempel `handgeldAufschlag`): nur dort, wo es Handgeld gibt (Vertragslose und Vorvertrag, nie auf eine Ablöse).
-  const aufschlagMoeglich =
-    params.draftFestkonditionen !== true &&
-    player != null &&
-    handgeldAufschlagAktivFuer(gameState) &&
-    (params.purchasePriceOverrideReason === "vorvertrag" || (!params.klubAbloese && !gameState.rosters.some((entry) => entry.playerId === player.id)));
-  const handgeldAufschlag = aufschlagMoeglich ? aufschlagBetrag(params.handgeldAufschlag) : 0;
+  const { betrag: handgeldAufschlag } = kaufHandgeldAufschlag(params, gameState, player);
   const negotiationCacheKey = [
     marketContext.cacheKey,
     handgeldAufschlag > 0 ? `hga${handgeldAufschlag}` : "-",
@@ -1293,6 +1297,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     priorRejectedNegotiation,
   } = context;
   const negotiationPreview = kaufVerhandlung(params, context);
+  const { moeglich: aufschlagMoeglich, betrag: handgeldAufschlag } = kaufHandgeldAufschlag(params, gameState, player);
   // Liga-Draft (Festkonditionen): angezeigtes Gehalt, ohne Verdikt/Zuschlag; sonst unveraendert.
   const festkonditionen = params.draftFestkonditionen === true && salary != null;
   const festSchedule = festkonditionen
