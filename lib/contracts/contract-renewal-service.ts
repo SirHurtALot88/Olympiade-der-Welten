@@ -269,7 +269,34 @@ const STANDARD_VERTRAGSLAENGE = 2;
 const normalizeLength = normalizeContractLength;
 export { normalizeRosterContractStatus };
 
-function statusAfterSeasonTick(entry: RosterEntry): { nextLength: number; nextStatus: ContractStatus } {
+/**
+ * IN DIESEM SAISONENDE VOR DER ALTERUNG UNTERSCHRIEBEN (Fehler 22.12., Testlauf C).
+ *
+ * Eine Unterschrift im Saisonende-Fenster deckt ab der KOMMENDEN Saison (`endSaisonFuerNeuenVertrag`), ihr Countdown zaehlt also schon
+ * die kommenden Saisons. Lief die Alterung erst danach, zog sie ein zweites Mal ab: N Saisons wurden N-1, eine Verlaengerung um 1 war weg.
+ *
+ * Erkannt wird nur, was beides traegt: eine Endsaison, die zum Countdown „ab kommender Saison“ passt, UND ein Verlaengerungs-Ereignis
+ * dieser Saison ueber genau diese Laufzeit. Aeltere, schon verkuerzte Vertraege haben kein Ereignis der laufenden Saison und altern normal.
+ */
+function istVorDerAlterungUnterschrieben(gameState: GameState, entry: RosterEntry): boolean {
+  const laufend = getCurrentSeasonNumber(gameState);
+  const laufzeit = normalizeLength(entry.contractLength);
+  const ende = entry.contractEndSeasonNumber;
+  if (laufend == null || laufzeit <= 0 || typeof ende !== "number" || ende < laufend + laufzeit) return false;
+  return (gameState.seasonState.contractEvents ?? []).some(
+    (event) =>
+      event.eventType === "contract_renewed" &&
+      event.seasonId === gameState.season.id &&
+      event.teamId === entry.teamId &&
+      event.playerId === entry.playerId &&
+      event.newLength === laufzeit,
+  );
+}
+
+function statusAfterSeasonTick(gameState: GameState, entry: RosterEntry): { nextLength: number; nextStatus: ContractStatus } {
+  if (istVorDerAlterungUnterschrieben(gameState, entry)) {
+    return { nextLength: normalizeLength(entry.contractLength), nextStatus: "active" };
+  }
   const nextLength = Math.max(0, normalizeLength(entry.contractLength) - 1);
   if (nextLength <= 0) {
     return { nextLength, nextStatus: "out_of_contract" };
@@ -1150,7 +1177,7 @@ function buildPreviewRow(input: {
   // an die KI delegiert (Voll KI), entscheidet die KI über seine auslaufenden Verträge — mit derselben Logik wie für KI-Teams.
   // Ohne Delegation bleibt es eine Entscheidung des Menschen (`manual_decision`), die den Saisonwechsel sperrt, bis sie fällt.
   const controlMode = grundModus === "manual" && teamSettings && isBereichDelegiert(teamSettings, "transfers") ? "ai" : grundModus;
-  const tick = statusAfterSeasonTick(entry);
+  const tick = statusAfterSeasonTick(save.gameState, entry);
   const statusBeforeTick = normalizeRosterContractStatus(entry);
   const teamStrategyProfile = getTeamStrategyProfile(save.gameState, entry.teamId);
   const gmArchetype = getTeamGeneralManager(save.gameState, entry.teamId)?.profile?.archetype ?? null;
@@ -1736,16 +1763,16 @@ function bestimmeNichtHaltbareVerlaengerungen(
   const pflicht = pflichtKaderFuer(state);
   for (const [teamId, eintraege] of jeTeam) {
     const kandidaten = eintraege.filter((entry) => {
-      if (statusAfterSeasonTick(entry).nextStatus !== "out_of_contract" || vorvertragZugesagt(state, entry.playerId)) return false;
+      if (statusAfterSeasonTick(state, entry).nextStatus !== "out_of_contract" || vorvertragZugesagt(state, entry.playerId)) return false;
       const row = rowsByRosterId.get(entry.id);
       return row?.controlMode === "ai" && row.recommendedAction === "renew" && row.canRenewEffective && !istVerkaufGeplant(kiVerkaufsabsicht, teamId, entry.playerId);
     });
     if (kandidaten.length === 0) continue;
     const stand = berechneVorstandBudgetStand(state, teamId);
     let rechnung = eintraege
-      .filter((entry) => statusAfterSeasonTick(entry).nextStatus !== "out_of_contract")
+      .filter((entry) => statusAfterSeasonTick(state, entry).nextStatus !== "out_of_contract")
       .reduce((summe, entry) => summe + (entry.salary ?? 0), 0);
-    let kader = eintraege.filter((entry) => statusAfterSeasonTick(entry).nextStatus !== "out_of_contract").length;
+    let kader = eintraege.filter((entry) => statusAfterSeasonTick(state, entry).nextStatus !== "out_of_contract").length;
     // VORVERTRAG (22.12.): wer zugesagt hat, kommt dazu und belegt Gehalt und Platz, bevor die eigenen Verlaengerungen gerechnet werden.
     for (const zusage of vorvertraegeDerSaison(state).filter((v) => v.zielTeamId === teamId && v.status === "zugesagt")) {
       rechnung += zusage.gehalt;
@@ -1874,26 +1901,6 @@ export function computeSeasonEndContractTick(
    */
   const MAX_RELEASES_PER_TEAM_PER_TICK = ohneKadergroessenBremse(sourceState) ? Number.POSITIVE_INFINITY : 3;
 
-  /**
-   * HIER STAND EIN SCHUTZ FUER „FRISCH UNTERSCHRIEBENE" VERTRAEGE — er ist weg, und das ist die
-   * Korrektur eines Fehlers, den ich selbst eingebaut habe.
-   *
-   * Er kam mit der Freigabe der Verlaengerung in der letzten Vertragssaison und sollte verhindern,
-   * dass ein VOR dem Tick unterschriebener Vertrag hier noch ein Jahr verliert. Die Annahme
-   * dahinter war, dass verlaengert werden kann, bevor die Alterung laeuft.
-   *
-   * Genau diese Annahme ist inzwischen falsch: die Alterung laeuft beim Betreten der
-   * Saisonende-Phase (`season-transition-service.ts`) und wird fuer Altstaende an der
-   * Vertragsroute nachgezogen (`vertragsalterung-nachziehen.ts`). Eine Verlaengerung liegt damit
-   * IMMER hinter dem Tick — es gibt nichts mehr zu schuetzen.
-   *
-   * Stehen bleiben durfte er trotzdem nicht. Am gemeldeten Spielstand gemessen: Xelara trug zwei
-   * `manual_contract_renewal`-Ereignisse aus der kaputten Zwischenzeit und wurde deshalb von der
-   * Alterung ausgenommen — sie blieb als EINZIGE des Teams auf Laufzeit 1 „auslaufend" stehen,
-   * waehrend die anderen drei sauber alterten. Der Schutz zementierte genau den Zustand, aus dem
-   * Chris nicht herauskam („er sagt zwar verlängert aber sie steht einfach immernoch auf
-   * auslaufendem vertrag").
-   */
   const nichtHaltbar = bestimmeNichtHaltbareVerlaengerungen(sourceState, rowsByRosterId, kiVerkaufsabsicht, playersById);
   // VORVERTRAG (22.12.): wer woanders zugesagt hat, wechselt hier direkt; er wird nie verlaengert, nie freigegeben und ist nie vereinslos.
   const vorvertragVollzogen: VorvertragVollzug[] = [];
@@ -1906,7 +1913,7 @@ export function computeSeasonEndContractTick(
     ...zugaenge,
     ...sourceState.rosters.map((entry) => {
       const row = rowsByRosterId.get(entry.id);
-      const laeuftAus = statusAfterSeasonTick(entry).nextStatus === "out_of_contract";
+      const laeuftAus = statusAfterSeasonTick(state, entry).nextStatus === "out_of_contract";
       if (laeuftAus && vorvertragZugesagt(sourceState, entry.playerId)?.vonTeamId === entry.teamId) {
         return { rosterId: entry.id, teamId: entry.teamId, bleibt: false, gehaltDanach: 0, verlaengerungsGehalt: null, nurKasseFehlt: false };
       }
@@ -1928,7 +1935,12 @@ export function computeSeasonEndContractTick(
     }),
   ]);
   for (const entry of sourceState.rosters) {
-    const tick = statusAfterSeasonTick(entry);
+    // Gerade unterschrieben: der Vertrag bleibt, wie er ist — Laufzeit, Gehaltsplan und Status zaehlen schon ab der kommenden Saison.
+    if (istVorDerAlterungUnterschrieben(sourceState, entry)) {
+      nextRosters.push(entry);
+      continue;
+    }
+    const tick = statusAfterSeasonTick(sourceState, entry);
     if (tick.nextStatus === "out_of_contract") {
       const vollzug = vorvertragVollzug(sourceState, entry, {
         eventId: `contract-event:${randomUUID()}`,
