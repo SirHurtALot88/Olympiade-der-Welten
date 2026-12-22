@@ -23,6 +23,8 @@ import {
   type BudgetSchritt,
   type BudgetWahl,
 } from "@/lib/finance/vorstand-budget-gespraech";
+import { baueKopfKennzahlen } from "@/lib/foundation/kopf-kennzahlen";
+import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { budgetHebelAktivFuer } from "@/lib/resolve/budget-hebel";
 import { wirtschaftsRegelnFuerNeueSaison } from "@/lib/resolve/wirtschafts-regeln";
 
@@ -269,6 +271,17 @@ describe("Hebel 4 · Investitionen (Zweckbindung)", () => {
     }
     // Ein Gebaeude im Wert des gebundenen Teils geht durch (Gebaeude lesen `frei`, nicht `freiAbloese`).
     expect(pruefeGebaeudeGegenStand(st2, "H-1", Math.min(st2.hebel!.gebunden, st2.investition.frei)).ok).toBe(true);
+  });
+
+  it("Kopfzeile und Markt zeigen dieselbe Zahl für Ablösen (22.12.: „Transfer 12,4“ oben, „73,0 frei“ darunter)", () => {
+    const gs = unterschreibeBudgetVereinbarung(fixture({ saison: 2, cash: 300 }), "H-1", wahl({ investition: 0.15 }), "user_local").gameState;
+    const st = berechneVorstandBudgetStand(gs, "H-1");
+    const kopf = baueKopfKennzahlen({ gameState: gs, teamId: "H-1", ovrVon: () => null, mwVon: () => null });
+    const markt = baueGeldFreigabe(gs, "H-1").daten;
+    expect(markt.transfer.frei).toBeCloseTo(kopf.transferFrei!, 1);
+    expect(markt.transferNurBau).toBeGreaterThan(0);
+    expect(markt.transfer.frei + markt.transferNurBau).toBeCloseTo(st.investition.frei, 1);
+    expect(kopf.transferNurBau).toBe(markt.transferNurBau);
   });
 
   it("nicht ausgegebenes gebundenes Geld bleibt in der Kasse: nichts wird abgezogen, nur das Ziel „investiert“ kommt dazu", () => {

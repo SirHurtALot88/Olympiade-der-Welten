@@ -50,6 +50,7 @@ export default function FoundationKopfKennzahlen({ gameState, teamId, playerRati
     ? "Der Vorstand setzt gerade keinen Deckel für Transfers und Gehälter."
     : [
         k.transferFrei != null ? `Transfer ${de(Math.max(0, k.transferFrei))}: so viel darfst du laut Vorstand noch an Ablöse ausgeben.` : null,
+        k.transferNurBau > 0 ? `Weitere ${de(k.transferNurBau)} sind frei, aber fest für Arena und Gebäude.` : null,
         k.gehaltUeber != null
           ? `Gehalt ${de(k.gehaltUeber)} darüber: die Jahresgehälter liegen um so viel über dem Budget.`
           : k.gehaltFrei != null
