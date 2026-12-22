@@ -2418,21 +2418,31 @@ function buildTeamObjectives(input: {
   // For human-controlled teams: if board confidence fell below 5.0 last season,
   // the board cuts the budget at season end. This prevents riskless eco rounds.
   const boardConfidencePenaltyDraft = ((): ObjectiveDraft | null => {
-    if (!team.humanControlled || isInitialSeason) return null;
     const storedConfidence = gameState.seasonState.boardConfidence?.[team.teamId]?.value ?? null;
-    if (storedConfidence == null || storedConfidence >= 5.0) return null;
+    if (storedConfidence == null) return null;
+    // Ist das Ziel einmal vergeben, wird es weiter nachgerechnet: sonst bleibt es mit dem alten Wert als „verfehlt“ stehen,
+    // obwohl das Vertrauen längst wieder über der Marke liegt (22.12.).
+    const vergeben = (gameState.seasonState.teamSeasonObjectives ?? []).some(
+      (o) => o.seasonId === gameState.season.id && o.teamId === team.teamId && o.objectiveId === "board-confidence-budget-cut",
+    );
+    if (!vergeben && (!team.humanControlled || isInitialSeason || storedConfidence >= 5.0)) return null;
+    const erfuellt = storedConfidence >= 5.0;
     const currentPct = roundValue(storedConfidence * 10, 0);
     return {
       objectiveId: "board-confidence-budget-cut",
       category: "finance",
       label: "Vorstandsvertrauen wiederherstellen",
-      detail: `Board Confidence ${currentPct}% — Ziel ≥ 50%. Fehlgeschlagene Saisonziele haben das Vertrauen des Vorstands geschwächt.`,
+      detail: erfuellt
+        ? `Board Confidence ${currentPct}% — Ziel ≥ 50% erreicht.`
+        : `Board Confidence ${currentPct}% — Ziel ≥ 50%. Fehlgeschlagene Saisonziele haben das Vertrauen des Vorstands geschwächt.`,
       // Chris 18.11.: der Vorstand verhaengt keine Geldstrafen. Bei geschwaechtem Vertrauen gibt er weniger Budget frei
       // (Quote, siehe `resolveVorstandFreigabe`); das Geld bleibt auf dem Konto.
-      actionHint: "Der Vorstand gibt weniger Budget frei, solange das Vertrauen niedrig ist. Erfülle deine Saisonziele, um es zurückzuholen.",
+      actionHint: erfuellt
+        ? "Das Vertrauen des Vorstands ist zurück."
+        : "Der Vorstand gibt weniger Budget frei, solange das Vertrauen niedrig ist. Erfülle deine Saisonziele, um es zurückzuholen.",
       targetValue: 5.0,
       currentValue: storedConfidence,
-      status: "failed",
+      status: erfuellt ? "completed" : "failed",
       boardConfidenceDelta: 0,
       source: "human_board_confidence_penalty",
     };

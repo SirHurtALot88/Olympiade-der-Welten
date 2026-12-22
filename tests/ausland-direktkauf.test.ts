@@ -151,6 +151,12 @@ describe("Direktkauf beim Auslandsklub: Angebot und Fenster", () => {
     expect(weltKlub(persistence.getSaveById("s")!.gameState).kasse).toBeCloseTo(112, 2);
   });
 
+  it("im letzten Vertragsjahr bleibt das Gebot mit Ablöse offen, solange man ihn im Ausland nicht direkt ansprechen kann", () => {
+    const { gameState, playerId, teamId } = spielstand();
+    const letztesJahr = { ...gameState, schattenWelt: { ...gameState.schattenWelt!, teams: gameState.schattenWelt!.teams.map((t) => ({ ...t, spieler: t.spieler.map((v) => ({ ...v, e: 1 })) })) } };
+    expect(legeAngebotAn(letztesJahr, { kaeuferTeamId: teamId, playerId, betrag: 12 })).toMatchObject({ ok: true });
+  });
+
   it("am Mindestkader gibt der Klub niemanden ab", () => {
     const min = rosterMinFuer(kaderMinPlusFuer(spielstand().gameState));
     const { gameState, playerId, teamId } = spielstand(min);

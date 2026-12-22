@@ -21,3 +21,5 @@
 
 - KI-Teams kaufen im Ausland auf demselben Weg (nächster Schritt).
 - Einigung mit dem Spieler vor Vertragsende ohne Ablöse (eigener Bau).
+
+**Offene Stelle (22.12.):** Spieler im letzten Vertragsjahr kann man im Ausland noch mit Ablöse kaufen, weil der Mensch sie dort nicht direkt ansprechen kann (der Vorvertrag kennt nur Spieler in unseren Kadern). Sobald das Ansprechen im Ausland gebaut ist, fällt das Gebot wie bei uns weg. Bis dahin darf `nurNochAbloesefrei` (#2952) Auslandsklubs nicht erfassen.

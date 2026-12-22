@@ -553,6 +553,8 @@ services:
       OLY_ERSATZ_DECKEL: ${OLY_ERSATZ_DECKEL:-}
       # ki-notkader (lib/resolve/ki-notkader.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_NOTKADER: ${OLY_KI_NOTKADER:-}
+      # vertragsende-ohne-geld (lib/resolve/vertragsende-ohne-geld.ts, docs/regeln/vertragsende-ohne-geld.md): nur neue Spiele, Vertragsende bringt auch beim ersten Draft-Vertrag 0. "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_VERTRAGSENDE_OHNE_GELD: ${OLY_VERTRAGSENDE_OHNE_GELD:-}
       # ausland-direktkauf (lib/resolve/ausland-direktkauf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_AUSLAND_DIREKTKAUF: ${OLY_AUSLAND_DIREKTKAUF:-}
       # vertragslose-angebot (lib/resolve/vertragslose-angebot.ts, docs/regeln/gehalts-markt.md): Standard "neu" (Vertragslose bieten sich selbst an, Einigung kann scheitern, Anzeige normal/jetzt; nur mit OLY_GEHALTS_MARKT=neu und OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
