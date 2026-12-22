@@ -64,7 +64,7 @@ export type HistorieTrennung<T> = {
   kaderaufbau: T[];
   /** Alles andere ausser auslaufenden Vertraegen: Transfers. */
   transfers: T[];
-  /** Verkauf durch Vertragsende (Chris 22.11.: zaehlt als Verkauf, nur ohne Ablöseerloes in der Bilanz). */
+  /** Verkauf durch Vertragsende (Chris 22.11.: zaehlt als Verkauf). Mit Ablöse (erster Draft-Vertrag) zaehlt sie als Einnahme. */
   abgaenge: T[];
 };
 
@@ -90,7 +90,7 @@ export type TeamBilanz = {
   ein: number;
 };
 
-/** Bilanz je Team aus Deals; Abgaenge (Vertragsende) zaehlen als Deal, ohne Ablösefluss. */
+/** Bilanz je Team aus Deals; Abgaenge (Vertragsende) zaehlen als Deal, eine gebuchte Ablöse (erster Draft-Vertrag) als Einnahme. */
 export function bilanzJeTeam(
   zeilen: readonly Pick<HistorieDealZeile, "type" | "fee" | "fromTeamId" | "fromTeamName" | "toTeamId" | "toTeamName">[],
   namen?: ReadonlyMap<string, string>,
@@ -114,7 +114,7 @@ export function bilanzJeTeam(
       const e = eintrag(zeile.fromTeamId, zeile.fromTeamName);
       e.deals += 1;
       e.verkaeufe += 1;
-      if (zeile.type === "sell") e.ein += zeile.fee;
+      e.ein += zeile.fee;
     }
   }
   return [...karte.values()];
@@ -152,7 +152,7 @@ export type FensterKennzahlen = {
   kaderaufbauSumme: number;
   /** Kaderaufbau (nur Fenster 1): Ausgaben je Team (Ablösen seiner Kaeufe). */
   kaderaufbauJeTeam: Map<string, number>;
-  /** Ohne Kaderaufbau: Transfers und Abgaenge, Umsatz = Ablösen der Kaeufe. */
+  /** Ohne Kaderaufbau: Transfers und Abgaenge, Umsatz = Ablösen der Kaeufe und der Abgaenge (die haben keinen Gegenkauf). */
   transferDeals: number;
   umsatz: number;
   /** Je Team ohne Kaderaufbau: Ausgaben (Kaeufe) und Einnahmen (Verkaeufe). */
@@ -217,7 +217,8 @@ export function fensterKennzahlenAusHistorie(
         const t = k.jeTeam.get(eintrag.toTeamId) ?? k.jeTeam.set(eintrag.toTeamId, { aus: 0, ein: 0 }).get(eintrag.toTeamId)!;
         t.aus += eintrag.fee ?? 0;
       }
-    } else if (typ === "sell" && eintrag.fromTeamId) {
+    } else if (eintrag.fromTeamId) {
+      if (typ !== "sell") k.umsatz += eintrag.fee ?? 0;
       const t = k.jeTeam.get(eintrag.fromTeamId) ?? k.jeTeam.set(eintrag.fromTeamId, { aus: 0, ein: 0 }).get(eintrag.fromTeamId)!;
       t.ein += eintrag.fee ?? 0;
     }

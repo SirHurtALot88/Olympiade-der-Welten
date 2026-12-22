@@ -21,9 +21,11 @@
  * zum Fenster der FOLGENDEN Saison. Alles andere bleibt, wo es ist.
  *
  * Absichtlich eng gezogen:
- * - Nur `phase === "manual_transfer_window"`. Die 54 `contract_exit`-Eintraege liegen zwar
- *   ebenfalls auf dem letzten Spieltag, tragen aber `phase: "contract_renewal"` — auslaufende
- *   Vertraege sind kein Transfer und erzeugen keine Einnahme. Sie bleiben bei ihrer Saison.
+ * - Nur Fenster-Eintraege (`manual_transfer_window`) und Vertragsenden (`contract_renewal`). Vertragsenden
+ *   standen bis 22.12. bei ihrer alten Saison; dort fehlten sie im „Fenster vor Saison 2“ („Abgaenge: 0“,
+ *   Rundgang 3, W2), obwohl sie wie ein Verkauf zaehlen (Chris 22.11.) und seit dem Geld-Kreislauf beim
+ *   ersten Draft-Vertrag auch Geld bringen. In die Transferbilanz zaehlen sie weiterhin nicht
+ *   (`bucheTransferEintrag`).
  * - „Letzter Spieltag" wird aus den Eintraegen selbst bestimmt, nicht aus dem Spielplan: der
  *   `seasonState.schedule` kennt nur die LAUFENDE Saison, fuer vergangene gibt es ihn nicht mehr.
  *
@@ -38,7 +40,7 @@ export type TransferFensterEintrag = {
   phase?: string | null;
 };
 
-const TRANSFERFENSTER_PHASE = "manual_transfer_window";
+const TRANSFERFENSTER_PHASEN = new Set(["manual_transfer_window", "contract_renewal"]);
 
 /**
  * Die Nummer aus einer Spieltags-ID — `matchday-10` und `season-2-matchday-10` ergeben beide 10.
@@ -87,7 +89,7 @@ export function ermittleFensterSaisonId(
   letzteSpieltage: Map<string, number>,
   spieltageProSaison?: number | null,
 ): string {
-  if ((eintrag.phase ?? null) !== TRANSFERFENSTER_PHASE) return eintrag.seasonId;
+  if (!TRANSFERFENSTER_PHASEN.has(eintrag.phase ?? "")) return eintrag.seasonId;
 
   const letzter = letzteSpieltage.get(eintrag.seasonId);
   const nummer = spieltagNummer(eintrag.matchdayId);

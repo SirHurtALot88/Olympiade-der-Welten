@@ -26,7 +26,7 @@ import { describe, expect, it } from "vitest";
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 const PANEL = read("app/foundation/season-v2/FoundationSeasonFinalePanel.tsx");
 const BODY = read("app/foundation/FoundationShellRouterBody.tsx");
-const CSS = read("app/globals.css");
+const CSS = read("app/foundation/season-v2/season-finale.css");
 
 describe("Saisonabschluss: der Knopf darf nicht stumm scheitern", () => {
   it("kennt das Panel ueberhaupt ein Fehlerfeld", () => {

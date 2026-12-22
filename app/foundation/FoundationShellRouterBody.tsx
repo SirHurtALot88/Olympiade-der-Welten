@@ -5,6 +5,9 @@
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { pronomen } from "@/lib/text/pronomen";
+import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
+import { freigabeRueckfrage } from "@/lib/contracts/freigabe-text";
+import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { scoutAuftraegeAktivFuer } from "@/lib/scouting/scout-auftraege";
 import { scoutStufenGrenzen } from "@/lib/scouting/scout-stufen-grenzen";
@@ -783,13 +786,17 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   };
   const vertragFreigeben = (input: { playerId: string; playerName: string }) => {
     if (!activeManagerTeamId) return;
-    if (!window.confirm(`${input.playerName} freigeben? ${pronomen(gameState.players.find((spieler: { id: string }) => spieler.id === input.playerId)).Er} ${vkWegAktivFuer(gameState) ? "geht ablösefrei, sein Vertrag endet." : "wird verkauft, der Erlös wird gebucht."}`)) return;
+    const anrede = pronomen(gameState.players.find((spieler: { id: string }) => spieler.id === input.playerId));
+    // Erst die Vorschau, dann die Rückfrage mit dem Betrag, der wirklich gebucht wird (W2).
+    const bestaetigen = (vorschau: { exitValue?: number | null }) =>
+      window.confirm(freigabeRueckfrage({ name: input.playerName, er: anrede.Er, sein: anrede.sein(), betrag: vorschau.exitValue, geldKreislaufNeu: geldKreislaufFuer(gameState) === "neu" }));
     void (async () => {
       const ok = await runContractRenewalAction({
         teamId: activeManagerTeamId,
         playerId: input.playerId,
         playerName: input.playerName,
         action: "release",
+        bestaetigen,
       });
       if (ok && isSeasonEndPhase(gameState.gamePhase)) void runPreSeasonWorkflowPreview();
     })();
@@ -1240,6 +1247,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         meldungen={homeV2InboxItems}
         onOpenMeldungen={() => setFoundationView("inboxV2", setActiveView, { push: true })}
         subNavUnten={
+          // Der Pfad „Markt / Vertragsangebot“ lag neben den Kennzahlen auf der Cash-Kachel (Rundgang 3, W7): er bekommt seine eigene Zeile.
+          activeView === "marketV2" ||
           activeView === "playerProfile" ||
           activeView === "seasonArchive" || activeView === "erinnerungsfotos" || activeView === "historyV2" || activeView === "history" || activeView === "allTimeTable" || activeView === "recordsLegends"
         }
@@ -2085,9 +2094,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   updateInboxItemStatus(sourceItem, "done");
                 }
               },
+              // Die Vorstandsziele stehen im Office, Reiter Vorstand (der Kader hat keine, Rundgang 3, W11).
               onOpenBoardObjectives: () => {
-                setFoundationView("teams", setActiveView);
-                scrollToFoundationTarget("team-board-objectives");
+                navigateHomeTab("office");
+                fordereOfficeReiterAn("vorstand");
               },
               onOpenPlayer: (playerId) => openPlayerDrawerById(playerId),
               onOpenTeam: (teamId) => openTeamProfileById(teamId),
@@ -3085,7 +3095,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
           <FoundationShellRouterMarketV2
             active={isTransferMarketViewActive}
-            hostProps={foundationMarketV2ShellHostProps}
+            hostProps={{ ...foundationMarketV2ShellHostProps, angebotWeg }}
           />
 
           <FoundationShellRouterMarketSell

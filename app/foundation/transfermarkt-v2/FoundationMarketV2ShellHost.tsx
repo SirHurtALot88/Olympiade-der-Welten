@@ -2,6 +2,7 @@
 
 import { scoutAuftragFundIds } from "@/lib/scouting/scout-auftraege-ansicht";
 import dynamic from "next/dynamic";
+import type { AngebotWeg } from "@/app/foundation/spielerprofil/TabVertrag";
 import type { Dispatch, SetStateAction } from "react";
 
 import FoundationPanelSkeleton from "@/components/foundation/FoundationPanelSkeleton";
@@ -48,6 +49,8 @@ const FoundationTransfermarktV2Panel = dynamic(
 );
 
 export type FoundationMarketV2ShellHostProps = {
+  /** Angebot an ein anderes Team (aktives Team als Kaeufer): Spieler mit Vertrag werden mit ihrem Klub verhandelt. */
+  angebotWeg?: AngebotWeg;
   gameState: GameState;
   activeSaveId: string;
   activeSaveName: string;
@@ -168,6 +171,7 @@ export default function FoundationMarketV2ShellHost({
   applyGameStateFromGameplayResponse,
   bumpMarketReloadToken,
   onVorstandAktion,
+  angebotWeg,
 }: FoundationMarketV2ShellHostProps) {
   const {
     transferWindowStatus,
@@ -283,6 +287,7 @@ export default function FoundationMarketV2ShellHost({
         wishlistPlayerIds: transferWishlistEntriesForMarketV2.map((entry) => entry.playerId),
         boardObjectiveHighlights: selectedTransfermarktBoardObjectives,
         profilHost: { gameState, activeSaveId, readMetaSource, foundationManageableTeamIds, effectiveActiveOwnerId },
+        angebotWeg,
         onOpenPlayerDetails: (payload) => openPlayerDrawerById(payload.playerId, payload.activePlayerId),
         onOpenHistory: () => setFoundationView("historyV2", setActiveView),
         onToggleWishlist: (item) => {
