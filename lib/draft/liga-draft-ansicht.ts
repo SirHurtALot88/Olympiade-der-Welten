@@ -21,6 +21,7 @@ import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
 import { gehaltskurveNormFuer } from "@/lib/contracts/gehaltskurve";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { apronKontext, type ApronKontext } from "@/lib/market/apron-warnung";
 import { MINDESTKADER_AUSNAHME_MW_MAX, mindestkaderAusnahmeAktivFuer, mindestkaderZielFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { baueDraftBudgetAnsicht, type LigaDraftBudgetAnsicht } from "@/lib/draft/liga-draft-budget";
 import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
@@ -199,6 +200,8 @@ export type LigaDraftAnsicht = {
     budget: LigaDraftBudgetAnsicht | null;
     /** Gehaltstopf des Vorstands (19.12., Chris: „wie viel Gehalt noch frei ist“): Jahresgehalt gesamt, schon vergeben, frei. Auch in Saison 1 gerechnet (dort sperrt er nicht). */
     gehaltTopf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
+    /** Stand für die Apron-Warnung (Linien im Draft mindestens am Referenzgehalt); `null` ohne Linien. */
+    apron: ApronKontext | null;
     /** Reserve fuer die noch fehlenden Pflichtplaetze (billigste freie Spieler) nach einem Pick. */
     pflichtReserve: number;
     /** Hoechstens so viel Abloese fuer diesen Pick (Kasse − Pflichtreserve; unter dem Minimum bleibt der billigste immer). */
@@ -427,6 +430,7 @@ export function baueLigaDraftAnsicht(input: {
         frei: Math.round(Math.max(0, rahmen.stand.gehalt.frei) * 100) / 100,
         gedeckelt: rahmen.gedeckelt,
       },
+      apron: apronKontext(gameState, teamId),
       maxAbloese:
         Math.round(
           Math.min(

@@ -1,0 +1,5 @@
+/* Apron-Warnung beim Kauf: eigenständig (Draft, Verhandlungstisch, Abschluss), Schriftgröße kommt vom Rahmen. */
+.apw { display: flex; flex-direction: column; gap: .15em; padding: .5em .7em; border: 1px solid rgba(240, 195, 90, .55); border-left-width: .3em; border-radius: .4em; background: rgba(240, 195, 90, .09); font-family: var(--schrift-zahl); color: #eef2f8; line-height: 1.25; min-width: 0; }
+.apw b { color: #f0c35a; font-weight: 700; }
+.apw.zwei { border-color: rgba(239, 110, 100, .65); background: rgba(239, 110, 100, .1); }
+.apw.zwei b { color: #ff8b80; }
