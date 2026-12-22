@@ -332,8 +332,8 @@
 .ibx button.ibx-wahl:disabled:hover {border-color:var(--linie-2)}
 .ibx button.ibx-wahl.ibx-ev-gewaehlt:disabled:hover {border-color:var(--gut)}
 .ibx .ibx-ev-buch {flex:none;margin:calc(.3 * var(--ibx-u)) 0;padding:calc(.5 * var(--ibx-u)) calc(.8 * var(--ibx-u));border:1px solid rgba(98,211,148,.55);border-radius:calc(.45 * var(--ibx-u));background:rgba(98,211,148,.12);font-weight:600;color:#d8f5e5}
-.ibx .ibx-ev-liga {flex:none;margin:calc(.3 * var(--ibx-u)) 0}
-.ibx .ibx-ev-liga>span {display:block;font-size:calc(.8 * var(--ibx-u));color:var(--leise);margin-bottom:calc(.2 * var(--ibx-u))}
+.ibx .ibx-ev-antworten {flex:none;margin:calc(.3 * var(--ibx-u)) 0}
+.ibx .ibx-ev-antworten>span {display:block;font-size:calc(.8 * var(--ibx-u));color:var(--leise);margin-bottom:calc(.2 * var(--ibx-u))}
 .ibx .ibx-ev-leiste {display:flex;gap:2px;font-size:calc(.82 * var(--ibx-u))}
 .ibx .ibx-ev-leiste i {font-style:normal;white-space:nowrap;padding:calc(.15 * var(--ibx-u)) calc(.4 * var(--ibx-u));background:var(--flaeche-3);border-top:3px solid hsl(calc(200 + var(--ev-i) * 70) 55% 55%);overflow:hidden;text-overflow:ellipsis}
 .ibx .ibx-ev-merk {margin-top:calc(.5 * var(--ibx-u));flex:none}

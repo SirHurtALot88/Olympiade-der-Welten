@@ -15,6 +15,8 @@ import type { EreignisEbene, EreignisEintrag } from "@/lib/ereignisse/typen";
 /** So viele Spieltage bleibt ein Brief offen, dann gilt die Standardantwort. */
 export const EREIGNIS_FRIST_SPIELTAGE = 2;
 export const EREIGNIS_MAX_OFFEN = 2;
+/** Der erste Spieltag, vor dem Briefe kommen koennen (nach dem ersten „Weiter“ der Saison). */
+const SAISONSTART_SPIELTAG = 2;
 
 export function halbserieVon(spieltag: number, laenge: number): 1 | 2 {
   return spieltag <= Math.floor(laenge / 2) ? 1 : 2;
@@ -111,8 +113,10 @@ function zieheFuerTeam(gameState: GameState, ctx: EreignisKontext, team: Team): 
   if (eigene.some((e) => e.spieltag === ctx.spieltag)) return gameState;
 
   // Welt zuerst: einmal je Saison bei der ersten Gelegenheit. Eine Boersen-Schlagzeile ersetzt den Konjunktur-Hinweis (ein Brief).
+  // Boersen-Briefe (W01, W02) gibt es nur zum Saisonstart mit dem echten Weltfaktor; ein Einbruch mitten in der Saison (W05) ist nicht gebaut.
   if (!eigene.some((e) => e.platz === "welt")) {
-    for (const nr of ["W01", "W02", "W04"] as const) {
+    const welt: EreignisNr[] = ctx.spieltag <= SAISONSTART_SPIELTAG ? ["W01", "W02", "W04"] : ["W04"];
+    for (const nr of welt) {
       const neu = stelleBriefZu(gameState, ctx, nr, "welt", team);
       if (neu) return neu;
     }

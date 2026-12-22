@@ -168,7 +168,7 @@ export default function EreignisBrief({
                 >
                   <b>
                     {option.label}
-                    {offen && restFrist != null && option.id === eintrag.standardOptionId ? <span className="ibx-mk">Gilt nach der Frist</span> : null}
+                    {offen && restFrist != null && option.id === eintrag.standardOptionId ? <span className="ibx-mk">Gilt ohne Antwort</span> : null}
                     {!bezahlbar ? <span className="ibx-mk ibx-krit">Kasse reicht nicht</span> : null}
                   </b>
                   <small>{option.detail}</small>
@@ -179,7 +179,7 @@ export default function EreignisBrief({
                       </i>
                     ))}
                   </span>
-                  <span className="ibx-ar">{istGewaehlt ? "Gewählt" : offen ? "Gilt sofort ›" : ""}</span>
+                  <span className="ibx-ar">{istGewaehlt ? "Gewählt" : offen ? "Wählen ›" : ""}</span>
                 </button>
               );
             })}
@@ -206,7 +206,7 @@ export default function EreignisBrief({
         ) : null}
 
         {antworten && antworten.summe > 0 ? (
-          <div className="ibx-ev-liga" data-testid="ereignis-liga-antworten">
+          <div className="ibx-ev-antworten" data-testid="ereignis-liga-antworten">
             <span>So antwortete die Liga ({antworten.summe} {antworten.summe === 1 ? "Klub" : "Klubs"})</span>
             <div className="ibx-ev-leiste">
               {antworten.jeOption
