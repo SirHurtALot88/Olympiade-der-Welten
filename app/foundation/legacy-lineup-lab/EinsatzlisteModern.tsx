@@ -264,6 +264,7 @@ export default function EinsatzlisteModern(props: Props) {
     isReadOnly,
     isBusy,
     isSavingLineup = false,
+    festgelegt = false,
     lineupFlowSummary,
     lineupSaveCta,
     lineupReadyToSave,
@@ -336,6 +337,9 @@ export default function EinsatzlisteModern(props: Props) {
   const [flaechenFehler, setFlaechenFehler] = useState<string[]>([]);
   const toastTimer = useRef<number | null>(null);
   const kannBedienen = !isReadOnly && !isBusy;
+  // Nach der Abgabe ist die Einsatzliste festgelegt; Verteilen und Leeren wuerde der Server nur noch ablehnen.
+  const kannVerteilen = kannBedienen && !festgelegt;
+  const festHinweis = "Schon abgegeben: die Aufstellung ist für diesen Spieltag festgelegt.";
 
   const meldung = useCallback((text: string) => {
     setToast(text);
@@ -665,6 +669,7 @@ export default function EinsatzlisteModern(props: Props) {
   // Gewählt wird nach den Platzwerten MIT Erschöpfungsabzug (Müde nicht einfach setzen); gezeigt wird die echte Stärke.
   const werteListe = useMemo(() => [...playerBestSlotSummaryByActivePlayerId.entries()], [playerBestSlotSummaryByActivePlayerId]);
   const verteile = (modus: "optimieren" | "auffuellen") => {
+    if (festgelegt) return meldung(festHinweis);
     if (!kannBedienen || !onApplyAssignments) return;
     const v = berechneVerteilung({
       modus,
@@ -689,6 +694,7 @@ export default function EinsatzlisteModern(props: Props) {
   };
   /** Leeren: nur die aktive Disziplin (`seite`) oder beide (`alle`); die andere Seite bleibt stehen. */
   const leeren = (was: Seite | "alle") => {
+    if (festgelegt) return meldung(festHinweis);
     if (!kannBedienen || !onApplyAssignments) return;
     const { neu, geleert } = leereSlots(slots.map((slot) => ({ key: slot.key, side: slot.disciplineSide })), selections, was);
     if (geleert === 0) {
@@ -2272,10 +2278,10 @@ export default function EinsatzlisteModern(props: Props) {
         tun={
           <>
             <div className="elm-kopf__reihe">
-              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("auffuellen")} data-bc-tip={`Offene Plätze in ${dSeite?.displayName ?? "der gewählten Disziplin"} mit den besten freien Spielern füllen (A)`}>
+              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => verteile("auffuellen")} data-bc-tip={festgelegt ? festHinweis : `Offene Plätze in ${dSeite?.displayName ?? "der gewählten Disziplin"} mit den besten freien Spielern füllen (A)`}>
                 <BcIcon name="zauber" /> Lücken füllen
               </button>
-              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("optimieren")} data-bc-tip="Beste Verteilung über beide Disziplinen, jeder Spieler nur einmal (O)">
+              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => verteile("optimieren")} data-bc-tip={festgelegt ? festHinweis : "Beste Verteilung über beide Disziplinen, jeder Spieler nur einmal (O)"}>
                 <BcIcon name="krone" /> Beste Aufstellung
               </button>
               <button type="button" className="bc-btn bc-btn--klein" disabled={!undoInfo} onClick={onUndo} data-bc-tip={undoInfo ? `Zurück: ${undoInfo.label} (Z)` : "Nichts zurückzunehmen"} aria-label="Rückgängig">
@@ -2712,7 +2718,7 @@ export default function EinsatzlisteModern(props: Props) {
 
       <div className="elm-phonebar bc-nurphone">
         <button type="button" className="bc-btn bc-btn--klein" onClick={() => setBlatt("kader")}><BcIcon name="team" /> Kader</button>
-        <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("auffuellen")}><BcIcon name="zauber" /> Lücken füllen</button>
+        <button type="button" className="bc-btn bc-btn--klein" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => verteile("auffuellen")}><BcIcon name="zauber" /> Lücken füllen</button>
         <button type="button" className="bc-btn bc-btn--klein" onClick={() => setBlatt("kontext")}><BcIcon name="info" /> Rolle</button>
       </div>
 
@@ -2741,10 +2747,10 @@ export default function EinsatzlisteModern(props: Props) {
           <small>echte Stärke zusammen</small>
         </div>
         <span className="elm-leeren bc-nurdesk" role="group" aria-label="Taktik leeren" data-testid="elm-leeren">
-          <button type="button" className="bc-btn" disabled={!kannBedienen || !onApplyAssignments} onClick={() => leeren(seite)} data-testid="elm-leeren-seite" data-bc-tip="Nur die gerade gewählte Disziplin leeren">
+          <button type="button" className="bc-btn" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => leeren(seite)} data-testid="elm-leeren-seite" data-bc-tip={festgelegt ? festHinweis : "Nur die gerade gewählte Disziplin leeren"}>
             {disziplin(seite)?.displayName ?? seite.toUpperCase()} leeren
           </button>
-          <button type="button" className="bc-btn" disabled={!kannBedienen || !onApplyAssignments} onClick={() => leeren("alle")} data-testid="elm-leeren-alle" data-bc-tip="Beide Disziplinen leeren">
+          <button type="button" className="bc-btn" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => leeren("alle")} data-testid="elm-leeren-alle" data-bc-tip={festgelegt ? festHinweis : "Beide Disziplinen leeren"}>
             Beide leeren
           </button>
         </span>

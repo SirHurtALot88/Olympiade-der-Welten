@@ -2087,7 +2087,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       label: "Verhandlungslaune",
       category: "mood",
       multiplier: moodMultiplier,
-      reason: "Kleine, deterministische Varianz fuer lebendigere Verhandlungen.",
+      reason: "Kleine, deterministische Varianz für lebendigere Verhandlungen.",
     });
 
     const rawDemandMultiplier = clamp(
@@ -2460,7 +2460,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       label: "Tagesform",
       category: "mood",
       points: mood,
-      reason: "Kleiner deterministischer Verhandlungsfaktor fuer Varianz.",
+      reason: "Kleiner deterministischer Verhandlungsfaktor für Varianz.",
     });
 
     // EXTRA-HANDGELD: alle Geld-Vergleiche laufen in „gefühltem Gehalt" (Angebot × f); genannte Gehälter werden am Ende zurückgerechnet.
@@ -2560,7 +2560,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
         label: "Trotz",
         category: "personality",
         multiplier: roundMoney(1 + priorSurcharge, 4),
-        reason: `Euer Lowball in dieser Verhandlung hat ${pr.er} persoenlich genommen: +${Math.round(priorSurcharge * 1000) / 10} % auf die Forderung, fuer den Rest dieser Verhandlung.`,
+        reason: `Euer Lowball in dieser Verhandlung hat ${pr.er} persönlich genommen: +${Math.round(priorSurcharge * 1000) / 10} % auf die Forderung, für den Rest dieser Verhandlung.`,
       });
       reasons.push(
         `${pr.Sein("e")} Forderung steht wegen eures frueheren Lowballs bei ${roundMoney(D, 2)} statt ${roundMoney(D0, 2)}.`,

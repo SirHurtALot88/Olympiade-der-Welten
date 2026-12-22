@@ -185,7 +185,7 @@ function MeinKader({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
       {
         k: "lauf",
         titel: "Vertrag",
-        breite: "5.6",
+        breite: "6.8",
         wert: (p) => p.vertragLauf,
         zelle: (p) => <span className="vt"><b className="t"><VertragsEnde saison={p.vertragEndeSaison} /></b></span>,
       },
@@ -384,7 +384,8 @@ function Kaderstaerke({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setWahl(z.disziplinId); } }}
               title={`${dName(z.disziplinId)}: meine besten 6 anzeigen`}
             >
-              <span>{dName(z.disziplinId)}</span>
+              {/* „Gewichtheben“ passt als einzige Disziplin nicht in die schmale Liste; „Heben“ steht so auch in der Abdeckung darunter. */}
+              <span>{z.disziplinId === "gewichtheben" ? DISZIPLIN_KURZ.gewichtheben : dName(z.disziplinId)}</span>
               <i><b style={{ width: `${Math.max(4, ((z.ligaGroesse - z.rang + 1) / z.ligaGroesse) * 100)}%` }} /></i>
               <em className="t">{de(z.staerke)}</em>
               <strong className="t">{z.rang}.</strong>
@@ -463,7 +464,7 @@ function Kasse({ d, onWeiter, onZumMarkt, marktOeffnet }: { d: ErgebnisDaten; on
           <div className="frei"><span>Restbudget für den Markt<small>Transfertopf, sofort verfügbar</small></span><strong className="t">{betragC(q.restbudget)}</strong></div>
         </div>
         <div className="blk">
-          <div className="gk"><span>Kaderplätze</span><b className="t">{q.kader} von {q.kaderMax}</b></div>
+          <div className="gk" title={q.entwicklungsPlaetze > 0 ? `${q.kaderMax - q.entwicklungsPlaetze} plus ${q.entwicklungsPlaetze} bis 23 Jahre` : undefined}><span>Kaderplätze</span><b className="t">{q.kader} von {q.kaderMax}</b></div>
           <div className="pl" style={{ gridTemplateColumns: `repeat(${q.kaderMax}, 1fr)` }}>
             {Array.from({ length: q.kaderMax }, (_, i) => <i key={i} className={i < q.kader ? (i < q.pflichtMin ? "p" : "o") : ""} style={i === q.pflichtMin - 1 ? { marginRight: "calc(.3 * var(--u))" } : undefined} />)}
           </div>

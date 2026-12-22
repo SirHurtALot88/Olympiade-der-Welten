@@ -5098,7 +5098,7 @@ export function useFoundationShellRouterBodyScope({
     setFoundationActionFeedback({
       tone: "info",
       title: "Spieltag wird abgeschlossen …",
-      detail: "Tabelle, Preisgeld-Vorschau und naechster Spieltag werden aktualisiert.",
+      detail: "Tabelle, Preisgeld-Vorschau und nächster Spieltag werden aktualisiert.",
     });
     // GEMELDET (`nhpfn3`, „Spieltag · Arena", Saison 1, Spieltag 8): der Server antwortete mit
     // HTTP 502 und leerem Inhalt (`leseAntwortAlsJson` wirft dann `AntwortUnlesbarError`). Ohne
@@ -5160,7 +5160,7 @@ export function useFoundationShellRouterBodyScope({
         setFoundationActionFeedback({
           tone: "success",
           title: "Spieltag abgeschlossen",
-          detail: `Der naechste Spieltag ist bereit.${recoveryNote}`,
+          detail: `Der nächste Spieltag ist bereit.${recoveryNote}`,
         });
         // In den Saisonstand: dort steht, was der gerade abgeschlossene Spieltag bewirkt hat. Ohne
         // den Wechsel bleibt man in der Arena des SCHON ABGESCHLOSSENEN Spieltags stehen und sieht
@@ -7829,6 +7829,13 @@ export function useFoundationShellRouterBodyScope({
       // Die Vorstandsziele stehen im Office, nicht im Kader (Rundgang 3, W11); die Meldungstexte bleiben unberührt.
       navigateHomeTab("office");
       fordereOfficeReiterAn("vorstand");
+      setShowGameFlowPanel(false);
+      return;
+    }
+    if (panel === "sponsor-choice") {
+      // Sponsor-Meldungen (Wahl, Termin, Ereignis, Sponsorziel) gehoeren auf die Sponsoren-Seite. Ihr `targetView` ist "teams",
+      // deshalb landete "Termin beantworten" bisher im Kader.
+      openPrizeFinanceView({ push: true });
       setShowGameFlowPanel(false);
       return;
     }

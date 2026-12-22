@@ -50,6 +50,7 @@ export type EchteStaerkeEingabe = {
 export type EchteStaerke = (activePlayerId: string, slotKey: string) => ArenaWertAufschluesselung | null;
 
 const SEITEN: readonly EchteStaerkeSeite[] = ["d1", "d2"];
+const VORSCHAU_LINEUP_ID = "vorschau:einsatzliste";
 
 /** Attribute wie im Motor (`p.a`): nach Form + Moral und Verletzung, aus ihnen kommt der Rollenaufschlag. */
 function attributeImMotor(roh: PlayerAttributeSheetStats, multiplikator: number, verletzt: boolean): PlayerAttributeSheetStats {
@@ -84,7 +85,9 @@ export function standMitSpielerAufPlatz(e: EchteStaerkeEingabe, activePlayerId: 
     };
   }
   const entwurf: LineupDraft = {
-    lineupId: alt?.lineupId ?? e.lineupId ?? "",
+    // Nie leer: die Kartenpruefung schliesst den eigenen Entwurf ueber diese Id aus. Mit "" galt die eben gelegte
+    // Karte vor der ersten Speicherung als "schon gespielt", und die Kachel zeigte "Karten 0,0".
+    lineupId: alt?.lineupId || e.lineupId || VORSCHAU_LINEUP_ID,
     saveId: alt?.saveId ?? "",
     seasonId: e.seasonId,
     matchdayId: e.matchdayId,

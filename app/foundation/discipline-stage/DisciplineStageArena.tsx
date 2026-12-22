@@ -132,6 +132,7 @@ import {
   waehleArenaFlaeche,
   zeigtArenaDenGebuchtenSieger,
 } from "@/lib/foundation/battle-arena/arena-spieltag-ansicht";
+import { wirdAusMotorGebucht } from "@/lib/lineups/formkarten-wirkung";
 import { baueWechselSpielliste, waehleWechselStandard } from "@/lib/foundation/battle-arena/arena-wechsel";
 import { baueRegieSchritte, ordneRegieMitspieler } from "@/lib/foundation/battle-arena/arena-regie";
 import { baueVorraumTeams } from "@/lib/foundation/battle-arena/arena-vorraum";
@@ -2995,6 +2996,8 @@ export default function DisciplineStageArena({
   const battleOhneMotorGrund = battleModusArena && !battleArenaSpieltag
     ? grundOhneMotorSpiel({ zeilen: battleWertungsZeilen, vorlaufLaeuft: arenaVorlaufStatus === "in_progress" })
     : null;
+  // Die Disziplin hat ein Arena-Spiel, es liegt aber keines vor: technisch gescheitert, nicht "gibt es noch nicht".
+  const arenaBildFehlt = battleOhneMotorGrund === "bruecke" && wirdAusMotorGebucht(disciplineId);
   const istSpieltagsDisziplin =
     matchdaySides.d1?.disciplineId === disciplineId || matchdaySides.d2?.disciplineId === disciplineId;
   // Duell-Gegner aus dem Spielplan, solange der Vorlauf rechnet (nur Duelle; Vierergruppen bleiben beim Hinweiskasten).
@@ -3711,7 +3714,7 @@ export default function DisciplineStageArena({
                   className="ist-akzent"
                   data-testid="arena-battle-ohne-motor-werten"
                   onClick={() => beimBattleArenaEnde({ disziplin: disciplineId, sieger: null })}
-                  title="Bucht das Ergebnis dieser Disziplin; ein Spiel im Bild gibt es hier noch nicht."
+                  title={arenaBildFehlt ? "Bucht das Ergebnis dieser Disziplin. Das Spiel im Bild ließ sich gerade nicht laden." : "Bucht das Ergebnis dieser Disziplin; ein Spiel im Bild gibt es hier noch nicht."}
                 >
                   Disziplin werten
                 </button>
@@ -3721,6 +3724,7 @@ export default function DisciplineStageArena({
             <ArenaBrueckeAnsicht
               disciplineId={disciplineId}
               disziplinName={model.disciplineName}
+              bildNichtGeladen={arenaBildFehlt}
               zeilen={brueckenZeilen}
               eigenesTeamId={ownTeamId}
               teamName={(teamId) => gameState?.teams?.find((team) => team.teamId === teamId)?.name ?? teamId}
@@ -3757,6 +3761,8 @@ export default function DisciplineStageArena({
               Die Arena-Duelle dieses Spieltags werden im Hintergrund berechnet. Sobald das gebuchte Spiel feststeht,
               erscheint es hier in der Battle Arena.
             </span>
+          ) : arenaBildFehlt ? (
+            <span>Das Spiel im Bild zu {model.disciplineName} ließ sich gerade nicht laden. Gezählt wird das berechnete Ergebnis der Spieler.</span>
           ) : battleOhneMotorGrund === "bruecke" ? (
             <span>
               {model.disciplineName} wird im Battle Mode noch nicht über die Battle Arena gewertet, sondern über die

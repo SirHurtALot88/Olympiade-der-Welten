@@ -25,7 +25,7 @@ const MODAL = readFileSync(join(process.cwd(), "app/foundation/transfermarkt-mod
 
 describe("Was nicht unterschreibbar ist, ist nicht anklickbar", () => {
   it("sperrt Laufzeiten über dem Moral-Limit", () => {
-    expect(MODAL).toContain("disabled={beschaeftigt || ueberMoral}");
+    expect(MODAL).toContain("disabled={beschaeftigt || ueberMoral || zuKurz}");
   });
 
   it("sagt im Tooltip, dass die Laufzeit nicht unterschreibbar ist", () => {
@@ -33,7 +33,7 @@ describe("Was nicht unterschreibbar ist, ist nicht anklickbar", () => {
   });
 
   it("setzt „sein Wunsch“ nur auf eine Laufzeit, die wirklich geht", () => {
-    expect(MODAL).toContain('wunschLaenge === n && !ueberMoral ? "wunsch" : ""');
+    expect(MODAL).toContain('wunschLaenge === n && !ueberMoral && !zuKurz ? "wunsch" : ""');
   });
 });
 

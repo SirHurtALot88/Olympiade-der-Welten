@@ -470,6 +470,8 @@
 .tmk .antw button.knopf { align-self: center; }
 .tmk .gz small { white-space: nowrap; }
 .tmk .gz b { white-space: nowrap; }
+/* Langer Verletzungstext: die Zählung darunter, sonst wird die Beschriftung „Verletzungen“ abgeschnitten. */
+.tmk .gz.gz-um small { display: block; margin-left: 0; text-align: right; }
 @media (prefers-reduced-motion: reduce) { .tmk *, .tmk *::before, .tmk *::after { animation-duration: 0.01s !important; transition-duration: 0.01s !important; } }
 
 /* Seiten-Slot im Regieband (liegt per Portal AUSSERHALB von .tmk, deshalb eigener Block) */
