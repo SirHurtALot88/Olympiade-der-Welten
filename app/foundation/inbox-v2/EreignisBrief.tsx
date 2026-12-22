@@ -43,7 +43,7 @@ function merktText(eintrag: EreignisEintrag): string {
     return "Die Zusage ist entfallen, weil er nicht mehr einsatzfähig ist.";
   }
   if (eintrag.optionen?.some((o) => o.geste)) return "Dieselbe nette Geste wirkt beim zweiten Mal halb, beim dritten Mal ein Viertel.";
-  if (eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage"))) return "Ein Versprechen zählt: gebrochen wiegt schwerer als gehalten.";
+  if (eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt"))) return "Ein Versprechen zählt: gebrochen wiegt schwerer als gehalten.";
   return "Die Antwort steht im Ereignisbuch.";
 }
 
@@ -161,9 +161,14 @@ export default function EreignisBrief({
                 zusageFolge?.art !== "zusage"
                   ? null
                   : offen
-                    ? { playerId: zusageFolge.spielerId, einsaetze: zusageFolge.einsaetze, ...zusageFenster(gameState, zusageFolge.spieltage) }
+                    ? {
+                        playerId: zusageFolge.spielerId,
+                        einsaetze: zusageFolge.einsaetze,
+                        disziplinId: zusageFolge.disziplinId,
+                        ...(zusageFolge.nurSpieltag ? { abSpieltag: zusageFolge.nurSpieltag, bisSpieltag: zusageFolge.nurSpieltag } : zusageFenster(gameState, zusageFolge.spieltage)),
+                      }
                     : istGewaehlt && eintrag.zusage?.status === "offen"
-                      ? { playerId: eintrag.zusage.spielerId, einsaetze: eintrag.zusage.einsaetze, abSpieltag: eintrag.zusage.abSpieltag, bisSpieltag: eintrag.zusage.bisSpieltag }
+                      ? { playerId: eintrag.zusage.spielerId, einsaetze: eintrag.zusage.einsaetze, disziplinId: eintrag.zusage.disziplinId, abSpieltag: eintrag.zusage.abSpieltag, bisSpieltag: eintrag.zusage.bisSpieltag }
                       : null;
               return (
                 <Fragment key={option.id}>

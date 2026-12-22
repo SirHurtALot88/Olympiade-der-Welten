@@ -8,7 +8,17 @@ export type EreignisAbsender = "kabine" | "vorstand" | "fanblock" | "liga_zeitun
 /** brief = mit Antworten; schlagzeile = Welt, Pflicht; bericht = ohne Wahl, sofort gebucht. */
 export type EreignisArt = "brief" | "schlagzeile" | "bericht";
 
-export type EreignisZusageVorgabe = { einsaetze: number; spieltage: number; gehalten: number; gebrochen: number };
+export type EreignisZusageVorgabe = {
+  einsaetze: number;
+  spieltage: number;
+  gehalten: number;
+  gebrochen: number;
+  /** Nur Einsaetze in dieser Disziplin zaehlen (`disziplinName` fuer die Anzeige). */
+  disziplinId?: string;
+  disziplinName?: string;
+  /** Die Zusage gilt genau fuer diesen Spieltag (Spiel gegen den alten Klub). */
+  nurSpieltag?: number;
+};
 
 export type EreignisFolge =
   /** `betrag` > 0 kostet das Team Geld (C). Wird genau einmal gebucht. */
@@ -22,6 +32,8 @@ export type EreignisFolge =
   | { art: "beziehung"; paare: Array<{ a: string; b: string; punkte: number }>; wer: string }
   /** Binde umhaengen wie von Hand (samt deren Moral-Preis mitten in der Saison). */
   | { art: "kapitaen"; spielerId: string; wer: string; rolle: "kapitaen" | "vize" }
+  /** Versprechen „bleibt auch naechste Saison“: abgerechnet am ersten Spieltag der neuen Saison (lib/ereignisse/takt-spieler.ts). */
+  | { art: "bleibt"; spielerId: string; wer: string; gebrochen: number; fans: number }
   | ({ art: "zusage"; spielerId: string; wer: string } & EreignisZusageVorgabe);
 
 export type EreignisOption = {
@@ -68,7 +80,7 @@ export type EreignisEintrag = {
   spieltag: number;
   matchdayId: string;
   /** Welcher Takt-Platz verbraucht wurde (Welt-Briefe: "welt"). */
-  platz: EreignisEbene;
+  platz: EreignisEbene | "nachtrag";
   titel: string;
   text?: string[];
   kacheln?: { label: string; wert: string }[];

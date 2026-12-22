@@ -49,6 +49,16 @@ S03 „Einsätze zusagen“: Moral +5 sofort, gehalten +3, gebrochen −8 / −1
 
 Zum Vergleich L18: „Stand bezahlen“ bringt Fans +3 % für 0,5 C, „Absagen“ Fans −2 %. Zwei Stars bringen also bis zu +5 %, kosten bei zwei Unwilligen aber zusammen 24 Moral.
 
+## Spieler-Ereignisse (S-Teil, 22.12.)
+
+Vorlagen in `lib/ereignisse/katalog-spieler.ts` mit eigenen Charakter-Tabellen (Moral je Haltung und Wichtigkeit, wie oben), Takt, KI und Zusagen in `takt-spieler.ts`, Lesehelfer für alle Kataloge in `helfer.ts`.
+
+- **Gleiche Zahl Briefe:** Der Spieler-Platz je Halbserie bleibt. Seltene Anlässe (Abschied, Strafe, alter Klub) gehen vor, der Rest mischt je Team.
+- **KI** wählt bei den neuen Spieler-Briefen nach Harmonie, Popularität und Finanzen ihres Sportchefs, gibt nur ab 15 C Kassenpolster Geld aus und verspricht nie etwas. Delegierte Manager nie mit Geld.
+- **Zusage mit Disziplin** (Wunschdisziplin) zählt nur Einsätze darin; kommt sie in der Frist nicht dran, entfällt die Zusage. **Zusage gegen den alten Klub** gilt genau für diesen Spieltag, der Brief hat dafür nur einen Spieltag Frist.
+- **Versprechen „bleibt“** (Treueschwur): abgerechnet am ersten Spieltag der neuen Saison, als eigener Bericht im Postfach.
+- Katalogpunkte ohne Mechanik entfallen: keine Liga-Akte, kein Gehaltsabzug beim Spieler, keine Forderung „+5 % später“.
+
 ## Wo was liegt
 
 `lib/ereignisse/` (Katalog, Takt, Anwenden, Ereignisbuch), `lib/resolve/ereignisse.ts` (Stempel), `app/foundation/inbox-v2/EreignisBrief.tsx`, `app/api/ereignisse/antwort/route.ts`, Tests `tests/ereignisse*.test.ts`.

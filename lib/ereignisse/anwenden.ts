@@ -162,7 +162,10 @@ export function beantworteEreignis(
             spieltage: zusageFolge.spieltage,
             gehalten: zusageFolge.gehalten,
             gebrochen: zusageFolge.gebrochen,
-            ...zusageFenster(gameState, zusageFolge.spieltage, spieltag),
+            ...(zusageFolge.disziplinId ? { disziplinId: zusageFolge.disziplinId, disziplinName: zusageFolge.disziplinName } : {}),
+            ...(zusageFolge.nurSpieltag
+              ? { nurSpieltag: zusageFolge.nurSpieltag, abSpieltag: zusageFolge.nurSpieltag, bisSpieltag: zusageFolge.nurSpieltag }
+              : zusageFenster(gameState, zusageFolge.spieltage, spieltag)),
             status: "offen" as const,
             stand: 0,
           },

@@ -25,7 +25,12 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
     case "vormerken":
       return { text: `${f.wer} zum Verkauf gemerkt`, ton: "n" };
     case "zusage":
-      return { text: `Zusage: ${f.einsaetze} Einsätze in ${f.spieltage} Spieltagen (gehalten Moral ${vz(f.gehalten)}, gebrochen ${vz(f.gebrochen)})`, ton: "n" };
+      return {
+        text: `Zusage: ${f.einsaetze === 1 ? "1 Einsatz" : `${f.einsaetze} Einsätze`}${f.disziplinName ? ` in ${f.disziplinName}` : ""} ${f.nurSpieltag ? `am Spieltag ${f.nurSpieltag}` : `in ${f.spieltage === 1 ? "1 Spieltag" : `${f.spieltage} Spieltagen`}`} (gehalten Moral ${vz(f.gehalten)}, gebrochen ${vz(f.gebrochen)})`,
+        ton: "n",
+      };
+    case "bleibt":
+      return { text: `Versprechen: ${f.wer} bleibt nächste Saison (gebrochen Moral ${vz(f.gebrochen)}, Fans ${vz(f.fans)} %)`, ton: "n" };
   }
 }
 

@@ -8,6 +8,7 @@
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { NUTZEN, WICHTIGKEIT_WORT, moralFolge, wichtigkeitVon, type Anlass, type Wichtigkeit } from "@/lib/ereignisse/charakter";
 import { STADT, aufgestelltAm, ergebnisseAm, hatZug, kader, kassenKachel, moralVon, saat, schnittMoral, type KaderSpieler } from "@/lib/ereignisse/helfer";
+import { SPIELER_VORLAGEN } from "@/lib/ereignisse/katalog-spieler";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
@@ -33,6 +34,8 @@ export type EreignisBrief = {
   kacheln: { label: string; wert: string }[];
   optionen: EreignisOption[];
   standardOptionId: string | null;
+  /** Kuerzere Frist als ueblich (z. B. wenn es um das Spiel am naechsten Spieltag geht). */
+  fristSpieltage?: number;
 };
 
 export type EreignisVorlage = {
@@ -432,5 +435,5 @@ const W04: EreignisVorlage = {
   },
 };
 
-export const EREIGNIS_VORLAGEN = { S03, S16, T05, T06, T07, L12, L18, W01, W02, W04 } as const;
+export const EREIGNIS_VORLAGEN = { ...SPIELER_VORLAGEN, S03, S16, T05, T06, T07, L12, L18, W01, W02, W04 } as const;
 export type EreignisNr = keyof typeof EREIGNIS_VORLAGEN;

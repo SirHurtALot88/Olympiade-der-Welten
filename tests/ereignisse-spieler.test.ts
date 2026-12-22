@@ -1,0 +1,268 @@
+import { describe, expect, it, vi } from "vitest";
+
+import type { GameState, Player } from "@/lib/data/olyDataTypes";
+
+// Fans zaehlen nur mit aktiver Arena (in neuen Spielen der Normalfall).
+vi.mock("@/lib/arena/arena-regel", async (orig) => ({ ...(await orig<typeof import("@/lib/arena/arena-regel")>()), arenaAktiv: () => true }));
+import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
+import { ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
+import { EREIGNIS_VORLAGEN, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
+import { ereignisseNachSpieltag, stelleBriefZu } from "@/lib/ereignisse/takt";
+import { gmWert, spielerKandidaten, spielerKiOption } from "@/lib/ereignisse/takt-spieler";
+import { folgenMarkenVon } from "@/lib/ereignisse/texte";
+import type { EreignisEintrag, EreignisFolge } from "@/lib/ereignisse/typen";
+import { leiteTrainingsVorliebenAb } from "@/lib/training/trainings-vorlieben";
+
+const TAGE = Array.from({ length: 20 }, (_, i) => `season-1-md-${i + 1}`);
+const TEAM = "t";
+
+type Zutaten = { zuege?: Record<string, string[]>; moral?: Record<string, number>; laufzeit?: number; controlMode?: "manual" | "ai"; spieltag?: number; gender?: string };
+
+/** Acht Spieler: p1 ist der staerkste (Star), p8 Ergaenzung. Kapitaen ist p2. */
+function spielstand(z: Zutaten = {}): GameState {
+  const spieler = Array.from({ length: 8 }, (_, i) => `p${i + 1}`).map((id, i) => ({
+    id,
+    name: `Name${i + 1}`,
+    gender: z.gender ?? "f",
+    className: "Warrior",
+    rating: 90 - i * 5,
+    traitsPositive: z.zuege?.[id] ?? [],
+    traitsNegative: [] as string[],
+    disciplineRatings: {},
+  }));
+  const tag = z.spieltag ?? 6;
+  return {
+    scenarioMeta: { gameMode: "battle" },
+    season: { id: "season-1", matchdayIds: TAGE },
+    matchdayState: { matchdayId: TAGE[tag - 1] },
+    teams: [
+      { teamId: TEAM, name: "Die Testklubs", cash: 50, humanControlled: z.controlMode !== "ai" },
+      { teamId: "g", name: "Gegnerklub", cash: 50, humanControlled: false },
+    ],
+    teamIdentities: [],
+    players: spieler,
+    rosters: spieler.map((p) => ({ teamId: TEAM, playerId: p.id, contractLength: z.laufzeit ?? 2 })),
+    disciplines: [{ id: "basketball", name: "Basketball" }],
+    playerMoraleState: spieler.map((p) => ({ playerId: p.id, teamId: TEAM, morale: z.moral?.[p.id] ?? 65 })),
+    teamCaptains: [{ seasonId: "season-1", teamId: TEAM, playerId: "p2", playerName: "Name2", leadershipScore: 0 }],
+    transferHistory: [],
+    seasonState: {
+      seasonId: "season-1",
+      ereignisse: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" },
+      kapitaensProfil: { seasonId: "season-1", regel: "profil" },
+      trainingsVorlieben: { seasonId: "season-1", regel: "v1" },
+      spielerBeziehungen: { version: 1, von: {} },
+      teamControlSettings: { [TEAM]: { controlMode: z.controlMode ?? "manual" }, g: { controlMode: "ai" } },
+      lineupDrafts: [],
+      matchdayResults: [],
+      disciplineResults: [],
+      playerDisciplinePerformances: [],
+    },
+  } as unknown as GameState;
+}
+
+const ctx = (gameState: GameState, spieltag = 6): EreignisKontext => ({ gameState, teamId: TEAM, saveId: "s", seasonId: "season-1", spieltag, halbserie: 1 });
+
+const STRAFE = (gs: GameState): GameState => {
+  gs.seasonState.kartenKonto = { version: 1, spieler: {}, sperren: [{ spielerId: "p1", grund: "rot", gebuchtSaisonId: "season-1", gebuchtMatchdayId: TAGE[4]!, sperreSaisonId: "season-1", sperreMatchdayId: TAGE[5]! }] };
+  return gs;
+};
+
+function mitDisziplin(gs: GameState, spieltage: number[]): GameState {
+  gs.seasonState.disciplineSchedule = spieltage.map((t) => ({ seasonId: "season-1", matchdayId: TAGE[t - 1]!, discipline1: { disciplineId: "basketball", displayName: "Basketball", playerCount: 3 }, discipline2: null })) as never;
+  return gs;
+}
+
+/** Der Lieblings-Wunsch haengt an der Kennung: ein Spieler, fuer den Basketball eine Lieblingsdisziplin ist. */
+function wunschStand(): GameState {
+  const id = Array.from({ length: 200 }, (_, i) => `w${i}`).find((x) => leiteTrainingsVorliebenAb({ id: x, className: "Warrior" } as never, "season-1").lieblinge.includes("basketball" as never))!;
+  const gs = spielstand();
+  gs.players = [{ ...gs.players[0]!, id, name: "Wunsch" } as Player, ...gs.players.slice(1)];
+  gs.rosters = gs.players.map((p) => ({ teamId: TEAM, playerId: p.id, contractLength: 2 })) as never;
+  gs.playerMoraleState = gs.players.map((p) => ({ playerId: p.id, teamId: TEAM, morale: 65 })) as never;
+  return mitDisziplin(gs, [2, 4, 7]);
+}
+
+function alterKlub(gs: GameState): GameState {
+  gs.seasonState.schedule = [{ matchdayId: TAGE[5]!, homeTeamId: TEAM, awayTeamId: "g" }] as never;
+  gs.transferHistory = [{ playerId: "p3", fromTeamId: "g", toTeamId: TEAM, transferType: "buy" }] as never;
+  return gs;
+}
+
+function knappVerloren(gs: GameState): GameState {
+  gs.seasonState.matchdayResults = [{ id: "r5", seasonId: "season-1", matchdayId: TAGE[4] }] as never;
+  gs.seasonState.disciplineResults = [{ teamId: TEAM, matchdayResultId: "r5", disciplineSide: "d1", disciplineId: "basketball", duellSeiten: [95, 100] }] as never;
+  gs.seasonState.playerDisciplinePerformances = ["p1", "p2", "p3"].map((id, i) => ({ teamId: TEAM, matchdayResultId: "r5", disciplineSide: "d1", playerId: id, activePlayerId: id, finalPlayerScore: i === 0 ? 40 : 100 })) as never;
+  return gs;
+}
+
+const FAELLE: Record<string, () => GameState> = {
+  S01: () => STRAFE(spielstand()),
+  S05: () => spielstand({ zuege: { p1: ["ambitious"] } }),
+  S06: () => spielstand({ moral: { p1: 20 } }),
+  S07: () => spielstand({ zuege: { p1: ["loyal"] }, laufzeit: 1 }),
+  S11: () => {
+    const gs = spielstand();
+    gs.seasonState.karriereBuch = { seasonId: "season-1", saison: 1, spieltag: 10, ausgefuehrt: false, wiedergeboren: false, entscheidungen: [{ playerId: "p1", teamId: TEAM, ende: true }] } as never;
+    return gs;
+  },
+  S26: wunschStand,
+  S34: () => alterKlub(spielstand()),
+  S35: () => knappVerloren(spielstand()),
+};
+
+const zustellen = (nr: EreignisNr, gs = FAELLE[nr]!(), spieltag = 6) => stelleBriefZu(gs, ctx(gs, spieltag), nr, "spieler", gs.teams[0]!)!;
+const brief = (gs: GameState) => ereignisEintraege(gs).find((e) => e.teamId === TEAM)!;
+const kasse = (gs: GameState) => gs.teams[0]!.cash;
+const moral = (gs: GameState, id: string) => gs.playerMoraleState!.find((m) => m.playerId === id)?.morale;
+const folgen = (liste: EreignisFolge[], art: EreignisFolge["art"]) => liste.filter((f) => f.art === art);
+
+describe.each(Object.keys(FAELLE) as EreignisNr[])("%s", (nr) => {
+  it("loest aus und jede Antwort bucht genau, was an ihr steht", () => {
+    const gs = zustellen(nr);
+    expect(gs, `${nr} hat keinen Brief zugestellt`).not.toBeNull();
+    const e = brief(gs);
+    expect(e.katalogNr).toBe(nr);
+    expect(e.optionen!.length).toBeGreaterThanOrEqual(2);
+    expect(e.optionen!.some((o) => o.id === e.standardOptionId)).toBe(true);
+    for (const text of e.text!) expect(text).toMatch(/[.!?]$/);
+
+    for (const option of e.optionen!) {
+      const erg = beantworteEreignis(gs, { eintragId: e.id, optionId: option.id, von: "mensch", saveId: "s", spieltag: 6 });
+      expect(erg.ok, `${nr}/${option.id}`).toBe(true);
+      const nachher = erg.gameState;
+      const wirkung = brief(nachher).antwort!.wirkung;
+      // Die Kasse geht auf.
+      const kosten = folgen(wirkung, "kasse").reduce((s, f) => s + (f as { betrag: number }).betrag, 0);
+      expect(kasse(nachher)).toBeCloseTo(50 - kosten, 5);
+      // Moral je Spieler wie angekuendigt.
+      const je = new Map<string, number>();
+      for (const f of wirkung) if (f.art === "moral") for (const id of f.spielerIds) je.set(id, (je.get(id) ?? 0) + f.punkte);
+      for (const [id, punkte] of je) expect(moral(nachher, id)).toBeCloseTo((moral(gs, id) ?? 0) + punkte, 5);
+      // Jede Folge hat einen Satz fuer das Schild, und ein zweiter Klick bucht nichts.
+      expect(folgenMarkenVon(wirkung).every((m) => m.text.length > 0)).toBe(true);
+      expect(beantworteEreignis(nachher, { eintragId: e.id, optionId: option.id, von: "mensch", saveId: "s", spieltag: 6 }).ok).toBe(false);
+    }
+  });
+
+  it("ohne Anlass bleibt der Briefkasten leer", () => {
+    const gs = spielstand();
+    expect(EREIGNIS_VORLAGEN[nr].baue(ctx(gs))).toBeNull();
+  });
+});
+
+describe("Spieler-Ereignisse: eigene Hebel", () => {
+  const waehle = (nr: EreignisNr, optionId: string, gs = zustellen(nr)) => beantworteEreignis(gs, { eintragId: brief(gs).id, optionId, von: "mensch", saveId: "s", spieltag: 6 }).gameState;
+
+  it("S01: Kosten an die Liga, Einspruch halbiert plus Gebuehr", () => {
+    expect(kasse(waehle("S01", "uebernehmen"))).toBeCloseTo(48, 5);
+    expect(kasse(waehle("S01", "einspruch"))).toBeCloseTo(48.7, 5);
+  });
+
+  it("S05: die Binde wandert wirklich, die Beziehung leidet", () => {
+    const gs = waehle("S05", "binde");
+    expect(gs.teamCaptains!.find((c) => c.teamId === TEAM)!.playerId).toBe("p1");
+    expect(gs.seasonState.spielerBeziehungen!.von.p1!.p2!.laufend).toBe(-10);
+    expect(waehle("S05", "vize").teamCaptains!.find((c) => c.teamId === TEAM)!.vizePlayerId).toBe("p1");
+  });
+
+  it("S06: merkt zum Verkauf vor und verkauft nichts", () => {
+    const gs = waehle("S06", "vormerken");
+    expect(gs.seasonState.transferSellMarkers!.map((m) => m.playerId)).toEqual(["p1"]);
+    expect(gs.rosters.some((r) => r.playerId === "p1")).toBe(true);
+  });
+
+  it("S07: Versprechen wird in der neuen Saison abgerechnet, gehalten und gebrochen", () => {
+    const beantwortet = waehle("S07", "zusagen");
+    const neueSaison = (imKader: boolean): GameState => ({
+      ...beantwortet,
+      season: { ...beantwortet.season, id: "season-2", matchdayIds: TAGE },
+      matchdayState: { ...beantwortet.matchdayState, matchdayId: TAGE[0]! },
+      rosters: imKader ? beantwortet.rosters : beantwortet.rosters.filter((r) => r.playerId !== "p1"),
+      seasonState: { ...beantwortet.seasonState, seasonId: "season-2", ereignisse: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } },
+    }) as GameState;
+    for (const [imKader, punkte] of [[true, 3], [false, -14]] as const) {
+      const vorher = neueSaison(imKader);
+      const nachher = ereignisseNachSpieltag(vorher, { saveId: "s", gewertet: 1, naechster: 2 });
+      const nachtrag = ereignisEintraege(nachher).find((e) => e.id.endsWith(":nachtrag"))!;
+      expect(moral(nachher, "p1")! - moral(vorher, "p1")!).toBeCloseTo(punkte, 5);
+      expect(nachtrag.antwort!.wirkung.some((f) => f.art === "fans")).toBe(!imKader);
+      // Nur einmal.
+      expect(ereignisEintraege(ereignisseNachSpieltag(nachher, { saveId: "s", gewertet: 1, naechster: 2 })).filter((e) => e.id.endsWith(":nachtrag"))).toHaveLength(1);
+    }
+  });
+
+  it("S26: nur der Einsatz in der gewuenschten Disziplin haelt die Zusage", () => {
+    const zugesagt = waehle("S26", "zusagen", zustellen("S26"));
+    const id = brief(zugesagt).spielerId!;
+    const nach = (disziplinSeite: "d1" | "d2") => {
+      let gs = zugesagt;
+      gs = { ...gs, seasonState: { ...gs.seasonState, lineupDrafts: [{ teamId: TEAM, seasonId: "season-1", matchdayId: TAGE[6]!, entries: [{ playerId: id, activePlayerId: id, disciplineSide: disziplinSeite }] }] as never } };
+      for (let t = 6; t <= 8; t += 1) gs = ereignisseNachSpieltag(gs, { saveId: "s", gewertet: t, naechster: null });
+      return brief(gs).zusage!;
+    };
+    expect(nach("d1").status).toBe("gehalten");
+    expect(nach("d2").status).toBe("gebrochen");
+  });
+
+  it("S34: die Zusage gilt genau fuer den Spieltag gegen den alten Klub", () => {
+    const gs = waehle("S34", "einsatz");
+    expect(brief(gs).zusage).toMatchObject({ abSpieltag: 6, bisSpieltag: 6, einsaetze: 1 });
+    expect(brief(gs).fristSpieltage).toBe(1);
+  });
+
+  it("S11 kommt nur einmal je Spieler, S07 nie bei Spielern in der letzten Saison", () => {
+    const gs = zustellen("S11");
+    expect(EREIGNIS_VORLAGEN.S11.baue(ctx(gs))).toBeNull();
+    const mitEnde = FAELLE.S07!();
+    mitEnde.seasonState.karriereBuch = { seasonId: "season-1", entscheidungen: [{ playerId: "p1", teamId: TEAM, ende: true }] } as never;
+    expect(EREIGNIS_VORLAGEN.S07.baue(ctx(mitEnde))).toBeNull();
+  });
+
+  it("Texte kommen ohne Fuerwort fuer den Spieler aus und sind fuer jedes Geschlecht gleich", () => {
+    for (const [nr, fall] of Object.entries(FAELLE) as [EreignisNr, () => GameState][]) {
+      const texte = (gender: string) => {
+        const gs = fall();
+        gs.players = gs.players.map((p) => ({ ...p, gender }));
+        const b = EREIGNIS_VORLAGEN[nr].baue(ctx(gs))!;
+        return [b.titel, ...b.text, ...b.optionen.map((o) => `${o.label} ${o.detail}`)].join(" ");
+      };
+      expect(texte("m")).toBe(texte("f"));
+      expect(texte("n")).toBe(texte("f"));
+      expect(texte("m"), nr).not.toMatch(/\b(ihn|ihm|seine[mnr]?|ihre[mnr]?)\b/i);
+    }
+  });
+});
+
+describe("Spieler-Ereignisse: Takt und KI", () => {
+  it("seltene Anlaesse gehen vor, T07 ist der Rueckfall, Reihenfolge je Team fest", () => {
+    const liste = spielerKandidaten(ctx(spielstand()));
+    expect(liste.slice(0, 3)).toEqual(["S11", "S01", "S34"]);
+    expect(liste.at(-1)).toBe("T07");
+    expect(spielerKandidaten(ctx(spielstand()))).toEqual(liste);
+    expect(new Set(liste).size).toBe(liste.length);
+  });
+
+  it("KI waehlt nach dem Sportchef, verspricht nie etwas und delegierte Menschen zahlen nie", () => {
+    const gs = zustellen("S01", STRAFE(spielstand({ controlMode: "ai" })));
+    const e = brief(gs);
+    expect(e.antwort?.von).toBe("ki");
+    const offen = zustellen("S01");
+    const eintrag = brief(offen) as EreignisEintrag;
+    expect(spielerKiOption(offen, eintrag, offen.teams[0]!, true)).not.toBe("uebernehmen");
+    const zusage = zustellen("S26");
+    expect(spielerKiOption(zusage, brief(zusage), zusage.teams[0]!, false)).not.toBe("zusagen");
+    expect(gmWert([{ art: "kasse", betrag: 1, an: "x" }], { finances: 10 })).toBeLessThan(gmWert([{ art: "kasse", betrag: 1, an: "x" }], { finances: 0 }));
+  });
+
+  it("gleicher Takt wie vorher: ein Spieler-Brief je Halbserie", () => {
+    let gs = spielstand({ spieltag: 1, moral: { p1: 20 } });
+    for (let t = 1; t <= 20; t += 1) {
+      gs = { ...gs, matchdayState: { ...gs.matchdayState, matchdayId: TAGE[t - 1]! } };
+      gs = ereignisseNachSpieltag(gs, { saveId: "s", gewertet: t, naechster: t < 20 ? t + 1 : null });
+    }
+    const spieler = ereignisEintraege(gs).filter((e) => e.teamId === TEAM && e.platz === "spieler");
+    expect(spieler.length).toBeLessThanOrEqual(2);
+    expect(mitEreignisBuch(gs, ereignisEintraege(gs))).toEqual(gs);
+  });
+});

@@ -10,7 +10,8 @@ import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { beantworteEreignis, bucheMoral, istBezahlbar, kostenVon, wirkungFuer } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
-import { EREIGNIS_VORLAGEN, aufgestelltAm, kader, saat, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
+import { EREIGNIS_VORLAGEN, kader, saat, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
+import { einsatzGezaehlt, pruefeVersprechen, spielerKandidaten, spielerKiOption, zusageUnmoeglich } from "@/lib/ereignisse/takt-spieler";
 import type { EreignisEbene, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 
 /** So viele Spieltage bleibt ein Brief offen, dann gilt die Standardantwort. */
@@ -66,6 +67,8 @@ export function kiWert(folgen: EreignisFolge[]): number {
 
 function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): string {
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
+  const spielerWahl = spielerKiOption(gameState, eintrag, team, delegierterMensch);
+  if (spielerWahl) return spielerWahl;
   if (KI_RECHNET.has(eintrag.katalogNr)) {
     // Delegierte Menschen nie mit Geld.
     const darfZahlen = (o: EreignisOption) => !o.folgen.some((f) => f.art === "kasse") || (!delegierterMensch && (team.cash ?? 0) >= KI_RECHNET_AB_KASSE && istBezahlbar(gameState, team.teamId, o));
@@ -96,7 +99,7 @@ function kiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): s
   if (team.teamId !== NULA_TEAM_ID || !gameState.rosters.some((r) => r.teamId === NULA_TEAM_ID && r.playerId === NULA_PLAYER_ID)) return ueblich;
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
   const wahl = (eintrag.optionen ?? [])
-    .filter((o) => !o.folgen.some((f) => f.art === "zusage"))
+    .filter((o) => !o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt"))
     .filter((o) => istBezahlbar(gameState, team.teamId, o) && !(delegierterMensch && kostenVon(o.folgen) > 0))
     .map((o) => {
       const wirkung = wirkungFuer(gameState, eintrag, o);
@@ -148,7 +151,7 @@ export function stelleBriefZu(gameState: GameState, ctx: EreignisKontext, nr: Er
     kacheln: brief.kacheln,
     optionen: brief.optionen,
     standardOptionId: brief.standardOptionId,
-    fristSpieltage: mitFrist ? EREIGNIS_FRIST_SPIELTAGE : null,
+    fristSpieltage: mitFrist ? (brief.fristSpieltage ?? EREIGNIS_FRIST_SPIELTAGE) : null,
   };
   let stand = mitEreignisBuch(gameState, [...ereignisEintraege(gameState), eintrag]);
   const recht = antwortRechtVon(gameState, team);
@@ -183,7 +186,7 @@ function zieheFuerTeam(gameState: GameState, ctx: EreignisKontext, team: Team): 
     if (ctx.spieltag < platzSpieltag({ saveId: ctx.saveId, seasonId: ctx.seasonId, teamId: ctx.teamId, platz, halbserie: ctx.halbserie, laenge })) continue;
     if (offen >= EREIGNIS_MAX_OFFEN) continue;
     let kandidaten: EreignisNr[];
-    if (platz === "spieler") kandidaten = saat(`${ctx.saveId}|${ctx.seasonId}|${ctx.teamId}|${ctx.halbserie}|wahl`) % 2 ? ["S03", "S16", "T07"] : ["S16", "S03", "T07"];
+    if (platz === "spieler") kandidaten = spielerKandidaten(ctx);
     else if (platz === "team") kandidaten = ["T06", "T05", "T07"];
     else {
       // Beide Lagen je Saison einmal, Reihenfolge aus der Saat, fuer alle Klubs gleich.
@@ -206,10 +209,10 @@ function rechneZusagenAb(gameState: GameState, gewertet: number): GameState {
     const z = e.zusage;
     if (e.seasonId !== saison || !z || z.status !== "offen" || gewertet < z.abSpieltag) continue;
     let einsaetze = 0;
-    for (let t = z.abSpieltag; t <= Math.min(gewertet, z.bisSpieltag); t += 1) if (aufgestelltAm(stand, e.teamId, t)?.has(z.spielerId)) einsaetze += 1;
+    for (let t = z.abSpieltag; t <= Math.min(gewertet, z.bisSpieltag); t += 1) if (einsatzGezaehlt(stand, e.teamId, z, t)) einsaetze += 1;
     const imKader = kader(stand, e.teamId).some((p) => p.id === z.spielerId);
     const verletzt = (stand.seasonState.playerAvailabilityState ?? []).some((a) => a.playerId === z.spielerId && a.teamId === e.teamId && a.injuryStatus === "injured");
-    const status = einsaetze >= z.einsaetze ? "gehalten" : !imKader || verletzt ? "entfallen" : gewertet >= z.bisSpieltag ? "gebrochen" : "offen";
+    const status = einsaetze >= z.einsaetze ? "gehalten" : !imKader || verletzt || zusageUnmoeglich(stand, z) ? "entfallen" : gewertet >= z.bisSpieltag ? "gebrochen" : "offen";
     const zusage = { ...z, stand: einsaetze, status, ...(status === "offen" ? {} : { geschlossenSpieltag: gewertet + 1 }) } as const;
     stand = mitEreignisBuch(stand, ereignisEintraege(stand).map((x) => (x.id === e.id ? { ...x, zusage } : x)));
     if (status === "gehalten" || status === "gebrochen") stand = bucheMoral(stand, [z.spielerId], status === "gehalten" ? z.gehalten : z.gebrochen);
@@ -255,6 +258,7 @@ export function ereignisseNachSpieltag(gameState: GameState, input: { saveId: st
   if (!ereignisseAktivFuer(gameState) || input.gewertet < 1) return gameState;
   let stand = rechneZusagenAb(gameState, input.gewertet);
   stand = schliesseAbgelaufene(stand, input.saveId, input.naechster);
+  if (input.naechster != null) stand = pruefeVersprechen(stand, { saveId: input.saveId, spieltag: input.naechster });
   if (input.naechster != null) stand = ziehEreignisse(stand, { saveId: input.saveId, spieltag: input.naechster });
   return stand;
 }
