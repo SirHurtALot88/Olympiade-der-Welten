@@ -76,6 +76,7 @@ import VormerkListe from "./VormerkListe";
 import { KonkurrenzKasten } from "@/app/foundation/shared/KonkurrenzKasten";
 import { konkurrenzVormerkung, type Konkurrenz } from "@/lib/market/konkurrenz";
 import { pronomen } from "@/lib/text/pronomen";
+import { useWunschGehaelter, type MarktZeileMitWunsch } from "./wunsch-gehalt";
 import { betragC, begrenze, de, jeSpieltag, mwSortWert, mwSpanneText, mwVerschleiert, rangText } from "./tm-format";
 import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
@@ -208,6 +209,25 @@ const KAUF_VORMERK_GRUND: Record<string, string> = {
   budget_reicht_nicht: "Das Budget reicht nicht: Preis von heute, abzüglich dessen, was für andere Vormerkungen schon reserviert ist.",
 };
 
+/** Das Gehalt zum Wunschvertrag ist noch unterwegs (`useWunschGehaelter`). */
+function gehaltOffen(item: TransfermarktFreeAgentItem) {
+  return Boolean((item as MarktZeileMitWunsch).gehaltOffen);
+}
+
+/** Unter dem Gehalt im Kasten: weichen die Vertragsjahre ab (vorne oder hinten schwer), stehen beide Zahlen da. */
+function gehaltZeile(item: TransfermarktFreeAgentItem) {
+  if (gehaltOffen(item)) return "wird berechnet";
+  const wunsch = (item as MarktZeileMitWunsch).wunsch;
+  if (wunsch && Math.abs(wunsch.erstesJahr - wunsch.jeSaison) >= 0.05) return `1. Saison · Ø ${de(wunsch.jeSaison, 1)} C über ${wunsch.laufzeit} Saisons`;
+  return `je Saison · ${de(jeSpieltag(item.salary) ?? 0, 2)} C je Spieltag`;
+}
+
+function wunschHinweis(item: TransfermarktFreeAgentItem) {
+  const wunsch = (item as MarktZeileMitWunsch).wunsch;
+  if (!wunsch) return undefined;
+  return `Sein Wunschvertrag: ${wunsch.laufzeit} Saison${wunsch.laufzeit === 1 ? "" : "s"}, je Saison ${wunsch.plan.map((wert) => de(wert, 1)).join(" / ")} C. So wird gebucht, wenn du nichts änderst.`;
+}
+
 export default function TransfermarktModern(props: TransfermarktModernProps) {
   const {
     defaultSaveId,
@@ -339,6 +359,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     neuLaden,
     roomContext: props.roomContext,
   });
+  // GEZEIGT = GEBUCHT (22.12.): Gehalt je Zeile = was sein Wunschvertrag bucht (`wunsch-gehalt.ts`), nicht das Grundgehalt des Feeds.
+  const gehaelter = useWunschGehaelter({ items: feed.items, saveId: defaultSaveId, teamId, stand: neuLaden, aktiv: source === "sqlite" });
 
   // ALTER (19.12., Regel `alterRegel`): steht VOR der Rasse in der kleinen Zeile (bei Platzmangel faellt die Rasse hinten weg, nicht das Alter); ohne Lebenslauf nichts.
   const alterKontext = useFoundationStateOptional()?.gameState ?? null;
@@ -401,7 +423,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   );
 
   // ---------------------------------------------------------------- Zeilen (alles aus der SICHT)
-  const zeilen = useMemo<Zeile[]>(() => feed.items.map((item) => ({ item, sicht: baueSpielerSicht(item, { nebelAus }) })), [feed.items, nebelAus]);
+  const zeilen = useMemo<Zeile[]>(() => gehaelter.items.map((item) => ({ item, sicht: baueSpielerSicht(item, { nebelAus }) })), [gehaelter.items, nebelAus]);
   const merkliste = useMemo(() => new Set(props.wishlistPlayerIds ?? []), [props.wishlistPlayerIds]);
   const auftragsFunde = useMemo(() => new Set(props.scoutingAuftragFundIds ?? []), [props.scoutingAuftragFundIds]);
   const cash = feed.teamContext?.teamCash ?? team?.cash ?? null;
@@ -475,6 +497,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const seite = begrenze(blatt, 0, seiten - 1);
   const sichtbar = gefiltert.slice(seite * SEITE, seite * SEITE + SEITE);
   const fokus = zeilen.find((z) => z.item.playerId === fokusId) ?? gefiltert[0] ?? null;
+
+  const { setzeVorrang } = gehaelter;
+  useEffect(() => setzeVorrang([...(fokus ? [fokus.item.playerId] : []), ...sichtbar.map((z) => z.item.playerId), ...pins]));
 
   function waehle(id: string, name: string) {
     setFokusId(id);
@@ -876,7 +901,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                         </small>
                       </span>
                     ) : (
-                      <span className="re"><b className="t">{de(it.salary ?? 0, 1)}</b><small style={{ display: "block", color: "var(--stumm)", fontSize: "calc(.7 * var(--u))" }}>{de(jeSpieltag(it.salary) ?? 0, 2)}/Spieltag</small></span>
+                      <span className="re" data-testid="tm-gehalt"><b className="t">{gehaltOffen(it) ? "…" : de(it.salary ?? 0, 1)}</b><small style={{ display: "block", color: "var(--stumm)", fontSize: "calc(.7 * var(--u))" }}>{gehaltOffen(it) ? "" : `${de(jeSpieltag(it.salary) ?? 0, 2)}/Spieltag`}</small></span>
                     )}
                     {eng ? null : <RangAnzeige w={w} />}
                     {eng ? null : <span className="ak">
@@ -1052,7 +1077,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             onVorstandAktion={props.onVorstandAktion ?? null}
             darfVerwalten={darfVerwalten}
             onErstVerkaufen={() => { setDialog(null); setAnsicht("verkauf"); }}
-            onSchliessen={() => { setDialog(null); props.onCloseOfferPanel?.(); }}
+            onSchliessen={() => { gehaelter.vergiss(z.item.playerId); setDialog(null); props.onCloseOfferPanel?.(); }}
             onAbgeschlossen={async ({ gameStateAfter }) => {
               setDialog(null);
               props.onCloseOfferPanel?.();
@@ -1210,7 +1235,7 @@ function FokusSpieler(props: {
           {it.forderungMarkt ? (
             <div title={it.forderungMarkt.hover} data-testid="tm-fokus-forderung-jetzt"><small>Forderung jetzt</small><strong className="t">{de(it.forderungMarkt.jetzt, 1)} C</strong><em>normal <s>{de(it.forderungMarkt.normal, 1)} C</s> · je Saison</em></div>
           ) : (
-            <div><small>Forderung</small><strong className="t">{de(it.salary ?? 0, 1)} C</strong><em>je Saison · {de(jeSpieltag(it.salary) ?? 0, 2)} C je Spieltag</em></div>
+            <div title={wunschHinweis(it)} data-testid="tm-fokus-gehalt"><small>Forderung</small><strong className="t">{gehaltOffen(it) ? "…" : `${de(it.salary ?? 0, 1)} C`}</strong><em>{gehaltZeile(it)}</em></div>
           )}
           <div><small>≈ PP</small><strong className="t">{pp ? pp.text.replace("≈ ", "") : "—"}</strong><em>je Einsatz in {disziplinNamen[disziplin]} · Näherung</em></div>
         </div>
