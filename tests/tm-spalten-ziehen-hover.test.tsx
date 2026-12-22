@@ -83,8 +83,8 @@ describe("Bildstufen im Transfermarkt", () => {
   const por = TM_SPALTEN.find((d) => d.id === "por")!;
   const nm = TM_SPALTEN.find((d) => d.id === "nm")!;
 
-  it("Klein ist der Standard, Mittel und Groß machen die Zeilen höher", () => {
-    expect(TM_BILDSTUFEN[0].u).toBe(por.standard);
+  it("Mittel ist der Standard; Klein füllt wie früher, Mittel und Groß machen die Zeilen höher", () => {
+    expect(TM_BILDSTUFEN[1].u).toBe(por.standard);
     const hoehen = TM_BILDSTUFEN.map((s) => zeilenMinU("por", TM_SPALTEN, { ...standardBreiten(TM_SPALTEN), por: s.u }));
     expect(hoehen[0]).toBe(0);
     expect(hoehen[1]).toBeGreaterThan(0);
@@ -94,7 +94,8 @@ describe("Bildstufen im Transfermarkt", () => {
 
   it("Größere Bilder nehmen der Namensspalte Platz, aber nie unter ihr Minimum und nicht bei selbst gezogener Breite", () => {
     const basis = standardBreiten(TM_SPALTEN);
-    expect(breitenMitBild(basis, TM_SPALTEN)).toBe(basis);
+    const klein = { ...basis, por: TM_BILDSTUFEN[0].u };
+    expect(breitenMitBild(klein, TM_SPALTEN)).toBe(klein);
     expect(breitenMitBild({ ...basis, por: 4.2 }, TM_SPALTEN).nm).toBeCloseTo(nm.standard - 1.5);
     expect(breitenMitBild({ ...basis, por: 9 }, TM_SPALTEN).nm).toBe(nm.min);
     expect(breitenMitBild({ ...basis, por: 6.2, nm: 15 }, TM_SPALTEN).nm).toBe(15);

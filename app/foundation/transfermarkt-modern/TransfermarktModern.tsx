@@ -136,7 +136,7 @@ const STAERKE_SORTEN: Array<{ id: StaerkeSort; text: string; titel: string }> = 
 /** Spalten der Markt-Liste (Breiten in u); per Ziehen anpassbar und je Benutzer gespeichert (Chris 19.11.). */
 export const TM_SPALTEN: SpaltenDef[] = [
   { id: "stern", standard: 1.3, min: 1.3, max: 1.3, fest: true },
-  { id: "por", standard: 2.7, min: 1.6, max: 9 },
+  { id: "por", standard: 4.2, min: 1.6, max: 9, zeilenAb: 2.7 },
   { id: "nm", standard: 12.2, min: 9, max: 24, flex: true },
   { id: "team", standard: 4.2, min: 3.4, max: 14 },
   { id: "alt", standard: 2.2, min: 2, max: 6 },
@@ -149,7 +149,7 @@ export const TM_SPALTEN: SpaltenDef[] = [
   { id: "rang", standard: 4.5, min: 4, max: 10 },
   { id: "ak", standard: 9.8, min: 8, max: 18 },
 ];
-/** Bildstufen zum Anklicken (Chris 22.12.), Porträtbreite in u; dazwischen geht es per Ziehen am Spaltengriff. */
+/** Bildstufen zum Anklicken (Chris 22.12.), Porträtbreite in u, „Mittel“ ist Standard; dazwischen geht es per Ziehen am Spaltengriff. */
 export const TM_BILDSTUFEN = [
   { id: "klein", text: "Klein", u: 2.7 },
   { id: "mittel", text: "Mittel", u: 4.2 },
@@ -159,8 +159,9 @@ export const TM_BILDSTUFEN = [
 export function breitenMitBild(breiten: Record<string, number>, defs: SpaltenDef[]): Record<string, number> {
   const por = defs.find((d) => d.id === "por");
   const nm = defs.find((d) => d.id === "nm");
-  if (!por || !nm || breiten.por <= por.standard || breiten.nm !== nm.standard) return breiten;
-  return { ...breiten, nm: Math.max(nm.min, Math.round((nm.standard - (breiten.por - por.standard)) * 100) / 100) };
+  const ab = por?.zeilenAb ?? por?.standard;
+  if (!por || !nm || ab == null || breiten.por <= ab || breiten.nm !== nm.standard) return breiten;
+  return { ...breiten, nm: Math.max(nm.min, Math.round((nm.standard - (breiten.por - ab)) * 100) / 100) };
 }
 /** Mit Transferliste (TL1) kommt die Spalte „Schnäppchen“ hinter der Ablöse dazu; ohne aktive Regel bleibt die Tabelle wie sie war. */
 const TM_SPALTEN_MIT_LISTE: SpaltenDef[] = TM_SPALTEN.flatMap((d) => (d.id === "abl" ? [d, { id: "sn", standard: 4.2, min: 3.8, max: 9 }] : [d]));
