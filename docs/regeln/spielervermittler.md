@@ -58,7 +58,8 @@ Drei Spieler von Death Peaches (Restvertrag 1): Käufer fanden sich bei Cold Ste
 
 Gilt nur zusammen mit `normalPreis`, für Mensch und KI gleich.
 
-**Letztes Vertragsjahr:** Der Verkaufswert fällt durch den auslaufenden Vertrag bis einschließlich Winterfenster nicht unter 65 % vom Marktwert (vorher 50 %). Nach Vermittler (94 %) und Gebühr bleiben so rund 56 %. Kaufpreis, Angebote und Verkauf lesen dieselbe Zahl, für Mensch, KI und Ausland, deshalb bringt Kaufen und Weiterverkaufen dadurch nichts. Der Abschlag für Überzählige (Abgabedruck) kommt weiter obendrauf.
+**Letztes Vertragsjahr:** Der Verkaufswert fällt durch den auslaufenden Vertrag bis einschließlich Winterfenster nicht unter 65 % vom Marktwert (vorher 50 %). Nach Vermittler (94 %) und Gebühr bleiben so rund 56 %. Kaufpreis, Angebote und Verkauf lesen dieselbe Zahl, für Mensch, KI und Ausland, deshalb bringt Kaufen und Weiterverkaufen dadurch nichts. 
+**Überzählige:** Wer selbst anbietet (Verkaufsfenster, Liste, Vermittler), bekommt keinen Abschlag, nur weil der Spieler im Kader überzählig ist (`angebotenOhneDruck`, `lib/market/abloese-modell.ts`). Ausnahme: echte Geldnot des Klubs (Kassenlage „geldnot“, wie bei den Raten). Das letzte Vertragsjahr drückt weiter, siehe oben.
 
 | | Spielervermittler | Transferliste | Direkte Anfrage ohne Liste |
 |---|---|---|---|

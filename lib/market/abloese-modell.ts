@@ -26,6 +26,9 @@
  * Gerechnet und gezeigt wird weiter nur unter dem Oberschalter `verhandlungNeuFuer` (alt = kein Effekt).
  */
 import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { verkaeuferKassenlage } from "@/lib/finance/abloese-raten";
+import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import { endSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
@@ -280,9 +283,28 @@ export function abloeseFuerMitStufe( // @stellschraube transfer.preise
     jahresgehalt: economy.annualSalary ?? economy.salary,
     nachfrage: options?.nachfrage,
     wechselwunsch: options?.wechselwunsch,
-    abgabedruck: options?.abgabedruck ?? abgabedruckImKader(gameState, player, rosterEntry),
+    abgabedruck: options?.abgabedruck ?? (angebotenOhneDruck(gameState, rosterEntry) ? 0 : abgabedruckImKader(gameState, player, rosterEntry)),
   });
   return { ergebnis, stufe: breakdown.bracket ?? null };
+}
+
+/** VERKAUFSWEGE: hat der Klub echte Geldnot (Kassenlage wie bei den Raten)? Dann bleibt der Abschlag fuer Überzählige. */
+export function inGeldnot(gameState: GameState, teamId: string): boolean {
+  const team = gameState.teams.find((t) => t.teamId === teamId);
+  return team != null && verkaeuferKassenlage(team.cash, kaderJahresgehaltAmSpieltag(gameState, teamId, null)) === "geldnot";
+}
+
+/**
+ * VERKAUFSWEGE (Chris 22.12.: „nie nur 50 %“): wer selbst anbietet, bekommt keinen Abschlag, nur weil der Spieler im Kader überzählig ist.
+ * Gilt fuer die Spieler eines Menschen (Verkaufsfenster, Liste, Vermittler; gezeigt = gebucht) und fuer jeden laufenden Vermittler-Auftrag, nicht bei Geldnot.
+ */
+export function angebotenOhneDruck(gameState: GameState, rosterEntry: Pick<RosterEntry, "id" | "teamId">): boolean {
+  if (!verkaufsWegeAktivFuer(gameState)) return false;
+  const team = gameState.teams.find((t) => t.teamId === rosterEntry.teamId);
+  if (!team) return false;
+  const mensch = (getTeamControlSettings(gameState, team.teamId)?.controlMode ?? (team.humanControlled ? "manual" : "ai")) !== "ai";
+  const auftrag = (gameState.seasonState.verkaufVormerkungen ?? []).some((v) => v.vermittler && v.activePlayerId === rosterEntry.id);
+  return (mensch || auftrag) && !inGeldnot(gameState, team.teamId);
 }
 
 /**
