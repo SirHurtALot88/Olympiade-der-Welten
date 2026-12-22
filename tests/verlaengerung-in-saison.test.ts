@@ -12,6 +12,8 @@ import {
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { waehleSicherungMitZweiJahren } from "@/lib/contracts/kader-sicherung-verlaengerung";
 import { schmerzgrenzeFuer } from "@/lib/contracts/gehalts-schmerzgrenze";
+import { gibSpielerFrei } from "@/lib/contracts/vertrag-freigeben";
+import { bewerteVertraegeFuerKi } from "@/lib/contracts/contract-renewal-service";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 
 function createTeam(partial?: Partial<Team>): Team {
@@ -527,3 +529,19 @@ describe("Verlaengerung-Plan (Stempel verlaengerungPlan, Chris 22.12.)", () => {
   });
 });
 
+
+describe("Freigegebene Spieler (Chris 22.12.)", () => {
+  it("lassen sich nicht verlaengern und gehen am Saisonende ohne Rueckfrage", () => {
+    const save = inSaison({ gespielt: 4, players: [createPlayer("p1")], rosters: [createRosterEntry("p1", { contractLength: 1 })] });
+    const gs = stempleVerlaengerungPlanNeuesSpiel(save.gameState);
+    const r = gibSpielerFrei(gs, { teamId: "A-A", playerId: "p1", von: "mensch", spieltag: 4 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const vorschau = previewContractRenewalAction({ save: { ...save, gameState: r.gameState }, teamId: "A-A", playerId: "p1", action: "renew", contractLength: 2, offeredSalary: 8 });
+    expect(vorschau.ok).toBe(false);
+    expect(vorschau.blockingReasons).toContain("vertrag_freigegeben");
+    const zeile = bewerteVertraegeFuerKi({ ...save, gameState: r.gameState }, r.gameState.rosters)[0]!;
+    expect(zeile.renewalBlockReason).toBe("freigegeben");
+    expect(zeile.recommendedAction).toBe("release");
+  });
+});

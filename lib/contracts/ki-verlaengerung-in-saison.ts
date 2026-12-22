@@ -3,6 +3,7 @@ import {
   bewerteVertraegeFuerKi,
   previewContractRenewalAction,
 } from "@/lib/contracts/contract-renewal-service";
+import { gibSpielerFrei, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import {
   gesamtSpieltage,
   gespielteSpieltage,
@@ -21,6 +22,9 @@ import { createCaptureBatchPersistence } from "@/lib/persistence/capture-batch-p
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
+
+/** So viele Spieler behaelt ein KI-Klub mindestens ohne Freigabe (Spielerschnitt 14 bis 15). */
+const FREIGABE_KADER_UNTEN = 14;
 
 /**
  * KI-VERLAENGERUNG MITTEN IN DER SAISON (Chris 21.11., docs/design/verlaengerung-in-saison-21-11.md).
@@ -45,6 +49,7 @@ export type KiVerlaengerungInSaisonErgebnis = {
   verlaengert: Array<{ teamId: string; playerId: string; laufzeit: number; altesGehalt: number; neuesGehalt: number }>;
   abgelehnt: Array<{ teamId: string; playerId: string; grund: string }>;
   /** Wollte der Klub, bekam er aber nicht (Kasse, Forderung, Spieler lehnt ab, Gehaltstopf). */
+  freigegeben: Array<{ teamId: string; playerId: string }>;
   gescheitert: Array<{ teamId: string; playerId: string; grund: string }>;
 };
 
@@ -86,7 +91,7 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
   saveId: string;
   persistence?: PersistenceService;
 }): KiVerlaengerungInSaisonErgebnis {
-  const ergebnis: KiVerlaengerungInSaisonErgebnis = { geprueft: 0, verlaengert: [], abgelehnt: [], gescheitert: [] };
+  const ergebnis: KiVerlaengerungInSaisonErgebnis = { geprueft: 0, verlaengert: [], abgelehnt: [], gescheitert: [], freigegeben: [] };
   const basis = input.persistence ?? createPersistenceService();
   const seed = basis.getSaveById(input.saveId);
   if (!seed) return ergebnis;
@@ -96,6 +101,21 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
   const deferred = createCaptureBatchPersistence({ delegate: basis, saveId: input.saveId, seed });
   const persistence = deferred.persistence;
   const zeilen = bewerteVertraegeFuerKi(seed, kandidaten);
+
+  const gibFreiWennEntbehrlich = (teamId: string, playerId: string) => {
+    const stand = persistence.getSaveById(input.saveId);
+    if (!stand) return;
+    const kader = stand.gameState.rosters.filter((r) => r.teamId === teamId);
+    const bleibende = kader.filter((r) => !istFreigegeben(stand.gameState, r));
+    if (bleibende.length <= FREIGABE_KADER_UNTEN) return;
+    const mw = new Map(stand.gameState.players.map((p) => [p.id, p.marketValue ?? 0] as const));
+    const eigener = mw.get(playerId) ?? 0;
+    if (kader.filter((r) => (mw.get(r.playerId) ?? 0) > eigener).length < 6) return;
+    const frei = gibSpielerFrei(stand.gameState, { teamId, playerId, von: "ki", spieltag: gespielteSpieltage(stand.gameState) });
+    if (!frei.ok) return;
+    persistence.saveSingleplayerState(input.saveId, frei.gameState);
+    ergebnis.freigegeben.push({ teamId, playerId });
+  };
 
   for (const zeile of zeilen) {
     const save = persistence.getSaveById(input.saveId);
@@ -107,6 +127,8 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
     };
     if (zeile.recommendedAction !== "renew" || !zeile.canRenewEffective) {
       gescheitert(scheiterGrundDerZeile(zeile.renewalBlockReason));
+      // FREIGEBEN (Chris 22.12.): wen die KI aus Wertgruenden nicht behalten will, dem sagt sie es; nie einem der sechs Wertvollsten, nie bei Geldmangel.
+      if (zeile.renewalBlockReason === "heuristic" || zeile.renewalBlockReason === "bad_value") gibFreiWennEntbehrlich(zeile.teamId, zeile.playerId);
       continue;
     }
     const laufzeit = zeile.recommendedLength;

@@ -1,5 +1,6 @@
 "use client";
 
+import { darfFreigegebenWerden, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import { useMemo } from "react";
 
 import type { AngebotKlauseln } from "@/lib/data/olyDataTypes";
@@ -23,6 +24,8 @@ export type AngebotWeg = {
   /** Das aktive Team des Managers (der Kaeufer); `null`, wenn keins steuerbar ist. */
   meinTeamId: string | null;
   /** `klauseln` (S7): Weiterverkaufsanteil und Einsatz-Bonus im Gebot (nur mit Stempel `verhandlungKlauseln`). */
+  /** FREIGEBEN (Chris 22.12.): dem eigenen Spieler sagen, dass nicht verlaengert wird, oder das zuruecknehmen. */
+  freigabe?: (teamId: string, playerId: string, action: "freigeben" | "zuruecknehmen") => Promise<{ ok: boolean; reason: string | null }>;
   /** VORVERTRAG (22.12.): Spieler mit auslaufendem Vertrag direkt ansprechen (lesen, bieten, zurueckziehen). */
   vorvertrag?: (
     playerId: string,
@@ -97,6 +100,8 @@ export function TabVertrag({
   modell: SpielerprofilModell;
   aktionen: VertragsAktionen;
 }) {
+  const eintrag = modell.gameState?.rosters.find((r) => r.playerId === data.playerId) ?? null;
+  const frei = modell.gameState != null && istFreigegeben(modell.gameState, eintrag);
   const jeSpieltag = gehaltJeSpieltag(data.salary);
   const gespielt = useMemo(() => {
     const gameState = modell.gameState;
@@ -237,15 +242,20 @@ export function TabVertrag({
           {!vertragslos && !aktionen.steuerbar && aktionen.angebotWeg && modell.gameState ? (
             <VerhandlungsStart data={data} gameState={modell.gameState} modell={modell} weg={aktionen.angebotWeg} />
           ) : null}
+          {frei ? (
+            <span className="spr-marke" data-testid="spielerprofil-freigabe-marke">
+              Vertrag läuft aus: der Klub verlängert nicht
+            </span>
+          ) : null}
           {/* Bei Spielern anderer Teams gibt es nichts zu verlängern oder zu verkaufen: keine ausgegrauten Knöpfe. */}
           {modell.fremdesTeam ? null : (
           <div className="spr-knreihe">
             <button
               type="button"
-              className={`spr-kn is-gold${!aktionen.darfHandeln || vertragslos ? " is-zu" : ""}`}
-              disabled={!aktionen.darfHandeln || vertragslos}
+              className={`spr-kn is-gold${!aktionen.darfHandeln || vertragslos || frei ? " is-zu" : ""}`}
+              disabled={!aktionen.darfHandeln || vertragslos || frei}
               onClick={aktionen.onVerlaengern}
-              title={aktionen.grundGesperrt ?? "Verlängerung verhandeln"}
+              title={frei ? "Freigegeben: erst zurücknehmen" : aktionen.grundGesperrt ?? "Verlängerung verhandeln"}
               data-testid="spielerprofil-verlaengern"
             >
               Verlängern
@@ -260,6 +270,20 @@ export function TabVertrag({
             >
               Verkaufen
             </button>
+            {aktionen.angebotWeg?.freigabe && eintrag && aktionen.darfHandeln && (frei || darfFreigegebenWerden(modell.gameState!, eintrag)) ? (
+              <button
+                type="button"
+                className="spr-kn"
+                onClick={() => {
+                  const zurueck = frei;
+                  if (!window.confirm(zurueck ? "Freigabe zurücknehmen? Ein Teil der schlechten Stimmung bleibt, die Forderung steigt." : "Freigeben? Ihr verlängert nicht, andere Klubs dürfen sofort reden, die Stimmung sinkt.")) return;
+                  void aktionen.angebotWeg?.freigabe?.(eintrag.teamId, data.playerId, zurueck ? "zuruecknehmen" : "freigeben");
+                }}
+                data-testid="spielerprofil-freigeben"
+              >
+                {frei ? "Zurücknehmen" : "Freigeben"}
+              </button>
+            ) : null}
           </div>
           )}
           <span className="spr-gk">Forderungen</span>

@@ -7,6 +7,7 @@ import { istLetzteSaison } from "@/lib/alter/karriere-ende";
 import { gesamtSpieltage, gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
+import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 
 /** Vorschlaege (ungemessen). */
 export const VORVERTRAG = {
@@ -36,6 +37,13 @@ export function vorvertragFensterOffen(gameState: GameState): boolean {
   const mitte = mittelSpieltagNummer(gameState);
   const gespielt = gespielteSpieltage(gameState);
   return mitte != null && gespielt >= mitte && gespielt < gesamtSpieltage(gameState);
+}
+
+/** Wie `vorvertragFensterOffen`, aber wer freigegeben ist, darf schon vorher angesprochen werden. */
+export function vorvertragFensterOffenFuer(gameState: GameState, eintrag: RosterEntry | null | undefined): boolean {
+  if (vorvertragFensterOffen(gameState)) return true;
+  if (!vorvertragAktivFuer(gameState) || !istFreigegeben(gameState, eintrag)) return false;
+  return (gameState.gamePhase ?? "season_active") === "season_active" && gespielteSpieltage(gameState) < gesamtSpieltage(gameState);
 }
 
 export function vorvertraegeDerSaison(gameState: GameState): VorvertragRecord[] {
@@ -108,8 +116,8 @@ export function legeAuslandVorvertragAn(
   gameState: GameState,
   input: { klubId: string; klubName: string; playerId: string; mw: number; gehalt: number; laufzeit: number },
 ): GameState {
-  if (!vorvertragFensterOffen(gameState)) return gameState;
   const eintrag = gameState.rosters.find((r) => r.playerId === input.playerId);
+  if (!vorvertragFensterOffenFuer(gameState, eintrag)) return gameState;
   if (!eintrag || !vorvertragAnsprechbar(gameState, eintrag) || !(eintrag.salary > 0) || input.gehalt < eintrag.salary) return gameState;
   if (vorvertragOffeneAngebote(gameState, input.playerId).some((v) => v.zielTeamId === input.klubId)) return gameState;
   const referenzGehalt = eintrag.salary;

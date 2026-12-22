@@ -9,10 +9,11 @@
  * Rechte und Phase kommen als fertige Knopf-Stati von der Team-Seite (`verlaengernStatus`, `verkaufenStatus`); hier wird nichts
  * selbst entschieden. Rechte fuer fremde Teams fehlen, die Knoepfe sind dort grau mit Hinweis.
  */
+import { darfFreigegebenWerden, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
@@ -88,6 +89,7 @@ export default function TeamVertraege({
   statusVerkaufen,
   onVerlaengern,
   onVerkaufen,
+  onFreigabe,
   onOpenSpieler,
   onOpenBereich,
   kasse,
@@ -117,12 +119,27 @@ export default function TeamVertraege({
   statusVerkaufen: (z: VertragsZeile) => KnopfStatus;
   onVerlaengern: (z: VertragsZeile) => void;
   onVerkaufen: (z: VertragsZeile) => void;
+  onFreigabe?: (z: VertragsZeile, action: "freigeben" | "zuruecknehmen") => Promise<{ ok: boolean; reason: string | null }>;
   onOpenSpieler: (z: VertragsZeile) => void;
   onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
   /** Kasse des Teams (fremde Teams nur als Spanne gezeigt). */
   kasse: number | null;
 }) {
   const wahl = useZeilenWahl();
+  const [freigabeLaeuft, setFreigabeLaeuft] = useState(false);
+  const [freigabeMeldung, setFreigabeMeldung] = useState<string | null>(null);
+  const freigabe = async (z: VertragsZeile, action: "freigeben" | "zuruecknehmen") => {
+    if (!onFreigabe) return;
+    const frage =
+      action === "freigeben"
+        ? `${z.name} freigeben? Ihr verlängert nicht: andere Klubs dürfen sofort mit dem Spieler reden, die Stimmung sinkt. Zurücknehmen geht, kostet aber Vertrauen.`
+        : `Freigabe für ${z.name} zurücknehmen? Ein Teil der schlechten Stimmung bleibt bis Saisonende, die Forderung steigt.`;
+    if (!window.confirm(frage)) return;
+    setFreigabeLaeuft(true);
+    const antwort = await onFreigabe(z, action);
+    setFreigabeLaeuft(false);
+    setFreigabeMeldung(antwort.ok ? null : "Das ging gerade nicht (Vertrag schon unterschrieben oder keine Rechte).");
+  };
   const mitForderungen = eigenesTeam && (forderungen?.size ?? 0) > 0;
   // VK_WEG (Stempel `vkWeg`, Chris 21.12.): keine Spalten Verkaufspreis und Netto bei Verkauf; der Marktwert bleibt.
   const vkWeg = VK_ANZEIGE_WEG;
@@ -207,6 +224,7 @@ export default function TeamVertraege({
                 const verk = statusVerkaufen(z);
                 const anteil = anteilAmGehalt(z.gehalt, summeGehalt);
                 const eintrag = gameState.rosters.find((r) => r.id === z.entryId);
+                const frei = istFreigegeben(gameState, eintrag);
                 return (
                   <tr key={z.id} {...wahl.zeile(z.id, z.verletzt ? "verl" : undefined)} data-testid="team-vertrag-zeile" data-player-id={z.playerId}>
                     <td className="l">
@@ -228,6 +246,11 @@ export default function TeamVertraege({
                                 </span>
                               ) : null;
                             })()}
+                            {frei ? (
+                              <span className="tsm-tag a" style={{ marginLeft: 8 }} title="Der Klub verlängert nicht. Andere Klubs dürfen schon mit ihm reden." data-testid="team-vertrag-freigabe-marke">
+                                Vertrag läuft aus
+                              </span>
+                            ) : null}
                           </b>
                           <span className="tsm-sm">
                             <span className="tsm-kt" style={farbe ? ({ "--kf": farbe.farbe } as CSSProperties) : undefined}>
@@ -303,9 +326,14 @@ export default function TeamVertraege({
                     {eigenesTeam ? (
                       <td className="r" onClick={(e) => e.stopPropagation()}>
                         <span className="tsv-akt">
-                          <button type="button" className="tsm-knopf" disabled={!verl.aktiv} title={verl.titel} onClick={() => onVerlaengern(z)} data-testid="team-vertrag-verlaengern">
+                          <button type="button" className="tsm-knopf" disabled={!verl.aktiv || frei} title={frei ? "Freigegeben: erst zurücknehmen" : verl.titel} onClick={() => onVerlaengern(z)} data-testid="team-vertrag-verlaengern">
                             Verlängern
                           </button>
+                          {onFreigabe && (frei || darfFreigegebenWerden(gameState, eintrag)) ? (
+                            <button type="button" className="tsm-knopf" disabled={freigabeLaeuft} title={frei ? "Doch behalten: kostet Vertrauen" : "Dem Spieler sagen, dass ihr nicht verlängert"} onClick={() => void freigabe(z, frei ? "zuruecknehmen" : "freigeben")} data-testid="team-vertrag-freigeben">
+                              {frei ? "Zurücknehmen" : "Freigeben"}
+                            </button>
+                          ) : null}
                           <button type="button" className="tsm-knopf tsv-verk" disabled={!verk.aktiv} title={verk.titel} onClick={() => onVerkaufen(z)} data-testid="team-vertrag-verkaufen">
                             Verkaufen
                           </button>
@@ -318,6 +346,7 @@ export default function TeamVertraege({
             </tbody>
           </table>
         </div>
+        {freigabeMeldung ? <p className="tsv-fuss" data-testid="team-vertrag-freigabe-meldung">{freigabeMeldung}</p> : null}
         <footer className="tsv-fuss">Verlängern führt in die Verhandlung (nur im letzten Vertragsjahr) · Verkaufen öffnet das Verkaufsfenster{vkWeg ? " und zeigt dort den Marktwert und die Ablöse" : " und zeigt dort die Einschätzung"}</footer>
       </BcPanel>
 

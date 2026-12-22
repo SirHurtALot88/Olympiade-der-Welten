@@ -549,6 +549,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   bieteFuerSpieler,
   spielerGespraechAktion,
   vorvertragAktion,
+  freigabeAktion,
   wunschFuerSpieler,
   persistenceError,
   playerBracketCounts,
@@ -748,6 +749,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   /** ANGEBOT AN EIN ANDERES TEAM (20.12.): Profil und Kurzprofil bieten ueber den Weg der Shell (aktives Team als Kaeufer). */
   const angebotWeg = {
     meinTeamId: activeManagerTeamId ?? null,
+    freigabe: freigabeAktion,
     vorvertrag: (playerId: string, aktion: "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck", daten?: { gehalt?: number; laufzeit?: number; angebotId?: string }) =>
       vorvertragAktion(playerId, aktion, daten),
     biete: (playerId: string, betrag: number, raten?: { raten: number; sofort: number }, klauseln?: import("@/lib/data/olyDataTypes").AngebotKlauseln | null) => bieteFuerSpieler(playerId, betrag, raten, klauseln),

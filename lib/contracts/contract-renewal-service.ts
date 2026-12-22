@@ -164,7 +164,7 @@ export type ContractRenewalPreviewRow = {
   recommendedLength: number;
   recommendedContractShape: ContractShape;
   recommendedAction: "renew" | "sell_or_replace" | "release" | "manual_decision" | "no_action";
-  renewalBlockReason: "none" | "cash_gate" | "heuristic" | "morale" | "bad_value" | "manual" | "laufzeit" | null;
+  renewalBlockReason: "none" | "cash_gate" | "heuristic" | "morale" | "bad_value" | "manual" | "laufzeit" | "freigegeben" | null;
   canRenewEffective: boolean;
   /** Wuerde die KI ihn verlaengern, wenn nur die Kasse nicht im Weg stuende? (`kader_sicherung`) */
   willVerlaengern?: boolean;
@@ -1158,6 +1158,7 @@ function buildNegotiationPreviewForRoster(input: {
     salaryDemandFactor: input.salaryDemandFactor ?? null,
     laufzeitNachlass: laufzeitNachlassFuer(gameState),
     schmerzgrenze: schmerzgrenzeFuer(gameState, input.player, input.rosterEntry),
+    priorBadExperience: freigabeZurueckgenommen(gameState, input.rosterEntry),
     ...planBeschriftungsBasis(gameState),
   });
 }
@@ -1451,10 +1452,14 @@ function buildPreviewRow(input: {
       : null;
   // LAUFZEIT-FORDERUNG: lehnt er die (nach Moral und Kasse) moegliche Laufzeit ab, geht er — wie beim Menschen „zum VK ziehen lassen“.
   const laufzeitAbgelehnt = negotiationPreview.laufzeitForderung?.abgelehnt === true;
-  const wouldRenew = !laufzeitAbgelehnt && (vertragswertUrteil ?? wouldRenewHeuristic);
+  // FREIGEGEBEN: der Klub hat gesagt, er verlaengert nicht (auch der Mensch muss nicht mehr entscheiden).
+  const freigegeben = istFreigegeben(save.gameState, entry);
+  const wouldRenew = !freigegeben && !laufzeitAbgelehnt && (vertragswertUrteil ?? wouldRenewHeuristic);
   const recommendedAction =
     tick.nextStatus !== "out_of_contract"
       ? "no_action"
+      : freigegeben
+        ? "release"
       : controlMode === "manual"
         ? "manual_decision"
         : canRenewEffective && wouldRenew
@@ -1464,6 +1469,8 @@ function buildPreviewRow(input: {
   const renewalBlockReason: ContractRenewalPreviewRow["renewalBlockReason"] =
     tick.nextStatus !== "out_of_contract"
       ? null
+      : freigegeben
+        ? "freigegeben"
       : controlMode === "manual"
         ? "manual"
         : recommendedAction === "renew"
@@ -1931,7 +1938,7 @@ export function computeSeasonEndContractTick(
       const verlaengertOhnehin =
         row?.controlMode === "ai" && row.recommendedAction === "renew" && (row.canRenewEffective ?? false) && !geplant && !nichtHaltbar.has(entry.id);
       const will = row?.morale?.contractIntent;
-      const verweigert = row?.renewalBlockReason === "laufzeit" || will === "refuses_extension" || will === "considering_exit";
+      const verweigert = row?.renewalBlockReason === "freigegeben" || row?.renewalBlockReason === "laufzeit" || will === "refuses_extension" || will === "considering_exit";
       const bleibt = !laeuftAus || row?.controlMode === "manual" || Boolean(verlaengertOhnehin);
       const angebot = laeuftAus && row?.controlMode === "ai" && !geplant && !verweigert ? row.renewalSalaryPreview ?? entry.salary : null;
       return {
@@ -1987,7 +1994,7 @@ export function computeSeasonEndContractTick(
         continue;
       }
       const row = rowsByRosterId.get(entry.id);
-      if (row?.controlMode === "manual") {
+      if (row?.controlMode === "manual" && !istFreigegeben(sourceState, entry)) {
         nextRosters.push({
           ...entry,
           contractLength: 0,
@@ -2482,6 +2489,7 @@ export function previewContractRenewalAction(input: {
     !rosterEntry ? "player_not_on_team_roster" : null,
     !renewalEligible ? "renewal_only_allowed_at_contract_end" : null,
     !releaseEligible ? "release_only_allowed_at_expired_contract" : null,
+    input.action === "renew" && istFreigegeben(input.save.gameState, rosterEntry) ? "vertrag_freigegeben" : null,
   ].filter((blocker): blocker is string => Boolean(blocker));
   // Dieselbe Vorgabe wie im Apply-Pfad — sonst rechnet die Vorschau eine andere Laufzeit vor, als
   // danach unterschrieben wird. Siehe die Begruendung an `nextLength`.
@@ -2898,3 +2906,4 @@ export function applyContractRenewalAction(input: {
   };
 }
 import { schmerzgrenzeFuer } from "@/lib/contracts/gehalts-schmerzgrenze";
+import { freigabeZurueckgenommen, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";

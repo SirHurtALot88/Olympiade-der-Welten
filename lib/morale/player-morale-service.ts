@@ -1,4 +1,5 @@
 // Zyklus mit marketing-team (das den Moral-Dienst fuer `moralOhneWerbung` liest) ist gewollt: beide nutzen die Funktionen erst zur Laufzeit.
+import { freigabeMoralPunkte } from "@/lib/contracts/vertrag-freigeben";
 import { DISZIPLINEN_JE_SPIELTAG, ROLLEN_VERSPRECHEN_QUELLE } from "@/lib/market/kaderrolle";
 import { pronomen } from "@/lib/text/pronomen";
 import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
@@ -983,6 +984,12 @@ function computePlayerMorale(input: {
   const reasons: PlayerMoraleReason[] = [];
   const warnings: string[] = [];
   let morale = 50;
+  // FREIGEGEBEN (Chris 22.12.): der Klub verlaengert nicht; je nach Rolle und Charakter trifft das.
+  const freigabe = freigabeMoralPunkte(gameState, rosterEntry, player);
+  if (freigabe !== 0) {
+    morale += freigabe;
+    addReason(reasons, "vertrag_wird_nicht_verlaengert", "Verein verlängert nicht", freigabe, "contract");
+  }
   const relativeContext = buildRelativePlayerContext({
     gameState,
     player,

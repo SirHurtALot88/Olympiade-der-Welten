@@ -3279,6 +3279,10 @@ export type RosterEntry = {
    * Draft-Verlauf), damit sie nicht vom Draft-Weg abhaengt. Siehe `lib/contracts/draft-pick-markierung.ts`.
    */
   draftPickS1?: true;
+  /** FREIGEGEBEN (Chris 22.12., `lib/contracts/vertrag-freigeben.ts`): der Klub verlaengert nicht; gilt nur in dieser Saison bei diesem Team. */
+  nichtVerlaengern?: { seasonId: string; teamId: string; spieltag: number | null; von: "mensch" | "ki" } | null;
+  /** Freigabe zurueckgenommen: halbe Moral-Strafe und hoehere Forderung bis Saisonende. */
+  freigabeZurueckgenommen?: { seasonId: string; teamId: string } | null;
   /**
    * Verlaengerung WAEHREND der Saison (21.11., docs/design/verlaengerung-in-saison-21-11.md).
    *
