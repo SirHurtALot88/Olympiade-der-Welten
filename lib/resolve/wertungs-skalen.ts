@@ -53,6 +53,12 @@ export type WertungsSkalenStempel = {
    * der Saison), gilt `false`: die laufende Saison rechnet zu Ende wie bisher. Nur mit `pp: "c2"` wirksam.
    */
   ppTagesanker?: boolean;
+  /**
+   * PP NACH PLATZ IM FELD (22.12., lib/resolve/pp-tagesanker.ts): `true` = die PP eines Spieltags werden je Disziplin auf dieselbe
+   * Zielverteilung gelegt. Nur NEUE Spiele setzen das Feld; der Saisonwechsel traegt es weiter. Fehlt es, rechnet der Stand wie bisher.
+   * Nur zusammen mit `ppTagesanker` wirksam.
+   */
+  ppTagesverteilung?: boolean;
 };
 
 type Schalter = "an" | "aus" | "aus-sofort" | "roh";
@@ -78,6 +84,17 @@ export function ppSkalaSchalter(): Schalter {
  */
 export function ppTagesankerSchalter(): Exclude<Schalter, "roh"> {
   const s = leseSchalter(process.env.NEXT_PUBLIC_OLY_PP_TAGESANKER) ?? leseSchalter(process.env.OLY_PP_TAGESANKER) ?? "an";
+  return s === "roh" ? "an" : s;
+}
+
+/**
+ * PP-Verteilung-Schalter (`OLY_PP_VERTEILUNG`, nur Server): leer | "an" = neue SPIELE bekommen die Tagesverteilung, "aus" (= "alt") =
+ * neue Spiele ohne (gestempelte rechnen wie gestempelt), "aus-sofort" = Notbremse (ignoriert jeden Stempel).
+ */
+export function ppVerteilungSchalter(): Exclude<Schalter, "roh"> {
+  const roh = (process.env.OLY_PP_VERTEILUNG ?? "").trim().toLowerCase();
+  if (roh === "alt") return "aus";
+  const s = leseSchalter(roh) ?? "an";
   return s === "roh" ? "an" : s;
 }
 
@@ -112,9 +129,17 @@ export function stempleWertungsSkalen<T extends Pick<SeasonState, "seasonId" | "
   return { ...seasonState, wertungsSkalen: wertungsSkalenFuerNeueSaison(id) };
 }
 
-/** Der Stempel eines neuen Saisonstands je Spielmodus: Battle bekommt ihn, Manager keinen (`undefined`). */
-export function wertungsSkalenFuerSpielmodus(gameState: Parameters<typeof istBattleSpielstand>[0], seasonId: string): WertungsSkalenStempel | undefined {
-  return istBattleSpielstand(gameState) ? wertungsSkalenFuerNeueSaison(seasonId) : undefined;
+/**
+ * Der Stempel eines neuen Saisonstands je Spielmodus: Battle bekommt ihn, Manager keinen (`undefined`).
+ * `ppTagesverteilung` (nur neue Spiele) wird aus der laufenden Saison weitergetragen, nie neu gesetzt.
+ */
+export function wertungsSkalenFuerSpielmodus(
+  gameState: (Parameters<typeof istBattleSpielstand>[0] & { seasonState?: Pick<SeasonState, "wertungsSkalen"> | null }) | null | undefined,
+  seasonId: string,
+): WertungsSkalenStempel | undefined {
+  if (!istBattleSpielstand(gameState)) return undefined;
+  const stempel = wertungsSkalenFuerNeueSaison(seasonId);
+  return gameState?.seasonState?.wertungsSkalen?.ppTagesverteilung === true ? { ...stempel, ppTagesverteilung: true } : stempel;
 }
 
 /** Setzt den Stempel beim ANLEGEN eines Spiels. Idempotent: ein Stempel derselben Saison bleibt. */
@@ -123,7 +148,11 @@ export function stempleWertungsSkalenBeimAnlegen(gameState: GameState): GameStat
   if (!seasonId) return gameState;
   if (!istBattleSpielstand(gameState)) return gameState;
   if (gameState.seasonState?.wertungsSkalen?.seasonId === seasonId) return gameState;
-  return { ...gameState, seasonState: stempleWertungsSkalen(gameState.seasonState, seasonId) };
+  const seasonState = stempleWertungsSkalen(gameState.seasonState, seasonId);
+  if (ppVerteilungSchalter() === "an" && seasonState.wertungsSkalen) {
+    seasonState.wertungsSkalen = { ...seasonState.wertungsSkalen, ppTagesverteilung: true };
+  }
+  return { ...gameState, seasonState };
 }
 
 type SkalenQuelle =

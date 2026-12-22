@@ -12,7 +12,7 @@ import { buildArenaMatchSeed, buildBahnPodMatchSeed, buildBattlefieldPodMatchSee
 import { getMiniDmPodsForMatchday, getPodsForMatchday } from "@/lib/season/mini-dm-pod-schedule";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
-import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
+import { ppTagesankerFuer, ppTagesverteilungFuer } from "@/lib/resolve/pp-tagesanker";
 import { climbingFormatFuer } from "@/lib/resolve/climbing-format";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
@@ -53,12 +53,13 @@ import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-m
  * lib/resolve/wertungs-skalen.ts), ist die Vorberechnung veraltet und wird neu gerechnet. In einer
  * alten Saison bleibt der Hash Zeichen fuer Zeichen der alte (kein neuer Schluessel).
  */
-function ppSkalaTeil(gameState: GameState, matchdayId: string): { ppSkala?: "c2"; ppTagesanker?: "t1" } {
+function ppSkalaTeil(gameState: GameState, matchdayId: string): { ppSkala?: "c2"; ppTagesanker?: "t1"; ppTagesverteilung?: "v1" } {
   const modus = ppSkalaModus(gameState, matchdayId);
   if (modus !== "an") return {};
   // PP-TAGESANKER (scharf 22.11., lib/resolve/pp-tagesanker.ts): nur bei gestempeltem Tagesanker
   // ein eigener Schluessel -- ohne Stempel bleibt der Hash Zeichen fuer Zeichen der bisherige.
-  return ppTagesankerFuer(gameState, matchdayId) ? { ppSkala: "c2", ppTagesanker: "t1" } : { ppSkala: "c2" };
+  if (!ppTagesankerFuer(gameState, matchdayId)) return { ppSkala: "c2" };
+  return { ppSkala: "c2", ppTagesanker: "t1", ...(ppTagesverteilungFuer(gameState, matchdayId) ? { ppTagesverteilung: "v1" as const } : {}) };
 }
 
 /**

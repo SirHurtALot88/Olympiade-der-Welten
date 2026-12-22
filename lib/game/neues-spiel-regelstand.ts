@@ -202,7 +202,7 @@ import { stempleVorstandBaufreigabe } from "@/lib/resolve/vorstand-baufreigabe";
 import { stempleKiVorstandVerhandlung } from "@/lib/resolve/ki-vorstand-verhandlung";
 import { stempleBudgetHebel } from "@/lib/resolve/budget-hebel";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
-import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
+import { ppTagesankerFuer, ppTagesverteilungFuer } from "@/lib/resolve/pp-tagesanker";
 import { sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { spielzeitRegelFuer, SPIELZEIT_DISZIPLINEN, stempleSpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
 import { takeshiKursFuer, stempleTakeshiKurs } from "@/lib/resolve/takeshi-kurs";
@@ -290,6 +290,7 @@ export function baueRegelstand(gebaut: GameState): Regelstand {
       pp === "an" ? "PP-Skala C2" : pp === "roh" ? "PP roh" : "PP-Skala alt",
       ergebnisSkalaVersionFuer(g) === "e1" ? "Ergebnisskala E1 (0 bis 10 je Begegnung)" : "Ergebnisskala alt",
       ppTagesankerFuer(g) ? "PP-Tagesanker" : "ohne PP-Tagesanker",
+      ppTagesverteilungFuer(g) ? "PP nach Platz im Feld" : "PP nach gezogenen Referenzen",
       ...(battle ? [wertungEinMassFuer(g) === "neu" ? "Wertung mit einem Maß" : "Wertung wie bisher"] : []),
     ],
   });
