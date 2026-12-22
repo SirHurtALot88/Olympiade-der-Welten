@@ -3151,6 +3151,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             active={isMarketSellPanelOpen}
             hostProps={{
               readMetaSource: readMeta.source,
+              saveId: activeSaveId,
+              roomContext,
               selectedTeam: selectedTeam ?? null,
               marketSellPreview,
               marketSellSubject,

@@ -55,6 +55,20 @@ function makeSummary(overrides: Partial<TransfermarktSellSummary> = {}): Transfe
   } as TransfermarktSellSummary;
 }
 
+// Die Zustaende unten pruefen die Rechenzeilen ohne Spielervermittler (Stempel "alt"); mit ihm zeigt das Fenster die zwei Wege.
+function spielstand(vermittler: "alt" | "neu" = "alt") {
+  return {
+    season: { id: "season-1", currentMatchday: 1, matchdayIds: [] },
+    matchdayState: { status: "open" },
+    players: [],
+    rosters: [],
+    teams: [],
+    transferHistory: [],
+    disciplines: [],
+    seasonState: { seasonId: "season-1", spielervermittler: { seasonId: "season-1", wechsel: [{ ab: null, format: vermittler }] } },
+  } as never;
+}
+
 function makeProps(overrides: Partial<FoundationMarketSellShellHostProps> = {}): FoundationMarketSellShellHostProps {
   return {
     readMetaSource: "sqlite",
@@ -76,7 +90,7 @@ function makeProps(overrides: Partial<FoundationMarketSellShellHostProps> = {}):
     playerRatingsById: new Map(),
     playerSeasonPerformanceMap: new Map(),
     derivationsInput: {
-      gameState: { players: [], rosters: [], teams: [], transferHistory: [], disciplines: [], seasonState: {} } as never,
+      gameState: spielstand(),
       selectedTeamId: "team-cc",
       getPlayerDisplayMarketValue: () => null,
       getRosterEntryDisplayMarketValue: () => null,
@@ -215,6 +229,23 @@ describe("VerkaufsTischHost — Zustände des Verkaufsfensters", () => {
     expect(JSON.stringify(seitenInfoFuer("transfermarkt"))).toContain("Verkaufen ist immer erlaubt");
     expect(knopfGesperrt(html)).toBe(false);
     expect(html).not.toContain("unter 7 Spieler");
+  });
+});
+
+describe("VerkaufsTischHost — mit Spielervermittler nur noch zwei Wege (Chris 22.12.)", () => {
+  it("kein Sofortverkauf und keine Abzuege: Kaufpreis und „Selbst verkaufen“ mit Verkaufswert heute", () => {
+    const basis = makeProps();
+    const html = render({
+      derivationsInput: { ...basis.derivationsInput, gameState: spielstand("neu") },
+      marketSellPreview: makeSummary({
+        abloese: { richtpreis: 17.4, marktwert: 23.2, faktoren: { vertrag: 0.75 }, restSaisons: 1, begrenztDurch: null, abloesefrei: false, hover: "" },
+      } as never),
+    });
+    expect(html).not.toContain('data-testid="tm-verkaufen"');
+    expect(html).toContain("Gekauft für");
+    expect(html).toContain("Selbst verkaufen");
+    expect(html).toContain("Vertragslage −25 %");
+    expect(html).not.toMatch(/Netto|Restgehalt zahlt|Ausstiegsklausel|Richtpreis|undefined|NaN/);
   });
 });
 

@@ -21,7 +21,8 @@ import type { TransfermarktSellSummary } from "@/lib/foundation/tabs/use-market-
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { makePlayer, makeRosterEntry, makeTeam, makeTeamIdentity } from "./_fixtures/game-entity-fixtures";
 
-function verkaufsZustand(spielerId: string): GameState {
+// Ohne Spielervermittler (Stempel "alt") rechnet das Fenster die alten Zeilen Abloese/Restgehalt/Netto; mit ihm zeigt es die zwei Wege.
+function verkaufsZustand(spielerId: string, vermittler: "alt" | "neu" = "alt"): GameState {
   return {
     season: { id: "season-2", name: "Season 2", year: 2, currentMatchday: 1, matchdayIds: ["md-1"], totalMatchdays: 20 },
     gamePhase: "season_active",
@@ -34,7 +35,7 @@ function verkaufsZustand(spielerId: string): GameState {
     disciplines: [],
     transferHistory: [],
     playerProgressionEvents: [],
-    seasonState: { seasonId: "season-2", boardConfidence: {}, loans: [], standings: {}, matchdayResults: [], disciplineResults: [], playerDisciplinePerformances: [], formCards: [], facilityEvents: [], teamFacilities: {} },
+    seasonState: { seasonId: "season-2", spielervermittler: { seasonId: "season-2", wechsel: [{ ab: null, format: vermittler }] }, boardConfidence: {}, loans: [], standings: {}, matchdayResults: [], disciplineResults: [], playerDisciplinePerformances: [], formCards: [], facilityEvents: [], teamFacilities: {} },
   } as unknown as GameState;
 }
 
@@ -83,14 +84,14 @@ const VORSCHAU = {
   },
 } as unknown as TransfermarktSellSummary;
 
-function einschaetzung(preview: TransfermarktSellSummary | null, busy = false, error: string | null = null): string {
+function einschaetzung(preview: TransfermarktSellSummary | null, busy = false, error: string | null = null, vermittler: "alt" | "neu" = "alt"): string {
   return renderToStaticMarkup(
     <VerkaufsEinschaetzungFenster
       subject={{ activePlayerId: "r1", playerId: "p1", playerName: "Test Spieler", className: "POW", race: "Mensch", portraitUrl: "/p.png" }}
       preview={preview}
       busy={busy}
       error={error}
-      gameState={verkaufsZustand("p1")}
+      gameState={verkaufsZustand("p1", vermittler)}
       onClose={() => {}}
       onOpenSell={() => {}}
       rahmenRef={{ current: null }}
@@ -115,6 +116,18 @@ describe("Verkaufs-Einschätzung im neuen Stil", () => {
     expect(html).toContain("kurze Restvertragslänge");
     expect(html).toContain('data-testid="roster-sell-peek-open-sell"');
     expect(html).not.toMatch(/Mio|[0-9]M\b|undefined|NaN/);
+  });
+
+  it("mit Spielervermittler: Marktwert, Kaufpreis und „Selbst verkaufen“ statt Sofortverkauf-Rechnung (Chris 22.12.)", () => {
+    const abloese = { richtpreis: 26.1, marktwert: 34.8, faktoren: { vertrag: 0.75 }, restSaisons: 1, begrenztDurch: null, abloesefrei: false, hover: "" };
+    const vorschau = { ...VORSCHAU, activePlayer: { ...VORSCHAU.activePlayer!, purchasePrice: 40 }, abloese } as unknown as TransfermarktSellSummary;
+    const html = einschaetzung(vorschau, false, null, "neu");
+    expect(html).toContain("Gekauft für");
+    expect(html).toContain("Selbst verkaufen");
+    expect(html).toContain("etwa 26,1");
+    expect(html).toContain("−13,9 C gegen den Kaufpreis");
+    expect(html).toContain("Vertragslage −25 %");
+    expect(html).not.toMatch(/Restgehalt zahlt der Verkäufer|Ausstiegsklausel|Richtpreis|undefined|NaN/);
   });
 
   it("Plus und Minus laufen über bc-delta", () => {

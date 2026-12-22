@@ -59,12 +59,17 @@ function vermittlerBieter(
   );
 }
 
-export function fuehreVermittlerAuftraegeAus(input: { saveId: string; persistence: PersistenceService }): VermittlerAuftragErgebnis[] {
+export function fuehreVermittlerAuftraegeAus(input: {
+  saveId: string;
+  persistence: PersistenceService;
+  /** Nur diese Kaderplaetze (Auftrag im offenen Fenster): fremde Auftraege bleiben bis zum Spieltagsabschluss liegen. */
+  nur?: readonly string[];
+}): VermittlerAuftragErgebnis[] {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
   // Wer schon zugesagt ist (angenommenes Angebot), wird nicht vermittelt; der Auftrag bleibt liegen, bis der Wechsel gebucht ist.
   const auftraege = (save.gameState.seasonState.verkaufVormerkungen ?? []).filter(
-    (v) => v.vermittler && !hatZugesagtenWechsel(save.gameState, v.teamId, v.playerId),
+    (v) => v.vermittler && (!input.nur || input.nur.includes(v.activePlayerId)) && !hatZugesagtenWechsel(save.gameState, v.teamId, v.playerId),
   );
   if (auftraege.length === 0 || !isTransferSellPhaseOpen(save.gameState)) return [];
 

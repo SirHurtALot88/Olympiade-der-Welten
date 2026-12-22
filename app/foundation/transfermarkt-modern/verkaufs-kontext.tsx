@@ -10,10 +10,12 @@ import type { TransfermarktSellPreviewSubject, TransfermarktSellSummary, UseMark
 import { classifySellReasonCategory } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
+import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
+import KaderraengeListe from "./KaderraengeListe";
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 
 import { pronomen } from "@/lib/text/pronomen";
-import { betragC, jeSpieltag, rangText } from "./tm-format";
+import { betragC, jeSpieltag } from "./tm-format";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
@@ -66,6 +68,8 @@ export function VerkaufsSpielerSpalte(props: {
   preis: number | null;
   /** VK_WEG (Stempel `vkWeg`): kein „Aktueller VK“, der Preis steht im Fenster als Ablöse. */
   vkWeg?: boolean;
+  /** Der Marktwert steht schon rechts bei den zwei Verkaufswegen (kein Wert doppelt). */
+  ohneMarktwert?: boolean;
 }) {
   const { subject, laufzeit } = props;
   return (
@@ -82,8 +86,12 @@ export function VerkaufsSpielerSpalte(props: {
         <div className="gz"><span>Gehalt je Saison</span><b className="t">{betragC(props.gehalt)}<small>{betragC(jeSpieltag(props.gehalt), 2)} je Spieltag</small></b></div>
         <div className="gz"><span>Vertrag</span><b className="t"><VertragsEnde saison={props.vertragBis} />{laufzeit != null && vertragLaeuftAus(laufzeit) ? <small>läuft aus</small> : null}</b></div>
         {/* Zwei Marktwerte, zwei Namen (Chris-Meldung zuxbr3): der Verkauf rechnet gegen den zum Saisonende EINGEFRORENEN Saison-MW, das Profil zeigt den laufenden. */}
-        <div className="gz" title={SAISON_MW_ERKLAERUNG} data-testid="tm-verkauf-saison-mw"><span>Saison-MW</span><b className="t">{betragC(props.mw)}</b></div>
-        <div className="gz"><span>MW aktuell</span><b className="t">{betragC(props.mwAktuell ?? props.mw)}</b></div>
+        {props.ohneMarktwert ? null : (
+          <>
+            <div className="gz" title={SAISON_MW_ERKLAERUNG} data-testid="tm-verkauf-saison-mw"><span>Saison-MW</span><b className="t">{betragC(props.mw)}</b></div>
+            <div className="gz"><span>MW aktuell</span><b className="t">{betragC(props.mwAktuell ?? props.mw)}</b></div>
+          </>
+        )}
         {props.vkWeg ? null : <div className="gz"><span>Aktueller VK</span><b className="t">{betragC(props.preis)}</b></div>}
       </div>
     </div>
@@ -95,17 +103,15 @@ export function KaderraengeWennErGeht(props: { gameState: UseMarketSellDerivatio
   const { gameState, teamId, playerId } = props;
   const pr = pronomen(gameState.players?.find((p) => p.id === playerId));
   const raenge = useMemo(() => kaderraengeWennErGeht(gameState, teamId, playerId), [gameState, teamId, playerId]);
-  const disziplinNamen = useMemo(() => Object.fromEntries((gameState.disciplines ?? []).map((d) => [d.id, d.name] as const)), [gameState.disciplines]);
+  const teams = useMemo(() => {
+    const liga = getLeagueOf(gameState, teamId);
+    return liga ? getLeagueTeamIds(gameState, liga).length : gameState.teams.length;
+  }, [gameState, teamId]);
   if (raenge.length === 0) return null;
   return (
     <>
       <h4>Kaderränge, wenn {pr.er} geht</h4>
-      <div className="rw" data-testid="tm-verkauf-raenge">
-        {raenge.filter((w) => w.nachherBest !== w.vorher).slice(0, 8).map((w) => (
-          <div key={w.disziplinId}><span>{disziplinNamen[w.disziplinId] ?? w.disziplinId}</span><b className="t">{w.vorher}. → <span className="minus">{rangText(w.nachherBest, w.nachherSchlecht)}</span></b></div>
-        ))}
-        {raenge.every((w) => w.nachherBest === w.vorher) ? <div style={{ gridColumn: "1 / -1" }}><span>Kein Rang ändert sich.</span></div> : null}
-      </div>
+      <KaderraengeListe gameState={gameState} wirkungen={raenge} teams={teams} testId="tm-verkauf-raenge" />
     </>
   );
 }
