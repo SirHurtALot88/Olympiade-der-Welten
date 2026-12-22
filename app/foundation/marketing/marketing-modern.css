@@ -256,10 +256,8 @@
 }
 .mk-aqt small {
   font-size: var(--fin-klein);
+  line-height: 1.2;
   color: var(--bc-leise);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .mk-gt,
 .mk-gs {
