@@ -326,6 +326,21 @@ async function main() {
     persistence.saveSingleplayerState(saveId, { ...g0, seasonState: { ...g0.seasonState, teamControlSettings: neu as never } }, {} as never);
   }
 
+  // `--claude`: Claude spielt fuer ausgewaehlte Klubs mit (scripts/claude-mitspieler/). `--claude-attrappe` = ohne API.
+  let mitspieler: import("./claude-mitspieler/mitspieler").Mitspieler | null = null;
+  if (args.includes("--claude")) {
+    const { erstelleMitspieler } = await import("./claude-mitspieler/mitspieler");
+    mitspieler = erstelleMitspieler({
+      persistence,
+      saveId: saveId!,
+      ordner: path.join(ordner, "claude"),
+      attrappe: args.includes("--claude-attrappe"),
+      deckelUsd: Number(opt("claude-deckel-usd", "9")),
+    });
+    if (!opt("save") || args.includes("--claude-start")) await mitspieler.saisonstart();
+    else mitspieler.nachKauflauf();
+  }
+
   for (let s = 1; s <= saisonen; s += 1) {
     const sStart = Date.now();
     const vor = persistence.getSaveById(saveId)!.gameState;
@@ -356,6 +371,10 @@ async function main() {
       console.log(`Spieltag ${matchdayId} gebucht (${sek(tTage)} s seit Saisonbeginn)`);
       const tM = Date.now();
       const st = await warteMitteFenster(seasonId);
+      if (mitspieler) {
+        await mitspieler.nachSpieltag();
+        mitspieler.berichte();
+      }
       if (!st.startsWith("kein Lauf") && mitteStatus === null) {
         mitteStatus = st;
         laufzeiten.push({ schritt: `S${s} Fenster Saisonmitte (KI kauft/verkauft)`, sek: sek(tM), status: st });
@@ -370,6 +389,11 @@ async function main() {
     if (!(abschluss.ok && abschluss.applied)) throw new Error(`Saisonabschluss: ${abschluss.blockingReasons.join(", ") || "kein Grund"}`);
     laufzeiten.push({ schritt: `S${s} Saisonabschluss`, sek: sek(tAb) });
     kontrollpunkt(`saisonende-s${s}`, saveId, { laufzeiten, mitteFenster: mitteStatus }, "ende", s);
+
+    if (mitspieler) {
+      await mitspieler.saisonende();
+      mitspieler.berichte();
+    }
 
     const tKette = Date.now();
     for (let hop = 1; hop <= 12; hop += 1) {
@@ -388,6 +412,7 @@ async function main() {
       const res = applySeasonEndContractTickMitVerkaufsabsicht(save, vertrag.confirmToken, persistence);
       console.log(`Verlängern: ${res.applied ? `ok (${res.renewedPlayers} verlängert, ${res.releasedPlayers} frei)` : `nicht angewandt ${res.blockingReasons.join(", ")}`}`);
     }
+    mitspieler?.vorSaisonwechsel();
     save = persistence.getSaveById(saveId)!;
     vorschau = await buildPreSeasonWorkflowPreview(save, persistence);
     const setup = vorschau.steps.find((x) => x.stepId === "next_season_setup");
@@ -395,6 +420,7 @@ async function main() {
     if (!gesetzt.applied) throw new Error(`Saisonwechsel nicht angewandt: ${gesetzt.blockingReasons.join(", ")}`);
     laufzeiten.push({ schritt: `S${s} Kette, Verlängern, Saisonwechsel`, sek: sek(tKette) });
 
+    if (mitspieler) await mitspieler.saisonstart();
     const tKauf = Date.now();
     const kickoff = starteKiSaisonstartKaufLaufImHintergrund({ saveId, scope: { room: null, participant: null, activeOwnerId: null }, logPrefix: "[saisonlauf]", persistence });
     let kauflauf: Zeile = { gestartet: kickoff.gestartet, grund: kickoff.grund };
@@ -405,6 +431,7 @@ async function main() {
     }
     laufzeiten.push({ schritt: `S${s + 1} KI-Saisonstart-Kauflauf`, sek: sek(tKauf), ...kauflauf });
     console.log(`KI-Saisonstart-Kauflauf: ${JSON.stringify(kauflauf)}`);
+    mitspieler?.nachKauflauf();
     kontrollpunkt(`saisonstart-s${s + 1}`, saveId, { laufzeiten, kauflauf }, "start", s + 1);
     console.log(`Saison ${s} fertig in ${sek(sStart)} s`);
   }
@@ -426,6 +453,10 @@ async function main() {
       if (!weiter.ok || !weiter.applied) throw new Error(`Spieltagswechsel nach ${matchdayId}: ${weiter.blockingReasons.join(" | ").slice(0, 300)}`);
       console.log(`S2 Spieltag ${tag}/${bisSpieltag} (${matchdayId}) gebucht`);
       await warteMitteFenster(seasonIdN);
+      if (mitspieler) {
+        await mitspieler.nachSpieltag();
+        mitspieler.berichte();
+      }
       if (tag === 1 || tag === bisSpieltag) kontrollpunkt(`s2-spieltag-${tag}`, saveId, { laufzeiten }, "mitte", saisonen + 1);
     }
   }

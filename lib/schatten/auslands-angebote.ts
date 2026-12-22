@@ -18,6 +18,7 @@
  * DECKEL (gegen Ausbluten): je Team hoechstens `AUSLAND_MAX_VERKAUF_JE_TEAM` Verkauf und `AUSLAND_MAX_ANGEBOTE_JE_TEAM` Angebote je Saison;
  * in der ganzen Liga hoechstens `AUSLAND_MAX_VERKAUF_LIGA` Verkaeufe und `AUSLAND_VOLUMEN_ANTEIL` der Marktwert-Summe aller Kader.
  */
+import { beraterHaken } from "@/lib/ai/berater-haken";
 import { vorvertragAltersGrenzeFuer } from "@/lib/market/vorvertrag-alter";
 import { legeAuslandVorvertragAn, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
@@ -204,8 +205,73 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState): WellenErgebnis {
   const benutzteKlubs = new Set<string>();
   const neu: AuslandsAngebotRecord[] = [];
   let aktuell = gameState;
+  // MESS-HAKEN: von Claude gefuehrte Klubs bieten ihre eigene Liste (dieselben Grenzen und Kauf-Pruefungen wie die Regel), die Regel laesst sie dann aus.
+  const haken = beraterHaken();
+  if (haken?.auslandBietet) {
+    const angeboteInWelle = new Map<string, number>();
+    for (const klub of welt.teams) {
+      const gebote = haken.auslandBietet(klub.id);
+      if (gebote === undefined) continue;
+      benutzteKlubs.add(klub.id);
+      const stamm = stammVon.get(klub.id);
+      if (!stamm) continue;
+      for (const gebot of gebote.slice(0, 2)) {
+        const eintrag = gameState.rosters.find((r) => r.playerId === gebot.playerId);
+        const spieler = spielerVon.get(gebot.playerId);
+        const melde = (ergebnis: string) => haken.melde?.({ art: "welle", klubId: klub.id, playerId: gebot.playerId, betrag: gebot.betrag, ergebnis });
+        if (!eintrag || !spieler) { melde("spieler_nicht_in_liga"); continue; }
+        if (hatAngebot.has(spieler.id) || vorvertragZugesagt(gameState, spieler.id)) { melde("schon_umworben"); continue; }
+        if (verkaufSperrtKader(gameState, eintrag.teamId, kaderGroesse.get(eintrag.teamId) ?? 0)) { melde("verkaeufer_kader_zu_klein"); continue; }
+        if ((deckel.angeboteJeTeam.get(eintrag.teamId) ?? 0) + (angeboteInWelle.get(eintrag.teamId) ?? 0) >= AUSLAND_MAX_ANGEBOTE_JE_TEAM) { melde("deckel_angebote_je_team"); continue; }
+        if ((deckel.jeTeam.get(eintrag.teamId) ?? 0) >= AUSLAND_MAX_VERKAUF_JE_TEAM) { melde("deckel_verkaeufe_je_team"); continue; }
+        const mwWert = marktwertFuer(gameState, spieler);
+        const pruefung = pruefeKauf({ team: klub, stamm, mw: mwWert, preis: runde(gebot.betrag), mwVon, unserBestes6: bezug, bremse });
+        if (!pruefung.ok) { melde(`gesperrt_${pruefung.grund}`); continue; }
+        const vkEintrag = buildExpectedSellValueForRosterEntry(gameState, spieler, eintrag);
+        hatAngebot.add(spieler.id);
+        // Auslaufender Vertrag im offenen Fenster: auch Claude spricht den Spieler direkt an (Vorvertrag), wie die Regel.
+        if (eintrag.contractLength === 1 && vorvertragFensterOffen(gameState)) {
+          aktuell = legeAuslandVorvertragAn(aktuell, {
+            klubId: klub.id,
+            klubName: stamm.name ?? klub.id,
+            playerId: spieler.id,
+            mw: mwWert,
+            gehalt: runde(gehaltZiel(mwWert, klub.k)),
+            laufzeit: Math.min(laufzeitZiehen(rng), vorvertragAltersGrenzeFuer(gameState, spieler.id).maxLaufzeit),
+          });
+          melde("vorvertrag_angeboten");
+          continue;
+        }
+        angeboteInWelle.set(eintrag.teamId, (angeboteInWelle.get(eintrag.teamId) ?? 0) + 1);
+        neu.push({
+          id: `aa:${gameState.season.id}:${gebucht}:${eintrag.playerId}`,
+          seasonId: gameState.season.id,
+          teamId: eintrag.teamId,
+          activePlayerId: eintrag.id,
+          playerId: eintrag.playerId,
+          kaeuferId: klub.id,
+          kontinent: klub.k,
+          kaeuferName: stamm.name ?? klub.id,
+          kontinentName: SCHATTEN_KONTINENTE.find((k) => k.id === klub.k)?.name ?? klub.k,
+          betrag: runde(gebot.betrag),
+          vk: runde(vkEintrag?.grossSalePrice ?? mwWert),
+          ...(preisNeu ? { preisRegel: "neu" as const, luecke: 0 } : {}),
+          restgehalt: runde(vkEintrag?.buyoutCost ?? 0),
+          mw: mwWert,
+          gehaltDort: runde(gehaltZiel(mwWert, klub.k)),
+          gehaltJetzt: runde(eintrag.salary),
+          vertragsEnde: saison + laufzeitZiehen(rng),
+          status: "offen",
+          erstelltSpieltag: gebucht,
+        });
+        melde("angebot_gestellt");
+      }
+    }
+  }
+  const vonClaude = neu.length;
   for (const kandidat of kandidaten) {
-    if (neu.length >= AUSLAND_WELLE_MAX) break;
+    if (neu.length - vonClaude >= AUSLAND_WELLE_MAX) break;
+    if (hatAngebot.has(kandidat.eintrag.playerId)) continue;
     const spieler = spielerVon.get(kandidat.eintrag.playerId)!;
     const vkEintrag = buildExpectedSellValueForRosterEntry(gameState, spieler, kandidat.eintrag);
     const vk = vkEintrag?.grossSalePrice;

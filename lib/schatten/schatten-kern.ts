@@ -5,6 +5,7 @@
  * Leitplanken (Konzept 11a): Kaufbudget aus der Kasse, Kappe auf die Top-6-Summe je Klub gegen das beste eigene Team (schwache
  * Kontinente nehmen schwaechere Spieler), Notverkauf bei Schulden, Nachfuellen nur aus dem freien Pool, nie frisches Geld.
  */
+import { beraterHaken } from "@/lib/ai/berater-haken";
 import {
   ABFINDUNG_FAKTOR,
   AUSLAND_GEHALT_ZIELQUOTE,
@@ -806,7 +807,11 @@ export function schattenJahresabschluss(input: {
     for (const v of team.spieler) {
       if (v.e > input.saison) {
         bleiben.push(v);
-      } else if ((neu ? rng() < verlaengernWahrscheinlichkeit(mw(v.p), v.g, gehaltZiel(mw(v.p), team.k), kern.has(v.p)) : kern.has(v.p) && rng() < VERLAENGERN_KERN) && (!aktiveAuslandGeld || laufendeGehaelter + gehaltZiel(mw(v.p), team.k) <= sperreGehalt)) {
+        continue;
+      }
+      const regel = (neu ? rng() < verlaengernWahrscheinlichkeit(mw(v.p), v.g, gehaltZiel(mw(v.p), team.k), kern.has(v.p)) : kern.has(v.p) && rng() < VERLAENGERN_KERN) && (!aktiveAuslandGeld || laufendeGehaelter + gehaltZiel(mw(v.p), team.k) <= sperreGehalt);
+      // MESS-HAKEN: im Spiel immer `regel` (der Wuerfel oben laeuft in jedem Fall, damit die Folge fuer alle anderen gleich bleibt).
+      if (beraterHaken()?.auslandVerlaengert?.(team.id, v.p, regel) ?? regel) {
         bleiben.push({ p: v.p, g: runde(gehaltZiel(mw(v.p), team.k)), e: input.saison + laufzeitZiehen(rng) });
         laufendeGehaelter += gehaltZiel(mw(v.p), team.k);
         verlaengert += 1;
