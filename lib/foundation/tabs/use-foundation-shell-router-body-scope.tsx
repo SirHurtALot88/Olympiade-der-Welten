@@ -9238,6 +9238,7 @@ export function useFoundationShellRouterBodyScope({
   useFoundationSeasonOverviewFeedEffect({
     activeSaveId,
     gameStateSeasonId: gameState.season.id,
+    seasonContentSignature,
     isFoundationBootstrapState,
     seasonOverviewSeasonId,
     setSeasonOverviewSeasonId,

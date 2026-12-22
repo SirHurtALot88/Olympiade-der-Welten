@@ -158,7 +158,9 @@ function buildPreseasonSteps(gameState: GameState, activeTeamId: string | null):
   const seasonIntroOpen =
     Boolean(storedNewGameFlow?.active && !storedNewGameFlow.dismissed) &&
     seasonIntroStep?.status !== "completed" &&
-    seasonIntroStep?.status !== "skipped";
+    seasonIntroStep?.status !== "skipped" &&
+    // Wie im Onboarding: eine schon gespielte Saison hat ihr Briefing hinter sich (Saisonende-Kette).
+    !isSeasonUnderway(gameState);
   const isFirstSeason = /season[-_\s]*1\b/i.test(`${gameState.season.id} ${gameState.season.name}`);
   const isSeasonReviewPhase = gamePhase === "season_completed" || gamePhase === "season_review";
   const playerDevelopmentDone = completedTransitionSteps.has("player_development");
@@ -171,7 +173,7 @@ function buildPreseasonSteps(gameState: GameState, activeTeamId: string | null):
       stepId: "season_intro",
       label: "Saisonbriefing lesen",
       cta: "Weiter: Saisonbriefing",
-      status: !isSeasonReviewPhase && (seasonIntroOpen || (!hasStoredNewGameFlow && isFirstSeason)) ? "ready" : "completed",
+      status: !isSeasonReviewPhase && (seasonIntroOpen || (!hasStoredNewGameFlow && isFirstSeason && !isSeasonUnderway(gameState))) ? "ready" : "completed",
       targetView: "home",
       targetPanel: "season-briefing",
       teamId: activeTeamId,
@@ -1060,45 +1062,18 @@ export function shouldAutoOpenSeasonBriefing(
     return false;
   }
 
+  // Der Einstieg gehoert an den Beginn einer NEUEN Saison. Das Saisonende („Verträge öffnen“) laeuft in Phasen wie
+  // `season_end_management`, die unten als Vorsaison zaehlen — die Saison dort ist aber schon gespielt.
+  if (isSeasonUnderway(gameState)) {
+    return false;
+  }
+
   const gamePhase = gameState.gamePhase ?? "season_active";
   if (SEASON_BRIEFING_END_GAME_PHASES.has(gamePhase)) {
     return false;
   }
 
-  if (SEASON_BRIEFING_PRESEASON_GAME_PHASES.has(gamePhase)) {
-    return true;
-  }
-
-  if (gamePhase !== "season_active") {
-    return false;
-  }
-
-  const seasonId = gameState.season.id;
-  const currentMatchday = gameState.season.currentMatchday ?? 1;
-  const totalMatchdays = gameState.season.totalMatchdays ?? (gameState.season.matchdayIds?.length || 10);
-  if (currentMatchday > 1) {
-    return false;
-  }
-
-  if (currentMatchday >= totalMatchdays && gameState.matchdayState.status === "resolved") {
-    return false;
-  }
-
-  const hasResolvedSeasonResults = (gameState.seasonState.matchdayResults ?? []).some(
-    (result) => result.seasonId === seasonId,
-  );
-  if (hasResolvedSeasonResults) {
-    return false;
-  }
-
-  const standingsHavePoints = Object.values(gameState.seasonState.standings ?? {}).some(
-    (entry) => (entry.points ?? 0) > 0,
-  );
-  if (standingsHavePoints) {
-    return false;
-  }
-
-  return true;
+  return gamePhase === "season_active" || SEASON_BRIEFING_PRESEASON_GAME_PHASES.has(gamePhase);
 }
 
 export function getGameFlowTransferWindowHint(gameState: GameState) {
