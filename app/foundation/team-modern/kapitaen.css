@@ -27,9 +27,9 @@
   --zahl: var(--schrift-zahl);
   --kpt-sp-name: calc(27 * var(--ku));
   --kpt-sp-rolle: calc(11.5 * var(--ku));
-  --kpt-sp-traits: calc(21 * var(--ku));
-  --kpt-sp-summe: calc(8 * var(--ku));
-  --kpt-sp-alt: calc(7.5 * var(--ku));
+  --kpt-sp-traits: calc(19 * var(--ku));
+  --kpt-sp-summe: calc(7 * var(--ku));
+  --kpt-sp-alt: calc(9 * var(--ku));
   color: var(--tinte);
   font-family: var(--zahl);
   font-size: calc(1.6 * var(--ku));
@@ -426,11 +426,13 @@ table.kpt-kt {
 .kpt-kt th.f,
 .kpt-kt td.f {
   text-align: left;
-  padding-left: calc(0.7 * var(--ku));
-  padding-right: calc(0.7 * var(--ku));
+  padding-left: calc(0.4 * var(--ku));
+  padding-right: calc(0.6 * var(--ku));
 }
+/* Die acht Wirkungs-Spalten sind schmal: ohne Sperrung, sonst wird „Strahlkraft“ abgeschnitten. */
 .kpt-kt th.f {
-  letter-spacing: 0.03em;
+  padding-right: calc(0.2 * var(--ku));
+  letter-spacing: 0;
   font-size: calc(1.15 * var(--ku));
 }
 .kpt-kt th.fg,
@@ -503,6 +505,9 @@ table.kpt-kt {
 .kpt-kt th.su,
 .kpt-kt th.alt {
   text-align: right;
+}
+.kpt-kt th.alt {
+  letter-spacing: 0.03em;
 }
 .kpt.viele .kpt-portrait.klein {
   width: calc(3.6 * var(--ku));
