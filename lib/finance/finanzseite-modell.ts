@@ -29,6 +29,7 @@ import { buildTeamKontoauszug, type KontoauszugZeile, type TeamKontoauszug } fro
 import { berechneVorstandBudgetStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { FinancesViewModel, TeamFinancesState } from "@/lib/foundation/finances/finances-types";
 import { vormerkAnzeigeFuer, type VormerkAnzeige } from "@/lib/market/vormerk-anzeige";
+import { tvKorrekturStand } from "@/lib/sponsors/tv-geld";
 
 export type VerlaufPunkt = {
   id: string;
@@ -237,11 +238,16 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const heimTage = erwartung1 && arenaAktiv(gameState) ? new Set(heimSpieltage(gameState, teamId)) : null;
   const heimWert = heimTage && heimTage.size > 0 ? erwartungJeHeimspiel(gameState, teamId) : 0;
   const ohneTickets = erwartung1 ? erwartung1.netto - erwartung1.tickets : 0;
+  // TV-SCHLUSSKORREKTUR (22.12.): am letzten Spieltag wird das TV-Geld auf den Anspruch nach Endtabelle ausgeglichen. Ohne den Posten uebersieht die Linie
+  // (und damit `tiefAbHeute`, also der Saison-Kredit) dort eine Delle; das Saisonende selbst (`prognoseEnde`) enthaelt sie schon ueber die GuV.
+  const tvSchluss = saisonendeGebucht ? null : tvKorrekturStand(gameState, teamId);
+  const tvSchlussBetrag = tvSchluss && !tvSchluss.gebucht ? tvSchluss.betrag : 0;
   let laufKasse = kasse;
   for (const p of verlauf) {
     if (p.art === "spieltag" && !p.gebucht) {
       const rateHeute = raten.reduce((x, posten) => x + (posten.spieltag === p.spieltag ? posten.betrag : 0), 0);
-      const heuteWert = r2((heimTage && heimTage.size > 0 ? r2(ohneTickets + (heimTage.has(p.spieltag ?? -1) ? heimWert : 0)) : erwartetJeSpieltag) + rateHeute);
+      const tvHeute = p.spieltag === gesamt ? tvSchlussBetrag : 0;
+      const heuteWert = r2((heimTage && heimTage.size > 0 ? r2(ohneTickets + (heimTage.has(p.spieltag ?? -1) ? heimWert : 0)) : erwartetJeSpieltag) + rateHeute + tvHeute);
       laufKasse = r2(laufKasse + heuteWert);
       p.kasse = laufKasse;
       p.bewegung = heuteWert;

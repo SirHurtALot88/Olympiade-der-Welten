@@ -39,6 +39,7 @@
   kostet er 3 Prozentpunkte mehr. Das Geld eines Saison-Kredits zählt nicht zum Transfergeld.
 - **Ganze C:** unter der Regel wird jeder neue Kredit auf ganze C gerundet (auch von Hand, Team-Kredite, Kreditanfragen, Auffüll-Kredit). Die Oberfläche nennt
   die Einheit „C“ (1 C = 1 Mio.).
+- **TV-Schlusskorrektur:** die Vorschau führt die offene Korrektur (Stand heute) am letzten Spieltag mit, damit eine Delle dort nicht übersehen wird.
 - **Mensch:** nie automatisch. Er sieht die Lage auf der Finanzseite, den Vorschlag im Reiter Kredite und eine Postfach-Meldung.
 - **Ausland:** ein Kredit je gedeckter Saison in ganzen C, bei Kasse im Minus aufgestockt, mit derselben Obergrenze (`lib/schatten/schatten-kader-sicherung.ts`). Mit offenem Kredit
   baut ein Auslandsklub nicht; was die kommende Saison über den Einnahmen kostet, bleibt liegen (`auslands-ausbau.ts`).
@@ -49,7 +50,5 @@ Nur neue Spiele (`stempleSaisonKreditNeuesSpiel`, `ursprung: "neu"`). `OLY_SAISO
 
 ## Offen
 
-- Kommt das TV-Geld je Spieltag mit Schlusskorrektur (#2962) auf `main`, sollte die Vorschau die Korrektur am letzten Spieltag mitführen, sonst kann sie dort
-  eine kleine Delle übersehen.
 - Der Ausgleich am Ende des Kauffensters (`applyInsolvencyBackstop`) gilt unverändert auch für Menschen.
 - Ein Verkauf eines entbehrlichen Spielers vor dem Kredit ist nicht gebaut.

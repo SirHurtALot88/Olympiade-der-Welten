@@ -6,6 +6,8 @@ import TvGelderAnsicht from "@/app/foundation/sponsors-v2/TvGelderAnsicht";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { summeSpieltagBuchungen, stempleFinanzenJeSpieltagBeimAnlegen, tvGeldBuchungsStand } from "@/lib/finance/finanzen-je-spieltag";
+import { buildFinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
+import { buildFinancesViewModel } from "@/lib/foundation/finances/finances-view-model";
 import { bucheSpieltagFinanzen } from "@/lib/finance/finanzen-je-spieltag-buchung";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
 import { stempleMedaillenBeimAnlegen } from "@/lib/medaillen/medaillen-regel";
@@ -108,6 +110,22 @@ describe("TV-Geld je Spieltag: Buchung, Korrektur und Saisonabrechnung", () => {
     const ende = tvKorrekturStand(voll, ids[1]!)!;
     expect(ende.gebucht).toBe(true);
     expect(ende.betrag).toBe(tvGeldBuchungsStand(voll, ids[1]!).korrektur);
+  });
+
+  it("die Vorschau (Finanzseite, Saison-Kredit) fuehrt die Korrektur am letzten Spieltag mit", () => {
+    const halb = spieltage(start, n - 2);
+    let geprueft = 0;
+    for (const id of ids) {
+      const k = tvKorrekturStand(halb, id)!;
+      if (Math.abs(k.betrag) < 0.2) continue;
+      const offen = buildFinanzSeiteModell(halb, id, buildFinancesViewModel(halb, id)).verlauf.filter((p) => p.art === "spieltag" && !p.gebucht);
+      const letzter = offen[offen.length - 1]!;
+      const vorletzter = offen[offen.length - 2]!;
+      expect(offen.length).toBeGreaterThanOrEqual(2);
+      expect(letzter.bewegung - vorletzter.bewegung).toBeCloseTo(k.betrag, 1);
+      geprueft += 1;
+    }
+    expect(geprueft).toBeGreaterThan(0);
   });
 
   it("die Saisonabrechnung zahlt kein TV-Geld ein zweites Mal: mit und ohne Regel dieselbe Saisonsumme", () => {
