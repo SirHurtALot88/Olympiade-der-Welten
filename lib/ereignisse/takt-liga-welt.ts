@@ -37,16 +37,11 @@ export type WeltZustellung = {
 
 /** Welche Welt-Meldungen dieser Klub heute bekommt, zu einem Brief zusammengefasst; `null` ohne Anlass. */
 export function weltBriefFuer(gameState: GameState, ctx: EreignisKontext): WeltZustellung | null {
-  return zusammenfassen(faelligeWelt(gameState, ctx, false));
+  return zusammenfassen(faelligeWelt(gameState, ctx));
 }
 
-/** Die reine Neuigkeit mit Knopf (W09), die neben dem Pflicht-Brief unter „Info“ kommt. */
-export function weltInfoFuer(gameState: GameState, ctx: EreignisKontext): WeltZustellung | null {
-  const meldung = faelligeWelt(gameState, ctx, true)[0];
-  return meldung ? { nr: meldung.nr, teile: [meldung.nr], brief: meldung.brief } : null;
-}
-
-function faelligeWelt(gameState: GameState, ctx: EreignisKontext, info: boolean): Array<{ nr: string; brief: EreignisBrief }> {
+/** Alle Meldungen, die heute faellig sind, die wichtigste zuerst. */
+function faelligeWelt(gameState: GameState, ctx: EreignisKontext): Array<{ nr: string; brief: EreignisBrief }> {
   const laenge = gameState.season.matchdayIds?.length || 20;
   const mitte = Math.floor(laenge / 2) + 2;
   const bisher = ereignisEintraege(gameState).filter((e) => e.teamId === ctx.teamId && e.seasonId === ctx.seasonId && e.platz === "welt");
@@ -63,7 +58,7 @@ function faelligeWelt(gameState: GameState, ctx: EreignisKontext, info: boolean)
   const gesammelt: Array<{ nr: string; brief: EreignisBrief }> = [];
   const hatWahl = (b: EreignisBrief) => b.optionen.length > 1;
   for (const nr of WELT_REIHENFOLGE) {
-    if (!!WELT_MELDUNGEN[nr]?.info !== info || schon.has(nr) || !fensterVon(nr).some((f) => offeneFenster.has(f))) continue;
+    if (schon.has(nr) || !fensterVon(nr).some((f) => offeneFenster.has(f))) continue;
     // Eine Boersen-Schlagzeile ersetzt den Konjunktur-Hinweis.
     if (nr === "W04" && gesammelt.some((g) => g.nr === "W01" || g.nr === "W02")) continue;
     const brief = WELT_MELDUNGEN[nr] ? WELT_MELDUNGEN[nr]!.baue(ctx) : EREIGNIS_VORLAGEN[nr as EreignisNr].baue(ctx);
@@ -86,7 +81,7 @@ function zusammenfassen(gesammelt: Array<{ nr: string; brief: EreignisBrief }>):
   const nebenbei: EreignisFolge[] = gesammelt.filter((g) => g !== mitWahl).flatMap((g) => g.brief.optionen[0]?.folgen ?? []);
   const optionen: EreignisOption[] = mitWahl
     ? mitWahl.brief.optionen.map((o) => ({ ...o, folgen: [...o.folgen, ...nebenbei] }))
-    : [{ id: "kenntnis", label: "Zur Kenntnis genommen", detail: "Ihr habt die Nachrichten gelesen.", folgen: nebenbei }];
+    : [{ id: "kenntnis", label: "Gelesen", detail: "Ihr habt die Nachrichten gelesen.", folgen: nebenbei }];
   return {
     nr: "WELT",
     teile,
@@ -111,7 +106,7 @@ export function kiWahlLigaWelt(eintrag: EreignisEintrag, team: Team, recht: "men
   if (eintrag.katalogNr === "L13") return recht === "ki" && kasse >= 15 && wurf % 3 !== 0 ? "getraenke" : "nichts";
   if (eintrag.katalogNr === "L19") return ["sticheln", "platz", "schweigen"][wurf % 3]!;
   const merken = eintrag.optionen?.some((o) => o.id === "merken");
-  if (merken) return recht === "delegiert" ? "merken" : "ignorieren";
+  if (merken) return recht === "delegiert" ? "merken" : (eintrag.standardOptionId ?? "");
   return null;
 }
 

@@ -67,8 +67,6 @@ export type EreignisEintrag = {
   ebene: EreignisEbene;
   absender: EreignisAbsender;
   art: EreignisArt;
-  /** Meldung unter „Info“: keine Pflicht, keine Frist, die Antwort ist nur ein Knopf; zaehlt nicht als Brief. */
-  info?: boolean;
   /** Nachtrag zu einem frueheren Brief (Rate, Rueckfluss, Duell-Ausgang): zaehlt nicht als neuer Brief. */
   nachtrag?: boolean;
   /** Pflicht: sperrt „Weiter“ des eigenen Managers, keine Frist, keine Standardantwort. */

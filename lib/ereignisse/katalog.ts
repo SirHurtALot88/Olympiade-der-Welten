@@ -429,7 +429,7 @@ const W04: EreignisVorlage = {
         `Die Wirtschaftsseite der Liga-Zeitung hat auf die Konten der vier Gebiete geschaut. Am meisten Geld liegt derzeit bei den Klubs in ${gebiet}.`,
       ],
       kacheln: [{ label: "Vollste Kassen", wert: gebiet }],
-      optionen: [{ id: "kenntnis", label: "Zur Kenntnis genommen", detail: "Ihr habt die Nachricht gelesen.", folgen: [] }],
+      optionen: [{ id: "kenntnis", label: "Gelesen", detail: "Ihr habt die Nachricht gelesen.", folgen: [] }],
       standardOptionId: "kenntnis",
     };
   },

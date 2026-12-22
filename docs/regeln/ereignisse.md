@@ -18,7 +18,7 @@ Katalog und Mockup: `docs/design/ereignis-katalog-21-12.md`, `public/mockups/ere
 - **Takt:** je Team und Halbserie ein Spieler-, ein Team- und ein Liga-Brief, höchstens ein neuer je Spieltag und zwei offene. Frist zwei Spieltage, dann gilt die Standardantwort.
 - **Börsen-Briefe** (W01, W02) kommen nur zum Saisonstart mit dem echten Weltfaktor. Ein Einbruch mitten in der Saison (W05) bleibt gesperrt.
 - **Grundsatz (22.12.):** Nichts tun ist nie die beste Antwort, und keine Antwort hat nur Vorteile.
-- **Welt-Briefe** sind Pflicht (Ausnahme W09, eine reine Neuigkeit mit Knopf unter „Info“): keine Frist, „Weiter“ ist gesperrt, „Alle gelesen“ lässt sie aus. KI-Teams und delegierte Bereiche (`ereignisse`) antworten sofort und halten niemanden auf.
+- **Welt-Briefe** sind Pflicht (Chris, alle ohne Ausnahme; ohne Wahl genügt „Gelesen“): keine Frist, „Weiter“ ist gesperrt, „Alle gelesen“ lässt sie aus. KI-Teams und delegierte Bereiche (`ereignisse`) antworten sofort und halten niemanden auf.
 - **Ein Welt-Brief je Spieltag** (`lib/ereignisse/takt-liga-welt.ts`): alle fälligen Meldungen stehen zusammen, mit höchstens einer Entscheidung. Höchstens drei je Saison (Start, nach der Mitte, ein Anlass), keine Meldung zweimal.
 - **Liga-Lagen:** je Halbserie genau eine, für alle Klubs dieselbe, je Saison jede höchstens einmal.
 - **Nachträge** (zweite Rate, Rückfluss aus dem Liga-Topf, Ausgang eines Duells) sind eigene Berichte und zählen nicht als Brief (`nachtrag`).
@@ -65,7 +65,7 @@ Vorlagen in `lib/ereignisse/katalog-liga-welt.ts`.
 | L19 | Kampfansage des nächsten Gegners, Frist ein Spieltag | Zurücksticheln (Moral +2, Fans +1 %; danach weniger Punkte: Moral −3, Fans −1 %), auf dem Platz antworten (mehr Punkte am Spieltag: Moral +4, Fans +2 %; weniger: Moral −2) oder schweigen (Moral −1) |
 | W03 | Der Ausblick wechselt die Seite (Weltfaktor ab der übernächsten Saison), Saisonstart. Der Text nennt Prozent Einnahmen gegenüber heute, keinen Faktor. | nur Nachricht |
 | W08 | Meister der Auslandsligen, Saisonstart | nur Nachricht |
-| W09 | Ein Auslandsklub braucht Geld. Unter „Info“, ohne Pflicht und Frist (`info`). Auswahl und Anzeige der drei Spieler nur mit dem, was der Klub sieht (Marktwert, fremd als Spanne). | Knopf „Alle drei merken“ |
+| W09 | Ein Auslandsklub braucht Geld. Auswahl und Anzeige der drei Spieler nur mit dem, was der Klub sieht (Marktwert, fremd als Spanne). | „Gelesen“ genügt, „Alle drei merken“ ist freiwillig |
 | W12 | Eine Größe im Ausland hört nach der Saison auf, nach der Mitte | nur Nachricht |
 
 L12, L18, W01, W02 und W04 stehen in `katalog.ts`.

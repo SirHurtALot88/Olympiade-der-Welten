@@ -242,19 +242,17 @@ describe("Welt-Meldungen", () => {
     ereignisBuch: { version: 1, eintraege: [], ausblickVorsaison: { seasonId: "season-2", wert: 0.9 } },
   };
 
-  it("alles eines Spieltags kommt in EINEM roten Brief, W09 daneben als Info mit Knopf", () => {
+  it("alles eines Spieltags kommt in EINEM roten Brief, auch W09; Gelesen genuegt, Merken bleibt freiwillig", () => {
     const gs = ziehEreignisse(amTag(welt(ausblick), 2), { saveId: SAVE, spieltag: 2 });
     const eigene = ereignisEintraege(gs).filter((e) => e.teamId === "mensch" && e.platz === "welt");
-    expect(eigene.filter((e) => e.pflicht)).toHaveLength(1);
-    const roter = eigene.find((e) => e.pflicht)!;
-    expect(roter).toMatchObject({ katalogNr: "WELT" });
-    expect(roter.teile).toEqual(expect.arrayContaining(["W03", "W08", "W04"]));
-    expect(roter.teile).not.toContain("W09");
-    const info = eigene.find((e) => e.katalogNr === "W09")!;
-    expect(info).toMatchObject({ info: true, pflicht: false, art: "bericht", fristSpieltage: null });
-    expect(info.antwort).toBeUndefined();
-    const meldung = buildEreignisMeldungen({ saveId: SAVE, gameState: gs, teamId: "mensch", createdAt: "" }).find((m) => m.title === info.titel)!;
-    expect(meldung.severity).toBe("info");
+    expect(eigene).toHaveLength(1);
+    expect(eigene[0]).toMatchObject({ katalogNr: "WELT", pflicht: true, art: "schlagzeile" });
+    expect(eigene[0]!.teile).toEqual(expect.arrayContaining(["W03", "W08", "W09", "W04"]));
+    expect(eigene[0]!.optionen!.map((o) => o.label)).toEqual(["Alle drei merken", "Gelesen"]);
+    const meldung = buildEreignisMeldungen({ saveId: SAVE, gameState: gs, teamId: "mensch", createdAt: "" })[0]!;
+    expect(meldung.severity).toBe("critical");
+    const gelesen = beantworteEreignis(gs, { eintragId: eigene[0]!.id, optionId: "kenntnis", von: "mensch", saveId: SAVE }).gameState;
+    expect(gelesen.merkliste?.filter((m) => m.ownerId === "user_local") ?? []).toHaveLength(0);
   });
 
   it("W03 nur, wenn der Ausblick die Seite wechselt", () => {
@@ -274,12 +272,12 @@ describe("Welt-Meldungen", () => {
 
   it("W09 merkt genau drei Spieler, ausgewaehlt nach dem, was der Klub sieht; die KI laesst es", () => {
     const gs = ziehEreignisse(amTag(welt(), 2), { saveId: SAVE, spieltag: 2 });
-    const eigener = ereignisEintraege(gs).find((e) => e.teamId === "mensch" && e.katalogNr === "W09")!;
-    expect(eigener.kacheln).toHaveLength(3);
+    const eigener = ereignisEintraege(gs).find((e) => e.teamId === "mensch" && e.platz === "welt")!;
+    expect(eigener.text!.join(" ")).toContain("am meisten wert sein");
     const gemerkt = beantworteEreignis(gs, { eintragId: eigener.id, optionId: "merken", von: "mensch", saveId: SAVE }).gameState;
     // Delegierte Manager merken von selbst, ihre Eintraege liegen auf ihrer eigenen Liste.
     expect(gemerkt.merkliste!.filter((m) => m.ownerId === "user_local")).toHaveLength(3);
-    expect(ereignisEintraege(gs).find((e) => e.teamId === "ki" && e.katalogNr === "W09")!.antwort!.optionId).toBe("ignorieren");
+    expect(ereignisEintraege(gs).find((e) => e.teamId === "ki" && e.platz === "welt")!.antwort!.optionId).toBe("kenntnis");
   });
 
   it("W12 nur nach der Mitte fuer eine echte Groesse im Ausland", () => {
@@ -296,7 +294,7 @@ describe("Welt-Meldungen", () => {
     expect(eigene.length).toBeLessThanOrEqual(3);
     const teile = eigene.flatMap((e) => e.teile ?? [e.katalogNr]);
     expect(new Set(teile).size).toBe(teile.length);
-    expect(eigene.every((e) => e.pflicht || e.info)).toBe(true);
+    expect(eigene.every((e) => e.pflicht)).toBe(true);
     expect(eigene.some(istOffen)).toBe(true);
   });
 });

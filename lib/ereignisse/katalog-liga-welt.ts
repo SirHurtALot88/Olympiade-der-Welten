@@ -29,7 +29,7 @@ const klubStamm = (id: string) => STAMM.find((s) => s.id === id) ?? null;
 export const gebietName = (k: string) => KONTINENTE.find((x) => x.id === k)?.name ?? k;
 
 const aufzaehlung = (teile: string[]) => (teile.length <= 1 ? (teile[0] ?? "") : `${teile.slice(0, -1).join(", ")} und ${teile.at(-1)}`);
-const zuKenntnis: EreignisOption = { id: "kenntnis", label: "Zur Kenntnis genommen", detail: "Ihr habt die Nachricht gelesen.", folgen: [] };
+const zuKenntnis: EreignisOption = { id: "kenntnis", label: "Gelesen", detail: "Ihr habt die Nachricht gelesen.", folgen: [] };
 
 /* ---------- Liga-Lagen (alle Klubs am selben Spieltag) ---------- */
 
@@ -232,8 +232,7 @@ export const LIGA_WELT_VORLAGEN = { L08, L11, L13, L19 } as const;
 
 /** Wann eine Welt-Meldung kommen darf: Saisonstart, nach der Saisonmitte oder bei Anlass. */
 export type WeltFenster = "start" | "mitte" | "anlass";
-/** `info`: kommt allein unter „Info“, ohne Pflicht und Frist; die Antwort ist nur ein Knopf. */
-export type WeltMeldung = { nr: string; fenster: WeltFenster[]; info?: boolean; baue: (ctx: EreignisKontext) => EreignisBrief | null };
+export type WeltMeldung = { nr: string; fenster: WeltFenster[]; baue: (ctx: EreignisKontext) => EreignisBrief | null };
 
 /** Mittel der Prognose fuer die uebernaechste Saison und danach. */
 export function ausblickVon(faktoren: ReadonlyArray<{ horizonIndex: number; factor: number }>): number | null {
@@ -302,7 +301,6 @@ const W08: WeltMeldung = {
 const W09: WeltMeldung = {
   nr: "W09",
   fenster: ["anlass"],
-  info: true,
   baue: ({ gameState, seasonId, teamId }) => {
     const saison = parseSeasonNumber(seasonId);
     const schuld = (t: { kredite?: Array<{ rest: number; saison?: number }> }) => (t.kredite ?? []).filter((k) => (k.saison ?? 0) >= saison - 1).reduce((s, k) => s + k.rest, 0);
@@ -323,14 +321,14 @@ const W09: WeltMeldung = {
       titel: `${stamm.name} braucht Geld`,
       text: [
         `Der Klub ${stamm.name} aus ${gebietName(stamm.kontinent)} musste sich Geld von der Bank leihen. In solchen Lagen wird oft auch über die besten Spieler geredet.`,
-        `Nach dem, was ihr wisst, sind ${namen} am meisten wert. Über Preise ist nichts bekannt.`,
+        `Nach dem, was ihr wisst, dürften ${namen} am meisten wert sein. Über Preise ist nichts bekannt.`,
       ],
       kacheln: drei.map((x) => ({ label: x.p.name, wert: marktwertSichtText(x.sicht) })),
       optionen: [
         { id: "merken", label: drei.length === 3 ? "Alle drei merken" : "Merken", detail: `${namen} kommen auf deine Merkliste.`, folgen: [{ art: "merken", spielerIds: drei.map((x) => x.p.id), wer: namen }] },
-        { id: "ignorieren", label: "Ignorieren", detail: "Das ist nicht eure Sorge.", folgen: [] },
+        zuKenntnis,
       ],
-      standardOptionId: "ignorieren",
+      standardOptionId: "kenntnis",
     };
   },
 };
