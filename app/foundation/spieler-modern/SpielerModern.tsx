@@ -144,6 +144,7 @@ import {
   stufenKlasseFuer,
   type StufenSchwellen,
 } from "@/lib/foundation/stufen-farbe";
+import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 
 function DTag({ index, namen, achsen, zusatz, nurIkon }: { index: number; namen: Array<{ kuerzel: string; name: string; id?: string }>; achsen: number[]; zusatz?: ReactNode; nurIkon?: boolean }) {
   return (
@@ -335,8 +336,11 @@ export default function SpielerModern(props: SpielerModernProps) {
       baueStufenSchwellen({
         ...ligaPoolsAusSpielern(zeilen.map((z) => z.player), disziplinen.map((d) => d.id), ATTRIBUT_SPALTEN.map((a) => a.key)),
         ovr: zeilen.map((z) => z.ovr),
+        // Stärke und Potenzial: dieselbe Regel wie beim Gesamtwert, Pool aus allen Spielern (nicht nur den sichtbaren).
+        st: zeilen.map((z) => potenzialAnzeigeFuer(gameState, z.id)?.staerke ?? null),
+        pot: zeilen.map((z) => potenzialAnzeigeFuer(gameState, z.id)?.potenzial ?? null),
       }),
-    [zeilen, disziplinen],
+    [zeilen, disziplinen, gameState],
   );
   /** Klasse nach Untergrenze des sichtbaren Bereichs (bzw. exaktem Wert) dieses Betrachters: verraet nichts Verdecktes. */
   // Attribute (Chris, 16.12.): feste Skala 0 bis 100, nicht die Liga-Verteilung; alle anderen Spalten bleiben bei der Liga-Skala.
@@ -853,8 +857,8 @@ export default function SpielerModern(props: SpielerModernProps) {
     pl: { key: "pl", titel: "PP je 10 C", breite: W(5), rechts: true, tip: "Preis-Leistung: Player Points je 10 C Marktwert", zelle: (z) => (z.ppJe10 != null ? <b className="t">{de(z.ppJe10, 2)}</b> : <span className="spm-zu">–</span>) },
     werb: { key: "werb", titel: "Werbewert", breite: W(8), tip: "Vermarktbarkeit aus dem Marketing-Modell (nur eigener Kader und gescoutete Spieler)", zelle: (z) => (z.werbewert != null ? <span className="spm-wb"><b className="t">{Math.round(z.werbewert)}</b>{balken(z.werbewert, 100)}</span> : z.frei ? <span className="spm-zu">–</span> : verdeckt()) },
     wgeld: { key: "wgeld", titel: "Werbegeld", breite: W(6), rechts: true, tip: "Werbegeld je Saison; der Spieler-Anteil hebt die Moral", zelle: (z) => (z.werbegeld != null ? <span className="t">{de(z.werbegeld)}</span> : z.frei ? <span className="spm-zu">–</span> : verdeckt()) },
-    st: { key: "st", titel: "Stärke", breite: W(5), rechts: true, tip: "Mittel der zwölf Attribute, dieselbe Skala wie das Potenzial (nicht der Gesamtwert). Nur eigener Kader und gescoutete Spieler.", zelle: (z) => (z.staerke != null ? <b className="t">{Math.round(z.staerke)}</b> : verdeckt()) },
-    pot: { key: "pot", titel: "Potenzial", breite: W(6), rechts: true, tip: "Nur für den eigenen Kader und gescoutete Spieler", zelle: (z) => (z.potenzial != null ? <b className="t">{Math.round(z.potenzial)}</b> : z.frei && z.stufe >= 2 ? <span className="spm-zu">–</span> : verdeckt()) },
+    st: { key: "st", titel: "Stärke", breite: W(5), rechts: true, tip: "Mittel der zwölf Attribute, dieselbe Skala wie das Potenzial (nicht der Gesamtwert). Nur eigener Kader und gescoutete Spieler.", zelle: (z) => (z.staerke != null ? <b className={`t ${sfk(z.staerke, z, "st")}`}>{Math.round(z.staerke)}</b> : verdeckt()) },
+    pot: { key: "pot", titel: "Potenzial", breite: W(6), rechts: true, tip: "Nur für den eigenen Kader und gescoutete Spieler", zelle: (z) => (z.potenzial != null ? <b className={`t ${sfk(z.potenzial, z, "pot")}`}>{Math.round(z.potenzial)}</b> : z.frei && z.stufe >= 2 ? <span className="spm-zu">–</span> : verdeckt()) },
     dev: {
       key: "dev", titel: `Entwicklung ${saisonLabel}`, breite: W(9), tip: "Attributpunkte, die der Spieler diese Saison gebucht hat (Training plus Leistung minus Abbau). Nur eigener Kader und gescoutete Spieler.",
       zelle: (z) => (z.frei ? <span className="spm-zu">–</span> : z.entwicklung != null ? <span className="spm-dv"><b className={`t ${z.entwicklung >= 0.5 ? "plus" : z.entwicklung <= -0.5 ? "minus" : "null"}`}>{VZ(z.entwicklung)}</b><small>Attr.-Punkte</small></span> : verdeckt()),
