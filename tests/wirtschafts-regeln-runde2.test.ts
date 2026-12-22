@@ -165,7 +165,7 @@ describe("Runde 2, Punkt 11: Vorausschau auf die Freigabe der naechsten Saison (
   });
 });
 
-describe("Chris 22.11.: globale Verkaufs-Sperre (Verkauf = Vertragsende), fuer alle Teams, ein Fenster lang", () => {
+describe("Chris 22.11.: globale Verkaufs-Sperre, fuer alle Teams, ein Fenster lang (Vertragsende sperrt seit 22.12. nicht mehr)", () => {
   const eintrag = (art: "sell" | "contract_exit", seasonId: string, extra: Record<string, unknown> = {}) => ({
     id: `e-${art}-${seasonId}`,
     playerId: "p1",
@@ -184,13 +184,20 @@ describe("Chris 22.11.: globale Verkaufs-Sperre (Verkauf = Vertragsende), fuer a
   const stand = (seasonId: string, history: unknown[]) =>
     ({ season: { id: seasonId, matchdayIds: Array.from({ length: 20 }, (_, i) => `md-${i + 1}`) }, seasonState: { seasonId }, transferHistory: history }) as unknown as GameState;
 
-  it("Vertragsende am Ende von Saison 1: im Fenster von Saison 2 fuer ALLE Teams gesperrt (mit Parametern), im Fenster von Saison 3 wieder frei", () => {
-    const hist = [eintrag("contract_exit", "season-1")];
+  it("Chris 22.12.: ein ausgelaufener Vertrag sperrt niemanden, auch den alten Klub nicht", () => {
+    const hist = [eintrag("contract_exit", "season-1", { source: "ai_contract_expiry", phase: "contract_renewal" })];
+    for (const saison of ["season-1", "season-2"]) {
+      expect(getSoldPlayerSeasonBan({ gameState: stand(saison, hist), playerId: "p1" })).toBeNull();
+      expect(isPlayerTransferBuyBlocked({ gameState: stand(saison, hist), playerId: "p1" })).toBe(false);
+    }
+  });
+
+  it("ein aufgeloester Vertrag sperrt weiter fuer alle Teams bis zum Fenster der naechsten Saison (mit Parametern)", () => {
+    const hist = [eintrag("contract_exit", "season-1", { source: "contract_dissolution_accepted", phase: "contract_dissolution" })];
     const ban = getSoldPlayerSeasonBan({ gameState: stand("season-2", hist), playerId: "p1" });
     expect(ban?.fromTeamId).toBe("A");
     expect(baueSoldCooldownBlocker(ban!)).toBe("player_sold_this_season_unavailable:contract_exit:season-1:season-3");
     expect(istSoldCooldownBlocker(baueSoldCooldownBlocker(ban!))).toBe(true);
-    expect(isPlayerTransferBuyBlocked({ gameState: stand("season-2", hist), playerId: "p1" })).toBe(true);
     expect(isPlayerTransferBuyBlocked({ gameState: stand("season-3", hist), playerId: "p1" })).toBe(false);
   });
 
@@ -202,7 +209,7 @@ describe("Chris 22.11.: globale Verkaufs-Sperre (Verkauf = Vertragsende), fuer a
 
   it("die Meldung nennt Saison X und Saison Y", () => {
     expect(formatNegotiationSignalLabel("player_sold_this_season_unavailable:contract_exit:season-1:season-3")).toBe(
-      "Verkauft (Vertragsende) in Saison 1 — erst wieder ab Transferfenster Saison 3 verfügbar.",
+      "Vertrag aufgelöst in Saison 1 — erst wieder ab Transferfenster Saison 3 verfügbar.",
     );
   });
 });
