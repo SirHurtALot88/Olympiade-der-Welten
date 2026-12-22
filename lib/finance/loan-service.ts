@@ -13,8 +13,11 @@ import {
   roundCash,
   roundRate,
   clamp,
+  ganzeMillionen,
+  zinsUeberRahmen,
   type LoanTerms,
 } from "@/lib/finance/kredit-konditionen-rein";
+import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import {
@@ -404,7 +407,7 @@ export function buildLoanOffers(
   borrowerTeamId: string,
   principal: number,
   termSeasons: number,
-  options?: { allowSeason1?: boolean },
+  options?: { allowSeason1?: boolean; saison?: boolean },
 ): LoanOffer[] {
   // Saison 1 ist frei (Finanzkonzept f.6); `allowSeason1` bleibt als wirkungslose Option, damit alte Aufrufer nicht brechen.
   void options;
@@ -412,11 +415,15 @@ export function buildLoanOffers(
   const borrower = gameState.teams.find((team) => team.teamId === borrowerTeamId) ?? null;
   if (!borrower) return [];
   if (!Number.isFinite(principal) || principal <= 0) return [];
+  // SAISON_KREDIT: ganze C wie in `originateLoan` (gezeigt = gebucht); `saison` = Kredit fuer die Zahlungsfaehigkeit.
+  const saison = options?.saison === true && saisonKreditAktivFuer(gameState);
+  if (saisonKreditAktivFuer(gameState)) principal = ganzeMillionen(principal);
 
   // Distress-Gate (jetzt für Mensch UND KI, vorher KI-only): geplatzte Schuld → keine Neuaufnahme,
   // also gar keine Angebote (der Marktplatz zeigt dann konsistent „kein Kreditrahmen"). Below-min bleibt
   // als Überlebenskredit ausgenommen. Siehe `isDefaultedDebtBorrowBlocked`.
-  if (isDefaultedDebtBorrowBlocked(gameState, borrowerTeamId)) return [];
+  const gesperrtWegenAusfall = isDefaultedDebtBorrowBlocked(gameState, borrowerTeamId);
+  if (gesperrtWegenAusfall && !saison) return [];
 
   const borrowerIdentity = gameState.teamIdentities.find((entry) => entry.teamId === borrowerTeamId) ?? null;
   const borrowerFinances = borrowerIdentity?.finances ?? 5;
@@ -433,14 +440,16 @@ export function buildLoanOffers(
   });
 
   const bankTerms = computeLoanTerms({ principal, termSeasons, finances: borrowerFinances });
-  const bankK = kreditKonditionen(gameState, principal, bankTerms.interestRatePerSeason, termSeasons);
+  // Ueber dem Rahmen (nur `saison`): die Bank leiht trotzdem, mit Aufschlag.
+  const bankZins = saison && (gesperrtWegenAusfall || principal > capacity) ? zinsUeberRahmen(bankTerms.interestRatePerSeason) : bankTerms.interestRatePerSeason;
+  const bankK = kreditKonditionen(gameState, principal, bankZins, termSeasons);
   const offers: LoanOffer[] = [
     {
       lenderType: "bank",
       lenderTeamId: null,
       lenderName: "Bank",
-      maxAmount: capacity,
-      interestRatePerSeason: bankTerms.interestRatePerSeason,
+      maxAmount: saison ? Math.max(capacity, principal) : capacity,
+      interestRatePerSeason: bankZins,
       installmentPerSeason: bankK.installmentPerSeason,
       relationshipValue: null,
       ...(bankK.rateJeSpieltag != null ? { rateJeSpieltag: bankK.rateJeSpieltag, ratenGesamt: bankK.ratenGesamt } : {}),
@@ -449,6 +458,7 @@ export function buildLoanOffers(
   ];
 
   for (const lender of gameState.teams) {
+    if (gesperrtWegenAusfall) break;
     if (lender.teamId === borrowerTeamId) continue;
     /**
      * GEMELDET, nachdem der Fuell-Lauf schon einmal fuer ein fremdes Team eingekauft hatte:
@@ -541,6 +551,11 @@ export function originateLoan(
      * (`getLendableCash`); Satz und Konditionen bleiben die des normalen Team-Angebots (gezeigt = gebucht).
      */
     geberZugestimmt?: boolean;
+    /**
+     * SAISON_KREDIT (22.12., Stempel `saisonKredit`): Kredit fuer die Zahlungsfaehigkeit (Gehaelter, Verlaengerungen, Vertragslose). Rahmen und geplatzte
+     * Schuld sperren ihn nicht; darueber hinaus kostet er bei der Bank den Aufschlag. Ohne die Regel ohne Wirkung.
+     */
+    saison?: boolean;
   },
 ): OriginateLoanResult {
   const borrower = gameState.teams.find((team) => team.teamId === input.borrowerTeamId) ?? null;
@@ -566,6 +581,12 @@ export function originateLoan(
     return { ok: false, loan: null, reason: "invalid_term_seasons", capacity: 0, terms: null, gameState };
   }
 
+  // SAISON_KREDIT: Kredite nur in ganzen C, aufgerundet; laesst der Rahmen die Aufrundung nicht zu, wird abgerundet.
+  const ganzzahlig = saisonKreditAktivFuer(gameState);
+  const saison = ganzzahlig && options?.saison === true;
+  const roh = input.principal;
+  if (ganzzahlig) input = { ...input, principal: ganzeMillionen(roh) };
+
   const lenderType = input.lenderType ?? "bank";
   let lender: (typeof gameState.teams)[number] | null = null;
   let relationshipValue = 0;
@@ -574,26 +595,28 @@ export function originateLoan(
     if (!input.lenderTeamId || input.lenderTeamId === input.borrowerTeamId) {
       return { ok: false, loan: null, reason: "invalid_lender", capacity: 0, terms: null, gameState };
     }
-    lender = gameState.teams.find((team) => team.teamId === input.lenderTeamId) ?? null;
+    const lenderTeamId = input.lenderTeamId;
+    lender = gameState.teams.find((team) => team.teamId === lenderTeamId) ?? null;
     if (!lender) {
       return { ok: false, loan: null, reason: "lender_not_found", capacity: 0, terms: null, gameState };
     }
-    relationshipValue = getTeamRelationshipValue(input.lenderTeamId, input.borrowerTeamId);
+    relationshipValue = getTeamRelationshipValue(lenderTeamId, input.borrowerTeamId);
     if (relationshipValue <= RIVAL_CUTOFF) {
       return { ok: false, loan: null, reason: "lender_hostile_relationship", capacity: 0, terms: null, gameState };
     }
     const lenderOfferAmount = options?.geberZugestimmt
-      ? getLendableCash(gameState, input.lenderTeamId)
-      : computeLenderOfferAmount(gameState, input.lenderTeamId, { relationshipValue });
+      ? getLendableCash(gameState, lenderTeamId)
+      : computeLenderOfferAmount(gameState, lenderTeamId, { relationshipValue });
+    if (ganzzahlig && lenderOfferAmount < input.principal && lenderOfferAmount >= roh && input.principal > 1) input = { ...input, principal: input.principal - 1 };
     if (lenderOfferAmount < input.principal) {
       return { ok: false, loan: null, reason: "lender_insufficient_cash", capacity: 0, terms: null, gameState };
     }
     // MEHRSPIELER (M3): ein von Hand gefuehrter Geber verleiht nur sein freigegebenes `lendingBudget` (minus dem, was schon draussen ist) --
     // dieselbe Regel wie im Angebot (`buildLoanOffers`), damit ein direkter POST kein fremdes Geld ueber die Freigabe hinaus holt. Ohne
     // Freigabe gar nichts. Der Notkredit laeuft ueber die Bank und beruehrt das nicht.
-    const lenderControl = getTeamControlSettings(gameState, input.lenderTeamId);
+    const lenderControl = getTeamControlSettings(gameState, lenderTeamId);
     if ((lenderControl?.controlMode ?? "ai") === "manual" && !options?.geberZugestimmt) {
-      const rahmen = Math.max(0, (lenderControl?.lendingBudget ?? 0) - getTeamLentOutTotal(gameState, input.lenderTeamId));
+      const rahmen = Math.max(0, (lenderControl?.lendingBudget ?? 0) - getTeamLentOutTotal(gameState, lenderTeamId));
       if (rahmen < input.principal) {
         return { ok: false, loan: null, reason: "lender_budget_not_released", capacity: 0, terms: null, gameState };
       }
@@ -613,18 +636,28 @@ export function originateLoan(
     currentOutstandingDebt,
   });
 
+  // Passte der ungerundete Betrag in den Rahmen, die Aufrundung aber nicht: abrunden statt ablehnen.
+  if (ganzzahlig && !emergency && !saison && input.principal > capacity && roh <= capacity && input.principal > 1) {
+    input = { ...input, principal: input.principal - 1 };
+  }
+
   // Distress-Gate (jetzt für Mensch UND KI, vorher KI-only): geplatzte Schuld → keine Neuaufnahme, es sei
   // denn das Team steht unter dem harten Roster-Minimum (Überlebenskredit). Kapazität wird trotzdem
   // zurückgegeben, damit der Aufrufer den Rahmen weiterhin anzeigen kann. Siehe `isDefaultedDebtBorrowBlocked`.
-  if (!emergency && isDefaultedDebtBorrowBlocked(gameState, input.borrowerTeamId)) {
+  const gesperrtWegenAusfall = isDefaultedDebtBorrowBlocked(gameState, input.borrowerTeamId);
+  if (!emergency && !saison && gesperrtWegenAusfall) {
     return { ok: false, loan: null, reason: DISTRESS_DEFAULTED_DEBT_REASON, capacity, terms: null, gameState };
   }
 
-  if (!emergency && input.principal > capacity) {
+  if (!emergency && !saison && input.principal > capacity) {
     return { ok: false, loan: null, reason: "over_capacity", capacity, terms: null, gameState };
   }
 
-  const bankTerms = computeLoanTerms({ principal: input.principal, termSeasons, finances });
+  let bankTerms = computeLoanTerms({ principal: input.principal, termSeasons, finances });
+  if (saison && lenderType === "bank" && (gesperrtWegenAusfall || input.principal > capacity)) {
+    const rate = zinsUeberRahmen(bankTerms.interestRatePerSeason);
+    bankTerms = { interestRatePerSeason: rate, installmentPerSeason: annuityInstallment(input.principal, rate, termSeasons) };
+  }
   let terms = bankTerms;
   if (lenderType === "team" && lender) {
     const lenderIdentity = gameState.teamIdentities.find((entry) => entry.teamId === lender!.teamId) ?? null;
@@ -663,6 +696,7 @@ export function originateLoan(
     originatedSeasonId: gameState.season.id,
     status: "active",
     missedPayments: 0,
+    ...(saison ? { zweck: "saison" as const } : {}),
     ...(konditionen.rateJeSpieltag != null
       ? { ratenJeSaison: konditionen.ratenJeSaison, ratenOffen: konditionen.ratenGesamt, rateJeSpieltag: konditionen.rateJeSpieltag }
       : {}),

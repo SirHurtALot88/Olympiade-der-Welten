@@ -25,7 +25,7 @@ export type SchattenTeam = {
 };
 
 /** Ein Bankkredit eines Auslandsklubs: Restschuld, Zinssatz je Saison, Jahresrate (Annuitaet) und offene Raten. */
-export type SchattenKredit = { rest: number; zins: number; rate: number; raten: number };
+export type SchattenKredit = { rest: number; zins: number; rate: number; raten: number; /** Saison, in der er aufgenommen wurde (nur Stempel `saisonKredit`). */ saison?: number };
 
 /** Eine Zeile je Kontinent und Saison (nur Summen), die letzten fuenf Saisons bleiben. */
 export type SchattenKontinentJahr = {

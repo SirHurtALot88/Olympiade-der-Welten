@@ -35,6 +35,7 @@ import { ligageldWertungsRaenge, ligageldWertungsZahl, LIGAGELD_WERTUNG_GEWICHTE
 import { plaetzeAusTabelle } from "./schatten-wertung";
 import { mitLohnKlassen } from "./schatten-lohn";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
+import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 import { sichereAuslandsKader } from "./schatten-kader-sicherung";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
@@ -282,6 +283,7 @@ export function mitAuslandsKaderSicherung(gameState: GameState, welt: SchattenWe
     kennung: `${saison}:${fenster}`,
     seed: `schatten:${gameState.season.id}:${gameState.teams.length}`,
     buchung: auslandBuchungFuer(gameState),
+    saisonKredit: saisonKreditAktivFuer(gameState),
   }).welt;
 }
 

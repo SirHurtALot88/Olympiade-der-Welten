@@ -1,4 +1,6 @@
 import { getTransferControlSettings as getTeamControlSettings } from "@/lib/ai/ki-delegierte-transfers";
+import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
+import { ganzeMillionen } from "@/lib/finance/kredit-konditionen-rein";
 import { PRESEASON_REPAIR_MARKET_VALUE_CAP } from "@/lib/ai/chunked-redraft-topup-service";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
@@ -116,6 +118,14 @@ function nimmAuffuellKredit(saveId: string, teamId: string, betrag: number): AiN
   const persistence = createPersistenceService();
   const state = persistence.getSaveById(saveId)?.gameState;
   if (!state) return null;
+  // SAISON_KREDIT (22.12.): Kader und Gehaelter sperrt kein Rahmen; die Bank leiht in ganzen C, ueber dem Rahmen teurer.
+  if (saisonKreditAktivFuer(state)) {
+    const ganz = ganzeMillionen(betrag);
+    const saison = originateLoan(state, { borrowerTeamId: teamId, principal: ganz, termSeasons: AUFFUELL_KREDIT_SAISONS, lenderType: "bank" }, { execute: true, saison: true });
+    if (!saison.ok) return null;
+    persistence.saveSingleplayerState(saveId, saison.gameState);
+    return { art: "kredit", betrag: ganz };
+  }
   const angebot = buildLoanOffers(state, teamId, betrag, AUFFUELL_KREDIT_SAISONS)[0] ?? null;
   if (angebot && pruefeKreditAufnahme(state, teamId, angebot.installmentPerSeason).ok) {
     const normal = originateLoan(

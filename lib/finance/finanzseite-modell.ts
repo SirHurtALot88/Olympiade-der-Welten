@@ -10,6 +10,8 @@
  * Transfer-Buchungen, die Prognose bis zum Saisonende und die Saisonabrechnung als eigenen Balken — ohne Spieltags-Posten zu erfinden.
  */
 
+import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
+import { tiefAbHeute } from "@/lib/finance/saison-kredit-tief";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { erwarteteSpieltagBuchung } from "@/lib/finance/finanzen-je-spieltag-erwartung";
 import { spieltagStand } from "@/lib/season/spieltag-stand";
@@ -254,6 +256,12 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const lage: FinanzLage =
     kasse < 0
       ? { titel: "Im Minus", ton: "warn", text: "Die Kasse ist negativ. Am Kassensturz kommt der Pflichtkredit." }
+      : saisonKreditAktivFuer(gameState) && !saisonendeGebucht && tiefAbHeute({ kasse, prognoseEnde, saisonendeGebucht, verlauf }) < -0.049
+        ? {
+            titel: "Kasse reicht nicht bis Saisonende",
+            ton: "warn",
+            text: `Laut Prognose fehlen dir bis Saisonende bis zu ${zahlDe(-tiefAbHeute({ kasse, prognoseEnde, saisonendeGebucht, verlauf }))} C. Den passenden Kreditvorschlag findest du im Reiter Kredite.`,
+          }
       : !saisonendeGebucht && prognoseEnde < 0
         ? {
             titel: "Saisonende im Minus",

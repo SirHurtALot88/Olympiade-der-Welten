@@ -1,4 +1,5 @@
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
+import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
 import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
@@ -463,9 +464,12 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // und -Unterhalt dieses Spieltags, fuer alle Teams gleich und idempotent je Spieltag. Ohne Saison-Stempel unveraendert.
   // ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): die Raten zur Saisonmitte werden mit dem Mittelspieltag gebucht (Kasse des Kaeufers runter, des Verkaeufers rauf), idempotent je Rate.
   const nextGameStateNachFinanzen: GameState = bucheKlauselnImAbschluss(bucheFaelligeAbloeseRaten(bucheSpieltagFinanzen(nextGameStateOhneFinanzen, prepared.currentMatchdayId), prepared.currentMatchdayId), prepared.currentMatchdayId);
+  // SAISON_KREDIT (22.12., Stempel `saisonKredit`): nach dem Buchen schaut jedes KI-Team auf seine Vorschau bis Saisonende; zeigt sie ins Minus, leiht es
+  // EINMAL den ganzen Betrag (ohne Stempel dieselbe Referenz). Vor dem Kassensturz: wer geliehen hat, bekommt keine Baufreigabe.
+  const nextGameStateNachSaisonKredit: GameState = sichereKiZahlungsfaehigkeit(nextGameStateNachFinanzen).gameState;
   // KASSENSTURZ DES VORSTANDS (13.12., lib/finance/vorstand-baufreigabe-kassensturz.ts): nach Spieltag 5, 10 und 15, wenn die Kasse dieses Spieltags steht.
   // Baufreigabe fuer Gebaeude und Arena je Team; Stempel `vorstandBaufreigabe`, ohne Regel oder Termin dieselbe Referenz.
-  const nextGameStateKassensturz: GameState = bucheKassensturzNachSpieltag(nextGameStateNachFinanzen, prepared.currentMatchdayId).gameState;
+  const nextGameStateKassensturz: GameState = bucheKassensturzNachSpieltag(nextGameStateNachSaisonKredit, prepared.currentMatchdayId).gameState;
   // KI-KREDITANFRAGEN (18.12., lib/ai/ki-kredit-anfrage.ts): was der Mensch bis zum Abschluss dieses Spieltags nicht beantwortet hat, verfaellt,
   // und das KI-Team leiht sich beim naechstbesten Angebot. Ohne offene Anfrage dieselbe Referenz.
   const nextGameStateGebucht: GameState = verfalleKiKreditAnfragen(nextGameStateKassensturz, prepared.currentMatchdayId);

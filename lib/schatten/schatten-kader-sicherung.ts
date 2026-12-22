@@ -6,9 +6,12 @@
  * Vertragslosen auf, ohne Gehaltsgrenze und ohne Ruecklage. Bezahlt wird aus der Kasse, den Rest leiht die Bank zu unseren Bedingungen
  * (`computeLoanTerms`, Laufzeit wie unser Notkredit), Raten je Jahresabschluss. Wie bei uns: wer aufgefuellt wurde, leiht auch die Gehaltsluecke der
  * kommenden Saison (`auffuellKreditBetrag`); jeder Klub mit negativer Kasse leiht den Fehlbetrag (bei uns `applyInsolvencyBackstop`).
+ *
+ * SAISON_KREDIT (22.12., Stempel `saisonKredit`): wie bei uns EIN Kredit je Saison, in ganzen C mit etwas Luft, der die Vorschau bis zum Saisonende deckt
+ * (Kasse + feste Einnahmen - Gehalt - Unterhalt - Raten), für jeden Klub; ein zweiter nur bei negativer Kasse oder deutlich schlechterer Vorschau.
  */
 import { auffuellKreditBetrag } from "@/lib/finance/auffuell-kredit";
-import { computeLoanTerms, INSOLVENCY_BACKSTOP_TERM_SEASONS } from "@/lib/finance/kredit-konditionen-rein";
+import { computeLoanTerms, INSOLVENCY_BACKSTOP_TERM_SEASONS, SAISON_KREDIT_DEUTLICH, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
 import { KADER_SICHERUNG_ZIEL } from "@/lib/resolve/kader-sicherung";
 
 import { bucheKonto, kontoSaison } from "./kontobuch";
@@ -38,6 +41,8 @@ export function sichereAuslandsKader(input: {
   seed: string;
   /** Stempel `auslandBuchung`: "neu" = Plan-Einnahmen aus dem Sponsor-Topf. */
   buchung?: AuslandBuchungModus;
+  /** Stempel `saisonKredit`: ein Kredit je Saison in ganzen C statt der Einzelbetraege. */
+  saisonKredit?: boolean;
 }): AuslandsSicherungErgebnis {
   kontoSaison(input.saison);
   const rng = zufall(saatAus(`${input.seed}:sicherung:${input.kennung}`));
@@ -69,7 +74,7 @@ export function sichereAuslandsKader(input: {
   for (const team of teams) {
     if (!stammVon.has(team.id)) continue;
     const einnahmen = plan.get(team.id) ?? 0;
-    const betrag = aufgefuellt.has(team.id)
+    let betrag = aufgefuellt.has(team.id) || input.saisonKredit
       ? auffuellKreditBetrag({
           kasse: team.kasse,
           auffuellKosten: 0,
@@ -80,9 +85,14 @@ export function sichereAuslandsKader(input: {
           restAnteil: 1,
         })
       : auffuellKreditBetrag({ kasse: team.kasse, auffuellKosten: 0, gehaltSumme: 0, unterhalt: 0, kreditRaten: 0, festeEinnahmen: 0, restAnteil: 0 });
+    if (input.saisonKredit) {
+      const schon = (team.kredite ?? []).some((k) => k.saison === input.saison);
+      if (schon && team.kasse >= 0 && betrag <= SAISON_KREDIT_DEUTLICH) continue;
+      betrag = saisonKreditBetragFuer(betrag);
+    }
     if (betrag <= 0) continue;
     const konditionen = computeLoanTerms({ principal: betrag, termSeasons: INSOLVENCY_BACKSTOP_TERM_SEASONS, finances: SCHATTEN_KREDIT_FINANZWERT });
-    team.kredite = [...(team.kredite ?? []), { rest: betrag, zins: konditionen.interestRatePerSeason, rate: konditionen.installmentPerSeason, raten: INSOLVENCY_BACKSTOP_TERM_SEASONS }];
+    team.kredite = [...(team.kredite ?? []), { rest: betrag, zins: konditionen.interestRatePerSeason, rate: konditionen.installmentPerSeason, raten: INSOLVENCY_BACKSTOP_TERM_SEASONS, ...(input.saisonKredit ? { saison: input.saison } : {}) }];
     bucheKonto(team.id, "kredit_aufnahme", betrag);
     team.kasse = runde(team.kasse + betrag);
     kredite.push({ teamId: team.id, betrag });

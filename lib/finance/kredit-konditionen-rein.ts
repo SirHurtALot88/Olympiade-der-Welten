@@ -25,6 +25,34 @@ export function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
+/**
+ * SAISON_KREDIT (22.12., Stempel `saisonKredit`): Geld fuer die Zahlungsfaehigkeit gibt es auch ueber den normalen Kreditrahmen hinaus, dann aber teurer.
+ * `@stellschraube`
+ */
+export const SAISON_KREDIT_AUFSCHLAG = 0.03;
+
+/** Zins ueber dem Rahmen: Bankzins plus Aufschlag, nie ueber dem Hoechstzins. */
+export function zinsUeberRahmen(bankZins: number): number {
+  return roundRate(Math.min(MAX_INTEREST_RATE, bankZins + SAISON_KREDIT_AUFSCHLAG));
+}
+
+/** Kredite nur in ganzen C (1 C = 1 Mio; Chris 22.12.): aufgerundet. */
+export function ganzeMillionen(betrag: number): number {
+  return betrag > 0 ? Math.ceil(betrag - 1e-6) : 0;
+}
+
+/** Luft ueber dem vorausgesagten Fehlbetrag: dieser Anteil, mindestens `SAISON_KREDIT_LUFT_MIN` C. `@stellschraube` */
+export const SAISON_KREDIT_LUFT_ANTEIL = 0.1;
+export const SAISON_KREDIT_LUFT_MIN = 1;
+/** Hat die Saison schon einen Saison-Kredit, gibt es einen zweiten erst, wenn die Prognose um mehr als so viele C ins Minus zeigt. `@stellschraube` */
+export const SAISON_KREDIT_DEUTLICH = 2;
+
+/** Ein Kredit, der den Fehlbetrag bis Saisonende mit etwas Luft deckt, in ganzen C (Fehlbetrag 15 -> 17). Ohne Fehlbetrag 0. */
+export function saisonKreditBetragFuer(fehlbetrag: number): number {
+  if (!(fehlbetrag > 0.049)) return 0;
+  return ganzeMillionen(fehlbetrag + Math.max(SAISON_KREDIT_LUFT_MIN, fehlbetrag * SAISON_KREDIT_LUFT_ANTEIL));
+}
+
 /** Laufzeit (Saisons) des Notkredits im Zahlungsunfähigkeits-Ausgleich des KAUFFENSTERS. */
 export const INSOLVENCY_BACKSTOP_TERM_SEASONS = 4;
 
