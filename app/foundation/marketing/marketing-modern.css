@@ -254,12 +254,11 @@
   color: var(--bc-tinte);
   flex: none;
 }
+/* Bricht um statt abzuschneiden: „Markenbotschafter +…" passt nicht immer in eine Zeile. */
 .mk-aqt small {
+  min-width: 0;
   font-size: var(--fin-klein);
   color: var(--bc-leise);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .mk-gt,
 .mk-gs {

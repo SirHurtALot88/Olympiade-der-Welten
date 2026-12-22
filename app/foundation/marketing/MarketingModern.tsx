@@ -159,7 +159,7 @@ function AnteilZelle({ z }: { z: MarketingKaderZeile }) {
         <small>
           {gruende.length === 0
             ? "Standard"
-            : gruende.map((b) => `${b.label === "Persönlichkeit" ? (b.text.split(" · ")[0] ?? b.label) : b.label} ${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte)}`).join(" · ")}
+            : gruende.map((b) => `${b.label === "Persönlichkeit" ? (b.text.split(" · ")[0] ?? b.label) : b.label} ${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte)}`.replace(/ /g, "\u00A0")).join(" · ")}
         </small>
       </div>
     </div>
