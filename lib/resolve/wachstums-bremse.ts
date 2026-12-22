@@ -7,6 +7,9 @@
  *          starten naeher an ihrem neuen Potenzial (`KARRIERE_ZAHLEN.wachstumsBremse`), damit die Welt trotz kleinerer Spruenge nicht schrumpft. Kein harter Deckel.
  *   "alt"  Bremse und Wiedergeburt wie in "neu8"
  *
+ * Der hoehere Wiedergeburts-Start ist EINZELN umstellbar (er aendert einen Wert von Chris vom 21.12.): `OLY_WIEDERGEBURT_START=alt` schreibt `wiedergeburt: "alt"` in den Stempel
+ * (Start wieder 62 bis 80 %, die staerkere Bremse bleibt). Wie oben: nur beim Stempeln gelesen, nie von `alt` zurueck.
+ *
  * NUR NEUE SPIELE und nur mit `entwicklungsRegel` "neu8" (Messregel: die Wirkung ist nur im Rechenmodell geschaetzt): nur der Weg „neues Spiel“ (`stempleWachstumsBremseNeuesSpiel`) stempelt `neu`;
  * Laden, Saisonwechsel und Spieltag fuehren den Wert fort und schalten nie von `alt` auf `neu`. Rueckweg `OLY_WACHSTUMS_BREMSE=alt` (ab dem naechsten gewerteten Spieltag), Notbremse `alt-sofort`.
  * Abfrage nur `wachstumsBremseAktivFuer(gameState)`, nie `process.env` in einem Rechenweg.
@@ -21,7 +24,7 @@ export type WachstumsBremse = "alt" | "neu";
 export type WachstumsBremseWechsel = RegelWechsel<WachstumsBremse>;
 
 /** `ursprung: "neu"` = das Spiel wurde als Wachstumsbremse-Spiel angelegt (einzige Marke, die den Rueckweg von der Dauerregel `alt` unterscheidet). */
-export type WachstumsBremseStempel = RegelStempel<WachstumsBremse> & { ursprung?: "neu" };
+export type WachstumsBremseStempel = RegelStempel<WachstumsBremse> & { ursprung?: "neu"; wiedergeburt?: "alt" };
 
 export const WACHSTUMS_BREMSE_VORGABE: WachstumsBremse = "neu";
 
@@ -44,6 +47,11 @@ function istBremseSpiel(gameState: Quelle): boolean {
   return gameState?.seasonState?.wachstumsBremse?.ursprung === "neu";
 }
 
+/** Verlangt der Server den alten Wiedergeburts-Start? Nur beim STEMPELN gelesen. */
+function wiedergeburtAltVerlangt(): boolean {
+  return ["alt", "aus"].includes((process.env["OLY_WIEDERGEBURT_START"] ?? "").trim().toLowerCase());
+}
+
 /** Was der Schalter fuer DIESEN Spielstand heute verlangt: ein Spiel, das nie als Wachstumsbremse-Spiel angelegt wurde, bleibt `alt`, egal was der Server sagt. */
 function wirksamerSchalter(gameState: Quelle): WachstumsBremse {
   return istBremseSpiel(gameState) ? kern.schalter() : "alt";
@@ -56,8 +64,9 @@ export function wachstumsBremseStempelNachLaden(gameState: Quelle, schalter?: Wa
 
 function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState: T, stempel: RegelStempel<WachstumsBremse> | null, ursprungNeu: boolean): T {
   if (!gameState?.seasonState || !stempel) return gameState;
-  const neu: WachstumsBremseStempel = ursprungNeu ? { ...stempel, ursprung: "neu" } : stempel;
-  const alt = (gameState.seasonState as unknown as Record<string, unknown>).wachstumsBremse;
+  const alt = (gameState.seasonState as unknown as { wachstumsBremse?: WachstumsBremseStempel | null }).wachstumsBremse;
+  const wiedergeburtAlt = alt?.wiedergeburt === "alt" || (ursprungNeu && wiedergeburtAltVerlangt());
+  const neu: WachstumsBremseStempel = { ...stempel, ...(ursprungNeu ? { ursprung: "neu" as const } : {}), ...(wiedergeburtAlt ? { wiedergeburt: "alt" as const } : {}) };
   if (alt && JSON.stringify(alt) === JSON.stringify(neu)) return gameState;
   return { ...gameState, seasonState: { ...gameState.seasonState, wachstumsBremse: neu } };
 }
@@ -103,4 +112,9 @@ export function wachstumsBremseAktivFuer(gameState: Quelle | null | undefined, m
  */
 export function wachstumsBremseStartFuer(gameState: Quelle | null | undefined, alter: number, matchdayId?: string | null): number | undefined {
   return wachstumsBremseAktivFuer(gameState, matchdayId) ? wachstumsBremseStart(alter) : undefined;
+}
+
+/** Starten Wiedergeborene naeher am neuen Potenzial? Nur mit der Wachstumsbremse und solange der Stempel nicht `wiedergeburt: "alt"` traegt. */
+export function wiedergeburtNaeherAktivFuer(gameState: Quelle | null | undefined): boolean {
+  return wachstumsBremseAktivFuer(gameState) && gameState?.seasonState?.wachstumsBremse?.wiedergeburt !== "alt";
 }

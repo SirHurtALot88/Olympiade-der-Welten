@@ -21,7 +21,7 @@ import { hash, lebenslaufAlter, strom, ziehVerdeckterVerlauf, KARRIERE_HOECHSTEN
 import { alterRegelFuer } from "@/lib/resolve/alter-regel";
 import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
 import { karriereEndeAktivFuer } from "@/lib/resolve/karriere-ende";
-import { wachstumsBremseAktivFuer } from "@/lib/resolve/wachstums-bremse";
+import { wiedergeburtNaeherAktivFuer } from "@/lib/resolve/wachstums-bremse";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
@@ -318,7 +318,7 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
   const z = KARRIERE_ZAHLEN;
   // „neu8“: Original-Form und engere Potenziale (Rueckweg OLY_ENTWICKLUNG=neu7 = die alten Zahlen und der Endstand als Form).
   const neu8 = entwicklungsRegelFuer(gameState) === "neu8";
-  const zahlen = neu8 ? { ...z, ...z.neu8, ...(wachstumsBremseAktivFuer(gameState as never) ? z.wachstumsBremse : {}) } : z;
+  const zahlen = neu8 ? { ...z, ...z.neu8, ...(wiedergeburtNaeherAktivFuer(gameState as never) ? z.wachstumsBremse : {}) } : z;
 
   const neuePlayers = new Map<string, Player>();
   const neueLaeufe = new Map<string, PlayerLifecycleRecord>();

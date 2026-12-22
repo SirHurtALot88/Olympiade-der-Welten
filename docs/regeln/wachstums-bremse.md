@@ -50,6 +50,19 @@ Kader-Weg (`scripts/modell-wachstum-kader-22-12.ts`, Saison-Prognose aller 585 K
 
 Nur neue Spiele (`stempleWachstumsBremseNeuesSpiel`), nur mit "neu8"; Laden, Saisonwechsel und Spieltag führen fort. Rückweg `OLY_WACHSTUMS_BREMSE=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`. Abfrage nur `wachstumsBremseAktivFuer(gameState)`.
 
+**Wiedergeburts-Start einzeln umstellbar:** `OLY_WIEDERGEBURT_START=alt` schreibt `wiedergeburt: "alt"` in den Stempel (wieder 62 bis 80 %, die stärkere Bremse bleibt). Nie von `alt` zurück. Abfrage nur `wiedergeburtNaeherAktivFuer(gameState)`.
+
 ## Offen
 
 Messung über echte Saisons nur mit Chris' Ja. Der Wirtschafts-Benchmark kennt den Stempel nicht.
+
+## Zehn Saisonwechsel mit altem und neuem Wiedergeburts-Start (nur Modell, 22.12.)
+
+Abbild Lauf 7, Start Saison 6, Welt-Schnitt der zwölf Attribute am Anfang 614.
+
+| Variante | Welt-Schnitt nach 10 Wechseln | Median-Spieler | Weiterspielende je Saison | Zuwachs über 30 |
+|---|---|---|---|---|
+| ohne Bremse, 62 bis 80 % | 626 | 619 | +11 bis +13 | 24 bis 26 % |
+| Bremse, 62 bis 80 % | 588 | 580 | +5,5 bis +9 (steigt wieder) | 11 bis 15 % |
+| Bremse, 70 bis 86 % | 626 | 624 | +5 bis +7 | 9 bis 11 % |
+

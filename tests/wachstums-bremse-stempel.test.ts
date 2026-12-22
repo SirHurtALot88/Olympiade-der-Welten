@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { stempleWachstumsBremse, stempleWachstumsBremseNeuesSpiel, wachstumsBremseAktivFuer, wachstumsBremseFuer, wachstumsBremseSchalter, wachstumsBremseStartFuer } from "@/lib/resolve/wachstums-bremse";
+import { stempleWachstumsBremse, stempleWachstumsBremseNeuesSpiel, wachstumsBremseAktivFuer, wachstumsBremseFuer, wachstumsBremseSchalter, wachstumsBremseStartFuer, wiedergeburtNaeherAktivFuer } from "@/lib/resolve/wachstums-bremse";
 import { bremseFaktorNeu7, bremseStartNeu7, bremseWeichNeu7, WACHSTUMS_BREMSE, wachstumsBremseStart } from "@/lib/training/entwicklung-alter";
 
 const ENV = ["OLY_WACHSTUMS_BREMSE"] as const;
@@ -66,6 +66,25 @@ describe("wachstumsBremse: Stempel, nur neue Spiele, Rueckweg", () => {
     expect(wachstumsBremseAktivFuer(gs)).toBe(false);
     process.env.OLY_WACHSTUMS_BREMSE = "alt";
     expect(wachstumsBremseAktivFuer(stempleWachstumsBremseNeuesSpiel(spielstand()))).toBe(false);
+  });
+});
+
+describe("wachstumsBremse: Wiedergeburts-Start einzeln umstellbar", () => {
+  it("OLY_WIEDERGEBURT_START=alt: Bremse bleibt, Start wieder alt, nie zurueck", () => {
+    const neu = stempleWachstumsBremseNeuesSpiel(spielstand());
+    expect(wiedergeburtNaeherAktivFuer(neu)).toBe(true);
+    process.env.OLY_WIEDERGEBURT_START = "alt";
+    try {
+      const gs = stempleWachstumsBremse(neu);
+      expect(gs.seasonState.wachstumsBremse?.wiedergeburt).toBe("alt");
+      expect(wachstumsBremseAktivFuer(gs)).toBe(true);
+      expect(wiedergeburtNaeherAktivFuer(gs)).toBe(false);
+      delete process.env.OLY_WIEDERGEBURT_START;
+      const s2 = stempleWachstumsBremse(spielstand([], 2, { wachstumsBremse: gs.seasonState.wachstumsBremse }));
+      expect(s2.seasonState.wachstumsBremse?.wiedergeburt).toBe("alt");
+    } finally {
+      delete process.env.OLY_WIEDERGEBURT_START;
+    }
   });
 });
 
