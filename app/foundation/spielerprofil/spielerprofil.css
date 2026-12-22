@@ -229,52 +229,6 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-hinweis b { color: var(--bc-tinte); }
 .spr-nebel-band { font-size: 0.85em; color: var(--bc-acht); border: 1px dashed rgba(243, 181, 74, 0.5); background: rgba(243, 181, 74, 0.07); padding: 0.4em 0.7em; border-radius: 0.4em; flex: none; }
 
-/* ---------- Disziplinen ---------- */
-.spr-t-disziplinen { grid-template-columns: minmax(0, 1fr) 31em; }
-.spr-d4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6em; flex: 1; min-height: 0; padding: 0.7em 0.8em; }
-.spr-dsp { display: flex; flex-direction: column; gap: 0.4em; min-height: 0; min-width: 0; }
-.spr-dsp h4 { margin: 0; display: flex; align-items: center; gap: 0.4em; height: 1.9em; padding: 0 0.7em; font-weight: 700; font-size: 0.82em; letter-spacing: 0.14em; color: #0b0d12; background: var(--ax); clip-path: polygon(0.5em 0, 100% 0, calc(100% - 0.5em) 100%, 0 100%); flex: none; white-space: nowrap; }
-.spr-dsp h4 b { margin-left: auto; font-size: 1.2em; letter-spacing: 0; }
-.spr-dt { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); gap: 0 0.5em; padding: 0.4em 0.6em 0.4em 0.7em; border-radius: 0.5em; border: 1px solid var(--bc-linie); border-left: 0.22em solid var(--ax); overflow: hidden; isolation: isolate; text-align: left; align-content: center; }
-.spr-dt::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--bild, none) center/cover; image-rendering: pixelated; opacity: 0.5; }
-.spr-dt::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8, 11, 17, 0.95) 0%, rgba(8, 11, 17, 0.82) 60%, rgba(8, 11, 17, 0.6) 100%); }
-.spr-dt:hover { border-color: var(--bc-linie-2); border-left-color: var(--ax); }
-.spr-dt.is-an { border-color: var(--bc-gold); border-left-color: var(--ax); box-shadow: 0 0 0.9em rgba(240, 195, 90, 0.3); }
-/* Die Kachel ist ein Button: ohne die zweite Klasse gewinnt der Knopf-Reset `.spr button { padding: 0 }` und die Zahlen kleben am Rand. */
-.spr .spr-dt { padding: 0.4em 0.55em 0.4em 0.65em; }
-.spr-dt b.n { font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.05em; line-height: 1.15; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.spr-dt strong { grid-row: 1 / 3; grid-column: 2; font-size: 1.9em; line-height: 1; color: var(--bc-creme); text-align: right; }
-.spr-dt.is-schwach strong { color: var(--bc-leise); }
-.spr-dt .spr-kr { font-size: 0.8em; color: var(--bc-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; grid-column: 1 / 2; }
-.spr-dt .spr-kr b { color: var(--bc-tinte); font-weight: 600; }
-.spr-dt .spr-fu { grid-column: 1 / 3; display: flex; gap: 0.6em; align-items: center; font-size: 0.76em; color: var(--bc-leise); white-space: nowrap; padding-top: 0.2em; margin-top: 0.2em; border-top: 1px solid rgba(244, 230, 196, 0.1); overflow: hidden; }
-.spr-dt .spr-fu b { color: var(--bc-tinte); font-weight: 600; }
-.spr-dt .spr-fu .spr-sp { flex: 1; }
-.spr-dt .spr-hz { position: absolute; right: 0; top: 0; font-size: 0.6em; font-weight: 700; letter-spacing: 0.1em; padding: 0.05em 0.4em; background: var(--bc-gold); color: #17120a; border-radius: 0 0 0 0.3em; }
-.spr-dt .spr-b6 { color: var(--bc-gold); font-weight: 700; }
-/* Die Zahl sitzt etwas tiefer, damit die TOP-Marke oben rechts sie nicht verdeckt. */
-.spr-dt > strong { position: relative; top: 0.25em; }
-.spr-dd { display: flex; flex-direction: column; gap: 0.5em; flex: 1; min-height: 0; padding: 0.7em 0.9em 0.8em; overflow: hidden auto; }
-.spr-ddk { position: relative; height: 5.6em; border-radius: 0.5em; overflow: hidden; border: 1px solid var(--bc-linie-2); flex: none; isolation: isolate; display: flex; align-items: flex-end; justify-content: space-between; padding: 0.5em 0.8em; }
-.spr-ddk::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--bild, none) center/cover; image-rendering: pixelated; }
-.spr-ddk::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(8, 11, 17, 0.2), rgba(8, 11, 17, 0.9)); }
-.spr-ddk h3 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.7em; line-height: 1; color: #fff; }
-.spr-ddk small { display: block; font-size: 0.84em; color: var(--bc-creme); }
-.spr-ddk strong { font-size: 2.6em; line-height: 0.9; color: var(--bc-creme); text-align: right; }
-.spr-mz { display: grid; grid-template-columns: 6.4em 2.6em minmax(0, 1fr) 2.2em 3.6em; gap: 0.5em; align-items: center; font-size: 0.9em; padding: 0.14em 0; white-space: nowrap; }
-.spr-mz.is-kopf { font-size: 0.66em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 600; }
-.spr-mz > :nth-child(2), .spr-mz > :nth-child(4), .spr-mz > :nth-child(5) { text-align: right; }
-.spr-mz > :nth-child(5) { font-weight: 700; color: var(--bc-creme); }
-.spr-mz .spr-bn { height: 0.5em; background: rgba(255, 255, 255, 0.07); }
-.spr-mz .spr-bn i { background: var(--ax, var(--bc-heim)); }
-.spr-mz.is-trag { color: var(--bc-gold); }
-.spr-k6 { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.spr-k6 div { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) 3em; gap: 0.45em; align-items: center; min-height: 0; font-size: 0.92em; border-top: 1px solid rgba(244, 230, 196, 0.06); white-space: nowrap; padding: 0.15em 0; }
-.spr-k6 div > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
-.spr-k6 .is-er { background: linear-gradient(90deg, rgba(242, 160, 61, 0.24), rgba(242, 160, 61, 0.04)); color: #fff; font-weight: 600; }
-.spr-k6 b { text-align: right; color: var(--bc-creme); }
-.spr-k6 .is-aus { color: var(--bc-stumm); }
-
 /* ---------- Leistung ---------- */
 .spr-t-leistung { grid-template-columns: 26em minmax(0, 1fr); grid-template-rows: minmax(0, 0.85fr) minmax(0, 1.15fr); }
 .spr-t-leistung > .spr-l-links { grid-row: 1 / 3; }

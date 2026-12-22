@@ -10,7 +10,9 @@ import { describe, expect, it } from "vitest";
 const lies = (pfad: string) => readFileSync(join(process.cwd(), pfad), "utf8");
 const SAISONSTAND = lies("app/foundation/season-v2/SeasonStandingsModern.tsx");
 const SAISONSTAND_CSS = lies("app/foundation/season-v2/saisonstand-modern.css");
-const DISZI = lies("app/foundation/spielerprofil/TabDisziplinen.tsx");
+const DISZI_TABELLE = lies("app/foundation/spielerprofil/disziplinen/DisziplinTabelle.tsx");
+const DISZI_HOVER = lies("app/foundation/spielerprofil/disziplinen/hover.tsx");
+const DISZI_MODELL = lies("lib/foundation/spielerprofil-disziplinen-modell.ts");
 const HISTORIE = lies("components/foundation/historie/HistorieTeamHistorie.tsx");
 
 describe("Saisonstand modern: Spalte Verl. und Platz je Disziplin", () => {
@@ -32,13 +34,16 @@ describe("Saisonstand modern: Spalte Verl. und Platz je Disziplin", () => {
 });
 
 describe("Spielerprofil, Tab Disziplinen: All-Time", () => {
-  it("jede Kachel zeigt All-Time-PP und Rang aus den Disziplin-Daten, im Nebel nichts", () => {
-    expect(DISZI).toMatch(/zeile\.allTimePoints/);
-    expect(DISZI).toMatch(/zeile\.allTimePointsRank/);
-    expect(DISZI).toMatch(/!nebel \? \(\s*<span className="spr-fu spr-fu--zeit"/);
+  it("die Laufbahn-Spalten kommen aus All-Time-Daten der Disziplin, im Nebel nichts", () => {
+    expect(DISZI_MODELL).toMatch(/zeile\.allTimePoints\b/);
+    expect(DISZI_MODELL).toMatch(/zeile\.allTimePointsRank/);
+    expect(DISZI_MODELL).toContain("laufbahnZeile(nebel ? undefined : zeile)");
   });
-  it("die Erklärung nennt All-Time-PP und Rang", () => {
-    expect(DISZI).toContain("spielerprofil-diszi-alltime-zeile");
+  it("der Hover der Laufbahn-PP nennt All-Time-PP und Rang", () => {
+    expect(DISZI_TABELLE).toContain("tipLaufbahn(ktx, d)");
+    expect(DISZI_TABELLE).toContain("spielerprofil-diszi-alltime");
+    expect(DISZI_HOVER).toContain("All-Time Player Points");
+    expect(DISZI_HOVER).toContain("All-Time-Rang");
   });
 });
 
