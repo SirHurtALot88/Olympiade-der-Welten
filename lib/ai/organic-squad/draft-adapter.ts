@@ -418,6 +418,8 @@ function buildOrganicIdentityInput(identity: TeamIdentity | null | undefined, ka
 }
 
 export type OrganicDraftPlanInput = {
+  /** KI_KLUB_WISSEN: der Marktwert, mit dem der Klub jeden Kandidaten rechnet (seine Schaetzung). Ohne: der echte Wert. */
+  marktwertSicht?: (player: Player) => number;
   gameState: GameState;
   team: Team;
   identity: TeamIdentity | null | undefined;
@@ -691,7 +693,8 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
         kiSicht,
       );
       const abschlag = selbstAbschlag?.get(player.id);
-      const mitAbschlag = abschlag != null && abschlag < 1 ? { ...view, salary: view.salary * abschlag } : view;
+      const geschaetzt = input.marktwertSicht ? { ...view, marketValue: input.marktwertSicht(player) } : view;
+      const mitAbschlag = abschlag != null && abschlag < 1 ? { ...geschaetzt, salary: geschaetzt.salary * abschlag } : geschaetzt;
       if (!handgeldHinweis) return mitAbschlag;
       const handgeld = handgeldFuerKauf(input.gameState, player, { jahresgehalt: mitAbschlag.salary, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG })?.betrag ?? 0;
       return handgeld > 0 ? { ...mitAbschlag, handgeld } : mitAbschlag;

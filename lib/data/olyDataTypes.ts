@@ -260,6 +260,8 @@ export type KiGebot = {
   tauschAbgangPlayerId?: string | null;
   /** MEHR_WECHSEL: Gebot klar ueber Marktwert (reicher Klub); der KI-Kaeufer eroeffnet gleich mit diesem Betrag. */
   ueberWert?: boolean;
+  /** KI_KLUB_WISSEN: Faktor unter 1 auf das erste Gebot, wenn der Klub den Preis nicht genau kennt. */
+  eroeffnungFaktor?: number;
 };
 
 export type GameInboxItem = {
@@ -5220,6 +5222,8 @@ export type SeasonState = {
   auslandDirektkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_DIREKT_AUSLAND (22.12., lib/resolve/ki-direkt-ausland.ts): Wechselliste der laufenden Saison. */
   kiDirektAusland?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_KLUB_WISSEN (22.12., `lib/resolve/ki-klub-wissen.ts`): KI-Klubs rechnen ihre Gebote mit ihrem Scouting-Wissen. */
+  kiKlubWissen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** EREIGNISSE (22.12., lib/resolve/ereignisse.ts): Wechselliste der laufenden Saison. */
   ereignisse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EREIGNISSE: die Briefe und ihre Antworten (lib/ereignisse/typen.ts). */

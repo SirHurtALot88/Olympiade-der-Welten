@@ -103,8 +103,8 @@ export function kiEifer(gebot: Pick<KiGebot, "betrag" | "richtpreis" | "zahlungs
 }
 
 /** Die Eroeffnung des KI-Kaeufers in Sofortgeld: unter dem Richtpreis des Verkaeufers, naeher dran, je eifriger er ist. */
-export function kiEroeffnung(gebot: Pick<KiGebot, "betrag" | "richtpreis" | "zahlungsbereitschaft">): number {
-  return abRaster(gebot.richtpreis * (KI_KAEUFER.eroeffnungMin + KI_KAEUFER.eroeffnungSpanne * kiEifer(gebot)));
+export function kiEroeffnung(gebot: Pick<KiGebot, "betrag" | "richtpreis" | "zahlungsbereitschaft" | "eroeffnungFaktor">): number {
+  return abRaster(gebot.richtpreis * (KI_KAEUFER.eroeffnungMin + KI_KAEUFER.eroeffnungSpanne * kiEifer(gebot)) * (gebot.eroeffnungFaktor ?? 1));
 }
 
 export type KiEntscheidung =

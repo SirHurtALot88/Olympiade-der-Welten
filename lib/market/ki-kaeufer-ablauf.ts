@@ -53,7 +53,7 @@ export function legeKiAngebote(gameState: GameState): GameState {
       // Die Ausstiegsklausel zieht er sofort und ohne Raten (so ist sie gemeint); der Vorgang nimmt das Angebot gleich an.
       zahlweise = { betrag: klausel.betrag, sofort: klausel.betrag, raten: 0 };
     } else {
-      zahlweise = kiZahlweise(stand, { wert: gebot.ueberWert ? gebot.betrag : kiEroeffnung(gebot), zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
+      zahlweise = kiZahlweise(stand, { wert: gebot.ueberWert ? gebot.betrag * (gebot.eroeffnungFaktor ?? 1) : kiEroeffnung(gebot), zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
     }
     if (!zahlweise) continue;
     const ergebnis = legeAngebotAn(stand, {
