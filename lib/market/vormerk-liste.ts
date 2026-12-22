@@ -4,6 +4,7 @@
  * Budget, gebucht wird erst bei der Ausfuehrung. Rein (Anzeige und Route lesen dieselbe Funktion).
  */
 import { angebotVomKaeuferBestaetigt, angebotWartetAufBestaetigung, zusageWartet } from "@/lib/market/abschluss-bestaetigung";
+import { vorabOffen } from "@/lib/finance/transfer-geld-vorab";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { festeVerkaeufeFuer, gespraechOffen } from "@/lib/market/feste-verkaeufe";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -100,10 +101,10 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
   const angenommen = [
     ...(gameState.seasonState.angebote ?? [])
       .filter((a) => a.seasonId === gameState.season.id && a.verkaeuferTeamId === teamId && a.status === "angenommen")
-      .map((a) => ({ id: a.id, playerId: a.playerId, activePlayerId: a.activePlayerId, klub: vereinName(a.kaeuferTeamId), betrag: a.betrag, gespraech: gespraechOffen(gameState, a), wartet: angebotWartetAufBestaetigung(gameState, a), am: a.gestelltAm })),
+      .map((a) => ({ id: a.id, playerId: a.playerId, activePlayerId: a.activePlayerId, klub: vereinName(a.kaeuferTeamId), betrag: a.betrag, schonDa: vorabOffen(gameState, "angebot", a.id), gespraech: gespraechOffen(gameState, a), wartet: angebotWartetAufBestaetigung(gameState, a), am: a.gestelltAm })),
     ...(gameState.seasonState.auslandsAngebotListe ?? [])
       .filter((a) => a.seasonId === gameState.season.id && a.teamId === teamId && a.status === "angenommen")
-      .map((a) => ({ id: a.id, playerId: a.playerId, activePlayerId: a.activePlayerId, klub: a.kaeuferName, betrag: a.betrag, gespraech: false, wartet: false, am: null as string | null })),
+      .map((a) => ({ id: a.id, playerId: a.playerId, activePlayerId: a.activePlayerId, klub: a.kaeuferName, betrag: a.betrag, schonDa: vorabOffen(gameState, "ausland", a.id), gespraech: false, wartet: false, am: null as string | null })),
   ].filter((a) => gameState.rosters.some((eintrag) => eintrag.teamId === teamId && eintrag.playerId === a.playerId));
   for (const a of angenommen) {
     zeilen.push({
@@ -117,11 +118,12 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       spielerName: spielerName(gameState, a.playerId),
       portraitUrl: portraitUrl(gameState, a.playerId),
       klub: `an ${a.klub}`,
-      betrag: a.gespraech || a.wartet ? null : erloesVon(a.playerId),
+      // Ist alles schon geflossen, kommt im Fenster nichts mehr: dann steht dort kein „+0“.
+      betrag: a.gespraech || a.wartet || (a.schonDa > 0 && !erloesVon(a.playerId)) ? null : erloesVon(a.playerId),
       ohneStorno: true,
       fensterText: verkaufWann,
       reserviert: null,
-      detail: a.gespraech ? "Der Käufer spricht noch mit dem Spieler" : a.wartet ? `Einig über ${deZahl(a.betrag)} C, die Bestätigung steht noch aus` : `Angebot ${deZahl(a.betrag)} C`,
+      detail: a.gespraech ? "Der Käufer spricht noch mit dem Spieler" : a.wartet ? `Einig über ${deZahl(a.betrag)} C, die Bestätigung steht noch aus` : `Angebot ${deZahl(a.betrag)} C${a.schonDa > 0 ? ` · ${deZahl(a.schonDa)} C schon erhalten` : ""}`,
       vorgemerktAm: a.am,
     });
   }
@@ -204,7 +206,8 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       bestaetigen: angebotWartetAufBestaetigung(gameState, a),
       ohneStorno: angebotVomKaeuferBestaetigt(gameState, a),
       klub: `von ${verkaeufer}`,
-      betrag: a.reserviert != null ? -a.reserviert : null,
+      // TRANSFER_GELD_SOFORT: offen ist nur noch, was nicht schon bei der Einigung gezahlt wurde.
+      betrag: a.reserviert != null ? -Math.max(0, a.reserviert - vorabOffen(gameState, "angebot", a.id)) : null,
       art: "angebot",
       teamId,
       playerId: a.playerId,
@@ -216,7 +219,7 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       detail:
         a.status === "gegenforderung" && a.gegenBetrag != null
           ? `${verkaeufer} verlangt ${(gegenText(a, deZahl) ?? `${deZahl(a.gegenBetrag)} C`)} (geboten ${gebotText(a, deZahl)})`
-          : `${gebotText(a, deZahl)} an ${verkaeufer}: ${ANGEBOT_STATUS_TEXT[a.status]}${a.grund ? `, ${angebotGrundText(a.grund)}` : ""}`,
+          : `${gebotText(a, deZahl)} an ${verkaeufer}: ${ANGEBOT_STATUS_TEXT[a.status]}${a.grund ? `, ${angebotGrundText(a.grund)}` : ""}${vorabOffen(gameState, "angebot", a.id) > 0 ? ` · ${deZahl(vorabOffen(gameState, "angebot", a.id))} C schon gezahlt` : ""}`,
       vorgemerktAm: a.gestelltAm,
       angebotId: a.id,
       angebotStatus: a.status,

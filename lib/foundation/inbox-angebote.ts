@@ -8,6 +8,7 @@
  * Alles ist reine Info-Schwere und haelt nie einen Spieltag auf. Rein, schwere Rechnungen (Richtpreis) gibt es hier nicht: der Vorschlag fuer eine
  * Gegenforderung kommt aus Gebot und Marktwert. Kein React.
  */
+import { transferGeldSofortAktivFuer } from "@/lib/resolve/transfer-geld-sofort";
 import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import type { AngebotVorgangRecord, GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
@@ -140,6 +141,7 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
       marktwert,
       kaderWarnung: warnung,
       abschlussRegel: abschlussAktiv(input.gameState),
+      geldSofort: transferGeldSofortAktivFuer(input.gameState, input.gameState.matchdayState?.matchdayId ?? null),
       ...(vermittler ? { vermittler: true, gewinnText: gewinn, wann, kassePlus: Math.round((angebot.betrag - restgehalt(input.gameState, angebot)) * 10) / 10 } : {}),
       kaeufer,
       verkaeufer,

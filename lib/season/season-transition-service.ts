@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
+import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
 import { fuehreAuslandsKaufRunde } from "@/lib/ai/ki-ausland-runde";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
@@ -804,8 +805,12 @@ export async function advanceSeasonTransitionStep(
     persistence,
   });
 
+  // TRANSFER_GELD_SOFORT: nach dem Schritt abgleichen (geplatzte Wechsel zurueckzahlen, neu geeinigte bezahlen).
+  gleicheTransferGeldAbUndSpeichere({ saveId: save.saveId, persistence });
+  const abgeglichen = persistence.getSaveById(save.saveId)?.gameState ?? nachVerkaeufen.gameState;
+
   return {
-    ...buildSeasonTransitionPreview({ ...save, gameState: nachVerkaeufen.gameState }),
+    ...buildSeasonTransitionPreview({ ...save, gameState: abgeglichen }),
     dryRun: false,
     applied: true,
     transition: nachVerkaeufen.transition,

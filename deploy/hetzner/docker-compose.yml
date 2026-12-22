@@ -644,6 +644,8 @@ services:
       OLY_KAUF_ZUSAGE: ${OLY_KAUF_ZUSAGE:-}
       # abschluss-bestaetigung (lib/resolve/abschluss-bestaetigung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ABSCHLUSS_BESTAETIGUNG: ${OLY_ABSCHLUSS_BESTAETIGUNG:-}
+      # transfer-geld-sofort (lib/resolve/transfer-geld-sofort.ts, nur neue Spiele): leer = Geld fliesst mit der Bestaetigung, "alt" = Rueckweg (erst im Fenster), "alt-sofort" = Notbremse.
+      OLY_TRANSFER_GELD_SOFORT: ${OLY_TRANSFER_GELD_SOFORT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

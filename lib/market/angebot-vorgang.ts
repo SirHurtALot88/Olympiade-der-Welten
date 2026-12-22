@@ -60,6 +60,7 @@ import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-g
 import { fuehreTauschAbgangAus } from "@/lib/market/ki-tausch-ausfuehrung";
 import { OHNE_TAUSCH_MINDESTKADER } from "@/lib/resolve/ki-ohne-tausch";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
+import { SCHON_VERKAUFT_GRUND, spielerSchonBezahlt, verrechneVorab, vorabOffen, vorabVerrechnet } from "@/lib/finance/transfer-geld-vorab";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
 import { kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
@@ -212,7 +213,8 @@ export type AngebotAnlegenGrund =
   | "budget_reicht_nicht"
   | "vorstand_budget"
   | "verhandlung_gesperrt"
-  | "unverkaeuflich";
+  | "unverkaeuflich"
+  | "schon_verkauft";
 
 export type AngebotAnlegenErgebnis =
   | { ok: true; gameState: GameState; angebot: AngebotVorgangRecord }
@@ -247,6 +249,8 @@ export function legeAngebotAn(
   if (!roster || !spieler) return { ok: false, grund: "spieler_nicht_im_kader" };
   if (roster.teamId === input.kaeuferTeamId) return { ok: false, grund: "eigenes_team" };
   if (istUnverkaeuflich(gameState, input.playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
+  // TRANSFER_GELD_SOFORT: fuer ihn ist schon Geld geflossen, er ist vergeben.
+  if (spielerSchonBezahlt(gameState, input.playerId)) return { ok: false, grund: SCHON_VERKAUFT_GRUND };
   if (!Number.isFinite(input.betrag) || input.betrag <= 0) return { ok: false, grund: "betrag_ungueltig" };
   const betrag = runde(input.betrag);
   const marktwert = marktwertFuer(gameState, spieler);
@@ -370,7 +374,7 @@ export function nimmAngebotZurueck(gameState: GameState, kaeuferTeamId: string, 
   if (!angebot) return { ok: false, grund: "angebot_unbekannt" };
   if (angebot.kaeuferTeamId !== kaeuferTeamId) return { ok: false, grund: "nicht_dein_angebot" };
   // ABSCHLUSS_BESTAETIGUNG: nach „Akzeptieren“ ist der Wechsel fest.
-  if (!angebotLebt(angebot) || angebotVomKaeuferBestaetigt(gameState, angebot)) return { ok: false, grund: "nicht_mehr_offen" };
+  if (!angebotLebt(angebot) || angebotVomKaeuferBestaetigt(gameState, angebot) || vorabOffen(gameState, "angebot", angebot.id) > 0) return { ok: false, grund: "nicht_mehr_offen" };
   return aendere(gameState, mitStatus(angebot, gameState, "zurueckgenommen", { grund: null }));
 }
 
@@ -809,7 +813,7 @@ function angebotUeberWert(gameState: GameState, angebot: AngebotVorgangRecord, w
 }
 
 /** MEHR_WECHSEL: unter diesen Kader gibt ein KI-Klub niemanden ab. */
-function verkaeuferMindestKader(gameState: GameState): number {
+export function verkaeuferMindestKader(gameState: GameState): number {
   return Math.max(MW_PARAMETER.mindestKader, rosterMinFuer(kaderMinPlusFuer(gameState)));
 }
 
@@ -1027,6 +1031,8 @@ export function fuehreAngeboteAus(input: { saveId: string; persistence: Persiste
     (gepflegt.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gepflegt.season.id && eintrag.status === "angenommen" && !spielerGespraechOffen(gepflegt, eintrag) && !angebotWartetAufBestaetigung(gepflegt, eintrag)),
   );
   if (angenommene.length === 0) return [];
+  // TRANSFER_GELD_SOFORT: fuer wen schon Geld geflossen ist, der wechselt zuerst (Kaderplatz und Kasse gehoeren ihm).
+  angenommene.sort((a, b) => Number(vorabOffen(gepflegt, "angebot", b.id) > 0) - Number(vorabOffen(gepflegt, "angebot", a.id) > 0));
 
   const ergebnisse: AngebotAusfuehrung[] = [];
   /** Wer in diesem Durchgang welchen Spieler bekommen hat: erklaert den Verlierern, warum sie leer ausgehen. */
@@ -1168,6 +1174,10 @@ function fuehreEinsAus(
   const rate = ratenFuerAngebot(snapshot, preis, angebot.raten, angebot.sofort);
   const zerlegung = ratenAnteilDerSaison(snapshot, { betrag: preis, raten: rate.raten, sofort: rate.sofort, ersteRateSaison: ersteRateSaisonFuerAngebot(snapshot) });
   const mitRaten = rate.raten > 0 && zerlegung.zerlegung.raten.length > 0;
+  // TRANSFER_GELD_SOFORT: was mit der Bestaetigung schon geflossen ist, wird jetzt nicht noch einmal gebucht.
+  const vorab = vorabOffen(snapshot, "angebot", angebot.id);
+  const rest = verrechneVorab(zerlegung.zerlegung, zerlegung.dieseSaison, vorab);
+  const mitAnzahlung = mitRaten || vorab > 0;
   const schluessel = `angebot:${angebot.id}:${snapshot.season.id}:${snapshot.season.currentMatchday}`;
   // VERHANDLUNG-SPIELER (S5): hat der Mensch mit dem Spieler verhandelt, wird zu DEN Bedingungen gebucht (Gehalt, Laufzeit, Form, Rolle); sonst Standard wie bisher.
   const einig = verhandlungSpielerAktiv(snapshot) && aktuell.spieler?.phase === "einig" ? aktuell.spieler.einig ?? null : null;
@@ -1184,7 +1194,7 @@ function fuehreEinsAus(
       activePlayerId: roster.id,
       transferSource: ANGEBOT_TRANSFER_QUELLE,
       vermittlerPreis: preis,
-      ...(mitRaten ? { abloeseSofort: zerlegung.sofort } : {}),
+      ...(mitAnzahlung ? { abloeseSofort: rest.sofort } : {}),
       idempotencyKey: `${schluessel}:verkauf`,
     });
     if (!verkauf.activePlayerRemoved) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "verkauf_nicht_moeglich" };
@@ -1201,7 +1211,7 @@ function fuehreEinsAus(
       purchasePriceOverrideReason: ANGEBOT_TRANSFER_QUELLE,
       klubAbloese: true,
       ...(ausland ? { auslandKlubId: ausland } : {}),
-      ...(mitRaten ? { abloeseRaten: { sofort: zerlegung.sofort, saisonAnteil: zerlegung.dieseSaison } } : {}),
+      ...(mitAnzahlung ? { abloeseRaten: { sofort: rest.sofort, saisonAnteil: rest.saisonAnteil } } : {}),
       ...(einig
         ? {
             offeredSalary: einig.gehalt,
@@ -1236,9 +1246,16 @@ function fuehreEinsAus(
           playerName: spielerName,
           kaeuferTeamId: angebot.kaeuferTeamId,
           verkaeuferTeamId: angebot.verkaeuferTeamId,
-          zerlegung: zerlegung.zerlegung,
+          zerlegung: { gesamt: zerlegung.zerlegung.gesamt, sofort: rest.sofort, raten: rest.raten },
         });
         if (mitPlan !== nach.gameState) input.persistence.saveSingleplayerState(input.saveId, mitPlan, { status: nach.status });
+      }
+    }
+    if (vorab > 0) {
+      const nach = input.persistence.getSaveById(input.saveId);
+      if (nach) {
+        const verrechnet = vorabVerrechnet(nach.gameState, "angebot", angebot.id, [`history-idem-${schluessel}:verkauf`, `history-idem-${schluessel}:kauf`]);
+        input.persistence.saveSingleplayerState(input.saveId, verrechnet, { status: nach.status });
       }
     }
     if (einig) speichereRollenVersprechen(input, angebot, einig.rolle);

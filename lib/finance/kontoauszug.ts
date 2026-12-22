@@ -178,8 +178,10 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
   for (const g of gebuchteRaten(gameState)) {
     const spieler = g.plan.playerName ?? spielerNamen.get(g.plan.playerId) ?? "Spieler";
     const basis = { seasonId: g.seasonId, matchdayId: g.matchdayId, phase: "saison" as const, art: "abloese_rate" as const, quelle: "abloeseRatenPlaene", zeit: g.createdAt };
-    add(g.plan.kaeuferTeamId, { ...basis, text: `Ablöse-Rate für ${spieler} an ${teamName(g.plan.verkaeuferTeamId) ?? "ein Team"}`, betrag: -g.rate.betrag });
-    add(g.plan.verkaeuferTeamId, { ...basis, text: `Ablöse-Rate für ${spieler} von ${teamName(g.plan.kaeuferTeamId) ?? "einem Team"}`, betrag: g.rate.betrag });
+    // TRANSFER_GELD_SOFORT: Geld bei der Einigung bzw. seine Rueckzahlung heisst auch so, nicht „Rate“.
+    const nenner = !g.plan.vorab ? "Ablöse-Rate" : g.plan.vorab.gegenbuchung ? "Ablöse zurück (Wechsel geplatzt)" : "Ablöse bei Einigung";
+    add(g.plan.kaeuferTeamId, { ...basis, text: `${nenner} für ${spieler} an ${teamName(g.plan.verkaeuferTeamId) ?? "ein Team"}`, betrag: -g.rate.betrag });
+    add(g.plan.verkaeuferTeamId, { ...basis, text: `${nenner} für ${spieler} von ${teamName(g.plan.kaeuferTeamId) ?? "einem Team"}`, betrag: g.rate.betrag });
   }
 
   // 1c) KLAUSELN (S7/S8): Weiterverkaufsanteil und Einsatz-Bonus je eine Zeile beim Zahler (−) und beim Empfaenger (+); die Einsatzpraemie nur beim Zahler (an den Spieler).

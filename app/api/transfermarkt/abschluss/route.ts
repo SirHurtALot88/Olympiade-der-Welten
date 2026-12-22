@@ -6,6 +6,7 @@ import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { abschlussAktiv, type AbschlussArt } from "@/lib/market/abschluss-bestaetigung";
 import { abschlussAnsichten } from "@/lib/market/abschluss-ansicht";
 import { akzeptiereAbschluss, brecheAbschluss } from "@/lib/market/abschluss-ausfuehrung";
+import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -74,6 +75,8 @@ export async function POST(request: Request) {
 
     const eingabe = { persistence, saveId, teamId, art: body.art!, id: body.id! };
     const ergebnis = aktion === "akzeptieren" ? akzeptiereAbschluss(eingabe) : brecheAbschluss(eingabe);
+    // TRANSFER_GELD_SOFORT: „Akzeptieren“ macht den Wechsel fest, das Geld fliesst jetzt.
+    gleicheTransferGeldAbUndSpeichere({ saveId, persistence });
     if (!ergebnis.ok) return NextResponse.json({ success: false, error: ergebnis.grund, ...lesen() }, { status: 409 });
     notifyRoomGameplayWrite(writeAuth, {
       saveId,

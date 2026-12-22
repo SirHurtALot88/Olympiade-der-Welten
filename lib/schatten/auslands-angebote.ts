@@ -23,6 +23,8 @@
  * TRANSFERLISTE (22.12., `auslands-transferliste.ts`): wer als Mensch einen Spieler listet, bekommt dafuer Angebote, ohne diese Deckel,
  * an jedem Spieltagsabschluss bis zum Fenster zur Saisonmitte (hoechstens eines je Spieler und Saison).
  */
+import { mitAuslandKasse } from "@/lib/market/ausland-direktkauf";
+import { vorabOffen, vorabVerrechnet } from "@/lib/finance/transfer-geld-vorab";
 import { beraterHaken } from "@/lib/ai/berater-haken";
 import { vorvertragAltersGrenzeFuer } from "@/lib/market/vorvertrag-alter";
 import { legeAuslandVorvertragAn, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
@@ -99,7 +101,7 @@ export function entscheidetMensch(gameState: GameState, teamId: string): boolean
  * Waere der Kader nach diesem Verkauf zu klein? Stempel `abgangsRegeln`: ein Mensch, der selbst entscheidet, darf immer verkaufen (das Postfach warnt);
  * KI-Teams und delegierte Teams behalten die Untergrenze.
  */
-function verkaufSperrtKader(gameState: GameState, teamId: string, kaderGroesse: number): boolean {
+export function verkaufSperrtKader(gameState: GameState, teamId: string, kaderGroesse: number): boolean {
   if (abgangsRegelnAktivFuer(gameState) && entscheidetMensch(gameState, teamId)) return false;
   return kaderGroesse - 1 < auslandsBietRegeln(gameState).kaderMinNachVerkauf;
 }
@@ -640,7 +642,10 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
   // KI_DIREKT_AUSLAND (Chris 22.12.): hat der Mensch selbst zugesagt, darf er auch unter den Mindestkader verkaufen (er wurde gewarnt).
   const selbstVerkauft = angebot.entscheidung === "mensch" && kiDirektAuslandAktivFuer(gs);
   if (!selbstVerkauft && verkaufSperrtKader(gs, angebot.teamId, gs.rosters.filter((r) => r.teamId === angebot.teamId).length)) return entfalle("kader_zu_klein");
-  const pruefung = pruefeKaeuferJetzt(gs, angebot);
+  // TRANSFER_GELD_SOFORT: was der Klub schon gezahlt hat, zaehlt wieder in seine Kasse, damit er unten den vollen Preis genau einmal zahlt.
+  const vorab = vorabOffen(gs, "ausland", angebot.id);
+  const mitVorab = (stand: GameState) => (vorab > 0 ? mitAuslandKasse(stand, new Map([[angebot.kaeuferId, vorab]])) : stand);
+  const pruefung = pruefeKaeuferJetzt(mitVorab(gs), angebot);
   if (!pruefung.ok) return entfalle(`kaeufer_${pruefung.grund}`);
   // Der eigene Eintrag zaehlt im Deckel schon als angenommen; vollzogen darf nichts ueber die Grenze heben.
   const verkauf = executeLocalTransfermarktSell({
@@ -651,6 +656,7 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
     transferSource: "auslandsangebot",
     // Der Klub ist der Kaeufer: ohne zugesagten Preis buchte der Verkauf als Abgabe an den freien Markt (Stempel `abgabeAufloesung`: Abfindung obendrauf).
     vermittlerPreis: angebot.betrag,
+    ...(vorab > 0 ? { abloeseSofort: Math.max(0, runde(angebot.betrag - vorab)) } : {}),
     idempotencyKey: `auslandsangebot:${angebot.id}`,
     localRunContext: ctx,
     deferPersist: true,
@@ -662,8 +668,8 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
   const delta = runde(angebot.betrag - brutto);
   const erloes = runde((verkauf.netProceeds ?? brutto) + delta);
   const mwVon = mwFunktion(g);
-  const weltTeam = g.schattenWelt?.teams.find((t) => t.id === angebot.kaeuferId);
-  let welt = g.schattenWelt;
+  let welt = mitVorab(g).schattenWelt;
+  const weltTeam = welt?.teams.find((t) => t.id === angebot.kaeuferId);
   if (welt && weltTeam) {
     const stamm = SCHATTEN_STAMM.find((s) => s.id === angebot.kaeuferId);
     const probe = stamm ? pruefeKauf({ spielerId: angebot.playerId, team: weltTeam, stamm, mw: angebot.mw, preis: angebot.betrag, mwVon, unserBestes6: unserBestes6Von(g), bremse: schattenBremseFuer(g), markt: auslandMarktAktivFuer(g), gehalt: angebot.gehaltFest ? angebot.gehaltDort : undefined }) : null;
@@ -720,7 +726,7 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
     createdAt: new Date().toISOString(),
   };
   const historyId = `history-idem-auslandsangebot:${angebot.id}`;
-  speichere({
+  speichere(vorabVerrechnet({
     ...g,
     schattenWelt: welt,
     teams: g.teams.map((t) => (t.teamId === angebot.teamId ? { ...t, cash: runde(t.cash + delta) } : t)),
@@ -734,7 +740,7 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
         a.id === angebot.id ? { ...a, status: "vollzogen", erloes, entschiedenSpieltag: a.entschiedenSpieltag } : a,
       ),
     },
-  });
+  }, "ausland", angebot.id, [historyId]));
   return { angebotId, ergebnis: "vollzogen", erloes };
 }
 
