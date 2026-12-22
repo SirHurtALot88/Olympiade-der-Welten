@@ -561,6 +561,7 @@ services:
       # ausland-direktkauf (lib/resolve/ausland-direktkauf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_AUSLAND_DIREKTKAUF: ${OLY_AUSLAND_DIREKTKAUF:-}
       OLY_KI_DIREKT_AUSLAND: ${OLY_KI_DIREKT_AUSLAND:-}
+      OLY_KI_KLUB_WISSEN: ${OLY_KI_KLUB_WISSEN:-}
       OLY_KADER_SICHERUNG: ${OLY_KADER_SICHERUNG:-}
       # vertragsende-ohne-geld (lib/resolve/vertragsende-ohne-geld.ts, docs/regeln/vertragsende-ohne-geld.md): nur neue Spiele, Vertragsende bringt auch beim ersten Draft-Vertrag 0. "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_VERTRAGSENDE_OHNE_GELD: ${OLY_VERTRAGSENDE_OHNE_GELD:-}

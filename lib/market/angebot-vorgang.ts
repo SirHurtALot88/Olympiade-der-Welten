@@ -69,7 +69,7 @@ import { verkaeuferWichtigkeitAktivFuer } from "@/lib/resolve/verkaeufer-wichtig
 import { istGelistet } from "@/lib/market/transferliste";
 import { merkeAngebotVersuche } from "@/lib/market/angebot-versuche";
 import { kiKaeuferAktivFuer } from "@/lib/resolve/ki-kaeufer";
-import { kiKaeuferEntscheidung } from "@/lib/market/ki-kaeufer";
+import { KI_KAEUFER, kiKaeuferEntscheidung } from "@/lib/market/ki-kaeufer";
 
 /** Je Kaeufer hoechstens so viele lebendige Angebote gleichzeitig. */
 export const ANGEBOT_MAX_OFFEN_JE_KAEUFER = 3;
@@ -204,7 +204,7 @@ export type AngebotAnlegenErgebnis =
 /** Legt ein Angebot an. Rein. Der Betrag wird im Budget des Kaeufers reserviert (Kasse minus schon Reserviertes muss reichen). */
 export function legeAngebotAn(
   gameState: GameState,
-  input: { kaeuferTeamId: string; playerId: string; betrag: number; anbieterart?: "mensch" | "ki"; raten?: number | null; sofort?: number | null; klauseln?: AngebotKlauseln | null; kiZahlung?: number | null },
+  input: { kaeuferTeamId: string; playerId: string; betrag: number; anbieterart?: "mensch" | "ki"; raten?: number | null; sofort?: number | null; klauseln?: AngebotKlauseln | null; kiZahlung?: number | null; kiLernGrenze?: number | null },
 ): AngebotAnlegenErgebnis {
   if (!angebotVorgangAktiv(gameState)) return { ok: false, grund: "regel_aus" };
   if (!isTransferBuyPhaseOpen(gameState) && naechstesKaufFenster(gameState) == null) return { ok: false, grund: "kein_fenster" };
@@ -256,6 +256,7 @@ export function legeAngebotAn(
     ...(ratenPlan.raten > 0 ? { raten: ratenPlan.raten, sofort: ratenPlan.sofort } : {}),
     ...(klauseln ? { klauseln } : {}),
     ...(input.kiZahlung != null && input.kiZahlung > 0 ? { kiZahlung: runde(input.kiZahlung) } : {}),
+    ...(input.kiLernGrenze != null && input.kiLernGrenze > 0 ? { kiLernGrenze: runde(input.kiLernGrenze) } : {}),
     ...(input.kiZahlung != null && input.kiZahlung > 0 ? { kiVerlauf: [{ von: "kaeufer" as const, art: "gebot" as const, betrag }] } : {}),
     gestelltAm: jetzt(gameState),
     status: ausstieg ? "angenommen" : "offen",
@@ -669,6 +670,11 @@ export function antwortDerVerkaeuferKi(
       ersteRateSaison: ersteRate,
     });
     if (v.art === "annehmen") return { status: "angenommen", geduld: stand.geduld, barwert: v.barwert };
+    // KI_KLUB_WISSEN: lag der KI-Kaeufer nur daneben, weil er zu niedrig geschaetzt hat, nennt der Verkaeufer seine Forderung statt abzubrechen; passt sie in seine Spanne, legt er nach.
+    if (v.art === "scheitert" && (angebot.runde ?? 1) <= KI_KAEUFER.nachbessernRunden && preis.richtpreis <= (angebot.kiLernGrenze ?? 0)) {
+      const forderung = runde(preis.richtpreis);
+      return { status: "gegenforderung", gegenBetrag: forderung, gegenSofort: forderung, gegenRaten: 0, geduld: Math.max(1, stand.geduld - VERHANDLUNG.kostenMittel), barwert: v.barwert, ...grundSatz };
+    }
     if (v.art === "scheitert") return { status: "abgelehnt", grund: "verhandlung_geplatzt", geduld: VERHANDLUNG.geduldNachAbbruch, barwert: v.barwert, abbruch: true, ...grundSatz };
     return {
       status: "gegenforderung",
