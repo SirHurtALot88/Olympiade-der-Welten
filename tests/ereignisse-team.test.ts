@@ -149,6 +149,8 @@ function pruefeAlleAntworten(gs: GameState, ids: string[]) {
       if (f.art === "zustand") {
         const g = (x: GameState) => x.seasonState.teamFacilities![HEIM]!.facilities[f.facilityId]!.conditionPct!;
         expect(g(nach)).toBeCloseTo(Math.max(0, Math.min(100, g(gs) + f.punkte)), 5);
+        const haus = nach.seasonState.teamFacilities![HEIM]!.facilities[f.facilityId]!;
+        expect(haus.enabled).toBe(!f.sperren);
       }
     }
     if (wirkung.some((f) => f.art === "fans")) expect(nach.seasonState.arena?.[HEIM]).toBeDefined();
@@ -390,7 +392,8 @@ describe("Team-Ereignisse: zweiter Teil", () => {
   it("ohne Antwort ist auch hier nie die beste Wahl", () => {
     for (const [nr, extra] of ZWEITER_TEIL) {
       const e = brief(stelle(nr, extra));
-      if (e.art === "bericht") continue;
+      // T03: „Nichts tun“ bleibt folgenlos, dafuer hat „Foerdern“ einen Preis. T15: die bessere Antwort ist die Reparatur, und die kostet.
+      if (e.art === "bericht" || nr === "T03" || nr === "T15") continue;
       const wert = (folgen: EreignisFolge[]) =>
         folgen.reduce((s, f) => {
           if (f.art === "fans") return s + f.prozent;
@@ -410,6 +413,29 @@ describe("Team-Ereignisse: zweiter Teil", () => {
     const reihe = teamKandidaten(ctx(spielstand(), 8), 4);
     expect(reihe.slice(-4)).toEqual(["T11", "T20", "T30", "T07"]);
     expect(teamKandidaten(ctx(spielstand(), 4), 4)).not.toContain("T30");
+  });
+
+  it("Foerdern und der Einstand haben ihren Preis, Nichtstun bleibt folgenlos", () => {
+    for (const [nr, extra, ids] of [["T03", {}, ["foerdern"]], ["T25", { spieltag: 3, neu: [5] }, ["abend", "kapitaen"]]] as [EreignisNr, Extra, string[]][]) {
+      const e = brief(stelle(nr, extra));
+      for (const id of ids) {
+        const folgen = e.optionen!.find((o) => o.id === id)!.folgen;
+        expect(folgen.some((f) => (f.art === "kasse" && f.betrag > 0) || (f.art === "moral" && f.punkte < 0)), `${nr} ${id}`).toBe(true);
+      }
+      expect(e.optionen!.find((o) => o.id === "nichts")!.folgen).toEqual([]);
+    }
+  });
+
+  it("T22 nur, wenn das eigene Spiel wirklich verloren ging", () => {
+    expect(keinAnlass("T22", { rot: 3 })).toBeNull();
+  });
+
+  it("T27 Maskottchen: der gewaehlte Name kommt in den Fanbriefen wieder", () => {
+    const gs = stelle("T27", {});
+    const nach = beantworteEreignis(gs, { eintragId: brief(gs).id, optionId: "name1", von: "mensch", saveId: "s0" }).gameState;
+    const tier = brief(gs).optionen![0]!.label;
+    const derby = stelleBriefZu(nach, { ...ctx(nach), saveId: "s0" }, "T19", "spieler", team(nach))!;
+    expect(ereignisEintraege(derby).find((e) => e.katalogNr === "T19")!.text![0]).toContain(tier);
   });
 
   it("delegierte stellen den Trainingsplan nie um", () => {

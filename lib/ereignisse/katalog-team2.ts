@@ -9,7 +9,7 @@
  *   T24      nicht gebaut: haengt am Spieler-Ereignis S01 und wuerde nur dessen Haeufigkeit aendern, das selbst selten ist.
  *   T25      kein Versprechen ueber „Heimweh“ (nicht gebaut). Ein Einstand je Saison.
  *   T26      „eine Bitte mehr“ entfaellt, das Vorstandsgespraech kennt keine Zahl von Bitten.
- *   T27      die drei Namen kommen aus einer festen Liste (Saat), nicht aus Klubname und Rasse.
+ *   T27      die drei Namen kommen aus einer festen Liste (Saat), nicht aus Klubname und Rasse. Der Name taucht in den Fanbriefen T19 und T28 wieder auf.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
@@ -18,7 +18,7 @@ import { eintragVon, beziehungsWert, spielerBeziehungenVon } from "@/lib/beziehu
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { c, kader, kassenKachel, saat, STADT, type KaderSpieler } from "@/lib/ereignisse/helfer";
 import type { EreignisKontext, EreignisVorlage } from "@/lib/ereignisse/katalog";
-import { beziehungFolge, derbyGegner, kapitaenVon, rangZiel, verlorenAm } from "@/lib/ereignisse/katalog-team";
+import { beziehungFolge, derbyGegner, kapitaenVon, maskottchenNamen, maskottchenVon, rangZiel } from "@/lib/ereignisse/katalog-team";
 import type { EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 import { FACILITY_CATALOG_BY_ID, type FacilityId } from "@/lib/facilities/facility-catalog";
 import { calculateFacilityMaintenanceCost } from "@/lib/facilities/facility-condition";
@@ -99,7 +99,7 @@ const T03 = brief("T03", "kabine", (ctx) => {
     text: [`${a.name} und ${b.name} standen ${paar[1]} Mal zusammen in einer Disziplin, die ihr gewonnen habt. Inzwischen trainieren die beiden auch freiwillig miteinander.`],
     kacheln: [{ label: "Gemeinsame Siege", wert: String(paar[1]) }],
     optionen: [
-      { id: "foerdern", label: "Fördern", detail: "Die beiden bekommen feste gemeinsame Übungen.", folgen: [moralAlle([a.id, b.id], 2, "Beide", "freuen sich über das Vertrauen"), beziehungFolge(a, b, 10)] },
+      { id: "foerdern", label: "Fördern", detail: "Der Klub bucht den beiden eigene Hallenzeit für gemeinsame Übungen.", folgen: [{ art: "kasse", betrag: 0.2, an: STADT }, moralAlle([a.id, b.id], 2, "Beide", "freuen sich über das Vertrauen"), beziehungFolge(a, b, 10)] },
       { id: "nichts", label: "Nichts tun", detail: "Was gut läuft, läuft von allein.", folgen: [] },
     ],
     standardOptionId: "nichts",
@@ -165,7 +165,7 @@ const T25 = brief("T25", "kabine", (ctx) => {
   const optionen: EreignisOption[] = [
     { id: "abend", label: "Einstandsabend", detail: "Essen in der Stadt, der Verein lädt ein.", geste: "einstand", folgen: [{ art: "kasse", betrag: 0.2, an: STADT }, paareZwischen(neue, alte, 5, "Neue und Kabine:")] },
     ...(kapitaen && alte.some((p) => p.id === kapitaen.id)
-      ? [{ id: "kapitaen", label: `${kapitaen.name} hilft beim Einstieg`, detail: `${kapitaen.name} zeigt, wie es hier läuft.`, folgen: [paareZwischen(neue, [kapitaen], 3, `Neue und ${kapitaen.name}:`)] }]
+      ? [{ id: "kapitaen", label: `${kapitaen.name} hilft beim Einstieg`, detail: `${kapitaen.name} zeigt, wie es hier läuft, und gibt dafür freie Zeit her.`, folgen: [moralAlle([kapitaen.id], -1, kapitaen.name, "gibt freie Zeit her"), paareZwischen(neue, [kapitaen], 3, `Neue und ${kapitaen.name}:`)] }]
       : []),
     { id: "nichts", label: "Nichts tun", detail: "Das ergibt sich im Training.", folgen: [] },
   ];
@@ -233,7 +233,7 @@ const T15 = brief("T15", "vorstand", (ctx) => {
   const { gameState, teamId } = ctx;
   if (hatte(ctx, "T15")) return null;
   const gebaeude = Object.entries(gameState.seasonState.teamFacilities?.[teamId]?.facilities ?? {})
-    .filter(([, g]) => g.enabled && g.level > 0 && (g.conditionPct ?? 100) < ZUSTAND_SCHLECHT)
+    .filter(([id, g]) => id !== "arena_upgrade" && g.enabled && g.level > 0 && (g.conditionPct ?? 100) < ZUSTAND_SCHLECHT)
     .sort((a, b) => (a[1].conditionPct ?? 100) - (b[1].conditionPct ?? 100) || a[0].localeCompare(b[0]))[0];
   if (!gebaeude) return null;
   const facilityId = gebaeude[0] as FacilityId;
@@ -257,7 +257,7 @@ const T15 = brief("T15", "vorstand", (ctx) => {
     optionen: [
       reparatur("reparieren", "Sofort reparieren", `Alles wird gemacht, für ${c(voll)}.`, voll, 100),
       reparatur("flicken", "Flicken", `Nur das Nötigste, der Zustand steigt auf ${FLICKEN_BIS} %. Die volle Wirkung kommt erst ab 80 % zurück.`, flicken, FLICKEN_BIS),
-      { id: "sperren", label: "Kaputtes absperren", detail: "Es kostet nichts, und es wird nicht schlimmer.", folgen: [] },
+      { id: "sperren", label: "Kaputtes absperren", detail: "Der Schaden wächst nicht weiter. Das Gebäude wirkt aber nicht mehr, bis du es reparierst oder die Saison endet.", folgen: [{ art: "zustand", facilityId, punkte: 0, sperren: true, wer: name }] },
       { id: "warten", label: "Liegen lassen", detail: "Der Schaden wird größer.", folgen: [{ art: "zustand", facilityId, punkte: -5, wer: name }] },
     ],
     standardOptionId: "warten",
@@ -295,11 +295,22 @@ const T30 = bericht("T30", "kabine", (ctx) => {
 
 /* ---------- T22 Beschwerde ueber den Schiri ---------- */
 
+/** Das eigene Duell an diesem Spieltag: weniger Punkte als der Gegner. */
+function spielVerloren(gameState: GameState, teamId: string, matchdayId: string): boolean {
+  const spiel = findeSpieltagsFixtures(gameState, matchdayId).find((x) => x.homeTeamId === teamId || x.awayTeamId === teamId);
+  if (!spiel) return false;
+  const gegner = spiel.homeTeamId === teamId ? spiel.awayTeamId : spiel.homeTeamId;
+  const saison = gameState.seasonState.seasonId;
+  const ids = new Set((gameState.seasonState.matchdayResults ?? []).filter((x) => x.seasonId === saison && x.matchdayId === matchdayId).map((x) => x.id));
+  const punkte = (team: string) => (gameState.seasonState.disciplineResults ?? []).filter((d) => d.teamId === team && ids.has(d.matchdayResultId)).reduce((s, d) => s + (d.teamPoints ?? 0), 0);
+  return punkte(teamId) < punkte(gegner);
+}
+
 const T22 = brief("T22", "liga_zeitung", (ctx) => {
   const { gameState, teamId, spieltag } = ctx;
   if (!arenaAktiv(gameState) || hatte(ctx, "T22")) return null;
   const vorher = gameState.season.matchdayIds?.[spieltag - 2];
-  if (!vorher || !verlorenAm(gameState, teamId, spieltag - 1)) return null;
+  if (!vorher || !spielVerloren(gameState, teamId, vorher)) return null;
   const k = kader(gameState, teamId);
   const rot = (gameState.seasonState.kartenKonto?.sperren ?? []).filter((s) => s.grund === "rot" && s.gebuchtSaisonId === ctx.seasonId && s.gebuchtMatchdayId === vorher);
   const p = k.find((x) => rot.some((s) => s.spielerId === x.id));
@@ -307,7 +318,7 @@ const T22 = brief("T22", "liga_zeitung", (ctx) => {
   return {
     spielerId: p.id,
     titel: "Ärger über den Schiri",
-    text: [`Rot gegen ${p.name}, und der Spieltag ging verloren. In der Kabine und in der Kurve ist man sich einig, dass der Schiri danebenlag.`],
+    text: [`Rot gegen ${p.name}, und das Spiel ging verloren. In der Kabine und in der Kurve ist man sich einig, dass der Schiri danebenlag.`],
     kacheln: [kassenKachel(gameState, teamId)],
     optionen: [
       { id: "protest", label: "Protest einlegen", detail: "Ein offizielles Schreiben an die Liga. Am Ergebnis ändert es nichts.", folgen: [{ art: "kasse", betrag: 0.3, an: "an den Liga-Topf" }, { art: "fans", prozent: 2 }] },
@@ -334,7 +345,7 @@ const T23 = brief("T23", "kabine", (ctx) => {
   const mitBeziehung = spielerBeziehungenRegelAktivFuer(gameState);
   const optionen: EreignisOption[] = [
     ...(kapitaen
-      ? [{ id: "kapitaen", label: `${kapitaen.name} klärt das`, detail: `${kapitaen.name} fragt offen nach. Dabei geraten ${a.name} und ${b.name} aneinander.`, folgen: [moralAlle(alle, 1, "Kader", "ist froh, dass es geklärt wird"), ...(mitBeziehung ? [beziehungFolge(a, b, -5)] : [])] }]
+      ? [{ id: "kapitaen", label: `${kapitaen.name} klärt das`, detail: `${kapitaen.name} fragt offen nach. Dabei sagt ${a.name} laut, dass der Verdacht auf ${b.name} fällt, und die beiden geraten aneinander.`, folgen: [moralAlle(alle, 1, "Kader", "ist froh, dass es geklärt wird"), ...(mitBeziehung ? [beziehungFolge(a, b, -5)] : [])] }]
       : []),
     { id: "ersetzen", label: "Der Klub ersetzt den Schaden", detail: "Keine Fragen, das Geld liegt auf dem Tisch.", folgen: [{ art: "kasse", betrag: 0.3, an: "an die Spieler" }, moralAlle(alle, 2, "Kader")] },
     { id: "aussitzen", label: "Aussitzen", detail: "Vielleicht taucht es wieder auf.", folgen: [moralAlle(alle, -2, "Kader", "traut sich gegenseitig nicht mehr")] },
@@ -373,19 +384,17 @@ const T26 = brief("T26", "vorstand", (ctx) => {
 
 /* ---------- T27 Maskottchen-Wahl ---------- */
 
-const MASKOTTCHEN = ["Brumm der Bär", "Fiete die Möwe", "Rocco der Keiler", "Nala die Luchsin", "Paule der Dachs", "Kiki die Elster", "Bosko der Wolf", "Tilda die Eule", "Hektor der Stier", "Mimi die Robbe", "Flori der Fuchs", "Greta die Gans"];
-
 const T27 = brief("T27", "fanblock", (ctx) => {
   const { gameState, teamId, saveId } = ctx;
   if (!arenaAktiv(gameState) || !/^season-[12]$/.test(ctx.seasonId) || hatte(ctx, "T27", true)) return null;
-  const namen = [...MASKOTTCHEN].sort((a, b) => saat(`${saveId}|${teamId}|${a}`) - saat(`${saveId}|${teamId}|${b}`)).slice(0, 3);
+  const namen = maskottchenNamen(saveId, teamId);
   return {
     titel: "Ein Maskottchen muss her",
-    text: ["Die Kurve findet, dass euch ein Maskottchen fehlt. Drei Vorschläge liegen auf dem Tisch, der Name bleibt."],
+    text: ["Die Kurve findet, dass euch ein Maskottchen fehlt. Drei Vorschläge liegen auf dem Tisch. Wer einmal gewählt ist, bleibt."],
     kacheln: [],
     optionen: [
       ...namen.map((name, i): EreignisOption => ({ id: `name${i + 1}`, label: name, detail: "Du legst den Namen fest.", folgen: [{ art: "fans", prozent: 1 }] })),
-      { id: "abstimmen", label: "Die Fans abstimmen lassen", detail: "Mehr Spaß für die Kurve, aber du hast keinen Einfluss auf den Namen.", folgen: [{ art: "fans", prozent: 2 }] },
+      { id: "abstimmen", label: "Die Fans abstimmen lassen", detail: `Mehr Spaß für die Kurve, aber du hast keinen Einfluss auf den Namen. So wie es aussieht, gewinnt ${maskottchenVon(gameState, saveId, teamId, "abstimmen")}.`, folgen: [{ art: "fans", prozent: 2 }] },
       { id: "spaeter", label: "Kein Maskottchen", detail: "Das Thema ist damit erledigt.", folgen: [] },
     ],
     standardOptionId: "spaeter",
@@ -406,9 +415,10 @@ const T28 = brief("T28", "fanblock", (ctx) => {
   const derby = derbyGegner(gameState, teamId, spieltag) === spiel.homeTeamId;
   if (!derby && !(ich != null && er != null && Math.abs(ich - er) <= 1)) return null;
   const gegner = gameState.teams.find((t) => t.teamId === spiel.homeTeamId)?.name ?? spiel.homeTeamId;
+  const tier = maskottchenVon(gameState, ctx.saveId, teamId);
   return {
     titel: `Auswärts bei ${gegner}`,
-    text: [`Am nächsten Spieltag tretet ihr auswärts bei ${gegner} an, ${derby ? "und es ist ein Derby" : "einem direkten Tabellennachbarn"}. Die Fans wollen mitfahren.`],
+    text: [`Am nächsten Spieltag tretet ihr auswärts bei ${gegner} an, ${derby ? "und es ist ein Derby" : "einem direkten Tabellennachbarn"}. Die Fans wollen mitfahren.${tier ? ` ${tier} soll natürlich auch dabei sein.` : ""}`],
     kacheln: [kassenKachel(gameState, teamId)],
     optionen: [
       { id: "sonderzug", label: "Sonderzug bezuschussen", detail: "Der Klub trägt einen Teil der Fahrt.", geste: "sonderzug", folgen: [{ art: "kasse", betrag: 0.4, an: ZUSCHAUER }, { art: "fans", prozent: 3 }] },

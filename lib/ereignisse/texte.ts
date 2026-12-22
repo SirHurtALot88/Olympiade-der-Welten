@@ -25,7 +25,7 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
     case "training":
       return { text: `${f.wer} trainieren ${f.modus}`, ton: "n" };
     case "zustand":
-      return { text: `${f.wer}: Zustand ${vz(f.punkte)}`, ton: f.punkte > 0 ? "p" : "m" };
+      return f.sperren ? { text: `${f.wer}: abgesperrt, ohne Wirkung`, ton: "m" } : { text: `${f.wer}: Zustand ${vz(f.punkte)}`, ton: f.punkte > 0 ? "p" : "m" };
     case "vormerken":
       return { text: `${f.wer} zum Verkauf gemerkt`, ton: "n" };
     case "wette":

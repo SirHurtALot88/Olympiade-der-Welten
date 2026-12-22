@@ -16,7 +16,7 @@ import { holeArenaStand, ligaRaenge } from "@/lib/arena/arena-stand";
 import { eintragVon, beziehungsWert, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { wichtigkeitVon, type Wichtigkeit } from "@/lib/ereignisse/charakter";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
-import { aufgestelltAm, kader, kassenKachel, moralVon, STADT, teamName, type KaderSpieler } from "@/lib/ereignisse/helfer";
+import { aufgestelltAm, kader, kassenKachel, moralVon, saat, STADT, teamName, type KaderSpieler } from "@/lib/ereignisse/helfer";
 import type { EreignisVorlage } from "@/lib/ereignisse/katalog";
 import type { EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 import { traitsVon } from "@/lib/market/kaderrolle";
@@ -560,6 +560,25 @@ const T18: EreignisVorlage = {
   },
 };
 
+/* ---------- Maskottchen (Name aus T27) ---------- */
+
+const MASKOTTCHEN = ["Brumm der Bär", "Fiete die Möwe", "Rocco der Keiler", "Nala die Luchsin", "Paule der Dachs", "Kiki die Elster", "Bosko der Wolf", "Tilda die Eule", "Hektor der Stier", "Mimi die Robbe", "Flori der Fuchs", "Greta die Gans"];
+
+/** Die drei Vorschlaege dieses Klubs, fest aus der Saat. */
+export function maskottchenNamen(saveId: string, teamId: string): string[] {
+  return [...MASKOTTCHEN].sort((a, b) => saat(`${saveId}|${teamId}|${a}`) - saat(`${saveId}|${teamId}|${b}`)).slice(0, 3);
+}
+
+/** Der Name, den der Klub gewaehlt hat (oder mit `wahl`, den diese Antwort ergaebe); `null` ohne Maskottchen. */
+export function maskottchenVon(gameState: GameState, saveId: string, teamId: string, wahl?: string): string | null {
+  const id = wahl ?? ereignisEintraege(gameState).find((e) => e.teamId === teamId && e.katalogNr === "T27")?.antwort?.optionId;
+  if (!id) return null;
+  const namen = maskottchenNamen(saveId, teamId);
+  if (id === "abstimmen") return namen[saat(`${saveId}|${teamId}|abstimmen`) % namen.length]!;
+  const nummer = /^name([123])$/.exec(id)?.[1];
+  return nummer ? namen[Number(nummer) - 1]! : null;
+}
+
 /* ---------- T19 Derby-Woche ---------- */
 
 /** Der Gegner vor Spieltag `spieltag`, wenn es ein Derby ist (Intensitaet wie bei den Zuschauern ab 2). */
@@ -587,7 +606,10 @@ const T19: EreignisVorlage = {
     const name = teamName(gameState, gegner);
     return {
       titel: `Derby-Woche: ${name}`,
-      text: [`Am nächsten Spieltag heißt der Gegner ${name}. In der Stadt redet man seit Tagen über nichts anderes, und die Fans planen schon etwas.`],
+      text: [
+        `Am nächsten Spieltag heißt der Gegner ${name}. In der Stadt redet man seit Tagen über nichts anderes, und die Fans planen schon etwas.` +
+          (maskottchenVon(gameState, ctx.saveId, teamId) ? ` ${maskottchenVon(gameState, ctx.saveId, teamId)} soll vorneweg laufen.` : ""),
+      ],
       kacheln: [kassenKachel(gameState, teamId)],
       optionen: [
         {

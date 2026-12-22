@@ -69,7 +69,8 @@ function wert(folgen: EreignisFolge[], g: Gewichte): number {
     if (f.art === "kasse") return s + g.kasse * f.betrag;
     if (f.art === "beziehung") return s + g.beziehung * f.paare.reduce((x, p) => x + p.punkte, 0);
     if (f.art === "kapitaen") return s + g.kapitaen;
-    if (f.art === "zustand") return s + g.zustand * f.punkte;
+    // Ein abgesperrtes Gebaeude wirkt gar nicht: schlechter als jeder kleine Schaden.
+    if (f.art === "zustand") return s + (f.sperren ? -8 : g.zustand * f.punkte);
     return s;
   }, 0);
 }

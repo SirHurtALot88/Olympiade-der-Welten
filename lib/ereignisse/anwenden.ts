@@ -102,7 +102,9 @@ export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folg
       const gebaeude = bestand?.facilities?.[f.facilityId];
       if (alle && bestand && gebaeude) {
         const conditionPct = rund(Math.min(100, Math.max(0, (gebaeude.conditionPct ?? 100) + f.punkte)));
-        const facilities = { ...bestand.facilities, [f.facilityId]: { ...gebaeude, conditionPct } };
+        // Abgesperrt wie ein ausgefallenes Gebaeude: die Reparatur (oder das Saisonende) macht es wieder auf.
+        const gesperrt = f.sperren ? { enabled: false, disabledReason: "facility_disabled" } : {};
+        const facilities = { ...bestand.facilities, [f.facilityId]: { ...gebaeude, conditionPct, ...gesperrt } };
         stand = { ...stand, seasonState: { ...stand.seasonState, teamFacilities: { ...alle, [eintrag.teamId]: { ...bestand, facilities } } } };
       }
     } else if (f.art === "vormerken") {
