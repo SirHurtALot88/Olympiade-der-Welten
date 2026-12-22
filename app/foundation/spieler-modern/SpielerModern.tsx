@@ -144,6 +144,7 @@ import {
   stufenKlasseFuer,
   type StufenSchwellen,
 } from "@/lib/foundation/stufen-farbe";
+import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 
 function DTag({ index, namen, achsen, zusatz, nurIkon }: { index: number; namen: Array<{ kuerzel: string; name: string; id?: string }>; achsen: number[]; zusatz?: ReactNode; nurIkon?: boolean }) {
   return (
@@ -626,9 +627,10 @@ export default function SpielerModern(props: SpielerModernProps) {
 
   const zustandZelle = (z: SpielerZeile) => {
     if (z.verletzt) {
-      const n = verletzungSpieltage(gameState, z.verletztBis);
+      const angabe = verletzungsAngabeFuer(gameState, z.id);
+      const n = angabe ? angabe.restSpieltage : verletzungSpieltage(gameState, z.verletztBis);
       return (
-        <span className="spm-tag w" title="Verletzt: nicht einsetzbar, in der Verletzungs-Disziplin nur 50 %" data-verletzt="1">
+        <span className="spm-tag w" title={angabe ? `${angabe.satz} · nicht einsetzbar` : "Verletzt: nicht einsetzbar, in der Verletzungs-Disziplin nur 50 %"} data-verletzt="1">
           verletzt{n != null ? ` · ${n} ST` : ""}
         </span>
       );

@@ -3137,8 +3137,23 @@ export type InjuryEventRecord = {
   riskPercent: number;
   roll: number;
   result: "healthy" | "injured";
-  /** Nur bei `injured` gespeichert; fehlt sie, ist sie `1` (der einzige je geschriebene Wert). */
-  unavailableForMatchdays?: 1;
+  /** Nur bei `injured` gespeichert; fehlt sie, ist sie `1`. Ab Stempel `verletzungsFolgen` auch laenger (Einsatzverletzung: Ausfall-Spieltage). */
+  unavailableForMatchdays?: number;
+  /**
+   * VERLETZUNGS_FOLGEN (V1, 21.12., lib/verletzung/): nur bei einer Verletzung unter Stempel `verletzungsFolgen` = "neu". Fehlen sie, ist es die alte Ausdauerverletzung.
+   * `ursache`: Ausdauerverletzung (wie bisher, Schwere leicht) oder Einsatzverletzung. `moment`: Anteil der Disziplin (0 bis 1), an dem es geschah.
+   * `ueberhangSpieltage`: Spieltage, die ueber das Saisonende hinausgehen (V1 schneidet die Sperre am Saisonende ab, der Rest steht hier fuer V4/V7).
+   */
+  ursache?: "ausdauer" | "einsatz";
+  schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
+  art?: string;
+  /** V3: Name der Verletzung (`lib/verletzung/verletzungs-diagnosen.ts`), z. B. „Kreuzbandriss“. */
+  diagnose?: string;
+  /** V3: reine Einsatzverletzung, die Leistung an diesem Spieltag wurde NICHT halbiert (`halbiertAmSpieltag`). */
+  ohneAbzug?: true;
+  disziplinId?: string | null;
+  moment?: number;
+  ueberhangSpieltage?: number;
   unavailableUntil?: string | null;
   normalRecovery?: number | null;
   injuryRecovery?: number | null;
@@ -3153,6 +3168,13 @@ export type InjuryEventRecord = {
 };
 
 export type PlayerInjuryHistoryRecord = {
+  /** V3 (Stempel `verletzungsFolgen`): Name, Schwere und Ursache; fehlen bei älteren Einträgen. */
+  diagnose?: string;
+  schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
+  ursache?: "ausdauer" | "einsatz";
+  disziplinId?: string | null;
+  /** V3: an diesem Spieltag wurde die Leistung nicht halbiert. */
+  ohneAbzug?: true;
   eventId: string;
   seasonId: string;
   seasonName?: string;
@@ -5258,6 +5280,10 @@ export type SeasonState = {
   abgangsRegeln?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TV_GELD_SPIELTAG (22.12., lib/resolve/tv-geld-spieltag.ts): Wechselliste der laufenden Saison. */
   tvGeldSpieltag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERLETZUNGS_FOLGEN (21.12., lib/resolve/verletzungs-folgen.ts): Wechselliste der laufenden Saison. */
+  verletzungsFolgen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** REHA_VERLETZUNG (21.12., lib/resolve/reha-verletzung.ts): Wechselliste der laufenden Saison. */
+  rehaVerletzung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EREIGNISSE (22.12., lib/resolve/ereignisse.ts): Wechselliste der laufenden Saison. */
   ereignisse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EREIGNISSE: die Briefe und ihre Antworten (lib/ereignisse/typen.ts). */

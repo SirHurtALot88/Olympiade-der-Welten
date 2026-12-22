@@ -269,7 +269,11 @@ export function TabEntwicklung({
               <div key={zeile.eventId} className="spr-zeile">
                 <span>
                   {saisonAnzeige(zeile.seasonName ?? zeile.seasonId)} · {zeile.matchdayLabel ?? zeile.matchdayId}
-                  <small>{zeile.disciplines.map((disziplin) => disziplin.name).join(", ") || "ohne Einsatz"}</small>
+                  <small>
+                    {zeile.diagnose ? <b className="spr-verl-name">{zeile.diagnose}</b> : null}
+                    {zeile.diagnose ? " · " : ""}
+                    {zeile.disciplines.map((disziplin) => disziplin.name).join(", ") || "ohne Einsatz"}
+                  </small>
                 </span>
                 <strong className="spr-t">{zeile.matchdaysMissed} Spieltag{zeile.matchdaysMissed === 1 ? "" : "e"}</strong>
               </div>

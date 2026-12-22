@@ -406,7 +406,7 @@ export function baueKarriereStart(
     const dauer = verletzung.matchdaysMissed;
     stationen.push({
       art: "verletzung",
-      titel: "Verletzung",
+      titel: verletzung.diagnose ?? "Verletzung",
       zusatz: dauer > 0 ? `${dauer} ${dauer === 1 ? "Spieltag" : "Spieltage"}` : null,
       wann: kurz(verletzung.seasonId, tag),
       anzahl: 1,

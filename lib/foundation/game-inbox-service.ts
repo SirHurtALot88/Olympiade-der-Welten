@@ -58,6 +58,7 @@ import { buildEreignisMeldungen } from "@/lib/ereignisse/meldungen";
 import { buildNeueMeldungenFuerTeam } from "@/lib/foundation/inbox-neue-meldungen";
 import { transferBilanzenDesTeams } from "@/lib/board/transfer-bilanz-ziel";
 import { meldungTexte } from "@/lib/board/transfer-bilanz-texte";
+import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 
 /**
  * Fruehere Fassung war eine EIGENE, handgepflegte Liste — und darum falsch: sie enthielt den
@@ -504,8 +505,10 @@ function buildPlayerHealthInboxTasks(input: {
       // Wurf + Risikoprozent) IST die ganze Erklaerung. Ohne diesen Zusatz wirkte gerade der
       // Niedrig-Risiko-Fall (~2 %, Ruhetag davor) wie ein Fehler statt wie Pech.
       const lastRoll = availability.injuryRiskLastRoll;
+      const diagnose = verletzungsAngabeFuer(input.gameState, entry.playerId);
+      // Die Ueberlastungs-Erklaerung gehoert nur zur Ausdauerverletzung; eine Einsatzverletzung nennt ihre Ursache schon selbst.
       const causeDetail =
-        lastRoll && lastRoll.result === "injured"
+        diagnose?.ursache !== "einsatz" && lastRoll && lastRoll.result === "injured"
           ? ` Überlastung ohne Fremdeinwirkung: Der Einsatz würfelte bei Erschöpfung ${Math.round(lastRoll.fatigueBefore)} mit ${prozentText(lastRoll.riskPercent)} % Verletzungsrisiko.`
           : "";
       // Rot nur, wenn der Verletzte in der Einsatzliste steht (16.12.): dort muss er ersetzt werden. Sonst Info; die neue Verletzung meldet die
@@ -523,9 +526,9 @@ function buildPlayerHealthInboxTasks(input: {
           playerId: entry.playerId,
           category: "warning",
           severity: imAufstellung ? "critical" : "info",
-          title: "Verletzter Spieler",
+          title: diagnose ? `Verletzter Spieler: ${diagnose.diagnose}` : "Verletzter Spieler",
           // `injuryUntilMatchday` ist ein Bezeichner („matchday-9"), kein Text fuer Menschen.
-          description: `${getPlayerName(input.gameState, entry.playerId)} fehlt${
+          description: `${getPlayerName(input.gameState, entry.playerId)} fehlt${diagnose ? ` mit ${diagnose.diagnose} (${diagnose.schwereName}, ${diagnose.ursacheText})` : ""}${
             availability.injuryUntilMatchday
               ? ` bis ${resolveMatchdayDisplayLabel(input.gameState, availability.injuryUntilMatchday)}`
               : ""

@@ -55,6 +55,7 @@ import { uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
 import type { MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
+import { halbiertAmSpieltag, verletztHinweis, verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { klickAuswahl, NICHTS_GEWAEHLT, type Auswahl, type AuswahlKlick } from "@/lib/lineups/einsatzliste-auswahl";
 import { ARENA_EINSATZ_PUNKTE, arenaWertKurztext, type ArenaEinsatzStufe, type ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
@@ -127,11 +128,11 @@ const SPERRTEXT: Record<string, string> = {
 };
 
 /** Ausfall-Zeichen (16.12.): rotes Kreuz = verletzt, rote Karte = gesperrt (Karten-Sperre). Nur Anzeige. */
-function AusfallZeichen({ gesperrt, klasse = "", testid }: { gesperrt: boolean; klasse?: string; testid?: string }) {
+function AusfallZeichen({ gesperrt, klasse = "", testid, hinweis = "Verletzt: nicht einsetzbar" }: { gesperrt: boolean; klasse?: string; testid?: string; hinweis?: string }) {
   return gesperrt ? (
     <span className={`elm-aus elm-aus--karte ${klasse}`} role="img" aria-label="Gesperrt" data-bc-tip="Gesperrt (Rote Karte oder fünf Gelbe): nicht einsetzbar, Training läuft weiter" data-testid={testid} />
   ) : (
-    <span className={`elm-aus elm-aus--kreuz ${klasse}`} role="img" aria-label="Verletzt" data-bc-tip="Verletzt: nicht einsetzbar" data-testid={testid}>
+    <span className={`elm-aus elm-aus--kreuz ${klasse}`} role="img" aria-label="Verletzt" data-bc-tip={hinweis} data-testid={testid}>
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z" fill="#fff" /></svg>
     </span>
   );
@@ -453,7 +454,7 @@ export default function EinsatzlisteModern(props: Props) {
     const matchdayId = context?.matchday?.id ?? context?.matchdayId ?? null;
     return new Set(
       (gs?.seasonState?.injuryEvents ?? [])
-        .filter((e) => e.matchdayId === matchdayId && e.teamId === eigenTeamId && e.result === "injured")
+        .filter((e) => e.matchdayId === matchdayId && e.teamId === eigenTeamId && halbiertAmSpieltag(e))
         .map((e) => e.playerId),
     );
   }, [gs, eigenTeamId, context?.matchday?.id, context?.matchdayId]);
@@ -1230,7 +1231,7 @@ export default function EinsatzlisteModern(props: Props) {
           }
         }}
       >
-        {id !== "" && verletzte.has(id) ? <AusfallZeichen gesperrt={Boolean(karte?.gesperrt)} klasse="elm-aus--slot" testid={`elm-ausfall-${slot.key}`} /> : null}
+        {id !== "" && verletzte.has(id) ? <AusfallZeichen gesperrt={Boolean(karte?.gesperrt)} klasse="elm-aus--slot" testid={`elm-ausfall-${slot.key}`} hinweis={verletztHinweis(gs, id)} /> : null}
         <span
           className="elm-slot__ro"
           role="button"
@@ -1260,7 +1261,7 @@ export default function EinsatzlisteModern(props: Props) {
           {paar ? <span className="elm-slot__lf" data-bc-tip={`Übernimmt den Stab von ${paar.geber}`}>{paar.spiele}× eingespielt</span> : null}
           {karte ? <ZusageMarke liste={versprochen.get(karte.id)} klasse="elm-zusage--slot" zahl testid={`elm-zusage-slot-${slot.key}`} /> : null}
           {heuteVerletzt ? (
-            <span className="elm-slot__verl" data-testid={`elm-verletzt-${slot.key}`} data-bc-tip="Hat sich an diesem Spieltag verletzt: tritt mit 50 % von Stärke und Attributen an (Arena und Wertung gleich). Danach gesperrt.">
+            <span className="elm-slot__verl" data-testid={`elm-verletzt-${slot.key}`} data-bc-tip={`${verletzungsAngabeFuer(gs, id)?.satz ?? "Hat sich an diesem Spieltag verletzt"}: tritt heute mit 50 % von Stärke und Attributen an (Arena und Wertung gleich). Danach gesperrt.`}>
               verletzt · ×50 %
             </span>
           ) : null}
@@ -1445,7 +1446,7 @@ export default function EinsatzlisteModern(props: Props) {
         <span className="elm-kz__porw">
           <Por klasse="elm-kz__por" url={z.karte.portraitUrl} name={z.karte.name} />
           <ZusageMarke liste={versprochen.get(z.karte.id)} klasse="elm-zusage--kader" testid={`elm-zusage-kader-${z.id}`} />
-          {z.ausfall ? <AusfallZeichen gesperrt={Boolean(z.karte.gesperrt)} klasse="elm-aus--kader" testid={`elm-kader-ausfall-${z.id}`} /> : null}
+          {z.ausfall ? <AusfallZeichen gesperrt={Boolean(z.karte.gesperrt)} klasse="elm-aus--kader" testid={`elm-kader-ausfall-${z.id}`} hinweis={verletztHinweis(gs, z.id)} /> : null}
         </span>
       ),
     },

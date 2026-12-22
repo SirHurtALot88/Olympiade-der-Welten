@@ -81,6 +81,7 @@ import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert, type Stuf
 import { PassendText } from "@/components/foundation/PassendText";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { tastenBereich, tastenListe, tastenReiter } from "@/lib/foundation/tastatur-fenster";
+import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
 
 export type { TransfermarktModernProps } from "./tm-typen";
 
@@ -586,8 +587,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     () =>
       rosterRows
         .filter((r) => r.teamId === teamId)
-        .map((r) => ({ playerId: r.playerId, name: r.name, className: r.className, portraitUrl: r.portraitUrl ?? null, wert: r.disciplineRatings?.[disziplin] ?? null, verletzt: verletzt.has(r.playerId) })),
-    [rosterRows, teamId, disziplin, verletzt],
+        .map((r) => ({ playerId: r.playerId, name: r.name, className: r.className, portraitUrl: r.portraitUrl ?? null, wert: r.disciplineRatings?.[disziplin] ?? null, verletzt: verletzt.has(r.playerId), verletzungText: verletzt.has(r.playerId) ? verletztHinweis(alterKontext, r.playerId, "verletzt") : null })),
+    [rosterRows, teamId, disziplin, verletzt, alterKontext],
   );
   const eigeneFuerPanelAnzahl = eigeneFuerPanel.length;
   const kasseAnsicht = baueKasseMarkt({

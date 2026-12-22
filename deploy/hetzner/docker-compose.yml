@@ -489,8 +489,12 @@ services:
       OLY_AUSLAND_GEHALT_WELT: ${OLY_AUSLAND_GEHALT_WELT:-}
       # karriere-ende (lib/resolve/karriere-ende.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KARRIERE_ENDE: ${OLY_KARRIERE_ENDE:-}
+      # verletzungs-folgen (lib/resolve/verletzungs-folgen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VERLETZUNG_FOLGEN: ${OLY_VERLETZUNG_FOLGEN:-}
       # draft-gehalt-rahmen (lib/resolve/draft-gehalt-rahmen.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_DRAFT_GEHALT_RAHMEN: ${OLY_DRAFT_GEHALT_RAHMEN:-}
+      # reha-verletzung (lib/resolve/reha-verletzung.ts, nur NEUE Spiele): leer = Reha-Stufe senkt Verletzungsdauer und -chance, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_REHA_VERLETZUNG: ${OLY_REHA_VERLETZUNG:-}
       # vorstand-regler (lib/resolve/vorstand-regler.ts, nur NEUE Spiele): leer = neue Regel (Draft 100 % Freigabe, Umschichten 2:1 mit Bestaetigung), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_VORSTAND_REGLER: ${OLY_VORSTAND_REGLER:-}
       # draft-geld (lib/resolve/draft-geld.ts, docs/regeln/draft-geld.md, nur NEUE Spiele): leer = mehr Gehaltsrahmen unserer Ligen im Startdraft, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
