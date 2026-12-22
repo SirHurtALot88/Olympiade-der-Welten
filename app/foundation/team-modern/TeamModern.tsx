@@ -196,6 +196,8 @@ type KartenSpieler = {
   verletzt: boolean;
   /** V3: Name, Ursache und Restdauer als Hover-Text (nur bei Verletzten). */
   verletztText?: string;
+  /** V3: „Diagnose · noch N Spieltage“ für die Liste. */
+  verletztKurz?: string;
   muede: boolean;
   stufe: NebelStufe;
   /** Alter in Jahren (Regel `alterRegel`); `null`, solange es keins gibt. */
@@ -336,6 +338,7 @@ export default function TeamModern(props: TeamModernProps) {
         fm,
         verletzt: verletzt.has(player.id),
         verletztText: verletzt.has(player.id) ? verletztHinweis(gameState, player.id) : undefined,
+        verletztKurz: verletzt.has(player.id) ? verletzungsAngabeFuer(gameState, player.id)?.kurz : undefined,
         muede: fatigue != null && fatigue >= MUEDE_AB,
         stufe,
         alter: alterVonSpieler(gameState, player.id),
@@ -591,6 +594,11 @@ export default function TeamModern(props: TeamModernProps) {
             </span>
           </div>
           <div className="tsm-un">
+            {s.verletzt && verletzungsAngabeFuer(gameState, player.id) ? (
+              <div className="tsm-verlzeile" data-testid="team-karte-verletzung" title={verletzungsAngabeFuer(gameState, player.id)!.satz}>
+                {verletzungsAngabeFuer(gameState, player.id)!.kurz}
+              </div>
+            ) : null}
             <KlasseTag klasse={player.className} race={player.race} alter={s.alter} />
             <h3>
               <NamenLink onOpen={() => void props.openPlayerDrawerById(player.id, entry.id)} titel={`${player.name} · Spielerprofil öffnen`} testId="team-karte-name">
@@ -1369,7 +1377,7 @@ function ListenAnsicht({
               ) : null}
               <td className={`bc-t${s.rest <= 1 ? " acht" : ""}`}>{s.rest} S</td>
               <td>
-                {s.verletzt ? <span className="tsm-tag w" title={s.verletztText}>verletzt</span> : s.muede ? <span className="tsm-tag a">müde</span> : null}
+                {s.verletzt ? <span className="tsm-tag w" title={s.verletztText}>{s.verletztKurz ?? "verletzt"}</span> : s.muede ? <span className="tsm-tag a">müde</span> : null}
                 {forderungen.get(s.id) ? <ForderungsMarke forderungen={forderungen.get(s.id)!} /> : null}
                 {!s.verletzt && !s.muede && !forderungen.get(s.id) ? "—" : null}
               </td>
