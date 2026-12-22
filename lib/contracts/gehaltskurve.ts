@@ -388,6 +388,14 @@ function normFuer(gameState: Pick<GameState, "players" | "rosters" | "teams">, p
   return norm;
 }
 
+/** Die Normierung, mit der `gehaltskurveFaktorFuer` in diesem Stand rechnet (1 ohne Kurve). Nur zum Lesen fuer die Draft-Anzeige. */
+export function gehaltskurveNormFuer(
+  gameState: Pick<GameState, "players" | "seasonState" | "season"> & Partial<Pick<GameState, "rosters" | "teams">>,
+): number {
+  if (!(gehaltskurveAktivFuer(gameState) || lohnKlassenAktivFuer(gameState)) || !gameState.players?.length) return 1;
+  return normFuer(gameState as Pick<GameState, "players" | "rosters" | "teams">, poolFuer(gameState.players), gehaltskurveStuetzenFuer(gameState));
+}
+
 /**
  * DER FAKTOR FUER EINEN NEUEN VERTRAG. 1, solange beide Stempel (`gehaltskurve`, `lohnKlassen`) alt sind oder die Notbremse greift.
  * Mit `lohnKlassen` neu stehen die Niveaus der vier Leistungsklassen an der Stelle der festen Stuetzstellen (Schritt 4); sonst die Kurve vom 19.12.

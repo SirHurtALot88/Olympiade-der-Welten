@@ -689,6 +689,12 @@ export type ObjectiveRewardApplyLogRecord = {
      * Ältere Spielstände führen das Feld nicht; fehlend heisst „nicht protokolliert", nicht „null".
      */
     cashDeltaByTeamId?: Record<string, number>;
+    /**
+     * Die Ziele der menschlichen Teams, wie sie abgerechnet wurden (Rundgang 3, W4). Nach der Abrechnung werden sie nicht mehr neu berechnet:
+     * die Entwicklung beim Saisonwechsel verschob sonst Zielhöhen („Top 7“ wurde „Top 6“) und Zählstände des schon gebuchten Saisonendes.
+     * Ältere Belege führen das Feld nicht; dann wird wie früher gerechnet.
+     */
+    ziele?: TeamSeasonObjectiveRecord[];
   };
   createdAt: string;
 };
@@ -5202,6 +5208,12 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERTRAGSENDE_OHNE_GELD (22.12., lib/resolve/vertragsende-ohne-geld.ts): Wechselliste der laufenden Saison. */
+  vertragsendeOhneGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ERSATZ_DECKEL (22.12., lib/resolve/ersatz-deckel.ts): Wechselliste der laufenden Saison. */
+  ersatzDeckel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KI_NOTKADER (22.12., lib/resolve/ki-notkader.ts): Wechselliste der laufenden Saison. */
+  kiNotkader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MINDESTKADER_AUSNAHME (22.12., lib/resolve/mindestkader-ausnahme.ts): Wechselliste der laufenden Saison. */
   mindestkaderAusnahme?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KADER_SYMMETRIE (22.12., lib/resolve/kader-symmetrie.ts): Wechselliste der laufenden Saison. */

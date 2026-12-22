@@ -92,6 +92,11 @@ type OptionalRoomFlowState = {
   completedParticipantIds?: string[];
 };
 
+/** Prozentzahl in Meldungstexten: höchstens eine Nachkommastelle, mit Komma. */
+function prozentText(wert: number) {
+  return wert.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+}
+
 function normalizeStatus(value: string | null | undefined): GameInboxStatus {
   return value === "done" || value === "dismissed" ? value : "open";
 }
@@ -496,7 +501,7 @@ function buildPlayerHealthInboxTasks(input: {
       const lastRoll = availability.injuryRiskLastRoll;
       const causeDetail =
         lastRoll && lastRoll.result === "injured"
-          ? ` Überlastung ohne Fremdeinwirkung: Der Einsatz würfelte bei Fatigue ${Math.round(lastRoll.fatigueBefore)} mit ${lastRoll.riskPercent} % Verletzungsrisiko.`
+          ? ` Überlastung ohne Fremdeinwirkung: Der Einsatz würfelte bei Erschöpfung ${Math.round(lastRoll.fatigueBefore)} mit ${prozentText(lastRoll.riskPercent)} % Verletzungsrisiko.`
           : "";
       // Rot nur, wenn der Verletzte in der Einsatzliste steht (16.12.): dort muss er ersetzt werden. Sonst Info; die neue Verletzung meldet die
       // rote Pflicht-Meldung (`inbox-ausfall-pflicht.ts`). Ohne Einsatzliste bleibt es wie bisher kritisch (sie fehlt ohnehin).
@@ -544,7 +549,7 @@ function buildPlayerHealthInboxTasks(input: {
           category: "training",
           severity: fatigue >= 80 || riskPercent >= 25 ? "critical" : "warning",
           title: fatigue >= 80 || riskPercent >= 25 ? "Hohes Verletzungsrisiko" : "Ermüdung beobachten",
-          description: `${getPlayerName(input.gameState, entry.playerId)}: Erschöpfung ${Math.round(fatigue)}, Verletzungsrisiko ${riskPercent}%.`,
+          description: `${getPlayerName(input.gameState, entry.playerId)}: Erschöpfung ${Math.round(fatigue)}, Verletzungsrisiko ${prozentText(riskPercent)} %.`,
           // Trainingslast/Ermuedung steuert man im Training-Tab (trainingCompact).
           // "training" ist ein Alt-Bezeichner OHNE Navigationseintrag — das Ziel war unerreichbar.
           targetView: "trainingCompact",
@@ -904,7 +909,10 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
     // (Laufzeit 1, KI-Farben). Der Hinweis steht NUR im Postfach dieses Teams. Dazu offene Sponsorentermine des Teams.
     if (controlMode === "manual") {
       const auto = getTeamSponsorContract(input.gameState, team.teamId);
-      if (auto?.sponsorTopf?.gewaehltVon === "auto") {
+      // Ein Mehrjahresvertrag traegt `gewaehltVon: "auto"` auch in den Folgejahren. Gemeldet wird nur im Jahr der Unterschrift
+      // (noch keine Saison abgelaufen: Restlaufzeit = Laufzeit).
+      const neuUnterschrieben = auto != null && (auto.seasonsRemaining ?? auto.termSeasons ?? 1) >= (auto.termSeasons ?? 1);
+      if (auto?.sponsorTopf?.gewaehltVon === "auto" && neuUnterschrieben) {
         items.push(
           createItem({
             itemId: `sponsor_auto_signed:${input.saveId}:${input.gameState.season.id}:${team.teamId}`,
@@ -1279,7 +1287,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
             : zielStatus === "failed"
               ? "Vorstandsziele ansehen"
               : "Vorstandsziel retten",
-        description: `Aktuell ${mitKomma(objective.currentValue ?? "—")} · Ziel ${mitKomma(objective.targetValue ?? "—")} · ${kurs.begruendung}`,
+        description: `Aktuell ${zielWert(objective.currentValue)} · Ziel ${zielWert(objective.targetValue)} · ${kurs.begruendung}`,
         targetView: "teams",
         targetParams: { team: objective.teamId, panel: "board-objectives" },
         source: "team_season_objectives",
@@ -2060,6 +2068,11 @@ const NUR_BEOBACHTUNG_QUELLEN = new Set([
   "player_health_training_load",
   "player_health_lineup_rest",
 ]);
+
+/** Ist- bzw. Zielwert eines Ziels im Meldungstext: Zahlen mit Komma. */
+function zielWert(wert: string | number | boolean | null | undefined): string {
+  return typeof wert === "number" ? wert.toLocaleString("de-DE", { maximumFractionDigits: 2 }) : String(wert ?? "—");
+}
 
 /**
  * VORSTANDS- UND SPONSORZIELE SIND MELDUNGEN, KEINE PFLICHT (22.12.): ein verfehltes oder gefährdetes Ziel lässt sich nicht

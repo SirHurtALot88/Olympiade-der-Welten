@@ -491,6 +491,21 @@ function Kontoauszug({ m, gew, onZeile }: { m: FinanzSeiteModell; gew: string | 
           );
         })
       )}
+      {m.vorsaisonEnde.length > 0 ? (
+        <>
+          <div className="fin-hinweis" data-testid="fin-kontoauszug-vorsaison">
+            <b>Ende der Saison {m.saisonNummer - 1} (schon in der Startkasse)</b>
+          </div>
+          {m.vorsaisonEnde.map((z, i) => (
+            <div key={`vor-${i}`} className="fin-tz" style={{ "--cols": cols } as CSSProperties}>
+              <span className="fin-qu">Saisonende</span>
+              <span className="fin-qu">{artName(z)}</span>
+              <span className="fin-nm">{z.text}</span>
+              <span className="fin-bt bc-t"><Delta wert={z.betrag} suffix="C" schwelle={0.05} /></span>
+            </div>
+          ))}
+        </>
+      ) : null}
     </div>
   );
 }

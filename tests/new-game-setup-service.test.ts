@@ -10,6 +10,7 @@ import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
 import { sponsorOhneRangAktivFuer } from "@/lib/resolve/sponsor-ohne-rang";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
+import { vertragsendeOhneGeldAktivFuer } from "@/lib/resolve/vertragsende-ohne-geld";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
@@ -109,6 +110,7 @@ describe("new-game-setup-service", () => {
     expect(vkWegAktivFuer(gameState)).toBe(true);
     expect(sponsorOhneRangAktivFuer(gameState)).toBe(true);
     expect(vorstandReglerAktivFuer(gameState)).toBe(true);
+    expect(vertragsendeOhneGeldAktivFuer(gameState)).toBe(true);
     const anker = gameState.seasonState.attributSkalaAnker!;
     expect(Math.abs((mittelAttribute(proofPlayer.attributeSheetStats as never) as number) - knotenAbbildung(anker.mittelAlt, anker.mittelNeu, mittelAttribute(proofBaseline.attributes as never) as number))).toBeLessThan(0.1);
     expect(proofPlayer.marketValue).toBe(proofBaseline.marketValue);

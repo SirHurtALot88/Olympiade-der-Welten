@@ -197,8 +197,9 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
 
   const eigeneZeilen = sichtZeilen.filter((z) => z.fromTeamId === eigenesTeam || z.toTeamId === eigenesTeam);
   const eigeneAus = eigeneZeilen.filter((z) => z.type === "buy" && z.toTeamId === eigenesTeam).reduce((s, z) => s + z.fee, 0);
-  const eigeneEin = eigeneZeilen.filter((z) => z.type === "sell" && z.fromTeamId === eigenesTeam).reduce((s, z) => s + z.fee, 0);
-  const umsatz = sichtZeilen.filter((z) => z.type === "buy").reduce((s, z) => s + z.fee, 0);
+  const eigeneEin = eigeneZeilen.filter((z) => z.type !== "buy" && z.fromTeamId === eigenesTeam).reduce((s, z) => s + z.fee, 0);
+  // Ein Vertragsende mit Ablöse hat keinen Gegenkauf, deshalb zählt es selbst zum Umsatz.
+  const umsatz = sichtZeilen.filter((z) => z.type === "buy" || z.type === "contract_exit").reduce((s, z) => s + z.fee, 0);
 
   const verlauf = useMemo(() => (blattTeam ? baueTeamVerlauf(saisons, blattTeam) : null), [saisons, blattTeam]);
   const blattDeals: HistorieBlattDeal[] = useMemo(() => {
@@ -271,7 +272,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
         Zeigt <b>{zeilen.length}</b> {kaderaufbauAnsicht ? "Zeilen" : "Deals"}
       </span>
       <span>
-        Ø Ablöse <b>{zeilen.filter((z) => z.type !== "contract_exit").length > 0 ? `${fmtC(zeilen.filter((z) => z.type !== "contract_exit").reduce((s, z) => s + z.fee, 0) / zeilen.filter((z) => z.type !== "contract_exit").length)} C` : "—"}</b>
+        Ø Ablöse <b>{zeilen.filter((z) => z.type !== "contract_exit" || z.fee > 0).length > 0 ? `${fmtC(zeilen.filter((z) => z.type !== "contract_exit" || z.fee > 0).reduce((s, z) => s + z.fee, 0) / zeilen.filter((z) => z.type !== "contract_exit" || z.fee > 0).length)} C` : "—"}</b>
       </span>
       {!kaderaufbauAnsicht ? (
         <span>
@@ -616,7 +617,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
                           <span className={`tg ${artKlasse}`}>{artText}</span>
                         </span>
                         {wegText(z)}
-                        <b className="gr">{z.type === "contract_exit" ? <span className="null">—</span> : fmtC(z.fee)}</b>
+                        <b className="gr">{z.type === "contract_exit" && !(z.fee > 0) ? <span className="null">—</span> : fmtC(z.fee)}</b>
                         <span className="lz">{fmtC(z.salary)}</span>
                         <span className="lz">{fmtC(z.marketValue)}</span>
                         <span>
@@ -718,8 +719,8 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
               <div className="kas2">
                 <div className="ka">
                   <small>Ablöse</small>
-                  <strong>{blick.type === "contract_exit" ? "—" : `${fmtC(blick.fee)} C`}</strong>
-                  <small>{blick.type === "contract_exit" ? "Vertrag aufgelöst" : `Marktwert ${fmtC(blick.marketValue)} C`}</small>
+                  <strong>{blick.type === "contract_exit" && !(blick.fee > 0) ? "—" : `${fmtC(blick.fee)} C`}</strong>
+                  <small>{blick.type === "contract_exit" ? (blick.fee > 0 ? "Ablöse beim Vertragsende" : "Vertrag ausgelaufen, ablösefrei") : `Marktwert ${fmtC(blick.marketValue)} C`}</small>
                 </div>
                 <div className="ka">
                   <small>GuV</small>

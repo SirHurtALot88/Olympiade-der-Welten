@@ -3,6 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useState, type Dispatch, type Set
 import type { TransferHistoryV2Row } from "@/app/foundation/transfer-history-v2/TransferHistoryV2Client";
 import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { getTransferSourceLabel } from "@/lib/foundation/tabs/foundation-format-render-helpers";
 import { sortFoundationTableRows } from "@/lib/foundation/foundation-table-sort";
 import { roundViewNumberByFactor as roundViewNumber } from "@/lib/foundation/foundation-number-utils";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
@@ -13,25 +14,6 @@ import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 
 export const TRANSFER_HISTORY_ALL_SEASONS_PAGE_SIZE = 50;
 export const HISTORY_ALL_SEASONS_FILTER = "__ALL_SEASONS__";
-
-function getTransferSourceLabel(source: string | null | undefined) {
-  if (!source) {
-    return "—";
-  }
-
-  const labels: Record<string, string> = {
-    manual_transfermarkt_buy: "Manueller Kauf",
-    manual_transfermarkt_sell: "Manueller Verkauf",
-    auto_roster_fill: "Start / Auto-Kaderauffüllung",
-    ai_roster_fill: "Start / KI-Kaderauffüllung",
-    smoke_setup: "Test-Start",
-    contract_dissolution_accepted: "Vertragsauflösung",
-    nula_mascot_rule_buy: "Nula-Sonderregel (Kauf)",
-    nula_mascot_rule_sell: "Nula-Sonderregel (Abgabe)",
-  };
-
-  return labels[source] ?? source.replaceAll("_", " ");
-}
 
 export type HistoryV2PlayerRatingsById = Map<
   string,

@@ -1,6 +1,7 @@
 const GAME_FLOW_BLOCKER_LABELS: Record<string, string> = {
   missing_manual_lineup: "Mindestens ein manuell gesteuertes Team hat noch keine gespeicherte Taktik.",
   passive_missing_lineup: "Mindestens ein passives Team hat noch keine gespeicherte Taktik.",
+  early_season_setup_allowed_before_first_result: "Früher Saisonstart: bis zum ersten Ergebnis sind Verträge und Kader noch änderbar.",
   result_apply_missing_for_current_matchday: "Result Apply fehlt noch für diesen Spieltag.",
   // Beide Schluessel stehen fuer denselben Zustand (D1 gebucht, D2 offen) -- einmal aus dem
   // Server-Check (matchday-progress-service.ts), einmal aus dem Client-Flow-Schritt
