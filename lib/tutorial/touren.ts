@@ -154,16 +154,16 @@ export const KAPITEL: readonly Kapitel[] = [
       {
         id: "draft.am-zug", art: "I", ziel: t("draft-am-zug"),
         titel: "Wer gerade pickt",
-        was: "Hier siehst du, wer jetzt pickt und wie lange du noch Zeit hast.",
+        was: "Hier siehst du, wer jetzt pickt. Der Draft hat kein Zeitlimit.",
         tust: "Einen Spieler im Brett anklicken, um ihn vorzumerken.",
-        wirkt: "Läuft die Uhr ab, pickt die KI für dich.",
+        wirkt: "Bist du dran, wartet der Draft auf dich. Mit dem Schalter „Auto-Pick“ übernimmt dein GM.",
         bereich: "draft",
       },
       {
         id: "draft.brett", art: "K", ziel: t("draft-brett"),
         titel: "Filtern und vergleichen",
         was: "Das Brett mit allen freien Spielern: Suche, Klassenfarben, Eignung und Gehalt.",
-        tust: "Zum Beispiel „bezahlbar“ anklicken oder eine Spalte zum Sortieren.",
+        tust: "Zum Beispiel „leistbar“ anklicken oder eine Spalte zum Sortieren.",
         wirkt: "Das Brett zeigt nur noch passende Spieler. An deinem Pick ändert das nichts.",
         bereich: "draft",
       },
@@ -172,7 +172,7 @@ export const KAPITEL: readonly Kapitel[] = [
         titel: "Was der Pick kostet",
         was: "Der vorgemerkte Spieler mit Ablöse aus dem Transfertopf und Gehalt je Saison aus dem Gehaltsrahmen.",
         tust: "Vor dem Pick kurz auf die Zahlen schauen.",
-        wirkt: "Reicht der Topf nicht, ist der Knopf gesperrt und sagt dir, was fehlt.",
+        wirkt: "Ist die Ablöse höher, als du gerade ausgeben darfst (Reserve für die Pflichtplätze zählt mit), ist der Knopf gesperrt.",
         bereich: "draft",
       },
       {

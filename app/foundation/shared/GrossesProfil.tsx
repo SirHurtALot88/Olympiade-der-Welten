@@ -50,6 +50,15 @@ export async function pickeAusProfil(
   return ok;
 }
 
+/**
+ * Draft: ein noch freier Spieler hat kein Vertragsgehalt. Das Profil zeigt dann genau das, was der Pick bucht (dieselbe Zahl wie im
+ * Brett, dort fuer alle sichtbar), auch bei der Zeile „Marktübliches Gehalt“: im Draft wird nicht verhandelt.
+ */
+export function mitDraftGehalt(data: PlayerDetailDrawerData, draftGehalt: number | null | undefined): PlayerDetailDrawerData {
+  if (draftGehalt == null || data.teamId) return data;
+  return { ...data, salary: draftGehalt, normalSalary: draftGehalt };
+}
+
 export function GrossesProfil({
   hostProps,
   playerId,
@@ -60,6 +69,7 @@ export function GrossesProfil({
   zuLabel = "← Zurück zum Draft",
   testidPrefix = "draft-profil",
   aktionHinweis = "Im Draft gibt es nur den Pick — Der Draft-Vertrag läuft 1 Saison, Gehalt wie angezeigt.",
+  draftGehalt,
 }: {
   hostProps: ProfilHost;
   playerId: string;
@@ -70,6 +80,8 @@ export function GrossesProfil({
   zuLabel?: string;
   testidPrefix?: string;
   aktionHinweis?: string;
+  /** Nur im Draft: Gehalt, das der Pick dieses Spielers bucht (`mitDraftGehalt`). */
+  draftGehalt?: number | null;
 }) {
   const { gameState, activeSaveId } = hostProps;
   const nebelAus = isScoutingNebelAus(gameState);
@@ -123,7 +135,7 @@ export function GrossesProfil({
     return () => window.removeEventListener("keydown", beiTaste);
   }, [onZu]);
 
-  const data = geladen && geladen.id === playerId ? geladen.data : null;
+  const data = geladen && geladen.id === playerId ? mitDraftGehalt(geladen.data, draftGehalt) : null;
   return (
     <div className="drf-profil" role="dialog" aria-modal="true" aria-label="Spielerprofil" data-testid={testidPrefix}>
       <div className="drf-profil-leiste">

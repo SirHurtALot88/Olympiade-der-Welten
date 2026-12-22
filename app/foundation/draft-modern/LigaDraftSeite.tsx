@@ -24,6 +24,7 @@ import { getTeamLogoModel, getPlayerPortraitBrowserUrl } from "@/lib/data/mediaA
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import { getTransfermarktPortraitModel } from "@/lib/market/transfermarkt-lab";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
+import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
 import { bereiteTeamVor } from "@/lib/market/transfermarkt-kaderstaerke";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import type { FoundationMarketV2ShellHostProps } from "@/app/foundation/transfermarkt-v2/FoundationMarketV2ShellHost";
@@ -166,10 +167,20 @@ export default function LigaDraftSeite({
     const ovr = stufenSchwellenAusPool(gameState.players.map((p) => ovrAusEignungen(p.disciplineRatings)));
     return ovr ? { ...basis, [OVR_SPALTE]: ovr } : basis;
   }, [gameState.players, gameState.disciplines]);
-  const alleZeilen = useMemo<DraftZeile[]>(() => feed.items.map((item) => ({ item, sicht: baueSpielerSicht(item, { nebelAus }) })), [feed.items, nebelAus]);
+  const spielerById = useMemo(() => new Map(gameState.players.map((p) => [p.id, p])), [gameState.players]);
+  // Gezeigt = gebucht: der Markt-Feed liefert das Gehalt ohne Gehaltskurve, ein Draft-Pick bucht es mit Kurve (`draftGehaltFuer`).
+  const alleZeilen = useMemo<DraftZeile[]>(
+    () =>
+      feed.items.map((roh) => {
+        const spieler = spielerById.get(roh.playerId);
+        const salary = spieler ? draftGehaltFuer(gameState, spieler, ansicht?.gehaltNorm) : null;
+        const item = salary != null ? { ...roh, salary } : roh;
+        return { item, sicht: baueSpielerSicht(item, { nebelAus }) };
+      }),
+    [feed.items, nebelAus, spielerById, gameState, ansicht?.gehaltNorm],
+  );
   const zeilen = useMemo(() => alleZeilen.filter((z) => !gepickt.has(z.item.playerId)), [alleZeilen, gepickt]);
   const zeilenById = useMemo(() => new Map(alleZeilen.map((z) => [z.item.playerId, z])), [alleZeilen]);
-  const spielerById = useMemo(() => new Map(gameState.players.map((p) => [p.id, p])), [gameState.players]);
   const teamsById = useMemo(() => new Map(gameState.teams.map((t) => [t.teamId, t])), [gameState.teams]);
 
   // Bug J (19.11.): `transferWishlistEntriesForMarketV2` wird nur in der Transfermarkt-Ansicht gebaut — hier war die Liste leer, der
@@ -487,6 +498,7 @@ export default function LigaDraftSeite({
         <DraftProfil
           hostProps={hostProps}
           playerId={profilId}
+          draftGehalt={ansicht?.verlauf.find((e) => e.art === "pick" && e.playerId === profilId)?.gehalt ?? kontext.zeilenById.get(profilId)?.item.salary ?? null}
           darfPicken={Boolean(mein?.darfPicken && kontext.zeilenById.has(profilId))}
           onPicken={(id, name) => aktionen.pick(id, name)}
           onWechsel={(id) => setProfilId(id)}
