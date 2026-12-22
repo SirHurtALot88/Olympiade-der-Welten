@@ -27,6 +27,7 @@ import { postJson, schreibKontext } from "./tm-daten";
 import type { TransfermarktV2RosterRow } from "./tm-typen";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
+import VertragAufloesenDialog from "./VertragAufloesenDialog";
 import VermittlerKasten, { VERMITTLER_GRUND, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige } from "./VermittlerKasten";
 
 /**
@@ -155,6 +156,7 @@ export default function KaderAnsichten(props: Props) {
   const [vorschauFehler, setVorschauFehler] = useState<string | null>(null);
   const [vorschauLaedt, setVorschauLaedt] = useState(false);
   const [bestaetigen, setBestaetigen] = useState(false);
+  const [aufloesenOffen, setAufloesenOffen] = useState(false);
   const [busy, setBusy] = useState(false);
   const schluessel = useRef<string>("");
   // VERKAUF VORMERKEN (Stempel `transferMitte`): ausserhalb des Fensters geht ein Spieler erst zum naechsten Fenster (zum Wert dann).
@@ -298,7 +300,21 @@ export default function KaderAnsichten(props: Props) {
     [gewaehlt, props.disziplinIds, props.spieler, props.staerken, props.verletzt, teamId],
   );
 
-  async function verkaufen() {
+  // Stempel `vertragAufloesen`: der Knopf gilt immer, auch ohne offenes Fenster. Ist der Verkaufsweg selbst schon eine Aufloesung (kein Kaeufer), ersetzt er "Verkaufen".
+  const vorschauPasst = vorschau?.activePlayer?.id === gewaehlt?.activePlayerId;
+  const aufloesung = vorschauPasst ? vorschau?.vertragAufloesung ?? null : null;
+  const nurAufloesung = Boolean(aufloesung && vorschau?.aufloesung);
+  // "Danach": ausserhalb der Fenster bucht der Verkauf nichts, die Aufloesung aber schon; dann zeigen die Zeilen ihre Folgen.
+  const danach =
+    nurAufloesung && vorschau && !vorschau.canSell
+      ? {
+          kasse: vorschau.cashBefore != null ? vorschau.cashBefore - (aufloesung?.sofort ?? 0) : null,
+          gehalt: vorschau.teamSalaryBefore != null ? Math.max(0, vorschau.teamSalaryBefore - (vorschau.salaryReduction ?? 0)) : null,
+          kader: vorschau.rosterBefore != null ? Math.max(0, vorschau.rosterBefore - 1) : null,
+        }
+      : { kasse: vorschau?.cashAfter ?? null, gehalt: vorschau?.teamSalaryAfter ?? null, kader: vorschau?.rosterAfter ?? null };
+
+  async function verkaufen(aufloesen?: boolean) {
     if (!gewaehlt || busy) return;
     setBusy(true);
     setVorschauFehler(null);
@@ -306,7 +322,7 @@ export default function KaderAnsichten(props: Props) {
       const { ok, daten } = await postJson<SellAntwort>(
         "/api/transfermarkt/sell",
         schreibKontext(
-          { saveId: props.saveId, seasonId: props.seasonId, teamId, activePlayerId: gewaehlt.activePlayerId, idempotencyKey: (schluessel.current ||= `verkauf-${gewaehlt.activePlayerId}-${Date.now().toString(36)}`), dryRun: false, source: props.source },
+          { saveId: props.saveId, seasonId: props.seasonId, teamId, activePlayerId: gewaehlt.activePlayerId, idempotencyKey: (schluessel.current ||= `verkauf-${gewaehlt.activePlayerId}-${Date.now().toString(36)}`), dryRun: false, source: props.source, ...(aufloesen ? { aufloesen: true } : {}) },
           { teamId, controlMode: props.controlMode, roomContext: props.roomContext },
         ),
       );
@@ -320,8 +336,9 @@ export default function KaderAnsichten(props: Props) {
       setVerkaufteIds((alt) => new Set([...alt, verkaufteId]));
       setWahl(null);
       setBestaetigen(false);
+      setAufloesenOffen(false);
       // Nicht abwarten: der Knopf wird sofort wieder frei, der Nachlauf (Spielstand, Markt, Historie) laeuft im Hintergrund.
-      void Promise.resolve(props.onFertig("verkauf", `${gewaehlt.name} verkauft: Kasse ${betragC(daten.summary.cashBefore)} → ${betragC(daten.summary.cashAfter)}.`)).catch(() => {});
+      void Promise.resolve(props.onFertig("verkauf", `${gewaehlt.name} ${aufloesen ? "ist freigestellt" : "verkauft"}: Kasse ${betragC(daten.summary.cashBefore)} → ${betragC(daten.summary.cashAfter)}.`)).catch(() => {});
     } catch {
       setVorschauFehler("Verkauf konnte nicht bestätigt werden.");
     } finally {
@@ -476,17 +493,25 @@ export default function KaderAnsichten(props: Props) {
                     onZurueck={() => void (async () => { await ladeVormerkung("zuruecknehmen", gewaehlt.activePlayerId); await ladeVermittler("lesen", gewaehlt.activePlayerId); })()}
                   />
                 )}
+                {aufloesung && props.darfVerwalten && (
+                  <div className="vorst" data-testid="tm-aufloesen-kasten">
+                    <b>Sofort freistellen: {betragC(aufloesung.abfindung)} Abfindung, ohne Erlös.</b>
+                    <div className="akt">
+                      <button type="button" className="knopf rot" disabled={busy} onClick={() => { setVorschauFehler(null); setAufloesenOffen(true); }} data-testid="tm-aufloesen">Vertrag auflösen</button>
+                    </div>
+                  </div>
+                )}
                 <div className="fw" data-testid="tm-verkauf-erloes">
                   <div className="z"><span>Marktwert</span><b className="t">{betragC(vorschau?.marketValueReference ?? gewaehlt.marketValue)}</b></div>
                   {vorschau?.aufloesung ? (
-                    <div className="z" data-testid="tm-verkauf-aufloesung"><span title="Ohne Käufer gibt es kein Geld vom Markt: Du löst den Vertrag auf und zahlst die Hälfte des Restgehalts als Abfindung. Ein Verkauf an einen anderen Klub bleibt normal (Spielervermittler, Angebot).">Kein Käufer: Vertrag auflösen</span><b className="t">kein Erlös</b></div>
+                    <div className="z" data-testid="tm-verkauf-aufloesung"><span title="Ohne Käufer gibt es kein Geld vom Markt: Du löst den Vertrag auf und zahlst eine Abfindung. Ein Verkauf an einen anderen Klub bleibt normal (Spielervermittler, Angebot).">Kein Käufer: Vertrag auflösen</span><b className="t">kein Erlös</b></div>
                   ) : (
                     <>
                                             <div className="z"><span>{heuteGeschaetzt ? "Preis · heute geschätzt" : "Preis"}</span><b className="t">{betragC(vorschau?.salePrice ?? null)}</b></div>
                     </>
                   )}
                   {vorschau?.buyoutCost != null && vorschau.buyoutCost > 0 && (
-                    <div className="z"><span title={vorschau.aufloesung ? "Die Hälfte des Restgehalts, ab Kasse an niemanden" : "Offener Vertrag, den der Verkäufer beim Verkauf auslöst"}>{vorschau.aufloesung ? "Abfindung (halbes Restgehalt)" : "Ausstiegsklausel"}</span><b className="t minus">−{betragC(vorschau.buyoutCost).replace("−", "")}</b></div>
+                    <div className="z"><span title={vorschau.aufloesung ? "Geht an niemanden; der Spieler ist danach sofort frei" : "Offener Vertrag, den der Verkäufer beim Verkauf auslöst"}>{vorschau.aufloesung ? `Abfindung (${vorschau.aufloesung.anteil != null ? `${Math.round(vorschau.aufloesung.anteil * 100)} % Restgehalt` : "halbes Restgehalt"})` : "Ausstiegsklausel"}</span><b className="t minus">−{betragC(vorschau.buyoutCost).replace("−", "")}</b></div>
                   )}
                   <div className="z sum"><span>{vorschau?.aufloesung ? "Kosten der Auflösung" : heuteGeschaetzt ? "Erlös · heute geschätzt" : "Erlös"}</span><b className="t">{betragC(vorschau?.netProceeds ?? vorschau?.salePrice ?? null)}</b></div>
                   <div className="z"><span>gegen Kaufpreis</span><b className={`t ${(vorschau?.profit ?? 0) < 0 ? "minus" : "plus"}`}>{vorschau?.profit != null ? `${vorschau.profit >= 0 ? "+" : "−"}${de(Math.abs(vorschau.profit), 1)} C` : "—"}</b></div>
@@ -503,10 +528,10 @@ export default function KaderAnsichten(props: Props) {
                 })()}
                 <h4>Danach</h4>
                 <div className="fw">
-                  <div className="z"><span>Kasse</span><b className="t">{betragC(vorschau?.cashBefore ?? props.cash)} → {betragC(vorschau?.cashAfter ?? null)}</b></div>
-                  <div className="z"><span>Gehalt je Saison</span><b className="t">{betragC(vorschau?.teamSalaryBefore ?? props.teamGehalt)} → {betragC(vorschau?.teamSalaryAfter ?? null)}</b></div>
-                  <div className="z"><span>Gehalt je Spieltag</span><b className="t">{betragC(jeSpieltag(vorschau?.teamSalaryBefore ?? props.teamGehalt), 2)} → {betragC(jeSpieltag(vorschau?.teamSalaryAfter ?? null), 2)}</b></div>
-                  <div className="z"><span>Kader (Minimum {props.kaderMin})</span><b className="t">{vorschau?.rosterBefore ?? "—"} → {vorschau?.rosterAfter ?? "—"}</b></div>
+                  <div className="z"><span>Kasse</span><b className="t">{betragC(vorschau?.cashBefore ?? props.cash)} → {betragC(danach.kasse)}</b></div>
+                  <div className="z"><span>Gehalt je Saison</span><b className="t">{betragC(vorschau?.teamSalaryBefore ?? props.teamGehalt)} → {betragC(danach.gehalt)}</b></div>
+                  <div className="z"><span>Gehalt je Spieltag</span><b className="t">{betragC(jeSpieltag(vorschau?.teamSalaryBefore ?? props.teamGehalt), 2)} → {betragC(jeSpieltag(danach.gehalt), 2)}</b></div>
+                  <div className="z"><span>Kader (Minimum {props.kaderMin})</span><b className="t">{vorschau?.rosterBefore ?? "—"} → {danach.kader ?? "—"}</b></div>
                 </div>
                 <h4>Kaderränge, wenn {gewaehltPr.er} geht</h4>
                 <div className="rw">
@@ -521,7 +546,7 @@ export default function KaderAnsichten(props: Props) {
                                 {props.verkaufSperre && <div className="hin w">{props.verkaufSperre}</div>}
                 {vorschauFehler && <div className="hin w">{vorschauFehler}</div>}
                 <div className="akt">
-                  {!bestaetigen ? (
+                  {nurAufloesung ? null : !bestaetigen ? (
                     <button type="button" className={`knopf rot${props.kannVerkaufen && vorschau?.canSell ? "" : " zu"}`} disabled={!props.kannVerkaufen || !vorschau?.canSell} title={vorschau && !vorschau.canSell ? "Verkauft wird nur im Transferfenster. Davor lässt sich der Spieler vormerken." : undefined} onClick={() => setBestaetigen(true)} data-testid="tm-verkaufen">Verkaufen</button>
                   ) : (
                     <>
@@ -564,6 +589,20 @@ export default function KaderAnsichten(props: Props) {
           <div className="tmk-leer">Kein Spieler im Kader.</div>
         )}
       </section>
+      {modus === "verkauf" && aufloesenOffen && aufloesung && gewaehlt && gewaehltPr ? (
+        <VertragAufloesenDialog
+          name={gewaehlt.name}
+          aufloesung={aufloesung}
+          kasse={vorschau?.cashBefore ?? props.cash}
+          gehaltVorher={vorschau?.teamSalaryBefore ?? props.teamGehalt}
+          gehaltSpieler={vorschau?.activePlayer?.salary ?? gewaehlt.salary ?? null}
+          kaderVorher={vorschau?.rosterBefore ?? null}
+          busy={busy}
+          fehler={vorschauFehler}
+          onBestaetigen={() => void verkaufen(true)}
+          onAbbrechen={() => setAufloesenOffen(false)}
+        />
+      ) : null}
     </div>
   );
 }

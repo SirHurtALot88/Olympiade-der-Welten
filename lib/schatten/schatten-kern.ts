@@ -104,10 +104,11 @@ export function poolAbgabe(
   mwWert: number,
   vertrag: SchattenVertrag | undefined,
   saison: number,
+  anteil: number = ABFINDUNG_FAKTOR,
 ): { art: "pool_erloes_rueckfederung" | "pool_erloes_notverkauf" | "pool_erloes_ersetzt" | "abfindung"; betrag: number } {
   if (modus !== "neu") return { art: alt, betrag: VERKAUF_ANTEIL * mwWert };
   if (!vertrag) return { art: "abfindung", betrag: 0 };
-  return { art: "abfindung", betrag: -ABFINDUNG_FAKTOR * vertrag.g * Math.max(0.5, vertrag.e - saison) };
+  return { art: "abfindung", betrag: -anteil * vertrag.g * Math.max(0.5, vertrag.e - saison) };
 }
 
 /**
@@ -705,6 +706,8 @@ export function schattenJahresabschluss(input: {
   passung?: PassungFn;
   /** Stempel `geldKreislauf`: "neu" = keine 36 % vom Pool, Abfindung statt Erloes. Ohne Angabe die alte Rechnung. */
   geldKreislauf?: GeldKreislaufModus;
+  /** Stempel `vertragAufloesen`: Anteil des Restgehalts, den ein Abgang an den Pool kostet (`abfindungAnteilFuer`); ohne Angabe 50 %. */
+  abfindungAnteil?: number;
   /** Stempel `schattenBremse`: "neu" = keine Top-6-Kappe (das Geld bremst), Zielkader 14/14/13/12, gute Spieler fruehzeitig verlaengern und sofort neu verpflichten. */
   bremse?: SchattenBremseModus;
   /** Stempel `apronRegel`: "neu" = auch die Auslandsligen haben ihren Apron (Linien 1,05/1,20 x Median, je Liga eigener Topf). Ohne Angabe wie bisher keiner. */
@@ -820,7 +823,7 @@ export function schattenJahresabschluss(input: {
     while (team.spieler.length > KADER_MIN_UEBERSTAERKE && summeBesteSechs(team.spieler.map((v) => mw(v.p))) > UEBERSTAERKE * kappeTeam) {
       const star = team.spieler.reduce((a, b) => (mw(b.p) > mw(a.p) ? b : a));
       team.spieler = team.spieler.filter((v) => v !== star);
-      const abgabe = poolAbgabe(modus, "pool_erloes_rueckfederung", mw(star.p), star, input.saison);
+      const abgabe = poolAbgabe(modus, "pool_erloes_rueckfederung", mw(star.p), star, input.saison, input.abfindungAnteil);
       bucheKonto(team.id, abgabe.art, abgabe.betrag);
       team.kasse = runde(team.kasse + abgabe.betrag);
       poolLegen(star.p);
@@ -831,7 +834,7 @@ export function schattenJahresabschluss(input: {
       const kandidaten = team.spieler.filter((v) => !top6.has(v.p));
       const teuerster = (kandidaten.length > 0 ? kandidaten : team.spieler).reduce((a, b) => (b.g > a.g ? b : a));
       team.spieler = team.spieler.filter((v) => v !== teuerster);
-      const abgabe = poolAbgabe(modus, "pool_erloes_notverkauf", mw(teuerster.p), teuerster, input.saison);
+      const abgabe = poolAbgabe(modus, "pool_erloes_notverkauf", mw(teuerster.p), teuerster, input.saison, input.abfindungAnteil);
       bucheKonto(team.id, abgabe.art, abgabe.betrag);
       team.kasse = runde(team.kasse + abgabe.betrag);
       poolLegen(teuerster.p);
@@ -856,7 +859,7 @@ export function schattenJahresabschluss(input: {
       const verkauft =
         buchungModus === "neu" && vermittleErsetzten({ teams, stammVon, verkaeufer: team, vertrag: ersetzt, mw, einPlan: (id) => einPlan.get(id), saison: input.saison, rng, bremse: input.bremse });
       if (!verkauft) {
-        const abgabe = poolAbgabe(modus, "pool_erloes_ersetzt", mw(ersetzt.p), ersetzt, input.saison);
+        const abgabe = poolAbgabe(modus, "pool_erloes_ersetzt", mw(ersetzt.p), ersetzt, input.saison, input.abfindungAnteil);
         bucheKonto(team.id, abgabe.art, abgabe.betrag);
         team.kasse = runde(team.kasse + abgabe.betrag);
         poolLegen(ersetzt.p);
@@ -864,7 +867,7 @@ export function schattenJahresabschluss(input: {
     }
   };
   if (neu) {
-    verpflichteGuteFreie({ teams: nachKasse, stammVon, pool, mw, einPlan: (id) => einPlan.get(id), saison: input.saison, rng, modus, bremse: input.bremse, niveau: input.niveau, buchung: buchungModus, passung: input.passung });
+    verpflichteGuteFreie({ teams: nachKasse, stammVon, pool, mw, einPlan: (id) => einPlan.get(id), saison: input.saison, rng, modus, bremse: input.bremse, niveau: input.niveau, buchung: buchungModus, passung: input.passung, abfindungAnteil: input.abfindungAnteil });
   }
   for (const team of nachKasse) {
     const stamm = stammVon.get(team.id);
@@ -908,7 +911,7 @@ export function schattenJahresabschluss(input: {
       const eigeneStaerke = (v: SchattenVertrag): number => mw(v.p) * Math.exp(PASSUNG_STARK_STAERKE * (input.passung ? input.passung(team.id, v.p) : 0));
       const schwach = team.spieler.reduce((a, b) => (eigeneStaerke(b) < eigeneStaerke(a) ? b : a));
       // Neu kostet der Tausch zusaetzlich die Abfindung des Schwaechsten (alt: er brachte noch Geld herein).
-      const abfindungKosten = modus === "neu" ? -poolAbgabe(modus, "pool_erloes_ersetzt", mw(schwach.p), schwach, input.saison).betrag : 0;
+      const abfindungKosten = modus === "neu" ? -poolAbgabe(modus, "pool_erloes_ersetzt", mw(schwach.p), schwach, input.saison, input.abfindungAnteil).betrag : 0;
       const kandidaten = pool.filter(
         (s) =>
           HANDGELD_ANTEIL * gehaltZiel(s.mw, team.k) + abfindungKosten <= budget &&
@@ -969,6 +972,7 @@ export function verpflichteGuteFreie(input: {
   saison: number;
   rng: () => number;
   modus: GeldKreislaufModus;
+  abfindungAnteil?: number;
   bremse?: SchattenBremseModus;
   /**
    * Stempel `vertragsloseAngebot` (Chris 20.12.): Spieler, die sich selbst anbieten, mit ihrem Gehaltsabschlag (höchstens 1). Das ist ein Gewicht in der Kaufentscheidung:
@@ -1003,7 +1007,7 @@ export function verpflichteGuteFreie(input: {
         vermittleErsetzten({ teams: input.teams, stammVon: input.stammVon, verkaeufer: team, vertrag: ersetzt, mw, einPlan: input.einPlan, saison: input.saison, rng: input.rng, bremse: input.bremse })
       )
         return;
-      const abgabe = poolAbgabe(input.modus, "pool_erloes_ersetzt", mw(ersetzt.p), ersetzt, input.saison);
+      const abgabe = poolAbgabe(input.modus, "pool_erloes_ersetzt", mw(ersetzt.p), ersetzt, input.saison, input.abfindungAnteil);
       bucheKonto(team.id, abgabe.art, abgabe.betrag);
       team.kasse = runde(team.kasse + abgabe.betrag);
       const wert = mw(ersetzt.p);
@@ -1048,7 +1052,7 @@ export function verpflichteGuteFreie(input: {
       const schwach = team.spieler.reduce((a, b) => (mw(b.p) < mw(a.p) ? b : a));
       if (mw(schwach.p) * 1.5 > gut.mw) continue;
       if (team.spieler.reduce((a, v) => a + v.g, 0) - schwach.g + gehalt > GEHALT_ANTEIL_FUELLEN * plan) continue;
-      const abfindungKosten = input.modus === "neu" ? -poolAbgabe(input.modus, "pool_erloes_ersetzt", mw(schwach.p), schwach, input.saison).betrag : 0;
+      const abfindungKosten = input.modus === "neu" ? -poolAbgabe(input.modus, "pool_erloes_ersetzt", mw(schwach.p), schwach, input.saison, input.abfindungAnteil).betrag : 0;
       if (HANDGELD_ANTEIL * gehalt + abfindungKosten > team.kasse + 0.3 * plan) continue;
       if (!niveauNimmt(stamm, gut.mw)) continue;
       nimm(team, gut, schwach);
@@ -1072,6 +1076,8 @@ export function schattenGuteFreieAmFenster(input: {
   kennung: string;
   seed: string;
   geldKreislauf?: GeldKreislaufModus;
+  /** Stempel `vertragAufloesen`: Anteil des Restgehalts, den ein Abgang an den Pool kostet (`abfindungAnteilFuer`); ohne Angabe 50 %. */
+  abfindungAnteil?: number;
   bremse?: SchattenBremseModus;
   /** Stempel `vertragsloseAngebot`: wer sich selbst anbietet, mit Gehaltsabschlag (siehe `verpflichteGuteFreie`). */
   selbstAngebot?: ReadonlyMap<string, number>;
@@ -1099,6 +1105,7 @@ export function schattenGuteFreieAmFenster(input: {
     saison: input.saison,
     rng: zufall(saatAus(`${input.seed}:gutefreie:${input.kennung}`)),
     modus: input.geldKreislauf ?? "alt",
+    abfindungAnteil: input.abfindungAnteil,
     bremse: input.bremse,
     selbstAngebot: input.selbstAngebot,
     niveau: input.niveau,

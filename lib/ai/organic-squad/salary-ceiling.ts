@@ -29,6 +29,7 @@
 import type { GameState, TeamGeneralManagerArchetype } from "@/lib/data/olyDataTypes";
 import { calculateFacilityUpkeep, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { estimateTeamAnnualRevenue, getTeamAnnualLoanInstallment } from "@/lib/finance/loan-service";
+import { offeneAbfindungsRaten } from "@/lib/finance/abfindungs-raten";
 import { resolveTeamRosterMarketValue } from "@/lib/ai/planner-cash-buffer-policy";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 
@@ -162,7 +163,7 @@ export function computeTeamSalaryCeiling(
 ): TeamSalaryCeilingResult {
   const expectedSponsor = estimateTeamAnnualRevenue(gameState, teamId);
   const fixedCosts =
-    calculateFacilityUpkeep(getTeamFacilityState(gameState, teamId)) + getTeamAnnualLoanInstallment(gameState, teamId);
+    calculateFacilityUpkeep(getTeamFacilityState(gameState, teamId)) + getTeamAnnualLoanInstallment(gameState, teamId) + offeneAbfindungsRaten(gameState, teamId);
 
   if (expectedSponsor <= 0) {
     // No income signal at all — estimateTeamAnnualRevenue's own doc: this proxy is 0 only when there is

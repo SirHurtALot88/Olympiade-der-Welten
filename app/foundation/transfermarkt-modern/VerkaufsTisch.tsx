@@ -1,7 +1,7 @@
 "use client";
 
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import { describeSellPreviewIssue, translateSellBlockingReason, translateSellWarning } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
@@ -14,6 +14,7 @@ import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
 
 import LeistungsSpalte from "./LeistungsSpalte";
+import VertragAufloesenDialog from "./VertragAufloesenDialog";
 import { betragC, de } from "./tm-format";
 import { BoardBilanzZeile, KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
 import "./transfermarkt-modern.css";
@@ -39,7 +40,8 @@ export type VerkaufsTischProps = {
   riskAcknowledged: boolean;
   onRiskAcknowledgedChange: (wert: boolean) => void;
   onSchliessen: () => void;
-  onVerkaufen: () => void | Promise<void>;
+  /** `aufloesen`: Knopf "Vertrag aufloesen" (Stempel `vertragAufloesen`, auch ausserhalb der Fenster). */
+  onVerkaufen: (aufloesen?: boolean) => void | Promise<void>;
   /** Stempel `transferImmer`: ist kein Fenster offen, wird vorgemerkt (oder die Vormerkung zurueckgenommen) statt gesperrt. */
   onVormerken?: (input: { art: "verkauf"; teamId: string; activePlayerId: string; playerName: string; aktion?: "vormerken" | "zuruecknehmen" }) => void | Promise<void>;
   onNeuLaden?: () => void;
@@ -48,7 +50,9 @@ export type VerkaufsTischProps = {
 export default function VerkaufsTisch(props: VerkaufsTischProps) {
   const { subject, preview, gameState, teamId } = props;
   const beschaeftigt = props.busy && preview != null;
-  useEscSchliesst(!beschaeftigt, props.onSchliessen);
+  // Liegt der Aufloesen-Dialog offen, gehoert Esc ihm.
+  const [aufloesenOffen, setAufloesenOffen] = useState(false);
+  useEscSchliesst(!beschaeftigt && !aufloesenOffen, props.onSchliessen);
 
   const { info, besteDisziplin, bild, gehalt, laufzeit, mw, preis } = useVerkaufsKontext({ subject, preview, gameState, teamId });
   const restgehalt = preview?.buyoutCost ?? 0;
@@ -70,6 +74,9 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
     .map((w) => translateSellWarning(w))
     .filter((h) => !boardText.includes(h.trim()))
     .slice(0, 2);
+  // Stempel `vertragAufloesen`: der Knopf gilt immer, auch ohne offenes Fenster. Ist der Verkaufsweg selbst schon eine Aufloesung (kein Kaeufer), ersetzt er "Verkaufen".
+  const aufloesung = preview?.vertragAufloesung ?? null;
+  const nurAufloesung = Boolean(aufloesung && preview?.aufloesung);
   const ackNoetig =
     coaching != null && (coaching.boardReaction.requiresStrongAcknowledgment || (coaching.gmSoftBlockStarSell && (coaching.keepIntentScore ?? 0) >= 55));
   const kannVerkaufen = !props.readOnly && Boolean(preview?.canSell) && !props.busy && (!ackNoetig || props.riskAcknowledged);
@@ -153,6 +160,11 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                 <div className="dfuss">
                   <button type="button" className="knopf" onClick={props.onSchliessen} disabled={beschaeftigt}>Abbrechen</button>
                   <span className="sp" />
+                  {aufloesung && !props.readOnly ? (
+                    <button type="button" className="knopf rot" disabled={props.busy || (ackNoetig && !props.riskAcknowledged)} onClick={() => setAufloesenOffen(true)} data-testid="tm-aufloesen">
+                      Vertrag auflösen
+                    </button>
+                  ) : null}
                   {vormerkModus ? (
                     <button
                       type="button"
@@ -165,7 +177,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                     >
                       {vorgemerkt ? "Vormerkung zurücknehmen" : `${vormerkFenster[0].toUpperCase()}${vormerkFenster.slice(1)} vormerken`}
                     </button>
-                  ) : (
+                  ) : nurAufloesung ? null : (
                     <button type="button" className={`knopf haupt ${kannVerkaufen ? "" : "zu"}`} disabled={!kannVerkaufen} onClick={() => void props.onVerkaufen()} data-testid="tm-verkaufen">
                       {preis != null ? `Für ${de(preis, 1)} C verkaufen` : "Verkaufen"}
                     </button>
@@ -179,7 +191,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                 <h4>Was der Verkauf bedeutet</h4>
                 <div className="fw" data-testid="tm-verkauf-bedeutung">
                   <div className="z"><span>Ablöse</span><b className="t plus">+{betragC(preis).replace("−", "")}</b></div>
-                  <div className="z"><span>Restgehalt zahlt der Verkäufer</span><b className="t minus">−{betragC(restgehalt).replace("−", "")}</b></div>
+                  <div className="z"><span>{nurAufloesung ? `Abfindung (${Math.round((aufloesung?.anteil ?? 0.8) * 100)} % Restgehalt)` : "Restgehalt zahlt der Verkäufer"}</span><b className="t minus">−{betragC(restgehalt).replace("−", "")}</b></div>
                   <div className="z sum"><span>Netto</span><b className="t">{betragC(netto)}</b></div>
                   <div className="z" data-testid="tm-verkauf-ausgebbar">
                     <span>{freiAnteil >= 1 && quote < 1 ? "Davon ausgebbar (Verkaufserlös zu 100 % frei)" : freiAnteil < 1 && freiAnteil < quote + 1e-9 ? `Davon ausgebbar (Verkaufserlös zu ${Math.round(freiAnteil * 100)} % frei)` : `Davon ausgebbar (Vorstand ${Math.round(freiAnteil * 100)} %)`}</span>
@@ -195,6 +207,20 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
           </div>
         </div>
       </div>
+      {aufloesenOffen && aufloesung ? (
+        <VertragAufloesenDialog
+          name={subject.playerName}
+          aufloesung={aufloesung}
+          kasse={preview?.cashBefore ?? null}
+          gehaltVorher={preview?.teamSalaryBefore ?? null}
+          gehaltSpieler={gehalt}
+          kaderVorher={preview?.rosterBefore ?? null}
+          busy={props.busy}
+          fehler={fehlerText}
+          onBestaetigen={() => void props.onVerkaufen(true)}
+          onAbbrechen={() => setAufloesenOffen(false)}
+        />
+      ) : null}
     </div>
   );
 }

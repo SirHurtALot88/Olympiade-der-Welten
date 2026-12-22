@@ -4075,7 +4075,7 @@ export function useFoundationShellRouterBodyScope({
     void requestTransfermarktSellPreview(marketSellSubject, marketSellPreview?.team?.id);
   }
 
-  async function confirmTransfermarktSell() {
+  async function confirmTransfermarktSell(aufloesen?: boolean) {
     if (readMeta.source === "prisma") {
       setMarketSellError("Prisma-Referenz ist read-only. Für Verkäufe bitte lokalen Testspielstand nutzen.");
       return;
@@ -4121,6 +4121,7 @@ export function useFoundationShellRouterBodyScope({
           activePlayerId: marketSellPreview.activePlayer.id,
           idempotencyKey: verkaufsSchluessel,
           dryRun: false,
+          ...(aufloesen ? { aufloesen: true } : {}),
           source: readMeta.source,
         })),
       });
@@ -4142,7 +4143,7 @@ export function useFoundationShellRouterBodyScope({
         return;
       }
 
-      const sellFeedback = `${payload.summary.player?.name ?? "Spieler"} verkauft: Cash ${formatTransfermarktCurrency(
+      const sellFeedback = `${payload.summary.player?.name ?? "Spieler"} ${payload.summary.aufloesung ? "Vertrag aufgelöst" : "verkauft"}: Cash ${formatTransfermarktCurrency(
         payload.summary.cashBefore,
       )} → ${formatTransfermarktCurrency(payload.summary.cashAfter)} · Gehalt ${formatTransfermarktCurrency(
         payload.summary.teamSalaryBefore,
@@ -4152,7 +4153,7 @@ export function useFoundationShellRouterBodyScope({
       setMarketSellSuccess(sellFeedback);
       setFoundationActionFeedback({
         tone: "success",
-        title: "Verkauf abgeschlossen",
+        title: payload.summary.aufloesung ? "Vertrag aufgelöst" : "Verkauf abgeschlossen",
         detail: sellFeedback,
       });
       setMarketSellSubject(null);

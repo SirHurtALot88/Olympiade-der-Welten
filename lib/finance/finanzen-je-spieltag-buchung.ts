@@ -23,6 +23,7 @@ import {
 } from "@/lib/finance/finanzen-je-spieltag";
 import { bereiteArenaBuchung } from "@/lib/arena/arena-stand";
 import { bucheKreditRaten } from "@/lib/finance/kredit-raten";
+import { bucheAbfindungsRaten } from "@/lib/finance/abfindungs-raten";
 import { aktualisiereMarketingStand, marketingJahresbetrag } from "@/lib/marketing/marketing-team";
 import type { MoraleLookupIndex } from "@/lib/morale/player-morale-service";
 import { spiegleSponsorNotbremse } from "@/lib/resolve/sponsor-regel";
@@ -160,6 +161,17 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
     };
   });
 
+  // ABFINDUNGSRATEN (22.12., lib/finance/abfindungs-raten.ts): wer einen Vertrag ohne volle Kasse aufgeloest hat, zahlt je Spieltag.
+  const abfindung = bucheAbfindungsRaten(gameState, new Set(neue.map((zeile) => zeile.teamId)), index, n);
+  const mitRaten = abfindung.jeTeam.size === 0 ? mitKredit : mitKredit.map((zeile) => {
+    const rate = abfindung.jeTeam.get(zeile.teamId);
+    if (!rate) return zeile;
+    const neuesDelta = runde1(zeile.cashDelta - rate);
+    if (neuesDelta !== 0) cashDelta.set(zeile.teamId, neuesDelta);
+    else cashDelta.delete(zeile.teamId);
+    return { ...zeile, cashDelta: neuesDelta, abfindungRate: -rate };
+  });
+
   // K1: ein Geber, dessen Zeile fuer diesen Spieltag schon steht, bekommt den Rueckfluss als Posten auf GENAU dieser Zeile (Kasse = Summe der
   // Buchungen). Ohne Zeile dieses Spieltags (kann nur ein Geber ausserhalb der Liga sein) bleibt es bei der Kasse, es gibt nichts zu buchen.
   const ledgerNeu = kreditBuchung.direkterEingang.size === 0
@@ -179,7 +191,8 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
     }),
     seasonState: {
       ...gameState.seasonState,
-      spieltagFinanzen: [...ledgerNeu, ...mitKredit],
+      ...(abfindung.plaene ? { abfindungsRaten: abfindung.plaene } : {}),
+      spieltagFinanzen: [...ledgerNeu, ...mitRaten],
       ...(kreditBuchung.loans ? { loans: kreditBuchung.loans } : {}),
       ...(kreditBuchung.boardConfidence ? { boardConfidence: kreditBuchung.boardConfidence } : {}),
     },

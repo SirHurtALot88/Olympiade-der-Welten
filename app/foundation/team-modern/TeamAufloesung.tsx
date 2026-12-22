@@ -83,6 +83,7 @@ export default function TeamAufloesung({ gameState, angebote, beschaeftigt, port
                   </span>
                 )}
                 {zuWenig ? <span className="tsa-warn" data-testid="team-aufloesung-kasse">Deine Kasse reicht dafür nicht.</span> : null}
+                {angebot.inRaten ? <span data-testid="team-aufloesung-raten">Die Kasse reicht nicht: du zahlst in Raten je Spieltag, verteilt auf die restlichen Vertragsjahre.</span> : null}
               </div>
               <div className="tsa-knoepfe">
                 {fragt ? (

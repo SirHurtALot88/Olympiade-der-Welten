@@ -973,6 +973,10 @@ export type TransfermarktSellSummary = {
   salePrice: number | null;
   buyoutCost?: number | null;
   netProceeds?: number | null;
+  /** Stempel `abgabeAufloesung`/`vertragAufloesen`: die Abgabe ist eine Vertragsaufloesung. */
+  aufloesung?: import("@/lib/market/transfermarkt-sell-service").AufloesungVorschau | null;
+  /** Stempel `vertragAufloesen`: Kosten des Knopfs "Vertrag aufloesen". */
+  vertragAufloesung?: import("@/lib/market/transfermarkt-sell-service").AufloesungVorschau | null;
   profit: number | null;
   salaryReduction: number | null;
   projectedReadinessAfterSell: string | null;

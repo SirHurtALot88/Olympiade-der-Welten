@@ -11,6 +11,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getTeamAnnualLoanInstallment } from "@/lib/finance/loan-service";
+import { offeneAbfindungsRaten } from "@/lib/finance/abfindungs-raten";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 
@@ -33,7 +34,9 @@ export type KreditPruefung = {
 
 /** `neueJahresrate` = Rate je Saison des geplanten Kredits (Rate je Spieltag x Spieltage). */
 export function pruefeKreditAufnahme(gameState: GameState, teamId: string, neueJahresrate: number): KreditPruefung {
-  const plan = erwarteterSponsorFuerPlanung(gameState, teamId);
+  // ABFINDUNGSRATEN (22.12.): die offenen Raten dieser Saison sind eine feste Ausgabe und gehen von den Planeinnahmen ab.
+  const brutto = erwarteterSponsorFuerPlanung(gameState, teamId);
+  const plan = brutto > 0 ? Math.max(0.01, brutto - offeneAbfindungsRaten(gameState, teamId)) : brutto;
   const alt = getTeamAnnualLoanInstallment(gameState, teamId);
   const freigabe = resolveVorstandFreigabe(gameState, teamId);
   const quoteAlt = plan > 0 ? alt / plan : 0;

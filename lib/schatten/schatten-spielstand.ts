@@ -10,6 +10,7 @@
  * Stempel: `seasonState.schattenWelt` (lib/resolve/schatten-welt.ts). Am Saisonwechsel gibt es den Stempel der KOMMENDEN Saison noch
  * nicht; deshalb fragt dieser Schritt den Schalter, den der Stempel fuer die kommende Saison uebernimmt (`schattenSaisonwechselAktiv`).
  */
+import { abfindungAnteilFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
@@ -299,6 +300,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
     seed,
     passung: baueSchattenPassung(gameState),
     geldKreislauf: geldKreislaufFuer(gameState),
+    abfindungAnteil: abfindungAnteilFuer(gameState),
     bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState),
     apron: apronRegelFuer(gameState),
     apronScharf: apronScharfFuer(gameState),
@@ -319,6 +321,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
       kennung: `${saison}:ende`,
       seed,
       geldKreislauf: geldKreislaufFuer(gameState),
+      abfindungAnteil: abfindungAnteilFuer(gameState),
       bremse: schattenBremseFuer(gameState),
       buchung: auslandBuchungFuer(gameState),
     }).welt;
@@ -334,6 +337,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
       kennung: `${saison}:ende`,
       seed,
       geldKreislauf: geldKreislaufFuer(gameState),
+      abfindungAnteil: abfindungAnteilFuer(gameState),
       bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState),
       selbstAngebot: selbstAngebotAuslandFuer(gameState),
       buchung: auslandBuchungFuer(gameState),

@@ -18,6 +18,7 @@
  * DECKEL (gegen Ausbluten): je Team hoechstens `AUSLAND_MAX_VERKAUF_JE_TEAM` Verkauf und `AUSLAND_MAX_ANGEBOTE_JE_TEAM` Angebote je Saison;
  * in der ganzen Liga hoechstens `AUSLAND_MAX_VERKAUF_LIGA` Verkaeufe und `AUSLAND_VOLUMEN_ANTEIL` der Marktwert-Summe aller Kader.
  */
+import { abfindungAnteilFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import type { GameLogEntry, GameState, RosterEntry } from "@/lib/data/olyDataTypes";
@@ -401,6 +402,7 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
       mwVon,
       konto: { gegenpartei: `uns:${angebot.teamId}`, gruppe: `angebot:${angebot.id}` },
       geldKreislauf: geldKreislaufFuer(g),
+      abfindungAnteil: abfindungAnteilFuer(g),
       saison: parseSeasonNumber(g.season.id),
       ersetzenWeiter: weltKopie
         ? (verkaeufer, vertrag) =>
@@ -486,6 +488,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
       kennung: `${saison}:mitte`,
       seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
       geldKreislauf: geldKreislaufFuer(zustand),
+      abfindungAnteil: abfindungAnteilFuer(zustand),
       bremse: schattenBremseFuer(zustand),
       buchung: auslandBuchungFuer(zustand),
     }));
@@ -498,6 +501,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
       kennung: `${saison}:mitte`,
       seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
       geldKreislauf: geldKreislaufFuer(zustand),
+      abfindungAnteil: abfindungAnteilFuer(zustand),
       bremse: schattenBremseFuer(zustand),
       selbstAngebot: selbstAngebotAuslandFuer(zustand),
       buchung: auslandBuchungFuer(zustand),

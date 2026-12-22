@@ -85,6 +85,8 @@ const GRUPPE_VON_ART: Record<KontoauszugArt, GuvGruppeId> = {
   sponsor: "sponsoren",
   gehalt_und_sponsor_saisonende: "sponsoren",
   gehalt_spieltag: "gehaelter",
+  // Raten aufgeloester Vertraege: ausgezahltes Restgehalt.
+  abfindung_rate_spieltag: "gehaelter",
   sponsor_basis_spieltag: "sponsoren",
   rang_abschlag_spieltag: "sponsoren",
   rang_schlussausgleich: "sponsoren",
