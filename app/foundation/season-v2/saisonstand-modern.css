@@ -62,6 +62,10 @@
 .ssm-poa__regel { margin: 0; text-align: center; font-size: 13px; color: var(--bc-stumm); }
 /* Matrix */
 .ssm-matrix-wrap { overflow: auto; }
+/* Im Saisonstand füllen die Zeilen die Tafel: die Legende oben, darunter die Tabelle über die ganze Resthöhe. */
+.ssn-inhalt .bc-pan__koerper.ssm-matrix-wrap { display: flex; flex-direction: column; }
+.ssn-inhalt .ssm-matrix-feld { flex: 1; min-height: 0; }
+.ssn-inhalt .ssm-matrix { height: 100%; }
 /* Matrix (18.11. nachgeschärft): Bereiche durch Lücke + Achsenfarbe getrennt, Werte in fünf klaren Stufen. */
 .ssm-matrix {
   --ssm-pow: var(--nl-pow, #ff6b6b);
@@ -116,21 +120,42 @@
 .ssm-matrix thead th.ssm-matrix__diszi.is-naechster { box-shadow: inset 0 0 0 1.5px var(--bc-gold); border-radius: 4px; }
 .ssm-matrix thead th.ssm-matrix__diszi.is-naechster button { color: var(--bc-gold); }
 
-/* Verlauf */
-.ssm-verlauf-wrap { padding: 12px; overflow: auto; }
-.ssm-verlauf { width: 100%; height: auto; min-height: 280px; }
-.ssm-raster { stroke: rgba(244, 230, 196, 0.07); }
-.ssm-achse { fill: var(--bc-stumm); font-size: 12px; }
-.ssm-linie { fill: none; stroke: rgba(154, 167, 186, 0.28); stroke-width: 1.5; }
-.ssm-linie--stark { stroke-width: 3.5; }
-.ssm-linie-eigene .ssm-linie--stark { stroke: var(--bc-heim); }
-.ssm-linie-gewaehlt .ssm-linie--stark { stroke: var(--bc-gast); }
-.ssm-linie-name { fill: var(--bc-tinte); font-size: 13px; font-weight: 600; }
+/* Verlauf: die Grafik füllt die Höhe; links Plätze bzw. Punkte, rechts Wappen und Kürzel je Linie. */
+.ssn-inhalt .bc-pan__koerper.ssm-verlauf-wrap { display: flex; flex-direction: column; padding: 0.8em 0.9em 0.6em; overflow: hidden; }
+.ssn-vl { flex: 1; min-height: 0; display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 7.2em; grid-template-rows: minmax(0, 1fr) 1.6em; }
+.ssn-vl-achse { position: relative; }
+.ssn-vl-achse > span { position: absolute; right: 0.7em; transform: translateY(-50%); font-size: 0.86em; font-weight: 600; color: var(--bc-stumm); font-variant-numeric: tabular-nums; }
+.ssn-vl-feld { position: relative; min-height: 0; min-width: 0; }
+.ssn-vl-feld > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ssn-vl-raster { stroke: rgba(244, 230, 196, 0.07); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ssn-vl-linie { fill: none; stroke: rgba(154, 167, 186, 0.3); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ssn-vl-linie.fuehrer { stroke: rgba(242, 201, 76, 0.8); stroke-width: 2.4; }
+.ssn-vl-linie.rivale { stroke: rgba(238, 112, 96, 0.6); stroke-width: 2.2; }
+.ssn-vl-linie.wahl { stroke: var(--bc-gast); stroke-width: 3; }
+.ssn-vl-linie.eigene { stroke: var(--bc-heim); stroke-width: 3.6; }
+.ssn-vl.zeigend .ssn-vl-linie { opacity: 0.35; }
+.ssn-vl.zeigend .ssn-vl-linie.zeigt { opacity: 1; stroke-width: 4; }
+.ssn-vl.zeigend .ssn-vl-linie.zeigt:not(.eigene):not(.wahl):not(.fuehrer):not(.rivale) { stroke: var(--bc-creme); }
+.ssn-vl-treffer { fill: none; stroke: transparent; stroke-width: 9; vector-effect: non-scaling-stroke; pointer-events: stroke; cursor: pointer; }
+.ssn-vl-info { position: absolute; top: 0.3em; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.5em; padding: 0.3em 0.7em; border: 1px solid var(--bc-linie); border-radius: 0.45em; background: rgba(10, 14, 22, 0.94); white-space: nowrap; pointer-events: none; }
+.ssn-vl-info .bl-wp { width: 1.5em; height: 1.5em; }
+.ssn-vl-namen { position: relative; min-width: 0; }
+.ssn-vl-namen > svg { position: absolute; left: 0; top: 0; width: 1.4em; height: 100%; overflow: visible; }
+.ssn .ssn-vl-namen > button.ssn-vl-name { position: absolute; left: 1.6em; right: 0; height: var(--zeile); max-height: 2em; transform: translateY(-50%); display: flex; align-items: center; gap: 0.4em; min-width: 0; padding: 0 0.3em; border: 1px solid transparent; border-radius: 0.3em; color: var(--bc-stumm); }
+.ssn .ssn-vl-name .bl-wp { height: 92%; width: auto; aspect-ratio: 1; margin: 0; flex: none; }
+.ssn .ssn-vl-name b { font-size: 0.86em; font-weight: 700; white-space: nowrap; }
+.ssn .ssn-vl-namen > button.ssn-vl-name.fuehrer { color: var(--bl-m-gold); }
+.ssn .ssn-vl-namen > button.ssn-vl-name.rivale { color: #f09a8c; }
+.ssn .ssn-vl-namen > button.ssn-vl-name.wahl { color: var(--bc-creme); border-color: var(--bc-gast); }
+.ssn .ssn-vl-namen > button.ssn-vl-name.eigene { color: var(--bc-creme); border-color: var(--bc-heim); }
+.ssn .ssn-vl-namen > button.ssn-vl-name.zeigt { color: var(--bc-creme); background: rgba(244, 230, 196, 0.12); }
+.ssn-vl-tage { grid-column: 2; position: relative; font-size: 0.86em; color: var(--bc-stumm); }
+.ssn-vl-tage > em { position: absolute; right: 100%; bottom: 0; margin-right: 0.5em; font-style: normal; font-size: 0.8em; text-transform: uppercase; }
+.ssn-vl-tage > span { position: absolute; bottom: 0; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
 .ssm-fl--aufstieg { fill: rgba(98, 211, 148, 0.09); }
 .ssm-fl--playoff { fill: rgba(98, 160, 244, 0.1); }
 .ssm-fl--abstieg { fill: rgba(255, 96, 88, 0.09); }
 .ssm-fl--titel { fill: rgba(240, 195, 90, 0.12); }
-.ssm-fussnote { margin: 8px 4px 0; font-size: 13px; color: var(--bc-stumm); }
 
 /* Schalter in der klassischen Ansicht */
 .saisonstand-look-schalter { display: flex; justify-content: flex-end; padding: 4px 0 8px; }

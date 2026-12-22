@@ -3,7 +3,7 @@
 /**
  * SAISONSTAND (22.12.), von Chris freigegeben: Kopf in einer Zeile, acht Kacheln zur Lage der Liga, alle Teams ohne Rollen, rechts das Rennen,
  * der nächste Spieltag mit allen Paarungen und das gewählte Team mit Restprogramm. Vorlage: public/mockups/saisonstand-22-12/ (PR 3073),
- * Doku docs/design/saisonstand-22-12.md. Disziplin-Matrix und Saisonverlauf stehen unverändert im selben Rahmen.
+ * Doku docs/design/saisonstand-22-12.md. Disziplin-Matrix und Saisonverlauf stehen im selben Rahmen und füllen die Höhe.
  *
  * Nimmt dieselben Props wie `SeasonStandingsNewLook` (die klassische Ansicht bleibt per `?saisonstand=klassisch` erreichbar) und
  * erfindet keine Werte: Rang, Punkte, Bilanz, Verhältnis, Geld, Kader und Ergebnisse kommen aus den Props, die der Host ohnehin baut.
@@ -48,6 +48,7 @@ import "./saisonstand-neu.css";
 import SaisonstandPlayoff from "@/app/foundation/season-v2/SaisonstandPlayoff";
 import Kacheln from "@/app/foundation/season-v2/saisonstand/Kacheln";
 import Tabelle, { type TabellenExtra } from "@/app/foundation/season-v2/saisonstand/Tabelle";
+import Verlauf from "@/app/foundation/season-v2/saisonstand/Verlauf";
 import { Rennen, Spieltag, TeamTafel } from "@/app/foundation/season-v2/saisonstand/Rechts";
 import type { SaisonKontext, SpieltagsPlan, Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { aufAbGrenzen, playoffPaarungenAusErgebnis, playoffPaarungenNachTabelle, playoffSatz } from "@/lib/season/auf-abstieg";
@@ -292,7 +293,6 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   // Gewähltes Team der rechten Spalte: angeklickt, sonst das eigene in seiner Liga, sonst die Spitze der gezeigten Liga.
   const eigeneInAktiverLiga = eigene ? modell.nachId.get(eigene.teamId) ?? null : null;
   const gewaehlt = (kartenTeamId ? modell.nachId.get(kartenTeamId) : null) ?? eigeneInAktiverLiga ?? modell.teams.at(0) ?? null;
-  const kartenTeam = gewaehlt?.zeile ?? eigene ?? null;
   const paarungen = useMemo<Paarung[]>(
     () => (naechster ? findeSpieltagsFixtures(weltQuelle, naechster.matchdayId).flatMap((f): Paarung[] => (modell.nachId.has(f.homeTeamId) && modell.nachId.has(f.awayTeamId) ? [[f.homeTeamId, f.awayTeamId]] : [])) : []),
     [naechster, weltQuelle, modell],
@@ -429,6 +429,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         {naechsteDisziplinen.size > 0 ? <em className="ssm-matrix-legende__naechst">am nächsten Spieltag</em> : null}
         <span className="ssm-matrix-legende__leer">· = noch nicht gespielt</span>
       </div>
+      <div className="ssm-matrix-feld">
       <table className={`ssm-matrix${matrixZeilen.length > 16 ? " ssm-matrix--dicht" : ""}`} data-testid="ssm-matrix">
         <thead>
           <tr>
@@ -506,6 +507,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           ))}
         </tbody>
       </table>
+      </div>
     </BcPanel>
   );
 
@@ -519,58 +521,32 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         </BcPanel>
       );
     }
-    const B = 860, H = 380, L = 36, R = 120, T = 16, U = 28;
-    const n = verlaufsDaten.tage.length;
-    const ligaGroesse = Math.max(...verlaufsDaten.linien.map((l) => Math.max(...l.raenge.map((r) => r ?? 0))), 2);
-    const werte = verlaufsDaten.linien.flatMap((l) => l.punkte.filter((p): p is number => p != null));
-    const pMax = Math.max(...werte, 1);
-    const x = (i: number) => L + (n === 1 ? (B - L - R) / 2 : (i / (n - 1)) * (B - L - R));
-    const y = (wert: number) => (verlaufModus === "rang" ? T + ((wert - 1) / Math.max(ligaGroesse - 1, 1)) * (H - T - U) : T + (1 - wert / pMax) * (H - T - U));
-    const pfad = (l: { raenge: Array<number | null>; punkte: Array<number | null> }) =>
-      (verlaufModus === "rang" ? l.raenge : l.punkte).map((w, i) => (w == null ? null : `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(w).toFixed(1)}`)).filter(Boolean).join(" ");
-    const markiert = new Set([eigene?.teamId, kartenTeam?.teamId].filter(Boolean) as string[]);
-    const zeileVon = (id: string) => standingsRows.find((z) => z.teamId === id);
-    const grenzen = aufAbGrenzen(ligaGroesse, aufstiegPlayoff);
-    const zoneAbstieg = aktiveLiga === "liga1" ? grenzen.abstiegVon : null;
+    const feld = Math.max(verlaufsDaten.linien.length, 2);
+    const grenzen = aufAbGrenzen(feld, aufstiegPlayoff);
+    const zonen: Parameters<typeof Verlauf>[0]["zonen"] =
+      aktiveLiga === "liga2"
+        ? [{ art: "aufstieg", von: 1, bis: grenzen.aufstiegBis }, ...(aufstiegPlayoff ? [{ art: "playoff" as const, von: grenzen.aufstiegBis + 1, bis: grenzen.aufstiegChanceBis }] : [])]
+        : aktiveLiga === "liga1"
+          ? [{ art: "titel", von: 1, bis: 1 }, ...(aufstiegPlayoff ? [{ art: "playoff" as const, von: grenzen.gefahrVon, bis: grenzen.abstiegVon - 1 }] : []), { art: "abstieg", von: grenzen.abstiegVon, bis: feld }]
+          : [];
     return (
       <BcPanel
         className="ssm-tafel"
         titel="Saisonverlauf"
-        aktionen={<BcSeg ariaLabel="Verlauf-Modus" wert={verlaufModus} onWahl={setVerlaufModus} optionen={[{ id: "rang", label: "Rang" }, { id: "punkte", label: "Punkte" }]} />}
+        aktionen={<BcSeg ariaLabel="Verlauf-Modus" wert={verlaufModus} onWahl={setVerlaufModus} optionen={[{ id: "rang", label: "Rang", titel: "Platz in der Liga nach jedem Spieltag; bei Punktgleichheit entscheidet der heutige Tabellenrang" }, { id: "punkte", label: "Punkte", titel: "Gesammelte Punkte nach jedem Spieltag" }]} />}
         bodyClassName="ssm-verlauf-wrap"
       >
-        <svg className="ssm-verlauf" viewBox={`0 0 ${B} ${H}`} role="img" aria-label="Saisonverlauf: Rang oder Punkte je Spieltag" data-testid="ssm-verlauf">
-          {verlaufModus === "rang" && aktiveLiga === "liga2" ? <rect x={L} y={y(1) - 8} width={B - L - R} height={y(grenzen.aufstiegBis) - y(1) + 16} className="ssm-fl ssm-fl--aufstieg" /> : null}
-          {verlaufModus === "rang" && aufstiegPlayoff && aktiveLiga === "liga2" ? <rect x={L} y={y(grenzen.aufstiegBis + 1) - 8} width={B - L - R} height={y(grenzen.aufstiegChanceBis) - y(grenzen.aufstiegBis + 1) + 16} className="ssm-fl ssm-fl--playoff" /> : null}
-          {verlaufModus === "rang" && aufstiegPlayoff && aktiveLiga === "liga1" ? <rect x={L} y={y(grenzen.gefahrVon) - 8} width={B - L - R} height={y(grenzen.abstiegVon - 1) - y(grenzen.gefahrVon) + 16} className="ssm-fl ssm-fl--playoff" /> : null}
-          {verlaufModus === "rang" && aktiveLiga === "liga1" ? (
-            <>
-              <rect x={L} y={y(1) - 8} width={B - L - R} height={16} className="ssm-fl ssm-fl--titel" />
-              {zoneAbstieg ? <rect x={L} y={y(zoneAbstieg) - 8} width={B - L - R} height={y(ligaGroesse) - y(zoneAbstieg) + 16} className="ssm-fl ssm-fl--abstieg" /> : null}
-            </>
-          ) : null}
-          {verlaufsDaten.tage.map((tag, i) => (
-            <g key={tag}>
-              <line x1={x(i)} x2={x(i)} y1={T} y2={H - U} className="ssm-raster" />
-              <text x={x(i)} y={H - 8} textAnchor="middle" className="ssm-achse">{tag}</text>
-            </g>
-          ))}
-          {verlaufsDaten.linien.filter((l) => !markiert.has(l.teamId)).map((l) => (
-            <path key={l.teamId} d={pfad(l)} className="ssm-linie" />
-          ))}
-          {verlaufsDaten.linien.filter((l) => markiert.has(l.teamId)).map((l) => {
-            const z = zeileVon(l.teamId);
-            const werteL = verlaufModus === "rang" ? l.raenge : l.punkte;
-            const letzter = werteL[werteL.length - 1];
-            return (
-              <g key={l.teamId} className={l.teamId === eigene?.teamId ? "ssm-linie-eigene" : "ssm-linie-gewaehlt"}>
-                <path d={pfad(l)} className="ssm-linie ssm-linie--stark" />
-                {letzter != null ? <text x={x(werteL.length - 1) + 8} y={y(letzter) + 4} className="ssm-linie-name">{z?.teamCode ?? ""} {z?.teamName ?? ""}</text> : null}
-              </g>
-            );
-          })}
-        </svg>
-        <p className="ssm-fussnote">Rang innerhalb der Liga. Bei Punktgleichheit entscheidet der heutige Tabellenrang. Klick auf ein Team in der Tabelle legt es als zweite Linie fest.</p>
+        <Verlauf
+          tage={verlaufsDaten.tage}
+          linien={verlaufsDaten.linien}
+          modus={verlaufModus}
+          teamVon={(id) => modell.nachId.get(id) ?? null}
+          eigeneId={eigene?.teamId ?? null}
+          wahlId={gewaehlt?.id ?? null}
+          rivalen={rivalen}
+          zonen={zonen}
+          onWahl={waehleTeam}
+        />
       </BcPanel>
     );
   })();
