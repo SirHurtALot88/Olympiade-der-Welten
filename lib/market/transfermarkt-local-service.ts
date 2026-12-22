@@ -73,6 +73,7 @@ import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
 import { aufloesungsKostenFuer, istMarktAbgabe, marktAbgabeFuer, vertragBisSaison } from "@/lib/market/abgabe-aufloesung";
+import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { ersteRateFuer, legeAbfindungsPlanAn, zahlungFuer } from "@/lib/finance/abfindungs-raten";
 import { vertragAufloesenAktivFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
@@ -3938,7 +3939,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   if (aufloesung) {
     warnings.push(
       aufloesung.abfindung > 0
-        ? `Kein Käufer: der Vertrag wird aufgelöst. Du zahlst ${aufloesung.anteil != null ? `${Math.round(aufloesung.anteil * 100)} % des Restgehalts` : "die Hälfte des Restgehalts"} als Abfindung (${aufloesung.abfindung.toFixed(2)} C) und bekommst kein Geld.`
+        ? `Kein Käufer: der Vertrag wird aufgelöst. Du zahlst ${aufloesung.anteil != null ? `${Math.round(aufloesung.anteil * 100)} % des Restgehalts` : "die Hälfte des Restgehalts"} als Abfindung (${formatTransfermarktCurrency(aufloesung.abfindung)}) und bekommst kein Geld.`
         : "Kein Käufer: der Vertrag wird aufgelöst, ohne Abfindung und ohne Geld.",
     );
   } else if (netProceeds != null && netProceeds <= 0 && activePlayer && activePlayer.contractLength >= 2) {
