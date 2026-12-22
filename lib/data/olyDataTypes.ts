@@ -5601,6 +5601,10 @@ export type SeasonState = {
   /** VORSTAND_REGLER (21.12., lib/resolve/vorstand-regler.ts): Draft 100 % Freigabe, Umschichten 2:1 mit Bestaetigung; nur neue Spiele. */
   vorstandRegler?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   draftGehaltRahmen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** DRAFT_GEHALT_BODEN (22.12., lib/resolve/draft-gehalt-boden.ts): in Saison 1 ist das Gehaltsbudget nach dem Draft mindestens so hoch wie die Draft-Gehaelter; nur neue Spiele. */
+  draftGehaltBoden?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** Der Stand je Team beim Ende des Startdrafts (C Jahresgehalt): Gehaelter und Zuschlag fuer fehlende Kaderplaetze (`lib/finance/draft-gehalt-boden.ts`). */
+  draftGehaltBodenStand?: { seasonId: string; teams: Record<string, { gehalt: number; spielraum: number; umschichtung: number; abloesen?: number }> } | null;
   /** DRAFT_GELD (21.12., lib/resolve/draft-geld.ts): mehr Gehaltsrahmen unserer Ligen im Startdraft, nur neue Spiele (`ursprung`). */
   draftGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** AUSLAND_KADER (21.12., lib/resolve/ausland-kader.ts): Zielkader der Auslandsklubs je Gebiet und Liga, Hoechstkader 18, nur neue Spiele (`ursprung`). */

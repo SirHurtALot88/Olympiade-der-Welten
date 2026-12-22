@@ -15,6 +15,7 @@ import { betragC, begrenze, de, jeSpieltag } from "./tm-format";
 
 export type GeldZiel = {
   name: string;
+  playerId: string;
   fee: number | null;
   salary: number | null;
   /** Woher das Ziel kommt: der gewählte Spieler oder der teuerste Wunsch auf der Merkliste. */
@@ -46,8 +47,8 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
   const [entwurf, setEntwurf] = useState<number | null>(null);
 
   const d = geld?.daten ?? null;
-  const pruefung = useMemo(() => (geld && ziel ? geld.pruefe({ fee: ziel.fee, salary: ziel.salary, vereinslos: true }) : null), [geld, ziel]);
-  const plan = useMemo(() => (geld && ziel ? geld.plane({ fee: ziel.fee, salary: ziel.salary, vereinslos: true }) : null), [geld, ziel]);
+  const pruefung = useMemo(() => (geld && ziel ? geld.pruefe({ fee: ziel.fee, salary: ziel.salary, playerId: ziel.playerId }) : null), [geld, ziel]);
+  const plan = useMemo(() => (geld && ziel ? geld.plane({ fee: ziel.fee, salary: ziel.salary, playerId: ziel.playerId }) : null), [geld, ziel]);
   const ausgleich = useMemo(() => (geld ? geld.ausgleich() : null), [geld]);
 
   // Eine Meldung gilt nur für den Stand, in dem sie entstand.

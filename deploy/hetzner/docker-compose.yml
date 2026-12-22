@@ -499,6 +499,7 @@ services:
       OLY_VERLETZUNG_FOLGEN: ${OLY_VERLETZUNG_FOLGEN:-}
       # draft-gehalt-rahmen (lib/resolve/draft-gehalt-rahmen.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_DRAFT_GEHALT_RAHMEN: ${OLY_DRAFT_GEHALT_RAHMEN:-}
+      OLY_DRAFT_GEHALT_BODEN: ${OLY_DRAFT_GEHALT_BODEN:-}
       # reha-verletzung (lib/resolve/reha-verletzung.ts, nur NEUE Spiele): leer = Reha-Stufe senkt Verletzungsdauer und -chance, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_REHA_VERLETZUNG: ${OLY_REHA_VERLETZUNG:-}
       # vorstand-regler (lib/resolve/vorstand-regler.ts, nur NEUE Spiele): leer = neue Regel (Draft 100 % Freigabe, Umschichten 2:1 mit Bestaetigung), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
