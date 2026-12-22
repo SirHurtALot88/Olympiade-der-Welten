@@ -225,6 +225,13 @@ describe("Liga-Draft im Einzelschritt gegen einen echten Spielstand", () => {
     const gs = lade();
     const sicht = ansicht.baueLigaDraftAnsicht({ gameState: gs, saveId, betrachterTeamId: menschTeamId, vorschau: 0 })!;
     const playerId = sicht.mein!.vorschlag[0]!;
+    // Preisauskunft vor dem Pick: nur für ein Menschen-Team, nur für dessen eigene Sicht, gleich dem gebuchten Preis.
+    const preisKi = Object.keys(gs.seasonState.ligaDraft!.teams).find((id) => id !== menschTeamId)!;
+    expect(() => dienst.frageDraftPreis({ persistence, saveId, teamId: preisKi, playerId })).toThrow("team_ist_ki");
+    const auskunft = dienst.frageDraftPreis({ persistence, saveId, teamId: menschTeamId, playerId });
+    const eigeneSicht = ansicht.baueLigaDraftAnsicht({ gameState: lade(), saveId, betrachterTeamId: menschTeamId, vorschau: 0 })!;
+    expect(eigeneSicht.mein!.preisAuskunft).toEqual({ [playerId]: auskunft.preis });
+    expect(auskunft.kasseDanach).toBeCloseTo((lade().teams.find((t) => t.teamId === menschTeamId)!.cash ?? 0) - auskunft.preis, 1);
     const ergebnis = dienst.bucheMenschPick({
       persistence,
       saveId,
@@ -232,6 +239,7 @@ describe("Liga-Draft im Einzelschritt gegen einen echten Spielstand", () => {
       playerId,
       erwarteteNr: sicht.stand,
     });
+    expect(ergebnis.draft.verlauf.at(-1)!.abloese).toBeCloseTo(auskunft.preis, 1);
     expect(ergebnis.kauf.transferCreated).toBe(true);
     const nachher = lade();
     // Chris 21.11.: im Draft immer fester 1-Jahres-Vertrag, keine Verhandlung.

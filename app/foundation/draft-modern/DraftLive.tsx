@@ -988,7 +988,9 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
                 {teuer
                   ? "Sprengt die Kasse samt Reserve"
                   : mein.darfPicken
-                    ? `${z.item.name} picken · ${verschleiert ? `${mwSpanneText(preis, z.item.marktwertSpanne)} C` : betragC(preis)}`
+                    ? verschleiert
+                      ? `${z.item.name} picken …`
+                      : `${z.item.name} picken · ${betragC(preis)}`
                     : `Ausgewählt · ${mein.picksBisZug != null && mein.picksBisZug > 0 ? `du bist in ${mein.picksBisZug} Picks dran` : "du bist nicht dran"}`}
               </button>
               <button type="button" className="knopf" title="Merkliste" onClick={() => k.toggleWunsch(z.item)}>{k.wunsch.has(z.item.playerId) ? "★" : "☆"}</button>

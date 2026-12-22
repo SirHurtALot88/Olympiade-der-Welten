@@ -1213,6 +1213,13 @@ function FokusSpieler(props: {
 }) {
   const { z, disziplin, disziplinNamen } = props;
   const it = z.item;
+  // Vormerken bucht im Fenster von selbst: bei verdeckter Ablöse nennt eine Rückfrage zuerst den heutigen Preis.
+  const [vormerkFrageFuer, setVormerkFrageFuer] = useState<string | null>(null);
+  const heutePreis = abloeseFuerKauf(it);
+  const vormerkKlick = () => {
+    if (mwVerschleiert(it.marktwertSpanne) && (heutePreis ?? 0) > 0) setVormerkFrageFuer(it.playerId);
+    else props.onVormerken();
+  };
   const sprite = getFigurSpriteForPlayer(it.playerId);
   const bild = bildUrlVon(it);
   const wert = z.sicht.disziplinen[disziplin];
@@ -1264,8 +1271,17 @@ function FokusSpieler(props: {
           {props.vormerkenMoeglich ? (
             props.vorgemerkt ? (
               <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Nimmt den Spieler wieder von der Vormerkliste." data-testid="tm-kauf-vormerken-zurueck">Vormerkung zurücknehmen</button>
+            ) : vormerkFrageFuer === it.playerId ? (
+              <span className="vorst" data-testid="tm-vormerk-preisfrage">
+                <b>Heute kostet {it.name} {betragC(heutePreis)}.</b>
+                <small>Bezahlt wird zum Preis im Fenster, er kann abweichen.</small>
+                <span className="akt">
+                  <button type="button" className="knopf klein" onClick={() => setVormerkFrageFuer(null)} data-testid="tm-vormerk-abbrechen">Abbrechen</button>
+                  <button type="button" className="knopf klein haupt" onClick={() => { setVormerkFrageFuer(null); props.onVormerken(); }} data-testid="tm-vormerk-ja">Vormerken</button>
+                </span>
+              </span>
             ) : (
-              <button type="button" className="knopf haupt" onClick={props.onVormerken} title={`Gekauft wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann die KI den Spieler holen.`} data-testid="tm-kauf-vormerken">{props.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel vormerken" : "Zur Saisonmitte vormerken"}</button>
+              <button type="button" className="knopf haupt" onClick={vormerkKlick} title={`Gekauft wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann die KI den Spieler holen.`} data-testid="tm-kauf-vormerken">{props.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel vormerken" : "Zur Saisonmitte vormerken"}</button>
             )
           ) : null}
           {props.ueberKasse && <button type="button" className="knopf" onClick={props.onErstVerkaufen}>Erst verkaufen</button>}

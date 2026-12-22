@@ -198,6 +198,29 @@ export function AuslassenDialog({ k, busy, onZu, onJa }: { k: DraftKontext; busy
   );
 }
 
+/** Vor dem verbindlichen Pick eines Spielers mit verdeckter Ablöse: der Verkäufer nennt Preis und Kasse danach; erst „Holen“ bucht. */
+export function PreisDialog({ name, preis, kasseDanach, busy, onZu, onJa }: { name: string; preis: number; kasseDanach: number; busy: boolean; onZu: () => void; onJa: () => void }) {
+  useEscSchliesst(true, onZu);
+  return (
+    <div className="schleier" onClick={(e) => { if (e.target === e.currentTarget) onZu(); }} data-testid="draft-preis-dialog">
+      <div className="dlg skip kurz" role="dialog" aria-modal="true" aria-label={`${name} holen`}>
+        <div className="dk"><em>Draft · Preisauskunft</em><h2>{name} für {betragC(preis)} holen?</h2><span className="sp" /><button type="button" className="zu" onClick={onZu} aria-label="Schließen">×</button></div>
+        <div className="sk2 eins">
+          <div className="sopt">
+            <p>Kasse danach <b className="t">{betragC(kasseDanach)}</b>. Der Preis bleibt für diesen Spieler sichtbar, sein Marktwert und seine Eignung bleiben verdeckt.</p>
+          </div>
+        </div>
+        <div className="skf">
+          <span />
+          <span className="sp" />
+          <button type="button" className="knopf" onClick={onZu} disabled={busy} data-testid="draft-preis-abbrechen">Abbrechen</button>
+          <button type="button" className="knopf haupt" onClick={onJa} disabled={busy} data-testid="draft-preis-ja">Für {betragC(preis)} holen</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function FertigDialog({ k, busy, onZu, onJa }: { k: DraftKontext; busy: boolean; onZu: () => void; onJa: () => void }) {
   useEscSchliesst(true, onZu);
   const a = k.ansicht;

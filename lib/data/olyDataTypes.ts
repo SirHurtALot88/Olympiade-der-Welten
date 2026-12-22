@@ -4935,6 +4935,8 @@ export type LigaDraftTeamZustand = {
   picks: number;
   /** Ausgelassene Picks (nur Menschen). */
   auslassungen: number;
+  /** Spieler, deren genauen Preis dieses Team vor dem Pick erfragt hat (Nebel): der Preis bleibt dann sichtbar, Marktwert und Eignung nicht. */
+  preisAuskunft?: string[];
   /** Planrahmen-Anker: Kader und Kasse zu Draft-Beginn (die KI plant wie der Blocklauf ab diesem Stand). */
   startKaderIds: string[];
   startKasse: number;

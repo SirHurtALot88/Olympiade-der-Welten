@@ -27,6 +27,9 @@ type PostAntwort = {
   ansicht?: LigaDraftAnsicht | null;
   eintraege?: LigaDraftEintrag[];
   halt?: "mensch_am_zug" | "max_picks" | "draft_vorbei" | "wartet_auf_start";
+  /** Antwort auf `preis_fragen`. */
+  preis?: number;
+  kasseDanach?: number;
 };
 
 // 19.11. (Chris): „3x sollte standard geschwindigkeit sein“ — die frühere 3× (800 ms) ist die neue 1×; die neue 3× ist dreimal so schnell.
@@ -255,6 +258,15 @@ export function useLigaDraft(input: {
 
   const aktionen = useMemo(
     () => ({
+      /** Genauen Preis beim Verkäufer erfragen (Nebel), vor dem verbindlichen Pick. */
+      preisFragen: async (playerId: string): Promise<{ preis: number; kasseDanach: number } | null> => {
+        const antwort = await sende("preis_fragen", { playerId });
+        if (antwort.success && typeof antwort.preis === "number" && typeof antwort.kasseDanach === "number") {
+          return { preis: antwort.preis, kasseDanach: antwort.kasseDanach };
+        }
+        if (!istStandKonflikt(antwort.error)) meldung("w", "Preis nicht erfragbar", fehlerText(antwort.error));
+        return null;
+      },
       pick: async (playerId: string, name: string) => {
         const antwort = await sende("pick", { playerId, idempotencyKey: neueSchluessel() });
         if (antwort.success) {
