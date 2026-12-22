@@ -13,6 +13,7 @@ import {
   optimaleZuteilung,
   passungsGlyphe,
   rollenGlyphe,
+  wertungsWortEinsatzliste
 } from "@/lib/lineups/einsatzliste-anzeige";
 import { resolveSlotRolesForDiscipline } from "@/lib/lineups/matchday-slot-roles";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
@@ -168,5 +169,12 @@ describe("±-Schema (Rework 6.1/6.2)", () => {
 
   it("Ton je Glyphe", () => {
     expect(["++", "+", "·", "−", "−−"].map((g) => glyphenTon(g as "++"))).toEqual(["gut", "gut", "neutral", "schlecht", "schlecht"]);
+  });
+});
+
+describe("Wörter der Einsatzliste (21.12.)", () => {
+  it("nennt die Wertungsart Team-Wertung bzw. Einzel-Duelle", () => {
+    expect(wertungsWortEinsatzliste("Team-Score")).toBe("Team-Wertung");
+    expect(wertungsWortEinsatzliste("Solo-Duelle · 1 gegen 1")).toBe("Einzel-Duelle · 1 gegen 1");
   });
 });
