@@ -64,6 +64,8 @@ function istMonotonErreichbar(objectiveId: string): boolean {
 
 /** Status ist hier schon ein Beweis (Zähler/Obergrenze mit eigener Erreichbarkeitsprüfung, Zusagen). */
 function statusIstBeweis(objectiveId: string): boolean {
+  // Das Vertrauen wird laufend gelesen und kann wieder steigen: „unter der Marke“ ist kein Beweis.
+  if (objectiveId === "board-confidence-budget-cut") return false;
   return (
     objectiveId === "sport-signature-wins" ||
     objectiveId === "sport-matchday-medals" ||
