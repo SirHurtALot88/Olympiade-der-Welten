@@ -1,96 +1,15 @@
 /*
- * SAISONSTAND MODERN (18.11.). Vorlage: public/mockups/saisonstand-modern-17-11.html.
- * Tokens und Bausteine: components/foundation/broadcast/broadcast.css. Hier nur, was der Saisonstand selbst ist.
+ * SAISONSTAND: Disziplin-Matrix, Saisonverlauf und Playoff-Feld (Stand 18.11.). Sie stehen im Rahmen der neuen Seite
+ * (`saisonstand-neu.css`); Tokens und Bausteine: components/foundation/broadcast/broadcast.css.
  */
-.ssm {
-  display: flex;
-  flex-direction: column;
-  min-height: min(900px, calc(100vh - 8px));
-  border: 1px solid var(--bc-linie);
-  border-radius: var(--bc-r);
-  overflow: hidden;
-  position: relative;
-}
-.ssm .bc-hero { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; }
-.ssm .bc-hero__mitte { justify-content: flex-start; }
-.ssm .bc-reiter { min-width: 210px; padding-right: 30px; }
-/* Liga-Umschalter mit Top-Info im Kopf (18.12.): eine Reiterzeile, kein Dropdown. */
-.ssm-liga-wahl { display: inline-flex; align-items: center; gap: 14px; min-width: 0; align-self: center; }
-.ssm-liga-wahl .bc-seg button { font-size: 17px; padding: 6px 18px; }
-.ssm-liga-wahl__info { font-size: 14px; white-space: nowrap; color: var(--bc-tinte); }
-.ssm .bc-hero__sub { white-space: normal; }
-.ssm-gegner { text-align: right; white-space: nowrap; }
-.ssm-gegner strong { display: block; font-size: 20px; line-height: 1.1; color: var(--bc-creme); max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
-
-.ssm-ansichten { display: flex; gap: 2px; padding: 8px 14px 0; border-bottom: 1px solid var(--bc-linie); overflow-x: auto; }
-.ssm-ansichten button { padding: 8px 14px; font-weight: 600; font-size: 15px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--bc-leise); border-bottom: 3px solid transparent; white-space: nowrap; }
-.ssm-ansichten button:hover { color: var(--bc-tinte); }
-.ssm-ansichten button.is-an { color: var(--bc-gold); border-bottom-color: var(--bc-gold); }
-
-.ssm-arbeit { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 12px; padding: 12px 14px; height: min(780px, calc(100vh - 240px)); min-height: 560px; }
-.ssm-haupt { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.ssm-kontext { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.ssm-kontext > .bc-blatt { flex: 1; }
 .ssm-tafel { flex: 1; }
-.ssm-tafel__koerper { display: flex; flex-direction: column; }
-.ssm-pan-sub { color: var(--bc-stumm); font-size: 13.5px; }
 .ssm-leer { padding: 22px 16px; text-align: center; color: var(--bc-leise); font-size: 15px; }
-.ssm .is-neg { color: var(--bc-warn); font-weight: 700; }
-
-.ssm-ziffer { font-family: var(--bc-zahl); font-style: normal; font-weight: 700; }
-
-/* Tabelle */
-.ssm-tabelle .bc-tbl__zeile { min-height: 44px; }
-.ssm-tabelle .bc-tbl__zeile.is-karte { background: var(--bc-flaeche-2); }
-.ssm-team { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ssm-team__name { font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 16px; color: var(--bc-tinte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* Seiten-Sichtung 22.12. (K6): das kleine Kürzel sass optisch tiefer als der kursive Teamname daneben. */
 .ssm-team__kz { font-size: 12px; letter-spacing: 0.08em; color: var(--bc-stumm); font-weight: 600; position: relative; top: -1px; flex: none; white-space: nowrap; }
 .ssm-wappen { position: relative; flex: none; width: 28px; height: 28px; border-radius: 6px; overflow: hidden; background: var(--bc-flaeche-3); border: 1px solid var(--bc-linie); display: inline-grid; place-items: center; font-size: 11px; color: var(--bc-leise); }
 .ssm-wappen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.ssm-wappen--gross { width: 52px; height: 52px; border-radius: 9px; }
-.ssm-rang { font-size: 20px; font-weight: 700; color: var(--bc-creme); padding-left: 6px; }
-.ssm-rang.is-titel { color: var(--bc-gold); }
-.ssm-rang.is-aufstieg { color: var(--bc-gut); }
-.ssm-rang.is-abstieg { color: var(--bc-warn); }
-.ssm-rang.is-playoff { color: var(--bc-p5); }
-.ssm-zone::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; }
-.ssm-zone--titel::before { background: var(--bc-gold); }
-.ssm-zone--aufstieg::before { background: var(--bc-gut); }
-.ssm-zone--abstieg::before { background: var(--bc-warn); }
-.ssm-zone--playoff::before { background: var(--bc-p5); }
-.ssm-grenze { border-bottom: 1px dashed var(--bc-linie-2) !important; }
-.ssm-ligawechsel { border-top: 2px solid var(--bc-linie-2); }
-.ssm-bew { font-size: 13px; font-weight: 600; }
-.ssm-pkt { font-size: 22px; color: var(--bc-creme); }
-.ssm-formpkt small { font-size: 0.8em; opacity: 0.6; }
-.ssm-form { display: inline-flex; gap: 3px; justify-content: flex-end; }
-.ssm-form i { width: 13px; height: 13px; transform: skewX(-14deg); border-radius: 1px; background: var(--bc-stumm); flex: none; }
-.ssm-form i.is-s { background: var(--bc-gut); }
-.ssm-form i.is-n { background: var(--bc-warn); }
-.ssm-form i.is-o { background: rgba(255, 255, 255, 0.1); }
-.ssm-form--leg { margin-right: 4px; vertical-align: -2px; }
-.ssm-form--leg i { width: 10px; height: 10px; }
-.ssm-spark { width: 84px; height: 22px; display: block; margin-left: auto; }
-.ssm-spark polyline { stroke: var(--bc-leise); }
-.ssm-spark circle { fill: var(--bc-creme); }
-.ssm-spark.is-eigene polyline { stroke: var(--bc-gold); }
-.ssm-spark.is-eigene circle { fill: var(--bc-gold); }
-.ssm-wappen--klein { width: 22px; height: 22px; border-radius: 4px; font-size: 9px; }
-.ssm-wappen--mittel { width: 46px; height: 46px; border-radius: 8px; }
-.ssm-abst { color: var(--bc-leise); font-size: 15px; }
-/* Bereichs-Bänder (Projekt-Konvention Top-10: 1–3 grün, 4–6 gelb, 7–10 rot, ab 11 ohne) */
-.ssm-band { display: inline-block; min-width: 30px; padding: 1px 6px; border-radius: 4px; text-align: center; color: var(--bc-leise); }
-.ssm-band--gut { background: color-mix(in srgb, var(--bc-gut) 24%, transparent); color: var(--bc-gut); font-weight: 700; }
-.ssm-band--warn { background: color-mix(in srgb, var(--bc-acht) 24%, transparent); color: var(--bc-acht); font-weight: 700; }
-.ssm-band--risk { background: color-mix(in srgb, var(--bc-warn) 24%, transparent); color: var(--bc-warn); font-weight: 700; }
-.ssm-leg--gut { background: var(--bc-gut); }
-.ssm-leg--warn { background: var(--bc-acht); }
-.ssm-leg--risk { background: var(--bc-warn); }
 
-/* Showdown steht unter der Teamkarte (keine zweite Reiterzeile) */
-.ssm-showdown { border-top: 1px solid var(--bc-linie); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-.ssm-showdown h3 { margin: 0; }
 .ssm-po { border-top: 1px solid var(--bc-linie); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .ssm-po h3 { margin: 0; }
 .ssm-po__duell { border-radius: 8px; border: 1px solid var(--bc-linie); background: var(--bc-flaeche-2); overflow: hidden; }
@@ -106,15 +25,14 @@
 .ssm-po__spiele { list-style: none; margin: 0; padding: 4px 10px 6px; border-top: 1px solid var(--bc-linie); font-size: 13px; }
 .ssm-po__spiele li { display: flex; justify-content: space-between; gap: 8px; }
 .ssm-po__spiele span { color: var(--bc-leise); }
-.ssm-bilanz { white-space: nowrap; }
 .ssm-po__hinweis { margin: 0; font-size: 12px; color: var(--bc-stumm); }
 .ssm-po__spiele li > span { flex: 1; min-width: 0; }
 .ssm-po__spiele .ssm-po__offen { font-weight: 500; color: var(--bc-stumm); }
-.ssm-po__ansehen { margin-left: 8px; font-size: 12px; color: var(--bc-gast); text-decoration: underline; }
-.ssm-po__spielen { display: block; width: calc(100% - 16px); margin: 2px 8px 8px; padding: 7px; border-radius: var(--bc-r-s); border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche-3); color: var(--bc-creme); font: italic 700 15px/1.2 var(--bc-haus); }
-.ssm-po > .ssm-po__spielen { width: 100%; margin: 0; }
-.ssm-po__spielen.is-eigen { background: var(--bc-heim); border-color: var(--bc-heim); color: #14110a; }
-.ssm-po__spielen:disabled { opacity: 0.55; }
+.ssm-po button.ssm-po__ansehen { margin-left: 8px; font-size: 12px; color: var(--bc-gast); text-decoration: underline; }
+.ssm-po button.ssm-po__spielen { display: block; width: calc(100% - 16px); margin: 2px 8px 8px; padding: 7px; border-radius: var(--bc-r-s); border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche-3); color: var(--bc-creme); font: italic 700 15px/1.2 var(--bc-haus); }
+.ssm-po > .ssm-po button.ssm-po__spielen { width: 100%; margin: 0; }
+.ssm-po button.ssm-po__spielen.is-eigen { background: var(--bc-heim); border-color: var(--bc-heim); color: #14110a; }
+.ssm-po button.ssm-po__spielen:disabled { opacity: 0.55; }
 .ssm-po__fehler { margin: 0; font-size: 13px; color: var(--bc-warn); }
 /* Playoff über dem ganzen Fenster: die Arena bringt ihre eigene Vollfläche mit, das Ergebnisbild liegt hier. */
 .ssm-poa__zurueck { padding: 4px 12px; border-radius: var(--bc-r-s); border: 1px solid var(--bc-linie-2); color: var(--bc-creme); font: 700 14px/1.2 var(--bc-zahl); }
@@ -142,57 +60,6 @@
 .ssm-poa__liste p small, .ssm-poa__leer { font-size: 13px; color: var(--bc-stumm); }
 .ssm-poa__liste .ssm-po__logo { width: 32px; height: 32px; object-fit: contain; font-size: 11px; font-weight: 700; }
 .ssm-poa__regel { margin: 0; text-align: center; font-size: 13px; color: var(--bc-stumm); }
-.ssm-sd { border-radius: 8px; border: 1px solid var(--bc-linie); background: var(--bc-flaeche-2); overflow: hidden; }
-.ssm-sd.is-eigene { border-color: color-mix(in srgb, var(--bc-heim) 70%, transparent); }
-.ssm-sd__kopf { display: flex; justify-content: space-between; align-items: center; padding: 5px 10px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--bc-gold); border-bottom: 1px solid rgba(244, 230, 196, 0.07); }
-.ssm-sd__kopf small { color: var(--bc-stumm); letter-spacing: 0.04em; text-transform: none; font-weight: 500; font-size: 12.5px; }
-.ssm-sd__par { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; padding: 8px 10px 6px; text-align: center; }
-.ssm-sd__team { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.ssm-sd__team .ssm-wappen { border: 2px solid var(--bc-heim); }
-.ssm-sd__team--gast .ssm-wappen { border-color: var(--bc-gast); }
-.ssm-sd__team b { max-width: 100%; font: italic 700 15px/1.1 var(--bc-haus); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ssm-sd__team small { font-size: 12.5px; color: var(--bc-stumm); }
-.ssm-sd__vs { font: italic 700 22px/1 var(--bc-haus); color: var(--bc-stumm); }
-.ssm-sd__pf { display: grid; grid-template-columns: 44px minmax(0, 1fr) 40px; gap: 8px; align-items: center; padding: 0 10px 7px; font-size: 13px; color: var(--bc-leise); }
-.ssm-sd__pct { text-align: right; }
-.ssm-sd__chips { font-size: 12.5px; color: var(--bc-stumm); }
-.ssm-wb { position: relative; height: 10px; background: var(--bc-gast); transform: skewX(-14deg); overflow: hidden; border-radius: 2px; }
-.ssm-wb i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bc-heim); }
-
-.ssm-legende { flex: none; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--bc-linie); font-size: 13px; color: var(--bc-leise); }
-.ssm-leg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
-.ssm-leg--titel { background: var(--bc-gold); }
-.ssm-leg--aufstieg { background: var(--bc-gut); }
-.ssm-leg--abstieg { background: var(--bc-warn); }
-.ssm-leg--playoff { background: var(--bc-p5); }
-
-/* Teamkarte */
-.ssm-karte { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
-.ssm-karte__kopf { display: flex; gap: 12px; align-items: center; }
-.ssm-karte__name { font: italic 700 22px/1.1 var(--bc-haus); color: var(--bc-creme); }
-.ssm-karte__sub { color: var(--bc-leise); font-size: 14px; margin-top: 3px; }
-.ssm-karte__zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; margin: 0; }
-.ssm-karte__zahlen div { background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie); border-radius: 7px; padding: 6px 9px; }
-.ssm-karte__zahlen dt { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-stumm); }
-.ssm-karte__zahlen dd { margin: 0; font-size: 24px; font-weight: 700; color: var(--bc-creme); }
-/* 3P-2P-U-N hat vier Zahlen (13.12.): eine Zeile, etwas kleiner, damit sie nie umbricht */
-.ssm-karte__zahlen .ssm-karte__sun dd { font-size: 19px; white-space: nowrap; }
-.ssm-karte__zahlen .ssm-karte__sun dt { white-space: nowrap; }
-.ssm-karte__block h3 { margin: 0 0 6px; }
-.ssm-steht { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(244, 230, 196, 0.06); font-size: 15px; }
-.ssm-spieler { display: flex; align-items: center; gap: 9px; width: 100%; padding: 5px 4px; border-radius: 6px; }
-.ssm-spieler:hover { background: var(--bc-flaeche-2); }
-.ssm-spieler__name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ssm-spieler__kl { color: var(--bc-stumm); font-size: 12px; }
-.ssm-por { position: relative; flex: none; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; background: var(--bc-flaeche-3); border: 1px solid var(--bc-linie); display: inline-grid; place-items: center; font-size: 11px; color: var(--bc-leise); }
-.ssm-por img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.ssm-kacheln { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
-.ssm-kachel { display: flex; flex-direction: column; align-items: center; padding: 4px 2px; border: 1px solid var(--bc-linie); border-radius: 6px; background: var(--bc-flaeche-2); }
-.ssm-kachel b { font-size: 11px; letter-spacing: 0.08em; color: var(--bc-stumm); }
-.ssm-kachel strong { font-size: 18px; color: var(--bc-creme); line-height: 1.1; }
-.ssm-kachel em { font-style: normal; font-size: 11.5px; color: var(--bc-gold); min-height: 14px; }
-.ssm-karte__fuss { display: flex; gap: 8px; }
-
 /* Matrix */
 .ssm-matrix-wrap { overflow: auto; }
 /* Matrix (18.11. nachgeschärft): Bereiche durch Lücke + Achsenfarbe getrennt, Werte in fünf klaren Stufen. */
@@ -265,21 +132,6 @@
 .ssm-fl--titel { fill: rgba(240, 195, 90, 0.12); }
 .ssm-fussnote { margin: 8px 4px 0; font-size: 13px; color: var(--bc-stumm); }
 
-/* Spieltage */
-
-/* Bestenliste */
-.ssm-best { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; min-height: 0; overflow-y: auto; }
-.ssm-liste { list-style: none; margin: 0; padding: 4px 6px; }
-.ssm-liste button,
-.ssm-liste__zeile { display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 4px; border-radius: 6px; }
-.ssm-liste button:hover,
-.ssm-liste__zeile:hover { background: var(--bc-flaeche-2); }
-.ssm-liste__rang { min-width: 22px; color: var(--bc-gold); font-weight: 700; font-size: 14px; }
-.ssm-liste__name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ssm-liste__name em { font-style: normal; color: var(--bc-stumm); font-size: 12px; margin-left: 7px; }
-.ssm-liste__einsaetze { color: var(--bc-stumm); font-size: 13px; }
-.ssm-liste strong { font-size: 20px; color: var(--bc-creme); min-width: 34px; text-align: right; }
-
 /* Schalter in der klassischen Ansicht */
 .saisonstand-look-schalter { display: flex; justify-content: flex-end; padding: 4px 0 8px; }
 .saisonstand-look-schalter__knopf { border: 1px solid var(--line, rgba(244, 230, 196, 0.3)); border-radius: 7px; padding: 5px 12px; background: transparent; color: inherit; cursor: pointer; font-weight: 600; }
@@ -287,21 +139,8 @@
 /* Moderne Ansicht: die Panel-Hülle der Shell tritt zurück (Titel bleibt für Screenreader und Tests). */
 .panel.foundation-season-v2-panel.foundation-season-v2-panel--bc { padding: 0; background: none; border: 0; box-shadow: none; }
 
-/* Enge Breiten (Fehler 22.12., MacBook 1512/1710): erst geben die Zahlenspalten Platz ab (minmax in spaltenSport und
-   spaltenVerein), dazu engere Lücken und Inhalte, die mitschrumpfen. Die Namen bleiben lesbar. */
-@media (min-width: 761px) {
-  .ssm-tabelle .bc-tbl__kopf,
-  .ssm-tabelle .bc-tbl__zeile { column-gap: clamp(5px, calc(1.2vw - 13px), 8px); padding: 0 clamp(8px, calc(1.2vw - 10px), 12px); }
-  .ssm-tabelle .bc-tbl__zeile .ssm-form { display: flex; }
-  .ssm-tabelle .bc-tbl__zeile .ssm-form i { flex: 0 1 13px; min-width: 7px; }
-  .ssm-tabelle .ssm-spark { width: min(84px, 100%); }
-  .ssm-tabelle .ssm-band { min-width: min(30px, 100%); padding: 1px 4px; }
-}
-@media (min-width: 761px) and (max-width: 1800px) {
-  .ssm-tabelle .bc-tbl__kopf { letter-spacing: 0.03em; }
-}
 /* Matrix auf kleinen Notebooks: die Wertzellen werden schmaler (nicht die Namen), damit die Matrix nicht quer scrollt. */
-@media (min-width: 761px) and (max-width: 1500px) {
+@media (min-width: 761px) and (max-width: 1800px) {
   .ssm-matrix th,
   .ssm-matrix tbody td,
   .ssm-matrix--dicht th,
@@ -309,67 +148,5 @@
   .ssm-matrix tbody td.ssm-zelle { min-width: 30px; }
   .ssm-matrix thead th { letter-spacing: 0.02em; }
   .ssm-matrix .ssm-matrix__luecke { width: 6px; min-width: 6px; padding: 0; }
-}
-@media (max-width: 1100px) {
-  .ssm-arbeit { grid-template-columns: minmax(0, 1fr); height: auto; }
-  .ssm-best { overflow: visible; }
-}
-@media (max-width: 760px) {
-  .ssm { border-radius: 0; border-width: 0; min-height: 0; }
-  .ssm .bc-hero { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px 10px 0; }
-  .ssm .bc-hero__kopf { padding: 0; gap: 10px; }
-  .ssm .bc-hero__crest { width: 40px; height: 40px; border-width: 1px; }
-  .ssm .bc-hero__titel { font-size: 20px; }
-  .ssm .bc-hero__sub { font-size: 13px; margin: 0; }
-  .ssm .bc-hero__rechts { padding-bottom: 6px; justify-content: space-between; gap: 8px; }
-  .ssm .bc-hero__mitte { gap: 4px; overflow-x: auto; }
-  .ssm .bc-reiter { min-width: 0; flex: 1 1 0; padding: 6px 10px 7px; gap: 6px; grid-template-columns: minmax(0, 1fr) auto; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
-  .ssm .bc-reiter__ic { display: none; }
-  .ssm .bc-reiter__ti { font-size: 15px; }
-  .ssm .bc-reiter__ey { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.08em; }
-  .ssm .bc-reiter__wert strong { font-size: 18px; }
-  .ssm .bc-reiter__wert span { display: none; }
-  .ssm-gegner strong { font-size: 16px; max-width: 170px; }
-  .ssm-arbeit { padding: 8px; }
-  .ssm-team__kz { display: none; }
-  .ssm-tabelle .bc-tbl__zeile { padding: 0 8px; gap: 5px; }
-  .ssm-tabelle .bc-tbl__kopf { padding: 0 8px; gap: 5px; }
-  .ssm-team__name { font-size: 15px; }
-  .ssm-pkt { font-size: 20px; }
-  .ssm-form i { width: 9px; height: 14px; }
-  .ssm-team .bc-marke { display: none; }
-  .ssm-kontext > .bc-blatt { flex: none; }
-  .ssm-kacheln { grid-template-columns: repeat(4, 1fr); }
-}
-
-/* 16:9-Feinschliff (Chris 18.11.): 15"-MacBook (1440x900 / 1512x982) und 32"-OLED (2560x1440). */
-@media (min-width: 1101px) {
-  .ssm-arbeit { grid-template-columns: minmax(0, 1fr) clamp(372px, 26vw, 520px); }
-}
-/* Unter 1600 px gibt auch die Teamkarte rechts etwas Breite an die Tabelle ab (22.12.). */
-@media (min-width: 1101px) and (max-width: 1600px) {
-  .ssm-arbeit { grid-template-columns: minmax(0, 1fr) clamp(324px, 23vw, 368px); }
-  /* In der schmaleren Karte bricht ein langer Teamname im Duell auf zwei Zeilen um, statt mit „…“ zu enden. */
-  .ssm-sd__team b { white-space: normal; text-wrap: balance; }
-}
-/* 20 Teams je Liga (18.12.): die Zeilen teilen sich die Höhe, die der Körper hat (30 bis 46 px), statt auf 16 Zeilen gerechnet zu sein. */
-.ssm-tabelle .bc-tbl__koerper { display: flex; flex-direction: column; }
-.ssm-tabelle .bc-tbl__zeile { flex: 1 1 0; min-height: 30px; max-height: 46px; }
-.ssm-tabelle .ssm-wappen { width: clamp(22px, 2.4vh, 28px); height: clamp(22px, 2.4vh, 28px); }
-@media (min-width: 1101px) {
-  /* Sichtprüfung 07.12. (Fund 5): die Seite füllt den Bildschirm unter dem Regieband und scrollt nicht mehr (vorher feste
-     Arbeitshöhe 100vh - 215px: +141 px bei 1920, +151 bei 1710). Abzug: 32 px oben und 48 px unten am App-Rahmen, dazu das
-     Regieband (4,85 * --fb-u, gleiche Formel wie in rahmen.css) und 1 px Rand. */
-  .ssm { --ssm-u: clamp(12.5px, min(0.8333vw, 1.4815vh), 34px); height: max(600px, calc(100dvh - 81px - var(--ssm-u) * 4.85)); min-height: 0; }
-  .ssm-arbeit { height: auto; min-height: 0; flex: 1 1 0; }
-}
-/* Ab 2200 px begrenzt die Shell die Inhaltsbreite selbst (~1420 px); ein `zoom` auf .ssm quetschte die Spalten und ist entfallen. */
-
-@media (min-width: 1500px) {
-  /* Mockup: die Karten einer Liga stehen in zwei Spalten. */
-}
-
-/* Sichtprüfung 07.12.: bei 1710 px passte „Armageddon Aftermath“ (189 von 191 px) in „32 Alle“ nicht ganz in die Zelle. */
-@media (min-width: 761px) and (max-width: 1800px) {
   .ssm-team__name { font-size: 15px; }
 }

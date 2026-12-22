@@ -3129,6 +3129,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onOpenTeam={(teamId) => openTeamProfileById(teamId)}
               onOpenPlayer={(playerId) => void openPlayerDrawerById(playerId)}
               onOpenRanks={() => setFoundationView("ranks", setActiveView)}
+              onOpenBestenliste={() => setFoundationView("leagueLeaders", setActiveView)}
               // Der Knopf heisst "Sponsoren" (SeasonStandingsNewLook.tsx) — er muss auch dorthin
               // fuehren. Bis hierher zwang er die Preisgeld-Ansicht auf, die weder Namen noch
               // Seltenheit zeigt, und aus der es seit dem Wegfall des Umschalters keinen Rueckweg gab.

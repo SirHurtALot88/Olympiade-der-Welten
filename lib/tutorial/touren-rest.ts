@@ -156,7 +156,7 @@ export const REST_SCHRITTE: readonly TourSchritt[] = [
     id: "saison.bilanz", art: "I", ziel: t("ssm-bilanz-kopf"), ansichten: ["seasonV2"],
     titel: "Die Bilanz 3P-2P-U-N",
     was: "Je Team vier Zahlen: Siege mit 3 Punkten (Disziplinen mit 5 oder 6 Plätzen), Siege mit 2 Punkten, Unentschieden und Niederlagen.",
-    tust: "Auf den Kopf klicken sortiert nach den meisten 3P-Siegen. Die Punkte stehen ganz rechts.",
+    tust: "Auf den Kopf klicken sortiert nach den meisten 3P-Siegen. Die Punkte stehen direkt davor.",
     wirkt: "Zeigt, ob ein Team seine Punkte mit großen Disziplinen oder in der Breite holt.",
   },
   {

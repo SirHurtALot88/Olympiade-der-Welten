@@ -1,0 +1,179 @@
+/*
+ * SAISONSTAND NEU (22.12.). Vorlage: public/mockups/saisonstand-22-12/ (PR 3073), Doku docs/design/saisonstand-22-12.md.
+ * Rahmen, Kacheln, Tafeln und Listen kommen aus den Bestenlisten (app/foundation/bestenliste/bestenliste.css, Wurzel `.bl`);
+ * hier steht nur, was der Saisonstand selbst ist (`ssn-`). Alle Maße in em, die Wurzel setzt die Schriftgröße.
+ */
+.bc.bl.ssn { font-size: clamp(11px, min(0.8vw, 1.45vh), 21px); }
+.ssn .hoch { color: var(--stufe-gruen, #62d394); }
+.ssn .runter { color: var(--stufe-rot, #ee4540); }
+
+/* Zonenfarben */
+.ssn-z-meister { --zf: var(--bl-m-gold); }
+.ssn-z-auf { --zf: var(--stufe-gruen); }
+.ssn-z-ab { --zf: var(--stufe-rot); }
+.ssn-z-rel { --zf: var(--stufe-orange); }
+.ssn-z-relauf { --zf: var(--stufe-blau); }
+
+/* Die Umschalter in Matrix und Verlauf behalten ihre Innenabstände (`.bl button` setzt Knöpfe zurück). */
+.bc.bl.ssn .bc-seg button { padding: 0 12px; font-size: 15px; font-weight: 600; }
+.bc.bl.ssn .bc-seg button:not([aria-pressed="true"]) { color: var(--bc-leise); }
+
+/* Kopf */
+.ssn-sprung { border-left: 1px solid var(--bl-linie); padding-left: 1.1em; }
+.ssn-liga { display: flex; align-items: center; gap: 0.8em; min-width: 0; }
+.ssn-liga-info { color: var(--bl-leise); font-size: 0.88em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ssn-kopftext { color: var(--bl-leise); font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ssn-kopftext b { color: var(--bc-tinte); }
+
+.ssn .bl-gr > span { font-size: 0.64em; letter-spacing: 0.16em; color: var(--bl-stumm); font-weight: 700; text-transform: uppercase; white-space: nowrap; align-self: end; }
+
+/* Kacheln */
+.ssn-kkwappen { width: 2.5em; height: 2.5em; border-radius: 0.4em; object-fit: cover; border: 1px solid var(--bl-linie-2); }
+.ssn .bl-kk b.ssn-zwei, .ssn .bl-kk b > .ssn-zwei { display: flex; gap: 0.5em; min-width: 0; }
+.ssn-zwei { display: flex; gap: 0.5em; min-width: 0; font-size: 0.82em; line-height: 1.2; }
+.ssn-zwei > span { display: inline-flex; align-items: center; gap: 0.2em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ssn-di { display: inline-flex; flex: none; align-items: center; margin-right: 0.15em; }
+.ssn-di img { width: 1.05em; height: 1.05em; object-fit: contain; filter: brightness(1.6); margin: 0 !important; vertical-align: -0.12em; }
+
+/* Aufteilung */
+.ssn .ssn-haupt { grid-template-columns: minmax(0, 1fr) minmax(0, 36em); }
+.ssn-rechts { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.65em; min-height: 0; min-width: 0; }
+.ssn-rechts--frei { grid-template-rows: minmax(0, 1fr); overflow: auto; }
+.ssn-schild { margin-left: auto; border: 1px solid var(--bl-linie-2); border-radius: 0.25em; font-size: 0.66em; font-weight: 700; letter-spacing: 0.12em; padding: 0.12em 0.5em; color: var(--bl-creme); text-transform: uppercase; white-space: nowrap; }
+.ssn button.ssn-schild { font-size: 0.66em; border: 1px solid var(--bl-linie-2); padding: 0.15em 0.55em; color: var(--bl-creme); }
+.ssn .bl-tafel header > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ssn .ssn-mehr { color: var(--bl-leise); font-size: 0.82em; font-weight: 600; white-space: nowrap; }
+.ssn .ssn-mehr:hover { color: var(--bl-gold); }
+.ssn-rennen header .ssn-schild + .ssn-schild { margin-left: 0; }
+.ssn-rechts--playoff { grid-template-rows: minmax(0, 1fr) auto; }
+.ssn-rechts--playoff > .ssm-po { overflow: auto; min-height: 0; }
+.ssn-wartet { color: var(--bl-leise); padding: 0.8em 0.2em; font-size: 0.95em; }
+
+/* Tabelle */
+.ssn-tabelle .bl-lr { display: flex; flex-direction: column; }
+.ssn-tabelle .bl-lz { flex: 1 0 1.6em; height: auto; max-height: 2.8em; cursor: pointer; }
+.ssn-tabelle .bl-lz:hover > * { background-color: rgba(244, 230, 196, 0.04); }
+.ssn-tabelle .bl-lz > * { position: relative; }
+.ssn-tabelle .bl-lz > .li, .ssn-tabelle .bl-lz > .mi { align-self: stretch; }
+.ssn-tabelle .bl-lz > span { padding: 0 0.25em; display: flex; align-items: center; justify-content: flex-end; border-top: 1px solid rgba(244, 230, 196, 0.07); white-space: nowrap; min-width: 0; font-variant-numeric: tabular-nums; }
+.ssn-tabelle .bl-lz > span.li { justify-content: flex-start; }
+.ssn-tabelle .bl-lz > span.mi { justify-content: center; }
+.ssn-tabelle .bl-lz.wahl:not(.mein) > span { background: rgba(244, 230, 196, 0.05); }
+.ssn-tabelle .bl-lz.wahl > span { box-shadow: inset 0 1px 0 var(--bl-linie-2), inset 0 -1px 0 var(--bl-linie-2); }
+.ssn-tabelle .bl-lz.ssn-trenn > span { border-top: 1px dashed var(--zf, var(--bl-linie-2)); }
+.ssn-tabelle .bl-lz > span.ssn-hs { background-image: linear-gradient(rgba(244, 230, 196, 0.045), rgba(244, 230, 196, 0.045)); }
+.ssn-tabelle .bl-lz small { margin-left: 0.2em; }
+.ssn-rang { font-weight: 700; font-size: 1.08em; }
+.ssn-tabelle .bl-lz > span.ssn-rang::before { content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 2px; background: var(--zf, transparent); }
+.ssn-wx { font-size: 0.85em; font-weight: 700; }
+.ssn-tm .bl-wp { width: 1.55em; height: 1.55em; margin-right: 0.5em; }
+.ssn-name { font-weight: 600; font-size: 1.08em; overflow: hidden; text-overflow: ellipsis; min-width: 0; white-space: nowrap; cursor: pointer; }
+.ssn-z.mein .ssn-name { color: var(--bl-creme); font-weight: 700; }
+.ssn-mk { flex: none; margin-left: 0.45em; border: 1px solid var(--bl-linie-2); border-radius: 0.2em; font-size: 0.62em; font-weight: 700; letter-spacing: 0.08em; padding: 0.08em 0.3em; color: var(--bl-leise); text-transform: uppercase; }
+.ssn-mk.du { background: var(--bl-gold); border-color: var(--bl-gold); color: #1a1408; }
+.ssn-mk.mensch { color: var(--bl-creme); }
+.ssn-mk.gut { color: var(--stufe-gruen); border-color: var(--stufe-gruen); }
+.ssn-mk.ab { color: var(--stufe-rot); border-color: var(--stufe-rot); }
+.ssn-pk { font-size: 1.25em; font-weight: 700; }
+.ssn-p3 { color: var(--stufe-gruen); font-weight: 700; }
+.ssn-fb { display: inline-flex; gap: 0.14em; }
+.ssn-fb > span { min-width: 1.45em; height: 1.45em; padding: 0 0.15em; border-radius: 0.22em; display: grid; place-items: center; font-size: 0.78em; font-weight: 700; border: 1.5px solid transparent; }
+.ssn-fb > span.s { background: var(--stufe-gruen); color: var(--stufe-dunkel); }
+.ssn-fb > span.u { border-color: rgba(244, 230, 196, 0.28); color: var(--bl-creme); }
+.ssn-fb > span.n { border-color: var(--stufe-rot); color: var(--stufe-rot); background: rgba(238, 69, 64, 0.12); }
+.ssn-verlauf { width: 6em; height: 1.6em; display: block; overflow: visible; }
+.ssn-ach { display: inline-block; width: 0.22em; height: 0.85em; border-radius: 0.1em; margin-right: 0.25em; }
+.ssn-tabelle .wk { font-size: 0.92em; min-width: 2.1em; }
+
+/* Das Rennen */
+.ssn-rennen .ssn-schild { align-self: center; }
+.ssn-leiste { position: relative; height: calc(1.7em + var(--etagen) * 1.76em + 0.2em); margin: 0 0.2em; flex: none; }
+.ssn-leiste .ssn-lo { position: absolute; bottom: calc(1.7em + var(--e) * 1.76em); width: 1.62em; height: 1.62em; cursor: pointer; border-radius: 0.3em; border: 1.5px solid rgba(244, 230, 196, 0.22); display: block; overflow: hidden; box-sizing: border-box; }
+.ssn-leiste .ssn-lo .bl-wp { width: 100%; height: 100%; display: block; border-radius: 0; }
+.ssn-leiste .ssn-lo[class*="ssn-z-"] { border-color: var(--zf); }
+.ssn-leiste .ssn-lo.mein { border-color: var(--bl-gold); box-shadow: 0 0 0 2px rgba(240, 195, 90, 0.45); z-index: 2; }
+.ssn-leiste .ssn-lo.wahl { box-shadow: 0 0 0 2px var(--bl-creme); z-index: 3; }
+.ssn-achse { position: absolute; left: 0; right: 0; bottom: 1.25em; height: 3px; border-radius: 2px; background: rgba(244, 230, 196, 0.16); }
+.ssn-achse i { position: absolute; top: 0; bottom: 0; background: var(--zf); border-radius: 2px; opacity: 0.85; }
+.ssn-strich { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 0.76em; color: var(--bl-stumm); font-weight: 600; }
+
+/* Nächster Spieltag */
+.ssn-spieltag header > small { display: inline-flex; align-items: center; gap: 0.3em; min-width: 0; overflow: hidden; }
+.ssn-spieltag header > small > span { display: inline-flex; align-items: center; gap: 0.15em; }
+.ssn-paare { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 1.9em 6em 1.9em minmax(0, 1fr) 2.4em; grid-auto-rows: minmax(0, 1fr); flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; font-size: 0.97em; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; }
+.ssn-paar { display: contents; }
+.ssn-paar > span { display: flex; align-items: center; min-width: 0; min-height: 1.75em; white-space: nowrap; border-top: 1px solid rgba(244, 230, 196, 0.07); cursor: pointer; }
+.ssn-paar:first-child > span { border-top-color: transparent; }
+.ssn-paar.haupt > span { background: rgba(240, 195, 90, 0.1); }
+.ssn-paar.luft > span { border-top: 1px solid var(--bl-linie-2); }
+.ssn-paar > span.nl { justify-content: flex-end; padding-right: 0.45em; }
+.ssn-paar > span.nr { padding-left: 0.45em; }
+.ssn-paar > span.rr { justify-content: flex-end; }
+.ssn-paar > span.mi { justify-content: center; }
+.ssn-paar > span b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.ssn-paar > span.ich b { color: var(--bl-gold); }
+.ssn-paar > span.kon { color: var(--bl-creme); }
+.ssn-paar > span.nr.kon::after { content: "●"; font-size: 0.5em; color: var(--bl-gold); margin-left: 0.35em; }
+.ssn-paar > span.nl.kon::before { content: "●"; font-size: 0.5em; color: var(--bl-gold); margin-right: 0.35em; }
+.ssn-paar .bl-wp { width: 1.55em; height: 1.55em; }
+.ssn-paar .wk { font-size: 0.8em; }
+.ssn-tor { display: flex; flex-direction: column; justify-content: center; gap: 0.1em; width: 100%; padding: 0 0.3em; }
+.ssn-torzeile { display: grid; grid-template-columns: 1fr 1em 1fr; gap: 0 0.25em; align-items: center; }
+.ssn-torzeile > span:not(.ssn-di) { height: 0.42em; border-radius: 0.2em; background: rgba(244, 230, 196, 0.09); display: flex; min-width: 0; }
+.ssn-torzeile > span.li { justify-content: flex-end; }
+.ssn-torzeile b { height: 100%; border-radius: 0.2em; background: rgba(244, 230, 196, 0.62); }
+.ssn-torzeile b.gut { background: var(--stufe-gruen); }
+.ssn-torzeile b.schlecht { background: var(--stufe-rot); }
+.ssn-torzeile .ssn-di { margin: 0; justify-content: center; }
+.ssn-torzeile .ssn-di img { width: 0.95em; height: 0.95em; }
+
+/* Gewähltes Team */
+.ssn-tkopf { display: flex; align-items: center; gap: 0.6em; margin-bottom: 0.45em; flex: none; min-width: 0; }
+.ssn-tkopf > div { min-width: 0; }
+.ssn-tlogo { width: 2.2em; height: 2.2em; border-radius: 0.35em; object-fit: cover; border: 1px solid var(--bl-linie-2); flex: none; }
+.ssn-tkopf h2 { line-height: 1; overflow: hidden; text-overflow: ellipsis; }
+.ssn-tkopf small { display: block; color: var(--bl-leise); font-size: 0.88em; margin-top: 0.15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ssn-bm { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.4em; flex: none; }
+.ssn-bm > div { border: 1px solid var(--bl-linie); border-radius: 0.35em; padding: 0.25em 0.55em; min-width: 0; }
+.ssn-bm > div > small { display: block; color: var(--bl-leise); font-size: 0.78em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ssn-bm b { display: block; font-size: 1.1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ssn-bm b small { color: var(--bl-leise); font-size: 0.7em; font-weight: 500; }
+.ssn-rkopf { display: flex; align-items: center; gap: 0.5em; margin: 0.5em 0 0.3em; flex: none; white-space: nowrap; min-width: 0; }
+.ssn-rschnitt { margin-left: auto; color: var(--bl-leise); font-size: 0.88em; display: flex; align-items: center; gap: 0.35em; }
+.ssn-rschnitt > b { color: var(--bc-tinte); }
+.ssn-rp { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3em; flex: none; }
+.ssn-rp > .ssn .bl-tafel header > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ssn .ssn-mehr { color: var(--bl-leise); font-size: 0.82em; font-weight: 600; white-space: nowrap; }
+.ssn .ssn-mehr:hover { color: var(--bl-gold); }
+.ssn-rennen header .ssn-schild + .ssn-schild { margin-left: 0; }
+.ssn-rechts--playoff { grid-template-rows: minmax(0, 1fr) auto; }
+.ssn-rechts--playoff > .ssm-po { overflow: auto; min-height: 0; }
+.ssn-wartet { grid-column: 1 / -1; }
+.ssn-rpk { border: 1px solid var(--bl-linie); border-radius: 0.35em; padding: 0.28em 0.15em 0.3em; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.2em 0.25em; cursor: pointer; min-width: 0; }
+.ssn-rpk.als { border-color: rgba(240, 195, 90, 0.5); background: rgba(240, 195, 90, 0.07); }
+.ssn-stnr { width: 100%; text-align: center; font-size: 0.64em; letter-spacing: 0.08em; font-weight: 700; color: var(--bl-stumm); text-transform: uppercase; white-space: nowrap; }
+.ssn-rpk .bl-wp { width: 1.6em; height: 1.6em; border-radius: 0.3em; }
+.ssn-rpk .wk { font-size: 0.8em; min-width: 2em; padding: 0 0.15em; }
+.ssn-dz { width: 100%; display: flex; justify-content: center; gap: 0.35em; }
+.ssn-dz > span { display: flex; align-items: center; font-size: 0.66em; line-height: 1; gap: 0.05em; }
+.ssn-dz .ssn-di { margin: 0; }
+.ssn-dz .ssn-di img { width: 1.35em; height: 1.35em; }
+
+/* Matrix, Verlauf, Playoff und Auslandswelt stehen unverändert im selben Rahmen. */
+.ssn-inhalt { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.ssn-inhalt > .bc-pan { flex: 1; min-height: 0; }
+.ssn-inhalt .bc-pan__koerper { min-height: 0; overflow: auto; }
+.ssn-rechts .ssm-po { border: 1px solid var(--bl-linie); border-radius: 0.55em; background: var(--bl-tafel); }
+
+/* Hover: Wappen und Zusätze in den Auflistungen */
+.bl-hk .ssn-di { margin-right: 0.25em; }
+
+@media (max-width: 1500px) {
+  .ssn .ssn-haupt { grid-template-columns: minmax(0, 1fr) minmax(0, 32em); }
+}
+@media (max-width: 1100px) {
+  .bc.bl.ssn { height: auto; }
+  .ssn .ssn-haupt { grid-template-columns: minmax(0, 1fr); }
+  .ssn .bl-kacheln { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ssn-rechts { display: flex; flex-direction: column; }
+}
