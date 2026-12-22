@@ -11,11 +11,11 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
     case "kasse":
       return { text: `${f.betrag > 0 ? "−" : "+"}${Math.abs(f.betrag).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C ${f.an}`, ton: f.betrag > 0 ? "m" : "p" };
     case "moral":
-      return { text: `${f.wer} Moral ${vz(f.punkte)}`, ton: f.punkte >= 0 ? "p" : "m" };
+      return { text: `${f.wer} Moral ${vz(f.punkte)}${f.grund ? `: ${f.grund}` : ""}`, ton: f.punkte > 0 ? "p" : f.punkte < 0 ? "m" : "n" };
     case "vertrauen":
       return { text: `Vorstand Vertrauen ${vz(f.punkte)}`, ton: f.punkte >= 0 ? "p" : "m" };
     case "fans":
-      return { text: `Fans ${vz(f.prozent)} %`, ton: f.prozent >= 0 ? "p" : "m" };
+      return { text: `Fans ${vz(f.prozent)} %${f.grund ? `: ${f.grund}` : ""}`, ton: f.prozent >= 0 ? "p" : "m" };
     case "vormerken":
       return { text: `${f.wer} zum Verkauf vorgemerkt`, ton: "n" };
     case "zusage":

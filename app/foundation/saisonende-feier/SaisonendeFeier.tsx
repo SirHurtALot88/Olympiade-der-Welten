@@ -14,6 +14,7 @@
 import { saisonAnzeige } from "@/lib/season/season-label";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { FeierSzene, legendeZeilen } from "@/app/foundation/saisonende-feier/FeierSzene";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -29,7 +30,8 @@ import {
 import { feierBesitzerFuerTeam, hatFeierGesehen } from "@/lib/feier/feier-gesehen";
 import type { ErinnerungsFoto } from "@/lib/feier/feier-typen";
 import { resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
-import { RELEGATION_COUNT, ligaGroesseFuer } from "@/lib/season/league-split";
+import { ligaGroesseFuer } from "@/lib/season/league-split";
+import { aufAbGrenzen, playoffPaarungenAusErgebnis } from "@/lib/season/auf-abstieg";
 import { sortiereZeilen, type SortRichtung, type SortWert } from "@/lib/ui/tabellen-sortierung";
 
 import "./saisonende-feier.css";
@@ -490,7 +492,9 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
         <Tafel cols={cols} rows={rows} sort={zs} onSort={onSort} klasse={(t) => `${t.teamId === viewerTeamId ? "sfe-ich" : ""}`} />
         <div className="sfe-tfuss">
           <span><b className="sfe-g0">★</b> Meister</span>
-          {l === 2 ? <span><b className="sfe-plus">▲</b> Platz 1 bis {RELEGATION_COUNT} steigen auf</span> : <span><b className="sfe-minus">▼</b> Platz {ligaGroesseFuer(gameState) - RELEGATION_COUNT + 1} bis {ligaGroesseFuer(gameState)} steigen ab</span>}
+          {l === 2
+            ? <span><b className="sfe-plus">▲</b> Platz 1 bis {aufAbGrenzen(ligaGroesseFuer(gameState), feier.playoff != null).aufstiegBis} steigen auf{feier.playoff ? ", dazu die Playoff-Sieger" : ""}</span>
+            : <span><b className="sfe-minus">▼</b> Platz {aufAbGrenzen(ligaGroesseFuer(gameState), feier.playoff != null).abstiegVon} bis {ligaGroesseFuer(gameState)} steigen ab{feier.playoff ? ", dazu die Playoff-Verlierer" : ""}</span>}
           <span className="sfe-sp" />
           <span>± = Plätze gegen den Start</span>
         </div>
@@ -527,8 +531,10 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
   const medBegrenzt = medRows.slice().sort((a, b) => (a.t.rank ?? 99) - (b.t.rank ?? 99)).slice(0, ligaGroesseFuer(gameState));
 
   const neueSaison = gameState.season.id !== feier.seasonId;
+  const meinDuell = mein ? feier.playoff?.find((d) => d.liga1TeamId === mein.teamId || d.liga2TeamId === mein.teamId) ?? null : null;
   const fazit = mein
     ? [
+        meinDuell ? `Playoff ${meinDuell.siegerTeamId === mein.teamId ? "gewonnen" : "verloren"}.` : null,
         mein.aufstieg ? "Der Aufstieg in Liga 1 ist geschafft." : mein.abstieg ? "Der Abstieg in Liga 2 ist besiegelt." : `Das Team bleibt in Liga ${mein.liga ?? ""}.`,
         mein.startplatz != null ? `Gestartet als ${mein.startplatz}., Endplatz ${mein.rank}. in Liga ${mein.liga}${mein.rankDiff ? ` (${mein.rankDiff > 0 ? `${mein.rankDiff} Plätze gutgemacht` : `${-mein.rankDiff} Plätze verloren`})` : ""}.` : `Endplatz ${mein.rank}. in Liga ${mein.liga}.`,
         vorstand?.freigabeProzent != null ? `Für die neue Saison gibt der Vorstand ${vorstand.freigabeProzent} % des Budgets frei.` : "Die Freigabe des Vorstands steht nach dem Saisonabschluss fest.",
@@ -558,6 +564,40 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
               <div className="sfe-pk"><h2>Auszeichnungen der Saison</h2><span className="sfe-sp" /><small className="sfe-u">Katalog folgt</small></div>
               {feier.auszeichnungen.map(awardZeile)}
             </div>
+            {feier.playoff && feier.playoff.length > 0 ? (
+              <div className="sfe-pan" data-testid="rueckblick-playoff">
+                <div className="sfe-pk"><h2>Auf-/Abstiegs-Playoff</h2><span className="sfe-sp" /><small className="sfe-u">Best of 3, ausgelost</small></div>
+                <div className="sfe-po">
+                  {playoffPaarungenAusErgebnis(feier.playoff).map((p) => {
+                    const seite = (teamId: string, liga: number, rang: number) => {
+                      const z = feier.zeilen.find((x) => x.teamId === teamId);
+                      return (
+                        <span className={`sfe-po-team${p.ergebnis?.siegerTeamId === teamId ? " sfe-po-sieger" : ""}${teamId === viewerTeamId ? " sfe-po-ich" : ""}`} title={z?.teamName}>
+                          <OptimizedMediaImage className="sfe-wap" src={logoFuer(teamId, z?.teamCode ?? teamId)} alt="" fallbackLabel={z?.teamCode ?? teamId} />
+                          <span><b>{z?.teamName ?? teamId}</b><small>Liga {liga} · {rang}.</small></span>
+                        </span>
+                      );
+                    };
+                    return (
+                      <div className="sfe-po-duell" key={p.nr} data-testid="rueckblick-playoff-duell">
+                        <div className="sfe-po-par">
+                          {seite(p.liga1TeamId, 1, p.liga1Rang)}
+                          <b className="sfe-t sfe-po-stand">{p.ergebnis?.siegeLiga1}:{p.ergebnis?.siegeLiga2}</b>
+                          {seite(p.liga2TeamId, 2, p.liga2Rang)}
+                        </div>
+                        <div className="sfe-po-spiele">
+                          {p.ergebnis?.spiele.map((s) => (
+                            <span key={s.disziplinId}>
+                              {gameState.disciplines.find((d) => d.id === s.disziplinId)?.name ?? s.disziplinId} <b>{feier.zeilen.find((x) => x.teamId === s.siegerTeamId)?.teamCode ?? s.siegerTeamId}</b>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
             <div className="sfe-pan" data-testid="rueckblick-auf-ab">
               <div className="sfe-pk"><h2>Auf- und Absteiger</h2><span className="sfe-sp" /><small className="sfe-u">Liga-Format 2 × {ligaGroesseFuer(gameState)}</small></div>
               <div className="sfe-aa">
@@ -575,6 +615,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
                 ))}
               </div>
             </div>
+            )}
           </div>
           <div className="sfe-sp2 sfe-b">
             <div className="sfe-pan" style={{ height: "calc(21.5 * var(--spu))" }} data-testid="rueckblick-medaillen">

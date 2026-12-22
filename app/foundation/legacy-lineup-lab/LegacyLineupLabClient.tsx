@@ -3228,8 +3228,9 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         duplicateSelectionIds,
         moraleDecisionsByActivePlayerId,
         activeSlotKey: activeSlot?.key ?? null,
+        verletzungsQuote: context?.verletzungsQuote,
       }),
-    [activeSlot?.key, duplicateSelectionIds, moraleDecisionsByActivePlayerId, playerOptions, rosterCardByActivePlayerId, selections, slotPreviewByKey, slots],
+    [activeSlot?.key, context?.verletzungsQuote, duplicateSelectionIds, moraleDecisionsByActivePlayerId, playerOptions, rosterCardByActivePlayerId, selections, slotPreviewByKey, slots],
   );
   const slotRoleAttributesByKey = useMemo(() => {
     return new Map(
@@ -3493,7 +3494,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     const riskLabel = blockReason
       ? "blockiert"
       : isElevatedFatigue(option.fatigueCount)
-        ? formatFatigueImpactDetail(option.fatigueCount)
+        ? formatFatigueImpactDetail(option.fatigueCount, context?.verletzungsQuote)
         : projected.warnings[0]
           ? "Hinweis"
           : "niedrig";

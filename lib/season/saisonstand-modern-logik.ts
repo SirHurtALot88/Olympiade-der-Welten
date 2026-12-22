@@ -7,6 +7,7 @@
  * Form-Kästchen, Ranglinien je Liga, Heatmap-Anteile. React-frei, damit alles ohne Rendering prüfbar ist.
  */
 import { LEAGUE_SIZE, ligaGroesseAusAnzahl, RELEGATION_COUNT, type LeagueTier } from "@/lib/season/league-split";
+import { aufAbGrenzen } from "@/lib/season/auf-abstieg";
 import { playoffZone } from "@/lib/season/aufstieg-playoff";
 import type { SpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
 import { addierePunkte, bilanzNachVierteln, formatPunkte, leiterPunkte, istStaffelGrossGroesse, summierePunkte } from "@/lib/standings/punkte-format";
@@ -15,7 +16,7 @@ import { staffelGrossAktivFuer } from "@/lib/resolve/staffel-format";
 import { STAFFEL_DISCIPLINE_ID } from "@/lib/season/season-discipline-schedule";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
-/** Titel (Liga 1, Platz 1), Aufstieg (Liga 2, Plätze 1–3), Abstieg (Liga 1, Plätze 14–16). */
+/** Titel (Liga 1, Platz 1), Aufstieg (Liga 2), Abstieg (Liga 1); mit Playoff-Regel dazu die zwei Playoff-Plätze je Liga. */
 export type SaisonstandZone = "titel" | "aufstieg" | "abstieg" | "playoff";
 
 /** Das Minimum, das die Logik an einer Tabellenzeile liest. */
@@ -90,13 +91,14 @@ const pktText = (n: number) => `${formatPunkte(Math.abs(n))} Pkt`;
  * Die Lage in einem Satz („1 Pkt hinter Aufstiegsplatz 3"). `liga` ist die nach Rang sortierte
  * Zeilenliste der Liga des Teams. Ohne Wertung (Saisonstart) gibt es keine Punkte, nur den Startplatz.
  */
-export function lagesatz(zeile: SaisonstandZeile, liga: readonly SaisonstandZeile[]): string {
+export function lagesatz(zeile: SaisonstandZeile, liga: readonly SaisonstandZeile[], mitPlayoff = false): string {
   const eigene = punkte(zeile);
   if (eigene == null) return zeile.rank != null ? `Startplatz ${zeile.rank}` : "Noch keine Wertung";
   const tier = zeile.leagueTier ?? null;
   const rang = zeile.rank;
   if (!tier || rang == null) return `${formatPunkte(eigene)} Punkte`;
   const beiRang = (r: number) => punkte(liga.find((z) => z.rank === r));
+  if (mitPlayoff) return lagesatzMitPlayoff(tier, rang, eigene, liga, beiRang);
   if (tier === "liga2") {
     const grenze = beiRang(RELEGATION_COUNT);
     if (rang > RELEGATION_COUNT) {
@@ -117,6 +119,37 @@ export function lagesatz(zeile: SaisonstandZeile, liga: readonly SaisonstandZeil
   }
   const abstieg = beiRang(rettung + 1);
   return abstieg != null ? `${pktText(eigene - abstieg)} vor der Abstiegszone` : `Platz ${rang}`;
+}
+
+const ligaGroesseDer = (liga: readonly SaisonstandZeile[]) => (liga.length > 0 ? Math.max(liga.length, ...liga.map((z) => z.rank ?? 0)) : LEAGUE_SIZE);
+
+/** Die Lage mit Playoff-Regel: feste Plätze, Playoff-Plätze, Mittelfeld. */
+function lagesatzMitPlayoff(
+  tier: LeagueTier,
+  rang: number,
+  eigene: number,
+  liga: readonly SaisonstandZeile[],
+  beiRang: (r: number) => number | null,
+): string {
+  const g = aufAbGrenzen(ligaGroesseDer(liga), true);
+  const hinter = (platz: number, name: string, sonst: string) => {
+    const grenze = beiRang(platz);
+    return grenze != null ? `${pktText(grenze - eigene)} hinter ${name} ${platz}` : sonst;
+  };
+  const vor = (platz: number, name: string, sonst: string) => {
+    const grenze = beiRang(platz);
+    return grenze != null ? `${pktText(eigene - grenze)} vor ${name} ${platz}` : sonst;
+  };
+  if (tier === "liga2") {
+    if (rang <= g.aufstiegBis) return vor(g.aufstiegBis + 1, "Platz", "Auf einem Aufstiegsplatz");
+    if (rang <= g.aufstiegChanceBis) return `Playoff-Platz · ${hinter(g.aufstiegBis, "Aufstiegsplatz", "um den Aufstieg")}`;
+    return hinter(g.aufstiegChanceBis, "Playoff-Platz", "Außerhalb der Playoff-Plätze");
+  }
+  if (rang >= g.abstiegVon) return hinter(g.abstiegVon - 1, "Playoff-Platz", "In der Abstiegszone");
+  if (rang >= g.gefahrVon) return `Playoff-Platz · ${hinter(g.gefahrVon - 1, "Rettungsplatz", "um den Klassenerhalt")}`;
+  if (rang === 1) return vor(2, "Platz", "Tabellenführer");
+  const playoff = beiRang(g.gefahrVon);
+  return playoff != null ? `${pktText(eigene - playoff)} vor der Playoff-Zone` : `Platz ${rang}`;
 }
 
 export type StehtAufDemSpiel = { id: string; label: string; wert: string; ton: "gut" | "warn" | "leise" };
@@ -165,6 +198,8 @@ export function stehtAufDemSpiel(
   verbleibendeSpieltage: number | null,
   /** Aus `tagespunkteMaxJeSpieltag`; ohne Angabe die alte Regel (4 je Spieltag). */
   maxJeSpieltag?: readonly number[],
+  /** Regel `aufstiegPlayoff` = "neu". */
+  mitPlayoff = false,
 ): StehtAufDemSpiel[] {
   const eigene = punkte(zeile);
   const tier = zeile.leagueTier ?? null;
@@ -179,6 +214,23 @@ export function stehtAufDemSpiel(
   if (tier === "liga1") {
     const erster = beiRang(1);
     if (erster != null && rang !== 1) aus.push({ id: "titel", label: "Zum Titel", wert: `${vorzeichen(eigene - erster)} Pkt`, ton: "leise" });
+  }
+  if (mitPlayoff) {
+    const g = aufAbGrenzen(ligaGroesseDer(liga), true);
+    const abstand = (id: string, label: string, platz: number, ton: StehtAufDemSpiel["ton"]) => {
+      const grenze = beiRang(platz);
+      if (grenze != null) aus.push({ id, label, wert: `${vorzeichen(eigene - grenze)} Pkt`, ton });
+    };
+    if (tier === "liga1") {
+      if (rang >= g.abstiegVon) abstand("rettung", "Zum Playoff-Platz", g.abstiegVon - 1, "warn");
+      else if (rang >= g.gefahrVon) abstand("rettung", "Zur Rettung", g.gefahrVon - 1, "warn");
+      else abstand("abstieg", "Zur Playoff-Zone", g.gefahrVon, "gut");
+    } else if (rang <= g.aufstiegBis) abstand("polster", `Polster auf Platz ${g.aufstiegBis + 1}`, g.aufstiegBis + 1, "gut");
+    else {
+      abstand("aufstieg", "Zum Aufstieg", g.aufstiegBis, "leise");
+      if (rang > g.aufstiegChanceBis) abstand("playoff", "Zum Playoff", g.aufstiegChanceBis, "leise");
+    }
+  } else if (tier === "liga1") {
     const ligaGroesse = liga.length > 0 ? Math.max(liga.length, ...liga.map((z) => z.rank ?? 0)) : LEAGUE_SIZE;
     const rettung = beiRang(ligaGroesse - RELEGATION_COUNT);
     const ersterAbsteiger = beiRang(ligaGroesse - RELEGATION_COUNT + 1);

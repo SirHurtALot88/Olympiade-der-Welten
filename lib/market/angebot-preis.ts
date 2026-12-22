@@ -5,6 +5,7 @@
  * Abgabedruck senkt, nicht gelistet hebt ihn. „Nicht zu haben“ gibt es mit KB1b nach `kvSichtFuer`; ohne KB1b und fuer menschliche Teams
  * (die KI antwortet fuer sie nur mit Delegation) greift allein der Mindestkader. Rein (schreibt nichts).
  */
+import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { kvVerfuegbarkeitPreis } from "@/lib/ai/kaeufer-verfuegbarkeit-kern";
 import { kvSichtFuer, neuerKvCache, type KvCache, type KvSicht } from "@/lib/ai/kaeufer-verfuegbarkeit";
 import { kaeuferVerfuegbarkeitAktiv } from "@/lib/ai/kaeufer-gebot";
@@ -16,7 +17,7 @@ import { interessenFuer, type Interessen } from "@/lib/market/angebot-interessen
 
 export type VerkaeuferPreis =
   | { ok: true; richtpreis: number; marktwert: number; richtpreisNormal: number; sicht: KvSicht | null; interessen: Interessen | null }
-  | { ok: false; grund: "nicht_zu_haben" | "kader_am_minimum" | "vertrag_endet" | "kein_preis"; detail?: string | null };
+  | { ok: false; grund: "unverkaeuflich" | "nicht_zu_haben" | "kader_am_minimum" | "vertrag_endet" | "kein_preis"; detail?: string | null };
 
 export function verkaeuferPreis(
   gameState: GameState,
@@ -32,6 +33,7 @@ export function verkaeuferPreis(
   const rosterEntry = gameState.rosters.find((eintrag) => eintrag.teamId === besitzerTeamId && eintrag.playerId === playerId);
   const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
   if (!rosterEntry || !spieler) return { ok: false, grund: "kein_preis" };
+  if (istUnverkaeuflich(gameState, playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === besitzerTeamId).length;
   if (!mitTausch && kader <= rosterMinFuer(kaderMinPlusFuer(gameState))) return { ok: false, grund: "kader_am_minimum" };
   const wirkung = interessen ? interessenFuer(gameState, { kaeuferTeamId: interessen.kaeuferTeamId, verkaeuferTeamId: besitzerTeamId, playerId }) : null;

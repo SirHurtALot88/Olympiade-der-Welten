@@ -17,6 +17,8 @@ export type KennzahlZeile = {
   /** Gezeigte Zahl (schon formatiert). */
   text: string;
   verletzt?: boolean;
+  /** V3: Name, Ursache und Restdauer als Hover-Text. */
+  verletztText?: string;
 };
 
 export type KennzahlKarte = {
@@ -50,7 +52,7 @@ export function ListenKarte({ karte }: { karte: KennzahlKarte }) {
           <span className="bc-t">{i + 1}</span>
           <span>
             {z.name}
-            {z.verletzt ? " · verletzt" : ""}
+            {z.verletzt ? <span title={z.verletztText}> · verletzt</span> : null}
           </span>
           {karte.feld ? (
             <WertBalken wert={z.stufenWert ?? z.wert} laenge={z.wert} max={max} skala="liga" feld={karte.feld} feldName={karte.feldName} wenigerIstBesser={karte.wenigerIstBesser} />

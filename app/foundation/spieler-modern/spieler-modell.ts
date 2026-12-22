@@ -10,6 +10,7 @@
  * bei Gleichstand nach Name (`nebelSortWert`, `stufeAb`) - nie nach einem verdeckten Wert. Oeffentlich fuer alle Betrachter:
  * Marktwert, Player Points, Einsaetze, Form, Verletzung, Vertragsende, Kaufpreis. Der Finanzwert eines Teams kommt hier nicht vor.
  */
+import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import type { Discipline, GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
@@ -130,6 +131,8 @@ export type SpielerZeile = {
   werbewert: number | null;
   werbegeld: number | null;
   /* Training und Entwicklung */
+  /** Stärke auf derselben Skala wie das Potenzial (`potenzial-anzeige.ts`); nicht der OVR. */
+  staerke: number | null;
   potenzial: number | null;
   entwicklung: number | null;
   zielId: string | null;
@@ -327,7 +330,8 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
       ppJe10: pps != null && mw != null && mw > 0 && einsaetze > 0 ? (pps / mw) * 10 : null,
       werbewert: wb ? wb.werbewert : null,
       werbegeld: wb ? wb.werbegeld : null,
-      potenzial: stufe >= 2 ? zahl(row.potentialScore) : null,
+      staerke: stufe >= 2 ? (potenzialAnzeigeFuer(gameState, player.id)?.staerke ?? null) : null,
+      potenzial: stufe >= 2 ? (potenzialAnzeigeFuer(gameState, player.id)?.potenzial ?? null) : null,
       entwicklung: fortschritt ? fortschritt.nettoSumme : null,
       zielId,
       zielArt: zielId && vorliebenAktiv ? vorliebeArt(player, zielId, saisonId) : 0,

@@ -21,13 +21,15 @@ import { hash, lebenslaufAlter, strom, ziehVerdeckterVerlauf, KARRIERE_HOECHSTEN
 import { alterRegelFuer } from "@/lib/resolve/alter-regel";
 import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
 import { karriereEndeAktivFuer } from "@/lib/resolve/karriere-ende";
+import { wiedergeburtsStartNeuAktivFuer } from "@/lib/resolve/wachstums-bremse";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
 import { normalizePlayerAttributes } from "@/lib/training/organic-season-progression";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
-import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala, gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
+import { mittelAttribute, streckeProfil } from "@/lib/alter/attribut-streckung";
+import { attributSkalaAktivFuer, attributSkalaFaktorFuer, gesamtwertAufAlteSkala, gesamtwertAufNeueSkala, schnittAufSpielSkala } from "@/lib/resolve/attribut-skala";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { getPotentialBand } from "@/lib/progression/player-potential-service";
 
@@ -66,6 +68,11 @@ export const KARRIERE_ZAHLEN = {
    * bleibt stabil), Start 62 bis 80 % des neuen Potenzials. Andere Regeln: die Zahlen oben.
    */
   neu8: { potenzialZug: 0.5, potenzialStreuung: 10, startVon: 0.62, startBis: 0.8 },
+  /**
+   * Stempel `wachstumsBremse` (22.12., Chris: "vllt 58-63%? sonst uebertrifft er sich ja recht leicht"): Anteil am GRUNDSCHNITT aus der Datenbank
+   * (nicht an den angepassten Werten), Profil bleibt, je Attribut +-`attributStreuungProzent` %. Der Schnitt des Spielers liegt in der Spanne. `wunderChance`: Wunderkinder (Potenzial 90 bis 99) sind die Ausnahmetalente der Wachstumskurve und darum etwas haeufiger als ohne die Regel.
+   */
+  wachstumsBremse: { startVon: 0.58, startBis: 0.63, attributStreuungProzent: 5, wunderChance: 0.03 },
   /**
    * Seltene Wunderkinder (PM-Entscheid 21.12., nur „neu8“): etwa 0,4 % der Wiedergeburten bekommen ein Potenzial von 90 bis 99 (zieht die Obergrenze 95 durch), sonst bleibt die Spitze eng.
    * Eigener Zufallsstrom je Spieler und Saison, die uebrigen Zuege bleiben unberuehrt. Ein Regler, kein Deckel: 0 schaltet sie ab.
@@ -287,6 +294,23 @@ export function originalForm(aktuell: Record<PlayerGeneratorAttributeName, numbe
   return aus;
 }
 
+/** Echte (Datenbank-)Attribute in die gespeicherte Skala: in gestreckten Spielen dieselbe Abbildung wie beim Anlegen des Spiels, sonst unveraendert. */
+export function aufSpielSkala(gameState: GameState, echt: Record<PlayerGeneratorAttributeName, number>): Record<PlayerGeneratorAttributeName, number> {
+  if (!attributSkalaAktivFuer(gameState)) return echt;
+  return streckeProfil(echt, schnittAufSpielSkala(gameState, mittelAttribute(echt)!)) as Record<PlayerGeneratorAttributeName, number>;
+}
+
+/**
+ * Die Attribute eines Lebens aus den Grundwerten (Stempel `wachstumsBremse`): `anteil` des Grundschnitts, Profil der Grundwerte, je Attribut +-`attributStreuungProzent` %.
+ * Danach wird auf den Ziel-Schnitt nachgezogen, damit der Spieler genau bei `anteil` landet.
+ */
+export function attributeAusGrundwerten(grund: Record<PlayerGeneratorAttributeName, number>, anteil: number, rnd: () => number): Record<PlayerGeneratorAttributeName, number> {
+  const p = KARRIERE_ZAHLEN.wachstumsBremse.attributStreuungProzent / 100;
+  const roh = ATTRIBUTE.map((a) => grund[a] * (1 + (rnd() * 2 - 1) * p));
+  const faktor = (anteil * ATTRIBUTE.reduce((s, a) => s + grund[a], 0)) / Math.max(1, roh.reduce((s, x) => s + x, 0));
+  return Object.fromEntries(ATTRIBUTE.map((a, i) => [a, runde(klemme(roh[i]! * faktor, 1, 99), 1)])) as Record<PlayerGeneratorAttributeName, number>;
+}
+
 export type WiedergeburtErgebnis<T extends GameState> = { gameState: T; ids: string[] };
 
 /**
@@ -317,6 +341,8 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
   const neu8 = entwicklungsRegelFuer(gameState) === "neu8";
   const zahlen = neu8 ? { ...z, ...z.neu8 } : z;
 
+  // Grundwerte aus der Datenbank: Basis der neuen Leben mit dem Stempel `wachstumsBremse`.
+  const grundVon = wiedergeburtsStartNeuAktivFuer(gameState as never) ? new Map((gameState.playerBaselines ?? []).map((b) => [b.playerId, b.attributes] as const)) : null;
   const neuePlayers = new Map<string, Player>();
   const neueLaeufe = new Map<string, PlayerLifecycleRecord>();
   const neuePotenziale = new Map<string, PlayerPotentialRecord>();
@@ -329,12 +355,17 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
     const rnd = strom(hash(`${saveId}:wiedergeburt:${buch.saison}:${e.playerId}`));
     const altPotenzial = potenzialVon.get(e.playerId)?.hiddenPotentialScore ?? gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(alteAttribute)) + 15;
     const neuPotenzialNormal = runde(klemme(altPotenzial + zahlen.potenzialZug * (schnitt - altPotenzial) + (rnd() * 2 - 1) * zahlen.potenzialStreuung, z.potenzialMin, z.potenzialMax), 0);
-    const wunder = neu8 && strom(hash(`${saveId}:wunderkind:${buch.saison}:${e.playerId}`))() < z.wunder.chance;
+    const wunderChance = grundVon ? z.wachstumsBremse.wunderChance : z.wunder.chance;
+    const wunder = neu8 && strom(hash(`${saveId}:wunderkind:${buch.saison}:${e.playerId}`))() < wunderChance;
     const neuPotenzial = wunder
       ? runde(z.wunder.von + strom(hash(`${saveId}:wunderkind-potenzial:${buch.saison}:${e.playerId}`))() * (z.wunder.bis - z.wunder.von), 0)
       : neuPotenzialNormal;
-    const startAnteil = zahlen.startVon + rnd() * (zahlen.startBis - zahlen.startVon);
-    const attribute = neueAttribute(neu8 ? originalForm(alteAttribute, potenzialVon.get(e.playerId)?.hiddenAttributeCeiling) : alteAttribute, gesamtwertAufNeueSkala(gameState, neuPotenzial * startAnteil), rnd);
+    const grund = grundVon?.get(e.playerId);
+    const spanne = grund ? z.wachstumsBremse : zahlen;
+    const startAnteil = spanne.startVon + rnd() * (spanne.startBis - spanne.startVon);
+    const attribute = grund
+      ? aufSpielSkala(gameState, attributeAusGrundwerten(grund as unknown as Record<PlayerGeneratorAttributeName, number>, startAnteil, rnd))
+      : neueAttribute(neu8 ? originalForm(alteAttribute, potenzialVon.get(e.playerId)?.hiddenAttributeCeiling) : alteAttribute, gesamtwertAufNeueSkala(gameState, neuPotenzial * startAnteil), rnd);
     const verlauf = ziehVerdeckterVerlauf(rnd);
 
     const kern = {

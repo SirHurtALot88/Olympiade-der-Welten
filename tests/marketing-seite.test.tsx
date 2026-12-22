@@ -67,7 +67,7 @@ describe("Marketing-Seite", () => {
 
   it("die drei Schritte, die vier Reiter und die sortierbaren Spaltenkoepfe stehen da", () => {
     const html = render(gs, A);
-    for (const t of ["1 · Reichweite", "2 · Passung zu den Fans", "3 · Team-Anteil", "Vermarktbarkeit", "Werbegeld", "ans Team", "an Spieler"]) expect(html).toContain(t);
+    for (const t of ["1 · Reichweite", "2 · Passung zu den Fans", "3 · Satz · Grenze · Moral", "Vermarktbarkeit", "Werbegeld", "ans Team", "an Spieler"]) expect(html).toContain(t);
     for (const t of ["mk-reiter-fans", "mk-reiter-marketing", "mk-reiter-verlauf", "mk-gesicht-kopf", "Markenbotschafter"]) expect(html).toContain(t);
     expect(html.match(/aria-sort=/g)!.length).toBeGreaterThanOrEqual(8);
     expect(html).toContain("Dein Kader: wer wirbt, und warum?");
@@ -76,14 +76,28 @@ describe("Marketing-Seite", () => {
   it("die Ansicht Marketing zeigt die Rechenzeile und den Platz in der Liga, ohne die Fan-Ansicht", () => {
     const html = render(gs, A);
     for (const t of ["Wohin das Werbegeld geht", "Werbegeld im Kader", "An die Spieler", "Teammarke", "Weltlage", "In deiner Kasse", "beim Werbegeld im Kader"]) expect(html).toContain(t);
+    // Star-Kurve: die Wahl des Werbesatzes steht unter der Rechenzeile, mit allen drei Stufen.
+    for (const t of ["mk-werbesatz", "mk-satz--1", "mk-satz-0", "mk-satz-1"]) expect(html).toContain(t);
+    expect(html).toContain(`Satz ${marketingTeamUebersicht(gs, A).zeilen[0]!.ergebnis.teamAnteilProzent} %`);
     expect(html).not.toContain("mk-kontext-fan");
     expect(html).not.toContain("mk-fanlinie");
   });
 
-  it("Spieler im Detail beantwortet die drei Fragen mit jedem Baustein des Team-Anteils", () => {
+  it("Spieler im Detail beantwortet die drei Fragen: Werbesatz bei allen gleich, Grenze vom Gehalt, Moral durch den Satz", () => {
     const u = marketingTeamUebersicht(gs, A);
     const z = u.zeilen[0]!;
     const html = render(gs, A, "marketing", z.playerId);
+    for (const t of ["Warum fällt er auf?", "Warum passt er zu deinen Fans?", "Wie viel davon bekommt das Team?", "Werbesatz des Teams, bei allen gleich", "Grenze vom Gehalt", "Moral durch den Satz"]) {
+      expect(html).toContain(t);
+    }
+    expect(html).not.toContain("Vertragslaufzeit");
+  });
+
+  it("laufender Spielstand ohne Star-Kurve: Spieler im Detail zeigt weiter jeden Baustein des Team-Anteils", () => {
+    const alt = { ...gs, seasonState: { ...gs.seasonState, marketingRegel: { ...gs.seasonState.marketingRegel!, werbeKurve: undefined } } };
+    const u = marketingTeamUebersicht(alt, A);
+    const z = u.zeilen[0]!;
+    const html = render(alt, A, "marketing", z.playerId);
     for (const t of ["Warum fällt er auf?", "Warum passt er zu deinen Fans?", "Wie viel davon bekommt das Team?", "Persönlichkeit", "Vertragslaufzeit", "Werbeklausel", "Moral", "Markenbotschafter", "Teamerfolg"]) {
       expect(html).toContain(t);
     }

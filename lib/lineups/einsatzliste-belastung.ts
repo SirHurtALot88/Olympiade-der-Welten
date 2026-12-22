@@ -22,7 +22,7 @@ import {
   type BelastungsTon,
   type SlotBelastungsTeile,
 } from "@/lib/fatigue/belastung-regel";
-import { getInjuryRiskBand, getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
+import { getInjuryRiskBand, getInjuryRiskPercent, type VerletzungsQuote } from "@/lib/fatigue/fatigue-calibration";
 import type { LegacyBelastungsBasisRef, LegacyRosterPlayerRef } from "@/lib/lineups/legacy-lineup-types";
 import type { MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
 
@@ -54,6 +54,7 @@ export function slotEinsatzProjektion(input: {
   context:
     | {
         belastungsRegel?: BelastungsRegelVersion | null;
+        verletzungsQuote?: VerletzungsQuote | null;
         activePlayers?: ReadonlyArray<{ id: string; playerId: string }> | null;
         rosterPlayers?: ReadonlyArray<LegacyRosterPlayerRef> | null;
       }
@@ -74,6 +75,7 @@ export function slotEinsatzProjektion(input: {
     basis: ref.belastungsBasis ?? null,
     intensitaet: input.intensitaet,
     aktuelleFatigue: ref.fatigue ?? 0,
+    quote: input.context.verletzungsQuote,
   });
   if (!b) return null;
   return {
@@ -93,6 +95,7 @@ export function baueSlotBelastungsVorschau(input: {
   intensitaet: MatchdayIntensityStage;
   /** Gesamt-Erschöpfung des Spielers (Konto + Trainingsschicht), wie die Einsatzliste sie zeigt. */
   aktuelleFatigue: number | null | undefined;
+  quote?: VerletzungsQuote | null;
 }): SlotBelastungsVorschau | null {
   if (!input.basis) return null;
   const regel: BelastungsRegelVersion = input.regel === "v2" ? "v2" : "alt";
@@ -125,8 +128,65 @@ export function baueSlotBelastungsVorschau(input: {
     aktiveErholung: input.basis.aktiveErholung,
     fatigueVorher,
     fatigueNachher,
-    risikoProzent: getInjuryRiskPercent(fatigueNachher),
+    risikoProzent: getInjuryRiskPercent(fatigueNachher, input.quote ?? "alt"),
     ton: belastungsTon(teile),
     zusatzText: belastungsZusatzText(teile),
   };
+}
+
+/** Erschöpfung nach dem heutigen Spieltag für jemanden auf der Bank (er erholt sich voll). null ohne Erholungswert. */
+export function erschoepfungNachPause(aktuelle: number | null | undefined, basis: LegacyBelastungsBasisRef | null | undefined): number | null {
+  if (basis?.bankErholung == null) return null;
+  const klemme = (wert: number) => Math.max(0, Math.min(100, wert));
+  const schicht = basis.trainingsSchicht ?? 0;
+  return klemme(klemme((aktuelle ?? 0) - schicht - basis.bankErholung) + schicht + (basis.trainingsZuwachs ?? 0));
+}
+
+export type AusblickSpieltag = {
+  spieltag: number;
+  /** Er spielt ab heute jeden Spieltag auf diesem Platz. */
+  spielt: { fatigue: number; risikoProzent: number };
+  /** Er spielt heute hier und pausiert danach. */
+  pausiert: { fatigue: number };
+};
+
+/**
+ * Die nächsten Spieltage nach dem heutigen Einsatz, mit den Zahlen der Buchung: Einsatz = Last minus aktive
+ * Erholung, Bank = volle Erholung. Der Trainingsanteil bleibt beim Erholen stehen und wächst je Spieltag;
+ * die Saisonpause zählt als ein spielfreier Spieltag.
+ */
+export function baueErschoepfungsAusblick(input: {
+  vorschau: SlotBelastungsVorschau;
+  basis: LegacyBelastungsBasisRef | null | undefined;
+  spieltag: number;
+  spieltageGesamt: number;
+  pauseNachSpieltag?: number | null;
+  anzahl?: number;
+}): AusblickSpieltag[] {
+  const bank = input.basis?.bankErholung;
+  if (bank == null) return [];
+  const klemme = (wert: number) => Math.max(0, Math.min(100, wert));
+  const schicht = input.basis?.trainingsSchicht ?? 0;
+  const zuwachs = input.basis?.trainingsZuwachs ?? 0;
+  let spielt = klemme(input.vorschau.fatigueNachher - schicht);
+  let pausiert = spielt;
+  const zeilen: AusblickSpieltag[] = [];
+  for (let k = 1; k <= (input.anzahl ?? 2); k += 1) {
+    const spieltag = input.spieltag + k;
+    if (spieltag > input.spieltageGesamt) break;
+    if (input.pauseNachSpieltag === spieltag - 1) {
+      spielt = klemme(spielt - bank);
+      pausiert = klemme(pausiert - bank);
+    }
+    spielt = klemme(spielt + input.vorschau.last - input.vorschau.aktiveErholung);
+    pausiert = klemme(pausiert - bank);
+    const anteil = schicht + zuwachs * k;
+    const beimSpiel = klemme(spielt + anteil);
+    zeilen.push({
+      spieltag,
+      spielt: { fatigue: beimSpiel, risikoProzent: getInjuryRiskPercent(beimSpiel) },
+      pausiert: { fatigue: klemme(pausiert + anteil) },
+    });
+  }
+  return zeilen;
 }

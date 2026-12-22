@@ -2,6 +2,7 @@
  * START, SPIELSTAENDE, NEUES SPIEL (30.11.): reine Hilfen ohne React, damit Tests sie ohne Browser pruefen koennen.
  * Vorlage: public/mockups/neues-spiel-modern-30-11.html, Erklaerung: docs/design/neues-spiel-modern-30-11.md.
  */
+import { MINDESTKADER } from "@/lib/resolve/kader-regel";
 import type { DelegationStufe } from "@/lib/data/olyDataTypes";
 import { DELEGATION_BEREICHE, DELEGATION_BEREICH_LABEL, DELEGATION_STUFEN } from "@/lib/foundation/team-delegation";
 import type { FoundationSaveMode } from "@/lib/persistence/foundation-save-mode";
@@ -28,7 +29,7 @@ export const FLOW_SCHRITTE: ReadonlyArray<{ stepId: string; titel: string; text:
   { stepId: "team_confirm", titel: "Team bestätigen", text: "welches Team zuerst" },
   { stepId: "roster_review", titel: "Kader ansehen", text: "Stärken, Lücken, Verträge" },
   { stepId: "first_transfers", titel: "Erste Transfers", text: "Markt und Draft" },
-  { stepId: "fill_roster", titel: "Kader füllen", text: "Pflichtkader 8" },
+  { stepId: "fill_roster", titel: "Kader füllen", text: `Pflichtkader ${MINDESTKADER}` },
   { stepId: "training_facilities", titel: "Training und Gebäude", text: "Ziel-Disziplin, erster Ausbau" },
   { stepId: "choose_sponsor", titel: "Sponsor wählen", text: "Vertragsart, Farb-Partner" },
   { stepId: "set_lineup", titel: "Einsatzliste", text: "Spieltag 1 aufstellen" },

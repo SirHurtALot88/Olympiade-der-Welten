@@ -11,8 +11,6 @@
  * ab 7 „Team bekommt mehr“, unter 4 „Spieler behaelt mehr“, sonst Standard, mit denselben Ablehnungen wie ein Mensch.
  */
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
-import { normalisiereFinanzwert } from "@/lib/finance/ki-ruecklage";
-import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { marketingSpielerFuer } from "@/lib/marketing/marketing-kontext";
 import {
   KLAUSEL_NAMEN,
@@ -23,7 +21,8 @@ import {
   type MarketingSpielerErgebnis,
   type Werbeklausel,
 } from "@/lib/marketing/marketing-modell";
-import { werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { werbeKurveFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { kiKlauselFuerTeam, klauselEntscheidetKi, werbesatzFuer } from "@/lib/marketing/werbesatz";
 
 export { KLAUSEL_NAMEN };
 
@@ -31,19 +30,7 @@ export function alleTraitsVon(player: Pick<Player, "traitsPositive" | "traitsNeg
   return [...(player.traitsPositive ?? []), ...(player.traitsNegative ?? [])];
 }
 
-/** Die Stufe, die die KI fuer dieses Team waehlt (Finanzwert aus der Team-Matrix, 1 bis 10). */
-export function kiKlauselFuerTeam(gameState: Pick<GameState, "teamIdentities">, teamId: string): Werbeklausel {
-  const finanzwert = normalisiereFinanzwert(gameState.teamIdentities?.find((i) => i.teamId === teamId)?.finances ?? 5);
-  return finanzwert >= 7 ? 1 : finanzwert < 4 ? -1 : 0;
-}
-
-/** Entscheidet bei diesem Team die KI ueber Vertraege? Reine KI-/passive Teams und ein delegierter Bereich „Kaeufe, Verkaeufe, Vertraege“. */
-export function klauselEntscheidetKi(gameState: Pick<GameState, "seasonState">, teamId: string): boolean {
-  const settings = gameState.seasonState?.teamControlSettings?.[teamId];
-  if (!settings) return true;
-  if (settings.controlMode !== "manual") return true;
-  return isBereichDelegiert(settings, "transfers");
-}
+export { kiKlauselFuerTeam, klauselEntscheidetKi };
 
 /**
  * Die Stufe, die ein NEUER oder verlaengerter Vertrag bekommt. `gewaehlt` ist die Wahl des Menschen im Dialog (`undefined`/`null` = nicht
@@ -55,7 +42,8 @@ export function klauselFuerVertrag(
   player: Pick<Player, "traitsPositive" | "traitsNegative">,
   gewaehlt: Werbeklausel | null | undefined,
 ): Werbeklausel {
-  if (!werbeklauselAktiv(gameState)) return 0;
+  // Star-Kurve: keine Klausel je Vertrag mehr, der Werbesatz des Teams gilt fuer alle (kein Gehaltsauf- oder -abschlag).
+  if (!werbeklauselAktiv(gameState) || werbeKurveFuer(gameState)) return 0;
   const traits = alleTraitsVon(player);
   if (gewaehlt === -1 || gewaehlt === 0 || gewaehlt === 1) return wirksameKlausel(gewaehlt, traits);
   if (klauselEntscheidetKi(gameState, teamId)) return wirksameKlausel(kiKlauselFuerTeam(gameState, teamId), traits);
@@ -101,13 +89,15 @@ export function klauselZeilen(
   const traits = alleTraitsVon(player);
   const eintrag = (k: Werbeklausel, gehalt: number): RosterEntry =>
     ({ id: "klausel-vorschau", teamId, playerId: player.id, salary: gehalt, upkeep: gehalt, contractLength: restlaufzeit, marketingKlausel: k }) as RosterEntry;
-  const zeilen = ([-1, 0, 1] as const).map((klausel) => {
-    const erlaubt = klauselErlaubt(klausel, traits);
-    const gehalt = gehaltMitKlausel(basisGehalt, klausel, traits);
+  // Star-Kurve: nur die eine Zeile mit dem Werbesatz des Teams (Anzeige, keine Wahl).
+  const teamSatz = werbeKurveFuer(gameState) ? werbesatzFuer(gameState, teamId) : null;
+  const zeilen = (teamSatz != null ? [teamSatz] : ([-1, 0, 1] as const)).map((klausel) => {
+    const erlaubt = teamSatz != null || klauselErlaubt(klausel, traits);
+    const gehalt = teamSatz != null ? basisGehalt : gehaltMitKlausel(basisGehalt, klausel, traits);
     const ergebnis = erlaubt ? marketingSpielerFuer(gameState, teamId, player, eintrag(klausel, gehalt), moralOhne, istNeu ? false : undefined) : null;
     return { klausel, name: KLAUSEL_NAMEN[String(klausel) as "-1" | "0" | "1"], gehalt, erlaubt, ergebnis, zusatzTeam: 0, zusatzGehalt: 0, saldo: 0 } satisfies KlauselZeile;
   });
-  const standard = zeilen[1]!;
+  const standard = zeilen.length > 1 ? zeilen[1]! : zeilen[0]!;
   return zeilen.map((z) => {
     const zusatzTeam = z.ergebnis && standard.ergebnis ? z.ergebnis.ansTeam - standard.ergebnis.ansTeam : 0;
     const zusatzGehalt = z.gehalt - standard.gehalt;

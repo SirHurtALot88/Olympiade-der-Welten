@@ -20,6 +20,8 @@ import {
 } from "@/lib/facilities/facility-effects";
 import { hasFinalMatchdayBeenPlayed } from "@/lib/season/season-completion-state";
 import { buildTitleRace, maxPointsPerMatchdayFor, type TitleRaceResult } from "@/lib/season/title-race";
+import { bewegungsPlaetze } from "@/lib/season/auf-abstieg";
+import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { isBattleModeSave } from "@/lib/season/game-mode";
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 
@@ -285,7 +287,12 @@ export function useSeasonV2PanelModel({
     const ligaVon = ligaVonAusSpielstand(gameState);
     return buildTitleRace(
       standingsRows.map((row) => ({ teamId: row.teamId, points: row.points, liga: ligaVon ? ligaVon(row.teamId) : null })),
-      { maxPointsPerMatchday: maxPointsPerMatchdayFor(isBattleModeSave(gameState), gameState), remainingMatchdays: 1 },
+      {
+        maxPointsPerMatchday: maxPointsPerMatchdayFor(isBattleModeSave(gameState), gameState),
+        remainingMatchdays: 1,
+        // Mit Playoff-Regel wird um 4 Plätze je Liga gespielt (2 fest, 2 Playoff), sonst um 3.
+        moveCount: bewegungsPlaetze(aufstiegPlayoffFuer(gameState) === "neu"),
+      },
     );
   }, [gameState, isViewingArchivedSeason, standingsRows]);
 

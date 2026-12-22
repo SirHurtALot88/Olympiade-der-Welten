@@ -1,3 +1,5 @@
+import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { transferMeldungstext } from "@/lib/foundation/inbox-meldungstext";
 import { istSponsorPlatzhalterZiel } from "@/lib/sponsors/sponsor-platzhalter-ziel";
 import { pronomen } from "@/lib/text/pronomen";
@@ -58,6 +60,7 @@ import { buildEreignisMeldungen } from "@/lib/ereignisse/meldungen";
 import { buildNeueMeldungenFuerTeam } from "@/lib/foundation/inbox-neue-meldungen";
 import { transferBilanzenDesTeams } from "@/lib/board/transfer-bilanz-ziel";
 import { meldungTexte } from "@/lib/board/transfer-bilanz-texte";
+import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 
 /**
  * Fruehere Fassung war eine EIGENE, handgepflegte Liste — und darum falsch: sie enthielt den
@@ -504,8 +507,10 @@ function buildPlayerHealthInboxTasks(input: {
       // Wurf + Risikoprozent) IST die ganze Erklaerung. Ohne diesen Zusatz wirkte gerade der
       // Niedrig-Risiko-Fall (~2 %, Ruhetag davor) wie ein Fehler statt wie Pech.
       const lastRoll = availability.injuryRiskLastRoll;
+      const diagnose = verletzungsAngabeFuer(input.gameState, entry.playerId);
+      // Die Ueberlastungs-Erklaerung gehoert nur zur Ausdauerverletzung; eine Einsatzverletzung nennt ihre Ursache schon selbst.
       const causeDetail =
-        lastRoll && lastRoll.result === "injured"
+        diagnose?.ursache !== "einsatz" && lastRoll && lastRoll.result === "injured"
           ? ` Überlastung ohne Fremdeinwirkung: Der Einsatz würfelte bei Erschöpfung ${Math.round(lastRoll.fatigueBefore)} mit ${prozentText(lastRoll.riskPercent)} % Verletzungsrisiko.`
           : "";
       // Rot nur, wenn der Verletzte in der Einsatzliste steht (16.12.): dort muss er ersetzt werden. Sonst Info; die neue Verletzung meldet die
@@ -523,9 +528,9 @@ function buildPlayerHealthInboxTasks(input: {
           playerId: entry.playerId,
           category: "warning",
           severity: imAufstellung ? "critical" : "info",
-          title: "Verletzter Spieler",
+          title: diagnose ? `Verletzter Spieler: ${diagnose.diagnose}` : "Verletzter Spieler",
           // `injuryUntilMatchday` ist ein Bezeichner („matchday-9"), kein Text fuer Menschen.
-          description: `${getPlayerName(input.gameState, entry.playerId)} fehlt${
+          description: `${getPlayerName(input.gameState, entry.playerId)} fehlt${diagnose ? ` mit ${diagnose.diagnose} (${diagnose.schwereName}, ${diagnose.ursacheText})` : ""}${
             availability.injuryUntilMatchday
               ? ` bis ${resolveMatchdayDisplayLabel(input.gameState, availability.injuryUntilMatchday)}`
               : ""
@@ -541,8 +546,10 @@ function buildPlayerHealthInboxTasks(input: {
     }
 
     const fatigue = player.fatigue ?? availability.fatigue ?? 0;
-    const riskPercent = getInjuryRiskPercent(fatigue);
-    if (fatigue >= 70 || riskPercent >= 15) {
+    // Ausloeser an der ALTEN Kurve (also an der Erschoepfung), damit die hoehere Quote das Postfach nicht frueher fuellt; gezeigt wird die Zahl, mit der gewuerfelt wird.
+    const ausloeser = getInjuryRiskPercent(fatigue);
+    const riskPercent = getInjuryRiskPercent(fatigue, verletzungsQuoteWirksam(input.gameState, input.gameState.matchdayState.matchdayId));
+    if (fatigue >= 70 || ausloeser >= 15) {
       items.push(
         createItem({
           itemId: `player_fatigue_risk:${input.saveId}:${seasonId}:${input.team.teamId}:${entry.playerId}`,
@@ -552,8 +559,8 @@ function buildPlayerHealthInboxTasks(input: {
           teamId: input.team.teamId,
           playerId: entry.playerId,
           category: "training",
-          severity: fatigue >= 80 || riskPercent >= 25 ? "critical" : "warning",
-          title: fatigue >= 80 || riskPercent >= 25 ? "Hohes Verletzungsrisiko" : "Ermüdung beobachten",
+          severity: fatigue >= 80 || ausloeser >= 25 ? "critical" : "warning",
+          title: fatigue >= 80 || ausloeser >= 25 ? "Hohes Verletzungsrisiko" : "Ermüdung beobachten",
           description: `${getPlayerName(input.gameState, entry.playerId)}: Erschöpfung ${Math.round(fatigue)}, Verletzungsrisiko ${prozentText(riskPercent)} %.`,
           // Trainingslast/Ermuedung steuert man im Training-Tab (trainingCompact).
           // "training" ist ein Alt-Bezeichner OHNE Navigationseintrag — das Ziel war unerreichbar.
@@ -1061,7 +1068,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
     const sellCandidates: Array<{ entry: typeof roster[number]; player: NonNullable<ReturnType<typeof playerById.get>>; profit: number; isExpiring: boolean }> = [];
     for (const entry of roster) {
         const player = playerById.get(entry.playerId);
-        if (!player) continue;
+        if (!player || istUnverkaeuflich(input.gameState, player.id)) continue;
         const purchase = entry.purchasePrice ?? player?.marketValue ?? 0;
         const current = entry.currentValue ?? player?.displayMarketValue ?? player?.marketValue ?? 0;
         const profit = current - purchase;

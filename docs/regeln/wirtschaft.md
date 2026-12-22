@@ -211,6 +211,21 @@ Werbegeld je Spieler, dynamischer Team-Anteil und Teammarke in der Kasse (Posten
 und Marktwert; auf den Sponsor nur offen über Ruf und Sponsorziel (Sterne-Regel, Chris 07.12., Konzept-Empfehlung 2). Regel im Spielstand (`seasonState.marketingRegel`, Abfrage nur `marketingAktiv(gameState)`), Rückweg `OLY_MARKETING=aus` / `aus-sofort`, nur
 Server. Eine Rechenstelle: `lib/marketing/marketing-team.ts`. Bau, Messung, Folgeaufträge: `docs/design/marketing-bau-22-11.md`.
 
+### Werbegeld-Star-Kurve (Chris, 22.12.; nur neue Spiele)
+
+Chris am Kauf-Tisch des besten Spielers (0,5 bis 0,7 C ans Team bei 22,3 C Gehalt): „Impact für einen Spieler seines Ausmaßes ist deutlich zu gering“.
+Stempel `marketingRegel.werbeKurve: "star"` (nur beim Anlegen, Abfrage `werbeKurveFuer`), Rückweg `OLY_WERBE_KURVE=alt`, Notbremse `alt-sofort`.
+
+Chris, 22.12., zweite Runde: „bitte aufpassen dass es aber nicht SO viel ist dass es die Gehälter am ende krass zusammenschrumpft … an der Performance des Spielers hängen“ und „wir haben einen Satz der für das ganze Team gilt, du kannst es also in Verhandlungen anzeigen, aber den Satz vom Marketing legt man im Marketing selber fest und wirkt sich dann auf alle Spieler, deren Moral und das Team-Cash aus“.
+
+- Werbegeld je Saison = 13,1 C (Liga 2: 9,8 C) × ((Stärke − 32) / 40)² × Vermarktbarkeit / 70 × Form; keine Obergrenze (`WERBE_STAR`).
+- **Form** (`lib/marketing/werbe-form.ts`): 0,6 bis 1,25 aus den letzten 5 Spieltagen (Einsätze und Platzierung); ohne Daten 1.
+- **Werbesatz des Teams** (`seasonState.marketingSatz[teamId]`, Abfrage `werbesatzFuer`, jederzeit im Marketing änderbar; KI und delegierte Teams wählen nach Finanzen): Spieler behalten mehr / Ausgewogen / Verein nimmt mehr = **30 / 40 / 50 % vom Werbegeld, bei jedem Spieler gleich** (Chris 22.12.: „ein Satz, der für das ganze Team gilt“). Nur die Grenze vom Gehalt senkt ihn („gedeckelt“): 15 / 20 / 24 % vom Gehalt mal Form, **hart höchstens 25 %, auch in Topform** (`WERBE_STAR.maxVomGehalt`). Laufzeit, Moral, Teamerfolg, Wesenszüge, Botschafter und Kapitän verschieben den Anteil nicht mehr.
+- **Moral durch den Satz** (`satzMoralAus`): +3 / ±0 / −3 mal Reaktion. Reaktion = 1 − Persönlichkeit/20 (Tabelle `TRAIT_TEAM_ANTEIL`, Summe ±20; wer mehr für sich will, reagiert stärker, Selbstlose und Loyale kaum); nur beim Abzug dämpfen Markenbotschafter (halb) und Kapitän (1 − Strahlkraft/20).
+- Verhandlungen zeigen den Satz nur an. Kasse und Moral werden zusammen beim Spieltag-Buchen eingefroren (Moral wirkt ab dem folgenden Spieltag), Hin-und-her-Wechseln bringt nichts. Die Werbeklausel je Vertrag und ihr Gehaltsauf-/abschlag entfallen in neuen Spielen.
+- Team-Bremse: ab 10 % der Gehaltssumme zählt jeder weitere C Team-Anteil zur Hälfte (statt Deckel 12 C).
+- Rechnung an einem Spielstand: `scripts/miss-werbegeld.ts`.
+
 ## Saisonende-Feier und Erinnerungsfotos (Chris, 29.11.)
 
 Nach dem letzten Spieltag öffnet sich die Feier **einmal je menschlichem Manager von selbst** (überspringbar, danach im Album unter Historie ›
@@ -265,3 +280,6 @@ KI-Teams mit nur 11 Spielern hatten an 6+5-Spieltagen keinen Ersatz. In der Vors
 - **Marktwert-Modell (Chris, 20./21.12.; Stempel `marktwertModell`, nur neue Spiele, Rückweg `OLY_MARKTWERT=alt`, Notbremse `alt-sofort`):** zwei Zahlen, **Leistungswert** (`player.marketValue`, Gehalt, Lohnklasse, Kaderstärke) und **Marktwert** (Preise: Draft, Ablöse, Kauf, Verkauf; `marktwertFuer`), Blick 3 Saisons, fremde Spieler als Spanne, VK entfällt. Regel, Zahlen und Leser-Liste: `docs/regeln/marktwert.md`.
 - **KI baut Gebäude aus Überschuss (Chris, 21.12.; Stempel `gebaeudeUeberschuss`, nur neue Spiele, Rückweg `OLY_GEBAEUDE_UEBERSCHUSS=alt`, Notbremse `alt-sofort`; `docs/regeln/gebaeude-ueberschuss.md`):** Überschuss = Kasse − 2,5 × Rücklage − 5 % der Einnahmen; je Saison bis 50 % davon in Fanshop, Marketing/Sponsoren und Stadion (je ein Drittel), bezahlt aus dem Überschuss, nicht aus Baufreigabe oder Topf; Einnahmegebäude nur bis Stufe 3. Natürliche Senke, keine Abgabe.
 - **Gebäude-Arten (Chris, 21.12.; Stempel `gebaeudeArten`, nur neue Spiele, Rückweg `OLY_GEBAEUDE_ARTEN=alt`, Notbremse `alt-sofort`; `docs/regeln/gebaeude-arten.md`):** Fanshop wird Fanartikel-Gebäude (1,5 % der Baukosten, mal Fan-Faktor, bremst den Fan-Schwund bis −25 %), neue Marketing-Zentrale (4,5 %, mal Beliebtheit, Unterhalt frisst den Ertrag fast auf); die KI steckt ihr Marketing-Drittel aus dem Überschuss hinein.
+
+## KI verhandelt beim Vorstand (Chris, 14.12.)
+KI-Teams nutzen die Vorstandsverhandlung wie der Mensch (gleiche Prüfung, Preise, ein Gespräch verbraucht, höchstens eine gebuchte Bitte je Saison, nur haltbare Gegenleistungen, keine Sonderboni). Stempel `kiVorstandVerhandlung`, Rückweg `OLY_KI_VORSTAND_VERHANDLUNG=alt`/`alt-sofort`; Details `docs/design/ki-vorstand-verhandlung-14-12.md`.
