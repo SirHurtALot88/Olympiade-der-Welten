@@ -4,6 +4,7 @@
  */
 import type { AngebotStatus, AngebotVorgangRecord, GameState } from "@/lib/data/olyDataTypes";
 import { abloeseRatenBegrenzen, ratenAngebotText } from "@/lib/finance/abloese-raten";
+import { klauselSaetze } from "@/lib/market/klauseln";
 
 export type { AngebotStatus, AngebotVorgangRecord };
 
@@ -63,7 +64,10 @@ export function angebotGrundText(grund: string | null | undefined): string {
   if (code === "nicht_zu_haben") return "Das Team gibt ihn nicht her";
   if (code === "kader_am_minimum") return "Das Team hat nur den Mindestkader und gibt keinen Spieler ab";
   if (code === "zu_niedrig") return "Das Angebot liegt zu weit unter dem, was das Team verlangt";
+  if (code === "ki_zu_teuer") return "Das Team ist ausgestiegen: der Preis liegt über dem, was es zahlen will";
+  if (code === "ki_keine_kasse") return "Das Team ist ausgestiegen: seine Kasse oder der Vorstand tragen den Preis nicht";
   if (code === "verhandlung_geplatzt") return "Die Verhandlung ist geplatzt, das Team spricht eine Weile nicht mit dir";
+  if (code === "spieler_nein") return "Der Spieler hat abgelehnt, das Geschäft ist geplatzt";
   if (code === "letztes_abgelehnt") return "Du hast das letzte Angebot des Teams abgelehnt";
   if (code === "vertrag_endet") return "Der Vertrag läuft aus, der Spieler ist bald ablösefrei";
   if (code === "keine_antwort") return "Es kam keine Antwort bis zum Spieltagsabschluss";
@@ -110,8 +114,10 @@ export function zahlweiseText(zahlweise: { betrag: number; sofort: number; raten
 }
 
 /** Das Gebot als Text (`zahlweiseText`). */
-export function gebotText(angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort" | "raten">, zahl: (wert: number) => string): string {
-  return zahlweiseText(gebotZahlweise(angebot), zahl);
+export function gebotText(angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort" | "raten"> & { klauseln?: AngebotVorgangRecord["klauseln"] }, zahl: (wert: number) => string): string {
+  // VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus gehoeren zum Gebot und stehen ueberall dahinter, wo das Gebot steht (Postfach, Vorgemerkt, Kasten).
+  const klauseln = klauselSaetze(angebot.klauseln, zahl);
+  return `${zahlweiseText(gebotZahlweise(angebot), zahl)}${klauseln.length > 0 ? ` + ${klauseln.join(" + ")}` : ""}`;
 }
 
 /**

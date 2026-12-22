@@ -40,6 +40,12 @@ import { stempleGeldGebietNeuesSpiel } from "@/lib/resolve/geld-gebiet";
 import { stempleKaufHaltbarNeuesSpiel } from "@/lib/resolve/kauf-haltbar";
 import { stempleHandgeldNurFreiNeuesSpiel } from "@/lib/resolve/handgeld-nur-frei";
 import { stempleVerhandlungInteressenNeuesSpiel } from "@/lib/resolve/verhandlung-interessen";
+import { stempleAbloeseRatenNeuesSpiel } from "@/lib/resolve/abloese-raten";
+import { stempleVerhandlungGeduldNeuesSpiel } from "@/lib/resolve/verhandlung-geduld";
+import { stempleVerhandlungSpielraumNeuesSpiel } from "@/lib/resolve/verhandlung-spielraum";
+import { stempleVerhandlungSpielerNeuesSpiel } from "@/lib/resolve/verhandlung-spieler";
+import { stempleVerhandlungKlauselnNeuesSpiel } from "@/lib/resolve/verhandlung-klauseln";
+import { stempleKiKaeuferNeuesSpiel } from "@/lib/resolve/ki-kaeufer";
 import { stempleKaderTrainingNeuesSpiel } from "@/lib/resolve/kader-training";
 import { stempleAbgabeAufloesungNeuesSpiel } from "@/lib/resolve/abgabe-aufloesung";
 import { stempleAttributSkalaNeuesSpiel } from "@/lib/resolve/attribut-skala";
@@ -819,9 +825,10 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   // SPONSOR-REGEL (24.11., lib/resolve/sponsor-regel.ts): ein neues Battle-Spiel rechnet ab Saison 1 mit dem Liga-Topf (Rueckweg: OLY_SPONSOR_REGEL=aus).
   // Der Stempel steht VOR der Angebotserzeugung: die KI-Wahl unten haengt Vertragsart, Laufzeit und Farben an den Vertrag.
   // ATTRIBUT-SKALA (21.12., lib/resolve/attribut-skala.ts): ganz innen, VOR allen anderen Stempeln und Rechnungen streckt `streckeNeuesSpiel` die Attribute der ganzen Welt (nur mit Stempel `gestreckt`).
+  // VERHANDLUNG (21.12.): Raten, Geduld, Spielraum, Spieler-Gespraech, Klauseln und KI-Kaeufer stehen wie die anderen hier; ohne sie blieb die neue Verhandlung im echten neuen Spiel aus (nur die Anzeige in `neues-spiel-regelstand.ts` kannte sie).
   // NEUES SPIEL (einziger Weg nach `neu`, 21.12.; Ausland-Geld, Weltpreis und Ausland-Reichtum: Chris 21.12. „das Ausland hat dieselben Regeln wie wir“): Ligageld, Lohnklassen, Marktwert-Modell und Karriereende stempeln ab Saison 1 mit dem Schalter des Servers. Ohne diese Zeile blieben die drei
   // Stempel nach dem Anlegen `alt` (Laden und Saisonwechsel schalten nie von `alt` auf `neu`). Der Stempel steht VOR der Angebotserzeugung (Sponsor-Planung liest `ligageld`).
-  const mitNeuStempeln = (zustand: GameState): GameState => stempleHandgeldNurFreiNeuesSpiel(stempleVerhandlungInteressenNeuesSpiel(stempleKaderTrainingNeuesSpiel(stempleKiAngeboteNeuesSpiel(stempleKaufHaltbarNeuesSpiel(stempleAbgabeAufloesungNeuesSpiel(stempleAuslandReichtumNeuesSpiel(stempleAuslandGeldNeuesSpiel(stempleAuslandGehaltWeltNeuesSpiel(stempleAuslandKaderNeuesSpiel(stempleDraftGeldNeuesSpiel(stempleDraftGehaltRahmenNeuesSpiel(stempleKarriereEndeNeuesSpiel(stempleVorstandGehaltBasisNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleGeldGebietNeuesSpiel(stempleLohnGebietNeuesSpiel(stempleGebaeudeArtenNeuesSpiel(stempleGebaeudeUeberschussNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleMarktwertNebelNeuesSpiel(stempleMarktwertAufschlagNeuesSpiel(stempleMarktwertModellNeuesSpiel(streckeNeuesSpiel(stempleVkWegNeuesSpiel(stempleAttributSkalaNeuesSpiel(stempleSponsorOhneRangNeuesSpiel(stempleVorstandReglerNeuesSpiel(zustand))))))))))))))))))))))))))))));
+  const mitNeuStempeln = (zustand: GameState): GameState => stempleHandgeldNurFreiNeuesSpiel(stempleVerhandlungSpielerNeuesSpiel(stempleVerhandlungKlauselnNeuesSpiel(stempleKiKaeuferNeuesSpiel(stempleAbloeseRatenNeuesSpiel(stempleVerhandlungGeduldNeuesSpiel(stempleVerhandlungSpielraumNeuesSpiel(stempleVerhandlungInteressenNeuesSpiel(stempleKaderTrainingNeuesSpiel(stempleKiAngeboteNeuesSpiel(stempleKaufHaltbarNeuesSpiel(stempleAbgabeAufloesungNeuesSpiel(stempleAuslandReichtumNeuesSpiel(stempleAuslandGeldNeuesSpiel(stempleAuslandGehaltWeltNeuesSpiel(stempleAuslandKaderNeuesSpiel(stempleDraftGeldNeuesSpiel(stempleDraftGehaltRahmenNeuesSpiel(stempleKarriereEndeNeuesSpiel(stempleVorstandGehaltBasisNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleGeldGebietNeuesSpiel(stempleLohnGebietNeuesSpiel(stempleGebaeudeArtenNeuesSpiel(stempleGebaeudeUeberschussNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleMarktwertNebelNeuesSpiel(stempleMarktwertAufschlagNeuesSpiel(stempleMarktwertModellNeuesSpiel(streckeNeuesSpiel(stempleVkWegNeuesSpiel(stempleAttributSkalaNeuesSpiel(stempleSponsorOhneRangNeuesSpiel(stempleVorstandReglerNeuesSpiel(zustand))))))))))))))))))))))))))))))))))));
   const gameStateWithSponsorOffers: GameState = ensureSeasonSponsorOffers(
     stempleSponsorRegelBeimAnlegen(
       // KADER-REGEL: Team-Opt und -Minimum der Identitaeten tragen die Verschiebung ab dem ersten Draft (sie wird bei jedem Laden aus dem Stempel neu gesetzt).

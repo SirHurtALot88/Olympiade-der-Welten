@@ -18,6 +18,11 @@ import "@/components/foundation/broadcast/rahmen.css";
 
 type FoundationShellProps = {
   activeView: FoundationViewId;
+  /**
+   * Schlüssel des Inhalts, wenn er NICHT an der Ansicht hängt (Draft-Seite): sonst baut jeder Ansichtswechsel die Seite neu auf
+   * und sie steht wieder auf „Draft wird geladen …“.
+   */
+  inhaltSchluessel?: string | null;
   onNavigate: (view: FoundationViewId) => void;
   onPrefetchView?: (view: FoundationViewId) => void;
   attentionByViewId?: FoundationNavAttentionMap;
@@ -107,6 +112,7 @@ function buildSeasonContextLabel(
 
 export default function FoundationShell({
   activeView,
+  inhaltSchluessel,
   onNavigate,
   onPrefetchView,
   attentionByViewId,
@@ -317,7 +323,7 @@ export default function FoundationShell({
         {/* key={activeView}: der Content-Wrapper wird bei jedem echten View-Wechsel neu gemountet, damit der
             gestaffelte Einstieg (`foundation-view-enter`, Kinder steigen nacheinander auf) erneut spielt.
             Reduced-Motion schaltet das per CSS ab. */}
-        <div key={activeView} className="foundation-shell-content foundation-view-enter">
+        <div key={inhaltSchluessel ?? activeView} className="foundation-shell-content foundation-view-enter">
           {children}
         </div>
       </div>

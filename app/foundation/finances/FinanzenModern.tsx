@@ -26,7 +26,7 @@ import { ledgerText } from "@/lib/finance/kontoauszug-texte";
 import { buildOperatingGuvHoverText } from "@/lib/finance/guv-breakdown";
 import { buildFinanzSeiteModell, startAufteilung, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
 import type { KontoauszugZeile } from "@/lib/finance/kontoauszug";
-import { ALLES_PUFFER_ANTEIL, pflichtKaderFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { ALLES_PUFFER_ANTEIL, pflichtKaderFuer, vereinbarterGehaltsTopf, vorstandBereichText, vorstandStufenBereiche, vorstandStufenFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { vorstandFordertAlleAufEineKarte } from "@/lib/finance/vorstand-budget-aktionen";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -533,13 +533,9 @@ function BudgetsAnsicht({
       setDraft(null);
     }
   };
-  const stufenText: Array<[number, string]> = [
-    [1, "ab 7,5"],
-    [0.9, "5 bis 7,5"],
-    [0.8, "3 bis 5"],
-    [0.7, "1,5 bis 3"],
-    [0.5, "unter 1,5"],
-  ];
+  // Dieselbe Leiter wie die Buchung und das Budget-Gespräch (Stempel `notReserve`: 100 % ab 5,0), keine zweite Tabelle.
+  const stufenText: Array<[number, string]> = vorstandStufenBereiche(vorstandStufenFuer(gameState)).map((b) => [b.anteil, vorstandBereichText(b)]);
+  const vereinbart = vereinbarterGehaltsTopf(gameState, m.teamId, s.gehalt.gesamt);
   const tGes = Math.max(s.investition.gesamt, s.investition.ausgegeben, 0.01);
   const gGes = Math.max(h.tragbaresGehalt, s.gehalt.ausgegeben, s.gehalt.gesamt, 0.01);
   const lo = s.lockerung;
@@ -665,8 +661,17 @@ function BudgetsAnsicht({
             </span>
           </div>
           <div className="fin-herl">
-            <Zeile l={<>Erwarteter Sponsor<small>0,92 × Anker des Vertrags</small></>} w={C(h.sponsorErwartung)} />
-            <Zeile l={<>Gehalt bei Soll-Kader<small>Zielgehalt des Teams</small></>} w={C(h.zielgehalt)} />
+            {h.festeEinnahmen != null ? (
+              <>
+                <Zeile l={<>Feste Einnahmen<small>{h.draftGeldFaktor ? `Ligageld und Sponsor × ${zahl(h.draftGeldFaktor, 1)} Startgeld im Draft` : "Ligageld und Sponsor"}</small></>} w={C(h.festeEinnahmen)} />
+                <Zeile l={<>Gehalt bei Soll-Kader<small>hebt die Basis höchstens um 10 %</small></>} w={C(h.zielgehalt)} />
+              </>
+            ) : (
+              <>
+                <Zeile l={<>Erwarteter Sponsor<small>0,92 × Anker des Vertrags</small></>} w={C(h.sponsorErwartung)} />
+                <Zeile l={<>Gehalt bei Soll-Kader<small>Zielgehalt des Teams</small></>} w={C(h.zielgehalt)} />
+              </>
+            )}
             <Zeile l="= tragbares Gehalt" w={C(h.tragbaresGehalt)} sum />
             <Zeile l={`× Freigabe ${Math.round(s.gehalt.quote * 100)} %`} w={C(h.gehaltsbudgetVorUmschichten)} />
             {Math.abs(s.umschichten.aktuell) > 0.004 ? (
@@ -691,6 +696,11 @@ function BudgetsAnsicht({
           </div>
           {gUeber ? (
             <div className="fin-txt is-acht">Über dem Budget: keine neuen Verträge, keine Erhöhung. Kein Zwangsverkauf.</div>
+          ) : null}
+          {h.ohneEinnahmen ? (
+            <div className="fin-txt" data-testid="fin-gehalt-vorlaeufig">Vorläufig ohne Sponsor. Nach der Sponsorwahl rechnet der Vorstand mit den festen Einnahmen neu.</div>
+          ) : vereinbart != null ? (
+            <div className="fin-txt" data-testid="fin-gehalt-vereinbart">Im Budget-Gespräch standen {C(vereinbart)}. Sponsorwahl, Kader und Draft-Ende rechnen den Topf neu.</div>
           ) : null}
         </div>
       </div>

@@ -2,6 +2,7 @@
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { pronomen } from "@/lib/text/pronomen";
 import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
+import { ohneUeberlappung } from "@/lib/foundation/ohne-ueberlappung";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { getBelastungsPauseMatchdayId } from "@/lib/fatigue/fatigue-injury-service";
 import { applyTeamCashPatch } from "@/lib/foundation/apply-team-cash-patch";
@@ -6483,6 +6484,7 @@ export function useFoundationShellRouterBodyScope({
     antwort: "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen" | "nachbessern",
     betrag?: number,
     raten?: { raten: number; sofort: number },
+    klauseln?: import("@/lib/data/olyDataTypes").AngebotKlauseln | null,
   ): Promise<{ ok: boolean; reason: string | null }> {
     if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
       showReadOnlyNotice();
@@ -6503,6 +6505,7 @@ export function useFoundationShellRouterBodyScope({
           angebotId,
           ...(betrag != null ? { betrag } : {}),
           ...(raten && raten.raten > 0 ? { raten: raten.raten, sofort: raten.sofort } : {}),
+          ...(klauseln !== undefined ? { klauseln } : {}),
           source: readMeta.source,
         })),
       });
@@ -6526,13 +6529,13 @@ export function useFoundationShellRouterBodyScope({
    * Wunschvorschlag des Verkaeufers (21.12., Stempel `verhandlungGeduld`, nur lesen): Richtpreis, Kassenlage, Geduld und Sperre des Teams gegenueber dem aktiven Team.
    * Kein Schreibweg, kein Neuladen des Spielstands.
    */
-  async function wunschFuerSpieler(playerId: string): Promise<import("@/lib/market/angebot-verhandlung").VerhandlungsWunsch | null> {
+  async function wunschFuerSpieler(playerId: string, probe?: { klauseln: import("@/lib/data/olyDataTypes").AngebotKlauseln | null; betrag?: number | null }): Promise<import("@/lib/market/angebot-verhandlung").VerhandlungsWunsch | null> {
     if (!activeManagerTeamId || readMeta.source === "prisma") return null;
     try {
       const response = await fetch("/api/transfermarkt/angebote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, aktion: "wunsch", playerId, source: readMeta.source })),
+        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, aktion: "wunsch", playerId, ...(probe ? { klauseln: probe.klauseln, betrag: probe.betrag ?? undefined } : {}), source: readMeta.source })),
       });
       const payload = (await response.json()) as { success?: boolean; wunsch?: import("@/lib/market/angebot-verhandlung").VerhandlungsWunsch };
       return response.ok && payload.success && payload.wunsch ? payload.wunsch : null;
@@ -6545,7 +6548,7 @@ export function useFoundationShellRouterBodyScope({
    * Angebot fuer einen Spieler eines anderen Teams (20.12., Spielerprofil, Stempel `angebotVorgang`): POST, dann den Spielstand neu laden. Immer das aktive
    * Team des Managers als Kaeufer; der Server reserviert den Betrag und prueft alles (Regel, Fenster, Budget, Grenzen).
    */
-  async function bieteFuerSpieler(playerId: string, betrag: number, raten?: { raten: number; sofort: number }): Promise<{ ok: boolean; reason: string | null }> {
+  async function bieteFuerSpieler(playerId: string, betrag: number, raten?: { raten: number; sofort: number }, klauseln?: import("@/lib/data/olyDataTypes").AngebotKlauseln | null): Promise<{ ok: boolean; reason: string | null }> {
     if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
       showReadOnlyNotice();
       return { ok: false, reason: "not_available" };
@@ -6565,6 +6568,7 @@ export function useFoundationShellRouterBodyScope({
           playerId,
           betrag,
           ...(raten && raten.raten > 0 ? { raten: raten.raten, sofort: raten.sofort } : {}),
+          ...(klauseln ? { klauseln } : {}),
           source: readMeta.source,
         })),
       });
@@ -6574,6 +6578,40 @@ export function useFoundationShellRouterBodyScope({
       return { ok: true, reason: null };
     } catch {
       return { ok: false, reason: "network_error" };
+    }
+  }
+
+  /**
+   * SPIELERGESPRAECH (S5, 21.12., Stempel `verhandlungSpieler`): lesen (kein Neuladen) und die Runden Bieten, Gegenforderung annehmen, Standard-Konditionen. Immer das
+   * aktive Team des Managers als Kaeufer; Gehalt, Laufzeit und Rolle bringt nur das Gebot mit, alles andere liest der Server aus dem Vorgang.
+   */
+  async function spielerGespraechAktion(
+    angebotId: string,
+    aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard",
+    daten?: { gehalt: number; laufzeit: number; rolle: string; klausel?: boolean },
+  ): Promise<{ ok: boolean; reason: string | null; gespraech: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht | null }> {
+    if (!activeManagerTeamId || readMeta.source === "prisma") return { ok: false, reason: "not_available", gespraech: null };
+    if (aktion !== "spieler_lesen") {
+      if (readMeta.readOnly) {
+        showReadOnlyNotice();
+        return { ok: false, reason: "not_available", gespraech: null };
+      }
+      if (!canManageTeamId(activeManagerTeamId)) {
+        showTeamManagementLockedNotice();
+        return { ok: false, reason: "not_available", gespraech: null };
+      }
+    }
+    try {
+      const response = await fetch("/api/transfermarkt/angebote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, aktion, angebotId, ...(daten ?? {}), source: readMeta.source })),
+      });
+      const payload = (await response.json()) as { success?: boolean; error?: string | null; gespraech?: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht };
+      if (aktion !== "spieler_lesen") await loadSave(activeSaveId);
+      return { ok: Boolean(response.ok && payload.success), reason: payload.error ?? null, gespraech: payload.gespraech ?? null };
+    } catch {
+      return { ok: false, reason: "network_error", gespraech: null };
     }
   }
 
@@ -10556,9 +10594,8 @@ export function useFoundationShellRouterBodyScope({
       setGameState(nextGameState);
     };
 
-    const intervalId = window.setInterval(() => {
-      void pollLeagueSetupStatus();
-    }, 5000);
+    // Nie ein zweites Laden, solange das erste noch läuft: sonst verwirft `loadSave` jede Antwort als überholt (siehe `ohneUeberlappung`).
+    const intervalId = window.setInterval(ohneUeberlappung(pollLeagueSetupStatus), 5000);
 
     return () => {
       cancelled = true;
@@ -10602,9 +10639,7 @@ export function useFoundationShellRouterBodyScope({
       setGameState(nextGameState);
     };
 
-    const intervalId = window.setInterval(() => {
-      void pollArenaMatchdayResolveStatus();
-    }, 5000);
+    const intervalId = window.setInterval(ohneUeberlappung(pollArenaMatchdayResolveStatus), 5000);
 
     return () => {
       cancelled = true;
@@ -13629,6 +13664,7 @@ export function useFoundationShellRouterBodyScope({
     antworteAuslandsAngebot,
     antworteAngebot,
     bieteFuerSpieler,
+    spielerGespraechAktion,
     wunschFuerSpieler,
     ownerQuickSwitchTeams,
     passiveTeams,

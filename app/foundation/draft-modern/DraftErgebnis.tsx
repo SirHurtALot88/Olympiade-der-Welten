@@ -418,7 +418,7 @@ function Kaderstaerke({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
 // Kasse (rechts)
 // ---------------------------------------------------------------------------------------------------------------------
 
-function Kasse({ d, onWeiter, onZumMarkt }: { d: ErgebnisDaten; onWeiter: () => void; onZumMarkt: () => void }) {
+function Kasse({ d, onWeiter, onZumMarkt, marktOeffnet }: { d: ErgebnisDaten; onWeiter: () => void; onZumMarkt: () => void; marktOeffnet?: boolean }) {
   const q = d.kasse;
   const start = Math.max(0.0001, q.kasse + q.abloesen);
   const pAbl = Math.max(0, Math.min(100, (q.abloesen / start) * 100));
@@ -476,7 +476,7 @@ function Kasse({ d, onWeiter, onZumMarkt }: { d: ErgebnisDaten; onWeiter: () => 
           {d.vergleich.map(vgb)}
         </div>
         <div className="akt">
-          <button type="button" className="knopf" onClick={onZumMarkt} data-testid="draft-zum-markt">Zum Transfermarkt · {betragC(q.restbudget)} frei</button>
+          <button type="button" className="knopf" onClick={onZumMarkt} disabled={marktOeffnet} data-testid="draft-zum-markt">{marktOeffnet ? "Transfermarkt wird geöffnet …" : `Zum Transfermarkt · ${betragC(q.restbudget)} frei`}</button>
           <button type="button" className="knopf haupt" onClick={onWeiter} data-testid="draft-weiter">Weiter</button>
         </div>
       </div>
@@ -493,11 +493,13 @@ export function ErgebnisSeite({
   daten,
   onWeiter,
   onZumMarkt,
+  marktOeffnet,
 }: {
   k: DraftKontext;
   daten: ErgebnisDaten | null;
   onWeiter: () => void;
   onZumMarkt: () => void;
+  marktOeffnet?: boolean;
 }) {
   const a = k.ansicht;
   const [ansicht, setAnsicht] = useState<"team" | "liga">("team");
@@ -532,7 +534,7 @@ export function ErgebnisSeite({
         <>
           {ansicht === "team" ? <MeinKader k={k} d={daten} /> : <LigaUebersicht k={k} d={daten} />}
           <Kaderstaerke k={k} d={daten} />
-          <Kasse d={daten} onWeiter={onWeiter} onZumMarkt={onZumMarkt} />
+          <Kasse d={daten} onWeiter={onWeiter} onZumMarkt={onZumMarkt} marktOeffnet={marktOeffnet} />
         </>
       ) : (
         <section className="pan" style={{ gridColumn: "1 / -1" }}>
