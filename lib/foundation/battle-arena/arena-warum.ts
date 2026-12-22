@@ -95,6 +95,9 @@ function fasse(seite: WarumSeite, eigen: boolean): Fassung {
   return { seite, w, nebel, staerke: [von, bis], z, gesamt: [Math.round(von + posten), Math.round(bis + posten)] };
 }
 
+/** Ohne Binde in der Aufstellung kann trotzdem der Saison-Kapitän wirken: dann nicht „nicht gesetzt“ sagen. */
+const kapitaenName = (f: Fassung) => f.seite.daten.kapitaen ?? (Math.abs(f.z.kapitaen) >= 0.05 ? "Team-Kapitän" : "nicht gesetzt");
+
 const spanne = (s: [number, number]) => `${warumZahl(s[0], 0)}–${warumZahl(s[1], 0)}`;
 
 /** Spieler einer Seite als „Name 72 · Name 40–50“. */
@@ -207,8 +210,8 @@ export function baueWarum(e: WarumEingabe): WarumErgebnis | null {
         "kapitaen",
         "Kapitän",
         punkt((w) => w.kapitaen),
-        (f) => ({ text: f.seite.daten.kapitaen ?? "nicht gesetzt", art: "text" }),
-        beide((f) => (f.seite.daten.kapitaen ? `${f.seite.daten.kapitaen} als Kapitän: ${warumPlus(f.z.kapitaen, f.nebel ? 0 : 1)}.` : "Kein Kapitän gesetzt.")),
+        (f) => ({ text: kapitaenName(f), art: "text" }),
+        beide((f) => (f.seite.daten.kapitaen || Math.abs(f.z.kapitaen) >= 0.05 ? `${kapitaenName(f)}: ${warumPlus(f.z.kapitaen, f.nebel ? 0 : 1)}.` : "Kein Kapitän gesetzt.")),
       ),
     );
     for (const [id, titel, v, satz] of [
@@ -243,7 +246,9 @@ export function baueWarum(e: WarumEingabe): WarumErgebnis | null {
           }),
     ),
   );
-  zeilen.sort((a, b) => Math.abs(b.diff[0] + b.diff[1]) - Math.abs(a.diff[0] + a.diff[1]));
+  // Reihenfolge wie der Hauptgrund: nach den gespeicherten Werten, nicht nach der Mitte der gezeigten Spanne.
+  const rangfolge: string[] = gruende(mein, fremd).map((g) => g.id);
+  zeilen.sort((a, b) => rangfolge.indexOf(a.id) - rangfolge.indexOf(b.id));
   const summe = zeile(
     "summe",
     "Team-Wert",
@@ -253,7 +258,8 @@ export function baueWarum(e: WarumEingabe): WarumErgebnis | null {
   );
   const skala = Math.max(20, ...[...zeilen, summe].flatMap((z) => z.diff.map(Math.abs)));
   return {
-    ...urteilSatz(e, mein, fremd, simulation),
+    // Nebensätze nur über Posten, deren gezeigte Spanne die Richtung ohnehin hergibt (sonst verriete der Satz die Eignung).
+    ...urteilSatz(e, mein, fremd, simulation, new Set([...zeilen, summe].filter((z) => z.diff[0] < 0 && z.diff[1] > 0).map((z) => z.id))),
     simulation,
     zeilen,
     summe,
@@ -287,7 +293,7 @@ function hauptSatz(g: Grund, vorn: { name: string; du: boolean }, anteil: number
     case "staerke":
       return `${wer} war ${anteil > 0.15 ? "klar" : "etwas"} stärker besetzt.`;
     case "form":
-      return vorn.du ? "Du hattest die bessere Form und die besseren Karten." : `${vorn.name} hatte die bessere Form und die besseren Karten.`;
+      return `Form und Formkarten sprachen für ${vorn.du ? "dich" : vorn.name}.`;
     case "kapitaen":
       return vorn.du ? "Dein Kapitän hat den Unterschied gemacht." : `Der Kapitän von ${vorn.name} hat den Unterschied gemacht.`;
     case "ermuedung":
@@ -299,7 +305,7 @@ function hauptSatz(g: Grund, vorn: { name: string; du: boolean }, anteil: number
   }
 }
 
-function urteilSatz(e: WarumEingabe, mein: Fassung, fremd: Fassung, simulation: boolean): { kopf: string; satz: string } {
+function urteilSatz(e: WarumEingabe, mein: Fassung, fremd: Fassung, simulation: boolean, offen: ReadonlySet<string>): { kopf: string; satz: string } {
   const dabei = e.ich !== null;
   const blick = e.ich === "rechts" ? "rechts" : "links";
   const gewonnen = e.ausgang == null ? null : e.ausgang === "remis" ? "remis" : e.ausgang === blick ? "ja" : "nein";
@@ -321,14 +327,21 @@ function urteilSatz(e: WarumEingabe, mein: Fassung, fremd: Fassung, simulation: 
   const vorn = meinVorn ? meinTeam : fremdTeam;
   const vorteil = meinVorn ? 1 : -1;
   // der größte Posten, der in dieselbe Richtung wie der Gesamtunterschied zeigt
-  const haupt = liste.find((g) => g.diff * vorteil > 0.5) ?? null;
-  const zweit = haupt ? liste.find((g) => g !== haupt && g.diff * vorteil > 0.5 && Math.abs(g.diff) >= 0.25 * Math.abs(haupt.diff)) ?? null : null;
-  const gegen = haupt ? liste.find((g) => g.diff * vorteil < 0 && Math.abs(g.diff) >= 0.3 * Math.abs(haupt.diff)) ?? null : null;
+  const haupt = liste.find((g) => !offen.has(g.id) && g.diff * vorteil > 0.5) ?? null;
+  const zweit = haupt ? liste.find((g) => g !== haupt && !offen.has(g.id) && g.diff * vorteil > 0.5 && Math.abs(g.diff) >= 0.25 * Math.abs(haupt.diff)) ?? null : null;
+  const gegen = haupt ? liste.find((g) => !offen.has(g.id) && g.diff * vorteil < 0 && Math.abs(g.diff) >= 0.3 * Math.abs(haupt.diff)) ?? null : null;
   const spiel = simulation ? "im Spiel selbst" : "in der Wertung";
 
   if (gleich) {
     const rest = gewonnen === "remis" ? "" : ` Entschieden hat es sich ${spiel}.`;
     return { kopf, satz: `Vor dem Anpfiff waren beide etwa gleich stark.${rest}` };
+  }
+  // Nebel: ist aus den gezeigten Spannen nicht zu erkennen, wer vorn lag, behauptet der Satz es auch nicht.
+  if (offen.has("summe")) {
+    const klar = liste.find((g) => !offen.has(g.id) && Math.abs(g.diff) >= 0.03 * mittel);
+    const nah = dabei ? "Insgesamt lagt ihr nah beieinander." : "Insgesamt lagen beide nah beieinander.";
+    if (klar) return { kopf, satz: `${hauptSatz(klar, klar.diff > 0 ? meinTeam : fremdTeam, 0)} ${nah}` };
+    return { kopf, satz: gewonnen === "remis" ? "Vor dem Anpfiff lagen beide nah beieinander, und so ging es auch aus." : `Vor dem Anpfiff lagen beide nah beieinander. Entschieden hat es sich ${spiel}.` };
   }
   const sieger = e.ausgang === "remis" || e.ausgang == null ? null : e.ausgang === blick ? "mein" : "fremd";
   if (!haupt) return { kopf, satz: "Der Vorsprung kam aus vielen kleinen Dingen." };

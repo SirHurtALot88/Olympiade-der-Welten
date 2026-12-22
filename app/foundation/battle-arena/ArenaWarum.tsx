@@ -103,14 +103,18 @@ export default function ArenaWarum({
       ))}
       <p>
         {k.length ? (
-          <>
-            <b>{k.map((c) => `${c.wert < 0 ? "Minuskarte" : "Pluskarte"} ${kartenFarbName(c.farbe)}`).join(", ")}</b>
-            von {k.map((c) => c.spieler).join(", ")}
-          </>
+          k.map((c, i) => (
+            <span key={i}>
+              <b>
+                {c.wert < 0 ? "Minuskarte" : "Pluskarte"} {kartenFarbName(c.farbe)}
+              </b>
+              von {c.spieler}
+            </span>
+          ))
         ) : (
-          <>
+          <span>
             <b>Keine Karte gespielt</b>ohne Einfluss
-          </>
+          </span>
         )}
       </p>
     </div>
@@ -150,7 +154,7 @@ export default function ArenaWarum({
           <p className="ue">So lief es an den Brettern · Eignung und Ergebnis</p>
           {bretter.map((b, i) => (
             <div key={i} className="bz">
-              <span className={`s ${b.links.gewonnen ? "gew" : ""}`}>
+              <span className={`s ${b.links.gewonnen ? "gew" : ""} ${b.links.name.length > 16 ? "lang" : ""}`}>
                 <b>{b.links.name}</b>
                 <small>
                   {b.links.aussenseiter ? <i className="mk2">Außenseiter</i> : null}
@@ -161,7 +165,7 @@ export default function ArenaWarum({
                 <small>{b.titel}</small>
                 <b>{b.stand}</b>
               </span>
-              <span className={`s re ${b.rechts.gewonnen ? "gew" : ""}`}>
+              <span className={`s re ${b.rechts.gewonnen ? "gew" : ""} ${b.rechts.name.length > 16 ? "lang" : ""}`}>
                 <b>{b.rechts.name}</b>
                 <small>
                   {b.rechts.aussenseiter ? <i className="mk2">Außenseiter</i> : null}
@@ -172,7 +176,7 @@ export default function ArenaWarum({
           ))}
         </div>
       ) : null}
-      <p className="hw">Maus auf eine Zeile im Vergleich: Einzelheiten je Spieler</p>
+      {bretter.length ? null : <p className="hw">Maus auf eine Zeile im Vergleich: Einzelheiten je Spieler</p>}
     </div>
   );
 }

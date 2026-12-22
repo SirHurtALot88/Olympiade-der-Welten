@@ -45,6 +45,30 @@ describe("baueWarum", () => {
     expect(d.satz).toContain("Verloren hast du es im Spiel selbst.");
   });
 
+  it("Nebensatz verrät nichts über eine Spanne, deren Richtung offen ist", () => {
+    const d = baueWarum({
+      // eigene Stärke 100, Gegner nur als 90–120 bekannt (wahr: 110): kein „trotz stärkerer Aufstellung“
+      links: seite("ich", teile({ staerke: 100, form: 30, gesamt: 130 }), exakt(40, 30, 30)),
+      rechts: seite("geg", teile({ staerke: 110, form: -5, gesamt: 105 }), grob(30, 3)),
+      ich: "links",
+      ausgang: "links",
+      disziplin: "Schach",
+    })!;
+    expect(d.satz).toBe("Form und Formkarten sprachen für dich.");
+  });
+
+  it("offener Gesamtvergleich unter Nebel: keine Aussage, wer stärker besetzt war", () => {
+    const d = baueWarum({
+      links: seite("ich", teile({ staerke: 160, gesamt: 149 }), exakt(80, 40, 40)),
+      rechts: seite("geg", teile({ staerke: 145, gesamt: 140 }), grob(50, 3)),
+      ich: "links",
+      ausgang: "remis",
+      disziplin: "Schach",
+    })!;
+    expect(d.satz).not.toContain("stärker");
+    expect(d.satz).toContain("nah beieinander");
+  });
+
   it("Außenseiter-Sieg: nennt, dass der Gegner vorn lag", () => {
     const d = baueWarum({
       links: seite("ich", teile({ staerke: 110, gesamt: 112 }), exakt(40, 40, 30)),
