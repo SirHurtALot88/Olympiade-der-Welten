@@ -513,6 +513,25 @@ export function sterneKurzstand(gameState: GameState, teamId: string): null | {
   return { markeName: c.name, ziel, rang: rang == null ? null : Math.round(rang), naechsteMarke, garantieGebucht: sponsorCashStand(gameState, teamId).sockelGebucht };
 }
 
+/** Das Sponsorziel des unterschriebenen Vertrags in Kachel-Kuerze (Draft, 22.12.); `null` ohne Vertrag oder ohne Ziel. */
+export function sterneZielKachel(gameState: GameState, teamId: string): { gross: string; klein: string; titel: string } | null {
+  const c = getTeamSponsorContract(gameState, teamId);
+  const profil = c?.sponsorTopf?.sterne;
+  const kurz = sterneKurzstand(gameState, teamId);
+  const z = kurz?.ziel;
+  if (!profil || !z) return null;
+  const zahl = String(z.ziel).replace(".", ",");
+  const [gross, klein] = {
+    farbplatz: [`Top ${zahl}`, `in ${SPONSOR_FARBE_LABEL[profil.hausfarbe]}`],
+    aushaengeschild: [`Top ${zahl}`, "PP-Sammler"],
+    werbegeld: [`${zahl} C`, "Werbegeld"],
+    entwicklung: [zahl, "Spieler besser"],
+    saisonergebnis: [`${zahl} C`, "Ergebnis"],
+    termine: [zahl, z.ziel === 1 ? "Termin" : "Termine"],
+  }[z.typ];
+  return { gross: gross!, klein: klein!, titel: `${kurz!.markeName}: ${z.aufgabe} ${z.wasZaehlt}` };
+}
+
 /** Quote einer Rang-Marke fuer Texte ("52 %"), aus derselben Tabelle. */
 export function trefferquote(e: number, rang: number, n: number, saison1: boolean): number {
   return Math.round(rangKumuliert(e, rang, n, saison1) * 100);

@@ -8,10 +8,12 @@ Nur neue Spiele. Rückweg `OLY_START_ZIELE=alt` (ab dem nächsten gewerteten Spi
 1. Vorstand: Rangziel und Bereichsziel ansehen, Budget-Gespräch unterschreiben.
 2. Sponsor wählen.
 3. Scouting (überspringbar).
-4. Draft. Die Ziele stehen neben dem Brett.
+4. Draft. Vorstandsziel und Sponsorziel stehen als Kacheln neben dem Brett (Details beim Darüberfahren).
 5. Danach der geführte Weg wie bisher (Kapitän, Training, Einsatzliste). Kaderabhängige Zahlen der Sponsorziele stehen am ersten Spieltag fest.
 
-Der Draft wartet auf Vorstand und Sponsor jedes Menschen, der beides selbst führt (delegiert: die KI erledigt es).
+Der Draft wartet auf Vorstand und Sponsor jedes Menschen, der beides selbst führt (delegiert: die KI erledigt es). Nach der Unterschrift führt auch der große Knopf oben (Leertaste) erst ins Scouting, von dort zum Draft.
+
+Online gilt dasselbe; Test mit zwei Menschen: `tests/start-ziele-zwei-menschen.test.ts`. Die festgeschriebenen Ziele (`seasonState.startZielStand`) kommen beim Speichern immer vom Server.
 
 ## Festlegungen (PM, 22.12.)
 - Rangziel und Farbziel stehen mit der Wahl fest und ändern sich durch den Draft nicht. Wer gut draftet, schafft sein Ziel leichter.

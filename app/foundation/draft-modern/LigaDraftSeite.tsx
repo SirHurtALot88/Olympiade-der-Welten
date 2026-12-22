@@ -13,6 +13,7 @@
  * existiert (Standard seit der Abnahme 19.11.; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg auf den alten Hintergrund-Draft).
  */
 import { START_ZIEL_BEREICH_NAME, startZielFuer } from "@/lib/board/start-ziele-stand";
+import { sterneZielKachel } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { ligaStufenSchwellenFuerMarkt, stufenFarbe, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
 import { OVR_SPALTE, ovrAusEignungen, ovrAusSicht } from "./draft-ovr";
 import { baueKartenfarbenLage } from "./DraftMeinKopf";
@@ -413,17 +414,20 @@ export default function LigaDraftSeite({
   const stil = hoehe != null ? ({ ["--tmk-hoehe" as string]: `${hoehe}px` } as CSSProperties) : undefined;
   /* START-ZIELE (22.12.): wonach gekauft wird, bleibt beim Draften sichtbar. */
   const startZiel = mein ? startZielFuer(gameState, mein.teamId) : null;
+  const sponsorZiel = mein && startZiel ? sterneZielKachel(gameState, mein.teamId) : null;
   /* Die Zahlen des Drafts als offizielle Kennzahl-Kacheln in der zweiten Kopfzeile. */
   const draftKacheln: SeitenKachel[] = ansicht
     ? [
-        { id: "runde", label: "Runde", gross: ansicht.status === "fertig" ? "–" : String(ansicht.runde), klein: `von ${ansicht.regeln.maxRunden}`, titel: "Die laufende Draft-Runde.", testId: "draft-kachel-runde" },
-        { id: "picks", label: "Picks", gross: String(ansicht.picks), klein: "gemacht", titel: "So viele Spieler wurden im Draft schon gezogen.", testId: "draft-kachel-picks" },
+        { id: "runde", label: "Runde", gross: ansicht.status === "fertig" ? "–" : String(ansicht.runde), klein: sponsorZiel ? `von ${ansicht.regeln.maxRunden} · ${ansicht.picks} ${ansicht.picks === 1 ? "Pick" : "Picks"}` : `von ${ansicht.regeln.maxRunden}`, titel: "Die laufende Draft-Runde.", testId: "draft-kachel-runde" },
+        /* Die Zeile fasst fuenf Kacheln: mit dem Sponsorziel rutscht die Pick-Zahl in die Runden-Kachel. */
+        ...(sponsorZiel ? [] : [{ id: "picks", label: "Picks", gross: String(ansicht.picks), klein: "gemacht", titel: "So viele Spieler wurden im Draft schon gezogen.", testId: "draft-kachel-picks" }]),
         ...(mein
           ? [
               { id: "frei", ...draftGeldKachel(mein), testId: "draft-kachel-frei" },
               ...(startZiel
                 ? [{ id: "ziel", label: "Vorstandsziel", gross: `Top ${startZiel.rang}`, klein: `${START_ZIEL_BEREICH_NAME[startZiel.bereich]} Top ${startZiel.bereichRang}`, titel: `Der Vorstand erwartet Gesamtrang ${startZiel.rang} oder besser und in ${START_ZIEL_BEREICH_NAME[startZiel.bereich]} einen Platz unter den besten ${startZiel.bereichRang}.`, testId: "draft-kachel-ziel" }]
                 : []),
+              ...(sponsorZiel ? [{ id: "sponsorziel", label: "Sponsorziel", ...sponsorZiel, testId: "draft-kachel-sponsorziel" }] : []),
               { id: "kader", label: "Mein Kader", gross: String(mein.kader), klein: `Pflicht ${ansicht.regeln.minKader}`, titel: "Spieler in deinem Kader, klein der Pflichtkader.", testId: "draft-kachel-kader" },
             ]
           : []),

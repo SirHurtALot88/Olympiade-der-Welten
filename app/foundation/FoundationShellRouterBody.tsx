@@ -854,6 +854,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const startStand = startSchritteStand(gameState, activeManagerTeamId);
   // Vorstand und Sponsor erledigt: kein zweites Mal durchs Gespraech, „Zum Draft“ fuehrt direkt ans Brett.
   const startErledigt = startStand != null && !startStand.vorstandOffen && !startStand.sponsorOffen;
+  // Nach der Unterschrift fuehrt der grosse Knopf (und damit die Leertaste) erst ins Scouting, von dort zum Draft.
+  const startSchluessel = `${activeSaveId}:${activeManagerTeamId}`;
+  const [startScoutingGesehen, setStartScoutingGesehen] = useState<string | null>(null);
+  if (startErledigt && activeView === "scoutingCenterV2" && startScoutingGesehen !== startSchluessel) setStartScoutingGesehen(startSchluessel);
   const geheZuStartSchritt = (schritt: "vorstand" | "sponsor" | "scouting" | "draft") => {
     if (schritt === "vorstand" || schritt === "draft") {
       // Kopfzeile nicht auf der Sponsoren- oder Scouting-Seite stehen lassen.
@@ -1253,8 +1257,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             const schritt = startStand.vorstandOffen ? "vorstand" : "sponsor";
             return { label: schritt === "vorstand" ? "Zum Vorstand" : "Sponsor wählen", title: "Kommt vor dem Draft", statusClass: "is-ready", onClick: () => geheZuStartSchritt(schritt) };
           }
+          if (quelle === "draft-hinweis" && startErledigt && activeView !== "scoutingCenterV2" && startScoutingGesehen !== startSchluessel) {
+            return { label: "Zum Scouting", title: "Kommt vor dem Draft", statusClass: "is-ready", onClick: () => geheZuStartSchritt("scouting") };
+          }
           if (quelle === "draft-hinweis") {
-            return { label: "Zum Draft", title: "Der Draft wartet auf dich", statusClass: "is-ready", onClick: ligaDraftTor.oeffnen };
+            return { label: "Zum Draft", title: "Der Draft wartet auf dich", statusClass: "is-ready", onClick: startErledigt ? () => geheZuStartSchritt("draft") : ligaDraftTor.oeffnen };
           }
           if (quelle === "einsatzliste" && einsatzlisteAbgabe) {
             return { label: einsatzlisteAbgabe.label, title: einsatzlisteAbgabe.title, statusClass: einsatzlisteAbgabe.statusClass, onClick: einsatzlisteAbgabe.onClick, busy: einsatzlisteAbgabe.busy, plan: taktPlan };
