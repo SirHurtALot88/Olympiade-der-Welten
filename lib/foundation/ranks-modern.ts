@@ -28,7 +28,7 @@ import { getTeamLogoModel, getPlayerPortraitMediaModel, getPlayerPortraitInitial
 import { baueStufenSchwellen, stufenKlasseFuer, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { getEffectiveScoutingLevel } from "@/lib/scouting/scouting-reveal-state";
-import { buildSeasonDisciplinePlayerCountMap } from "@/lib/season/season-discipline-schedule";
+import { buildSeasonDisciplinePlayerCountMap, buildSeasonDisciplinePlayerCountsMap } from "@/lib/season/season-discipline-schedule";
 import { getLeagueOf } from "@/lib/season/league-split";
 import type { DuellZelle } from "@/lib/season/saisonstand-modern-logik";
 
@@ -49,7 +49,15 @@ export const RANKS_BESTE = 6;
 /** Mehr Zeilen als diese zeigt die Spielerliste nicht (der Rest ist per Filter erreichbar). */
 export const RANKS_SPIELER_LIMIT = 120;
 
-export type RanksDisziplin = { id: string; name: string; achse: RanksAchse; spielerJeTeam: number | null };
+export type RanksDisziplin = {
+  id: string;
+  name: string;
+  achse: RanksAchse;
+  /** Kadergroesse des naechsten offenen Vorkommens. */
+  spielerJeTeam: number | null;
+  /** Kadergroessen aller Vorkommen dieser Saison; ihre Summe bestimmt die Spaltenfolge im Bereich. */
+  spielerSaison?: number[];
+};
 
 export type RanksTeam = {
   teamId: string;
@@ -150,18 +158,22 @@ export function baueRanksModell(input: {
   const nebelAus = isScoutingNebelAus(gameState);
   const zaehlerJeDisziplin = buildSeasonDisciplinePlayerCountMap(gameState);
 
+  /* Spaltenfolge (Chris, 22.12.): Bereich fest, darin die meisten Spieler der ganzen Saison (beide Vorkommen) zuerst. */
+  const saisonZahlen = buildSeasonDisciplinePlayerCountsMap(gameState);
+  const saisonSumme = (id: string) => (saisonZahlen.get(id) ?? []).reduce((summe, zahl) => summe + zahl, 0);
   const katalog = [...gameState.disciplines]
     .map((d, i) => ({ d, i }))
     .sort((a, b) => {
       const ka = RANKS_ACHSEN.indexOf(KATEGORIE_ACHSE[a.d.category] ?? "soc");
       const kb = RANKS_ACHSEN.indexOf(KATEGORIE_ACHSE[b.d.category] ?? "soc");
-      return ka - kb || (a.d.displayOrder ?? a.i) - (b.d.displayOrder ?? b.i);
+      return ka - kb || saisonSumme(b.d.id) - saisonSumme(a.d.id) || (a.d.displayOrder ?? a.i) - (b.d.displayOrder ?? b.i);
     });
   const disziplinen: RanksDisziplin[] = katalog.map(({ d }) => ({
     id: d.id,
     name: d.name,
     achse: KATEGORIE_ACHSE[d.category] ?? "soc",
     spielerJeTeam: zaehlerJeDisziplin.get(d.id) ?? d.playerCount ?? null,
+    spielerSaison: saisonZahlen.get(d.id),
   }));
 
   /* ---- Stärke: kanonische Rangfunktion, Summe der besten sechs je Disziplin, hier zum Mittel gemacht */

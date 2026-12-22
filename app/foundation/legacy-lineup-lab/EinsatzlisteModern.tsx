@@ -2674,6 +2674,7 @@ export default function EinsatzlisteModern(props: Props) {
             <EinsatzlisteKartenHand
               w={kartenWirkungJeSeite[seite]!}
               colorLabel={formSteuerung.colorLabel}
+              minuskarten={props.minuskarten ?? null}
               primaryId={formSteuerung.primarySelectedId}
               secondaryId={formSteuerung.secondarySelectedId}
               primaryFrei={new Set(formSteuerung.primaryOptions.map((o) => o.id))}

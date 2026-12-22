@@ -504,7 +504,7 @@ export default function KaderAnsichten(props: Props) {
                     </>
                   )}
                   {vorschau?.buyoutCost != null && vorschau.buyoutCost > 0 && (
-                    <div className="z"><span title={vorschau.aufloesung ? "Geht an niemanden; der Spieler ist danach sofort frei" : "Offener Vertrag, den der Verkäufer beim Verkauf auslöst"}>{vorschau.aufloesung ? `Abfindung (${vorschau.aufloesung.anteil != null ? `${Math.round(vorschau.aufloesung.anteil * 100)} % Restgehalt` : "halbes Restgehalt"})` : "Ausstiegsklausel"}</span><b className="t minus">−{betragC(vorschau.buyoutCost).replace("−", "")}</b></div>
+                    <div className="z"><span title={vorschau.aufloesung ? "Geht an niemanden; der Spieler ist danach sofort frei" : "Gehalt der restlichen Vertragszeit, das beim Verkauf noch abgezogen wird"}>{vorschau.aufloesung ? `Abfindung (${vorschau.aufloesung.anteil != null ? `${Math.round(vorschau.aufloesung.anteil * 100)} % Restgehalt` : "halbes Restgehalt"})` : "Ausstiegsklausel"}</span><b className="t minus">−{betragC(vorschau.buyoutCost).replace("−", "")}</b></div>
                   )}
                   <div className="z sum"><span>{vorschau?.aufloesung ? "Kosten der Auflösung" : heuteGeschaetzt ? "Erlös · heute geschätzt" : "Erlös"}</span><b className="t">{betragC(vorschau?.netProceeds ?? vorschau?.salePrice ?? null)}</b></div>
                   <div className="z"><span>gegen Kaufpreis</span><b className={`t ${(vorschau?.profit ?? 0) < 0 ? "minus" : "plus"}`}>{vorschau?.profit != null ? `${vorschau.profit >= 0 ? "+" : "−"}${de(Math.abs(vorschau.profit), 1)} C` : "—"}</b></div>

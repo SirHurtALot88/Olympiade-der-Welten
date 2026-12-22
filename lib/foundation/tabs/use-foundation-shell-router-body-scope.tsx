@@ -189,7 +189,7 @@ import {
   isTeamMatchdayLineupSubmitted,
   mergeTeamLineupDraftIntoGameState,
 } from "@/lib/foundation/matchday-lineup-readiness";
-import { buildFormCardSeasonUsageAudit } from "@/lib/lineups/legacy-lineup-modifiers";
+import { minuskartenFristFuer } from "@/lib/lineups/minuskarten-frist";
 import {
   formatLineupOperationalGapDetail,
   mergeFormCardPlansIntoGameState,
@@ -9397,6 +9397,16 @@ export function useFoundationShellRouterBodyScope({
     }
     return new Map();
   }, [fullPlayerRatingsById, rosterPlayers, shouldBuildPlayerRatings, shouldBuildTrainingView]);
+  // KOPFZEILE (Chris 22.12.): die Kennzahl-Kacheln stehen auf jedem Reiter, also brauchen sie überall dieselben Bewertungen vom Server.
+  // Ohne das zeigten Reiter ohne Bewertungen (z. B. die Inbox) in der Kaderstärke die alten Grundwerte. Gecacht wie die Seiten-Slices.
+  const kopfRatingsSlice = useSeasonRatingsSlice({
+    enabled: activeView !== "matchdayArena" && Boolean(activeSaveId) && activeSaveId !== "loading-save",
+    saveId: activeSaveId,
+    seasonId: gameState.season.id,
+    contentSignature: seasonContentSignature,
+    source: readMeta.source,
+  });
+  const kopfRatingsById = kopfRatingsSlice.ratingsById.size > 0 ? kopfRatingsSlice.ratingsById : playerRatingsById;
   const {
     ppAreaRows,
     seasonHistorySnapshots,
@@ -11161,13 +11171,8 @@ export function useFoundationShellRouterBodyScope({
     ) {
       warnings.push("formcards_assignment_optional");
     }
-    if (activeManagerTeamId) {
-      const formCardAudit = buildFormCardSeasonUsageAudit(gameState, gameState.season.id).rows.find(
-        (row) => row.teamId === activeManagerTeamId,
-      );
-      if ((formCardAudit?.unusedNegativeCards ?? 0) > 0) {
-        warnings.push("unused_negative_formcards");
-      }
+    if (activeManagerTeamId && (minuskartenFristFuer(gameState, activeManagerTeamId)?.heutePflicht ?? 0) > 0) {
+      warnings.push("unused_negative_formcards");
     }
     if ((gameState.scenarioMeta?.scenarioType ?? activeContextMeta?.scenarioType ?? "").includes("manager_multiplayer") && !activeContextMeta?.roomId) {
       warnings.push("room_not_connected");
@@ -13908,6 +13913,7 @@ export function useFoundationShellRouterBodyScope({
     playerProfileTab,
     playerProfileTrainingReadOnly,
     playerProfileTrainingRow,
+    kopfRatingsById,
     playerRatingsById,
     playerScope,
     playerSeasonPerformanceMap,

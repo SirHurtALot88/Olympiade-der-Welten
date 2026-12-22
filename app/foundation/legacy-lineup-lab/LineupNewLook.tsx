@@ -219,6 +219,8 @@ export type LineupNewLookProps = Pick<
    * (z. B. Read-Only-Kontexte ohne Formkarten), bleibt die Ansicht unverändert.
    */
   formCardControlsBySide?: { d1: NlDisciplineFormCardControl; d2: NlDisciplineFormCardControl } | null;
+  /** Minuskarten-Frist (22.12.): ab wann jedes Mal eine liegen muss; `pflicht` = schon heute. */
+  minuskarten?: { hinweis: string; pflicht: boolean } | null;
   onAssignDisciplineFormCard?: (
     side: "d1" | "d2",
     slot: "primary" | "secondary",

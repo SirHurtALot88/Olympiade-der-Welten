@@ -573,6 +573,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   playerProfileTab,
   playerProfileTrainingReadOnly,
   playerProfileTrainingRow,
+  kopfRatingsById,
   playerRatingsById,
   playerScope,
   playerSeasonPerformanceMap,
@@ -1231,8 +1232,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             <FoundationKopfKennzahlen
               gameState={gameState}
               teamId={eigenesId}
-              playerRatingsById={playerRatingsById}
+              playerRatingsById={kopfRatingsById}
               kasseLabel={kasse != null ? formatNlCoins(kasse) : null}
+              onOpenFinanzen={() => setFoundationView("finances", setActiveView, { push: true })}
               onOpenRanks={() => {
                 merkeRanksEinsprung({ sicht: "spieler" });
                 setFoundationView("ranks", setActiveView, { push: true });

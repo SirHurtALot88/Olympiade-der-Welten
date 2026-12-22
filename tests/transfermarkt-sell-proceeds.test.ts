@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { RosterEntry } from "@/lib/data/olyDataTypes";
+import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { buildContractSalarySchedule } from "@/lib/market/contract-negotiation-preview";
 import {
   resolveOpenBuyoutCostForRoster,
@@ -69,5 +69,30 @@ describe("transfermarkt-sell-proceeds", () => {
     });
     expect(buyout).toBe(schedule.reduce((sum, row) => sum + row.salary, 0));
     expect(schedule[4]!.salary).toBeGreaterThan(schedule[0]!.salary);
+  });
+});
+
+/** Chris 22.12.: in einer Saison mit Gehalt je Spieltag zieht ein Verkauf (auch ueber den Vermittler) kein Restgehalt ab, auch ohne GELD_KREISLAUF-Stempel. */
+describe("Verkauf bei Gehalt je Spieltag", () => {
+  const laufendesSpiel = {
+    season: { id: "season-1", name: "Season 1", matchdayIds: ["matchday-1", "matchday-2"] },
+    seasonState: {
+      seasonId: "season-1",
+      finanzenJeSpieltag: { version: "v1", seasonId: "season-1" },
+      geldKreislauf: { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] },
+    },
+  } as unknown as GameState;
+
+  it("zieht nichts ab: der Verkaufspreis kommt voll an", () => {
+    const breakdown = resolveTransfermarktSellProceeds({
+      rosterEntry: makeRoster(),
+      grossSalePrice: 25,
+      purchasePrice: 20,
+      gameState: laufendesSpiel,
+    });
+
+    expect(breakdown.buyoutCost).toBe(0);
+    expect(breakdown.netProceeds).toBe(25);
+    expect(breakdown.netProfitVsPurchase).toBe(5);
   });
 });

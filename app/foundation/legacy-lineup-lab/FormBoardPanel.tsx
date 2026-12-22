@@ -100,6 +100,8 @@ export type FormBoardPanelProps = {
   formatFormCardColorLabel: (color: LegacyFormCardOption["color"]) => string;
   /** Neue Farbregel aktiv (alle + Farbträger) statt x2. */
   farbregelNeu?: boolean;
+  /** Minuskarten-Frist (22.12.). */
+  minuskarten?: { hinweis: string; pflicht: boolean } | null;
   formatFormCardOptionLabel: (card: LegacyFormCardOption, disciplineColor: LegacyFormCardOption["color"] | null) => string;
   formatNullableScore: (value: number | null) => string;
   resolveTeamDisciplineRank: (
@@ -160,6 +162,7 @@ export default function FormBoardPanel({
   formatFormCardColorLabel,
   formatFormCardOptionLabel,
   farbregelNeu = false,
+  minuskarten = null,
   formatNullableScore,
   resolveTeamDisciplineRank,
   getFormCardColorForCategory,
@@ -356,7 +359,7 @@ export default function FormBoardPanel({
       </div>
       <p className="legacy-lineup-form-board-hint">
         Beide Slots sind optional. F1 ± · F2 nur positiv. {farbregelNeu ? "Farbmatch (Karte = Disziplin-Bereich): voller Wert für alle, dazu ein Zusatz für Spieler dieser Klassenfarbe." : "Farbmatch (Karte = Disziplin-Bereich) verdoppelt den Kartenwert."}
-        {" "}Negative bis Saisonende abwerfen — offene Negative kosten Strafpunkte.
+        {" "}Alle Minuskarten müssen bis Saisonende gelegt sein, sonst gibt es Strafpunkte.{minuskarten ? ` Minus: ${minuskarten.hinweis}.` : ""}
       </p>
       {/*
         Saison-Ressourcen-Cockpit: eine Zeile, drei Budgets — Formkarten, Captain,

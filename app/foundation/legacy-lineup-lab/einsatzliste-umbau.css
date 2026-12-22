@@ -1501,3 +1501,14 @@
   font-size: 12.5px;
   color: var(--bc-leise);
 }
+
+/* ---------- Minuskarten-Frist im Kopf der Kartenhand (22.12.) ---------- */
+.elm .elm-hand__frist {
+  min-width: 0;
+  white-space: normal;
+  color: var(--bc-stumm);
+}
+.elm .elm-hand__frist.is-pflicht {
+  color: var(--bc-warn);
+  font-weight: 700;
+}

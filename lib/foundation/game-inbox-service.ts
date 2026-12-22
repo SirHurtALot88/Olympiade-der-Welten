@@ -35,7 +35,7 @@ import { buildMatchdaySummary } from "@/lib/foundation/matchday-summary";
 import { formatCockpitReason } from "@/lib/foundation/tabs/cockpit-ui-helpers";
 import { formatLocalePoints } from "@/lib/foundation/tabs/home-v2-ui-helpers";
 import { getFormCardFlowStatus } from "@/lib/foundation/form-card-flow";
-import { buildFormCardSeasonUsageAudit } from "@/lib/lineups/legacy-lineup-modifiers";
+import { minuskartenFristFuer, minuskartenPflichtText } from "@/lib/lineups/minuskarten-frist";
 import { isTeamMatchdayLineupComplete, isTeamMatchdayLineupSubmitted } from "@/lib/foundation/matchday-lineup-readiness";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { listOpenSponsorEvents } from "@/lib/sponsor/sponsor-event-service";
@@ -847,24 +847,23 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       }
     }
 
-    const formCardUsageAudit = buildFormCardSeasonUsageAudit(input.gameState, input.gameState.season.id).rows.find(
-      (row) => row.teamId === team.teamId,
-    );
-    if (controlMode === "manual" && (formCardUsageAudit?.unusedNegativeCards ?? 0) > 0) {
+    // Minuskarten (Chris, 22.12.): erst melden, wenn heute eine gelegt werden muss; vorher nur der Hinweis in der Einsatzliste.
+    const minusPflicht = controlMode === "manual" ? minuskartenPflichtText(minuskartenFristFuer(input.gameState, team.teamId)) : null;
+    if (minusPflicht) {
       items.push(
         createItem({
-          itemId: `formcards_negative_open:${input.saveId}:${input.gameState.season.id}:${team.teamId}`,
+          itemId: `formcards_negative_open:${input.saveId}:${input.gameState.season.id}:${input.gameState.matchdayState.matchdayId}:${team.teamId}`,
           saveId: input.saveId,
           seasonId: input.gameState.season.id,
           matchday: input.gameState.matchdayState.matchdayId,
           teamId: team.teamId,
           category: "task",
           severity: "warning",
-          title: "Negative Formkarten offen",
-          description: `${team.name}: ${formCardUsageAudit!.unusedNegativeCards} negative Karte(n) ungenutzt — am Saisonende drohen ${formCardUsageAudit!.negativePenaltyPoints} Strafpunkte.`,
+          title: minusPflicht.titel,
+          description: `${team.name}: ${minusPflicht.satz}`,
           targetView: "lineup",
           targetParams: { team: team.teamId, panel: "formcards" },
-          ctaLabel: "Formkarten prüfen",
+          ctaLabel: "Karten legen",
           source: "season_formcards",
           createdAt,
         }),

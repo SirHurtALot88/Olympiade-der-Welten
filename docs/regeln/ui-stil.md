@@ -235,3 +235,11 @@ Chris 21.12.: „was ich da nicht brauche, ist diese Bezeichnung so D2RS, D2PA. 
 - Ein Baustein, keine Kopien je Seite: `lib/foundation/use-tastatur-steuerung.ts` (einmal in der Foundation-Schale). Eine neue Liste markiert nur ihr Fenster: `{...tastenListe(zeilenSelektor, { haupt: true })}`, Seitenspalte `{...tastenBereich()}`, Reiter `{...tastenReiter()}` (`lib/foundation/tastatur-fenster.ts`).
 - ↑/↓ wirkt wie ein Klick auf die Zeile, Enter wie ein Klick auf den Namen (`NamenLink`). Die gewählte Zeile trägt `aria-selected`, `aria-current` oder `is-gewaehlt`.
 - Eingabefelder, Auswahllisten und offene Dialoge behalten ihre Tasten. Leertaste („Weiter") und Esc bleiben, wie sie sind. Arena und Einsatzliste markieren keine Fenster.
+
+## Ränge-Seite: Spaltenfolge nach Spielerzahl (Chris, 22.12.)
+
+„bitte in der reihenfolge der spieleranzahl beider diszis innerhalb der kategorie sortieren also TDM wäre 1. mit 11 spielern“
+
+- Die Bereiche bleiben in der Folge Power, Speed, Mental, Social. Innerhalb eines Bereichs steht die Disziplin mit den meisten Spielern der ganzen Saison (beide Vorkommen addiert) vorn; bei Gleichstand gilt die Katalogfolge.
+- Modell: `lib/foundation/ranks-modern.ts` (`buildSeasonDisciplinePlayerCountsMap`). Der Spaltenkopf nennt die Zahlen im Tooltip („5 + 6 = 11 Spieler“).
+
