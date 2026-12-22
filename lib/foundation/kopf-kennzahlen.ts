@@ -10,6 +10,7 @@
  * Liga (Skala Liga, weniger ist besser). Der Balken ist so lang wie das Gehalt, die Farbe sagt, ob es dafür günstig oder teuer ist.
  * Aus fremden Gehältern entsteht nur das Vergleichsfeld, nie eine einzelne Zahl.
  */
+import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
@@ -59,7 +60,7 @@ const endlich = (x: unknown): x is number => typeof x === "number" && Number.isF
 export function baueKopfKennzahlen(input: {
   gameState: GameState;
   teamId: string;
-  /** Bewertungen je Spieler (`ovrNormalized`); ohne sie gilt `player.ovr`. */
+  /** Bewertungen je Spieler (`ovrNormalized`); ohne sie ist der Wert unbekannt. */
   ovrVon: (playerId: string) => number | null | undefined;
   /** Marktwert je Spieler aus den Bewertungen (Vergleichsfeld „Liga“ des Kaderwerts, wie auf der Team-Seite). */
   mwVon: (playerId: string) => number | null | undefined;
@@ -78,8 +79,10 @@ export function baueKopfKennzahlen(input: {
   const ligaTeams = tier ? new Set(getLeagueTeamIds(gameState, tier)) : null;
 
   const verletzt = verletzteIdsVon(gameState);
+  // Nur die Bewertung, nie die Grundwerte des Spielers (`player.ovr`/`rating`): die sind alt und zeigten in Reitern ohne
+  // Bewertungen andere Zahlen als die Team-Seite (Chris 22.12.). Fehlt sie, steht „?“.
   const ovrFuer = (id: string): number | null => {
-    const v = ovrVon(id) ?? spielerVonId.get(id)?.ovr ?? spielerVonId.get(id)?.rating;
+    const v = ovrVon(id);
     return endlich(v) ? v : null;
   };
 
@@ -109,6 +112,9 @@ export function baueKopfKennzahlen(input: {
 
   const rahmen = kaufRahmen(gameState, teamId);
   const gehalt = gehaltsgeldAusStand(rahmen.stand, rahmen.pflichtKader);
+  // KAUF_ZUSAGE: dieselben Zahlen wie in „Geld & Freigabe“, das für Zugesagte Festgehaltene ist nicht mehr frei.
+  const gebunden = zusagenReserviert(gameState, teamId);
+  const ohneGebunden = (frei: number, betrag: number) => Math.round((betrag > 0 ? Math.max(0, frei - betrag) : frei) * 100) / 100;
   return {
     teamId,
     ligaName,
@@ -123,8 +129,8 @@ export function baueKopfKennzahlen(input: {
     feldOvr: ligaFeldJeKader(gameState, teamId, ovrVon),
     feldMw: ligaFeldJeKader(gameState, teamId, (id) => spielerVonId.get(id)?.marktwertAnzeige?.von ?? mwVon(id)),
     feldGehaltJeOvr,
-    transferFrei: rahmen.gedeckelt && endlich(rahmen.abloeseFrei) ? rahmen.abloeseFrei : null,
-    gehaltFrei: rahmen.gedeckelt && endlich(gehalt.frei) ? gehalt.frei : null,
+    transferFrei: rahmen.gedeckelt && endlich(rahmen.abloeseFrei) ? ohneGebunden(rahmen.abloeseFrei, gebunden.abloese) : null,
+    gehaltFrei: rahmen.gedeckelt && endlich(gehalt.frei) ? ohneGebunden(gehalt.frei, gebunden.gehalt) : null,
     gehaltUeber: rahmen.gedeckelt && gehalt.frei <= 0.004 && gehalt.ueber > 0 ? gehalt.ueber : null,
     gehaltHinweis: gehalt.erklaerung,
   };

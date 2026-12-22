@@ -7,6 +7,7 @@ import type { TransfermarktBuyExecuteResult, TransfermarktBuyPreview } from "@/l
 import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { vereinslosSofortLage } from "@/lib/market/vereinslos-sofort-kauf";
+import { zusageFensterLage } from "@/lib/market/kauf-zusage";
 import { foundationBrowserGameState } from "@/lib/persistence/foundation-browser-state-cache";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -42,6 +43,8 @@ type BuyRequestBody = {
   dryRun?: boolean;
   /** Regel `vereinslosSofort`: Vertragslosen sofort verpflichten, auch bei geschlossenem Fenster. */
   sofort?: boolean;
+  /** KAUF_ZUSAGE: nur Vorschau. Verhandlung mit einem Vertragslosen, der erst im nächsten Fenster kommt. */
+  fuerFenster?: boolean;
   source?: "sqlite" | "prisma";
   roomCode?: string | null;
   participantId?: string | null;
@@ -91,6 +94,7 @@ export async function POST(request: Request) {
       // nicht ein zweites Mal gebucht — siehe `executeLocalTransfermarktBuy`.
       idempotencyKey: typeof body.idempotencyKey === "string" ? body.idempotencyKey : undefined,
       sofort: body.sofort === true,
+      fuerFenster: body.fuerFenster === true && dryRun,
     };
 
     if (source === "prisma") {
@@ -122,7 +126,9 @@ export async function POST(request: Request) {
     }
 
     const phaseGate = evaluateGamePhaseAction(save.gameState, "buy_players");
-    if (!phaseGate.allowed && !(params.sofort && vereinslosSofortLage(save.gameState, playerId).moeglich)) {
+    // KAUF_ZUSAGE: verhandeln darf man auch bei geschlossenem Fenster (die Vorschau prüft, ob er vertragslos ist); gebucht wird hier nichts.
+    const nurVerhandlung = params.fuerFenster && zusageFensterLage(save.gameState) != null;
+    if (!phaseGate.allowed && !nurVerhandlung && !(params.sofort && vereinslosSofortLage(save.gameState, playerId).moeglich)) {
       return NextResponse.json(
         {
           success: false,

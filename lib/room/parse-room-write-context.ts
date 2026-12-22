@@ -144,6 +144,7 @@ const MARKET_PREVIEW_ERROR_OVERRIDES: Record<string, string> = {
   vorstand_gebaeude_sparauflage: "In der Sparauflage gibt der Vorstand keine Gebäude frei.",
   insufficient_cash: "Die Kasse reicht für diese Ablöse nicht. Erst verkaufen, dann verhandeln.",
   roster_limit_reached: "Der Kader ist voll.",
+  player_zugesagt_anderswo: "Er hat sich schon mit einem anderen Klub geeinigt.",
   market_value_missing: "Der Marktwert des Spielers fehlt.",
   salary_demand_missing: "Die Gehaltsforderung des Spielers fehlt.",
   player_not_found: "Der Spieler wurde nicht gefunden.",

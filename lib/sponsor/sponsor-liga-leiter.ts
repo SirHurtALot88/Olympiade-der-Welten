@@ -127,9 +127,12 @@ export const SPONSOR_TOPF_FAKTOR_JE_LIGA: Readonly<Record<LeagueTier, number>> =
  */
 export const SPONSOR_ZONE_AUFSTIEG_BONUS = 6;
 export const SPONSOR_ZONE_ABSTIEG_MALUS = 6;
-/** Liga 2, Endraenge 1..N (Aufstiegszone) — N ist diese Konstante. */
+/**
+ * Zonenbreite ohne Playoff: Liga 2 die ersten N Endraenge, Liga 1 die letzten N. Mit Auf-/Abstiegs-Playoff
+ * zaehlt die Leiter dieselben Plaetze wie die Tabelle (zwei feste plus zwei Playoff-Plaetze); die Breite
+ * reicht der Aufrufer als `zonenRaenge` herein (`sponsorZonenRaengeFuer`).
+ */
 export const SPONSOR_ZONE_AUFSTIEG_RANKS = 3;
-/** Liga 1, die letzten N Endraenge der Liga (Abstiegszone) — N ist diese Konstante. */
 export const SPONSOR_ZONE_ABSTIEG_RANKS = 3;
 
 /**
@@ -143,12 +146,13 @@ function sponsorZonenTermFuerRang(
   tier: LeagueTier | undefined,
   leagueSize: number,
   salaryFactor: number,
+  zonenRaenge?: number,
 ): number {
   if (!tier || !(leagueSize > 0) || !Number.isFinite(salaryFactor)) return 0;
-  if (tier === "liga2" && rank <= SPONSOR_ZONE_AUFSTIEG_RANKS) {
+  if (tier === "liga2" && rank <= (zonenRaenge ?? SPONSOR_ZONE_AUFSTIEG_RANKS)) {
     return SPONSOR_ZONE_AUFSTIEG_BONUS * salaryFactor;
   }
-  if (tier === "liga1" && rank > leagueSize - SPONSOR_ZONE_ABSTIEG_RANKS) {
+  if (tier === "liga1" && rank > leagueSize - (zonenRaenge ?? SPONSOR_ZONE_ABSTIEG_RANKS)) {
     return -SPONSOR_ZONE_ABSTIEG_MALUS * salaryFactor;
   }
   return 0;
@@ -159,9 +163,10 @@ function mitZonenTerm(
   leiter: readonly number[],
   tier: LeagueTier | undefined,
   salaryFactor: number,
+  zonenRaenge?: number,
 ): number[] {
   const leagueSize = leiter.length;
-  return leiter.map((wert, index) => wert + sponsorZonenTermFuerRang(index + 1, tier, leagueSize, salaryFactor));
+  return leiter.map((wert, index) => wert + sponsorZonenTermFuerRang(index + 1, tier, leagueSize, salaryFactor, zonenRaenge));
 }
 
 const clampRank = (rank: number, leagueSize: number = SPONSOR_LIGA_RANKS): number =>
@@ -243,9 +248,11 @@ export function sponsorLigaLeiter(input: {
    * (`sponsorZonenTermFuerRang`). Weggelassen (jeder heutige Aufrufer): beides bleibt inaktiv.
    */
   leagueTier?: LeagueTier;
+  /** Breite der Auf-/Abstiegszone, siehe `SPONSOR_ZONE_AUFSTIEG_RANKS`. */
+  zonenRaenge?: number;
 }): number[] {
   const basis = sponsorLigaLeiterOhneZonenTerm(input);
-  return mitZonenTerm(basis, input.leagueTier, input.salaryFactor);
+  return mitZonenTerm(basis, input.leagueTier, input.salaryFactor, input.zonenRaenge);
 }
 
 /**
@@ -286,6 +293,8 @@ export function sponsorKurvenLeiter(input: {
    * Ohne Angabe 32 — Legacy-Spielstaende ohne Liga-Split bleiben bit-identisch.
    */
   leagueSize?: number;
+  /** Breite der Auf-/Abstiegszone, siehe `SPONSOR_ZONE_AUFSTIEG_RANKS`. */
+  zonenRaenge?: number;
 }): number[] {
   const leagueSize = input.leagueSize ?? SPONSOR_LIGA_RANKS;
   const sockel = sponsorSockelFuerStartrang(input.startRank, leagueSize);
@@ -310,7 +319,7 @@ export function sponsorKurvenLeiter(input: {
   // Guardrail, kann bei den heutigen Referenzwerten (alle > 30) nicht vorkommen: ohne einen
   // positiven Nenner waere `c` nicht definiert — dann lieber die neutrale Leiter als eine
   // Kurvenform, die rechnerisch zusammenbricht.
-  if (!(referenzAnker > 0)) return mitZonenTerm(neutral, input.leagueTier, input.salaryFactor);
+  if (!(referenzAnker > 0)) return mitZonenTerm(neutral, input.leagueTier, input.salaryFactor, input.zonenRaenge);
   // Guardrail: `c` nie negativ. Der Anspruch `A` ist immer >= Sockel (er ist der gewichtete
   // Mittelwert einer Leiter, die nirgends unter den Sockel faellt) — der Clamp greift also in der
   // Praxis nie, schuetzt aber davor, dass eine kuenftige Aenderung der Gewichte still eine
@@ -320,5 +329,5 @@ export function sponsorKurvenLeiter(input: {
   // DER ZONEN-TERM ZULETZT, rang-genau auf die fertig geshapete Leiter — dieselbe Regel wie in
   // `sponsorLigaLeiter`. `buildSponsorV3TermsCore` (sponsor-v3-model.ts) berechnet den eingefrorenen
   // Erwartungsanker `A` danach frisch aus GENAU dieser Leiter, absorbiert den Term also automatisch.
-  return mitZonenTerm(geshaped, input.leagueTier, input.salaryFactor);
+  return mitZonenTerm(geshaped, input.leagueTier, input.salaryFactor, input.zonenRaenge);
 }

@@ -5,6 +5,7 @@ import { stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
 import { grobBereich, type DisziplinRang } from "@/lib/foundation/spielerprofil-modell";
 import { spanneMitte, type Spanne } from "@/lib/scouting/scout-spanne";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
+import { nebelKorb } from "@/lib/foundation/nebel-korb";
 
 /**
  * Stufenfarben im Spielerprofil (Farbkonzept, Schritt 4, 19.12.): alle Zahlen mit Wertung laufen ueber `WertKaestchen` und `WertBalken`.
@@ -103,7 +104,7 @@ export function DisziplinWert({
   if (spanne) return <SpanneKaestchen spanne={spanne} skala="liga" feld={feld} feldName={feldName} gross={gross} className={className} />;
   if (modell.nebel) {
     const breite = modell.nebelBreite;
-    const unten = wert != null && Number.isFinite(wert) && breite > 0 ? Math.max(0, Math.floor(wert / breite) * breite) : null;
+    const unten = wert != null && Number.isFinite(wert) && breite > 0 ? nebelKorb(wert, breite).von : null;
     return (
       <WertKaestchen
         wert={unten}
@@ -138,7 +139,7 @@ export function OvrWert({
   const feldName = ligaName(modell);
   if (modell.nebel) {
     const breite = modell.nebelBreite;
-    const unten = wert != null && Number.isFinite(wert) && breite > 0 ? Math.max(0, Math.floor(wert / breite) * breite) : null;
+    const unten = wert != null && Number.isFinite(wert) && breite > 0 ? nebelKorb(wert, breite).von : null;
     return (
       <WertKaestchen
         wert={unten}

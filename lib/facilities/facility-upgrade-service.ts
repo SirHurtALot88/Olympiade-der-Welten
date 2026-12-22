@@ -1,4 +1,5 @@
 import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { createHash, randomUUID } from "node:crypto";
 
 import type { GameState, TeamFacilityCollection } from "@/lib/data/olyDataTypes";
@@ -264,7 +265,8 @@ export function previewFacilityUpgrade(
   if (facilityId === "arena_upgrade" && action === "upgrade" && arenaAktiv(gameState)) blockingReasons.push("arena_ersetzt_durch_platzarten");
   // GEBAEUDE_ARTEN (21.12.): die Marketing-Zentrale gibt es nur in Spielen mit dem Stempel `gebaeudeArten` (nur neue Spiele).
   if (facilityId === "marketing_center" && action === "upgrade" && !gebaeudeArtenAktivFuer(gameState)) blockingReasons.push("marketing_zentrale_nur_neue_spiele");
-  if (cashAfter != null && cashAfter < 0) blockingReasons.push("insufficient_cash");
+  // KAUF_ZUSAGE: für zugesagte Neuzugänge festgehaltenes Geld wird nicht verbaut.
+  if (cashAfter != null && cashAfter - (action === "upgrade" ? zusagenReserviert(gameState, teamId).kasse : 0) < 0) blockingReasons.push("insufficient_cash");
   // Finanzkonzept V2: Gebaeude zahlen aus dem Investitionstopf des Vorstands (hart, Mensch und KI gleich).
   // GEBAEUDE_UEBERSCHUSS (21.12.): die KI zahlt aus dem Ueberschuss, nicht aus dem Investitionstopf; die Sparauflage des Vorstands gilt weiter (hart, Mensch und KI gleich).
   if (action === "upgrade" && team && facility && upgradeCost != null && upgradeCost > 0 && optionen?.ausUeberschuss) {

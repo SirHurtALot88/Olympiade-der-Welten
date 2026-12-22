@@ -9387,6 +9387,16 @@ export function useFoundationShellRouterBodyScope({
     }
     return new Map();
   }, [fullPlayerRatingsById, rosterPlayers, shouldBuildPlayerRatings, shouldBuildTrainingView]);
+  // KOPFZEILE (Chris 22.12.): die Kennzahl-Kacheln stehen auf jedem Reiter, also brauchen sie überall dieselben Bewertungen vom Server.
+  // Ohne das zeigten Reiter ohne Bewertungen (z. B. die Inbox) in der Kaderstärke die alten Grundwerte. Gecacht wie die Seiten-Slices.
+  const kopfRatingsSlice = useSeasonRatingsSlice({
+    enabled: activeView !== "matchdayArena" && Boolean(activeSaveId) && activeSaveId !== "loading-save",
+    saveId: activeSaveId,
+    seasonId: gameState.season.id,
+    contentSignature: seasonContentSignature,
+    source: readMeta.source,
+  });
+  const kopfRatingsById = kopfRatingsSlice.ratingsById.size > 0 ? kopfRatingsSlice.ratingsById : playerRatingsById;
   const {
     ppAreaRows,
     seasonHistorySnapshots,
@@ -13892,6 +13902,7 @@ export function useFoundationShellRouterBodyScope({
     playerProfileTab,
     playerProfileTrainingReadOnly,
     playerProfileTrainingRow,
+    kopfRatingsById,
     playerRatingsById,
     playerScope,
     playerSeasonPerformanceMap,
@@ -14147,6 +14158,7 @@ export function useFoundationShellRouterBodyScope({
     foundationTeamsViewHostProps,
     foundationSpielerModernProps,
     saisonendeFeierProps,
+    withRoomBody,
     schreibeTutorialAktion,
     foundationCockpitHostProps,
     foundationPrizeFinanceShellHostProps,

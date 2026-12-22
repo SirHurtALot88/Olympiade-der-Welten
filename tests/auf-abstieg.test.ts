@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
 import type { GameState, StandingRecord, Team } from "@/lib/data/olyDataTypes";
 import { ereignisseFuerHeimspiel } from "@/lib/arena/arena-stand";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
-import { aufAbErgebnis, aufAbGrenzen, bewegungsPlaetze, playoffErgebnisFuer, playoffPaarungenNachTabelle, playoffSatz } from "@/lib/season/auf-abstieg";
-import { computeLeagueMovement, schreibePlayoffErgebnisFest } from "@/lib/season/league-movement-service";
+import { aufAbErgebnis, aufAbGrenzen, bewegungsPlaetze, playoffPaarungenNachTabelle, playoffSatz } from "@/lib/season/auf-abstieg";
+import { erstellePlayoffSerie, standDesDuells } from "@/lib/season/playoff-anlegen";
 import type { LeagueTier } from "@/lib/season/league-split";
 
 const N = 20;
@@ -85,19 +85,24 @@ describe("Auf-/Abstieg: eine Quelle", () => {
     expect(playoffPaarungenNachTabelle(zeilen, N).map((p) => [p.liga1Rang, p.liga2Rang])).toEqual([[17, 4], [18, 3]]);
   });
 
-  it("festgeschrieben am letzten Spieltag: spätere Kaderänderungen ändern das Ergebnis nicht", () => {
-    const spielstand = bauSpielstand({ regel: "neu" });
-    const fest = schreibePlayoffErgebnisFest(spielstand);
-    const duelle = playoffErgebnisFuer(fest, "season-3");
+  it("am letzten Spieltag: zwei Duelle mit je drei verschiedenen Disziplinen, noch ohne Ergebnis", () => {
+    const serie = erstellePlayoffSerie(bauSpielstand({ regel: "neu" }));
+    const duelle = serie.seasonState.playoffSerie!.duelle;
     expect(duelle).toHaveLength(2);
-    const ohneKader = { ...fest, rosters: [] } as unknown as GameState;
-    const gebucht = computeLeagueMovement(ohneKader).playoff;
-    expect(gebucht?.map((d) => d.siegerTeamId)).toEqual(duelle?.map((d) => d.siegerTeamId));
+    for (const duell of duelle) {
+      expect(new Set(duell.disziplinen).size).toBe(3);
+      expect(duell.disziplinen).not.toContain("mini-dm");
+      expect(duell.disziplinen).not.toContain("battlefield");
+      expect(duell.disziplinen).not.toContain("time-trial");
+      expect(standDesDuells(duell).naechstesSpiel).toBe(0);
+    }
+    expect(serie.seasonState.aufstiegPlayoffErgebnis).toBeUndefined();
+    expect(erstellePlayoffSerie(serie)).toBe(serie);
   });
 
-  it("alte Regel schreibt nichts fest", () => {
+  it("alte Regel legt nichts an", () => {
     const spielstand = bauSpielstand({ regel: "alt" });
-    expect(schreibePlayoffErgebnisFest(spielstand)).toBe(spielstand);
+    expect(erstellePlayoffSerie(spielstand)).toBe(spielstand);
   });
 
   it("Arena-Ereignis Abstiegskampf: mit Playoff ab Platz 16, sonst ab 17", () => {

@@ -10,6 +10,7 @@ import { SpanneKaestchen } from "../stufen-anzeige";
 import { baueAbsolutFelder } from "@/lib/foundation/spielerprofil-start-modell";
 import { stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
+import { nebelKorb } from "@/lib/foundation/nebel-korb";
 
 /**
  * Skala der Startseite (Farbkonzept, Mockup 19.12.): „Absolut“ (alle Spieler im Spiel, Standard) oder die eigene Liga.
@@ -73,7 +74,7 @@ export function FeldKaestchen({
   if (spanne) return <SpanneKaestchen spanne={spanne} skala={felder.skala} feld={feld} feldName={felder.feldName} gross={gross} className={className} tip={tip} />;
   if (modell.nebel) {
     const breite = modell.nebelBreite;
-    const unten = wert != null && Number.isFinite(wert) && breite > 0 ? Math.max(0, Math.floor(wert / breite) * breite) : null;
+    const unten = wert != null && Number.isFinite(wert) && breite > 0 ? nebelKorb(wert, breite).von : null;
     return (
       <WertKaestchen
         wert={unten}

@@ -19,7 +19,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { sichereDraftMarke } from "./draft-tor";
 import { setFoundationView } from "@/lib/foundation/foundation-navigation";
 
-import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
+import FoundationSeitenKennzahlen, { type SeitenKachel } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import { getTeamLogoModel, getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import { getTransfermarktPortraitModel } from "@/lib/market/transfermarkt-lab";
@@ -42,7 +42,7 @@ import { baueDraftErgebnis } from "./draft-ergebnis";
 import { useLigaDraft } from "./draft-daten";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
-import { betragC, de, draftSperre, draftKopfSchluessel, naechsterPickText } from "./draft-format";
+import { betragC, de, draftGeldKachel, draftSperre, draftKopfSchluessel, naechsterPickText } from "./draft-format";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
 import { mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
@@ -410,37 +410,47 @@ export default function LigaDraftSeite({
   ];
 
   const stil = hoehe != null ? ({ ["--tmk-hoehe" as string]: `${hoehe}px` } as CSSProperties) : undefined;
-  const kpi = (l: string, w: string, kl?: string) => (
-    <div className="drf-kpi" key={l}><span>{l}</span><strong className="t">{w}{kl ? <small> {kl}</small> : null}</strong></div>
-  );
+  /* Die Zahlen des Drafts als offizielle Kennzahl-Kacheln in der zweiten Kopfzeile. */
+  const draftKacheln: SeitenKachel[] = ansicht
+    ? [
+        { id: "runde", label: "Runde", gross: ansicht.status === "fertig" ? "–" : String(ansicht.runde), klein: `von ${ansicht.regeln.maxRunden}`, titel: "Die laufende Draft-Runde.", testId: "draft-kachel-runde" },
+        { id: "picks", label: "Picks", gross: String(ansicht.picks), klein: "gemacht", titel: "So viele Spieler wurden im Draft schon gezogen.", testId: "draft-kachel-picks" },
+        ...(mein
+          ? [
+              { id: "frei", ...draftGeldKachel(mein), testId: "draft-kachel-frei" },
+              { id: "kader", label: "Mein Kader", gross: String(mein.kader), klein: `Pflicht ${ansicht.regeln.minKader}`, titel: "Spieler in deinem Kader, klein der Pflichtkader.", testId: "draft-kachel-kader" },
+            ]
+          : []),
+      ]
+    : [];
 
   return (
     <div className="tmk drf" data-testid="liga-draft-seite" ref={wurzelRef} style={stil}>
       {/* Solange das große Profil offen ist, gehört das Band dem Profil-Kopf (beide im Slot überlagerten sich). */}
       {profilId ? null : (
-      <FoundationBandSlot>
-        <div className="tmk-bs" data-testid="draft-bandslot">
-          <nav className="tmk-bs-reiter" aria-label="Draft-Ansichten">
-            {reiter.map(([id, label]) => (
-              <button key={id} type="button" className={ans === id ? "an" : ""} onClick={() => setAns(id)} data-testid={`draft-reiter-${id}`}>{label}</button>
-            ))}
-          </nav>
-          {ansicht ? (
-            <div className="drf-kpis">
-              {kpi("Runde", ansicht.status === "fertig" ? "–" : String(ansicht.runde), `von ${ansicht.regeln.maxRunden}`)}
-              {kpi("Picks", String(ansicht.picks), "gemacht")}
-              {mein ? kpi("Frei (Vorstand)", de(mein.freigabeAbloese ?? mein.kasse), "C") : null}
-              {mein ? kpi("Mein Kader", String(mein.kader), `/ ${ansicht.regeln.minKader} Pflicht`) : null}
-              {onZumOffice && ansicht.status !== "fertig" ? (
-                <button type="button" className="knopf" onClick={onZumOffice} title="Der Draft pausiert, bis du zurückkommst. Der Hinweis oben bringt dich zurück." data-testid="draft-zum-office">← Office</button>
-              ) : null}
-              {istGastgeber && ansicht.status !== "fertig" ? (
-                <button type="button" className="knopf" onClick={() => setAbbruchOffen(true)} title="Nur der Gastgeber: beendet den Draft für alle" data-testid="draft-abbrechen">Draft abbrechen</button>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      </FoundationBandSlot>
+      <FoundationSeitenKennzahlen
+        testId="draft-bandslot"
+        kacheln={draftKacheln}
+        hinten={
+          <div className="tmk-bs">
+            <nav className="tmk-bs-reiter" aria-label="Draft-Ansichten">
+              {reiter.map(([id, label]) => (
+                <button key={id} type="button" className={ans === id ? "an" : ""} onClick={() => setAns(id)} data-testid={`draft-reiter-${id}`}>{label}</button>
+              ))}
+            </nav>
+            {ansicht && ansicht.status !== "fertig" ? (
+              <div className="drf-kpis">
+                {onZumOffice ? (
+                  <button type="button" className="knopf" onClick={onZumOffice} title="Der Draft pausiert, bis du zurückkommst. Der Hinweis oben bringt dich zurück." data-testid="draft-zum-office">← Office</button>
+                ) : null}
+                {istGastgeber ? (
+                  <button type="button" className="knopf" onClick={() => setAbbruchOffen(true)} title="Nur der Gastgeber: beendet den Draft für alle" data-testid="draft-abbrechen">Draft abbrechen</button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        }
+      />
       )}
 
       {!ansicht || !kontext ? (
