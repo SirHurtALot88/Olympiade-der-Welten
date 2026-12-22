@@ -58036,7 +58036,7 @@
   const BFI_N=22;                                     // Kantenlaenge des Feldes in Welteinheiten
   const BFI_LAGER=Object.freeze([[3.6,3.6],[18.4,3.6],[3.6,18.4],[18.4,18.4]]);   // Lager je Seite: oben, rechts, links, unten (Bild)
   // Lagerfahne seitlich am Lager (im Bild links bzw. oben), nie ueber der Leinwand-Tafel
-  const BFI_LAGERFAHNE=Object.freeze([[-2.5,2.5],[-2.5,-2.5],[-2.5,-2.5],[2.5,-2.5]]);
+  const BFI_LAGERFAHNE=Object.freeze([[-2.5,2.5],[-2.5,-2.5],[-2.5,-2.5],[-2.5,2.5]]);
   // Blickrichtung "von der Mitte des Ortes weg" je Seite, in Welt: oben, rechts, links, unten
   const BFI_VIERTEL=Object.freeze([[-0.707,-0.707],[0.707,-0.707],[-0.707,0.707],[0.707,0.707]]);
 
