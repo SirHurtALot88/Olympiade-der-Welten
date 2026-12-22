@@ -257,6 +257,8 @@ function bereiteTeamVor(
         ? null
         : Math.round(Math.max(richtpreis, MW_PARAMETER.nachlegenWert * richtpreisErgebnis.ergebnis.marktwert, MW_PARAMETER.nachlegenSchritt * abgelehnt) * 100) / 100;
     if (nachlegen != null) richtpreis = nachlegen;
+    // SPIELERVERMITTLER: der Vermittler verlangt weniger als den Richtpreis. Mit ihm rechnen, sonst faellt jeder Klub heraus, der die volle Abloese nicht zahlen koennte.
+    richtpreis = (zeile as { vermittlerPreis?: number }).vermittlerPreis ?? richtpreis;
     if (!(richtpreis > 0) || richtpreis > budget.frei) continue;
     const nutzen = buyUtility({ ...view, preisAbloese: richtpreis }, zustand);
     let stoppZiel = stopp;
@@ -553,7 +555,7 @@ export function vermittlerKaeufer(
   for (const eintrag of gameState.rosters) {
     if (!preisMinJeSpieler.has(eintrag.playerId) || istUnverkaeuflich(gameState, eintrag.playerId)) continue;
     const spieler = gameState.players.find((kandidat) => kandidat.id === eintrag.playerId);
-    if (spieler) fremde.push({ spieler, eintrag });
+    if (spieler) fremde.push({ spieler, eintrag, ...{ vermittlerPreis: preisMinJeSpieler.get(eintrag.playerId) } });
   }
   const kiTeamIds = gameState.teams.map((team) => team.teamId).filter((id) => istKiTeam(gameState, id)).sort();
   for (const teamId of kiTeamIds) {

@@ -19,6 +19,8 @@ Stempel `seasonState.spielervermittler` (`lib/resolve/spielervermittler.ts`, `sp
 - **KI** (`kiVermittlerAbschluss`, Hook `fuehreKiVermittlerAus` im Spieltagsabschluss): ein KI-Team über dem Wunschkader (`playerOpt`) beauftragt für seine Überzähligen (dieselbe Auswahl wie die Transferliste, Grund „überzählig“) den Vermittler; im Fenster läuft dieselbe Suche (KI an KI). Menschen-Teams fasst die KI nicht an.
 - **Mehrspieler:** Route `app/api/transfermarkt/sell-vermittler` (Aktionen `lesen`, `buchen`) schreibt nur über `authorizeServerRoomWrite`, je Team getrennt.
 
+**Preisprüfung (22.12.):** Die Klubs rechnen Bedarf und Geld mit dem Vermittlerpreis (untere Kante der Spanne), nicht mit dem vollen Richtpreis der Ablöse. Vorher fiel jeder Klub heraus, der die volle Ablöse nicht zahlen konnte; am Live-Abbild (CF new, Spieltag 4) stieg der Anteil der starken Spieler mit Käufer dadurch von 11 auf 45 %, der mittleren von 36 auf 97 %.
+
 ## Oberfläche
 `app/foundation/transfermarkt-modern/VermittlerKasten.tsx`, eingehängt in `KaderAnsichten.tsx` (Verkauf-Ansicht) unter dem Vormerk-Kasten, nur bei geschlossenem Fenster. Zeigt Spanne in C und Prozent, Restlaufzeit und den Satz „Sucht im nächsten Fenster ein Team, das ihn wirklich nimmt. Keine Garantie.“; nach dem Beauftragen „Vermittler beauftragt“.
 
