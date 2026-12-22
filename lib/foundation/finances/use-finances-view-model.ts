@@ -1,3 +1,5 @@
+"use client";
+import { ereignisKasseJeTeam } from "@/lib/ereignisse/buch";
 import { barBezahltBeiKauf, ratenGebuchtInSaison } from "@/lib/finance/abloese-raten";
 
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
@@ -333,6 +335,7 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
   // zuletzt in keinem GuV-Posten. Dieselbe Quelle wie im Saisonstand, damit beide Reiter dieselbe
   // Zeile zeigen. Siehe `lib/sponsor/sponsor-event-cash-source.ts`.
   const sponsorEventCash = getSponsorEventCashByTeam(gameState);
+  const ereignisKasse = ereignisKasseJeTeam(gameState);
   const objectiveReward = objectiveCashDelta > 0 ? objectiveCashDelta : null;
   const objectivePenalty = objectiveCashDelta < 0 ? round1(-objectiveCashDelta) : null;
 
@@ -474,6 +477,7 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
     tvGeldCash: tvGeld?.gesamt ?? null,
     tvGeldNotiz: tvGeld ? tvGeldNotiz(tvGeld) : null,
     sponsorEventCash: sponsorEventCash.byTeamId.get(teamId) ?? 0,
+    ereignisCash: ereignisKasse.get(teamId) ?? 0,
     sponsorEventCount: sponsorEventCash.anzahlByTeamId.get(teamId) ?? 0,
     facilityIncome: facilityIncome?.total ?? 0,
     marketingCash: marketingSaisonbetrag(gameState, teamId),

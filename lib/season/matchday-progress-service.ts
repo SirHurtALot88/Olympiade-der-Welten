@@ -1,5 +1,6 @@
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
+import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
@@ -230,6 +231,7 @@ function buildCurrentMoraleState(gameState: GameState, matchdayId?: string): Pla
       inactiveSeasons: 0,
       reasons: assessment.reasons,
       contractIntent: assessment.contractIntent,
+      ...(assessment.ereignisPunkte ? { ereignisPunkte: assessment.ereignisPunkte } : {}),
       ...(matchdayId && vorherJeSpieler.has(assessment.playerId)
         ? { vorher: { morale: vorherJeSpieler.get(assessment.playerId)!, matchdayId } }
         : {}),
@@ -479,8 +481,14 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // delegierte Menschen beantworten sie sofort, wer selbst fuehrt, entscheidet auf der Sponsorenseite. Ohne Topf-Stempel dieselbe Referenz.
   // STERNE (07.12.): der Stand des Sponsorziels nach diesem Spieltag (Verlauf auf der Seite, Postfach bei 50 %, Erfuellung, Gefahr).
   const spieltagNr = (nextGameStateGebucht.season.matchdayIds ?? []).indexOf(prepared.currentMatchdayId) + 1;
+  // EREIGNISSE (22.12., lib/ereignisse/takt.ts, Stempel `ereignisse`): Zusagen abrechnen, Fristen schliessen, Briefe fuer den naechsten Spieltag. Ohne Stempel dieselbe Referenz.
+  const nextGameStateEreignisse: GameState = ereignisseNachSpieltag(nextGameStateGebucht, {
+    saveId: prepared.saveId,
+    gewertet: spieltagNr,
+    naechster: prepared.nextMatchdayId ? spieltagNr + 1 : null,
+  });
   const nextGameStateZiel: GameState = zeichneZielVerlauf(
-    beantworteTermineDerKi(erzeugeTermine(nextGameStateGebucht, spieltagNr), { saveId: prepared.saveId }),
+    beantworteTermineDerKi(erzeugeTermine(nextGameStateEreignisse, spieltagNr), { saveId: prepared.saveId }),
     spieltagNr,
   );
   // SCHNELL-WERTUNG DER AUSLANDSKLUBS (T4, 20.12., lib/schatten/schatten-wertung-spielstand.ts, Stempel `schattenWertung`): die 160 Klubs der Schatten-Welt spielen diesen Spieltag

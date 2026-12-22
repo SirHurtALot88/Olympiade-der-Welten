@@ -157,7 +157,7 @@ async function foto() {
           await page.getByTestId("elm-feld").waitFor({ state: "visible", timeout: 400_000 });
           await page.waitForTimeout(3500);
           await dismiss(page);
-          const fuell = page.getByRole("button", { name: /Auffüllen/ }).first();
+          const fuell = page.getByRole("button", { name: /Lücken füllen/ }).first();
           if (await fuell.isEnabled().catch(() => false)) {
             await fuell.click();
             await page.mouse.move(w - 4, h - 4);

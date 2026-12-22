@@ -472,6 +472,7 @@ function buildCurrentMoraleState(gameState: GameState): PlayerMoraleState[] {
         inactiveSeasons: 0,
         reasons: morale.reasons,
         contractIntent: morale.contractIntent,
+        ...(morale.ereignisPunkte ? { ereignisPunkte: morale.ereignisPunkte } : {}),
       },
     ];
   });
