@@ -331,6 +331,9 @@ export const AUSLAND_TV_LANDLOHN: Record<KontinentId, number> = { AUR: 4.5, SOL:
 /** ABSAGE BEI DER VERLAENGERUNG (Stempel `auslandLohn`): ab diesem Vielfachen des Schnitts der besten sechs seines Klubs ist ein Spieler ihm "deutlich voraus". */
 // @stellschraube
 export const LAND_ABSAGE_UEBER_KLUB = 1.25;
+/** BREITE (Stempel `auslandLohn`, Chris 22.12.: die Topligen machen ihre Plaetze voll, 16+ im Schnitt): beim Nachruecken darf die Gehaltssumme um diesen Anteil ueber dem ueblichen Rahmen liegen. Gemessen: `docs/regeln/ausland-lohn.md`. */
+// @stellschraube
+export const LAND_BREITE_ZUSCHLAG: Record<KontinentId, number> = { AUR: 0.15, SOL: 0.15, BRU: 0, VES: 0 };
 /** Eigene Sponsoren: C je Klub (Mittel beider Ligen) bei Weltfaktor 1, fuer ALLE Kontinente gleich (unser fester Topf: `festerEigenerTopf` 18 C je Klub). Liga 2 bekommt die Haelfte, Verteilung nach Ruf-Gewicht. */
 export const AUSLAND_SPONSOR_MITTE = 18;
 /** Fans, Marketing, Bande: Puffer je Klub (Liga 1, bei Weltfaktor 1), fuer alle Kontinente gleich, Liga 2 mal `LIGA2_EINNAHMEN_FAKTOR`. Zaehlt NICHT zum Gehaltsrahmen (wie bei uns). */

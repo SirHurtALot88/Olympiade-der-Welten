@@ -43,7 +43,7 @@ import { schattenHandelsrunde } from "./auslands-kern";
 import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { auslandsAbgabeMindestKader } from "@/lib/market/ki-direkt-ausland";
-import { erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
+import { erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, schattenNachruecken, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
 import { merkmaleVon, passungVon, schattenProfil, type SchattenProfil, type SpielerMerkmale } from "./schatten-profil";
 import type { SchattenKontinentStamm, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
 
@@ -352,6 +352,18 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
         selbstAngebot: selbstAngebotAuslandFuer(gameState),
         buchung: auslandBuchungFuer(gameState),
         passung: baueSchattenPassung(gameState),
+        absagen: ergebnis.absagen,
+      });
+      // Nach allen Kaeufen und Verkaeufen des Fensters rueckt nach, wer noch unter seinem Zielkader liegt (nur Stempel `auslandLohn`).
+      weltNeu = schattenNachruecken({
+        welt: weltNeu,
+        stamm: SCHATTEN_STAMM,
+        freiePool: freieNach(gameState, weltNeu),
+        saison,
+        kennung: `${saison}:ende`,
+        seed,
+        bremse: schattenBremseFuer(gameState),
+        buchung: auslandBuchungFuer(gameState),
         absagen: ergebnis.absagen,
       });
     }
