@@ -1,0 +1,1045 @@
+/*
+ * EINSATZLISTE, UMBAU WIE IM ENTWURF (22.12.). Vorlage: public/mockups/einsatzliste-neu-21-12.html (`.tag`, `.feld`, `.slot`,
+ * `.gegner`, `.duellfeld`, `.hand`). Kopf flach (etwa 95 px bei 1920), Platzkarten gross im Raster, Gegner kompakt darunter,
+ * Formkarten in zwei Reihen. Disziplinfarbe ueber --dk (Kopf, Feld) und --pc (Karte). Kommt NACH modern.css und optik.css.
+ */
+
+/* ---------- Kopf: Team, zwei Disziplin-Kacheln, Knoepfe ---------- */
+.elm .elm-kopf {
+  --ke: clamp(12.5px, 0.8333vw, 21px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: none;
+  box-sizing: border-box;
+  height: calc(var(--ke) * 6);
+  display: grid;
+  grid-template-columns: minmax(0, calc(var(--ke) * 16.5)) minmax(0, 1fr) auto;
+  gap: calc(var(--ke) * 0.7);
+  align-items: stretch;
+  padding: calc(var(--ke) * 0.6) clamp(14px, 0.9vw, 22px) calc(var(--ke) * 0.25);
+  border-bottom: 1px solid var(--bc-linie);
+  font-size: var(--ke);
+  --bc-kul-deckkraft: 0.22;
+}
+.elm .elm-kopf__wer {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  min-width: 0;
+}
+.elm .elm-kopf__wer > img {
+  flex: none;
+  width: 3.6em;
+  height: 3.6em;
+  border-radius: 0.6em;
+  border: 1px solid var(--bc-linie-2);
+  object-fit: cover;
+}
+.elm .elm-kopf__wer > div {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.15;
+}
+.elm .elm-kopf__wer > div > b {
+  display: block;
+  font: italic 700 1.4em/1.1 var(--bc-haus);
+  color: #fff;
+}
+.elm .elm-kopf__unter {
+  display: block;
+  font-size: 0.9em;
+  color: var(--bc-leise);
+  line-height: 1.15;
+}
+.elm .elm-kopf__unter b {
+  color: var(--bc-gast);
+  font-weight: 700;
+}
+.elm .elm-kopf__wer .fm-kopf {
+  margin: 0;
+  gap: 0;
+}
+.elm .elm-kopf__wer .fm-gk {
+  display: none;
+}
+.elm .elm-kopf__wer .fm-kopf__zeile {
+  gap: 0.5em;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+.elm .elm-kopf__dz {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7em;
+  min-width: 0;
+}
+.elm .elm-dz {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.7em;
+  align-items: center;
+  min-width: 0;
+  padding: 0 0.8em;
+  border: 1px solid color-mix(in srgb, var(--dk) 40%, var(--bc-linie));
+  border-radius: 0.6em;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--dk) 18%, #0c1017), #0c1017 75%);
+  color: var(--bc-tinte);
+  text-align: left;
+  cursor: pointer;
+}
+.elm .elm-dz:hover {
+  border-color: var(--dk);
+}
+.elm .elm-dz.is-an {
+  border: 2px solid var(--dk);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--dk) 36%, #0c1017), color-mix(in srgb, var(--dk) 8%, #0c1017) 80%);
+  box-shadow: inset 0 -3px 0 var(--dk);
+}
+.elm .elm-dz__an {
+  position: absolute;
+  top: -0.6em;
+  left: 0.9em;
+  padding: 0 0.45em;
+  border-radius: 0.25em;
+  background: var(--dk);
+  color: #0b0e14;
+  font-size: 0.66em;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.6;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.elm .elm-dz__ic {
+  display: grid;
+  place-items: center;
+  width: 3.2em;
+  height: 3.2em;
+  border-radius: 0.6em;
+  border: 2px solid color-mix(in srgb, var(--dk) 75%, #fff);
+  background: rgba(6, 9, 14, 0.65);
+  font-weight: 800;
+}
+.elm .elm-dz__ic img {
+  width: 2.5em;
+  height: 2.5em;
+}
+.elm .elm-dz__mitte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  min-width: 0;
+}
+.elm .elm-dz__titel {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+}
+.elm .elm-dz__titel > b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font: italic 700 1.6em/1.05 var(--bc-haus);
+  color: #fff;
+  padding-right: 0.15em;
+}
+.elm .elm-dz .elm-fv {
+  flex: none;
+  font: 700 0.72em/1.3 var(--schrift-zahl);
+  font-style: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.05em 0.4em;
+  border: 1px solid currentColor;
+  border-radius: 0.3em;
+  color: var(--bc-leise);
+}
+.elm .elm-dz .elm-fv.is-v {
+  color: var(--bc-gold);
+}
+.elm .elm-dz__zeile {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.35em;
+  min-width: 0;
+  overflow: hidden;
+}
+.elm .elm-mk {
+  flex: none;
+  font: 700 0.72em/1.35 var(--schrift-zahl);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--bc-linie-2);
+  border-radius: 0.3em;
+  color: var(--bc-creme);
+}
+.elm .elm-mk b {
+  color: var(--bc-gold);
+}
+.elm .elm-mk.is-gross {
+  border-color: var(--bc-gut);
+  color: var(--bc-gut);
+}
+.elm .elm-mk.is-offen {
+  border-color: var(--bc-acht, #f3b54a);
+  color: var(--bc-acht, #f3b54a);
+}
+.elm .elm-mk.elm-wm {
+  color: var(--bc-gut, #7ad19b);
+  border-color: color-mix(in srgb, var(--bc-gut, #7ad19b) 60%, transparent);
+}
+.elm .elm-mk.elm-wm.is-solo {
+  color: var(--bc-akzent, #8ab4ff);
+  border-color: color-mix(in srgb, var(--bc-akzent, #8ab4ff) 60%, transparent);
+}
+.elm .elm-dz__wert {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  line-height: 1.05;
+}
+.elm .elm-dz__wert strong {
+  font-size: 1.85em;
+  font-weight: 700;
+  color: #fff;
+}
+.elm .elm-dz__wert small {
+  max-width: 8.5em;
+  font-size: 0.74em;
+  color: #cdd6e3;
+}
+.elm .elm-kopf__tun {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0.35em;
+}
+.elm .elm-kopf__reihe {
+  display: flex;
+  gap: 0.4em;
+}
+.elm .elm-kopf__reihe .bc-btn {
+  height: calc(var(--ke) * 1.95);
+  font-size: calc(var(--ke) * 0.9);
+  padding: 0 0.7em;
+}
+.elm .elm-kopf__reihe.is-neben .bc-btn {
+  height: calc(var(--ke) * 1.75);
+  font-size: calc(var(--ke) * 0.82);
+  color: var(--bc-leise);
+}
+
+/* ---------- Arbeitsflaeche: der flache Kopf gibt der Mitte den Platz ---------- */
+.elm .elm-work {
+  height: clamp(560px, calc(100vh - 212px - clamp(75px, 5vw, 126px)), 1500px);
+}
+
+/* ---------- Leiste mit Einsatz und Kapitaen (eine Zeile) ---------- */
+.elm .elm-taktikzeile .elm-tak {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px clamp(14px, 1vw, 28px);
+  padding: 7px clamp(10px, 0.8vw, 18px);
+  border-top: 0;
+  border-bottom: 1px solid var(--bc-linie);
+}
+.elm .elm-taktikzeile .elm-tak > div:not(.elm-wmzeile) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+/* ---------- Waage ---------- */
+.elm .elm-fk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 6px clamp(10px, 0.8vw, 18px);
+}
+.elm .elm-fk > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.elm .elm-fk .elm-wmzeile {
+  flex: none;
+  margin: 0;
+}
+.elm .elm-fk .elm-hinw {
+  position: static;
+  flex: none;
+}
+
+/* ---------- Feld: Raster statt Positionen ---------- */
+.elm .elm-pitchw {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: clamp(8px, 0.6vw, 16px) clamp(8px, 0.7vw, 18px);
+}
+.elm .elm-feld__box {
+  --u: clamp(11.5px, min(1.9cqw, 2.9cqh), 23px);
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--dk, var(--bc-linie)) 55%, transparent);
+  background: #0b0f15;
+}
+.elm-feld__bild {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  filter: brightness(0.3) saturate(0.85);
+  pointer-events: none;
+}
+.elm .elm-raster,
+.elm .elm-duelle,
+.elm .elm-gegnerreihe {
+  position: relative;
+  z-index: 1;
+}
+/* Der Inhalt fuellt das Feld; reicht die Hoehe nicht (kleine Fenster), rollt er, statt sich zu ueberdecken. */
+.elm .elm-feld__box::before {
+  content: none;
+}
+.elm .elm-feld__box[data-bild] {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: calc(var(--u) * 0.7);
+  padding: calc(var(--u) * 0.7);
+  overflow-y: auto;
+}
+.elm .elm-raster {
+  display: grid;
+  grid-template-columns: repeat(var(--sp, 3), minmax(0, 1fr));
+  gap: calc(var(--u) * 0.7);
+  align-items: stretch;
+}
+.elm .elm-feld__box[data-n="1"] .elm-raster,
+.elm .elm-feld__box[data-n="2"] .elm-raster {
+  grid-template-columns: repeat(var(--sp, 2), minmax(0, calc(var(--u) * 22)));
+  justify-content: center;
+}
+.elm .elm-feld__box[data-n="7"],
+.elm .elm-feld__box[data-n="8"] {
+  --u: clamp(11px, min(1.5cqw, 2.6cqh), 20px);
+}
+
+/* ---------- Platzkarte ---------- */
+.elm .elm-slot {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.7em minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto;
+  align-content: start;
+  column-gap: 0.65em;
+  row-gap: 0.4em;
+  min-width: 0;
+  padding: 0.4em 0.6em 0.55em;
+  border: 1px solid color-mix(in srgb, var(--pc) 55%, transparent);
+  border-top: 3px solid var(--pc);
+  border-radius: 0.6em;
+  background: rgba(9, 12, 18, 0.94);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  font-size: var(--u);
+  text-align: left;
+  cursor: pointer;
+}
+.elm .elm-slot:hover {
+  border-color: var(--pc);
+}
+.elm .elm-slot.is-gew {
+  border-color: var(--bc-gold);
+  border-top-color: var(--pc);
+  box-shadow: 0 0 0 2px var(--bc-gold), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.elm .elm-slot.is-ziel {
+  box-shadow: 0 0 0 2px var(--bc-gut);
+}
+.elm .elm-slot.is-offen {
+  border-style: dashed;
+}
+.elm .elm-slot.is-fehl,
+.elm .elm-slot.is-verl {
+  border-color: #e0463d;
+  box-shadow: 0 0 0 2px #e0463d;
+}
+.elm .elm-slot.has-vs {
+  z-index: 5;
+}
+.elm .elm-slot__ro {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  min-width: 0;
+  min-height: 1.45em;
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--pc) 75%, #fff);
+  white-space: nowrap;
+}
+.elm .elm-slot__rolle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.elm .elm-slot__cap {
+  flex: none;
+  padding: 0 0.4em;
+  border-radius: 0.25em;
+  background: var(--bc-creme);
+  color: #17120a;
+  letter-spacing: 0;
+}
+.elm .elm-slot__lf,
+.elm .elm-slot__verl {
+  flex: none;
+  padding: 0 0.4em;
+  border-radius: 0.25em;
+  background: var(--bc-creme);
+  color: #17120a;
+  letter-spacing: 0.02em;
+}
+.elm .elm-slot__verl {
+  background: #c8453d;
+  color: #fff;
+}
+.elm .elm-slot__marke {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+.elm .elm-slot__raute {
+  display: block;
+  width: 0.7em;
+  height: 0.7em;
+  transform: rotate(45deg);
+  background: var(--bc-gold);
+  border-radius: 1px;
+}
+.elm .elm-slot__besser {
+  color: var(--bc-gold);
+  font-size: 0.85em;
+  letter-spacing: 0.04em;
+}
+.elm .elm-slot__weg {
+  flex: none;
+  display: none;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 0.3em;
+  background: var(--bc-flaeche-3);
+  color: var(--bc-leise);
+}
+.elm .elm-slot:hover .elm-slot__weg,
+.elm .elm-slot.is-gew .elm-slot__weg {
+  display: grid;
+}
+.elm .elm-slot__weg:hover {
+  color: #fff;
+  background: var(--bc-warn);
+}
+.elm .elm-slot__por {
+  grid-column: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 4.7em;
+  height: 4.7em;
+  border-radius: 0.55em;
+  overflow: hidden;
+  border: 2px solid var(--pc);
+  background: #111;
+  color: var(--pc);
+  font-weight: 800;
+}
+.elm .elm-slot__por img:not(.elm-kreis__fig) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.elm .elm-slot__wer {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  line-height: 1.05;
+}
+.elm .elm-slot__nm {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font: italic 700 1.18em/1.15 var(--bc-haus);
+  color: #fff;
+  padding-right: 0.15em;
+}
+.elm .elm-slot__kl {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  min-width: 0;
+  font-size: 0.85em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.elm .elm-slot__kl .elm-kl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28em;
+  color: var(--kl);
+  min-width: 0;
+}
+.elm .elm-slot__kl .elm-kl__t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.elm .elm-slot__kl .fm-wz {
+  padding: 0;
+}
+.elm .elm-slot__zahl {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.elm .elm-slot__zahl strong {
+  font-size: 2.25em;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+}
+.elm .elm-slot__zahl:hover strong {
+  color: var(--bc-gold);
+}
+.elm .elm-slot__zahl small {
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bc-leise);
+}
+.elm .elm-slot__zahl.is-verl strong {
+  color: #ff8b84;
+}
+.elm .elm-bau {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.18em;
+  min-width: 0;
+}
+.elm .elm-bau__k {
+  --bk: var(--bc-stumm);
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.1em 0.06em 0.14em;
+  border-top: 2px solid var(--bk);
+  border-radius: 0.3em;
+  background: var(--bc-flaeche-2);
+  text-align: center;
+  line-height: 1.05;
+}
+.elm .elm-bau__k.is-basis {
+  --bk: var(--bc-creme);
+}
+.elm .elm-bau__k.is-plus {
+  --bk: var(--bc-gut);
+}
+.elm .elm-bau__k.is-minus {
+  --bk: var(--bc-warn);
+}
+.elm .elm-bau__k small {
+  display: block;
+  font-size: max(8.5px, 0.66em);
+  font-weight: 600;
+  color: var(--bc-leise);
+  white-space: nowrap;
+}
+.elm .elm-bau__k b {
+  display: block;
+  font-size: 0.98em;
+  font-weight: 700;
+  color: var(--bk);
+  white-space: nowrap;
+}
+.elm .elm-bau__k.is-basis b {
+  color: #fff;
+}
+.elm .elm-slot__fuss {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-width: 0;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--bc-leise);
+  white-space: nowrap;
+}
+.elm .elm-ersch {
+  --ef: var(--bc-gut);
+  position: relative;
+  flex: 1;
+  min-width: 2em;
+  height: 0.55em;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--bc-flaeche-3);
+}
+.elm .elm-ersch.is-mittel {
+  --ef: var(--bc-acht, #f3b54a);
+}
+.elm .elm-ersch.is-hoch {
+  --ef: var(--bc-warn);
+}
+.elm .elm-ersch i,
+.elm .elm-ersch u {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.elm .elm-ersch i {
+  left: 0;
+  background: var(--ef);
+}
+.elm .elm-ersch u {
+  background: repeating-linear-gradient(115deg, var(--ef) 0 3px, transparent 3px 6px);
+}
+.elm .elm-slot__aus .elm-lz {
+  font-size: 1em;
+  padding: 0.05em 0.35em;
+}
+.elm .elm-slot__ris.is-hoch {
+  color: var(--bc-warn);
+  font-weight: 700;
+}
+.elm .elm-slot__leer {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 9em;
+  justify-content: center;
+  color: var(--bc-leise);
+  text-align: center;
+}
+.elm .elm-slot__leer .elm-slot__por {
+  width: 3em;
+  height: 3em;
+}
+.elm .elm-slot__leer .elm-slot__tipp {
+  max-width: 100%;
+  font-size: 0.95em;
+  text-align: center;
+}
+.elm .elm-aus--slot {
+  top: -0.6em;
+  right: -0.6em;
+}
+/* Vorschau beim Ueberfahren eines Kader-Spielers: Band unten auf der Karte. */
+.elm .elm-vs {
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  padding: 0.35em 0.6em;
+  border: 0;
+  border-radius: 0 0 0.6em 0.6em;
+  background: #f4e6c4;
+  color: #17120a;
+  font-size: 1em;
+}
+.elm .elm-vs small {
+  color: #5b5236;
+}
+.elm .elm-vs__w {
+  color: #17120a;
+  font-weight: 700;
+}
+.elm .elm-vs__t.is-gut {
+  color: #146b3a;
+}
+.elm .elm-vs__t.is-mittel {
+  color: #7d5200;
+}
+.elm .elm-vs__t.is-schwach {
+  color: #a82d24;
+}
+.elm .elm-vs .elm-lz {
+  background: #17120a;
+}
+.elm .elm-vs.is-aus {
+  background: #2a3040;
+  color: var(--bc-leise);
+}
+
+/* ---------- Gegner: kompakt darunter ---------- */
+.elm .elm-gegnerreihe h4 {
+  margin: 0 0 0.25em;
+  font-size: max(11px, calc(var(--u) * 0.78));
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bc-gast);
+  text-shadow: 0 1px 2px #000;
+}
+.elm .elm-raster.is-gegner {
+  gap: calc(var(--u) * 0.35) calc(var(--u) * 0.7);
+}
+.elm .elm-geist {
+  display: grid;
+  grid-template-columns: 1.95em minmax(0, 1fr) auto;
+  gap: 0.45em;
+  align-items: center;
+  min-width: 0;
+  padding: 0.15em 0.45em;
+  border: 1px solid color-mix(in srgb, var(--bc-gast) 45%, transparent);
+  border-radius: 0.4em;
+  background: rgba(9, 12, 18, 0.9);
+  font-size: var(--u);
+  line-height: 1.05;
+}
+.elm .elm-geist__por {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.95em;
+  height: 1.95em;
+  overflow: hidden;
+  border: 1px solid var(--bc-gast);
+  border-radius: 0.35em;
+  background: #111;
+  color: var(--bc-gast);
+  font-size: 0.95em;
+  font-weight: 700;
+}
+.elm .elm-geist__por img:not(.elm-kreis__fig) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.elm .elm-geist__txt {
+  min-width: 0;
+}
+.elm .elm-geist__txt b {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.95em;
+  font-weight: 700;
+  color: var(--bc-tinte);
+}
+.elm .elm-geist__pl {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bc-stumm);
+}
+.elm .elm-geist__sp {
+  font-weight: 700;
+  color: var(--bc-gast);
+}
+.elm .elm-geist.is-leer {
+  grid-template-columns: 1fr;
+  justify-content: center;
+  text-align: center;
+  color: var(--bc-stumm);
+  border-style: dashed;
+}
+
+/* ---------- Einzel-Duelle: Platz gegen Platz ---------- */
+.elm .elm-feld__box[data-bild="duell"] {
+  --u: clamp(11.5px, min(1.9cqw, 2.85cqh), 23px);
+}
+.elm .elm-feld__box[data-bild="duell"][data-n="4"] {
+  --u: clamp(11px, min(1.8cqw, 2.15cqh), 21px);
+}
+.elm .elm-duelle {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 0.6);
+}
+.elm .elm-duell {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: calc(var(--u) * 0.9);
+  align-items: center;
+}
+.elm .elm-duell .elm-slot {
+  grid-template-columns: 4.2em minmax(0, 1fr);
+  row-gap: 0.3em;
+  padding-bottom: 0.45em;
+}
+.elm .elm-duell .elm-slot__por {
+  width: 4.2em;
+  height: 4.2em;
+}
+.elm .elm-duell .elm-slot__wer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "nm zahl" "kl zahl";
+  align-content: center;
+  column-gap: 0.6em;
+  row-gap: 0.4em;
+}
+.elm .elm-duell .elm-slot__nm {
+  grid-area: nm;
+  font-size: 1.35em;
+}
+.elm .elm-duell .elm-slot__kl {
+  grid-area: kl;
+}
+.elm .elm-duell .elm-slot__zahl {
+  grid-area: zahl;
+  flex-direction: column;
+  align-items: flex-end;
+  align-self: center;
+  gap: 0.1em;
+}
+.elm .elm-duell .elm-slot__zahl strong {
+  font-size: 2.6em;
+}
+.elm .elm-duell .elm-geist {
+  grid-template-columns: 4.2em minmax(0, 1fr) auto;
+  gap: 0.7em;
+  padding: 0.6em 0.7em;
+  border-radius: 0.6em;
+}
+.elm .elm-duell .elm-geist__por {
+  width: 4.42em;
+  height: 4.42em;
+}
+.elm .elm-duell .elm-geist__txt b {
+  font: italic 700 1.2em/1.15 var(--bc-haus);
+  padding-right: 0.15em;
+}
+.elm .elm-duell .elm-geist__sp {
+  font-size: 1.7em;
+}
+
+/* Vorschau-Zeile (beide Disziplinen) liegt ueber den Formkarten, damit die Karten beim Ueberfahren nicht springen. */
+.elm .elm-feld {
+  position: relative;
+}
+.elm .elm-vsl {
+  position: absolute;
+  top: auto;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 7;
+  background: #0b0f16;
+  border: 1px solid var(--bc-linie-2);
+  border-radius: 8px;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- Formkarten: zwei Reihen (Plus, Minus) ---------- */
+.elm .elm-hand__zeile {
+  display: grid;
+  grid-template-columns: clamp(70px, 4.6vw, 110px) minmax(0, 1fr);
+  align-items: center;
+  margin-top: 3px;
+}
+.elm .elm-hand__reihe {
+  font-size: clamp(10px, 0.6vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bc-gut);
+}
+.elm .elm-hand__reihe.is-minus {
+  color: var(--bc-warn);
+}
+.elm .elm-hand__karten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(3px, 0.25vw, 7px);
+  min-width: 0;
+}
+.elm .elm-hka {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 46px;
+  max-width: clamp(64px, 4vw, 96px);
+  padding: 1px 2px 2px;
+  border: 1px solid color-mix(in srgb, var(--kf) 60%, transparent);
+  border-top: 0.3em solid var(--kf);
+  border-radius: 0.35em;
+  background: var(--bc-flaeche-2);
+  color: var(--bc-tinte);
+  font-size: clamp(11px, 0.66vw, 16px);
+  text-align: center;
+  line-height: 1.05;
+  cursor: pointer;
+}
+.elm .elm-hka strong {
+  display: block;
+  font-size: 1.35em;
+  font-weight: 700;
+}
+.elm .elm-hka.is-neg strong {
+  color: var(--bc-warn);
+}
+.elm .elm-hka__vo {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.85em;
+  color: var(--bc-leise);
+}
+.elm .elm-hka.is-passt {
+  background: color-mix(in srgb, var(--kf) 14%, var(--bc-flaeche-2));
+}
+.elm .elm-hka.is-gew {
+  box-shadow: 0 0 0 2px var(--bc-gold);
+  background: color-mix(in srgb, var(--kf) 32%, var(--bc-flaeche-2));
+}
+.elm .elm-hka.is-weg {
+  opacity: 0.4;
+}
+.elm .elm-hka:hover:not(:disabled) {
+  border-color: var(--kf);
+}
+.elm .elm-hka__nr {
+  position: absolute;
+  top: -7px;
+  right: -4px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--bc-gold);
+  color: #17120a;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 15px;
+}
+
+/* ---------- schmale Fenster ---------- */
+@media (min-width: 761px) and (max-width: 1800px) {
+  .elm .elm-mk {
+    letter-spacing: 0;
+    padding: 0.05em 0.3em;
+  }
+  .elm .elm-dz {
+    gap: 0.5em;
+    padding: 0 0.55em;
+  }
+  .elm .elm-dz__zeile {
+    gap: 0.25em;
+  }
+}
+@media (min-width: 761px) and (max-width: 1500px) {
+  .elm .elm-kopf {
+    grid-template-columns: minmax(0, calc(var(--ke) * 13)) minmax(0, 1fr) auto;
+  }
+  .elm .elm-kopf__wer > img,
+  .elm .elm-mk.is-gross,
+  .elm .elm-dz__ic {
+    display: none;
+  }
+}
+
+/* ---------- Handy: Kopf gestapelt, Karten zweispaltig ---------- */
+@media (max-width: 760px) {
+  .elm .elm-kopf {
+    --ke: 13px;
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    gap: 8px;
+    padding: 8px 10px 4px;
+    background: var(--bc-grund);
+  }
+  .elm .elm-kopf__wer > img {
+    width: 40px;
+    height: 40px;
+  }
+  .elm .elm-kopf__wer .fm-kopf,
+  .elm .elm-kopf__tun,
+  .elm .elm-dz__ic,
+  .elm .elm-dz__an,
+  .elm .elm-dz__zeile,
+  .elm .elm-dz__wert small {
+    display: none;
+  }
+  .elm .elm-dz {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 8px 10px;
+  }
+  .elm .elm-work {
+    height: auto;
+  }
+  .elm .elm-fk {
+    flex-wrap: wrap;
+  }
+  .elm .elm-fk > :first-child {
+    flex-basis: 100%;
+  }
+  .elm .elm-dz .elm-fv,
+  .elm .elm-slot:not(:only-child) .elm-kl__t,
+  .elm .elm-slot__zahl small {
+    display: none;
+  }
+  .elm .elm-feld__box {
+    container-type: inline-size;
+    height: auto;
+    min-height: 0;
+  }
+  .elm .elm-feld__box[data-bild] {
+    --u: 11.5px;
+  }
+  .elm .elm-raster,
+  .elm .elm-feld__box[data-n] .elm-raster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .elm .elm-duell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .elm .elm-gegnerreihe {
+    display: none;
+  }
+}

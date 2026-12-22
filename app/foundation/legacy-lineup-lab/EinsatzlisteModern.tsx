@@ -16,11 +16,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { BcHero, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, BcChip, BcLast, NamenLink, type BcTableColumn } from "@/components/foundation/broadcast";
+import { BcIcon, BcMarke, BcPanel, BcSeg, BcSheet, BcTable, BcChip, BcLast, NamenLink, type BcTableColumn } from "@/components/foundation/broadcast";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { KlasseIkon } from "@/app/foundation/ClassIcon";
 import { getPlayerPortraitInitials, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
-import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import { SpielerKreis, porträtUrlFuer } from "./SpielerKreis";
 import { ZusammenhaltPanel } from "./ZusammenhaltPanel";
 import { WertungsartMarke } from "./WertungsartMarke";
@@ -82,7 +81,9 @@ import type { WertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
 import type { LineupNewLookProps } from "@/app/foundation/legacy-lineup-lab/LineupNewLook";
 import { EinsatzlisteKartenHand, FORM_HEX } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteKartenHand";
 import { EinsatzlisteGegnerTab } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteGegnerTab";
-import { FeldHintergrund } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteFeldHintergrund";
+import { EinsatzlisteKopf } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteKopf";
+import { platzBausteine, platzZahl } from "@/lib/lineups/einsatzliste-platzkarte";
+import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import {
   FormMoralMarke,
   FormMoralProfil,
@@ -103,6 +104,8 @@ import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import { PassendText } from "@/components/foundation/PassendText";
 import "./einsatzliste-modern.css";
 import "./einsatzliste-optik.css";
+import "./einsatzliste-umbau.css";
+import "./einsatzliste-umbau.css";
 import { saisonAnzeige } from "@/lib/season/season-label";
 
 type Props = LineupNewLookProps;
@@ -167,21 +170,6 @@ function LastZahl({ b, gross }: { b: SlotBelastungsVorschau | null; gross?: bool
   );
 }
 
-/**
- * Pixel-Figur eines Spielers auf dem Feld (PixelLab-Grundpose aus `public/sprites/figuren/`, derselbe Bestand und
- * dieselbe Zuordnung Spieler -> Figur wie in Arena und Battle Arena). Fehlt die Figur, bleibt nur das Porträt
- * der Platzkarte. Es werden keine Figuren oder Animationen neu erzeugt.
- */
-function FeldFigur({ spielerId, blick, klasse }: { spielerId: string | null | undefined; blick: "east" | "west"; klasse: string }) {
-  const [fehler, setFehler] = useState(false);
-  const sprite = getFigurSpriteForPlayer(spielerId);
-  if (!sprite || fehler) return null;
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img className={klasse} src={figurPoseUrl(sprite, blick)} alt="" draggable={false} loading="lazy" decoding="async" onError={() => setFehler(true)} data-testid="elm-figur" />
-  );
-}
-
 /** Disziplin-Farbe nach Kategorie (Power rot, Speed grün, Mental blau, Social gelb): dieselben Farben wie Formkarten und Klassen. */
 const FARBE_NAME: Record<string, string> = { red: "Rot", green: "Grün", blue: "Blau", yellow: "Gelb" };
 const diszFarbeVon = (kategorie: string | null | undefined): string | undefined => {
@@ -202,64 +190,24 @@ const KADER_AUSGEBLENDET = {
   knapp: ["karte", "ausr", "res", "form", "moral", "last"],
 };
 
-/** Gegner-Rang im Kopf (21.11.): Duell „gegen Team · 3.“, Vierergruppe alle drei Gegner mit ihrem Liga-Rang (Rang 1 = bester). */
-function GegnerRangKopf({ gegner }: { gegner: GegnerRangZeile[] }) {
-  const pod = gegner.length > 1;
-  const text = (g: GegnerRangZeile) => {
+/** Rang und Gegner-Rang als kurze Marke im Kopf; alles Weitere steht im Hover (18.11./21.11., gekürzt 22.12.). */
+function rangMarke(rang: DisziRang | null, fallback: number | null, gegner: GegnerRangZeile[]): ReactNode {
+  const haupt = rang ? rang.liga ?? rang.gesamt : fallback;
+  const gegnerText = gegner.map((g) => {
     const r = g.liga ?? g.gesamt;
     return `${g.name}: ${r != null ? `${r}.` : "ohne Rang"}${g.liga != null && g.ligaName ? ` in ${g.ligaName}` : ""}${g.gesamt != null && g.gesamtVon != null ? `, ${g.gesamt}. von ${g.gesamtVon}` : ""}`;
-  };
+  });
+  const eigen = rang
+    ? `Unser Rang in dieser Disziplin (${rang.quelle === "saison" ? "Saisonwertung nach Teampunkten" : "nach Kaderstärke: Summe der sechs höchsten Stärkewerte, noch keine Wertung"}): ${rang.liga != null ? `${rang.liga}. in ${rang.ligaName}, ` : ""}${rang.gesamt}. von ${rang.gesamtVon} Teams${rang.abstandVordermann != null ? `. ${rang.abstandVordermann} Punkte bis zum Vordermann` : ""}.`
+    : `Unser Rang in dieser Disziplin: ${fallback ?? "noch keiner"}.`;
+  const einzel = gegner.length === 1 ? gegner[0]!.liga ?? gegner[0]!.gesamt : null;
   return (
-    <span className="elm-rang__geg" data-testid="elm-gegner-rang" title={`${pod ? "Gegner der Vierergruppe" : "Gegner"}, Rang in dieser Disziplin: ${gegner.map(text).join(" · ")}`}>
-      <em>{pod ? "Pod" : "gegen"}</em>
-      {gegner.map((g) => {
-        const r = g.liga ?? g.gesamt;
-        return (
-          <span key={g.teamId}>
-            {pod ? g.kuerzel : g.name} <b className="bc-t">{r != null ? `${r}.` : "–"}</b>
-            {g.liga != null && g.ligaName && !pod ? <span>{g.ligaName}</span> : null}
-            {g.gesamt != null && g.gesamtVon != null && g.liga != null ? <small className="bc-t">· {g.gesamt}. von {g.gesamtVon}</small> : null}
-          </span>
-        );
-      })}
+    <span className="elm-mk" data-testid="elm-gegner-rang" data-bc-tip={`${eigen}${gegnerText.length ? ` ${gegner.length > 1 ? "Gegner der Vierergruppe" : "Gegner"}: ${gegnerText.join(" · ")}.` : ""}`}>
+      Rang <b>{haupt != null ? `${haupt}.` : "–"}</b>
+      {einzel != null ? <> gegen <b>{einzel}.</b></> : null}
     </span>
   );
 }
-
-/** Kopf-Zeile der Disziplin-Karte: „UNSER RANG · KADERSTÄRKE“, groß der Ligarang, klein der Rang unter allen. */
-function RangEyebrow({ seite, rang, fallback, gegner = [], format = null, modus = null }: { seite: string; rang: DisziRang | null; fallback: number | null; gegner?: GegnerRangZeile[]; format?: ReactNode; modus?: WertungsModusAnzeige | null }) {
-  // WERTUNGSMODUS (O12, 13.12.): Team-Score oder Solo-Duelle, dieselbe Marke wie Spieltagswertung/Spielplan (gezeigt = gebucht).
-  const modusMarke = modus ? (
-    <small className={`elm-wm is-${modus.modus}`} data-testid={`elm-wertungsmodus-${seite}`} data-modus={modus.modus} data-bc-tip={`${modus.erklaerung} ${modus.remis}`}>
-      {wertungsWortEinsatzliste(modus.marke)}
-    </small>
-  ) : null;
-  format = modusMarke ? <>{format}{modusMarke}</> : format;
-  const quelle = rang?.quelle === "saison" ? "Saison" : "Kaderstärke";
-  const gegnerZeile = gegner.length > 0 ? <GegnerRangKopf gegner={gegner} /> : null;
-  if (!rang) return <span className="elm-rang">Disziplin-Rang {fallback ?? "–"}{format}{gegnerZeile}</span>;
-  const haupt = rang.liga ?? rang.gesamt;
-  const hauptText = rang.liga != null ? `Liga ${rang.ligaName?.slice(-1) ?? ""}` : "alle Teams";
-  const titel = `Unser Rang in dieser Disziplin (${quelle === "Saison" ? "Saisonwertung nach Teampunkten" : "nach Kaderstärke: Summe der sechs höchsten Stärkewerte, noch keine Wertung"}): ${rang.liga != null ? `${rang.liga}. in ${rang.ligaName}, ` : ""}${rang.gesamt}. von ${rang.gesamtVon} Teams${rang.abstandVordermann != null ? `. ${rang.abstandVordermann} Punkte bis zum Vordermann` : ""}.`;
-  return (
-    <span className="elm-rang" data-bc-tip={titel}>
-      <span className="elm-rang__ko">Disziplin-Rang · {quelle === "Saison" ? "nach Saisonwertung" : "nach Kaderstärke"}{format}</span>
-      <span className="elm-rang__za">
-        <b className="bc-t">{haupt}.</b>
-        <span>{hauptText}</span>
-        {rang.liga != null ? <small className="bc-t">· {rang.gesamt}. von {rang.gesamtVon}</small> : null}
-      </span>
-      {gegnerZeile}
-    </span>
-  );
-}
-
-/** Freier Streifen oben im Feld (px): Gold-Raute und Kapitän-Marke ragen über die Karte hinaus. */
-const FELD_KOPF = 12;
-/** Gegner-Kacheln stehen unter der Überschrift „Erwartete Gegner-Aufstellung“ (rechts oben), auch wenn die eigene Karte höher steht. */
-const geistHoehe = (geist: HTMLElement, y: number) => Math.max(y, 34 + geist.offsetHeight / 2);
-/** Anteil des Feldes (Breite) fuer die eigenen Karten bei zweireihigen Leisten mit geteiltem Feld; der Rest gehoert der erwarteten Gegner-Aufstellung. */
-const ANTEIL_EIGEN_REIHIG = 0.54;
 
 export default function EinsatzlisteModern(props: Props) {
   const {
@@ -1087,190 +1035,6 @@ export default function EinsatzlisteModern(props: Props) {
     });
   };
 
-  // Entzerrung (18.11.): Platzkarten, die sich auf dem Feld überdecken würden, werden auseinandergeschoben (Pixelrechnung am
-  // echten Feld, nur Anzeige: die Plätze selbst bleiben, wie sie sind). Basiswerte stehen in data-bx/data-by der Karte.
-  const feldBoxRef = useRef<HTMLDivElement | null>(null);
-  const entzerre = useCallback(() => {
-    const box = feldBoxRef.current;
-    if (!box) return;
-    // Zweireihige Leisten (Platzkarten ohne data-bx, Position per CSS-Prozent): zwei Reihen untereinander, ohne Figuren, die Karten
-    // so weit verkleinert, dass die untere Reihe die obere nicht ueberdeckt (Ausruestung 06.12.: Safe Lift / Grip Anchor ueber Amarie / Zynara).
-    // GEGNER-SCHILDCHEN (22.12.): sie duerfen weder einander noch eine eigene Karte verdecken. Geteiltes Feld: links die eigenen Karten,
-    // rechts daneben die Schildchen im selben Raster; reicht die Breite nicht fuer drei Karten (1710), werden es zwei Spalten. Sonst
-    // (Wettessen) sitzt das Schildchen direkt unter der eigenen Karte.
-    const reihige = Array.from(box.querySelectorAll<HTMLElement>(".elm-slot:not([data-bx])"));
-    if (reihige.length >= 2) {
-      box.dataset.eng = "1";
-      reihige.forEach((k) => k.style.setProperty("--z", "1"));
-      const hoehe = box.clientHeight;
-      const breite = box.clientWidth;
-      const hn = Math.max(...reihige.map((k) => k.offsetHeight));
-      const kw = Math.max(...reihige.map((k) => k.offsetWidth));
-      if (!hoehe || !hn) return;
-      const links = box.dataset.links === "1";
-      const geister = reihige.map((k) => box.querySelector<HTMLElement>(`.elm-geist[data-gsk="${k.dataset.sk}"]`));
-      const unten = !links && geister.some(Boolean);
-      let sp = Math.ceil(reihige.length / 2);
-      if (links && sp * kw + (sp - 1) * 8 > breite * 0.58) sp = 2;
-      const zeilen = Math.ceil(reihige.length / sp);
-      if (unten) geister.forEach((g) => { if (g) g.style.maxWidth = `${kw}px`; });
-      const extra = unten ? Math.max(0, ...geister.map((g) => g?.offsetHeight ?? 0)) + 4 : 0;
-      const hinw = (box.querySelector<HTMLElement>(".elm-hinw")?.offsetHeight ?? 0) + 6;
-      const frei = hoehe - hinw - FELD_KOPF - 4;
-      const z = Math.max(0.6, Math.min(1, (frei - (zeilen - 1) * 6 - zeilen * extra) / (zeilen * hn)));
-      const ch = hn * z;
-      const cw = kw * z;
-      // Die Spalte der Gegner-Schildchen beginnt rechts neben der rechtesten eigenen Karte.
-      const gegnerAb = 6 + sp * cw + (sp - 1) * 8 + 8;
-      const spalte = (breite - 6 - gegnerAb - (sp - 1) * 6) / sp;
-      reihige.forEach((k, i) => {
-        const y = FELD_KOPF + ch / 2 + Math.floor(i / sp) * (ch + extra + 6);
-        k.style.top = `${y}px`;
-        k.style.setProperty("--z", String(z));
-        const geist = geister[i];
-        if (links) {
-          k.style.left = `${6 + cw / 2 + (i % sp) * (cw + 8)}px`;
-          if (geist) {
-            geist.style.maxWidth = `${Math.floor(Math.min(spalte, cw))}px`;
-            geist.style.left = `${gegnerAb + spalte / 2 + (i % sp) * (spalte + 6)}px`;
-            geist.style.top = `${geistHoehe(geist, y)}px`;
-          }
-        } else if (geist) {
-          geist.style.left = `${k.offsetLeft}px`;
-          geist.style.top = `${y + ch / 2 + 4 + geist.offsetHeight / 2}px`;
-        }
-      });
-      return;
-    }
-    const karten = Array.from(box.querySelectorAll<HTMLElement>(".elm-slot[data-bx]"));
-    if (karten.length < 2) return;
-    const W = box.clientWidth;
-    const H = box.clientHeight;
-    // Naturgroesse messen (ohne Verkleinerung), dann je Versuch mit Faktor z rechnen.
-    karten.forEach((k) => k.style.setProperty("--z", "1"));
-    const w = Math.max(...karten.map((k) => k.offsetWidth));
-    const h = Math.max(...karten.map((k) => k.offsetHeight));
-    if (!W || !H || !w || !h) return;
-    const links = box.dataset.links === "1";
-    const hatFigur = karten.some((k) => k.querySelector(".elm-slot__fig"));
-    const figNatur = hatFigur ? Math.max(80, Math.min(300, Math.min(0.13 * W, 0.2 * H))) : 0; // wie --fh in einsatzliste-optik.css
-    const hinwEl = box.querySelector<HTMLElement>(".elm-hinw");
-    const hinwBox = hinwEl ? { l: hinwEl.offsetLeft, t: hinwEl.offsetTop, r: hinwEl.offsetLeft + hinwEl.offsetWidth, b: hinwEl.offsetTop + hinwEl.offsetHeight } : null;
-    const versuch = (mitFigur: boolean, z: number, schutz = false) => {
-      const cw = w * z;
-      const ch = h * z;
-      const figH = mitFigur ? figNatur * z : 0;
-      const luecke = 6;
-      const rh = ch + figH * 0.55; // die Figur steht auf der Karte und gehört zu ihrem Platz: Nachbarkarten bleiben frei davon
-      const kopf = Math.max(figH * 0.82 + ch / 2, FELD_KOPF + ch / 2);
-      const maxX = links ? Math.max(cw / 2 + 4, W * 0.5 - cw / 2 - 4) : W - cw / 2 - 4;
-      const klemme = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, hi < lo ? lo : v));
-      const pos = karten.map((k) => ({ x: Number(k.dataset.bx) * W, y: Number(k.dataset.by) * H }));
-      const begrenze = () => pos.forEach((q) => {
-        q.x = klemme(q.x, cw / 2 + 4, maxX);
-        q.y = klemme(q.y, kopf, H - ch / 2 - 8 - (schutz && hinwBox ? H - hinwBox.t + 2 : 0));
-      });
-      begrenze();
-      let rest = false;
-      for (let runde = 0; runde < 120; runde += 1) {
-        let bewegt = false;
-        for (let i = 0; i < pos.length; i += 1) {
-          for (let j = i + 1; j < pos.length; j += 1) {
-            const dx = pos[j]!.x - pos[i]!.x;
-            const dy = pos[j]!.y - pos[i]!.y;
-            const ox = cw + luecke - Math.abs(dx);
-            const oy = rh + luecke - Math.abs(dy);
-            if (ox <= 0.5 || oy <= 0.5) continue;
-            bewegt = true;
-            // Zuerst entlang der kleineren Überlappung schieben; stecken die Karten dabei am Rand fest, weicht es nach oben/unten aus.
-            if (oy <= ox || runde >= 12) {
-              const r = (dy === 0 ? (j % 2 ? 1 : -1) : Math.sign(dy)) * (oy / 2 + 0.5);
-              pos[i]!.y -= r; pos[j]!.y += r;
-            } else {
-              const r = (dx === 0 ? (j % 2 ? 1 : -1) : Math.sign(dx)) * (ox / 2 + 0.5);
-              pos[i]!.x -= r; pos[j]!.x += r;
-            }
-          }
-        }
-        begrenze();
-        rest = bewegt;
-        if (!bewegt) break;
-      }
-      return { pos, rest, mitFigur, z, ch, cw };
-    };
-    // Erst mit Figuren in voller Größe; reicht der Platz nicht, ohne Figuren, dann Karten schrittweise kleiner.
-    const reihe: Array<[boolean, number]> = [[true, 1], [false, 1], [false, 0.86], [false, 0.74], [false, 0.64]];
-    // Beschriftung am unteren Rand (07.12., Breaking bei 2560x1440: unterste Karte der Kette lag darueber): deckt ein Ergebnis die
-    // Beschriftung, laeuft die Suche noch einmal mit freigehaltenem Streifen; sonst bleibt alles wie zuvor.
-    const deckt = (e: { pos: Array<{ x: number; y: number }>; ch: number; cw: number }) => !!hinwBox && e.pos.some((q) => q.x + e.cw / 2 > hinwBox.l && q.x - e.cw / 2 < hinwBox.r && q.y + e.ch / 2 > hinwBox.t && q.y - e.ch / 2 < hinwBox.b);
-    const suche1 = (schutz: boolean) => {
-      let e = versuch(reihe[0]![0], reihe[0]![1], schutz);
-      for (const [fig, z] of reihe.slice(1)) {
-        if (!e.rest) break;
-        e = versuch(fig, z, schutz);
-      }
-      return e;
-    };
-    let ergebnis = suche1(false);
-    if (!ergebnis.rest && deckt(ergebnis)) ergebnis = suche1(true);
-    // Letzter Ausweg (06.12., Breaking bei 1920x1080: Folter-Kette aus sechs Karten in 260 px Höhe): bleiben auch die kleinsten Karten
-    // überlappt, liegen sie als Raster (Lesereihenfolge der Plätze), die größte Kartenform, die ins Feld passt; die Beschriftung am
-    // unteren Rand bleibt frei.
-    let raster: { pos: Array<{ x: number; y: number }>; z: number } | null = null;
-    if (ergebnis.rest) {
-      const hinwH = (box.querySelector<HTMLElement>(".elm-hinw")?.offsetHeight ?? 0) + 6;
-      const Wn = links ? W * 0.5 : W;
-      const n = karten.length;
-      const lueck = 6;
-      suche: for (const z of [1, 0.92, 0.84, 0.76, 0.7, 0.64, 0.58]) {
-        const cw = w * z;
-        const ch = h * z;
-        for (let zl = 1; zl <= n; zl += 1) {
-          const sp = Math.ceil(n / zl);
-          if (sp * cw + (sp - 1) * lueck > Wn - 8 || zl * ch + (zl - 1) * lueck > H - hinwH - FELD_KOPF - 4) continue;
-          const dx = sp > 1 ? (Wn - 8 - cw) / (sp - 1) : 0;
-          const dy = zl > 1 ? Math.min(ch + lueck + 14, (H - hinwH - FELD_KOPF - 4 - ch) / (zl - 1)) : 0;
-          const x0 = sp > 1 ? 4 + cw / 2 : Wn / 2;
-          const yRest = H - hinwH - FELD_KOPF - 4 - (zl - 1) * dy - ch;
-          const y0 = FELD_KOPF + ch / 2 + Math.max(0, yRest / 2);
-          raster = { z, pos: karten.map((_, i) => ({ x: x0 + (i % sp) * Math.min(dx, cw * 1.7), y: y0 + Math.floor(i / sp) * dy })) };
-          break suche;
-        }
-      }
-    }
-    if (raster) {
-      ergebnis = { pos: raster.pos, rest: false, mitFigur: false, z: raster.z, ch: 0, cw: 0 };
-    }
-    box.dataset.eng = ergebnis.mitFigur ? "0" : "1";
-    box.dataset.z = String(ergebnis.z);
-    karten.forEach((k, i) => {
-      // Pixelposition direkt setzen (schlägt die CSS-Begrenzung der Basisregel, die von der ungekleinerten Karte ausgeht).
-      k.style.left = `${ergebnis.pos[i]!.x}px`;
-      k.style.top = `${ergebnis.pos[i]!.y}px`;
-      k.style.setProperty("--z", String(ergebnis.z));
-      if (links) {
-        // Gegner-Platz gegenüber auf der rechten Hälfte, auf Höhe des eigenen Platzes (Duell Platz gegen Platz).
-        const geist = box.querySelector<HTMLElement>(`.elm-geist[data-gsk="${k.dataset.sk}"]`);
-        if (geist) {
-          geist.style.left = `${Math.min(W - 70, ergebnis.pos[i]!.x + W * 0.5)}px`;
-          geist.style.top = `${geistHoehe(geist, ergebnis.pos[i]!.y)}px`;
-          // Gegner-Kachel höchstens so breit wie die Karte gegenüber, Nachbarn überdecken sich nicht.
-          geist.style.maxWidth = `${Math.max(72, Math.round(w * ergebnis.z))}px`;
-        }
-      } else if (box.dataset.feld === "tafel") {
-        // Wettessen: Gegner direkt unter der eigenen Karte, sonst verschwindet das Schildchen dahinter (22.12.).
-        const geist = box.querySelector<HTMLElement>(`.elm-geist[data-gsk="${k.dataset.sk}"]`);
-        if (geist) {
-          geist.style.maxWidth = `${Math.round(w * ergebnis.z)}px`;
-          geist.style.left = `${ergebnis.pos[i]!.x}px`;
-          geist.style.top = `${ergebnis.pos[i]!.y + (h * ergebnis.z) / 2 + 4 + geist.offsetHeight / 2}px`;
-        }
-      }
-    });
-  }, []);
-  useEffect(() => {
-    entzerre();
-  });
   // Waffen-Blatt (Breaking): Escape oder Klick daneben schliesst es.
   useEffect(() => {
     if (!waffenOffen) return undefined;
@@ -1280,14 +1044,6 @@ export default function EinsatzlisteModern(props: Props) {
     document.addEventListener("pointerdown", klick);
     return () => { document.removeEventListener("keydown", taste); document.removeEventListener("pointerdown", klick); };
   }, [waffenOffen]);
-  useEffect(() => {
-    const box = feldBoxRef.current;
-    if (!box || typeof ResizeObserver === "undefined") return undefined;
-    const beobachter = new ResizeObserver(() => entzerre());
-    beobachter.observe(box);
-    return () => beobachter.disconnect();
-  }, [entzerre, context]);
-
   if (!context) {
     return (
       <div className="bc elm" data-testid="lineup-modern">
@@ -1319,38 +1075,11 @@ export default function EinsatzlisteModern(props: Props) {
   }
 
   const geteiltFeld = form.definition.gegner === "spiegel-y";
-  const eigenPos = (slot: (typeof slots)[number]) => {
-    const platz = form.plaetze.find((p) => p.slotIndex === slot.slotIndex);
-    let x = platz?.x ?? 0.5;
-    let y = platz?.y ?? 0.5;
-    // Viele Plätze auf einer Leiste (Bühne, Tafel, Staffel): zwei Reihen, damit die Karten nicht überlappen.
-    const reihig = (form.definition.anordnung === "nach-index" || form.definition.anordnung === "verschraenkt") && slotsJeSeite[seite].length > 3;
-    const spaltenZahl = reihig ? Math.ceil(slotsJeSeite[seite].length / 2) : 0;
-    if (reihig) {
-      const i = slotsJeSeite[seite].findIndex((entry) => entry.key === slot.key);
-      x = ((i % spaltenZahl) + 0.5) / spaltenZahl;
-      y = i < spaltenZahl ? 0.27 : 0.73;
-    }
-    // Eigene Karten links, die erwartete Gegner-Aufstellung rechts (Chris 18.11.): nur wo der Gegner auf dem Feld steht.
-    // Zweireihige Leisten (mehr als drei Plaetze je Seite) bekommen 54 % statt 44 % des Feldes: drei Karten brauchen mindestens 3 x 150 px
-    // (Mindestbreite der Karte); bei schmalem Feld (Ausruestung verbreitert die Kader-Spalte, 06.12.) ueberdeckten sie sich sonst.
-    if (geteiltFeld) x = 0.03 + x * (reihig ? ANTEIL_EIGEN_REIHIG : 0.44);
-    return { platz, x, y, reihig, spaltenZahl };
-  };
-  /** Gegner-Platz: bei geteiltem Feld rechts, auf derselben Höhe wie der eigene Platz (Duell Platz gegen Platz). */
-  const geisterPos = (slot: (typeof slots)[number], g: { x: number; y: number }) => {
-    if (!geteiltFeld) return g;
-    const e = eigenPos(slot);
-    if (e.reihig) return { x: 0.57 + ((e.x - 0.03) / ANTEIL_EIGEN_REIHIG) * 0.43, y: e.y };
-    return { x: e.x + 0.5, y: e.y };
-  };
+  const diszFarbe = diszFarbeVon(dSeite?.category) ?? "var(--bc-gold)";
   const platzKarte = (slot: (typeof slots)[number]) => {
-    const { x, y, reihig, spaltenZahl } = eigenPos(slot);
-    const x2 = form.definition.gegner === "spiegel-x" ? Math.min(0.88, Math.max(0.12, x * 2)) : x;
     const id = selections[slot.key] ?? "";
     const karte = id ? rosterCardByActivePlayerId.get(id) ?? null : null;
     const vorschau = slotPreviewByKey.get(slot.key) ?? null;
-    const farbe = slotFarbe(slot.slotIndex);
     const meta = id ? getSelectedOptionMeta(id) : null;
     const last = meta?.fatigueCount ?? karte?.fatigueCount ?? null;
     const issues = slotIssuesByKey.get(slot.key) ?? [];
@@ -1364,7 +1093,8 @@ export default function EinsatzlisteModern(props: Props) {
     const eigeneLast = id ? belastungFuer(id, slot.key) : null;
     // Arena-Wert (29.11.): dieselbe Rechnung wie die Adapter; der Captain-Zuschlag ist darin der Schritt "kapitaen" (gezeigt = gebucht).
     const arenaWert = id ? arenaWertFuer(id, slot.key) : null;
-    // Rollenpassung: wo die Arena-Rechnung sie kennt, ihr Aufschlag (derselbe wie in der Aufschlüsselung), sonst die Prognose des Platzes.
+    const zahl = arenaWert ? platzZahl(arenaWert) : vorschau?.projected.totalProjected ?? null;
+    const bausteine = arenaWert ? platzBausteine(arenaWert) : [];
     const rollenAufschlag = arenaWert?.rolle?.aufschlag ?? vorschau?.projected.roleModifier ?? null;
     const glyphe = rollenAufschlag != null && id ? passungsGlyphe(rollenAufschlag) : null;
     const captainArena = arenaWert ? arenaWert.schritte.find((schritt) => schritt.art === "kapitaen")?.delta || null : null;
@@ -1374,10 +1104,21 @@ export default function EinsatzlisteModern(props: Props) {
       belastungsRegel === "v2" && eigeneLast
         ? { riskPercent: eigeneLast.risikoProzent }
         : meta?.injuryRiskProjection?.[getDisciplineIntensity(slot.disciplineSide)] ?? null;
+    const z = karte ? kartenFuerSpieler(seite, karte.id) : null;
+    const kartenGebucht = Boolean(kartenWirkungJeSeite[seite]?.buchung.gebucht);
+    const fm = id ? fmVon(id) : null;
     const vsKarte = vorschauId ? rosterCardByActivePlayerId.get(vorschauId) ?? null : null;
     const vsLast = vorschauId ? belastungFuer(vorschauId, slot.key) : null;
     const vsWert = vorschauId ? platzWert(vorschauId, slot.key) : null;
     const vsSpielbar = vorschauId ? kannSpielen(vorschauId, slot.key) : false;
+    const warum = () => {
+      setWarumId(id);
+      setKontextTab("formmoral");
+      setBlatt("kontext");
+    };
+    const jetzt = last != null ? Math.max(0, Math.min(100, last)) : 0;
+    const dazu = eigeneLast ? Math.max(0, Math.min(100 - jetzt, eigeneLast.fatigueNachher - eigeneLast.fatigueVorher)) : 0;
+    const stufenName = jetzt >= 65 ? "is-hoch" : jetzt >= 40 ? "is-mittel" : "";
     const klassen = ["elm-slot", id ? "" : "is-offen", ist ? "is-gew" : "", zieht && kannBedienen ? "is-ziel" : "", hatFehler ? "is-fehl" : "", id !== "" && verletzte.has(id) ? "is-verl" : "", vorschauId ? "has-vs" : ""].filter(Boolean).join(" ");
     return (
       <div
@@ -1386,11 +1127,9 @@ export default function EinsatzlisteModern(props: Props) {
         role="button"
         tabIndex={0}
         className={klassen}
-        style={{ "--x": x, "--y": y, "--x2": x2, "--pc": farbe, ...(reihig ? { "--w": `calc(${(geteiltFeld ? ANTEIL_EIGEN_REIHIG * 100 : 100) / spaltenZahl}% - 14px)` } : {}) } as React.CSSProperties}
+        style={{ "--pc": diszFarbe } as React.CSSProperties}
         data-testid={`elm-slot-${slot.key}`}
         data-sk={slot.key}
-        data-bx={reihig ? undefined : x}
-        data-by={reihig ? undefined : y}
         aria-label={`${slotName(slot.key)}${karte ? `: ${karte.name}` : ": offen"}`}
         draggable={Boolean(id) && kannBedienen}
         onDragStart={(event) => {
@@ -1419,83 +1158,114 @@ export default function EinsatzlisteModern(props: Props) {
         }}
       >
         {id !== "" && verletzte.has(id) ? <AusfallZeichen gesperrt={Boolean(karte?.gesperrt)} klasse="elm-aus--slot" testid={`elm-ausfall-${slot.key}`} /> : null}
-        {istGold ? <i className="elm-slot__raute" data-bc-tip="Bestbesetzung: So stellt die beste Verteilung des ganzen Kaders diesen Platz." /> : null}
-        {verschenkt ? <i className="elm-slot__raute is-leer" data-bc-tip={`Besser möglich: Mit einer anderen Verteilung wäre der ganze Kader zusammen um ${f1(kosten)} stärker.`} /> : null}
-        {karte && !porträtUrlFuer(karte.id, karte.portraitUrl) ? <FeldFigur spielerId={karte.id} blick="east" klasse="elm-slot__fig" /> : null}
-        {id && captains[slot.disciplineSide] === id ? (
-          <span className={`elm-slot__cap${captainArena != null ? " has-zahl" : ""}`} data-bc-tip={captainArena != null ? `Kapitän: +${f1(captainArena)} Stärke in der Arena${heuteVerletzt ? " (verletzt: aus der halben Stärke)" : ""}` : "Kapitän"}>
-            C{captainArena != null ? ` +${f1(captainArena)}` : ""}
-          </span>
-        ) : null}
-        {paar ? <span className="elm-slot__lf" data-bc-tip={`Übernimmt den Stab von ${paar.geber}`}>{paar.spiele}× eingespielt</span> : null}
-        {heuteVerletzt ? (
-          <span className="elm-slot__verl" data-testid={`elm-verletzt-${slot.key}`} data-bc-tip="Hat sich an diesem Spieltag verletzt: tritt mit 50 % von Stärke und Attributen an (Arena und Wertung gleich). Danach gesperrt.">
-            verletzt · ×50 %
-          </span>
-        ) : null}
         <span className="elm-slot__ro">
-          <i className="elm-slot__pf" aria-hidden="true" />
-          <span>{rollenZeile(slot.key)}</span>
+          <span className="elm-slot__rolle">{rollenZeile(slot.key)}</span>
+          {id && captains[slot.disciplineSide] === id ? (
+            <span className="elm-slot__cap" data-bc-tip={captainArena != null ? `Kapitän: +${f1(captainArena)} Stärke in der Arena${heuteVerletzt ? " (verletzt: aus der halben Stärke)" : ""}` : "Kapitän"}>
+              C
+            </span>
+          ) : null}
+          {paar ? <span className="elm-slot__lf" data-bc-tip={`Übernimmt den Stab von ${paar.geber}`}>{paar.spiele}× eingespielt</span> : null}
+          {heuteVerletzt ? (
+            <span className="elm-slot__verl" data-testid={`elm-verletzt-${slot.key}`} data-bc-tip="Hat sich an diesem Spieltag verletzt: tritt mit 50 % von Stärke und Attributen an (Arena und Wertung gleich). Danach gesperrt.">
+              verletzt · ×50 %
+            </span>
+          ) : null}
+          <span className="elm-slot__marke">
+            {istGold ? <i className="elm-slot__raute" data-bc-tip="Bestbesetzung: So stellt die beste Verteilung des ganzen Kaders diesen Platz." /> : null}
+            {verschenkt ? <span className="elm-slot__besser" data-bc-tip={`Besser möglich: Mit einer anderen Verteilung wäre der ganze Kader zusammen um ${f1(kosten)} stärker.`}>besser möglich</span> : null}
+          </span>
+          {karte && kannBedienen ? (
+            <button
+              type="button"
+              className="elm-slot__weg"
+              aria-label={`${karte.name} aus dem Platz nehmen`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onClearSlot(slot.key);
+              }}
+            >
+              <BcIcon name="x" />
+            </button>
+          ) : null}
         </span>
         {karte ? (
           <>
             <SpielerKreis klasse="elm-slot__por" spielerId={karte.id} url={karte.portraitUrl} name={karte.name} />
-            <PassendText mindest={0.6} className="elm-slot__nm" data-bc-tip={karte.name}>
-              <NamenLink als="span" onOpen={() => onOpenPlayer(karte.id, karte.activePlayerId)} titel={`${karte.name} · Spielerprofil öffnen`} testId="elm-slot-name">
-                {karte.name}
-              </NamenLink>
-            </PassendText>
-            <span className="elm-slot__ze bc-t">
-              <strong>{f1(vorschau?.projected.totalProjected)}</strong>
-              {glyphe ? <span className={`pg ${GLYPHEN_TON[glyphe]}`} data-bc-tip={`Rollenpassung ${rollenAufschlag != null ? `${rollenAufschlag > 0 ? "+" : ""}${f1(rollenAufschlag)}` : ""} Punkte (Aufschlag der Rolle, steht in der Aufschlüsselung Form & Moral)`}>{glyphe}</span> : null}
-              {last != null ? <BcLast wert={last} titel={`Erschöpfung ${Math.round(last)} von 100`} /> : null}
-              {eigeneLast ? <LastZahl b={eigeneLast} /> : null}
-              {fmVon(id) ? (
-                <button type="button" className="fm-wz" data-testid={`fm-marke-${slot.key}`} onClick={(event) => { event.stopPropagation(); setWarumId(id); setKontextTab("formmoral"); setBlatt("kontext"); }} data-bc-tip="Warum? Form und Moral dieses Spielers">
-                  <FormMoralMarke a={fmVon(id)!} />
-                </button>
-              ) : null}
-              {(() => {
-                const z = kartenFuerSpieler(seite, karte?.id);
-                const w = kartenWirkungJeSeite[seite];
-                return z && w?.buchung.gebucht ? <KartenMarke alle={z.alle} traeger={z.traeger} form={z.form} gegen={z.gegen ?? 0} farbe={w.karten[0]?.farbe ?? null} grund={w.spieler.find((s) => s.playerId === karte?.id)?.farbGrund} /> : null;
-              })()}
-              {risiko ? <span className={risiko.riskPercent >= 8 ? "bc-minus" : "bc-null"} data-bc-tip="Verletzungsrisiko dieses Einsatzes" style={{ fontSize: 12, fontWeight: 700 }}>{f1(risiko.riskPercent)}%</span> : null}
-              {arenaWert ? (
-                <button
-                  type="button"
-                  className={`elm-aw${heuteVerletzt ? " is-verl" : ""}`}
-                  data-testid={`elm-arenawert-${slot.key}`}
-                  data-bc-tip={`Echte Stärke (was die Arena einsetzt): ${arenaWertKurztext(arenaWert)}. Klick: Aufschlüsselung.`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setWarumId(id);
-                    setKontextTab("formmoral");
-                    setBlatt("kontext");
-                  }}
-                >
-                  A {f1(arenaWert.rolle?.eignungImSlot ?? arenaWert.arenaWert)}
-                </button>
-              ) : null}
-            </span>
-            {kannBedienen ? (
+            <span className="elm-slot__wer">
+              <PassendText mindest={0.55} className="elm-slot__nm" data-bc-tip={karte.name}>
+                <NamenLink als="span" onOpen={() => onOpenPlayer(karte.id, karte.activePlayerId)} titel={`${karte.name} · Spielerprofil öffnen`} testId="elm-slot-name">
+                  {karte.name}
+                </NamenLink>
+              </PassendText>
+              <span className="elm-slot__kl">
+                {karte.className ? (
+                  <span className="elm-kl" style={{ "--kl": klassenFarbeVon(karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${karte.className}`}>
+                    <KlasseIkon klasse={karte.className} size="1.1em" />
+                    <span className="elm-kl__t">{karte.className}</span>
+                  </span>
+                ) : null}
+                {fm ? (
+                  <button type="button" className="fm-wz" data-testid={`fm-marke-${slot.key}`} onClick={(event) => { event.stopPropagation(); warum(); }} data-bc-tip="Warum? Form und Moral dieses Spielers">
+                    <FormMoralMarke a={fm} />
+                  </button>
+                ) : null}
+              </span>
               <button
                 type="button"
-                className="elm-slot__weg"
-                aria-label={`${karte.name} aus dem Platz nehmen`}
+                className={`elm-slot__zahl${heuteVerletzt ? " is-verl" : ""}`}
+                data-testid={`elm-arenawert-${slot.key}`}
+                data-bc-tip={arenaWert ? `Echte Stärke (was die Arena einsetzt): ${arenaWertKurztext(arenaWert)}. Klick: Aufschlüsselung.` : undefined}
                 onClick={(event) => {
                   event.stopPropagation();
-                  onClearSlot(slot.key);
+                  warum();
                 }}
               >
-                <BcIcon name="x" />
+                <strong className="bc-t">{f1(zahl)}</strong>
+                <small>{arenaWert ? "echte Stärke" : "Stärke"}</small>
               </button>
+            </span>
+            {bausteine.length > 0 ? (
+              <span className="elm-bau" data-testid={`elm-bau-${slot.key}`}>
+                {bausteine.map((b) => {
+                  const basis = b.id === "staerke";
+                  const ton = basis ? "is-basis" : b.wert > 0.049 ? "is-plus" : b.wert < -0.049 ? "is-minus" : "";
+                  const zusatz =
+                    b.id === "rolle" && glyphe
+                      ? ` Passung ${glyphe}.`
+                      : b.id === "formkarte" && z && kartenGebucht
+                        ? ` ${vz(z.alle)} für alle, ${vz(z.traeger)} Farbbonus, ${vz(z.form)} Form${z.gegen ? `, ${vz(z.gegen)} Gegenfarbe` : ""}.`
+                        : "";
+                  return (
+                    <span key={b.id} className={`elm-bau__k ${ton}`} data-kachel={b.id} data-bc-tip={`${b.wort}: ${basis ? f1(b.wert) : vz(b.wert)}. ${b.satz}${zusatz}`}>
+                      <small>{b.wort}</small>
+                      <b className="bc-t">{basis ? f0(b.wert) : vz(b.wert)}</b>
+                    </span>
+                  );
+                })}
+              </span>
             ) : null}
+            <span className="elm-slot__fuss">
+              <span className={`elm-ersch ${stufenName}`} role="img" aria-label={`Erschöpfung ${Math.round(jetzt)} von 100${dazu > 0 ? `, nach diesem Einsatz ${Math.round(jetzt + dazu)}` : ""}`} data-bc-tip={`Erschöpfung jetzt ${Math.round(jetzt)} von 100${dazu > 0 ? `, nach diesem Einsatz ${Math.round(jetzt + dazu)}` : ""}.`}>
+                <i style={{ width: `${jetzt}%` }} />
+                <u style={{ left: `${jetzt}%`, width: `${dazu}%` }} />
+              </span>
+              {eigeneLast ? (
+                <span className="elm-slot__aus">
+                  Ausdauer <LastZahl b={eigeneLast} />
+                </span>
+              ) : null}
+              {risiko ? (
+                <span className={`elm-slot__ris${risiko.riskPercent >= 5 ? " is-hoch" : ""}`} data-bc-tip="Verletzungsrisiko dieses Einsatzes">
+                  {risiko.riskPercent >= 5 ? "⚠ " : ""}Risiko {f1(risiko.riskPercent)} %
+                </span>
+              ) : null}
+            </span>
           </>
         ) : (
-          <>
+          <span className="elm-slot__leer">
             <span className="elm-slot__por" style={{ borderStyle: "dashed" }}><BcIcon name="plus" /></span>
-            <span className="elm-slot__nm" style={{ color: "var(--bc-leise)" }}>Offen</span>
+            <span className="elm-slot__offen">Offen</span>
             {bester ? (
               <button
                 type="button"
@@ -1512,7 +1282,7 @@ export default function EinsatzlisteModern(props: Props) {
             ) : (
               <span className="elm-slot__tipp">Kein Spieler mit Wert</span>
             )}
-          </>
+          </span>
         )}
         {vorschauId && vsKarte && vorschauId !== id ? (
           <span
@@ -1533,6 +1303,25 @@ export default function EinsatzlisteModern(props: Props) {
             )}
           </span>
         ) : null}
+      </div>
+    );
+  };
+
+  /** Ein Gegner-Platz der Schätzung (oder null, wenn die Disziplin keinen Gegner auf dem Feld zeigt). */
+  const gegnerPlatz = (slot: (typeof slots)[number]) => {
+    if (form.definition.gegner === "keiner" || form.definition.gegner === "schatten") return null;
+    const platz = form.plaetze.find((p) => p.slotIndex === slot.slotIndex);
+    const g = gegnerSeite?.slots.find((s) => s.slotIndex === slot.slotIndex);
+    if (!platz?.gegner || !g || (!g.spielerName && !geteiltFeld)) return null;
+    return (
+      <div key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist" data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
+        {/* Bild wie bei den eigenen Karten: Porträt, sonst Profilbild-Quelle/Figur/Initialen (SpielerKreis). Verdeckter Gegner (Scouting-Nebel): nur "?", kein Bild. */}
+        <SpielerKreis klasse="elm-geist__por" spielerId={g.spielerId ?? null} name={g.spielerName ?? "?"} blick="west" />
+        <span className="elm-geist__txt">
+          <PassendText as="b" mindest={0.6}>{g.spielerName ?? "Gegner ?"}</PassendText>
+          <small className="elm-geist__pl">{rollenZeile(slot.key)}</small>
+        </span>
+        <span className="elm-geist__sp bc-t">{g.spanne ? `${g.spanne.min}–${g.spanne.max}` : "–"}</span>
       </div>
     );
   };
@@ -2161,6 +1950,12 @@ export default function EinsatzlisteModern(props: Props) {
   const captainInfo = new Map((captainInfoBySide[seite] ?? []).map((info) => [info.activePlayerId, info] as const));
   const tacticVorschau = disciplineTacticPreviewBySide?.[seite] ?? null;
 
+  // Feld als Raster (Umbau 22.12.): Einzel-Duelle mit hoechstens vier Plaetzen stehen Platz gegen Platz, sonst eigene Karten im Raster, Gegner kompakt darunter.
+  const platzZahlSeite = slotsJeSeite[seite].length;
+  const rasterSpalten = platzZahlSeite <= 3 ? Math.max(1, platzZahlSeite) : platzZahlSeite === 4 ? 2 : platzZahlSeite <= 6 ? 3 : 4;
+  const gegnerImFeld = slotsJeSeite[seite].map((slot) => gegnerPlatz(slot));
+  const duellAnsicht = props.wertungsModusBySide?.[seite]?.modus === "solo" && platzZahlSeite <= 4 && gegnerImFeld.some(Boolean);
+
   const kulisse = kulisseBySide?.[seite] ?? null;
   // Spielfläche (PixelLab, 18.11.): je Disziplin ein ruhiges Bild unter den Linien; fehlt die Datei, bleibt der Vollton.
   const flaecheId = dSeite?.disciplineId ?? null;
@@ -2184,72 +1979,79 @@ export default function EinsatzlisteModern(props: Props) {
 
   return (
     <div className={`bc elm${ruettel ? " bc-ruettel" : ""}`} data-testid="lineup-modern">
-      <BcHero
+      <EinsatzlisteKopf
         kulisseUrl={einsatzlisteKulisseBild(disziplin(seite)?.disciplineId, kulisse?.varianteId)}
         wappen={getStaticTeamLogoUrl(context.team.id) ?? context.team.logoPath ?? null}
-        wappenAlt={context.team.name}
-        dachzeile={<span data-testid="elm-dach" data-bc-tip={pauseHinweis ?? undefined}>Taktik · Spieltag {context.matchday.index}{pauseHinweis ? <i className="elm-dach__p"> · Pause</i> : null}</span>}
-        titel={context.team.name}
-        untertitel={<><b>{saisonAnzeige(context.season.name)}</b> · {lineupFlowSummary.selectedCount} von {slots.length} Plätzen besetzt</>}
-        mitte={SEITEN.map((s) => {
+        teamName={context.team.name}
+        unterzeile={
+          <span data-testid="elm-dach" data-bc-tip={pauseHinweis ?? undefined}>
+            Spieltag {context.matchday.index}
+            {gegner.status === "geschaetzt" ? <> gegen <b>{gegner.gegnerName}</b></> : null}
+            {pauseHinweis ? <i className="elm-dach__p"> · Pause</i> : null}
+          </span>
+        }
+        formKopf={<TeamFormKopf anzeigen={slots.flatMap((slot) => (selections[slot.key] ? [fmVon(selections[slot.key])] : [])).filter((a): a is FormMoralAnzeige => a != null)} />}
+        kacheln={SEITEN.flatMap((s) => {
           const d = disziplin(s);
-          if (!d) return null;
+          if (!d) return [];
           const liste = slotsJeSeite[s];
           const projiziert = s === "d1" ? matchdayPreviewCards.d1Projected : matchdayPreviewCards.d2Projected;
-          const ikon = getDisciplineIconSrc(d.disciplineId, d.displayName);
-          return (
-            <BcReiter
-              key={s}
-              aktiv={seite === s}
-              onClick={() => waehleSeite(s)}
-              eyebrow={
-                <RangEyebrow
-                  seite={s}
-                  rang={s === "d1" ? diszRangD1 : diszRangD2}
-                  fallback={(s === "d1" ? d1Rank : d2Rank) ?? null}
-                  gegner={gegnerRaengeJeSeite[s]}
-                  modus={props.wertungsModusBySide?.[s] ?? null}
-                  // FORMAT JE SPIEL (29.11.): die Marke als Kurzform in der Kopfzeile des Reiters (der Titel ist zu eng fuer
-                  // „Basketball · Dreier-Shootout“); die volle Marke steht im Tooltip und in `data-marke`.
-                  format={
-                    formatJeSeite[s] ? (
-                      <small data-testid={`elm-format-${s}`} data-marke={formatJeSeite[s]!.marke} className={formatJeSeite[s]!.variante ? "elm-fv is-v" : "elm-fv"}>
-                        {formatJeSeite[s]!.kurzName}
-                      </small>
-                    ) : null
-                  }
-                />
-              }
-              // Lange Disziplinnamen („Gewichtheben“) passen neben die Punktzahl nur kleiner: sonst schneidet der Reiter ab.
-              titel={d.displayName.length > 10 ? <span className="elm-ti-lang">{d.displayName}</span> : d.displayName}
-              symbol={ikon ? <img src={ikon} alt="" /> : d.displayName.slice(0, 2)}
-              strich={liste.map((slot) => {
-                const id = selections[slot.key];
-                if (!id) return "leer" as const;
-                return verletzte.has(id) || (slotIssuesByKey.get(slot.key) ?? []).some((i) => i.tone === "blocked" && i.label !== "Hier weiter") ? ("fe" as const) : ("an" as const);
-              })}
-              wert={projiziert != null ? f0(projiziert) : "–"}
-              wertNote={(() => {
-                const w = kartenWirkungJeSeite[s];
-                if (!w) return "erwartet";
-                if (w.karten.length === 0) return "erwartet · ohne Karte";
-                return w.buchung.gebucht ? `erwartet · Karten ${vz(w.teamSumme)}` : "erwartet · Karte zählt hier nicht";
-              })()}
-              farbe={diszFarbeVon((s === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2)?.category)}
-              titelAttr={`${formatJeSeite[s]?.tipp ? `${formatJeSeite[s]!.tipp} · ` : `${d.displayName}: `}${liste.filter((slot) => selections[slot.key]).length} von ${liste.length} Plätzen besetzt`}
-            />
-          );
+          const besetzt = liste.filter((slot) => selections[slot.key]).length;
+          const punkte = siegPunkteFuer(context.gameState, context.matchday.id, liste.length);
+          const modus = props.wertungsModusBySide?.[s] ?? null;
+          const format = formatJeSeite[s];
+          const w = kartenWirkungJeSeite[s];
+          return [{
+            seite: s,
+            aktiv: seite === s,
+            onClick: () => waehleSeite(s),
+            name: d.displayName,
+            ikonSrc: getDisciplineIconSrc(d.disciplineId, d.displayName) ?? null,
+            farbe: diszFarbeVon((s === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2)?.category),
+            titel: `${format?.tipp ? `${format.tipp} · ` : `${d.displayName}: `}${besetzt} von ${liste.length} Plätzen besetzt`,
+            format: format ? (
+              <small data-testid={`elm-format-${s}`} data-marke={format.marke} className={format.variante ? "elm-fv is-v" : "elm-fv"}>
+                {format.kurzName}
+              </small>
+            ) : null,
+            marken: (
+              <>
+                <span className={`elm-mk${punkte === 3 ? " is-gross" : ""}`}>{liste.length} Plätze · Sieg {punkte} Punkte</span>
+                {modus ? (
+                  <span className={`elm-mk elm-wm is-${modus.modus}`} data-testid={`elm-wertungsmodus-${s}`} data-modus={modus.modus} data-bc-tip={`${modus.erklaerung} ${modus.remis}`}>
+                    {wertungsWortEinsatzliste(modus.marke)}
+                  </span>
+                ) : null}
+                {besetzt < liste.length ? <span className="elm-mk is-offen">{besetzt} von {liste.length} besetzt</span> : null}
+                {rangMarke(s === "d1" ? diszRangD1 : diszRangD2, (s === "d1" ? d1Rank : d2Rank) ?? null, gegnerRaengeJeSeite[s])}
+              </>
+            ),
+            wert: projiziert != null ? f0(projiziert) : "–",
+            wertNote: !w ? "erwartet" : w.karten.length === 0 ? "erwartet · ohne Karte" : w.buchung.gebucht ? `erwartet · Karten ${vz(w.teamSumme)}` : "erwartet · Karte zählt hier nicht",
+          }];
         })}
-        rechts={
+        tun={
           <>
-            <TeamFormKopf anzeigen={slots.flatMap((slot) => (selections[slot.key] ? [fmVon(selections[slot.key])] : [])).filter((a): a is FormMoralAnzeige => a != null)} />
-            <button type="button" className="bc-btn" onClick={() => setSteuerungOffen(true)} data-bc-tip="Team, Spieltag, KI-Vorschläge und Sammelabgabe">
-              <BcIcon name="team" /> Team &amp; Spieltag
-            </button>
-            {onOpenNachDemSpieltag ? <button type="button" className="bc-btn bc-btn--klein" onClick={onOpenNachDemSpieltag} data-bc-tip="Form und Moral nach dem letzten Spieltag">Nach dem Spieltag</button> : null}
-            <button type="button" className="bc-btn bc-btn--klein" onClick={() => setzeEinsatzlisteLook("klassisch")} data-bc-tip="Zur bisherigen Taktik wechseln" aria-label="Klassische Ansicht">
-              Klassisch
-            </button>
+            <div className="elm-kopf__reihe">
+              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("auffuellen")} data-bc-tip={`Offene Plätze in ${dSeite?.displayName ?? "der gewählten Disziplin"} mit den besten freien Spielern füllen (A)`}>
+                <BcIcon name="zauber" /> Lücken füllen
+              </button>
+              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("optimieren")} data-bc-tip="Beste Verteilung über beide Disziplinen, jeder Spieler nur einmal (O)">
+                <BcIcon name="krone" /> Beste Aufstellung
+              </button>
+              <button type="button" className="bc-btn bc-btn--klein" disabled={!undoInfo} onClick={onUndo} data-bc-tip={undoInfo ? `Zurück: ${undoInfo.label} (Z)` : "Nichts zurückzunehmen"} aria-label="Rückgängig">
+                <BcIcon name="zurueck" />
+              </button>
+            </div>
+            <div className="elm-kopf__reihe is-neben">
+              <button type="button" className="bc-btn bc-btn--klein" onClick={() => setSteuerungOffen(true)} data-bc-tip="Team, Spieltag, KI-Vorschläge und Sammelabgabe">
+                <BcIcon name="team" /> Team &amp; Spieltag
+              </button>
+              {onOpenNachDemSpieltag ? <button type="button" className="bc-btn bc-btn--klein" onClick={onOpenNachDemSpieltag} data-bc-tip="Form und Moral nach dem letzten Spieltag">Nach dem Spieltag</button> : null}
+              <button type="button" className="bc-btn bc-btn--klein" onClick={() => setzeEinsatzlisteLook("klassisch")} data-bc-tip="Zur bisherigen Taktik wechseln" aria-label="Klassische Ansicht">
+                Klassisch
+              </button>
+            </div>
           </>
         }
       />
@@ -2341,96 +2143,6 @@ export default function EinsatzlisteModern(props: Props) {
 
         {/* ------------ Feld ------------ */}
         <BcPanel className="elm-feld" data-testid="elm-feld">
-          {/* WERTUNGSART (16.12., Chris: vor dem Einsetzen muss klar sein, ob Team-Summe oder 1 gegen 1 gewertet wird und was ein
-              schwacher Spieler kostet). Chris-Regel 16.12.: Erklärtexte stehen NIE als feste Zeile im UI, sondern als Hover. Sichtbar
-              bleibt nur die Marke mit dem Namen der Wertungsart; die Sätze (dieselben wie im Arena-HUD, `wertungsModusAnzeige`)
-              erscheinen beim Darüberfahren. */}
-          {props.wertungsModusBySide?.[seite] ? <WertungsartMarke modus={props.wertungsModusBySide[seite]!} /> : null}
-          {vorschauId && rosterCardByActivePlayerId.get(vorschauId) ? (
-            <div className="elm-vsl" data-testid="elm-vorschau-leiste">
-              <span className="elm-vsl__k">
-                <Por klasse="elm-vsl__por" url={rosterCardByActivePlayerId.get(vorschauId)?.portraitUrl} name={spielerName(vorschauId)} />
-                <span>
-                  <b>{spielerName(vorschauId)}</b>
-                  <small>Stärke · Ausdauer auf jedem Platz</small>
-                </span>
-              </span>
-              {SEITEN.map((s) => {
-                const d = disziplin(s);
-                if (!d) return null;
-                return (
-                  <span key={s} className="elm-vsl__d">
-                    <em>{d.displayName}</em>
-                    <span className="elm-vsl__ps">
-                      {slotsJeSeite[s].map((slot) => {
-                        const ok = kannSpielen(vorschauId, slot.key);
-                        const b = belastungFuer(vorschauId, slot.key);
-                        return (
-                          <span
-                            key={slot.key}
-                            className={`elm-vsl__p${ok ? "" : " is-aus"}${selections[slot.key] === vorschauId ? " is-hier" : ""}`}
-                            data-bc-tip={`${slotName(slot.key)}: ${ok ? `Stärke ${f1(platzWert(vorschauId, slot.key))}, Ausdauerkosten ${b ? ZAHL.format(b.last) : "–"}${b?.zusatzText ? ` (${b.zusatzText})` : ""}` : "nicht einsetzbar"}`}
-                          >
-                            <BcMarke farbe={slotFarbe(slot.slotIndex)}>{rollenZeile(slot.key)}</BcMarke>
-                            <b className="bc-t">{ok ? f1(platzWert(vorschauId, slot.key)) : "–"}</b>
-                            {ok ? <LastZahl b={b} /> : null}
-                          </span>
-                        );
-                      })}
-                    </span>
-                  </span>
-                );
-              })}
-            </div>
-          ) : null}
-          <div className="elm-fk">
-            <div className="elm-waage" data-testid="elm-waage">
-              <div className="elm-waage__z bc-t">
-                <small>Wir · Ø Stärke</small>
-                {f0(waage.vorschau ?? waage.eigenSchnitt)}
-              </div>
-              <div>
-                {(() => {
-                  const wir = waage.vorschau ?? waage.eigenSchnitt;
-                  const g = waage.gMid;
-                  if (wir == null || g == null || wir + g === 0) return <div className="elm-waage__bar" style={{ background: "rgba(255,255,255,.12)" }} />;
-                  const anteil = (wir / (wir + g)) * 100;
-                  const lo = waage.gMax != null ? (wir / (wir + waage.gMax)) * 100 : anteil;
-                  const hi = waage.gMin != null ? (wir / (wir + waage.gMin)) * 100 : anteil;
-                  return (
-                    <div className="elm-waage__bar" role="img" aria-label={`Wir ${f0(wir)} gegen Gegner ${f0(g)}`} data-bc-tip="Schraffierte Fläche = Schwankungsbreite der Schätzung">
-                      <i style={{ width: `${anteil}%` }} />
-                      <u style={{ left: `${lo}%`, width: `${Math.max(0, hi - lo)}%` }} />
-                    </div>
-                  );
-                })()}
-                <div className="elm-waage__txt">
-                  <span>
-                    {gegner.status === "geschaetzt" ? <>gegen <b>{podGegnerNamen.length > 1 ? podGegnerNamen.join(" · ") : gegner.gegnerName}</b></> : <span data-bc-tip={gegner.grund}>Gegner noch unbekannt</span>}
-                  </span>
-                  <span>
-                    {waage.vorschau != null && hoverZeile ? <span className="elm-vor">Vorschau: {hoverZeile.karte.name} auf {rollenZeile(fokusSlot?.key ?? "")}</span> : null}
-                  </span>
-                </div>
-              </div>
-              <div className="elm-waage__z is-g bc-t">
-                <small>Gegner</small>
-                {waage.gMin != null && waage.gMax != null ? `${f0(waage.gMin)}–${f0(waage.gMax)}` : "–"}
-              </div>
-            </div>
-            <div className="elm-wz" style={{ display: "flex", gap: 6 }}>
-              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("auffuellen")} data-bc-tip={`Offene Plätze in ${dSeite?.displayName ?? "der gewählten Disziplin"} mit den besten freien Spielern füllen (A)`}>
-                <BcIcon name="zauber" /> Lücken füllen
-              </button>
-              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("optimieren")} data-bc-tip="Beste Verteilung über beide Disziplinen, jeder Spieler nur einmal (O)">
-                <BcIcon name="krone" /> Beste Aufstellung
-              </button>
-              <button type="button" className="bc-btn bc-btn--klein" disabled={!undoInfo} onClick={onUndo} data-bc-tip={undoInfo ? `Zurück: ${undoInfo.label} (Z)` : "Nichts zurückzunehmen"} aria-label="Rückgängig">
-                <BcIcon name="zurueck" />
-              </button>
-            </div>
-          </div>
-
           <div className="elm-taktikzeile" style={{ "--dk": diszFarbeVon(dSeite?.category) } as React.CSSProperties}>
           <div className="elm-tak" data-testid="elm-taktik">
             <div>
@@ -2445,11 +2157,10 @@ export default function EinsatzlisteModern(props: Props) {
                   titel: tacticVorschau ? `${st.label}: projiziert ${f1(tacticVorschau[st.id])}` : st.label,
                 }))}
               />
-              {tacticVorschau?.[stufe] != null ? <small>erwartet {f1(tacticVorschau[stufe])} Punkte</small> : null}
             </div>
             {captainEintraege.length > 0 ? (
               <div>
-                <span className="bc-gk">Kapitän · noch {captainDraftRemaining} von {captainSeasonLimit} in dieser Saison</span>
+                <span className="bc-gk" data-bc-tip={`Noch ${captainDraftRemaining} von ${captainSeasonLimit} Kapitänen in dieser Saison`}>Kapitän · {captainDraftRemaining} von {captainSeasonLimit} frei</span>
                 <select
                   id={`elm-capwahl-${seite}`}
                   className="elm-capwahl"
@@ -2582,36 +2293,109 @@ export default function EinsatzlisteModern(props: Props) {
           </div>
           </div>
 
+          <div className="elm-fk">
+            <div className="elm-waage" data-testid="elm-waage">
+              <div className="elm-waage__z bc-t">
+                <small>Wir · Ø Stärke</small>
+                {f0(waage.vorschau ?? waage.eigenSchnitt)}
+              </div>
+              <div>
+                {(() => {
+                  const wir = waage.vorschau ?? waage.eigenSchnitt;
+                  const g = waage.gMid;
+                  if (wir == null || g == null || wir + g === 0) return <div className="elm-waage__bar" style={{ background: "rgba(255,255,255,.12)" }} />;
+                  const anteil = (wir / (wir + g)) * 100;
+                  const lo = waage.gMax != null ? (wir / (wir + waage.gMax)) * 100 : anteil;
+                  const hi = waage.gMin != null ? (wir / (wir + waage.gMin)) * 100 : anteil;
+                  return (
+                    <div className="elm-waage__bar" role="img" aria-label={`Wir ${f0(wir)} gegen Gegner ${f0(g)}`} data-bc-tip="Schraffierte Fläche = Schwankungsbreite der Schätzung">
+                      <i style={{ width: `${anteil}%` }} />
+                      <u style={{ left: `${lo}%`, width: `${Math.max(0, hi - lo)}%` }} />
+                    </div>
+                  );
+                })()}
+                <div className="elm-waage__txt">
+                  <span>
+                    {gegner.status === "geschaetzt" ? <>gegen <b>{podGegnerNamen.length > 1 ? podGegnerNamen.join(" · ") : gegner.gegnerName}</b></> : <span data-bc-tip={gegner.grund}>Gegner noch unbekannt</span>}
+                  </span>
+                  <span>
+                    {waage.vorschau != null && hoverZeile ? <span className="elm-vor">Vorschau: {hoverZeile.karte.name} auf {rollenZeile(fokusSlot?.key ?? "")}</span> : null}
+                  </span>
+                </div>
+              </div>
+              <div className="elm-waage__z is-g bc-t">
+                <small>Gegner</small>
+                {waage.gMin != null && waage.gMax != null ? `${f0(waage.gMin)}–${f0(waage.gMax)}` : "–"}
+              </div>
+            </div>
+            {props.wertungsModusBySide?.[seite] ? <WertungsartMarke modus={props.wertungsModusBySide[seite]!} /> : null}
+            <div className="elm-hinw bc-tip-links" tabIndex={0} aria-label="Spielregel dieser Disziplin" data-bc-tip={`${form.definition.kopfzeile}${kulisse ? ` · Platz: ${kulisse.label}` : ""}`}><BcIcon name="info" /></div>
+          </div>
+
           <div className="elm-pitchw">
-            <div ref={feldBoxRef} style={{ "--dk": diszFarbeVon(dSeite?.category) } as React.CSSProperties} data-links={geteiltFeld ? "1" : "0"} className={`elm-feld__box${flaecheUrl ? " has-bild" : ""}`} data-feld={form.definition.feld} data-flaeche={flaecheId ?? undefined}>
+            <div style={{ "--dk": diszFarbeVon(dSeite?.category) } as React.CSSProperties} className={`elm-feld__box${flaecheUrl ? " has-bild" : ""}`} data-feld={form.definition.feld} data-flaeche={flaecheId ?? undefined} data-bild={duellAnsicht ? "duell" : "raster"} data-n={platzZahlSeite}>
               {flaecheUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img className="elm-feld__bild" src={flaecheUrl} alt="" decoding="async" onError={() => setFlaechenFehler((alt) => (flaecheId && !alt.includes(flaecheId) ? [...alt, flaecheId] : alt))} />
               ) : null}
-              <FeldHintergrund art={form.definition.feld} spuren={slotsJeSeite[seite].length} etiketten={form.etiketten} disziplinId={flaecheId} />
-              <div className="elm-hinw bc-tip-oben" tabIndex={0} aria-label="Spielregel dieser Disziplin" data-bc-tip={`${form.definition.kopfzeile}${kulisse ? ` · Platz: ${kulisse.label}` : ""}`}><BcIcon name="info" /></div>
-              {form.definition.gegner !== "keiner" && form.definition.gegner !== "schatten"
-                ? slotsJeSeite[seite].map((slot) => {
-                    const platz = form.plaetze.find((p) => p.slotIndex === slot.slotIndex);
-                    const g = gegnerSeite?.slots.find((s) => s.slotIndex === slot.slotIndex);
-                    if (!platz?.gegner || !g || (!g.spielerName && !geteiltFeld)) return null;
-                    const gPos = geisterPos(slot, platz.gegner);
-                    return (
-                      <div key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist bc-t" style={{ "--x": gPos.x, "--y": gPos.y } as React.CSSProperties} data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
-                        {geteiltFeld ? null : <FeldFigur spielerId={g.spielerId} blick="west" klasse="elm-geist__fig" />}
-                        {/* Bild wie bei den eigenen Karten: Porträt, sonst Profilbild-Quelle/Figur/Initialen (SpielerKreis). Verdeckter Gegner (Scouting-Nebel): nur "?", kein Bild. */}
-                        <SpielerKreis klasse="elm-geist__por" spielerId={g.spielerId ?? null} name={g.spielerName ?? "?"} blick="west" />
-                        <span className="elm-geist__txt">
-                          <PassendText as="b" mindest={0.72}>{g.spielerName ?? "Gegner ?"}</PassendText>
-                          <small className="elm-geist__pl">{rollenZeile(slot.key)}</small>
-                          {g.spanne ? <span>{g.spanne.min}–{g.spanne.max}</span> : null}
-                        </span>
-                      </div>
-                    );
-                  })
-                : null}
-              {slotsJeSeite[seite].map((slot) => platzKarte(slot))}
+              {duellAnsicht ? (
+                <div className="elm-duelle">
+                  {slotsJeSeite[seite].map((slot) => (
+                    <div className="elm-duell" key={slot.key}>
+                      {platzKarte(slot)}
+                      {gegnerPlatz(slot) ?? <span className="elm-geist is-leer">Gegner noch offen</span>}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <div className="elm-raster" style={{ "--sp": rasterSpalten } as React.CSSProperties}>{slotsJeSeite[seite].map((slot) => platzKarte(slot))}</div>
+                  {gegnerImFeld.some(Boolean) ? (
+                    <div className="elm-gegnerreihe">
+                      <h4>Erwartete Aufstellung{gegner.status === "geschaetzt" ? ` der ${gegner.gegnerName}` : ""} · geschätzte Stärke</h4>
+                      <div className="elm-raster is-gegner" style={{ "--sp": rasterSpalten } as React.CSSProperties}>{gegnerImFeld.map((g, i) => g ?? <span key={i} />)}</div>
+                    </div>
+                  ) : null}
+                </>
+              )}
             </div>
+            {vorschauId && rosterCardByActivePlayerId.get(vorschauId) ? (
+              <div className="elm-vsl" data-testid="elm-vorschau-leiste">
+                <span className="elm-vsl__k">
+                  <Por klasse="elm-vsl__por" url={rosterCardByActivePlayerId.get(vorschauId)?.portraitUrl} name={spielerName(vorschauId)} />
+                  <span>
+                    <b>{spielerName(vorschauId)}</b>
+                    <small>Stärke · Ausdauer auf jedem Platz</small>
+                  </span>
+                </span>
+                {SEITEN.map((s) => {
+                  const d = disziplin(s);
+                  if (!d) return null;
+                  return (
+                    <span key={s} className="elm-vsl__d">
+                      <em>{d.displayName}</em>
+                      <span className="elm-vsl__ps">
+                        {slotsJeSeite[s].map((slot) => {
+                          const ok = kannSpielen(vorschauId, slot.key);
+                          const b = belastungFuer(vorschauId, slot.key);
+                          return (
+                            <span
+                              key={slot.key}
+                              className={`elm-vsl__p${ok ? "" : " is-aus"}${selections[slot.key] === vorschauId ? " is-hier" : ""}`}
+                              data-bc-tip={`${slotName(slot.key)}: ${ok ? `Stärke ${f1(platzWert(vorschauId, slot.key))}, Ausdauerkosten ${b ? ZAHL.format(b.last) : "–"}${b?.zusatzText ? ` (${b.zusatzText})` : ""}` : "nicht einsetzbar"}`}
+                            >
+                              <BcMarke farbe={slotFarbe(slot.slotIndex)}>{rollenZeile(slot.key)}</BcMarke>
+                              <b className="bc-t">{ok ? f1(platzWert(vorschauId, slot.key)) : "–"}</b>
+                              {ok ? <LastZahl b={b} /> : null}
+                            </span>
+                          );
+                        })}
+                      </span>
+                    </span>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
 
           <div className="elm-unten" style={{ "--dk": diszFarbeVon(dSeite?.category) } as React.CSSProperties}>
