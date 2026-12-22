@@ -619,7 +619,7 @@ function BudgetsAnsicht({
             </span>
             <span>
               <i className="gesp" />
-              gesperrt {zahl(s.investition.gesperrt)}
+              nicht freigegeben {zahl(s.investition.gesperrt)}
             </span>
           </div>
           <div className="fin-herl">
