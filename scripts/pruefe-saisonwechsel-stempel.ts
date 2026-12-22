@@ -161,6 +161,7 @@ import { vorvertragFuer } from "@/lib/resolve/vorvertrag";
 import { tvGeldSpieltagFuer } from "@/lib/resolve/tv-geld-spieltag";
 import { handgeldAufschlagFuer } from "@/lib/resolve/handgeld-aufschlag";
 import { verletzungsQuoteFuer } from "@/lib/resolve/verletzungs-quote";
+import { vertrauenAktuellFuer } from "@/lib/resolve/vertrauen-aktuell";
 import { vkWegFuer } from "@/lib/resolve/vk-weg";
 import { kaufHaltbarFuer } from "@/lib/resolve/kauf-haltbar";
 import { gehaltPufferFuer } from "@/lib/resolve/gehalt-puffer";
@@ -383,6 +384,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vertragsendeOhneGeld", "vertragsendeOhneGeld", vertragsendeOhneGeldFuer(gs, md)),
     z("vorvertrag", "vorvertrag", vorvertragFuer(gs, md)),
     z("tvGeldSpieltag", "tvGeldSpieltag", tvGeldSpieltagFuer(gs, md)),
+    z("vertrauenAktuell", "vertrauenAktuell", vertrauenAktuellFuer(gs, md)),
     z("ereignisse", "ereignisse", ereignisseFuer(gs, md)),
     z("handgeldAufschlag", "handgeldAufschlag", handgeldAufschlagFuer(gs, md)),
     z("verletzungsQuote", "verletzungsQuote", verletzungsQuoteFuer(gs, md)),

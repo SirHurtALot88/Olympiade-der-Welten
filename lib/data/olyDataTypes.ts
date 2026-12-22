@@ -956,6 +956,8 @@ export type TeamGeneralManagerAssignment = {
   influencePct: number;
   source: "auto_generated" | "auto_wildcard" | "human_slot" | "board_replacement";
   previousGmId?: string | null;
+  /** Saison, in der hier zuletzt wirklich ein ANDERER Sportchef kam (`assignedSeasonId` wird jede Saison neu gesetzt, auch beim Behalten). */
+  changedSeasonId?: string | null;
   dismissalReason?: "low_board_confidence" | "high_board_pressure" | null;
 };
 
@@ -2982,6 +2984,8 @@ export type TeamBoardConfidenceRecord = {
   perceivedPressure?: number;
   /** V2 EMA state for perceivedPressure momentum, carried across refreshes/seasons. */
   pressureMomentum?: number;
+  /** Stempel `vertrauenAktuell`: zuletzt uebernommener berechneter Wert (`lib/board/vertrauen-abgleich.ts`). */
+  berechnet?: number;
 };
 
 export type TeamRelationshipEventRecord = {
@@ -5376,6 +5380,8 @@ export type SeasonState = {
   kiKlubWissen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SCOUT_SPANNEN (22.12., lib/resolve/scout-spannen.ts): Wechselliste der laufenden Saison. */
   scoutSpannen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERTRAUEN_AKTUELL (22.12., lib/resolve/vertrauen-aktuell.ts): Wechselliste der laufenden Saison. */
+  vertrauenAktuell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** EREIGNISSE (22.12., lib/resolve/ereignisse.ts): Wechselliste der laufenden Saison. */
   ereignisse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EREIGNISSE: die Briefe und ihre Antworten (lib/ereignisse/typen.ts). */

@@ -1009,6 +1009,7 @@ export function buildTeamGeneralManagerAssignments(
       assignedSeasonId: seasonId,
       influencePct: current.influencePct ?? resolveGmInfluencePct(identity, false),
       source: current.source ?? (team.humanControlled ? "human_slot" : "auto_generated"),
+      ...(current.changedSeasonId ? { changedSeasonId: current.changedSeasonId } : {}),
     };
   });
 
@@ -1064,6 +1065,7 @@ export function buildTeamGeneralManagerAssignments(
       influencePct: resolveGmInfluencePct(identity, isFired),
       source: isFired && currentProfile ? "board_replacement" : (existing?.[team.teamId]?.source ?? picked.source),
       previousGmId: (isFired || duplicateOf) && currentProfile ? currentProfile.gmId : undefined,
+      ...(current && current.gmId !== profile.gmId ? { changedSeasonId: seasonId } : {}),
       dismissalReason: boardReplacementReason ?? undefined,
     };
   });
