@@ -26,6 +26,8 @@ export type ScoutNoteEingabe = {
   bevorzugt: boolean;
   /** Rasse, die das Team meidet. */
   gemieden: boolean;
+  /** Mitte der besten Disziplin-Spanne. */
+  beste?: number | null;
 };
 
 export type ScoutNoteRahmen = {
@@ -34,7 +36,11 @@ export type ScoutNoteRahmen = {
   /** Je Disziplin der Wert des vierten eigenen Spielers; leer, solange der Kader kleiner ist. */
   eigene: Readonly<Record<string, number>>;
   gehaltDeckel: number;
+  /** Ab diesem Wert in der besten Disziplin gilt jemand als Spezialist. */
+  spezialist: number;
 };
+
+export type ScoutUrteilTon = "gut" | "talent" | "neutral" | "warn" | "nein";
 
 export type ScoutNote = {
   /** „2+“ bei engem Wissen, sonst „2–4“. */
@@ -45,6 +51,10 @@ export type ScoutNote = {
   punkte: number;
   hebt: string[];
   drueckt: string[];
+  /** Die Rolle („Stammspieler“, „Talent“ …) samt Grund; aus derselben Rechnung wie die Note. */
+  wort: string;
+  ton: ScoutUrteilTon;
+  satz: string;
 };
 
 const klemme = (x: number) => Math.min(1, Math.max(0, x));
@@ -77,7 +87,7 @@ function teile(r: ScoutNoteRahmen, s: ScoutNoteEingabe, ecke: number) {
   const bedarf = vergleich.length ? klemme((besser / vergleich.length) * 2) : null;
   const kabine = klemme(0.5 + (s.fit ?? 0) / 24);
   const team = klemme((bedarf == null ? kabine : (kabine + bedarf) / 2) + (s.bevorzugt ? 0.2 : 0));
-  return { staerke, decke, jugend, zukunft, preis, besser, bedarf, team };
+  return { staerke, decke, jugend, zukunft, preis, preisRang, besser, bedarf, team };
 }
 
 export function scoutNotePunkte(r: ScoutNoteRahmen, s: ScoutNoteEingabe, ecke = 0.5): number {
@@ -102,26 +112,38 @@ export function scoutNote(r: ScoutNoteRahmen, s: ScoutNoteEingabe): ScoutNote | 
   const stufe = scoreToScoutGrade(eng ? mitte : scoutNotePunkte(r, s, 1));
   const text = eng ? stufe.label : gut.whole === schlecht.whole ? String(gut.whole) : `${gut.whole}–${schlecht.whole}`;
 
-  const t = teile(r, s, 0.5);
-  const hebt: string[] = [];
-  const drueckt: string[] = [];
-  if (t.staerke >= 0.85) hebt.push("sehr stark");
-  else if (t.staerke <= 0.35) drueckt.push("schwach im Vergleich");
-  if (t.jugend > 0.5 && t.decke >= 0.75) hebt.push("viel Zukunft");
-  if (s.alter != null && s.alter >= 32) drueckt.push(`schon ${s.alter} Jahre alt`);
-  if ((s.gehalt.von + s.gehalt.bis) / 2 > r.gehaltDeckel + 1) drueckt.push("Gehalt sprengt das Budget");
-  else if (t.preis >= 0.65) hebt.push("günstig für die Leistung");
-  else if (t.preis <= 0.4) drueckt.push("teuer für die Leistung");
-  if (t.bedarf != null && t.bedarf >= 0.5) hebt.push(`verstärkt uns in ${t.besser} Disziplinen`);
-  else if (t.bedarf != null && t.bedarf <= 0.15) drueckt.push("verstärkt uns kaum");
-  if ((s.fit ?? 0) >= 6) hebt.push("passt in die Kabine");
-  else if ((s.fit ?? 0) <= -6) drueckt.push("passt schlecht in die Kabine");
-  if (s.bevorzugt) hebt.push("unsere Art von Spieler");
-  if (!s.soeldner && s.gemieden) drueckt.push("Rasse, die wir meiden");
-  if (s.wissen < 45) drueckt.push("noch wenig gesehen");
+  // Farbe: bei einer Notenspanne die Mitte ihrer ganzen Noten.
   const farbe = eng || gut.whole === schlecht.whole ? stufe.whole : Math.round((gut.whole + schlecht.whole) / 2);
   const punkte = eng ? mitte : Math.round((scoutNotePunkte(r, s, 0) + scoutNotePunkte(r, s, 1)) * 5) / 10;
-  return { text, stufe: farbe, punkte, hebt, drueckt };
+
+  const t = teile(r, s, 0.5);
+  const zuTeuer = (s.gehalt.von + s.gehalt.bis) / 2 > r.gehaltDeckel + 1;
+  // Die Reihenfolge zählt: das Erste steht im Satz neben dem Wort.
+  const hebt: string[] = [];
+  const drueckt: string[] = [];
+  if (zuTeuer) drueckt.push("für uns zu teuer");
+  if (!s.soeldner && s.gemieden) drueckt.push("von einer Rasse, die wir meiden");
+  if (!zuTeuer && t.preis >= 0.65) hebt.push(t.preis >= 0.8 ? "sehr günstig für die Leistung" : "günstig für die Leistung");
+  if (t.staerke >= 0.85) hebt.push("sehr stark");
+  else if (t.staerke <= 0.35) drueckt.push("schwach im Vergleich");
+  // „teuer für die Leistung“ nur, wenn der Preis über der Leistung liegt; ein Star, der hält, was er kostet, ist bloß „teuer“.
+  if (!zuTeuer && t.preis <= 0.4) drueckt.push(t.preisRang - t.staerke >= 0.1 ? "teuer für die Leistung" : "teuer");
+  if (t.jugend > 0.5 && t.decke >= 0.75) hebt.push("mit viel Zukunft");
+  if (s.alter != null && s.alter >= 32) drueckt.push(`schon ${s.alter} Jahre alt`);
+  if (t.bedarf != null && t.bedarf >= 0.5) hebt.push(`Verstärkung in ${t.besser} Disziplinen`);
+  else if (t.bedarf != null && t.bedarf <= 0.15) drueckt.push("für uns kaum eine Verstärkung");
+  if ((s.fit ?? 0) >= 6) hebt.push("gut für die Kabine");
+  else if ((s.fit ?? 0) <= -6) drueckt.push("schlecht für die Kabine");
+  if (s.bevorzugt) hebt.push("unsere Art von Spieler");
+
+  // WORT UND NOTE AUS EINER RECHNUNG (Koordinator, 22.12.): das Wort nennt die Rolle, der Satz den Grund, die Farbe folgt der Note.
+  const talent = s.alter != null && s.alter <= 23 && t.decke - t.staerke >= 0.12;
+  const wort = talent ? "Talent" : t.staerke >= 0.85 ? "Stammspieler" : s.beste != null && s.beste >= r.spezialist ? "Spezialist" : t.staerke < 0.35 ? "Kaderfüller" : "Ergänzung";
+  const ton: ScoutUrteilTon = farbe >= 5 ? "nein" : farbe === 4 ? "warn" : farbe === 3 ? "neutral" : talent ? "talent" : "gut";
+  const grund = [hebt.slice(0, 2).join(" und "), drueckt[0]].filter(Boolean).join(", aber ") || "solide, nichts sticht heraus";
+  const satz = `${grund.charAt(0).toUpperCase()}${grund.slice(1)}.${s.wissen < 45 ? " Noch unsicher." : ""}`;
+  if (s.wissen < 45) drueckt.push("noch wenig gesehen");
+  return { text, stufe: farbe, punkte, hebt, drueckt, wort, ton, satz };
 }
 
 /** Der Hinweis beim Überfahren. */

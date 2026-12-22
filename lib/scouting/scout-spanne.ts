@@ -28,7 +28,7 @@ export type AttributWissen = Partial<Record<PlayerGeneratorAttributeKey, Attribu
  * und Eignung je Disziplin; Potenzial 30 als Startwert, mit der Restspanne 7 vom 21.12.
  */
 export const SCOUT_SPANNEN = {
-  staerke: { ohneWissen: 20, rest: 2 },
+  staerke: { ohneWissen: 20, rest: 0 },
   eignung: { ohneWissen: 20, rest: 0 },
   potenzial: { ohneWissen: 30, rest: 7 },
 } as const;

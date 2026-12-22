@@ -57,6 +57,8 @@ ist auch unseriös weil mehr als 100 ja nicht geht in einer diszi“.
   Jungen), 30 % Preis-Leistung (Gehalt und Marktwert, hoher Preis zählt auch für sich), 20 % Bedarf und Fit; Abzug ab 32 Jahren. Zu teuer ist
   höchstens eine 4, eine gemiedene Rasse höchstens eine 5, unter 20 % Wissen gibt es keine Note. Gerechnet nur aus den gezeigten Spannen; bei
   breiten Spannen ist auch die Note eine Spanne („1–3“).
+- **Wort und Note aus einer Rechnung:** das Wort nennt die Rolle (Talent, Stammspieler, Spezialist, Ergänzung, Kaderfüller), der Satz den Grund,
+  die Farbe des Worts folgt der Note (ab 4 nie grün). Bei 100 % Wissen ist die Stärke eine genaue Zahl.
 - **Nichts über 100:** Spannen für Disziplinen, Stärke, Potenzial und POW/SPE/MEN/SOC enden bei 100, auch die groben 10er- und 5er-Körbe
   alter Spielstände (`lib/foundation/nebel-korb.ts`: „90–100“). Gemessen 22.12. (Testspiel und Live-Abbild): höchstes echtes Attribut 99,
   Attribut-Obergrenze 99, Disziplin 100, Stärke 98, Potenzial 100.

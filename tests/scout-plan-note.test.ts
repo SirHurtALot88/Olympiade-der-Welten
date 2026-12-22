@@ -4,7 +4,7 @@ import { nebelKorb } from "@/lib/foundation/nebel-korb";
 import { scoutNote, scoutNotePunkte, type ScoutNoteEingabe, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
 
 const reihe = Array.from({ length: 101 }, (_, i) => i);
-const rahmen: ScoutNoteRahmen = { feld: { staerke: reihe, potenzial: reihe, gehalt: reihe, marktwert: reihe }, eigene: {}, gehaltDeckel: 80 };
+const rahmen: ScoutNoteRahmen = { feld: { staerke: reihe, potenzial: reihe, gehalt: reihe, marktwert: reihe }, eigene: {}, gehaltDeckel: 80, spezialist: 90 };
 const genau = (x: number) => ({ von: x, bis: x });
 const spieler = (x: Partial<ScoutNoteEingabe> = {}): ScoutNoteEingabe => ({
   wissen: 100,
@@ -34,7 +34,7 @@ describe("Scout-Note 1+ bis 6 (Chris 22.12.)", () => {
   it("zu teuer ist höchstens eine 4, eine gemiedene Rasse höchstens eine 5", () => {
     const teuer = scoutNote(rahmen, spieler({ staerke: genau(95), gehalt: genau(95) }))!;
     expect(teuer.stufe).toBeGreaterThanOrEqual(4);
-    expect(teuer.drueckt).toContain("Gehalt sprengt das Budget");
+    expect(teuer.drueckt[0]).toBe("für uns zu teuer");
     expect(scoutNote(rahmen, spieler({ gemieden: true }))!.stufe).toBeGreaterThanOrEqual(5);
   });
 
@@ -43,6 +43,28 @@ describe("Scout-Note 1+ bis 6 (Chris 22.12.)", () => {
     const breit = scoutNote(rahmen, spieler({ wissen: 30, staerke: { von: 40, bis: 90 }, gehalt: { von: 20, bis: 70 } }))!;
     expect(breit.text).toMatch(/^\d–\d$/);
     expect(scoutNote(rahmen, spieler())!.text).toMatch(/^\d[+−]?$/);
+  });
+});
+
+describe("Wort-Urteil und Note aus einer Rechnung", () => {
+  it("ab Note 4 kein grünes Urteil, der Satz nennt den Grund", () => {
+    for (const staerke of [10, 40, 70, 97]) {
+      for (const gehalt of [5, 50, 95]) {
+        for (const alter of [20, 28, 37]) {
+          const n = scoutNote(rahmen, spieler({ alter, staerke: genau(staerke), potenzial: genau(Math.min(100, staerke + 20)), gehalt: genau(gehalt), marktwert: genau(gehalt) }))!;
+          if (n.stufe >= 4) expect(["warn", "nein"]).toContain(n.ton);
+          if (n.stufe <= 2) expect(["gut", "talent"]).toContain(n.ton);
+          if (n.drueckt[0] === "für uns zu teuer") expect(n.satz.toLowerCase()).toContain("für uns zu teuer");
+        }
+      }
+    }
+  });
+
+  it("das Wort nennt die Rolle", () => {
+    expect(scoutNote(rahmen, spieler({ staerke: genau(95) }))!.wort).toBe("Stammspieler");
+    expect(scoutNote(rahmen, spieler({ beste: 95 }))!.wort).toBe("Spezialist");
+    expect(scoutNote(rahmen, spieler({ alter: 20, staerke: genau(50), potenzial: genau(90) }))!.wort).toBe("Talent");
+    expect(scoutNote(rahmen, spieler())!.wort).toBe("Ergänzung");
   });
 });
 

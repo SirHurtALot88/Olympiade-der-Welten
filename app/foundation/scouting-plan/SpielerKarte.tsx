@@ -34,7 +34,7 @@ export default function SpielerKarte({ bericht, onOpenPlayer, urteil, geldMax }:
           <div><span className="sp-gk">Scout-Note</span><Note note={s.note} gross /></div>
           <div className={`sp-urteil ${s.urteil.ton}`}>
             <b>{s.urteil.wort}</b>
-            <span>{s.urteil.satz}</span>
+            {s.note && (s.note.hebt.length > 0 || s.note.drueckt.length > 0) ? null : <span>{s.urteil.satz}</span>}
             {s.note?.hebt.length ? <small className="hebt">▲ {s.note.hebt.join(", ")}</small> : null}
             {s.note?.drueckt.length ? <small className="drueckt">▼ {s.note.drueckt.join(", ")}</small> : null}
           </div>
