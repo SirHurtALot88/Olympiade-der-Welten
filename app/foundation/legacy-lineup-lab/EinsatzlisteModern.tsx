@@ -101,6 +101,7 @@ import "./einsatzliste-optik.css";
 import "./einsatzliste-umbau.css";
 import "./einsatzliste-umbau.css";
 import { saisonAnzeige } from "@/lib/season/season-label";
+import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
 
 type Props = LineupNewLookProps;
 type Karte = Props["rosterCardByActivePlayerId"] extends Map<string, infer C> ? C : never;
@@ -112,6 +113,9 @@ const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumF
 const f1 = (wert: number | null | undefined) => (wert == null || !Number.isFinite(wert) ? "–" : ZAHL.format(wert));
 const f0 = (wert: number | null | undefined) => (wert == null || !Number.isFinite(wert) ? "–" : String(Math.round(wert)));
 /** Vorzeichen erst nach dem Runden: was als 0,0 erscheint, steht ohne Vorzeichen da (nie "−0,0"). */
+/** Im Playoff steht „Playoff“ statt einer Spieltagsnummer, die es im Spielplan nicht gibt. */
+const spieltagName = (spieltag: { id: string; index: number }) => (istPlayoffSpieltagId(spieltag.id) ? "Playoff" : `Spieltag ${spieltag.index}`);
+
 const vz = (wert: number) => {
   const gerundet = Math.round(wert * 10) / 10;
   return `${gerundet > 0 ? "+" : gerundet < 0 ? "−" : ""}${ZAHL.format(Math.abs(gerundet))}`;
@@ -615,7 +619,7 @@ export default function EinsatzlisteModern(props: Props) {
       const slot = slots.find((entry) => entry.key === slotKey);
       const ref = rosterRefJeAktiv.get(id);
       if (!slot || !ref) return null;
-      return baueSlotBelastungsVorschau({
+      const vorschau = baueSlotBelastungsVorschau({
         regel: belastungsRegel,
         role: slotRoleByKey.get(slotKey) ?? null,
         attributeStats: ref.attributeStats as Partial<Record<string, number | null>> | null,
@@ -624,8 +628,9 @@ export default function EinsatzlisteModern(props: Props) {
         aktuelleFatigue: ref.fatigue ?? 0,
         quote: context?.verletzungsQuote,
       });
+      return vorschau && context?.ohneNeueVerletzungen ? { ...vorschau, risikoProzent: 0 } : vorschau;
     },
-    [slots, rosterRefJeAktiv, belastungsRegel, context?.verletzungsQuote, slotRoleByKey, getDisciplineIntensity],
+    [slots, rosterRefJeAktiv, belastungsRegel, context?.verletzungsQuote, context?.ohneNeueVerletzungen, slotRoleByKey, getDisciplineIntensity],
   );
 
   /* ---------------- Aktionen ---------------- */
@@ -1727,7 +1732,7 @@ export default function EinsatzlisteModern(props: Props) {
         <div className="elm-prog__h" data-bc-tip={`Erschöpfung: 0 ist frisch, 100 ist leer. Dieser Einsatz kostet ${ZAHL.format(b.last)}${b.zusatzText ? ` (${b.zusatzText})` : ""}, davon holt er ${ZAHL.format(b.aktiveErholung)} gleich wieder auf.`}>
           <div><small>jetzt</small><strong>{f0(b.fatigueVorher)}</strong><em>erschöpft</em></div>
           <i aria-hidden>→</i>
-          <div><small>nach Spieltag {context.matchday.index}</small><strong>{f0(b.fatigueNachher)}</strong><em>erschöpft</em></div>
+          <div><small>nach {spieltagName(context.matchday)}</small><strong>{f0(b.fatigueNachher)}</strong><em>erschöpft</em></div>
           <div className="elm-prog__v"><small>Verletzung heute</small><strong className={risikoTon(b.risikoProzent)}>{f1(b.risikoProzent)} %</strong><em>Risiko</em></div>
         </div>
         {zeilen.length ? (
@@ -1765,7 +1770,7 @@ export default function EinsatzlisteModern(props: Props) {
       <div className="elm-ab elm-team bc-t" data-testid="elm-team-ausblick">
         <span className="bc-gk">
           <span>Ausdauer im Team</span>
-          <span>nach Spieltag {context.matchday.index}</span>
+          <span>nach {spieltagName(context.matchday)}</span>
         </span>
         <div className="elm-team__k" aria-hidden>
           <span>Die fünf auffälligsten</span>
@@ -2230,7 +2235,7 @@ export default function EinsatzlisteModern(props: Props) {
         teamName={context.team.name}
         unterzeile={
           <span data-testid="elm-dach" data-bc-tip={pauseHinweis ?? undefined}>
-            Spieltag {context.matchday.index}
+            {spieltagName(context.matchday)}
             {gegner.status === "geschaetzt" ? <> gegen <b>{gegner.gegnerName}</b></> : null}
             {pauseHinweis ? <i className="elm-dach__p"> · Pause</i> : null}
           </span>
@@ -2261,7 +2266,11 @@ export default function EinsatzlisteModern(props: Props) {
             ) : null,
             marken: (
               <>
-                <span className={`elm-mk${punkte === 3 ? " is-gross" : ""}`}>{liste.length} Plätze · Sieg {punkte} Punkte</span>
+                {istPlayoffSpieltagId(context.matchday.id) ? (
+                  <span className="elm-mk">{liste.length} Plätze · Best of 3, 2 Siege</span>
+                ) : (
+                  <span className={`elm-mk${punkte === 3 ? " is-gross" : ""}`}>{liste.length} Plätze · Sieg {punkte} Punkte</span>
+                )}
                 {modus ? (
                   <span className={`elm-mk elm-wm is-${modus.modus}`} data-testid={`elm-wertungsmodus-${s}`} data-modus={modus.modus} data-bc-tip={`${modus.erklaerung} ${modus.remis}`}>
                     {wertungsWortEinsatzliste(modus.marke)}

@@ -476,7 +476,18 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
   // 22.12. (N12): Die Namensspalte trägt Klasse und Gründe in einer Zeile und braucht eine Mindestbreite; die Zahlenspalten
   // geben dafür nach (3,5 r, mindestens 2,7 r), sonst werden die Marken rechts abgeschnitten.
   const rem = (w: string) => `calc(${w}*var(--r))`;
-  const sp = [rem("1.7"), "minmax(calc(18.5*var(--r)),1fr)", ...kz.map(() => `minmax(${rem("2.7")},${rem("3.5")})`), ...festeSpalten.map((c) => (c.id === "dif" ? `minmax(${rem("6.4")},${rem(c.w)})` : rem(c.w)))].join(" ");
+  // Textspalten (Gegner, Etikett) richten sich nach ihrer längsten Zeile, sonst laufen Namen in die Nachbarspalte.
+  // Was sie über 3,5 r hinaus brauchen, gibt die Namensspalte ab.
+  const textBreite = kz.map((c) =>
+    Math.min(7, Math.max(0, ...p.spieler.map((x) => {
+      const text = motorZeile(x.seite, x.n)?.zellen[c.i] ?? "";
+      return typeof sortWertAusText(text) === "string" ? text.length * 0.5 : 0;
+    }))),
+  );
+  const mehrBreite = textBreite.reduce((summe, w) => summe + Math.max(0, w - 3.5), 0);
+  const kzBreite = (i: number) => (textBreite[i]! > 3.5 ? rem(textBreite[i]!.toFixed(1)) : `minmax(${rem("2.7")},${rem("3.5")})`);
+  const nameMin = rem(Math.max(14.5, 18.5 - mehrBreite).toFixed(1));
+  const sp = [rem("1.7"), `minmax(${nameMin},1fr)`, ...kz.map((_, i) => kzBreite(i)), ...festeSpalten.map((c) => (c.id === "dif" ? `minmax(${rem("6.4")},${rem(c.w)})` : rem(c.w)))].join(" ");
   const setze = (spalte: string) => setS((alt) => (alt.spalte === spalte ? { spalte, richtung: (alt.richtung * -1) as 1 | -1 } : { spalte, richtung: spalte === "name" ? 1 : -1 }));
   const pfeil = (k: string) => (s.spalte === k ? (s.richtung < 0 ? " ▼" : " ▲") : "");
   const kopfzeile = (

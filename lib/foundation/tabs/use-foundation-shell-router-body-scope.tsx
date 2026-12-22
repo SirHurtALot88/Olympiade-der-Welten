@@ -1,4 +1,5 @@
 "use client";
+import { findePlayoffRunde } from "@/lib/season/playoff-spielstand";
 import { offenePflichtBriefe } from "@/lib/ereignisse/buch";
 import { vertragsStandVon } from "@/lib/foundation/vertrags-stand";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
@@ -1047,7 +1048,7 @@ export function useFoundationShellRouterBodyScope({
     setRoomLiveState, roomActivityNotice, setRoomActivityNotice, activeSaveName, setActiveSaveName, isSaveBusy, setIsSaveBusy, readMeta, setReadMeta, selectedTeamId,
     setSelectedTeamId, activeManagerTeamSource, setActiveManagerTeamSource, activeOwnerId, setActiveOwnerId, teamContextFilter, setTeamContextFilter, activeManagerTeamWarning, setActiveManagerTeamWarning, activeView,
     setActiveView, homeV2Tab, setHomeV2Tab, prizeFinanceTab, setPrizeFinanceTab, playerProfileTab, setPlayerProfileTab, playerProfileData, setPlayerProfileData, playerProfileLoading,
-    setPlayerProfileLoading, inboxV2SelectedItemId, setInboxV2SelectedItemId, selectedEncyclopediaEntryId, setSelectedEncyclopediaEntryId, lineupFocusRequestKey, setLineupFocusRequestKey, lineupDraftBoardViewRequest, setLineupDraftBoardViewRequest, lineupDraftBoardView,
+    setPlayerProfileLoading, inboxV2SelectedItemId, setInboxV2SelectedItemId, selectedEncyclopediaEntryId, setSelectedEncyclopediaEntryId, lineupFocusRequestKey, setLineupFocusRequestKey, playoffAnsichtOffen, setPlayoffAnsichtOffen, lineupDraftBoardViewRequest, setLineupDraftBoardViewRequest, lineupDraftBoardView,
     setLineupDraftBoardView, scoutingCenterTab, setScoutingCenterTab, scoutingReportSelectedPlayerId, setScoutingReportSelectedPlayerId, showCommandPalette, setShowCommandPalette, commandSearch, setCommandSearch, showExtendedTeamPanels, setShowExtendedTeamPanels, showGameFlowPanel,
     setShowGameFlowPanel, inboxCategoryFilter, setInboxCategoryFilter, inboxIncludeDone, setInboxIncludeDone, inboxIncludeDismissed, setInboxIncludeDismissed, selectedMatchdaySummaryId, setSelectedMatchdaySummaryId, teamSettingsSearch,
     setTeamSettingsSearch, showTeamDisciplines, setShowTeamDisciplines, selectedTeamDetailTab, setSelectedTeamDetailTab, showTeamContractPreviewRows, setShowTeamContractPreviewRows, teamRosterFocusMode,
@@ -7505,6 +7506,13 @@ export function useFoundationShellRouterBodyScope({
       preferredTeamId,
     });
   const navigateToGameFlowStep = (targetView: GameFlowView, teamId?: string | null, targetPanel?: string | null) => {
+    // Auf-/Abstiegs-Playoff: Arena und Ergebnis liegen als eigener Spieltag über der Seite.
+    if (targetPanel === "playoff") {
+      if (teamId && teamId !== activeManagerTeamId) setActiveManagerTeam(teamId, "manual_select");
+      setPlayoffAnsichtOffen(true);
+      setShowGameFlowPanel(false);
+      return;
+    }
     if (targetView === "hq") {
       navigateHomeTab("office");
       setShowGameFlowPanel(false);
@@ -10440,7 +10448,7 @@ export function useFoundationShellRouterBodyScope({
     const lineupSyncAllowed =
       payload.saveId === activeSaveId &&
       payload.seasonId === gameState.season.id &&
-      payload.matchdayId === gameState.matchdayState.matchdayId &&
+      (payload.matchdayId === gameState.matchdayState.matchdayId || findePlayoffRunde(gameState, payload.matchdayId) != null) &&
       canManageTeamId(payload.teamId);
     if (!lineupSyncAllowed) {
       return;
@@ -10482,7 +10490,9 @@ export function useFoundationShellRouterBodyScope({
       setFoundationActionFeedback({
         tone: "success",
         title: "Taktik gespeichert",
-        detail: `${getTeamLockedName(payload.teamId)} ist für ${currentMatchdayDisplayLabel} aktualisiert. KI-Einsatzlisten werden bei Bedarf nachgezogen.`,
+        detail: findePlayoffRunde(gameState, payload.matchdayId)
+          ? `${getTeamLockedName(payload.teamId)} steht für das Playoff. Weiter führt in die Arena.`
+          : `${getTeamLockedName(payload.teamId)} ist für ${currentMatchdayDisplayLabel} aktualisiert. KI-Einsatzlisten werden bei Bedarf nachgezogen.`,
       });
     }
     // KEIN zweiter KI-Batch mehr hinter dem Speichern (21.11.): die Route `PUT /api/lineups/legacy` hat die
@@ -13834,6 +13844,8 @@ export function useFoundationShellRouterBodyScope({
     lineupDraftBoardView,
     lineupDraftBoardViewRequest,
     lineupFocusRequestKey,
+    playoffAnsichtOffen,
+    setPlayoffAnsichtOffen,
     loadMoreHistoryFeed,
     loadSave,
     localSeasonTransitionGate,

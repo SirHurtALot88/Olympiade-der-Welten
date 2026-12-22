@@ -5,6 +5,7 @@
 import { AbschlussBewertungenProvider } from "@/app/foundation/abschluss/AbschlussBewertungen";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { saisonstandPlayoff } from "@/lib/season/playoff-anzeige";
+import { playoffEinsatzlisteSpieltag } from "@/lib/season/playoff-lage";
 import { getManualControlTeamIds } from "@/lib/foundation/team-control-settings";
 import { pronomen } from "@/lib/text/pronomen";
 import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
@@ -222,6 +223,7 @@ const PlayerGeneratorPanel = dynamic(() => import("@/app/foundation/PlayerGenera
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Player Generator wird geladen…" />,
 });
+const PlayoffSpieltag = dynamic(() => import("@/app/foundation/season-v2/PlayoffSpieltag"), { ssr: false });
 const FoundationLineupPanel = dynamic(() => import("@/app/foundation/legacy-lineup-lab/FoundationLineupPanel"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton variant="lineup" label="Taktik wird geladen…" />,
@@ -524,6 +526,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   lineupDraftBoardView,
   lineupDraftBoardViewRequest,
   lineupFocusRequestKey,
+  playoffAnsichtOffen,
+  setPlayoffAnsichtOffen,
   managerTeamOptions,
   manualTeams,
   marketSellBusy,
@@ -1057,6 +1061,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // Die eigenen Teams bleiben trotzdem auffindbar, und zwar auf einem Weg, der mit jeder Anzahl
   // funktioniert: jede gesteuerte Zeile trägt weiter den „Dein Team"-Chip, die Akzentlinie über
   // `is-active-team-row` und die Besitzer-Tönung aus `getOwnerTeamHighlightClass`.
+
+  // Auf-/Abstiegs-Playoff: steht es an, zeigt die Einsatzliste den Extra-Spieltag des Duells.
+  const playoffSpieltag = playoffEinsatzlisteSpieltag(gameState, activeManagerTeamId);
 
   return (
     // OVR und PPs der Abschluss-Karten kommen aus denselben Bewertungen wie die Kopfzeile.
@@ -2848,6 +2855,21 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             hostProps={foundationCockpitHostProps}
           />
 
+          {playoffAnsichtOffen ? (
+            <PlayoffSpieltag
+              gameState={gameState}
+              saveId={activeSaveId}
+              teamId={activeManagerTeamId}
+              withRoomBody={withRoomBody}
+              neuLaden={() => foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
+              onAufstellen={() => {
+                setPlayoffAnsichtOffen(false);
+                setFoundationView("lineup", setActiveView);
+              }}
+              onSchliessen={() => setPlayoffAnsichtOffen(false)}
+            />
+          ) : null}
+
           {activeView === "lineup" || activeView === "lineupV2" ? (
           <FoundationLineupPanel
             active
@@ -2863,7 +2885,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
              * einzige der fuenf Groessen, fuer die es diesen eigenen Weg gibt — Spielstand, Saison,
              * Spieltag und Besitzer bleiben drin, dort ist ein Neuaufbau richtig.
              */
-            clientKey={`lineup-${activeSaveId}-${gameState.season.id}-${gameState.matchdayState.matchdayId}-${effectiveActiveOwnerId}`}
+            clientKey={`lineup-${activeSaveId}-${gameState.season.id}-${playoffSpieltag ?? gameState.matchdayState.matchdayId}-${effectiveActiveOwnerId}`}
             teamTooltip={
               selectedTeam
                 ? `${selectedTeam.name}: Taktik mit Focus Mode — Slots, Kandidaten und Preview.`
@@ -2875,7 +2897,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               defaultSaveId: activeSaveId,
               defaultSaveName: activeSaveName,
               defaultSeasonId: gameState.season.id,
-              defaultMatchdayId: gameState.matchdayState.matchdayId,
+              defaultMatchdayId: playoffSpieltag ?? gameState.matchdayState.matchdayId,
               defaultTeamId: activeManagerTeamId,
               highlightMissingSlots: Boolean(lineupFocusRequestKey),
               focusMissingRequestKey: lineupFocusRequestKey,
@@ -2897,7 +2919,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onOpenTeam: (teamId) => openTeamProfileById(teamId),
               onLineupSaved: handleHumanLineupSaved,
               onFormCardPlanSaved: handleFormCardPlanSaved,
-              onOpenArena: () => setFoundationView("matchdayArena", setActiveView),
+              onOpenArena: () => (playoffSpieltag ? setPlayoffAnsichtOffen(true) : setFoundationView("matchdayArena", setActiveView)),
               // Prüfung (16.12.): Forderungen stehen im Kader der Teamseite, Reiter Kader.
               onOpenTeamForderungen: () => {
                 foundationTeamsViewHostProps.onSelectTeam?.(activeManagerTeamId);
