@@ -31,7 +31,7 @@ import { getTeamDevelopmentTendency } from "@/lib/foundation/team-development-te
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { getPrimaryTeamRivalry } from "@/lib/rivalries/team-rivalries";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
-import { istSponsorPlatzhalterZiel } from "@/lib/sponsors/sponsor-platzhalter-ziel";
+import { istAbgeschaltetesScheinZiel, istSponsorPlatzhalterZiel } from "@/lib/sponsors/sponsor-platzhalter-ziel";
 import {
   beschreibeSonderziel,
   evaluateSponsorImprovementObjective,
@@ -2029,7 +2029,7 @@ function buildSponsorObjectiveDrafts(input: {
     ];
   }
 
-  return contract.components.map((component) => {
+  const drafts: ObjectiveDraft[] = contract.components.map((component) => {
     if (component.kind === "base") {
       return {
         objectiveId: `sponsor-${component.componentId}`,
@@ -2125,6 +2125,8 @@ function buildSponsorObjectiveDrafts(input: {
       source: "sponsor_v2_contract",
     };
   });
+  // Stempel `sponsorScheinZiel` (22.12.): das 0-C-Platzhalter-Ziel "Endrang Top 1" der Sterne-Vertraege wird in neuen Spielen nicht angelegt.
+  return drafts.filter((draft) => !istAbgeschaltetesScheinZiel(input.gameState, { objectiveId: draft.objectiveId, teamId: input.team.teamId, source: draft.source ?? "" }));
 }
 
 /**
@@ -2538,7 +2540,7 @@ function mergeStoredTeamObjectives(input: {
     sponsorContractSigned && splitObjectiveSource(objective.source).includes(SPONSOR_CHOICE_PENDING_SOURCE);
 
   for (const storedObjective of stored) {
-    if (isRetiredSponsorPlaceholder(storedObjective)) {
+    if (isRetiredSponsorPlaceholder(storedObjective) || istAbgeschaltetesScheinZiel(input.gameState, storedObjective)) {
       continue;
     }
     const generatedObjective =
