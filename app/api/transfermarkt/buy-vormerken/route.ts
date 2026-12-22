@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
+import { kaufZusageAktiv, zugesagteSpieler, zusageAusVorschau, zusageFensterLage, type KaufZusageKonditionen, type ZusageVertrag } from "@/lib/market/kauf-zusage";
 import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { kaufVormerkungenFuer, mittelFensterLiegtVoraus, merkeKaufVor, naechstesKaufFenster, nimmKaufVormerkungZurueck } from "@/lib/market/kauf-vormerkung";
 import { previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
@@ -18,12 +19,17 @@ import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonfli
  * KAUF VORMERKEN (Chris 18.12., Stempel `transferMitte`): „vormerken“ legt einen freien Spieler auf die Liste, die im Fenster zur Saisonmitte
  * zum Preis dieses Zeitpunkts gekauft wird (Standard-Konditionen); „zuruecknehmen“ nimmt ihn wieder heraus; „lesen“ liefert die Liste des
  * Teams. Es gibt keinen Sofort-Kauf. Schreibweg wie der Kauf: nur das eigene Team, frisch vom Server.
+ *
+ * KAUF-ZUSAGE (Chris 22.12., Stempel `kaufZusage`): „vormerken“ mit `vertrag` ist die verhandelte Einigung. Der Server rechnet die Verhandlung
+ * selbst nach (Vorschau „für das Fenster“) und speichert Ablöse und Gehalt so, wie sie im Fenster gebucht werden.
  */
 type Body = {
   saveId?: string;
   teamId?: string;
   playerId?: string;
   aktion?: "vormerken" | "zuruecknehmen" | "lesen";
+  /** KAUF_ZUSAGE: die Konditionen vom Verhandlungstisch. */
+  vertrag?: ZusageVertrag | null;
   roomCode?: string | null;
   participantId?: string | null;
   seatToken?: string | null;
@@ -61,6 +67,11 @@ export async function POST(request: Request) {
       immerAktiv: transferImmerAktiv(stand),
       reserviert: kaufReserviert(stand, teamId),
       kasse: stand.teams.find((team) => team.teamId === teamId)?.cash ?? null,
+      /** KAUF_ZUSAGE: gilt die Regel, und zu welchem Fenster käme ein jetzt Verhandelter (`null`: Fenster offen oder keines mehr)? */
+      zusageRegel: kaufZusageAktiv(stand),
+      zusageFenster: zusageFensterLage(stand),
+      /** Spieler, die sich mit einem anderen Team geeinigt haben (ohne zu sagen, mit wem). */
+      anderswoZugesagt: [...zugesagteSpieler(stand)].filter((id) => !kaufVormerkungenFuer(stand, teamId).some((v) => v.playerId === id)),
     });
 
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
@@ -88,7 +99,29 @@ export async function POST(request: Request) {
     if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
 
     let naechsterStand = gameState;
-    if (aktion === "vormerken") {
+    if (aktion === "vormerken" && body.vertrag) {
+      const vertrag = body.vertrag;
+      const zahl = (wert: unknown) => (typeof wert === "number" && Number.isFinite(wert) ? wert : undefined);
+      const vorschau = previewLocalTransfermarktBuy({
+        saveId,
+        seasonId: gameState.season.id,
+        teamId,
+        playerId,
+        contractLength: zahl(vertrag.contractLength),
+        contractShape: vertrag.contractShape,
+        offeredSalary: zahl(vertrag.offeredSalary),
+        handgeldAufschlag: (zahl(vertrag.handgeldAufschlag) ?? 0) > 0 ? vertrag.handgeldAufschlag : undefined,
+        marketingKlausel: vertrag.marketingKlausel === -1 ? -1 : vertrag.marketingKlausel === 0 ? 0 : vertrag.marketingKlausel === 1 ? 1 : null,
+        fuerFenster: true,
+      });
+      const zusage: KaufZusageKonditionen | null = zusageAusVorschau(vorschau);
+      if (!zusage) {
+        return NextResponse.json({ success: false, error: vorschau.blockingReasons[0] ?? "kauf_nicht_moeglich", ...antwortLesen(gameState) }, { status: 409 });
+      }
+      const ergebnis = merkeKaufVor(gameState, { teamId, playerId, marktwert: vorschau.currentValue ?? null, kasse: vorschau.cashBefore ?? null, zusage });
+      if (!ergebnis.ok) return NextResponse.json({ success: false, error: ergebnis.grund, ...antwortLesen(gameState) }, { status: 409 });
+      naechsterStand = ergebnis.gameState;
+    } else if (aktion === "vormerken") {
       // Preisschaetzung von heute fuer die Reservierung (nur mit Stempel `transferImmer`); die Vorschau rechnet auch bei geschlossenem Fenster.
       let preisSchaetzung: number | null = null;
       let kasse: number | null = null;

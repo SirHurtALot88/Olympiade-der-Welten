@@ -30,6 +30,8 @@ export type VormerkKauf = {
   fenster: VormerkFenster | null;
   fensterText: string;
   vonKi: boolean;
+  /** Verhandelte Einigung: Ablöse und Gehalt stehen fest (`lib/market/kauf-zusage.ts`). */
+  zugesagt?: boolean;
 };
 
 export type VormerkVerkauf = {
@@ -119,7 +121,8 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
     name: nameVon(k.playerId)?.name ?? "Spieler",
     reserviert: regelAktiv ? Math.max(0, k.reserviert ?? 0) : 0,
     marktwertDamals: k.marktwertDamals ?? null,
-    gehaltSchaetzung: gehaltSchaetzungFuer(nameVon(k.playerId)),
+    gehaltSchaetzung: k.zusage ? r2(k.zusage.jahresGehaelter[0] ?? k.zusage.gehalt) : gehaltSchaetzungFuer(nameVon(k.playerId)),
+    zugesagt: Boolean(k.zusage),
     fenster: kaufFenster,
     fensterText: kaufFenster ? VORMERK_FENSTER_ZU[kaufFenster] : "im nächsten Fenster",
     vonKi: k.quelle === "ki",
