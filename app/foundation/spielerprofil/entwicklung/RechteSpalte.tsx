@@ -227,7 +227,9 @@ export function PotenzialTafel({ modell, ew, data }: { modell: SpielerprofilMode
       };
   const jeBereich: Zeile[] = spanne
     ? bereichIds.map((id) => {
-        const s = spannen?.attributAchsen[id];
+        const roh = spannen?.attributAchsen[id];
+        // Wie im Überblick auf die Skala der Stärke gestreckt.
+        const s = roh ? { ...roh, von: Math.round(modell.staerkeRelativ(roh.von)), bis: Math.round(modell.staerkeRelativ(roh.bis)) } : null;
         return { id, label: id.toUpperCase(), achse: id, heute: s ? spanneText(s) : "?", moeglich: "?", balkenHeute: s?.von ?? null, balkenHeuteBis: s?.bis ?? null, balkenMax: null, balkenMaxBis: null };
       })
     : bereiche.map((b) => {

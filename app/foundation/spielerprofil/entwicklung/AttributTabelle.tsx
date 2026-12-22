@@ -150,7 +150,8 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
   const jetztText = (achse: string | null, mittel: number | null) => {
     if (mittel != null) return de(mittel);
     const spanne = achse ? data.scoutSpannen?.attributAchsen[achse as "pow" | "spe" | "men" | "soc"] : undefined;
-    return spanne ? spanneText(spanne) : "?";
+    // Wie im Überblick auf die Skala der Stärke gestreckt (`AchsenSpanne` mit `relativ`).
+    return spanne ? spanneText({ ...spanne, von: Math.round(modell.relativ(spanne.von)), bis: Math.round(modell.relativ(spanne.bis)) }) : "?";
   };
 
   const bereichsZeile = (label: string, achse: string | null, teile: AttributZeile[], klasse: string) => {
@@ -161,7 +162,10 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
     };
     return (
       <div className={`ew-z ${klasse}`} key={label} style={achse ? ({ "--ax": `var(--spr-${achse})` } as CSSProperties) : undefined}>
-        <span className="is-li">{label}</span>
+        <span className="is-li" title={m("jetzt") != null ? "Echter Schnitt der Attribute. Die Tafel „Potenzial“ zeigt die Bereiche auf der Skala der Stärke." : undefined}>
+          {label}
+          {achse && m("jetzt") != null ? <small className="ew-echt">echter Schnitt</small> : null}
+        </span>
         <span>{eigen ? de(m("start")) : "–"}</span>
         <span>{jetztText(achse, m("jetzt"))}</span>
         <span className={ton(m("delta"))}>{eigen ? pfeil(m("delta")) : "–"}</span>
@@ -231,7 +235,7 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
           ))}
         </div>
         {zeilen}
-        {bereichsZeile("Schnitt der 12", null, modell.attribute, "is-fuss")}
+        {bereichsZeile("Schnitt der 12, echt", null, modell.attribute, "is-fuss")}
       </div>
     </Panel>
   );

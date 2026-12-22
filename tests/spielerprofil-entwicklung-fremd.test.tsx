@@ -73,6 +73,9 @@ describe("Reiter Entwicklung: fremder, ungescouteter Spieler", () => {
     const ohneSpannen = text.replace(/\d+\s*[–-]\s*\d+/g, " ").replace(/Schnitt der 12/g, " ");
     expect(ohneSpannen).not.toMatch(/\d/);
     expect(text).toContain("?");
+    // Bereichs-Spannen wie im Überblick auf der Skala der Stärke.
+    const pow = data.scoutSpannen!.attributAchsen.pow;
+    if (pow) expect(text).toContain(`${Math.round(ew.relativ(pow.von))}–${Math.round(ew.relativ(pow.bis))}`);
   });
 
   it("zeigt beim Potenzial dieselben Spannen wie der Überblick", () => {

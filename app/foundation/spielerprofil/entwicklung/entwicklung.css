@@ -107,6 +107,7 @@
 .spr .ew-z.is-fuss { background: rgba(244, 230, 196, 0.05); font-weight: 700; border-top: 1px solid var(--ew-linie2); }
 .spr .ew-z.is-bereich > span.is-li { letter-spacing: 0.1em; border-left: 3px solid var(--ax); padding-left: 0.4em; }
 .spr .ew-z.is-fuss > span.is-li { white-space: nowrap; }
+.spr .ew-echt { margin-left: 0.6em; font-size: 0.75em; font-weight: 600; letter-spacing: 0; color: var(--bc-stumm); }
 .spr .ew-z .wk { font-size: 0.95em; }
 .spr .ew-z > span.is-ende small { display: inline-block; min-width: 3.4em; font-size: 0.8em; text-align: right; }
 .spr .ew-qs { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 0.1em; margin-right: 0.3em; }
