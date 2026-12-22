@@ -6,7 +6,7 @@
   --q-t: #f4e6c4;
   --q-l: #c58cf0;
   --q-g: #7a869c;
-  --q-ab: #ee4540;
+  --q-ab: var(--stufe-rot);
   --ew-linie: rgba(244, 230, 196, 0.13);
   --ew-linie2: rgba(244, 230, 196, 0.3);
   --ew-tafel: #10151f;
@@ -114,7 +114,7 @@
 .spr .is-t { --q: var(--q-t); }
 .spr .is-l { --q: var(--q-l); }
 .spr .is-g { --q: var(--q-g); }
-.spr .is-orange { color: var(--stufe-orange, #f79a3e); }
+.spr .is-orange { color: var(--stufe-orange); }
 .spr .ew-qs,
 .spr .ew-leg i { background: var(--q); }
 
