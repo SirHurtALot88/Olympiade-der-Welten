@@ -10,18 +10,17 @@
  */
 import type { GameState, Player, ScoutAuftragAchse, ScoutProfilAlter, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
-import { buildPlayerPotentialDisplaySnapshot } from "@/lib/foundation/player-potential-display-service";
-import { baueStaerkePotenzial, staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { buildTransfermarktRosterTokenCounts, calculateTransfermarktFit, hasMercenaryTrait } from "@/lib/market/transfermarkt-fit";
 import { marktwertAnzeigeVon, type MwAnzeige } from "@/lib/marktwert/marktwert-anzeige";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { playerGeneratorAttributeKeys, type PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
-import { gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { disziplinAttribute } from "@/lib/scouting/scout-kraft";
+import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
 import { SCOUT_ACHSEN_DISZIPLINEN } from "@/lib/scouting/scout-sicht";
 import { spielerSpannen, type Spanne } from "@/lib/scouting/scout-spanne";
 
@@ -67,20 +66,16 @@ export type ScoutProfilSchwellen = {
 
 const mitte = (spanne: Spanne | null | undefined): number | null => (spanne ? (spanne.von + spanne.bis) / 2 : null);
 
-/** Potenzial wie im Spielerprofil (gestauchte Decken). Teuer und je Spieltag fest, deshalb über die Anfragen hinweg gemerkt. */
+/** `scoutPotenzialWert` (eine Rechnung für Profil, Markt und Scouting) ist teuer und je Spieltag fest: über die Anfragen hinweg gemerkt. */
 const POTENZIAL = new Map<string, number | null>();
 
-export function scoutPotenzialWert(gameState: GameState, player: Player): number | null {
-  const roh = resolvePlayerPotentialScoreFromGameState({ gameState, playerId: player.id });
-  if (roh == null) return null;
+export function gemerktesPotenzial(gameState: GameState, player: Player): number | null {
   const bogen = player.attributeSheetStats ?? {};
   const summe = playerGeneratorAttributeKeys.reduce((s, k) => s + (Number(bogen[k]) || 0), 0);
-  const schluessel = `${gameState.season.id}|${gameState.season.currentMatchday}|${player.id}|${roh}|${summe}`;
+  const schluessel = `${gameState.season.id}|${gameState.season.currentMatchday}|${player.id}|${resolvePlayerPotentialScoreFromGameState({ gameState, playerId: player.id })}|${summe}`;
   const bekannt = POTENZIAL.get(schluessel);
   if (bekannt !== undefined) return bekannt;
-  const decken = buildPlayerPotentialDisplaySnapshot({ gameState, player, saveId: gameState.season.id })?.attributeCeilingPreview ?? [];
-  const wert = gesamtwertAufNeueSkala(gameState, roh);
-  const zahl = baueStaerkePotenzial(bogen, decken.map((zeile) => ({ ...zeile, ceilingRevealed: true })), staerkeSkalaFuer(gameState), { von: wert, bis: wert }).potenzial;
+  const zahl = scoutPotenzialWert(gameState, player);
   if (POTENZIAL.size > 20000) POTENZIAL.clear();
   POTENZIAL.set(schluessel, zahl);
   return zahl;
@@ -155,7 +150,7 @@ export function scoutProfilFeld(gameState: GameState, teamId: string): ScoutProf
       staerke: mitte(spannen.staerke),
       get potenzial() {
         if (potenzialMitte === undefined) {
-          const wahr = scoutPotenzialWert(gameState, player);
+          const wahr = gemerktesPotenzial(gameState, player);
           potenzialMitte = wahr == null ? null : mitte(spielerSpannen({ playerId: player.id, saat: teamId, wissen: {}, disziplinen: {}, staerke, potenzial: wahr }).potenzial);
         }
         return potenzialMitte;

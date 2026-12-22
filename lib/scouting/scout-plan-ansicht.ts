@@ -15,14 +15,14 @@ import { marktwertAnzeigeFuerTeam } from "@/lib/marktwert/marktwert-sicht";
 import { marktwertAnzeigeVon } from "@/lib/marktwert/marktwert-anzeige";
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
 import { scoutAuftragStand, scoutVorDraftGelaufen, scoutVorDraftMoeglich } from "@/lib/scouting/scout-auftraege";
-import { scoutKraftBekannte, scoutKraftJeSpieltag, scoutWeltstars } from "@/lib/scouting/scout-kraft";
+import { scoutKraftBekannte, scoutKraftJeSpieltag, scoutKraftNeuPunkte, scoutWeltstars } from "@/lib/scouting/scout-kraft";
 import { SCOUT_KRAFT_ANTEIL, SCOUT_KRAFT_REGLER, SCOUT_KRAFT_VOR_DRAFT } from "@/lib/scouting/scout-kraft-zahlen";
 import {
   kommtZuUns,
   passtInsProfil,
   profilReihenfolge,
   scoutGehaltAnzeige,
-  scoutPotenzialWert,
+  gemerktesPotenzial,
   scoutProfilFeld,
   SCOUT_PROFIL_ACHSEN,
   type ScoutProfilFeld,
@@ -198,6 +198,21 @@ function rangVon(r: Rahmen, s: Pick<ScoutPlanSpieler, "klasse" | "rasse" | "alte
   return Math.round(rang * 10) / 10;
 }
 
+/**
+ * Etwa so viele Spieler bringt ein Profil je Lauf neu auf grob, halb und ganz: dieselbe Reihenfolge wie `verteileScoutKraft` (neu ansehen, dann
+ * die Angesehenen halb, dann ganz; was übrig ist, deckt weitere Passende gleich ganz auf). Schon Bekanntes zählt die Vorschau nicht mit.
+ */
+function schaetzeLauf(budget: number, neuPunkte: number, kommen: number): { grob: number; halb: number; ganz: number } {
+  const { neuZiel, halbZiel } = SCOUT_KRAFT_REGLER;
+  const grob = Math.min(kommen, Math.round(neuPunkte / neuZiel));
+  const vertiefen = Math.max(0, budget - neuPunkte);
+  const halb = Math.min(grob, Math.round(vertiefen / 2 / (halbZiel - neuZiel)));
+  const nachHalb = Math.max(0, vertiefen - halb * (halbZiel - neuZiel));
+  const ganz = Math.min(halb, Math.round(nachHalb / (100 - halbZiel)));
+  const weitere = ganz < kommen && ganz === grob ? Math.min(kommen - grob, Math.floor(Math.max(0, nachHalb - ganz * (100 - halbZiel)) / 100)) : 0;
+  return { grob: grob + weitere, halb: halb + weitere, ganz: ganz + weitere };
+}
+
 export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfrage: ScoutPlanAnfrage): ScoutPlanAnsicht {
   const feld = scoutProfilFeld(gameState, teamId);
   const eigene = new Set((gameState.rosters ?? []).filter((r) => r.teamId === teamId).map((r) => r.playerId));
@@ -217,7 +232,7 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
 
   const zeile = (player: Player, profile?: number[]): ScoutPlanSpieler => {
     const wissen = scoutWissenProzentFuer(gameState, teamId, player.id);
-    const sicht = scoutListenSichtFuer(gameState, teamId, player, { staerke: skala?.jeSpieler.get(player.id) ?? null, potenzial: scoutPotenzialWert(gameState, player) });
+    const sicht = scoutListenSichtFuer(gameState, teamId, player, { staerke: skala?.jeSpieler.get(player.id) ?? null, potenzial: gemerktesPotenzial(gameState, player) });
     let beste: { id: string; spanne: Spanne } | null = null;
     for (const [id, spanne] of Object.entries(sicht.disziplinen)) if (!beste || mitte(spanne) > mitte(beste.spanne)) beste = { id, spanne };
     const e = feld.eindruck(player);
@@ -256,17 +271,12 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
     const passen = fremde.filter((p) => passtInsProfil(feld, profil, p));
     const kommen = passen.filter((p) => kommtZuUns(feld, profil, p));
     const budget = summe > 0 ? (punkte * anteil) / summe : 0;
-    const anteilNeu = SCOUT_KRAFT_REGLER.neuJeBreite * breite;
-    const { neuZiel, halbZiel } = SCOUT_KRAFT_REGLER;
+    const neuPunkte = scoutKraftNeuPunkte(punkte, anteil, summe, anfrage.profile.length, breite);
     return {
       passen: passen.length,
       kommen: kommen.length,
       vorschau: profilReihenfolge(feld, profil, kommen).slice(0, VORSCHAU).map((p) => zeile(p, [i])),
-      jeLauf: {
-        grob: Math.min(kommen.length, Math.round((budget * anteilNeu) / neuZiel)),
-        halb: Math.min(kommen.length, Math.round((budget * (1 - anteilNeu)) / 2 / (halbZiel - neuZiel))),
-        ganz: Math.min(kommen.length, Math.round((budget * (1 - anteilNeu)) / 2 / (100 - halbZiel))),
-      },
+      jeLauf: schaetzeLauf(budget, neuPunkte, kommen.length),
     };
   });
 

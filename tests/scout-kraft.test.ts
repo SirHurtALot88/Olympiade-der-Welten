@@ -118,9 +118,17 @@ describe("Scout-Kraft: Punkte und Vergessen", () => {
 describe("Scout-Kraft: Verteilen", () => {
   const kandidaten = Array.from({ length: 100 }, (_, i) => `p-${i + 3}`);
 
-  it("Standard 60/20/20: 12 neu auf 25, 4 halb, 2 ganz bei 500 Punkten", () => {
+  it("weniger Profile gehen tiefer: ein Profil allein sieht wenige an und kennt sie ganz (Chris, 22.12.)", () => {
     const mappe = oeffneScoutMappe(neu(), TEAM);
     verteileScoutKraft({ mappe, punkte: 500, profile: [{ id: "a", anteil: 2, breite: 2 / 3, kandidaten }] });
+    const stufen = kandidaten.map((id) => mappe.wissen(id));
+    expect(stufen.filter((p) => p >= 25).length).toBe(5);
+    expect(stufen.filter((p) => p >= 100).length).toBe(5);
+  });
+
+  it("Standard 60/20/20: 12 neu auf 25, 4 halb, 2 ganz bei 500 Punkten", () => {
+    const mappe = oeffneScoutMappe(neu(), TEAM);
+    verteileScoutKraft({ mappe, punkte: 500, profilAnzahl: 3, profile: [{ id: "a", anteil: 2, breite: 2 / 3, kandidaten }] });
     const stufen = kandidaten.map((id) => mappe.wissen(id));
     expect(stufen.filter((p) => p >= 100).length).toBe(2);
     expect(stufen.filter((p) => p >= 25).length).toBeGreaterThanOrEqual(12);

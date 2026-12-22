@@ -1018,6 +1018,7 @@ function laufeScoutKraft(gameState: GameState, optionen: ScoutAuftragLaufOptione
       mappe,
       punkte: vorDraft ? SCOUT_KRAFT_VOR_DRAFT : scoutKraftJeSpieltag(getScoutingOfficeLevel(gameState, teamId)),
       profile: laeufe,
+      profilAnzahl: profile.length > 0 ? undefined : SCOUT_KRAFT_PROFILE_MAX,
       auffrischen: (jetzt?.auffrischen?.[teamId] ?? []).filter((id) => !kontext.eigeneIds.has(id)),
       favoriten,
       aehnliche,
