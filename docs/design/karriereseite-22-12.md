@@ -1,6 +1,6 @@
 # Karriereseite im Spielerprofil (Entwurf, 22.12.)
 
-**Stand:** Mockup, von Chris am 22.12. gutgeheißen („das ist wirklich gut geworden“), Bau im Thread „Neue Karriereseite ins Spiel bauen“. Seine Rückmeldung steht in Abschnitt 1a. Mockup `public/mockups/karriereseite-22-12.html`
+**Stand:** Gebaut (22.12. abends), Abschnitt 7 beschreibt den Baustand. Mockup von Chris am 22.12. gutgeheißen („das ist wirklich gut geworden“), seine Rückmeldung steht in Abschnitt 1a. Mockup `public/mockups/karriereseite-22-12.html`
 (`?fall=viele|erste`, `?quelle=1` markiert die Herkunft jeder Spalte, `?grafik=pp|rang|staerke|mw|medaillen`).
 Alle Zahlen im Mockup sind Beispielwerte, auch der Text der Tafel „Geschichte“. Bilder: `/mnt/project-files/karriereseite/`.
 
@@ -119,13 +119,32 @@ Kapitänsamt, Draft-Runde und Draft-Nummer, Form und Moral im Saisonschnitt, Pot
 - Die Tafeln „Karten“ und „Support“ sind zu zwei Kacheln geschrumpft; die Karten stehen dafür je Saison in der Tabelle.
 - Der Reiter „Awards“ bleibt, die Karriereseite zeigt nur Saison-Awards als Plaketten und Zähler.
 
-## 7. Offene Frage an Chris
+## 7. Baustand (22.12.)
 
-Fehlt eine Spalte, oder ist eine überflüssig? Kandidaten zum Streichen bei Platznot: Ø PP, MVS-Rang.
+**Code:** Reiter `app/foundation/spielerprofil/TabKarriere.tsx` mit `karriere/*`; Rechnung `lib/foundation/spielerprofil-karriere-{typen,modell,anzeige}.ts`; Server `app/api/player/karriere` (dem Browser fehlen die Schnappschüsse; geht der Aufruf nicht, rechnet der Browser mit dem, was er hat); Archiv `lib/season/karriere-archiv.ts`. Reine Anzeige plus Archivfeld, der Wertungs-Fingerabdruck ist unverändert. Tests `tests/spielerprofil-karriere.test.ts`.
 
-## 8. Bau-Vorschlag (erst nach „bau das“)
+**Dazugekommen gegenüber dem Mockup:** Spalte **Welt** vor der Liga; Hover mit Einzelheiten an jeder Zahl (Kacheln, Zellen, Fußzeilen), Erklärung an jedem Spaltenkopf; Geschichte kommt vom Server (der kompakte Browser-Stand führt `flavorDe` nicht) und steht ab der zweiten Saison im Reiter Charakter. Bisher haben nur 32 Spieler eine Geschichte.
 
-1. K1 Tabelle und Kopf aus den vorhandenen Werten (Gruppe A und B), neue Spalten leer bis der MVS-Thread sie liefert.
-2. K2 Disziplinen der Laufbahn, Verletzungen, Stationen.
-3. K3 Verlauf und „Spieltag für Spieltag“, Karten je Saison ins Archiv.
-Jede Scheibe endet mit dem Abgleich gegen dieses Mockup bei 1920 × 1080 und 2560 × 1440, am aktuellen Spielstand.
+**Was neu gespeichert wird** (`seasonSnapshots[].karriereArchiv`, ab dem nächsten Saisonende): Auslandsspieler (Klub, Klubplatz, PP, Einsätze, Gehalt, Marktwert), Ausfälle im Ausland, Kaderspieler ohne Einsatz (Team, Gehalt, Marktwert), Podestplätze mit Spieltag und Disziplin. Rund 240 KB je Saison (gepackt 70 KB); übersteht das Verdichten. Karten je Saison (`kartenKonto.spieler[].saisons`) und Verlängerungen (`contractEvents`) gab es schon, dafür wird nichts Neues gespeichert (die Tabelle in Abschnitt 5 C war hier überholt).
+
+**Wo „–“ steht** (nie 0 für Unbekanntes; eine Summe mit Lücken trägt „+“, eine bekannte 0 neben Lücken bleibt „–“):
+
+| Spalte | Wann |
+|---|---|
+| Team, Welt, Liga, Platz | frühere Saison ohne Archiv, die sich auch aus den Transfers nicht sicher ableiten lässt; Platz außerdem vor dem ersten gewerteten Spieltag |
+| Einsätze, PP, Ø PP | Auslandssaison vor dem Archiv; laufende Auslandssaison vor der ersten Auslandswertung |
+| PP-Rang, MVS, Rang | im Ausland (keine Wertung über unsere Ligen), ohne Einsatz, vor dem ersten Ergebnis |
+| Gold, Top 10 | im Ausland |
+| Silber, Bronze | im Ausland; alte Schnappschüsse kennen nur „Podest“ (Platz 2 oder 3), das steht dann als eigene Medaille im Kopf |
+| Top 25, Top 50 | im Ausland; Saisons vor PR #3054 |
+| PP je Bereich | im Ausland (keine Aufteilung); Saisons ohne `disciplineBreakdown` |
+| Stärke, Alter, Gehalt | fremder Spieler nach Scouting-Regeln (Marktwert als Spanne); Saisons ohne gespeicherten Wert |
+| Karten | ohne Schiedsrichter-Regel, im Ausland |
+| Verletzungen, verpasst | Saisons ohne gespeicherte Verletzungen |
+| Diagnose, Disziplin einer Verletzung | alte, verdichtete Einträge („Disziplin nicht gespeichert“) |
+
+Die **bleibende Folge** einer Verletzung aus dem Mockup fehlt: je Verletzung ist kein Abzug gespeichert.
+
+**Spieler des Spieltags** zählt wie bisher im Profil `mvpCount` (Platz 1 in einer Disziplin) und ist damit heute dieselbe Zahl wie Gold. Die gleichnamige Auszeichnung im Reiter Awards meint den Tagesbesten; die Angleichung ist offen.
+
+Ab der zehnten Saison (frühere Leben mitgezählt) scrollt nur die Tabelle (`TABELLE_VOLL_AB`).
