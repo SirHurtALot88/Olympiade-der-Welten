@@ -138,7 +138,7 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       // KAUF_ZUSAGE: bei einer Einigung stehen Ablöse und Gehalt fest.
       zugesagt: Boolean(k.zusage),
       detail: k.zusage
-        ? `Ablöse ${deZahl(k.zusage.abloese)} C · Gehalt ${deZahl(k.zusage.jahresGehaelter[0] ?? k.zusage.gehalt)} C · ${k.zusage.laufzeit === 1 ? "1 Saison" : `${k.zusage.laufzeit} Saisons`}`
+        ? `${k.zusage.abloese > 0 ? `Ablöse ${deZahl(k.zusage.abloese)} C` : "ablösefrei"}${(k.zusage.handgeld?.betrag ?? 0) > 0 ? ` · Handgeld ${deZahl(k.zusage.handgeld!.betrag)} C` : ""} · Gehalt ${deZahl(k.zusage.jahresGehaelter[0] ?? k.zusage.gehalt)} C · ${k.zusage.laufzeit === 1 ? "1 Saison" : `${k.zusage.laufzeit} Saisons`}`
         : k.marktwertDamals != null ? `Marktwert ${deZahl(k.marktwertDamals)} C` : null,
       vorgemerktAm: k.vorgemerktAm,
     });
