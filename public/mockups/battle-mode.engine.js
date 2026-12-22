@@ -39854,7 +39854,7 @@
     // entscheidet, haengt noch an der Uhr des Gegners — deshalb hier nur der Moment selbst,
     // der Brettentscheid kommt wie immer mit "Brett entschieden" darunter.
     feed(u.side,worte.brett+" "+((u.brett??0)+1)+": Blättchen gefallen — "+u.n
-      +" überschreitet die Zeit ("+zugStr+", "+statText+").",
+      +" überschreitet die Zeit ("+zugStr+").",
       buehneBahnGrossDrosseln(true,true),undefined,"entschieden");
   }
 
