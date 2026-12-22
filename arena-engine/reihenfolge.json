@@ -675,6 +675,15 @@
       "inhalt": "Tennis: isometrischer Hartplatz (Netz, Stuhl, Ball mit Flugbogen, Schlaeger in der Hand, Baenke, Duelltafeln, Enthuellungstakt); nur Anzeige, hash-aus"
     },
     {
+      "datei": "46-13-schach-iso-saal.js",
+      "anker": "  // <hash-aus> SCHACH ISO-SAAL",
+      "davor": 0,
+      "disziplinen": [
+        "speed-schach"
+      ],
+      "inhalt": "Speed-Schach: isometrischer Schachsaal (Tische, Iso-Brett, Steine, Uhr, Spielerfiguren, Kamera, Brett-Tafeln); nur Anzeige, hash-aus"
+    },
+    {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
       "anker": "  // ================== EISKUNSTLAUF: DUETT-B",
       "davor": 0,

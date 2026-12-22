@@ -21,6 +21,9 @@
     // mehr als ein Duell gleichzeitig auf der Plattform. Die anderen sechs Buehnen-
     // Disziplinen (Auftritte, Speed-Schach/I-Spy-Duelle) behalten das Reihenbild.
     if(art.heben){ zeichneHeben(art); return; }
+    // <hash-aus> Schach-Iso (46-13): Standard, alte Ansicht per ?schachiso=0
+    if(art.schach&&schachIsoAktiv()){ schachIsoZeichnen(); return; }
+    // </hash-aus>
     if(art.schach){ zeichneSchach(art); return; }
     if(art.cypher){ if(ttBauteAktiv&&gauntletReihen)zeichneBreakingTagTeam(art); else zeichneBreaking(art); return; }
     // TENNIS (Feinschliff 14.09.): eigener Zweig, exklusiv auf `art.tennis` gegated (s.

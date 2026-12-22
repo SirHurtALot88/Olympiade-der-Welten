@@ -538,6 +538,9 @@
   function zeichneBuehneZwischenstand(){
     const z=buehneZwischenstand;
     if(!z||!(buehneT<z.bis)||done)return;
+    // <hash-aus> Schach-Iso (46-13): die grosse Karte laege auf dem Brett, der Stand steht dort in den Tafeln.
+    if(BB().schach&&schachIsoAktiv())return;
+    // </hash-aus>
     const ein=Math.min(1,(buehneT-z.seit)/0.25), aus=Math.min(1,(z.bis-buehneT)/0.35), al=Math.max(0,Math.min(ein,aus));
     // Unter der Bauchbinden-Zone (Banner oben in der Bildmitte), ueber der Buehnenmitte (Sichtpruefung 29.11.).
     // Schach: unter dem grossen Brett, ueber der Bedienleiste, Wettessen: zwischen Uhr und Tafel (die Esser bleiben frei).
