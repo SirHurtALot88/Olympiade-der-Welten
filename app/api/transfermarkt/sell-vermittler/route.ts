@@ -56,7 +56,7 @@ export async function POST(request: Request) {
         activePlayerId: z.activePlayerId,
         playerId: z.playerId,
         ...z.vermittler,
-        angebote: (z.vermittler?.angebote ?? []).map((a) => ({ ...a, teamName: stand.teams.find((t) => t.teamId === a.teamId)?.name ?? a.teamId })),
+        angebote: (z.vermittler?.angebote ?? []).map((a) => ({ ...a, teamName: a.ausland ? `${a.ausland} (Ausland)` : (stand.teams.find((t) => t.teamId === a.teamId)?.name ?? a.teamId) })),
       })),
       angebot: activePlayerId ? vermittlerAngebotFuer(stand, activePlayerId) : null,
     });

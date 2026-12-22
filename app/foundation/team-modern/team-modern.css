@@ -728,7 +728,8 @@
 }
 .tsm-akt {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 0.3em;
 }
 .tsm-akt button {
@@ -1545,4 +1546,16 @@
 .tsm-dc .wk-schild,
 .tsv-haupt .wk-schild {
   font-size: 0.72em;
+}
+
+/* Transferliste (22.12.): Knopf in der Karte in der Farbe der Marke, in der Listenansicht klein neben dem Zustand. */
+.tsm-akt button.tl {
+  border-color: rgba(86, 204, 230, 0.55);
+  color: #7fdcf2;
+}
+.tsm-knopf.tsm-tl-zeile {
+  height: auto;
+  margin-left: 0.5em;
+  padding: 0.1em 0.6em;
+  font-size: 0.85em;
 }

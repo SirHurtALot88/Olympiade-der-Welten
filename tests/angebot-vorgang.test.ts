@@ -195,6 +195,23 @@ describe("Antwort der Verkaeufer-KI (ohne Wuerfel)", () => {
     expect(liste(neu)[0]).toMatchObject({ status: "angenommen", reserviert: 10 });
   });
 
+  it("Transferliste: ein Gebot auf oder ueber dem Wunschpreis wird angenommen, auch unter dem Richtpreis", () => {
+    const gelistet = (wunschpreis: number | null) => {
+      const gs = spielstand({ angebote: [angebot("a1", "M1", 8)] }) as any;
+      return {
+        ...gs,
+        seasonState: {
+          ...gs.seasonState,
+          transferlisteRegel: stempel(),
+          transferliste: [{ id: "tl", teamId: "V1", activePlayerId: "r-p1", playerId: "p1", seasonId: "season-2", seit: null, quelle: "mensch", wunschpreis }],
+        },
+      } as never;
+    };
+    expect(liste(verwalteAngebote(gelistet(8), { abschluss: true }))[0]).toMatchObject({ status: "angenommen" });
+    // Ohne Wunschpreis darueber bleibt es beim Feilschen.
+    expect(liste(verwalteAngebote(gelistet(12), { abschluss: true }))[0]!.status).not.toBe("angenommen");
+  });
+
   it("im Band darunter kommt eine Gegenforderung in Hoehe des Richtpreises, darunter eine Absage", () => {
     const band = verwalteAngebote(spielstand({ angebote: [angebot("a1", "M1", 10 * ANGEBOT_BAND_UNTEN)] }), { abschluss: true });
     expect(liste(band)[0]).toMatchObject({ status: "gegenforderung", gegenBetrag: 10 });

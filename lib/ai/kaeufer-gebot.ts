@@ -19,6 +19,7 @@ import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic
 import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { alleTransferlisten, gueltigerWunschpreis, transferlisteAktiv } from "@/lib/market/transferliste";
 import { kiTauschAktivFuer, verkaeuferKapazitaetFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import {
@@ -135,6 +136,8 @@ function bereiteTeamVor(
   fremde: ReadonlyArray<{ spieler: Player; eintrag: RosterEntry }>,
   saveId: string | null,
   kv: KvLauf | null,
+  /** TRANSFERLISTE (22.12.): Wunschpreise der Gelisteten (`teamId:playerId`); wer einen nennt, mit dem rechnet der Kaeufer. */
+  wunschpreise: ReadonlyMap<string, number> | null = null,
 ): TeamRechnung | null {
   const team = gameState.teams.find((eintrag) => eintrag.teamId === teamId);
   if (!team) return null;
@@ -171,7 +174,8 @@ function bereiteTeamVor(
     // Gehoert das Ziel einem Menschen, gibt es keinen Tausch (kein ungefragter Tauschspieler), nur Geld.
     if (brauchtTausch && !(kiTauschAktivFuer(gameState) && istKiTeam(gameState, zeile.eintrag.teamId) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei, new Set(), verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0)) != null)) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
-    if (!(buyUtility({ ...view, preisAbloese: 0.1 * view.marketValue }, zustand) > stoppGelegenheit)) continue;
+    const wunsch = wunschpreise?.get(`${zeile.eintrag.teamId}:${view.playerId}`) ?? null;
+    if (!(buyUtility({ ...view, preisAbloese: Math.min(0.1 * view.marketValue, wunsch ?? Infinity) }, zustand) > stoppGelegenheit)) continue;
     const richtpreisErgebnis = abloeseFuerMitStufe(gameState, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId });
     if (!richtpreisErgebnis || richtpreisErgebnis.ergebnis.abloesefrei) continue;
     const richtpreisNormal = richtpreisErgebnis.ergebnis.richtpreis;
@@ -187,6 +191,8 @@ function bereiteTeamVor(
         : richtpreisNormal;
       richtpreis = kvVerfuegbarkeitPreis({ richtpreis: richtpreisNormal, richtpreisOhneDruck: ohneDruck, zuHaben: sicht.zuHaben, bedeutung: sicht.bedeutung }).preis;
     }
+    // Zu hoch: faellt an Budget oder Nutzen heraus. Niedrig: mehr Teams wollen ihn (und die Gelegenheits-Schwelle sinkt). Ohne: eigene Schaetzung.
+    if (wunsch != null) richtpreis = wunsch;
     if (!(richtpreis > 0) || richtpreis > budget.frei) continue;
     const nutzen = buyUtility({ ...view, preisAbloese: richtpreis }, zustand);
     let stoppZiel = stopp;
@@ -268,8 +274,15 @@ export function berechneKaeuferGebote(
 
   type Nennung = { team: TeamRechnung; ziel: Ziel; zb: number; wissensgrad: number; ersatzGrenze: number | null; abgang: string | null };
   const nennungenJeSpieler = new Map<string, Nennung[]>();
+  const wunschpreise = new Map<string, number>();
+  if (transferlisteAktiv(gameState)) {
+    for (const eintrag of alleTransferlisten(gameState)) {
+      const preis = gueltigerWunschpreis(eintrag.wunschpreis);
+      if (preis != null) wunschpreise.set(`${eintrag.teamId}:${eintrag.playerId}`, preis);
+    }
+  }
   for (const teamId of kiTeamIds) {
-    const team = bereiteTeamVor(gameState, teamId, fremde, saveId, kv);
+    const team = bereiteTeamVor(gameState, teamId, fremde, saveId, kv, wunschpreise);
     if (!team) continue;
     let genannt = 0;
     let gelegenheitGenommen = false;

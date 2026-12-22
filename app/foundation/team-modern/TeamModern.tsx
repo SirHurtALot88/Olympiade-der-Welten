@@ -80,6 +80,8 @@ import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
 import { offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { vormerkAnzeigeFuer } from "@/lib/market/vormerk-anzeige";
 import { tastenListe } from "@/lib/foundation/tastatur-fenster";
+import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
+import { transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
 import "./team-modern.css";
 import "./team-ansichten.css";
 
@@ -132,6 +134,8 @@ export type TeamModernProps = {
   selectedTeamRosterActionHint: string | null;
   marketSellBusy: boolean;
   contractRenewalBusy: string | null;
+  /** Fenster „Transferliste“ (22.12.); ohne ihn gibt es die Knoepfe nicht, die Marke „Zu verkaufen“ steht trotzdem. */
+  openTransferliste?: (playerId: string) => void;
   openMarketSellModal: (
     payload: { activePlayerId: string; playerId: string; playerName: string; className: string; race: string; portraitUrl: string | null },
     teamId?: string,
@@ -558,6 +562,7 @@ export default function TeamModern(props: TeamModernProps) {
                   ) : null}
                 </>
               ) : null}
+              <TransferlisteMarke gameState={gameState} playerId={player.id} kurz />
               {forderungen.get(player.id) ? <ForderungsMarke forderungen={forderungen.get(player.id)!} kompakt /> : null}
               {s.verletzt ? (
                 <span className="tsm-tag w" title="Verletzt: nicht einsetzbar, in der Verletzungs-Disziplin nur 50 %">
@@ -675,6 +680,13 @@ export default function TeamModern(props: TeamModernProps) {
                 >
                   Verkaufen
                 </button>
+                <TransferlisteKnopf
+                  gameState={gameState}
+                  playerId={player.id}
+                  onOeffnen={props.openTransferliste ? () => props.openTransferliste?.(player.id) : undefined}
+                  className="tl"
+                  kurz
+                />
                 <button
                   type="button"
                   aria-disabled={!verl.aktiv}
@@ -1029,6 +1041,8 @@ export default function TeamModern(props: TeamModernProps) {
               />
             ) : (
               <ListenAnsicht
+                gameState={gameState}
+                onTransferliste={darfVerwalten ? props.openTransferliste : undefined}
                 spieler={sortiert}
                 kopf={kopf}
                 eigenesTeam={eigenesTeam}
@@ -1079,6 +1093,7 @@ export default function TeamModern(props: TeamModernProps) {
 
         {reiterTab === "contracts" ? (
           <TeamVertraege
+            onTransferliste={darfVerwalten ? props.openTransferliste : undefined}
             gameState={gameState}
             team={selectedTeam}
             ligaFeldMw={ligaFeldMw}
@@ -1299,7 +1314,11 @@ function ListenAnsicht({
   feldName,
   onOpen,
   vkWeg,
+  gameState,
+  onTransferliste,
 }: {
+  gameState: GameState;
+  onTransferliste?: (playerId: string) => void;
   vkWeg: boolean;
   forderungen: ReadonlyMap<string, ForderungsAnzeige[]>;
   ligaFeldOvr: ReadonlyArray<number>;
@@ -1366,7 +1385,15 @@ function ListenAnsicht({
               <td>
                 {s.verletzt ? <span className="tsm-tag w">verletzt</span> : s.muede ? <span className="tsm-tag a">müde</span> : null}
                 {forderungen.get(s.id) ? <ForderungsMarke forderungen={forderungen.get(s.id)!} /> : null}
-                {!s.verletzt && !s.muede && !forderungen.get(s.id) ? "—" : null}
+                <TransferlisteMarke gameState={gameState} playerId={s.id} />
+                <TransferlisteKnopf
+                  gameState={gameState}
+                  playerId={s.id}
+                  onOeffnen={onTransferliste ? () => onTransferliste(s.id) : undefined}
+                  className="tsm-knopf tsm-tl-zeile"
+                  kurz
+                />
+                {!s.verletzt && !s.muede && !forderungen.get(s.id) && !onTransferliste && !transferlisteStandFuer(gameState, s.id)?.gelistet ? "—" : null}
               </td>
             </tr>
           ))}

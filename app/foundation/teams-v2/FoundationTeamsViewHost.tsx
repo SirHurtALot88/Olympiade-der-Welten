@@ -128,6 +128,8 @@ type FoundationTeamsViewHostProps = Omit<
    * Liste. Nachgemessen war es beim Einbau tatsaechlich nicht dabei.
    */
   activeOwnerId?: string | null;
+  /** Fenster „Transferliste“ (22.12.). */
+  openTransferliste?: (playerId: string) => void;
 };
 
 export type { FoundationTeamsViewHostProps };
@@ -162,6 +164,7 @@ export default function FoundationTeamsViewHost({
   onOpenMarkt,
   onTrainingModus,
   onForderungAblehnen,
+  openTransferliste,
   ...panelProps
 }: FoundationTeamsViewHostProps) {
   const { teamsHydrationPhase } = useTeamsHydrationPhase({
@@ -317,6 +320,7 @@ export default function FoundationTeamsViewHost({
       marketSellBusy={panelProps.marketSellBusy ?? false}
       contractRenewalBusy={(panelProps.contractRenewalBusy as string | null | undefined) ?? null}
       openMarketSellModal={panelProps.openMarketSellModal as TeamModernProps["openMarketSellModal"]}
+      openTransferliste={openTransferliste}
       openContractRenewalNegotiation={panelProps.openContractRenewalNegotiation as TeamModernProps["openContractRenewalNegotiation"]}
       openPlayerDrawerById={panelProps.openPlayerDrawerById as TeamModernProps["openPlayerDrawerById"]}
       openTeamProfileById={panelProps.openTeamProfileById as TeamModernProps["openTeamProfileById"]}

@@ -9,6 +9,7 @@
  * Rechte und Phase kommen als fertige Knopf-Stati von der Team-Seite (`verlaengernStatus`, `verkaufenStatus`); hier wird nichts
  * selbst entschieden. Rechte fuer fremde Teams fehlen, die Knoepfe sind dort grau mit Hinweis.
  */
+import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
@@ -88,6 +89,7 @@ export default function TeamVertraege({
   statusVerkaufen,
   onVerlaengern,
   onVerkaufen,
+  onTransferliste,
   onOpenSpieler,
   onOpenBereich,
   kasse,
@@ -117,6 +119,8 @@ export default function TeamVertraege({
   statusVerkaufen: (z: VertragsZeile) => KnopfStatus;
   onVerlaengern: (z: VertragsZeile) => void;
   onVerkaufen: (z: VertragsZeile) => void;
+  /** Fenster „Transferliste“ (22.12.); ohne ihn gibt es den Knopf nicht. */
+  onTransferliste?: (playerId: string) => void;
   onOpenSpieler: (z: VertragsZeile) => void;
   onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
   /** Kasse des Teams (fremde Teams nur als Spanne gezeigt). */
@@ -220,6 +224,7 @@ export default function TeamVertraege({
                             <NamenLink onOpen={() => onOpenSpieler(z)} titel={`${z.name} · Spielerprofil öffnen`} testId="team-vertrag-name">
                               {z.name}
                             </NamenLink>
+                            <TransferlisteMarke gameState={gameState} playerId={z.playerId} />
                             {(() => {
                               const marke = vormerkMarker?.get(z.entryId);
                               return marke ? (
@@ -309,6 +314,13 @@ export default function TeamVertraege({
                           <button type="button" className="tsm-knopf tsv-verk" disabled={!verk.aktiv} title={verk.titel} onClick={() => onVerkaufen(z)} data-testid="team-vertrag-verkaufen">
                             Verkaufen
                           </button>
+                          <TransferlisteKnopf
+                            gameState={gameState}
+                            playerId={z.playerId}
+                            onOeffnen={onTransferliste ? () => onTransferliste(z.playerId) : undefined}
+                            className="tsm-knopf"
+                            kurz
+                          />
                         </span>
                       </td>
                     ) : null}

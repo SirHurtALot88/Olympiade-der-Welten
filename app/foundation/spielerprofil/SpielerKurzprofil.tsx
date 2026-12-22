@@ -25,6 +25,7 @@ import {
 import type { VertragsAktionen } from "./TabVertrag";
 import { useSpielerMerken } from "./use-spieler-merken";
 import { useSpielerprofilModell } from "./use-spielerprofil-modell";
+import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import "./spielerprofil.css";
 import { KlasseUndRasse } from "@/app/foundation/ClassIcon";
 
@@ -131,6 +132,7 @@ export default function SpielerKurzprofil({ data, onClose, onOpenFull, aktionen,
             </span>
           ) : null}
           {moral != null ? <BcMoralGesicht wert={moral} mitZahl={!nebel} groesse={20} /> : null}
+          <TransferlisteMarke gameState={gameState} playerId={data.playerId} />
           {modell.alter != null ? (
             <span className="spr-marke" data-testid="spielerkurzprofil-alter-marke" title="Regel: 18 bis 23 Wachstum, 24 bis 29 Hochphase, ab 30 Abbau. Einzelne Spieler weichen ab.">
               {modell.alter} J. · {altersPhase(modell.alter)}
@@ -186,6 +188,7 @@ export default function SpielerKurzprofil({ data, onClose, onOpenFull, aktionen,
           <button type="button" className="spr-kn" disabled={!aktionen.darfHandeln || vertragslos} onClick={aktionen.onVerkaufen} title={aktionen.grundGesperrt ?? undefined}>
             Verkaufen
           </button>
+          <TransferlisteKnopf gameState={gameState} playerId={data.playerId} onOeffnen={aktionen.onTransferliste} />
           {merken.verfuegbar && !eigener ? (
             <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten}>
               {merken.gemerkt ? "Gescoutet" : "Scouten"}

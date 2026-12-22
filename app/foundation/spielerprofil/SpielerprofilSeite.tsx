@@ -24,6 +24,7 @@ import { TabUeberblick } from "./TabUeberblick";
 import { TabVergleich } from "./vergleich/TabVergleich";
 import { TabVertrag, type VertragsAktionen } from "./TabVertrag";
 import { useSpielerMerken } from "./use-spieler-merken";
+import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { useSpielerprofilModell } from "./use-spielerprofil-modell";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { merkeAngesehen } from "@/lib/foundation/zuletzt-angesehen-spieler";
@@ -156,6 +157,8 @@ export default function SpielerprofilSeite({
                 Absolut
               </button>
             </div>
+            <TransferlisteMarke gameState={modell.gameState} playerId={data.playerId} />
+            <TransferlisteKnopf gameState={modell.gameState} playerId={data.playerId} onOeffnen={aktionen.onTransferliste} />
             {merken.verfuegbar && !aktionen.steuerbar ? (
               <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten} data-testid="spielerprofil-merken">
                 {merken.gemerkt ? "Gescoutet" : "Scouten"}
@@ -222,6 +225,8 @@ export default function SpielerprofilSeite({
             ) : (
               <span className="spr-marke is-grau">vertragslos</span>
             )}
+            <TransferlisteMarke gameState={modell.gameState} playerId={data.playerId} />
+            <TransferlisteKnopf gameState={modell.gameState} playerId={data.playerId} onOeffnen={aktionen.onTransferliste} />
             {merken.verfuegbar && !aktionen.steuerbar ? (
               <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten} data-testid="spielerprofil-merken">
                 {merken.gemerkt ? "Gescoutet" : "Scouten"}

@@ -1,9 +1,11 @@
 /**
  * TRANSFERLISTE (Scheibe TL1, 19.12., Konzept `gesamtkonzept.md` Abschnitt 8b, Regel `docs/regeln/transferliste.md`).
  *
- * Jedes Team (Mensch und KI) kann JEDERZEIT bis zu 3 eigene Spieler auf die Transferliste setzen und wieder herunternehmen, kostenlos.
- * Die Liste ist NUR EIN OEFFENTLICHES SIGNAL („zu haben“): kein Sofort-Verkauf, kein Preis. Verkauft wird weiter nach der festen Regel
- * (vormerken, Ausfuehrung im Fenster; Chris 18.12.).
+ * Jedes Team (Mensch und KI) kann JEDERZEIT eigene Spieler auf die Transferliste setzen und wieder herunternehmen, kostenlos.
+ * Menschen ohne Grenze (Chris 22.12.: auch ein Umbruch muss gehen), KI-Teams hoechstens 3.
+ * Die Liste heisst „zu verkaufen“: kein Sofort-Verkauf, verkauft wird weiter nach der festen Regel (vormerken, Ausfuehrung im Fenster;
+ * Chris 18.12.). Ein freiwilliger WUNSCHPREIS (Chris 22.12.) sagt, was der Manager haben will: Bieter rechnen mit ihm (zu hoch schreckt
+ * ab, niedrig lockt an), eine KI als Verkaeufer nimmt ein Gebot auf oder ueber dem ausgeschriebenen Preis an, ein Mensch entscheidet selbst.
  *
  * Die Regel gilt nur, wenn der Oberschalter `verhandlungNeuFuer` UND der eigene Stempel `transferlisteRegel` „neu“ sind (Unterstempel-Regel V0).
  * Standard heute: Oberschalter alt, also nirgends sichtbar.
@@ -25,7 +27,7 @@ export type TransferlisteEintrag = NonNullable<SeasonState["transferliste"]>[num
 export type TransferlisteQuelle = TransferlisteEintrag["quelle"];
 export type TransferlisteGrund = NonNullable<TransferlisteEintrag["grund"]>;
 
-/** Hoechstens so viele Spieler je Team (sonst ist der Filter wertlos und man testet den Markt). */
+/** Hoechstens so viele Spieler je KI-Team (sonst ist der Filter wertlos). Menschen haben keine Grenze (`transferlisteMaxFuer`). */
 export const TRANSFERLISTE_MAX = 3;
 /** Die besten so vielen Spieler (nach Marktwert) zaehlen zum Kern und werden von der KI nie gelistet (Kaderstaerke zaehlt die besten 6). */
 export const TRANSFERLISTE_KERN = 6;
@@ -47,9 +49,14 @@ export function alleTransferlisten(gameState: GameState): TransferlisteEintrag[]
   return (gameState.seasonState.transferliste ?? []).filter((e) => istGueltig(gameState, e));
 }
 
-/** Die Liste eines Teams (nur gueltige Eintraege, hoechstens `TRANSFERLISTE_MAX`). */
+/** Wie viele Spieler darf dieses Team listen? `null` = keine Grenze (Menschen-Teams, Chris 22.12.). */
+export function transferlisteMaxFuer(gameState: GameState, teamId: string): number | null {
+  return steuertKiTeam(gameState, teamId) ? TRANSFERLISTE_MAX : null;
+}
+
+/** Die Liste eines Teams (nur gueltige Eintraege). */
 export function transferlisteFuer(gameState: GameState, teamId: string): TransferlisteEintrag[] {
-  return alleTransferlisten(gameState).filter((e) => e.teamId === teamId).slice(0, TRANSFERLISTE_MAX);
+  return alleTransferlisten(gameState).filter((e) => e.teamId === teamId);
 }
 
 export function istGelistet(gameState: GameState, teamId: string, activePlayerId: string): boolean {
@@ -69,13 +76,14 @@ function mitListe(gameState: GameState, liste: TransferlisteEintrag[]): GameStat
 /** Setzt einen eigenen Spieler auf die Liste. Rein; nichts passiert beim Klick ausser dieser einen Zeile im Spielstand. */
 export function setzeAufTransferliste(
   gameState: GameState,
-  input: { teamId: string; activePlayerId: string; quelle: TransferlisteQuelle; grund?: TransferlisteGrund | null },
+  input: { teamId: string; activePlayerId: string; quelle: TransferlisteQuelle; grund?: TransferlisteGrund | null; wunschpreis?: number | null },
 ): ListeSetzenErgebnis {
   if (!transferlisteAktiv(gameState)) return { ok: false, grund: "regel_aus" };
   const kader = gameState.rosters.find((r) => r.id === input.activePlayerId);
   if (!kader || kader.teamId !== input.teamId) return { ok: false, grund: "spieler_nicht_im_team" };
   if (istGelistet(gameState, input.teamId, input.activePlayerId)) return { ok: false, grund: "schon_gelistet" };
-  if (transferlisteFuer(gameState, input.teamId).length >= TRANSFERLISTE_MAX) return { ok: false, grund: "liste_voll" };
+  const max = transferlisteMaxFuer(gameState, input.teamId);
+  if (max != null && transferlisteFuer(gameState, input.teamId).length >= max) return { ok: false, grund: "liste_voll" };
   const eintrag: TransferlisteEintrag = {
     id: `transferliste-${input.teamId}-${input.activePlayerId}`,
     teamId: input.teamId,
@@ -85,6 +93,7 @@ export function setzeAufTransferliste(
     seit: gameState.matchdayState.matchdayId ?? null,
     quelle: input.quelle,
     grund: input.quelle === "ki" ? (input.grund ?? null) : null,
+    ...(input.quelle === "mensch" && gueltigerWunschpreis(input.wunschpreis) != null ? { wunschpreis: gueltigerWunschpreis(input.wunschpreis) } : {}),
   };
   return { ok: true, eintrag, gameState: mitListe(gameState, [...alleTransferlisten(gameState), eintrag]) };
 }
@@ -96,6 +105,30 @@ export function nimmVonTransferliste(gameState: GameState, teamId: string, activ
     gameState,
     alleTransferlisten(gameState).filter((e) => !(e.teamId === teamId && e.activePlayerId === activePlayerId)),
   );
+}
+
+/** Ein Wunschpreis, wie er gespeichert wird: groesser null, auf 0,1 C gerundet; sonst `null` („Preis offen“). */
+export function gueltigerWunschpreis(wert: unknown): number | null {
+  const zahl = typeof wert === "number" ? wert : NaN;
+  if (!Number.isFinite(zahl)) return null;
+  const gerundet = Math.round(zahl * 10) / 10;
+  return gerundet > 0 ? gerundet : null;
+}
+
+/** Aendert den Wunschpreis eines gelisteten Spielers (`null` = Preis offen). Dieselbe Referenz, wenn er nicht draufsteht. */
+export function setzeWunschpreis(gameState: GameState, teamId: string, activePlayerId: string, wunschpreis: number | null): GameState {
+  if (!transferlisteAktiv(gameState) || !istGelistet(gameState, teamId, activePlayerId)) return gameState;
+  const preis = gueltigerWunschpreis(wunschpreis);
+  return mitListe(
+    gameState,
+    alleTransferlisten(gameState).map((e) => (e.teamId === teamId && e.activePlayerId === activePlayerId ? { ...e, wunschpreis: preis } : e)),
+  );
+}
+
+/** Der Listeneintrag eines Spielers bei seinem jetzigen Team (nur wenn die Liste gilt), sonst `null`. */
+export function listenEintragFuer(gameState: GameState, teamId: string, playerId: string): TransferlisteEintrag | null {
+  if (!(gameState.seasonState.transferliste?.length) || !transferlisteAktiv(gameState)) return null;
+  return alleTransferlisten(gameState).find((e) => e.teamId === teamId && e.playerId === playerId) ?? null;
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------

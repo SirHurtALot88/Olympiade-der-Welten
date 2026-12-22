@@ -5549,15 +5549,15 @@ export type SeasonState = {
       preisMax: number;
       quelle: "mensch" | "ki";
       /** Angebote, die der Vermittler SCHON VOR dem Fenster geholt hat (innerhalb eines Spieltags nach dem Beauftragen, danach je Spieltagsabschluss neu); echte KI-Teams mit Bedarf und Geld, beste zuerst. */
-      angebote?: Array<{ teamId: string; preis: number }>;
+      angebote?: Array<{ teamId: string; preis: number; /** Klub im Ausland (dann ist `teamId` dessen Kennung). */ ausland?: string }>;
       /** Spieltag der letzten Suche (Anzeige „geprueft am“). */
       geprueftAm?: string | null;
     } | null;
   }>;
   /**
-   * TRANSFERLISTE (19.12., lib/market/transferliste.ts, Stempel `transferlisteRegel`, Konzept 8b): Spieler, die ein Team abgeben will. NUR ein
-   * oeffentliches Signal (kein Verkauf, kein Preis); verkauft wird weiter im Fenster. Hoechstens 3 je Team, je Team getrennt, jederzeit setz- und
-   * entfernbar. Die KI traegt im Spieltagsabschluss ein (nie beim Klick). Eintraege ohne passenden Kaderplatz zaehlen nicht (werden still verworfen).
+   * TRANSFERLISTE (19.12., lib/market/transferliste.ts, Stempel `transferlisteRegel`, Konzept 8b): Spieler, die ein Team abgeben will. Kein
+   * Sofort-Verkauf; verkauft wird weiter im Fenster. Mensch ohne Grenze und mit freiwilligem Wunschpreis (22.12.), KI hoechstens 3, je Team
+   * getrennt, jederzeit setz- und entfernbar. Die KI traegt im Spieltagsabschluss ein (nie beim Klick). Eintraege ohne passenden Kaderplatz zaehlen nicht (werden still verworfen).
    */
   transferliste?: Array<{
     id: string;
@@ -5571,6 +5571,8 @@ export type SeasonState = {
     quelle: "mensch" | "ki";
     /** Nur bei KI-Eintraegen: warum (fuer den Hover). */
     grund?: "ueberzaehlig" | "letztes-jahr" | null;
+    /** WUNSCHPREIS (22.12., freiwillig, C): so viel Abloese will der Manager haben. Ohne Wert: „Preis offen“, die Bieter schaetzen selbst. */
+    wunschpreis?: number | null;
   }> | null;
   /**
    * ANGEBOTE ZWISCHEN TEAMS (20.12., lib/market/angebot-vorgang.ts, Stempel `angebotVorgang`): ein Team bietet fuer einen Spieler MIT Vertrag

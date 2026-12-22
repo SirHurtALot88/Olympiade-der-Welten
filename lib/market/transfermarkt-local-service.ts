@@ -2357,7 +2357,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
         affordabilityStatus:
           baseItem.marketValue == null
             ? null
-            : selectedTeam.cash >= (baseItem.transferliste ? baseItem.marketValue : (vereinslosKaufpreis(gameState, baseItem.marketValue) ?? baseItem.marketValue))
+            : selectedTeam.cash >= (baseItem.transferliste ? (baseItem.transferliste.wunschpreis ?? baseItem.marketValue) : (vereinslosKaufpreis(gameState, baseItem.marketValue) ?? baseItem.marketValue))
               ? "affordable"
               : "too_expensive",
         rosterPressureStatus:
@@ -2570,7 +2570,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       affordabilityStatus:
         baseItem.marketValue == null
           ? null
-          : selectedTeam.cash >= (baseItem.transferliste ? baseItem.marketValue : (vereinslosKaufpreis(gameState, baseItem.marketValue) ?? baseItem.marketValue))
+          : selectedTeam.cash >= (baseItem.transferliste ? (baseItem.transferliste.wunschpreis ?? baseItem.marketValue) : (vereinslosKaufpreis(gameState, baseItem.marketValue) ?? baseItem.marketValue))
             ? "affordable"
             : "too_expensive",
       rosterPressureStatus:

@@ -5,7 +5,7 @@ import { betragC, de } from "./tm-format";
 
 /**
  * SPIELERVERMITTLER (Chris 19.12., Stempel `spielervermittler`): zeigt die Preisspanne am unteren Ende des Marktwerts und beauftragt den Vermittler.
- * KEIN garantierter Verkauf (Chris 17:35): er sucht im naechsten Fenster ein echtes KI-Team mit Bedarf und Geld; findet er keins, bleibt der Spieler.
+ * KEIN garantierter Verkauf (Chris 17:35): er sucht im naechsten Fenster einen echten Klub (KI-Team oder Ausland) mit Bedarf und Geld; findet er keins, bleibt der Spieler.
  * Reine Anzeige; die Zahlen kommen aus `/api/transfermarkt/sell-vermittler`.
  */
 export type VermittlerAngebotAnzeige = {
@@ -23,7 +23,7 @@ export type VermittlerAuftragAnzeige = {
   preisMax?: number;
   faktorMin?: number;
   faktorMax?: number;
-  /** Echte KI-Teams mit Bedarf und Geld, beste zuerst (innerhalb eines Spieltags nach dem Beauftragen geholt). */
+  /** Echte Klubs (KI-Teams und Ausland) mit Bedarf und Geld, beste zuerst (innerhalb eines Spieltags nach dem Beauftragen geholt). */
   angebote?: Array<{ teamId: string; teamName: string; preis: number }>;
   geprueftAm?: string | null;
 };
@@ -78,7 +78,7 @@ export default function VermittlerKasten(props: {
   }
   if (!angebot) return null;
   return (
-    <div className="vorst vermittler" data-testid="tm-vermittler" title={`Der Vermittler bietet ${props.name} im nächsten Fenster (Saisonmitte oder Saisonende) den KI-Teams an, zu einem Preis am unteren Ende des Marktwerts (heute ${betragC(angebot.mwFix)}). ${pr.Er} geht nur zu einem Team, das Bedarf UND Geld hat und ${pr.ihn} wirklich kauft. Keine Garantie: Findet sich keins, bleibt der Spieler.`}>
+    <div className="vorst vermittler" data-testid="tm-vermittler" title={`Der Vermittler bietet ${props.name} im nächsten Fenster (Saisonmitte oder Saisonende) den anderen Klubs an (auch Auslandsklubs, wenn der Spielstand welche führt), zu einem Preis am unteren Ende des Marktwerts (heute ${betragC(angebot.mwFix)}). ${pr.Er} geht nur zu einem Team, das Bedarf UND Geld hat und ${pr.ihn} wirklich kauft. Keine Garantie: Findet sich keins, bleibt der Spieler.`}>
       <b>Spielervermittler: {betragC(angebot.preisMin)} bis {betragC(angebot.preisMax)}</b>
       <small>
         {prozent(angebot.faktorMin)} bis {prozent(angebot.faktorMax)} % des Marktwerts ({de(angebot.restSaisons, 0)} {angebot.restSaisons === 1 ? "Saison" : "Saisons"} Vertrag). Sucht im nächsten Fenster ein Team, das ihn wirklich nimmt. Keine Garantie.

@@ -466,7 +466,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           return w ? w.staerkeNachherMitte - w.staerkeVorher : null;
         }
         case "abloese": return forderungAnzeige(z.item).sortWert;
-        case "schnaeppchen": return z.item.transferliste?.schnaeppchen ?? null;
+        case "schnaeppchen": return z.item.transferliste?.wunschpreis != null && mwVerschleiert(z.item.marktwertSpanne) ? null : (z.item.transferliste?.schnaeppchen ?? null);
         case "gehalt": return z.item.salary;
         case "potenzial": return z.item.potentialRange ? (z.item.potentialRange.min + z.item.potentialRange.max) / 2 : null;
         case "value": return z.item.marketValueSalaryRatio;
@@ -1016,6 +1016,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           disziplinNamen={disziplinNamen}
           disziplinIds={DISZIPLINEN}
           playerRatingsById={props.playerRatingsById}
+          openTransferliste={props.openTransferliste}
           cash={cash}
           teamGehalt={teamGehalt}
           kaderMin={kaderMin}
@@ -1230,7 +1231,7 @@ function FokusSpieler(props: {
       </div>
       <div className="fb">
         <div className="kost">
-          <div title={forderungAnzeige(it).hover}><small>Ablöse</small><strong className={`t ${props.ueberKasse ? "minus" : ""}`}>{forderungAnzeige(it).text}{(forderungAnzeige(it).betrag ?? 0) > 0 ? " C" : ""}</strong><em>{it.transferliste ? `Richtpreis · MW ${mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)} C` : forderungAnzeige(it).betrag === 0 ? `vereinslos · MW ${mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)} C` : "fest = Marktwert"}{forderungAnzeige(it).handgeld > 0 ? ` · + ${de(forderungAnzeige(it).handgeld, 1)} Handgeld` : ""}</em></div>
+          <div title={forderungAnzeige(it).hover}><small>Ablöse</small><strong className={`t ${props.ueberKasse ? "minus" : ""}`}>{forderungAnzeige(it).text}{(forderungAnzeige(it).betrag ?? 0) > 0 ? " C" : ""}</strong><em>{it.transferliste ? `${it.transferliste.wunschpreis != null ? "Wunschpreis" : "Richtpreis"} · MW ${mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)} C` : forderungAnzeige(it).betrag === 0 ? `vereinslos · MW ${mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)} C` : "fest = Marktwert"}{forderungAnzeige(it).handgeld > 0 ? ` · + ${de(forderungAnzeige(it).handgeld, 1)} Handgeld` : ""}</em></div>
           <div title={vertrag.hover} data-testid="tm-fokus-vertrag"><small>Vertrag</small><strong className={`t${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`}>{vertrag.art === "vereinslos" ? "○ frei" : vertrag.bisSaison != null ? `S${vertrag.bisSaison}` : "—"}</strong><em>{vertrag.art === "vereinslos" ? "kein Vertrag, neu verhandelbar" : `bis Ende Saison ${vertrag.bisSaison ?? "?"}${vertrag.letztesJahr ? " · läuft aus" : ""}`}</em></div>
           {it.forderungMarkt ? (
             <div title={it.forderungMarkt.hover} data-testid="tm-fokus-forderung-jetzt"><small>Forderung jetzt</small><strong className="t">{de(it.forderungMarkt.jetzt, 1)} C</strong><em>normal <s>{de(it.forderungMarkt.normal, 1)} C</s> · je Saison</em></div>
