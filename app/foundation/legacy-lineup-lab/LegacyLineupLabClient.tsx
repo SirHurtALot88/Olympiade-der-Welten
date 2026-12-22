@@ -56,6 +56,7 @@ import {
   type MatchdaySlotRoleDefinition,
 } from "@/lib/lineups/matchday-slot-roles";
 import { calculatePerPlayerFormModifier } from "@/lib/lineups/legacy-lineup-modifiers";
+import { minuskartenFristFuer, minuskartenHinweis } from "@/lib/lineups/minuskarten-frist";
 import { describeLineupRosterShortfall, isLineupArenaReady } from "@/lib/lineups/lineup-roster-shortfall";
 import { applyPlannedFormCardsToModifiers } from "@/lib/foundation/form-board-plan-service";
 import {
@@ -1899,6 +1900,15 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       negativeAvailable: cards.filter((card) => card.value < 0 && !card.isUsed).length,
     };
   }, [context?.formCards]);
+  // Minuskarten-Frist (22.12.): ab wann jedes Mal eine liegen muss, mit der Wahl auf dem Schirm.
+  const minuskarten = useMemo(() => {
+    const gs = context?.gameState;
+    if (!gs || !context?.teamId) return null;
+    const heute = params.matchdayId === gs.matchdayState.matchdayId;
+    const frist = minuskartenFristFuer(gs, context.teamId, heute ? { heuteModifiers: modifiers } : undefined);
+    const hinweis = minuskartenHinweis(frist);
+    return hinweis ? { hinweis, pflicht: (frist?.heutePflicht ?? 0) > 0 } : null;
+  }, [context?.gameState, context?.teamId, params.matchdayId, modifiers]);
   const teamLogoUrl = useMemo(
     () =>
       context?.team
@@ -6468,6 +6478,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       return (
         <>
         <FormBoardPanel
+          minuskarten={minuskarten}
           modifiers={modifiers}
           context={context}
           draft={draft}
@@ -6614,6 +6625,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         statusMessage={message}
         errors={errors}
         resolvePreview={preview}
+        minuskarten={minuskarten}
         formCardControlsBySide={{
           d1: buildLineupFormCardControlForSide("d1"),
           d2: buildLineupFormCardControlForSide("d2"),

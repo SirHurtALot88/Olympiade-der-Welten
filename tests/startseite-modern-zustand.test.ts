@@ -114,11 +114,20 @@ describe("Startseite Runde 2: Entscheidungen aus dem echten Zustand", () => {
     expect(z.ziel).toEqual({ art: "einsatzliste" });
   });
 
-  it("Pflicht-Minuskarte offen, dringend ab 3 verbleibenden Spieltagen", () => {
-    const z = liste.find((x) => x.id === "minuskarte")!;
-    expect(z.titel).toBe("Pflicht-Minuskarte offen");
+  it("Minuskarte erst melden, wenn sie heute gelegt werden muss", () => {
+    expect(liste.some((x) => x.id === "minuskarte")).toBe(false);
+    const letzterTag = { ...gs, season: { ...gs.season, matchdayIds: ["m1", "m2"] } } as GS;
+    const z = baueAbgeleiteteEntscheidungen({
+      gameState: letzterTag,
+      teamId: "A",
+      einsatz: e,
+      formMoral: {},
+      gespielteSpieltage: 1,
+      gesamtSpieltage: 2,
+      saisonEnde: false,
+    }).find((x) => x.id === "minuskarte")!;
+    expect(z.titel).toBe("Heute eine Minuskarte legen");
     expect(z.ton).toBe("rot");
-    expect(z.detail).toContain("noch 2 Spieltage");
   });
 
   it("Spieler verärgert nur unter Moral 40, mit Spieltagen ohne Einsatz", () => {
@@ -154,14 +163,14 @@ describe("Startseite Runde 2: Spieler des Tages, der Saison, bestes Heimspiel", 
 describe("Startseite: ein Eintrag je Sache in den Entscheidungen", () => {
   const abgeleitet = [
     { id: "einsatzliste", titel: "Taktik leer" },
-    { id: "minuskarte", titel: "2 Pflicht-Minuskarten offen" },
+    { id: "minuskarte", titel: "Heute 2 Minuskarten legen" },
   ];
   it("Inbox-Eintrag „Lineup fehlt“ entfällt, wenn „Einsatzliste leer“ schon dasteht", () => {
     expect(inboxEintragIstDoppelt("Lineup fehlt", abgeleitet)).toBe(true);
     expect(inboxEintragIstDoppelt("Taktik unvollständig", abgeleitet)).toBe(true);
   });
   it("gleicher Titel und Minuskarten-Meldung sind Dubletten, andere Sachen nicht", () => {
-    expect(inboxEintragIstDoppelt("2 Pflicht-Minuskarten offen", abgeleitet)).toBe(true);
+    expect(inboxEintragIstDoppelt("Heute 2 Minuskarten legen", abgeleitet)).toBe(true);
     expect(inboxEintragIstDoppelt("Board-Ziel verfehlt: Ausbeute", abgeleitet)).toBe(false);
   });
   it("ohne abgeleitete Einsatzliste bleibt die Inbox-Meldung stehen", () => {
