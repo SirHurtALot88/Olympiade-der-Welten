@@ -666,6 +666,15 @@
       "inhalt": "Fechten: isometrische Planke ueber dem Schlund (Wortgefecht-Blasen, Front, Gunst, Durchgangs-Sturz, Kamera, Enthuellungstakt); nur Anzeige, hash-aus"
     },
     {
+      "datei": "46-11-breaking-iso-kerker.js",
+      "anker": "  // <hash-aus> BREAKING ISO-KERKER",
+      "davor": 0,
+      "disziplinen": [
+        "breaking"
+      ],
+      "inhalt": "Breaking: isometrischer Kerker (Paar mit Geraet in der Faust, Bank, Tafel), Schalter ?breaking=iso, Standard alte Ansicht; nur Anzeige, hash-aus"
+    },
+    {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
       "anker": "  // ================== EISKUNSTLAUF: DUETT-B",
       "davor": 0,
