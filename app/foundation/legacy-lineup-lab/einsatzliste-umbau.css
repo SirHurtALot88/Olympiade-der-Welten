@@ -1410,3 +1410,89 @@
 .elm .elm-kz__nm > span:has(> .elm-kz__setzen) .elm-kl__t {
   display: none;
 }
+
+/* Ohne Auswahl: die fünf auffälligsten im Team (22.12.) */
+.elm .elm-team__k,
+.elm .elm-team__z {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 52px 48px;
+  gap: 6px;
+  align-items: center;
+}
+.elm .elm-team__k {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bc-stumm);
+}
+.elm .elm-team__k > span:first-child {
+  grid-column: 1 / 3;
+}
+.elm .elm-team__k > span + span,
+.elm .elm-team__z > .elm-team__e,
+.elm .elm-team__z > b:last-child {
+  text-align: right;
+}
+.elm .elm-team__z {
+  width: 100%;
+  min-height: 42px;
+  padding: 3px 0;
+  border: 0;
+  border-top: 1px solid var(--bc-linie);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.elm .elm-team__z:hover,
+.elm .elm-team__z:focus-visible {
+  background: var(--bc-flaeche-2);
+}
+.elm .elm-team__por {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border: 1px solid var(--bc-linie-2);
+  border-radius: 6px;
+  background: #111;
+  font-size: 12px;
+}
+.elm .elm-team__por img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.elm .elm-team__n {
+  min-width: 0;
+}
+.elm .elm-team__n b,
+.elm .elm-team__n small {
+  display: block;
+  line-height: 1.15;
+}
+.elm .elm-team__n b {
+  font-size: 14.5px;
+}
+.elm .elm-team__n small {
+  font-size: 11.5px;
+  color: var(--bc-leise);
+}
+.elm .elm-team__e small {
+  font-size: 11.5px;
+  color: var(--bc-stumm);
+}
+.elm .elm-team__e b,
+.elm .elm-team__z > b:last-child {
+  font-size: 16px;
+}
+.elm .elm-team__h {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--bc-leise);
+}

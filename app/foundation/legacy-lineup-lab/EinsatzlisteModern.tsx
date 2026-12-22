@@ -66,7 +66,7 @@ import { MiniTeil, SELTENHEIT_FARBE, TeilIcon } from "@/app/foundation/ausruestu
 import "@/app/foundation/ausruestung/ruhm-truhen.css";
 import "@/app/foundation/ausruestung/ausruesten-ansicht.css";
 import { buildMatchdayMutatorTraitsBySide } from "@/lib/lineups/legacy-lineup-modifiers";
-import { baueErschoepfungsAusblick, baueSlotBelastungsVorschau, slotEinsatzProjektion, type SlotBelastungsVorschau } from "@/lib/lineups/einsatzliste-belastung";
+import { baueErschoepfungsAusblick, baueSlotBelastungsVorschau, erschoepfungNachPause, slotEinsatzProjektion, type SlotBelastungsVorschau } from "@/lib/lineups/einsatzliste-belastung";
 import { BELASTUNGS_STUFEN_TEXT } from "@/lib/fatigue/belastung-regel";
 
 import type { WertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
@@ -753,7 +753,7 @@ export default function EinsatzlisteModern(props: Props) {
           sperre: hart,
           ausfall: grund === "player_injured_unavailable",
           platz: eigenerPlatz,
-          disz: eignung(id, seite),
+          disz: eignung(id, slots.find((slot) => slot.key === wertSlot)?.disciplineSide ?? seite),
           last: eintrag.player.fatigueCount ?? null,
           gold: platzWahl ? (gold.kostenVon(id, platzWahl.key) ?? Infinity) <= GOLD_TOLERANZ : false,
           wertSlot,
@@ -1704,6 +1704,53 @@ export default function EinsatzlisteModern(props: Props) {
     );
   };
 
+  // Ohne Auswahl: wer nach diesem Spieltag auffällt (Verletzungsrisiko zuerst, dann Erschöpfung), beide Disziplinen und Bank.
+  const teamAuffaellige = () =>
+    kaderZeilen
+      .flatMap((z) => {
+        if (verletzte.has(z.id)) return [];
+        const ref = rosterRefJeAktiv.get(z.id);
+        const b = z.platz ? belastungFuer(z.id, z.platz) : null;
+        const nachher = z.platz ? b?.fatigueNachher ?? null : erschoepfungNachPause(ref?.fatigue, ref?.belastungsBasis);
+        return nachher == null ? [] : [{ zeile: z, jetzt: b?.fatigueVorher ?? ref?.fatigue ?? 0, nachher, risiko: b?.risikoProzent ?? null }];
+      })
+      .sort((a, b) => (b.risiko ?? 0) - (a.risiko ?? 0) || b.nachher - a.nachher)
+      .slice(0, 5);
+  const teamBlock = () => {
+    const auffaellige = teamAuffaellige();
+    if (!auffaellige.length) return <p className="elm-leer">Auf die Titelzeile eines Platzes klicken, dann steht hier, was dort zählt.</p>;
+    return (
+      <div className="elm-ab elm-team bc-t" data-testid="elm-team-ausblick">
+        <span className="bc-gk">
+          <span>Ausdauer im Team</span>
+          <span>nach Spieltag {context.matchday.index}</span>
+        </span>
+        <div className="elm-team__k" aria-hidden>
+          <span>Die fünf auffälligsten</span>
+          <span>erschöpft</span>
+          <span>Verletzung</span>
+        </div>
+        {auffaellige.map(({ zeile: z, jetzt, nachher, risiko }) => {
+          const platz = z.platz ? slots.find((slot) => slot.key === z.platz) : null;
+          return (
+            <button key={z.id} type="button" className="elm-team__z" data-testid={`elm-team-${z.id}`} onClick={() => klick({ typ: "spieler", id: z.id })} data-bc-tip={`${z.karte.name} ansehen`}>
+              <Por klasse="elm-team__por" url={z.karte.portraitUrl} name={z.karte.name} />
+              <span className="elm-team__n">
+                <b>{z.karte.name}</b>
+                <small>{platz ? `${disziplin(platz.disciplineSide)?.displayName} · ${rollenZeile(platz.key)}` : "pausiert"}</small>
+              </span>
+              <span className="elm-team__e">
+                <small>{f0(jetzt)} →</small> <b>{f0(nachher)}</b>
+              </span>
+              <b className={risiko != null ? risikoTon(risiko) : "bc-null"}>{risiko != null ? `${f1(risiko)} %` : "–"}</b>
+            </button>
+          );
+        })}
+        <p className="elm-team__h">Klick zeigt den Spieler. Für die Regeln eines Platzes auf seine Titelzeile klicken.</p>
+      </div>
+    );
+  };
+
   const spielerWertSlot = spielerWahl ? kaderZeilen.find((z) => z.id === spielerWahl)?.wertSlot ?? null : null;
   const rolleTab = fokusSlot ? (
     <>
@@ -1906,13 +1953,18 @@ export default function EinsatzlisteModern(props: Props) {
         <Por klasse="por" url={rosterCardByActivePlayerId.get(spielerWahl)?.portraitUrl} name={spielerName(spielerWahl)} />
         <div>
           <b>{spielerName(spielerWahl)}</b>
-          <span>steht nicht in dieser Disziplin, Vorschau für den besten Platz</span>
+          <span>{(() => {
+            const steht = slots.find((slot) => selections[slot.key] === spielerWahl);
+            return steht ? `steht heute bei ${disziplin(steht.disciplineSide)?.displayName}` : "steht noch nicht, Vorschau für den besten Platz";
+          })()}</span>
         </div>
       </div>
       {ausblickBlock(spielerWahl, spielerWertSlot)}
     </div>
   ) : (
-    <p className="elm-leer">{spielerWahl ? `${spielerName(spielerWahl)} ist ausgewählt. Unten steht jeder Platz; für die Regeln eines Platzes auf seine Titelzeile klicken.` : "Auf die Titelzeile eines Platzes klicken, dann steht hier, was dort zählt."}</p>
+    spielerWahl ? (
+      <p className="elm-leer">{`${spielerName(spielerWahl)} ist ausgewählt. Unten steht jeder Platz; für die Regeln eines Platzes auf seine Titelzeile klicken.`}</p>
+    ) : teamBlock()
   );
 
   /* ---- Kontext: Gegner ---- */

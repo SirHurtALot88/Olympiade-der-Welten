@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { baueErschoepfungsAusblick, type SlotBelastungsVorschau } from "@/lib/lineups/einsatzliste-belastung";
+import { baueErschoepfungsAusblick, erschoepfungNachPause, type SlotBelastungsVorschau } from "@/lib/lineups/einsatzliste-belastung";
 import type { LegacyBelastungsBasisRef } from "@/lib/lineups/legacy-lineup-types";
 
 const vorschau = { last: 20, aktiveErholung: 4, fatigueNachher: 62 } as SlotBelastungsVorschau;
@@ -29,6 +29,12 @@ describe("Erschöpfungs-Vorschau der nächsten Spieltage", () => {
     expect(baueErschoepfungsAusblick({ vorschau, basis, spieltag: 20, spieltageGesamt: 20 })).toEqual([]);
     const mitPause = baueErschoepfungsAusblick({ vorschau, basis, spieltag: 10, spieltageGesamt: 20, pauseNachSpieltag: 10, anzahl: 1 });
     expect(mitPause[0].spielt.fatigue).toBe(60 - 30 + 16 + 3);
+  });
+
+  it("Bank: volle Erholung, der Trainingsanteil bleibt und wächst", () => {
+    expect(erschoepfungNachPause(46, basis)).toBe(46 - 2 - 30 + 2 + 1);
+    expect(erschoepfungNachPause(10, basis)).toBe(3);
+    expect(erschoepfungNachPause(46, { ...basis, bankErholung: undefined })).toBeNull();
   });
 
   it("zeigt ohne Erholungswert nichts, statt zu raten", () => {

@@ -131,6 +131,14 @@ export function baueSlotBelastungsVorschau(input: {
   };
 }
 
+/** Erschöpfung nach dem heutigen Spieltag für jemanden auf der Bank (er erholt sich voll). null ohne Erholungswert. */
+export function erschoepfungNachPause(aktuelle: number | null | undefined, basis: LegacyBelastungsBasisRef | null | undefined): number | null {
+  if (basis?.bankErholung == null) return null;
+  const klemme = (wert: number) => Math.max(0, Math.min(100, wert));
+  const schicht = basis.trainingsSchicht ?? 0;
+  return klemme(klemme((aktuelle ?? 0) - schicht - basis.bankErholung) + schicht + (basis.trainingsZuwachs ?? 0));
+}
+
 export type AusblickSpieltag = {
   spieltag: number;
   /** Er spielt ab heute jeden Spieltag auf diesem Platz. */
