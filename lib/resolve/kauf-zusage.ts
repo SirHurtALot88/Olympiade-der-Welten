@@ -1,5 +1,6 @@
 /**
- * REGEL KAUF_ZUSAGE (22.12.). TODO: Anlass, Chris-Wortlaut und Doku-Verweis eintragen.
+ * REGEL KAUF_ZUSAGE (22.12.): ohne offenes Fenster wird ganz normal verhandelt, die Einigung ist verbindlich (ein Knopf statt „Vormerken“).
+ * Chris-Wortlaut und Ablauf: `docs/regeln/kauf-zusage.md`.
  *
  * Gezeigt = gebucht: die Regel steht IM SPIELSTAND als Wechselliste der laufenden Saison (`seasonState.kaufZusage`);
  * gebuchte Spieltage behalten ihren Wert. Neues Spiel und Saisonwechsel stempeln, die Lade-Migration holt Alt-Staende nach.

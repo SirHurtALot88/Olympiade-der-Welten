@@ -570,7 +570,10 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const bedarf = props.disziplinBedarf ?? {};
   const bedarfSchnitt = schnittVorkommen(bedarf);
   const slotsGesamt = Object.values(bedarf).reduce((m, e) => Math.max(m, ...e.auftritte.map((a) => a.nr)), 0);
-  const fokusAblöse = fokus ? abloeseFuerKauf(fokus.item) : null;
+  // Wer schon zugesagt hat, ist bezahlt reserviert: seine Auswahl rechnet keinen zweiten Kauf vor.
+  const zusageEigene = (id: string) => Boolean(kaufVormerk?.vormerkungen?.some((v) => v.playerId === id && v.zusage));
+  const fokusZugesagt = fokus ? zusageEigene(fokus.item.playerId) : false;
+  const fokusAblöse = fokus && !fokusZugesagt ? abloeseFuerKauf(fokus.item) : null;
   // Regel `vereinslosSofort`: bei geschlossenem Fenster darf ein Vertragsloser trotzdem unterschreiben (der Server prüft es genauso).
   const sofortLage = alterKontext ? vereinslosSofortFensterLage(alterKontext) : ({ moeglich: false } as const);
   const sofortTag = alterKontext ? laufenderSpieltag(alterKontext) : null;
@@ -578,7 +581,6 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   // KAUF_ZUSAGE (Chris 22.12.): ein Knopf „Verhandeln“, auch ohne offenes Fenster. Die Einigung steht, er kommt im nächsten Fenster.
   const zusageFenster = darfVerwalten && source === "sqlite" && !props.ligaDraftLaeuft && !(transferWindow?.canBuy ?? true) ? (kaufVormerk?.zusageFenster ?? null) : null;
   const zusageMoeglich = zusageFenster != null;
-  const zusageEigene = (id: string) => Boolean(kaufVormerk?.vormerkungen?.some((v) => v.playerId === id && v.zusage));
   const zusageAnderswo = (id: string) => Boolean(kaufVormerk?.anderswoZugesagt?.includes(id));
   const kannKaufen = Boolean(darfVerwalten && ((transferWindow?.canBuy ?? true) || sofortMoeglich || zusageMoeglich) && source === "sqlite");
   const kaufVormerkenMoeglich = Boolean(darfVerwalten && source === "sqlite" && !props.ligaDraftLaeuft && !(transferWindow?.canBuy ?? true) && kaufVormerk?.regelAktiv && (kaufVormerk.naechstesFenster ?? (kaufVormerk.mittelFensterLiegtVoraus ? "mitte" : null)));
@@ -606,20 +608,21 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       })
     : null;
   // Kauf-Vorschau des gewählten Spielers: aus welchem Topf was bezahlt wird und ob es passt (dieselbe Rechnung wie der Kaufweg).
-  const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus ? geld.pruefe({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, vereinslosMarktwert: fokus.item.marketValue }) : null), [geld, fokus]);
+  const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus && !fokusZugesagt ? geld.pruefe({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, vereinslosMarktwert: fokus.item.marketValue }) : null), [geld, fokus, fokusZugesagt]);
   const fokusPlan = useMemo<AngleichPlan | null>(() => (geld && fokus && fokusPruefung && !fokusPruefung.passt ? geld.plane({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, vereinslos: true }) : null), [geld, fokus, fokusPruefung]);
   const fokusSperre = fokusPruefung && !fokusPruefung.passt ? fokusPruefung.text : null;
   const ueberKasse = fokusPruefung ? !fokusPruefung.passt : fokusAblöse != null && cash != null && fokusAblöse > cash;
   // Ziel des Knopfs „Budget angleichen“: der bewusst gewählte Spieler, sonst der teuerste Wunsch auf der Merkliste, sonst der erste der Liste.
   const geldZiel = useMemo<GeldZiel | null>(() => {
-    const gewaehlt = fokusId ? zeilen.find((z) => z.item.playerId === fokusId) : null;
+    // Zugesagte sind keine Kauf-Wünsche mehr: ihr Geld ist schon reserviert.
+    const gewaehlt = fokusId && !zusageEigene(fokusId) ? zeilen.find((z) => z.item.playerId === fokusId) : null;
     if (gewaehlt) return { name: gewaehlt.item.name, fee: abloeseFuerKauf(gewaehlt.item), salary: gewaehlt.item.salary, herkunft: "ausgewaehlt" };
     const wunsch = zeilen
-      .filter((z) => merkliste.has(z.item.playerId))
+      .filter((z) => merkliste.has(z.item.playerId) && !zusageEigene(z.item.playerId))
       .reduce<(typeof zeilen)[number] | undefined>((best, z) => (!best || (mwSortWert(z.item.marketValue, z.item.marktwertSpanne) ?? 0) > (mwSortWert(best.item.marketValue, best.item.marktwertSpanne) ?? 0) ? z : best), undefined);
     if (wunsch) return { name: wunsch.item.name, fee: abloeseFuerKauf(wunsch.item), salary: wunsch.item.salary, herkunft: "merkliste" };
-    return fokus ? { name: fokus.item.name, fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, herkunft: "ausgewaehlt" } : null;
-  }, [zeilen, fokusId, fokus, merkliste]);
+    return fokus && !fokusZugesagt ? { name: fokus.item.name, fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, herkunft: "ausgewaehlt" } : null;
+  }, [zeilen, fokusId, fokus, merkliste, fokusZugesagt, kaufVormerk]); // eslint-disable-line react-hooks/exhaustive-deps
   async function budgetAngleichen(plan: AngleichPlan) {
     if (!props.onVorstandAktion) return;
     const r = await props.onVorstandAktion({ aktion: "umschichten", betrag: plan.betrag });
@@ -644,7 +647,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const kasseAnsicht = baueKasseMarkt({
     frei: geld ? Math.max(0, geld.daten.transfer.frei) : Math.max(0, cash ?? 0),
     // Verschleierter Preis (fremder Spieler): kein „frei nach Kauf“, die Differenz nennte die genaue Zahl.
-    preis: fokus && !mwVerschleiert(fokus.item.marktwertSpanne) ? abloeseFuerKauf(fokus.item) : null,
+    preis: fokus && !fokusZugesagt && !mwVerschleiert(fokus.item.marktwertSpanne) ? abloeseFuerKauf(fokus.item) : null,
   });
 
   const disziplinNamen = officialDisciplineWeightLabels as Record<string, string>;
