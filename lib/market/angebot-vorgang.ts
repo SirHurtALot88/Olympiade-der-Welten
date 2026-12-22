@@ -512,6 +512,7 @@ export function angebotPaketFuer(
       playerId,
       purchasePriceOverride: richtpreis,
       purchasePriceOverrideReason: ANGEBOT_TRANSFER_QUELLE,
+      klubAbloese: true,
       ...(localRunContext ? { localRunContext } : {}),
     });
     const gehalt = vorschau.gehaltMitKlausel ?? vorschau.salary ?? vorschau.expectedSalary;
@@ -1002,6 +1003,7 @@ function fuehreEinsAus(
       ...(kiAntwortetFuer(snapshot, angebot.kaeuferTeamId) ? { transferSource: ANGEBOT_TRANSFER_QUELLE } : {}),
       purchasePriceOverride: preis,
       purchasePriceOverrideReason: ANGEBOT_TRANSFER_QUELLE,
+      klubAbloese: true,
       ...(mitRaten ? { abloeseRaten: { sofort: zerlegung.sofort, saisonAnteil: zerlegung.dieseSaison } } : {}),
       ...(einig
         ? {

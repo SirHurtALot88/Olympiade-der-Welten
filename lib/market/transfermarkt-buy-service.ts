@@ -54,6 +54,11 @@ export type TransfermarktBuyParams = {
   purchasePriceOverride?: number;
   purchasePriceOverrideReason?: string;
   /**
+   * Kauf von einem anderen Klub gegen Ablöse (Angebot, Tausch, Spielervermittler). Der Verkauf ist beim Kauf schon gebucht, der Spieler steht also in keinem Kader mehr;
+   * ohne diese Angabe hielte `handgeldNurFrei` ihn für vertragslos und legte Handgeld auf die Ablöse.
+   */
+  klubAbloese?: boolean;
+  /**
    * ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): Kauf mit Anzahlung und Raten. `sofort` wird bei der Unterschrift bar gezahlt (Kasse, Transferverlauf `abloeseSofort`),
    * `saisonAnteil` ist der Teil, der in dieser Saison vom Topf abgeht (Anzahlung plus Rate dieser Saison) und gegen die Vorstandsfreigabe geprueft wird.
    * Der volle Preis bleibt `purchasePriceOverride`. Nur der Angebotsweg setzt das.

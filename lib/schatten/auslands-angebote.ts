@@ -366,6 +366,8 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
     teamId: angebot.teamId,
     activePlayerId: angebot.activePlayerId,
     transferSource: "auslandsangebot",
+    // Der Klub ist der Kaeufer: ohne zugesagten Preis buchte der Verkauf als Abgabe an den freien Markt (Stempel `abgabeAufloesung`: Abfindung obendrauf).
+    vermittlerPreis: angebot.betrag,
     idempotencyKey: `auslandsangebot:${angebot.id}`,
     localRunContext: ctx,
     deferPersist: true,

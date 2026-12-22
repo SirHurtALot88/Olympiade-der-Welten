@@ -91,15 +91,17 @@ export function auslandsAngebotHover(d: AuslandsAngebotHoverDaten) {
   const aufschlag = d.betrag - d.vk;
   const neu = d.neuMw != null;
   const ueberMw = neu ? d.betrag - (d.neuMw ?? 0) : 0;
+  // Seit `geldKreislauf` uebernimmt der Kaeufer den Vertrag: ohne Restgehalt entfaellt der Satz.
+  const restSatz = d.restgehalt > 0.005 ? ` Das Restgehalt (${zahl(d.restgehalt)} C) geht wie bei jedem Verkauf ab.` : "";
   const angebot = neu
-    ? `${d.klub} zahlt ${zahl(d.betrag)} C. Das ist der Marktwert (${zahl(d.neuMw ?? 0)} C)${ueberMw > 0.05 ? ` plus ${zahl(ueberMw)} C Aufschlag${(d.neuLuecke ?? 0) >= 0.8 ? ", weil ein Spieler wie er im Klub eine Lücke füllt" : ", weil sein Kontinent etwas mehr zahlt. Je höher der Marktwert, desto kleiner der Aufschlag"}` : " ohne Aufschlag"}. Das Restgehalt (${zahl(d.restgehalt)} C) geht wie bei jedem Verkauf ab.`
-    : `${d.klub} zahlt ${zahl(d.betrag)} C. Das ist dein Verkaufswert (${zahl(d.vk)} C)${aufschlag > 0.05 ? ` plus ${zahl(aufschlag)} C Aufschlag, weil der Kontinent mehr zahlt` : " ohne Aufschlag"}. Das Restgehalt (${zahl(d.restgehalt)} C) geht wie bei jedem Verkauf ab.`;
+    ? `${d.klub} zahlt ${zahl(d.betrag)} C. Das ist der Marktwert (${zahl(d.neuMw ?? 0)} C)${ueberMw > 0.05 ? ` plus ${zahl(ueberMw)} C Aufschlag${(d.neuLuecke ?? 0) >= 0.8 ? ", weil ein Spieler wie er im Klub eine Lücke füllt" : ", weil sein Kontinent etwas mehr zahlt. Je höher der Marktwert, desto kleiner der Aufschlag"}` : " ohne Aufschlag"}.${restSatz}`
+    : `${d.klub} zahlt ${zahl(d.betrag)} C. Das ist dein Verkaufswert (${zahl(d.vk)} C)${aufschlag > 0.05 ? ` plus ${zahl(aufschlag)} C Aufschlag, weil der Kontinent mehr zahlt` : " ohne Aufschlag"}.${restSatz}`;
   return {
     angebot,
     gehalt: d.gehaltDort > d.gehaltJetzt * 1.25
       ? `${d.spieler} verdient dort ${zahl(d.gehaltDort)} C statt ${zahl(d.gehaltJetzt)} C. So ein Abstand macht ihn wechselwillig: solange das Angebot offen ist, sinkt seine Moral${d.lockung > 0 ? ` um etwa ${zahl(d.lockung)}` : ""}.`
       : `${d.spieler} verdient dort ${zahl(d.gehaltDort)} C statt ${zahl(d.gehaltJetzt)} C. Das lockt ihn nicht, er bleibt auch ohne Wechsel gelassen.`,
-    annehmen: `${d.spieler} verlässt dein Team im Fenster zur Saisonmitte (ist es schon offen, sofort). Du bekommst ${zahl(d.betrag - d.restgehalt)} C nach Restgehalt. Pro Team und Jahr geht höchstens ein Spieler ins Ausland.`,
+    annehmen: `${d.spieler} verlässt dein Team im Fenster zur Saisonmitte (ist es schon offen, sofort). Du bekommst ${zahl(d.betrag - d.restgehalt)} C${d.restgehalt > 0.005 ? " nach Restgehalt" : ""}. Pro Team und Jahr geht höchstens ein Spieler ins Ausland.`,
     ablehnen:
       d.moralAblehnen > 0
         ? `${d.spieler} bleibt, ist aber verärgert: seine Moral sinkt um etwa ${zahl(d.moralAblehnen)} und erholt sich über sechs Spieltage. Je ehrgeiziger, desto stärker, je treuer, desto weniger. Ohne Antwort bis zum Fenster gilt es als abgelehnt.`

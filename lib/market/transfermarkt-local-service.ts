@@ -1280,7 +1280,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
    */
   // HANDGELD (H1, Stempel `handgeldRegel`): einmalig bei Unterschrift, sofort aus der Kasse, nie ueber die freie Kasse hinaus und durch die
   // Vorstands-Freigabe wie die Ablöse. Draft-Festkonditionen sind ausgenommen.
-  const handgeld = !festkonditionen && player ? handgeldFuerKauf(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength }) : null;
+  const handgeld = !festkonditionen && player ? handgeldFuerKauf(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength, mitAbloese: params.klubAbloese }) : null;
   const handgeldBetrag = handgeld?.betrag ?? 0;
   const handgeldBlocker: string[] = [];
   if (team && handgeldBetrag > 0 && purchasePrice != null) {
@@ -2990,7 +2990,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
     blockingReasons.push("insufficient_cash");
   }
   // HANDGELD (H1): auch der KI-Schnellkauf zahlt es (Mensch und KI gleich); Draft-Festkonditionen sind ausgenommen.
-  const handgeldFast = player && salary != null && params.draftFestkonditionen !== true ? handgeldFuerKauf(gameState, player, { jahresgehalt: salary, laufzeit: contractLength }) : null;
+  const handgeldFast = player && salary != null && params.draftFestkonditionen !== true ? handgeldFuerKauf(gameState, player, { jahresgehalt: salary, laufzeit: contractLength, mitAbloese: params.klubAbloese }) : null;
   const handgeldBetragFast = handgeldFast?.betrag ?? 0;
   if (team && purchasePrice != null && salary != null) {
     const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
