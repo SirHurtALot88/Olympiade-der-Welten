@@ -24,15 +24,16 @@ vi.mock("@/lib/market/transfer-window-policy", async (importOriginal) => ({
 
 import { berechneKaeuferGebote } from "@/lib/ai/kaeufer-gebot";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
-import type { AuslandsAngebotRecord, GameState } from "@/lib/data/olyDataTypes";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import { fuehreAngeboteAus, legeAngebotAn } from "@/lib/market/angebot-vorgang";
-import { mischeMitAusland, verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
+import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
 import { legeKiAngebote } from "@/lib/market/ki-kaeufer-ablauf";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
 import { schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
 import { gehaltZiel } from "@/lib/schatten/schatten-kern";
+import type { AuslandsAngebotRecord } from "@/lib/schatten/schatten-typen";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
 import type { SchattenTeam, SchattenWeltDaten } from "@/lib/schatten/schatten-typen";
 
@@ -102,9 +103,14 @@ const weltKlub = (gs: GameState) => gs.schattenWelt!.teams.find((t) => t.id === 
 const beimUns = (gs: GameState, playerId: string) => gs.rosters.filter((r) => r.playerId === playerId);
 
 describe("KI-Klub kauft beim Auslandsklub", () => {
+  it("die Rechnung fuer unsere Liga sieht das Ausland nicht (es kommt danach dazu, statt zu ersetzen)", () => {
+    const { gameState, teamId } = spielstand();
+    expect(berechneKaeuferGebote(gameState, { teamIds: [teamId], verfuegbarkeit: false }).gebote.filter((g) => g.besitzerTeamId === klub.id)).toEqual([]);
+  });
+
   it("Gebot, Angebot, Vollzug: Geld und Spieler genau einmal", () => {
     const { gameState, teamId } = spielstand();
-    const gebote = berechneKaeuferGebote(gameState, { teamIds: [teamId], verfuegbarkeit: false }).gebote;
+    const gebote = berechneKaeuferGebote(gameState, { teamIds: [teamId], verfuegbarkeit: false, ausland: true }).gebote;
     const imAusland = gebote.filter((g) => g.besitzerTeamId === klub.id);
     expect(imAusland.length).toBeGreaterThan(0);
 
@@ -149,7 +155,7 @@ describe("KI-Klub kauft beim Auslandsklub", () => {
 
   it("ohne Stempel bietet kein KI-Klub im Ausland", () => {
     const { gameState, teamId, fremde } = spielstand({ mitRegel: false });
-    const gebote = berechneKaeuferGebote(gameState, { teamIds: [teamId], verfuegbarkeit: false }).gebote;
+    const gebote = berechneKaeuferGebote(gameState, { teamIds: [teamId], verfuegbarkeit: false, ausland: true }).gebote;
     expect(gebote.filter((g) => g.besitzerTeamId === klub.id)).toEqual([]);
     expect(fremde.length).toBeGreaterThan(0);
   });
@@ -240,15 +246,5 @@ describe("Auslandsklubs unter sich", () => {
     const elfer = (r: ReturnType<typeof handel>) => r.welt.teams.slice(4).map((t) => t.spieler.length);
     expect(Math.min(...elfer(handel()))).toBe(10);
     expect(elfer(handel(11))).toEqual([11, 11, 11, 11]);
-  });
-});
-
-describe("Bremse gegen das Ausland", () => {
-  const ziel = (besitzerTeamId: string) => ({ besitzerTeamId });
-
-  it("auf zwei Ziele aus unserer Liga folgt eines aus dem Ausland, nichts faellt weg", () => {
-    const ziele = [ziel(klub.id), ziel(klub.id), ziel(klub.id), ziel("A"), ziel("B"), ziel("C")];
-    expect(mischeMitAusland(ziele).map((z) => z.besitzerTeamId)).toEqual(["A", "B", klub.id, "C", klub.id, klub.id]);
-    expect(mischeMitAusland([ziel("B"), ziel("A")]).map((z) => z.besitzerTeamId)).toEqual(["B", "A"]);
   });
 });

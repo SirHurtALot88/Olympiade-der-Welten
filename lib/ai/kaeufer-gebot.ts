@@ -23,7 +23,7 @@ import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
-import { auslandsVorauswahl, auslandsZiele, mischeMitAusland } from "@/lib/market/ki-direkt-ausland";
+import { auslandsVorauswahl, auslandsZiele } from "@/lib/market/ki-direkt-ausland";
 import { kiTauschAktivFuer, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import {
@@ -265,7 +265,7 @@ function bereiteTeamVor(
     zustand,
     stopp,
     budget,
-    ziele: mischeMitAusland(ziele),
+    ziele,
     wissen: (playerId) => (sichtKontext ? kbWissensgrad(kiWissensStufe(sichtKontext, playerId)) : 1),
     gehaltFrei: gehaltFrei ?? null,
     abgaengeVergeben: new Set<string>(),
@@ -288,16 +288,20 @@ export function berechneKaeuferGebote(
     wissensgradMin?: number;
     /** KB1b erzwingen (Probe, Tests); ohne Angabe entscheidet der Stempel `kaeuferVerfuegbarkeit`. */
     verfuegbarkeit?: boolean;
+    /** KI_DIREKT_AUSLAND: nur die Spieler der Auslandsklubs sind Ziele (sonst nur unsere Teams). */
+    ausland?: boolean;
   },
 ): KaeuferGeboteErgebnis {
   const spielerJeId = new Map<string, Player>(gameState.players.map((spieler) => [spieler.id, spieler]));
   const fremde: Array<{ spieler: Player; eintrag: RosterEntry }> = [];
-  for (const eintrag of gameState.rosters) {
-    const spieler = spielerJeId.get(eintrag.playerId);
-    if (spieler) fremde.push({ spieler, eintrag });
+  // KI_DIREKT_AUSLAND (22.12.): eine Rechnung schaut ENTWEDER auf unsere Teams ODER auf die Auslandsklubs (`ki-ausland-runde.ts`, nach dem Handel in der Liga).
+  if (optionen?.ausland) fremde.push(...auslandsZiele(gameState, spielerJeId));
+  else {
+    for (const eintrag of gameState.rosters) {
+      const spieler = spielerJeId.get(eintrag.playerId);
+      if (spieler) fremde.push({ spieler, eintrag });
+    }
   }
-  // KI_DIREKT_AUSLAND (22.12.): auch die Spieler der Auslandsklubs sind Ziele; Kaeufer bleiben unsere KI-Teams.
-  fremde.push(...auslandsZiele(gameState, spielerJeId));
   const kiTeamIds = gameState.teams
     .map((team) => team.teamId)
     .filter((id) => istKiTeam(gameState, id) && (!optionen?.teamIds || optionen.teamIds.includes(id)))
@@ -465,9 +469,9 @@ export function berechneKaeuferGebote(
  * Schreibt die Gebote in `seasonState.kiGebote` (Abschluss-Hook). Ohne aktive Regel bleibt der Spielstand dieselbe Referenz; ein früher
  * Stand wird dann nicht angefasst. Eine Störung hält den Abschluss nie auf (der Aufrufer fängt sie).
  */
-export function aktualisiereKaeuferGebote(gameState: GameState, saveId: string | null = null): GameState {
+export function aktualisiereKaeuferGebote(gameState: GameState, saveId: string | null = null, ausland = false): GameState {
   if (!kaeuferGebotAktiv(gameState)) return gameState;
-  const ergebnis = berechneKaeuferGebote(gameState, { saveId });
+  const ergebnis = berechneKaeuferGebote(gameState, { saveId, ausland });
   return {
     ...gameState,
     seasonState: {
