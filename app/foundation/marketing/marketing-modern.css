@@ -118,6 +118,8 @@
   color: var(--bc-leise);
   white-space: nowrap;
   overflow: hidden;
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 .mk-kl {
   width: 8px;

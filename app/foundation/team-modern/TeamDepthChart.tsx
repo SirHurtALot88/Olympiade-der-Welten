@@ -26,6 +26,7 @@ import {
 } from "@/lib/foundation/team-seite-modell";
 import { buildSeasonDisciplinePlayerCountMap } from "@/lib/season/season-discipline-schedule";
 import { de } from "../transfermarkt-modern/tm-format";
+import { disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
 
 type Portrait = { src: string | null; previewSrc?: string | null; thumbSrc?: string | null; initials: string } | null;
 
@@ -43,29 +44,7 @@ type Props = {
   kopfZeile?: SeitenKopfZeile;
 };
 
-const KURZ: Record<string, string> = {
-  basketball: "BAS",
-  battlefield: "BF",
-  breaking: "BRE",
-  climbing: "CLI",
-  eiskunstlauf: "EIS",
-  fechten: "FEC",
-  football: "FOO",
-  gewichtheben: "GEW",
-  hockey: "HOC",
-  "i-spy": "ISP",
-  "mini-dm": "MDM",
-  showcase: "SHO",
-  "speed-schach": "SCH",
-  spurt: "SPU",
-  staffel: "STA",
-  "takeshis-castle": "TAK",
-  tdm: "TDM",
-  tennis: "TEN",
-  "time-trial": "TT",
-  wettessen: "WET",
-};
-export const kurz = (id: string, name: string) => KURZ[id] ?? name.slice(0, 3).toUpperCase();
+export const kurz = (id: string, name: string) => disziplinKuerzelVon(id, name);
 
 function Por({ portrait, name }: { portrait: Portrait; name: string }) {
   const src = portrait?.thumbSrc ?? portrait?.previewSrc ?? portrait?.src ?? null;

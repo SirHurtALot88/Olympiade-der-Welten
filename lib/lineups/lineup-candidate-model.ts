@@ -438,7 +438,7 @@ export function getTeamdeckCandidateGroupMeta(groupKey: TeamdeckCandidateQuality
       // Zeichen, mit dem die Kaderkarte Verletzte markiert.
       return {
         label: "🩹 Verletzt — faellt aus",
-        description: "Steht fuer diesen Spieltag nicht zur Verfuegung.",
+        description: "Steht für diesen Spieltag nicht zur Verfügung.",
         tone: "blocked" as const,
         order: 2,
       };
@@ -1067,7 +1067,7 @@ export function buildTeamdeckCandidateEntries(input: {
          * „recovering" gehoert bewusst NICHT dazu: wer zurueck ist, darf spielen.
          */
         groupKey = "injured";
-        detail = player.gesperrt ? "Gesperrt (Karten) — steht für diesen Spieltag nicht zur Verfügung." : "Verletzt — steht fuer diesen Spieltag nicht zur Verfuegung.";
+        detail = player.gesperrt ? "Gesperrt (Karten) — steht für diesen Spieltag nicht zur Verfügung." : "Verletzt — steht für diesen Spieltag nicht zur Verfügung.";
         shortReason = player.gesperrt ? "Gesperrt" : "Verletzt";
       } else if (isElevatedFatigue(player.fatigueCount)) {
         groupKey = "fatigue";

@@ -342,7 +342,7 @@ describe("Rechenkern der Einsatzliste (lib/lineups/lineup-candidate-model.ts + l
 
   it("slotIssuesByKey: offener Slot blockiert, erfuellte/unerfuellte Forderungen zeigen sich am richtigen Slot", () => {
     expect(Object.fromEntries(slotIssuesByKey)).toEqual({
-      "tdm::d1::0": [{ tone: "ready", label: "Forderung erfüllt", detail: "Aria Nox: Captain-Rolle (+4,0 Moral)" }],
+      "tdm::d1::0": [{ tone: "ready", label: "Forderung erfüllt", detail: "Aria Nox: Kapitäns-Rolle (+4,0 Moral)" }],
       "tdm::d1::1": [],
       "mini-dm::d2::0": [],
       "mini-dm::d2::1": [

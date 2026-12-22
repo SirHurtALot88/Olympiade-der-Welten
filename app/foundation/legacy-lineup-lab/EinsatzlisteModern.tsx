@@ -296,6 +296,7 @@ export default function EinsatzlisteModern(props: Props) {
     onNavigateArena,
     onOpenTeamForderungen,
     onOpenNachDemSpieltag,
+    onOpenTeam,
     statusMessage,
     errors,
     rosterShortfall = null,
@@ -1370,7 +1371,7 @@ export default function EinsatzlisteModern(props: Props) {
         {verschenkt ? <i className="elm-slot__raute is-leer" data-bc-tip={`Bestbesetzung verschenkt: Diese Besetzung kostet die Gesamtverteilung ${f1(kosten)}.`} /> : null}
         {karte && !porträtUrlFuer(karte.id, karte.portraitUrl) ? <FeldFigur spielerId={karte.id} blick="east" klasse="elm-slot__fig" /> : null}
         {id && captains[slot.disciplineSide] === id ? (
-          <span className={`elm-slot__cap${captainArena != null ? " has-zahl" : ""}`} data-bc-tip={captainArena != null ? `Captain: +${f1(captainArena)} Eignung in der Arena (${heuteVerletzt ? "; verletzt: aus der halben Eignung" : ""})` : "Captain"}>
+          <span className={`elm-slot__cap${captainArena != null ? " has-zahl" : ""}`} data-bc-tip={captainArena != null ? `Kapitän: +${f1(captainArena)} Eignung in der Arena (${heuteVerletzt ? "; verletzt: aus der halben Eignung" : ""})` : "Kapitän"}>
             C{captainArena != null ? ` +${f1(captainArena)}` : ""}
           </span>
         ) : null}
@@ -2068,6 +2069,8 @@ export default function EinsatzlisteModern(props: Props) {
       gegner={gegner}
       gruppe={gruppeEintrag}
       rivalen={rivalen.map((r) => ({ teamId: r.teamId, teamName: r.teamName, rank: r.rank }))}
+      onOpenPlayer={(playerId, activePlayerId) => onOpenPlayer(playerId, activePlayerId)}
+      onOpenTeam={onOpenTeam}
     />
   );
 

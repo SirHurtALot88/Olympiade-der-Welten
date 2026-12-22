@@ -370,7 +370,7 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-.gg-karte__text span:last-child {
+.gg-karte__text > span:last-child {
   font-size: 14px;
   color: var(--bc-leise);
 }

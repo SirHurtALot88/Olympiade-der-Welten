@@ -204,7 +204,7 @@ function zeilenText(p: SponsorSterneProfil, zielAufgabe: string | null): SterneA
 }
 
 const ZIEL_KURZ: Record<NonNullable<SponsorSterneProfil["zielTyp"]>, string> = {
-  aushaengeschild: "Aushängeschild zum Star machen (PP-Platz in der Liga):",
+  aushaengeschild: "Markenbotschafter zum Star machen (PP-Platz in der Liga):",
   werbegeld: "Werbegeld des Kaders steigern:",
   farbplatz: "In der Hausfarbe vorne landen:",
   entwicklung: "Spieler verbessern (je +2 Attributpunkte):",
