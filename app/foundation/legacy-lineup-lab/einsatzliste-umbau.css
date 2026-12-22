@@ -28,13 +28,18 @@
   gap: 0.7em;
   min-width: 0;
 }
-.elm .elm-kopf__wer > img {
+.elm .elm-kopf__wer > .elm-kopf__wappen {
   flex: none;
   width: 3.6em;
   height: 3.6em;
   border-radius: 0.6em;
   border: 1px solid var(--bc-linie-2);
   object-fit: cover;
+}
+.elm .elm-kopf__wer > span.elm-kopf__wappen {
+  display: grid;
+  place-items: center;
+  font-weight: 800;
 }
 .elm .elm-kopf__wer > div {
   flex: 1;
@@ -1169,7 +1174,7 @@
   .elm .elm-kopf {
     grid-template-columns: minmax(0, calc(var(--ke) * 13)) minmax(0, 1fr) auto;
   }
-  .elm .elm-kopf__wer > img,
+  .elm .elm-kopf__wer > .elm-kopf__wappen,
   .elm .elm-mk.is-gross,
   .elm .elm-dz__ic {
     display: none;
@@ -1184,12 +1189,12 @@
     height: auto;
     position: sticky;
     top: 0;
-    z-index: 30;
+    z-index: var(--z-karte);
     gap: 8px;
     padding: 8px 10px 4px;
     background: var(--bc-grund);
   }
-  .elm .elm-kopf__wer > img {
+  .elm .elm-kopf__wer > .elm-kopf__wappen {
     width: 40px;
     height: 40px;
   }

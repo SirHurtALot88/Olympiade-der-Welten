@@ -7,6 +7,7 @@
  */
 import type { ReactNode } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { BcHeroKulisse } from "@/components/foundation/broadcast/BcHeroKulisse";
 import { PassendText } from "@/components/foundation/PassendText";
 
@@ -46,8 +47,7 @@ export function EinsatzlisteKopf({
     <header className="elm-kopf">
       <BcHeroKulisse url={kulisseUrl} />
       <div className="elm-kopf__wer">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {wappen ? <img src={wappen} alt={teamName} /> : null}
+        <OptimizedMediaImage src={wappen} alt={`${teamName} Logo`} className="elm-kopf__wappen" loading="eager" />
         <div>
           <PassendText as="b" mindest={0.6}>{teamName}</PassendText>
           <span className="elm-kopf__unter">{unterzeile}</span>
