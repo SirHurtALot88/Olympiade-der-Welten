@@ -9,6 +9,7 @@
  * Reine Anzeige: nichts hier schreibt in den Spielstand oder ändert eine Wertung.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { ACHSEN_ATTRIBUTE, achsenWert } from "@/lib/foundation/achsen-schnitt";
 import { playerGeneratorAttributeKeys, type PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
@@ -61,7 +62,7 @@ export type ScoutSicht = SpielerSpannen & { stufe: number; wissen: AttributWisse
 export function scoutSichtFuer(
   gameState: GameState,
   teamId: string,
-  player: Pick<Player, "id" | "disciplineRatings" | "currentDisciplineValues" | "coreStats">,
+  player: Pick<Player, "id" | "disciplineRatings" | "currentDisciplineValues" | "coreStats" | "attributeSheetStats">,
   angaben: { staerke?: number | null; potenzial?: number | null } = {},
 ): ScoutSicht {
   const stufe = scoutSpannenStufeFuer(gameState, teamId, player.id);
@@ -76,7 +77,10 @@ export function scoutSichtFuer(
       { wert: player.coreStats?.[achse] ?? null, disziplinIds: gameState.disciplines.filter((d) => d.category === kategorie).map((d) => d.id) },
     ]),
   );
-  return { stufe, wissen, ...spielerSpannen({ playerId: player.id, saat: teamId, wissen, disziplinen, staerke: angaben.staerke, potenzial: angaben.potenzial, achsen }) };
+  const attributAchsen = Object.fromEntries(
+    (Object.keys(SCOUT_ACHSEN_DISZIPLINEN) as SpannenAchse[]).map((achse) => [achse, { wert: achsenWert(player, achse), attribute: ACHSEN_ATTRIBUTE[achse] }]),
+  );
+  return { stufe, wissen, ...spielerSpannen({ playerId: player.id, saat: teamId, wissen, disziplinen, staerke: angaben.staerke, potenzial: angaben.potenzial, achsen, attributAchsen }) };
 }
 
 /** Spannen für eine Liste (Transfermarkt, Scouting): dieselbe Rechnung wie im Profil, dazu die Spannen der bekannten Attribute. */
