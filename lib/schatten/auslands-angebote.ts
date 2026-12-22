@@ -89,6 +89,7 @@ import { auslandsAbgabeMindestKader } from "@/lib/market/ki-direkt-ausland";
 import { auslandsBietRegeln } from "@/lib/schatten/auslands-regeln";
 import { AUSLAND_MAX_ANGEBOTE_JE_TEAM, AUSLAND_MAX_VERKAUF_JE_TEAM, AUSLAND_MAX_VERKAUF_LIGA, AUSLAND_PREIS_AUFSCHLAG, AUSLAND_VOLUMEN_ANTEIL, AUSLAND_WELLE_MAX, AUSLAND_WELLE_SPIELTAG } from "@/lib/schatten/schatten-parameter";
 import { erwarteteKaderIds, kaderAmWechselAktiv, kiAbgabeErlaubt, KI_OFFENE_LUECKEN } from "@/lib/market/erwarteter-kader";
+import { verbucheKlubDarlehen } from "@/lib/schatten/klub-darlehen";
 import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM, baueSchattenPassung, freieNach, mitAuslandsKaderSicherung, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";
 import type { AuslandsAngebotRecord, SchattenTeam, SchattenTeamStamm } from "@/lib/schatten/schatten-typen";
 
@@ -1104,7 +1105,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
     });
     // KADER_SICHERUNG: nach dem Fenster steht auch im Ausland jeder Klub bei mindestens 12.
     const gesichert = mitLohnKlassen(zustand, () => mitAuslandsKaderSicherung(zustand, gute, "mitte", saison));
-    if (gesichert !== zustand.schattenWelt) input.persistence.saveSingleplayerState(input.saveId, { ...zustand, schattenWelt: gesichert });
+    if (gesichert !== zustand.schattenWelt) input.persistence.saveSingleplayerState(input.saveId, verbucheKlubDarlehen({ ...zustand, schattenWelt: gesichert }));
   }
   return { neu: welle.neu.length, vollzogen: vollzug.filter((v) => v.ergebnis === "vollzogen").length };
 }

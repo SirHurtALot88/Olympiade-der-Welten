@@ -40,6 +40,7 @@ import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { kaderAmWechselFuer } from "@/lib/resolve/kader-am-wechsel";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
+import { auslandsGeldgeberFuer, verbucheKlubDarlehen } from "./klub-darlehen";
 import { sichereAuslandsKader } from "./schatten-kader-sicherung";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
@@ -327,6 +328,8 @@ export function mitAuslandsKaderSicherung(gameState: GameState, welt: SchattenWe
     saisonKredit: saisonKreditAktivFuer(gameState),
     // Zur Saisonmitte deckt der Kredit die laufende Saison, sonst (Jahresabschluss, Start) die kommende.
     deckt: fenster === "mitte" ? saison : saison + 1,
+    // Zur Gruendung der Welt (Start) verleiht niemand: das Geld gehoert dort noch dem Draft.
+    geldgeber: fenster === "start" ? null : auslandsGeldgeberFuer(gameState, welt),
   }).welt;
 }
 
@@ -473,7 +476,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
     const tabelle = auslandsGmAktivFuer(gameState) ? gmTabelle(welt, saison, (id) => mwVon.get(id) ?? 0) : undefined;
     if (tabelle) fertig = { ...fertig, teams: wechsleAuslandsGms(fertig.teams, tabelle, saison, `auslands-gm:${resolveGmAssignmentSeedSalt(gameState)}`) };
   }
-  return { ...gameState, schattenWelt: fertig };
+  return verbucheKlubDarlehen({ ...gameState, schattenWelt: fertig });
 }
 
 /** Spieler, die weder bei uns noch in der gegebenen Welt unter Vertrag stehen (der freie Pool nach dieser Welt). */

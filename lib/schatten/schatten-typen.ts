@@ -32,8 +32,11 @@ export type SchattenTeam = {
   kredite?: SchattenKredit[];
 };
 
-/** Ein Bankkredit eines Auslandsklubs: Restschuld, Zinssatz je Saison, Jahresrate (Annuitaet) und offene Raten. */
-export type SchattenKredit = { rest: number; zins: number; rate: number; raten: number; /** Saison, in der er aufgenommen wurde (nur Stempel `saisonKredit`). */ saison?: number };
+/** Ein Kredit eines Auslandsklubs: Restschuld, Zinssatz je Saison, Jahresrate (Annuitaet) und offene Raten. Ohne `geber` von der Bank. */
+export type SchattenKredit = { rest: number; zins: number; rate: number; raten: number; /** Saison, in der er aufgenommen wurde (nur Stempel `saisonKredit`). */ saison?: number; /** Stempel `geldverleiher`: unser Team, das geliehen hat. */ geber?: string };
+
+/** Geld zwischen einem unserer Teams und einem Auslandsklub, das auf der Seite unseres Teams noch zu buchen ist (`lib/schatten/klub-darlehen.ts`). Betrag positiv. */
+export type KlubDarlehenBuchung = { geber: string; klub: string; art: "vergabe" | "zins" | "tilgung"; betrag: number; saison: number };
 
 /** Eine Zeile je Kontinent und Saison (nur Summen), die letzten fuenf Saisons bleiben. */
 export type SchattenKontinentJahr = {
@@ -121,6 +124,8 @@ export type SchattenWeltDaten = {
   ligageldLaufend?: boolean;
   /** Sponsor-Topf je Auslandsliga (`<Kontinent>-<Stufe>`) der letzten Saison, Bezug der Bremse (nur mit Stempel `auslandBuchung`). */
   topf?: Record<string, number>;
+  /** Stempel `geldverleiher`: noch nicht bei unserem Team gebuchte Darlehens-Zahlungen; `verbucheKlubDarlehen` raeumt sie ab. */
+  darlehenBuchungen?: KlubDarlehenBuchung[];
 };
 
 /** Statische Angaben je Klub (`data/source/schatten-teams.json`): Name und Ruf aendern sich im Spiel nicht. */
