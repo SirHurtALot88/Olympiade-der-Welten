@@ -7,11 +7,10 @@
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { NUTZEN, WICHTIGKEIT_WORT, moralFolge, wichtigkeitVon, type Anlass, type Wichtigkeit } from "@/lib/ereignisse/charakter";
-import { STADT, aufgestelltAm, ergebnisseAm, hatZug, kader, kassenKachel, moralVon, saat, schnittMoral, type KaderSpieler } from "@/lib/ereignisse/helfer";
+import { STADT, aufgestelltAm, ergebnisseAm, hatZug, kader, kassenKachel, listbar, moralVon, saat, schnittMoral, type KaderSpieler } from "@/lib/ereignisse/helfer";
 import { SPIELER_VORLAGEN } from "@/lib/ereignisse/katalog-spieler";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
-import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import type { EreignisAbsender, EreignisArt, EreignisEbene, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 
@@ -76,14 +75,14 @@ const S03: EreignisVorlage = {
     const gewicht = (p: KaderSpieler) => (hatZug(p.player, ["ambitious", "diva"]) ? 1000 : 0) + (p.player.rating ?? 0) + (saat(`${ctx.saveId}|${p.id}`) % 100) / 1000;
     const p = [...bank].sort((a, b) => gewicht(b) - gewicht(a))[0]!;
     const stufe = wichtigkeitVon(gameState, teamId, p.id);
-    // Unverkaeuflichen Spielern wird nie ein Wechsel angeboten.
-    const darfGehen = !istUnverkaeuflich(gameState, p.id);
+    // Nur wer wirklich auf die Transferliste kann (nie Unverkaeufliche), bekommt diese Antwort.
+    const darfGehen = listbar(gameState, teamId, p.id);
     return {
       spielerId: p.id,
       titel: `${p.name} will spielen`,
       text: [
         `${p.name} stand in den letzten drei Spieltagen nicht in der Aufstellung, obwohl nichts dagegen sprach. Heute nach dem Training kam die klare Ansage: So kann es nicht weitergehen.`,
-        `Du kannst ${darfGehen ? "Einsätze versprechen, um Geduld bitten oder einen Wechsel anbieten" : "Einsätze versprechen oder um Geduld bitten"}. Ein Versprechen solltest du nur geben, wenn du es halten willst.`,
+        `Du kannst ${darfGehen ? "Einsätze versprechen, um Geduld bitten oder auf die Transferliste setzen" : "Einsätze versprechen oder um Geduld bitten"}. Ein Versprechen solltest du nur geben, wenn du es halten willst.`,
       ],
       kacheln: [
         { label: "Wichtigkeit", wert: WICHTIGKEIT_WORT[stufe] },
@@ -94,7 +93,7 @@ const S03: EreignisVorlage = {
         {
           id: "zusagen",
           label: "Einsätze zusagen",
-          detail: "Zwei Einsätze in den nächsten drei Spieltagen.",
+          detail: "Zwei Einsätze in den nächsten drei Spieltagen. Bei Verletzung oder Sperre gilt die Zusage nicht als gebrochen.",
           folgen: [
             { art: "moral", spielerIds: [p.id], punkte: 5, wer: p.name },
             { art: "zusage", spielerId: p.id, wer: p.name, einsaetze: 2, spieltage: 3, gehalten: 3, gebrochen: NUTZEN.zusageGebrochen[stufe] },
@@ -105,8 +104,8 @@ const S03: EreignisVorlage = {
           ? [
               {
                 id: "wechsel",
-                label: "Wechsel anbieten",
-                detail: `${p.name} wird zum Verkauf gemerkt. Verkauft wird erst, wenn du es willst.`,
+                label: "Auf die Transferliste setzen",
+                detail: `${p.name} kommt auf die Transferliste. Verkauft ist damit noch nichts, über Angebote entscheidest du.`,
                 folgen: [
                   { art: "vormerken" as const, spielerId: p.id, wer: p.name },
                   moralFolge(gameState, teamId, p, "wechsel"),

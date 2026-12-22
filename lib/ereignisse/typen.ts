@@ -27,7 +27,10 @@ export type EreignisFolge =
   | { art: "moral"; spielerIds: string[]; punkte: number; wer: string; grund?: string }
   | { art: "vertrauen"; punkte: number }
   | { art: "fans"; prozent: number; grund?: string }
+  /** Setzt auf die Transferliste (der Name „vormerken“ steht in alten Ereignisbuechern). */
   | { art: "vormerken"; spielerId: string; wer: string }
+  /** Nur Anzeige: Moral, die eine bestehende Spielregel wegen dieser Antwort selbst bucht (z. B. der Kapitaenswechsel). */
+  | { art: "regel"; wer: string; punkte: number; dauer: string }
   /** Beziehung zweier Spieler, beide Richtungen. Nur mit aktivem Beziehungs-Stand. `wer` = kurze Beschreibung der Paare. */
   | { art: "beziehung"; paare: Array<{ a: string; b: string; punkte: number }>; wer: string }
   /** Binde umhaengen wie von Hand (samt deren Moral-Preis mitten in der Saison). */
@@ -54,6 +57,8 @@ export type EreignisZusage = EreignisZusageVorgabe & {
   stand: number;
   /** Gesetzt beim Abschluss. */
   geschlossenSpieltag?: number;
+  /** War im Fenster verletzt oder gesperrt: dann gilt die Zusage nicht als gebrochen. */
+  verhindert?: boolean;
 };
 
 export type EreignisAntwort = {

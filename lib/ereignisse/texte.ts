@@ -23,7 +23,9 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
     case "kapitaen":
       return { text: `${f.wer} wird ${f.rolle === "vize" ? "Vize-Kapitän" : "Kapitän"}`, ton: "n" };
     case "vormerken":
-      return { text: `${f.wer} zum Verkauf gemerkt`, ton: "n" };
+      return { text: `${f.wer} auf die Transferliste`, ton: "n" };
+    case "regel":
+      return { text: `${f.wer} Moral ${vz(f.punkte)} (${f.dauer})`, ton: f.punkte >= 0 ? "p" : "m" };
     case "zusage":
       return {
         text: `Zusage: ${f.einsaetze === 1 ? "1 Einsatz" : `${f.einsaetze} Einsätze`}${f.disziplinName ? ` in ${f.disziplinName}` : ""} ${f.nurSpieltag ? `am Spieltag ${f.nurSpieltag}` : `in ${f.spieltage === 1 ? "1 Spieltag" : `${f.spieltage} Spieltagen`}`} (gehalten Moral ${vz(f.gehalten)}, gebrochen ${vz(f.gebrochen)})`,

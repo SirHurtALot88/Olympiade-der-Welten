@@ -8,6 +8,7 @@ import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
+import { verhindertZwischen } from "@/lib/ereignisse/helfer";
 import { beantworteEreignis, bucheMoral, istBezahlbar, kostenVon, wirkungFuer } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { EREIGNIS_VORLAGEN, kader, saat, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
@@ -74,6 +75,7 @@ function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Tea
     const darfZahlen = (o: EreignisOption) => !o.folgen.some((f) => f.art === "kasse") || (!delegierterMensch && (team.cash ?? 0) >= KI_RECHNET_AB_KASSE && istBezahlbar(gameState, team.teamId, o));
     const wahl = (eintrag.optionen ?? [])
       .filter(darfZahlen)
+      .filter((o) => !o.folgen.some((f) => f.art === "vormerken"))
       .map((o) => ({ id: o.id, wert: kiWert(wirkungFuer(gameState, eintrag, o)) }))
       .sort((a, b) => b.wert - a.wert)[0];
     if (wahl) return wahl.id;
@@ -99,7 +101,7 @@ function kiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): s
   if (team.teamId !== NULA_TEAM_ID || !gameState.rosters.some((r) => r.teamId === NULA_TEAM_ID && r.playerId === NULA_PLAYER_ID)) return ueblich;
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
   const wahl = (eintrag.optionen ?? [])
-    .filter((o) => !o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt"))
+    .filter((o) => !o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt" || f.art === "vormerken"))
     .filter((o) => istBezahlbar(gameState, team.teamId, o) && !(delegierterMensch && kostenVon(o.folgen) > 0))
     .map((o) => {
       const wirkung = wirkungFuer(gameState, eintrag, o);
@@ -212,8 +214,11 @@ function rechneZusagenAb(gameState: GameState, gewertet: number): GameState {
     for (let t = z.abSpieltag; t <= Math.min(gewertet, z.bisSpieltag); t += 1) if (einsatzGezaehlt(stand, e.teamId, z, t)) einsaetze += 1;
     const imKader = kader(stand, e.teamId).some((p) => p.id === z.spielerId);
     const verletzt = (stand.seasonState.playerAvailabilityState ?? []).some((a) => a.playerId === z.spielerId && a.teamId === e.teamId && a.injuryStatus === "injured");
-    const status = einsaetze >= z.einsaetze ? "gehalten" : !imKader || verletzt || zusageUnmoeglich(stand, z) ? "entfallen" : gewertet >= z.bisSpieltag ? "gebrochen" : "offen";
-    const zusage = { ...z, stand: einsaetze, status, ...(status === "offen" ? {} : { geschlossenSpieltag: gewertet + 1 }) } as const;
+    // Eine Sperre steht vor ihrem Spieltag im Konto und wird danach abgeraeumt: jeder Abschluss merkt sich, was noch kommt.
+    const verhindert = z.verhindert || verhindertZwischen(stand, e.teamId, z.spielerId, gewertet, z.bisSpieltag);
+    const status =
+      einsaetze >= z.einsaetze ? "gehalten" : !imKader || verletzt || zusageUnmoeglich(stand, z) || (verhindert && gewertet >= z.bisSpieltag) ? "entfallen" : gewertet >= z.bisSpieltag ? "gebrochen" : "offen";
+    const zusage = { ...z, stand: einsaetze, status, ...(verhindert ? { verhindert: true } : {}), ...(status === "offen" ? {} : { geschlossenSpieltag: gewertet + 1 }) } as const;
     stand = mitEreignisBuch(stand, ereignisEintraege(stand).map((x) => (x.id === e.id ? { ...x, zusage } : x)));
     if (status === "gehalten" || status === "gebrochen") stand = bucheMoral(stand, [z.spielerId], status === "gehalten" ? z.gehalten : z.gebrochen);
   }

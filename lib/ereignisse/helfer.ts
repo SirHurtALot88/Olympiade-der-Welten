@@ -3,7 +3,10 @@
  * `katalog.ts` bilden. `katalog.ts` reicht die bisherigen Namen weiter.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
-import { kaderEinesTeams } from "@/lib/marketing/marketing-kontext";
+import { istVerletzt, kaderEinesTeams } from "@/lib/marketing/marketing-kontext";
+import { istGelistet, transferlisteAktiv } from "@/lib/market/transferliste";
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
+import { sperreFuer } from "@/lib/resolve/schiri-karten";
 
 /** Feste, plattformunabhaengige Saat (FNV-1a). */
 export function saat(text: string): number {
@@ -56,6 +59,22 @@ export function aufgestelltAm(gameState: GameState, teamId: string, spieltag: nu
   const ids = new Set<string>();
   for (const d of drafts) for (const e of d.entries) ids.add(e.activePlayerId || e.playerId), ids.add(e.playerId);
   return ids;
+}
+
+/** Verletzt jetzt oder gesperrt an einem dieser Spieltage? Dann gilt eine Einsatz-Zusage nicht als gebrochen. */
+export function verhindertZwischen(gameState: GameState, teamId: string, spielerId: string, vonSpieltag: number, bisSpieltag: number): boolean {
+  if (istVerletzt(gameState, spielerId, teamId)) return true;
+  for (let t = vonSpieltag; t <= bisSpieltag; t += 1) {
+    const matchdayId = gameState.season.matchdayIds?.[t - 1];
+    if (matchdayId && sperreFuer(gameState, spielerId, matchdayId)) return true;
+  }
+  return false;
+}
+
+/** Kann dieser Spieler jetzt auf die Transferliste? Nur dann bietet ein Brief die Antwort an. */
+export function listbar(gameState: GameState, teamId: string, spielerId: string): boolean {
+  const vertrag = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === spielerId);
+  return Boolean(vertrag) && transferlisteAktiv(gameState) && !istUnverkaeuflich(gameState, spielerId) && !istGelistet(gameState, teamId, vertrag!.id);
 }
 
 export function teamName(gameState: GameState, teamId: string): string {

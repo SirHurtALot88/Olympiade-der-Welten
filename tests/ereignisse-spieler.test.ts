@@ -11,6 +11,8 @@ import { ereignisseNachSpieltag, stelleBriefZu } from "@/lib/ereignisse/takt";
 import { gmWert, spielerKandidaten, spielerKiOption } from "@/lib/ereignisse/takt-spieler";
 import { folgenMarkenVon } from "@/lib/ereignisse/texte";
 import type { EreignisEintrag, EreignisFolge } from "@/lib/ereignisse/typen";
+import { listenStimmungZeilen } from "@/lib/morale/listen-stimmung";
+import { kapitaensWechselStatus } from "@/lib/morale/team-captain-service";
 import { leiteTrainingsVorliebenAb } from "@/lib/training/trainings-vorlieben";
 
 const TAGE = Array.from({ length: 20 }, (_, i) => `season-1-md-${i + 1}`);
@@ -41,7 +43,7 @@ function spielstand(z: Zutaten = {}): GameState {
     ],
     teamIdentities: [],
     players: spieler,
-    rosters: spieler.map((p) => ({ teamId: TEAM, playerId: p.id, contractLength: z.laufzeit ?? 2 })),
+    rosters: spieler.map((p) => ({ id: `k-${p.id}`, teamId: TEAM, playerId: p.id, contractLength: z.laufzeit ?? 2 })),
     disciplines: [{ id: "basketball", name: "Basketball" }],
     playerMoraleState: spieler.map((p) => ({ playerId: p.id, teamId: TEAM, morale: z.moral?.[p.id] ?? 65 })),
     teamCaptains: [{ seasonId: "season-1", teamId: TEAM, playerId: "p2", playerName: "Name2", leadershipScore: 0 }],
@@ -52,6 +54,9 @@ function spielstand(z: Zutaten = {}): GameState {
       kapitaensProfil: { seasonId: "season-1", regel: "profil" },
       trainingsVorlieben: { seasonId: "season-1", regel: "v1" },
       spielerBeziehungen: { version: 1, von: {} },
+      verhandlungRegel: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] },
+      transferlisteRegel: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] },
+      listenStimmung: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] },
       teamControlSettings: { [TEAM]: { controlMode: z.controlMode ?? "manual" }, g: { controlMode: "ai" } },
       lineupDrafts: [],
       matchdayResults: [],
@@ -78,7 +83,7 @@ function wunschStand(): GameState {
   const id = Array.from({ length: 200 }, (_, i) => `w${i}`).find((x) => leiteTrainingsVorliebenAb({ id: x, className: "Warrior" } as never, "season-1").lieblinge.includes("basketball" as never))!;
   const gs = spielstand();
   gs.players = [{ ...gs.players[0]!, id, name: "Wunsch" } as Player, ...gs.players.slice(1)];
-  gs.rosters = gs.players.map((p) => ({ teamId: TEAM, playerId: p.id, contractLength: 2 })) as never;
+  gs.rosters = gs.players.map((p) => ({ id: `k-${p.id}`, teamId: TEAM, playerId: p.id, contractLength: 2 })) as never;
   gs.playerMoraleState = gs.players.map((p) => ({ playerId: p.id, teamId: TEAM, morale: 65 })) as never;
   return mitDisziplin(gs, [2, 4, 7]);
 }
@@ -166,10 +171,54 @@ describe("Spieler-Ereignisse: eigene Hebel", () => {
     expect(waehle("S05", "vize").teamCaptains!.find((c) => c.teamId === TEAM)!.vizePlayerId).toBe("p1");
   });
 
-  it("S06: merkt zum Verkauf vor und verkauft nichts", () => {
-    const gs = waehle("S06", "vormerken");
-    expect(gs.seasonState.transferSellMarkers!.map((m) => m.playerId)).toEqual(["p1"]);
+  it("S06: setzt auf die Transferliste, verkauft nichts und bucht keine zweite Reaktion", () => {
+    const gs = waehle("S06", "liste");
+    expect(gs.seasonState.transferliste!.map((e) => e.playerId)).toEqual(["p1"]);
+    expect(listenStimmungZeilen(gs, "p1", TEAM)).toEqual([]);
+    expect(gs.seasonState.listenStimmungen!.map((e) => [e.playerId, e.punkte])).toEqual([["p1", 0]]);
     expect(gs.rosters.some((r) => r.playerId === "p1")).toBe(true);
+  });
+
+  it("S06: ohne Transferliste gibt es die Antwort nicht, die KI listet nie", () => {
+    const aus = FAELLE.S06!();
+    delete aus.seasonState.transferlisteRegel;
+    aus.seasonState.verhandlungRegel = { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] };
+    expect(brief(zustellen("S06", aus)).optionen!.map((o) => o.id)).toEqual(["reden", "ablehnen"]);
+
+    const ki = spielstand({ moral: { p1: 20 }, controlMode: "ai", zuege: { p1: ["mercenary"] } });
+    const nachher = zustellen("S06", ki);
+    expect(brief(nachher).antwort!.optionId).not.toBe("liste");
+    expect(nachher.seasonState.transferliste ?? []).toEqual([]);
+  });
+
+  it("S05: der Preis des Wechsels steht als rote Folge dabei, gebucht wird er von der Kapitaensregel", () => {
+    const stand = FAELLE.S05!();
+    stand.seasonState.matchdayResults = [{ id: "r5", seasonId: "season-1", matchdayId: TAGE[4], status: "preview_applied" }] as never;
+    expect(kapitaensWechselStatus(stand, TEAM).frei).toBe(false);
+    const vorher = zustellen("S05", stand);
+    const gs = waehle("S05", "binde", vorher);
+    const marken = folgenMarkenVon(brief(gs).antwort!.wirkung).map((m) => `${m.ton}:${m.text}`);
+    expect(marken).toContain("m:Name2 Moral −5 (bis Saisonende)");
+    expect(marken).toContain("m:Kader Moral −3 (2 Spieltage)");
+    // Der Brief bucht davon selbst nichts.
+    expect(moral(gs, "p2")).toBe(moral(vorher, "p2"));
+    expect(brief(vorher).optionen![0]!.detail).not.toContain("Moral");
+
+    // Vor dem ersten Spieltag ist der Wechsel frei: dann steht auch kein Preis da.
+    expect(folgenMarkenVon(brief(waehle("S05", "binde")).antwort!.wirkung).some((m) => m.text.startsWith("Kader Moral"))).toBe(false);
+  });
+
+  it("Zusage: gesperrt im Fenster gilt nicht als gebrochen, sonst schon", () => {
+    const rechne = (gesperrt: boolean) => {
+      const stand = FAELLE.S34!();
+      if (gesperrt) stand.seasonState.kartenKonto = { version: 1, spieler: {}, sperren: [{ spielerId: "p3", grund: "rot", gebuchtSaisonId: "season-1", gebuchtMatchdayId: TAGE[4]!, sperreSaisonId: "season-1", sperreMatchdayId: TAGE[5]! }] };
+      let gs = waehle("S34", "einsatz", zustellen("S34", stand));
+      // Nach dem Spieltag ist die abgesessene Sperre aus dem Konto geraeumt.
+      gs = { ...gs, seasonState: { ...gs.seasonState, kartenKonto: null } };
+      return brief(ereignisseNachSpieltag(gs, { saveId: "s", gewertet: 6, naechster: null }));
+    };
+    expect(rechne(true).zusage!.status).toBe("entfallen");
+    expect(rechne(false).zusage!.status).toBe("gebrochen");
   });
 
   it("S07: Versprechen wird in der neuen Saison abgerechnet, gehalten und gebrochen", () => {

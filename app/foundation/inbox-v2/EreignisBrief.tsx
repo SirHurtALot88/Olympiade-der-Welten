@@ -40,7 +40,7 @@ function merktText(eintrag: EreignisEintrag): string {
     if (z.status === "offen") return `Zusage bis Spieltag ${z.bisSpieltag}: ${stand}.`;
     if (z.status === "gehalten") return "Zusage gehalten.";
     if (z.status === "gebrochen") return `Zusage gebrochen (${stand}).`;
-    return "Die Zusage ist entfallen, weil er nicht mehr einsatzfähig ist.";
+    return "Die Zusage ist entfallen: Verletzung, Sperre, Abgang oder keine Gelegenheit.";
   }
   if (eintrag.optionen?.some((o) => o.geste)) return "Dieselbe nette Geste wirkt beim zweiten Mal halb, beim dritten Mal ein Viertel.";
   if (eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt"))) return "Ein Versprechen zählt: gebrochen wiegt schwerer als gehalten.";

@@ -31,7 +31,7 @@ const KAPITAENSWECHSEL_GEWICHT = 12;
 
 /**
  * Wie ein KI-Klub diese Antwort sieht. Harmonie gewichtet die Stimmung, Popularitaet die Fans, Finanzen das Geld (Werte des Sportchefs, 0 bis 10).
- * Ohne Sportchef zaehlt alles mittel. Versprechen gibt die KI nie, weil sie sie nicht einplant.
+ * Ohne Sportchef zaehlt alles mittel. Versprechen gibt die KI nie, weil sie sie nicht einplant; auf die Transferliste setzt sie nur nach ihrer eigenen Regel.
  */
 export function gmWert(folgen: EreignisFolge[], gm: { harmony?: number; popularity?: number; finances?: number } | null): number {
   const harmonie = (gm?.harmony ?? 5) / 10;
@@ -52,7 +52,7 @@ export function spielerKiOption(gameState: GameState, eintrag: EreignisEintrag, 
   if (!KI_SPIELER.has(eintrag.katalogNr)) return null;
   const gm = getTeamGeneralManager(gameState, team.teamId)?.profile ?? null;
   const wahl = (eintrag.optionen ?? [])
-    .filter((o) => !o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt"))
+    .filter((o) => !o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt" || f.art === "vormerken"))
     .filter((o) => {
       const kosten = kostenVon(o.folgen);
       return kosten <= 0 || (!delegiert && (team.cash ?? 0) - kosten >= KI_KASSEN_POLSTER && istBezahlbar(gameState, team.teamId, o));

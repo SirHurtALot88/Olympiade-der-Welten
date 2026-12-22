@@ -2,7 +2,7 @@
  * SPIELER-EREIGNISSE (22.12., Katalog docs/design/ereignis-katalog-21-12.md, Teil S, nur Ampel „sicher“). S03 und S16 stehen in `katalog.ts`.
  * Jede Vorlage findet ihren Anlass in echten Spieldaten. Wie sehr eine Antwort den Spieler trifft, haengt an Wesenszuegen und Wichtigkeit.
  * Die Texte kommen ohne Fuerwoerter fuer den Spieler aus, damit sie fuer jedes Geschlecht (auch „n“) natuerlich klingen.
- * Erlaubte Hebel: Kasse (mit Gegenseite), Moral, Vertrauen, Beziehung, Fans, Kapitaensbinde, Zusage. Nie Eignung, Punkte, Karten oder Praemien.
+ * Erlaubte Hebel: Kasse (mit Gegenseite), Moral, Vertrauen, Beziehung, Fans, Kapitaensbinde, Transferliste, Zusage. Nie Eignung, Punkte, Karten oder Praemien.
  * Nur Typ-Importe aus `katalog.ts`, damit kein Import-Ring entsteht.
  */
 import { istLetzteSaison, karriereBuchVon } from "@/lib/alter/karriere-ende";
@@ -10,13 +10,15 @@ import { kiInteresseAnSpieler } from "@/lib/ai/ki-merkliste-lesen";
 import { laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { WICHTIGKEIT_WORT, wichtigkeitVon, type Wichtigkeit } from "@/lib/ereignisse/charakter";
-import { STADT, aufgestelltAm, hatZug, kader, kassenKachel, moralVon, saat, teamName, type KaderSpieler } from "@/lib/ereignisse/helfer";
+import { STADT, aufgestelltAm, hatZug, kader, kassenKachel, listbar, moralVon, saat, teamName, type KaderSpieler } from "@/lib/ereignisse/helfer";
 import type { EreignisBrief, EreignisKontext, EreignisVorlage } from "@/lib/ereignisse/katalog";
 import type { EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
+import { istGelistet } from "@/lib/market/transferliste";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { traitsVon } from "@/lib/market/kaderrolle";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { gespeicherterKapitaen } from "@/lib/morale/kapitaens-binde";
+import { KAPITAENS_WECHSEL_MORAL, KAPITAENS_WECHSEL_SPIELTAGE } from "@/lib/morale/player-morale-service";
 import { buildCaptainRecordForPlayer, kapitaensWechselStatus } from "@/lib/morale/team-captain-service";
 import { findeSpieltagsFixtures } from "@/lib/resolve/battle-mode-pps-duell";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
@@ -80,6 +82,11 @@ function wichtigste(ctx: EreignisKontext, liste: KaderSpieler[]): KaderSpieler |
 
 function spielbereit(ctx: EreignisKontext): KaderSpieler[] {
   return kader(ctx.gameState, ctx.teamId).filter((p) => !istVerletzt(ctx.gameState, p.id, ctx.teamId));
+}
+
+/** Kennung des Kaderplatzes (die Transferliste fuehrt ihn, nicht den Spieler). */
+function vertragVon(gameState: EreignisKontext["gameState"], teamId: string, spielerId: string): string {
+  return gameState.rosters.find((r) => r.teamId === teamId && r.playerId === spielerId)?.id ?? "";
 }
 
 /** Der Kapitaen, wenn es nicht der Spieler selbst ist. */
@@ -169,12 +176,19 @@ const S05 = vorlage("S05", "kabine", (ctx) => {
   const p = wichtigste(ctx, bewerber);
   if (!p) return null;
   const vize = binde.vizePlayerId && binde.vizePlayerId !== p.id ? kader(gameState, teamId).find((x) => x.id === binde.vizePlayerId) ?? null : null;
+  // Vor dem ersten gebuchten Spieltag ist der Wechsel frei; danach bucht die Kapitaensregel diesen Preis selbst.
+  const preis: EreignisFolge[] = kapitaensWechselStatus(gameState, teamId).frei
+    ? []
+    : [
+        { art: "regel", wer: alt.name, punkte: -abgesetztPunkte(alt), dauer: "bis Saisonende" },
+        { art: "regel", wer: "Kader", punkte: KAPITAENS_WECHSEL_MORAL, dauer: `${KAPITAENS_WECHSEL_SPIELTAGE} Spieltage` },
+      ];
   const optionen: EreignisOption[] = [
     {
       id: "binde",
       label: "Die Binde geben",
-      detail: `${p.name} wird Kapitän. Der Wechsel kostet wie jeder mitten in der Saison: ${alt.name} verliert ${abgesetztPunkte(alt)} Moral, der ganze Kader gibt zwei Spieltage lang 3 Moral ab. Ein zweiter Wechsel ist diese Saison nicht möglich.`,
-      folgen: [{ art: "kapitaen", spielerId: p.id, wer: p.name, rolle: "kapitaen" }, moral(p, 8, "trägt die Binde"), paar(p, alt, -10)],
+      detail: `${p.name} wird Kapitän. Ein zweiter Wechsel ist diese Saison nicht möglich.`,
+      folgen: [{ art: "kapitaen", spielerId: p.id, wer: p.name, rolle: "kapitaen" }, moral(p, 8, "trägt die Binde"), paar(p, alt, -10), ...preis],
     },
   ];
   if (binde.vizePlayerId !== p.id) {
@@ -218,7 +232,7 @@ const S06 = vorlage("S06", "kabine", (ctx) => {
   const vorgemerkt = new Set((gameState.seasonState.transferSellMarkers ?? []).filter((m) => m.teamId === teamId).map((m) => m.playerId));
   const interessent = (id: string) => kiInteresseAnSpieler(gameState, id).find((i) => i.teamId !== teamId)?.teamId ?? null;
   const unruhig = spielbereit(ctx).filter((p) => {
-    if (vorgemerkt.has(p.id) || istUnverkaeuflich(gameState, p.id) || schonDa(ctx, "S06", p.id)) return false;
+    if (vorgemerkt.has(p.id) || istUnverkaeuflich(gameState, p.id) || istGelistet(gameState, teamId, vertragVon(gameState, teamId, p.id)) || schonDa(ctx, "S06", p.id)) return false;
     if (moralVon(gameState, p.id) < 35) return true;
     return hatZug(p.player, ["mercenary", "ambitious"]) && interessent(p.id) != null;
   });
@@ -239,12 +253,16 @@ const S06 = vorlage("S06", "kabine", (ctx) => {
     ],
     kacheln: kachelnZu(ctx, p),
     optionen: [
-      {
-        id: "vormerken",
-        label: "Zum Verkauf merken",
-        detail: `${p.name} wird zum Verkauf gemerkt. Verkauft wird erst, wenn du es willst.`,
-        folgen: [{ art: "vormerken", spielerId: p.id, wer: p.name }, moralNach(ctx, p, GEHEN, { mag: w(3, 4, 5), neutral: w(2, 2, 1), stoert: w(-4, -5, -7) }), ...fans],
-      },
+      ...(listbar(gameState, teamId, p.id)
+        ? [
+            {
+              id: "liste",
+              label: "Auf die Transferliste setzen",
+              detail: `${p.name} kommt auf die Transferliste. Verkauft ist damit noch nichts, über Angebote entscheidest du.`,
+              folgen: [{ art: "vormerken" as const, spielerId: p.id, wer: p.name }, moralNach(ctx, p, GEHEN, { mag: w(3, 4, 5), neutral: w(2, 2, 1), stoert: w(-4, -5, -7) }), ...fans],
+            },
+          ]
+        : []),
       {
         id: "reden",
         label: kapitaen ? "Den Kapitän reden lassen" : "Selbst das Gespräch suchen",
@@ -279,7 +297,7 @@ const S07 = vorlage("S07", "kabine", (ctx) => {
     titel: `${p.name} will bleiben`,
     text: [
       `„Ich will nirgendwo anders hin“, sagt ${p.name}. Der Vertrag läuft am Saisonende aus, und jetzt steht die Frage im Raum, ob du weiter mit ${p.name} planst.`,
-      "Ein Wort kostet heute nichts. Über Gehalt und Laufzeit verhandelt ihr später ganz normal.",
+      "Über Gehalt und Laufzeit verhandelt ihr später ganz normal, aber dein Wort gilt.",
     ],
     kacheln: [...kachelnZu(ctx, p), { label: "Vertrag", wert: "läuft aus" }],
     optionen: [
@@ -289,7 +307,7 @@ const S07 = vorlage("S07", "kabine", (ctx) => {
         detail: `Du versprichst, dass ${p.name} auch nächste Saison hier spielt. Steht ${p.name} dann nicht im Kader, ist das Wort gebrochen.`,
         folgen: [moral(p, 6, "fühlt sich gewollt"), { art: "bleibt", spielerId: p.id, wer: p.name, gebrochen: stufe === "star" ? -14 : stufe === "stamm" ? -12 : -9, fans: -3 }],
       },
-      { id: "offen", label: "Offen lassen", detail: "Du legst dich noch nicht fest.", folgen: [] },
+      { id: "offen", label: "Offen lassen", detail: "Du legst dich noch nicht fest.", folgen: [moral(p, -2, "hatte auf ein Wort gehofft")] },
     ],
     standardOptionId: "offen",
   };
@@ -318,7 +336,7 @@ const S11 = vorlage("S11", "kabine", (ctx) => {
         detail: "Ein Fest mit Fans, Kader und alten Bildern.",
         folgen: [{ art: "kasse", betrag: 0.5, an: STADT }, { art: "fans", prozent: 4 }, kaderMoral(ctx, 2)],
       },
-      { id: "still", label: "Stiller Abschied", detail: "Ihr macht kein Aufheben darum.", folgen: [] },
+      { id: "still", label: "Stiller Abschied", detail: "Ihr macht kein Aufheben darum.", folgen: [moral(p, -3, "hätte sich mehr gewünscht"), kaderMoral(ctx, -1, [p.id])] },
     ],
     standardOptionId: "still",
   };
@@ -382,7 +400,7 @@ const S26 = vorlage("S26", "kabine", (ctx) => {
       {
         id: "zusagen",
         label: "Einsatz zusagen",
-        detail: `Ein Einsatz in ${d.name} innerhalb der nächsten drei Spieltage.`,
+        detail: `Ein Einsatz in ${d.name} innerhalb der nächsten drei Spieltage. Bei Verletzung oder Sperre gilt die Zusage nicht als gebrochen.`,
         folgen: [
           moral(p, 4, "freut sich darauf"),
           { art: "zusage", spielerId: p.id, wer: p.name, einsaetze: 1, spieltage: 3, gehalten: 3, gebrochen: stufe === "star" ? -11 : stufe === "stamm" ? -8 : -6, disziplinId: d.id, disziplinName: d.name },
@@ -438,7 +456,7 @@ const S34 = vorlage("S34", "kabine", (ctx) => {
       {
         id: "einsatz",
         label: "Einsatz zusagen",
-        detail: `${p.name} steht gegen ${klub} in der Aufstellung.`,
+        detail: `${p.name} steht gegen ${klub} in der Aufstellung. Bei Verletzung oder Sperre gilt die Zusage nicht als gebrochen.`,
         folgen: [
           moral(p, 4, "brennt auf dieses Spiel"),
           { art: "zusage", spielerId: p.id, wer: p.name, einsaetze: 1, spieltage: 1, gehalten: 2, gebrochen: stufe === "star" ? -8 : stufe === "stamm" ? -6 : -4, nurSpieltag: spieltag },
