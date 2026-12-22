@@ -60,6 +60,8 @@ import { draftGeldFaktorFuer, gehaltBasisNeuFuer } from "@/lib/finance/gehalt-na
 import { vorstandGehaltBasisAktivFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { draftGehaltRahmenAktivFuer } from "@/lib/resolve/draft-gehalt-rahmen";
 import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
+import { berechneGebaeudeSaisonbetraege } from "@/lib/facilities/gebaeude-saisonbetraege";
+import { kreditBeendeteKredite, kreditLaeuft, kreditSaisonZerlegung } from "@/lib/finance/kredit-raten";
 import { gehaltPufferAktivFuer, gehaltPufferTeam } from "@/lib/resolve/gehalt-puffer";
 import { mindestkaderAusnahmeGilt, mindestkaderAusnahmeZaehlen } from "@/lib/resolve/mindestkader-ausnahme";
 import { barBezahltBeiKauf, ratenBelegung, ratenErloeseDerSaison } from "@/lib/finance/abloese-raten";
@@ -289,6 +291,8 @@ export type VorstandTopf = {
   grund: string;
   /** BUDGET-HEBEL: was der Investitionstopf fuer Abloesen frei hat (frei minus der noch nicht ausgegebene, an Arena/Gebaeude gebundene Teil). */
   freiAbloese?: number;
+  /** GEHALT_PUFFER: Kreditraten und Gebaeudeunterhalt dieser Saison; gehen nur bei Kaeufen mit Abloese ab (`abloeseGrenze`). */
+  pufferFixkosten?: number;
   /** EIN TOPF (21.12.): so viel vom Polster behaelt der Vorstand fuer das Mehrgehalt ueber 100 % der festen Einnahmen zurueck; der Transfertopf rechnet erst nach diesem Abzug (nur Gehaltstopf, nur mit dynamischer Quote). */
   gehaltReserve?: number;
   /** KAUF HALTBAR (Stempel `kaufHaltbar`): die festen Einnahmen (C), ueber denen ein Gehalt ueber die Vertragslaufzeit aus dem Polster gedeckt sein muss. Nur gesetzt, wenn die Regel gilt (nur Gehaltstopf). */
@@ -839,6 +843,9 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const pufferBasis = pufferAktiv ? Math.min(gehaltBudget0, basisNeu!.einnahmen) : 0;
   const pufferGebunden = pufferAktiv ? Math.max(0, gehaltsSumme - pufferBasis) : 0;
   const pufferRoh = transferFrei;
+  // Kreditraten und Gebaeudeunterhalt DIESER Saison (gebucht plus offen): beides laeuft ueber die Kasse je Spieltag und steckt nicht im Topf. Nur Kaeufe mit Abloese ziehen es ab (`abloeseGrenze`),
+  // Verlaengerungen und Vertragslose nie.
+  const pufferFixkosten = pufferAktiv ? r2(kreditRatenDerSaison(gameState, teamId) + berechneGebaeudeSaisonbetraege(gameState, teamId).upkeep) : 0;
   if (pufferAktiv) {
     transferFrei = Math.max(0, transferFrei - pufferGebunden);
     transferFreiVorUmschicht = Math.max(0, transferFreiVorUmschicht - pufferGebunden);
@@ -989,6 +996,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       ausgegeben: r2(ausgegebenTransfer),
       frei: r2(transferFrei),
       freiAbloese: r2(freiAbloese),
+      ...(pufferFixkosten > 0 ? { pufferFixkosten } : {}),
       gesperrt: r2(gesperrt),
       quote: wirksamerAnteil,
       grund,
@@ -1144,6 +1152,26 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
   };
 }
 
+/** GEHALT_PUFFER: Kredite eines Teams in dieser Saison (Zins und Tilgung, laufende und in der Saison beendete). */
+function kreditRatenDerSaison(gameState: GameState, teamId: string): number {
+  const laufend = (gameState.seasonState?.loans ?? [])
+    .filter((l) => l.borrowerTeamId === teamId && kreditLaeuft(l))
+    .reduce((summe, l) => summe + kreditSaisonZerlegung(gameState, l).rate, 0);
+  const beendet = kreditBeendeteKredite(gameState, teamId);
+  return laufend + beendet.zins + beendet.tilgung;
+}
+
+/**
+ * Was der Vorstand fuer die Abloese eines Kaufs freigibt. `mitAbloese` = Kauf von einem Klub: davon gehen bei Puffer-Klubs zusaetzlich Kreditraten und Gebaeudeunterhalt dieser Saison ab.
+ * Vertragslose und Verlaengerungen nie. EINE Rechnung fuer Sperre, Angebotsweg und Anzeige.
+ */
+export function abloeseGrenze(rahmen: KaufRahmen, rosterBefore: number, mitAbloese: boolean): number {
+  if (!rahmen.gedeckelt) return Infinity;
+  const grenze = Math.max(rahmen.abloeseFrei, rahmen.grenzeFuer(rosterBefore, 0, 0).fee);
+  const fix = mitAbloese ? rahmen.stand?.investition?.pufferFixkosten ?? 0 : 0;
+  return fix > 0 ? Math.max(0, grenze - fix) : grenze;
+}
+
 /**
  * Harte Pruefung eines Kaufs: Abloese in den Investitionstopf, Jahresgehalt in den Gehaltstopf.
  * Kaeufe, die ein Team auf den Pflichtkader (8) bringen, sind nie gesperrt; sie zaehlen gegen den Topf und duerfen ihn ueberziehen.
@@ -1186,7 +1214,7 @@ export function gehaltPolsterBedarf(stand: Pick<VorstandBudgetStand, "gehalt">, 
 export function pruefeKaufGegenRahmen(
   rahmen: KaufRahmen,
   teamId: string,
-  input: { fee: number; salary: number; rosterBefore: number; playerMin?: number | null; laufzeit?: number | null; tauschGehalt?: number; mindestkaderAusnahme?: boolean },
+  input: { fee: number; salary: number; rosterBefore: number; playerMin?: number | null; laufzeit?: number | null; tauschGehalt?: number; mindestkaderAusnahme?: boolean; vereinslosMarktwert?: number | null; vereinslos?: boolean },
 ): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
   const stand = rahmen.stand;
   // KI-TAUSCH: der Abgang des selben Wechsels ist schon verkauft; das Gehalt zaehlt netto (nur der Zuwachs ueber dem, was ging), der Stand davor ist der Massstab fuer Rahmen und Polster.
@@ -1196,7 +1224,7 @@ export function pruefeKaufGegenRahmen(
   if (!rahmen.gedeckelt) return { ok: true, reason: null, stand };
   if (input.rosterBefore < rahmen.pflichtKader || input.mindestkaderAusnahme) return { ok: true, reason: null, stand };
   const grenze = rahmen.grenzeFuer(input.rosterBefore, 0, 0);
-  const feeGrenze = Math.max(rahmen.abloeseFrei, grenze.fee);
+  const feeGrenze = abloeseGrenze(rahmen, input.rosterBefore, input.fee > 0 && input.vereinslosMarktwert == null && !input.vereinslos);
   if (input.fee > feeGrenze + 1e-9) {
     zaehleSperre("kauf", teamId);
     return { ok: false, reason: "vorstand_transferbudget_nicht_freigegeben", stand };

@@ -46,8 +46,8 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
   const [entwurf, setEntwurf] = useState<number | null>(null);
 
   const d = geld?.daten ?? null;
-  const pruefung = useMemo(() => (geld && ziel ? geld.pruefe({ fee: ziel.fee, salary: ziel.salary }) : null), [geld, ziel]);
-  const plan = useMemo(() => (geld && ziel ? geld.plane({ fee: ziel.fee, salary: ziel.salary }) : null), [geld, ziel]);
+  const pruefung = useMemo(() => (geld && ziel ? geld.pruefe({ fee: ziel.fee, salary: ziel.salary, vereinslos: true }) : null), [geld, ziel]);
+  const plan = useMemo(() => (geld && ziel ? geld.plane({ fee: ziel.fee, salary: ziel.salary, vereinslos: true }) : null), [geld, ziel]);
   const ausgleich = useMemo(() => (geld ? geld.ausgleich() : null), [geld]);
 
   // Eine Meldung gilt nur für den Stand, in dem sie entstand.

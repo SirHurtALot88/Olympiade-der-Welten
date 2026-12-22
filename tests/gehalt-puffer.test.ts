@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { abloeseGrenze, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gehaltPufferAktivFuer, gehaltPufferFuer, stempleGehaltPuffer, stempleGehaltPufferNeuesSpiel } from "@/lib/resolve/gehalt-puffer";
 import { pruefeKauf } from "@/lib/schatten/auslands-kern";
 import { auslandVerlaengerungSinnvoll, einnahmenVon, gehaltZiel, mitLohnKurve, pufferRaum, pufferTraegtKauf } from "@/lib/schatten/schatten-kern";
@@ -95,5 +96,26 @@ describe("gehaltPuffer im Ausland", () => {
     expect(auslandVerlaengerungSinnvoll({ ...knapp, kader: 11 })).toBe(true);
     expect(auslandVerlaengerungSinnvoll({ ...knapp, gehaltNeu: 8 })).toBe(true);
     expect(auslandVerlaengerungSinnvoll({ ...knapp, tragbar: 120 })).toBe(true);
+  });
+});
+
+describe("gehaltPuffer: Kreditraten und Gebaeudeunterhalt nur bei Kaeufen mit Abloese", () => {
+  const rahmen = {
+    gedeckelt: true,
+    pflichtKader: 8,
+    abloeseFrei: 30,
+    gehaltFrei: 30,
+    grenzeFuer: () => ({ fee: 0, salary: 0 }),
+    stand: { investition: { pufferFixkosten: 12 }, gehalt: { ausgegeben: 0 } },
+  } as unknown as KaufRahmen;
+  const kauf = { fee: 25, salary: 5, rosterBefore: 12 };
+
+  it("Kauf von einem Klub zieht sie ab, Vertragslose und Verlaengerungen nicht", () => {
+    expect(abloeseGrenze(rahmen, 12, true)).toBe(18);
+    expect(abloeseGrenze(rahmen, 12, false)).toBe(30);
+    expect(pruefeKaufGegenRahmen(rahmen, "t", kauf).reason).toBe("vorstand_transferbudget_nicht_freigegeben");
+    expect(pruefeKaufGegenRahmen(rahmen, "t", { ...kauf, vereinslosMarktwert: 20 }).ok).toBe(true);
+    expect(pruefeKaufGegenRahmen(rahmen, "t", { ...kauf, vereinslos: true }).ok).toBe(true);
+    expect(pruefeKaufGegenRahmen(rahmen, "t", { fee: 0, salary: 5, rosterBefore: 12 }).ok).toBe(true);
   });
 });

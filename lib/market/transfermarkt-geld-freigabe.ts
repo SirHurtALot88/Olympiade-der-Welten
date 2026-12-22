@@ -18,7 +18,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronAnzeige, type ApronAnzeige } from "@/lib/market/apron-anzeige";
 import { setzeUmschichtung } from "@/lib/finance/vorstand-budget-aktionen";
 import { gehaltFreizumachen, gehaltsgeldAusStand, type Gehaltsgeld } from "@/lib/finance/gehaltsgeld";
-import { kaufRahmen, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { abloeseGrenze, kaufRahmen, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 
 export type GeldTopf = { gesamt: number; ausgegeben: number; frei: number; gesperrt: number };
 
@@ -42,7 +42,7 @@ export type GeldDaten = {
   apron?: ApronAnzeige | null;
 };
 
-export type KaufEingabe = { fee: number | null | undefined; salary: number | null | undefined; /** KAUF HALTBAR: Vertragslaufzeit; ohne sie prueft die Anzeige nur das erste Jahr. */ laufzeit?: number | null; /** MINDESTKADER-AUSNAHME: Marktwert eines Vereinslosen (nur dann kann die Ausnahme greifen). */ vereinslosMarktwert?: number | null };
+export type KaufEingabe = { fee: number | null | undefined; salary: number | null | undefined; /** KAUF HALTBAR: Vertragslaufzeit; ohne sie prueft die Anzeige nur das erste Jahr. */ laufzeit?: number | null; /** MINDESTKADER-AUSNAHME: Marktwert eines Vereinslosen (nur dann kann die Ausnahme greifen). */ vereinslosMarktwert?: number | null; /** Vertragsloser ohne Marktwert-Angabe: kein Kauf mit Abloese (GEHALT_PUFFER zieht dann nichts ab). */ vereinslos?: boolean };
 
 export type KaufArt = "passt" | "kasse" | "transfer" | "gehalt";
 
@@ -133,9 +133,10 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
     const salary = Math.max(0, eingabe.salary ?? 0);
     // MINDESTKADER-AUSNAHME (Stempel `mindestkaderAusnahme`): dieselbe Frage wie im Kaufweg (`pruefeKaufGegenVorstandFreigabe`), damit gezeigt = gebucht bleibt.
     const ausnahme = mindestkaderAusnahmeGilt(gameState, teamId, { fee, salary, rosterBefore: kaderIst, vereinslosMarktwert: eingabe.vereinslosMarktwert ?? null });
-    const server = pruefeKaufGegenRahmen(r, teamId, { fee, salary, rosterBefore: kaderIst, laufzeit: eingabe.laufzeit ?? null, ...(ausnahme ? { mindestkaderAusnahme: true } : {}) });
+    const mitAbloese = fee > 0 && eingabe.vereinslosMarktwert == null && !eingabe.vereinslos;
+    const server = pruefeKaufGegenRahmen(r, teamId, { fee, salary, rosterBefore: kaderIst, laufzeit: eingabe.laufzeit ?? null, vereinslos: !mitAbloese, ...(ausnahme ? { mindestkaderAusnahme: true } : {}) });
     const grenze = r.gedeckelt ? r.grenzeFuer(kaderIst, 0, 0) : { fee: Infinity, salary: Infinity };
-    const feeFrei = r.gedeckelt ? Math.max(r.abloeseFrei, grenze.fee) : Infinity;
+    const feeFrei = abloeseGrenze(r, kaderIst, mitAbloese);
     const salFrei = r.gedeckelt ? Math.max(r.gehaltFrei, grenze.salary) : Infinity;
     // Beide Töpfe einzeln, nicht nur der erste Grund des Kaufwegs: so sieht man, ob EIN Verschieben reicht oder beide zu klein sind.
     const pflichtkader = kaderIst < r.pflichtKader || ausnahme;

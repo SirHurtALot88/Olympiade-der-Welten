@@ -5,7 +5,7 @@
 **Chris, 22.12.:** „Neue Spieler kaufen, ja, aber Vertragslose holen oder eigene verlängern darf davon niemals geblockt sein.“
 
 ## Regel (KI-Klubs und Ausland, ab Saison 2)
-1. **Keine Prozentgrenze.** Die festen Polster-Anteile (15/33/50 %) und die Verdopplungs-Grenze der Gehaltsquote fallen weg. Ein Kauf muss Ablöse plus das Gehalt **dieses Jahres** über den festen Einnahmen aus dem Geld über der Rücklage bezahlen. Jede Saison rechnet neu.
+1. **Keine Prozentgrenze.** Die festen Polster-Anteile (15/33/50 %) und die Verdopplungs-Grenze der Gehaltsquote fallen weg. Ein Kauf muss Ablöse plus das Gehalt **dieses Jahres** über den festen Einnahmen aus dem Geld über der Rücklage bezahlen. Jede Saison rechnet neu. **Von diesem Kaufgeld gehen Kreditraten und Gebäudeunterhalt dieser Saison ab** (gebucht plus offen), sonst kauft ein Klub mit Notkredit, als hätte er keine Raten (Papierprüfung 22.12.). Nur bei Käufen mit Ablöse von einem Klub, nie bei Vertragslosen oder Verlängerungen (`abloeseGrenze`). Im Ausland gilt dasselbe, sobald es dort Kredite gibt (eigener PR).
 2. **Die Mehrjahres-Prüfung `kaufHaltbar` entfällt** in neuen Spielen für alle Klubs (auch für den Menschen; das erste Jahr deckt sein Vorstandsrahmen). Spätere Jahre übernimmt ein künftiger Saisonplaner.
 3. **Vertragslose und Verlängerungen** dürfen an Rücklage oder Puffer nie scheitern (Verlängerungen und Vorstand: Stempel `kaderSicherung`, eigener PR). Das KI-Auffüllen (`draft-adapter.ts`) prüft für KI-Klubs mit dieser Regel nichts Zusätzliches.
 4. **Volle KI-Klubs tauschen.** Ein voller Klub darf für einen mindestens 15 % wertvolleren Spieler eines anderen Klubs bieten und gibt dabei einen eigenen ab (nicht die besten sechs), nur direkt von Klub zu Klub, nie über den freien Markt.
