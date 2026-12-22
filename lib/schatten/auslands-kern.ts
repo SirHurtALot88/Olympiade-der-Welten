@@ -26,7 +26,9 @@ import {
   auslandsEinnahmen,
   einnahmenVon,
   vermittleErsetzten,
+  gehaltPufferWirkt,
   gehaltZiel,
+  pufferTraegtKauf,
   kaderMaxVon,
   kappeVon,
   laufzeitZiehen,
@@ -124,6 +126,14 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
       continue;
     }
     const gehaltSumme = sicht.gehaltAlle - (index == null ? 0 : aufsteigend[index]!.g) + gehaltNeu;
+    // GEHALT_PUFFER: ein Kauf mit Abloese wird nur noch daran gemessen, ob Abloese und Mehrgehalt dieses Jahres aus dem Geld ueber der Ruecklage kommen.
+    if (gehaltPufferWirkt()) {
+      if (!pufferTraegtKauf(team.kasse, gehaltSumme, preis, sicht.einnahmen)) {
+        letzterGrund = gehaltSumme > GEHALT_ANTEIL_MAX * sicht.einnahmen ? "gehalt" : "kasse";
+        continue;
+      }
+      return { ok: true, ersetzt: index == null ? null : aufsteigend[index]!.p };
+    }
     if (gehaltSumme > GEHALT_ANTEIL_MAX * sicht.einnahmen) {
       letzterGrund = "gehalt";
       continue;

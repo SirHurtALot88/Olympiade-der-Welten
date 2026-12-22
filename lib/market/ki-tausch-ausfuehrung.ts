@@ -4,12 +4,13 @@
  * (2) an den freien Markt, aber nur wenn die Abfindung (seit `abgabeAufloesung` verdient dort niemand etwas) noch in den Spielraum der KI passt (Zahlungsbereitschaft minus Gebot).
  * Wirft, wenn beides nicht geht oder der Verkaeufer unter den Mindestkader fiele; der Aufrufer (`fuehreEinsAus`) nimmt dann alles auf den Stand davor zurueck.
  */
-import { rosterMinFuer } from "@/lib/ai/organic-squad/types";
+import { rosterMaxFuer, rosterMinFuer } from "@/lib/ai/organic-squad/types";
 import type { AngebotVorgangRecord, GameState } from "@/lib/data/olyDataTypes";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { executeLocalTransfermarktBuy, executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
 import type { PersistenceService } from "@/lib/persistence/types";
-import { kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
+import { gehaltPufferAktivFuer } from "@/lib/resolve/gehalt-puffer";
+import { kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
 
 const TAUSCH_QUELLE = "angebot_vorgang";
 
@@ -67,6 +68,11 @@ export function fuehreTauschAbgangAus(
       // weiter zur zweiten Wahl, nach Rueckkehr zum Stand davor
     }
     input.persistence.saveSingleplayerState(input.saveId, g, { status: vorher.status });
+  }
+
+  // VOLLTAUSCH (Stempel `gehaltPuffer`): bei vollem Kader ist der Tausch ein Direktgeschaeft zwischen den Klubs, nie ueber den freien Markt.
+  if (gehaltPufferAktivFuer(g) && g.rosters.filter((eintrag) => eintrag.teamId === angebot.kaeuferTeamId).length >= rosterMaxFuer(kaderPlusFuer(g))) {
+    throw new Error("tausch_nur_direkt");
   }
 
   // ZWEITE WAHL: freier Markt, nur wenn der Verkaeufer dadurch nicht unter den Mindestkader faellt und die Abfindung in den Spielraum passt.

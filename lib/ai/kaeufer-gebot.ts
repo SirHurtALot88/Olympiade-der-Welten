@@ -19,7 +19,7 @@ import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic
 import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
-import { kiTauschAktivFuer, verkaeuferKapazitaetFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
+import { kiTauschAktivFuer, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import {
   KB_MAX_GEBOTE_JE_TEAM,
@@ -84,6 +84,8 @@ type Ziel = {
   disziplinId: string | null;
   /** KI-TAUSCH: der Gehaltsrahmen reicht nur mit einem Abgang (gewaehlt erst bei der Nennung). */
   tausch: boolean;
+  /** VOLLTAUSCH: der Kader ist voll, der Abgang muss klar schlechter sein und direkt zum Verkaeufer gehen. */
+  volltausch: boolean;
   /** KI-TAUSCH: das Gehalt, das der Verkaeufer mit dem Ziel abgibt (sein Rahmen nach dem Abgang). */
   besitzerGehalt: number;
 };
@@ -139,7 +141,10 @@ function bereiteTeamVor(
   const team = gameState.teams.find((eintrag) => eintrag.teamId === teamId);
   if (!team) return null;
   const eigene = new Set(gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).map((eintrag) => eintrag.playerId));
-  const startkader = gameState.players.filter((spieler) => eigene.has(spieler.id));
+  // VOLLTAUSCH (lib/ai/ki-tausch.ts): ein voller Klub bewertet seine Ziele so, als waere sein schwaechster Ergaenzungsspieler schon weg.
+  const volltausch = volltauschFuer(gameState, teamId);
+  const weg = volltausch ? tauschKandidaten(gameState, teamId)[0]?.eintrag.playerId ?? null : null;
+  const startkader = gameState.players.filter((spieler) => eigene.has(spieler.id) && spieler.id !== weg);
   const kandidaten = fremde.filter((zeile) => zeile.eintrag.teamId !== teamId).map((zeile) => zeile.spieler);
   if (kandidaten.length === 0) return null;
   const identity = gameState.teamIdentities.find((eintrag) => eintrag.teamId === teamId);
@@ -167,9 +172,9 @@ function bereiteTeamVor(
     // Verkäufer unter dem Mindestkader gibt keinen Spieler her (Konzept 8c, „nicht zu haben“; die Feinheiten kommen mit KB1b).
     if ((kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= rosterMin) continue;
     // KI-TAUSCH: reicht der freie Gehaltsrahmen nicht, kommt das Ziel nur in Frage, wenn ein eigener Abgang das Gehalt deckt (Kauf und Abgang sind im Wechsel gekoppelt).
-    const brauchtTausch = gehaltFrei != null && view.salary > gehaltFrei;
+    const brauchtTausch = volltausch || (gehaltFrei != null && view.salary > gehaltFrei);
     // Gehoert das Ziel einem Menschen, gibt es keinen Tausch (kein ungefragter Tauschspieler), nur Geld.
-    if (brauchtTausch && !(kiTauschAktivFuer(gameState) && istKiTeam(gameState, zeile.eintrag.teamId) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei, new Set(), verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0)) != null)) continue;
+    if (brauchtTausch && !(kiTauschAktivFuer(gameState) && istKiTeam(gameState, zeile.eintrag.teamId) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei ?? Number.POSITIVE_INFINITY, new Set(), verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0), volltausch ? view.marketValue : null) != null)) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     if (!(buyUtility({ ...view, preisAbloese: 0.1 * view.marketValue }, zustand) > stoppGelegenheit)) continue;
     const richtpreisErgebnis = abloeseFuerMitStufe(gameState, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId });
@@ -214,6 +219,7 @@ function bereiteTeamVor(
       view,
       disziplinId: besteDisziplin(zustand, view),
       tausch: brauchtTausch,
+      volltausch,
       besitzerGehalt: zeile.eintrag.salary ?? 0,
     });
   }
@@ -308,7 +314,7 @@ export function berechneKaeuferGebote(
       // KI-TAUSCH: den Abgang jetzt waehlen (jeder Abgang nur einmal je Abschluss); keiner mehr frei, dann kein Gebot.
       let abgang: string | null = null;
       if (ziel.tausch) {
-        const wahl = waehleTauschAbgang(gameState, team.teamId, ziel.view.salary, team.gehaltFrei ?? 0, team.abgaengeVergeben, verkaeuferKapazitaetFuer(gameState, ziel.besitzerTeamId, ziel.besitzerGehalt));
+        const wahl = waehleTauschAbgang(gameState, team.teamId, ziel.view.salary, team.gehaltFrei ?? (ziel.volltausch ? Number.POSITIVE_INFINITY : 0), team.abgaengeVergeben, verkaeuferKapazitaetFuer(gameState, ziel.besitzerTeamId, ziel.besitzerGehalt), ziel.volltausch ? ziel.view.marketValue : null);
         if (!wahl) continue;
         abgang = wahl.playerId;
       }

@@ -30,7 +30,7 @@ import {
   verkaeuferRatenUrteil,
 } from "@/lib/finance/abloese-raten";
 import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag";
-import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { abloeseGrenze, kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { angebotLebt, angebotReserviert } from "@/lib/market/angebot-lesen";
@@ -275,7 +275,7 @@ function vorstandGibtAbloeseFrei(gameState: GameState, teamId: string, betrag: n
   if (!rahmen.gedeckelt) return true;
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).length;
   if (kader < rahmen.pflichtKader) return true;
-  return betrag <= Math.max(rahmen.abloeseFrei, rahmen.grenzeFuer(kader, 0, 0).fee) + 1e-9;
+  return betrag <= abloeseGrenze(rahmen, kader, betrag > 0) + 1e-9;
 }
 
 /** Kasse, die fuer Kauf-Vormerkungen UND Angebote schon festgehalten ist (ohne Rundungsabweichung zu `kaufReserviert`). */
@@ -441,7 +441,7 @@ export function kiKaeuferBudget(gameState: GameState, teamId: string, eigeneRese
   const kasseFrei = Math.max(0, ausgebbar - (kaufReserviertGesamt(gameState, teamId) - eigeneReservierung));
   const rahmen = kaufRahmen(gameState, teamId);
   if (!rahmen.gedeckelt) return { kasseFrei, jahresRahmen: kasseFrei };
-  return { kasseFrei, jahresRahmen: Math.max(0, Math.max(rahmen.abloeseFrei, rahmen.grenzeFuer(kader, 0, 0).fee)) };
+  return { kasseFrei, jahresRahmen: Math.max(0, abloeseGrenze(rahmen, kader, true)) };
 }
 
 /**
@@ -527,7 +527,7 @@ export function angebotPaketFuer(
       handgeld: runde(vorschau.handgeld?.betrag ?? 0),
       handgeldKlasse: vorschau.handgeld?.klasse ?? null,
       kasseFrei: runde((kaeufer?.cash ?? 0) - kaufReserviertGesamt(gameState, kaeuferTeamId)),
-      rahmen: rahmen.gedeckelt && grenze ? { abloeseFrei: runde(Math.max(rahmen.abloeseFrei, grenze.fee)), gehaltFrei: runde(Math.max(rahmen.gehaltFrei, grenze.salary)) } : null,
+      rahmen: rahmen.gedeckelt && grenze ? { abloeseFrei: runde(abloeseGrenze(rahmen, kader, true)), gehaltFrei: runde(Math.max(rahmen.gehaltFrei, grenze.salary)) } : null,
       unterPflichtkader: kader < rahmen.pflichtKader,
     };
   } catch {
