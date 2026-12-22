@@ -167,7 +167,7 @@ export default function ProfilAnsicht(p: Props) {
           />
           {zeile("Wechsel", "wer käme zu uns", WECHSEL.map(([wert, text]) => chip((profil.fitAb === undefined ? null : profil.fitAb) === wert, text, () => setze({ fitAb: wert }))))}
 
-          <span className="sp-gk">Die ersten {vorschau.length} auf der Liste deines Scouts · {vorDraftOffen ? "erster Eindruck" : "Stand heute"}</span>
+          <span className="sp-gk">{vorschau.length === 0 ? "Noch niemand auf der Liste deines Scouts" : `Die ersten ${vorschau.length} auf der Liste deines Scouts`} · {vorDraftOffen ? "erster Eindruck" : "Stand heute"}</span>
           <div className="sp-vor">
             {vorschau.map((s) => (
               <button key={s.id} type="button" className={s.id === karteId ? "an" : ""} onClick={() => p.onGewaehlt(s.id)}>

@@ -46,10 +46,15 @@
   min-width: 0;
   line-height: 1.15;
 }
+/* Der Kopf ist fest 6 Einheiten hoch. Ein Teamname über zwei Zeilen schob die Form-/Moral-Zeile
+   und den unteren Rand der Disziplin-Kacheln aus dem Bild (1920), darum immer eine Zeile. */
 .elm .elm-kopf__wer > div > b {
   display: block;
-  font: italic 700 1.4em/1.1 var(--bc-haus);
+  font: italic 700 1.15em/1.15 var(--bc-haus);
   color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .elm .elm-kopf__unter {
   display: block;

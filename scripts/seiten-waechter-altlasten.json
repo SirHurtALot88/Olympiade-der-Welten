@@ -1,10 +1,8 @@
 {
   "erzeugt": "2026-12-13",
-  "anzahl": 3,
+  "anzahl": 1,
   "funde": [
-    "abgeschnitten|battleArena|div[data-testid=\"oly-arena-buehne\"]",
-    "http|marketV2|POST /api/transfermarkt/sell",
-    "konsole|marketV2|console.error"
+    "abgeschnitten|battleArena|div[data-testid=\"oly-arena-buehne\"]"
   ],
   "statisch": [
     "fliesstext|app/HomePageClient.tsx|Der Gastgeber erstellt den Raum und wählt die Te",

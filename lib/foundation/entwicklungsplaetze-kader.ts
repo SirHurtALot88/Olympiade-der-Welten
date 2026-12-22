@@ -11,6 +11,7 @@
  *
  * Rein, ohne node:-Importe. Ohne Stempel (Regel "alt", Manager-Spielstand, kein Lebenslauf) gibt es keine Entwicklungsplaetze (0).
  */
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import { handgeldProJahrAusEintrag } from "@/lib/contracts/handgeld";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { resolveNegotiatedAnnualSalary } from "@/lib/foundation/player-economy-contract";
@@ -62,7 +63,7 @@ export function entwicklungsKaderVon(gameState: Quelle, teamId: string): Entwick
   const identitaet = gameState.teamIdentities?.find((i) => i.teamId === teamId);
   const normalMax = getTeamPlayerMax(team, identitaet);
   const plaetze = entwicklungsplaetzeAnzahl(gameState);
-  const spielerNachId = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const spielerNachId = gemerkt("spieler-nach-id", gameState, () => new Map(gameState.players.map((p) => [p.id, p] as const)));
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId);
   const jung = kader
     .map((eintrag) => ({ id: eintrag.playerId, mw: spielerNachId.get(eintrag.playerId)?.marketValue ?? 0, alter: alterVonSpieler(gameState, eintrag.playerId) }))

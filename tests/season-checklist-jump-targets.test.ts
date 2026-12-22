@@ -75,7 +75,7 @@ describe("Saison-Checkliste: jeder Sprung landet irgendwo", () => {
    * `navigateToGameFlowStep` behandelt sie vor dem allgemeinen Zweig und kehrt frueh zurueck —
    * die Zuordnung wird fuer sie nie befragt. Sie hier als tot zu melden waere ein Fehlalarm.
    */
-  const EIGENER_WEG = new Set(["season-briefing", "captain-picker", "sponsor-choice"]);
+  const EIGENER_WEG = new Set(["season-briefing", "captain-picker", "sponsor-choice", "playoff"]);
 
   /**
    * BEKANNTE LUECKEN — Sprungziele ohne Element, deren richtiger Anker noch nicht entschieden ist.

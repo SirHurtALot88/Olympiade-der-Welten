@@ -272,3 +272,17 @@ describe("Budget-Neuverhandlung erhält die Wirkung", () => {
     }
   });
 });
+
+describe("Budget-Unterschrift behält, was das Office-Gespräch zugesagt hat", () => {
+  it("angezapfte Rücklage bleibt im Transfertopf (vorher verschwand sie beim Unterschreiben)", () => {
+    const gs = fixture({ hebel: "neu", saison: 2 });
+    const vorher = berechneVorstandBudgetStand(gs, "H-1");
+    const r = stelleGespraechAntrag(gs, "H-1", { bitte: "anzapf", betrag: 1, zusagen: ["vertrauen"] });
+    expect(r.ausgang).toBe("zustimmung");
+    expect(lesVorstandZustand(r.gameState, "H-1").ruecklageAngezapft).toBeCloseTo(1, 5);
+    const sig = unterschreibeBudgetVereinbarung(r.gameState, "H-1", { ...BUDGET_VORSCHLAG }, "user_local");
+    expect(sig.ok).toBe(true);
+    expect(lesVorstandZustand(sig.gameState, "H-1").ruecklageAngezapft).toBeCloseTo(1, 5);
+    expect(berechneVorstandBudgetStand(sig.gameState, "H-1").investition.gesamt).toBeGreaterThan(vorher.investition.gesamt);
+  });
+});

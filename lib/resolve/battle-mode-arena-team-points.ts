@@ -189,7 +189,8 @@ export * from "@/lib/resolve/arena-pp-referenz";
 import { addiereSupport, leereSupportWerte, type SupportWerte } from "@/lib/resolve/arena-support";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 import type { Karte } from "@/lib/resolve/schiri-karten";
-import { ppTagesankerFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
+import { ppTagesankerFuer, ppTagesverteilungFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
+import { baueTagesPpKurve, type PpTagesKurve } from "@/lib/resolve/pp-tages-kurve";
 
 /**
  * ARENA_RESOLVED_DISCIPLINE_IDS lebt seit A3 (docs/pm-briefings/projektmanager-plan-kampfmodell-
@@ -450,6 +451,8 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
   vorAnkerAus?: { ppVorAnker?: Map<string, number> },
   /** DAUER NACH KADERGROESSE (30.11.): Wert-Faktoren dieses Spieltags (`dauerWertFaktorFuer`), `null` bei Regel "alt". */
   dauerFaktor: DauerWertFaktor | null = null,
+  /** PP NACH PLATZ IM FELD (`ppTagesverteilungFuer`), nur zusammen mit dem Tagesanker. */
+  verteilung: boolean = false,
 ): Map<string, number> {
   // Fail-fast wie bisher: ohne gueltige gezogene Referenz wirft schon dieser Aufruf (vor jedem Eintrag).
   // Die PPS-Referenz kennt nur alt/neu (Basketball "defense" teilt die Referenz, nur die C2-Anker unterscheiden sich).
@@ -490,7 +493,7 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
   }
   if (tagesanker && ppSkala === "an") {
     if (vorAnkerAus) vorAnkerAus.ppVorAnker = ppVorTagesanker(ppsByPlayerId);
-    return verteilePpNachTagesanker(ppsByPlayerId);
+    return verteilePpNachTagesanker(ppsByPlayerId, { verteilung });
   }
   return ppsByPlayerId;
 }
@@ -613,6 +616,8 @@ export type RunBattleModeArenaMatchdayResult = {
   individualBoxscorePpsByPlayerId: Map<string, number>;
   /** Nur mit Tagesanker: C2-PP VOR dem Anker (gedeckelt wie kalibriert), ausschliesslich fuer E1. */
   individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>;
+  /** Rohwert -> gebuchte PP dieses Spieltags, nur fuer die laufende Anzeige (lib/resolve/pp-tages-kurve.ts). */
+  ppTagesKurve?: PpTagesKurve;
   /** SUPPORT (Teamhilfe, 13.12.): Hilfen je Spieler aus dem Boxscore (nur Climbing-Canyon); reine Statistik, keine Wertung. Fehlt, wenn niemand geholfen hat. */
   supportByPlayerId?: Map<string, SupportWerte>;
   /** BEZIEHUNGEN (B2, 15.12.): die Koerperkontakte aller Duelle dieses Spieltags (Zeitfahren), reine Nachlese; fehlt, wenn es keine gab. */
@@ -865,6 +870,7 @@ export async function runBattleModeArenaMatchday(
     vorAnkerAus,
     // DAUER NACH KADERGROESSE (30.11.): die Anker der gezogenen Blockzahl auf die Blockzahl dieses Spieltags skalieren.
     dauerWertFaktorFuer(gameState, disciplineId, fieldSizeGewuerfelt, matchdayId),
+    ppTagesverteilungFuer(gameState, matchdayId),
   );
 
   // SUPPORT: nur Statistik, nie in `wert`/PP; fehlt das Feld im Boxscore (jede andere Disziplin), bleibt die Map leer und wird nicht zurueckgegeben.
@@ -889,6 +895,7 @@ export async function runBattleModeArenaMatchday(
     overridesByTeamId,
     individualBoxscorePpsByPlayerId,
     ...(vorAnkerAus.ppVorAnker ? { individualBoxscorePpsVorAnkerByPlayerId: vorAnkerAus.ppVorAnker } : {}),
+    ppTagesKurve: baueTagesPpKurve(alleFixtureErgebnisse.flatMap((result) => result.boxscore), individualBoxscorePpsByPlayerId),
     ...(supportByPlayerId.size > 0 ? { supportByPlayerId } : {}),
     ...(begegnungen.length > 0 ? { begegnungen } : {}),
     ...(karten.length > 0 ? { karten } : {}),

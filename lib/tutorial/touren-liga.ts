@@ -160,7 +160,7 @@ export const LIGA_SCHRITTE: readonly TourSchritt[] = [
     titel: "Saison und Fenster",
     was: "Die Leiste filtert die Wechsel nach Saison und Transferfenster. „Alle“ zeigt alles.",
     tust: "Eine Saison oder ein Fenster anklicken.",
-    wirkt: "Gewechselt wird nur in den Fenstern, dazwischen werden Wechsel vorgemerkt.",
+    wirkt: "Gewechselt wird nur in den Fenstern, dazwischen werden Wechsel zugesagt.",
   },
   {
     id: "historie.deals", art: "I", ziel: t("historie-deals"), ansichten: ["historyV2", "history"],

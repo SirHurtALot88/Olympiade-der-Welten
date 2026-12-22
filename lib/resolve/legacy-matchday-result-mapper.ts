@@ -62,6 +62,7 @@ export type DisciplineResultWritePayload = {
   baseScore: number;
   totalScore: number;
   formModifier: number | null;
+  teile?: import("@/lib/resolve/ergebnis-teile").ErgebnisTeile;
   readinessStatus: ResultReadinessStatus;
   warnings: string[];
   /**
@@ -283,6 +284,7 @@ export function mapLegacyMatchdayResolvePreviewToResultPayload(
           momente: teamResult.momente,
           ...(teamResult.ergebnisAnzeige ? { ergebnisAnzeige: teamResult.ergebnisAnzeige } : {}),
           ...(teamResult.wertungsModus ? { wertungsModus: teamResult.wertungsModus } : {}),
+          ...(teamResult.teile ? { teile: teamResult.teile } : {}),
           ...(teamResult.gewichthebenFormat ? { gewichthebenFormat: teamResult.gewichthebenFormat } : {}),
           // SICHTBARE ARENA-AUSFÄLLE: additiv wie `verhaeltnis` zwei Zeilen weiter unten -- der
           // Schlüssel erscheint nur, wenn die Preview-Zeile tatsächlich einen Ausfall trägt. Ein

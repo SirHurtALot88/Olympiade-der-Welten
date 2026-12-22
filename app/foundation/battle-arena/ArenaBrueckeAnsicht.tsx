@@ -26,6 +26,8 @@ type ZeileOderNull = DisciplineTeamResolvePreview | null;
 export type BrueckeAnsichtProps = {
   disciplineId: string;
   disziplinName: string;
+  /** Die Disziplin hat sonst ein Spiel im Bild, es liess sich aber nicht laden. */
+  bildNichtGeladen?: boolean;
   /** Die gebuchten Zeilen aller Teams dieser Disziplin (Vorschau). */
   zeilen: DisciplineTeamResolvePreview[];
   eigenesTeamId: string;
@@ -128,7 +130,7 @@ export default function ArenaBrueckeAnsicht(p: BrueckeAnsichtProps) {
           <span
             className="bk-chip"
             data-gewertet={p.gewertet ? "1" : "0"}
-            title="Diese Disziplin wird über die Punkte-Rechnung der Spieler gewertet (PPS-Duell-Brücke). Ein Spiel im Bild gibt es dafür noch nicht; gezählt wird das gebuchte Ergebnis."
+            title={p.bildNichtGeladen ? "Das Spiel im Bild ließ sich gerade nicht laden. Gezählt wird das berechnete Ergebnis der Spieler." : "Diese Disziplin wird über die Punkte-Rechnung der Spieler gewertet. Ein Spiel im Bild gibt es dafür noch nicht; gezählt wird das gebuchte Ergebnis."}
           >
             {statusText}
           </span>
