@@ -237,4 +237,29 @@ describe("AR1 Saison-Archiv: Sicherung vor dem ersten Archivieren", () => {
     fs.writeFileSync(path.join(tempDir, ARCHIV_SICHERUNGS_ORDNER), "belegt");
     expect(sichereVorErstemArchivieren(getDatabase(), saveId, process.env.OLY_APP_SQLITE_PATH!)).toBe(false);
   });
+
+  it("behaelt hoechstens zwei eigene Sicherungen und fasst fremde Dateien nicht an", () => {
+    eigeneDatenbank();
+    process.env.OLY_ARCHIV = "alt";
+    const { saveId } = speichere([schnappschuss("season-1")]);
+    const ordner = path.join(tempDir, ARCHIV_SICHERUNGS_ORDNER);
+    fs.mkdirSync(ordner);
+    const alt = ["01", "02", "03"].map((tag) => `vor-saison-archiv-anderer-2026-01-${tag}T00-00-00-000Z.sqlite`);
+    for (const name of [...alt, "von-hand.sqlite"]) fs.writeFileSync(path.join(ordner, name), "x");
+
+    expect(sichereVorErstemArchivieren(getDatabase(), saveId, process.env.OLY_APP_SQLITE_PATH!)).toBe(true);
+
+    const namen = fs.readdirSync(ordner);
+    expect(namen).toContain("von-hand.sqlite");
+    expect(namen.filter((n) => n.startsWith("vor-saison-archiv-"))).toHaveLength(2);
+    expect(namen).toContain(alt[2]);
+  });
+
+  it("bei zu wenig freiem Platz wird nicht kopiert und nicht ausgelagert", () => {
+    eigeneDatenbank();
+    process.env.OLY_ARCHIV = "alt";
+    const { saveId } = speichere([schnappschuss("season-1")]);
+    expect(sichereVorErstemArchivieren(getDatabase(), saveId, process.env.OLY_APP_SQLITE_PATH!, { freieBytes: () => 0 })).toBe(false);
+    expect(sicherungen()).toEqual([]);
+  });
 });

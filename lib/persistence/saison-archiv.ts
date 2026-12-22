@@ -32,6 +32,8 @@ import { blobAblageModus, dekodiereJsonSpalte } from "@/lib/persistence/blob-abl
  * SICHERUNG VOR DEM ERSTEN ARCHIVIEREN: weil es danach kein einfaches Zurueck auf ein aelteres Image gibt,
  * wird je Spielstand einmal vor der ersten Auslagerung die ganze Datenbank nach `sicherungen/` neben der
  * Datenbank kopiert (`sichereVorErstemArchivieren`). Gelingt die Kopie nicht, wird nicht ausgelagert.
+ * Die Kopien stapeln sich nicht: es bleiben hoechstens `ARCHIV_SICHERUNGEN_MAX` eigene, vorher wird der
+ * freie Platz geprueft. Dauer am Live-Abbild (56 MB): etwa 0,1 s, einmal je Spielstand.
  *
  * NUR BEI BEDARF: der Kopf-Lesepfad (`readSaveSliceHeadProjection`, Ableitungs-Projektion) liest nur den
  * Hauptspielstand und fasst `season_archiv` nicht an. Die volle Materialisierung (`getSaveById`) holt die
@@ -104,19 +106,47 @@ export function seasonStateOhneArchiv(seasonState: SeasonState): SeasonState {
 /** Unterordner neben der Datenbank fuer die Sicherungen vor dem ersten Archivieren. */
 export const ARCHIV_SICHERUNGS_ORDNER = "sicherungen";
 
+/** So viele eigene Sicherungen bleiben hoechstens liegen; aeltere werden geloescht. */
+export const ARCHIV_SICHERUNGEN_MAX = 2;
+
+/** Ueber die doppelte Datenbankgroesse hinaus muss nach der Kopie noch so viel Platz frei bleiben. */
+const PLATZ_RESERVE_BYTES = 200 * 1024 * 1024;
+
+/** Nur Dateien, die diese Funktion selbst angelegt hat; Gruppe 1 ist der Zeitpunkt. */
+const EIGENE_SICHERUNG = /^vor-saison-archiv-.+-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z)\.sqlite$/;
+
+/** Loescht die aeltesten eigenen Sicherungen, bis hoechstens `behalten` uebrig sind. Fremde Dateien bleiben. */
+function raeumeAlteSicherungen(ordner: string, behalten: number) {
+  const eigene = fs
+    .readdirSync(ordner)
+    .flatMap((name) => {
+      const zeit = EIGENE_SICHERUNG.exec(name)?.[1];
+      return zeit ? [{ name, zeit }] : [];
+    })
+    .sort((x, y) => y.zeit.localeCompare(x.zeit));
+  for (const { name } of eigene.slice(behalten)) {
+    fs.rmSync(path.join(ordner, name), { force: true });
+  }
+}
+
+function freierPlatz(ordner: string) {
+  const fsInfo = fs.statfsSync(ordner);
+  return fsInfo.bavail * fsInfo.bsize;
+}
+
 /**
  * VOR DEM ERSTEN ARCHIVIEREN eines bestehenden Spielstands: Kopie der ganzen Datenbank (`VACUUM INTO`,
  * in sich stimmig, auch mit offenem WAL), in der die Saisons noch im Hauptspielstand stehen.
  * Muss AUSSERHALB der Speicher-Transaktion laufen. `true` = es darf ausgelagert werden (Sicherung angelegt,
  * oder keine noetig: schon archiviert bzw. ganz neuer Spielstand). `false` = Sicherung nicht moeglich
- * (z. B. Platte voll), dann bleiben die Saisons im Hauptspielstand und der naechste Speichervorgang
+ * (z. B. zu wenig Platz), dann bleiben die Saisons im Hauptspielstand und der naechste Speichervorgang
  * versucht es wieder.
  */
 export function sichereVorErstemArchivieren(
   database: Database.Database,
   saveId: string,
   datenbankPfad: string,
-  jetzt = new Date(),
+  optionen: { jetzt?: Date; freieBytes?: (ordner: string) => number } = {},
 ): boolean {
   const schonArchiviert = database.prepare(`SELECT 1 FROM ${SAISON_ARCHIV_TABELLE} WHERE save_id = ? LIMIT 1`).get(saveId);
   const bestehenderStand = database.prepare("SELECT 1 FROM saves WHERE save_id = ?").get(saveId);
@@ -124,10 +154,17 @@ export function sichereVorErstemArchivieren(
     return true;
   }
   const ordner = path.join(path.dirname(datenbankPfad), ARCHIV_SICHERUNGS_ORDNER);
-  const name = `vor-saison-archiv-${saveId.replace(/[^A-Za-z0-9_-]/g, "_")}-${jetzt.toISOString().replace(/[:.]/g, "-")}.sqlite`;
+  const name = `vor-saison-archiv-${saveId.replace(/[^A-Za-z0-9_-]/g, "_")}-${(optionen.jetzt ?? new Date()).toISOString().replace(/[:.]/g, "-")}.sqlite`;
   const ziel = path.join(ordner, name);
   try {
     fs.mkdirSync(ordner, { recursive: true });
+    // Erst Platz schaffen (die neue Kopie kommt gleich dazu), dann messen, dann kopieren.
+    raeumeAlteSicherungen(ordner, ARCHIV_SICHERUNGEN_MAX - 1);
+    const groesse = fs.statSync(datenbankPfad).size;
+    if ((optionen.freieBytes ?? freierPlatz)(ordner) < 2 * groesse + PLATZ_RESERVE_BYTES) {
+      console.warn(`[saison-archiv] Zu wenig Platz fuer die Sicherung, Saisons bleiben im Hauptspielstand (${saveId}).`);
+      return false;
+    }
     database.prepare("VACUUM INTO ?").run(ziel);
     console.log(`[saison-archiv] Sicherung vor dem ersten Archivieren: ${ziel}`);
     return true;
