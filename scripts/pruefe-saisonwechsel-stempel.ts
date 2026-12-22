@@ -39,6 +39,7 @@ import { vorstandGespraechRegelFuer } from "@/lib/resolve/vorstand-gespraech-reg
 import { vorstandVerhandlungFuer } from "@/lib/resolve/vorstand-verhandlung";
 import { vorstandBaufreigabeFuer } from "@/lib/resolve/vorstand-baufreigabe";
 import { kiKreditAnfrageFuer } from "@/lib/resolve/ki-kredit-anfrage";
+import { kiVorstandVerhandlungFuer } from "@/lib/resolve/ki-vorstand-verhandlung";
 import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -478,6 +479,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vorstandVerhandlung", "vorstandVerhandlung", vorstandVerhandlungFuer(gs, md)),
     z("vorstandBaufreigabe", "vorstandBaufreigabe", vorstandBaufreigabeFuer(gs, md)),
     z("kiKreditAnfrage", "kiKreditAnfrage", kiKreditAnfrageFuer(gs, md)),
+    z("kiVorstandVerhandlung", "kiVorstandVerhandlung", kiVorstandVerhandlungFuer(gs, md)),
     z("bauzeitRegel", "bauzeitRegel", `${bauzeitRegelFuer(gs, md)} wirkt=${bauzeitWirktFuer(gs, md)}`),
   ];
   return { saison: gs.season.id, spieltag: md ?? "–", zeilen };
