@@ -10,6 +10,7 @@
  * Transfer-Buchungen, die Prognose bis zum Saisonende und die Saisonabrechnung als eigenen Balken — ohne Spieltags-Posten zu erfinden.
  */
 
+import { offeneRatenBisSaisonende } from "@/lib/finance/abloese-raten";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 import { tiefAbHeute } from "@/lib/finance/saison-kredit-tief";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -198,7 +199,10 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const vormerk = vormerkAnzeigeFuer(gameState, teamId);
   const vormerkKauf = saisonendeGebucht ? 0 : vormerk.reserviert;
   const vormerkVerkauf = saisonendeGebucht ? 0 : vormerk.erloesErwartet;
-  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - jeSpieltagGebucht - kreditTilgung - vormerkKauf + vormerkVerkauf);
+  // SAISON_KREDIT (22.12.): Abloese-Raten, die bis Saisonende faellig werden, sind sicher und gehoeren in die Vorschau (die GuV kennt sie nicht).
+  const raten = saisonKreditAktivFuer(gameState) && !saisonendeGebucht ? offeneRatenBisSaisonende(gameState, teamId, aktuell) : [];
+  const ratenSumme = r2(raten.reduce((x, p) => x + p.betrag, 0));
+  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - jeSpieltagGebucht - kreditTilgung - vormerkKauf + vormerkVerkauf + ratenSumme);
   const prognosePosten = saisonendeGebucht
     ? undefined
     : [
@@ -211,6 +215,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
         ...(Math.abs(kreditTilgung) > 0.004 ? [{ key: "kredittilgung", label: "Kredittilgung (Bilanz, nicht GuV)", betrag: r2(-kreditTilgung) }] : []),
         ...(vormerkKauf > 0.004 ? [{ key: "vormerk_kauf", label: "Vorgemerkte Käufe (reserviert)", betrag: r2(-vormerkKauf) }] : []),
         ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: "Vorgemerkte Verkäufe (Schätzung)", betrag: r2(vormerkVerkauf) }] : []),
+        ...(Math.abs(ratenSumme) > 0.004 ? [{ key: "abloese_raten", label: "Offene Ablöse-Raten", betrag: ratenSumme }] : []),
       ];
   const prognoseEnde = saisonendeGebucht ? kasse : r2(kasse + erwartung);
   // Gespielte Spieltage nach heute tragen die heutige Kasse fort (flach), damit die Linie bis zum Ende sichtbar bleibt.
@@ -225,7 +230,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   let laufKasse = kasse;
   for (const p of verlauf) {
     if (p.art === "spieltag" && !p.gebucht) {
-      const heuteWert = heimTage && heimTage.size > 0 ? r2(ohneTickets + (heimTage.has(p.spieltag ?? -1) ? heimWert : 0)) : erwartetJeSpieltag;
+      const rateHeute = raten.reduce((x, posten) => x + (posten.spieltag === p.spieltag ? posten.betrag : 0), 0);
+      const heuteWert = r2((heimTage && heimTage.size > 0 ? r2(ohneTickets + (heimTage.has(p.spieltag ?? -1) ? heimWert : 0)) : erwartetJeSpieltag) + rateHeute);
       laufKasse = r2(laufKasse + heuteWert);
       p.kasse = laufKasse;
       p.bewegung = heuteWert;

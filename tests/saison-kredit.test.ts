@@ -114,6 +114,23 @@ describe("saison-kredit: ein Kredit bis Saisonende", () => {
     expect(ueberRahmen.reason).toBe("over_capacity");
   });
 
+  it("eine bis Saisonende faellige Abloese-Rate steht in der Vorschau, die eines spaeteren Jahres nicht", () => {
+    // Raten werden zur Saisonmitte gebucht; die gibt es ab vier Spieltagen.
+    const kurz = stand();
+    const basis = { ...kurz, season: { ...kurz.season, matchdayIds: ["md-1", "md-2", "md-3", "md-4"] } } as GameState;
+    const mitRaten = (saison: number) =>
+      ({
+        ...basis,
+        seasonState: {
+          ...basis.seasonState,
+          abloeseRatenPlaene: [{ id: "p", playerId: "k0", kaeuferTeamId: "N-N", verkaeuferTeamId: "X-X", raten: [{ saison, betrag: 10 }] }],
+        },
+      }) as unknown as GameState;
+    const ohne = kassenPrognose(basis, "N-N").tief;
+    expect(kassenPrognose(mitRaten(1), "N-N").tief).toBeCloseTo(ohne - 10, 1);
+    expect(kassenPrognose(mitRaten(2), "N-N").tief).toBeCloseTo(ohne, 1);
+  });
+
   it("ohne die Regel passiert nichts", () => {
     const basis = stand(false);
     expect(sichereKiZahlungsfaehigkeit(basis).gameState).toBe(basis);

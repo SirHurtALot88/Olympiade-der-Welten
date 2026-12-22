@@ -12,7 +12,8 @@
 ## Regel
 
 - **Prognose:** die der Finanzseite (`buildFinanzSeiteModell`), keine zweite Rechnung. Gelesen wird der tiefste Stand ab heute bis nach der Saisonabrechnung
-  (`lib/finance/saison-kredit-tief.ts`).
+  (`lib/finance/saison-kredit-tief.ts`). Offene Ablöse-Raten der Saison stehen unter der Regel in der Vorschau (`offeneRatenBisSaisonende`); offene
+  Einsatz-Boni kommen mit #2975 über dieselbe Vorschau dazu.
 - **KI:** zeigt die Prognose ins Minus, nimmt das Team einen Bankkredit über den Fehlbetrag plus Luft (10 %, mindestens 1 C), aufgerundet auf ganze C
   (15 → 17). Die Raten des neuen Kredits sind eingerechnet. Geprüft am Ende des Transferfensters und nach jedem gebuchten Spieltag.
 - **Zweiter Kredit** nur, wenn die Prognose später um mehr als 2 C danebenliegt, die Kasse jetzt oder nach dem nächsten Spieltag im Minus stünde oder kein
