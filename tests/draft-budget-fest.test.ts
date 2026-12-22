@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GameState, Player, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
+import { gehaltsgeldFuer } from "@/lib/finance/gehaltsgeld";
 import { berechneVorstandBudgetStand, kaufRahmen, pruefeKaufGegenRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { wirtschaftsRegelnFuerNeueSaison } from "@/lib/resolve/wirtschafts-regeln";
 
@@ -49,6 +50,15 @@ describe("Festes Draft-Budget fuer Menschen", () => {
       expect(s.herleitung.ruecklageZiel).toBeCloseTo(vorher.herleitung.ruecklageZiel, 2);
       expect(s.investition.gesamt).toBeCloseTo(vorher.investition.gesamt, 2);
     }
+  });
+
+  it("Kopfzeile, Markt und Finanzen zeigen dieselbe feste Grenze, ohne schrumpfenden Zuschlag daneben", () => {
+    const gg = gehaltsgeldFuer(fixture(1), TEAM);
+    expect(gg.budget).toBeCloseTo(vorher.gehalt.gesamt, 2);
+    expect(gg.frei).toBeCloseTo(vorher.gehalt.gesamt - 31.5, 2);
+    expect(gg.kaderZuschlag).toBe(0);
+    expect(gg.ueber).toBe(0);
+    expect(gg.erklaerung).not.toContain("rechnet er neu");
   });
 
   it("auch Picks der anderen Teams (billigerer Restmarkt) aendern den Gehaltstopf nicht", () => {
