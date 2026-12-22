@@ -3,6 +3,7 @@
 import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
 import { grobBereich, type DisziplinRang } from "@/lib/foundation/spielerprofil-modell";
+import type { Spanne } from "@/lib/scouting/scout-spanne";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 
 /**
@@ -17,6 +18,61 @@ const zahlText = (wert: number, stellen: number) => wert.toLocaleString("de-DE",
 
 export const ligaName = (modell: Pick<SpielerprofilModell, "liga">) => modell.liga?.name ?? "Liga";
 
+/** „48–68“ oder, wenn nichts mehr offen ist, „58“. */
+export const spanneText = (spanne: Spanne) => (spanne.von === spanne.bis ? String(spanne.von) : `${spanne.von}–${spanne.bis}`);
+
+/** Ab dieser Breite steht die Spanne blass: man weiß noch wenig. */
+export const SPANNE_BLASS_AB = 12;
+
+export const spanneUnsicher = (spanne: Spanne) => spanne.bis - spanne.von >= SPANNE_BLASS_AB;
+
+/** Disziplintext im Profil: Spanne (Scouting-Spannen), grober Bereich (Nebel) oder die Zahl. */
+export function disziplinText(modell: Pick<SpielerprofilModell, "nebel" | "nebelBreite" | "spannen">, disziplinId: string, wert: number | null | undefined, stellen = 0): string {
+  const spanne = modell.spannen?.disziplinen[disziplinId];
+  if (spanne) return spanneText(spanne);
+  if (modell.nebel) return grobBereich(wert, modell.nebelBreite) ?? "?";
+  return wert != null && Number.isFinite(wert) ? zahlText(wert, stellen) : "—";
+}
+
+/**
+ * Kästchen für eine Spanne: die Untergrenze gibt die Farbe, der Text die Spanne. Eine weite Spanne steht blass, eine enge klar, eine
+ * geschlossene als Zahl im normalen Kästchen.
+ */
+export function SpanneKaestchen({
+  spanne,
+  skala,
+  feld,
+  feldName,
+  gross,
+  className,
+  tip,
+}: {
+  spanne: Spanne;
+  skala: "liga" | "absolut" | "fest";
+  feld: readonly number[] | undefined;
+  feldName: string;
+  gross?: boolean;
+  className?: string;
+  tip?: string;
+}) {
+  if (spanne.von === spanne.bis) {
+    return <WertKaestchen wert={spanne.von} skala={skala} feld={feld} feldName={feldName} gross={gross} className={className} tip={tip} text={spanneText(spanne)} />;
+  }
+  return (
+    <WertKaestchen
+      wert={spanne.von}
+      skala={skala}
+      grenzen={feld ? stufe7GrenzenAusFeld(feld) : null}
+      feldName={feldName}
+      nebel
+      gross={gross}
+      className={[className, spanneUnsicher(spanne) ? "spr-spanne-blass" : ""].filter(Boolean).join(" ")}
+      tip={tip}
+      text={spanneText(spanne)}
+    />
+  );
+}
+
 /** Disziplinwert als Kaestchen (Skala Liga). Im Nebel Bereich statt Zahl. */
 export function DisziplinWert({
   wert,
@@ -27,12 +83,14 @@ export function DisziplinWert({
 }: {
   wert: number | null | undefined;
   disziplinId: string;
-  modell: Pick<SpielerprofilModell, "liga" | "nebel" | "nebelBreite">;
+  modell: Pick<SpielerprofilModell, "liga" | "nebel" | "nebelBreite" | "spannen">;
   gross?: boolean;
   className?: string;
 }) {
   const feld = modell.liga?.disziplinen.get(disziplinId);
   const feldName = ligaName(modell);
+  const spanne = modell.spannen?.disziplinen[disziplinId];
+  if (spanne) return <SpanneKaestchen spanne={spanne} skala="liga" feld={feld} feldName={feldName} gross={gross} className={className} />;
   if (modell.nebel) {
     const breite = modell.nebelBreite;
     const unten = wert != null && Number.isFinite(wert) && breite > 0 ? Math.max(0, Math.floor(wert / breite) * breite) : null;

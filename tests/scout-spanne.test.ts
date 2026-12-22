@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   attributWissenFuerStufe,
   disziplinSpanne,
-  spannenLage,
+  punkteDarunter,
   spielerSpannen,
   SCOUT_SPANNEN,
   type AttributWissen,
@@ -50,11 +50,58 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
     expect(mit("speed-schach")).toBeGreaterThan(ohne("speed-schach") - 4);
   });
 
-  it("die Mitte verrät den Wert nicht: die Lage ist nie mittig und je Größe und Team verschieden", () => {
-    const lagen = officialDisciplineWeightOrder.map((id) => spannenLage("p1", id, "t1"));
-    expect(new Set(lagen).size).toBeGreaterThan(15);
-    for (let n = 0; n < 300; n += 1) expect(Math.abs(spannenLage(`p${n}`, "tdm") - 0.5)).toBeGreaterThanOrEqual(0.069);
-    expect(spannenLage("p1", "tdm", "t1")).not.toBe(spannenLage("p1", "tdm", "t2"));
+  it("der wahre Wert liegt je Zehntel der Spanne in rund 10 % der Fälle, auf jeder Wissensstufe", () => {
+    for (let stufe = 0; stufe <= 4; stufe += 1) {
+      const zehntel = new Array<number>(10).fill(0);
+      let zahl = 0;
+      for (let n = 0; n < 1500; n += 1) {
+        const playerId = `spieler-${n}`;
+        const wissen = attributWissenFuerStufe(stufe, playerId, "t1");
+        for (const disziplinId of officialDisciplineWeightOrder) {
+          const s = disziplinSpanne({ playerId, saat: "t1", disziplinId, wert: 50, wissen });
+          if (s.exakt) continue;
+          // Ganze Zahlen: der wahre Wert belegt eines von (Breite + 1) Feldern, anteilig auf die Zehntel verteilt.
+          const felder = s.bis - s.von + 1;
+          const a = (50 - s.von) / felder;
+          const e = (50 - s.von + 1) / felder;
+          for (let z = 0; z < 10; z += 1) zehntel[z] += Math.max(0, Math.min(e, (z + 1) / 10) - Math.max(a, z / 10)) * felder;
+          zahl += 1;
+        }
+      }
+      for (const summe of zehntel) {
+        expect(summe / zahl).toBeGreaterThan(0.085);
+        expect(summe / zahl).toBeLessThan(0.115);
+      }
+    }
+  });
+
+  it("zwei Stufen verraten den wahren Wert nicht und die Mitten aller Disziplinen mitteln den Fehler nicht weg", () => {
+    // Gleiche zwei Spannen, verschiedene Werte: bei fester Lage gäbe es je Paar nur einen Wert.
+    const paare = new Map<string, Set<number>>();
+    for (let n = 0; n < 20000; n += 1) {
+      const wert = 40 + (n % 21);
+      const weit = 20;
+      const eng = 12;
+      const schluessel = `${wert - punkteDarunter(`q${n}`, "tdm", weit)}|${wert - punkteDarunter(`q${n}`, "tdm", eng)}`;
+      (paare.get(schluessel) ?? paare.set(schluessel, new Set()).get(schluessel)!).add(wert);
+    }
+    const mehrdeutig = [...paare.values()].filter((werte) => werte.size > 1).length;
+    expect(mehrdeutig / paare.size).toBeGreaterThan(0.85);
+
+    let fehler = 0;
+    for (let n = 0; n < 400; n += 1) {
+      const mitten = officialDisciplineWeightOrder.map((disziplinId) => {
+        const s = disziplinSpanne({ playerId: `m${n}`, saat: "t1", disziplinId, wert: 50, wissen: {} });
+        return (s.von + s.bis) / 2;
+      });
+      fehler += Math.abs(mitten.reduce((a, b) => a + b, 0) / mitten.length - 50);
+    }
+    expect(fehler / 400).toBeGreaterThan(1.8);
+  });
+
+  it("jedes Team sieht eine eigene Lage", () => {
+    const werte = (saat: string) => officialDisciplineWeightOrder.map((id) => punkteDarunter("p1", id, 20, saat)).join(",");
+    expect(werte("t1")).not.toBe(werte("t2"));
   });
 
   it("Stärke, Potenzial und Achsen kommen aus demselben Wissen; Potenzial nie unter der Stärke", () => {

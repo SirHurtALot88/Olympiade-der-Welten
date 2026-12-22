@@ -92,15 +92,15 @@ export function VergleichNetz({
             <polyline key={`${e.gruppe.id}-${j}`} points={s.punkte} className="vgl-rand" style={{ stroke: BEREICH_FARBE[referenz.achseVon(e.gruppe.disziplinen[j]!)] }} />
           )),
         )}
-        <Zeichnung seite="b" werte={eckenB.map((e) => e.wert)} breiten={b.breite} klasse="vgl-linie-b" />
-        <Zeichnung seite="a" werte={eckenA.map((e) => e.wert)} breiten={a.breite} klasse="vgl-linie-a" />
+        <Zeichnung seite="b" werte={eckenB.map((e) => e.wert)} breiten={eckenB.reduce((m, e) => Math.max(m, e.breite), 0)} klasse="vgl-linie-b" />
+        <Zeichnung seite="a" werte={eckenA.map((e) => e.wert)} breiten={eckenA.reduce((m, e) => Math.max(m, e.breite), 0)} klasse="vgl-linie-a" />
       </svg>
       {eckenA.map((ea, i) => {
         const eb = eckenB[i]!;
         const L = eckenPunkt(ea.index, RADIUS + ECK_ABSTAND, MITTE);
         const feld = referenz.feldVon(ea.gruppe.id);
         const diff = a.breite === 0 && b.breite === 0 ? vergleichDiff(ea.wert, eb.wert) : null;
-        const text = (wert: number | null, breite: 0 | 5 | 10) => (wert == null ? "kein Wert" : breite > 0 ? nebelBereichText(wert, breite) : zahl(wert, 0));
+        const text = (wert: number | null, breite: number) => (wert == null ? "kein Wert" : breite > 0 ? nebelBereichText(wert, breite) : zahl(wert, 0));
         return (
           <div
             key={ea.gruppe.id}

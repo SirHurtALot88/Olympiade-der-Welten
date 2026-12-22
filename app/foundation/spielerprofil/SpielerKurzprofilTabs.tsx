@@ -22,7 +22,7 @@ import { getTrainingModePresentation } from "@/lib/training/training-mode-presen
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { BelastungsSparkline, PpBalken, achseKlasse, geld, kategorieAchse, marktwertGeld, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
-import { AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, untergrenzeAusBereich } from "./stufen-anzeige";
+import { AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, spanneText, untergrenzeAusBereich } from "./stufen-anzeige";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { VertragsAktionen } from "./TabVertrag";
@@ -345,12 +345,12 @@ export function ReiterEntwicklung({
       <Abschnitt titel="Potenzial" klein={nebel ? "geschätzt" : "Scouting-Einschätzung"} testId="spielerkurzprofil-potenzial">
         <div className="spr-dr-pot">
           <div>
-            <strong className="spr-t">{nebel ? (grobBereich(insight?.currentRating ?? data.ovr, modell.nebelBreite) ?? "?") : zahl(insight?.currentRating ?? data.ovr, 0)}</strong>
+            <strong className="spr-t">{modell.spannen?.staerke ? spanneText(modell.spannen.staerke) : nebel ? (grobBereich(insight?.currentRating ?? data.ovr, modell.nebelBreite) ?? "?") : zahl(insight?.currentRating ?? data.ovr, 0)}</strong>
             <small>Stärke heute</small>
           </div>
           <span aria-hidden="true">›</span>
           <div>
-            <strong className="spr-t is-gold">{spanne ? `${zahl(spanne.min, 0)}–${zahl(spanne.max, 0)}` : "?"}</strong>
+            <strong className="spr-t is-gold">{modell.spannen?.potenzial ? spanneText(modell.spannen.potenzial) : spanne ? `${zahl(spanne.min, 0)}–${zahl(spanne.max, 0)}` : "?"}</strong>
             <small>Potenzial{data.potentialStarsDisplay ? ` · ${data.potentialStarsDisplay.split(" (")[0]}` : ""}</small>
           </div>
         </div>

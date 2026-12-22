@@ -44,6 +44,8 @@ export type SpielerprofilModell = {
   nebel: boolean;
   /** Breite der Bereiche im Nebel: 10 unbekannt, 5 beobachtet. */
   nebelBreite: 0 | 5 | 10;
+  /** Scouting-Spannen eines fremden Spielers (Stempel `scoutSpannen`); dann zeigen Disziplinen, Stärke und Potenzial diese statt Zahlen. */
+  spannen: PlayerDetailDrawerData["scoutSpannen"];
   verletzung: VerletzungsAnzeige;
   raenge: SpielerRaenge | null;
   /** Vergleichsfelder „Liga“ fuer die Stufenfarben (Farbkonzept); `null` ohne Spielstand. */
@@ -139,7 +141,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
           : null;
     // ATTRIBUT-SKALA (21.12.): das Potenzial steht auf der alten Skala, die Attribute (und damit der Gesamtwert) auf der gestreckten; ohne Stempel unveraendert.
     const potenzialWert = potenzialRoh && gameState ? { von: gesamtwertAufNeueSkala(gameState, potenzialRoh.von), bis: gesamtwertAufNeueSkala(gameState, potenzialRoh.bis) } : potenzialRoh;
-    const staerkePotenzial: StaerkePotenzial = nebel
+    const staerkePotenzial: StaerkePotenzial = nebel || data.scoutSpannen
       ? { staerke: null, staerkeRoh: null, potenzialRoh: null, potenzial: null, potenzialBis: null, luft: null, skala: null, bereiche: [] }
       : baueStaerkePotenzial(werte, data.attributeCeilingPreview, staerkeSkala, potenzialWert);
     const staerkeFelder = {
@@ -164,8 +166,10 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       marktwertSpanneSaison: (wert: number | null | undefined, laeuft: boolean) => marktwertSpanneDerSaison(marktwertSicht, wert, laeuft),
       nebel,
       nebelBreite: breite,
+      spannen: data.scoutSpannen ?? null,
+      // Unter den Spannen verriete jeder Rang (auch grob) mehr als die Spanne selbst.
       verletzung,
-      raenge,
+      raenge: data.scoutSpannen && nebel ? null : raenge,
       liga,
       ppReihe,
       form,

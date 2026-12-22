@@ -1,0 +1,79 @@
+/**
+ * WAS EIN TEAM VON EINEM SPIELER SIEHT (Chris, 22.12.; Regel `scoutSpannen`): die EINE Stelle zwischen Spielstand und den Anzeigen
+ * (Spielerprofil, Transfermarkt, Scouting). Sie bestimmt den Wissensstand und holt die Breiten aus `scout-spanne.ts`.
+ *
+ * WISSENSSTUFE OHNE BÜRO: in neuen Spielen deckt das Scouting-Büro keine Attribute fremder Spieler mehr auf (PM, 22.12.: „sonst hat Scouting
+ * keinen Sinn“). Es zählt nur, was das Team wirklich gesehen hat: Scouting und Zeit (`getEffectiveRevealConfidence`, inklusive Duellen) und
+ * frühere eigene Spieler. Eigene Spieler sind voll bekannt. Der Basis-Pool (PR 2) kommt hier dazu.
+ *
+ * Reine Anzeige: nichts hier schreibt in den Spielstand oder ändert eine Wertung.
+ */
+import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { scoutEhemaligenStufe } from "@/lib/scouting/scout-wissen";
+import { attributWissenFuerAnteil, spielerSpannen, SCOUT_STUFE_AB, type AttributWissen, type SpannenAchse, type SpielerSpannen } from "@/lib/scouting/scout-spanne";
+import { getEffectiveRevealConfidence } from "@/lib/scouting/scouting-reveal-state";
+
+/**
+ * Ob auch die vier Bereichswerte POW/SPE/MEN/SOC fremder Spieler als Spanne erscheinen. Chris, 22.12.: „ja bei fremden auch als spanne, sonst
+ * wäre es ja quatsch“ (sie sind der Schnitt von je fünf Disziplinen und verrieten sonst die Stärke). Ersetzt seine Ansage vom 21.11.
+ */
+export const SCOUT_ACHSEN_MIT_SPANNE: boolean = true;
+
+export function scoutStufeAusAufdeckung(prozent: number): number {
+  let stufe = 0;
+  SCOUT_STUFE_AB.forEach((ab, index) => {
+    if (prozent >= ab) stufe = index;
+  });
+  return stufe;
+}
+
+export function istEigenerSpieler(gameState: GameState, teamId: string, playerId: string): boolean {
+  return gameState.rosters.some((eintrag) => eintrag.teamId === teamId && eintrag.playerId === playerId);
+}
+
+/**
+ * Wie viel Prozent `teamId` über den Spieler weiß. Die EINE Stelle, die das Scouting (Punkte, Vergessen, Duelle) speist: alles Weitere
+ * (bekannte Attribute, Spannen) folgt aus dieser Zahl.
+ */
+export function scoutWissenProzentFuer(gameState: GameState, teamId: string, playerId: string): number {
+  if (istEigenerSpieler(gameState, teamId, playerId)) return 100;
+  const ehemalig = SCOUT_STUFE_AB[Math.max(0, Math.min(5, Math.floor(scoutEhemaligenStufe(gameState, teamId, playerId))))] ?? 0;
+  return Math.max(getEffectiveRevealConfidence(gameState, teamId, playerId), ehemalig);
+}
+
+export function scoutSpannenStufeFuer(gameState: GameState, teamId: string, playerId: string): number {
+  return scoutStufeAusAufdeckung(scoutWissenProzentFuer(gameState, teamId, playerId));
+}
+
+export function scoutAttributWissenFuer(gameState: GameState, teamId: string, playerId: string): AttributWissen {
+  return attributWissenFuerAnteil(scoutWissenProzentFuer(gameState, teamId, playerId), playerId, teamId);
+}
+
+export const SCOUT_ACHSEN_DISZIPLINEN: Record<SpannenAchse, "power" | "speed" | "mental" | "social"> = { pow: "power", spe: "speed", men: "mental", soc: "social" };
+
+export type ScoutSicht = SpielerSpannen & { stufe: number; wissen: AttributWissen };
+
+/**
+ * Die Spannen eines Spielers aus Sicht von `teamId`. `staerke` und `potenzial` gibt der Aufrufer in der Skala mit, in der er sie zeigt
+ * (Profil: Stärke der Welt, Markt: Potenzialwert); ohne Angabe bleiben sie leer.
+ */
+export function scoutSichtFuer(
+  gameState: GameState,
+  teamId: string,
+  player: Pick<Player, "id" | "disciplineRatings" | "currentDisciplineValues" | "coreStats">,
+  angaben: { staerke?: number | null; potenzial?: number | null } = {},
+): ScoutSicht {
+  const stufe = scoutSpannenStufeFuer(gameState, teamId, player.id);
+  const wissen = scoutAttributWissenFuer(gameState, teamId, player.id);
+  const disziplinen: Record<string, number | null> = {};
+  for (const id of new Set([...Object.keys(player.disciplineRatings ?? {}), ...Object.keys(player.currentDisciplineValues ?? {})])) {
+    disziplinen[id] = player.currentDisciplineValues?.[id] ?? player.disciplineRatings?.[id] ?? null;
+  }
+  const achsen = Object.fromEntries(
+    (Object.entries(SCOUT_ACHSEN_DISZIPLINEN) as Array<[SpannenAchse, string]>).map(([achse, kategorie]) => [
+      achse,
+      { wert: player.coreStats?.[achse] ?? null, disziplinIds: gameState.disciplines.filter((d) => d.category === kategorie).map((d) => d.id) },
+    ]),
+  );
+  return { stufe, wissen, ...spielerSpannen({ playerId: player.id, saat: teamId, wissen, disziplinen, staerke: angaben.staerke, potenzial: angaben.potenzial, achsen }) };
+}

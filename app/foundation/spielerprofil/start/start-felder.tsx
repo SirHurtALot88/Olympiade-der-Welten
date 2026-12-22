@@ -5,6 +5,8 @@ import { useMemo } from "react";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import { grobBereich } from "@/lib/foundation/spielerprofil-modell";
+import type { Spanne } from "@/lib/scouting/scout-spanne";
+import { SpanneKaestchen } from "../stufen-anzeige";
 import { baueAbsolutFelder } from "@/lib/foundation/spielerprofil-start-modell";
 import { stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
@@ -51,6 +53,7 @@ export function FeldKaestchen({
   feld,
   felder,
   modell,
+  spanne,
   stellen = 0,
   gross = false,
   className,
@@ -60,11 +63,14 @@ export function FeldKaestchen({
   feld: readonly number[] | undefined;
   felder: StartFelder;
   modell: Pick<SpielerprofilModell, "nebel" | "nebelBreite">;
+  /** Scouting-Spanne dieses Werts; dann steht sie statt der Zahl. */
+  spanne?: Spanne | null;
   stellen?: number;
   gross?: boolean;
   className?: string;
   tip?: string;
 }) {
+  if (spanne) return <SpanneKaestchen spanne={spanne} skala={felder.skala} feld={feld} feldName={felder.feldName} gross={gross} className={className} tip={tip} />;
   if (modell.nebel) {
     const breite = modell.nebelBreite;
     const unten = wert != null && Number.isFinite(wert) && breite > 0 ? Math.max(0, Math.floor(wert / breite) * breite) : null;

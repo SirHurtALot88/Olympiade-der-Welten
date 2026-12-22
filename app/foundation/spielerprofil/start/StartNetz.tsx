@@ -10,6 +10,7 @@ import {
   eckenPunkt,
   NETZ_DISZIPLIN_IDS,
   eckWert,
+  gruppenWert,
   netzPunkte,
   nebelBereichText,
   randStuecke,
@@ -17,6 +18,7 @@ import {
   type NetzGruppeId,
   type Punkt,
 } from "@/lib/foundation/disziplin-netz-modell";
+import type { Spanne } from "@/lib/scouting/scout-spanne";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { achseVonKategorie, type AchseId } from "@/lib/foundation/spielerprofil-modell";
@@ -59,6 +61,8 @@ export type Seite = {
   werte: Map<string, number | null>;
   /** 0 = exakt, sonst Breite der Nebel-Bereiche. */
   breite: 0 | 5 | 10;
+  /** Scouting-Spannen je Disziplin; dann gelten diese statt `werte` und `breite`. */
+  spannen?: Record<string, Spanne> | null;
 };
 
 export type Ecke = {
@@ -66,13 +70,21 @@ export type Ecke = {
   index: number;
   /** Eckwert: exakt, im Nebel die Untergrenze. */
   wert: number | null;
-  /** Nur im Nebel: Breite des Bandes. */
-  breite: 0 | 5 | 10;
+  /** Nur im Nebel: Breite des Bandes (bei Spannen beliebig). */
+  breite: number;
 };
 
 /** Die acht Ecken eines Spielers aus seinen Disziplinwerten (Nebel: Untergrenzen, nie die wahren Werte). */
-export function eckenFuer(seite: Pick<Seite, "werte" | "breite">): Ecke[] {
-  return NETZ_GRUPPEN.map((gruppe, index) => ({ gruppe, index, wert: eckWert(gruppe, (id) => seite.werte.get(id), seite.breite), breite: seite.breite }));
+export function eckenFuer(seite: Pick<Seite, "werte" | "breite" | "spannen">): Ecke[] {
+  const spannen = seite.spannen;
+  return NETZ_GRUPPEN.map((gruppe, index) => {
+    if (!spannen) return { gruppe, index, wert: eckWert(gruppe, (id) => seite.werte.get(id), seite.breite), breite: seite.breite };
+    // Scouting-Spannen: die Ecke reicht vom Schnitt der Untergrenzen bis zum Schnitt der Obergrenzen.
+    const von = gruppenWert(gruppe, (id) => spannen[id]?.von);
+    const bis = gruppenWert(gruppe, (id) => spannen[id]?.bis);
+    const weite = von != null && bis != null ? Math.round(bis) - Math.round(von) : 0;
+    return { gruppe, index, wert: von == null ? null : Math.round(von), breite: weite > 0 ? weite + 1 : 0 };
+  });
 }
 
 /** Seite eines Spielers aus seinen Profildaten (Sichtbarkeit wie im Profil: im Nebel nur die dort bekannten Disziplinen). */
@@ -82,6 +94,7 @@ export function seiteAusProfil(data: PlayerDetailDrawerData, modell: Pick<Spiele
     name: data.name,
     werte: new Map(data.disciplineValues.map((zeile) => [zeile.id, zeile.value] as const)),
     breite: modell.nebel && modell.nebelBreite > 0 ? (modell.nebelBreite as 5 | 10) : 0,
+    spannen: data.scoutSpannen?.disziplinen ?? null,
   };
 }
 
@@ -159,7 +172,7 @@ export function EckKaestchen({
   klasse,
 }: {
   wert: number | null;
-  breite: 0 | 5 | 10;
+  breite: number;
   feld: readonly number[] | undefined;
   felder: StartFelder;
   klasse?: string;
@@ -346,7 +359,7 @@ function EckenBalken({
     return { id, label: gameState?.disciplines.find((d) => d.id === id)?.name ?? id, value: null, seasonAppearances: null } as const;
   });
   const mitteEcke = daten.mitteVon(ecke.gruppe.id);
-  const text = (w: number | null, breite: 0 | 5 | 10) => (w == null ? "—" : breite > 0 ? nebelBereichText(w, breite) : zahl(w, 0));
+  const text = (w: number | null, breite: number) => (w == null ? "—" : breite > 0 ? nebelBereichText(w, breite) : zahl(w, 0));
   const unter = nebel
     ? `nur grob bekannt${mitteEcke != null ? ` · Mitte ${ligaName}: ${zahl(mitteEcke, 0)}` : ""}`
     : `Schnitt ${text(ecke.wert, 0)}${mitteEcke != null ? ` · Mitte ${ligaName}: ${zahl(mitteEcke, 0)}` : ""}`;
@@ -365,7 +378,8 @@ function EckenBalken({
         {zeilen.map((zeile) => {
           const feld = felder.disziplin(zeile.id);
           const wert = zeile.value;
-          const unten = nebel && wert != null && a.breite > 0 ? Math.floor(wert / a.breite) * a.breite : wert;
+          const spanne = a.spannen?.[zeile.id];
+          const unten = spanne ? spanne.von : nebel && wert != null && a.breite > 0 ? Math.floor(wert / a.breite) * a.breite : wert;
           const erg = stufeFuer({ wert: unten, skala: felder.skala, grenzen: feld ? stufe7GrenzenAusFeld(feld) : null });
           const mitte = medianWert(modell.liga?.disziplinen.get(zeile.id) ?? []);
           const gepunktet = !nebel && (zeile.seasonAppearances ?? 0) > 0;
@@ -386,7 +400,7 @@ function EckenBalken({
                 {mitte != null ? <u style={{ bottom: `${Math.min(100, (mitte / BALKEN_MAX) * 100)}%` }} /> : null}
               </div>
               <span className="sps-nz__zahlen">
-                <EckKaestchen wert={unten} breite={nebel ? a.breite : 0} feld={feld} felder={felder} />
+                <EckKaestchen wert={unten} breite={spanne ? (spanne.bis > spanne.von ? spanne.bis - spanne.von + 1 : 0) : nebel ? a.breite : 0} feld={feld} felder={felder} />
               </span>
               <span className="sps-nz__ik">
                 <DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.35em" rand="0" />

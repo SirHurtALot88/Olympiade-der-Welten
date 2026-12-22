@@ -10,7 +10,7 @@ import type {
 import { ACHSEN, ATTRIBUT_LABEL, achseVonAttribut } from "@/lib/foundation/spielerprofil-modell";
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { NebelBand, Tafel, achseKlasse, zahl } from "./bausteine";
-import { AttributWert, untergrenzeAusBereich } from "./stufen-anzeige";
+import { AttributWert, spanneText, untergrenzeAusBereich } from "./stufen-anzeige";
 import { deltaKlasse } from "@/components/foundation/broadcast/Delta";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { saisonAnzeige } from "@/lib/season/season-label";
@@ -96,13 +96,13 @@ export function TabEntwicklung({
     <div className="spr-tab spr-t-entwicklung" data-testid="spielerprofil-tab-entwicklung">
       <Tafel titel="Potenzial" klein={nebel ? "geschätzt" : "Scouting-Einschätzung"} testId="spielerprofil-potenzial">
         <div className="spr-pot">
-          <strong className="spr-t">{zahl(insight?.currentRating ?? data.ovr, 0)}</strong>
+          <strong className="spr-t">{modell.spannen?.staerke ? spanneText(modell.spannen.staerke) : zahl(insight?.currentRating ?? data.ovr, 0)}</strong>
           <div>
-            <small title="Fähigkeit: absolute Skala aus den Kernwerten, der Maßstab für das Potenzial. Der OVR im Kopf und im Kader ist dagegen auf die Liga bezogen.">Fähigkeit heute</small>
+            <small title={modell.spannen ? "Stärke aus den bekannten Attributen" : "Fähigkeit: absolute Skala aus den Kernwerten, der Maßstab für das Potenzial. Der OVR im Kopf und im Kader ist dagegen auf die Liga bezogen."}>{modell.spannen ? "Stärke heute" : "Fähigkeit heute"}</small>
             <small>
               Potenzial{" "}
               <b className="is-ziel" style={{ color: "var(--bc-gold)" }}>
-                {spanne ? `${zahl(spanne.min, 0)}–${zahl(spanne.max, 0)}` : "unbekannt"}
+                {modell.spannen?.potenzial ? spanneText(modell.spannen.potenzial) : spanne ? `${zahl(spanne.min, 0)}–${zahl(spanne.max, 0)}` : "unbekannt"}
               </b>
             </small>
           </div>

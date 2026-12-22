@@ -111,7 +111,8 @@ export function StartSaeulen({
                 {gruppe.map((zeile) => {
                   const feld = felder.disziplin(zeile.id);
                   const wert = zeile.value;
-                  const unten = nebel && wert != null && modell.nebelBreite > 0 ? Math.floor(wert / modell.nebelBreite) * modell.nebelBreite : wert;
+                  const spanne = modell.spannen?.disziplinen[zeile.id];
+                  const unten = spanne ? spanne.von : nebel && wert != null && modell.nebelBreite > 0 ? Math.floor(wert / modell.nebelBreite) * modell.nebelBreite : wert;
                   const erg = stufeFuer({ wert: unten, skala: felder.skala, grenzen: feld ? stufe7GrenzenAusFeld(feld) : null });
                   const mitte = medianWert(modell.liga?.disziplinen.get(zeile.id) ?? []);
                   const gepunktet = !nebel && (zeile.seasonAppearances ?? 0) > 0;
@@ -134,7 +135,7 @@ export function StartSaeulen({
               </div>
               <div className="sps-fuss">
                 {gruppe.map((zeile) => (
-                  <FeldKaestchen key={zeile.id} wert={zeile.value} feld={felder.disziplin(zeile.id)} felder={felder} modell={modell} />
+                  <FeldKaestchen key={zeile.id} wert={zeile.value} spanne={modell.spannen?.disziplinen[zeile.id]} feld={felder.disziplin(zeile.id)} felder={felder} modell={modell} />
                 ))}
               </div>
               <div className="sps-fuss">

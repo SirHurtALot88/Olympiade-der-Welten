@@ -41,7 +41,7 @@ import { StartRolle } from "./start/StartRolle";
 import { StartSaeulen } from "./start/StartSaeulen";
 import { useStartFelder, type ProfilSkala } from "./start/start-felder";
 import "./start/start.css";
-import { AttributBalken, AttributWert, DisziplinWert, RangKaestchen, ligaName, rangFeld, untergrenzeAusBereich } from "./stufen-anzeige";
+import { AttributBalken, AttributWert, DisziplinWert, RangKaestchen, ligaName, rangFeld, spanneText, untergrenzeAusBereich } from "./stufen-anzeige";
 
 const EXPERTEN_ANZAHL = 6;
 
@@ -225,7 +225,17 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
       titel="Attribute"
       rechts={
         <>
-          {gesamt != null ? (
+          {modell.spannen?.staerke ? (
+            <small className="spr-atk" data-testid="spielerprofil-attribute-kopf">
+              Stärke <b className="spr-t">{spanneText(modell.spannen.staerke)}</b>
+              {modell.spannen.potenzial ? (
+                <>
+                  {" · "}Potenzial <b className="spr-t is-pot">{spanneText(modell.spannen.potenzial)}</b>
+                </>
+              ) : null}
+            </small>
+          ) : null}
+          {gesamt != null && !modell.spannen ? (
             <small className="spr-atk" data-testid="spielerprofil-attribute-kopf">
               Stärke <WertKaestchen wert={gesamt} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" text={zahl(gesamt, 1)} tip="Mittel der zwölf Attribute, am Feld aller Spieler gemessen" />
               {potenzial != null ? (
@@ -296,9 +306,10 @@ function WegText({ experte }: { experte: ExperteIn }) {
 
 export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; onOpenDisziplin: (id: string) => void }) {
   if (modell.nebel) {
-    const grob = data.disciplineValues.slice(0, EXPERTEN_ANZAHL);
+    // Mit Scouting-Spannen: die Disziplinen mit der höchsten Spannen-Mitte zuerst.
+    const grob = (modell.spannen ? [...data.disciplineValues].sort((a, b) => (b.value ?? -1) - (a.value ?? -1)) : data.disciplineValues).slice(0, EXPERTEN_ANZAHL);
     return (
-      <Tafel titel={`Hier ist ${pronomen(data.gender).er} stark`} klein="grob gescoutet" rechts={<SkalaSchild skala="liga" name={ligaName(modell)} />} testId="spielerprofil-experte">
+      <Tafel titel={`Hier ist ${pronomen(data.gender).er} stark`} klein={modell.spannen ? "Spannen aus den bekannten Attributen" : "grob gescoutet"} rechts={<SkalaSchild skala="liga" name={ligaName(modell)} />} testId="spielerprofil-experte">
         <div className="spr-exp" style={{ "--n": Math.max(grob.length, 1) } as CSSProperties}>
           {grob.map((zeile) => {
             const rangZeilen = baueRangZeilen(modell.raenge?.disziplinen.get(zeile.id), modell.raenge, true);
@@ -308,7 +319,7 @@ export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDe
                 <strong>
                   <DisziplinWert wert={zeile.value} disziplinId={zeile.id} modell={modell} gross />
                 </strong>
-                <span className="spr-weg" title="Bereich statt Wert, Weg unbekannt">Bereich statt Wert</span>
+                <span className="spr-weg" title="Bereich statt Wert, Weg unbekannt">{modell.spannen ? "Spanne statt Wert" : "Bereich statt Wert"}</span>
                 <RangReihe zeilen={rangZeilen} rang={modell.raenge?.disziplinen.get(zeile.id)} modell={modell} disziplinId={zeile.id} wert={zeile.value} />
               </div>
             );

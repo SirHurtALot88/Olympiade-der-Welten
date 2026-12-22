@@ -10,9 +10,10 @@
  * BREITE = Rest + (Breite ohne Wissen − Rest) × Anteil der Matrixgewichte, die noch unbekannt sind. Gewichte je Disziplin aus
  * `resolveDisciplineWeightProfile` (Matrix bzw. Override, NUR gelesen); Stärke und Potenzial gewichten die zwölf Attribute gleich.
  *
- * LAGE (CLAUDE.md „Scouting-Nebel“): der wahre Wert liegt immer in der Spanne, aber an einer festen, nicht mittigen Stelle je Spieler, Größe
- * und `saat` (Team). Weil die Stelle nicht von der Breite abhängt, liegt die engere Spanne immer in der weiteren (kein Widerspruch beim Scouten).
- * Ein Teil der Verschiebung ist je Spieler gemeinsam, damit sich der Fehler nicht durch Mitteln vieler Disziplinen wegrechnen lässt.
+ * LAGE (Chris, 22.12.: „es muss darunter wirklich auch mal ein 33er und ein 58er fallen“ bei 30–60): der wahre Wert liegt immer in der Spanne,
+ * an jeder Stelle gleich wahrscheinlich, auch ganz am Rand. Die Stelle wird je Team (`saat`), Spieler und Größe eigenständig gezogen, die
+ * Attribute geben nur die BREITE. Beim Aufdecken wird die Spanne nur enger und liegt in der vorigen; aus zwei Stufen lässt sich der wahre Wert
+ * nicht zurückrechnen (Punkte unterhalb werden einzeln gezogen, siehe `punkteDarunter`).
  */
 import { resolveDisciplineWeightProfile, type DisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
 import { playerGeneratorAttributeKeys, type PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
@@ -32,18 +33,20 @@ export const SCOUT_SPANNEN = {
   potenzial: { ohneWissen: 30, rest: 7 },
 } as const;
 
+/** STELLSCHRAUBE: Breite der Zahlenspanne eines Attributs je Wissensstand („genau“ ist der Wert selbst, „unbekannt“ zeigt nichts). */
+export const SCOUT_ATTRIBUT_BREITE = { bereich: 20, note: 8 } as const;
+
 /** Welcher Anteil der Unsicherheit eines Attributs je Wissensstand bleibt. */
 export const SCOUT_ATTRIBUT_UNSICHERHEIT: Record<AttributStand, number> = { unbekannt: 1, bereich: 0.5, note: 0.2, genau: 0 };
 
-/** Je Wissensstufe 0..5: wie viele Attribute aufgedeckt sind und wie genau. */
-export const SCOUT_AUFDECKPLAN: ReadonlyArray<{ anzahl: number; stand: AttributStand }> = [
-  { anzahl: 0, stand: "bereich" },
-  { anzahl: 4, stand: "bereich" },
-  { anzahl: 8, stand: "bereich" },
-  { anzahl: 12, stand: "bereich" },
-  { anzahl: 12, stand: "note" },
-  { anzahl: 12, stand: "genau" },
-];
+/**
+ * Die Schnittstelle zum Scouting ist EINE Zahl: wie viel Prozent (0..100) ein Team von einem Spieler weiß. Bis 75 % werden die zwölf Attribute
+ * nacheinander als Bereich aufgedeckt, bis 90 % nacheinander als Note, bis 100 % nacheinander genau.
+ */
+export const SCOUT_AUFDECK_GRENZEN = { bereich: 75, note: 90, genau: 100 } as const;
+
+/** Welche Aufdeckung (Prozent) eine Wissensstufe 0..5 meint. */
+export const SCOUT_STUFE_AB = [0, 25, 50, 75, 90, 100] as const;
 
 export type Spanne = { von: number; bis: number; exakt: boolean };
 
@@ -57,39 +60,55 @@ function fnv(text: string): number {
   hash ^= hash >>> 16;
   hash = Math.imul(hash, 0x85ebca6b);
   hash ^= hash >>> 13;
+  hash = Math.imul(hash, 0xc2b2ae35);
+  hash ^= hash >>> 16;
   return (hash >>> 0) / 4294967296;
 }
 
-/**
- * Stelle des wahren Werts in der Spanne (0 = am unteren Rand, 1 = am oberen), nie genau mittig. `gemeinsam` hängt nur an Spieler und Team,
- * `eigen` zusätzlich an der Größe.
- */
-export function spannenLage(playerId: string, groesse: string, saat = ""): number {
-  const gemeinsam = fnv(`${saat}|${playerId}|scout-spanne`) - 0.5;
-  const eigen = fnv(`${saat}|${playerId}|${groesse}|scout-spanne`) - 0.5;
-  const abstand = gemeinsam * 0.5 + eigen * 0.34; // -0,42 bis +0,42
-  // Aus der Mitte geschoben (stetig, damit nicht viele Größen auf denselben zwei Stellen landen).
-  return 0.5 + (abstand < 0 ? -1 : 1) * (0.07 + Math.abs(abstand) * 0.85);
+/** mulberry32: kleine, feste Zufallsfolge je Saat. */
+function folge(saat: number): () => number {
+  let zustand = saat >>> 0;
+  return () => {
+    zustand = (zustand + 0x6d2b79f5) >>> 0;
+    let t = zustand;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 /**
- * Die Spanne der Breite `breite` um `wahr`. Bleibt zwischen 0 und 100 (Werte über 100 sind möglich: dann gibt es oben keine Grenze); am Rand
- * verschiebt sie sich, statt schmaler zu werden.
+ * Wie oft ein Wert die Lage-Neigung seines Spielers übernimmt statt eine eigene zu ziehen. Jede Spanne bleibt für sich gleichverteilt; weil die
+ * Hälfte gemeinsam neigt, lässt sich die Stärke nicht durch Mitteln von zwanzig Disziplin-Mitten genau herleiten.
  */
-export function spanneUm(wahr: number, breite: number, lage: number): Spanne {
+export const SCOUT_LAGE_GEMEINSAM = 0.5;
+
+/**
+ * Wie viele der `punkte` Punkte einer Spanne unter dem wahren Wert liegen: 0..punkte, jede Zahl gleich wahrscheinlich. Jeder Punkt wird einzeln
+ * mit derselben, gleichverteilt gezogenen Neigung entschieden (Pólya-Urne): eine engere Spanne nimmt die ersten Punkte derselben Folge und liegt
+ * deshalb in der weiteren, ohne dass aus zwei Breiten die genaue Stelle folgt.
+ */
+export function punkteDarunter(playerId: string, groesse: string, punkte: number, saat = ""): number {
+  const spieler = `${saat}|${playerId}|scout-spanne`;
+  const eigen = `${spieler}|${groesse}`;
+  const neigung = fnv(`${eigen}|quelle`) < SCOUT_LAGE_GEMEINSAM ? fnv(`${spieler}|neigung`) : fnv(`${eigen}|neigung`);
+  const naechste = folge(Math.floor(fnv(`${eigen}|punkte`) * 4294967296));
+  let darunter = 0;
+  for (let i = 0; i < punkte; i += 1) if (naechste() < neigung) darunter += 1;
+  return darunter;
+}
+
+/**
+ * Die ganzzahlige Spanne der Breite `breite` um `wahr` für diesen Wert. An den Rändern 0 und 100 wird abgeschnitten (nicht verschoben, sonst
+ * stimmt die Verteilung nicht mehr); Werte über 100 sind möglich, dann gibt es oben keine Grenze.
+ */
+export function spanneUm(wahr: number, breite: number, schluessel: { playerId: string; groesse: string; saat?: string }): Spanne {
   const wert = Math.round(wahr);
   if (!(breite >= 1)) return { von: wert, bis: wert, exakt: true };
-  let von = wahr - lage * breite;
-  let bis = wahr + (1 - lage) * breite;
-  if (von < 0) {
-    bis -= von;
-    von = 0;
-  }
-  if (bis > 100 && wahr <= 100) {
-    von = Math.max(0, von - (bis - 100));
-    bis = 100;
-  }
-  return { von: Math.min(wert, Math.floor(von)), bis: Math.max(wert, Math.ceil(bis)), exakt: false };
+  const punkte = Math.ceil(breite - 1e-9);
+  const von = wert - punkteDarunter(schluessel.playerId, schluessel.groesse, punkte, schluessel.saat);
+  const bis = von + punkte;
+  return { von: Math.max(Math.min(0, wert), von), bis: wert <= 100 ? Math.min(100, bis) : bis, exakt: false };
 }
 
 /** Anteil (0..1) der Gewichte, über die noch Unsicherheit besteht. Ohne Gewichte zählt alles als unbekannt. */
@@ -114,19 +133,33 @@ export function spannenBreite(art: keyof typeof SCOUT_SPANNEN, anteil: number): 
 }
 
 /**
- * Der Wissensstand auf Stufe 0..5: die Attribute werden in fester Reihenfolge je Spieler und `saat` aufgedeckt (Plan `SCOUT_AUFDECKPLAN`).
- * `bekannt` sind zusätzlich bekannte Attribute (zum Beispiel aus einem Grundwissen), sie zählen mindestens als Note.
+ * Der Wissensstand bei `prozent` Aufdeckung: die Attribute kommen in fester Reihenfolge je Spieler und `saat`, mehr Prozent nehmen nie etwas
+ * zurück. `bekannt` sind zusätzlich bekannte Attribute (Grundwissen, Duell), sie zählen mindestens als Note.
  */
-export function attributWissenFuerStufe(stufe: number, playerId: string, saat = "", bekannt: readonly PlayerGeneratorAttributeKey[] = []): AttributWissen {
-  const s = Math.max(0, Math.min(5, Math.floor(Number.isFinite(stufe) ? stufe : 0)));
-  const plan = SCOUT_AUFDECKPLAN[s]!;
+export function attributWissenFuerAnteil(prozent: number, playerId: string, saat = "", bekannt: readonly PlayerGeneratorAttributeKey[] = []): AttributWissen {
+  const p = Math.max(0, Math.min(100, Number.isFinite(prozent) ? prozent : 0));
   const reihe = [...playerGeneratorAttributeKeys].sort((a, b) => fnv(`${saat}|${playerId}|${a}|aufdecken`) - fnv(`${saat}|${playerId}|${b}|aufdecken`));
+  const { bereich, note, genau } = SCOUT_AUFDECK_GRENZEN;
   const wissen: AttributWissen = {};
   reihe.forEach((attribut, index) => {
-    wissen[attribut] = index < plan.anzahl ? plan.stand : "unbekannt";
+    const anteil = (index + 1) / reihe.length;
+    wissen[attribut] =
+      p >= note + anteil * (genau - note) - 1e-9 ? "genau" : p >= bereich + anteil * (note - bereich) - 1e-9 ? "note" : p >= anteil * bereich - 1e-9 ? "bereich" : "unbekannt";
   });
   for (const attribut of bekannt) if (wissen[attribut] !== "genau") wissen[attribut] = "note";
   return wissen;
+}
+
+export function attributWissenFuerStufe(stufe: number, playerId: string, saat = "", bekannt: readonly PlayerGeneratorAttributeKey[] = []): AttributWissen {
+  const s = Math.max(0, Math.min(5, Math.floor(Number.isFinite(stufe) ? stufe : 0)));
+  return attributWissenFuerAnteil(SCOUT_STUFE_AB[s]!, playerId, saat, bekannt);
+}
+
+/** Die Zahlenspanne eines Attributs; `null`, solange es unbekannt ist. „note“ liegt immer in der Spanne von „bereich“. */
+export function attributSpanne(eingabe: { playerId: string; saat?: string; attribut: PlayerGeneratorAttributeKey; wert: number; stand: AttributStand }): Spanne | null {
+  if (eingabe.stand === "unbekannt") return null;
+  const breite = eingabe.stand === "genau" ? 0 : SCOUT_ATTRIBUT_BREITE[eingabe.stand];
+  return spanneUm(eingabe.wert, breite, { playerId: eingabe.playerId, groesse: `attribut:${eingabe.attribut}`, saat: eingabe.saat });
 }
 
 /** Die Achsen sind je der Schnitt der Disziplinen ihrer Kategorie (`buildCoreStatsFromDisciplineRatings`). */
@@ -156,7 +189,7 @@ const endlich = (x: unknown): x is number => typeof x === "number" && Number.isF
 
 export function disziplinSpanne(eingabe: { playerId: string; saat?: string; disziplinId: string; wert: number; wissen: AttributWissen }): Spanne {
   const anteil = unsicherheitsAnteil(eingabe.wissen, resolveDisciplineWeightProfile(eingabe.disziplinId));
-  return spanneUm(eingabe.wert, spannenBreite("eignung", anteil), spannenLage(eingabe.playerId, eingabe.disziplinId, eingabe.saat));
+  return spanneUm(eingabe.wert, spannenBreite("eignung", anteil), { playerId: eingabe.playerId, groesse: eingabe.disziplinId, saat: eingabe.saat });
 }
 
 /** Alle Spannen eines Spielers aus einem Wissensstand. */
@@ -167,8 +200,8 @@ export function spielerSpannen(eingabe: SpielerSpannenEingabe): SpielerSpannen {
     if (endlich(wert)) disziplinen[disziplinId] = disziplinSpanne({ playerId, saat, disziplinId, wert, wissen });
   }
   const gesamtAnteil = unsicherheitsAnteil(wissen, GLEICHE_GEWICHTE);
-  const staerke = endlich(eingabe.staerke) ? spanneUm(eingabe.staerke, spannenBreite("staerke", gesamtAnteil), spannenLage(playerId, "staerke", saat)) : null;
-  let potenzial = endlich(eingabe.potenzial) ? spanneUm(eingabe.potenzial, spannenBreite("potenzial", gesamtAnteil), spannenLage(playerId, "potenzial", saat)) : null;
+  const staerke = endlich(eingabe.staerke) ? spanneUm(eingabe.staerke, spannenBreite("staerke", gesamtAnteil), { playerId, groesse: "staerke", saat }) : null;
+  let potenzial = endlich(eingabe.potenzial) ? spanneUm(eingabe.potenzial, spannenBreite("potenzial", gesamtAnteil), { playerId, groesse: "potenzial", saat }) : null;
   // Potenzial heißt „mindestens so viel wie heute“ (Chris, 18.12.): die Untergrenze liegt nie unter der der Stärke.
   if (potenzial && staerke) {
     const von = Math.max(potenzial.von, staerke.von);
@@ -178,7 +211,7 @@ export function spielerSpannen(eingabe: SpielerSpannenEingabe): SpielerSpannen {
   for (const [achse, angabe] of Object.entries(eingabe.achsen ?? {}) as Array<[SpannenAchse, { wert: number | null | undefined; disziplinIds: readonly string[] }]>) {
     if (!endlich(angabe.wert) || angabe.disziplinIds.length === 0) continue;
     const breite = angabe.disziplinIds.reduce((s, id) => s + spannenBreite("eignung", unsicherheitsAnteil(wissen, resolveDisciplineWeightProfile(id))), 0) / angabe.disziplinIds.length;
-    achsen[achse] = spanneUm(angabe.wert, breite, spannenLage(playerId, `achse:${achse}`, saat));
+    achsen[achse] = spanneUm(angabe.wert, breite, { playerId, groesse: `achse:${achse}`, saat });
   }
   return { disziplinen, staerke, potenzial, achsen };
 }
