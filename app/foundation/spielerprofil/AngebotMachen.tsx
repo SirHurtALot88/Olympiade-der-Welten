@@ -1,5 +1,7 @@
 "use client";
 
+import { AbschlussKarteLaden } from "@/app/foundation/abschluss/AbschlussKarte";
+import { angebotBestaetigungFehlt } from "@/lib/market/abschluss-bestaetigung";
 import { jahresplan } from "@/lib/contracts/vertragswert";
 import { istUnverkaeuflich, UNVERKAEUFLICH_TEXT } from "@/lib/market/unverkaeuflich";
 import { pronomen } from "@/lib/text/pronomen";
@@ -41,7 +43,7 @@ const ANLEGEN_GRUND: Record<string, string> = {
   vertrag_endet: "Der Vertrag läuft aus, der Spieler wird ablösefrei. Warte aufs Fenster.",
   schon_offen_fuer_spieler: "Du hast für den Spieler schon ein Angebot laufen.",
   zu_viele_offene: "Höchstens drei Angebote gleichzeitig.",
-  budget_reicht_nicht: "Das Budget reicht nicht (abzüglich Vormerkungen und anderer Angebote).",
+  budget_reicht_nicht: "Das Budget reicht nicht (abzüglich Zusagen, Pläne und anderer Angebote).",
   vorstand_budget: "Der Vorstand gibt dafür nicht genug Transferbudget frei.",
   unverkaeuflich: UNVERKAEUFLICH_TEXT,
   player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang noch gesperrt, bis zum Fenster der nächsten Saison.",
@@ -301,6 +303,15 @@ export function AngebotMachen({
     }
   }
 
+  // ABSCHLUSS_BESTAETIGUNG: Klub und Spieler sind einig, jetzt noch „Akzeptieren“ oder „Abbrechen“.
+  if (weg.abschluss && weg.meinTeamId && laufend && angebotBestaetigungFehlt(gameState, laufend).includes(weg.meinTeamId)) {
+    return (
+      <div className="spr-vor spr-angebot" data-testid="spielerprofil-angebot">
+        <AbschlussKarteLaden kontext={weg.abschluss.kontext} art="angebot" id={laufend.id} onFertig={() => weg.abschluss?.onFertig()} />
+      </div>
+    );
+  }
+
   const liegtAnTeam = laufend?.status === "offen";
   return (
     <div className="spr-vor spr-angebot" data-testid="spielerprofil-angebot" title={`Du bietest dem Team Geld für ${{ m: "diesen Spieler", f: "diese Spielerin", n: "dieses Wesen" }[pronomen(data.gender).key]}. ${pronomen(data.gender).Er} wechselt nur im Transferfenster (Saisonmitte, Saisonwechsel), ohne Abschlag. ${verhandlung ? "Das Team macht zuerst seinen Vorschlag, du schiebst die Regler und verhandelst in mehreren Runden." : `Das Team nennt ${pronomen(data.gender).sein("en")} Preis erst mit der Antwort.`}`}>
@@ -388,7 +399,7 @@ export function AngebotMachen({
       {laufend && !verhandlung ? (
         <div data-testid="spielerprofil-angebot-laufend">
           Dein Angebot: <b>{(laufend.status === "gegenforderung" ? gegenText(laufend, ohneC) : null) ?? gebotText(laufend, ohneC)}</b>, {ANGEBOT_STATUS_TEXT[laufend.status]}
-          {laufend.status === "gegenforderung" ? ". Antworte unter „Vorgemerkt“ im Transfermarkt oder im Postfach." : "."}
+          {laufend.status === "gegenforderung" ? ". Antworte unter „Zugesagt“ im Transfermarkt oder im Postfach." : "."}
           {!vorstandGehaltOk ? <span className="is-minus"> {VORSTAND_SCHEITERT_TEXT}</span> : null}
         </div>
       ) : (

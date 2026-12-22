@@ -11,6 +11,7 @@
  * Handgeld, Ausbildungsanteil, Schatten-Klubs und der Kontinent-Filter fehlen bewusst: es gibt dafür noch keine Daten; die Kachel
  * „Herkunft und Ziel“ ist die Stelle dafür.
  */
+import { verkaufsWort } from "@/lib/market/vormerk-anzeige";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useMemo, useState } from "react";
 import type { SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
@@ -241,11 +242,13 @@ function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: 
       art: "zugang" as const,
       name: k.name,
       wann: k.fensterText,
-      text: k.zugesagt ? "Zugesagt" : k.vonKi ? "Kauf vorgemerkt (KI)" : "Kauf vorgemerkt",
+      text: k.zugesagt ? "Zugesagt" : k.wartet ? "Bestätigung offen" : k.vonKi ? "Kauf geplant (KI)" : "Kauf geplant",
       betrag: k.reserviert > 0 ? `${de(k.reserviert)} C reserviert` : k.marktwertDamals != null ? `MW ${de(k.marktwertDamals)} C` : "—",
-      titel: k.zugesagt
+      titel: k.wartet
+        ? `${k.name} hat zugestimmt. Bestätige im Postfach mit „Akzeptieren“ oder brich ab. Bis dahin ist das Geld reserviert.`
+        : k.zugesagt
         ? `${k.name} hat zugesagt und kommt ${k.fensterText}. Ablöse und Gehalt stehen fest, das Geld ist reserviert, gebucht wird dann.`
-        : `${k.name}: Kauf vorgemerkt, wird ${k.fensterText} ausgeführt, zum Preis von dann. Bis dahin ist der Betrag im Budget reserviert, gebucht ist noch nichts.`,
+        : `${k.name}: Kauf geplant, wird ${k.fensterText} ausgeführt, zum Preis von dann. Bis dahin ist der Betrag im Budget reserviert, gebucht ist noch nichts.`,
     })),
     ...v.verkaeufe.map((x) => ({
       id: `v-${x.activePlayerId}`,
@@ -253,28 +256,31 @@ function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: 
       art: "abgang" as const,
       name: x.name,
       wann: x.fensterText,
-      text: x.vermittler ? "Vermittler beauftragt" : x.aufloesung ? "Auflösung vorgemerkt" : "Verkauf vorgemerkt",
-      betrag: x.vermittler ? `${de(x.vermittler.preisMin)}–${de(x.vermittler.preisMax)} C` : x.erloesSchaetzung != null ? `≈ ${de(x.erloesSchaetzung)} C` : "—",
-      titel: x.vermittler
+      wort: verkaufsWort(x),
+      text: x.lage === "zugesagt" ? "Angebot angenommen" : x.vermittler ? "Vermittler beauftragt" : x.aufloesung ? "Auflösung zugesagt" : "Verkauf zugesagt",
+      betrag: x.vermittler && x.lage !== "zugesagt" ? `${de(x.vermittler.preisMin)}–${de(x.vermittler.preisMax)} C` : x.erloesSchaetzung != null ? `≈ ${de(x.erloesSchaetzung)} C` : "—",
+      titel: x.lage === "sucht" || x.lage === "angebot"
+        ? `${x.name}: der Vermittler sucht bzw. hat gefragt. Verkauft wird nur mit deiner Zusage.`
+        : x.vermittler
         ? `${x.name}: der Vermittler sucht ${x.fensterText} ein Team. Kein garantierter Verkauf: findet sich keins, bleibt der Spieler.`
         : x.aufloesung
-          ? `${x.name}: Auflösung vorgemerkt, der Vertrag endet ${x.fensterText}. Kein Erlös, der Betrag ist die Abfindung nach heutigem Stand.`
-          : `${x.name}: Verkauf vorgemerkt, wird ${x.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist eine Schätzung von heute.`,
+          ? `${x.name}: Auflösung zugesagt, der Vertrag endet ${x.fensterText}. Kein Erlös, der Betrag ist die Abfindung nach heutigem Stand.`
+          : `${x.name}: Verkauf zugesagt, wird ${x.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist eine Schätzung von heute.`,
     })),
   ];
   return (
     <section className="tch-teil vormerk" data-testid="team-transfers-vorgemerkt">
       <header className="tch-kopf">
-        <h3>Vorgemerkt</h3>
+        <h3>Zugesagt</h3>
         <span className="tch-anz bc-t">{zeilen.length}</span>
-        <span className="tch-summe bc-t" title="Vorgemerkte Transfers stehen in keiner Summe und nicht in der Mini-GuV. Gebucht wird erst im Fenster.">
+        <span className="tch-summe bc-t" title="Zugesagte und geplante Transfers stehen in keiner Summe und nicht in der Mini-GuV. Gebucht wird erst im Fenster.">
           noch nicht gebucht
         </span>
       </header>
       <ul className="tch-vm">
         {zeilen.map((z) => (
           <li key={z.id} {...wahl.zeile(z.id, `tch-vm-${z.art}`)} title={z.titel} data-testid="team-transfer-vorgemerkt-zeile">
-            <span className="tch-vm-art">{z.art === "zugang" ? "kommt" : "geht"}</span>
+            <span className="tch-vm-art">{z.art === "zugang" ? "kommt" : "wort" in z ? z.wort : "geht"}</span>
             <b className="tch-vm-nm">
               <NamenLink onOpen={() => onOpenSpieler(z.playerId)} titel={`${z.name} · Spielerprofil öffnen`} testId="team-transfer-vorgemerkt-name">
                 {z.name}

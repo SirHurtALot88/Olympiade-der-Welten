@@ -2,6 +2,7 @@
 /* eslint-disable */
 // AUTO-GENERATED render body extracted from the Foundation page component.
 // Contains the real Foundation shell UI (previously the monolith return block).
+import { AbschlussBewertungenProvider } from "@/app/foundation/abschluss/AbschlussBewertungen";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { saisonstandPlayoff } from "@/lib/season/playoff-anzeige";
 import { getManualControlTeamIds } from "@/lib/foundation/team-control-settings";
@@ -559,6 +560,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   antworteAngebot,
   bieteFuerSpieler,
   schreibeTransferliste,
+  ladeListenVorschau,
   spielerGespraechAktion,
   vorvertragAktion,
   freigabeAktion,
@@ -762,6 +764,17 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   /** ANGEBOT AN EIN ANDERES TEAM (20.12.): Profil und Kurzprofil bieten ueber den Weg der Shell (aktives Team als Kaeufer). */
   const angebotWeg = {
     meinTeamId: activeManagerTeamId ?? null,
+    abschluss: activeManagerTeamId
+      ? {
+          kontext: {
+            saveId: activeSaveId,
+            teamId: activeManagerTeamId,
+            controlMode: buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings)[activeManagerTeamId]?.controlMode ?? null,
+            roomContext,
+          },
+          onFertig: () => void foundationMarketV2ShellHostProps.loadSave(activeSaveId),
+        }
+      : undefined,
     freigabe: freigabeAktion,
     vorvertrag: (playerId: string, aktion: "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck", daten?: { gehalt?: number; laufzeit?: number; angebotId?: string; handgeldAufschlag?: number }) =>
       vorvertragAktion(playerId, aktion, daten),
@@ -1046,7 +1059,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // `is-active-team-row` und die Besitzer-Tönung aus `getOwnerTeamHighlightClass`.
 
   return (
-    (
+    // OVR und PPs der Abschluss-Karten kommen aus denselben Bewertungen wie die Kopfzeile.
+    <AbschlussBewertungenProvider gameState={gameState} teamId={selectedTeam?.teamId ?? null} ratingsById={kopfRatingsById}>
     <main
       className="app-shell foundation-shell foundation-app is-new-look"
       data-view-width="cinema"
@@ -2323,6 +2337,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               gameState={gameState}
               playerId={transferlisteSpielerId}
               onSchreiben={schreibeTransferliste}
+              ladeVorschau={ladeListenVorschau}
               onClose={() => setTransferlisteSpielerId(null)}
             />
           ) : null}
@@ -2545,6 +2560,18 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onKreditAntwort={(anfrageId: string, antwort: "annehmen" | "ablehnen") => void antworteKiKreditAnfrage(anfrageId, antwort)}
                 onAuslandsAntwort={(angebotId: string, antwort: "annehmen" | "ablehnen") => void antworteAuslandsAngebot(angebotId, antwort)}
                 onAngebotAntwort={(angebotId, antwort, betrag) => void antworteAngebot(angebotId, antwort, betrag)}
+                abschluss={{
+                  kontext: {
+                    saveId: activeSaveId,
+                    teamId: selectedTeam.teamId,
+                    controlMode: buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings)[selectedTeam.teamId]?.controlMode ?? null,
+                    roomContext,
+                  },
+                  onFertig: () => {
+                    setFoundationActionFeedback({ tone: "success", title: "Erledigt", detail: "Deine Antwort zum Transfer ist gespeichert." });
+                    void foundationMarketV2ShellHostProps.loadSave(activeSaveId);
+                  },
+                }}
                 onOeffne={navigateToInboxItem}
                 onOpenPlayer={(playerId: string) => void openPlayerDrawerById(playerId)}
                 onOpenTeam={(teamId: string) => openTeamProfileById(teamId)}
@@ -3261,6 +3288,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
       )}
       </FoundationShell>
     </main>
-  )
+    </AbschlussBewertungenProvider>
   );
 }

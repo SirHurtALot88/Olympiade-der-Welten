@@ -6613,6 +6613,23 @@ export function useFoundationShellRouterBodyScope({
     }
   }
 
+  /** Wie nimmt der eigene Spieler die Transferliste auf? Der Server rechnet (dem Browser fehlen die Marktwerte). `null` ohne Regel oder bei Fehler. */
+  async function ladeListenVorschau(playerId: string): Promise<import("@/lib/market/listen-reaktion").ListenVorschau | null> {
+    const kader = gameState.rosters.find((eintrag) => eintrag.playerId === playerId);
+    if (!kader) return null;
+    try {
+      const response = await fetch("/api/transfermarkt/transferliste", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ saveId: activeSaveId, teamId: kader.teamId, activePlayerId: kader.id, aktion: "lesen" }),
+      });
+      const payload = (await response.json()) as { reaktion?: import("@/lib/market/listen-reaktion").ListenVorschau | null };
+      return payload.reaktion ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   /**
    * Angebot fuer einen Spieler eines anderen Teams (20.12., Spielerprofil, Stempel `angebotVorgang`): POST, dann den Spielstand neu laden. Immer das aktive
    * Team des Managers als Kaeufer; der Server reserviert den Betrag und prueft alles (Regel, Fenster, Budget, Grenzen).
@@ -13879,6 +13896,7 @@ export function useFoundationShellRouterBodyScope({
     antworteAngebot,
     bieteFuerSpieler,
     schreibeTransferliste,
+    ladeListenVorschau,
     spielerGespraechAktion,
     vorvertragAktion,
     freigabeAktion,

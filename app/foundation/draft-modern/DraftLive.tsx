@@ -337,7 +337,7 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
           <span className="rund">{sitzBuchstabe(zug.ownerId)}</span>
           <h3>{sitzName(zug.ownerId)} wählt</h3>
           <p>
-            Der Draft <b>wartet</b>, bis {sitzName(zug.ownerId)} gepickt hat. Es gibt <b>keine Uhr</b>. Du kannst solange vormerken, filtern und
+            Der Draft <b>wartet</b>, bis {sitzName(zug.ownerId)} gepickt hat. Es gibt <b>keine Uhr</b>. Du kannst solange aussuchen, filtern und
             beobachten.
           </p>
         </div>
@@ -401,7 +401,7 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
       )}
       <div className="zfuss">
         {meinZug
-          ? "Dieselbe Regel gilt, wenn die KI am Zug ist: ihre Top 3 lassen sich auswählen (vormerken) und beim zweiten Klick öffnen."
+          ? "Dieselbe Regel gilt, wenn die KI am Zug ist: ihre Top 3 lassen sich auswählen und beim zweiten Klick öffnen."
           : zug.absicht === "aufhoeren"
             ? "Dieses Team würde jetzt aufhören — sein Kader steht."
             : "Die KI nimmt Rang 1."}

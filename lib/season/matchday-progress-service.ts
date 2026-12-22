@@ -1,4 +1,5 @@
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
+import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
@@ -611,6 +612,17 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     }
   }
 
+  // ABSCHLUSS_BESTAETIGUNG (22.12., Stempel `abschlussBestaetigung`): ist gerade ein Transferfenster zu Ende gegangen, verfaellt Unbestaetigtes. Vor allen
+  // Transferschritten, damit frisch Geeinigtes (Vorvertrag unten) bis zum naechsten Fensterende stehen bleibt. Ohne Regel ein No-Op.
+  try {
+    const vorVerfall = persistence.getSaveById(save.saveId);
+    if (vorVerfall) {
+      const nachVerfall = verfalleUnbestaetigte(vorVerfall.gameState);
+      if (nachVerfall !== vorVerfall.gameState) persistence.saveSingleplayerState(save.saveId, nachVerfall, { status: vorVerfall.status });
+    }
+  } catch {
+    // Wie oben: der Spieltagswechsel steht bereits.
+  }
   // VORVERTRAG (22.12., lib/market/vorvertrag.ts, Stempel `vorvertrag`): auslaufende Spieler werden ab Saisonmitte direkt angesprochen; Bedenkzeit, Gegenangebot
   // des eigenen KI-Klubs, Entscheidung und neue KI-Angebote. Auch beim letzten Spieltag (dann entscheiden alle offenen). Ohne Regel ein No-Op.
   try {
@@ -625,7 +637,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   } catch {
     // Wie oben: der Spieltagswechsel steht bereits.
   }
-  // TRANSFERLISTE (TL1, 19.12., Stempel `transferlisteRegel`): die KI-Teams tragen ihre Ueberzaehligen ein, hoechstens 3 je Team; nie beim Klick.
+  // TRANSFERLISTE (TL1, 19.12., Stempel `transferlisteRegel`): die KI-Teams tragen ein, wen sie abgeben wollen; nie beim Klick.
   // Ohne aktive Regel ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
   try {
     fuehreKiTransferlisteAus({ saveId: save.saveId, persistence });
@@ -655,7 +667,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   }
   // VORGEMERKTE KAEUFE (18.12., lib/market/kauf-vormerkung.ts): im Fenster zur Saisonmitte, nach den Verkaeufen (Kasse) und vor der KI.
   try {
-    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
+    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence, durchgang: "vor_angeboten" });
   } catch {
     // Wie oben.
   }
@@ -705,6 +717,12 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // Ohne Regel oder Welt ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
   try {
     fuehreAuslandsAngeboteAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben.
+  }
+  // FESTE VERKÄUFE (22.12.): Einigungen, die auf einen angenommenen Verkauf gewartet haben, jetzt wo er gebucht ist.
+  try {
+    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence, durchgang: "nach_angeboten" });
   } catch {
     // Wie oben.
   }

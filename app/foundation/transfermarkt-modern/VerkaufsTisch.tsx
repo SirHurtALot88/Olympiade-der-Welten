@@ -125,7 +125,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
       <div className="schleier" role="dialog" aria-modal="true" aria-label="Verkaufsfenster" data-testid="tm-verkaufs-tisch">
         <div className="dlg kurz">
           <div className="dk">
-            <em>{preview?.aufloesung ? (vormerkModus ? "Auflösung vormerken" : "Auflösung") : vormerkModus && !mitVermittler ? "Verkauf vormerken" : "Verkauf"}</em>
+            <em>{preview?.aufloesung ? (vormerkModus ? "Auflösung zusagen" : "Auflösung") : vormerkModus && !mitVermittler ? "Verkauf zusagen" : "Verkauf"}</em>
             <h2>{subject.playerName}</h2>
             <span className="sp" />
             {mitVermittler ? null : (
@@ -171,6 +171,8 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                         busy: vermittlung.busy,
                         beauftragen: vermittlung.beauftragen,
                         zurueck: vermittlung.zurueck,
+                        mitZusage: vermittler.mitZusage,
+                        antworte: vermittlung.antworte,
                       } : null}
                       verletzt={istVerletzt(gameState, subject.playerId, teamId)}
                       darfVerwalten={!props.readOnly}
@@ -209,7 +211,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                 ) : null}
                 {vormerkModus && (!mitVermittler || vorgemerkt || preview?.aufloesung) ? (
                   <div className="hin a" data-testid="tm-verkauf-vormerk-hinweis">
-                    <b>{vorgemerkt ? `Vorgemerkt: ${preview?.aufloesung ? "Auflösung" : "Verkauf"} ${vormerkFenster}.` : "Gerade ist kein Transferfenster offen."}</b>{" "}
+                    <b>{vorgemerkt ? `Zugesagt: ${preview?.aufloesung ? "Auflösung" : "Verkauf"} ${vormerkFenster}.` : "Gerade ist kein Transferfenster offen."}</b>{" "}
                     {preview?.aufloesung
                       ? `${subject.playerName} bleibt im Kader, spielt weiter und wird weiter bezahlt. Kein Käufer: ${vormerkFenster} wird der Vertrag aufgelöst, ohne Erlös, mit Abfindung.`
                       : `${subject.playerName} bleibt im Kader, spielt weiter und wird weiter bezahlt. Er geht ${vormerkFenster} zum Wert, den er DANN hat, ohne Abschlag.`}
@@ -236,7 +238,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                       }
                       data-testid={vorgemerkt ? "tm-vormerken-zurueck" : "tm-vormerken"}
                     >
-                      {vorgemerkt ? "Vormerkung zurücknehmen" : `${vormerkFenster[0].toUpperCase()}${vormerkFenster.slice(1)} vormerken`}
+                      {vorgemerkt ? "Zusage zurücknehmen" : `${vormerkFenster[0].toUpperCase()}${vormerkFenster.slice(1)} zusagen`}
                     </button>
                   ) : nurAufloesung || (mitVermittler && !(preview?.aufloesung && !aufloesung)) ? null : (
                     <button type="button" className={`knopf haupt ${kannVerkaufen ? "" : "zu"}`} disabled={!kannVerkaufen} onClick={() => void props.onVerkaufen()} data-testid="tm-verkaufen">

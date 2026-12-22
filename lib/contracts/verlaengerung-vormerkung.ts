@@ -173,8 +173,8 @@ export function fuehreVerlaengerungVormerkungenAus(input: { saveId: string; pers
         type: "transfer" as const,
         message:
           e.ergebnis === "verlaengert"
-            ? `Vorgemerkte Verlängerung ausgeführt: ${wer}, ${bisEinschlText(vertragsEndSaisonFuerSpieler(nachher.gameState, e.playerId, e.teamId))}.`
-            : `Vorgemerkte Verlängerung entfallen: ${wer}, ${vormerkGrundText(e.grund)}.`,
+            ? `Zugesagte Verlängerung ausgeführt: ${wer}, ${bisEinschlText(vertragsEndSaisonFuerSpieler(nachher.gameState, e.playerId, e.teamId))}.`
+            : `Zugesagte Verlängerung entfallen: ${wer}, ${vormerkGrundText(e.grund)}.`,
         createdAt: new Date().toISOString(),
       };
     });
