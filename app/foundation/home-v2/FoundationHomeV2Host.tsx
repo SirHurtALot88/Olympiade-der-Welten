@@ -26,6 +26,7 @@ import FoundationHomeV2Panel from "@/app/foundation/home-v2/FoundationHomeV2Pane
 import type { GameFlowStepStatus } from "@/lib/foundation/game-flow-controller";
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
 import type { SeasonReadinessChecklist } from "@/lib/foundation/season-readiness-checklist";
+import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
 
 type TeamObjective = {
   teamId: string;
@@ -130,7 +131,6 @@ export default function FoundationHomeV2Host({
   triggerGlobalNext,
   navigateHomeTab,
   onNavigateView,
-  scrollToFoundationTarget,
   openPlayerDrawerById,
   office,
 }: FoundationHomeV2HostProps) {
@@ -225,9 +225,10 @@ export default function FoundationHomeV2Host({
         onOpenFinances: () => onNavigateView("finances"),
         onOpenSeason: () => onNavigateView("seasonV2"),
         onOpenInbox: () => onNavigateView("inboxV2"),
+        // Die Vorstandsziele stehen im Office, Reiter Vorstand (der Kader hat keine, Rundgang 3, W11).
         onOpenBoardObjectives: () => {
-          onNavigateView("teams");
-          scrollToFoundationTarget("team-board-objectives");
+          navigateHomeTab("office");
+          fordereOfficeReiterAn("vorstand");
         },
         onOpenPlayer: openPlayerDrawerById,
       }}

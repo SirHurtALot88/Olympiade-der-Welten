@@ -19,7 +19,9 @@
  */
 import { useMemo } from "react";
 
+import { BcPanel } from "@/components/foundation/broadcast/BcPanel";
 import { laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
+import { saisonzielAnzeige, type SaisonzielAnzeige } from "@/lib/board/saisonziel-anzeige";
 import { entscheidetMenschUeberVertraege, offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
@@ -27,8 +29,10 @@ import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-poli
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
 import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
 import { buildSeasonReview } from "@/lib/season/season-review-service";
-import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import type { SeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
+import { formatLocalePoints } from "@/lib/foundation/tabs/home-v2-ui-helpers";
+
+import "./season-finale.css";
 
 export type SeasonFinaleStepState = "done" | "ready" | "blocked" | "busy";
 
@@ -139,7 +143,7 @@ function blockerText(code: string): string {
 function formatValue(value: number | string | null): string {
   if (value == null) return "—";
   if (typeof value === "string") return value;
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  return formatLocalePoints(value, 1);
 }
 
 /**
@@ -219,6 +223,10 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
   const kaufImWechselFenster = transferWechselAktiv(gameState);
   const kaufHinweis = kaufImWechselFenster ? "Gekauft wird, sobald die Verträge entschieden sind." : "Gekauft wird in der neuen Saison, vor dem 1. Spieltag.";
 
+  // Der Server öffnet die Verträge erst nach der gebuchten Saisonabrechnung (`season_end_cash_settlement_pending`). Vorher
+  // bot die Liste den Knopf trotzdem an, und ein Klick tat sichtbar nichts.
+  const abrechnungFehlt = !sellWindowOpen && seasonEndPayoutStatus !== "paid";
+
   // `buildSeasonReview` ist rein und liest nur den GameState — es gibt hier nichts zu
   // laden. Memoisiert, weil es die komplette Saison durchrechnet.
   const review = useMemo(() => buildSeasonReview(gameState), [gameState]);
@@ -231,6 +239,11 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
   const ownRow = ownRankIndex >= 0 ? review.finalTable[ownRankIndex] : null;
   const ownObjectives = activeTeamId ? review.objectiveSettlement.byTeamId?.[activeTeamId] ?? null : null;
   const isChampion = Boolean(activeTeamId && review.championTeam?.id === activeTeamId);
+  // Gezählt wird genau das, was in der Liste steht (auch „in Gefahr" heißt dort „offen").
+  const eigeneZiele = review.objectiveSettlement.rows
+    .filter((row) => row.teamId === activeTeamId)
+    .map((row) => ({ row, anzeige: saisonzielAnzeige({ gameState, teamId: row.teamId, row, abgerechnet: seasonEndPayoutStatus === "paid" }) }));
+  const anzahlZiele = (art: SaisonzielAnzeige["art"]) => eigeneZiele.filter((ziel) => ziel.anzeige.art === art).length;
 
   const steps: Array<{
     key: string;
@@ -307,16 +320,18 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
        * Der Schritt ist erledigt; der Text sagt jetzt, was dadurch moeglich ist, statt den
        * Zustand des Fensters noch einmal zu benennen.
        */
-      detail: gemeinsamesFenster
+      detail: abrechnungFehlt
+        ? `Erst die Saisonabrechnung buchen (Schritt oben), dann lassen sich die Verträge öffnen. ${gemeinsamesFenster ? kaufHinweis : "Gekauft wird in der neuen Saison."}`
+        : gemeinsamesFenster
         ? sellWindowOpen
           ? `Freigeschaltet — du kannst jetzt Verträge verlängern und Spieler verkaufen (Kader und Spielerprofil). ${kaufHinweis}`
           : `Verlängern ist bis dahin gesperrt, Verkaufen geht schon jetzt (Kader und Spielerprofil). Ein Klick schaltet den Saisonwechsel bis zum Verlängern durch. ${kaufHinweis}`
         : sellWindowOpen
           ? "Freigeschaltet — du kannst jetzt Verträge verlängern und Spieler verkaufen. Gekauft wird noch nicht: die Kaufphase kommt in der neuen Saison, vor dem 1. Spieltag."
           : "Verlängern und verkaufen sind bis dahin gesperrt. Ein Klick schaltet den Saisonwechsel bis dorthin durch. Kaufen bleibt zu — das ist ein eigener Schritt in der neuen Saison.",
-      state: sellWindowOpen ? "done" : readOnly ? "blocked" : busy ? "busy" : "ready",
+      state: sellWindowOpen ? "done" : readOnly || abrechnungFehlt ? "blocked" : busy ? "busy" : "ready",
       action:
-        sellWindowOpen || readOnly
+        sellWindowOpen || readOnly || abrechnungFehlt
           ? null
           : { label: gemeinsamesFenster ? "Verträge öffnen" : "Verkäufe & Verträge öffnen", onClick: onOpenTransferWindow },
     },
@@ -338,7 +353,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
               ? "Verträge sind an die KI delegiert: sie verlängert oder gibt frei, sobald die Verträge offen sind."
               : "Über jeden auslaufenden Vertrag ist entschieden."
           : sellWindowOpen
-                ? `Pflicht vor der neuen Saison: je Spieler verlängern (Gehaltsverhandlung) oder freigeben (${vkWegAktivFuer(gameState) ? "ablösefrei" : "Verkauf"}). Ohne Entscheidung startet keine neue Saison.`
+                ? `Pflicht vor der neuen Saison: je Spieler verlängern (Gehaltsverhandlung) oder freigeben. Ob es beim Freigeben eine Ablöse gibt, sagt dir die Rückfrage vorher. Ohne Entscheidung startet keine neue Saison.`
                 : "Pflicht vor der neuen Saison: erst „Verträge öffnen“, dann je Spieler verlängern oder freigeben.",
       state: entscheidungen.length === 0 ? "done" : sellWindowOpen ? "ready" : "blocked",
       // Kein Knopf ins Leere: solange gesperrt ist, was dort zu tun waere, schickt diese Zeile
@@ -398,17 +413,23 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
     },
   ];
 
+  // Der erste offene Pflicht-Schritt mit Knopf ist der nächste; nur er bekommt den goldenen Hauptknopf.
+  // „Spielerentwicklung ansehen" ist nur ein Blick ins Training und hält nichts auf.
+  const naechsterSchritt = steps.find((step) => step.key !== "development" && step.action && step.state === "ready")?.key ?? null;
+
   return (
-    <section className="panel nl-season-finale" id="season-finale" data-testid="season-finale">
+    <section className="bc nl-season-finale" id="season-finale" data-testid="season-finale">
       <header className="nl-season-finale-hero">
-        <span className="nl-season-finale-eyebrow">Saison abgeschlossen</span>
-        <h2>
-          {isChampion
-            ? "Du bist Champion."
-            : ownRow
-              ? `Platz ${ownRankIndex + 1} zum Saisonende`
-              : "Die Saison ist durch"}
-        </h2>
+        <div>
+          <span className="nl-season-finale-eyebrow">Saison abgeschlossen</span>
+          <h2>
+            {isChampion
+              ? "Du bist Meister."
+              : ownRow
+                ? `Platz ${ownRankIndex + 1} zum Saisonende`
+                : "Die Saison ist durch"}
+          </h2>
+        </div>
         <p className="nl-season-finale-sub">
           {review.championTeam
             ? `Meister: ${review.championTeam.name}${
@@ -419,12 +440,10 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
         </p>
       </header>
 
-      {/* AUSZEICHNUNGEN. Die gab es schon lange — `buildSeasonReview` vergibt Champion,
-          Player of the Season, MVS King, PPs King, Best Transfer und Discipline Monster.
-          Sie standen nur im Cockpit und damit faktisch nirgends. */}
+      {/* AUSZEICHNUNGEN. Die gab es schon lange (`buildSeasonReview`: Meister, Spieler der Saison, Kronen, Sterne, Transfer,
+          Disziplin); sie standen nur im Cockpit und damit faktisch nirgends. */}
       {review.awards.length > 0 ? (
-        <div className="nl-season-finale-awards" data-testid="season-finale-awards">
-          <h3>Auszeichnungen</h3>
+        <BcPanel titel="Auszeichnungen" className="nl-season-finale-awards" data-testid="season-finale-awards">
           <ul>
             {review.awards.map((award) => (
               <li key={award.awardId} className={`nl-season-finale-award is-${award.category}`}>
@@ -434,29 +453,35 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
               </li>
             ))}
           </ul>
-        </div>
+        </BcPanel>
       ) : null}
 
       {/* BOARD-ABRECHNUNG. Ein verfehltes Ziel ist hier eine Bilanz, kein Hindernis —
           deshalb steht es als Ergebnis da und nicht als Warnung am Weiter-Knopf. */}
       {ownObjectives ? (
-        <div className="nl-season-finale-board" data-testid="season-finale-board">
-          <h3>Deine Saisonziele</h3>
-          <p>
-            <strong>{ownObjectives.completed}</strong> erfüllt · <strong>{ownObjectives.failed}</strong> verfehlt
-            {ownObjectives.open > 0 ? <> · {ownObjectives.open} offen</> : null}
-          </p>
+        <BcPanel
+          titel="Deine Saisonziele"
+          className="nl-season-finale-board"
+          data-testid="season-finale-board"
+          kopfInhalt={
+            <p className="nl-season-finale-bilanz">
+              <strong>{anzahlZiele("erfuellt")}</strong> erfüllt · <strong>{anzahlZiele("verfehlt")}</strong> verfehlt
+              {anzahlZiele("offen") > 0 ? (
+                <> · {anzahlZiele("offen")} offen{seasonEndPayoutStatus === "paid" ? "" : " bis zur Abrechnung"}</>
+              ) : null}
+              {anzahlZiele("bewertet") > 0 ? <> · {anzahlZiele("bewertet")} bewertet</> : null}
+            </p>
+          }
+        >
           <ul>
-            {review.objectiveSettlement.rows
-              .filter((row) => row.teamId === activeTeamId)
-              .map((row) => (
-                <li key={row.objectiveId ?? row.label} className={`is-${row.status}`}>
-                  <span>{row.label}</span>
-                  <small>{row.status === "completed" ? "erfüllt" : row.status === "failed" ? "verfehlt" : "offen"}</small>
-                </li>
-              ))}
+            {eigeneZiele.map(({ row, anzeige }) => (
+              <li key={row.objectiveId ?? row.label} className={`is-${anzeige.art === "erfuellt" ? "completed" : anzeige.art === "verfehlt" ? "failed" : "open"}`}>
+                <span>{row.label}</span>
+                <small>{anzeige.wort}</small>
+              </li>
+            ))}
           </ul>
-        </div>
+        </BcPanel>
       ) : null}
 
       {/* WAS DER SERVER SAGT. Vorher landete das ausschliesslich im Cockpit — hier sah eine
@@ -477,8 +502,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
         </div>
       ) : null}
 
-      <div className="nl-season-finale-steps" data-testid="season-finale-steps">
-        <h3>Das steht jetzt an</h3>
+      <BcPanel titel="Das steht jetzt an" className="nl-season-finale-steps" data-testid="season-finale-steps">
         <ol>
           {steps.map((step) => (
             <li key={step.key} className={`nl-season-finale-step is-${step.state}`} data-step={step.key}>
@@ -489,7 +513,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
               {step.action ? (
                 <button
                   type="button"
-                  className="primary-button inline-button"
+                  className={step.key === naechsterSchritt ? "bc-btn bc-btn--haupt" : "bc-btn"}
                   disabled={busy || readOnly}
                   onClick={step.action.onClick}
                 >
@@ -512,7 +536,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
                       </span>
                       <button
                         type="button"
-                        className="primary-button inline-button"
+                        className="bc-btn bc-btn--klein"
                         disabled={busy || readOnly || !(sellWindowOpen || eintrag.nachzuholen)}
                         onClick={() => onRenewPlayer({ playerId: eintrag.playerId, playerName: eintrag.name, contractLength: eintrag.laufzeit })}
                         data-testid="season-finale-verlaengern"
@@ -521,7 +545,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
                       </button>
                       <button
                         type="button"
-                        className="inline-button"
+                        className="bc-btn bc-btn--klein"
                         disabled={busy || readOnly || !(sellWindowOpen || eintrag.nachzuholen)}
                         onClick={() => onReleasePlayer({ playerId: eintrag.playerId, playerName: eintrag.name })}
                         data-testid="season-finale-freigeben"
@@ -544,7 +568,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
             </li>
           ))}
         </ol>
-      </div>
+      </BcPanel>
     </section>
   );
 }

@@ -59,6 +59,8 @@ import { usePortraetVorschau, type VorschauDaten } from "@/app/foundation/shared
 import SpaltenGriff from "@/app/foundation/shared/SpaltenGriff";
 import { useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalten-layout";
 import { GrossesProfil } from "@/app/foundation/shared/GrossesProfil";
+import { brauchtKlubVerhandlung, KlubVerhandlung } from "@/app/foundation/transfermarkt-modern/KlubVerhandlung";
+import type { AngebotWeg } from "@/app/foundation/spielerprofil/TabVertrag";
 import { LigaVergleichTafel } from "@/app/foundation/shared/LigaVergleichTafel";
 import { baueLigaVergleich } from "@/lib/market/liga-vergleich";
 import { FitZelle } from "@/app/foundation/shared/FitMarke";
@@ -597,6 +599,10 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const kulisse = einsatzlisteKulisseBild(disziplin);
   const frei = cash ?? 0;
 
+  // Spieler unter Vertrag bei einem anderen Klub gehen ins Klub-Fenster, nicht an den Kauftisch für Vereinslose.
+  const klubVerhandlungId =
+    dialog?.art === "kauf" && dialog.id && props.profilHost && brauchtKlubVerhandlung(props.profilHost.gameState, props.angebotWeg, dialog.id) ? dialog.id : null;
+
   return (
     <div className="tmk" data-testid="transfermarkt-modern" ref={wurzelRef} style={hoehe != null ? ({ ["--tmk-hoehe" as string]: `${hoehe}px` } as React.CSSProperties) : undefined}>
       <SeitenInfo seite="transfermarkt" />
@@ -1000,7 +1006,16 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
         />
       )}
 
-      {dialog?.art === "kauf" && (() => {
+      {klubVerhandlungId && props.angebotWeg && props.profilHost ? (
+        <KlubVerhandlung
+          hostProps={props.profilHost}
+          playerId={klubVerhandlungId}
+          weg={props.angebotWeg}
+          onZu={() => { setDialog(null); props.onCloseOfferPanel?.(); }}
+        />
+      ) : null}
+
+      {dialog?.art === "kauf" && !klubVerhandlungId && (() => {
         const z = zeilen.find((x) => x.item.playerId === dialog.id);
         if (!z) return null;
         const d = dialogDatenFuerKauf(z);

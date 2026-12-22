@@ -27,6 +27,8 @@ const TRANSFER_QUELLE: Record<string, string> = {
   contract_dissolution_accepted: "Vertragsauflösung",
   contract_dissolution_offer: "Vertragsauflösung",
   manual_player_release: "Entlassung",
+  ai_player_release: "Entlassung",
+  manual_contract_expiry: "Vertragsende",
   // Automatik (Saisonlauf, KI, Admin): die internen Namen stehen auch in schon gespeicherten Buchungen.
   admin_preseason_minimum_roster_refill_buy: "Kader aufgefüllt vor Saisonstart",
   admin_contract_minimum_roster_refill_buy: "Kader aufgefüllt nach Vertragsende",
