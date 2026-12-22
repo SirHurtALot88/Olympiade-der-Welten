@@ -3,6 +3,7 @@
  * Kapitaens-Moment. Rechnet NICHTS eigenes: jede Zahl kommt aus `kapitaens-profil-rechner.ts`, `kapitaens-binde.ts`, `kapitaens-form.ts` bzw.
  * der Moral-Rechnung (gezeigt = gebucht). Texte geschlechtsrichtig ueber `kapitaens-sprache.ts`.
  */
+import { kapitaenVerletztFuer } from "@/lib/resolve/kapitaen-verletzt";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getCachedPlayerRatingContractMap, mvsAlsGuete } from "@/lib/foundation/player-rating-contract";
 import { istEinsetzbar } from "@/lib/fatigue/fatigue-injury-service";
@@ -180,7 +181,7 @@ export function formHinweis(gameState: GameState, teamId: string, kandidat: Kapi
   return {
     roh,
     gedeckelt,
-    text: `Gold zählt als Form in der Wertung: zusammen höchstens +3,0 Form je Spieler${deckel}, voll nur, wenn ${kandidat.name} selbst aufgestellt ist, sonst halb.${wechsel}`,
+    text: `Gold zählt als Form in der Wertung: zusammen höchstens +3,0 Form je Spieler${deckel}, voll nur, wenn ${kandidat.name} selbst aufgestellt ist, sonst halb${kapitaenVerletztFuer(gameState) === "neu" ? " (verletzt und ohne fitten Vize gar nicht)" : ""}.${wechsel}`,
   };
 }
 

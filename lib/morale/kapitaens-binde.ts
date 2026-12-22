@@ -173,6 +173,8 @@ export type KapitaensBinde = {
   vize: Player | null;
   /** Wer heute die Binde traegt (Kapitaen, oder der Vize, solange der Kapitaen verletzt ist oder das Team verlassen hat). */
   traeger: Player;
+  /** Ist der Traeger heute einsatzfaehig? `false` nur, wenn der Kapitaen ausfaellt und kein fitter Vize da ist. */
+  traegerFit: boolean;
   vertretung: boolean;
   /** Nicht ernannt: der Vorschlag traegt die Binde, die Spieltagsbuchung ernennt ihn fest. */
   vorschlag: boolean;
@@ -228,7 +230,7 @@ function rechneBinde(gameState: GameState, teamId: string, md: string | null): K
     traeger = vize;
     vertretung = true;
   }
-  if (!traeger && kapitaen) traeger = kapitaen; // verletzt, kein Vize: die Binde bleibt bei ihm, seine Form-Wirkungen entfallen (nicht aufgestellt)
+  if (!traeger && kapitaen) traeger = kapitaen; // verletzt, kein Vize: die Binde bleibt bei ihm; Form-Wirkungen siehe Regel `kapitaenVerletzt` (kapitaens-form.ts)
   if (!traeger) {
     // Kapitaen hat das Team verlassen und kein Vize: der Vorschlag ohne ihn traegt die Binde (wird bei der Buchung ernannt).
     const v = kapitaensVorschlag(gameState, teamId, { ohneSpielerId: record?.playerId ?? null });
@@ -248,6 +250,7 @@ function rechneBinde(gameState: GameState, teamId: string, md: string | null): K
     kapitaen: kapitaen ?? traeger,
     vize: vize && vize.id !== (kapitaen ?? traeger).id ? vize : null,
     traeger,
+    traegerFit: fit(traeger),
     vertretung,
     vorschlag,
     halb,
