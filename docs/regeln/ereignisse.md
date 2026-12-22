@@ -56,6 +56,8 @@ Gebaut: T01, T02, T05, T06, T07, T10, T12, T17, T18, T19, T29. Die Zahl der Brie
 - **Vorrang:** dringende Anlässe (Kapitän fällt aus, Liebling verkauft, Vorstand, Kapitän in der Kritik, Stimmung im Keller) gehen vor, der Rest wechselt je Klub. „Eine ruhige Woche“ wartet bis zu zwei Spieltage auf einen echten Anlass.
 - **Versprechen ohne Einsätze** (`wette`): Rang bis Spieltag 15 (gehalten Vertrauen +0,2, gebrochen −0,5) oder ein Neuzugang bis Spieltag X (gebrochen Fans −4 %).
 - **KI:** wählt nach dem Charakter ihres Sportchefs (`gmGewichte`), zahlt erst ab 20 C Kasse. Delegierte Manager nie mit Geld, Versprechen oder Kapitänswechsel.
+- **Ohne Antwort ist nie die beste Wahl** (22.12., Test in `tests/ereignisse-team.test.ts`): die Standardantwort hat immer eine bessere Antwort ohne Geld neben sich.
+- **Ersatz versprochen (T18):** zählt nur ein Neuzugang, dessen „Stärke heute“ höchstens 5 Punkte unter dem Verkauften liegt.
 - **Kapitänswechsel** aus einem Brief ist der echte Wechsel mit seinem Moralpreis, höchstens einer je Saison.
 
 ## Wo was liegt

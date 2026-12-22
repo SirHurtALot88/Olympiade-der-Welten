@@ -95,9 +95,10 @@ export function teamKiOption(gameState: GameState, eintrag: EreignisEintrag, tea
       const abstand = (ligaRaenge(gameState).get(team.teamId)?.rang ?? 99) - (rangZiel(gameState, team.teamId) ?? 0);
       if (abstand <= g.wetteAbstand) return versprechen.id;
     } else if (wette?.art === "wette") {
-      // Ein Klub, der ohnehin noch kaufen will, verspricht Ersatz.
+      // Ein Klub, der ohnehin noch kaufen will und sich einen gleichwertigen Spieler leisten kann, verspricht Ersatz.
       const soll = gameState.teamIdentities?.find((i) => i.teamId === team.teamId)?.playerOpt ?? 0;
-      if (kader(gameState, team.teamId).length < soll && (team.cash ?? 0) >= KI_GIBT_AB_KASSE) return versprechen.id;
+      const preis = gameState.players.find((p) => p.id === eintrag.spielerId)?.marketValue ?? 0;
+      if (kader(gameState, team.teamId).length < soll && (team.cash ?? 0) >= Math.max(KI_GIBT_AB_KASSE, preis)) return versprechen.id;
     }
   }
   const beste = optionen
@@ -117,7 +118,7 @@ export function rechneWettenAb(gameState: GameState, gewertet: number): GameStat
     const w = e.wette;
     if (e.seasonId !== saison || !w || w.status !== "offen") continue;
     let status: "offen" | "gehalten" | "gebrochen" = "offen";
-    if (w.art === "kauf") status = kaeufeDieserSaison(stand, e.teamId) > (w.kaeufeVorher ?? 0) ? "gehalten" : gewertet >= w.bisSpieltag ? "gebrochen" : "offen";
+    if (w.art === "kauf") status = kaeufeDieserSaison(stand, e.teamId, w.minStaerke) > (w.kaeufeVorher ?? 0) ? "gehalten" : gewertet >= w.bisSpieltag ? "gebrochen" : "offen";
     else if (gewertet >= w.bisSpieltag) status = (ligaRaenge(stand).get(e.teamId)?.rang ?? 99) <= (w.zielRang ?? 0) ? "gehalten" : "gebrochen";
     if (status === "offen") continue;
     const punkte = w[status];

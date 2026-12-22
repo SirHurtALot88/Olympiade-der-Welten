@@ -211,8 +211,9 @@ const T05: EreignisVorlage = {
           ],
         },
         { id: "fokus", label: "Fokus halten", detail: `Nur ${kapitaen.name} darf ein paar Worte sagen.`, folgen: [moralFolge(gameState, teamId, kapitaen, "rede")] },
+        { id: "warten", label: "Nicht antworten", detail: "Die Kabine wartet vergeblich auf ein Ja.", folgen: [{ art: "moral", spielerIds: k.map((p) => p.id), punkte: -1, wer: "Kader", grund: "bekommt keine Antwort" }] },
       ],
-      standardOptionId: "fokus",
+      standardOptionId: "warten",
     };
   },
 };
@@ -236,7 +237,7 @@ const T06: EreignisVorlage = {
     if (Math.abs(spieltag - (laenge / 2 + 1)) <= 1) {
       optionen.push({ id: "fahrt", label: "Mannschaftsfahrt", detail: "Drei Tage raus aus allem. Geht nur zur Saisonmitte.", geste: "teamabend", folgen: [{ art: "kasse", betrag: 2, an: STADT }, { art: "moral", spielerIds: alle, punkte: 6, wer: "Kader" }, ...streitEndeFolgen(gameState, k)] });
     }
-    optionen.push({ id: "nichts", label: "Nichts tun", detail: "Ihr macht weiter wie bisher.", folgen: [] });
+    optionen.push({ id: "nichts", label: "Nichts tun", detail: "Ihr macht weiter wie bisher.", folgen: [{ art: "moral", spielerIds: alle, punkte: -1, wer: "Kader", grund: "fühlt sich alleingelassen" }] });
     return {
       titel: "Die Stimmung ist im Keller",
       text: [

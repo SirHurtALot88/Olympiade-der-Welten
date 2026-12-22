@@ -8,7 +8,7 @@ import { offenerStreit } from "@/lib/ereignisse/streit";
 import { ereignisseNachSpieltag, halbserieVon, stelleBriefZu } from "@/lib/ereignisse/takt";
 import { teamKandidaten, teamKiOption } from "@/lib/ereignisse/takt-team";
 import type { EreignisKontext, EreignisNr } from "@/lib/ereignisse/katalog";
-import type { EreignisEintrag } from "@/lib/ereignisse/typen";
+import type { EreignisEintrag, EreignisFolge } from "@/lib/ereignisse/typen";
 
 const TAGE = Array.from({ length: 20 }, (_, i) => `season-1-md-${i + 1}`);
 /** A-A und D-L sind nach der Beziehungs-Tabelle Erzrivalen (Derby). */
@@ -147,7 +147,7 @@ describe("Team-Ereignisse: die ersten acht", () => {
 
   it("T02 Streit: Bankspieler gegen Stammspieler derselben Klasse", () => {
     const gs = zustellen("T02", { bank: [p(2)] });
-    pruefeAlleAntworten(gs, ["schlichten", "bank", "stamm", "ansage"]);
+    pruefeAlleAntworten(gs, ["schlichten", "bank", "stamm", "ansage", "laufen"]);
     expect(brief(gs).spielerId).toBe(p(2));
     expect(keinAnlass("T02", {})).toBeNull();
   });
@@ -155,7 +155,7 @@ describe("Team-Ereignisse: die ersten acht", () => {
   it("T10 Kapitaen in der Kritik: vier Niederlagen und Formtief, der Wechsel nimmt den echten Weg", () => {
     const lage = { niederlagen: [5, 6, 7, 8], form: { [p(1)]: 20 } };
     const gs = zustellen("T10", lage);
-    pruefeAlleAntworten(gs, ["stuetzen", "vize", "abstimmen"]);
+    pruefeAlleAntworten(gs, ["stuetzen", "vize", "abstimmen", "schweigen"]);
     const nach = beantworteEreignis(gs, { eintragId: brief(gs).id, optionId: "vize", von: "mensch", saveId: "s" }).gameState;
     const record = nach.teamCaptains!.find((k) => k.teamId === HEIM)!;
     expect(record.playerId).toBe(p(4));
@@ -177,7 +177,7 @@ describe("Team-Ereignisse: die ersten acht", () => {
 
   it("T12 Zeichen an den Vorstand: Zusage wird nach dem Spieltag abgerechnet", () => {
     const gs = zustellen("T12");
-    pruefeAlleAntworten(gs, ["zusagen", "ehrlich"]);
+    pruefeAlleAntworten(gs, ["zusagen", "ehrlich", "schweigen"]);
     const zugesagt = beantworteEreignis(gs, { eintragId: brief(gs).id, optionId: "zusagen", von: "mensch", saveId: "s" }).gameState;
     expect(brief(zugesagt).wette).toMatchObject({ art: "rang", zielRang: 1, bisSpieltag: 15, status: "offen" });
     const gebrochen = ereignisseNachSpieltag(zugesagt, { saveId: "s", gewertet: 15, naechster: null });
@@ -207,7 +207,17 @@ describe("Team-Ereignisse: die ersten acht", () => {
     const gebrochen = ereignisseNachSpieltag(zugesagt, { saveId: "s", gewertet: bis, naechster: null });
     expect(brief(gebrochen).wette!.status).toBe("gebrochen");
     expect(fans(gebrochen)).toBeLessThan(fans(zugesagt));
-    const mitKauf: GameState = { ...zugesagt, transferHistory: [...zugesagt.transferHistory, { id: "k1", playerId: "neu-1", seasonId: "season-1", transferType: "buy", toTeamId: HEIM } as never] };
+    const min = brief(zugesagt).wette!.minStaerke!;
+    expect(min).toBe(94);
+    expect(brief(gs).optionen![0]!.detail).toContain(`mindestens Stärke ${min}`);
+    const gekauft = (rating: number): GameState => ({
+      ...zugesagt,
+      players: [...zugesagt.players, { id: "neu-1", name: "Neu", rating, marketValue: 5, traitsPositive: [], traitsNegative: [] } as never],
+      transferHistory: [...zugesagt.transferHistory, { id: "k1", playerId: "neu-1", seasonId: "season-1", transferType: "buy", toTeamId: HEIM } as never],
+    });
+    // Ein schwacher Neuzugang erfuellt das Versprechen nicht.
+    expect(brief(ereignisseNachSpieltag(gekauft(min - 1), { saveId: "s", gewertet: bis, naechster: null })).wette!.status).toBe("gebrochen");
+    const mitKauf = gekauft(min);
     const gehalten = ereignisseNachSpieltag(mitKauf, { saveId: "s", gewertet: 9, naechster: null });
     expect(brief(gehalten).wette!.status).toBe("gehalten");
     expect(fans(gehalten)).toBe(fans(zugesagt));
@@ -216,7 +226,7 @@ describe("Team-Ereignisse: die ersten acht", () => {
 
   it("T19 Derby-Woche: nur gegen den Erzrivalen", () => {
     const gs = zustellen("T19");
-    pruefeAlleAntworten(gs, ["marsch", "normal"]);
+    pruefeAlleAntworten(gs, ["marsch", "normal", "schweigen"]);
     const ohne = spielstand();
     const freundlich: GameState = { ...ohne, seasonState: { ...ohne.seasonState, schedule: [] } };
     expect(stelleBriefZu(freundlich, ctx(freundlich), "T19", "team", team(freundlich))).toBeNull();
@@ -224,7 +234,7 @@ describe("Team-Ereignisse: die ersten acht", () => {
 
   it("T29 Kapitaen faellt aus: nur bei mindestens drei Spieltagen oder Verkauf", () => {
     const gs = zustellen("T29", { verletzt: [{ id: p(1), bis: TAGE[AM + 2]! }] });
-    pruefeAlleAntworten(gs, ["vize", "wahl", "kandidat"]);
+    pruefeAlleAntworten(gs, ["vize", "wahl", "kandidat", "offen"]);
     expect(keinAnlass("T29", { verletzt: [{ id: p(1), bis: TAGE[AM]! }] })).toBeNull();
     expect(keinAnlass("T29", {})).toBeNull();
     // Schon gewechselt: kein zweiter Wechsel, also kein Brief.
@@ -248,6 +258,27 @@ describe("Team-Ereignisse: Mannschaftsfahrt, Takt und KI", () => {
     const danach = [p(5), p(6)] as const;
     expect(beziehungsWert(eintragVon(nach.seasonState.spielerBeziehungen, danach[0], danach[1]))).toBeGreaterThanOrEqual(-10);
     expect(offenerStreit(nach, [{ id: p(5), name: "a" }, { id: p(6), name: "b" }])).toBeNull();
+  });
+
+  it("ohne Antwort ist nie die beste Wahl: es gibt immer eine bessere Antwort ohne Geld", () => {
+    const faelle: [EreignisNr, Extra][] = [
+      ["T01", {}], ["T02", { bank: [p(2)] }], ["T10", { niederlagen: [5, 6, 7, 8], form: { [p(1)]: 20 } }], ["T12", {}],
+      ["T17", { niederlagen: [5, 6, 7, 8] }], ["T18", { verkauft: "weg-1" }], ["T19", {}], ["T29", { verletzt: [{ id: p(1), bis: TAGE[AM + 2]! }] }],
+    ];
+    const wert = (folgen: EreignisFolge[]) =>
+      folgen.reduce((s, f) => {
+        if (f.art === "fans") return s + f.prozent;
+        if (f.art === "moral") return s + 0.5 * f.punkte * f.spielerIds.length;
+        if (f.art === "vertrauen") return s + 10 * f.punkte;
+        if (f.art === "beziehung") return s + 0.2 * f.paare.reduce((x, paar) => x + paar.punkte, 0);
+        return s;
+      }, 0);
+    for (const [nr, extra] of faelle) {
+      const e = brief(zustellen(nr, extra));
+      const standard = e.optionen!.find((o) => o.id === e.standardOptionId)!;
+      const besser = e.optionen!.filter((o) => o.id !== standard.id && !o.folgen.some((f) => f.art === "kasse") && wert(o.folgen) > wert(standard.folgen));
+      expect(besser.length, nr).toBeGreaterThan(0);
+    }
   });
 
   it("dringende Anlaesse gehen vor, ein schon gehabter Brief kommt nicht wieder, die ruhige Woche wartet", () => {

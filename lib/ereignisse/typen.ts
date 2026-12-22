@@ -30,7 +30,7 @@ export type EreignisFolge =
  * `rang`: bis Spieltag `bisSpieltag` mindestens Rang `zielRang` (gehalten/gebrochen in Vertrauens-Punkten).
  * `kauf`: bis dahin ein neuer Spieler (gebrochen in Fans-Prozent).
  */
-export type EreignisWetteVorgabe = { art: "rang" | "kauf"; bisSpieltag: number; zielRang?: number; kaeufeVorher?: number; gehalten: number; gebrochen: number };
+export type EreignisWetteVorgabe = { art: "rang" | "kauf"; bisSpieltag: number; zielRang?: number; kaeufeVorher?: number; minStaerke?: number; gehalten: number; gebrochen: number };
 
 export type EreignisWette = EreignisWetteVorgabe & { status: "offen" | "gehalten" | "gebrochen"; geschlossenSpieltag?: number };
 

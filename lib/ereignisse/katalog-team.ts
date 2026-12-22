@@ -7,7 +7,8 @@
  *   T02      „Beide zum Sondertraining“ heisst „Klare Ansage an beide“, weil es kein Sondertraining gibt.
  *   T10/T29  ein Kapitaenswechsel ist der echte Wechsel mit seinem Moralpreis (+6 Binde, Abgesetzter, Kader −3 fuer zwei Spieltage).
  *   T12      „Ziel senken lassen“ entfaellt: Vorstandsziele lassen sich nicht nachtraeglich aendern.
- *   T18      das Versprechen heisst „bis Spieltag X kommt ein Neuer“ (Transferfenster; Vertragslose gehen immer).
+ *   T18      das Versprechen heisst „bis Spieltag X kommt ein Neuer“ (Transferfenster; Vertragslose gehen immer), ab Staerke des Verkauften minus 5.
+ *   alle     ohne Antwort ist nie die beste Wahl (22.12.): T02, T10, T12, T19, T29 haben dafuer eine eigene Standardantwort, T05 und T06 ebenso.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
@@ -19,6 +20,7 @@ import { aufgestelltAm, kader, kassenKachel, moralVon, STADT, teamName, type Kad
 import type { EreignisVorlage } from "@/lib/ereignisse/katalog";
 import type { EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 import { traitsVon } from "@/lib/market/kaderrolle";
+import { staerkeVon } from "@/lib/marktwert/marktwert-spielstand";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { formToStufe } from "@/lib/morale/form-moral-modifikator";
 import { gespeicherterKapitaen, kapitaensBindeFuer, anzahlGebuchterSpieltage } from "@/lib/morale/kapitaens-binde";
@@ -30,6 +32,8 @@ import { buildTeamRivalryLedger } from "@/lib/rivalries/team-rivalries";
 import { findeSpieltagsFixtures } from "@/lib/resolve/battle-mode-pps-duell";
 
 const ZUSCHAUER = "an die Zuschauer";
+const ZAHLWORT = ["Null", "Eine", "Zwei", "Drei", "Vier", "Fünf", "Sechs", "Sieben", "Acht", "Neun", "Zehn", "Elf", "Zwölf"];
+const niederlagenSatz = (n: number) => `${ZAHLWORT[n] ?? n} Niederlagen in Folge`;
 
 
 /* ---------- Charakter und Wichtigkeit (wie lib/ereignisse/charakter.ts, Anlaesse der Kabine) ---------- */
@@ -166,12 +170,12 @@ function kapitaenFolge(neu: KaderSpieler): EreignisFolge {
 }
 
 /** Der Preis eines Wechsels, genau wie ihn die Moral-Rechnung danach nimmt (lib/morale/player-morale-service.ts). */
-function wechselPreis(gameState: GameState, neu: KaderSpieler, alt: KaderSpieler | null): string {
+function wechselPreis(gameState: GameState, neu: KaderSpieler, alt: KaderSpieler | null, verletzt = false): string {
   const teile = ["Wer neu übernimmt, bekommt Moral +6"];
   if (alt && alt.id !== neu.id) {
     const zuege = traitsVon(alt.player);
     const abzug = zuege.some((z) => z === "egomaniac" || z === "diva") ? 15 : zuege.some((z) => z === "ambitious" || z === "eloquent") ? 12 : 5;
-    teile.push(`${alt.name} verliert durch die Absetzung ${abzug} Moral`);
+    teile.push(verletzt ? `${alt.name} ist enttäuscht, die Binde zu verlieren: Moral −${abzug}` : `${alt.name} verliert durch die Absetzung ${abzug} Moral`);
   }
   if (anzahlGebuchterSpieltage(gameState) > 0) teile.push("der Kader hat zwei Spieltage lang Moral −3");
   return `${teile.join(", ")}.`;
@@ -299,8 +303,14 @@ const T02: EreignisVorlage = {
           detail: "Schluss damit, und zwar heute.",
           folgen: [teamMoral(gameState, teamId, bank, "ansage"), teamMoral(gameState, teamId, stamm, "ansage"), { art: "vertrauen", punkte: 0.1 }],
         },
+        {
+          id: "laufen",
+          label: "Laufen lassen",
+          detail: "Der Streit schwelt weiter.",
+          folgen: [teamMoral(gameState, teamId, bank, "laufen"), teamMoral(gameState, teamId, stamm, "laufen"), beziehungFolge(bank, stamm, -5)],
+        },
       ],
-      standardOptionId: "schlichten",
+      standardOptionId: "laufen",
     };
   },
 };
@@ -352,18 +362,27 @@ const T10: EreignisVorlage = {
       }
     }
     if (optionen.length < 2) return null;
+    optionen.push({
+      id: "schweigen",
+      label: "Nichts dazu sagen",
+      detail: "Du lässt die Frage im Raum stehen.",
+      folgen: [
+        teamMoral(gameState, teamId, kapitaen, "laufen"),
+        { art: "moral", spielerIds: k.filter((p) => p.id !== kapitaen.id).map((p) => p.id), punkte: -1, wer: "Rest des Kaders", grund: "wartet auf ein Wort" },
+      ],
+    });
     return {
       spielerId: kapitaen.id,
       titel: `${kapitaen.name} steht in der Kritik`,
       text: [
-        `Vier Spieltage hintereinander ist wenig zusammengekommen, und ${kapitaen.name} selbst ist nicht in Form. Im Umfeld fragen die Ersten, ob die Binde noch am richtigen Arm sitzt.`,
+        `${niederlagenSatz(niederlagenInFolge(gameState, teamId, spieltag))}, und ${kapitaen.name} ist selbst nicht in Form. Im Umfeld fragen die Ersten, ob die Binde noch am richtigen Arm sitzt.`,
       ],
       kacheln: [
         { label: "Niederlagen in Folge", wert: String(niederlagenInFolge(gameState, teamId, spieltag)) },
         { label: `Moral ${kapitaen.name}`, wert: String(Math.round(moralVon(gameState, kapitaen.id))) },
       ],
       optionen,
-      standardOptionId: "stuetzen",
+      standardOptionId: "schweigen",
     };
   },
 };
@@ -409,8 +428,9 @@ const T12: EreignisVorlage = {
           ],
         },
         { id: "ehrlich", label: "Ehrlich bleiben", detail: "Du versprichst nichts, was du nicht sicher halten kannst.", folgen: [] },
+        { id: "schweigen", label: "Nicht antworten", detail: "Der Vorstand wartet auf ein Wort, das nicht kommt.", folgen: [{ art: "vertrauen", punkte: -0.1 }] },
       ],
-      standardOptionId: "ehrlich",
+      standardOptionId: "schweigen",
     };
   },
 };
@@ -439,7 +459,7 @@ const T17: EreignisVorlage = {
       titel: "Die Fans machen ihrem Ärger Luft",
       text: [
         tief
-          ? `Seit ${serie} Spieltagen kommt kaum etwas zusammen. Vor der Halle hängt ein Spruchband, und die Kurve will eine Antwort.`
+          ? `${niederlagenSatz(serie)}. Vor der Halle hängt ein Spruchband, und die Kurve will eine Antwort.`
           : `Ihr steht auf Rang ${rang!.rang}, erwartet hatten die Leute etwa Rang ${erwartet}. Vor der Halle hängt ein Spruchband, und die Kurve will eine Antwort.`,
       ],
       kacheln: [kassenKachel(gameState, teamId), { label: "Fans heute", wert: Math.round(stand.fanbasis).toLocaleString("de-DE") }],
@@ -463,11 +483,23 @@ const T17: EreignisVorlage = {
 
 /* ---------- T18 Liebling verkauft ---------- */
 
-/** Neuzugaenge dieser Saison: Kaeufe im Verlauf und bereits zugesagte Kaeufe. */
-export function kaeufeDieserSaison(gameState: GameState, teamId: string): number {
-  const gekauft = (gameState.transferHistory ?? []).filter((t) => t.seasonId === gameState.season.id && t.transferType === "buy" && t.toTeamId === teamId).length;
-  const zugesagt = (gameState.seasonState.kaufVormerkungen ?? []).filter((v) => v.teamId === teamId && v.seasonId === gameState.season.id && v.zusage).length;
-  return gekauft + zugesagt;
+/** So viele Punkte Staerke darf der versprochene Ersatz hoechstens unter dem Verkauften liegen. */
+export const ERSATZ_ABSTAND = 5;
+
+/** Die Staerke, wie sie im Spielerprofil als „Staerke heute“ steht. */
+function ersatzStaerke(p: Player): number {
+  return Math.round(staerkeVon(p) ?? p.rating ?? 0);
+}
+
+/** Neuzugaenge dieser Saison ab `minStaerke`: Kaeufe im Verlauf und bereits zugesagte Kaeufe. */
+export function kaeufeDieserSaison(gameState: GameState, teamId: string, minStaerke = 0): number {
+  const gekauft = (gameState.transferHistory ?? []).filter((t) => t.seasonId === gameState.season.id && t.transferType === "buy" && t.toTeamId === teamId).map((t) => t.playerId);
+  const zugesagt = (gameState.seasonState.kaufVormerkungen ?? []).filter((v) => v.teamId === teamId && v.seasonId === gameState.season.id && v.zusage).map((v) => v.playerId);
+  return [...new Set([...gekauft, ...zugesagt])].filter((id) => {
+    if (minStaerke <= 0) return true;
+    const p = gameState.players.find((x) => x.id === id);
+    return !!p && ersatzStaerke(p) >= minStaerke;
+  }).length;
 }
 
 /** Der zuletzt verkaufte Fan-Liebling: Wesenszug „Fan Favorite“ oder so stark wie einer der drei Besten von heute. */
@@ -500,6 +532,7 @@ const T18: EreignisVorlage = {
     const laenge = gameState.season.matchdayIds?.length || 20;
     const mitte = Math.floor(laenge / 2);
     const bis = spieltag <= mitte ? mitte + 1 : Math.min(laenge, spieltag + 4);
+    const min = Math.max(0, ersatzStaerke(p) - ERSATZ_ABSTAND);
     return {
       spielerId: p.id,
       titel: `Die Kurve vermisst ${p.name}`,
@@ -509,13 +542,13 @@ const T18: EreignisVorlage = {
         {
           id: "ersatz",
           label: "Ersatz versprechen",
-          detail: `Bis Spieltag ${bis} kommt ein Neuer. Vertragslose Spieler kannst du jederzeit holen.`,
+          detail: `Bis Spieltag ${bis} kommt ein Neuer mit mindestens Stärke ${min}, also höchstens ${ERSATZ_ABSTAND} Punkte unter ${p.name}. Vertragslose Spieler kannst du jederzeit holen.`,
           folgen: [
             { art: "fans", prozent: -1 },
             {
               art: "wette",
-              wette: { art: "kauf", bisSpieltag: bis, kaeufeVorher: kaeufeDieserSaison(gameState, teamId), gehalten: 0, gebrochen: -4 },
-              satz: `Versprechen: ein Neuer bis Spieltag ${bis}, sonst Fans −4 %`,
+              wette: { art: "kauf", bisSpieltag: bis, minStaerke: min, kaeufeVorher: kaeufeDieserSaison(gameState, teamId, min), gehalten: 0, gebrochen: -4 },
+              satz: `Versprechen: ein Neuer ab Stärke ${min} bis Spieltag ${bis}, sonst Fans −4 %`,
             },
           ],
         },
@@ -568,9 +601,10 @@ const T19: EreignisVorlage = {
             { art: "moral", spielerIds: kader(gameState, teamId).map((p) => p.id), punkte: 1, wer: "Kader" },
           ],
         },
-        { id: "normal", label: "Normal vorbereiten", detail: "Ein Spiel wie jedes andere.", folgen: [] },
+        { id: "normal", label: "Normal vorbereiten", detail: "Du sagst der Kurve, dass es ein Spiel wie jedes andere wird.", folgen: [] },
+        { id: "schweigen", label: "Nicht antworten", detail: "Die Kurve hört nichts von euch.", folgen: [{ art: "fans", prozent: -1 }] },
       ],
-      standardOptionId: "normal",
+      standardOptionId: "schweigen",
     };
   },
 };
@@ -612,8 +646,8 @@ const T29: EreignisVorlage = {
       {
         id: "vize",
         label: `${traeger.name} trägt die Binde`,
-        detail: alt ? `${traeger.name} übernimmt, solange ${altName} fehlt. Sonst ändert sich nichts.` : `${traeger.name} behält die Binde. Sonst ändert sich nichts.`,
-        folgen: [],
+        detail: alt ? `Du sagst der Kabine, dass ${traeger.name} übernimmt, solange ${altName} fehlt.` : `Du sagst der Kabine, dass ${traeger.name} vorangeht.`,
+        folgen: [{ art: "moral", spielerIds: [traeger.id], punkte: 2, wer: traeger.name, grund: "hat jetzt Klarheit" }],
       },
     ];
     if (wahl) {
@@ -621,7 +655,7 @@ const T29: EreignisVorlage = {
       optionen.push({
         id: "wahl",
         label: "Die Kabine wählt",
-        detail: `So wie die Kabine heute steht, wird es ${wahl.name}. ${wechselPreis(gameState, wahl, alt)}`,
+        detail: `So wie die Kabine heute steht, wird es ${wahl.name}. ${wechselPreis(gameState, wahl, alt, true)}`,
         folgen: [
           kapitaenFolge(wahl),
           { art: "moral", spielerIds: [wahl.id], punkte: 5, wer: wahl.name, grund: "von der Kabine gewählt" },
@@ -635,7 +669,7 @@ const T29: EreignisVorlage = {
       optionen.push({
         id: "kandidat",
         label: `${kandidat.name} ernennen`,
-        detail: `Du legst selbst fest, wer die Binde trägt. ${wechselPreis(gameState, kandidat, alt)}`,
+        detail: `Du legst selbst fest, wer die Binde trägt. ${wechselPreis(gameState, kandidat, alt, true)}`,
         folgen: [
           kapitaenFolge(kandidat),
           teamMoral(gameState, teamId, kandidat, "gestuetzt"),
@@ -644,6 +678,12 @@ const T29: EreignisVorlage = {
       });
     }
     if (optionen.length < 2) return null;
+    optionen.push({
+      id: "offen",
+      label: "Offen lassen",
+      detail: "Keiner weiß so recht, wer das Sagen hat.",
+      folgen: [{ art: "moral", spielerIds: k.map((p) => p.id), punkte: -1, wer: "Kader", grund: "wartet auf eine Ansage" }],
+    });
     return {
       spielerId: alt?.id ?? traeger.id,
       titel: alt ? `${altName} fällt länger aus` : "Ihr habt keinen Kapitän mehr",
@@ -651,11 +691,11 @@ const T29: EreignisVorlage = {
         alt
           ? `${altName} fehlt noch mindestens drei Spieltage. Die Binde liegt vorerst bei ${traeger.name}.`
           : `${altName} hat den Klub verlassen. Die Binde liegt vorerst bei ${traeger.name}.`,
-        "Du kannst es so lassen oder die Frage jetzt entscheiden. Ein neuer Kapitän ist in dieser Saison nur einmal möglich.",
+        "Du kannst den Vertreter bestätigen oder die Frage neu entscheiden. Ein neuer Kapitän ist in dieser Saison nur einmal möglich.",
       ],
       kacheln: alt ? [{ label: "Fehlt noch", wert: `${fehlt} Spieltage` }] : [],
       optionen,
-      standardOptionId: "vize",
+      standardOptionId: "offen",
     };
   },
 };

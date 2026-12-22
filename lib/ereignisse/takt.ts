@@ -49,6 +49,9 @@ const KI_GIBT_GELD_AUS: Partial<Record<string, { optionId: string; abKasse: numb
   L12: { optionId: "mitfeiern", abKasse: 20 },
 };
 
+/** Ohne Geld antwortet die KI trotzdem, statt den Brief liegen zu lassen (die Standardantwort ist nie die beste). */
+const KI_SONST: Partial<Record<string, string>> = { T05: "fokus" };
+
 /** Briefe, deren Folgen vom Spieler abhaengen: hier waehlt die KI die beste Antwort nach genau den Zahlen, die auch der Manager sieht. */
 const KI_RECHNET = new Set(["S16", "L18"]);
 /** Unter dieser Kasse gibt ein KI-Klub dafuer nichts aus. */
@@ -82,7 +85,7 @@ function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Tea
   const option = eintrag.optionen?.find((o) => o.id === wunsch?.optionId);
   // Nicht jeder reiche KI-Klub macht dasselbe: zwei von drei zahlen (feste Saat, kein Wuerfel).
   if (!delegierterMensch && saat(eintrag.id) % 3 !== 0 && wunsch && option && (team.cash ?? 0) >= wunsch.abKasse && istBezahlbar(gameState, team.teamId, option)) return wunsch.optionId;
-  return eintrag.standardOptionId ?? eintrag.optionen?.[0]?.id ?? "";
+  return KI_SONST[eintrag.katalogNr] ?? eintrag.standardOptionId ?? eintrag.optionen?.[0]?.id ?? "";
 }
 
 function moralFuer(folgen: EreignisFolge[], playerId: string): number {

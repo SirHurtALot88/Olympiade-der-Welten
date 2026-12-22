@@ -44,7 +44,7 @@ function merktText(eintrag: EreignisEintrag): string {
   }
   const w = eintrag.wette;
   if (w) {
-    const was = w.art === "rang" ? `Zusage Rang ${w.zielRang} nach Spieltag ${w.bisSpieltag}` : `Versprechen: ein Neuer bis Spieltag ${w.bisSpieltag}`;
+    const was = w.art === "rang" ? `Zusage Rang ${w.zielRang} nach Spieltag ${w.bisSpieltag}` : `Versprechen: ein Neuer${w.minStaerke ? ` ab Stärke ${w.minStaerke}` : ""} bis Spieltag ${w.bisSpieltag}`;
     return w.status === "offen" ? `${was}.` : `${was}: ${w.status}.`;
   }
   if (eintrag.optionen?.some((o) => o.geste)) return "Dieselbe nette Geste wirkt beim zweiten Mal halb, beim dritten Mal ein Viertel.";
