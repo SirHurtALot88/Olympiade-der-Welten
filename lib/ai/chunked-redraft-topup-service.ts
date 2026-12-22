@@ -1,4 +1,6 @@
 import { vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
+import { kiLaufzeitPlanFuerKauf } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { kaufForderungsFaktorFuer } from "@/lib/contracts/forderung-aufschlag";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
@@ -4349,6 +4351,8 @@ export function runChunkedRedraftTopup(params: ChunkedRedraftTopupParams) {
             teamRosterOpt: desiredRosterTarget,
             isFirstSeason: runContext.save.gameState.season.id === "season-1",
             vertragswert: vertragswertKaufKontext(runContext.save.gameState, team.teamId, candidate.player),
+            laufzeitPlan: kiLaufzeitPlanFuerKauf(runContext.save.gameState, team.teamId, candidate.player, vertragswertKaufKontext(runContext.save.gameState, team.teamId, candidate.player)?.erwartung.stufe ?? null),
+            laufzeitNachlass: laufzeitNachlassFuer(runContext.save.gameState),
             laufzeitFenster: laufzeitFensterFuer(runContext.save.gameState, candidate.player, { profil: getTeamStrategyProfile(runContext.save.gameState, team.teamId), teamId: team.teamId }),
           });
           previewCalls += 1;
@@ -5104,6 +5108,8 @@ export function runChunkedRedraftTopup(params: ChunkedRedraftTopupParams) {
           teamRosterOpt: targetPlan.desiredRosterTarget,
           isFirstSeason: runContext.save.gameState.season.id === "season-1",
           vertragswert: vertragswertKaufKontext(runContext.save.gameState, team.teamId, candidate.player),
+          laufzeitPlan: kiLaufzeitPlanFuerKauf(runContext.save.gameState, team.teamId, candidate.player, vertragswertKaufKontext(runContext.save.gameState, team.teamId, candidate.player)?.erwartung.stufe ?? null),
+          laufzeitNachlass: laufzeitNachlassFuer(runContext.save.gameState),
           laufzeitFenster: laufzeitFensterFuer(runContext.save.gameState, candidate.player, { profil: getTeamStrategyProfile(runContext.save.gameState, team.teamId), teamId: team.teamId }),
         });
         const result = executeLocalTransfermarktBuy({
