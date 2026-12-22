@@ -51,7 +51,13 @@ Keine Kasse im Minus. Im Draft zahlt niemand über oder unter Marktwert: der Pre
 
 **Zwei Fallen (beide behoben):** (1) Mit Höchstzahl an Nachfrage-Runden kaufte ein Klub mit knappem Budget zum geschätzten Preis und endete mit 15. Gekauft wird nie ohne erfragten Preis. (2) Die Plätze bis zum Zielkader brauchen im Transferbudget eine weiche Reserve (`topfBisZiel`).
 
+**Messrezept** (Skripte in `/mnt/project-files/draft-vergleich-22-12/skripte/`, nach `scripts/` kopieren, nicht committen):
+1. `OLY_APP_SQLITE_PATH=<leerer Ordner>/draft.sqlite npx tsx scripts/_tmp_draft_gleich.ts`: neues Spiel (`solo_1`, `battle`, 40 Klubs, feste saveId `new-game-1797960071933-72tz8b` = gleiche Saat), nur Startdraft, danach Sponsor für alle Klubs. Etwa 5 min.
+2. Mit derselben DB `npx tsx scripts/_tmp_draft_bericht.ts`: JSON je Klub hinter `@@JSON@@` (Kader, Marktwert, Kasse nach Draft, Kasse und Apron Saisonende aus `buildFinanzSeiteModell(...).verlauf`, letzter Eintrag).
+3. Zweimal laufen lassen: „vorher“ mit `OLY_KI_KLUB_WISSEN=alt-sofort`, „nachher“ ohne Schalter.
+
 ## Noch offen
 - **Teil B, Auslandsklubs:** fragen noch mit echten Werten (`lib/schatten/auslands-angebote.ts`, `auslands-kern.ts`; Haken `lib/schatten/fremde-werte.ts`).
 - Der ältere Marktplan-Weg (nur `OLY_ORGANIC_SQUAD_BUILDER=0`) und der Claude-Draft-Auftrag (Standard aus) sind nicht angeschlossen.
 - **Gehaltswunsch als Spanne** (Chris 22.12.) gibt es auch für Menschen noch nicht.
+- **Überschüssige Kasse** (Mavericks, Zero Heroes über 30 C am Saisonende): eigener Schritt (Wiederanlage im Winterfenster), hier nicht nachgesteuert.
