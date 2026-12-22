@@ -19,6 +19,7 @@ import { mindestkaderAusnahmeGilt, vereinslosMarktwertFuer } from "@/lib/resolve
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronAnzeige, type ApronAnzeige } from "@/lib/market/apron-anzeige";
 import { setzeUmschichtung } from "@/lib/finance/vorstand-budget-aktionen";
+import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { gehaltFreizumachen, gehaltsgeldAusStand, type Gehaltsgeld } from "@/lib/finance/gehaltsgeld";
 import { abloeseGrenze, kaufRahmen, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { kaderSicherungAktivFuer, vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
@@ -29,7 +30,10 @@ export type GeldDaten = {
   /** Greift die harte Sperre? Nein in Saison 1 (alles frei) und bei abgeschalteter Freigabe. */
   gedeckelt: boolean;
   kasse: number;
+  /** `transfer.frei` ist, was für Ablösen frei ist (dieselbe Zahl wie in der Kopfzeile). */
   transfer: GeldTopf;
+  /** Zusätzlich frei, aber fest für Arena und Gebäude (Budget-Gespräch); 0, wenn nichts gebunden ist. */
+  transferNurBau: number;
   gehalt: GeldTopf;
   /** Wirksame Quote des Transfertopfs und Quote des Gehaltstopfs (Vorstand gibt X % frei). */
   transferQuote: number;
@@ -122,7 +126,8 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string, optionen?
   const daten: GeldDaten = {
     gedeckelt: rahmen.gedeckelt,
     kasse,
-    transfer: { ...topf(stand.investition), frei: ohneGebunden(stand.investition.frei, gebunden.abloese) },
+    transfer: { ...topf(stand.investition), frei: ohneGebunden(transferFreiAufteilung(stand.investition).abloese, gebunden.abloese) },
+    transferNurBau: rahmen.gedeckelt ? transferFreiAufteilung(stand.investition).nurBau : 0,
     gehalt: { ...topf(stand.gehalt), frei: ohneGebunden(stand.gehalt.frei, gebunden.gehalt) },
     transferQuote: stand.investition.quote,
     gehaltQuote: stand.gehalt.quote,
@@ -155,7 +160,7 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string, optionen?
     if (eingabe.verlaengerung && kaderSicherungAktivFuer(gameState)) {
       const ueber = ueberNachher();
       const hinweis = salary > 0 && ueber > 0.004 ? `Die Gehälter liegen danach ${c(ueber)} über dem Budget. Verlängern darfst du trotzdem.` : null;
-      return { passt: true, art: "passt", transferNach: r.stand.investition.frei, gehaltNach: Math.max(0, r.gehaltFrei - gebunden.gehalt - salary), fehltKasse: 0, fehltTransfer: 0, fehltGehalt: 0, text: hinweis ?? "Passt: eigene Spieler darfst du immer verlängern.", grundSchluessel: null, hinweis };
+      return { passt: true, art: "passt", transferNach: transferFreiAufteilung(r.stand.investition).abloese, gehaltNach: Math.max(0, r.gehaltFrei - gebunden.gehalt - salary), fehltKasse: 0, fehltTransfer: 0, fehltGehalt: 0, text: hinweis ?? "Passt: eigene Spieler darfst du immer verlängern.", grundSchluessel: null, hinweis };
     }
     // MINDESTKADER-AUSNAHME (Stempel `mindestkaderAusnahme`): dieselbe Frage wie im Kaufweg (`pruefeKaufGegenVorstandFreigabe`), damit gezeigt = gebucht bleibt.
     const ausnahme =
