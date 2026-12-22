@@ -12,7 +12,7 @@
  * derselbe Kredit erhöht. Gezählt wird die Saison, die der Kredit DECKT (am Jahresabschluss die kommende, zur Saisonmitte die laufende).
  */
 import { auffuellKreditBetrag } from "@/lib/finance/auffuell-kredit";
-import { annuityInstallment, computeLoanTerms, INSOLVENCY_BACKSTOP_TERM_SEASONS, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
+import { annuityInstallment, computeLoanTerms, INSOLVENCY_BACKSTOP_TERM_SEASONS, SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
 import { KADER_SICHERUNG_ZIEL } from "@/lib/resolve/kader-sicherung";
 
 import { bucheKonto, kontoSaison } from "./kontobuch";
@@ -94,6 +94,12 @@ export function sichereAuslandsKader(input: {
       // Mit laufendem Saison-Kredit nur bei Kasse im Minus: eine bloss schlechtere Vorschau loest nichts aus.
       if (laufend && team.kasse >= 0) continue;
       betrag = saisonKreditBetragFuer(betrag);
+      // Aufstocken nur, soweit die Raten aus den Einnahmen tragbar bleiben (das Auffuellen auf den Mindestkader ist ausgenommen).
+      if (laufend && einnahmen > 0 && !aufgefuellt.has(team.id)) {
+        const jeC = annuityInstallment(1000, laufend.zins, Math.max(1, laufend.raten)) / 1000;
+        const platz = einnahmen * SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE - (schattenJahresRaten(team) - (laufend.raten <= 1 ? laufend.rest * (1 + laufend.zins) : laufend.rate));
+        betrag = Math.min(betrag, Math.max(0, Math.floor(platz / jeC - laufend.rest)));
+      }
     }
     if (betrag <= 0) continue;
     if (laufend) {

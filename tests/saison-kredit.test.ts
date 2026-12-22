@@ -6,9 +6,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { kiBauKreditGrenze, kiKaufOhneKreditTragbar, offeneSaisonKredite } from "@/lib/ai/ki-kredit-sperre";
 import { resolveAiLoanDecision } from "@/lib/ai/ai-loan-decision-service";
-import { ganzeMillionen, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
+import { ganzeMillionen, SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
 import { baueKreditVorschau } from "@/lib/finance/kredite-seite-modell";
-import { originateLoan } from "@/lib/finance/loan-service";
+import { getTeamAnnualLoanInstallment, originateLoan } from "@/lib/finance/loan-service";
+import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { kassenPrognose, saisonKreditVorschlag, sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { buildSaisonKreditWarnung } from "@/lib/foundation/inbox-neue-meldungen";
 import { stempleSaisonKreditNeuesSpiel } from "@/lib/resolve/saison-kredit";
@@ -210,7 +211,7 @@ describe("saison-kredit: im Ausland gilt dasselbe", () => {
     kasse,
     spieler: Array.from({ length: 12 }, (_, i) => {
       mws.set(`x${i}`, 30);
-      return { p: `x${i}`, g: gehaltZiel(30, "BRU") * 3, e: 9 };
+      return { p: `x${i}`, g: gehaltZiel(30, "BRU") * 1.5, e: 9 };
     }),
   });
   const welt = (teams: SchattenTeam[]): SchattenWeltDaten => ({ version: 1, angelegtNach: 0, letzterAbschluss: 0, teams, verlauf: [] });
@@ -232,5 +233,37 @@ describe("saison-kredit: im Ausland gilt dasselbe", () => {
     const team = { ...klub(400, new Map()), kredite: [{ rest: 10, zins: 0.1, rate: 3, raten: 4 }] } as SchattenTeam;
     expect(ausbauJahr(team, 3, "neu", null).ausbau ?? 0).toBeGreaterThan(0);
     expect(ausbauJahr(team, 3, "neu", 0).ausbau ?? 0).toBe(0);
+  });
+});
+
+describe("saison-kredit: die Aufstockung hat eine Obergrenze", () => {
+  it("die Raten aller Kredite bleiben nach dem Aufstocken aus den Einnahmen tragbar", () => {
+    const leer = stand();
+    const basis = { ...leer, seasonState: { ...leer.seasonState, sponsorPayoutLogs: [{ teamId: "N-N", seasonId: "season-0", cashDelta: 30 }] } } as unknown as GameState;
+    const mit = originateLoan(basis, { borrowerTeamId: "N-N", principal: 10, termSeasons: 10 }, { execute: true, saison: true }).gameState;
+    const einnahmen = erwarteterSponsorFuerPlanung(mit, "N-N");
+    expect(einnahmen).toBeGreaterThan(0);
+    const danach = sichereKiZahlungsfaehigkeit(mitKasse(mit, -2000)).gameState;
+    expect(offeneSaisonKredite(danach, "N-N")).toHaveLength(1);
+    expect(offeneSaisonKredite(danach, "N-N")[0]!.principalOutstanding).toBeGreaterThan(10);
+    expect(getTeamAnnualLoanInstallment(danach, "N-N")).toBeLessThanOrEqual(einnahmen * SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE + 1e-6);
+  });
+
+  it("ein menschliches Team behaelt seine Kreditwege", () => {
+    const basis = saison2(stand(true, "manual", -5));
+    expect(resolveAiLoanDecision(basis, "N-N").reason).not.toBe("saison_kredit_ist_der_einzige");
+  });
+
+  it("auch im Ausland waechst der Kredit nicht ueber die tragbaren Raten", () => {
+    const mws = new Map<string, number>();
+    const spieler = Array.from({ length: 12 }, (_, i) => {
+      mws.set(`x${i}`, 30);
+      return { p: `x${i}`, g: gehaltZiel(30, "BRU"), e: 9 };
+    });
+    const klub = { id: "BRU-2-01", k: "BRU", liga: 2, kasse: -5000, spieler, kredite: [{ rest: 10, zins: 0.1, rate: 3, raten: 4, saison: 2 }] } as SchattenTeam;
+    const welt: SchattenWeltDaten = { version: 1, angelegtNach: 0, letzterAbschluss: 0, teams: [klub], verlauf: [] };
+    const neu = sichereAuslandsKader({ welt, stamm: SCHATTEN_STAMM, mwVon: (id) => mws.get(id), freiePool: [], saison: 1, kennung: "1:ende", seed: "t", saisonKredit: true, deckt: 2 }).welt.teams[0]!;
+    expect(neu.kredite).toHaveLength(1);
+    expect(neu.kredite![0]!.rest).toBeLessThan(500);
   });
 });

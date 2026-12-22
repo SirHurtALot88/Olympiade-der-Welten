@@ -7,6 +7,7 @@ import {
   resolveTeamSpendableCashForPlanning,
 } from "@/lib/ai/planner-cash-buffer-policy";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { computeEarlyPayoff, computeLoanTerms, estimateTeamAnnualRevenue, getTeamAnnualLoanInstallment, kreditKonditionen, originateLoan } from "@/lib/finance/loan-service";
 import { pruefeKreditAufnahme } from "@/lib/finance/kredit-pruefung";
@@ -412,7 +413,8 @@ function risikoKreditOder(gameState: GameState, teamId: string, sonst: AiLoanDec
 export function resolveAiLoanDecision(gameState: GameState, teamId: string): AiLoanDecision {
   // SAISON_KREDIT (22.12.): die KI nimmt je Saison hoechstens EINEN Kredit, den Saison-Kredit nach dem Kauffenster (`sichereKiZahlungsfaehigkeit`). Ein Kaufkredit
   // waere ein weiterer: teure Vertraege gibt es nur ohne ihn. Die Kasse im Minus deckt der Saison-Kredit bzw. als letzte Reserve der Kassensturz-Ausgleich.
-  if (saisonKreditAktivFuer(gameState)) return noLoan("saison_kredit_ist_der_einzige");
+  // Nur KI-Klubs: die Kreditwege eines menschlichen Teams (auch delegiert) bleiben wie vorher.
+  if (saisonKreditAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai") return noLoan("saison_kredit_ist_der_einzige");
   return entscheideKiKredit(gameState, teamId);
 }
 

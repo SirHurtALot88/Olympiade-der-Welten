@@ -12,8 +12,8 @@
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { buildFinanzSeiteModell, type FinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
-import { computeLoanTerms, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
-import { originateLoan, stockeSaisonKreditAuf } from "@/lib/finance/loan-service";
+import { computeLoanTerms, SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
+import { getTeamAnnualLoanInstallment, originateLoan, stockeSaisonKreditAuf } from "@/lib/finance/loan-service";
 import { tiefAbHeute } from "@/lib/finance/saison-kredit-tief";
 import { buildFinancesViewModel } from "@/lib/foundation/finances/use-finances-view-model";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -102,18 +102,30 @@ export function saisonKreditFaellig(gameState: GameState, teamId: string, progno
   return prognose.kasse < -0.049 || prognose.naechster < -0.049;
 }
 
-/** Den laufenden Saison-Kredit so weit erhöhen, dass die Vorschau wieder deckt. */
+/** Kann das Team die Raten aus seinen festen Einnahmen tragen? Ohne Planeinnahmen gibt es keine Bezugsgröße. */
+function ratenTragbar(gameState: GameState, teamId: string): boolean {
+  const einnahmen = erwarteterSponsorFuerPlanung(gameState, teamId);
+  return einnahmen <= 0 || getTeamAnnualLoanInstallment(gameState, teamId) <= einnahmen * SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE + 1e-9;
+}
+
+/** Den laufenden Saison-Kredit so weit erhöhen, dass die Vorschau wieder deckt, höchstens bis die Raten noch tragbar sind. */
 function erhoeheSaisonKredit(gameState: GameState, loan: LoanRecord, prognose: KassenPrognose): { gameState: GameState; betrag: number; loan: LoanRecord } | null {
   let stand = gameState;
   let betrag = 0;
   let fehlt = saisonKreditBetragFuer(-prognose.tief);
   let neu = loan;
   for (let i = 0; i < NACHRECHNEN_MAX && fehlt > 0; i += 1) {
-    const schritt = stockeSaisonKreditAuf(stand, loan.loanId, fehlt);
-    if (!schritt.ok || !schritt.loan) break;
+    let plus = fehlt;
+    let schritt = stockeSaisonKreditAuf(stand, loan.loanId, plus);
+    // Über der Grenze: so viele ganze C weniger, bis die Raten wieder tragbar sind.
+    while (schritt.ok && !ratenTragbar(schritt.gameState, loan.borrowerTeamId) && plus > 1) {
+      plus -= 1;
+      schritt = stockeSaisonKreditAuf(stand, loan.loanId, plus);
+    }
+    if (!schritt.ok || !schritt.loan || !ratenTragbar(schritt.gameState, loan.borrowerTeamId)) break;
     stand = schritt.gameState;
     neu = schritt.loan;
-    betrag += fehlt;
+    betrag += plus;
     const tief = kassenPrognose(stand, loan.borrowerTeamId).tief;
     fehlt = tief >= -0.049 ? 0 : saisonKreditBetragFuer(-tief);
   }
