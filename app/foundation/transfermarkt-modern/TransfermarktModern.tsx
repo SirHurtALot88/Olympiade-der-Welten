@@ -66,7 +66,7 @@ import { baueLigaVergleich } from "@/lib/market/liga-vergleich";
 import { FitZelle } from "@/app/foundation/shared/FitMarke";
 import KaderAnsichten from "./KaderAnsichten";
 import SchnaeppchenZelle from "./SchnaeppchenZelle";
-import { abloeseFuerKauf, forderungAnzeige, teamAnzeige, vertragAnzeige } from "./tm-team";
+import { abloeseFuerKauf, forderungAnzeige, marktKaufEinstieg, teamAnzeige, vertragAnzeige } from "./tm-team";
 import GeldFreigabeTafel, { type GeldZiel } from "./GeldFreigabeTafel";
 import type { AngleichPlan, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
 import VergleichDialog from "./VergleichDialog";
@@ -548,6 +548,17 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       : source !== "sqlite"
         ? "Referenzmodus: kein Kauf möglich."
         : null;
+  const fokusEinstieg = fokus
+    ? marktKaufEinstieg({
+        item: fokus.item,
+        klubVerhandlung: Boolean(props.profilHost && brauchtKlubVerhandlung(props.profilHost.gameState, props.angebotWeg, fokus.item.playerId)),
+        darfHandeln: Boolean(darfVerwalten && source === "sqlite" && !props.ligaDraftLaeuft),
+        fensterOffen: transferWindow?.canBuy ?? true,
+        kannKaufen,
+        vormerkenMoeglich: kaufVormerkenMoeglich,
+        sperre: kaufSperre,
+      })
+    : null;
   // Kauf-Vorschau des gewählten Spielers: aus welchem Topf was bezahlt wird und ob es passt (dieselbe Rechnung wie der Kaufweg).
   const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus ? geld.pruefe({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, vereinslosMarktwert: fokus.item.marketValue }) : null), [geld, fokus]);
   const fokusPlan = useMemo<AngleichPlan | null>(() => (geld && fokus && fokusPruefung && !fokusPruefung.passt ? geld.plane({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary }) : null), [geld, fokus, fokusPruefung]);
@@ -950,9 +961,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 kannAngleichen={Boolean(darfVerwalten && props.onVorstandAktion)}
                 onAngleichen={(plan) => void budgetAngleichen(plan)}
                 nebelAus={nebelAus}
-                kaufSperre={kaufSperre}
-                kannKaufen={kannKaufen}
-                vormerkenMoeglich={kaufVormerkenMoeglich}
+                kaufSperre={fokusEinstieg?.sperre ?? null}
+                kannKaufen={fokusEinstieg?.kannKaufen ?? false}
+                vormerkenMoeglich={fokusEinstieg?.vormerkenMoeglich ?? false}
                 vormerkFenster={vormerkFensterName}
                 vorgemerkt={Boolean(kaufVormerk?.vormerkungen?.some((v) => v.playerId === fokus.item.playerId))}
                 vormerkFehler={kaufVormerkFehler}

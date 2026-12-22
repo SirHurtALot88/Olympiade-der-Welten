@@ -142,3 +142,33 @@ export function vertragAnzeige(item: Pick<TransfermarktFreeAgentItem, "transferl
       : `Vertrag bei ${t.teamName}: Laufzeit nicht zu bestimmen.`,
   };
 }
+
+/**
+ * Welche Kauf-Knöpfe das Markt-Panel für den gewählten Spieler zeigt. Wer unter Vertrag steht, ist kein freier Spieler: vormerken lehnt der
+ * Server ab (`spieler_nicht_frei`, `lib/market/kauf-vormerkung.ts`). Sein Weg ist das Angebot an den Klub, und das geht jederzeit (Stempel
+ * `angebotVorgang`, `docs/regeln/angebote.md`), also auch außerhalb des Fensters. Freie Spieler: unverändert.
+ */
+export function marktKaufEinstieg(input: {
+  item: Pick<TransfermarktFreeAgentItem, "transferliste">;
+  /** `brauchtKlubVerhandlung`: unter Vertrag bei einem anderen Klub und Angebote sind aktiv. */
+  klubVerhandlung: boolean;
+  /** Darf dieses Team hier überhaupt handeln (eigenes Team, Spielstand, kein Draft)? */
+  darfHandeln: boolean;
+  fensterOffen: boolean;
+  kannKaufen: boolean;
+  vormerkenMoeglich: boolean;
+  sperre: string | null;
+}): { kannKaufen: boolean; vormerkenMoeglich: boolean; sperre: string | null } {
+  const t = input.item.transferliste;
+  if (!t || input.fensterOffen || !input.darfHandeln) {
+    return { kannKaufen: input.kannKaufen, vormerkenMoeglich: input.vormerkenMoeglich && !t, sperre: input.sperre };
+  }
+  if (input.klubVerhandlung) {
+    return {
+      kannKaufen: true,
+      vormerkenMoeglich: false,
+      sperre: `Unter Vertrag bei ${t.teamName}: ein Angebot geht jederzeit, der Wechsel läuft erst im Transferfenster.`,
+    };
+  }
+  return { kannKaufen: false, vormerkenMoeglich: false, sperre: `Unter Vertrag bei ${t.teamName}: gekauft wird im Transferfenster.` };
+}
