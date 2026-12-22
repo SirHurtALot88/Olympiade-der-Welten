@@ -14,6 +14,7 @@
  * testbar sind; der Haken `useHistorienUnterzustand` unten verdrahtet sie mit einem useState.
  */
 import { useEffect, useRef } from "react";
+import { sichereSeitenStand } from "@/lib/foundation/seiten-stand";
 
 export const UNTERZUSTAND_PRAEFIX = "olySub:";
 
@@ -30,6 +31,7 @@ export function leseUnterzustand<T>(schluessel: string): T | undefined {
 /** `modus` push = neuer Eintrag (Zurück führt zum vorigen Zustand); replace = nur diesen Eintrag beschriften. */
 export function schreibeUnterzustand(schluessel: string, wert: unknown, modus: "push" | "replace"): void {
   if (typeof window === "undefined") return;
+  if (modus === "push") sichereSeitenStand();
   const neu = { ...kopf(), [UNTERZUSTAND_PRAEFIX + schluessel]: wert };
   const adresse = window.location.href;
   if (modus === "push") window.history.pushState(neu, "", adresse);

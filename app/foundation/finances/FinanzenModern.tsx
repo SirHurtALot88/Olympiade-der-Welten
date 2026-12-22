@@ -56,6 +56,7 @@ import "./finanzen-modern.css";
 
 export type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type FinanzenModernProps = {
   gameState: GameState;
@@ -1698,7 +1699,7 @@ export default function FinanzenModern({
   startAnsicht = "uebersicht",
   startKontext = "lage",
 }: FinanzenModernProps) {
-  const [ansicht, setAnsicht] = useState<Ansicht>(startAnsicht);
+  const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("finanzen:ansicht", startAnsicht);
   const [kontext, setKontext] = useState<KontextReiter>(startKontext);
   const [gewStation, setGewStation] = useState<number | null>(null);
   const [gewZeile, setGewZeile] = useState<string | null>(null);
