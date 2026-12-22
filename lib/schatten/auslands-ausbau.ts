@@ -11,7 +11,7 @@ import { FACILITY_SEASON_DECAY_PAID, FACILITY_MAINTENANCE_COST_FACTOR } from "@/
 import { getFacilityLevelDefinition } from "@/lib/facilities/facility-catalog";
 import { GELD_VERTEILUNG } from "@/lib/resolve/geld-verteilung";
 import { bucheKonto } from "./kontobuch";
-import { gmAusgabeAnteil, gmReserve, gmVonKlub } from "./auslands-gm";
+import { gmReserve, gmVonKlub } from "./auslands-gm";
 import { kaderZielVon, runde } from "./schatten-kern";
 import { schattenJahresRaten, schattenRestschuld } from "./schatten-kredit";
 import { RUECKLAGE_ANTEIL, type SchattenBremseModus } from "./schatten-parameter";
@@ -43,10 +43,11 @@ export function ausbauUnterhalt(anzahl: number): number {
   return runde(AUSBAU_STUFEN.slice(0, Math.max(0, anzahl)).reduce((s, x) => s + x.jeSaison, 0));
 }
 
-/** Anteil des Baugelds, den ein Klub in dieser Saison verbaut: der Ausbau-Architekt deutlich mehr, Sparer weniger (GM, Stempel `auslandsGm`). */
+/** Anteil des Baugelds, den ein Klub in dieser Saison verbaut: der Ausbau-Architekt deutlich mehr, auch Sparer etwas mehr statt zu horten (GM, Stempel `auslandsGm`). */
 function ausbauAnteil(team: SchattenTeam): number {
   const architekt = gmVonKlub(team)?.archetype === "facility_architect" ? 1.6 : 1;
-  return Math.min(1, GELD_VERTEILUNG.ausland.jahresAnteil * architekt * gmAusgabeAnteil(gmReserve(team)));
+  const sparer = (gmVonKlub(team)?.reserve ?? 1) > 1 ? 1.3 : 1;
+  return Math.min(1, GELD_VERTEILUNG.ausland.jahresAnteil * architekt * sparer);
 }
 
 /**

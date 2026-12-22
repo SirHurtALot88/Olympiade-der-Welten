@@ -33,8 +33,17 @@ export const GM_MUT = {
   tauschSchwelle: 0.08,
 } as const;
 
+/**
+ * Sparbremse im Ausland (Koordinator 22.12., Chris: keine Klubs, die ohne Grund auf Geld sitzen): was ein Sparer ueber dem Normalmass zurueckhielte,
+ * zaehlt nur noch zu diesem Anteil. Weiche Bremse statt Deckel; Mutige bleiben, wie sie sind. `lib/ai/gm-reserve.ts` bleibt unberuehrt.
+ */
+export const GM_SPAR_ANTEIL = 0.1;
+export function gmSparBremse(faktor: number): number {
+  return faktor <= 1 ? faktor : 1 + (faktor - 1) * GM_SPAR_ANTEIL;
+}
+
 const CHARAKTER_SATZ: Record<TeamGeneralManagerArchetype, string> = {
-  bargain_hunter: "Zahlt nie mehr als nötig und lässt das Geld lieber auf dem Konto liegen.",
+  bargain_hunter: "Zahlt nie mehr als nötig und kauft lieber zweimal günstig als einmal teuer.",
   talent_builder: "Holt junge Spieler und wartet geduldig, bis sie aufblühen.",
   star_chaser: "Will die großen Namen, koste es, was es wolle.",
   depth_spammer: "Lieber eine volle Bank als drei Diven.",
@@ -143,7 +152,7 @@ export function gmMut(klub: Pick<SchattenTeam, "gm"> | null | undefined): number
 
 /** Rücklage-Faktor des Klubs; ohne GM 1. */
 export function gmReserve(klub: Pick<SchattenTeam, "gm"> | null | undefined): number {
-  return gmVonKlub(klub)?.reserve ?? 1;
+  return gmSparBremse(gmVonKlub(klub)?.reserve ?? 1);
 }
 
 /** Anteil des freien Geldes, den der Klub in Spieler oder Bauten steckt: Mutige und Normale alles, Sparer weniger. */
@@ -175,7 +184,9 @@ const ROLLEN: Partial<Record<TeamGeneralManagerArchetype, Partial<GmRollen>>> = 
   depth_spammer: { breiteUnter: 15, kernJeFenster: 3 },
   systems_tinkerer: { kernJeFenster: 3, luecke: 0.95, zuerst: "spezialist" },
   rivalry_hawk: { luecke: 0.95, zuerst: "spezialist" },
-  bargain_hunter: { kernJeFenster: 1 },
+  // Sparer kaufen guenstig und dafuer oefter: groessere Breite statt Geld auf dem Konto.
+  bargain_hunter: { breiteUnter: 14 },
+  culture_keeper: { breiteUnter: 13 },
 };
 
 export function gmRollen(gm: AuslandsGm | null | undefined): GmRollen {

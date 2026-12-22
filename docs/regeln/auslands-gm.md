@@ -18,7 +18,8 @@ Stempel `seasonState.auslandsGm`, nur neue Spiele, Rückweg `OLY_AUSLAND_GM=alt`
 |---|---|
 | POW/SPE/MEN/SOC | Säulen des Klubs zur Hälfte in Richtung der GM-Vorlieben (Erstverteilung, Nachfüllen, Aufrüsten, Kauf nach Bedarf) |
 | Mut (-1 bis +1, aus Risiko, Starsuche, Sparsinn) | Spielraum im Wettbieten, Preis für unsere Spieler, Anteil der Kasse je Kauf, Gehaltsrahmen zum Start, dritter Tausch |
-| Rücklage (`lib/ai/gm-reserve.ts`, gemeinsam mit unserer Liga) | Startkasse (je Liga ausgeglichen), Rücklage bei Kauf und Ausbau; Sparer geben nur einen Teil des freien Geldes aus |
+| Rücklage (`lib/ai/gm-reserve.ts`, gemeinsam mit unserer Liga) | Startkasse, Rücklage bei Kauf und Ausbau; im Ausland ist das Sparen weich gebremst (`gmSparBremse`, ein Zehntel des Aufschlags), Mutige halten so wenig wie dort |
+| Sparer (Schnäppchenjäger, Kulturbewahrer, Elite-Kurator) | kaufen günstig und öfter: mehr Breite, dritter Tausch schon für kleine Verbesserungen, etwas mehr Ausbau, kein kleinerer Gehaltsrahmen |
 | Rollen (`gmRollen`) | Breite, Talente, Ersatz für alte Stars, wie viele Lücken in den vier Werten und womit er anfängt |
 | Ausbau | Ausbau-Architekt verbaut deutlich mehr |
 | Eigenschaften | die Wunsch-Eigenschaften des GM zählen beim Passen eines Spielers mit |
@@ -27,5 +28,6 @@ Anzeige: Spalte „GM“ in der Tabelle der Auslandsligen (Saisonstand), Charakt
 
 ## Messung 22.12. (`scripts/schatten/messe-auslands-gm.ts`, drei Spielstände, ohne → mit GMs)
 
-- Start: Kasse in Aurelien Liga 1 bisher 139 bis 144 C (mittlere 80 %), jetzt 83 bis 192 C; Schnitte je Liga bei Kasse, Kader, Gehalt und bester Sechs praktisch gleich. Schnäppchenjäger 90 C, Star-Jäger 34 C (vorher beide 59 C).
-- Ende Saison 1 (Näherung: Kassen-Unterschied aus dem Start mitgenommen): 57 statt 53 angenommene Käufe bei uns, niemand im Minus, kein Kader unter 12, 83 GM-Wechsel bei 480 Klub-Saisons.
+- Vorgabe Koordinator 22.12.: Sparer höchstens etwa das 1,15-Fache des Liga-Schnitts (Chris will keine Klubs, die ohne Grund auf Geld sitzen).
+- Start: Aurelien Liga 1 bisher 139 bis 144 C (mittlere 80 %), jetzt 88 bis 145 C. Schnäppchenjäger und Kulturbewahrer 1,13 vom Liga-Schnitt, Star-Jäger 0,68. Der Kassen-Schnitt je Liga sinkt um etwa 9 %, Kader, Gehalt und beste Sechs bleiben.
+- Ende Saison 1 (Näherung: Kassen-Unterschied aus dem Start mitgenommen): Sparer im Schnitt 0,97 bis 1,06 vom Liga-Schnitt, 58 statt 53 angenommene Käufe bei uns, niemand im Minus, kein Kader unter 12, 83 GM-Wechsel bei 480 Klub-Saisons.

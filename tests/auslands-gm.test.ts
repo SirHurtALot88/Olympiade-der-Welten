@@ -7,6 +7,7 @@ import {
   gmMut,
   gmReserve,
   gmRollen,
+  gmSparBremse,
   ligaAusgeglichen,
   verteileAuslandsGms,
   wechsleAuslandsGms,
@@ -40,6 +41,12 @@ describe("Auslands-GM-Pool", () => {
     expect(gmReserve({})).toBe(1);
     expect(gmMut({})).toBe(0);
     expect(gmRollen(null).breiteUnter).toBe(12);
+  });
+
+  it("bremst nur das Sparen: Sparer bleiben nahe am Normalmass, Mutige unveraendert", () => {
+    expect(gmSparBremse(1.5)).toBeGreaterThan(1);
+    expect(gmSparBremse(1.5)).toBeLessThanOrEqual(1.15);
+    expect(gmSparBremse(0.55)).toBe(0.55);
   });
 
   it("verteilt Geld nur um: der Liga-Schnitt der Faktoren bleibt 1", () => {

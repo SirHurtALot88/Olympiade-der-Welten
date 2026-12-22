@@ -6,7 +6,7 @@
  * Kontinente nehmen schwaechere Spieler), Notverkauf bei Schulden, Nachfuellen nur aus dem freien Pool, nie frisches Geld.
  */
 import { kaufRolle } from "@/lib/schatten/kauf-rolle";
-import { auslandsGm, GM_MUT, gmAusgabeAnteil, gmMut, gmReserve, ligaAusgeglichen } from "@/lib/schatten/auslands-gm";
+import { auslandsGm, GM_MUT, gmAusgabeAnteil, gmMut, gmReserve, gmSparBremse, ligaAusgeglichen } from "@/lib/schatten/auslands-gm";
 import { beraterHaken } from "@/lib/ai/berater-haken";
 import { laufzeitBand, waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
 import {
@@ -764,8 +764,9 @@ export function erzeugeSchattenWelt(input: {
   const gesamtStart = (s: TeamStammKurz) => auslandGeldTeile({ kontinent: s.kontinent, liga: s.ligaStufe === 2 ? 2 : 1, n1: ligaZahl(s.kontinent, 1), n2: ligaZahl(s.kontinent, 2), gewicht: gewichtStart(s), summeGewicht: 0, faktor: 1, tvVielfaches: tvVielfachesVon(s.kontinent), liga2Anteil: liga2AnteilVon(s.kontinent) }).ist;
   const gmVon = (klubId: string) => auslandsGm(input.gms?.get(klubId));
   const jeLiga = (roh: (klubId: string) => number) => ligaAusgeglichen(input.stamm.map((s) => ({ id: s.id, liga: `${s.kontinent}-${s.ligaStufe}`, roh: roh(s.id) })));
-  const gmGehalt = jeLiga((id) => 1 + GM_MUT.gehaltStart * (gmVon(id)?.mut ?? 0));
-  const gmKasse = jeLiga((id) => gmVon(id)?.reserve ?? 1);
+  // Sparer bekommen nicht weniger Gehaltsrahmen (sie kaufen guenstig, nicht wenig); ihr Geld-Vorsprung in der Startkasse ist weich gebremst.
+  const gmGehalt = jeLiga((id) => 1 + GM_MUT.gehaltStart * Math.max(0, gmVon(id)?.mut ?? 0) + GM_MUT.gehaltStart * Math.max(0, (gmVon(id)?.reserve ?? 1) - 1));
+  const gmKasse = jeLiga((id) => gmSparBremse(gmVon(id)?.reserve ?? 1));
   const arbeit: Arbeit[] = input.stamm.map((stamm) => ({
     stamm,
     kappe: kappeVon(stamm, input.unserBestes6, input.bremse),
@@ -947,7 +948,7 @@ export function erzeugeSchattenWelt(input: {
     }
     const gehalt = spieler.reduce((a, v) => a + v.g, 0);
     const startkasse = runde(
-      RUECKLAGE_ANTEIL * (gmVon(team.stamm.id)?.reserve ?? 1) * gehalt + START_KASSE_EINNAHMEN * (geldNeuStart ? gesamtStart(team.stamm) : einnahmenVon(team.stamm, 1, liga2Start)) * gmKasse.get(team.stamm.id)!,
+      RUECKLAGE_ANTEIL * gmSparBremse(gmVon(team.stamm.id)?.reserve ?? 1) * gehalt + START_KASSE_EINNAHMEN * (geldNeuStart ? gesamtStart(team.stamm) : einnahmenVon(team.stamm, 1, liga2Start)) * gmSparBremse(gmKasse.get(team.stamm.id)!),
     );
     bucheKonto(team.stamm.id, "startkasse", startkasse);
     return {
@@ -1234,8 +1235,9 @@ export function schattenJahresabschluss(input: {
     // GM (Stempel `auslandsGm`): Mutige tauschen dreimal und auch fuer kleinere Verbesserungen, Sparer geben nur einen Teil des freien Geldes aus.
     const mut = gmMut(team);
     const reserve = gmReserve(team);
-    const schwelle = 1.15 - GM_MUT.tauschSchwelle * mut;
-    for (let runde2 = 0; runde2 < (mut > 0.4 ? 3 : 2); runde2 += 1) {
+    // Sparer (Ruecklage ueber 1) tauschen oefter und schon fuer kleine, billige Verbesserungen.
+    const schwelle = 1.15 - GM_MUT.tauschSchwelle * (reserve > 1 ? 1 : mut);
+    for (let runde2 = 0; runde2 < (mut > 0.4 || reserve > 1 ? 3 : 2); runde2 += 1) {
       const ruecklage = RUECKLAGE_ANTEIL * reserve * gehaltSumme();
       // Mit `gehaltPuffer` steht alles ueber der Ruecklage zur Verfuegung (keine halbe Kasse).
       const budget = (aktiveGehaltPuffer ? 1 : 0.5) * gmAusgabeAnteil(reserve) * Math.max(0, team.kasse - ruecklage);
