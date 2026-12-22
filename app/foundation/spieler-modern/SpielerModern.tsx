@@ -136,15 +136,14 @@ function RasseTag({ rasse }: { rasse: string }) {
 
 import {
   ACHSEN_SPALTEN,
-  absoluteStufenKlasse,
-  baueStufenSchwellen,
-  ligaPoolsAusSpielern,
+  BELASTUNG_GRENZEN_7,
   spalteAttribut,
   spalteDisziplin,
-  stufenKlasseFuer,
-  type StufenSchwellen,
+  stufe7GrenzenAusFeld,
 } from "@/lib/foundation/stufen-farbe";
 import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
+import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 
 function DTag({ index, namen, achsen, zusatz, nurIkon }: { index: number; namen: Array<{ kuerzel: string; name: string; id?: string }>; achsen: number[]; zusatz?: ReactNode; nurIkon?: boolean }) {
   return (
@@ -330,19 +329,35 @@ export default function SpielerModern(props: SpielerModernProps) {
     [rows, gameState, viewerTeamId, disziplinen, gemerkteIds, satz, ansicht, zeitraum],
   );
   const byId = useMemo(() => new Map(zeilen.map((z) => [z.id, z] as const)), [zeilen]);
-  /* Stufenfarbe (Chris, 07.12.): Skala je Spalte aus der Liga-Verteilung ALLER Spieler, fuer jeden Betrachter gleich. */
-  const stufenSchw: StufenSchwellen = useMemo(
-    () =>
-      baueStufenSchwellen({
-        ...ligaPoolsAusSpielern(zeilen.map((z) => z.player), disziplinen.map((d) => d.id), ATTRIBUT_SPALTEN.map((a) => a.key)),
-        ovr: zeilen.map((z) => z.ovr),
-      }),
-    [zeilen, disziplinen],
-  );
-  /** Klasse nach Untergrenze des sichtbaren Bereichs (bzw. exaktem Wert) dieses Betrachters: verraet nichts Verdecktes. */
-  // Attribute (Chris, 16.12.): feste Skala 0 bis 100, nicht die Liga-Verteilung; alle anderen Spalten bleiben bei der Liga-Skala.
-  const sfk = (wert: number | null | undefined, z: SpielerZeile, spalte: string) =>
-    spalte.startsWith("a:") ? absoluteStufenKlasse(nebelSortWert(wert, z.stufe)) : stufenKlasseFuer(nebelSortWert(wert, z.stufe), spalte, stufenSchw);
+  /* FARBKONZEPT (Chris, 19.12., Skala „Absolut“): jede wertende Zahl im Kästchen, Grenzen je Spalte aus ALLEN Spielern, fuer jeden
+     Betrachter gleich. Stärke und Potenzial teilen sich das Feld der Stärke, wie im Spielerprofil: gleiche Zahl, gleiche Farbe. */
+  const grenzen = useMemo(() => {
+    const g: Record<string, number[] | null> = {
+      ovr: stufe7GrenzenAusFeld(zeilen.map((z) => z.ovr)),
+      staerke: stufe7GrenzenAusFeld(zeilen.map((z) => potenzialAnzeigeFuer(gameState, z.id)?.staerke)),
+    };
+    for (const a of ACHSEN_SPALTEN) g[a] = stufe7GrenzenAusFeld(zeilen.map((z) => z.player.coreStats?.[a]));
+    for (const d of disziplinen) g[spalteDisziplin(d.id)] = stufe7GrenzenAusFeld(zeilen.map((z) => z.player.disciplineRatings?.[d.id]));
+    return g;
+  }, [zeilen, disziplinen, gameState]);
+  /** Zahl im Stufen-Kästchen. Attribute auf der festen Skala 0 bis 100. Im Nebel zählt die Untergrenze (gestrichelt), nie der wahre Wert. */
+  const wk = (wert: number | null | undefined, z: SpielerZeile, spalte: string, text?: ReactNode, className?: string) => {
+    const fest = spalte.startsWith("a:");
+    const exakt = z.stufe >= 2;
+    const sichtbar = wert == null ? null : exakt ? wert : nebelSortWert(wert, z.stufe);
+    return (
+      <WertKaestchen
+        wert={sichtbar}
+        skala={fest ? "fest" : "absolut"}
+        grenzen={fest ? undefined : grenzen[spalte]}
+        nebel={!exakt}
+        feldName={fest ? "Fest 0 bis 100" : "Absolut"}
+        tip={exakt ? undefined : `Stufe ${nebelText(wert, z.stufe)} (${NEBEL_STUFE_WORT[z.stufe]})`}
+        text={text ?? (sichtbar == null ? "–" : exakt ? Math.round(sichtbar) : `${sichtbar}+`)}
+        className={className}
+      />
+    );
+  };
 
   const basis = useMemo(
     () =>
@@ -423,6 +438,8 @@ export default function SpielerModern(props: SpielerModernProps) {
           return z.werbewert;
         case "wgeld":
           return z.werbegeld;
+        case "st":
+          return z.staerke;
         case "pot":
           return z.potenzial;
         case "dev":
@@ -576,16 +593,7 @@ export default function SpielerModern(props: SpielerModernProps) {
 
   const nebelZelle = (wert: number | null, z: SpielerZeile, gew = false, spalte = "") => {
     if (wert == null) return <i className="nul" title="Dieser Wert liegt nicht vor: Attribute fremder Spieler lädt das Spielerprofil erst beim Scouting nach">?</i>;
-    const sf = sfk(wert, z, spalte);
-    if (z.stufe >= 2) {
-      return <i className={`${gew ? "gew " : ""}${sf}`.trim() || undefined}>{Math.round(wert)}</i>;
-    }
-    const unten = nebelSortWert(wert, z.stufe);
-    return (
-      <i className={`nbz${gew ? " gew" : ""}${sf ? ` ${sf} sf-kante` : ""}`} title={`Stufe ${nebelText(wert, z.stufe)} (${NEBEL_STUFE_WORT[z.stufe]})`}>
-        {unten}+
-      </i>
-    );
+    return <i className={gew ? "gew" : undefined}>{wk(wert, z, spalte)}</i>;
   };
 
   const verdeckt = (tip?: string) => (
@@ -748,19 +756,15 @@ export default function SpielerModern(props: SpielerModernProps) {
   );
 
   const S: Record<string, Spalte> = {
-    ov: { key: "ov", titel: "Gesamt", breite: W(3.9), rechts: true, tip: "Gesamtwert (OVR). Fremde Spieler im Nebel: Stufe.", zelle: (z) => (z.ovr == null ? <span className="spm-zu">–</span> : <b className={`t gr${z.stufe < 2 ? " nb sf-kante" : ""} ${sfk(z.ovr, z, "ovr")}`} title={`${NEBEL_STUFE_WORT[z.stufe]}`}>{z.stufe >= 2 ? Math.round(z.ovr) : nebelText(z.ovr, z.stufe)}</b>) },
+    ov: { key: "ov", titel: "Gesamt", breite: W(3.9), rechts: true, tip: "Gesamtwert (OVR). Fremde Spieler im Nebel: Stufe.", zelle: (z) => (z.ovr == null ? <span className="spm-zu">–</span> : wk(z.ovr, z, "ovr", z.stufe >= 2 ? Math.round(z.ovr) : nebelText(z.ovr, z.stufe), "spm-wk-gr")) },
     ax: {
       key: "ax", titel: "", breite: W(8.4),
       kopf: <span className="ax4">{ACHSEN_KUERZEL.map((a, i) => sk(`ax${i}`, a, `Nach ${a} sortieren`))}</span>,
       zelle: (z) => (
         <span className="ax4">
-          {z.ax.map((v, i) =>
-            z.stufe >= 2 ? (
-              <i key={i} className={`${i === z.hoheAchse ? `h a${i} ` : ""}${sfk(v, z, ACHSEN_SPALTEN[i]!)}`.trim() || undefined}>{v != null ? Math.round(v) : "–"}</i>
-            ) : (
-              <i key={i} className={`nbz ${sfk(v, z, ACHSEN_SPALTEN[i]!)} sf-kante`} title={`Stufe ${nebelText(v, z.stufe)}`}>{nebelSortWert(v, z.stufe) ?? "–"}+</i>
-            ),
-          )}
+          {z.ax.map((v, i) => (
+            <i key={i}>{wk(v, z, ACHSEN_SPALTEN[i]!)}</i>
+          ))}
         </span>
       ),
     },
@@ -770,9 +774,9 @@ export default function SpielerModern(props: SpielerModernProps) {
         if (z.stufe === 0) return <span className="spm-zu">unbekannt</span>;
         if (z.stufe === 1) {
           const i = z.besteIdx[0];
-          return i == null ? <span className="spm-zu">–</span> : <DTag index={i} namen={dNamen} achsen={dAchse} zusatz={<small className={`${sfk(z.d[i], z, spalteDisziplin(disziplinen[i]!.id))} sf-kante`}> {nebelText(z.d[i], 1)}</small>} />;
+          return i == null ? <span className="spm-zu">–</span> : <DTag index={i} namen={dNamen} achsen={dAchse} zusatz={<> {wk(z.d[i], z, spalteDisziplin(disziplinen[i]!.id), nebelText(z.d[i], 1))}</>} />;
         }
-        return <>{z.besteIdx.map((i) => <DTag key={i} nurIkon index={i} namen={dNamen} achsen={dAchse} zusatz={<b className={sfk(z.d[i], z, spalteDisziplin(disziplinen[i]!.id))}> {Math.round(z.d[i]!)}</b>} />)}</>;
+        return <>{z.besteIdx.map((i) => <DTag key={i} nurIkon index={i} namen={dNamen} achsen={dAchse} zusatz={<> {wk(z.d[i], z, spalteDisziplin(disziplinen[i]!.id))}</>} />)}</>;
       },
     },
     pps: { key: "pps", titel: zeitraum === "alltime" ? "PP gesamt" : "PP Saison", breite: W(5.2), rechts: true, tip: zeitraum === "alltime" ? "Player Points über alle Saisons" : "Player Points dieser Saison, klein der Rang in der Liga des Spielers. Öffentlich.", zelle: (z) => <span title={ppTitel(z)}>{ppZelle(z)}</span> },
@@ -825,7 +829,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     fv: { key: "fv", titel: "Form-Verlauf", breite: W(7.5), tip: "Form über die gespielten Spieltage", zelle: spark },
     bel: {
       key: "bel", titel: "Belastung", breite: W(6.8), tip: "Ab 60 steigt das Verletzungsrisiko. Fremde Spieler: verdeckt bis zum Scouting.",
-      zelle: (z) => (z.stufe >= 2 && z.belastung != null ? <span className="spm-wb"><b className="t">{Math.round(z.belastung)}</b>{balken(z.belastung, 100, z.belastung >= 60 ? "warn" : z.belastung >= 40 ? "acht" : "gut")}</span> : verdeckt()),
+      zelle: (z) => (z.stufe >= 2 && z.belastung != null ? <WertKaestchen wert={z.belastung} skala="fest" grenzen={BELASTUNG_GRENZEN_7} wenigerIstBesser feldName="weniger ist besser" tip="Erschöpfung: weniger ist besser" text={Math.round(z.belastung)} /> : verdeckt()),
     },
     e20: {
       key: "e20", titel: "", breite: `minmax(${W(40)},6fr)`,
@@ -853,7 +857,8 @@ export default function SpielerModern(props: SpielerModernProps) {
     pl: { key: "pl", titel: "PP je 10 C", breite: W(5), rechts: true, tip: "Preis-Leistung: Player Points je 10 C Marktwert", zelle: (z) => (z.ppJe10 != null ? <b className="t">{de(z.ppJe10, 2)}</b> : <span className="spm-zu">–</span>) },
     werb: { key: "werb", titel: "Werbewert", breite: W(8), tip: "Vermarktbarkeit aus dem Marketing-Modell (nur eigener Kader und gescoutete Spieler)", zelle: (z) => (z.werbewert != null ? <span className="spm-wb"><b className="t">{Math.round(z.werbewert)}</b>{balken(z.werbewert, 100)}</span> : z.frei ? <span className="spm-zu">–</span> : verdeckt()) },
     wgeld: { key: "wgeld", titel: "Werbegeld", breite: W(6), rechts: true, tip: "Werbegeld je Saison; der Spieler-Anteil hebt die Moral", zelle: (z) => (z.werbegeld != null ? <span className="t">{de(z.werbegeld)}</span> : z.frei ? <span className="spm-zu">–</span> : verdeckt()) },
-    pot: { key: "pot", titel: "Potenzial", breite: W(6), rechts: true, tip: "Nur für den eigenen Kader und gescoutete Spieler", zelle: (z) => (z.potenzial != null ? <b className="t">{Math.round(z.potenzial)}</b> : z.frei && z.stufe >= 2 ? <span className="spm-zu">–</span> : verdeckt()) },
+    st: { key: "st", titel: "Stärke", breite: W(5), rechts: true, tip: "Mittel der zwölf Attribute, dieselbe Skala wie das Potenzial (nicht der Gesamtwert). Nur eigener Kader und gescoutete Spieler.", zelle: (z) => (z.staerke != null ? wk(z.staerke, z, "staerke", undefined, "spm-wk-gr") : verdeckt()) },
+    pot: { key: "pot", titel: "Potenzial", breite: W(6), rechts: true, tip: "Nur für den eigenen Kader und gescoutete Spieler", zelle: (z) => (z.potenzial != null ? wk(z.potenzial, z, "staerke", undefined, "spm-wk-gr") : z.frei && z.stufe >= 2 ? <span className="spm-zu">–</span> : verdeckt()) },
     dev: {
       key: "dev", titel: `Entwicklung ${saisonLabel}`, breite: W(9), tip: "Attributpunkte, die der Spieler diese Saison gebucht hat (Training plus Leistung minus Abbau). Nur eigener Kader und gescoutete Spieler.",
       zelle: (z) => (z.frei ? <span className="spm-zu">–</span> : z.entwicklung != null ? <span className="spm-dv"><b className={`t ${z.entwicklung >= 0.5 ? "plus" : z.entwicklung <= -0.5 ? "minus" : "null"}`}>{VZ(z.entwicklung)}</b><small>Attr.-Punkte</small></span> : verdeckt()),
@@ -904,8 +909,8 @@ export default function SpielerModern(props: SpielerModernProps) {
     leist: ["eins", "pps", "ppbar", "topd", "form", "fv", "moral", "bel", "stat"],
     eig: ["ov", "e20", "pps"],
     geld: ["mw", "kauf", ...(vkWeg ? [] : ["wert"]), "geh", "dem", "vt", "vform", "pl", "werb", "wgeld"],
-    train: ["ov", "pot", "dev", "ziel", "vor", "bel", "form", "moral", "stat", "traits"],
-    attr: ["ov", "a12", "pot", "pps"],
+    train: ["ov", "st", "pot", "dev", "ziel", "vor", "bel", "form", "moral", "stat", "traits"],
+    attr: ["ov", "a12", "st", "pot", "pps"],
   };
   const spalten = SATZ[satz].filter((k) => !(schmal && k === "traits")).map((k) => S[k]!);
   const fest = [
@@ -1137,12 +1142,11 @@ export default function SpielerModern(props: SpielerModernProps) {
   };
   const num = (wert: number | null | undefined, z: SpielerZeile, exaktImmer = false, spalte = ""): Zelle => {
     if (wert == null) return { text: "–", von: null, bis: null };
-    const farbWert = exaktImmer || z.stufe >= 2 ? wert : Math.floor(wert / (z.stufe === 1 ? 5 : 10)) * (z.stufe === 1 ? 5 : 10);
-    const sf = spalte.startsWith("a:") ? absoluteStufenKlasse(farbWert) : stufenKlasseFuer(farbWert, spalte, stufenSchw);
-    if (exaktImmer || z.stufe >= 2) return { text: <b className={`w ${sf}`.trim()}>{Math.round(wert)}</b>, von: wert, bis: wert };
+    const farbig = spalte.startsWith("a:") || grenzen[spalte] != null;
+    if (exaktImmer || z.stufe >= 2) return { text: farbig ? <b className="w">{wk(wert, z, spalte, Math.round(wert))}</b> : <b className="w">{Math.round(wert)}</b>, von: wert, bis: wert };
     const breite = z.stufe === 1 ? 5 : 10;
     const unten = Math.floor(wert / breite) * breite;
-    return { text: <b className={`w nb ${sf}`.trim()}>{nebelText(wert, z.stufe)}</b>, von: unten, bis: unten + breite - 1 };
+    return { text: farbig ? <b className="w nb">{wk(wert, z, spalte, nebelText(wert, z.stufe))}</b> : <b className="w nb">{nebelText(wert, z.stufe)}</b>, von: unten, bis: unten + breite - 1 };
   };
   const exaktZahl = (wert: number | null | undefined, nk = 1): Zelle => (wert == null ? { text: "–", von: null, bis: null } : { text: <b className="w">{de(wert, nk)}</b>, von: wert, bis: wert });
 
@@ -1370,6 +1374,7 @@ export default function SpielerModern(props: SpielerModernProps) {
             </span>
             <span className="spm-gk">Spalten</span>
             {SAETZE.map(([k, t]) => chip(satz === k && ansicht === "liste", t, () => { setSatz(k); setAnsicht("liste"); if (/^e\d+$/.test(sort.key) && k !== "eig") setSort({ key: "pps", richtung: "ab" }); setBlatt(0); }))}
+            <span title="Farben der Zahlen: verglichen mit allen Spielern im Spiel. Attribute: feste Grenzen 0 bis 100."><SkalaSchild skala="absolut" /></span>
             <span className="sp" />
             <span className="spm-seg">
               <button type="button" className={ansicht !== "streu" ? "an" : undefined} aria-pressed={ansicht !== "streu"} onClick={() => setAnsicht("liste")}>Tabelle</button>

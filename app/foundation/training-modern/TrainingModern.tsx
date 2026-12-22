@@ -426,7 +426,7 @@ function TransparenzBlock({ t, rechts }: { t: SpieltagsTransparenz | null; recht
           <>
             <b className="bc-t te-trans__faktor">× {zahl(b.faktor, 2)}</b>
             <small>
-              Rest {zahl(b.luecke, 0)} bis Potenzial {zahl(b.potenzial, 1)}
+              {b.luecke >= 0.5 ? `Rest ${zahl(b.luecke, 0)} bis Potenzial ${zahl(b.potenzial, 1)}` : `am Potenzial ${zahl(b.potenzial, 1)}`}
             </small>
           </>
         ) : (
@@ -656,7 +656,7 @@ function KaderTabelle({
             <PassendText as="strong" mindest={0.6}><SpielerName zeile={z} onDetails={onDetails} /></PassendText>
             <small>
               <KlasseTag klasse={z.klasse} />
-              {z.gesamt != null ? <span title="Fähigkeit (absolute Skala, nicht der Liga-OVR)">{` · ${zahl(z.gesamt, 1)}`}</span> : ""}
+              {z.gesamt != null ? <span title="Stärke (Mittel der zwölf Attribute, nicht der Liga-OVR)">{` · ${zahl(z.gesamt, 1)}`}</span> : ""}
             </small>
           </span>
         </span>
@@ -926,7 +926,7 @@ function ImBlick({
           <div>
             <h3><SpielerName zeile={zeile} onDetails={onDetails} /></h3>
             <p>
-              <KlasseTag klasse={zeile.klasse} /> · Fähigkeit {zahl(zeile.gesamt, 1)} / Potenzial {zahl(zeile.potenzial, 1)}
+              <KlasseTag klasse={zeile.klasse} /> · Stärke {zahl(zeile.gesamt, 1)} / Potenzial {zahl(zeile.potenzial, 1)}
             </p>
           </div>
         </div>
@@ -1361,7 +1361,7 @@ function SpielerAnsicht({
         <div className="te-blick__plan">
           <span className="te-gk">Entwicklung vor Verkauf</span>
           <div className="te-kv">
-            <span title="Fähigkeit: absolute Skala aus den Kernwerten. Der OVR im Profil und im Kader ist dagegen auf die Liga bezogen.">Fähigkeit heute → Potenzial</span>
+            <span title="Stärke: Mittel der zwölf Attribute, dieselbe Skala wie das Potenzial. Der OVR im Profil und im Kader ist dagegen auf die Liga bezogen.">Stärke heute → Potenzial</span>
             <b className="bc-t">
               {zahl(zeile.gesamt, 1)} → {zahl(zeile.potenzial, 1)}
             </b>

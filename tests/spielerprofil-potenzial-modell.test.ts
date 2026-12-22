@@ -68,12 +68,12 @@ const mittelHeute = () => alle.reduce((x, z) => x + z.current!, 0) / 12;
 const mittelDecke = () => alle.reduce((x, z) => x + z.ceiling!, 0) / 12;
 
 describe("Skala der Stärke", () => {
-  it("Mitte aller Spieler 60, Bester 100, linear und ohne Kappung", () => {
+  it("Mitte aller Spieler 60, Bester 100, linear; oben ist bei 100 Schluss (Chris, 22.12.)", () => {
     expect(staerkeAufSkala(50.5, { median: 50.5, best: 75 })).toBeCloseTo(60, 6);
     expect(staerkeAufSkala(75, { median: 50.5, best: 75 })).toBeCloseTo(100, 6);
     expect(staerkeAufSkala(50.8, { median: 50.5, best: 75 })).toBeCloseTo(60.49, 1);
-    // darüber und darunter geht es weiter (keine Deckel)
-    expect(staerkeAufSkala(87.25, { median: 50.5, best: 75 })).toBeCloseTo(120, 6);
+    // mehr als 100 zeigt niemand, nach unten geht es weiter
+    expect(staerkeAufSkala(87.25, { median: 50.5, best: 75 })).toBe(100);
     expect(staerkeAufSkala(26, { median: 50.5, best: 75 })).toBeCloseTo(20, 6);
   });
 });

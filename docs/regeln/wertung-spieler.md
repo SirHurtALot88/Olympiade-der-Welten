@@ -216,6 +216,17 @@ Chris, 21.12. (sinngemäß): Das Spektrum von 1 bis 100 besser nutzen, ohne die 
 - **Laufende Spielstände:** ein Anker ohne `knoten` wird beim Laden einmal neu gemessen (`stempleStaerkeAnker`), danach fest. Rückweg `OLY_STAERKE_SKALA=alt` (Server, nur beim Stempeln gelesen): lineare Fassung (Mitte 60, Bester 100).
 - Potenzial liegt auf derselben Skala; der Erklärtext im Profil nennt die Streckung.
 
+## Potenzial überall wie die Stärke, 100 = Schnitt 78 (Chris, 22.12.)
+
+Chris, 22.12.: „der ist ja genauso gestreckt wie der aktuelle Stärke wert also in der Anzeige“ und „ok sagen wir 78 ist im AVG die absolute grenze“.
+
+- **Nur Anzeige.** Rechnung, KI, Marktwert, Scouting-Wissen und Wachstum lesen weiter die echten Werte.
+- **Obergrenze:** Echter Attribut-Schnitt 78 ist in der Anzeige 100 (`STAERKE_GRENZE_SCHNITT`), mehr zeigt niemand. Oberhalb des Besten beim Messen (heute 75 → 98) geht es linear auf 100.
+- **Eine Funktion:** `potenzialAnzeigeFuer(gameState, playerId)` (`lib/foundation/potenzial-anzeige.ts`) für Profil, Transfermarkt, Scouting, Spielerliste und Training. Keine Seite streckt selbst.
+- **Grundlage Potenzial:** was der Spieler nach seinem Potenzialwert aus den zwölf Attribut-Obergrenzen erreicht; nie unter der Stärke. Scout-Spannen bleiben Spannen (beide Enden je Spieler gleich verschoben, dann gestreckt).
+- Die vier Bereichswerte im Spielerprofil (POW, SPE, MEN, SOC, Kasten und Hover) stehen auf derselben Skala wie die Stärke, der echte Schnitt steht im Hover (Chris, 22.12.: „bitte hier die Stärke auch relativ zeigen“). Einzelne Attribute bleiben echte Werte. Sterne-Anzeigen bleiben unverändert.
+- Spielerliste: wertende Zahlen im `WertKaestchen` (Skala Absolut; Stärke und Potenzial gemeinsam am Feld der Stärke).
+
 ## Attribut-Skala: echte Attribute (Chris, 22.12.)
 
 Neue Spiele behalten die Attribute aus der Datenbank; auf 1 bis 100 gestreckt wird nur die angezeigte Stärke. Die Streckung der Attribute selbst (Chris, 21.12.) gibt es nur noch mit `OLY_ATTRIBUT_SKALA=gestreckt` (Stempel `attributSkala`); schon gestreckt angelegte Spiele bleiben so. Alles Weitere: `docs/regeln/attribut-skala.md`.

@@ -7,6 +7,7 @@
  * `bestimmeAusfallSpielerFuerSpieltag`, Eignung aus `player.disciplineRatings`, offene Auftritte aus dem Spielplan.
  * Fehlt eine Quelle, kommt `null` und die Ansicht blendet aus.
  */
+import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import type { TrainingPlayerRowView } from "@/app/foundation/training-facilities-v2/training-view-types";
 import { getInjuryRiskPercent, type VerletzungsQuote } from "@/lib/fatigue/fatigue-calibration";
@@ -244,8 +245,10 @@ export function baueTrainingZeilen(input: {
         : null;
     const profil: TrainingsProfilEintrag[] = bestimmt ? trainingsProfilFuerZiel(bestimmt.ziel) : [];
     const verletzt = ausfall.has(row.player.id);
-    const gesamt = row.developmentStars.currentAbilityRating;
-    const potenzial = row.developmentStars.potentialRating;
+    // Stärke und Potenzial auf der gemeinsamen Anzeige-Skala (`potenzial-anzeige.ts`); die Faktoren rechnen weiter wie gebucht.
+    const anzeige = potenzialAnzeigeFuer(gameState, row.player.id);
+    const gesamt = anzeige ? anzeige.staerke : row.developmentStars.currentAbilityRating;
+    const potenzial = anzeige ? anzeige.potenzial : row.developmentStars.potentialRating;
     return {
       playerId: row.player.id,
       name: row.player.name,
@@ -292,10 +295,13 @@ export function baueTrainingZeilen(input: {
         : null,
       quellen: saison?.quellen ?? null,
       quellenGebucht: saison && player ? gebuchteQuellen(gebuchteTageVon(gameState, player), saison.referenzQuellen) : null,
-      transparenz:
+      transparenz: mitAnzeigeZahlen(
         player && bestimmt && !verletzt
           ? (berechneSpieltagsZuwachs({ gameState, player, ziel: bestimmt.ziel, quelle: bestimmt.quelle, modus: row.mode })?.transparenz ?? null)
           : null,
+        gesamt,
+        potenzial,
+      ),
       vorlieben: vorliebenAktiv && player ? leiteTrainingsVorliebenAb(player, gameState.season?.id ?? "") : null,
       vorliebeAktuell: vorliebenAktiv && player && bestimmt ? vorliebeArt(player, bestimmt.ziel.disziplinId, gameState.season?.id ?? "") : 0,
       sp: player && bestimmt ? spBisSaisonende({ gameState, player, ziel: bestimmt.ziel, modus: row.mode }) : 0,
@@ -613,6 +619,12 @@ export const MAXIMUM_ATTRIBUT = DEVELOPMENT_MAX_ATTRIBUTE_VALUE;
 
 const zahlDe = (wert: number, stellen = 2) => wert.toFixed(stellen).replace(".", ",");
 
+/** Stärke, Potenzial und Abstand des Beschleunigers in Anzeige-Punkten; die Faktoren bleiben die der Buchung. */
+function mitAnzeigeZahlen(t: SpieltagsTransparenz | null, staerke: number | null, potenzial: number | null): SpieltagsTransparenz | null {
+  if (!t || t.beschleuniger.potenzial == null || staerke == null || potenzial == null) return t;
+  return { ...t, beschleuniger: { ...t.beschleuniger, aktuell: staerke, potenzial, luecke: Math.max(0, potenzial - staerke) } };
+}
+
 /** Der Beschleuniger als Text: „Zuwachs × 1,16 (Rest 15 bis Potenzial 58,0)". */
 export function potenzialKurz(t: SpieltagsTransparenz | null): string | null {
   if (!t || t.beschleuniger.potenzial == null) return null;
@@ -622,7 +634,7 @@ export function potenzialKurz(t: SpieltagsTransparenz | null): string | null {
 
 /** Eine Zeile Regel für die Tabelle im Hover (Chris, 21.12.: kurz, tabellarisch). */
 export function potenzialRegelKurz(): string {
-  return `Beschleuniger, nie Bremse: bis ${ORGANIC_GAP_ACCEL_NEUTRAL} Abstand × 1,00, darüber +${zahlDe(ORGANIC_GAP_ACCEL_SLOPE * 100, 0)} % je Punkt (höchstens × ${zahlDe(ORGANIC_GAP_ACCEL_CAP)}); ab Potenzial 70 +${zahlDe(100 / ORGANIC_PO_STEEP_DIVISOR, 1)} % je Punkt dazu.`;
+  return "Beschleuniger, nie Bremse: viel Abstand zum Potenzial und ein hohes Potenzial lassen den Zuwachs schneller laufen.";
 }
 
 /** Die Zeilen der Hover-Tabelle: Stärke, Potenzial, Abstand, zwei Faktoren, Gesamt. `null`, wenn kein Potenzial vorliegt. */
@@ -641,7 +653,7 @@ export function potenzialTabelle(t: SpieltagsTransparenz | null | undefined, sta
 
 export function potenzialTipp(t: SpieltagsTransparenz | null): string {
   const b = t?.beschleuniger;
-  const regel = `Potenzial wirkt nur als Beschleuniger, nie als Bremse: Bis ${ORGANIC_GAP_ACCEL_NEUTRAL} Punkte Abstand zwischen Stärke und Potenzial gilt × 1,00, darüber +${zahlDe(ORGANIC_GAP_ACCEL_SLOPE * 100, 0)} % je Punkt (höchstens × ${zahlDe(ORGANIC_GAP_ACCEL_CAP)}); ab Potenzial 70 kommt je Punkt +${zahlDe(100 / ORGANIC_PO_STEEP_DIVISOR, 1)} % dazu. Je näher ein Spieler am Potenzial ist, desto kleiner der Faktor, bis × 1,00.`;
+  const regel = `Potenzial wirkt nur als Beschleuniger, nie als Bremse: Je größer der Abstand zwischen Stärke und Potenzial und je höher das Potenzial, desto größer der Faktor (Abstand höchstens × ${zahlDe(ORGANIC_GAP_ACCEL_CAP)}). Je näher ein Spieler am Potenzial ist, desto kleiner der Faktor, bis × 1,00.`;
   if (!b || b.potenzial == null) return `${regel} Für diesen Spieler liegt kein Potenzial vor, es gilt × 1,00.`;
   return `${regel} Hier: Stärke ${zahlDe(b.aktuell ?? 0, 1)}, Potenzial ${zahlDe(b.potenzial, 1)}, Abstand ${zahlDe(b.luecke, 1)} ⇒ × ${zahlDe(b.gapAccel)} (Abstand) × ${zahlDe(b.poSteep)} (Höhe) = × ${zahlDe(b.faktor)}.`;
 }

@@ -6075,6 +6075,8 @@ export type SeasonState = {
    * (siehe `foundation-field-race-projection`). Wird nie zurueckgeschrieben.
    */
   foundationFieldRace?: FoundationFieldRaceProjection;
+  /** Nur im Browser (kompakter Spielstand, nie gespeichert): je Spieler echter Attribut-Schnitt heute und erreichbar (`potenzial-anzeige.ts`). */
+  foundationPotenzialAnzeige?: Record<string, [schnitt: number, erreichbar: number | null]>;
   /**
    * HIER STANDEN FUENF WEITERE PROJEKTIONEN — `foundationFormCardBonus`, `foundationRecordBook`,
    * `foundationDisciplineTally`, `foundationMatchdayPoints`, `foundationPpAreaFormBonus`. Sie sind
