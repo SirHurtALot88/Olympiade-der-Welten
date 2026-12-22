@@ -15,7 +15,7 @@ export const WACHSTUMS_KURVE = {
   ziel: { aufstieg: 0.3, aufstiegBis: 60, weichAb: 73, ende: 78 },
   absolut: 78,
   /** Foerderung nach Einsatzquote [Quote, Faktor auf den Grundschnitt], alle mal `hebung` (der eine Regler fuer die Hoehe der Spitze und der Welt): wer oft spielt, kommt hoeher hinaus. Ohne Team zaehlt `ohneTeam` (nie schneller als im Kader). */
-  foerderung: { punkte: [[0.1, 0.87], [0.57, 1.045], [0.9, 1.09]] as ReadonlyArray<readonly [number, number]>, hebung: 1.1, ohneTeam: 0.1 },
+  foerderung: { punkte: [[0.1, 0.87], [0.57, 1.097], [0.9, 1.2]] as ReadonlyArray<readonly [number, number]>, hebung: 1, ohneTeam: 0.1 },
   /** Ausnahmetalente (Talentart wunder mit Potenzial ab `abPotenzial`): Zielhoehe mindestens `ziel`. */
   ausnahme: { abPotenzial: 90, ziel: 77 },
   /** Ankommender Anteil: (Abstand zur Zielhoehe / `spanne`) hoch `form`, zwischen `rest` (kein Deckel) und `hoechstens`; ab `bisAlter` + 1 nur noch `rest`. */
