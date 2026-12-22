@@ -5,7 +5,9 @@
  * KI-Pick ~860 ms (davon ~400 ms Schreiben des ganzen Spielstands, ~70 ms Markt-Schluessel, ~170 ms Theme-Tags). Gepinnt wird:
  *  1. Die Pick-Folge ist gleich, egal ob Einzelschritte, ein grosser Schritt oder der Vor-Hintergrundlauf (Determinismus:
  *     dieselbe Saat, derselbe Stand, dieselben Picks; keine Aenderung daran, WELCHEN Spieler die KI waehlt).
- *  2. Das Happen-Budget bestimmt die Zahl der Schreibvorgaenge: Standard (0 ms) schreibt je Pick, der Vor-Modus buendelt.
+ *  2. Das Happen-Budget bestimmt die Zahl der Schreibvorgaenge: 0 ms schreibt je Pick, der Vor-Modus buendelt.
+ *     Der Standard-Hintergrundlauf schreibt je Runde (Chris 22.12.); faellt das Schreiben mitten im Draft aus, kommt beim
+ *     Fortsetzen dieselbe Pick-Folge.
  *  3. Die inhaltsgeschluesselte Theme-Tag-Ablage liefert exakt dieselben Tags wie die Berechnung.
  */
 import fs from "node:fs";
@@ -23,6 +25,7 @@ let persistence: PersistenceService;
 let saveId = "";
 let dienst: typeof import("@/lib/draft/liga-draft-dienst");
 let startStand: GameState;
+let kiLigaStand: GameState;
 
 const lade = () => persistence.getSaveById(saveId)!.gameState;
 const zuruecksetzen = () => {
@@ -41,6 +44,7 @@ beforeAll(async () => {
   const reichstes = [...frisch.gameState.teams].sort((a, b) => (b.cash ?? 0) - (a.cash ?? 0))[0]!;
   const settings = { ...(frisch.gameState.seasonState.teamControlSettings ?? {}) };
   settings[reichstes.teamId] = { ...settings[reichstes.teamId]!, controlMode: "manual", ownerId: "user_local" };
+  kiLigaStand = frisch.gameState;
   persistence.saveSingleplayerState(saveId, {
     ...frisch.gameState,
     seasonState: { ...frisch.gameState.seasonState, teamControlSettings: settings },
@@ -130,6 +134,51 @@ describe("Draft-KI-Tempo: gleiche Picks, weniger Schreibvorgaenge", () => {
       expect(schreibvorgaenge).toBeLessThanOrEqual(2);
       expect(dienst.LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS).toBeGreaterThan(dienst.LIGA_DRAFT_HAPPEN_BUDGET_MS);
       expect(dienst.LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS).toBeLessThanOrEqual(10_000);
+    } finally {
+      persistence.saveSingleplayerState = original;
+    }
+  }, 240_000);
+
+  it("der Standard-Hintergrundlauf schreibt je Runde und setzt nach einem Ausfall mit denselben Picks fort", async () => {
+    // Reine KI-Liga, drei Runden.
+    const neueKiLiga = () => {
+      persistence.saveSingleplayerState(saveId, kiLigaStand);
+      dienst.starteLigaDraft({ persistence, saveId, seed: "tempo-runden", regeln: { maxRunden: 3, maxPicksJeTeam: 3 } });
+    };
+    const lauf = () =>
+      dienst.laufeKiImHintergrund({ persistence, saveId, logPrefix: "[test]", happenBudgetMs: 600_000 });
+    const original = persistence.saveSingleplayerState.bind(persistence);
+    let schreibvorgaenge = 0;
+    let ausfallBeim = Number.POSITIVE_INFINITY;
+    const zaehleAb = () => {
+      schreibvorgaenge = 0;
+      persistence.saveSingleplayerState = ((...args: Parameters<typeof original>) => {
+        schreibvorgaenge += 1;
+        if (schreibvorgaenge === ausfallBeim) throw new Error("platte_weg");
+        return original(...args);
+      }) as typeof persistence.saveSingleplayerState;
+    };
+    try {
+      neueKiLiga();
+      zaehleAb();
+      expect((await lauf()).halt).toBe("draft_vorbei");
+      expect(schreibvorgaenge).toBe(3);
+      const amStueck = folge();
+
+      // Das Schreiben der zweiten Runde faellt aus: gespeichert bleibt genau Runde 1, nichts Halbes.
+      persistence.saveSingleplayerState = original;
+      neueKiLiga();
+      zaehleAb();
+      ausfallBeim = 2;
+      await expect(lauf()).rejects.toThrow("platte_weg");
+      const nachAusfall = lade().seasonState.ligaDraft!;
+      expect(nachAusfall.runde).toBe(2);
+      expect(folge()).toEqual(amStueck.slice(0, nachAusfall.verlauf.length));
+      expect(nachAusfall.verlauf.every((eintrag) => eintrag.runde === 1)).toBe(true);
+
+      persistence.saveSingleplayerState = original;
+      await lauf();
+      expect(folge()).toEqual(amStueck);
     } finally {
       persistence.saveSingleplayerState = original;
     }

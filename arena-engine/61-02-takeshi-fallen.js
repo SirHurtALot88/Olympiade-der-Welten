@@ -40,7 +40,7 @@
   }
   // DIE EINE ZAHL: Sterne plus Zielbonus = W4 = die Wertung. Mauer, Laeuferzeile,
   // Kopfzeile, Overlay und wert() lesen alle diese Funktion (Prototyp 06.09.).
-  function burgwertung(u){ return burgpunkte(u)+zielbonus(u); }
+  function burgwertung(u){ return (typeof tkLive!=="undefined"&&tkLive)?tkLivePunkte(u):burgpunkte(u)+zielbonus(u); }
   // FALLEN-AUSGANG FUER DIE ZEICHNUNG (Item 3, Recherche-Dokument Abschnitt 2.2/2.3):
   // reine Lesefunktion auf u.fallen[...].aus, das stepSpurt laengst schreibt (:'sauber'/
   // 'durchbruch'/'sturz') -- schreibt selbst nichts zurueck, kein rr()-Aufruf, kein Einfluss

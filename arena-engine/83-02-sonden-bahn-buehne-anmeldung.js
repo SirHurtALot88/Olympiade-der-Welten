@@ -79,10 +79,12 @@
                     podKader:bahnPodKader, podJeTeam:bahnPodJeTeam,
                     // KONTAKT (Schritt 1): eigener Strom und Laeuferliste des laufenden Rennens.
                     kontaktSeed, kontaktLetzteBahn,
+                    tk:typeof tkLive!=="undefined"?tkLive:null,   // Takeshi-Pool (63-12)
                     // ZEITFAHREN-RUNDFAHRT (61-12): Satz, Etappe und Zeitsummen des laufenden Rennens.
                     rundfahrt:zfRfSichern()}),
       zurueck:(a)=>{disc=a.disc; bahnDisc=a.bahnDisc; LAEUFER=a.LAEUFER;
                     bahnPodKader=a.podKader??null; bahnPodJeTeam=a.podJeTeam??null;
+                    if(typeof tkLive!=="undefined")tkLive=a.tk??null;
                     if(a.kontaktSeed!=null)kontaktSeed=a.kontaktSeed;
                     if(a.kontaktLetzteBahn)kontaktLetzteBahn=a.kontaktLetzteBahn;
                     rennFertig=a.rennFertig; rennT=a.rennT; done=a.done;
