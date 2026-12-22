@@ -44,19 +44,19 @@ function umfang(datei: string | null, ereignis = "pull_request", label = "false"
 describe("scripts/ci-umfang.sh", () => {
   it("push und workflow_dispatch pruefen immer ALLES (main wird nie schwaecher)", () => {
     for (const ereignis of ["push", "workflow_dispatch"]) {
-      expect(umfang("docs/x.md", ereignis)).toEqual({ volle_suite: "true", arena_laufen: "true", docker_laufen: "true", seiten_laufen: "true" });
+      expect(umfang("docs/x.md", ereignis)).toEqual({ volle_suite: "true", arena_laufen: "true", seiten_laufen: "true" });
     }
   });
 
   it("PR nur mit Doku/UI: Auswahl statt Volle, keine Arena, kein Docker", () => {
-    expect(umfang("docs/design/x.md")).toEqual({ volle_suite: "false", arena_laufen: "false", docker_laufen: "false", seiten_laufen: "false" });
-    expect(umfang("app/foundation/finances/X.tsx")).toEqual({ volle_suite: "false", arena_laufen: "false", docker_laufen: "false", seiten_laufen: "true" });
+    expect(umfang("docs/design/x.md")).toEqual({ volle_suite: "false", arena_laufen: "false", seiten_laufen: "false" });
+    expect(umfang("app/foundation/finances/X.tsx")).toEqual({ volle_suite: "false", arena_laufen: "false", seiten_laufen: "true" });
   });
 
   it("PR an Arena/Wertung/Spielablauf: Chromium-Arena und Smokes laufen, Suite bleibt Auswahl", () => {
     for (const datei of ["public/mockups/battle-mode.engine.js", "lib/resolve/wertungs-skalen.ts", "lib/battle/x.ts", "lib/season/x.ts", "app/foundation/discipline-stage/x.tsx"]) {
       const ergebnis = umfang(datei);
-      expect({ ...ergebnis, seiten_laufen: undefined }, datei).toEqual({ volle_suite: "false", arena_laufen: "true", docker_laufen: "false", seiten_laufen: undefined });
+      expect({ ...ergebnis, seiten_laufen: undefined }, datei).toEqual({ volle_suite: "false", arena_laufen: "true", seiten_laufen: undefined });
     }
   });
 
@@ -66,8 +66,6 @@ describe("scripts/ci-umfang.sh", () => {
       expect(ergebnis.volle_suite, datei).toBe("true");
       expect(ergebnis.arena_laufen, datei).toBe("true");
     }
-    expect(umfang("Dockerfile").docker_laufen).toBe("true");
-    expect(umfang("deploy/hetzner/x.sh").docker_laufen).toBe("true");
   });
 
   it("Seiten-Waechter (O29): nur bei Oberflaeche, Waechter oder Infrastruktur, nie bei reiner Doku oder Wertungslogik", () => {
@@ -80,12 +78,12 @@ describe("scripts/ci-umfang.sh", () => {
   });
 
   it("Label volle-ci erzwingt alles", () => {
-    expect(umfang("docs/x.md", "pull_request", "true")).toEqual({ volle_suite: "true", arena_laufen: "true", docker_laufen: "true", seiten_laufen: "true" });
+    expect(umfang("docs/x.md", "pull_request", "true")).toEqual({ volle_suite: "true", arena_laufen: "true", seiten_laufen: "true" });
   });
 
   it("unbekannte Basis (leer) heisst im Zweifel alles", () => {
     const ausgabe = execFileSync("bash", [join(WURZEL, "scripts/ci-umfang.sh"), "pull_request", "", "false"], { cwd: WURZEL, encoding: "utf8" });
-    expect(ausgabe).toBe("volle_suite=true\narena_laufen=true\ndocker_laufen=true\nseiten_laufen=true\n");
+    expect(ausgabe).toBe("volle_suite=true\narena_laufen=true\nseiten_laufen=true\n");
   });
 });
 
@@ -123,12 +121,12 @@ describe("ci.yml haelt die Schalter ein", () => {
   });
 
   it("die Weiche liefert die drei Umfang-Ausgaben", () => {
-    for (const name of ["volle_suite", "arena_laufen", "docker_laufen", "seiten_laufen"]) {
+    for (const name of ["volle_suite", "arena_laufen", "seiten_laufen"]) {
       expect(ci).toContain(`${name}: \${{ steps.umfang.outputs.${name} }}`);
     }
   });
 
-  it("Chromium-Arena, Browser-Smokes und Docker-Probe haengen an ihrem Schalter", () => {
+  it("Chromium-Arena, Browser-Smokes und Seiten-Waechter haengen an ihrem Schalter", () => {
     const job = (name: string) => {
       const anfang = ci.indexOf(`\n  ${name}:\n`);
       expect(anfang, `Job ${name}`).toBeGreaterThan(-1);
@@ -137,7 +135,6 @@ describe("ci.yml haelt die Schalter ein", () => {
     };
     expect(job("arena-chromium-tests")).toContain("needs.weiche.outputs.arena_laufen == 'true'");
     expect(job("browser-smokes")).toContain("needs.weiche.outputs.arena_laufen == 'true'");
-    expect(job("arena-image-chromium-probe")).toContain("needs.weiche.outputs.docker_laufen == 'true'");
     const seiten = job("seiten-waechter");
     expect(seiten).toContain("needs: weiche");
     expect(seiten).toContain("needs.weiche.outputs.nur_kartenschmiede != 'true'");
@@ -147,8 +144,8 @@ describe("ci.yml haelt die Schalter ein", () => {
 
   it("die volle Suite laeuft auf main/Dispatch unveraendert in vier Shards, die Auswahl nur ohne volle_suite", () => {
     const suite = ci.slice(ci.indexOf("\n  full-test-suite:\n"), ci.indexOf("\n  # ARENA-CHROMIUM-TESTS"));
-    expect(suite).toContain("'[1,2,3,4]'");
-    expect(suite).toContain("--shard=${{ matrix.shard }}/4");
+    expect(suite).toContain("'[1,2,3]'");
+    expect(suite).toContain("--shard=${{ matrix.shard }}/3");
     expect(suite).toMatch(/Volle Suite[^\n]*\n\s+if: \$\{\{ needs\.weiche\.outputs\.volle_suite == 'true' \}\}/);
     expect(suite).toMatch(/PR-Auswahl[^\n]*\n\s+if: \$\{\{ needs\.weiche\.outputs\.volle_suite != 'true' \}\}/);
   });
@@ -157,8 +154,8 @@ describe("ci.yml haelt die Schalter ein", () => {
     const anfang = ci.indexOf("\n  persistenz-suiten:\n");
     const job = ci.slice(anfang, ci.indexOf("\n  pps-referenz-frische:\n"));
     expect(job).toContain("'[1,2,3,4]' || '[1,2]'");
-    expect(job).not.toContain("arena_laufen");
-    expect(job).toMatch(/alle[^\n]*\n\s+if: \$\{\{ needs\.weiche\.outputs\.volle_suite == 'true' \}\}\n\s+run: npm run ci:persistenz-suiten -- --shard=\$\{\{ matrix\.shard \}\}\/4\n/);
+    expect(job.slice(0, job.indexOf("\n    steps:"))).not.toContain("arena_laufen");
+    expect(job).toMatch(/alle[^\n]*\n\s+if: \$\{\{ needs\.weiche\.outputs\.volle_suite == 'true' \}\}\n\s+run: npm run ci:persistenz-suiten -- --ohne-anderswo --shard=\$\{\{ matrix\.shard \}\}\/4\n/);
     expect(job).toMatch(/PR-Auswahl[^\n]*\n\s+if: \$\{\{ needs\.weiche\.outputs\.volle_suite != 'true' \}\}/);
     expect(job).toContain("ci-pr-testauswahl.ts \"$BASIS\" --persistenz");
     expect(job).toContain("--shard=${{ matrix.shard }}/2 --auswahl=");
@@ -213,8 +210,6 @@ describe("ci.yml spart Wartezeit (19.12., Auftrag Chris: CI-Wartezeit verkuerzen
         expect(ausschluss, name).toMatch(/^!\/docs\/design\/\*\*\/\*\.(png|jpg|jpeg|webp|gif|mp4)$/);
       }
     }
-    // Die Docker-Probe baut ein Worktree von main und bleibt beim vollen Checkout.
-    expect(job("arena-image-chromium-probe")).not.toContain("sparse-checkout");
   });
 
   it("die rein informativen bzw. Lockfile-Jobs laufen auf PRs nur bei Bedarf, auf main immer", () => {
