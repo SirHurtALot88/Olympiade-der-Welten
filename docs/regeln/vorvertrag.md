@@ -8,7 +8,8 @@ Und dann kann der Spieler sich entscheiden, wenn er noch ein Angebot von seinem 
 ## Ablauf
 
 - **Wer:** Spieler im Kader mit Restlaufzeit 1, nicht in der letzten Karrieresaison, noch ohne Zusage.
-- **Keine Ablöse mehr:** auf Spieler im letzten Vertragsjahr gibt es kein Angebot an den Klub (`angebot-vorgang.ts`), auch vor der Saisonmitte nicht.
+- **Keine Ablöse mehr:** auf Spieler im letzten Vertragsjahr gibt es kein Angebot an den Klub (`nurNochAbloesefrei`), auch vor der Saisonmitte nicht.
+- **Ausnahme mit `normalPreis` (neue Spiele, 22.12.):** bis einschließlich Winterfenster (und im Fenster zum Saisonwechsel) geht beides: Sofortkauf gegen kleine Ablöse (Mitte rund 50 % des Marktwerts, neuer Vertrag mit dem Käufer) oder Vorvertrag ablösefrei. Nach dem Winterfenster und nach einer Zusage nur noch Vorvertrag. Chris, 22.12.: „Direkter Kauf ist super wichtig … Der Spieler wechselt dann ja zur Saisonmitte oder zum Saisonende sofort zum anderen Club.“
 - **Wann:** ab gebuchter Saisonmitte (bei 20 Spieltagen ab Spieltag 11) bis zum letzten gebuchten Spieltag.
 - **Angebot:** Gehalt und Laufzeit direkt an den Spieler, keine Ablöse, der alte Klub wird nicht gefragt. Angeboten werden kann nur, was er annehmen würde (Verdikt der
   bestehenden Verhandlung). Handgeld nach der Handgeld-Regel für Vertragslose, gebucht beim Wechsel. Gehaltssperre des Vorstands auf die
