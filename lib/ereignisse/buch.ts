@@ -60,6 +60,28 @@ export function ereignisMoralPunkte(gameState: Quelle, playerId: string): number
   return Math.round(summe * 10) / 10;
 }
 
+/**
+ * Moral-Punkte, die Ereignisse seit der letzten Fortschreibung (also am laufenden Spieltag) gebucht haben, und der Brief mit dem groessten Abzug.
+ * Fuer die Meldung „Moral gekippt“: die gespeicherten Gruende kennen diese Antworten noch nicht.
+ */
+export function ereignisMoralSeitSpieltag(gameState: Quelle, playerId: string): { punkte: number; titel: string | null } {
+  const saison = aktuelleSaisonId(gameState);
+  const heute = aktuellerSpieltag(gameState);
+  let punkte = 0;
+  let schlimmster: { punkte: number; titel: string } | null = null;
+  const zaehle = (p: number, titel: string) => {
+    punkte += p;
+    if (p < 0 && (!schlimmster || p < schlimmster.punkte)) schlimmster = { punkte: p, titel };
+  };
+  for (const e of ereignisEintraege(gameState)) {
+    if (e.seasonId !== saison) continue;
+    if (e.antwort?.spieltag === heute) for (const f of e.antwort.wirkung) if (f.art === "moral" && f.spielerIds.includes(playerId)) zaehle(f.punkte, e.titel);
+    const z = e.zusage;
+    if (z && z.spielerId === playerId && z.geschlossenSpieltag === heute && (z.status === "gehalten" || z.status === "gebrochen")) zaehle(z[z.status], e.titel);
+  }
+  return { punkte: Math.round(punkte * 10) / 10, titel: (schlimmster as { titel: string } | null)?.titel ?? null };
+}
+
 /** Vertrauens-Punkte eines Teams aus Ereignissen dieser Saison. */
 export function ereignisVertrauenPunkte(gameState: Quelle, teamId: string): number {
   const saison = aktuelleSaisonId(gameState);

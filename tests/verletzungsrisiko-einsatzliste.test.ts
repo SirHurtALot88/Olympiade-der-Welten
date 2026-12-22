@@ -319,9 +319,9 @@ describe("Einsatzliste — Darstellung als Meter, gespeist aus der Projektion", 
     );
     expect(view).toContain('className="nl-lineup-injury-meter"');
     expect(view).toContain("value={injuryProjection.riskPercent}");
-    expect(view).toContain("max={MAX_MATCHDAY_INJURY_RISK_PERCENT}");
+    expect(view).toContain("max={maxInjuryRiskPercent}");
     // Skalen-Obergrenze kommt aus der echten Kurve, nicht aus einer Hauszahl.
-    expect(view).toContain("getInjuryRiskPercent(100)");
+    expect(view).toContain("getInjuryRiskPercent(100, context?.verletzungsQuote)");
     // Die Projektion wird per Seiten-Intensitaet nachgeschlagen, nicht clientseitig nachgerechnet.
     expect(view).toContain("injuryRiskProjection?.[getDisciplineIntensity(slot.disciplineSide)]");
   });

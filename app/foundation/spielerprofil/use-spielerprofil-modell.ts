@@ -16,7 +16,7 @@ import {
   bestimmeExperte,
   bestimmeVerletzung,
   hatNebel,
-  nebelBreite,
+  grobBereich, nebelBreite,
   type ExperteIn,
   type LigaFelder,
   type PpSpieltag,
@@ -32,7 +32,8 @@ import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel"
 import { gehaltsLageFuer, type GehaltsLageErgebnis } from "@/lib/contracts/gehalts-lage-spielstand";
 import { bracketLeistungsFaktor } from "@/lib/contracts/vertragswert-spielstand";
 import { alterAnzeigeFuerSpieler, type AlterWorte, KEINE_ALTER_WORTE } from "@/lib/alter/alter-anzeige";
-import { baueStaerkePotenzial, staerkeSkalaFuer, type StaerkePotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { baueStaerkePotenzial, mitPotenzialKopf, staerkeSkalaFuer, type StaerkePotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { anzeigeText, potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
 import { marktwertSpanneDerSaison } from "@/lib/foundation/spielerprofil-marktwert";
 import type { MwAnzeige } from "@/lib/marktwert/marktwert-anzeige";
@@ -79,6 +80,10 @@ export type SpielerprofilModell = {
    * Das Potenzial gibt es nur bei sichtbarer Decke (eigener Spieler); im Nebel ist alles leer. Der OVR der Liga ist davon getrennt (`data.ovr`).
    */
   staerkePotenzial: StaerkePotenzial;
+  /** Stärke und Potenzial als Text für Reiter Entwicklung und Kurzprofil (dieselbe Skala wie der Kopf, im Nebel als Bereich). */
+  potenzialReiter: { staerke: string | null; potenzial: string | null; luecke: number | null };
+  /** Rohmittel auf die Skala der Stärke (Bereichswerte im Überblick); ohne Anker der Rohwert. */
+  staerkeRelativ: (roh: number) => number;
   /** Vergleichsfelder der Stärke für die Stufenfarbe: alle Spieler im Spiel (Absolut) und die besten sechs je Kader der Liga (Liga). */
   staerkeFelder: { absolut: number[]; liga: number[] };
   /** Gehört der Spieler einem Team, das der Betrachter nicht steuert? Dann heißt es „bei X-Y“ statt „im Kader“; sonst `null`. */
@@ -139,9 +144,20 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
           : null;
     // ATTRIBUT-SKALA (21.12.): das Potenzial steht auf der alten Skala, die Attribute (und damit der Gesamtwert) auf der gestreckten; ohne Stempel unveraendert.
     const potenzialWert = potenzialRoh && gameState ? { von: gesamtwertAufNeueSkala(gameState, potenzialRoh.von), bis: gesamtwertAufNeueSkala(gameState, potenzialRoh.bis) } : potenzialRoh;
+    // Kopfzahlen des Potenzials aus der gemeinsamen Anzeige (`potenzial-anzeige.ts`), damit Profil und Listen dasselbe zeigen.
+    const anzeige = gameState ? potenzialAnzeigeFuer(gameState, data.playerId) : null;
+    const potenzialKopf = anzeige && potenzialRoh ? anzeige.potenzialSpanne(potenzialRoh.von, potenzialRoh.bis) : null;
     const staerkePotenzial: StaerkePotenzial = nebel
       ? { staerke: null, staerkeRoh: null, potenzialRoh: null, potenzial: null, potenzialBis: null, luft: null, skala: null, bereiche: [] }
-      : baueStaerkePotenzial(werte, data.attributeCeilingPreview, staerkeSkala, potenzialWert);
+      : mitPotenzialKopf(baueStaerkePotenzial(werte, data.attributeCeilingPreview, staerkeSkala, potenzialWert), potenzialKopf, anzeige?.potenzial ?? null);
+    // Die Reiter Entwicklung und Kurzprofil zeigen dieselben Zahlen wie der Kopf; im Nebel Bereich statt Zahl.
+    const insightSpanne = data.developmentInsight?.potentialRangeDisplay;
+    const potenzialSpanneReiter = nebel && anzeige && insightSpanne ? anzeige.potenzialSpanne(insightSpanne.min, insightSpanne.max) : potenzialKopf;
+    const potenzialReiter = {
+      staerke: nebel ? grobBereich(anzeige ? Math.min(99, anzeige.staerke) : null, nebelBreite(data) || 5) : staerkePotenzial.staerke != null ? String(Math.round(staerkePotenzial.staerke)) : null,
+      potenzial: potenzialSpanneReiter ? anzeigeText(potenzialSpanneReiter) : null,
+      luecke: !nebel && staerkePotenzial.luft != null ? staerkePotenzial.luft : null,
+    };
     const staerkeFelder = {
       absolut: staerkeSkala?.feld ?? [],
       liga: gameState && staerkeSkala ? ligaFeldJeKader(gameState, ligaBezug ?? "", (id) => staerkeSkala.jeSpieler.get(id)) : [],
@@ -182,6 +198,9 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       alter,
       alterWorte,
       staerkePotenzial,
+      potenzialReiter,
+      // Bereichswerte (POW bis SOC) stehen im Profil auf derselben Skala wie die Stärke (Chris, 22.12.); ohne Anker der Rohwert.
+      staerkeRelativ: staerkeSkala?.relativ ?? ((roh: number) => roh),
       staerkeFelder,
     };
   }, [data, gameState, betrachterTeamId, steuerbareTeamIds]);

@@ -28,7 +28,7 @@ import {
   heuteVerletztSichtbar,
   sichtbarVerletzteNamen,
 } from "@/lib/foundation/battle-arena/arena-wert-aufschluesselung";
-import { arenaMutatorTreffer, rechneArenaWert } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { ARENA_EINSATZ_PUNKTE, arenaMutatorTreffer, rechneArenaWert } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { baueVorstellungsTafel } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
 import { BATTLE_MUTATOR_ATTRIBUT_BONUS_JE_TREFFER } from "@/lib/battle/battle-mutator-organisch";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
@@ -210,9 +210,10 @@ describe("Verletzung in der Arena: Adapter-Wert = Buchung, Aufschluesselung = Ar
       const motor =
         kader.find((s) => s.id === playerId)!.d[verletzt.disciplineId]! +
         (aufstellung[spieler.name]?.form ?? 0) +
+        ARENA_EINSATZ_PUNKTE[aufstellung[spieler.name]?.intensitaet ?? "normal"] +
         arenaMutatorTreffer(spieler, mutatoren) * BATTLE_MUTATOR_ATTRIBUT_BONUS_JE_TREFFER;
       expect(a.arenaWert).toBeCloseTo(motor, 9);
-      expect(a.schritte.map((s) => s.art)).toEqual(["form", "moral", "formkarte", "kapitaen", "verletzung", "mutator"]);
+      expect(a.schritte.map((s) => s.art).filter((art) => art !== "einsatz")).toEqual(["form", "moral", "formkarte", "kapitaen", "verletzung", "mutator"]);
     }
   });
 

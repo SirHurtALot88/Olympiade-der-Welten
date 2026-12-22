@@ -9,6 +9,9 @@
  * Archiv), Medaillen aus `seasonState.medaillenVergabe`, beste Spieler aus der Spielerliste der Saison. Die Auszeichnungen des Katalogs
  * (PR #1793, `docs/design/awards-historie-24-11.md`) haben hier einen freien Platz (`weitereAuszeichnungen`), sie sind noch nicht auf main.
  */
+import { playoffErgebnisFuer } from "@/lib/season/auf-abstieg";
+import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
+import type { LeagueMovementPlayoffRecord } from "@/lib/data/olyDataTypes";
 import type { DisciplineCategory, GameState } from "@/lib/data/olyDataTypes";
 import { feierAktiv } from "@/lib/feier/feier-regel";
 import type { ErinnerungsFoto } from "@/lib/feier/feier-typen";
@@ -65,6 +68,8 @@ export type FeierAnsicht = {
   zeilen: RueckblickZeile[];
   aufsteiger: string[];
   absteiger: string[];
+  /** Die Playoff-Duelle der Saison; `null` ohne Playoff-Regel. */
+  playoff: LeagueMovementPlayoffRecord[] | null;
   auszeichnungen: SpielerAuszeichnung[];
   /** Medaillenspiegel je Team, `null` solange die Medaillen dieser Saison nicht gebucht sind (oder die Regel aus war). */
   medaillen: MedaillenSpiegel | null;
@@ -178,11 +183,13 @@ function zeilenLive(gameState: GameState, seasonId: string): { zeilen: Rueckblic
   const ledger = buildSeasonPointsLedger(gameState, seasonId);
   const spielerNachId = new Map(gameState.players.map((p) => [p.id, p] as const));
   const geteilt = isLeagueSplitActive(gameState);
+  // Playoff-Saison ohne festgeschriebenes Ergebnis: leere Liste, dann zählen nur die festen Plätze.
+  const playoff = playoffErgebnisFuer(gameState, seasonId) ?? (aufstiegPlayoffFuer(gameState) === "neu" ? [] : null);
   const zeilen = gameState.teams.map((team): RueckblickZeile => {
     const standing = gameState.seasonState.standings?.[team.teamId] ?? null;
     const liga = getLeagueLevel(getLeagueOf(gameState, team.teamId)) ?? 1;
     const rank = standing?.rank ?? null;
-    const regel = geteilt ? tabellenRegel(liga, rank, ligaGroesseFuer(gameState)) : { aufstieg: false, abstieg: false };
+    const regel = geteilt ? tabellenRegel(liga, rank, ligaGroesseFuer(gameState), { teamId: team.teamId, duelle: playoff }) : { aufstieg: false, abstieg: false };
     const bereich = ledger.teamSummariesByTeamId.get(team.teamId)?.pointsByArea ?? null;
     const kader = gameState.rosters.filter((r) => r.teamId === team.teamId);
     return {
@@ -239,7 +246,7 @@ export function ermittleFeierAnsicht(gameState: GameState): FeierAnsicht | null 
       if (saison) {
         return {
           seasonId: aktuell, nr: saisonNummer(aktuell), label, quelle: "archiv", fotos: eintrag.erinnerungsfotos ?? [],
-          ...aus(saison), auszeichnungen: auszeichnungenAusArchiv(eintrag), medaillen: medaillenSpiegel(gameState, aktuell), weitereAuszeichnungen: [],
+          ...aus(saison), playoff: eintrag.playoff ?? null, auszeichnungen: auszeichnungenAusArchiv(eintrag), medaillen: medaillenSpiegel(gameState, aktuell), weitereAuszeichnungen: [],
         };
       }
     }
@@ -247,7 +254,7 @@ export function ermittleFeierAnsicht(gameState: GameState): FeierAnsicht | null 
     if (fotos.length === 0) return null;
     return {
       seasonId: aktuell, nr: saisonNummer(aktuell), label, quelle: "live", fotos,
-      ...zeilenLive(gameState, aktuell), auszeichnungen: auszeichnungenLive(gameState, aktuell), medaillen: medaillenSpiegel(gameState, aktuell), weitereAuszeichnungen: [],
+      ...zeilenLive(gameState, aktuell), playoff: playoffErgebnisFuer(gameState, aktuell), auszeichnungen: auszeichnungenLive(gameState, aktuell), medaillen: medaillenSpiegel(gameState, aktuell), weitereAuszeichnungen: [],
     };
   }
 
@@ -262,6 +269,7 @@ export function ermittleFeierAnsicht(gameState: GameState): FeierAnsicht | null 
     quelle: "archiv",
     fotos: juengste.erinnerungsfotos ?? [],
     ...aus(saison),
+    playoff: juengste.playoff ?? null,
     auszeichnungen: auszeichnungenAusArchiv(juengste),
     medaillen: medaillenSpiegel(gameState, juengste.seasonId),
     weitereAuszeichnungen: [],

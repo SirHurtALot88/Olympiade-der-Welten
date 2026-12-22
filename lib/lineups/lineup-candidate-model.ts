@@ -11,7 +11,7 @@
 
 import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import type { PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
-import { getFatiguePerformancePenaltyPercent, getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
+import { getFatiguePerformancePenaltyPercent, getInjuryRiskPercent, type VerletzungsQuote } from "@/lib/fatigue/fatigue-calibration";
 import {
   formatLegacyLineupDragBlockReason,
   getLegacyLineupDragFitTier,
@@ -234,13 +234,13 @@ export function formatNullableScore(value: number | null | undefined) {
   return formatScore(value);
 }
 
-export function formatFatigueImpactDetail(fatigue: number | null | undefined) {
+export function formatFatigueImpactDetail(fatigue: number | null | undefined, quote?: VerletzungsQuote) {
   const value = Math.round(fatigue ?? 0);
   if (value <= 0) {
     return "Fatigue 0";
   }
   const penalty = getFatiguePerformancePenaltyPercent(fatigue);
-  const injury = getInjuryRiskPercent(fatigue);
+  const injury = getInjuryRiskPercent(fatigue, quote);
   return `Fatigue ${value} · −${formatDecimalScore(penalty, 1)}% Leistung · ${formatDecimalScore(injury, 1)}% Verletzungsrisiko`;
 }
 
@@ -1072,7 +1072,7 @@ export function buildTeamdeckCandidateEntries(input: {
         shortReason = player.gesperrt ? "Gesperrt" : "Verletzt";
       } else if (isElevatedFatigue(player.fatigueCount)) {
         groupKey = "fatigue";
-        detail = `${formatFatigueImpactDetail(player.fatigueCount)} macht den Pick spürbar riskanter.`;
+        detail = `${formatFatigueImpactDetail(player.fatigueCount, context?.verletzungsQuote)} macht den Pick spürbar riskanter.`;
         shortReason = `F ${Math.round(player.fatigueCount ?? 0)}`;
       } else if (
         fitTier === "poor" ||

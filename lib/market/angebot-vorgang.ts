@@ -16,6 +16,7 @@
  */
 import { vorvertragHandgeldReserviert, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
+import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { neuerKvCache } from "@/lib/ai/kaeufer-verfuegbarkeit";
@@ -191,7 +192,8 @@ export type AngebotAnlegenGrund =
   | "player_sold_this_season_unavailable"
   | "budget_reicht_nicht"
   | "vorstand_budget"
-  | "verhandlung_gesperrt";
+  | "verhandlung_gesperrt"
+  | "unverkaeuflich";
 
 export type AngebotAnlegenErgebnis =
   | { ok: true; gameState: GameState; angebot: AngebotVorgangRecord }
@@ -220,6 +222,7 @@ export function legeAngebotAn(
   const spieler = gameState.players.find((eintrag) => eintrag.id === input.playerId);
   if (!roster || !spieler) return { ok: false, grund: "spieler_nicht_im_kader" };
   if (roster.teamId === input.kaeuferTeamId) return { ok: false, grund: "eigenes_team" };
+  if (istUnverkaeuflich(gameState, input.playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
   if (!Number.isFinite(input.betrag) || input.betrag <= 0) return { ok: false, grund: "betrag_ungueltig" };
   const betrag = runde(input.betrag);
   const marktwert = marktwertFuer(gameState, spieler);
@@ -309,7 +312,8 @@ export type AngebotAenderungGrund =
   | "budget_reicht_nicht"
   | "vorstand_budget"
   | "letztes_angebot"
-  | "regel_aus";
+  | "regel_aus"
+  | "unverkaeuflich";
 
 export type AngebotAenderungErgebnis =
   | { ok: true; gameState: GameState; angebot: AngebotVorgangRecord }
@@ -348,6 +352,7 @@ export function antworteAlsVerkaeufer(gameState: GameState, verkaeuferTeamId: st
   if (!angebot) return { ok: false, grund: "angebot_unbekannt" };
   if (angebot.verkaeuferTeamId !== verkaeuferTeamId) return { ok: false, grund: "nicht_dein_angebot" };
   if (angebot.status !== "offen") return { ok: false, grund: "nicht_mehr_offen" };
+  if (antwort.art !== "ablehnen" && istUnverkaeuflich(gameState, angebot.playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
   if (antwort.art === "annehmen") return aendere(gameState, mitStatus(angebot, gameState, "angenommen", { grund: null }));
   if (antwort.art === "ablehnen") return aendere(gameState, mitStatus(angebot, gameState, "abgelehnt", { grund: null }));
   const gegen = runde(antwort.betrag);
@@ -589,6 +594,7 @@ export function verhandlungsWunschFuer(
   const roster = gameState.rosters.find((eintrag) => eintrag.playerId === playerId);
   if (!roster) return { ok: false, grund: "spieler_nicht_im_kader" };
   if (roster.teamId === kaeuferTeamId) return { ok: false, grund: "eigenes_team" };
+  if (istUnverkaeuflich(gameState, playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
   if (nurNochAbloesefrei(gameState, roster)) return { ok: false, grund: "vertrag_endet" };
   const stand = verhandlungsStandFuer(gameState, kaeuferTeamId, roster.teamId);
   if (stand.sperreRest > 0) return { ok: false, grund: "verhandlung_gesperrt", sperreRest: stand.sperreRest };
@@ -949,6 +955,8 @@ function gruendeText(grund: string | undefined): string {
       return "der Spieler ist nicht mehr beim Verkäufer";
     case "ueberboten":
       return "ein anderes Team hat für ihn mehr geboten";
+    case "unverkaeuflich":
+      return "der Spieler ist unverkäuflich";
     case "kader_am_minimum":
       return "der Verkäufer hat nur den Mindestkader";
     case "budget_reicht_nicht":
@@ -995,6 +1003,7 @@ function fuehreEinsAus(
   if (!roster) {
     return { angebotId: angebot.id, ergebnis: "gescheitert", grund: genommen.has(angebot.playerId) ? "ueberboten" : "spieler_nicht_mehr_im_kader" };
   }
+  if (istUnverkaeuflich(snapshot, angebot.playerId)) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: UNVERKAEUFLICH_GRUND };
   const grenze = rosterMaxFuer(kaderPlusFuer(snapshot));
   if (kaderGroesse(snapshot, angebot.kaeuferTeamId) >= grenze && !aktuell.tauschAbgangPlayerId) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" };
   if (kaderGroesse(sicht, angebot.verkaeuferTeamId) <= (ausland ? rosterMinFuer(kaderMinPlusFuer(snapshot)) : 0)) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };

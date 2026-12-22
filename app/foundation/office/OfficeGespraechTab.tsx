@@ -13,7 +13,7 @@ import { BcIcon, BcPanel } from "@/components/foundation/broadcast";
 import type { GameState, VorstandBitteArt, VorstandZusageArt } from "@/lib/data/olyDataTypes";
 import type { OfficeModell } from "@/lib/finance/office-modell";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
-import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneVorstandBudgetStand, pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import {
   beurteileGespraech,
   BITTE_TEXT,
@@ -201,7 +201,7 @@ export function OfficeGespraechTab({
           <li><BcIcon name="check" /><span><b>Keine Geldstrafen.</b> Ein verfehltes Ziel kostet Vertrauen, nie Geld.</span></li>
           <li><BcIcon name="check" /><span><b>Er nimmt nichts weg.</b> Gesperrtes Geld bleibt auf deinem Konto.</span></li>
           <li><BcIcon name="check" /><span><b>Gehaltstopf mindestens 75 %.</b> Auch in der Sparauflage.</span></li>
-          <li><BcIcon name="check" /><span><b>Pflichtkader 8 ist nie gesperrt.</b> Für Mensch und KI gleich.</span></li>
+          <li><BcIcon name="check" /><span><b>Pflichtkader {pflichtKaderFuer(gameState)} ist nie gesperrt.</b> Für Mensch und KI gleich.</span></li>
           <li><BcIcon name="check" /><span><b>Verkaufserlöse sind zu {Math.round((m.stand.erloesFrei ?? 1) * 100)} % frei.</b></span></li>
         </ul>
       </BcPanel>

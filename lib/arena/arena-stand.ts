@@ -11,6 +11,8 @@ import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebth
 import { fanSchwundFaktor, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { sponsorBasisJahr } from "@/lib/sponsor/sponsor-settlement-service";
 import { RELEGATION_COUNT, getLeagueOf } from "@/lib/season/league-split";
+import { aufAbGrenzen, bewegungsPlaetze } from "@/lib/season/auf-abstieg";
+import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { findLeagueMovementLog } from "@/lib/season/league-movement-service";
 import { budgetRangFuer, kaderEinesTeams, marketabilityFuer, perzentilFuer, teamErfolgAusSnapshot, gleicheLigaWie } from "@/lib/marketing/marketing-kontext";
 import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag";
@@ -279,7 +281,13 @@ export function arenaStandFuerSaisonwechsel(
   let s = alt.stimmung;
   if (endRang) {
     if (endRang.rang === 1) s += 10;
-    else if (endRang.rang > endRang.n - RELEGATION_COUNT) s -= 10;
+    // Playoff-Regel: fest ab Vorletztem, dazu wer im Duell abgestiegen ist. Alte Regel: die letzten 3 Plaetze.
+    else if (
+      aufstiegPlayoffFuer(gameState) === "neu"
+        ? (erfolg?.abgestiegen ?? false) || endRang.rang >= aufAbGrenzen(endRang.n, true).abstiegVon
+        : endRang.rang > endRang.n - RELEGATION_COUNT
+    )
+      s -= 10;
   }
   // FAN-MODELL ORGANISCH (23.11.): der grosse Schritt am Saisonende (Platz, Platz gegen Erwartung, Titel, Auf- und Abstieg), in der Saison-Schranke.
   const fanStart = alt.fanStart ?? alt.fanbasis;
@@ -374,6 +382,8 @@ export type EreignisKontext = {
   gegnerRang: number | null;
   ligaGroesse: number;
   serie: number;
+  /** Plaetze am Tabellenende, um die gebangt wird (Playoff-Regel: 4). Ohne Angabe: die 3 festen Abstiegsplaetze. */
+  abstiegsPlaetze?: number;
 };
 
 /** Ligaweite Ereignisse, die zwischen dem vorigen Heimspiel des Teams und diesem gewuerfelt wurden. Deterministisch aus der Saat. */
@@ -400,10 +410,10 @@ export function ereignisseFuerHeimspiel(k: EreignisKontext): ArenaEreignisZeile[
   else if (spitze) aus.push({ id: "spitze", label: "Spitzenspiel", faktor: gleich(1.4) });
   if (pos === 0) aus.push({ id: "eroeffnung", label: "Saisoneröffnung", faktor: gleich(1.3) });
   if (pos >= 0 && pos === k.heimTage.length - 1 && k.heimTage.length > 1) {
-    const geht = k.eigenRang <= 4 || k.eigenRang > k.ligaGroesse - RELEGATION_COUNT - 1;
+    const geht = k.eigenRang <= 4 || k.eigenRang > k.ligaGroesse - (k.abstiegsPlaetze ?? RELEGATION_COUNT) - 1;
     aus.push({ id: "finale", label: geht ? "Saisonfinale um Titel, Aufstieg oder Abstieg" : "Saisonfinale", faktor: gleich(geht ? 1.6 : 1.3) });
   }
-  if (letzteVier && k.eigenRang > k.ligaGroesse - RELEGATION_COUNT - 2) aus.push({ id: "abstieg", label: "Abstiegskampf", faktor: gleich(1.25) });
+  if (letzteVier && k.eigenRang > k.ligaGroesse - (k.abstiegsPlaetze ?? RELEGATION_COUNT) - 2) aus.push({ id: "abstieg", label: "Abstiegskampf", faktor: gleich(1.25) });
   if (k.serie >= 4) aus.push({ id: "siegesserie", label: "Siegesserie", faktor: gleich(1.15) });
   else if (k.serie <= -4) aus.push({ id: "niederlagenserie", label: "Niederlagenserie", faktor: gleich(0.85) });
   aus.push(...ligaEreignisse(k.saat, k.seasonId, vorigHeim, k.index, k.spieltage));
@@ -528,6 +538,7 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
         gegnerRang,
         ligaGroesse: rang.n,
         serie: stand.serie,
+        abstiegsPlaetze: bewegungsPlaetze(aufstiegPlayoffFuer(gameState) === "neu"),
       });
       // Tabellenplatz-Anteil der Logen: bis Spieltag 5 der Rang der Vorsaison, danach der laufende Rang.
       const tabelle = index >= 5 ? anteilVonRang(rang.rang, rang.n) : (stand.tabelleVorjahr ?? 0.5);

@@ -215,8 +215,9 @@
 .oly-spielende .tz .sp1 small,.oly-spielende .tz .sp1 b{overflow:hidden;text-overflow:ellipsis}
 .oly-spielende .tz{cursor:default}
 .oly-spielende .zlist{overflow:auto}
-.oly-spielende .zlist .ze{flex:none;height:calc(3.2*var(--r));max-height:none}
-.oly-spielende .zlist.alles .ze{height:calc(2.1*var(--r))}
+/* Lange Saetze (Fechten, Kampf) brauchen drei Zeilen: die Zeile waechst mit, statt in die naechste zu laufen. */
+.oly-spielende .zlist .ze{flex:none;height:auto;min-height:calc(3.2*var(--r));max-height:none;padding:calc(.25*var(--r)) 0}
+.oly-spielende .zlist.alles .ze{height:calc(2.1*var(--r));min-height:0;padding:0}
 .oly-spielende .leerhinweis{padding:calc(1*var(--r));font-size:calc(.95*var(--r));color:var(--leise)}
 .oly-spielende .szene p:empty{display:none}
 .oly-spielende .lt .zl{overflow:auto}

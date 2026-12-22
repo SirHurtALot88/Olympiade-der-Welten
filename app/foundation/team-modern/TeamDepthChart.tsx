@@ -27,6 +27,7 @@ import {
 import { buildSeasonDisciplinePlayerCountMap } from "@/lib/season/season-discipline-schedule";
 import { de } from "../transfermarkt-modern/tm-format";
 import { disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
+import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
 
 type Portrait = { src: string | null; previewSrc?: string | null; thumbSrc?: string | null; initials: string } | null;
 
@@ -166,7 +167,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
       );
     }
     const nebel = stufeVon(z.playerId) < 2;
-    const hinweis = `${z.name} · ${r.name} · ${z.verletzt ? "verletzt, nicht einsetzbar (die Bank rückt nach)" : einsatz ? `Einsatzplatz ${i + 1}` : "Bank"}${z.muede ? ` · müde (Belastung ${Math.round(z.belastung ?? 0)})` : ""}`;
+    const hinweis = `${z.name} · ${r.name} · ${z.verletzt ? `${verletztHinweis(gameState, z.playerId, "verletzt, nicht einsetzbar")} (die Bank rückt nach)` : einsatz ? `Einsatzplatz ${i + 1}` : "Bank"}${z.muede ? ` · müde (Belastung ${Math.round(z.belastung ?? 0)})` : ""}`;
     return (
       <button
         key={i}
@@ -194,7 +195,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
             </NamenLink>
           </span>
         </span>
-        {z.verletzt ? <em className="verl-tag" title="verletzt">verl.</em> : z.muede ? <u title="müde" /> : null}
+        {z.verletzt ? <em className="verl-tag" title={verletztHinweis(gameState, z.playerId, "verletzt")}>verl.</em> : z.muede ? <u title="müde" /> : null}
       </button>
     );
   }
@@ -370,7 +371,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
                         {t.name}
                       </NamenLink>
                     </i>
-                    {t.verletzt ? <em title="verletzt, nicht einsetzbar">verl.</em> : null}
+                    {t.verletzt ? <em title={verletztHinweis(gameState, t.playerId, "verletzt, nicht einsetzbar")}>verl.</em> : null}
                   </span>
                   <b className="bc-t st">{t.start}</b>
                   <b className="bc-t">{t.top6}</b>

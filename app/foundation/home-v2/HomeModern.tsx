@@ -32,7 +32,7 @@ import {
 import { inboxEintragIstDoppelt } from "@/lib/foundation/startseite-modern-zustand";
 import { formatNlCoins } from "@/components/foundation/new-look/nl-format";
 import { formatPunkte } from "@/lib/standings/punkte-format";
-import { RELEGATION_COUNT } from "@/lib/season/league-split";
+import { aufAbGrenzen } from "@/lib/season/auf-abstieg";
 import "./home-modern.css";
 import { PassendText } from "@/components/foundation/PassendText";
 import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
@@ -354,7 +354,8 @@ function TabellenZeile({ p, z, index }: { p: HomeV2ClientProps; z: LigaZeile; in
   const r = z.rang ?? index + 1;
   const auf = z.rang != null && (z.zone === "aufstieg" || z.zone === "titel");
   const ab = z.rang != null && z.zone === "abstieg";
-  const klassen = ["hm-tz", auf ? "hm-auf" : "", ab ? "hm-ab" : "", z.istEigen ? "hm-wir" : ""].filter(Boolean).join(" ");
+  const playoff = z.rang != null && z.zone === "playoff";
+  const klassen = ["hm-tz", auf ? "hm-auf" : "", ab ? "hm-ab" : "", playoff ? "hm-playoff" : "", z.istEigen ? "hm-wir" : ""].filter(Boolean).join(" ");
   const bew = z.bewegung;
   return (
     <button type="button" className={klassen} onClick={p.onOpenSeason} data-rang={r}>
@@ -375,6 +376,7 @@ function TabellenZeile({ p, z, index }: { p: HomeV2ClientProps; z: LigaZeile; in
 
 function Tabelle({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten }) {
   const n = sd.zeilen.length;
+  const grenzen = aufAbGrenzen(n, sd.mitPlayoff);
   return (
     <section className="hm-pan hm-p-tab" data-testid="hm-tabelle">
       <div className="hm-pk">
@@ -391,13 +393,15 @@ function Tabelle({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten }) {
         ))}
       </div>
       <div className="hm-tfuss">
-        {sd.ligaTier === "liga2" ? <span><i style={{ background: "var(--gut)" }} />Aufstieg 1–{RELEGATION_COUNT}</span> : null}
-        {sd.ligaTier === "liga1" ? (
-          <>
-            <span><i style={{ background: "var(--gut)" }} />Meister</span>
-            <span><i style={{ background: "var(--warn)" }} />Abstieg {n - RELEGATION_COUNT + 1}–{n}</span>
-          </>
+        {sd.ligaTier === "liga2" ? <span><i style={{ background: "var(--gut)" }} />Aufstieg 1–{grenzen.aufstiegBis}</span> : null}
+        {sd.ligaTier === "liga1" ? <span><i style={{ background: "var(--gut)" }} />Meister</span> : null}
+        {sd.mitPlayoff && sd.ligaTier ? (
+          <span>
+            <i style={{ background: "var(--playoff)" }} />
+            Playoff {sd.ligaTier === "liga2" ? `${grenzen.aufstiegBis + 1}–${grenzen.aufstiegChanceBis}` : `${grenzen.gefahrVon}–${grenzen.abstiegVon - 1}`}
+          </span>
         ) : null}
+        {sd.ligaTier === "liga1" ? <span><i style={{ background: "var(--warn)" }} />Abstieg {grenzen.abstiegVon}–{n}</span> : null}
         <span className="hm-sp" />
         <span className="hm-weg">3P-2P-U-N · Sieg 3 (5/6 Slots) oder 2 · Remis 1 · Nied. 0 · Gleichstand: Verhältnis</span>
       </div>
