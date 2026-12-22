@@ -253,7 +253,14 @@ export function AngebotMachen({
       {verhandlung && wunsch?.ok && !spielerRedet ? (
         <div className="spr-angebot-kopf" data-testid="spielerprofil-angebot-wunsch">
           <span>
-            {data.teamName ?? "Das Team"} wünscht sich <b>{zahlweiseText(wunsch.wunsch, ohneC)}</b>
+            {data.teamName ?? "Das Team"} wünscht sich{" "}
+            {wunsch.richtpreisSpanne ? (
+              <b title="Du kennst den Spieler noch nicht gut genug. Die genaue Forderung nennt das Team erst, wenn du ein Gebot abgibst.">
+                grob {ohneC(wunsch.richtpreisSpanne.von)} bis {ohneC(wunsch.richtpreisSpanne.bis)} C
+              </b>
+            ) : (
+              <b>{zahlweiseText(wunsch.wunsch, ohneC)}</b>
+            )}
           </span>
           <span className="spr-angebot-geduld">
             Geduld <GeduldPunkte geduld={wunsch.geduld} />

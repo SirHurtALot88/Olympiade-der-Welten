@@ -295,7 +295,11 @@ export function abloeseHoverText(e: AbloeseErgebnis): string {
 }
 
 /** Die schlanke, serialisierbare Fassung für Oberfläche und API. */
-export type AbloeseAnzeige = Pick<AbloeseErgebnis, "richtpreis" | "marktwert" | "faktoren" | "restSaisons" | "begrenztDurch" | "abloesefrei"> & { hover: string };
+export type AbloeseAnzeige = Pick<AbloeseErgebnis, "richtpreis" | "marktwert" | "faktoren" | "restSaisons" | "begrenztDurch" | "abloesefrei"> & {
+  hover: string;
+  /** Marktwert-Nebel: grobe Spanne statt der genauen Zahl (fremder, nicht ausgescouteter Spieler). */
+  spanne?: { von: number; bis: number };
+};
 
 export function abloeseAnzeige(e: AbloeseErgebnis | null): AbloeseAnzeige | null {
   if (!e) return null;
@@ -307,5 +311,23 @@ export function abloeseAnzeige(e: AbloeseErgebnis | null): AbloeseAnzeige | null
     begrenztDurch: e.begrenztDurch,
     abloesefrei: e.abloesefrei,
     hover: abloeseHoverText(e),
+  };
+}
+
+/**
+ * MARKTWERT-NEBEL (22.12.): sieht der Betrachter den Marktwert nur als Spanne, darf der Richtpreis ihn nicht verraten. Dann Marktwert-Spanne mal
+ * Verhaeltnis Richtpreis zu Marktwert (wie im Angebots-Dialog und in der Marktliste); Hover ohne Rechnung.
+ */
+export function abloeseImNebel(anzeige: AbloeseAnzeige | null, mw: { von: number; bis: number; exakt: boolean } | null | undefined): AbloeseAnzeige | null {
+  if (!anzeige || !mw || mw.exakt || anzeige.abloesefrei || !(anzeige.marktwert > 0)) return anzeige;
+  const faktor = anzeige.richtpreis / anzeige.marktwert;
+  const spanne = { von: runde(mw.von * faktor, 1), bis: runde(mw.bis * faktor, 1) };
+  const mitte = runde((spanne.von + spanne.bis) / 2, 1);
+  return {
+    ...anzeige,
+    richtpreis: mitte,
+    marktwert: runde((mw.von + mw.bis) / 2, 1),
+    spanne,
+    hover: "Grob geschätzt, solange dein Team den Spieler nicht kennt. Den genauen Preis nennt der Verein erst auf ein Angebot.",
   };
 }

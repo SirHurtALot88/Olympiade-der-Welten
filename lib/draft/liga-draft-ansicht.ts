@@ -21,6 +21,7 @@ import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
 import { gehaltskurveNormFuer } from "@/lib/contracts/gehaltskurve";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { MINDESTKADER_AUSNAHME_MW_MAX, mindestkaderAusnahmeAktivFuer, mindestkaderZielFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { baueDraftBudgetAnsicht, type LigaDraftBudgetAnsicht } from "@/lib/draft/liga-draft-budget";
 import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
 
@@ -182,6 +183,8 @@ export type LigaDraftAnsicht = {
     freigabeAbloese: number;
     /** Freies Jahresgehalt laut Vorstands-Freigabe (Infinity-frei: ohne Deckel = null). */
     freigabeGehalt: number | null;
+    /** Bis zu diesem Marktwert sperrt das Gehalt nicht (Mindestkader-Ausnahme, Kasse muss Ablöse + Gehalt tragen); `null` = keine Ausnahme. */
+    gehaltAusnahmeBisMw: number | null;
     /**
      * Die zwei Toepfe des Vorstands und der Regler „Transfer ↔ Gehalt“ (Chris 19.12.): dieselben Zahlen wie die Finanzseite
      * (`berechneVorstandBudgetStand`), geschrieben ueber `POST /api/finance/vorstand` (Aktion `umschichten`). `null`: kein Deckel
@@ -403,6 +406,7 @@ export function baueLigaDraftAnsicht(input: {
       pflichtReserve: Math.round(reserve * 100) / 100,
       freigabeAbloese: Math.round(Math.max(0, Math.min(kasse, vorstandAbloese)) * 100) / 100,
       freigabeGehalt: Number.isFinite(vorstandGehalt) ? Math.round(Math.max(0, vorstandGehalt) * 100) / 100 : null,
+      gehaltAusnahmeBisMw: mindestkaderAusnahmeAktivFuer(gameState) && kader < mindestkaderZielFuer(gameState, teamId) ? MINDESTKADER_AUSNAHME_MW_MAX : null,
       budget: rahmen.gedeckelt ? baueDraftBudgetAnsicht(rahmen.stand) : null,
       gehaltTopf: {
         gesamt: Math.round(rahmen.stand.gehalt.gesamt * 100) / 100,

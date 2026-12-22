@@ -8,7 +8,7 @@
  * `POST /api/sponsor/event` (Sponsorentermin), beide hinter `authorizeServerRoomWrite`. Einheit C, gross je Saison, klein je Spieltag.
  */
 import { formatPunkte } from "@/lib/standings/punkte-format";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { BcHero, BcReiter } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -17,14 +17,16 @@ import { formatGameFlowBlocker } from "@/lib/foundation/game-flow-blocker-labels
 import { BLICK_LABEL, STUFE_LABEL } from "@/lib/sponsors/sponsor-sterne-modell";
 import { ART_LABEL, type SterneAngebotKarte, type SterneUebersicht } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { zahlDe } from "@/lib/sponsors/sponsor-seite-modell";
+import { baueTvGelderSeite } from "@/lib/sponsors/tv-gelder-seite";
 import { truheStattGeldMoeglich } from "@/lib/sponsors/sponsor-topf-termine";
 import type { SponsorFarbe, SponsorTermin, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
 import { spieltagStand } from "@/lib/season/spieltag-stand";
 
 import { SponsorWappenBild } from "./sponsoren-bits";
+import TvGelderAnsicht, { WeltwirtschaftKachel } from "./TvGelderAnsicht";
 import "./sponsoren-sterne.css";
 
-export type SterneAnsicht = "angebote" | "vertrag" | "saison";
+export type SterneAnsicht = "angebote" | "vertrag" | "saison" | "tv";
 export type SterneWahl = { vertragsart?: SponsorVertragsart; laufzeit?: 1 | 2 | 3; farben?: SponsorFarbe[] };
 
 export type SponsorenSterneProps = {
@@ -77,6 +79,8 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
   const karte = u.angebote.find((a) => a.offerId === gewaehlt) ?? null;
   const artVon = (a: SterneAngebotKarte) => artJe[a.offerId] ?? (u.kiWahl?.offerId === a.offerId ? u.kiWahl.vertragsart : a.vorschlagArt);
   const laufzeitVon = (a: SterneAngebotKarte) => laufzeitJe[a.offerId] ?? (u.kiWahl?.offerId === a.offerId ? u.kiWahl.laufzeit : a.profil.laufzeiten[0]!);
+  // TV-GELDER (22.12.): der Reiter erscheint nur mit Ligageld nach der Wertung.
+  const tvSeite = useMemo(() => baueTvGelderSeite(gameState, teamId), [gameState, teamId]);
   const hausfarbe = u.vertrag?.farben[0] ?? karte?.profil.hausfarbe ?? null;
   const kiZweite = u.kiWahl?.farben[1] ?? null;
   const zweite = u.vertrag?.farben[1] ?? (zweiteFarbe && zweiteFarbe !== hausfarbe ? zweiteFarbe : kiZweite && kiZweite !== hausfarbe ? kiZweite : u.farben.map((f) => f.farbe).find((f) => f !== hausfarbe) ?? null);
@@ -100,17 +104,30 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
             <BcReiter aktiv={ansicht === "angebote"} onClick={() => setAnsicht("angebote")} eyebrow="Wählen" titel="Angebote" symbol={<span className="st-nr">1</span>} />
             <BcReiter aktiv={ansicht === "vertrag"} onClick={() => setAnsicht("vertrag")} eyebrow="Prüfen" titel="Vertrag im Detail" symbol={<span className="st-nr">2</span>} />
             <BcReiter aktiv={ansicht === "saison"} onClick={() => setAnsicht("saison")} eyebrow="Verfolgen" titel={u.ohneRang ? "Sonderziele" : "Ziele und Prämien"} symbol={<span className="st-nr">3</span>} />
+            {tvSeite ? (
+              <BcReiter
+                aktiv={ansicht === "tv"}
+                onClick={() => setAnsicht("tv")}
+                eyebrow="Verteilung"
+                titel="TV-Gelder"
+                symbol={<span className="st-nr">4</span>}
+                wert={C(tvSeite.team.saison)}
+                wertNote={tvSeite.team.korrektur?.gebucht ? "Endstand" : "Stand heute"}
+                testId="st-reiter-tv"
+              />
+            ) : null}
           </>
         }
         rechts={
           <div className="st-kpis">
+            {ansicht === "tv" && tvSeite ? <WeltwirtschaftKachel s={tvSeite} /> : null}
             <div className="st-kpi" title="Sponsor-Ruf 0 bis 100 und die Ruf-Stufe (Sterne der Marken, die anklopfen)">
               <span className="st-gk">Sponsor-Ruf</span>
               <b className="bc-t">
                 {u.ruf.wert} <SterneZeile n={u.ruf.stufe} groesse="klein" />
               </b>
             </div>
-            {u.tvGeld ? (
+            {u.tvGeld && ansicht !== "tv" ? (
               <div
                 className="st-kpi"
                 data-testid="st-tv-geld"
@@ -127,6 +144,7 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
                 </b>
               </div>
             ) : null}
+            {ansicht === "tv" ? null : (
             <div
               className="st-kpi"
               title={
@@ -138,6 +156,7 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
               <span className="st-gk">Liga-Topf</span>
               <b className="bc-t">{zahlDe(u.ligaTopf, 0)} C</b>
             </div>
+            )}
           </div>
         }
       />
@@ -159,6 +178,7 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
       ) : null}
       {ansicht === "vertrag" ? <VertragAnsicht u={u} karte={karte} art={karte ? artVon(karte) : null} setArt={(art) => karte && setArtJe((x) => ({ ...x, [karte.offerId]: art }))} /> : null}
       {ansicht === "saison" ? <SaisonAnsicht {...props} onAngebote={() => setAnsicht("angebote")} /> : null}
+      {ansicht === "tv" && tvSeite ? <TvGelderAnsicht s={tvSeite} /> : null}
     </div>
   );
 }
@@ -365,6 +385,8 @@ function RufPanel({ u }: { u: SterneUebersicht }) {
   const teile = u.ruf.saison1
     ? [...u.ruf.teile, { key: "erfolg", gewicht: 0, wert: 0 }, { key: "werbewert", gewicht: 0, wert: 0 }, { key: "ruhm", gewicht: 0, wert: 0 }]
     : u.ruf.teile;
+  // Nach dem Draft hat jede Farbe einen Kader-Platz (wie in der Farb-Karte).
+  const hatKader = u.farben.some((f) => f.kaderRang != null);
   const label: Record<string, string> = { beliebtheit: "Beliebtheit", ambition: "Ambition", erfolg: "Erfolg der Vorsaison", werbewert: "Werbewert des Kaders", ruhm: "Ruhm", verlaesslichkeit: "Verlässlichkeit" };
   return (
     <section className="st-karte">
@@ -396,7 +418,7 @@ function RufPanel({ u }: { u: SterneUebersicht }) {
         <p className="st-hinweis">
           {u.ruf.saison1 ? (
             <>
-              Vor dem Draft gibt es keinen Kader und keinen Rang: der Ruf kommt allein aus der <b>Philosophie deines Teams</b> (Team-Werte plus Anpassung deines GM).{" "}
+              {hatKader ? "In Saison 1 gibt es noch keine Vorsaison" : "Vor dem Draft gibt es keinen Kader und keinen Rang"}: der Ruf kommt allein aus der <b>Philosophie deines Teams</b> (Team-Werte plus Anpassung deines GM).{" "}
             </>
           ) : (
             <>Der Ruf mischt Erfolg, Werbewert deiner Spieler, Beliebtheit, Ruhm und Verlässlichkeit gegenüber Sponsoren. </>
@@ -535,6 +557,8 @@ function AngeboteAnsicht(
   const zusammenfassung = karte ? `${karte.markeName} · ${ART_LABEL[props.artVon(karte)]} · ${props.laufzeitVon(karte)} Saison${props.laufzeitVon(karte) > 1 ? "s" : ""} · ${props.hausfarbe?.toUpperCase() ?? ""} + ${props.zweite?.toUpperCase() ?? ""}` : "Wähle ein Angebot";
   return (
     <div className="st-sicht st-v-angebote" data-testid="sponsor-angebote">
+      {/* Nur die Karten: das Tutorial stellt seine Sprechblase daneben, nicht auf die linke Karte. */}
+      <div className="st-karten" data-testid="sponsor-karten">
       {u.angebote.map((a) => (
         <AngebotKarte
           key={a.offerId}
@@ -555,6 +579,7 @@ function AngeboteAnsicht(
           }}
         />
       ))}
+      </div>
       <div className="st-rechts">
         <RufPanel u={u} />
         <FarbPanel

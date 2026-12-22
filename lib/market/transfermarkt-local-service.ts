@@ -1,5 +1,6 @@
 import { forderungMarktHoverText } from "@/lib/market/forderung-markt-text";
 import { forderungVerhaeltnisFuer } from "@/lib/contracts/selbstangebot-spielstand";
+import { vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
 import { auslandDirektkaufMoeglich, auslandVertragVon, verlasseAuslandsKlub } from "@/lib/market/ausland-direktkauf";
 import { gelisteteMarktSpieler } from "@/lib/market/transferliste-markt";
@@ -16,6 +17,7 @@ import { baueMarktMarketability } from "@/lib/marketing/marketing-markt";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { pruefeKaufGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { mindestkaderSperreFrei, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
+import { vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
 import { randomUUID } from "node:crypto";
 
 import { entferneEntwurfNachUnterschrift } from "@/lib/contracts/verhandlungs-entwuerfe";
@@ -1294,6 +1296,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       playerMin: teamIdentity?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
+      playerId: params.playerId,
     });
     if (frei >= purchasePrice && frei < purchasePrice + handgeldBetrag) handgeldBlocker.push("insufficient_cash_handgeld");
     const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
@@ -1468,8 +1471,10 @@ function resolveControlAwareBuyAffordabilityCash(input: {
   playerMin: number | null;
   seasonId: string;
   transferSource: string | null | undefined;
+  playerId: string;
 }) {
-  if (isHumanControlledBuyTeam(input.gameState, input.teamId)) {
+  // KADER_SICHERUNG (22.12.): fuer Vertragslose haelt auch die KI keinen Puffer zurueck, die ganze Kasse zaehlt.
+  if (isHumanControlledBuyTeam(input.gameState, input.teamId) || vertragsloseOhneRuecklageSperre(input.gameState, vereinslosMarktwertFuer(input.gameState, input.playerId))) {
     return roundValue(Math.max(0, input.teamCash), 2);
   }
   return resolveTransferBuyAffordabilityCash(input);
@@ -1610,6 +1615,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
       playerMin: teamContext?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
+      playerId: params.playerId,
     }) < (params.abloeseRaten ? Math.min(purchasePrice, params.abloeseRaten.sofort) : purchasePrice)
   ) {
     blockingReasons.push("insufficient_cash");
@@ -2990,6 +2996,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
       playerMin: teamIdentity?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
+      playerId: params.playerId,
     }) < purchasePrice
   ) {
     blockingReasons.push("insufficient_cash");
@@ -3018,6 +3025,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
       playerMin: teamIdentity?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
+      playerId: params.playerId,
     });
     if (frei >= purchasePrice && frei < purchasePrice + handgeldBetragFast) blockingReasons.push("insufficient_cash_handgeld");
   }
@@ -3710,6 +3718,8 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   if (!team) blockingReasons.push("team_not_found");
   if (!activePlayer) blockingReasons.push("active_player_not_found");
   if (activePlayer && activePlayer.teamId !== params.teamId) blockingReasons.push("active_player_not_in_team");
+  // VORVERTRAG (22.12.): wer woanders zugesagt hat, geht zum Saisonende abloesefrei und kann nicht mehr verkauft werden.
+  if (activePlayer && vorvertragZugesagt(gameState, activePlayer.playerId)) blockingReasons.push("vorvertrag_unterschrieben");
   if (!player) blockingReasons.push("player_not_found");
   if (!isLocalTransferSellWindowOpen(gameState) && !isSystemTransferSellSource(params.transferSource)) {
     blockingReasons.push(
@@ -3743,7 +3753,11 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
       : null;
 
   if (aufloesung) {
-    warnings.push(`Kein Käufer: der Vertrag wird aufgelöst. Du zahlst die Hälfte des Restgehalts als Abfindung (${aufloesung.abfindung.toFixed(2)} C) und bekommst kein Geld.`);
+    warnings.push(
+      aufloesung.abfindung > 0
+        ? `Kein Käufer: der Vertrag wird aufgelöst. Du zahlst die Hälfte des Restgehalts als Abfindung (${aufloesung.abfindung.toFixed(2)} C) und bekommst kein Geld.`
+        : "Kein Käufer: der Vertrag wird aufgelöst, ohne Abfindung und ohne Geld.",
+    );
   } else if (netProceeds != null && netProceeds <= 0 && activePlayer && activePlayer.contractLength >= 2) {
     warnings.push("Netto-Verkaufserloes deckt den offenen Vertrags-Buyout nicht — Verkauf lohnt sich nicht.");
   }

@@ -26,6 +26,7 @@ import { executeLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-s
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { stempleAngebotVorgang } from "@/lib/resolve/angebot-vorgang";
 import { stempleAuslandDirektkaufNeuesSpiel } from "@/lib/resolve/ausland-direktkauf";
+import { stempleVorvertragNeuesSpiel, vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
 import { kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
 import type { SchattenWeltDaten } from "@/lib/schatten/schatten-typen";
@@ -154,6 +155,10 @@ describe("Direktkauf beim Auslandsklub: Angebot und Fenster", () => {
   it("im letzten Vertragsjahr bleibt das Gebot mit Ablöse offen, solange man ihn im Ausland nicht direkt ansprechen kann", () => {
     const { gameState, playerId, teamId } = spielstand();
     const letztesJahr = { ...gameState, schattenWelt: { ...gameState.schattenWelt!, teams: gameState.schattenWelt!.teams.map((t) => ({ ...t, spieler: t.spieler.map((v) => ({ ...v, e: 1 })) })) } };
+    // Mit dem Vorvertrag-Stempel: fuer Auslandsklubs gilt die Vorvertrag-Sperre nicht.
+    const mitVorvertrag = stempleVorvertragNeuesSpiel(letztesJahr);
+    expect(vorvertragAktivFuer(mitVorvertrag)).toBe(true);
+    expect(legeAngebotAn(mitVorvertrag, { kaeuferTeamId: teamId, playerId, betrag: 12 })).toMatchObject({ ok: true });
     expect(legeAngebotAn(letztesJahr, { kaeuferTeamId: teamId, playerId, betrag: 12 })).toMatchObject({ ok: true });
   });
 

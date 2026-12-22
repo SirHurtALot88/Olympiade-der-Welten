@@ -26,6 +26,7 @@ import { ledgerText } from "@/lib/finance/kontoauszug-texte";
 import { buildOperatingGuvHoverText } from "@/lib/finance/guv-breakdown";
 import { buildFinanzSeiteModell, startAufteilung, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
 import type { KontoauszugZeile } from "@/lib/finance/kontoauszug";
+import { gehaltAufschluesselung, transferAufschluesselung } from "@/lib/finance/budget-aufschluesselung";
 import { ALLES_PUFFER_ANTEIL, pflichtKaderFuer, vereinbarterGehaltsTopf, vorstandBereichText, vorstandStufenBereiche, vorstandStufenFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
@@ -376,6 +377,8 @@ const ART_TEXT: Record<string, string> = {
   gehalt_und_sponsor_saisonende: "Saisonabrechnung",
   gehalt_spieltag: "Gehalt",
   sponsor_basis_spieltag: "Sponsor-Basis",
+  tv_geld_spieltag: "TV-Gelder",
+  tv_korrektur_spieltag: "TV-Korrektur",
   rang_abschlag_spieltag: "Rangprämie Abschlag",
   rang_schlussausgleich: "Rangprämie Schlussausgleich",
   gebaeude_einnahme_spieltag: "Gebäude-Einnahme",
@@ -481,7 +484,7 @@ function Kontoauszug({ m, gew, onZeile }: { m: FinanzSeiteModell; gew: string | 
               onClick={() => onZeile(id)}
             >
               <span className="fin-qu">
-                {z.phase === "kaufphase" ? "Kaufphase" : z.phase === "saisonende" ? "Saisonende" : z.matchdayId ? `Spieltag ${z.matchdayId.replace(/\D+/g, "") || ""}` : "Saison"}
+                {z.phase === "kaufphase" ? "Kaufphase" : z.phase === "saisonende" ? "Saisonende" : z.matchdayId ? `Spieltag ${/(\d+)$/.exec(z.matchdayId)?.[1] ?? ""}` : "Saison"}
               </span>
               <span className="fin-qu">{artName(z)}</span>
               <span className="fin-nm">{z.text}</span>
@@ -538,6 +541,10 @@ function BudgetsAnsicht({
   const tUeber = s.investition.frei < 0.005 && s.investition.ausgegeben > s.investition.gesamt + 0.005;
   // GEHALTSGELD (W1, 22.12.): dieselbe Funktion wie Kopfzeile und Markt. Frei = Kaufsperre; das Budget steht ohne den Zuschlag fuer Kaderplaetze.
   const gg = gehaltsgeldAusStand(s, pflichtKaderFuer(gameState));
+  // AUFSCHLUESSELUNG (22.12.): jede Zeile, die in die Summe eingeht, steht auch da (Gehalts-Reserve, Begrenzungen).
+  const tr = transferAufschluesselung(s);
+  const ga = gehaltAufschluesselung(s, gg.budget);
+  const quoteText = zahl(s.gehalt.quote * 100, Math.abs(s.gehalt.quote * 100 - Math.round(s.gehalt.quote * 100)) < 0.05 ? 0 : 1);
   const gUeber = gg.frei <= 0.004 && gg.ueber > 0;
   const ver = s.umschichten.verhaeltnis;
   // VORSTAND_REGLER (Chris 21.12.): der Schieber allein bucht nichts, erst „Budget angleichen“; Gehalt -> Transfer geht jederzeit.
@@ -622,15 +629,23 @@ function BudgetsAnsicht({
                   }
                   w={`${h.gehaltspuffer > 0.004 ? MINUS : ""}${zahl(h.gehaltspuffer)} C`}
                 />
+                {tr.gehaltsReserve > 0 ? (
+                  <Zeile
+                    l={<span data-testid="fin-gehaltsreserve">− Reserve für Gehalt über 100 %<small>vom Polster zurückgelegt, fehlt für Ablösen</small></span>}
+                    w={`${MINUS}${zahl(tr.gehaltsReserve)} C`}
+                  />
+                ) : null}
+                {tr.nullBoden > 0 ? <Zeile l={<>+ Ausgleich<small>„verfügbar“ geht nicht unter null</small></>} w={`+${zahl(tr.nullBoden)} C`} /> : null}
                 <Zeile l="= verfügbar" w={C(h.verfuegbar)} sum />
-                <Zeile l={`× Freigabe ${q0} %`} w={C(s.anteil * (h.verfuegbar + h.angezapft))} />
-                {h.angezapft > 0.004 ? <Zeile l="+ Rücklage angezapft" w={<Delta wert={s.anteil * h.angezapft} nk={1} suffix="C" schwelle={0.05} />} /> : null}
+                {h.angezapft > 0.004 ? <Zeile l="+ Rücklage angezapft" w={<Delta wert={h.angezapft} nk={1} suffix="C" schwelle={0.05} />} /> : null}
+                <Zeile l={`× Freigabe ${q0} %${tr.freigabeBegrenzt ? ` (${Math.round(ALLES_PUFFER_ANTEIL * 100)} % der Kasse bleiben liegen)` : ""}`} w={C(tr.freigabeWert)} />
                 <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C × ${erloesPz} %`} w={<Delta wert={s.erloesFrei * h.verkaufserloese} nk={1} suffix="C" schwelle={0.05} />} />
                 {lo.aktiv ? <Zeile l={`+ Lockerung auf ${pzt} %`} w={<Delta wert={lo.mehrFrei} nk={1} suffix="C" schwelle={0.05} />} /> : null}
               </>
             ) : alle ? (
               <>
                 <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C`} w={<Delta wert={h.verkaufserloese} nk={1} suffix="C" schwelle={0.05} />} />
+                {h.anfangskasse < -0.05 ? <Zeile l={<>+ Ausgleich<small>eine Kasse im Minus zählt als null</small></>} w={`+${zahl(-h.anfangskasse)} C`} /> : null}
                 <Zeile l={`− Puffer ${Math.round(ALLES_PUFFER_ANTEIL * 100)} %`} w={`${MINUS}${zahl(ALLES_PUFFER_ANTEIL * (Math.max(0, h.anfangskasse) + h.verkaufserloese))} C`} />
               </>
             ) : (
@@ -705,7 +720,14 @@ function BudgetsAnsicht({
             ) : null}
             <Zeile l={<>Gehalt bei Soll-Kader<small>{h.festeEinnahmen != null ? "hebt die Basis höchstens um 10 %" : "Zielgehalt des Teams"}</small></>} w={C(h.zielgehalt)} />
             <Zeile l="= tragbares Gehalt" w={C(h.tragbaresGehalt)} sum />
-            <Zeile l={`× Freigabe ${Math.round(s.gehalt.quote * 100)} %`} w={C(h.gehaltsbudgetVorUmschichten)} />
+            {ga.aufFesteEinnahmen ? (
+              <Zeile
+                l={<span data-testid="fin-gehalt-freigabe">{ga.mindestensTragbar ? `Freigabe ${quoteText} %, mindestens tragbar` : `${quoteText} % der festen Einnahmen`}<small>nicht vom tragbaren Gehalt</small></span>}
+                w={C(h.gehaltsbudgetVorUmschichten)}
+              />
+            ) : (
+              <Zeile l={`× Freigabe ${quoteText} %`} w={C(h.gehaltsbudgetVorUmschichten)} />
+            )}
             {Math.abs(s.umschichten.aktuell) > 0.004 ? (
               <Zeile
                 l={s.umschichten.aktuell > 0 ? "+ aus dem Transfer umgeschichtet" : "− in den Transfer umgeschichtet"}
@@ -721,6 +743,10 @@ function BudgetsAnsicht({
                 w={<Delta wert={s.hebel.gehaltAufschlag} nk={1} suffix="C" schwelle={0.05} />}
               />
             ) : null}
+            {ga.rest < 0 ? (
+              <Zeile l={<span data-testid="fin-gehalt-grenze">− Obergrenze des Vorstands<small>mehr als {zahl(gg.budget)} C gibt er nicht</small></span>} w={`${MINUS}${zahl(-ga.rest)} C`} />
+            ) : null}
+            {ga.rest > 0 ? <Zeile l={<>+ Laufende Verträge<small>das Budget liegt nie darunter</small></>} w={`+${zahl(ga.rest)} C`} /> : null}
             <Zeile l={<>= Gehaltsbudget<small>{zahl(gg.budget / nGes)} C je Spieltag</small></>} w={C(gg.budget)} sum />
             {gg.kaderZuschlag > 0.004 ? (
               <Zeile l={<>Kaderplätze<small>zusätzlich, nur für neue Spieler</small></>} w={<Delta wert={gg.kaderZuschlag} nk={1} suffix="C" schwelle={0.05} />} />
@@ -1064,6 +1090,12 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
                   <small>
                     je Spieltag · gebucht {zahl(tv.aufKonto, 1)} C, offen {zahl(tv.offen, 1)} C
                   </small>
+                  {tv.korrektur && (tv.korrektur.gebucht || tv.korrektur.spieltage > 0) ? (
+                    <small data-testid="fin-tv-korrektur">
+                      {tv.korrektur.gebucht ? "Korrektur am letzten Spieltag (gebucht)" : "Korrektur am letzten Spieltag, Stand heute"}{" "}
+                      <Delta wert={tv.korrektur.betrag} nk={1} suffix="C" schwelle={0.05} />
+                    </small>
+                  ) : null}
                 </span>
                 <strong className="bc-t"><Delta wert={tv.gesamt} nk={1} suffix="C" schwelle={0.05} /></strong>
               </div>
@@ -1422,6 +1454,9 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
                     {sponsorStand.tv.gesamt > 0.004
                       ? `Sockel ${zahl(sponsorStand.tv.sockel, 1)} + ${sponsorStand.tv.modus === "neu" ? "Preisgeld" : "Leistung"} ${zahl(sponsorStand.tv.preisgeld, 1)}`
                       : "je Spieltag gezahlt"}
+                    {sponsorStand.tv.korrektur && (sponsorStand.tv.korrektur.gebucht || sponsorStand.tv.korrektur.spieltage > 0)
+                      ? ` · Korrektur ${sponsorStand.tv.korrektur.gebucht ? "gebucht" : "Stand heute"} ${sponsorStand.tv.korrektur.betrag > 0 ? "+" : sponsorStand.tv.korrektur.betrag < 0 ? "−" : "±"}${zahl(Math.abs(sponsorStand.tv.korrektur.betrag), 1)} C`
+                      : ""}
                   </small>
                 ) : null}
               </span>

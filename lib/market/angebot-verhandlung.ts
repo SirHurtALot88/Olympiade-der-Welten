@@ -177,6 +177,8 @@ export type VerhandlungsWunsch =
       ok: true;
       richtpreis: number;
       wunsch: Zahlweise;
+      /** Marktwert-Nebel: der Richtpreis ist nur als Spanne bekannt, `richtpreis` und `wunsch` stehen auf ihrer Mitte (`lib/market/richtpreis-nebel.ts`). */
+      richtpreisSpanne?: { von: number; bis: number };
       lage: VerkaeuferKassenlage;
       satz: number;
       geduld: number;

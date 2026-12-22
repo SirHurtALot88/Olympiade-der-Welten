@@ -51,8 +51,6 @@ export async function POST(request: Request) {
     if (!save) return NextResponse.json({ success: false, error: "save_not_found" }, { status: 404 });
     const gameState = save.gameState;
 
-    if (aktion === "lesen") return NextResponse.json({ success: true, ...vormerkUebersicht(gameState, teamId) });
-
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
     const writeAuth = authorizeServerRoomWrite({
       roomCode: body.roomCode,
@@ -63,7 +61,8 @@ export async function POST(request: Request) {
       teamId,
       action: body.art === "verkauf" || body.art === "verlaengerung" || aktion === "verlaengerung_vormerken" ? "sell" : "buy",
       source: "sqlite",
-      dryRun: false,
+      // Lesen prueft denselben Besitz wie Schreiben (sonst sieht man mit fremder teamId die Vormerkungen und die Kasse eines anderen).
+      dryRun: aktion === "lesen",
       confirmToken: body.confirmToken,
       expectedConfirmToken: body.expectedConfirmToken,
       activeManagerTeamId: body.activeManagerTeamId,
@@ -73,6 +72,8 @@ export async function POST(request: Request) {
     if (!writeAuth.allowed) {
       return NextResponse.json({ success: false, error: writeAuth.reason, warnings: writeAuth.warnings }, { status: writeAuth.status });
     }
+
+    if (aktion === "lesen") return NextResponse.json({ success: true, ...vormerkUebersicht(gameState, teamId) });
 
     let naechsterStand = gameState;
     if (aktion === "verlaengerung_vormerken") {

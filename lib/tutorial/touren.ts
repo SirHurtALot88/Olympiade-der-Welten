@@ -407,11 +407,11 @@ export const KAPITEL: readonly Kapitel[] = [
         bereich: "einsatzliste", erledigt: "einsatz-bereit",
       },
       {
-        id: "taktik.karten", art: "K", ziel: t("elm-tab-karten"), ansichten: ["lineup", "lineupV2"],
+        id: "taktik.karten", art: "K", ziel: t("elm-kartenhand"), ansichten: ["lineup", "lineupV2"],
         titel: "Formkarten legen",
-        was: "Karten aus deiner Hand. Sie heben die Form eines Spielers für diesen Spieltag.",
-        tust: "Karte auf einen gesetzten Spieler ziehen. Am besten in seiner Klassenfarbe.",
-        wirkt: "Passt die Farbe, zählt die Karte doppelt. Gespielte Karten sind weg.",
+        was: "Karten aus deiner Hand. Du legst sie je Disziplin, sie wirken auf alle deine Spieler dort.",
+        tust: "Unten in der Kartenhand auf eine Karte klicken, höchstens zwei je Disziplin. Die zweite darf keine Minuskarte sein.",
+        wirkt: "Passt die Kartenfarbe zur Disziplin, zählt die Karte doppelt. Spieler, deren Klasse die Kartenfarbe hat, bekommen die Hälfte des Kartenwerts dazu. Gespielte Karten sind weg.",
         bereich: "einsatzliste",
       },
       {
@@ -425,8 +425,8 @@ export const KAPITEL: readonly Kapitel[] = [
         id: "taktik.abgeben", art: "P", ziel: TAKT, ansichten: ["lineup", "lineupV2"],
         titel: "Taktik abgeben",
         was: "Damit gibst du deine Einsatzliste für diesen Spieltag ab. Der Knopf steht oben im Band.",
-        tust: "Alle Plätze besetzen und „Abgeben“ klicken. Steht dort „Abgabe gesperrt“, fehlt noch etwas: der Reiter „Prüfung“ sagt, was.",
-        wirkt: "Die Arena kann starten. Bis zum Anpfiff darfst du noch umstellen und neu abgeben.",
+        tust: "Alle Plätze besetzen, „Abgeben“ klicken und bestätigen. Steht dort „Abgabe gesperrt“, fehlt noch etwas: der Reiter „Prüfung“ sagt, was.",
+        wirkt: "Die Arena kann starten. Abgegeben ist fest: Aufstellung, Kapitän und Formkarten dieses Spieltags lassen sich danach nicht mehr ändern.",
         bereich: "einsatzliste", erledigt: "einsatz-abgegeben",
       },
     ],
@@ -475,9 +475,9 @@ export const KAPITEL: readonly Kapitel[] = [
     titel: "Sponsoren und Ziele",
     schritte: [
       {
-        id: "sponsor.wahl", art: "P", ziel: t("sponsor-angebote"),
+        id: "sponsor.wahl", art: "P", ziel: t("sponsor-karten"),
         titel: "Einen Sponsor wählen",
-        tust: "Wähle eine Marke und die Laufzeit und unterschreibe vor dem ersten Spieltag.",
+        tust: "Wähle Marke und Laufzeit und unterschreibe rechts unten, vor dem ersten Spieltag.",
         wirkt: "Der Sponsor zahlt je Spieltag einen festen Sockel, dazu am Saisonende Geld für Sonderziele und Farb-Partner.",
         bereich: "sponsor", erledigt: "sponsor",
       },
