@@ -52,7 +52,7 @@ export type TischProps = {
   saveId: string;
   seasonId: string;
   teamId: string;
-  teamKuerzel: string;
+  teamName: string;
   source: "sqlite" | "prisma";
   controlMode: string | null;
   roomContext: FoundationRoomContext | null | undefined;
@@ -410,7 +410,7 @@ export default function VerhandlungsTisch(props: TischProps) {
         titel: verdikt === "reject_not_about_money" ? "Absage: am Geld liegt es nicht" : verdikt === "reject_affront" ? "Absage: Rückzieher" : "Angebot abgelehnt",
         text:
           verdikt === "reject_not_about_money"
-            ? `${name} will einfach nicht zu ${props.teamKuerzel}. Mehr Geld ändert daran nichts.`
+            ? `${name} will einfach nicht zu ${props.teamName}. Mehr Geld ändert daran nichts.`
             : verdikt === "reject_affront"
               ? `${name} zieht sich zurück: Dein Angebot lag niedriger als zuletzt. Das zählt als Vertrauensbruch.`
               : `${name} lehnt ab. Hebe das Gehalt an oder passe den Vertrag an, dann verhandelt ${pr.er} neu.`,
@@ -665,7 +665,7 @@ export default function VerhandlungsTisch(props: TischProps) {
             <div className="dsp">
               {fitZeigen ? <h4>Team-Fit</h4> : null}
               {fitZeigen ? <div className="gz" data-testid="tisch-fit" title="Der Fit zu deinem Kader fließt in den Wechselwillen und bei negativem Fit in die Forderung ein.">
-                <span>Fit zu {props.teamKuerzel || "deinem Team"}{props.mercenary ? " · käuflich" : ""}</span>
+                <span>Fit zu {props.teamName || "deinem Team"}{props.mercenary ? " · käuflich" : ""}</span>
                 {props.fit == null ? (
                   <b className="t">{props.mercenary ? "Käuflich" : fitPunkte != null ? `${fitPunkte > 0 ? "+" : ""}${de(fitPunkte, 1)}` : "—"}{fitPunkte != null && !props.mercenary ? <small>Wechselwille</small> : null}</b>
                 ) : (

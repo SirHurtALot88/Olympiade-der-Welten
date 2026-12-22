@@ -32,7 +32,7 @@
  *     sponsorMarkenSaisonenByTeamId, sponsorLeihgabenByTeamId, sponsorUebernahmeAngeboteByTeamId, beliebtheitByTeamId,
  *     beliebtheitHistoryByTeamId, goldenSponsorHistoryByTeamId, boardConfidence, previousSeasonBoardConfidence, vorstandBudget,
  *     budgetVereinbarung, vorstandGespraeche, vorstandPraemien, vorstandPraemienLogs (Vorstands-Freigabe), marketingStand,
- *     marketingAushaengeschild, arena, scoutIntelByTeamId, scoutDuellByTeamId, scoutAuftraegeByTeamId (Scouting/Fog of War), teamRosterStressByTeamId, aiManager*-Zustaende,
+ *     marketingAushaengeschild, arena, scoutIntelByTeamId, scoutDuellByTeamId, scoutAuftraegeByTeamId, scoutWissen (ganz vom Server, Scouting/Fog of War), teamRosterStressByTeamId, aiManager*-Zustaende,
  *     aiCashBufferDipLedger, trainingIntensityConfirmations, teamDoctrines, aiSeasonStrategyState, kiMerkliste
  *   seasonState, Records mit Schluessel ownerId
  *     inboxGelesen, feierGesehen, tutorialStand     (Eintraege anderer Besitzer)
@@ -269,6 +269,9 @@ export function uebernehmeFremdeTeamsVomServer<T extends GameState>(
   for (const name of SEASON_RECORDS_JE_BESITZER) {
     if (name in saison || name in saisonServer) saison[name] = ersetzeSchluessel(saison[name], saisonServer[name], (s) => s !== eigenerBesitzer);
   }
+  // Scout-Kraft (`scoutWissen`): das Verzeichnis und die Einträge aller Teams schreibt nur der Server; Einträge verweisen auf die Stelle im
+  // Verzeichnis, deshalb nie einzeln mischen.
+  if (saisonServer.scoutWissen !== undefined) saison.scoutWissen = saisonServer.scoutWissen;
   ergebnis.seasonState = saison;
 
   // `undefined`-Felder (nicht vorhanden) nicht als Schluessel stehen lassen, damit die Rundreise Identitaet bleibt.

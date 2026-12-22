@@ -225,7 +225,9 @@
 .drf .skf .sp { flex:1 }
 .drf .en { display:grid;grid-template-columns:minmax(0,1fr) calc(33 * var(--u)) calc(31 * var(--u));grid-template-rows:auto minmax(0,1fr);gap:calc(.72 * var(--u));padding:calc(.8 * var(--u)) calc(1 * var(--u)) }
 .drf .folge.ef { grid-template-columns:auto minmax(0,1fr) auto;padding:calc(.6 * var(--u)) calc(.9 * var(--u)) }
-.drf .ef .kz4 { display:flex;gap:calc(.5 * var(--u));justify-content:center;min-width:0;overflow:hidden }
+.drf .ef .kz4 { display:flex;gap:calc(1.4 * var(--u));justify-content:center;min-width:0;overflow:hidden }
+/* Wort und Zahl brauchen Luft (Runde 5: „PICKS394“). */
+.drf .ef .kz4 .kpi { display:flex;gap:calc(.4 * var(--u));align-items:baseline;white-space:nowrap }
 .drf .reihe { position:relative;height:calc(12 * var(--u));flex:none;background:#0b0e14 center 62%/cover;border-bottom:1px solid var(--linie);overflow:hidden;isolation:isolate;display:flex;align-items:flex-end;justify-content:center;gap:calc(.2 * var(--u));padding:0 calc(1 * var(--u)) calc(.5 * var(--u)) }
 .drf .reihe::before { content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,8,12,.35),rgba(6,8,12,.1) 45%,rgba(6,8,12,.9)) }
 .drf .reihe .f { flex:1 1 0;min-width:0;max-width:calc(7.4 * var(--u));display:flex;flex-direction:column;align-items:center;gap:calc(.15 * var(--u)) }

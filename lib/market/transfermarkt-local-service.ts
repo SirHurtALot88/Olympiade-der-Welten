@@ -1,6 +1,7 @@
 import { spielberechtigungFuerNeuzugang, vereinslosSofortLage } from "@/lib/market/vereinslos-sofort-kauf";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
+import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
 import { forderungMarktHoverText } from "@/lib/market/forderung-markt-text";
 import { forderungVerhaeltnisFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
@@ -8,6 +9,8 @@ import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
 import { auslandDirektkaufMoeglich, auslandVertragVon, verlasseAuslandsKlub } from "@/lib/market/ausland-direktkauf";
 import { gelisteteMarktSpieler } from "@/lib/market/transferliste-markt";
 import { vertragsPlanAktiv, vertragswertAnzeige, vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
+import { kiLaufzeitPlanFuerKauf } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
@@ -39,6 +42,7 @@ import { kaderVollFuerKauf } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { applyDefaultTrainingFieldsToRosteredPlayers } from "@/lib/training/player-training-backfill";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { scoutListenSichtFuer, scoutNurSpannen } from "@/lib/scouting/scout-sicht";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { marktwertAnzeigeFuerTeam } from "@/lib/marktwert/marktwert-sicht";
 import { getEffectiveScoutingLevel } from "@/lib/scouting/facility-scout-pipeline-service";
@@ -69,6 +73,7 @@ import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
 import { aufloesungsKostenFuer, istMarktAbgabe, marktAbgabeFuer, vertragBisSaison } from "@/lib/market/abgabe-aufloesung";
+import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { ersteRateFuer, legeAbfindungsPlanAn, zahlungFuer } from "@/lib/finance/abfindungs-raten";
 import { vertragAufloesenAktivFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
@@ -1288,6 +1293,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
       gehaltskurveFaktor: gehaltskurveFaktorKauf,
       forderungAufschlag: forderungAufschlagKauf,
       handgeldAufschlag,
+      laufzeitNachlass: laufzeitNachlassFuer(gameState),
       ...planBeschriftungsBasis(gameState),
     });
     const approxBytes = estimateLocalNegotiationPreviewApproxBytes(negotiationCacheKey);
@@ -1707,6 +1713,8 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     ...getContractShapeTeamContext(gameState, params.teamId),
     vertragswert: vertragswertKaufKontext(gameState, params.teamId, player),
     laufzeitFenster: laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId), teamId: params.teamId }),
+    laufzeitPlan: player ? kiLaufzeitPlanFuerKauf(gameState, params.teamId, player, vertragswertKaufKontext(gameState, params.teamId, player)?.erwartung.stufe ?? null) : null,
+    laufzeitNachlass: laufzeitNachlassFuer(gameState),
   });
   const contractLength =
     typeof params.contractLength === "number" && Number.isFinite(params.contractLength)
@@ -2345,6 +2353,28 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
         .filter(Boolean)
         .slice(0, 4)
     : [];
+  // SCOUTING-SPANNEN (Chris 22.12.): Disziplinen, POW bis SOC, Attribute und Potenzial als Spannen dieses Teams. Alte Sterne und
+  // Potenzial-Bandbreiten fallen weg, sie lägen um den wahren Wert herum und hingen am Büro.
+  const mitScoutSpannen = (teamId: string, player: Player | null, item: TransfermarktFreeAgentItem): TransfermarktFreeAgentItem => {
+    if (!player || isScoutingNebelAus(gameState) || !scoutNurSpannen(gameState, teamId, player.id)) {
+      return item;
+    }
+    const scoutSpannen = scoutListenSichtFuer(gameState, teamId, player, { potenzial: scoutPotenzialWert(gameState, player) });
+    return {
+      ...item,
+      scoutSpannen,
+      // Die Büro-Stufe zählt bei den Spannen nicht, die Markierung „ungescoutet“ folgt dem Wissen.
+      scoutingLevel: scoutSpannen.stufe,
+      potentialRange: scoutSpannen.potenzial ? { min: scoutSpannen.potenzial.von, max: scoutSpannen.potenzial.bis } : null,
+      potentialTier: null,
+      axisStarsDisplay: null,
+      axisStarsOverall: null,
+      axisStarsPow: null,
+      axisStarsSpe: null,
+      axisStarsMen: null,
+      axisStarsSoc: null,
+    };
+  };
   const applyTeamOverlay = (baseItem: TransfermarktFreeAgentItem): TransfermarktFreeAgentItem => {
     if (!selectedTeam) {
       return baseItem;
@@ -2390,7 +2420,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
             }).map((entry) => [entry.disciplineId, entry.displayedScore] as const),
           )
         : undefined;
-      return {
+      return mitScoutSpannen(selectedTeam.teamId, player, {
         ...baseItem,
         scoutingLevel: playerScoutingLevel,
         // MARKTWERT-NEBEL (Chris 21.12.): Fremde zeigen den Marktwert als Spanne nach der Wissensstufe dieses Teams; `marketValue` bleibt die wahre Zahl (Kauf, Buchung), die Liste liest die Spanne.
@@ -2408,7 +2438,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
         affordabilityStatus:
           baseItem.marketValue == null
             ? null
-            : selectedTeam.cash >= (baseItem.transferliste ? baseItem.marketValue : (vereinslosKaufpreis(gameState, baseItem.marketValue) ?? baseItem.marketValue))
+            : selectedTeam.cash >= (baseItem.transferliste ? (baseItem.transferliste.wunschpreis ?? baseItem.marketValue) : (vereinslosKaufpreis(gameState, baseItem.marketValue) ?? baseItem.marketValue))
               ? "affordable"
               : "too_expensive",
         rosterPressureStatus:
@@ -2428,7 +2458,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
         // Team context (selectedTeam) is available here, matching the
         // "local_approximation_not_golden_master" branch used elsewhere in this file.
         fitSource: "local_approximation_not_golden_master",
-      };
+      });
     }
 
     const playerScoutingLevel = getEffectiveScoutingLevel(gameState, selectedTeam.teamId, baseItem.playerId);
@@ -2546,7 +2576,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
             saveId: save.saveId,
           });
 
-    return {
+    return mitScoutSpannen(selectedTeam.teamId, player, {
       ...baseItem,
       marktwertSpanne: player ? marktwertAnzeigeFuerTeam(gameState, selectedTeam.teamId, player) : null,
       // MARKETABILITY (22.11.): auch im vollen Pfad, gleiche Stufe nach Scouting wie in der Kompaktliste.
@@ -2621,7 +2651,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       affordabilityStatus:
         baseItem.marketValue == null
           ? null
-          : selectedTeam.cash >= (baseItem.transferliste ? baseItem.marketValue : (vereinslosKaufpreis(gameState, baseItem.marketValue) ?? baseItem.marketValue))
+          : selectedTeam.cash >= (baseItem.transferliste ? (baseItem.transferliste.wunschpreis ?? baseItem.marketValue) : (vereinslosKaufpreis(gameState, baseItem.marketValue) ?? baseItem.marketValue))
             ? "affordable"
             : "too_expensive",
       rosterPressureStatus:
@@ -2640,7 +2670,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       fitDisplay: baseItem.mercenary ? `${fitBreakdown.teamFit ?? 0} · Mercenary` : `${fitBreakdown.teamFit ?? 0}`,
       fitSource: "local_approximation_not_golden_master",
       ...needMatch,
-    };
+    });
   };
 
   const search = input.search?.trim().toLowerCase() ?? "";
@@ -3020,6 +3050,11 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
           ...getContractShapeTeamContext(gameState, params.teamId),
           vertragswert: vertragswertKaufKontext(gameState, params.teamId, player),
           laufzeitFenster: laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId), teamId: params.teamId }),
+          laufzeitPlan:
+            params.draftFestkonditionen === true
+              ? null
+              : kiLaufzeitPlanFuerKauf(gameState, params.teamId, player, vertragswertKaufKontext(gameState, params.teamId, player)?.erwartung.stufe ?? null),
+          laufzeitNachlass: laufzeitNachlassFuer(gameState),
         })
       : null;
   const contractLength = hasExplicitContractLength
@@ -3050,6 +3085,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
         contractLength,
         teamFit: recommendedTeamFit,
         salaryPreferenceAdjustmentPct: contractShapeSalarySurcharge,
+        laufzeitNachlass: laufzeitNachlassFuer(gameState),
       }) * laufzeitForderungsFaktor(laufzeitFensterFast, contractLength)
     : 1;
   const salaryOhneKlausel = baseSalary != null ? roundValue(baseSalary * contractLengthSalaryFactor, 2) : null;
@@ -3904,7 +3940,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   if (aufloesung) {
     warnings.push(
       aufloesung.abfindung > 0
-        ? `Kein Käufer: der Vertrag wird aufgelöst. Du zahlst ${aufloesung.anteil != null ? `${Math.round(aufloesung.anteil * 100)} % des Restgehalts` : "die Hälfte des Restgehalts"} als Abfindung (${aufloesung.abfindung.toFixed(2)} C) und bekommst kein Geld.`
+        ? `Kein Käufer: der Vertrag wird aufgelöst. Du zahlst ${aufloesung.anteil != null ? `${Math.round(aufloesung.anteil * 100)} % des Restgehalts` : "die Hälfte des Restgehalts"} als Abfindung (${formatTransfermarktCurrency(aufloesung.abfindung)}) und bekommst kein Geld.`
         : "Kein Käufer: der Vertrag wird aufgelöst, ohne Abfindung und ohne Geld.",
     );
   } else if (netProceeds != null && netProceeds <= 0 && activePlayer && activePlayer.contractLength >= 2) {

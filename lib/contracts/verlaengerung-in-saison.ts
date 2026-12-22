@@ -1,6 +1,7 @@
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { ligaDraftDieserSaison } from "@/lib/draft/liga-draft-modell";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
+import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
 
 /**
  * VERLAENGERN WAEHREND DER SAISON (Chris 21.11.: „gilt ab sofort, laufende Saison zaehlt mit“).
@@ -13,7 +14,8 @@ import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
  *   - Schalter `OLY_VERLAENGERUNG_IN_SAISON=0` (Rueckweg: alles wie vorher);
  *   - Mindestlaufzeit 2 (Laufzeit 1 waere keine Verlaengerung: die laufende Saison zaehlt mit);
  *   - einmal je Spieler und Saison (Vermerk `inSaisonVerlaengerung`);
- *   - Saison 1: Draft-Picks sind feste 1-Jahres-Vertraege, verhandelt wird erst am Ende von Saison 1;
+ *   - Saison 1: Draft-Picks sind feste 1-Jahres-Vertraege, verhandelt wird erst am Ende von Saison 1 — ausser mit Stempel
+ *     `verlaengerungPlan` (Chris 22.12.): dann auch schon waehrend der Saison;
  *   - nicht mehr nach dem letzten Spieltag (dann gilt das Saisonende-Fenster).
  */
 
@@ -70,7 +72,7 @@ export function pruefeInSaisonVerlaengerung(gameState: GameState, entry: RosterE
   if (!verlaengerungInSaisonAktiv()) gruende.push("in_season_renewal_disabled");
   if (istSaisonDurchgespielt(gameState)) gruende.push("in_season_renewal_season_over");
   if (entry.inSaisonVerlaengerung?.seasonId === gameState.season.id) gruende.push("in_season_renewal_already_done");
-  if (istDraftPickFestkonditionen(gameState, entry)) gruende.push("in_season_renewal_draft_s1");
+  if (!verlaengerungPlanAktivFuer(gameState) && istDraftPickFestkonditionen(gameState, entry)) gruende.push("in_season_renewal_draft_s1");
   if (laufzeit < IN_SAISON_MINDEST_LAUFZEIT) gruende.push("in_season_renewal_min_length_2");
   return gruende;
 }
@@ -113,6 +115,17 @@ export function verlaengernSperrText(gameState: GameState, entry: RosterEntry | 
   const gruende = pruefeInSaisonVerlaengerung(gameState, entry, IN_SAISON_MINDEST_LAUFZEIT);
   if (gruende.length === 0) return null;
   return gruende.includes("in_season_renewal_already_done") ? "diese Saison schon verlängert" : "erst am Saisonende möglich";
+}
+
+/**
+ * VERLAENGERUNG-PLAN (Stempel `verlaengerungPlan`): wichtige Spieler zuerst. `rang` 1 = hoechster Marktwert im Kader; der Kader wird gleichmaessig auf die
+ * Spieltage 2 bis Gesamt-3 verteilt, damit die Vertraege nicht alle zugleich geprueft werden.
+ */
+export function kiPruefSpieltagNachRang(rang: number, kaderGroesse: number, gesamt: number): number {
+  const von = 2;
+  const bis = Math.max(von, gesamt - 3);
+  const platz = (Math.max(1, rang) - 1) / Math.max(1, kaderGroesse, rang);
+  return von + Math.floor(platz * (bis - von + 1));
 }
 
 /** Fuer die Oberflaeche: ist „Verlaengern“ gerade zwischen den Spieltagen offen (Schalter an, Spielbetrieb laeuft, nicht durchgespielt)? */

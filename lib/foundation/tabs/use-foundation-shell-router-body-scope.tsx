@@ -229,7 +229,7 @@ import { ligaAufbauAktivitaetStatus } from "@/lib/foundation/takt-auswahl";
 import { baueTaktPlan, entscheideLeertaste, ersterKritischerSprung } from "@/lib/foundation/foundation-takt-plan";
 import { setTaktAblaufOffen } from "@/lib/foundation/takt-ablauf-store";
 import { setzePostfachFokus } from "@/lib/foundation/postfach-fokus-store";
-import { istAusfallPflicht, istOffeneAusfallPflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
+import { istLesePflicht, istOffeneAusfallPflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { buildGameInboxItems, filterGameInboxItems, getPrimaryInboxTask, schwereFuerWeiter } from "@/lib/foundation/game-inbox-service";
 import { buildMatchdaySummary, getMatchdaySummaryOptions } from "@/lib/foundation/matchday-summary";
 import { buildSeasonReadinessChecklist } from "@/lib/foundation/season-readiness-checklist";
@@ -6585,6 +6585,35 @@ export function useFoundationShellRouterBodyScope({
   }
 
   /**
+   * TRANSFERLISTE (22.12.): eigenen Spieler auf die Liste setzen (mit oder ohne Wunschpreis), Preis aendern, herunternehmen.
+   * Das Team ist das des Spielers und muss steuerbar sein; danach wird der Spielstand neu geladen.
+   */
+  async function schreibeTransferliste(playerId: string, aktion: "setzen" | "preis" | "entfernen", wunschpreis: number | null): Promise<{ ok: boolean; reason: string | null }> {
+    const kader = gameState.rosters.find((eintrag) => eintrag.playerId === playerId);
+    if (!kader) return { ok: false, reason: "spieler_nicht_im_team" };
+    if (readMeta.readOnly || readMeta.source === "prisma") {
+      showReadOnlyNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    if (!canManageTeamId(kader.teamId)) {
+      showTeamManagementLockedNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    try {
+      const response = await fetch("/api/transfermarkt/transferliste", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: kader.teamId, activePlayerId: kader.id, aktion, wunschpreis, source: readMeta.source })),
+      });
+      const payload = (await response.json()) as { success?: boolean; error?: string | null };
+      await loadSave(activeSaveId);
+      return response.ok && payload.success ? { ok: true, reason: null } : { ok: false, reason: payload.error ?? "transferliste_failed" };
+    } catch {
+      return { ok: false, reason: "network_error" };
+    }
+  }
+
+  /**
    * Angebot fuer einen Spieler eines anderen Teams (20.12., Spielerprofil, Stempel `angebotVorgang`): POST, dann den Spielstand neu laden. Immer das aktive
    * Team des Managers als Kaeufer; der Server reserviert den Betrag und prueft alles (Regel, Fenster, Budget, Grenzen).
    */
@@ -6650,6 +6679,36 @@ export function useFoundationShellRouterBodyScope({
       return { ok: Boolean(response.ok && payload.success), reason: payload.error ?? null, erwartet: payload.erwartet ?? null, ansicht: payload.ansicht ?? null };
     } catch {
       return { ok: false, reason: "network_error", ansicht: null };
+    }
+  }
+
+  /** SPIELER FREIGEBEN (Chris 22.12.): erst die Pruefung fuer das Bestaetigungs-Zeichen, dann der Schreibweg; der Server prueft alles. */
+  async function freigabeAktion(teamId: string, playerId: string, action: "freigeben" | "zuruecknehmen"): Promise<{ ok: boolean; reason: string | null }> {
+    if (readMeta.source === "prisma") return { ok: false, reason: "not_available" };
+    if (readMeta.readOnly) {
+      showReadOnlyNotice();
+      return { ok: false, reason: "read_only" };
+    }
+    if (!canManageTeamId(teamId)) {
+      showTeamManagementLockedNotice();
+      return { ok: false, reason: "locked" };
+    }
+    const sende = async (extra: { dryRun: boolean; confirmToken?: string }) => {
+      const response = await fetch("/api/contracts/freigabe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, playerId, action, ...extra })),
+      });
+      return (await response.json()) as { success?: boolean; error?: string | null; confirmToken?: string };
+    };
+    try {
+      const probe = await sende({ dryRun: true });
+      if (!probe.success) return { ok: false, reason: probe.error ?? "freigabe_failed" };
+      const fertig = await sende({ dryRun: false, confirmToken: probe.confirmToken });
+      await loadSave(activeSaveId);
+      return { ok: Boolean(fertig.success), reason: fertig.error ?? null };
+    } catch {
+      return { ok: false, reason: "network_error" };
     }
   }
 
@@ -8159,7 +8218,7 @@ export function useFoundationShellRouterBodyScope({
       // Ein schreibgeschützter Spielstand kann „gelesen“ nicht buchen: dort darf eine Pflicht-Meldung die Leertaste nicht festhalten.
       severity: istOffeneAusfallPflicht(item) && (readMeta.readOnly || readMeta.source === "prisma") ? "info" : schwereFuerWeiter(item),
       sprung: () => (istOffeneAusfallPflicht(item) ? oeffnePostfachBeiMeldung(item) : navigateToInboxItem(item)),
-      pflicht: istAusfallPflicht(item),
+      pflicht: istLesePflicht(item),
     })).filter((eintrag) => !(eintrag.id.startsWith("ereignis:") && eintrag.severity === "critical")),
     ],
   });
@@ -12979,6 +13038,7 @@ export function useFoundationShellRouterBodyScope({
     // die Ansicht auf den Standardbesitzer zurueck — im Koop schriebe Franky dann in Chris'
     // Liste. Siehe lib/merkliste/merkliste-service.ts.
     activeOwnerId,
+    freigabeAktion,
     // Team-Seite (28.11.): Betrachter-Team fuer den Scouting-Nebel (`activeManagerTeamId`, nie „das erste menschliche Team“),
     // Reiterwechsel im Kopf der Seite und der Sprung in die Ranks (alle 32 Teams).
     viewerTeamId: activeManagerTeamId ?? null,
@@ -13807,8 +13867,10 @@ export function useFoundationShellRouterBodyScope({
     antworteAuslandsAngebot,
     antworteAngebot,
     bieteFuerSpieler,
+    schreibeTransferliste,
     spielerGespraechAktion,
     vorvertragAktion,
+    freigabeAktion,
     wunschFuerSpieler,
     ownerQuickSwitchTeams,
     passiveTeams,
@@ -14108,6 +14170,7 @@ export function useFoundationShellRouterBodyScope({
     toggleGameModeOwnershipTeam,
     toggleScoutingWatch,
     aendereScoutAuftraege,
+    mitRaum: withRoomBody,
     toggleTableSort,
     toggleTransferSellMarker,
     toggleTransferWishlist,

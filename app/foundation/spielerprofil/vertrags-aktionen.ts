@@ -16,6 +16,8 @@ export function baueVertragsAktionen(eingabe: {
   openRenewal?: (angaben: { teamId: string; playerId: string; playerName: string; contractLength?: number | null }) => void | Promise<void>;
   openSell?: (subject: TransfermarktSellPreviewSubject, teamId?: string) => void | Promise<void>;
   nachAktion?: () => void;
+  /** Fenster „Transferliste“ (22.12.); ohne ihn gibt es den Knopf nicht. */
+  openTransferliste?: (playerId: string) => void;
   /** Angebot an ein anderes Team (20.12.): der Weg der Shell; ohne ihn zeigt das Profil keinen Angebots-Kasten. */
   angebotWeg?: AngebotWeg;
   /** Forderungen (O21): die vorhandenen Schreibwege; ohne sie gibt es nur die Marke. */
@@ -43,6 +45,13 @@ export function baueVertragsAktionen(eingabe: {
     forderungen: eingabe.forderungen
       ? { darfHandeln: steuerbar && !readOnly, onAnnehmen: eingabe.forderungen.annehmen, onAblehnen: eingabe.forderungen.ablehnen }
       : undefined,
+    onTransferliste:
+      steuerbar && !readOnly && eingabe.openTransferliste
+        ? () => {
+            eingabe.nachAktion?.();
+            eingabe.openTransferliste?.(data.playerId);
+          }
+        : undefined,
     onVerlaengern: darfHandeln
       ? () => {
           eingabe.nachAktion?.();

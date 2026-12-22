@@ -247,6 +247,18 @@ describe("Hin und Her mit der Verkaeufer-KI", () => {
     expect(a.reserviert).toBe(0);
   });
 
+  it("NACHBESSERN (KI_KLUB_WISSEN): hatte er zu niedrig geschaetzt, nennt der Verkaeufer seine Forderung statt abzubrechen, und er legt bis zu seiner Lerngrenze nach", () => {
+    dienst.richtpreis = 20;
+    const ohne = liste(verhandle({ klauseln: "alt", raten: false }).gs)[0]!;
+    expect(ohne.grund).toBe("verhandlung_geplatzt");
+    const mit = liste(verhandle({ klauseln: "alt", raten: false, gebote: [{ lernGrenze: 24 }] }).gs)[0]!;
+    expect(mit.status).toBe("angenommen");
+    expect(mit.betrag).toBeGreaterThan(12);
+    expect(mit.betrag).toBeLessThanOrEqual(24);
+    // Passt die Forderung nicht in seine Spanne, bleibt es beim Abbruch.
+    expect(liste(verhandle({ klauseln: "alt", raten: false, gebote: [{ lernGrenze: 15 }] }).gs)[0]!.grund).toBe("verhandlung_geplatzt");
+  });
+
   it("jede Runde hat ein Ende: nie mehr als drei Gebote (Eroeffnung plus zwei Nachbesserungen)", () => {
     for (const richt of [9, 10, 11, 11.8, 12, 12.4, 13]) {
       dienst.richtpreis = richt;

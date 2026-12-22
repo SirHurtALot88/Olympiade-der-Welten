@@ -2,6 +2,8 @@
 
 import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
+import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
+import { transferlisteMarkenText, transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
 import { PassendText } from "@/components/foundation/PassendText";
 import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -72,6 +74,8 @@ type Props = {
   /** Öffnet das Profil des Spielers (Klickregel 19.11.: Klick auf das Ausgewählte, Name, Enter). */
   onProfil: (playerId: string) => void;
   onFertig: (art: "verkauf" | "verlaengerung", text: string) => Promise<void> | void;
+  /** Fenster „Transferliste“ (22.12.), dasselbe wie in Profil und Teamansicht. */
+  openTransferliste?: (playerId: string) => void;
 };
 
 type SellAntwort = { success?: boolean; summary?: TransfermarktSellPreview | null; error?: string };
@@ -98,22 +102,6 @@ type VermittlerAntwort = {
   angebot?: VermittlerAngebotAnzeige | null;
 };
 
-/** Antwort von `/api/transfermarkt/transferliste` (Stempel `transferlisteRegel`, TL1). */
-type ListeAntwort = {
-  success?: boolean;
-  error?: string;
-  aktiv?: boolean;
-  max?: number;
-  eintraege?: Array<{ activePlayerId: string; playerId: string; seit: string | null; quelle: "mensch" | "ki" }>;
-};
-
-const LISTE_GRUND: Record<string, string> = {
-  regel_aus: "Die Transferliste ist in diesem Spielstand nicht eingeschaltet.",
-  liste_voll: "Die Liste ist voll: höchstens 3 Spieler gleichzeitig.",
-  schon_gelistet: "Der Spieler steht schon auf der Liste.",
-  spieler_nicht_im_team: "Der Spieler gehört nicht zu diesem Team.",
-  unverkaeuflich: "Unverkäuflich: Project Suicide gibt Nula nie her.",
-};
 
 function Laufzeit({ n, bis }: { n: number | null; bis: number | null }) {
   return <VertragsEnde saison={bis} className={`lz-ende t${(n ?? 0) <= 1 ? " kurz" : ""}`} />;
@@ -169,7 +157,6 @@ export default function KaderAnsichten(props: Props) {
   // VERKAUF VORMERKEN (Stempel `transferMitte`): ausserhalb des Fensters geht ein Spieler erst zum naechsten Fenster (zum Wert dann).
   const [vormerk, setVormerk] = useState<VormerkAntwort | null>(null);
   // TRANSFERLISTE (TL1): eigene Liste des Teams, hoechstens 3, nur ein Signal; jederzeit setz- und entfernbar.
-  const [liste, setListe] = useState<ListeAntwort | null>(null);
   // SPIELERVERMITTLER (19.12.): Preisspanne des gewaehlten Spielers und die Vermittler-Auftraege des Teams.
   const [vermittler, setVermittler] = useState<VermittlerAntwort | null>(null);
   const [vermittlerBusy, setVermittlerBusy] = useState(false);
@@ -238,28 +225,11 @@ export default function KaderAnsichten(props: Props) {
     }
   }
 
-  async function ladeListe(aktion: "lesen" | "setzen" | "entfernen", activePlayerId?: string) {
-    try {
-      const { daten } = await postJson<ListeAntwort>(
-        "/api/transfermarkt/transferliste",
-        schreibKontext(
-          { saveId: props.saveId, teamId, activePlayerId, aktion, source: props.source },
-          { teamId, controlMode: props.controlMode, roomContext: props.roomContext },
-        ),
-      );
-      setListe(daten);
-      if (aktion !== "lesen" && daten.success === false) setVorschauFehler(LISTE_GRUND[daten.error ?? ""] ?? "Die Transferliste hat nicht geklappt.");
-    } catch {
-      setVorschauFehler("Die Transferliste hat nicht geklappt.");
-    }
-  }
-
   useEffect(() => {
     if (modus !== "verkauf" || props.source !== "sqlite") return;
     // Vormerkungen gibt der Server nur fuer selbst gefuehrte Teams heraus; fremde und KI-Teams gar nicht erst fragen (403).
     if (props.darfVerwalten && props.controlMode !== "ai" && props.controlMode !== "passive") void ladeVormerkung("lesen");
     else setVormerk(null);
-    void ladeListe("lesen");
   }, [modus, props.saveId, teamId, props.darfVerwalten, props.controlMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Preisspanne des Vermittlers fuer den gewaehlten Spieler (nur Lesen).
@@ -407,7 +377,7 @@ export default function KaderAnsichten(props: Props) {
             const name = (
               <span className="nm">
                 <b><NamenLink als="span" onOpen={() => nameKlickAuswahlUndProfil(r.playerId, true, setWahl, props.onProfil)} titel={`${r.name} · Spielerprofil öffnen`} testId="tm-kader-profil-link">{r.name}</NamenLink></b>
-                <small><KlassenFarbTag className={r.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={r.race ?? ""}>· {r.race ?? ""}</PassendText>{verletzt && <span className="tag w">verletzt</span>}{(() => { const marke = vormerkMarker?.get(r.activePlayerId); return marke ? <span className={`tag ${marke.art === "geht" ? "a" : "g"}`} title={marke.titel} data-testid="tm-kader-vormerk-marke" data-art={marke.art}>{marke.text}</span> : null; })()}{(liste?.eintraege ?? []).some((e) => e.activePlayerId === r.activePlayerId) && <span className="tag go" title="Steht auf deiner Transferliste: andere Teams sehen, dass du den Spieler abgeben willst." data-testid="tm-kader-gelistet">Liste</span>}</small>
+                <small><KlassenFarbTag className={r.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={r.race ?? ""}>· {r.race ?? ""}</PassendText>{verletzt && <span className="tag w">verletzt</span>}{(() => { const marke = vormerkMarker?.get(r.activePlayerId); return marke ? <span className={`tag ${marke.art === "geht" ? "a" : "g"}`} title={marke.titel} data-testid="tm-kader-vormerk-marke" data-art={marke.art}>{marke.text}</span> : null; })()}<TransferlisteMarke gameState={vormerkGameState} playerId={r.playerId} /></small>
               </span>
             );
             const pp = (
@@ -459,16 +429,19 @@ export default function KaderAnsichten(props: Props) {
                 <span><em><KlassenFarbTag className={gewaehlt.className} mitAchse={false} /> · {gewaehlt.race ?? ""}</em><b>{gewaehlt.name}</b></span>
               </div>
               <div className="fb" style={{ overflow: "auto" }}>
-                {liste?.aktiv && (() => {
-                  const gelistet = (liste.eintraege ?? []).some((e) => e.activePlayerId === gewaehlt.activePlayerId);
-                  const voll = (liste.eintraege ?? []).length >= (liste.max ?? 3);
+                {(() => {
+                  const stand = transferlisteStandFuer(vormerkGameState, gewaehlt.playerId);
+                  if (!stand) return null;
                   return (
-                    <div className="vorst" data-testid="tm-transferliste" title={`Die Transferliste ist ein Signal an die anderen Teams: ${gewaehlt.name} ist zu haben. Es verkauft nichts und kostet nichts; verkauft wird weiter im Fenster. Höchstens ${liste.max ?? 3} Spieler gleichzeitig, jederzeit zurücknehmbar.`}>
-                      <b>{gelistet ? "Auf der Transferliste" : "Nicht auf der Transferliste"} · {(liste.eintraege ?? []).length} von {liste.max ?? 3}</b>
+                    <div className="vorst" data-testid="tm-transferliste" title={`Transferliste heißt „zu verkaufen“: andere Klubs sehen das und bieten in den Transferfenstern. Es verkauft nichts und kostet nichts.`}>
+                      <b>{stand.gelistet ? transferlisteMarkenText(stand) + (stand.wunschpreis == null ? " · Preis offen" : "") : "Nicht auf der Transferliste"}</b>
                       <div className="akt">
-                        {gelistet
-                          ? <button type="button" className="knopf" onClick={() => void ladeListe("entfernen", gewaehlt.activePlayerId)} data-testid="tm-liste-entfernen">Von der Liste nehmen</button>
-                          : <button type="button" className={`knopf haupt${voll ? " zu" : ""}`} disabled={!props.darfVerwalten || voll} title={voll ? LISTE_GRUND.liste_voll : undefined} onClick={() => void ladeListe("setzen", gewaehlt.activePlayerId)} data-testid="tm-liste-setzen">Auf die Transferliste</button>}
+                        <TransferlisteKnopf
+                          gameState={vormerkGameState}
+                          playerId={gewaehlt.playerId}
+                          onOeffnen={props.darfVerwalten && props.openTransferliste ? () => props.openTransferliste?.(gewaehlt.playerId) : undefined}
+                          className="knopf haupt"
+                        />
                       </div>
                     </div>
                   );

@@ -8,12 +8,12 @@
 
 export type AchsenKey = "pow" | "spe" | "men" | "soc";
 
-const ACHSEN_ATTRIBUTE: Record<AchsenKey, readonly string[]> = {
+export const ACHSEN_ATTRIBUTE = {
   pow: ["power", "health", "determination"],
   spe: ["stamina", "speed", "dexterity"],
   men: ["awareness", "intelligence", "will"],
   soc: ["charisma", "spirit", "torment"],
-};
+} as const satisfies Record<AchsenKey, readonly string[]>;
 
 type QuelleAchsen = {
   attributeSheetStats?: object | null;

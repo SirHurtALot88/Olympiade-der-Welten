@@ -793,7 +793,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
           Weitere Filter{aktiveWeitere > 0 ? ` · ${aktiveWeitere}` : ""} {weitereOffen ? "▾" : "▸"}
         </button>
       </div>
-      {weitereOffen ? <WeitereFilterPanel filter={weitere} onChange={(f) => { setWeitere(f); setBlatt(0); }} /> : null}
+      {weitereOffen ? <WeitereFilterPanel filter={weitere} alsZahl={k.zeilen.some((z) => z.item.scoutSpannen != null)} onChange={(f) => { setWeitere(f); setBlatt(0); }} /> : null}
       <div className="fl">
         <span className="gk" style={{ marginLeft: 0 }}>Eignung in</span>
         <button type="button" className={`fc${ovrAn ? " an" : ""}`} style={{ marginRight: "calc(.55 * var(--u))" }} title="OVR = Gesamtstärke, Ø aller Eignungen (nach Scouting-Stufe). Für die Suche ohne bestimmte Disziplin; Standard, solange andere picken." aria-pressed={ovrAn} onClick={() => { setEignungWahl("ovr"); setSort("eignung"); setBlatt(0); }} data-testid="draft-eignung-ovr">OVR</button>

@@ -40,9 +40,14 @@ export function istAusfallPflicht(item: Pick<GameInboxItem, "source">): boolean 
   return item.source === AUSFALL_PFLICHT_QUELLE;
 }
 
+/** Rote Meldungen, die erst gelesen sein wollen: Verletzung, Sperre und das fertige Suchprofil (22.12.). */
+export function istLesePflicht(item: Pick<GameInboxItem, "source">): boolean {
+  return istAusfallPflicht(item) || item.source === "scout_fertig";
+}
+
 /** Ungelesene rote Pflicht-Meldung: die Leertaste geht erst nach dem Lesen weiter. */
 export function istOffeneAusfallPflicht(item: Pick<GameInboxItem, "source" | "severity" | "status">): boolean {
-  return istAusfallPflicht(item) && item.status === "open" && item.severity === "critical";
+  return istLesePflicht(item) && item.status === "open" && item.severity === "critical";
 }
 
 function spieltagNummer(gameState: GameState, matchdayId: string | null | undefined): number | null {

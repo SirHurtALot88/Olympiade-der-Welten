@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { darfFreigegebenWerden, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
+import { useMemo, useState } from "react";
 
 import type { AngebotKlauseln } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -13,11 +14,13 @@ import { istOffeneForderung, offeneForderungenVon } from "@/lib/morale/forderung
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { Tafel, geld, marktwertGeld, zahl } from "./bausteine";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
+import { TransferlisteKnopf } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { GehaltAusLage } from "./GehaltAusLage";
 import { VerhandlungsStart } from "./VerhandlungsFenster";
 import { VorvertragEigen, VorvertragKasten } from "./VorvertragKasten";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { saisonAnzeige } from "@/lib/season/season-label";
+import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
 import type { VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 
 /** Angebot an ein anderes Team (20.12., Stempel `angebotVorgang`): der Schreibweg der Shell. */
@@ -25,6 +28,8 @@ export type AngebotWeg = {
   /** Das aktive Team des Managers (der Kaeufer); `null`, wenn keins steuerbar ist. */
   meinTeamId: string | null;
   /** `klauseln` (S7): Weiterverkaufsanteil und Einsatz-Bonus im Gebot (nur mit Stempel `verhandlungKlauseln`). */
+  /** FREIGEBEN (Chris 22.12.): dem eigenen Spieler sagen, dass nicht verlaengert wird, oder das zuruecknehmen. */
+  freigabe?: (teamId: string, playerId: string, action: "freigeben" | "zuruecknehmen") => Promise<{ ok: boolean; reason: string | null }>;
   /** VORVERTRAG (22.12.): Spieler mit auslaufendem Vertrag direkt ansprechen (lesen, bieten, zurueckziehen). */
   vorvertrag?: (
     playerId: string,
@@ -60,6 +65,8 @@ export type VertragsAktionen = {
   grundGesperrt: string | null;
   onVerlaengern?: () => void;
   onVerkaufen?: () => void;
+  /** Transferliste (22.12.): Fenster oeffnen; fehlt er, gibt es keinen Knopf. */
+  onTransferliste?: () => void;
   /** Forderungen (O21): vorhandene Schreibwege der Shell; fehlen sie, zeigt die Seite nur die Marke ohne Knoepfe. */
   forderungen?: {
     darfHandeln: boolean;
@@ -99,6 +106,9 @@ export function TabVertrag({
   modell: SpielerprofilModell;
   aktionen: VertragsAktionen;
 }) {
+  const eintrag = modell.gameState?.rosters.find((r) => r.playerId === data.playerId) ?? null;
+  const frei = modell.gameState != null && istFreigegeben(modell.gameState, eintrag);
+  const [frageOffen, setFrageOffen] = useState(false);
   const jeSpieltag = gehaltJeSpieltag(data.salary);
   const gespielt = useMemo(() => {
     const gameState = modell.gameState;
@@ -218,7 +228,7 @@ export function TabVertrag({
           {absicht ? (
             <div className="spr-zeile">
               <span>Stimmung zum Vertrag</span>
-              <strong>{absicht}</strong>
+              <strong>{frei ? "wird nicht verlängert" : absicht}</strong>
             </div>
           ) : null}
           {/* Die Freigabe betrifft nur eigene Verträge; bei Spielern anderer Teams steht sie nicht da. */}
@@ -241,22 +251,27 @@ export function TabVertrag({
           {!vertragslos && !aktionen.steuerbar && aktionen.angebotWeg && modell.gameState ? (
             <VerhandlungsStart data={data} gameState={modell.gameState} modell={modell} weg={aktionen.angebotWeg} />
           ) : null}
+          {frei ? (
+            <span className="spr-marke" data-testid="spielerprofil-freigabe-marke">
+              Wird nicht verlängert
+            </span>
+          ) : null}
           {/* Bei Spielern anderer Teams gibt es nichts zu verlängern oder zu verkaufen: keine ausgegrauten Knöpfe. */}
           {modell.fremdesTeam ? null : (
           <div className="spr-knreihe">
             <button
               type="button"
-              className={`spr-kn is-gold${!aktionen.darfHandeln || vertragslos ? " is-zu" : ""}`}
-              disabled={!aktionen.darfHandeln || vertragslos}
+              className={`spr-kn is-gold${!aktionen.darfHandeln || vertragslos || frei ? " is-zu" : ""}`}
+              disabled={!aktionen.darfHandeln || vertragslos || frei}
               onClick={aktionen.onVerlaengern}
-              title={aktionen.grundGesperrt ?? "Verlängerung verhandeln"}
+              title={frei ? "Freigegeben: erst zurücknehmen" : aktionen.grundGesperrt ?? "Verlängerung verhandeln"}
               data-testid="spielerprofil-verlaengern"
             >
               Verlängern
             </button>
             <button
               type="button"
-              className="spr-kn"
+              className="spr-kn is-verkauf"
               disabled={!aktionen.darfHandeln || vertragslos}
               onClick={aktionen.onVerkaufen}
               title={aktionen.grundGesperrt ?? "Verkauf prüfen"}
@@ -264,6 +279,29 @@ export function TabVertrag({
             >
               Verkaufen
             </button>
+            {aktionen.angebotWeg?.freigabe && eintrag && aktionen.darfHandeln && (frei || darfFreigegebenWerden(modell.gameState!, eintrag)) ? (
+              <button
+                type="button"
+                className="spr-kn"
+                onClick={() => setFrageOffen(true)}
+                data-testid="spielerprofil-freigeben"
+              >
+                {frei ? "Zurücknehmen" : "Freigeben"}
+              </button>
+            ) : null}
+            <TransferlisteKnopf gameState={modell.gameState} playerId={data.playerId} onOeffnen={aktionen.onTransferliste} />
+            {frageOffen && eintrag ? (
+              <Rueckfrage
+                titel={frei ? "Freigabe zurücknehmen?" : "Freigeben?"}
+                text={frei ? "Ein Teil der schlechten Stimmung bleibt, die Forderung steigt." : "Alle sehen dann „Wird nicht verlängert“ und die Stimmung sinkt."}
+                jaText={frei ? "Zurücknehmen" : "Freigeben"}
+                onJa={() => {
+                  setFrageOffen(false);
+                  void aktionen.angebotWeg?.freigabe?.(eintrag.teamId, data.playerId, frei ? "zuruecknehmen" : "freigeben");
+                }}
+                onNein={() => setFrageOffen(false)}
+              />
+            ) : null}
           </div>
           )}
           <span className="spr-gk">Forderungen</span>

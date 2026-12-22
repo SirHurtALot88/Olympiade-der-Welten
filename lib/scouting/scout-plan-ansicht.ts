@@ -1,0 +1,351 @@
+/**
+ * ANSICHT DES SCOUT-PLANS (Chris, 22.12.; Mockup `public/mockups/scouting-neu-22-12.html`): alles, was die Seite eines Teams zeigt, fertig
+ * gerechnet und schon als Spanne. Der Browser bekommt nie einen wahren Wert eines fremden Spielers.
+ *
+ * Trefferzahl und Vorschau kommen aus derselben Stelle wie der Spieltagslauf (`scout-profil.ts`), das Wissen aus `scout-kraft.ts`, die
+ * Spannen aus `scout-sicht.ts`. Nur Server (braucht die Attributbögen).
+ */
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import type { GameState, Player, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
+import { gehaltsgeldFuer } from "@/lib/finance/gehaltsgeld";
+import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { ATTRIBUT_GRENZEN_7, kaestchenKlasse, stufe7GrenzenAusFeld, stufeFuer } from "@/lib/foundation/stufen-farbe";
+import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
+import { marktwertAnzeigeFuerTeam } from "@/lib/marktwert/marktwert-sicht";
+import { marktwertAnzeigeVon } from "@/lib/marktwert/marktwert-anzeige";
+import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
+import { scoutAuftragStand, scoutVorDraftGelaufen, scoutVorDraftMoeglich } from "@/lib/scouting/scout-auftraege";
+import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
+import { scoutGeruchtBereichWort } from "@/lib/scouting/scout-geruechte-text";
+import { klassenAchse } from "@/lib/market/transfermarkt-weitere-filter";
+import { scoutKraftBekannte, scoutKraftJeSpieltag, scoutKraftNeuPunkte, scoutWeltstars } from "@/lib/scouting/scout-kraft";
+import { SCOUT_KRAFT_ANTEIL, SCOUT_KRAFT_REGLER, SCOUT_KRAFT_VOR_DRAFT } from "@/lib/scouting/scout-kraft-zahlen";
+import {
+  kommtZuUns,
+  passtInsProfil,
+  profilReihenfolge,
+  scoutGehaltAnzeige,
+  gemerktesPotenzial,
+  scoutProfilFeld,
+  SCOUT_PROFIL_ACHSEN,
+  type ScoutProfilFeld,
+} from "@/lib/scouting/scout-profil";
+import { scoutListenSichtFuer, scoutWissenProzentFuer } from "@/lib/scouting/scout-sicht";
+import { scoutStufeAusWissen, type Spanne } from "@/lib/scouting/scout-spanne";
+import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
+import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
+
+/** Ein Wert für die Anzeige: Spanne oder genaue Zahl und die Klassen des Wertkästchens (Farbe nach der Mitte). */
+export type ScoutPlanWert = { von: number; bis: number; exakt: boolean; klasse: string } | null;
+
+export type ScoutPlanUrteil = { wort: string; ton: "gut" | "talent" | "neutral" | "warn" | "nein"; satz: string };
+
+export type ScoutPlanSpieler = {
+  id: string;
+  name: string;
+  portraitUrl: string | null;
+  portraitPath: string | null;
+  klasse: string;
+  rasse: string;
+  alter: number | null;
+  /** Wie viel Prozent das Team weiß (0 bis 100). */
+  wissen: number;
+  weltstar: boolean;
+  favorit: boolean;
+  staerke: ScoutPlanWert;
+  potenzial: ScoutPlanWert;
+  achsen: { pow: ScoutPlanWert; spe: ScoutPlanWert; men: ScoutPlanWert; soc: ScoutPlanWert };
+  marktwert: { von: number; bis: number; exakt: boolean };
+  gehalt: { von: number; bis: number; exakt: boolean };
+  beste: { name: string; wert: ScoutPlanWert } | null;
+  fit: number | null;
+  soeldner: boolean;
+  urteil: ScoutPlanUrteil;
+  /** Welche der eigenen Profile den Spieler suchen (Nummer ab 0). */
+  profile: number[];
+  /** Ordnung der Mappe: was der Scout am ehesten empfiehlt. */
+  rang: number;
+};
+
+export type ScoutPlanBericht = {
+  spieler: ScoutPlanSpieler;
+  attribute: Array<{ key: string; wert: ScoutPlanWert }>;
+  disziplinen: Array<{ id: string; name: string; kategorie: string; wert: ScoutPlanWert }>;
+};
+
+export type ScoutPlanProfilZahlen = {
+  /** Passen nach erstem Eindruck ins Profil. */
+  passen: number;
+  /** Davon kämen zum Team (Fit oder Söldner): die sieht sich der Scout an. */
+  kommen: number;
+  /** Die ersten auf der Liste des Scouts. */
+  vorschau: ScoutPlanSpieler[];
+  /** Etwa so viele Spieler je Lauf neu grob, auf halb und ganz. */
+  jeLauf: { grob: number; halb: number; ganz: number };
+};
+
+export type ScoutPlanAnsicht = {
+  /** Was KI-Teams laut Kabine suchen (`scoutGeruechte` aus ihren echten Suchprofilen), neuestes zuerst; vor dem ersten Spieltag leer. */
+  geruechte: Array<{ id: string; teamId: string; team: string; was: string }>;
+  /** Alle Spieler außerhalb des eigenen Kaders. */
+  pool: number;
+  punkte: number;
+  vorDraft: { moeglich: boolean; gelaufen: boolean; punkte: number };
+  bekannt: number;
+  klassen: string[];
+  disziplinen: Array<{ id: string; name: string; kategorie: string }>;
+  marktwertMax: number;
+  gehaltMax: number;
+  profile: ScoutPlanProfilZahlen[];
+  mappe: ScoutPlanSpieler[] | null;
+  bericht: ScoutPlanBericht | null;
+};
+
+export type ScoutPlanAnfrage = {
+  /** Die Profile, wie sie gerade auf der Seite stehen (auch noch nicht gespeicherte). */
+  profile: Array<{ profil: ScoutProfilSuche; anteil: number; breite: number }>;
+  mappe?: boolean;
+  bericht?: string | null;
+};
+
+const VORSCHAU = 12;
+const ATTRIBUTE = playerGeneratorAttributeKeys;
+
+const quantil = (werte: number[], q: number) => {
+  const s = [...werte].sort((a, b) => a - b);
+  return s.length === 0 ? 0 : s[Math.min(s.length - 1, Math.floor(q * s.length))]!;
+};
+
+type Rahmen = {
+  grenzen: Record<string, number[] | null>;
+  urteil: { talent: number; unbedingt: number; stamm: number; kader: number; spezialist: number };
+  gehaltDeckel: number;
+  bevorzugt: ReadonlySet<string>;
+  gemieden: ReadonlySet<string>;
+  luecke: number;
+  guterPreis: number;
+  median: number;
+};
+
+/** Farb- und Urteilsschwellen aus dem ersten Eindruck aller fremden Spieler (absolute Skala, für jede Welt gleich streng). */
+function baueRahmen(gameState: GameState, teamId: string, feld: ScoutProfilFeld, fremde: readonly Player[]): Rahmen {
+  const alle = fremde.map(feld.eindruck);
+  const zahlen = (f: (e: (typeof alle)[number]) => number | null | undefined) => alle.map(f).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+  const staerke = zahlen((e) => e.staerke);
+  const disziplinWerte = alle.flatMap((e) => Object.values(e.disziplinen));
+  const beste = alle.map((e) => Math.max(0, ...Object.values(e.disziplinen)));
+  const grenzen: Record<string, number[] | null> = {
+    staerke: stufe7GrenzenAusFeld(staerke),
+    potenzial: stufe7GrenzenAusFeld(alle.filter((_, i) => i % 5 === 0).map((e) => e.potenzial)),
+    disziplin: stufe7GrenzenAusFeld(disziplinWerte),
+    ...Object.fromEntries(SCOUT_PROFIL_ACHSEN.map((a) => [a, stufe7GrenzenAusFeld(zahlen((e) => e.achsen[a]))])),
+  };
+  const geld = gehaltsgeldFuer(gameState, teamId);
+  const strategie = getTeamStrategyProfile(gameState, teamId);
+  const schwellen = feld.schwellen();
+  return {
+    grenzen,
+    urteil: { talent: quantil(staerke, 0.55), unbedingt: quantil(staerke, 0.85), stamm: quantil(staerke, 0.93), kader: quantil(staerke, 0.35), spezialist: quantil(beste, 0.92) },
+    // Im Aufbau zählt nicht das ganze freie Budget: ein Spieler soll höchstens das Zweieinhalbfache des Schnitts je Pflichtplatz kosten.
+    gehaltDeckel: !geld.gedeckelt ? Number.POSITIVE_INFINITY : geld.kader >= geld.pflicht ? geld.frei : (geld.frei / Math.max(1, geld.pflicht)) * 2.5,
+    bevorzugt: new Set(strategie?.preferredClasses ?? []),
+    gemieden: new Set(strategie?.avoidedRaces ?? []),
+    luecke: Math.max(1, schwellen.luecke),
+    guterPreis: schwellen.guterPreis,
+    median: schwellen.staerkeMitte,
+  };
+}
+
+const mitte = (s: { von: number; bis: number }) => (s.von + s.bis) / 2;
+
+function wert(spanne: Spanne | null | undefined, grenzen: number[] | null | undefined, skala: "absolut" | "fest" = "absolut"): ScoutPlanWert {
+  if (!spanne) return null;
+  const erg = grenzen ? stufeFuer({ wert: mitte(spanne), skala, grenzen }) : null;
+  return { von: Math.round(spanne.von), bis: Math.round(spanne.bis), exakt: spanne.exakt, klasse: kaestchenKlasse(erg) };
+}
+
+/** Das Urteil des Scouts aus dem, was er zeigt (Mitte der Spannen), Vorstand und Philosophie. */
+function urteilVon(
+  r: Rahmen,
+  s: Pick<ScoutPlanSpieler, "klasse" | "rasse" | "alter" | "wissen" | "staerke" | "potenzial" | "gehalt" | "beste" | "soeldner">,
+  besteWert: number,
+): ScoutPlanUrteil {
+  const st = s.staerke ? mitte(s.staerke) : 0;
+  const pot = s.potenzial ? mitte(s.potenzial) : st;
+  const gehalt = mitte(s.gehalt);
+  const teuer = gehalt > r.gehaltDeckel + 1;
+  const jung = s.alter != null && s.alter <= 23 && pot - st >= r.luecke;
+  const unsicher = s.wissen < 45 ? " Noch unsicher." : "";
+  const sag = (wort: string, ton: ScoutPlanUrteil["ton"], satz: string): ScoutPlanUrteil => ({ wort, ton, satz: satz + unsicher });
+  if (!s.soeldner && r.gemieden.has(s.rasse)) return { wort: "Passt nicht zu uns", ton: "nein", satz: "Diese Rasse meiden wir." };
+  if (s.wissen < 20) return { wort: "Zu wenig gesehen", ton: "neutral", satz: "Ich brauche mehr Zeit für ein Urteil." };
+  if (teuer) return { wort: "Zu teuer für uns", ton: "warn", satz: "Sein Gehalt sprengt, was der Vorstand freigibt." };
+  if (jung) return st >= r.urteil.talent ? sag("Talent", "talent", "Schon gut und noch viel Luft nach oben.") : sag("Rohdiamant", "talent", "Heute schwach, aber da steckt mehr drin.");
+  if (st >= r.urteil.unbedingt && r.bevorzugt.has(s.klasse)) return sag("Unbedingt holen", "gut", "Stark und genau unsere Art von Spieler.");
+  if (st >= r.urteil.stamm) return sag("Stammspieler", "gut", "Der würde bei uns sofort spielen.");
+  if (s.beste && besteWert >= r.urteil.spezialist) return sag("Spezialist", "gut", `Überragend in ${s.beste.name}.`);
+  if (st / Math.max(0.5, gehalt) >= r.guterPreis && st >= r.median) return sag("Guter Preis", "gut", "Für sein Gehalt bekommt man wenig Besseres.");
+  if (s.soeldner) return sag("Söldner", "neutral", "Kommt für Geld, die Kabine ist ihm egal.");
+  if (st < r.urteil.kader) return sag("Kaderfüller", "neutral", "Nur, um Plätze zu besetzen.");
+  return sag("Nur Ergänzung", "neutral", "Brauchbar, aber kein Unterschiedsspieler.");
+}
+
+function rangVon(r: Rahmen, s: Pick<ScoutPlanSpieler, "klasse" | "rasse" | "alter" | "wissen" | "staerke" | "potenzial" | "gehalt" | "fit" | "soeldner">): number {
+  const st = s.staerke ? mitte(s.staerke) : 0;
+  const pot = s.potenzial ? mitte(s.potenzial) : st;
+  let rang = st;
+  if (s.alter != null && s.alter <= 23) rang += 0.25 * Math.max(0, pot - st);
+  if (r.bevorzugt.has(s.klasse)) rang += 3;
+  rang += Math.max(-4, Math.min(4, (s.fit ?? 0) / 3));
+  if (mitte(s.gehalt) > r.gehaltDeckel + 1) rang -= 15;
+  if (!s.soeldner && r.gemieden.has(s.rasse)) rang -= 20;
+  if (s.wissen < 20) rang -= 5;
+  return Math.round(rang * 10) / 10;
+}
+
+// Reihenfolge wie im Entwurf: nach Bereich POW, SPE, MEN, SOC, nicht nach dem Alphabet.
+const BEREICHE = ["power", "speed", "mental", "social"] as const;
+const ACHSEN = ["pow", "spe", "men", "soc"] as const;
+const KLASSEN_FOLGE = ["Berserker", "Warlord", "Tank", "Sprinter", "Rogue", "Charger", "Mage", "Overseer", "Templar", "Bard", "Hero", "Badass", "Tactician"];
+
+/** Innerhalb eines Bereichs bleibt die Reihenfolge des Spiels (stabiles Sortieren). */
+const nachBereichDisziplin = (a: { category: string }, b: { category: string }) => BEREICHE.indexOf(a.category as never) - BEREICHE.indexOf(b.category as never);
+
+function nachBereichKlasse(a: string, b: string): number {
+  const platz = (k: string) => {
+    const achse = klassenAchse(k);
+    const folge = KLASSEN_FOLGE.indexOf(k);
+    return (achse ? ACHSEN.indexOf(achse) : ACHSEN.length) * 100 + (folge < 0 ? 99 : folge);
+  };
+  return platz(a) - platz(b) || a.localeCompare(b, "de");
+}
+
+/**
+ * Etwa so viele Spieler bringt ein Profil je Lauf neu auf grob, halb und ganz: dieselbe Reihenfolge wie `verteileScoutKraft` (neu ansehen, dann
+ * die Angesehenen halb, dann ganz; was übrig ist, deckt weitere Passende gleich ganz auf). Schon Bekanntes zählt die Vorschau nicht mit.
+ */
+function schaetzeLauf(budget: number, neuPunkte: number, kommen: number): { grob: number; halb: number; ganz: number } {
+  const { neuZiel, halbZiel } = SCOUT_KRAFT_REGLER;
+  const grob = Math.min(kommen, Math.round(neuPunkte / neuZiel));
+  const vertiefen = Math.max(0, budget - neuPunkte);
+  const halb = Math.min(grob, Math.round(vertiefen / 2 / (halbZiel - neuZiel)));
+  const nachHalb = Math.max(0, vertiefen - halb * (halbZiel - neuZiel));
+  const ganz = Math.min(halb, Math.round(nachHalb / (100 - halbZiel)));
+  const weitere = ganz < kommen && ganz === grob ? Math.min(kommen - grob, Math.floor(Math.max(0, nachHalb - ganz * (100 - halbZiel)) / 100)) : 0;
+  return { grob: grob + weitere, halb: halb + weitere, ganz: ganz + weitere };
+}
+
+export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfrage: ScoutPlanAnfrage): ScoutPlanAnsicht {
+  const feld = scoutProfilFeld(gameState, teamId);
+  const eigene = new Set((gameState.rosters ?? []).filter((r) => r.teamId === teamId).map((r) => r.playerId));
+  const fremde = gameState.players.filter((p) => !eigene.has(p.id));
+  const spielerNach = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const rahmen = baueRahmen(gameState, teamId, feld, fremde);
+  const skala = staerkeSkalaFuer(gameState);
+  const weltstars = scoutWeltstars(gameState);
+  const favoriten = new Set(getScoutingWatchlistForTeam(gameState, teamId).map((e) => e.playerId));
+  const disziplinNamen = new Map(gameState.disciplines.map((d) => [d.id, d] as const));
+  const stand = scoutAuftragStand(gameState, teamId);
+  const vorDraft = scoutVorDraftMoeglich(gameState, teamId);
+  const vorDraftGelaufen = scoutVorDraftGelaufen(gameState, teamId);
+
+  const gesucht = anfrage.profile.map((p) => p.profil);
+  const inProfil = (player: Player) => gesucht.flatMap((profil, i) => (passtInsProfil(feld, profil, player) && kommtZuUns(feld, profil, player) ? [i] : []));
+
+  const zeile = (player: Player, profile?: number[]): ScoutPlanSpieler => {
+    const wissen = scoutWissenProzentFuer(gameState, teamId, player.id);
+    const sicht = scoutListenSichtFuer(gameState, teamId, player, { staerke: skala?.jeSpieler.get(player.id) ?? null, potenzial: gemerktesPotenzial(gameState, player) });
+    let beste: { id: string; spanne: Spanne } | null = null;
+    for (const [id, spanne] of Object.entries(sicht.disziplinen)) if (!beste || mitte(spanne) > mitte(beste.spanne)) beste = { id, spanne };
+    const e = feld.eindruck(player);
+    const stufe = scoutStufeAusWissen(wissen);
+    const roh = {
+      id: player.id,
+      name: player.name,
+      portraitUrl: player.portraitUrl ?? null,
+      portraitPath: player.portraitPath ?? null,
+      klasse: player.className,
+      rasse: player.race,
+      alter: alterVonSpieler(gameState as never, player.id),
+      wissen: Math.round(wissen),
+      weltstar: weltstars.has(player.id),
+      favorit: favoriten.has(player.id),
+      staerke: wert(sicht.staerke, rahmen.grenzen.staerke),
+      potenzial: wert(sicht.potenzial, rahmen.grenzen.potenzial),
+      achsen: {
+        pow: wert(sicht.achsen.pow, rahmen.grenzen.pow),
+        spe: wert(sicht.achsen.spe, rahmen.grenzen.spe),
+        men: wert(sicht.achsen.men, rahmen.grenzen.men),
+        soc: wert(sicht.achsen.soc, rahmen.grenzen.soc),
+      },
+      marktwert: marktwertAnzeigeFuerTeam(gameState, teamId, player) ?? marktwertAnzeigeVon(player.marketValue ?? 0),
+      gehalt: scoutGehaltAnzeige(gameState, player, stufe),
+      beste: beste ? { name: disziplinNamen.get(beste.id)?.name ?? beste.id, wert: wert(beste.spanne, rahmen.grenzen.disziplin) } : null,
+      fit: e.fit,
+      soeldner: e.soeldner,
+    };
+    return { ...roh, urteil: urteilVon(rahmen, roh, beste ? mitte(beste.spanne) : 0), profile: profile ?? inProfil(player), rang: rangVon(rahmen, roh) };
+  };
+
+  const punkte = vorDraft && !vorDraftGelaufen ? SCOUT_KRAFT_VOR_DRAFT : scoutKraftJeSpieltag(getScoutingOfficeLevel(gameState, teamId));
+  const summe = anfrage.profile.reduce((s, p) => s + Math.max(0, p.anteil), 0);
+  const profile = anfrage.profile.map(({ profil, anteil, breite }, i): ScoutPlanProfilZahlen => {
+    const passen = fremde.filter((p) => passtInsProfil(feld, profil, p));
+    const kommen = passen.filter((p) => kommtZuUns(feld, profil, p));
+    const budget = summe > 0 ? (punkte * anteil) / summe : 0;
+    const neuPunkte = scoutKraftNeuPunkte(punkte, anteil, summe, anfrage.profile.length, breite);
+    return {
+      passen: passen.length,
+      kommen: kommen.length,
+      vorschau: profilReihenfolge(feld, profil, kommen).slice(0, VORSCHAU).map((p) => zeile(p, [i])),
+      jeLauf: schaetzeLauf(budget, neuPunkte, kommen.length),
+    };
+  });
+
+  const bekannt = scoutKraftBekannte(gameState, teamId);
+  const mappe = anfrage.mappe
+    ? [...bekannt.keys()].flatMap((id) => {
+        const player = spielerNach.get(id);
+        return player ? [zeile(player)] : [];
+      }).sort((a, b) => b.rang - a.rang || (a.id < b.id ? -1 : 1))
+    : null;
+
+  let bericht: ScoutPlanBericht | null = null;
+  const gefragt = anfrage.bericht ? spielerNach.get(anfrage.bericht) : undefined;
+  if (gefragt && !eigene.has(gefragt.id)) {
+    const sicht = scoutListenSichtFuer(gameState, teamId, gefragt, {});
+    bericht = {
+      spieler: zeile(gefragt),
+      attribute: ATTRIBUTE.map((key) => ({ key, wert: wert(sicht.attribute[key], [...ATTRIBUT_GRENZEN_7], "fest") })),
+      disziplinen: [...gameState.disciplines].sort(nachBereichDisziplin).map((d) => ({ id: d.id, name: d.name, kategorie: d.category, wert: wert(sicht.disziplinen[d.id], rahmen.grenzen.disziplin) })),
+    };
+  }
+
+  const eindruecke = fremde.map(feld.eindruck);
+  const steuerung = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);
+  const geruechte = (gameState.seasonState.scoutGeruechte ?? [])
+    .filter((g) => g.seasonId === gameState.season.id && g.teamId !== teamId && (steuerung[g.teamId]?.controlMode ?? "ai") === "ai")
+    .slice(-3)
+    .reverse()
+    .flatMap((g) => {
+      const team = gameState.teams.find((t) => t.teamId === g.teamId);
+      return team ? [{ id: g.id, teamId: g.teamId, team: team.name, was: scoutGeruchtBereichWort(gameState, g) }] : [];
+    });
+  return {
+    geruechte,
+    pool: fremde.length,
+    punkte,
+    vorDraft: { moeglich: vorDraft, gelaufen: vorDraftGelaufen, punkte: SCOUT_KRAFT_VOR_DRAFT },
+    bekannt: bekannt.size,
+    klassen: [...new Set(fremde.map((p) => p.className))].sort(nachBereichKlasse),
+    disziplinen: [...gameState.disciplines].sort(nachBereichDisziplin).map((d) => ({ id: d.id, name: d.name, kategorie: d.category })),
+    marktwertMax: Math.ceil(quantil(eindruecke.map((e) => e.mw), 0.99)),
+    gehaltMax: Math.ceil(quantil(eindruecke.map((e) => e.gehalt), 0.99)),
+    profile,
+    mappe,
+    bericht,
+  };
+}
+
+/** Anteil-Wahl (wenig/normal/viel) als Zahl, für Aufrufer ohne gespeicherten Wert. */
+export const SCOUT_PLAN_STANDARD = { anteil: SCOUT_KRAFT_ANTEIL.normal, breite: SCOUT_KRAFT_REGLER.standard } as const;

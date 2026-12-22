@@ -1,4 +1,6 @@
 import { vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
+import { kiLaufzeitPlanFuerKauf } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { kaufForderungsFaktorFuer } from "@/lib/contracts/forderung-aufschlag";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { evaluateAiNeeds } from "@/lib/ai/aiNeedsEngine";
@@ -1205,6 +1207,8 @@ function buildCandidatePreview(
       teamRosterOpt: item.playerOpt,
       isFirstSeason: context.seasonId === "season-1",
       vertragswert: vertragswertKaufKontext(context.gameState, team.teamId, player),
+      laufzeitPlan: player && kiLaufzeitPlanFuerKauf(context.gameState, team.teamId, player, vertragswertKaufKontext(context.gameState, team.teamId, player)?.erwartung.stufe ?? null),
+      laufzeitNachlass: laufzeitNachlassFuer(context.gameState),
       laufzeitFenster: laufzeitFensterFuer(context.gameState, player, { profil: getTeamStrategyProfile(context.gameState, team.teamId), teamId: team.teamId }),
     });
     const blockingReasons: string[] = [];

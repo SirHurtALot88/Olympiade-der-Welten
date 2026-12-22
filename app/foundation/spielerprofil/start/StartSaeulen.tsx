@@ -8,12 +8,14 @@ import { stufeFuer, stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { achseVonKategorie, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { medianWert } from "@/lib/foundation/spielerprofil-start-modell";
+import { spanneMitte } from "@/lib/scouting/scout-spanne";
 import { Tafel, achseKlasse, zahl } from "../bausteine";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { NetzKoerper, seiteAusProfil, useNetzDaten, type NetzAnsicht } from "./StartNetz";
 import { useGegnerDaten } from "../vergleich/use-gegner-daten";
 import { hatNebel, nebelBreite } from "@/lib/foundation/spielerprofil-modell";
 import { FeldKaestchen, type StartFelder } from "./start-felder";
+import { AchsenSpanne } from "../stufen-anzeige";
 
 /** Gemerkter Wunsch (Balken oder Netz); Standard ist das NETZ (Chris, 21.12.), wer BALKEN gewählt hat, behält sie. */
 const ANSICHT_SCHLUESSEL = "oly-profil-disziplinen-ansicht";
@@ -111,7 +113,8 @@ export function StartSaeulen({
                 {gruppe.map((zeile) => {
                   const feld = felder.disziplin(zeile.id);
                   const wert = zeile.value;
-                  const unten = nebel && wert != null && modell.nebelBreite > 0 ? Math.floor(wert / modell.nebelBreite) * modell.nebelBreite : wert;
+                  const spanne = modell.spannen?.disziplinen[zeile.id];
+                  const unten = spanne ? spanneMitte(spanne) : nebel && wert != null && modell.nebelBreite > 0 ? Math.floor(wert / modell.nebelBreite) * modell.nebelBreite : wert;
                   const erg = stufeFuer({ wert: unten, skala: felder.skala, grenzen: feld ? stufe7GrenzenAusFeld(feld) : null });
                   const mitte = medianWert(modell.liga?.disziplinen.get(zeile.id) ?? []);
                   const gepunktet = !nebel && (zeile.seasonAppearances ?? 0) > 0;
@@ -134,7 +137,7 @@ export function StartSaeulen({
               </div>
               <div className="sps-fuss">
                 {gruppe.map((zeile) => (
-                  <FeldKaestchen key={zeile.id} wert={zeile.value} feld={felder.disziplin(zeile.id)} felder={felder} modell={modell} />
+                  <FeldKaestchen key={zeile.id} wert={zeile.value} spanne={modell.spannen?.disziplinen[zeile.id]} feld={felder.disziplin(zeile.id)} felder={felder} modell={modell} />
                 ))}
               </div>
               <div className="sps-fuss">
@@ -146,7 +149,7 @@ export function StartSaeulen({
               </div>
               <div className="sps-ach">
                 <span>{BEREICH_NAME[achse]}</span>
-                {nebel ? <b className="spr-t is-stumm">?</b> : <WertKaestchen wert={kopfWert} skala="fest" feldName="Fest 0 bis 100" tip="Mittel der Disziplin-Eignungen" text={zahl(kopfWert, 0)} />}
+                {nebel ? <AchsenSpanne modell={modell} achse={achse} /> : <WertKaestchen wert={kopfWert} skala="fest" feldName="Fest 0 bis 100" tip="Mittel der Disziplin-Eignungen" text={zahl(kopfWert, 0)} />}
               </div>
             </div>
           );

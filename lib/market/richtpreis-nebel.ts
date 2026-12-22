@@ -10,6 +10,7 @@ import { marktwertAnzeigeFuerTeam } from "@/lib/marktwert/marktwert-sicht";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { scoutFundWissensStufe } from "@/lib/scouting/scout-auftraege";
 import { getEffectiveRevealConfidence } from "@/lib/scouting/scouting-reveal-state";
+import { gueltigerWunschpreis, listenEintragFuer } from "@/lib/market/transferliste";
 
 const runde = (wert: number) => Math.round(wert * 10) / 10;
 
@@ -17,6 +18,9 @@ export function verschleiereWunsch(gameState: GameState, kaeuferTeamId: string, 
   if (!wunsch.ok) return wunsch;
   const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
   if (!spieler) return wunsch;
+  // Ein genannter Wunschpreis ist oeffentlich und verraet den Marktwert nicht.
+  const gelistet = gameState.seasonState?.transferliste?.find((eintrag) => eintrag.playerId === playerId);
+  if (gelistet && gueltigerWunschpreis(listenEintragFuer(gameState, gelistet.teamId, playerId)?.wunschpreis) != null) return wunsch;
   const anzeige = marktwertAnzeigeFuerTeam(gameState, kaeuferTeamId, spieler);
   if (!anzeige || anzeige.exakt) return wunsch;
   if (scoutFundWissensStufe(gameState, kaeuferTeamId, playerId) >= 5 || getEffectiveRevealConfidence(gameState, kaeuferTeamId, playerId) >= 100) return wunsch;

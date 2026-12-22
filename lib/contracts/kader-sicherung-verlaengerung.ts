@@ -13,6 +13,7 @@ import { pruefeKreditAufnahme } from "@/lib/finance/kredit-pruefung";
 import { berechneKreditRahmen, isDefaultedDebtBorrowBlocked } from "@/lib/finance/loan-service";
 import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { kaderSicherungAktivFuer, kaderSicherungZiel } from "@/lib/resolve/kader-sicherung";
+import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
 
 /** Die Grenze zwischen „guenstig“ und „teuer“: das mittlere Jahresgehalt (Median) aller Kaderspieler der Liga. */
 export function guenstigGrenze(gameState: GameState): number {
@@ -74,4 +75,34 @@ export function waehleKaderSicherungVerlaengerungen(gameState: GameState, kandid
     for (const entry of offen) if (kader < ziel && !gewaehlt.has(entry.rosterId) && entry.verlaengerungsGehalt! <= grenze) nimm(entry);
   }
   return gewaehlt;
+}
+
+export type SicherungsLaufzeitKandidat = {
+  rosterId: string;
+  teamId: string;
+  bleibt: boolean;
+  /** Bleibt er, endet sein Vertrag dann schon mit der naechsten Saison? (bei gesicherten immer ja) */
+  endetNaechsteSaison: boolean;
+  gesichert: boolean;
+  alter: number | null;
+};
+
+/**
+ * VERLAENGERUNG-PLAN (22.12., PM): bei keinem Klub soll mehr als der halbe Kader in derselben Saison auslaufen. Gesicherte Verlaengerungen sind sonst immer ein
+ * Jahr; ist es damit mehr als die Haelfte, bekommen die juengsten davon zwei. Ab 34 bleibt es bei einem Jahr.
+ */
+export function waehleSicherungMitZweiJahren(gameState: GameState, kandidaten: readonly SicherungsLaufzeitKandidat[]): Set<string> {
+  const lang = new Set<string>();
+  if (!verlaengerungPlanAktivFuer(gameState)) return lang;
+  for (const teamId of new Set(kandidaten.map((k) => k.teamId))) {
+    const bleibende = kandidaten.filter((k) => k.teamId === teamId && (k.bleibt || k.gesichert));
+    const zuViele = bleibende.filter((k) => k.gesichert || k.endetNaechsteSaison).length - Math.floor(bleibende.length / 2);
+    if (zuViele <= 0) continue;
+    bleibende
+      .filter((k) => k.gesichert && (k.alter ?? 0) < 34)
+      .sort((a, b) => (a.alter ?? 0) - (b.alter ?? 0) || a.rosterId.localeCompare(b.rosterId))
+      .slice(0, zuViele)
+      .forEach((k) => lang.add(k.rosterId));
+  }
+  return lang;
 }
