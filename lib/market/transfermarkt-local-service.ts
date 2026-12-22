@@ -43,6 +43,7 @@ import type { PersistenceService, PersistedSaveGame } from "@/lib/persistence/ty
 import { calculateTransfermarktFit, getTransfermarktBracket, hasMercenaryTrait } from "@/lib/market/transfermarkt-fit";
 import {
   buildContractNegotiationPreview,
+  buildPlayerContractPreference,
   recommendContractOfferForPlayer,
   resolveContractLengthSalaryFactor,
   resolveContractShapeSalarySurcharge,
@@ -1150,10 +1151,26 @@ function buildLocalMarketContext(
   return context;
 }
 
-function buildLocalTransfermarktBuyPreviewFromContext(
-  params: TransfermarktBuyParams,
-  context: LocalTransfermarktBuyContext,
-): TransfermarktBuyPreview {
+type KaufVerhandlungsFelder = Pick<
+  LocalTransfermarktBuyContext,
+  | "marketContext"
+  | "gameState"
+  | "team"
+  | "player"
+  | "teamIdentity"
+  | "teamStrategyProfile"
+  | "rosterPlayers"
+  | "contractLength"
+  | "contractShape"
+  | "priorRejectedNegotiation"
+  | "affrontRetreat"
+  | "priorDefianceSurchargePct"
+  | "lastCounterSalary"
+  | "lastNegotiatedSalary"
+>;
+
+/** Die Verhandlung eines Kaufs (Forderung, Angebot, Jahresplan): EINE Rechnung fuer Verhandlungstisch, Kauf und Markt-Liste. */
+function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlungsFelder) {
   const {
     marketContext,
     gameState,
@@ -1162,24 +1179,14 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     teamIdentity,
     teamStrategyProfile,
     rosterPlayers,
-    purchasePrice,
-    marketValueReference,
-    salary,
-    cashBefore,
-    salaryBefore,
-    marketValueBefore,
-    rosterBefore,
     contractLength,
     contractShape,
-    promisedRole,
-    blockingReasons,
-    warnings,
     priorRejectedNegotiation,
     affrontRetreat,
     priorDefianceSurchargePct,
     lastCounterSalary,
     lastNegotiatedSalary,
-  } = context;
+  } = felder;
   const scoutingLevel = team ? getFacilityLevel(getTeamFacilityState(gameState, team.teamId), "scouting_office") : 0;
   // LAUFZEIT-FORDERUNG (28.11.): Fenster des Spielers (Stempel `laufzeitForderung`); Draft-Festkonditionen sind ausgenommen (1 Jahr fest).
   const laufzeitFensterKauf =
@@ -1247,6 +1254,33 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     localNegotiationPreviewCacheApproxBytes += approxBytes;
     evictLocalNegotiationPreviewCacheToLimit();
   }
+  return negotiationPreview;
+}
+
+function buildLocalTransfermarktBuyPreviewFromContext(
+  params: TransfermarktBuyParams,
+  context: LocalTransfermarktBuyContext,
+): TransfermarktBuyPreview {
+  const {
+    gameState,
+    team,
+    player,
+    teamIdentity,
+    purchasePrice,
+    marketValueReference,
+    salary,
+    cashBefore,
+    salaryBefore,
+    marketValueBefore,
+    rosterBefore,
+    contractLength,
+    contractShape,
+    promisedRole,
+    blockingReasons,
+    warnings,
+    priorRejectedNegotiation,
+  } = context;
+  const negotiationPreview = kaufVerhandlung(params, context);
   // Liga-Draft (Festkonditionen): angezeigtes Gehalt, ohne Verdikt/Zuschlag; sonst unveraendert.
   const festkonditionen = params.draftFestkonditionen === true && salary != null;
   const festSchedule = festkonditionen
@@ -1474,6 +1508,61 @@ function resolveControlAwareBuyAffordabilityCash(input: {
   return resolveTransferBuyAffordabilityCash(input);
 }
 
+/** Was aus frueheren Runden an diesem Tisch in die naechste Forderung eingeht (Entwurf je Saison, Team und Spieler). */
+function verhandlungsGedaechtnis(
+  gameState: GameState,
+  params: Pick<TransfermarktBuyParams, "teamId" | "playerId" | "offeredSalary">,
+  contractLength: number,
+  contractShape: ContractShape,
+) {
+  const priorRejectedNegotiation = (gameState.seasonState.contractNegotiationDrafts ?? []).some(
+    (draft) =>
+      draft.teamId === params.teamId &&
+      draft.playerId === params.playerId &&
+      draft.status === "rejected_bad_experience",
+  );
+
+  // Affront-Regel (verhandlung-rework.md Abschnitt 4.3): der gespeicherte Draft dieser
+  // Season/Team/Spieler-Kombi steht auf "countered" (der Spieler hat mit einem Gegenangebot
+  // vorgelegt) UND das jetzt eingehende Angebot ist niedriger als das, das ihm damals gezeigt
+  // wurde — ein Rueckzieher, nachdem er schon entgegengekommen ist. `draft.offeredSalary` ist
+  // das Angebot, das zu diesem Gegenangebot fuehrte (nicht das Gegenangebot selbst — das steht
+  // per Abschnitt 7 bewusst nirgends persistiert, weil es aus (O, D, W, Traits) jederzeit neu
+  // herleitbar ist). Nur Ruecknahmen zaehlen: seitwaerts/aufwaerts bleibt frei (4.3).
+  const activeNegotiationDraft = (gameState.seasonState.contractNegotiationDrafts ?? []).find(
+    (draft) => draft.teamId === params.teamId && draft.playerId === params.playerId,
+  );
+  const affrontRetreat =
+    activeNegotiationDraft?.status === "countered" &&
+    typeof activeNegotiationDraft.offeredSalary === "number" &&
+    typeof params.offeredSalary === "number" &&
+    params.offeredSalary < activeNegotiationDraft.offeredSalary - 0.005;
+
+  // Trotz-Aufschlag (verhandlung-rework.md Abschnitt 9.1): klebt fuer die Dauer dieses Drafts,
+  // also Season/Team/Spieler. Neue Season = neuer Draft = Aufschlag weg — Trotz ist
+  // Verhandlungsgedaechtnis, kein Lebensgroll; dafuer gibt es rejected_bad_experience.
+  const priorDefianceSurchargePct = activeNegotiationDraft?.defianceSurchargePct ?? 0;
+
+  // Erwiderung (Abschnitt 9.3): sein letztes Geld-Wort zaehlt nur, solange die Verhandlung
+  // offen steht UND die Konditionen dieselben sind. Sein Wort galt fuer die damalige
+  // Laufzeit/Form — aendert der Nutzer sie, ist es eine neue Sachlage und die naechste Runde
+  // beginnt gedaechtnislos. Diese Entscheidung gehoert hierher und nicht in die Vorschau: nur
+  // hier liegt der Draft mit den damaligen Konditionen.
+  const negotiationConditionsUnchanged =
+    activeNegotiationDraft?.contractLength === contractLength &&
+    (activeNegotiationDraft?.contractShape ?? "balanced") === contractShape;
+  const lastCounterSalary =
+    activeNegotiationDraft?.status === "countered" && negotiationConditionsUnchanged
+      ? activeNegotiationDraft.lastCounterSalary ?? null
+      : null;
+  const lastNegotiatedSalary =
+    activeNegotiationDraft?.status === "countered" && negotiationConditionsUnchanged
+      ? activeNegotiationDraft.offeredSalary ?? null
+      : null;
+
+  return { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary };
+}
+
 function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): LocalTransfermarktBuyContext {
   const runContext = getLocalRunContext(params);
   const save = runContext?.save ?? resolveLocalSave(params.saveId).save;
@@ -1648,50 +1737,12 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     blockingReasons.push(seasonOneMarketBlocker);
   }
 
-  const priorRejectedNegotiation = (gameState.seasonState.contractNegotiationDrafts ?? []).some(
-    (draft) =>
-      draft.teamId === params.teamId &&
-      draft.playerId === params.playerId &&
-      draft.status === "rejected_bad_experience",
+  const { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary } = verhandlungsGedaechtnis(
+    gameState,
+    params,
+    contractLength,
+    contractShape,
   );
-
-  // Affront-Regel (verhandlung-rework.md Abschnitt 4.3): der gespeicherte Draft dieser
-  // Season/Team/Spieler-Kombi steht auf "countered" (der Spieler hat mit einem Gegenangebot
-  // vorgelegt) UND das jetzt eingehende Angebot ist niedriger als das, das ihm damals gezeigt
-  // wurde — ein Rueckzieher, nachdem er schon entgegengekommen ist. `draft.offeredSalary` ist
-  // das Angebot, das zu diesem Gegenangebot fuehrte (nicht das Gegenangebot selbst — das steht
-  // per Abschnitt 7 bewusst nirgends persistiert, weil es aus (O, D, W, Traits) jederzeit neu
-  // herleitbar ist). Nur Ruecknahmen zaehlen: seitwaerts/aufwaerts bleibt frei (4.3).
-  const activeNegotiationDraft = (gameState.seasonState.contractNegotiationDrafts ?? []).find(
-    (draft) => draft.teamId === params.teamId && draft.playerId === params.playerId,
-  );
-  const affrontRetreat =
-    activeNegotiationDraft?.status === "countered" &&
-    typeof activeNegotiationDraft.offeredSalary === "number" &&
-    typeof params.offeredSalary === "number" &&
-    params.offeredSalary < activeNegotiationDraft.offeredSalary - 0.005;
-
-  // Trotz-Aufschlag (verhandlung-rework.md Abschnitt 9.1): klebt fuer die Dauer dieses Drafts,
-  // also Season/Team/Spieler. Neue Season = neuer Draft = Aufschlag weg — Trotz ist
-  // Verhandlungsgedaechtnis, kein Lebensgroll; dafuer gibt es rejected_bad_experience.
-  const priorDefianceSurchargePct = activeNegotiationDraft?.defianceSurchargePct ?? 0;
-
-  // Erwiderung (Abschnitt 9.3): sein letztes Geld-Wort zaehlt nur, solange die Verhandlung
-  // offen steht UND die Konditionen dieselben sind. Sein Wort galt fuer die damalige
-  // Laufzeit/Form — aendert der Nutzer sie, ist es eine neue Sachlage und die naechste Runde
-  // beginnt gedaechtnislos. Diese Entscheidung gehoert hierher und nicht in die Vorschau: nur
-  // hier liegt der Draft mit den damaligen Konditionen.
-  const negotiationConditionsUnchanged =
-    activeNegotiationDraft?.contractLength === contractLength &&
-    (activeNegotiationDraft?.contractShape ?? "balanced") === contractShape;
-  const lastCounterSalary =
-    activeNegotiationDraft?.status === "countered" && negotiationConditionsUnchanged
-      ? activeNegotiationDraft.lastCounterSalary ?? null
-      : null;
-  const lastNegotiatedSalary =
-    activeNegotiationDraft?.status === "countered" && negotiationConditionsUnchanged
-      ? activeNegotiationDraft.offeredSalary ?? null
-      : null;
 
   return {
     marketContext,
@@ -3936,4 +3987,68 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
     teamSeasonStateUpdated: true,
     transferId: transferHistoryId,
   };
+}
+
+export type WunschGehalt = {
+  /** Was im ersten Jahr wirklich gebucht wird (Jahresplan, Werbeklausel Standard). */
+  erstesJahr: number;
+  /** Seine Forderung je Saison (bei vorne oder hinten schwerer Form der Schnitt ueber die Laufzeit). */
+  jeSaison: number;
+  plan: number[];
+  laufzeit: number;
+  form: ContractShape;
+  /** Handgeld zu genau diesem Vertrag (`null`: keins). */
+  handgeld: { betrag: number; hover: string } | null;
+};
+
+/**
+ * MARKT-GEHALT = FORDERUNG ZUM WUNSCHVERTRAG (22.12.). Der Feed traegt nur das Grundgehalt ohne Kurve, Aufschlaege und Vertragsform. Diese
+ * Funktion rechnet je Spieler genau das, was der Verhandlungstisch bei unberuehrtem Regler zeigt und bucht: seine Wunschlaufzeit und -form
+ * (dieselbe Wahl wie `VerhandlungsTisch`), ohne eigenes Angebot, ueber dieselbe Rechnung wie der Kaufweg (`kaufVerhandlung`).
+ */
+export function wunschGehaelterFuer(input: { saveId: string; teamId: string; playerIds: string[]; localRunContext?: unknown }): Record<string, WunschGehalt> {
+  const save = getLocalRunContext(input)?.save ?? resolveLocalSave(input.saveId).save;
+  const marketContext = buildLocalMarketContext(save);
+  const { gameState } = marketContext;
+  const teamContext = marketContext.teamContextsById.get(input.teamId) ?? null;
+  if (!teamContext) return {};
+  const { team, teamIdentity, teamStrategyProfile, rosterPlayers } = teamContext;
+  const gehaelter: Record<string, WunschGehalt> = {};
+  for (const playerId of input.playerIds) {
+    const player = marketContext.playersById.get(playerId);
+    const wunsch = player ? buildPlayerContractPreference(player, teamStrategyProfile) : null;
+    if (!player || !wunsch) continue;
+    const fenster = laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile, teamId: input.teamId });
+    const contractLength = Math.max(1, Math.round(fenster?.wunsch ?? wunsch.idealLength));
+    const contractShape = wunsch.shapePreference;
+    const params: TransfermarktBuyParams = { saveId: input.saveId, seasonId: gameState.season.id, teamId: input.teamId, playerId, contractLength, contractShape };
+    const verhandlung = kaufVerhandlung(params, {
+      marketContext,
+      gameState,
+      team,
+      player,
+      teamIdentity,
+      teamStrategyProfile,
+      rosterPlayers,
+      contractLength,
+      contractShape,
+      ...verhandlungsGedaechtnis(gameState, params, contractLength, contractShape),
+    });
+    const jeSaison = verhandlung.offeredSalary;
+    if (jeSaison == null || !verhandlung.yearlySalarySchedule.length) continue;
+    const klausel = werbeklauselAktiv(gameState) ? klauselFuerVertrag(gameState, input.teamId, player, null) : null;
+    const faktor = klausel != null ? gehaltMitKlausel(jeSaison, klausel, alleTraitsVon(player)) / jeSaison : 1;
+    const plan = verhandlung.yearlySalarySchedule.map((jahr) => Math.round(jahr.salary * faktor * 100) / 100);
+    const jeSaisonMitKlausel = Math.round(jeSaison * faktor * 100) / 100;
+    const h = handgeldFuerKauf(gameState, player, { jahresgehalt: jeSaisonMitKlausel, laufzeit: contractLength });
+    gehaelter[playerId] = {
+      erstesJahr: plan[0]!,
+      jeSaison: jeSaisonMitKlausel,
+      plan,
+      laufzeit: contractLength,
+      form: contractShape,
+      handgeld: h && h.betrag > 0 ? { betrag: h.betrag, hover: handgeldHoverText(h) } : null,
+    };
+  }
+  return gehaelter;
 }

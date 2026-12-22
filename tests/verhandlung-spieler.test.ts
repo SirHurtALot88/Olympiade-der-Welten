@@ -165,6 +165,9 @@ afterEach(() => {
   dienst.kaeufe = [];
 });
 
+/** Die Vorschau zum Gebot: danach rechnet der Server noch eine ohne eigenes Angebot fuer die Anzeige seines Wunsches. */
+const letztesGebot = () => dienst.eingaben.filter((eingabeZeile) => eingabeZeile.offeredSalary != null).at(-1);
+
 describe("Kaderrollen (rein)", () => {
   it("sechs Rollen wie im FM, die Einsatzquote faellt von Star bis Reserve, die Strafe wird milder", () => {
     expect(KADERROLLEN.map((r) => r.key)).toEqual(["star", "schluessel", "stamm", "rotation", "ersatz", "reserve"]);
@@ -303,14 +306,14 @@ describe("Spielergespraech: Runden", () => {
     dienst.vorschau = () => basisVorschau();
     const { persistence } = lauf(spielstand({ angebote: [angebot()] }));
     spielerGespraechRunde({ ...eingabe, persistence }, bieten(20, 3, "star"));
-    const anfrage = dienst.eingaben.at(-1)!;
+    const anfrage = letztesGebot()!;
     expect(anfrage.offeredSalary).toBe(20);
     expect(anfrage.rollenFaktor as number).toBeLessThan(1);
     expect(anfrage.purchasePriceOverride).toBe(12);
     dienst.eingaben = [];
     const { persistence: p2 } = lauf(spielstand({ angebote: [angebot()] }));
     spielerGespraechRunde({ ...eingabe, persistence: p2 }, bieten(20, 3, "ersatz"));
-    expect(dienst.eingaben.at(-1)!.rollenFaktor as number).toBeGreaterThan(1);
+    expect(letztesGebot()!.rollenFaktor as number).toBeGreaterThan(1);
   });
 
   it("Gegenforderung kostet Geduld, mit gegen_annehmen steht die Einigung zu SEINEM Gehalt und MEINER Rolle", () => {
