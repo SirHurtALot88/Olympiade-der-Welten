@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
 import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
 import { getFacilityLevel } from "@/lib/facilities/facility-effects";
-import { buildFormCardSeasonUsageAudit } from "@/lib/lineups/legacy-lineup-modifiers";
+import { minuskartenFristFuer } from "@/lib/lineups/minuskarten-frist";
 import { buildPlayerDevelopmentInsight } from "@/lib/progression/player-potential-service";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
@@ -119,13 +119,8 @@ export function useHomeV2OverviewDerivations(input: UseHomeV2OverviewDerivations
     ) {
       warnings.push("formcards_assignment_optional");
     }
-    if (activeManagerTeamId) {
-      const formCardAudit = buildFormCardSeasonUsageAudit(gameState, gameState.season.id).rows.find(
-        (row) => row.teamId === activeManagerTeamId,
-      );
-      if ((formCardAudit?.unusedNegativeCards ?? 0) > 0) {
-        warnings.push("unused_negative_formcards");
-      }
+    if (activeManagerTeamId && (minuskartenFristFuer(gameState, activeManagerTeamId)?.heutePflicht ?? 0) > 0) {
+      warnings.push("unused_negative_formcards");
     }
     if (
       (gameState.scenarioMeta?.scenarioType ?? activeContextMeta?.scenarioType ?? "").includes("manager_multiplayer") &&

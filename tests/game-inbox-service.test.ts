@@ -660,7 +660,7 @@ describe("game inbox service", () => {
     expect(items.some((item) => item.itemId.startsWith("captain_upgrade:"))).toBe(false);
   });
 
-  it("warns when negative form cards remain unused before season end", () => {
+  it("warns when a negative form card has to be played today", () => {
     const gameState = makeGameState({
       seasonState: {
         seasonId: "season-3",
@@ -683,8 +683,13 @@ describe("game inbox service", () => {
     });
     const items = buildGameInboxItems({ gameState, saveId: "save-1", activeTeamId: "M-M", activeOwnerId: "user_local" });
     const negativeTask = items.find((item) => item.itemId.startsWith("formcards_negative_open:"));
-    expect(negativeTask?.title).toBe("Negative Formkarten offen");
+    expect(negativeTask?.title).toBe("Heute eine Minuskarte legen");
     expect(negativeTask?.description).toContain("Strafpunkte");
+
+    // Chris, 22.12.: solange spätere Spieltage reichen, gibt es keine Meldung.
+    const frueh = { ...gameState, season: { ...gameState.season, matchdayIds: ["season-3-matchday-1", "season-3-matchday-2"] } };
+    const ruhig = buildGameInboxItems({ gameState: frueh, saveId: "save-1", activeTeamId: "M-M", activeOwnerId: "user_local" });
+    expect(ruhig.some((item) => item.itemId.startsWith("formcards_negative_open:"))).toBe(false);
   });
 
   it("separates decision and chronicle inbox items", () => {
