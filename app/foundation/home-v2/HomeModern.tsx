@@ -480,6 +480,7 @@ function Kader({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) 
     <section className="hm-pan hm-p-kad" data-testid="hm-kader">
       <div className="hm-pk">
         <h2>Kader · Form &amp; Moral</h2>
+        <span className="hm-zusatz">Die besten sechs nach Gesamtwert</span>
         <span className="hm-sp" />
         <button type="button" className="hm-mehr" onClick={p.onOpenTeams}>Ganzer Kader ({p.rosterCount}) <span aria-hidden="true">›</span></button>
       </div>
@@ -503,7 +504,6 @@ function Kader({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) 
           ) : (
             <span className="hm-gk">Form und Moral entstehen nach dem ersten Spieltag</span>
           )}
-          <span className="hm-weg" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>Die besten sechs nach Gesamtwert</span>
         </div>
         <div className="hm-kk">
           {p.topPlayers.slice(0, 6).map((pl, i) => {

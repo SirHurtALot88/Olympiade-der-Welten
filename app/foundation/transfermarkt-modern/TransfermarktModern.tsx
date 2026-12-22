@@ -851,7 +851,6 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     <span className="ak">
                       {istFokus ? (
                         <>
-                          <button type="button" className="knopf klein" onClick={(e) => { e.stopPropagation(); profilOeffnen(it.playerId); }} title="Profil öffnen (Enter oder nochmal klicken)" data-testid="tm-zeile-profil">Profil ›</button>
                           {ueberKasse ? (
                             <span className="tag w" title="über deiner Kasse">zu teuer</span>
                           ) : (
