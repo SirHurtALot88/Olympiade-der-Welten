@@ -6,7 +6,7 @@
  * einer Medaille fallen beim Verdichten weg (`rueckblick-kompakt.ts`). Ohne diesen Zusatz wüsste eine spätere Karriereseite nicht,
  * in welcher Welt ein Spieler war, was er dort gemacht hat und wann er auf dem Podest stand.
  *
- * KLEIN GEHALTEN: je Eintrag ein kurzes Feld (etwa 130 KB je Saison für rund 2.200 Auslandsspieler, wenige KB für Bank und Podest).
+ * KLEIN GEHALTEN: je Eintrag ein kurzes Feld (gemessen rund 240 KB je Saison (gepackt 70 KB) bei 2.200 Auslandsspielern samt Ausfällen, wenige KB für Bank und Podest).
  * Nur geschrieben, nie in eine Wertung gelesen. Ein eigenes Feld am Schnappschuss, darum übersteht es das Verdichten.
  * Saisons vor dieser Änderung haben es nicht: dort steht auf der Karriereseite „–“.
  */
