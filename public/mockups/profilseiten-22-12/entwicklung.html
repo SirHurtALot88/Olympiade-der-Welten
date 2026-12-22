@@ -79,7 +79,8 @@
 .pt b { text-align: right; }
 .pt .moe { text-align: right; color: var(--leise); }
 .pt .kopfz { font-size: .7rem; color: var(--stumm); font-weight: 700; letter-spacing: .08em; text-align: right; }
-.ww { grid-template-columns: minmax(0, 1fr) 2.9rem 2.6rem 2.6rem 2.4rem; }
+.ww { grid-template-columns: minmax(0, 1fr) 2.8rem 3.5rem 3.5rem 2.9rem; }
+.ww .kp > span { font-size: .68rem; letter-spacing: .02em; }
 .ww .z > span { height: 1.6rem; }
 .dz { grid-template-columns: minmax(0, 1fr) 2.5rem 3rem 3.3rem 4.3rem; }
 .dz .z > span { height: 1.6rem; }
@@ -186,9 +187,9 @@ function potenzialTafel() {
 }
 
 // Was wäre wenn: Fälle aus zahlen.md (PR 3053) für genau diesen Spieler
-const WW = [["Viel Einsatz · hart", 5.3, 3.5, 1.5, 0.4], ["Viel Einsatz · mittel", 4.8, 2.7, 1.7, 0.5, 1], ["Viel Einsatz · leicht", 4.2, 2.1, 1.8, 0.5], ["Wenig Einsatz · hart", 4.9, 4.2, 0.3, 0.5], ["Wenig Einsatz · leicht", 2.9, 2.2, 0.4, 0.5], ["Mittel · Leistung stark", 5.2, 2.5, 2.5, 0.4], ["Mittel · Leistung schwach", 3.9, 2.8, 0.7, 0.5]];
+const WW = [["Viel Einsatz · hart", 5.3, 3.5, 1.5, 0.4], ["Viel Einsatz · mittel", 4.8, 2.7, 1.7, 0.5, 1], ["Viel Einsatz · leicht", 4.2, 2.1, 1.8, 0.5], ["Wenig Einsatz · hart", 4.9, 4.2, 0.3, 0.5], ["Wenig Einsatz · leicht", 2.9, 2.2, 0.4, 0.5], ["Starke Leistung", 5.2, 2.5, 2.5, 0.4], ["Schwache Leistung", 3.9, 2.8, 0.7, 0.5]];
 function wennTafel() {
-  return `<section class="tafel"><header><h2>Was wäre, wenn</h2><small>Stärke je Saison</small></header><div class="dt ww"><div class="kp"><span class="li">Fall</span><span>gesamt</span><span><i class="qs" style="background:${Q.t};display:inline-block;width:.5rem;height:.5rem;margin-right:.2rem"></i>T</span><span><i class="qs" style="background:${Q.l};display:inline-block;width:.5rem;height:.5rem;margin-right:.2rem"></i>L</span><span><i class="qs" style="background:${Q.g};display:inline-block;width:.5rem;height:.5rem;margin-right:.2rem"></i>G</span></div>${WW.map((w) => `<div class="z${w[5] ? " ich" : ""}"${tip(w[0], [["Training", vz(w[2])], ["Leistung", vz(w[3])], ["Grundentwicklung", vz(w[4])], ["Stärke je Saison", vz(w[1]), 1]], w[5] ? "So läuft es gerade." : "Bei etwa +5 greift die weiche Tempogrenze, dort rücken die Fälle zusammen.")}><span class="li">${w[0]}</span><span class="t"><b class="auf">${vz(w[1])}</b></span><span class="t">${de(w[2])}</span><span class="t">${de(w[3])}</span><span class="t">${de(w[4])}</span></div>`).join("")}</div></section>`;
+  return `<section class="tafel"><header><h2>Was wäre, wenn</h2><small>Zuwachs der Stärke je Saison</small></header><div class="dt ww"><div class="kp"><span class="li">Fall</span><span>Gesamt</span><span><i class="qs" style="background:${Q.t};display:inline-block;width:.5rem;height:.5rem;margin-right:.2rem"></i>Training</span><span><i class="qs" style="background:${Q.l};display:inline-block;width:.5rem;height:.5rem;margin-right:.2rem"></i>Leistung</span><span><i class="qs" style="background:${Q.g};display:inline-block;width:.5rem;height:.5rem;margin-right:.2rem"></i>Grund</span></div>${WW.map((w) => `<div class="z${w[5] ? " ich" : ""}"${tip(w[0], [["Training", vz(w[2])], ["Leistung", vz(w[3])], ["Grundentwicklung", vz(w[4])], ["Stärke je Saison", vz(w[1]), 1]], w[5] ? "So läuft es gerade." : "Bei etwa +5 greift die weiche Tempogrenze, dort rücken die Fälle zusammen.")}><span class="li">${w[0]}</span><span class="t"><b class="auf">${vz(w[1])}</b></span><span class="t">${de(w[2])}</span><span class="t">${de(w[3])}</span><span class="t">${de(w[4])}</span></div>`).join("")}</div></section>`;
 }
 
 // Eignung = Gewichte der Disziplin × Attribute; Platz im Kader zum Saisonstart und jetzt sind Beispielwerte
