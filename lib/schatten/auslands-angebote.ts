@@ -53,6 +53,7 @@ import { kiDirektAuslandAktivFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
 import { auslandsEinnahmen, gehaltZiel, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
+import { auslandsAbgabeMindestKader } from "@/lib/market/ki-direkt-ausland";
 import { auslandsBietRegeln } from "@/lib/schatten/auslands-regeln";
 import { AUSLAND_PREIS_AUFSCHLAG, AUSLAND_WELLE_SPIELTAG } from "@/lib/schatten/schatten-parameter";
 import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM, baueSchattenPassung, freieNach, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";

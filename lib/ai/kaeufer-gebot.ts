@@ -22,13 +22,9 @@ import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic
 import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
-<<<<<<< HEAD
 import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { auslandsVorauswahl, auslandsZiele } from "@/lib/market/ki-direkt-ausland";
-import { kiTauschAktivFuer, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
-=======
 import { kiTauschAktivFuer, schonGewechselt, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
->>>>>>> origin/claude/project-thread-sxokwh
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import {
   KB_MAX_GEBOTE_JE_TEAM,
@@ -379,16 +375,12 @@ export function berechneKaeuferGebote(
         // Nachlegen nach einer Absage zaehlt wie ein Gebot ueber Wert (Eroeffnung gleich beim vollen Betrag), auch gegenueber Menschen.
         const preisUeber = ziel.nachlegen ?? Math.round(MW_PARAMETER.ueberWert * ziel.marktwert * 100) / 100;
         const ueberWert =
-<<<<<<< HEAD
-          mehr && preisUeber > 0 && stand.ueberWert < MW_PARAMETER.ueberWertJeKlub && team.budget.rest >= MW_PARAMETER.reichAbVielfachem * preisUeber && (istKiTeam(gameState, ziel.besitzerTeamId) || istAuslandKlubId(ziel.besitzerTeamId));
-=======
           mehr &&
           preisUeber > 0 &&
           (ziel.nachlegen != null
             ? team.budget.rest >= preisUeber
-            : stand.ueberWert < MW_PARAMETER.ueberWertJeKlub && team.budget.rest >= MW_PARAMETER.reichAbVielfachem * preisUeber && istKiTeam(gameState, ziel.besitzerTeamId));
+            : stand.ueberWert < MW_PARAMETER.ueberWertJeKlub && team.budget.rest >= MW_PARAMETER.reichAbVielfachem * preisUeber && (istKiTeam(gameState, ziel.besitzerTeamId) || istAuslandKlubId(ziel.besitzerTeamId)));
         if (ziel.nachlegen != null && !ueberWert) continue;
->>>>>>> origin/claude/project-thread-sxokwh
         if (ziel.nurUeberWert && !ueberWert) continue;
         let grenze = Number.POSITIVE_INFINITY;
         let ersatzGrenze: number | null = null;
