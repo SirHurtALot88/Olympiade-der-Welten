@@ -49,7 +49,7 @@ function fahrplan({ spieltag, spaeter = [], bahnen }) {
     return `<span class="lb" style="grid-row:${row}"${t || ""}>${name}</span>` + keys.map((k) => `<i class="zl ${istTag(k) || k.startsWith("S") ? "" : k === "nach" ? "" : "fen"}" style="grid-column:${sp(k)};grid-row:${row}"></i>`).join("")
       + segs.map(([von, bis, kl, text, st]) => `<span class="sg ${kl}" style="grid-column:${sp(von)} / ${sp(bis) + 1};grid-row:${row}"${st || ""}>${text}</span>`).join("");
   }).join("");
-  return `<div class="fp" style="grid-template-columns:12.4rem ${keys.map((k) => `minmax(0,${breite(k)}fr)`).join(" ")};grid-template-rows:1.9rem">${kopf}${reihen}
+  return `<div class="fp" style="grid-template-columns:12.4rem ${keys.map((k) => `minmax(0,${breite(k)}fr)`).join(" ")};grid-template-rows:1.8rem">${kopf}${reihen}
     <span class="heute" style="grid-column:${sp(String(spieltag + 1))};grid-row:1 / span ${bahnen.length + 1}"><em>heute</em></span></div>`;
 }
 const legende = `<div class="fpl"><span><i style="background:rgba(98,211,148,.5)"></i>geht</span><span><i style="background:var(--gold)"></i>Transferfenster</span><span><i style="background:rgba(240,195,90,.2);box-shadow:inset 0 0 0 1px rgba(240,195,90,.5)"></i>vorher einigen</span><span><i style="background:rgba(247,154,62,.35)"></i>andere Klubs</span><span><i style="background:repeating-linear-gradient(135deg,rgba(244,230,196,.2) 0 .2rem,transparent .2rem .4rem)"></i>geht nicht</span></div>`;
@@ -68,7 +68,7 @@ function gehaltsBahnen({ max, ich, kader, kaderText, liga, ligaText, markt, mark
     ${lot == null ? "" : `<i class="lot" style="left:calc(6.1rem + (100% - 14rem) * ${(lot / max).toFixed(4)})"></i>`}
   </div>`;
 }
-const saeulen = (punkte, max) => `<div class="mwv">${punkte.map((p) => `<div class="s ${p.kl || ""}"${p.tip || ""}><b>${p.text}</b><i style="height:${((p.bis ?? p.w) - (p.von ?? 0)) / max * 76}%;margin-bottom:${(p.von ?? 0) / max * 76 * 0.067}rem"></i></div>`).join("")}</div><div class="mwx">${punkte.map((p) => `<span>${p.l}</span>`).join("")}</div>`;
+const saeulen = (punkte, max) => `<div class="mwv">${punkte.map((p) => `<div class="s ${p.kl || ""}"${p.tip || ""}><b>${p.text}</b><i style="height:${((p.bis ?? p.w) - (p.von ?? 0)) / max * 76}%;margin-bottom:${(p.von ?? 0) / max * 76 * 0.061}rem"></i></div>`).join("")}</div><div class="mwx">${punkte.map((p) => `<span>${p.l}</span>`).join("")}</div>`;
 const aktion = (a) => `<div class="ak ${a.kl || ""}"${a.tip}><span class="kn">${a.kn}</span><span class="wann">${mk(a.wann[0], a.wann[1])}</span><div class="gross"><b>${a.gross[0]}</b><span>${a.gross[1]}</span></div><div class="fk">${a.fk.map(([l, w]) => `<div><span>${l}</span><b>${w}</b></div>`).join("")}</div></div>`;
 
 // =====================================================================================================================
@@ -79,6 +79,9 @@ function eigen(F) {
   const rest = F.offeneTage * F.jeTag + F.spaeter.reduce((a, [, g]) => a + g, 0), aufl = rest * 0.8;
   const kostAm = (tag) => 0.8 * ((21 - tag) * F.jeTag + F.spaeter.reduce((a, [, g]) => a + g, 0));
   const tage = (von, bis) => Array.from({ length: bis - von + 1 }, (_, i) => von + i);
+  // Vertragslage wie im Spiel (lib/market/abloese-modell.ts, NORMAL_VERTRAG_STUETZEN): Rest in Saisons gegen Anteil am Marktwert.
+  const lage = (rest) => rest >= 2 ? 1 : rest >= 1 ? 0.75 + (rest - 1) * 0.25 : rest >= 0.5 ? 0.5 + (rest - 0.5) * 0.5 : Math.max(0, rest);
+  const vkAm = (tag) => F.mw * lage((21 - tag) / 20 + F.spaeter.length);
 
   const kacheln = [
     kachel("Laufzeit", `bis einschl. S${F.ende}`, F.letztes ? `noch <b>${F.offeneTage} Spieltage</b> · letztes Vertragsjahr` : `noch <b>${F.offeneTage} Spieltage</b> und <b>${F.spaeter.length} Saisons</b>`,
@@ -88,7 +91,7 @@ function eigen(F) {
     kachel("Marktwert", c(F.mw), `gekauft für ${c(F.kauf)} · <span class="${F.mw >= F.kauf ? "auf" : "ab"}">${F.mw >= F.kauf ? "▲" : "▼"} ${vz(F.mw - F.kauf)}</span>`,
       tip("Marktwert", [["Heute", c(F.mw)], ["Kaufpreis", `${c(F.kauf)} · ${F.kaufWie}`], ["Seit dem Kauf", vz(F.mw - F.kauf) + " C", true]], "Der Marktwert folgt Stärke, Potenzial, Alter und Leistung.")),
     kachel("Verkauf bringt", `≈ ${c(F.vk)}`, F.vkSatz,
-      tip("Verkaufswert heute", [["Marktwert", c(F.mw)], ["Vertragslage", F.lageText], ["Verkaufswert heute", c(F.vk), true]], "Das ist der Preis, den ein Klub heute etwa zahlt. Je kürzer der Vertrag, desto weniger. Die drei Wege stehen unten in der Tafel Wert und Verkauf.")),
+      tip("Verkaufswert heute", [["Marktwert", c(F.mw)], ["Vertragslage", F.lageText], ["Verkaufswert heute", c(F.vk), true], ...F.lageZeilen], F.lageFuss)),
     kachel("Auflösen kostet", c(aufl), `80 % von ${c(rest)} Restgehalt · sofort frei`,
       tip("Vertrag auflösen", [[`${F.offeneTage} offene Spieltage × ${de(F.jeTag, 2)} C`, c(F.offeneTage * F.jeTag)], ...F.spaeter.map(([n, g]) => [`Saison ${n}`, c(g)]), ["Restgehalt", c(rest), true], ["Davon 80 %", c(aufl), true]], `Geht immer. Reicht die Kasse nicht, läuft die Summe in Raten je Spieltag. ${p.Er} ist sofort frei, für dich aber bis zum nächsten Saisonfenster gesperrt.`)),
     kachel("Stimmung", F.stimmung[0], F.stimmung[1], tip("Stimmung zum Vertrag", F.stimmung[2], F.stimmung[3]), true),
@@ -126,7 +129,7 @@ function eigen(F) {
 
   const aktionen = F.aktionen(p, aufl).map(aktion).join("");
   return `<div class="kr">${kacheln}</div><div class="vg">
-    ${tafel("fahrplan", "Fahrplan", "was geht wann", legende, fahrplan({ spieltag: F.spieltag, spaeter: F.spaeter.map(([n]) => n), bahnen: F.bahnen(p, kostAm, tage) }))}
+    ${tafel("fahrplan", "Fahrplan", "was geht wann", legende, fahrplan({ spieltag: F.spieltag, spaeter: F.spaeter.map(([n]) => n), bahnen: F.bahnen(p, kostAm, tage, vkAm, lage) }))}
     ${tafel("tun", "Was tun?", "fünf Wege", "", `<div class="aks">${aktionen}</div><div class="vst"${F.vorstand[1]}>${F.vorstand[0]}</div>`)}
     ${tafel("", "Gehalt im Vergleich", "gegen Kader, Liga und Markt", `<span class="schild gut"${F.urteil[1]}>${F.urteil[0]}</span>`, `${gehalt}<div class="absatz"><span class="ul">Leistung fürs Geld</span><small>Saison ${F.saison} bis heute</small></div>${leistung}<div class="absatz"><span class="ul">Gehalt je Saison</span><small>${F.form}</small></div>${staffel}`)}
     ${tafel("", "Wert und Verkauf", "Marktwert, Kaufpreis, was ein Verkauf bringt", "", `${saeulen(F.verlauf, F.verlaufMax)}<div class="absatz"><span class="ul">Was ein Verkauf bringt</span><small>Kaufpreis ${c(F.kauf)}</small></div>${wege}<div class="absatz"><span class="ul">Abrechnung</span><small>alles, was ${p.er} gekostet und gebracht hat</small></div>${abrechnung}`)}
@@ -142,8 +145,9 @@ const FAELLE = {
   s1: {
     saison: 1, spieltag: 4, ende: 1, letztes: true, offeneTage: 16, spaeter: [], unterschrieben: "Startdraft, vor Spieltag 1", form: "gleichmäßig über die Laufzeit",
     gehalt: 6.0, jeTag: 0.30, gezahlt: 1.2, gezahltGesamt: 1.2, gezahltText: "4 Spieltage", rangKader: 5, kaderFaktor: 1, achse: 13,
-    mw: 23.9, kauf: 23.3, kaufWie: "Startdraft", vk: 22.0, lageText: "× 0,92 · letztes Vertragsjahr", vkSatz: "Wechsel im <b>Winterfenster</b> nach Spieltag 10",
-    markt: 6.1, grenze: 4.2, bilanz: -2.5, ppText: "14,2 Player Points in 4 Einsätzen",
+    mw: 23.9, kauf: 23.3, kaufWie: "Startdraft", vk: 15.5, lageText: "× 0,65 · letztes Vertragsjahr", vkSatz: "<b>65 %</b> vom Marktwert · im Winterfenster noch <b>12,0 C</b>",
+    lageZeilen: [["Zu Beginn des letzten Vertragsjahrs", "75 % vom Marktwert"], ["Heute, 16 von 20 Spieltagen offen", "65 %"], ["Im Winterfenster nach Spieltag 10", "50 % · 12,0 C"], ["Danach", "keine Ablöse mehr"]], lageFuss: "Niemand zahlt viel für eine Spielerin, die bald ablösefrei zu haben ist. Jeder Spieltag Warten kostet etwa 0,6 C. Hängt ein Klub besonders an ihr, zahlt er höchstens rund 15 % mehr.",
+    markt: 6.1, grenze: 4.2, bilanz: -9.0, ppText: "14,2 Player Points in 4 Einsätzen",
     stimmung: ["verlängerungsbereit", "Moral <b>72</b> · 2 von 3 Wünschen erfüllt", [["Stimmung", "verlängerungsbereit"], ["Moral", 72], ["Zusagen gehalten", "1 von 1"], ["Wünsche erfüllt", "2 von 3, einer offen"], ["Forderung bei Verlängerung", "6,1 C je Saison"]], "Je besser die Moral, desto eher bleibt sie und desto weniger Aufschlag verlangt sie."],
     urteil: ["günstig", tip("Urteil: günstig", [["Gehalt", "6,0 C"], ["Marktüblich", "6,1 C"], ["Anteil am Gehaltstopf", "8,1 %"], ["Anteil an den Player Points des Teams", "14,8 %"]], "Sie bringt fast doppelt so viel Leistung, wie sie vom Gehaltstopf nimmt.")],
     leistung: [
@@ -156,14 +160,14 @@ const FAELLE = {
       { l: "Kaufpreis", text: "23,3", w: 23.3, kl: "kauf", tip: tip("Kaufpreis", [["Gekauft für", "23,3 C"], ["Wie", "Startdraft"], ["Wann", "vor Saison 1"]]) },
       { l: "Start Saison 1", text: "23,3", w: 23.3, tip: tip("Marktwert zum Saisonstart", [["Saison 1", "23,3 C"]]) },
       { l: "Marktwert heute", text: "23,9", w: 23.9, kl: "heute", tip: tip("Marktwert heute", [["Nach Spieltag 4", "23,9 C"], ["Seit Saisonstart", "+0,6 C"], ["Grund", "Stärke +0,6, vier gute Einsätze"]]) },
-      { l: "Verkaufswert", text: "22,0", w: 22.0, kl: "vk", tip: tip("Verkaufswert heute", [["Marktwert", "23,9 C"], ["Vertragslage", "× 0,92"], ["Verkaufswert heute", "22,0 C", true]]) },
-      { l: "Winterfenster", text: "ab 15,5", von: 15.5, bis: 22.0, w: 22, kl: "nebel", tip: tip("Verkaufswert im Winterfenster", [["Heute", "22,0 C"], ["Im Winterfenster mindestens", "15,5 C · 65 % vom Marktwert"]], "Der Vertrag läuft aus, darum sinkt der Preis bis zum Winterfenster. Danach gibt es keine Ablöse mehr.") },
+      { l: "Verkaufswert", text: "15,5", w: 15.5, kl: "vk", tip: tip("Verkaufswert heute", [["Marktwert", "23,9 C"], ["Vertragslage", "× 0,65"], ["Verkaufswert heute", "15,5 C", true]], "Im letzten Vertragsjahr zahlen Klubs deutlich weniger als den Marktwert.") },
+      { l: "Winterfenster", text: "12,0", w: 12.0, kl: "vk blass", tip: tip("Verkaufswert im Winterfenster", [["Heute", "15,5 C"], ["Im Winterfenster", "12,0 C · 50 % vom Marktwert"]], "Gerechnet mit dem Marktwert von heute. Danach gibt es keine Ablöse mehr.") },
       { l: "ab Spieltag 11", text: "0", w: 0.4, kl: "zu", tip: tip("Nach dem Winterfenster", [["Ablöse", "0 C"]], "Im letzten Vertragsjahr zahlt nach dem Winterfenster niemand mehr Ablöse. Wer sie will, wartet auf das Vertragsende.") },
     ],
     wege: [
-      ["Direkt an einen Klub", "22,0 C", `<span class="ab">−1,3</span>`, "Winterfenster", tip("Direkt an einen Klub verkaufen", [["Verkaufswert heute", "22,0 C"], ["Kaufpreis", "23,3 C"], ["Unterschied", "−1,3 C", true]], "Du einigst dich schon jetzt verbindlich, der Wechsel kommt im Winterfenster nach Spieltag 10.")],
-      ["Transferliste", "19,8 bis 22,0 C", `<span class="ab">−3,5 bis −1,3</span>`, "Angebot im Postfach", tip("Transferliste", [["Üblich", "90 bis 100 % vom Verkaufswert"], ["Das sind", "19,8 bis 22,0 C"]], "Alle Klubs sehen: zu haben. Du legst einen Wunschpreis fest, Angebote kommen ins Postfach.")],
-      ["Spielervermittler", "19,0 C", `<span class="ab">−4,3</span>`, "er sucht den Käufer", tip("Spielervermittler", [["Schätzung", "20,7 C · 94 % vom Verkaufswert"], ["Gebühr 8 %", "−1,7 C"], ["Bleibt dir", "19,0 C", true]], "Der bequeme Weg. Das echte Angebot kann um einige Prozent abweichen.")],
+      ["Direkt an einen Klub", "15,5 C", `<span class="ab">−7,8</span>`, "Winterfenster", tip("Direkt an einen Klub verkaufen", [["Verkaufswert heute", "15,5 C"], ["Kaufpreis", "23,3 C"], ["Unterschied", "−7,8 C", true]], "Du einigst dich schon jetzt verbindlich zum Preis von heute, der Wechsel kommt im Winterfenster nach Spieltag 10.")],
+      ["Transferliste", "14,0 bis 15,5 C", `<span class="ab">−9,3 bis −7,8</span>`, "Angebot im Postfach", tip("Transferliste", [["Üblich", "90 bis 100 % vom Verkaufswert"], ["Das sind", "14,0 bis 15,5 C"]], "Alle Klubs sehen: zu haben. Du legst einen Wunschpreis fest, Angebote kommen ins Postfach.")],
+      ["Spielervermittler", "12,1 bis 12,7 C", `<span class="ab">−11,2 bis −10,6</span>`, "er sucht den Käufer", tip("Spielervermittler", [["Er bringt", "78 bis 82 % vom Verkaufswert"], ["Das sind", "12,1 bis 12,7 C"]], "Der bequeme Weg, immer unter dem Verkaufswert.")],
       ["Vertrag auslaufen lassen", "0 C", `<span class="ab">−23,3</span>`, "nach Spieltag 20", tip("Vertrag auslaufen lassen", [["Ablöse", "0 C"], ["Gespartes Gehalt", "keins, es ist bezahlt"]], "Vertragsende ist ablösefrei.")],
     ],
     zusagenSchild: "1 gehalten · 2 erfüllt",
@@ -177,15 +181,16 @@ const FAELLE = {
       zeile(pt("warn"), "Mindestens 12 Einsätze", "4 von 12 · offen bis Saisonende", `${mk("gut", "auf Kurs")}`, tip("Wunsch: mindestens 12 Einsätze", [["Bisher", "4 von 4 Spieltagen"], ["Nötig", "8 weitere in 16 Spieltagen"], ["Wenn erfüllt", "+5 Moral"], ["Wenn verfehlt", "−8 Moral"]])),
     ],
     interessenten: [
-      zeile(wappen("B-P"), "Black Panthers", "Angebot im Postfach · Antwort bis Spieltag 6", `21,5 C<small>seit Spieltag 4</small>`, tip("Angebot der Black Panthers", [["Ablöse", "21,5 C"], ["Verkaufswert heute", "22,0 C"], ["Wechsel", "im Winterfenster"], ["Antwort bis", "Spieltag 6"]], "Annehmen, ablehnen oder nachverhandeln im Postfach.")),
-      zeile(wappen("V-V"), "Vigorous Vikings", "Anfrage von dir abgelehnt an Spieltag 2", `18,0 C<small>erledigt</small>`, tip("Anfrage der Vigorous Vikings", [["Ablöse", "18,0 C"], ["Deine Antwort", "abgelehnt an Spieltag 2"]])),
+      zeile(wappen("B-P"), "Black Panthers", "Angebot im Postfach · Antwort bis Spieltag 6", `16,0 C<small>seit Spieltag 4</small>`, tip("Angebot der Black Panthers", [["Ablöse", "16,0 C"], ["Verkaufswert heute", "15,5 C"], ["Wechsel", "im Winterfenster"], ["Antwort bis", "Spieltag 6"]], "Annehmen, ablehnen oder nachverhandeln im Postfach.")),
+      zeile(wappen("V-V"), "Vigorous Vikings", "Anfrage von dir abgelehnt an Spieltag 2", `13,5 C<small>erledigt</small>`, tip("Anfrage der Vigorous Vikings", [["Ablöse", "13,5 C"], ["Verkaufswert damals", "16,3 C"], ["Deine Antwort", "abgelehnt an Spieltag 2"]])),
     ],
     interessentenFuss: "Ab <b>Spieltag 11</b> dürfen Klubs direkt mit ihr sprechen.",
     vorstand: [`Vorstand · Vertrauen <b>5,5</b> · Verkauf <b class="ab">−0,55</b> · Verlängerung <b>±0</b>`, tip("Was der Vorstand dazu sagt", [["Vertrauen heute", "5,5 von 10"], ["Verkauf ohne Gewinn", "−0,55 · sie ist deine Beste"], ["Verkauf mit Gewinn", "−0,2"], ["Verlängerung", "±0"], ["Auflösen", "±0"]], "Der Vorstand verhängt nie Geldstrafen. Er gibt nur mehr oder weniger von der Kasse frei.")],
-    bahnen: (p, kostAm, tage) => [
+    bahnen: (p, kostAm, tage, vkAm, lage) => [
       ["Vertrag und Gehalt", [["1", "4", "gezahlt", "1,2 C gezahlt"], ["5", "20", "offen", "<b>4,8 C</b> offen · 0,30 C je Spieltag"], ["sw", "sw", "ende", "endet"], ["nach", "nach", "zu", "ohne Vertrag"]]],
       ["Verlängern", [["5", "20", "geht", `geht jetzt · ${p.er} fordert <b>6,1 C</b> je Saison`, tip("Verlängern", [["Möglich", "ab sofort bis zum Saisonwechsel"], ["Forderung", "6,1 C je Saison"], ["Laufzeit", "2 bis 5 weitere Saisons"]], "Hat sie bei einem anderen Klub zugesagt, ist es zu spät.")], ["sw", "sw", "fenster", "letzte Chance"], ["nach", "nach", "zu", "zu spät"]]],
       ["Verkaufen gegen Ablöse", [["5", "10", "vor", "jetzt einigen", tip("Verkauf einigen", [["Jetzt", "verbindlich mit einem Klub einigen"], ["Wechsel", "im Winterfenster nach Spieltag 10"]], "Außerhalb der Fenster gibt es keinen Sofort-Wechsel.")], ["wf", "wf", "fenster", "Wechsel"], ["11", "nach", "zu", "keine Ablöse mehr · der Vertrag läuft aus"]]],
+      ["Verkauf bringt", [...tage(5, 10).map((t) => [String(t), String(t), "kost wert", de(vkAm(t)), tip(`Verkaufswert nach Spieltag ${t - 1}`, [["Marktwert heute", "23,9 C"], ["Vertragslage", `${Math.round(lage((21 - t) / 20) * 100)} %`], ["Verkaufswert", c(vkAm(t)), true]], "Einigst du dich an diesem Spieltag, gilt dieser Preis. Der Wechsel kommt im Winterfenster.")]), ["wf", "wf", "kost wert", "12,0", tip("Verkaufswert im Winterfenster", [["Vertragslage", "50 %"], ["Verkaufswert", "12,0 C", true]], "Die letzte Gelegenheit für eine Ablöse.")], ...tage(11, 20).map((t) => [String(t), String(t), "kost fern", "0"])], tip("Verkauf bringt", [["Heute", "15,5 C"], ["Je Spieltag Warten", "etwa −0,6 C"], ["Im Winterfenster", "12,0 C"], ["Danach", "0 C"]], "Gerechnet mit dem Marktwert von heute. Steigt ihr Marktwert, steigt die Kurve mit.")],
       ["Andere Klubs sprechen sie an", [["5", "wf", "zu", "noch nicht erlaubt"], ["11", "20", "andere", `Vorvertrag erlaubt · ${p.er} entscheidet selbst`, tip("Vorvertrag", [["Ab", "Spieltag 11"], ["Wer", "jeder Klub, ohne dich zu fragen"], ["Ablöse", "keine"], ["Dein Gegenmittel", "vorher verlängern oder mehr bieten"]], "Im letzten Vertragsjahr darf sie ab der Saisonmitte anderswo unterschreiben. Der Wechsel kommt am Saisonende.")], ["sw", "sw", "ende", "Wechsel"]]],
       ["Freigeben", [["5", "20", "geht", "geht jetzt · sagt allen: wird nicht verlängert", tip("Freigeben", [["Bedeutet", "du verlängerst nicht"], ["Sieht", "jeder Klub und sie selbst"], ["Moral", "−14 · sie gehört zu deinen sechs Wertvollsten"], ["Zurücknehmen", "geht, die halbe Strafe bleibt"]], "Nur eine Information. Reden dürfen andere Klubs trotzdem erst ab Spieltag 11.")], ["sw", "nach", "zu", "ohne Vertrag"]]],
       ["Auflösen kostet", tage(5, 20).map((t) => [String(t), String(t), "kost", de(kostAm(t)), tip(`Auflösen nach Spieltag ${t - 1}`, [["Offene Spieltage", 21 - t], ["Restgehalt", c((21 - t) * 0.30)], ["Davon 80 %", c(kostAm(t)), true]])])],
@@ -193,9 +198,9 @@ const FAELLE = {
     aktionen: (p, aufl) => [
       { kl: "haupt", kn: "Verlängern", wann: ["gut", "geht jetzt"], gross: ["6,1 C", `fordert ${p.er} je Saison`], fk: [["Laufzeit", "2 bis 5 Saisons"], ["Gehaltstopf", `<span class="auf">7,7 C frei</span>`], ["Moral", `<span class="auf">▲ steigt</span>`]],
         tip: tip("Verlängern", [["Forderung", "6,1 C je Saison · +0,1 zu heute"], ["Untergrenze", "4,2 C"], ["Laufzeit", "2 bis 5 weitere Saisons"], ["Frei im Gehaltstopf", "7,7 C"], ["Vorstand", "±0"]], "Öffnet die Verhandlung. Dort kommen Rolle, Klauseln und Boni dazu.") },
-      { kn: "Verkaufen", wann: ["gold", "Wechsel nach Spieltag 10"], gross: ["≈ 22,0 C", "bringt ein Verkauf heute"], fk: [["Gegen Kaufpreis", `<span class="ab">−1,3 C</span>`], ["Vorstand", `<span class="ab">−0,55</span>`], ["Kader", "13 auf 12"]],
-        tip: tip("Verkaufen", [["Verkaufswert heute", "22,0 C"], ["Angebot im Postfach", "Black Panthers · 21,5 C"], ["Wechsel", "im Winterfenster nach Spieltag 10"], ["Vorstand", "−0,55 · beste Spielerin ohne Gewinn"], ["Kader danach", "12 · das Minimum"]], "Öffnet das Verkaufsfenster mit beiden Wegen: selbst verkaufen oder den Spielervermittler schicken.") },
-      { kn: "Transferliste", wann: ["gut", "geht jetzt"], gross: ["19,8 bis 22,0 C", "üblich auf der Liste"], fk: [["Wunschpreis", "legst du fest"], ["Angebote", "ins Postfach"], ["Sichtbar", "für alle Klubs"]],
+      { kn: "Verkaufen", wann: ["gold", "Wechsel nach Spieltag 10"], gross: ["≈ 15,5 C", "bringt ein Verkauf heute"], fk: [["Gegen Kaufpreis", `<span class="ab">−7,8 C</span>`], ["Vorstand", `<span class="ab">−0,55</span>`], ["Kader", "13 auf 12"]],
+        tip: tip("Verkaufen", [["Verkaufswert heute", "15,5 C · 65 % vom Marktwert"], ["Angebot im Postfach", "Black Panthers · 16,0 C"], ["Warten bis zum Winterfenster", "noch 12,0 C"], ["Wechsel", "im Winterfenster nach Spieltag 10"], ["Vorstand", "−0,55 · beste Spielerin ohne Gewinn"], ["Kader danach", "12 · das Minimum"]], "Öffnet das Verkaufsfenster mit beiden Wegen: selbst verkaufen oder den Spielervermittler schicken.") },
+      { kn: "Transferliste", wann: ["gut", "geht jetzt"], gross: ["14,0 bis 15,5 C", "üblich auf der Liste"], fk: [["Wunschpreis", "legst du fest"], ["Angebote", "ins Postfach"], ["Sichtbar", "für alle Klubs"]],
         tip: tip("Auf die Transferliste", [["Üblicher Preis", "90 bis 100 % vom Verkaufswert"], ["Wunschpreis", "frei wählbar"], ["Wechsel", "im nächsten Transferfenster"]], "Zeigt allen Klubs: zu haben. Du entscheidest über jedes Angebot selbst.") },
       { kn: "Freigeben", wann: ["gut", "geht jetzt"], gross: [`<span class="ab">−14</span>`, "Moral, wenn du sie freigibst"], fk: [["Bedeutet", "keine Verlängerung"], ["Bringt", "0 C"], ["Zurück", "möglich"]],
         tip: tip("Freigeben", [["Bedeutet", "der Vertrag wird nicht verlängert"], ["Wissen", "alle Klubs und sie selbst"], ["Moral", "−14"], ["Ablöse", "keine"], ["Zurücknehmen", "ja, die halbe Strafe bleibt"]], "Sinnvoll, wenn du sicher nicht verlängerst und das Gehalt ab der nächsten Saison frei haben willst.") },
@@ -207,8 +212,9 @@ const FAELLE = {
   lang: {
     saison: 4, spieltag: 12, ende: 6, letztes: false, offeneTage: 8, spaeter: [[5, 9.2], [6, 10.0]], unterschrieben: "Kauf im Saisonwechsel vor Saison 4", form: "steigend · hinten schwer",
     gehalt: 8.4, jeTag: 0.42, gezahlt: 5.0, gezahltGesamt: 5.0, gezahltText: "12 Spieltage", rangKader: 3, kaderFaktor: 1.18, achse: 16,
-    mw: 36.4, kauf: 31.0, kaufWie: "von Cold Steel", vk: 38.2, lageText: "× 1,05 · noch zwei Saisons Vertrag", vkSatz: "Wechsel im <b>Saisonwechsel</b> nach Spieltag 20",
-    markt: 9.6, grenze: 5.9, bilanz: 0.2, ppText: "41,7 Player Points in 11 Einsätzen",
+    mw: 36.4, kauf: 31.0, kaufWie: "von Cold Steel", vk: 36.4, lageText: "× 1,00 · noch über zwei Saisons Vertrag", vkSatz: "voller Marktwert · Wechsel im <b>Saisonwechsel</b>",
+    lageZeilen: [["Ab zwei Saisons Restlaufzeit", "100 % vom Marktwert"], ["Zu Beginn des letzten Vertragsjahrs", "75 %"], ["Zur Mitte des letzten Vertragsjahrs", "50 %"]], lageFuss: "Solange der Vertrag lang läuft, zahlt ein Klub den vollen Marktwert. Weil sie deine Beste ist, kannst du mehr verlangen.",
+    markt: 9.6, grenze: 5.9, bilanz: -1.6, ppText: "41,7 Player Points in 11 Einsätzen",
     stimmung: ["zufrieden", "Moral <b>78</b> · Vertrag läuft noch zwei Saisons", [["Stimmung", "zufrieden"], ["Moral", 78], ["Zusagen gehalten", "2 von 2"], ["Wünsche erfüllt", "1 von 2"], ["Verlängern", "erst in Saison 6"]], "Im laufenden Vertrag gibt es nichts zu verhandeln."],
     urteil: ["günstig", tip("Urteil: günstig", [["Gehalt", "8,4 C"], ["Marktüblich", "9,6 C"], ["Anteil am Gehaltstopf", "9,6 %"], ["Anteil an den Player Points des Teams", "15,9 %"]], "Sie verdient 1,2 C weniger, als sie heute fordern würde.")],
     leistung: [
@@ -223,12 +229,12 @@ const FAELLE = {
       { l: "Ende Saison 3", text: "33,5", w: 33.5, tip: tip("Marktwert Ende Saison 3", [["Klub", "Cold Steel"], ["Marktwert", "33,5 C"]]) },
       { l: "Kaufpreis", text: "31,0", w: 31.0, kl: "kauf", tip: tip("Kaufpreis", [["Gekauft für", "31,0 C"], ["Von", "Cold Steel"], ["Wann", "Saisonwechsel vor Saison 4"], ["Handgeld", "2,0 C"]]) },
       { l: "Marktwert heute", text: "36,4", w: 36.4, kl: "heute", tip: tip("Marktwert heute", [["Nach Spieltag 12", "36,4 C"], ["Seit dem Kauf", "+5,4 C"]]) },
-      { l: "Verkaufswert", text: "38,2", w: 38.2, kl: "vk", tip: tip("Verkaufswert heute", [["Marktwert", "36,4 C"], ["Vertragslage", "× 1,05"], ["Verkaufswert heute", "38,2 C", true]]) },
+      { l: "Verkaufswert", text: "36,4", w: 36.4, kl: "vk", tip: tip("Verkaufswert heute", [["Marktwert", "36,4 C"], ["Vertragslage", "× 1,00"], ["Verkaufswert heute", "36,4 C", true]]) },
     ],
     wege: [
-      ["Direkt an einen Klub", "38,2 C", `<span class="auf">+7,2</span>`, "Saisonwechsel", tip("Direkt an einen Klub verkaufen", [["Verkaufswert heute", "38,2 C"], ["Kaufpreis", "31,0 C"], ["Unterschied", "+7,2 C", true], ["Davon 10 % an Cold Steel", "−0,7 C"]], "Das Winterfenster ist vorbei. Du einigst dich jetzt, der Wechsel kommt im Saisonwechsel.")],
-      ["Transferliste", "34,4 bis 38,2 C", `<span class="auf">+3,4 bis +7,2</span>`, "Angebot im Postfach", tip("Transferliste", [["Üblich", "90 bis 100 % vom Verkaufswert"]])],
-      ["Spielervermittler", "33,0 C", `<span class="auf">+2,0</span>`, "er sucht den Käufer", tip("Spielervermittler", [["Schätzung", "35,9 C"], ["Gebühr 8 %", "−2,9 C"], ["Bleibt dir", "33,0 C", true]])],
+      ["Direkt an einen Klub", "36,4 C", `<span class="auf">+5,4</span>`, "Saisonwechsel", tip("Direkt an einen Klub verkaufen", [["Verkaufswert heute", "36,4 C"], ["Kaufpreis", "31,0 C"], ["Unterschied", "+5,4 C", true], ["Davon 10 % an Cold Steel", "−0,5 C"]], "Das Winterfenster ist vorbei. Du einigst dich jetzt, der Wechsel kommt im Saisonwechsel.")],
+      ["Transferliste", "32,8 bis 36,4 C", `<span class="auf">+1,8 bis +5,4</span>`, "Angebot im Postfach", tip("Transferliste", [["Üblich", "90 bis 100 % vom Verkaufswert"]])],
+      ["Spielervermittler", "28,4 bis 29,8 C", `<span class="ab">−2,6 bis −1,2</span>`, "er sucht den Käufer", tip("Spielervermittler", [["Er bringt", "78 bis 82 % vom Verkaufswert"], ["Das sind", "28,4 bis 29,8 C"]])],
       ["Ausstiegsklausel", "48,0 C", `<span class="auf">+17,0</span>`, "bis einschl. S5", tip("Ausstiegsklausel", [["Betrag", "48,0 C"], ["Gilt", "bis einschließlich Saison 5"]], "Zahlt ein Klub diese Summe, darf er direkt mit ihr verhandeln. Du kannst nicht ablehnen.")],
     ],
     extra: [[`Handgeld <small>beim Kauf</small>`, `<span class="ab">−2,0 C</span>`]],
@@ -243,15 +249,16 @@ const FAELLE = {
       zeile(pt("schlecht"), "Kapitänsbinde", "Kapitän ist Grolok Stonewhisper", `<span class="ab">−3</span> <small>Moral</small>`, tip("Wunsch: Kapitänsbinde", [["Kapitän", "Grolok Stonewhisper"], ["Stand", "nicht erfüllt"], ["Moral", "−3", true]])),
     ],
     interessenten: [
-      zeile(wappen("C-S"), "Cold Steel", "will sie zurück · Angebot im Postfach", `37,0 C<small>seit Spieltag 12</small>`, tip("Angebot von Cold Steel", [["Ablöse", "37,0 C"], ["Verkaufswert heute", "38,2 C"], ["Wechsel", "im Saisonwechsel"]])),
+      zeile(wappen("C-S"), "Cold Steel", "will sie zurück · Angebot im Postfach", `37,0 C<small>seit Spieltag 12</small>`, tip("Angebot von Cold Steel", [["Ablöse", "37,0 C"], ["Verkaufswert heute", "36,4 C"], ["Wechsel", "im Saisonwechsel"]])),
       zeile(wappen("B-P"), "Black Panthers", "Anfrage von dir abgelehnt an Spieltag 9", `33,5 C<small>erledigt</small>`, tip("Anfrage der Black Panthers", [["Ablöse", "33,5 C"], ["Deine Antwort", "abgelehnt"]])),
     ],
     interessentenFuss: "Direkt ansprechen dürfen Klubs sie erst <b>in Saison 6</b>.",
     vorstand: [`Vorstand · Vertrauen <b>6,8</b> · Verkauf mit Gewinn <b class="ab">−0,2</b>`, tip("Was der Vorstand dazu sagt", [["Vertrauen heute", "6,8 von 10"], ["Verkauf mit Gewinn", "−0,2 · sie ist deine Beste"], ["Verkauf ohne Gewinn", "−0,55"], ["Auflösen", "±0"]], "Der Vorstand verhängt nie Geldstrafen.")],
-    bahnen: (p, kostAm, tage) => [
+    bahnen: (p, kostAm, tage, vkAm, lage) => [
       ["Vertrag und Gehalt", [["1", "12", "gezahlt", "5,0 C gezahlt"], ["13", "20", "offen", "<b>3,4 C</b> offen"], ["S5", "S5", "offen", "<b>9,2 C</b>"], ["S6", "S6", "offen", "<b>10,0 C</b>"], ["sw6", "sw6", "ende", "endet"], ["nach", "nach", "zu", "ohne Vertrag"]]],
       ["Verlängern", [["13", "sw5", "zu", "erst im letzten Vertragsjahr", tip("Verlängern", [["Möglich", "ab Saison 6"]], "Vorzeitig verlängern gibt es nicht.")], ["S6", "sw6", "vor", "ab Saison 6"], ["nach", "nach", "zu", "zu spät"]]],
       ["Verkaufen gegen Ablöse", [["13", "20", "vor", "jetzt einigen"], ["sw", "sw", "fenster", "Wechsel"], ["S5", "S5", "vor", "zwei Fenster"], ["sw5", "sw5", "fenster", "Wechsel"], ["S6", "S6", "vor", "bis Winter"], ["sw6", "nach", "zu", "keine Ablöse"]]],
+      ["Verkauf bringt", [...tage(13, 20).map((t) => [String(t), String(t), "kost wert", "36,4"]), ["sw", "sw", "kost wert", "36,4"], ["S5", "S5", "kost wert", "36,4 bis 27,3", tip("Verkaufswert in Saison 5", [["Start Saison 5", "100 % · 36,4 C"], ["Ende Saison 5", "75 % · 27,3 C"]], "Gerechnet mit dem Marktwert von heute.")], ["sw5", "sw5", "kost wert", "27,3"], ["S6", "S6", "kost wert", "27,3 bis 18,2", tip("Verkaufswert in Saison 6", [["Start Saison 6", "75 % · 27,3 C"], ["Winterfenster", "50 % · 18,2 C"], ["Danach", "keine Ablöse mehr"]])]], tip("Verkauf bringt", [["Heute", "36,4 C"], ["Bis Start Saison 5", "voller Marktwert"], ["Danach", "sinkt mit der Restlaufzeit"]], "Gerechnet mit dem Marktwert von heute.")],
       ["Andere Klubs sprechen sie an", [["13", "sw5", "zu", "nicht erlaubt · der Vertrag läuft noch zwei Saisons"], ["S6", "S6", "andere", "ab Spieltag 11"], ["sw6", "sw6", "ende", "Wechsel"]]],
       ["Freigeben", [["13", "sw5", "zu", "erst im letzten Vertragsjahr"], ["S6", "S6", "vor", "möglich"], ["sw6", "nach", "zu", "ohne Vertrag"]]],
       ["Auflösen kostet", [...tage(13, 20).map((t) => [String(t), String(t), "kost", de(kostAm(t)), tip(`Auflösen nach Spieltag ${t - 1}`, [["Offene Spieltage", `${21 - t} · ${c((21 - t) * 0.42)}`], ["Saison 5", "9,2 C"], ["Saison 6", "10,0 C"], ["Davon 80 %", c(kostAm(t)), true]])]), ["S5", "S5", "kost fern", "15,4 bis 8,0"], ["S6", "S6", "kost fern", "8,0 bis 0"]]],
@@ -259,9 +266,9 @@ const FAELLE = {
     aktionen: (p, aufl) => [
       { kl: "zu", kn: "Verlängern", wann: ["zu", "erst in Saison 6"], gross: ["9,6 C", `würde ${p.er} heute fordern`], fk: [["Vertrag", "bis einschl. S6"], ["Heute", "8,4 C"], ["Abstand", `<span class="ab">+1,2 C</span>`]],
         tip: tip("Verlängern", [["Möglich", "erst im letzten Vertragsjahr, Saison 6"], ["Forderung heute", "9,6 C je Saison"]], "Vorzeitig verlängern gibt es nicht.") },
-      { kl: "haupt", kn: "Verkaufen", wann: ["gold", "Wechsel nach Spieltag 20"], gross: ["≈ 38,2 C", "bringt ein Verkauf heute"], fk: [["Gegen Kaufpreis", `<span class="auf">+7,2 C</span>`], ["Vorstand", `<span class="ab">−0,2</span>`], ["Gehalt frei", "19,2 C"]],
-        tip: tip("Verkaufen", [["Verkaufswert heute", "38,2 C"], ["Angebot im Postfach", "Cold Steel · 37,0 C"], ["Wechsel", "im Saisonwechsel"], ["Vorstand", "−0,2"], ["Gehalt frei für Saison 5 und 6", "19,2 C"]], "Öffnet das Verkaufsfenster.") },
-      { kn: "Transferliste", wann: ["gut", "geht jetzt"], gross: ["34,4 bis 38,2 C", "üblich auf der Liste"], fk: [["Wunschpreis", "legst du fest"], ["Angebote", "ins Postfach"], ["Sichtbar", "für alle Klubs"]],
+      { kl: "haupt", kn: "Verkaufen", wann: ["gold", "Wechsel nach Spieltag 20"], gross: ["≈ 36,4 C", "bringt ein Verkauf heute"], fk: [["Gegen Kaufpreis", `<span class="auf">+5,4 C</span>`], ["Vorstand", `<span class="ab">−0,2</span>`], ["Gehalt frei", "19,2 C"]],
+        tip: tip("Verkaufen", [["Verkaufswert heute", "36,4 C · voller Marktwert"], ["Angebot im Postfach", "Cold Steel · 37,0 C"], ["Wechsel", "im Saisonwechsel"], ["Vorstand", "−0,2"], ["Gehalt frei für Saison 5 und 6", "19,2 C"]], "Öffnet das Verkaufsfenster.") },
+      { kn: "Transferliste", wann: ["gut", "geht jetzt"], gross: ["32,8 bis 36,4 C", "üblich auf der Liste"], fk: [["Wunschpreis", "legst du fest"], ["Angebote", "ins Postfach"], ["Sichtbar", "für alle Klubs"]],
         tip: tip("Auf die Transferliste", [["Üblicher Preis", "90 bis 100 % vom Verkaufswert"]]) },
       { kl: "zu", kn: "Freigeben", wann: ["zu", "erst in Saison 6"], gross: ["–", "nur im letzten Vertragsjahr"], fk: [["Bedeutet", "keine Verlängerung"], ["Bringt", "0 C"], ["Zurück", "möglich"]],
         tip: tip("Freigeben", [["Möglich", "nur im letzten Vertragsjahr"]]) },
@@ -281,14 +288,15 @@ function fremd() {
     kachel("Laufzeit", "bis einschl. S1", `letztes Vertragsjahr · <b>ab Spieltag 11</b> ansprechbar`, tip("Laufzeit", [["Vertrag bei " + klub, "bis einschließlich Saison 1"], ["Vertragsform", "verdeckt"]], "Das Vertragsende eines fremden Spielers kennt jeder.")),
     kachel("Gehalt", verdeckt(), `bei uns würde ${p.er} <b>6,3 bis 8,4 C</b> fordern`, tip("Gehalt", [["Gehalt bei " + klub, "verdeckt"], ["Forderung an uns, geschätzt", "6,3 bis 8,4 C"], ["Scout-Wissen", "55 %"]], "Was fremde Spieler verdienen, erfährst du nie. Die Forderung an uns wird mit mehr Scout-Wissen genauer und steht fest, sobald du verhandelst.")),
     kachel("Marktwert", "24 bis 33 C", `Spanne bei <b>55 %</b> Scout-Wissen`, tip("Marktwert", [["Spanne heute", "24 bis 33 C"], ["Bei 75 % Wissen", "etwa 26 bis 31 C"], ["Bei 100 % Wissen", "genau"]], "Sortieren und Filtern verraten nichts über den wahren Wert.")),
-    kachel("Kauf kostet", "≈ 22 bis 30 C", `Ablöse im <b>Winterfenster</b> · sonst ablösefrei`, tip("Was ein Kauf kostet", [["Marktwert", "24 bis 33 C"], ["Vertragslage", "× 0,92 · letztes Vertragsjahr"], ["Ablöse etwa", "22 bis 30 C", true], ["Ab Spieltag 11", "Vorvertrag ohne Ablöse"]], "Ob der Klub sie für wichtig hält, kann den Preis noch heben.")),
+    kachel("Kauf kostet", "≈ 16 bis 21 C", `<b>65 %</b> vom Marktwert · im Winter <b>12 bis 17 C</b>`, tip("Was ein Kauf kostet", [["Marktwert", "24 bis 33 C"], ["Vertragslage heute", "× 0,65 · letztes Vertragsjahr"], ["Ablöse etwa", "16 bis 21 C", true], ["Im Winterfenster", "12 bis 17 C · 50 %"], ["Ab Spieltag 11", "Vorvertrag ohne Ablöse"]], "Hängt der Klub an ihr, verlangt er mehr: als Stammspielerin bis etwa ein Drittel, als Leistungsträgerin noch deutlich mehr.")),
     kachel("Unser Geld", `<span class="schlecht">0,0 C</span>`, `frei für Ablösen · <b>7,7 C</b> frei für Gehalt`, tip("Unser Geld", [["Kasse", "55,3 C"], ["Frei für Ablösen", "0,0 C"], ["Frei für Gehälter", "7,7 C"], ["Freigabe des Vorstands", "90 %"]], "Für eine Ablöse brauchst du erst mehr Geld vom Vorstand oder einen Verkauf. Ein Vorvertrag kostet keine Ablöse.")),
     kachel("Stimmung", verdeckt(), `was wir wissen: <b>Loyal</b> · bleibt gern`, tip("Stimmung zum Vertrag", [["Stimmung", "verdeckt"], ["Wünsche", "verdeckt"], ["Gesichteter Wesenszug", "Loyal"]], "Loyale Spieler verlängern leichter beim eigenen Klub und wechseln ungern."), true),
   ].join("");
 
   const bahnen = [
     ["Ihr Vertrag", [["1", "20", "offen", `läuft bei ${klub} · Gehalt verdeckt`], ["sw", "sw", "ende", "endet"], ["nach", "nach", "zu", "ohne Vertrag"]]],
-    ["Angebot an den Klub", [["5", "10", "vor", "jetzt einigen", tip("Angebot an " + klub, [["Jetzt", "verbindlich einigen"], ["Wechsel", "im Winterfenster"], ["Ablöse etwa", "22 bis 30 C"]])], ["wf", "wf", "fenster", "Wechsel"], ["11", "nach", "zu", "keine Ablöse mehr · nur noch Vorvertrag"]]],
+    ["Angebot an den Klub", [["5", "10", "vor", "jetzt einigen", tip("Angebot an " + klub, [["Jetzt", "verbindlich einigen"], ["Wechsel", "im Winterfenster"], ["Ablöse etwa", "16 bis 21 C"]])], ["wf", "wf", "fenster", "Wechsel"], ["11", "nach", "zu", "keine Ablöse mehr · nur noch Vorvertrag"]]],
+    ["Ablöse etwa", [...[["5", "16–21"], ["6", "15–21"], ["7", "14–20"], ["8", "14–19"], ["9", "13–18"], ["10", "13–17"]].map(([t, w]) => [t, t, "kost", w, tip(`Ablöse nach Spieltag ${t - 1}`, [["Marktwert", "24 bis 33 C"], ["Vertragslage", `${Math.round((0.5 + ((21 - t) / 20 - 0.5) * 0.5) * 100)} %`], ["Ablöse etwa", w.replace("–", " bis ") + " C", true]])]), ["wf", "wf", "kost", "12–17"], ...["11", "12", "13", "14", "15", "16", "17", "18", "19", "20"].map((t) => [t, t, "kost fern", "0"])], tip("Ablöse etwa", [["Heute", "16 bis 21 C"], ["Im Winterfenster", "12 bis 17 C"], ["Danach", "0 C · Vorvertrag"]], "Warten macht sie billiger, aber ein anderer Klub kann schneller sein.")],
     ["Vorvertrag mit ihr", [["5", "wf", "zu", "erst ab Spieltag 11"], ["11", "19", "geht", "Gehalt und Laufzeit direkt mit ihr · keine Ablöse", tip("Vorvertrag", [["Ab", "Spieltag 11"], ["Ablöse", "keine"], ["Handgeld", "ja, wie bei Vertragslosen"], ["Entscheidung", "nach 2 Spieltagen"], ["Offene Vorverträge", "höchstens 3"]], "Sie vergleicht alle Angebote, auch das ihres Klubs.")], ["20", "20", "zu", ""], ["sw", "sw", "fenster", "Wechsel"]]],
     [`${klub} verlängert`, [["5", "20", "andere", "jederzeit möglich · dann ist sie vom Markt"], ["sw", "sw", "andere", "letzte Chance"]]],
     ["Ablösefrei am Markt", [["5", "sw", "zu", "erst nach dem Vertragsende"], ["nach", "nach", "geht", "wenn keiner zusagt"]]],
@@ -303,11 +311,11 @@ function fremd() {
     marktText: { unter: "Forderung an uns", wert: "6,3 bis 8,4 C", klein: "frei: 7,7 C", tip: tip("Forderung an uns, geschätzt", [["Spanne", "6,3 bis 8,4 C"], ["Frei im Gehaltstopf", "7,7 C"], ["Reicht", "nur bis 7,7 C"]], "Die Spanne folgt dem Marktwert. In der Verhandlung nennt sie ihre echte Forderung.") },
   });
   const paket = dt("minmax(0,1fr) auto auto", ["Was sie kosten würde", "Kauf im Winter", "Vorvertrag"], [
-    { z: ["Ablöse an " + klub, "22 bis 30 C", `<span class="auf">0 C</span>`] },
+    { z: ["Ablöse an " + klub, "12 bis 17 C", `<span class="auf">0 C</span>`] },
     { z: ["Handgeld an sie", "–", "1,5 bis 2,5 C"] },
     { z: ["Gehalt je Saison", "6,3 bis 8,4 C", "6,3 bis 8,4 C"] },
     { z: ["Bei uns ab", "Spieltag 11", "Saison 2"] },
-    { kl: "sum", z: ["Drei Saisons zusammen", "41 bis 55 C", "20 bis 28 C"] },
+    { kl: "sum", z: ["Drei Saisons zusammen", "31 bis 42 C", "20 bis 28 C"] },
   ], "eng");
   const wirkung = dt("minmax(0,1fr) auto auto", ["Für unseren Kader", "heute", "mit ihr"], [
     { z: ["Gehälter je Saison", "73,7 C", "80,0 bis 82,1 C"] },
@@ -317,14 +325,15 @@ function fremd() {
   const verlauf = saeulen([
     { l: "Start Saison 1", text: "24 bis 33", von: 24, bis: 33, w: 33, kl: "nebel", tip: tip("Marktwert zum Saisonstart", [["Spanne", "24 bis 33 C"]]) },
     { l: "Marktwert heute", text: "24 bis 33", von: 24, bis: 33, w: 33, kl: "nebel", tip: tip("Marktwert heute", [["Spanne", "24 bis 33 C"], ["Scout-Wissen", "55 %"]]) },
-    { l: "Ablöse im Winter", text: "22 bis 30", von: 22, bis: 30, w: 30, kl: "nebel", tip: tip("Ablöse im Winterfenster", [["Etwa", "22 bis 30 C"]]) },
+    { l: "Ablöse heute", text: "16 bis 21", von: 15.6, bis: 21.5, w: 21.5, kl: "nebel", tip: tip("Ablöse heute", [["Marktwert", "24 bis 33 C"], ["Vertragslage", "× 0,65"], ["Etwa", "16 bis 21 C", true]]) },
+    { l: "im Winter", text: "12 bis 17", von: 12, bis: 16.5, w: 16.5, kl: "nebel", tip: tip("Ablöse im Winterfenster", [["Vertragslage", "× 0,50"], ["Etwa", "12 bis 17 C", true]]) },
     { l: "ab Spieltag 11", text: "0", w: 0.4, kl: "zu", tip: tip("Nach dem Winterfenster", [["Ablöse", "0 C"]], "Dann geht nur noch der Vorvertrag.") },
     { l: "Kaufpreis", text: "?", w: 12, kl: "zu", tip: tip("Kaufpreis", [["Was " + klub + " gezahlt hat", "verdeckt"]]) },
   ], 36);
 
   const aktionen = [
-    { kl: "haupt", kn: "Angebot machen", wann: ["gold", "Wechsel nach Spieltag 10"], gross: ["≈ 22 bis 30 C", "Ablöse an den Klub"], fk: [["Frei für Ablösen", `<span class="ab">0,0 C</span>`], ["Gehalt", "6,3 bis 8,4 C"], ["Kader", "13 auf 14"]],
-      tip: tip("Angebot an " + klub, [["Ablöse etwa", "22 bis 30 C"], ["Frei für Ablösen", "0,0 C · reicht nicht"], ["Wechsel", "im Winterfenster"], ["Danach", "Gespräch mit ihr über Gehalt und Rolle"]], "Öffnet die Verhandlung. Ohne Geld vom Vorstand kannst du nur in Raten oder nach einem Verkauf bieten.") },
+    { kl: "haupt", kn: "Angebot machen", wann: ["gold", "Wechsel nach Spieltag 10"], gross: ["≈ 16 bis 21 C", "Ablöse an den Klub"], fk: [["Frei für Ablösen", `<span class="ab">0,0 C</span>`], ["Gehalt", "6,3 bis 8,4 C"], ["Kader", "13 auf 14"]],
+      tip: tip("Angebot an " + klub, [["Ablöse etwa heute", "16 bis 21 C"], ["Im Winterfenster", "12 bis 17 C"], ["Frei für Ablösen", "0,0 C · reicht nicht"], ["Wechsel", "im Winterfenster"], ["Danach", "Gespräch mit ihr über Gehalt und Rolle"]], "Öffnet die Verhandlung. Ohne Geld vom Vorstand kannst du nur in Raten oder nach einem Verkauf bieten.") },
     { kl: "zu", kn: "Vorvertrag", wann: ["zu", "ab Spieltag 11"], gross: ["0 C", "Ablöse · sie kommt zur Saison 2"], fk: [["Handgeld", "1,5 bis 2,5 C"], ["Gehalt", "6,3 bis 8,4 C"], ["Offen bei uns", "0 von 3"]],
       tip: tip("Vorvertrag", [["Möglich", "ab Spieltag 11"], ["Ablöse", "keine"], ["Handgeld", "1,5 bis 2,5 C"], ["Sie entscheidet", "nach 2 Spieltagen"]], "Der günstige Weg, wenn du bis zur nächsten Saison warten kannst.") },
     { kn: "Scout ansetzen", wann: ["gut", "geht jetzt"], gross: ["55 %", "wissen wir heute"], fk: [["Kosten", "8 Scout-Punkte"], ["Dauer", "2 Spieltage"], ["Danach etwa", "75 %"]],

@@ -6,15 +6,15 @@
 .tafel > header .schild { cursor: help; }
 
 /* ---------- Fahrplan: was geht wann ---------- */
-.fp { display: grid; column-gap: 2px; row-gap: .28rem; position: relative; align-items: stretch; }
+.fp { display: grid; column-gap: 2px; row-gap: .22rem; position: relative; align-items: stretch; }
 .fp .lb { grid-column: 1; display: flex; align-items: center; font-weight: 600; font-size: .95rem; white-space: nowrap; color: var(--tinte); padding-right: .6rem; }
 .fp .kp { display: flex; align-items: flex-end; justify-content: center; color: var(--stumm); font-size: .74rem; font-weight: 600; padding-bottom: .15rem; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
 .fp .kp.vorbei { color: #4c566b; }
 .fp .kp.breit { font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--gold); line-height: 1.05; }
 .fp .kp.sais { font-size: .8rem; color: var(--leise); font-weight: 700; }
-.fp .zl { background: rgba(244,230,196,.035); border-radius: .12rem; height: 1.95rem; }
+.fp .zl { background: rgba(244,230,196,.035); border-radius: .12rem; height: 1.62rem; }
 .fp .zl.fen { background: rgba(240,195,90,.09); }
-.fp .sg { height: 1.95rem; border-radius: .22rem; display: flex; align-items: center; justify-content: center; gap: .4rem; padding: 0 .45rem; font-size: .84rem; font-weight: 600; white-space: nowrap; overflow: hidden; z-index: 1; cursor: help; min-width: 0; }
+.fp .sg { height: 1.62rem; border-radius: .22rem; display: flex; align-items: center; justify-content: center; gap: .4rem; padding: 0 .45rem; font-size: .84rem; font-weight: 600; white-space: nowrap; overflow: hidden; z-index: 1; cursor: help; min-width: 0; }
 .fp .sg b { font-weight: 700; }
 .fp .sg.geht { background: rgba(98,211,148,.2); box-shadow: inset 0 0 0 1px rgba(98,211,148,.55); color: #c6f1d9; }
 .fp .sg.gezahlt { background: rgba(98,211,148,.5); color: var(--stufe-dunkel); }
@@ -50,9 +50,9 @@
 .gv .lot { position: absolute; top: 0; bottom: 1.15rem; width: 0; border-left: 1.5px solid rgba(240,195,90,.55); pointer-events: none; }
 .gv .ax { grid-column: 2; position: relative; height: 1rem; color: var(--stumm); font-size: .72rem; }
 .gv .ax span { position: absolute; transform: translateX(-50%); top: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.absatz { margin: .6rem 0 .25rem; display: flex; align-items: baseline; gap: .6rem; }
+.absatz { margin: .5rem 0 .2rem; display: flex; align-items: baseline; gap: .6rem; }
 .absatz small { color: var(--stumm); font-size: .78rem; white-space: nowrap; }
-.dt.eng .z > span { height: 1.72rem; }
+.dt.eng .z > span { height: 1.62rem; }
 .dt .z > span.fett { font-weight: 700; }
 .dt .z.sum > span { border-top: 1px solid var(--linie-2); font-weight: 700; background: rgba(244,230,196,.04); }
 .dt .z > span small { color: var(--leise); font-size: .8em; margin-left: .35em; font-weight: 500; }
@@ -61,7 +61,7 @@
 .dt .z[data-tip] > span { cursor: help; }
 
 /* ---------- Wert und Verkauf ---------- */
-.mwv { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; align-items: end; height: 6.7rem; padding: 0 .2rem; border-bottom: 1px solid var(--linie-2); position: relative; flex: none; }
+.mwv { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; align-items: end; height: 6.1rem; padding: 0 .2rem; border-bottom: 1px solid var(--linie-2); position: relative; flex: none; }
 .mwv .s { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; cursor: help; min-width: 0; }
 .mwv .s b { font-size: .95rem; white-space: nowrap; margin-bottom: .15rem; font-variant-numeric: tabular-nums; }
 .mwv .s i { width: 62%; max-width: 3.4rem; border-radius: .2rem .2rem 0 0; background: #46506a; display: block; position: relative; }
@@ -74,7 +74,7 @@
 .mwx span { white-space: nowrap; }
 
 /* ---------- Zusagen, Wünsche, Interessenten ---------- */
-.li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: .55rem; align-items: center; padding: .34rem 0; border-top: 1px solid rgba(244,230,196,.07); cursor: help; }
+.li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: .55rem; align-items: center; padding: .25rem 0; border-top: 1px solid rgba(244,230,196,.07); cursor: help; }
 .li:first-of-type { border-top: 0; }
 .li .pt { width: .55rem; height: .55rem; border-radius: 50%; background: var(--stumm); }
 .li .pt.gut { background: var(--stufe-gruen); } .li .pt.warn { background: var(--stufe-orange); } .li .pt.schlecht { background: var(--stufe-rot); } .li .pt.leer { background: none; box-shadow: inset 0 0 0 1.5px var(--stumm); }
@@ -110,3 +110,6 @@
 .vst b { color: var(--tinte); }
 
 .schild.gut { color: var(--stufe-gruen); border-color: rgba(98,211,148,.55); }
+.fp .sg.kost.wert { color: var(--stufe-gruen); box-shadow: inset 0 -2px 0 rgba(98,211,148,.5); }
+.fp .sg.kost.fern.wert, .fp .sg.kost.fern { color: var(--stumm); box-shadow: inset 0 -2px 0 rgba(244,230,196,.12); }
+.mwv .s.vk.blass i { background: rgba(98,211,148,.28); box-shadow: inset 0 0 0 1px rgba(98,211,148,.5); }
