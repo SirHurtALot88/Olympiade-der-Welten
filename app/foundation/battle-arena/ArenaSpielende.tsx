@@ -765,7 +765,7 @@ function TafelDiesesSpiel({ p, stern }: { p: ArenaSpielendeProps; stern: string 
         <span className="sp" />
         <small>{p.eigenerAnlass?.klein ?? "Testspiel · zählt nicht für die Saison"}</small>
       </div>
-      <div className="bil">
+      <div className={p.dauer ? "bil" : "bil ohne-dauer"}>
         <div>
           <small>Endstand</small>
           <b>
@@ -773,11 +773,14 @@ function TafelDiesesSpiel({ p, stern }: { p: ArenaSpielendeProps; stern: string 
           </b>
           <em>{p.formatText ?? p.discName}</em>
         </div>
-        <div>
-          <small>Dauer</small>
-          <b>{p.dauer ?? "–"}</b>
-          <em>gespielt</em>
-        </div>
+        {/* Manche Disziplinen führen keine Spieldauer (z. B. Basketball mit Vierteluhr): dann keine leere Kachel. */}
+        {p.dauer ? (
+          <div>
+            <small>Dauer</small>
+            <b>{p.dauer}</b>
+            <em>gespielt</em>
+          </div>
+        ) : null}
         <div>
           <small>Spieler des Spiels</small>
           <b className="dsp-name">{sterne ? sterne.n : "–"}</b>
@@ -803,7 +806,7 @@ function TafelDiesesSpiel({ p, stern }: { p: ArenaSpielendeProps; stern: string 
           </div>
         ))}
       </div>
-      <div className="nae">
+      <div className="nae umbruch">
         <span className="nae-icon"><Ico n="tab" /></span>
         <small>{p.eigenerAnlass ? "Playoff" : "Testspiel"}</small>
         <b>{p.eigenerAnlass?.titel ?? "Ohne Spieltag"}</b>

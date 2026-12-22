@@ -17,9 +17,9 @@ Stempel `seasonState.aufstiegPlayoff` (`lib/resolve/aufstieg-playoff.ts`, `aufst
 ## Anzeige
 - **Saisonstand** (`SeasonStandingsModern`): Zone `playoff` (blau) neben Aufstieg/Abstieg, Marke „Playoff“ am Saisonende, Legende mit den Plätzen, Trennlinie unter dem letzten sicheren Platz, Lage-Sätze, Rangverlauf-Streifen und ein Block mit den Paarungen (vor dem Saisonende nach heutigem Stand) bzw. den Ergebnissen (`SaisonstandPlayoff.tsx`, auch für archivierte Saisons). Ab dem letzten Spieltag je Duell die drei Disziplinen mit Ergebnis, „Spiel n in der Arena“, „ansehen“ und das Ergebnisbild mit Auf-, Absteigern und Geretteten (`PlayoffArena.tsx`). Quelle der Regel: `saisonstandPlayoff(...)` aus `lib/season/playoff-anzeige.ts`.
 - **Startseite**, **Saisonende-Feier** (Fazit, Rückblick mit den Duellen), **Historie**, **Ewige Tabelle**, **Titelrennen** und die Arena-Stimmung (`lib/arena/arena-stand.ts`) zählen unter „neu“ mit denselben Plätzen.
+- **Sponsor-Ligaleiter** (±6 C × Gehaltsfaktor): zählt unter „neu“ dieselben vier Plätze (Liga 2 Platz 1 bis 4, Liga 1 Platz 17 bis 20), sonst drei (`sponsorZonenRaengeFuer`). Über alle Teams bleibt die Summe gleich; nicht im Wirtschafts-Benchmark gemessen.
 - **Postfach** (`lib/foundation/inbox-aufstieg-playoff.ts`, aus dem Protokoll abgeleitet): jedes menschliche Team, das in einem Duell stand oder fest auf-/absteigt, bekommt eine Meldung mit Ergebnis (Best-of-3-Stand, Disziplinen, Folge). Sie steht im Saisonwechsel und in den ersten zwei gewerteten Spieltagen der neuen Saison.
 
 ## Noch nicht gebaut / bewusst offen
-- Die Sponsor-Ligaleiter (`SPONSOR_ZONE_*_RANKS = 3`, ±6 C × Gehaltsfaktor) zählt weiter mit 3 Plätzen: erwartete Wechsler 2 + 2 × 0,5 = 3. Umstellen ändert Geld und wartet auf eine Entscheidung.
 - Offen: eigene Aufstellung für Playoff-Spiele, neue Verletzungen im Playoff, Preisgeld oder Ruf-Wirkung. Die Schnellläufe ohne Oberfläche (`applyPreSeasonNextSeasonSetupLightweight`: Simulation, Debug) nutzen den Notweg.
 - Keine Messung der Liga-Wirkung (Messläufe nur nach Chris' Ja).

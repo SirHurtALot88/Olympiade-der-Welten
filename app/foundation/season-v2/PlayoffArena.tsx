@@ -77,8 +77,8 @@ export function PlayoffSpiel({
           gebucht,
           weiter: { label: spielIndex === duell.spiele.length - 1 && serienStand(duell.liga1TeamId, duell.liga2TeamId, duell.spiele).siegerTeamId ? "Duell entschieden" : "Duellstand", onWeiter: onFertig, gesperrt: false },
           kopf: {
-            titel: <>Playoff um Liga 1 · Spiel {spielIndex + 1} · {disziplinName(spiel.disziplinId)}</>,
-            paarung: `${name(duell.liga1TeamId)} ${davor.siegeLiga1}:${davor.siegeLiga2} ${name(duell.liga2TeamId)} · Sieger spielt in Liga 1`,
+            titel: <>Playoff · Spiel {spielIndex + 1} · {disziplinName(spiel.disziplinId)}</>,
+            paarung: `${name(duell.liga1TeamId)} ${davor.siegeLiga1}:${davor.siegeLiga2} ${name(duell.liga2TeamId)}`,
             hinweis: `Playoff, Best of 3: ${name(duell.liga1TeamId)} kämpft gegen den Abstieg, ${name(duell.liga2TeamId)} um den Aufstieg. ${PLAYOFF_GLEICHSTAND_REGEL} ${PLAYOFF_MUEDIGKEIT_REGEL}`,
             anlass: {
               klein: "Playoff · entscheidet über die Liga",
