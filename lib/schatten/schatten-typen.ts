@@ -176,6 +176,10 @@ export type AuslandsAngebotRecord = {
   entschiedenSpieltag?: number;
   /** Wer entschieden hat: `mensch` oder `ki`. */
   entscheidung?: "mensch" | "ki";
+  /** Mutige Auslandsklubs (Stempel `kiDirektAusland`): wie oft der Klub nach einer Absage schon nachgelegt hat. */
+  nachgebote?: number;
+  /** Diese Absage hat der Klub mit einem hoeheren Angebot beantwortet; fuer die Moral zaehlt erst die letzte. */
+  nachgelegt?: boolean;
   /** Warum `entfallen` oder `abgelehnt` (nur Anzeige). */
   grund?: string;
   /** Tatsaechlich gebuchter Erloes nach Restgehalt (nur `vollzogen`). */

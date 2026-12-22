@@ -22,6 +22,8 @@ import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic
 import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
+import { auslandsVorauswahl, auslandsZiele } from "@/lib/market/ki-direkt-ausland";
 import { kiTauschAktivFuer, schonGewechselt, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import {
@@ -191,11 +193,20 @@ function bereiteTeamVor(
   const sichtKontext = baueKiSichtKontext(gameState, teamId);
   const ziele: Ziel[] = [];
   const kaderGroesse = new Map<string, number>();
+  const eigeneTeamIds = new Set(gameState.teams.map((eintrag) => eintrag.teamId));
   for (const eintrag of gameState.rosters) kaderGroesse.set(eintrag.teamId, (kaderGroesse.get(eintrag.teamId) ?? 0) + 1);
+  // KI_DIREKT_AUSLAND: die Kader der Auslandsklubs stehen nicht in `rosters`; sie kommen mit den Zielen (`fremde`) und enthalten den ganzen Kader.
+  for (const { eintrag } of fremde) if (eintrag.teamId !== teamId && !eigeneTeamIds.has(eintrag.teamId)) kaderGroesse.set(eintrag.teamId, (kaderGroesse.get(eintrag.teamId) ?? 0) + 1);
   // KB1b: der eine Gelegenheitskauf je Team und Saison, nur mit freiem Kaderplatz (Konzept 8c).
   const gelegenheitFrei = kv != null && !kv.gelegenheitSchonGenutzt.has(teamId) && (kaderGroesse.get(teamId) ?? 0) < rosterMaxFuer(kaderPlusFuer(gameState));
   const stoppGelegenheit = gelegenheitFrei ? kvGelegenheitSchwelle(stopp) : stopp;
-  for (const view of plan.candidates) {
+  // KI_DIREKT_AUSLAND: vom Ausland nur die Spieler genau rechnen, die sich fuer diesen Klub lohnen koennen.
+  const kandidatenViews = auslandsVorauswahl(
+    plan.candidates,
+    (view) => istAuslandKlubId(eintragJeSpieler.get(view.playerId)?.eintrag.teamId),
+    (view) => (view.marketValue * 0.1 > budget.frei ? Number.NEGATIVE_INFINITY : buyUtility({ ...view, preisAbloese: view.marketValue }, zustand)),
+  );
+  for (const view of kandidatenViews) {
     const zeile = eintragJeSpieler.get(view.playerId);
     if (!zeile || schonVersucht.has(view.playerId) || gewechselt.has(view.playerId)) continue;
     // Verkäufer unter dem Mindestkader gibt keinen Spieler her (Konzept 8c, „nicht zu haben“; die Feinheiten kommen mit KB1b).
@@ -207,7 +218,9 @@ function bereiteTeamVor(
     if (brauchtTausch && !(kiTauschAktivFuer(gameState) && (mehr || istKiTeam(gameState, zeile.eintrag.teamId)) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei ?? Number.POSITIVE_INFINITY, new Set(), mehr ? null : verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0), volltausch ? view.marketValue : null) != null)) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     if (!(buyUtility({ ...view, preisAbloese: 0.1 * view.marketValue }, zustand) > stoppGelegenheit)) continue;
-    const richtpreisErgebnis = abloeseFuerMitStufe(gameState, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId });
+    // Beim Auslandsklub rechnen Preis und Verfuegbarkeit auf seiner Sicht (dieselbe wie bei seiner Antwort); bei unseren Teams ist sie der Spielstand selbst.
+    const verkaeuferStand = sichtFuerVerein(gameState, zeile.eintrag.teamId);
+    const richtpreisErgebnis = abloeseFuerMitStufe(verkaeuferStand, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId });
     if (!richtpreisErgebnis || richtpreisErgebnis.ergebnis.abloesefrei) continue;
     const richtpreisNormal = richtpreisErgebnis.ergebnis.richtpreis;
     let richtpreis = richtpreisNormal;
@@ -215,15 +228,15 @@ function bereiteTeamVor(
     let nurUeberWert = false;
     if (kv) {
       // KB1b: Verfügbarkeit des Verkäufers. „Nicht zu haben“ gibt kein Gebot; gelistet (oder Abgabedruck) senkt, nicht gelistet hebt den Richtpreis.
-      sicht = kvSichtFuer(gameState, kv.cache, zeile.eintrag.teamId, view.playerId);
+      sicht = kvSichtFuer(verkaeuferStand, kv.cache, zeile.eintrag.teamId, view.playerId);
       if (!sicht) continue;
       // MEHR_WECHSEL: „nicht zu haben“ gilt nicht gegen einen reichen Klub, der klar ueber Wert bietet (nur KI-Verkaeufer).
       const ueber = MW_PARAMETER.ueberWert * richtpreisErgebnis.ergebnis.marktwert;
       nurUeberWert = sicht.status === "nicht-zu-haben";
-      if (nurUeberWert && !(mehr && ueber > 0 && budget.frei >= MW_PARAMETER.reichAbVielfachem * ueber && istKiTeam(gameState, zeile.eintrag.teamId))) continue;
+      if (nurUeberWert && !(mehr && ueber > 0 && budget.frei >= MW_PARAMETER.reichAbVielfachem * ueber && istKiTeam(verkaeuferStand, zeile.eintrag.teamId))) continue;
       // Nicht gelistet: Richtpreis ohne den Abgabedruck der Ablöse (der gilt nur für gelistete), dazu der Aufpreis.
       const ohneDruck = !sicht.zuHaben && sicht.abgabedruck > 0
-        ? abloeseFuerMitStufe(gameState, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId, abgabedruck: 0 })?.ergebnis.richtpreis ?? richtpreisNormal
+        ? abloeseFuerMitStufe(verkaeuferStand, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId, abgabedruck: 0 })?.ergebnis.richtpreis ?? richtpreisNormal
         : richtpreisNormal;
       richtpreis = nurUeberWert
         ? Math.round(MW_PARAMETER.ueberWert * richtpreisErgebnis.ergebnis.marktwert * 100) / 100
@@ -297,13 +310,19 @@ export function berechneKaeuferGebote(
     wissensgradMin?: number;
     /** KB1b erzwingen (Probe, Tests); ohne Angabe entscheidet der Stempel `kaeuferVerfuegbarkeit`. */
     verfuegbarkeit?: boolean;
+    /** KI_DIREKT_AUSLAND: nur die Spieler der Auslandsklubs sind Ziele (sonst nur unsere Teams). */
+    ausland?: boolean;
   },
 ): KaeuferGeboteErgebnis {
   const spielerJeId = new Map<string, Player>(gameState.players.map((spieler) => [spieler.id, spieler]));
   const fremde: Array<{ spieler: Player; eintrag: RosterEntry }> = [];
-  for (const eintrag of gameState.rosters) {
-    const spieler = spielerJeId.get(eintrag.playerId);
-    if (spieler) fremde.push({ spieler, eintrag });
+  // KI_DIREKT_AUSLAND (22.12.): eine Rechnung schaut ENTWEDER auf unsere Teams ODER auf die Auslandsklubs (`ki-ausland-runde.ts`, nach dem Handel in der Liga).
+  if (optionen?.ausland) fremde.push(...auslandsZiele(gameState, spielerJeId));
+  else {
+    for (const eintrag of gameState.rosters) {
+      const spieler = spielerJeId.get(eintrag.playerId);
+      if (spieler) fremde.push({ spieler, eintrag });
+    }
   }
   const kiTeamIds = gameState.teams
     .map((team) => team.teamId)
@@ -360,7 +379,7 @@ export function berechneKaeuferGebote(
           preisUeber > 0 &&
           (ziel.nachlegen != null
             ? team.budget.rest >= preisUeber
-            : stand.ueberWert < MW_PARAMETER.ueberWertJeKlub && team.budget.rest >= MW_PARAMETER.reichAbVielfachem * preisUeber && istKiTeam(gameState, ziel.besitzerTeamId));
+            : stand.ueberWert < MW_PARAMETER.ueberWertJeKlub && team.budget.rest >= MW_PARAMETER.reichAbVielfachem * preisUeber && (istKiTeam(gameState, ziel.besitzerTeamId) || istAuslandKlubId(ziel.besitzerTeamId)));
         if (ziel.nachlegen != null && !ueberWert) continue;
         if (ziel.nurUeberWert && !ueberWert) continue;
         let grenze = Number.POSITIVE_INFINITY;
@@ -478,9 +497,9 @@ export function berechneKaeuferGebote(
  * Schreibt die Gebote in `seasonState.kiGebote` (Abschluss-Hook). Ohne aktive Regel bleibt der Spielstand dieselbe Referenz; ein früher
  * Stand wird dann nicht angefasst. Eine Störung hält den Abschluss nie auf (der Aufrufer fängt sie).
  */
-export function aktualisiereKaeuferGebote(gameState: GameState, saveId: string | null = null): GameState {
+export function aktualisiereKaeuferGebote(gameState: GameState, saveId: string | null = null, ausland = false): GameState {
   if (!kaeuferGebotAktiv(gameState)) return gameState;
-  const ergebnis = berechneKaeuferGebote(gameState, { saveId });
+  const ergebnis = berechneKaeuferGebote(gameState, { saveId, ausland });
   return {
     ...gameState,
     seasonState: {

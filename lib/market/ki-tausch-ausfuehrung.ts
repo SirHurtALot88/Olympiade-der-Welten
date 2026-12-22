@@ -28,6 +28,8 @@ export function fuehreTauschAbgangAus(
   schluessel: string,
   /** Gehalt des Ziels beim Verkaeufer (der Verkauf ist schon gebucht, der Eintrag nicht mehr da). */
   gehaltZiel: number,
+  /** KI_DIREKT_AUSLAND: das Ziel kommt von einem Auslandsklub. Er nimmt keinen Tauschspieler, und sein Kader steht nicht in `rosters`. */
+  vomAusland = false,
 ): TauschWeg {
   const abgang = angebot.tauschAbgangPlayerId;
   if (!abgang) return { weg: null, gehaltAbgang: 0 };
@@ -43,7 +45,7 @@ export function fuehreTauschAbgangAus(
 
   const mehr = mehrWechselAktivFuer(g);
   // ERSTE WAHL: echter Tausch mit dem Verkaeufer. MEHR_WECHSEL: nie mit einem Menschen (kein ungefragter Tauschspieler).
-  if (preis > 0 && (!mehr || istKiTeam(g, angebot.verkaeuferTeamId))) {
+  if (!vomAusland && preis > 0 && (!mehr || istKiTeam(g, angebot.verkaeuferTeamId))) {
     try {
       const verkauf = executeLocalTransfermarktSell({
         saveId: input.saveId,
@@ -79,7 +81,7 @@ export function fuehreTauschAbgangAus(
 
   // MEHR_WECHSEL: der Verkaeufer bekommt nichts zurueck; dann darf er nicht unter den Mindestkader fallen.
   const mindest = mehr ? Math.max(MW_PARAMETER.mindestKader, rosterMinFuer(kaderMinPlusFuer(g))) : rosterMinFuer(kaderMinPlusFuer(g));
-  if (mehr && verkaeuferKader < mindest) throw new Error("tausch_verkaeufer_unter_mindestkader");
+  if (!vomAusland && mehr && verkaeuferKader < mindest) throw new Error("tausch_verkaeufer_unter_mindestkader");
 
   // ZWEITE WAHL (MEHR_WECHSEL): ein dritter KI-Klub kauft den Abgang direkt.
   if (mehr && preis > 0) {
@@ -128,7 +130,7 @@ export function fuehreTauschAbgangAus(
   }
 
   // ZWEITE WAHL: freier Markt, nur wenn der Verkaeufer dadurch nicht unter den Mindestkader faellt und die Abfindung in den Spielraum passt.
-  if (verkaeuferKader < rosterMinFuer(kaderMinPlusFuer(g))) throw new Error("tausch_verkaeufer_unter_mindestkader");
+  if (!vomAusland && verkaeuferKader < rosterMinFuer(kaderMinPlusFuer(g))) throw new Error("tausch_verkaeufer_unter_mindestkader");
   const verkauf = executeLocalTransfermarktSell({
     saveId: input.saveId,
     seasonId: g.season.id,

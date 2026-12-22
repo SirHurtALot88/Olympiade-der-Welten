@@ -1047,7 +1047,8 @@ function fuehreEinsAus(
       idempotencyKey: `${schluessel}:verkauf`,
     });
     if (!verkauf.activePlayerRemoved) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "verkauf_nicht_moeglich" };
-    const tausch = ausland ? { gehaltAbgang: 0 } : fuehreTauschAbgangAus(input, aktuell, schluessel, roster.salary ?? 0);
+    // Auch beim Kauf im Ausland geht der gekoppelte Abgang (sonst bliebe der Kader zu gross), nur nie zurueck an den Auslandsklub.
+    const tausch = fuehreTauschAbgangAus(input, aktuell, schluessel, roster.salary ?? 0, ausland != null);
     const kauf = executeLocalTransfermarktBuy({
       saveId: input.saveId,
       seasonId: snapshot.season.id,

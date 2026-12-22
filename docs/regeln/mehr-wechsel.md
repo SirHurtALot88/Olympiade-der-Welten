@@ -32,4 +32,4 @@ Kein Klub neu unter 11, niemand zweimal im Fenster, Summe aller Kassen unveränd
 **Wartezeit:** die KI-Runden im Fenster brauchten in der Cloud rund 230 s statt 35 s ohne Regel. Darum nur 2 Nachrück-Runden (`fensterRunden`); eine dritte brachte mehr Wechsel, aber gut 80 s dazu.
 
 ## Nicht gebaut
-Käufe unserer KI-Klubs bei Auslandsklubs (eigener Thread), Vertragslaufzeiten der KI (eigener Thread).
+Käufe unserer KI-Klubs bei Auslandsklubs stehen in `ausland-direktkauf.md` (Stempel `kiDirektAusland`). Nicht gebaut: Vertragslaufzeiten der KI (eigener Thread).

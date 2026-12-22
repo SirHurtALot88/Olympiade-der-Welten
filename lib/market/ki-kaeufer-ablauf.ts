@@ -12,6 +12,7 @@ import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { angeboteDerSaison } from "@/lib/market/angebot-lesen";
 import { angebotVorgangAktiv, kiAntwortetFuer, kiKaeuferAktiv, kiKaeuferBudget, legeAngebotAn, verhandlungKlauselnAktiv } from "@/lib/market/angebot-vorgang";
+import { sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { KI_KAEUFER, kiEroeffnung, kiZahlweise, verkaeuferSicht } from "@/lib/market/ki-kaeufer";
 import { mitTauschAbgang } from "@/lib/ai/ki-tausch";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
@@ -39,7 +40,7 @@ export function legeKiAngebote(gameState: GameState): GameState {
     // KI-TAUSCH (lib/ai/ki-tausch.ts): mit gekoppeltem Abgang bleibt der Kader gleich gross, ein volles Team darf bieten.
     if (stand.rosters.filter((eintrag) => eintrag.teamId === gebot.teamId).length >= grenze && !gebot.tauschAbgangPlayerId) continue;
     if ((neuJeTeam.get(gebot.teamId) ?? 0) >= jeTeam) continue;
-    const roster = stand.rosters.find((eintrag) => eintrag.teamId === gebot.besitzerTeamId && eintrag.playerId === gebot.playerId);
+    const roster = sichtFuerVerein(stand, gebot.besitzerTeamId).rosters.find((eintrag) => eintrag.teamId === gebot.besitzerTeamId && eintrag.playerId === gebot.playerId);
     if (!roster) continue;
     if (angeboteDerSaison(stand).some((eintrag) => eintrag.kaeuferTeamId === gebot.teamId && eintrag.playerId === gebot.playerId)) continue;
     const mensch = !kiAntwortetFuer(stand, gebot.besitzerTeamId);

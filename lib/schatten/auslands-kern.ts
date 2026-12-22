@@ -257,6 +257,8 @@ export function schattenHandelsrunde(input: {
   buchung?: AuslandBuchungModus;
   /** Stempel `mehrWechsel` (der Aufrufer fragt ihn). */
   mehrWechsel?: boolean;
+  /** KI_DIREKT_AUSLAND (22.12.): kein Klub gibt ab, wenn er danach weniger als so viele Spieler haette (ohne Angabe wie bisher). */
+  abgabeMindestKader?: number;
 }): HandelErgebnis {
   if (input.welt.letzteHandelsrunde === input.kennung) return { welt: input.welt, kaeufe: 0, volumen: 0, freigesetzt: [] };
   kontoSaison(input.saison);
@@ -293,7 +295,7 @@ export function schattenHandelsrunde(input: {
       const sicht = bereiteKaeufer({ team: kaeufer, stamm, mwVon: input.mwVon, unserBestes6: input.unserBestes6, bremse: input.bremse, einnahmenPlan: planBuch.get(kaeufer.id) });
       let beste: { verkaeufer: SchattenTeam; vertragIndex: number; mw: number; preis: number; ersetzt: string | null } | null = null;
       for (const verkaeufer of teams) {
-        if (verkaeufer.id === kaeufer.id || (verkauft.get(verkaeufer.id) ?? 0) >= verkaeufeJeKlub || verkaeufer.spieler.length - 1 < (mehr ? MW_PARAMETER.mindestKader : KADER_MIN_UEBERSTAERKE)) continue;
+        if (verkaeufer.id === kaeufer.id || (verkauft.get(verkaeufer.id) ?? 0) >= verkaeufeJeKlub || verkaeufer.spieler.length - 1 < Math.max(mehr ? MW_PARAMETER.mindestKader : KADER_MIN_UEBERSTAERKE, input.abgabeMindestKader ?? 0)) continue;
         const verkaeuferMws = verkaeufer.spieler.map((v) => mw(v.p)).sort((a, b) => b - a);
         const top6Grenze = verkaeuferMws[Math.min(5, verkaeuferMws.length - 1)] ?? 0;
         verkaeufer.spieler.forEach((v, index) => {

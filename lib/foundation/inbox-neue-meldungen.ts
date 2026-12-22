@@ -17,6 +17,7 @@
  *
  * Reine Funktionen, kein React. Aufgerufen von `buildTeamTasks` in `game-inbox-service.ts`.
  */
+import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
 import type { GameInboxItem, GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { hatKiMerkliste, KI_MERKLISTE_STUFE_WORT, kiInteresseAnSpieler, kiMerklisteGrund } from "@/lib/ai/ki-merkliste-lesen";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
@@ -318,6 +319,8 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
   return auslandsAngeboteFuerTeam(input.gameState, input.team.teamId).map((angebot) => {
     const daten = auslandsAngebotHoverDaten(input.gameState, angebot);
     const { titel, text } = auslandsAngebotTexte(daten.spieler, angebot, daten.kaderDanach);
+    // Nur wenn der Text nicht schon vor dem kleinen Kader warnt (`kaderDanach`, Stempel `abgangsRegeln`): nie zweimal warnen.
+    const warnung = angebot.status === "offen" && daten.kaderDanach == null ? verkaufsWarnung(input.gameState, input.team.teamId) : null;
     return {
       ...basis(input),
       status: angebot.status === "offen" ? ("open" as const) : ("done" as const),
@@ -326,7 +329,7 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
       severity: "info" as const,
       playerId: angebot.playerId,
       title: titel,
-      description: text,
+      description: warnung ? `${text} Achtung: ${warnung}` : text,
       ctaLabel: "Zum Spieler",
       targetView: "playerProfile",
       targetParams: {
@@ -336,6 +339,7 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
         angebotId: angebot.id,
         angebotStatus: angebot.status,
         ...daten,
+        kaderWarnung: warnung,
         kontinent: angebot.kontinentName,
         vertragsEnde: angebot.vertragsEnde,
       },
