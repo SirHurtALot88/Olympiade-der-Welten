@@ -3,7 +3,7 @@
  * Deckel und Stempel (nur neue Spiele, Rueckweg).
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { preisMitWichtigkeit, WICHTIGKEIT, wichtigkeitFaktor, wichtigkeitPunktwert, wichtigkeitStufe } from "@/lib/market/spieler-wichtigkeit";
+import { preisMitWichtigkeit, restAnteil, WICHTIGKEIT, wichtigkeitFaktor, wichtigkeitPunktwert, wichtigkeitStufe } from "@/lib/market/spieler-wichtigkeit";
 import { stempleVerkaeuferWichtigkeit, stempleVerkaeuferWichtigkeitNeuesSpiel, verkaeuferWichtigkeitAktivFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
 
 const ENV = ["OLY_VERKAEUFER_WICHTIGKEIT", "NEXT_PUBLIC_OLY_VERKAEUFER_WICHTIGKEIT"] as const;
@@ -22,7 +22,7 @@ afterEach(() => {
   }
 });
 
-const ruhig = { vertragLaeuftAus: false, willAbgeben: false, wechsel: "keiner" as const, kasse: "sonst" as const, saisonziel: false };
+const ruhig = { restSaisonen: 2, willAbgeben: false, wechsel: "keiner" as const, kasse: "sonst" as const, saisonziel: false };
 
 describe("Wichtigkeit eines Spielers fuer den eigenen Klub", () => {
   it("der Beste ohne Ersatz ist Leistungstraeger, der Letzte Ergaenzung", () => {
@@ -41,12 +41,29 @@ describe("Wichtigkeit eines Spielers fuer den eigenen Klub", () => {
 
   it("Wechselwunsch, Vertragsende und Geldnot senken den Aufschlag, das Saisonziel hebt ihn, nie ueber den Deckel", () => {
     const basis = wichtigkeitFaktor("leistungstraeger", ruhig);
-    for (const grund of [{ wechsel: "willWeg" as const }, { wechsel: "unzufrieden" as const }, { vertragLaeuftAus: true }, { kasse: "geldnot" as const }, { kasse: "knapp" as const }]) {
+    for (const grund of [{ wechsel: "willWeg" as const }, { wechsel: "unzufrieden" as const }, { restSaisonen: 1 }, { kasse: "geldnot" as const }, { kasse: "knapp" as const }]) {
       expect(wichtigkeitFaktor("leistungstraeger", { ...ruhig, ...grund })).toBeLessThan(basis);
     }
     const ziel = wichtigkeitFaktor("leistungstraeger", { ...ruhig, saisonziel: true });
     expect(ziel).toBeGreaterThan(basis);
     expect(ziel).toBeLessThanOrEqual(WICHTIGKEIT.faktorMax);
+  });
+
+  it("Restlaufzeit: ab zwei Saisons voll, letztes Vertragsjahr die Haelfte, ab Saisonmitte ein Viertel, weich dazwischen", () => {
+    expect(restAnteil(4)).toBe(1);
+    expect(restAnteil(2)).toBe(1);
+    expect(restAnteil(1.5)).toBe(0.75);
+    expect(restAnteil(1)).toBe(0.5);
+    expect(restAnteil(0.75)).toBe(0.375);
+    expect(restAnteil(0.5)).toBe(0.25);
+    expect(restAnteil(0)).toBe(0.25);
+  });
+
+  it("der Aufschlag sinkt mit der Restlaufzeit, der Richtpreis selbst bleibt unberuehrt", () => {
+    expect(wichtigkeitFaktor("leistungstraeger", { ...ruhig, restSaisonen: 3 })).toBe(2.3);
+    expect(wichtigkeitFaktor("leistungstraeger", { ...ruhig, restSaisonen: 1 })).toBe(1.65);
+    expect(wichtigkeitFaktor("leistungstraeger", { ...ruhig, restSaisonen: 0.5 })).toBe(1.325);
+    expect(wichtigkeitFaktor("ergaenzung", { ...ruhig, restSaisonen: 1 })).toBe(1.175);
   });
 
   it("keine feste Obergrenze: ueber dem Vielfachen des Marktwerts nur noch gedaempft, nie unter dem Richtpreis", () => {

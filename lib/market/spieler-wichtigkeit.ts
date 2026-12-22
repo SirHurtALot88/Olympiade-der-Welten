@@ -12,6 +12,7 @@ import { lieblingFuerSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { verkaeuferKassenlage } from "@/lib/finance/abloese-raten";
 import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag";
+import { restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { LUECKE_UNVERZICHTBAR, NIVEAU_ABSTAND, NIVEAU_MINDEST } from "@/lib/market/verkaufs-passung";
@@ -38,7 +39,9 @@ export const WICHTIGKEIT = {
   /** Vielfaches des Richtpreises, das der Klub verlangt. */
   faktor: { leistungstraeger: 2.3, stamm: 1.9, rotation: 1.6, ergaenzung: 1.35 } as Record<WichtigkeitStufe, number>,
   /** Daempfer auf den AUFSCHLAG (Faktor minus 1). */
-  vertragLaeuftAus: 0.85,
+  /** Restlaufzeit: ab so vielen Saisons zaehlt der Aufschlag voll, darunter anteilig (letztes Vertragsjahr: Haelfte), nie unter `restAnteilMin` (ab Saisonmitte: Viertel). */
+  vollAbRestSaisons: 2,
+  restAnteilMin: 0.25,
   /** Der Klub hat ihn selbst als abzugeben eingestuft (ueberzaehlig): vom Aufschlag bleibt nur dieser Rest. */
   willAbgeben: 0.3,
   willWeg: 0.35,
@@ -154,7 +157,12 @@ export function wichtigkeitStufe(punktwert: number): WichtigkeitStufe {
   return punktwert >= WICHTIGKEIT.abRotation ? "rotation" : "ergaenzung";
 }
 
-export type WichtigkeitDaempfer = { vertragLaeuftAus: boolean; wechsel: "keiner" | "unzufrieden" | "willWeg" | "ehrgeiz"; kasse: "geldnot" | "knapp" | "sonst"; saisonziel: boolean; willAbgeben: boolean };
+/** Anteil des Aufschlags, der bei dieser Restlaufzeit (Saisons mit Bruchteil) bleibt: wer bald abloesefrei geht, ist weniger zu verteidigen. */
+export function restAnteil(restSaisonen: number): number {
+  return Math.min(1, Math.max(WICHTIGKEIT.restAnteilMin, restSaisonen / WICHTIGKEIT.vollAbRestSaisons));
+}
+
+export type WichtigkeitDaempfer = { restSaisonen: number; wechsel: "keiner" | "unzufrieden" | "willWeg" | "ehrgeiz"; kasse: "geldnot" | "knapp" | "sonst"; saisonziel: boolean; willAbgeben: boolean };
 
 /** Das Vielfache des Richtpreises aus Stufe und Daempfern. */
 export function wichtigkeitFaktor(stufe: WichtigkeitStufe, d: WichtigkeitDaempfer): number {
@@ -162,7 +170,7 @@ export function wichtigkeitFaktor(stufe: WichtigkeitStufe, d: WichtigkeitDaempfe
   if (aufschlag > 0) {
     if (d.willAbgeben) aufschlag *= WICHTIGKEIT.willAbgeben;
     if (d.saisonziel && (stufe === "leistungstraeger" || stufe === "stamm")) aufschlag *= WICHTIGKEIT.saisonzielPlus;
-    if (d.vertragLaeuftAus) aufschlag *= WICHTIGKEIT.vertragLaeuftAus;
+    aufschlag *= restAnteil(d.restSaisonen);
     if (d.wechsel === "willWeg") aufschlag *= WICHTIGKEIT.willWeg;
     else if (d.wechsel === "unzufrieden") aufschlag *= WICHTIGKEIT.unzufrieden;
     if (d.kasse === "geldnot") aufschlag *= WICHTIGKEIT.geldnot;
@@ -211,7 +219,7 @@ export function wichtigkeitFuer(gameState: GameState, eingabe: WichtigkeitEingab
   const eintrag = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId);
   const kasse = verkaeuferKassenlage(gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0, kaderJahresgehaltAmSpieltag(gameState, teamId, null));
   const daempfer: WichtigkeitDaempfer = {
-    vertragLaeuftAus: (eintrag?.contractLength ?? 0) <= 1,
+    restSaisonen: eintrag ? restSaisonenMitBruchteil(gameState, eintrag) ?? eintrag.contractLength ?? WICHTIGKEIT.vollAbRestSaisons : WICHTIGKEIT.vollAbRestSaisons,
     wechsel: eingabe.wechsel ?? wechselAusMoral(gameState, teamId, playerId),
     kasse: kasse === "geldnot" || kasse === "knapp" ? kasse : "sonst",
     saisonziel: kaempftUmEtwas(gameState, teamId),
@@ -246,7 +254,7 @@ function wichtigkeitSatz(
           : `${pr.Er} ist dort nur Ergänzung, ein kleinerer Aufpreis reicht.`;
   const mildert: string[] = [];
   if (stufe !== "ergaenzung" && stufe !== "rotation") {
-    if (d.vertragLaeuftAus) mildert.push("der Vertrag läuft bald aus");
+    if (d.restSaisonen <= 1) mildert.push("der Vertrag läuft bald aus");
     if (d.wechsel === "willWeg" || d.wechsel === "unzufrieden") mildert.push(`${pr.er} will weg`);
     if (d.kasse !== "sonst") mildert.push("der Klub braucht Geld");
   }
