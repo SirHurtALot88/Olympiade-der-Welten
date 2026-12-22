@@ -92,6 +92,10 @@ Seit dem Stabilitäts-Durchlauf (`docs/design/stabilitaet-07-12.md`): Mit `OLY_A
 Spielstand ohne Login. `server.ts` packt `/api/`-JSON mit gzip (Spielstand 15 MB → 1,8 MB). Rückwege nur Server:
 `OLY_API_LOGIN=aus`, `OLY_API_GZIP=aus`.
 
+## Anmeldung: Bremse für Fehlversuche (22.12.)
+
+`lib/auth/anmelde-bremse.ts`: nach 5 Fehlversuchen je Konto und Herkunft wächst die Pause (5 s, 10 s, …, höchstens 5 Minuten), dazu Grenzen je Herkunft (15) und je Konto (40, Pause höchstens 1 Minute). Keine dauerhafte Sperre; nach 1 Stunde Ruhe oder einem Neustart ist alles vergessen. Ein Gerät, das sich schon einmal angemeldet hat, zählt für sich. Die Herkunft kommt aus `x-forwarded-for` von Caddy: **kommt ein weiterer Proxy davor, muss `herkunftAus` angepasst werden**, sonst zählen alle gemeinsam. Der Prüfer-Zugang (Bearer-Token) läuft nicht über die Anmeldung.
+
 ## Spielstand gepackt ablegen (O25, 13.12.)
 
 `season_states` (der große Spielstand-Blob, 9 bis 17 MB) kann gepackt in SQLite liegen (etwa ein Zehntel). Standard seit 14.12. gepackt
