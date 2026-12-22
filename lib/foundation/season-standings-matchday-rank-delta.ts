@@ -1,5 +1,7 @@
-import type { StandingRecord } from "@/lib/data/olyDataTypes";
+import type { GameState, StandingRecord } from "@/lib/data/olyDataTypes";
 import { rangJeLiga } from "@/lib/season/liga-raenge";
+import { vergleicheTabellenKennzahlen, type TabellenKennzahlen } from "@/lib/standings/standings-tiebreaker-policy";
+import { summiereSaisonSeitenstand, summiereSaisonVerhaeltnis } from "@/lib/standings/standings-verhaeltnis";
 
 /**
  * Rang-Bewegung gegenüber der LETZTEN Wertung — direkt aus `seasonState.standings`.
@@ -47,25 +49,46 @@ export type StandingsRankDeltaTeam = {
 };
 
 /**
- * Ordnet Teams nach Punkten (absteigend), bei Gleichstand alphabetisch.
+ * Ordnet Teams wie die gebuchte Tabelle (Punkte, Diff, erzielt), bei Gleichstand alphabetisch.
  *
- * Bewusst dieselbe Regel wie `rankByPoints` im Feld-Rennen-Ledger: Vorher-Rang und
- * Nachher-Rang müssen nach exakt derselben Regel entstehen, sonst erzeugt allein
+ * Vorher-Rang und Nachher-Rang müssen nach exakt derselben Regel entstehen, sonst erzeugt allein
  * ein anders aufgelöster Gleichstand eine Bewegung, die es nie gab.
  */
-function rankTeamsByPoints(
+function rankTeams(
   teams: StandingsRankDeltaTeam[],
-  pointsByTeamId: Map<string, number>,
+  kennzahlenByTeamId: Map<string, TabellenKennzahlen>,
 ): Map<string, number> {
   return new Map(
     [...teams]
       .sort((left, right) => {
-        const pointDiff = (pointsByTeamId.get(right.teamId) ?? 0) - (pointsByTeamId.get(left.teamId) ?? 0);
-        if (pointDiff !== 0) return pointDiff;
+        const vergleich = vergleicheTabellenKennzahlen(
+          kennzahlenByTeamId.get(left.teamId) ?? { punkte: 0 },
+          kennzahlenByTeamId.get(right.teamId) ?? { punkte: 0 },
+        );
+        if (vergleich !== 0) return vergleich;
         return left.teamName.localeCompare(right.teamName, "de");
       })
       .map((team, index) => [team.teamId, index + 1] as const),
   );
+}
+
+/**
+ * Diff und erzielte Punkte je Team aus den gebuchten Ergebniszeilen, einmal mit und einmal ohne den
+ * Spieltag `ohneMatchdayId`. Ohne `gameState` leer: dann zählen nur die Punkte.
+ */
+function seitenwerte(gameState: Pick<GameState, "seasonState"> | null | undefined, ohneMatchdayId: string | null) {
+  const seasonState = gameState?.seasonState;
+  if (!seasonState?.seasonId) return { diff: null, seiten: null };
+  const quelle = {
+    seasonState: {
+      ...seasonState,
+      matchdayResults: (seasonState.matchdayResults ?? []).filter((r) => r.matchdayId !== ohneMatchdayId),
+    },
+  };
+  return {
+    diff: summiereSaisonVerhaeltnis(quelle, seasonState.seasonId),
+    seiten: summiereSaisonSeitenstand(quelle, seasonState.seasonId),
+  };
 }
 
 /** Vorher-/Nachher-Rang der letzten Wertung samt Bewegung — eine Rechnung, zwei Abnehmer. */
@@ -93,6 +116,8 @@ export type StandingsMatchdayRankPair = {
 export function buildStandingsMatchdayRankPair(
   teams: StandingsRankDeltaTeam[],
   standings: Record<string, StandingRecord | undefined> | null | undefined,
+  /** Gebuchte Ergebniszeilen für Diff und erzielte Punkte (Gleichstand wie in der Tabelle). */
+  gameState?: Pick<GameState, "seasonState"> | null,
 ): Map<string, StandingsMatchdayRankPair | null> {
   const result = new Map<string, StandingsMatchdayRankPair | null>();
   if (teams.length === 0) {
@@ -106,21 +131,34 @@ export function buildStandingsMatchdayRankPair(
     return result;
   }
 
-  const currentPoints = new Map<string, number>();
-  const previousPoints = new Map<string, number>();
+  const baselineId = teams.map((team) => standingsById[team.teamId]?.matchdayBaselineId).find((id) => id != null) ?? null;
+  const jetzt = seitenwerte(gameState, null);
+  const davor = seitenwerte(gameState, baselineId);
+  const kennzahlen = (werte: typeof jetzt, teamId: string, punkte: number): TabellenKennzahlen => ({
+    punkte,
+    diff: werte.diff ? werte.diff.get(teamId) ?? 0 : null,
+    erzielt: werte.seiten ? werte.seiten.get(teamId)?.fuer ?? 0 : null,
+  });
+
+  const current = new Map<string, TabellenKennzahlen>();
+  const previous = new Map<string, TabellenKennzahlen>();
   for (const team of teams) {
     const record = standingsById[team.teamId] ?? null;
     const points = typeof record?.points === "number" && Number.isFinite(record.points) ? record.points : 0;
-    currentPoints.set(team.teamId, points);
+    current.set(team.teamId, kennzahlen(jetzt, team.teamId, points));
     // Ohne eigene Baseline (Team erst nach der Wertung dazugekommen) zählt der
     // aktuelle Stand auch als Stand davor — das ergibt ±0 statt eines Sprungs,
     // den es nie gab.
     const baseline = standingsById[team.teamId]?.matchdayBaselinePoints;
-    previousPoints.set(
+    previous.set(
       team.teamId,
-      record?.matchdayBaselineId != null && typeof baseline === "number" && Number.isFinite(baseline)
-        ? baseline
-        : points,
+      kennzahlen(
+        davor,
+        team.teamId,
+        record?.matchdayBaselineId != null && typeof baseline === "number" && Number.isFinite(baseline)
+          ? baseline
+          : points,
+      ),
     );
   }
 
@@ -128,8 +166,8 @@ export function buildStandingsMatchdayRankPair(
   // 16er-Liga (Vorher über alle 32, Nachher aus dem ligalokalen Saisonstand).
   const leagueByTeamId = new Map(teams.map((team) => [team.teamId, team.league ?? null] as const));
   const ligaVon = teams.some((team) => team.league != null) ? (teamId: string) => leagueByTeamId.get(teamId) ?? null : null;
-  const currentRanks = rangJeLiga(teams, ligaVon, (gruppe) => rankTeamsByPoints(gruppe, currentPoints));
-  const previousRanks = rangJeLiga(teams, ligaVon, (gruppe) => rankTeamsByPoints(gruppe, previousPoints));
+  const currentRanks = rangJeLiga(teams, ligaVon, (gruppe) => rankTeams(gruppe, current));
+  const previousRanks = rangJeLiga(teams, ligaVon, (gruppe) => rankTeams(gruppe, previous));
 
   for (const team of teams) {
     const before = previousRanks.get(team.teamId);
@@ -152,9 +190,10 @@ export function buildStandingsMatchdayRankPair(
 export function buildStandingsMatchdayRankDelta(
   teams: StandingsRankDeltaTeam[],
   standings: Record<string, StandingRecord | undefined> | null | undefined,
+  gameState?: Pick<GameState, "seasonState"> | null,
 ): Map<string, number | null> {
   const result = new Map<string, number | null>();
-  for (const [teamId, pair] of buildStandingsMatchdayRankPair(teams, standings)) {
+  for (const [teamId, pair] of buildStandingsMatchdayRankPair(teams, standings, gameState)) {
     result.set(teamId, pair == null ? null : pair.delta);
   }
   return result;
