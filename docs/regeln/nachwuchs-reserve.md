@@ -32,6 +32,8 @@ Marktwerte sind Ränge über alle Spieler. Vorher zu nachher für die bisherigen
 
 Neue Figuren: Marktwert Median 2,5 (Welt 24,9), Stärke Median 36 (Welt 42), Potenzial Median 64. Disziplinwerte steigen bei niemandem.
 
+Der erste Schub kann größer als 300 ausfallen (Probe mit vielen offenen Plätzen: 732). Mit 732 neuen Figuren: alle -0,93 % (Median -0,07), unsere Kader -2,05 % (Median -0,36), ab Marktwert 40 -0,02 %, größter Anstieg +0,01.
+
 ## Grenzen
 
 Kein Saisonlauf gemessen. Die Aufnahme durch Auslandsklubs ist nur über den Stempel `auslandLohn` wirksam und noch nicht gemessen. Spielstand wächst um etwa 2,5 KB je neuer Figur.
