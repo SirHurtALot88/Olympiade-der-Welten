@@ -98,7 +98,7 @@ export default function FoundationBattleArenaSpriteGallery() {
         <div>
           <h2 style={{ margin: "0 0 4px" }}>Pixel-Figuren vs. Kartenbilder</h2>
           <p className="muted" style={{ margin: 0, maxWidth: "76ch" }}>
-            {anzahlFiguren} Spieler mit neuer PixelLab-Figur ({anzahlAnimiert} davon animiert), Kartenbild und Figur
+            {anzahlFiguren} Spieler mit neuer Spielfigur ({anzahlAnimiert} davon animiert), Kartenbild und Figur
             direkt nebeneinander. Klick auf die Figur wechselt Gehen → Aktion → Treffer → K.o. Klein daneben, falls
             vorhanden: der alte Baukasten-Sprite, den der Battle-Mode-Motor noch zeichnet, mit seiner Bewertung.
           </p>
@@ -186,7 +186,7 @@ export default function FoundationBattleArenaSpriteGallery() {
                       className="muted"
                       style={{ width: 96, height: 96, display: "grid", placeItems: "center", fontSize: 11, textAlign: "center", border: "1px dashed var(--nl-line)", borderRadius: 6 }}
                     >
-                      noch keine PixelLab-Figur
+                      noch keine Spielfigur
                     </span>
                   )}
                 </div>

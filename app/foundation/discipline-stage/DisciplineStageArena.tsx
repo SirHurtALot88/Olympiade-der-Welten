@@ -3385,7 +3385,7 @@ export default function DisciplineStageArena({
                     <span className="arena-prematch-mutlabel">Mutatoren</span>
                     {preMatchMutatorsBySide[side].map((mutator) => (
                       <span key={mutator} className="arena-prematch-mutchip">
-                        {mutator}
+                        {traitAnzeige(mutator)}
                       </span>
                     ))}
                     <span className="arena-prematch-mutnote">

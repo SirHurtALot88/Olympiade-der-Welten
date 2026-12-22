@@ -440,7 +440,7 @@ function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamI
                   );
                 })}
                 <p className="sfe-hin" style={{ padding: 0, marginTop: "auto" }}>
-                  {zahlen.aufsteller ? (<><b>Aufsteller = Spieler ohne PixelLab-Figur.</b> Es werden keine Figuren nachbestellt; sobald es eine gibt, zeigt auch das alte Foto sie.</>) : (<b>Alle Spieler stehen als echte Figur im Bild.</b>)} Gejubelt wird mit der Standpose und einem Hüpfer, ohne neue Animation.
+                  {zahlen.aufsteller ? (<><b>Aufsteller = Spieler ohne eigene Spielfigur.</b> Sie stehen als Aufsteller mit im Bild.</>) : (<b>Alle Spieler stehen als echte Figur im Bild.</b>)}
                   {meinMedaillen ? <> Deine Disziplin-Medaillen: {meinMedaillen.join(" / ")}.</> : null}
                 </p>
               </div>
