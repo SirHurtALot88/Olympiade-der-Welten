@@ -12,6 +12,7 @@ import { fuehreStreuRunde } from "@/lib/ai/angebots-streuung";
 import { legeKiAngeboteImAbschluss } from "@/lib/market/ki-kaeufer-ablauf";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreAuslandsAngeboteAus } from "@/lib/schatten/auslands-angebote";
+import { fuehreAuslandsKaderSicherungAus } from "@/lib/schatten/schatten-spielstand";
 import { schattenWertungNachSpieltag } from "@/lib/schatten/schatten-wertung-spielstand";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreKiTransferlisteAus } from "@/lib/market/transferliste-ki-service";
@@ -667,7 +668,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   }
   // VORGEMERKTE KAEUFE (18.12., lib/market/kauf-vormerkung.ts): im Fenster zur Saisonmitte, nach den Verkaeufen (Kasse) und vor der KI.
   try {
-    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence, durchgang: "vor_angeboten" });
+    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence, durchgang: "vor_angeboten", abgangFolgt: true });
   } catch {
     // Wie oben.
   }
@@ -686,7 +687,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     // GESAMMELT_SPEICHERN: je Block wird der Spielstand einmal geschrieben statt bei jeder Buchung (lib/persistence/gesammelt-speichern.ts).
     gesammeltSpeichern(save.saveId, () => {
       legeKiAngeboteImAbschluss({ saveId: save.saveId, persistence });
-      fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true });
+      fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true, auslandFolgt: true });
     });
     // MEHR_WECHSEL: wer leer ausging, nimmt noch im selben Fenster das naechstbeste Ziel.
     gesammeltSpeichern(save.saveId, () => fuehreNachrueckRunden({ saveId: save.saveId, persistence }));
@@ -720,9 +721,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   } catch {
     // Wie oben.
   }
-  // FESTE VERKÄUFE (22.12.): Einigungen, die auf einen angenommenen Verkauf gewartet haben, jetzt wo er gebucht ist.
+  // FESTE VERKÄUFE und KADER_AM_WECHSEL (22.12.): jetzt sind alle Abgaenge des Fensters gebucht; Einigungen, die auf einen angenommenen Verkauf
+  // oder auf einen Platz im Kader gewartet haben, kommen noch dran.
   try {
-    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence, durchgang: "nach_angeboten" });
+    const nachlauf = fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false, nurAusfuehren: true });
+    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
+    // Gibt ein Auslandsklub erst im Nachlauf ab, kommt seine Kader-Sicherung noch einmal.
+    if (nachlauf.some((e) => e.ergebnis === "ausgefuehrt")) fuehreAuslandsKaderSicherungAus({ saveId: save.saveId, persistence });
   } catch {
     // Wie oben.
   }

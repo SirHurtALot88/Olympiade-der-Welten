@@ -5407,6 +5407,8 @@ export type SeasonState = {
   listenStimmungen?: import("@/lib/morale/listen-stimmung").ListenStimmungEintrag[];
   /** LISTEN_STIMMUNG (22.12., lib/resolve/listen-stimmung.ts): Wechselliste der laufenden Saison. */
   listenStimmung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KADER_AM_WECHSEL (22.12., lib/resolve/kader-am-wechsel.ts): Wechselliste der laufenden Saison. */
+  kaderAmWechsel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAUF_ZUSAGE (22.12., lib/resolve/kauf-zusage.ts): Wechselliste der laufenden Saison. */
   kaufZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VEREINSLOS_SOFORT (22.12., lib/resolve/vereinslos-sofort.ts): Vertragslose auch bei geschlossenem Fenster; `ursprung: "neu"` = neues Spiel mit der Regel. */

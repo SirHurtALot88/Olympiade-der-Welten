@@ -4,6 +4,7 @@
  * Budget, gebucht wird erst bei der Ausfuehrung. Rein (Anzeige und Route lesen dieselbe Funktion).
  */
 import { angebotVomKaeuferBestaetigt, angebotWartetAufBestaetigung, zusageWartet } from "@/lib/market/abschluss-bestaetigung";
+import { kaderAmWechselAktiv, kaderWechselHinweis } from "@/lib/market/erwarteter-kader";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { festeVerkaeufeFuer, gespraechOffen } from "@/lib/market/feste-verkaeufe";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -72,6 +73,8 @@ export type VormerkUebersicht = {
   kasse: number | null;
   /** Kasse minus Reservierung (nie unter 0 angezeigt). */
   frei: number | null;
+  /** KADER_AM_WECHSEL: nach den vorgemerkten und zugesagten Wechseln waeren zu wenige Spieler da (mit Frist), sonst `null`. */
+  kaderHinweis?: string | null;
 };
 
 function spielerName(gameState: GameState, playerId: string): string {
@@ -231,5 +234,6 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
   const festGekauft = r2(
     zeilen.filter((z) => z.gruppe === "zugesagt" && (z.art === "kauf" || z.art === "angebot")).reduce((summe, z) => summe - (z.betrag ?? 0), 0),
   );
-  return { regelAktiv, zeilen, reserviert, festVerkauft, festGekauft, kasse, frei: kasse != null ? Math.max(0, r2(kasse + festVerkauft - reserviert)) : null };
+  return {
+    kaderHinweis: kaderAmWechselAktiv(gameState) ? kaderWechselHinweis(gameState, teamId) : null, regelAktiv, zeilen, reserviert, festVerkauft, festGekauft, kasse, frei: kasse != null ? Math.max(0, r2(kasse + festVerkauft - reserviert)) : null };
 }

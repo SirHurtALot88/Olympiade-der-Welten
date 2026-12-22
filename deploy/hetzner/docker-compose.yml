@@ -648,6 +648,8 @@ services:
       OLY_LISTEN_STIMMUNG: ${OLY_LISTEN_STIMMUNG:-}
       # vermittler-angebot (lib/resolve/vermittler-angebot.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERMITTLER_ANGEBOT: ${OLY_VERMITTLER_ANGEBOT:-}
+      # kader-am-wechsel (lib/resolve/kader-am-wechsel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KADER_AM_WECHSEL: ${OLY_KADER_AM_WECHSEL:-}
       # kauf-zusage (lib/resolve/kauf-zusage.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KAUF_ZUSAGE: ${OLY_KAUF_ZUSAGE:-}
       # abschluss-bestaetigung (lib/resolve/abschluss-bestaetigung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

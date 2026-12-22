@@ -84,7 +84,7 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
   const gebot = gebotText(angebot, zahl);
   const gegenZeile = gegenText(angebot, zahl);
   const gegen = gegenZeile ?? gebot;
-  const warnung = rolle === "verkaeufer" && offen ? verkaufsWarnung(input.gameState, angebot.verkaeuferTeamId) : null;
+  const warnung = rolle === "verkaeufer" && offen ? verkaufsWarnung(input.gameState, angebot.verkaeuferTeamId, angebot.playerId) : null;
   const warnSatz = warnung ? ` Achtung: ${warnung}` : "";
   // VERKAEUFER_WICHTIGKEIT: der Kaeufer erfaehrt, warum der Klub so viel verlangt.
   const warum = angebot.verkaeuferWichtigkeitSatz ? ` ${angebot.verkaeuferWichtigkeitSatz}` : "";

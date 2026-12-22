@@ -109,6 +109,7 @@ export default function VormerkListe(props: {
           ) : null}
           <div title="Kasse plus fest verkauft, minus Reserviertes"><span>Frei</span><b className={`t${(daten?.frei ?? 0) < 0 ? " minus" : ""}`}>{betragC(daten?.frei ?? null)}</b></div>
         </div>
+        {daten?.kaderHinweis ? <div className="hin w" data-testid="tm-vormerk-kader-warnung"><b>{daten.kaderHinweis}</b></div> : null}
         {zeilen.length === 0 ? (
           <div className="hin" data-testid="tm-vormerkliste-leer" title="Kauf, Verkauf und Verlängerung gehen jederzeit: ist gerade kein Fenster offen, läuft es im nächsten Fenster (Saisonmitte, Saisonwechsel), ohne Abschlag. Wer schon verhandelt hat, kommt genau zu den vereinbarten Konditionen.">
             Nichts zugesagt.

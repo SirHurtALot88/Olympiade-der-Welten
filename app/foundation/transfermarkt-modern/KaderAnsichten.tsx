@@ -24,6 +24,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag } from "@/lib/market/vormerk-anzeige";
 import { pronomen } from "@/lib/text/pronomen";
+import { kaderVerkaufsWarnung } from "@/lib/market/erwarteter-kader";
 import { kaderWarnung, vormerkSatz } from "@/lib/market/vormerk-regel";
 import { betragC, de, jeSpieltag } from "./tm-format";
 import { postJson, schreibKontext } from "./tm-daten";
@@ -165,7 +166,9 @@ export default function KaderAnsichten(props: Props) {
   const gewaehlt = sortiert.find((r) => r.playerId === wahl) ?? sortiert[0] ?? null;
   const gewaehltPr = pronomen(vormerkGameState?.players?.find((p) => p.id === gewaehlt?.playerId));
   // Mindestkader aus der gemeinsamen Regel des Spielstands (nie eine feste Zahl).
-  const kaderWarnText = kaderWarnung(vorschau?.rosterBefore, vormerkGameState ? pflichtKaderFuer(vormerkGameState) : props.kaderMin);
+  const kaderWarnText = vormerkGameState
+    ? kaderVerkaufsWarnung(vormerkGameState, teamId, gewaehlt?.playerId ?? null, vorschau?.rosterBefore, pflichtKaderFuer(vormerkGameState))
+    : kaderWarnung(vorschau?.rosterBefore, props.kaderMin);
   // SPIELERVERMITTLER (19.12.): Preisspanne des gewaehlten Spielers und die Vermittler-Auftraege des Teams.
   const vermittlung = useVermittler({
     aktiv: modus === "verkauf" && props.source === "sqlite" && Boolean(gewaehlt),

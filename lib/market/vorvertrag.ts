@@ -16,6 +16,7 @@ import { aufschlagBetrag, handgeldBonusFuer } from "@/lib/market/handgeld-aufsch
 import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
+import { kaderAmWechselAktiv, kaderBewegungenFuer, passtInKader } from "@/lib/market/erwarteter-kader";
 import { kaufReserviertGesamt, kiAntwortetFuer } from "@/lib/market/angebot-vorgang";
 import { vorvertragAltersGrenzeFuer } from "@/lib/market/vorvertrag-alter";
 import { previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
@@ -169,8 +170,18 @@ export function legeVorvertragAn(
   if (meine.some((v) => v.playerId === input.playerId)) return { ok: false, grund: "schon_angeboten" };
   if (meine.filter((v) => v.status === "offen").length >= VORVERTRAG.maxOffenJeTeam) return { ok: false, grund: "zu_viele_offene" };
   // Kaderplatz in der kommenden Saison: eigene auslaufende Vertraege zaehlen nicht mit, Zusagen und offene Angebote schon.
-  const bleibt = basis.rosters.filter((r) => r.teamId === input.zielTeamId && r.contractLength > 1).length;
-  if (bleibt + meine.length + 1 > getTeamPlayerMax(team)) return { ok: false, grund: "kader_voll" };
+  if (kaderAmWechselAktiv(basis)) {
+    // KADER_AM_WECHSEL (22.12.): zugesagte Abgaenge machen den Platz frei, zugesagte Zugaenge belegen ihn; darueber die Entwicklungsplaetze.
+    const bewegung = kaderBewegungenFuer(basis, input.zielTeamId);
+    const gehen = new Set(bewegung.abgaenge);
+    const amWechseltag = new Set(basis.rosters.filter((r) => r.teamId === input.zielTeamId && r.contractLength > 1 && !gehen.has(r.playerId)).map((r) => r.playerId));
+    for (const id of bewegung.zugaenge) amWechseltag.add(id);
+    for (const v of meine) amWechseltag.add(v.playerId);
+    if (!passtInKader(basis, input.zielTeamId, input.playerId, [...amWechseltag])) return { ok: false, grund: "kader_voll" };
+  } else {
+    const bleibt = basis.rosters.filter((r) => r.teamId === input.zielTeamId && r.contractLength > 1).length;
+    if (bleibt + meine.length + 1 > getTeamPlayerMax(team)) return { ok: false, grund: "kader_voll" };
+  }
   const gehalt = runde(input.gehalt);
   if (!vorstandGibtGehaltFrei(basis, input.zielTeamId, gehalt)) return { ok: false, grund: "vorstand_gehalt" };
   const aufschlag = aktivHandgeld ? aufschlagBetrag(input.handgeldAufschlag) : 0;

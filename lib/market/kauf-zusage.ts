@@ -7,6 +7,7 @@
  * Browser-tauglich: keine Abhängigkeit auf die Dienste, die kaufen.
  */
 import type { ContractShape, GameState, KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
+import { kaderAmWechselAktiv, kaderBewegungenFuer } from "@/lib/market/erwarteter-kader";
 import { mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -135,6 +136,14 @@ export function zusagenReserviert(gameState: GameState, teamId: string, ohnePlay
  * Fenster zuerst). `fuerFenster`: die neue Einigung läuft selbst erst im Fenster, dann zählen die Verkäufe auch ohne andere Zusagen.
  */
 export function kaderMitZusagen(gameState: GameState, teamId: string, kader: number, ohnePlayerId: string, fuerFenster: boolean): number {
+  // KADER_AM_WECHSEL (22.12.): laeuft die Einigung erst im Fenster, zaehlt alles Zugesagte (auch angenommene Angebote, Auslandsverkaeufe, Vorvertraege).
+  // Blosse Kauf-Vormerkungen ohne Einigung halten weiter keinen Platz frei.
+  if (fuerFenster && kaderAmWechselAktiv(gameState)) {
+    const bewegungen = kaderBewegungenFuer(gameState, teamId);
+    const nurVorgemerkt = new Set((gameState.seasonState.kaufVormerkungen ?? []).filter((v) => v.teamId === teamId && !v.zusage).map((v) => v.playerId));
+    const zugaenge = new Set(bewegungen.zugaenge.filter((id) => id !== ohnePlayerId && !nurVorgemerkt.has(id)));
+    return Math.max(0, kader + zugaenge.size - new Set(bewegungen.abgaenge).size);
+  }
   const zugesagt = zusagenReserviert(gameState, teamId, ohnePlayerId).kader;
   if (zugesagt === 0 && !fuerFenster) return kader;
   const verkaeufe = (gameState.seasonState.verkaufVormerkungen ?? []).filter((v) => v.teamId === teamId && !v.vermittler).length;

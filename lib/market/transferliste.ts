@@ -18,6 +18,7 @@
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { erwarteteKaderIds, kaderAmWechselAktiv, KI_OFFENE_LUECKEN } from "@/lib/market/erwarteter-kader";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -163,7 +164,11 @@ export function kiListenKandidaten(gameState: GameState, teamId: string): KiList
   const kern = new Set(nachMwAbsteigend.slice(0, TRANSFERLISTE_KERN).map((z) => z.eintrag.id));
   const ausserhalb = nachMwAbsteigend.filter((z) => !kern.has(z.eintrag.id) && !istUnverkaeuflich(gameState, z.eintrag.playerId));
 
-  const maxAbgabe = Math.max(0, zeilen.length - ziele.playerMin);
+  // KADER_AM_WECHSEL (22.12.): gerechnet auf den Kader am Wechseltag, ein Platz darf bis dahin offen sein.
+  const ueberMinimum = kaderAmWechselAktiv(gameState)
+    ? erwarteteKaderIds(gameState, teamId, { mitVielleicht: true }).size - (ziele.playerMin - KI_OFFENE_LUECKEN)
+    : zeilen.length - ziele.playerMin;
+  const maxAbgabe = Math.max(0, ueberMinimum);
   const ergebnis: KiListenKandidat[] = [];
   const nimm = (z: (typeof zeilen)[number], grund: TransferlisteGrund) => {
     if (ergebnis.length >= maxAbgabe || ergebnis.some((e) => e.activePlayerId === z.eintrag.id)) return;

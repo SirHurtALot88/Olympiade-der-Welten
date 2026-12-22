@@ -164,12 +164,24 @@ describe("Direktkauf beim Auslandsklub: Angebot und Fenster", () => {
 
   it("am Mindestkader gibt der Klub niemanden ab", () => {
     const min = rosterMinFuer(kaderMinPlusFuer(spielstand().gameState));
-    const { gameState, playerId, teamId } = spielstand(min);
+    const basis = spielstand(min);
+    const { playerId, teamId } = basis;
+    // Alte Regel: gefragt wird der heutige Kader.
+    const gameState: GameState = { ...basis.gameState, seasonState: { ...basis.gameState.seasonState, kaderAmWechsel: { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] } } };
     const persistence = inMemory(angenommen(gameState, teamId, playerId, 12));
     expect(fuehreAngeboteAus({ saveId: "s", persistence })).toMatchObject([{ ergebnis: "gescheitert", grund: "kader_am_minimum" }]);
     const nachher = persistence.getSaveById("s")!.gameState;
     expect(weltKlub(nachher).spieler).toHaveLength(min);
     expect(kasse(nachher, teamId)).toBeCloseTo(kasse(gameState, teamId), 2);
+  });
+
+  it("Kader am Wechsel: ein Platz darf bis zum Auffuellen offen sein, der zweite nicht", () => {
+    const min = rosterMinFuer(kaderMinPlusFuer(spielstand().gameState));
+    for (const [kader, ergebnis] of [[min, "ausgefuehrt"], [min - 1, "gescheitert"]] as const) {
+      const { gameState, playerId, teamId } = spielstand(kader);
+      const persistence = inMemory(angenommen(gameState, teamId, playerId, 12));
+      expect(fuehreAngeboteAus({ saveId: "s", persistence })).toMatchObject([{ ergebnis }]);
+    }
   });
 });
 
