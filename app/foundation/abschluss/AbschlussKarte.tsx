@@ -137,7 +137,8 @@ export function AbschlussKarte({
       </div>
       <div className="abk-fakten">
         <Zeile
-          was={verkauf ? "Du bekommst" : "Ablöse"}
+          // Vereinslose mit Preis gibt es nur in laufenden Spielen mit der alten Regel; Wortlaut wie im Verhandlungstisch.
+          was={verkauf ? "Du bekommst" : ansicht.klubVon === "vereinslos" && ansicht.abloese > 0 ? "Ablöse = Marktwert" : "Ablöse"}
           wert={ansicht.abloese > 0 ? `${betragC(ansicht.abloese)}${ansicht.zahlweise && /Rate/.test(ansicht.zahlweise) ? ` (${ansicht.zahlweise})` : ""}` : "ablösefrei"}
           ton={verkauf ? "plus" : undefined}
         />
