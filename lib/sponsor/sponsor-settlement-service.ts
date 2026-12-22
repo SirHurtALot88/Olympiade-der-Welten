@@ -250,7 +250,9 @@ export function applySponsorSettlement(input: {
     // FINANZEN JE SPIELTAG (22.11.): die Saisonbasis ist je Spieltag schon ausgezahlt — die Zeile "Saisonbasis" bucht
     // hier nur noch den Rest (im Normalfall 0). Rang und Sonderziel bleiben am Saisonende.
     const jeSpieltag = istJeSpieltagSaison(input.gameState);
-    const basisBereitsGebucht = jeSpieltag ? summeSpieltagBuchungen(input.gameState, team.teamId).sponsorBasis : 0;
+    // TV-KORREKTUR (22.12.): die Korrekturbuchung des letzten Spieltags ist Teil des festen Betrags und wird mit abgezogen (jeder Coin nur einmal).
+    const basisLedger = jeSpieltag ? summeSpieltagBuchungen(input.gameState, team.teamId) : null;
+    const basisBereitsGebucht = basisLedger ? roundCash(basisLedger.sponsorBasis + basisLedger.tvKorrektur) : 0;
     // RANG-ABSCHLAG (22.11.): die Rangpraemie ist je Spieltag zu 80 % vorgezahlt. Die Zeile "Tabellenplatz" bucht als
     // SCHLUSSAUSGLEICH nur noch Praemie(Endrang) minus Summe der Abschlaege (darf negativ sein, dann zieht sie ab).
     const rangBereitsGebucht = jeSpieltag ? summeSpieltagBuchungen(input.gameState, team.teamId).rangAbschlag : 0;
@@ -444,7 +446,7 @@ export function getSeasonSponsorCashByTeam(gameState: GameState): Map<string, nu
     for (const team of gameState.teams) {
       if (!hasSeasonEndPayoutLog(gameState, seasonId, team.teamId)) continue;
       const ledger = summeSpieltagBuchungen(gameState, team.teamId);
-      add(team.teamId, ledger.sponsorBasis + ledger.rangAbschlag);
+      add(team.teamId, ledger.sponsorBasis + ledger.rangAbschlag + ledger.tvKorrektur);
     }
   }
 

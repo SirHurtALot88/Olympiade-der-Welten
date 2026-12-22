@@ -90,6 +90,19 @@ export function kapitaensLageVon(gameState: GameState, teamId: string): Kapitaen
 
 export type KapitaensVorschlag = { kapitaen: Player; vize: Player | null; kapitaenProfil: KapitaensProfil; kombiniert: KapitaensProfil };
 
+/**
+ * FIT FUER DIE BINDE: der Stand VOR dem Spieltag. Wer sich AN diesem Spieltag verletzt, ist in D1 gelaufen und behaelt die Binde fuer den
+ * ganzen Spieltag -- so hat der Arena-Vorlauf beide Disziplinen gerechnet. Ohne das wechselte die Binde nach der Buchung von D1 zum Vize,
+ * und D2 passte nicht mehr zum Vorlauf (`arena_eingabe_divergenz`). Verletzungen aus Vorspieltagen und Kartensperren zaehlen wie bisher.
+ */
+function istFuerBindeFit(gameState: GameState, playerId: string, teamId: string, matchdayId: string): boolean {
+  if (istEinsetzbar(gameState, playerId, teamId, matchdayId)) return true;
+  const eintraege = gameState.seasonState.playerAvailabilityState ?? [];
+  const ohneHeute = eintraege.filter((e) => !(e.playerId === playerId && e.injuredAtMatchdayId === matchdayId));
+  if (ohneHeute.length === eintraege.length) return false;
+  return istEinsetzbar({ ...gameState, seasonState: { ...gameState.seasonState, playerAvailabilityState: ohneHeute } }, playerId, teamId, matchdayId);
+}
+
 const vorschlagCache = new WeakMap<object, Map<string, KapitaensVorschlag | null>>();
 
 /**
@@ -111,7 +124,7 @@ export function kapitaensVorschlag(gameState: GameState, teamId: string, opts: {
     return null;
   }
   const md = naechsterSpieltag(gameState);
-  const fit = (p: Player) => (md ? istEinsetzbar(gameState, p.id, teamId, md) : true);
+  const fit = (p: Player) => (md ? istFuerBindeFit(gameState, p.id, teamId, md) : true);
   const gewichte = kapitaensGewichte(kapitaensLageVon(gameState, teamId));
   const profile = kader.map((p) => ({ p, profil: kapitaensProfilVon(gameState, teamId, p), fit: fit(p) }));
   // PERSOENLICHKEIT (16.12., Chris: Fuehrung fliesst in die Kapitaenswahl): mit Regel "neu" zaehlt der Zuschlag aus Fuehrung (und halb Teamgeist)
@@ -208,7 +221,7 @@ function rechneBinde(gameState: GameState, teamId: string, md: string | null): K
     vize = v.vize;
     vorschlag = true;
   }
-  const fit = (p: Player | null) => Boolean(p) && (md ? istEinsetzbar(gameState, p!.id, teamId, md) : true);
+  const fit = (p: Player | null) => Boolean(p) && (md ? istFuerBindeFit(gameState, p!.id, teamId, md) : true);
   let traeger: Player | null = kapitaen && fit(kapitaen) ? kapitaen : null;
   let vertretung = false;
   if (!traeger && vize && (fit(vize) || !kapitaen)) {

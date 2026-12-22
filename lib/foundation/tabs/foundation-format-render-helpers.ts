@@ -496,6 +496,8 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   in_season_renewal_min_length_2: "Mitten in der Saison zählt die laufende Saison mit — eine Verlängerung braucht mindestens 2 Saisons.",
   in_season_renewal_already_done: "Dieser Spieler wurde in dieser Saison schon verlängert — einmal je Spieler und Saison.",
   in_season_renewal_draft_s1: "Draft-Picks haben in Saison 1 feste Konditionen — verhandelt wird erst am Ende von Saison 1.",
+  vorvertrag_unterschrieben: "Er hat schon woanders zugesagt und wechselt zum Saisonende ablösefrei.",
+  vorvertrag_besseres_angebot: "Er hat ein besseres Angebot von einem anderen Klub. Mehr Gehalt nötig.",
   in_season_renewal_season_over: "Alle Spieltage sind gespielt — die Entscheidung fällt im Saisonende-Fenster.",
   in_season_renewal_disabled: "Verlängern mitten in der Saison ist abgeschaltet — es geht im Saisonende-Fenster.",
   in_season_renewal_window: "Verlängerung mitten in der Saison: gilt ab dem nächsten Spieltag.",

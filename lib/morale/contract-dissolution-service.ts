@@ -33,6 +33,7 @@ import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermark
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import { istVertragAmAuslaufen } from "@/lib/contracts/roster-contract-status";
+import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import { aufloesungOhneMarktwertAktivFuer } from "@/lib/resolve/aufloesung-ohne-marktwert";
 import { legeAbfindungsPlanAn, offeneSpieltageFuer, zahlungFuer, type AufloesungsZahlung } from "@/lib/finance/abfindungs-raten";
 import { vertragAufloesenAktivFuer } from "@/lib/resolve/vertrag-aufloesen";
@@ -331,7 +332,7 @@ export function priceDissolution(
 
   // Der offene Rest-Buyout wie beim regulaeren Verkauf: das laufende Vertragsjahr ist zum
   // Saisonende gespielt, uebrig bleiben die Folgejahre.
-  const remaining = Math.max(0, (rosterEntry.contractLength ?? 0) - 1);
+  const remaining = offeneFolgejahre(gameState, rosterEntry.contractLength);
   const openBuyout = roundMoney(remaining * (rosterEntry.salary ?? 0));
 
   const waiverShare = resolveDissolutionWaiverShare({
@@ -350,6 +351,14 @@ export function priceDissolution(
     waiverShare: Number(waiverShare.toFixed(4)),
     ohneMarktwert,
   };
+}
+
+/**
+ * Die Vertragsjahre nach der laufenden Saison. Vor der Saisonende-Alterung zaehlt die Laufzeit die laufende Saison mit (deshalb minus eins);
+ * danach ist jedes gezaehlte Jahr noch offen. Ohne die Unterscheidung kostete eine Aufloesung am Saisonende ein Jahr zu wenig.
+ */
+export function offeneFolgejahre(gameState: GameState, contractLength: number | null | undefined): number {
+  return Math.max(0, (contractLength ?? 0) - (gameState.season && hasSeasonEndContractTickApplied(gameState) ? 0 : 1));
 }
 
 type DecisionInput = {

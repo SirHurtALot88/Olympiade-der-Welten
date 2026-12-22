@@ -10,6 +10,7 @@
  *  - Der Finanzwert (Team-Matrix) kommt hier nirgends vor (Entscheidung 5: reiner Hintergrundwert, gilt fuer alle Seiten).
  *  - Keine Rollen-Etiketten (Entscheidung 7).
  */
+import { auslandKlubName } from "@/lib/market/ausland-direktkauf";
 import type { GameState, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { stufenSchwellenAusPool, type StufenSchwellenSpalte } from "@/lib/foundation/stufen-farbe";
 
@@ -167,7 +168,7 @@ export function wegText(source: string | null | undefined, phase: string | null 
  */
 export function transferZeilen(gameState: GameState, teamId: string, seasonId?: string | null): TransferZeile[] {
   const saisonId = seasonId ?? gameState.season?.id;
-  const teamName = (id: string | null) => (id ? (gameState.teams.find((t) => t.teamId === id)?.name ?? id) : "Freier Markt");
+  const teamName = (id: string | null) => (id ? (gameState.teams.find((t) => t.teamId === id)?.name ?? auslandKlubName(id) ?? id) : "Freier Markt");
   const tagVon = (id: string | null | undefined): number | null => {
     if (!id) return null;
     const n = /(\d+)$/.exec(id);

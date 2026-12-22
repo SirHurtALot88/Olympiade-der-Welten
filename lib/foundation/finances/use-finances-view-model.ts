@@ -178,7 +178,7 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
     (gameState.seasonState.sponsorPayoutLogs ?? []).some(
       (log) => log.seasonId === gameState.season.id && log.teamId === teamId && log.phase === "season_end",
     )
-      ? summeSpieltagBuchungen(gameState, teamId).sponsorBasis
+      ? summeSpieltagBuchungen(gameState, teamId).sponsorBasis + summeSpieltagBuchungen(gameState, teamId).tvKorrektur
       : 0;
   const basisKomponenteJeSpieltag =
     basisJeSpieltag > 0

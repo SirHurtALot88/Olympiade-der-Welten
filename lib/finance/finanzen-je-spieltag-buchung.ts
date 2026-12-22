@@ -20,7 +20,10 @@ import {
   runde1,
   spieltageDerSaison,
   teileJahresbetrag,
+  tvGeldBuchungsStand,
 } from "@/lib/finance/finanzen-je-spieltag";
+import { tvGeldSpieltagAktivFuer } from "@/lib/resolve/tv-geld-spieltag";
+import { ligageldLaufendJahr, ligageldWertungAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { bereiteArenaBuchung } from "@/lib/arena/arena-stand";
 import { bucheKreditRaten } from "@/lib/finance/kredit-raten";
 import { bucheAbfindungsRaten } from "@/lib/finance/abfindungs-raten";
@@ -92,6 +95,16 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
     const j = jahresbetraegeEinesTeams(gameState, team.teamId, index);
     const gehalt = teileJahresbetrag(j.gehalt, n, rest0.gehalt);
     const sponsor = teileJahresbetrag(j.sponsorBasis, n, rest0.sponsorBasis);
+    // TV-GELD JE SPIELTAG (22.12., Stempel `tvGeldSpieltag`): der TV-Anteil steckt in `sponsorBasis` und wird hier mit ausgewiesen; am letzten Spieltag kommt die Korrektur auf den
+    // Anspruch nach Endtabelle dazu (`ligageldLaufendJahr` vor der Buchung der Korrektur = Anspruch nach der Tabelle dieses Spieltags).
+    const tvAktiv = tvGeldSpieltagAktivFuer(gameState, matchdayId) && ligageldWertungAktiv(gameState);
+    const tvJahr = tvAktiv ? ligageldLaufendJahr(gameState, team.teamId) : 0;
+    const tv = teileJahresbetrag(tvJahr, n, rest0.tvGeld ?? 0);
+    let tvKorrektur: number | null = null;
+    if (tvAktiv && index === n) {
+      const stand = tvGeldBuchungsStand(gameState, team.teamId);
+      if (stand.vollstaendig) tvKorrektur = runde1(tvJahr - stand.summe - tv.betrag);
+    }
     const einnahme = teileJahresbetrag(j.gebaeudeEinnahme, n, rest0.gebaeudeEinnahme);
     const unterhalt = teileJahresbetrag(j.gebaeudeUnterhalt, n, rest0.gebaeudeUnterhalt);
     // MARKETING (22.11.): Teammarke + Team-Anteile zu 1/N, immer >= 0. Ohne gueltige Regel 0 (die Zeile traegt dann kein Feld).
@@ -106,7 +119,7 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
     const ticketsBetrag = arena ? runde1(ticketsRoh) : 0;
     const ticketsRest = arena ? ticketsRoh - ticketsBetrag : (rest0.tickets ?? 0);
     const dauerkarten = arenaTeil?.dauerkarten ?? 0;
-    const delta = runde1(-gehalt.betrag + sponsor.betrag + einnahme.betrag - unterhalt.betrag + rangAbschlag + marketing.betrag + ticketsBetrag + dauerkarten);
+    const delta = runde1(-gehalt.betrag + sponsor.betrag + einnahme.betrag - unterhalt.betrag + rangAbschlag + marketing.betrag + ticketsBetrag + dauerkarten + (tvKorrektur ?? 0));
     neue.push({
       id: spieltagBuchungsId(seasonId, matchdayId, team.teamId),
       seasonId,
@@ -123,6 +136,8 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
       ...(j.marketing > 0 || marketing.betrag !== 0 ? { marketing: marketing.betrag } : {}),
       ...(ticketsBetrag !== 0 ? { tickets: ticketsBetrag } : {}),
       ...(dauerkarten !== 0 ? { dauerkarten } : {}),
+      ...(tvAktiv ? { tvGeld: tv.betrag } : {}),
+      ...(tvKorrektur != null ? { tvKorrektur } : {}),
       cashDelta: delta,
       rest: {
         gehalt: gehalt.rest,
@@ -131,6 +146,7 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
         gebaeudeUnterhalt: unterhalt.rest,
         ...(j.marketing > 0 || marketing.betrag !== 0 ? { marketing: marketing.rest } : {}),
         ...(arena ? { tickets: ticketsRest } : {}),
+        ...(tvAktiv ? { tvGeld: tv.rest } : {}),
       },
       createdAt: jetzt,
     });

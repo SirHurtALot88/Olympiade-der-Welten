@@ -7,13 +7,14 @@
  *
  * EINE Rechenstelle: Vorschau, Buchung (`transfermarkt-local-service`) und die Planer der KI (organic squad, Marktplan) lesen `marktAbgabeFuer`. Reine Funktionen, keine IO.
  */
-import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
+import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { offeneSpieltageFuer } from "@/lib/finance/abfindungs-raten";
-import { istJeSpieltagSaison, spieltageDerSaison } from "@/lib/finance/finanzen-je-spieltag";
+import { istJeSpieltagSaison, spieltageDerSaison, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { resolveElapsedContractSeasonsForBuyout } from "@/lib/market/contract-buyout-season-window";
 import { resolveOpenSalaryYearsForRoster } from "@/lib/market/transfermarkt-sell-proceeds";
 import { abgabeAufloesungAktivFuer } from "@/lib/resolve/abgabe-aufloesung";
+import { abgangsRegelnAktivFuer } from "@/lib/resolve/abgangs-regeln";
 import { abfindungAnteilFuer, vertragAufloesenAktivFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { ABFINDUNG_FAKTOR } from "@/lib/schatten/schatten-parameter";
@@ -30,6 +31,8 @@ type Vertrag = Pick<RosterEntry, "teamId" | "contractLength" | "yearlySalarySche
  */
 export function aufloesungsJahreFuer(gameState: GameState, rosterEntry: Vertrag): number[] {
   const anteil = abfindungAnteilFuer(gameState);
+  // Ein ausgelaufener Vertrag kostet nichts.
+  if ((rosterEntry.contractLength ?? 0) <= 0) return [];
   const offeneJahre = resolveOpenSalaryYearsForRoster({ rosterEntry, gameState });
   // Nach der Vertragsalterung am Saisonende oder nach dem Gehaltsabzug der Saison steht die laufende Saison nicht mehr aus: alle Zeilen sind Folgejahre.
   const laufendeBezahlt = hasSeasonEndContractTickApplied(gameState) || resolveElapsedContractSeasonsForBuyout({ gameState, teamId: rosterEntry.teamId }) === 1;
@@ -59,13 +62,32 @@ export function aufloesungsKostenFuer(gameState: GameState | null | undefined, r
   return { abfindung: runde(jahre.reduce((a, x) => a + x, 0)), jahre, anteil: abfindungAnteilFuer(gameState) };
 }
 
-/** Die Abfindung: `ABFINDUNG_FAKTOR` (0,5) x Restgehalt aller offenen Vertragsjahre, das Restgehalt zaehlt mindestens ein halbes Jahresgehalt. */
+/**
+ * Die Abfindung: `ABFINDUNG_FAKTOR` (0,5) x Restgehalt aller offenen Vertragsjahre, das Restgehalt zaehlt mindestens ein halbes Jahresgehalt.
+ * Stempel `abgangsRegeln` (nur neue Spiele): ein ausgelaufener Vertrag kostet nichts, vom laufenden Jahr zaehlt nur das noch nicht gezahlte Gehalt,
+ * und die Untergrenze entfaellt.
+ */
 export function abfindungFuer(gameState: GameState | null | undefined, rosterEntry: Pick<RosterEntry, "teamId" | "contractLength" | "yearlySalarySchedule" | "salary" | "contractShape">): number {
   const neu = aufloesungsKostenFuer(gameState, rosterEntry);
   if (neu) return neu.abfindung;
+  const neueRegel = abgangsRegelnAktivFuer(gameState);
+  if (neueRegel && (rosterEntry.contractLength ?? 0) <= 0) return 0;
   const gehalt = Math.max(0, Number.isFinite(rosterEntry.salary) ? Number(rosterEntry.salary) : 0);
-  const offen = resolveOpenSalaryYearsForRoster({ rosterEntry, gameState: gameState ?? null }).reduce((summe, jahr) => summe + jahr, 0);
-  return runde(ABFINDUNG_FAKTOR * Math.max(offen, 0.5 * gehalt));
+  const jahre = resolveOpenSalaryYearsForRoster({ rosterEntry, gameState: gameState ?? null });
+  if (neueRegel && gameState && jahre.length > 0) jahre[0] = jahre[0]! * nochNichtGezahlterAnteil(gameState, rosterEntry.teamId);
+  const offen = jahre.reduce((summe, jahr) => summe + jahr, 0);
+  return runde(ABFINDUNG_FAKTOR * (neueRegel ? offen : Math.max(offen, 0.5 * gehalt)));
+}
+
+/**
+ * Anteil des ersten offenen Vertragsjahres, der noch nicht gezahlt ist. Nur in einer Saison mit Gehalt je Spieltag und solange dieses erste Jahr
+ * die laufende Saison ist: nach der Vertragsalterung bzw. nach dem Gehaltsabzug steht dort schon das naechste Jahr, das ganz offen ist.
+ */
+function nochNichtGezahlterAnteil(gameState: GameState, teamId: string): number {
+  if (!istJeSpieltagSaison(gameState) || hasSeasonEndContractTickApplied(gameState)) return 1;
+  if (resolveElapsedContractSeasonsForBuyout({ gameState, teamId }) !== 0) return 1;
+  const n = spieltageDerSaison(gameState);
+  return n > 0 ? Math.max(0, n - summeSpieltagBuchungen(gameState, teamId).anzahl) / n : 1;
 }
 
 /**

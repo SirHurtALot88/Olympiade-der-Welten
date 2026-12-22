@@ -185,13 +185,13 @@ function berechne(gameState: GameState, teamId: string): SponsorCashStand {
   spieltage.forEach((b, i) => {
     const n = Math.max(1, b.matchdayCount);
     ledgerBisher += b.sponsorBasis;
-    // Ohne TV-Gelder ist die ganze Buchung Sponsor; sonst der feste Teil zu 1/N, hoechstens die Buchung selbst.
-    const bis = tvRoh ? Math.min(ledgerBisher, r1((garantie * (i + 1)) / n)) : ledgerBisher;
+    // Ohne TV-Gelder ist die ganze Buchung Sponsor. Mit ausgewiesenem TV-Anteil (Stempel `tvGeldSpieltag`) gilt genau dieser, sonst der feste Teil zu 1/N, hoechstens die Buchung selbst.
+    const bis = b.tvGeld != null ? r1(sockelBisher + b.sponsorBasis - b.tvGeld) : tvRoh ? Math.min(ledgerBisher, r1((garantie * (i + 1)) / n)) : ledgerBisher;
     const sponsor = r1(bis - sockelBisher);
     sockelBisher = bis;
-    buchungen.push({ spieltag: b.matchdayIndex, sponsor: r1(sponsor + (b.rangAbschlag ?? 0)), tv: r1(b.sponsorBasis - sponsor) });
+    buchungen.push({ spieltag: b.matchdayIndex, sponsor: r1(sponsor + (b.rangAbschlag ?? 0)), tv: r1(b.sponsorBasis - sponsor + (b.tvKorrektur ?? 0)) });
   });
-  const tvAusSpieltagen = tvRoh ? r1(ledger.sponsorBasis - sockelBisher) : 0;
+  const tvAusSpieltagen = tvRoh ? r1(ledger.sponsorBasis - sockelBisher + ledger.tvKorrektur) : 0;
 
   const tvLogs = r1(logs.filter((l) => keyAus(l.componentId) === "preisgeld").reduce((a, l) => a + l.cashDelta, 0));
   const vertragLogs = r1(logs.filter((l) => keyAus(l.componentId) !== "preisgeld").reduce((a, l) => a + l.cashDelta, 0));

@@ -856,6 +856,10 @@ describe("transfermarkt local service", () => {
     expect(nach.teams[0]!.cash).toBe(0);
     expect(nach.seasonState.abfindungsRaten?.[0]?.gesamt).toBe(vorschau.aufloesung?.abfindung);
     expect(nach.transferHistory[0]).toMatchObject({ aufloesung: true, buyoutCost: vorschau.aufloesung?.abfindung });
+    // wer aufgeloest wird, ist fuer diese Saison gesperrt (sonst koennte man ihn sofort billiger zurueckholen)
+    const { isPlayerTransferBuyBlocked } = await import("@/lib/market/transfer-sold-cooldown");
+    expect(nach.transferHistory[0]).toMatchObject({ transferType: "sell", fromTeamId: "A-A", seasonId: nach.season.id });
+    expect(isPlayerTransferBuyBlocked({ gameState: nach, playerId: nach.transferHistory[0]!.playerId })).toBe(true);
   });
 
   it("blocks local sells during an active unresolved season", async () => {
