@@ -9,6 +9,7 @@ import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { fanBilanzAddiere, wendeFanGruendeAn } from "@/lib/arena/fan-modell";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { EreignisAntwort, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
 
@@ -100,7 +101,7 @@ export function bucheMoral(gameState: GameState, spielerIds: string[], punkte: n
 
 function merkeZumVerkaufVor(gameState: GameState, eintrag: EreignisEintrag, playerId: string, saveId: string): GameState {
   const marken = gameState.seasonState.transferSellMarkers ?? [];
-  if (marken.some((m) => m.teamId === eintrag.teamId && m.playerId === playerId)) return gameState;
+  if (istUnverkaeuflich(gameState, playerId) || marken.some((m) => m.teamId === eintrag.teamId && m.playerId === playerId)) return gameState;
   const vertrag = gameState.rosters.find((r) => r.teamId === eintrag.teamId && r.playerId === playerId);
   if (!vertrag) return gameState;
   const marke: TransferSellMarkerEntry = {

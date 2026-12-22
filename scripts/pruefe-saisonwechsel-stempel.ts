@@ -145,6 +145,7 @@ import { draftGehaltRahmenFuer } from "@/lib/resolve/draft-gehalt-rahmen";
 import { vorstandReglerFuer } from "@/lib/resolve/vorstand-regler";
 import { draftGeldFuer } from "@/lib/resolve/draft-geld";
 import { auslandKaderFuer } from "@/lib/resolve/ausland-kader";
+import { kaderNachBedarfFuer } from "@/lib/resolve/kader-nach-bedarf";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
 import { gebaeudeUeberschussFuer } from "@/lib/resolve/gebaeude-ueberschuss";
 import { gebaeudeArtenFuer } from "@/lib/resolve/gebaeude-arten";
@@ -162,6 +163,7 @@ import { tvGeldSpieltagFuer } from "@/lib/resolve/tv-geld-spieltag";
 import { handgeldAufschlagFuer } from "@/lib/resolve/handgeld-aufschlag";
 import { verletzungsQuoteFuer } from "@/lib/resolve/verletzungs-quote";
 import { vertrauenAktuellFuer } from "@/lib/resolve/vertrauen-aktuell";
+import { auslandsVerletzungenFuer } from "@/lib/resolve/auslands-verletzungen";
 import { vkWegFuer } from "@/lib/resolve/vk-weg";
 import { kaufHaltbarFuer } from "@/lib/resolve/kauf-haltbar";
 import { gehaltPufferFuer } from "@/lib/resolve/gehalt-puffer";
@@ -171,6 +173,7 @@ import { angebotsStreuungFuer } from "@/lib/resolve/angebots-streuung";
 import { vermittlerAngebotRegelFuer } from "@/lib/resolve/vermittler-angebot";
 import { listenStimmungFuer } from "@/lib/resolve/listen-stimmung";
 import { kaeuferEinstiegFuer } from "@/lib/resolve/kaeufer-einstieg";
+import { normalPreisFuer } from "@/lib/resolve/normal-preis";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
 import { kiAngeboteFuer } from "@/lib/resolve/ki-angebote";
 import { kiOhneTauschFuer } from "@/lib/resolve/ki-ohne-tausch";
@@ -178,6 +181,7 @@ import { wechselGehaltFuer } from "@/lib/resolve/wechsel-gehalt";
 import { auslandDirektkaufFuer } from "@/lib/resolve/ausland-direktkauf";
 import { kiDirektAuslandFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { auslandMarktFuer } from "@/lib/resolve/ausland-markt";
+import { kaufBedarfFuer } from "@/lib/resolve/kauf-bedarf";
 import { auslandLohnFuer } from "@/lib/resolve/ausland-lohn";
 import { kiKlubWissenFuer } from "@/lib/resolve/ki-klub-wissen";
 import { kaderTrainingFuer } from "@/lib/resolve/kader-training";
@@ -395,6 +399,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("verletzungsQuote", "verletzungsQuote", verletzungsQuoteFuer(gs, md)),
     z("laufzeitPlan", "laufzeitPlan", laufzeitPlanFuer(gs, md)),
     z("verlaengerungPlan", "verlaengerungPlan", verlaengerungPlanFuer(gs, md)),
+    z("auslandsVerletzungen", "auslandsVerletzungen", auslandsVerletzungenFuer(gs, md)),
     z("vkWeg", "vkWeg", vkWegFuer(gs, md)),
     z("kaufHaltbar", "kaufHaltbar", kaufHaltbarFuer(gs, md)),
     z("gehaltPuffer", "gehaltPuffer", gehaltPufferFuer(gs, md)),
@@ -404,6 +409,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kaeuferEinstieg", "kaeuferEinstieg", kaeuferEinstiegFuer(gs, md)),
     z("listenStimmung", "listenStimmung", listenStimmungFuer(gs, md)),
     z("vermittlerAngebot", "vermittlerAngebot", vermittlerAngebotRegelFuer(gs, md)),
+    z("normalPreis", "normalPreis", normalPreisFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
     z("kiAngebote", "kiAngebote", kiAngeboteFuer(gs, md)),
     z("kiOhneTausch", "kiOhneTausch", kiOhneTauschFuer(gs, md)),
@@ -411,6 +417,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("auslandDirektkauf", "auslandDirektkauf", auslandDirektkaufFuer(gs, md)),
     z("kiDirektAusland", "kiDirektAusland", kiDirektAuslandFuer(gs, md)),
     z("auslandMarkt", "auslandMarkt", auslandMarktFuer(gs, md)),
+    z("kaufBedarf", "kaufBedarf", kaufBedarfFuer(gs, md)),
     z("auslandLohn", "auslandLohn", auslandLohnFuer(gs, md)),
     z("kiKlubWissen", "kiKlubWissen", kiKlubWissenFuer(gs, md)),
     z("kaderTraining", "kaderTraining", kaderTrainingFuer(gs, md)),
@@ -431,6 +438,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vorstandRegler", "vorstandRegler", vorstandReglerFuer(gs, md)),
     z("draftGeld", "draftGeld", draftGeldFuer(gs, md)),
     z("auslandKader", "auslandKader", auslandKaderFuer(gs, md)),
+    z("kaderNachBedarf", "kaderNachBedarf", kaderNachBedarfFuer(gs, md)),
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
     z("sponsorOhneRang", "sponsorOhneRang", sponsorOhneRangFuer(gs, md)),
     z("sponsorScheinZiel", "sponsorScheinZiel", sponsorScheinZielFuer(gs, md)),

@@ -38,7 +38,7 @@ import { kaderGrenzenFuer } from "@/lib/resolve/kader-regel";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
-import { beantworteAuslandsAngebot, kiAntwortAufAngebot, vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
+import { auslandsPlanEinnahmen, beantworteAuslandsAngebot, kiAntwortAufAngebot, vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
 import { bereiteKaeufer, pruefeKaufMitSicht } from "@/lib/schatten/auslands-kern";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { auslandsPreisFuerSpieler } from "@/lib/schatten/auslands-preis";
@@ -580,7 +580,7 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
         const klub = gs.schattenWelt.teams.find((t: any) => t.id === klubId);
         const stamm = stammVon.get(klubId);
         if (!klub || !stamm) return [];
-        const sicht = bereiteKaeufer({ team: klub, stamm, mwVon: w.mw, unserBestes6: bezug, bremse });
+        const sicht = bereiteKaeufer({ team: klub, stamm, mwVon: w.mw, unserBestes6: bezug, bremse, einnahmenPlan: auslandsPlanEinnahmen(gs).get(klub.id) });
         const geprueft = liga.map((e: any) => {
           const preis = r1(auslandsPreisFuerSpieler(e.mw, klub.k, 0, vkWegAktivFuer(gs)));
           const p = pruefeKaufMitSicht(sicht, e.mw, preis);

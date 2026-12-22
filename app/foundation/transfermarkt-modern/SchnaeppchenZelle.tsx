@@ -27,7 +27,7 @@ export default function SchnaeppchenZelle({ info, verschleiert = false }: { info
   }
   return (
     // MARKTWERT-NEBEL (Chris 21.12.): bei verschleiertem Marktwert zeigt die Zelle nur das Verhaeltnis; Richtpreis in C und Marktwert im Hover wuerden die Spanne aufheben.
-    <span className={`re sn${klasse ? ` ${klasse}` : ""}`} title={verschleiert ? "Richtpreis geteilt durch Marktwert. Die Beträge bleiben verschleiert, bis du den Spieler besser kennst; genau nennt sie die Verhandlung." : info.hover} data-testid="tm-schnaeppchen">
+    <span className={`re sn${klasse ? ` ${klasse}` : ""}`} title={verschleiert ? "Verkaufswert heute geteilt durch Marktwert. Die Beträge bleiben verschleiert, bis du den Spieler besser kennst; genau nennt sie die Verhandlung." : info.hover} data-testid="tm-schnaeppchen">
       <b className="t">{info.schnaeppchen == null ? "frei" : `${de(info.schnaeppchen, 2)}×`}</b>
       {verschleiert ? null : <small>{info.wunschpreis != null ? "Wunsch " : ""}{de(info.richtpreis, 1)} C</small>}
     </span>

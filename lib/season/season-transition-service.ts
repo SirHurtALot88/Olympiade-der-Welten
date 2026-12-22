@@ -11,6 +11,7 @@ import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreVerlaengerungVormerkungenAus } from "@/lib/contracts/verlaengerung-vormerkung";
 import { transferImmerAktiv } from "@/lib/market/vormerk-regel";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
+import { fuehreNachkaufNachAusland } from "@/lib/ai/nachkauf-nach-ausland";
 import type { GamePhase, GameState, SeasonTransitionState } from "@/lib/data/olyDataTypes";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
 import { runTransferWindowSession } from "@/lib/ai/ai-transfer-window-session-service";
@@ -783,6 +784,8 @@ export async function advanceSeasonTransitionStep(
         gesammeltSpeichern(save.saveId, () => {
           auslandsWechsel += fuehreAuslandsKaufRunde({ saveId: save.saveId, persistence }).length;
           auslandsWechsel += fuehreAuslandsWechselFensterAus({ saveId: save.saveId, persistence }).neu;
+          // KAUF_BEDARF: wer eben ans Ausland verkauft hat, sucht noch in diesem Fenster Ersatz (lib/ai/nachkauf-nach-ausland.ts).
+          auslandsWechsel += fuehreNachkaufNachAusland({ saveId: save.saveId, persistence });
         });
       }
       // FESTE VERKÄUFE (22.12.): Einigungen, die auf einen angenommenen Verkauf gewartet haben, jetzt wo er gebucht ist.
