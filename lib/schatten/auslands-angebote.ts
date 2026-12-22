@@ -61,7 +61,7 @@ import { kaufRolle } from "@/lib/schatten/kauf-rolle";
 import { lohnFaktorLand } from "@/lib/schatten/lohn-land";
 import { fremdeWerte } from "@/lib/schatten/fremde-werte";
 import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
-import { auslandsEinnahmen, gehaltZiel, landLohnWirkt, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
+import { auslandsEinnahmen, gehaltZiel, landLohnWirkt, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, schattenNachruecken, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
 import { abgangsRegelnAktivFuer } from "@/lib/resolve/abgangs-regeln";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { auslandsAbgabeMindestKader } from "@/lib/market/ki-direkt-ausland";
@@ -664,7 +664,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
         fremdMwVon: fremdeWerte(mwFunktion(zustand)),
         abgabeMindestKader: auslandsAbgabeMindestKader(zustand),
       }));
-      return mitLohnKlassen(zustand, () => schattenGuteFreieAmFenster({
+      const frei = mitLohnKlassen(zustand, () => schattenGuteFreieAmFenster({
         welt: handel.welt,
         stamm: SCHATTEN_STAMM,
         mwVon: mwFunktion(zustand),
@@ -677,6 +677,16 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
         selbstAngebot: selbstAngebotAuslandFuer(zustand),
         buchung: auslandBuchungFuer(zustand),
         passung: baueSchattenPassung(zustand),
+      }));
+      return mitLohnKlassen(zustand, () => schattenNachruecken({
+        welt: frei,
+        stamm: SCHATTEN_STAMM,
+        freiePool: freieNach(zustand, frei),
+        saison,
+        kennung: `${saison}:mitte`,
+        seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
+        bremse: schattenBremseFuer(zustand),
+        buchung: auslandBuchungFuer(zustand),
       }));
     });
     // KADER_SICHERUNG: nach dem Fenster steht auch im Ausland jeder Klub bei mindestens 12.

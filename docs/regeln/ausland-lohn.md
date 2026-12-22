@@ -2,6 +2,8 @@
 
 **Chris 22.12. 12:33:** „wtf wir hatten doch gesagt die zahlen die selben gehälter und machen die selben verhandlungen wie der menschliche spieler?“
 **Chris 22.12. 12:34:** „der lohn reglre sollte gerade in aurelien teurer sein! und in dem anderen land auch etwas teurer und den 2 schwachen dann günstiger - damit die teams dort überleben“
+**Chris 22.12. 14:19 MEZ:** „zur not kannst du aurelien noch etwas mehr startbudget geben in L1 und L2 wenn es hilft? genauso mit dem 2. land?“
+**Chris 22.12. 14:19 MEZ:** „die beiden top ligen würde ich erwarten dass die meisten teams ihre slots ordnetlich voll machen und inkl der 2 jugendpsieler im schnitt locker auf 16+ komme“
 
 Die Zahlen unten sind eine Entscheidung des Koordinators nach dieser Vorgabe, keine Zahlen von Chris. Sie sind Stellschrauben.
 
@@ -18,6 +20,13 @@ Die Zahlen unten sind eine Entscheidung des Koordinators nach dieser Vorgabe, ke
 
 Braucht `auslandGeld`. **Nur neue Spiele**; Rückweg `OLY_AUSLAND_LOHN=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`.
 
+## Volle Kader (Nachrücken)
+
+- Nach der Erstverteilung und am Ende jedes Fensters (Saisonwechsel und Saisonmitte, nach Handel und guten Freien) holt reihum jeder Klub unter seinem Zielkader den billigsten freien Spieler, den er bezahlen kann (`rueckeNach`, `schattenNachruecken`). Keine Rollen, Höchstkader bleibt 18.
+- Aurelien und Solmara dürfen dabei mit der Gehaltssumme 15 % über den üblichen Rahmen (`LAND_BREITE_ZUSCHLAG`), Brumeval und Vesperia nicht. Startgeld und TV-Geld bleiben unverändert.
+- Gemessen am 22.12. (nur Auslandswelt, unsere Liga steht still, ohne neue Jugendspieler), Kader im Schnitt, Liga 1: Start AUR 16,4 / SOL 16,5, nach Saison 1 16,4 / 16,1, nach Saison 2 15,8 / 15,9, ab Saison 3 16,3 bis 16,9. In Saison 2 ist kein freier Spieler mehr übrig; das Loch dort kommt von der Spielerzahl, nicht vom Geld.
+- Bezahlbar in Saison 2: Gehalt zu festen Einnahmen AUR 86 %, SOL 83 %, kein Klub im Minus. Über 10 Saisons höchstens 2 Klubs gleichzeitig im Minus. Stärke Liga 1 zu uns beim Start unverändert (AUR 1,72, SOL 1,31).
+
 ## Messen
 
 `OLY_GELD_DB=<Kopie eines Stands direkt nach dem Draft> npx tsx scripts/schatten/messe-geld-gebiet.ts --welt=neu --lohn=alt|neu [--tv-lohn=a,b,c,d]`, mit den Server-Schaltern in der Umgebung.
@@ -25,6 +34,6 @@ Gemessen am 22.12. (Stärke Liga 1 zu uns, alt → neu): AUR 1,72 → 1,72, SOL 
 
 ## Noch nicht angeglichen
 
-Laufzeit bei Neuverpflichtung, Verhandlung mit Vertragslosen, Vertrag auflösen, Mindestkader im laufenden Spiel, Budgetregel des Vorstands.
+Laufzeit bei Neuverpflichtung in den Käufen (nur das Nachrücken nimmt die Wunschlaufzeit), Verhandlung mit Vertragslosen, Vertrag auflösen, Mindestkader im laufenden Spiel, Budgetregel des Vorstands.
 
 **Kaufkredit im Übergangsfenster:** nichts zu bauen. Unter `saisonKredit` (#2992) nimmt auch unsere KI keinen eigenen Kaufkredit, nur den einen Saison-Kredit nach dem Kauffenster, und den gibt es dort fürs Ausland mit.
