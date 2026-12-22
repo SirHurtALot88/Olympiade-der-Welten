@@ -22,7 +22,7 @@ import {
 } from "@/app/foundation/discipline-stage/spieltagswertung-zeilen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { baueWarum, type WarumSeite } from "@/lib/foundation/battle-arena/arena-warum";
-import { baueWarumDaten, kartenVonTeam } from "@/lib/foundation/battle-arena/arena-warum-daten";
+import { baueWarumDaten, kartenVonTeam, zerlegungJeTeam } from "@/lib/foundation/battle-arena/arena-warum-daten";
 import {
   aufUndAbsteiger,
   bewegung,
@@ -539,6 +539,11 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
       {d.siegPunkte >= 3 ? <i className="sw-gruen-m">3 P</i> : null}
     </>
   );
+  // Form, Karte und Kapitän im Hinweis sind die gebuchten Werte (nicht die Vorschau-Schätzung der Seiten-Summen).
+  const zerlegung = useMemo(
+    () => [d1.id, d2.id].map((disciplineId) => zerlegungJeTeam({ gameState, preview, matchdayId, disciplineId })),
+    [gameState, preview, matchdayId, d1.id, d2.id],
+  );
   const zellTitel = (t: Team, i: 0 | 1) => {
     const s = i === 0 ? t.zeile.d1 : t.zeile.d2;
     const karten = t.karten[i].length
@@ -547,10 +552,15 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
     const offiziell = s.anzeige?.skala ?? (s.gruppe?.skala != null ? kommaZahl(s.gruppe.skala) : null);
     const mutator = mutatorAufloesung(mutatorTrefferSumme(s.spieler.map((p) => p.mutatorHits)));
     const mutatorPp = s.spieler.reduce((summe, p) => summe + (p.mutatorPp ?? 0), 0);
+    const buchung = zerlegung[i]!.get(t.teamId);
+    const teile = buchung?.teile ?? null;
+    // Fremde Werte nur gerundet, wie im Reiter „Warum“ bei Nebel.
+    const wert = (n: number) => vz(t.teamId === eingabe.ownTeamId ? n : Math.round(n));
     return [
       `${t.name}: ${karten}`,
-      s.form != null ? `Form samt Karten ${vz(s.form)}` : null,
-      `Kapitän: ${s.captainName ?? "nicht gesetzt"}`,
+      teile ? `Formkarte ${wert(teile.karte)} im Team-Wert` : null,
+      teile ? `Form ${wert(teile.form)}` : null,
+      `Kapitän: ${buchung?.kapitaen ? `${buchung.kapitaen}${teile ? ` ${wert(teile.kapitaen)}` : ""}` : "nicht gesetzt"}`,
       offiziell ? `Offizielles Ergebnis ${offiziell.replace(/\s*:\s*/, ":")}` : null,
       mutator ? mutator.lang : mutatorPp ? `Mutator ${vz(mutatorPp)}` : null,
     ]

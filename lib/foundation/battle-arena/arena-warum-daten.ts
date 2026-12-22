@@ -46,6 +46,41 @@ export function kartenVonTeam(gameState: Pick<GameState, "seasonState" | "season
   });
 }
 
+/** Die gebuchten Zeilen eines Spiels (alle Teams) an diesem Spieltag der laufenden Saison. */
+function gebuchteZeilen(gameState: Pick<GameState, "seasonState" | "season">, matchdayId: string, disciplineId: string) {
+  const seasonId = gameState.season?.id ?? null;
+  return (gameState.seasonState?.disciplineResults ?? []).filter(
+    (r) => r.disciplineId === disciplineId && r.matchdayResultId.endsWith(`__${matchdayId}`) && (!seasonId || r.matchdayResultId.includes(`__${seasonId}__`)),
+  );
+}
+
+/**
+ * Zerlegung und Kapitän je Team, ohne Eignungen: gebucht gewinnt, vor dem Buchen die Vorschau. Die alten Summen der Zeile taugen
+ * dafür nicht: bei Spielen aus der Simulation sind sie eine Schätzung, nicht das, womit gespielt wurde.
+ */
+export function zerlegungJeTeam(input: {
+  gameState: Pick<GameState, "seasonState" | "season"> & Partial<Pick<GameState, "players">>;
+  preview: LegacyMatchdayResolvePreview | null | undefined;
+  matchdayId: string;
+  disciplineId: string;
+}): Map<string, { teile: ErgebnisTeile | null; kapitaen: string | null }> {
+  const { gameState, preview, matchdayId, disciplineId } = input;
+  const gebucht = gebuchteZeilen(gameState, matchdayId, disciplineId);
+  const vorschau = preview?.disciplinePreviews.find((d) => d.disciplineId === disciplineId)?.teamResults ?? [];
+  const namen = new Map((gameState.players ?? []).map((p) => [p.id, p.name] as const));
+  const teamIds = new Set([...vorschau.map((z) => z.teamId), ...gebucht.map((r) => r.teamId)]);
+  return new Map(
+    [...teamIds].map((teamId) => {
+      const zeile = gebucht.find((r) => r.teamId === teamId) ?? null;
+      const vz = vorschau.find((z) => z.teamId === teamId) ?? null;
+      const seite = zeile?.disciplineSide ?? vz?.disciplineSide ?? "d1";
+      const entwurf = (gameState.seasonState?.lineupDrafts ?? []).find((d) => d.teamId === teamId && d.matchdayId === matchdayId) ?? null;
+      const binde = (entwurf?.entries ?? []).find((e) => e.disciplineSide === seite && e.isCaptain)?.playerId ?? vz?.entries.find((e) => e.isCaptain)?.playerId;
+      return [teamId, { teile: (zeile ? zeile.teile : vz?.teile) ?? null, kapitaen: binde ? namen.get(binde) ?? null : null }] as const;
+    }),
+  );
+}
+
 export function baueWarumDaten(input: {
   gameState: Pick<GameState, "seasonState" | "season"> & Partial<Pick<GameState, "players" | "rosters">>;
   preview: LegacyMatchdayResolvePreview | null | undefined;
@@ -74,22 +109,24 @@ export function baueWarumDaten(input: {
   const ergebnis: Record<string, WarumTeamDaten> = {};
   if (!matchdayId) return ergebnis;
   const zustand = gameState.seasonState;
-  const seasonId = gameState.season?.id ?? null;
-  const gebucht = (zustand?.disciplineResults ?? []).filter(
-    (r) => r.disciplineId === disciplineId && r.matchdayResultId.endsWith(`__${matchdayId}`) && (!seasonId || r.matchdayResultId.includes(`__${seasonId}__`)),
-  );
+  const gebucht = gebuchteZeilen(gameState, matchdayId, disciplineId);
   const vorschau = preview?.disciplinePreviews.find((d) => d.disciplineId === disciplineId) ?? null;
   for (const teamId of teamIds) {
     const zeile = gebucht.find((r) => r.teamId === teamId) ?? null;
     const vz = vorschau?.teamResults.find((z) => z.teamId === teamId) ?? null;
     // Gebucht gewinnt: nach dem Buchen zählt, was gespeichert ist; vorher ist die Vorschau genau das, was gebucht wird.
     const teile = zeile ? zeile.teile ?? null : vz?.teile ?? null;
+    // Spiele aus der Simulation ohne gespeicherte Zerlegung (vor dem 22.12. gebucht): die Summen der Zeile sind dort nur eine
+    // Schätzung, also wird gar nicht verglichen.
+    const geschaetzt = zeile?.resolutionSource === "arena" || zeile?.resolutionSource === "mini_dm_pod";
     const alt = zeile
-      ? { staerke: zeile.baseScore, form: zeile.formModifier ?? 0, gesamt: zeile.totalScore }
+      ? geschaetzt
+        ? null
+        : { staerke: zeile.baseScore, form: zeile.formModifier ?? 0, gesamt: zeile.totalScore }
       : vz
         ? { staerke: vz.baseScore, form: vz.formModifier ?? 0, gesamt: vz.finalPreviewScore }
         : null;
-    if (!teile && !alt) continue;
+    if (!teile && !alt && !zeile) continue;
     const seite = zeile?.disciplineSide ?? vz?.disciplineSide ?? "d1";
     const entwurf = (zustand?.lineupDrafts ?? []).find((d) => d.teamId === teamId && d.matchdayId === matchdayId) ?? null;
     const karten = kartenVonTeam(gameState, teamId, matchdayId, seite);
