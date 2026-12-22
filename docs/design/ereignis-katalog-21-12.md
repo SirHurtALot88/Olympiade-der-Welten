@@ -6,7 +6,7 @@ Grundlage (gilt weiter, hier nicht neu erfunden): im Projektordner `inbox-events
 
 Mockup: `public/mockups/ereignis-katalog-21-12.html` (sechs Ansichten, klickbar). Aufnahmen: `docs/design/ereignis-katalog-21-12/`.
 
-**Stand nach Chris' Rückmeldung (21.12., 22:30 bis 22:35):** „sehr cool mit den Events, gefällt mir richtig gut“. Entschieden: Die Zeitung heißt **Der Arenabote**. Welt-Ereignisse sind **Pflicht-Briefe** (Abschnitt 5). Namen von Spielern und Teams sind in der Zeitung **unterstrichen und anklickbar** (Abschnitt 9.6). Freigegeben: eine **zweite Runde Ereignisse** (33 neue, in den Tabellen mit *Runde 2* markiert) und der **Ausbau der Zeitung** zu einem Baukasten, der jede Ausgabe füllt (Abschnitt 9). Die Fragen 1 bis 5 in Abschnitt 11 sind noch offen.
+**Stand nach Chris' Rückmeldung (21.12., 22:30 bis 22:35):** „sehr cool mit den Events, gefällt mir richtig gut“. Entschieden: Die Zeitung heißt **Der Arenabote**. Welt-Ereignisse sind **Pflicht-Briefe** (Abschnitt 5). Namen von Spielern und Teams sind in der Zeitung **unterstrichen und anklickbar** (Abschnitt 9.6). Freigegeben: eine **zweite Runde Ereignisse** (33 neue, in den Tabellen mit *Runde 2* markiert) und der **Ausbau der Zeitung** zu einem Baukasten, der jede Ausgabe füllt (Abschnitt 9). **Bau freigegeben (Chris, 22.12.):** „ist freigegeben bitte ereignisse so bauen“. Die Entscheide stehen in Abschnitt 11.
 
 ---
 
@@ -550,16 +550,28 @@ Datei `public/mockups/ereignis-katalog-21-12.html`, reines HTML, CSS und Inline-
 
 ---
 
-## 11. Fragen an Chris
+## 11. Entscheide (Chris, 22.12.)
 
-1. **Menge:** Alle 112 Ereignisse bauen, oder erst mit den rund 40 sichersten starten?
-2. **Zusagen:** Gefällt dir das Versprechen als Antwort („2 Einsätze in 3 Spieltagen“, gehalten oder gebrochen)? Es macht Gedächtnis, kostet aber Aufmerksamkeit beim Aufstellen.
-3. **Freier Tag und Trauerfall:** Darf ein Spieler wegen eines Briefs einen Spieltag fehlen, wenn es zwei Spieltage vorher angekündigt ist? Oder soll kein Ereignis jemanden aus der Aufstellung nehmen?
-4. **Geld-Plus:** Dürfen Briefe auch Geld bringen (Werbedreh, Gönner, Sondertrikot), solange es aus einem vorhandenen Topf kommt? Oder sollen Ereignisse nur kosten?
-5. **Ton der Zeitung:** Sitzen die zwölf Schlagzeilen? Nenn mir gern die zwei besten und die zwei schwächsten, dann treffe ich den Ton bei der Masse.
-6. ~~Name der Zeitung~~ **Entschieden (Chris, 21.12.): „Der Arenabote ist cool!“**
-7. **Texte:** Welche Zeilen der Textprobe klingen für dich komisch? Zwei oder drei Beispiele reichen für das Stilblatt (Abschnitt 9.5).
-8. **Pflicht-Briefe:** Sollen wirklich alle Welt-Ereignisse „Weiter“ sperren, oder nur die großen (Börse, Boom, Schock)?
+> „ist freigegeben bitte ereignisse so bauen“ (Chris, 22.12., 08:05)
+
+Der Bau ist freigegeben. „So“ heißt: wie in diesem Katalog vorgeschlagen. Der PM hat dieselbe Lesart bestätigt. Damit gilt für die offenen Fragen:
+
+| Frage | Entscheid |
+|---|---|
+| Menge | Alle 112 Ereignisse sind der Vorrat. Gebaut wird scheibenweise, die Grundlage E0 bis E2 zuerst. |
+| Zusagen | Ja, wie in Abschnitt 6. |
+| Fehlen durch einen Brief | Ja, immer zwei Spieltage vorher angekündigt, nie an Spieltag 1, 10, 20 und nie vor einem Derby. |
+| Geld-Plus | Ja, nur aus vorhandenen Töpfen (Abschnitt 1, Gegenseiten). |
+| Name der Zeitung | „Der Arenabote“ (Chris, 21.12.). |
+| Pflicht-Briefe | Alle Welt-Ereignisse sind Pflicht (Abschnitt 5). |
+
+**Das bleibt trotz Freigabe gesperrt:**
+
+- Die 🔴 3 roten Ereignisse: W05 Zwischenschock erst nach Modellrechnung, L16 Dopingkontrolle und L17 Schiri unter Verdacht erst mit dem Dreck-System.
+- Die 🟡 23 gelben Ereignisse werden gebaut, aber erst nach ihrer Überschlagsrechnung scharf geschaltet.
+- Für alle gilt weiter: Die Wertung wird nie berührt, Geld hat immer eine Gegenseite, alles läuft über den Stempel `ereignisse` mit Rückweg.
+
+**Noch offen (hält den Bau nicht auf):** Welche Zeilen der Textprobe klingen komisch? Zwei oder drei Beispiele reichen für das Stilblatt (Abschnitt 9.5). Bis dahin gilt für jede Text-Scheibe: erst zwölf Zeilen zur Probe, dann die Masse.
 
 ---
 
