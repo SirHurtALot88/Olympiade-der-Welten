@@ -102,6 +102,17 @@ async function bauFrischenBattleSaveMitVollemFeld() {
     const preview = previewNewGameSetup(input);
     const angelegt = applyNewGameSetup({ ...input, confirmToken: preview.confirmToken }, persistence, { ownerId: null });
     const saveId = angelegt.save.saveId;
+    // Die Disziplinen stehen schon vor dem Draft fest: ein unpassender Save kostet so Sekunden statt eines ganzen
+    // Drafts. Der zweite Draft sprengte sonst die Zeitgrenze (22.12.; wie tests/arena-quick-sim-vorlauf.test.ts, 16.11.).
+    const frisch = persistence.getSaveById(saveId)!.gameState;
+    const vorab = (frisch.seasonState.disciplineSchedule ?? []).find((e) => e.matchdayId === frisch.matchdayState.matchdayId);
+    const passt = [vorab?.discipline1?.disciplineId, vorab?.discipline2?.disciplineId].some(
+      (id) => id != null && ARENA_RESOLVED_DISCIPLINE_IDS.has(id) && !isViererPodDiscipline(id),
+    );
+    if (!passt) {
+      invalidateLocalTransfermarktCachesForSave(saveId);
+      continue;
+    }
     await fuehreLigaSetupDraftAus({
       persistence,
       saveId,

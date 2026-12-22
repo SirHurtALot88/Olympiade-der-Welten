@@ -60,7 +60,7 @@ describe("ein voller Lauf: jede Testdatei genau einmal", () => {
     expect(job("full-test-suite")).toContain("ci-testgruppen.ts rest");
     expect(job("persistenz-suiten")).toContain("--ohne-anderswo --shard=${{ matrix.shard }}/4");
     for (const skript of ["ci:flow-smoke", "ci:quelltext-waechter", "ci:render-waechter"]) {
-      expect(job("test-and-smoke")).toContain(`npm run ${skript}`);
+      expect(job("pflicht-tests")).toContain(`npm run ${skript}`);
     }
   });
 });

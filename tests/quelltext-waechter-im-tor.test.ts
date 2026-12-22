@@ -5,6 +5,10 @@
  * Wächter durchgerutscht — zwei Apron-Zusicherungen (#589) und ein CSS-Ratchet (#595). Beide Tests
  * existierten. Sie liefen nur nicht in dem Job, der das Tor bewacht.
  *
+ * SEIT 22.12. ist `test-and-smoke` der Sammel-Check, der auf alle Jobs wartet; die Wächter fahren in `pflicht-tests`
+ * (volle Stufe) bzw. in der PR-Auswahl von `full-test-suite` (schnelle Stufe). `tests/ci-stufen.test.ts` hält fest, dass
+ * der Sammel-Check auf jeden Job wartet.
+ *
  * DIESER TEST IST DER WÄCHTER ÜBER DEN WÄCHTERN. Er hält drei Dinge fest:
  *   1. Der Pflicht-Job ruft die Auswahl wirklich auf.
  *   2. Die Auswahl wird ERRECHNET, nicht aufgezählt — eine feste Liste veraltet ab dem ersten
@@ -24,7 +28,7 @@ const PAKET = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8
 
 /** Der Abschnitt des PFLICHT-Jobs, abgegrenzt am Beginn des zweiten Jobs. */
 const PFLICHT_JOB = WORKFLOW.slice(
-  WORKFLOW.indexOf("  test-and-smoke:"),
+  WORKFLOW.indexOf("  pflicht-tests:"),
   WORKFLOW.indexOf("  full-test-suite:"),
 );
 

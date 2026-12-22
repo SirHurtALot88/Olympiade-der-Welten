@@ -37,7 +37,7 @@ export const ARENA_CHROMIUM = [
 ];
 
 const QUELLTEXT_SIGNATUREN = ["readFileSync(join(process.cwd()", "readFileSync(path.join(process.cwd()"];
-const RENDER_SIGNATUREN = ["@testing-library/react", "renderToStaticMarkup", "renderToString"];
+export const RENDER_SIGNATUREN = ["@testing-library/react", "renderToStaticMarkup", "renderToString"];
 const PERSISTENZ_SIGNATUREN = ["lib/persistence/", "createPersistenceService", "OLY_APP_SQLITE_PATH"];
 
 function sammle(ordner: string): string[] {
