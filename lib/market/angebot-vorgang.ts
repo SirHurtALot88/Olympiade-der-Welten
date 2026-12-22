@@ -15,8 +15,7 @@
  * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
  */
 import { beraterHaken } from "@/lib/ai/berater-haken";
-import { vorvertragHandgeldReserviert, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
-import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
+import { nurNochAbloesefrei, vorvertragHandgeldReserviert } from "@/lib/market/vorvertrag-lesen";
 import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
@@ -216,15 +215,6 @@ export type AngebotAnlegenGrund =
 export type AngebotAnlegenErgebnis =
   | { ok: true; gameState: GameState; angebot: AngebotVorgangRecord }
   | { ok: false; grund: AngebotAnlegenGrund };
-
-/**
- * VORVERTRAG (22.12.): im letzten Vertragsjahr (oder nach einer Zusage) gibt es keine Abloese-Einigung mehr, der Weg ist der Vorvertrag.
- * Ausnahme Auslandsklubs: dort kann der Mensch noch niemanden direkt ansprechen, das Gebot mit Abloese bleibt der einzige Weg.
- */
-function nurNochAbloesefrei(gameState: GameState, roster: { playerId: string; teamId: string; contractLength?: number | null }): boolean {
-  if (istAuslandKlubId(roster.teamId)) return false;
-  return (roster.contractLength === 1 && vorvertragAktivFuer(gameState)) || vorvertragZugesagt(gameState, roster.playerId) != null;
-}
 
 /** FESTE VERKÄUFE (22.12.): bei geschlossenem Fenster zählt beim Bieten mit, was sicher verkauft wird. Nur zum Prüfen, nie speichern. */
 function rechenStandFuerKauf(gameState: GameState, teamId: string): GameState {

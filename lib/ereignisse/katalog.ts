@@ -9,6 +9,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { NUTZEN, WICHTIGKEIT_WORT, moralFolge, wichtigkeitVon, type Anlass, type Wichtigkeit } from "@/lib/ereignisse/charakter";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { istVerletzt, kaderEinesTeams } from "@/lib/marketing/marketing-kontext";
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import type { EreignisAbsender, EreignisArt, EreignisEbene, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 
@@ -131,12 +132,14 @@ const S03: EreignisVorlage = {
     const gewicht = (p: KaderSpieler) => (hatZug(p.player, ["ambitious", "diva"]) ? 1000 : 0) + (p.player.rating ?? 0) + (saat(`${ctx.saveId}|${p.id}`) % 100) / 1000;
     const p = [...bank].sort((a, b) => gewicht(b) - gewicht(a))[0]!;
     const stufe = wichtigkeitVon(gameState, teamId, p.id);
+    // Unverkaeuflichen Spielern wird nie ein Wechsel angeboten.
+    const darfGehen = !istUnverkaeuflich(gameState, p.id);
     return {
       spielerId: p.id,
       titel: `${p.name} will spielen`,
       text: [
         `${p.name} stand in den letzten drei Spieltagen nicht in der Aufstellung, obwohl nichts dagegen sprach. Heute nach dem Training kam die klare Ansage: So kann es nicht weitergehen.`,
-        "Du kannst Einsätze versprechen, um Geduld bitten oder einen Wechsel anbieten. Ein Versprechen solltest du nur geben, wenn du es halten willst.",
+        `Du kannst ${darfGehen ? "Einsätze versprechen, um Geduld bitten oder einen Wechsel anbieten" : "Einsätze versprechen oder um Geduld bitten"}. Ein Versprechen solltest du nur geben, wenn du es halten willst.`,
       ],
       kacheln: [
         { label: "Wichtigkeit", wert: WICHTIGKEIT_WORT[stufe] },
@@ -154,16 +157,20 @@ const S03: EreignisVorlage = {
           ],
         },
         { id: "vertroesten", label: "Vertrösten", detail: "Du bittest um Geduld, ohne etwas zu versprechen.", folgen: [moralFolge(gameState, teamId, p, "vertroesten")] },
-        {
-          id: "wechsel",
-          label: "Wechsel anbieten",
-          detail: `${p.name} wird zum Verkauf gemerkt. Verkauft wird erst, wenn du es willst.`,
-          folgen: [
-            { art: "vormerken", spielerId: p.id, wer: p.name },
-            moralFolge(gameState, teamId, p, "wechsel"),
-            { art: "fans", prozent: NUTZEN.wechselFans[stufe] },
-          ],
-        },
+        ...(darfGehen
+          ? [
+              {
+                id: "wechsel",
+                label: "Wechsel anbieten",
+                detail: `${p.name} wird zum Verkauf gemerkt. Verkauft wird erst, wenn du es willst.`,
+                folgen: [
+                  { art: "vormerken" as const, spielerId: p.id, wer: p.name },
+                  moralFolge(gameState, teamId, p, "wechsel"),
+                  { art: "fans" as const, prozent: NUTZEN.wechselFans[stufe] },
+                ],
+              },
+            ]
+          : []),
       ],
       standardOptionId: "vertroesten",
     };

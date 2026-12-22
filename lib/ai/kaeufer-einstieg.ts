@@ -34,3 +34,15 @@ export function einstiegsGebot(gebot: KiGebot, lage: { rang: number; stufe: numb
   const lern = Math.max(grenze, lernGrenze != null ? weicheBremse(lernGrenze, gebot.richtpreis, k) : 0);
   return { ...rest, betrag, zahlungsbereitschaft: grenze, lernGrenze: lern };
 }
+
+/** NORMALPREIS: im letzten Vertragsjahr zahlt ein Klub kaum mehr als die Vertragslage hergibt, der Spieler kaeme ja bald abloesefrei. */
+export const LETZTES_JAHR = { aufschlagDringend: 0.15, bremse: 0.01 } as const;
+
+/** Grenze, Gebot und Nachlegen eines Klubs bei auslaufendem Vertrag: an den Grundpreis herangebremst, mit kleinem Aufschlag nur bei Dringlichkeit oder Konkurrenz. */
+export function letztesJahrGebot(gebot: KiGebot, lage: { grundpreis: number; dringend: boolean }): KiGebot {
+  const marke = lage.grundpreis * (lage.dringend ? 1 + LETZTES_JAHR.aufschlagDringend : 1);
+  if (!(marke > 0)) return gebot;
+  const grenze = weicheBremse(gebot.zahlungsbereitschaft, marke, LETZTES_JAHR.bremse);
+  const { ueberWert: _weg, lernGrenze, ...rest } = gebot;
+  return { ...rest, betrag: Math.min(gebot.betrag, grenze), zahlungsbereitschaft: grenze, lernGrenze: Math.max(grenze, weicheBremse(lernGrenze ?? grenze, marke, LETZTES_JAHR.bremse)) };
+}

@@ -5,6 +5,7 @@
  * Leitplanken (Konzept 11a): Kaufbudget aus der Kasse, Kappe auf die Top-6-Summe je Klub gegen das beste eigene Team (schwache
  * Kontinente nehmen schwaechere Spieler), Notverkauf bei Schulden, Nachfuellen nur aus dem freien Pool, nie frisches Geld.
  */
+import { kaufRolle } from "@/lib/schatten/kauf-rolle";
 import { beraterHaken } from "@/lib/ai/berater-haken";
 import { laufzeitBand, waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
 import {
@@ -34,6 +35,7 @@ import {
   KADER_MAX_GEBIET,
   KADER_MAX_NEU,
   KADER_ZIEL_GEBIET,
+  KADER_ZIEL_NACH_BEDARF,
   KADER_ZIEL_NEU,
   TOP6_GEHALT_ANTEIL,
   VERLAENGERN_GUT,
@@ -273,7 +275,7 @@ export function vermittleErsetzten(input: {
   const reihe = [...input.teams].filter((t) => t.id !== input.verkaeufer.id).sort((a, b) => b.kasse - a.kasse || (a.id < b.id ? -1 : 1));
   for (const kaeufer of reihe) {
     const stamm = input.stammVon.get(kaeufer.id);
-    if (!stamm || kaeufer.spieler.length >= kaderMaxVon(kaeufer.k, input.bremse)) continue;
+    if (!stamm || !nimmtDazu(kaeufer, wert, input.mw, input.bremse)) continue;
     const preis = runde(HANDEL_PREIS_FAKTOR[kaeufer.k] * wert);
     const gehaltNeu = aktiverAuslandMarkt ? Math.max(gehaltZiel(wert, kaeufer.k, input.vertrag.p), input.vertrag.g) : gehaltZiel(wert, kaeufer.k, input.vertrag.p);
     const gehaltAlle = kaeufer.spieler.reduce((a, v) => a + v.g, 0);
@@ -398,6 +400,8 @@ let aktiveGebietLohn = false;
 /** AUSLAND_KADER (Stempel `auslandKader`): Zielkader je Gebiet und Liga, Hoechstkader 18 (mit Entwicklungsplaetzen). */
 let aktiveKaderGebiet = false;
 let aktiveKaderSicherung = false;
+/** KADER_NACH_BEDARF (Stempel `kaderNachBedarf`): Ersetzte und gute Freie nur bei Bedarf, Randspieler ueber dem Ziel laufen aus. */
+let aktiverNachBedarf = false;
 
 /** KADER_SICHERUNG (22.12.): Kredite, Verlaengern ohne Ruecklage, Raten und Unterhalt gehen vom Kaufgeld ab. */
 export function kaderSicherungWirkt(): boolean {
@@ -460,7 +464,9 @@ function anderswoDeutlichMehr(kontinent: KontinentId): boolean {
   return Math.max(1, ...Object.values(LOHN_FAKTOR_LAND)) >= lohnFaktorLand(kontinent, true) * (1 + WECHSEL_AUFSCHLAG_MIN) - 1e-9;
 }
 
-export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false, kaderGebiet = false, gehaltPuffer = false, kaderSicherung = false, geldVerteilung = false, auslandMarkt = false, landLohn: LandLohn | null = null): T {
+export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false, kaderGebiet = false, gehaltPuffer = false, kaderSicherung = false, geldVerteilung = false, auslandMarkt = false, landLohn: LandLohn | null = null, nachBedarf = false): T {
+  const altBedarf = aktiverNachBedarf;
+  aktiverNachBedarf = nachBedarf;
   const altMarkt = aktiverAuslandMarkt;
   aktiverAuslandMarkt = auslandMarkt;
   const alt = aktiveLohnKurve;
@@ -497,6 +503,7 @@ export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: Kontinen
     aktiveGeldGebiet = altGeldGebiet;
     aktiveKaderGebiet = altKaderGebiet;
     aktiverAuslandMarkt = altMarkt;
+    aktiverNachBedarf = altBedarf;
   }
 }
 
@@ -516,7 +523,7 @@ export function kaderZielKlub(basis: number, klubId: string): number {
  */
 export function kaderZielVon(k: KontinentId, bremse: SchattenBremseModus | undefined, klub?: KaderKlub): number {
   if (bremse === "neu" && aktiveKaderGebiet) {
-    const basis = KADER_ZIEL_GEBIET[k][(klub?.ligaStufe ?? klub?.liga ?? 1) === 2 ? 1 : 0];
+    const basis = (aktiverNachBedarf ? KADER_ZIEL_NACH_BEDARF : KADER_ZIEL_GEBIET)[k][(klub?.ligaStufe ?? klub?.liga ?? 1) === 2 ? 1 : 0];
     return klub ? kaderZielKlub(basis, klub.id) : Math.round(basis);
   }
   return bremse === "neu" ? KADER_ZIEL_NEU[k] : KADER_ZIEL[k];
@@ -526,6 +533,24 @@ export function kaderZielVon(k: KontinentId, bremse: SchattenBremseModus | undef
 export function kaderMaxVon(k: KontinentId, bremse: SchattenBremseModus | undefined): number {
   if (bremse === "neu" && aktiveKaderGebiet) return KADER_MAX_GEBIET;
   return bremse === "neu" ? KADER_MAX_NEU : KADER_ZIEL[k];
+}
+
+/**
+ * Bis zu welcher Groesse ein Klub einen Ersetzten oder guten Freien OHNE weiteres dazunimmt. Mit `kaderNachBedarf` sein Zielkader (darueber nur bei Bedarf, `nimmtDazu`);
+ * gezielte Kaeufe gehen immer bis zum Hoechstkader. Ohne den Stempel wie bisher bis zum Hoechstkader.
+ */
+export function aufnahmeGrenzeVon(k: KontinentId, bremse: SchattenBremseModus | undefined, klub?: KaderKlub): number {
+  return aktiverNachBedarf && bremse === "neu" && aktiveKaderGebiet ? kaderZielVon(k, bremse, klub) : kaderMaxVon(k, bremse);
+}
+
+/**
+ * AUFNAHME (Chris 22.12.: jedes Team darf 16 plus 2, in jedem Land): der Zielkader ist nur eine Neigung, keine Obergrenze. Darunter nimmt ein Klub jeden bezahlbaren Abgegebenen oder
+ * Vereinslosen dazu, darueber bis zum Hoechstkader nur bei echtem Bedarf (der Neue waere bei ihm Stammspieler). Geld und Gehalt prueft der Aufrufer.
+ */
+export function nimmtDazu(team: SchattenTeam, mwNeu: number, mw: (id: string) => number, bremse: SchattenBremseModus | undefined): boolean {
+  const groesse = team.spieler.length;
+  if (groesse < aufnahmeGrenzeVon(team.k, bremse, team)) return true;
+  return groesse < kaderMaxVon(team.k, bremse) && kaufRolle(team.spieler.map((v) => mw(v.p)), mwNeu) === "stamm";
 }
 
 /** Wahrscheinlichkeit, einen auslaufenden Vertrag zu verlaengern ("neu"): gute Spieler fast immer, zu teure und schwache meist nicht. */
@@ -1083,7 +1108,9 @@ export function schattenJahresabschluss(input: {
       }
       const regel = (neu ? rng() < verlaengernWahrscheinlichkeit(mw(v.p), v.g, gehaltZiel(mw(v.p), team.k, v.p), kern.has(v.p)) : kern.has(v.p) && rng() < VERLAENGERN_KERN) && passtInsJahr(v);
       // MESS-HAKEN: im Spiel immer `regel` (der Wuerfel oben laeuft in jedem Fall, damit die Folge fuer alle anderen gleich bleibt).
-      if (beraterHaken()?.auslandVerlaengert?.(team.id, v.p, regel) ?? regel) {
+      // KADER_NACH_BEDARF: ein Randspieler (nicht im Kern) wird nicht verlaengert, wenn der Klub seinen Zielkader schon ohne ihn hat.
+      const ohneBedarf = aktiverNachBedarf && neu && !kern.has(v.p) && kaderBleibt >= kaderZielVon(team.k, input.bremse, team);
+      if (beraterHaken()?.auslandVerlaengert?.(team.id, v.p, regel) ?? (regel && !ohneBedarf)) {
         if (sagtAb(v)) {
           absagen.set(v.p, team.id);
           poolLegen(v.p);
@@ -1311,7 +1338,7 @@ export function verpflichteGuteFreie(input: {
     const bieter: Array<{ team: SchattenTeam; spielraum: number; plan: number }> = [];
     for (const team of reihe) {
       const stamm = input.stammVon.get(team.id);
-      if (!stamm || team.spieler.length >= kaderMaxVon(team.k, input.bremse) || poolReserviert(input.teams, team, pool.length) || input.absagen?.get(gut.id) === team.id) continue;
+      if (!stamm || !nimmtDazu(team, gut.mw, mw, input.bremse) || poolReserviert(input.teams, team, pool.length) || input.absagen?.get(gut.id) === team.id) continue;
       const plan = input.einPlan(team.id) ?? einnahmenVon(stamm, 1);
       const gehalt = gehaltZiel(gut.mw, team.k, gut.id) * abschlag(gut.id);
       const laufend = team.spieler.reduce((a, v) => a + v.g, 0);
