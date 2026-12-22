@@ -31,6 +31,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { berechneOvrLigaJeSpieler } from "@/lib/season/ovr-liga-festschreiben";
+import { baueKarriereArchiv, uebernimmKarriereArchiv } from "@/lib/season/karriere-archiv";
 import {
   buildAllTimeTableFromSnapshots,
   resolveSeasonSnapshotTeamRecords,
@@ -697,6 +698,15 @@ function buildSeasonSnapshotRecord(
   })();
   const ovrLigaOhneEinsatz = ohneEinsatz;
 
+  // KARRIERE-ARCHIV (22.12.): Auslandssaison, Bank und Podest-Spieltage; reine Anzeige, ein Fehler darf den Schnappschuss nie mitreissen.
+  const karriereArchiv = (() => {
+    try {
+      return baueKarriereArchiv({ gameState, seasonId, ledger: seasonPointsLedger.pointEntries, mitEinsatz: new Set(playerPerformances.map((zeile) => zeile.playerId)) });
+    } catch {
+      return undefined;
+    }
+  })();
+
   return {
     snapshotId: buildSnapshotId(seasonId),
     seasonId,
@@ -717,6 +727,7 @@ function buildSeasonSnapshotRecord(
     disciplineHighlights: structuredClone(seasonDisciplineHighlights),
     playerPerformances,
     ...(ovrLigaOhneEinsatz ? { ovrLigaOhneEinsatz } : {}),
+    ...(karriereArchiv ? { karriereArchiv } : {}),
     // `playerPerformanceSnapshots` stand hier bis 2026-08-11 als byte-identischer Zwilling
     // DERSELBEN Variablen daneben (im Live-Spielstand 333 Eintraege, 647 KB, doppelt). Alle
     // Lesestellen fuehren beide Arrays zusammen und bevorzugen das Pflichtfeld — der Zwilling
@@ -1073,6 +1084,10 @@ export function createSeasonSnapshot(
     ...preview.snapshot,
     status: preview.seasonCompleted ? "completed" : "partial",
   };
+  // Karriere-Archiv: beim Ersetzen nie verlieren, was nur am Saisonende zu wissen war (die Auslandswelt zieht weiter).
+  if (replaceExisting && preview.existingSnapshot?.karriereArchiv) {
+    snapshotToPersist = { ...snapshotToPersist, karriereArchiv: uebernimmKarriereArchiv(preview.existingSnapshot.karriereArchiv, snapshotToPersist.karriereArchiv) };
+  }
   if (replaceExisting && preview.existingSnapshot?.status === "completed") {
     const frozenCashByTeamId = new Map(
       (preview.existingSnapshot.finalStandings ?? []).map(

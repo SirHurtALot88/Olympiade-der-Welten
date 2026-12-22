@@ -1,0 +1,111 @@
+/**
+ * KARRIERE-ARCHIV JE SAISON (22.12., Karriereseite, `docs/design/karriereseite-22-12.md`).
+ *
+ * WARUM: Der Saisonschnappschuss hält Spieler im Ausland bisher nur mit ihrer Stärke (`ovrLigaOhneEinsatz`), die Auslandswertung
+ * (`schattenWelt.wertung`) wird mit dem ersten Spieltag der neuen Saison überschrieben, und die Einzelzeilen mit dem Spieltag
+ * einer Medaille fallen beim Verdichten weg (`rueckblick-kompakt.ts`). Ohne diesen Zusatz wüsste eine spätere Karriereseite nicht,
+ * in welcher Welt ein Spieler war, was er dort gemacht hat und wann er auf dem Podest stand.
+ *
+ * KLEIN GEHALTEN: je Eintrag ein kurzes Feld (etwa 130 KB je Saison für rund 2.200 Auslandsspieler, wenige KB für Bank und Podest).
+ * Nur geschrieben, nie in eine Wertung gelesen. Ein eigenes Feld am Schnappschuss, darum übersteht es das Verdichten.
+ * Saisons vor dieser Änderung haben es nicht: dort steht auf der Karriereseite „–“.
+ */
+import type { GameState, KarriereArchiv } from "@/lib/data/olyDataTypes";
+import type { SeasonPlayerPointLedgerEntry } from "@/lib/foundation/season-points-ledger";
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { schattenPlaetze } from "@/lib/schatten/schatten-wertung-spielstand";
+import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
+import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
+
+export const KARRIERE_ARCHIV_VERSION = 1 as const;
+
+const zweiStellen = (x: number) => Math.round(x * 100) / 100;
+const zahlOderNull = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? zweiStellen(x) : null);
+
+/**
+ * Wo standen die Auslandsspieler dieser Saison? Nur, solange die Welt noch zu dieser Saison gehört: Nach dem Jahresabschluss
+ * (`letzterAbschluss`) sind die Klubkader schon die der nächsten Saison, dann wird nichts geraten.
+ */
+function auslandZeilen(gameState: GameState, seasonId: string): KarriereArchiv["ausland"] {
+  const welt = gameState.schattenWelt;
+  if (!welt || gameState.season.id !== seasonId) return [];
+  const saison = parseSeasonNumber(seasonId);
+  if (welt.letzterAbschluss >= saison) return [];
+  const wertung = welt.wertung && welt.wertung.saison === saison ? welt.wertung : null;
+  const plaetze = wertung ? schattenPlaetze(gameState) : null;
+  const platzVon = new Map(SCHATTEN_STAMM.map((s, i) => [s.id, plaetze?.[i] || null] as const));
+  const ppVon = new Map((wertung?.spieler ?? []).map((z) => [z[0], z] as const));
+  const marktwertVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
+  const zeilen: KarriereArchiv["ausland"] = [];
+  const erfasst = new Set<string>();
+  const zeile = (playerId: string, klubId: string | null, gehalt: number | null) => {
+    const pp = ppVon.get(playerId);
+    erfasst.add(playerId);
+    zeilen.push([
+      playerId,
+      klubId,
+      klubId ? platzVon.get(klubId) ?? null : null,
+      // Ohne Wertung ist die Punktzahl unbekannt, mit Wertung ist „nicht gespielt“ eine echte Null.
+      wertung ? pp?.[1] ?? 0 : null,
+      wertung ? pp?.[2] ?? 0 : null,
+      zahlOderNull(gehalt),
+      zahlOderNull(marktwertVon.get(playerId)),
+    ]);
+  };
+  for (const team of welt.teams) for (const vertrag of team.spieler) zeile(vertrag.p, team.id, vertrag.g);
+  // Wer in dieser Saison im Ausland gespielt hat und inzwischen zurückgeholt wurde: der Klub steht in der Transfer-Historie.
+  for (const playerId of ppVon.keys()) {
+    if (erfasst.has(playerId)) continue;
+    const zurueck = gameState.transferHistory.find(
+      (t) => t.playerId === playerId && t.seasonId === seasonId && istAuslandKlubId(t.fromTeamId),
+    );
+    zeile(playerId, zurueck?.fromTeamId ?? null, null);
+  }
+  return zeilen;
+}
+
+export function baueKarriereArchiv(input: {
+  gameState: GameState;
+  seasonId: string;
+  ledger: ReadonlyArray<SeasonPlayerPointLedgerEntry>;
+  /** Spieler mit eigener Zeile im Schnappschuss (die brauchen keinen Bank-Eintrag). */
+  mitEinsatz: ReadonlySet<string>;
+}): KarriereArchiv {
+  const { gameState, seasonId } = input;
+  const spieltagNr = new Map((gameState.season.matchdayIds ?? []).map((id, i) => [id, i + 1] as const));
+  const podeste: KarriereArchiv["podeste"] = [];
+  for (const eintrag of input.ledger) {
+    const rang = eintrag.rankInDiscipline;
+    const tag = eintrag.matchdayId ? spieltagNr.get(eintrag.matchdayId) : undefined;
+    if (eintrag.seasonId !== seasonId || !tag || !(rang >= 1 && rang <= 3)) continue;
+    podeste.push([eintrag.playerId, tag, eintrag.disciplineId, rang]);
+  }
+  const laufend = gameState.season.id === seasonId;
+  const bank: KarriereArchiv["bank"] = laufend
+    ? gameState.rosters
+        .filter((r) => !input.mitEinsatz.has(r.playerId))
+        .map((r) => [r.playerId, r.teamId, zahlOderNull(r.salary), zahlOderNull(gameState.players.find((p) => p.id === r.playerId)?.marketValue)])
+    : [];
+  const wertung = gameState.schattenWelt?.wertung;
+  const ausfaelle: KarriereArchiv["ausfaelle"] =
+    laufend && wertung && wertung.saison === parseSeasonNumber(seasonId)
+      ? (wertung.verletzungen ?? []).map((v) => [v[0], v[1], v[2], v[3] ?? null])
+      : [];
+  return { version: KARRIERE_ARCHIV_VERSION, ausland: auslandZeilen(gameState, seasonId), ausfaelle, bank, podeste };
+}
+
+/**
+ * Ein neu gebauter Schnappschuss derselben Saison darf nichts verlieren, was nur im Moment des Saisonendes zu wissen war: Ist die
+ * Welt inzwischen weiter, bleibt der alte Teil stehen.
+ */
+export function uebernimmKarriereArchiv(alt: KarriereArchiv | null | undefined, neu: KarriereArchiv | null | undefined): KarriereArchiv | undefined {
+  if (!alt) return neu ?? undefined;
+  if (!neu) return alt;
+  return {
+    version: KARRIERE_ARCHIV_VERSION,
+    ausland: neu.ausland.length > 0 ? neu.ausland : alt.ausland,
+    ausfaelle: neu.ausfaelle.length > 0 ? neu.ausfaelle : alt.ausfaelle,
+    bank: neu.bank.length > 0 ? neu.bank : alt.bank,
+    podeste: neu.podeste.length > 0 ? neu.podeste : alt.podeste,
+  };
+}
