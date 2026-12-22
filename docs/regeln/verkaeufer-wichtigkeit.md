@@ -13,6 +13,7 @@ Ein KI-Klub verlangt für einen Spieler umso mehr, je wichtiger der ihm ist. Nur
 - Kleiner wird der Aufschlag außerdem bei Wechselwunsch, Unzufriedenheit oder knapper Kasse; größer, wenn der Klub um Titel oder gegen den Abstieg spielt. Hat der Klub ihn selbst als überzählig eingestuft, bleibt nur knapp ein Drittel des Aufschlags.
 - Weiche Bremse statt Deckel: Ab dem 2,5-fachen Marktwert (bzw. dem Richtpreis, wenn der schon darüber liegt) wächst die Forderung nur noch gedämpft. Niemand wird unverkäuflich; hart bleibt nur der Mindestkader.
 - Spieler auf der Transferliste: kein Aufschlag.
+- **Mit `normalPreis` (neue Spiele)** gelten andere Faktoren auf den Marktwert und kein Restlaufzeit-Dämpfer, siehe `docs/regeln/normal-preis.md`.
 
 ## Wo es wirkt
 

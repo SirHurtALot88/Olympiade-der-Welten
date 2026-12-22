@@ -625,6 +625,8 @@ services:
       OLY_VERTRAUEN_AKTUELL: ${OLY_VERTRAUEN_AKTUELL:-}
       # kaeufer-einstieg: nur neue Spiele; "alt" = Rueckweg, "alt-sofort" = Notbremse.
       OLY_KAEUFER_EINSTIEG: ${OLY_KAEUFER_EINSTIEG:-}
+      # normal-preis (lib/resolve/normal-preis.ts): nur neue Spiele; "alt" = Rueckweg, "alt-sofort" = Notbremse.
+      OLY_NORMALPREIS: ${OLY_NORMALPREIS:-}
       # kauf-bedarf (lib/resolve/kauf-bedarf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KAUF_BEDARF: ${OLY_KAUF_BEDARF:-}
       # auslands-verletzungen (lib/resolve/auslands-verletzungen.ts, docs/regeln/verletzungs-quote.md): nur neue Spiele, Verletzungen in den Auslandsligen. "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
