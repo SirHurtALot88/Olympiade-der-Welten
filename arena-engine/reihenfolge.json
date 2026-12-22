@@ -852,6 +852,24 @@
       "inhalt": "Kern-Regie P5 (hash-aus): reine Funktion Ereignisse + Uhr -> Einstellung (Prioritaet, Ansage 1 s vorher, Mindestdauer 2 s, 3 s zwischen harten Schnitten, drei Naehen, kleines Fenster, knappes Ende, freier Modus)"
     },
     {
+      "datei": "61-30-kern-feld-iso.js",
+      "anker": "  // <hash-aus> FELD-ISO (22.12.): gemeinsame Iso-Buehne fuer die Feldspiele; reine Anzeige, kein rr(), kein Schreibzugriff auf Spielerobjekte; zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Feld-Iso (22.12., hash-aus): gemeinsame Iso-Buehne der Feldspiele (Anmeldung je Disziplin, Umrechnung, Folgekamera, Figuren/Schilder, Schalter)"
+    },
+    {
+      "datei": "61-31-football-iso.js",
+      "anker": "  // <hash-aus> FOOTBALL ISO (22.12.): Football auf der Feld-Iso-Buehne (61-30) nach Mockup football-varianten-15-12 (Format A); reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "football"
+      ],
+      "inhalt": "Football Iso (22.12., hash-aus): Stadion, Feld, Linien, Torpfosten, Ball, Schiedsrichter auf der Feld-Iso-Buehne"
+    },
+    {
       "datei": "62-01-bahn-art-kopf.js",
       "anker": "  // SPURT — ein Rennen, kein Kampf.",
       "davor": 1,
