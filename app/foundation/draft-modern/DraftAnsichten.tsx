@@ -207,7 +207,7 @@ export function PreisDialog({ name, preis, kasseDanach, busy, onZu, onJa }: { na
         <div className="dk"><em>Draft · Preisauskunft</em><h2>{name} für {betragC(preis)} holen?</h2><span className="sp" /><button type="button" className="zu" onClick={onZu} aria-label="Schließen">×</button></div>
         <div className="sk2 eins">
           <div className="sopt">
-            <p>Kasse danach <b className="t">{betragC(kasseDanach)}</b>. Der Preis bleibt für diesen Spieler sichtbar, sein Marktwert und seine Eignung bleiben verdeckt.</p>
+            <p>Kasse danach <b className="t">{betragC(kasseDanach)}</b>. Der Preis bleibt für dich sichtbar.</p>
           </div>
         </div>
         <div className="skf">

@@ -97,9 +97,13 @@ export default function LigaDraftSeite({
     messen();
     window.addEventListener("resize", messen);
     const t = window.setTimeout(messen, 600);
+    // Beim ersten Laden kommt der Innenabstand der Shell manchmal erst nach der Messung an; dann nachmessen, sonst scrollt die Seite.
+    const beobachter = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => messen()) : null;
+    beobachter?.observe(document.body);
     return () => {
       window.removeEventListener("resize", messen);
       window.clearTimeout(t);
+      beobachter?.disconnect();
     };
   }, []);
 
