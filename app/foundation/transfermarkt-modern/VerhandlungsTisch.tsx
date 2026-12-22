@@ -621,7 +621,8 @@ export default function VerhandlungsTisch(props: TischProps) {
   const kaderNachher = stand && !stand.canDo && stand.rosterBefore != null ? stand.rosterBefore + 1 : (stand?.rosterAfter ?? null);
   const geldEingabe =
     modus === "kauf"
-      ? { fee: stand?.purchasePrice ?? null, salary: kaufGehalt, vereinslos: true }
+      ? // Der Marktwert des Vertragslosen gehört dazu: mit `kaderSicherung` sperrt das Budget ihn nicht (wie im Markt-Panel und im Kaufweg).
+        { fee: stand?.purchasePrice ?? null, salary: kaufGehalt, vereinslos: true, vereinslosMarktwert: stand?.neg.currentValue ?? null }
       : { fee: 0, salary: Math.max(0, (kaufGehalt ?? 0) - (props.aktuellesGehalt ?? 0)) };
   const geldPruefung = props.geld && stand && (modus === "verl" || stand.purchasePrice != null) ? props.geld.pruefe(geldEingabe) : null;
   const verlGrund =

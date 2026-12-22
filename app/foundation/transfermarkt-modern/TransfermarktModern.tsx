@@ -963,7 +963,11 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     {eng ? null : <span className="ak">
                       {istFokus ? (
                         <>
-                          {ueberKasse ? (
+                          {zusageEigene(it.playerId) ? (
+                            <span className="tag g" title="Er hat dir zugesagt und kommt im nächsten Fenster.">zugesagt</span>
+                          ) : zusageAnderswo(it.playerId) ? (
+                            <span className="tag a" title="Er hat sich schon mit einem anderen Klub geeinigt.">vergeben</span>
+                          ) : ueberKasse ? (
                             <span className="tag w" title="über deiner Kasse">zu teuer</span>
                           ) : (
                             <button type="button" className={`knopf klein haupt${kannKaufen ? "" : " zu"}`} disabled={!kannKaufen} onClick={(e) => { e.stopPropagation(); verhandeln(it); }} title={kaufSperre ?? "Verhandlungstisch öffnen"} data-testid="tm-zeile-verhandeln">Verhandeln</button>
@@ -1334,7 +1338,7 @@ function FokusSpieler(props: {
           )}
           <div><small>≈ PP</small><strong className="t">{pp ? pp.text.replace("≈ ", "") : "—"}</strong><em>je Einsatz in {disziplinNamen[disziplin]} · Näherung</em></div>
         </div>
-        {props.kaufSperre ? <div className="hin w" title={props.vormerkenMoeglich ? `Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub noch holen. Bezahlt wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.` : undefined}>{props.kaufSperre}</div> : props.freigabeSperre ? (
+        {props.zusage?.art === "eigene" || props.zusage?.art === "anderswo" ? null : props.kaufSperre ? <div className="hin w" title={props.vormerkenMoeglich ? `Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub noch holen. Bezahlt wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.` : undefined}>{props.kaufSperre}</div> : props.freigabeSperre ? (
           <div className="hin w" data-testid="tm-fokus-sperre">
             <b>Gesperrt:</b> {props.freigabeSperre}
             {props.angleichPlan ? (

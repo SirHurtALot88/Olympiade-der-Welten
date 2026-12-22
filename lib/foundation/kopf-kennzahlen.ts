@@ -10,6 +10,7 @@
  * Liga (Skala Liga, weniger ist besser). Der Balken ist so lang wie das Gehalt, die Farbe sagt, ob es dafür günstig oder teuer ist.
  * Aus fremden Gehältern entsteht nur das Vergleichsfeld, nie eine einzelne Zahl.
  */
+import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
@@ -109,6 +110,9 @@ export function baueKopfKennzahlen(input: {
 
   const rahmen = kaufRahmen(gameState, teamId);
   const gehalt = gehaltsgeldAusStand(rahmen.stand, rahmen.pflichtKader);
+  // KAUF_ZUSAGE: dieselben Zahlen wie in „Geld & Freigabe“, das für Zugesagte Festgehaltene ist nicht mehr frei.
+  const gebunden = zusagenReserviert(gameState, teamId);
+  const ohneGebunden = (frei: number, betrag: number) => Math.round((betrag > 0 ? Math.max(0, frei - betrag) : frei) * 100) / 100;
   return {
     teamId,
     ligaName,
@@ -123,8 +127,8 @@ export function baueKopfKennzahlen(input: {
     feldOvr: ligaFeldJeKader(gameState, teamId, ovrVon),
     feldMw: ligaFeldJeKader(gameState, teamId, (id) => spielerVonId.get(id)?.marktwertAnzeige?.von ?? mwVon(id)),
     feldGehaltJeOvr,
-    transferFrei: rahmen.gedeckelt && endlich(rahmen.abloeseFrei) ? rahmen.abloeseFrei : null,
-    gehaltFrei: rahmen.gedeckelt && endlich(gehalt.frei) ? gehalt.frei : null,
+    transferFrei: rahmen.gedeckelt && endlich(rahmen.abloeseFrei) ? ohneGebunden(rahmen.abloeseFrei, gebunden.abloese) : null,
+    gehaltFrei: rahmen.gedeckelt && endlich(gehalt.frei) ? ohneGebunden(gehalt.frei, gebunden.gehalt) : null,
     gehaltUeber: rahmen.gedeckelt && gehalt.frei <= 0.004 && gehalt.ueber > 0 ? gehalt.ueber : null,
     gehaltHinweis: gehalt.erklaerung,
   };
