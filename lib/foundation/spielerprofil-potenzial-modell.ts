@@ -179,7 +179,10 @@ export function baueStaerkePotenzial(
     potenzialBis: null,
     luft: null,
     skala: skalaInfo,
-    bereiche: baueBereichsPotenzial(zeilen, heuteJeBereich),
+    // Ohne Decken (ungescouteter Spieler) stehen die Bereiche trotzdem da, nur ohne „bis“: der Hover nennt sie neben der Stärke.
+    bereiche: zeilen && zeilen.length > 0
+      ? baueBereichsPotenzial(zeilen, heuteJeBereich)
+      : BEREICH_REIHE.map((id) => ({ id, label: BEREICH_LABEL[id], heute: heuteJeBereich[id], max: null, maxBis: null })),
   };
   if (staerkeRoh == null || !zeilen || zeilen.length === 0 || !potenzialWert) return leer;
 

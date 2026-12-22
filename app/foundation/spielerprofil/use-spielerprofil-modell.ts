@@ -82,6 +82,8 @@ export type SpielerprofilModell = {
   staerkePotenzial: StaerkePotenzial;
   /** Stärke und Potenzial als Text für Reiter Entwicklung und Kurzprofil (dieselbe Skala wie der Kopf, im Nebel als Bereich). */
   potenzialReiter: { staerke: string | null; potenzial: string | null; luecke: number | null };
+  /** Rohmittel auf die Skala der Stärke (Bereichswerte im Überblick); ohne Anker der Rohwert. */
+  staerkeRelativ: (roh: number) => number;
   /** Vergleichsfelder der Stärke für die Stufenfarbe: alle Spieler im Spiel (Absolut) und die besten sechs je Kader der Liga (Liga). */
   staerkeFelder: { absolut: number[]; liga: number[] };
   /** Gehört der Spieler einem Team, das der Betrachter nicht steuert? Dann heißt es „bei X-Y“ statt „im Kader“; sonst `null`. */
@@ -197,6 +199,8 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       alterWorte,
       staerkePotenzial,
       potenzialReiter,
+      // Bereichswerte (POW bis SOC) stehen im Profil auf derselben Skala wie die Stärke (Chris, 22.12.); ohne Anker der Rohwert.
+      staerkeRelativ: staerkeSkala?.relativ ?? ((roh: number) => roh),
       staerkeFelder,
     };
   }, [data, gameState, betrachterTeamId, steuerbareTeamIds]);

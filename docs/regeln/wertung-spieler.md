@@ -224,7 +224,8 @@ Chris, 22.12.: „der ist ja genauso gestreckt wie der aktuelle Stärke wert als
 - **Obergrenze:** Echter Attribut-Schnitt 78 ist in der Anzeige 100 (`STAERKE_GRENZE_SCHNITT`), mehr zeigt niemand. Oberhalb des Besten beim Messen (heute 75 → 98) geht es linear auf 100.
 - **Eine Funktion:** `potenzialAnzeigeFuer(gameState, playerId)` (`lib/foundation/potenzial-anzeige.ts`) für Profil, Transfermarkt, Scouting, Spielerliste und Training. Keine Seite streckt selbst.
 - **Grundlage Potenzial:** was der Spieler nach seinem Potenzialwert aus den zwölf Attribut-Obergrenzen erreicht; nie unter der Stärke. Scout-Spannen bleiben Spannen (beide Enden je Spieler gleich verschoben, dann gestreckt).
-- Einzelne Attribute und ihre Obergrenzen (auch POW, SPE, MEN, SOC) bleiben echte Werte. Sterne-Anzeigen bleiben unverändert.
+- Die vier Bereichswerte im Spielerprofil (POW, SPE, MEN, SOC, Kasten und Hover) stehen auf derselben Skala wie die Stärke, der echte Schnitt steht im Hover (Chris, 22.12.: „bitte hier die Stärke auch relativ zeigen“). Einzelne Attribute bleiben echte Werte. Sterne-Anzeigen bleiben unverändert.
+- Spielerliste: wertende Zahlen im `WertKaestchen` (Skala Absolut; Stärke und Potenzial gemeinsam am Feld der Stärke).
 
 ## Attribut-Skala: echte Attribute (Chris, 22.12.)
 
