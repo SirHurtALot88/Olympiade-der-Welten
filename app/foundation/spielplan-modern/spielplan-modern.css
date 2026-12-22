@@ -202,7 +202,7 @@
 .spl-erg strong i { font-style: normal; color: var(--bc-stumm); padding: 0 0.12em; }
 .spl-dz2 { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.7em; padding: 0 0.7em 0.7em; }
 .spl-dp { position: relative; border: 1px solid var(--bc-linie); border-top: 0.2em solid var(--ac); border-radius: 0.55em; display: flex; flex-direction: column; background: var(--bc-flaeche-2); min-width: 0; min-height: 0; isolation: isolate; }
-.spl-dp:hover, .spl-dp:focus-within { z-index: 20; }
+.spl-dp:hover, .spl-dp:focus-within { z-index: var(--z-hover); }
 .spl-dp .bg { border-radius: inherit; position: absolute; inset: 0; z-index: -2; background-size: cover; background-position: center; opacity: 0.34; filter: saturate(0.9); }
 .spl-dp::after { content: ""; border-radius: inherit; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(8, 11, 17, 0.35), rgba(8, 11, 17, 0.86) 46%, rgba(8, 11, 17, 0.94)); }
 .spl-dp .dk { height: 3em; flex: none; display: flex; align-items: center; gap: 0.5em; padding: 0 0.8em 0 0.6em; }
