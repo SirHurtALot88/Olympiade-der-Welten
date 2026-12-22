@@ -16,9 +16,9 @@ import { annuityInstallment, computeLoanTerms, INSOLVENCY_BACKSTOP_TERM_SEASONS,
 import { KADER_SICHERUNG_ZIEL } from "@/lib/resolve/kader-sicherung";
 
 import { bucheKonto, kontoSaison } from "./kontobuch";
-import { auslandsEinnahmen, gehaltZiel, laufzeitZiehen, runde, saatAus, zufall, type SpielerMw, type TeamStammKurz } from "./schatten-kern";
+import { auslandsEinnahmen, gehaltZiel, handgeldVon, laufzeitZiehen, runde, saatAus, zufall, type SpielerMw, type TeamStammKurz } from "./schatten-kern";
 import { schattenJahresRaten, schattenRestschuld } from "./schatten-kredit";
-import { HANDGELD_ANTEIL, VERWALTUNG, type AuslandBuchungModus } from "./schatten-parameter";
+import { VERWALTUNG, type AuslandBuchungModus } from "./schatten-parameter";
 import type { SchattenTeam, SchattenWeltDaten } from "./schatten-typen";
 
 /** Ein Auslandsklub hat keinen Finanzwert; er zahlt den Bankzins eines mittleren Teams von uns (Standardwert ohne Identitaet). */
@@ -66,8 +66,8 @@ export function sichereAuslandsKader(input: {
     const spieler = pool[verpflichtet]!;
     const gehalt = runde(gehaltZiel(spieler.mw, kleinster.k, spieler.id));
     kleinster.spieler.push({ p: spieler.id, g: gehalt, e: input.saison + laufzeitZiehen(rng) });
-    bucheKonto(kleinster.id, "handgeld", -HANDGELD_ANTEIL * gehalt);
-    kleinster.kasse = runde(kleinster.kasse - HANDGELD_ANTEIL * gehalt);
+    bucheKonto(kleinster.id, "handgeld", -handgeldVon(spieler.id, gehalt));
+    kleinster.kasse = runde(kleinster.kasse - handgeldVon(spieler.id, gehalt));
     aufgefuellt.add(kleinster.id);
     verpflichtet += 1;
   }
