@@ -362,9 +362,12 @@ export function berechneSpieltagsZuwachs(input: {
   }
   // ENTFALTUNG ("neu6", A2): junge Spieler mit Luft zum Potenzial legen zusaetzlich zu; Hart > Mittel > Leicht wie das Training. Geht durch denselben Saison-Deckel.
   let entfaltungSumme = 0;
+  let formelRoh: { training: number; grund: number } | null = null;
   if (formel) {
     // Sockel statt Talentposten, dann Alter x Potenzial auf alles.
     const sockel = sockelTag(input.gameState, jetztStand, deckelJeAttribut, zuwachs);
+    const summeVon = (werte: Partial<Record<PlayerGeneratorAttributeName, number>>) => Object.values(werte).reduce((a, b) => a + Math.max(0, b ?? 0), 0);
+    formelRoh = { training: summeVon(zuwachs), grund: summeVon(sockel) };
     for (const [attribut, wert] of Object.entries(sockel) as Array<[PlayerGeneratorAttributeName, number]>) {
       if (wert > 0) {
         zuwachs[attribut] = (zuwachs[attribut] ?? 0) + wert;
@@ -433,7 +436,7 @@ export function berechneSpieltagsZuwachs(input: {
     },
     entfaltungAnteil: zuwachsVorKappe > 0 ? Math.min(1, entfaltungSumme / zuwachsVorKappe) : 0,
     abbauAlterAnteil: abbauSumme > 0 ? Math.min(1, abbauAlterSumme / abbauSumme) : 0,
-    ...(formel ? { formel: { alter: formel.alter, potenzial: formel.potenzial } } : {}),
+    ...(formel ? { formel: { alter: formel.alter, potenzial: formel.potenzial, lerntempo: formel.lerntempo, roh: formelRoh ?? undefined } } : {}),
     deckeVerlust: verlustSumme,
   };
   return {

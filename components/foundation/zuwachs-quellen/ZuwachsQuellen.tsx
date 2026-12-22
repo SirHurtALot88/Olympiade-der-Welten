@@ -56,8 +56,9 @@ export function ZuwachsQuellenBlock({
         ) : null}
       </p>
       {quellen.formel ? (
-        <p className="zq-kopf" data-testid={`${testId}-faktoren`} title="Zuwachs = (Training + Leistung + Grundentwicklung) × Alter × Potenzial. Die Faktoren stecken schon in den Zeilen.">
-          Alter <b className="zq-t">×{zahl(quellen.formel.alter, 2)}</b> · Potenzial <b className="zq-t">×{zahl(quellen.formel.potenzial, 2)}</b>
+        <p className="zq-kopf" data-testid={`${testId}-faktoren`} title="Zuwachs = (Training + Leistung + Grundentwicklung) × Alter × Lerntempo × Potenzial. Die Faktoren stecken schon in den Zeilen.">
+          Alter <b className="zq-t">×{zahl(quellen.formel.alter / (quellen.formel.lerntempo || 1), 2)}</b> · Lerntempo <b className="zq-t">×{zahl(quellen.formel.lerntempo ?? 1, 2)}</b> · Potenzial{" "}
+          <b className="zq-t">×{zahl(quellen.formel.potenzial, 2)}</b>
         </p>
       ) : null}
       {zeilen.length === 0 ? (

@@ -17,8 +17,11 @@ import { WACHSTUMS_FORMEL, alterFaktor, gueteFaktor, potenzialFaktor } from "@/l
 type Attribute = Partial<Record<PlayerGeneratorAttributeName, number>>;
 
 export type WachstumsFaktoren = {
-  /** Altersfaktor (jung hoch, dann fallend). */
+  /** Altersfaktor (jung hoch, dann fallend), Lerntempo schon eingerechnet. */
   alter: number;
+  /** Dieselbe Zahl getrennt nach Alterskurve und Lerntempo (`alter` = `alterKurve` x `lerntempo`); nur Anzeige. */
+  alterKurve: number;
+  lerntempo: number;
   /** Potenzialbremse (1 bei viel Luft, 0 am Potenzial). */
   potenzial: number;
   gesamt: number;
@@ -39,8 +42,9 @@ export function wachstumsFaktorenFuer(gameState: GameState, player: Player, attr
   const potenzial = resolvePlayerPotentialRecordForProgression({ gameState, player })?.hiddenPotentialScore;
   const staerke = gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(stand));
   const a = alterFaktor(alter, lauf?.verlauf, lauf?.entwicklung);
+  const tempo = WACHSTUMS_FORMEL.lerntempo[(lauf?.entwicklung ?? "normal") as keyof typeof WACHSTUMS_FORMEL.lerntempo] ?? 1;
   const p = typeof potenzial === "number" ? potenzialFaktor(potenzial - staerke) : 1;
-  return { alter: a, potenzial: p, gesamt: a * p };
+  return { alter: a, alterKurve: tempo > 0 ? a / tempo : a, lerntempo: tempo, potenzial: p, gesamt: a * p };
 }
 
 const saisonTage = (gameState: GameState) => Math.max(1, resolveSeasonTotalMatchdaysForProgression(gameState));

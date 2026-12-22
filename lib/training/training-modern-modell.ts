@@ -55,6 +55,7 @@ import { baueSaisonFortschritt, spBisSaisonende } from "@/lib/training/training-
 import { nettoSeitSaisonstart, saisonZuwachsMaxFuer } from "@/lib/training/saison-zuwachs-deckel";
 import { gebuchteQuellen, type ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
 import { gebuchteTageVon } from "@/lib/training/zuwachs-quellen-spieler";
+import { baueWachstumsRechnung, type WachstumsRechnung } from "@/lib/training/wachstums-rechnung";
 import { leiteTrainingsVorliebenAb, vorliebeArt, type VorliebeArt } from "@/lib/training/trainings-vorlieben";
 import {
   ORGANIC_GAP_ACCEL_CAP,
@@ -169,6 +170,8 @@ export type TrainingZeile = {
   quellen: ZuwachsQuellen | null;
   /** Dasselbe für die schon gebuchten Spieltage der Saison (gebucht plus Prognose, 21.12.). */
   quellenGebucht: ZuwachsQuellen | null;
+  /** Wachstumsformel: (Training + Leistung + Grundentwicklung) x Alter x Lerntempo x Potenzial fuer den Hover; `null` ohne Formel. */
+  rechnung: WachstumsRechnung | null;
   /** Transparenz des nächsten Spieltags (Potenzial-Beschleuniger, Deckel-Bremse), `null` bei Verletzung/ohne Ziel. */
   transparenz: SpieltagsTransparenz | null;
   wunsch: PlayerTrainingMode | null;
@@ -296,6 +299,10 @@ export function baueTrainingZeilen(input: {
         : null,
       quellen: saison?.quellen ?? null,
       quellenGebucht: saison && player ? gebuchteQuellen(gebuchteTageVon(gameState, player), saison.referenzQuellen) : null,
+      rechnung:
+        saison && player
+          ? baueWachstumsRechnung({ gameState, player, prognose: saison.rechnung, zuwachsSaison: Number(saison.nettoSumme.toFixed(2)) + nettoSeitSaisonstart(gameState, player) })
+          : null,
       transparenz: mitAnzeigeZahlen(
         player && bestimmt && !verletzt
           ? (berechneSpieltagsZuwachs({ gameState, player, ziel: bestimmt.ziel, quelle: bestimmt.quelle, modus: row.mode })?.transparenz ?? null)
