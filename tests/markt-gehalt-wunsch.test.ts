@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { angebotAmTisch } from "@/app/foundation/transfermarkt-modern/tisch-angebot";
 import { mitWunschGehalt } from "@/app/foundation/transfermarkt-modern/wunsch-gehalt";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import * as vorstandFreigabe from "@/lib/finance/vorstand-budgetfreigabe";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import {
   createLocalTransfermarktRunContext,
@@ -19,6 +20,12 @@ import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/ty
  * und buchte sie (Doom: Forderung 12,8, gebucht 18,8), die Liste zeigte das Grundgehalt ohne Kurve und Aufschlaege.
  */
 const QUELLE = "economy_invariant_test_buy";
+
+// Die echte Sperre, nur mitgeschrieben: welches Gehalt bekommt sie zu pruefen?
+vi.mock("@/lib/finance/vorstand-budgetfreigabe", async (original) => {
+  const echt = await original<typeof import("@/lib/finance/vorstand-budgetfreigabe")>();
+  return { ...echt, pruefeKaufGegenVorstandFreigabe: vi.fn(echt.pruefeKaufGegenVorstandFreigabe) };
+});
 
 function inMemory(gameState: GameState, saveId: string): PersistenceService {
   let save: PersistedSaveGame = {
@@ -98,10 +105,15 @@ describe("Forderung zum Wunschvertrag = gebuchtes Gehalt (Kaufweg)", () => {
     expect(wunsch).toMatchObject({ laufzeit, form });
     expect(wunsch.erstesJahr).toBeCloseTo(tisch.yearlySalarySchedule![0]!.salary, 2);
 
+    const sperre = vi.mocked(vorstandFreigabe.pruefeKaufGegenVorstandFreigabe);
+    sperre.mockClear();
     const kauf = executeLocalTransfermarktBuy({ ...basis, playerId, contractLength: laufzeit, contractShape: form, offeredSalary: angebot! });
     expect(kauf.transferCreated).toBe(true);
     const eintrag = runContext.save.gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId)!;
     expect(eintrag.salary).toBeCloseTo(wunsch.erstesJahr, 2);
     expect(eintrag.negotiatedAnnualSalary).toBeCloseTo(wunsch.jeSaison, 2);
+    // Die Vorstands-Sperre hat genau dieses Gehalt geprueft, nicht das Grundgehalt.
+    expect(sperre.mock.calls.length).toBeGreaterThan(0);
+    for (const [, , eingabe] of sperre.mock.calls) expect(eingabe.salary).toBeCloseTo(eintrag.salary!, 2);
   });
 });

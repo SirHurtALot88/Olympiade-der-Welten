@@ -1318,6 +1318,23 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   const handgeld = !festkonditionen && player ? handgeldFuerKauf(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength, mitAbloese: params.klubAbloese }) : null;
   const handgeldBetrag = handgeld?.betrag ?? 0;
   const handgeldBlocker: string[] = [];
+  // VORSTANDS-SPERRE (22.12.): geprueft wird genau das Gehalt, das gebucht wird (erste Saison des Jahresplans), nicht das Grundgehalt.
+  const gebuchtesGehalt = gehaltAusJahresplan(festSchedule ?? klauselSchedule ?? negotiationPreview.yearlySalarySchedule, contractSalary ?? salary) ?? 0;
+  const pruefeVorstand = (fee: number) =>
+    pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
+      fee,
+      salary: gebuchtesGehalt,
+      rosterBefore,
+      playerMin: teamIdentity?.playerMin ?? null,
+      laufzeit: contractLength,
+      vereinslosMarktwert: vereinslosMarktwertFuer(gameState, params.playerId),
+      ...(params.tauschGehalt ? { tauschGehalt: params.tauschGehalt } : {}),
+    });
+  if (team && purchasePrice != null && salary != null) {
+    // ABLOESE-RATEN (21.12.): nur der Teil der Ablöse, der in dieser Saison vom Topf abgeht (Anzahlung plus Rate dieser Saison).
+    const vorstand = pruefeVorstand(params.abloeseRaten ? Math.min(purchasePrice, params.abloeseRaten.saisonAnteil) : purchasePrice);
+    if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
+  }
   if (team && handgeldBetrag > 0 && purchasePrice != null) {
     const frei = resolveControlAwareBuyAffordabilityCash({
       gameState,
@@ -1329,15 +1346,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       transferSource: params.transferSource,
     });
     if (frei >= purchasePrice && frei < purchasePrice + handgeldBetrag) handgeldBlocker.push("insufficient_cash_handgeld");
-    const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
-      fee: purchasePrice + handgeldBetrag,
-      salary: contractSalary ?? salary ?? 0,
-      rosterBefore,
-      playerMin: teamIdentity?.playerMin ?? null,
-      laufzeit: contractLength,
-      vereinslosMarktwert: vereinslosMarktwertFuer(gameState, params.playerId),
-      ...(params.tauschGehalt ? { tauschGehalt: params.tauschGehalt } : {}),
-    });
+    const vorstand = pruefeVorstand(purchasePrice + handgeldBetrag);
     if (!vorstand.ok && vorstand.reason && !blockingReasons.includes(vorstand.reason)) handgeldBlocker.push(vorstand.reason);
   }
   // Die Handgeld-Blocker kommen in die Liste, bevor sie mit dem Verdikt zusammengefuehrt wird (die Zeile darunter ist durch `tests/verdikt-riegel.test.ts` festgeschrieben).
@@ -1700,19 +1709,6 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     }) < (params.abloeseRaten ? Math.min(purchasePrice, params.abloeseRaten.sofort) : purchasePrice)
   ) {
     blockingReasons.push("insufficient_cash");
-  }
-  if (team && purchasePrice != null && salary != null) {
-    const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
-      // ABLOESE-RATEN (21.12.): nur der Teil der Ablöse, der in dieser Saison vom Topf abgeht (Anzahlung plus Rate dieser Saison).
-      fee: params.abloeseRaten ? Math.min(purchasePrice, params.abloeseRaten.saisonAnteil) : purchasePrice,
-      salary,
-      rosterBefore: rosterBefore,
-      playerMin: teamContext?.playerMin ?? null,
-      laufzeit: contractLength,
-      vereinslosMarktwert: vereinslosMarktwertFuer(gameState, params.playerId),
-      ...(params.tauschGehalt ? { tauschGehalt: params.tauschGehalt } : {}),
-    });
-    if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
   }
   if (recentlySoldBySameTeam && !params.allowRecentlySoldRebuyOverride) {
     blockingReasons.push(RECENTLY_SOLD_SAME_PRESEASON_BLOCKER);
@@ -3046,10 +3042,20 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   // HANDGELD (H1): auch der KI-Schnellkauf zahlt es (Mensch und KI gleich); Draft-Festkonditionen sind ausgenommen.
   const handgeldFast = player && salary != null && params.draftFestkonditionen !== true ? handgeldFuerKauf(gameState, player, { jahresgehalt: salary, laufzeit: contractLength, mitAbloese: params.klubAbloese }) : null;
   const handgeldBetragFast = handgeldFast?.betrag ?? 0;
+  const yearlySalarySchedule =
+    salary != null
+      ? buildFastLocalYearlySalarySchedule({
+          salary,
+          contractLength,
+          contractShape,
+          seasonId: planBeschriftungsBasis(gameState).seasonIdBase,
+        })
+      : [];
   if (team && purchasePrice != null && salary != null) {
     const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
       fee: purchasePrice + handgeldBetragFast,
-      salary,
+      // Geprueft wird genau das Gehalt, das gebucht wird (erste Saison), wie im verhandelten Kauf.
+      salary: gehaltAusJahresplan(yearlySalarySchedule, salary),
       rosterBefore: rosterEntries.length,
       playerMin: teamIdentity?.playerMin ?? null,
       laufzeit: contractLength,
@@ -3080,15 +3086,6 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
 
   const canBuy = blockingReasons.length === 0;
   const offeredSalary = salary;
-  const yearlySalarySchedule =
-    salary != null
-      ? buildFastLocalYearlySalarySchedule({
-          salary,
-          contractLength,
-          contractShape,
-          seasonId: planBeschriftungsBasis(gameState).seasonIdBase,
-        })
-      : [];
   const preview: TransfermarktBuyPreview = {
     canBuy,
     blockingReasons,
