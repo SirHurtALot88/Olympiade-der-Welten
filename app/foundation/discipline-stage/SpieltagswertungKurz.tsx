@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import "./spieltagswertung-kurz.css";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { messeNavigationsKante, messeRechtsFrei } from "@/app/foundation/battle-arena/ArenaVollflaecheBuehne";
 import {
@@ -151,12 +152,13 @@ function Stand({ s }: { s: KurzSeite }) {
   );
 }
 
+// Punkte von heute als Anteil am Möglichen: alle / ab 80 / 60 / 40 / 20 % / mehr als nichts / nichts.
+const HEUTE_GRENZEN = [100, 80, 60, 40, 20, 0.001] as const;
+
 function Heute({ n, max }: { n: number; max: number }) {
-  const a = max > 0 ? n / max : 0;
-  const k = a >= 1 ? "sw-wk-blau sw-wk-voll" : a >= 0.8 ? "sw-wk-gruen sw-wk-voll" : a >= 0.6 ? "sw-wk-gruen sw-wk-rahmen" : a >= 0.4 ? "sw-wk-gelb sw-wk-zahl" : a >= 0.2 ? "sw-wk-orange sw-wk-rahmen" : a > 0 ? "sw-wk-orange sw-wk-voll" : "sw-wk-rot sw-wk-voll";
   return (
-    <span className={`sw-wk ${k}`} title={`${punkteWort(n)} von ${max} möglichen`}>
-      {kommaZahl(n)}
+    <span className="sw-heute" title={`${punkteWort(n)} von ${max} möglichen`}>
+      <WertKaestchen wert={max > 0 ? (100 * n) / max : 0} skala="fest" grenzen={HEUTE_GRENZEN} text={kommaZahl(n)} ohneHover />
     </span>
   );
 }
@@ -428,7 +430,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
         <div className="sw-tm">
           <Wappen team={mein} />
           <div>
-            <h1>{mein.name}</h1>
+            <h2>{mein.name}</h2>
             <p>
               <i className="sw-marke sw-du">Dein Team</i>
               {mein.liga ? <i className="sw-marke sw-liga">{ligaName(mein.liga)}</i> : null}

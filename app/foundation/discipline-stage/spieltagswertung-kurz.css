@@ -4,8 +4,7 @@
   --grund:#06080c;--flaeche-1:#0c1017;--flaeche-2:#121824;--flaeche-3:#1a2231;
   --linie:rgba(244,230,196,.13);--linie-2:rgba(244,230,196,.30);
   --creme:#f4e6c4;--gold:#f0c35a;--tinte:#eef2f8;--leise:#9aa7ba;--stumm:#66738a;
-  --gut:#62d394;--warn:#ee4540;--blau:#5cd0ff;
-  --stufe-blau:#5cd0ff;--stufe-gruen:#62d394;--stufe-gelb:#f0dc50;--stufe-orange:#f79a3e;--stufe-rot:#ee4540;--stufe-dunkel:#0a0e15;
+  --gut:var(--stufe-gruen);--warn:var(--stufe-rot);--blau:var(--stufe-blau);
   --haus:var(--schrift-haus);--zahl:var(--schrift-zahl);
   --glas:rgba(8,11,17,.88);--glas2:rgba(14,19,29,.93);
   position:fixed;top:0;right:0;bottom:0;left:var(--arena-links,0px);z-index:calc(var(--z-karte) + 45);overflow:auto;
@@ -17,21 +16,11 @@
 .oly-sw button:disabled{cursor:default;opacity:.5}
 .oly-sw img{display:block}
 .oly-sw i,.oly-sw em{font-style:normal}
-.oly-sw h1,.oly-sw h2,.oly-sw p{margin:0;letter-spacing:normal;text-transform:none;color:inherit}
+.oly-sw h2,.oly-sw p{margin:0;letter-spacing:normal;text-transform:none;color:inherit}
 .oly-sw .sw-t{font-variant-numeric:tabular-nums}
 .oly-sw .sw-plus{color:var(--gut)}
 .oly-sw .sw-minus{color:var(--warn)}
 .oly-sw .sw-null{color:var(--stumm)}
-/* WertKaestchen wie in der App (Stufe: Kaestchen um die Zahl) */
-.oly-sw .sw-wk{--wk-f:var(--stufe-gelb);display:inline-flex;align-items:center;justify-content:center;min-width:2.15em;height:1.35em;padding:0 .3em;border-radius:.22em;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.oly-sw .sw-wk-blau{--wk-f:var(--stufe-blau)}
-.oly-sw .sw-wk-gruen{--wk-f:var(--stufe-gruen)}
-.oly-sw .sw-wk-gelb{--wk-f:var(--stufe-gelb)}
-.oly-sw .sw-wk-orange{--wk-f:var(--stufe-orange)}
-.oly-sw .sw-wk-rot{--wk-f:var(--stufe-rot)}
-.oly-sw .sw-wk.sw-wk-voll{background:var(--wk-f);color:var(--stufe-dunkel)}
-.oly-sw .sw-wk.sw-wk-rahmen{color:var(--wk-f);background:color-mix(in srgb,var(--wk-f) 13%,transparent);box-shadow:inset 0 0 0 .09em var(--wk-f)}
-.oly-sw .sw-wk.sw-wk-zahl{color:var(--wk-f)}
 /* ---- Kopfzeile wie im Ergebnis-Bild ---- */
 .oly-sw .sw-kopf{display:flex;align-items:center;gap:calc(.7*var(--u));min-width:0;white-space:nowrap}
 .oly-sw .sw-kopf .sw-tag b{display:block;font-size:calc(.86*var(--u));letter-spacing:.14em;font-weight:700;text-transform:uppercase;line-height:1.1}
@@ -59,7 +48,7 @@
 .oly-sw .sw-band .sw-oben{display:grid;grid-template-columns:minmax(0,1fr) calc(25*var(--u)) calc(25*var(--u)) calc(27*var(--u));height:calc(6.4*var(--u))}
 .oly-sw .sw-tm{display:flex;align-items:center;gap:calc(.9*var(--u));padding:0 calc(1.1*var(--u));min-width:0;background:linear-gradient(90deg,rgba(240,195,90,.22),transparent);border-left:calc(.35*var(--u)) solid var(--gold)}
 .oly-sw .sw-tm>img{width:calc(4.3*var(--u));height:calc(4.3*var(--u));border-radius:calc(.5*var(--u));border:1px solid var(--linie-2);object-fit:cover;flex:none}
-.oly-sw .sw-tm h1{margin:0;font:400 calc(2.15*var(--u))/1.05 var(--haus);color:#fff;white-space:nowrap}
+.oly-sw .sw-tm h2{margin:0;font:400 calc(2.15*var(--u))/1.05 var(--haus);color:#fff;white-space:nowrap}
 .oly-sw .sw-tm p{margin:calc(.3*var(--u)) 0 0;display:flex;gap:calc(.4*var(--u));align-items:center;font-size:calc(.9*var(--u));color:var(--leise);white-space:nowrap}
 .oly-sw .sw-marke{display:inline-flex;align-items:center;font-size:calc(.7*var(--u));letter-spacing:.13em;text-transform:uppercase;font-weight:700;padding:calc(.14*var(--u)) calc(.5*var(--u));border-radius:calc(.2*var(--u));white-space:nowrap;line-height:1.2}
 .oly-sw .sw-marke.sw-du{background:var(--gold);color:#17120a}
@@ -165,7 +154,7 @@
 .oly-sw .sw-fuss{flex:none;display:flex;align-items:center;gap:calc(.5*var(--u));height:calc(2.1*var(--u));padding:0 calc(.9*var(--u));border-top:1px solid var(--linie);font-size:calc(.84*var(--u));color:var(--leise);white-space:nowrap;overflow:hidden}
 .oly-sw .sw-fuss b{color:var(--tinte);font-weight:700}
 .oly-sw .sw-fuss .sw-sn{font-weight:700}
-.oly-sw .sw-fuss .sw-wk{font-size:calc(.8*var(--u))}
+.oly-sw .sw-fuss .wk{font-size:calc(.8*var(--u))}
 .oly-sw .sw-fuss em{font-style:normal;color:var(--stumm);margin:0 calc(.15*var(--u))}
 /* Begegnungen */
 .oly-sw .sw-bg{display:grid;grid-template-columns:minmax(0,1fr) calc(8*var(--u)) calc(6.4*var(--u)) calc(5.6*var(--u)) minmax(0,1fr);align-items:center;column-gap:calc(.6*var(--u));padding:0 calc(.9*var(--u))}
@@ -290,4 +279,4 @@
 .oly-sw .sw-next .sw-gg>div:not(.sw-lt)>b,.oly-sw .sw-next .sw-gg>div:not(.sw-lt)>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .oly-sw .sw-next .sw-gg>div:not(.sw-lt)>b{font-size:calc(1.15*var(--u))}
 .oly-sw .sw-next .sw-gg>.sw-lt{flex:none}
-.oly-sw .sw-fuss .sw-wk{min-width:1.9em}
+.oly-sw .sw-fuss .wk{min-width:1.9em}
