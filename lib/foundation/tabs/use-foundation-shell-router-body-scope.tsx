@@ -1394,6 +1394,13 @@ export function useFoundationShellRouterBodyScope({
     setAdminBalancingMessage(null);
   }
 
+  // Beim allerersten Rendern laufen Effekte (z. B. „team_confirm“ automatisch abschliessen) noch vor dem
+  // `setRoomContext`-Mount-Effekt. Ohne diesen Rueckfall auf die URL ging der Schreibvorgang eines
+  // Raum-Teilnehmers ohne Sitz-Angaben raus (401, danach „Save-Konflikt“ durch den Ganz-Stand-PUT).
+  function raumKontextJetzt() {
+    return roomContext ?? readFoundationRoomContextFromLocation();
+  }
+
   function withRoomBody<T extends Record<string, unknown>>(body: T) {
     const targetTeamId = typeof body.teamId === "string" ? body.teamId : selectedTeamId;
     const targetControl = targetTeamId
@@ -1411,7 +1418,7 @@ export function useFoundationShellRouterBodyScope({
         activeManagerTeamId: targetTeamId || selectedTeamId,
         controlMode: targetControl?.controlMode ?? null,
       },
-      roomContext,
+      raumKontextJetzt(),
     );
   }
 
@@ -7609,7 +7616,7 @@ export function useFoundationShellRouterBodyScope({
         ...current.seasonState,
         newGameFlow: applyNewGameFlowStepUpdate({
           previous: current.seasonState.newGameFlow,
-          participantId: roomContext?.participantId ?? null,
+          participantId: raumKontextJetzt()?.participantId ?? null,
           stepId,
           status,
           selectedTeamId,

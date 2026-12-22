@@ -256,7 +256,7 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
   // rather than creating a fresh one - surface that to the host in the lobby.
   const hasExistingRealSave = Boolean(state && !isSandboxRoomSave(state.multiplayerRoom.saveId));
   // In the lobby the host's start action still creates/binds the real save, so relabel the
-  // generic flow CTA ("Room starten") to the clearer "Spiel starten".
+  // generic flow CTA to the clearer "Spiel starten".
   const roomFlowButtonLabel =
     isLobby && roomFlowButton?.isHostAction && roomFlowButton?.canClick ? "Spiel starten" : roomFlowButton?.label ?? "Lädt ...";
 
