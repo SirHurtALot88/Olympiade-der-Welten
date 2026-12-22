@@ -197,6 +197,7 @@
 .elm-fk {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 9px 12px;
@@ -204,7 +205,8 @@
   min-height: 58px;
 }
 .elm-waage {
-  flex: 1 1 0;
+  /* Die ausgeschriebenen Knöpfe brechen in schmalen Fenstern unter die Waage um, statt sie zu quetschen. */
+  flex: 1 1 300px;
   overflow: hidden;
   min-width: 0;
   display: grid;
@@ -387,8 +389,13 @@
   white-space: nowrap;
   overflow: hidden;
 }
-.elm-slot__ro .bc-marke {
+/* Platzfarbe als schmaler Streifen vor dem Rollennamen (statt Kuerzel). */
+.elm-slot__pf {
   flex: none;
+  width: 4px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--pc);
 }
 .elm-slot__ro span {
   overflow: hidden;
