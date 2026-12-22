@@ -205,6 +205,12 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
   const selTeamId = selTeam && modell.teams.some((t) => t.teamId === selTeam) ? selTeam : (eigenesTeam && inLiga(eigenesTeam) ? eigenesTeam.teamId : (teamsInLiga[0]?.teamId ?? modell.teams[0]?.teamId ?? null));
 
   const titelVon = (k: string) => (k === "ges" ? "Gesamt" : (RANKS_ACHSEN as readonly string[]).includes(k) ? RANKS_ACHSEN_LABEL[k as RanksAchse] : (discById.get(k)?.name ?? k));
+  /* Am Spaltenkopf steht, warum die Spalte dort steht: die Spieler beider Saison-Vorkommen. */
+  const spielerTipp = (k: string) => {
+    const z = discById.get(k)?.spielerSaison;
+    if (!z?.length) return "";
+    return z.length > 1 ? ` · ${z.join(" + ")} = ${z.reduce((a, b) => a + b, 0)} Spieler` : ` · ${z[0]} Spieler`;
+  };
   const kopfFarbe = (k: string) => (k === "ges" ? "var(--bc-gold)" : (RANKS_ACHSEN as readonly string[]).includes(k) ? ACHSE_FARBE[k as RanksAchse] : ACHSE_FARBE[discById.get(k)?.achse ?? "soc"]);
 
   /* Bereich je Matrix-Spalte, Gruppen für den Gruppenkopf und Trenner zwischen den Bereichen */
@@ -347,7 +353,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                   onSo={sortTeamsKlick}
                   className={`m rk-hc ${bk(spaltenBereich(k))}${grenze(j) ? (j === 5 ? " gs gr" : " gs") : ""}${k === "ges" || (RANKS_ACHSEN as readonly string[]).includes(k) ? " ach" : ""}${j > 17 ? " tipl" : j < 3 ? " tipll" : ""}`}
                   kc={kopfFarbe(k)}
-                  tip={`${titelVon(k)}${k !== "ges" && !(RANKS_ACHSEN as readonly string[]).includes(k) && mass === "punkte" ? ` · ${modell.gespielt[k] ?? 0} von 2 gespielt` : ""}`}
+                  tip={`${titelVon(k)}${spielerTipp(k)}${k !== "ges" && !(RANKS_ACHSEN as readonly string[]).includes(k) && mass === "punkte" ? ` · ${modell.gespielt[k] ?? 0} von 2 gespielt` : ""}`}
                 >
                   {k === "ges" ? "Ges." : (RANKS_ACHSEN as readonly string[]).includes(k) ? RANKS_ACHSEN_LABEL[k as RanksAchse] : <DiszIcon id={k} name={titelVon(k)} />}
                 </Kopf>

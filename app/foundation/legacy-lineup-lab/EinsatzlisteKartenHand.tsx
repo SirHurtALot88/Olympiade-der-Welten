@@ -29,6 +29,8 @@ const kachelName = (name: string) => {
 export type KartenHandProps = {
   w: KartenWirkung;
   colorLabel: string | null;
+  /** Minuskarten-Frist (22.12.): ruhiger Zähler, erst bei Zwang in Warnfarbe. */
+  minuskarten?: { hinweis: string; pflicht: boolean } | null;
   primaryId: string | null;
   secondaryId: string | null;
   /** Ids, die als Primär bzw. Sekundär noch frei wählbar sind (aus den bisherigen Dropdown-Listen). */
@@ -39,7 +41,7 @@ export type KartenHandProps = {
   onWahl: (art: "primary" | "secondary", id: string | null) => void;
 };
 
-export function EinsatzlisteKartenHand({ w, colorLabel, primaryId, secondaryId, primaryFrei, secondaryFrei, gesperrt, wartet, onWahl }: KartenHandProps) {
+export function EinsatzlisteKartenHand({ w, colorLabel, minuskarten, primaryId, secondaryId, primaryFrei, secondaryFrei, gesperrt, wartet, onWahl }: KartenHandProps) {
   const gelegt = (primaryId ? 1 : 0) + (secondaryId ? 1 : 0);
   const klick = (id: string, wert: number) => {
     if (gesperrt || wartet) return;
@@ -59,6 +61,15 @@ export function EinsatzlisteKartenHand({ w, colorLabel, primaryId, secondaryId, 
     <div className="elm-hand" data-testid="elm-kartenhand">
       <div className="elm-hand__kopf bc-gk">
         <span>Formkarten · {gelegt} von 2 gelegt{colorLabel ? <> · Disziplin-Farbe <b>{colorLabel}</b></> : null}{wartet ? " · speichert…" : ""}</span>
+        {minuskarten ? (
+          <span
+            className={`elm-hand__frist${minuskarten.pflicht ? " is-pflicht" : ""}`}
+            data-testid="elm-minus-frist"
+            title="Alle Minuskarten müssen bis Saisonende gelegt sein, sonst gibt es Strafpunkte. Je Spieltag passt eine in jede Disziplin."
+          >
+            Minus: {minuskarten.hinweis}
+          </span>
+        ) : null}
         {w.buchung.gebucht ? (
           <span
             className="elm-hand__summe"
