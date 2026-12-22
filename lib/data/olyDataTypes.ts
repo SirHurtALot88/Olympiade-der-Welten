@@ -5275,6 +5275,8 @@ export type SeasonState = {
   tvGeldSpieltag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SAISON_KREDIT (22.12., lib/resolve/saison-kredit.ts): Wechselliste der laufenden Saison. */
   saisonKredit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** AUSLAND_MARKT (22.12., lib/resolve/ausland-markt.ts): Wechselliste der laufenden Saison. */
+  auslandMarkt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_DIREKTKAUF (22.12., lib/resolve/ausland-direktkauf.ts): Wechselliste der laufenden Saison. */
   auslandDirektkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_DIREKT_AUSLAND (22.12., lib/resolve/ki-direkt-ausland.ts): Wechselliste der laufenden Saison. */

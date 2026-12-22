@@ -9,7 +9,8 @@
 export type KontinentId = "AUR" | "SOL" | "BRU" | "VES";
 
 /** Ein Vertrag im Ausland: `p` Spieler-Kennung, `g` Jahresgehalt (C), `e` die LETZTE Saison des Vertrags (Saisonnummer, einschliesslich). */
-export type SchattenVertrag = { p: string; g: number; e: number };
+/** `f`: bei einem Wechsel zugesagtes Gehalt (Stempel `auslandMarkt`), bleibt bis Vertragsende unverändert. */
+export type SchattenVertrag = { p: string; g: number; e: number; f?: 1 };
 
 export type SchattenTeam = {
   /** Kennung wie in `data/source/schatten-teams.json` ("AUR-1-01"). */
@@ -172,6 +173,10 @@ export type AuslandsAngebotRecord = {
   mw: number;
   /** Jahresgehalt beim Auslandsklub und heutiges Gehalt bei uns (C). */
   gehaltDort: number;
+  /** Stempel `auslandMarkt`: `gehaltDort` ist zugesagt und wird so gebucht. */
+  gehaltFest?: boolean;
+  /** Stempel `auslandMarkt`: Angebot aus dem Fenster zum Saisonwechsel (eigene Zählung je Fenster). */
+  fenster?: "wechsel";
   gehaltJetzt: number;
   /** Letzte Saison des angebotenen Vertrags (Saisonnummer). */
   vertragsEnde: number;
