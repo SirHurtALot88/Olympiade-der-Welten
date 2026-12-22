@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { pronomen } from "@/lib/text/pronomen";
 import { betragC, de } from "./tm-format";
@@ -83,6 +83,8 @@ export default function VermittlerKasten(props: {
   auftrag: VermittlerAuftragAnzeige | null;
   /** Der Vermittler verkauft nur mit Zusage aus dem Postfach. */
   mitZusage?: boolean;
+  /** Profil und Folgen über den Knöpfen, wenn „Annehmen“ die Bestätigung ist. */
+  vorschau?: ReactNode;
   anzahl: number;
   max: number;
   verletzt: boolean;
@@ -112,6 +114,7 @@ export default function VermittlerKasten(props: {
               : `Der Spieler wechselt ${props.wechselZeit ?? "jetzt"} zu diesem Betrag.`
             : `${umfrageSatz(auftrag, pr)} Er fragt wieder nach jedem Spieltag.`}
         </small>
+        {props.vorschau}
         {/* Eine Zusage steht: die laesst sich nicht mehr zuruecknehmen. */}
         {da?.status === "angenommen" ? null : (
           <div className="akt">

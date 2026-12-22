@@ -16,6 +16,7 @@ import { resolveOpenBuyoutCostForRoster } from "@/lib/market/transfermarkt-sell-
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { naechstesVerkaufsFenster, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
 import { konkurrenzAngebot, konkurrenzSatz, type Konkurrenz } from "@/lib/market/konkurrenz";
+import { abschlussAktiv, angebotBestaetigungFehlt } from "@/lib/market/abschluss-bestaetigung";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { pronomen } from "@/lib/text/pronomen";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -87,6 +88,8 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
   const warnSatz = warnung ? ` Achtung: ${warnung}` : "";
   // VERKAEUFER_WICHTIGKEIT: der Kaeufer erfaehrt, warum der Klub so viel verlangt.
   const warum = angebot.verkaeuferWichtigkeitSatz ? ` ${angebot.verkaeuferWichtigkeitSatz}` : "";
+  // ABSCHLUSS-BESTAETIGUNG: angenommen ist noch nicht fest, solange die andere Seite ihr „Akzeptieren“ schuldet.
+  const statusText = angebotBestaetigungFehlt(input.gameState, angebot).length > 0 ? "angenommen, wartet auf Bestätigung" : ANGEBOT_STATUS_TEXT[angebot.status];
   let titel: string;
   let text: string;
   const vermittler = rolle === "verkaeufer" && angebot.vermittler === true;
@@ -96,19 +99,19 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
     titel = `Vermittler: ${kaeufer} bietet ${gebot} für ${name}`;
     text = `Dein Vermittler hat ${kaeufer} gefunden: ${gebot} für ${name} (Marktwert ${zahl(marktwert)} C). ${gewinn} Nimmst du an, wechselt ${pronomen(spieler).er} ${wann} zu diesem Betrag. Lehnst du ab, sucht der Vermittler weiter.${warnSatz}`;
   } else if (rolle === "verkaeufer") {
-    titel = offen ? `${kaeufer} bietet ${gebot} für ${name}` : `Angebot von ${kaeufer} für ${name}: ${ANGEBOT_STATUS_TEXT[angebot.status]}`;
+    titel = offen ? `${kaeufer} bietet ${gebot} für ${name}` : `Angebot von ${kaeufer} für ${name}: ${statusText}`;
     text = offen
       ? `${kaeufer} will ${name} kaufen und bietet ${gebot} (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht er im nächsten Transferfenster (Saisonmitte oder Saisonwechsel) zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.${warnSatz}`
-      : `${name}, ${kaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${ANGEBOT_STATUS_TEXT[angebot.status]}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.`;
+      : `${name}, ${kaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${statusText}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.`;
   } else if (konkurrenz) {
     titel = `Konkurrenz um ${name}`;
     text = `${konkurrenzSatz(konkurrenz, pronomen(spieler))}${konkurrenz.tendenz ? ` ${konkurrenz.tendenz}` : ""} Dein Angebot von ${gebot} liegt bei ${verkaeufer}.`;
   } else if (offen) {
     titel = `${verkaeufer} verlangt ${gegen} für ${name}`;
-    text = `Auf dein Angebot von ${gebot} für ${name} antwortet ${verkaeufer} mit einer Gegenforderung von ${gegen}. Nimmst du an, ist das Geld reserviert und der Wechsel läuft im nächsten Fenster. Ohne Antwort verfällt es.${warum}`;
+    text = `Auf dein Angebot von ${gebot} für ${name} antwortet ${verkaeufer} mit einer Gegenforderung von ${gegen}. Nimmst du an, ist das Geld reserviert${abschlussAktiv(input.gameState) ? " und du bestätigst den Wechsel am Ende noch einmal" : " und der Wechsel läuft im nächsten Fenster"}. Ohne Antwort verfällt es.${warum}`;
   } else {
-    titel = `Dein Angebot für ${name}: ${ANGEBOT_STATUS_TEXT[angebot.status]}`;
-    text = `${name} bei ${verkaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${ANGEBOT_STATUS_TEXT[angebot.status]}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.${warum}`;
+    titel = `Dein Angebot für ${name}: ${statusText}`;
+    text = `${name} bei ${verkaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${statusText}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.${warum}`;
   }
   return {
     ...basis(input),
@@ -136,6 +139,7 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
       gegenVorschlag: Math.round(Math.max(marktwert, angebot.betrag * 1.1) * 10) / 10,
       marktwert,
       kaderWarnung: warnung,
+      abschlussRegel: abschlussAktiv(input.gameState),
       ...(vermittler ? { vermittler: true, gewinnText: gewinn, wann, kassePlus: Math.round((angebot.betrag - restgehalt(input.gameState, angebot)) * 10) / 10 } : {}),
       kaeufer,
       verkaeufer,
@@ -150,8 +154,9 @@ export function buildAngebotMeldungen(input: Eingabe): GameInboxItem[] {
   if (angebotVorgangFuer(gs, gs.matchdayState?.matchdayId ?? null) !== "neu") return [];
   const teamId = input.team.teamId;
   const delegiert = isBereichDelegiert(getTeamControlSettings(gs, teamId), "transfers");
-  const alsVerkaeufer = angeboteAnVerkaeufer(gs, teamId).filter((a) => !(delegiert && a.status === "offen"));
-  const alsKaeufer = angeboteVonKaeufer(gs, teamId);
+  const alsVerkaeufer = angeboteAnVerkaeufer(gs, teamId).filter((a) => !(delegiert && a.status === "offen") && !angebotBestaetigungFehlt(gs, a).includes(teamId));
+  // Was auf das eigene „Akzeptieren“ wartet, steht als „X hat zugestimmt“ da (`inbox-abschluss.ts`), nicht noch einmal als erledigt.
+  const alsKaeufer = angeboteVonKaeufer(gs, teamId).filter((a) => !angebotBestaetigungFehlt(gs, a).includes(teamId));
   const offeneV = alsVerkaeufer.filter((a) => a.status === "offen");
   const offeneK = alsKaeufer.filter((a) => a.status === "gegenforderung");
   const umkaempft = new Map<AngebotVorgangRecord, Konkurrenz>();

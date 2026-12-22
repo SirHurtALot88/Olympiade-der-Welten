@@ -191,6 +191,7 @@ import { kiNotkaderFuer } from "@/lib/resolve/ki-notkader";
 import { kaderSicherungFuer } from "@/lib/resolve/kader-sicherung";
 import { saisonKreditFuer } from "@/lib/resolve/saison-kredit";
 import { vereinslosSofortFuer } from "@/lib/resolve/vereinslos-sofort";
+import { abschlussBestaetigungFuer } from "@/lib/resolve/abschluss-bestaetigung";
 import { kaufZusageFuer } from "@/lib/resolve/kauf-zusage";
 import { geldGebietFuer } from "@/lib/resolve/geld-gebiet";
 import { attributSkalaFuer } from "@/lib/resolve/attribut-skala";
@@ -423,6 +424,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kaderSicherung", "kaderSicherung", kaderSicherungFuer(gs, md)),
     z("saisonKredit", "saisonKredit", saisonKreditFuer(gs, md)),
     z("vereinslosSofort", "vereinslosSofort", vereinslosSofortFuer(gs, md)),
+    z("abschlussBestaetigung", "abschlussBestaetigung", abschlussBestaetigungFuer(gs, md)),
     z("geldGebiet", "geldGebiet", geldGebietFuer(gs, md)),
     z("attributSkala", "attributSkala", attributSkalaFuer(gs)),
     z("draftGehaltRahmen", "draftGehaltRahmen", draftGehaltRahmenFuer(gs, md)),

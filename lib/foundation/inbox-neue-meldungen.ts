@@ -43,6 +43,7 @@ import { buildAufstiegPlayoffMeldung } from "@/lib/foundation/inbox-aufstieg-pla
 import { buildAngebotMeldungen } from "@/lib/foundation/inbox-angebote";
 import { buildSelbstAngebotMeldungen } from "@/lib/foundation/inbox-selbstangebote";
 import { buildVorvertragMeldungen } from "@/lib/foundation/inbox-vorvertraege";
+import { buildAbschlussMeldungen } from "@/lib/foundation/inbox-abschluss";
 import { scoutAuftraegeAktivFuer, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { scoutGeruchtText } from "@/lib/scouting/scout-geruechte-text";
 
@@ -435,6 +436,7 @@ export function buildSaisonKreditWarnung(input: NeueMeldungenInput): GameInboxIt
 export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInboxItem[] {
   if (input.controlMode !== "manual") return [];
   return [
+    ...buildAbschlussMeldungen(input),
     ...buildKasseMinusMeldung(input),
     ...buildKiDraftClaudeDeckelMeldung(input),
     ...buildAufstiegPlayoffMeldung(input),

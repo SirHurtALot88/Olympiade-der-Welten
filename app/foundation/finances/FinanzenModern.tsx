@@ -1506,7 +1506,7 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
             <em>{(m.vormerk.kaeufe[0]?.fensterText ?? m.vormerk.verkaeufe[0]?.fensterText ?? "im nächsten Fenster")}, gebucht erst dann</em>
           </div>
           {m.vormerk.kaeufe.map((k) => (
-            <div className="fin-rek" key={`k-${k.playerId}`} data-bc-tip={k.zugesagt ? `Zugesagt: kommt ${k.fensterText} zu den vereinbarten Konditionen. Ablöse und Handgeld sind reserviert.` : `Kauf geplant, wird ${k.fensterText} zum Preis von dann ausgeführt${k.vonKi ? " (vom KI-Manager vorgemerkt)" : ""}. Reserviert ist der Preis von heute.`}>
+            <div className="fin-rek" key={`k-${k.playerId}`} data-bc-tip={k.wartet ? `Einig, Bestätigung offen: im Postfach „Akzeptieren“ oder „Abbrechen“. Das Geld ist bis dahin reserviert.` : k.zugesagt ? `Zugesagt: kommt ${k.fensterText} zu den vereinbarten Konditionen. Ablöse und Handgeld sind reserviert.` : `Kauf geplant, wird ${k.fensterText} zum Preis von dann ausgeführt${k.vonKi ? " (vom KI-Manager vorgemerkt)" : ""}. Reserviert ist der Preis von heute.`}>
               <span>
                 <b>Kauf: {k.name}</b>
               </span>

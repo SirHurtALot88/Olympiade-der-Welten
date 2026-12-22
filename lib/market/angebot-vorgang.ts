@@ -15,6 +15,7 @@
  * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
  */
 import { beraterHaken } from "@/lib/ai/berater-haken";
+import { angebotVomKaeuferBestaetigt, angebotWartetAufBestaetigung } from "@/lib/market/abschluss-bestaetigung";
 import { vorvertragHandgeldReserviert, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
 import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
@@ -368,7 +369,8 @@ export function nimmAngebotZurueck(gameState: GameState, kaeuferTeamId: string, 
   const angebot = finde(gameState, angebotId);
   if (!angebot) return { ok: false, grund: "angebot_unbekannt" };
   if (angebot.kaeuferTeamId !== kaeuferTeamId) return { ok: false, grund: "nicht_dein_angebot" };
-  if (!angebotLebt(angebot)) return { ok: false, grund: "nicht_mehr_offen" };
+  // ABSCHLUSS_BESTAETIGUNG: nach „Akzeptieren“ ist der Wechsel fest.
+  if (!angebotLebt(angebot) || angebotVomKaeuferBestaetigt(gameState, angebot)) return { ok: false, grund: "nicht_mehr_offen" };
   return aendere(gameState, mitStatus(angebot, gameState, "zurueckgenommen", { grund: null }));
 }
 
@@ -429,6 +431,8 @@ export function antworteAufGegenforderung(gameState: GameState, kaeuferTeamId: s
       gegenSofort: null,
       gegenRaten: null,
       grund: null,
+      // ABSCHLUSS_BESTAETIGUNG: der Verkaeufer hat sein letztes Wort noch nicht gesagt, ein Mensch bestaetigt am Ende auch.
+      gegenAngenommen: true,
     }),
   );
 }
@@ -1020,7 +1024,7 @@ export function fuehreAngeboteAus(input: { saveId: string; persistence: Persiste
   if (!fensterOffen(gepflegt)) return [];
 
   const angenommene = sortiereAngebote(
-    (gepflegt.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gepflegt.season.id && eintrag.status === "angenommen" && !spielerGespraechOffen(gepflegt, eintrag)),
+    (gepflegt.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gepflegt.season.id && eintrag.status === "angenommen" && !spielerGespraechOffen(gepflegt, eintrag) && !angebotWartetAufBestaetigung(gepflegt, eintrag)),
   );
   if (angenommene.length === 0) return [];
 

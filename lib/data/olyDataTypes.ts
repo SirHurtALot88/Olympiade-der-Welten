@@ -3079,6 +3079,8 @@ export type VorvertragRecord = {
   status: "offen" | "zugesagt" | "abgelehnt" | "zurueckgezogen" | "vollzogen" | "gescheitert";
   grund?: string;
   entschiedenSpieltag?: number;
+  /** ABSCHLUSS_BESTAETIGUNG (22.12.): zugesagt, aber der Mensch hat noch nicht „Akzeptieren“ gedrueckt. */
+  bestaetigungOffen?: boolean;
 };
 
 export type ContractEventRecord = {
@@ -3848,6 +3850,10 @@ export type AngebotVorgangRecord = {
   /** VERHANDLUNG-KLAUSELN (S8): der Wechsel kam ueber die Ausstiegsklausel des Spielers zustande (das Team musste nicht antworten, Betrag = Klausel). */
   ausstieg?: boolean | null;
   aktualisiertAm?: string | null;
+  /** ABSCHLUSS_BESTAETIGUNG (22.12.): diese Teams haben „Akzeptieren“ gedrueckt. */
+  bestaetigtVon?: string[] | null;
+  /** ABSCHLUSS_BESTAETIGUNG: der Kaeufer hat eine Gegenforderung angenommen, dann bestaetigt auch ein menschlicher Verkaeufer. */
+  gegenAngenommen?: boolean | null;
 };
 
 export type TransferHistoryEntry = {
@@ -5393,6 +5399,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ABSCHLUSS_BESTAETIGUNG (22.12., lib/resolve/abschluss-bestaetigung.ts): Wechselliste der laufenden Saison. */
+  abschlussBestaetigung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERMITTLER_ANGEBOT (22.12., lib/resolve/vermittler-angebot.ts): Wechselliste der laufenden Saison. */
   vermittlerAngebot?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** Wie gelistete Spieler es aufgenommen haben (lib/morale/listen-stimmung.ts). */
@@ -5823,6 +5831,10 @@ export type SeasonState = {
     zweck?: "entwicklung";
     /** KAUF_ZUSAGE (22.12., lib/market/kauf-zusage.ts): verhandelte Einigung. Der Spieler ist vergeben und kommt zu GENAU diesen Konditionen. */
     zusage?: KaufZusageKonditionen;
+    /** ABSCHLUSS_BESTAETIGUNG (22.12., lib/market/abschluss-bestaetigung.ts): einig, aber noch nicht bestaetigt. */
+    bestaetigung?: "offen";
+    /** ABSCHLUSS_BESTAETIGUNG: wann der bestaetigte Wechsel kommt. „sofort“ = beim Akzeptieren (offenes Fenster oder Vertragslose sofort). */
+    wann?: "sofort" | "fenster";
   }>;
   /**
    * VERLAENGERUNG VORMERKEN (19.12., lib/contracts/verlaengerung-vormerkung.ts, Stempel `transferImmer`): ein Vertrag, den ein Team verlaengern will, solange

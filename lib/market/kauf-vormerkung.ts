@@ -14,6 +14,7 @@
  * KAUF-ZUSAGE (Chris 22.12., `lib/market/kauf-zusage.ts`): traegt die Vormerkung eine `zusage`, ist sie eine verhandelte Einigung. Ablöse und
  * Gehalt stehen fest, der Spieler ist vergeben, das Geld reserviert, und die Ausfuehrung bucht genau diese Konditionen.
  */
+import { abschlussAktiv, menschEntscheidet, zusageWartet } from "@/lib/market/abschluss-bestaetigung";
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { merkeGescheitert, pruefeEinigung } from "@/lib/contracts/selbstangebot-spielstand";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
@@ -88,11 +89,17 @@ export function merkeKaufVor(
     kasse?: number | null;
     /** KAUF_ZUSAGE: die verhandelte Einigung. Reserviert wird dann Ablöse plus Handgeld, eine blosse Vormerkung desselben Spielers wird ersetzt. */
     zusage?: KaufZusageKonditionen | null;
+    /** ABSCHLUSS_BESTAETIGUNG: „sofort“ = beim Akzeptieren buchen (offenes Fenster oder Vertragslose sofort). Ohne Angabe beim nächsten Fenster. */
+    wann?: "sofort" | "fenster";
   },
 ): KaufVormerkenErgebnis {
-  if (!transferMitteAktiv(gameState) && !wechselFensterLiegtVoraus(gameState)) return { ok: false, grund: "regel_aus" };
-  if (isTransferBuyPhaseOpen(gameState)) return { ok: false, grund: "fenster_offen_direkt_kaufen" };
-  if (naechstesKaufFenster(gameState) == null) return { ok: false, grund: "kein_kauffenster_mehr_in_dieser_saison" };
+  // ABSCHLUSS_BESTAETIGUNG: eine Einigung, die erst bestaetigt werden muss, wartet auch bei offenem Fenster hier.
+  const bestaetigen = Boolean(input.zusage) && abschlussAktiv(gameState) && menschEntscheidet(gameState, input.teamId);
+  if (!(bestaetigen && input.wann === "sofort")) {
+    if (!transferMitteAktiv(gameState) && !wechselFensterLiegtVoraus(gameState)) return { ok: false, grund: "regel_aus" };
+    if (isTransferBuyPhaseOpen(gameState)) return { ok: false, grund: "fenster_offen_direkt_kaufen" };
+    if (naechstesKaufFenster(gameState) == null) return { ok: false, grund: "kein_kauffenster_mehr_in_dieser_saison" };
+  }
   const spielerBekannt = gameState.players.some((spieler) => spieler.id === input.playerId);
   const vergeben = gameState.rosters.some((roster) => roster.playerId === input.playerId);
   if (!spielerBekannt || vergeben) return { ok: false, grund: "spieler_nicht_frei" };
@@ -120,6 +127,7 @@ export function merkeKaufVor(
     marktwertDamals: input.marktwert ?? null,
     ...(preis != null ? { reserviert: Math.round(preis * 100) / 100 } : {}),
     ...(zusage ? { zusage: { ...zusage, zugesagtAm: gameState.matchdayState.matchdayId ?? undefined } } : {}),
+    ...(bestaetigen ? { bestaetigung: "offen" as const, wann: input.wann ?? "fenster" } : {}),
   };
   return {
     ok: true,
@@ -185,7 +193,8 @@ export function fuehreKaufVormerkungenAus(input: {
 }): KaufVormerkungAusfuehrung[] {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
-  const unsortiert = save.gameState.seasonState.kaufVormerkungen ?? [];
+  // ABSCHLUSS_BESTAETIGUNG: Unbestätigtes wartet auf den Menschen (verfällt am Fensterende, `verfalleUnbestaetigte`).
+  const unsortiert = (save.gameState.seasonState.kaufVormerkungen ?? []).filter((v) => !(zusageWartet(v) && v.seasonId === save.gameState.season.id));
   // KONFLIKTE (Stempel `kiVormerken`, Chris 19.12.): wollen mehrere Teams denselben Spieler, gewinnt das HOECHSTGEBOT (hoechste Reservierung),
   // bei Gleichstand der Mensch vor der KI, dann die Reihenfolge der Vormerkung. Ohne den Stempel bleibt die Reihenfolge wie vorher.
   const nachGebot = kiVormerkenFuer(save.gameState) === "neu" && transferImmerAktiv(save.gameState) ? sortiereNachGebot(unsortiert) : unsortiert;

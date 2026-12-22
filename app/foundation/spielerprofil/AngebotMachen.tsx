@@ -1,5 +1,7 @@
 "use client";
 
+import { AbschlussKarteLaden } from "@/app/foundation/abschluss/AbschlussKarte";
+import { angebotBestaetigungFehlt } from "@/lib/market/abschluss-bestaetigung";
 import { jahresplan } from "@/lib/contracts/vertragswert";
 import { istUnverkaeuflich, UNVERKAEUFLICH_TEXT } from "@/lib/market/unverkaeuflich";
 import { pronomen } from "@/lib/text/pronomen";
@@ -299,6 +301,15 @@ export function AngebotMachen({
     } finally {
       setBusy(false);
     }
+  }
+
+  // ABSCHLUSS_BESTAETIGUNG: Klub und Spieler sind einig, jetzt noch „Akzeptieren“ oder „Abbrechen“.
+  if (weg.abschluss && weg.meinTeamId && laufend && angebotBestaetigungFehlt(gameState, laufend).includes(weg.meinTeamId)) {
+    return (
+      <div className="spr-vor spr-angebot" data-testid="spielerprofil-angebot">
+        <AbschlussKarteLaden kontext={weg.abschluss.kontext} art="angebot" id={laufend.id} onFertig={() => weg.abschluss?.onFertig()} />
+      </div>
+    );
   }
 
   const liegtAnTeam = laufend?.status === "offen";

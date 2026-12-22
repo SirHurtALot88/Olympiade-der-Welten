@@ -9,6 +9,7 @@
  * Regeln: Je Team getrennt (nur das uebergebene Team). Ohne Stempel `transferImmer` bzw. mit `OLY_TRANSFER_IMMER=alt` gibt es keine Reservierung
  * und die Anzeige bleibt leer, soweit nichts vorgemerkt ist. Fremde Teams zeigt niemand (Nebel): die Aufrufer fragen nur das eigene Team.
  */
+import { zusageWartet } from "@/lib/market/abschluss-bestaetigung";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
@@ -33,6 +34,8 @@ export type VormerkKauf = {
   vonKi: boolean;
   /** Verhandelte Einigung: Ablöse und Gehalt stehen fest (`lib/market/kauf-zusage.ts`). */
   zugesagt?: boolean;
+  /** ABSCHLUSS_BESTAETIGUNG: einig, aber „Akzeptieren“ fehlt noch. */
+  wartet?: boolean;
 };
 
 export type VormerkVerkauf = {
@@ -125,7 +128,8 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
     reserviert: regelAktiv ? Math.max(0, k.reserviert ?? 0) : 0,
     marktwertDamals: k.marktwertDamals ?? null,
     gehaltSchaetzung: k.zusage ? r2(k.zusage.jahresGehaelter[0] ?? k.zusage.gehalt) : gehaltSchaetzungFuer(nameVon(k.playerId)),
-    zugesagt: Boolean(k.zusage),
+    zugesagt: Boolean(k.zusage) && !zusageWartet(k),
+    wartet: zusageWartet(k),
     fenster: kaufFenster,
     fensterText: kaufFenster ? VORMERK_FENSTER_ZU[kaufFenster] : "im nächsten Fenster",
     vonKi: k.quelle === "ki",

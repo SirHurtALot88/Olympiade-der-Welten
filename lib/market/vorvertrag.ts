@@ -6,6 +6,7 @@
  * Die Antwort des Spielers kommt aus der BESTEHENDEN Verhandlung (`previewLocalTransfermarktBuy`: Wechselwille und Verdikt); angeboten werden kann nur, was
  * er annehmen wuerde. Mehrere Angebote und der eigene Klub werden ueber Punkte verglichen (`vorvertragPunkte`), der eigene Klub gewinnt bei Gleichstand.
  */
+import { abschlussAktiv, menschEntscheidet } from "@/lib/market/abschluss-bestaetigung";
 import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import type { GameLogEntry, GameState, Player, RosterEntry, VorvertragRecord } from "@/lib/data/olyDataTypes";
 import { bewerteVertraegeFuerKi, applyContractRenewalAction, previewContractRenewalAction } from "@/lib/contracts/contract-renewal-service";
@@ -258,7 +259,9 @@ export function entscheideVorvertraege(gameState: GameState): GameState {
       message: `${spieler} einigt sich mit ${ziel} und wechselt zum Saisonende ablösefrei (${v.gehalt.toFixed(1)} C je Saison).`,
       createdAt: new Date().toISOString(),
     });
-    return { ...v, status: "zugesagt" as const, entschiedenSpieltag: spieltag };
+    // ABSCHLUSS_BESTAETIGUNG: ein Mensch drueckt noch „Akzeptieren“, bevor der Vorvertrag fest ist.
+    const bestaetigen = !v.ausland && abschlussAktiv(gameState) && menschEntscheidet(gameState, v.zielTeamId);
+    return { ...v, status: "zugesagt" as const, entschiedenSpieltag: spieltag, ...(bestaetigen ? { bestaetigungOffen: true } : {}) };
   });
   const neu = mitVorvertraegen(gameState, liste);
   return { ...neu, logs: [...neu.logs, ...zeilen] };

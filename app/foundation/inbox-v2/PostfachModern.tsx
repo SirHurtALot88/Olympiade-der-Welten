@@ -59,6 +59,11 @@ import { sponsorWappenPfadFuer } from "@/lib/sponsor/sponsor-wappen";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
 
+import { AbschlussKarteLaden, VerkaufsVorschauKarte, type AbschlussKontext } from "@/app/foundation/abschluss/AbschlussKarte";
+import { ABSCHLUSS_QUELLE } from "@/lib/foundation/inbox-abschluss";
+import { abschlussAktiv, type AbschlussArt } from "@/lib/market/abschluss-bestaetigung";
+import { verkaufsVorschauFuer } from "@/lib/market/abschluss-profil";
+
 import "./postfach-modern.css";
 import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 
@@ -83,6 +88,8 @@ type PostfachModernProps = {
   onAuslandsAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen") => void;
   /** Angebot eines anderen Teams beantworten (20.12.); der Schreibweg läuft über `/api/transfermarkt/angebote`. */
   onAngebotAntwort?: (angebotId: string, antwort: AngebotAntwortArt, betrag?: number) => void;
+  /** Stempel `abschlussBestaetigung`: „X hat zugestimmt“ bestätigen oder abbrechen (`/api/transfermarkt/abschluss`). */
+  abschluss?: { kontext: AbschlussKontext; onFertig: () => void };
   onOeffne: (item: GameInboxItem) => void;
   /** Namen im Briefkopf (Chris 21.12.): Klick auf den Namen öffnet das Spielerprofil bzw. die Teamseite. */
   onOpenPlayer?: (playerId: string) => void;
@@ -261,6 +268,28 @@ function angebotDaten(item: GameInboxItem): AngebotDaten | null {
   };
 }
 
+/** Stempel `abschlussBestaetigung`: ein offenes Verkaufsangebot (Team, Vermittler oder Ausland) zeigt Profil und Folgen, „Annehmen“ ist dann die Bestätigung. */
+function verkaufsVorschauAus(gameState: GameState, item: GameInboxItem) {
+  if (item.status !== "open" || !abschlussAktiv(gameState)) return null;
+  const angebot = angebotDaten(item);
+  if (angebot) {
+    if (angebot.rolle !== "verkaeufer" || angebot.status !== "offen") return null;
+    const vorgang = gameState.seasonState.angebote?.find((a) => a.id === angebot.angebotId);
+    if (!vorgang) return null;
+    return verkaufsVorschauFuer(gameState, item.teamId ?? "", vorgang.playerId, {
+      klubId: vorgang.kaeuferTeamId,
+      betrag: vorgang.betrag,
+      raten: vorgang.raten,
+      sofort: vorgang.sofort,
+    });
+  }
+  const ausland = auslandsDaten(item);
+  if (ausland && item.targetParams.angebotStatus === "offen" && item.playerId) {
+    return verkaufsVorschauFuer(gameState, item.teamId ?? "", item.playerId, { klubName: ausland.klub, betrag: ausland.betrag });
+  }
+  return null;
+}
+
 function cZahl(wert: number): string {
   return wert.toFixed(1).replace(".", ",");
 }
@@ -431,7 +460,9 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       detail: `${angebot.kaeufer} bekommt deine Forderung und antwortet bis zum nächsten Spieltagsabschluss.`,
       folgen: [{ text: "Der Spieler bleibt, bis es klappt", ton: "n" }],
       gilt: "Gilt sofort",
-      hover: "Du verlangst mehr als das Gebot. Nimmt der Käufer an, läuft der Wechsel im nächsten Fenster zu diesem Preis.",
+      hover: item.targetParams.abschlussRegel
+        ? "Du verlangst mehr als das Gebot. Nimmt der Käufer an, bestätigst du den Verkauf noch einmal."
+        : "Du verlangst mehr als das Gebot. Nimmt der Käufer an, läuft der Wechsel im nächsten Fenster zu diesem Preis.",
       art: "angebot-gegenfordern",
     });
     aktionen.push({
@@ -448,7 +479,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
     aktionen.push({
       id: "angebot-gegen-annehmen",
       label: `${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} zahlen`,
-      detail: `${angebot.verkaeufer} verlangt ${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} statt ${angebot.gebotText ?? `${cZahl(angebot.betrag)} C`}. Das Geld wird reserviert, der Wechsel läuft im nächsten Fenster.`,
+      detail: `${angebot.verkaeufer} verlangt ${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} statt ${angebot.gebotText ?? `${cZahl(angebot.betrag)} C`}. Das Geld wird reserviert, ${item.targetParams.abschlussRegel ? "den Wechsel bestätigst du am Ende noch einmal" : "der Wechsel läuft im nächsten Fenster"}.`,
       folgen: [{ text: `Reserviert −${cZahl(angebot.gegenBetrag)} C`, ton: "m" }],
       gilt: "Gilt im Fenster",
       hover: "Du nimmst die Gegenforderung an. Das Budget muss reichen.",
@@ -589,6 +620,7 @@ export default function PostfachModern({
   onKreditAntwort,
   onAuslandsAntwort,
   onAngebotAntwort,
+  abschluss,
   onOeffne,
   onOpenPlayer,
   onOpenTeam,
@@ -1115,6 +1147,7 @@ export default function PostfachModern({
             spieler={spielerVon(gewaehlterEintrag.item)}
             team={aktivesTeam}
             schreibgeschuetzt={schreibgeschuetzt}
+            abschluss={abschluss}
             onAktion={(aktion) => fuehreAus(gewaehlterEintrag, aktion)}
             onMitgliedAktion={fuehreAus}
             onOpenPlayer={onOpenPlayer}
@@ -1262,6 +1295,7 @@ function Brief({
   spieler,
   team,
   schreibgeschuetzt,
+  abschluss,
   onAktion,
   onMitgliedAktion,
   onOpenPlayer,
@@ -1275,6 +1309,7 @@ function Brief({
   spieler: Player | null;
   team: Team | null;
   schreibgeschuetzt: boolean;
+  abschluss?: PostfachModernProps["abschluss"];
   onAktion: (aktion: Aktion) => void;
   onMitgliedAktion: (mitglied: PostfachEintrag, aktion: Aktion) => void;
   onOpenPlayer?: (playerId: string) => void;
@@ -1291,6 +1326,8 @@ function Brief({
   const klasse = spieler?.className ? klassenKartenfarbe(spieler.className) : null;
   const klassenIcon = spieler?.className ? getClassIconSrc(spieler.className) : null;
   const ziel = resolveInboxTargetLabel(item);
+  const istAbschluss = item.source === ABSCHLUSS_QUELLE;
+  const vorschau = verkaufsVorschauAus(gameState, item);
   return (
     <>
       <header className="ibx-bk">
@@ -1372,7 +1409,19 @@ function Brief({
             ))}
           </div>
         ) : null}
-        {aktionen.length > 0 ? (
+        {istAbschluss && abschluss ? (
+          <AbschlussKarteLaden
+            key={item.itemId}
+            kontext={abschluss.kontext}
+            art={item.targetParams.abschlussArt as AbschlussArt}
+            id={String(item.targetParams.abschlussId ?? "")}
+            ohneKopf
+            gesperrt={schreibgeschuetzt}
+            onFertig={abschluss.onFertig}
+          />
+        ) : null}
+        {vorschau ? <VerkaufsVorschauKarte vorschau={vorschau} /> : null}
+        {istAbschluss ? null : aktionen.length > 0 ? (
           <>
             <div className="ibx-ab">
               <b>Deine Optionen</b>

@@ -1,4 +1,5 @@
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
+import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
@@ -611,6 +612,17 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     }
   }
 
+  // ABSCHLUSS_BESTAETIGUNG (22.12., Stempel `abschlussBestaetigung`): ist gerade ein Transferfenster zu Ende gegangen, verfaellt Unbestaetigtes. Vor allen
+  // Transferschritten, damit frisch Geeinigtes (Vorvertrag unten) bis zum naechsten Fensterende stehen bleibt. Ohne Regel ein No-Op.
+  try {
+    const vorVerfall = persistence.getSaveById(save.saveId);
+    if (vorVerfall) {
+      const nachVerfall = verfalleUnbestaetigte(vorVerfall.gameState);
+      if (nachVerfall !== vorVerfall.gameState) persistence.saveSingleplayerState(save.saveId, nachVerfall, { status: vorVerfall.status });
+    }
+  } catch {
+    // Wie oben: der Spieltagswechsel steht bereits.
+  }
   // VORVERTRAG (22.12., lib/market/vorvertrag.ts, Stempel `vorvertrag`): auslaufende Spieler werden ab Saisonmitte direkt angesprochen; Bedenkzeit, Gegenangebot
   // des eigenen KI-Klubs, Entscheidung und neue KI-Angebote. Auch beim letzten Spieltag (dann entscheiden alle offenen). Ohne Regel ein No-Op.
   try {

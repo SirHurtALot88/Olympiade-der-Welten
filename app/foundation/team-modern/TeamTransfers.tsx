@@ -242,9 +242,11 @@ function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: 
       art: "zugang" as const,
       name: k.name,
       wann: k.fensterText,
-      text: k.zugesagt ? "Zugesagt" : k.vonKi ? "Kauf geplant (KI)" : "Kauf geplant",
+      text: k.zugesagt ? "Zugesagt" : k.wartet ? "Bestätigung offen" : k.vonKi ? "Kauf geplant (KI)" : "Kauf geplant",
       betrag: k.reserviert > 0 ? `${de(k.reserviert)} C reserviert` : k.marktwertDamals != null ? `MW ${de(k.marktwertDamals)} C` : "—",
-      titel: k.zugesagt
+      titel: k.wartet
+        ? `${k.name} hat zugestimmt. Bestätige im Postfach mit „Akzeptieren“ oder brich ab. Bis dahin ist das Geld reserviert.`
+        : k.zugesagt
         ? `${k.name} hat zugesagt und kommt ${k.fensterText}. Ablöse und Gehalt stehen fest, das Geld ist reserviert, gebucht wird dann.`
         : `${k.name}: Kauf geplant, wird ${k.fensterText} ausgeführt, zum Preis von dann. Bis dahin ist der Betrag im Budget reserviert, gebucht ist noch nichts.`,
     })),

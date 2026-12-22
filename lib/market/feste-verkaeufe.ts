@@ -1,19 +1,16 @@
 /**
  * FESTE VERKÄUFE (22.12.): Verkäufe eines Teams, die im nächsten Fenster sicher laufen, zählen schon beim Einigen als Geld, Gehaltsplatz und Kaderplatz.
  *
- * Fest heißt: ein angenommenes Angebot (Klub hier oder im Ausland; kein offenes Spielergespräch mehr) oder ein vorgemerkter Verkauf an den Markt.
+ * Fest heißt: ein angenommenes Angebot (Klub hier oder im Ausland; kein offenes Spielergespräch und keine offene Bestätigung mehr) oder ein vorgemerkter Verkauf an den Markt.
  * Nicht fest: Transferliste, Wunschpreis, offene Angebote, Vermittler-Auftrag, Auflösung ohne Käufer.
  *
  * Nur Lesen und Rechnen, nichts wird gebucht. Browser-tauglich wie `vormerk-anzeige.ts`.
  */
 import type { GameState, Player, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
-import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
-import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
-import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { angebotWartetAufBestaetigung, gespraechOffen } from "@/lib/market/abschluss-bestaetigung";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
-import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
 
 export type FesterVerkauf = {
   teamId: string;
@@ -27,25 +24,12 @@ export type FesterVerkauf = {
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
 
-/** Wie `istKiTeam` in `lib/ai/ki-merkliste.ts`, hier ohne dessen Server-Abhängigkeiten (diese Datei läuft auch im Browser). */
-function istKiKlub(gameState: GameState, teamId: string): boolean {
-  const team = gameState.teams.find((t) => t.teamId === teamId);
-  if (!team) return false;
-  return (getTeamControlSettings(gameState, teamId)?.controlMode ?? (team.humanControlled ? "manual" : "ai")) === "ai";
-}
-
-/** Wartet bei einem angenommenen Angebot noch ein Mensch auf das Gespräch mit dem Spieler? Dann ist der Wechsel nicht fest. */
-export function gespraechOffen(gameState: GameState, angebot: NonNullable<GameState["seasonState"]["angebote"]>[number]): boolean {
-  const kaeufer = angebot.kaeuferTeamId;
-  if (!verhandlungSpielerAktivFuer(gameState, gameState.matchdayState?.matchdayId ?? null)) return false;
-  if (istAuslandKlubId(kaeufer) || istKiKlub(gameState, kaeufer) || isBereichDelegiert(getTeamControlSettings(gameState, kaeufer), "transfers")) return false;
-  return (angebot.spieler?.phase ?? "offen") === "offen";
-}
+export { gespraechOffen };
 
 export function festeVerkaeufeFuer(gameState: GameState, teamId: string): FesterVerkauf[] {
   const seasonId = gameState.season.id;
   const angebote = (gameState.seasonState.angebote ?? []).filter(
-    (a) => a.seasonId === seasonId && a.verkaeuferTeamId === teamId && a.status === "angenommen" && !gespraechOffen(gameState, a),
+    (a) => a.seasonId === seasonId && a.verkaeuferTeamId === teamId && a.status === "angenommen" && !gespraechOffen(gameState, a) && !angebotWartetAufBestaetigung(gameState, a),
   );
   const ausland = (gameState.seasonState.auslandsAngebotListe ?? []).filter((a) => a.seasonId === seasonId && a.teamId === teamId && a.status === "angenommen");
   const vormerkungen = (gameState.seasonState.verkaufVormerkungen ?? []).filter((v) => v.teamId === teamId && !v.vermittler);

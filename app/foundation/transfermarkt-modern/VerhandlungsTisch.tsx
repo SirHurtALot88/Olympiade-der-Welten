@@ -1,5 +1,7 @@
 "use client";
 
+import type { AbschlussAnsicht } from "@/lib/market/abschluss-ansicht";
+import { AbschlussKarteLaden, type AbschlussKontext } from "@/app/foundation/abschluss/AbschlussKarte";
 import type { ZusageVertrag } from "@/lib/market/kauf-zusage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -104,6 +106,16 @@ export type TischProps = {
     /** „Er kommt zur Saisonmitte, nach Spieltag 10.“ */
     satz: string;
     onZusagen: (vertrag: ZusageVertrag) => Promise<string | null>;
+  } | null;
+  /**
+   * ABSCHLUSS_BESTAETIGUNG (nur Kauf): nach der Einigung kommt „X hat zugestimmt“ mit „Akzeptieren“ und „Abbrechen“; erst dann ist er fest.
+   * `offen`: er hat schon zugestimmt und wartet. `onZugestimmt` gibt bei Fehlschlag den Text zurück, sonst `null`.
+   */
+  abschluss?: {
+    kontext: AbschlussKontext;
+    offen: boolean;
+    onZugestimmt: (vertrag: ZusageVertrag, wann: "sofort" | "fenster") => Promise<string | null>;
+    onFertig: (ergebnis: "akzeptiert" | "abgebrochen", ansicht: AbschlussAnsicht) => void;
   } | null;
   /** Freigabe-Text, solange die Vorstand-Freigabe nicht gebaut ist. */
   gesperrtGrund: string | null;
@@ -295,6 +307,8 @@ export default function VerhandlungsTisch(props: TischProps) {
   // Mit Einigung für das Fenster: entweder geht „Sofort“ gar nicht, oder man wählt das Fenster.
   const zusageAktiv = fenster != null && (sofort == null || wann === "fenster");
   const sofortAktiv = sofort != null && !zusageAktiv;
+  const abschluss = modus === "kauf" ? (props.abschluss ?? null) : null;
+  const [zugestimmt, setZugestimmt] = useState(Boolean(abschluss?.offen));
   const schreibRef = useRef<Promise<unknown> | null>(null);
   const versionRef = useRef(0);
 
@@ -516,14 +530,22 @@ export default function VerhandlungsTisch(props: TischProps) {
     setBeschaeftigt(true);
     setFehler(null);
     try {
+      const vertrag: ZusageVertrag = {
+        ...(laenge != null ? { contractLength: laenge } : {}),
+        ...(form != null ? { contractShape: form } : {}),
+        ...(angebot != null ? { offeredSalary: angebot } : {}),
+        ...(klausel != null ? { marketingKlausel: klausel } : {}),
+        ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
+      };
+      if (abschluss) {
+        // Die Einigung wird gemerkt (Geld reserviert), gebucht wird erst mit „Akzeptieren“.
+        const meldung = await abschluss.onZugestimmt(vertrag, zusageAktiv ? "fenster" : "sofort");
+        if (meldung) setFehler(meldung);
+        else setZugestimmt(true);
+        return;
+      }
       if (fenster && zusageAktiv) {
-        const meldung = await fenster.onZusagen({
-          ...(laenge != null ? { contractLength: laenge } : {}),
-          ...(form != null ? { contractShape: form } : {}),
-          ...(angebot != null ? { offeredSalary: angebot } : {}),
-          ...(klausel != null ? { marketingKlausel: klausel } : {}),
-          ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
-        });
+        const meldung = await fenster.onZusagen(vertrag);
         if (meldung) setFehler(meldung);
         else props.onSchliessen();
         return;
@@ -666,6 +688,23 @@ export default function VerhandlungsTisch(props: TischProps) {
   const kannAbschliessen = antwort?.art === "ja" && stand?.canDo === true && !gesperrt && !beschaeftigt;
   const sliderMin = forderung != null ? forderung * 0.7 : 0;
   const sliderMax = forderung != null ? forderung * 1.25 : 1;
+
+  if (abschluss && zugestimmt) {
+    return (
+      <div className="schleier" role="dialog" aria-modal="true" aria-label="Transfer bestätigen" data-testid="tm-tisch-abschluss">
+        <div className="abk-fenster">
+          <AbschlussKarteLaden
+            kontext={abschluss.kontext}
+            art="zusage"
+            playerId={playerId}
+            gesperrt={props.darfVerwalten === false}
+            onFertig={abschluss.onFertig}
+          />
+          <button type="button" className="knopf" onClick={props.onSchliessen}>Später entscheiden</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="schleier" role="dialog" aria-modal="true" aria-label={modus === "kauf" ? "Verhandlungstisch Kauf" : "Verhandlungstisch Verlängerung"} data-testid="tm-tisch">
@@ -944,7 +983,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   <>
                     <button type="button" className={`knopf ${antwort?.art === "ja" ? "" : "haupt"} ${kannVerhandeln ? "" : "zu"}`} disabled={!kannVerhandeln} onClick={verhandeln} data-testid="tm-verhandeln">Verhandeln</button>
                     <button type="button" className={`knopf ${kannAbschliessen ? "haupt" : "zu"}`} disabled={!kannAbschliessen} onClick={() => void abschliessen()} data-testid="tm-abschliessen">
-                      {modus === "kauf" ? "Kauf abschließen" : `${laenge ?? wunschLaenge ?? 2} ${(laenge ?? wunschLaenge ?? 2) === 1 ? "Saison" : "Saisons"} unterschreiben`}
+                      {modus === "kauf" ? (abschluss ? "Einigen" : "Kauf abschließen") : `${laenge ?? wunschLaenge ?? 2} ${(laenge ?? wunschLaenge ?? 2) === 1 ? "Saison" : "Saisons"} unterschreiben`}
                     </button>
                   </>
                 )}
