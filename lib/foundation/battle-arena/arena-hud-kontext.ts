@@ -11,6 +11,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { grundRohAusEintrag, type GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
+import { baueWarumDaten, type WarumTeamDaten } from "@/lib/foundation/battle-arena/arena-warum-daten";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import { vergleicheTabellenKennzahlen } from "@/lib/standings/standings-tiebreaker-policy";
@@ -91,6 +92,8 @@ export type ArenaHudKontext = {
   gebuchtePp: Record<string, number>;
   /** Gruende je Spieler (Verletzung, Kapitaen, Form, Rolle) aus der Einsatzliste der Vorschau; nur Spieler mit mindestens einem Grund (Ergebnisseite, reine Anzeige). */
   gruende?: Record<string, GrundRoh>;
+  /** Reiter „Warum“ der Ergebnisseite: Zerlegung, Formkarten und Kapitän der Teams des eigenen Spiels bzw. der eigenen Gruppe. */
+  warum?: Record<string, WarumTeamDaten>;
   /**
    * Alle Spieler, die diese Disziplin an diesem Spieltag in beiden Ligen bestreiten (Einsatzliste der Vorschau). Das ist die Gruppe,
    * in der der Tagesanker die PP verteilt; die Erwartung misst die Lage einer Eignung genau darin (13.12.). Leer, wenn die
@@ -113,6 +116,8 @@ export function baueArenaHudKontext(input: {
   davorId?: string | null;
   davorName?: string | null;
   bereitsGewertet: boolean;
+  /** Wer schaut (Scouting-Nebel im Reiter „Warum“). */
+  ownTeamId?: string | null;
 }): ArenaHudKontext {
   const { gameState, preview, matchdayId, disciplineId } = input;
   const schedule = gameState.seasonState?.schedule ?? [];
@@ -243,6 +248,14 @@ export function baueArenaHudKontext(input: {
     tabelle,
     gebuchtePp,
     gruende,
+    warum: baueWarumDaten({
+      gameState: gameState as GameState,
+      preview,
+      matchdayId,
+      disciplineId,
+      teamIds: eigeneGruppe ? eigeneGruppe.teamIds : [input.heimTeamId, input.gastTeamId],
+      ownTeamId: input.ownTeamId ?? null,
+    }),
     eingesetzteIds: [...new Set((disziplin?.teamResults ?? []).flatMap((z) => (z.entries ?? []).map((e) => e.playerId)).filter((id): id is string => typeof id === "string" && id.length > 0))],
   };
 }

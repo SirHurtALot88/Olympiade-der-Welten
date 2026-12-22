@@ -52,7 +52,7 @@ export type EchteStaerke = (activePlayerId: string, slotKey: string) => ArenaWer
 const SEITEN: readonly EchteStaerkeSeite[] = ["d1", "d2"];
 
 /** Attribute wie im Motor (`p.a`): nach Form + Moral und Verletzung, aus ihnen kommt der Rollenaufschlag. */
-function attributeImMotor(roh: PlayerAttributeSheetStats, multiplikator: number, verletzt: boolean): PlayerAttributeSheetStats {
+export function attributeImMotor(roh: PlayerAttributeSheetStats, multiplikator: number, verletzt: boolean): PlayerAttributeSheetStats {
   const a: Record<string, number> = {};
   for (const [k, v] of Object.entries(roh)) if (typeof v === "number" && Number.isFinite(v)) a[k] = v;
   let spieler = scaleArenaPlayerByMultiplier({ d: {}, a }, multiplikator);

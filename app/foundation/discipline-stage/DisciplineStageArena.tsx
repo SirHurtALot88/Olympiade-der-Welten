@@ -2906,8 +2906,9 @@ export default function DisciplineStageArena({
       davorId,
       davorName: davorId ? matchdayDisciplineOptions.find((o) => o.id === davorId)?.name ?? null : null,
       bereitsGewertet: !!gewertet,
+      ownTeamId,
     });
-  }, [battleArenaSpieltag, matchdaySides, disciplineId, scoringProgress, gameState, preview, matchdayId, matchdayDisciplineOptions]);
+  }, [battleArenaSpieltag, matchdaySides, disciplineId, scoringProgress, gameState, preview, matchdayId, matchdayDisciplineOptions, ownTeamId]);
   /**
    * REPLAY EINER GEBUCHTEN SEITE (06.12., docs/design/replay-gebucht-06-12.md): ist die gezeigte Seite schon gebucht, holt die
    * Arena die beim Buchen abgelegten Team-Eingaben ihres Spiels (Arena-Basis-Route, nur lesend). Der Host speist den Motor dann
