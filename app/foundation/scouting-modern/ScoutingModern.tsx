@@ -624,7 +624,8 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
       <div className="scm-urteil" data-testid="scout-verdict">
         <p className="txt">
           <b style={{ color: tonVon(v) }}>
-            Note {v.gradeDisplay} · {v.recommendation}.
+            Note {v.gradeDisplay}
+            {v.sicherheit ? ` (${v.sicherheit})` : ""} · {v.recommendation}.
           </b>{" "}
           {v.summary}
         </p>

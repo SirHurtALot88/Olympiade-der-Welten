@@ -31,6 +31,8 @@ import {
   type ScoutProfilFeld,
 } from "@/lib/scouting/scout-profil";
 import { scoutListenSichtFuer, scoutWissenProzentFuer } from "@/lib/scouting/scout-sicht";
+import { scoutIrrtum } from "@/lib/scouting/scout-irrtum";
+import { scoutNote, type ScoutNote, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
 import { scoutStufeAusWissen, type Spanne } from "@/lib/scouting/scout-spanne";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
@@ -61,9 +63,11 @@ export type ScoutPlanSpieler = {
   fit: number | null;
   soeldner: boolean;
   urteil: ScoutPlanUrteil;
+  /** Scout-Note 1+ bis 6 aus dem, was die Seite zeigt; `null` = zu wenig gesehen. */
+  note: ScoutNote | null;
   /** Welche der eigenen Profile den Spieler suchen (Nummer ab 0). */
   profile: number[];
-  /** Ordnung der Mappe: was der Scout am ehesten empfiehlt. */
+  /** Ordnung der Mappe: die Punkte hinter der Note (ohne Note ans Ende). */
   rang: number;
 };
 
@@ -118,13 +122,9 @@ const quantil = (werte: number[], q: number) => {
 
 type Rahmen = {
   grenzen: Record<string, number[] | null>;
-  urteil: { talent: number; unbedingt: number; stamm: number; kader: number; spezialist: number };
-  gehaltDeckel: number;
   bevorzugt: ReadonlySet<string>;
   gemieden: ReadonlySet<string>;
-  luecke: number;
-  guterPreis: number;
-  median: number;
+  note: ScoutNoteRahmen;
 };
 
 /** Farb- und Urteilsschwellen aus dem ersten Eindruck aller fremden Spieler (absolute Skala, für jede Welt gleich streng). */
@@ -142,17 +142,28 @@ function baueRahmen(gameState: GameState, teamId: string, feld: ScoutProfilFeld,
   };
   const geld = gehaltsgeldFuer(gameState, teamId);
   const strategie = getTeamStrategyProfile(gameState, teamId);
-  const schwellen = feld.schwellen();
+  // Im Aufbau zählt nicht das ganze freie Budget: ein Spieler soll höchstens das Zweieinhalbfache des Schnitts je Pflichtplatz kosten.
+  const gehaltDeckel = !geld.gedeckelt ? Number.POSITIVE_INFINITY : geld.kader >= geld.pflicht ? geld.frei : (geld.frei / Math.max(1, geld.pflicht)) * 2.5;
+  const sortiert = (werte: number[]) => werte.sort((a, b) => a - b);
+  // Bedarf: je Disziplin der vierte Beste im eigenen Kader (den kennt das Team genau).
+  const eigeneIds = new Set((gameState.rosters ?? []).filter((r) => r.teamId === teamId).map((r) => r.playerId));
+  const kader = gameState.players.filter((p) => eigeneIds.has(p.id));
+  const vierte = Object.fromEntries(
+    gameState.disciplines.flatMap((d) => {
+      const werte = kader.map((p) => p.currentDisciplineValues?.[d.id] ?? p.disciplineRatings?.[d.id]).filter((x): x is number => typeof x === "number");
+      return werte.length >= 4 ? [[d.id, werte.sort((a, b) => b - a)[3]!] as const] : [];
+    }),
+  );
   return {
     grenzen,
-    urteil: { talent: quantil(staerke, 0.55), unbedingt: quantil(staerke, 0.85), stamm: quantil(staerke, 0.93), kader: quantil(staerke, 0.35), spezialist: quantil(beste, 0.92) },
-    // Im Aufbau zählt nicht das ganze freie Budget: ein Spieler soll höchstens das Zweieinhalbfache des Schnitts je Pflichtplatz kosten.
-    gehaltDeckel: !geld.gedeckelt ? Number.POSITIVE_INFINITY : geld.kader >= geld.pflicht ? geld.frei : (geld.frei / Math.max(1, geld.pflicht)) * 2.5,
+    note: {
+      feld: { staerke: sortiert(zahlen((e) => e.staerke)), potenzial: sortiert(zahlen((e) => e.potenzial)), gehalt: sortiert(zahlen((e) => e.gehalt)), marktwert: sortiert(zahlen((e) => e.mw)) },
+      eigene: vierte,
+      gehaltDeckel,
+      spezialist: quantil(beste, 0.92),
+    },
     bevorzugt: new Set(strategie?.preferredClasses ?? []),
     gemieden: new Set(strategie?.avoidedRaces ?? []),
-    luecke: Math.max(1, schwellen.luecke),
-    guterPreis: schwellen.guterPreis,
-    median: schwellen.staerkeMitte,
   };
 }
 
@@ -162,45 +173,6 @@ function wert(spanne: Spanne | null | undefined, grenzen: number[] | null | unde
   if (!spanne) return null;
   const erg = grenzen ? stufeFuer({ wert: mitte(spanne), skala, grenzen }) : null;
   return { von: Math.round(spanne.von), bis: Math.round(spanne.bis), exakt: spanne.exakt, klasse: kaestchenKlasse(erg) };
-}
-
-/** Das Urteil des Scouts aus dem, was er zeigt (Mitte der Spannen), Vorstand und Philosophie. */
-function urteilVon(
-  r: Rahmen,
-  s: Pick<ScoutPlanSpieler, "klasse" | "rasse" | "alter" | "wissen" | "staerke" | "potenzial" | "gehalt" | "beste" | "soeldner">,
-  besteWert: number,
-): ScoutPlanUrteil {
-  const st = s.staerke ? mitte(s.staerke) : 0;
-  const pot = s.potenzial ? mitte(s.potenzial) : st;
-  const gehalt = mitte(s.gehalt);
-  const teuer = gehalt > r.gehaltDeckel + 1;
-  const jung = s.alter != null && s.alter <= 23 && pot - st >= r.luecke;
-  const unsicher = s.wissen < 45 ? " Noch unsicher." : "";
-  const sag = (wort: string, ton: ScoutPlanUrteil["ton"], satz: string): ScoutPlanUrteil => ({ wort, ton, satz: satz + unsicher });
-  if (!s.soeldner && r.gemieden.has(s.rasse)) return { wort: "Passt nicht zu uns", ton: "nein", satz: "Diese Rasse meiden wir." };
-  if (s.wissen < 20) return { wort: "Zu wenig gesehen", ton: "neutral", satz: "Ich brauche mehr Zeit für ein Urteil." };
-  if (teuer) return { wort: "Zu teuer für uns", ton: "warn", satz: "Sein Gehalt sprengt, was der Vorstand freigibt." };
-  if (jung) return st >= r.urteil.talent ? sag("Talent", "talent", "Schon gut und noch viel Luft nach oben.") : sag("Rohdiamant", "talent", "Heute schwach, aber da steckt mehr drin.");
-  if (st >= r.urteil.unbedingt && r.bevorzugt.has(s.klasse)) return sag("Unbedingt holen", "gut", "Stark und genau unsere Art von Spieler.");
-  if (st >= r.urteil.stamm) return sag("Stammspieler", "gut", "Der würde bei uns sofort spielen.");
-  if (s.beste && besteWert >= r.urteil.spezialist) return sag("Spezialist", "gut", `Überragend in ${s.beste.name}.`);
-  if (st / Math.max(0.5, gehalt) >= r.guterPreis && st >= r.median) return sag("Guter Preis", "gut", "Für sein Gehalt bekommt man wenig Besseres.");
-  if (s.soeldner) return sag("Söldner", "neutral", "Kommt für Geld, die Kabine ist ihm egal.");
-  if (st < r.urteil.kader) return sag("Kaderfüller", "neutral", "Nur, um Plätze zu besetzen.");
-  return sag("Nur Ergänzung", "neutral", "Brauchbar, aber kein Unterschiedsspieler.");
-}
-
-function rangVon(r: Rahmen, s: Pick<ScoutPlanSpieler, "klasse" | "rasse" | "alter" | "wissen" | "staerke" | "potenzial" | "gehalt" | "fit" | "soeldner">): number {
-  const st = s.staerke ? mitte(s.staerke) : 0;
-  const pot = s.potenzial ? mitte(s.potenzial) : st;
-  let rang = st;
-  if (s.alter != null && s.alter <= 23) rang += 0.25 * Math.max(0, pot - st);
-  if (r.bevorzugt.has(s.klasse)) rang += 3;
-  rang += Math.max(-4, Math.min(4, (s.fit ?? 0) / 3));
-  if (mitte(s.gehalt) > r.gehaltDeckel + 1) rang -= 15;
-  if (!s.soeldner && r.gemieden.has(s.rasse)) rang -= 20;
-  if (s.wissen < 20) rang -= 5;
-  return Math.round(rang * 10) / 10;
 }
 
 // Reihenfolge wie im Entwurf: nach Bereich POW, SPE, MEN, SOC, nicht nach dem Alphabet.
@@ -284,7 +256,16 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
       fit: e.fit,
       soeldner: e.soeldner,
     };
-    return { ...roh, urteil: urteilVon(rahmen, roh, beste ? mitte(beste.spanne) : 0), profile: profile ?? inProfil(player), rang: rangVon(rahmen, roh) };
+    const note = scoutNote(rahmen.note, {
+      ...roh,
+      disziplinen: sicht.disziplinen,
+      bevorzugt: rahmen.bevorzugt.has(roh.klasse),
+      gemieden: rahmen.gemieden.has(roh.rasse),
+      beste: beste ? mitte(beste.spanne) : null,
+      irrtum: scoutIrrtum(teamId, player.id, wissen),
+    });
+    const urteil: ScoutPlanUrteil = note ? { wort: note.wort, ton: note.ton, satz: note.satz } : { wort: "Zu wenig gesehen", ton: "neutral", satz: "Ich brauche mehr Zeit für ein Urteil." };
+    return { ...roh, urteil, note, profile: profile ?? inProfil(player), rang: note?.punkte ?? -1 };
   };
 
   const punkte = vorDraft && !vorDraftGelaufen ? SCOUT_KRAFT_VOR_DRAFT : scoutKraftJeSpieltag(getScoutingOfficeLevel(gameState, teamId));

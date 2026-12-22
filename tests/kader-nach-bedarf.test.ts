@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aufnahmeGrenzeVon, kaderMaxVon, kaderZielVon, mitLohnKurve } from "@/lib/schatten/schatten-kern";
+import { aufnahmeGrenzeVon, kaderMaxVon, kaderZielVon, mitLohnKurve, nimmtDazu } from "@/lib/schatten/schatten-kern";
 
 /** Kern-Aufruf mit Zielkader je Gebiet (`auslandKader`) und wahlweise `kaderNachBedarf` (letzter Parameter). */
 const mit = <T>(nachBedarf: boolean, arbeit: () => T): T => mitLohnKurve(null, arbeit, false, false, false, false, true, false, false, false, false, null, nachBedarf);
@@ -26,6 +26,18 @@ describe("kaderNachBedarf: Zielkader und Aufnahme", () => {
           expect(kaderZielVon(k, "neu", liga(l))).toBeGreaterThanOrEqual(12);
         }
       expect(kaderMaxVon("BRU", "neu")).toBe(18);
+    });
+  });
+
+  it("der Zielkader ist keine Obergrenze: darueber nimmt ein Klub bis 18 noch dazu, wen er als Stammspieler braucht", () => {
+    const team = (n: number) => ({ id: "klub-a", k: "BRU" as const, liga: 1 as const, kasse: 100, spieler: Array.from({ length: n }, (_, i) => ({ p: `p${i}`, g: 1, e: 9 })) });
+    const mw = () => 10;
+    mit(true, () => {
+      expect(nimmtDazu(team(12), 5, mw, "neu")).toBe(true);
+      expect(nimmtDazu(team(14), 5, mw, "neu")).toBe(false);
+      expect(nimmtDazu(team(14), 11, mw, "neu")).toBe(true);
+      expect(nimmtDazu(team(17), 11, mw, "neu")).toBe(true);
+      expect(nimmtDazu(team(18), 11, mw, "neu")).toBe(false);
     });
   });
 

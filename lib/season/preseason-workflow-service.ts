@@ -48,6 +48,7 @@ import {
 import { buildSeasonFixtureSchedule } from "@/lib/season/season-fixture-schedule";
 import { getLeagueTeamIds, isLeagueSplitActive, type LeagueTier } from "@/lib/season/league-split";
 import { applyLeagueMovementOnce } from "@/lib/season/league-movement-service";
+import { playoffVorSaisonwechsel } from "@/lib/season/playoff-arena";
 import { buildCoreStatsFromDisciplineRatings } from "@/lib/training/season-end-progression-preview";
 import { buildLeagueDisciplineRatingsWithAttributeOverrides } from "@/lib/player-formulas/discipline-rating-engine";
 import { buildPrizeMoneyPreview } from "@/lib/season/prize-money-preview";
@@ -1676,7 +1677,10 @@ export async function applyPreSeasonNextSeasonSetup(
     };
   }
 
-  const leagueMovementResult = applyPendingLeagueMovementBeforeNextSeason(snapshotResult.save);
+  // Playoff: offene Duelle in der Arena spielen, bevor der Auf-/Abstieg gebucht wird.
+  const playoff = await playoffVorSaisonwechsel(snapshotResult.save);
+  const leagueMovementResult = applyPendingLeagueMovementBeforeNextSeason({ ...snapshotResult.save, gameState: playoff.gameState });
+  leagueMovementResult.warnings.push(...playoff.warnings);
   const { gameState, auditLog } = buildNextSeasonGameState(leagueMovementResult.save);
 
   // Re-read the persisted save immediately before writing the built next-season state. If its

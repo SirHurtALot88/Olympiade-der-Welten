@@ -182,6 +182,11 @@ export type LigaDraftAnsicht = {
      * Rechnung wie die harte Sperre im Kaufweg (`kaufRahmen`/`pruefeKaufGegenRahmen`): gezeigt = gebucht.
      */
     freigabeAbloese: number;
+    /** Freier Transfertopf des Vorstands, dieselbe Zahl wie „Transfer“ in der Kopfzeile. `null`: der Vorstand deckelt nicht. */
+    transferFrei: number | null;
+    /** Was `maxAbloese` gerade begrenzt: unter dem Pflichtkader nur die Kasse (samt Reserve), danach auch der Transfertopf. */
+    abloeseGrenzeArt: "kasse" | "topf";
+    pflichtKader: number;
     /** Freies Jahresgehalt laut Vorstands-Freigabe (Infinity-frei: ohne Deckel = null). */
     freigabeGehalt: number | null;
     /** Bis zu diesem Marktwert sperrt das Gehalt nicht (Mindestkader-Ausnahme, Kasse muss Ablöse + Gehalt tragen); `null` = keine Ausnahme. */
@@ -380,6 +385,8 @@ export function baueLigaDraftAnsicht(input: {
     const unterPflicht = !rahmen.gedeckelt || kader < rahmen.pflichtKader;
     const vorstandAbloese = unterPflicht ? Number.POSITIVE_INFINITY : Math.max(rahmen.abloeseFrei, grenze.fee);
     const vorstandGehalt = unterPflicht ? Number.POSITIVE_INFINITY : Math.max(rahmen.gehaltFrei, grenze.salary);
+    const transferFrei = rahmen.gedeckelt && Number.isFinite(rahmen.abloeseFrei) ? Math.round(Math.max(0, rahmen.abloeseFrei) * 100) / 100 : null;
+    const budget = rahmen.gedeckelt ? baueDraftBudgetAnsicht(rahmen.stand) : null;
     const billigster = pool.reduce(
       (min, spieler) => Math.min(min, preisWertFuer(gameState, spieler)),
       Number.POSITIVE_INFINITY,
@@ -412,7 +419,11 @@ export function baueLigaDraftAnsicht(input: {
       freigabeAbloese: Math.round(Math.max(0, Math.min(kasse, vorstandAbloese)) * 100) / 100,
       freigabeGehalt: Number.isFinite(vorstandGehalt) ? Math.round(Math.max(0, vorstandGehalt) * 100) / 100 : null,
       gehaltAusnahmeBisMw: mindestkaderAusnahmeAktivFuer(gameState) && kader < mindestkaderZielFuer(gameState, teamId) ? MINDESTKADER_AUSNAHME_MW_MAX : null,
-      budget: rahmen.gedeckelt ? baueDraftBudgetAnsicht(rahmen.stand) : null,
+      transferFrei,
+      abloeseGrenzeArt: vorstandAbloese < kasse - reserve ? "topf" : "kasse",
+      pflichtKader: rahmen.pflichtKader,
+      // Dieselbe „Transfer frei“-Zahl wie in der Kopfzeile (ohne den an Gebäude gebundenen Teil).
+      budget: budget && transferFrei != null ? { ...budget, transfer: { ...budget.transfer, frei: transferFrei } } : budget,
       gehaltNachDraft: gehaltsbudgetNachDraft(gameState, teamId),
       gehaltTopf: {
         gesamt: Math.round(rahmen.stand.gehalt.gesamt * 100) / 100,
