@@ -1,5 +1,6 @@
 "use client";
 
+import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import { useAbgabeFrage } from "./AbgabeFrage";
 import { kapitaenAnzeigeBonus } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -3500,7 +3501,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     return {
       slotLabel: `${slot.disciplineSide.toUpperCase()}-${slot.slotIndex + 1}`,
       playerName: option.name,
-      roleLabel: role?.label ?? "Standard",
+      roleLabel: rollenName(role?.label ?? "Standard"),
       projectedScore: projected.totalProjected,
       currentProjected,
       scoreDelta,

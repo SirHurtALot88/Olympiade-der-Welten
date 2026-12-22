@@ -99,6 +99,7 @@ import { berechneKartenWirkung, wertungsPfad } from "@/lib/lineups/formkarten-wi
 import { getFormCardColorForDisciplineCategory, getPlayerClassColor } from "@/lib/lineups/legacy-lineup-modifiers";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { hockeyRollenAnzeigeFuer } from "@/lib/lineups/hockey-rollen-anzeige";
+import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import { PassendText } from "@/components/foundation/PassendText";
 import "./einsatzliste-modern.css";
 import "./einsatzliste-optik.css";
@@ -376,7 +377,7 @@ export default function EinsatzlisteModern(props: Props) {
     const karte = new Map<string, string>();
     for (const s of SEITEN) {
       const liste = slotsJeSeite[s];
-      const kuerzel = slotKuerzelFuerListe(liste.map((slot) => slotRoleByKey.get(slot.key)?.label ?? `Slot ${slot.slotIndex + 1}`));
+      const kuerzel = slotKuerzelFuerListe(liste.map((slot) => rollenName(slotRoleByKey.get(slot.key)?.label ?? `Slot ${slot.slotIndex + 1}`)));
       liste.forEach((slot, index) => karte.set(slot.key, kuerzel[index] ?? "–"));
     }
     return karte;
@@ -385,7 +386,7 @@ export default function EinsatzlisteModern(props: Props) {
   const slotName = useCallback(
     (slotKey: string) => {
       const slot = slots.find((entry) => entry.key === slotKey);
-      return slot ? `${slot.disciplineSide.toUpperCase()}-${slot.slotIndex + 1} ${slotRoleByKey.get(slotKey)?.label ?? ""}`.trim() : "Platz";
+      return slot ? `${slot.disciplineSide.toUpperCase()}-${slot.slotIndex + 1} ${rollenName(slotRoleByKey.get(slotKey)?.label ?? "")}`.trim() : "Platz";
     },
     [slots, slotRoleByKey],
   );
@@ -1063,7 +1064,7 @@ export default function EinsatzlisteModern(props: Props) {
         const rolle = slotRoleByKey.get(slot.key) ?? null;
         if (!rolle) return null;
         const skala = slot.disciplineId === "football" ? VORSTELLUNG_FOOTBALL_SLOT_SKALA : 1;
-        return { label: rolle.label, aufschlag: berechneSlotAufschlag(rolle, rosterCardByActivePlayerId.get(aid)?.attributeStats ?? null, skala), skala };
+        return { label: rollenName(rolle.label), aufschlag: berechneSlotAufschlag(rolle, rosterCardByActivePlayerId.get(aid)?.attributeStats ?? null, skala), skala };
       })(),
     });
   };
@@ -1287,7 +1288,7 @@ export default function EinsatzlisteModern(props: Props) {
   const stufe = getDisciplineIntensity(seite);
   const dSeite = disziplin(seite);
   const form = formation[seite];
-  const rollenZeile = (slotKey: string) => slotRoleByKey.get(slotKey)?.label ?? "Platz";
+  const rollenZeile = (slotKey: string) => rollenName(slotRoleByKey.get(slotKey)?.label ?? "Platz");
 
   // Staffel: Badge am Nehmer, solange das Paar direkt benachbart steht (wie klassisch).
   const staffelPaar = new Map<string, { spiele: number; geber: string }>();
@@ -1547,7 +1548,7 @@ export default function EinsatzlisteModern(props: Props) {
             {z.sperre ? <BcMarke ton="rot">{z.sperre}</BcMarke> : null}
             {z.platz ? (
               <BcMarke farbe={slotFarbe(slots.find((s) => s.key === z.platz)?.slotIndex ?? 0)} titel={`Steht in ${slotName(z.platz)}`}>
-                {z.platz.startsWith("d1") ? "D1" : "D2"} {kuerzelJeSlot.get(z.platz) ?? ""}
+                {slots.find((s) => s.key === z.platz)?.disciplineSide.toUpperCase()} {kuerzelJeSlot.get(z.platz) ?? ""}
               </BcMarke>
             ) : null}
             {z.karte.className ? <span className="elm-kl" style={{ "--kl": klassenFarbeVon(z.karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${z.karte.className}`}><KlasseIkon klasse={z.karte.className} size="1.1em" />{z.karte.className}</span> : null}
@@ -1771,7 +1772,7 @@ export default function EinsatzlisteModern(props: Props) {
         <span className="bc-gk">
           {fokusSlot.disciplineSide.toUpperCase()}-{fokusSlot.slotIndex + 1} · {kuerzelJeSlot.get(fokusSlot.key)}
         </span>
-        <h3>{rolle?.label ?? "Platz"}</h3>
+        <h3>{rollenName(rolle?.label ?? "Platz")}</h3>
         <p>{rolle?.description ?? "Für diesen Platz ist keine Rollenbeschreibung hinterlegt."}</p>
         {form.plaetze.find((p) => p.slotIndex === fokusSlot.slotIndex)?.zeile ? (
           <p style={{ marginTop: 6, color: "var(--bc-stumm)" }}>{form.plaetze.find((p) => p.slotIndex === fokusSlot.slotIndex)?.zeile}</p>
@@ -2092,7 +2093,7 @@ export default function EinsatzlisteModern(props: Props) {
           key: slot.key,
           slotIndex: slot.slotIndex,
           kuerzel: kuerzelJeSlot.get(slot.key) ?? "–",
-          rolle: slotRoleByKey.get(slot.key)?.label ?? `Platz ${slot.slotIndex + 1}`,
+          rolle: rollenName(slotRoleByKey.get(slot.key)?.label ?? `Platz ${slot.slotIndex + 1}`),
           eigenName: k?.name ?? null,
           eigenPortrait: k?.portraitUrl ?? null,
           eigenSpielerId: k?.id ?? null,

@@ -1280,6 +1280,8 @@
   gap: 2px;
   padding: 4px 7px;
   border-radius: 10px;
+  /* Ohne `max-content` würde eine Kachel nahe am rechten Feldrand auf die Restbreite schrumpfen und in die nächste wachsen. */
+  width: max-content;
   max-width: 7.6em;
 }
 .elm .elm-feld__box .elm-geist .elm-geist__por {
