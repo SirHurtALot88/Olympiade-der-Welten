@@ -197,8 +197,12 @@ export type AngebotAnlegenErgebnis =
   | { ok: true; gameState: GameState; angebot: AngebotVorgangRecord }
   | { ok: false; grund: AngebotAnlegenGrund };
 
-/** VORVERTRAG (22.12.): im letzten Vertragsjahr (oder nach einer Zusage) gibt es keine Abloese-Einigung mehr, der Weg ist der Vorvertrag. */
-function nurNochAbloesefrei(gameState: GameState, roster: { playerId: string; contractLength?: number | null }): boolean {
+/**
+ * VORVERTRAG (22.12.): im letzten Vertragsjahr (oder nach einer Zusage) gibt es keine Abloese-Einigung mehr, der Weg ist der Vorvertrag.
+ * Ausnahme Auslandsklubs: dort kann der Mensch noch niemanden direkt ansprechen, das Gebot mit Abloese bleibt der einzige Weg.
+ */
+function nurNochAbloesefrei(gameState: GameState, roster: { playerId: string; teamId: string; contractLength?: number | null }): boolean {
+  if (istAuslandKlubId(roster.teamId)) return false;
   return (roster.contractLength === 1 && vorvertragAktivFuer(gameState)) || vorvertragZugesagt(gameState, roster.playerId) != null;
 }
 
