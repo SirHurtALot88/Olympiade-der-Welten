@@ -45,7 +45,7 @@
 .ssm-team { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ssm-team__name { font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 16px; color: var(--bc-tinte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* Seiten-Sichtung 22.12. (K6): das kleine Kürzel sass optisch tiefer als der kursive Teamname daneben. */
-.ssm-team__kz { font-size: 12px; letter-spacing: 0.08em; color: var(--bc-stumm); font-weight: 600; position: relative; top: -1px; }
+.ssm-team__kz { font-size: 12px; letter-spacing: 0.08em; color: var(--bc-stumm); font-weight: 600; position: relative; top: -1px; flex: none; white-space: nowrap; }
 .ssm-wappen { position: relative; flex: none; width: 28px; height: 28px; border-radius: 6px; overflow: hidden; background: var(--bc-flaeche-3); border: 1px solid var(--bc-linie); display: inline-grid; place-items: center; font-size: 11px; color: var(--bc-leise); }
 .ssm-wappen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ssm-wappen--gross { width: 52px; height: 52px; border-radius: 9px; }
@@ -235,6 +235,29 @@
 /* Moderne Ansicht: die Panel-Hülle der Shell tritt zurück (Titel bleibt für Screenreader und Tests). */
 .panel.foundation-season-v2-panel.foundation-season-v2-panel--bc { padding: 0; background: none; border: 0; box-shadow: none; }
 
+/* Enge Breiten (Fehler 22.12., MacBook 1512/1710): erst geben die Zahlenspalten Platz ab (minmax in spaltenSport und
+   spaltenVerein), dazu engere Lücken und Inhalte, die mitschrumpfen. Die Namen bleiben lesbar. */
+@media (min-width: 761px) {
+  .ssm-tabelle .bc-tbl__kopf,
+  .ssm-tabelle .bc-tbl__zeile { column-gap: clamp(5px, calc(1.2vw - 13px), 8px); padding: 0 clamp(8px, calc(1.2vw - 10px), 12px); }
+  .ssm-tabelle .bc-tbl__zeile .ssm-form { display: flex; }
+  .ssm-tabelle .bc-tbl__zeile .ssm-form i { flex: 0 1 13px; min-width: 7px; }
+  .ssm-tabelle .ssm-spark { width: min(84px, 100%); }
+  .ssm-tabelle .ssm-band { min-width: min(30px, 100%); padding: 1px 4px; }
+}
+@media (min-width: 761px) and (max-width: 1800px) {
+  .ssm-tabelle .bc-tbl__kopf { letter-spacing: 0.03em; }
+}
+/* Matrix auf kleinen Notebooks: die Wertzellen werden schmaler (nicht die Namen), damit die Matrix nicht quer scrollt. */
+@media (min-width: 761px) and (max-width: 1500px) {
+  .ssm-matrix th,
+  .ssm-matrix tbody td,
+  .ssm-matrix--dicht th,
+  .ssm-matrix--dicht tbody td { padding-left: 1px; padding-right: 1px; }
+  .ssm-matrix tbody td.ssm-zelle { min-width: 30px; }
+  .ssm-matrix thead th { letter-spacing: 0.02em; }
+  .ssm-matrix .ssm-matrix__luecke { width: 6px; min-width: 6px; padding: 0; }
+}
 @media (max-width: 1100px) {
   .ssm-arbeit { grid-template-columns: minmax(0, 1fr); height: auto; }
   .ssm-best { overflow: visible; }
@@ -270,6 +293,10 @@
 /* 16:9-Feinschliff (Chris 18.11.): 15"-MacBook (1440x900 / 1512x982) und 32"-OLED (2560x1440). */
 @media (min-width: 1101px) {
   .ssm-arbeit { grid-template-columns: minmax(0, 1fr) clamp(372px, 26vw, 520px); }
+}
+/* Unter 1600 px gibt auch die Teamkarte rechts etwas Breite an die Tabelle ab (22.12.). */
+@media (min-width: 1101px) and (max-width: 1600px) {
+  .ssm-arbeit { grid-template-columns: minmax(0, 1fr) clamp(324px, 23vw, 368px); }
 }
 /* 20 Teams je Liga (18.12.): die Zeilen teilen sich die Höhe, die der Körper hat (30 bis 46 px), statt auf 16 Zeilen gerechnet zu sein. */
 .ssm-tabelle .bc-tbl__koerper { display: flex; flex-direction: column; }
