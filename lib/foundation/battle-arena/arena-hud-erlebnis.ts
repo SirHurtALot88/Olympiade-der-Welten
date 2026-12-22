@@ -357,6 +357,42 @@ export function wertAusQuantil(q: number, quantile: ReadonlyArray<readonly [numb
   return quantile[quantile.length - 1]![1];
 }
 
+/** Umkehrung von `wertAusQuantil`: an welcher Stelle (0..1) der Verteilung ein Wert liegt. Auf flachen Stuecken die Mitte. */
+export function quantilVonWert(wert: number, quantile: ReadonlyArray<readonly [number, number]>): number {
+  if (quantile.length === 0) return 0.5;
+  let unten: number | null = null;
+  let oben: number | null = null;
+  for (let i = 0; i < quantile.length; i += 1) {
+    const [p1, w1] = quantile[i]!;
+    if (w1 === wert) {
+      unten ??= p1;
+      oben = p1;
+    } else if (w1 > wert) {
+      if (unten != null) break;
+      if (i === 0) return quantile[0]![0];
+      const [p0, w0] = quantile[i - 1]!;
+      return p0 + ((p1 - p0) * (wert - w0)) / (w1 - w0);
+    }
+  }
+  if (unten != null) return (unten + oben!) / 2;
+  return quantile[quantile.length - 1]![0];
+}
+
+/** Ab so vielen gebuchten Einsaetzen beschreibt der Spieltag selbst, was „üblich“ ist. */
+export const HUD_TAG_MINDEST_EINSAETZE = 16;
+
+/**
+ * VERTEILUNG DES SPIELTAGS (22.12., Chris: „alle unter der Erwartung“): die gebuchten PP aller Eingesetzten dieser Disziplin
+ * (beide Ligen) als Quantile. Die Erwartung wird darin abgelesen statt in der gezogenen Referenz: die passte bei mehreren
+ * Disziplinen nicht mehr zum heutigen Motor (Schnellschach 0,89 gebucht gegen 1,84 erwartet, Showcase 0,74 gegen 1,95).
+ * So liegt die Erwartung im Mittel genau bei dem, was gebucht wurde. Nur Anzeige. `null` bei zu wenigen Einsaetzen.
+ */
+export function tagesPpQuantile(pps: readonly number[]): Array<[number, number]> | null {
+  const sortiert = pps.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
+  if (sortiert.length < HUD_TAG_MINDEST_EINSAETZE || sortiert[sortiert.length - 1]! <= 0) return null;
+  return sortiert.map((w, i): [number, number] => [(i + 0.5) / sortiert.length, w]);
+}
+
 /** Gauss-Hermite (Wahrscheinlichkeitsform), 9 Knoten: Erwartungswert ueber eine Standardnormale. */
 const GH_KNOTEN: ReadonlyArray<readonly [number, number]> = [
   [-4.512745863399783, 2.234584400774658e-5],
@@ -470,13 +506,31 @@ export function erwartungAusEignung(input: {
  * MINDESTERWARTUNG (Chris, 13.12.): „von keinem Spieler erwartet man 0“. Die gemessene Verteilung ist unten flach (in den meisten
  * Disziplinen liegt das untere Viertel der Eignung bei 0,04 bis 0,2 PP), daher kam fuer schwache Spieler eine Erwartung von
  * etwa 0,0 heraus und „+3,4 zur Erwartung“ las sich wie „+3,4 gegen nichts“. Die Anzeige-Erwartung hat deshalb eine Untergrenze
- * von 0,5 PP (etwa die Erwartung des unteren Viertels der Liga). Nur Anzeige: Wertung, PP-Kurve und der Rohwert fuer die
- * Hochrechnung (`wert`) bleiben unveraendert.
+ * von 0,3 PP (22.12.: vorher 0,5; an den gebuchten Spieltagen lagen damit 59 bis 65 % des schwachen Drittels darunter, mit 0,3
+ * sind es 51 bis 56 %). Nur Anzeige: Wertung, PP-Kurve und der Rohwert fuer die Hochrechnung (`wert`) bleiben unveraendert.
  */
-export const HUD_ERWARTUNG_MINDEST_PP = 0.5;
+export const HUD_ERWARTUNG_MINDEST_PP = 0.3;
 
 export function erwartungMitMindestwert(e: HudErwartung): HudErwartung {
   return e.pp >= HUD_ERWARTUNG_MINDEST_PP ? e : { ...e, pp: HUD_ERWARTUNG_MINDEST_PP };
+}
+
+/**
+ * LAUFENDER IMPACT AUF DER SKALA DES SPIELTAGS (22.12.): der hochgerechnete Rohwert wird an seiner Stelle in der gezogenen
+ * Rohwert-Verteilung in die PP des Spieltags uebersetzt. Beim Anpfiff steht er genau auf der Erwartung (kein „alle unter Wert“
+ * durch Rechenversatz), mit dem Fortschritt geht dieser Ausgleich auf null. Am Ende ersetzt ihn ohnehin der gebuchte Wert.
+ */
+export function impactImSpieltag(input: {
+  hochgerechnet: number;
+  erwartetRoh: number;
+  erwartung: number;
+  fortschritt: number;
+  quantile: ReadonlyArray<readonly [number, number]>;
+  tagQuantile: ReadonlyArray<readonly [number, number]>;
+}): number {
+  const pp = (wert: number) => wertAusQuantil(quantilVonWert(wert, input.quantile), input.tagQuantile);
+  const p = Math.min(1, Math.max(0, Number.isFinite(input.fortschritt) ? input.fortschritt : 0));
+  return Math.max(0, pp(input.hochgerechnet) + (1 - p) * (input.erwartung - pp(input.erwartetRoh)));
 }
 
 /** Der Satz unter „On Fire“ und beim Spieler des Spiels (Chris, 13.12.): „Impact 3,4 (+2,2)“, der Abstand zur Erwartung in Klammern. */
