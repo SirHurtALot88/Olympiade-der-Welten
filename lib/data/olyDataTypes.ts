@@ -1,3 +1,5 @@
+import type { HandgeldInfo } from "@/lib/contracts/handgeld";
+import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
 import type { AusruestungRegelStempel, AusruestungSpielstand } from "@/lib/ausruestung/ausruestung-typen";
 import type { ArenaRegelStempel, ArenaTeamStand } from "@/lib/arena/arena-typen";
 import type { MedaillenRegelStempel, MedaillenVergabe } from "@/lib/medaillen/medaillen-typen";
@@ -5389,6 +5391,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAUF_ZUSAGE (22.12., lib/resolve/kauf-zusage.ts): Wechselliste der laufenden Saison. */
+  kaufZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VEREINSLOS_SOFORT (22.12., lib/resolve/vereinslos-sofort.ts): Vertragslose auch bei geschlossenem Fenster; `ursprung: "neu"` = neues Spiel mit der Regel. */
   vereinslosSofort?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EINSATZ_BONI (22.12., lib/resolve/einsatz-boni.ts): Wechselliste der laufenden Saison. */
@@ -5815,6 +5819,8 @@ export type SeasonState = {
     quelle?: "ki";
     /** ENTWICKLUNGSPLAETZE (20.12., lib/ai/ki-entwicklungsplaetze.ts): `"entwicklung"` = junger Spieler (bis 23) fuer einen Entwicklungsplatz; bleibt ohne Merklisten-Eintrag bestehen. */
     zweck?: "entwicklung";
+    /** KAUF_ZUSAGE (22.12., lib/market/kauf-zusage.ts): verhandelte Einigung. Der Spieler ist vergeben und kommt zu GENAU diesen Konditionen. */
+    zusage?: KaufZusageKonditionen;
   }>;
   /**
    * VERLAENGERUNG VORMERKEN (19.12., lib/contracts/verlaengerung-vormerkung.ts, Stempel `transferImmer`): ein Vertrag, den ein Team verlaengern will, solange
@@ -6663,4 +6669,19 @@ export type OlySeedData = {
   matchdays: Matchday[];
   fixtures: Fixture[];
   mappingReport: MappingReport;
+};
+
+/** KAUF_ZUSAGE (22.12.): was mit der Einigung feststeht (`lib/market/kauf-zusage.ts`). */
+export type KaufZusageKonditionen = {
+  abloese: number;
+  /** Verhandeltes Jahresgehalt (mit Werbeklausel). */
+  gehalt: number;
+  /** Gehalt je Vertragsjahr nach Zahlungsplan. */
+  jahresGehaelter: number[];
+  laufzeit: number;
+  form: ContractShape;
+  klausel: Werbeklausel | null;
+  handgeld: HandgeldInfo | null;
+  /** Spielstand-Datum der Einigung. */
+  zugesagtAm?: string;
 };
