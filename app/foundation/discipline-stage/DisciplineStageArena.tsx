@@ -4156,6 +4156,7 @@ export default function DisciplineStageArena({
           }}
           onSchliessen={() => setWertungWahl({ matchdayId: matchdayId ?? null, offen: false })}
           onTeam={(teamId) => openDrawerPinned({ kind: "team", teamId })}
+          tastaturGesperrt={drawerTarget != null}
         />
       ) : mode === "real" && !wertungVerfuegbar ? (
         <div style={{ marginTop: 14 }}>

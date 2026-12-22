@@ -59,6 +59,8 @@ export type SpieltagswertungKurzProps = {
   onSchliessen: () => void;
   /** Team-Karte (Drawer) zu einem Team der Tabelle. */
   onTeam?: (teamId: string) => void;
+  /** Liegt die Team-Karte darueber, gehoeren Leertaste und Esc ihr -- die Seite schaltet dann nicht weiter. */
+  tastaturGesperrt?: boolean;
 };
 
 type Liga = "liga1" | "liga2" | null;
@@ -159,7 +161,7 @@ function Heute({ n, max }: { n: number; max: number }) {
   );
 }
 
-export default function SpieltagswertungKurz({ eingabe, gameState, preview, matchdayId, weiter, onErgebnis, onSchliessen, onTeam }: SpieltagswertungKurzProps) {
+export default function SpieltagswertungKurz({ eingabe, gameState, preview, matchdayId, weiter, onErgebnis, onSchliessen, onTeam, tastaturGesperrt = false }: SpieltagswertungKurzProps) {
   const zustand = gameState.seasonState;
   const zeilen = useMemo(() => baueWertungsZeilen(eingabe), [eingabe]);
   const ich = eingabe.ownTeamId;
@@ -301,7 +303,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
       // Liegt die Arena als Vollfläche darüber, gehört die Tastatur ihr.
-      if (document.querySelector("[data-oly-arena-voll]")) return;
+      if (tastaturGesperrt || document.querySelector("[data-oly-arena-voll]")) return;
       if (e.key === "Escape") {
         onSchliessen();
         return;
@@ -315,7 +317,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
     };
     window.addEventListener("keydown", taste, true);
     return () => window.removeEventListener("keydown", taste, true);
-  }, [weiter, onSchliessen]);
+  }, [weiter, onSchliessen, tastaturGesperrt]);
 
   // ---- meine zwei Spiele, kurz erklärt (derselbe Satz wie im Reiter „Warum“)
   const warumSatz = (i: 0 | 1): string | null => {
