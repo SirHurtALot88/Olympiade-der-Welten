@@ -1,0 +1,339 @@
+/*
+ * DER ARENABOTE (22.12.). Vorlage: public/mockups/ereignis-katalog-21-12.html, Abschnitt „Szene 2: Liga-Zeitung“.
+ * Alle Masse haengen an der Schriftgroesse der Seite (im Mockup 1 rem): sie waechst mit Breite UND Hoehe des Fensters,
+ * damit 1920x1080 und 2560x1440 die Flaeche fuellen, ohne dass die Seite scrollt.
+ */
+.arb {
+  --creme: #f4e6c4;
+  --gold: #f0c35a;
+  --haus: var(--schrift-haus);
+  --zahl: var(--schrift-zahl);
+  font-size: clamp(12px, min(0.8vw, 1.36vh), 30px);
+  height: max(640px, calc(100dvh - 158px - max(0px, (100vw - 1700px) * 0.04)));
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1.52fr) minmax(0, 0.76fr) minmax(0, 1.22fr);
+  gap: 0.75em;
+  padding: 0.8em 1.4em 0.9em;
+  background: linear-gradient(#17130d, #110e09);
+  border: 1px solid rgba(244, 230, 196, 0.28);
+  border-radius: 0.5em;
+  color: var(--creme);
+  font-family: var(--zahl);
+  overflow: hidden;
+}
+
+.arb-leer,
+.arb-nichts {
+  font-size: 1.2em;
+}
+.arb-leer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.arb button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.arb .arb-name {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.16em;
+}
+.arb .arb-name:hover,
+.arb .arb-name:focus-visible {
+  color: var(--gold);
+}
+
+.arb-titel {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 1em;
+  border-bottom: 0.2em double rgba(244, 230, 196, 0.55);
+  padding-bottom: 0.4em;
+}
+.arb-titel h2 {
+  margin: 0;
+  font-family: var(--haus);
+  font-size: 3.1em;
+  line-height: 0.95;
+  text-align: center;
+}
+.arb-titel p {
+  margin: 0;
+  font-size: 0.9em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(244, 230, 196, 0.72);
+}
+.arb-titel > div:last-child {
+  text-align: right;
+}
+.arb-wahl {
+  display: flex;
+  gap: 0.3em;
+  margin-top: 0.3em;
+}
+.arb .arb-wahl button {
+  border: 1px solid rgba(244, 230, 196, 0.4);
+  border-radius: 0.3em;
+  padding: 0.05em 0.6em;
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(244, 230, 196, 0.8);
+}
+.arb .arb-wahl button[aria-pressed="true"] {
+  background: var(--creme);
+  border-color: var(--creme);
+  color: #17120a;
+}
+
+.arb-reihe {
+  display: grid;
+  gap: 1.3em;
+  min-height: 0;
+}
+.arb-reihe.r1 {
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+}
+.arb-reihe.r2 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.arb-reihe.r3 {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, 0.95fr) minmax(0, 1fr);
+}
+.arb-reihe.r2,
+.arb-reihe.r3 {
+  border-top: 1px solid rgba(244, 230, 196, 0.25);
+  padding-top: 0.65em;
+}
+.arb-spalte {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.arb-spalte + .arb-spalte {
+  border-left: 1px solid rgba(244, 230, 196, 0.18);
+  padding-left: 1.3em;
+}
+
+.arb-meldung + .arb-meldung {
+  margin-top: 0.55em;
+  padding-top: 0.5em;
+  border-top: 1px dotted rgba(244, 230, 196, 0.25);
+}
+/* Die zweite Meldung derselben Spalte braucht die gleiche Rubrik nicht noch einmal. */
+.arb-meldung.pD + .arb-meldung.pD .arb-rubrik {
+  display: none;
+}
+.arb .pF .arb-unter {
+  font-family: var(--haus);
+  font-size: 3em;
+  line-height: 1;
+  color: var(--gold);
+}
+.arb-rubrik {
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 0.25em;
+}
+.arb h3 {
+  margin: 0;
+  font-family: var(--haus);
+  font-size: 1.2em;
+  line-height: 1.08;
+}
+.arb .pA h3 {
+  font-size: 2.55em;
+}
+.arb .pB h3,
+.arb .pC h3 {
+  font-size: 1.5em;
+}
+.arb p {
+  margin: 0.28em 0 0;
+  font-size: 1.08em;
+  line-height: 1.34;
+  color: rgba(244, 230, 196, 0.88);
+}
+.arb .arb-unter {
+  font-size: 1.4em;
+  font-weight: 600;
+  margin: 0.4em 0 0;
+  color: #fff3d6;
+}
+.arb .arb-klein {
+  font-size: 0.92em;
+  color: rgba(244, 230, 196, 0.65);
+}
+
+.arb-koerper {
+  display: grid;
+  grid-template-columns: 11em minmax(0, 1fr);
+  gap: 1.1em;
+  margin-top: 0.6em;
+}
+.arb-bild {
+  display: block;
+  width: 11em;
+  height: 11em;
+  object-fit: cover;
+  border-radius: 0.3em;
+  border: 1px solid rgba(244, 230, 196, 0.4);
+  filter: saturate(0.75) contrast(1.05);
+}
+.arb-bild.klein {
+  width: 4em;
+  height: 4em;
+}
+.arb-initialen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--haus);
+  font-size: 1em;
+  color: var(--gold);
+  background: rgba(244, 230, 196, 0.08);
+}
+.arb-kopfbild {
+  display: grid;
+  grid-template-columns: 4em minmax(0, 1fr);
+  gap: 0.8em;
+  align-items: start;
+}
+.arb blockquote {
+  margin: 0.7em 0 0;
+  padding: 0.1em 0 0.1em 0.8em;
+  border-left: 0.18em solid var(--gold);
+  font-family: var(--haus);
+  font-size: 1.6em;
+  line-height: 1.12;
+  color: #fff3d6;
+}
+.arb blockquote cite {
+  display: block;
+  margin-top: 0.35em;
+  font-family: var(--zahl);
+  font-style: normal;
+  font-size: 0.58em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(244, 230, 196, 0.65);
+}
+
+.arb-tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1.05em;
+  margin-top: 0.4em;
+}
+.arb-tabelle td {
+  padding: 0.08em 0.3em;
+  border-bottom: 1px solid rgba(244, 230, 196, 0.14);
+}
+.arb-tabelle td:first-child {
+  width: 2em;
+  color: rgba(244, 230, 196, 0.65);
+}
+.arb-tabelle td:last-child {
+  text-align: right;
+  font-weight: 700;
+}
+.arb-tabelle tr.wir td {
+  color: var(--gold);
+  font-weight: 700;
+}
+.arb-tabelle tr.luecke td {
+  border: 0;
+  padding: 0 0.3em;
+  line-height: 0.6;
+  font-size: 0.8em;
+  color: rgba(244, 230, 196, 0.4);
+}
+
+.arb-liste {
+  list-style: none;
+  margin: 0.35em 0 0;
+  padding: 0;
+  font-size: 1.02em;
+}
+.arb-liste li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6em;
+  border-bottom: 1px solid rgba(244, 230, 196, 0.14);
+  padding: 0.06em 0;
+}
+.arb-liste .n {
+  min-width: 0;
+}
+.arb-liste em {
+  font-style: normal;
+  color: rgba(244, 230, 196, 0.65);
+}
+.arb-liste b {
+  white-space: nowrap;
+}
+
+.arb .arb-knopf {
+  display: inline-block;
+  margin-top: 0.35em;
+  padding: 0.1em 0.7em;
+  border: 1px solid var(--gold);
+  border-radius: 0.3em;
+  color: var(--gold);
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.arb .arb-knopf.ok {
+  background: var(--gold);
+  color: #17120a;
+}
+
+.arb-funke {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.3em;
+  height: 3em;
+  margin-top: 0.4em;
+}
+.arb-funke div {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: center;
+  font-size: 0.85em;
+}
+.arb-funke u {
+  display: block;
+  background: rgba(244, 230, 196, 0.55);
+  border-radius: 0.1em 0.1em 0 0;
+}
+.arb-funke .tief u {
+  background: #ee4540;
+}
+.arb-funke .jetzt u {
+  background: var(--gold);
+}
+.arb-funke .jetzt b {
+  color: var(--gold);
+}

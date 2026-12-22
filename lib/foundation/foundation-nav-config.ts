@@ -42,6 +42,8 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
       },
       // Saisonstand nach dem Spielplan (18.12.): erst was wann läuft, dann wo man steht.
       { id: "seasonV2", label: "Saisonstand", tooltip: "Tabelle, Cards und Teamstärken.", icon: "▤" },
+      // Der Arenabote (22.12.): die Liga-Zeitung zum gerade gewerteten Spieltag, nach der Tabelle zu lesen.
+      { id: "zeitung", label: "Zeitung", tooltip: "Der Arenabote: die Liga-Zeitung nach jedem Spieltag.", icon: "▧" },
       { id: "lineup", label: "Taktik", tooltip: "Spieler setzen, Formplan, Form-Bilanz und Team-Taktik — Focus Mode.", icon: "▣" },
       { id: "matchdayArena", label: "Arena", tooltip: "Spieltag live: Disziplinen mit echten Save-Werten (Wert/Fatigue/Form) durchspielen.", icon: "◉" },
     ],

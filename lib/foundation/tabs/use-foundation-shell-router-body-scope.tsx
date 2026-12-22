@@ -13591,6 +13591,16 @@ export function useFoundationShellRouterBodyScope({
     onOpenPlayer: (playerId: string) => void openPlayerDrawerById(playerId),
   };
 
+  /** DER ARENABOTE (22.12.): View `zeitung`, die Ausgabe baut der Server (/api/zeitung); „merken“ geht den Weg des Marktes. */
+  const arenaboteProps = {
+    gameState,
+    ownTeamId: activeManagerTeamId ?? selectedTeamId ?? null,
+    saveId: activeSaveId || null,
+    onOpenTeam: openTeamProfileById,
+    onOpenPlayer: (playerId: string) => void openPlayerDrawerById(playerId),
+    onMerken: (playerId: string) => toggleScoutingWatch({ playerId } as TransfermarktFreeAgentItem),
+  };
+
   const foundationTrainingCompactHostProps: Omit<FoundationTrainingCompactShellHostProps, "selectedTeam"> = {
     gameState,
     selectedTeamFacilityState,
@@ -14199,6 +14209,7 @@ export function useFoundationShellRouterBodyScope({
     foundationSeasonArchiveHostProps,
     foundationMerklisteHostProps,
     spielplanModernProps,
+    arenaboteProps,
     foundationMarketV2ShellHostProps,
     foundationTrainingCompactHostProps,
     startAdminSeasonSimulationRun,
