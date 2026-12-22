@@ -206,5 +206,7 @@ export type AuslandsAngebotRecord = {
    * Der Verkaeufer wollte verkaufen (22.12.): Angebot auf die Transferliste oder Verkauf durch den Spielervermittler. Zaehlt nicht in die
    * Deckel. `wunschpreis` wie beim Angebot ausgeschrieben (beim Vermittler `null`).
    */
+  /** VERKAUFSWEGE: Gebuehr des Spielervermittlers, geht beim Wechsel vom Betrag ab. */
+  vermittlerGebuehr?: number;
   verkaufsweg?: { art: "transferliste" | "vermittler"; wunschpreis: number | null };
 };

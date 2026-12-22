@@ -56,6 +56,8 @@ import { kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
 import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
 import { fuehreTauschAbgangAus } from "@/lib/market/ki-tausch-ausfuehrung";
 import { OHNE_TAUSCH_MINDESTKADER } from "@/lib/resolve/ki-ohne-tausch";
+import { vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
+import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
@@ -367,7 +369,8 @@ export function antworteAlsVerkaeufer(gameState: GameState, verkaeuferTeamId: st
   if (antwort.art !== "ablehnen" && istUnverkaeuflich(gameState, angebot.playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
   if (antwort.art === "annehmen") return aendere(gameState, mitStatus(angebot, gameState, "angenommen", { grund: null }));
   if (antwort.art === "ablehnen") return aendere(gameState, mitStatus(angebot, gameState, "abgelehnt", { grund: null }));
-  if (angebot.vermittler) return { ok: false, grund: "nicht_mehr_offen" };
+  // Beim Vermittler nur mit `verkaufsWege` und wenn der Klub weiss, was er hoechstens zahlt (Klubs unserer Ligen).
+  if (angebot.vermittler && !(verkaufsWegeAktivFuer(gameState) && angebot.kiZahlung != null && kiKaeuferAktiv(gameState))) return { ok: false, grund: "nicht_mehr_offen" };
   const gegen = runde(antwort.betrag);
   if (!Number.isFinite(gegen) || gegen <= angebot.betrag) return { ok: false, grund: "betrag_ungueltig" };
   // Ein Mensch fordert mehr bei gleicher Zahlweise (gleicher Sofortbetrag, gleiche Ratenzahl, hoehere Ratensumme).
@@ -1159,6 +1162,7 @@ function fuehreEinsAus(
       activePlayerId: roster.id,
       transferSource: ANGEBOT_TRANSFER_QUELLE,
       vermittlerPreis: preis,
+      ...(angebot.vermittler && verkaufsWegeAktivFuer(snapshot) ? { vermittlerGebuehr: vermittlerGebuehrAuf(preis) } : {}),
       ...(mitRaten ? { abloeseSofort: zerlegung.sofort } : {}),
       idempotencyKey: `${schluessel}:verkauf`,
     });

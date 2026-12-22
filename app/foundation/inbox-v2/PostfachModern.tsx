@@ -286,6 +286,7 @@ function auslandsDaten(item: GameInboxItem): (AuslandsAngebotHoverDaten & { ange
     betrag,
     vk,
     restgehalt,
+    ...(zahl(p.vermittlerGebuehr) != null ? { vermittlerGebuehr: zahl(p.vermittlerGebuehr)! } : {}),
     gehaltDort,
     gehaltJetzt,
     moralAblehnen,
@@ -381,11 +382,11 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
   const ausland = auslandsDaten(item);
   if (ausland) {
     const hover = auslandsAngebotHover(ausland);
-    const erloes = ausland.betrag - ausland.restgehalt;
+    const erloes = ausland.betrag - ausland.restgehalt - (ausland.vermittlerGebuehr ?? 0);
     aktionen.push({
       id: "auslands-annehmen",
       label: `An ${ausland.klub} verkaufen`,
-      detail: `${auslandsZahl(ausland.betrag)} C geboten, ${auslandsZahl(erloes)} C bleiben nach Restgehalt. Der Wechsel läuft im Fenster zur Saisonmitte.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
+      detail: `${auslandsZahl(ausland.betrag)} C geboten, ${auslandsZahl(erloes)} C bleiben nach ${ausland.vermittlerGebuehr ? "Vermittler-Gebühr" : "Restgehalt"}. Der Wechsel läuft im Fenster zur Saisonmitte.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
       folgen: [
         { text: `Kasse +${auslandsZahl(erloes)} C`, ton: "p" },
         { text: `${ausland.spieler} verlässt das Team`, ton: "n" },
@@ -424,8 +425,8 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       hover: "Du nimmst das Angebot zum gebotenen Betrag an. Gebucht wird erst im Transferfenster, ohne Abschlag. Bis dahin kann der Käufer es noch zurücknehmen.",
       art: "angebot-annehmen",
     });
-    // Beim Vermittler gibt es nur Annehmen oder Ablehnen.
-    if (!item.targetParams.vermittler) aktionen.push({
+    // Beim Vermittler laesst sich nur nachverhandeln, wenn der Klub weiss, was er hoechstens zahlt (Regel `verkaufsWege`).
+    if (!item.targetParams.vermittler || item.targetParams.verhandelbar) aktionen.push({
       id: "angebot-gegenfordern",
       label: `Gegenforderung ${cZahl(angebot.gegenVorschlag)} C`,
       detail: `${angebot.kaeufer} bekommt deine Forderung und antwortet bis zum nächsten Spieltagsabschluss.`,
@@ -509,7 +510,7 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
     return [
       { titel: "Angebot", wert: `${auslandsZahl(ausland.betrag)} C`, unter: ausland.neuMw != null ? `Marktwert ${auslandsZahl(ausland.neuMw)} C` : `Marktwert ${auslandsZahl(ausland.vk)} C`, hover: hover.angebot },
       { titel: "Gehalt dort", wert: `${auslandsZahl(ausland.gehaltDort)} C`, unter: `bei dir ${auslandsZahl(ausland.gehaltJetzt)} C`, hover: hover.gehalt },
-      { titel: "Nach Restgehalt", wert: `${auslandsZahl(ausland.betrag - ausland.restgehalt)} C`, unter: ausland.kontinent, hover: hover.annehmen },
+      { titel: ausland.vermittlerGebuehr ? "Nach Gebühr" : "Nach Restgehalt", wert: `${auslandsZahl(ausland.betrag - ausland.restgehalt - (ausland.vermittlerGebuehr ?? 0))} C`, unter: ausland.kontinent, hover: hover.annehmen },
     ];
   }
   const angebotK = angebotDaten(item);

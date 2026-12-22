@@ -7,7 +7,7 @@ import type { AbloeseAnzeige } from "@/lib/market/abloese-modell";
 import { pronomen } from "@/lib/text/pronomen";
 
 import { betragC, de } from "./tm-format";
-import VermittlerKasten, { gegenKaufpreis, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige, type VermittlerImPostfach } from "./VermittlerKasten";
+import VermittlerKasten, { chanceText, gegenKaufpreis, type VerkaufsWegeAnzeige, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige, type VermittlerImPostfach } from "./VermittlerKasten";
 
 /**
  * VERKAUFEN, ZWEI WEGE (Chris 22.12.: „ich verstehe den ganzen rechenweg nicht“): Marktwert und Kaufpreis, darunter nur die zwei Wege, die es
@@ -58,6 +58,8 @@ export default function VerkaufsWege(props: {
   vermittler: {
     regelAktiv: boolean;
     angebot: VermittlerAngebotAnzeige | null;
+    /** VERKAUFSWEGE: Chancen und Preisrahmen beider Wege. */
+    wege?: VerkaufsWegeAnzeige | null;
     auftrag: VermittlerAuftragAnzeige | null;
     anzahl: number;
     max: number;
@@ -79,6 +81,7 @@ export default function VerkaufsWege(props: {
   const liste = props.transferliste ? transferlisteStandFuer(props.transferliste.gameState, props.transferliste.playerId) : null;
   const unterschied = verkaufswert != null ? gegenKaufpreis(verkaufswert, verkaufswert, kaufpreis) : null;
   const v = props.vermittler;
+  const wege = !abloese?.abloesefrei ? (v?.wege ?? null) : null;
   return (
     <>
       <div className="fw" data-testid="tm-verkauf-werte">
@@ -90,6 +93,7 @@ export default function VerkaufsWege(props: {
           name={props.name}
           gender={props.gender}
           angebot={v.angebot}
+          wege={v.wege}
           vertragBis={props.vertragBis}
           kaufpreis={kaufpreis}
           wechselZeit={props.wechselZeit}
@@ -107,8 +111,15 @@ export default function VerkaufsWege(props: {
       ) : null}
       {abloese || liste ? (
         <div className="vorst vk-weg" data-testid="tm-weg-selbst" title={`Verkaufswert heute ist der Marktwert, angepasst an die Vertragslage: so viel zahlen Klubs ungefähr. ${props.name} kommt dafür auf die Transferliste, oder du wartest auf ein Angebot.`}>
-          <span className="vk-weg-kopf"><b>Selbst verkaufen</b><em>Transferliste oder Angebot</em></span>
-          {abloese ? (
+          <span className="vk-weg-kopf"><b>Selbst verkaufen</b><em>{wege ? "Transferliste: mehr Geld möglich, weniger sicher" : "Transferliste oder Angebot"}</em></span>
+          {wege ? (
+            <>
+              <strong className="t">{betragC(wege.listeMin)} bis {betragC(wege.listeMax)}</strong>
+              <small className={`t ${gegenKaufpreis(wege.listeMin, wege.listeMax, kaufpreis)?.minus ? "minus" : "plus"}`}>{gegenKaufpreis(wege.listeMin, wege.listeMax, kaufpreis)?.text}</small>
+              <small data-testid="tm-liste-chance">{chanceText(wege.chanceListe)}</small>
+              <small data-testid="tm-verkaufswert-gruende">Verkaufswert heute: {abloese ? verkaufswertSatz(abloese, props.gender) : ""}. Keine Gebühr.</small>
+            </>
+          ) : abloese ? (
             <>
               <strong className="t">{abloese.abloesefrei ? "ablösefrei" : `etwa ${betragC(verkaufswert)}`}</strong>
               {unterschied ? <small className={`t ${unterschied.minus ? "minus" : "plus"}`}>{unterschied.text}</small> : null}
