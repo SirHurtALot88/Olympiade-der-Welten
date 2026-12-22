@@ -216,6 +216,16 @@ Chris, 21.12. (sinngemäß): Das Spektrum von 1 bis 100 besser nutzen, ohne die 
 - **Laufende Spielstände:** ein Anker ohne `knoten` wird beim Laden einmal neu gemessen (`stempleStaerkeAnker`), danach fest. Rückweg `OLY_STAERKE_SKALA=alt` (Server, nur beim Stempeln gelesen): lineare Fassung (Mitte 60, Bester 100).
 - Potenzial liegt auf derselben Skala; der Erklärtext im Profil nennt die Streckung.
 
+## Potenzial überall wie die Stärke, 100 = Schnitt 78 (Chris, 22.12.)
+
+Chris, 22.12.: „der ist ja genauso gestreckt wie der aktuelle Stärke wert also in der Anzeige“ und „ok sagen wir 78 ist im AVG die absolute grenze“.
+
+- **Nur Anzeige.** Rechnung, KI, Marktwert, Scouting-Wissen und Wachstum lesen weiter die echten Werte.
+- **Obergrenze:** Echter Attribut-Schnitt 78 ist in der Anzeige 100 (`STAERKE_GRENZE_SCHNITT`), mehr zeigt niemand. Oberhalb des Besten beim Messen (heute 75 → 98) geht es linear auf 100.
+- **Eine Funktion:** `potenzialAnzeigeFuer(gameState, playerId)` (`lib/foundation/potenzial-anzeige.ts`) für Profil, Transfermarkt, Scouting, Spielerliste und Training. Keine Seite streckt selbst.
+- **Grundlage Potenzial:** was der Spieler nach seinem Potenzialwert aus den zwölf Attribut-Obergrenzen erreicht; nie unter der Stärke. Scout-Spannen bleiben Spannen (beide Enden je Spieler gleich verschoben, dann gestreckt).
+- Einzelne Attribute und ihre Obergrenzen (auch POW, SPE, MEN, SOC) bleiben echte Werte. Sterne-Anzeigen bleiben unverändert.
+
 ## Attribut-Skala gestreckt (Chris, 21.12.)
 
 Neue Spiele starten mit gestreckten Attributen (Schnitt 4 bis 96 statt 15 bis 75, rangtreu, Stempel `attributSkala`, Rückweg `OLY_ATTRIBUT_SKALA=alt`); Entwicklung, Wiedergeburt, Marktwert-Lücke und Profil rechnen mit. Alles Weitere: `docs/regeln/attribut-skala.md`.
