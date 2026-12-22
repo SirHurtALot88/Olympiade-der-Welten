@@ -158,6 +158,9 @@ export function getRosterEntryDisplayMarketValue(
   entry?: Pick<RosterEntry, "currentValue" | "purchasePrice"> | null,
   player?: Player | null,
 ) {
+  // Neues Marktwert-Modell: der Server liefert den gezeigten (= beim Verkauf und am Vertragsende gebuchten) Wert, dieselbe Zahl wie `getPlayerDisplayMarketValue`.
+  // Ohne diese Zeile zeigten die Teamkarten den Leistungswert, die Vertragsliste den Marktwert (Rundgang 3, W3: Rehn 18,0 gegen 15,3).
+  if (player?.marktwertAnzeige) return player.marktwertAnzeige.von;
   const economy = resolvePlayerEconomyContract({ playerId: player?.id ?? null, player, rosterEntry: entry ?? null });
   // EIN MARKTWERT (Chris 16.12.): der live aus den Attributen berechnete des Spielers, dieselbe Zahl wie `getPlayerDisplayMarketValue`.
   // `entry.currentValue` ist nur eine Abschrift vom Kauf-/Drafttag und läuft dem Spieler hinterher (am Live-Abbild wich sie bei 426 von
