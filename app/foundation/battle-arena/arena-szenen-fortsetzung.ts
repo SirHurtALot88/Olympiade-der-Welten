@@ -80,6 +80,9 @@ export function maleFortsetzung(
   ctx.globalAlpha = 1;
   // Grund: die ganze Szene über die Fläche gezogen (deckt Ecken und alles, was die Spiegel nicht erreichen).
   ctx.drawImage(zwischen, 0, 0, pw, ph);
+  // 22.12.: unter der Leinwand selbst deckungsgleich -- die Fläche steht per CSS um 4 % vergrößert (gegen den Unschärfe-Saum),
+  // dadurch schaut ein Streifen dieses Bereichs über die Leinwand hinaus; mit der gestreckten Grundfarbe war das eine harte, helle Kante.
+  ctx.drawImage(zwischen, x, y, w, h);
   // Spiegel an den vier Kanten: was direkt an der Leinwand liegt, setzt sie ohne Naht fort.
   const spiegel = (band: number, rand: "o" | "u" | "l" | "r") => {
     if (band < 0.5) return;

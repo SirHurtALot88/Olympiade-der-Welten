@@ -271,8 +271,8 @@ export function istTrainingsModus(wert: unknown): wert is PlayerTrainingMode {
 export type PostfachChecklisteZeile = { id: string; label: string; ok: boolean };
 
 const CHECKLISTE: ReadonlyArray<{ praefix: string; label: string }> = [
-  { praefix: "lineup_missing:", label: "Lineup gesetzt" },
-  { praefix: "lineup_not_submitted:", label: "Lineup bestätigt" },
+  { praefix: "lineup_missing:", label: "Aufstellung gesetzt" },
+  { praefix: "lineup_not_submitted:", label: "Aufstellung bestätigt" },
   { praefix: "formcards_open:", label: "Formkarten-Pool erstellt" },
   { praefix: "training_missing:", label: "Training gesetzt" },
   { praefix: "captain_missing:", label: "Kapitän gewählt" },

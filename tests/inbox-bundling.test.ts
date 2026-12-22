@@ -311,6 +311,6 @@ describe("Die Buendelung haengt wirklich in der Anzeige", () => {
       });
     const grouped = groupInboxItemsForDisplay([facility("e1", "Fan Shop"), facility("e2", "Academy")]);
     expect(grouped).toHaveLength(1);
-    expect(grouped[0]!.title).toBe("2 Facility-Events");
+    expect(grouped[0]!.title).toBe("2 Gebäude-Meldungen");
   });
 });

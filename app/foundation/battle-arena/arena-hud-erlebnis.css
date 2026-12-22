@@ -440,7 +440,10 @@
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .frame>.oly-arena-fortsetzung{
   position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block;
   filter:blur(calc(.55*var(--r))) saturate(.9);transform:scale(1.04);transform-origin:center}
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>#cv{box-shadow:0 0 calc(1.2*var(--r)) rgba(0,0,0,.35)}
+/* Oberer Rand läuft weich in die unscharfe Fortsetzung aus (22.12., vorher harte Kante). Nur ein schmaler Saum, die
+   Kopfzeilen auf der Leinwand (Tennis, Zeitfahren) liegen darunter. Der frühere Schatten zog dort eine dunkle Linie. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>#cv{
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 calc(1.6*var(--r)));mask-image:linear-gradient(to bottom,transparent,#000 calc(1.6*var(--r)))}
 /* Spielerkarten aus (Taste S): nur die Spalten, Stand/Band/Top-3/Leiste bleiben. */
 .oly-hud-erlebnis.ohne-karten .kol{display:none!important}
 /* EINE MELDUNG ZUR ZEIT: das Banner des Motors ("ENTSCHIEDEN", "BREAK!" ...) steht im HUD-Modus mittig am OBEREN RAND der
