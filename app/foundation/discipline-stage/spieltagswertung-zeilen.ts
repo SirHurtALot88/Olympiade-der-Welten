@@ -115,7 +115,28 @@ export type WertungsEingabe = {
   modifiersByTeam?: Map<string, MatchdayTeamModifiers> | null;
   leagueByTeam?: Map<string, WertungsLiga> | null;
   humanLabelByTeam?: Map<string, string> | null;
+  /** Saison-Rang nach dem Spieltag noch nicht gueltig (`saisonRangOffen`): dann stehen Nachher-Rang, -Punkte und Bewegung leer. */
+  rangOffen?: SaisonRangOffen;
 };
+
+export type SaisonRangOffen = "rechnet" | "offen" | null;
+
+/**
+ * DER RANG NACH DEM SPIELTAG GILT ERST, WENN ALLES GEZEIGTE GEBUCHT IST (Chris, 22.12.): waehrend die Buchung von Disziplin 2
+ * lief, stand in der Spalte der Saisonstand nach Disziplin 1 allein („14. → 16.“, „5,0 → 5,0 Pkt“) neben 2,0 Punkten von heute,
+ * und die Arena zeigte einen anderen Platz. Ist der Spieltag schon teilweise gebucht und fehlt eine aufgedeckte Seite, heisst es
+ * „rechnet“ (Buchung laeuft bzw. steht an) oder „offen“ (Buchung abgelehnt oder Antwort verloren). Ohne jede Buchung ist der
+ * Rang aus der Vorschau in sich stimmig (Stand + gezeigte Punkte) und bleibt stehen.
+ */
+export function saisonRangOffen(eingabe: {
+  teilweiseGebucht: boolean;
+  seiten: Array<{ aufgedeckt: boolean; gewertet: boolean; buchung?: "pending" | "booked" | "failed" | "unknown" | null }>;
+}): SaisonRangOffen {
+  if (!eingabe.teilweiseGebucht) return null;
+  const fehlend = eingabe.seiten.filter((s) => s.aufgedeckt && !s.gewertet);
+  if (fehlend.length === 0) return null;
+  return fehlend.some((s) => s.buchung === "failed" || s.buchung === "unknown") ? "offen" : "rechnet";
+}
 
 function seitenWerte(
   seite: WertungsSeite,
@@ -313,7 +334,8 @@ export function baueWertungsZeilen(eingabe: WertungsEingabe): WertungsZeile[] {
   for (const z of zeilen) {
     z.tagesRang = etwasGewertet ? ranks.get(z.teamId) ?? null : null;
     z.ligaRang = etwasGewertet ? (ligaRaenge.size > 0 ? ligaRaenge.get(z.teamId) : ranks.get(z.teamId)) ?? null : null;
-    z.nachRang = nachById.get(z.teamId) ?? null;
+    z.nachRang = eingabe.rangOffen ? null : nachById.get(z.teamId) ?? null;
+    if (eingabe.rangOffen) z.nachPunkte = null;
     z.bewegung = z.vorRang != null && z.nachRang != null ? z.vorRang - z.nachRang : null;
   }
   return sortiereWertungsZeilen(zeilen, "ges");

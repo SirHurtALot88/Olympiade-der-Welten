@@ -13,6 +13,7 @@
  * Jahresgehalt beim Verschieben. Rein, ohne Server-Importe: läuft im Browser.
  */
 
+import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { mindestkaderAusnahmeGilt } from "@/lib/resolve/mindestkader-ausnahme";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronAnzeige, type ApronAnzeige } from "@/lib/market/apron-anzeige";
@@ -101,6 +102,9 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
   const rahmen: KaufRahmen = kaufRahmen(gameState, teamId);
   const stand = rahmen.stand;
   const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
+  // KAUF_ZUSAGE: was für zugesagte Neuzugänge festgehalten ist, ist nicht mehr frei (dieselbe Rechnung wie der Kaufweg).
+  const gebunden = zusagenReserviert(gameState, teamId);
+  const ohneGebunden = (frei: number, betrag: number) => (betrag > 0 && Number.isFinite(frei) ? Math.max(0, Math.round((frei - betrag) * 100) / 100) : frei);
   const topf = (t: { gesamt: number; ausgegeben: number; frei: number; gesperrt: number }): GeldTopf => ({
     gesamt: t.gesamt,
     ausgegeben: t.ausgegeben,
@@ -110,8 +114,8 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
   const daten: GeldDaten = {
     gedeckelt: rahmen.gedeckelt,
     kasse,
-    transfer: topf(stand.investition),
-    gehalt: topf(stand.gehalt),
+    transfer: { ...topf(stand.investition), frei: ohneGebunden(stand.investition.frei, gebunden.abloese) },
+    gehalt: { ...topf(stand.gehalt), frei: ohneGebunden(stand.gehalt.frei, gebunden.gehalt) },
     transferQuote: stand.investition.quote,
     gehaltQuote: stand.gehalt.quote,
     grund: stand.grund,
@@ -128,8 +132,8 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
     apron: apronAnzeige(gameState, teamId),
   };
   function pruefeRahmen(r: KaufRahmen, eingabe: KaufEingabe): KaufPruefung {
-    const kaderIst = r.stand.kaderpflicht.kaderIst;
-    const kasseJetzt = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
+    const kaderIst = r.stand.kaderpflicht.kaderIst + gebunden.kader;
+    const kasseJetzt = (gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) - gebunden.kasse;
     const fee = Math.max(0, eingabe.fee ?? 0);
     const salary = Math.max(0, eingabe.salary ?? 0);
     // MINDESTKADER-AUSNAHME (Stempel `mindestkaderAusnahme`): dieselbe Frage wie im Kaufweg (`pruefeKaufGegenVorstandFreigabe`), damit gezeigt = gebucht bleibt.
@@ -138,10 +142,10 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
       // KADER_SICHERUNG (22.12.): Vertragslose scheitern nie am Budget, wie im Kaufweg.
       vertragsloseOhneRuecklageSperre(gameState, eingabe.vereinslosMarktwert);
     const mitAbloese = fee > 0 && eingabe.vereinslosMarktwert == null && !eingabe.vereinslos;
-    const server = pruefeKaufGegenRahmen(r, teamId, { fee, salary, rosterBefore: kaderIst, laufzeit: eingabe.laufzeit ?? null, vereinslos: !mitAbloese, ...(ausnahme ? { mindestkaderAusnahme: true } : {}) });
+    const server = pruefeKaufGegenRahmen(r, teamId, { fee: fee + gebunden.abloese, salary: salary + gebunden.gehalt, rosterBefore: kaderIst, laufzeit: eingabe.laufzeit ?? null, vereinslos: !mitAbloese, ...(ausnahme ? { mindestkaderAusnahme: true } : {}) });
     const grenze = r.gedeckelt ? r.grenzeFuer(kaderIst, 0, 0) : { fee: Infinity, salary: Infinity };
-    const feeFrei = abloeseGrenze(r, kaderIst, mitAbloese);
-    const salFrei = r.gedeckelt ? Math.max(r.gehaltFrei, grenze.salary) : Infinity;
+    const feeFrei = ohneGebunden(abloeseGrenze(r, kaderIst, mitAbloese), gebunden.abloese);
+    const salFrei = r.gedeckelt ? ohneGebunden(Math.max(r.gehaltFrei, grenze.salary), gebunden.gehalt) : Infinity;
     // Beide Töpfe einzeln, nicht nur der erste Grund des Kaufwegs: so sieht man, ob EIN Verschieben reicht oder beide zu klein sind.
     const pflichtkader = kaderIst < r.pflichtKader || ausnahme;
     const fehltKasse = Math.max(0, fee - kasseJetzt);

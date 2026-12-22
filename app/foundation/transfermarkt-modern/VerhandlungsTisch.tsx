@@ -1,5 +1,6 @@
 "use client";
 
+import type { ZusageVertrag } from "@/lib/market/kauf-zusage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { HandgeldExtra } from "./HandgeldExtra";
@@ -94,6 +95,15 @@ export type TischProps = {
     spieltageGesamt: number;
     vormerkFenster: string | null;
     onVormerken: () => Promise<string | null>;
+  } | null;
+  /**
+   * KAUF_ZUSAGE (nur Kauf, nur Vertragslose bei geschlossenem Fenster): man verhandelt ganz normal, mit dem Abschluss steht die Einigung und er
+   * kommt im nächsten Fenster. `onZusagen` gibt bei Fehlschlag den Text zurück, sonst `null`.
+   */
+  fenster?: {
+    /** „Er kommt zur Saisonmitte, nach Spieltag 10.“ */
+    satz: string;
+    onZusagen: (vertrag: ZusageVertrag) => Promise<string | null>;
   } | null;
   /** Freigabe-Text, solange die Vorstand-Freigabe nicht gebaut ist. */
   gesperrtGrund: string | null;
@@ -281,7 +291,10 @@ export default function VerhandlungsTisch(props: TischProps) {
   // Regel `vereinslosSofort`: beim Abschluss wählt man, ob er jetzt oder erst im nächsten Fenster kommt.
   const [wann, setWann] = useState<"sofort" | "fenster">("sofort");
   const sofort = modus === "kauf" ? (props.sofort ?? null) : null;
-  const sofortAktiv = sofort != null;
+  const fenster = modus === "kauf" ? (props.fenster ?? null) : null;
+  // Mit Einigung für das Fenster: entweder geht „Sofort“ gar nicht, oder man wählt das Fenster.
+  const zusageAktiv = fenster != null && (sofort == null || wann === "fenster");
+  const sofortAktiv = sofort != null && !zusageAktiv;
   const schreibRef = useRef<Promise<unknown> | null>(null);
   const versionRef = useRef(0);
 
@@ -312,6 +325,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   ...(klausel != null ? { marketingKlausel: klausel } : {}),
                   ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
                   ...(sofortAktiv ? { sofort: true } : {}),
+                  ...(zusageAktiv ? { fuerFenster: true } : {}),
                   dryRun: true,
                   source,
                 },
@@ -355,7 +369,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       abbruch.abort();
     };
     // gehalt bewusst nur nach manuellem Eingriff als Auslöser
-  }, [modus, saveId, seasonId, teamId, playerId, laenge, form, klausel, extraHandgeld, manuell ? gehalt : null, nachlauf, source, kontext]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [modus, saveId, seasonId, teamId, playerId, laenge, form, klausel, extraHandgeld, manuell ? gehalt : null, nachlauf, zusageAktiv, source, kontext]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const neg = stand?.neg ?? {};
   // Der Fit wirkt wirklich auf die Verhandlung (Wechselwille, Forderung): die Punkte stehen im Vorschau-Aufschlüssel `team_fit`.
@@ -502,6 +516,18 @@ export default function VerhandlungsTisch(props: TischProps) {
     setBeschaeftigt(true);
     setFehler(null);
     try {
+      if (fenster && zusageAktiv) {
+        const meldung = await fenster.onZusagen({
+          ...(laenge != null ? { contractLength: laenge } : {}),
+          ...(form != null ? { contractShape: form } : {}),
+          ...(angebot != null ? { offeredSalary: angebot } : {}),
+          ...(klausel != null ? { marketingKlausel: klausel } : {}),
+          ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
+        });
+        if (meldung) setFehler(meldung);
+        else props.onSchliessen();
+        return;
+      }
       const koerper =
         modus === "kauf"
           ? schreibKontext(
@@ -595,7 +621,8 @@ export default function VerhandlungsTisch(props: TischProps) {
   const kaderNachher = stand && !stand.canDo && stand.rosterBefore != null ? stand.rosterBefore + 1 : (stand?.rosterAfter ?? null);
   const geldEingabe =
     modus === "kauf"
-      ? { fee: stand?.purchasePrice ?? null, salary: kaufGehalt, vereinslos: true }
+      ? // Der Marktwert des Vertragslosen gehört dazu: mit `kaderSicherung` sperrt das Budget ihn nicht (wie im Markt-Panel und im Kaufweg).
+        { fee: stand?.purchasePrice ?? null, salary: kaufGehalt, vereinslos: true, vereinslosMarktwert: stand?.neg.currentValue ?? null }
       : { fee: 0, salary: Math.max(0, (kaufGehalt ?? 0) - (props.aktuellesGehalt ?? 0)) };
   const geldPruefung = props.geld && stand && (modus === "verl" || stand.purchasePrice != null) ? props.geld.pruefe(geldEingabe) : null;
   const verlGrund =
@@ -893,20 +920,21 @@ export default function VerhandlungsTisch(props: TischProps) {
               {sofort?.vormerkFenster ? (
                 <div className="wann" role="group" aria-label="Wann soll er kommen?" data-testid="tm-wann">
                   <span>Wann soll {pr.er} kommen?</span>
-                  <button type="button" className={`knopf klein ${wann === "sofort" ? "haupt" : ""}`} aria-pressed={wann === "sofort"} onClick={() => setWann("sofort")} data-testid="tm-wann-sofort"
+                  <button type="button" className={`knopf klein ${wann === "sofort" ? "haupt" : ""}`} aria-pressed={wann === "sofort"} onClick={() => { setWann("sofort"); if (fenster) setAntwort(null); }} data-testid="tm-wann-sofort"
                     title={sofort.abSpieltag == null ? "Er darf schon am laufenden Spieltag ran. Gehalt zahlst du nur für die restlichen Spieltage, dazu das Handgeld." : `Der laufende Spieltag steht schon fest: einsetzbar ab Spieltag ${sofort.abSpieltag}. Gehalt ab dann, dazu das Handgeld.`}>
                     {sofort.abSpieltag == null ? "Sofort" : `Sofort · ab Spieltag ${sofort.abSpieltag}`}
                   </button>
-                  <button type="button" className={`knopf klein ${wann === "fenster" ? "haupt" : ""}`} aria-pressed={wann === "fenster"} onClick={() => setWann("fenster")} data-testid="tm-wann-fenster"
-                    title={`Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub holen, auch sofort, dann entfällt die Vormerkung. Gekauft wird erst im Fenster ${sofort.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.`}>
+                  <button type="button" className={`knopf klein ${wann === "fenster" ? "haupt" : ""}`} aria-pressed={wann === "fenster"} onClick={() => { setWann("fenster"); if (fenster) setAntwort(null); }} data-testid="tm-wann-fenster"
+                    title={fenster ? `${fenster.satz} Ablöse und Gehalt stehen mit dem Abschluss fest, das Geld ist bis dahin reserviert.` : `Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub holen, auch sofort, dann entfällt die Vormerkung. Gekauft wird erst im Fenster ${sofort.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.`}>
                     {sofort.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel" : "Zur Saisonmitte"}
                   </button>
                 </div>
               ) : null}
+              {zusageAktiv ? <div className="hin" data-testid="tm-zusage-tisch">{fenster.satz} Ablöse und Gehalt stehen mit dem Abschluss fest.</div> : null}
               <div className="dfuss">
                 <button type="button" className="knopf" onClick={props.onSchliessen} disabled={beschaeftigt}>Abbrechen</button>
                 <span className="sp" />
-                {sofort?.vormerkFenster && wann === "fenster" ? (
+                {sofort?.vormerkFenster && wann === "fenster" && !fenster ? (
                   <button type="button" className="knopf haupt" disabled={beschaeftigt} onClick={() => void vormerken()} data-testid="tm-wann-vormerken">
                     {sofort.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel vormerken" : "Zur Saisonmitte vormerken"}
                   </button>

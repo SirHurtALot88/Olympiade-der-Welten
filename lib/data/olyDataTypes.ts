@@ -1,3 +1,5 @@
+import type { HandgeldInfo } from "@/lib/contracts/handgeld";
+import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
 import type { AusruestungRegelStempel, AusruestungSpielstand } from "@/lib/ausruestung/ausruestung-typen";
 import type { ArenaRegelStempel, ArenaTeamStand } from "@/lib/arena/arena-typen";
 import type { MedaillenRegelStempel, MedaillenVergabe } from "@/lib/medaillen/medaillen-typen";
@@ -5389,6 +5391,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAUF_ZUSAGE (22.12., lib/resolve/kauf-zusage.ts): Wechselliste der laufenden Saison. */
+  kaufZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ZEITFAHREN_ECHTE_KARTE (22.12., lib/resolve/zeitfahren-echte-karte.ts): Wechselliste der laufenden Saison. */
   zeitfahrenEchteKarte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VEREINSLOS_SOFORT (22.12., lib/resolve/vereinslos-sofort.ts): Vertragslose auch bei geschlossenem Fenster; `ursprung: "neu"` = neues Spiel mit der Regel. */
@@ -5407,12 +5411,16 @@ export type SeasonState = {
   tvGeldSpieltag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAEUFER_EINSTIEG (22.12., lib/resolve/kaeufer-einstieg.ts): die KI steigt am Richtpreis ein, die Grenze darueber ist weich gebremst. */
   kaeuferEinstieg?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** NORMALPREIS (22.12., lib/resolve/normal-preis.ts): Verkaufswert = Marktwert x Vertragslage, KI zahlt im letzten Vertragsjahr kaum mehr. */
+  normalPreis?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ANGEBOTS_STREUUNG (22.12., lib/resolve/angebots-streuung.ts): Wechselliste der laufenden Saison. */
   angebotsStreuung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ANGEBOTS_STREUUNG: jeder Angebotsversuch der Saison mit Spieltag und Ausgang (die Vorgaenge selbst werden gekappt). */
   angebotVersuche?: { seasonId: string; liste: Array<{ id: string; spieltag: string | null; ausgang: AngebotVorgangRecord["status"]; grund?: string | null }> } | null;
   /** SAISON_KREDIT (22.12., lib/resolve/saison-kredit.ts): Wechselliste der laufenden Saison. */
   saisonKredit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KAUF_BEDARF (22.12., lib/resolve/kauf-bedarf.ts): Wechselliste der laufenden Saison. */
+  kaufBedarf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_LOHN (22.12., lib/resolve/ausland-lohn.ts): Wechselliste der laufenden Saison. */
   auslandLohn?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** AUSLAND_MARKT (22.12., lib/resolve/ausland-markt.ts): Wechselliste der laufenden Saison. */
@@ -5445,6 +5453,8 @@ export type SeasonState = {
   trainingsHaerte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** WACHSTUMS_BREMSE (22.12., lib/resolve/wachstums-bremse.ts): Wechselliste der laufenden Saison. */
   wachstumsBremse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; wiedergeburt?: "alt" } | null;
+  /** AUSLANDS_VERLETZUNGEN (22.12., lib/resolve/auslands-verletzungen.ts): Wechselliste der laufenden Saison. */
+  auslandsVerletzungen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERTRAGSENDE_OHNE_GELD (22.12., lib/resolve/vertragsende-ohne-geld.ts): Wechselliste der laufenden Saison. */
   vertragsendeOhneGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ERSATZ_DECKEL (22.12., lib/resolve/ersatz-deckel.ts): Wechselliste der laufenden Saison. */
@@ -5569,6 +5579,8 @@ export type SeasonState = {
   draftGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** AUSLAND_KADER (21.12., lib/resolve/ausland-kader.ts): Zielkader der Auslandsklubs je Gebiet und Liga, Hoechstkader 18, nur neue Spiele (`ursprung`). */
   auslandKader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KADER_NACH_BEDARF (22.12., lib/resolve/kader-nach-bedarf.ts): Auslandsklubs nehmen nur bei Bedarf auf, nur neue Spiele (`ursprung`). */
+  kaderNachBedarf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** LOHN_UNTEN (21.12., lib/resolve/lohn-unten.ts): Wechselliste der laufenden Saison, nur neue Spiele. */
   lohnUnten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** GEBAEUDE_UEBERSCHUSS (21.12., lib/resolve/gebaeude-ueberschuss.ts): Wechselliste der laufenden Saison, nur neue Spiele; KI baut Rendite-Gebaeude aus dem Ueberschuss. */
@@ -5809,6 +5821,8 @@ export type SeasonState = {
     quelle?: "ki";
     /** ENTWICKLUNGSPLAETZE (20.12., lib/ai/ki-entwicklungsplaetze.ts): `"entwicklung"` = junger Spieler (bis 23) fuer einen Entwicklungsplatz; bleibt ohne Merklisten-Eintrag bestehen. */
     zweck?: "entwicklung";
+    /** KAUF_ZUSAGE (22.12., lib/market/kauf-zusage.ts): verhandelte Einigung. Der Spieler ist vergeben und kommt zu GENAU diesen Konditionen. */
+    zusage?: KaufZusageKonditionen;
   }>;
   /**
    * VERLAENGERUNG VORMERKEN (19.12., lib/contracts/verlaengerung-vormerkung.ts, Stempel `transferImmer`): ein Vertrag, den ein Team verlaengern will, solange
@@ -6657,4 +6671,19 @@ export type OlySeedData = {
   matchdays: Matchday[];
   fixtures: Fixture[];
   mappingReport: MappingReport;
+};
+
+/** KAUF_ZUSAGE (22.12.): was mit der Einigung feststeht (`lib/market/kauf-zusage.ts`). */
+export type KaufZusageKonditionen = {
+  abloese: number;
+  /** Verhandeltes Jahresgehalt (mit Werbeklausel). */
+  gehalt: number;
+  /** Gehalt je Vertragsjahr nach Zahlungsplan. */
+  jahresGehaelter: number[];
+  laufzeit: number;
+  form: ContractShape;
+  klausel: Werbeklausel | null;
+  handgeld: HandgeldInfo | null;
+  /** Spielstand-Datum der Einigung. */
+  zugesagtAm?: string;
 };

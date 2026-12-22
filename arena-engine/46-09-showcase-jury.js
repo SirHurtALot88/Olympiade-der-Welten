@@ -146,7 +146,7 @@
   function showcaseJuryMelden(J){
     const t=buehneT-J.start;
     const schritte=[];
-    schritte.push([0,()=>{ feed(0,"Die Jury zieht sich zur Schlusswertung zurück: fünf Juroren, die beste und die schlechteste Note fallen weg.",false,undefined,"jury"); sfx("showcase","auftritt"); }]);
+    schritte.push([0,()=>{ feed(null,"Die Jury zieht sich zur Schlusswertung zurück: fünf Juroren, die beste und die schlechteste Note fallen weg.",false,undefined,"jury"); sfx("showcase","auftritt"); }]);
     for(let s=0;s<2;s++){
       const t0=J.tBlock[s];
       for(let i=0;i<SCJ_GROESSE_NEU;i++){
