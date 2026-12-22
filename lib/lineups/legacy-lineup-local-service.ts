@@ -61,7 +61,7 @@ import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-di
 import { resolveDisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
 import { getSeasonDisciplineScheduleEntry, withNormalizedSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { playoffRundeOffen } from "@/lib/season/playoff-lage";
-import { playoffSicht, istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
+import { playoffSicht } from "@/lib/season/playoff-spielstand";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { DEFAULT_ACTIVE_OWNER_ID, canLocalUserManageTeam } from "@/lib/foundation/team-control-settings";
 import { canFoundationLocalUserManageTeam } from "@/lib/foundation/foundation-admin-dev-flags";
@@ -698,13 +698,10 @@ function buildContextFromGameState(rohStand: GameState, params: LegacyLineupKeyP
   // KAPITAENS-PROFIL (07.12.): Haerte-Faktor des Teams einmal je Kontext (Regel "alt": 1, Zahl unveraendert).
   const haerteFaktor = kapitaensHaerteFaktor(normalizedGameState, params.teamId);
   const verletzungsQuote = verletzungsQuoteWirksam(normalizedGameState, params.matchdayId);
-  const ohneNeueVerletzungen = istPlayoffSpieltagId(params.matchdayId);
   const rosterPlayerRefs: LegacyLineupLoadedContext["rosterPlayers"] = activePlayers.map(({ player }) => {
     const availability = availabilityByPlayerId.get(player.id) ?? getPlayerAvailabilityView(normalizedGameState, player.id, params.teamId, params.matchdayId);
     const fatigue = availability.fatigue ?? player.fatigue ?? null;
-    // Im Playoff gibt es keine neuen Verletzungen (die Saison ist vorbei): gezeigt = gebucht, also Risiko 0.
-    const bandRoh = getInjuryRiskBand(fatigue ?? 0, verletzungsQuote);
-    const injuryRiskBand = ohneNeueVerletzungen ? { ...bandRoh, ...getInjuryRiskBand(0, verletzungsQuote) } : bandRoh;
+    const injuryRiskBand = getInjuryRiskBand(fatigue ?? 0, verletzungsQuote);
     // Einsatz-Risiko je Intensitaet VORberechnen (alle drei Stufen), damit die Einsatzliste
     // beim Intensitaets-Umschalten nur nachschlaegt. Bewusst hier im Server-Kontextbau statt
     // im Client: so gelten dieselben ENV-Tunables (OLY_FATIGUE_*) wie beim echten Wurf.
@@ -722,9 +719,7 @@ function buildContextFromGameState(rohStand: GameState, params: LegacyLineupKeyP
     const injuryRiskProjection = Object.fromEntries(
       (["conserve", "normal", "push"] as const).map((intensity) => [
         intensity,
-        ((projektion) => (ohneNeueVerletzungen ? { ...projektion, riskPercent: 0 } : projektion))(
-          projectMatchdayInjuryRisk({ player, currentFatigue: fatigue ?? 0, intensity, activeRecovery, haerteFaktor, quote: verletzungsQuote }),
-        ),
+        projectMatchdayInjuryRisk({ player, currentFatigue: fatigue ?? 0, intensity, activeRecovery, haerteFaktor, quote: verletzungsQuote }),
       ]),
     ) as LegacyInjuryRiskProjectionRef;
     // Belastungsregel v2: die Last haengt am Platz. Die Einsatzliste rechnet sie je Platz mit
@@ -806,7 +801,6 @@ function buildContextFromGameState(rohStand: GameState, params: LegacyLineupKeyP
       gameState: normalizedGameState,
       belastungsRegel: belastungsRegelFuer(normalizedGameState),
       verletzungsQuote,
-      ...(ohneNeueVerletzungen ? { ohneNeueVerletzungen } : {}),
       belastungsPause: buildBelastungsPauseRef(normalizedGameState, params.teamId),
       lineupStrategy: resolveLineupStrategyForTeam(normalizedGameState, params.teamId),
       entries: existingDraft?.entries ?? [],
