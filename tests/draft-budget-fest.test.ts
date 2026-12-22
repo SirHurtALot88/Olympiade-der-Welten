@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { draftSperre } from "@/app/foundation/draft-modern/draft-format";
 import type { GameState, Player, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { gehaltsgeldFuer } from "@/lib/finance/gehaltsgeld";
 import { berechneVorstandBudgetStand, kaufRahmen, pruefeKaufGegenRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -90,5 +91,22 @@ describe("Festes Draft-Budget fuer Menschen", () => {
     for (const s of [berechneVorstandBudgetStand(fixture(1, "ki"), TEAM), berechneVorstandBudgetStand(fixture(1, "mensch", "fertig"), TEAM)]) {
       expect(s.gehalt.gesamt).toBeGreaterThan(vorher.gehalt.gesamt * 2);
     }
+  });
+});
+
+describe("Pick-Sperre in der Anzeige", () => {
+  const mein = { maxAbloese: 100, freigabeGehalt: 14.34, gehaltAusnahmeBisMw: 15, kasse: 147 };
+
+  it("zeigt Ablöse- und Gehaltssperre wie der Kaufweg", () => {
+    expect(draftSperre(mein, 101, 1)).toBe("abloese");
+    expect(draftSperre(mein, 60, 33.5)).toBe("gehalt");
+    expect(draftSperre(mein, 60, 14.34)).toBeNull();
+    expect(draftSperre({ ...mein, freigabeGehalt: null }, 60, 33.5)).toBeNull();
+  });
+
+  it("Mindestkader-Ausnahme: ein billiger Vereinsloser bleibt pickbar, solange die Kasse Ablöse und Gehalt traegt", () => {
+    expect(draftSperre(mein, 12, 20)).toBeNull();
+    expect(draftSperre({ ...mein, kasse: 25 }, 12, 20)).toBe("gehalt");
+    expect(draftSperre({ ...mein, gehaltAusnahmeBisMw: null }, 12, 20)).toBe("gehalt");
   });
 });

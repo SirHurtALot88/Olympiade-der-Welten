@@ -6,7 +6,7 @@
  */
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import type { DraftKontext } from "./draft-kontext";
-import { betragC, de, fertigGrundText, naechsterPickText, rundePick, sitzKlasse, sitzName } from "./draft-format";
+import { betragC, de, draftSperre, fertigGrundText, naechsterPickText, rundePick, sitzKlasse, sitzName } from "./draft-format";
 
 function Wappen({ url, kuerzel }: { url: string | null; kuerzel: string }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -24,7 +24,7 @@ export function NachzugPanel({ k }: { k: DraftKontext }) {
   const picks = a.verlauf.filter((e) => e.art === "pick");
   const teuer = picks.reduce<(typeof picks)[number] | null>((m, e) => (!m || (e.abloese ?? 0) > (m.abloese ?? 0) ? e : m), null);
   const besterRest = k.zeilen.reduce((m, z) => Math.max(m, z.item.marketValue ?? 0), 0);
-  const leistbar = mein ? k.zeilen.filter((z) => (z.item.marketValue ?? 0) <= mein.maxAbloese + 1e-9).length : 0;
+  const leistbar = mein ? k.zeilen.filter((z) => !draftSperre(mein, z.item.marketValue ?? 0, z.item.salary ?? 0)).length : 0;
   return (
     <section className="pan" id="l-zug" data-testid="draft-nachzug">
       <div className="pk"><h2>{kiFertig ? "Du pickst in Ruhe" : "KI pickt fertig …"}</h2><span className="sp" /><span className="tag g">keine Reihenfolge</span></div>
