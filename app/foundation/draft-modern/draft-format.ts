@@ -62,7 +62,9 @@ export const FEHLER_TEXTE: Record<string, string> = {
 };
 
 /** Stand-Konflikte lädt die Seite still neu und zeigt die Sicht erneut — keine Fehlermeldung an den Spieler. */
-export const STILL_NEU_LADEN = new Set(["draft_stand_veraltet", "erwarteteNr_fehlt"]);
+// `draft_laeuft_nicht`: im Raum kann der zweite Mensch den Draft zu Ende getaktet haben. Ohne Neuladen blieb diese Seite auf „läuft“ und
+// fragte im Takt (bei 3x alle paar Millisekunden) vergeblich weiter.
+export const STILL_NEU_LADEN = new Set(["draft_stand_veraltet", "erwarteteNr_fehlt", "draft_laeuft_nicht"]);
 
 export function istStandKonflikt(code: string | null | undefined): boolean {
   return Boolean(code && STILL_NEU_LADEN.has(code));
