@@ -16,7 +16,9 @@ import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { aufdeckAnzahl, aufdeckReihenfolge } from "@/lib/scouting/scout-spanne";
 import {
   SCOUT_DUELL_PROZENT,
+  SCOUT_KRAFT_ANTEIL,
   SCOUT_KRAFT_JE_STUFE,
+  SCOUT_KRAFT_PROFILE_MAX,
   SCOUT_KRAFT_REGLER,
   SCOUT_VERGESSEN,
   SCOUT_WELTSTARS,
@@ -265,6 +267,23 @@ export type ScoutLaufErgebnis = {
 };
 
 /**
+ * Punkte eines Profils für NEUE Spieler (bis `neuZiel`); der Rest seines Anteils vertieft. Chris 22.12.: weniger Profile gehen TIEFER. In der
+ * Standardstellung sieht sich deshalb auch ein einzelnes Profil nur etwa so viele neue Spieler an wie eines von dreien; wer den Regler Richtung
+ * breit zieht, holt bis zum vollen Anteil dazu. Bei drei Profilen ist es schlicht Anteil × Regler. Seite (Vorschau) und Lauf rechnen gleich.
+ */
+export function scoutKraftNeuPunkte(frei: number, anteil: number, summe: number, anzahl: number, breite: number): number {
+  if (summe <= 0 || anteil <= 0) return 0;
+  const { neuJeBreite, standard } = SCOUT_KRAFT_REGLER;
+  const budget = Math.floor((frei * anteil) / summe);
+  const fehlend = Math.max(0, SCOUT_KRAFT_PROFILE_MAX - anzahl);
+  const wieBeiDreien = fehlend === 0 ? budget : (frei * anteil) / (summe + fehlend * SCOUT_KRAFT_ANTEIL.normal);
+  const regler = Math.max(0, Math.min(1, Number.isFinite(breite) ? breite : standard));
+  if (regler <= standard) return wieBeiDreien * neuJeBreite * regler;
+  const weg = (regler - standard) / (1 - standard);
+  return neuJeBreite * (wieBeiDreien * standard * (1 - weg) + budget * weg);
+}
+
+/**
  * Verteilt `punkte` in der Mappe: zuerst ausdrückliche Auffrisch-Wünsche, dann je Profil nach seinem Anteil auf neue Spieler, die besten und
  * die Favoriten; was übrig bleibt, vertieft die Passenden, und wenn alle voll sind, sieht der Scout ähnliche Spieler an.
  */
@@ -274,6 +293,8 @@ export function verteileScoutKraft(input: {
   profile: readonly ScoutProfilLauf[];
   auffrischen?: readonly string[];
   favoriten?: readonly string[];
+  /** Zahl der Suchprofile für „weniger geht tiefer“ (fehlt = `profile.length`). Der allgemeine Blick ohne Profil bleibt breit und gibt 3 an. */
+  profilAnzahl?: number;
   /** Erst gefragt, wenn nach allen Profilen noch Punkte übrig sind. */
   aehnliche?: () => readonly string[];
 }): ScoutLaufErgebnis {
@@ -305,11 +326,10 @@ export function verteileScoutKraft(input: {
   input.profile.forEach((profil, i) => {
     angesehen.set(profil.id, []);
     const ziel = profil.ziel ?? 100;
-    const { neuJeBreite, neuZiel, halbZiel, standard } = SCOUT_KRAFT_REGLER;
-    const breite = Number.isFinite(profil.breite) ? Math.max(0, Math.min(1, profil.breite)) : standard;
-    const anteilNeu = neuJeBreite * breite;
+    const { neuZiel, halbZiel } = SCOUT_KRAFT_REGLER;
     const budget = budgets[i]!;
-    const fuerHalb = Math.floor((budget * (1 - anteilNeu)) / 2);
+    const neuPunkte = scoutKraftNeuPunkte(frei, profil.anteil, summe, input.profilAnzahl ?? input.profile.length, profil.breite);
+    const fuerHalb = Math.floor((budget - neuPunkte) / 2);
     const fuerGanz = fuerHalb;
     const restNeu = arbeite(budget - fuerHalb - fuerGanz, profil.kandidaten, Math.min(neuZiel, ziel), 0, profil);
     const restHalb = arbeite(fuerHalb + restNeu, profil.kandidaten, Math.min(halbZiel, ziel), neuZiel, profil);

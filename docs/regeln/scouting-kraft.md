@@ -14,6 +14,7 @@ Konzept (abgenommen): `docs/design/scouting-neu-konzept-22-12.md`. Stempel `scou
 - 1 Punkt = 1 % Wissen bei einem Spieler. Punkte je Spieltag nach Büro-Stufe 0 bis 5: 500/600/750/900/1100/1300.
 - Höchstens 3 Profile (Aufträge); Anteil wenig/normal/viel; Regler tief (0) bis breit (1), Standard 2/3. Ohne Profil sucht der Chefscout allgemein.
 - Je Profil: 0,9 × Regler für neue Spieler (auf 25 %), der Rest je zur Hälfte auf „halb“ (bis 50 %) und „ganz“ (bis 100 %, Favoriten zuerst). Standard = 60/20/20.
+- **Weniger Profile gehen tiefer** (Chris 22.12., `scoutKraftNeuPunkte`): In Standardstellung sieht auch ein einzelnes Profil nur etwa so viele neue Spieler an wie eines von dreien, der Rest vertieft; Regler Richtung breit holt bis zum vollen Anteil dazu. Ohne Profil bleibt der Blick breit. Vor dem Draft (8.000, ein Team): 1 Profil 118 leicht / 85 halb / 85 ganz, 3 Profile 242 / 64 / 30, breit 338 / 16 / 8 (je mit 50 Weltstars).
 - Vergessen: über 50 % nach 10 Spieltagen ohne Kontakt −2 % je Spieltag, aber nur bis 50 %. Unter 50 % je Saisonpause −3 Punkte. Halbes Wissen bleibt.
 - Duell: jeder eingesetzte Gegner +15 %, zuerst die Attribute der gespielten Disziplin.
 - Die 50 größten Namen (Marktwert) kennt jeder mindestens zu 30 %.
@@ -34,8 +35,15 @@ Von rund 2970 fremden Spielern kennt man mindestens halb (Suchprofile wechseln j
 | 4 | 240 | 590 | 1200 | 2460 | 2600 |
 | 5 | 270 | 690 | 1790 | 2480 | 2600 |
 
+## Oberfläche Scout-Plan (erste Scheibe)
+
+- Seite Scouting in Spielen mit `scoutKraft`: `app/foundation/scouting-plan/` (Suchprofile und Scout-Mappe). Alles über fremde Spieler rechnet der Server (`app/api/scouting/plan`, `lib/scouting/scout-plan-ansicht.ts`), der Browser zeigt nur an.
+- Suchprofil (`filter.profil`, `lib/scouting/scout-profil.ts`): sucht nur nach dem ersten Eindruck; Seite und Spieltagslauf nutzen dieselben Funktionen.
+- **Einmalig 8.000 Punkte vor dem Draft** (`SCOUT_KRAFT_VOR_DRAFT`), derselbe Stempel `scoutKraft`: läuft mit „Scouts losschicken“ (eigenes Team und alle KI-Teams) oder spätestens, wenn alle Menschen die Startwahl im Draft getroffen haben. Je Team einmal (`scoutWissen.vorDraft`).
+- Offen: Scouting-Büro, Draft-Reise, Fragerunde, Probetraining, Tutorial (eigene Aufträge).
+
 ## Offen
 - Duelle machen über die Prozentzahl auch Potenzial und Preis etwas klarer; das Konzept sah nur Attribute vor.
-- Oberfläche, Draft-Reise mit Mappe und Probetraining, die übrigen Vorschläge des Konzepts.
+- Draft-Reise, Probetraining, die übrigen Vorschläge des Konzepts.
 
 Tutorial: Der Satz „Der erste Auftrag ist gratis, jeder weitere kostet je Spieltag etwas“ (`lib/tutorial/touren-markt.ts`) gilt in neuen Spielen nicht mehr; er wird mit der neuen Oberfläche ersetzt.

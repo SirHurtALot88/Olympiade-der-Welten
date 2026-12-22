@@ -1,0 +1,354 @@
+"use client";
+
+/** Reiter „Suchprofile“: was der Scout sucht, breit oder tief, und ein Spieler aus der Suche (Mockup Ansicht „plan“). */
+import { useEffect, useState } from "react";
+
+import type { ScoutAuftragAchse, ScoutProfilAlter, ScoutProfilArt, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
+import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { klassenAchse } from "@/lib/market/transfermarkt-weitere-filter";
+import { SCOUT_KRAFT_PROFILE_MAX } from "@/lib/scouting/scout-kraft-zahlen";
+import type { ScoutPlanAnsicht } from "@/lib/scouting/scout-plan-ansicht";
+
+import { NEUES_PROFIL, spielerBild, type ProfilStand } from "./ScoutPlanSeite";
+import SpielerKarte from "./SpielerKarte";
+import { fitText, Klasse, Wert } from "./Werte";
+
+const ALTER: Array<[ScoutProfilAlter, string]> = [["u21", "U21"], ["21-23", "21–23"], ["24-27", "24–27"], ["28-31", "28–31"], ["ue32", "Ü32"]];
+const ART: Array<[ScoutProfilArt, string]> = [["sofort", "Sofort stark"], ["talent", "Hohes Potenzial"], ["schnaeppchen", "Schnäppchen"], ["soeldner", "Söldner"]];
+const ACHSEN: Array<[ScoutAuftragAchse, string]> = [["pow", "POW"], ["spe", "SPE"], ["men", "MEN"], ["soc", "SOC"]];
+const WECHSEL: Array<[number | null, string]> = [[0, "Fit ab 0"], [3, "Fit ab +3"], [6, "Fit ab +6"], [null, "Alle, auch Unwillige"]];
+const KATEGORIE_ACHSE: Record<string, ScoutAuftragAchse> = { power: "pow", speed: "spe", mental: "men", social: "soc" };
+
+/** „etwa 120“: die Zahlen sind Schätzungen nach erstem Eindruck. */
+export function etwa(n: number): string {
+  if (n < 10) return "unter 10";
+  if (n < 100) return `etwa ${Math.round(n / 5) * 5}`;
+  return `etwa ${(Math.round(n / 10) * 10).toLocaleString("de-DE")}`;
+}
+
+type Props = {
+  ansicht: ScoutPlanAnsicht;
+  teamName: string;
+  profile: ProfilStand[];
+  index: number;
+  kannSchreiben: boolean;
+  fertige: Array<{ nummer: number; leer: boolean; ziel: "halb" | "ganz" }>;
+  onGelesen: () => void;
+  onIndex: (i: number) => void;
+  onSpeichern: (i: number, neu: ProfilStand) => void;
+  onDazu: (vorlage: ProfilStand) => void;
+  onWeg: (i: number) => void;
+  onScoutWaehlt: () => void;
+  onLosschicken: (ohneProfile: boolean) => void;
+  onZurMappe: () => void;
+  laeuft: boolean;
+  gewaehlt: string | null;
+  onGewaehlt: (id: string | null) => void;
+  onOpenPlayer: (id: string) => void;
+};
+
+export default function ProfilAnsicht(p: Props) {
+  const { ansicht, profile, index, kannSchreiben } = p;
+  const aktiv = profile[index]!;
+  const zahlen = ansicht.profile[index];
+  const profil = aktiv.profil;
+  const speichere = (teil: Partial<ProfilStand>) => p.onSpeichern(index, { ...aktiv, ...teil });
+  const setze = (teil: Partial<ScoutProfilSuche>) => speichere({ profil: { ...profil, ...teil } });
+  const um = <T extends string>(liste: T[] | undefined, x: T): T[] => (liste?.includes(x) ? liste.filter((y) => y !== x) : [...(liste ?? []), x]);
+  const vorDraftOffen = ansicht.vorDraft.moeglich && !ansicht.vorDraft.gelaufen;
+  const summe = profile.reduce((s, x) => s + x.anteil, 0);
+  const vorschau = zahlen?.vorschau ?? [];
+  const karteId = p.gewaehlt && vorschau.some((s) => s.id === p.gewaehlt) ? p.gewaehlt : vorschau[0]?.id ?? null;
+
+  // Der Bericht zum gezeigten Spieler kommt vom Server, sobald er ausgewählt ist.
+  useEffect(() => {
+    if (karteId && p.gewaehlt !== karteId) p.onGewaehlt(karteId);
+  }, [karteId, p.gewaehlt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const chip = (an: boolean, text: string, klick: () => void, extra = "") => (
+    <button key={text} type="button" className={`sp-tag${an ? " an" : ""}${extra ? ` ${extra}` : ""}`} aria-pressed={an} disabled={!kannSchreiben} onClick={klick}>
+      {text}
+    </button>
+  );
+  const zeile = (titel: string, klein: string, kinder: React.ReactNode) => (
+    <div className="sp-grp">
+      <span className="sp-gk">
+        {titel}
+        <small>{klein}</small>
+      </span>
+      <div className="sp-tags">{kinder}</div>
+    </div>
+  );
+
+  return (
+    <div className="sp-buehne plan">
+      <section className="sp-pan">
+        <div className="sp-pk">
+          <h2>Was soll dein Scout suchen?</h2>
+          <small>In einer Zeile gilt „eins davon“, zwischen den Zeilen alle.</small>
+        </div>
+        <div className="sp-pb">
+          {p.fertige.length > 0 ? (
+            <div className="sp-fertig" data-testid="scout-plan-fertig">
+              <div>
+                <b>
+                  {p.fertige.map((f) => `Profil ${f.nummer + 1}`).join(" und ")} {p.fertige.length > 1 ? "sind" : "ist"} fertig.
+                </b>{" "}
+                {p.fertige[0]!.leer ? "Es passt kein Spieler zur Suche." : `Alle Passenden sind ${p.fertige[0]!.ziel === "halb" ? "mindestens halb" : "ganz"} bekannt.`}
+              </div>
+              <button type="button" onClick={() => p.onIndex(p.fertige[0]!.nummer)}>Profil ändern</button>
+              <button type="button" onClick={() => document.getElementById("sp-anteil")?.scrollIntoView({ block: "nearest" })}>Punkte umverteilen</button>
+              <button type="button" disabled={!kannSchreiben} onClick={p.onGelesen}>So weiterlaufen</button>
+            </div>
+          ) : null}
+          <div className="sp-preiter">
+            {profile.map((x, i) => (
+              <div key={x.id ?? "neu"} className={`sp-reiter${i === index ? " an" : ""}`}>
+                <button type="button" onClick={() => p.onIndex(i)}>
+                  <b>Profil {i + 1}</b>
+                  <small>
+                    {ansicht.profile[i] ? `${etwa(ansicht.profile[i]!.kommen)} Spieler` : "…"} · {Math.round((x.anteil / Math.max(1, summe)) * 100)} % der Kraft
+                  </small>
+                </button>
+                {profile.length > 1 && x.id ? (
+                  <button type="button" className="sp-weg-x" aria-label={`Profil ${i + 1} entfernen`} disabled={!kannSchreiben} onClick={() => p.onWeg(i)}>
+                    ×
+                  </button>
+                ) : null}
+              </div>
+            ))}
+            {profile.length < SCOUT_KRAFT_PROFILE_MAX ? (
+              <>
+                <button type="button" className="sp-neu" disabled={!kannSchreiben} onClick={() => p.onDazu(NEUES_PROFIL)}>+ leeres Profil</button>
+                <button type="button" className="sp-neu" disabled={!kannSchreiben} onClick={() => p.onDazu(aktiv)}>⧉ dieses Profil duplizieren</button>
+              </>
+            ) : null}
+          </div>
+
+          {zeile("Alter", "", [
+            chip(!profil.alter?.length, "Alle", () => setze({ alter: [] })),
+            ...ALTER.map(([id, text]) => chip(Boolean(profil.alter?.includes(id)), text, () => setze({ alter: um(profil.alter, id) }))),
+          ])}
+          {zeile("Art", "erster Eindruck, kann täuschen", [
+            chip(!profil.art?.length, "Alle", () => setze({ art: [] })),
+            ...ART.map(([id, text]) => chip(Boolean(profil.art?.includes(id)), text, () => setze({ art: um(profil.art, id) }))),
+          ])}
+          {zeile("Stark in", "Bereich", [
+            chip(!profil.bereiche?.length, "Alle", () => setze({ bereiche: [] })),
+            ...ACHSEN.map(([id, text]) => chip(Boolean(profil.bereiche?.includes(id)), text, () => setze({ bereiche: um(profil.bereiche, id) }), id)),
+          ])}
+          {zeile("Disziplin", "stark in einer davon", [
+            chip(!profil.disziplinen?.length, "Alle", () => setze({ disziplinen: [] }), "kl"),
+            ...ansicht.disziplinen.map((d) => chip(Boolean(profil.disziplinen?.includes(d.id)), d.name, () => setze({ disziplinen: um(profil.disziplinen, d.id) }), `kl ${KATEGORIE_ACHSE[d.kategorie] ?? ""}`)),
+          ])}
+          {zeile("Klasse", "", [
+            chip(!profil.klassen?.length, "Alle", () => setze({ klassen: [] }), "kl"),
+            ...ansicht.klassen.map((k) => chip(Boolean(profil.klassen?.includes(k)), k, () => setze({ klassen: um(profil.klassen, k) }), `kl ${klassenAchse(k) ?? ""}`)),
+          ])}
+          <Spanne
+            key={`mw-${aktiv.id}-${index}`}
+            titel="Marktwert"
+            klein="geschätzt"
+            max={ansicht.marktwertMax}
+            von={profil.mwVon ?? 0}
+            bis={profil.mwBis ?? ansicht.marktwertMax}
+            disabled={!kannSchreiben}
+            onFertig={(von, bis) => setze({ mwVon: von > 0 ? von : null, mwBis: bis < ansicht.marktwertMax ? bis : null })}
+          />
+          <Spanne
+            key={`g-${aktiv.id}-${index}`}
+            titel="Gehalt"
+            klein="geschätzt, je Saison"
+            max={ansicht.gehaltMax}
+            bis={profil.gehaltBis ?? ansicht.gehaltMax}
+            disabled={!kannSchreiben}
+            onFertig={(_, bis) => setze({ gehaltBis: bis < ansicht.gehaltMax ? bis : null })}
+          />
+          {zeile("Wechsel", "wer käme zu uns", WECHSEL.map(([wert, text]) => chip((profil.fitAb === undefined ? null : profil.fitAb) === wert, text, () => setze({ fitAb: wert }))))}
+
+          <span className="sp-gk">Die ersten {vorschau.length} auf der Liste deines Scouts · {vorDraftOffen ? "erster Eindruck" : "Stand heute"}</span>
+          <div className="sp-vor">
+            {vorschau.map((s) => (
+              <button key={s.id} type="button" className={s.id === karteId ? "an" : ""} onClick={() => p.onGewaehlt(s.id)}>
+                <img src={spielerBild(s)} alt="" loading="lazy" />
+                <span>
+                  <b>{s.name}</b>
+                  <small>
+                    <Klasse klasse={s.klasse} />
+                    {s.alter != null ? `${s.alter} J.` : ""} {fitText(s)}
+                  </small>
+                  <Wert wert={s.staerke} />
+                </span>
+              </button>
+            ))}
+            {vorschau.length === 0 ? <p className="sp-leer">Niemand passt zu dieser Suche. Lockere eine Zeile.</p> : null}
+          </div>
+          <p className="sp-regel">
+            Die Suche rechnet nur mit dem <b>ersten Eindruck</b>, den jeder sieht. Der Scout kann sich irren, verraten wird nichts. Darum sind alle
+            Zahlen Schätzungen.
+          </p>
+        </div>
+      </section>
+
+      <section className="sp-pan">
+        <div className="sp-pk">
+          <h2>Breit oder tief?</h2>
+          <span className="sp-sp" />
+          <span className="sp-marke gold">Profil {index + 1}</span>
+        </div>
+        <div className="sp-pb">
+          <div className="sp-tri">
+            <div className="z a">
+              <span>{vorDraftOffen ? "Spieler im Draft" : "Spieler zum Finden"}</span>
+              <b>{ansicht.pool.toLocaleString("de-DE")}</b>
+            </div>
+            <div className="z b">
+              <span>passen ins Profil</span>
+              <b>{zahlen ? etwa(zahlen.passen) : "…"}</b>
+            </div>
+            <div className="z c">
+              <span>
+                davon kämen zu {p.teamName}
+                <small>Fit und Söldner</small>
+              </span>
+              <b>{zahlen ? etwa(zahlen.kommen) : "…"}</b>
+            </div>
+            <div className="z d">
+              <span>
+                {vorDraftOffen ? "sieht sich dein Scout an" : "sieht er neu je Spieltag"}
+                <small>die Besten nach erstem Eindruck</small>
+              </span>
+              <b>{zahlen ? (vorDraftOffen ? zahlen.jeLauf.grob : `${zahlen.jeLauf.grob}`) : "…"}</b>
+            </div>
+          </div>
+          <Regler key={`b-${aktiv.id}-${index}`} breite={aktiv.breite} disabled={!kannSchreiben} onFertig={(breite) => speichere({ breite })} />
+          <div className="sp-wissen">
+            <span className="sp-gk">{vorDraftOffen ? "Bei diesem Lauf" : "Je Spieltag"}</span>
+            <ul>
+              <li><b>{zahlen?.jeLauf.grob ?? 0}</b> Spieler neu grob (25 %)</li>
+              <li><b>{zahlen?.jeLauf.halb ?? 0}</b> davon halb (50 %)</li>
+              <li><b>{zahlen?.jeLauf.ganz ?? 0}</b> davon ganz (100 %)</li>
+            </ul>
+          </div>
+
+          <div className="sp-kraft" id="sp-anteil">
+            <span className="sp-gk">
+              Scout-Kraft {vorDraftOffen ? "vor dem Draft" : "je Spieltag"}: {ansicht.punkte.toLocaleString("de-DE")} Punkte
+            </span>
+            <span>{Math.round((ansicht.punkte * aktiv.anteil) / Math.max(1, summe)).toLocaleString("de-DE")} für dieses Profil</span>
+            <span className="sp-balken">
+              {profile.map((x, i) => (
+                <i key={x.id ?? "neu"} className={i === index ? "an" : ""} style={{ width: `${(x.anteil / Math.max(1, summe)) * 100}%` }} />
+              ))}
+            </span>
+          </div>
+          <div className="sp-wahl">
+            <span>Anteil dieses Profils</span>
+            <div>
+              {([[1, "wenig"], [2, "normal"], [3, "viel"]] as const).map(([wert, text]) => (
+                <button key={wert} type="button" className={aktiv.anteil === wert ? "an" : ""} disabled={!kannSchreiben} onClick={() => speichere({ anteil: wert })}>
+                  {text}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="sp-wahl">
+            <span>Fertig, wenn alle Passenden</span>
+            <div>
+              {([["halb", "halb bekannt"], ["ganz", "ganz bekannt"]] as const).map(([wert, text]) => (
+                <button key={wert} type="button" className={aktiv.ziel === wert ? "an" : ""} disabled={!kannSchreiben} onClick={() => speichere({ ziel: wert })}>
+                  {text}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="sp-hinweis">
+            <b>1 Punkt = 1 % Wissen bei einem Spieler.</b> Deine Profile teilen sich die Scout-Kraft, mit nur einem geht alles dorthin und der Scout
+            schaut tiefer. Ist ein Profil fertig, meldet sich der Scout im Postfach. Ein Auftrag kostet kein Geld.
+          </p>
+          {ansicht.geruechte.length > 0 ? (
+            <div className="sp-geruecht">
+              <span className="sp-gk">Die anderen Teams scouten auch · Gerüchte</span>
+              {ansicht.geruechte.map((g) => (
+                <div key={g.id}>
+                  <img src={getTeamLogoBrowserUrl(g.teamId) ?? ""} alt="" />
+                  <span>
+                    <b>{g.team}</b> · gesucht: {g.was}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="sp-pan">
+        <div className="sp-pk">
+          <h2>Ein Spieler aus der Suche</h2>
+        </div>
+        <div className="sp-pb">
+          {ansicht.bericht && ansicht.bericht.spieler.id === karteId ? (
+            <SpielerKarte bericht={ansicht.bericht} onOpenPlayer={p.onOpenPlayer} geldMax={{ marktwert: ansicht.marktwertMax, gehalt: ansicht.gehaltMax }} />
+          ) : (
+            <p className="sp-leer">{karteId ? "Der Scout holt die Akte …" : "Kein Spieler in der Suche."}</p>
+          )}
+        </div>
+        <div className="sp-fuss">
+          {vorDraftOffen ? (
+            <>
+              <button type="button" className="sp-tb zwei" disabled={!kannSchreiben || p.laeuft} onClick={() => p.onLosschicken(true)}>Scout wählt selbst</button>
+              <button type="button" className="sp-tb" data-testid="scout-plan-losschicken" disabled={!kannSchreiben || p.laeuft} onClick={() => p.onLosschicken(false)}>
+                {p.laeuft ? "Scouts unterwegs …" : "Scouts losschicken ▸"}
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="sp-tb zwei" disabled={!kannSchreiben} onClick={p.onScoutWaehlt}>Chefscout wählt selbst</button>
+              <button type="button" className="sp-tb" onClick={p.onZurMappe}>Zur Scout-Mappe ▸</button>
+            </>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Regler({ breite, disabled, onFertig }: { breite: number; disabled: boolean; onFertig: (x: number) => void }) {
+  const [wert, setWert] = useState(Math.round(breite * 100));
+  useEffect(() => setWert(Math.round(breite * 100)), [breite]);
+  const fertig = () => wert !== Math.round(breite * 100) && onFertig(wert / 100);
+  return (
+    <div className="sp-bt">
+      <span>Tief</span>
+      <input type="range" min={0} max={100} value={wert} disabled={disabled} aria-label="tief bis breit" onChange={(e) => setWert(Number(e.target.value))} onPointerUp={fertig} onKeyUp={fertig} />
+      <span>Breit</span>
+    </div>
+  );
+}
+
+/** Marktwert (zwei Griffe) oder Gehalt (ein Griff, `von` fehlt). Gespeichert wird erst beim Loslassen. */
+function Spanne({ titel, klein, max, von, bis, disabled, onFertig }: { titel: string; klein: string; max: number; von?: number; bis: number; disabled: boolean; onFertig: (von: number, bis: number) => void }) {
+  const [a, setA] = useState(von ?? 0);
+  const [b, setB] = useState(Math.min(bis, max));
+  useEffect(() => {
+    setA(von ?? 0);
+    setB(Math.min(bis, max));
+  }, [von, bis, max]);
+  const fertig = () => onFertig(Math.min(a, b), Math.max(a, b));
+  const text = von == null ? `bis ${b}${b >= max ? "+" : ""} C` : `${Math.min(a, b)} bis ${Math.max(a, b)}${Math.max(a, b) >= max ? "+" : ""} C`;
+  return (
+    <div className="sp-grp">
+      <span className="sp-gk">
+        {titel}
+        <small>{klein}</small>
+      </span>
+      <div className="sp-regler">
+        <div className="sp-zwei">
+          {von != null ? <input type="range" min={0} max={max} value={a} disabled={disabled} aria-label={`${titel} von`} onChange={(e) => setA(Number(e.target.value))} onPointerUp={fertig} onKeyUp={fertig} /> : null}
+          <input type="range" min={0} max={max} value={b} disabled={disabled} aria-label={`${titel} bis`} onChange={(e) => setB(Number(e.target.value))} onPointerUp={fertig} onKeyUp={fertig} />
+        </div>
+        <output>{text}</output>
+      </div>
+    </div>
+  );
+}
