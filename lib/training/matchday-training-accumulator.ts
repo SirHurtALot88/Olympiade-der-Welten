@@ -97,6 +97,13 @@ export function resolveSeasonTotalMatchdays(gameState: GameState): number {
   return fromIds > 0 ? fromIds : 10;
 }
 
+/** Wie viel Erschöpfung das Training diesem Spieler je Spieltag dazulegt (dieselbe Rechnung wie `shareOf` in der Buchung). */
+export function trainingsErschoepfungJeSpieltag(gameState: GameState, player: Player, teamId: string): number {
+  const reduktion = gameState.seasonState ? getRecoveryTrainingFatigueReductionPct(getTeamFacilityState(gameState, teamId)) : 0;
+  const faktor = Math.max(0, Math.min(1, 1 - reduktion / 100));
+  return (FATIGUE_LOAD_BY_MODE[normalizeMode(player.trainingMode)] / resolveSeasonTotalMatchdays(gameState)) * faktor;
+}
+
 export function accumulateMatchdayTrainingProgress(input: {
   gameState: GameState;
   seasonId: string;

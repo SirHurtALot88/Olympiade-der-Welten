@@ -1275,3 +1275,138 @@
     white-space: normal;
   }
 }
+
+/* ---------- Drei Zustände (22.12.): ansehen setzt nie, einsetzen nur über Platz, Knopf oder Ziehen ---------- */
+.elm .elm-slot__ro[role="button"] {
+  cursor: pointer;
+}
+.elm .elm-slot__ro[role="button"]:hover .elm-slot__rolle,
+.elm .elm-slot__ro[role="button"]:focus-visible .elm-slot__rolle {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.elm .elm-slot.is-spieler {
+  box-shadow: 0 0 0 2px var(--bc-creme), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.elm .elm-kader .bc-tbl__zeile.is-spieler {
+  background: rgba(240, 195, 90, 0.16);
+  box-shadow: inset 3px 0 0 var(--bc-gold);
+}
+.elm .elm-fuer__zu {
+  margin-left: 6px;
+  padding: 0 7px;
+  border: 1px solid var(--bc-linie-2);
+  border-radius: 999px;
+  font-size: 14px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.elm .elm-kz__setzen {
+  display: inline-block;
+  padding: 0 7px;
+  border: 1px solid var(--bc-gold);
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--bc-gold);
+  cursor: pointer;
+}
+.elm .elm-kz__setzen:hover,
+.elm .elm-kz__setzen:focus-visible {
+  background: var(--bc-gold);
+  color: #17120a;
+}
+.elm .elm-kz__cap {
+  font-size: 11.5px;
+  color: var(--bc-gold);
+}
+.elm .elm-kz__wo {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--bc-leise);
+  white-space: nowrap;
+}
+.elm .elm-kz__wo.is-frei {
+  color: var(--bc-stumm);
+  font-style: italic;
+}
+.elm .elm-vs {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.elm .elm-vs.is-fest {
+  pointer-events: auto;
+}
+.elm .elm-vs__setzen {
+  flex: 1 1 100%;
+  padding: 0.15em 0.5em;
+  border: 1px solid #17120a;
+  border-radius: 999px;
+  background: #17120a;
+  color: #f4e6c4;
+  font-size: 0.95em;
+  font-weight: 700;
+  cursor: pointer;
+}
+.elm .elm-vs__setzen:hover,
+.elm .elm-vs__setzen:focus-visible {
+  background: var(--bc-gold);
+  color: #17120a;
+}
+.elm .elm-vs__cap {
+  flex: 1 1 100%;
+  text-align: center;
+  font-size: 0.85em;
+}
+.elm .elm-vsl.is-fest {
+  pointer-events: auto;
+  padding-right: 38px;
+}
+.elm .elm-vsl__zu {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  padding: 0 8px;
+  border: 1px solid var(--bc-linie-2);
+  border-radius: 999px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.elm .elm-vsl__p {
+  font: inherit;
+  color: inherit;
+}
+.elm .elm-vsl__p:not(:disabled) {
+  cursor: pointer;
+}
+.elm .elm-vsl__p:not(:disabled):hover,
+.elm .elm-vsl__p:not(:disabled):focus-visible {
+  border-color: var(--bc-gold);
+}
+.elm .elm-vsl__p.is-aus {
+  opacity: 0.65;
+}
+.elm .elm-vsl__d em small {
+  display: inline;
+  margin-left: 8px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--bc-gold);
+}
+
+.elm .elm-prog > .bc-gk {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+/* Das zweizeilige Band verdeckt die Kachel-Reihe ganz statt halb. */
+.elm .elm-slot:has(> .elm-vs.is-fest) .elm-bau {
+  visibility: hidden;
+}
+
+/* Platz gewählt: der Knopf „Einsetzen“ steht statt des Klassenworts, das Zeichen bleibt. */
+.elm .elm-kz__nm > span:has(> .elm-kz__setzen) .elm-kl__t {
+  display: none;
+}

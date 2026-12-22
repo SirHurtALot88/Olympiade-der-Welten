@@ -130,3 +130,52 @@ export function baueSlotBelastungsVorschau(input: {
     zusatzText: belastungsZusatzText(teile),
   };
 }
+
+export type AusblickSpieltag = {
+  spieltag: number;
+  /** Er spielt ab heute jeden Spieltag auf diesem Platz. */
+  spielt: { fatigue: number; risikoProzent: number };
+  /** Er spielt heute hier und pausiert danach. */
+  pausiert: { fatigue: number };
+};
+
+/**
+ * Die nächsten Spieltage nach dem heutigen Einsatz, mit den Zahlen der Buchung: Einsatz = Last minus aktive
+ * Erholung, Bank = volle Erholung. Der Trainingsanteil bleibt beim Erholen stehen und wächst je Spieltag;
+ * die Saisonpause zählt als ein spielfreier Spieltag.
+ */
+export function baueErschoepfungsAusblick(input: {
+  vorschau: SlotBelastungsVorschau;
+  basis: LegacyBelastungsBasisRef | null | undefined;
+  spieltag: number;
+  spieltageGesamt: number;
+  pauseNachSpieltag?: number | null;
+  anzahl?: number;
+}): AusblickSpieltag[] {
+  const bank = input.basis?.bankErholung;
+  if (bank == null) return [];
+  const klemme = (wert: number) => Math.max(0, Math.min(100, wert));
+  const schicht = input.basis?.trainingsSchicht ?? 0;
+  const zuwachs = input.basis?.trainingsZuwachs ?? 0;
+  let spielt = klemme(input.vorschau.fatigueNachher - schicht);
+  let pausiert = spielt;
+  const zeilen: AusblickSpieltag[] = [];
+  for (let k = 1; k <= (input.anzahl ?? 2); k += 1) {
+    const spieltag = input.spieltag + k;
+    if (spieltag > input.spieltageGesamt) break;
+    if (input.pauseNachSpieltag === spieltag - 1) {
+      spielt = klemme(spielt - bank);
+      pausiert = klemme(pausiert - bank);
+    }
+    spielt = klemme(spielt + input.vorschau.last - input.vorschau.aktiveErholung);
+    pausiert = klemme(pausiert - bank);
+    const anteil = schicht + zuwachs * k;
+    const beimSpiel = klemme(spielt + anteil);
+    zeilen.push({
+      spieltag,
+      spielt: { fatigue: beimSpiel, risikoProzent: getInjuryRiskPercent(beimSpiel) },
+      pausiert: { fatigue: klemme(pausiert + anteil) },
+    });
+  }
+  return zeilen;
+}

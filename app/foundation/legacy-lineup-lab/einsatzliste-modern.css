@@ -632,38 +632,74 @@
   font-size: 13.5px;
   color: var(--bc-leise);
 }
-.elm-rech {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1px;
+/* Erschöpfungs-Vorschau rechts (22.12.) */
+.elm-prog {
   margin-top: 8px;
-  background: var(--bc-linie);
+  padding: 7px 8px 8px;
   border: 1px solid var(--bc-linie);
   border-radius: 7px;
-  overflow: hidden;
-}
-.elm-rech div {
-  flex: 1 1 58px;
   background: var(--bc-flaeche-1);
-  padding: 5px 4px;
+}
+.elm-prog__h {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.elm-prog__h > i {
+  font-style: normal;
+  color: var(--bc-stumm);
+  padding-bottom: 14px;
+}
+.elm-prog__h > div {
   text-align: center;
 }
-.elm-rech small {
+.elm-prog__h .elm-prog__v {
+  margin-left: auto;
+}
+.elm-prog small {
   display: block;
   font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--bc-stumm);
 }
-.elm-rech strong {
-  font-size: 18px;
+.elm-prog__h strong {
+  display: block;
+  font-size: 24px;
   font-weight: 700;
+  line-height: 1.1;
 }
-.elm-rech .su {
-  background: var(--bc-flaeche-3);
+.elm-prog__h em {
+  display: block;
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--bc-leise);
 }
-.elm-rech .su strong {
-  color: var(--bc-gold);
+.elm-prog__t {
+  display: grid;
+  gap: 3px 8px;
+  align-items: baseline;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid var(--bc-linie);
+}
+.elm-prog__t > span {
+  font-size: 13px;
+  color: var(--bc-leise);
+}
+.elm-prog__t > small {
+  text-align: right;
+}
+.elm-prog__t > b {
+  font-size: 17px;
+  text-align: right;
+  white-space: nowrap;
+}
+.elm-prog__t > b em {
+  font-style: normal;
+  font-size: 12px;
+  margin-left: 6px;
 }
 .elm-kand {
   display: grid;
