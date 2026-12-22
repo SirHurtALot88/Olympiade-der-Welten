@@ -160,11 +160,12 @@ Jeder Punkt lässt sich einzeln streichen, ohne dass der Rest wackelt.
 
 Entschieden am 22.12.: „?“ statt Noten F bis S+, „eins davon“ in einer Zeile, Vergessen wie vorgeschlagen, Weltstars 25 bis 30 %, Probetraining in der Saison nur mit Vereinslosen.
 
-Noch offen:
+Vom Koordinator am 22.12. so festgelegt, solange Chris nichts anderes sagt:
 
-1. Welche der übrigen Vorschläge sollen rein (2, 4 bis 10)?
-2. Fällt der Preis je zusätzlichem Auftrag weg, wenn sich die Profile ohnehin dieselben Punkte teilen?
-3. Bleibt es bei drei Profilen auf jeder Büro-Stufe, oder bringt eine hohe Stufe ein viertes?
+1. Der Preis je zusätzlichem Auftrag entfällt. Die Punkte sind der Preis.
+2. Es bleiben auf jeder Büro-Stufe drei Profile. Eine höhere Stufe bringt mehr Punkte.
+3. Alle zehn Vorschläge bleiben drin.
+4. Vergessen: Das Wissen soll über die Saisons weiter wachsen. Nach etwa 15 bis 20 Saisons mit gutem Büro sind fast alle Spieler halb oder ganz bekannt. Die genauen Zahlen rechnet der Thread „Scouting mit Punkten und Vergessen bauen“.
 
 ## Geprüft im Code
 
@@ -183,6 +184,7 @@ Noch offen:
 
 - **Verfahren „Zufallsschnitt“ für jede Spanne:** Bei 0 % liegt der wahre Wert in einer Zelle fester Breite, deren Raster je Spieler und Wert zufällig verschoben ist (Saat aus Spielstand, Team, Spieler, Wert). Für mehr Wissen wird die Zelle an einem **vorab gezogenen, vom wahren Wert unabhängigen** Punkt geteilt (zwischen 25 und 75 % der Zelle); gezeigt wird das Stück, in dem der wahre Wert liegt; wiederholen, bis die Zielbreite erreicht ist. Folgen: wahrer Wert gleichverteilt, Spannen verschachtelt (schrumpfen nur), aus zwei Ständen nichts rückrechenbar. Geld im Logarithmus. Code im Mockup: `feld`, `schneide`, `spanne`, `spanneGeld`.
 - **Attribute in drei Zuständen:** „?“ (zählt voll), Spanne 20 breit (zählt halb), genau (zählt nicht). Bis 50 % Wissen bekommt jedes Attribut in Suchreihenfolge eine Spanne, bis 100 % wird eins nach dem anderen genau (24 Schritte).
+- **Attribut-Spannen am Rand der Skala:** Eine Spanne soll nicht über den höchsten Wert hinausragen, den es im Spiel gibt. Im Mockup steht bei sehr starken Spielern noch „94–114“; beim Bau die obere Kante an der Skala kappen (Attribute über 100 gibt es, die Skala ist gestreckt, also am echten Höchstwert kappen und nicht hart bei 100) und unten nie unter 1.
 - **Zielbreiten:** Stärke 20 × Mittel der Zählwerte; Disziplin 20 × nach Gewicht gemittelte Zählwerte; Säulen ebenso über ihre Werte; Potenzial 30 − 23 × Wissen; Geld Verhältnis 1,95 bei 0 % bis 1,05 bei 100 %.
 - **Falle:** Spannen der Disziplinen nicht aus den Spannen der Werte aufsummieren. Dann rutscht der wahre Wert zur Mitte (Summen vieler Zufallszahlen). Lage je gezeigtem Wert eigens ziehen.
 - **Wächter-Test:** über den ganzen Katalog je Wissensstufe zählen, in welchem Fünftel der Spanne der wahre Wert liegt (Soll je rund 20 %), und prüfen, dass jede engere Spanne in der weiteren liegt. Messwerte im Entwurf: 0 % 19/21/20/21/19, 25 % 21/19/21/20/19, 50 % 20/20/20/21/20; bei sehr engen Spannen (3 bis 4 breit) stören ganze Zahlen (75 %: 15/25/16/26/18).
