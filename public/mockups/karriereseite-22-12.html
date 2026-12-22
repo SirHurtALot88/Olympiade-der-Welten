@@ -33,9 +33,9 @@ body { margin: 0; height: 100vh; overflow: hidden; background: var(--grund); col
 .rail b { width: 2.6rem; height: 2.6rem; border-radius: .5rem; background: url("../team-logos/W-D.jpg") center/cover; margin-bottom: .6rem; }
 .rail i { width: 1.25rem; height: 1.25rem; border-radius: .3rem; border: 1.5px solid #46506a; }
 .rail i.an { border-color: var(--gold); background: rgba(240,195,90,.2); }
-.top { display: flex; align-items: center; gap: 1.6rem; padding: 2.4rem 1.2rem .9rem 1.8rem; border-bottom: 1px solid var(--linie); }
+.top { display: flex; align-items: center; gap: 1.6rem; padding: 2rem 1.2rem .9rem 1.8rem; border-bottom: 1px solid var(--linie); }
 .top h1 { margin: 0; font-family: var(--schrift-haus); font-style: italic; font-size: 2.3rem; line-height: .9; color: var(--tinte); }
-.top h1 small { display: block; font-family: var(--schrift-zahl); font-style: normal; font-size: .72rem; letter-spacing: .14em; color: var(--gold); font-weight: 700; }
+.top h1 small { display: block; font-family: var(--schrift-zahl); font-style: normal; font-size: .72rem; line-height: 1; margin-bottom: .3rem; letter-spacing: .14em; color: var(--gold); font-weight: 700; }
 .reiter { display: flex; gap: 1rem; font-weight: 600; letter-spacing: .06em; font-size: .92rem; color: var(--leise); text-transform: uppercase; }
 .reiter span.an { color: var(--tinte); border-bottom: 2px solid var(--gold); padding-bottom: .3rem; }
 .blatt { display: flex; align-items: center; gap: .5rem; color: var(--tinte); font-size: .9rem; margin-left: 1rem; }
@@ -226,24 +226,24 @@ const TEAMS = { WD: ["Well Done", "W-D"], BP: ["Black Panthers", "B-P"], DP: ["D
 // g/si/b, t10/t25/t50 (jeweils einschließlich der besseren Plätze), sds=Spieler des Spieltags, aw=Awards, ant=Anteile POW/SPE/MEN/SOC,
 // st=Stärke, mw=Marktwert, geh=Gehalt, v=Verletzungen, vt=verpasste Spieltage, k=[gelb,zeit,rot], bd=beste Disziplin
 const VIELE = [
-  { s: 1, a: 22, t: "WD", liga: 1, tp: 7, e: 31, pp: 68.4, r: 38, von: 512, mvs: 96, mr: 41, g: 2, si: 3, b: 2, t10: 14, t25: 22, t50: 27, sds: 1, aw: 0, ant: [.09, .60, .21, .10], st: 84.0, mw: 23.4, geh: 5.95, v: 0, vt: 0, k: [1, 0, 0], bd: "Time Trial" },
-  { s: 2, a: 23, t: "WD", liga: 1, tp: 4, e: 34, pp: 88.9, r: 14, von: 518, mvs: 141, mr: 15, g: 5, si: 4, b: 3, t10: 21, t25: 28, t50: 31, sds: 2, aw: 1, ant: [.08, .62, .20, .10], st: 87.6, mw: 41.0, geh: 5.95, v: 1, vt: 2, k: [1, 0, 0], bd: "Time Trial" },
-  { s: 3, a: 24, t: "WD", liga: 1, tp: 2, e: 36, pp: 104.2, r: 5, von: 521, mvs: 178, mr: 6, g: 8, si: 5, b: 4, t10: 27, t25: 32, t50: 35, sds: 4, aw: 1, ant: [.08, .61, .22, .09], st: 90.1, mw: 62.5, geh: 11.4, v: 0, vt: 0, k: [0, 0, 0], bd: "Staffel" },
-  { s: 4, a: 25, t: "WD", liga: 1, tp: 1, e: 37, pp: 121.7, r: 1, von: 524, mvs: 214, mr: 1, g: 11, si: 6, b: 3, t10: 30, t25: 34, t50: 36, sds: 6, aw: 3, ant: [.07, .63, .21, .09], st: 92.4, mw: 88.0, geh: 11.4, v: 0, vt: 0, k: [2, 1, 0], bd: "Time Trial" },
-  { s: 5, a: 26, t: "BP", liga: 1, tp: 3, e: 33, pp: 98.0, r: 7, von: 519, mvs: 172, mr: 8, g: 6, si: 7, b: 4, t10: 24, t25: 30, t50: 32, sds: 3, aw: 0, ant: [.09, .58, .23, .10], st: 92.9, mw: 84.5, geh: 19.8, v: 0, vt: 0, k: [1, 0, 0], bd: "Tennis" },
-  { s: 6, a: 27, t: "BP", liga: 1, tp: 9, e: 19, pp: 44.1, r: 61, von: 515, mvs: 71, mr: 66, g: 2, si: 2, b: 2, t10: 9, t25: 14, t50: 17, sds: 1, aw: 0, ant: [.10, .55, .24, .11], st: 90.2, mw: 58.0, geh: 19.8, v: 2, vt: 9, k: [2, 1, 1], bd: "Tennis" },
-  { s: 7, a: 28, t: "BP", liga: 1, tp: 5, e: 35, pp: 93.3, r: 9, von: 522, mvs: 160, mr: 10, g: 5, si: 6, b: 5, t10: 23, t25: 30, t50: 33, sds: 3, aw: 1, ant: [.09, .57, .24, .10], st: 90.8, mw: 61.0, geh: 19.8, v: 0, vt: 0, k: [1, 0, 0], bd: "Staffel" },
-  { s: 8, a: 29, t: "DP", liga: 2, tp: 2, e: 38, pp: 112.6, r: 3, von: 520, mvs: 196, mr: 4, g: 9, si: 5, b: 6, t10: 29, t25: 35, t50: 38, sds: 5, aw: 1, ant: [.08, .59, .23, .10], st: 89.5, mw: 47.2, geh: 14.0, v: 0, vt: 0, k: [1, 1, 0], bd: "Time Trial" },
-  { s: 9, a: 30, t: "DP", liga: 1, tp: 6, e: 9, pp: 21.8, r: 44, von: 526, mvs: 38, mr: 47, g: 1, si: 1, b: 1, t10: 5, t25: 7, t50: 9, sds: 0, aw: 0, ant: [.09, .56, .25, .10], st: 88.7, mw: 39.0, geh: 14.0, v: 1, vt: 1, k: [0, 0, 0], bd: "Tennis", lauf: "ST 6 / 20" },
+  { s: 1, a: 22, t: "WD", liga: 1, tp: 7, e: 31, pp: 68.4, r: 38, von: 512, mvs: 96, mr: 41, g: 2, si: 3, b: 2, t10: 14, t25: 22, t50: 27, sds: 1, aw: 0, ant: [.09, .60, .21, .10], st: 62.4, mw: 23.4, geh: 5.95, v: 0, vt: 0, k: [1, 0, 0], bd: "Time Trial" },
+  { s: 2, a: 23, t: "WD", liga: 1, tp: 4, e: 34, pp: 88.9, r: 14, von: 518, mvs: 141, mr: 15, g: 5, si: 4, b: 3, t10: 21, t25: 28, t50: 31, sds: 2, aw: 1, ant: [.08, .62, .20, .10], st: 65.8, mw: 41.0, geh: 5.95, v: 1, vt: 2, k: [1, 0, 0], bd: "Time Trial" },
+  { s: 3, a: 24, t: "WD", liga: 1, tp: 2, e: 36, pp: 104.2, r: 5, von: 521, mvs: 178, mr: 6, g: 8, si: 5, b: 4, t10: 27, t25: 32, t50: 35, sds: 4, aw: 1, ant: [.08, .61, .22, .09], st: 68.9, mw: 62.5, geh: 11.4, v: 0, vt: 0, k: [0, 0, 0], bd: "Staffel" },
+  { s: 4, a: 25, t: "WD", liga: 1, tp: 1, e: 37, pp: 121.7, r: 1, von: 524, mvs: 214, mr: 1, g: 11, si: 6, b: 3, t10: 30, t25: 34, t50: 36, sds: 6, aw: 3, ant: [.07, .63, .21, .09], st: 71.6, mw: 88.0, geh: 11.4, v: 0, vt: 0, k: [2, 1, 0], bd: "Time Trial" },
+  { s: 5, a: 26, t: "BP", liga: 1, tp: 3, e: 33, pp: 98.0, r: 7, von: 519, mvs: 172, mr: 8, g: 6, si: 7, b: 4, t10: 24, t25: 30, t50: 32, sds: 3, aw: 0, ant: [.09, .58, .23, .10], st: 72.4, mw: 84.5, geh: 19.8, v: 0, vt: 0, k: [1, 0, 0], bd: "Tennis" },
+  { s: 6, a: 27, t: "BP", liga: 1, tp: 9, e: 19, pp: 44.1, r: 61, von: 515, mvs: 71, mr: 66, g: 2, si: 2, b: 2, t10: 9, t25: 14, t50: 17, sds: 1, aw: 0, ant: [.10, .55, .24, .11], st: 69.8, mw: 58.0, geh: 19.8, v: 2, vt: 9, k: [2, 1, 1], bd: "Tennis" },
+  { s: 7, a: 28, t: "BP", liga: 1, tp: 5, e: 35, pp: 93.3, r: 9, von: 522, mvs: 160, mr: 10, g: 5, si: 6, b: 5, t10: 23, t25: 30, t50: 33, sds: 3, aw: 1, ant: [.09, .57, .24, .10], st: 70.6, mw: 61.0, geh: 19.8, v: 0, vt: 0, k: [1, 0, 0], bd: "Staffel" },
+  { s: 8, a: 29, t: "DP", liga: 2, tp: 2, e: 38, pp: 112.6, r: 3, von: 520, mvs: 196, mr: 4, g: 9, si: 5, b: 6, t10: 29, t25: 35, t50: 38, sds: 5, aw: 1, ant: [.08, .59, .23, .10], st: 69.3, mw: 47.2, geh: 14.0, v: 0, vt: 0, k: [1, 1, 0], bd: "Time Trial" },
+  { s: 9, a: 30, t: "DP", liga: 1, tp: 6, e: 9, pp: 21.8, r: 44, von: 526, mvs: 38, mr: 47, g: 1, si: 1, b: 1, t10: 5, t25: 7, t50: 9, sds: 0, aw: 0, ant: [.09, .56, .25, .10], st: 68.5, mw: 39.0, geh: 14.0, v: 1, vt: 1, k: [0, 0, 0], bd: "Tennis", lauf: "ST 6 / 20" },
 ];
 const ERSTE = [
-  { s: 1, a: 22, t: "WD", liga: 1, tp: 7, e: 4, pp: 10.3, r: 22, von: 512, mvs: 17, mr: 19, g: 1, si: 1, b: 1, t10: 3, t25: 4, t50: 4, sds: 1, aw: 0, ant: [.0, .77, .21, .02], st: 84.0, mw: 23.4, geh: 5.95, v: 0, vt: 0, k: [1, 0, 0], bd: "Time Trial", lauf: "ST 4 / 20" },
+  { s: 1, a: 22, t: "WD", liga: 1, tp: 7, e: 4, pp: 10.3, r: 22, von: 512, mvs: 17, mr: 19, g: 1, si: 1, b: 1, t10: 3, t25: 4, t50: 4, sds: 1, aw: 0, ant: [.0, .77, .21, .02], st: 62.4, mw: 23.4, geh: 5.95, v: 0, vt: 0, k: [1, 0, 0], bd: "Time Trial", lauf: "ST 4 / 20" },
 ];
 const S = FALL === "erste" ? ERSTE : VIELE;
 document.getElementById("k-saison").innerHTML = FALL === "erste" ? "Saison 1 · Spieltag<b>4 / 20</b>" : "Saison 9 · Spieltag<b>6 / 20</b>";
 
 const stufeRang = (r, von) => { const p = r / von; return p <= .1 ? 1 : p <= .2 ? 2 : p <= .3 ? 3 : p <= .7 ? 4 : p <= .8 ? 5 : p <= .9 ? 6 : 7; };
-const stufeStaerke = (x) => x >= 82 ? 1 : x >= 74 ? 2 : x >= 68 ? 3 : x >= 52 ? 4 : x >= 46 ? 5 : x >= 40 ? 6 : 7;
+const stufeStaerke = (x) => x >= 70 ? 1 : x >= 66 ? 2 : x >= 62 ? 3 : x >= 50 ? 4 : x >= 46 ? 5 : x >= 42 ? 6 : 7;
 const delta = (x, n = 1) => x == null ? "" : `<span class="dl ${x > 0 ? "auf" : x < 0 ? "ab" : "null"}">${x > 0 ? "▲ +" : x < 0 ? "▼ −" : "± "}${de(Math.abs(x), n)}</span>`;
 const zahlOderNix = (x) => x ? String(x) : `<span class="nix">–</span>`;
 
@@ -361,11 +361,11 @@ function geschichteTafel() {
 }
 
 // Verlauf über die Saisons
-const GR = { pp: ["PP", (z) => z.pp, (z) => de(z.pp), (z) => stufeRang(z.r, z.von)], rang: ["PP-Rang", (z) => 100 - z.r, (z) => `#${z.r}`, (z) => stufeRang(z.r, z.von)], staerke: ["Stärke", (z) => z.st - 78, (z) => de(z.st), (z) => stufeStaerke(z.st)], mw: ["Marktwert", (z) => z.mw, (z) => de(z.mw), () => 0], medaillen: ["Medaillen", (z) => z.g + z.si + z.b, (z) => z.g + z.si + z.b, () => 0] };
+const GR = { pp: ["PP", (z) => z.pp, (z) => de(z.pp), (z) => stufeRang(z.r, z.von)], rang: ["PP-Rang", (z) => 100 - z.r, (z) => `#${z.r}`, (z) => stufeRang(z.r, z.von)], staerke: ["Stärke", (z) => z.st - 52, (z) => de(z.st), (z) => stufeStaerke(z.st)], mw: ["Marktwert", (z) => z.mw, (z) => de(z.mw), () => 0], medaillen: ["Medaillen", (z) => z.g + z.si + z.b, (z) => z.g + z.si + z.b, () => 0] };
 const FARBE = ["#8f9bb0", "var(--stufe-blau)", "var(--stufe-gruen)", "rgba(98,211,148,.55)", "var(--stufe-gelb)", "rgba(247,154,62,.6)", "var(--stufe-orange)", "var(--stufe-rot)"];
 function verlaufTafel() {
   const g = GR[GRAFIK] ?? GR.pp, max = Math.max(...S.map(g[1]));
-  const bm = `<div class="bm"><div><small>Beste Saison</small><b>S4 · Rang 1</b></div><div><small>Höchster Marktwert</small><b>88,0 C · S4</b></div><div><small>Bester Einzelwert${q("p")}</small><b>97,4 · Time Trial</b></div></div>`;
+  const bm = `<div class="bm"><div><small>Beste Saison</small><b>S4 · Rang 1</b></div><div><small>Höchster Marktwert</small><b>88,0 C · S4</b></div><div><small>Meiste Medaillen</small><b>20 · S4</b></div></div>`;
   return `<section class="tafel"><header><h2>Verlauf</h2><div class="chips">${Object.entries(GR).map(([k, v]) => `<span data-g="${k}" class="${k === GRAFIK ? "an" : ""}">${v[0]}</span>`).join("")}</div></header>${bm}
   <div class="graf" style="--n:${S.length}">${S.map((z) => `<div class="s"><span class="wert t">${g[2](z)}</span><i class="balken" style="height:${Math.max(3, (g[1](z) / max) * 78)}%;background:${FARBE[g[3](z)]};${z.lauf ? "opacity:.55;outline:1px dashed var(--gold);outline-offset:2px" : ""}"></i><span class="lab"><img src="../team-logos/${TEAMS[z.t][1]}.jpg" alt="">S${z.s}</span><span class="aus">${z.vt ? `✚ ${z.vt} ST` : ""}</span></div>`).join("")}</div></section>`;
 }

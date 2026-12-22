@@ -41,7 +41,9 @@ Nicht gefunden wurden Wünsche zur Karriereseite zwischen 19.12. abends und 22.1
 
 - **Farben:** PP-Rang, MVS-Rang und Ø Platz im Kästchen nach Stufe, verglichen mit allen Spielern beider Ligen (Schild „Alle Spieler · beide Ligen“). Stärke im Kästchen nach der Skala „Absolut“. Veränderung zur Vorsaison als Pfeil mit Vorzeichen, nur Grün und Rot. Bereiche tragen ihre Kennfarbe nur als Streifen im Spaltenkopf. Gold nur für die laufende Saison und die gewählte Sortierung. Der Bestwert der Laufbahn ist unterstrichen, nicht gefärbt.
 - **Keine Note neben der Zahl,** keine fest eingeblendeten Erklärtexte. Jede Spalte bekommt im Bau einen Hover (z. B. „Top 25: so oft unter den besten 25 einer Disziplin, einschließlich Medaillen“).
-- **Zählweise Top 10, 25, 50:** im Mockup einschließlich der besseren Plätze (wie der heutige Top-10-Zähler). Muss zum MVS-Thread passen.
+- **Zählweise Top 10, 25, 50:** einschließlich der Medaillenplätze (entschieden vom Koordinator, 22.12.; wie der heutige Top-10-Zähler). Muss zum MVS-Thread passen.
+- **Frühere Leben** (Wiedergeburt): je früherem Leben eine graue Zeile unter der Tabelle mit Saison, Alter am Ende, Team und Stärke (entschieden vom Koordinator, 22.12.; Quelle `lebenslauf.fruehere`). Im Mockup nicht gezeigt, weil der Beispielspieler im ersten Leben ist.
+- **Beispielwerte Stärke:** 62 bis 72, weil der Schnitt der zwölf Attribute bei etwa 78 an seine Grenze stößt.
 - **Fremde Spieler:** Marktwert als Spanne über `marktwertGeld` und `marktwertSpanneSaison`, Stärke und Alter nach den Scouting-Regeln, Gehalt nur wenn bekannt. Die Seite verrät nichts, was das Profil sonst verbirgt.
 - **Mehrspieler:** reine Anzeige, liest das gezeigte Profil, nichts hängt an einem festen Team.
 - **Schrift:** RaniraSeason für Titel und Namen, Barlow Condensed für alles andere.
@@ -95,7 +97,6 @@ Nicht gefunden wurden Wünsche zur Karriereseite zwischen 19.12. abends und 22.1
 | PP je Bereich (POW, SPE, MEN, SOC) je Saison | die Felder `pow` bis `soc` im Archiv sind laut Fix-Paket 22.12. teils Tabellenpunkte statt PP; echte PP je Bereich aus `disciplineBreakdown` summieren |
 | MVS und MVS-Rang über beide Ligen | abhängig vom MVS-Thread |
 | Bleibende Folge einer Verletzung (z. B. Speed −2,0) | Konzept Verletzungs-Folgeschäden; je Verletzung ist noch kein Abzug gespeichert |
-| Bester Einzelwert | `bestWertung` liegt je Disziplin vor, alte Schnappschüsse ohne Laufbahn-Zähler haben ihn nicht |
 
 **E. Gibt es nicht und steht deshalb nicht im Entwurf**
 
@@ -103,16 +104,13 @@ Kapitänsamt, Draft-Runde und Draft-Nummer, Form und Moral im Saisonschnitt, Pot
 
 ## 6. Abweichungen von der heutigen Seite
 
-- Die Tafel „Geschichte“ steht nur in den ersten Saisons auf der Seite. Sobald „Verlauf“ Platz braucht (ab der zweiten Saison), wandert sie in den Reiter Charakter. Vorschlag, noch nicht entschieden.
+- Die Tafel „Geschichte“ steht nur in der ersten Saison auf der Seite. Ab der zweiten Saison steht dort „Verlauf“, und die Geschichte wandert in den Reiter Charakter (entschieden vom Koordinator, 22.12.).
 - Die Tafeln „Karten“ und „Support“ sind zu zwei Kacheln geschrumpft; die Karten stehen dafür je Saison in der Tabelle.
 - Der Reiter „Awards“ bleibt, die Karriereseite zeigt nur Saison-Awards als Plaketten und Zähler.
 
-## 7. Offene Fragen an Chris
+## 7. Offene Frage an Chris
 
-1. Top 10, 25, 50: einschließlich der Medaillenplätze zählen (wie im Mockup) oder nur die Plätze dazwischen?
-2. Soll die „Geschichte“ ab der zweiten Saison in den Reiter Charakter wandern?
-3. Wiedergeburt: frühere Leben sind gespeichert (Saison, Alter am Ende, Team, Stärke). Als eine graue Zeile „Leben 1“ unter der Tabelle zeigen?
-4. Fehlt eine Spalte, oder ist eine überflüssig? Kandidaten zum Streichen bei Platznot: Ø PP, MVS-Rang.
+Fehlt eine Spalte, oder ist eine überflüssig? Kandidaten zum Streichen bei Platznot: Ø PP, MVS-Rang.
 
 ## 8. Bau-Vorschlag (erst nach „bau das“)
 
