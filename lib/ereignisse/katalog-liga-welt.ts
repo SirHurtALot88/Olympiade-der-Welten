@@ -1,0 +1,343 @@
+/**
+ * LIGA-LAGEN und WELT-MELDUNGEN (Nummern und Folgen nach docs/design/ereignis-katalog-21-12.md, nur Ampel „sicher“).
+ * Takt, Zusammenfassen der Welt-Meldungen und Abrechnung stehen in `takt-liga-welt.ts`.
+ *
+ * Abweichungen vom Katalog:
+ * - L08: „Merken“ setzt den Spieler auf die Merkliste (kostenlos) statt einen Scouting-Auftrag anzulegen. Alle Klubs hoeren dasselbe Geruecht.
+ * - L11: Statt der Liga-Akte (noch nicht gebaut) kostet der Einspruch Vorstandsvertrauen. Das Geld verteilt die Liga zu gleichen Teilen zurueck.
+ * - L13: Der Katalog nennt weniger Zuschauer-Einnahmen; erlaubt ist hier der Weg ueber die Fans.
+ * - L19: Gilt als Lage fuer alle, jeder Klub bekommt die Ansage seines naechsten Gegners (nicht nur Erzrivale oder Tabellennachbar).
+ */
+import schattenTeamsJson from "@/data/source/schatten-teams.json";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { ligaRaenge } from "@/lib/arena/arena-stand";
+import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { STADT, kader, kassenKachel, saat, teamName } from "@/lib/ereignisse/helfer";
+import type { EreignisBrief, EreignisKontext, EreignisVorlage } from "@/lib/ereignisse/katalog";
+import type { EreignisOption } from "@/lib/ereignisse/typen";
+import { getPrimaryTeamRivalry } from "@/lib/rivalries/team-rivalries";
+import type { SchattenKontinentStamm, SchattenTeamStamm } from "@/lib/schatten/schatten-typen";
+import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
+
+const LIGA_TOPF = "an die Liga";
+
+const STAMM = (schattenTeamsJson as unknown as { teams: SchattenTeamStamm[] }).teams;
+const KONTINENTE = (schattenTeamsJson as unknown as { kontinente: SchattenKontinentStamm[] }).kontinente;
+const klubStamm = (id: string) => STAMM.find((s) => s.id === id) ?? null;
+export const gebietName = (k: string) => KONTINENTE.find((x) => x.id === k)?.name ?? k;
+
+const zahl2 = (x: number) => x.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const aufzaehlung = (teile: string[]) => (teile.length <= 1 ? (teile[0] ?? "") : `${teile.slice(0, -1).join(", ")} und ${teile.at(-1)}`);
+const zuKenntnis: EreignisOption = { id: "kenntnis", label: "Zur Kenntnis genommen", detail: "Ihr habt die Nachricht gelesen.", folgen: [] };
+
+/* ---------- Liga-Lagen (alle Klubs am selben Spieltag) ---------- */
+
+/** L11 gibt es hoechstens jede zweite Saison; welche, haengt am Spielstand. */
+export function buecherpruefungDran(saveId: string, seasonId: string): boolean {
+  return parseSeasonNumber(seasonId) % 2 === saat(`${saveId}|buecher`) % 2;
+}
+
+const L11: EreignisVorlage = {
+  nr: "L11",
+  ebene: "liga",
+  absender: "liga_zeitung",
+  art: "brief",
+  charakter: [],
+  baue: (ctx) => {
+    if (!buecherpruefungDran(ctx.saveId, ctx.seasonId)) return null;
+    return {
+      titel: "Die Liga prüft die Bücher",
+      text: [
+        "Die Prüfer der Liga waren bei allen Klubs, und bei allen haben sie Kleinigkeiten gefunden. Jeder soll jetzt eine Nachzahlung leisten.",
+        "Was die Liga auf diesem Weg einnimmt, verteilt sie zu gleichen Teilen an alle Klubs zurück, sobald alle geantwortet haben.",
+      ],
+      kacheln: [kassenKachel(ctx.gameState, ctx.teamId)],
+      optionen: [
+        { id: "sofort", label: "Sofort zahlen", detail: "Die Sache ist heute erledigt.", zwang: true, folgen: [{ art: "kasse", betrag: 1, an: LIGA_TOPF }] },
+        {
+          id: "raten",
+          label: "In zwei Raten zahlen",
+          detail: "Die zweite Hälfte wird erst bei der Abrechnung abgebucht.",
+          zwang: true,
+          folgen: [
+            { art: "kasse", betrag: 0.55, an: LIGA_TOPF },
+            { art: "rate", betrag: 0.55, an: LIGA_TOPF },
+          ],
+        },
+        {
+          id: "einspruch",
+          label: "Einspruch einlegen",
+          detail: "Die Nachzahlung wird halbiert, dafür kostet es eine Gebühr. Der Vorstand mag keinen Streit mit der Liga.",
+          zwang: true,
+          folgen: [
+            { art: "kasse", betrag: 0.3, an: "Gebühr an die Liga" },
+            { art: "kasse", betrag: 0.5, an: LIGA_TOPF },
+            { art: "vertrauen", punkte: -0.1 },
+          ],
+        },
+      ],
+      standardOptionId: "raten",
+    };
+  },
+};
+
+const L13: EreignisVorlage = {
+  nr: "L13",
+  ebene: "liga",
+  absender: "liga_zeitung",
+  art: "brief",
+  charakter: [],
+  // Ohne Fans (Arena-Regel aus) haette keine Antwort eine Wirkung, also kommt der Brief dann nicht.
+  baue: (ctx) => !arenaAktiv(ctx.gameState) ? null : ({
+    titel: "Eine Hitzewelle liegt über den Arenen",
+    text: [
+      "Seit Tagen steht die Luft, und auf den Rängen wird es kaum erträglich. Die Liga empfiehlt allen Klubs, etwas für die Zuschauer zu tun.",
+      "Wer Getränke ausgibt, bezahlt sie selbst. Wer nichts tut, verärgert einen Teil der Fans.",
+    ],
+    kacheln: [kassenKachel(ctx.gameState, ctx.teamId)],
+    optionen: [
+      { id: "getraenke", label: "Freigetränke ausgeben", detail: "Wasser und Limonade an allen Eingängen.", folgen: [{ art: "kasse", betrag: 0.3, an: STADT }, { art: "fans", prozent: 2 }] },
+      { id: "nichts", label: "Nichts tun", detail: "Die Stände verkaufen wie immer.", folgen: [{ art: "fans", prozent: -2 }] },
+    ],
+    standardOptionId: "nichts",
+  }),
+};
+
+/** Der Gegner eines Klubs am Spieltag `spieltag` (1-basiert), wenn es eine Paarung gibt. */
+export function gegnerAm(gameState: GameState, teamId: string, spieltag: number): string | null {
+  const matchdayId = gameState.season.matchdayIds?.[spieltag - 1];
+  const paarung = (gameState.seasonState.schedule ?? []).find((f) => f.matchdayId === matchdayId && (f.homeTeamId === teamId || f.awayTeamId === teamId));
+  if (!paarung) return null;
+  const gegner = paarung.homeTeamId === teamId ? paarung.awayTeamId : paarung.homeTeamId;
+  return gegner && gegner !== teamId ? gegner : null;
+}
+
+const L19: EreignisVorlage = {
+  nr: "L19",
+  ebene: "liga",
+  absender: "fanblock",
+  art: "brief",
+  charakter: [],
+  baue: (ctx) => {
+    const { gameState, teamId, spieltag } = ctx;
+    const gegnerId = gegnerAm(gameState, teamId, spieltag);
+    const k = kader(gameState, teamId);
+    if (!gegnerId || !k.length) return null;
+    const gegner = teamName(gameState, gegnerId);
+    const rivale = gameState.teamIdentities ? getPrimaryTeamRivalry(gameState, teamId) : null;
+    const istRivale = !!rivale && (rivale.teamAId === gegnerId || rivale.teamBId === gegnerId);
+    const raenge = ligaRaenge(gameState);
+    const eigen = raenge.get(teamId)?.rang;
+    const fremd = raenge.get(gegnerId)?.rang;
+    const nachbar = eigen != null && fremd != null && Math.abs(eigen - fremd) === 1;
+    const alle = k.map((p) => p.id);
+    return {
+      titel: `Kampfansage von ${gegner}`,
+      text: [
+        `Vor dem direkten Spiel am ${spieltag}. Spieltag kommt aus dem Lager von ${gegner} eine deutliche Ansage: Gegen euch werde das ein ruhiger Nachmittag.`,
+        istRivale
+          ? "Das ist kein Zufall, die beiden Klubs können sich seit Langem nicht leiden."
+          : nachbar
+            ? "In der Tabelle stehen die beiden Klubs direkt nebeneinander, entsprechend gereizt ist die Stimmung."
+            : "In dieser Woche stichelt in der Liga fast jeder gegen seinen nächsten Gegner.",
+        "Am Spiel selbst ändert deine Antwort nichts. Es geht darum, was danach passiert.",
+      ],
+      kacheln: [
+        { label: "Nächster Gegner", wert: gegner },
+        ...(eigen != null && fremd != null ? [{ label: "Tabellenplätze", wert: `${eigen}. gegen ${fremd}.` }] : []),
+      ],
+      optionen: [
+        { id: "sticheln", label: "Zurücksticheln", detail: "Deine Antwort steht morgen in allen Blättern.", folgen: [{ art: "moral", spielerIds: alle, punkte: 2, wer: "Kader" }, { art: "fans", prozent: 1 }] },
+        {
+          id: "platz",
+          label: "Auf dem Platz antworten",
+          detail: "Holt ihr an diesem Spieltag mehr Punkte als der Gegner, feiert die Kabine. Holt ihr weniger, drückt es die Stimmung.",
+          folgen: [{ art: "duellwette", spielerIds: alle, gegnerId, gegner, spieltag, moralSieg: 4, fansSieg: arenaAktiv(gameState) ? 2 : 0, moralNiederlage: -2 }],
+        },
+        { id: "schweigen", label: "Schweigen", detail: "Ihr lasst die Ansage stehen.", folgen: [] },
+      ],
+      standardOptionId: "schweigen",
+      fristSpieltage: 1,
+    };
+  },
+};
+
+/** Das groesste Talent ohne Vertrag bei uns (hoechstens 19 Jahre), fuer alle Klubs dasselbe. */
+export function wunderkindDerSaison(gameState: GameState): { player: Player; alter: number; wo: string } | null {
+  const gebunden = new Set(gameState.rosters.map((r) => r.playerId));
+  const ausland = new Map((gameState.schattenWelt?.teams ?? []).flatMap((t) => (t.spieler ?? []).map((v) => [v.p, t.k] as const)));
+  const potenzial = new Map((gameState.playerPotential ?? []).map((r) => [r.playerId, r.hiddenPotentialScore]));
+  let bester: { player: Player; alter: number; wo: string; wert: number } | null = null;
+  for (const player of gameState.players) {
+    if (gebunden.has(player.id)) continue;
+    const wert = potenzial.get(player.id);
+    if (wert == null) continue;
+    if (bester && (wert < bester.wert || (wert === bester.wert && player.id > bester.player.id))) continue;
+    const alter = alterVonSpieler(gameState, player.id);
+    if (alter == null || alter > 19) continue;
+    const k = ausland.get(player.id);
+    bester = { player, alter, wert, wo: k ? `in ${gebietName(k)}` : "unter den Vereinslosen" };
+  }
+  return bester;
+}
+
+const L08: EreignisVorlage = {
+  nr: "L08",
+  ebene: "liga",
+  absender: "liga_zeitung",
+  art: "brief",
+  charakter: [],
+  baue: (ctx) => {
+    const w = wunderkindDerSaison(ctx.gameState);
+    if (!w) return null;
+    return {
+      spielerId: w.player.id,
+      titel: "Ein Wunderkind macht die Runde",
+      text: [
+        `In den Gerüchten fällt seit Tagen derselbe Name: ${w.player.name}, ${w.alter} Jahre alt und derzeit ${w.wo}. Wer dabei war, spricht von einer Begabung, wie man sie selten sieht.`,
+        "Ob das stimmt, weiß noch niemand. Alle Klubs hören heute dieselbe Geschichte.",
+      ],
+      kacheln: [
+        { label: "Alter", wert: String(w.alter) },
+        { label: "Zu finden", wert: w.wo },
+      ],
+      optionen: [
+        { id: "merken", label: "Auf die Merkliste setzen", detail: "Ihr behaltet den Namen im Blick. Das kostet nichts.", folgen: [{ art: "merken", spielerIds: [w.player.id], wer: w.player.name }] },
+        { id: "ignorieren", label: "Ignorieren", detail: "Gerüchte gibt es viele.", folgen: [] },
+      ],
+      standardOptionId: "ignorieren",
+    };
+  },
+};
+
+export const LIGA_WELT_VORLAGEN = { L08, L11, L13, L19 } as const;
+
+/* ---------- Welt ---------- */
+
+/** Wann eine Welt-Meldung kommen darf: Saisonstart, nach der Saisonmitte oder bei Anlass. */
+export type WeltFenster = "start" | "mitte" | "anlass";
+export type WeltMeldung = { nr: string; fenster: WeltFenster[]; baue: (ctx: EreignisKontext) => EreignisBrief | null };
+
+/** Mittel der Prognose fuer die uebernaechste Saison und danach. */
+export function ausblickVon(faktoren: ReadonlyArray<{ horizonIndex: number; factor: number }>): number | null {
+  const spaeter = faktoren.filter((f) => f.horizonIndex >= 2);
+  return spaeter.length ? spaeter.reduce((s, f) => s + f.factor, 0) / spaeter.length : null;
+}
+
+const W03: WeltMeldung = {
+  nr: "W03",
+  fenster: ["start"],
+  baue: ({ gameState }) => {
+    const seasonId = gameState.seasonState.seasonId;
+    const vorher = gameState.seasonState.ereignisBuch?.ausblickVorsaison;
+    const jetzt = ausblickVon((gameState.seasonState.seasonEconomyFactors ?? []).filter((f) => f.seasonId === seasonId));
+    if (jetzt == null || vorher?.seasonId !== seasonId || jetzt >= 1 === vorher.wert >= 1) return null;
+    const gut = jetzt >= 1;
+    return {
+      titel: gut ? "Der Ausblick hellt sich auf" : "Der Ausblick trübt sich ein",
+      text: [
+        gut
+          ? `Die Analysten haben ihre Meinung geändert. Für die Jahre ab der übernächsten Saison erwarten sie jetzt wieder gute Geschäfte, im Mittel mit einem Weltfaktor von ${zahl2(jetzt)}.`
+          : `Die Analysten haben ihre Meinung geändert. Für die Jahre ab der übernächsten Saison erwarten sie jetzt schwächere Geschäfte, im Mittel mit einem Weltfaktor von ${zahl2(jetzt)}.`,
+        "Das ist eine Prognose. Sie kann sich wieder ändern.",
+      ],
+      kacheln: [
+        { label: "Ausblick vorher", wert: zahl2(vorher.wert) },
+        { label: "Ausblick jetzt", wert: zahl2(jetzt) },
+      ],
+      optionen: [zuKenntnis],
+      standardOptionId: "kenntnis",
+    };
+  },
+};
+
+const W08: WeltMeldung = {
+  nr: "W08",
+  fenster: ["start"],
+  baue: ({ gameState, seasonId }) => {
+    const vorsaison = gameState.schattenWelt?.wertung?.vorsaison;
+    if (!vorsaison || vorsaison.saison !== parseSeasonNumber(seasonId) - 1) return null;
+    const meister = STAMM.filter((s, i) => s.ligaStufe === 1 && vorsaison.platz[i] === 1);
+    if (!meister.length) return null;
+    return {
+      titel: "Die Meister der Welten stehen fest",
+      text: [
+        `Auch in den Auslandsligen ist die Saison vorbei. ${aufzaehlung(meister.map((m) => `In ${gebietName(m.kontinent)} holte ${m.name} den Titel`))}.`,
+      ],
+      kacheln: meister.slice(0, 3).map((m) => ({ label: `Meister in ${gebietName(m.kontinent)}`, wert: m.name })),
+      optionen: [zuKenntnis],
+      standardOptionId: "kenntnis",
+    };
+  },
+};
+
+const W09: WeltMeldung = {
+  nr: "W09",
+  fenster: ["anlass"],
+  baue: ({ gameState, seasonId }) => {
+    const saison = parseSeasonNumber(seasonId);
+    const schuld = (t: { kredite?: Array<{ rest: number; saison?: number }> }) => (t.kredite ?? []).filter((k) => (k.saison ?? 0) >= saison - 1).reduce((s, k) => s + k.rest, 0);
+    const klub = [...(gameState.schattenWelt?.teams ?? [])].filter((t) => schuld(t) > 0).sort((a, b) => schuld(b) - schuld(a) || a.id.localeCompare(b.id))[0];
+    const stamm = klub ? klubStamm(klub.id) : null;
+    if (!klub || !stamm) return null;
+    const rating = new Map(gameState.players.map((p) => [p.id, p] as const));
+    const beste = (klub.spieler ?? [])
+      .map((v) => rating.get(v.p))
+      .filter((p): p is Player => !!p)
+      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.id.localeCompare(b.id))
+      .slice(0, 3);
+    if (!beste.length) return null;
+    const namen = aufzaehlung(beste.map((p) => p.name));
+    return {
+      titel: `${stamm.name} braucht Geld`,
+      text: [
+        `Der Klub ${stamm.name} aus ${gebietName(stamm.kontinent)} musste sich Geld von der Bank leihen. In solchen Lagen wird oft auch über die besten Spieler geredet.`,
+        `Die stärksten im Kader sind derzeit ${namen}. Über Preise ist nichts bekannt.`,
+      ],
+      kacheln: [
+        { label: "Klub", wert: stamm.name },
+        { label: "Gebiet", wert: gebietName(stamm.kontinent) },
+      ],
+      optionen: [
+        { id: "merken", label: "Die drei Spieler merken", detail: `${namen} kommen auf deine Merkliste.`, folgen: [{ art: "merken", spielerIds: beste.map((p) => p.id), wer: "Drei Spieler" }] },
+        { id: "ignorieren", label: "Ignorieren", detail: "Das ist nicht eure Sorge.", folgen: [] },
+      ],
+      standardOptionId: "ignorieren",
+    };
+  },
+};
+
+/** Nur die frische Ankuendigung nach der Saisonmitte: zum Saisonstart ist der Spieler schon wiedergeboren und traegt neue Werte. */
+const W12: WeltMeldung = {
+  nr: "W12",
+  fenster: ["mitte"],
+  baue: ({ gameState, seasonId }) => {
+    const buch = gameState.seasonState.karriereBuch;
+    if (!buch || buch.saison !== parseSeasonNumber(seasonId)) return null;
+    const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
+    // Nur echte Groessen: unter den besten 100 Spielern der Welt.
+    const schwelle = gameState.players.map((p) => p.rating ?? 0).sort((a, b) => b - a)[Math.min(99, gameState.players.length - 1)] ?? 0;
+    const legende = buch.entscheidungen
+      .filter((e) => e.ende && e.auslandKlubId && klubStamm(e.auslandKlubId))
+      .map((e) => ({ e, p: spielerVon.get(e.playerId) }))
+      .filter((x) => x.p && (x.p.rating ?? 0) >= schwelle)
+      .sort((a, b) => (b.p!.rating ?? 0) - (a.p!.rating ?? 0) || a.p!.id.localeCompare(b.p!.id))[0];
+    if (!legende) return null;
+    const stamm = klubStamm(legende.e.auslandKlubId!)!;
+    const name = legende.p!.name;
+    return {
+      spielerId: legende.e.playerId,
+      titel: `${name} hört nach der Saison auf`,
+      text: [`${name} von ${stamm.name} hat angekündigt, nach dieser Saison die Karriere zu beenden. In ${gebietName(stamm.kontinent)} wird man diesen Namen lange nicht vergessen.`],
+      kacheln: [
+        { label: "Alter", wert: String(legende.e.alter) },
+        { label: "Klub", wert: stamm.name },
+      ],
+      optionen: [zuKenntnis],
+      standardOptionId: "kenntnis",
+    };
+  },
+};
+
+export const WELT_MELDUNGEN: Record<string, WeltMeldung> = { W03, W08, W09, W12 };

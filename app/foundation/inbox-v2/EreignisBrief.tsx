@@ -27,7 +27,7 @@ function ligaAntworten(gameState: GameState, eintrag: EreignisEintrag) {
   const laenge = gameState.season.matchdayIds?.length || 20;
   const haelfte = (t: number) => (t <= Math.floor(laenge / 2) ? 1 : 2);
   const gleiche = ereignisEintraege(gameState).filter(
-    (e) => e.katalogNr === eintrag.katalogNr && e.seasonId === eintrag.seasonId && haelfte(e.spieltag) === haelfte(eintrag.spieltag) && e.antwort,
+    (e) => e.katalogNr === eintrag.katalogNr && !e.nachtrag && e.seasonId === eintrag.seasonId && haelfte(e.spieltag) === haelfte(eintrag.spieltag) && e.antwort,
   );
   const jeOption = (eintrag.optionen ?? []).map((o) => ({ id: o.id, label: o.label, zahl: gleiche.filter((e) => e.antwort!.optionId === o.id).length }));
   return { summe: gleiche.length, jeOption };

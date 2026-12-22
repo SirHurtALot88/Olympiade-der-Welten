@@ -681,7 +681,7 @@ export default function PostfachModern({
     const laenge = gameState.season.matchdayIds?.length || 20;
     const haelfte = halbserieVon(aktuellerSpieltag(gameState), laenge);
     const saison = aktuelleSaisonId(gameState);
-    const eigene = ereignisEintraege(gameState).filter((e) => e.teamId === aktivesTeamId && e.seasonId === saison && halbserieVon(e.spieltag, laenge) === haelfte);
+    const eigene = ereignisEintraege(gameState).filter((e) => e.teamId === aktivesTeamId && e.seasonId === saison && !e.nachtrag && halbserieVon(e.spieltag, laenge) === haelfte);
     return (
       [
         ["spieler", "Spieler"],

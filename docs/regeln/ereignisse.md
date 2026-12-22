@@ -12,12 +12,15 @@ Katalog und Mockup: `docs/design/ereignis-katalog-21-12.md`, `public/mockups/ere
 ## Regeln
 
 - **Nur neue Spiele**, Rückweg `OLY_EREIGNISSE=alt`. Abfrage nur `ereignisseAktivFuer(gameState)`.
-- **Wertung und Spielerwerte bleiben unberührt.** Erlaubte Hebel: Kasse, Moral, Vorstandsvertrauen, Fans, Vormerken, Zusage.
+- **Wertung und Spielerwerte bleiben unberührt.** Erlaubte Hebel: Kasse, Moral, Vorstandsvertrauen, Fans, Vormerken, Zusage, Beziehung, Merkliste.
 - **Gezeigt = gebucht:** Was an einer Antwort steht, passiert genau so. Texte versprechen nichts, was keine Mechanik einlöst; Zahlen kommen aus dem Spielstand.
 - **Geld wird genau einmal gebucht** und steht im Ereignisbuch; Kontoauszug und GuV lesen es von dort.
 - **Takt:** je Team und Halbserie ein Spieler-, ein Team- und ein Liga-Brief, höchstens ein neuer je Spieltag und zwei offene. Frist zwei Spieltage, dann gilt die Standardantwort.
 - **Börsen-Briefe** (W01, W02) kommen nur zum Saisonstart mit dem echten Weltfaktor. Ein Einbruch mitten in der Saison (W05) bleibt gesperrt.
 - **Welt-Briefe** sind Pflicht: keine Frist, „Weiter“ ist gesperrt, „Alle gelesen“ lässt sie aus. KI-Teams und delegierte Bereiche (`ereignisse`) antworten sofort und halten niemanden auf.
+- **Ein Welt-Brief je Spieltag** (`lib/ereignisse/takt-liga-welt.ts`): alle fälligen Meldungen stehen zusammen, mit höchstens einer Entscheidung. Höchstens drei je Saison (Start, nach der Mitte, ein Anlass), keine Meldung zweimal.
+- **Liga-Lagen:** je Halbserie genau eine, für alle Klubs dieselbe, je Saison jede höchstens einmal.
+- **Nachträge** (zweite Rate, Rückfluss aus dem Liga-Topf, Ausgang eines Duells) sind eigene Berichte und zählen nicht als Brief (`nachtrag`).
 - **Gewöhnung statt Deckel:** dieselbe Geste wirkt beim zweiten Mal halb, ab dem dritten Mal ein Viertel.
 
 ## Charakter und Wichtigkeit
@@ -48,6 +51,23 @@ Je Zelle: Ergänzung / Stammspieler / Star.
 S03 „Einsätze zusagen“: Moral +5 sofort, gehalten +3, gebrochen −8 / −10 / −14.
 
 Zum Vergleich L18: „Stand bezahlen“ bringt Fans +3 % für 0,5 C, „Absagen“ Fans −2 %. Zwei Stars bringen also bis zu +5 %, kosten bei zwei Unwilligen aber zusammen 24 Moral.
+
+## Liga-Lagen und Welt-Meldungen
+
+Vorlagen in `lib/ereignisse/katalog-liga-welt.ts`.
+
+| Nr. | Worum es geht | Antworten und Folgen |
+|---|---|---|
+| L08 | Ein Wunderkind (höchstens 19, ohne Vertrag bei uns) macht die Runde | Merken (Merkliste) oder ignorieren |
+| L11 | Bücherprüfung, höchstens jede zweite Saison | 1 C sofort, zweimal 0,55 C oder Einspruch (0,3 C Gebühr, 0,5 C, Vertrauen −0,1). Alles geht zu gleichen Teilen an alle zurück, sobald alle geantwortet haben. Zahlen ist Pflicht, auch bei leerer Kasse. |
+| L13 | Hitzewelle, nur erste Halbserie und nur mit Fans | Freigetränke (0,3 C an die Stadt, Fans +2 %) oder nichts (Fans −2 %) |
+| L19 | Kampfansage des nächsten Gegners, Frist ein Spieltag | Zurücksticheln (Moral +2, Fans +1 %), auf dem Platz antworten (mehr Punkte am Spieltag: Moral +4, Fans +2 %; weniger: Moral −2) oder schweigen |
+| W03 | Der Ausblick wechselt die Seite (Weltfaktor ab der übernächsten Saison), Saisonstart | nur Nachricht |
+| W08 | Meister der Auslandsligen, Saisonstart | nur Nachricht |
+| W09 | Ein Auslandsklub braucht Geld | die drei stärksten Spieler merken oder nicht |
+| W12 | Eine Größe im Ausland hört nach der Saison auf, nach der Mitte | nur Nachricht |
+
+L12, L18, W01, W02 und W04 stehen in `katalog.ts`.
 
 ## Wo was liegt
 
