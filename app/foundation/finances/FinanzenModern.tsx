@@ -676,7 +676,11 @@ function BudgetsAnsicht({
               </>
             ) : (
               <>
-                <Zeile l={<>Erwarteter Sponsor<small>0,92 × Anker des Vertrags</small></>} w={C(h.sponsorErwartung)} />
+                {ligageldAktiv(gameState) ? (
+                  <Zeile l={<>Sponsor und TV-Gelder, Planwert<small>vorsichtig geschätzt für die Planung</small></>} w={C(h.sponsorErwartung)} />
+                ) : (
+                  <Zeile l={<>Erwarteter Sponsor<small>Planwert aus dem Vertrag</small></>} w={C(h.sponsorErwartung)} />
+                )}
                 <Zeile l={<>Gehalt bei Soll-Kader<small>Zielgehalt des Teams</small></>} w={C(h.zielgehalt)} />
               </>
             )}
