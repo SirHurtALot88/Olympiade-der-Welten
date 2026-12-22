@@ -272,6 +272,7 @@
     return punkte;
   }
   feldIsoAnmelden("football",{
+    aktiv:()=>!GF,   // Goal-Line-Stand (32-03) zeichnet weiter selbst
     T:27, Tmin:17, fig:1.2, daempfung:5, abstand:44, versatz:46,
     mass:()=>({mx:1/fbIsoYardPx(), my:53.3/(H-100)}),
     passen:fbIsoPassen,

@@ -21,7 +21,7 @@
   //   pose(u)                null oder {sturz:true} | {angriff:Zielfigur}: was die Rechnung gerade mit dieser Figur tut (nur Bild)
   //   stellung(u)            null oder {x,y}              Leinwandpunkt, an dem die Figur GEZEIGT wird (kleine Lesbarkeits-Korrektur)
   //   marken(kr,punkte)      zuletzt, ueber allem         (Linien-Beschriftung, Staub am Kontakt, Ausrufe)
-  // Standard ist AUS (alte Ansicht). An: ?feldiso=1, localStorage "olyFeldIso"="1" oder die Sonde feldBild("iso").
+  // Standard ist AN (seit 22.12.). Rueckweg auf die alte Ansicht: ?feldiso=0, localStorage "olyFeldIso"="0" oder die Sonde feldBild("alt").
   const FELD_ISO_BUEHNEN=Object.create(null);
   function feldIsoAnmelden(d,cfg){ FELD_ISO_BUEHNEN[d]=cfg; }
   let feldIsoWunsch=null;              // Sonde/QA: "iso" | "alt" | null (= Schalter aus Adresse bzw. localStorage)
@@ -31,11 +31,16 @@
   function feldIsoGewaehlt(){
     if(feldIsoWunsch)return feldIsoWunsch==="iso";
     try{
-      if(typeof location!=="undefined"&&/[?&]feldiso=1\b/.test(location.search||""))return true;
-      return typeof localStorage!=="undefined"&&localStorage.getItem("olyFeldIso")==="1";
-    }catch(e){ return false; }
+      const q=typeof location!=="undefined"&&/[?&]feldiso=([01])\b/.exec(location.search||"");
+      if(q)return q[1]==="1";
+      return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyFeldIso")==="0");
+    }catch(e){ return true; }
   }
-  function feldIsoCfg(){ return (istFeldspiel(disc)&&feldIsoGewaehlt())?(FELD_ISO_BUEHNEN[feldspielDisc]||null):null; }
+  // cfg.aktiv() (optional): ein Format derselben Disziplin, das seine eigene Ansicht hat, bleibt dabei.
+  function feldIsoCfg(){
+    const c=(istFeldspiel(disc)&&feldIsoGewaehlt())?(FELD_ISO_BUEHNEN[feldspielDisc]||null):null;
+    return c&&(!c.aktiv||c.aktiv())?c:null;
+  }
   // "2. Versuch, noch 9 Yards" (Football in der Iso-Ansicht)
   const feldIsoDownText=(fb)=>fb.down+". Versuch, noch "+fb.toGo+(fb.toGo===1?" Yard":" Yards");
   function feldIsoBild(src){ const im=new Image(); im.src=src; return im; }
@@ -101,7 +106,7 @@
     u.vx=s.dx; u.vy=s.dy;
     if(pose&&pose.sturz){ u.vx=0; u.vy=0; if(pixelFigurBereit(u.n))u.vizSturz=true; else u.down=true; }
     if(pose&&pose.angriff){ u.vx=0; u.vy=0; u.lunge=0.1; u.tgt=pose.angriff; }
-    const c=feldIsoMass(u), k2=c<1?Object.assign({},kr,{fig:kr.fig*c}):kr;
+    const c=feldIsoMass(u)*(pose&&pose.sturz?1.15:1), k2=c!==1?Object.assign({},kr,{fig:kr.fig*c}):kr;
     try{ kernFigurZeichnen(k2,u,px,py-kr.koerperHoch,spieler); }
     finally { u.vx=alt.vx; u.vy=alt.vy; u.down=alt.down; u.vizSturz=alt.vizSturz; u.lunge=alt.lunge; u.tgt=alt.tgt; }
   }
@@ -187,10 +192,10 @@
     // Kein Knaeuel: wer nicht beteiligt ist, rueckt quer zur Spielrichtung ein Stueck aus dem Zweikampf heraus.
     if(paar.length){
       const n=Math.hypot(kr.m[2],kr.m[3])||1, qx=kr.m[2]/n, qy=kr.m[3]/n;
-      const mx=paar.reduce((a,p)=>a+p.px,0)/paar.length, my=paar.reduce((a,p)=>a+p.py,0)/paar.length, frei=66*kr.fig;
+      const mx=paar.reduce((a,p)=>a+p.px,0)/paar.length, my=paar.reduce((a,p)=>a+p.py,0)/paar.length, frei=74*kr.fig;
       for(const q of punkte){
         if(q.pose)continue;
-        const dx=q.px-mx, dy=q.py-my, d=Math.hypot(dx,dy); if(d>=frei)continue;
+        const dx=q.px-mx, dy=q.py-my, d=Math.hypot(dx,dy*(dy>0?0.75:1)); if(d>=frei)continue;   // davor (naeher an der Kamera) braucht es mehr Platz
         const seite=(dx*qx+dy*qy)<0?-1:1;
         q.px+=qx*seite*(frei-d); q.py+=qy*seite*(frei-d);
       }
@@ -205,7 +210,7 @@
       // Wer gerade im Zweikampf steht, liegt oben; wer das Paar verdecken wuerde, tritt zurueck.
       const stoert=!q.pose&&paar.some(o=>Math.abs(o.px-px)<34*kr.fig&&Math.abs(o.py-py)<44*kr.fig);
       const alpha=q.pose?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
-      dinge.push({t:q.pose?py+(q.pose.sturz?302:300):py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; feldIsoFigur(kr,q.u,px,py,true,q.pose); ctx.restore(); }});
+      dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; feldIsoFigur(kr,q.u,px,py,true,q.pose); ctx.restore(); }});
       schilder.push({x:px,y:py+15*kr.fig,text:kernKuerzel(q.u),farbe:traegt?"#ffd23a":farbe,stark:traegt});
     }
     if(ballJetzt){
@@ -213,7 +218,7 @@
       const tr=traegerId!=null?punkte.find(q=>q.u.id===traegerId):null;
       let [px,py]=kernPunkt(kr,ballJetzt.x,ballJetzt.y);
       if(tr){ px=tr.px+11*kr.fig; py=tr.py; }
-      dinge.push({t:tr&&tr.pose?py+303:py+0.4,zeichne:()=>ballJetzt.zeichne(kr,px,py,!!tr)});
+      dinge.push({t:tr&&tr.pose?py+1001:py+0.4,zeichne:()=>ballJetzt.zeichne(kr,px,py,!!tr)});
     }
     dinge.sort((a,b)=>a.t-b.t);
     for(const d of dinge)d.zeichne();
