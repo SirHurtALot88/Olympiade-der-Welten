@@ -1,4 +1,4 @@
-import { auslandKlubName, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
+import { auslandKlubName, istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
 import { saisonBildFuerSpieler } from "@/lib/training/zuwachs-quellen-spieler";
 import type { ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
@@ -2286,7 +2286,9 @@ export function buildPlayerDrawerDataFromGameState(input: {
     attributeVisibility,
   );
   // MARKTWERT-MODELL (M3): im neuen Modell zeigt das Profil den Marktwert des Betrachters (fuer alle genau, auch fremde); sonst der Vertrag wie bisher.
-  const economy = player.marktwertAnzeige ? { ...economyVertrag, marketValue: player.marktwertAnzeige.von } : economyVertrag;
+  const economyMitMw = player.marktwertAnzeige ? { ...economyVertrag, marketValue: player.marktwertAnzeige.von } : economyVertrag;
+  // AUSLANDS-DIREKTKAUF: was der Klub einst gezahlt hat, weiss niemand (sonst stuende dort der genaue Marktwert als Ersatz).
+  const economy = rosterEntry && istAuslandKlubId(rosterEntry.teamId) ? { ...economyMitMw, purchasePrice: null, purchasePriceSource: "missing_source" as const } : economyMitMw;
   // T-025: boardTrust ist eine interne AI-Bewertung (nutzt u. a. exakte marketValue/salary als
   // Input) und wird bei nicht-exakter Visibility komplett unterdrückt statt maskierter Werte
   // durchzureichen.
