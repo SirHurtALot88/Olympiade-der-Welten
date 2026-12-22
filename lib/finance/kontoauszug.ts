@@ -375,7 +375,8 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     if (e.status !== "resolved") continue;
     add(e.teamId, {
       seasonId: e.seasonId, matchdayId: null, phase: "saison", art: "sponsor_ereignis", quelle: "sponsorEvents",
-      text: `${e.sponsorName}: ${e.message}`, betrag: e.cashDelta, zeit: e.createdAt,
+      // Die Meldung nennt den Sponsor oft schon selbst ("Cisko Networking: Cisko Networking: ...", Spieltest 22.12.).
+      text: e.message.startsWith(`${e.sponsorName}:`) ? e.message : `${e.sponsorName}: ${e.message}`, betrag: e.cashDelta, zeit: e.createdAt,
     });
   }
 

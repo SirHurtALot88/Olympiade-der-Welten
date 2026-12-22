@@ -333,15 +333,15 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               {v0.stand.herleitung.tvErwartung != null ? (
                 <>
                   <div data-testid="bg-gehalt-tv"><span>TV-Gelder, erwartet</span><b className="t">{C(v0.stand.herleitung.tvErwartung, 1)}</b></div>
-                  <div data-testid="bg-gehalt-sponsor"><span>Sponsor, erwartet</span><b className="t">{C(v0.stand.herleitung.sponsorErwartung - v0.stand.herleitung.tvErwartung, 1)}</b></div>
+                  <div data-testid="bg-gehalt-sponsor"><span>Sponsor, sicher eingeplant<small>ohne Sonderziele</small></span><b className="t">{C(v0.stand.herleitung.sponsorErwartung - v0.stand.herleitung.tvErwartung, 1)}</b></div>
                 </>
               ) : v0.stand.herleitung.festeEinnahmen == null ? (
-                <div data-testid="bg-gehalt-sponsor"><span>Sponsor, erwartet</span><b className="t">{C(v0.stand.herleitung.sponsorErwartung, 1)}</b></div>
+                <div data-testid="bg-gehalt-sponsor"><span>Sponsor, sicher eingeplant<small>ohne Sonderziele</small></span><b className="t">{C(v0.stand.herleitung.sponsorErwartung, 1)}</b></div>
               ) : null}
               {v0.stand.herleitung.festeEinnahmen != null ? (
-                <div><span>Feste Einnahmen<small>{v0.stand.herleitung.draftGeldFaktor ? `mit Startgeld × ${f1(v0.stand.herleitung.draftGeldFaktor)}` : "TV-Gelder und Sponsor"}</small></span><b className="t">{C(v0.stand.herleitung.festeEinnahmen, 1)}</b></div>
+                <div><span>{v0.stand.herleitung.tvErwartung != null ? "= feste Einnahmen" : "Feste Einnahmen"}<small>{v0.stand.herleitung.draftGeldFaktor ? `mit Startgeld × ${f1(v0.stand.herleitung.draftGeldFaktor)}` : "TV-Gelder und Sponsor"}</small></span><b className="t">{C(v0.stand.herleitung.festeEinnahmen, 1)}</b></div>
               ) : null}
-              <div><span>Zielgehalt<small>Kader auf Soll-Größe</small></span><b className="t">{C(v0.stand.herleitung.zielgehalt, 1)}</b></div>
+              <div data-testid="bg-gehalt-aufschlag"><span>+ Aufschlag für den Soll-Kader<small>er kostet {C(v0.stand.herleitung.zielgehalt, 1)}</small></span><b className="t">{C(v0.stand.herleitung.tragbaresGehalt - (v0.stand.herleitung.festeEinnahmen ?? v0.stand.herleitung.sponsorErwartung), 1)}</b></div>
               <div><span>× Gehaltsquote</span><b className="t">{prozent(v0.stand.gehalt.quote)}</b></div>
               {v0.stand.kaderpflicht.zuschlagGehalt > 0.004 ? (
                 <div data-testid="bg-gehalt-kaderpflicht"><span>+ Plätze für den Kader<small>zum Marktpreis, schrumpft mit jedem Spieler</small></span><b className="t">{C(v0.stand.kaderpflicht.zuschlagGehalt, 1)}</b></div>

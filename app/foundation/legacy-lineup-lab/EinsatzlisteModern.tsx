@@ -1868,6 +1868,52 @@ export default function EinsatzlisteModern(props: Props) {
         )}
       </div>
 
+      {/* Direkt unter der Besetzung: am Ende der Spalte lag die Liste bei 1920×1080 unter dem sichtbaren Rand (Spieltest 22.12.). */}
+      <div className="elm-ab">
+        <span className="bc-gk" data-bc-tip="Die Reihenfolge achtet auch darauf, wie müde jemand ist. Die Zahl ist die echte Stärke.">Beste Kandidaten</span>
+        {topKandidaten.length === 0 ? <p style={{ color: "var(--bc-leise)", fontSize: 14 }}>Keine Kandidaten.</p> : null}
+        {topKandidaten.map((k, index) => (
+          <button key={k.id} type="button" className="elm-kand" onClick={() => klick({ typ: "spieler", id: k.id })} data-bc-tip={k.erklaerung}>
+            <span className="bc-t bc-null">{index + 1}</span>
+            <Por klasse="por" url={rosterCardByActivePlayerId.get(k.id)?.portraitUrl} name={k.name} />
+            <b>
+              <NamenLink als="span" onOpen={() => onOpenPlayer(rosterCardByActivePlayerId.get(k.id)?.id ?? k.id, k.id)} titel={`${k.name} · Spielerprofil öffnen`} testId="elm-kandidat-name">
+                {k.name}
+              </NamenLink>
+            </b>
+            <strong className="bc-t">{f1(k.wert)}</strong>
+            {kannBedienen && selections[fokusSlot.key] !== k.id ? (
+              <span
+                role="button"
+                tabIndex={0}
+                className="elm-kz__setzen"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  klick({ typ: "einsetzen", slotKey: fokusSlot.key, id: k.id });
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    klick({ typ: "einsetzen", slotKey: fokusSlot.key, id: k.id });
+                  }
+                }}
+              >
+                Einsetzen
+              </span>
+            ) : null}
+          </button>
+        ))}
+        <div className="elm-akt">
+          {fokusBesetzer && kannBedienen ? (
+            <button type="button" className="bc-btn bc-btn--klein" onClick={() => onClearSlot(fokusSlot.key)}>Platz leeren</button>
+          ) : null}
+          {fokusKarte?.id ? (
+            <button type="button" className="bc-btn bc-btn--klein" onClick={() => onOpenPlayer(fokusKarte.id, fokusKarte.activePlayerId)}>Spielerprofil</button>
+          ) : null}
+        </div>
+      </div>
+
       <div className="elm-ab">
         <span className="bc-gk">
           <span>Was hier zählt</span>
@@ -1949,50 +1995,6 @@ export default function EinsatzlisteModern(props: Props) {
         </div>
       ) : null}
 
-      <div className="elm-ab">
-        <span className="bc-gk" data-bc-tip="Die Reihenfolge achtet auch darauf, wie müde jemand ist. Die Zahl ist die echte Stärke.">Beste Kandidaten</span>
-        {topKandidaten.length === 0 ? <p style={{ color: "var(--bc-leise)", fontSize: 14 }}>Keine Kandidaten.</p> : null}
-        {topKandidaten.map((k, index) => (
-          <button key={k.id} type="button" className="elm-kand" onClick={() => klick({ typ: "spieler", id: k.id })} data-bc-tip={k.erklaerung}>
-            <span className="bc-t bc-null">{index + 1}</span>
-            <Por klasse="por" url={rosterCardByActivePlayerId.get(k.id)?.portraitUrl} name={k.name} />
-            <b>
-              <NamenLink als="span" onOpen={() => onOpenPlayer(rosterCardByActivePlayerId.get(k.id)?.id ?? k.id, k.id)} titel={`${k.name} · Spielerprofil öffnen`} testId="elm-kandidat-name">
-                {k.name}
-              </NamenLink>
-            </b>
-            <strong className="bc-t">{f1(k.wert)}</strong>
-            {kannBedienen && selections[fokusSlot.key] !== k.id ? (
-              <span
-                role="button"
-                tabIndex={0}
-                className="elm-kz__setzen"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  klick({ typ: "einsetzen", slotKey: fokusSlot.key, id: k.id });
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    klick({ typ: "einsetzen", slotKey: fokusSlot.key, id: k.id });
-                  }
-                }}
-              >
-                Einsetzen
-              </span>
-            ) : null}
-          </button>
-        ))}
-        <div className="elm-akt">
-          {fokusBesetzer && kannBedienen ? (
-            <button type="button" className="bc-btn bc-btn--klein" onClick={() => onClearSlot(fokusSlot.key)}>Platz leeren</button>
-          ) : null}
-          {fokusKarte?.id ? (
-            <button type="button" className="bc-btn bc-btn--klein" onClick={() => onOpenPlayer(fokusKarte.id, fokusKarte.activePlayerId)}>Spielerprofil</button>
-          ) : null}
-        </div>
-      </div>
     </>
   ) : spielerWahl && spielerWertSlot ? (
     <div className="elm-ab">
