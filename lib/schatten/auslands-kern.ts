@@ -57,6 +57,8 @@ export type KaufPruefung =
 export type KaufEingabe = {
   team: SchattenTeam;
   stamm: TeamStammKurz;
+  /** Stempel `auslandBuchung`: Plan-Einnahmen aus dem Sponsor-Topf (`auslandsPlanEinnahmen`); ohne Angabe die freie Formel. */
+  einnahmenPlan?: number;
   /** Marktwert des Spielers, der kommen soll. */
   mw: number;
   /** Ablöse in C, die der Klub zahlt. */
@@ -131,7 +133,8 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
   const abgaenge: Array<number | null> = sicht.voll ? [] : [null];
   for (let i = 0; i < n; i += 1) {
     if (wertungen[i]! > mwNeu) break;
-    if (n - 1 >= KADER_MIN_UEBERSTAERKE) abgaenge.push(i);
+    // TAUSCH: gezaehlt wird nach Abgang UND Zugang (dann wieder n), sonst koennte ein voller 12er-Kader nie tauschen.
+    if (n >= KADER_MIN_UEBERSTAERKE) abgaenge.push(i);
   }
   let letzterGrund: Extract<KaufPruefung, { ok: false }>["grund"] = sicht.voll ? "kader_voll" : "kappe";
   for (const index of abgaenge) {
@@ -173,7 +176,7 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
 }
 
 export function pruefeKauf(e: KaufEingabe): KaufPruefung {
-  return pruefeKaufMitSicht(bereiteKaeufer({ team: e.team, stamm: e.stamm, mwVon: e.mwVon, unserBestes6: e.unserBestes6, bremse: e.bremse, markt: e.markt }), e.mw, e.preis, e.gehalt, e.spielerId, e.nachBedarf);
+  return pruefeKaufMitSicht(bereiteKaeufer({ team: e.team, stamm: e.stamm, mwVon: e.mwVon, unserBestes6: e.unserBestes6, bremse: e.bremse, einnahmenPlan: e.einnahmenPlan, markt: e.markt }), e.mw, e.preis, e.gehalt, e.spielerId, e.nachBedarf);
 }
 
 /**
