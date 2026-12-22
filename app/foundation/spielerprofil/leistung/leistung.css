@@ -22,7 +22,7 @@
 
 /* ---------- Gerüst ---------- */
 .spr .spl-haupt { display: grid; grid-template-columns: minmax(0, 1262fr) minmax(0, 528fr); gap: calc(var(--u) * 0.7); min-height: 0; }
-.spr .spl-rechts { display: grid; grid-template-rows: calc(var(--u) * 15) minmax(0, 1fr) auto; gap: calc(var(--u) * 0.7); min-height: 0; min-width: 0; }
+.spr .spl-rechts { display: grid; grid-template-rows: calc(var(--u) * 13) minmax(0, 1fr) auto; gap: calc(var(--u) * 0.7); min-height: 0; min-width: 0; }
 .spr .spl-unten { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: calc(var(--u) * 0.7); min-height: 0; min-width: 0; }
 .spr .spl-tafel { background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); padding: calc(var(--u) * 0.6) calc(var(--u) * 0.85) calc(var(--u) * 0.65); min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 .spr .spl-tafel > header { display: flex; align-items: baseline; gap: calc(var(--u) * 0.7); margin-bottom: calc(var(--u) * 0.4); flex: none; min-width: 0; }
@@ -131,17 +131,20 @@
 .spr .spl-s.is-heute .spl-s__nr { color: var(--bc-gold); }
 
 /* ---------- Im Kader ---------- */
-.spr .spl-rolle { flex: 1; min-height: 0; overflow: hidden auto; font-size: calc(var(--u) * 0.95); font-variant-numeric: tabular-nums; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; }
+/* Die Kaderliste endet immer nach einer ganzen Zeile (Koordinator 22.12.): die Huelle misst den Platz, `round(down)` rundet ihn auf Zeilen ab. */
+.spr .spl-rolle-huelle { flex: 1; min-height: 0; container-type: size; }
+.spr .spl-rolle { --spl-kkopf: calc(var(--u) * 1.45); --spl-kzeile: calc(var(--u) * 1.28); max-height: calc(var(--spl-kkopf) + round(down, 100cqh - var(--spl-kkopf), var(--spl-kzeile))); scroll-snap-type: y mandatory; scroll-padding-top: var(--spl-kkopf); overflow: hidden auto; font-size: calc(var(--u) * 0.95); font-variant-numeric: tabular-nums; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; }
 .spr .spl-kd { display: grid; grid-template-columns: 1.7em minmax(0, 1fr) 2.6em 3.1em 2.9em 3.5em 1.5em 1.5em 1.5em 3em; }
-.spr .spl-kz.spl-kd { position: sticky; top: 0; background: var(--bc-flaeche-1); z-index: var(--z-karte); padding-bottom: calc(var(--u) * 0.2); }
+.spr .spl-kz.spl-kd { height: var(--spl-kkopf); box-sizing: border-box; position: sticky; top: 0; background: var(--bc-flaeche-1); z-index: var(--z-karte); padding-bottom: calc(var(--u) * 0.2); }
 .spr .spl-kd.spl-kz button { padding: 0 0.2em; font-size: calc(var(--u) * 0.74); }
-.spr .spl-z.spl-kd > span { height: calc(var(--u) * 1.68); display: flex; align-items: center; justify-content: flex-end; padding: 0 0.2em; border-top: 1px solid rgba(244, 230, 196, 0.07); white-space: nowrap; min-width: 0; }
+.spr .spl-z.spl-kd { scroll-snap-align: start; }
+.spr .spl-z.spl-kd > span { height: var(--spl-kzeile); box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; padding: 0 0.2em; border-top: 1px solid rgba(244, 230, 196, 0.07); white-space: nowrap; min-width: 0; }
 .spr .spl-z.spl-kd > span.li { justify-content: flex-start; gap: calc(var(--u) * 0.35); }
 .spr .spl-z.spl-kd > span.mi { justify-content: center; padding: 0; }
 .spr .spl-z.spl-kd.is-ich > span { background: rgba(240, 195, 90, 0.09); font-weight: 700; }
 .spr .spl-z.spl-kd.is-ich > span:first-child { box-shadow: inset 2px 0 0 var(--bc-gold); }
 .spr .spl-kd .wk { font-size: 0.97em; min-width: 2.35em; }
-.spr .spl-portrait { width: calc(var(--u) * 1.3); height: calc(var(--u) * 1.3); border-radius: 50%; object-fit: cover; object-position: center 15%; flex: none; }
+.spr .spl-portrait { width: calc(var(--u) * 1.08); height: calc(var(--u) * 1.08); border-radius: 50%; object-fit: cover; object-position: center 15%; flex: none; }
 .spr span.spl-portrait { display: inline-grid; place-items: center; background: var(--bc-flaeche-3); font-size: 0.65em; font-weight: 700; }
 .spr .spl-name { display: block; min-width: 0; flex: 0 1 auto; overflow: hidden; text-align: left; }
 .spr .spl-name__t { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -174,3 +177,5 @@
 /* ---------- Hover-Karten (hängen an der Seitenwurzel) ---------- */
 .spr .bc-hk .sps-sym { width: 1.05em; height: 1.05em; vertical-align: -0.16em; }
 .spr .bc-hk .spl-ich { color: var(--bc-gold); }
+.spr .spl-einsaetze .spl-z > span:has(> .spl-ausn) { justify-content: flex-start; }
+.spr .spl-ausn { color: var(--bc-leise); font-size: 0.84em; font-weight: 500; white-space: nowrap; }

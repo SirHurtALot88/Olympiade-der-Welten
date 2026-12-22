@@ -488,6 +488,11 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
     erw: de(l.summe.erwartet),
     pp: <b>{de(l.summe.pp)}</b>,
     delta: l.summe.delta != null ? <Delta wert={l.summe.delta} /> : <Nix />,
+    // Erwartung gibt es nur fuer Einsaetze ab dem Speichern: sonst passten Erw., PP und Abstand der Summenzeile fuers Auge nicht zusammen.
+    platz:
+      l.summe.delta != null && l.kopf.erwartung && l.kopf.erwartung.ohneErwartung > 0 ? (
+        <span className="spl-ausn">{`aus ${l.kopf.erwartung.von} ${l.kopf.erwartung.von === 1 ? "Einsatz" : "Einsätzen"}`}</span>
+      ) : null,
     karte: l.summe.karten ? `${l.summe.karten} ×` : <Nix />,
     support: l.summe.supportGegeben + l.summe.supportBekommen > 0 ? `${l.summe.supportGegeben} · ${l.summe.supportBekommen}` : <Nix />,
     ppg: de(l.summe.pp),

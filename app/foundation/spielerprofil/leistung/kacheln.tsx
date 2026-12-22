@@ -94,7 +94,7 @@ export function baueKacheln(l: SaisonLeistung, name: string, label: (disziplinId
       id: "erwartung",
       titel: "Gegen die Erwartung",
       wert: erw ? <Delta wert={erw.delta} /> : NIX,
-      klein: erw ? `${erw.darueber} von ${erw.von} darüber` : "keine Werte",
+      klein: erw ? (erw.ohneErwartung > 0 ? `aus ${erw.von} ${erw.von === 1 ? "Einsatz" : "Einsätzen"}` : `${erw.darueber} von ${erw.von} darüber`) : "keine Werte",
       hover: erw ? (
         <HoverListe
           titel="Gegen die Erwartung"
