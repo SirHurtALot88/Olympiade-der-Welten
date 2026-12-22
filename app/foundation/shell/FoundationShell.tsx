@@ -12,6 +12,7 @@ import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing"
 import FoundationTaktgeber, { type FoundationTaktgeberProps } from "@/app/foundation/shell/FoundationTaktgeber";
 import { useNavRailPinned } from "@/lib/ui/nav-rail-preference";
 import { useTooltipImBild } from "@/lib/foundation/tooltip-im-bild";
+import { useTastaturSteuerung } from "@/lib/foundation/use-tastatur-steuerung";
 import "@/components/foundation/broadcast/broadcast.css";
 import "@/components/foundation/broadcast/rahmen.css";
 
@@ -218,6 +219,9 @@ export default function FoundationShell({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [istArena, arenaVoll, arenaRahmen, verlasseArena]);
+
+  // Tastatursteuerung überall (Chris, 21.12.): Pfeile in Listen, Tab durch die Fenster der Seite.
+  useTastaturSteuerung();
 
   const spieltag = typeof currentMatchday === "number" && Number.isFinite(currentMatchday) ? currentMatchday : null;
   const saisonNr = seasonLabel?.match(/Season (\d+)/i)?.[1] ?? null;

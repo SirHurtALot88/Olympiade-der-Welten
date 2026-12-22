@@ -974,3 +974,23 @@ button.fb-chip:hover {
     color: var(--fb-creme);
   }
 }
+
+/* TASTATURSTEUERUNG (Chris, 21.12.): dezenter, gut sichtbarer Rahmen um das aktive Fenster. Liegt als eigene Linie über der Seite (use-tastatur-steuerung). */
+[data-tasten-fenster]:focus,
+[data-tasten-fenster]:focus-visible {
+  outline: none;
+}
+.tasten-rahmen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-hover);
+  box-sizing: border-box;
+  border: 2px solid var(--bc-gold, #f0c35a);
+  border-radius: 6px;
+  box-shadow: 0 0 10px rgba(240, 195, 90, 0.35), inset 0 0 10px rgba(240, 195, 90, 0.18);
+  pointer-events: none;
+}
+[data-tasten-zeilen] [data-tasten-wahl] {
+  box-shadow: inset 0 0 0 2px var(--bc-gold, #f0c35a);
+}

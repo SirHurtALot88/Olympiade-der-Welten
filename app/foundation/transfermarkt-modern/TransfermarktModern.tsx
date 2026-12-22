@@ -50,7 +50,7 @@ import {
   zaehleAktiveFilter,
   type WeitereFilter,
 } from "@/lib/market/transfermarkt-weitere-filter";
-import { nameKlickAuswahlUndProfil, useListenTasten } from "@/app/foundation/shared/klickregel";
+import { nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { KasseBlock, MeinKaderListe, WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
 import { baueKasseMarkt, kandidatSpanne, type EigenerSpieler, type KandidatEintrag, type KasseAnsicht } from "@/app/foundation/shared/mein-kader-daten";
@@ -77,6 +77,7 @@ import "./transfermarkt-modern.css";
 import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 import { PassendText } from "@/components/foundation/PassendText";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
+import { tastenBereich, tastenListe, tastenReiter } from "@/lib/foundation/tastatur-fenster";
 
 export type { TransfermarktModernProps } from "./tm-typen";
 
@@ -477,19 +478,6 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     setPins((alt) => (alt.includes(id) ? alt.filter((x) => x !== id) : alt.length >= 3 ? [...alt.slice(1), id] : [...alt, id]));
   }
 
-  // Tastatur: ↑/↓ bewegt die Auswahl in der Liste, Enter öffnet das Profil. Gekauft wird nie per Taste.
-  const sichtbareIds = useMemo(() => sichtbar.map((z) => z.item.playerId), [sichtbar]);
-  useListenTasten({
-    ids: sichtbareIds,
-    gewaehlt: fokus?.item.playerId ?? null,
-    waehle: (id) => {
-      const z = sichtbar.find((x) => x.item.playerId === id);
-      if (z) waehle(id, z.item.name);
-    },
-    profil: profilOeffnen,
-    aktiv: ansicht === "markt" && dialog == null,
-  });
-
   // ---------------------------------------------------------------- Geld
   const teamGehalt = feed.teamContext?.teamSalary ?? null;
   const kader = feed.teamContext?.rosterCount ?? null;
@@ -603,7 +591,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       {profilId ? null : (
       <FoundationBandSlot>
         <div className="tmk-bs" data-testid="tm-bandslot">
-          <nav className="tmk-bs-reiter" aria-label="Transfermarkt-Ansichten">
+          <nav className="tmk-bs-reiter" aria-label="Transfermarkt-Ansichten" {...tastenReiter()}>
             {(
               [
                 ["markt", "Markt"],
@@ -647,7 +635,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 onAktion={props.onVorstandAktion}
               />
             </section>
-            <section className="pan voll" id="g-stark" aria-label="Kaderstärke je Disziplin">
+            <section className="pan voll" id="g-stark" aria-label="Kaderstärke je Disziplin" {...tastenBereich()}>
               <div className="pk"><h2>Kaderstärke</h2><span className="sp" />
                 <span className="sortwahl" role="group" aria-label="Ansicht der Kaderstärke" data-testid="tm-staerke-ansicht">
                   <button type="button" className={staerkeAnsicht === "kader" ? "an" : ""} aria-pressed={staerkeAnsicht === "kader"} title="Meine Kaderstärke je Disziplin, mit Wirkung des gewählten Spielers" onClick={() => setStaerkeAnsicht("kader")} data-testid="tm-staerke-ansicht-kader">Kader</button>
@@ -728,7 +716,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             </section>
           </div>
 
-          <section className="pan" id="m-liste" aria-label="Markt">
+          <section className="pan" id="m-liste" aria-label="Markt" {...tastenListe('[data-testid="tm-zeile"]', { haupt: true })}>
             <div className="fl">
               <input placeholder="Name, Klasse, Rasse" value={suche} onChange={(e) => { setSuche(e.target.value); setBlatt(0); }} aria-label="Suche" data-testid="tm-suche" />
               <span className="diszi" title={fokusBedarf.text}><DisziplinIkon disciplineId={disziplin} label={disziplinNamen[disziplin]} size="1.3em" />{disziplinNamen[disziplin]}<small style={{ color: "var(--leise)" }} title="Spieltage, an denen die Disziplin drankommt, und Einsatzplätze (Slots) je Auftritt">{bedarf[disziplin] ? <>{spielplanKurz(bedarf[disziplin]).replace(/^ST /, "Spieltag ")} · <KuerzelHover kuerzel="Slots" /> {slotsKurz(bedarf[disziplin])}</> : ""}</small></span>
@@ -893,7 +881,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             </div>
           </section>
 
-          <section className="pan" id="m-fokus" aria-label="Gewählter Spieler" data-testid="tm-fokus">
+          <section className="pan" id="m-fokus" aria-label="Gewählter Spieler" data-testid="tm-fokus" {...tastenBereich()}>
             {fokus ? (
               <FokusSpieler
                 z={fokus}
