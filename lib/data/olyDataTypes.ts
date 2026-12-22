@@ -5411,6 +5411,10 @@ export type SeasonState = {
   kaderAmWechsel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAUF_ZUSAGE (22.12., lib/resolve/kauf-zusage.ts): Wechselliste der laufenden Saison. */
   kaufZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_FEHLKAUF (22.12., lib/resolve/ki-fehlkauf.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = neues Spiel mit der Regel. */
+  kiFehlkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KI_FEHLKAUF (lib/ai/ki-fehlkauf.ts): welche Klubs in dieser Saison einen Fehlkauf abgegeben haben (begrenzt die Haeufigkeit). */
+  kiFehlkaufBuch?: { seasonId: string; liste: KiFehlkaufZeile[] } | null;
   /** VEREINSLOS_SOFORT (22.12., lib/resolve/vereinslos-sofort.ts): Vertragslose auch bei geschlossenem Fenster; `ursprung: "neu"` = neues Spiel mit der Regel. */
   vereinslosSofort?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EINSATZ_BONI (22.12., lib/resolve/einsatz-boni.ts): Wechselliste der laufenden Saison. */
@@ -5810,7 +5814,7 @@ export type SeasonState = {
     seit: string | null;
     quelle: "mensch" | "ki";
     /** Nur bei KI-Eintraegen: warum (fuer den Hover). */
-    grund?: "ueberzaehlig" | "letztes-jahr" | null;
+    grund?: "ueberzaehlig" | "letztes-jahr" | "fehlkauf" | null;
     /** WUNSCHPREIS (22.12., freiwillig, C): so viel Abloese will der Manager haben. Ohne Wert: „Preis offen“, die Bieter schaetzen selbst. */
     wunschpreis?: number | null;
   }> | null;
@@ -6540,6 +6544,23 @@ export type MappingReport = {
   unknownTeamCodes: string[];
   duplicateTeamCodes: string[];
   warnings: MappingWarning[];
+};
+
+/** KI_FEHLKAUF: warum der Klub den Spieler fuer einen Fehlkauf haelt. */
+export type KiFehlkaufGrund = "sitzt" | "teuer";
+export type KiFehlkaufZeile = {
+  teamId: string;
+  playerId: string;
+  /** Gewertete Spieltage beim Urteil. */
+  spieltag: number;
+  grund: KiFehlkaufGrund;
+  /** Feste Zusage (angenommenes Angebot) oder `null`: er steht nur auf der Liste bzw. beim Vermittler. */
+  kaeuferTeamId: string | null;
+  preis: number | null;
+  /** Spieler, dem er zuletzt als Ersatz ein Angebot gemacht hat (fehlt = noch kein bezahlbares Ziel). */
+  ersatzPlayerId?: string;
+  /** So viele Ersatzangebote hat er schon gemacht. */
+  ersatzVersuche?: number;
 };
 
 export type GameState = {
