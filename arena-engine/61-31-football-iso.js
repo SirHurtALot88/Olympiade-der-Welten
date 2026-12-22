@@ -128,17 +128,10 @@
     }
     ctx.restore();
   }
-  const fbIsoSchiriFigur={n:null,id:0,side:0,hp:1,x:0,y:0,vx:0,vy:0,lunge:0,vizArt:null,vizArtProg:0};
   function fbIsoDinge(kr){
     const F=FIELD(), liste=[];
     for(const x of [F.l,F.r])liste.push({t:kernPunkt(kr,x,H/2)[1],zeichne:()=>fbIsoPfosten(kr,x)});
-    const s=fsSchiri;
-    if(s){
-      const u=fbIsoSchiriFigur; u.n=SCHIRI_FIGUR; u.x=s.x; u.y=s.y;
-      u.vizArt=s.pfiffT>0?"pfiff":null; u.vizArtProg=s.pfiffT>0?Math.min(1,(1-s.pfiffT/PFIFF_DAUER)/0.35):0;
-      const p=kernPunkt(kr,s.x,s.y);
-      liste.push({t:p[1],zeichne:()=>{ feldIsoSchatten(p[0],p[1],12*kr.fig); feldIsoFigur(kr,u,p[0],p[1]); }});
-    }
+    const schiri=feldIsoSchiriDing(kr); if(schiri)liste.push(schiri);
     return liste;
   }
 
