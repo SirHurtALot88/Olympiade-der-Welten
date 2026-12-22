@@ -242,6 +242,8 @@ export type TransparenzAttribut = {
 
 export type SpieltagsTransparenz = {
   /** Potenzial-Beschleuniger: Zerlegung des Faktors auf das Trainingsbudget (>= 1). */
+  /** Wachstumsformel: `beschleuniger.faktor` ist dann die Potenzialbremse (<= 1). */
+  formel?: boolean;
   beschleuniger: PotenzialBeschleunigerErklaerung;
   attribute: TransparenzAttribut[];
   ungebremstSumme: number;
@@ -363,11 +365,14 @@ export function berechneSpieltagsZuwachs(input: {
   // ENTFALTUNG ("neu6", A2): junge Spieler mit Luft zum Potenzial legen zusaetzlich zu; Hart > Mittel > Leicht wie das Training. Geht durch denselben Saison-Deckel.
   let entfaltungSumme = 0;
   let formelRoh: { training: number; grund: number } | null = null;
+  // Trainingszuwachs je Attribut VOR Alter und Potenzial: die Maximum-Bremse der Anzeige vergleicht damit, sonst zaehlten die Faktoren als Bremse.
+  let trainingRohJeAttribut: Partial<Record<PlayerGeneratorAttributeName, number>> | null = null;
   if (formel) {
     // Sockel statt Talentposten, dann Alter x Potenzial auf alles.
     const sockel = sockelTag(input.gameState, jetztStand, deckelJeAttribut, zuwachs);
     const summeVon = (werte: Partial<Record<PlayerGeneratorAttributeName, number>>) => Object.values(werte).reduce((a, b) => a + Math.max(0, b ?? 0), 0);
     formelRoh = { training: summeVon(zuwachs), grund: summeVon(sockel) };
+    trainingRohJeAttribut = { ...zuwachs };
     for (const [attribut, wert] of Object.entries(sockel) as Array<[PlayerGeneratorAttributeName, number]>) {
       if (wert > 0) {
         zuwachs[attribut] = (zuwachs[attribut] ?? 0) + wert;
@@ -414,7 +419,7 @@ export function berechneSpieltagsZuwachs(input: {
       amMaximum,
       ungebremst: rund(ungebremst, 4),
       gebucht,
-      verlust: rund(Math.max(0, ungebremst - gebucht), 4),
+      verlust: rund(Math.max(0, ungebremst - (trainingRohJeAttribut ? (trainingRohJeAttribut[eintrag.attribute] ?? 0) : gebucht)), 4),
       faktor: rund(faktor, 3),
       grund: amMaximum ? "maximum" : zustand === "capped" ? "limit" : zustand === "closing" ? "eng" : faktor < 0.99 ? "achse" : null,
     });
@@ -460,7 +465,11 @@ export function berechneSpieltagsZuwachs(input: {
     summe: rund(Object.values(zuwachs).reduce((a, b) => a + (b ?? 0), 0)),
     deckeBremst,
     transparenz: {
-      beschleuniger: erklaerePotenzialBeschleuniger(input.gameState, input.player),
+      // Wachstumsformel: keinen Beschleuniger mehr, das Potenzial ist eine Bremse auf den ganzen Zuwachs.
+      beschleuniger: formel
+        ? { ...erklaerePotenzialBeschleuniger(input.gameState, input.player), faktor: rund(formel.potenzial, 4), gapAccel: 1, poSteep: 1 }
+        : erklaerePotenzialBeschleuniger(input.gameState, input.player),
+      ...(formel ? { formel: true } : {}),
       attribute: transparenzAttribute,
       ungebremstSumme,
       verlustSumme,

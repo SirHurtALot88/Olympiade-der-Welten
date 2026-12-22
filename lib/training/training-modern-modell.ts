@@ -641,7 +641,8 @@ export function potenzialKurz(t: SpieltagsTransparenz | null): string | null {
 }
 
 /** Eine Zeile Regel für die Tabelle im Hover (Chris, 21.12.: kurz, tabellarisch). */
-export function potenzialRegelKurz(): string {
+export function potenzialRegelKurz(t?: SpieltagsTransparenz | null): string {
+  if (t?.formel) return "Bremse: je näher am Potenzial, desto weniger Zuwachs kommt an. Ab 8 Stärke Luft keine Bremse.";
   return "Beschleuniger, nie Bremse: viel Abstand zum Potenzial und ein hohes Potenzial lassen den Zuwachs schneller laufen.";
 }
 
@@ -653,14 +654,17 @@ export function potenzialTabelle(t: SpieltagsTransparenz | null | undefined, sta
     ["Stärke", zahlDe(b.aktuell ?? staerke ?? 0, 1)],
     ["Potenzial", zahlDe(b.potenzial, 1)],
     ["Abstand", zahlDe(b.luecke, 1)],
-    ["Faktor Abstand", `×${zahlDe(b.gapAccel)}`],
+    ...(t?.formel
+      ? ([["Potenzialbremse", `×${zahlDe(b.faktor)}`]] as Array<[string, string]>)
+      : ([["Faktor Abstand", `×${zahlDe(b.gapAccel)}`],
     ["Faktor Höhe", `×${zahlDe(b.poSteep)}`],
-    ["Gesamt", `×${zahlDe(b.faktor)}`],
+    ["Gesamt", `×${zahlDe(b.faktor)}`]] as Array<[string, string]>)),
   ];
 }
 
 export function potenzialTipp(t: SpieltagsTransparenz | null): string {
   const b = t?.beschleuniger;
+  if (t?.formel) return potenzialRegelKurz(t);
   const regel = `Potenzial wirkt nur als Beschleuniger, nie als Bremse: Je größer der Abstand zwischen Stärke und Potenzial und je höher das Potenzial, desto größer der Faktor (Abstand höchstens × ${zahlDe(ORGANIC_GAP_ACCEL_CAP)}). Je näher ein Spieler am Potenzial ist, desto kleiner der Faktor, bis × 1,00.`;
   if (!b || b.potenzial == null) return `${regel} Für diesen Spieler liegt kein Potenzial vor, es gilt × 1,00.`;
   return `${regel} Hier: Stärke ${zahlDe(b.aktuell ?? 0, 1)}, Potenzial ${zahlDe(b.potenzial, 1)}, Abstand ${zahlDe(b.luecke, 1)} ⇒ × ${zahlDe(b.gapAccel)} (Abstand) × ${zahlDe(b.poSteep)} (Höhe) = × ${zahlDe(b.faktor)}.`;

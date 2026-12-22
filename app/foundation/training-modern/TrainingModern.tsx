@@ -422,7 +422,7 @@ function TransparenzBlock({ t, rechts }: { t: SpieltagsTransparenz | null; recht
   return (
     <div className="te-trans" data-testid="training-transparenz">
       <div className="te-trans__zeile">
-        <Tipp {...(potenzialTabelle(t) ? { tabelle: { zeilen: potenzialTabelle(t)!, regel: potenzialRegelKurz() } } : { text: potenzialTipp(t) })} rechts={rechts}>
+        <Tipp {...(potenzialTabelle(t) ? { tabelle: { zeilen: potenzialTabelle(t)!, regel: potenzialRegelKurz(t) } } : { text: potenzialTipp(t) })} rechts={rechts}>
           <span className="te-gk">Potenzial</span>
         </Tipp>
         {kurz ? (
@@ -733,7 +733,7 @@ function KaderTabelle({
           <Tipp
             schlicht
             {...(potenzialTabelle(z.transparenz, z.gesamt)
-              ? { tabelle: { zeilen: potenzialTabelle(z.transparenz, z.gesamt)!, regel: potenzialRegelKurz() } }
+              ? { tabelle: { zeilen: potenzialTabelle(z.transparenz, z.gesamt)!, regel: potenzialRegelKurz(z.transparenz) } }
               : { text: `Stärke ${zahl(z.gesamt, 1)} von Potenzial ${zahl(z.potenzial, 1)}.` })}
           >
           <span className="te-pot">
