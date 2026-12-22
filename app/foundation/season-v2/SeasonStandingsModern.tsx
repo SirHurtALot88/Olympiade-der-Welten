@@ -15,6 +15,7 @@
  * Ansetzungen, Pods), D Disziplin-Matrix, E Saisonverlauf, F „Was auf dem Spiel steht" und Matchwinner.
  * NICHT gebaut (keine Datenquelle oder offen): G Zeitregler, Papierform-Prozent, Rekorde, Spieler-Form.
  */
+import { nebelStufe10 } from "@/lib/finance/nebel-kasse-filter";
 import { sponsorOhneTvGeld, tvGeldAusPosten, tvGeldVonZeile } from "@/lib/finance/season-end-guv";
 import { PassendText } from "@/components/foundation/PassendText";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
@@ -87,6 +88,10 @@ type SortKey = "rank" | "team" | "tv" | "verh" | "erg" | "points" | "pow" | "spe
 function tvGeldHinweis(z: SeasonV2StandingsRow): string {
   return tvGeldAusPosten(z.guvPosten)?.note ?? "TV-Gelder der Liga: Sockel plus Preisgeld nach Platz";
 }
+
+/** GuV fremder Teams ist nur die Mitte einer 10er-Stufe (`nebelStufe10`): dann zählt und zeigt die Stufe, nie eine genaue Zahl. */
+const guvIstStufe = (z: SeasonV2StandingsRow) => z.kasse != null && !z.kasse.exakt;
+const mitVorzeichen = (w: number) => (w > 0 ? `+${w}` : w < 0 ? `−${Math.abs(w)}` : "0");
 
 const ZAHL = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
 const zahl = (w: number | null | undefined) => (w == null || !Number.isFinite(w) ? "–" : ZAHL.format(w));
@@ -363,7 +368,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         case "salary": return z.salaryTotal ?? Number.NEGATIVE_INFINITY;
         case "gebaeude": return z.buildingCost ?? Number.NEGATIVE_INFINITY;
         case "transfer": return z.transferNet ?? Number.NEGATIVE_INFINITY;
-        case "guv": return z.guv ?? Number.NEGATIVE_INFINITY;
+        case "guv": return z.guv == null ? Number.NEGATIVE_INFINITY : guvIstStufe(z) ? nebelStufe10(z.guv) : z.guv;
         case "formRest": return formPunkteVon(z.teamId)?.remainingPositive ?? Number.NEGATIVE_INFINITY;
         // Verletzungen: weniger ist besser (Rang 1 = bester), deshalb als negativer Wert; „nicht gezählt" ganz nach hinten.
         case "injuries": return z.injuries != null && Number.isFinite(z.injuries) ? -z.injuries : Number.NEGATIVE_INFINITY;
@@ -529,6 +534,17 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     <span className={`bc-t${vorzeichen && wert != null && wert < 0 ? " bc-delta bc-minus" : ""}`}>{formatNlMoney(wert)}</span>
   );
 
+  const guvZelle = (z: Zeile) => {
+    if (z.guv == null) return <span className="bc-t">—</span>;
+    if (!guvIstStufe(z)) return <span className="bc-t"><Delta wert={z.guv} nk={1} suffix="C" /></span>;
+    const mitte = nebelStufe10(z.guv);
+    return (
+      <span className={`bc-t bc-delta bc-${mitte > 0 ? "plus" : "minus"}`} data-testid="ssm-guv-spanne" title="Fremde GuV nur als Spanne">
+        {mitVorzeichen(mitte - 5)} bis {mitVorzeichen(mitte + 5)}
+      </span>
+    );
+  };
+
   // POW/SPE/MEN/SOC: Rang je Bereich innerhalb der angezeigten Liga (Gesamt: über alle 32) -> Band 1–3 grün, 4–6 gelb, 7–10 rot.
   const bereichsRaenge = useMemo(() => {
     const basis = zeilenFuer(aktiveLiga);
@@ -561,10 +577,10 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
             ),
           } as BcTableColumn<Zeile>]
         : []),
-      ...(formSinnvoll ? [{ key: "form", kopf: "Form", breite: phone ? "76px" : schmal(64, 100), ...sk("form"), render: formZelle } as BcTableColumn<Zeile>] : []),
+      ...(formSinnvoll ? [{ key: "form", kopf: "Form", breite: phone ? "76px" : schmal(58, 100), ...sk("form"), render: formZelle } as BcTableColumn<Zeile>] : []),
       ...(hatFormPunkte && !phone ? [{ key: "formpkt", kopf: <span data-bc-tip="Punkte aus Formkarten">Formpkt.</span>, breite: schmal(56, 76), rechts: true, ...sk("formRest"), render: formPunkteZelle } as BcTableColumn<Zeile>] : []),
       ...(hatVerletzungen && !phone ? [{ key: "verl", kopf: <span data-bc-tip="Verletzte Spieler im Kader">Verl.</span>, breite: schmal(34, 46), rechts: true, ...sk("injuries"), render: verletzungenZelle } as BcTableColumn<Zeile>] : []),
-      ...(hatSparkline && !phone ? [{ key: "verlauf", kopf: "Verlauf", breite: schmal(52, 92), rechts: true, render: verlaufZelle } as BcTableColumn<Zeile>] : []),
+      ...(hatSparkline && !phone ? [{ key: "verlauf", kopf: "Verlauf", breite: schmal(40, 92), rechts: true, render: verlaufZelle } as BcTableColumn<Zeile>] : []),
       ...(phone ? [] : (["pow", "spe", "men", "soc"] as const).map(bereich)),
       ...(hatGegner && !phone ? [{ key: "naech", kopf: <span data-bc-tip="Nächster Gegner">Nä.</span>, breite: schmal(24, 40), render: gegnerZelle } as BcTableColumn<Zeile>] : []),
       ...(hatWertung && !phone ? [{ key: "abst", kopf: <span data-bc-tip="Abstand zum Tabellenführer in Punkten">Abst.</span>, breite: schmal(36, 50), rechts: true, ...sk("abst"), render: abstandZelle } as BcTableColumn<Zeile>] : []),
@@ -589,7 +605,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         { key: "salary", kopf: "Gehälter", breite: schmal(62, 84), rechts: true, ...sk("salary"), render: (z: Zeile) => <span data-bc-tip={kaderTip(z, "salary")}>{geld(z.salaryTotal)}</span> } as BcTableColumn<Zeile>,
         { key: "gebaeude", kopf: "Gebäude", breite: schmal(58, 76), rechts: true, ...sk("gebaeude"), render: (z: Zeile) => geld(z.buildingCost) } as BcTableColumn<Zeile>,
         { key: "transfer", kopf: "Transfers", breite: schmal(70, 84), rechts: true, ...sk("transfer"), render: (z: Zeile) => <span className="bc-t">{z.transferNet == null ? "—" : <Delta wert={z.transferNet} nk={1} suffix="C" />}</span> } as BcTableColumn<Zeile>,
-        { key: "guv", kopf: "GuV", breite: schmal(62, 84), rechts: true, ...sk("guv"), render: (z: Zeile) => <span className="bc-t">{z.guv == null ? "—" : <Delta wert={z.guv} nk={1} suffix="C" />}</span> } as BcTableColumn<Zeile>,
+        { key: "guv", kopf: "GuV", breite: schmal(80, 92), rechts: true, ...sk("guv"), render: guvZelle } as BcTableColumn<Zeile>,
       ]),
       { key: "pkt", kopf: "Pkt", breite: phone ? "52px" : schmal(30, 52), rechts: true, ...sk("points"), render: (z) => <strong className="ssm-pkt bc-t">{zahl(z.points)}</strong> },
     ];

@@ -297,6 +297,8 @@
 /* Unter 1600 px gibt auch die Teamkarte rechts etwas Breite an die Tabelle ab (22.12.). */
 @media (min-width: 1101px) and (max-width: 1600px) {
   .ssm-arbeit { grid-template-columns: minmax(0, 1fr) clamp(324px, 23vw, 368px); }
+  /* In der schmaleren Karte bricht ein langer Teamname im Duell auf zwei Zeilen um, statt mit „…“ zu enden. */
+  .ssm-sd__team b { white-space: normal; text-wrap: balance; }
 }
 /* 20 Teams je Liga (18.12.): die Zeilen teilen sich die Höhe, die der Körper hat (30 bis 46 px), statt auf 16 Zeilen gerechnet zu sein. */
 .ssm-tabelle .bc-tbl__koerper { display: flex; flex-direction: column; }
