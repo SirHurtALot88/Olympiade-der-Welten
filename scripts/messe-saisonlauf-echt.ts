@@ -416,6 +416,11 @@ async function main() {
       }
       erfasse(`s${s}-spieltag-${tage}`);
       if (tage % 5 === 0) await sichere(`s${s}-spieltag`);
+      // Mini-Probe: nach N Spieltagen aufhoeren.
+      if (opt("spieltage-max") && tage >= Number(opt("spieltage-max"))) {
+        console.log(`PROBE-ENDE nach ${tage} Spieltagen`);
+        return;
+      }
     }
     laufzeiten.push({ schritt: `S${s} ${tage} Spieltage`, sek: sek(tTage) });
 
