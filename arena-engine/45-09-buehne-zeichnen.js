@@ -36,7 +36,7 @@
     // stepFechten()/zeichneFechten() weiter unten. Aendert nichts an den verbleibenden
     // Nicht-Heben/Nicht-Schach/Nicht-Breaking/Nicht-Tennis/Nicht-Fechten-Buehnen (I-Spy/
     // Showcase/Wettessen), die ueber die jeweils eigenen Zweige unten laufen.
-    if(art.fechten){ if(fechtIsoAktiv()){ fechtIsoZeichnen(art); return; } zeichneFechten(art); return; }   // 22.12.: mit Planke-Stempel die isometrische Planke (46-10)
+    if(art.fechten){ if(fechtIsoAktiv()){ fechtIsoZeichnen(art); return; } zeichneFechten(art); return; }   // 22.12.: immer die isometrische Planke (46-10), auch ohne Planke-Stempel
     // WETTESSEN (Opus-Plan Naechste-Drei-Disziplinen 17-09, Abschnitt 3.2, D2.a): eigener
     // Zweig, exklusiv auf `art.wettessen` gegated (s. BUEHNE_ART.wettessen) — dasselbe
     // Muster wie die fuenf Zweige oberhalb. Banketttafel (bodenWettessen()) + Latz-

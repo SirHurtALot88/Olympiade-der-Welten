@@ -197,6 +197,12 @@
         klein.textContent=wettessenMinuteText();
         mitteBau.appendChild(klein);
       }
+      // FECHTEN AUF DER PLANKE: die Zahl oben zaehlt die Gefechte, in denen ein Team gerade vorn liegt -- das steht jetzt dabei
+      if(scoreTxt&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()&&!wmAnders(buehneDisc)){
+        const klein=document.createElement("small");
+        klein.textContent=done?"Gefechte gewonnen":"Gefechte vorn";
+        mitteBau.appendChild(klein);
+      }
       if(istFs){
         if(fuehrend!=null&&bbugLetzteFuehrung!=null&&fuehrend!==bbugLetzteFuehrung){
           mitte.classList.add("wechsel");
