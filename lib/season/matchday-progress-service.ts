@@ -14,6 +14,7 @@ import { fuehreAuslandsAngeboteAus } from "@/lib/schatten/auslands-angebote";
 import { schattenWertungNachSpieltag } from "@/lib/schatten/schatten-wertung-spielstand";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreKiTransferlisteAus } from "@/lib/market/transferliste-ki-service";
+import { fuehreKiFehlkaufAus } from "@/lib/ai/ki-fehlkauf";
 import { fuehreKiVermittlerAus } from "@/lib/market/spielervermittler-ki-service";
 import { fuehreKarriereEntscheidungenAus } from "@/lib/alter/karriere-ende-spieltag";
 import { fuehreVermittlerSucheAus } from "@/lib/market/spielervermittler-markt";
@@ -624,6 +625,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     fuehreKarriereEntscheidungenAus({ saveId: save.saveId, persistence });
   } catch {
     // Wie oben: der Spieltagswechsel steht bereits.
+  }
+  // KI-FEHLKAUF (22.12., lib/ai/ki-fehlkauf.ts, Stempel `kiFehlkauf`): ab einigen Spieltagen gibt ein KI-Klub einen verpickten Spieler frueh ab (Liste, fester Verkauf an einen KI-Klub, gewechselt im
+  // Fenster). Vor der Transferliste, damit er dort gleich steht. Ohne Regel ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
+  try {
+    fuehreKiFehlkaufAus({ saveId: save.saveId, persistence });
+  } catch (error) {
+    console.warn("[ki-fehlkauf] beim Abschluss uebersprungen:", error);
   }
   // TRANSFERLISTE (TL1, 19.12., Stempel `transferlisteRegel`): die KI-Teams tragen ihre Ueberzaehligen ein, hoechstens 3 je Team; nie beim Klick.
   // Ohne aktive Regel ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
