@@ -326,7 +326,7 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
     const frei = Math.max(0, planInput.economy.cash - (planInput.economy.cashBuffer ?? 0));
     const kontext = baueKiSichtKontext(gs, teamId);
     const bewertet = planInput.candidates
-      .filter((c: any) => !eigene.has(c.playerId) && c.marketValue > 0 && c.marketValue <= Math.max(10, team.cash * 1.5) && !getSoldPlayerSeasonBan({ gameState: gs, playerId: c.playerId }))
+      .filter((c: any) => !eigene.has(c.playerId) && c.marketValue > 0 && c.marketValue <= Math.max(10, team.cash * 1.5) && !getSoldPlayerSeasonBan({ gameState: gs, playerId: c.playerId, teamId }))
       .map((c: any) => ({ c, nutzen: buyUtility({ ...c, preisAbloese: 0.05 * c.marketValue }, zustand) - stopp }))
       .sort((a: any, b: any) => b.nutzen - a.nutzen || (a.c.playerId < b.c.playerId ? -1 : 1));
     const liga = (id: string) => w.eintrag.get(id)?.teamId ?? null;
