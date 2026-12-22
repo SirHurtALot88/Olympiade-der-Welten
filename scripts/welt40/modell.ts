@@ -4,6 +4,7 @@
  *
  * Echt (aus `lib/`): Entfaltung und Altersabbau (entwicklung-alter.ts), Weiterspiel-Chance und neue Lebensläufe (karriere-ende.ts, lebenslauf.ts),
  * Ablöse-Richtpreis (abloese-modell.ts), Handgeld (handgeld.ts), Apron (apron-service.ts). Start: Messlauf 7, Saison 2 (start-lauf7.json).
+ * Mit `reineAttribute` (Nachlauf) ist die eine Zahl je Spieler der Schnitt der zwölf Attribute, gewachsen nach der Kurve aus PR #2950 (wachstums-kurve.ts, Kopie).
  * Annahme: alles in `Regeln` und die Fan-Einnahmen, Gebäude, Transfer-Verhalten der KI. Stärke ist EINE Zahl je Spieler (alte Skala), Ausgabe auf der Spiel-Skala.
  *
  * Aufruf über `scripts/welt40/lauf.ts`.
@@ -22,6 +23,7 @@ import {
   entfaltungSaisonNetto,
   NETTO_JE_GESAMTWERT,
 } from "@/lib/training/entwicklung-alter";
+import { kurvenWeich, wachstumsZiel } from "@/scripts/welt40/wachstums-kurve";
 
 export const LAENDER = ["OLY", "AUR", "SOL", "BRU", "VES"] as const;
 export type Land = (typeof LAENDER)[number];
@@ -74,6 +76,14 @@ export type Regeln = {
   faktoren: number[];
   /** Apron-Linien (Vielfache des Liga-Medians). */
   apron: [number, number];
+  /** Stärke = Schnitt der zwölf Attribute, Wachstum nach der Kurve aus #2950, Wiedergeborene mit Anteil ihres Datenbank-Schnitts. */
+  reineAttribute: boolean;
+  /** Faktor auf den ungebremsten Zuwachs im Nachlauf (Trainingsmenge). Geeicht am Modell von #2950. */
+  trainingsMenge: number;
+  /** Auslandsklubs bieten auf unsere Spieler bis so viel über Richtpreis und suchen diesen Anteil ihrer Stichprobe bei uns. */
+  auslandBieten: { bis: number; anteilUns: number } | null;
+  /** Marktwert ist relativ zur Welt (im Spiel aus Rängen): sinkt oder steigt der Weltschnitt, bleibt die Verteilung der Marktwerte gleich. */
+  mwRelativ: boolean;
 };
 
 const basis: Omit<Regeln, "name"> = {
@@ -100,6 +110,10 @@ const basis: Omit<Regeln, "name"> = {
   bauErtrag: 0.6,
   faktoren: [],
   apron: [1.15, 1.35],
+  reineAttribute: false,
+  trainingsMenge: 1,
+  auslandBieten: null,
+  mwRelativ: false,
 };
 
 export const REGELN_ALT: Regeln = { name: "alt", ...basis };
@@ -144,6 +158,11 @@ export type Spieler = {
   mwRest: number;
   mw: number;
   zusatz: number;
+  /** Nur im Nachlauf: Gesamtwert minus reinem Schnitt (heute und nach der Wiedergeburt) und Grundwerte der Datenbank. */
+  versatz: number;
+  versatzNeu: number;
+  grund: number;
+  grundMittel: number;
 };
 export type Klub = {
   nr: number;
@@ -158,7 +177,7 @@ export type Klub = {
   meister: number;
 };
 
-export type Start = { saison: number; anker: { alt: number[]; neu: number[] } | null; klubs: Array<{ id: string; land: string; liga: number; kasse: number }>; namen: string[]; spieler: unknown[][] };
+export type Start = { saison: number; anker: { alt: number[]; neu: number[]; faktor?: number } | null; klubs: Array<{ id: string; land: string; liga: number; kasse: number }>; namen: string[]; spieler: unknown[][] };
 
 export function ladeStart(pfad = "scripts/welt40/start-lauf7.json"): Start {
   return JSON.parse(fs.readFileSync(pfad, "utf8"));
@@ -261,6 +280,15 @@ export type SaisonWert = {
   staerkeWelt: number;
   spitzeWelt: number;
   mwSumme: number;
+  /** Nach der Entwicklung der Saison, nur im Nachlauf sinnvoll: höchster Schnitt der Welt, Spieler ab 70 / 75 und über 80. */
+  hoechster: number;
+  ab70: number;
+  ab75: number;
+  ueber80: number;
+  /** Wechsel mit Ablöse von uns ins Ausland und zurück, und was dabei unterm Strich an Ablöse zu uns fließt. */
+  unsInsAusland: number;
+  auslandZuUns: number;
+  abloeseZuUns: number;
   /** Geldfluss der Saison über alle 200 Klubs (Ablösen heben sich auf). */
   fluss: Fluss;
   /** Prüfsumme: Kasse minus Schulden neu gegen alt plus Fluss, sollte 0 sein. */
@@ -276,21 +304,34 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
   const u = rng(seed * 7919 + 17);
   const wetter = rng(seed * 104729 + 3);
   const normal = () => Math.sqrt(-2 * Math.log(Math.max(1e-12, u()))) * Math.cos(2 * Math.PI * u());
-  const spielSkala = AUF_SPIEL(start);
+  const rein = regeln.reineAttribute;
+  if (rein && !start.anker) throw new Error("Nachlauf braucht den Skala-Anker im Startstand");
+  const skala = rein ? start.anker!.faktor ?? 1 : 1;
+  const spielSkala = rein ? (x: number) => x : AUF_SPIEL(start);
+  /** Alter Gesamtwert (dort steht das Potenzial): im Nachlauf aus Schnitt plus Versatz zurückgerechnet, sonst die Stärke selbst. */
+  const alterWert = (s: { staerke: number; versatz: number }) => (rein ? interpoliere(s.staerke + s.versatz, start.anker!.neu, start.anker!.alt) : s.staerke);
+  const lueckeVon = (s: { staerke: number; versatz: number; potenzial: number }) => Math.max(0, s.potenzial - alterWert(s));
   // Kein Attribut geht über 99, also auch die Stärke (alte Skala) nicht über den Wert, der auf der Spiel-Skala 99 ergibt.
-  const staerkeGrenze = start.anker ? interpoliere(99, start.anker.neu, start.anker.alt) : 99;
+  const staerkeGrenze = !rein && start.anker ? interpoliere(99, start.anker.neu, start.anker.alt) : 99;
   const spalte = Object.fromEntries(start.namen.map((n, i) => [n, i]));
   const klubNr = new Map(start.klubs.map((k, i) => [k.id, i]));
   const klubs: Klub[] = start.klubs.map((k, i) => ({ nr: i, id: k.id, land: k.land as Land, liga: k.liga as 1 | 2, kasse: k.kasse, kredit: 0, bau: 0, raenge: [], kader: [], meister: 0 }));
   const roh = start.spieler.map((z) => Object.fromEntries(start.namen.map((n) => [n, z[spalte[n]!]])) as any);
-  const mwModell = passeMwAn(roh);
+  for (const x of roh) {
+    if (!rein) continue;
+    // Potenzial-Lücke in der alten Skala behalten, Stärke auf den reinen Schnitt umstellen.
+    const luecke = Math.max(0, x.potenzial - x.staerke);
+    x.staerke = x.schnitt;
+    x.luecke = luecke;
+  }
+  const mwModell = passeMwAn(rein ? roh.map((x) => ({ staerke: x.staerke, alter: x.alter, potenzial: x.staerke + x.luecke, mw: x.mw })) : roh);
   const spieler: Spieler[] = roh.map((r) => {
     const s: Spieler = {
       id: r.id,
       klub: r.klub ? klubNr.get(r.klub) ?? -1 : -1,
       alter: r.alter,
       staerke: r.staerke,
-      potenzial: Math.max(r.staerke, r.potenzial),
+      potenzial: rein ? r.potenzial : Math.max(r.staerke, r.potenzial),
       entwicklung: r.entwicklung,
       verlauf: r.verlauf,
       abbauStart: r.abbauStart,
@@ -301,14 +342,34 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
       mwRest: 0,
       mw: r.mw,
       zusatz: 0,
+      versatz: r.versatz ?? 0,
+      versatzNeu: r.versatzNeu ?? 0,
+      grund: r.grund ?? 0,
+      grundMittel: r.grundMittel ?? 0,
     };
-    s.mwRest = klemme(Math.log(Math.max(0.3, r.mw)) - Math.log(mwModell(s.staerke, s.alter, Math.max(0, s.potenzial - s.staerke))), -0.5, 0.5);
+    s.mwRest = klemme(Math.log(Math.max(0.3, r.mw)) - Math.log(mwModell(s.staerke, s.alter, lueckeVon(s))), -0.5, 0.5);
     return s;
   });
   for (const s of spieler) if (s.klub >= 0) klubs[s.klub]!.kader.push(s);
   const potMittel = mittel(spieler.map((s) => s.potenzial));
-  const neuerMw = (s: Spieler) => {
-    s.mw = klemme(mwModell(s.staerke, s.alter, Math.max(0, s.potenzial - s.staerke)) * Math.exp(s.mwRest), 0.5, 250);
+  const startStaerken = spieler.map((s) => s.staerke).sort((a, b) => a - b);
+  /** Alle Marktwerte neu; relativ: die Stärke zählt nach ihrem Platz in der heutigen Welt, gemessen an der Start-Welt. */
+  const neueMarktwerte = () => {
+    const heute = regeln.mwRelativ ? spieler.map((s) => s.staerke).sort((a, b) => a - b) : null;
+    for (const s of spieler) {
+      let x = s.staerke;
+      if (heute) {
+        let lo = 0;
+        let hi = heute.length;
+        while (lo < hi) {
+          const m = (lo + hi) >> 1;
+          if (heute[m]! < s.staerke) lo = m + 1;
+          else hi = m;
+        }
+        x = startStaerken[Math.min(startStaerken.length - 1, lo)]!;
+      }
+      s.mw = klemme(mwModell(x, s.alter, lueckeVon(s)) * Math.exp(s.mwRest), 0.5, 250);
+    }
   };
 
   const ligen = LAENDER.flatMap((land) => ([1, 2] as const).map((liga) => ({ land, liga, id: `${land}${liga}` })));
@@ -419,6 +480,9 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
 
   let wechselMitAbloese = 0;
   let wechselFrei = 0;
+  let unsInsAusland = 0;
+  let auslandZuUns = 0;
+  let abloeseZuUns = 0;
   const leererFluss = (): Fluss => ({ einnahmen: 0, gehalt: 0, handgeld: 0, bau: 0, unterhalt: 0, sonstiges: 0, zinsen: 0, erlass: 0 });
   let fluss = leererFluss();
   const netto = () => summe(klubs, (k) => k.kasse - k.kredit);
@@ -432,7 +496,7 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
       const frei = spieler.filter((s) => s.klub < 0 && s.alter >= 17).sort((a, b) => b.staerke - a.staerke);
       for (const { k } of reihenfolge) {
         const kader = [...k.kader].sort((a, b) => b.staerke - a.staerke);
-        const schwelle = kader.length >= 14 ? (kader[Math.min(kader.length - 1, 9)]?.staerke ?? 0) + 1.5 : 0;
+        const schwelle = kader.length >= 14 ? (kader[Math.min(kader.length - 1, 9)]?.staerke ?? 0) + 1.5 * skala : 0;
         // Vertragslose (keine Ablöse): beim Auffüllen unter Wunschgröße.
         const freierIdx = frei.findIndex((s) => s.klub < 0 && s.staerke > schwelle && (darfKaufen(k, 0, gehaltFuer(s.mw, k.land)) || (k.land === "OLY" && kader.length < 13 && k.kasse > ruecklage(k))) && u() < 0.6);
         if (freierIdx >= 0 && kader.length < 16) {
@@ -444,10 +508,13 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
         if (u() >= regeln.kaufLust) continue;
         // Kauf bei einem anderen Klub: aus einer Stichprobe der beste bezahlbare, der besser ist als die Mitte des Kaders.
         const ziel = kader[Math.min(kader.length - 1, 5)]?.staerke ?? 0;
-        const minBesser = kader.length >= 14 ? ziel - 2 : schwelle;
+        const minBesser = kader.length >= 14 ? ziel - 2 * skala : schwelle;
+        const jagt = k.land !== "OLY" ? regeln.auslandBieten : null;
+        const unsere = jagt ? spieler.filter((s) => s.klub >= 0 && klubs[s.klub]!.land === "OLY" && s.staerke > minBesser) : [];
         let beste: { s: Spieler; preis: number } | null = null;
         for (let i = 0; i < 60; i += 1) {
-          const s = spieler[Math.floor(u() * spieler.length)]!;
+          const beiUns = jagt != null && unsere.length > 0 && u() < jagt.anteilUns;
+          const s = beiUns ? unsere[Math.floor(u() * unsere.length)]! : spieler[Math.floor(u() * spieler.length)]!;
           if (s.klub < 0 || s.klub === k.nr || s.staerke <= minBesser || (beste && s.staerke <= beste.s.staerke)) continue;
           const ab = klubs[s.klub]!;
           if (ab.kader.length <= 11 || (verkauftJe.get(ab.nr) ?? 0) >= 3) continue;
@@ -455,14 +522,26 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
           const richtpreis = abloeseKern({ marktwert: s.mw, bracketFaktor: 1, restSaisons: Math.max(0.5, s.jahre - 0.5), jahresgehalt: s.gehalt }).richtpreis;
           // Stammspieler gibt ein Klub nur gegen Aufschlag her, Klubs in Not auch ohne.
           const verlangt = richtpreis * (stammRang < 3 ? 1.3 : stammRang < 6 ? 1.12 : 1) * (ab.kredit > 0 || ab.kasse < 0 ? 0.85 : 1);
-          const bietet = richtpreis * (1 + (regeln.ueberbieten - 1) * u() + (regeln.ueberbieten - 1) * (k.kasse > 2 * gehaltSumme(k) ? 1 : 0));
-          if (bietet < verlangt || !darfKaufen(k, verlangt, gehaltFuer(s.mw, k.land))) continue;
-          beste = { s, preis: verlangt };
+          const greiftUns = jagt != null && ab.land === "OLY";
+          const bietet = greiftUns
+            ? richtpreis * (1 + jagt!.bis * u())
+            : richtpreis * (1 + (regeln.ueberbieten - 1) * u() + (regeln.ueberbieten - 1) * (k.kasse > 2 * gehaltSumme(k) ? 1 : 0));
+          // Wer unsere Spieler jagt, zahlt sein Gebot (auch über Wert), sonst gilt die Forderung.
+          const preis = greiftUns ? bietet : verlangt;
+          if (bietet < verlangt || !darfKaufen(k, preis, gehaltFuer(s.mw, k.land))) continue;
+          beste = { s, preis };
         }
         if (!beste) continue;
         const ab = klubs[beste.s.klub]!;
         ab.kasse += beste.preis;
         k.kasse -= beste.preis;
+        if (ab.land === "OLY" && k.land !== "OLY") {
+          unsInsAusland += 1;
+          abloeseZuUns += beste.preis;
+        } else if (ab.land !== "OLY" && k.land === "OLY") {
+          auslandZuUns += 1;
+          abloeseZuUns -= beste.preis;
+        }
         verkauftJe.set(ab.nr, (verkauftJe.get(ab.nr) ?? 0) + 1);
         verpflichte(k, beste.s, perz(beste.s.mw));
         wechselMitAbloese += 1;
@@ -497,6 +576,9 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
     faktor = regeln.faktoren[saison - 1] ?? Math.round((0.82 + 0.42 * wetter()) * 100) / 100;
     wechselMitAbloese = 0;
     wechselFrei = 0;
+    unsInsAusland = 0;
+    auslandZuUns = 0;
+    abloeseZuUns = 0;
     let pleiten = 0;
     let neueKredite = 0;
     fluss = leererFluss();
@@ -510,7 +592,7 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
     const rang = new Map<number, number>();
     for (const l of ligen) {
       const t = klubsIn(l.land, l.liga)
-        .map((k) => ({ k, p: mittel([...k.kader].sort((a, b) => b.staerke - a.staerke).slice(0, 6).map((s) => s.staerke)) + regeln.tabellenZufall * normal() }))
+        .map((k) => ({ k, p: mittel([...k.kader].sort((a, b) => b.staerke - a.staerke).slice(0, 6).map((s) => s.staerke)) + regeln.tabellenZufall * skala * normal() }))
         .sort((a, b) => b.p - a.p);
       t.forEach((x, i) => rang.set(x.k.nr, i + 1));
       t[0]!.k.meister += 1;
@@ -599,27 +681,33 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
     for (const k of klubs) [...k.kader].sort((a, b) => b.staerke - a.staerke).forEach((s, i) => rangImKader.set(s.id, i));
     const QUOTE = [0.78, 0.72, 0.71, 0.7, 0.6, 0.59, 0.59, 0.58, 0.57, 0.5, 0.46, 0.45, 0.33, 0.3, 0.25, 0.1];
     for (const s of spieler) {
-      const luecke = Math.max(0, s.potenzial - s.staerke);
+      const luecke = lueckeVon(s);
       let netto =
         entfaltungSaisonNetto({ alter: s.alter, entwicklung: s.entwicklung, verlauf: s.verlauf, luecke, potenzial: s.potenzial, stufe: "neu8" }) *
         (s.klub >= 0 ? einsatzFaktor(QUOTE[Math.min(15, rangImKader.get(s.id) ?? 15)]!) : 1);
       const z = normal();
       const brutto = netto + 0.3 + 0.5 * luecke + 5.5 * z * (1 + 1.5 * Math.max(0, Math.abs(z) - 1));
-      const start = bremseStart(s.alter, luecke, regeln.bremse);
-      netto = brutto <= 0 ? brutto : brutto <= start ? brutto : start + start * (Math.sqrt(1 + (2 * (brutto - start)) / start) - 1);
+      if (rein) {
+        // Ankommender Anteil und weiche Tempogrenze der Kurve (#2950); "Schnitt" ist wie im Spiel der Gesamtwert.
+        const ziel = wachstumsZiel({ schnitt: s.staerke + s.versatz, alter: s.alter, grund: s.grund, talent: s.entwicklung, potenzial: s.potenzial, skala });
+        netto = brutto <= 0 ? brutto : kurvenWeich(brutto * regeln.trainingsMenge, ziel);
+      } else {
+        const start = bremseStart(s.alter, luecke, regeln.bremse);
+        netto = brutto <= 0 ? brutto : brutto <= start ? brutto : start + start * (Math.sqrt(1 + (2 * (brutto - start)) / start) - 1);
+      }
       const abbau = altersAbbauSaisonNetto({
         alter: s.alter,
         abbauStart: s.abbauStart,
         karriereEnde: s.karriereEnde + s.zusatz,
         tempo: s.tempo,
-        gesamtwert: s.staerke,
+        gesamtwert: alterWert(s),
         streuung: altersAbbauStreuung(u()),
         stufe: "neu8",
       });
       const vorher = s.staerke;
-      let neu = s.staerke + (netto - abbau) / NETTO_JE_GESAMTWERT;
-      if (neu > vorher) neu = Math.min(neu, Math.max(vorher, s.potenzial));
-      s.staerke = klemme(neu, 10, staerkeGrenze);
+      let neu = rein ? s.staerke + ((netto - abbau) * skala) / 12 : s.staerke + (netto - abbau) / NETTO_JE_GESAMTWERT;
+      if (!rein && neu > vorher) neu = Math.min(neu, Math.max(vorher, s.potenzial));
+      s.staerke = klemme(neu, rein ? 5 : 10, staerkeGrenze);
       s.alter += 1;
       if (s.alter <= s.karriereEnde + s.zusatz) {
         deltaSumme += (s.staerke - vorher) * NETTO_JE_GESAMTWERT;
@@ -635,9 +723,11 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
       }
       // Wiedergeburt
       entferne(s);
-      const wunder = u() < 0.004;
+      const wunder = u() < (rein ? 0.03 : 0.004);
       s.potenzial = wunder ? 90 + 9 * u() : klemme(s.potenzial + 0.5 * (potMittel - s.potenzial) + 10 * (2 * u() - 1), 35, 95);
-      s.staerke = s.potenzial * (regeln.wiedergeburtStart[0] + (regeln.wiedergeburtStart[1] - regeln.wiedergeburtStart[0]) * u());
+      const anteil = regeln.wiedergeburtStart[0] + (regeln.wiedergeburtStart[1] - regeln.wiedergeburtStart[0]) * u();
+      s.staerke = (rein ? s.grundMittel : s.potenzial) * anteil;
+      if (rein) s.versatz = s.versatzNeu;
       const l = ziehVerdeckterVerlauf(u);
       s.entwicklung = l.entwicklung;
       s.verlauf = l.verlauf;
@@ -648,7 +738,7 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
       s.zusatz = 0;
       s.mwRest = 0.15 * normal();
     }
-    spieler.forEach(neuerMw);
+    neueMarktwerte();
 
     // Verträge: auslaufende verlängern oder ziehen lassen
     for (const k of klubs) {
@@ -728,6 +818,13 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
       staerkeWelt: mittel(spieler.map((s) => spielSkala(s.staerke))),
       spitzeWelt: mittel(alle.slice(0, 50)),
       mwSumme: summe(spieler, (s) => s.mw),
+      hoechster: Math.max(...spieler.map((s) => s.staerke)),
+      ab70: spieler.filter((s) => s.staerke >= 70).length,
+      ab75: spieler.filter((s) => s.staerke >= 75).length,
+      ueber80: spieler.filter((s) => s.staerke > 80).length,
+      unsInsAusland,
+      auslandZuUns,
+      abloeseZuUns,
       fluss,
       rest: netto() - nettoVorher - (fluss.einnahmen - fluss.gehalt - fluss.handgeld - fluss.bau - fluss.unterhalt - fluss.sonstiges - fluss.zinsen + fluss.erlass),
     });

@@ -50,7 +50,16 @@ for (const t of meta.schattenWelt.teams) {
 }
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
-const namen = ["id", "klub", "alter", "staerke", "potenzial", "entwicklung", "verlauf", "abbauStart", "tempo", "karriereEnde", "mw", "forderung", "gehalt", "jahre"];
+// Reine Attribute (für den Nachlauf): Grundwerte aus der Datenbank, ungestreckt.
+const ZWOELF = ["power", "health", "stamina", "intelligence", "awareness", "determination", "speed", "dexterity", "charisma", "will", "spirit", "torment"] as const;
+const mittel12 = (w: Record<string, number>) => ZWOELF.reduce((s, a) => s + (w[a] ?? 0), 0) / ZWOELF.length;
+const grundwerte = new Map<string, Record<string, number>>((db.prepare("select payload_json from player_baseline_catalog").all() as any[]).map((z) => lies(z.payload_json)).map((b) => [b.playerId, b.attributes]));
+/** Wiedergeborene: Grundwerte mal 0,65; der Abstand zwischen Gesamtwert und reinem Schnitt wird so gemessen, wie das Spiel ihn sieht. */
+const versatzNachGeburt = (w: Record<string, number>) => {
+  const skaliert = Object.fromEntries(ZWOELF.map((a) => [a, (w[a] ?? 0) * 0.65])) as Record<string, number>;
+  return gesamtwertAusAttributen(skaliert as never) - mittel12(skaliert);
+};
+const namen = ["id", "klub", "alter", "staerke", "potenzial", "entwicklung", "verlauf", "abbauStart", "tempo", "karriereEnde", "mw", "forderung", "gehalt", "jahre", "schnitt", "versatz", "grund", "grundMittel", "versatzNeu"];
 const liste = spieler.map((p) => {
   const lb = leben.get(p.id);
   const v = vertrag.get(p.id);
@@ -70,8 +79,13 @@ const liste = spieler.map((p) => {
     r2(p.salaryDemand),
     v ? r2(v.gehalt) : 0,
     v ? v.jahre : 0,
+    r2(mittel12(p.attributeSheetStats)),
+    r2(gesamtwertAusAttributen(p.attributeSheetStats) - mittel12(p.attributeSheetStats)),
+    r2(gesamtwertAusAttributen((grundwerte.get(p.id) ?? p.attributeSheetStats) as never)),
+    r2(mittel12(grundwerte.get(p.id) ?? p.attributeSheetStats)),
+    r2(versatzNachGeburt(grundwerte.get(p.id) ?? p.attributeSheetStats)),
   ];
 });
 const anker = state.attributSkalaAnker;
-fs.writeFileSync(ziel, JSON.stringify({ saison, anker: anker ? { alt: anker.gesamtAlt, neu: anker.gesamtNeu } : null, klubs, namen, spieler: liste }));
+fs.writeFileSync(ziel, JSON.stringify({ saison, anker: anker ? { alt: anker.gesamtAlt, neu: anker.gesamtNeu, faktor: anker.faktor } : null, klubs, namen, spieler: liste }));
 console.log(`${ziel}: ${klubs.length} Klubs, ${liste.length} Spieler, ${[...vertrag.keys()].length} mit Vertrag, Saison ${saison}`);
