@@ -554,7 +554,12 @@ export default function VerhandlungsTisch(props: TischProps) {
   // Beim Kauf zählt, was im ersten Jahr wirklich ins Kadergehalt geht (Jahresplan); die Verlängerung prüft wie ihr Server-Riegel das Jahresgehalt.
   const kaufGehalt = (modus === "kauf" ? plan[0]?.salary : null) ?? stand?.gehaltK ?? angebot ?? null;
   // Gehalt des Teams nach dem Kauf: mit dem Betrag des ersten Vertragsjahres (bei vorne oder hinten schwerer Form nicht der Schnitt).
-  const teamGehaltNachher = stand?.canDo && stand.salaryBefore != null && plan[0]?.salary != null ? stand.salaryBefore + plan[0].salary : (stand?.salaryAfter ?? null);
+  // Beim Kauf zeigt die Geld-Spalte auch bei gesperrtem Abschluss, was der Deal bewirken würde; die Sperre steht rot darunter.
+  const zeigtWirkung = modus === "kauf" || stand?.canDo === true;
+  const teamGehaltNachher = zeigtWirkung && stand?.salaryBefore != null && plan[0]?.salary != null ? stand.salaryBefore + plan[0].salary : (stand?.salaryAfter ?? null);
+  const kasseNachher =
+    stand && !stand.canDo && props.cash != null && stand.purchasePrice != null ? props.cash - stand.purchasePrice - (stand.neg.handgeld?.betrag ?? 0) : (stand?.cashAfter ?? null);
+  const kaderNachher = stand && !stand.canDo && stand.rosterBefore != null ? stand.rosterBefore + 1 : (stand?.rosterAfter ?? null);
   const geldEingabe =
     modus === "kauf"
       ? { fee: stand?.purchasePrice ?? null, salary: kaufGehalt }
@@ -873,7 +878,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                       <b className="t minus">−{betragC(stand.neg.handgeld.betrag).replace("−", "")}</b>
                     </div>
                   ) : null}
-                  <div className={`z sum ${(stand?.cashAfter ?? 0) < 0 ? "neg" : ""}`}><span>Kasse danach</span><b className="t">{betragC(stand?.cashAfter ?? null)}</b></div>
+                  <div className={`z sum ${(kasseNachher ?? 0) < 0 ? "neg" : ""}`}><span>Kasse danach</span><b className="t">{betragC(kasseNachher)}</b></div>
                 </div>
               ) : (
                 <>
@@ -920,7 +925,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   </b>
                 </div>
                 {modus === "kauf" && (
-                  <div className="z"><span>Kader</span><b className="t">{stand?.rosterBefore ?? props.kader ?? "—"}{stand?.rosterAfter != null && <> → {stand.rosterAfter}</>}<small>Minimum {props.kaderMin ?? 8}</small></b></div>
+                  <div className="z"><span>Kader</span><b className="t">{stand?.rosterBefore ?? props.kader ?? "—"}{kaderNachher != null && <> → {kaderNachher}</>}<small>Minimum {props.kaderMin ?? 8}</small></b></div>
                 )}
               </div>
               {modus === "verl" && apron ? (

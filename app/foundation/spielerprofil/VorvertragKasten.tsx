@@ -89,7 +89,7 @@ export function VorvertragKasten({ data, gameState, weg }: { data: PlayerDetailD
 
   return (
     <div className="spr-vor" data-testid="spielerprofil-vorvertrag">
-      <h4>Vertrag läuft aus</h4>
+      <h4>Vorvertrag: Wechsel zum Saisonende</h4>
       {zugesagt ? (
         <span data-testid="vorvertrag-zugesagt">
           Er hat bei <b>{zugesagt.ausland?.name ?? gameState.teams.find((t) => t.teamId === zugesagt.zielTeamId)?.name ?? zugesagt.zielTeamId}</b> unterschrieben und wechselt zum Saisonende.

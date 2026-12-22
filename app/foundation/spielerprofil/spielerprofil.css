@@ -327,6 +327,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-ent .spr-vor h4 { margin: 0 0 0.3em; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.1em; color: var(--bc-creme); }
 .spr-ent .spr-vor b { color: var(--bc-tinte); }
 .spr-ent .spr-knreihe { display: flex; gap: 0.5em; }
+.spr-ent .spr-vor .hgx + .spr-knreihe { margin-top: 0.7em; }
 .spr-staffel { display: flex; flex-direction: column; flex: none; }
 
 /* ---------- Karriere ---------- */

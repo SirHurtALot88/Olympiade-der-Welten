@@ -101,9 +101,12 @@ function handgeldFuer(gameState: GameState, player: Player, jahresgehalt: number
 /** Seine Wuensche an diesen Klub (nur lesen, fuer das Formular). */
 export function vorvertragWunsch(gameState: GameState, saveId: string, teamId: string, playerId: string, laufzeit?: number): VorvertragWunsch | null {
   const player = gameState.players.find((p) => p.id === playerId);
-  const v = player ? vorschau(gameState, saveId, teamId, playerId, { laufzeit }) : null;
+  let v = player ? vorschau(gameState, saveId, teamId, playerId, { laufzeit }) : null;
   if (!player || !v) return null;
   const lz = laufzeit ?? wunschLaufzeit(v);
+  // Seine Forderung hängt an der Laufzeit (kurze Verträge kosten mehr). Ohne Vorgabe rechnet die Vorschau mit ihrer Standardlänge: dann mit der
+  // Wunschlaufzeit neu rechnen, sonst steht die Zwei-Jahres-Forderung neben „3 Saisons“ (22.12.: 37,7 statt 26,8).
+  if (laufzeit == null && v.contractLength !== lz) v = vorschau(gameState, saveId, teamId, playerId, { laufzeit: lz }) ?? v;
   const gehalt = v.expectedSalary != null ? runde(v.expectedSalary) : null;
   const info = gehalt != null ? handgeldInfoFuer(gameState, player, gehalt, lz) : null;
   return {
