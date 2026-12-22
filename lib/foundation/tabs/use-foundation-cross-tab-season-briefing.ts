@@ -61,13 +61,25 @@ export function shouldBuildFoundationSeasonSetupFlow(activeView: string): boolea
   return activeView === "home" || activeView === "homeV2" || activeView === "cockpit";
 }
 
-export function shouldBuildFoundationSeasonBriefingData(activeView: string): boolean {
+/** Die Saison-Vorschau ist ein Overlay und oeffnet sich ueber JEDER Ansicht: solange sie offen ist, werden ihre Daten gebaut. */
+export function shouldBuildFoundationSeasonBriefingData(activeView: string, vorschauOffen = false): boolean {
   return (
+    vorschauOffen ||
     activeView === "home" ||
     activeView === "homeV2" ||
     activeView === "seasonPreview" ||
     activeView === "cockpit"
   );
+}
+
+/** POW/SPE/MEN/SOC-Kachel der Vorschau. Liest die Identitaet direkt: die Ansichts-Ableitung `selectedIdentity` gibt es nur in den Team-Einstellungen. */
+export function seasonBriefingTeamAchsen(
+  gameState: Pick<GameState, "teamIdentities">,
+  teamId: string | null | undefined,
+  zahl: (wert: number) => string,
+): string {
+  const identity = teamId ? gameState.teamIdentities?.find((entry) => entry.teamId === teamId) : null;
+  return identity ? [identity.pow, identity.spe, identity.men, identity.soc].map(zahl).join("/") : "—";
 }
 
 export function shouldBuildFoundationSeasonReadinessChecklist(
@@ -232,6 +244,7 @@ const EMPTY_SEASON_BRIEFING_DATA = {
 
 export function useFoundationCrossTabSeasonBriefing(input: {
   activeView: string;
+  seasonBriefingOpen?: boolean;
   homeV2Tab?: string;
   activeSaveId: string;
   activeManagerTeamId: string | null;
@@ -261,7 +274,7 @@ export function useFoundationCrossTabSeasonBriefing(input: {
 }) {
   const shouldBuildSeasonTransitionGate = shouldBuildFoundationSeasonTransitionGate(input.activeView);
   const shouldBuildSeasonSetupFlow = shouldBuildFoundationSeasonSetupFlow(input.activeView);
-  const shouldBuildSeasonBriefingData = shouldBuildFoundationSeasonBriefingData(input.activeView);
+  const shouldBuildSeasonBriefingData = shouldBuildFoundationSeasonBriefingData(input.activeView, input.seasonBriefingOpen);
   const shouldBuildSeasonReadinessChecklist = shouldBuildFoundationSeasonReadinessChecklist(
     input.activeView,
     input.homeV2Tab,
