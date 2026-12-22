@@ -75,3 +75,18 @@ export function gehaltsgeldAusStand(stand: VorstandBudgetStand, pflichtKader: nu
 export function gehaltsgeldFuer(gameState: GameState, teamId: string): Gehaltsgeld {
   return gehaltsgeldAusStand(kaufRahmen(gameState, teamId).stand, pflichtKaderFuer(gameState));
 }
+
+/**
+ * So viel Jahresgehalt muss frei werden (Gehaelter runter bei gleichem Kader), damit ein Kauf mit `salary` durch die Gehaltssperre geht; 0, wenn er schon passt.
+ * `frei` ist bei 0 abgeschnitten: liegt der Kader ueber dem Budget, fehlt der Ueberhang zusaetzlich (PM-Sichtung 22.12.). Zwei Wege fuehren ins Ziel, der kleinere zaehlt:
+ * unter das Budget kommen, oder unter die Grenze des Zuschlags fuer Kaderplaetze. Verkauft man stattdessen bis unter den Pflichtkader, sperrt der Vorstand ohnehin nichts.
+ */
+export function gehaltFreizumachen(stand: VorstandBudgetStand, pflichtKader: number, salary: number): number {
+  const gg = gehaltsgeldAusStand(stand, pflichtKader);
+  if (!gg.gedeckelt || gg.ohneSperre || salary <= gg.frei + 1e-9) return 0;
+  const kp = stand.kaderpflicht;
+  let fehlt = salary + gg.gebunden - gg.budget;
+  const platzGeld = kp.bisOpt ? Math.max(0, kp.kaderOpt - kp.kaderIst) * kp.platzGehalt : 0;
+  if (kp.auffuellGrenze != null && salary <= platzGeld + 1e-9) fehlt = Math.min(fehlt, salary + gg.gebunden - kp.auffuellGrenze);
+  return cent(Math.max(fehlt, 0));
+}

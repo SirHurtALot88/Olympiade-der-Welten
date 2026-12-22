@@ -480,6 +480,8 @@ export type KaderpflichtStand = {
    * Der Pflichtkader selbst bleibt quotenfrei (kein Deckel).
    */
   auffuellDeckel?: number;
+  /** Gehaltssumme, ab der der Zuschlag ueber dem Pflichtkader auf 0 faellt (nur Anzeige: `gehaltsgeld.ts`). */
+  auffuellGrenze?: number;
   /**
    * DRAFT-GEHALTSRAHMEN (21.12., Stempel `draftGehaltRahmen`): im laufenden Startdraft gilt der Auffuell-Deckel auch UNTER dem Pflichtkader (dort steht jedes Team bei 0 und der
    * Zuschlag rechnete 11 Plaetze zum Marktmedian, 86 C, auch fuer ein Team mit 31 Einnahmen). `false` ausserhalb des Startdrafts und ohne die Regel.
@@ -950,6 +952,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       umschichtWirkungGehalt: r2(umschichtWirkungGehalt),
       notruecklage: r2(ruecklageErg.ruecklage),
       auffuellDeckel: Number.isFinite(auffuellDeckel) ? r2(auffuellDeckel) : undefined,
+      auffuellGrenze: gedeckelt && basisNeu ? r2(basisNeu.sperre) : undefined,
       draftRahmen: draftRahmen || undefined,
       bisOpt,
       text: kaderpflichtText,

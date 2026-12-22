@@ -11,7 +11,7 @@ vi.mock("@/lib/finance/sponsor-erwartung", async (orig) => {
 });
 
 import type { GameState, Player, RosterEntry, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
-import { gehaltsgeldAusStand, gehaltsgeldFuer } from "@/lib/finance/gehaltsgeld";
+import { gehaltFreizumachen, gehaltsgeldAusStand, gehaltsgeldFuer } from "@/lib/finance/gehaltsgeld";
 import { berechneVorstandBudgetStand, kaufRahmen, pflichtKaderFuer, pruefeKaufGegenRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { baueKopfKennzahlen } from "@/lib/foundation/kopf-kennzahlen";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
@@ -102,5 +102,26 @@ describe("Gehaltsgeld: alle Anzeigen aus der Kaufsperre", () => {
     expect(vor.frei).toBeGreaterThan(0);
     const nach = pruefeAnzeigen(kaufe(start, 0.6));
     expect(nach.ueber).toBe(0);
+  });
+
+  it("der genannte Fehlbetrag ist genau die Summe, die man freimachen muss", () => {
+    // Kader 11 ueber dem Budget: frei ist bei 0 abgeschnitten, der Ueberhang fehlt zusaetzlich zum neuen Gehalt.
+    const gs = kaufe(fixture(10, 6), 0.6);
+    const gg = gehaltsgeldFuer(gs, "K-1");
+    expect(gg.frei).toBe(0);
+    expect(gg.ueber).toBeGreaterThan(0);
+    for (const salary of [2, 6.4]) {
+      const pruefung = baueGeldFreigabe(gs, "K-1").pruefe({ fee: 0, salary });
+      const fehlt = pruefung.fehltGehalt;
+      expect(fehlt).toBeGreaterThan(salary);
+      expect(pruefung.text).toContain(`Du musst ${fehlt.toFixed(1).replace(".", ",")} C Gehalt freimachen`);
+      const passtNach = (weniger: number) => {
+        const rosters = gs.rosters.map((r, i) => (i === 0 ? { ...r, salary: r.salary - weniger } : r));
+        return pruefeKaufGegenRahmen(kaufRahmen({ ...gs, rosters }, "K-1"), "K-1", { fee: 0, salary, rosterBefore: rosters.length }).ok;
+      };
+      expect(passtNach(fehlt)).toBe(true);
+      expect(passtNach(fehlt - 0.05)).toBe(false);
+      expect(gehaltFreizumachen(kaufRahmen(gs, "K-1").stand, pflichtKaderFuer(gs), salary)).toBe(fehlt);
+    }
   });
 });
