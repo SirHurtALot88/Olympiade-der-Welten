@@ -73,7 +73,9 @@ export function achseVonAttribut(attribut: PlayerGeneratorAttributeKey): AchseId
  * jede Tafel grobe Bereiche, und Ränge dürfen keine verdeckten Werte verraten (Chris 18.11., wie im
  * vorhandenen Scouting-System: `buildScoutedDisciplineTiers`, `maskForeignAttributeStats`).
  */
-export function hatNebel(data: { attributeVisibility: string; revealConfidencePct?: number | null }): boolean {
+export function hatNebel(data: { attributeVisibility: string; revealConfidencePct?: number | null; scoutSpannen?: { stufe: number } | null }): boolean {
+  // Scouting-Spannen: erst voll aufgedeckt (Stufe 5) ist nichts mehr verdeckt.
+  if (data.scoutSpannen) return data.scoutSpannen.stufe < 5;
   if (data.attributeVisibility === "exact") return false;
   // Voll aufgedeckt (gescoutet) = exakt, kein Nebel mehr.
   return (data.revealConfidencePct ?? 0) < 100;
@@ -83,7 +85,7 @@ export function hatNebel(data: { attributeVisibility: string; revealConfidencePc
  * Breite der Bereiche im Nebel (Chris 18.11.): unbekannt = 10er-Stufe, beobachtet = 5er-Stufe, gescoutet = exakt.
  * Die Stufe folgt der Aufdeckung (`revealConfidencePct`); ab 40 % gilt der Spieler als beobachtet.
  */
-export function nebelBreite(data: { attributeVisibility: string; revealConfidencePct?: number | null }): 0 | 5 | 10 {
+export function nebelBreite(data: { attributeVisibility: string; revealConfidencePct?: number | null; scoutSpannen?: { stufe: number } | null }): 0 | 5 | 10 {
   if (!hatNebel(data)) return 0;
   return (data.revealConfidencePct ?? 0) >= 40 ? 5 : 10;
 }
@@ -593,7 +595,7 @@ export type ExperteIn = {
 
 /** Die besten Disziplinen des Spielers (nach Eignung), mit Primär-/Nebenweg. Im Nebel leer. */
 export function bestimmeExperte(
-  data: Pick<PlayerDetailDrawerData, "disciplineValues" | "attributeStats" | "attributeVisibility">,
+  data: Pick<PlayerDetailDrawerData, "disciplineValues" | "attributeStats" | "attributeVisibility" | "scoutSpannen">,
   anzahl = 4,
 ): ExperteIn[] {
   if (hatNebel(data)) return [];

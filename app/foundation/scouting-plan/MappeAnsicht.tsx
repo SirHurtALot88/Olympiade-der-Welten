@@ -1,0 +1,203 @@
+"use client";
+
+/** Reiter „Scout-Mappe“: alle Spieler, über die das Team etwas weiß, als sortierbare Tabelle mit Bericht (Mockup Ansicht „mappe“). */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { addScoutingWatchlistEntry, removeScoutingWatchlistEntry } from "@/lib/scouting/scouting-watchlist-service";
+import { canAddManualScoutingWatchEntry, getScoutingWishlistSlotMessage } from "@/lib/scouting/scouting-wishlist-slots";
+import type { ScoutPlanAnsicht, ScoutPlanSpieler } from "@/lib/scouting/scout-plan-ansicht";
+
+import { spielerBild } from "./ScoutPlanSeite";
+import SpielerKarte from "./SpielerKarte";
+import { fitText, Geld, Klasse, mitte, Ring, POTENZIAL_MAX, Wert } from "./Werte";
+
+type Spalte = "rang" | "name" | "alter" | "wissen" | "staerke" | "potenzial" | "pow" | "spe" | "men" | "soc" | "marktwert" | "beste" | "gehalt" | "fit" | "urteil";
+
+const SPALTEN: Array<[Spalte, string]> = [
+  ["name", "Spieler"], ["alter", "Alter"], ["wissen", "Wissen"], ["staerke", "Stärke"], ["potenzial", "Potenzial"], ["pow", "POW"], ["spe", "SPE"], ["men", "MEN"], ["soc", "SOC"],
+  ["marktwert", "Marktwert"], ["beste", "Beste Disziplin"], ["gehalt", "Gehalt"], ["fit", "Fit"], ["rang", "Urteil des Scouts"],
+];
+
+/** Sortierwert nur aus dem, was angezeigt wird (Mitte der Spanne), nie aus dem wahren Wert. */
+function sortWert(s: ScoutPlanSpieler, spalte: Spalte): number | string {
+  switch (spalte) {
+    case "name": return s.name;
+    case "alter": return s.alter ?? -1;
+    case "wissen": return s.wissen;
+    case "staerke": return mitte(s.staerke);
+    case "potenzial": return mitte(s.potenzial);
+    case "pow": case "spe": case "men": case "soc": return mitte(s.achsen[spalte]);
+    case "marktwert": return (s.marktwert.von + s.marktwert.bis) / 2;
+    case "beste": return mitte(s.beste?.wert ?? null);
+    case "gehalt": return (s.gehalt.von + s.gehalt.bis) / 2;
+    case "fit": return s.fit ?? -999;
+    case "urteil": return s.urteil.wort;
+    default: return s.rang;
+  }
+}
+
+type Props = {
+  ansicht: ScoutPlanAnsicht;
+  anzahlProfile: number;
+  gewaehlt: string | null;
+  onGewaehlt: (id: string | null) => void;
+  gameState: GameState;
+  teamId: string;
+  kannSchreiben: boolean;
+  onAendern: (aenderung: (aktuell: GameState) => GameState) => void;
+  onOpenPlayer: (id: string) => void;
+};
+
+export default function MappeAnsicht(p: Props) {
+  const mappe = useMemo(() => p.ansicht.mappe ?? [], [p.ansicht.mappe]);
+  const geldMax = { marktwert: p.ansicht.marktwertMax, gehalt: p.ansicht.gehaltMax };
+  const [filter, setFilter] = useState<string>("alle");
+  const [sort, setSort] = useState<{ spalte: Spalte; auf: boolean }>({ spalte: "rang", auf: false });
+  const [seite, setSeite] = useState(0);
+  const [jeSeite, setJeSeite] = useState(12);
+  const [meldung, setMeldung] = useState<string | null>(null);
+  const tabelle = useRef<HTMLDivElement>(null);
+
+  // So viele Zeilen, wie ohne Scrollen passen.
+  useLayoutEffect(() => {
+    const el = tabelle.current;
+    if (!el) return;
+    const messen = () => {
+      const zeile = el.querySelector<HTMLElement>(".sp-zr");
+      const kopf = el.querySelector<HTMLElement>(".sp-zk");
+      if (!zeile || !kopf) return;
+      setJeSeite(Math.max(4, Math.floor((el.clientHeight - kopf.offsetHeight) / zeile.offsetHeight)));
+    };
+    messen();
+    const beobachter = new ResizeObserver(messen);
+    beobachter.observe(el);
+    return () => beobachter.disconnect();
+  }, [mappe.length]);
+
+  const liste = useMemo(() => {
+    const gefiltert = mappe.filter((s) =>
+      filter === "alle" ? true : filter === "favoriten" ? s.favorit : filter === "welt" ? s.weltstar : s.profile.includes(Number(filter)),
+    );
+    const richtung = sort.auf ? 1 : -1;
+    return [...gefiltert].sort((a, b) => {
+      const x = sortWert(a, sort.spalte);
+      const y = sortWert(b, sort.spalte);
+      const d = typeof x === "string" ? x.localeCompare(String(y), "de") : x - (y as number);
+      return d * richtung || (a.id < b.id ? -1 : 1);
+    });
+  }, [mappe, filter, sort]);
+
+  const seiten = Math.max(1, Math.ceil(liste.length / jeSeite));
+  const blatt = Math.min(seite, seiten - 1);
+  const zeilen = liste.slice(blatt * jeSeite, blatt * jeSeite + jeSeite);
+  const karte = p.gewaehlt && mappe.some((s) => s.id === p.gewaehlt) ? p.gewaehlt : liste[0]?.id ?? null;
+  useEffect(() => {
+    if (karte && p.gewaehlt !== karte) p.onGewaehlt(karte);
+  }, [karte, p.gewaehlt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const stern = (s: ScoutPlanSpieler) => {
+    if (!p.kannSchreiben) return;
+    if (!s.favorit) {
+      const platz = canAddManualScoutingWatchEntry(p.gameState, p.teamId);
+      if (!platz.ok) {
+        setMeldung(getScoutingWishlistSlotMessage(platz));
+        return;
+      }
+    }
+    setMeldung(null);
+    p.onAendern((aktuell) =>
+      s.favorit ? removeScoutingWatchlistEntry({ gameState: aktuell, teamId: p.teamId, playerId: s.id }) : addScoutingWatchlistEntry({ gameState: aktuell, teamId: p.teamId, playerId: s.id }),
+    );
+  };
+
+  const reiter = (id: string, text: string, n: number) => (
+    <button key={id} type="button" className={`sp-tag${filter === id ? " an" : ""}`} onClick={() => { setFilter(id); setSeite(0); }}>
+      {text} · {n}
+    </button>
+  );
+
+  return (
+    <div className="sp-buehne mappe">
+      <section className="sp-pan">
+        <div className="sp-pk">
+          <h2>Scout-Mappe</h2>
+          <div className="sp-tags">
+            {reiter("alle", "Ganze Mappe", mappe.length)}
+            {Array.from({ length: p.anzahlProfile }, (_, i) => reiter(String(i), `Profil ${i + 1}`, mappe.filter((s) => s.profile.includes(i)).length))}
+            {reiter("welt", "Weltstars", mappe.filter((s) => s.weltstar).length)}
+            {reiter("favoriten", "★ Favoriten", mappe.filter((s) => s.favorit).length)}
+          </div>
+          <span className="sp-sp" />
+          {meldung ? <small className="sp-warn">{meldung}</small> : <small>Favoriten gehen zuerst auf 100 %.</small>}
+        </div>
+        <div className="sp-tabelle" ref={tabelle}>
+          <div className="sp-zk">
+            <span />
+            <span />
+            {SPALTEN.map(([id, text]) => (
+              <button
+                key={id}
+                type="button"
+                className={`${sort.spalte === id ? "an" : ""}${id === "pow" || id === "spe" || id === "men" || id === "soc" ? ` kf ${id}` : ""}`}
+                aria-sort={sort.spalte === id ? (sort.auf ? "ascending" : "descending") : "none"}
+                onClick={() => { setSort((s) => ({ spalte: id, auf: s.spalte === id ? !s.auf : id === "name" })); setSeite(0); }}
+              >
+                {text}
+                {sort.spalte === id ? (sort.auf ? " ▲" : " ▼") : ""}
+              </button>
+            ))}
+          </div>
+          {zeilen.map((s) => (
+            <div key={s.id} className={`sp-zr${s.id === karte ? " an" : ""}`} onClick={() => p.onGewaehlt(s.id)} data-testid="scout-plan-zeile">
+              <button type="button" className={`sp-stern${s.favorit ? " an" : ""}`} aria-label={s.favorit ? "Favorit entfernen" : "Als Favorit merken"} onClick={(e) => { e.stopPropagation(); stern(s); }}>
+                ★
+              </button>
+              <img src={spielerBild(s)} alt="" loading="lazy" />
+              <span className="sp-wer">
+                <b>{s.name}</b>
+                <small><Klasse klasse={s.klasse} />{s.rasse}</small>
+              </span>
+              <span>{s.alter ?? "?"}</span>
+              <Ring prozent={s.wissen} klein />
+              <span><Wert wert={s.staerke} /></span>
+              <span><Wert wert={s.potenzial} max={POTENZIAL_MAX} /></span>
+              <span><Wert wert={s.achsen.pow} /></span>
+              <span><Wert wert={s.achsen.spe} /></span>
+              <span><Wert wert={s.achsen.men} /></span>
+              <span><Wert wert={s.achsen.soc} /></span>
+              <Geld wert={s.marktwert} max={geldMax.marktwert} />
+              <span className="sp-beste">
+                {s.beste ? (<><Wert wert={s.beste.wert} /><small>{s.beste.name}</small></>) : "?"}
+              </span>
+              <Geld wert={s.gehalt} max={geldMax.gehalt} />
+              <span className="sp-fit">{fitText(s).replace("Fit ", "")}</span>
+              <span className={`sp-urt ${s.urteil.ton}`}>
+                <b>{s.urteil.wort}</b>
+                <small>{s.urteil.satz}</small>
+              </span>
+            </div>
+          ))}
+          {liste.length === 0 ? <p className="sp-leer">Noch keine Spieler in dieser Ansicht. Schick deine Scouts los oder warte auf den nächsten Spieltag.</p> : null}
+        </div>
+        <div className="sp-blaettern">
+          <button type="button" disabled={blatt === 0} onClick={() => setSeite(blatt - 1)}>‹ zurück</button>
+          <span>Seite {blatt + 1} von {seiten} · {liste.length} Spieler</span>
+          <button type="button" disabled={blatt >= seiten - 1} onClick={() => setSeite(blatt + 1)}>weiter ›</button>
+        </div>
+      </section>
+      <section className="sp-pan">
+        <div className="sp-pk">
+          <h2>Spielerbericht</h2>
+        </div>
+        <div className="sp-pb">
+          {p.ansicht.bericht && p.ansicht.bericht.spieler.id === karte ? (
+            <SpielerKarte bericht={p.ansicht.bericht} onOpenPlayer={p.onOpenPlayer} urteil geldMax={geldMax} />
+          ) : (
+            <p className="sp-leer">{karte ? "Der Scout holt die Akte …" : "Wähle einen Spieler."}</p>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -194,4 +194,9 @@ export type AuslandsAngebotRecord = {
   grund?: string;
   /** Tatsaechlich gebuchter Erloes nach Restgehalt (nur `vollzogen`). */
   erloes?: number;
+  /**
+   * Der Verkaeufer wollte verkaufen (22.12.): Angebot auf die Transferliste oder Verkauf durch den Spielervermittler. Zaehlt nicht in die
+   * Deckel. `wunschpreis` wie beim Angebot ausgeschrieben (beim Vermittler `null`).
+   */
+  verkaufsweg?: { art: "transferliste" | "vermittler"; wunschpreis: number | null };
 };

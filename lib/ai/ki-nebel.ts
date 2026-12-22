@@ -25,6 +25,9 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { getScoutingUncertainty } from "@/lib/progression/player-potential-service";
+import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
+import { scoutKraftBekannte } from "@/lib/scouting/scout-kraft";
+import { scoutStufeAusWissen } from "@/lib/scouting/scout-spanne";
 import { scoutDuellSicherheiten } from "@/lib/scouting/scout-duell-wissen";
 import { scoutEhemaligenStufen, scoutRecordSicherheit, scoutWissenAktivFuer } from "@/lib/scouting/scout-wissen";
 
@@ -100,6 +103,8 @@ export type KiSichtKontext = {
   potenzialSicherheit: ReadonlyMap<string, number>;
   /** Früher eigene Spieler: Wissensstufe (5 beim Abgang, dann verblassend), nur mit Stempel „neu“. */
   ehemaligeStufe: ReadonlyMap<string, number>;
+  /** Scout-Kraft (22.12.): `sicherheitJeSpieler` ist das Wissen in Prozent und allein maßgeblich. */
+  kraft?: boolean;
 };
 
 /**
@@ -113,6 +118,11 @@ export function baueKiSichtKontext(gameState: GameState, teamId: string): KiSich
   const saisonId = gameState.season.id;
   const eigeneIds = new Set<string>();
   for (const eintrag of gameState.rosters ?? []) if (eintrag.teamId === teamId) eigeneIds.add(eintrag.playerId);
+  // SCOUT-KRAFT (22.12.): dasselbe Wissen wie beim Menschen; Büro, Records und Zeit-Aufdeckung zählen dann nicht.
+  const kraft = scoutKraftAktivFuer(gameState);
+  if (kraft) {
+    return { teamId, saisonId, staerke, bueroStufe: 0, eigeneIds, sicherheitJeSpieler: scoutKraftBekannte(gameState, teamId), potenzialSicherheit: new Map(), ehemaligeStufe: new Map(), kraft: true };
+  }
   const sicherheitJeSpieler = new Map<string, number>();
   const wissenAktiv = scoutWissenAktivFuer(gameState);
   for (const eintrag of gameState.seasonState?.scoutIntelByTeamId?.[teamId] ?? []) {
@@ -141,6 +151,7 @@ export function baueKiSichtKontext(gameState: GameState, teamId: string): KiSich
 /** Wissensstufe 0..5 — dieselbe Rechnung wie `getEffectiveScoutingLevel`, nur mit vorberechneten Nachschlagetabellen. */
 export function kiWissensStufe(kontext: KiSichtKontext, playerId: string): number {
   if (kontext.eigeneIds.has(playerId)) return 5;
+  if (kontext.kraft) return scoutStufeAusWissen(kontext.sicherheitJeSpieler.get(playerId) ?? 0);
   const sicherheit = Math.max(kontext.sicherheitJeSpieler.get(playerId) ?? 0, Math.min(100, Math.max(0, kontext.potenzialSicherheit.get(playerId) ?? 0)));
   return Math.min(5, Math.max(0, kontext.bueroStufe + Math.floor(sicherheit / 25), kontext.ehemaligeStufe.get(playerId) ?? 0));
 }

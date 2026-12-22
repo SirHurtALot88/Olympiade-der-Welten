@@ -51,6 +51,7 @@ import {
 import { istEinzelschrittDraftAktiv, ligaDraftDieserSaison, ligaDraftLaeuft, wartetAufStartWahl } from "@/lib/draft/liga-draft-modell";
 import { baueLigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { laufeScoutVorDraft } from "@/lib/scouting/scout-auftraege";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { getHumanControlledTeamIds } from "@/lib/room/ai-bulk-team-write-scope";
 import { parseRoomWriteContextFromRequest } from "@/lib/room/parse-room-write-context";
@@ -112,6 +113,18 @@ type DraftRequestBody = {
   userId?: string | null;
   activeManagerTeamId?: string | null;
 };
+
+/** Der Scout-Lauf vor dem Draft für alle Teams, die noch nicht waren. Ein Fehler hält den Draft nie auf. */
+function holeScoutVorDraftNach(persistence: ReturnType<typeof createPersistenceService>, saveId: string): void {
+  try {
+    const save = persistence.getSaveById(saveId);
+    if (!save) return;
+    const next = laufeScoutVorDraft(save.gameState, null, true);
+    if (next !== save.gameState) persistence.saveSingleplayerState(saveId, next);
+  } catch (error) {
+    console.warn("[api/draft] Scout-Lauf vor dem Draft ausgefallen:", error instanceof Error ? error.message : error);
+  }
+}
 
 function zahl(wert: string | null, standard: number): number {
   const n = Number(wert);
@@ -282,6 +295,8 @@ export async function POST(request: Request) {
         const wahl = body.wahl === "selbst" ? "selbst" : body.wahl === "spielen" ? "spielen" : null;
         if (!wahl) return fehler("wahl_fehlt", 400);
         const draft = setzeMenschStartWahl({ persistence, saveId, teamId, wahl });
+        // Scout-Plan (22.12.): bevor gepickt wird, hat jedes Team seinen Lauf vor dem Draft bekommen, auch wer ihn nicht selbst gestartet hat.
+        if (!wartetAufStartWahl(draft)) holeScoutVorDraftNach(persistence, saveId);
         // „Selbst kaufen“: die KI pickt sofort durch (Hintergrundlauf), sobald alle gewaehlt haben und kein Mensch mehr
         // mitspielt. Spielt noch einer, treibt dessen Seite den Takt.
         if (wahl === "selbst" && !wartetAufStartWahl(draft) && !spieltNochEinMensch(draft)) {

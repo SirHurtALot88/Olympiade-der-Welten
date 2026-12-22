@@ -75,6 +75,8 @@ export type KbBieter = {
   zb: number;
   /** 0 bis 1: wie gut der Käufer den Spieler kennt (Wissensstufe / 5). */
   wissensgrad: number;
+  /** KI_KLUB_WISSEN: der Wunschpreis, den DIESER Käufer erwartet; ohne gilt der gemeinsame Richtpreis. */
+  richtpreis?: number;
 };
 
 export type KbWettstreitErgebnis = {
@@ -95,15 +97,16 @@ export type KbWettstreitErgebnis = {
 export function kbWettstreit(richtpreis: number, marktwert: number, bieter: readonly KbBieter[]): KbWettstreitErgebnis | null {
   if (bieter.length === 0) return null;
   // Der Wissensgrad begrenzt auch das Nachbieten: wer den Spieler kaum kennt, geht nie weit über den Richtpreis (Konzept 8c, „Nebel“).
+  const boden = (b: KbBieter) => b.richtpreis ?? richtpreis;
   const decke = new Map<string, number>(
-    bieter.map((b) => [b.teamId, runde2(richtpreis + Math.max(0, b.zb - richtpreis) * Math.min(1, Math.max(0, b.wissensgrad)))] as const),
+    bieter.map((b) => [b.teamId, runde2(boden(b) + Math.max(0, b.zb - boden(b)) * Math.min(1, Math.max(0, b.wissensgrad)))] as const),
   );
   const ordnung = (a: KbBieter, b: KbBieter) => decke.get(b.teamId)! - decke.get(a.teamId)! || (a.teamId < b.teamId ? -1 : 1);
   if (bieter.length === 1) {
     const b = bieter[0]!;
-    return { sieger: b, gebot: kbGebot(richtpreis, b.zb, KB_EIFER_ALLEIN, b.wissensgrad), zweitesGebot: null, mitbieter: 0, runden: 0 };
+    return { sieger: b, gebot: kbGebot(boden(b), b.zb, KB_EIFER_ALLEIN, b.wissensgrad), zweitesGebot: null, mitbieter: 0, runden: 0 };
   }
-  const gebote = new Map<string, number>(bieter.map((b) => [b.teamId, kbGebot(richtpreis, b.zb, KB_EIFER_WETTSTREIT, b.wissensgrad)] as const));
+  const gebote = new Map<string, number>(bieter.map((b) => [b.teamId, kbGebot(boden(b), b.zb, KB_EIFER_WETTSTREIT, b.wissensgrad)] as const));
   const schritt = kbSchritt(marktwert);
   const fuehrer = (): KbBieter => [...bieter].sort((a, b) => gebote.get(b.teamId)! - gebote.get(a.teamId)! || ordnung(a, b))[0]!;
   let runden = 0;

@@ -248,6 +248,12 @@ describe("/api/draft", () => {
     expect(ansicht.baueLigaDraftAnsicht).toHaveBeenLastCalledWith(expect.objectContaining({ betrachterTeamId: null }));
   });
 
+  it("die POST-Antwort traegt den ganzen Verlauf: daraus rechnet die Ergebnis-Ansicht Pick-Nummer und Abloese (Runde 5)", async () => {
+    dienst.bucheMenschFertig.mockReturnValue({ draft: {} });
+    await post({ saveId: "s", teamId: "M-M", aktion: "fertig", erwarteteNr: 7 });
+    expect(ansicht.baueLigaDraftAnsicht).toHaveBeenLastCalledWith(expect.objectContaining({ verlaufLimit: 0 }));
+  });
+
   it("A7: Gastgeber-Aktion -> die Antwort traegt `mein` nur, wenn der Aufrufer `teamId` auch als Team schreiben darf", async () => {
     dienst.setzeMenschAutoPick.mockReturnValue({});
     auth.authorizeServerRoomWrite.mockImplementation((input: { teamId: string | null }) =>

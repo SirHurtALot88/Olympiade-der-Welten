@@ -150,11 +150,11 @@ export function ligaStufenGrenzen7FuerMarkt(
 
 /** Klasse fuer einen Nebel-Wert der Markt-Sicht (`SichtWert`): Untergrenze `von`, exakt ist `von === bis`. */
 export function stufenKlasseFuerSichtWert(
-  wert: { von: number | null } | null | undefined,
+  wert: { von: number | null; schaetzung?: number | null; ausSpanne?: boolean } | null | undefined,
   spalte: string,
   schwellen: StufenSchwellen | null | undefined,
 ): string {
-  return stufenKlasseFuer(wert?.von, spalte, schwellen);
+  return stufenKlasseFuer(wert?.ausSpanne ? wert.schaetzung : wert?.von, spalte, schwellen);
 }
 
 /* ========================================================================================================================
@@ -282,6 +282,11 @@ export function kaestchenKlasse(erg: StufenErgebnis | null): string {
 /** CSS-Klassen eines Kaestchens fuer eine feste Stufe 1 bis 7 (Legenden); sonst `kaestchenKlasse`. */
 export function kaestchenKlasseFuerStufe(stufe: Stufe7): string {
   return `wk-${STUFE7_FARBE[stufe - 1]} wk-${STUFE7_ART[stufe - 1]}`;
+}
+
+/** Klassen eines Kästchens, dessen Stufe schon gerechnet ist (Server-Sicht liefert `kaestchenKlasse`); im Nebel gestrichelt. */
+export function fertigesKaestchen(klasse: string, nebel: boolean): string {
+  return ["wk", klasse, nebel ? "wk-nebel" : ""].filter(Boolean).join(" ");
 }
 
 /** Text fuer das Ueberfahren eines Kaestchens: Stufe, Platz im Vergleichsfeld, Skala. */

@@ -9,6 +9,7 @@ import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
 import { freigabeRueckfrage } from "@/lib/contracts/freigabe-text";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
+import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { scoutAuftraegeAktivFuer } from "@/lib/scouting/scout-auftraege";
 import { scoutStufenGrenzen } from "@/lib/scouting/scout-stufen-grenzen";
 import { baueGescoutetUebersicht } from "@/lib/scouting/scout-uebersicht-gescoutet";
@@ -33,6 +34,7 @@ import type { DraftTaktZustand } from "@/app/foundation/draft-modern/LigaDraftSe
 const BudgetGespraech = dynamic(() => import("@/app/foundation/office/BudgetGespraech"), { ssr: false });
 const LigaDraftSeite = dynamic(() => import("@/app/foundation/draft-modern/LigaDraftSeite"), { ssr: false });
 import { baueVertragsAktionen } from "@/app/foundation/spielerprofil/vertrags-aktionen";
+import { TransferlisteDialog } from "@/app/foundation/transferliste/TransferlisteDialog";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-store";
 import { abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
@@ -201,6 +203,10 @@ const FacilitiesV2Client = dynamic(() => import("@/app/foundation/facilities-v2/
 const ScoutAuftraegeSeite = dynamic(() => import("@/app/foundation/scouting-auftraege/ScoutAuftraegeSeite"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton />,
+});
+const ScoutPlanSeite = dynamic(() => import("@/app/foundation/scouting-plan/ScoutPlanSeite"), {
+  ssr: false,
+  loading: () => <FoundationPanelSkeleton label="Scout-Plan wird geladen…" />,
 });
 const ScoutingModern = dynamic(() => import("@/app/foundation/scouting-modern/ScoutingModern"), {
   ssr: false,
@@ -381,6 +387,8 @@ const RANKS_AGGREGATE_COLUMN_TOOLTIPS: Record<string, string> = {
 
 export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps) {
   const [profilStartDisziplin, setProfilStartDisziplin] = useState<string | null>(null);
+  // Transferliste (22.12.): EIN Fenster fuer Profil, Kurzprofil, Teamansicht und Verkaufs-Ansicht.
+  const [transferlisteSpielerId, setTransferlisteSpielerId] = useState<string | null>(null);
   const {
   activeContextMeta,
   activeContextStatusChips,
@@ -548,8 +556,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   antworteAuslandsAngebot,
   antworteAngebot,
   bieteFuerSpieler,
+  schreibeTransferliste,
   spielerGespraechAktion,
   vorvertragAktion,
+  freigabeAktion,
   wunschFuerSpieler,
   persistenceError,
   playerBracketCounts,
@@ -749,6 +759,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   /** ANGEBOT AN EIN ANDERES TEAM (20.12.): Profil und Kurzprofil bieten ueber den Weg der Shell (aktives Team als Kaeufer). */
   const angebotWeg = {
     meinTeamId: activeManagerTeamId ?? null,
+    freigabe: freigabeAktion,
     vorvertrag: (playerId: string, aktion: "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck", daten?: { gehalt?: number; laufzeit?: number; angebotId?: string; handgeldAufschlag?: number }) =>
       vorvertragAktion(playerId, aktion, daten),
     biete: (playerId: string, betrag: number, raten?: { raten: number; sofort: number }, klauseln?: import("@/lib/data/olyDataTypes").AngebotKlauseln | null) => bieteFuerSpieler(playerId, betrag, raten, klauseln),
@@ -1361,13 +1372,21 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             <FoundationSubNav
               tasten
               className="foundation-shell-subnav"
-              items={[
-                { id: "overview", label: "Übersicht" },
-                ...(scoutAuftraegeAktivFuer(gameState) ? [{ id: "auftraege", label: "Aufträge" }] : []),
-                { id: "reports", label: "Scouting Report" },
-                { id: "merkliste", label: "Merkliste" },
-              ]}
-              activeId={scoutingCenterTab}
+              // Neue Spiele mit Scout-Kraft (22.12.): der Scout-Plan ersetzt Übersicht, Aufträge und Report.
+              items={
+                scoutKraftAktivFuer(gameState)
+                  ? [
+                      { id: "overview", label: "Scout-Plan" },
+                      { id: "merkliste", label: "Merkliste" },
+                    ]
+                  : [
+                      { id: "overview", label: "Übersicht" },
+                      ...(scoutAuftraegeAktivFuer(gameState) ? [{ id: "auftraege", label: "Aufträge" }] : []),
+                      { id: "reports", label: "Scouting Report" },
+                      { id: "merkliste", label: "Merkliste" },
+                    ]
+              }
+              activeId={scoutKraftAktivFuer(gameState) && scoutingCenterTab !== "merkliste" ? "overview" : scoutingCenterTab}
               onSelect={(id) => {
                 setScoutingCenterTab(id as typeof scoutingCenterTab);
                 syncFoundationViewInUrl("scoutingCenterV2", id, null, { push: true });
@@ -1674,7 +1693,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           faktor={seasonBriefingData.currentFactor}
           spieltage={seasonBriefingData.scheduleCount}
           teamAchsen={seasonBriefingTeamAxes}
-          teamKuerzel={selectedTeam?.shortCode ?? null}
+          teamName={selectedTeam?.name ?? selectedTeam?.shortCode ?? null}
           cash={formatTransfermarktCurrency(seasonBriefingTeamCash)}
           plan={seasonBriefingData.firstMatchdays}
           grosse={seasonBriefingData.bigDisciplines}
@@ -2155,7 +2174,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           <FoundationShellRouterTeams
             active={activeView === "teams"}
             selectedTeam={selectedTeam}
-            hostProps={foundationTeamsViewHostProps}
+            hostProps={{ ...foundationTeamsViewHostProps, openTransferliste: setTransferlisteSpielerId }}
           />
 
           {/* EIN VERHANDLUNGSFENSTER UEBERALL (Chris 28.11.): „Verlängern“ aus Kader, Teams-Detail (inkl. Auslauf-Center), Drawer,
@@ -2254,6 +2273,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   manageableTeamIds: foundationManageableTeamIds,
                   openRenewal: props.openContractRenewalNegotiation,
                   openSell: props.openMarketSellPeek,
+                  openTransferliste: setTransferlisteSpielerId,
                   angebotWeg,
                   // Forderungen (O21): Annehmen und Ablehnen gehen ueber die vorhandenen Wege (Training, Kapitaen, Postfach-Meldung).
                   forderungen: {
@@ -2291,7 +2311,17 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             onStartDisziplin={setProfilStartDisziplin}
             forderungsWege={forderungsWege}
             angebotWeg={angebotWeg}
+            openTransferliste={setTransferlisteSpielerId}
           />
+          {transferlisteSpielerId ? (
+            <TransferlisteDialog
+              key={transferlisteSpielerId}
+              gameState={gameState}
+              playerId={transferlisteSpielerId}
+              onSchreiben={schreibeTransferliste}
+              onClose={() => setTransferlisteSpielerId(null)}
+            />
+          ) : null}
           {/* Verkaufs-Einschätzung überall, auch auf der Team-Seite (29.11.): die alte Teams-Ansicht (FoundationTeamsDetailPanel) hängte die
               Einschätzung selbst ein und war deshalb hier ausgenommen; TeamModern tut das nicht, „Verkaufen“ im Kurzprofil blieb dort sonst stumm. */}
           {props.marketSellPeekSubject ? (
@@ -2400,6 +2430,18 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           <section className={`panel foundation-scouting-center-v2-panel${getViewClass("scoutingCenterV2")}`}>
             {activeView === "scoutingCenterV2" && scoutingCenterTab === "merkliste" ? (
               <FoundationMerklisteHost {...foundationMerklisteHostProps} />
+            ) : activeView === "scoutingCenterV2" && scoutKraftAktivFuer(gameState) ? (
+              <ScoutPlanSeite
+                gameState={gameState}
+                saveId={activeSaveId}
+                team={selectedTeam ?? null}
+                kannSchreiben={Boolean(selectedTeamCanManage && activeManagerTeamId && !readMeta?.readOnly)}
+                onAendern={props.aendereScoutAuftraege}
+                onNeuLaden={() => foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
+                onInboxGelesen={(teamId: string, itemIds: string[], gelesen: boolean) => void markiereInboxGelesen(teamId, itemIds, gelesen)}
+                onOpenPlayer={(playerId: string) => void openPlayerDrawerById(playerId)}
+                mitRaum={props.mitRaum}
+              />
             ) : activeView === "scoutingCenterV2" && scoutingCenterTab === "auftraege" ? (
               <ScoutAuftraegeSeite
                 gameState={gameState}
@@ -3102,7 +3144,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
           <FoundationShellRouterMarketV2
             active={isTransferMarketViewActive}
-            hostProps={{ ...foundationMarketV2ShellHostProps, angebotWeg }}
+            hostProps={{ ...foundationMarketV2ShellHostProps, angebotWeg, openTransferliste: setTransferlisteSpielerId }}
           />
 
           <FoundationShellRouterMarketSell

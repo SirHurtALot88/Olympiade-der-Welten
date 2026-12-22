@@ -82,6 +82,8 @@ import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
 import { offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { vormerkAnzeigeFuer } from "@/lib/market/vormerk-anzeige";
 import { tastenListe } from "@/lib/foundation/tastatur-fenster";
+import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
+import { transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
 import "./team-modern.css";
 import "./team-ansichten.css";
 import { verletztHinweis, verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
@@ -135,12 +137,16 @@ export type TeamModernProps = {
   selectedTeamRosterActionHint: string | null;
   marketSellBusy: boolean;
   contractRenewalBusy: string | null;
+  /** Fenster „Transferliste“ (22.12.); ohne ihn gibt es die Knoepfe nicht, die Marke „Zu verkaufen“ steht trotzdem. */
+  openTransferliste?: (playerId: string) => void;
   openMarketSellModal: (
     payload: { activePlayerId: string; playerId: string; playerName: string; className: string; race: string; portraitUrl: string | null },
     teamId?: string,
   ) => void | Promise<unknown>;
   openContractRenewalNegotiation: (payload: { teamId: string; playerId: string; playerName: string; contractLength: number }) => void | Promise<unknown>;
   openPlayerDrawerById: (playerId: string, activePlayerId?: string) => void | Promise<void>;
+  /** Spieler freigeben oder die Freigabe zuruecknehmen (Chris 22.12.). */
+  onFreigabe?: (teamId: string, playerId: string, action: "freigeben" | "zuruecknehmen") => Promise<{ ok: boolean; reason: string | null }>;
   openTeamProfileById: (teamId: string) => void;
   onOpenRanks?: () => void;
   selectedTeamCaptainPlayerId?: string | null;
@@ -574,6 +580,7 @@ export default function TeamModern(props: TeamModernProps) {
                   ) : null}
                 </>
               ) : null}
+              <TransferlisteMarke gameState={gameState} playerId={player.id} kurz />
               {forderungen.get(player.id) ? <ForderungsMarke forderungen={forderungen.get(player.id)!} kompakt /> : null}
               {s.verletzt ? (
                 <span className="tsm-tag w" title={verletzungsAngabeFuer(gameState, player.id) ? s.verletztText : "Verletzt: nicht einsetzbar, in der Verletzungs-Disziplin nur 50 %"}>
@@ -696,6 +703,13 @@ export default function TeamModern(props: TeamModernProps) {
                 >
                   Verkaufen
                 </button>
+                <TransferlisteKnopf
+                  gameState={gameState}
+                  playerId={player.id}
+                  onOeffnen={props.openTransferliste ? () => props.openTransferliste?.(player.id) : undefined}
+                  className="tl"
+                  kurz
+                />
                 <button
                   type="button"
                   aria-disabled={!verl.aktiv}
@@ -1050,6 +1064,8 @@ export default function TeamModern(props: TeamModernProps) {
               />
             ) : (
               <ListenAnsicht
+                gameState={gameState}
+                onTransferliste={darfVerwalten ? props.openTransferliste : undefined}
                 spieler={sortiert}
                 kopf={kopf}
                 eigenesTeam={eigenesTeam}
@@ -1100,6 +1116,7 @@ export default function TeamModern(props: TeamModernProps) {
 
         {reiterTab === "contracts" ? (
           <TeamVertraege
+            onTransferliste={darfVerwalten ? props.openTransferliste : undefined}
             gameState={gameState}
             team={selectedTeam}
             ligaFeldMw={ligaFeldMw}
@@ -1136,6 +1153,7 @@ export default function TeamModern(props: TeamModernProps) {
                 selectedTeam.teamId,
               )
             }
+            onFreigabe={props.onFreigabe ? (z, action) => props.onFreigabe!(selectedTeam.teamId, z.playerId, action) : undefined}
             onOpenSpieler={(z) => void props.openPlayerDrawerById(z.playerId, z.entryId)}
             onOpenBereich={props.onOpenBereich}
             forderungen={forderungen}
@@ -1322,7 +1340,11 @@ function ListenAnsicht({
   feldName,
   onOpen,
   vkWeg,
+  gameState,
+  onTransferliste,
 }: {
+  gameState: GameState;
+  onTransferliste?: (playerId: string) => void;
   vkWeg: boolean;
   forderungen: ReadonlyMap<string, ForderungsAnzeige[]>;
   ligaFeldOvr: ReadonlyArray<number>;
@@ -1389,7 +1411,15 @@ function ListenAnsicht({
               <td>
                 {s.verletzt ? <span className="tsm-tag w" title={s.verletztText}>{s.verletztKurz ?? "verletzt"}</span> : s.muede ? <span className="tsm-tag a">müde</span> : null}
                 {forderungen.get(s.id) ? <ForderungsMarke forderungen={forderungen.get(s.id)!} /> : null}
-                {!s.verletzt && !s.muede && !forderungen.get(s.id) ? "—" : null}
+                <TransferlisteMarke gameState={gameState} playerId={s.id} />
+                <TransferlisteKnopf
+                  gameState={gameState}
+                  playerId={s.id}
+                  onOeffnen={onTransferliste ? () => onTransferliste(s.id) : undefined}
+                  className="tsm-knopf tsm-tl-zeile"
+                  kurz
+                />
+                {!s.verletzt && !s.muede && !forderungen.get(s.id) && !onTransferliste && !transferlisteStandFuer(gameState, s.id)?.gelistet ? "—" : null}
               </td>
             </tr>
           ))}

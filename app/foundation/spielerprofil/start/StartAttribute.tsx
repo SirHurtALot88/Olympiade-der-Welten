@@ -7,7 +7,7 @@ import { ACHSEN, ATTRIBUT_LABEL } from "@/lib/foundation/spielerprofil-modell";
 import type { EntwicklungStart } from "@/lib/foundation/spielerprofil-start-modell";
 import type { PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { Tafel, achseKlasse, zahl } from "../bausteine";
-import { AttributWert, untergrenzeAusBereich } from "../stufen-anzeige";
+import { AchsenSpanne, AttributWert, attributFarbWert } from "../stufen-anzeige";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 
 /** Pfeil und Veränderung seit Saisonstart in Richtungsfarbe (nur Plus und Minus, Farbkonzept). */
@@ -39,7 +39,7 @@ export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDeta
             <div key={id} className={`sps-grp ${achseKlasse(id)}`}>
               <div className="sps-gh">
                 <span className="sps-ach">{achse.kategorie === "power" ? "Power" : achse.kategorie === "speed" ? "Speed" : achse.kategorie === "mental" ? "Mental" : "Social"}</span>
-                {modell.nebel ? <b className="spr-t is-stumm">?</b> : <WertKaestchen wert={kopfRelativ} skala="fest" feldName="Fest 0 bis 100" tip={kopfWert == null ? undefined : `Relativ wie die Stärke oben. Echter Schnitt der drei Attribute: ${zahl(kopfWert, 0)}.`} text={zahl(kopfRelativ, 0)} />}
+                {modell.nebel ? <AchsenSpanne modell={modell} achse={id} basis="attribute" /> : <WertKaestchen wert={kopfRelativ} skala="fest" feldName="Fest 0 bis 100" tip={kopfWert == null ? undefined : `Relativ wie die Stärke oben. Echter Schnitt der drei Attribute: ${zahl(kopfWert, 0)}.`} text={zahl(kopfRelativ, 0)} />}
               </div>
               {achse.attribute.map((attribut) => {
                 const zeile = zeilen.get(attribut);
@@ -49,7 +49,7 @@ export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDeta
                   <div key={attribut} className="sps-az" data-attribut={attribut}>
                     <span className="n">{ATTRIBUT_LABEL[attribut]}</span>
                     {verlauf && !modell.nebel ? <DeltaPfeil wert={verlauf.delta} /> : null}
-                    <AttributWert wert={wert} unten={untergrenzeAusBereich(zeile?.rangeLabel)} text={zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?"} />
+                    <AttributWert wert={wert} unten={attributFarbWert(zeile)} text={zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?"} />
                   </div>
                 );
               })}

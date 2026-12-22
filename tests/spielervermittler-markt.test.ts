@@ -8,6 +8,19 @@ const kaeufer = new Map<string, Array<{ teamId: string; zb: number }>>();
 const kaufErgebnis: Record<string, boolean> = {};
 const verkaeufe: Array<{ preis: number | undefined }> = [];
 
+const ausland = new Map<string, Array<{ klubId: string; name: string; preis: number }>>();
+const auslandGeht = { wert: true };
+const auslandVerkaeufe: Array<{ klubId: string; preis: number }> = [];
+
+vi.mock("@/lib/schatten/auslands-angebote", () => ({
+  sucheAuslandsKaeufer: () => ausland,
+  verkaufeUeberVermittlerInsAusland: (p: { klubId: string; preis: number; activePlayerId: string }) => {
+    auslandVerkaeufe.push({ klubId: p.klubId, preis: p.preis });
+    if (!auslandGeht.wert) return null;
+    speicher.stand = { ...speicher.stand, rosters: speicher.stand.rosters.filter((r: { id: string }) => r.id !== p.activePlayerId) };
+    return { erloes: p.preis };
+  },
+}));
 vi.mock("@/lib/ai/kaeufer-gebot", () => ({ vermittlerKaeufer: () => kaeufer }));
 vi.mock("@/lib/market/transfermarkt-local-service", () => ({
   executeLocalTransfermarktSell: (p: { saveId: string; activePlayerId: string; vermittlerPreis?: number }) => {
@@ -52,6 +65,9 @@ beforeEach(() => {
   speicher.stand = neuerStand();
   kaeufer.clear();
   verkaeufe.length = 0;
+  ausland.clear();
+  auslandGeht.wert = true;
+  auslandVerkaeufe.length = 0;
   for (const k of Object.keys(kaufErgebnis)) delete kaufErgebnis[k];
 });
 
@@ -123,5 +139,34 @@ describe("Vermittler: Angebote sofort statt erst im Fenster (Chris 19.12. 23:17)
   it("ohne Auftrag dieselbe Referenz", () => {
     speicher.stand.seasonState.verkaufVormerkungen = [];
     expect(sucheVermittlerAngebote(speicher.stand)).toBe(speicher.stand);
+  });
+});
+
+describe("Vermittler und Ausland", () => {
+  it("bei gleichem Preis gewinnt unser Team, nur ein hoeheres Gebot aus dem Ausland geht vor", () => {
+    ausland.set("p1", [{ klubId: "x1", name: "Aurelien SC", preis: 12 }]);
+    kaeufer.set("p1", [{ teamId: "K1", zb: 12 }]);
+    kaufErgebnis.K1 = true;
+    expect(fuehreVermittlerAuftraegeAus({ saveId: "s", persistence })[0]).toMatchObject({ kaeuferTeamId: "K1" });
+    expect(auslandVerkaeufe).toHaveLength(0);
+
+    speicher.stand = neuerStand();
+    kaeufer.set("p1", [{ teamId: "K1", zb: 11 }]);
+    const erg = fuehreVermittlerAuftraegeAus({ saveId: "s", persistence });
+    expect(erg[0]).toMatchObject({ ergebnis: "verkauft", kaeuferTeamId: "x1", preis: 12 });
+    expect(speicher.stand.logs.at(-1).message).toContain("zu Aurelien SC");
+    expect(speicher.stand.seasonState.verkaufVormerkungen).toHaveLength(0);
+  });
+
+  it("scheitert der Auslandsklub, kommt das Team aus unseren Ligen; die Angebote nennen den Klub", () => {
+    ausland.set("p1", [{ klubId: "x1", name: "Aurelien SC", preis: 12 }]);
+    kaeufer.set("p1", [{ teamId: "K1", zb: 11 }]);
+    expect(sucheVermittlerAngebote({ ...speicher.stand, matchdayState: { matchdayId: "md-11" } }).seasonState.verkaufVormerkungen![0]!.vermittler!.angebote).toEqual([
+      { teamId: "x1", preis: 12, ausland: "Aurelien SC" },
+      { teamId: "K1", preis: 11 },
+    ]);
+    auslandGeht.wert = false;
+    kaufErgebnis.K1 = true;
+    expect(fuehreVermittlerAuftraegeAus({ saveId: "s", persistence })[0]).toMatchObject({ kaeuferTeamId: "K1", preis: 11 });
   });
 });

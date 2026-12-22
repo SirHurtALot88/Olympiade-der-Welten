@@ -1724,3 +1724,8 @@
 .tch-info b {
   color: var(--bc-leise);
 }
+
+.tsv-nm .tl-marke {
+  margin-left: 8px;
+  vertical-align: middle;
+}

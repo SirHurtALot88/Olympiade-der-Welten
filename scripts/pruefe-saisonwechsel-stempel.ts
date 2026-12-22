@@ -155,14 +155,20 @@ import { vertragAufloesenFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { aufloesungOhneMarktwertFuer } from "@/lib/resolve/aufloesung-ohne-marktwert";
 import { ereignisseFuer } from "@/lib/resolve/ereignisse";
 import { vertragsendeOhneGeldFuer } from "@/lib/resolve/vertragsende-ohne-geld";
+import { laufzeitPlanFuer } from "@/lib/resolve/laufzeit-plan";
+import { verlaengerungPlanFuer } from "@/lib/resolve/verlaengerung-plan";
 import { vorvertragFuer } from "@/lib/resolve/vorvertrag";
 import { tvGeldSpieltagFuer } from "@/lib/resolve/tv-geld-spieltag";
 import { handgeldAufschlagFuer } from "@/lib/resolve/handgeld-aufschlag";
 import { verletzungsQuoteFuer } from "@/lib/resolve/verletzungs-quote";
+import { vertrauenAktuellFuer } from "@/lib/resolve/vertrauen-aktuell";
 import { vkWegFuer } from "@/lib/resolve/vk-weg";
 import { kaufHaltbarFuer } from "@/lib/resolve/kauf-haltbar";
 import { gehaltPufferFuer } from "@/lib/resolve/gehalt-puffer";
 import { mehrWechselFuer } from "@/lib/resolve/mehr-wechsel";
+import { verkaeuferWichtigkeitFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
+import { angebotsStreuungFuer } from "@/lib/resolve/angebots-streuung";
+import { kaeuferEinstiegFuer } from "@/lib/resolve/kaeufer-einstieg";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
 import { kiAngeboteFuer } from "@/lib/resolve/ki-angebote";
 import { kiOhneTauschFuer } from "@/lib/resolve/ki-ohne-tausch";
@@ -171,6 +177,7 @@ import { auslandDirektkaufFuer } from "@/lib/resolve/ausland-direktkauf";
 import { kiDirektAuslandFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { auslandMarktFuer } from "@/lib/resolve/ausland-markt";
 import { auslandLohnFuer } from "@/lib/resolve/ausland-lohn";
+import { kiKlubWissenFuer } from "@/lib/resolve/ki-klub-wissen";
 import { kaderTrainingFuer } from "@/lib/resolve/kader-training";
 import { kiKraefteFuer } from "@/lib/resolve/ki-kraefte";
 import { wachstumsBremseFuer } from "@/lib/resolve/wachstums-bremse";
@@ -190,6 +197,8 @@ import { rehaVerletzungFuer } from "@/lib/resolve/reha-verletzung";
 import { auslandGehaltWeltFuer } from "@/lib/resolve/ausland-gehalt-welt";
 import { auslandGeldFuer } from "@/lib/resolve/ausland-geld";
 import { scoutDuellFuer } from "@/lib/resolve/scout-duell";
+import { scoutSpannenFuer } from "@/lib/resolve/scout-spannen";
+import { scoutKraftFuer } from "@/lib/resolve/scout-kraft";
 import { abloeseRatenFuer } from "@/lib/resolve/abloese-raten";
 import { verhandlungGeduldFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumFuer } from "@/lib/resolve/verhandlung-spielraum";
@@ -376,13 +385,19 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vertragsendeOhneGeld", "vertragsendeOhneGeld", vertragsendeOhneGeldFuer(gs, md)),
     z("vorvertrag", "vorvertrag", vorvertragFuer(gs, md)),
     z("tvGeldSpieltag", "tvGeldSpieltag", tvGeldSpieltagFuer(gs, md)),
+    z("vertrauenAktuell", "vertrauenAktuell", vertrauenAktuellFuer(gs, md)),
     z("ereignisse", "ereignisse", ereignisseFuer(gs, md)),
     z("handgeldAufschlag", "handgeldAufschlag", handgeldAufschlagFuer(gs, md)),
     z("verletzungsQuote", "verletzungsQuote", verletzungsQuoteFuer(gs, md)),
+    z("laufzeitPlan", "laufzeitPlan", laufzeitPlanFuer(gs, md)),
+    z("verlaengerungPlan", "verlaengerungPlan", verlaengerungPlanFuer(gs, md)),
     z("vkWeg", "vkWeg", vkWegFuer(gs, md)),
     z("kaufHaltbar", "kaufHaltbar", kaufHaltbarFuer(gs, md)),
     z("gehaltPuffer", "gehaltPuffer", gehaltPufferFuer(gs, md)),
     z("mehrWechsel", "mehrWechsel", mehrWechselFuer(gs, md)),
+    z("verkaeuferWichtigkeit", "verkaeuferWichtigkeit", verkaeuferWichtigkeitFuer(gs, md)),
+    z("angebotsStreuung", "angebotsStreuung", angebotsStreuungFuer(gs, md)),
+    z("kaeuferEinstieg", "kaeuferEinstieg", kaeuferEinstiegFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
     z("kiAngebote", "kiAngebote", kiAngeboteFuer(gs, md)),
     z("kiOhneTausch", "kiOhneTausch", kiOhneTauschFuer(gs, md)),
@@ -391,6 +406,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiDirektAusland", "kiDirektAusland", kiDirektAuslandFuer(gs, md)),
     z("auslandMarkt", "auslandMarkt", auslandMarktFuer(gs, md)),
     z("auslandLohn", "auslandLohn", auslandLohnFuer(gs, md)),
+    z("kiKlubWissen", "kiKlubWissen", kiKlubWissenFuer(gs, md)),
     z("kaderTraining", "kaderTraining", kaderTrainingFuer(gs, md)),
     z("kiKraefte", "kiKraefte", kiKraefteFuer(gs, md)),
     z("wachstumsBremse", "wachstumsBremse", wachstumsBremseFuer(gs, md)),
@@ -415,6 +431,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("auslandGehaltWelt", "auslandGehaltWelt", auslandGehaltWeltFuer(gs, md)),
     z("auslandGeld", "auslandGeld", auslandGeldFuer(gs, md)),
     z("scoutDuell", "scoutDuell", scoutDuellFuer(gs, md)),
+    z("scoutSpannen", "scoutSpannen", scoutSpannenFuer(gs, md)),
+    z("scoutKraft", "scoutKraft", scoutKraftFuer(gs, md)),
     z("abloeseRaten", "abloeseRaten", abloeseRatenFuer(gs, md)),
     z("verhandlungGeduld", "verhandlungGeduld", verhandlungGeduldFuer(gs, md)),
     z("verhandlungSpielraum", "verhandlungSpielraum", verhandlungSpielraumFuer(gs, md)),

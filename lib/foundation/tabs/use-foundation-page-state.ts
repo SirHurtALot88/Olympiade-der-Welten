@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { GAME_ENCYCLOPEDIA_ENTRIES, getGameEncyclopediaEntry } from "@/lib/ui/game-encyclopedia";
 import {
@@ -455,15 +455,17 @@ export function useFoundationPageState({
   const [teamSettingsSearch, setTeamSettingsSearch] = useState<string>("");
   const [showTeamDisciplines, setShowTeamDisciplines] = useState<boolean>(false);
   // Reiter der Team-Seite stehen in der URL (`view=teams&tab=transfer`), damit ein Link oder Neuladen auf demselben Reiter landet.
-  // Wie beim Scouting-Reiter: Startwert aus der URL, schreibt der Reiterwechsel (FoundationTeamsViewHost) zurueck.
-  const [selectedTeamDetailTab, setSelectedTeamDetailTab] = useState<"roster" | "depth" | "einsaetze" | "contracts" | "portraits" | "transfer" | "profile" | "kapitaen" | "liga">(() => {
-    if (typeof window === "undefined") return "roster";
+  // Schreibt der Reiterwechsel (FoundationTeamsViewHost) zurueck. Gelesen erst NACH dem ersten Rendern: der Server kennt die
+  // Adresse hier nicht und zeigt „Kader“, ein anderer Startwert im Browser brach den Abgleich mit dem Server-Bild (Runde 5).
+  const [selectedTeamDetailTab, setSelectedTeamDetailTab] = useState<"roster" | "depth" | "einsaetze" | "contracts" | "portraits" | "transfer" | "profile" | "kapitaen" | "liga">("roster");
+  useEffect(() => {
     const view = normalizeFoundationViewParam(new URL(window.location.href).searchParams.get("view"));
     const tab = parseFoundationTabFromUrl();
-    if (view !== "teams" || !tab) return "roster";
-    if (tab === "roster" || tab === "depth" || tab === "einsaetze" || tab === "contracts" || tab === "portraits" || tab === "transfer" || tab === "profile" || tab === "kapitaen" || tab === "liga") return tab;
-    return "roster";
-  });
+    if (view !== "teams" || !tab) return;
+    if (tab === "depth" || tab === "einsaetze" || tab === "contracts" || tab === "portraits" || tab === "transfer" || tab === "profile" || tab === "kapitaen" || tab === "liga") {
+      setSelectedTeamDetailTab(tab); // eslint-disable-line react-hooks/set-state-in-effect
+    }
+  }, []);
   const [seasonV2HydrationPhase, setSeasonV2HydrationPhase] = useState<"shell" | "full">("shell");
   const [showTeamContractPreviewRows, setShowTeamContractPreviewRows] = useState<boolean>(false);
   const [teamRosterFocusMode, setTeamRosterFocusMode] = useState<TeamRosterFocusMode>("default");

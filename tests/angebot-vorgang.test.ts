@@ -196,6 +196,23 @@ describe("Antwort der Verkaeufer-KI (ohne Wuerfel)", () => {
     expect(liste(neu)[0]).toMatchObject({ status: "angenommen", reserviert: 10 });
   });
 
+  it("Transferliste: ein Gebot auf oder ueber dem Wunschpreis wird angenommen, auch unter dem Richtpreis", () => {
+    const gelistet = (wunschpreis: number | null) => {
+      const gs = spielstand({ angebote: [angebot("a1", "M1", 8)] }) as any;
+      return {
+        ...gs,
+        seasonState: {
+          ...gs.seasonState,
+          transferlisteRegel: stempel(),
+          transferliste: [{ id: "tl", teamId: "V1", activePlayerId: "r-p1", playerId: "p1", seasonId: "season-2", seit: null, quelle: "mensch", wunschpreis }],
+        },
+      } as never;
+    };
+    expect(liste(verwalteAngebote(gelistet(8), { abschluss: true }))[0]).toMatchObject({ status: "angenommen" });
+    // Ohne Wunschpreis darueber bleibt es beim Feilschen.
+    expect(liste(verwalteAngebote(gelistet(12), { abschluss: true }))[0]!.status).not.toBe("angenommen");
+  });
+
   it("im Band darunter kommt eine Gegenforderung in Hoehe des Richtpreises, darunter eine Absage", () => {
     const band = verwalteAngebote(spielstand({ angebote: [angebot("a1", "M1", 10 * ANGEBOT_BAND_UNTEN)] }), { abschluss: true });
     expect(liste(band)[0]).toMatchObject({ status: "gegenforderung", gegenBetrag: 10 });
@@ -383,5 +400,35 @@ describe("Ausfuehrung im Fenster", () => {
   it("sortiert Hoechstgebot zuerst, bei Gleichstand der Mensch vor der KI", () => {
     const a = (id: string, betrag: number, art: "mensch" | "ki") => angebot(id, "M1", betrag, { anbieterart: art });
     expect(sortiereAngebote([a("x", 10, "ki"), a("y", 12, "ki"), a("z", 10, "mensch")] as never).map((e) => e.id)).toEqual(["y", "z", "x"]);
+  });
+});
+
+describe("VERKAEUFER_WICHTIGKEIT: der KI-Verkaeufer haelt wichtige Spieler fester", () => {
+  const mitStempeln = (gs: any, wichtigkeit: boolean) => ({
+    ...gs,
+    seasonState: {
+      ...gs.seasonState,
+      mehrWechsel: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" },
+      ...(wichtigkeit ? { verkaeuferWichtigkeit: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } } : {}),
+    },
+    // Kader ueber dem Mindestkader, sonst gibt es keine Annahme "klar ueber Marktwert".
+    rosters: [...gs.rosters, ...Array.from({ length: 14 }, (_, i) => ({ id: `r-f${i}`, playerId: `f${i}`, teamId: "V1", contractLength: 2 }))],
+  });
+  // 16 C fuer 10 C Marktwert: ueber 1,2 x Marktwert, aber unter dem Preis, den ein Leistungstraeger kostet.
+  const gebot = () => angebot("a1", "K1", 16, { anbieterart: "ki" });
+  const teuer = { ok: true, richtpreis: 40, marktwert: 10, richtpreisNormal: 25, sicht: null, wichtigkeit: { stufe: "leistungstraeger", punktwert: 0.9, faktor: 1.6, satz: "Er ist unser Leistungsträger." } };
+
+  it("ohne Regel nimmt er ein Gebot klar ueber Marktwert an, mit Regel nicht und sagt warum", () => {
+    dienst.preis = teuer;
+    expect(liste(verwalteAngebote(mitStempeln(spielstand({ angebote: [gebot()] }), false), { abschluss: false }))[0]!.status).toBe("angenommen");
+    const neu = liste(verwalteAngebote(mitStempeln(spielstand({ angebote: [gebot()] }), true), { abschluss: false }))[0]! as { status: string; verkaeuferWichtigkeitSatz?: string };
+    expect(neu.status).not.toBe("angenommen");
+    expect(neu.verkaeuferWichtigkeitSatz).toBe("Er ist unser Leistungsträger.");
+  });
+
+  it("ist das Gebot hoch genug, gibt er auch den Leistungstraeger ab", () => {
+    dienst.preis = teuer;
+    const gs = mitStempeln(spielstand({ angebote: [angebot("a1", "K1", 40, { anbieterart: "ki" })] }), true);
+    expect(liste(verwalteAngebote(gs, { abschluss: false }))[0]!.status).toBe("angenommen");
   });
 });

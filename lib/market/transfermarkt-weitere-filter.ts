@@ -108,7 +108,7 @@ export function erfuelltFilter(item: TransfermarktFreeAgentItem, sicht: SpielerS
     if (min == null) continue;
     const a = sicht.attribute[key];
     if (!a?.aufgedeckt || a.anzeige == null) return false;
-    const oben = Math.max(...a.anzeige.split("–").map((t) => NOTEN.indexOf(t)));
+    const oben = Math.max(...(a.note ?? a.anzeige).split("–").map((t) => NOTEN.indexOf(t)));
     if (oben < min) return false;
   }
   return true;

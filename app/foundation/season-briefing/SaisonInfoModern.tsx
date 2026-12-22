@@ -47,7 +47,7 @@ export type SaisonInfoModernProps = {
   faktor: number | null;
   spieltage: number;
   teamAchsen: string;
-  teamKuerzel: string | null;
+  teamName: string | null;
   cash: ReactNode;
   plan: SaisonInfoSpieltag[];
   grosse: SaisonInfoGross[];
@@ -121,7 +121,7 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
             <article className="sai-kachel" style={reveal(2)}>
               <span className="sai-kachel__label">POW / SPE / MEN / SOC</span>
               <b className="sai-kachel__wert sai-kachel__wert--achsen">{p.teamAchsen}</b>
-              <span className="sai-kachel__sub">{p.teamKuerzel ? `Team-Ausrichtung ${p.teamKuerzel}` : "Team wählen"}</span>
+              <span className="sai-kachel__sub">{p.teamName ? `Team-Ausrichtung ${p.teamName}` : "Team wählen"}</span>
             </article>
             <article className="sai-kachel is-gut" style={reveal(3)}>
               <span className="sai-kachel__label">Kasse</span>
