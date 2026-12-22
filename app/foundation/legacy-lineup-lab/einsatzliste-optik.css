@@ -10,8 +10,8 @@
   flex: none;
   /* Band (~108px) + Hero (~120px) + Dock (~70px) liegen ausserhalb: die Arbeitsflaeche fuellt den Rest, ohne Seitenscroll. */
   height: clamp(560px, calc(100vh - 302px - 2.2vh), 1500px);
-  /* Ausruestung (06.12.): zwei Spalten mehr in der Kaderliste (Ausr., bringt), der Name soll lesbar bleiben: Kader waechst staerker mit. */
-  grid-template-columns: minmax(300px, clamp(430px, 28vw, 640px)) minmax(0, 1fr) minmax(300px, clamp(330px, 17.5vw, 480px));
+  /* Spaltenkoepfe in Woertern (21.12.): der Kader ist rund 650 px bei 1920, die Erklaer-Spalte rund 320 px, der Rest geht an die Mitte. */
+  grid-template-columns: minmax(300px, clamp(430px, 34vw, 720px)) minmax(0, 1fr) minmax(300px, clamp(300px, 16.6vw, 460px));
   gap: clamp(12px, 0.8vw, 20px);
   padding: clamp(12px, 0.8vw, 20px) clamp(14px, 0.9vw, 22px);
 }
@@ -666,6 +666,14 @@
 .elm .elm-kz__nm .bc-marke.is-rot {
   color: #fff;
 }
+/* Rolle ausgeschrieben (21.12.): passt die Klasse nicht mehr daneben, rutscht sie in die naechste Zeile statt abgeschnitten zu werden. */
+.elm .elm-kz__nm > span {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.elm .elm-kz__nm .bc-marke {
+  letter-spacing: 0.01em;
+}
 
 /* ---------- Unterer Block: Taktik als kompakte Zeile, darunter alle Formkarten auf einmal (kein leerer Streifen) ---------- */
 .elm .elm-unten {
@@ -768,12 +776,18 @@
   padding-right: 8px;
 }
 .elm .elm-kader .bc-tbl__kopf {
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   font-size: 11.5px;
 }
 .elm .elm-kader .bc-tbl__kopf > * {
   overflow: hidden;
   white-space: nowrap;
+}
+/* „Echte Stärke“: zwei Woerter in zwei Zeilen. */
+.elm .elm-kader .bc-tbl__kopf .elm-kopf2 {
+  display: inline-block;
+  white-space: normal;
+  line-height: 1.05;
 }
 
 /* Zu eng für Karte plus Figur: Figuren weichen (die Karte trägt die Aufstellung) */
@@ -911,17 +925,6 @@
   opacity: 0.7;
   font-size: 10px;
   letter-spacing: 0.06em;
-}
-
-/* Gegner-Geist: dasselbe Platzkürzel wie auf der eigenen Karte gegenüber (21.11.). */
-.elm .elm-geist__pl {
-  margin-left: 6px;
-  padding: 0 5px;
-  border-radius: 4px;
-  font-size: 0.78em;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  background: rgba(255, 255, 255, 0.14);
 }
 
 /* ---------- Layout-Reste 07.12.: Namen nicht mehr mit „…“ kappen ---------- */
@@ -1309,4 +1312,15 @@
 }
 .elm .elm-feld__box[data-feld="tafel"] .elm-geist .elm-geist__fig {
   display: none;
+}
+
+/* Gegner-Geist (21.12.): der Rollenname steht ausgeschrieben unter dem Namen, gleicher Platz wie die Karte gegenueber. */
+.elm .elm-geist__pl {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.78em;
+  color: var(--bc-stumm);
 }
