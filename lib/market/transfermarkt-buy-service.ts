@@ -49,6 +49,11 @@ export type TransfermarktBuyParams = {
    */
   rollenFaktor?: number;
   transferSource?: string;
+  /**
+   * Regel `vereinslosSofort`: der Mensch hat „Sofort verpflichten“ gewählt. Nur dann lässt der Kaufweg einen VERTRAGSLOSEN auch bei geschlossenem Fenster durch
+   * (`vereinslosSofortLage`); alle anderen Prüfungen bleiben. KI-Wege tragen `transferSource` und brauchen das nicht.
+   */
+  sofort?: boolean;
   /** Grund fuer den Transferverlauf (nur Anzeige und Messung, kein Einfluss auf Preis oder Wertung). */
   transferGrund?: string;
   purchasePriceOverride?: number;

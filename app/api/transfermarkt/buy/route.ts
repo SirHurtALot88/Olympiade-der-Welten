@@ -6,6 +6,7 @@ import { executeLocalTransfermarktBuy, previewLocalTransfermarktBuy } from "@/li
 import type { TransfermarktBuyExecuteResult, TransfermarktBuyPreview } from "@/lib/market/transfermarkt-buy-service";
 import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
+import { vereinslosSofortLage } from "@/lib/market/vereinslos-sofort-kauf";
 import { foundationBrowserGameState } from "@/lib/persistence/foundation-browser-state-cache";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -39,6 +40,8 @@ type BuyRequestBody = {
   /** Optionaler Idempotenz-Schlüssel: verhindert Doppelbuchung bei Doppelklick/Retry. */
   idempotencyKey?: string;
   dryRun?: boolean;
+  /** Regel `vereinslosSofort`: Vertragslosen sofort verpflichten, auch bei geschlossenem Fenster. */
+  sofort?: boolean;
   source?: "sqlite" | "prisma";
   roomCode?: string | null;
   participantId?: string | null;
@@ -87,6 +90,7 @@ export async function POST(request: Request) {
       // Schickt der Client denselben Schlüssel erneut (Doppelklick/Retry), wird der Kauf
       // nicht ein zweites Mal gebucht — siehe `executeLocalTransfermarktBuy`.
       idempotencyKey: typeof body.idempotencyKey === "string" ? body.idempotencyKey : undefined,
+      sofort: body.sofort === true,
     };
 
     if (source === "prisma") {
@@ -118,7 +122,7 @@ export async function POST(request: Request) {
     }
 
     const phaseGate = evaluateGamePhaseAction(save.gameState, "buy_players");
-    if (!phaseGate.allowed) {
+    if (!phaseGate.allowed && !(params.sofort && vereinslosSofortLage(save.gameState, playerId).moeglich)) {
       return NextResponse.json(
         {
           success: false,

@@ -5,7 +5,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { computeFacilitySeasonCash } from "@/lib/finance/season-end-guv";
-import { kaderJahresgehaltAmSpieltag, spieltageDerSaison } from "@/lib/finance/finanzen-je-spieltag";
+import { kaderJahresgehaltAmSpieltag, nieFaelligeGehaltRaten, spieltageDerSaison, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { ticketsErwartungJeSpieltag } from "@/lib/arena/arena-guv";
 import { erwarteteKreditRate } from "@/lib/finance/kredit-raten";
 import { marketingJahresbetrag } from "@/lib/marketing/marketing-team";
@@ -33,7 +33,8 @@ export function erwarteteSpieltagBuchung(gameState: GameState, teamId: string): 
   const n = spieltageDerSaison(gameState);
   const teil = (x: number) => (n > 0 ? x / n : 0);
   const gebaeude = computeFacilitySeasonCash(gameState, teamId, null);
-  const gehalt = -teil(kaderJahresgehaltAmSpieltag(gameState, teamId, null));
+  const gebucht = summeSpieltagBuchungen(gameState, teamId).anzahl;
+  const gehalt = -teil(kaderJahresgehaltAmSpieltag(gameState, teamId, null) - nieFaelligeGehaltRaten(gameState, teamId, gebucht, gebucht + 1));
   const sponsorBasis = teil(sponsorBasisJahr(gameState, teamId));
   const gebaeudeEinnahme = teil(gebaeude.income);
   const gebaeudeUnterhalt = -teil(gebaeude.paidUpkeep);

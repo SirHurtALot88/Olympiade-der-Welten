@@ -18,6 +18,7 @@ import { fuehreKarriereEntscheidungenAus } from "@/lib/alter/karriere-ende-spiel
 import { fuehreVermittlerSucheAus } from "@/lib/market/spielervermittler-markt";
 import { advancePlayerFormState, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import type { Fixture, GameLogEntry, GameState, LineupDraft, MatchdayAdvanceLogRecord, PlayerMoraleState } from "@/lib/data/olyDataTypes";
+import { fuehreKiVereinslosSofortAus } from "@/lib/ai/ai-vereinslos-sofort-service";
 import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
 import { bauKiRehaBeiSpieltagsabschluss } from "@/lib/ai/ai-reha-bau-service";
 import { bauKiAusBaufreigabeBeiKassensturz } from "@/lib/ai/ai-baufreigabe-bau-service";
@@ -597,6 +598,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     // Ohne Stempel `neu` ein No-Op; ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
     try {
       fuelleKiNotkader({ saveId: save.saveId, persistence });
+    } catch {
+      // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+    }
+    // VEREINSLOS_SOFORT (22.12., Stempel `vereinslosSofort`): wie der Mensch holt die KI Vertragslose auch bei geschlossenem Fenster, vor allem bei Verletzungsnot,
+    // selten zur Verstaerkung. Ohne Regel ein No-Op; ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+    try {
+      fuehreKiVereinslosSofortAus({ saveId: save.saveId, persistence });
     } catch {
       // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
     }

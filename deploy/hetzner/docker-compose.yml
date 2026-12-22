@@ -579,6 +579,8 @@ services:
       OLY_TV_GELD_SPIELTAG: ${OLY_TV_GELD_SPIELTAG:-}
       # ereignisse (lib/resolve/ereignisse.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_EREIGNISSE: ${OLY_EREIGNISSE:-}
+      # vereinslos-sofort (lib/resolve/vereinslos-sofort.ts): leer = neu (nur neue Spiele: Vertragslose auch bei geschlossenem Fenster), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_VEREINSLOS_SOFORT: ${OLY_VEREINSLOS_SOFORT:-}
       # einsatz-boni (lib/resolve/einsatz-boni.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_EINSATZ_BONI: ${OLY_EINSATZ_BONI:-}
       # vertragslose-angebot (lib/resolve/vertragslose-angebot.ts, docs/regeln/gehalts-markt.md): Standard "neu" (Vertragslose bieten sich selbst an, Einigung kann scheitern, Anzeige normal/jetzt; nur mit OLY_GEHALTS_MARKT=neu und OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.

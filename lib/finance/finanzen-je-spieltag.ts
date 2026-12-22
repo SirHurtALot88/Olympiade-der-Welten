@@ -198,11 +198,13 @@ export function ungebuchterAnteil(gameState: Pick<GameState, "season" | "seasonS
  * (`mischeSaisongehalt`) ist in diesem Modus nicht noetig, weil jeder Spieltag sein Gehalt selbst bucht.
  */
 export function gehaltAmSpieltag(
-  entry: Pick<RosterEntry, "inSaisonVerlaengerung">,
+  entry: Pick<RosterEntry, "inSaisonVerlaengerung" | "spielberechtigtAb">,
   seasonId: string,
   aktuell: number,
   matchdayIndex: number,
 ): number {
+  // Regel `vereinslosSofort`: vor der Spielberechtigung wird nichts gezahlt, „nur die restlichen Spieltage“.
+  if (entry.spielberechtigtAb && entry.spielberechtigtAb.seasonId === seasonId && matchdayIndex < entry.spielberechtigtAb.matchdayIndex) return 0;
   const v = entry.inSaisonVerlaengerung;
   if (!v || v.seasonId !== seasonId) return aktuell;
   if (Math.abs(aktuell - v.neuesGehalt) > 0.05) return aktuell;
@@ -228,6 +230,24 @@ export function kaderJahresgehaltAmSpieltag(
 }
 
 /**
+ * Regel `vereinslosSofort`: Jahresgehalt x Spieltage, die NIE gebucht werden, weil der Neue fuer sie noch nicht spielberechtigt ist (offene Spieltage von
+ * `gebucht + 1` bis `bis`). Erwartung und Saisonsumme ziehen das ab, damit sie dieselbe Zahl zeigen wie die Buchung.
+ */
+export function nieFaelligeGehaltRaten(gameState: Pick<GameState, "players" | "rosters" | "season">, teamId: string, gebucht: number, bis: number): number {
+  const seasonId = gameState.season?.id ?? "";
+  let summe = 0;
+  for (const entry of gameState.rosters) {
+    const ab = entry.spielberechtigtAb;
+    if (entry.teamId !== teamId || !ab || ab.seasonId !== seasonId) continue;
+    const spieltage = Math.min(bis, ab.matchdayIndex - 1) - gebucht;
+    if (spieltage <= 0) continue;
+    const player = gameState.players.find((p) => p.id === entry.playerId) ?? null;
+    summe += (resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? 0) * spieltage;
+  }
+  return summe;
+}
+
+/**
  * DAS SAISONGEHALT IM MODUS "JE SPIELTAG": bereits gebucht plus der Rest zum heutigen Gehalt. Das ist die Zahl, die
  * `getTeamActualSalaryTotal` (Finanzseite, GuV, Standings) zeigt — groß je Saison, klein je Spieltag bleibt die Anzeige.
  * Ohne ungebuchte Spieltage (Saisonende) ist es exakt die Summe der gebuchten Gehaelter.
@@ -236,7 +256,7 @@ export function saisonGehaltJeSpieltag(gameState: Pick<GameState, "players" | "r
   const n = spieltageDerSaison(gameState);
   const s = summeSpieltagBuchungen(gameState, teamId);
   const offen = Math.max(0, n - s.anzahl);
-  const rest = n > 0 && offen > 0 ? (kaderJahresgehaltAmSpieltag(gameState, teamId, null) * offen) / n : 0;
+  const rest = n > 0 && offen > 0 ? (kaderJahresgehaltAmSpieltag(gameState, teamId, null) * offen - nieFaelligeGehaltRaten(gameState, teamId, s.anzahl, n)) / n : 0;
   return -s.gehalt + rest;
 }
 
@@ -246,7 +266,7 @@ export function ungebuchtesGehalt(gameState: Pick<GameState, "players" | "roster
   const s = summeSpieltagBuchungen(gameState, teamId);
   const offen = Math.max(0, n - s.anzahl);
   if (n <= 0 || offen <= 0) return 0;
-  return runde1((kaderJahresgehaltAmSpieltag(gameState, teamId, null) * offen) / n);
+  return runde1((kaderJahresgehaltAmSpieltag(gameState, teamId, null) * offen - nieFaelligeGehaltRaten(gameState, teamId, s.anzahl, n)) / n);
 }
 
 /** Ein Jahresbetrag zu 1/N, mit Rundungsrest aus der Vorbuchung. Gibt den gerundeten Betrag und den neuen Rest zurueck. */

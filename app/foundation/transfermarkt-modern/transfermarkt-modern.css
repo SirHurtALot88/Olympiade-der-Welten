@@ -283,6 +283,9 @@
 .tmk .antw.w{border-left-color:var(--warn)}
 .tmk .antw.a{border-left-color:var(--acht)}
 .tmk .dfuss{display:flex;align-items:center;gap:calc(.6 * var(--u));margin-top:auto;flex:none}
+/* Regel vereinslosSofort: Wahl „Sofort“ oder „nächstes Fenster“ direkt über den Abschluss-Knöpfen (die Fußzeile bleibt unten). */
+.tmk .wann{display:flex;align-items:center;flex-wrap:wrap;gap:calc(.5 * var(--u));margin-top:auto;flex:none}
+.tmk .wann + .dfuss{margin-top:0}
 .tmk .dfuss .sp{flex:1}
 .tmk .fw{display:flex;flex-direction:column;gap:calc(.15 * var(--u))}
 .tmk .fw .z{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(.5 * var(--u));align-items:baseline;font-size:calc(.96 * var(--u));padding:calc(.18 * var(--u)) 0;white-space:nowrap}
