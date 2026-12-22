@@ -102,6 +102,8 @@ type Ziel = {
   nachlegen: number | null;
   /** KI_KLUB_WISSEN: Faktor auf das erste Gebot (unter 1, wenn er den Preis nicht kennt). */
   eroeffnungFaktor?: number;
+  /** KI_KLUB_WISSEN: Spielraum zum Nachlegen und die teuerste Forderung, die noch in seine Spanne passt. */
+  lern?: { spielraum: number; forderungBis: number };
 };
 
 type TeamRechnung = {
@@ -294,6 +296,7 @@ function bereiteTeamVor(
       nurUeberWert,
       nachlegen,
       ...(gewusst ? { eroeffnungFaktor: gewusst.eroeffnungFaktor } : {}),
+      ...(gewusst && gewusst.lernSpielraum > 0 && gewusst.marktwert > 0 ? { lern: { spielraum: gewusst.lernSpielraum, forderungBis: (richtpreis * gewusst.bis) / gewusst.marktwert } } : {}),
     });
   }
   ziele.sort((a, b) => b.vorsprung - a.vorsprung || (a.playerId < b.playerId ? -1 : 1));
@@ -478,6 +481,9 @@ export function berechneKaeuferGebote(
           if (nennung.mindestGebot != null) stand.ueberWert -= 1;
         }
       }
+      // KI_KLUB_WISSEN: nachlegen darf er bis zu dieser Grenze, wenn ihn die Forderung des Verkaeufers eines Besseren belehrt.
+      const zbSieger = Math.max(sieger.zb, betrag);
+      const lernGrenze = sieger.ziel.lern ? Math.round(Math.max(zbSieger, Math.min(zbSieger * (1 + sieger.ziel.lern.spielraum), sieger.ziel.lern.forderungBis)) * 100) / 100 : null;
       gebote.push({
         teamId: sieger.team.teamId,
         playerId,
@@ -485,7 +491,8 @@ export function berechneKaeuferGebote(
         betrag,
         richtpreis: gemerkt.richtpreis,
         marktwert: gemerkt.marktwert,
-        zahlungsbereitschaft: Math.max(sieger.zb, betrag),
+        zahlungsbereitschaft: zbSieger,
+        ...(lernGrenze != null && lernGrenze > zbSieger ? { lernGrenze } : {}),
         wissensgrad: Math.round(sieger.wissensgrad * 100) / 100,
         zweitesGebot: ergebnis.zweitesGebot,
         mitbieter: ergebnis.mitbieter,

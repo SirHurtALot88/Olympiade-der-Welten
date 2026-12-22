@@ -122,7 +122,8 @@ export function kiKaeuferEntscheidung(
   angebot: AngebotVorgangRecord,
   kontext: { kasseFrei: number; jahresRahmen: number; klauselnErlaubt: boolean },
 ): KiEntscheidung | null {
-  const zb = angebot.kiZahlung;
+  // KI_KLUB_WISSEN: mit der Forderung kennt er den Preis; hatte er zu niedrig geschaetzt, geht er bis zu seiner Lerngrenze mit (Kasse und Gehaltsrahmen gelten weiter).
+  const zb = angebot.kiZahlung == null ? null : Math.max(angebot.kiZahlung, angebot.kiLernGrenze ?? 0);
   if (zb == null || !(zb > 0) || angebot.status !== "gegenforderung" || angebot.gegenBetrag == null) return null;
   // Gleiche Zahlweise der Gegenforderung wie im Vorgang (`antworteAufGegenforderung`).
   const gegenRaten = angebot.gegenRaten ?? angebot.raten ?? null;

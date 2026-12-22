@@ -64,6 +64,7 @@ export function legeKiAngebote(gameState: GameState): GameState {
       raten: zahlweise.raten > 0 ? zahlweise.raten : null,
       anbieterart: "ki",
       kiZahlung: zb,
+      kiLernGrenze: gebot.lernGrenze ?? null,
     });
     if (!ergebnis.ok) continue;
     stand = mitTauschAbgang(ergebnis.gameState, ergebnis.angebot.id, gebot.tauschAbgangPlayerId);

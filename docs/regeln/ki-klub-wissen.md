@@ -9,6 +9,7 @@ Stempel `seasonState.kiKlubWissen` (`lib/resolve/ki-klub-wissen.ts`, `kiKlubWiss
 
 - **Marktwert:** der Klub sieht dieselbe Spanne wie ein Mensch (`marktwertAnzeigeVon`) und schätzt darin, fest je Klub und Spieler (kein neuer Wurf je Blick), leicht vorsichtig bei breiter Spanne.
 - **Wunschpreis:** genau erst voll gescoutet oder mit der Gegenforderung. Bis dahin aus der Schätzung gerechnet, und das erste Gebot fällt tiefer aus.
+- **Nachbessern:** hat er zu niedrig geschätzt, nennt der Verkäufer seine Forderung, statt die Verhandlung abzubrechen. Passt sie in seine Spanne (`lernGrenze`) und in Kasse und Gehaltsrahmen, legt er nach wie ein Mensch.
 - **Aufschlag im Wettbieten:** gleich bei jedem Wissensstand (`aufschlagAnteil` 0,4). Die alte Dämpfung bei wenig Wissen ist weg.
 - **Eigene Spieler** kennt er genau. **Harte Grenzen** (Kasse, Vorstand, Kaderplatz) prüft die Buchung wie bisher mit echten Zahlen.
 
@@ -20,11 +21,11 @@ Sechs Stände Saisonmitte (drei Testläufe, Saison 1 und 2), je eine zusätzlich
 | Fall | Wechsel | gezahlt im Mittel | über 1,3× | über 1,5× |
 |---|---:|---:|---:|---:|
 | heute (Regel aus) | 223 | 1,06 | 17 % | 1 % |
-| neu, kein Scouting (Stand heute) | 150 | 1,03 | 21 % | 5 % |
-| neu, mittleres Scouting (Stufe 2) | 241 | 1,05 | 13 % | 1 % |
-| neu, viel Scouting (Stufe 4) | 222 | 1,06 | 10 % | 0 % |
+| neu, kein Scouting (Stand heute) | 229 | 1,03 | 18 % | 3 % |
+| neu, mittleres Scouting (Stufe 2) | 252 | 1,04 | 13 % | 2 % |
+| neu, viel Scouting (Stufe 4) | 227 | 1,06 | 11 % | 0 % |
 
-Mit `aufschlagAnteil` 1 (ganz ohne Bremse) lag das Mittel bei 1,07 / 1,12 / 1,12 und über 1,5× bei 9 bis 11 %. Kein Klub geriet ins Minus. Ohne Scouting platzen viele Verhandlungen (ein Drittel weniger Wechsel).
+Mit `aufschlagAnteil` 1 (ganz ohne Bremse) lag das Mittel bei 1,07 bis 1,14 und über 1,5× bei 9 bis 13 %. Ohne das Nachbessern gab es ohne Scouting ein Drittel weniger Wechsel (150), weil Verhandlungen platzten. Kein Klub geriet ins Minus.
 
 ## Noch offen
 - **Teil B, Auslandsklubs:** fragen noch mit echten Werten (`lib/schatten/auslands-angebote.ts`, `auslands-kern.ts`; Haken `lib/schatten/fremde-werte.ts`).

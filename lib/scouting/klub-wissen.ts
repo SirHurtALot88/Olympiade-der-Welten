@@ -47,6 +47,8 @@ export type KlubSpielerWissen = {
   wunschFaktor: number;
   /** Faktor auf das erste Gebot (1 = er kennt den Preis). */
   eroeffnungFaktor: number;
+  /** NACHBESSERN: so viel (relativ zu seiner Grenze) legt er hoechstens nach, wenn ihm die Forderung zeigt, dass er zu niedrig lag; 0 = er kannte den Preis. */
+  lernSpielraum: number;
 };
 
 export type KlubWissen = {
@@ -68,7 +70,7 @@ export function klubWissenFuer(gameState: GameState, klubId: string, parameter: 
     aufschlagAnteil: parameter.aufschlagAnteil,
     spieler(spieler) {
       const wahr = marktwertFuer(gameState, spieler);
-      if (sicht.eigeneIds.has(spieler.id) || !(wahr > 0)) return { von: wahr, bis: wahr, marktwert: wahr, wunschFaktor: 1, eroeffnungFaktor: 1 };
+      if (sicht.eigeneIds.has(spieler.id) || !(wahr > 0)) return { von: wahr, bis: wahr, marktwert: wahr, wunschFaktor: 1, eroeffnungFaktor: 1, lernSpielraum: 0 };
       const stufe = kiWissensStufe(sicht, spieler.id);
       const { von, bis } = marktwertAnzeigeVon(wahr, spieler.id, { exakt: false, stufe, alter: alterVonSpieler(gameState as never, spieler.id) });
       const lage = parameter.lageMin + (parameter.lageMax - parameter.lageMin) * altersZufall(`${klubId}|${spieler.id}`, "klub", "wissen");
@@ -76,7 +78,14 @@ export function klubWissenFuer(gameState: GameState, klubId: string, parameter: 
       const marktwert = Math.round(Math.max(von, (von + lage * (bis - von)) * (1 - parameter.vorsicht * halbbreite)) * 100) / 100;
       const sicherheit = Math.max(sicht.sicherheitJeSpieler.get(spieler.id) ?? 0, sicht.potenzialSicherheit.get(spieler.id) ?? 0);
       const genau = stufe >= 5 || sicherheit >= 100;
-      return { von, bis, marktwert, wunschFaktor: genau ? 1 : marktwert / wahr, eroeffnungFaktor: genau ? 1 : 1 - parameter.eroeffnungVorsicht * halbbreite };
+      return {
+        von,
+        bis,
+        marktwert,
+        wunschFaktor: genau ? 1 : marktwert / wahr,
+        eroeffnungFaktor: genau ? 1 : 1 - parameter.eroeffnungVorsicht * halbbreite,
+        lernSpielraum: genau ? 0 : halbbreite,
+      };
     },
   };
 }
