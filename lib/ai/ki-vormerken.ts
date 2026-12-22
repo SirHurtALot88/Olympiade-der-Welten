@@ -20,7 +20,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
 import { zugesagteSpieler } from "@/lib/market/kauf-zusage";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
-import { previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
+import { kaufPreisUndKasse } from "@/lib/market/transfermarkt-local-service";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { transferImmerAktiv } from "@/lib/market/vormerk-regel";
 import type { PersistenceService } from "@/lib/persistence/types";
@@ -164,7 +164,7 @@ export function fuehreKiVormerkenAus(input: { saveId: string; persistence: Persi
   if (!kiVormerkenAktiv(gameState, gameState.matchdayState?.matchdayId ?? null)) return null;
   const ergebnis = planeKiVormerkungen(gameState, (teamId, playerId) => {
     try {
-      const vorschau = previewLocalTransfermarktBuy({ saveId: input.saveId, seasonId: gameState.season.id, teamId, playerId });
+      const vorschau = kaufPreisUndKasse({ saveId: input.saveId, seasonId: gameState.season.id, teamId, playerId });
       if (vorschau.purchasePrice == null || vorschau.cashBefore == null) return null;
       return { preis: vorschau.purchasePrice, kasse: vorschau.cashBefore };
     } catch {

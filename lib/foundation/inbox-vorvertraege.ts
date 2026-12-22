@@ -7,6 +7,7 @@
 import type { GameInboxItem, GameState, Team, VorvertragRecord } from "@/lib/data/olyDataTypes";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { vorvertragWartet } from "@/lib/market/abschluss-bestaetigung";
 import { konkurrenzSatz, konkurrenzVorvertrag } from "@/lib/market/konkurrenz";
 import { vorvertraegeDerSaison, vorvertragEntscheidetNach } from "@/lib/market/vorvertrag-lesen";
 import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
@@ -54,7 +55,11 @@ export function buildVorvertragMeldungen(input: Eingabe): GameInboxItem[] {
     const name = spielerName(playerId);
     const zusage = seine.find((v) => v.status === "zugesagt" || v.status === "vollzogen");
     if (zusage) {
-      items.push(meldung(zusage, "alt", false, `${name} wechselt zu ${klubName(zusage)}`, `${name} hat unterschrieben und geht zum Saisonende ablösefrei.`));
+      items.push(
+        vorvertragWartet(zusage)
+          ? meldung(zusage, "alt", false, `${name} ist mit ${klubName(zusage)} einig`, `${klubName(zusage)} muss noch bestätigen. Danach geht ${name} zum Saisonende ablösefrei.`)
+          : meldung(zusage, "alt", false, `${name} wechselt zu ${klubName(zusage)}`, `${name} hat unterschrieben und geht zum Saisonende ablösefrei.`),
+      );
       continue;
     }
     const offene = seine.filter((v) => v.status === "offen").sort((a, b) => b.punkte - a.punkte);
@@ -99,6 +104,8 @@ export function buildVorvertragMeldungen(input: Eingabe): GameInboxItem[] {
           ctaLabel: "Angebot ansehen",
         });
       }
+    } else if (vorvertragWartet(v)) {
+      continue; // steht als „X hat zugestimmt“ da (`inbox-abschluss.ts`)
     } else if (v.status === "zugesagt" || v.status === "vollzogen") {
       items.push(meldung(v, "neu", false, `${name} kommt zum Saisonende`, `${name} hat unterschrieben (${zahl(v.gehalt)} C je Saison, ablösefrei).`));
     } else if (v.status === "abgelehnt" || v.status === "gescheitert") {

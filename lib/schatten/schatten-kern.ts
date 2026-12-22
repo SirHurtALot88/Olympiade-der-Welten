@@ -6,6 +6,7 @@
  * Kontinente nehmen schwaechere Spieler), Notverkauf bei Schulden, Nachfuellen nur aus dem freien Pool, nie frisches Geld.
  */
 import { kaufRolle } from "@/lib/schatten/kauf-rolle";
+import { auslandsGm, GM_MUT, gmAusgabeAnteil, gmMut, gmReserve, gmSparBremse, ligaAusgeglichen } from "@/lib/schatten/auslands-gm";
 import { beraterHaken } from "@/lib/ai/berater-haken";
 import { laufzeitBand, waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
 import {
@@ -339,16 +340,16 @@ export function gehaltPufferWirkt(): boolean {
 }
 
 /** Freies Geld ueber der Ruecklage nach den einmaligen Kosten eines Zugangs; 0 ohne die Regel (dann rechnet alles wie bisher). */
-export function pufferRaum(kasse: number, gehaltSumme: number, einmalig = 0): number {
-  return aktiveGehaltPuffer ? Math.max(0, kasse - RUECKLAGE_ANTEIL * gehaltSumme - einmalig) : 0;
+export function pufferRaum(kasse: number, gehaltSumme: number, einmalig = 0, reserve = 1): number {
+  return aktiveGehaltPuffer ? Math.max(0, kasse - RUECKLAGE_ANTEIL * reserve * gehaltSumme - einmalig) : 0;
 }
 
 /**
  * GEHALT_PUFFER, Kauf mit Abloese: Abloese plus das Gehalt dieses Jahres ueber den festen Einnahmen (`GEHALT_ANTEIL_FUELLEN x plan`) muss aus dem Geld ueber der Ruecklage kommen.
  * Keine Prozent-Sperre mehr. `true` = bezahlbar.
  */
-export function pufferTraegtKauf(kasse: number, gehaltNachKauf: number, preis: number, plan: number): boolean {
-  return preis + Math.max(0, gehaltNachKauf - GEHALT_ANTEIL_FUELLEN * plan) <= kasse - RUECKLAGE_ANTEIL * gehaltNachKauf + 1e-9;
+export function pufferTraegtKauf(kasse: number, gehaltNachKauf: number, preis: number, plan: number, reserve = 1): boolean {
+  return preis + Math.max(0, gehaltNachKauf - GEHALT_ANTEIL_FUELLEN * plan) <= kasse - RUECKLAGE_ANTEIL * reserve * gehaltNachKauf + 1e-9;
 }
 
 /** TV-Vielfaches eines Kontinents (Stempel `geldGebiet` neu: Endmodell, sonst `AUSLAND_TV_VIELFACHES`). */
@@ -737,6 +738,11 @@ export function erzeugeSchattenWelt(input: {
    * sich ueber die Jahre auf das Ligageld ein. Ohne Angabe die alte Rechnung (Liga 2 = 0,85).
    */
   ligageld?: boolean;
+  /**
+   * Stempel `auslandsGm`: GM je Klub (`verteileAuslandsGms`). Er verschiebt Startkasse (Sparer viel, Mutige wenig) und Gehaltsrahmen (Mutige mehr),
+   * je Liga ausgeglichen, und bietet mutiger oder zoegerlicher. Ohne Angabe die alte Rechnung.
+   */
+  gms?: ReadonlyMap<string, string>;
 }): SchattenWeltDaten {
   const neu = input.bremse === "neu";
   const liga2Start = input.ligageld ? STARTBUDGET_LIGAGELD_AUSLAND_LIGA2 : LIGA2_EINNAHMEN_FAKTOR;
@@ -756,13 +762,18 @@ export function erzeugeSchattenWelt(input: {
   const gewichtStart = (s: TeamStammKurz) => 0.8 + (0.4 * s.ruf) / 100;
   const festStart = (s: TeamStammKurz) => auslandFesteEinnahmen(s.kontinent, s.ligaStufe === 2 ? 2 : 1, ligaZahl(s.kontinent, 1), ligaZahl(s.kontinent, 2), gewichtStart(s), tvVielfachesVon(s.kontinent), liga2AnteilVon(s.kontinent));
   const gesamtStart = (s: TeamStammKurz) => auslandGeldTeile({ kontinent: s.kontinent, liga: s.ligaStufe === 2 ? 2 : 1, n1: ligaZahl(s.kontinent, 1), n2: ligaZahl(s.kontinent, 2), gewicht: gewichtStart(s), summeGewicht: 0, faktor: 1, tvVielfaches: tvVielfachesVon(s.kontinent), liga2Anteil: liga2AnteilVon(s.kontinent) }).ist;
+  const gmVon = (klubId: string) => auslandsGm(input.gms?.get(klubId));
+  const jeLiga = (roh: (klubId: string) => number) => ligaAusgeglichen(input.stamm.map((s) => ({ id: s.id, liga: `${s.kontinent}-${s.ligaStufe}`, roh: roh(s.id) })));
+  // Sparer bekommen nicht weniger Gehaltsrahmen (sie kaufen guenstig, nicht wenig); ihr Geld-Vorsprung in der Startkasse ist weich gebremst.
+  const gmGehalt = jeLiga((id) => 1 + GM_MUT.gehaltStart * Math.max(0, gmVon(id)?.mut ?? 0) + GM_MUT.gehaltStart * Math.max(0, (gmVon(id)?.reserve ?? 1) - 1));
+  const gmKasse = jeLiga((id) => gmSparBremse(gmVon(id)?.reserve ?? 1));
   const arbeit: Arbeit[] = input.stamm.map((stamm) => ({
     stamm,
     kappe: kappeVon(stamm, input.unserBestes6, input.bremse),
     kader: [],
     top6: 0,
     gehalt: 0,
-    gehaltMax: geldNeuStart ? AUSLAND_GEHALT_ZIELQUOTE * festStart(stamm) : GEHALT_ANTEIL_START * einnahmenVon(stamm, 1),
+    gehaltMax: (geldNeuStart ? AUSLAND_GEHALT_ZIELQUOTE * festStart(stamm) : GEHALT_ANTEIL_START * einnahmenVon(stamm, 1)) * gmGehalt.get(stamm.id)!,
   }));
   const top6Neu = (team: Arbeit, mw: number): number => {
     if (team.kader.length < 6) return team.top6 + mw;
@@ -839,7 +850,7 @@ export function erzeugeSchattenWelt(input: {
           gewicht *= passt;
           besteAnnahme = Math.max(besteAnnahme, input.niveau.spitze?.(spieler.mw) ? 1 : niveauAnnahme(team.stamm, input.niveau.lage(spieler.mw)));
         }
-        kandidaten.push({ team, gewicht, spielraum: bietSpielraum(team.stamm.kontinent, spieler.mw, input.passung?.(team.stamm.id, spieler.id)) });
+        kandidaten.push({ team, gewicht, spielraum: bietSpielraum(team.stamm.kontinent, spieler.mw, input.passung?.(team.stamm.id, spieler.id)) * (1 + GM_MUT.bieten * (gmVon(team.stamm.id)?.mut ?? 0)) });
         summe += gewicht;
       }
       // WELTPREIS (Stempel `auslandGehaltWelt`): im Wettbieten um einen Star (mindestens zwei Bieter) ist der Spielraum ein Gewicht, kein harter Deckel.
@@ -870,7 +881,9 @@ export function erzeugeSchattenWelt(input: {
       }
       // Aufschlag des Gewinners: so viel, wie er braucht, um den zweiten Bieter zu schlagen; passt er nicht mehr in den Gehaltsrahmen, zahlt er den Weltpreis.
       let aufschlag = kandidaten.length >= 2 ? bietAufschlag(gewaehlt.spielraum, kandidaten.filter((x) => x !== gewaehlt).map((x) => x.spielraum)) : 0;
-      if (aufschlag > 0 && gewaehlt.team.gehalt + gehaltZiel(spieler.mw, gewaehlt.team.stamm.kontinent, spieler.id) * (1 + aufschlag) > gewaehlt.team.gehaltMax) aufschlag = 0;
+      // GM (Stempel `auslandsGm`): wer mutig bietet, darf sich damit nicht die offenen Kaderplaetze leer kaufen.
+      const offeneReserve = gmVon(gewaehlt.team.stamm.id) ? Math.max(0, kaderStart(gewaehlt.team.stamm.kontinent, gewaehlt.team.stamm) - gewaehlt.team.kader.length - 1) * platzReserve(gewaehlt.team.stamm.kontinent) : 0;
+      if (aufschlag > 0 && gewaehlt.team.gehalt + gehaltZiel(spieler.mw, gewaehlt.team.stamm.kontinent, spieler.id) * (1 + aufschlag) + offeneReserve > gewaehlt.team.gehaltMax) aufschlag = 0;
       einsetzen(gewaehlt.team, spieler, aufschlag);
     }
     if (nichtVergeben.length === uebrig.length) break;
@@ -934,7 +947,9 @@ export function erzeugeSchattenWelt(input: {
       });
     }
     const gehalt = spieler.reduce((a, v) => a + v.g, 0);
-    const startkasse = runde(RUECKLAGE_ANTEIL * gehalt + START_KASSE_EINNAHMEN * (geldNeuStart ? gesamtStart(team.stamm) : einnahmenVon(team.stamm, 1, liga2Start)));
+    const startkasse = runde(
+      RUECKLAGE_ANTEIL * gmSparBremse(gmVon(team.stamm.id)?.reserve ?? 1) * gehalt + START_KASSE_EINNAHMEN * (geldNeuStart ? gesamtStart(team.stamm) : einnahmenVon(team.stamm, 1, liga2Start)) * gmSparBremse(gmKasse.get(team.stamm.id)!),
+    );
     bucheKonto(team.stamm.id, "startkasse", startkasse);
     return {
       id: team.stamm.id,
@@ -942,6 +957,7 @@ export function erzeugeSchattenWelt(input: {
       liga: team.stamm.ligaStufe,
       kasse: startkasse,
       spieler,
+      ...(input.gms?.has(team.stamm.id) ? { gm: input.gms.get(team.stamm.id)! } : {}),
     };
   });
   return { version: 1, angelegtNach: input.saison, letzterAbschluss: input.saison, teams, verlauf: [] };
@@ -1094,7 +1110,7 @@ export function schattenJahresabschluss(input: {
         return auslandVerlaengerungSinnvoll({ imKern: kern.has(v.p), kader: kaderBleibt, gehaltBisher: laufendeGehaelter, gehaltNeu, schnitt, tragbar });
       }
       if (!aktiveGehaltPuffer) return laufendeGehaelter + gehaltNeu <= sperreGehalt;
-      const tragbar = GEHALT_ANTEIL_FUELLEN * (einnahmen.plan.get(team.id) ?? Number.POSITIVE_INFINITY) + pufferRaum(team.kasse, laufendeGehaelter);
+      const tragbar = GEHALT_ANTEIL_FUELLEN * (einnahmen.plan.get(team.id) ?? Number.POSITIVE_INFINITY) + pufferRaum(team.kasse, laufendeGehaelter, 0, gmReserve(team));
       return auslandVerlaengerungSinnvoll({ imKern: kern.has(v.p), kader: kaderBleibt, gehaltBisher: laufendeGehaelter, gehaltNeu, schnitt, tragbar });
     };
     // Lohn je Land: wer seinem Klub deutlich voraus ist und anderswo deutlich mehr bekaeme, sagt ab und geht (ausser er ist treu).
@@ -1200,14 +1216,14 @@ export function schattenJahresabschluss(input: {
       const bezahlbar = pool.filter(
         (s) =>
           absagen.get(s.id) !== team.id &&
-          (aktuell + gehaltZiel(s.mw, team.k, s.id) + fuellReserve(team.k, team.spieler.length, input.bremse, true, team) <= gehaltGrenze * plan + pufferRaum(team.kasse, aktuell, handgeldVon(s.id, gehaltZiel(s.mw, team.k, s.id))) || (aktiveAuslandGeld && team.spieler.length < pflichtkaderVon())) &&
+          (aktuell + gehaltZiel(s.mw, team.k, s.id) + fuellReserve(team.k, team.spieler.length, input.bremse, true, team) <= gehaltGrenze * plan + pufferRaum(team.kasse, aktuell, handgeldVon(s.id, gehaltZiel(s.mw, team.k, s.id)), gmReserve(team)) || (aktiveAuslandGeld && team.spieler.length < pflichtkaderVon())) &&
           handgeldVon(s.id, gehaltZiel(s.mw, team.k, s.id)) <= team.kasse + 0.3 * plan &&
           top6Mit(s.mw) <= kappe,
       );
       if (bezahlbar.length === 0) break;
       // Mit `auslandGeld` und ohne Platz im Rahmen (nur der Pflichtkader geht vor) nimmt ein Klub den guenstigsten Spieler.
       const billigster = aktiveAuslandGeld ? bezahlbar.reduce((a, b) => (b.mw < a.mw ? b : a)) : null;
-      const imRahmen = !billigster || aktuell + gehaltZiel(billigster.mw, team.k, billigster.id) <= gehaltGrenze * plan + pufferRaum(team.kasse, aktuell);
+      const imRahmen = !billigster || aktuell + gehaltZiel(billigster.mw, team.k, billigster.id) <= gehaltGrenze * plan + pufferRaum(team.kasse, aktuell, 0, gmReserve(team));
       const wahl = !imRahmen
         ? bezahlbar.reduce((a, b) => (b.mw < a.mw ? b : a))
         : team.spieler.length >= KADER_MIN
@@ -1216,10 +1232,15 @@ export function schattenJahresabschluss(input: {
       nimm(wahl);
     }
     // Aufruesten: bis zu zwei Tausche des Schwaechsten gegen einen deutlich besseren, solange Kasse, Gehalt und Kappe es hergeben.
-    for (let runde2 = 0; runde2 < 2; runde2 += 1) {
-      const ruecklage = RUECKLAGE_ANTEIL * gehaltSumme();
+    // GM (Stempel `auslandsGm`): Mutige tauschen dreimal und auch fuer kleinere Verbesserungen, Sparer geben nur einen Teil des freien Geldes aus.
+    const mut = gmMut(team);
+    const reserve = gmReserve(team);
+    // Sparer (Ruecklage ueber 1) tauschen oefter und schon fuer kleine, billige Verbesserungen.
+    const schwelle = 1.15 - GM_MUT.tauschSchwelle * (reserve > 1 ? 1 : mut);
+    for (let runde2 = 0; runde2 < (mut > 0.4 || reserve > 1 ? 3 : 2); runde2 += 1) {
+      const ruecklage = RUECKLAGE_ANTEIL * reserve * gehaltSumme();
       // Mit `gehaltPuffer` steht alles ueber der Ruecklage zur Verfuegung (keine halbe Kasse).
-      const budget = (aktiveGehaltPuffer ? 1 : 0.5) * Math.max(0, team.kasse - ruecklage);
+      const budget = (aktiveGehaltPuffer ? 1 : 0.5) * gmAusgabeAnteil(reserve) * Math.max(0, team.kasse - ruecklage);
       if (budget < 5 || team.spieler.length === 0) break;
       const eigeneStaerke = (v: SchattenVertrag): number => mw(v.p) * Math.exp(PASSUNG_STARK_STAERKE * (input.passung ? input.passung(team.id, v.p) : 0));
       const schwach = team.spieler.reduce((a, b) => (eigeneStaerke(b) < eigeneStaerke(a) ? b : a));
@@ -1229,8 +1250,8 @@ export function schattenJahresabschluss(input: {
         (s) =>
           absagen.get(s.id) !== team.id &&
           handgeldVon(s.id, gehaltZiel(s.mw, team.k, s.id)) + abfindungKosten <= budget &&
-          (input.niveau ? s.mw * passt(s) : s.mw) > 1.15 * (input.niveau ? mw(schwach.p) * passt({ id: schwach.p, mw: mw(schwach.p) }) : mw(schwach.p)) &&
-          gehaltSumme() - schwach.g + gehaltZiel(s.mw, team.k, s.id) <= gehaltGrenze * plan + pufferRaum(team.kasse, gehaltSumme(), handgeldVon(s.id, gehaltZiel(s.mw, team.k, s.id)) + abfindungKosten) &&
+          (input.niveau ? s.mw * passt(s) : s.mw) > schwelle * (input.niveau ? mw(schwach.p) * passt({ id: schwach.p, mw: mw(schwach.p) }) : mw(schwach.p)) &&
+          gehaltSumme() - schwach.g + gehaltZiel(s.mw, team.k, s.id) <= gehaltGrenze * plan + pufferRaum(team.kasse, gehaltSumme(), handgeldVon(s.id, gehaltZiel(s.mw, team.k, s.id)) + abfindungKosten, reserve) &&
           top6Mit(s.mw, schwach.p) <= kappe,
       );
       if (kandidaten.length === 0) break;
@@ -1342,10 +1363,10 @@ export function verpflichteGuteFreie(input: {
       const plan = input.einPlan(team.id) ?? einnahmenVon(stamm, 1);
       const gehalt = gehaltZiel(gut.mw, team.k, gut.id) * abschlag(gut.id);
       const laufend = team.spieler.reduce((a, v) => a + v.g, 0);
-      if (laufend + gehalt + fuellReserve(team.k, team.spieler.length, input.bremse, true, team) > GEHALT_ANTEIL_FUELLEN * plan + pufferRaum(team.kasse, laufend, handgeldVon(gut.id, gehalt))) continue;
+      if (laufend + gehalt + fuellReserve(team.k, team.spieler.length, input.bremse, true, team) > GEHALT_ANTEIL_FUELLEN * plan + pufferRaum(team.kasse, laufend, handgeldVon(gut.id, gehalt), gmReserve(team))) continue;
       if (handgeldVon(gut.id, gehalt) > team.kasse + 0.3 * plan) continue;
       if (!niveauNimmt(stamm, gut.mw)) continue;
-      const spielraum = bietSpielraum(team.k, gut.mw, input.passung?.(team.id, gut.id));
+      const spielraum = bietSpielraum(team.k, gut.mw, input.passung?.(team.id, gut.id)) * (1 + GM_MUT.bieten * gmMut(team));
       if (spielraum <= 0) {
         nimm(team, gut);
         break;
@@ -1358,7 +1379,7 @@ export function verpflichteGuteFreie(input: {
       let aufschlag = bietAufschlag(sieger.spielraum, bieter.filter((x) => x !== sieger).map((x) => x.spielraum));
       const grundGehalt = gehaltZiel(gut.mw, sieger.team.k, gut.id) * abschlag(gut.id);
       const siegerLaufend = sieger.team.spieler.reduce((a, v) => a + v.g, 0);
-      if (aufschlag > 0 && (siegerLaufend + grundGehalt * (1 + aufschlag) + fuellReserve(sieger.team.k, sieger.team.spieler.length, input.bremse, true, sieger.team) > GEHALT_ANTEIL_FUELLEN * sieger.plan + pufferRaum(sieger.team.kasse, siegerLaufend, handgeldVon(gut.id, grundGehalt * (1 + aufschlag))) || handgeldVon(gut.id, grundGehalt * (1 + aufschlag)) > sieger.team.kasse + 0.3 * sieger.plan)) aufschlag = 0;
+      if (aufschlag > 0 && (siegerLaufend + grundGehalt * (1 + aufschlag) + fuellReserve(sieger.team.k, sieger.team.spieler.length, input.bremse, true, sieger.team) > GEHALT_ANTEIL_FUELLEN * sieger.plan + pufferRaum(sieger.team.kasse, siegerLaufend, handgeldVon(gut.id, grundGehalt * (1 + aufschlag)), gmReserve(sieger.team)) || handgeldVon(gut.id, grundGehalt * (1 + aufschlag)) > sieger.team.kasse + 0.3 * sieger.plan)) aufschlag = 0;
       nimm(sieger.team, gut, undefined, aufschlag);
     }
   }
@@ -1372,7 +1393,7 @@ export function verpflichteGuteFreie(input: {
       if (mw(schwach.p) * 1.5 > gut.mw) continue;
       const abfindungKosten = input.modus === "neu" ? -poolAbgabe(input.modus, "pool_erloes_ersetzt", mw(schwach.p), schwach, input.saison, input.abfindungAnteil).betrag : 0;
       const laufend = team.spieler.reduce((a, v) => a + v.g, 0);
-      if (laufend - schwach.g + gehalt > GEHALT_ANTEIL_FUELLEN * plan + pufferRaum(team.kasse, laufend, handgeldVon(gut.id, gehalt) + abfindungKosten)) continue;
+      if (laufend - schwach.g + gehalt > GEHALT_ANTEIL_FUELLEN * plan + pufferRaum(team.kasse, laufend, handgeldVon(gut.id, gehalt) + abfindungKosten, gmReserve(team))) continue;
       if (handgeldVon(gut.id, gehalt) + abfindungKosten > team.kasse + 0.3 * plan) continue;
       if (!niveauNimmt(stamm, gut.mw)) continue;
       nimm(team, gut, schwach);
@@ -1413,7 +1434,7 @@ export function schattenNachruecken(input: {
     teams: teams.filter((t) => stammVon.has(t.id)),
     frei: input.freiePool,
     preis: (x) => lohn.forderung(x.id),
-    rest: (t) => (GEHALT_ANTEIL_FUELLEN + LAND_BREITE_ZUSCHLAG[t.k]) * planVon(t) + pufferRaum(t.kasse, summe(t)) - summe(t),
+    rest: (t) => (GEHALT_ANTEIL_FUELLEN + LAND_BREITE_ZUSCHLAG[t.k]) * planVon(t) + pufferRaum(t.kasse, summe(t), 0, gmReserve(t)) - summe(t),
     offen: (t) => t.spieler.length < kaderZielVon(t.k, input.bremse, t),
     kennung: (t) => t.id,
     passt: (t, x, rest) => {

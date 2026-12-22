@@ -4,7 +4,7 @@ Konzept: `/mnt/project-files/transferwelt/gesamtkonzept.md` Abschnitt 8b (Chris 
 
 ## Was es ist
 
-- **Jedes Team kann jederzeit eigene Spieler auf die Transferliste setzen** und wieder herunternehmen, kostenlos, ohne Fenster. **Menschen ohne Grenze** (22.12.: auch ein Umbruch muss gehen), KI-Teams höchstens 3. **Kein Sofortverkauf:** verkauft wird weiter nach der festen Regel (Vormerken, Ausführung im Fenster; Chris 18.12.).
+- **Jedes Team kann jederzeit eigene Spieler auf die Transferliste setzen** und wieder herunternehmen, kostenlos, ohne Fenster. **Ohne Grenze** (Chris 22.12.: „man kann doch theoretisch alle auf die liste setzen“), für Mensch und KI. **Kein Sofortverkauf:** verkauft wird weiter nach der festen Regel (Vormerken, Ausführung im Fenster; Chris 18.12.).
 - **Chris, 22.12., wörtlich:** „und es muss im spielerprofil nud team ansicht die möglichkeit geben jemanden auf TL zu setzen, entwedermit einer MW vorstellung was man haben will oder ohne“.
 - **Knopf und Marke** (`app/foundation/transferliste/`): „Auf die Transferliste“ bzw. „Liste ändern“ im Spielerprofil (Kopf, Reiter Vertrag, Kurzprofil), in der Team-Ansicht (Kader-Karten, Liste, Verträge) und im Transfermarkt unter „Mein Kader“. Ein gemeinsames Fenster setzt, ändert den Preis oder nimmt herunter. Gelistete tragen die Marke „Zu verkaufen · 12,0 C“ (ohne Preis „Zu verkaufen“). Zur Abgrenzung: Transferliste heißt „zu verkaufen“, nicht „Vertrag läuft aus“.
 - **Transfermarkt:** Die gelisteten Spieler **fremder** Teams stehen als Zeilen in der Marktsuche (Tag „Liste · Kürzel“, Hover mit Team, Datum, Grund). Neuer **Filter „Transferliste“** (neben „★ Merkliste“) und neue **Spalte „Schnäppchen“** hinter der Ablöse, sortierbar, günstigstes zuerst.
@@ -31,12 +31,29 @@ Ein Mensch kann einem Auslandsklub nicht direkt anbieten. Gelistete Spieler beko
 
 ## KI trägt ein (nie beim Klick)
 
-Im **Spieltagsabschluss** (`lib/season/matchday-progress-service.ts`, `fuehreKiTransferlisteAus`) rechnet jedes **KI-gesteuerte** Team seine Wunschliste neu (`kiListenKandidaten`, gerechnet, nie gewürfelt), höchstens 3:
+Im **Spieltagsabschluss** (`lib/season/matchday-progress-service.ts`, `fuehreKiTransferlisteAus`) rechnet jedes **KI-gesteuerte** Team seine Wunschliste neu (`kiListenKandidaten`, gerechnet, nie gewürfelt). Sie listet nur, wen sie wirklich abgeben will:
 
 1. **Überzählige** über dem Wunschkader (`playerOpt`), die schwächsten (niedrigster Marktwert) außerhalb des Kerns (beste 6 nach Marktwert).
 2. **Letztes Vertragsjahr** (Rest höchstens 1 Saison), nicht im Kern, wertvollste zuerst, **höchstens 2 Plätze** (Startwert `TRANSFERLISTE_MAX_LETZTES_JAHR`).
 
 Nie so viele, dass der Kader unter den Mindestkader fiele. **Menschen-Teams** (auch mit delegiertem Bereich) pflegt ihre Liste selbst; die KI fasst sie nicht an. Menschen-Einträge bleiben bei jedem Lauf stehen. Offen für spätere Scheiben: knappe Kasse und öffentlicher Wechselwunsch als Gründe, Abgabedruck-Abschlag auf den Preis (KB1b, Modell N12: „Abgabedruck nur für Überzählige“, Liste allein senkt den Preis nicht).
+
+## Wie der Spieler es aufnimmt (22.12., Stempel `listenStimmung`, Rückweg `OLY_LISTEN_STIMMUNG=alt`)
+
+Chris 22.12.: „warum limit 3? man kann doch theoreitsch alle auf die liste setzen. Manche sind darüber sicher eher unglücklich als glücklich“. Statt einer Grenze reagiert der Spieler über die vorhandene Moral-Rechnung (Gründe im Profil, gezeigt = gebucht). Das Fenster zeigt vor dem Klick, wie er es aufnimmt. Gilt für jedes Team, auch KI.
+
+| Spieler | Reaktion | Grundwert (vor Persönlichkeit) |
+|---|---|---|
+| Moral unter 40 oder kaum Einsätze | freut sich | +6 bzw. +4 |
+| Kapitän, Liebling, Leistungsträger | gekränkt | −9 |
+| Stammkraft | gekränkt | −6 |
+| reine Ergänzung vor dem 5. Spieltag | freut sich | +3 |
+| alle anderen | gelassen | −1 |
+
+- Persönlichkeit (`wechsellustFaktor`, 0,5 bis 1,5): Ehrgeizige kränkt es weniger und freut es mehr, Treue umgekehrt.
+- **Kränkung** wirkt, solange er draufsteht, und klingt nach dem Herunternehmen über 5 gebuchte Spieltage ab. **Freude** verblasst über 6 Spieltage ab dem ersten Listen der Saison und ist beim Herunternehmen sofort weg; erneutes Listen frischt nichts auf, die schlechtere Reaktion bleibt. So lässt sich keine Stimmung sammeln.
+- **Unruhe:** steht mehr als ein Viertel des Kaders drauf, verlieren die übrigen etwas Moral (−8 je Anteil darüber, ganzer Kader rund −6; weich, keine Grenze).
+- Kern: `lib/morale/listen-stimmung.ts` (Moral-Zeilen), `lib/market/listen-reaktion.ts` (Reaktion, Vorschau, `bucheListenStimmung`); gespeichert in `seasonState.listenStimmungen`.
 
 ## Schalter, Stempel, Mehrspieler
 
@@ -46,7 +63,7 @@ Nie so viele, dass der Kader unter den Mindestkader fiele. **Menschen-Teams** (a
 
 ## Wo es steht
 
-- Kern (rein): `lib/market/transferliste.ts` (setzen, entfernen, Wunschpreis, KI höchstens 3, KI-Wunschliste, `kiTransferlisteAbschluss`). Markt-Daten: `lib/market/transferliste-markt.ts` (`gelisteteMarktSpieler`, `eigeneTransferliste`). KI-Dienst: `lib/market/transferliste-ki-service.ts`.
+- Kern (rein): `lib/market/transferliste.ts` (setzen, entfernen, Wunschpreis, KI-Wunschliste, `kiTransferlisteAbschluss`). Markt-Daten: `lib/market/transferliste-markt.ts` (`gelisteteMarktSpieler`, `eigeneTransferliste`). KI-Dienst: `lib/market/transferliste-ki-service.ts`.
 - Feed: `listLocalTransfermarktFreeAgents` hängt mit `mitTransferliste` (Abfrage `transferliste=1`) die Zeilen fremder Teams an die Marktliste; nie in den KI-Vorschauen, der Basis-Cache bleibt unberührt.
 - Oberfläche: `app/foundation/transfermarkt-modern/` (`SchnaeppchenZelle.tsx`, `tm-team.ts` = Spalte „Team“, Chip und Spalte in `TransfermarktModern.tsx`, Kasten in `KaderAnsichten.tsx`; Knopf, Marke und Fenster in `app/foundation/transferliste/`, Texte in `lib/foundation/transferliste-anzeige.ts`). Die Spalte „Schnäppchen“ gibt es nur, wenn der Feed gelistete Spieler liefert; ohne aktive Regel sieht die Tabelle aus wie vorher.
   **Stand 20.12. (Chris):** Die Marktliste hat die Spalte **Team** (Teamname bei Gelisteten, „vereinslos“ sonst; sortierbar, Chip „vereinslos“ filtert). Daneben steht „Schnäppchen“ (Richtpreis ÷ Marktwert). **Stand 20.12. (Chris, 19.12.):** Die Spalte „Ablöse“ heißt jetzt **„Zu zahlen“** und zeigt die Ablöseforderung (`forderungAnzeige`): Gelistete = Richtpreis (darunter „MW …“), Vereinslose = „ablösefrei“ (Stempel `vereinslosAbloese`, 20.12.: kein Verein, keine Ablöse, nur Handgeld; im Draft und mit Rückweg `OLY_VEREINSLOS_ABLOESE=alt` der Marktwert; Gezeigt = gebucht, Feld `kaufpreis`). Wo der Stempel `handgeldRegel` gilt, steht darunter „+ n Handgeld“ (Feldfeld `handgeldRichtwert` im Feed, gleiche Rechenstelle `handgeldFuerKauf` wie der Kaufweg, bei heutigem Gehalt); „zu teuer“ und Sortierung lesen Ablöse + Handgeld bzw. die Forderung. Keine neue Preislogik. Auslands-Spieler stehen im Markt nicht (sie gelten als vergeben), deshalb gibt es dort noch kein Team mit Kontinent.

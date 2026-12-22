@@ -2147,7 +2147,7 @@ export const teamStrategyBiasFieldLabels: Array<{ key: keyof TeamStrategyBias; l
   { key: "sellForProfitAggression", label: "Sell Profit" },
   { key: "shortContractPreference", label: "Kurzvertrag" },
   { key: "longContractPreference", label: "Langvertrag" },
-  { key: "loyaltyBias", label: "Loyalitaet" },
+  { key: "loyaltyBias", label: "Loyalität" },
   { key: "harmonyStrictness", label: "Harmonie" },
   { key: "rosterDepthPreference", label: "Depth" },
   { key: "eliteSmallRosterPreference", label: "Elite klein" },

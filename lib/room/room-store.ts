@@ -316,7 +316,7 @@ export function createRoom(
           createActionLogEntry({
             actorRole: "A",
             type: "player_rejoined",
-            message: "Der Host hat seinen Sitzplatz ueber seine Anmeldung zurueckgeholt.",
+            message: "Der Host hat seinen Sitzplatz über seine Anmeldung zurückgeholt.",
           }),
         );
         existingRoom.state = appendRoomEvent(existingRoom.state, "room_state_updated", {

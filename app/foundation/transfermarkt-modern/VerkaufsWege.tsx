@@ -6,8 +6,12 @@ import { transferlisteMarkenText, transferlisteStandFuer } from "@/lib/foundatio
 import type { AbloeseAnzeige } from "@/lib/market/abloese-modell";
 import { pronomen } from "@/lib/text/pronomen";
 
+import { VerkaufsVorschauKarte } from "@/app/foundation/abschluss/AbschlussKarte";
+import { abschlussAktiv } from "@/lib/market/abschluss-bestaetigung";
+import { verkaufsVorschauFuer } from "@/lib/market/abschluss-profil";
+
 import { betragC, de } from "./tm-format";
-import VermittlerKasten, { gegenKaufpreis, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige } from "./VermittlerKasten";
+import VermittlerKasten, { gegenKaufpreis, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige, type VermittlerImPostfach } from "./VermittlerKasten";
 
 /**
  * VERKAUFEN, ZWEI WEGE (Chris 22.12.: „ich verstehe den ganzen rechenweg nicht“): Marktwert und Kaufpreis, darunter nur die zwei Wege, die es
@@ -46,6 +50,20 @@ export function verkaufswertSatz(abloese: AbloeseAnzeige, gender?: string | null
   return `${de(Math.abs(prozent), 0)} % ${prozent < 0 ? "unter" : "über"} Marktwert${gruende.length ? `, weil ${gruende.join(" und ")}` : ""}`;
 }
 
+/** Stempel `abschlussBestaetigung`: das „Annehmen“ beim Vermittler-Angebot ist die Bestätigung, darum steht dort das Profil. */
+function vermittlerVorschau(liste: { gameState: GameState; playerId: string } | null | undefined, auftrag: VermittlerAuftragAnzeige | null | undefined) {
+  const da = auftrag?.mitZusage ? auftrag.imPostfach : null;
+  if (!liste || da?.status !== "offen" || !abschlussAktiv(liste.gameState)) return null;
+  const vorgang = liste.gameState.seasonState.angebote?.find((a) => a.id === da.angebotId);
+  if (!vorgang) return null;
+  return verkaufsVorschauFuer(liste.gameState, vorgang.verkaeuferTeamId, liste.playerId, {
+    klubId: vorgang.kaeuferTeamId,
+    betrag: vorgang.betrag,
+    raten: vorgang.raten,
+    sofort: vorgang.sofort,
+  });
+}
+
 export default function VerkaufsWege(props: {
   name: string;
   gender?: string | null;
@@ -64,6 +82,9 @@ export default function VerkaufsWege(props: {
     busy: boolean;
     beauftragen: () => void;
     zurueck: () => void;
+    /** Stempel `vermittlerAngebot`: erst Angebot, dann Annehmen. */
+    mitZusage?: boolean;
+    antworte: (antwort: "annehmen" | "ablehnen", angebot: VermittlerImPostfach) => void;
   } | null;
   verletzt: boolean;
   darfVerwalten: boolean;
@@ -76,6 +97,7 @@ export default function VerkaufsWege(props: {
   const liste = props.transferliste ? transferlisteStandFuer(props.transferliste.gameState, props.transferliste.playerId) : null;
   const unterschied = verkaufswert != null ? gegenKaufpreis(verkaufswert, verkaufswert, kaufpreis) : null;
   const v = props.vermittler;
+  const vorschau = vermittlerVorschau(props.transferliste, v?.auftrag);
   return (
     <>
       <div className="fw" data-testid="tm-verkauf-werte">
@@ -91,6 +113,7 @@ export default function VerkaufsWege(props: {
           kaufpreis={kaufpreis}
           wechselZeit={props.wechselZeit}
           auftrag={v.auftrag}
+          vorschau={vorschau ? <VerkaufsVorschauKarte vorschau={vorschau} /> : null}
           anzahl={v.anzahl}
           max={v.max}
           verletzt={props.verletzt}
@@ -98,6 +121,8 @@ export default function VerkaufsWege(props: {
           busy={v.busy}
           onBeauftragen={v.beauftragen}
           onZurueck={v.zurueck}
+          mitZusage={v.mitZusage}
+          onAntwort={v.antworte}
         />
       ) : null}
       {abloese || liste ? (

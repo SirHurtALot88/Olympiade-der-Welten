@@ -155,7 +155,7 @@ export const KAPITEL: readonly Kapitel[] = [
         id: "draft.am-zug", art: "I", ziel: t("draft-am-zug"),
         titel: "Wer gerade pickt",
         was: "Hier siehst du, wer jetzt pickt. Der Draft hat kein Zeitlimit.",
-        tust: "Einen Spieler im Brett anklicken, um ihn vorzumerken.",
+        tust: "Einen Spieler im Brett anklicken, um ihn auszusuchen.",
         wirkt: "Bist du dran, wartet der Draft auf dich. Mit dem Schalter „Auto-Pick“ übernimmt dein GM.",
         bereich: "draft",
       },
@@ -170,7 +170,7 @@ export const KAPITEL: readonly Kapitel[] = [
       {
         id: "draft.mein", art: "I", ziel: t("draft-mein"),
         titel: "Was der Pick kostet",
-        was: "Der vorgemerkte Spieler mit Ablöse aus dem Transfertopf und Gehalt je Saison aus dem Gehaltsrahmen.",
+        was: "Der ausgesuchte Spieler mit Ablöse aus dem Transfertopf und Gehalt je Saison aus dem Gehaltsrahmen.",
         tust: "Vor dem Pick kurz auf die Zahlen schauen.",
         wirkt: "Ist die Ablöse höher, als du gerade ausgeben darfst (Reserve für die Pflichtplätze zählt mit), ist der Knopf gesperrt.",
         bereich: "draft",
@@ -178,7 +178,7 @@ export const KAPITEL: readonly Kapitel[] = [
       {
         id: "draft.picken", art: "P", ziel: t("draft-mein-picken"),
         titel: "Picken",
-        was: "Dein Zug im Draft. Der vorgemerkte Spieler steht auf dem Knopf.",
+        was: "Dein Zug im Draft. Der ausgesuchte Spieler steht auf dem Knopf.",
         tust: "Klick auf „picken“.",
         wirkt: "Der Spieler ist sofort in deinem Kader, Ablöse und Gehalt sind gebucht. Dann ist das nächste Team dran.",
         bereich: "draft",
@@ -235,8 +235,8 @@ export const KAPITEL: readonly Kapitel[] = [
       },
       {
         id: "markt.angebote", art: "I", ziel: t("tm-reiter-vorgemerkt"),
-        titel: "Angebote und Vormerkungen",
-        tust: "Sieh im Reiter „Vorgemerkt“ nach deinen Käufen, Verkäufen und Angeboten.",
+        titel: "Angebote und Zusagen",
+        tust: "Sieh im Reiter „Zugesagt“ nach deinen Käufen, Verkäufen und Angeboten.",
         wirkt: "Bietet ein anderes Team für deinen Spieler, antwortest du im Postfach.",
         bereich: "transfers",
       },
