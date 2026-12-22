@@ -45360,8 +45360,9 @@
   // Vorlage: docs/design/wettessen-varianten-15-12.md, Variante B (Chris 15.12.), Mockup public/mockups/wettessen-varianten-15-12.html.
   // Gezeigt wird nur, was wettessenMauerRunden() wirklich rechnet (Teller je Minute, Pause, Mauer, Haltung).
   //
-  // SCHALTER: Standard ist die alte Ansicht (zeichneWettessen, 45-15). `?wettessenAnsicht=iso` in der Adresse schaltet ein,
-  // `?wettessenAnsicht=alt` zurueck; die Wahl bleibt im Browser (localStorage). Keine Spielregel, kein Stempel.
+  // SCHALTER: Standard ist diese Ansicht (seit 22.12.). `?wettessenAnsicht=alt` in der Adresse holt die alte Reihe
+  // (zeichneWettessen, 45-15) zurueck, `?wettessenAnsicht=iso` wieder die neue; die Wahl bleibt im Browser (localStorage).
+  // Keine Spielregel, kein Stempel.
   //
   // WELT in Metern: die Tafel laeuft laengs x (im Bild von links oben nach rechts unten), Heim sitzt hinten (y<0), Gast vorn
   // (y>0), jedes Paar direkt gegenueber. In der Mitte das Band.
@@ -45371,8 +45372,8 @@
   let wiAn=(()=>{ try{
       const q=(typeof location!=="undefined"&&location.search)?new URLSearchParams(location.search).get(WI_SPEICHER):null;
       if(q==="iso"||q==="alt")localStorage.setItem(WI_SPEICHER,q);
-      return (q||localStorage.getItem(WI_SPEICHER))==="iso";
-    }catch(e){ return false; } })();
+      return (q||localStorage.getItem(WI_SPEICHER))!=="alt";
+    }catch(e){ return true; } })();
   const wettessenIsoAktiv=()=>wiAn&&disc==="wettessen";
   const wiSt={bilder:Object.create(null),gestartet:false,fertig:0,gesamt:0,bake:null,schluessel:"",mass:new WeakMap(),sicht:new WeakMap(),flaeche:null};
   const WI_BILDER=Object.freeze({
@@ -45397,7 +45398,7 @@
     // Breite: aeusserste Sitze (+- SITZ quer), Hoehe: Kopf hinten bis Namensschild vorn.
     const breitM=halbX+WI.SITZ+0.55, hochT=(halbX+0.55)*0.5+1.75;
     const T=Math.min(WI.TMAX,(B.x1-B.x0)/breitM,(B.y1-B.y0-38)/hochT);
-    const ex=W/2, ey=B.y0+22+(B.y1-B.y0-38-hochT*T)/2+((halbX+WI.SITZ)*0.25+1.25)*T;
+    const ex=W/2, ey=B.y0+10+(B.y1-B.y0-38-hochT*T)/2+((halbX+WI.SITZ)*0.25+1.25)*T;
     return {paare,n,L,halbX,T,ex,ey,fig:T*0.0178};
   }
   const wiP=(k,x,y,z)=>[k.ex+k.T*0.5*(x-y), k.ey+k.T*0.25*(x+y)-(z||0)*k.T];
@@ -45626,15 +45627,16 @@
       zeichneWettessenMagen(s.x-13,s.kopf+34,s.u,1);
       zeichneWettessenNameChip(s.x,s.oben?s.y-16:s.y,s.u.n,s.farbe);
       wiStandSchild(s.x,s.oben?s.y:s.y+16,s.u,s.fuehrt);
-      zeichneWettessenStempel(s.x+(s.oben?36:0),s.oben?s.kopf+52:s.kopf+38,s.u,art);
     }
+    // Stempel erst nach ALLEN Schildern, damit kein Nachbarname sie verdeckt: hinten unter dem Zahlenschild, vorn ueber dem Kopf.
+    for(const s of schilder)zeichneWettessenStempel(s.x,s.oben?s.kopf+53:s.kopf+38,s.u,art);
     // "+N" der Minute (stepBuehne() setzt den Text), ueber dem jeweiligen Esser
     for(const fl of floats){
       if(fl._teilnehmer==null)continue;
       const s=schilder.find(x=>x.u.id===fl._teilnehmer); if(!s)continue;
       ctx.save(); ctx.globalAlpha=Math.max(0,fl.life); ctx.textAlign="center"; ctx.textBaseline="middle";
       ctx.font=(fl.crit?"800 16px":"800 14px")+" 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
-      const fx=s.x-24, fy=s.kopf+18-(1-fl.life)*16;
+      const fx=s.x-24, fy=s.kopf+(s.oben?30:18)-(1-fl.life)*(s.oben?12:16);
       ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.8)"; ctx.lineJoin="round"; ctx.strokeText(fl.txt,fx,fy);
       ctx.fillStyle=fl.crit?"#7ee79b":"#fff2d0"; ctx.fillText(fl.txt,fx,fy); ctx.restore();
     }
