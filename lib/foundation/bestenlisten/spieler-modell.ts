@@ -12,6 +12,7 @@ import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { getSnapshotPlayerPerformances } from "@/lib/foundation/snapshot-player-performance";
 import {
   addierePlaetze,
+  awardGewonnen,
   awardPunkte,
   spielerMedaillenPunkte,
   unbekanntePlaetze,
@@ -196,7 +197,7 @@ function abgeschlossene(nr: number, schnappschuss: SeasonSnapshotRecord): Map<st
   if (vergabe) {
     for (const [playerId, roh] of jeSpieler) roh.saison.sds = vergabe.tage?.[playerId]?.tag ?? 0;
     for (const a of vergabe.spieler ?? []) {
-      if (a.stufe !== 1) continue;
+      if (!awardGewonnen(a.awardId, a.stufe)) continue;
       const roh = jeSpieler.get(a.playerId);
       roh?.saison.awards.push({ awardId: a.awardId, name: awardDef(a.awardId)?.label ?? a.awardId, nr, punkte: awardPunkte(a.awardId, a.stufe) });
     }

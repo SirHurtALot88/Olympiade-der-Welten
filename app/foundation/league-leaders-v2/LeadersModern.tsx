@@ -58,6 +58,9 @@ export type LeadersModernProps = LeagueLeadersClientProps & {
   spieltage: LeadersSpieltage | null;
   /** Springt in die Historie, Reiter „Rekorde & Legenden“. */
   onOpenRekorde?: () => void;
+  /** Von der neuen Bestenliste aus: direkt die Medaillen mit Preisgeld-Vorschau, mit Weg zurück. */
+  startSicht?: "medaillen";
+  onZurueck?: () => void;
 };
 
 const FARBE: Record<LeadersAchse, string> = { pow: "var(--ld-pow)", spe: "var(--ld-spe)", men: "var(--ld-men)", soc: "var(--ld-soc)" };
@@ -124,7 +127,7 @@ const MED = ["g", "s", "b"] as const;
 
 export default function LeadersModern(props: LeadersModernProps) {
   const { gameState, ownTeamId: ownProp, spieltage, onOpenPlayer } = props;
-  const [sicht, setSicht] = useState<"spieler" | "teams" | "medaillen">("spieler");
+  const [sicht, setSicht] = useState<"spieler" | "teams" | "medaillen">(props.startSicht ?? "spieler");
   const [zeit, setZeit] = useState(0);
   const [liga, setLiga] = useState<LeadersLiga | null>(null);
   const [ber, setBer] = useState<LeadersAchse | null>(null);
@@ -244,6 +247,11 @@ export default function LeadersModern(props: LeadersModernProps) {
               <BcIcon name="rechts" />
             </button>
           </div>}
+          {props.onZurueck ? (
+            <button type="button" className="ld-btn" data-testid="leaders-zur-bestenliste" onClick={props.onZurueck}>
+              Zur Bestenliste
+            </button>
+          ) : null}
           <button type="button" className="ld-btn" data-testid="leaders-zu-historie" data-tip="Rekorde, Legenden, All-Time und Erfolge über mehrere Saisons (Historie)" onClick={() => props.onOpenRekorde?.()}>
             Rekorde &amp; Legenden <BcIcon name="rechts" />
           </button>

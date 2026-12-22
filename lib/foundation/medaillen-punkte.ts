@@ -12,7 +12,7 @@ export const SPIELER_PUNKTE = { gold: 5, silber: 3, bronze: 1, top10: 0.5, top25
 /** Teams: Saisonwertung je Disziplin über alle Teams. Engere Stufen, weil es nur 40 Teams sind. */
 export const TEAM_PUNKTE = { gold: 5, silber: 3, bronze: 1, top5: 0.5, top10: 0.2, top20: 0.1 } as const;
 
-/** Nur der Sieger (Stufe 1) eines Awards bekommt Punkte; beim All-Star-Team ist das das First Team. */
+/** Nur der Sieger (Stufe 1) eines Awards bekommt Punkte; beim All-Star-Team zählen alle drei Teams gleich. */
 export const AWARD_PUNKTE: ReadonlyArray<{ awardId: string; punkte: number; kurz: string }> = [
   { awardId: "mvp", punkte: 10, kurz: "MVP der Saison" },
   { awardId: "pow", punkte: 5, kurz: "Bester in Power" },
@@ -20,14 +20,19 @@ export const AWARD_PUNKTE: ReadonlyArray<{ awardId: string; punkte: number; kurz
   { awardId: "men", punkte: 5, kurz: "Bester in Mental" },
   { awardId: "soc", punkte: 5, kurz: "Bester in Social" },
   { awardId: "mip", punkte: 5, kurz: "Aufsteiger der Saison" },
-  { awardId: "allstar", punkte: 3, kurz: "All-Star First Team" },
+  { awardId: "allstar", punkte: 3, kurz: "All-Star-Team" },
 ];
 
 const AWARD_WERT = new Map(AWARD_PUNKTE.map((a) => [a.awardId, a.punkte] as const));
 
-/** Punkte für einen Award in dieser Stufe (0 für alles außer dem Sieger). */
+/** Gilt diese Stufe als gewonnen? Sonst nur Stufe 1, beim All-Star-Team jedes der drei Teams. */
+export function awardGewonnen(awardId: string, stufe: number): boolean {
+  return stufe === 1 || awardId === "allstar";
+}
+
+/** Punkte für einen Award in dieser Stufe (0, wenn er nicht gewonnen ist oder ohne Punkte zählt). */
 export function awardPunkte(awardId: string, stufe: number): number {
-  return stufe === 1 ? (AWARD_WERT.get(awardId) ?? 0) : 0;
+  return awardGewonnen(awardId, stufe) ? (AWARD_WERT.get(awardId) ?? 0) : 0;
 }
 
 /**

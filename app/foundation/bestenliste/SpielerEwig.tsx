@@ -65,7 +65,7 @@ export function PlatzLegende({ team = false }: { team?: boolean }) {
           <span>MVP <b>10</b></span>
           <span>Bester je Bereich <b>5</b></span>
           <span>Aufsteiger <b>5</b></span>
-          <span>All-Star <b>3</b></span>
+          <span>All-Star (alle drei Teams) <b>3</b></span>
         </>
       )}
     </div>
@@ -222,7 +222,7 @@ function TipAwards({ s }: { s: BlSpieler }) {
       zeilen={
         liste.length
           ? [
-              ...liste.map((x) => ({ l: `${x.name}${x.punkte ? ` · je ${x.punkte} Punkte` : ""}`, w: <>{x.saisons.length} × <small>{x.saisons.map(S).join(", ")}</small></> })),
+              ...liste.map((x) => ({ l: `${x.name}${x.punkte ? ` · je ${x.punkte} Punkte` : " · ohne Punkte"}`, w: <>{x.saisons.length} × <small>{x.saisons.map(S).join(", ")}</small></> })),
               { l: "Awards gesamt", w: s.awards.length, summe: true },
             ]
           : [{ l: "Noch kein Award", w: "–" }]
@@ -337,9 +337,9 @@ export default function SpielerEwig({ modell, teams, ownTeamId, onSpieler }: Pro
     { k: "top10", kopf: "Top 10", breite: "2.9em", titel: "Top 10", erklaerung: "Einsätze unter den ersten 10, Medaillen zählen mit." },
     { k: "top25", kopf: "Top 25", breite: "2.9em", titel: "Top 25" },
     { k: "top50", kopf: "Top 50", breite: "2.9em", titel: "Top 50" },
-    { k: "sds", kopf: "★", breite: "2.2em", titel: "Spieler des Spieltags", erklaerung: "So oft der Beste eines ganzen Spieltags." },
-    { k: "awards", kopf: <Krone />, breite: "2.2em", titel: "Awards", erklaerung: "Auszeichnungen am Saisonende." },
-    { k: "titel", kopf: <Pokal />, breite: "2.2em", titel: "Meisterschalen", erklaerung: "Meistertitel mit dem Team." },
+    { k: "sds", kopf: "★", breite: "2.2em", titel: "Spieler des Spieltags", erklaerung: "So oft mit den meisten Player Points aller Spieler an einem Spieltag, beide Disziplinen zusammen." },
+    { k: "awards", kopf: <Krone />, breite: "2.2em", titel: "Gewonnene Awards", erklaerung: "Siege bei den Awards am Saisonende und jede All-Star-Nominierung. Punkte geben MVP, Bester je Bereich, Aufsteiger und All-Star; Allrounder, Fan-Liebling und die übrigen zählen nur hier." },
+    { k: "titel", kopf: <Pokal />, breite: "2.2em", titel: "Meisterschalen", erklaerung: "So oft Meister mit dem Team, für das der Spieler in der Saison gespielt hat." },
   ];
   const raster = spalten.map((s) => s.breite).join(" ");
 

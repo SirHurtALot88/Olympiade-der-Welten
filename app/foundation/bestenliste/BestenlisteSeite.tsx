@@ -8,6 +8,7 @@
 import { useMemo, useState } from "react";
 
 import type { LeagueLeadersClientProps } from "@/app/foundation/league-leaders-v2/LeagueLeadersClient";
+import LeadersModern, { type LeadersSpieltage } from "@/app/foundation/league-leaders-v2/LeadersModern";
 import SaisonSpieler from "@/app/foundation/bestenliste/SaisonSpieler";
 import SaisonTeams from "@/app/foundation/bestenliste/SaisonTeams";
 import SpielerEwig from "@/app/foundation/bestenliste/SpielerEwig";
@@ -30,6 +31,7 @@ export type BestenlisteSeiteProps = LeagueLeadersClientProps & {
   ownTeamId: string | null;
   /** Springt in die Historie, Reiter „Rekorde & Legenden“. */
   onOpenRekorde?: () => void;
+  spieltage?: LeadersSpieltage | null;
 };
 
 type Reiter = "spieler" | "teams";
@@ -37,6 +39,7 @@ type Reiter = "spieler" | "teams";
 export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
   const { gameState, onOpenPlayer, onOpenRekorde } = props;
   const [reiter, setReiter] = useState<Reiter>("spieler");
+  const [preisgeld, setPreisgeld] = useState(false);
   const [zeit, setZeit] = useState<"saison" | "ewig">("saison");
 
   // Welt-Auswahl (nur Anzeige): dieselbe Wahl wie im Saisonstand und im Spielplan; in einer Auslandswelt Bestenliste und Tabelle dort.
@@ -44,7 +47,7 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
   const kontinente = useMemo(() => (gameState ? weltKontinente(gameState) : []), [gameState]);
   const fremd = kontinente.find((k) => k.id === weltWahl.welt) ?? null;
 
-  const ownTeamId = props.ownTeamId ?? gameState?.teams.find((t) => t.humanControlled)?.teamId ?? null;
+  const ownTeamId = props.ownTeamId ?? null;
 
   const teams = useMemo(() => {
     const m = new Map<string, TeamKurz>();
@@ -76,6 +79,9 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
   const zweiLigen = teamModell.zweiLigen;
   const eigenes = ownTeamId ? teams.get(ownTeamId) : undefined;
 
+  // Die Preisgeld-Vorschau der Medaillen gibt es nur hier; bis der Reiter Awards steht, führt ein Link dorthin.
+  if (preisgeld) return <LeadersModern {...props} spieltage={props.spieltage ?? null} startSicht="medaillen" onZurueck={() => setPreisgeld(false)} />;
+
   return (
     <section className="bc bl" data-testid="bestenliste">
       <header className="bl-kopf">
@@ -90,11 +96,14 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
           <button type="button" className={zeit === "ewig" ? "an" : ""} onClick={() => setZeit("ewig")}>Ewig</button>
         </div>
         <div className="bl-rest">
+          {zeit === "saison" && !fremd ? (
+            <button type="button" className="bl-link" data-testid="bl-preisgeld" onClick={() => setPreisgeld(true)}>Medaillen-Preisgeld (Vorschau)</button>
+          ) : null}
           {zeit === "saison" && kontinente.length > 0 ? <WeltUmschalter kontinente={kontinente} wahl={weltWahl} setze={setzeWeltWahl} /> : null}
           {zeit === "saison" && fremd ? <span className="bl-emblem">{fremd.name}</span> : eigenes ? <span className="bl-emblem">{eigenes.name}</span> : null}
         </div>
       </header>
-      <div className={`bl-seite${zeit === "saison" && reiter === "teams" && !fremd ? " bl-seite--voll" : ""}`}>
+      <div className="bl-seite">
         {saisons.archivFehlt ? (
           <div className="bl-leer">Die früheren Saisons werden geladen …</div>
         ) : zeit === "saison" && fremd ? (
@@ -111,7 +120,7 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
         ) : zeit === "ewig" ? (
           <TeamsEwig modell={teamModell} disziplinen={spielerModell.disziplinen} ownTeamId={ownTeamId} />
         ) : (
-          <SaisonTeams zeilen={saisonTeams} zweiLigen={zweiLigen} ownTeamId={ownTeamId} saisonNr={saisons.aktuelleNr} gespielt={saisons.gespielt} />
+          <SaisonTeams zeilen={saisonTeams} disziplinen={spielerModell.disziplinen} zweiLigen={zweiLigen} ownTeamId={ownTeamId} saisonNr={saisons.aktuelleNr} gespielt={saisons.gespielt} spieltageGesamt={saisons.spieltageJeSaison} />
         )}
       </div>
     </section>

@@ -36,9 +36,10 @@
 .bl .bl-zeit button.an { background: var(--bl-gold); color: #1a1408; }
 .bl-rest { margin-left: auto; display: flex; align-items: center; gap: 0.9em; min-width: 0; }
 .bl-emblem { color: var(--bl-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bl .bl-link { color: var(--bl-leise); font-size: 0.85em; text-decoration: underline; text-underline-offset: 0.2em; white-space: nowrap; }
+.bl .bl-link:hover { color: var(--bl-gold); }
 
 .bl-seite { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 0.65em; padding: 0.7em 0.8em; }
-.bl-seite--voll { grid-template-rows: minmax(0, 1fr); }
 .bl-leer { grid-column: 1 / -1; grid-row: 1 / -1; align-self: center; justify-self: center; color: var(--bl-leise); font-size: 1.05em; text-align: center; padding: 2em; }
 .bl-lr .bl-leer { display: block; }
 .bl-welt { grid-row: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.7em; min-height: 0; overflow: auto; }
@@ -61,7 +62,6 @@
 .bl-haupt { display: grid; grid-template-columns: minmax(0, 1180fr) minmax(0, 640fr); gap: 0.65em; min-height: 0; }
 .bl-haupt--teams { grid-template-columns: minmax(0, 1200fr) minmax(0, 620fr); }
 .bl-haupt--saison { grid-template-columns: minmax(0, 1240fr) minmax(0, 580fr); }
-.bl-haupt--voll { grid-template-columns: minmax(0, 1fr); }
 .bl-tafel { background: var(--bl-tafel); border: 1px solid var(--bl-linie); border-radius: 0.55em; padding: 0.65em 0.8em 0.7em; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
 .bl-tafel > header { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4em 0.7em; margin-bottom: 0.45em; flex: none; }
 .bl-tafel h2 { margin: 0; white-space: nowrap; font-family: var(--schrift-haus); font-style: italic; font-size: 1.3em; color: var(--bl-creme); }

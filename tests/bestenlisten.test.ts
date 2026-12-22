@@ -41,12 +41,14 @@ describe("Medaillenpunkte Teams und Awards", () => {
     expect(teamMedaillenPunkte(p)).toBe(10.1);
   });
 
-  it("vergibt Award-Punkte nur an den Sieger", () => {
+  it("vergibt Award-Punkte nur an den Sieger, beim All-Star-Team an alle drei", () => {
     expect(awardPunkte("mvp", 1)).toBe(10);
     expect(awardPunkte("pow", 1)).toBe(5);
     expect(awardPunkte("mip", 1)).toBe(5);
     expect(awardPunkte("allstar", 1)).toBe(3);
-    expect(awardPunkte("allstar", 2)).toBe(0);
+    expect(awardPunkte("allstar", 2)).toBe(3);
+    expect(awardPunkte("allstar", 3)).toBe(3);
+    expect(awardPunkte("mvp", 2)).toBe(0);
     expect(awardPunkte("mvp", 2)).toBe(0);
     expect(awardPunkte("rookie", 1)).toBe(0);
   });
