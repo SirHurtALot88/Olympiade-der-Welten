@@ -17,9 +17,9 @@ describe("Bedarf eines Klubs", () => {
 
   it("alternder Star im Topklub: Nachfolge; ausserhalb der Topklubs nicht; mit Nachfolger im Kader nicht", () => {
     const eigene = [bild("star", 60, 34), ...kader("e")];
-    expect(bedarfVon(eigene, median, true)[0]).toEqual({ art: "nachfolge", fuer: "star", mwAb: 48 });
+    expect(bedarfVon(eigene, median, true)[0]).toEqual({ art: "nachfolge", fuer: "star", mwAb: 54 });
     expect(bedarfVon(eigene, median, false).some((b) => b.art === "nachfolge")).toBe(false);
-    const mitNachfolger = [bild("star", 60, 34), ...Array.from({ length: 5 }, (_, i) => bild(`s${i}`, 70, 28)), bild("junger", 50, 22), ...kader("e")];
+    const mitNachfolger = [bild("star", 60, 34), ...Array.from({ length: 5 }, (_, i) => bild(`s${i}`, 70, 28)), bild("junger", 55, 22), ...kader("e")];
     expect(bedarfVon(mitNachfolger, median, true).some((b) => b.art === "nachfolge")).toBe(false);
   });
 

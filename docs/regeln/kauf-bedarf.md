@@ -14,11 +14,11 @@ Stempel `seasonState.kaufBedarf`, nur neue Spiele, Rückweg `OLY_KAUF_BEDARF=alt
 
 | Bedarf | Wann | Gesucht |
 |---|---|---|
-| Nachfolge | Topklub (Aurelien, Solmara Liga 1), ein Spieler der besten sechs ist ab 32, kein Nachfolger im Kader; höchstens einer je Fenster | bis 27 Jahre, mindestens 80 % seines Marktwerts |
-| Spezialist | Schnitt der drei Besten in POW, SPE, MEN oder SOC unter 95 % des Liga-Medians; höchstens die zwei größten Lücken je Fenster | der höchste Kernwert, der die eigene Stärke anhebt |
-| Talent | weniger als zwei Spieler bis 23 | bis 23 Jahre, mindestens so viel wert wie der Schwächste |
+| Nachfolge | Topklub (Aurelien, Solmara Liga 1), ein Spieler der besten sechs ist ab 32, kein Nachfolger im Kader; höchstens einer je Fenster | bis 27 Jahre, mindestens 90 % seines Marktwerts |
+| Spezialist | Schnitt der drei Besten in POW, SPE, MEN oder SOC unter 90 % des Liga-Medians; höchstens die zwei größten Lücken je Fenster | der höchste Kernwert, der die eigene Stärke anhebt |
+| Talent | weniger als zwei Spieler bis 23 | bis 23 Jahre, mindestens so viel wert wie der Schwächste; bei unseren Teams nie einer der besten sechs |
 
-Die Zahlen (32, 27, 80 %, 95 %, 23) sind Startwerte (`BEDARF_REGELN`), keine Zahlen von Chris. Bei einem Bedarfskauf entfällt die Prüfung „zu schwach für diesen Klub“; Geld, Gehalt, Kappe und Kaderplatz gelten wie bei jedem Kauf. Der Spieler wechselt nur für mindestens 15 % mehr Gehalt (`auslandMarkt`).
+Die Zahlen (32, 27, 90 %, 90 %, 23) sind Startwerte (`BEDARF_REGELN`), keine Zahlen von Chris. Bei einem Bedarfskauf entfällt die Prüfung „zu schwach für diesen Klub“; Geld, Gehalt, Kappe und Kaderplatz gelten wie bei jedem Kauf. Der Spieler wechselt nur für mindestens 15 % mehr Gehalt (`auslandMarkt`).
 
 Sie läuft an drei Stellen: als Angebot an unsere Spieler in jeder Welle (nach Spieltag 3, Saisonmitte, Saisonwechsel) und als eigener Durchgang nach jedem Handel unter den Auslandsklubs (Saisonmitte, Saisonende).
 

@@ -244,6 +244,8 @@ function bedarfsAngebote(gameState: GameState, welle: readonly AuslandsAngebotRe
       const spieler = spielerVon.get(spielerId);
       const stamm = stammVon.get(team.id);
       if (!eintrag || !spieler || !stamm || !verfuegbar(eintrag)) return false;
+      // Ein Jugendplatz ist kein Stammplatz: unsere besten sechs eines Teams holt sich keiner als Talent.
+      if (bedarf.art === "talent" && schutz.istStamm(spielerId)) return false;
       const mw = marktwertFuer(gameState, spieler);
       const gesehen = bild(team.id, spielerId)?.mw ?? mw;
       const vkEintrag = buildExpectedSellValueForRosterEntry(gameState, spieler, eintrag);

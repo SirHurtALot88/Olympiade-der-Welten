@@ -23,7 +23,7 @@ export const BEDARF_REGELN = {
   /** Die Staerke eines Klubs in einem Kernwert ist der Schnitt seiner besten so vielen Spieler. */
   kernBeste: 3,
   /** Eine Luecke ist es erst unter diesem Anteil des Liga-Medians. */
-  luecke: 0.95,
+  luecke: 0.9,
   /** Hoechstens so viele Kernwerte geht ein Klub in einem Fenster an (die groessten Luecken zuerst). */
   kernJeFenster: 2,
   talentAlter: 23,
@@ -31,7 +31,7 @@ export const BEDARF_REGELN = {
   /** Ab diesem Alter sucht ein Topklub Ersatz fuer einen seiner besten sechs. */
   nachfolgeAlter: 32,
   nachfolgerHoechstAlter: 27,
-  nachfolgerAnteil: 0.8,
+  nachfolgerAnteil: 0.9,
   /** Schutz unserer Liga: so viele Spieler je Team gelten als Stamm ... */
   stammSchutz: 6,
 } as const;
@@ -46,7 +46,7 @@ export function stammSchutz(unsere: ReadonlyArray<{ teamId: string; playerId: st
     if (stamm.has(playerId)) weg.add(teamId);
   };
   for (const a of schonGefragt) merke(a.teamId, a.playerId);
-  return { frei: (teamId: string, playerId: string) => !(stamm.has(playerId) && weg.has(teamId)), merke };
+  return { frei: (teamId: string, playerId: string) => !(stamm.has(playerId) && weg.has(teamId)), istStamm: (playerId: string) => stamm.has(playerId), merke };
 }
 
 export function kernStaerke(kader: readonly SpielerBild[], kern: Kern): number {
