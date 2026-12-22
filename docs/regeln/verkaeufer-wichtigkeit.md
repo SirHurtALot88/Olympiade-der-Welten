@@ -8,8 +8,8 @@ Ein KI-Klub verlangt für einen Spieler umso mehr, je wichtiger der ihm ist. Nur
 
 - Rang im Kader nach Punkten dieser Saison und nach Marktwert, fehlender Ersatz in seinen Disziplinen, dazu Liebling der Fans und Kapitän.
 - Vier Stufen: Leistungsträger (Preis × 2,3), Stamm (× 1,9), Rotation (× 1,6), Ergänzung (× 1,35). Der Ablöse-Richtpreis liegt im Mittel bei rund 0,8 × Marktwert, eine Ergänzung kostet also etwa den Marktwert. Die KI-Käufer zahlen im Mittel bis zum 1,7-fachen des Richtpreises, kleinere Aufschläge hätten nichts abgelehnt (Probe 22.12.).
-- Der Aufschlag hängt an der Restlaufzeit (PM, 22.12.: wer bald ablösefrei geht, darf nicht das 2,5-Fache kosten): ab zwei Saisons Rest voll, zu Beginn des letzten Vertragsjahrs die Hälfte, ab der Saisonmitte ein Viertel, dazwischen gleitend (`restAnteil`). Wer verlängert hat, hat wieder die volle Laufzeit und damit den vollen Aufschlag. Ein noch nicht vollzogener Verlängerungswunsch des Klubs steht nirgends im Spielstand und zählt deshalb nicht.
-- Weil Draft-Verträge ein Jahr laufen, gilt in Saison 1 höchstens der halbe Aufschlag.
+- Der Aufschlag hängt an der Restlaufzeit (PM, 22.12.: wer bald ablösefrei geht, darf nicht das 2,5-Fache kosten): ab zwei Saisons Rest voll, im letzten Vertragsjahr durchgehend 60 % (auch ab der Saisonmitte, der Klub braucht ihn bis Saisonende), dazwischen gleitend (`restAnteil`). Wer verlängert hat, hat wieder die volle Laufzeit und damit den vollen Aufschlag. Ein noch nicht vollzogener Verlängerungswunsch des Klubs steht nirgends im Spielstand und zählt deshalb nicht.
+- Weil Draft-Verträge ein Jahr laufen, gelten in Saison 1 durchgehend 60 % des Aufschlags.
 - Kleiner wird der Aufschlag außerdem bei Wechselwunsch, Unzufriedenheit oder knapper Kasse; größer, wenn der Klub um Titel oder gegen den Abstieg spielt. Hat der Klub ihn selbst als überzählig eingestuft, bleibt nur knapp ein Drittel des Aufschlags.
 - Weiche Bremse statt Deckel: Ab dem 2,5-fachen Marktwert (bzw. dem Richtpreis, wenn der schon darüber liegt) wächst die Forderung nur noch gedämpft. Niemand wird unverkäuflich; hart bleibt nur der Mindestkader.
 - Spieler auf der Transferliste: kein Aufschlag.
@@ -25,7 +25,7 @@ Alle Zahlen stehen in `WICHTIGKEIT`. Probe: `scripts/probe-verkaeufer-wichtigkei
 
 ## Probe 22.12. (Teststand Lauf A, Winterfenster S1 und S2, je alt gegen neu)
 
-Gemessen VOR der Kopplung an die Restlaufzeit; danach nicht neu gemessen. Vor allem in Saison 1 dürften wichtige Spieler wieder öfter zu haben sein.
+Die Tabelle stammt von vor der Kopplung an die Restlaufzeit. Nachgezählt mit ihr (60 % im letzten Jahr, dazu `kaeuferEinstieg` und `kiKlubWissen`): Leistungsträger 0 von 3, Stammkraft 5 von 11, zusammen 5 von 14 (Ziel PM: höchstens etwa 1 von 3), Rotation 16 von 26, Ergänzung 49 von 68.
 
 | Stufe | angenommen ohne Regel | mit Regel |
 |---|---|---|
