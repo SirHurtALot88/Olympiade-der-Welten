@@ -38,7 +38,7 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
       k: "name",
       kopf: "Disziplin",
       align: "li",
-      fr: 9.6,
+      fr: modell.verdeckt ? 10.4 : 9.6,
       zelle: (d) => (
         <button type="button" className="spd-wahl" onClick={() => gewaehlt(d.id)} data-testid={`spielerprofil-diszi-${d.id}`}>
           <DisziplinName id={d.id} name={d.name} />
@@ -115,7 +115,7 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
       kopf: "getragen von",
       align: "li",
       // Unter Spannen stehen Bereiche („Intelligence 15–35“) statt Zahlen; die Nachbarspalten sind dann leer und geben Platz ab.
-      fr: modell.verdeckt ? 19 : 12.7,
+      fr: modell.verdeckt ? 18.5 : 12.7,
       zelle: (d) => (
         <Tip inhalt={tipTraegt(d)} className="spd-tr">
           {d.traegt.slice(0, 2).map((x) => (
