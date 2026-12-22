@@ -275,6 +275,15 @@
     if(j-zfRfLadeSeit>=ZF_RF_LADE_S){ zfRfLadePruefen=false; zfRfLadeSeit=null; return false; }
     return true;
   }
+  // STANDBILD AM ETAPPENWECHSEL (22.12.): die Welt der naechsten Etappe braucht beim ersten Zeichnen Sekunden (Wegsuche, Boden), der Browser steht so lange. Darum erst
+  // die Tafel erscheinen lassen (0,6 s nicht zeichnen), dann bauen; die Bauzeit zaehlt nicht auf die Tafel. Nur Anzeige (Wanduhr), rennT steht waehrend der Tafel ohnehin.
+  function zfRfTafelZeichnen(zeichnen){
+    const t=zfRfTafel;
+    if(!t||t.gebaut){ zeichnen(); return; }
+    const a=zfRfJetzt(); if(t.seit==null)t.seit=a;
+    if(a-t.seit<0.6)return;
+    zeichnen(); t.gebaut=true; t.bis+=zfRfJetzt()-a;
+  }
   // Weiter-Knopf der Tafel (HUD) und Messhebel.
   function zfRfTafelWeiter(){ const war=!!zfRfTafel; zfRfTafel=null; return war; }
   // Beschreibung einer Etappe fuer die Anzeige: Art, Typ, Gebiet und bei Berg-Etappen das Profil (Berge, Huegel, Bergankunft, Hoehenlinie in Metern).

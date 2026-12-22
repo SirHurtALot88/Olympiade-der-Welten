@@ -1353,26 +1353,46 @@
       return {T,mx};
     };
     const qAt=(pr,u)=>{ const x=u*64, i=Math.min(63,Math.floor(x)); return pr.T[i]+(pr.T[i+1]-pr.T[i])*(x-i); };
-    const abtasten=(P)=>{
-      const L=P.laenge-2*EXT, N=Math.round(P.laenge/DS), xs=new Float64Array(N+1), ys=new Float64Array(N+1); let th=0, x=0, y=0;
+    // SCHNELLER, BITGLEICH (22.12.): diese Suche ist der Grossteil der Rechenzeit (Standbild am Etappenwechsel, „Weiter“). Aendert ein Schritt nur w[seg], sind alle Punkte
+    // vor dem ersten Messpunkt von seg unveraendert und werden aus dem bisherigen Weg uebernommen; Segment und Profilwert je Messpunkt haengen nur an (pr, laenge).
+    let tabPr=null, tabLaenge=0, tSeg=null, tQ=null, tDen=null;
+    const tabelle=(P,N)=>{
+      const L=P.laenge-2*EXT; tabPr=P.pr; tabLaenge=P.laenge; tSeg=new Int16Array(N+1).fill(-1); tQ=new Float64Array(N+1); tDen=new Float64Array(N+1);
       for(let k=1;k<=N;k++){
-        const f=((k-0.5)*DS-EXT)/L; let dth=0;
-        if(f>0&&f<1)for(let i=0;i<ab.length;i++){ const a=ab[i]; if(f>=a.von&&f<a.bis){ dth=P.w[i]*qAt(P.pr[i],(f-a.von)/(a.bis-a.von))/((a.bis-a.von)*L)*DS; break; } }
-        th+=dth; x+=Math.cos(th)*DS; y+=Math.sin(th)*DS; xs[k]=x; ys[k]=y;
+        const f=((k-0.5)*DS-EXT)/L;
+        if(f>0&&f<1)for(let i=0;i<ab.length;i++){ const a=ab[i]; if(f>=a.von&&f<a.bis){ tSeg[k]=i; tQ[k]=qAt(P.pr[i],(f-a.von)/(a.bis-a.von)); tDen[k]=(a.bis-a.von)*L; break; } }
       }
-      return {xs,ys,N,th};
+    };
+    const abtasten=(P,alt,seg)=>{
+      const N=Math.round(P.laenge/DS), xs=new Float64Array(N+1), ys=new Float64Array(N+1), ths=new Float64Array(N+1);
+      if(P.pr!==tabPr||P.laenge!==tabLaenge)tabelle(P,N);
+      let k0=1;
+      if(alt&&alt.laenge===P.laenge){ while(k0<=N&&tSeg[k0]!==seg)k0++; xs.set(alt.xs.subarray(0,k0)); ys.set(alt.ys.subarray(0,k0)); ths.set(alt.ths.subarray(0,k0)); }
+      let th=ths[k0-1], x=xs[k0-1], y=ys[k0-1];
+      for(let k=k0;k<=N;k++){
+        const i=tSeg[k], dth=i<0?0:P.w[i]*tQ[k]/tDen[k]*DS;
+        th+=dth; x+=Math.cos(th)*DS; y+=Math.sin(th)*DS; xs[k]=x; ys[k]=y; ths[k]=th;
+      }
+      return {xs,ys,N,th,ths};
     };
     // Ueberstand ueber die Welt (Rand M) bei Drehung t
     const ueber=(xs,ys,N,t)=>{ const co=Math.cos(t), si=Math.sin(t); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
       for(let k=0;k<=N;k++){ const u=xs[k]*co-ys[k]*si, v=xs[k]*si+ys[k]*co; if(u<x0)x0=u; if(u>x1)x1=u; if(v<y0)y0=v; if(v>y1)y1=v; }
       return Math.max(0,(x1-x0)-(WB-2*M))+Math.max(0,(y1-y0)-(HB-2*M)); };
-    const kosten=(P)=>{
-      const {xs,ys,N,th}=abtasten(P), Z=Math.ceil(24/DS); let c=0, best=1e9;
-      for(let a=0;a<=N;a++)for(let b=a+Z;b<=N;b++){ const dx=xs[a]-xs[b], dy=ys[a]-ys[b], d2=dx*dx+dy*dy; if(d2<MIN*MIN)c+=MIN-Math.sqrt(d2); }
+    // grenze: der bisher beste Wert. Alle Beitraege sind >= 0; sobald die Summe darueber liegt, wird der Schritt ohnehin verworfen -- Abbruch, Ergebnis gleich.
+    const kosten=(P,alt,seg,grenze)=>{
+      const {xs,ys,N,th,ths}=abtasten(P,alt,seg), Z=Math.ceil(24/DS), WEIT2=(MIN+DS+1e-3)*(MIN+DS+1e-3); let c=0, best=1e9;
       for(let r=0;r<24;r+=(gross?6:1)){ const o=ueber(xs,ys,N,r*PI/12); if(o<best)best=o; }   // S1 (gross): nur Drehungen um 90 Grad (Start- und Zieltor stehen nur dann genau quer zum Weg)
       // S1 (gross): auch die Richtung am Ziel muss eine Achse der Welt sein (Gesamtdrehung ein Vielfaches von 90 Grad), sonst steht das Zieltor schief zum Weg
       let off=0; if(gross){ const q=th/(PI/2); off=Math.abs(q-Math.round(q))*PI/2; if(off<0.02)off=0; }
-      return {c:c+best*2+off*60,xs,ys,N};
+      if(c+best*2+off*60>grenze)return {c:Infinity};
+      // Nachbarpunkte liegen genau DS auseinander: ist b noch d entfernt, koennen die naechsten (d-MIN)/DS Punkte nicht naeher als MIN sein (Beitrag 0) -- ueberspringen, Summe gleich
+      for(let a=0;a<=N;a++){
+        const xa=xs[a], ya=ys[a];
+        for(let b=a+Z;b<=N;b++){ const dx=xa-xs[b], dy=ya-ys[b], d2=dx*dx+dy*dy; if(d2<MIN*MIN)c+=MIN-Math.sqrt(d2); else if(d2>WEIT2)b+=Math.floor((Math.sqrt(d2)-MIN)/DS-1e-6); }
+        if(c+best*2+off*60>grenze)return {c:Infinity};
+      }
+      return {c:c+best*2+off*60,xs,ys,N,ths,laenge:P.laenge};
     };
     const FORMEN=gross?ZFH_FORMEN_GROSS:ZFH_FORMEN, form0=FORMEN[Math.floor(R()*FORMEN.length)];
     for(let versuch=0;versuch<30;versuch++){
@@ -1389,12 +1409,12 @@
         }
       });
       const P={laenge:gross?LA+R()*(LB-LA):140+R()*36, pr, w:ab.map((a,i)=>(sg[i]||(R()<0.5?-1:1))*(lo[i]+R()*(hi[i]-lo[i])))};
-      let K=kosten(P);
+      let K=kosten(P,null,-1,Infinity);
       for(let it=0;it<2500&&K.c>0;it++){
         const Q={laenge:P.laenge, pr, w:P.w.slice()}, i=Math.floor(R()*(ab.length+1));
         if(i===ab.length)Q.laenge=Math.max(LA,Math.min(LB,P.laenge+(R()-0.5)*(gross?40:14)));
         else { const v=Math.abs(P.w[i])+(R()-0.5)*0.9, s0=sg[i]||(R()<0.06?-Math.sign(P.w[i]||1):Math.sign(P.w[i]||1)); Q.w[i]=s0*Math.max(lo[i],Math.min(hi[i],v)); }
-        const K2=kosten(Q); if(K2.c<=K.c){ P.laenge=Q.laenge; P.w=Q.w; K=K2; }
+        const K2=kosten(Q,K,i,K.c); if(K2.c<=K.c){ P.laenge=Q.laenge; P.w=Q.w; K=K2; }
       }
       if(K.c>0)continue;
       // in die Welt legen: zufaellige Drehung unter allen, bei denen der Weg passt (72 Stufen), zufaellig gespiegelt, zufaellig verschoben
