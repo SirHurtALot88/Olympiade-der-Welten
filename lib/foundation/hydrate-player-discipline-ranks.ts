@@ -8,6 +8,8 @@ export type PlayerDisciplineRankPayload = {
   /** All-Time-PPs je Disziplin — siehe `PlayerDisciplineRankOverride` (`l4835p`). */
   allTimePointsByDisciplineId?: Record<string, number>;
   allTimeAppearancesByDisciplineId?: Record<string, number>;
+  laufbahnByDisciplineId?: PlayerDisciplineRankOverride["laufbahnByDisciplineId"];
+  disciplineDeltaByDisciplineId?: Record<string, number>;
 };
 
 const playerDisciplineRankCache = new Map<string, PlayerDisciplineRankOverride | null>();
@@ -80,6 +82,9 @@ export async function fetchPlayerDisciplineRankOverride(input: {
       // bekannt" und nicht „Feld unbekannt" — der Verbraucher liest beides gleich.
       allTimePointsByDisciplineId: payload.allTimePointsByDisciplineId ?? {},
       allTimeAppearancesByDisciplineId: payload.allTimeAppearancesByDisciplineId ?? {},
+      // Ältere Route ohne diese Felder: `undefined`, dann rechnet der Browser selbst.
+      laufbahnByDisciplineId: payload.laufbahnByDisciplineId,
+      disciplineDeltaByDisciplineId: payload.disciplineDeltaByDisciplineId,
     };
     playerDisciplineRankCache.set(cacheKey, override);
     return override;

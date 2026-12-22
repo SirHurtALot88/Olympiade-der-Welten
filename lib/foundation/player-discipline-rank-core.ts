@@ -4,7 +4,7 @@ import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { clampSeasonSnapshotsToCurrentSeason } from "@/lib/foundation/season-history-clamp";
 import { leseSaisonSchnappschuesse } from "@/lib/persistence/foundation-season-history-projection";
 import { resolveSnapshotPlayerPerformanceRow } from "@/lib/foundation/snapshot-player-performance";
-import { buildPlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-laufbahn";
+import { buildPlayerDisciplineLaufbahn, type PlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-laufbahn";
 import {
   buildSeasonDisciplinePlayerCountDisplayMap,
   buildSeasonDisciplinePlayerCountMap,
@@ -94,6 +94,10 @@ export type PlayerDisciplineRankOverride = {
    */
   allTimePointsByDisciplineId: Record<string, number>;
   allTimeAppearancesByDisciplineId: Record<string, number>;
+  /** Laufbahn-Zähler je Disziplin (Reiter Disziplinen, 22.12.): die früheren Saisons stecken nur im vollen Save. */
+  laufbahnByDisciplineId?: Record<string, PlayerDisciplineLaufbahn>;
+  /** Veränderung der Eignung zur Vorsaison; der Browser-Payload trägt die Grundlagen dafür nicht. */
+  disciplineDeltaByDisciplineId?: Record<string, number>;
 };
 
 /**
@@ -443,13 +447,15 @@ export function buildDisciplineValuesFromPlayer(
         upgradeDelta: delta,
         lastSeasonDisciplineValues: previous,
         currentDisciplineValues: current,
-        disciplineDelta: delta,
+        disciplineDelta: disciplineRankOverride?.disciplineDeltaByDisciplineId?.[discipline.id] ?? delta,
         playerCount: seasonPlayerCountByDisciplineId?.get(discipline.id) ?? discipline.playerCount ?? null,
         playerCountLabel: resolveDisciplinePlayerCountLabel(
           seasonPlayerCountDisplayById?.get(discipline.id),
           discipline.playerCount ?? null,
         ),
-        laufbahn: laufbahnByDisciplineId?.get(discipline.id) ?? null,
+        laufbahn: disciplineRankOverride?.laufbahnByDisciplineId
+          ? disciplineRankOverride.laufbahnByDisciplineId[discipline.id] ?? null
+          : laufbahnByDisciplineId?.get(discipline.id) ?? null,
       };
     })
     .sort((left, right) => (right.value ?? Number.NEGATIVE_INFINITY) - (left.value ?? Number.NEGATIVE_INFINITY))
