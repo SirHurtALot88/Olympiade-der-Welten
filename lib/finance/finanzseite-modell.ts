@@ -73,6 +73,8 @@ export type FinanzSeiteModell = {
   lage: FinanzLage;
   verlauf: VerlaufPunkt[];
   kontoauszug: TeamKontoauszug;
+  /** Buchungen zum Ende der Vorsaison (Abrechnung, Ziele, Vertragsenden): schon in der Startkasse, in keiner Summe dieser Saison. */
+  vorsaisonEnde: KontoauszugZeile[];
   stand: VorstandBudgetStand;
   /** Die GuV-Posten, soweit das Finanz-Modell sie liefert. */
   finanzen: TeamFinancesState | null;
@@ -128,6 +130,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const tagStand = spieltagStand(gameState);
   const aktuell = tagStand.abgeschlossen;
   const kontoauszug = buildTeamKontoauszug(gameState, teamId, saisonId);
+  const vorSaisonNummer = saisonNummer(saisonId) - 1;
+  const vorsaisonEnde = vorSaisonNummer >= 1 ? buildTeamKontoauszug(gameState, teamId, `season-${vorSaisonNummer}`).zeilen.filter((z) => z.phase === "saisonende") : [];
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   let f = finanzen.status === "ready" ? finanzen.team : null;
 
@@ -286,6 +290,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     lage,
     verlauf,
     kontoauszug,
+    vorsaisonEnde,
     stand,
     finanzen: f,
     jeSpieltag,

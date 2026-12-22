@@ -896,32 +896,6 @@
   gap: 1px 5px;
   min-width: 0;
 }
-/* Viele Plätze je Seite (Zeitfahren, Staffel u. a.): Kachel schmal wie bisher (Breite 8,6 em), das Bild steht oben mittig, darunter Name mit Auslassung, Klasse und Spanne. */
-.elm .elm-feld__box[data-links="1"] .elm-geist[data-schmal="1"] {
-  max-width: 8.6em;
-  flex-direction: column;
-  justify-content: center;
-  padding: 4px 8px;
-  gap: 3px;
-}
-.elm .elm-feld__box[data-links="1"] .elm-geist[data-schmal="1"] .elm-geist__por {
-  width: 2.4em;
-  height: 2.4em;
-}
-.elm .elm-feld__box[data-links="1"] .elm-geist[data-schmal="1"] .elm-geist__txt {
-  justify-content: center;
-}
-.elm .elm-feld__box[data-links="1"] .elm-geist[data-schmal="1"] b {
-  flex: 1 0 100%;
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: normal;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.05;
-  text-align: center;
-}
-
 /* Der Schalenrand unter der Einsatzliste (~70px) ist im Fluss; die Haelfte davon gehoert dem Feld (kein Seitenscroll, 18.11.) */
 .elm {
   margin-bottom: -40px;
@@ -1298,25 +1272,27 @@
   flex-wrap: wrap;
 }
 
-/* Gegner-Schildchen ohne geteiltes Feld (Mini DM, TDM, Climbing u. a.): Bild über Name und Spanne, damit die schmalen
-   Kacheln nebeneinander Platz haben und keine die Zahl der anderen verdeckt (22.12.). */
-.elm .elm-feld__box:not([data-links="1"]) .elm-geist {
+/* Gegner-Schildchen (alle Disziplinen, 22.12.): Bild über Name und Spanne, damit die schmalen Kacheln nebeneinander Platz haben
+   und keine die Zahl der anderen verdeckt. */
+.elm .elm-feld__box .elm-geist {
   flex-direction: column;
   justify-content: center;
   gap: 2px;
   padding: 4px 7px;
   border-radius: 10px;
+  /* Ohne `max-content` würde eine Kachel nahe am rechten Feldrand auf die Restbreite schrumpfen und in die nächste wachsen. */
+  width: max-content;
   max-width: 7.6em;
 }
-.elm .elm-feld__box:not([data-links="1"]) .elm-geist .elm-geist__por {
+.elm .elm-feld__box .elm-geist .elm-geist__por {
   width: 2.2em;
   height: 2.2em;
 }
-.elm .elm-feld__box:not([data-links="1"]) .elm-geist .elm-geist__txt {
+.elm .elm-feld__box .elm-geist .elm-geist__txt {
   justify-content: center;
   line-height: 1.1;
 }
-.elm .elm-feld__box:not([data-links="1"]) .elm-geist b {
+.elm .elm-feld__box .elm-geist b {
   flex: 1 0 100%;
   min-width: 0;
   white-space: normal;
@@ -1324,4 +1300,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: center;
+}
+/* Wettessen: das Schildchen sitzt unter der eigenen Karte, dort ist Platz in der Breite statt in der Höhe. */
+.elm .elm-feld__box[data-feld="tafel"] .elm-geist {
+  flex-direction: row;
+  gap: 6px;
+  z-index: 2;
+}
+.elm .elm-feld__box[data-feld="tafel"] .elm-geist .elm-geist__fig {
+  display: none;
 }

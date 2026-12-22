@@ -347,8 +347,8 @@ export default function TeamModern(props: TeamModernProps) {
     [gameState, selectedTeam.teamId, props.playerRatingsById],
   );
   const ligaFeldMw = useMemo(
-    () => ligaFeldJeKader(gameState, selectedTeam.teamId, (id) => props.playerRatingsById?.get(id)?.marketValue),
-    [gameState, selectedTeam.teamId, props.playerRatingsById],
+    () => ligaFeldJeKader(gameState, selectedTeam.teamId, (id) => spielerVonId.get(id)?.marktwertAnzeige?.von ?? props.playerRatingsById?.get(id)?.marketValue),
+    [gameState, selectedTeam.teamId, props.playerRatingsById, spielerVonId],
   );
   const ligaFeldAchsen = useMemo(
     () => (["pow", "spe", "men", "soc"] as const).map((k) => ligaFeldJeKader(gameState, selectedTeam.teamId, (id) => achsenWert(spielerVonId.get(id), k))),
@@ -1136,7 +1136,7 @@ export default function TeamModern(props: TeamModernProps) {
             }
             gameState={gameState}
             team={selectedTeam}
-            marktwertVon={(id) => props.playerRatingsById?.get(id)?.marketValue ?? null}
+            marktwertVon={(id) => spielerVonId.get(id)?.marktwertAnzeige?.von ?? props.playerRatingsById?.get(id)?.marketValue ?? null}
             onOpenSpieler={(id) => void props.openPlayerDrawerById(id)}
             onOpenMarkt={props.onOpenMarkt}
             eigenesTeam={darfVerwalten}

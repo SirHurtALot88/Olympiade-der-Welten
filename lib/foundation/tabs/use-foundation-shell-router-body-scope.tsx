@@ -6771,6 +6771,8 @@ export function useFoundationShellRouterBodyScope({
     contractShape?: ContractShape;
     /** Token aus der Vorschau, die der Nutzer gesehen hat — spart die eigene Dry-Run-Runde. */
     confirmToken?: string | null;
+    /** Rückfrage mit den Zahlen der Vorschau, vor dem Buchen; `false` bricht ohne Buchung ab (nur ohne eigenen `confirmToken`). */
+    bestaetigen?: (vorschau: NonNullable<ContractRenewalApiResponse["summary"]>) => boolean;
   }): Promise<boolean> {
     if (readMeta.readOnly || readMeta.source === "prisma") {
       showReadOnlyNotice();
@@ -6829,6 +6831,7 @@ export function useFoundationShellRouterBodyScope({
           return false;
         }
         confirmToken = previewPayload.summary.confirmToken;
+        if (input.bestaetigen && !input.bestaetigen(previewPayload.summary)) return false;
       }
 
       const applyResponse = await fetch("/api/contracts/renewal", {
@@ -7391,6 +7394,12 @@ export function useFoundationShellRouterBodyScope({
       setShowGameFlowPanel(false);
       return;
     }
+    if (targetPanel === "board-objectives") {
+      navigateHomeTab("office");
+      fordereOfficeReiterAn("vorstand");
+      setShowGameFlowPanel(false);
+      return;
+    }
     if (targetView === "teams") {
       if (targetPanel === "contracts") {
         setSelectedTeamDetailTab("contracts");
@@ -7687,6 +7696,13 @@ export function useFoundationShellRouterBodyScope({
       setActiveManagerTeam(navigationTeamId, "manual_select");
     }
     const panel = typeof item.targetParams.panel === "string" ? item.targetParams.panel : null;
+    if (panel === "board-objectives") {
+      // Die Vorstandsziele stehen im Office, nicht im Kader (Rundgang 3, W11); die Meldungstexte bleiben unberührt.
+      navigateHomeTab("office");
+      fordereOfficeReiterAn("vorstand");
+      setShowGameFlowPanel(false);
+      return;
+    }
     if (targetView === "lineup") {
       setLineupFocusRequestKey(`lineup-${navigationTeamId ?? activeManagerTeamId ?? "team"}-${Date.now()}`);
       if (panel === "form-board") {

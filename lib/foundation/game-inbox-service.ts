@@ -92,6 +92,11 @@ type OptionalRoomFlowState = {
   completedParticipantIds?: string[];
 };
 
+/** Prozentzahl in Meldungstexten: höchstens eine Nachkommastelle, mit Komma. */
+function prozentText(wert: number) {
+  return wert.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+}
+
 function normalizeStatus(value: string | null | undefined): GameInboxStatus {
   return value === "done" || value === "dismissed" ? value : "open";
 }
@@ -491,7 +496,7 @@ function buildPlayerHealthInboxTasks(input: {
       const lastRoll = availability.injuryRiskLastRoll;
       const causeDetail =
         lastRoll && lastRoll.result === "injured"
-          ? ` Überlastung ohne Fremdeinwirkung: Der Einsatz würfelte bei Fatigue ${Math.round(lastRoll.fatigueBefore)} mit ${lastRoll.riskPercent} % Verletzungsrisiko.`
+          ? ` Überlastung ohne Fremdeinwirkung: Der Einsatz würfelte bei Erschöpfung ${Math.round(lastRoll.fatigueBefore)} mit ${prozentText(lastRoll.riskPercent)} % Verletzungsrisiko.`
           : "";
       // Rot nur, wenn der Verletzte in der Einsatzliste steht (16.12.): dort muss er ersetzt werden. Sonst Info; die neue Verletzung meldet die
       // rote Pflicht-Meldung (`inbox-ausfall-pflicht.ts`). Ohne Einsatzliste bleibt es wie bisher kritisch (sie fehlt ohnehin).
@@ -539,7 +544,7 @@ function buildPlayerHealthInboxTasks(input: {
           category: "training",
           severity: fatigue >= 80 || riskPercent >= 25 ? "critical" : "warning",
           title: fatigue >= 80 || riskPercent >= 25 ? "Hohes Verletzungsrisiko" : "Ermüdung beobachten",
-          description: `${getPlayerName(input.gameState, entry.playerId)}: Erschöpfung ${Math.round(fatigue)}, Verletzungsrisiko ${riskPercent}%.`,
+          description: `${getPlayerName(input.gameState, entry.playerId)}: Erschöpfung ${Math.round(fatigue)}, Verletzungsrisiko ${prozentText(riskPercent)} %.`,
           // Trainingslast/Ermuedung steuert man im Training-Tab (trainingCompact).
           // "training" ist ein Alt-Bezeichner OHNE Navigationseintrag — das Ziel war unerreichbar.
           targetView: "trainingCompact",

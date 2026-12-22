@@ -177,7 +177,7 @@ function buildFinalTable(gameState: GameState) {
           teamName: teamLabel(team),
           value: standing.points,
           rank: standing.rank ?? null,
-          label: standing.rank != null ? `#${standing.rank} · ${standing.points} Punkte` : `${standing.points} Punkte`,
+          label: standing.rank != null ? `#${standing.rank} · ${zahlDe(standing.points)} Punkte` : `${zahlDe(standing.points)} Punkte`,
           source: "seasonState.standings",
         };
       })
@@ -235,7 +235,7 @@ function buildFinalTable(gameState: GameState) {
           value: standing.points,
           rank,
           leagueTier: liga === "ohne_liga" ? null : liga,
-          label: praefix ? `${praefix} · ${standing.points} Punkte` : `${standing.points} Punkte`,
+          label: praefix ? `${praefix} · ${zahlDe(standing.points)} Punkte` : `${zahlDe(standing.points)} Punkte`,
           source: "seasonState.standings",
         };
       })
@@ -333,7 +333,7 @@ function buildDisciplineHighlights(gameState: GameState, resultIds: Set<string>)
         teamId: entry.teamId,
         teamName: teamLabel(team),
         value: roundValue(entry.finalPlayerScore, 1),
-        label: `${disciplineName}: ${roundValue(entry.finalPlayerScore, 1)}`,
+        label: `${disciplineName}: ${zahlDe(roundValue(entry.finalPlayerScore, 1))}`,
         source: "seasonState.playerDisciplinePerformances",
       };
     })
@@ -444,13 +444,20 @@ function findDominantDisciplineWin(gameState: GameState, resultIds: Set<string>)
         teamId: winner.teamId,
         teamName: teamLabel(team),
         value: roundValue(winner.totalScore - runnerUp.totalScore, 1),
-        label: `${disciplineName}: +${roundValue(winner.totalScore - runnerUp.totalScore, 1)} Vorsprung`,
+        label: `${disciplineName}: +${zahlDe(roundValue(winner.totalScore - runnerUp.totalScore, 1))} Vorsprung`,
         source: "seasonState.disciplineResults",
       } satisfies SeasonReviewNamedValue;
     })
     .filter((entry): entry is NonNullable<typeof entry> => entry != null)
     .sort((left, right) => (Number(right.value) || 0) - (Number(left.value) || 0));
   return rows[0] ?? null;
+}
+
+/** Zahl mit Komma und höchstens einer Nachkommastelle (Rückblick in deutscher Schreibweise); fehlende Werte als „—“. */
+function zahlDe(wert: number | string | null | undefined): string {
+  if (wert == null) return "—";
+  if (typeof wert === "string") return wert;
+  return wert.toLocaleString("de-DE", { maximumFractionDigits: 1 });
 }
 
 function makeAward(input: Omit<SeasonReviewAward, "awardId"> & { awardId: string }): SeasonReviewAward {
@@ -483,7 +490,7 @@ export function buildSeasonReview(gameState: GameState): SeasonReview {
         teamId: team?.teamId ?? null,
         teamName: teamLabel(team),
         value: performance.totalPoints,
-        label: `${performance.totalPoints ?? "—"} PPs · ${performance.mvpCount} MVP`,
+        label: `${zahlDe(performance.totalPoints)} PPs · ${performance.mvpCount} MVP`,
         source: "player-season-performance",
       };
     })
@@ -516,7 +523,7 @@ export function buildSeasonReview(gameState: GameState): SeasonReview {
   if (championTeam) {
     awards.push(makeAward({
       awardId: "champion",
-      label: "Champion",
+      label: "Meister",
       category: "team",
       winnerType: "team",
       winnerId: championTeam.id,
@@ -529,7 +536,7 @@ export function buildSeasonReview(gameState: GameState): SeasonReview {
   if (topPlayers[0]) {
     awards.push(makeAward({
       awardId: "player_of_the_season",
-      label: "Player of the Season",
+      label: "Spieler der Saison",
       category: "player",
       winnerType: "player",
       winnerId: topPlayers[0].id,
@@ -542,26 +549,26 @@ export function buildSeasonReview(gameState: GameState): SeasonReview {
   if (mvsLeader) {
     awards.push(makeAward({
       awardId: "mvs_king",
-      label: "MVS King",
+      label: "MVS-Krone",
       category: "player",
       winnerType: "player",
       winnerId: mvsLeader.playerId,
       winnerName: playerLabel(playersById.get(mvsLeader.playerId)),
       value: mvsLeader.mvs,
-      reason: `${mvsLeader.mvs} MVS`,
+      reason: `${zahlDe(mvsLeader.mvs)} MVS`,
       source: "player-rating-contract.mvs",
     }));
   }
   if (ppsLeader) {
     awards.push(makeAward({
       awardId: "pps_king",
-      label: "PPs King",
+      label: "PP-Krone",
       category: "player",
       winnerType: "player",
       winnerId: ppsLeader.playerId,
       winnerName: playerLabel(playersById.get(ppsLeader.playerId)),
       value: ppsLeader.ppsSeason,
-      reason: `${ppsLeader.ppsSeason} Season-PPs`,
+      reason: `${zahlDe(ppsLeader.ppsSeason)} PPs in der Saison`,
       source: "player-rating-contract.ppsSeason",
     }));
   }
@@ -583,10 +590,10 @@ export function buildSeasonReview(gameState: GameState): SeasonReview {
    * eine Auszeichnung auf einem Ersatzwert waere schlimmer als keine.
    */
   const ACHSEN = [
-    { key: "ppPow" as const, awardId: "all_star_pow", label: "All-Star POW", kurz: "POW" },
-    { key: "ppSpe" as const, awardId: "all_star_spe", label: "All-Star SPE", kurz: "SPE" },
-    { key: "ppMen" as const, awardId: "all_star_men", label: "All-Star MEN", kurz: "MEN" },
-    { key: "ppSoc" as const, awardId: "all_star_soc", label: "All-Star SOC", kurz: "SOC" },
+    { key: "ppPow" as const, awardId: "all_star_pow", label: "POW-Stern", kurz: "POW" },
+    { key: "ppSpe" as const, awardId: "all_star_spe", label: "SPE-Stern", kurz: "SPE" },
+    { key: "ppMen" as const, awardId: "all_star_men", label: "MEN-Stern", kurz: "MEN" },
+    { key: "ppSoc" as const, awardId: "all_star_soc", label: "SOC-Stern", kurz: "SOC" },
   ];
   for (const achse of ACHSEN) {
     const bester =
@@ -602,7 +609,7 @@ export function buildSeasonReview(gameState: GameState): SeasonReview {
       winnerId: bester.playerId,
       winnerName: playerLabel(playersById.get(bester.playerId)),
       value: bester[achse.key],
-      reason: `${bester[achse.key]} ${achse.kurz}-PPs der Saison`,
+      reason: `${zahlDe(bester[achse.key])} ${achse.kurz}-PPs der Saison`,
       source: `player-rating-contract.${achse.key}`,
     }));
   }
@@ -625,13 +632,13 @@ export function buildSeasonReview(gameState: GameState): SeasonReview {
   if (ovrLeader) {
     awards.push(makeAward({
       awardId: "mvp",
-      label: "MVP",
+      label: "Wertvollster Spieler",
       category: "player",
       winnerType: "player",
       winnerId: ovrLeader.playerId,
       winnerName: playerLabel(playersById.get(ovrLeader.playerId)),
       value: ovrLeader.ovrNormalized,
-      reason: `OVR ${ovrLeader.ovrNormalized} — staerkster Spieler der Liga`,
+      reason: `Gesamtstärke ${zahlDe(ovrLeader.ovrNormalized)}, der stärkste Spieler der Liga`,
       source: "player-rating-contract.ovrNormalized",
     }));
   }
@@ -654,13 +661,13 @@ export function buildSeasonReview(gameState: GameState): SeasonReview {
   if (trainingLeader && trainingLeader.attributeDelta > 0) {
     awards.push(makeAward({
       awardId: "training_award",
-      label: "Training Award",
+      label: "Trainingspreis",
       category: "player",
       winnerType: "player",
       winnerId: trainingLeader.playerId,
       winnerName: trainingLeader.playerName,
       value: roundValue(trainingLeader.attributeDelta, 1),
-      reason: `+${roundValue(trainingLeader.attributeDelta, 1)} Attributpunkte in der Saison`,
+      reason: `+${zahlDe(roundValue(trainingLeader.attributeDelta, 1))} Attributpunkte in der Saison`,
       source: "season-review.xpDevelopment.topImproved",
     }));
   }
@@ -669,13 +676,13 @@ export function buildSeasonReview(gameState: GameState): SeasonReview {
   if (bestTransfer) {
     awards.push(makeAward({
       awardId: "best_transfer",
-      label: "Best Transfer",
+      label: "Bester Transfer",
       category: "transfer",
       winnerType: "player",
       winnerId: bestTransfer.playerId,
       winnerName: bestTransfer.playerName,
       value: bestTransfer.value,
-      reason: `${bestTransfer.label} für ${bestTransfer.teamName ?? "—"}`,
+      reason: `Meiste Leistung fürs Geld, bei ${bestTransfer.teamName ?? "—"}`,
       source: bestTransfer.source,
     }));
   }
@@ -683,7 +690,7 @@ export function buildSeasonReview(gameState: GameState): SeasonReview {
   if (disciplineMonster) {
     awards.push(makeAward({
       awardId: "discipline_monster",
-      label: "Discipline Monster",
+      label: "Disziplin-Monster",
       category: "discipline",
       winnerType: "player",
       winnerId: disciplineMonster.playerId ?? disciplineMonster.id,
@@ -720,7 +727,7 @@ export function buildSeasonReview(gameState: GameState): SeasonReview {
       winnerId: mostImproved.playerId,
       winnerName: mostImproved.name,
       value: mostImproved.delta,
-      reason: `Feldposition ${mostImproved.earlyFieldPosition} → ${mostImproved.lateFieldPosition} (${formatMostImprovedValue(mostImproved.delta)})`,
+      reason: `Feldposition ${zahlDe(mostImproved.earlyFieldPosition)} → ${zahlDe(mostImproved.lateFieldPosition)} (${formatMostImprovedValue(mostImproved.delta)})`,
       source: "most-improved-service.fieldPositionTrend",
     }));
   } else {
@@ -728,12 +735,12 @@ export function buildSeasonReview(gameState: GameState): SeasonReview {
   }
 
   const storylines = [
-    championTeam ? { storylineId: "champion-run", text: `${championTeam.name} beendet die Saison als Champion mit ${championTeam.value} Punkten.`, source: championTeam.source } : null,
+    championTeam ? { storylineId: "champion-run", text: `${championTeam.name} beendet die Saison als Meister mit ${zahlDe(championTeam.value)} Punkten.`, source: championTeam.source } : null,
     topPlayers[0] ? { storylineId: "player-season-leader", text: `${topPlayers[0].name} war der prägendste Spieler der Saison (${topPlayers[0].label}).`, source: topPlayers[0].source } : null,
     dominantDisciplineWin ? { storylineId: "dominant-discipline-win", text: `${dominantDisciplineWin.name} lieferte den dominantesten Diszi-Sieg: ${dominantDisciplineWin.label}.`, source: dominantDisciplineWin.source } : null,
     transferHighlights[0] ? { storylineId: "transfer-headline", text: `${transferHighlights[0].playerName} war der Transfer-Aufmacher: ${transferHighlights[0].label}.`, source: transferHighlights[0].source } : null,
     promisedRoleSignals[0] ? { storylineId: "promised-role-gap", text: `${promisedRoleSignals[0].playerName} bekam als ${promisedRoleSignals[0].promisedRole} nur ${promisedRoleSignals[0].appearances}/${promisedRoleSignals[0].expectedAppearances} Einsätze.`, source: promisedRoleSignals[0].source } : null,
-    mostImproved ? { storylineId: "most-improved-player", text: `${mostImproved.name} ist der Aufsteiger der Saison: von Feldposition ${mostImproved.earlyFieldPosition} in der Hinrunde auf ${mostImproved.lateFieldPosition} in der Rückrunde.`, source: "most-improved-service.fieldPositionTrend" } : null,
+    mostImproved ? { storylineId: "most-improved-player", text: `${mostImproved.name} ist der Aufsteiger der Saison: von Feldposition ${zahlDe(mostImproved.earlyFieldPosition)} in der Hinrunde auf ${zahlDe(mostImproved.lateFieldPosition)} in der Rückrunde.`, source: "most-improved-service.fieldPositionTrend" } : null,
     xpDevelopmentRankings.topImproved[0] ? { storylineId: "xp-development-leader", text: `${xpDevelopmentRankings.topImproved[0].playerName} führt die XP-Entwicklung an (${xpDevelopmentRankings.topImproved[0].label}).`, source: xpDevelopmentRankings.topImproved[0].source } : null,
   ].filter((entry): entry is { storylineId: string; text: string; source: string } => Boolean(entry));
 
