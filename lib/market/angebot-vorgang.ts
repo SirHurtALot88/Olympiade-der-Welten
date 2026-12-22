@@ -75,6 +75,7 @@ import { verhandlungKlauselnAktivFuer } from "@/lib/resolve/verhandlung-klauseln
 import { einsatzBoniAktivFuer } from "@/lib/resolve/einsatz-boni";
 import { hatKlauseln, klauselnBegrenzen, klauselWertWort, type KlauselWertWort } from "@/lib/market/klauseln";
 import { klauselnWertFuer, richtpreisMitKlauseln } from "@/lib/market/klauseln-wert";
+import { listenAnnahmeAb } from "@/lib/market/ki-markt-annahme";
 import { ausgeschriebenerPreis } from "@/lib/market/transferliste-markt";
 import { registriereKlauselVertraege } from "@/lib/finance/klauseln-buchung";
 import { altePromisedRole, nimmtTieferRolleGelassen, rollenFaktor, rollenInfo } from "@/lib/market/kaderrolle";
@@ -723,7 +724,9 @@ export function antwortDerVerkaeuferKi(
   const kontext = kontextFuer(gameState, angebot, preis);
   const ersteRate = ersteRateSaisonFuerAngebot(gameState);
   // TRANSFERLISTE (22.12.): wer einen Spieler ausschreibt, sagt Ja, sobald das Gebot (in Raten: sein Barwert) den ausgeschriebenen Preis erreicht.
-  const ausgeschrieben = ausgeschriebenerPreis(gameState, angebot.verkaeuferTeamId, angebot.playerId);
+  // KI_MARKT_LISTE: der gelistete KI-Klub waegt beim konkreten Angebot ab und nimmt auch etwas unter seinem Preis (`ki-markt-annahme.ts`).
+  const preisschild = ausgeschriebenerPreis(gameState, angebot.verkaeuferTeamId, angebot.playerId);
+  const ausgeschrieben = preisschild == null ? null : listenAnnahmeAb(gameState, angebot.verkaeuferTeamId, angebot.playerId, preisschild);
   if (ausgeschrieben != null) {
     const a = verhandlungsAbstand(gameState, {
       betrag: angebot.betrag,
