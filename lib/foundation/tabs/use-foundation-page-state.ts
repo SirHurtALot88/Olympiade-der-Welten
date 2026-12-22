@@ -429,6 +429,8 @@ export function useFoundationPageState({
   const [inboxV2SelectedItemId, setInboxV2SelectedItemId] = useState<string | null>(null);
   const [selectedEncyclopediaEntryId, setSelectedEncyclopediaEntryId] = useState(() => getGameEncyclopediaEntry("OVR")?.id ?? "ovr");
   const [lineupFocusRequestKey, setLineupFocusRequestKey] = useState<string | null>(null);
+  /** Auf-/Abstiegs-Playoff: liegt der Extra-Spieltag (Arena, Ergebnis) gerade über der Seite? */
+  const [playoffAnsichtOffen, setPlayoffAnsichtOffen] = useState(false);
   const [lineupDraftBoardViewRequest, setLineupDraftBoardViewRequest] = useState<"lineup" | "formBoard" | "formBilanz" | null>(null);
   const [lineupDraftBoardView, setLineupDraftBoardView] = useState<"lineup" | "formBoard" | "formBilanz">("lineup");
   const [scoutingCenterTab, setScoutingCenterTab] = useState<"overview" | "reports" | "recommended" | "merkliste" | "auftraege">(() => {
@@ -795,6 +797,8 @@ export function useFoundationPageState({
     setSelectedEncyclopediaEntryId,
     lineupFocusRequestKey,
     setLineupFocusRequestKey,
+    playoffAnsichtOffen,
+    setPlayoffAnsichtOffen,
     lineupDraftBoardViewRequest,
     setLineupDraftBoardViewRequest,
     lineupDraftBoardView,

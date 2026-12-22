@@ -13,7 +13,7 @@ import type { PlayoffTeamKopf } from "@/app/foundation/season-v2/SaisonstandPlay
 import type { GameState, PlayoffArenaDuell } from "@/lib/data/olyDataTypes";
 import { computeLeagueMovement, findLeagueMovementLog } from "@/lib/season/league-movement-service";
 import { PLAYOFF_GLEICHSTAND_REGEL, PLAYOFF_MUEDIGKEIT_REGEL, serienStand } from "@/lib/season/playoff-serie";
-import { playoffSpielstand } from "@/lib/season/playoff-spielstand";
+import { playoffSicht } from "@/lib/season/playoff-spielstand";
 
 const FoundationBattleArenaHost = dynamic(() => import("@/app/foundation/battle-arena/FoundationBattleArenaHost"), { ssr: false });
 
@@ -40,17 +40,7 @@ export function PlayoffSpiel({
   onFertig: () => void;
 }) {
   const spiel = duell.spiele[spielIndex]!;
-  const stand = useMemo(
-    () =>
-      playoffSpielstand(gameState, {
-        matchdayId: spiel.replay.gebuchtAm,
-        disziplinId: spiel.disziplinId,
-        heimTeamId: duell.liga1TeamId,
-        gastTeamId: duell.liga2TeamId,
-        entwuerfe: spiel.entwuerfe,
-      }),
-    [gameState, spiel, duell.liga1TeamId, duell.liga2TeamId],
-  );
+  const stand = useMemo(() => playoffSicht(gameState, spiel.replay.gebuchtAm, spiel.entwuerfe), [gameState, spiel]);
   const gebucht = useMemo(() => ({ status: "da" as const, disziplin: spiel.replay }), [spiel]);
   const name = (id: string) => teamVon(id)?.teamName ?? id;
   // Stand VOR diesem Spiel: der Kopf verrät das laufende Spiel nicht.
@@ -83,7 +73,7 @@ export function PlayoffSpiel({
             anlass: {
               klein: "Playoff · entscheidet über die Liga",
               titel: `Best of 3 · Spiel ${spielIndex + 1}`,
-              text: `Der Sieger spielt nächste Saison in Liga 1. ${PLAYOFF_GLEICHSTAND_REGEL}`,
+              text: "Der Sieger spielt nächste Saison in Liga 1.",
             },
             zusatz: (
               <button type="button" className="ssm-poa__zurueck" onClick={onZurueck} data-testid="playoff-zurueck">
@@ -105,6 +95,8 @@ export function PlayoffErgebnis({
   teamVon,
   disziplinName,
   onZurueck,
+  zurueckText = "Zum Saisonstand",
+  onAnsehen,
 }: {
   gameState: GameState;
   eigenesTeamId: string | null;
@@ -112,6 +104,9 @@ export function PlayoffErgebnis({
   teamVon: (teamId: string) => PlayoffTeamKopf | null;
   disziplinName: (disziplinId: string) => string;
   onZurueck: () => void;
+  zurueckText?: string;
+  /** Ein gespieltes Spiel noch einmal in der Arena ansehen. */
+  onAnsehen?: (duellNr: number, spielIndex: number) => void;
 }) {
   const staende = duelle.map((d) => ({ d, s: serienStand(d.liga1TeamId, d.liga2TeamId, d.spiele) }));
   // Direkte Auf-/Absteiger plus Playoff-Sieger: aus dem Protokoll, sonst aus derselben Rechnung, die der Saisonwechsel bucht.
@@ -143,8 +138,8 @@ export function PlayoffErgebnis({
     <div className="bc ssm-poa ssm-poa--ergebnis" role="dialog" aria-label="Ergebnis Auf-/Abstiegs-Playoff" data-testid="playoff-ergebnis">
       <header>
         <h2>Auf-/Abstiegs-Playoff · Ergebnis</h2>
-        <button type="button" className="ssm-poa__zurueck" onClick={onZurueck}>
-          Zum Saisonstand
+        <button type="button" className="ssm-poa__zurueck" onClick={onZurueck} data-testid="playoff-ergebnis-zurueck">
+          {zurueckText}
         </button>
       </header>
       <div className="ssm-poa__duelle">
@@ -162,9 +157,14 @@ export function PlayoffErgebnis({
             })}
             <div className="ssm-poa__mitte" style={{ order: 1 }}>
               <strong>{s.siegeLiga1}:{s.siegeLiga2}</strong>
-              {d.spiele.map((sp) => (
+              {d.spiele.map((sp, i) => (
                 <span key={sp.disziplinId}>
                   {disziplinName(sp.disziplinId)} {sp.punkteLiga1.toLocaleString("de-DE")}:{sp.punkteLiga2.toLocaleString("de-DE")}
+                  {onAnsehen ? (
+                    <button type="button" className="ssm-po__ansehen" onClick={() => onAnsehen(d.nr, i)}>
+                      ansehen
+                    </button>
+                  ) : null}
                 </span>
               ))}
             </div>

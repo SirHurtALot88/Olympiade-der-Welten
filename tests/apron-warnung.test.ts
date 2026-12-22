@@ -37,6 +37,12 @@ describe("Apron-Warnung", () => {
     expect(apronKaufWarnung(liga(), "a", { playerId: "neu", gehalt: 50 })).toMatchObject({ linie: 2, ueberschritten: true, ueber: 10, kosten: 32 });
   });
 
+  it("sagt „zusätzlich“, wenn die Abgabe schon läuft, auch beim Sprung über die 2. Linie", () => {
+    const w = apronKaufWarnung(spielstand({ a: 130, b: 100, c: 100, d: 100 }), "a", { playerId: "neu", gehalt: 20 })!;
+    expect(w).toMatchObject({ linie: 2, ueberschritten: true, schonDarueber: true });
+    expect(apronWarnungText(w).satz).toContain("Cash zusätzlich je Saison");
+  });
+
   it("zählt den wegfallenden Ausgleich mit", () => {
     // b zahlt 0,8 × 20 + 1,6 × 60 = 112, geteilt auf drei Empfänger.
     const w = apronKaufWarnung(spielstand({ a: 100, b: 200, c: 100, d: 100 }), "a", { playerId: "neu", gehalt: 30 });
@@ -50,13 +56,23 @@ describe("Apron-Warnung", () => {
       { kaufVormerkungen: [{ id: "k", teamId: "a", playerId: "zugesagt", seasonId: "season-1", zusage: { gehalt: 30 } }] },
     );
     expect(apronKaufWarnung(mitZusage, "a", { playerId: "neu", gehalt: 5 })).toMatchObject({ ueberschritten: false, ueber: 15, kosten: 4 });
+    expect(apronWarnungText(apronKaufWarnung(mitZusage, "a", { playerId: "neu", gehalt: 5 })!).satz).toContain("schon festen Wechseln");
     // Die Zusage für denselben Spieler zählt nicht doppelt.
     expect(apronKaufWarnung(mitZusage, "a", { playerId: "zugesagt", gehalt: 30 })).toMatchObject({ ueberschritten: true, ueber: 10 });
     const mitVerkauf = spielstand(
       { a: 110, b: 100, c: 100, d: 100 },
-      { verkaufVormerkungen: [{ id: "v", teamId: "a", playerId: "a-p0", seasonId: "season-1" }] },
+      { auslandsAngebotListe: [{ seasonId: "season-1", teamId: "a", playerId: "a-p0", status: "angenommen", betrag: 5 }] },
     );
+    (mitVerkauf as { players: unknown[] }).players = [{ id: "a-p0", name: "Weg" }];
     expect(apronKaufWarnung(mitVerkauf, "a", { playerId: "neu", gehalt: 20 })).toBeNull();
+  });
+
+  it("zählt einen mit Klub und Spieler vereinbarten Kauf mit", () => {
+    const mitAngebot = spielstand(
+      { a: 100, b: 100, c: 100, d: 100 },
+      { angebote: [{ seasonId: "season-1", kaeuferTeamId: "a", verkaeuferTeamId: "b", playerId: "b-p0", status: "angenommen", spieler: { phase: "einig", einig: { gehalt: 25 } } }] },
+    );
+    expect(apronKaufWarnung(mitAngebot, "a", { playerId: "neu", gehalt: 5 })).toMatchObject({ ueberschritten: false, ueber: 10 });
   });
 
   it("ersetzt bei der Verlängerung das alte Gehalt", () => {
@@ -74,7 +90,15 @@ describe("Apron-Warnung", () => {
 
   it("deckelt wie die Abrechnung, sobald es einen Rang gibt", () => {
     const kontext = { ...apronKontext(liga(), "a")!, deckel: 5 };
-    expect(apronWarnungAus(kontext, 130)!.kosten).toBe(5);
+    const w = apronWarnungAus(kontext, 130)!;
+    expect(w.kosten).toBe(5);
+    expect(apronWarnungText(w).satz).toContain("Deckel");
+  });
+
+  it("nennt Handgeld, weil es zur bemessenen Summe zählt", () => {
+    const w = apronKaufWarnung(liga(), "a", { playerId: "neu", gehalt: 24, handgeldProJahr: 6 })!;
+    expect(w).toMatchObject({ summe: 130, handgeldProJahr: 6, gedeckelt: false, kosten: 8 });
+    expect(apronWarnungText(w).satz).toContain("mit 6,0 C Handgeld je Saison");
   });
 
   it("schätzt im laufenden Draft die Linien mindestens am Referenzgehalt", () => {

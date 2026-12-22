@@ -4,9 +4,12 @@
  * Quelle ist das Protokoll des Auf-/Abstiegs (`seasonState.leagueMovementLogs[0].playoff`, `lib/season/aufstieg-playoff.ts`); die Meldung
  * ist aus ihm abgeleitet und braucht keinen eigenen Zustand. Jedes menschliche Team, das auf- oder absteigt oder in einem Duell
  * stand, bekommt eine Meldung (Kennung mit Log-Nummer und Team, also einmal je Saison). Sie steht im Saisonwechsel und in den ersten zwei
- * Spieltagen der neuen Saison; reine Info, sie hält nie einen Spieltag auf. Rein, kein React.
+ * Spieltagen der neuen Saison; reine Info, sie hält nie einen Spieltag auf. Vorher, solange das Duell offen ist, steht die
+ * Ansage mit Gegner und Disziplinen; „Weiter“ führt über den Spielfluss hin. Rein, kein React.
  */
 import type { GameInboxItem, GameState, LeagueMovementPlayoffRecord, Team } from "@/lib/data/olyDataTypes";
+import { standDesDuells } from "@/lib/season/playoff-anlegen";
+import { offenePlayoffSerie } from "@/lib/season/playoff-lage";
 
 type Eingabe = { saveId: string; gameState: GameState; team: Team; createdAt: string };
 
@@ -38,7 +41,38 @@ function istFrisch(gameState: GameState, logSeasonId: string): boolean {
   return gewertet < SICHTBAR_SPIELTAGE;
 }
 
+/** Vor dem Auf-/Abstieg: die Ansage „du spielst im Playoff“ (22.12.), solange das eigene Duell offen ist. */
+function buildPlayoffAnsage({ saveId, gameState, team, createdAt }: Eingabe): GameInboxItem[] {
+  const serie = offenePlayoffSerie(gameState);
+  const duell = serie?.duelle.find((d) => d.liga1TeamId === team.teamId || d.liga2TeamId === team.teamId);
+  if (!serie || !duell || standDesDuells(duell).naechstesSpiel == null) return [];
+  const inLiga1 = duell.liga1TeamId === team.teamId;
+  const gegner = teamName(gameState, inLiga1 ? duell.liga2TeamId : duell.liga1TeamId);
+  const [erste, zweite, dritte] = duell.disziplinen.map((id) => disziplinName(gameState, id));
+  return [
+    {
+      itemId: `aufstieg_playoff_ansage:${saveId}:${serie.seasonId}:${team.teamId}`,
+      saveId,
+      seasonId: gameState.season.id,
+      matchday: gameState.matchdayState.matchdayId,
+      teamId: team.teamId,
+      // "task", nicht "result": Ergebnisse landen unter „Berichte“, hier ist eine Aufstellung zu machen.
+      category: "task",
+      severity: "warning",
+      title: inLiga1 ? `Playoff um den Klassenerhalt gegen ${gegner}` : `Playoff um den Aufstieg gegen ${gegner}`,
+      description: `Ein Extra-Spieltag, Best of 3: ${erste} und ${zweite}, bei Gleichstand entscheidet ${dritte}. Du stellst selbst auf, mit Kapitän und restlichen Formkarten. Der Sieger spielt nächste Saison in Liga 1. Keine Ligapunkte, keine Gehälter.`,
+      ctaLabel: "Playoff aufstellen",
+      targetView: "lineup",
+      targetParams: { team: team.teamId },
+      status: "open",
+      createdAt,
+      source: "aufstieg_playoff",
+    },
+  ];
+}
+
 export function buildAufstiegPlayoffMeldung(input: Eingabe): GameInboxItem[] {
+  if (offenePlayoffSerie(input.gameState)) return buildPlayoffAnsage(input);
   const log = input.gameState.seasonState.leagueMovementLogs?.[0];
   if (!log?.playoff || log.playoff.length === 0 || !istFrisch(input.gameState, log.seasonId)) return [];
   const teamId = input.team.teamId;

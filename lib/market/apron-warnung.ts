@@ -11,6 +11,7 @@
  *     gilt mindestens das Referenzgehalt, mit dem auch ein leeres neues Spiel rechnet.
  */
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
+import { festeVerkaeufeFuer } from "@/lib/market/feste-verkaeufe";
 import { sponsorV3ReferenzGehalt } from "@/lib/sponsor/sponsor-v3-offer-service";
 import {
   apronLevyForSalary,
@@ -38,6 +39,8 @@ export type ApronKontext = {
   deckel: number | null;
   /** Ausgleich, den das Team heute bekäme (unter Linie 1); er entfällt, sobald es darüber liegt. */
   ausgleich: number;
+  /** `true`: `basis` enthält schon zugesagte Käufe oder lässt feste Verkäufe weg, weicht also vom Gehalt im Kopfband ab. */
+  mitFestenWechseln: boolean;
   /** `true`: die Linien können sich noch verschieben. */
   vorlaeufig: boolean;
 };
@@ -47,6 +50,15 @@ export type ApronWarnung = {
   linie: 1 | 2;
   /** `true`: erst dieser Kauf schiebt es darüber. */
   ueberschritten: boolean;
+  /** `true`: schon vor diesem Kauf über dem 1. Apron, `kosten` kommt also auf eine laufende Abgabe obendrauf. */
+  schonDarueber: boolean;
+  /** Gehaltssumme, die der Apron nach dem Kauf bemisst (Jahresgehälter plus Handgeld je Vertragsjahr). */
+  summe: number;
+  /** Davon Handgeld je Vertragsjahr aus DIESEM Kauf (erklärt, warum die Summe über dem Gehalt liegt). */
+  handgeldProJahr: number;
+  mitFestenWechseln: boolean;
+  /** `true`: der Deckel (halbes Wertungsgeld beim heutigen Rang) begrenzt die Abgabe. */
+  gedeckelt: boolean;
   /** So weit liegt die Gehaltssumme dann über dieser Linie. */
   ueber: number;
   /** Was der Kauf je Saison zusätzlich an Cash kostet (Abgabe plus entfallender Ausgleich). */
@@ -80,24 +92,25 @@ function eintrag(teamId: string, zugang: ApronZugang): RosterEntry {
   } as unknown as RosterEntry;
 }
 
-/** Spielstand nach dem, was schon feststeht: zugesagte Käufe dazu, vorgemerkte Verkäufe weg. `ohnePlayerId`: seine eigene Einigung zählt nicht doppelt. */
+/**
+ * Spielstand nach dem, was schon feststeht: zugesagte Käufe dazu (Vertragslose und Spieler anderer Klubs, mit denen alles einig ist), feste
+ * Verkäufe weg (dieselbe Liste wie die Kaufprüfung). `ohnePlayerId`: seine eigene Einigung zählt nicht doppelt.
+ */
 function mitZusagen(gameState: GameState, teamId: string, ohnePlayerId?: string | null): GameState {
   const saison = gameState.season?.id;
-  const verkaeufe = new Set(
-    (gameState.seasonState.verkaufVormerkungen ?? []).filter((v) => v.teamId === teamId && v.seasonId === saison && !v.vermittler).map((v) => v.playerId),
-  );
-  const zugaenge = (gameState.seasonState.kaufVormerkungen ?? []).filter(
-    (v) => v.teamId === teamId && v.seasonId === saison && v.zusage != null && v.playerId !== ohnePlayerId,
-  );
+  const verkaeufe = new Set(festeVerkaeufeFuer(gameState, teamId).map((v) => v.playerId));
+  const zugaenge: ApronZugang[] = [
+    ...(gameState.seasonState.kaufVormerkungen ?? [])
+      .filter((v) => v.teamId === teamId && v.seasonId === saison && v.zusage != null)
+      .map((v) => ({ playerId: v.playerId, gehalt: v.zusage!.gehalt, handgeldProJahr: v.zusage!.handgeld?.proJahr ?? null })),
+    ...(gameState.seasonState.angebote ?? [])
+      .filter((a) => a.kaeuferTeamId === teamId && a.seasonId === saison && a.status === "angenommen" && a.spieler?.einig != null)
+      .map((a) => ({ playerId: a.playerId, gehalt: a.spieler!.einig!.gehalt })),
+  ].filter((z) => z.playerId !== ohnePlayerId);
   if (verkaeufe.size === 0 && zugaenge.length === 0) return gameState;
-  const bleiben = gameState.rosters.filter((e) => !(e.teamId === teamId && verkaeufe.has(e.playerId)));
-  return {
-    ...gameState,
-    rosters: [
-      ...bleiben,
-      ...zugaenge.map((v) => eintrag(teamId, { playerId: v.playerId, gehalt: v.zusage!.gehalt, handgeldProJahr: v.zusage!.handgeld?.proJahr ?? null })),
-    ],
-  };
+  const ersetzt = new Set(zugaenge.map((z) => z.playerId));
+  const bleiben = gameState.rosters.filter((e) => !(e.teamId === teamId && (verkaeufe.has(e.playerId) || ersetzt.has(e.playerId))));
+  return { ...gameState, rosters: [...bleiben, ...zugaenge.map((z) => eintrag(teamId, z))] };
 }
 
 function mitZugang(gameState: GameState, teamId: string, zugang: ApronZugang): GameState {
@@ -152,6 +165,7 @@ export function apronKontext(gameState: GameState, teamId: string, ohnePlayerId?
     linie2: l.line2,
     faktor,
     ...heute(stand, teamId, l, faktor),
+    mitFestenWechseln: stand !== gameState,
     vorlaeufig: draftLaeuft(stand) || !areSeasonApronLinesFrozen(stand),
   };
 }
@@ -164,15 +178,18 @@ export function apronWarnungAus(kontext: ApronKontext, basisDanach: number): Apr
   const grenze = linie === 2 ? linie2 : linie1;
   const ruht = apronKonjunkturhebel(faktor) === 0;
   // In einer ruhenden Saison zeigen wir, was eine normale kosten würde (Schwelle 0 = Hebel voll).
-  const abgabe = (gehalt: number) =>
-    Math.min(
-      kontext.deckel ?? Number.POSITIVE_INFINITY,
-      apronLevyForSalary({ salary: gehalt, line1: linie1, line2: linie2, salaryFactor: faktor, ...(ruht ? { konjunkturFactorMin: 0, konjunkturFactorMax: 0 } : {}) }),
-    );
+  const roh = (gehalt: number) =>
+    apronLevyForSalary({ salary: gehalt, line1: linie1, line2: linie2, salaryFactor: faktor, ...(ruht ? { konjunkturFactorMin: 0, konjunkturFactorMax: 0 } : {}) });
+  const abgabe = (gehalt: number) => Math.min(kontext.deckel ?? Number.POSITIVE_INFINITY, roh(gehalt));
   const ausgleichWeg = !ruht && basis < linie1 ? kontext.ausgleich : 0;
   return {
     linie,
     ueberschritten: basis <= grenze + 1e-9,
+    schonDarueber: basis > linie1 + 1e-9,
+    summe: r2(basisDanach),
+    handgeldProJahr: 0,
+    mitFestenWechseln: kontext.mitFestenWechseln,
+    gedeckelt: kontext.deckel != null && roh(basisDanach) > kontext.deckel + 0.005,
     ueber: r2(basisDanach - grenze),
     kosten: r2(abgabe(basisDanach) - abgabe(basis) + ausgleichWeg),
     ausgleichWeg: r2(ausgleichWeg),
@@ -187,7 +204,8 @@ export function apronKaufWarnung(gameState: GameState, teamId: string, zugang: A
   const kontext = apronKontext(gameState, teamId, zugang.playerId);
   if (!kontext) return null;
   const danach = getTeamApronSalaryBase(mitZugang(mitZusagen(gameState, teamId, zugang.playerId), teamId, zugang), teamId);
-  return apronWarnungAus(kontext, danach);
+  const warnung = apronWarnungAus(kontext, danach);
+  return warnung ? { ...warnung, handgeldProJahr: r2(zugang.handgeldProJahr ?? 0) } : null;
 }
 
 const zahl = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
@@ -195,14 +213,20 @@ const zahl = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",
 /** Überschrift und Satz der Warnung, überall gleich. */
 export function apronWarnungText(w: ApronWarnung): { titel: string; satz: string; hinweis: string } {
   const titel = w.ueberschritten ? `${w.linie}. Apron wird überschritten` : `Du liegst über dem ${w.linie}. Apron`;
-  const lage = `Deine Gehälter liegen dann ${zahl(w.ueber)} C darüber.`;
+  const enthalten = [
+    ...(w.handgeldProJahr > 0.05 ? [`${zahl(w.handgeldProJahr)} C Handgeld je Saison`] : []),
+    ...(w.mitFestenWechseln ? ["deinen schon festen Wechseln"] : []),
+  ];
+  const dabei = enthalten.length ? ` (mit ${enthalten.join(" und ")})` : "";
+  const lage = `Dann zählen ${zahl(w.summe)} C Gehalt${dabei}, das sind ${zahl(w.ueber)} C darüber.`;
   const kosten = w.ruht
     ? `Diese Saison ruht die Abgabe (schwache Konjunktur), in einer normalen Saison wären es etwa ${zahl(w.kosten)} C.`
-    : `Das kostet dich etwa ${zahl(w.kosten)} C Cash${w.ueberschritten ? "" : " zusätzlich"} je Saison.`;
-  const ausgleich = w.ausgleichWeg > 0.05 ? ` Darin ${zahl(w.ausgleichWeg)} C Ausgleich, der wegfällt.` : "";
+    : `Das kostet dich etwa ${zahl(w.kosten)} C Cash${w.schonDarueber ? " zusätzlich" : ""} je Saison.`;
+  const ausgleich = w.ausgleichWeg > 0.05 ? ` Davon ${zahl(w.ausgleichWeg)} C, weil dein Ausgleich wegfällt.` : "";
+  const deckel = w.gedeckelt ? " Mehr nimmt der Apron bei deinem heutigen Rang nicht (Deckel)." : "";
   return {
     titel,
-    satz: `${lage} ${kosten}${ausgleich}`,
+    satz: `${lage} ${kosten}${ausgleich}${deckel}`,
     hinweis: w.vorlaeufig
       ? "Geschätzt: Die Linien wandern noch mit den Gehältern der Liga. Abgerechnet wird am Saisonende, höchstens das halbe Wertungsgeld."
       : "Abgerechnet wird am Saisonende, höchstens das halbe Wertungsgeld.",

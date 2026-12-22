@@ -5,6 +5,7 @@
  * die KI dafuer zusaetzlich braucht: die Spieler der Auslandsklubs als moegliche Ziele, der Mindestkader beim Verkauf und die Warnung fuer den
  * Menschen. WEN ein Klub will, wie viel er bietet und wie oft, entscheidet die Kaeufer-Rechnung (`lib/ai/kaeufer-gebot.ts`).
  */
+import { kaderAmWechselAktiv, kaderWechselHinweis } from "@/lib/market/erwarteter-kader";
 import { rosterMinFuer } from "@/lib/ai/organic-squad/types";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { auslandDirektkaufMoeglich, istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
@@ -60,7 +61,9 @@ export function auslandsAbgabeMindestKader(gameState: GameState): number | undef
  * Warnung fuer den Menschen, der selbst verkauft: danach hat er weniger als den Mindestkader. Verkaufen bleibt erlaubt. `null`, wenn es nichts zu
  * warnen gibt oder die Regel nicht gilt.
  */
-export function verkaufsWarnung(gameState: GameState, teamId: string): string | null {
+export function verkaufsWarnung(gameState: GameState, teamId: string, playerId?: string | null): string | null {
+  // KADER_AM_WECHSEL (22.12.): gewarnt wird auf den Kader am Wechseltag, mit der Frist zum Auffuellen.
+  if (kaderAmWechselAktiv(gameState)) return kaderWechselHinweis(gameState, teamId, { zusatzAbgang: playerId });
   if (!kiDirektAuslandAktivFuer(gameState)) return null;
   const danach = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).length - 1;
   const minimum = mindestkaderBeimVerkauf(gameState);

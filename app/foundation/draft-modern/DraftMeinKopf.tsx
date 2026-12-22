@@ -7,6 +7,7 @@
  *  - `GehaltsBudgetBlock`: das Gehaltsbudget neben der Kasse (Gehälter der Picks je Saison, „Gehalt noch frei“ aus dem Gehaltstopf des
  *    Vorstands, auch in Saison 1). Reine Anzeige, die Zahlen kommen aus `/api/draft` (`mein.gehaltTopf`, `teams[].gehaltSumme`).
  */
+import { nachDraftSatz } from "@/lib/finance/draft-gehalt-boden-ansicht";
 import { useState } from "react";
 
 import { FARBE, klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
@@ -91,6 +92,7 @@ export function GehaltsBudgetBlock({
   onUmschichten,
   darfVerwalten = true,
   pflichtPick = false,
+  nachDraft = null,
 }: {
   gehaltPicks: number;
   topf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
@@ -99,12 +101,19 @@ export function GehaltsBudgetBlock({
   budget?: LigaDraftBudgetAnsicht | null;
   onUmschichten?: BudgetUmschichtFn | null;
   darfVerwalten?: boolean;
+  /** Gehaltsbudget nach dem Draft, mindestens (Stempel `draftGehaltBoden`): die Gehälter der Draft-Spieler bisher; `null`, wenn die Regel nicht gilt. */
+  nachDraft?: number | null;
   /** Noch unter dem Pflichtkader: der Vorstand sperrt diesen Pick nicht, auch wenn das Gehalt nicht mehr in den Topf passt. */
   pflichtPick?: boolean;
 }) {
   const [entwurf, setEntwurf] = useState<number | null>(null);
   const [bitte, setBitte] = useState(false);
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
+  // DRAFT_GEHALT_BODEN (22.12.): die Zahl, die nach dem Draft auch in den Finanzen steht.
+  const nachDraftZeile =
+    nachDraft != null ? (
+      <div className="gz2" data-testid="draft-gehalt-nach-draft" title={`${nachDraftSatz(nachDraft, betragC)} Was du verkaufst, kannst du neu vergeben.`}><span>Nach dem Draft mindestens</span><b className="t">{nachDraft > 0 ? <>{betragC(nachDraft)}<span className="stumm"> je Saison</span></> : "deine Draft-Gehälter"}</b></div>
+    ) : null;
   const nach = gehaltKandidat != null ? (budget ? budget.gehalt.frei : topf.frei) - gehaltKandidat : null;
   const nachZeile =
     nach != null ? (
@@ -120,6 +129,7 @@ export function GehaltsBudgetBlock({
         <div className="gz2"><span>Gehälter deiner Picks</span><b className="t">{betragC(gehaltPicks)}<span className="stumm"> · {de(gehaltPicks / 20, 2)} je Spieltag</span></b></div>
         <div className="gz2" data-testid="draft-gehalt-frei"><span>Gehalt noch frei</span><b className={`t ${topf.frei > 0 ? "plus" : "minus"}`}>{betragC(topf.frei)}<span className="stumm"> von {betragC(topf.gesamt)}</span></b></div>
         {nachZeile}
+        {nachDraftZeile}
       </div>
     );
   }
@@ -162,6 +172,7 @@ export function GehaltsBudgetBlock({
       <div className="gz2" data-testid="draft-gehalt-frei" title={`Gehaltstopf ${de(budget.gehalt.gesamt, 1)} C − belegt ${de(budget.gehalt.ausgegeben, 1)} C (Kader ${de(Math.max(0, budget.gehalt.ausgegeben - gehaltPicks), 1)} C + Picks ${de(gehaltPicks, 1)} C) = ${de(budget.gehalt.frei, 1)} C frei`}><span>Gehalt noch frei <span className="stumm">je Saison</span></span><b className={`t ${budget.gehalt.frei > 0 ? "plus" : "minus"}`}>{betragC(budget.gehalt.frei)}<span className="stumm"> von {de(budget.gehalt.gesamt, 1)} · {de(budget.gehalt.frei / 20, 2)} je Spieltag</span></b></div>
       <div className="gz2"><span>Gehälter deiner Picks</span><b className="t">{betragC(gehaltPicks)}<span className="stumm"> · {de(gehaltPicks / 20, 2)} je Spieltag</span></b></div>
       {nachZeile}
+      {nachDraftZeile}
       <div className="bdg-regl" data-testid="draft-umschichten">
         <div className="gz2"><span title={verschiebText}>Verschieben</span><b className="t">{wert > 0.04 ? "+" : ""}{de(wert, 1)} C{knopf ? " Gehalt" : ""}</b></div>
         <input

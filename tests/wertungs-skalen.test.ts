@@ -73,7 +73,7 @@ describe("Wertungsskalen je Saison", () => {
     vi.stubEnv("OLY_PP_SKALA", "");
     vi.stubEnv("OLY_ERGEBNIS_SKALA", "");
     const angelegt = stempleWertungsSkalenBeimAnlegen(mitStempel("season-1"));
-    expect(angelegt.seasonState.wertungsSkalen).toEqual({ seasonId: "season-1", pp: "c2", ergebnis: "e1", ppTagesanker: true });
+    expect(angelegt.seasonState.wertungsSkalen).toEqual({ seasonId: "season-1", pp: "c2", ergebnis: "e1", ppTagesanker: true, ppTagesverteilung: true });
     vi.stubEnv("OLY_PP_SKALA", "aus");
     expect(stempleWertungsSkalenBeimAnlegen(angelegt)).toBe(angelegt);
     const naechste = stempleWertungsSkalen({ ...angelegt.seasonState, seasonId: "season-2" });

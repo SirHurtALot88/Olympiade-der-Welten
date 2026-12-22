@@ -9,6 +9,7 @@
  * Kasse trotzdem ins Minus (jetzt oder nach dem nächsten Spieltag), wird derselbe Kredit erhöht (`stockeSaisonKreditAuf`), nie ein zweiter aufgenommen.
  * Menschen bekommen nichts automatisch, sie sehen die Warnung mit dem Vorschlag (`saisonKreditVorschlag`).
  */
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { buildFinanzSeiteModell, type FinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
@@ -39,7 +40,7 @@ export function kassenPrognoseAusModell(modell: FinanzSeiteModell): KassenProgno
 }
 
 export function kassenPrognose(gameState: GameState, teamId: string): KassenPrognose {
-  return kassenPrognoseAusModell(buildFinanzSeiteModell(gameState, teamId, buildFinancesViewModel(gameState, teamId)));
+  return gemerkt(`kassenprognose:${teamId}`, gameState, () => kassenPrognoseAusModell(buildFinanzSeiteModell(gameState, teamId, buildFinancesViewModel(gameState, teamId))));
 }
 
 /** Die in dieser Saison aufgenommenen Saison-Kredite eines Teams. */

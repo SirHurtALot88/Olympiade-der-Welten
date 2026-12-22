@@ -1,0 +1,101 @@
+/**
+ * Rohdaten für den Reiter „Warum“ der Ergebnisseite: je Team die Zerlegung (gespeichert, sonst aus der Vorschau, sonst nur die alten
+ * gespeicherten Summen), die gelegten Formkarten und der Kapitän. Reine Aufbereitung, kein React, keine Wertung.
+ */
+import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { eignungImNebel, type NebelStufeHud } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { resolveEffectiveLineupModifiers } from "@/lib/lineups/legacy-lineup-modifiers";
+import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
+import type { ErgebnisTeile } from "@/lib/resolve/ergebnis-teile";
+import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
+
+export type WarumKarte = { farbe: string; wert: number; spieler: string };
+
+export type WarumSpieler = {
+  playerId: string | null;
+  name: string;
+  /** Eignung, wie sie der Betrachter sehen darf (Scouting-Nebel); `null`, wenn unbekannt. */
+  eignung: { von: number; bis: number; exakt: boolean } | null;
+};
+
+export type WarumTeamDaten = {
+  teamId: string;
+  /** Vollständige Zerlegung; `null` bei Spielen ohne gespeicherte Werte (dann nur `alt`). */
+  teile: ErgebnisTeile | null;
+  /** Die auch bei älteren Spielen gespeicherten Summen. */
+  alt: { staerke: number; form: number; gesamt: number } | null;
+  karten: WarumKarte[];
+  kapitaen: string | null;
+  spieler: WarumSpieler[];
+};
+
+export function baueWarumDaten(input: {
+  gameState: Pick<GameState, "seasonState" | "season"> & Partial<Pick<GameState, "players" | "rosters">>;
+  preview: LegacyMatchdayResolvePreview | null | undefined;
+  matchdayId: string | null | undefined;
+  disciplineId: string;
+  teamIds: readonly string[];
+  /** Wer schaut: fremde Eignungen nur so genau wie gescoutet. */
+  ownTeamId?: string | null;
+}): Record<string, WarumTeamDaten> {
+  const { gameState, preview, matchdayId, disciplineId, teamIds, ownTeamId } = input;
+  const spielerVon = new Map((gameState.players ?? []).map((p) => [p.id, p] as const));
+  const eignungVon = (teamId: string, playerId: string) => {
+    const roh = spielerVon.get(playerId)?.disciplineRatings?.[disciplineId as keyof Player["disciplineRatings"]];
+    if (typeof roh !== "number" || !Number.isFinite(roh)) return null;
+    let stufe: NebelStufeHud = 2;
+    if (ownTeamId && teamId !== ownTeamId) {
+      try {
+        stufe = nebelStufeFuer(gameState as GameState, ownTeamId, playerId);
+      } catch {
+        stufe = 0; // ohne Scouting-Daten lieber grob als zu genau
+      }
+    }
+    const n = eignungImNebel(roh, stufe);
+    return { von: n.von, bis: n.bis, exakt: n.exakt };
+  };
+  const ergebnis: Record<string, WarumTeamDaten> = {};
+  if (!matchdayId) return ergebnis;
+  const zustand = gameState.seasonState;
+  const seasonId = gameState.season?.id ?? null;
+  const gebucht = (zustand?.disciplineResults ?? []).filter(
+    (r) => r.disciplineId === disciplineId && r.matchdayResultId.endsWith(`__${matchdayId}`) && (!seasonId || r.matchdayResultId.includes(`__${seasonId}__`)),
+  );
+  const vorschau = preview?.disciplinePreviews.find((d) => d.disciplineId === disciplineId) ?? null;
+  const karteVon = new Map((zustand?.formCards ?? []).map((k) => [k.id, k] as const));
+  for (const teamId of teamIds) {
+    const zeile = gebucht.find((r) => r.teamId === teamId) ?? null;
+    const vz = vorschau?.teamResults.find((z) => z.teamId === teamId) ?? null;
+    // Gebucht gewinnt: nach dem Buchen zählt, was gespeichert ist; vorher ist die Vorschau genau das, was gebucht wird.
+    const teile = zeile ? zeile.teile ?? null : vz?.teile ?? null;
+    const alt = zeile
+      ? { staerke: zeile.baseScore, form: zeile.formModifier ?? 0, gesamt: zeile.totalScore }
+      : vz
+        ? { staerke: vz.baseScore, form: vz.formModifier ?? 0, gesamt: vz.finalPreviewScore }
+        : null;
+    if (!teile && !alt) continue;
+    const seite = zeile?.disciplineSide ?? vz?.disciplineSide ?? "d1";
+    const entwurf = (zustand?.lineupDrafts ?? []).find((d) => d.teamId === teamId && d.matchdayId === matchdayId) ?? null;
+    const modifiers = resolveEffectiveLineupModifiers({
+      modifiers: entwurf?.modifiers,
+      formCardPlans: zustand?.formCardPlans,
+      seasonId,
+      teamId,
+      matchdayId,
+    });
+    const karten = [modifiers[seite]?.primaryFormCardId, modifiers[seite]?.secondaryFormCardId].flatMap((id) => {
+      const k = id ? karteVon.get(id) : null;
+      return k ? [{ farbe: k.cardColor, wert: k.cardValue, spieler: k.playerName }] : [];
+    });
+    const aufstellung = vz?.entries.length
+      ? vz.entries
+      : (entwurf?.entries ?? []).filter((e) => e.disciplineSide === seite);
+    const spieler = aufstellung.flatMap((e) =>
+      e.playerId ? [{ playerId: e.playerId, name: spielerVon.get(e.playerId)?.name ?? ("playerName" in e ? String(e.playerName) : e.playerId), eignung: eignungVon(teamId, e.playerId) }] : [],
+    );
+    const binde = aufstellung.find((e) => e.isCaptain)?.playerId;
+    const kapitaen = binde ? spieler.find((s) => s.playerId === binde)?.name ?? null : null;
+    ergebnis[teamId] = { teamId, teile, alt, karten, kapitaen, spieler };
+  }
+  return ergebnis;
+}

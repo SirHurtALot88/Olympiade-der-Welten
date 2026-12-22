@@ -3,3 +3,6 @@
 .apw b { color: #f0c35a; font-weight: 700; }
 .apw.zwei { border-color: rgba(239, 110, 100, .65); background: rgba(239, 110, 100, .1); }
 .apw.zwei b { color: #ff8b80; }
+
+/* Mit dem Hinweis wird die Abschluss-Karte im Postfach höher als ihre Spalte: die Knöpfe bleiben unten sichtbar. */
+.ibx .abk-fuss { position: sticky; bottom: 0; z-index: 1; background: var(--abk-fl); padding: .5em 0; }

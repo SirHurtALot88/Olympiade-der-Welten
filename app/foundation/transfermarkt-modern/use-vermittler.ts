@@ -6,7 +6,7 @@ import { marktGrundText } from "@/lib/market/transfermarkt-gruende";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 
 import { postJson, schreibKontext } from "./tm-daten";
-import { VERMITTLER_GRUND, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige } from "./VermittlerKasten";
+import { VERMITTLER_GRUND, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige, type VermittlerImPostfach } from "./VermittlerKasten";
 
 /** Antwort von `/api/transfermarkt/sell-vermittler` (Stempel `spielervermittler`, Chris 19.12.). */
 export type VermittlerAntwort = {
@@ -17,10 +17,21 @@ export type VermittlerAntwort = {
   fensterZurMitteOffen?: boolean;
   mittelSpieltag?: number | null;
   max?: number;
+  /** Stempel `vermittlerAngebot`: verkauft wird nur nach Zusage. */
+  mitZusage?: boolean;
   auftraege?: Array<VermittlerAuftragAnzeige>;
   angebot?: VermittlerAngebotAnzeige | null;
   /** Nur nach einem Auftrag im offenen Fenster: was der Vermittler sofort erreicht hat. */
   sofort?: "verkauft" | "kein_kaeufer" | null;
+};
+
+type AntwortErgebnis = {
+  success?: boolean;
+  ok?: boolean;
+  error?: string;
+  reason?: string;
+  ausfuehrungen?: Array<{ angebotId: string; ergebnis: string }>;
+  vollzug?: Array<{ angebotId?: string; ergebnis: string }>;
 };
 
 /**
@@ -66,6 +77,32 @@ export function useVermittler(input: {
     }
   }
 
+  /** Angebot annehmen oder ablehnen, ueber denselben Weg wie im Postfach. Bei offenem Fenster laeuft der Wechsel gleich. */
+  async function antworte(antwort: "annehmen" | "ablehnen", da: VermittlerImPostfach) {
+    if (!saveId) return;
+    try {
+      setBusy(true);
+      const { daten: a } = await anfrage(
+        da.ausland ? "/api/market/auslands-angebot" : "/api/transfermarkt/angebote",
+        { saveId, teamId, angebotId: da.angebotId, source: input.source, ...(da.ausland ? { antwort } : { aktion: antwort }) },
+      );
+      const ergebnis = a as AntwortErgebnis;
+      if (ergebnis.success === false || ergebnis.ok === false) {
+        input.onFehler(marktGrundText(ergebnis.error ?? ergebnis.reason) ?? "Die Antwort hat nicht geklappt.");
+      } else {
+        const verkauft = da.ausland
+          ? Boolean(ergebnis.vollzug?.some((v) => v.angebotId === da.angebotId && v.ergebnis === "vollzogen"))
+          : Boolean(ergebnis.ausfuehrungen?.some((v) => v.angebotId === da.angebotId && v.ergebnis === "ausgefuehrt"));
+        await input.onGeaendert?.({ sofort: verkauft ? "verkauft" : null });
+      }
+      await lade("lesen");
+    } catch {
+      input.onFehler("Die Antwort hat nicht geklappt.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function zurueck() {
     if (!saveId || !activePlayerId) return;
     try {
@@ -85,5 +122,5 @@ export function useVermittler(input: {
     void lade("lesen");
   }, [aktiv, saveId, teamId, activePlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { daten: aktiv ? daten : null, busy, beauftragen: () => void lade("buchen"), zurueck: () => void zurueck() };
+  return { daten: aktiv ? daten : null, busy, beauftragen: () => void lade("buchen"), zurueck: () => void zurueck(), antworte: (antwort: "annehmen" | "ablehnen", da: VermittlerImPostfach) => void antworte(antwort, da) };
 }

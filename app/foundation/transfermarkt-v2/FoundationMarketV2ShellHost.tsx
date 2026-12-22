@@ -26,6 +26,7 @@ import {
 } from "@/lib/scouting/scouting-wishlist-slots";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
+import { zusageFensterLage } from "@/lib/market/kauf-zusage";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { baueDisziplinBedarf } from "@/lib/market/transfermarkt-disziplin-bedarf";
@@ -201,7 +202,7 @@ export default function FoundationMarketV2ShellHost({
   // Das aktive Team des Managers, nie das erste menschliche (Mehrspieler). Nur lesen und rechnen, kein Schreiben.
   // Marke „Fund“ (Scouting-Aufträge): nur die Funde des aktiven Teams, nie die eines anderen.
   const scoutAuftragFundIdsFuerMarkt = useMemo(() => scoutAuftragFundIds(gameState, activeManagerTeamId), [gameState, activeManagerTeamId]);
-  const geld = useMemo(() => (activeManagerTeamId ? baueGeldFreigabe(gameState, activeManagerTeamId) : null), [gameState, activeManagerTeamId]);
+  const geld = useMemo(() => (activeManagerTeamId ? baueGeldFreigabe(gameState, activeManagerTeamId, { mitFestenVerkaeufen: zusageFensterLage(gameState) != null }) : null), [gameState, activeManagerTeamId]);
 
   const leagueTeamIds = useMemo(() => {
     const tier = activeManagerTeamId ? getLeagueOf(gameState, activeManagerTeamId) : null;

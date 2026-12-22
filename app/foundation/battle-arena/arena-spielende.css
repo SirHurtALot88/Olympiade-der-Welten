@@ -187,7 +187,7 @@
 .oly-spielende .bil small{display:block;font-size:calc(.68*var(--r));letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--leise);white-space:nowrap}
 .oly-spielende .bil b{display:block;margin-top:calc(.25*var(--r));font-size:calc(2*var(--r));font-weight:700;color:var(--creme);font-variant-numeric:tabular-nums;white-space:nowrap}
 .oly-spielende .bil b i{font-style:normal;font-size:calc(1*var(--r));color:var(--leise);font-weight:600}
-.oly-spielende .bil em{display:block;font-style:normal;margin-top:calc(.15*var(--r));font-size:calc(.86*var(--r));color:var(--leise);white-space:nowrap}
+.oly-spielende .bil em{display:block;font-style:normal;margin-top:calc(.15*var(--r));font-size:calc(.86*var(--r));color:var(--leise);line-height:1.15}
 .oly-spielende .lt{flex:1;min-height:0;display:flex;flex-direction:column;--sp:calc(1.9*var(--r)) calc(2.2*var(--r)) minmax(0,1fr) calc(2.6*var(--r)) calc(3.1*var(--r))}
 .oly-spielende .lt .tk{padding:0 calc(.7*var(--r))}
 .oly-spielende .lt .tz{font-size:calc(1*var(--r));max-height:calc(2.3*var(--r));padding:0 calc(.7*var(--r))}
@@ -308,3 +308,74 @@
 .oly-spielende .dsp-zeile .plus,.oly-spielende .dsp-zeile .minus,.oly-spielende .dsp-zeile .null{font-size:calc(.95*var(--r));font-weight:700;text-align:right}
 .oly-spielende .dsp-zeile.s0{box-shadow:inset calc(.2*var(--r)) 0 0 var(--home,#f0c35a)}
 .oly-spielende .dsp-zeile.s1{box-shadow:inset calc(.2*var(--r)) 0 0 var(--away,#4aa3c8)}
+
+/* ---- Reiter "Warum" (22.12., Mockup spieltagswertung-22-12) ---- */
+.oly-spielende .wr{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(.45*var(--r));padding:calc(.55*var(--r)) calc(.8*var(--r));overflow:auto}
+.oly-spielende .wr>*{flex:none}
+.oly-spielende .wr .ue{font-size:calc(.68*var(--r));letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--leise);margin:0 0 calc(.3*var(--r))}
+.oly-spielende .wr .hg{padding:calc(.55*var(--r)) calc(.75*var(--r)) calc(.65*var(--r));border:1px solid rgba(240,195,90,.55);border-radius:calc(.45*var(--r));background:rgba(240,195,90,.07)}
+.oly-spielende .wr .hg .ue{color:var(--gold)}
+.oly-spielende .wr .hg .txt{margin:0;font:400 calc(1.2*var(--r))/1.25 var(--haus);color:#fff}
+.oly-spielende .vk{display:grid;grid-template-columns:calc(5.6*var(--r)) minmax(0,1fr) calc(5.6*var(--r));align-items:center;column-gap:calc(.6*var(--r))}
+.oly-spielende .vk.kopfz{height:calc(1.9*var(--r));border-bottom:1px solid var(--linie)}
+.oly-spielende .vk.kopfz span{display:flex;align-items:center;gap:calc(.35*var(--r));font:400 calc(.92*var(--r))/1 var(--haus);color:#fff;white-space:nowrap}
+.oly-spielende .vk.kopfz span:last-child{justify-content:flex-end}
+.oly-spielende .vk.kopfz span img{width:calc(1.3*var(--r));height:calc(1.3*var(--r));border-radius:calc(.2*var(--r));border:1px solid var(--linie-2)}
+.oly-spielende .vk.kopfz i{font-style:normal;text-align:center;font-size:calc(.64*var(--r));letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--stumm)}
+.oly-spielende .wz{position:relative;height:calc(3.1*var(--r));border-bottom:1px solid rgba(244,230,196,.07);cursor:default}
+.oly-spielende .wz:hover{background:rgba(255,255,255,.04)}
+.oly-spielende .wz .w{font-size:calc(1.22*var(--r));font-weight:700;color:var(--tinte);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.oly-spielende .wz .w.re{text-align:right}
+.oly-spielende .wz .w.spn{font-weight:600;color:var(--leise)}
+.oly-spielende .wz .w.kn{font-size:calc(.82*var(--r));font-weight:500;color:var(--stumm)}
+.oly-spielende .wz .m{min-width:0;text-align:center;line-height:1.1}
+.oly-spielende .wz .m b{display:block;font-size:calc(1*var(--r));font-weight:700;color:var(--creme);white-space:nowrap}
+.oly-spielende .wz .m small{display:block;font-size:calc(.84*var(--r));white-space:nowrap}
+.oly-spielende .wz .bal{position:relative;height:calc(.4*var(--r));margin:calc(.22*var(--r)) 0 calc(.18*var(--r));border-radius:calc(.2*var(--r));background:rgba(255,255,255,.08);--bf:var(--stumm)}
+.oly-spielende .wz .bal.plus{--bf:var(--gut)}
+.oly-spielende .wz .bal.minus{--bf:var(--warn)}
+.oly-spielende .wz .bal::after{content:"";position:absolute;left:50%;top:calc(-.15*var(--r));bottom:calc(-.15*var(--r));width:1px;background:var(--linie-2)}
+.oly-spielende .wz .bal i{position:absolute;top:0;bottom:0;border-radius:calc(.2*var(--r));background:var(--bf)}
+.oly-spielende .wz .bal i.nb{background:repeating-linear-gradient(90deg,var(--bf) 0 calc(.22*var(--r)),transparent calc(.22*var(--r)) calc(.36*var(--r)))}
+.oly-spielende .wz.sum{height:calc(3.1*var(--r));border-bottom:0;border-top:1px solid var(--linie-2)}
+.oly-spielende .wz.sum .w{font-size:calc(1.4*var(--r));color:#fff}
+.oly-spielende .wz.haupt-z .m b{color:var(--gold)}
+.oly-spielende .wz .tip{display:none;position:absolute;left:calc(-.3*var(--r));right:calc(-.3*var(--r));top:calc(100% - .2*var(--r));z-index:6;background:#0a0e15;border:1px solid var(--linie-2);border-radius:calc(.45*var(--r));padding:calc(.55*var(--r)) calc(.7*var(--r)) calc(.6*var(--r));font-size:calc(.86*var(--r));color:var(--leise);line-height:1.35;white-space:normal;text-align:left;box-shadow:0 calc(.6*var(--r)) calc(1.4*var(--r)) rgba(0,0,0,.6)}
+.oly-spielende .wz.sum .tip,.oly-spielende .vgl .wz:nth-last-child(-n+3) .tip{top:auto;bottom:calc(100% - .2*var(--r))}
+.oly-spielende .wz:hover .tip,.oly-spielende .wz.auf .tip{display:block}
+.oly-spielende .wz .tip b{color:var(--tinte);font-weight:700}
+.oly-spielende .wz .tip p{margin:0 0 calc(.25*var(--r))}
+.oly-spielende .wz .tip p:last-child{margin:0}
+.oly-spielende .kbl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(.7*var(--r))}
+.oly-spielende .kbl>div{display:flex;align-items:center;gap:calc(.6*var(--r));padding:calc(.45*var(--r)) calc(.6*var(--r));border:1px solid var(--linie);border-radius:calc(.4*var(--r));background:rgba(255,255,255,.025);min-width:0}
+.oly-spielende .kbl>div.re{flex-direction:row-reverse;text-align:right}
+.oly-spielende .kbl p{margin:0;line-height:1.2;font-size:calc(.84*var(--r));color:var(--leise);min-width:0}
+.oly-spielende .kbl p b{display:block;font-size:calc(.95*var(--r));font-weight:700;color:var(--tinte)}
+.oly-spielende .kbl p span{display:block}
+.oly-spielende .kbl p span+span{margin-top:calc(.25*var(--r))}
+/* vier Reiter in der schmalen Tafel: enger, damit keiner abgeschnitten wird */
+.oly-spielende [data-testid="arena-spielende-verlauf"] .pk{gap:calc(.4*var(--r));padding:0 calc(.6*var(--r))}
+.oly-spielende [data-testid="arena-spielende-verlauf"] .umsch a{padding:calc(.22*var(--r)) calc(.42*var(--r));font-size:calc(.82*var(--r))}
+.oly-spielende .karte{flex:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(.15*var(--r));width:calc(2.3*var(--r));height:calc(3*var(--r));border-radius:calc(.3*var(--r));border:2px solid var(--kc);background:color-mix(in srgb,var(--kc) 18%,#0c1017);color:var(--kc);font-weight:700;line-height:1;font-style:normal}
+.oly-spielende .karte b{font-size:calc(1.2*var(--r))}
+.oly-spielende .karte small{font-size:calc(.52*var(--r));letter-spacing:.08em;text-transform:uppercase}
+.oly-spielende .karte.minus-k{background:#0c1017;border-style:dashed}
+.oly-spielende .bz{display:grid;grid-template-columns:minmax(0,1fr) calc(4.4*var(--r)) minmax(0,1fr);align-items:center;column-gap:calc(.4*var(--r));height:calc(2.6*var(--r));border-bottom:1px solid rgba(244,230,196,.07);white-space:nowrap}
+.oly-spielende .brt.dicht .bz{height:calc(1.85*var(--r))}
+.oly-spielende .brt.dicht .bz .s{display:flex;align-items:baseline;gap:calc(.35*var(--r));overflow:hidden}
+.oly-spielende .brt.dicht .bz .s.re{flex-direction:row-reverse}
+.oly-spielende .brt.dicht .bz .e small{display:none}
+.oly-spielende .bz .s{min-width:0;line-height:1.1}
+.oly-spielende .bz .s b{display:block;font:400 calc(.98*var(--r))/1.1 var(--haus);color:var(--leise);overflow:hidden;text-overflow:ellipsis}
+.oly-spielende .bz .s.gew b{color:#fff}
+.oly-spielende .bz .s.lang b{font-size:calc(.84*var(--r))}
+.oly-spielende .bz .s small{display:block;font-size:calc(.78*var(--r));color:var(--leise)}
+.oly-spielende .bz .s.re{text-align:right}
+.oly-spielende .bz .e{text-align:center;line-height:1.05;min-width:0}
+.oly-spielende .bz .e small{display:block;font-size:calc(.62*var(--r));letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--stumm);overflow:hidden;text-overflow:ellipsis}
+.oly-spielende .bz .e b{font-size:calc(1.15*var(--r));font-weight:700;color:var(--creme);font-variant-numeric:tabular-nums}
+.oly-spielende .bz .mk2{font-style:normal;font-size:calc(.6*var(--r));letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.oly-spielende .wr .hw{margin:auto 0 0;font-size:calc(.8*var(--r));color:var(--stumm);text-align:center}
+.oly-spielende .marke.fk2{border:1px solid var(--kc);color:var(--kc);background:color-mix(in srgb,var(--kc) 14%,transparent);letter-spacing:.04em}
+.oly-spielende .fkl{font-size:calc(.8*var(--r));color:var(--leise)}
+.oly-spielende .zlist[hidden]{display:none}

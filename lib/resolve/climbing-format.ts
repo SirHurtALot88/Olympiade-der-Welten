@@ -47,6 +47,7 @@ import { zeitfahrenRundfahrtUmschlag, type RundfahrtEtappe } from "@/lib/resolve
 import { streckenAbschnitteUmschlag } from "@/lib/resolve/strecken-abschnitte";
 import { zeitfahrenEtappenProfilUmschlag } from "@/lib/resolve/zeitfahren-etappen-profil";
 import { zeitfahrenKontaktNaeheUmschlag } from "@/lib/resolve/zeitfahren-kontakt-naehe";
+import { zeitfahrenEchteKarteUmschlag } from "@/lib/resolve/zeitfahren-echte-karte";
 import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { takeshiKursFuer, type TakeshiKurs } from "@/lib/resolve/takeshi-kurs";
@@ -243,6 +244,8 @@ export type ArenaFormatByDisciplineId = {
   zeitfahrenEtappenLaenge?: "neu";
   /** ZEITFAHREN-KONTAKT-NAEHE (20.12., lib/resolve/zeitfahren-kontakt-naehe.ts): Kontakt nur bei echter Naehe in der Rundfahrt; fehlt ausser in einer Rundfahrt mit Stempel (Umschlag sonst byte-gleich). */
   zeitfahrenKontaktNaehe?: "neu";
+  /** ZEITFAHREN AUF DER ECHTEN KARTE (22.12., lib/resolve/zeitfahren-echte-karte.ts): Buchung und Arena rechnen auf derselben Karte. */
+  zeitfahrenKarte?: "echt";
   /** CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): die lange Route in drei Gebieten oder die eine Canyon-Wand ("kurz" | "lang"). */
   climbingRoute?: ClimbingRoute;
   /** TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): laengerer Parcours mit mehr Fallen ("alt" | "lang"). */
@@ -380,6 +383,7 @@ function arenaFormatOhneModus(
       ...streckenAbschnitteUmschlag(gameState, matchdayId),
       ...zeitfahrenEtappenProfilUmschlag(gameState, matchdayId),
       ...zeitfahrenKontaktNaeheUmschlag(gameState, matchdayId),
+      ...zeitfahrenEchteKarteUmschlag(gameState, matchdayId),
     };
   // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): Showcase, Wettessen, Speed-Schach -- die Blockregel der Saison.
   if (disziplin === "showcase") return { showcase: buehneInhaltFuer(gameState, "showcase", matchdayId) };
@@ -420,6 +424,7 @@ function arenaFormatOhneModus(
       ...streckenAbschnitteUmschlag(gameState, matchdayId),
       ...zeitfahrenEtappenProfilUmschlag(gameState, matchdayId),
       ...zeitfahrenKontaktNaeheUmschlag(gameState, matchdayId),
+      ...zeitfahrenEchteKarteUmschlag(gameState, matchdayId),
       takeshiKurs: takeshiKursFuer(gameState, matchdayId),
       ...staffelStreckeUmschlag(gameState, matchdayId),
       ...buehneInhaltUmschlagAlle(gameState, matchdayId),

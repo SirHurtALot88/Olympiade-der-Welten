@@ -13,6 +13,7 @@ const dienst = vi.hoisted(() => ({
 vi.mock("@/lib/market/transfermarkt-local-service", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   previewLocalTransfermarktBuy: (params: Record<string, unknown>) => dienst.vorschau(params),
+  kaufAntwortDesSpielers: (params: Record<string, unknown>) => dienst.vorschau(params),
 }));
 vi.mock("@/lib/finance/vorstand-budgetfreigabe", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
