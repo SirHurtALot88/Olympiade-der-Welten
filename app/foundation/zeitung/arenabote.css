@@ -12,7 +12,9 @@
   height: max(640px, calc(100dvh - 158px - max(0px, (100vw - 1700px) * 0.04)));
   box-sizing: border-box;
   display: grid;
-  grid-template-rows: auto minmax(0, 1.52fr) minmax(0, 0.76fr) minmax(0, 1.22fr);
+  /* Jede Zeile so hoch wie ihr Inhalt; die Schriftgroesse waehlt die Seite so, dass das Blatt voll ist. */
+  grid-template-rows: auto auto auto auto;
+  align-content: space-between;
   gap: 0.75em;
   padding: 0.8em 1.4em 0.9em;
   background: linear-gradient(#17130d, #110e09);
@@ -103,7 +105,6 @@
 .arb-reihe {
   display: grid;
   gap: 1.3em;
-  min-height: 0;
 }
 .arb-reihe.r1 {
   grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
@@ -119,10 +120,9 @@
   border-top: 1px solid rgba(244, 230, 196, 0.25);
   padding-top: 0.65em;
 }
+/* Keine eigene Beschneidung: nur so merkt das Fuellen (useBlattFuellen), wann der Inhalt zu hoch ist. */
 .arb-spalte {
   min-width: 0;
-  min-height: 0;
-  overflow: hidden;
 }
 .arb-spalte + .arb-spalte {
   border-left: 1px solid rgba(244, 230, 196, 0.18);

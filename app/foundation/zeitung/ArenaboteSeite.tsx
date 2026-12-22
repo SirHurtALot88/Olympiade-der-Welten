@@ -6,7 +6,7 @@
  * vollen Spielstand; einziger Schreibweg ist „merken“ auf die Merkliste des aktiven Teams (ueber den Spielstand der Schale).
  * Mehrspieler: das Leser-Team kommt als `ownTeamId` (= `activeManagerTeamId`), nie fest verdrahtet.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
@@ -26,6 +26,38 @@ export type ArenaboteSeiteProps = {
 
 /** So viele Ausgaben stehen zum Zurueckblaettern oben in der Seite. */
 const WAHL_ANZAHL = 6;
+
+/**
+ * Die Ausgaben sind verschieden lang: die Schrift der Seite wird so gross gewaehlt, dass der Inhalt das Blatt gerade fuellt
+ * (hoechstens 30 % ueber, mindestens 20 % unter der Grundgroesse aus dem CSS), damit unten keine Luecken bleiben und nichts
+ * abgeschnitten wird.
+ */
+function useBlattFuellen(anlass: unknown) {
+  const blatt = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = blatt.current;
+    if (!el) return;
+    const fuellen = () => {
+      el.style.fontSize = "";
+      const grund = parseFloat(getComputedStyle(el).fontSize);
+      let unten = grund * 0.8;
+      let oben = grund * 1.3;
+      for (let i = 0; i < 8; i += 1) {
+        const mitte = (unten + oben) / 2;
+        el.style.fontSize = `${mitte}px`;
+        if (el.scrollHeight > el.clientHeight) oben = mitte;
+        else unten = mitte;
+      }
+      el.style.fontSize = `${unten}px`;
+    };
+    fuellen();
+    // Nach den Hausschriften und bei geaenderter Fenstergroesse neu messen.
+    void document.fonts?.ready.then(fuellen);
+    window.addEventListener("resize", fuellen);
+    return () => window.removeEventListener("resize", fuellen);
+  }, [anlass]);
+  return blatt;
+}
 
 type Ziele = Pick<ArenaboteSeiteProps, "onOpenTeam" | "onOpenPlayer">;
 
@@ -171,7 +203,7 @@ function Block({ m, ownTeamId, ziele, knopf }: BlockProps) {
             const hoechster = Math.max(...m.funke!.map((x) => x.wert));
             return (
               <div key={f.marke} className={f.jetzt ? "jetzt" : f.wert < 1 ? "tief" : undefined}>
-                <b>{f.wert.toFixed(2).replace(".", ",")}</b>
+                <b>{f.schild}</b>
                 <u style={{ height: `${Math.round((f.wert / hoechster) * 55)}%` }} />
                 {f.marke}
               </div>
@@ -213,6 +245,7 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
     };
   }, [saveId, ownTeamId, nr, stand]);
 
+  const blatt = useBlattFuellen(ausgabe);
   const ziele = { onOpenTeam, onOpenPlayer };
   const gemerkt = new Set(ownTeamId ? getScoutingWatchlistForTeam(gameState, ownTeamId).map((e) => e.playerId) : []);
 
@@ -244,7 +277,7 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
   const wahl = ausgabe.verfuegbar.slice(-WAHL_ANZAHL);
 
   return (
-    <div className="arb" data-testid="arenabote">
+    <div ref={blatt} className="arb" data-testid="arenabote">
       <header className="arb-titel">
         <div>
           <p>

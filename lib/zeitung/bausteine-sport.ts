@@ -13,7 +13,10 @@ export function zitatVon(lage: Lage, spieler: Spieler, versatz = 0): NonNullable
   const zug = oeffentlicheWesenszuege(spieler).find((t) => SIEGER_ZITAT[t]);
   const k = klub(lage, spieler.klubId);
   return {
-    text: zug ? SIEGER_ZITAT[zug]! : lage.w("zitat", [...SIEGER_ZITAT_OHNE.slice(versatz), ...SIEGER_ZITAT_OHNE.slice(0, versatz)]),
+    text:
+      zug && !lage.vorher8.texte.some((t) => t.includes(SIEGER_ZITAT[zug]!))
+        ? SIEGER_ZITAT[zug]!
+        : lage.w("zitat", [...SIEGER_ZITAT_OHNE.slice(versatz), ...SIEGER_ZITAT_OHNE.slice(0, versatz)]),
     von: satz`${spieler.n}, ${spieler.klasse}, ${k.n}`,
   };
 }
@@ -284,7 +287,7 @@ function serien(lage: Lage): Kandidat[] {
               ? lage.w("Z06s", [satz`${Zahlwort(len)} Siege in Folge für ${K.akk}.`, satz`${K.Nom} ${K.v("gewinnt", "gewinnen")} schon wieder.`, satz`${K.Nom} ${K.v("ist", "sind")} nicht zu stoppen.`, satz`Der Lauf ${K.bei} hält an.`])
               : art === "n"
                 ? lage.w("Z06n", [satz`${Zahlwort(len)} Niederlagen in Folge ${K.bei}.`, satz`${K.Nom} ${K.v("wartet", "warten")} seit ${zahlwort(len)} Spieltagen auf einen Sieg.`, satz`Die Krise ${K.bei} geht weiter.`, satz`${K.Nom} ${K.v("findet", "finden")} nicht aus dem Loch.`])
-                : lage.w("Z06o", [satz`${K.Nom} ${K.v("ist", "sind")} seit ${zahlwort(len)} Spieltagen ungeschlagen.`, satz`${Zahlwort(len)} Spiele, keine Niederlage ${K.bei}.`, satz`${K.Nom} ${K.v("lässt", "lassen")} sich nicht schlagen.`, satz`An ${K.dat} kommt derzeit niemand vorbei.`]);
+                : lage.w("Z06o", [satz`${K.Nom} ${K.v("ist", "sind")} seit ${zahlwort(len)} Spieltagen ungeschlagen.`, satz`${Zahlwort(len)} Spiele, keine Niederlage ${K.bei}.`, satz`${K.Nom} ${K.v("lässt", "lassen")} sich nicht schlagen.`, satz`Gegen ${K.akk} findet derzeit keiner ein Mittel.`]);
           const g = naechsterGegner(lage, K.id);
           const weiter = g ? satz`Als Nächstes ${g.v("wartet", "warten")} ${g.nom}.` : satz``;
           const pointe =
@@ -383,7 +386,7 @@ function z09(lage: Lage): Kandidat[] {
       {
         z: "Z09",
         rubrik: "Disziplin des Spieltags",
-        plaetze: ["C", "G"],
+        plaetze: ["C", "G", "E"],
         punkte: 36 - i * 8 + naehe(lage, K.id),
         klubs: [K.id],
         spieler: [P.id],
@@ -423,7 +426,7 @@ function z11(lage: Lage): Kandidat[] {
     {
       z: "Z11",
       rubrik: "Pechvogel",
-      plaetze: ["G"],
+      plaetze: ["G", "E"],
       punkte: 32 + naehe(lage, K.id),
       klubs: [K.id],
       spieler: [],
@@ -564,7 +567,7 @@ function z28(lage: Lage): Kandidat[] {
     {
       z: "Z28",
       rubrik: "Zitat der Woche",
-      plaetze: ["G"],
+      plaetze: ["G", "E"],
       punkte: 28 + naehe(lage, e.klubId),
       klubs: [e.klubId],
       spieler: [P.id],
@@ -593,7 +596,7 @@ function z55(lage: Lage): Kandidat[] {
     {
       z: "Z55",
       rubrik: "Aus den Kabinen",
-      plaetze: ["G"],
+      plaetze: ["G", "E"],
       punkte: 24 + naehe(lage, K.id),
       klubs: [K.id],
       spieler: [P.id],

@@ -4,7 +4,7 @@
  * mitgerechnet, damit kein Baustein zweimal hintereinander am selben Platz steht.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { fassungsWahl, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
+import { alsKlartext, fassungsWahl, type Kandidat, type Lage, type Vorgeschichte } from "@/lib/zeitung/baustein";
 import { buntKandidaten, z57 } from "@/lib/zeitung/bausteine-bunt";
 import { sportKandidaten } from "@/lib/zeitung/bausteine-sport";
 import { ladeSaison, tabelle, type Saison, type Tag } from "@/lib/zeitung/lage";
@@ -16,7 +16,7 @@ const FOLGE: Platz[] = ["B", "A", "C", "C", "C", "F", "D", "D", "E", "E", "G", "
 
 type Wahl = { k: Kandidat; platz: Platz };
 
-function baueLage(saison: Saison, tag: Tag): Lage {
+function baueLage(saison: Saison, tag: Tag, vorher8: Vorgeschichte): Lage {
   const i = saison.tage.indexOf(tag);
   const davor = i > 0 ? saison.tage[i - 1]! : null;
   return {
@@ -25,7 +25,8 @@ function baueLage(saison: Saison, tag: Tag): Lage {
     nr: tag.nr,
     tabelle: tabelle(saison, saison.klubs, tag.nr),
     vorher: davor ? tabelle(saison, saison.klubs, davor.nr) : null,
-    w: fassungsWahl(saison.saveId, saison.nummer, tag.nr),
+    w: fassungsWahl(saison.saveId, saison.nummer, tag.nr, vorher8.texte),
+    vorher8,
   };
 }
 
@@ -45,7 +46,10 @@ function fuelle(lage: Lage, vorige: ReadonlyMap<string, Platz>): Wahl[] {
   for (const platz of FOLGE) {
     const benutzt = zMal();
     const offen = alle.filter((k) => k.plaetze.includes(platz) && !benutzt.has(k.z) && !zuOft(k));
-    if (platz === "G") offen.push(...(benutzt.has("Z57") ? [] : [z57(lage, new Map(gewaehlt.map((g) => [g.k.z, g.k.klubs])))]));
+    if (platz === "G" && !benutzt.has("Z57")) {
+      const anzeige = z57(lage, new Map(gewaehlt.map((g) => [g.k.z, g.k.klubs])));
+      if (anzeige) offen.push(anzeige);
+    }
     const frisch = platz === "B" ? offen : offen.filter((k) => vorige.get(k.z) !== platz);
     const beste = (frisch.length ? frisch : offen).sort((a, b) => wert(b) - wert(a))[0];
     if (beste) gewaehlt.push({ k: beste, platz });
@@ -70,24 +74,33 @@ function fuelle(lage: Lage, vorige: ReadonlyMap<string, Platz>): Wahl[] {
   return gewaehlt;
 }
 
+/** Alles Lesbare einer Meldung: damit merkt sich die naechste Ausgabe, was schon dastand. */
+function lesetext(m: Meldung): string {
+  return [m.titel, m.unter, ...m.text, m.zitat?.text].map(alsKlartext).join("\n");
+}
+
 export function baueAusgabe(gameState: GameState, input: { saveId: string; teamId: string | null; nr?: number | null }): Ausgabe {
   const saison = ladeSaison(gameState, input);
   const verfuegbar = saison.tage.map((t) => t.nr);
   const nr = input.nr != null && verfuegbar.includes(input.nr) ? input.nr : (verfuegbar[verfuegbar.length - 1] ?? 0);
   let vorige = new Map<string, Platz>();
-  let wahl: Wahl[] = [];
+  const vorher8: Vorgeschichte = { texte: [], geruechte: [] };
+  let meldungen: Meldung[] = [];
   for (const tag of saison.tage) {
     if (tag.nr > nr) break;
-    wahl = fuelle(baueLage(saison, tag), vorige);
+    const wahl = fuelle(baueLage(saison, tag, vorher8), vorige);
     vorige = new Map(wahl.map((g) => [g.k.z, g.platz]));
+    meldungen = wahl.map(({ k, platz }) => ({
+      ...k.baue(platz),
+      z: k.z,
+      platz,
+      rubrik: platz === "A" ? `Aufmacher · ${k.rubrik}` : k.rubrik,
+      klubs: k.klubs,
+      spieler: k.spieler,
+    }));
+    vorher8.texte = [...vorher8.texte, meldungen.map(lesetext).join("\n")].slice(-8);
+    const geruechte = meldungen.filter((m) => m.z === "Z31").map((m) => ({ klubId: m.klubs[0]!, spielerId: m.spieler[0]! }));
+    vorher8.geruechte = [...vorher8.geruechte, geruechte].slice(-8);
   }
-  const meldungen: Meldung[] = wahl.map(({ k, platz }) => ({
-    ...k.baue(platz),
-    z: k.z,
-    platz,
-    rubrik: platz === "A" ? `Aufmacher · ${k.rubrik}` : k.rubrik,
-    klubs: k.klubs,
-    spieler: k.spieler,
-  }));
   return { nummer: nr + 1, saison: saison.nummer, spieltag: nr, liga: saison.liga, verfuegbar, meldungen };
 }

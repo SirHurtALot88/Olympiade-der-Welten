@@ -23,7 +23,7 @@ export type Inhalt = {
   bild?: Bild;
   knopf?: Knopf;
   liste?: { zeilen: ListenZeile[]; fuss: string };
-  funke?: Array<{ marke: string; wert: number; jetzt?: boolean }>;
+  funke?: Array<{ marke: string; wert: number; schild: string; jetzt?: boolean }>;
   tabelle?: TabellenZeile[];
 };
 

@@ -136,12 +136,12 @@ const DISZIPLIN: Record<string, [das: string, im: string]> = {
   battlefield: ["das Battlefield", "im Battlefield"],
   breaking: ["das Breaking", "im Breaking"],
   climbing: ["das Climbing", "im Climbing"],
-  eiskunstlauf: ["die Eiskunst", "in der Eiskunst"],
+  eiskunstlauf: ["den Eiskunstlauf", "im Eiskunstlauf"],
   fechten: ["das Fechten", "im Fechten"],
   football: ["das Football", "im Football"],
   gewichtheben: ["das Gewichtheben", "im Gewichtheben"],
   hockey: ["das Hockey", "im Hockey"],
-  "i-spy": ["das I Spy", "im I Spy"],
+  "i-spy": ["I Spy", "in I Spy"],
   "mini-dm": ["das Mini-DM", "im Mini-DM"],
   showcase: ["das Showcase", "im Showcase"],
   "speed-schach": ["das Schach", "im Schach"],
@@ -156,7 +156,7 @@ const DISZIPLIN: Record<string, [das: string, im: string]> = {
 /** `das` steht im Akkusativ ("gewinnen das Time Trial", "gewinnen den Spurt"). */
 export function disziplin(id: string, name: string): { das: string; im: string; name: string } {
   const d = DISZIPLIN[id];
-  return { das: d?.[0] ?? name, im: d?.[1] ?? `in ${name}`, name };
+  return { das: d?.[0] ?? name, im: d?.[1] ?? `in ${name}`, name: id === "eiskunstlauf" ? "Eiskunstlauf" : name };
 }
 
 export type SpielerSatz = {

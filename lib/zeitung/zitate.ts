@@ -38,6 +38,16 @@ export const SIEGER_ZITAT_OHNE: readonly string[] = [
   "Fragt mich morgen noch einmal, heute wird gefeiert.",
   "Ich habe nur gemacht, was man mir gesagt hat. Ausnahmsweise.",
   "Das nächste Mal bitte schwerer.",
+  "Ich rede lieber auf dem Platz. Heute hat er zugehört.",
+  "Die Beine sind schwer, der Rest ist leicht.",
+  "Dafür stehe ich morgen gern früh auf. Na gut, halbwegs früh.",
+  "Wer mich sucht, ich bin beim Essen.",
+  "Das war Handwerk. Schönes Handwerk.",
+  "Ich nehme an, dass wir das jetzt jede Woche machen.",
+  "Die anderen waren gut. Wir waren nur etwas besser.",
+  "Erst duschen, dann reden.",
+  "Mein Rezept bleibt geheim, ich kenne es selbst nicht.",
+  "So kann man arbeiten.",
 ];
 
 /** `%` = Name des Spielers. Ohne Fürwörter, damit das Geschlecht keine Rolle spielt. */

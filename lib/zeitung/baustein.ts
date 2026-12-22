@@ -1,7 +1,7 @@
 /** Gemeinsames Handwerkszeug der Bausteine: Kandidat, Fassungswahl, Duelle, Serien. */
 import type { Klub, Paarung, Rangzeile, Saison, Spieler, Tag } from "@/lib/zeitung/lage";
-import { streu } from "@/lib/zeitung/sprache";
-import type { Inhalt, Platz } from "@/lib/zeitung/typen";
+import { klartext, streu } from "@/lib/zeitung/sprache";
+import type { Inhalt, Platz, Text } from "@/lib/zeitung/typen";
 
 /** Ein Baustein, der an diesem Spieltag etwas zu melden hat. */
 export type Kandidat = {
@@ -23,12 +23,34 @@ export type Lage = {
   /** Tabelle der eigenen Liga nach diesem Spieltag bzw. davor. */
   tabelle: Rangzeile[];
   vorher: Rangzeile[] | null;
-  /** Fassung dieses Spieltags: aufeinanderfolgende Ausgaben nehmen nie dieselbe. */
+  /** Fassung dieses Spieltags: was in den letzten acht Ausgaben stand, kommt nicht wieder, solange es noch Neues gibt. */
   w: <T>(z: string, fassungen: readonly T[]) => T;
+  vorher8: Vorgeschichte;
 };
 
-export function fassungsWahl(saveId: string, saisonNr: number, nr: number) {
-  return <T,>(z: string, fassungen: readonly T[]): T => fassungen[(streu(`${saveId}:${saisonNr}:${z}`) + nr) % fassungen.length]!;
+/** Was in den acht Ausgaben davor stand (aelteste zuerst). */
+export type Vorgeschichte = {
+  /** Der Klartext jeder Ausgabe. */
+  texte: string[];
+  /** Wen die Geruechtekueche je Ausgabe genannt hat: der interessierte Klub und der Spieler. */
+  geruechte: Array<Array<{ klubId: string; spielerId: string }>>;
+};
+
+export function alsKlartext(v: unknown): string {
+  return typeof v === "string" ? v : Array.isArray(v) ? klartext(v as Text) : "";
+}
+
+export function fassungsWahl(saveId: string, saisonNr: number, nr: number, frueher: readonly string[]) {
+  return <T,>(z: string, fassungen: readonly T[]): T => {
+    const start = streu(`${saveId}:${saisonNr}:${z}`) + nr;
+    const reihe = fassungen.map((_, i) => fassungen[(start + i) % fassungen.length]!);
+    // Wie lange her: die juengste Ausgabe mit dieser Fassung; -1 = in acht Ausgaben nicht gesehen.
+    const zuletzt = (v: T) => {
+      const t = alsKlartext(v);
+      return t ? frueher.reduce((j, ausgabe, i) => (ausgabe.includes(t) ? i : j), -1) : -1;
+    };
+    return reihe.reduce((beste, v) => (zuletzt(v) < zuletzt(beste) ? v : beste), reihe[0]!);
+  };
 }
 
 /** Naehe zum Leser: die Klubs der Menschen zaehlen mehr. */
