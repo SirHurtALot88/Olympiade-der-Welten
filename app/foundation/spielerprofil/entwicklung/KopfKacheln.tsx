@@ -1,6 +1,7 @@
 "use client";
 
 /** Kopf des Reiters Entwicklung (Entwurf §5): Name und acht Kacheln. Das Trainingsziel und die Intensität bleiben hier bedienbar. */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { ReactNode } from "react";
 
 import ClassColorChip from "@/app/foundation/ClassColorChip";
@@ -52,8 +53,7 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
   return (
     <div className="ew-kopf" data-testid="entwicklung-kopf">
       <div className="ew-wer">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {data.portraitUrl ? <img className="ew-bild" src={data.portraitUrl} alt="" /> : <span className="ew-bild" aria-hidden="true" />}
+        <OptimizedMediaImage className="ew-bild" src={data.portraitUrl} alt="" fallbackLabel={data.name} fallback={<span className="ew-bild" aria-hidden="true" />} />
         <div>
           <h3>{data.name}</h3>
           <p>
