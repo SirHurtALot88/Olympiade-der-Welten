@@ -110,7 +110,7 @@ function getThresholdScore(player: Pick<Player, "coreStats">) {
   return above60 + above80 * 2;
 }
 
-function getMarketValueBracketId(marketValue: number | null) {
+export function getMarketValueBracketId(marketValue: number | null) {
   if (marketValue == null || !Number.isFinite(marketValue)) {
     return 1;
   }

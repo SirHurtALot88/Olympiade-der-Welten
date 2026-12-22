@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Spielerprofil · Awards · Mockup 22.12.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MOCKUP, kein Spielcode. Reiter „Awards" im Spielerprofil (Chris, 22.12.): gewonnene Awards mit Saison und Begründung,
+  dazu was in der laufenden Saison in Reichweite ist.
+  Die Awards und ihre Messgrößen stammen aus dem Katalog des Spiels (lib/awards/awards-katalog.ts) und dem Saisonrückblick.
+  Alle Platzierungen, Werte und Namen sind Beispielwerte. Doku: docs/design/profilseiten-22-12.md
+-->
+<link rel="stylesheet" href="basis.css">
+<style>
+.gesamt { grid-template-columns: 1.3fr .9fr 1.05fr 1.1fr 1.15fr 1fr 1.2fr 1fr; }
+.haupt { display: grid; grid-template-columns: minmax(0, 1150fr) minmax(0, 640fr); gap: .7rem; min-height: 0; }
+.rechts { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .7rem; min-height: 0; }
+.rechts > .tafel { padding: .5rem .75rem .55rem; }
+.st .z.grp > span { background: rgba(244,230,196,.045); border-top: 1px solid var(--linie-2); font-weight: 700; letter-spacing: .1em; font-size: .78rem; color: var(--leise); justify-content: flex-start; grid-column: 1 / -1; padding-left: .45rem; }
+.st .z > span.li.aw { padding-left: .9rem; }
+.st .kp > span.sn { flex-direction: column; gap: .1rem; align-items: center; justify-content: flex-end; }
+.st .kp > span.sn img { width: 1.05rem; height: 1.05rem; border-radius: .15rem; }
+.st .kp > span.sn.lauf { color: var(--gold); }
+.st .z > span.s9 { background: rgba(240,195,90,.06); }
+.zl { display: inline-flex; align-items: center; justify-content: center; }
+.zl svg { width: 1.2rem; height: 1.2rem; display: block; }
+.rg { color: var(--stumm); font-size: .84rem; }
+.rg.nah { color: var(--leise); font-weight: 700; }
+.jetzt { display: inline-flex; align-items: center; justify-content: center; min-width: 1.7rem; height: 1.3rem; border: 1px dashed var(--gold); border-radius: .25rem; color: var(--gold); font-weight: 700; font-size: .9rem; padding: 0 .25rem; }
+.jetzt.fern { border-color: var(--linie-2); color: var(--leise); font-weight: 500; }
+.mz { display: inline-flex; gap: .4rem; font-weight: 700; }
+.mz span { display: inline-flex; align-items: center; gap: .12rem; }
+.mz i { width: .55rem; height: .55rem; border-radius: 50%; display: inline-block; }
+.gk .w .mz { font-size: 1.45rem; gap: .5rem; }
+.gk .w .mz i { width: .7rem; height: .7rem; }
+.gk .w svg { width: 1.4rem; height: 1.4rem; }
+.fuehrt { font-size: .84rem; color: var(--leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fuehrt b { color: var(--creme); }
+/* Im Rennen */
+.rn { grid-template-columns: minmax(0, 1.15fr) 2.7rem 4.3rem minmax(0, 1.3fr) 5.4rem; }
+.rn .z > span { height: 1.78rem; }
+.bahn { position: relative; width: 100%; height: .6rem; background: rgba(244,230,196,.07); border-radius: .2rem; }
+.bahn i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: .2rem; }
+.bahn u { position: absolute; top: -.25rem; bottom: -.25rem; width: 0; border-left: 2px solid var(--m-bronze); }
+.bahn u.eins { border-color: var(--m-gold); }
+.raus { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: .45rem; align-items: center; font-size: .8rem; color: var(--stumm); }
+.raus span { border: 1px solid var(--linie); border-radius: 1rem; padding: .05rem .55rem; color: var(--leise); cursor: help; }
+/* Vitrine */
+.vit { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: .45rem; }
+.pl { border: 1px solid var(--linie); border-radius: .45rem; padding: .4rem .5rem; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: .5rem; align-items: center; min-height: 0; cursor: help; background: linear-gradient(180deg, rgba(242,201,76,.07), transparent 70%); }
+.pl .ic { grid-row: 1 / 3; width: 2.1rem; height: 2.1rem; display: grid; place-items: center; border-radius: 50%; background: rgba(242,201,76,.12); color: var(--m-gold); }
+.pl .ic svg { width: 1.5rem; height: 1.5rem; }
+.pl b { font-family: var(--schrift-haus); font-style: italic; font-size: .82rem; min-width: 0; line-height: 1.08; align-self: end; }
+.pl small { color: var(--leise); font-size: .78rem; white-space: nowrap; align-self: start; }
+.pl .wt { grid-column: 1 / -1; align-self: end; font-weight: 700; font-size: 1.02rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl .wt span { color: var(--leise); font-weight: 500; font-size: .8rem; margin-left: .3rem; }
+.rk { grid-template-columns: minmax(0, 1.5fr) 5.2rem 5.2rem minmax(0, 1fr); }
+.rk .z > span { height: 1.62rem; }
+.rk .haelt { color: var(--stufe-gruen); font-weight: 700; }
+.rk .weg { color: var(--leise); }
+</style>
+</head>
+<body>
+<script src="basis.js"></script>
+<script>
+rahmen("Awards", "Saison 9 · Spieltag<b>14 / 20</b>");
+const TEAMS = ["W-D", "W-D", "W-D", "W-D", "B-P", "B-P", "B-P", "D-P", "D-P"], TNAME = { "W-D": "Well Done", "B-P": "Black Panthers", "D-P": "Death Peaches" };
+const WIRKUNG = { 1: [6, 0.6], 2: [3, 0.3], 3: [2, 0.15] };
+// Je Award: Messgröße, Rang je Saison 1 bis 8 (null = kein Rang oder nicht wählbar), Wert je Saison, Begründungen der Podestplätze,
+// und der Zwischenstand der laufenden Saison 9: [Rang, Wert, Wert von Platz 3, Wert von Platz 1, Führender, Einheit, Stellen]
+const A = [
+  { g: "Liga-Awards", n: "MVP der Saison", m: "Player Points der Saison", r: [38, 14, 5, 1, 7, 61, 9, 3], w: ["68,4", "88,9", "104,2", "121,7", "98,0", "44,1", "93,3", "112,6"], e: " PP",
+    b: { 4: "Meiste Player Points beider Ligen, 9,4 vor dem Zweiten. Elf Goldmedaillen und Meister mit Well Done.", 8: "Drittmeiste Player Points beider Ligen, als Spielerin der zweiten Liga." }, z: { 4: ["Greybeard (Well Done)", "112,3"], 8: ["Greybeard (Well Done)", "118,0"] },
+    j: [11, 30.2, 36.6, 41.8, "Greybeard (Well Done)", " PP", 1] },
+  { g: "Liga-Awards", n: "All-Star-Team", m: "die zwei PP-Besten je Farbe (Speed)", stern: 1, r: [9, 3, 1, 1, 2, 14, 3, 1], w: ["41,0", "55,1", "63,6", "76,7", "56,8", "24,3", "53,2", "66,4"], e: " PP in Speed",
+    b: { 3: "Beste Speed-Spielerin der Saison.", 4: "Beste Speed-Spielerin der Saison.", 5: "Zweitbeste Speed-Spielerin der Saison.", 8: "Beste Speed-Spielerin der Saison." }, z: {},
+    j: [2, 20.9, 20.9, 22.4, "Kestrel (Zero Heroes)", " PP", 1, 2], vor: 1.2 },
+  { g: "Liga-Awards", n: "Bester in Speed", m: "Player Points in den Speed-Disziplinen", r: [9, 3, 1, 1, 2, 14, 3, 1], w: ["41,0", "55,1", "63,6", "76,7", "56,8", "24,3", "53,2", "66,4"], e: " PP",
+    b: { 2: "Drittmeiste Player Points in Speed, in der zweiten Saison der Laufbahn.", 3: "Meiste Player Points in Speed: Gold in Staffel, Time Trial und Spurt.", 4: "Meiste Player Points in Speed, 14,2 vor dem Zweiten.", 5: "Zweitmeiste Player Points in Speed im ersten Jahr bei den Black Panthers.", 7: "Drittmeiste Player Points in Speed nach dem Verletzungsjahr.", 8: "Meiste Player Points in Speed beider Ligen." }, z: { 3: ["Kestrel (Zero Heroes)", "58,9"], 4: ["Kestrel (Zero Heroes)", "62,5"], 8: ["Ardarel (Death Peaches)", "59,7"] },
+    j: [2, 20.9, 19.7, 22.4, "Kestrel (Zero Heroes)", " PP", 1], vor: 2.3 },
+  { g: "Liga-Awards", n: "Bester in Mental", m: "Player Points in den Mental-Disziplinen", r: [41, 29, 22, 17, 19, 48, 21, 18], w: [], e: " PP", b: {}, z: {}, j: [34, 8.0, 17.9, 21.3, "Nysha (Death Peaches)", " PP", 1] },
+  { g: "Liga-Awards", n: "Bester in Social", m: "Player Points in den Social-Disziplinen", r: [88, 74, 69, 61, 70, null, 72, 66], w: [], e: " PP", b: {}, z: {}, j: [141, 1.3, 16.2, 19.8, "Lady Arthas (Death Peaches)", " PP", 1] },
+  { g: "Liga-Awards", n: "Bester in Power", m: "Player Points in den Power-Disziplinen", r: [null, null, null, null, null, null, null, null], w: [], e: " PP", b: {}, z: {}, j: [null, 0, 18.4, 23.0, "Voidrake (Death Peaches)", " PP", 1], kein: "Kein Einsatz in Power." },
+  { g: "Liga-Awards", n: "Spieler des Spieltags", m: "meiste Spieltage als Tagesbeste", r: [24, 11, 2, 1, 5, 31, 6, 2], w: ["1", "2", "4", "6", "3", "1", "3", "5"], e: " Tage",
+    b: { 3: "An vier Spieltagen die Beste beider Ligen, einmal weniger als der Erste.", 4: "An sechs Spieltagen die Beste beider Ligen, so oft wie niemand sonst.", 8: "An fünf Spieltagen die Beste beider Ligen." }, z: { 3: ["Greybeard (Well Done)", "5"], 4: ["Kestrel (Zero Heroes)", "4"], 8: ["Greybeard (Well Done)", "6"] },
+    j: [9, 1, 2, 3, "Greybeard (Well Done)", " Tage", 0] },
+  { g: "Liga-Awards", n: "Aufsteiger", m: "größter Zuwachs der Stärke", r: [null, 12, 15, 21, 88, null, 64, null], w: ["", "+3,4", "+3,1", "+2,7", "+0,8", "−2,6", "+0,8", "−1,3"], e: "", b: {}, z: {}, j: [null, -0.8, 4.4, 5.6, "Munara (Death Peaches)", "", 1], kein: "Stärke diese Saison −0,8." },
+  { g: "Liga-Awards", n: "Rookie der Saison", m: "Player Points in der ersten Saison", r: [2, null, null, null, null, null, null, null], w: ["68,4"], e: " PP", b: { 1: "Zweitbeste Neue der Saison, mit 22 Jahren gleich Stammspielerin bei Well Done." }, z: { 1: ["Sorrow (Mortal Sin)", "71,0"] }, j: [null], kein: "Nur in der ersten Saison." },
+  { g: "Liga-Awards", n: "Neuzugang der Saison", m: "Player Points im ersten Jahr beim neuen Team", r: [null, null, null, null, 2, null, null, 2], w: ["", "", "", "", "98,0", "", "", "112,6"], e: " PP", b: { 5: "Zweitbester Neuzugang der Saison nach dem Wechsel zu den Black Panthers.", 8: "Zweitbester Neuzugang der Saison nach dem Wechsel zu den Death Peaches." }, z: { 5: ["Greybeard (Well Done)", "101,4"], 8: ["Greybeard (Well Done)", "118,0"] }, j: [null], kein: "Nur im ersten Jahr beim Team." },
+  { g: "Liga-Awards", n: "Schnäppchen", m: "Player Points je C Gehalt", r: [6, 1, 12, 7, 58, null, 61, 3], w: ["11,5", "14,9", "9,1", "10,7", "4,9", "2,2", "4,7", "8,0"], e: " PP je C", b: { 2: "88,9 Player Points für 5,95 C Gehalt: bestes Verhältnis der Liga.", 8: "112,6 Player Points für 14,0 C Gehalt: drittbestes Verhältnis der Liga." }, z: { 2: ["Thistle (Lost Kingdom)", "13,6"] }, j: [41, 3.3, 5.9, 7.2, "Munara (Death Peaches)", " PP je C", 1] },
+  { g: "Liga-Awards", n: "Allrounder", m: "Player Points in der schwächsten Farbe", r: [71, 64, 58, 52, 49, null, 55, 60], w: [], e: " PP", b: {}, z: {}, j: [null, 0, 6.1, 8.4, "Raquel (Death Peaches)", " PP", 1], kein: "Noch keine PP in Power." },
+  { g: "Liga-Awards", n: "Comeback", m: "Player Points je Einsatz nach einer Verletzung", r: [null, 8, null, null, null, null, 1, null], w: ["", "2,31", "", "", "", "", "2,67", ""], e: " PP je Einsatz", b: { 7: "Nach neun verpassten Spieltagen im Vorjahr die beste Rückkehr der Liga." }, z: { 7: ["Ironjaw (Cold Steel)", "2,41"] }, j: [4, 2.78, 2.95, 3.4, "Brisa (Royal Court)", "", 2] },
+  { g: "Liga-Awards", n: "Fan-Liebling", m: "eingespieltes Werbegeld", r: [44, 19, 8, 2, 6, 37, 9, 5], w: ["0,6 C", "1,4 C", "2,2 C", "2,9 C", "2,4 C", "0,9 C", "2,1 C", "2,6 C"], e: "", b: { 4: "Zweitmeistes Werbegeld der Liga im Meisterjahr." }, z: { 4: ["Greybeard (Well Done)", "3,1 C"] }, j: [7, 1.9, 2.2, 2.8, "Greybeard (Well Done)", " C", 1] },
+  { g: "Liga-Awards", n: "Eisernes Herz", m: "Einsätze ohne Ausfall", r: [31, null, 4, 5, 9, null, 3, 6], w: ["17", "", "19", "19", "18", "", "19", "19"], e: " Einsätze", b: { 7: "19 Einsätze ohne Ausfall im Jahr nach der Verletzung." }, z: {}, j: [null], kein: "An Spieltag 4 verletzt gefehlt." },
+  { g: "Saisonrückblick", n: "Spieler der Saison", m: "Gesamtwertung des Rückblicks", nur1: "krone", r: [null, null, 6, 1, 8, null, 10, 4], w: [], e: "", b: { 4: "Beste Spielerin der Saison im Rückblick der Liga." }, z: {}, j: [12] },
+  { g: "Saisonrückblick", n: "PP-Krone", m: "meiste Player Points", nur1: "krone", r: [38, 14, 5, 1, 7, 61, 9, 3], w: ["68,4", "88,9", "104,2", "121,7", "98,0", "44,1", "93,3", "112,6"], e: " PP", b: { 4: "121,7 Player Points, Bestwert der Liga bis heute." }, z: {}, j: [11] },
+  { g: "Saisonrückblick", n: "MVS-Krone", m: "höchster MVS", nur1: "krone", r: [41, 15, 6, 1, 8, 66, 10, 4], w: ["96", "141", "178", "214", "172", "71", "160", "196"], e: "", b: { 4: "MVS 214, höchster Wert der Saison." }, z: {}, j: [12] },
+  { g: "Saisonrückblick", n: "Disziplin-Monster", m: "stärkste Saison in einer Disziplin", nur1: "pokal", r: [null, 7, 2, 1, 4, null, 5, 1], w: [], e: "", b: { 4: "Time Trial: zweimal Gold in zwei Einsätzen.", 8: "Staffel: zweimal Gold in zwei Einsätzen." }, z: {}, j: [3] },
+  { g: "Saisonrückblick", n: "Bester Transfer", m: "meiste Player Points je C Ablöse", nur1: "pokal", r: [null, null, null, null, 3, null, null, 1], w: [], e: "", b: { 8: "Für 47,2 C geholt, 112,6 Player Points im ersten Jahr." }, z: {}, j: [null], kein: "Nur im Jahr des Wechsels." },
+  { g: "Mit dem Team", n: "Meisterschale", m: "Platz 1 der Liga", nur1: "pokal", r: [7, 4, 2, 1, 3, 9, 5, 2], w: [], e: "", b: { 4: "Meister mit Well Done. Amber holte die meisten Player Points des Teams." }, z: {}, j: [6] },
+];
+const stufe = (a, s) => { const r = a.r[s - 1]; return r == null ? 0 : a.nur1 ? (r === 1 ? 1 : 0) : a.stern ? (r <= 2 ? 1 : 0) : r <= 3 ? r : 0; };
+const zaehl = (a) => [1, 2, 3].map((st) => a.stern || a.nur1 ? 0 : a.r.filter((r) => r === st).length);
+const siege = (a) => a.r.filter((_, i) => stufe(a, i + 1) === 1).length;
+const ICON = { krone: KRONE, pokal: `<span style="color:var(--m-gold);display:inline-flex">${POKAL}</span>` };
+const zeichen = (a, s) => { const st = stufe(a, s); return a.stern ? STERN : a.nur1 ? ICON[a.nur1] : med(["gold", "silber", "bronze"][st - 1]); };
+const mzeile = (g, s, b) => g + s + b ? `<span class="mz">${[["gold", g], ["silber", s], ["bronze", b]].map(([f, n]) => `<span style="${n ? "" : "opacity:.3"}"><i style="background:var(--m-${f})"></i>${n}</span>`).join("")}</span>` : nix;
+
+const tipZelle = (a, s) => { const st = stufe(a, s), r = a.r[s - 1], team = TNAME[TEAMS[s - 1]];
+  if (!st) return tip(`${a.n} · Saison ${s}`, [["Gemessen wird", a.m], ["Rang", r ?? "kein Rang"], ...(a.w[s - 1] ? [["Wert", a.w[s - 1] + a.e]] : [])], r ? `Für einen Award fehlten ${a.nur1 ? r - 1 : a.stern ? r - 2 : r - 3} Plätze.` : "");
+  const L = [["Gemessen wird", a.m], ["Team", team], [a.stern ? "Rang in Speed" : "Platz", r], ...(a.w[s - 1] ? [["Wert", a.w[s - 1] + a.e]] : []), ...(a.z[s] ? [[`${r === 1 ? "Zweiter" : "Erster"}: ${a.z[s][0]}`, a.z[s][1]]] : [])];
+  if (!a.stern && !a.nur1) L.push(["Wirkung", `Moral +${WIRKUNG[st][0]} · Werbewert +${de(WIRKUNG[st][1], 2)} C`]);
+  return tip(`${a.n} · Saison ${s}`, L, a.b[s] ?? ""); };
+const fehlt = (a) => { const [r, w, w3, , , , n, pl = 3] = a.j; return r == null ? null : r <= pl ? null : +(w3 - w).toFixed(n); };
+const tipJetzt = (a) => { const [r, w, w3, w1, wer, eh, n, pl = 3] = a.j;
+  if (r == null) return tip(`${a.n} · Saison 9`, [["Gemessen wird", a.m], ["Stand", "nicht im Rennen"]], a.kein ?? "");
+  if (w == null) return tip(`${a.n} · Zwischenstand Saison 9`, [["Gemessen wird", a.m], ["Rang nach 13 Spieltagen", r]], "Dieser Award hat nur einen Sieger.");
+  return tip(`${a.n} · Zwischenstand Saison 9`, [["Gemessen wird", a.m], [`1. ${wer}`, de(w1, n) + eh], [`${pl}. Platz`, de(w3, n) + eh], [`<b style='color:var(--gold)'>${r}. Amber</b>`, `<b style='color:var(--gold)'>${de(w, n)}${eh}</b>`], r <= pl ? [`Vorsprung auf Platz ${pl + 1}`, vz(a.vor, n)] : [`Fehlt bis Platz ${pl}`, de(w3 - w, n) + eh, 1]], "Nach 13 von 20 Spieltagen. Der Stand wird nach jedem Spieltag neu gerechnet."); };
+
+let SORT = null;
+const SPN = ["gew", "best", "rang", "wert", "fehlt", "wer"];
+function tabelle() {
+  const breit = [11.5, ...Array(9).fill(2.55), .5, 5.6, 6.4, .5, 3.4, 5.6, 6.2, 11.5];
+  let h = `<div class="gr"><span class="ul leer" style="--n:1"></span><span class="ul" style="--n:9">Saison für Saison</span><span class="leer" style="--n:1"></span><span class="ul" style="--n:2">Laufbahn</span><span class="leer" style="--n:1"></span><span class="ul" style="--n:4">Saison 9 · Zwischenstand nach 13 Spieltagen</span></div>`;
+  const kp = (k, t, kl = "") => `<span class="${kl}${SORT && SORT.k === k ? ` sort${SORT.hoch ? " hoch" : ""}` : ""}" data-k="${k}">${t}</span>`;
+  h += `<div class="kp">${kp("name", "Award", "li")}${TEAMS.map((t, i) => `<span class="sn${i === 8 ? " lauf" : ""}"${tip(`Saison ${i + 1}`, [["Team", TNAME[t]], ["Alter", 22 + i], ...(i === 8 ? [["Stand", "Spieltag 14 von 20"]] : [])])}><img src="${LOGO(t)}" alt="">S${i + 1}</span>`).join("")}<span></span>${kp("gew", "Gewonnen", "mi")}${kp("best", "Bestwert")}<span></span>${kp("rang", "Rang")}${kp("wert", "Wert")}${kp("fehlt", "bis Platz 3")}${kp("wer", "Es führt", "li")}</div>`;
+  const zeile = (a) => { const [g, s, b] = zaehl(a), n1 = siege(a), [r, w, , w1, wer, eh, n, pl = 3] = a.j, f = fehlt(a);
+    const bestI = a.r.reduce((bi, x, i) => x != null && (bi < 0 || x < a.r[bi]) ? i : bi, -1);
+    let z = `<span class="li aw t"${tip(a.n, [["Gemessen wird", a.m], ["Vergeben an", a.nur1 ? "nur den Ersten" : a.stern ? "die zwei Besten je Farbe" : "Platz 1 bis 3"]])}>${a.n}</span>`;
+    for (let s9 = 1; s9 <= 8; s9++) { const st = stufe(a, s9), rr = a.r[s9 - 1]; z += `<span class="mi t"${tipZelle(a, s9)}>${st ? `<span class="zl">${zeichen(a, s9)}</span>` : rr == null ? nix : `<span class="rg${rr <= 10 ? " nah" : ""}">${rr}.</span>`}</span>`; }
+    z += `<span class="mi t s9"${tipJetzt(a)}>${r == null ? nix : `<span class="jetzt${r > 10 ? " fern" : ""}">${r}.</span>`}</span><span class="lk"></span>`;
+    z += `<span class="mi t">${a.stern ? `<span class="mz"><span>${STERN.replace("<svg", '<svg style="width:.9rem;height:.9rem"')}${n1}</span></span>` : a.nur1 ? (n1 ? `<span class="mz"><span>${(a.nur1 === "krone" ? KRONE : POKAL).replace("<svg", '<svg style="width:.9rem;height:.9rem;color:var(--m-gold)"')}${n1}</span></span>` : nix) : mzeile(g, s, b)}</span>`;
+    z += `<span class="t">${bestI >= 0 ? `${a.w[bestI] ? `<b>${a.w[bestI]}</b>` : `<b>${a.r[bestI]}.</b>`}<small>S${bestI + 1}</small>` : nix}</span><span class="lk"></span>`;
+    z += `<span class="t s9"${tipJetzt(a)}>${r == null ? nix : wk(r, stufeRang(r, 526))}</span><span class="t s9">${w == null || r == null ? nix : `<b>${de(w, n)}</b>`}</span><span class="t s9"${tipJetzt(a)}>${r == null || w == null ? nix : r <= pl ? `<span class="dl auf">drin</span>` : `<span class="dl ab">fehlt ${de(f, n)}</span>`}</span><span class="li t s9"><span class="fuehrt">${wer && r != null ? `<b>${wer.split(" (")[0]}</b> ${de(w1, n)}` : a.kein ? a.kein : ""}</span></span>`;
+    return `<div class="z">${z}</div>`; };
+  if (!SORT) { let g0 = ""; for (const a of A) { if (a.g !== g0) { g0 = a.g; h += `<div class="z grp"><span>${a.g.toUpperCase()}</span></div>`; } h += zeile(a); } }
+  else { const wert = { gew: (a) => siege(a) * 10000 + zaehl(a)[1] * 100 + zaehl(a)[2], best: (a) => -Math.min(...a.r.map((x) => x ?? 999)), rang: (a) => -(a.j[0] ?? 999), wert: (a) => a.j[1] ?? -1, fehlt: (a) => a.j[0] == null || a.j[1] == null ? -999 : -(fehlt(a) ?? -1), wer: (a) => a.j[4] ?? "" }[SORT.k];
+    h += [...A].sort((x, y) => (wert(x) < wert(y) ? -1 : wert(x) > wert(y) ? 1 : 0) * (SORT.hoch ? 1 : -1)).map(zeile).join(""); }
+  // Fußzeile: Auszeichnungen je Saison
+  let f = `<span class="li t">Auszeichnungen je Saison</span>`;
+  for (let s = 1; s <= 8; s++) { const n = A.filter((a) => stufe(a, s)).length; f += `<span class="mi t"${tip(`Saison ${s}: ${n} Auszeichnungen`, A.filter((a) => stufe(a, s)).map((a) => [a.n, a.stern ? "im Team" : a.nur1 ? "Sieger" : `Platz ${a.r[s - 1]}`]))}>${n ? `<b>${n}</b>` : nix}</span>`; }
+  const G3 = [0, 1, 2].map((i) => A.reduce((x, a) => x + zaehl(a)[i], 0));
+  f += `<span class="mi t s9">${A.filter((a) => a.j[0] != null && a.j[1] != null && a.j[0] <= (a.j[7] ?? 3)).length}</span><span class="lk"></span><span class="mi t">${mzeile(...G3)}</span><span class="t"></span><span class="lk"></span><span class="t"></span><span class="t"></span><span class="t"></span><span class="li t"></span>`;
+  h += `<div class="z summe">${f}</div>`;
+  return [h, breit.map((b) => `minmax(0, ${b}fr)`).join(" ")];
+}
+
+function rennenTafel() {
+  const L = A.filter((a) => a.j[0] != null && a.j[1] != null && !a.nur1 && a.j[0] <= 12).sort((x, y) => (x.j[0] <= (x.j[7] ?? 3) ? -1 : 0) - (y.j[0] <= (y.j[7] ?? 3) ? -1 : 0) || x.j[0] - y.j[0]);
+  const raus = A.filter((a) => a.kein && !a.nur1);
+  return `<section class="tafel"><header><h2>Im Rennen</h2><small>Saison 9 · noch 7 Spieltage</small><span class="leg" style="margin-left:auto;display:flex;gap:.8rem;color:var(--leise);font-size:.76rem"><span><i style="display:inline-block;width:2px;height:.7rem;background:var(--m-bronze);margin-right:.3rem;vertical-align:-.1rem"></i>Platz 3</span><span><i style="display:inline-block;width:2px;height:.7rem;background:var(--m-gold);margin-right:.3rem;vertical-align:-.1rem"></i>Platz 1</span></span></header>
+  <div class="dt rn"><div class="kp"><span class="li">Award</span><span>Rang</span><span>Wert</span><span class="li">Stand</span><span>bis Platz 3</span></div>${L.map((a) => { const [r, w, w3, w1, wer, eh, n, pl = 3] = a.j, max = w1 * 1.06, drin = r <= pl;
+    return `<div class="z"${tipJetzt(a)}><span class="li">${a.n}</span><span class="t">${wk(r, stufeRang(r, 526))}</span><span class="t"><b>${de(w, n)}</b></span><span class="li"><div class="bahn"><i style="width:${w / max * 100}%;background:${drin ? "var(--stufe-gruen)" : "var(--creme)"}"></i><u style="left:${w3 / max * 100}%"></u><u class="eins" style="left:${w1 / max * 100}%"></u></div></span><span class="t">${drin ? `<span class="dl auf">drin</span>` : `<span class="dl ab">fehlt ${de(w3 - w, n)}</span>`}</span></div>`; }).join("")}</div>
+  <div class="raus">Nicht im Rennen${raus.map((a) => `<span${tip(a.n, [["Gemessen wird", a.m]], a.kein)}>${a.n}</span>`).join("")}</div></section>`;
+}
+
+// Vitrine: alle ersten Plätze, Kronen und Titel
+function vitrineTafel() {
+  const P_ = [];
+  for (const a of A) { const S = a.r.map((_, i) => i + 1).filter((s) => stufe(a, s) === 1); if (!S.length) continue;
+    const bi = S.reduce((b, s) => a.r[s - 1] < a.r[b - 1] || (a.w[s - 1] && parseFloat(a.w[s - 1].replace(",", ".")) > parseFloat((a.w[b - 1] ?? "0").replace(",", "."))) ? s : b, S[0]);
+    P_.push({ a, S, bi }); }
+  P_.sort((x, y) => (x.a.stern ? 1 : 0) - (y.a.stern ? 1 : 0));
+  return `<section class="tafel"><header><h2>Vitrine</h2><small>alle ersten Plätze, Kronen und Titel</small></header><div class="vit">${P_.map(({ a, S, bi }) => `<div class="pl"${tip(`${a.n}${S.length > 1 ? ` · ${S.length} ×` : ""}`, [...S.map((s) => [`Saison ${s} · ${TNAME[TEAMS[s - 1]]}`, a.w[s - 1] ? a.w[s - 1] + a.e : a.stern ? "im Team" : "Sieger"]), ["Gemessen wird", a.m]], S.map((s) => a.b[s]).filter(Boolean)[S.indexOf(bi)] ?? "")}><span class="ic">${a.stern ? STERN : a.nur1 ? (a.nur1 === "krone" ? KRONE : POKAL) : med("gold")}</span><b>${a.n}</b><small>${S.length > 1 ? `${S.length} × · ` : ""}${S.map((s) => `S${s}`).join(", ")}</small><div class="wt">${a.w[bi - 1] ? a.w[bi - 1] + a.e.replace(" in Speed", "") : TNAME[TEAMS[bi - 1]]}${S.length > 1 && a.w[bi - 1] ? `<span>Bestwert S${bi}</span>` : ""}</div></div>`).join("")}</div></section>`;
+}
+
+const REK = [
+  ["Spieler des Spieltags", "26 ×", "Laufbahn", "zuletzt S9, Spieltag 12", 0, [["Saison 4", "6 ×"], ["Saison 8", "5 ×"], ["Saison 3", "4 ×"], ["Saisons 5 und 7", "je 3 ×"], ["übrige Saisons", "5 ×"]]],
+  ["Meiste PP einer Saison", "121,7", "S4", "hält den Liga-Rekord", 1, [["Amber, Saison 4", "121,7"], ["Greybeard, Saison 8", "118,0"], ["Greybeard, Saison 4", "112,3"]]],
+  ["Meiste Gold in Time Trial", "6", "Laufbahn", "hält den Liga-Rekord", 1, [["Amber", "6"], ["Kestrel (Zero Heroes)", "4"]]],
+  ["Top-10-Serie", "9 Einsätze", "S4", "übertroffen in S7 (11)", 0, [["Greybeard, Saison 7", "11"], ["Amber, Saison 4", "9"]]],
+  ["Beste im eigenen Team", "71 ×", "Laufbahn", "an 71 von 127 Spieltagen", 0, [["bei Well Done", "34 ×"], ["bei den Black Panthers", "19 ×"], ["bei den Death Peaches", "18 ×"]]],
+];
+function rekordTafel() {
+  return `<section class="tafel"><header><h2>Rekorde und Zähler</h2><small>aus dem Rekordbuch der Liga</small></header><div class="dt rk"><div class="kp"><span class="li">Rekord</span><span>Wert</span><span>Wann</span><span class="li">Stand</span></div>${REK.map((r) => `<div class="z"${tip(r[0], r[5])}><span class="li">${r[0]}</span><span class="t"><b>${r[1]}</b></span><span class="t">${r[2]}</span><span class="li ${r[4] ? "haelt" : "weg"}">${r[3]}</span></div>`).join("")}</div></section>`;
+}
+
+function kopf() {
+  const k = (titel, wert, klein, t = "") => `<div class="gk"${t}><span class="ul">${titel}</span><div class="w">${wert}<small>${klein}</small></div></div>`;
+  const G3 = [0, 1, 2].map((i) => A.reduce((x, a) => x + zaehl(a)[i], 0)), pod = (st) => A.flatMap((a) => a.stern || a.nur1 ? [] : a.r.map((r, i) => r === st ? [`${a.n}`, `S${i + 1}`] : null).filter(Boolean));
+  const jeS = Array.from({ length: 8 }, (_, i) => A.filter((a) => stufe(a, i + 1)).length), bs = jeS.indexOf(Math.max(...jeS));
+  const kronen = A.filter((a) => a.nur1).flatMap((a) => a.r.map((r, i) => r === 1 ? [a.n, `S${i + 1}`] : null).filter(Boolean));
+  const moral = G3[0] * 6 + G3[1] * 3 + G3[2] * 2, werbe = G3[0] * .6 + G3[1] * .3 + G3[2] * .15, drin = A.filter((a) => a.j[0] != null && a.j[1] != null && !a.nur1);
+  return `<section class="kopf">${werKopf()}<div class="gesamt">
+    ${k("Liga-Awards", mzeile(...G3), `${G3[0] + G3[1] + G3[2]} gesamt`, tip("Liga-Awards der Laufbahn", [["Erste Plätze", G3[0]], ...pod(1).map(([n, s]) => [`· ${n}`, s]), ["Zweite Plätze", G3[1]], ["Dritte Plätze", G3[2]]], "Zweite und dritte Plätze stehen in der Tabelle."))}
+    ${k("All-Star-Team", `<span style="display:inline-flex;align-items:center;gap:.3rem">${STERN}${siege(A[1])} ×</span>`, "Farbe Speed", tip("Im All-Star-Team", A[1].r.map((r, i) => r <= 2 ? [`Saison ${i + 1} · ${TNAME[TEAMS[i]]}`, `Rang ${r} in Speed`] : null).filter(Boolean)))}
+    ${k("Kronen und Titel", `<span style="display:inline-flex;align-items:center;gap:.3rem">${KRONE}${kronen.length}</span>`, "nur für Sieger", tip("Kronen und Titel", kronen))}
+    ${k("Spieler des Spieltags", "26 ×", "zuletzt S9 · ST 12", tip("Spieler des Spieltags je Saison", [...A[6].w.map((w, i) => [`Saison ${i + 1}`, `${w} ×`]), ["Saison 9 (läuft)", "1 ×"], ["Laufbahn", "26 ×", 1]]))}
+    ${k("Beste Saison", `S${bs + 1}`, `${jeS[bs]} Auszeichnungen`, tip(`Saison ${bs + 1} · ${TNAME[TEAMS[bs]]}`, A.filter((a) => stufe(a, bs + 1)).map((a) => [a.n, a.stern ? "im Team" : a.nur1 ? "Sieger" : `Platz ${a.r[bs]}`])))}
+    ${k("Im Rennen", `${drin.filter((a) => a.j[0] <= (a.j[7] ?? 3)).length}<small style="margin-left:-.2rem">drin</small>`, `${drin.filter((a) => a.j[0] > (a.j[7] ?? 3) && a.j[0] <= 12).length} in Reichweite`, tip("Zwischenstand Saison 9", drin.filter((a) => a.j[0] <= 12).sort((x, y) => x.j[0] - y.j[0]).map((a) => [a.n, `Rang ${a.j[0]}`]), "Nach 13 von 20 Spieltagen."))}
+    ${k("Wirkung der Awards", `+${de(werbe)} C`, `Werbewert · Moral +${moral}`, tip("Was die Awards gebracht haben", [["Erste Plätze", `${G3[0]} × Moral +6 · +0,60 C`], ["Zweite Plätze", `${G3[1]} × Moral +3 · +0,30 C`], ["Dritte Plätze", `${G3[2]} × Moral +2 · +0,15 C`], ["Werbewert gesamt", `+${de(werbe)} C`, 1], ["Moral gesamt", `+${moral}`, 1]], "Die Moral wirkt in der Saison nach dem Award, der Werbewert bleibt."))}
+    ${k("Rekorde", `${REK.filter((r) => r[4]).length}`, "hält sie noch", tip("Rekorde der Liga", REK.filter((r) => r[4]).map((r) => [r[0], `${r[1]} · ${r[2]}`])))}
+  </div></section>`;
+}
+
+function zeichne() {
+  const el = document.getElementById("seite"), [h, fr] = tabelle();
+  el.innerHTML = kopf() + `<div class="haupt"><section class="tafel"><header><h2>Award für Award</h2><small>Medaille = Platz 1 bis 3 · Zahl = Rang ohne Award</small><span class="schild">Beide Ligen · 526 Spieler</span></header><div class="st" style="grid-template-columns:${fr}">${h}</div></section>
+  <div class="rechts">${rennenTafel()}${vitrineTafel()}${rekordTafel()}</div></div>`;
+  el.querySelectorAll(".st .kp > span[data-k]").forEach((s) => s.onclick = () => { const k = s.dataset.k; SORT = k === "name" ? null : { k, hoch: SORT && SORT.k === k ? !SORT.hoch : false }; zeichne(); });
+}
+zeichne();
+</script>
+</body>
+</html>

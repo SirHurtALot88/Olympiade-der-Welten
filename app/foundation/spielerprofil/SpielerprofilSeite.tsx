@@ -114,7 +114,8 @@ export default function SpielerprofilSeite({
   // Der kompakte Browser-Stand führt keine Geschichten; sie kommt mit den Karrieredaten vom Server.
   const geschichteVomServer = useKarriereDaten(data.playerId, activeTab === "relations" && geschichteHierZeigen && !data.flavorDe).daten?.geschichte ?? null;
   const geschichteImReiter = geschichteHierZeigen ? (data.flavorDe ?? geschichteVomServer) : null;
-  const schlanker = activeTab === "overview" || activeTab === "career";
+  // Überblick, Karriere und Entwicklung haben ihren Kopf selbst, die Leiste darüber ist schlank.
+  const schlanker = activeTab === "overview" || activeTab === "career" || activeTab === "development";
   const form = modell.form;
   const moral = form?.moral ?? data.morale?.morale ?? null;
   const liga = formatLeagueTierShortLabel(modell.raenge?.ligaName ?? null);

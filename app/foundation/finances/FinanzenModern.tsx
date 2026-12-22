@@ -272,8 +272,8 @@ function finanzKacheln(m: FinanzSeiteModell, gameState: GameState): SeitenKachel
       label: "Einnahmen bisher",
       gross: delta(m.einnahmenBisher),
       klein: "diese Saison",
-      titel: "Alle Zuflüsse dieser Saison laut Kontoauszug.",
-      tipp: `Alle Zuflüsse dieser Saison laut Kontoauszug: ${Cv(m.einnahmenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`,
+      titel: "Alle Zuflüsse dieser Saison laut Kontoauszug, ohne Kredite.",
+      tipp: `Alle Zuflüsse dieser Saison laut Kontoauszug, ohne Kredite (geliehenes Geld ist keine Einnahme): ${Cv(m.einnahmenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`,
       testId: "fin-kachel-einnahmen",
     },
     {
@@ -590,7 +590,7 @@ function BudgetsAnsicht({
   const loFehlt = Math.max(0, loSchwelle - lo.verkaufserloese);
   const verkaufText = s.erloesFrei >= 1 ? "Erlös zu 100 % frei (gemeinsames Fenster), Gehalt voll zurück" : `Erlös × ${erloesPz} % ins Transferbudget, Gehalt voll zurück`;
   return (
-    <div className="fin-gr" style={{ gridTemplateRows: "auto minmax(0, 1fr) auto" }} data-testid="fin-budgets">
+    <div className="fin-gr is-budgets" style={{ gridTemplateRows: "auto minmax(0, 1fr) auto" }} data-testid="fin-budgets">
       <div className="fin-sd is-farbe" style={{ "--pc": "var(--bc-gut)" } as CSSProperties}>
         <div className="fin-kopf">
           Transfer- und Investitionsbudget<small>Ablösen · Gebäude</small>
@@ -676,6 +676,16 @@ function BudgetsAnsicht({
               />
             ) : null}
             <Zeile l="= Transferbudget" w={C(s.investition.gesamt)} sum />
+            {/* Die große Zahl oben ist „frei“: ohne diese zwei Zeilen endet die Rechnung nicht bei ihr (Spieltest 22.12.). */}
+            {s.investition.ausgegeben > 0.004 ? (
+              <>
+                <Zeile l="− schon ausgegeben" w={`${MINUS}${zahl(s.investition.ausgegeben)} C`} />
+                {s.investition.gesamt - s.investition.ausgegeben - s.investition.frei > 0.05 ? (
+                  <Zeile l="− gebunden" w={`${MINUS}${zahl(s.investition.gesamt - s.investition.ausgegeben - s.investition.frei)} C`} />
+                ) : null}
+                <Zeile l="= noch frei" w={C(s.investition.frei)} sum />
+              </>
+            ) : null}
           </div>
         </div>
       </div>
@@ -722,15 +732,22 @@ function BudgetsAnsicht({
             {h.tvErwartung != null ? (
               <>
                 <Zeile l={<>Erwartete TV-Gelder<small>Planwert der Liga</small></>} w={C(h.tvErwartung)} />
-                <Zeile l={<>Erwarteter Sponsor<small>Planwert aus dem Vertrag</small></>} w={C(h.sponsorErwartung - h.tvErwartung)} />
+                <Zeile l={<>Sponsor, sicher eingeplant<small>ohne Sonderziele, daher weniger als im Sponsor-Reiter</small></>} w={C(h.sponsorErwartung - h.tvErwartung)} />
               </>
             ) : h.festeEinnahmen == null ? (
-              <Zeile l={<>Erwarteter Sponsor<small>Planwert aus dem Vertrag</small></>} w={C(h.sponsorErwartung)} />
+              <Zeile l={<>Sponsor, sicher eingeplant<small>ohne Sonderziele, daher weniger als im Sponsor-Reiter</small></>} w={C(h.sponsorErwartung)} />
             ) : null}
             {h.festeEinnahmen != null ? (
-              <Zeile l={<>Feste Einnahmen<small>{h.draftGeldFaktor ? `TV-Gelder und Sponsor × ${zahl(h.draftGeldFaktor, 1)} Startgeld im Draft` : "TV-Gelder und Sponsor"}</small></>} w={C(h.festeEinnahmen)} />
+              <Zeile
+                l={<>{h.tvErwartung != null ? "= feste Einnahmen" : "Feste Einnahmen"}<small>{h.draftGeldFaktor ? `× ${zahl(h.draftGeldFaktor, 1)} Startgeld im Draft` : "TV-Gelder und Sponsor"}</small></>}
+                w={C(h.festeEinnahmen)}
+              />
             ) : null}
-            <Zeile l={<>Gehalt bei Soll-Kader<small>{h.festeEinnahmen != null ? "hebt die Basis höchstens um 10 %" : "Zielgehalt des Teams"}</small></>} w={C(h.zielgehalt)} />
+            {/* Die Zeilen müssen aufgehen: das tragbare Gehalt ist ein Höchstwert, keine Summe aus Einnahmen und Soll-Kader. */}
+            <Zeile
+              l={<span data-testid="fin-gehalt-aufschlag">+ Aufschlag für den Soll-Kader<small>er kostet {zahl(h.zielgehalt)} C{h.festeEinnahmen != null ? ", höchstens 10 % mehr" : ""}</small></span>}
+              w={<Delta wert={h.tragbaresGehalt - (h.festeEinnahmen ?? h.sponsorErwartung)} nk={1} suffix="C" schwelle={0.05} />}
+            />
             <Zeile l="= tragbares Gehalt" w={C(h.tragbaresGehalt)} sum />
             {ga.aufFesteEinnahmen ? (
               <Zeile

@@ -210,9 +210,21 @@ export function leistungFuerTag(input: {
   positivFaktor?: number;
   /** Stempel `kaderSymmetrie` (22.12.): dasselbe Alters-Fenster auf den NEGATIVEN Teil der Leistung (`kaderSymmetrieFaktorFuer`); fehlt = 1. */
   negativFaktor?: number;
+  /**
+   * Wachstumsformel (22.12., `leistungFormelFuerTag`): gesetzt heisst Leistung = `basis` x `guete` (MVS-Rang in der Marktwert-Klasse), nie negativ, je Einsatztag einmal.
+   * Die gemerkten Einheiten sind dann `guete - 1` je Disziplin.
+   */
+  formel?: { basis: number; guete: number } | null;
 }): AttributWerte {
   const roh = leistungsEinheitFuerTag(input.index, input.matchdayId, input.player.id);
   if (!roh) return {};
+  if (input.formel) {
+    const { basis, guete } = input.formel;
+    const disziplinen = [...roh.jeDisziplin.keys()];
+    if (input.einheiten) for (const id of disziplinen) input.einheiten.set(id, guete - 1);
+    if (!(basis > 0) || !(guete > 0) || disziplinen.length === 0) return {};
+    return verteileLeistung(new Map(disziplinen.map((id) => [id, (basis * guete) / disziplinen.length] as const)));
+  }
   if (input.einheiten) for (const [disziplinId, einheit] of roh.jeDisziplin) input.einheiten.set(disziplinId, einheit);
   if (roh.einheit === 0) return {};
   const p = input.parameter ?? entwicklungsParameter();

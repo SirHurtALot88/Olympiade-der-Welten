@@ -596,7 +596,7 @@
       // vorher fuer JEDEN Spieler "Bollwerk · Standhaft, Deckt", unabhaengig davon, wer
       // tatsaechlich dastand. Dieselbe Herleitung wie die persline() weiter unten.
       r.title=p.c+" · "+p.r+" · "+PERS[persOf[p.n]||"duellant"].l
-        +((p.tp&&p.tp.length)||(p.tn&&p.tn.length)?" · "+[...(p.tp||[]),...(p.tn||[])].join(", "):"");
+        +((p.tp&&p.tp.length)||(p.tn&&p.tn.length)?" · "+[...(p.tp||[]),...(p.tn||[])].map(traitDe).join(", "):"");
       // Das Kuerzel bleibt als Grund, die Figur legt sich darueber — so sieht man auf
       // einen Blick, WER da steht, und nicht nur zwei Buchstaben.
       const ico=el("div","pico"+(gesetzt||anderswo?" belegt":""),p.n.slice(0,2).toUpperCase());
@@ -798,8 +798,8 @@
             // "+"-Praefix fuer BEIDE Listen: die Klasse (auf/ab) faerbt nur ein, ob der
             // Trait thematisch als positiv oder negativ gilt — die Wirkung ist immer dieselbe,
             // siehe mutatorTreffer(). Ein "−" hier waere derselbe Anzeigefehler nochmal.
-            for(const t of ta.tr.pos)tz.appendChild(el("span","tchip auf","+"+t));
-            for(const t of ta.tr.neg)tz.appendChild(el("span","tchip ab","+"+t));
+            for(const t of ta.tr.pos)tz.appendChild(el("span","tchip auf","+"+traitDe(t)));
+            for(const t of ta.tr.neg)tz.appendChild(el("span","tchip ab","+"+traitDe(t)));
             // MUTATOR ORGANISCH (29.09.): gezeigt wird, was der Tagesbonus wirklich tut — alle
             // zwoelf Attribute um den Bonus hoeher (mitMutator), die Kampfwerte daraus neu.
             const attrNeu=mitMutator(p.a,ta.tr.treffer);
@@ -879,7 +879,7 @@
         pl.tabIndex=0;
         tipOn(pl,PERS[pk].l+" — Persönlichkeit",
           "Entsteht aus "+p.c+" · "+p.r+(p.sub&&p.sub.length?" · "+p.sub.join(", "):"")+
-          ((p.tp&&p.tp.length)||(p.tn&&p.tn.length)?" · "+[...(p.tp||[]),...(p.tn||[])].join(", "):"")+
+          ((p.tp&&p.tp.length)||(p.tn&&p.tn.length)?" · "+[...(p.tp||[]),...(p.tn||[])].map(traitDe).join(", "):"")+
           ". Sie setzt die Grundstellung der drei Skalen darunter — überall dort, wo natürlich eingestellt ist. "+
           // Opus-Review #1531: nur die GRUNDtendenz der Persoenlichkeit (ohne Traits) -- das ist heute die einzige Groesse,
           // die im Spiel wirkt; mit Traits stuende z. B. "nimmt Zweikaempfe mit", obwohl der Spieler real meidet.
@@ -1473,7 +1473,7 @@
     // wurde deshalb ganz entfernt statt mit einem weiteren erfundenen Wert gefuellt.
     const profPers=document.getElementById("profPers"),profNeigungen=document.getElementById("profNeigungen");
     if(profPers)profPers.textContent=PERS[persOf[p.n]||"duellant"].l;
-    if(profNeigungen)profNeigungen.textContent=((p.tp&&p.tp.length)||(p.tn&&p.tn.length))?[...(p.tp||[]),...(p.tn||[])].join(", "):"—";
+    if(profNeigungen)profNeigungen.textContent=((p.tp&&p.tp.length)||(p.tn&&p.tn.length))?[...(p.tp||[]),...(p.tn||[])].map(traitDe).join(", "):"—";
     const box=document.getElementById("profStats");box.textContent="";
     // NACHGEPRUEFT gegen die Simulation — zum zweiten Mal, und zum zweiten Mal stimmte es
     // nicht. Diese Zeilen sind der Ort, an dem die Erklaerung der Mechanik hinterherhinkt:
