@@ -322,7 +322,7 @@ export default function KaderAnsichten(props: Props) {
       setWahl(null);
       setBestaetigen(false);
       // Nicht abwarten: der Knopf wird sofort wieder frei, der Nachlauf (Spielstand, Markt, Historie) laeuft im Hintergrund.
-      void Promise.resolve(props.onFertig("verkauf", `${gewaehlt.name} verkauft: Kasse ${betragC(daten.summary.cashBefore)} → ${betragC(daten.summary.cashAfter)}.`)).catch(() => {});
+      void Promise.resolve(props.onFertig("verkauf", `${daten.summary.aufloesung ? `Vertrag mit ${gewaehlt.name} aufgelöst` : `${gewaehlt.name} verkauft`}: Kasse ${betragC(daten.summary.cashBefore)} → ${betragC(daten.summary.cashAfter)}.`)).catch(() => {});
     } catch {
       setVorschauFehler("Verkauf konnte nicht bestätigt werden.");
     } finally {
