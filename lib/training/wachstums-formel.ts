@@ -15,9 +15,9 @@
  */
 export const WACHSTUMS_FORMEL = {
   /** Faktor auf das Trainingsbudget (ersetzt Alters-Fenster und Quellen-Gewicht der Wachstumsbremse). */
-  trainingSkala: 0.75,
+  trainingSkala: 1,
   /** Leistung einer Saison bei `einsaetzeVoll` Einsaetzen mit durchschnittlicher Guete. */
-  leistungVoll: 10,
+  leistungVoll: 9.5,
   einsaetzeVoll: 15,
   /** Guete aus dem MVS-Rang in der eigenen Marktwert-Klasse: Erster 1 + Spanne / 2, Letzter 1 - Spanne / 2, Mitte 1. */
   gueteSpanne: 1.2,
@@ -30,18 +30,18 @@ export const WACHSTUMS_FORMEL = {
    * Spaetzuender starten ruhiger und haben ihre beste Zeit mit 24 bis 27. Alle anderen Typen folgen der Regel (sie unterscheiden sich im Abbau).
    */
   alter: {
-    regel: [[18, 1.6], [21, 1.5], [24, 1.35], [26, 1.15], [28, 0.85], [30, 0.45], [32, 0.1], [34, 0.02]],
-    fruehbluether: [[18, 2.1], [20, 1.9], [22, 1.45], [24, 1], [26, 0.65], [28, 0.35], [30, 0.1], [34, 0.02]],
-    spaetzuender: [[18, 1], [21, 1.15], [24, 1.5], [27, 1.3], [29, 0.95], [31, 0.55], [33, 0.15], [35, 0.02]],
+    regel: [[18, 1.75], [21, 1.65], [24, 1.55], [26, 1.5], [28, 1.4], [30, 0.75], [32, 0.1], [34, 0.02]],
+    fruehbluether: [[18, 2.3], [20, 2.05], [22, 1.6], [24, 1.15], [26, 0.8], [28, 0.45], [30, 0.12], [34, 0.02]],
+    spaetzuender: [[18, 1.05], [21, 1.25], [24, 1.65], [27, 1.55], [29, 1.2], [31, 0.65], [33, 0.15], [35, 0.02]],
   } as Record<"regel" | "fruehbluether" | "spaetzuender", ReadonlyArray<readonly [number, number]>>,
   /** Lerntempo nach Entwicklungstyp, Teil des Altersfaktors (Mittel ueber die Verteilung 3/7/20/40/20/10 % = 1). */
   lerntempo: { wunder: 1.5, blitz: 1.3, schnell: 1.15, normal: 1, langsam: 0.85, stockend: 0.65 },
   /** Potenzialbremse: voll ab so vielen Staerke-Punkten Luft zum Potenzial, darunter anteilig bis 0 (das Potenzial wird nie erreicht). */
-  potenzialSpanne: 10,
+  potenzialSpanne: 8,
   /** Weiche Tempogrenze: hoechstens etwa so viel Staerke (Schnitt der Zwoelf) je Saison. */
   tempoStaerke: 5,
   /** Ausserhalb unserer Kader: Training eines Auslandsklubs (Punkte je Saison) und Zufall (Standardabweichung). */
-  welt: { training: 10, streuung: 2 },
+  welt: { training: 7.5, streuung: 2 },
 };
 
 /** Altersfaktor, stueckweise linear, mal Lerntempo. */

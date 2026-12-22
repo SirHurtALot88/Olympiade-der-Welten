@@ -14,21 +14,22 @@ Nur neue Spiele, nur zusammen mit der Wachstumsbremse. Rückweg `OLY_WACHSTUMS_F
 
 `Zuwachs = (Training + Leistung + Grundentwicklung) × Alter × Potenzial`, der Altersabbau bleibt eine eigene Rechnung.
 
-- **Training**: wie bisher (leicht/mittel/hart, Wesenszüge, Gebäude, Erschöpfung), mal 0,75. Kein Alters-Fenster, kein Potenzial-Beschleuniger.
-- **Leistung**: je Einsatz, die ersten 15 der Saison (10 Punkte bei mittlerer Güte). Güte = 0,4 bis 1,6 nach MVS-Rang in der Marktwert-Klasse (dieselbe Ordnung wie in der Spielerwertung), nie negativ, unter 8 Gewerteten neutral.
+- **Training**: wie bisher (leicht/mittel/hart, Wesenszüge, Gebäude, Erschöpfung), mal 1,0. Kein Alters-Fenster, kein Potenzial-Beschleuniger.
+- **Leistung**: je Einsatz, die ersten 15 der Saison (9,5 Punkte bei mittlerer Güte). Güte = 0,4 bis 1,6 nach MVS-Rang in der Marktwert-Klasse (dieselbe Ordnung wie in der Spielerwertung), nie negativ, unter 8 Gewerteten neutral.
 - **Grundentwicklung**: 2,5 Punkte je Saison, auch ohne Team (ersetzt Entfaltung und Talent-Boden).
 - **Alter**: Kurve je Verlaufstyp (Frühblüher jung schneller, Spätzünder später) mal Lerntempo (Wunderkind 1,5 bis stockend 0,65).
-- **Potenzial**: voll ab 10 Stärke Luft, darunter anteilig, am Potenzial 0 (Stärke = Gesamtwert). Dazu bremst wie bisher die Obergrenze jedes Attributs.
-- **Ausland und Pool** (`entwickleOhneKaderNeu`): dieselben Faktoren; im Ausland Training 10 Punkte plus Leistung nach Einsatzquote, dazu Zufall.
+- **Potenzial**: voll ab 8 Stärke Luft, darunter anteilig, am Potenzial 0 (Stärke = Gesamtwert). Dazu bremst wie bisher jedes einzelne Attribut nahe seiner Obergrenze (ab 10 Punkten Abstand, bei 1 Punkt nur noch 5 %; Leistung und Grundentwicklung gehen dann in Attribute mit Luft).
+- **Ausland und Pool** (`entwickleOhneKaderNeu`): dieselben Faktoren; im Ausland Training 7,5 Punkte plus Leistung nach Einsatzquote, dazu Zufall.
 
 Punkte sind die Summe der zwölf Attribute (12 = 1 Stärke).
 
 ## Messung 22.12. (Saison 1 nachgespielt, 584 Kaderspieler; Weltmodell 20 Saisons)
 
-- Bis 23 Jahre Ø +1,25 Stärke (vorher +1,54), davon Training 0,48, Leistung 0,60, Grundentwicklung 0,25 (vorher Talent 0,98, Training 0,54, Leistung netto 0,11).
-- 19-jähriger Blitz: viel Einsatz hart +4,8, mittel +4,0, leicht +3,5; wenig Einsatz hart +3,7, leicht +2,2. Mit nur 5 Stärke Luft zum Potenzial: hart +1,8.
-- Welt-Schnitt nach 20 Saisons 46,1 (vorher 46,1), nie über 78.
-- Saisonstart-Prognose gegen Nachspielen: Ø −0,29 gegen −0,31 Stärke, mittlere Abweichung 0,17 (98 Spieler).
-- Überschneidung: der MVS enthält selbst einen Einsatzanteil (Korrelation Rang und Einsätze 0,44).
+- Bis 23 Jahre Ø +1,57 Stärke (vorher +1,54), davon Training 0,72, Leistung 0,66, Grundentwicklung 0,29 (vorher Talent 0,98, Training 0,54, Leistung netto 0,11). 24 bis 29: +0,72 (vorher +0,94).
+- 19-jähriger Blitz: viel Einsatz hart +5,3, mittel +4,8, leicht +4,2; wenig Einsatz hart +4,9, leicht +2,9. Mit nur 5 Stärke Luft zum Potenzial: hart +2,5.
+- Welt-Schnitt nach 20 Saisons 46,3 (vorher 46,1), nie über 78.
+- Saisonstart-Prognose gegen Nachspielen: Ø −0,29 gegen −0,31 Stärke, mittlere Abweichung 0,17 (98 Spieler, Stand vor der Feinstellung).
+- Überschneidung: der MVS enthält selbst einen Einsatzanteil (Korrelation Rang und Einsätze 0,44); die Leistung bleibt bei 15 Einsätzen gedeckelt.
+- 24 bis 29 bleiben unter „alt“, weil viele nah am Potenzial sind und die Bremse dort wirkt.
 
 Werkzeug Weltmodell: `scripts/modell-wachstum-bremse-22-12.ts --variante neu --formel`.
