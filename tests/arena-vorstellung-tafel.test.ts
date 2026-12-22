@@ -11,6 +11,7 @@ import {
   VORSTELLUNG_FOOTBALL_SLOT_SKALA,
 } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
 import { berechneSlotAufschlag, resolveSlotRolesForDiscipline } from "@/lib/lineups/matchday-slot-roles";
+import { rollenName } from "@/lib/lineups/rollen-anzeige";
 
 /**
  * Tafel der Arena-Vorstellung (Rework 22.11.): Ausrichtung (eine Zeile = ein Slot), Pod, Leerzelle,
@@ -97,7 +98,7 @@ describe("Ausrichtung: eine Zeile = ein Slot", () => {
       });
       const tafel = baueVorstellungsTafel({ gameState: gs, teamIds: ["a", "b"], ownTeamId: "a", disciplineId: "hockey", matchdayId: MD, art: "duell" });
       expect(tafel.k).toBe(k);
-      expect(tafel.slots.map((s) => s.label)).toEqual(resolveSlotRolesForDiscipline("hockey", null, k).map((r) => r.label));
+      expect(tafel.slots.map((s) => s.label)).toEqual(resolveSlotRolesForDiscipline("hockey", null, k).map((r) => rollenName(r.label)));
       expect(tafel.teams.every((t) => t.zellen.length === k)).toBe(true);
     }
   });
@@ -144,7 +145,7 @@ describe("Vierergruppe (Pod)", () => {
     const tafel = baueVorstellungsTafel({ gameState: gs, teamIds: ["b", "c", "a", "d"], ownTeamId: "a", disciplineId: "battlefield", matchdayId: MD, art: "pod" });
     expect(tafel.teams.map((t) => t.teamId)).toEqual(["a", "b", "c", "d"]);
     expect(tafel.k).toBe(5);
-    expect(tafel.slots.map((s) => s.label)).toEqual(resolveSlotRolesForDiscipline("battlefield", null, 5).map((r) => r.label));
+    expect(tafel.slots.map((s) => s.label)).toEqual(resolveSlotRolesForDiscipline("battlefield", null, 5).map((r) => rollenName(r.label)));
     tafel.teams.forEach((t) => expect(t.zellen).toHaveLength(5));
     expect(tafel.teams[3]!.zellen[3]).toBeNull();
     expect(tafel.teams[3]!.zellen[4]?.name).toBe("D4");
