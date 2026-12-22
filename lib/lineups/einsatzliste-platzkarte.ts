@@ -1,0 +1,101 @@
+/**
+ * PLATZKARTE und FORMKARTEN-REIHEN der Einsatzliste (Umbau 22.12., Mockup `public/mockups/einsatzliste-neu-21-12.html`).
+ * Reine Anzeige: hier wird nichts gerechnet, was nicht schon gerechnet ist. Die Bausteine einer Platzkarte sind die Schritte
+ * aus `rechneArenaWert` (derselbe Wert, den die Karte vorher als „A …“ zeigte).
+ */
+import type { ArenaWertAufschluesselung, ArenaWertSchrittArt } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+
+export type BausteinId = "staerke" | "rolle" | "sonst" | ArenaWertSchrittArt;
+
+export type PlatzBaustein = {
+  id: BausteinId;
+  /** Kurzes Wort auf der Kachel. */
+  wort: string;
+  /** Beitrag in Stärke-Punkten; bei „staerke“ der Ausgangswert selbst. */
+  wert: number;
+  /** Ein Satz für den Hover. */
+  satz: string;
+};
+
+/** Diese fünf stehen immer auf der Karte (auch mit 0); alle anderen Schritte nur, wenn sie etwas ändern. */
+const IMMER: ReadonlySet<BausteinId> = new Set<BausteinId>(["staerke", "rolle", "form", "moral", "formkarte"]);
+const WORT: Partial<Record<BausteinId, string>> = { formkarte: "Karten", verletzung: "Verletzt" };
+/** Kleiner als das sieht man in einer Nachkommastelle nicht. */
+const SICHTBAR_AB = 0.05;
+/** Mehr Kacheln passen nicht in eine Reihe (Koordinator 22.12.). */
+export const HOECHSTENS_KACHELN = 6;
+/** Gehören zum Kapitän und stehen mit ihm in einer Kachel. */
+const KAPITAEN_TEILE: ReadonlySet<BausteinId> = new Set<BausteinId>(["kapitaenAusgleich", "saisonKapitaen"]);
+
+const plusMinus = (n: number) => `${n > 0.049 ? "+" : n < -0.049 ? "−" : "±"}${Math.abs(n).toFixed(1).replace(".", ",")}`;
+
+/** Fasst mehrere Kacheln zu einer zusammen; der Hover nennt jeden Posten. */
+function zusammengefasst(id: BausteinId, wort: string, teile: PlatzBaustein[]): PlatzBaustein {
+  return {
+    id,
+    wort,
+    wert: teile.reduce((s, b) => s + b.wert, 0),
+    satz: teile.map((b) => `${b.wort} ${plusMinus(b.wert)}: ${b.satz}`).join(" · "),
+  };
+}
+
+/** Höchstens sechs Kacheln: erst Binde und Ausgleich zum Kapitän, reicht das nicht, alle Zusatzposten zu „Sonst“. */
+function hoechstensSechs(liste: PlatzBaustein[]): PlatzBaustein[] {
+  if (liste.length <= HOECHSTENS_KACHELN) return liste;
+  let aus = liste;
+  const kapitaen = liste.find((b) => b.id === "kapitaen");
+  if (kapitaen) {
+    const teile = liste.filter((b) => b === kapitaen || KAPITAEN_TEILE.has(b.id));
+    if (teile.length > 1) {
+      const eins = zusammengefasst("kapitaen", kapitaen.wort, teile);
+      aus = liste.flatMap((b) => (b === kapitaen ? [eins] : teile.includes(b) ? [] : [b]));
+    }
+  }
+  if (aus.length <= HOECHSTENS_KACHELN) return aus;
+  const rest = aus.filter((b) => !IMMER.has(b.id));
+  return [...aus.filter((b) => IMMER.has(b.id)), zusammengefasst("sonst", "Sonst", rest)];
+}
+
+/** Deutscher Anzeigename in der Einsatzliste; der Spielplan im Spielstand führt „Time Trial“. */
+export function disziplinAnzeigeName(disciplineId: string, displayName: string): string {
+  return disciplineId === "time-trial" ? "Zeitfahren" : displayName;
+}
+
+/** Die große Zahl der Karte: Stärke im Slot (mit Rollenaufschlag), sonst der Arena-Wert. */
+export function platzZahl(a: ArenaWertAufschluesselung): number {
+  return a.rolle?.eignungImSlot ?? a.arenaWert;
+}
+
+/** Woraus die große Zahl besteht. Die Summe aller `wert` ergibt `platzZahl(a)`. */
+export function platzBausteine(a: ArenaWertAufschluesselung): PlatzBaustein[] {
+  const alle: PlatzBaustein[] = [
+    { id: "staerke", wort: "Stärke", wert: a.basis, satz: "Wie gut der Spieler die Disziplin grundsätzlich kann." },
+    { id: "rolle", wort: "Rolle", wert: a.rolle?.aufschlag ?? 0, satz: a.rolle?.text ?? "Keine Rollenpassung für diesen Platz." },
+    ...a.schritte.map((s) => ({ id: s.art as BausteinId, wort: WORT[s.art] ?? s.label, wert: s.delta, satz: s.text })),
+  ];
+  return hoechstensSechs(alle.filter((b) => IMMER.has(b.id) || Math.abs(b.wert) >= SICHTBAR_AB));
+}
+
+/** Farbreihenfolge der Formkarten (Chris 21.12. 18:34): Power, Speed, Mental, Social. */
+const FARB_RANG: Record<string, number> = { red: 0, green: 1, blue: 2, yellow: 3 };
+
+export type ReihenKarte = { farbe: string; wert: number; passt: boolean; spielerName: string };
+
+/**
+ * Zwei Reihen (Chris 21.12. 18:34): Pluskarten mit der Disziplinfarbe zuerst, Minuskarten mit der Disziplinfarbe ganz hinten;
+ * sonst Power, Speed, Mental, Social. Innerhalb einer Farbe der größere Betrag zuerst.
+ */
+export function formkartenReihen<T extends ReihenKarte>(karten: readonly T[]): { plus: T[]; minus: T[] } {
+  const ordne = (liste: T[], passendZuerst: boolean) =>
+    liste.sort(
+      (a, b) =>
+        (a.passt === b.passt ? 0 : a.passt === passendZuerst ? -1 : 1) ||
+        (FARB_RANG[a.farbe] ?? 9) - (FARB_RANG[b.farbe] ?? 9) ||
+        Math.abs(b.wert) - Math.abs(a.wert) ||
+        a.spielerName.localeCompare(b.spielerName, "de"),
+    );
+  return {
+    plus: ordne(karten.filter((k) => k.wert >= 0), true),
+    minus: ordne(karten.filter((k) => k.wert < 0), false),
+  };
+}
