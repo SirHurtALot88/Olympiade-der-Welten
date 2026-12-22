@@ -27,6 +27,8 @@ import { buildSponsorV4AxisTerms } from "@/lib/sponsor/sponsor-v4-axes";
 import { buildSponsorOfferModuleIds } from "@/lib/sponsor/sponsor-modules";
 import { SPONSOR_LEIH_BONUS } from "@/lib/sponsor/sponsor-leih-ziele";
 import { ligageldFuer, ligageldGilt } from "@/lib/resolve/ligageld";
+import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
+import { bewegungsPlaetze } from "@/lib/season/auf-abstieg";
 import { SPONSOR_BODEN, sponsorKurvenLeiter, sponsorSockelFuerStartrang } from "@/lib/sponsor/sponsor-liga-leiter";
 import { getLeagueOf, isLeagueSplitActive, type LeagueTier } from "@/lib/season/league-split";
 import { sponsorRangraumFuer } from "@/lib/sponsor/sponsor-rangmarke";
@@ -200,6 +202,11 @@ export function resetSponsorV3PrizeCurveCache(): void {
   prizeCurveCache.clear();
 }
 
+/** Zonenbreite der Sponsorleiter: dieselben Plaetze, um die in der Tabelle gespielt wird (3, mit Playoff 4). */
+export function sponsorZonenRaengeFuer(gameState: GameState): number {
+  return bewegungsPlaetze(aufstiegPlayoffFuer(gameState) === "neu");
+}
+
 /**
  * LIGA-SPLIT PR4: die Liga-Zugehoerigkeit, gegen die `sponsorKurvenLeiter` ihren Topf-Rabatt
  * (`SPONSOR_TOPF_FAKTOR_JE_LIGA`) und ihren Zonen-Term bemisst — `undefined`, solange der Split nicht
@@ -354,6 +361,7 @@ export function buildSponsorV3Terms(input: {
     salaryFactor,
     leagueTier,
     leagueSize,
+    zonenRaenge: sponsorZonenRaengeFuer(input.gameState),
   }).map((wert) => wert * wertFaktor);
   return buildSponsorV3TermsCore({
     baseLadder,
@@ -435,6 +443,8 @@ export function rerollSponsorV3TermsForNewSeason(
      * Rangraum nach, in dem er unterschrieben wurde, statt ihn nebenbei umzubauen.
      */
     leagueSize?: number;
+    /** Breite der Auf-/Abstiegszone der neuen Saison (`sponsorZonenRaengeFuer`); weggelassen: 3. */
+    zonenRaenge?: number;
   },
 ): SponsorV3ContractTerms {
   if (!terms.curveShape) {
@@ -518,6 +528,7 @@ export function rerollSponsorV3TermsForNewSeason(
     salaryFactor: input.newSalaryFactor,
     leagueTier: input.leagueTier,
     leagueSize,
+    zonenRaenge: input.zonenRaenge,
   }).map((wert) => wert * wertFaktor);
   const multiplier = getSponsorTermMultiplier(input.contractYear);
   // Erosion NUR auf den Wertungsanteil (Wert oberhalb des Sockels) — der Sockel selbst bleibt exakt

@@ -444,7 +444,9 @@ export default function ArenaHudErlebnis({
   wiedergabe = null,
   onQuickSim,
   quickSimLaeuft = false,
+  eigenerAnlass = null,
 }: {
+  eigenerAnlass?: { klein: string; titel: string; text: string } | null;
   /** Der Container, in den der Host den Motor einhaengt (`containerRef`). */
   container: HTMLElement | null;
   gameState: GameState;
@@ -2248,6 +2250,7 @@ export default function ArenaHudErlebnis({
       leistungSlot={<div className="oly-hud-erlebnis ohe-slot"><div className="bb">{leistungBlatt}</div></div>}
       zfEndstand={stand.zf ? <div className="oly-hud-erlebnis ohe-slot zfend">{zfTabelleNode({ ende: true, kette: zfEndOben, titel: <>Endstand{zfTeamSieger ? <> · {zfTeamSieger} {de1(stand.zf.seiten[0])} : {de1(stand.zf.seiten[1])}</> : null}</> })}</div> : null}
       gebuchtZeigen={wiedergabe !== "heute"}
+      eigenerAnlass={eigenerAnlass}
     />
   ) : null;
 

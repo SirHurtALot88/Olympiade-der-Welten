@@ -29,8 +29,8 @@ describe("aufstieg-playoff: Stempel und Rueckweg", () => {
     }
   });
 
-  it("Schalter: leer = alt (Standard), neu/an = neu, alt/aus = alt", () => {
-    expect(aufstiegPlayoffSchalter()).toBe("alt");
+  it("Schalter: leer = neu (Standard seit 22.12.), alt/aus = alt", () => {
+    expect(aufstiegPlayoffSchalter()).toBe("neu");
     process.env.OLY_AUFSTIEG_PLAYOFF = "neu";
     expect(aufstiegPlayoffSchalter()).toBe("neu");
     process.env.OLY_AUFSTIEG_PLAYOFF = "aus";
@@ -44,9 +44,10 @@ describe("aufstieg-playoff: Stempel und Rueckweg", () => {
     expect(stempleAufstiegPlayoff(gs)).toBe(gs);
   });
 
-  it("ohne Schalter: alt, auch im neuen Spiel", () => {
+  it("ohne Schalter: neu im neuen Spiel; ein laufender Spielstand ohne Stempel bleibt alt", () => {
+    expect(aufstiegPlayoffFuer(spielstand(["md-1"]))).toBe("alt");
     const gs = stempleAufstiegPlayoff(spielstand());
-    expect(aufstiegPlayoffFuer(gs)).toBe("alt");
+    expect(aufstiegPlayoffFuer(gs)).toBe("neu");
   });
 
   it("laufender Spielstand: die Regel greift erst ab dem naechsten Saisonwechsel, nie mitten in der Saison", () => {

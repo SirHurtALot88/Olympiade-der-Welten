@@ -589,13 +589,24 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
                         <div className="sfe-po-spiele">
                           {p.ergebnis?.spiele.map((s) => (
                             <span key={s.disziplinId}>
-                              {gameState.disciplines.find((d) => d.id === s.disziplinId)?.name ?? s.disziplinId} <b>{feier.zeilen.find((x) => x.teamId === s.siegerTeamId)?.teamCode ?? s.siegerTeamId}</b>
+                              {gameState.disciplines.find((d) => d.id === s.disziplinId)?.name ?? s.disziplinId} <b>{s.siegerTeamId ? (feier.zeilen.find((x) => x.teamId === s.siegerTeamId)?.teamCode ?? s.siegerTeamId) : "Remis"}</b>
                             </span>
                           ))}
                         </div>
                       </div>
                     );
                   })}
+                </div>
+                <div className="sfe-po-folge" data-testid="rueckblick-playoff-folge">
+                  {([["Auf", "sfe-plus", feier.aufsteiger], ["Ab", "sfe-minus", feier.absteiger], ["Gerettet", "", feier.playoff.filter((d) => d.siegerTeamId === d.liga1TeamId).map((d) => d.liga1TeamId)]] as const).map(([titel, farbe, ids]) => (
+                    <p key={titel}>
+                      <span className={farbe}>{titel}</span>
+                      {ids.length === 0 ? <small>niemand</small> : null}
+                      {wappen([...ids]).map((z) => (
+                        <b key={z.teamId} className={z.teamId === viewerTeamId ? "sfe-po-ich" : undefined} title={z.teamName}>{z.teamCode}</b>
+                      ))}
+                    </p>
+                  ))}
                 </div>
               </div>
             ) : (

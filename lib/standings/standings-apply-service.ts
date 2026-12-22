@@ -16,7 +16,7 @@ import {
 import { schalteAlleLeihgabenNachTabelle } from "@/lib/sponsor/sponsor-rangmarke";
 import { zieheSaisonstandGuvNachSpieltag } from "@/lib/finance/season-guv-nachbuchung";
 import { zieheSaisonstandPunkteNach } from "@/lib/standings/saisonstand-punkte-nachbuchung";
-import { schreibePlayoffErgebnisFest } from "@/lib/season/league-movement-service";
+import { erstellePlayoffSerie } from "@/lib/season/playoff-anlegen";
 
 export const STANDINGS_APPLY_CONFIRM_TOKEN = "APPLY_LOCAL_STANDINGS";
 
@@ -405,11 +405,11 @@ function writeLocalStandingsApply(input: {
   // Spieltag zu lang gewirkt. Ohne Leihgaben im Spielstand gibt die Funktion ihn unveraendert
   // zurueck — dieser Schritt ist fuer jeden Save ohne Sponsor-Gebaeude ein No-op.
   const fertig = refreshTeamObjectiveState(schalteAlleLeihgabenNachTabelle(korrigierterGameState));
-  // AUFSTIEG_PLAYOFF (22.12.): mit der Tabelle des letzten Spieltags stehen die Duelle fest und werden festgeschrieben.
+  // AUFSTIEG_PLAYOFF (22.12.): mit der Tabelle des letzten Spieltags stehen die Duelle fest; gespielt werden sie in der Arena.
   const letzterSpieltag = fertig.season.matchdayIds[fertig.season.matchdayIds.length - 1];
   input.persistence.saveSingleplayerState(
     save.saveId,
-    input.preview.scope.matchdayId === letzterSpieltag ? schreibePlayoffErgebnisFest(fertig) : fertig,
+    input.preview.scope.matchdayId === letzterSpieltag ? erstellePlayoffSerie(fertig) : fertig,
   );
 
   return auditLog;

@@ -12,8 +12,8 @@
  * Die Mechanik liegt auf dem gemeinsamen Kern (lib/resolve/regel-stempel-kern.ts).
  *
  * SCHALTER `OLY_AUFSTIEG_PLAYOFF` (Server):
- *   nicht gesetzt | "alt" | "aus" | "0"   alte Regel (Standard), einfacher Tausch von je 3 Teams
- *   "neu" | "an"                          neue Regel, im laufenden Spielstand ab dem naechsten Saisonwechsel
+ *   nicht gesetzt | "neu" | "an"          neue Regel (Standard), im laufenden Spielstand ab dem naechsten Saisonwechsel
+ *   "alt" | "aus" | "0"                   alte Regel, einfacher Tausch von je 3 Teams
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
@@ -24,8 +24,8 @@ export type AufstiegPlayoffWechsel = RegelWechsel<AufstiegPlayoff>;
 
 export type AufstiegPlayoffStempel = RegelStempel<AufstiegPlayoff>;
 
-/** Standard "alt", bis die Duelle in der Arena spielbar sind (Chris 22.12.: „playoffs auch in der arena sichtbar machen“). */
-export const AUFSTIEG_PLAYOFF_VORGABE: AufstiegPlayoff = "alt";
+/** Standard "neu", seit die Duelle in der Arena spielbar sind (Chris 22.12.: „playoffs auch in der arena sichtbar machen“). */
+export const AUFSTIEG_PLAYOFF_VORGABE: AufstiegPlayoff = "neu";
 
 const kern = definiereRegelStempel<AufstiegPlayoff>({
   feld: "aufstiegPlayoff",
