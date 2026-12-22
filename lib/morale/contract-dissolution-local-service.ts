@@ -1,4 +1,5 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import {
   acceptContractDissolution,
@@ -36,6 +37,14 @@ function buildOffers(gameState: GameState, saveId: string, seasonId: string, tea
     seasonId,
     saveId,
     moraleByPlayerId: buildTeamMoraleMap(gameState, teamId),
+  }).map((offer) => {
+    // Der Grund fuer die Anzeige: die zwei staerksten Abzuege derselben Einschaetzung, aus der auch die Moral kommt.
+    const gruende = (assessPlayerMorale({ gameState, playerId: offer.playerId, teamId })?.reasons ?? [])
+      .filter((reason) => reason.valueDelta < 0)
+      .sort((left, right) => left.valueDelta - right.valueDelta)
+      .slice(0, 2)
+      .map((reason) => reason.label);
+    return { ...offer, gruende };
   });
 }
 

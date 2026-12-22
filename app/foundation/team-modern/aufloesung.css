@@ -1,0 +1,108 @@
+/*
+ * „Spieler will weg“: die Karte steht nur bei offenen Angeboten. Sie ist bewusst flach (Titel links, die Spieler nebeneinander),
+ * damit die Kaderkarten darunter auch bei 1920x1080 ganz bleiben und die Seite nicht scrollt.
+ */
+.tsm .tsa {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  margin: calc(0.6 * var(--tsu)) calc(0.8 * var(--tsu)) 0;
+  border: 1px solid var(--bc-gold);
+  border-radius: var(--bc-r);
+  background: var(--bc-flaeche);
+  overflow: hidden;
+}
+.tsa-kopf {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(0.2 * var(--tsu));
+  width: calc(12 * var(--tsu));
+  padding: 0 calc(0.9 * var(--tsu));
+  border-right: 1px solid var(--bc-linie);
+}
+.tsa-kopf h3 {
+  margin: 0;
+  font: 400 calc(1.19 * var(--tsu))/1.1 var(--bc-haus);
+  color: var(--bc-gold);
+}
+.tsa-kopf span {
+  font-size: calc(0.72 * var(--tsu));
+  line-height: 1.3;
+  color: var(--bc-stumm);
+}
+.tsa-liste {
+  flex: 1;
+  min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(42 * var(--tsu)), 1fr));
+  max-height: calc(14 * var(--tsu));
+  overflow-y: auto;
+}
+.tsa-zeile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.7fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(0.7 * var(--tsu));
+  padding: calc(0.3 * var(--tsu)) calc(0.8 * var(--tsu));
+  border-bottom: 1px solid var(--bc-linie);
+  border-right: 1px solid var(--bc-linie);
+  font-size: calc(0.82 * var(--tsu));
+}
+.tsa-bild {
+  position: relative;
+  width: calc(4.2 * var(--tsu));
+  height: calc(4.2 * var(--tsu));
+  border-radius: calc(0.4 * var(--tsu));
+  overflow: hidden;
+  background: var(--bc-flaeche-3);
+  display: grid;
+  place-items: center;
+}
+.tsa-bild img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tsa-bild i {
+  font-style: normal;
+  color: var(--bc-stumm);
+}
+.tsa-wer,
+.tsa-geld {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.tsa-wer b {
+  font-size: 1.3em;
+}
+.tsa-nein {
+  color: var(--bc-leise);
+}
+.tsa-geld small {
+  color: var(--bc-stumm);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tsa-geld strong {
+  font-size: 1.7em;
+  line-height: 1.1;
+  color: var(--bc-gold);
+}
+.tsa-warn {
+  color: var(--bc-acht);
+  font-weight: 600;
+}
+.tsa-knoepfe {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.35 * var(--tsu));
+}

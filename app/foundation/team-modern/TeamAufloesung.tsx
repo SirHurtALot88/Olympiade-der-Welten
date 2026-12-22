@@ -1,0 +1,102 @@
+"use client";
+
+/**
+ * „Spieler will weg“ (22.12.): die Angebote zur Vertragsaufloesung. Die Karte steht nur da, wenn wirklich jemand gehen will; ohne Angebot rendert sie nichts.
+ * Preise rechnet der Server (`/api/contracts/dissolution`), hier wird nur gezeigt. Jede Folge, die hier steht, hat der Code auch.
+ */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import { NamenLink } from "@/components/foundation/broadcast";
+import type { ContractDissolutionOffer } from "@/lib/morale/contract-dissolution-service";
+import { pronomen } from "@/lib/text/pronomen";
+import type { GameState } from "@/lib/data/olyDataTypes";
+
+import { de } from "../transfermarkt-modern/tm-format";
+import "./aufloesung.css";
+
+export type TeamAufloesungProps = {
+  gameState: GameState;
+  angebote: readonly ContractDissolutionOffer[];
+  beschaeftigt: string | null;
+  portraitVon: (playerId: string) => { src: string | null; initials: string } | null;
+  onEntscheiden: (playerId: string, entscheidung: "accepted" | "declined") => void;
+  onOpenSpieler: (playerId: string) => void;
+};
+
+export default function TeamAufloesung({ gameState, angebote, beschaeftigt, portraitVon, onEntscheiden, onOpenSpieler }: TeamAufloesungProps) {
+  if (angebote.length === 0) return null;
+  return (
+    <section className="tsa" data-testid="team-aufloesung">
+      <div className="tsa-kopf">
+        <h3>{angebote.length === 1 ? "Ein Spieler will weg" : `${angebote.length} Spieler wollen weg`}</h3>
+        <span>Ohne Entscheidung bleibt alles, wie es ist.</span>
+      </div>
+      <ul className="tsa-liste">
+        {angebote.map((angebot) => {
+          const spieler = gameState.players.find((p) => p.id === angebot.playerId) ?? null;
+          const pr = pronomen(spieler);
+          const portrait = portraitVon(angebot.playerId);
+          const rest = Math.max(0, angebot.remainingContractLength - 1);
+          const zuWenig = angebot.kasseReicht === false;
+          const netto = angebot.salePrice - angebot.payableBuyout;
+          const kostet = angebot.ohneMarktwert || netto < 0;
+          const laeuft = beschaeftigt === angebot.playerId;
+          const Er = `${pr.er.slice(0, 1).toUpperCase()}${pr.er.slice(1)}`;
+          return (
+            <li key={angebot.playerId} className="tsa-zeile" data-testid="team-aufloesung-zeile" data-player-id={angebot.playerId}>
+              <span className="tsa-bild" aria-hidden="true">
+                {portrait?.src ? <OptimizedMediaImage src={portrait.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
+                <i>{portrait?.initials ?? angebot.playerName.slice(0, 1)}</i>
+              </span>
+              <div className="tsa-wer">
+                <b>
+                  <NamenLink onOpen={() => onOpenSpieler(angebot.playerId)} titel={`${angebot.playerName} · Spielerprofil öffnen`} testId="team-aufloesung-name">
+                    {angebot.playerName}
+                  </NamenLink>
+                </b>
+                <span>
+                  Noch {rest} {rest === 1 ? "Saison" : "Saisons"} Vertrag nach dieser
+                  {angebot.previouslyDeclined ? " · fragt erneut" : ""}
+                  {angebot.gruende?.length ? ` · Grund: ${angebot.gruende.join(", ")}` : ""}
+                </span>
+                <span className="tsa-nein">
+                  Ablehnen: {Er} bleibt{angebot.moralSinkt ? ", wird noch unzufriedener" : ""} und darf nächste Saison erneut fragen.
+                </span>
+              </div>
+              <div className="tsa-geld">
+                <small>{kostet ? "Auflösen kostet dich" : "Auflösen bringt dir"}</small>
+                <strong className="bc-t">{de(Math.abs(angebot.ohneMarktwert ? angebot.payableBuyout : netto))} C</strong>
+                <span>
+                  {angebot.ohneMarktwert
+                    ? `Kein Erlös. ${Er} erlässt ${de(angebot.waivedBuyout)} von ${de(angebot.openBuyout)} C Restgehalt.`
+                    : `Preis ${de(angebot.salePrice)} C minus ${de(angebot.payableBuyout)} C Restgehalt.`}
+                </span>
+                {zuWenig ? <span className="tsa-warn" data-testid="team-aufloesung-kasse">Deine Kasse reicht dafür nicht.</span> : null}
+              </div>
+              <div className="tsa-knoepfe">
+                <button
+                  type="button"
+                  className="tsm-knopf haupt"
+                  disabled={beschaeftigt != null || zuWenig}
+                  title={zuWenig ? "Die Kasse reicht nicht" : `${Er} verlässt das Team sofort`}
+                  onClick={() => onEntscheiden(angebot.playerId, "accepted")}
+                  data-testid="team-aufloesung-annehmen"
+                >
+                  {laeuft ? "…" : "Auflösen"}
+                </button>
+                <button
+                  type="button"
+                  className="tsm-knopf"
+                  disabled={beschaeftigt != null}
+                  onClick={() => onEntscheiden(angebot.playerId, "declined")}
+                  data-testid="team-aufloesung-ablehnen"
+                >
+                  Ablehnen
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

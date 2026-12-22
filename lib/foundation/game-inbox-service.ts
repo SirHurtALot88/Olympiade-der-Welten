@@ -435,7 +435,7 @@ function buildContractDissolutionInboxTasks(input: {
       severity: "warning",
       title: offers.length === 1 ? `${pronomen(input.gameState.players.find((p) => p.id === offers[0].playerId)).nomen} will ${pronomen(input.gameState.players.find((p) => p.id === offers[0].playerId)).sein("en")} Vertrag auflösen` : `${offers.length} Spieler wollen ihren Vertrag auflösen`,
       description: offers[0].ohneMarktwert
-        ? `${shown}${rest}. Annehmen bringt keinen Erlös und kostet den nicht erlassenen Rest (zusammen ${offers.reduce((summe, offer) => summe + offer.payableBuyout, 0).toFixed(2)} C); ablehnen kostet den Spieler weiter Moral.`
+        ? `${shown}${rest}. Annehmen bringt keinen Erlös und kostet den nicht erlassenen Rest (zusammen ${offers.reduce((summe, offer) => summe + offer.payableBuyout, 0).toFixed(1).replace(".", ",")} C).${offers.some((offer) => offer.moralSinkt) ? " Ablehnen kostet Moral." : ""}`
         : `${shown}${rest}. Annehmen bringt den vollen Verkaufspreis und spart den Buyout; ablehnen kostet den Spieler weiter Moral.`,
       targetView: "teams",
       targetParams: { team: input.team.teamId },

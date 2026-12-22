@@ -75,6 +75,13 @@ describe("Vertragsaufloesung ohne Marktwert", () => {
     expect(danach.seasonState.contractDissolutions).toBeUndefined();
   });
 
+  it("sagt 'wird noch unzufriedener' nur, wenn es eine gespeicherte Moral gibt, die sinken kann", () => {
+    const ohne = spielstand({ neu: true });
+    expect(angebot(ohne).moralSinkt).toBe(false);
+    const mit = { ...(ohne as object), playerMoraleState: [{ playerId: "p1", teamId: "C-C", morale: 25 }] } as never;
+    expect(angebot(mit).moralSinkt).toBe(true);
+  });
+
   it("KI rechnet mit dem neuen Betrag und nimmt auch bei geplantem Verkauf nicht blind an", () => {
     const basis = {
       marketValue: 30,

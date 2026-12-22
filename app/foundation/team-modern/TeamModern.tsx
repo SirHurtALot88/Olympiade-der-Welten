@@ -22,6 +22,7 @@ import { transferImmerAktiv, vertragsFensterLiegtVoraus } from "@/lib/market/vor
 import { contractShapeLabel } from "@/lib/foundation/contract-shape-label";
 import type { LeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
+import type { ContractDissolutionOffer } from "@/lib/morale/contract-dissolution-service";
 import {
   describePlayerStarTier,
   getPlayerStarTier,
@@ -52,6 +53,7 @@ import { de } from "../transfermarkt-modern/tm-format";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import KaderLandkarte from "./KaderLandkarte";
+import TeamAufloesung from "./TeamAufloesung";
 import TeamDepthChart from "./TeamDepthChart";
 import TeamEinsaetze from "./TeamEinsaetze";
 import TeamKopf, { TeamDach, type TeamReiterId } from "./TeamKopf";
@@ -160,6 +162,10 @@ export type TeamModernProps = {
   onTrainingModus?: (playerId: string, modus: "leicht" | "mittel" | "hart") => void;
   /** Forderungen (O21): Trainingswunsch ablehnen (Postfach-Meldung erledigen; der Wunsch bleibt bestehen). */
   onForderungAblehnen?: (playerId: string) => void;
+  /** Spieler, die ihren Vertrag aufloesen wollen (`/api/contracts/dissolution`); leer: keine Karte. */
+  aufloesungen?: readonly ContractDissolutionOffer[];
+  aufloesungBeschaeftigt?: string | null;
+  onAufloesungEntscheiden?: (playerId: string, entscheidung: "accepted" | "declined") => void;
   /** Der angemeldete Besitzer (`effectiveActiveOwnerId`): bestimmt, welche Kassen die Liga-Ansicht exakt zeigt (Nebel-Kasse). */
   viewerOwnerId?: string | null;
 };
@@ -865,6 +871,25 @@ export default function TeamModern(props: TeamModernProps) {
           darfVerwalten,
         )}
       />
+
+      {darfVerwalten && (reiterTab === "roster" || reiterTab === "contracts") && props.onAufloesungEntscheiden ? (
+        <TeamAufloesung
+          gameState={gameState}
+          angebote={(props.aufloesungen ?? []).filter((angebot) => angebot.teamId === selectedTeam.teamId)}
+          beschaeftigt={props.aufloesungBeschaeftigt ?? null}
+          portraitVon={(playerId) => {
+            const r = rows.find((x) => x.player.id === playerId);
+            if (!r) return null;
+            const model = props.getPlayerPortraitModel(r.player);
+            return { src: model.thumbSrc ?? model.src, initials: model.initials };
+          }}
+          onEntscheiden={props.onAufloesungEntscheiden}
+          onOpenSpieler={(playerId) => {
+            const r = rows.find((x) => x.player.id === playerId);
+            void props.openPlayerDrawerById(playerId, r?.entry.id);
+          }}
+        />
+      ) : null}
 
       <div className="tsm-koerper">
         {reiterTab === "roster" ? (

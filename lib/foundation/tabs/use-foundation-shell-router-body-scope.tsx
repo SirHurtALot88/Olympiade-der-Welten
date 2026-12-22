@@ -7697,6 +7697,8 @@ export function useFoundationShellRouterBodyScope({
       item.playerId ??
       (typeof item.targetParams.player === "string" ? item.targetParams.player : null);
     if (targetView === "teams") {
+      // Die Meldung meint ihr Team, auch wenn zuletzt ein fremdes angesehen wurde.
+      if (navigationTeamId) setSelectedTeamId(navigationTeamId);
       if (panel === "contracts") {
         setSelectedTeamDetailTab("contracts");
       } else {

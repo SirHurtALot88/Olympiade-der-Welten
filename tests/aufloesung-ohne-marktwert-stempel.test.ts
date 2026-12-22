@@ -80,12 +80,12 @@ describe("aufloesungOhneMarktwert: Stempel, nur neue Spiele, Rueckweg", () => {
   it("Rueckweg mitten in der Saison: Gebuchtes bleibt neu, ab dem naechsten Spieltag alt; danach wieder neu", () => {
     const gs = stempleAufloesungOhneMarktwertNeuesSpiel(spielstand());
     process.env.OLY_AUFLOESUNG_OHNE_MARKTWERT = "alt";
-    const zurueck = stempleAufloesungOhneMarktwert({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "season-1-md-1" }] } } as never);
+    const zurueck = stempleAufloesungOhneMarktwert({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "season-1-md-1" }] } } as unknown as GameState);
     expect(aufloesungOhneMarktwertFuer(zurueck, "season-1-md-1")).toBe("neu");
     expect(aufloesungOhneMarktwertFuer(zurueck, "season-1-md-2")).toBe("alt");
     expect(zurueck.seasonState.aufloesungOhneMarktwert?.ursprung).toBe("neu");
     delete process.env.OLY_AUFLOESUNG_OHNE_MARKTWERT;
-    const wieder = stempleAufloesungOhneMarktwert({ ...zurueck, seasonState: { ...zurueck.seasonState, matchdayResults: [...zurueck.seasonState.matchdayResults, { seasonId: "season-1", matchdayId: "season-1-md-2" }] } } as never);
+    const wieder = stempleAufloesungOhneMarktwert({ ...zurueck, seasonState: { ...zurueck.seasonState, matchdayResults: [...(zurueck.seasonState.matchdayResults ?? []), { seasonId: "season-1", matchdayId: "season-1-md-2" }] } } as unknown as GameState);
     expect(aufloesungOhneMarktwertFuer(wieder, "season-1-md-2")).toBe("alt");
     expect(aufloesungOhneMarktwertFuer(wieder, "season-1-md-3")).toBe("neu");
   });

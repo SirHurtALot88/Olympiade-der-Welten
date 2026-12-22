@@ -75,6 +75,10 @@ export type ContractDissolutionOffer = {
   ohneMarktwert?: boolean;
   /** `false`, wenn die Kasse den zahlbaren Rest nicht traegt (nur mit `ohneMarktwert`): dann bleibt der Spieler. */
   kasseReicht?: boolean;
+  /** Senkt eine Ablehnung wirklich die Moral? Nur mit gespeicherter Moral-Zeile (siehe `declineContractDissolution`). */
+  moralSinkt?: boolean;
+  /** Die staerksten Gruende der Unzufriedenheit, fuer die Anzeige (vom Lese-Dienst ergaenzt). */
+  gruende?: string[];
 };
 
 export type ContractDissolutionRecord = {
@@ -192,6 +196,7 @@ export function buildContractDissolutionOffers(input: OfferInput): ContractDisso
       waiverShare: priced.waiverShare,
       remainingContractLength: rosterEntry.contractLength ?? 0,
       previouslyDeclined: zuvorAbgelehnt,
+      moralSinkt: (input.gameState.playerMoraleState ?? []).some((entry) => entry.playerId === player.id && entry.teamId === input.teamId && entry.morale !== 0),
       ...(priced.ohneMarktwert
         ? { ohneMarktwert: true, kasseReicht: aufloesungKasseReicht(input.gameState, input.teamId, priced.payableBuyout) }
         : {}),
