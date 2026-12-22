@@ -12,6 +12,7 @@ import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import type { AngebotVorgangRecord, GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_QUELLE, ANGEBOT_STATUS_TEXT, angebotGrundText, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
+import { resolveOpenBuyoutCostForRoster } from "@/lib/market/transfermarkt-sell-proceeds";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { naechstesVerkaufsFenster, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
 import { konkurrenzAngebot, konkurrenzSatz, type Konkurrenz } from "@/lib/market/konkurrenz";
@@ -49,13 +50,21 @@ function wechselTermin(gameState: GameState): string {
   return `im Fenster ${VORMERK_FENSTER_ZU[naechstesVerkaufsFenster(gameState)]}`;
 }
 
-/** „Gekauft für 12,0 C: 3,3 C Gewinn.“ — Ablöse gegen den Kaufpreis dieses Kaderplatzes; leer ohne Kaufpreis. */
+/** Was beim Verkauf noch vom Betrag abgeht (nur wo das Gehalt nicht je Spieltag gebucht wird, sonst 0). */
+function restgehalt(gameState: GameState, angebot: AngebotVorgangRecord): number {
+  const platz = gameState.rosters.find((r) => r.id === angebot.activePlayerId);
+  return platz ? Math.round(resolveOpenBuyoutCostForRoster({ rosterEntry: platz, gameState }) * 10) / 10 : 0;
+}
+
+/** „Gekauft für 12,0 C: 3,3 C Gewinn.“ — was in die Kasse kommt, gegen den Kaufpreis dieses Kaderplatzes; leer ohne Kaufpreis. */
 function gewinnSatz(gameState: GameState, angebot: AngebotVorgangRecord): string {
   const kauf = gameState.rosters.find((r) => r.id === angebot.activePlayerId)?.purchasePrice;
   if (kauf == null || !(kauf > 0)) return "";
-  const diff = Math.round((angebot.betrag - kauf) * 10) / 10;
-  if (diff === 0) return `Gekauft für ${zahl(kauf)} C: du bekommst genau das zurück.`;
-  return `Gekauft für ${zahl(kauf)} C: ${zahl(Math.abs(diff))} C ${diff > 0 ? "Gewinn" : "Verlust"}.`;
+  const ab = restgehalt(gameState, angebot);
+  const vorweg = ab > 0 ? `Davon gehen ${zahl(ab)} C Restgehalt ab. ` : "";
+  const diff = Math.round((angebot.betrag - ab - kauf) * 10) / 10;
+  if (diff === 0) return `${vorweg}Gekauft für ${zahl(kauf)} C: du bekommst genau das zurück.`;
+  return `${vorweg}Gekauft für ${zahl(kauf)} C: ${zahl(Math.abs(diff))} C ${diff > 0 ? "Gewinn" : "Verlust"}.`;
 }
 
 /** Mein Angebot liegt noch beim Klub, aber ein anderer ist auch dran: das ist eine Aufgabe (Handeln), nicht nur Info. */
@@ -127,7 +136,7 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
       gegenVorschlag: Math.round(Math.max(marktwert, angebot.betrag * 1.1) * 10) / 10,
       marktwert,
       kaderWarnung: warnung,
-      ...(vermittler ? { vermittler: true, gewinnText: gewinn, wann } : {}),
+      ...(vermittler ? { vermittler: true, gewinnText: gewinn, wann, kassePlus: Math.round((angebot.betrag - restgehalt(input.gameState, angebot)) * 10) / 10 } : {}),
       kaeufer,
       verkaeufer,
       spieler: name,
