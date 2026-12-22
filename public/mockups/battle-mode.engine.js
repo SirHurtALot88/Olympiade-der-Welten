@@ -50088,7 +50088,9 @@
 
     // ZUGLISTE rechts vom Brett -- die letzten vier Zugpaare wie auf einem Partieformular. 22.12.: eigene dunkle Tafel
     // (grau auf Sand war nicht lesbar), zwei Spalten statt acht Zeilen, damit sie ueber dem Kopf von Schwarz endet.
-    const zlX=bx+bw+34, zlY=by-14, zlB=150, zlZeile=15;
+    // Oben auf Hoehe der Uhren (nicht am Tisch): auch mit vier Zeilen bleibt Abstand zum Kopf grosser Figuren (Fuss bei by+bw*0.55)
+    // und zu den Punkte-Einblendungen darueber (ab by+bw*0.55-60).
+    const zlX=bx+bw+34, zlY=by-56, zlB=150, zlZeile=15;
     const zlErste=Math.max(0,Math.ceil(halb/2)-4);
     // Die Tafel ist nur so hoch wie die gezeigten Zugpaare.
     const zlHoehe=8+zlZeile*(Math.ceil(halb/2)-zlErste);
