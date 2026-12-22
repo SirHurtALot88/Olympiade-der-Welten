@@ -9,7 +9,7 @@ Die Zahlen „16 hier, 14 dort“ aus früheren Nachrichten sind grobe Richtwert
 - Eine Rechenstelle: `lib/market/erwarteter-kader.ts`. Erwarteter Kader = heutiger Kader − zugesagte Abgänge (Verkauf vorgemerkt, angenommenes Angebot, Auslandsangebot, Vorvertrag) + zugesagte bzw. vorgemerkte Zugänge. Vermittler-Aufträge sind unsicher und zählen beim Minimum als Abgang.
 - **Minimum bei der Zusage:** Eine KI (auch Ausland und delegierte Transfers) darf bis zum Wechsel **einen** Platz offen haben (`KI_OFFENE_LUECKEN`), also aus 12 einen abgeben und später nachkaufen, aber keinen zweiten. Wer als Mensch selbst entscheidet, wird nie gesperrt, sondern gewarnt.
 - **Höchstkader** (16, darüber nur Spieler bis 23 bis 18) rechnet ebenfalls auf den Kader am Wechseltag: KI-Gebote, Vorvertrag, Vollzug.
-- **Vollzugstag:** Ein voller Käufer, der im selben Fenster abgibt, scheitert nicht an der Buchungsreihenfolge: Das Angebot kommt nach seinem Verkauf noch einmal dran, Kauf-Vormerkungen und Auslandsverkäufe über einen Nachlauf. Danach füllt sich das Ausland auf den Mindestkader auf.
+- **Vollzugstag:** Die Buchungsreihenfolge kippt keinen Wechsel. Wer im selben Fenster abgibt und dessen Kauf am vollen Kader oder am Geld (Kasse, Vorstandstopf, Gehalt) hängt, kommt nach seinem Verkauf noch einmal dran; reicht es auch dann nicht, scheitert der Kauf mit diesem Grund. Kauf-Vormerkungen und Auslandsverkäufe laufen über einen Nachlauf, danach füllt sich das Ausland auf den Mindestkader auf.
 - **Sofortige Abgänge** (Vertrag auflösen) bleiben unverändert.
 
 ## Wenn nach dem Fenster zu wenige da sind
