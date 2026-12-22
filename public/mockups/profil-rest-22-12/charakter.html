@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Spielerprofil · Charakter · Mockup 22.12.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MOCKUP, kein Spielcode. Reiter „Charakter" im Spielerprofil, neues Format (22.12.). Kopf aus rahmen.js (PR 3090).
+  Die Seite beantwortet: Wie tickt dieser Mensch, wie geht es ihm, und mit wem in der Kabine kann er?
+  Schalter: ?fall=s1 (eigene Spielerin, Saison 1 nach Spieltag 4) | fremd (Spielerin eines anderen Klubs: nur der Begriff, nie eine Zahl)
+  Die neun Werte, Begriffe und Wesenszüge sind mit der Matrix des Spiels aus den echten Spielerdaten gerechnet. Moral, Beziehungen und
+  Wünsche sind Beispielwerte. Was es im Spiel gibt und was fehlt: docs/design/profil-rest-22-12.md.
+-->
+<link rel="stylesheet" href="basis.css">
+<link rel="stylesheet" href="rahmen.css">
+<link rel="stylesheet" href="profil.css">
+<link rel="stylesheet" href="charakter.css">
+</head>
+<body>
+<script src="basis.js"></script>
+<script src="rahmen.js"></script>
+<script src="profil.js"></script>
+<script>
+const FALL = P.get("fall") === "fremd" ? "fremd" : "s1";
+const W9 = WERTE9.map(([, n]) => n);
+const kaderSchnitt9 = W9.map((_, i) => schnitt(KADER.map((s) => AKTE[s.n].c[i])));
+const rang9 = (n, i) => 1 + KADER.filter((s) => AKTE[s.n].c[i] > AKTE[n].c[i]).length;
+const abstand = (a, b) => schnitt(AKTE[a].c.map((x, i) => Math.abs(x - AKTE[b].c[i])));
+const groessterUnterschied = (a, b) => { let k = 0; AKTE[a].c.forEach((x, i) => { if (Math.abs(x - AKTE[b].c[i]) > Math.abs(AKTE[a].c[k] - AKTE[b].c[k])) k = i; }); return k; };
+const stufeBez = (v) => v <= -60 ? "Erzfeind" : v <= -30 ? "Rivale" : v <= -10 ? "Reibung" : v < 10 ? "Fremd" : v < 30 ? "Bekannter" : v < 60 ? "Freund" : "Bund";
+const sf = (v) => `<span class="sf ${stufeBez(v).toLowerCase()}">${stufeBez(v)}</span>`;
+const bzPos = (v) => Math.max(3, Math.min(97, 50 + v / 30 * 50));
+const bz = (sie, er) => `<span class="bz"><i style="left:${bzPos(sie)}%"></i>${er == null ? `<i class="zu" style="left:86%">?</i>` : `<i class="er" style="left:${bzPos(er)}%"></i>`}</span>`;
+
+// Woraus jeder der neun Werte bei Amber entsteht (persoenlichkeitsHerleitung): Ausgang 50, dann die Beiträge.
+const HER = {
+  AGG: [["Vielseitig", -5], ["Aufsässig", 10], ["Unterklassen", 3], ["Attribute", -2]],
+  PRO: [["Vielseitig", 5], ["Aufsässig", -8], ["Attribute", -2], ["Gesinnung", -3]],
+  EHR: [["Unterklassen", 2]],
+  NER: [["Attribute", -1]],
+  FAI: [["Aufsässig", -8], ["Klasse Rogue", -4], ["Unterklassen", -5], ["Attribute", 1]],
+  LOY: [["Vielseitig", 5], ["Aufsässig", -15], ["Unterklassen", -4], ["Gesinnung", -3]],
+  TEA: [["Vielseitig", 8], ["Attribute", 3]],
+  RAM: [["Aufsässig", 8], ["Unterklassen", 5], ["Attribute", -4]],
+  FUE: [["Unterklassen", 3], ["Attribute", -8]],
+};
+
+// ---------- Netz der neun Werte ----------
+function netz(n, fremd) {
+  const cx = 160, cy = 132, R = 88, w = AKTE[n].c;
+  const p = (i, v) => { const a = (-90 + i * 40) * Math.PI / 180; return [cx + Math.cos(a) * R * v / 100, cy + Math.sin(a) * R * v / 100]; };
+  const poly = (werte) => werte.map((v, i) => p(i, v).map((x) => x.toFixed(1)).join(",")).join(" ");
+  const ringe = [25, 50, 75, 100].map((r) => `<polygon class="ring${r === 50 ? " mitte" : ""}" points="${poly(W9.map(() => r))}"/>`).join("");
+  const achsen = W9.map((_, i) => { const [x, y] = p(i, 100); return `<line class="achse" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join("");
+  const hoch = { 5: "hoch", 6: "hoch" };
+  const marken = W9.map((name, i) => {
+    const a = (-90 + i * 40) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    const [x, y] = p(i, 100), anker = c > .3 ? "start" : c < -.3 ? "end" : "middle";
+    const lx = x + c * 7 + (anker === "middle" ? 0 : 0), ly = y + s * 9 + (s < -.5 ? -13 : s > .5 ? 7 : -3);
+    const bx = anker === "start" ? lx : anker === "end" ? lx - 24 : lx - 12, by = ly + 3.5;
+    if (fremd) {
+      const t = tip(name, hoch[i] ? [["Laut Begriff", "eher hoch"], ["Zahl", "nur bei eigenen Spielern"]] : [["Wissen", "verdeckt"], ["Zahl", "nur bei eigenen Spielern"]], hoch[i] ? "Das sagt der Begriff „Treue Seele“ über jeden, der ihn trägt. Eine Messung an ihr ist es nicht." : "Ein Scout-Auftrag kann hier ein Wort aufdecken, nie eine Zahl.");
+      return `<g${t}><text class="nm" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anker}">${name}</text>${hoch[i] ? `<text class="wort" x="${(bx + 12).toFixed(1)}" y="${(by + 11).toFixed(1)}" text-anchor="middle">hoch</text>` : `<rect class="zu" x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="24" height="15" rx="2.5"/><text class="frage" x="${(bx + 12).toFixed(1)}" y="${(by + 11.3).toFixed(1)}" text-anchor="middle">?</text>`}</g>`;
+    }
+    const k = WERTE9[i][0], auf = Math.abs(w[i] - 50) >= 13;
+    const t = tip(name, [["Ausgangswert", "50"], ...HER[k].map(([q, d]) => [q, vz(d, 0)]), ["Heute", w[i], true], ["Veränderung", "noch keine"], ["Kader-Schnitt", de(kaderSchnitt9[i], 0)], ["Rang im Kader", `${rang9(n, i)}. von 13`]], "Der Wert kann sich ändern: höchstens 10 je Saison, 30 über die ganze Laufbahn.");
+    return `<g class="${auf ? "auf" : ""}"${t}><text class="nm" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anker}">${name}</text><rect class="kasten" x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="24" height="15" rx="2.5"/><text class="zahl" x="${(bx + 12).toFixed(1)}" y="${(by + 12).toFixed(1)}" text-anchor="middle">${w[i]}</text></g>`;
+  }).join("");
+  const skala = fremd ? "" : [25, 50, 75].map((r) => `<text class="skala" x="${cx + 2.5}" y="${(cy - R * r / 100 + 7).toFixed(1)}">${r}</text>`).join("");
+  const innen = fremd
+    ? `<polygon class="band" points="${poly(W9.map((_, i) => hoch[i] ? 82 : 50))}"/><text class="mitteText" x="${cx}" y="${cy + 2}" text-anchor="middle">Treue Seele</text><text class="mitteKlein" x="${cx}" y="${cy + 14}" text-anchor="middle">NUR DER BEGRIFF</text>`
+    : `<polygon class="kader" points="${poly(kaderSchnitt9)}"/><polygon class="ich" points="${poly(w)}"/>${w.map((v, i) => { const [x, y] = p(i, v); return `<circle class="pkt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2"/>`; }).join("")}`;
+  return `<svg class="n9" viewBox="0 12 320 244">${ringe}${achsen}${innen}${skala}${marken}</svg>`;
+}
+
+// ---------- Moral: Verlauf je Spieltag ----------
+function moralVerlauf() {
+  const V = [[0, 60], [1, 66], [2, 63], [3, 68], [4, 72]];
+  const GRUND = { 1: [["Leichteres Training (Wunsch erfüllt)", "+7"], ["Niederlage zum Auftakt", "−1"]], 2: [["Start im Time Trial (Wunsch erfüllt)", "+4"], ["Einsatz wie zugesagt", "+1"], ["Ungeliebte Disziplin im Training", "−6"], ["Zweite Niederlage in Folge", "−2"]], 3: [["Lieblingsdisziplin im Training", "+3"], ["Einsatz wie zugesagt", "+2"]], 4: [["Sieg gegen Cold Steel", "+2"], ["Einsatz wie zugesagt", "+2"]] };
+  const x = (i) => 34 + i * 29.5, y = (v) => 126 - (v - 30) * (108 / 70);
+  const band = (a, b, f) => `<rect class="bd" x="${x(0)}" y="${y(b)}" width="${x(20) - x(0)}" height="${y(a) - y(b)}" fill="${f}"/>`;
+  return `<svg class="mv" viewBox="0 0 640 150"><defs><pattern id="schraff" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="5" fill="rgba(244,230,196,.05)"/></pattern></defs>
+    ${band(65, 100, "var(--stufe-gruen)")}${band(45, 65, "var(--stufe-gelb)")}${band(30, 45, "var(--stufe-rot)")}
+    <rect class="kommt" x="${x(4) + 14}" y="${y(100)}" width="${x(20) - x(4) - 14}" height="${y(30) - y(100)}"/>
+    ${[45, 65, 100].map((v) => `<line class="gl" x1="${x(0)}" x2="${x(20)}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${x(0) - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("")}
+    <line class="kd" x1="${x(0)}" x2="${x(20)}" y1="${y(63)}" y2="${y(63)}"/><text class="kt" x="${x(20)}" y="${y(63) - 5}" text-anchor="end">Kader-Schnitt 63</text>
+    ${Array.from({ length: 21 }, (_, i) => true ? `<text class="ax" x="${x(i)}" y="143" text-anchor="middle">${i === 0 ? "Start" : i}</text>` : "").join("")}
+    <text class="ax" x="${x(11.5)}" y="${y(84)}" text-anchor="middle">kommt mit jedem Spieltag dazu</text>
+    <polyline class="ln" points="${V.map(([i, v]) => `${x(i)},${y(v)}`).join(" ")}"/>
+    ${V.map(([i, v], k) => { const d = k ? v - V[k - 1][1] : 0; return `<g${tip(i ? `Nach Spieltag ${i}` : "Saisonstart", i ? [...GRUND[i], ["Moral danach", v, true]] : [["Moral zum Start", v]], i ? "" : "Der Startwert kommt aus Draft, Rolle und Vertrag.")}><circle class="pk2${i === 4 ? " heute" : ""}" cx="${x(i)}" cy="${y(v)}" r="${i === 4 ? 6 : 4.6}"/><text class="wt" x="${x(i)}" y="${y(v) - 11}" text-anchor="middle">${v}</text>${k ? `<text class="dt2" x="${x(i)}" y="${y(v) + 21}" text-anchor="middle" fill="${d > 0 ? "var(--stufe-gruen)" : "var(--stufe-rot)"}">${vz(d, 0)}</text>` : ""}</g>`; }).join("")}
+  </svg>`;
+}
+const grund = (text, wann, d, t) => `<div class="gr"${t}><span>${text}</span><div class="bk"><i class="${d > 0 ? "auf" : "ab"}" style="width:${Math.abs(d) / 8 * 50}%"></i></div><b class="${d > 0 ? "auf" : "ab"}">${vz(d, 0)}</b></div>`;
+const wirk = (a, b, kl, t) => `<div class="w"${t || ""}><span>${a}</span><b class="${kl || ""}">${b}</b></div>`;
+const karte = (kl, titel, klein, zeilen) => `<div class="wzk ${kl}"><h4>${titel}<small>${klein}</small></h4>${zeilen.join("")}</div>`;
+const fakt = (a, b, c, t) => `<div${t}><span>${a}</span><b>${b}</b><small>${c}</small></div>`;
+
+// =====================================================================
+// Eigene Spielerin: Amber, Saison 1 nach Spieltag 4
+// =====================================================================
+function eigen() {
+  const n = "Amber", A = AKTE[n], pr = PRON[A.g], kl = "Rogue";
+  const dz = (name) => { const d = dVon(name), e = eignungAus(A.a, d), r = 1 + KADER.filter((s) => eignungAus(AKTE[s.n].a, d) > e).length; return wirk(`<img class="di" src="${DI(d.icon)}" alt="">${d.name}`, `${wk(de(e, 0), stufeEignung(e))}`, "", tip(d.name, [["Eignung", de(e, 0)], ["Rang im Kader", `${r}. von 13`], ["Plätze je Spiel", d.slots]], "Eine ihrer drei liebsten Disziplinen. Das kommt aus ihrer Vorgeschichte und bleibt.")); };
+  const mit = KADER.filter((s) => s.n !== n).map((s) => ({ s, ab: abstand(n, s.n), k: groessterUnterschied(n, s.n) })).sort((a, b) => a.ab - b.ab);
+  const BEZ = { "Adam Tricky": [12, 8], "Lamayan": [6, 9], "Elythra": [4, 2], "Sgt Attin": [3, 3], "Runenhuhn": [2, 4], "Geargrinder": [0, -2] };
+  const zeileMit = ({ s, ab, k }) => { const [sie, er] = BEZ[s.n] || [0, 0]; return `<div class="z"${tip(`Amber und ${s.n}`, [["Sie zu " + s.n, `${vz(sie, 0)} · ${stufeBez(sie)}`], [s.n + " zu ihr", `${vz(er, 0)} · ${stufeBez(er)}`], ["Abstand im Charakter", `Ø ${de(ab, 0)} Punkte`], ...W9.map((w, i) => [w, `${A.c[i]} : ${AKTE[s.n].c[i]}`, Math.abs(A.c[i] - AKTE[s.n].c[i])]).sort((x, y) => y[2] - x[2]).slice(0, 3).map(([w, t]) => [w, t])], "Beziehungen wachsen nur aus Begegnungen in echter Nähe: Hilfe, Windschatten, gemeinsame Aktion, Rempler, Foul.")}><span>${nameKl(s.n, s.kl)}</span><span><i class="wo" style="font-style:normal">${AKTE[s.n].b}</i></span><span>${bz(sie, er)}</span><span>${sf(sie)}</span><span><i class="ab2"><i style="width:${Math.max(8, 100 - ab * 3.4)}%"></i></i><i class="un" style="font-style:normal">${W9[k]} <b>${A.c[k]} : ${AKTE[s.n].c[k]}</b></i></span></div>`; };
+  const gegner = (name, team, klasse, sie, er, wo) => `<div class="z"${tip(`Amber und ${name}`, [["Sie zu " + name, `${vz(sie, 0)} · ${stufeBez(sie)}`], [name + " zu ihr", `${vz(er, 0)} · ${stufeBez(er)}`], ["Begegnet", wo]], "Ab −10 heißt es Reibung, ab −30 Rivale. Ab +10 Bekannter, ab +30 Freund.")}><span>${nameKl(name, klasse)}</span><span><i class="wo" style="font-style:normal">${wappen(team, "wp kl")}${TEAMS[team]}</i></span><span>${bz(sie, er)}</span><span>${sf(sie)}</span><span><i class="un" style="font-style:normal;margin-left:0">${wo}</i></span></div>`;
+  const herAnteil = [["Wesenszüge", 58, "var(--gold)", "Vielseitig, Aufsässig"], ["Unterklassen", 18, "#b78bff", "Pirate, Swashbuckler, Amazoness"], ["Attribute", 17, "var(--stufe-blau)", "Abstand zum eigenen Schnitt"], ["Gesinnung", 5, "#8f9bb0", "chaotisch-neutral"], ["Klasse", 3, klFarbeVon(kl), "Rogue"]];
+  const fuehr = ((A.c[8] - 50) / 10 + (A.c[6] - 50) / 10 * .5);
+  return `<div class="kr" style="--n:6">
+    ${kachel("Charakter", A.b, `auffällig: <b>Loyalität ${A.c[5]}</b> · <b>Fairness ${A.c[4]}</b>`, tip("Begriff: Söldnerin", [["Loyalität niedrig", "zählt doppelt"], ["Ehrgeiz eher hoch", "zählt einfach"], ["Passung zum Begriff", "48 %"], ["Loyalität", A.c[5]], ["Ehrgeiz", A.c[2]]], "Der Begriff fasst die neun Werte in einem Wort zusammen. Andere Klubs sehen nur dieses Wort, nie die Zahlen."), true)}
+    ${kachel("Moral", `${moralBild(72)}72`, `<span class="dl auf" style="margin:0">▲ +4</span> seit Spieltag 3 · <b>Nr. 1</b> von 13 im Kader`, tip("Moral", [["Heute", 72], ["Vor dem letzten Spieltag", 68], ["Saisonstart", 60], ["Kader-Schnitt", 63], ["Stimmung zum Vertrag", "verlängerungsbereit"]], "Die Gründe stehen in der Tafel Moral."))}
+    ${kachel("Rolle", "Star", `zugesagt: <b>Stammspielerin</b> · gehalten`, tip("Rolle im Kader", [["Aus der Stärke", "Star (stärkste von 13)"], ["Zugesagt im Vertrag", "Stammspielerin"], ["Einsätze", "4 von 4 Spieltagen"], ["Wird die Zusage gebrochen", "Moral −14"]], "Die Rolle folgt aus der Stärke im Kader. Die Zusage steht im Vertrag."), true)}
+    ${kachel("Kapitän", "Grolok", `ihre Führung <b>${A.c[8]}</b> · Teamgeist <b>${A.c[6]}</b>`, tip("Kapitän und Führung", [["Kapitän", "Grolok Stonewhisper"], ["Seine Führung", AKTE["Grolok Stonewhisper"].c[8]], ["Ambers Führung", A.c[8]], ["Ambers Teamgeist", A.c[6]], ["Ihr Zuschlag bei der Kapitänswahl", vz(fuehr, 2)]], "Führung zählt bei der Wahl mit 1,0 je 10 Punkte über 50, Teamgeist mit 0,5."), true)}
+    ${kachel("Beziehungen", "1 Bekannter", `<b>Adam Tricky</b> · vier weitere wachsen`, tip("Beziehungen nach 4 Spieltagen", [["Bekannter (ab +10)", "Adam Tricky +12"], ["Auf dem Weg", "Lamayan +6, Elythra +4"], ["Reibung (ab −10)", "keine, Johanna −9"], ["Freunde, Rivalen", "noch keine"]], "Alle beginnen bei null. Beziehungen entstehen nur aus Begegnungen in den Spielen."), true)}
+    ${kachel("Liebt", ["Time Trial", "Tennis", "Staffel"].map((d) => `<img class="di" src="${DI(d)}" alt="">`).join(""), `<b>Time Trial</b>, <b>Tennis</b>, <b>Staffel</b>`, tip("Liebste Disziplinen", [["Time Trial", "Eignung " + de(eignungAus(A.a, dVon("Time Trial")), 0)], ["Tennis", "Eignung " + de(eignungAus(A.a, dVon("Tennis")), 0)], ["Staffel", "Eignung " + de(eignungAus(A.a, dVon("Staffel")), 0)]], "Aus ihrer Vorgeschichte, bleibt die ganze Laufbahn."))}
+  </div>
+  <div class="cg">
+    ${tafel("netz", "Charakter", "neun Werte von 1 bis 100", `<span class="nl"><span><i></i>Amber</span><span><i class="k"></i>Kader</span><span><i class="m"></i>Mitte 50</span></span>`, `
+      ${netz(n)}
+      ${dt("minmax(0,1fr) 3.4rem 4.2rem 5rem 5.6rem", ["Wert", "Amber", "Kader", "Rang", "Veränderung"], W9.map((w, i) => ({ z: [w, `<b style="color:${Math.abs(A.c[i] - 50) >= 13 ? "var(--gold)" : "inherit"}">${A.c[i]}</b>`, `<span style="color:var(--leise)">${de(kaderSchnitt9[i], 0)}</span>`, `${rang9(n, i)}. <small style="color:var(--stumm);margin-left:.25rem">von 13</small>`, nix], tip: tip(w, [["Ausgangswert", "50"], ...HER[WERTE9[i][0]].map(([q, d]) => [q, vz(d, 0)]), ["Heute", A.c[i], true]], "Veränderung: noch keine. Höchstens 10 je Saison, 30 über die Laufbahn.") })), "eng")}
+      <div class="absatz"><span class="ul">Woher ${pr.sein} Charakter kommt</span><small>Anteil an allen Ausschlägen</small></div>
+      <div class="her">${herAnteil.map(([, p, f]) => `<i style="width:${p}%;background:${f}"></i>`).join("")}</div>
+      <div class="hl">${herAnteil.map(([a, p, f, was]) => `<span${tip(a, [["Anteil bei Amber", `${p} %`], ["Im Schnitt aller Spieler", { Wesenszüge: "67 %", Attribute: "17 %", Unterklassen: "9 %", Gesinnung: "5 %", Klasse: "3 %" }[a]], ["Bei ihr", was]], "Was genau wohin zieht, zeigt der Hover über jedem der neun Werte.")}><i style="background:${f}"></i>${a} <b>${p} %</b></span>`).join("")}</div>
+      <div class="absatz"><span class="ul">Warum „${A.b}“</span><small>so entsteht der Begriff</small></div>
+      ${zeile(pt("gut"), "Loyalität niedrig", "zählt doppelt", `<b>${A.c[5]}</b>`, tip("Söldnerin: Loyalität", [["Der Begriff verlangt", "niedrig"], ["Bei ihr", A.c[5]], ["Gewicht", "doppelt"]]))}
+      ${zeile(pt("warn"), "Ehrgeiz eher hoch", "zählt einfach · bei ihr nur knapp", `<b>${A.c[2]}</b>`, tip("Söldnerin: Ehrgeiz", [["Der Begriff verlangt", "hoch"], ["Bei ihr", A.c[2]], ["Gewicht", "einfach"]], "Passung zum Begriff 48 %. Unter 45 % hieße sie „Unauffällig“."))}
+    `)}
+    ${tafel("", "Wesenszüge", "was sie im Spiel bewirken", `<span class="schild"${tip("Wesenszüge", [["Gute", "1"], ["Schwierige", "1"]], "Jeder Wesenszug wirkt an mehreren Stellen. Die Zeilen zeigen, wo und wie stark.")}>1 gut · 1 schwierig</span>`, `<div class="wz">
+      ${karte("plus", "Vielseitig", "gut", [
+        wirk("Training: Lerntempo", "+5 %", "auf", tip("Vielseitig im Training", [["Lerntempo", "+5 %"]], "Wirkt in jeder Trainingseinheit.")),
+        wirk("Kleinere Rolle", "halber Aufschlag", "auf", tip("Vielseitig in der Verhandlung", [["Üblicher Aufschlag je Rollenstufe", "10 %"], ["Bei ihr", "5 %"]], "Bietest du ihr eine kleinere Rolle an, als ihre Stärke hergibt, verlangt sie dafür weniger Zuschlag.")),
+        wirk("Geduld im Gespräch", "+10", "auf", tip("Geduld im Gespräch", [["Üblich", "90"], ["Bei ihr", "100"]], "Sie bricht eine Verhandlung später ab.")),
+        wirk("Mutator des Spieltags", "trifft sie", "", tip("Mutator des Spieltags", [["Wird „Vielseitig“ gezogen", "wirkt auf ihre Form"]], "Der Mutator ändert nur die Form, nie die Punkte.")),
+        wirk("Prägt den Charakter", "Teamgeist +8", "", tip("Vielseitig prägt den Charakter", [["Teamgeist", "+8"], ["Professionalität", "+5"], ["Loyalität", "+5"], ["Aggressivität", "−5"]])),
+      ])}
+      ${karte("minus", "Aufsässig", "schwierig", [
+        wirk("Training: Lerntempo", "−5 %", "ab", tip("Aufsässig im Training", [["Lerntempo", "−5 %"]], "Wirkt in jeder Trainingseinheit.")),
+        wirk("Fans: Reichweite", "+7", "auf", tip("Aufsässig bei den Fans", [["Reichweite", "+7"], ["Ton", "−0,8"]], "Sie fällt auf, aber nicht immer gut. Zum Vergleich: Fanliebling +12, Ton +1.")),
+        wirk("Fans: Ton", "−0,8", "ab", tip("Aufsässig bei den Fans", [["Reichweite", "+7"], ["Ton", "−0,8"]])),
+        wirk("Mutator des Spieltags", "trifft sie", "", tip("Mutator des Spieltags", [["Wird „Aufsässig“ gezogen", "wirkt auf ihre Form"]], "Der Mutator ändert nur die Form, nie die Punkte.")),
+        wirk("Prägt den Charakter", "Loyalität −15", "", tip("Aufsässig prägt den Charakter", [["Loyalität", "−15"], ["Aggressivität", "+10"], ["Rampenlicht", "+8"], ["Professionalität", "−8"], ["Fairness", "−8"]])),
+      ])}
+      ${karte("", "Herkunft", "prägt mit", [
+        wirk("Unterklassen", "Rampenlicht +5", "", tip("Unterklassen: Pirate, Swashbuckler, Amazoness", [["Rampenlicht", "+5"], ["Aggressivität", "+3"], ["Führung", "+3"], ["Ehrgeiz", "+2"], ["Fairness", "−5"], ["Loyalität", "−4"]], "Die drei wirken zusammen, höchstens 8 je Wert.")),
+        wirk("Unterklassen", "Fairness −5", "", tip("Unterklassen: Pirate, Swashbuckler, Amazoness", [["Rampenlicht", "+5"], ["Aggressivität", "+3"], ["Führung", "+3"], ["Ehrgeiz", "+2"], ["Fairness", "−5"], ["Loyalität", "−4"]])),
+        wirk("Chaotisch-neutral", "Loyalität −3", "", tip("Gesinnung chaotisch-neutral", [["Chaotisch", "Professionalität −3, Loyalität −3"], ["Neutral", "nichts"]])),
+        wirk(`Klasse ${kl}`, "Fairness −4", "", tip("Klasse Rogue", [["Fairness", "−4"]])),
+        wirk("Attribute", "Führung −8", "", tip("Attribute", [["Führung", "−8"], ["Rampenlicht", "−4"], ["Teamgeist", "+3"], ["Aggressivität", "−2"], ["Professionalität", "−2"]], "Zählt, wie weit ein Attribut über oder unter ihrem eigenen Schnitt liegt. Höchstens 8 je Wert.")),
+      ])}    </div>`)}
+    ${tafel("", "Moral", "Spieltag für Spieltag, mit Gründen", `<span class="schild gut"${tip("Moral", [["Ab 65", "zufrieden"], ["45 bis 64", "geht so"], ["Unter 45", "unzufrieden"]])}>zufrieden</span>`, `${moralVerlauf()}
+      <div class="mo">
+      <div>
+        <div class="gr kopf"><span class="ul">Was sie freut</span><div></div><b class="auf">+21</b></div>
+        ${grund("Leichteres Training (Wunsch)", "", 7, tip("Leichteres Training", [["Seit", "Spieltag 1"], ["Moral", "+7"]]))}
+        ${grund("Einsätze wie zugesagt", "", 5, tip("Einsätze wie zugesagt", [["Zusage", "Stammspielerin"], ["Einsätze", "4 von 4 Spieltagen"], ["Moral", "+5"]]))}
+        ${grund("Start im Time Trial (Wunsch)", "", 4, tip("Start im Time Trial", [["Seit", "Spieltag 2"], ["Moral", "+4"]]))}
+        ${grund("Tennis im Training, liebt sie", "", 3, tip("Lieblingsdisziplin im Training", [["Diese Saison", "Tennis und Time Trial"], ["Moral", "+3"]], "Je Saison zwei Disziplinen, die sie gern trainiert, und eine, die sie nicht mag."))}
+        ${grund("Sieg gegen Cold Steel", "", 2, tip("Sieg gegen Cold Steel", [["Spieltag", "4"], ["Moral", "+2"]]))}
+      </div>
+      <div>
+        <div class="gr kopf"><span class="ul">Was sie ärgert</span><div></div><b class="ab">−9</b></div>
+        ${grund("Gewichtheben im Training", "", -6, tip("Ungeliebte Disziplin im Training", [["Diese Saison", "Gewichtheben"], ["Moral", "−6"]], "Nimm die Disziplin aus dem Plan, dann fällt der Abzug weg."))}
+        ${grund("Zwei Niederlagen in Folge", "", -3, tip("Zwei Niederlagen in Folge", [["Spieltag 1", "−1"], ["Spieltag 2", "−2"]]))}
+        <div class="gr sum"${tip("So entsteht die Moral", [["Start der Saison", "60"], ["Was sie freut", "+21"], ["Was sie ärgert", "−9"], ["Moral heute", "72", true]])}><span>Start 60 · heute</span><div></div><b>72</b></div>
+        <div class="kst"${tip("Moral im Kader", KADER.slice().sort((a, b) => b.moral - a.moral).slice(0, 6).map((s) => [s.n, s.moral]), "Die sechs zufriedensten. Schnitt des Kaders: 63.")}>Im Kader<span class="bahn">${KADER.map((s) => `<i class="${s.n === n ? "ich" : ""}" style="left:${(s.moral - 40) / 40 * 100}%"></i>`).join("")}</span><b>Nr. 1</b> von 13</div>
+        <div class="kst"${tip("Stimmung zum Vertrag", [["Stimmung", "verlängerungsbereit"], ["Vertrag", "bis einschl. Saison 1"]], "Mehr im Reiter Vertrag.")}>Zum Vertrag<b style="margin-left:auto">verlängerungsbereit</b></div>
+      </div>
+    </div>`)}
+${tafel("", "Vorlieben und Wünsche", "was sie mag und von dir will", `<span class="schild gut"${tip("Wünsche an den Klub", [["Erfüllt", "2"], ["Offen", "1"]])}>2 von 3 Wünschen erfüllt</span>`, `<div class="wz">
+      ${karte("", "Liebste Disziplinen", "bleibt", [dz("Time Trial"), dz("Tennis"), dz("Staffel")])}
+      ${karte("", "Im Training", "diese Saison", [
+        wirk("Gern: Tennis", "+3 Moral", "auf", tip("Trainiert sie gern", [["Tennis", "im Plan, +3 Moral"], ["Time Trial", "nicht im Plan"]], "Je Saison zwei Disziplinen, die sie gern trainiert.")),
+        wirk("Gern: Time Trial", "nicht im Plan", "", tip("Trainiert sie gern", [["Time Trial", "nicht im Plan"]], "Kommt die Disziplin in den Plan, gibt es +3 Moral.")),
+        wirk("Ungern: Gewichtheben", "−6 Moral", "ab", tip("Trainiert sie ungern", [["Gewichtheben", "im Plan, −6 Moral"]], "Nimm die Disziplin aus ihrem Plan, dann fällt der Abzug weg.")),
+      ])}
+      ${karte("", "Wünsche an dich", "2 von 3", [
+        wirk("Leichteres Training", "erfüllt +7", "auf", tip("Wunsch: leichteres Training", [["Stand", "erfüllt seit Spieltag 1"], ["Moral", "+7"]], "Der Wunsch wirkt nur über die Moral. Hart bringt im Training trotzdem mehr als Leicht.")),
+        wirk("Start im Time Trial", "erfüllt +4", "auf", tip("Wunsch: Start im Time Trial", [["Stand", "erfüllt an Spieltag 2"], ["Moral", "+4"]])),
+        wirk("Mindestens 12 Einsätze", "4 von 12", "", tip("Wunsch: mindestens 12 Einsätze", [["Bisher", "4"], ["Noch nötig", "8 in 16 Spieltagen"], ["Stand", "auf Kurs"]], "Wird am Saisonende abgerechnet.")),
+      ])}
+    </div>`)}
+        ${tafel("kabine", "Kabine", "mit wem sie kann", `<span class="bzl"><span><i></i>sie zu ihm</span><span><i class="er"></i>er zu ihr</span></span>`, `
+      <div class="fk3">
+        ${fakt("Rolle", "Star", "stärkste im Kader", tip("Rolle", [["Aus der Stärke", "Star"], ["Zugesagt", "Stammspielerin"]]))}
+        ${fakt("Kapitän", "Grolok Stonewhisper", `Führung ${AKTE["Grolok Stonewhisper"].c[8]} · sie ${A.c[8]}`, tip("Kapitän", [["Kapitän", "Grolok Stonewhisper"], ["Seine Führung", AKTE["Grolok Stonewhisper"].c[8]], ["Ambers Führung", A.c[8]]], "Sie hat keinen Wunsch nach der Binde."))}
+        ${fakt("Abstand zum Kader", `${de(schnitt(mit.map((m) => m.ab)), 0)} Punkte`, `am nächsten: ${mit[0].s.n}`, tip("Abstand im Charakter", mit.slice(0, 3).map((m) => [m.s.n, `Ø ${de(m.ab, 0)}`]).concat(mit.slice(-3).map((m) => [m.s.n, `Ø ${de(m.ab, 0)}`])), "Mittlerer Unterschied über alle neun Werte. Die drei nächsten und die drei fernsten."))}
+      </div>
+      <div class="absatz"><span class="ul">Mitspieler</span><small>sortiert danach, wie ähnlich sie ticken</small></div>
+      <div class="ms">
+        <div class="kp"><span>Mitspieler</span><span>Begriff</span><span>Beziehung</span><span>Stufe</span><span>Ähnlich · größter Unterschied</span></div>
+        <div class="z grp gut"><span>Ticken ähnlich</span></div>${mit.slice(0, 4).map(zeileMit).join("")}
+        <div class="z grp"><span>Dazwischen</span></div>${mit.slice(4, 8).map(zeileMit).join("")}
+        <div class="z grp schwer"><span>Ticken ganz anders</span></div>${mit.slice(8).map(zeileMit).join("")}
+        <div class="z grp"><span>Gegner aus den Spielen</span></div>
+        ${gegner("Camille", "L-D", "Rogue", 4, 4, "faires Duell im Time Trial")}
+        ${gegner("Johanna", "B-P", "Templar", -9, -3, "zwei Rempler im Hockey")}
+      </div>
+      <div class="fuss">Alle beginnen bei null. Ab <b>+10</b> Bekannter, ab <b>+30</b> Freund, ab <b>−10</b> Reibung, ab <b>−30</b> Rivale.</div>
+    `)}
+  </div>`;
+}
+
+// =====================================================================
+// Fremde Spielerin: Johanna (Black Panthers), Scout-Wissen 55 %
+// =====================================================================
+function fremd() {
+  const n = "Johanna";
+  const schlag = (s) => { const c = AKTE[s.n].c; return c[5] >= 55 && c[6] >= 55 ? 0 : c[5] <= 40 && c[6] <= 61 ? 2 : 1; };
+  const UNS = { "Amber": -9, "Dorga": 2, "Greybeard": 4 };
+  const zl = (s) => { const c = AKTE[s.n].c, v = UNS[s.n] || 0; return `<div class="z"${tip(`${s.n} und Johanna`, [[s.n + " zu ihr", `${vz(v, 0)} · ${stufeBez(v)}`], ["Johanna zu " + s.n, "verdeckt"], ["Loyalität von " + s.n, c[5]], ["Teamgeist von " + s.n, c[6]]], "Die Sicht unserer Spieler kennen wir. Ihre Sicht deckt erst ein Scout-Auftrag auf.")}><span>${nameKl(s.n, s.kl)}</span><span><i class="wo" style="font-style:normal">${AKTE[s.n].b}</i></span><span>${bz(v, null)}</span><span>${sf(v)}</span><span><i class="un" style="font-style:normal;margin-left:0">Loyal. <b>${c[5]}</b> · Teamgeist <b>${c[6]}</b></i></span></div>`; };
+  const grp = [0, 1, 2].map((g) => KADER.filter((s) => schlag(s) === g).sort((a, b) => AKTE[b.n].c[5] - AKTE[a.n].c[5]));
+  return `<div class="kr" style="--n:6">
+    ${kachel("Charakter", "Treue Seele", `nur der Begriff · <b>nie eine Zahl</b>`, tip("Begriff: Treue Seele", [["Loyalität", "eher hoch, zählt doppelt"], ["Teamgeist", "eher hoch"], ["Scout-Wissen", "55 %"]], "Bei fremden Spielern steht nur das Wort. Die neun Zahlen gibt es nur im eigenen Kader."), true)}
+    ${kachel("Moral", verdeckt(), `kennt nur <b>Black Panthers</b>`, tip("Moral", [["Moral", "verdeckt"], ["Gründe", "verdeckt"], ["Wünsche", "verdeckt"]], "Moral, Gründe und Wünsche eines fremden Spielers erfährst du nie."))}
+    ${kachel("Rolle dort", "Stammspielerin", `beobachtet: <b>4 von 4</b> Einsätzen`, tip("Rolle bei Black Panthers", [["Einsätze", "4 von 4 Spieltagen"], ["Zugesagte Rolle", "verdeckt"]], "Einsätze sieht jeder. Die Zusage im Vertrag kennt nur ihr Klub."), true)}
+    ${kachel("Bei uns wäre sie", "Star", `Stärke <b>57 bis 65</b> · wir: höchstens 61`, tip("Rolle bei uns", [["Ihre Stärke", "57 bis 65"], ["Unsere Stärkste", "Amber 61"], ["Rolle bei uns", "Star oder Schlüsselspielerin"]], "Die Rolle folgt aus der Stärke im Kader."), true)}
+    ${kachel("Beziehungen", "3 bekannt", `aus Sicht <b>unserer</b> Spieler`, tip("Beziehungen zu unseren Spielern", [["Amber zu ihr", "−9"], ["Greybeard zu ihr", "+4"], ["Dorga zu ihr", "+2"], ["Ihre Sicht", "verdeckt"]], "Was unsere Spieler von ihr halten, wissen wir. Ihre Sicht deckt ein Scout-Auftrag auf."), true)}
+    ${kachel("Scout-Wissen", "55 %", `ab <b>100 %</b>: Beiwort und Auffälliges`, tip("Scout-Wissen", [["Unter 40 %", "unbekannt"], ["Ab 40 %", "Begriff"], ["100 %", "Begriff, Beiwort, Auffälliges in Worten"], ["Zahlen", "nie"]], "Ein Scout-Auftrag kostet 8 Scout-Punkte und dauert 2 Spieltage."))}
+  </div>
+  <div class="cg fr">
+    ${tafel("netz", "Charakter", "was wir wissen", `<span class="schild"${tip("Scout-Wissen", [["Heute", "55 %"]])}>Scout-Wissen 55 %</span>`, `
+      ${netz(n, true)}
+      <div class="wl">
+        <div${tip("Unter 40 %", [["Charakter", "unbekannt"]])}><span>unter 40 %</span><b>unbekannt</b></div>
+        <div class="an"${tip("Ab 40 %", [["Charakter", "der Begriff"]], "Hier stehen wir.")}><span>ab 40 % · heute</span><b>Begriff</b></div>
+        <div${tip("100 %", [["Charakter", "Begriff und Beiwort"], ["Dazu", "Auffälliges in Worten"]])}><span>100 %</span><b>dazu Beiwort</b></div>
+        <div class="nie"${tip("Zahlen", [["Die neun Werte als Zahl", "nur eigene Spieler"]], "Auch volles Scout-Wissen zeigt nie eine Zahl und nie eine Schätzung.")}><span>Zahlen</span><b>nie</b></div>
+      </div>
+      <div class="absatz"><span class="ul">Was wir sicher wissen</span></div>
+      ${zeile(pt("gut"), "Begriff Treue Seele", "Loyalität und Teamgeist eher hoch", "sicher", tip("Begriff", [["Treue Seele", "Loyalität hoch, Teamgeist hoch"]], "Das gilt für jeden, der den Begriff trägt."))}
+      ${zeile(pt("gut"), "Wesenszüge Treu und Motiviert", "gesichtet", "sicher", tip("Gesichtete Wesenszüge", [["Treu", "gut"], ["Motiviert", "gut"]]))}
+      ${zeile(pt("gut"), "Unterklassen Guardian und Knight", "kennt jeder", "sicher", tip("Unterklassen", [["Guardian", ""], ["Knight", ""]], "Unterklassen stehen auf jeder Spielerkarte."))}
+      ${zeile(pt("warn"), "Drei weitere Wesenszüge", "ein Scout-Auftrag deckt sie auf", verdeckt(), tip("Verdeckte Wesenszüge", [["Anzahl", "3"], ["Scout-Auftrag", "8 Scout-Punkte, 2 Spieltage"]], "Wesenszüge verraten viel über den Charakter, darum sind sie anfangs verdeckt."))}
+      ${zeile(pt("leer"), "Die neun Werte als Zahl", "gibt es nur im eigenen Kader", verdeckt("nie"), tip("Zahlen", [["Bei fremden Spielern", "nie"]]))}
+      ${zeile(pt("leer"), "Moral, Gründe, Wünsche", "kennt nur ihr Klub", verdeckt("nie"), tip("Moral", [["Bei fremden Spielern", "nie"]]))}
+      <div class="akt"${tip("Scout ansetzen", [["Kosten", "8 Scout-Punkte"], ["Frei diese Woche", "14 Scout-Punkte"], ["Dauer", "2 Spieltage"], ["Scout-Wissen danach", "etwa 75 %"]], "Der Auftrag läuft über den Reiter Scouting. Mehr Wissen macht alle Spannen enger.")}>
+        <div class="kn"><span class="knopf">Scout ansetzen</span>${mk("gut", "geht jetzt")}</div>
+        <div class="gross">8 Scout-Punkte<small>für 2 Spieltage</small></div>
+        <div class="fk"><div><span>Wissen danach</span><b>etwa 75 %</b></div><div><span>Wesenszüge</span><b>4 von 5</b></div><div><span>Charakter</span><b>Begriff</b></div></div>
+      </div>
+    `)}
+    ${tafel("", "Wesenszüge", "was sie im Spiel bewirken", `<span class="schild"${tip("Wesenszüge", [["Gesichtet", "2"], ["Verdeckt", "3"]])}>2 gesichtet · 3 verdeckt</span>`, `<div class="wz">
+      ${karte("plus", "Treu", "gut", [
+        wirk("Verlängert bei ihrem Klub", "mit Rabatt", "ab", tip("Treu beim Verlängern", [["Bei Black Panthers", "Treue-Rabatt"]], "Für uns schlecht: ihr Klub hält sie leichter.")),
+        wirk("Vorvertrag bei uns", "zögert", "ab", tip("Treu beim Wechsel", [["Bleibt lieber, wo sie ist", "zählt gegen uns"]], "Ein besseres Gehalt kann das aufwiegen.")),
+        wirk("Wird sie freigegeben", "Moral ×1,4", "", tip("Treu und Freigabe", [["Moral-Abzug", "×1,4"]], "Wer treu ist, nimmt eine Freigabe schwerer.")),
+        wirk("Training: Lerntempo", "+5 %", "auf", tip("Treu im Training", [["Lerntempo", "+5 %"]])),
+        wirk("Fans: Reichweite, Ton", "+3 · +0,6", "auf", tip("Treu bei den Fans", [["Reichweite", "+3"], ["Ton", "+0,6"]])),
+      ])}
+      ${karte("plus", "Motiviert", "gut", [
+        wirk("Trainingsform", "+12", "auf", tip("Motiviert im Training", [["Trainingsform", "+12"]], "Zum Vergleich: Fleißig +16, Diszipliniert +13.")),
+        wirk("Fans: Reichweite, Ton", "+2 · +0,3", "auf", tip("Motiviert bei den Fans", [["Reichweite", "+2"], ["Ton", "+0,3"]])),
+        wirk("Mutator des Spieltags", "trifft sie", "", tip("Mutator des Spieltags", [["Wird „Motiviert“ gezogen", "wirkt auf ihre Form"]])),
+        wirk("Charakter", verdeckt("Worte ab 100 %"), "", tip("Prägung", [["Bei fremden Spielern", "keine Zahl"]])),
+      ])}
+      ${karte("zu", "Drei weitere", "verdeckt", [
+        wirk("Scout ansetzen", "8 Scout-Punkte", "", tip("Scout ansetzen", [["Kosten", "8 Scout-Punkte"], ["Dauer", "2 Spieltage"], ["Danach etwa", "75 % Wissen"]])),
+        wirk("Dauer", "2 Spieltage", ""),
+        wirk("Danach etwa", "75 % Wissen", ""),
+        wirk("Gute oder schwierige", verdeckt("?"), ""),
+      ])}
+    </div>`)}
+    ${tafel("", "Von außen zu sehen", "Moral und Gründe kennt nur ihr Klub", `<span class="schild"${tip("Verdeckt", [["Moral", "nie"], ["Gründe", "nie"], ["Wünsche", "nie"]])}>Moral verdeckt</span>`, `<div class="mo">
+      <div>
+        <div class="absatz" style="margin-top:0"><span class="ul">Was jeder sieht</span></div>
+        ${zeile(pt("gut"), "Einsätze", "sie spielt an jedem Spieltag", "4 von 4", tip("Einsätze", [["Spieltag 1 bis 4", "je ein Einsatz"]]))}
+        ${zeile(pt("gut"), "Black Panthers", "Liga 1, läuft gut", "Platz 3", tip("Ihr Klub", [["Platz", "3"], ["Bilanz", "3 Siege in 4 Spielen"]], "Ein Klub, bei dem es läuft, hält seine Spieler leichter."))}
+        ${zeile(pt("warn"), "Vertrag", "letztes Vertragsjahr", "bis einschl. S1", tip("Vertrag", [["Laufzeit", "bis einschl. Saison 1"], ["Ansprechbar", "ab Spieltag 11"]], "Mehr im Reiter Vertrag."))}
+        ${zeile(pt("leer"), "Liebste Disziplinen", "eine gesichtet", `Breaking · ${verdeckt("2")}`, tip("Liebste Disziplinen", [["Gesichtet", "Breaking"], ["Verdeckt", "2"]]))}
+      </div>
+      <div>
+        <div class="absatz" style="margin-top:0"><span class="ul">Was nur ihr Klub weiß</span></div>
+        ${zeile(pt("leer"), "Moral", "Zahl und Gesicht", verdeckt(), tip("Moral", [["Bei fremden Spielern", "nie"]]))}
+        ${zeile(pt("leer"), "Gründe der Moral", "was sie freut und ärgert", verdeckt(), tip("Gründe", [["Bei fremden Spielern", "nie"]]))}
+        ${zeile(pt("leer"), "Wünsche an den Klub", "Training, Einsätze, Rolle", verdeckt(), tip("Wünsche", [["Bei fremden Spielern", "nie"]], "Was sie von uns wollen würde, zeigt sich erst in der Verhandlung."))}
+        ${zeile(pt("leer"), "Vorlieben im Training", "gern und ungern", verdeckt(), tip("Vorlieben", [["Bei fremden Spielern", "nie"]]))}
+      </div>
+    </div>`)}
+${tafel("", "Was mehr Wissen aufdeckt", "heute, nach einem Auftrag, bei vollem Wissen", `<span class="schild"${tip("Scout-Wissen", [["Heute", "55 %"], ["Nach einem Auftrag", "etwa 75 %"], ["Voll", "100 %"]], "Wissen verblasst über die Saisons wieder etwas.")}>Spannen werden enger</span>`, `
+      ${dt("minmax(0,1fr) 9.2rem 9.2rem 11.5rem", ["Was", "heute 55 %", "nach Auftrag 75 %", "voll 100 %"], [
+        { z: ["Charakter", "Begriff", "Begriff", "Begriff und Beiwort"], tip: tip("Charakter", [["Ab 40 %", "Begriff"], ["100 %", "Begriff, Beiwort, Auffälliges in Worten"], ["Zahlen", "nie"]]) },
+        { z: ["Wesenszüge", "2 von 5", "4 von 5", "alle 5"], tip: tip("Wesenszüge", [["Heute gesichtet", "Treu, Motiviert"], ["Verdeckt", "3"]]) },
+        { z: ["Stärke", "57 bis 65", "59 bis 63", "genau"], tip: tip("Stärke", [["Breite der Spanne heute", "8 Punkte"], ["Bei vollem Wissen", "genaue Zahl"]]) },
+        { z: ["Eignung je Disziplin", "± 4", "± 2", "genau"], tip: tip("Eignung je Disziplin", [["Heute", "Spanne ± 4 Punkte"], ["Bei vollem Wissen", "genaue Zahl"]]) },
+        { z: ["Potenzial", "17 Punkte breit", "13 Punkte breit", "7 Punkte breit"], tip: tip("Potenzial", [["Heute", "Spanne 17 Punkte breit"], ["Bei vollem Wissen", "immer noch 7 Punkte"]], "Das Potenzial eines fremden Spielers kennst du nie genau.") },
+        { z: ["Marktwert", "24 bis 33 C", "26 bis 31 C", "27,5 bis 29,5 C"], tip: tip("Marktwert", [["Bei fremden Spielern", "immer eine Spanne"]]) },
+        { z: ["Ihre Sicht auf unsere Spieler", verdeckt(), "Stufe in Worten", "Stufe in Worten"], tip: tip("Beziehungen", [["Unsere Spieler zu ihr", "kennen wir"], ["Sie zu unseren Spielern", "deckt der Scout auf"]]) },
+        { z: ["Moral, Gehalt, Wünsche", verdeckt("nie"), verdeckt("nie"), verdeckt("nie")], tip: tip("Bleibt verdeckt", [["Moral und Gründe", "nie"], ["Gehalt und Vertragsform", "nie"], ["Wünsche", "erst in der Verhandlung"]]) },
+      ])}
+    `)}
+        ${tafel("kabine", "Würde sie zu uns passen?", "unser Kader neben ihrem Begriff", `<span class="bzl"><span><i></i>unser Spieler zu ihr</span></span>`, `
+      <div class="fk3">
+        ${fakt("Ihr Begriff", "Treue Seele", "Loyalität und Teamgeist hoch", tip("Treue Seele", [["Loyalität", "eher hoch"], ["Teamgeist", "eher hoch"]]))}
+        ${fakt("Vom gleichen Schlag", `${grp[0].length} von 13 bei uns`, "Loyalität und Teamgeist ab 55", tip("Vom gleichen Schlag", grp[0].map((s) => [s.n, `Loyalität ${AKTE[s.n].c[5]} · Teamgeist ${AKTE[s.n].c[6]}`]), "Gezählt wird nur mit den Zahlen unserer eigenen Spieler."))}
+        ${fakt("Gegenpol", `${grp[2].length} von 13 bei uns`, "wenig Loyalität, wenig Teamgeist", tip("Gegenpol", grp[2].map((s) => [s.n, `Loyalität ${AKTE[s.n].c[5]} · Teamgeist ${AKTE[s.n].c[6]}`]), "Wem der Klub wenig bedeutet, der tickt anders als eine Treue Seele."))}
+      </div>
+      <div class="absatz"><span class="ul">Unser Kader</span><small>sortiert nach Loyalität</small></div>
+      <div class="ms">
+        <div class="kp"><span>Unser Spieler</span><span>Begriff</span><span>Beziehung</span><span>Stufe</span><span>Loyalität · Teamgeist</span></div>
+        <div class="z grp gut"><span>Vom gleichen Schlag</span></div>${grp[0].map(zl).join("")}
+        <div class="z grp"><span>Dazwischen</span></div>${grp[1].map(zl).join("")}
+        <div class="z grp schwer"><span>Gegenpol</span></div>${grp[2].map(zl).join("")}
+      </div>
+      <div class="fuss">Verglichen wird ihr <b>Begriff</b> mit den Zahlen <b>unserer</b> Spieler. Ihre eigenen Zahlen bleiben verdeckt.</div>
+    `)}
+  </div>`;
+}
+
+rahmenSpiel({ gruppe: "Team", titel: "Spieler" });
+document.getElementById("seite").innerHTML = spielerZeile(FALL === "fremd" ? SPIELER.johanna : SPIELER.amber, "Charakter", FALL) + (FALL === "fremd" ? fremd() : eigen());
+</script>
+</body>
+</html>
