@@ -1081,8 +1081,8 @@ function laufeScoutKraft(gameState: GameState, optionen: ScoutAuftragLaufOptione
         if (urteil.art === "nein") continue;
         (urteil.art === "fund" ? funde : knapp).push({ playerId, note: urteil.note, seit: seit.get(playerId) ?? schluessel });
       }
-      funde = ordneFunde(funde, spielerNach).slice(0, SCOUT_FUNDE_MAX);
-      knapp = ordneFunde(knapp, spielerNach).slice(0, SCOUT_KNAPP_MAX);
+      funde = ordneFunde(funde, spielerNach, kontext.marktwert).slice(0, SCOUT_FUNDE_MAX);
+      knapp = ordneFunde(knapp, spielerNach, kontext.marktwert).slice(0, SCOUT_KNAPP_MAX);
       return { ...auftrag, saisonId: gameState.season.id, gesichtet: [], funde, knappDaneben: knapp, letzterLauf: { schluessel, ruhte: false }, aufgeloest: bereichSchluessel(profil.bereich) };
     });
     next = mitStand(next, teamId, { ...stand, auftraege, letzterSpieltag: schluessel });
