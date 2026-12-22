@@ -34,6 +34,7 @@ import { buildKiDraftClaudeDeckelMeldung } from "@/lib/foundation/inbox-ki-draft
 import { buildAufstiegPlayoffMeldung } from "@/lib/foundation/inbox-aufstieg-playoff";
 import { buildAngebotMeldungen } from "@/lib/foundation/inbox-angebote";
 import { buildSelbstAngebotMeldungen } from "@/lib/foundation/inbox-selbstangebote";
+import { buildVorvertragMeldungen } from "@/lib/foundation/inbox-vorvertraege";
 import { scoutAuftraegeAktivFuer, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { scoutGeruchtText } from "@/lib/scouting/scout-geruechte-text";
 
@@ -353,6 +354,7 @@ export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInbox
     ...buildAuslandsAngebotMeldungen(input),
     ...buildAngebotMeldungen(input),
     ...buildSelbstAngebotMeldungen(input),
+    ...buildVorvertragMeldungen(input),
     ...buildKiInteresseMeldungen(input),
     ...buildScoutFundeMeldung(input),
     ...buildScoutGeruechtMeldungen(input),

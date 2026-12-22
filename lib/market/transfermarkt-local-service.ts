@@ -1,5 +1,6 @@
 import { forderungMarktHoverText } from "@/lib/market/forderung-markt-text";
 import { forderungVerhaeltnisFuer } from "@/lib/contracts/selbstangebot-spielstand";
+import { vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
 import { auslandDirektkaufMoeglich, auslandVertragVon, verlasseAuslandsKlub } from "@/lib/market/ausland-direktkauf";
 import { gelisteteMarktSpieler } from "@/lib/market/transferliste-markt";
@@ -3710,6 +3711,8 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   if (!team) blockingReasons.push("team_not_found");
   if (!activePlayer) blockingReasons.push("active_player_not_found");
   if (activePlayer && activePlayer.teamId !== params.teamId) blockingReasons.push("active_player_not_in_team");
+  // VORVERTRAG (22.12.): wer woanders zugesagt hat, geht zum Saisonende abloesefrei und kann nicht mehr verkauft werden.
+  if (activePlayer && vorvertragZugesagt(gameState, activePlayer.playerId)) blockingReasons.push("vorvertrag_unterschrieben");
   if (!player) blockingReasons.push("player_not_found");
   if (!isLocalTransferSellWindowOpen(gameState) && !isSystemTransferSellSource(params.transferSource)) {
     blockingReasons.push(
