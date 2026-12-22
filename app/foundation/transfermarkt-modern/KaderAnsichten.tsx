@@ -462,7 +462,7 @@ export default function KaderAnsichten(props: Props) {
                   gender={gewaehltPr.key}
                   marktwert={vorschau?.abloese?.marktwert ?? gewaehlt.marketValue ?? null}
                   kaufpreis={vorschauPasst ? vorschau?.activePlayer?.purchasePrice ?? null : null}
-                  abloese={vorschauPasst && !vorschau?.aufloesung ? vorschau?.abloese : null}
+                  abloese={vorschauPasst ? vorschau?.abloese : null}
                   vertragBis={vertragsEndSaisonFuerSpieler(vormerkGameState, gewaehlt.playerId, teamId)}
                   wechselZeit={wechselZeit}
                   vermittler={vermittler ? {
