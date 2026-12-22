@@ -48214,7 +48214,16 @@
         einheit:planke?"Durchg.":"Treffer",vorn:wertH>wertG?1:wertH<wertG?0:0.5,begonnen:!!letzt||jetzt,aktuell:jetzt&&!L.fertig,
         fertig:!!letzt&&letzt.p===ge.letztes&&!(jetzt&&L.phase==="sturz"&&L.sturzT<FI.PLATSCH)});
     }
+    // Was die Seite gerade gelesen hat, zeigt auch die Tafel (fiTafelStand): sonst liefe die Leinwand den Karten um bis zu einen Lesetakt voraus.
+    const zeichen=JSON.stringify([...bretter.values()].map(z=>z.anzeige)), neu=!fiSt.pub||fiSt.pub.zeichen!==zeichen;
+    fiSt.pub={bretter,planke,zeichen,t:jetztMs()};
+    if(neu&&!running&&!done&&fiImHud())setTimeout(()=>{ try{ draw(); }catch(e){} },0);      // angehalten: Tafel nachziehen
     return {bretter,anzahl:liste.gefechte.length,planke};
+  }
+  // Zahlen der Tafel: in der App der Stand, den Kopf und Karten zuletzt gelesen haben (hoechstens 0,7 s alt), sonst der Stand dieses Bildes.
+  function fiTafelStand(L,imHud){
+    const key=L.paar.a.rubberIdx??L.paar.a.brett, z=imHud&&fiSt.pub&&jetztMs()-fiSt.pub.t<700?fiSt.pub.bretter.get(key):null;
+    return {brett:key,stand:z?z.anzeige:[L.dg.dgE,L.dg.dgG]};
   }
 
   // ---------------- Projektion und gebackener Raum ----------------
@@ -48400,7 +48409,11 @@
       const st=stoss[i], A=k[i], B=k[1-i], PB=pos[1-i]; if(!st||!A||!B||!PB)continue;
       const kb=fiKoerper(B.z), ziel=[PB.b[0],PB.b[1]+kb.y*fig], w1=Math.atan2(ziel[1]-A.H[1],ziel[0]-A.H[0]);
       let dw=w1-A.w; while(dw>Math.PI)dw-=6.2832; while(dw<-Math.PI)dw+=6.2832;
-      A.w+=dw*st.e; A.len=fiLerp(A.len,fiLaenge(A.z,1.16)*fig,st.e); A.stoss=st;
+      // Doppeltreffer: beide Figuren stehen auf dem MITTEL ihrer Reichweiten (z. B. klein gegen breit). Jede Klinge wird deshalb genau so lang, dass ihre Spitze
+      // im Rumpf endet -- sonst sticht die eine durch und hinaus, die andere bleibt in der Luft.
+      let lang=fiLaenge(A.z,1.16)*fig;
+      if(st.erfolg&&stoss[1-i])lang=fiK(Math.hypot(ziel[0]-A.H[0],ziel[1]-A.H[1])-0.4*kb.rx*fig,fiLaenge(A.z,0.5)*fig,fiLaenge(A.z,1.9)*fig);
+      A.w+=dw*st.e; A.len=fiLerp(A.len,lang,st.e); A.stoss=st;
     }
     // Parade: die Hand bleibt an der Figur. Der Verteidiger stellt die Klinge schraeg auf, die Angriffsklinge laeuft hinein (deutlich gekreuzt).
     for(const i of [0,1]){
@@ -48482,7 +48495,8 @@
     ctx.textBaseline="middle";
     ctx.textAlign="left"; ctx.font=fiZahl(11,"700"); ctx.fillStyle="#f2e9d8"; ctx.fillText("Gefecht "+(pa.bout+1)+"/"+bouts+" · Gang "+(pa.r+1)+"/"+n,mx+8,13);
     ctx.textAlign="center"; ctx.font=fiZahl(11,"800"); ctx.fillStyle="#d9a94a"; ctx.fillText(planke?"DURCHGÄNGE":"TREFFER",W/2,13);
-    fiText(String(L.dg.dgE),W/2-34,32,farben[0],24,"800"); fiText(":",W/2,31,"#f2e9d8",19); fiText(String(L.dg.dgG),W/2+34,32,farben[1],24,"800");
+    const tafel=fiTafelStand(L,fiImHud()).stand;
+    fiText(String(tafel[0]),W/2-34,32,farben[0],24,"800"); fiText(":",W/2,31,"#f2e9d8",19); fiText(String(tafel[1]),W/2+34,32,farben[1],24,"800");
     fiText(pa.a.n,mx+8,30,farben[0],13,"700","left"); fiText(pa.b.n,mx+mw-8,30,farben[1],13,"700","right");
     const enden=planke?3:2, zw=(mw-16)/(2*enden+1);
     for(let k=-enden;k<=enden;k++){
@@ -48739,6 +48753,9 @@
     return {titel:planke?"Halbzeit · Durchgänge":"Halbzeit · Treffer",stand:e+" : "+g,unter:"Gleich: Gang "+(BUEHNE_ART.fechten.blockN+1)+" bis "+BUEHNE_ART.fechten.rundenN+(planke?" · Front und Gunst bleiben stehen":"")};
   }
   function sondenFechtIso(){ return {
+    // Messhebel fuer den Test "Tafel = Karten": das laufende Spiel um n Takte weiterrechnen; die Zahlen der Tafel, wie sie jetzt gezeichnet wuerden.
+    fechtIsoSchritt:(n)=>{ for(let i=0;i<n&&!done;i++)stepBuehne(1/60); return done; },
+    fechtIsoTafel:(imHud)=>{ if(!fechtIsoAktiv()||!buehneQueue.length)return null; const L=fiLage(); return L&&L.paar?fiTafelStand(L,!!imHud):null; },
     fechtIsoKlingen:(leeren)=>{ const r=fiSt.mess.slice(); if(leeren)fiSt.mess.length=0; return r; },
     fechtIsoQa:(v)=>{ fiQa=v==="flach"?"flach":null; try{ draw(); }catch(e){} return fiQa; },
     // Lesestand fuer Aufnahmen und Tests: Takt, Phase, Paar (nur lesen)
@@ -83442,7 +83459,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function callout(txt,caption,titel,seite,kind){
     if(stumm)return;
     // FECHTEN ISO (22.12.): eine grosse Einblendung zur Zeit -- die Leinwand zeigt Gefecht-Beginn und Sturz selbst, die Motor-Banner laegen auf der Gefecht-Tafel.
-    if(!done&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()&&kind!=="entschieden"&&kind!=="endstand")return;
+    if(!done&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()&&kind!=="endstand"&&(kind!=="entschieden"||fiImHud()))return;
     // ANZEIGE (05.12.): waehrend einer Buehnen-Zwischentafel startet kein neues Zentrums-Banner (es wuerde unter der Tafel durchscheinen).
     if(istBuehne(disc)&&buehneZwischenstand&&buehneT<buehneZwischenstand.bis)return;
     if(hudCallout(txt,caption,titel,seite,kind))return; // HUD-SYSTEM: Einblender statt Banner
