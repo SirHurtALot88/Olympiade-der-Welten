@@ -31,6 +31,7 @@ import {
   bestimmeAusfallSpielerFuerSpieltag,
   entpackeTrainingsVerlauf,
 } from "@/lib/training/spieltag-training";
+import { trainingsHaerteAktivFuer } from "@/lib/resolve/trainings-haerte";
 import { waehleTopWirkung } from "@/lib/training/training-wirkung";
 import type { SpieltagsTransparenz, TransparenzAttribut } from "@/lib/training/spieltag-training";
 import { getTrainingModePresentation } from "@/lib/training/training-mode-presentation";
@@ -1494,7 +1495,7 @@ export default function TrainingModern(props: TrainingModernProps) {
     [gameState, matchdayId],
   );
   const kontext = useMemo(() => baueTrainingsZielKontext(gameState, matchdayId, ausfall), [gameState, matchdayId, ausfall]);
-  const legende = useMemo(() => baueLegende(), []);
+  const legende = useMemo(() => baueLegende({ haerte: trainingsHaerteAktivFuer(gameState) }), [gameState]);
   const zeilen = useMemo(
     () => baueTrainingZeilen({ gameState, rows: playerRows, kontext, ausfall }),
     [gameState, playerRows, kontext, ausfall],

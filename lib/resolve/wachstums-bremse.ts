@@ -17,7 +17,8 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
 import { attributSkalaFaktorFuer, schnittAufEchteSkala, schnittAufSpielSkala } from "@/lib/resolve/attribut-skala";
-import { WACHSTUMS_QUELLEN, reinerSchnitt, wachstumsZiel, type WachstumsZiel } from "@/lib/training/wachstums-kurve";
+import { WACHSTUMS_QUELLEN, haerteWirkung, reinerSchnitt, wachstumsZiel, type WachstumsZiel } from "@/lib/training/wachstums-kurve";
+import { trainingsHaerteAktivFuer } from "@/lib/resolve/trainings-haerte";
 import { einsatzQuote } from "@/lib/training/entwicklung-alter";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
@@ -108,7 +109,7 @@ export function wachstumsBremseAktivFuer(gameState: Quelle | null | undefined, m
   return wachstumsBremseFuer(gameState, matchdayId) === "neu";
 }
 
-type BremsSpieler = { playerId: string; alter: number; saisonStart: Partial<Record<string, number>>; quote?: number };
+type BremsSpieler = { playerId: string; alter: number; saisonStart: Partial<Record<string, number>>; quote?: number; haerte?: { modus: "leicht" | "mittel" | "hart"; muede: boolean } };
 type BremsQuelle = Quelle & Pick<GameState, "playerBaselines" | "playerLifecycle" | "playerPotential" | "players">;
 
 /** Einsatzquote eines Kaderspielers aus dem Trainingsverlauf der Saison (zu Saisonbeginn das Liga-Mittel). */
@@ -129,6 +130,7 @@ export function wachstumsZielFuer(gameState: BremsQuelle | null | undefined, spi
   if (!wachstumsBremseAktivFuer(gameState, matchdayId)) return undefined;
   const grund = grundSchnittFuer(gameState!, spieler.playerId);
   if (grund == null) return undefined;
+  const quote = spieler.quote ?? kaderQuote(gameState!, spieler.playerId);
   return wachstumsZiel({
     // Kurve, Grundwerte und Grenze 80 rechnen in echten Werten (Datenbank-Skala); gestreckte Attribute werden vorher zurueckgerechnet.
     schnitt: schnittAufEchteSkala(gameState as never, reinerSchnitt(spieler.saisonStart as never)),
@@ -136,7 +138,8 @@ export function wachstumsZielFuer(gameState: BremsQuelle | null | undefined, spi
     grund,
     talent: gameState!.playerLifecycle?.find((l) => l.playerId === spieler.playerId)?.entwicklung,
     potenzial: gameState!.playerPotential?.find((r) => r.playerId === spieler.playerId)?.hiddenPotentialScore,
-    quote: spieler.quote ?? kaderQuote(gameState!, spieler.playerId),
+    quote,
+    haerte: spieler.haerte && trainingsHaerteAktivFuer(gameState, matchdayId) ? haerteWirkung({ ...spieler.haerte, quote }) : undefined,
     skala: attributSkalaFaktorFuer(gameState as never),
     aufSpielSkala: (echt) => schnittAufSpielSkala(gameState as never, echt),
   });

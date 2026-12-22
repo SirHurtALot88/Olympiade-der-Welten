@@ -50,6 +50,31 @@ export function foerderung(quote: number): number {
   return f0 + ((f1 - f0) * (quote - q0)) / (q1 - q0);
 }
 
+/**
+ * TRAININGSHAERTE AUF DER KURVE (22.12., Stempel `trainingsHaerte`, Doku `docs/regeln/trainings-haerte.md`). Chris: "training muss gebalanced werden zwischen leicht mittel hart ...
+ * es muss sich auch spuerbar auswirken (nicht zu krass)". Die Menge je Modus (`TRAINING_SETPOINTS_JE_SPIELTAG`) reicht dafuer nicht: Spieler weit unter ihrer Zielhoehe deckelt das Tempo,
+ * Spieler nahe daran die Zielhoehe. `ziel` verschiebt die Zielhoehe (Punkte Schnitt, nie ueber `absolut`), `tempo` die weiche Tempogrenze. "mittel" ist immer neutral.
+ * Muede (Erschoepfung ab `muedeAb`): hartes Training bringt nicht mehr als mittleres, und Schonen kostet auf der Kurve nichts. Der Nachteil von "leicht" wirkt nach Einsatzquote
+ * (ab `leichtAb` anteilig, voll ab `leichtVoll`): wer kaum spielt, waechst im Kader weiter nie langsamer als ohne Team.
+ */
+export const WACHSTUMS_HAERTE = {
+  ziel: { leicht: -4, mittel: 0, hart: 3 },
+  tempo: { leicht: 0.75, mittel: 1, hart: 1.18 },
+  muedeAb: 50,
+  leichtAb: 0.1,
+  leichtVoll: 0.57,
+};
+
+export type HaerteWirkung = { zielPlus: number; tempoFaktor: number };
+
+/** Was die Haerte eines Spieltags an der Kurve aendert. */
+export function haerteWirkung(input: { modus: "leicht" | "mittel" | "hart"; muede: boolean; quote: number }): HaerteWirkung {
+  const { ziel, tempo, leichtAb, leichtVoll } = WACHSTUMS_HAERTE;
+  if (input.muede || input.modus === "mittel") return { zielPlus: 0, tempoFaktor: 1 };
+  const staerke = input.modus === "leicht" ? Math.max(0, Math.min(1, (input.quote - leichtAb) / (leichtVoll - leichtAb))) : 1;
+  return { zielPlus: ziel[input.modus] * staerke + 0, tempoFaktor: 1 + (tempo[input.modus] - 1) * staerke };
+}
+
 /** Die Hoehe, auf die ein Spieler zulaeuft (Schnitt der zwoelf Attribute, immer unter `ende`). `quote` = Einsatzquote. */
 export function zielSchnitt(grund: number, talent: string | null | undefined, potenzial: number | null | undefined, quote: number): number {
   const { aufstieg, aufstiegBis, weichAb, ende } = WACHSTUMS_KURVE.ziel;
@@ -73,9 +98,9 @@ export type WachstumsZiel = {
  * Anteil und Tempo einer Saison. `schnitt` und `grund` sind ECHTE Schnitte (Datenbank-Skala). In gestreckten Spielen ist `skala` der Streckungsfaktor der Netto-Budgets und
  * `aufSpielSkala` die Abbildung echter Schnitt -> gespeicherter Schnitt; ohne Streckung fehlen beide Wirkungen (1 und Identitaet).
  */
-export function wachstumsZiel(input: { schnitt: number; alter: number; grund: number; talent?: string | null; potenzial?: number | null; quote: number; skala: number; aufSpielSkala?: (echt: number) => number }): WachstumsZiel {
+export function wachstumsZiel(input: { schnitt: number; alter: number; grund: number; talent?: string | null; potenzial?: number | null; quote: number; skala: number; aufSpielSkala?: (echt: number) => number; haerte?: HaerteWirkung }): WachstumsZiel {
   const { spanne, form, hoechstens, rest, bisAlter } = WACHSTUMS_KURVE.anteil;
-  const ziel = zielSchnitt(input.grund, input.talent, input.potenzial, input.quote);
+  const ziel = Math.min(WACHSTUMS_KURVE.absolut, zielSchnitt(input.grund, input.talent, input.potenzial, input.quote) + (input.haerte?.zielPlus ?? 0));
   const abstand = ziel - input.schnitt;
   const anteil = input.alter > bisAlter ? rest : Math.max(rest, Math.min(hoechstens, Math.pow(Math.max(0, abstand) / spanne, form)));
   const { jeSaison, alter, vollAb, mindestens, jeAbstand, nahMindestens } = WACHSTUMS_KURVE.tempo;
@@ -85,7 +110,7 @@ export function wachstumsZiel(input: { schnitt: number; alter: number; grund: nu
   const schnittJeSaison = Math.min(jeSaison * nachAlter * nachHoehe * talentVon(input.talent)[1], Math.max(nahMindestens, jeAbstand * Math.max(0, abstand)));
   const zu = input.aufSpielSkala ?? ((x: number) => x);
   const netto = (bis: number) => (12 * (zu(bis) - zu(input.schnitt))) / input.skala;
-  return { anteil, tempo: netto(input.schnitt + schnittJeSaison), platz: Math.max(0, netto(WACHSTUMS_KURVE.absolut)) };
+  return { anteil, tempo: netto(input.schnitt + schnittJeSaison * (input.haerte?.tempoFaktor ?? 1)), platz: Math.max(0, netto(WACHSTUMS_KURVE.absolut)) };
 }
 
 /** Tagesfaktor aus dem bisherigen Netto der Saison. */

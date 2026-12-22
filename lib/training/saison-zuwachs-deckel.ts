@@ -99,6 +99,8 @@ export function saisonRestFuer(input: {
   player: Pick<Player, "attributeSheetStats" | "seasonTrainingAccumulator">;
   spieltagId?: string | null;
   saisonStart?: Werte | null;
+  /** Trainingshaerte des Tages (Stempel `trainingsHaerte`): verschiebt Zielhoehe und Tempo der Wachstumskurve. */
+  haerte?: { modus: "leicht" | "mittel" | "hart"; muede: boolean };
 }): SaisonRest | null {
   const { gameState, player } = input;
   if (!entwicklungNeuFuer(gameState)) return null;
@@ -145,7 +147,7 @@ export function saisonRestFuer(input: {
     jeAttribut[a] = r3(Math.max(0, max - delta));
   }
   // Wachstumsbremse (22.12.): mit Stempel bremst die Wachstumskurve statt der neu8-Bremse.
-  const ziel = neu7 && alter ? wachstumsZielFuer(gameState, { playerId: (player as Player).id, alter: alter.alter, saisonStart: start }, input.spieltagId ?? null) : undefined;
+  const ziel = neu7 && alter ? wachstumsZielFuer(gameState, { playerId: (player as Player).id, alter: alter.alter, saisonStart: start, haerte: input.haerte }, input.spieltagId ?? null) : undefined;
   const faktor = ziel != null ? kurvenFaktor(bisher / skala, ziel) : neu7 && alter ? bremseFaktorNeu7(bisher / skala, alter.alter, stufe === "neu8" ? "neu8" : "neu7") : saisonBremsFaktor(bisher, parameter);
   return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(faktor), nurVerteilen: ziel != null, minusFaktor: r3(saisonMinusBremsFaktor(bisher, parameter)) };
 }

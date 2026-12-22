@@ -25,7 +25,8 @@
  *
  * Der Motor (Arena-Engine) bleibt unangetastet; der Wertungs-Fingerabdruck verschiebt sich nicht.
  */
-import { verteileOhneMengenVerlust } from "@/lib/training/wachstums-kurve";
+import { verteileOhneMengenVerlust, WACHSTUMS_HAERTE } from "@/lib/training/wachstums-kurve";
+import { trainingsHaerteAktivFuer } from "@/lib/resolve/trainings-haerte";
 import { wachstumsBremseAktivFuer, wachstumsQuelleFuer } from "@/lib/resolve/wachstums-bremse";
 import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
 import { kaderSymmetrieFaktorFuer } from "@/lib/resolve/kader-symmetrie";
@@ -177,6 +178,8 @@ export type SpieltagsZuwachs = {
   ziel: PlayerTrainingsZiel;
   quelle: "manager" | "ki";
   modus: PlayerTrainingMode;
+  /** Muede laut Trainingshaerte (Stempel `trainingsHaerte`). */
+  muede: boolean;
   profil: TrainingsProfilEintrag[];
   /** Grundbudget dieses Spieltags (Satz je Spieltag), vor den Multiplikatoren. */
   grundbudget: number;
@@ -275,6 +278,8 @@ export function berechneSpieltagsZuwachs(input: {
   facilities?: TeamFacilityCollection | null;
   /** Der Spieltag, der gerade gebucht wird (sein eigener Verlaufseintrag zaehlt nicht doppelt in den Fokus). */
   spieltagId?: string | null;
+  /** Gesamte Erschoepfung an diesem Spieltag, wenn `player.fatigue` sie nicht schon enthaelt (Buchung: Match-Konto ohne Trainingsschicht). */
+  erschoepfung?: number;
   /** Projektionen: Attribute zu Beginn der Projektion als Start des Saison-Deckels (sonst der gebuchte Saisonstart). */
   saisonStart?: Partial<Record<PlayerGeneratorAttributeName, number>> | null;
 }): SpieltagsZuwachs | null {
@@ -282,7 +287,9 @@ export function berechneSpieltagsZuwachs(input: {
   const profil = trainingsProfilFuerZiel(input.ziel);
   if (profil.length === 0) return null;
   const modus = input.modus ?? normalizeMode(input.player.trainingMode);
-  const grundbudget = getTrainingSetpointsJeSpieltag(modus);
+  // TRAININGSHAERTE (22.12.): wer muede ist, gewinnt durch hartes Training nichts dazu (Menge, Entfaltung und Kurve wie bei "mittel"; die Erschoepfung kostet weiter "hart").
+  const muede = trainingsHaerteAktivFuer(input.gameState, input.spieltagId ?? null) && wachstumsBremseAktivFuer(input.gameState, input.spieltagId ?? null) && (input.erschoepfung ?? input.player.fatigue ?? 0) >= WACHSTUMS_HAERTE.muedeAb;
+  const grundbudget = getTrainingSetpointsJeSpieltag(muede && modus === "hart" ? "mittel" : modus);
   const teamId = input.gameState.rosters.find((eintrag) => eintrag.playerId === input.player.id)?.teamId ?? null;
   const facilities = input.facilities ?? (teamId ? getTeamFacilityState(input.gameState, teamId) : null);
   // ENTWICKLUNG NEU (Runde 2): Gewicht Training (60 / Diligent 75) und Fokus gehen ins Budget des Spieltags ein, damit
@@ -363,7 +370,7 @@ export function berechneSpieltagsZuwachs(input: {
   }
   const zuwachsVorKappe = Object.values(zuwachs).reduce((a, b) => a + (b ?? 0), 0);
   // SAISON-DECKEL (13.12.): das Training des Tages darf den Rest der Saison nicht ueberschreiten (Stempel `saisonZuwachsDeckel`).
-  const saisonRest = saisonRestFuer({ gameState: input.gameState, player: input.player, spieltagId: input.spieltagId, saisonStart: input.saisonStart });
+  const saisonRest = saisonRestFuer({ gameState: input.gameState, player: input.player, spieltagId: input.spieltagId, saisonStart: input.saisonStart, haerte: { modus, muede } });
   zuwachs = kappeZuwachsAufRest(zuwachs, saisonRest);
   const transparenzAttribute: TransparenzAttribut[] = [];
   for (const eintrag of profil) {
@@ -415,6 +422,7 @@ export function berechneSpieltagsZuwachs(input: {
     ziel: input.ziel,
     quelle: input.quelle,
     modus,
+    muede,
     profil,
     quellen,
     grundbudget: rund(grundbudget, 4),

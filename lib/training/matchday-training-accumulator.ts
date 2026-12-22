@@ -281,6 +281,8 @@ export function accumulateMatchdayTrainingProgress(input: {
               quelle: bestimmt.quelle,
               modus: mode,
               spieltagId: matchdayId,
+              // `player.fatigue` ist hier die reine Match-Fatigue; "muede" meint die angezeigte Gesamtzahl.
+              erschoepfung: (player.fatigue ?? 0) + (previousAccumulator?.accumulatedTrainingFatigue ?? 0),
             })
           : null;
         eintrag = {
@@ -291,6 +293,7 @@ export function accumulateMatchdayTrainingProgress(input: {
             : {}),
           i: mode,
           l: roundValue(fatigueShare, 3),
+          ...(zuwachs?.muede ? { k: true as const } : {}),
           ...(zuwachs && zuwachs.vorliebe.art !== 0 ? { v: zuwachs.vorliebe.art as 1 | -1 } : {}),
         };
         if (entwicklungNeu && zuwachs && attributeSheetStats) {
@@ -441,7 +444,7 @@ function schliesseOffeneZuwaechseEinesSpielers(
       const einheiten = new Map<string, number>();
       const index = ppTagesIndex(input.gameState);
       const l = leistungFuerTag({ index, matchdayId: e.m, player, verlauf: alle.slice(0, position), einheiten, parameter: entwicklungsParameterFuer(input.gameState), positivFaktor: kaderTrainingFaktorFuer(input.gameState, player.id, e.m) * wachstumsQuelleFuer(input.gameState, "leistung", e.m), negativFaktor: kaderSymmetrieFaktorFuer(input.gameState, player.id, e.m) * wachstumsQuelleFuer(input.gameState, "leistung", e.m) });
-      const saisonRest = saisonRestFuer({ gameState: input.gameState, player: { ...player, attributeSheetStats: stats }, spieltagId: e.m });
+      const saisonRest = saisonRestFuer({ gameState: input.gameState, player: { ...player, attributeSheetStats: stats }, spieltagId: e.m, haerte: e.i ? { modus: e.i, muede: e.k === true } : undefined });
       const tag = fuehreTagZusammen({ vorher: pickAttributes(stats), deckel, t: e.z ?? {}, a: e.a ?? {}, l, saisonRest });
       const fertig: TrainingsSpieltagEintrag = { ...e };
       delete fertig.o;

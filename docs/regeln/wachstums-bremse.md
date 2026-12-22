@@ -79,4 +79,4 @@ Nur neue Spiele (`stempleWachstumsBremseNeuesSpiel`), nur mit "neu8"; Laden, Sai
 
 ## Offen
 
-Messung über echte Saisons nur mit Chris' Ja. Leicht, mittel und hart liegen bei Spielern weit unter ihrer Zielhöhe fast gleichauf, weil die Kurve sie deckelt; das Verhältnis stimmt ein eigener Auftrag ab. Der Wirtschafts-Benchmark kennt den Stempel nicht.
+Messung über echte Saisons nur mit Chris' Ja. Den Abstand zwischen leicht, mittel und hart regelt `docs/regeln/trainings-haerte.md`. Der Wirtschafts-Benchmark kennt den Stempel nicht.
