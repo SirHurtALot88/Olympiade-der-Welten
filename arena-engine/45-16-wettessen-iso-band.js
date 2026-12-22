@@ -8,8 +8,8 @@
   //
   // WELT in Metern: die Tafel laeuft laengs x (im Bild von links oben nach rechts unten), Heim sitzt hinten (y<0), Gast vorn
   // (y>0), jedes Paar direkt gegenueber. In der Mitte das Band.
-  const WI=Object.freeze({ABSTAND:1.62,RAND:0.75,HALB:0.72,SITZ:1.2,HOCH:0.6,HOCKER:0.3,WAND:1.5,WAND_Y:-4.4,WAND_X:3.4,
-    BILD:Object.freeze({x0:236,x1:1004,y0:84,y1:414}),TMAX:92,FIGH:1.25,FIGB:1.02});   // FIGH/FIGB: Riesen nur im Bild auf diese Meter verkleinert, sonst verdecken sie die Nachbarn
+  const WI=Object.freeze({ABSTAND:1.55,RAND:0.75,HALB:0.72,SITZ:1.2,HOCH:0.6,HOCKER:0.3,WAND:1.5,WAND_Y:-4.4,WAND_X:3.4,
+    BILD:Object.freeze({x0:236,x1:1004,y0:8,y1:418}),TMAX:140,FIGH:1.3,FIGB:0.86,PUNKTE_JE_TELLER:36});   // FIGH/FIGB: Riesen nur im Bild auf diese Meter verkleinert, sonst verdecken sie die Nachbarn
   const WI_SPEICHER="wettessenAnsicht";
   let wiAn=(()=>{ try{
       const q=(typeof location!=="undefined"&&location.search)?new URLSearchParams(location.search).get(WI_SPEICHER):null;
@@ -38,9 +38,9 @@
     const paare=wettessenPaare(), n=paare.length; if(!n)return null;
     const L=(n-1)*WI.ABSTAND+2*WI.RAND, halbX=(n-1)*WI.ABSTAND/2, B=WI.BILD;
     // Breite: aeusserste Sitze (+- SITZ quer), Hoehe: Kopf hinten bis Namensschild vorn.
-    const breitM=halbX+WI.SITZ+0.55, hochT=(halbX+0.55)*0.5+1.55;
-    const T=Math.min(WI.TMAX,(B.x1-B.x0)/breitM,(B.y1-B.y0-30)/hochT);
-    const ex=W/2, ey=B.y0+14+(B.y1-B.y0-30-hochT*T)/2+((halbX+WI.SITZ)*0.25+1.05)*T;
+    const breitM=halbX+WI.SITZ+0.55, hochT=(halbX+0.55)*0.5+1.75;
+    const T=Math.min(WI.TMAX,(B.x1-B.x0)/breitM,(B.y1-B.y0-38)/hochT);
+    const ex=W/2, ey=B.y0+22+(B.y1-B.y0-38-hochT*T)/2+((halbX+WI.SITZ)*0.25+1.25)*T;
     return {paare,n,L,halbX,T,ex,ey,fig:T*0.0178};
   }
   const wiP=(k,x,y,z)=>[k.ex+k.T*0.5*(x-y), k.ey+k.T*0.25*(x+y)-(z||0)*k.T];
@@ -134,19 +134,56 @@
     ctx.fillStyle="#4a2e18"; ctx.fillRect(q[0]-r*0.75,q[1],r*1.5,p[1]-q[1]);
     ctx.fillStyle="#8a5b2e"; ctx.strokeStyle="#2a1a0c"; ctx.lineWidth=1.2; ctx.beginPath(); ctx.ellipse(q[0],q[1],r,r*0.5,0,0,6.2832); ctx.fill(); ctx.stroke();
   }
+  // ---------------- Die Aktion der laufenden Minute (nur aus u.runden gelesen) ----------------
+  // f = derselbe Minutenfortschritt, mit dem wettessenAnzeigeSumme() die Zahl hochzaehlt. Gelungen: Teller vom Band zum Mund
+  // (hoechstens vier sichtbare Griffe). Pause ("muss kurz pausieren"): der Teller zieht vorbei, der Esser lehnt sich zurueck.
+  function wiAktion(u,i,art){
+    const r=(!done&&u.runden&&u.aktuell>=0)?u.runden[u.aktuell]:null;
+    if(!r)return {pause:false,mauer:false,griff:null};
+    const f=(buehneGruppenGroesse>1)?Math.min(1,Math.max(0,1-buehneAkt/(art.rundenDauer||1))):1;
+    const pause=r.ereignis===art.failWort;
+    let griff=null;
+    if(!pause){
+      const nb=Math.max(1,Math.min(4,Math.round(wettessenWuerstchen(r.punkte))));
+      const c=(f-0.025*i)/0.86*nb;
+      if(c>0&&c<nb)griff=c-Math.floor(c);
+    }
+    return {pause,mauer:u.vizMauerSeit!=null&&buehneT-u.vizMauerSeit<WETTESSEN_MAUER_STEMPEL_SEK,griff};   // Faerbung nur, solange der MAUER-Stempel steht
+  }
   // Sitzende Figur: die vorhandene Stehpose sinkt um den Unterkoerper ab und wird an der Sitzflaeche abgeschnitten.
-  function wiEsser(k,u,x,vorn,farbe,fuehrt){
-    const y=vorn?WI.SITZ:-WI.SITZ, sicht=wiSicht(u,vorn), m=wiMass(u,sicht);
+  // Beissen = kurz zum Tisch beugen, Pause = zuruecklehnen; an der Mauer wird die Figur gruenlich.
+  function wiEsser(k,u,x,vorn,farbe,fuehrt,akt){
+    const seite=vorn?1:-1, y=seite*WI.SITZ, sicht=wiSicht(u,vorn), m=wiMass(u,sicht);
     const s=Math.min(k.fig,k.T*WI.FIGH/Math.max(1,m.unten-m.oben),k.T*WI.FIGB/Math.max(1,m.breit));
     const boden=wiP(k,x,y,0), sitz=wiP(k,x,y,WI.HOCKER);
+    if(fuehrt){ const g=ctx.createRadialGradient(boden[0],boden[1],2,boden[0],boden[1],k.T*0.9); g.addColorStop(0,"rgba(255,220,120,.42)"); g.addColorStop(1,"rgba(255,220,120,0)"); ctx.fillStyle=g; ctx.fillRect(boden[0]-k.T,boden[1]-k.T,2*k.T,2*k.T); }
     ctx.strokeStyle=fuehrt?"#ffd45a":farbe; ctx.lineWidth=fuehrt?3.2:2; ctx.beginPath(); ctx.ellipse(boden[0],boden[1],k.T*0.34,k.T*0.17,0,0,6.2832); ctx.stroke();
     wiHocker(k,x,y);
+    if(akt.mauer)wiBildAmBoden(k,"eimer",x-0.5,y,0.5);
+    const beugen=akt.griff!=null?Math.max(0,Math.sin((akt.griff-0.35)/0.5*Math.PI))*0.16:(akt.pause?-0.1:0);
+    const kopfP=wiP(k,x,y-seite*beugen,WI.HOCKER), dx=kopfP[0]-sitz[0], dy=kopfP[1]-sitz[1];
     const hoch=(m.unten-m.oben)*s, fussY=sitz[1]+hoch*0.28;                  // 28 % der Figur (Beine) liegen unter der Sitzflaeche
     ctx.save(); ctx.beginPath(); ctx.rect(boden[0]-k.T,0,2*k.T,sitz[1]+k.T*0.04); ctx.clip();
-    ctx.translate(boden[0],fussY-m.unten*s); ctx.scale(s,s);
+    ctx.translate(boden[0]+dx,fussY+dy-m.unten*s); ctx.scale(s,s);
+    if(akt.mauer)ctx.filter="sepia(.8) hue-rotate(55deg) saturate(1.8)";
     zeichneSprite(ctx,sicht,0,-19,true);
     ctx.restore();
     return {x:boden[0],kopf:fussY-hoch,boden:boden[1]};
+  }
+  // Der Teller im Griff: erst vom Band an die Tischkante, dann hoch zum Mund, dann weg (gegessen).
+  function wiGriffTeller(k,x,vorn,akt){
+    const t=akt.griff; if(t==null||t>0.75)return;
+    const seite=vorn?1:-1;
+    if(t<0.35){ wiTeller(k,x+0.1,seite*0.55*(t/0.35),WI.HOCH+0.05); return; }
+    const q=(t-0.35)/0.4;
+    wiTeller(k,x+0.1+0.22*q,seite*(0.55+0.4*q),WI.HOCH+0.05+0.2*Math.sin(q*Math.PI/2),1-0.35*q);
+  }
+  // Stapel leerer Teller: waechst mit der gerechneten Summe (ein Teller je 36 Punkte).
+  function wiStapel(k,x,y,u){
+    const n=Math.round(wettessenAnzeigeSumme(u)/WI.PUNKTE_JE_TELLER); if(n<1)return;
+    const r=k.T*0.11, schritt=Math.min(0.03,0.5/n)*k.T, q=wiP(k,x,y,WI.HOCH);
+    ctx.fillStyle="#f4efe3"; ctx.strokeStyle="#8f8468"; ctx.lineWidth=0.8;
+    for(let i=0;i<n;i++){ ctx.beginPath(); ctx.ellipse(q[0],q[1]-i*schritt,r,r*0.5,0,0,6.2832); ctx.fill(); ctx.stroke(); }
   }
 
   // ---------------- Tafel und Band ----------------
@@ -168,8 +205,8 @@
     for(const x of [x0,x1]){ const q=p(x,0); ctx.fillStyle="#59606c"; ctx.strokeStyle="#12141a"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.ellipse(q[0],q[1],k.T*0.14,k.T*0.1,0.46,0,6.2832); ctx.fill(); ctx.stroke(); }
   }
   // Teller mit dem Gericht des Tages (Pfannkuchen haben ein Bild, sonst gezeichneter Platzhalter).
-  function wiTeller(k,x,y,z){
-    const q=wiP(k,x,y,z), r=k.T*0.17;
+  function wiTeller(k,x,y,z,gross){
+    const q=wiP(k,x,y,z), r=k.T*0.17*(gross||1);
     ctx.fillStyle="rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(q[0],q[1]+1.5,r,r*0.52,0,0,6.2832); ctx.fill();
     const bild=(wettessenMenuWahl.n==="Pfannkuchen"&&aDa("wettessen_teller_normal"))?aBild.wettessen_teller_normal:null;
     if(bild){ ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(bild,q[0]-r*1.15,q[1]-r*1.05,r*2.3,r*1.44); ctx.restore(); return; }
@@ -183,13 +220,16 @@
   }
 
   // ---------------- Schilder ----------------
+  // Zahl plus kleines Teller-Symbol (das Gericht steht auf der Menuetafel), keine Kuerzel wie "Au".
   function wiStandSchild(x,y,u,fuehrt){
-    const txt=wettessenWuerstchenText(wettessenWuerstchen(wettessenAnzeigeSumme(u)))+" "+wettessenMenuWahl.einheit;
-    ctx.font="800 11px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
-    const w=ctx.measureText(txt).width+12;
-    ctx.fillStyle="rgba(10,6,4,.88)"; wettRundrect(x-w/2,y-7,w,14,4); ctx.fill();
+    const txt=wettessenWuerstchenText(wettessenWuerstchen(wettessenAnzeigeSumme(u)));
+    const sym=aDa("wettessen_teller_normal")?aBild.wettessen_teller_normal:null;
+    ctx.font="800 12px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+    const tw=ctx.measureText(txt).width, w=tw+(sym?18:0)+12, x0=x-w/2;
+    ctx.fillStyle="rgba(10,6,4,.90)"; wettRundrect(x0,y-7.5,w,15,4); ctx.fill();
     ctx.strokeStyle=fuehrt?"#ffd45a":"rgba(242,193,78,.45)"; ctx.lineWidth=fuehrt?1.6:1; ctx.stroke();
-    ctx.fillStyle=fuehrt?"#ffd45a":"#f4ead0"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(txt,x,y+0.5);
+    ctx.fillStyle=fuehrt?"#ffd45a":"#f4ead0"; ctx.textAlign="left"; ctx.textBaseline="middle"; ctx.fillText(txt,x0+6,y+0.5);
+    if(sym){ ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(sym,x0+8+tw,y-5.5,16,10); ctx.restore(); }
   }
 
   function wettessenIsoZeichnen(art){
@@ -201,29 +241,49 @@
     if(!wiSt.bake||wiSt.schluessel!==schluessel){ wiSt.bake=wiBacken(k,farben); wiSt.schluessel=schluessel; }
     ctx.drawImage(wiSt.bake,0,0,W,H);
     const rang=[...TEILNEHMER].sort((a,b)=>wettessenAnzeigeSumme(b)-wettessenAnzeigeSumme(a));
-    const vorn=(rang[0]&&wettessenAnzeigeSumme(rang[0])>0)?rang[0]:null;
+    const vorn1=(rang[0]&&wettessenAnzeigeSumme(rang[0])>0)?rang[0]:null;
     const schilder=[];
+    const akte=k.paare.map((p,i)=>({heim:p.heim?wiAktion(p.heim,i,art):null,gast:p.gast?wiAktion(p.gast,i,art):null}));
+    const esser=(p,i,vorn)=>{ const u=vorn?p.gast:p.heim; if(!u)return; const x=wiSitzX(k,i), akt=vorn?akte[i].gast:akte[i].heim;
+      const q=wiEsser(k,u,x,vorn,farben[vorn?1:0],u===vorn1,akt);
+      schilder.push({u,x:q.x,kopf:q.kopf,y:vorn?q.boden+k.T*0.2:q.kopf-8,farbe:farben[vorn?1:0],fuehrt:u===vorn1,oben:!vorn}); };
     // hintere Reihe (Heim), von hinten nach vorn
-    k.paare.forEach((p,i)=>{ const u=p.heim; if(!u)return; const x=wiSitzX(k,i), q=wiEsser(k,u,x,false,farben[0],u===vorn); schilder.push({u,x:q.x,y:q.kopf-8,farbe:farben[0],fuehrt:u===vorn,oben:true}); });
+    k.paare.forEach((p,i)=>esser(p,i,false));
     wiBildAmBoden(k,"eimer",-k.L/2-0.75,0.2,0.62);
     wiTafel(k);
-    // Teller vor den hinteren Essern, Band, Flaschen, Teller vor den vorderen
-    k.paare.forEach((p,i)=>{ if(p.heim)wiTeller(k,wiSitzX(k,i)-0.05,-0.47,WI.HOCH); });
     wiBand(k);
+    // Das Band laeuft: die Teller wandern mit der Buehnenzeit nach rechts unten.
+    const weg=k.L-0.5, versatz=((done?0:buehneT)*0.35)%weg;
+    for(let j=0;j<Math.max(2,Math.round(weg/1.05));j++){ const x=-weg/2+((j*1.05+versatz)%weg); wiTeller(k,x,0,WI.HOCH+0.03); }
     for(const x of [-k.L/2+0.22,k.L/2-0.22])wiBildAmBoden(k,"flaschen",x,0.42,0.34,WI.HOCH);
-    for(let x=-k.halbX-0.1,i=0;x<k.halbX+0.4;x+=1.05,i++)wiTeller(k,x,0,WI.HOCH+0.03);
-    k.paare.forEach((p,i)=>{ if(p.gast)wiTeller(k,wiSitzX(k,i)+0.12,0.47,WI.HOCH); });
-    k.paare.forEach((p,i)=>{ const u=p.gast; if(!u)return; const x=wiSitzX(k,i), q=wiEsser(k,u,x,true,farben[1],u===vorn); schilder.push({u,x:q.x,y:q.boden+k.T*0.2,farbe:farben[1],fuehrt:u===vorn,oben:false}); });
+    k.paare.forEach((p,i)=>{ if(p.heim){ wiStapel(k,wiSitzX(k,i)-0.42,-0.5,p.heim); wiGriffTeller(k,wiSitzX(k,i),false,akte[i].heim); } });
+    k.paare.forEach((p,i)=>{ if(p.gast){ wiStapel(k,wiSitzX(k,i)+0.45,0.5,p.gast); wiGriffTeller(k,wiSitzX(k,i),true,akte[i].gast); } });
+    k.paare.forEach((p,i)=>esser(p,i,true));
     // Menueschild mit dem Gericht des Tages am Tischende
     const sb=wiBildAmBoden(k,"schild",k.L/2+0.9,-0.3,0.95);
     if(sb){ ctx.fillStyle="#f4efe3"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.font="700 9px 'RaniraSeason',Georgia,serif"; ctx.fillText("HEUTE",sb.x,sb.y-sb.h*0.70);
       ctx.font="800 10px 'RaniraSeason',Georgia,serif"; ctx.fillText(wettessenMenuWahl.n,sb.x,sb.y-sb.h*0.54,sb.w*0.6); }
-    // Namen und Staende zuletzt, damit nichts sie verdeckt
+    // Namen und Staende zuletzt, damit nichts sie verdeckt. Magen-Pegel und Stempel (MAUER, PAUSE, SPRINT) sind die
+    // vorhandenen Bausteine aus 45-15, nur an den Sitzplatz gesetzt.
     for(const s of schilder){
-      zeichneWettessenNameChip(s.x,s.oben?s.y-15:s.y,s.u.n,s.farbe);
-      wiStandSchild(s.x,s.oben?s.y:s.y+15,s.u,s.fuehrt);
+      zeichneWettessenMagen(s.x-13,s.kopf+34,s.u,1);
+      zeichneWettessenNameChip(s.x,s.oben?s.y-16:s.y,s.u.n,s.farbe);
+      wiStandSchild(s.x,s.oben?s.y:s.y+16,s.u,s.fuehrt);
+      zeichneWettessenStempel(s.x+(s.oben?36:0),s.oben?s.kopf+52:s.kopf+38,s.u,art);
     }
-    zeichneWettessenBand(rang[0]||null,rang[1]||null,art);
+    // "+N" der Minute (stepBuehne() setzt den Text), ueber dem jeweiligen Esser
+    for(const fl of floats){
+      if(fl._teilnehmer==null)continue;
+      const s=schilder.find(x=>x.u.id===fl._teilnehmer); if(!s)continue;
+      ctx.save(); ctx.globalAlpha=Math.max(0,fl.life); ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.font=(fl.crit?"800 16px":"800 14px")+" 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+      const fx=s.x-24, fy=s.kopf+18-(1-fl.life)*16;
+      ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.8)"; ctx.lineJoin="round"; ctx.strokeText(fl.txt,fx,fy);
+      ctx.fillStyle=fl.crit?"#7ee79b":"#fff2d0"; ctx.fillText(fl.txt,fx,fy); ctx.restore();
+    }
+    // KOPF AN KOPF zwischen den Teams: der Beste hier gegen den Besten drueben, der Vorne-Liegende links.
+    const beste=rang.find(u=>u.side===0), drueben=rang.find(u=>u.side===1);
+    if(beste&&drueben){ const vor=wettessenAnzeigeSumme(beste)>=wettessenAnzeigeSumme(drueben); zeichneWettessenBand(vor?beste:drueben,vor?drueben:beste,art); }
     zeichneWettessenCountdown(art);
   }
   function sondenWettessenIso(){ return {
