@@ -38,7 +38,7 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
       k: "name",
       kopf: "Disziplin",
       align: "li",
-      fr: 9.4,
+      fr: 9.6,
       zelle: (d) => (
         <button type="button" className="spd-wahl" onClick={() => gewaehlt(d.id)} data-testid={`spielerprofil-diszi-${d.id}`}>
           <DisziplinName id={d.id} name={d.name} />
@@ -50,7 +50,7 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
       k: "gruppe",
       kopf: "Ecke",
       align: "li",
-      fr: 6.2,
+      fr: 6.9,
       zelle: (d) => (
         <span className="spd-ecke">
           <i className={`spd-b-${d.bereich}`} aria-hidden="true" />
@@ -114,7 +114,7 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
       k: "traegt",
       kopf: "getragen von",
       align: "li",
-      fr: 13.2,
+      fr: 12.7,
       zelle: (d) => (
         <Tip inhalt={tipTraegt(d)} className="spd-tr">
           {d.traegt.slice(0, 2).map((x) => (
@@ -136,7 +136,7 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
       k: "kader",
       kopf: "Kader",
       align: "li",
-      fr: 6.4,
+      fr: 6,
       zelle: (d) => (
         <Tip inhalt={tipKader(ktx, d)} className="spd-kr">
           {d.kader.rang == null ? (
@@ -296,7 +296,7 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
       k: "naechster",
       kopf: "Nächster",
       align: "li",
-      fr: 6.9,
+      fr: 7.4,
       zelle: (d) => {
         const n = d.naechster;
         if (!n) return <span className="spd-leise">durch</span>;

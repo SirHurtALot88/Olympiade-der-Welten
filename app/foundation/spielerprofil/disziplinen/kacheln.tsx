@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { wertSchluessel, type Zusammenfassung } from "@/lib/foundation/spielerprofil-disziplinen-modell";
 import { HoverListe, type HoverZeile } from "../gemeinsam/HoverListe";
@@ -10,6 +12,13 @@ import { de, tipEignung, type HoverKontext } from "./hover";
 
 const liste = (titel: string, zeilen: HoverZeile[], fuss?: string) => <HoverListe titel={titel} zeilen={zeilen} fuss={fuss} />;
 const strich = <span className="spd-nix">–</span>;
+/** Kurze Zusatzangabe untereinander, damit sie auch in der schmalen Kachel ganz lesbar bleibt. */
+const Zweizeilig = ({ oben, unten }: { oben: ReactNode; unten: ReactNode }) => (
+  <span className="spd-2z">
+    <span>{oben}</span>
+    <span>{unten}</span>
+  </span>
+);
 
 /** Die acht Kacheln im Kopf (Mockup): beste Disziplin, Stamm, Ø Eignung, Ecken, Top 50, Saison, Medaillen. */
 export function disziplinKacheln(ktx: HoverKontext, z: Zusammenfassung): KopfKachel[] {
@@ -42,7 +51,7 @@ export function disziplinKacheln(ktx: HoverKontext, z: Zusammenfassung): KopfKac
       ) : (
         strich
       ),
-      klein: b ? `${b.name}${b.liga.rang != null ? ` · Liga ${b.liga.rang}.` : ""}` : undefined,
+      klein: b ? <Zweizeilig oben={b.name} unten={b.liga.rang != null ? `Liga ${b.liga.rang}.` : null} /> : undefined,
       hover: tip ? liste(String(tip.titel), tip.zeilen ?? [], typeof tip.fuss === "string" ? tip.fuss : undefined) : null,
     },
     {
@@ -100,7 +109,7 @@ export function disziplinKacheln(ktx: HoverKontext, z: Zusammenfassung): KopfKac
         ) : (
           strich
         ),
-      klein: !modell.verdeckt && laufbahn.gold != null ? `${laufbahn.mitMedaille.length} Disz.` : modell.verdeckt ? "verdeckt" : undefined,
+      klein: !modell.verdeckt && laufbahn.gold != null ? <Zweizeilig oben={laufbahn.mitMedaille.length} unten="Disz." /> : modell.verdeckt ? "verdeckt" : undefined,
       hover: modell.verdeckt
         ? null
         : liste(

@@ -17,6 +17,10 @@
 .spd .spd-nix { color: #4c566b; }
 .spd .spd-leise { color: var(--bc-leise); }
 .spd .spd-gold { color: var(--bc-gold); }
+/* Die Kachel „Beste Disziplin“ und die Medaillen brauchen mehr Platz als die übrigen. */
+.spd .spg-kacheln { grid-template-columns: 1.3fr 1fr 1fr 1fr 1fr 1.05fr 1fr 1.2fr !important; }
+.spd .spd-2z { display: inline-flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+.spd .spd-2z > span { white-space: nowrap; }
 .spd-tip { display: inline-flex; align-items: center; min-width: 0; }
 .spd .wk { font-size: 0.97em; min-width: 2.3em; height: 1.35em; }
 
@@ -57,7 +61,7 @@
 .spd-auf { color: var(--stufe-gruen); }
 .spd-ab { color: var(--stufe-rot); }
 .spd-null { color: var(--bc-stumm); }
-.spd-tr { gap: 0.25em; font-size: 0.8em; color: var(--bc-leise); white-space: nowrap; overflow: hidden; }
+.spd-tr { gap: 0.22em; font-size: 0.76em; color: var(--bc-leise); white-space: nowrap; overflow: hidden; }
 .spd-tr b { color: var(--bc-creme); }
 .spd-tr .spd-ach { margin-right: 0; margin-left: 0.3em; }
 .spd-tr .spd-ach:first-child { margin-left: 0; }
@@ -81,7 +85,7 @@
 .spd-kom.is-heute { color: var(--bc-gold); font-weight: 700; }
 
 /* ---------- Netz ---------- */
-.spd-netz { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 0.3em; align-items: stretch; }
+.spd-netz { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 0.3em; align-items: stretch; }
 .spd-netz svg { width: 100%; height: 100%; min-height: 0; }
 .spd-netz svg text { font-family: var(--bc-zahl); fill: var(--bc-leise); }
 .spd-ring { fill: none; stroke: rgba(244, 230, 196, 0.1); stroke-width: 1; }
@@ -100,7 +104,7 @@
 .spd-netz svg text.spd-ek-name { fill: var(--bc-creme); font-weight: 700; font-size: 13px; letter-spacing: 0.04em; }
 .spd-netz svg text.spd-ek-wert { fill: var(--bc-creme); font-weight: 700; font-size: 17px; }
 .spd-netz svg text.spd-ek-nr { font-size: 12px; }
-.spd-et { display: grid; grid-template-columns: minmax(0, 1fr) 3.2em 2.9em; align-content: center; min-width: 0; font-variant-numeric: tabular-nums; }
+.spd-et { display: grid; grid-template-columns: minmax(0, 1fr) 3em 2.7em; align-content: center; min-width: 0; font-variant-numeric: tabular-nums; }
 .spd-et-kopf, .spd .spd-et-z { display: contents; }
 .spd-et-kopf > span { font-size: 0.76em; font-weight: 600; color: var(--bc-leise); text-align: right; padding: 0 0.3em 0.3em; }
 .spd-et-kopf > span:first-child { text-align: left; }
@@ -132,7 +136,7 @@
 .spd-ik-kopf { font-size: 0.72em; font-weight: 600; color: var(--bc-leise); padding: 0 0.2em 0.25em; flex: none; }
 .spd-ik-kopf > span:last-child { text-align: right; }
 .spd-ik { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; font-size: 0.93em; font-variant-numeric: tabular-nums; }
-.spd-ik-z { height: 1.55em; padding: 0 0.2em; border-top: 1px solid rgba(244, 230, 196, 0.07); white-space: nowrap; }
+.spd-ik-z { height: 1.4em; padding: 0 0.2em; border-top: 1px solid rgba(244, 230, 196, 0.07); white-space: nowrap; }
 .spd-ik-z > span:first-child { text-align: right; padding-right: 0.3em; }
 .spd-ik-z > span:last-child { display: flex; justify-content: flex-end; }
 .spd-ik-name { overflow: hidden; text-overflow: ellipsis; display: block; }
