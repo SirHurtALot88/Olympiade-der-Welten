@@ -204,11 +204,16 @@ function angebotsGehaltFuerKlub(e: { markt: boolean; forderung: number; k: Schat
   return runde(angebotsGehaltBeimWechsel({ ueblich: e.forderung * lohnFaktorLand(e.k, landLohnWirkt()), gehaltJetzt: e.gehaltJetzt, ausnahme: e.ausnahme }));
 }
 
-/** Wie `angebotsGehaltFuerKlub`, mit Forderung und Ausnahme aus dem Spielstand (Vermittler). */
-function angebotsGehaltAusSpielstand(gameState: GameState, spieler: GameState["players"][number], eintrag: RosterEntry, k: SchattenTeam["k"]): number | undefined {
-  if (!auslandMarktAktivFuer(gameState)) return undefined;
+/** Wie `angebotsGehaltFuerKlub`, mit Forderung und Ausnahme aus dem Spielstand (Vermittler): einmal je Spieler gerechnet, dann je Land. */
+export function angebotsGehaltJeLand(gameState: GameState, spieler: GameState["players"][number], eintrag: RosterEntry): (k: SchattenTeam["k"]) => number | undefined {
+  if (!auslandMarktAktivFuer(gameState)) return () => undefined;
   const ausnahme = wechselAusnahmeAusSpielstand(gameState, { playerId: spieler.id, teamId: eintrag.teamId, gehaltJetzt: eintrag.salary, mw: marktwertFuer(gameState, spieler), gebuchteSpieltage: gebuchteSpieltage(gameState) });
-  return angebotsGehaltFuerKlub({ markt: true, forderung: normaleGehaltsForderung(gameState, spieler), k, gehaltJetzt: eintrag.salary, ausnahme });
+  const forderung = normaleGehaltsForderung(gameState, spieler);
+  return (k) => angebotsGehaltFuerKlub({ markt: true, forderung, k, gehaltJetzt: eintrag.salary, ausnahme });
+}
+
+function angebotsGehaltAusSpielstand(gameState: GameState, spieler: GameState["players"][number], eintrag: RosterEntry, k: SchattenTeam["k"]): number | undefined {
+  return angebotsGehaltJeLand(gameState, spieler, eintrag)(k);
 }
 
 /**
@@ -559,7 +564,8 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
         if ((deckel.angeboteJeTeam.get(eintrag.teamId) ?? 0) + (angeboteInWelle.get(eintrag.teamId) ?? 0) >= AUSLAND_MAX_ANGEBOTE_JE_TEAM) { melde("deckel_angebote_je_team"); continue; }
         if ((deckel.jeTeam.get(eintrag.teamId) ?? 0) >= AUSLAND_MAX_VERKAUF_JE_TEAM) { melde("deckel_verkaeufe_je_team"); continue; }
         const mwWert = marktwertFuer(gameState, spieler);
-        const pruefung = pruefeKauf({ team: klub, stamm, einnahmenPlan: plan.get(klub.id), mw: mwWert, preis: runde(gebot.betrag), mwVon, unserBestes6: bezug, bremse });
+        const gehalt = angebotsGehaltJeLand(gameState, spieler, eintrag)(klub.k);
+        const pruefung = pruefeKauf({ team: klub, stamm, einnahmenPlan: plan.get(klub.id), mw: mwWert, preis: runde(gebot.betrag), mwVon, unserBestes6: bezug, bremse, markt, gehalt, spielerId: spieler.id });
         if (!pruefung.ok) { melde(`gesperrt_${pruefung.grund}`); continue; }
         const vkEintrag = buildExpectedSellValueForRosterEntry(gameState, spieler, eintrag);
         hatAngebot.add(spieler.id);
@@ -592,7 +598,8 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
           ...(preisNeu ? { preisRegel: "neu" as const, luecke: 0 } : {}),
           restgehalt: runde(vkEintrag?.buyoutCost ?? 0),
           mw: mwWert,
-          gehaltDort: runde(gehaltZiel(mwWert, klub.k, eintrag.playerId)),
+          gehaltDort: gehalt ?? runde(gehaltZiel(mwWert, klub.k, eintrag.playerId)),
+          ...(gehalt != null ? { gehaltFest: true } : {}),
           gehaltJetzt: runde(eintrag.salary),
           vertragsEnde: saison + laufzeitFuerKlub(rng, { spielerId: eintrag.playerId, kader: klub.spieler, saison, mw: (id) => mwVon(id) ?? 0 }),
           status: "offen",
