@@ -58016,7 +58016,7 @@
   // Die Rechnung bleibt, wie sie ist: Orte, Positionen, Besitz und Punkte kommen aus dem Replay (82-03, KP.orte / U). Dieses Modul liest sie nur, setzt kein rr(), keinen Zufall
   // (feste Hashes) und haengt kein Feld an Kaempfer- oder Ortsobjekte (WeakMaps). draw() laeuft im Node-Motor nicht, die Wertung sieht davon nichts.
   //
-  // SCHALTER: Standard bleibt die alte Draufsicht. Neu nur mit ?bfAnsicht=iso in der Adresse oder window.__arena.battlefieldAnsicht("iso"); "alt" schaltet zurueck.
+  // SCHALTER: Standard bleibt die alte Draufsicht. Neu nur mit ?bfAnsicht=iso in der Adresse (Sichtproben auch window.__arena.battlefieldAnsicht("iso")); "alt" schaltet zurueck.
   // Gilt nur fuer den Pod mit fuenf Orten (domination5 / domination5frei); Duell und "orte3" bleiben alt.
   //
   // WELT: 22 x 22 Einheiten wie im Mockup. Die Leinwandpunkte der Simulation werden linear umgerechnet (die fuenf Orte liegen dadurch auf (11,3) (3,11) (11,11) (19,11) (11,19)),
@@ -58048,14 +58048,14 @@
   function bfiKamera(){
     const hud=hudErlebnisTraegtPod();
     const oben=hud?14:48, unten=6;                     // oben die Vier-Team-Tafel (Leinwand) bzw. die Uhr des HUD
-    const s=W+"x"+H+"|"+oben;
+    const voll=U.length>18, s=W+"x"+H+"|"+oben+"|"+voll;
     if(bfiKr&&bfiKr.s===s)return bfiKr;
     const kante=0.55, raumY=H-oben-unten;
     const T=Math.min(raumY/(0.5*BFI_N+kante),(W-20)/BFI_N);   // die hintere Spitze ist leer (die Lager liegen darunter), darum kein Kopfraum
     const a=KERN_ANSICHTEN.raute;
     const ex=W/2, ey=oben;
     const mx=(8/0.3)/W, my=(8/0.225)/H;
-    bfiKr={s,ans:a,T,ex,ey,m:[T*a.a*mx,T*a.b*mx,T*a.c*my,T*a.d*my,0,0],koerperHoch:19,fig:Math.max(0.55,Math.min(1.3,T*0.0215)),boden:null,bodenSchluessel:""};
+    bfiKr={s,ans:a,T,ex,ey,m:[T*a.a*mx,T*a.b*mx,T*a.c*my,T*a.d*my,0,0],koerperHoch:19,fig:Math.max(0.55,Math.min(1.3,T*0.0215))*(voll?0.88:1),boden:null,bodenSchluessel:""};
     return bfiKr;
   }
   const bfiP=(kr,gx,gy)=>kernProjekt(kr,gx,gy);
@@ -58063,7 +58063,11 @@
   // ---- Bilder ----------------------------------------------------------------------------------------------------------
   const BFI_PFAD="../sprites/arena/";
   const BFI_DATEIEN=Object.freeze({wiese:"boden_wiese.png",wald:"boden_wald.png",erde:"boden_erde.png",kies:"boden_kies.png",pfad:"boden_pfad.png",stein:"boden_stein.png",pflaster:"boden_pflaster.png",
-    baum1:"baum_1.png",baum2:"baum_2.png",baum3:"baum_3.png",baum4:"baum_4.png",mast:"battlefield/battlefield-fahnenmast.png"});
+    baum1:"baum_1.png",baum2:"baum_2.png",baum3:"baum_3.png",baum4:"baum_4.png",mast:"battlefield/battlefield-fahnenmast.png",
+    fass:"falle_fass.png",holz:"deko_holz.png",zaun:"zaun_holz.png",heu:"hind_heu.png",truhe:"truhe_3_zu.png",brunnen:"takeshi-hof/hof_brunnen.png",fackel:"takeshi-hof/hof_fackel.png",karren:"takeshi-hof/hof_karren.png",
+    bude:"tdm/kabine.png",barrikadeA:"tdm/barrikade_a.png",barrikadeB:"tdm/barrikade_b.png",saeule:"tdm/saeule_heil_a.png",bruch:"tdm/saeule_bruch_a.png",glut:"breaking/ring-glutbecken.png",turm:"burg_turm.png",
+    knochen:"../welten/hoelle/knochenhaufen.png",busch:"../welten/zf-requisiten/moorwald/busch.png",kraut:"../welten/zf-requisiten/moorwald/pflanze.png",fels:"../welten/zf-requisiten/moorwald/fels_klein.png",
+    pfeil:"tdm/fx_pfeil.png",zauber:"tdm/fx_zauberkugel.png",lava:"tdm/fx_lavakugel.png",respawn:"tdm/fx_respawn_licht.png",funken:"fx_funken.png",spritzer:"fx_blut_spritzer_klein.png",lache:"fx_blut_lache.png"});
   const bfiSt={bild:Object.create(null),fertig:0,gesamt:0,gestartet:false,mast:Object.create(null)};
   function bfiBilderStart(){
     if(bfiSt.gestartet)return; bfiSt.gestartet=true;
@@ -58077,7 +58081,7 @@
 
   // ---- Der Boden (einmal gebacken) -------------------------------------------------------------------------------------
   function bfiBodenZeichnen(kr){
-    const k=(typeof cvScharf!=="undefined"&&cvScharf&&cvScharf.faktor)?cvScharf.faktor():1;
+    const k=((typeof cvScharf!=="undefined"&&cvScharf&&cvScharf.faktor)?cvScharf.faktor():1)*BFI_ZOOM_MAX;
     const s=k.toFixed(3)+"|"+bfiSt.fertig;
     if(!kr.boden||kr.bodenSchluessel!==s){
       const off=kr.boden||document.createElement("canvas");
@@ -58111,21 +58115,23 @@
     // Umland: dunkler Waldboden bis an den Bildrand
     bild(); oc.fillStyle="#0c140e"; oc.fillRect(0,0,W,H);
     welt(); rect(-26,-26,48,48,muster("wald","#16251a")); rect(-26,-26,48,48,"rgba(6,10,16,.46)");
-    // weicher Schlagschatten um das Feld, damit es sich vom Umland abhebt
-    for(let i=4;i>0;i--)rect(-i*0.35,-i*0.35,BFI_N+i*0.35,BFI_N+i*0.35,"rgba(0,0,0,.13)");
-    // Erdkante an den beiden vorderen Seiten
-    bild();
-    const L=P(0,BFI_N), U_=P(BFI_N,BFI_N), R=P(BFI_N,0), th=0.55*T;
-    for(const [p,q,f] of [[L,U_,"#4a3a28"],[U_,R,"#372a1d"]]){
-      oc.beginPath(); oc.moveTo(p[0],p[1]); oc.lineTo(q[0],q[1]); oc.lineTo(q[0],q[1]+th); oc.lineTo(p[0],p[1]+th); oc.closePath();
-      oc.fillStyle=f; oc.fill();
-      const im=bfiBild("erde"); if(im){ oc.save(); oc.globalAlpha=0.35; oc.fillStyle=oc.createPattern(im,"repeat"); oc.fill(); oc.restore(); }
-      oc.strokeStyle="rgba(0,0,0,.6)"; oc.lineWidth=1.5; oc.beginPath(); oc.moveTo(p[0],p[1]+th); oc.lineTo(q[0],q[1]+th); oc.stroke();
-    }
     // Wiese mit Flecken
     welt();
-    oc.save(); oc.beginPath(); oc.rect(0,0,BFI_N,BFI_N); oc.clip();
-    rect(0,0,BFI_N,BFI_N,muster("wiese","#2f6a2c")); rect(0,0,BFI_N,BFI_N,"rgba(14,22,40,.20)");
+    // Waldsaum: die Wiese laeuft in unregelmaessigen Buchten in den Waldboden aus (keine gerade Klotzkante)
+    const saum=(aus,salt)=>{
+      oc.beginPath();
+      const schritte=34;
+      for(let seite=0;seite<4;seite++)for(let i=0;i<schritte;i++){
+        const u=i/schritte*BFI_N, w=aus+(tdmBRausch(u/1.7,seite*5.3,salt)-0.35)*1.5+(kernHash(i,seite,salt)-0.5)*0.35;
+        const pt=seite===0?[u,-w]:seite===1?[BFI_N+w,u]:seite===2?[BFI_N-u,BFI_N+w]:[-w,BFI_N-u];
+        if(!seite&&!i)oc.moveTo(pt[0],pt[1]); else oc.lineTo(pt[0],pt[1]);
+      }
+      oc.closePath();
+    };
+    for(const [aus,al] of [[1.5,0.22],[1.0,0.35],[0.55,0.55]]){ saum(aus,53); oc.save(); oc.globalAlpha=al; oc.fillStyle=muster("wiese","#2f6a2c"); oc.fill(); oc.restore(); }
+    oc.save(); saum(0.15,53); oc.clip();
+    const R0=-2, R1=BFI_N+2;
+    rect(R0,R0,R1,R1,muster("wiese","#2f6a2c")); rect(R0,R0,R1,R1,"rgba(14,22,40,.20)");
     const fleck=(n,farbe,zahl,sd,al,r0,r1)=>{ oc.save(); oc.globalAlpha=al; oc.fillStyle=muster(n,farbe);
       for(let i=0;i<zahl;i++){ const x=kernHash(i,1,sd)*BFI_N, y=kernHash(i,2,sd)*BFI_N, r=r0+kernHash(i,3,sd)*(r1-r0);
         oc.beginPath(); oc.ellipse(x,y,r,r*(0.5+kernHash(i,4,sd)*0.5),kernHash(i,5,sd)*3,0,6.2832); oc.fill(); } oc.restore(); };
@@ -58156,20 +58162,26 @@
       oc.save(); oc.globalAlpha=0.24; rect(x-h,y-h,x+h,y+h,kampfSeitenFarbe(i)); oc.restore();
       oc.strokeStyle=kampfSeitenFarbe(i); oc.lineWidth=0.24; oc.strokeRect(x-h+0.12,y-h+0.12,2*h-0.24,2*h-0.24);
     });
-    // Schatten am Rand
-    for(const [x0,y0,x1,y1,gx0,gy0,gx1,gy1] of [[0,0,BFI_N,2.4,0,0,0,2.4],[0,0,2.4,BFI_N,0,0,2.4,0],[0,BFI_N-1.6,BFI_N,BFI_N,0,BFI_N,0,BFI_N-1.6],[BFI_N-1.6,0,BFI_N,BFI_N,BFI_N,0,BFI_N-1.6,0]]){
-      const g=oc.createLinearGradient(gx0,gy0,gx1,gy1); g.addColorStop(0,"rgba(0,0,0,.45)"); g.addColorStop(1,"rgba(0,0,0,0)"); rect(x0,y0,x1,y1,g);
-    }
     oc.restore();
-    // Baeume ringsum: hinten dicht, vorn nur ausserhalb der Erdkante; nie auf dem Feld
+    // Buesche, Kraeuter und Steine auf dem Saum (klein, nie auf Orten oder Lagern)
     bild();
+    const saumzeug=[];
+    for(let seite=0;seite<4;seite++)for(let i=0;i<17;i++){
+      const u=(i+kernHash(i,seite,61)*0.8)/17*BFI_N, w=0.1+kernHash(i,seite,62)*0.9;
+      const [x,y]=seite===0?[u,-w]:seite===1?[BFI_N+w,u]:seite===2?[u,BFI_N+w]:[-w,u];
+      const art=kernHash(i,seite,63); if(art<0.3)continue;
+      saumzeug.push({p:P(x,y),n:art<0.62?"busch":art<0.86?"kraut":"fels",g:0.45+kernHash(i,seite,64)*0.25});
+    }
+    saumzeug.sort((m,n)=>m.p[1]-n.p[1]);
+    for(const z of saumzeug){ const im=bfiBild(z.n); if(!im)continue; const f=kr.fig*z.g*1.25; oc.drawImage(im,z.p[0]-im.naturalWidth*f/2,z.p[1]-im.naturalHeight*f+5,im.naturalWidth*f,im.naturalHeight*f); }
+    // Baeume ringsum: hinten dicht; nie auf dem Feld
     const baeume=[];
     for(let gx=-16;gx<=38;gx+=2.0)for(let gy=-16;gy<=38;gy+=2.0){
       const i=Math.round(gx*7), j=Math.round(gy*7);
       const x=gx+(kernHash(i,j,21)-0.5)*3.0, y=gy+(kernHash(i,j,22)-0.5)*3.0;
       if(x>-1.3&&x<BFI_N+1.3&&y>-1.3&&y<BFI_N+1.3)continue;
       const vorn=x>=BFI_N+1.3||y>=BFI_N+1.3;
-      if(vorn&&x<BFI_N+2.8&&y<BFI_N+2.8)continue;
+      if(vorn&&x<BFI_N+2.2&&y<BFI_N+2.2)continue;
       // Waldgruppen mit Lichtungen: grobes Rauschen ueber 7 Einheiten entscheidet die Dichte
       const gruppe=tdmBRausch(x/7,y/7,31);
       if(kernHash(i,j,23)>(gruppe>0.55?0.85:gruppe>0.4?0.4:0.08))continue;
@@ -58245,20 +58257,107 @@
     });
   }
 
+  // ---- Requisiten: Lager und Orte beleben (nur vorhandene Bilder) ------------------------------------------------------
+  // [Bild, gx, gy, Massstab (auf Figurengroesse bezogen)]; Lager-Zeug steht immer am AEUSSEREN Rand (vom Feld weg), damit es keine Figur verdeckt.
+  function bfiRequisiten(){
+    const r=[];
+    BFI_LAGER.forEach(([lx,ly],s)=>{
+      if(!U.some(u=>u.side===s))return;
+      const [vx,vy]=BFI_VIERTEL[s], px=-vy, py=vx;                  // v = vom Feld weg, p = quer dazu
+      const w=(tief,quer,n,g)=>r.push({n,gx:lx+vx*tief+px*quer,gy:ly+vy*tief+py*quer,g});
+      if(s===1||s===2)w(3.0,0.2,"bude",0.95); else w(1.6,3.0,"karren",0.8);
+      w(2.4,-2.1,"fass",0.9); w(3.0,-1.5,"fass",0.75); w(2.3,2.2,"holz",0.85); w(1.3,2.9,"glut",0.62); w(1.4,-2.9,s%2?"heu":"truhe",0.9);
+      for(const q of [-2.55,-1.7,1.7,2.55]){ r.push({n:"zaun",gx:lx+(vx<0?-2.75:2.75),gy:ly+q,g:1.0}); r.push({n:"zaun",gx:lx+q,gy:ly+(vy<0?-2.75:2.75),g:1.0}); }
+    });
+    // Jeder Ort bekommt sein eigenes Wahrzeichen am hinteren linken Rand, die Mitte (zaehlt doppelt) den Brunnen und zwei Fackeln
+    const zeichen=[["turm",0.62],["saeule",0.95],null,["barrikadeB",0.9],["knochen",1.0]];
+    KP.orte.forEach((o,oi)=>{
+      const [ox,oy]=bfiWelt(o.x,o.y), rr=bfiOrtRadius(oi), z=zeichen[oi];
+      if(z)r.push({n:z[0],gx:ox-rr*0.95,gy:oy-rr*0.05,g:z[1]});
+      if(oi===2){
+        r.push({n:"brunnen",gx:ox-0.05,gy:oy-0.05,g:0.92,mitte:true});
+        r.push({n:"fackel",gx:ox-rr*0.78,gy:oy+rr*0.35,g:0.8},{n:"fackel",gx:ox+rr*0.35,gy:oy-rr*0.78,g:0.8});
+        r.push({n:"bruch",gx:ox-rr*0.95,gy:oy-rr*0.55,g:0.7});
+      }else if(oi===1)r.push({n:"glut",gx:ox-rr*0.3,gy:oy-rr*0.98,g:0.6});
+      else if(oi===4)r.push({n:"glut",gx:ox-rr*0.98,gy:oy-rr*0.55,g:0.6},{n:"fass",gx:ox-rr*0.5,gy:oy-rr*0.95,g:0.85});
+      else if(oi===3)r.push({n:"karren",gx:ox+rr*0.1,gy:oy-rr*0.98,g:0.85});
+      else r.push({n:"fackel",gx:ox-rr*0.1,gy:oy-rr*0.98,g:0.8});
+    });
+    return r;
+  }
+  function bfiRequisitZeichnen(kr,d){
+    const im=bfiBild(d.n); if(!im)return;
+    const p=bfiP(kr,d.gx,d.gy), f=kr.fig*d.g*1.12, bw=im.naturalWidth*f, h=im.naturalHeight*f;
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    ctx.fillStyle="rgba(0,0,0,.30)"; ctx.beginPath(); ctx.ellipse(p[0],p[1]+2,bw*0.4,bw*0.14,0,0,6.2832); ctx.fill();
+    ctx.drawImage(im,p[0]-bw/2,p[1]-h+6,bw,h);
+    ctx.restore();
+  }
+
+  // ---- Zeitplan des Replays (aus dem Protokoll, dieselben Zeitpunkte wie 82-03) -----------------------------------------
+  const bfiPlanSpeicher=new WeakMap();                // g -> {liste, ko: Map(idx -> [t]), }
+  function bfiPlan(){
+    const R=KP.pod&&KP.pod.replay; if(!R||!R.g)return {liste:[],ko:new Map()};
+    let P=bfiPlanSpeicher.get(R.g); if(P)return P;
+    const g=R.g, D=bfPodTaktSek(), liste=[], ko=new Map();
+    g.takte.forEach((tk,ti)=>tk.ereignisse.forEach((e,ei)=>{
+      const istSchlag=e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="daneben"||e.typ==="leer";
+      const zp=istSchlag?0.12+0.66*((e.wer*0.6180339887)%1):0.9;
+      const tE=BF_REPLAY_ANMARSCH+ti*D+zp*D;
+      liste.push({e,t:tE,i:liste.length,schlag:istSchlag});
+      if(e.typ==="ko"){ let a=ko.get(e.ziel); if(!a)ko.set(e.ziel,a=[]); a.push(tE); }
+    }));
+    liste.sort((a,b)=>a.t-b.t||a.i-b.i);
+    P={liste,ko}; bfiPlanSpeicher.set(g,P); return P;
+  }
+  // Wie lange liegt ein Gefallener schon? (Kampfsekunden)
+  function bfiSeitKo(plan,u){
+    const a=plan.ko.get(u.bfIdx); if(!a)return 99;
+    let letzte=null; for(const x of a)if(x<=t+0.05)letzte=x;
+    return letzte==null?99:Math.max(0,t-letzte);
+  }
+  const BFI_FALL=1.6, BFI_WEG=2.6;                     // so lange liegt er sichtbar, dann blendet er aus
+  const bfiAlphaGefallen=(seit)=>seit<BFI_FALL?1:Math.max(0,(BFI_WEG-seit)/(BFI_WEG-BFI_FALL));
+
+  // Fernkampf oder Nahkampf (nur fuer das Bild): dieselbe Rolle/Waffe wie in den Profilen
+  const bfiNah=(u)=>{ const r=kampfRolle(u); return r==="nahkampf"||r==="assassine"; };
+  const bfiGeschoss=(u)=>{ const w=kampfWaffe(u); return w==="bogen"?"pfeil":w==="kanone"?"lava":w==="schusswaffe"?"kugel":"zauber"; };
+
   // ---- Figuren: Platz in der Welt --------------------------------------------------------------------------------------
-  const bfiStand=new WeakMap();                       // Figur -> {t, ox, oy, gx, gy, vx, vy, ort}
+  const bfiStand=new WeakMap();                       // Figur -> {t, ox, oy, gx, gy, vx, vy, unten}
   // Zu welchem Ort gehoert die Figur gerade (Leinwandpunkte der Simulation)? null = unterwegs oder im Lager.
   function bfiOrtVon(u){
     let best=null, bd=150;
     KP.orte.forEach((o,i)=>{ const d=Math.hypot(u.x-o.x,(u.y-o.y)*1.6); if(d<bd){ bd=d; best=i; } });
     return best;
   }
-  function bfiPlaetze(){
+  // Bildschirm-Versatz (Pixel, vor der Kamera) -> Welt
+  const bfiVonBild=(kr,sx,sy)=>[sx/kr.T+2*sy/kr.T, 2*sy/kr.T-sx/kr.T];
+  const bfiCampX=[0,1,-1,0];                          // Bildlage der Lager je Seite (oben, rechts, links, unten)
+  // Platz je Kaempfer an einem Ort: zwei Teams stehen sich links und rechts gegenueber, drei bzw. vier Teams bekommen je eine eigene Seite
+  function bfiAufstellung(kr,seiten,side,j,m,mitte){
+    let sx, sy;
+    if(seiten.length<=2){
+      // ein oder zwei Teams: links und rechts gegenueber, Zweierreihen nach aussen (ein einzelnes Team steht links unten)
+      const o=seiten.slice().sort((a,b)=>bfiCampX[a%4]-bfiCampX[b%4]||a-b), links=seiten.length<=1||o.indexOf(side)===0;
+      const spalte=Math.floor(j/2), reihe=j%2;
+      sx=(links?-1:1)*((mitte?60:36)+spalte*42); sy=(m>1?(reihe-0.5)*36:0)+spalte*7+(seiten.length<=1?10:0);
+    }else{
+      // drei oder vier Teams: jedes bekommt ein eigenes Viertel (links oben, rechts oben, links unten, rechts unten)
+      const quart=[[-1,-1],[1,-1],[-1,1],[1,1]][side%4];
+      sx=quart[0]*((mitte?60:40)+j%3*44+Math.floor(j/3)*22); sy=quart[1]*((mitte?30:24)+Math.floor(j/3)*32+(j%2)*10);
+    }
+    return bfiVonBild(kr,sx,sy);
+  }
+  function bfiPlaetze(kr,plan){
     const orte=new Map(); for(const u of U)if(u.bfIdx!=null)orte.set(u,bfiOrtVon(u));
     const seitenAm=KP.orte.map((_,oi)=>[...new Set(U.filter(u=>!u.down&&orte.get(u)===oi).map(u=>u.side))].sort((a,b)=>a-b));
     const liste=[];
     for(const u of U){
       if(u.bfIdx==null)continue;
+      let st=bfiStand.get(u);
+      // Gefallene bleiben liegen, wo sie fielen
+      if(u.down&&st){ st.unten=true; st.t=t; liste.push({u,gx:st.gx,gy:st.gy,vx:0,vy:0,ort:orte.get(u),hx:st.gx,hy:st.gy}); continue; }
       const roh=bfiWelt(u.x,u.y), oi=orte.get(u), side=u.side%4;
       let zx=0, zy=0;
       const basis=bfd5BasisFuer(u), db=Math.hypot(u.x-basis.x,u.y-basis.y);
@@ -58271,54 +58370,217 @@
         const b=bfiWelt(basis.x,basis.y), w=Math.max(0,Math.min(1,(170-db)/130));
         zx=(sx-b[0])*w; zy=(sy-b[1])*w;
       }else if(oi!=null){
-        // am Ort: jedes Team in seinem Viertel, die Kameraden auf einem Bogen, ab vier Koepfen gestaffelt
         const am=U.filter(x=>x.side===u.side&&orte.get(x)===oi), m=am.length, j=am.indexOf(u);
-        const [cx,cy]=bfiWelt(KP.orte[oi].x,KP.orte[oi].y), r=bfiOrtRadius(oi);
-        const grund=Math.atan2(BFI_VIERTEL[side][1],BFI_VIERTEL[side][0]);
-        const schritt=Math.min(0.66,1.45/Math.max(1,m-1)), w=grund+(j-(m-1)/2)*schritt;
-        const rr=r*0.78+(m>=3&&j%2===1?1.3:0);
+        const [cx,cy]=bfiWelt(KP.orte[oi].x,KP.orte[oi].y);
+        const seiten=seitenAm[oi].includes(u.side)?seitenAm[oi]:[...seitenAm[oi],u.side];
+        const [ax,ay]=bfiAufstellung(kr,seiten,u.side,j,m,oi===2);
         const sp=bfd5ReplayPlatz(u,oi,{k:{[u.bfIdx]:{ort:oi}}});
-        const naehe=Math.max(0,Math.min(1,(140-Math.hypot(u.x-sp.x,u.y-sp.y))/100));
-        zx=(cx+Math.cos(w)*rr-roh[0])*naehe; zy=(cy+Math.sin(w)*rr-roh[1])*naehe;
+        const naehe=Math.max(0,Math.min(1,(150-Math.hypot(u.x-sp.x,u.y-sp.y))/100));
+        zx=(cx+ax-roh[0])*naehe; zy=(cy+ay-roh[1])*naehe;
       }
-      // Versatz weich nachfuehren (Kampfzeit), damit niemand springt, wenn Kameraden dazukommen oder gehen
-      let st=bfiStand.get(u);
+      // Versatz weich nachfuehren (Kampfzeit), damit niemand springt, wenn Kameraden dazukommen oder gehen; nach dem Respawn sofort
       const dt=st?t-st.t:-1;
-      const frisch=!st||dt<0||dt>1.5;
+      const frisch=!st||st.unten||dt<0||dt>1.5;
       const q=frisch?1:1-Math.exp(-dt*5);
       const ox=frisch?zx:st.ox+(zx-st.ox)*q, oy=frisch?zy:st.oy+(zy-st.oy)*q;
       const gx=Math.max(0.6,Math.min(BFI_N-0.6,roh[0]+ox)), gy=Math.max(0.6,Math.min(BFI_N-0.6,roh[1]+oy));
       let vx=0, vy=0;
       if(!frisch&&dt>0.001){ vx=(gx-st.gx)/dt; vy=(gy-st.gy)/dt; }
       else if(!frisch){ vx=st.vx; vy=st.vy; }
-      st={t,ox,oy,gx,gy,vx,vy,ort:oi};
+      st={t,ox,oy,gx,gy,vx,vy,unten:false};
       bfiStand.set(u,st);
-      liste.push({u,gx,gy,vx,vy,ort:oi});
+      liste.push({u,gx,gy,vx,vy,ort:oi,hx:gx,hy:gy});
     }
+    bfiAngriffe(kr,plan,liste);
     return {liste,seitenAm};
   }
-  // Blick im Bild: Laufrichtung, sonst zum Ziel, sonst zur Mitte des eigenen Ortes bzw. des Feldes.
-  function bfiFigur(kr,e,ziel,x,y){
+  // NAHKAMPF: fuer den Schlag laeuft der Angreifer neben das Ziel und zurueck. FERNKAMPF bleibt stehen (Geschoss, s. bfiWirkungen).
+  const bfiGlatt=(x)=>x<=0?0:x>=1?1:x*x*(3-2*x);
+  const BFI_HIN=0.55, BFI_DA=0.12, BFI_BLEIBT=0.18, BFI_ZURUECK=0.55;
+  function bfiAngriffe(kr,plan,liste){
+    const je=new Map(liste.map(e=>[e.u.bfIdx,e])), seit=new Map();
+    const fenster=plan.liste.filter(p=>p.schlag&&t>=p.t-BFI_HIN&&t<=p.t+BFI_ZURUECK);
+    for(const p of fenster){
+      const A=je.get(p.e.wer), Z=je.get(p.e.ziel); if(!A||!Z||A===Z||A.u.down)continue;
+      A.ziel=A.ziel&&Math.abs(A.ziel.p.t-t)<=Math.abs(p.t-t)?A.ziel:{p,Z};
+      (Z.angreifer||(Z.angreifer=[])).push({A,p});
+    }
+    for(const A of liste){
+      if(!A.ziel||!bfiNah(A.u))continue;
+      const {p,Z}=A.ziel;
+      const w=t<p.t-BFI_DA?bfiGlatt((t-(p.t-BFI_HIN))/(BFI_HIN-BFI_DA)):t<=p.t+BFI_BLEIBT?1:bfiGlatt(((p.t+BFI_ZURUECK)-t)/(BFI_ZURUECK-BFI_BLEIBT));
+      if(w<=0)continue;
+      // Platz neben dem Ziel: auf der Seite, von der er kommt; der zweite Angreifer auf der anderen, der dritte davor
+      const reihe=(Z.angreifer||[]).filter(q=>bfiNah(q.A.u)&&Math.abs(q.p.t-p.t)<0.7).map(q=>q.A);
+      const k=Math.max(0,reihe.indexOf(A));
+      const sx0=(A.hx-Z.hx-(A.hy-Z.hy))>=0?1:-1;
+      const [ox,oy]=[[30*sx0,3],[-30*sx0,3],[6*sx0,22],[-6*sx0,-20]][k%4];
+      const [ax,ay]=bfiVonBild(kr,ox,oy);
+      A.gx=A.hx+(Z.hx+ax-A.hx)*w; A.gy=A.hy+(Z.hy+ay-A.hy)*w;
+      if(w>0&&w<1){ const dir=t<p.t?1:-1; A.vx=(Z.hx+ax-A.hx)*dir*3; A.vy=(Z.hy+ay-A.hy)*dir*3; } else { A.vx=0; A.vy=0; }
+    }
+  }
+
+  // ---- Figur zeichnen ----------------------------------------------------------------------------------------------------
+  // Blick im Bild: beim Schlag zum Ziel bzw. zum Angreifer, sonst Laufrichtung, sonst zum Ziel, sonst zur Mitte des eigenen Ortes bzw. des Feldes.
+  function bfiFigur(kr,e,je,x,y,seitKo){
     const u=e.u;
-    const geht=Math.hypot(e.vx,e.vy)>0.55&&!u.down;
+    // GEFALLEN: die Pixel-Figur kippt um und liegt (einige Tod-Streifen bleiben stehen, darum die Standpose gekippt); Figuren ohne eigenes Bild nutzen ihren Liege-Streifen.
+    if(u.down&&pixelFigurBereit(u.n)){
+      const k=bfiGlatt(Math.min(1,seitKo/0.45)), richtung=(u.side%2===0)?-1:1;
+      const d0=u.down, lu=u.lunge, vx=u.vx, vy=u.vy;
+      u.down=false; u.lunge=0; u.vx=0; u.vy=0;
+      ctx.save();
+      try{
+        ctx.translate(x,y-7*kr.fig*k); ctx.rotate(richtung*k*Math.PI/2); ctx.translate(0,7*kr.fig*k*0.3); ctx.scale(kr.fig,kr.fig*(1-0.12*k)); ctx.imageSmoothingEnabled=false;
+        try{ ctx.filter="grayscale("+(0.55*k).toFixed(2)+") brightness("+(1-0.25*k).toFixed(2)+")"; }catch(e){}
+        zeichneSprite(ctx,u,0,-kr.koerperHoch);
+      }finally{ ctx.restore(); u.down=d0; u.lunge=lu; u.vx=vx; u.vy=vy; }
+      return;
+    }
+    let ziel=null, lunge=null;
+    if(!u.down&&e.ziel&&Math.abs(t-e.ziel.p.t)<0.45){ ziel=e.ziel.Z; const l=t-(e.ziel.p.t-0.25); if(l>=0&&l<=0.45)lunge=Math.max(0.001,0.2*(1-l/0.45)); }
+    else if(!u.down&&e.angreifer){ const q=e.angreifer.find(q=>Math.abs(t-q.p.t)<0.3); if(q)ziel=q.A; }
+    const geht=!ziel&&Math.hypot(e.vx,e.vy)>0.55&&!u.down;
     let dx=e.vx, dy=e.vy;
     if(!geht){
       let c=[11,11];
+      if(!ziel&&u.tgt&&!u.tgt.down){ const z=je.get(u.tgt.bfIdx); if(z&&Math.hypot(z.gx-e.gx,z.gy-e.gy)<9)ziel=z; }
       if(ziel){ c=[ziel.gx,ziel.gy]; }
       else if(e.ort!=null){ c=bfiWelt(KP.orte[e.ort].x,KP.orte[e.ort].y); }
       dx=c[0]-e.gx; dy=c[1]-e.gy;
     }
     const sx=kr.ans.a*dx+kr.ans.c*dy, sy=kr.ans.b*dx+kr.ans.d*dy;
     const r=blickAusWinkel(u,sx,sy);
-    const vx0=u.vx, vy0=u.vy, sp=geht?12:2.9;
+    const vx0=u.vx, vy0=u.vy, lu0=u.lunge, sp=geht?12:2.9;
     u.vx=(r===1)?-sp:(r===3)?sp:0;
     u.vy=(r===0)?-sp:(r===2)?sp:0;
+    u.lunge=lunge!=null?lunge:0;
+    // Getroffen: kurzes Zucken
+    let zuck=0;
+    if(!u.down&&e.angreifer)for(const q of e.angreifer)if((q.p.e.typ==="treffer"||q.p.e.typ==="schwachstelle")&&t>=q.p.t&&t<q.p.t+0.22)zuck=Math.sin((t-q.p.t)*70)*2.5;
     ctx.save();
     try{
-      ctx.translate(x,y); ctx.scale(kr.fig,kr.fig); ctx.imageSmoothingEnabled=false;
+      ctx.translate(x+zuck,y); ctx.scale(kr.fig,kr.fig); ctx.imageSmoothingEnabled=false;
       if(!u.down)bfd5Kontur(u,0,-kr.koerperHoch,kampfSeitenFarbe(u.side));
       zeichneSprite(ctx,u,0,-kr.koerperHoch);
-    }finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; }
+    }finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; u.lunge=lu0; }
+  }
+
+  // ---- Wirkungen: Geschosse, Treffer, Zahlen, Texte, Respawn -------------------------------------------------------------
+  const BFI_FX=Object.freeze({pfeil:{w:108,h:24,n:8,sp:3,ax:54,ay:12},zauber:{w:78,h:35,n:8,sp:3,ax:53,ay:17},lava:{w:83,h:44,n:12,sp:4,ax:51,ay:22},respawn:{w:64,h:112,n:12,sp:4,ax:32,ay:98}});
+  function bfiFx(name,x,y,f,winkel,alpha){
+    const im=bfiBild(name), fx=BFI_FX[name]; if(!im||!fx)return;
+    const fr=Math.floor(t*12)%fx.n, sx=(fr%fx.sp)*fx.w, sy=Math.floor(fr/fx.sp)*fx.h;
+    ctx.save(); ctx.translate(x,y); if(winkel)ctx.rotate(winkel); if(alpha!=null)ctx.globalAlpha=alpha; ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(im,sx,sy,fx.w,fx.h,-fx.ax*f,-fx.ay*f,fx.w*f,fx.h*f); ctx.restore();
+  }
+  // Waagerechter Streifen mit n quadratischen Bildern (Blut, Funken)
+  function bfiStreifen(name,anteil,x,y,mass){
+    const im=bfiBild(name); if(!im||anteil<0||anteil>=1)return;
+    const h=im.naturalHeight, n=Math.max(1,Math.round(im.naturalWidth/h)), f=Math.min(n-1,Math.floor(anteil*n));
+    ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(im,f*h,0,h,h,x-h*mass/2,y-h*mass/2,h*mass,h*mass); ctx.restore();
+  }
+  const bfiBlutAn=()=>BLUT_AKTIV&&blutMenge!=="aus";
+  const bfiRot=(u)=>blutStoffVon(u.n)==="rot";
+  // Lachen unter den Gefallenen (vor den Figuren)
+  function bfiLachen(kr,liste,plan){
+    if(!bfiBlutAn())return;
+    const im=bfiBild("lache"); if(!im)return;
+    for(const e of liste){
+      const u=e.u; if(!u.down||!bfiRot(u))continue;
+      const seit=bfiSeitKo(plan,u), al=bfiAlphaGefallen(seit); if(al<=0)continue;
+      const p=bfiP(kr,e.gx,e.gy), h=im.naturalHeight, n=Math.round(im.naturalWidth/h), f=Math.min(n-1,Math.floor(seit/1.2*n));
+      ctx.save(); ctx.globalAlpha=al*0.9; ctx.imageSmoothingEnabled=false; ctx.drawImage(im,f*h,0,h,h,p[0]-h*kr.fig*0.6,p[1]-h*kr.fig*0.45,h*kr.fig*1.2,h*kr.fig*0.7); ctx.restore();
+    }
+  }
+  // Geschosse und Treffereffekte (nach den Figuren)
+  function bfiWirkungen(kr,liste,plan){
+    const je=new Map(liste.map(e=>[e.u.bfIdx,e])), brust=26*kr.fig;
+    for(const p of plan.liste){
+      const e=p.e;
+      if(p.schlag){
+        const vor=0.38;
+        if(t<p.t-vor||t>p.t+0.35)continue;
+        const A=je.get(e.wer), Z=je.get(e.ziel); if(!A||!Z)continue;
+        const a=bfiP(kr,A.gx,A.gy), z=bfiP(kr,Z.gx,Z.gy), daneben=e.typ==="daneben"||e.typ==="leer";
+        const zx=z[0]+(daneben?26*(z[0]>=a[0]?1:-1):0), zy=z[1]-brust-(daneben?16:0);
+        if(!bfiNah(A.u)&&!A.u.down&&t<=p.t+(daneben?0.14:0)){
+          const q=Math.min(1.35,(t-(p.t-vor))/vor), x=a[0]+(zx-a[0])*q, y=a[1]-brust+(zy-(a[1]-brust))*q-Math.sin(Math.min(1,q)*Math.PI)*14;
+          const w=Math.atan2(zy-(a[1]-brust)-Math.cos(Math.min(1,q)*Math.PI)*40,zx-a[0]), art=bfiGeschoss(A.u), c=kampfSeitenFarbe(A.u.side);
+          // Leuchtspur in der Teamfarbe, damit man sieht, wer schiesst
+          ctx.save(); ctx.lineCap="round"; ctx.strokeStyle=c; ctx.globalAlpha=0.75; ctx.lineWidth=art==="kugel"?3:2;
+          ctx.beginPath(); ctx.moveTo(x-Math.cos(w)*(art==="kugel"?26:18),y-Math.sin(w)*(art==="kugel"?26:18)); ctx.lineTo(x,y); ctx.stroke(); ctx.restore();
+          if(art==="kugel"){ ctx.fillStyle="#ffe9a8"; ctx.beginPath(); ctx.arc(x,y,2.6,0,6.2832); ctx.fill(); }
+          else bfiFx(art,x,y,kr.fig*(art==="pfeil"?0.42:0.55),w);
+        }
+        if(!daneben&&t>=p.t&&t<p.t+0.35){
+          const an=(t-p.t)/0.35;
+          if(bfiBlutAn()&&bfiRot(Z.u))bfiStreifen("spritzer",an,z[0],z[1]-brust,kr.fig*(e.typ==="schwachstelle"?1.9:1.35));
+          else bfiStreifen("funken",an,z[0],z[1]-brust,kr.fig*0.9);
+        }
+      }else if(e.typ==="respawn"&&t>=p.t&&t<p.t+1.0){
+        const Z=je.get(e.wer); if(!Z)continue; const z=bfiP(kr,Z.gx,Z.gy);
+        bfiFx("respawn",z[0],z[1],kr.fig*0.85,0,Math.min(1,(p.t+1.0-t)*2.5));
+      }else if(e.typ==="erobert"&&t>=p.t&&t<p.t+0.9){
+        const o=KP.orte[e.ort]; if(!o)continue;
+        const [gx,gy]=bfiWelt(o.x,o.y), an=(t-p.t)/0.9;
+        ctx.save(); ctx.globalAlpha=1-an; ctx.strokeStyle=kampfSeitenFarbe(e.side); ctx.lineWidth=5; bfiEllipse(kr,gx,gy,bfiOrtRadius(e.ort)+an*1.6); ctx.stroke(); ctx.restore();
+      }
+    }
+  }
+  // Schwebeschrift (in Bildschirm-Pixeln, nach der Kamera)
+  function bfiSchrift(kr,liste,plan,S){
+    const je=new Map(liste.map(e=>[e.u.bfIdx,e])), R=KP.pod&&KP.pod.replay; if(!R)return;
+    const zahl=new Map(), gesagt=new Set();
+    ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineJoin="round";
+    const schreib=(x,y,txt,farbe,px,al)=>{ ctx.globalAlpha=al; ctx.font="700 "+px+"px 'Barlow Condensed',sans-serif"; ctx.lineWidth=3.5; ctx.strokeStyle="rgba(6,9,14,.9)"; ctx.strokeText(txt,x,y); ctx.fillStyle=farbe; ctx.fillText(txt,x,y); };
+    for(const p of plan.liste){
+      const e=p.e, an=(t-p.t)/1.1; if(an<0||an>=1)continue;
+      const al=an<0.7?1:(1-an)/0.3;
+      if(e.typ==="erobert"){ const o=KP.orte[e.ort]; if(!o)continue; const [gx,gy]=bfiWelt(o.x,o.y), q=S(bfiP(kr,gx,gy)); schreib(q[0],q[1]-34-an*14,BFI_ORT_KURZ(e.side)+" nimmt "+o.name,kampfSeitenFarbe(e.side),17,al); continue; }
+      if(e.typ==="daneben")continue;
+      const idx=e.typ==="atem"||e.typ==="position"||e.typ==="respawn"?e.wer:e.ziel;
+      const Z=je.get(idx); if(!Z)continue;
+      if(e.typ==="leer"||e.typ==="position"){ const k=e.typ+idx; if(gesagt.has(k))continue; gesagt.add(k); }
+      const n=zahl.get(idx)||0; zahl.set(idx,n+1);
+      const q=S(bfiP(kr,Z.gx,Z.gy)), x=q[0]+(n%2?14:-2)*(n?1:0), y=q[1]-56*kr.fig-an*22-n*15;
+      if(e.typ==="treffer"||e.typ==="schwachstelle"){
+        const k=R.g.kaempfer[e.ziel], d=e.wucht/Math.max(1e-9,k.stand0)*Z.u.max;
+        schreib(x,y,"−"+Math.round(d),e.typ==="schwachstelle"?"#ffd37a":"#fff",e.typ==="schwachstelle"?20:15,al);
+      }else if(e.typ==="leer")schreib(x,y,"ausgewichen","#cfd6e2",13,al);
+      else if(e.typ==="position")schreib(x,y,"stellt sich klug","#9fd8ff",13,al);
+      else if(e.typ==="atem")schreib(x,y,"letzter Atem","#ffd37a",15,al);
+      else if(e.typ==="ko")schreib(x,y-6,"K.o.","#ff8a7a",22,al);
+      else if(e.typ==="respawn")schreib(x,y,"zurück · "+Math.round((e.hp!=null?e.hp:1)*100)+" % HP",kampfSeitenFarbe(Z.u.side),13,al);
+    }
+    ctx.restore();
+  }
+
+  // ---- Kamera: sanft dorthin, wo gekaempft wird ------------------------------------------------------------------------
+  const BFI_ZOOM_MAX=1.25;
+  let bfiCam={t:-1,z:1,cx:0,cy:0};
+  function bfiKameraZiel(kr,liste,seitenAm,plan){
+    const oben=hudErlebnisTraegtPod()?14:48, pts=[];
+    const je=new Map(liste.map(e=>[e.u.bfIdx,e]));
+    for(const p of plan.liste){ if(Math.abs(p.t-t)>1.4||!p.schlag)continue; for(const i of [p.e.wer,p.e.ziel]){ const e=je.get(i); if(e)pts.push(bfiP(kr,e.gx,e.gy)); } }
+    if(!pts.length)return {z:1,cx:W/2,cy:H/2};
+    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+    for(const e of liste)if(!e.u.down)pts.push(bfiP(kr,e.gx,e.gy));          // niemand, der noch steht, faellt aus dem Bild
+    for(const [x,y] of pts){ x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y-75*kr.fig); y1=Math.max(y1,y+34); }
+    const z=Math.max(1,Math.min(BFI_ZOOM_MAX,(W*0.86)/(x1-x0+90),(H-oben-30)/(y1-y0+20)));
+    let cx=(x0+x1)/2, cy=(y0+y1)/2;
+    cx=Math.max(W/2/z,Math.min(W-W/2/z,cx));
+    cy=Math.max(H/2/z,Math.min(H-H/2/z,Math.min(cy,y0+(H/2-oben)/z)));
+    return {z,cx,cy};
+  }
+  function bfiKameraSchritt(kr,liste,seitenAm,plan){
+    const ziel=bfiKameraZiel(kr,liste,seitenAm,plan);
+    const dt=t-bfiCam.t;
+    if(bfiCam.t<0||dt<0||dt>3){ bfiCam={t,z:ziel.z,cx:ziel.cx,cy:ziel.cy}; return bfiCam; }
+    const q=1-Math.exp(-Math.min(0.3,dt)*1.6);
+    bfiCam={t,z:bfiCam.z+(ziel.z-bfiCam.z)*q,cx:bfiCam.cx+(ziel.cx-bfiCam.cx)*q,cy:bfiCam.cy+(ziel.cy-bfiCam.cy)*q};
+    return bfiCam;
   }
 
   // ---- Schilder: nie ueber einer Figur ---------------------------------------------------------------------------------
@@ -58340,43 +58602,21 @@
     ctx.fillStyle=farbe; ctx.fillText(text,x,y+0.5);
   }
   const BFI_ORT_KURZ=(s)=>{ const v=VEREIN[s]; return (v&&v.kurz)||kampfTeamName(s); };
-
-  // ---- Das Bild --------------------------------------------------------------------------------------------------------
-  function bfIsoZeichnen(){
-    bfiBilderStart();
-    const kr=bfiKamera();
-    bfiBodenZeichnen(kr);
-    const {liste,seitenAm}=bfiPlaetze();
-    bfiOrteBoden(kr,seitenAm);
-    const wo=new Map(liste.map(e=>[e.u,e]));
-    // Tiefensortierung: Gefallene zuunterst, dann nach Bild-y; Fahnen reihen sich mit ein
-    const dinge=liste.map((e,i)=>({e,i,y:bfiP(kr,e.gx,e.gy)[1]-(e.u.down?1e4:0)}));
-    KP.orte.forEach((o,oi)=>{ const [ox,oy]=bfiWelt(o.x,o.y), gx=ox-bfiOrtRadius(oi)*0.68, gy=oy-bfiOrtRadius(oi)*0.68; dinge.push({fahne:oi,gx,gy,i:100+oi,y:bfiP(kr,gx,gy)[1]}); });
-    BFI_LAGER.forEach(([lx,ly],s)=>{ if(!U.some(u=>u.side===s))return; const [vx,vy]=BFI_LAGERFAHNE[s], gx=lx+vx, gy=ly+vy; dinge.push({lager:s,gx,gy,i:200+s,y:bfiP(kr,gx,gy)[1]}); });
-    dinge.sort((p,q)=>p.y-q.y||p.i-q.i);
-    const boxen=[], figurH=62*kr.fig, figurB=34*kr.fig;
-    for(const d of dinge){
-      if(d.fahne!=null){ const o=KP.orte[d.fahne]; bfiFahne(kr,d.gx,d.gy,o.besitz!=null?kampfSeitenFarbe(o.besitz):"#b9c0cc",bfiOrtRadius(d.fahne)>3?1.3:1); continue; }
-      if(d.lager!=null){ bfiFahne(kr,d.gx,d.gy,kampfSeitenFarbe(d.lager),1.15); continue; }
-      const e=d.e, u=e.u, p=bfiP(kr,e.gx,e.gy), c=kampfSeitenFarbe(u.side);
-      ctx.save();
-      ctx.globalAlpha=u.down?0.12:0.30; ctx.fillStyle=c; ctx.beginPath(); ctx.ellipse(p[0],p[1],kr.T*0.52,kr.T*0.26,0,0,6.2832); ctx.fill();
-      ctx.globalAlpha=u.down?0.3:1; ctx.strokeStyle="rgba(0,0,0,.6)"; ctx.lineWidth=4; ctx.stroke(); ctx.strokeStyle=c; ctx.lineWidth=2.2; ctx.stroke();
-      ctx.restore();
-      ctx.save();
-      ctx.globalAlpha=u.down?0.4:1;
-      const tg=(u.tgt&&!u.tgt.down&&wo.get(u.tgt))||null;
-      bfiFigur(kr,e,tg,p[0],p[1]);
-      ctx.restore();
-      if(!u.down)boxen.push({x0:p[0]-figurB/2,x1:p[0]+figurB/2,y0:p[1]-figurH,y1:p[1]+2});
-    }
-    // Schilder zuletzt: Ortsschilder, dann Kuerzel und Lebensbalken. Oben die Vier-Team-Tafel ist belegt.
-    const belegt=boxen.slice();
+  function bfiSchilder(kr,liste,plan,S,z){
+    const figurH=62*kr.fig*z, figurB=30*kr.fig*z, belegt=[];
     if(!hudErlebnisTraegtPod())belegt.push({x0:0,x1:W,y0:0,y1:48});
-    ctx.save();
-    ctx.textAlign="center"; ctx.textBaseline="middle";
+    const stand=[];
+    for(const e of liste){
+      const u=e.u, q=S(bfiP(kr,e.gx,e.gy));
+      if(u.down){ if(bfiSeitKo(plan,u)<BFI_WEG)belegt.push({x0:q[0]-figurH/2,x1:q[0]+figurH/2,y0:q[1]-figurB,y1:q[1]+4}); continue; }
+      // Ohne eigene Figur (Baukasten) haengt noch das Portraet ueber dem Kopf
+      const extra=pixelFigurBereit(u.n)?0:24*kr.fig*z;
+      belegt.push({x0:q[0]-figurB/2,x1:q[0]+figurB/2,y0:q[1]-figurH-extra,y1:q[1]+2});
+      stand.push({u,q,oben:figurH+extra});
+    }
+    ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle";
     KP.orte.forEach((o,oi)=>{
-      const [gx,gy]=bfiWelt(o.x,o.y), r=bfiOrtRadius(oi), p=bfiP(kr,gx,gy), ry=r*kr.T*0.35355, rx=r*kr.T*0.7071;
+      const [gx,gy]=bfiWelt(o.x,o.y), r=bfiOrtRadius(oi), p=S(bfiP(kr,gx,gy)), ry=r*kr.T*0.35355*z, rx=r*kr.T*0.7071*z;
       const txt=o.name+(r>3?" ×2":"")+" · "+(o.besitz!=null?BFI_ORT_KURZ(o.besitz):"frei");
       ctx.font="700 13px 'Barlow Condensed',sans-serif";
       const b=ctx.measureText(txt).width+12, h=17;
@@ -58384,12 +58624,11 @@
       belegt.push(wahl.r);
       bfiPille(wahl.x,wahl.y,b,h,o.besitz!=null?kampfSeitenFarbe(o.besitz):"rgba(207,214,226,.6)",txt,"#f4f6fa");
     });
-    for(const e of liste){
-      const u=e.u; if(u.down)continue;
-      const p=bfiP(kr,e.gx,e.gy), c=kampfSeitenFarbe(u.side), txt=kernKuerzel(u);
+    for(const {u,q,oben} of stand){
+      const c=kampfSeitenFarbe(u.side), txt=kernKuerzel(u);
       ctx.font="700 11px 'Barlow Condensed',sans-serif";
       const b=ctx.measureText(txt).width+9, h=13;
-      const wahl=bfiFrei([[p[0],p[1]+13],[p[0],p[1]-figurH-8],[p[0]+figurB/2+b/2+1,p[1]-6],[p[0]-figurB/2-b/2-1,p[1]-6],[p[0],p[1]+27],[p[0],p[1]-figurH-22]],b,h,belegt);
+      const wahl=bfiFrei([[q[0],q[1]+13],[q[0],q[1]-oben-6],[q[0]+figurB/2+b/2+1,q[1]-6],[q[0]-figurB/2-b/2-1,q[1]-6],[q[0],q[1]+28],[q[0]+figurB/2+b/2+1,q[1]+9],[q[0]-figurB/2-b/2-1,q[1]+9],[q[0],q[1]-oben-21]],b,h,belegt);
       belegt.push(wahl.r);
       bfiPille(wahl.x,wahl.y,b,h,c,txt,"#fff");
       const anteil=Math.max(0,Math.min(1,u.hp/u.max));
@@ -58397,10 +58636,52 @@
       ctx.fillStyle=anteil<0.34?css("--crit"):css("--ok"); ctx.fillRect(wahl.x-b/2+0.5,wahl.y+h/2+0.5,(b-1)*anteil,2);
     }
     ctx.restore();
+  }
+
+  // ---- Das Bild --------------------------------------------------------------------------------------------------------
+  function bfIsoZeichnen(){
+    bfiBilderStart();
+    const kr=bfiKamera();
+    const plan=bfiPlan();
+    const {liste,seitenAm}=bfiPlaetze(kr,plan);
+    const cam=bfiKameraSchritt(kr,liste,seitenAm,plan), z=cam.z;
+    const S=(p)=>[(p[0]-cam.cx)*z+W/2,(p[1]-cam.cy)*z+H/2];
+    ctx.save();
+    ctx.translate(W/2,H/2); ctx.scale(z,z); ctx.translate(-cam.cx,-cam.cy);
+    bfiBodenZeichnen(kr);
+    bfiOrteBoden(kr,seitenAm);
+    bfiLachen(kr,liste,plan);
+    const wo=new Map(liste.map(e=>[e.u.bfIdx,e]));
+    // Tiefensortierung: Gefallene zuunterst, dann nach Bild-y; Requisiten und Fahnen reihen sich mit ein
+    const dinge=liste.map((e,i)=>({e,i,y:bfiP(kr,e.gx,e.gy)[1]-(e.u.down?1e4:0)}));
+    KP.orte.forEach((o,oi)=>{ const [ox,oy]=bfiWelt(o.x,o.y), gx=ox-bfiOrtRadius(oi)*0.68, gy=oy-bfiOrtRadius(oi)*0.68; dinge.push({fahne:oi,gx,gy,i:100+oi,y:bfiP(kr,gx,gy)[1]}); });
+    BFI_LAGER.forEach(([lx,ly],s)=>{ if(!U.some(u=>u.side===s))return; const [vx,vy]=BFI_LAGERFAHNE[s], gx=lx+vx, gy=ly+vy; dinge.push({lager:s,gx,gy,i:200+s,y:bfiP(kr,gx,gy)[1]}); });
+    bfiRequisiten().forEach((d,i)=>dinge.push({req:d,i:300+i,y:bfiP(kr,d.gx,d.gy)[1]}));
+    dinge.sort((p,q)=>p.y-q.y||p.i-q.i);
+    for(const d of dinge){
+      if(d.req){ bfiRequisitZeichnen(kr,d.req); continue; }
+      if(d.fahne!=null){ const o=KP.orte[d.fahne]; bfiFahne(kr,d.gx,d.gy,o.besitz!=null?kampfSeitenFarbe(o.besitz):"#b9c0cc",bfiOrtRadius(d.fahne)>3?1.3:1); continue; }
+      if(d.lager!=null){ bfiFahne(kr,d.gx,d.gy,kampfSeitenFarbe(d.lager),1.15); continue; }
+      const e=d.e, u=e.u, p=bfiP(kr,e.gx,e.gy), c=kampfSeitenFarbe(u.side);
+      const seitKo=u.down?bfiSeitKo(plan,u):99;
+      const al=u.down?bfiAlphaGefallen(seitKo):1;
+      if(al<=0.01)continue;
+      ctx.save();
+      ctx.globalAlpha=al*(u.down?0.10:0.30); ctx.fillStyle=c; ctx.beginPath(); ctx.ellipse(p[0],p[1],kr.T*0.52,kr.T*0.26,0,0,6.2832); ctx.fill();
+      ctx.globalAlpha=al*(u.down?0.5:1); ctx.strokeStyle="rgba(0,0,0,.6)"; ctx.lineWidth=4; ctx.stroke(); ctx.strokeStyle=c; ctx.lineWidth=2.2; if(u.down)ctx.setLineDash([4,4]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha=al;
+      bfiFigur(kr,e,wo,p[0],p[1],seitKo);
+      ctx.restore();
+    }
+    bfiWirkungen(kr,liste,plan);
+    ctx.restore();
+    bfiSchilder(kr,liste,plan,S,z);
+    bfiSchrift(kr,liste,plan,S);
     zeichneBfPodTafel();   // die bekannte Vier-Team-Tafel (im HUD-Modus traegt sie das HUD)
   }
   // </hash-aus>
-
   // ===================================================================================
   // DER BODEN, auf dem gekaempft wird.
   //
@@ -92513,6 +92794,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenBattlefield(){ return {
+    // ISO-ANSICHT (22.12., 61-22): nur Sichtproben, "iso" | "alt" | null (= Adresse). Reine Anzeige.
+    battlefieldAnsicht:(w)=>{ bfIsoQa=(w==="iso"||w==="alt")?w:null; try{ draw(); }catch(e){} return bfIsoWahl(); },
     // AUFKLAERUNGS-NEBEL-SONDE (Bugticket #69, 10.11.: "Seraph-11 zeigt schwarzen Platzhalter
     // ('?') statt PixelLab-Figur in Battlefield" -- Nachpruefung ergab: kein Verdrahtungsfehler
     // und keine fehlende PixelLab-Figur (Seraph-11 hat eine vollstaendige, s.
