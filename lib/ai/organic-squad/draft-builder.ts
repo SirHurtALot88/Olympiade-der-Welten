@@ -644,8 +644,7 @@ export function kaderplanRahmen(input: OrganicSquadPlanInput, step: OrganicPlanS
   let plan = plaetzeGesamt;
   let platzKauf = kaufZumPlatzpreis;
   if (input.economy.kleinBudgetPlan && !platzKauf && belowOpt && Number.isFinite(billigsterPlatz)) {
-    // Nie unter den Pflichtkader des Spielstands (Mindestkader 12) planen.
-    const untergrenzePlan = Math.max(0, Math.max(KLEIN_BUDGET_PLAN_KADER_MIN, input.economy.rosterMin ?? 0) - (squad.length + 1));
+    const untergrenzePlan = Math.max(0, KLEIN_BUDGET_PLAN_KADER_MIN - (squad.length + 1));
     for (let m = plaetzeGesamt - 1; m >= untergrenzePlan; m -= 1) {
       if (traegt(0, m, billigsterPlatz, platzGehalt)) {
         plan = m;

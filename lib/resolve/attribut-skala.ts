@@ -117,18 +117,6 @@ export function gesamtwertAufNeueSkala(gameState: Quelle | null | undefined, wer
   return a ? knotenAbbildung(a.gesamtAlt, a.gesamtNeu, wert) : wert;
 }
 
-/** Der schlichte Schnitt der zwoelf Attribute aus der gestreckten Skala zurueck auf die ECHTE (Datenbank-)Skala; exakt, weil die Streckung den Schnitt ueber diese Knoten setzt. */
-export function schnittAufEchteSkala(gameState: Quelle | null | undefined, schnitt: number): number {
-  const a = attributSkalaAnkerFuer(gameState);
-  return a ? knotenAbbildung(a.mittelNeu, a.mittelAlt, schnitt) : schnitt;
-}
-
-/** Ein echter Schnitt der zwoelf Attribute auf die gespeicherte (ggf. gestreckte) Skala; ohne Anker unveraendert. */
-export function schnittAufSpielSkala(gameState: Quelle | null | undefined, echt: number): number {
-  const a = attributSkalaAnkerFuer(gameState);
-  return a ? knotenAbbildung(a.mittelAlt, a.mittelNeu, echt) : echt;
-}
-
 /** Steigung der Skala beim Gesamtwert der ALTEN Skala (Punkte neu je Punkt alt); ohne Anker 1. */
 export function skalaSteigungBei(gameState: Quelle | null | undefined, gesamtwertAlt: number): number {
   const a = attributSkalaAnkerFuer(gameState);

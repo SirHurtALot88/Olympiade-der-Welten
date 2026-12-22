@@ -2,7 +2,6 @@
  * Zahlen der Schatten-Welt (T1). Eine Stelle, damit Messung, Doku und Code dieselben Werte lesen.
  * Herkunft: `/mnt/project-files/analyse-19-12/bericht.md` (Schatten-Schaetzmodell, Szenario "Grundwert 110") und Konzept 11a.
  */
-import { MINDESTKADER } from "@/lib/resolve/kader-regel";
 import type { KontinentId } from "./schatten-typen";
 
 /** Einnahmen-Grundwert je Klub in C (Konzept 11a nannte 76; das Schaetzmodell zeigte: ab ~110 gehen schwache Kontinente nicht pleite). */
@@ -50,7 +49,7 @@ export const UEBERSTAERKE = 1.1;
 /** Kadergroesse je Kontinent: reiche Klubs halten groessere Kader (unsere Teams ~14), arme kleinere. Start = Erstverteilung, Ziel = Nachfuellen, Mindest = Notverkauf-Grenze. */
 export const KADER_START: Record<KontinentId, number> = { AUR: 14, SOL: 14, BRU: 12, VES: 12 };
 export const KADER_ZIEL: Record<KontinentId, number> = { AUR: 14, SOL: 14, BRU: 12, VES: 12 };
-export const KADER_MIN = MINDESTKADER;
+export const KADER_MIN = 12;
 /**
  * GELD ALS BREMSE (Stempel `schattenBremse`, Chris 20.12.: keine harten Deckel). "alt" = Kappe auf die Top-6-Staerke und Kader 14/12 (oben);
  * "neu" = keine Kappe, das Geld bremst (Gehalt gegen Einnahmen, Handgeld gegen Kasse). Der Kern liest nie den Spielstand, der Aufrufer reicht den Wert herein.
@@ -90,7 +89,7 @@ export const VERLAENGERN_ZU_TEUER = 0.3;
 export const ZU_TEUER_FAKTOR = 1.25;
 
 /** Bei Ueberstaerke gibt ein Klub bis zu dieser Kadergroesse Spieler ab (danach fuellt er guenstig wieder auf). */
-export const KADER_MIN_UEBERSTAERKE = MINDESTKADER;
+export const KADER_MIN_UEBERSTAERKE = 9;
 /** Anteil des freien Pools, der bei der Erstverteilung bewusst frei bleibt (~500 von ~2.400). */
 export const FREI_ANTEIL = 0.05;
 
@@ -180,26 +179,9 @@ export const AUSLAND_WELLE_SPIELTAG = 3;
 /** Nur Spieler ab dieser Marktwert-Rangstufe (Anteil der besten Spieler unserer Kader) bekommen Angebote. */
 export const AUSLAND_NUR_BESTE_ANTEIL = 0.35;
 /** Unser Team muss nach dem Verkauf mindestens so viele Spieler behalten. */
-export const AUSLAND_KADER_MIN_NACH_VERKAUF = MINDESTKADER;
+export const AUSLAND_KADER_MIN_NACH_VERKAUF = 12;
 /** Stempel `abgangsRegeln`: ein Mensch darf immer verkaufen, unter so vielen Spielern wird nur gewarnt. */
-export const AUSLAND_KADER_WARNUNG_UNTER = MINDESTKADER;
-
-/**
- * MUTIGE AUSLANDSKLUBS (Stempel `kiDirektAusland`, Chris 22.12.: „gerade von auslands teams erwarte ich aggressiveres bieten weil nu dafuer sind die da“, „die Wirtschaft muss nur
- * in sich geschlossen sein“). Kein Deckel fuer die Liga und das Volumen mehr: die Kasse der Klubs ist die Bremse. Sie bieten ueber Marktwert und legen nach einer Absage nach.
- * Der Mindestkader (11) kommt aus der Regel selbst.
- */
-export const AUSLAND_MUT = {
-  welleMax: 24,
-  verkaufJeTeam: 3,
-  angeboteJeTeam: 6,
-  nurBesteAnteil: 0.7,
-  /** Erstes Gebot mindestens dieses Vielfache des Marktwerts (wenn der Klub es bezahlen kann). */
-  preisBodenMw: 1.1,
-  /** Nach einer Absage so oft nachlegen, je um diesen Anteil. */
-  nachlegenMax: 2,
-  nachlegenSchritt: 0.15,
-} as const;
+export const AUSLAND_KADER_WARNUNG_UNTER = 11;
 
 /** Ein einzelner Kauf darf hoechstens diesen Anteil der freien Kasse (nach Ruecklage) des Klubs kosten. */
 export const AUSLAND_KASSE_ANTEIL_MAX = 0.5;
@@ -262,7 +244,7 @@ export const NIVEAU_AUFFUELLEN_MW = 2;
 export const NIVEAU_SPITZE = 0.02;
 export const NIVEAU_SPITZE_LAGE = 0.41;
 /** Pflichtkader unserer Teams: ein Auslandsklub darunter nimmt bei der Erstverteilung notfalls auch zu starke Spieler (die schwaechsten der Abgelehnten). */
-export const NIVEAU_PFLICHTKADER = MINDESTKADER;
+export const NIVEAU_PFLICHTKADER = 10;
 /**
  * AUSLAND_REICHTUM (Stempel `auslandReichtum`, Chris 21.12.): die Stars gehen in die REICHSTEN Ligen. Gewuenschtes Staerke-Verhaeltnis der Liga 1 zu unserer Liga 1 (= 1,0):
  * Aurelien 1,6 / Solmara 1,3 / Brumeval 0,85 / Vesperia 0,65, je +-0,1 (Messung `scripts/schatten/messe-startdraft-mw.ts`). Reichtum eines Klubs = dieses Verhaeltnis (auf Aurelien

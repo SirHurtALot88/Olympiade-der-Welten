@@ -7,7 +7,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { ANGEBOT_STATUS_TEXT, angebotLebt, angeboteVonKaeufer, gebotText } from "@/lib/market/angebot-lesen";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
-import { AngebotMachen, VORSTAND_SCHEITERT_TEXT } from "./AngebotMachen";
+import { AngebotMachen } from "./AngebotMachen";
 import { geld } from "./bausteine";
 import type { AngebotWeg } from "./TabVertrag";
 import { VerhandlungUeberblick } from "./VerhandlungUeberblick";
@@ -26,8 +26,6 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
   const meinTeamId = weg.meinTeamId as string;
   const meinTeam = gameState.teams.find((team) => team.teamId === meinTeamId) ?? null;
   const meine = useMemo(() => angeboteVonKaeufer(gameState, meinTeamId).filter((angebot) => angebot.playerId === data.playerId), [gameState, meinTeamId, data.playerId]);
-
-  const [vorstandScheitert, setVorstandScheitert] = useState(false);
 
   useEffect(() => {
     const taste = (ereignis: KeyboardEvent) => {
@@ -61,7 +59,7 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
           </div>
           <div className="vf-scroll">
             <div className="spr-ent">
-              <AngebotMachen data={data} gameState={gameState} weg={weg} onVorstandScheitert={setVorstandScheitert} />
+              <AngebotMachen data={data} gameState={gameState} weg={weg} />
             </div>
           </div>
         </section>
@@ -76,11 +74,6 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
                 <small>Runde {angebot.runde ?? 1}</small>
                 <b className="vf-t">{gebotText(angebot, ohneC)}</b>
                 <em>{ANGEBOT_STATUS_TEXT[angebot.status]}</em>
-                {vorstandScheitert && angebotLebt(angebot) ? (
-                  <span className="vf-warn" data-testid="verhandlung-verlauf-warnung">
-                    {VORSTAND_SCHEITERT_TEXT}
-                  </span>
-                ) : null}
               </div>
             ))}
           </div>

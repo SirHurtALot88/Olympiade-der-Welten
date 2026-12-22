@@ -169,7 +169,8 @@ export default function LeadersModern(props: LeadersModernProps) {
   // „Beide Ligen": bester Spieler über alle, Teams bleiben je Liga getrennt (Punkte verschiedener Ligen sind nicht vergleichbar), dann die eigene.
   const kachelLiga: number | null = aktiveLiga === "andere" && eigeneLiga != null ? 3 - eigeneLiga : eigeneLiga;
   const ligaT = alleTeams.filter((z) => z.team.liga === kachelLiga);
-  const fuehrer = [...ligaT].sort((a, b) => b.punkte - a.punkte)[0] ?? null;
+  // Punktgleich entscheidet der Platz im Saisonstand, damit hier und dort dasselbe Team "führt".
+  const fuehrer = [...ligaT].sort((a, b) => b.punkte - a.punkte || (a.team.tabellenRang ?? 999) - (b.team.tabellenRang ?? 999))[0] ?? null;
   const topSp = [...alleSpieler].filter((z) => inLiga(teamVon.get(z.spieler.teamId)?.liga ?? null)).sort((a, b) => b.pp - a.pp)[0] ?? null;
   const eigMed = ownTeamId ? medaillen.jeTeam.get(ownTeamId) : null;
   const kulisse = einsatzlisteKulisseBild("basketball");
@@ -495,7 +496,7 @@ export default function LeadersModern(props: LeadersModernProps) {
     const rk = soT.k === "team" ? "pkt" : soT.k;
     const rg = vergibRaenge(pool.map((z) => ({ id: z.team.teamId, wert: Number(W[rk]!(z)) })));
     const rgA = vergibRaenge(alleTeams.map((z) => ({ id: z.team.teamId, wert: Number(W[rk]!(z)) })));
-    const liste = sortiere(pool, W[soT.k] ?? W.pkt!, soT.d, (z) => z.team.name);
+    const liste = sortiere(pool, W[soT.k] ?? W.pkt!, soT.d, (z) => `${String(z.team.tabellenRang ?? 999).padStart(3, "0")} ${z.team.name}`);
     const maxPP = Math.max(1, ...pool.map((z) => z.pp));
     const onSo = (k: string) => setSoT((a) => naechster(a, k, k === "team"));
     return (

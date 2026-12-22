@@ -24,7 +24,7 @@ import {
   UEBERSTAERKE,
 } from "./schatten-parameter";
 import { kappeVon, einnahmenVon, KONTINENTE, summeBesteSechs } from "./schatten-kern";
-import { kaderGrenzenFuerPlus, MINDESTKADER } from "@/lib/resolve/kader-regel";
+import { kaderGrenzenFuerPlus } from "@/lib/resolve/kader-regel";
 
 /** Wo ein Spieler steht: bei uns, in einem Kontinent des Auslands oder ohne Verein. */
 export type Ort = "uns" | KontinentId | "frei";
@@ -100,7 +100,7 @@ export type Bilanz = {
 const leereOrte = (): Record<Ort, number> => ({ uns: 0, AUR: 0, SOL: 0, BRU: 0, VES: 0, frei: 0 });
 /** Höchstkader unserer Teams mit der Standard-Regel „plus2“ (Pflichtkader 10, Maximum 16): im Ausland gilt dieselbe Regel (Chris 20.12.). */
 export const WAECHTER_KADER_MAX = kaderGrenzenFuerPlus(2).maximum;
-export const WAECHTER_KADER_MIN = MINDESTKADER;
+export const WAECHTER_KADER_MIN = kaderGrenzenFuerPlus(2).pflichtkader;
 /** Kasse nie tiefer als dieser Anteil der Einnahmen im Minus (der Notverkauf greift bei −0,3; bis hierher ist es Streuung, danach Spirale). */
 export const WAECHTER_KASSE_MIN = -0.6;
 const TOP_ANTEIL_WARNUNG = 0.5;

@@ -1,5 +1,4 @@
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
-import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
@@ -398,16 +397,6 @@ async function executeAiPreseasonBackgroundWork(input: {
     }
 
     const kreditNotizen: string[] = [];
-    // SAISON_KREDIT (22.12., Stempel `saisonKredit`): wer laut Vorschau bis Saisonende ins Minus liefe, leiht VOR den Kaeufen einmal den ganzen Betrag
-    // (ohne Stempel ein Nichtstun). Danach bleibt das Geld fuer Gehaelter reserviert (`berechneVorstandBudgetStand`).
-    const vorKauf = persistence.getSaveById(saveId);
-    if (vorKauf) {
-      const sicherung = sichereKiZahlungsfaehigkeit(vorKauf.gameState);
-      if (sicherung.kredite.length > 0) {
-        persistence.saveSingleplayerState(saveId, sicherung.gameState);
-        for (const k of sicherung.kredite) kreditNotizen.push(`ai_saison_kredit:${k.teamId}:${k.betrag}:${k.laufzeit}s`);
-      }
-    }
     const kreditPass = () => {
       for (const teamId of aiTeamIds) {
         const aktuell = persistence.getSaveById(saveId);

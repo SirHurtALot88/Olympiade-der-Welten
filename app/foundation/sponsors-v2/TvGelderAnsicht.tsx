@@ -6,6 +6,7 @@
  */
 import { useState } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { zahlDe } from "@/lib/sponsors/sponsor-seite-modell";
 import type { TvGelderKlub, TvGelderSeite } from "@/lib/sponsors/tv-gelder-seite";
 
@@ -273,7 +274,7 @@ function Tabelle({ s }: { s: TvGelderSeite }) {
             <div key={k.teamId} className={`tv-zeile${k.eigen ? " ich" : ""}`}>
               <b className="bc-t">{k.rang == null ? "–" : `${zahlDe(k.rang, Number.isInteger(k.rang) ? 0 : 1)}.`}</b>
               <span className="tv-klub">
-                {k.logo ? <img src={k.logo} alt="" /> : null}
+                {k.logo ? <OptimizedMediaImage src={k.logo} alt="" className="tv-logo" fallbackLabel={k.name.slice(0, 2)} /> : null}
                 {k.name}
               </span>
               <span className="tv-balken">
@@ -340,9 +341,12 @@ function Verteilung({ s }: { s: TvGelderSeite }) {
             <>Wer klettert, bekommt ab dem nächsten Spieltag mehr. Was übrig bleibt, wird mit der Saisonabrechnung auf die Endtabelle ausgeglichen.</>
           )}
         </Schritt>
-        <div className="tv-hinweisbox">
-          <b>Auf- und Absteiger:</b> Ein Platz in Liga 2 zählt wie {l1?.klubs ?? 20} plus Platz. Ein Aufsteiger bringt seine schwächeren Vorjahre mit{s.laufend ? ", aber die laufende Saison zählt am meisten: wer oben mitspielt, holt schnell auf" : ""}. Ein Absteiger
-          steht in Liga 2 mit seinen guten Vorjahren weit oben.
+        <div
+          className="tv-hinweisbox"
+          title={`Ein Platz in Liga 2 zählt wie ${l1?.klubs ?? 20} plus Platz. Ein Aufsteiger bringt seine schwächeren Vorjahre mit${s.laufend ? ", aber die laufende Saison zählt am meisten: wer oben mitspielt, holt schnell auf" : ""}. Ein Absteiger steht in Liga 2 mit seinen guten Vorjahren weit oben.`}
+          style={{ cursor: "help" }}
+        >
+          <b>Auf- und Absteiger</b> ⓘ
         </div>
       </div>
     </section>

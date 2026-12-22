@@ -14,20 +14,14 @@
  *   3. Notverkauf: nur, wenn auch der Notkredit scheitert. Verkauft wird das hoechste Gehalt je Marktwert
  *      zuerst, nie unter 8 Spieler, bis die Kasse wieder >= 0 ist (Finanzkonzept V2, Abschnitt 6).
  *
- * SAISON_KREDIT (22.12., Stempel `saisonKredit`): vor allem anderen nimmt jedes KI-Team, dessen Vorschau bis Saisonende ins Minus zeigt, seinen einen
- * Saison-Kredit (`lib/finance/saison-kredit.ts`); Schritt 2 sieht dann nur noch, wer trotzdem im Minus steht.
- *
  * Nur KI-Teams werden aktiv behandelt (Kredit, Notverkauf). Der Notkredit-Backstop lief frueher fuer alle
  * Teams; mit Stempel `abgangsRegeln` (nur neue Spiele) bekommt ein Mensch, der selbst entscheidet, keinen
  * Kredit mehr von selbst, sondern eine Meldung im Postfach (`kasse_minus`).
  */
-import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { resolveAiLoanDecision } from "@/lib/ai/ai-loan-decision-service";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { applyInsolvencyBackstop, buildLoanOffers, originateLoan } from "@/lib/finance/loan-service";
 import { abgabeAufloesungAktivFuer } from "@/lib/resolve/abgabe-aufloesung";
-import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
-import { kaderMinExtraFuer } from "@/lib/resolve/kader-regel";
 import { executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
 import type { PersistenceService } from "@/lib/persistence/types";
 
@@ -74,12 +68,7 @@ export function fuehreKiKassensturzAus(input: {
     return ergebnis;
   }
   const kiTeams = new Set(input.aiTeamIds);
-  const sicherung = sichereKiZahlungsfaehigkeit(start.gameState);
-  if (sicherung.kredite.length > 0) {
-    input.persistence.saveSingleplayerState(input.saveId, sicherung.gameState);
-    ergebnis.kredite.push(...sicherung.kredite.map((k) => ({ teamId: k.teamId, betrag: k.betrag })));
-  }
-  for (const team of sicherung.gameState.teams) {
+  for (const team of start.gameState.teams) {
     if (team.cash < -0.01) ergebnis.imMinus.push({ teamId: team.teamId, fehlbetrag: r2(-team.cash) });
   }
   if (ergebnis.imMinus.length === 0) return ergebnis;
@@ -143,8 +132,7 @@ export function fuehreKiKassensturzAus(input: {
       for (const { entry } of kandidaten) {
         const jetzt = lese();
         if (!jetzt || kasse(jetzt.gameState, team.teamId) >= -0.01) break;
-        // Mindestkader 12: auch der Notverkauf geht nicht unter den Pflichtkader des Spielstands (Spielstaende ohne Zusatzplaetze behalten die 8).
-        if (kader <= (kaderMinExtraFuer(jetzt.gameState) > 0 ? pflichtKaderFuer(jetzt.gameState) : KASSENSTURZ_NOTVERKAUF_KADER_MIN)) break;
+        if (kader <= KASSENSTURZ_NOTVERKAUF_KADER_MIN) break;
         const verkauf = executeLocalTransfermarktSell({
           saveId: input.saveId,
           seasonId: input.seasonId,

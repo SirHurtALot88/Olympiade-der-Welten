@@ -1,4 +1,3 @@
-import { MINDESTKADER } from "@/lib/resolve/kader-regel";
 import { describe, expect, it } from "vitest";
 import { auslandFesteEinnahmen, auslandGeldTeile } from "@/lib/schatten/auslands-geld";
 import { auslandsEinnahmen, erzeugeSchattenWelt, mitLohnKurve, zufall, type SpielerMw, type TeamStammKurz } from "@/lib/schatten/schatten-kern";
@@ -98,8 +97,8 @@ describe("Ausland-Geld: dieselben Regeln wie unsere Liga (Stempel auslandGeld)",
     };
     expect(schnitt(neu, "AUR")).toBeGreaterThan(schnitt(neu, "BRU"));
     expect(schnitt(neu, "BRU")).toBeGreaterThan(schnitt(neu, "VES"));
-    // Gehalt je Klub nie ueber dem Rahmen (feste Einnahmen), ausser der Pflichtkader (Mindestkader 12) geht vor
-    for (const t of neu.teams.filter((x) => x.spieler.length > MINDESTKADER)) {
+    // Gehalt je Klub nie ueber dem Rahmen (feste Einnahmen), ausser der Pflichtkader (zehn Spieler) geht vor
+    for (const t of neu.teams.filter((x) => x.spieler.length > 10)) {
       const s = SCHATTEN_STAMM.find((x) => x.id === t.id)!;
       const n = (k: string, st: number) => SCHATTEN_STAMM.filter((x) => x.kontinent === k && x.ligaStufe === st).length;
       const rahmen = auslandFesteEinnahmen(t.k, t.liga === 2 ? 2 : 1, n(t.k, 1), n(t.k, 2), 0.8 + (0.4 * s.ruf) / 100);

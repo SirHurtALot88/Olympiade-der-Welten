@@ -7,7 +7,6 @@ import type {
   PlayerPotentialRecord,
   TeamFacilityCollection,
 } from "@/lib/data/olyDataTypes";
-import { wachstumsQuelleFuer } from "@/lib/resolve/wachstums-bremse";
 import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
 import { kaderSymmetrieFaktorFuer } from "@/lib/resolve/kader-symmetrie";
 import { ppSkalaUmrechnung } from "@/lib/resolve/pp-skala";
@@ -1345,12 +1344,12 @@ export function buildOrganicSeasonProgression(input: {
   const entNeu = entwicklungNeuFuer(input.gameState);
   const entP = entwicklungsParameterFuer(input.gameState);
   const entRest = entNeu && !input.nurTraining ? bestimmeEntwicklungsRest(input.gameState, input.player) : null;
-  const entLeistungRest = entRest ? restLeistung(input.player, entRest, entP, kaderTrainingFaktorFuer(input.gameState, input.player.id) * wachstumsQuelleFuer(input.gameState, "leistung"), kaderSymmetrieFaktorFuer(input.gameState, input.player.id) * wachstumsQuelleFuer(input.gameState, "leistung")) : null;
+  const entLeistungRest = entRest ? restLeistung(input.player, entRest, entP, kaderTrainingFaktorFuer(input.gameState, input.player.id), kaderSymmetrieFaktorFuer(input.gameState, input.player.id)) : null;
   const entOffen = entRest ? offenerAnteil(entRest) : null;
   const entGuete = entRest ? trainingsGueteFuerSpieler(input.gameState, input.player) : null;
   const entAbbauFaktor = entRest ? ligaAbbauFaktor(input.gameState) * (entGuete?.abbauFaktor ?? 1) : 1;
   const entBudgetFaktor = entRest
-    ? trainingsBudgetFaktor(istDiligent(input.player), fokusDominanz(entRest.verlauf), entP) * (entGuete?.faktor ?? 1) * kaderTrainingFaktorFuer(input.gameState, input.player.id) * wachstumsQuelleFuer(input.gameState, "training")
+    ? trainingsBudgetFaktor(istDiligent(input.player), fokusDominanz(entRest.verlauf), entP) * (entGuete?.faktor ?? 1) * kaderTrainingFaktorFuer(input.gameState, input.player.id)
     : 1;
   const baseTrainingBudgetRoh =
     input.accumulatedBaseTrainingBudget != null && Number.isFinite(input.accumulatedBaseTrainingBudget)

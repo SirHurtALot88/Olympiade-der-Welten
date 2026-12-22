@@ -15,7 +15,6 @@
  * Der PP-Index (Spieltag -> Spieler -> PP, Median je Liga) wird EINMAL je Ergebnisbestand gebaut (WeakMap am `seasonState`),
  * nicht je Spieler und nicht je abgeschnittenem Spielstand.
  */
-import { verteileOhneMengenVerlust } from "@/lib/training/wachstums-kurve";
 import type { GameState, Player, PlayerGeneratorAttributeName, TrainingsSpieltagEintrag } from "@/lib/data/olyDataTypes";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { officialDisciplineWeightTable, playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
@@ -428,14 +427,6 @@ export function fuehreTagZusammen(input: {
   const t: AttributWerte = {};
   const p: AttributWerte = {};
   const a: AttributWerte = {};
-  // Wachstumsbremse (22.12.): die Abflachung nahe der Grenze nimmt der Leistung keine Menge mehr, sie geht an die Attribute mit Luft.
-  const verschoben = input.saisonRest?.nurVerteilen
-    ? verteileOhneMengenVerlust(
-        Object.fromEntries(ATTRIBUTE.map((a) => [a, Math.max(0, input.l[a] ?? 0) * Math.max(0.3, ertragsFaktor((input.deckel[a] ?? 99) - (input.vorher[a] ?? 0)))])) as AttributWerte,
-        (a) => Math.max(0.3, ertragsFaktor((input.deckel[a as keyof AttributWerte] ?? 99) - (input.vorher[a as keyof AttributWerte] ?? 0))),
-        (a) => Math.max(0, (input.deckel[a as keyof AttributWerte] ?? 99) - (input.vorher[a as keyof AttributWerte] ?? 0) - (input.t[a as keyof AttributWerte] ?? 0)),
-      )
-    : null;
   for (const attribute of ATTRIBUTE) {
     const vorher = input.vorher[attribute];
     if (typeof vorher !== "number") continue;
@@ -449,9 +440,9 @@ export function fuehreTagZusammen(input: {
       aa *= minusFaktor;
       if (pp < 0) pp *= minusFaktor;
     }
-    if (pp > 0) pp = verschoben ? (verschoben[attribute as keyof typeof verschoben] ?? 0) : pp * Math.max(0.3, ertragsFaktor(deckel - vorher));
+    if (pp > 0) pp *= Math.max(0.3, ertragsFaktor(deckel - vorher));
     // Weiche Bremse des Saison-Deckels ("neu4"): nur die Leistung; das Training kommt schon gebremst aus `berechneSpieltagsZuwachs`.
-    if (pp > 0 && input.saisonRest && (input.saisonRest.faktor ?? 1) !== 1) pp *= input.saisonRest.faktor;
+    if (pp > 0 && input.saisonRest && (input.saisonRest.faktor ?? 1) < 1) pp *= input.saisonRest.faktor;
     const platz = Math.max(0, Math.min(deckel - vorher, input.saisonRest?.jeAttribut[attribute] ?? Infinity));
     let pPlus = Math.max(0, pp);
     let pMinus = Math.max(0, -pp);

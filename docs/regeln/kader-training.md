@@ -63,7 +63,3 @@ Messung über eine echte Saison nur mit Chris' Ja (Mess-Regel). Wiedergeburt (Or
 ## Folge 22.12.: Kader-Symmetrie
 
 Das Fenster galt nur für Training und den positiven Teil der Leistung; negative Leistung und übriger Abbau blieben ungekürzt (Liga 1 −22,7 gegen Ausland +5,4). Stempel `kaderSymmetrie` dehnt dasselbe Fenster auf beide aus, siehe `docs/regeln/kader-symmetrie.md`. Die Modell-Näherung oben (Kader nachher, Liga 1 −0,5) setzte das schon voraus, der Bau hatte es nicht.
-
-## Folge 22.12.: Wachstumsbremse
-
-In neuen Spielen bremst die Wachstumskurve statt der neu8-Bremse, siehe `docs/regeln/wachstums-bremse.md`.

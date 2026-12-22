@@ -1,3 +1,4 @@
+"use client";
 import { barBezahltBeiKauf, ratenGebuchtInSaison } from "@/lib/finance/abloese-raten";
 
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";

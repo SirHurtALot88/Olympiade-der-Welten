@@ -9,5 +9,3 @@
 Eine Stelle: `vertragsendeBringtAbloese` (`lib/contracts/vertragsende-abloese.ts`); Buchung (`buildContractExitValue`), Auslauf-Tabelle und Freigeben lesen sie.
 
 Nicht geändert: Der Vertragswert W der KI (`ABGANGS_FAKTOR` 0,89) rechnet weiter mit einem Abgangswert am Vertragsende. Das ist ein eigener Umbau mit Messung (nur nach Chris' Ja).
-
-**KI-Verlängerung (22.12.):** Mit diesem Stempel zählt der Kaufpreis nicht mehr als „Verlust beim Gehenlassen“; die Rechnung hebelt die Kassen-Sperre nicht mehr aus (`previewSeasonEndContracts`). **Offen:** die Vertragswert-Formel (`lib/contracts/vertragswert.ts`, `ABGANGS_FAKTOR`) setzt am Vertragsende noch 0,89 × Marktwert an. Ohne diesen Anteil fiele der Haltewert stark (Beispiel: Marktwert 40, drei Jahre, 15,8 → −1,8) und die KI würde viel mehr verkaufen; das braucht eine eigene Messung.

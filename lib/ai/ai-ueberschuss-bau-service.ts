@@ -1,6 +1,5 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildAiTeamManagementPreview } from "@/lib/ai/ai-team-management-preview-service";
-import { kiBaugeldFuerTeam } from "@/lib/ai/ki-gebaeude-luxus";
 import { chooseSpecialistWingVariantForTeam } from "@/lib/facilities/specialist-wing-variant-choice";
 import { ausbauErlaubt, bauArenaAus, ausbauKosten } from "@/lib/arena/arena-ausbau";
 import { KI_MAX_SCHRITTE_JE_BEREICH_UND_SAISON, freiesGeldNachRuecklage } from "@/lib/arena/arena-ki-bewertung";
@@ -161,8 +160,7 @@ export function waehleUeberschussBau(save: PersistedSaveGame, teamId: string): U
   if (!gebaeudeUeberschussAktivFuer(gs)) return null;
   const ueber = ueberschussFuerTeam(gs, teamId);
   const verbaut = ueberschussVerbaut(gs, teamId);
-  // Gebaeude als Luxus (Stempel `geldVerteilung`): zusaetzlich zum Ueberschuss gilt das Baugeld nach Kader und Puffer.
-  const rest = Math.min(gebaeudeUeberschussRest(ueber, verbaut.gesamt), kiBaugeldFuerTeam(gs, teamId) ?? Number.POSITIVE_INFINITY);
+  const rest = gebaeudeUeberschussRest(ueber, verbaut.gesamt);
   if (rest < 0.1) return null;
   for (const art of ueberschussArtenReihenfolge(verbaut.jeArt)) {
     const wahl =

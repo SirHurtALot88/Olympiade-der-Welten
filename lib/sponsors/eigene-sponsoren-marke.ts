@@ -84,7 +84,7 @@ export function markenIndex(teams: readonly MarkenTeam[]): Record<string, number
 }
 
 /** Anteil je Team am Topf der eigenen Sponsoren (Summe genau 1; leer ohne Teams). */
-export function markenAnteile(teams: readonly MarkenTeam[], ligaSicht2: number = EIGENE_SPONSOREN_MARKE.ligaSicht[2]): Record<string, number> {
+export function markenAnteile(teams: readonly MarkenTeam[]): Record<string, number> {
   if (teams.length === 0) return {};
   const m = markenIndex(teams);
   const mMittel = teams.reduce((s, t) => s + m[t.teamId]!, 0) / teams.length;
@@ -92,7 +92,7 @@ export function markenAnteile(teams: readonly MarkenTeam[], ligaSicht2: number =
   const gewicht: Record<string, number> = {};
   for (const t of teams) {
     const marke = mMittel > 1e-9 ? m[t.teamId]! / mMittel : 1;
-    gewicht[t.teamId] = (t.liga === 2 ? ligaSicht2 : EIGENE_SPONSOREN_MARKE.ligaSicht[1]) * (s + (1 - s) * marke);
+    gewicht[t.teamId] = EIGENE_SPONSOREN_MARKE.ligaSicht[t.liga] * (s + (1 - s) * marke);
   }
   const summe = Object.values(gewicht).reduce((a, b) => a + b, 0);
   return Object.fromEntries(Object.entries(gewicht).map(([id, w]) => [id, w / summe]));

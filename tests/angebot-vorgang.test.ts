@@ -12,8 +12,7 @@ const dienst = vi.hoisted(() => ({
   preis: { ok: true, richtpreis: 10, marktwert: 10, richtpreisNormal: 10, sicht: null } as Record<string, unknown>,
 }));
 
-vi.mock("@/lib/finance/vorstand-budgetfreigabe", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
+vi.mock("@/lib/finance/vorstand-budgetfreigabe", () => ({
   kaufRahmen: () => ({ gedeckelt: Number.isFinite(dienst.vorstandFrei), pflichtKader: 0, abloeseFrei: dienst.vorstandFrei, gehaltFrei: Infinity, grenzeFuer: () => ({ fee: dienst.vorstandFrei, salary: Infinity }) }),
 }));
 vi.mock("@/lib/market/angebot-preis", () => ({

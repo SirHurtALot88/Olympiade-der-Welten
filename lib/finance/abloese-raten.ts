@@ -311,33 +311,6 @@ export function ratenBelegung(gameState: Pick<GameState, "season" | "seasonState
   };
 }
 
-/**
- * Jede noch nicht gebuchte Rate, die bis Saisonende faellig wird, aus Sicht des Teams (minus = es zahlt, plus = es bekommt), mit dem Spieltag, an dem
- * `bucheFaelligeAbloeseRaten` sie bucht: die der laufenden Saison am Mittelspieltag (bzw. am naechsten offenen danach), aeltere am naechsten offenen.
- * `abgeschlossen` = Zahl der gebuchten Spieltage. Fuer die Vorschau der Finanzseite.
- */
-export function offeneRatenBisSaisonende(
-  gameState: Pick<GameState, "season" | "seasonState">,
-  teamId: string,
-  abgeschlossen: number,
-): Array<{ spieltag: number; betrag: number }> {
-  const jetzt = abloeseSaisonNr(gameState.season.id);
-  const mitte = mittelSpieltagNummer(gameState);
-  const gesamt = gameState.season.matchdayIds?.length ?? 0;
-  const posten: Array<{ spieltag: number; betrag: number }> = [];
-  for (const plan of gameState.seasonState?.abloeseRatenPlaene ?? []) {
-    const vorzeichen = plan.kaeuferTeamId === teamId ? -1 : plan.verkaeuferTeamId === teamId ? 1 : 0;
-    if (vorzeichen === 0) continue;
-    for (const rate of plan.raten) {
-      if (rate.gebucht || rate.saison > jetzt) continue;
-      if (rate.saison === jetzt && mitte == null) continue;
-      const spieltag = rate.saison < jetzt ? abgeschlossen + 1 : Math.max(mitte!, abgeschlossen + 1);
-      if (spieltag <= gesamt) posten.push({ spieltag, betrag: r2(vorzeichen * rate.betrag) });
-    }
-  }
-  return posten;
-}
-
 /** Raten, die ein Team als VERKAEUFER in der laufenden Saison schon bekommen hat (Verkaufserloes, der erst nach dem Verkauf eintraf). */
 export function ratenErloeseDerSaison(gameState: Pick<GameState, "season" | "seasonState">, teamId: string): number {
   const jetzt = abloeseSaisonNr(gameState.season.id);

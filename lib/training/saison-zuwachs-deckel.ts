@@ -14,8 +14,6 @@ import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data
 import { entwicklungAlterStufeFuer, entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { attributSkalaFaktorFuer } from "@/lib/resolve/attribut-skala";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
-import { wachstumsZielFuer } from "@/lib/resolve/wachstums-bremse";
-import { kurvenFaktor } from "@/lib/training/wachstums-kurve";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { entwicklungsParameterFuer } from "@/lib/training/entwicklung-neu";
 import { alterSaisonFuer, deckelNachAlterFuer } from "@/lib/training/entwicklung-alter-tag";
@@ -53,8 +51,6 @@ export type SaisonRest = {
   faktor: number;
   /** Weiche Bremse nach unten (nur "neu5", 0..1): Faktor auf Abbau und negative Leistung des Tages, der gegen `saisonMinusMax` auf 0 faellt; fehlt/1 = keine Bremse. */
   minusFaktor?: number;
-  /** Wachstumsbremse: die Abflachung je Attribut verschiebt nur noch, welche Attribute wachsen. */
-  nurVerteilen?: boolean;
 };
 
 /** Bremsfaktor aus dem bisherigen Netto der Saison; 1 bis zum Start, danach 1 - x^Exponent, am Deckel 0. */
@@ -144,10 +140,7 @@ export function saisonRestFuer(input: {
     bisher += delta;
     jeAttribut[a] = r3(Math.max(0, max - delta));
   }
-  // Wachstumsbremse (22.12.): mit Stempel bremst die Wachstumskurve statt der neu8-Bremse.
-  const ziel = neu7 && alter ? wachstumsZielFuer(gameState, { playerId: (player as Player).id, alter: alter.alter, saisonStart: start }, input.spieltagId ?? null) : undefined;
-  const faktor = ziel != null ? kurvenFaktor(bisher / skala, ziel) : neu7 && alter ? bremseFaktorNeu7(bisher / skala, alter.alter, stufe === "neu8" ? "neu8" : "neu7") : saisonBremsFaktor(bisher, parameter);
-  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(faktor), nurVerteilen: ziel != null, minusFaktor: r3(saisonMinusBremsFaktor(bisher, parameter)) };
+  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(neu7 && alter ? bremseFaktorNeu7(bisher / skala, alter.alter, stufe === "neu8" ? "neu8" : "neu7") : saisonBremsFaktor(bisher, parameter)), minusFaktor: r3(saisonMinusBremsFaktor(bisher, parameter)) };
 }
 
 /**
@@ -161,8 +154,7 @@ export function kappeZuwachsAufRest(zuwachs: Werte, rest: SaisonRest | null): We
   let geaendert = false;
   const bremse = rest.faktor ?? 1;
   for (const [a, w0] of Object.entries(zuwachs) as Array<[PlayerGeneratorAttributeName, number]>) {
-    // Die Wachstumskurve darf auch ueber 1 liegen (Aufholen); alle anderen Bremsen bleiben <= 1.
-    const w = bremse !== 1 ? r3(w0 * bremse) : w0;
+    const w = bremse < 1 ? r3(w0 * bremse) : w0;
     if (w !== w0) geaendert = true;
     const grenze = rest.jeAttribut[a] ?? Infinity;
     const wert = Math.min(w, grenze);

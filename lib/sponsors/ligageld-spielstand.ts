@@ -4,7 +4,6 @@
  * Ohne Stempel `neu` (oder ohne Sponsor-Topf) ist alles 0 bzw. 1 und das Verhalten bit-identisch zu vorher.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { GELD_VERTEILUNG, geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
 import { tvGeldBuchungsStand } from "@/lib/finance/finanzen-je-spieltag";
 import { ligageldFuer, ligageldGilt } from "@/lib/resolve/ligageld";
 import { einnahmenFaktorFuer, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
@@ -67,9 +66,7 @@ export function ligageldTeam(gameState: GameState, teamId: string): LigageldTeam
   let n1 = 0;
   let n2 = 0;
   for (const t of gameState.teams) (ligaVon(gameState, t.teamId) === 2 ? (n2 += 1) : (n1 += 1));
-  // GELD_VERTEILUNG (22.12.): Liga 2 bekommt mehr vom selben Topf.
-  const liga2Anteil = geldVerteilungAktivFuer(gameState) ? GELD_VERTEILUNG.liga2Anteil.OLY : undefined;
-  const mitte = ligageldMitte({ liga, n1, n2, faktor: einnahmenFaktorFuer(gameState), liga2Anteil });
+  const mitte = ligageldMitte({ liga, n1, n2, faktor: einnahmenFaktorFuer(gameState) });
   return { liga, ligaGroesse: liga === 2 ? n2 : n1, mitte, sockel: ligageldSockel(mitte) };
 }
 

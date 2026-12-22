@@ -1,7 +1,5 @@
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 
-import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
-import { ganzeMillionen } from "@/lib/finance/kredit-konditionen-rein";
 import { estimateUpgradeBuyFloorMw, isCashHoardingTeam, isStrategicHoardTeam } from "@/lib/ai/ai-budget-deploy-service";
 import {
   resolveTeamLiquidityBufferTarget,
@@ -411,13 +409,6 @@ function risikoKreditOder(gameState: GameState, teamId: string, sonst: AiLoanDec
  * kein Kredit; keine Kreditkapazität → kein Kredit. Deterministisch, kein Zufall.
  */
 export function resolveAiLoanDecision(gameState: GameState, teamId: string): AiLoanDecision {
-  const entscheidung = entscheideKiKredit(gameState, teamId);
-  // SAISON_KREDIT (22.12.): Kredite nur in ganzen C (aufgerundet, `originateLoan` bucht dieselbe Zahl). Ohne Stempel unveraendert.
-  if (!entscheidung.shouldBorrow || !saisonKreditAktivFuer(gameState)) return entscheidung;
-  return { ...entscheidung, loanAmount: ganzeMillionen(entscheidung.loanAmount) };
-}
-
-function entscheideKiKredit(gameState: GameState, teamId: string): AiLoanDecision {
   const team = gameState.teams.find((entry) => entry.teamId === teamId) ?? null;
   if (!team) return noLoan("team_not_found");
 

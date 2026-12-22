@@ -364,9 +364,3 @@ export function verteileAltersAbbau(netto: number, wert: Attribute, stufe: Alter
   }
   return aus;
 }
-
-/**
- * "neu8": Grundentwicklung (Training + Leistung) fuer Spieler ohne Kader (und mit Stempel `wachstumsBremse` als Sockel im Kader), Netto der zwoelf Attribute je Saison. Eichung: Modell `modell-talente-21-12.ts`, Variante F1 (Kader der Messung
- * vom 21.12.: Mittel +1, Streuung 7 je Saison, hier mit Luecke-Anteil, damit Talente mit Luft mehr bekommen als Ausgewachsene).
- */
-export const WELT_GRUND_NEU8 = { mittel: 0.3, jeLuecke: 0.5, streuung: 5.5, rand: 1.5 } as const;

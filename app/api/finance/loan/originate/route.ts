@@ -2,9 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
-import { ganzeMillionen } from "@/lib/finance/kredit-konditionen-rein";
 import { pruefeKreditAufnahme } from "@/lib/finance/kredit-pruefung";
-import { saisonKreditVorschlag } from "@/lib/finance/saison-kredit";
 import { originateLoan } from "@/lib/finance/loan-service";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -142,14 +140,9 @@ export async function POST(request: Request) {
       ...(lenderTeamId ? { lenderType: "team" as const, lenderTeamId } : {}),
     };
 
-    // SAISON_KREDIT (22.12., Stempel `saisonKredit`): ein Bankkredit bis zum vorgeschlagenen Betrag deckt die Zahlungsfaehigkeit bis Saisonende und wird von
-    // Rahmen, 20 % Schuldendienst und Sparauflage nicht gesperrt. Dieselbe Rechnung wie die Seite.
-    const vorschlag = lenderTeamId ? null : saisonKreditVorschlag(save.gameState, teamId);
-    const saison = vorschlag != null && ganzeMillionen(principal) <= vorschlag.betrag;
-
     // SPERREN DES VORSTANDS (22.11., lib/finance/kredit-pruefung.ts): Obergrenze Schuldendienst 20 % der Planeinnahmen und keine freiwilligen
     // Kredite in der Sparauflage. Dieselbe Funktion sperrt auf der Seite den Knopf; hier lehnt der Server ab, was die Seite nicht anbietet.
-    if (!adminOverride && !saison) {
+    if (!adminOverride) {
       const vorschau = originateLoan(save.gameState, eingabe);
       if (vorschau.ok && vorschau.loan) {
         const pruefung = pruefeKreditAufnahme(save.gameState, teamId, vorschau.loan.installmentPerSeason);
@@ -162,7 +155,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const result = originateLoan(save.gameState, eingabe, { execute: true, allowSeason1: adminOverride, saison });
+    const result = originateLoan(save.gameState, eingabe, { execute: true, allowSeason1: adminOverride });
 
     if (!result.ok) {
       return NextResponse.json(

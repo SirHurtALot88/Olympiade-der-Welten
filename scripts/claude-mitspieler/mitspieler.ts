@@ -34,7 +34,7 @@ import { legeVorvertragAn, vorvertragWunsch } from "@/lib/market/vorvertrag";
 import { vorvertragAnsprechbar, vorvertragFensterOffen } from "@/lib/market/vorvertrag-lesen";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
-import { MINDESTKADER } from "@/lib/resolve/kader-regel";
+import { kaderGrenzenFuer } from "@/lib/resolve/kader-regel";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
@@ -42,7 +42,7 @@ import { beantworteAuslandsAngebot, kiAntwortAufAngebot, vollziehAngenommene } f
 import { bereiteKaeufer, pruefeKaufMitSicht } from "@/lib/schatten/auslands-kern";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { auslandsPreisFuerSpieler } from "@/lib/schatten/auslands-preis";
-import { einnahmenVon } from "@/lib/schatten/schatten-kern";
+import { einnahmenVon, gehaltZiel } from "@/lib/schatten/schatten-kern";
 import { mitLohnKlassen } from "@/lib/schatten/schatten-lohn";
 import { AUSLAND_KASSE_ANTEIL_MAX, HANDEL_PREIS_FAKTOR, RUECKLAGE_ANTEIL } from "@/lib/schatten/schatten-parameter";
 import { SCHATTEN_STAMM, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";
@@ -56,11 +56,20 @@ export type Moment = "start" | "mitte" | "ende" | "angebote" | "vor-mitte";
 const r1 = (x: number) => Math.round(x * 10) / 10;
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
-const PRAEMISSEN = [
+/** Wer der Spieler ist (Identitaet des Klubs): Rasse und Gesinnung sieht jeder, Eigenschaften nur, wer den Spieler voll kennt. */
+function wesen(s: any, eigenschaftenBekannt: boolean): string {
+  if (!s) return "Rasse ?";
+  const eig = eigenschaftenBekannt
+    ? [...(s.traitsPositive ?? []).slice(0, 3).map((t: string) => `+${t}`), ...(s.traitsNegative ?? []).slice(0, 3).map((t: string) => `−${t}`)].join(" ") || "keine auffälligen"
+    : "unbekannt (nicht voll gescoutet)";
+  return `${s.race}, ${s.alignment} | Eigenschaften: ${eig}`;
+}
+
+const praemissen = (mindestKader: number) => [
   "Die „Olympiade der Welten“ ist ein Management-Spiel: eine Fantasy-Sportliga (2 Ligen zu 20 Teams, 20 Disziplinen, 20 Spieltage je Saison) und vier Auslands-Kontinente mit je 40 Klubs in je 2 Ligen.",
   "WOHIN DAS SPIEL WILL (Vorgaben des Spielmachers):",
   "1. Den Kader besser zu machen ist der Kern. Nicht ängstlich sein, aber auch kein Harakiri.",
-  `2. Jeder Klub braucht mindestens ${MINDESTKADER} Spieler. Rund 3 bis 4 Transfers je Klub und Saison, meist direkt von Klub zu Klub.`,
+  `2. Jeder Klub braucht mindestens ${mindestKader} Spieler. Rund 3 bis 4 Transfers je Klub und Saison, meist direkt von Klub zu Klub.`,
   "3. Auslaufende Verträge früh ansprechen. Verlängern darf nicht an einer Rücklage scheitern; ein Kredit (ganze Millionen, bis Saisonende) ist erlaubt.",
   "4. Geld bleibt im Kreislauf und das System muss 20 Saisons gut laufen: kein Klub ruiniert sich, keiner hortet.",
   "5. Reiche Klubs bieten auch über Wert. Auslandsklubs sind dafür da, unseren Teams Spieler abzuwerben. Gebäude sind Luxus.",
@@ -71,8 +80,8 @@ const PRAEMISSEN = [
   "Bei JEDER Entscheidung: „gefehlt“ = in wenigen Worten, was dir dafür gefehlt hat oder unlogisch war (Information, Aktion, Antwort, Preis, Sperre); sonst leer. Nicht erfinden.",
   "„auffaellig“: was darüber hinaus auffällt. bereich = mechanik (du wolltest etwas Sinnvolles und das Spiel lässt es nicht zu, rechnet komisch oder reagiert unlogisch), interaktion (ein Gespräch endet zu früh, eine Antwort oder ein Grund fehlt, es passiert zu wenig zwischen Klubs), wirtschaft (Preise, Gehälter, Kassen, Kadergrößen wirken nicht stimmig) oder fehler (widersprüchliche Zahlen, falsche Budgets). „regel“ = dein Vorschlag für eine feste Regel. Sonst leer.",
 ].join("\n");
-const SYSTEM_TEAM = `${PRAEMISSEN}\nDu bist der Manager eines Liga-Teams und entscheidest selbst. Rate nicht: nimm nur Kennungen aus den Listen.`;
-const SYSTEM_KLUB = `${PRAEMISSEN}\nDu bist der Manager eines Auslandsklubs. Du willst deinen Kader verstärken. Gib nur Geld aus, das du hast, und halte dein Gehalt dauerhaft unter deinen Einnahmen. Nimm nur Kennungen aus den Listen.`;
+const systemTeam = (mindestKader: number) => `${praemissen(mindestKader)}\nDu bist der Manager eines Liga-Teams und entscheidest selbst. Rate nicht: nimm nur Kennungen aus den Listen.`;
+const systemKlub = (mindestKader: number) => `${praemissen(mindestKader)}\nDu bist der Manager eines Auslandsklubs. Du willst deinen Kader verstärken. Gib nur Geld aus, das du hast, und halte dein Gehalt dauerhaft unter deinen Einnahmen. Nimm nur Kennungen aus den Listen.`;
 
 const obj = (properties: Json) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
 const liste = (items: Json) => ({ type: "array", items });
@@ -114,6 +123,9 @@ export type MitspielerKonfig = {
 };
 
 export type Mitspieler = ReturnType<typeof erstelleMitspieler>;
+
+/** Mindestkader laut Kader-Regel des Spielstands. */
+const mindestKader = (gs: any) => kaderGrenzenFuer(gs).pflichtkader;
 
 export function erstelleMitspieler(k: MitspielerKonfig) {
   const { persistence, saveId, ordner } = k;
@@ -286,7 +298,7 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
       .sort((a: any, b: any) => w.mw(b.id) - w.mw(a.id))
       .map((s: any) => {
         const e = w.eintrag.get(s.id);
-        return `[${s.id}] ${s.name} | ${s.className} | MW ${r1(w.mw(s.id))} | Gehalt ${r2(e?.salary ?? 0)} | noch ${e?.contractLength ?? "?"} S. | ${w.staerken(s.disciplineRatings, 5, 3)}`;
+        return `[${s.id}] ${s.name} | ${s.className} | ${wesen(s, true)} | MW ${r1(w.mw(s.id))} | Gehalt ${r2(e?.salary ?? 0)} | noch ${e?.contractLength ?? "?"} S. | ${w.staerken(s.disciplineRatings, 5, 3)}`;
       });
     const angebote = offeneAngebote(gs, teamId);
     const teile = [`${lage}\n${teamBlock}\n${geld}`, `Dein Kader (${kader.length} Spieler):\n${kaderZeilen.join("\n")}`];
@@ -348,7 +360,7 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
       }
       const zb = preis == null ? null : kbZahlungsbereitschaft((p: number) => buyUtility({ ...x.c, preisAbloese: p }, zustand), stopp, preis, Math.min(2.5 * mw, frei));
       codeKauf.set(id, { mw: r1(mw), preis: preis == null ? null : r1(preis), regelZahltBis: zb == null ? null : r1(zb) });
-      return `[${id}] ${s.name} | ${s.className} | MW ${r1(mw)} | ${angabe} | Gehalt etwa ${r2(x.c.salary ?? s.salaryDemand ?? 0)} | ${w.staerken(sicht.disciplineRatings, sicht.stufe, 3)}`;
+      return `[${id}] ${s.name} | ${s.className} | ${wesen(s, sicht.stufe >= 5)} | MW ${r1(mw)} | ${angabe} | Gehalt etwa ${r2(x.c.salary ?? s.salaryDemand ?? 0)} | ${w.staerken(sicht.disciplineRatings, sicht.stufe, 3)}`;
     });
     const ablösefrei = vorvertragFensterOffen(gs)
       ? bewertet.filter((x: any) => liga(x.c.playerId) != null && vorvertragAnsprechbar(gs, w.eintrag.get(x.c.playerId))).slice(0, 5)
@@ -358,7 +370,7 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
         .map((x: any) => {
           const id = x.c.playerId as string;
           const wunsch = vorvertragWunsch(gs, saveId, teamId, id);
-          return `[${id}] ${w.name(id)} | ${w.spieler.get(id)?.className ?? ""} | MW ${r1(w.mw(id))} | bei ${w.teamName(liga(id)!)} | wünscht ${wunsch?.gehalt ?? "?"} je Saison, ${wunsch?.laufzeit ?? "?"} S.`;
+          return `[${id}] ${w.name(id)} | ${w.spieler.get(id)?.className ?? ""} | ${wesen(w.spieler.get(id), auftrag.wissensStufe(kontext, id) >= 5)} | MW ${r1(w.mw(id))} | bei ${w.teamName(liga(id)!)} | wünscht ${wunsch?.gehalt ?? "?"} je Saison, ${wunsch?.laufzeit ?? "?"} S.`;
         })
         .join("\n")}`);
     }
@@ -525,7 +537,7 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
       const s = stempel(f.gs);
       return frageClaude(optionen, kasse, {
         schluessel: `${saveId}_s${s.saison}_t${s.spieltag}_${moment}_${teamId}`,
-        system: SYSTEM_TEAM,
+        system: systemTeam(mindestKader(gsNow())),
         user: nurAngebote ? `${f.user.split("\n\nMÖGLICHE ZUGÄNGE")[0]}\n\nAntworte nur auf die Angebote.` : f.user,
         schema: nurAngebote ? SCHEMA_ANGEBOTE : SCHEMA_TEAM,
         attrappe: () => attrappeTeam(f, moment),
@@ -581,7 +593,7 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
         const saison = stempel(gs).saison;
         const kaderZeilen = [...klub.spieler]
           .sort((a: any, b: any) => w.mw(b.p) - w.mw(a.p))
-          .map((v: any) => `[${v.p}] ${w.name(v.p)} | ${w.spieler.get(v.p)?.className ?? ""} | MW ${r1(w.mw(v.p))} | Gehalt ${r2(v.g)} | ${v.e <= saison ? "Vertrag läuft aus" : `Vertrag bis Saison ${v.e}`} | ${w.staerken(w.spieler.get(v.p)?.disciplineRatings, 5, 2)}`);
+          .map((v: any) => `[${v.p}] ${w.name(v.p)} | ${w.spieler.get(v.p)?.className ?? ""} | ${wesen(w.spieler.get(v.p), true)} | MW ${r1(w.mw(v.p))} | Gehalt ${r2(v.g)} | ${v.e <= saison ? `Vertrag läuft aus, Verlängern kostet ${r2(gehaltZiel(w.mw(v.p), klub.k))} Gehalt je Saison` : `Vertrag bis Saison ${v.e}`} | ${w.staerken(w.spieler.get(v.p)?.disciplineRatings, 5, 2)}`);
         const gesperrt = geprueft.filter((e: any) => !e.darf).length;
         // Fremde Kader im Ausland: die besten bezahlbaren Spieler anderer Klubs (Handelsrunde am Saisonende).
         const fremde = gs.schattenWelt.teams
@@ -599,9 +611,9 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
           `Geld: Kasse ${r1(klub.kasse)} C | Gehälter ${r1(gehalt)} C je Saison | Einnahmen etwa ${r1(einnahmenVon(stamm, 1))} C je Saison. Höchstbetrag je Ablöse laut Kassenregel etwa ${hoechstGebot} C.`,
           `Dein Kader (${klub.spieler.length}):\n${kaderZeilen.join("\n")}`,
           `SPIELER AUS UNSEREN LIGEN (${gesperrt} von ${geprueft.length} darfst du laut Spielregel nicht holen). Unter „bieten“ höchstens 2 Gebote, nur auf erlaubte:\n${[...zeigen.values()]
-            .map((e) => `[${e.id}] ${w.name(e.id)} | MW ${r1(e.mw)} | bei ${w.teamName(e.teamId)} | üblicher Preis ${e.preis} | ${e.darf ? "erlaubt" : `gesperrt (${e.grund})`} | ${w.staerken(w.spieler.get(e.id)?.disciplineRatings, 5, 2)}`)
+            .map((e) => `[${e.id}] ${w.name(e.id)} | ${wesen(w.spieler.get(e.id), true)} | MW ${r1(e.mw)} | bei ${w.teamName(e.teamId)} | üblicher Preis ${e.preis} | ${e.darf ? "erlaubt" : `gesperrt (${e.grund})`} | ${w.staerken(w.spieler.get(e.id)?.disciplineRatings, 5, 2)}`)
             .join("\n")}`,
-          `SPIELER ANDERER AUSLANDSKLUBS (unter „kaufen“: wen du am Saisonende holen willst, mit Höchstpreis; höchstens 2):\n${fremde.map((e: any) => `[${e.id}] ${w.name(e.id)} | MW ${r1(e.mw)} | bei ${w.teamName(e.von)}`).join("\n") || "keine (nach Spielregel gerade nicht möglich)"}`,
+          `SPIELER ANDERER AUSLANDSKLUBS (unter „kaufen“: wen du am Saisonende holen willst, mit Höchstpreis; höchstens 2):\n${fremde.map((e: any) => `[${e.id}] ${w.name(e.id)} | ${wesen(w.spieler.get(e.id), true)} | MW ${r1(e.mw)} | bei ${w.teamName(e.von)}`).join("\n") || "keine (nach Spielregel gerade nicht möglich)"}`,
           "Unter „verlaengern“ entscheidest du JEDEN auslaufenden Vertrag. Unter „verkaufAb“ nennst du deine Preise für eigene Spieler, falls jemand anfragt (preis 0 = unverkäuflich); nur für Spieler, bei denen dir das wichtig ist.",
           rueckmeldung(klubId, w.name),
         ]
@@ -613,7 +625,7 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
     const antworten = await inPaketen(fragen, 4, (f: any) =>
       frageClaude(optionen, kasse, {
         schluessel: `${saveId}_s${f.saison}_t${stempel(gs).spieltag}_${moment}_${f.klubId}`,
-        system: SYSTEM_KLUB,
+        system: systemKlub(mindestKader(gsNow())),
         user: f.user,
         schema: SCHEMA_KLUB,
         attrappe: () => ({
@@ -654,12 +666,12 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
       const kader = gs.rosters.filter((r: any) => r.teamId === t.teamId).length;
       const wer = `${t.teamId} (${claude.has(t.teamId) ? "Claude" : "Regel"})`;
       if (t.cash < -0.05) fehler(gs, "Kasse unter 0", wer, `Liga ${getLeagueOf(gs, t.teamId)}`, "skript");
-      if (kader < MINDESTKADER) fehler(gs, `Kader unter ${MINDESTKADER}`, wer, `${kader} Spieler`, "skript");
+      if (kader < mindestKader(gs)) fehler(gs, `Kader unter ${mindestKader(gs)}`, wer, `${kader} Spieler`, "skript");
     }
     const klubs = new Set(waehle().klubs);
     for (const t of gs.schattenWelt?.teams ?? []) {
       if (t.kasse < -0.05) fehler(gs, "Auslandsklub Kasse unter 0", `${t.id} (${klubs.has(t.id) ? "Claude" : "Regel"})`, `${r1(t.kasse)}`, "skript");
-      if (t.spieler.length < MINDESTKADER) fehler(gs, `Auslandsklub Kader unter ${MINDESTKADER}`, `${t.id} (${klubs.has(t.id) ? "Claude" : "Regel"})`, `${t.spieler.length} Spieler`, "skript");
+      if (t.spieler.length < mindestKader(gs)) fehler(gs, `Auslandsklub Kader unter ${mindestKader(gs)}`, `${t.id} (${klubs.has(t.id) ? "Claude" : "Regel"})`, `${t.spieler.length} Spieler`, "skript");
     }
   }
 
@@ -736,8 +748,8 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
       const ausgefallen = await ligaTeams("start");
       // Regel als Ersatz: fuer ausgefallene Teams und fuer Teams, die nach Claude unter dem Mindestkader stehen, kauft sie in diesem Fenster selbst.
       const gs = gsNow();
-      const zuKlein = waehle().teams.filter((id) => !ausgefallen.includes(id) && gs.rosters.filter((r: any) => r.teamId === id).length < MINDESTKADER);
-      for (const id of zuKlein) protokoll(gs, { art: "notfall", wer: id, ergebnis: `unter ${MINDESTKADER} nach Claude, die Regel fuellt auf` });
+      const zuKlein = waehle().teams.filter((id) => !ausgefallen.includes(id) && gs.rosters.filter((r: any) => r.teamId === id).length < mindestKader(gs));
+      for (const id of zuKlein) protokoll(gs, { art: "notfall", wer: id, ergebnis: `unter ${mindestKader(gs)} nach Claude, die Regel fuellt auf` });
       if (ausgefallen.length || zuKlein.length) uebernehmeTeams([...ausgefallen, ...zuKlein]);
       pruefe();
     },

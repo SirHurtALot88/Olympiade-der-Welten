@@ -25,8 +25,6 @@
  *
  * Der Motor (Arena-Engine) bleibt unangetastet; der Wertungs-Fingerabdruck verschiebt sich nicht.
  */
-import { verteileOhneMengenVerlust } from "@/lib/training/wachstums-kurve";
-import { wachstumsBremseAktivFuer, wachstumsQuelleFuer } from "@/lib/resolve/wachstums-bremse";
 import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
 import { kaderSymmetrieFaktorFuer } from "@/lib/resolve/kader-symmetrie";
 import type {
@@ -64,13 +62,13 @@ import { getTrainingSetpointsJeSpieltag } from "@/lib/training/training-mode-pre
 import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { TRAININGS_VORLIEBEN_AUSGLEICH, vorliebeArt, vorliebeFaktor, type VorliebeArt } from "@/lib/training/trainings-vorlieben";
-import { entwicklungsParameterFuer, ertragsFaktor, trainingsBudgetFaktor } from "@/lib/training/entwicklung-neu";
+import { entwicklungsParameterFuer, trainingsBudgetFaktor } from "@/lib/training/entwicklung-neu";
 import { trainingsGueteFuerSpieler } from "@/lib/training/trainings-guete-spieler";
 import type { TrainingsGuete } from "@/lib/training/trainings-guete";
 import { fokusDominanz, istDiligent, ligaAbbauFaktor } from "@/lib/training/entwicklung-tag";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { kappeZuwachsAufRest, saisonRestFuer, type SaisonRest } from "@/lib/training/saison-zuwachs-deckel";
-import { altersAbbauTag, entfaltungTag, kaderTalentTag } from "@/lib/training/entwicklung-alter-tag";
+import { altersAbbauTag, entfaltungTag } from "@/lib/training/entwicklung-alter-tag";
 import type { TagesQuellen } from "@/lib/training/zuwachs-quellen";
 
 import { isTrainingJeSpieltagAktiv, resolveTrainingJeSpieltagFaktor, trainingJeSpieltagFuer } from "@/lib/training/training-je-spieltag-schalter";
@@ -306,7 +304,7 @@ export function berechneSpieltagsZuwachs(input: {
   const guete = entNeu ? trainingsGueteFuerSpieler(input.gameState, input.player, modus) : null;
   // KADER-TRAINING (21.12., Stempel `kaderTraining`): Alters-Fenster auf das Training; 1 ohne Regel. Entfaltung und Altersabbau bleiben davon unberuehrt.
   const kaderFaktor = kaderTrainingFaktorFuer(input.gameState, input.player.id, input.spieltagId ?? null);
-  const budgetFaktor = budgetEntwicklung * vorliebeF * (vorlieben ? TRAININGS_VORLIEBEN_AUSGLEICH : 1) * (guete?.faktor ?? 1) * kaderFaktor * wachstumsQuelleFuer(input.gameState, "training", input.spieltagId ?? null);
+  const budgetFaktor = budgetEntwicklung * vorliebeF * (vorlieben ? TRAININGS_VORLIEBEN_AUSGLEICH : 1) * (guete?.faktor ?? 1) * kaderFaktor;
   const ergebnis = buildOrganicSeasonProgression({
     gameState: input.gameState,
     player: input.player,
@@ -342,19 +340,12 @@ export function berechneSpieltagsZuwachs(input: {
     if (delta > 0) zuwachs[zeile.attribute] = delta;
     if (zeile.spillover > 0 && delta > 0) nebeneffekt[zeile.attribute] = rund(Math.min(delta, zeile.spillover));
   }
-  // WACHSTUM (22.12.): die Abflachung je Attribut nahe der Grenze entscheidet nur noch, WELCHE Attribute wachsen; die Menge bestimmt allein die Kurve.
-  const wachstum = entNeu && wachstumsBremseAktivFuer(input.gameState, input.spieltagId ?? null);
-  if (wachstum) {
-    const luft = (attribut: PlayerGeneratorAttributeName) => getAttributeHeadroom({ player: input.player, attribute: attribut, record }).headroom;
-    zuwachs = verteileOhneMengenVerlust(zuwachs, (attribut) => ertragsFaktor(luft(attribut)), (attribut) => Math.max(0, (deckelJeAttribut[attribut] ?? 99) - (jetztStand[attribut] ?? 0)));
-  }
   // ENTFALTUNG ("neu6", A2): junge Spieler mit Luft zum Potenzial legen zusaetzlich zu; Hart > Mittel > Leicht wie das Training. Geht durch denselben Saison-Deckel.
   let entfaltungSumme = 0;
   if (entNeu) {
     const modusFaktor = grundbudget / getTrainingSetpointsJeSpieltag("mittel");
     const entfaltung = entfaltungTag({ gameState: input.gameState, player: input.player, modusFaktor, jetzt: jetztStand, deckel: deckelJeAttribut, schonZugewachsen: zuwachs, spieltagId: input.spieltagId });
-    const talent = teamId ? kaderTalentTag({ gameState: input.gameState, player: input.player, jetzt: jetztStand, deckel: deckelJeAttribut, training: zuwachs, entfaltung, spieltagId: input.spieltagId }) : null;
-    for (const [attribut, wert] of Object.entries(talent ?? entfaltung) as Array<[PlayerGeneratorAttributeName, number]>) {
+    for (const [attribut, wert] of Object.entries(entfaltung) as Array<[PlayerGeneratorAttributeName, number]>) {
       if (wert > 0) {
         zuwachs[attribut] = rund((zuwachs[attribut] ?? 0) + wert);
         entfaltungSumme += wert;

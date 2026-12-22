@@ -12,7 +12,6 @@
  * NUR NEUE SPIELE: nur der Weg „neues Spiel“ (`stempleKaderSicherungNeuesSpiel`) stempelt `neu`; Laden, Saisonwechsel und Spieltag fuehren den Wert fort.
  * Rueckweg `OLY_KADER_SICHERUNG=alt` (ab dem naechsten gewerteten Spieltag), Notbremse `alt-sofort`. Abfrage nur `kaderSicherungAktivFuer(gameState)`.
  */
-import { MINDESTKADER } from "@/lib/resolve/kader-regel";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
@@ -95,10 +94,10 @@ export function kaderSicherungAktivFuer(gameState: Quelle | null | undefined, ma
 }
 
 
-/** So viele Spieler hat ein KI-Team mindestens (Chris 22.12. 10:38: „ÜBERALL auf 12“). */
-export const KADER_SICHERUNG_MINIMUM = MINDESTKADER;
-/** Darauf wird auch bei knappem Geld aufgefuellt. Ist der Pflichtkader hoeher, gilt er. */
-export const KADER_SICHERUNG_ZIEL = MINDESTKADER;
+/** So viele Spieler hat ein KI-Team mindestens (Chris 22.12.: „kein Team unter 11“). */
+export const KADER_SICHERUNG_MINIMUM = 11;
+/** Darauf wird auch bei knappem Geld aufgefuellt, damit etwas Auswahl bleibt (Chris 22.12.: „11, 12, 13 Spieler“). Ist der Pflichtkader hoeher, gilt er. */
+export const KADER_SICHERUNG_ZIEL = 12;
 export function kaderSicherungZiel(pflichtKader: number): number {
   return Math.max(KADER_SICHERUNG_ZIEL, pflichtKader);
 }

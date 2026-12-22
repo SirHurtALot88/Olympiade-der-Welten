@@ -200,6 +200,19 @@ describe("getMiniDmPodsForMatchday", () => {
     expect(second.map((p) => p.teamIds)).toEqual(first.map((p) => p.teamIds));
   });
 
+  it("ohne uebergebene saveId entstehen dieselben Pods wie in der Wertung (saveId aus Aufstellungen bzw. Ergebnissen)", () => {
+    const gameState = buildGameStateWithLeagueSplit({ miniDmMatchdayId: "matchday-minidm" });
+    const wertung = getMiniDmPodsForMatchday(gameState, "matchday-minidm", { saveId: "new-game-4711" });
+    const ersatz = getMiniDmPodsForMatchday(gameState, "matchday-minidm");
+    expect(ersatz).not.toEqual(wertung);
+    const mit = (seasonState: Record<string, unknown>) =>
+      ({ ...gameState, season: { ...gameState.season, id: "season-x" }, seasonState: { ...gameState.seasonState, ...seasonState } }) as GameState;
+    const entwurf = { saveId: "new-game-4711", seasonId: "season-x", matchdayId: "matchday-minidm", entries: [] };
+    expect(getMiniDmPodsForMatchday(mit({ lineupDrafts: [entwurf] }), "matchday-minidm")).toEqual(wertung);
+    const ergebnis = { saveId: "new-game-4711", seasonId: "season-x", matchdayId: "frueher" };
+    expect(getMiniDmPodsForMatchday(mit({ matchdayResults: [ergebnis] }), "matchday-minidm")).toEqual(wertung);
+  });
+
   it("(b) das zweite Saison-Vorkommen wuerfelt neu -- andere Gruppierung als das erste", () => {
     const gameState = buildGameStateWithLeagueSplit({
       miniDmMatchdayId: "matchday-vorkommen-1",

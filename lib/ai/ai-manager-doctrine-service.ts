@@ -1,4 +1,3 @@
-import { KI_KADER_ZIEL_UNTEN } from "@/lib/resolve/kader-regel";
 import type {
   AiIdentityGuardResult,
   AiLineupStrategy,
@@ -238,7 +237,7 @@ function seasonStrategyFor(gameState: GameState, teamId: string): AiSeasonStrate
   const profile = profileFor(gameState, teamId);
   const count = rosterCount(gameState, teamId);
   const playerMin = identityRow?.playerMin ?? profile?.rosterMinTarget ?? teamRow?.rosterMinTarget ?? 8;
-  const playerOpt = identityRow?.playerOpt ?? profile?.rosterOptTarget ?? teamRow?.rosterOptTarget ?? Math.max(playerMin, KI_KADER_ZIEL_UNTEN);
+  const playerOpt = identityRow?.playerOpt ?? profile?.rosterOptTarget ?? teamRow?.rosterOptTarget ?? Math.max(playerMin, 11);
   const cash = teamRow?.cash ?? 0;
   const rank = gameState.seasonState.standings?.[teamId]?.rank ?? null;
   const salary = salarySum(gameState, teamId);
@@ -405,7 +404,7 @@ export function evaluateIdentityGuard(input: IdentityGuardInput): AiIdentityGuar
   const doctrine = doctrineMap[input.teamId];
   const count = input.projectedRosterCount ?? rosterCount(input.gameState, input.teamId);
   const playerMin = identityRow?.playerMin ?? profile?.rosterMinTarget ?? teamRow?.rosterMinTarget ?? 8;
-  const playerOpt = identityRow?.playerOpt ?? profile?.rosterOptTarget ?? teamRow?.rosterOptTarget ?? Math.max(playerMin, KI_KADER_ZIEL_UNTEN);
+  const playerOpt = identityRow?.playerOpt ?? profile?.rosterOptTarget ?? teamRow?.rosterOptTarget ?? Math.max(playerMin, 11);
   const cash = teamRow?.cash ?? 0;
   const candidateScore = candidateDoctrineScore(profile, input.candidate);
   const hardFails: string[] = [];

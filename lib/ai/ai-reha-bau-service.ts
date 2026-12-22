@@ -1,4 +1,3 @@
-import { kiBaugeldFuerTeam } from "@/lib/ai/ki-gebaeude-luxus";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPrevSeasonInjuryCount } from "@/lib/ai/ai-team-management-preview-service";
 import {
@@ -76,8 +75,7 @@ export function bewerteKiRehaFuerTeam(
     finances: identity?.finances,
   }).ruecklage;
   const ruecklageEffektiv = saisonNummer(gameState) <= 1 ? ruecklage * KI_REHA_RUECKLAGE_S1_FAKTOR : ruecklage;
-  // Gebaeude als Luxus (Stempel `geldVerteilung`): auch die Reha erst nach Kader und Puffer.
-  const freiesGeld = Math.min((team.cash ?? 0) - ruecklageEffektiv, kiBaugeldFuerTeam(gameState, teamId) ?? Number.POSITIVE_INFINITY);
+  const freiesGeld = (team.cash ?? 0) - ruecklageEffektiv;
   const aktuelleStufe = getTeamFacilityState(gameState, teamId).facilities.recovery_center?.level ?? 0;
   const naechsteStufeKosten = getFacilityLevelDefinition("recovery_center", aktuelleStufe + 1)?.upgradeCost ?? null;
   const entscheidung = entscheideKiReha({

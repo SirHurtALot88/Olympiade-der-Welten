@@ -20,14 +20,7 @@ export type SchattenTeam = {
   /** Kasse in C (darf negativ werden: Schulden). */
   kasse: number;
   spieler: SchattenVertrag[];
-  /** Gebaute Ausbaustufen (Stempel `geldVerteilung`, `lib/schatten/auslands-ausbau.ts`); fehlt = keine. */
-  ausbau?: number;
-  /** Laufende Bankkredite (Stempel `kaderSicherung`, `lib/schatten/schatten-kredit.ts`); fehlt ohne Kredit. */
-  kredite?: SchattenKredit[];
 };
-
-/** Ein Bankkredit eines Auslandsklubs: Restschuld, Zinssatz je Saison, Jahresrate (Annuitaet) und offene Raten. */
-export type SchattenKredit = { rest: number; zins: number; rate: number; raten: number; /** Saison, in der er aufgenommen wurde (nur Stempel `saisonKredit`). */ saison?: number };
 
 /** Eine Zeile je Kontinent und Saison (nur Summen), die letzten fuenf Saisons bleiben. */
 export type SchattenKontinentJahr = {
@@ -181,10 +174,6 @@ export type AuslandsAngebotRecord = {
   entschiedenSpieltag?: number;
   /** Wer entschieden hat: `mensch` oder `ki`. */
   entscheidung?: "mensch" | "ki";
-  /** Mutige Auslandsklubs (Stempel `kiDirektAusland`): wie oft der Klub nach einer Absage schon nachgelegt hat. */
-  nachgebote?: number;
-  /** Diese Absage hat der Klub mit einem hoeheren Angebot beantwortet; fuer die Moral zaehlt erst die letzte. */
-  nachgelegt?: boolean;
   /** Warum `entfallen` oder `abgelehnt` (nur Anzeige). */
   grund?: string;
   /** Tatsaechlich gebuchter Erloes nach Restgehalt (nur `vollzogen`). */

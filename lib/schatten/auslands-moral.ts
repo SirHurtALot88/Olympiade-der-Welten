@@ -81,7 +81,7 @@ export function auslandsMoralZeilen(gameState: GameState, player: Player, teamId
   }
   // Jede Verweigerung wirkt, abgebaut ueber die gebuchten Spieltage seit der Entscheidung; die n-te der Saison zaehlt staerker.
   const verweigert = eigene
-    .filter((a) => (a.status === "abgelehnt" || a.status === "verfallen") && a.entschiedenSpieltag != null && !a.nachgelegt)
+    .filter((a) => (a.status === "abgelehnt" || a.status === "verfallen") && a.entschiedenSpieltag != null)
     .sort((x, y) => (x.entschiedenSpieltag ?? 0) - (y.entschiedenSpieltag ?? 0));
   verweigert.forEach((a, index) => {
     const vergangen = jetzt - (a.entschiedenSpieltag ?? jetzt);

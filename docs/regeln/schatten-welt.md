@@ -57,7 +57,6 @@ Wirkt nur mit Welt, Stempel `schattenWelt` und Fenster zur Saisonmitte (`transfe
   Gehalt höchstens 97 % der Einnahmen, Kasse nach dem Kauf mindestens 25 % der Gehaltssumme und Preis höchstens 50 % der freien Kasse. Beim Annehmen und beim Vollzug wird am Stand von JETZT neu geprüft; sonst „entfallen“.
 - **Preis** (Rückweg `OLY_AUSLANDS_PREIS=alt`) = unser Verkaufswert × Kontinent-Aufschlag (AUR 1,25, SOL 1,15, BRU/VES 1,0), siehe Abschnitt „Auslandspreis dynamisch“ für den neuen Preis. Schwache Kontinente nehmen so nur schwächere Spieler; Geld entsteht nur durch die gedeckelten Verkäufe.
 - **Deckel (unsere Ligen bluten nicht aus):** höchstens 1 Verkauf je Team und Saison, 2 offene Angebote je Team, 6 Verkäufe je Liga und Jahr, Volumen höchstens 3 % der Kader-Marktwerte aller Teams, Kader danach mindestens 12 (mit Stempel `abgangsRegeln` nur noch für KI- und delegierte Teams; ein Mensch darf immer verkaufen, `docs/regeln/abgangs-regeln.md`).
-- **Mutige Auslandsklubs** (Stempel `kiDirektAusland`, neue Spiele): andere Zahlen und Nachlegen, siehe `ausland-direktkauf.md`; die Deckel oben gelten dort nicht (Liga, Volumen) bzw. sind höher.
   Angeboten wird nur den besten 35 % (nach Marktwert), gewichtet gezogen. Wellen: nach 3 gebuchten Spieltagen und beim Öffnen des Fensters (je höchstens 4 Angebote).
 - **Mensch:** Meldung im Postfach (Quelle `auslands_angebot`) mit Annehmen/Ablehnen und Hover-Erklärungen; Annehmen ist eine Vormerkung und läuft im Fenster (ist es offen, sofort) über den normalen Verkaufsweg
   (`executeLocalTransfermarktSell`), Ausgleich auf `betrag − Restgehalt`. KI-Teams und an die KI delegierte Teams antworten sofort (annehmen bei Rang über 6, Vertrag ≤ 1 Jahr, Kasse im Minus oder ≥ 1,4 × MW).
@@ -105,7 +104,7 @@ Chris 20.12.: Das Ausland muss getrackt werden (keine 40er-Kader, nicht alle Sta
 begrenzt durch Wirtschaft statt feste Kappe). `lib/schatten/schatten-bilanz.ts` MISST nur (liest die Welt, schreibt nichts); Test `tests/schatten-bilanz.test.ts`, Skript
 `OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/bilanz.ts [--saison] [--top=100,300] [--json]` (Code 1 bei hartem Verstoß; `--saison` rechnet EIN Saisonende im Speicher).
 - **Hart:** Spieler doppelt oder zugleich bei uns, Klub über dem Höchstkader unserer Teams (16 mit „plus2“, `WAECHTER_KADER_MAX`), Gehalt über Einnahmen, Kasse unter −0,6 × Einnahmen.
-- **Hinweise:** Top-6-Kappe, Deckel der Angebote an uns (6/3 %), Kader unter Pflichtkader 12, ein Kontinent über 50 % der Top 100/300, unser Anteil an der Spitze unter der Hälfte des Platzanteils, Spitzenspieler ohne Verein.
+- **Hinweise:** Top-6-Kappe, Deckel der Angebote an uns (6/3 %), Kader unter Pflichtkader 10, ein Kontinent über 50 % der Top 100/300, unser Anteil an der Spitze unter der Hälfte des Platzanteils, Spitzenspieler ohne Verein.
 - Bestandsaufnahme, Messwerte und Vorschlag dynamische Leitplanken: `/mnt/project-files/transferwelt/ausland-wirtschaftssystem-konzept-20-12.md`. Die Zahlen KADER_ZIEL 14/12, Kappe und Deckel sind NICHT geändert.
 
 ## Kontobuch und Wächter „Geld bleibt erhalten“ (W0, 20.12.2026)

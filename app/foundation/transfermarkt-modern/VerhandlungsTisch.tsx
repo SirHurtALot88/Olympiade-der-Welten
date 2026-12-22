@@ -551,7 +551,7 @@ export default function VerhandlungsTisch(props: TischProps) {
   const teamGehaltNachher = stand?.canDo && stand.salaryBefore != null && plan[0]?.salary != null ? stand.salaryBefore + plan[0].salary : (stand?.salaryAfter ?? null);
   const geldEingabe =
     modus === "kauf"
-      ? { fee: stand?.purchasePrice ?? null, salary: kaufGehalt, vereinslos: true }
+      ? { fee: stand?.purchasePrice ?? null, salary: kaufGehalt }
       : { fee: 0, salary: Math.max(0, (kaufGehalt ?? 0) - (props.aktuellesGehalt ?? 0)) };
   const geldPruefung = props.geld && stand && (modus === "verl" || stand.purchasePrice != null) ? props.geld.pruefe(geldEingabe) : null;
   const verlGrund =
