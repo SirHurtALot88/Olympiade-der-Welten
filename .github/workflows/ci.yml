@@ -639,7 +639,11 @@ jobs:
     # PR #1544: 08:24:19 -> 08:49:33) endeten `cancelled` nach genau 25:14 -- im Log war der
     # letzte Test gerade GRUEN durchgelaufen, abgebrochen wurde nur der Job. Ein Re-Run lief
     # jeweils gruen durch. Kein Testfehler, sondern ein zu knapper Deckel unter Last.
-    timeout-minutes: 35
+    # 35 -> 60 MINUTEN (22.12., PR #2927): dasselbe Bild noch einmal. Shard 1 braucht rund 13 Minuten fuer den
+    # Batch, `arena-vorlauf-service` allein dauert auf main 13 bis 18 Minuten (in diesem PR 16 bis 20), dazu
+    # parity 3, eingabe-instabil 4 und eingabe-stabil 5 Minuten. Zusammen 38 bis 45 Minuten: der Lauf endete
+    # `cancelled`, obwohl bis dahin alles gruen war.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

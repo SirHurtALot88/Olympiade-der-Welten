@@ -43,6 +43,7 @@ import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { DEFAULT_ROSTER_MAX, FIXED_ROSTER_MIN } from "@/lib/foundation/roster-limits";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
+import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
 import {
   SPONSOR_V4_AXIS_KEYS, type SponsorV4AxisKey, type SponsorV4AxisTerms,
 } from "@/lib/sponsor/sponsor-v3-model";
@@ -118,7 +119,10 @@ function facilityLevelSum(gameState: GameState, teamId: string): number {
 
 function facilityLevelHeadroom(gameState: GameState, teamId: string): number {
   const facilities = getTeamFacilityState(gameState, teamId);
-  return FACILITY_CATALOG.reduce(
+  // Nur Gebaeude, die in diesem Spielstand ueberhaupt gebaut werden koennen: die Marketing-Zentrale gibt es nur mit `gebaeudeArten`
+  // (gleiche Sperre wie in `facility-upgrade-service`). Sonst bekaeme ein voll ausgebautes Team ein unerfuellbares Ausbau-Ziel.
+  const mitMarketingZentrale = gebaeudeArtenAktivFuer(gameState);
+  return FACILITY_CATALOG.filter((entry) => entry.facilityId !== "marketing_center" || mitMarketingZentrale).reduce(
     (sum, entry) => sum + Math.max(0, entry.maxLevel - getFacilityLevel(facilities, entry.facilityId)),
     0,
   );

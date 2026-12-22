@@ -61,6 +61,16 @@ Der Stempel hat seit 21.12. **vier Werte**; die Entscheidung „Bundesliga pur�
 
 **Nicht gemessen:** keine Saisonmessung (nur auf Chris’ Ja). Die Ziel-Zuschläge sind eine Größenschätzung bei G um 44 C; Liga 2 (G etwa halb so groß) bekommt dieselben Höchstbeträge wie bisher auch.
 
+## Kein Schein-Ziel beim Sponsor (Stempel `sponsorScheinZiel`, 22.12., nur neue Spiele)
+
+Entscheid des PM aus Chris' Regel „Sponsor ohne Rang-Prämien“. Jeder Sterne-Vertrag trägt eine Komponente „Leistung nach Endrang“ mit Zielwert 1 und 0 C. Der Vorstand hat sie bisher als Ziel „Top 1“ gewertet: Platz 1 gab +0,35 Vertrauen, Platz 2 und 3 nichts, ab Platz 4 kostete es 0,35, auch bei KI-Teams.
+
+**Regel** (`sponsorScheinZiel` = `neu`): Das Platzhalter-Ziel wird nicht angelegt (`lib/sponsors/sponsor-platzhalter-ziel.ts`). Es wirkt damit weder auf Vertrauen und Druck noch auf KI-Entscheidungen, Warnungen oder die Saisonabrechnung. Die Vertragskomponente und die Geldrechnung bleiben gleich.
+
+**Wirkung am Modell** (jeder Platz gleich wahrscheinlich, kein Messlauf): Im Schnitt je Klub und Saisonwertung verlor das Ziel 0,35 × (N − 4) / N Vertrauen, also 0,26 bei 16er-Ligen und 0,28 bei 20er-Ligen. Dieser Abzug entfällt. Der Meister verliert dafür seine +0,35.
+
+**Laufende Spiele** bleiben unverändert (eigener Stempel, nicht `sponsorOhneRang`). Rückweg `OLY_SPONSOR_SCHEIN_ZIEL=alt` ab dem nächsten gewerteten Spieltag, Notbremse `alt-sofort`.
+
 ## Startbudget je Liga (Schritt 7, 20.12.)
 
 - **Regel** (`lib/resolve/startbudget-ligageld.ts`): Beim Anlegen eines neuen Battle-Spiels mit `ligageld` = `neu` wird `team.budget` je Liga mit einem Faktor skaliert: Schnitt Liga 2 ÷ Schnitt Liga 1 = 170 ÷ 320, **Summe gleich** (kein zusätzliches Geld). Ergebnis im 40er-Spiel: Liga 1 etwa 321 (heute 266 bis 276), Liga 2 etwa 170 (heute 216 bis 225). Reihenfolge innerhalb einer Liga bleibt, kein Deckel. Die Faktoren stehen als `seasonState.startbudgetStaffel.ligageldStart` (nur Anzeige/Messung, kein Rechenweg liest sie später). Gleicher Schalter wie der Stempel (`OLY_LIGAGELD=alt` = altes Startbudget); laufende Spielstände bleiben unverändert.
