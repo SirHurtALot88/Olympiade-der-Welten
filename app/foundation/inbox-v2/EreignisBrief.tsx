@@ -165,9 +165,9 @@ export default function EreignisBrief({
                 zusageFolge?.art !== "zusage"
                   ? null
                   : offen
-                    ? { playerId: zusageFolge.spielerId, ...zusageFenster(gameState, zusageFolge.spieltage) }
+                    ? { playerId: zusageFolge.spielerId, einsaetze: zusageFolge.einsaetze, ...zusageFenster(gameState, zusageFolge.spieltage) }
                     : istGewaehlt && eintrag.zusage?.status === "offen"
-                      ? { playerId: eintrag.zusage.spielerId, abSpieltag: eintrag.zusage.abSpieltag, bisSpieltag: eintrag.zusage.bisSpieltag }
+                      ? { playerId: eintrag.zusage.spielerId, einsaetze: eintrag.zusage.einsaetze, abSpieltag: eintrag.zusage.abSpieltag, bisSpieltag: eintrag.zusage.bisSpieltag }
                       : null;
               return (
                 <Fragment key={option.id}>

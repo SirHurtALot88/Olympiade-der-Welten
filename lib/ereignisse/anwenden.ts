@@ -10,6 +10,7 @@ import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { fanBilanzAddiere, wendeFanGruendeAn } from "@/lib/arena/fan-modell";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import type { EreignisAntwort, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
+import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
 
 const rund = (x: number, stellen = 2) => Math.round(x * 10 ** stellen) / 10 ** stellen;
 
@@ -37,7 +38,12 @@ export function wirkungFuer(gameState: GameState, eintrag: EreignisEintrag, opti
 /** Welche Spieltage (1-basiert, inklusive) zaehlt eine Zusage, die heute gegeben wird? EINE Frage fuer Buchung und Brief. */
 export function zusageFenster(gameState: GameState, spieltage: number, abSpieltag = aktuellerSpieltag(gameState)): { abSpieltag: number; bisSpieltag: number } {
   const laenge = gameState.season.matchdayIds?.length || 20;
-  return { abSpieltag, bisSpieltag: Math.min(laenge, abSpieltag + spieltage - 1) };
+  // Ist der laufende Spieltag schon ganz gewertet, beginnt die Zusage erst beim naechsten: alle zugesagten Spieltage muessen noch spielbar sein.
+  const matchdayId = gameState.season.matchdayIds?.[abSpieltag - 1];
+  const stand = matchdayId ? getMatchdayScoringProgress(gameState, matchdayId) : null;
+  const durch = !!stand && (stand.d1.scored || stand.d2.scored) && (!stand.d1.required || stand.d1.scored) && (!stand.d2.required || stand.d2.scored);
+  const ab = durch && abSpieltag < laenge ? abSpieltag + 1 : abSpieltag;
+  return { abSpieltag: ab, bisSpieltag: Math.min(laenge, ab + spieltage - 1) };
 }
 
 export function kostenVon(folgen: EreignisFolge[]): number {

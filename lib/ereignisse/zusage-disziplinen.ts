@@ -19,21 +19,40 @@ export type ZusageDisziplin = {
   drin: boolean;
 };
 
-export function zusageDisziplinen(gameState: GameState, input: { teamId: string; playerId: string; abSpieltag: number; bisSpieltag: number }): ZusageDisziplin[] {
+export type ZusageSpieltag = {
+  spieltag: number;
+  /** Noch offene Disziplinen, in denen er an diesem Spieltag stehen kann. */
+  offen: ZusageDisziplin[];
+  /** Disziplin, in der er an diesem Spieltag schon gewertet wurde. Dann ist der Einsatz drin. */
+  dabei: string | null;
+};
+
+/** Alle Spieltage der Zusage, auch schon gespielte: die Zahl der Spieltage bleibt sichtbar. Je Spieltag zaehlt hoechstens ein Einsatz. */
+export function zusageSpieltage(gameState: GameState, input: { teamId: string; playerId: string; abSpieltag: number; bisSpieltag: number }): ZusageSpieltag[] {
   const imKader = new Set(gameState.rosters.filter((r) => r.teamId === input.teamId).map((r) => r.playerId));
   if (!imKader.has(input.playerId)) return [];
   const kader = gameState.players.filter((p) => imKader.has(p.id));
-  const aus: ZusageDisziplin[] = [];
+  const aus: ZusageSpieltag[] = [];
   for (let spieltag = input.abSpieltag; spieltag <= input.bisSpieltag; spieltag += 1) {
     const matchdayId = gameState.season.matchdayIds?.[spieltag - 1];
     const plan = (gameState.seasonState.disciplineSchedule ?? []).find((e) => e.seasonId === gameState.season.id && e.matchdayId === matchdayId);
-    // Schon gewertete Disziplinen (laufender Spieltag) sind keine Moeglichkeit mehr.
     const gewertet = matchdayId ? getMatchdayScoringProgress(gameState, matchdayId) : null;
-    for (const [slot, erledigt] of [[plan?.discipline1, gewertet?.d1.scored], [plan?.discipline2, gewertet?.d2.scored]] as const) {
-      if (!slot?.playerCount || erledigt) continue;
+    const seiten = [
+      { side: "d1", slot: plan?.discipline1, erledigt: gewertet?.d1.scored ?? false },
+      { side: "d2", slot: plan?.discipline2, erledigt: gewertet?.d2.scored ?? false },
+    ] as const;
+    const meine = (gameState.seasonState.lineupDrafts ?? [])
+      .filter((d) => d.teamId === input.teamId && d.seasonId === gameState.season.id && d.matchdayId === matchdayId)
+      .flatMap((d) => d.entries)
+      .filter((e) => (e.activePlayerId || e.playerId) === input.playerId);
+    const dabei = seiten.find((x) => x.erledigt && meine.some((e) => e.disciplineSide === x.side))?.slot?.displayName ?? null;
+    const offen: ZusageDisziplin[] = [];
+    for (const { slot, erledigt } of seiten) {
+      // Schon gewertete Disziplinen sind keine Moeglichkeit mehr; wer schon dabei war, steht an dem Spieltag nicht noch einmal.
+      if (!slot?.playerCount || erledigt || dabei) continue;
       const rang = new Map(rankPlayersForDiscipline(kader, slot.disciplineId)).get(input.playerId);
       if (rang == null) continue;
-      aus.push({
+      offen.push({
         spieltag,
         disziplinId: slot.disciplineId,
         name: slot.displayName,
@@ -44,6 +63,11 @@ export function zusageDisziplinen(gameState: GameState, input: { teamId: string;
         drin: rang <= slot.playerCount,
       });
     }
+    aus.push({ spieltag, offen, dabei });
   }
   return aus;
+}
+
+export function zusageDisziplinen(gameState: GameState, input: { teamId: string; playerId: string; abSpieltag: number; bisSpieltag: number }): ZusageDisziplin[] {
+  return zusageSpieltage(gameState, input).flatMap((t) => t.offen);
 }

@@ -346,7 +346,8 @@
 /* Haengt unter der Antwort (kein Teil des Knopfs: ein Tipp auf eine Disziplin darf nicht antworten). */
 .ibx .ibx-zd {display:flex;flex-direction:column;flex:none;gap:calc(.22 * var(--ibx-u));margin:calc(-.38 * var(--ibx-u)) calc(.6 * var(--ibx-u)) calc(.45 * var(--ibx-u));padding:calc(.4 * var(--ibx-u)) calc(.5 * var(--ibx-u));border:1px solid var(--linie-2);border-top:0;border-radius:0 0 calc(.5 * var(--ibx-u)) calc(.5 * var(--ibx-u));min-width:0}
 .ibx .ibx-zd-kopf,.ibx .ibx-zd-legende {font-size:calc(.76 * var(--ibx-u));color:var(--leise)}
-.ibx .ibx-zd-tag {display:grid;grid-template-columns:calc(2.8 * var(--ibx-u)) repeat(2,minmax(0,1fr));gap:calc(.25 * var(--ibx-u));align-items:stretch}
+.ibx .ibx-zd-kopf strong {color:var(--tinte)}
+.ibx .ibx-zd-tag {display:grid;grid-template-columns:calc(4.6 * var(--ibx-u)) minmax(0,1fr) auto minmax(0,1fr);gap:calc(.25 * var(--ibx-u));align-items:stretch}
 .ibx .ibx-zd-st {align-self:center;font-size:calc(.76 * var(--ibx-u));font-weight:700;color:var(--leise);white-space:nowrap}
 .ibx .ibx-zd-d {display:flex;align-items:center;gap:calc(.35 * var(--ibx-u));padding:calc(.1 * var(--ibx-u)) calc(.4 * var(--ibx-u));border-radius:calc(.25 * var(--ibx-u));border:1px solid var(--linie);background:var(--flaeche-3);min-width:0}
 .ibx .ibx-zd-d svg {flex:none;font-size:calc(.95 * var(--ibx-u));color:var(--stumm)}
@@ -355,4 +356,5 @@
 .ibx .ibx-zd-d em {font-style:normal;font-size:calc(.8 * var(--ibx-u));color:var(--leise);white-space:nowrap}
 .ibx .ibx-zd-d.ibx-drin {border-color:rgba(98,211,148,.55);background:rgba(98,211,148,.12)}
 .ibx .ibx-zd-d.ibx-drin svg,.ibx .ibx-zd-d.ibx-drin em {color:var(--gut)}
-.ibx .ibx-zd-mehr {font-size:calc(.8 * var(--ibx-u));color:var(--gold)}
+.ibx .ibx-zd-oder {align-self:center;font-size:calc(.76 * var(--ibx-u));color:var(--stumm)}
+.ibx .ibx-zd-vorbei {grid-column:2/-1;align-self:center;font-size:calc(.8 * var(--ibx-u));color:var(--leise)}

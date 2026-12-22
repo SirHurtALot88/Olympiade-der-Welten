@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { zusageDisziplinen } from "@/lib/ereignisse/zusage-disziplinen";
+import { zusageFenster } from "@/lib/ereignisse/anwenden";
+import { zusageDisziplinen, zusageSpieltage } from "@/lib/ereignisse/zusage-disziplinen";
 import { einsatzVersprechenFuer, versprechenHover, versprechenSatz } from "@/lib/morale/einsatz-versprechen";
 
 const MD = Array.from({ length: 20 }, (_, i) => `md-${i + 1}`);
@@ -78,6 +79,31 @@ describe("Versprochene Einsätze", () => {
     } as unknown as GameState;
     const liste = zusageDisziplinen(teilweise, { teamId: "A", playerId: "p1", abSpieltag: 4, bisSpieltag: 5 });
     expect(liste.map((d) => `${d.spieltag} ${d.name}`)).toEqual(["4 SCHACH", "5 SPRINT", "5 SCHACH"]);
+    // Halb gespielter Spieltag zaehlt mit, die Zusage beginnt heute.
+    expect(zusageFenster(teilweise, 3)).toEqual({ abSpieltag: 4, bisSpieltag: 6 });
+  });
+
+  it("zeigt jeden Spieltag der Zusage: gespielt mit ihm, gespielt ohne ihn, und beginnt nach einem ganz gewerteten Spieltag", () => {
+    const basis = spielstand();
+    const fertig = {
+      ...basis,
+      seasonState: {
+        ...basis.seasonState,
+        matchdayResults: [{ id: "r4", seasonId: "s1", matchdayId: MD[3] }],
+        disciplineResults: [
+          { matchdayResultId: "r4", disciplineId: "sprint", disciplineSide: "d1", teamId: "A" },
+          { matchdayResultId: "r4", disciplineId: "schach", disciplineSide: "d2", teamId: "A" },
+        ],
+      },
+    } as unknown as GameState;
+    expect(zusageFenster(fertig, 3)).toEqual({ abSpieltag: 5, bisSpieltag: 7 });
+    const ohne = zusageSpieltage(fertig, { teamId: "A", playerId: "p1", abSpieltag: 4, bisSpieltag: 6 });
+    expect(ohne.map((t) => [t.spieltag, t.offen.length, t.dabei])).toEqual([[4, 0, null], [5, 2, null], [6, 2, null]]);
+    const mit = {
+      ...fertig,
+      seasonState: { ...fertig.seasonState, lineupDrafts: [{ teamId: "A", seasonId: "s1", matchdayId: MD[3], entries: [{ disciplineId: "sprint", disciplineSide: "d1", playerId: "p1", activePlayerId: null }] }] },
+    } as unknown as GameState;
+    expect(zusageSpieltage(mit, { teamId: "A", playerId: "p1", abSpieltag: 4, bisSpieltag: 6 })[0]).toMatchObject({ offen: [], dabei: "SPRINT" });
   });
 
   it("Disziplinen der Zusage: Plätze, Rang im eigenen Kader und ob er reinkäme", () => {
