@@ -769,17 +769,24 @@ export function organicBuyStep(
   options?: { topN?: number },
 ): OrganicBuyStepResult {
   if (!input.preisErfragen) return bewerteSchritt(input, step, options);
-  // Gleich eine längere Liste anfragen (wie der Mensch, der mehrere Kandidaten anklickt): spart fast immer eine zweite Bewertungsrunde.
+  // Gleich eine lange Liste anfragen (wie der Mensch, der viele Kandidaten anklickt); nachgefragt wird nur, wenn danach der Kauf oder die
+  // gewünschte Liste noch jemanden ohne Preis enthält. Jede weitere Runde bewertet den ganzen Markt neu und kostet Draft-Zeit.
   const topN = Math.max(1, Math.floor(options?.topN ?? 1));
-  const liste = { topN: Math.max(topN, PREIS_FRAGE_JE_RUNDE) };
+  const liste = { topN: Math.max(topN, PREIS_FRAGE_ERSTE_RUNDE) };
   let ergebnis = bewerteSchritt(input, step, liste);
   const erfragt = (step.erfragt ??= new Set<string>());
-  const rosterMin = input.economy.rosterMin ?? ROSTER_MIN;
-  for (let runde = 0; runde < PREIS_FRAGE_RUNDEN_MAX; runde += 1) {
-    let fragen = [...(ergebnis.best ? [ergebnis.best.playerId] : []), ...ergebnis.top.map((eintrag) => eintrag.playerId)].filter((id) => !erfragt.has(id));
-    // Nichts leistbar nach der Schätzung, aber noch unter dem Minimum: bei den billigsten nachfragen, die Schätzung kann zu hoch liegen.
-    if (!ergebnis.best && step.squad.length < rosterMin) {
-      fragen = step.pool.filter((view) => !erfragt.has(view.playerId)).sort((a, b) => price(a) - price(b)).slice(0, PREIS_FRAGE_JE_RUNDE).map((view) => view.playerId);
+  const kaderZiel = Math.max(input.economy.rosterMin ?? ROSTER_MIN, input.economy.weights.optTarget);
+  // Kein Höchstwert für die Runden: gekauft oder vorgeschlagen wird nie jemand ohne erfragten Preis. Jede Runde fragt neue Spieler, sie endet also.
+  let billigsteErfragt = false;
+  for (let runde = 0; ; runde += 1) {
+    const noetig = [...(ergebnis.best ? [ergebnis.best.playerId] : []), ...ergebnis.top.slice(0, topN).map((eintrag) => eintrag.playerId)].filter((id) => !erfragt.has(id));
+    // Erste Runde: die ganze Liste; danach nur, wenn noch etwas Nötiges ohne Preis ist.
+    let fragen = runde === 0 || noetig.length > 0 ? [...new Set([...noetig, ...ergebnis.top.map((eintrag) => eintrag.playerId).filter((id) => !erfragt.has(id))])] : [];
+    // Nichts leistbar nach der Schätzung, aber der Kader ist noch nicht voll: bei den wirklich billigsten nachfragen, die Schätzung kann zu hoch
+    // liegen. Die Reihenfolge nach dem echten Preis spart nur vergebliche Nachfragen (teurere passen ohnehin nicht).
+    if (!ergebnis.best && step.squad.length < kaderZiel && !billigsteErfragt) {
+      billigsteErfragt = true;
+      fragen = step.pool.filter((view) => !erfragt.has(view.playerId)).sort((a, b) => reservePreis(a) - reservePreis(b)).slice(0, PREIS_FRAGE_ERSTE_RUNDE).map((view) => view.playerId);
     }
     if (fragen.length === 0) break;
     const neu = new Set(fragen);
@@ -794,10 +801,8 @@ export function organicBuyStep(
   return { ...ergebnis, top: ergebnis.top.slice(0, topN) };
 }
 
-/** Höchstens so oft fragt ein Schritt nach und bewertet neu (jede Runde erfragt neue Preise, es endet auch ohne diese Schranke). */
-const PREIS_FRAGE_RUNDEN_MAX = 8;
-/** So viele Kandidaten fragt ein Team je Runde an (die besten bzw. unter dem Minimum die billigsten). */
-const PREIS_FRAGE_JE_RUNDE = 15;
+/** So viele Kandidaten fragt ein Team auf einmal an (die besten bzw., wenn nichts passt, die billigsten). */
+const PREIS_FRAGE_ERSTE_RUNDE = 40;
 
 function bewerteSchritt(
   input: OrganicSquadPlanInput,
@@ -885,6 +890,12 @@ function bewerteSchritt(
   const offenePlaetze = Math.max(1, input.economy.weights.optTarget - squad.length);
   const gehaltJetzt = input.economy.gehaltsGrenze != null ? (input.economy.gehaltsGrenze - salaryTotal) * (1 - GEHALT_PLATZ_RESERVE_ANTEIL * ((offenePlaetze - 1) / offenePlaetze)) : null;
   const ueberGehaltsGrenze = (candidate: OrganicPlayerView) => gehaltJetzt != null && Math.max(0, candidate.salary) > gehaltJetzt;
+  // KI_KLUB_WISSEN: wer mit geschätzten Preisen plant, hält im Topf zuerst die billigen Plätze bis zum Zielkader frei (Koordinator 22.12.: 16 ist das
+  // Ziel). Weiche Reserve: passt damit niemand, gilt die normale Rechnung. Jeder vierte Wettbewerber greift bis zum nächsten Pick nach unten weg.
+  let topfBisZiel =
+    input.preisErfragen && grenze && belowOpt
+      ? billigeReserve(pool.map(reservePreis).sort((left, right) => left - right), optTarget - squad.length - 1, Math.ceil((input.economy.platzWettbewerb ?? 1) / 4))
+      : 0;
   const hauptDurchgang = (mitFuellerSperre: boolean, ab = 0) => {
     for (const candidate of pool) {
       if (price(candidate) < ab || ueberGehaltsGrenze(candidate)) continue;
@@ -895,7 +906,7 @@ function bewerteSchritt(
       const gehaltReserve = kaderplan ? reserveSalaryForPlan : reserveSalaryForMin;
       if (grenze) {
         // Kaderpflicht-Freigabe (#1618): die laufende Grenze ist schon „ab jetzt" (abzueglich des bisher Ausgegebenen).
-        if (kaufKosten(candidate) + haltbarBedarf(input, salaryTotal, candidate) + feeReserve > grenze.fee + 1e-9) continue;
+        if (kaufKosten(candidate) + haltbarBedarf(input, salaryTotal, candidate) + Math.max(feeReserve, topfBisZiel) > grenze.fee + 1e-9) continue;
         if (Math.max(0, candidate.salary) + gehaltReserve > grenze.salary + 1e-9) continue;
       } else {
         if (feeCap != null && spentFee + kaufKosten(candidate) + haltbarBedarf(input, salaryTotal, candidate) + feeReserve > feeCap + 1e-9) continue;
@@ -911,6 +922,15 @@ function bewerteSchritt(
   const sperreAktiv = rahmen ? (fuellerSperreImmer() && !input.economy.fuellenZuerst ? true : fuellerSperre) : ueberOptSperre;
   if (mindestPreis > 0) hauptDurchgang(sperreAktiv, mindestPreis);
   if (!best) hauptDurchgang(sperreAktiv);
+  if (!best && topfBisZiel > 0) {
+    // Erst die Füller-Sperre lösen und die Reserve behalten, dann die Reserve aufgeben und wie ohne sie rechnen.
+    if (sperreAktiv) hauptDurchgang(false);
+    if (!best) {
+      topfBisZiel = 0;
+      if (mindestPreis > 0) hauptDurchgang(sperreAktiv, mindestPreis);
+      if (!best) hauptDurchgang(sperreAktiv);
+    }
+  }
   // Plaetze, die der Plan selbst als guenstige Plaetze vorsieht (Rahmen traegt nicht alle zum Platzpreis), duerfen mit dem
   // bestbewerteten guenstigeren Spieler besetzt werden — das ist Plan, kein Notweg. Sah der Plan ALLE Plaetze zum Platzpreis
   // vor und passt trotzdem keiner, ist das ein Planfehler: laut protokolliert (`notweg`), in der Messung gezaehlt.
