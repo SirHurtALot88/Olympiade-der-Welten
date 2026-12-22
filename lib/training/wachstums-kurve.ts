@@ -24,6 +24,13 @@ export const WACHSTUMS_KURVE = {
   talent: { wunder: [1.04, 1.2], blitz: [1.02, 1.1], schnell: [1.01, 1.05], normal: [1, 1], langsam: [0.99, 0.85], stockend: [0.97, 0.7] } as Record<string, readonly [number, number]>,
 };
 
+const ATTRIBUTE = ["power", "health", "stamina", "intelligence", "awareness", "determination", "speed", "dexterity", "charisma", "will", "spirit", "torment"] as const;
+
+/** DAS Mass der Kurve: der schlichte Schnitt der zwoelf Attribute (nicht der Gesamtwert aus `gesamtwertAusAttributen`, der liegt rund 8 Punkte darueber). */
+export function reinerSchnitt(werte: Partial<Record<string, number>>): number {
+  return ATTRIBUTE.reduce((s, a) => s + (werte[a] ?? 0), 0) / ATTRIBUTE.length;
+}
+
 const talentVon = (talent: string | null | undefined): readonly [number, number] => WACHSTUMS_KURVE.talent[talent ?? "normal"] ?? WACHSTUMS_KURVE.talent.normal!;
 
 /** Die Hoehe, auf die ein Spieler zulaeuft (Schnitt der zwoelf Attribute, immer unter `ende`). */

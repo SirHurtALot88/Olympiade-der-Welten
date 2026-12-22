@@ -17,8 +17,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
 import { attributSkalaFaktorFuer } from "@/lib/resolve/attribut-skala";
-import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
-import { wachstumsZiel, type WachstumsZiel } from "@/lib/training/wachstums-kurve";
+import { reinerSchnitt, wachstumsZiel, type WachstumsZiel } from "@/lib/training/wachstums-kurve";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type WachstumsBremse = "alt" | "neu";
@@ -114,7 +113,7 @@ type BremsQuelle = Quelle & Pick<GameState, "playerBaselines" | "playerLifecycle
 /** Grundschnitt der zwoelf Attribute aus der Datenbank (`playerBaselines`, ungestreckt); `null` ohne vollen Bogen. */
 export function grundSchnittFuer(gameState: BremsQuelle, playerId: string): number | null {
   const grund = gameState.playerBaselines?.find((b) => b.playerId === playerId)?.attributes;
-  return grund ? gesamtwertAusAttributen(grund as never) : null;
+  return grund ? reinerSchnitt(grund as never) : null;
 }
 
 /** Anteil und Tempo der Saison aus der Wachstumskurve; `undefined` ohne Regel oder Grundwerte (dann gilt die neu8-Bremse). */
@@ -123,7 +122,7 @@ export function wachstumsZielFuer(gameState: BremsQuelle | null | undefined, spi
   const grund = grundSchnittFuer(gameState!, spieler.playerId);
   if (grund == null) return undefined;
   return wachstumsZiel({
-    schnitt: gesamtwertAusAttributen(spieler.saisonStart as never),
+    schnitt: reinerSchnitt(spieler.saisonStart as never),
     alter: spieler.alter,
     grund,
     talent: gameState!.playerLifecycle?.find((l) => l.playerId === spieler.playerId)?.entwicklung,

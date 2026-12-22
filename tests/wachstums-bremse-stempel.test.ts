@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { stempleWachstumsBremse, stempleWachstumsBremseNeuesSpiel, wachstumsBremseAktivFuer, wachstumsBremseFuer, wachstumsBremseSchalter, wachstumsZielFuer, wiedergeburtsStartNeuAktivFuer } from "@/lib/resolve/wachstums-bremse";
 import { bremseStartNeu7, bremseWeichNeu7 } from "@/lib/training/entwicklung-alter";
-import { kurvenFaktor, kurvenWeich, WACHSTUMS_KURVE, wachstumsZiel, zielSchnitt } from "@/lib/training/wachstums-kurve";
+import { kurvenFaktor, kurvenWeich, reinerSchnitt, WACHSTUMS_KURVE, wachstumsZiel, zielSchnitt } from "@/lib/training/wachstums-kurve";
 
 const bogen = (wert: number) => Object.fromEntries(["power", "health", "stamina", "intelligence", "awareness", "determination", "speed", "dexterity", "charisma", "will", "spirit", "torment"].map((a) => [a, wert]));
 /** Spielstand mit Grundwerten (Schnitt 72) fuer Spieler "p". */
@@ -121,6 +121,14 @@ describe("wachstumsBremse: Kurve", () => {
     const nah = wachstumsZielFuer(gs, { playerId: "p", alter: 19, saisonStart: bogen(70) })!;
     expect(weit.anteil).toBeGreaterThan(nah.anteil);
     expect(wachstumsZielFuer(gs, { playerId: "ohne", alter: 19, saisonStart: bogen(40) })).toBeUndefined();
+  });
+
+  it("misst den reinen Schnitt der zwoelf Attribute, nicht den Gesamtwert", () => {
+    const attribute = { ...bogen(40), power: 88 };
+    expect(reinerSchnitt(attribute)).toBe(44);
+    const gs = mitGrund(stempleWachstumsBremseNeuesSpiel(spielstand()));
+    const z = wachstumsZielFuer(gs, { playerId: "p", alter: 19, saisonStart: attribute })!;
+    expect(z).toEqual(wachstumsZiel({ schnitt: 44, alter: 19, grund: 72, talent: undefined, potenzial: undefined, skala: 1 }));
   });
 
   it("viel Training bringt immer mehr (kein Deckel), aber weniger als ungebremst", () => {

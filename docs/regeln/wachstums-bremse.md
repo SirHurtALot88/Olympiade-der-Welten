@@ -6,7 +6,7 @@
 
 **Chris, 22.12., zur Wiedergeburt:** „ok dann visiere mal an der start AVG von wiedergeburten liegt bei ca 65% toleranz 62-68 würde ihc sagen“
 
-Maß ist überall der **Schnitt der zwölf Attribute** (im gestreckten Spiel ist das zugleich die angezeigte Stärke im Profil).
+Maß ist überall der **Schnitt der zwölf Attribute** (`reinerSchnitt`; im gestreckten Spiel zugleich die angezeigte Stärke im Profil), nicht der Gesamtwert aus `gesamtwertAusAttributen`.
 
 ## Regel
 
@@ -28,23 +28,23 @@ Abbild „Start Saison 6“ aus Lauf 7.
 
 | Alter | 18 | 20 | 22 | 24 | 26 | 28 | 30 | 32 | 34 | 36 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Tyrael (Grundschnitt 72), viel | 47 | 55 | 63 | 70 | 74 | 76 | 77 | 75 | 71 | 60 |
+| Tyrael (Grundschnitt 72), viel | 47 | 55 | 63 | 70 | 74 | 76 | 78 | 76 | 71 | 60 |
 | Tyrael, normal | 47 | 55 | 62 | 68 | 72 | 74 | 75 | 73 | 69 | 58 |
 | Tyrael, Bank | 47 | 51 | 55 | 59 | 61 | 63 | 65 | 63 | 59 | 49 |
-| Mittlerer (50), viel | 33 | 39 | 45 | 51 | 54 | 56 | 57 | 55 | 49 | 38 |
+| Mittlerer (50), viel | 33 | 39 | 45 | 50 | 53 | 55 | 57 | 54 | 49 | 37 |
 | Mittlerer, Bank | 33 | 35 | 38 | 40 | 42 | 44 | 45 | 43 | 38 | 27 |
-| Schwacher (35), viel | 23 | 28 | 34 | 38 | 41 | 44 | 46 | 44 | 39 | 30 |
-| 25er (Grundschnitt 24), viel | 19 | 25 | 30 | 35 | 38 | 40 | 42 | 40 | 35 | 25 |
+| Schwacher (35), viel | 23 | 28 | 33 | 38 | 41 | 44 | 46 | 43 | 39 | 29 |
+| 25er (Grundschnitt 24), viel | 19 | 25 | 30 | 34 | 37 | 40 | 42 | 39 | 34 | 25 |
 | 25er, Bank | 19 | 22 | 24 | 26 | 27 | 29 | 30 | 28 | 23 | 16 |
 
 **Welt, 40 Saisonwechsel** (`scripts/modell-wachstum-bremse-22-12.ts`, Weg der Spieler ohne Kader für alle):
 
 | Wechsel | 0 | 1 | 5 | 10 | 20 | 30 | 40 |
 |---|---|---|---|---|---|---|---|
-| Weltschnitt | 51,1 | 50,4 | 47,9 | 46,8 | 46,9 | 46,8 | 47,5 |
-| höchster Schnitt | 99 | 99 | 95 | 92 | 80 | 78 | 79 |
-| Spieler 75 bis 80 | 69 | 66 | 38 | 16 | 20 | 13 | 11 |
-| Spieler über 80 | 79 | 71 | 27 | 5 | 0 | 0 | 0 |
+| Weltschnitt | 51,1 | 50,4 | 47,8 | 46,5 | 46,6 | 46,6 | 47,2 |
+| höchster Schnitt | 99 | 99 | 95 | 92 | 80 | 79 | 79 |
+| Spieler 75 bis 80 | 69 | 66 | 35 | 7 | 17 | 14 | 14 |
+| Spieler über 80 | 79 | 71 | 27 | 4 | 2 | 0 | 0 |
 
 Ohne die Regel im selben Modell: Weltschnitt 51 bis 54, 86 bis 178 Spieler über 80.
 
