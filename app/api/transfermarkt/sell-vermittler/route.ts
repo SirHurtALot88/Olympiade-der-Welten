@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
-import { sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
+import { fuehreVermittlerAuftraegeAus, sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
 import { legeVermittlerAngebote, vermittlerAngebotStand, verkauftNurNachZusage } from "@/lib/market/vermittler-angebot";
 import { bucheVermittler, vermittlerAktiv, vermittlerAngebotFuer, vermittlerAuftraegeFuer, VERMITTLER_MAX_JE_TEAM } from "@/lib/market/spielervermittler";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
@@ -103,7 +103,16 @@ export async function POST(request: Request) {
       dryRun: false,
       success: true,
     });
-    return NextResponse.json({ success: true, ...antwortLesen(mitAngeboten) });
+    // Fenster offen ohne Zusage-Regel: der Vermittler verkauft sofort an den besten Klub; findet er keinen, faellt der Auftrag weg.
+    // Mit Zusage (Chris 22.12.) steht nur das Angebot da, verkauft wird erst mit dem Klick auf Annehmen.
+    let sofort: "verkauft" | "kein_kaeufer" | null = null;
+    let stand = mitAngeboten;
+    if (isTransferSellPhaseOpen(mitAngeboten) && !verkauftNurNachZusage(mitAngeboten)) {
+      const ergebnisse = fuehreVermittlerAuftraegeAus({ saveId, persistence, nur: [activePlayerId] });
+      sofort = ergebnisse.length === 0 ? null : ergebnisse.some((e) => e.ergebnis === "verkauft") ? "verkauft" : "kein_kaeufer";
+      stand = persistence.getSaveById(saveId)?.gameState ?? mitAngeboten;
+    }
+    return NextResponse.json({ success: true, sofort, ...antwortLesen(stand) });
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;

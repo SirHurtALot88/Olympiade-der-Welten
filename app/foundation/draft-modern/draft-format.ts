@@ -190,3 +190,33 @@ export function draftSperre(
   const ausnahme = mein.gehaltAusnahmeBisMw != null && preis <= mein.gehaltAusnahmeBisMw && mein.kasse - preis - gehalt >= 0;
   return ausnahme ? null : "gehalt";
 }
+
+/**
+ * Geld-Kachel der Draft-Kopfzeile (22.12.): dieselbe Zahl und derselbe Name wie „Transfer“ oben im Cash-Feld. Bis zum
+ * Pflichtkader stoppt der Vorstand keinen Pick, dann steht klein, was dieser Pick hoechstens kosten darf (`maxAbloese`).
+ */
+export function draftGeldKachel(mein: {
+  kasse: number;
+  kader: number;
+  transferFrei: number | null;
+  maxAbloese: number;
+  pflichtKader: number;
+}): { label: string; gross: string; klein: string; titel: string } {
+  if (mein.transferFrei == null) {
+    return { label: "Kasse", gross: de(mein.kasse), klein: "C · kein Deckel", titel: "Der Vorstand setzt keinen Deckel: der Draft prüft nur die Kasse und die Reserve für die Pflichtplätze." };
+  }
+  if (mein.kader < mein.pflichtKader) {
+    return {
+      label: "Transfer frei",
+      gross: de(mein.transferFrei),
+      klein: `Pick bis ${betragC(mein.maxAbloese)}`,
+      titel: `Dein Topf für Ablösen aus der Vereinbarung mit dem Vorstand. Solange du keine ${mein.pflichtKader} Spieler hast, stoppt er aber keinen Pick: dieser darf bis ${betragC(mein.maxAbloese)} kosten (Kasse ${betragC(mein.kasse)} minus Reserve für die übrigen Pflichtplätze). Was du darüber hinaus ausgibst, zählt trotzdem gegen den Topf. Sobald du ${mein.pflichtKader} Spieler hast, ist beim Topf Schluss.`,
+    };
+  }
+  return {
+    label: "Transfer frei",
+    gross: de(mein.transferFrei),
+    klein: "C für Ablöse",
+    titel: "So viel Ablöse darfst du laut Vorstand noch ausgeben. Der Rest deiner Kasse bleibt als Rücklage und Puffer liegen.",
+  };
+}

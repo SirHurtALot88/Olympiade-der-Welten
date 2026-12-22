@@ -61,12 +61,17 @@ function vermittlerBieter(
   );
 }
 
-export function fuehreVermittlerAuftraegeAus(input: { saveId: string; persistence: PersistenceService }): VermittlerAuftragErgebnis[] {
+export function fuehreVermittlerAuftraegeAus(input: {
+  saveId: string;
+  persistence: PersistenceService;
+  /** Nur diese Kaderplaetze (Auftrag im offenen Fenster): fremde Auftraege bleiben bis zum Spieltagsabschluss liegen. */
+  nur?: readonly string[];
+}): VermittlerAuftragErgebnis[] {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
   // Wer schon zugesagt ist (angenommenes Angebot), wird nicht vermittelt; der Auftrag bleibt liegen, bis der Wechsel gebucht ist.
   let auftraege = (save.gameState.seasonState.verkaufVormerkungen ?? []).filter(
-    (v) => v.vermittler && !hatZugesagtenWechsel(save.gameState, v.teamId, v.playerId),
+    (v) => v.vermittler && (!input.nur || input.nur.includes(v.activePlayerId)) && !hatZugesagtenWechsel(save.gameState, v.teamId, v.playerId),
   );
   // VERMITTLER_ANGEBOT (22.12.): wo der Mensch gefragt wird, verkauft das Fenster nichts von selbst; nur weggefallene Auftraege fallen weg.
   const gefragt = verkauftNurNachZusage(save.gameState);

@@ -4,7 +4,8 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 
-export type VermittlerStand = { status: "offen" | "angenommen"; klubId: string; klubName: string; betrag: number };
+/** `angebotId` und `ausland` sagen, ueber welchen Weg man antwortet. */
+export type VermittlerStand = { angebotId: string; ausland: boolean; status: "offen" | "angenommen"; klubId: string; klubName: string; betrag: number };
 
 /** `null`: noch kein Angebot, er sucht. */
 export function vermittlerAngebotStand(gameState: GameState, teamId: string, playerId: string): VermittlerStand | null {
@@ -14,10 +15,10 @@ export function vermittlerAngebotStand(gameState: GameState, teamId: string, pla
   );
   if (angebot) {
     const klubName = gameState.teams.find((t) => t.teamId === angebot.kaeuferTeamId)?.name ?? angebot.kaeuferTeamId;
-    return { status: angebot.status as VermittlerStand["status"], klubId: angebot.kaeuferTeamId, klubName, betrag: angebot.betrag };
+    return { angebotId: angebot.id, ausland: false, status: angebot.status as VermittlerStand["status"], klubId: angebot.kaeuferTeamId, klubName, betrag: angebot.betrag };
   }
   const dort = (gameState.seasonState.auslandsAngebotListe ?? []).find(
     (a) => a.verkaufsweg?.art === "vermittler" && a.seasonId === gameState.season.id && a.teamId === teamId && a.playerId === playerId && zaehlt(a.status),
   );
-  return dort ? { status: dort.status as VermittlerStand["status"], klubId: dort.kaeuferId, klubName: `${dort.kaeuferName} (Ausland)`, betrag: dort.betrag } : null;
+  return dort ? { angebotId: dort.id, ausland: true, status: dort.status as VermittlerStand["status"], klubId: dort.kaeuferId, klubName: `${dort.kaeuferName} (Ausland)`, betrag: dort.betrag } : null;
 }

@@ -22,6 +22,7 @@
 import type { Discipline, GameState, Player } from "@/lib/data/olyDataTypes";
 import { stufeFuer, type Stufe7 } from "@/lib/foundation/stufen-farbe";
 import { getLeagueOf, getLeagueTeamIds, isLeagueSplitActive } from "@/lib/season/league-split";
+import { nebelKorb } from "@/lib/foundation/nebel-korb";
 
 export type TeamAchse = "pow" | "spe" | "men" | "soc";
 export const TEAM_ACHSEN: ReadonlyArray<{ key: TeamAchse; kuerzel: "POW" | "SPE" | "MEN" | "SOC"; name: string }> = [
@@ -214,8 +215,8 @@ export type NebelStufe = 0 | 1 | 2;
 export function sichtbarerWert(wert: number, stufe: NebelStufe): { sortWert: number; text: string } {
   if (stufe >= 2) return { sortWert: wert, text: String(Math.round(wert)) };
   const breite = stufe === 1 ? 5 : 10;
-  const unten = Math.max(0, Math.floor(wert / breite) * breite);
-  return { sortWert: unten, text: `${unten}–${unten + breite - 1}` };
+  const { von, bis } = nebelKorb(wert, breite);
+  return { sortWert: von, text: `${von}–${bis}` };
 }
 
 /* ------------------------------------------------------------------ Depth Chart */

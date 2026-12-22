@@ -96,14 +96,14 @@ export default function VormerkListe(props: {
           <div title="Kasse minus Reservierung"><span>Frei</span><b className={`t${(daten?.frei ?? 0) < 0 ? " minus" : ""}`}>{betragC(daten?.frei ?? null)}</b></div>
         </div>
         {zeilen.length === 0 ? (
-          <div className="hin" data-testid="tm-vormerkliste-leer" title="Kauf, Verkauf und Verlängerung gehen jederzeit: ist gerade kein Fenster offen, wird vorgemerkt und im nächsten Fenster (Saisonmitte, Saisonwechsel) ausgeführt, zum Preis von dann, ohne Abschlag.">
+          <div className="hin" data-testid="tm-vormerkliste-leer" title="Kauf, Verkauf und Verlängerung gehen jederzeit: ist gerade kein Fenster offen, läuft es im nächsten Fenster (Saisonmitte, Saisonwechsel), ohne Abschlag. Wer schon verhandelt hat, kommt genau zu den vereinbarten Konditionen.">
             Nichts vorgemerkt.
           </div>
         ) : (
           <ul className="vml-liste">
             {zeilen.map((z) => (
               <li key={z.id} data-testid="tm-vormerkzeile" data-art={z.art}>
-                <span className={`tag ${z.art === "verkauf" ? "w" : ""}`}>{z.aufloesung ? "Auflösung" : ART_TEXT[z.art]}</span>
+                <span className={`tag ${z.art === "verkauf" ? "w" : ""}`}>{z.aufloesung ? "Auflösung" : z.zugesagt ? "Zugesagt" : ART_TEXT[z.art]}</span>
                 <OptimizedMediaImage className="vml-bild" src={z.portraitUrl} alt={z.spielerName} width={32} height={32} loading="lazy" fetchPriority="low" fallbackLabel={z.spielerName.slice(0, 2).toUpperCase()} />
                 <b className="vml-name">{z.spielerName}</b>
                 <span className="vml-wann">{z.offen ? "noch nicht zugesagt" : z.art === "angebot" && z.angebotStatus !== "angenommen" ? z.fensterText : `läuft ${z.fensterText}`}</span>

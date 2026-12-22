@@ -14169,6 +14169,7 @@ export function useFoundationShellRouterBodyScope({
     foundationTeamsViewHostProps,
     foundationSpielerModernProps,
     saisonendeFeierProps,
+    withRoomBody,
     schreibeTutorialAktion,
     foundationCockpitHostProps,
     foundationPrizeFinanceShellHostProps,
