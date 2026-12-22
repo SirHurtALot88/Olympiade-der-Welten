@@ -18,7 +18,8 @@
  *   6. Fund oder nicht: der GEZEIGTE Bereich entscheidet (10er unbekannt, 5er beobachtet, exakt auf Stufe 5), nie der wahre Wert dahinter.
  *
  * NEBEL: verdeckte Werte erscheinen nur als Bereich (`sichtbarerBereich`), nie als „~Zahl“. Das Suchfeld zählt nur öffentliche Kriterien,
- * sonst ließen sich verdeckte Werte durch Probieren ablesen. Marktwert und Gehalt sind immer exakt.
+ * sonst ließen sich verdeckte Werte durch Probieren ablesen. Das Gehalt ist immer exakt. Beim Marktwert zählt für Menschen-Teams die GEZEIGTE Zahl (`marktwertSichtVon`, bei Fremden
+ * der untere Rand der Spanne), nie der verdeckte Leistungswert: sonst läse der Filter ihn durch Probieren aus.
  * MEHRSPIELER: alles liegt je Team (`seasonState.scoutAuftraegeByTeamId[teamId]`), nie ein hartes Team; der Server rechnet auch für
  * abwesende Menschen. Kein Exklusivrecht: zwei Teams können denselben Spieler finden.
  * STEMPEL: nur mit `scoutAuftragRegelFuer(...) === "neu"` (Rückweg `OLY_SCOUT_AUFTRAEGE=aus`); dann entfallen die passiven Scouts.
@@ -39,7 +40,9 @@ import type {
   ScoutAttributName,
   ScoutFund,
 } from "@/lib/data/olyDataTypes";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
+import { marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
 import { scoutTempoFuer } from "@/lib/resolve/scout-tempo";
 import { scoutTruppFuer } from "@/lib/resolve/scout-trupp";
@@ -461,7 +464,28 @@ type SuchfeldKontext = {
   eigeneIds: ReadonlySet<string>;
   /** Spieler, die in irgendeinem Kader stehen (= nicht frei). */
   vergebeneIds: ReadonlySet<string>;
+  /** Marktwert für Filter und Reihenfolge, s. `scoutMarktwertFuer`. */
+  marktwert: (player: Player) => number;
 };
+
+/**
+ * Menschen-Teams filtern und ordnen nach dem, was sie SEHEN (bei fremden Spielern der untere Rand der Marktwert-Spanne), nie nach dem verdeckten Leistungswert. KI-Teams sieht niemand
+ * scouten, ihre Suche bleibt wie bisher. Je Spieler einmal gerechnet.
+ */
+function scoutMarktwertFuer(gameState: GameState, teamId: string): (player: Player) => number {
+  const team = gameState.teams.find((entry) => entry.teamId === teamId);
+  const kiGefuehrt = !team?.humanControlled && (getTeamControlSettings(gameState, teamId)?.controlMode ?? "ai") === "ai";
+  if (kiGefuehrt) return (player) => player.marketValue ?? 0;
+  const gemerkt = new Map<string, number>();
+  return (player) => {
+    let wert = gemerkt.get(player.id);
+    if (wert === undefined) {
+      wert = marktwertSichtVon(gameState, teamId, player).von;
+      gemerkt.set(player.id, wert);
+    }
+    return wert;
+  };
+}
 
 function baueSuchfeldKontext(gameState: GameState, teamId: string): SuchfeldKontext {
   const eigene = new Set<string>();
@@ -470,16 +494,18 @@ function baueSuchfeldKontext(gameState: GameState, teamId: string): SuchfeldKont
     vergeben.add(eintrag.playerId);
     if (eintrag.teamId === teamId) eigene.add(eintrag.playerId);
   }
-  return { eigeneIds: eigene, vergebeneIds: vergeben };
+  return { eigeneIds: eigene, vergebeneIds: vergeben, marktwert: scoutMarktwertFuer(gameState, teamId) };
 }
 
 /** Öffentliche Kriterien: Achse, Klasse, Rasse, Marktwert, Gehalt, frei oder auch andere Teams. Verdeckte Stärken zählen hier nie. */
 function erfuelltOeffentliches(player: Player, bereich: ScoutAuftragBereich, staerken: readonly ScoutAuftragStaerke[], filter: ScoutAuftragFilter, kontext: SuchfeldKontext): boolean {
   if (kontext.eigeneIds.has(player.id)) return false;
   if (!filter.auchAndereTeams && kontext.vergebeneIds.has(player.id)) return false;
-  const marktwert = player.marketValue ?? 0;
-  if (filter.marktwertVon != null && marktwert < filter.marktwertVon) return false;
-  if (filter.marktwertBis != null && marktwert > filter.marktwertBis) return false;
+  if (filter.marktwertVon != null || filter.marktwertBis != null) {
+    const marktwert = kontext.marktwert(player);
+    if (filter.marktwertVon != null && marktwert < filter.marktwertVon) return false;
+    if (filter.marktwertBis != null && marktwert > filter.marktwertBis) return false;
+  }
   if (filter.gehaltBis != null && (player.salaryDemand ?? 0) > filter.gehaltBis) return false;
   if (bereich.art === "achse" && (player.coreStats?.[bereich.achse] ?? 0) < bereich.ab) return false;
   if (bereich.art === "klasse" && player.className !== bereich.className) return false;
@@ -593,11 +619,15 @@ function runde1(wert: number): number {
   return Math.round(wert * 10) / 10;
 }
 
-function ordneFunde(liste: ScoutFund[], spielerNach: ReadonlyMap<string, Player>): ScoutFund[] {
+function ordneFunde(liste: ScoutFund[], spielerNach: ReadonlyMap<string, Player>, marktwert: (player: Player) => number): ScoutFund[] {
+  const wertVon = (playerId: string) => {
+    const player = spielerNach.get(playerId);
+    return player ? marktwert(player) : 0;
+  };
   return [...liste].sort((a, b) => {
     if (b.note !== a.note) return b.note - a.note;
-    const marktA = spielerNach.get(a.playerId)?.marketValue ?? 0;
-    const marktB = spielerNach.get(b.playerId)?.marketValue ?? 0;
+    const marktA = wertVon(a.playerId);
+    const marktB = wertVon(b.playerId);
     if (marktA !== marktB) return marktA - marktB;
     return a.playerId < b.playerId ? -1 : 1;
   });
@@ -815,8 +845,8 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
     }
     kandidaten.sort((a, b) => {
       if (b.wert !== a.wert) return b.wert - a.wert;
-      const marktA = a.player.marketValue ?? 0;
-      const marktB = b.player.marketValue ?? 0;
+      const marktA = suchKontext.marktwert(a.player);
+      const marktB = suchKontext.marktwert(b.player);
       if (marktA !== marktB) return marktA - marktB;
       return a.player.id < b.player.id ? -1 : 1;
     });
@@ -846,8 +876,8 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
     }
 
     // Fundliste: höchstens 10, beste Note oben; der Überschuss rutscht ins Archiv (Wissen bleibt, geparkt). Knapp daneben höchstens 5.
-    funde = ordneFunde(funde, spielerNach);
-    knapp = ordneFunde(knapp, spielerNach);
+    funde = ordneFunde(funde, spielerNach, suchKontext.marktwert);
+    knapp = ordneFunde(knapp, spielerNach, suchKontext.marktwert);
     const archiv = new Set(funde.slice(SCOUT_FUNDE_MAX).map((f) => f.playerId));
     funde = funde.slice(0, SCOUT_FUNDE_MAX);
     knapp = knapp.slice(0, SCOUT_KNAPP_MAX);

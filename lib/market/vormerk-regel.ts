@@ -82,3 +82,22 @@ export function vertragsFensterLiegtVoraus(gameState: GameState): boolean {
   if (VOR_DEN_VERTRAEGEN.has(phase)) return true;
   return phase === "season_active" && istSaisonDurchgespielt(gameState);
 }
+
+/**
+ * Der Satz im Verkaufs-Kasten außerhalb eines Fensters. Bei einer Abgabe ohne Käufer (`marktAbgabeFuer`) ist es kein Verkauf zum Wert von
+ * dann, sondern eine Auflösung: kein Erlös, Abfindung. Gezeigt = gebucht.
+ */
+export function vormerkSatz(input: { vorgemerkt: boolean; fenster: string; aufloesung: boolean }): string {
+  if (input.aufloesung) {
+    return input.vorgemerkt
+      ? `Vorgemerkt: Der Vertrag wird ${input.fenster} aufgelöst. Kein Erlös, du zahlst die Abfindung.`
+      : `Kein Fenster offen: Auflösung ${input.fenster}. Kein Käufer, kein Erlös, du zahlst die Abfindung.`;
+  }
+  return `${input.vorgemerkt ? "Vorgemerkt" : "Kein Fenster offen"}: Verkauf ${input.fenster} zum dann gültigen Wert.`;
+}
+
+/** Deutliche Warnung, wenn nach einem Abgang weniger als die Mindestzahl Spieler bleibt. Verkaufen bleibt erlaubt (Chris 24.11.). */
+export function kaderWarnung(kaderVorher: number | null | undefined, minimum: number | null | undefined): string | null {
+  if (kaderVorher == null || minimum == null || kaderVorher - 1 >= minimum) return null;
+  return `Achtung: Danach hast du nur noch ${kaderVorher - 1} Spieler, Minimum sind ${minimum}. Kaufe nach, sonst bleiben Plätze in der Aufstellung frei.`;
+}

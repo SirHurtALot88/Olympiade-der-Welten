@@ -250,11 +250,13 @@ function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: 
       art: "abgang" as const,
       name: x.name,
       wann: x.fensterText,
-      text: x.vermittler ? "Vermittler beauftragt" : "Verkauf vorgemerkt",
+      text: x.vermittler ? "Vermittler beauftragt" : x.aufloesung ? "Auflösung vorgemerkt" : "Verkauf vorgemerkt",
       betrag: x.vermittler ? `${de(x.vermittler.preisMin)}–${de(x.vermittler.preisMax)} C` : x.erloesSchaetzung != null ? `≈ ${de(x.erloesSchaetzung)} C` : "—",
       titel: x.vermittler
         ? `${x.name}: der Vermittler sucht ${x.fensterText} ein Team. Kein garantierter Verkauf: findet sich keins, bleibt der Spieler.`
-        : `${x.name}: Verkauf vorgemerkt, wird ${x.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist eine Schätzung von heute.`,
+        : x.aufloesung
+          ? `${x.name}: Auflösung vorgemerkt, der Vertrag endet ${x.fensterText}. Kein Erlös, der Betrag ist die Abfindung nach heutigem Stand.`
+          : `${x.name}: Verkauf vorgemerkt, wird ${x.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist eine Schätzung von heute.`,
     })),
   ];
   return (

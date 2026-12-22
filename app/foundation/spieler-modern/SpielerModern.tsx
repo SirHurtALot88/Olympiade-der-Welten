@@ -11,6 +11,7 @@
  * Mehrspieler: das aktive Team kommt aus `viewerTeamId` (= `activeManagerTeamId`), die Merkliste aus dem aktiven Besitzer.
  * Schrift nur ueber die Tokens `--bc-haus` / `--bc-zahl` (= `--schrift-haus` / `--schrift-zahl`).
  */
+import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -268,6 +269,8 @@ export default function SpielerModern(props: SpielerModernProps) {
   const meineLiga = viewerTeamId ? getLeagueOf(gameState, viewerTeamId) : null;
   const meineLigaNr = meineLiga === "liga1" ? 1 : meineLiga === "liga2" ? 2 : null;
   const nebelAus = isScoutingNebelAus(gameState);
+  // Stempel `marktwertNebel`: nur dann sind Marktwerte Fremder verschleiert (alte Spielstaende zeigen sie genau).
+  const mwVerdeckt = marktwertNebelAktivFuer(gameState as never);
   // VK_WEG (Stempel `vkWeg`, Chris 21.12.): kein Verkaufspreis in der Liste; die MW-Spalte zeigt nur den Marktwert, die Spalte „Wertänderung“ (VK − MW) entfällt.
   const vkWeg = VK_ANZEIGE_WEG;
   const disziplinen = useMemo(() => buildOrderedFoundationDisciplines(gameState.disciplines), [gameState.disciplines]);
@@ -791,7 +794,7 @@ export default function SpielerModern(props: SpielerModernProps) {
         return (
           <span className="spm-mw" title={mwTitel(z)}>
             <MwHover id={`spm-mw-${z.id}`} label={`Marktwert ${z.name}`} panel={panel}>
-              <b className="t">{de(z.mwAnzeige.zahl)}</b>
+              <b className="t">{z.mwSpanne && !z.mwAnzeige.istVk ? z.mwSpanne : de(z.mwAnzeige.zahl)}</b>
             </MwHover>
             {d.delta ? (
               <em className={`t ${z.mwAnzeige.differenz! > 0 ? "plus" : "minus"}`} title={`Differenz zum normalen Marktwert: ${geld(z.mwAnzeige.zahl)} − ${geld(z.mw)} Marktwert`}>
@@ -1202,7 +1205,7 @@ export default function SpielerModern(props: SpielerModernProps) {
         {vr("Form", vglZeilen.map((z) => (z.form != null ? { text: <span className="spm-fo"><BcFormPfeil stufe={z.formStufe} /><b className="w">{Math.round(z.form)}</b></span>, von: z.form, bis: z.form } : { text: "–", von: null, bis: null })))}
         {vr("Moral", vglZeilen.map((z) => ({ text: moralZelle(z) })))}
         <div className="vr grp" style={{ ["--n" as string]: vglZeilen.length } as CSSProperties}><span>Vertrag und Geld</span></div>
-        {vr("Marktwert", vglZeilen.map((z) => exaktZahl(z.mw)))}
+        {vr("Marktwert", vglZeilen.map((z) => (z.mwSpanne ? { text: <b className="w">{z.mwSpanne}</b>, von: z.mw, bis: z.mw } : exaktZahl(z.mw))))}
         {vr("Gehalt / Saison", vglZeilen.map((z) => ({ text: gehaltZelle(z) })))}
         {vr("Vertrag", vglZeilen.map((z) => ({ text: vertragZelle(z) })))}
         {vr("Zustand", vglZeilen.map((z) => ({ text: zustandZelle(z) })))}
@@ -1340,7 +1343,7 @@ export default function SpielerModern(props: SpielerModernProps) {
                   {nebelAus ? (
                     <><b>Nebel ist ausgeschaltet</b> (Einstellung): alle Werte exakt.</>
                   ) : (
-                    <><b>Nebel:</b> unbekannt 10er-, beobachtet 5er-Stufe, gescoutet exakt. Sortiert und gefiltert wird nach der Stufe. <b>Marktwert, PP, Form, Verletzung, Vertragsende</b> sieht jeder.</>
+                    <><b>Nebel:</b> unbekannt 10er-, beobachtet 5er-Stufe, gescoutet exakt. Sortiert und gefiltert wird nach der Stufe. <b>{mwVerdeckt ? "PP, Form, Verletzung, Vertragsende" : "Marktwert, PP, Form, Verletzung, Vertragsende"}</b> sieht jeder{mwVerdeckt ? ", den Marktwert Fremder nur als Spanne (sortiert und gefiltert wird nach dem unteren Wert)" : ""}.</>
                   )}
                 </span>
               </section>

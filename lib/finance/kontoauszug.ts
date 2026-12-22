@@ -241,7 +241,12 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     }
     // ARENA (22.11.): Tageskasse des Heimspiels und Dauerkarten-Standard (Spieltag 1), je eine Zeile.
     if ((b.tickets ?? 0) !== 0) {
-      add(b.teamId, { ...basis, art: "tickets_spieltag", text: `Ticket-Einnahmen Heimspiel Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.tickets ?? 0 });
+      // Am Auswärtsspieltag gibt es keine Tageskasse: gebucht wird dann nur der Rundungsrest (höchstens 0,1) des letzten Heimspiels.
+      const nurRundung =
+        Math.abs(b.tickets ?? 0) <= 0.1 + 1e-9 &&
+        (gameState.seasonState.schedule ?? []).some((f) => f.matchdayId === b.matchdayId && f.awayTeamId === b.teamId);
+      const tageskasse = nurRundung ? "Rundung Ticket-Einnahmen" : "Ticket-Einnahmen Heimspiel";
+      add(b.teamId, { ...basis, art: "tickets_spieltag", text: `${tageskasse} Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.tickets ?? 0 });
     }
     if ((b.dauerkarten ?? 0) !== 0) {
       add(b.teamId, { ...basis, art: "dauerkarten", text: "Dauerkarten (Standard, vor Spieltag 1 nicht gewählt)", betrag: b.dauerkarten ?? 0 });

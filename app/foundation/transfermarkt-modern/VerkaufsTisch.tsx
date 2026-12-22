@@ -11,7 +11,7 @@ import type { TransfermarktSellPreviewSubject, TransfermarktSellSummary, UseMark
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
-import { naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
+import { kaderWarnung, naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
 
 import LeistungsSpalte from "./LeistungsSpalte";
 import { betragC, de } from "./tm-format";
@@ -88,7 +88,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
       <div className="schleier" role="dialog" aria-modal="true" aria-label="Verkaufsfenster" data-testid="tm-verkaufs-tisch">
         <div className="dlg kurz">
           <div className="dk">
-            <em>{vormerkModus ? "Verkauf vormerken" : "Verkauf"}</em>
+            <em>{preview?.aufloesung ? (vormerkModus ? "Auflösung vormerken" : "Auflösung") : vormerkModus ? "Verkauf vormerken" : "Verkauf"}</em>
             <h2>{subject.playerName}</h2>
             <span className="sp" />
             <div className="schritte">
@@ -144,11 +144,14 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                 ) : null}
                 {vormerkModus ? (
                   <div className="hin a" data-testid="tm-verkauf-vormerk-hinweis">
-                    <b>{vorgemerkt ? `Vorgemerkt: Verkauf ${vormerkFenster}.` : "Gerade ist kein Transferfenster offen."}</b>{" "}
-                    {`${subject.playerName} bleibt im Kader, spielt weiter und wird weiter bezahlt. Er geht ${vormerkFenster} zum Wert, den er DANN hat, ohne Abschlag.`}
+                    <b>{vorgemerkt ? `Vorgemerkt: ${preview?.aufloesung ? "Auflösung" : "Verkauf"} ${vormerkFenster}.` : "Gerade ist kein Transferfenster offen."}</b>{" "}
+                    {preview?.aufloesung
+                      ? `${subject.playerName} bleibt im Kader, spielt weiter und wird weiter bezahlt. Kein Käufer: ${vormerkFenster} wird der Vertrag aufgelöst, ohne Erlös, mit Abfindung.`
+                      : `${subject.playerName} bleibt im Kader, spielt weiter und wird weiter bezahlt. Er geht ${vormerkFenster} zum Wert, den er DANN hat, ohne Abschlag.`}
                     Bis dahin lässt sich das zurücknehmen.
                   </div>
                 ) : null}
+                {kaderWarnung(preview?.rosterBefore, pflichtKaderFuer(gameState)) ? <div className="hin w" data-testid="tm-verkauf-kader-warnung"><b>{kaderWarnung(preview?.rosterBefore, pflichtKaderFuer(gameState))}</b></div> : null}
                 {sperrText && preview ? <div className="hin w" data-testid="tm-verkauf-sperre">{sperrText}</div> : null}
                 <div className="dfuss">
                   <button type="button" className="knopf" onClick={props.onSchliessen} disabled={beschaeftigt}>Abbrechen</button>
@@ -167,7 +170,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                     </button>
                   ) : (
                     <button type="button" className={`knopf haupt ${kannVerkaufen ? "" : "zu"}`} disabled={!kannVerkaufen} onClick={() => void props.onVerkaufen()} data-testid="tm-verkaufen">
-                      {preis != null ? `Für ${de(preis, 1)} C verkaufen` : "Verkaufen"}
+                      {preview?.aufloesung ? "Vertrag auflösen" : preis != null ? `Für ${de(preis, 1)} C verkaufen` : "Verkaufen"}
                     </button>
                   )}
                 </div>

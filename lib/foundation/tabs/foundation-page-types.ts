@@ -973,6 +973,8 @@ export type TransfermarktSellSummary = {
   salePrice: number | null;
   buyoutCost?: number | null;
   netProceeds?: number | null;
+  /** Abgabe ohne Käufer (`marktAbgabeFuer`): Vertrag wird aufgelöst, kein Erlös. */
+  aufloesung?: { abfindung: number } | null;
   profit: number | null;
   salaryReduction: number | null;
   projectedReadinessAfterSell: string | null;

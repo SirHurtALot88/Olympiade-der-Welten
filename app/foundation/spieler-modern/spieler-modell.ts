@@ -10,6 +10,7 @@
  * bei Gleichstand nach Name (`nebelSortWert`, `stufeAb`) - nie nach einem verdeckten Wert. Oeffentlich fuer alle Betrachter:
  * Marktwert, Player Points, Einsaetze, Form, Verletzung, Vertragsende, Kaufpreis. Der Finanzwert eines Teams kommt hier nicht vor.
  */
+import { marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import type { Discipline, GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
@@ -119,6 +120,8 @@ export type SpielerZeile = {
   belastung: number | null;
   /* Geld und Vertrag */
   mw: number | null;
+  /** „52 bis 112“, wenn der Marktwert fuer dich verschleiert ist (fremder Spieler); sonst `null`. `mw` ist dann der untere Rand (Sortieren, Filtern). */
+  mwSpanne: string | null;
   mwAnzeige: MwVkAnzeige;
   gehalt: number | null;
   forderung: number | null;
@@ -316,6 +319,7 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
       muede: fatigue != null && fatigue >= MUEDE_AB,
       belastung: fatigue,
       mw,
+      mwSpanne: player.marktwertAnzeige && !player.marktwertAnzeige.exakt ? marktwertAnzeigeText(player.marktwertAnzeige, 0) : null,
       mwAnzeige,
       gehalt: salary,
       forderung,

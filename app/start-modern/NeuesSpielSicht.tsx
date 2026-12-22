@@ -135,7 +135,7 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
                 <small>
                   {z.nebelAus
                     ? "Aus: alle Spieler gelten als voll gescoutet (Testzwecke, Spielbeginn)."
-                    : "An: ungescoutete Spieler zeigen grobe Bereiche. Marktwert bleibt immer exakt."}
+                    : "An: ungescoutete Spieler zeigen grobe Bereiche, auch beim Marktwert. Scouten macht sie enger."}
                 </small>
               </div>
               <button

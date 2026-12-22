@@ -66,7 +66,7 @@ import { baueLigaVergleich } from "@/lib/market/liga-vergleich";
 import { FitZelle } from "@/app/foundation/shared/FitMarke";
 import KaderAnsichten from "./KaderAnsichten";
 import SchnaeppchenZelle from "./SchnaeppchenZelle";
-import { abloeseFuerKauf, forderungAnzeige, teamAnzeige, vertragAnzeige } from "./tm-team";
+import { abloeseFuerKauf, forderungAnzeige, marktKaufEinstieg, teamAnzeige, vertragAnzeige } from "./tm-team";
 import GeldFreigabeTafel, { type GeldZiel } from "./GeldFreigabeTafel";
 import type { AngleichPlan, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
 import VergleichDialog from "./VergleichDialog";
@@ -557,6 +557,17 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       : source !== "sqlite"
         ? "Referenzmodus: kein Kauf möglich."
         : null;
+  const fokusEinstieg = fokus
+    ? marktKaufEinstieg({
+        item: fokus.item,
+        klubVerhandlung: Boolean(props.profilHost && brauchtKlubVerhandlung(props.profilHost.gameState, props.angebotWeg, fokus.item.playerId)),
+        darfHandeln: Boolean(darfVerwalten && source === "sqlite" && !props.ligaDraftLaeuft),
+        fensterOffen: transferWindow?.canBuy ?? true,
+        kannKaufen,
+        vormerkenMoeglich: kaufVormerkenMoeglich,
+        sperre: kaufSperre,
+      })
+    : null;
   // Kauf-Vorschau des gewählten Spielers: aus welchem Topf was bezahlt wird und ob es passt (dieselbe Rechnung wie der Kaufweg).
   const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus ? geld.pruefe({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, vereinslosMarktwert: fokus.item.marketValue }) : null), [geld, fokus]);
   const fokusPlan = useMemo<AngleichPlan | null>(() => (geld && fokus && fokusPruefung && !fokusPruefung.passt ? geld.plane({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary }) : null), [geld, fokus, fokusPruefung]);
@@ -595,7 +606,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const eigeneFuerPanelAnzahl = eigeneFuerPanel.length;
   const kasseAnsicht = baueKasseMarkt({
     frei: geld ? Math.max(0, geld.daten.transfer.frei) : Math.max(0, cash ?? 0),
-    preis: fokus ? abloeseFuerKauf(fokus.item) : null,
+    // Verschleierter Preis (fremder Spieler): kein „frei nach Kauf“, die Differenz nennte die genaue Zahl.
+    preis: fokus && !mwVerschleiert(fokus.item.marktwertSpanne) ? abloeseFuerKauf(fokus.item) : null,
   });
 
   const disziplinNamen = officialDisciplineWeightLabels as Record<string, string>;
@@ -958,9 +970,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 kannAngleichen={Boolean(darfVerwalten && props.onVorstandAktion)}
                 onAngleichen={(plan) => void budgetAngleichen(plan)}
                 nebelAus={nebelAus}
-                kaufSperre={kaufSperre}
-                kannKaufen={kannKaufen}
-                vormerkenMoeglich={kaufVormerkenMoeglich}
+                kaufSperre={fokusEinstieg?.sperre ?? null}
+                kannKaufen={fokusEinstieg?.kannKaufen ?? false}
+                vormerkenMoeglich={fokusEinstieg?.vormerkenMoeglich ?? false}
                 vormerkFenster={vormerkFensterName}
                 vorgemerkt={Boolean(kaufVormerk?.vormerkungen?.some((v) => v.playerId === fokus.item.playerId))}
                 konkurrenz={props.profilHost ? konkurrenzVormerkung(props.profilHost.gameState, teamId, fokus.item.playerId) : null}
@@ -1213,6 +1225,13 @@ function FokusSpieler(props: {
 }) {
   const { z, disziplin, disziplinNamen } = props;
   const it = z.item;
+  // Vormerken bucht im Fenster von selbst: bei verdeckter Ablöse nennt eine Rückfrage zuerst den heutigen Preis.
+  const [vormerkFrageFuer, setVormerkFrageFuer] = useState<string | null>(null);
+  const heutePreis = abloeseFuerKauf(it);
+  const vormerkKlick = () => {
+    if (mwVerschleiert(it.marktwertSpanne) && (heutePreis ?? 0) > 0) setVormerkFrageFuer(it.playerId);
+    else props.onVormerken();
+  };
   const sprite = getFigurSpriteForPlayer(it.playerId);
   const bild = bildUrlVon(it);
   const wert = z.sicht.disziplinen[disziplin];
@@ -1258,15 +1277,24 @@ function FokusSpieler(props: {
               )
             ) : null}
           </div>
-        ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> es fehlen {betragC((abloeseFuerKauf(it) ?? 0) - (props.cash ?? 0))}.</div> : <div className="hin">{props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
+        ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> {mwVerschleiert(it.marktwertSpanne) ? "den genauen Preis nennt die Verhandlung." : <>es fehlen {betragC((abloeseFuerKauf(it) ?? 0) - (props.cash ?? 0))}.</>}</div> : <div className="hin">{props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
         <KonkurrenzKasten konkurrenz={props.konkurrenz} pr={pronomen(it.gender)} testid="konkurrenz-markt" />
         <div className="akt">
           <button type="button" className={`knopf haupt${props.kannKaufen ? "" : " zu"}`} disabled={!props.kannKaufen} onClick={props.onVerhandeln} data-testid="tm-verhandeln-oeffnen">Verhandeln</button>
           {props.vormerkenMoeglich ? (
             props.vorgemerkt ? (
               <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Nimmt den Spieler wieder von der Vormerkliste." data-testid="tm-kauf-vormerken-zurueck">Vormerkung zurücknehmen</button>
+            ) : vormerkFrageFuer === it.playerId ? (
+              <span className="vorst" data-testid="tm-vormerk-preisfrage">
+                <b>Heute kostet {it.name} {betragC(heutePreis)}.</b>
+                <small>Bezahlt wird zum Preis im Fenster, er kann abweichen.</small>
+                <span className="akt">
+                  <button type="button" className="knopf klein" onClick={() => setVormerkFrageFuer(null)} data-testid="tm-vormerk-abbrechen">Abbrechen</button>
+                  <button type="button" className="knopf klein haupt" onClick={() => { setVormerkFrageFuer(null); props.onVormerken(); }} data-testid="tm-vormerk-ja">Vormerken</button>
+                </span>
+              </span>
             ) : (
-              <button type="button" className="knopf haupt" onClick={props.onVormerken} title={`Gekauft wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann die KI den Spieler holen.`} data-testid="tm-kauf-vormerken">{props.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel vormerken" : "Zur Saisonmitte vormerken"}</button>
+              <button type="button" className="knopf haupt" onClick={vormerkKlick} title={`Gekauft wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann die KI den Spieler holen.`} data-testid="tm-kauf-vormerken">{props.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel vormerken" : "Zur Saisonmitte vormerken"}</button>
             )
           ) : null}
           {props.ueberKasse && <button type="button" className="knopf" onClick={props.onErstVerkaufen}>Erst verkaufen</button>}

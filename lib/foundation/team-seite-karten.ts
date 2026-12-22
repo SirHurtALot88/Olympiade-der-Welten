@@ -29,11 +29,14 @@ export function verlaengernStatus(input: {
   phasenHinweis: string | null;
   /** Stempel `transferImmer`: die Vertraege sind noch zu, der Knopf merkt vor statt zu sperren. */
   vormerken?: boolean;
+  /** Sperre genau dieses Vertrags (`verlaengernSperrText`), z. B. Saison-1-Draft-Pick mitten in der Saison. */
+  sperrText?: string | null;
 }): KnopfStatus {
   if (!input.darfVerwalten) return { aktiv: false, titel: "Nur beim eigenen, gesteuerten Team möglich" };
   if (input.restSaisons > 1) {
     return { aktiv: false, titel: `Erst im letzten Vertragsjahr verlängerbar — Restlaufzeit ${input.restSaisons} Saisons` };
   }
+  if (input.sperrText) return { aktiv: false, titel: `Verlängern ist ${input.sperrText}` };
   if (input.beschaeftigt) return { aktiv: false, titel: "Eine Verlängerung wird gerade bearbeitet" };
   if (!input.aktionenFrei && !input.inSaisonOffen) {
     return { aktiv: false, titel: input.phasenHinweis ?? "Die Gehaltsverhandlung öffnet im Saisonende-Fenster" };

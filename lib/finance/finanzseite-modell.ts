@@ -200,6 +200,9 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const vormerk = vormerkAnzeigeFuer(gameState, teamId);
   const vormerkKauf = saisonendeGebucht ? 0 : vormerk.reserviert;
   const vormerkVerkauf = saisonendeGebucht ? 0 : vormerk.erloesErwartet;
+  // Eine Abgabe ohne Käufer ist eine Auflösung (kostet Abfindung) und heißt auch hier so.
+  const aufloesungen = vormerk.verkaeufe.filter((v) => v.aufloesung).length;
+  const vormerkAbgangText = aufloesungen === 0 ? "Verkäufe" : aufloesungen === vormerk.verkaeufe.length ? "Auflösungen" : "Verkäufe und Auflösungen";
   // OFFENE BONI (22.12.): was bis Saisonende an Einsatz-Boni noch faellig werden kann, zaehlt als Ausgabe (Hoechstbetrag); eigene Anspruechen zaehlen nicht (ungewiss).
   const boni = saisonendeGebucht ? 0 : boniZahlungBisSaisonende(gameState, teamId);
   const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - jeSpieltagGebucht - kreditTilgung - vormerkKauf + vormerkVerkauf - boni);
@@ -214,7 +217,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
           : []),
         ...(Math.abs(kreditTilgung) > 0.004 ? [{ key: "kredittilgung", label: "Kredittilgung (Bilanz, nicht GuV)", betrag: r2(-kreditTilgung) }] : []),
         ...(vormerkKauf > 0.004 ? [{ key: "vormerk_kauf", label: "Vorgemerkte Käufe (reserviert)", betrag: r2(-vormerkKauf) }] : []),
-        ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: "Vorgemerkte Verkäufe (Schätzung)", betrag: r2(vormerkVerkauf) }] : []),
+        ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: `Vorgemerkte ${vormerkAbgangText} (Schätzung)`, betrag: r2(vormerkVerkauf) }] : []),
         ...(boni > 0.004 ? [{ key: "einsatz_boni", label: "Offene Einsatz-Boni (höchstens)", betrag: r2(-boni) }] : []),
       ];
   const prognoseEnde = saisonendeGebucht ? kasse : r2(kasse + erwartung);

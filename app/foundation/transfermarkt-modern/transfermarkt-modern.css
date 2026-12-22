@@ -765,3 +765,6 @@
 .tmk .mz .team .vt{display:block;overflow:hidden;text-overflow:ellipsis;font-size:calc(.7 * var(--u));color:var(--stumm);font-variant-numeric:tabular-nums}
 .tmk .mz .team .vt.aus{color:var(--acht);font-weight:600}
 .tmk .mz .team .vt.frei{color:var(--leise);font-style:italic}
+.tmk .verl{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;min-width:0}
+.tmk .verl small{font-size:calc(.64 * var(--u));line-height:1.05;color:var(--acht);text-align:right;white-space:nowrap}
+.tmk .verl .knopf:disabled{opacity:.4}

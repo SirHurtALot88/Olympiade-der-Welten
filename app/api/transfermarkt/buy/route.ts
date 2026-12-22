@@ -6,13 +6,11 @@ import { executeLocalTransfermarktBuy, previewLocalTransfermarktBuy } from "@/li
 import type { TransfermarktBuyExecuteResult, TransfermarktBuyPreview } from "@/lib/market/transfermarkt-buy-service";
 import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
-import { compactFoundationInitialGameState } from "@/lib/persistence/foundation-initial-compact-state";
+import { foundationBrowserGameState } from "@/lib/persistence/foundation-browser-state-cache";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
-import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
+import { authorizeServerRoomWrite, resolveSaveCreatedByOwnerId } from "@/lib/room/server-authoritative-write-guard";
 import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/auth/session";
-import { spielstandFuerBrowser } from "@/lib/ausruestung/ausruestung-sicht";
-import { nebelKasseFuerBrowser } from "@/lib/finance/nebel-kasse-filter";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { ligaDraftDieserSaison, ligaDraftSperrtMarktkauf, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { bucheMenschPick, LigaDraftFehler } from "@/lib/draft/liga-draft-dienst";
@@ -220,9 +218,16 @@ export async function POST(request: Request) {
     } else {
       const executed = executeLocalTransfermarktBuy(params);
       if (executed.gameStateAfter) {
-        // Wie GET /api/singleplayer-state: Ausruestung und fremde Kassen (Nebel-Kasse) verlassen den Server nur gefiltert.
+        // Genau die Auslieferung von GET /api/singleplayer-state: Ausruestung, fremde Kassen (Nebel-Kasse) UND Marktwert-Anzeige. Ohne den Marktwert-Schritt bekam der Browser nach jedem Kauf
+        // den verdeckten Leistungswert als „Marktwert“ (Kaderwert sprang) und das verdeckte Buch dazu.
         const betrachter = await resolveSessionOwnerId();
-        gameStateAfter = nebelKasseFuerBrowser(spielstandFuerBrowser(compactFoundationInitialGameState(executed.gameStateAfter), betrachter), betrachter);
+        gameStateAfter = foundationBrowserGameState({
+          quelle: executed.gameStateAfter,
+          saveId,
+          name: save.name,
+          ownerId: betrachter,
+          erstellerId: betrachter ? resolveSaveCreatedByOwnerId(saveId) : null,
+        });
       }
       const { gameStateAfter: _executedGameStateAfter, ...summaryWithoutState } = executed;
       summary = summaryWithoutState;
