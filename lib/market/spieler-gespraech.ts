@@ -163,16 +163,27 @@ export function forderungImGeschaeft(gameState: GameState, angebot: Pick<Angebot
   return spielerForderungFuer(gameState, angebot.playerId, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.betrag ?? null);
 }
 
-function ansichtAus(gameState: GameState, angebot: AngebotVorgangRecord, vorschau: Vorschau, erwartet: { rolle: KaderRolle; rang: number; kader: number }): SpielerGespraechAnsicht {
+/**
+ * SEINE WUENSCHE zum Anzeigen und Vorbelegen (22.12.): das Gehalt gehoert zur Wunschlaufzeit und -form. Die Vorschau ohne Laufzeit rechnet den
+ * Vertragsvorschlag des Spiels (andere Laufzeit, andere Forderung), darum eine zweite mit seinem Wunsch.
+ */
+function wunschFuer(saveId: string, gameState: GameState, angebot: AngebotVorgangRecord, vorschau: Vorschau): SpielerGespraechAnsicht["wunsch"] {
+  const wunsch = wunschAus(vorschau);
+  const zumWunsch = vorschauFuer(saveId, gameState, angebot, { laufzeit: wunsch.laufzeit, form: wunsch.form });
+  return { ...wunsch, gehalt: zumWunsch?.expectedSalary != null ? runde2(zumWunsch.expectedSalary) : wunsch.gehalt };
+}
+
+function ansichtAus(saveId: string, gameState: GameState, angebot: AngebotVorgangRecord, vorschau: Vorschau, erwartet: { rolle: KaderRolle; rang: number; kader: number }): SpielerGespraechAnsicht {
   const player = gameState.players.find((eintrag) => eintrag.id === angebot.playerId) ?? null;
   const sp = angebot.spieler ?? null;
   const forderung = forderungImGeschaeft(gameState, angebot);
   const pr = pronomen(player);
   const gewaehltV = forderung?.art === "ausstieg" ? ausstiegVielfachesBegrenzen(sp?.gebot?.klauselVielfaches, forderung.ausstiegWunsch ?? AUSSTIEG.vielfachesMin) : null;
+  const wunsch = wunschFuer(saveId, gameState, angebot, vorschau);
   return {
     phase: sp?.phase ?? "offen",
     spielerName: player?.name ?? "Spieler",
-    wunsch: wunschAus(vorschau),
+    wunsch,
     erwartet: erwartet.rolle,
     rang: erwartet.rang,
     kader: erwartet.kader,
@@ -188,7 +199,7 @@ function ansichtAus(gameState: GameState, angebot: AngebotVorgangRecord, vorscha
     forderung: forderung
       ? {
           art: forderung.art,
-          satz: forderungSatz(forderung, sp?.gebot?.gehalt ?? vorschau.expectedSalary ?? null, pr),
+          satz: forderungSatz(forderung, sp?.gebot?.gehalt ?? wunsch.gehalt, pr),
           ausstieg:
             forderung.art === "ausstieg" && gewaehltV != null
               ? { basis: forderung.ausstiegBasis ?? 0, wunsch: forderung.ausstiegWunsch ?? gewaehltV, min: AUSSTIEG.vielfachesMin, max: AUSSTIEG.vielfachesMax, schritt: AUSSTIEG.schritt, vielfaches: gewaehltV }
@@ -219,7 +230,7 @@ export function spielerGespraechLesen(gameState: GameState, saveId: string, kaeu
   const vorschau = vorschauFuer(saveId, gameState, angebot, {});
   if (!vorschau) return { ok: false, grund: "vorschau_fehlt" };
   // Seine erwartete Rolle bleibt, einmal genannt, ueber das ganze Gespraech gleich.
-  return { ok: true, angebot, gameState, gespraech: ansichtAus(gameState, angebot, vorschau, { ...frisch, rolle: angebot.spieler?.erwartet ?? frisch.rolle }) };
+  return { ok: true, angebot, gameState, gespraech: ansichtAus(saveId, gameState, angebot, vorschau, { ...frisch, rolle: angebot.spieler?.erwartet ?? frisch.rolle }) };
 }
 
 function entwurfSchreiben(gameState: GameState, saveId: string, angebot: AngebotVorgangRecord, vorschau: Vorschau, status: ContractNegotiationDraftStatus): GameState {
@@ -322,7 +333,7 @@ export function spielerGespraechRunde(
   const alt = angebot0.spieler ?? { phase: "offen" as const };
   const basis: SpielerGespraechRecord = { ...alt, phase: "offen", erwartet, runde: alt.runde ?? 1, geduld: alt.geduld ?? null, fristRest: alt.fristRest ?? SPIELER_GESPRAECH_FRIST };
   const speichere = (neuerStand: GameState) => input.persistence.saveSingleplayerState(input.saveId, neuerStand, { status: save.status });
-  const antwort = (angebot: AngebotVorgangRecord, stand: GameState, vorschau: Vorschau): SpielerGespraechErgebnis => ({ ok: true, angebot, gameState: stand, gespraech: ansichtAus(stand, angebot, vorschau, { rolle: erwartet, rang: frisch.rang, kader: frisch.kader }) });
+  const antwort = (angebot: AngebotVorgangRecord, stand: GameState, vorschau: Vorschau): SpielerGespraechErgebnis => ({ ok: true, angebot, gameState: stand, gespraech: ansichtAus(input.saveId, stand, angebot, vorschau, { rolle: erwartet, rang: frisch.rang, kader: frisch.kader }) });
 
   if (aktion.art === "standard") {
     const vorschau = vorschauFuer(input.saveId, gs, angebot0, {});
