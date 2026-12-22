@@ -56,6 +56,7 @@ export function vormerkGrundText(grund: string | null | undefined): string {
   if (code === "budget_reicht_nicht") return "das Budget reicht nicht (abzüglich anderer Vormerkungen)";
   if (code === "vertrag_beendet") return "der Vertrag ist beendet, der Spieler ist schon weg";
   if (code === "schon_vorgemerkt") return "ist schon vorgemerkt";
+  if (code === "player_zugesagt_anderswo") return "er hat bereits bei einem anderen Team zugesagt";
   if (code === "ueberboten") return "ein anderes Team hat für ihn mehr geboten";
   if (code === "einigung_gescheitert") return "der Spieler und das Team haben sich nicht geeinigt";
   if (code === "anderes_team_zuerst") return "ein anderes Team war bei gleichem Gebot zuerst dran";
