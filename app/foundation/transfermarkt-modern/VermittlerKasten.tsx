@@ -100,14 +100,16 @@ export default function VermittlerKasten(props: {
   useEffect(() => setBestaetigen(false), [props.name]);
   if (auftrag?.mitZusage) {
     const da = auftrag.imPostfach;
+    const abstand = da ? gegenKaufpreis(da.betrag, da.betrag, props.kaufpreis) : null;
     return (
       <div className="vorst ok" data-testid="tm-vermittler-beauftragt">
         <b>{da ? (da.status === "offen" ? `Angebot: ${da.klubName} zahlt ${betragC(da.betrag)}` : `Abgemacht: ${da.klubName} für ${betragC(da.betrag)}`) : "Vermittler beauftragt"}</b>
+        {abstand ? <small className={`t ${abstand.minus ? "minus" : "plus"}`} data-testid="tm-vermittler-abstand">{abstand.text}</small> : null}
         <small data-testid={da ? "tm-vermittler-angebote" : "tm-vermittler-keine-angebote"}>
           {da
             ? da.status === "offen"
-              ? `${props.wechselZeit ? `Bei Zusage wechselt ${pr.er} ${props.wechselZeit}.` : `Bei Zusage wechselt ${pr.er} sofort.`} Ohne deine Zusage wird ${pr.er} nicht verkauft.`
-              : `${pr.Er} wechselt ${props.wechselZeit ?? "jetzt"} zu diesem Betrag.`
+              ? `Bei Zusage wechselt der Spieler ${props.wechselZeit ?? "sofort"}. Ohne deine Zusage wird der Spieler nicht verkauft.`
+              : `Der Spieler wechselt ${props.wechselZeit ?? "jetzt"} zu diesem Betrag.`
             : `${umfrageSatz(auftrag, pr)} Er fragt wieder nach jedem Spieltag.`}
         </small>
         {/* Eine Zusage steht: die laesst sich nicht mehr zuruecknehmen. */}
@@ -152,7 +154,7 @@ export default function VermittlerKasten(props: {
   const unterschied = gegenKaufpreis(angebot.preisMin, angebot.preisMax, props.kaufpreis);
   const aufVerkaufswert = angebot.basis === "verkaufswert";
   const anteil = aufVerkaufswert ? "des Verkaufswerts" : "des Marktwerts";
-  const erklaerung = `Der Vermittler ist der schnelle, bequeme Weg und zahlt deshalb weniger (${prozent(angebot.faktorMin)} bis ${prozent(angebot.faktorMax)} % ${anteil}). ${pr.Er} geht nur zu einem Klub, der ${pr.ihn} braucht und bezahlen kann; findet sich keiner, bleibt ${pr.er} hier.`;
+  const erklaerung = `Der Vermittler ist der schnelle, bequeme Weg und zahlt deshalb weniger (${prozent(angebot.faktorMin)} bis ${prozent(angebot.faktorMax)} % ${anteil}). Der Spieler geht nur zu einem Klub mit Bedarf und Geld; findet sich keiner, bleibt der Spieler hier.`;
   return (
     <div className="vorst vk-weg vermittler" data-testid="tm-vermittler" title={erklaerung}>
       <span className="vk-weg-kopf"><b>Spielervermittler</b><em>schnell und bequem</em></span>
@@ -161,7 +163,7 @@ export default function VermittlerKasten(props: {
       <small>
         {prozent(angebot.faktorMin)} bis {prozent(angebot.faktorMax)} % {anteil}. {mitZusage
           ? jetzt ? "Du bekommst ein Angebot mit Klub und Betrag und entscheidest selbst." : `Du bekommst ein Angebot und entscheidest selbst, Wechsel ${props.wechselZeit}.`
-          : jetzt ? "Verkauft sofort an einen Klub, der zahlt." : `Er sucht einen Klub, ${pr.er} geht ${props.wechselZeit}.`} Keine Garantie.
+          : jetzt ? "Verkauft sofort an einen Klub, der zahlt." : `Er sucht einen Klub, der Spieler wechselt ${props.wechselZeit}.`} Keine Garantie.
       </small>
       <div className="akt">
         {bestaetigen ? (

@@ -489,7 +489,7 @@ export default function KaderAnsichten(props: Props) {
                   <div className="z"><span>Gehalt je Spieltag</span><b className="t">{betragC(jeSpieltag(vorschau?.teamSalaryBefore ?? props.teamGehalt), 2)} → {betragC(jeSpieltag(gehaltDanach), 2)}</b></div>
                   <div className="z"><span>Kader (Minimum {props.kaderMin})</span><b className="t">{vorschau?.rosterBefore ?? "—"} → {vorschau?.rosterBefore != null ? Math.max(0, vorschau.rosterBefore - 1) : "—"}</b></div>
                 </div>
-                <h4>Kaderränge, wenn {gewaehltPr.er} geht</h4>
+                <h4>Kaderränge, wenn der Spieler geht</h4>
                 <KaderraengeListe gameState={vormerkGameState} wirkungen={wirkungen} namen={props.disziplinNamen} teams={Object.keys(props.staerken).length} />
                 {vorschau?.coaching && "headline" in (vorschau.coaching as object) && (
                   <div className="hin">{String((vorschau.coaching as { headline?: string }).headline ?? "")}</div>
