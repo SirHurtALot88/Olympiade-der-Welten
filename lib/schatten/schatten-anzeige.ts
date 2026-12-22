@@ -126,6 +126,12 @@ export function weltSpielerListe(gameState: Pick<GameState, "schattenWelt" | "pl
   });
 }
 
+/** Einsaetze und PP eines Auslandsspielers in dieser Saison, dieselben Zahlen wie in der Bestenliste; `null`, wenn es keine Wertung gibt. */
+export function weltSpielerStand(gameState: Pick<GameState, "schattenWelt">, spielerId: string): { einsaetze: number; pp: number } | null {
+  const zeile = gameState.schattenWelt?.wertung?.spieler.find((z) => z[0] === spielerId);
+  return zeile && zeile[2] > 0 ? { einsaetze: zeile[2], pp: Math.round(zeile[1] * 10) / 10 } : null;
+}
+
 export type WeltDisziplin = { id: string; name: string; spieler: number; siegPunkte: number };
 export type WeltDuell = { disziplinNr: 0 | 1; verhaeltnis: number; gewinner: "heim" | "gast" | "remis"; punkteHeim: number; punkteGast: number };
 export type WeltPaarung = { heim: SchattenTeamStamm; gast: SchattenTeamStamm; duelle: WeltDuell[]; punkteHeim: number; punkteGast: number };
