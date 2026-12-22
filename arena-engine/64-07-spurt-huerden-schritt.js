@@ -163,6 +163,7 @@
   function sondenSpurt(){ return {
     // <hash-aus> SPURT ISO (65-03): Ansicht-Schalter (reine Anzeige): "iso" | "alt" | null (= Adresse/Speicher)
     spurtAnsicht:(wert)=>{ spiQa=(wert==="iso"||wert==="alt")?wert:null; spiKam.T=0; return spiWunsch(); },
+    spurtIsoStand:()=>spiStand(),   // was die Iso-Ansicht gerade zeigt (fuer Aufnahmen und Tests)
     // </hash-aus>
     // KALIBRIERUNGS-SCHNITTSTELLE "DIE HATZ" (nur Messung/QA, s. HATZ_W/HATZ_RAUSCHEN nahe
     // stepSpurt): erlaubt scripts/messe-spurt-hatz-einfluss.mjs/miss-spurt-hatz-rangtreue.mjs,

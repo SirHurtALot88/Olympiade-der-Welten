@@ -80309,6 +80309,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function sondenSpurt(){ return {
     // <hash-aus> SPURT ISO (65-03): Ansicht-Schalter (reine Anzeige): "iso" | "alt" | null (= Adresse/Speicher)
     spurtAnsicht:(wert)=>{ spiQa=(wert==="iso"||wert==="alt")?wert:null; spiKam.T=0; return spiWunsch(); },
+    spurtIsoStand:()=>spiStand(),   // was die Iso-Ansicht gerade zeigt (fuer Aufnahmen und Tests)
     // </hash-aus>
     // KALIBRIERUNGS-SCHNITTSTELLE "DIE HATZ" (nur Messung/QA, s. HATZ_W/HATZ_RAUSCHEN nahe
     // stepSpurt): erlaubt scripts/messe-spurt-hatz-einfluss.mjs/miss-spurt-hatz-rangtreue.mjs,
@@ -82385,32 +82386,41 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // localStorage "olyArenaSpurtAnsicht"="iso"; zurueck mit "alt". Gilt nur fuer das klassische Format (Huerdenlauf); Hatz und HYROX
   // behalten ihre Ansicht (dieses Modul kann sie spaeter aufnehmen: eigene Welt ueber spiWelt()).
   //
-  // MASSSTAB: die Bahn ist SPI.L = 100 m lang, die Kamera faehrt mit der Spitze mit. Ein Rempler ist gerechnet bis 0,035 Abstand (3,5 m) und 1,6 Spuren
-  // Seitenversatz; damit man ihn nur bei echter Naehe sieht (Regel "Bild = Wertung"), schliesst der Remplende im Bild kurz zum Getroffenen auf
-  // (spiRempler, nur Anzeige) und steht waehrend des Stosses direkt neben ihm.
+  // MASSSTAB: die Bahn ist SPI.L = 200 m lang, die Kamera faehrt mit der Spitze mit. Ein Rempler ist gerechnet bis 0,035 Abstand (7 m) und 1,6 Spuren
+  // Seitenversatz; damit man ihn nur bei echter Naehe sieht (Regel "Bild = Wertung"), ruecken die beiden im Bild kurz zusammen (spiRempler, nur
+  // Anzeige: der Hintere macht 70 % des Wegs, der Vordere nimmt 30 % Tempo raus) und stehen waehrend des Stosses direkt nebeneinander.
+  //
+  // HINDERNISSE: jede Spur hat ihr eigenes. Was die Figur dort tut, folgt der gebuchten Rechnung: sauber = darueber bzw. darunter durch,
+  // u.durchbruch = Hindernis umgerissen und hindurch, u.gestolpert = Hindernis gekippt und gestuerzt.
   // ===================================================================================
-  const SPI=Object.freeze({ L:100, spur:1.35, minBreite:4, zMin:34, zMax:68, figJeT:0.027, figHoehe:1.82, gMin:3, gMax:5, hinter:0.6 });
+  const SPI=Object.freeze({ L:200, spur:1.35, minBreite:4, zMin:30, zMax:80, figJeT:0.027, figHoehe:1.82, gMin:3, gMax:5, hinter:0.6, unten:34 });
+  // tat: was die Figur dort tut; hub: wie hoch sie dabei kommt (in Figurhoehen), weite: halbes Fenster um das Hindernis in Metern
   const SPI_BILDER=Object.freeze({
-    huerde:{d:"../sprites/arena/hind_huerde.png", s:[3,5,26,21], h:0.42},
-    balken:{d:"../sprites/arena/hind_balken.png", s:[15,0,34,10], h:0.16, hebe:0.22},
-    wand:  {d:"../sprites/arena/hind_wand.png",   s:[0,15,32,49], h:0.72},
-    seil:  {d:"../sprites/arena/hind_seil.png",   s:[12,5,52,27], h:0.46},
-    mauer: {d:"../sprites/arena/hind_mauer.png",  s:[0,7,40,20],  h:0.46},
-    heu:   {d:"../sprites/arena/hind_heu.png",    s:[9,5,42,25],  h:0.40}
+    huerde:{d:"../sprites/arena/hind_huerde.png", s:[3,5,26,21], h:0.42, tat:"sprung",   hub:0.55, weite:0.75},
+    balken:{d:"../sprites/arena/hind_balken.png", s:[15,0,34,10], h:0.28, tat:"ducken",  hub:0,    weite:0.9,  hebe:0.58},
+    wand:  {d:"../sprites/arena/hind_wand.png",   s:[0,15,32,49], h:0.72, tat:"klettern", hub:0.74, weite:0.8},
+    seil:  {d:"../sprites/arena/hind_seil.png",   s:[12,5,52,27], h:0.46, tat:"sprung",   hub:0.56, weite:0.75},
+    wasser:{tat:"sprung", hub:0.5, weite:1.0},
+    mauer: {d:"../sprites/arena/hind_mauer.png",  s:[0,7,40,20],  h:0.46, tat:"klettern", hub:0.55, weite:0.8},
+    heu:   {d:"../sprites/arena/hind_heu.png",    s:[9,5,42,25],  h:0.40, tat:"sprung",   hub:0.52, weite:0.75}
   });
   const SPI_DEKO=Object.freeze({
     rasen:"../sprites/arena/rasen.png", bahn:"../sprites/arena/bahn_ocker.png", wasser:"../sprites/arena/boden_see.png",
     zaun:"../sprites/arena/zaun_holz.png",
     pub0:"../sprites/arena/tdm/publikum_sitz_a.png", pub1:"../sprites/arena/takeshi-iso/publikum_sitz_b.png",
-    pub2:"../sprites/arena/tdm/publikum_jubel_a.png", baum0:"../sprites/arena/baum_1.png", baum1:"../sprites/arena/baum_2.png",
-    start:"../sprites/arena/spurt_bogen_in.png", ziel:"../sprites/arena/spurt_bogen_finish.png"
+    pub2:"../sprites/arena/tdm/publikum_jubel_a.png", baum0:"../sprites/arena/baum_1.png", baum1:"../sprites/arena/baum_2.png"
   });
   let spiQa=null;                     // "iso" | "alt" | null (= Adresse/Speicher, sonst alt)
   let spiWunschGelesen=null;
   let spiBilder=null;
   const spiKam={x:0,y:0,T:0,zeit:0,rennT:-1};
-  const spiStoesse=new Map();         // id des Remplenden -> {ziel, ab (Wanduhr ms)}
+  const spiStoesse=new Map();         // id des Remplenden -> {ziel, ab (Wanduhr ms), ein (Sekunden Anlauf)}
   const spiGesehen=new WeakSet();     // schon ausgewertete Schwebetexte
+  const spiZaehler=new Map();         // id -> {d: durchbruch, g: gestolpert} beim letzten Bild
+  const spiAusgang=new Map();         // "id|station" -> "durch" | "sturz"
+  const spiKaputt=new Map();          // "spur|station" -> "durch" | "sturz" (Hindernis liegt bzw. haengt schief)
+  const spiFuehrung={id:null,ab:0,neu:null};
+  const spiZielfoto={ab:0,text:""};
 
   function spiWunsch(){
     if(spiQa)return spiQa;
@@ -82433,29 +82443,36 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(!im)im=spiBilder[pfad]=engineBild(pfad);
     return im&&im.complete&&im.naturalWidth>0?im:null;
   }
-  const spiBreite=()=>Math.max(SPI.minBreite,BAHNEN_N()*SPI.spur);
-  const spiSpurY=(bz)=>(spiBreite()-BAHNEN_N()*SPI.spur)/2+(bz+0.5)*SPI.spur;
+  // Spuren im Bild: nur so viele, wie das Feld belegt (2 gegen 2 = vier Spuren), damit kein leeres Viertel der Bahn mitgezeichnet wird.
+  const spiBahnN=()=>LAEUFER.reduce((m,u)=>Math.max(m,(u.bahn|0)+1),1);
+  const spiBreite=()=>Math.max(SPI.minBreite,spiBahnN()*SPI.spur);
+  const spiSpurY=(bz)=>(spiBreite()-spiBahnN()*SPI.spur)/2+(bz+0.5)*SPI.spur;
   // Weltstelle eines Laeufers. Eingelaufene rollen in ihrer Spur hinter die Linie aus (je Platz etwas weiter vorn, der Erste am weitesten).
   function spiGrundOrt(u){
     const platz=rennFertig.indexOf(u);
-    const x=platz>=0?SPI.L+1.4+Math.max(0,5-platz)*0.6:Math.max(0,Math.min(1,u.pos))*SPI.L;
+    const x=platz>=0?SPI.L+1.4+Math.max(0,LAEUFER.length-1-platz)*0.4:Math.max(0,Math.min(1,u.pos))*SPI.L;
     return {x,y:spiSpurY(u.bahnZ)};
   }
-  // Rempler: 0,25 s hin, 1 s daneben, 0,6 s zurueck (Wanduhr). Anteil 0..1.
+  // Rempler nach Wanduhr: Anlauf s.ein Sekunden (laenger bei groesserem Abstand), 1 s direkt nebeneinander, 0,8 s zurueck. Anteil 0..1.
   function spiStossAnteil(s){
     const t=(jetztMs()-s.ab)/1000;
-    return t<0.25?t/0.25:(t<1.25?1:Math.max(0,1-(t-1.25)/0.6));
+    return t<s.ein?t/s.ein:(t<s.ein+1?1:Math.max(0,1-(t-s.ein-1)/0.8));
   }
   function spiOrt(u){
-    const o=spiGrundOrt(u), s=spiStoesse.get(u.id);
-    if(!s)return o;
-    const z=LAEUFER.find(x=>x.id===s.ziel); if(!z)return o;
-    const k=spiStossAnteil(s), zo=spiGrundOrt(z), dy=o.y<=zo.y?-0.95:0.95;
-    return {x:o.x+(zo.x-0.25-o.x)*k, y:o.y+(zo.y+dy-o.y)*k};
+    const o=spiGrundOrt(u);
+    for(const [id,s] of spiStoesse){
+      if(u.id!==id&&u.id!==s.ziel)continue;
+      const a=LAEUFER.find(x=>x.id===id), z=LAEUFER.find(x=>x.id===s.ziel); if(!a||!z)continue;
+      const ao=spiGrundOrt(a), zo=spiGrundOrt(z), k=spiStossAnteil(s);
+      const treff=ao.x<=zo.x?ao.x+(zo.x-ao.x)*0.7:ao.x-(ao.x-zo.x)*0.7;   // beide auf dieselbe Hoehe: der Taeter macht 70 % des Wegs
+      if(u===z)return {x:o.x+(treff+0.15-o.x)*k, y:o.y};
+      const dy=ao.y<=zo.y?-0.95:0.95;
+      return {x:o.x+(treff-0.15-o.x)*k, y:o.y+(zo.y+dy-o.y)*k};
+    }
+    return o;
   }
   // Neue Rempler erkennt die Anzeige an den gebuchten Schwebetexten: Ziel = _laeufer, Taeter = der Gegner mit der frischesten Stoss-Pose.
   function spiRempler(){
-    if(rennT<=0){ spiStoesse.clear(); return; }
     for(const f of floats){
       if(spiGesehen.has(f)||f._laeufer==null)continue;
       spiGesehen.add(f);
@@ -82464,9 +82481,39 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const zo=spiGrundOrt(z);
       const taeter=LAEUFER.filter(u=>u!==z&&u.lungeVis>0).map(u=>({u,d:Math.hypot(spiGrundOrt(u).x-zo.x,spiGrundOrt(u).y-zo.y)}))
         .sort((a,b)=>b.u.lungeVis-a.u.lungeVis||a.d-b.d)[0];
-      if(taeter)spiStoesse.set(taeter.u.id,{ziel:z.id,ab:jetztMs()});
+      if(taeter)spiStoesse.set(taeter.u.id,{ziel:z.id,ab:jetztMs(),ein:0.3+Math.abs(spiGrundOrt(taeter.u).x-zo.x)/10});
     }
-    for(const [id,s] of spiStoesse)if((jetztMs()-s.ab)/1000>1.9)spiStoesse.delete(id);
+    for(const [id,s] of spiStoesse)if((jetztMs()-s.ab)/1000>s.ein+1.9)spiStoesse.delete(id);
+  }
+  // Ausgang je Station aus den Zaehlern der Rechnung (nur gelesen): durchbruch bzw. gestolpert stieg -> an der zuletzt passierten Station.
+  function spiAusgaenge(){
+    for(const u of LAEUFER){
+      const alt=spiZaehler.get(u.id)||{d:0,g:0}, d=u.durchbruch||0, g=u.gestolpert||0;
+      if(d>alt.d||g>alt.g){
+        let st=-1; (BA().hindernisse||[]).forEach((h,i)=>{ if(h<=u.pos+1e-6)st=i; });
+        if(st>=0){ const art=g>alt.g?"sturz":"durch"; spiAusgang.set(u.id+"|"+st,art); spiKaputt.set(Math.round(u.bahnZ)+"|"+st,art); }
+      }
+      spiZaehler.set(u.id,{d,g});
+    }
+  }
+  // Fuehrungswechsel und Zielfoto: nur Anzeige, aus Reihenfolge und gebuchten Zielzeiten.
+  function spiEreignisse(){
+    const spitze=spiRang()[0];
+    if(spitze&&rennT>1.5&&!rennFertig.length){
+      if(spiFuehrung.id!=null&&spiFuehrung.id!==spitze.id){ spiFuehrung.neu=spitze.id; spiFuehrung.ab=jetztMs(); }
+      spiFuehrung.id=spitze.id;
+    }
+    const ziel=rennFertig.filter(u=>!u.raus);
+    if(ziel.length>=2&&!spiZielfoto.text){
+      const d=bahnRealSek(bahnZeit(ziel[1])-bahnZeit(ziel[0])), t=d.toFixed(2).replace(".",",")+" s";
+      spiZielfoto.text=d<0.5?"FOTOFINISH: "+ziel[0].n+" vor "+ziel[1].n+" um "+t:ziel[0].n+" gewinnt mit "+t+" Vorsprung";
+      spiZielfoto.ab=jetztMs();
+    }
+  }
+  // Alles Gemerkte verwerfen, sobald ein neues Rennen bereitsteht.
+  function spiNeu(){
+    spiStoesse.clear(); spiZaehler.clear(); spiAusgang.clear(); spiKaputt.clear();
+    spiFuehrung.id=null; spiFuehrung.neu=null; spiZielfoto.text="";
   }
   // Welt (Meter) -> Bild
   function spiP(x,y){ const T=spiKam.T; return [W*0.5+T*0.5*((x-y)-(spiKam.x-spiKam.y)), H*0.55+T*0.25*((x+y)-(spiKam.x+spiKam.y))]; }
@@ -82477,30 +82524,29 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function spiKameraTakt(){
     const laufend=LAEUFER.filter(u=>u.fertig==null);
     const orte=(laufend.length?laufend:LAEUFER).map(u=>spiOrt(u));
-    let vorn=0; for(const u of LAEUFER)vorn=Math.max(vorn,spiOrt(u).x);
-    const B=spiBreite(), y0=-0.4, y1=B+0.4, dy=y1-y0;
-    const oben=hudBandUnten()+4, hMass=SPI.figHoehe+0.5;
-    // groesste Streckenlaenge, die bei zMin noch in die Hoehe passt
-    const spann=Math.max(9,((H-oben-8)/SPI.zMin-hMass)*4-dy);
-    const x1=Math.min(SPI.L+5,Math.max(...orte.map(o=>o.x))+4);
-    const hinten=Math.min(...orte.map(o=>o.x))-1.8;
-    let x0=Math.max(hinten,x1-spann);
-    if(x1-x0<9)x0=x1-9;
-    // Ausdehnung im Bild bei T=1, oben eine Figurhoehe Platz fuer Koepfe und Schilder
-    const ecken=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]];
-    const ix=ecken.map(e=>0.5*(e[0]-e[1])), iy=ecken.map(e=>0.25*(e[0]+e[1]));
-    const bx=Math.max(...ix)-Math.min(...ix), by=Math.max(...iy)-Math.min(...iy)+hMass;
+    const B=spiBreite(), fh=SPI.figHoehe, start=rennT<0.05;
+    const oben=hudBandUnten()+4;
     // die Spielerkarten der App liegen links und rechts ueber der Leinwand (seitenRand): das Feld bleibt dazwischen
-    const frei=Math.max(W*0.5,W-60-SEITEN_RAND_L-SEITEN_RAND_R);
-    const ziel=Math.max(SPI.zMin,Math.min(SPI.zMax,frei/bx,(H-oben-8)/by));
-    const mix=(Math.max(...ix)+Math.min(...ix))/2, miy=(Math.max(...iy)+Math.min(...iy))/2-hMass/2;
-    // zurueck von Bildkoordinaten (T=1) nach Welt; die Bildmitte (H*0.55) liegt mittig zwischen HUD und Unterkante
-    const versatz=(H*0.55-(oben+H-8)/2)/ziel;
-    const quer=mix-(SEITEN_RAND_L-SEITEN_RAND_R)*0.5/ziel;
-    const zx=quer+2*(miy+versatz), zy=2*(miy+versatz)-quer;
+    const frei=Math.max(W*0.5,W-60-SEITEN_RAND_L-SEITEN_RAND_R), freiH=H-oben-SPI.unten;
+    // wer weiter als bei zMin darstellbar zurueckliegt, faellt aus dem Bild (Randmarke)
+    const vorn=Math.max(...orte.map(o=>o.x)), grenze=vorn-Math.max(12,(frei/SPI.zMin-1.3)*2-B-5);   // 5 m: Vorausblick und Figurenbreite
+    const pkt=[];
+    const punkt=(x,y,hoch)=>{ pkt.push([0.5*(x-y),0.25*(x+y)]); if(hoch)pkt.push([0.5*(x-y),0.25*(x+y)-hoch]); };
+    for(const o of orte)if(o.x>=grenze)punkt(o.x,o.y,fh+0.45);
+    const spitze=orte.find(o=>o.x===vorn);
+    if(start){ punkt(-1.5,B+0.7,fh*1.55); punkt(-1.5,-0.7,fh*1.6); punkt(1.6,B/2); }
+    else { punkt(Math.min(SPI.L+6,vorn+4),spitze.y); punkt(Math.min(SPI.L+6,vorn+4),B/2); }
+    if(vorn>SPI.L-14){ punkt(SPI.L+0.5,0,fh*2.0); punkt(SPI.L+0.5,B,fh*0.5); }
+    const ix=pkt.map(p=>p[0]), iy=pkt.map(p=>p[1]);
+    const bx=Math.max(...ix)-Math.min(...ix)+1.3, by=Math.max(...iy)-Math.min(...iy)+0.5;
+    const T=Math.max(SPI.zMin,Math.min(SPI.zMax,frei/bx,freiH/by));
+    const cx=(Math.max(...ix)+Math.min(...ix))/2, cy=(Math.max(...iy)+Math.min(...iy))/2;
+    const sx=(SEITEN_RAND_L+W-SEITEN_RAND_R)/2, sy=(oben+H-SPI.unten)/2;
+    const mx=cx-(sx-W*0.5)/T, my=cy-(sy-H*0.55)/T;
+    const zx=mx+2*my, zy=2*my-mx;
     const jetzt=jetztMs(), dt=Math.min(0.1,Math.max(0,(jetzt-spiKam.zeit)/1000));
-    if(!spiKam.T||rennT<spiKam.rennT-0.5){ spiKam.x=zx; spiKam.y=zy; spiKam.T=ziel; }
-    else { const k=1-Math.exp(-dt/0.7); spiKam.x+=(zx-spiKam.x)*k; spiKam.y+=(zy-spiKam.y)*k; spiKam.T+=(ziel-spiKam.T)*k; }
+    if(!spiKam.T||rennT<spiKam.rennT-0.5){ spiKam.x=zx; spiKam.y=zy; spiKam.T=T; }
+    else { const k=1-Math.exp(-dt/0.7); spiKam.x+=(zx-spiKam.x)*k; spiKam.y+=(zy-spiKam.y)*k; spiKam.T+=(T-spiKam.T)*k; }
     spiKam.zeit=jetzt; spiKam.rennT=rennT;
   }
   // ---- Boden: je Bild gemalt (Rasen bis zum Rand, Bahn, Linien, Metermarken, Schatten der Hindernisse) ----
@@ -82530,7 +82576,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const x0=Math.max(-4,v.xa), x1=Math.min(SPI.L+8,v.xb);
     flaeche(x0,-0.45,x1,B+0.45,spiFuell("bahn",2,"#b8874a"));
     flaeche(x0,-0.45,x1,B+0.45,"rgba(70,34,10,.16)");
-    for(let i=1;i<BAHNEN_N();i++){ const y=spiSpurY(i-0.5); flaeche(x0,y-0.025,x1,y+0.025,"rgba(255,246,222,.3)"); }
+    for(let i=1;i<spiBahnN();i++){ const y=spiSpurY(i-0.5); flaeche(x0,y-0.025,x1,y+0.025,"rgba(255,246,222,.3)"); }
     for(const y of [-0.45,B+0.31])flaeche(x0,y,x1,y+0.14,"#efe6d2");
     // Zehnermarken quer ueber die Bahn
     for(let m=10;m<SPI.L;m+=10)flaeche(m-0.04,-0.3,m+0.04,B+0.3,"rgba(255,246,222,.45)");
@@ -82543,7 +82589,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const x=h*SPI.L+SPI.hinter, art=(BA().hindernisBilder||[])[i];
       if(x+2<v.xa||x-2>v.xb)return;
       if(art==="wasser"){ flaeche(x-0.9,-0.1,x+0.9,B+0.1,"#3a2c1e"); flaeche(x-0.7,0.05,x+0.7,B-0.05,spiFuell("wasser",1.4,"#2b6fa8")); return; }
-      for(let b=0;b<BAHNEN_N();b++){
+      for(let b=0;b<spiBahnN();b++){
         const ym=spiSpurY(b), r=SPI.spur*0.36;
         flaeche(x-0.12,ym-r-0.04,x+0.55,ym+r+0.04,"rgba(30,16,4,.36)");
         for(const y of [ym-r,ym+r])flaeche(x-0.22,y-0.07,x+0.22,y+0.07,"#2a1c10");
@@ -82593,40 +82639,99 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.drawImage(im,sx,sy,sw,sh,0,0,sw,sh);
     ctx.restore();
   }
-  function spiStationen(){
-    const liste=[], bilder=BA().hindernisBilder||[], fh=SPI.figHoehe*spiKam.T;
+  // liegendes (umgerissen) bzw. schief haengendes (gestuerzt) Hindernis
+  function spiHindernisKaputt(im,e,x,ym,art,fh){
+    const r=SPI.spur*0.36, sx=e.s[0], sy=e.s[1], sw=e.s[2], sh=e.s[3];
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    let o,ru,un;
+    if(art==="durch"){ o=spiP(x+0.9,ym+r); ru=spiP(x+0.9,ym-r); un=spiP(x+0.15,ym+r); }
+    else { const t=spiP(x+0.55,ym+r), t2=spiP(x+0.55,ym-r); o=[t[0],t[1]-e.h*fh*0.55]; ru=[t2[0],t2[1]-e.h*fh*0.55]; un=spiP(x,ym+r); }
+    ctx.transform((ru[0]-o[0])/sw,(ru[1]-o[1])/sw,(un[0]-o[0])/sh,(un[1]-o[1])/sh,o[0],o[1]);
+    ctx.drawImage(im,sx,sy,sw,sh,0,0,sw,sh);
+    ctx.restore();
+    if(art==="durch")for(let k=0;k<5;k++){ const z=kernHash(k,Math.round(x*3),Math.round(ym*7)), p=spiP(x+0.3+z*1.1,ym+(k/4-0.5)*r*2.2);
+      ctx.fillStyle=k%2?"#7a5230":"#c9a06a"; ctx.fillRect(Math.round(p[0]),Math.round(p[1]-z*6),4,3); }
+  }
+  function spiStationen(v){
+    const liste=[], arten=BA().hindernisBilder||[], fh=SPI.figHoehe*spiKam.T;
     (BA().hindernisse||[]).forEach((h,i)=>{
-      const e=SPI_BILDER[bilder[i]]; if(!e)return;
-      const im=spiBild(e.d); if(!im)return;
+      const e=SPI_BILDER[arten[i]]; if(!e||!e.d)return;
       const x=h*SPI.L+SPI.hinter;   // knapp hinter der Pruefstelle: der Laeufer steht am Hindernis, nicht darin
-      if(bilder[i]==="wasser")return;
-      for(let b=0;b<BAHNEN_N();b++){
-        const ym=spiSpurY(b);
-        liste.push({t:x+ym, zeichne:()=>{
-          if(e.hebe)for(const dy of [-0.3,0.3]){ const p=spiP(x,ym+dy); ctx.fillStyle="#3a2a1a"; ctx.fillRect(Math.round(p[0]-2),Math.round(p[1]-e.hebe*fh),4,Math.round(e.hebe*fh)); }
-          spiQuer(im,e.s,x,ym-SPI.spur*0.36,ym+SPI.spur*0.36,e.h*fh,(e.hebe||0)*fh);
+      if(x+3<v.xa||x-3>v.xb)return;
+      const im=spiBild(e.d); if(!im)return;
+      for(let b=0;b<spiBahnN();b++){
+        const ym=spiSpurY(b), kaputt=spiKaputt.get(b+"|"+i), r=SPI.spur*0.36;
+        liste.push({t:x+ym+(kaputt==="durch"?0.4:0), zeichne:()=>{
+          if(e.hebe)for(const y of [ym+r,ym-r]){ const p=spiP(x,y), hp=(e.hebe+e.h*0.7)*fh*(kaputt?0.55:1);
+            ctx.fillStyle="#2a1c10"; ctx.fillRect(Math.round(p[0]-3),Math.round(p[1]-hp),5,Math.round(hp));
+            ctx.fillStyle="#8a6238"; ctx.fillRect(Math.round(p[0]-1),Math.round(p[1]-hp),2,Math.round(hp)); }
+          if(kaputt)spiHindernisKaputt(im,e,x,ym,kaputt,fh);
+          else spiQuer(im,e.s,x,ym-r,ym+r,e.h*fh,(e.hebe||0)*fh);
         }});
       }
     });
     return liste;
   }
+  // ---- Start- und Zieltor wie beim Zeitfahren: zwei Pfosten, Banner mit lesbarer Schrift entlang der Torachse ----
+  function spiTor(x,text,kariert){
+    const B=spiBreite(), fh=SPI.figHoehe*spiKam.T, l=spiP(x,B+0.7), r=spiP(x,-0.7), hh=fh*(kariert?1.7:1.5), band=fh*0.5;
+    const pfosten=(p)=>{ ctx.fillStyle="#171a21"; ctx.fillRect(Math.round(p[0]-5),Math.round(p[1]-hh-3),10,Math.round(hh+3));
+      ctx.fillStyle="#cfd6e2"; ctx.fillRect(Math.round(p[0]-3),Math.round(p[1]-hh),5,Math.round(hh));
+      ctx.fillStyle="#f0c35a"; ctx.fillRect(Math.round(p[0]-6),Math.round(p[1]-hh-9),12,7); };
+    const banner=()=>{
+      const poly=(a,b,f)=>{ ctx.fillStyle=f; ctx.beginPath(); ctx.moveTo(a[0],a[1]-hh); ctx.lineTo(b[0],b[1]-hh); ctx.lineTo(b[0],b[1]-hh+band); ctx.lineTo(a[0],a[1]-hh+band); ctx.closePath(); ctx.fill(); };
+      const zw=(k)=>[l[0]+(r[0]-l[0])*k,l[1]+(r[1]-l[1])*k];
+      poly(l,r,kariert?"#f4f1e6":"#d9534f");
+      if(kariert){ const n=18; for(let q=0;q<n;q++){ const a=zw(q/n), b=zw((q+1)/n), h2=band/2, o=q%2?0:h2;
+        ctx.fillStyle="#17171c"; ctx.beginPath(); ctx.moveTo(a[0],a[1]-hh+o); ctx.lineTo(b[0],b[1]-hh+o); ctx.lineTo(b[0],b[1]-hh+o+h2); ctx.lineTo(a[0],a[1]-hh+o+h2); ctx.closePath(); ctx.fill(); } }
+      const m=zw(0.5), w=Math.atan2(r[1]-l[1],r[0]-l[0]), px=Math.max(13,Math.round(band*0.72));
+      ctx.save(); ctx.translate(m[0],m[1]-hh+band/2); ctx.rotate(w);
+      setzeFont(ctx,"800 "+px+"px 'Barlow Condensed','Arial Narrow',sans-serif"); ctx.textAlign="center"; ctx.textBaseline="middle";
+      const tw=ctx.measureText(text).width+18;
+      ctx.fillStyle=kariert?"#14161c":"#8f2723"; ctx.fillRect(-tw/2,-px*0.62,tw,px*1.24);
+      ctx.fillStyle="#fff"; ctx.fillText(text,0,1);
+      ctx.restore();
+    };
+    return {pfostenFern:()=>pfosten(r), vorn:()=>{ pfosten(l); banner(); }};
+  }
+  // ---- Was die Figur an ihrem Hindernis tut: {hub (Figurhoehen), duck 0..1} aus dem Abstand zum Hindernis, nur bei sauberem Durchgang ----
+  function spiPose(u,o){
+    let pose={hub:0,duck:0,art:null};
+    (BA().hindernisse||[]).forEach((h,i)=>{
+      const e=SPI_BILDER[(BA().hindernisBilder||[])[i]]; if(!e)return;
+      const d=o.x-(h*SPI.L+SPI.hinter);
+      if(Math.abs(d)>=e.weite||spiAusgang.has(u.id+"|"+i)||u.stolper>0)return;
+      const t=(d+e.weite)/(2*e.weite), b=Math.sin(Math.PI*t);
+      if(e.tat==="ducken")pose={hub:0,duck:Math.min(1,b*1.7),art:e.tat};
+      else pose={hub:e.hub*(e.tat==="klettern"?Math.min(1,b*1.35):b),duck:0,art:e.tat};
+    });
+    return pose;
+  }
   // ---- Ein Laeufer auf der Bahn: Fuesse auf seiner Weltstelle, Blick in Laufrichtung (im Bild Suedost) ----
   function spiLaeufer(u){
-    const o=spiOrt(u), p=spiP(o.x,o.y), sk=spiKam.T*SPI.figJeT, farbe=bahnSeitenFarbe(u.seite);
+    const o=spiOrt(u), p=spiP(o.x,o.y), sk=spiKam.T*SPI.figJeT, farbe=bahnSeitenFarbe(u.seite), pose=spiPose(u,o);
     const laeuft=rennT>0&&(u.v||0)>1&&u.stolper<=0&&u.fertig==null;
+    const hub=pose.hub*SPI.figHoehe*spiKam.T;
     ctx.save();
     // Staubfahne hinter dem Laeufer (Tempo sichtbar), aus der Schrittzahl, ohne Zufall
-    if(laeuft)for(let i=0;i<3;i++){
+    if(laeuft&&!hub)for(let i=0;i<3;i++){
       const f=((u.vizSchritt||0)*2+i/3)%1, q=spiP(o.x-0.35-f*1.3,o.y+(i-1)*0.14);
       ctx.fillStyle="rgba(236,214,170,"+(0.5*(1-f)).toFixed(3)+")"; ctx.beginPath(); ctx.arc(q[0],q[1]-spiKam.T*(0.04+f*0.12),spiKam.T*(0.05+f*0.1),0,6.283); ctx.fill();
     }
-    ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.3,spiKam.T*0.15,0,0,6.283); ctx.fill();
+    const schrumpf=1-0.35*Math.min(1,pose.hub);
+    ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.3*schrumpf,spiKam.T*0.15*schrumpf,0,0,6.283); ctx.fill();
     ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.31,spiKam.T*0.155,0,0,6.283); ctx.stroke();
-    ctx.translate(p[0],p[1]); ctx.scale(sk,sk);
+    ctx.translate(p[0],p[1]-hub);
+    if(pose.art==="sprung")ctx.rotate(0.14*Math.min(1,pose.hub*2));
+    ctx.scale(sk*(1+0.12*pose.duck),sk*(1-0.42*pose.duck));
     zeichneSprite(ctx,{n:u.n,id:u.id,side:u.seite,vx:laeuft?3.6:0,vy:laeuft?1.8:0,vizBlick:3,vizBlick8:1,
       vizAniPhase:laeuft?u.vizSchritt:undefined, lunge:u.lungeVis>0?0.15:0, down:u.stolper>0, vizSturz:u.stolper>0,
       hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},0,-16);
     ctx.restore();
+    // Spritzer beim Sturz in den Wassergraben
+    if(u.stolper>0&&(BA().hindernisse||[]).some((h,i)=>(BA().hindernisBilder||[])[i]==="wasser"&&Math.abs(o.x-(h*SPI.L+SPI.hinter))<1.4))
+      for(let k=0;k<12;k++){ const f=(jetztMs()/520+k/12)%1, a=k*0.53; ctx.fillStyle="rgba(190,230,255,"+(1-f).toFixed(2)+")";
+        ctx.fillRect(Math.round(p[0]+Math.cos(a)*f*spiKam.T*0.8),Math.round(p[1]-Math.sin(Math.PI*f)*spiKam.T*(0.4+0.4*kernHash(k,3,5))),4,4); }
   }
   // ---- Schilder: Rang und Kuerzel in Teamfarbe, darunter die Puste; gestapelt, damit sich nichts deckt ----
   function spiPille(text,x,y,o){
@@ -82645,16 +82750,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const rang=spiRang(), los=rennT>0.3, gelegt=[];
     const hoch=SPI.figHoehe*spiKam.T*0.98;
     // hinten zuerst legen, damit die Schilder von vorn nach oben ausweichen
-    const reihe=[...LAEUFER].map(u=>{ const o=spiOrt(u), p=spiP(o.x,o.y); return {u,x:p[0],y:p[1]-hoch}; }).sort((a,b)=>b.y-a.y||a.u.id-b.u.id);
+    const reihe=[...LAEUFER].map(u=>{ const o=spiOrt(u), p=spiP(o.x,o.y); return {u,x:p[0],y:p[1]-hoch-spiPose(u,o).hub*SPI.figHoehe*spiKam.T}; }).filter(s=>s.x>=SEITEN_RAND_L+8&&s.x<=W-SEITEN_RAND_R-8).sort((a,b)=>b.y-a.y||a.u.id-b.u.id);
     for(const s of reihe){
       const u=s.u, platz=rang.indexOf(u), fuehrt=los&&platz===0;
-      const text=(los?(platz+1)+" ":"")+kernKuerzel(u);
+      const zurueck=los&&platz>0&&platz<3&&u.fertig==null&&!rennFertig.length?Math.max(0,spiGrundOrt(rang[0]).x-spiGrundOrt(u).x):null;
+      const text=(los?(platz+1)+" ":"")+kernKuerzel(u)+(zurueck!=null?"  -"+zurueck.toFixed(1).replace(".",",")+" m":"");
       setzeFont(ctx,"700 12px 'Barlow Condensed','Arial Narrow',sans-serif");
       const w=ctx.measureText(text).width+11, h=23; let y=s.y;
       for(let v=0;v<12;v++){ const hit=gelegt.find(g=>Math.abs(g.x-s.x)<(g.w+w)/2&&Math.abs(g.y-y)<h); if(!hit)break; y=hit.y-h; }
       y=Math.max(y,hudBandUnten()+10);
       gelegt.push({x:s.x,y,w});
       spiPille(text,s.x,y,{rand:bahnSeitenFarbe(u.seite),bg:fuehrt?"#f0c35a":undefined,col:fuehrt?"#1a1206":undefined});
+      if(fuehrt&&spiFuehrung.neu===u.id&&jetztMs()-spiFuehrung.ab<2600){ const yn=Math.max(hudBandUnten()+10,y-22); gelegt.push({x:s.x,y:yn,w:90}); spiPille("NEUE F\u00dcHRUNG",s.x,yn,{px:13,bg:"#d9534f",col:"#fff"}); }
       const a=u.reserveMax>0?Math.max(0,Math.min(1,u.reserve/u.reserveMax)):1;
       ctx.fillStyle="rgba(8,10,14,.7)"; ctx.fillRect(Math.round(s.x-w/2),Math.round(y+10),Math.ceil(w),4);
       ctx.fillStyle=u.leer?"#ff6058":(a<0.3?"#f3b54a":"#62d394"); ctx.fillRect(Math.round(s.x-w/2),Math.round(y+10),Math.ceil(w*a),4);
@@ -82671,22 +82778,22 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Zehnerschilder am vorderen Rand, Randmarken fuer Abgehaengte, Schwebetexte der Rempler ueber der Figur
   function spiMarken(){
-    for(let m=10;m<SPI.L;m+=10){
+    for(let m=20;m<SPI.L;m+=20){
       const p=spiP(m,spiBreite()+0.9);
-      if(p[0]<-30||p[0]>W+30||p[1]<-10||p[1]>H+10||(BA().hindernisse||[]).some(h=>Math.abs(h*SPI.L+SPI.hinter-m)<3))continue;
+      if(p[0]<SEITEN_RAND_L+20||p[0]>W-SEITEN_RAND_R-20||p[1]<hudBandUnten()+12||p[1]>H-8||(BA().hindernisse||[]).some(h=>Math.abs(h*SPI.L+SPI.hinter-m)<3))continue;
       spiPille(m+" m",p[0],p[1],{px:11,col:"#d9e2ee"});
     }
     const rang=spiRang(), spitze=rang.length?spiOrt(rang[0]).x:0;
     let n=0;
     for(const u of rang){
       const o=spiOrt(u), p=spiP(o.x,o.y);
-      if(p[0]>=8&&p[1]>=hudBandUnten()+20&&p[0]<=W-8)continue;
-      spiPille((rang.indexOf(u)+1)+" "+kernKuerzel(u)+"  "+Math.max(1,Math.round(spitze-o.x))+" m zur\u00fcck",70,hudBandUnten()+22+(n++)*20,{rand:bahnSeitenFarbe(u.seite)});
+      if(p[0]>=SEITEN_RAND_L+8&&p[1]>=hudBandUnten()+20&&p[0]<=W-SEITEN_RAND_R-8)continue;   // unter den Spielerkarten = nicht zu sehen
+      spiPille((rang.indexOf(u)+1)+" "+kernKuerzel(u)+"  "+Math.max(1,Math.round(spitze-o.x))+" m zur\u00fcck",SEITEN_RAND_L+70,H-18-(n++)*20,{rand:bahnSeitenFarbe(u.seite)});
     }
   }
   function spiSchwebe(){
     for(const f of floats){
-      if(f._laeufer==null||!/^(getackelt|gerammt|h\u00e4lt stand|weicht aus|foul|eingebrochen)/i.test(f.txt||""))continue;
+      if(f._laeufer==null||!/^(getackelt|gerammt|h\u00e4lt stand|weicht aus|foul|eingebrochen|stolpert)/i.test(f.txt||"")||f.life<0.45)continue;
       const u=LAEUFER.find(x=>x.id===f._laeufer); if(!u)continue;
       const o=spiOrt(u), p=spiP(o.x,o.y);
       ctx.globalAlpha=Math.max(0,Math.min(1,f.life));
@@ -82694,19 +82801,49 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ctx.globalAlpha=1;
     }
   }
+  // ---- Zieleinlauf: Reihenfolge mit Abstand in Sekunden (gebuchte Zeiten) und kurzer Zielfoto-Satz ----
+  function spiZielTafel(){
+    const ziel=rennFertig.filter(u=>!u.raus); if(!ziel.length)return;
+    const erster=bahnZeit(ziel[0]), bw=196, zh=19, x=W-SEITEN_RAND_R-bw-12, y=hudBandUnten()+10;
+    ctx.fillStyle="rgba(10,13,20,.93)"; ctx.fillRect(x,y,bw,26+ziel.length*zh);
+    ctx.fillStyle="#f0c35a"; ctx.fillRect(x,y,bw,3);
+    setzeFont(ctx,"800 14px 'Barlow Condensed','Arial Narrow',sans-serif"); ctx.textBaseline="middle";
+    ctx.textAlign="left"; ctx.fillText("REIHENFOLGE IM ZIEL",x+10,y+15);
+    ziel.forEach((u,i)=>{
+      const yz=y+33+i*zh;
+      ctx.fillStyle=bahnSeitenFarbe(u.seite); ctx.fillRect(x+8,yz-7,4,14);
+      ctx.textAlign="left"; ctx.fillStyle="#eef2f8"; ctx.fillText((i+1)+".  "+u.n.slice(0,16),x+18,yz);
+      ctx.textAlign="right"; ctx.fillStyle=i?"#9aa7ba":"#f0c35a";
+      ctx.fillText(i?"+"+bahnRealSek(bahnZeit(u)-erster).toFixed(2).replace(".",",")+" s":fmtZielzeit(erster),x+bw-8,yz);
+    });
+    if(spiZielfoto.text&&jetztMs()-spiZielfoto.ab<4500)
+      spiPille(spiZielfoto.text,(SEITEN_RAND_L+W-SEITEN_RAND_R)/2,H-34,{px:19,bg:"#f0c35a",col:"#1a1206"});
+  }
+  // Was die Ansicht gerade zeigt (nur lesen): Aktionen je Laeufer, laufende Rempler mit Abstand im Bild, Fuehrung, Ziel.
+  function spiStand(){
+    return { rennT, fertig:rennFertig.length,
+      aktionen:LAEUFER.map(u=>{ const o=spiOrt(u), p=spiPose(u,o); const q=spiP(o.x,o.y); return {n:u.n,x:+o.x.toFixed(2),y:+o.y.toFixed(2),bild:[Math.round(q[0]),Math.round(q[1])],tat:p.art,sturz:u.stolper>0}; }).filter(a=>a.tat||a.sturz),
+      rempler:[...spiStoesse].map(([id,s])=>{ const a=LAEUFER.find(u=>u.id===id), z=LAEUFER.find(u=>u.id===s.ziel); if(!a||!z)return null;
+        const ao=spiOrt(a), zo=spiOrt(z); return {taeter:a.n,ziel:z.n,abstandM:+Math.hypot(ao.x-zo.x,ao.y-zo.y).toFixed(2),anteil:+spiStossAnteil(s).toFixed(2)}; }).filter(Boolean),
+      fuehrung:spiFuehrung.neu!=null&&jetztMs()-spiFuehrung.ab<2600, zielfoto:spiZielfoto.text };
+  }
   function spiZeichnen(){
+    if(rennT<=0)spiNeu();
     spiRempler();
+    spiAusgaenge();
+    spiEreignisse();
     spiKameraTakt();
     const v=spiSicht();
     spiBodenZeichnen(v);
     spiKulisse(v);
-    const fh=SPI.figHoehe*spiKam.T, B=spiBreite();
-    const dinge=spiStationen();
+    const B=spiBreite();
+    const dinge=spiStationen(v);
     for(const u of LAEUFER){ const o=spiOrt(u); dinge.push({t:o.x+o.y,zeichne:()=>spiLaeufer(u)}); }
-    // Start- und Zielbogen quer ueber die Bahn (Start hinter dem Feld)
-    const start=spiBild(SPI_DEKO.start), ziel=spiBild(SPI_DEKO.ziel);
-    if(start)dinge.push({t:-1e3,zeichne:()=>spiQuer(start,null,-1.5,-0.8,B+0.8,fh*1.5)});
-    if(ziel)dinge.push({t:SPI.L+0.3+B*0.5,zeichne:()=>spiQuer(ziel,null,SPI.L+0.3,-0.8,B+0.8,fh*1.5)});
+    // Start- und Zieltor quer ueber die Bahn (Start hinter dem Feld)
+    const start=spiTor(-1.5,"START",false), ziel=spiTor(SPI.L+0.3,"ZIEL",true);
+    dinge.push({t:-1e3,zeichne:()=>{ start.pfostenFern(); start.vorn(); }});
+    dinge.push({t:SPI.L-0.4,zeichne:ziel.pfostenFern});
+    dinge.push({t:SPI.L+0.3+B+0.7,zeichne:ziel.vorn});
     dinge.sort((a,b)=>a.t-b.t);
     for(const d of dinge)d.zeichne();
     spiStationsSchilder();
@@ -82714,6 +82851,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     spiSchilder();
     zeichneEffekte(1/60);
     spiSchwebe();
+    spiZielTafel();
     ctx.globalAlpha=1;
   }
   // </hash-aus>
