@@ -12,11 +12,17 @@ Stempel `seasonState.kiAngebote` (`lib/resolve/ki-angebote.ts`, `kiAngeboteAktiv
 - **Ausführen:** unverändert V1: nur im offenen Fenster, Höchstgebot zuerst, zwei echte Buchungen, Rückgabe per Snapshot.
 - **An Menschen:** ein Gebot auf einen Spieler eines Menschen-Teams wird ein Angebot in dessen Postfach (Annehmen, Gegenfordern, Ablehnen).
 
+## Zusammen mit `kiKaeufer` (S6, `ki-kaeufer.md`)
+Beide Regeln machen KI-Angebote aus denselben Geboten, deshalb liegt S6 darüber, nie beides:
+- **beide neu** (neues Spiel): der Klub verhandelt wie in S6, der Weg oben legt nichts an.
+- **`OLY_KI_KAEUFER=alt`:** zurück auf den einfachen Weg oben (Gebot, ja oder nein).
+- **`OLY_KI_ANGEBOTE=alt`:** kein KI-Klub bietet auf Spieler anderer Teams, auf keinem der beiden Wege.
+
 ## Probe 21.12. (Kopie des Live-Abbilds, Spieltag 10, `scripts/probe-ki-angebote.ts`, keine Messung)
 11 Gebote von 11 Teams, alle 11 als Angebot angelegt. Nach Antwort und Fenster: 8 Wechsel direkt von Team zu Team ausgeführt, 2 gescheitert am Gehaltsbudget des Vorstands (`vorstand_gehalt`, das Gehalt wird erst beim Wechsel geprüft), 1 an einen Menschen offen im Postfach. Summe aller Kassen −36,5 C durch Restgehalt-Abzug beim Verkauf (die bekannte Senke), sonst nichts aus dem Nichts.
 
 ## Noch nicht gebaut / offen
-- Der KI-Käufer verhandelt nicht nach (`bessereAngebotNach`): Gegenforderung ≤ Grenze annehmen, sonst Absage.
+- Ohne `kiKaeufer` verhandelt der KI-Käufer nicht nach: Gegenforderung ≤ Grenze annehmen, sonst Absage.
 - Gehaltsbudget des Vorstands vor dem Anlegen prüfen (der Versuch über `angebotPaketFuer` traf die Fälle nicht, die Ursache liegt im Zeitpunkt der Prüfung).
 - Die KI verkauft weiter auch an den freien Markt (Vermittler, Verkaufswunsch); wie stark der direkte Handel den freien Markt ersetzt, zeigt erst ein Ein-Saison-Test nach Chris' Ja (Zähler `seasonState.verhandlungsZaehler`, Wechselquellen `angebot_vorgang` in der Transferhistorie).
 - Tutorial-Satz: kein Tutorial-Satz betroffen.

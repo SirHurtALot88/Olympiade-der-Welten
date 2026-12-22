@@ -8,12 +8,13 @@
  *   - Kaderplatz: ein Team mit vollem Kader bietet nicht.
  *   - Die Antwort des Verkaeufers (KI sofort, Mensch im Postfach), die Fristen, das Ausfuehren im Fenster (Hoechstgebot zuerst) und die Gegenforderung (der KI-Kaeufer nimmt bis zu seiner
  *     Zahlungsbereitschaft `kiGrenze` an) sind der bestehende Vorgang aus V1.
+ * Verhandelt der KI-Kaeufer (Stempel `kiKaeufer`, S6), uebernimmt `ki-kaeufer-ablauf.ts` das Anlegen; dieser Weg hier ist dann ein No-Op.
  * Ohne den Stempel oder ohne `angebotVorgang` ein No-Op. Ein Fehler kippt nie den Spieltagsabschluss (der Aufrufer faengt ihn ab).
  */
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
 import type { GameState, KiGebot } from "@/lib/data/olyDataTypes";
-import { ANGEBOT_TRANSFER_QUELLE, angebotVorgangAktiv, kaufReserviertGesamt, kiAntwortetFuer, legeAngebotAn } from "@/lib/market/angebot-vorgang";
+import { ANGEBOT_TRANSFER_QUELLE, angebotVorgangAktiv, kaufReserviertGesamt, kiAntwortetFuer, kiKaeuferAktiv, legeAngebotAn } from "@/lib/market/angebot-vorgang";
 import { resolveTransferBuyAffordabilityCash } from "@/lib/market/transfermarkt-local-service";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
@@ -48,7 +49,8 @@ function geltendeGebote(gameState: GameState): KiGebot[] {
  */
 export function legeKiAngeboteAn(gameState: GameState): { gameState: GameState; bericht: KiAngeboteBericht } {
   const bericht: KiAngeboteBericht = { angelegt: 0, uebersprungen: {} };
-  if (!angebotVorgangAktiv(gameState) || !kiAngeboteAktivFuer(gameState)) return { gameState, bericht };
+  // Mit KI_KAEUFER (S6) legt `ki-kaeufer-ablauf.ts` die Angebote an (Eroeffnung unter dem Richtpreis, Hin und Her); hier dann nichts, sonst gaebe es je Gebot zwei Wege.
+  if (!angebotVorgangAktiv(gameState) || !kiAngeboteAktivFuer(gameState) || kiKaeuferAktiv(gameState)) return { gameState, bericht };
   let stand = gameState;
   const grenze = rosterMaxFuer(kaderPlusFuer(gameState));
   for (const gebot of geltendeGebote(gameState)) {
@@ -59,7 +61,8 @@ export function legeKiAngeboteAn(gameState: GameState): { gameState: GameState; 
       continue;
     }
     const kader = stand.rosters.filter((roster) => roster.teamId === gebot.teamId).length;
-    if (kader >= grenze) {
+    // KI-TAUSCH: mit gekoppeltem Abgang bleibt der Kader gleich gross, ein volles Team darf bieten.
+    if (kader >= grenze && !gebot.tauschAbgangPlayerId) {
       zaehle(bericht, "kader_voll");
       continue;
     }
@@ -93,7 +96,7 @@ export function legeKiAngeboteAn(gameState: GameState): { gameState: GameState; 
       continue;
     }
     // Die Zahlungsbereitschaft merkt der Vorgang: so weit geht der KI-Kaeufer bei einer Gegenforderung mit (aber nie ueber die Kasse hinaus, das prueft die Annahme).
-    const mitGrenze = { ...ergebnis.angebot, kiGrenze: Math.max(gebot.betrag, gebot.zahlungsbereitschaft) };
+    const mitGrenze = { ...ergebnis.angebot, kiGrenze: Math.max(gebot.betrag, gebot.zahlungsbereitschaft), ...(gebot.tauschAbgangPlayerId ? { tauschAbgangPlayerId: gebot.tauschAbgangPlayerId } : {}) };
     stand = {
       ...ergebnis.gameState,
       seasonState: {

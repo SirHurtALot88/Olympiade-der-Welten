@@ -26,12 +26,14 @@ export function verkaeuferPreis(
   cache: KvCache | null = null,
   /** VERHANDLUNG-INTERESSEN: nur gesetzt, wenn der Stempel gilt (der Aufrufer fragt ihn). Dann fliessen Mitbieter, Rivale und Wechselwunsch dieses Kaeufers in den Preis. */
   interessen: { kaeuferTeamId: string } | null = null,
+  /** KI-TAUSCH: der Kaeufer schickt einen Spieler zurueck, der Kader des Verkaeufers bleibt gleich gross, der Mindestkader sperrt dann nicht. */
+  mitTausch = false,
 ): VerkaeuferPreis {
   const rosterEntry = gameState.rosters.find((eintrag) => eintrag.teamId === besitzerTeamId && eintrag.playerId === playerId);
   const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
   if (!rosterEntry || !spieler) return { ok: false, grund: "kein_preis" };
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === besitzerTeamId).length;
-  if (kader <= rosterMinFuer(kaderMinPlusFuer(gameState))) return { ok: false, grund: "kader_am_minimum" };
+  if (!mitTausch && kader <= rosterMinFuer(kaderMinPlusFuer(gameState))) return { ok: false, grund: "kader_am_minimum" };
   const wirkung = interessen ? interessenFuer(gameState, { kaeuferTeamId: interessen.kaeuferTeamId, verkaeuferTeamId: besitzerTeamId, playerId }) : null;
   const faktoren = wirkung ? { nachfrage: wirkung.nachfrage, wechselwunsch: wirkung.wechselwunsch } : {};
   const erg = abloeseFuerMitStufe(gameState, spieler, rosterEntry, { ohneStempel: true, saveId, ...faktoren });

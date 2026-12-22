@@ -624,3 +624,25 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-slot--start .spr-seg button { padding: 0.24em 0.5em; font-size: 0.72em; }
 .spr-slot .vgl-knopf { max-width: 7.5em; }
 .spr-slot .spr-blaettern--start { gap: 0.3em; }
+
+/* VERHANDLUNG-SPIELER (S5, 21.12.): Spielergespraech im Angebotskasten, Kaderrollen als sechs Karten */
+.spr-ent .spr-gespraech { display: flex; flex-direction: column; gap: 0.4em; padding: 0.5em 0.7em; border: 1px solid var(--bc-linie-2); border-left: 3px solid var(--bc-gold, #d9b45a); background: var(--bc-flaeche-2, var(--bc-flaeche)); border-radius: 0.35em; }
+.spr-ent .spr-rollen { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.35em; }
+.spr-ent .spr-rolle { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1em; padding: 0.35em 0.4em; text-align: left; border-radius: 0.35em; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche); color: var(--bc-tinte); cursor: pointer; font-family: var(--schrift-zahl); }
+.spr-ent .spr-rolle b { max-width: 100%; font-family: var(--schrift-haus); font-size: 0.7em; letter-spacing: -0.01em; overflow-wrap: anywhere; line-height: 1.25; }
+.spr-ent .spr-rolle small { font-size: 0.8em; color: var(--bc-leise); }
+.spr-ent .spr-rolle small.is-plus { color: var(--bc-gruen, #8fd18f); }
+.spr-ent .spr-rolle small.is-minus { color: var(--bc-rot, #e48b8b); }
+.spr-ent .spr-rolle.ist-erwartet { border-style: dashed; }
+.spr-ent .spr-rolle.ist-gewaehlt { border-color: var(--bc-gold, #d9b45a); box-shadow: inset 0 0 0 1px var(--bc-gold, #d9b45a); background: var(--bc-flaeche-3, var(--bc-flaeche)); }
+.spr-ent .spr-rolle:disabled { opacity: 0.6; cursor: default; }
+
+/* KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus im Angebotskasten, Regler wie die Ablöse, Urteil als Wort. */
+.spr-angebot-klauseln { display: grid; gap: 4px; padding-top: 4px; border-top: 1px dashed rgba(255, 255, 255, 0.14); }
+.spr-angebot-klausel-urteil { font-size: 0.82em; opacity: 0.9; }
+
+.spr-ent .spr-angebot-ausstieg { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5em; padding: 0.35em 0.6em; border-left: 2px solid var(--bc-gold, #d9b45a); font-size: 0.95em; }
+.spr-ent .spr-gespraech-forderung { display: grid; gap: 0.3em; padding: 0.4em 0.6em; border-left: 2px solid var(--bc-gold, #d9b45a); }
+.spr-ent .spr-gespraech-forderung-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+.spr-ent .spr-gespraech-forderung small.is-plus { color: var(--bc-gruen, #7fcf8e); }
+.spr-ent .spr-gespraech-forderung small.is-minus { color: var(--bc-rot, #e48b8b); }
