@@ -428,6 +428,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         )}
         {naechsteDisziplinen.size > 0 ? <em className="ssm-matrix-legende__naechst">am nächsten Spieltag</em> : null}
         <span className="ssm-matrix-legende__leer">· = noch nicht gespielt</span>
+        {matrixModus === "punkte" ? <span className="ssm-matrix-legende__leer">kleine Zahl = Ligaplatz in der Disziplin</span> : null}
       </div>
       <div className="ssm-matrix-feld">
       <table className={`ssm-matrix${matrixZeilen.length > 16 ? " ssm-matrix--dicht" : ""}`} data-testid="ssm-matrix">
