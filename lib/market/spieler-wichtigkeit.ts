@@ -7,6 +7,7 @@
  * Titelrennen und Abstiegskampf heben ihn. Wer auf der Liste steht oder ueberzaehlig ist, kostet nie einen Aufschlag. Der Preis bleibt gedeckelt, damit niemand unverkaeuflich wird.
  * Rein, ohne Wuerfel. Alle Zahlen stehen in `WICHTIGKEIT`.
  */
+import { weicheBremse } from "@/lib/ai/kaeufer-einstieg";
 import { lieblingFuerSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { verkaeuferKassenlage } from "@/lib/finance/abloese-raten";
@@ -52,7 +53,8 @@ export const WICHTIGKEIT = {
   auslandFaktorMax: 1.15,
   /** Nie mehr als so viel Aufschlag und nie ueber diesem Vielfachen des Marktwerts (sofern der Richtpreis nicht schon hoeher liegt): jeder bleibt kaeuflich. */
   faktorMax: 2.6,
-  deckelMarktwert: 2.5,
+  bremseAbMarktwert: 2.5,
+  bremseStaerke: 0.25,
 } as const;
 
 export type Wichtigkeit = {
@@ -169,11 +171,10 @@ export function wichtigkeitFaktor(stufe: WichtigkeitStufe, d: WichtigkeitDaempfe
   return Math.round(Math.min(WICHTIGKEIT.faktorMax, 1 + aufschlag) * 1000) / 1000;
 }
 
-/** Richtpreis mit Aufschlag, gedeckelt: nie ueber `deckelMarktwert` x Marktwert, ausser der Richtpreis lag schon darueber. */
+/** Richtpreis mit Aufschlag. Keine feste Obergrenze: ueber `bremseAbMarktwert` x Marktwert (bzw. dem Richtpreis, wenn der schon darueber liegt) waechst der Preis nur noch gedaempft. */
 export function preisMitWichtigkeit(richtpreis: number, marktwert: number, faktor: number): number {
-  const roh = richtpreis * faktor;
-  const deckel = Math.max(richtpreis, marktwert * WICHTIGKEIT.deckelMarktwert);
-  return Math.round(Math.min(roh, deckel) * 100) / 100;
+  const schwelle = Math.max(richtpreis, marktwert * WICHTIGKEIT.bremseAbMarktwert);
+  return Math.round(weicheBremse(richtpreis * faktor, schwelle, WICHTIGKEIT.bremseStaerke) * 100) / 100;
 }
 
 /** Titelrennen oder Abstiegskampf in der eigenen Liga (ohne Tabelle oder ohne Punkte: nein). */

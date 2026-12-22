@@ -9,7 +9,7 @@ Ein KI-Klub verlangt für einen Spieler umso mehr, je wichtiger der ihm ist. Nur
 - Rang im Kader nach Punkten dieser Saison und nach Marktwert, fehlender Ersatz in seinen Disziplinen, dazu Liebling der Fans und Kapitän.
 - Vier Stufen: Leistungsträger (Preis × 2,3), Stamm (× 1,9), Rotation (× 1,6), Ergänzung (× 1,35). Der Ablöse-Richtpreis liegt im Mittel bei rund 0,8 × Marktwert, eine Ergänzung kostet also etwa den Marktwert. Die KI-Käufer zahlen im Mittel bis zum 1,7-fachen des Richtpreises, kleinere Aufschläge hätten nichts abgelehnt (Probe 22.12.).
 - Kleiner wird der Aufschlag bei auslaufendem Vertrag, Wechselwunsch, Unzufriedenheit oder knapper Kasse; größer, wenn der Klub um Titel oder gegen den Abstieg spielt. Hat der Klub ihn selbst als überzählig eingestuft, bleibt nur knapp ein Drittel des Aufschlags.
-- Deckel: nie über das 2,5-fache des Marktwerts (außer der Richtpreis lag schon darüber). Niemand wird unverkäuflich; hart bleibt nur der Mindestkader.
+- Weiche Bremse statt Deckel: Ab dem 2,5-fachen Marktwert (bzw. dem Richtpreis, wenn der schon darüber liegt) wächst die Forderung nur noch gedämpft. Niemand wird unverkäuflich; hart bleibt nur der Mindestkader.
 - Spieler auf der Transferliste: kein Aufschlag.
 
 ## Wo es wirkt

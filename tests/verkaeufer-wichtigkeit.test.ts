@@ -49,10 +49,19 @@ describe("Wichtigkeit eines Spielers fuer den eigenen Klub", () => {
     expect(ziel).toBeLessThanOrEqual(WICHTIGKEIT.faktorMax);
   });
 
-  it("nie praktisch unverkaeuflich: der Aufschlag endet beim Vielfachen des Marktwerts, senkt aber nie den Richtpreis", () => {
-    expect(preisMitWichtigkeit(15, 10, 2.3)).toBe(25);
+  it("keine feste Obergrenze: ueber dem Vielfachen des Marktwerts nur noch gedaempft, nie unter dem Richtpreis", () => {
+    // darunter unveraendert
     expect(preisMitWichtigkeit(8, 10, 1.6)).toBeCloseTo(12.8, 5);
-    expect(preisMitWichtigkeit(30, 10, 2.3)).toBe(30);
+    // darueber: mehr als die Schwelle (25), deutlich weniger als roh (34,5 bzw. 46)
+    const knapp = preisMitWichtigkeit(15, 10, 2.3);
+    const weit = preisMitWichtigkeit(20, 10, 2.3);
+    expect(knapp).toBeGreaterThan(25);
+    expect(knapp).toBeLessThan(34.5);
+    expect(weit).toBeGreaterThan(knapp);
+    expect(weit).toBeLessThan(46);
+    // Richtpreis schon ueber der Schwelle: ein gedaempfter Aufschlag, kein Abschlag
+    expect(preisMitWichtigkeit(30, 10, 2.3)).toBeGreaterThan(30);
+    expect(preisMitWichtigkeit(30, 10, 1)).toBe(30);
   });
 });
 
