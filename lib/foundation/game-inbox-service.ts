@@ -2056,6 +2056,20 @@ const NUR_BEOBACHTUNG_QUELLEN = new Set([
   "player_health_lineup_rest",
 ]);
 
+/**
+ * VORSTANDS- UND SPONSORZIELE SIND MELDUNGEN, KEINE PFLICHT (22.12.): ein verfehltes oder gefährdetes Ziel lässt sich nicht
+ * wegklicken (der Eintrag folgt dem Spielstand). Führte es den Weiter-Knopf oder galt es als kritisch, sprang „Weiter“ und die
+ * Leertaste jedes Mal zur Teamseite und der Spieltag ließ sich nicht mehr spielen.
+ */
+export function istZielMeldung(item: Pick<GameInboxItem, "source">): boolean {
+  return item.source === "team_season_objectives";
+}
+
+/** Schwere, mit der eine Meldung in den Weiter-Ablauf eingeht: ein Ziel ist höchstens gelb, nie ein Halt. */
+export function schwereFuerWeiter(item: Pick<GameInboxItem, "source" | "severity">): GameInboxItem["severity"] {
+  return istZielMeldung(item) && item.severity === "critical" ? "warning" : item.severity;
+}
+
 export function isPrimaryInboxCandidate(
   item: GameInboxItem,
   options?: { focusMatchdayLoop?: boolean },
@@ -2063,7 +2077,7 @@ export function isPrimaryInboxCandidate(
   if (item.status !== "open") {
     return false;
   }
-  if (NUR_BEOBACHTUNG_QUELLEN.has(item.source)) {
+  if (NUR_BEOBACHTUNG_QUELLEN.has(item.source) || istZielMeldung(item)) {
     return false;
   }
   return (
