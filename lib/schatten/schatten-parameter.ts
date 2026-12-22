@@ -69,6 +69,22 @@ export const KADER_MAX_NEU = 16;
  */
 export const KADER_ZIEL_GEBIET: Record<KontinentId, readonly [number, number]> = { AUR: [16.5, 14.5], SOL: [16.5, 14.5], BRU: [12.5, 12.5], VES: [12.5, 13] };
 export const KADER_MAX_GEBIET = 18;
+/**
+ * AUSLAND_VOLLE_KADER (Stempel `auslandVolleKader`, Chris 22.12.): Wunschgroesse der Liga 1 je Gebiet (inklusive Entwicklungsplaetze); Liga 2 bleibt bei `KADER_ZIEL_GEBIET`. Kein Deckel und keine Zusage: wer es nicht
+ * bezahlen kann oder keinen freien Spieler mehr findet, bleibt darunter. Aufgefuellt wird in der Rangfolge `VOLLE_KADER_RANG` (kleiner zuerst), solange mehr als `VOLLE_KADER_FREI_REST` Spieler frei sind
+ * (der freie Markt fuer unsere Klubs; Vorgabe des Koordinators bis Chris anders entscheidet).
+ */
+export const VOLLE_KADER_ZIEL: Record<KontinentId, number> = { AUR: 18, SOL: 18, BRU: 16, VES: 14.5 }; // @stellschraube welt.volle-kader
+export const VOLLE_KADER_RANG: Record<KontinentId, number> = { AUR: 1, SOL: 1, BRU: 2, VES: 3 };
+export const VOLLE_KADER_FREI_REST = 70;
+/** AUSLAND_VOLLE_KADER: so viel vom Gehaltsrahmen der Erstverteilung darf ein Klub vorab in die zusaetzlichen Plaetze stecken (billige Spieler). */
+export const VOLLE_KADER_VORAB_ANTEIL = 0.3;
+/**
+ * AUSLAND_VOLLE_KADER: welcher Teil des Gehalts der Vorab-Spieler dem Gehaltsrahmen der Verteilung fehlt. Aurelien und Solmara zahlen die zusaetzlichen Plaetze obendrauf aus der Kasse (Chris 22.12.: „die haben
+ * doch die Kohle“), Brumeval und Vesperia sparen sie beim Rest des Kaders. `VOLLE_KADER_BREITE`: wie weit die Gehaltssumme beim Auffuellen auf den Wunschkader ueber den Rahmen darf.
+ */
+export const VOLLE_KADER_BREITE: Record<KontinentId, number> = { AUR: 0.3, SOL: 0.3, BRU: 0.15, VES: 0 }; // @stellschraube welt.volle-kader
+export const VOLLE_KADER_VORAB_ABZUG: Record<KontinentId, number> = { AUR: 0, SOL: 0, BRU: 1, VES: 1 }; // @stellschraube welt.volle-kader
 /** KADER_NACH_BEDARF (Stempel `kaderNachBedarf`, 22.12.): Zielkader Liga 2 der reichen Gebiete 13 statt 14,5 (Liga 1 AUR/SOL bleibt bei 16 und mehr), damit 150 bis 250 Spieler frei bleiben. */
 export const KADER_ZIEL_NACH_BEDARF: typeof KADER_ZIEL_GEBIET = { AUR: [16.5, 13], SOL: [16.5, 13], BRU: [12.5, 12.5], VES: [12.5, 13] };
 /** "neu": beim Nachfuellen und Aufruesten darf die Gehaltssumme diesen Anteil der Einnahmen nicht uebersteigen (Luft fuer Zins, Verwaltung und Zukaeufe). */
