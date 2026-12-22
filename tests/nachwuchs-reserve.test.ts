@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bedarfNeuerFiguren,
   erzeugeNachwuchs,
+  jahrgangGroesse,
   nachwuchsZumSaisonwechsel,
   vereinslose,
   vergisseMitKlub,
@@ -115,6 +116,19 @@ describe("nachwuchs-reserve: Bedarf und Vereinslose", () => {
   it("Bedarf = Ziel minus (frei minus offene Plaetze)", () => {
     // 30 frei, zwei Teams mit Wunschkader 10 und je 1 Spieler: 18 offene Plaetze.
     expect(bedarfNeuerFiguren(spielstand(true))).toBe(NACHWUCHS_ZAHLEN.freiZiel - (30 - 18));
+  });
+
+  it("kleine Luecke sofort, grosse ueber etwa drei Wechsel", () => {
+    expect(jahrgangGroesse(0)).toBe(0);
+    expect(jahrgangGroesse(266)).toBe(266);
+    let luecke = 866;
+    const jahrgaenge: number[] = [];
+    while (luecke > 0) {
+      jahrgaenge.push(jahrgangGroesse(luecke));
+      luecke -= jahrgaenge.at(-1)!;
+    }
+    expect(jahrgaenge).toEqual([300, 300, 266]);
+    expect(jahrgangGroesse(1500)).toBe(500);
   });
 
   it("erst der zweite Saisonwechsel ohne Klub fuehrt ins Karriereende; ein Klub setzt zurueck", () => {

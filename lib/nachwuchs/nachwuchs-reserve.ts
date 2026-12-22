@@ -63,6 +63,12 @@ export function bedarfNeuerFiguren(gameState: GameState): number {
   return klemme(bedarf, 0, Math.max(0, NACHWUCHS_ZAHLEN.spielerGrenzeTechnik - gameState.players.length));
 }
 
+/** Groesse EINES Jahrgangs: kleine Luecken ganz, grosse ueber etwa drei Saisonwechsel (danach ist der Bedarf nur noch Nachfuellen). Rein. */
+export function jahrgangGroesse(bedarf: number): number {
+  const { jahrgangRichtwert, aufbauWechsel } = NACHWUCHS_ZAHLEN;
+  return Math.min(bedarf, Math.max(jahrgangRichtwert, Math.ceil(bedarf / aufbauWechsel)));
+}
+
 /**
  * Vereinslose zaehlen: +1 je Saisonwechsel ohne Klub, wer einen hat (oder gerade wiedergeboren wurde) faellt heraus. Wer `vereinslosWechsel` erreicht und einen Lebenslauf
  * hat, bekommt ein Karriereende ins Buch der abgeschlossenen Saison; die Wiedergeburt rechnet danach wie fuer jedes Karriereende. Rein.
@@ -273,7 +279,7 @@ export function nachwuchsZumSaisonwechsel(saveId: string, gameState: GameState):
   if (gameState.seasonState.nachwuchsBuch?.seasonId === gameState.season.id) return gebeWiedergeburtenMitNeuberechnung(saveId, gameState);
   const gezaehlt = zaehleVereinslose(gameState);
   let stand = gebeWiedergeburtenMitNeuberechnung(saveId, gezaehlt.gameState);
-  const neu = erzeugeNachwuchs(saveId, stand, bedarfNeuerFiguren(stand));
+  const neu = erzeugeNachwuchs(saveId, stand, jahrgangGroesse(bedarfNeuerFiguren(stand)));
   const abgeschlossen = stand.seasonState.karriereBuch?.seasonId ?? stand.season.id;
   if (neu.ids.length > 0) stand = vervollstaendige(berechneNeueLebenEin(neu.gameState, neu.ids, abgeschlossen), neu.ids);
   // Vertragslaufzeiten zaehlen wie beim Jahresabschluss ab der abgeschlossenen Saison.

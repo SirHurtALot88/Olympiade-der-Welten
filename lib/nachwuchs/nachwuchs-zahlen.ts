@@ -5,6 +5,12 @@
 export const NACHWUCHS_ZAHLEN = {
   /** Beim Saisonwechsel kommen so viele Figuren dazu, dass NACH dem Fenster etwa so viele frei sind. */
   freiZiel: 250,
+  /**
+   * Grosse Luecken schliessen sich ueber mehrere Saisonwechsel statt auf einen Schlag (Koordinator 22.12.: sonst bestehen die Kader ploetzlich aus Unbekannten).
+   * Bis `jahrgangRichtwert` kommt alles sofort; darueber `jahrgangRichtwert` je Wechsel, mindestens aber ein `aufbauWechsel`-tel der Luecke. Kein Deckel auf die Spielerzahl.
+   */
+  jahrgangRichtwert: 300,
+  aufbauWechsel: 3,
   alterVon: 18,
   alterBis: 20,
   /** Grundwerte (der ausgewachsene Spieler) als Anteil der Grundwerte eines zufaelligen Vorbilds: meist schwaecher als die Welt. */
