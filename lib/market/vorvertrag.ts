@@ -321,7 +321,7 @@ export function kiSprichtAn(gameState: GameState, saveId: string): GameState {
 }
 
 /** Wie großzügig die KI mit dem Extra-Handgeld ist (Anteil eines Jahresgehalts; `deckung`: so oft muss die freie Kasse das ganze Handgeld tragen). */
-export const KI_HANDGELD = { klein: 0.1, gross: 0.2, deckung: 3 } as const; // @stellschraube transfer.handgeld.ki
+export const KI_HANDGELD = { klein: 0.1, gross: 0.2, deckung: 3 } as const;
 
 function kiHandgeldLeistbar(gameState: GameState, team: GameState["teams"][number], handgeld: number, schonReserviert = 0): boolean {
   return team.cash - (kaufReserviertGesamt(gameState, team.teamId) - schonReserviert) >= handgeld * KI_HANDGELD.deckung;
