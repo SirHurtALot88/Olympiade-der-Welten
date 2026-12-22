@@ -5,6 +5,7 @@ import { computeSeasonEndContractTick } from "@/lib/contracts/contract-renewal-s
 import { guenstigGrenze, jahresRahmenFuer, waehleKaderSicherungVerlaengerungen } from "@/lib/contracts/kader-sicherung-verlaengerung";
 import type { GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
+import { stempleVorvertragNeuesSpiel } from "@/lib/resolve/vorvertrag";
 import {
   kaderSicherungAktivFuer,
   kaderSicherungFuer,
@@ -175,6 +176,27 @@ describe("kader-sicherung: Vertragsende bei leerer Kasse und 7 auslaufenden Vert
     const verlaengert = (ergebnis.gameState.seasonState.contractEvents ?? []).filter((e) => e.decisionReason === "kader_sicherung");
     expect(verlaengert.length).toBeGreaterThan(0);
     expect(verlaengert.every((e) => e.newLength === 1)).toBe(true);
+  });
+
+  it("wer per Vorvertrag woanders zugesagt hat, zaehlt nicht: gehalten werden andere bis zum Ziel 12", () => {
+    const save = krisenStand(true, 500);
+    const stand = save.gameState;
+    const extra = [0, 1, 2].map((i) => spieler(`x${i}`, 2, 8));
+    const zusagen = ["k5", "k6"].map((playerId, i) => ({
+      id: `vv-${i}`, seasonId: "season-2", playerId, vonTeamId: "N-N", zielTeamId: "klub-x", ausland: true, status: "zugesagt", gehalt: 2, laufzeit: 2, handgeld: null,
+    }));
+    const mitZusage = {
+      ...stand,
+      // Kasse tief im Minus: die Jahresrechnung traegt nichts, nur das Auffuellen bis 12 greift.
+      teams: stand.teams.map((t) => ({ ...t, cash: -1000 })),
+      players: [...stand.players, ...extra],
+      rosters: [...stand.rosters, ...extra.map((player) => ({ ...stand.rosters[5]!, id: `roster:N-N:${player.id}`, playerId: player.id }))],
+      schattenWelt: { teams: [{ id: "klub-x", k: "AUR", liga: 1, kasse: 100, spieler: [] }] },
+      seasonState: { ...stand.seasonState, vorvertraege: zusagen },
+    } as unknown as GameState;
+    const ergebnis = computeSeasonEndContractTick({ ...save, gameState: stempleVorvertragNeuesSpiel(mitZusage) });
+    expect(ergebnis.gameState.rosters.some((entry) => entry.playerId === "k5" || entry.playerId === "k6")).toBe(false);
+    expect(kaderGroesse(ergebnis.gameState)).toBe(12);
   });
 
   it("Jahresrechnung: feste Einnahmen + Kasse + normaler Kreditrahmen, ohne Prozentgrenze", () => {

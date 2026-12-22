@@ -42,6 +42,7 @@ import { kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-s
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import type { ContractStatus, GameState, Player } from "@/lib/data/olyDataTypes";
+import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
 import { isPlayerTransferBuyBlocked } from "@/lib/market/transfer-sold-cooldown";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { getTransferControlSettings } from "@/lib/ai/ki-delegierte-transfers";
@@ -378,8 +379,9 @@ async function runTeamCycle(input: {
     const gameState = save.gameState;
     const team = gameState.teams.find((entry) => entry.teamId === input.teamId);
     if (!team) return;
+    // Wer schon an ein anderes Team zugesagt ist (angenommenes Angebot), bleibt ausserhalb der Verkaufsrunde: sonst ginge er ohne Abloese an den Markt.
     const entries = organicRosterEntries(gameState, input.teamId).filter(
-      (entry) => !input.excludeSellPlayerIds.has(entry.player.id),
+      (entry) => !input.excludeSellPlayerIds.has(entry.player.id) && !hatZugesagtenWechsel(gameState, input.teamId, entry.player.id),
     );
     if (entries.length === 0) return;
     const identity = gameState.teamIdentities.find((entry) => entry.teamId === input.teamId);

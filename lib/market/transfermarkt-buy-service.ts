@@ -59,6 +59,11 @@ export type TransfermarktBuyParams = {
    */
   klubAbloese?: boolean;
   /**
+   * DIREKTKAUF BEIM AUSLANDSKLUB (22.12., `lib/market/ausland-direktkauf.ts`): der Spieler steht bei diesem Klub unter Vertrag. Der Kauf loest den Vertrag in EINEM Schreibvorgang
+   * (Klubkasse + bar gezahlte Abloese, Spieler raus, neuer Vertrag bei uns). Nur der Angebotsweg setzt das.
+   */
+  auslandKlubId?: string;
+  /**
    * ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): Kauf mit Anzahlung und Raten. `sofort` wird bei der Unterschrift bar gezahlt (Kasse, Transferverlauf `abloeseSofort`),
    * `saisonAnteil` ist der Teil, der in dieser Saison vom Topf abgeht (Anzahlung plus Rate dieser Saison) und gegen die Vorstandsfreigabe geprueft wird.
    * Der volle Preis bleibt `purchasePriceOverride`. Nur der Angebotsweg setzt das.

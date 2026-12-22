@@ -18,6 +18,7 @@
  *
  * Reine Funktionen; nichts hier fragt `process.env` (die Regel liefert `abloeseRatenAktivFuer`).
  */
+import { mitAuslandKasse } from "@/lib/market/ausland-direktkauf";
 import type { AbloeseRate, AbloeseRatenPlan, GameState } from "@/lib/data/olyDataTypes";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
@@ -391,11 +392,15 @@ export function bucheFaelligeAbloeseRaten(gameState: GameState, matchdayId: stri
     return { ...plan, raten };
   });
   if (!geaendert) return gameState;
-  return {
-    ...gameState,
-    teams: gameState.teams.map((team) => (delta.has(team.teamId) ? { ...team, cash: r2(team.cash + (delta.get(team.teamId) ?? 0)) } : team)),
-    seasonState: { ...gameState.seasonState, abloeseRatenPlaene: neu },
-  };
+  // Ein Auslandsklub als Verkaeufer (Direktkauf) steht nicht in `teams`; seine Rate geht in die Klubkasse.
+  return mitAuslandKasse(
+    {
+      ...gameState,
+      teams: gameState.teams.map((team) => (delta.has(team.teamId) ? { ...team, cash: r2(team.cash + (delta.get(team.teamId) ?? 0)) } : team)),
+      seasonState: { ...gameState.seasonState, abloeseRatenPlaene: neu },
+    },
+    delta,
+  );
 }
 
 /** Alle gebuchten Raten als flache Liste (fuer Kontoauszug, Kontobuch und Pruefung der Kasse). */

@@ -14,6 +14,8 @@
  *     faellt mit Grund weg. Ist das Fenster beim Anlegen schon offen, laeuft Antwort und Wechsel sofort danach (`fuehreAngeboteAus`).
  * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
  */
+import { vorvertragHandgeldReserviert, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
+import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
@@ -39,6 +41,7 @@ import { angebotLebt, angebotReserviert } from "@/lib/market/angebot-lesen";
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
 import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
+import { auslandVertragVon, istAuslandKlubId, sichtFuerSpieler, sichtFuerVerein, vereinsName } from "@/lib/market/ausland-direktkauf";
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -152,7 +155,8 @@ function preisFuerKaeufer(gameState: GameState, kaeuferTeamId: string, verkaeufe
 
 /** Antwortet die KI fuer dieses Team? KI-Teams immer, menschliche Teams nur mit Bereich Transfers = KI (`isBereichDelegiert`). */
 export function kiAntwortetFuer(gameState: GameState, teamId: string): boolean {
-  if (istKiTeam(gameState, teamId)) return true;
+  // Auslandsklubs verhandeln immer selbst.
+  if (istAuslandKlubId(teamId) || istKiTeam(gameState, teamId)) return true;
   return isBereichDelegiert(getTeamControlSettings(gameState, teamId), "transfers");
 }
 
@@ -195,6 +199,15 @@ export type AngebotAnlegenErgebnis =
   | { ok: true; gameState: GameState; angebot: AngebotVorgangRecord }
   | { ok: false; grund: AngebotAnlegenGrund };
 
+/**
+ * VORVERTRAG (22.12.): im letzten Vertragsjahr (oder nach einer Zusage) gibt es keine Abloese-Einigung mehr, der Weg ist der Vorvertrag.
+ * Ausnahme Auslandsklubs: dort kann der Mensch noch niemanden direkt ansprechen, das Gebot mit Abloese bleibt der einzige Weg.
+ */
+function nurNochAbloesefrei(gameState: GameState, roster: { playerId: string; teamId: string; contractLength?: number | null }): boolean {
+  if (istAuslandKlubId(roster.teamId)) return false;
+  return (roster.contractLength === 1 && vorvertragAktivFuer(gameState)) || vorvertragZugesagt(gameState, roster.playerId) != null;
+}
+
 /** Legt ein Angebot an. Rein. Der Betrag wird im Budget des Kaeufers reserviert (Kasse minus schon Reserviertes muss reichen). */
 export function legeAngebotAn(
   gameState: GameState,
@@ -204,7 +217,8 @@ export function legeAngebotAn(
   if (!isTransferBuyPhaseOpen(gameState) && naechstesKaufFenster(gameState) == null) return { ok: false, grund: "kein_fenster" };
   const kaeufer = gameState.teams.find((team) => team.teamId === input.kaeuferTeamId);
   if (!kaeufer) return { ok: false, grund: "team_unbekannt" };
-  const roster = gameState.rosters.find((eintrag) => eintrag.playerId === input.playerId);
+  // AUSLANDS-DIREKTKAUF: steht er bei einem Auslandsklub, ist dieser der Verkaeufer (Sicht nur zum Rechnen, gespeichert wird `gameState`).
+  const roster = sichtFuerSpieler(gameState, input.playerId).rosters.find((eintrag) => eintrag.playerId === input.playerId);
   const spieler = gameState.players.find((eintrag) => eintrag.id === input.playerId);
   if (!roster || !spieler) return { ok: false, grund: "spieler_nicht_im_kader" };
   if (roster.teamId === input.kaeuferTeamId) return { ok: false, grund: "eigenes_team" };
@@ -213,7 +227,7 @@ export function legeAngebotAn(
   const marktwert = marktwertFuer(gameState, spieler);
   if (marktwert > 0 && betrag > marktwert * ANGEBOT_MAX_VIELFACHES_MW) return { ok: false, grund: "betrag_zu_hoch" };
   const restSaisons = roster.contractLength ?? 0;
-  if (!(restSaisons > 0)) return { ok: false, grund: "vertrag_endet" };
+  if (!(restSaisons > 0) || nurNochAbloesefrei(gameState, roster)) return { ok: false, grund: "vertrag_endet" };
   if (getSoldPlayerSeasonBan({ gameState, playerId: input.playerId })) return { ok: false, grund: "player_sold_this_season_unavailable" };
   // VERHANDLUNG-GEDULD: ein Team, das die Verhandlung abgebrochen hat, spricht eine Weile nicht mit diesem Kaeufer.
   const verhandelt = verhandlungGeduldAktiv(gameState);
@@ -287,7 +301,7 @@ export function kaufReserviertGesamt(gameState: GameState, teamId: string): numb
   const vormerkungen = (gameState.seasonState.kaufVormerkungen ?? [])
     .filter((eintrag) => eintrag.teamId === teamId)
     .reduce((summe, eintrag) => summe + Math.max(0, eintrag.reserviert ?? 0), 0);
-  return vormerkungen + angebotReserviert(gameState, teamId);
+  return vormerkungen + angebotReserviert(gameState, teamId) + vorvertragHandgeldReserviert(gameState, teamId);
 }
 
 export type AngebotAenderungGrund =
@@ -495,6 +509,11 @@ export function kiKaeuferAntwortet(gameState: GameState, angebotId: string): { g
  */
 export type { VerhandlungsWunsch };
 
+/** Die Laufzeit, die der Spieler sich wuenscht: EINE Quelle fuer die Zeile am Gebot und das Spielergespraech. */
+export function laufzeitWunschAus(vorschau: Pick<ReturnType<typeof previewLocalTransfermarktBuy>, "laufzeitForderung" | "contractPreference" | "contractLength">): number {
+  return vorschau.laufzeitForderung?.wunsch ?? vorschau.contractPreference?.idealLength ?? vorschau.contractLength;
+}
+
 /**
  * S1 (21.12.): der Spieler im Angebotskasten. Was er bei diesem Wechsel wollen wuerde (Gehalt je Saison, Laufzeit, Handgeld) aus derselben Vorschau wie der echte Kauf (`previewLocalTransfermarktBuy`,
  * Standard-Konditionen, die der Wechsel im Fenster bucht), dazu die freie Kasse des Kaeufers und die Grenzen, die der Vorstand fuer diese Saison freigibt. Der Kasten rechnet damit die
@@ -517,6 +536,7 @@ export function angebotPaketFuer(
       purchasePriceOverride: richtpreis,
       purchasePriceOverrideReason: ANGEBOT_TRANSFER_QUELLE,
       klubAbloese: true,
+      ...(auslandVertragVon(gameState, playerId) ? { auslandKlubId: auslandVertragVon(gameState, playerId)!.klub.id } : {}),
       ...(localRunContext ? { localRunContext } : {}),
     });
     const gehalt = vorschau.gehaltMitKlausel ?? vorschau.salary ?? vorschau.expectedSalary;
@@ -527,7 +547,7 @@ export function angebotPaketFuer(
     const grenze = rahmen.gedeckelt ? rahmen.grenzeFuer(kader, 0, 0) : null;
     return {
       gehalt: runde(gehalt),
-      laufzeit: vorschau.contractLength,
+      laufzeit: laufzeitWunschAus(vorschau),
       handgeld: runde(vorschau.handgeld?.betrag ?? 0),
       handgeldKlasse: vorschau.handgeld?.klasse ?? null,
       kasseFrei: runde((kaeufer?.cash ?? 0) - kaufReserviertGesamt(gameState, kaeuferTeamId)),
@@ -569,9 +589,11 @@ export function verhandlungsWunschFuer(
   klauselnProbe: { klauseln: AngebotKlauseln | null | undefined; betrag?: number | null } | null = null,
 ): VerhandlungsWunsch {
   if (!verhandlungGeduldAktiv(gameState)) return { ok: false, grund: "regel_aus" };
+  gameState = sichtFuerSpieler(gameState, playerId); // Auslandsklub als Verkaeufer; diese Funktion liest nur
   const roster = gameState.rosters.find((eintrag) => eintrag.playerId === playerId);
   if (!roster) return { ok: false, grund: "spieler_nicht_im_kader" };
   if (roster.teamId === kaeuferTeamId) return { ok: false, grund: "eigenes_team" };
+  if (nurNochAbloesefrei(gameState, roster)) return { ok: false, grund: "vertrag_endet" };
   const stand = verhandlungsStandFuer(gameState, kaeuferTeamId, roster.teamId);
   if (stand.sperreRest > 0) return { ok: false, grund: "verhandlung_gesperrt", sperreRest: stand.sperreRest };
   const preis = preisFuerKaeufer(gameState, kaeuferTeamId, roster.teamId, playerId, saveId);
@@ -614,6 +636,9 @@ export function antwortDerVerkaeuferKi(
   mitbieter?: number;
   rivale?: boolean;
 } {
+  const sicht = sichtFuerVerein(gameState, angebot.verkaeuferTeamId);
+  if (sicht !== gameState) kvCache = null; // der Zwischenspeicher kennt den Klub nicht
+  gameState = sicht;
   // MEHR_WECHSEL (Chris 22.12.): ein Angebot klar ueber Marktwert nimmt ein KI-Verkaeufer an, auch wenn er den Spieler sonst nicht hergaebe; nur der Mindestkader schuetzt.
   if (angebotUeberWert(gameState, angebot)) return { status: "angenommen" };
   const preisOhneKlauseln = preisFuerKaeufer(gameState, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.playerId, saveId, kvCache, Boolean(angebot.tauschAbgangPlayerId));
@@ -720,7 +745,7 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
     let angebot = eintrag;
     // KI_KAEUFER (S6): Verkaeufer-KI und Kaeufer-KI antworten im Wechsel, bis jemand annimmt, abbricht oder ein Mensch dran ist (hoechstens `KI_RUNDEN_JE_DURCHGANG` Schritte).
     for (let schritt = 0; schritt < KI_RUNDEN_JE_DURCHGANG && angebotLebt(angebot); schritt += 1) {
-      const imKader = gameState.rosters.some((roster) => roster.teamId === angebot.verkaeuferTeamId && roster.playerId === angebot.playerId);
+      const imKader = sichtFuerVerein(gameState, angebot.verkaeuferTeamId).rosters.some((roster) => roster.teamId === angebot.verkaeuferTeamId && roster.playerId === angebot.playerId);
       let beantwortet = false;
       if (!imKader) {
         angebot = mitStatus(angebot, gameState, "verfallen", { grund: "spieler_nicht_mehr_im_kader" });
@@ -927,7 +952,7 @@ export function fuehreAngeboteAus(input: { saveId: string; persistence: Persiste
 
 function logZeile(gameState: GameState, angebot: AngebotVorgangRecord, e: AngebotAusfuehrung, laufend: number): GameLogEntry {
   const spieler = gameState.players.find((p) => p.id === angebot.playerId)?.name ?? "Spieler";
-  const von = gameState.teams.find((t) => t.teamId === angebot.verkaeuferTeamId)?.name ?? angebot.verkaeuferTeamId;
+  const von = vereinsName(gameState, angebot.verkaeuferTeamId);
   const nach = gameState.teams.find((t) => t.teamId === angebot.kaeuferTeamId)?.name ?? angebot.kaeuferTeamId;
   return {
     id: `angebot-log-${angebot.id}-${Date.now()}-${laufend}`,
@@ -985,13 +1010,16 @@ function fuehreEinsAus(
   const snapshot = vorher.gameState;
   const aktuell = (snapshot.seasonState.angebote ?? []).find((eintrag) => eintrag.id === angebot.id);
   if (!aktuell || aktuell.status !== "angenommen") return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "nicht_mehr_offen" };
-  const roster = snapshot.rosters.find((eintrag) => eintrag.teamId === angebot.verkaeuferTeamId && eintrag.playerId === angebot.playerId);
+  // AUSLANDS-DIREKTKAUF: beim Auslandsklub gibt es keinen Verkaufsweg, der Kauf selbst loest dort den Vertrag.
+  const ausland = istAuslandKlubId(angebot.verkaeuferTeamId) ? angebot.verkaeuferTeamId : null;
+  const sicht = sichtFuerVerein(snapshot, angebot.verkaeuferTeamId);
+  const roster = sicht.rosters.find((eintrag) => eintrag.teamId === angebot.verkaeuferTeamId && eintrag.playerId === angebot.playerId);
   if (!roster) {
     return { angebotId: angebot.id, ergebnis: "gescheitert", grund: genommen.has(angebot.playerId) ? "ueberboten" : "spieler_nicht_mehr_im_kader" };
   }
   const grenze = rosterMaxFuer(kaderPlusFuer(snapshot));
   if (kaderGroesse(snapshot, angebot.kaeuferTeamId) >= grenze && !aktuell.tauschAbgangPlayerId) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" };
-  if (kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= 0) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
+  if (kaderGroesse(sicht, angebot.verkaeuferTeamId) <= (ausland ? rosterMinFuer(kaderMinPlusFuer(snapshot)) : 0)) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
   // MEHR_WECHSEL: mehrere Verkaeufe im selben Fenster bringen einen KI-Klub nie unter den Mindestkader.
   if (mehrWechselAktivFuer(snapshot) && !aktuell.tauschAbgangPlayerId && istKiTeam(snapshot, angebot.verkaeuferTeamId) && kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= verkaeuferMindestKader(snapshot)) {
     return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
@@ -1006,9 +1034,9 @@ function fuehreEinsAus(
   const einig = verhandlungSpielerAktiv(snapshot) && aktuell.spieler?.phase === "einig" ? aktuell.spieler.einig ?? null : null;
   const spielerObjekt = einig ? snapshot.players.find((p) => p.id === angebot.playerId) ?? null : null;
   // VERHANDLUNG-KLAUSELN (S8): seine Forderung (Ausstiegsklausel, Einsatzpraemie) wirkt auf sein Gehalt: gewaehrt billiger, abgelehnt teurer (wie im Gespraech gezeigt).
-  const forderung = einig && verhandlungKlauselnAktiv(snapshot) ? spielerForderungFuer(snapshot, angebot.playerId, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.betrag) : null;
+  const forderung = einig && verhandlungKlauselnAktiv(snapshot) ? spielerForderungFuer(sicht, angebot.playerId, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.betrag) : null;
   try {
-    const verkauf = executeLocalTransfermarktSell({
+    const verkauf = ausland ? { activePlayerRemoved: true } : executeLocalTransfermarktSell({
       saveId: input.saveId,
       seasonId: snapshot.season.id,
       teamId: angebot.verkaeuferTeamId,
@@ -1019,7 +1047,7 @@ function fuehreEinsAus(
       idempotencyKey: `${schluessel}:verkauf`,
     });
     if (!verkauf.activePlayerRemoved) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "verkauf_nicht_moeglich" };
-    const tausch = fuehreTauschAbgangAus(input, aktuell, schluessel, roster.salary ?? 0);
+    const tausch = ausland ? { gehaltAbgang: 0 } : fuehreTauschAbgangAus(input, aktuell, schluessel, roster.salary ?? 0);
     const kauf = executeLocalTransfermarktBuy({
       saveId: input.saveId,
       seasonId: snapshot.season.id,
@@ -1030,6 +1058,7 @@ function fuehreEinsAus(
       purchasePriceOverride: preis,
       purchasePriceOverrideReason: ANGEBOT_TRANSFER_QUELLE,
       klubAbloese: true,
+      ...(ausland ? { auslandKlubId: ausland } : {}),
       ...(mitRaten ? { abloeseRaten: { sofort: zerlegung.sofort, saisonAnteil: zerlegung.dieseSaison } } : {}),
       ...(einig
         ? {

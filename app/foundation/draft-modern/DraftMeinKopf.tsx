@@ -90,6 +90,7 @@ export function GehaltsBudgetBlock({
   budget,
   onUmschichten,
   darfVerwalten = true,
+  pflichtPick = false,
 }: {
   gehaltPicks: number;
   topf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
@@ -98,6 +99,8 @@ export function GehaltsBudgetBlock({
   budget?: LigaDraftBudgetAnsicht | null;
   onUmschichten?: BudgetUmschichtFn | null;
   darfVerwalten?: boolean;
+  /** Noch unter dem Pflichtkader: der Vorstand sperrt diesen Pick nicht, auch wenn das Gehalt nicht mehr in den Topf passt. */
+  pflichtPick?: boolean;
 }) {
   const [entwurf, setEntwurf] = useState<number | null>(null);
   const [bitte, setBitte] = useState(false);
@@ -105,7 +108,7 @@ export function GehaltsBudgetBlock({
   const nach = gehaltKandidat != null ? (budget ? budget.gehalt.frei : topf.frei) - gehaltKandidat : null;
   const nachZeile =
     nach != null ? (
-      <div className="gz2" data-testid="draft-gehalt-nach"><span>frei nach Pick</span><b className={`t ${nach >= 0 ? "plus" : "minus"}`}>{nach >= 0 ? betragC(nach) : `reicht nicht · es fehlen ${betragC(-nach)}`}</b></div>
+      <div className="gz2" data-testid="draft-gehalt-nach"><span>frei nach Pick</span><b className={`t ${nach >= 0 ? "plus" : "minus"}`}>{nach >= 0 ? betragC(nach) : pflichtPick ? `${betragC(-nach)} drüber · Pflichtplatz, wählbar` : `reicht nicht · es fehlen ${betragC(-nach)}`}</b></div>
     ) : null;
   if (!budget) {
     const hinweis = topf.gedeckelt

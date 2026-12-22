@@ -100,6 +100,7 @@ export function useLigaDraft(input: {
   const busyRef = useRef(false);
   const roomRef = useRef(roomContext ?? null);
   const zaehler = useRef(0);
+  const ladenRef = useRef(0);
   useEffect(() => {
     roomRef.current = roomContext ?? null;
     ansichtRef.current = ansicht;
@@ -113,6 +114,7 @@ export function useLigaDraft(input: {
 
   const lade = useCallback(async () => {
     if (!saveId || saveId === "loading-save") return;
+    ladenRef.current += 1;
     try {
       const parameter = baueDraftLeseParameter({ saveId, teamId, roomContext: roomRef.current, vorschau: 12, verlauf: 0 });
       const antwort = await fetch(`/api/draft?${parameter.toString()}`, { cache: "no-store" });
@@ -124,8 +126,18 @@ export function useLigaDraft(input: {
       setGeladen(true);
     } catch {
       /* Netz weg: der nächste Takt versucht es wieder */
+    } finally {
+      ladenRef.current -= 1;
     }
   }, [saveId, teamId]);
+
+  /**
+   * Takt-Nachfrage (22.12., N12): nur, wenn keine Antwort mehr aussteht. Rechnet der Server langsamer als der Takt (beim
+   * Auto-Draft alle 300 ms), stauten sich sonst über hundert Anfragen, und der Browser lud danach sekundenlang keine Bilder.
+   */
+  const fragNach = useCallback(() => {
+    if (ladenRef.current === 0) void lade();
+  }, [lade]);
 
   const sende = useCallback(
     async (aktion: string, extra: Record<string, unknown> = {}): Promise<PostAntwort> => {
@@ -194,10 +206,10 @@ export function useLigaDraft(input: {
   useEffect(() => {
     if (!brauchtNachfrage({ geladen, status: ansicht?.status ?? null, taktet })) return undefined;
     const id = window.setInterval(() => {
-      if (!busyRef.current) void lade();
+      if (!busyRef.current) fragNach();
     }, NACHFRAGE_MS);
     return () => window.clearInterval(id);
-  }, [geladen, ansicht?.status, taktet, lade]);
+  }, [geladen, ansicht?.status, taktet, fragNach]);
 
   const stand = ansicht?.stand ?? -1;
   const naechsterIndex = mein?.picksBisZug ?? null;
@@ -249,9 +261,9 @@ export function useLigaDraft(input: {
     if (!hintergrund) return undefined;
     // 19.11.: 300 statt 1500 ms — der Vor-Lauf schreibt in grossen Happen (~1 s), die Seite soll jeden sofort zeigen und das Ende
     // ohne Wartezeit bemerken. Die Antwort ist klein (vorschau 6, verlauf 0).
-    const id = window.setInterval(() => void lade(), HINTERGRUND_NACHFRAGE_MS);
+    const id = window.setInterval(fragNach, HINTERGRUND_NACHFRAGE_MS);
     return () => window.clearInterval(id);
-  }, [hintergrund, lade]);
+  }, [hintergrund, fragNach]);
 
   const aktionen = useMemo(
     () => ({

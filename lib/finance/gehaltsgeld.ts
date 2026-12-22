@@ -38,7 +38,8 @@ const cent = (v: number) => Math.round(v * 100) / 100;
 
 export function gehaltsgeldAusStand(stand: VorstandBudgetStand, pflichtKader: number): Gehaltsgeld {
   const kp = stand.kaderpflicht;
-  const kaderZuschlag = stand.gedeckelt ? kp.zuschlagGehalt : 0;
+  // Festes Draft-Budget (22.12.): die Grenze enthaelt den Kaderplatz-Anteil fest, es gibt keinen schrumpfenden Zuschlag daneben.
+  const kaderZuschlag = stand.gedeckelt && !kp.draftFest ? kp.zuschlagGehalt : 0;
   const gebunden = stand.gehalt.ausgegeben;
   const budget = cent(stand.gehalt.gesamt - kaderZuschlag);
   const ueber = gebunden > budget + 0.005 ? cent(gebunden - budget) : 0;
@@ -53,9 +54,9 @@ export function gehaltsgeldAusStand(stand: VorstandBudgetStand, pflichtKader: nu
   if (ohneSperre) {
     if (ueberSatz) saetze.push(ueberSatz);
     saetze.push(
-      `Dein Kader hat ${kp.kaderIst} von ${pflichtKader} Pflichtspielern: bis dahin sperrt der Vorstand keinen Kauf${kaderZuschlag > 0.004 ? ` und plant ${c(kaderZuschlag)} zusätzliches Gehalt dafür ein` : ""}. Ab dem ${pflichtKader}. Spieler rechnet er neu, dann kann dieser Zuschlag wegfallen.`,
+      `Dein Kader hat ${kp.kaderIst} von ${pflichtKader} Pflichtspielern: bis dahin sperrt der Vorstand keinen Kauf${kaderZuschlag > 0.004 ? ` und plant ${c(kaderZuschlag)} zusätzliches Gehalt dafür ein` : ""}. ${kp.draftFest ? `Ab dem ${pflichtKader}. Spieler ist das Budget die Grenze.` : `Ab dem ${pflichtKader}. Spieler rechnet er neu, dann kann dieser Zuschlag wegfallen.`}`,
     );
-    kurz = `Bis zum ${pflichtKader}. Spieler ${kaderZuschlag > 0.004 ? `+${c(kaderZuschlag)} extra und ` : ""}kein Kauf gesperrt, danach rechnet der Vorstand neu.${ueber > 0 ? ` Ohne das ${c(ueber)} über Budget.` : ""}`;
+    kurz = `Bis zum ${pflichtKader}. Spieler ${kaderZuschlag > 0.004 ? `+${c(kaderZuschlag)} extra und ` : ""}kein Kauf gesperrt, danach ${kp.draftFest ? "gilt das Budget" : "rechnet der Vorstand neu"}.${ueber > 0 ? ` Ohne das ${c(ueber)} über Budget.` : ""}`;
   } else if (kaderZuschlag > 0.004) {
     if (ueberSatz) saetze.push(ueberSatz);
     saetze.push(`Für die Plätze bis zum Wunschkader (${kp.kaderIst} von ${kp.kaderOpt}) gibt der Vorstand trotzdem ${c(kaderZuschlag)} Gehalt nur für neue Spieler frei.`);
@@ -86,7 +87,7 @@ export function gehaltFreizumachen(stand: VorstandBudgetStand, pflichtKader: num
   if (!gg.gedeckelt || gg.ohneSperre || salary <= gg.frei + 1e-9) return 0;
   const kp = stand.kaderpflicht;
   let fehlt = salary + gg.gebunden - gg.budget;
-  const platzGeld = kp.bisOpt ? Math.max(0, kp.kaderOpt - kp.kaderIst) * kp.platzGehalt : 0;
+  const platzGeld = kp.bisOpt && !kp.draftFest ? Math.max(0, kp.kaderOpt - kp.kaderIst) * kp.platzGehalt : 0;
   if (kp.auffuellGrenze != null && salary <= platzGeld + 1e-9) fehlt = Math.min(fehlt, salary + gg.gebunden - kp.auffuellGrenze);
   return cent(Math.max(fehlt, 0));
 }
