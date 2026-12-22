@@ -984,7 +984,7 @@ button.fb-chip:hover {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 40;
+  z-index: var(--z-hover);
   box-sizing: border-box;
   border: 2px solid var(--bc-gold, #f0c35a);
   border-radius: 6px;
