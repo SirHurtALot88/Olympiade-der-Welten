@@ -72,8 +72,8 @@ describe("Beidseitige Klassen-Absicherung (Markup ↔ globals.css)", () => {
 });
 
 describe("Vor dem Start behauptet keine Wertung eine Reihenfolge", () => {
-  it("die Spieltags-Wertung rendert nur mit mindestens einer aufgedeckten Disziplin", () => {
-    expect(ARENA).toContain("matchdayPanel && (panelD1Revealed || panelD2Revealed) ?");
+  it("die Spieltags-Wertung rendert erst, wenn beide Disziplinen aufgedeckt sind (22.12.)", () => {
+    expect(ARENA).toContain("matchdayPanel && panelD1Revealed && (panelD2Revealed || !matchdayPanel.d2)");
   });
 
   it("ohne Wertung steht auf der BÜHNE der erklärende Platzhalter (VeloPendingRanking)", () => {

@@ -78,7 +78,7 @@ const FoundationBattleArenaHost = dynamic(ladeBattleArenaHost, {
 // Panel ohnehin sofort erscheinen soll — im Cache-Treffer-Fall bekäme der Spieler einen
 // echten Ladeframe direkt unter der Bühne zu sehen, den es vorher nicht gab. Das wäre ein
 // sichtbarer Rückschritt, deshalb bleibt dieser Import unverändert.
-import DisciplineStageSpieltagswertung from "@/app/foundation/discipline-stage/DisciplineStageSpieltagswertung";
+import SpieltagswertungKurz from "@/app/foundation/discipline-stage/SpieltagswertungKurz";
 import { saisonRangOffen } from "@/app/foundation/discipline-stage/spieltagswertung-zeilen";
 import { baueArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import type {
@@ -3161,6 +3161,24 @@ export default function DisciplineStageArena({
   const [advancing, setAdvancing] = useState(false);
   const advancingRef = useRef(false);
 
+  // SPIELTAGSWERTUNG (22.12.): EINE Seite nach der zweiten Disziplin. In der Arena-Vollflaeche geht sie von selbst auf, auf der
+  // klassischen Buehne erst per Knopf (sonst deckte sie das Ende der Aufdeckung zu). Geschlossen/geoeffnet gilt je Spieltag.
+  const [wertungWahl, setWertungWahl] = useState<{ matchdayId: string | null; offen: boolean } | null>(null);
+  const wertungVerfuegbar = Boolean(mode === "real" && preview && matchdayPanel && panelD1Revealed && (panelD2Revealed || !matchdayPanel.d2));
+  const wertungOffen = wertungVerfuegbar && (wertungWahl && wertungWahl.matchdayId === (matchdayId ?? null) ? wertungWahl.offen : battleModusArena && !devMode);
+  const [ergebnisWunsch, setErgebnisWunsch] = useState<{ disziplin: string; nummer: number } | null>(null);
+  const spieltagWeiter = useCallback(async () => {
+    if (arenaGuestLocked || advancingRef.current || !onAdvanceMatchday) return;
+    advancingRef.current = true;
+    setAdvancing(true);
+    try {
+      await onAdvanceMatchday();
+    } finally {
+      advancingRef.current = false;
+      setAdvancing(false);
+    }
+  }, [arenaGuestLocked, onAdvanceMatchday]);
+
   const ownTeam = model.teams.find((t) => t.isOwn);
   const ownRank = ownTeam ? model.teams.indexOf(ownTeam) + 1 : null;
 
@@ -3650,6 +3668,8 @@ export default function DisciplineStageArena({
               hud: battleArenaHudKontext,
               gebucht: battleArenaGebucht,
               weiter: weiterZuZweiter,
+              direktZumErgebnis: ergebnisWunsch?.disziplin === disciplineId ? ergebnisWunsch.nummer : null,
+              zurWertung: () => setWertungWahl({ matchdayId: matchdayId ?? null, offen: true }),
             }}
           />
           {gebuchtesBattleErgebnis && (disciplineEnded || battleArenaSieger) ? (
@@ -4098,50 +4118,52 @@ export default function DisciplineStageArena({
         </div>
       ) : null}
 
-      {/* Spieltags-Wertung NUR, wenn mindestens eine Disziplin aufgedeckt ist (S3/
-          Muster 3). Vorher rannte das Panel auch VOR dem Start leer durch: 32
-          Schloss-Zeilen plus ein „S-Rang", der bei 0 Punkten alphabetisch
-          durchnummeriert war und den ersten drei Teams des Alphabets Medaillen-
-          Optik gab. Ohne Wertung steht hier jetzt der erklärende Platzhalter —
-          eine leere Rangliste behauptet keine Reihenfolge.
-          Die Aufdeck-Logik selbst ist unverändert (panelD1Revealed/panelD2Revealed,
-          siehe Definition bei endedDisciplineIds). */}
-      {mode === "real" && preview && matchdayPanel && (panelD1Revealed || panelD2Revealed) ? (
-        <div style={{ marginTop: 14 }}>
-          <DisciplineStageSpieltagswertung
-            teamResults={matchdayPanel.teamResults}
-            standings={matchdayPanel.standings}
-            d1={matchdayPanel.d1}
-            d2={matchdayPanel.d2}
-            d1Revealed={panelD1Revealed}
-            d2Revealed={panelD2Revealed}
-            rangOffen={saisonRangOffen({
+      {/* Spieltagswertung erst, wenn BEIDE Disziplinen aufgedeckt sind (Chris, 22.12.): eine Seite, keine Zwischenfassung. */}
+      {wertungOffen && preview && matchdayPanel ? (
+        <SpieltagswertungKurz
+          gameState={gameState}
+          preview={preview}
+          matchdayId={matchdayId ?? ""}
+          eingabe={{
+            teamResults: matchdayPanel.teamResults,
+            standings: matchdayPanel.standings,
+            d1: matchdayPanel.d1,
+            d2: matchdayPanel.d2,
+            d1Revealed: panelD1Revealed,
+            d2Revealed: panelD2Revealed,
+            rangOffen: saisonRangOffen({
               teilweiseGebucht: Object.values(gameState.seasonState?.standings ?? {}).some((row) => matchdayId != null && row?.matchdayBaselineId === matchdayId),
               seiten: (["d1", "d2"] as const).map((seite) => ({
                 aufgedeckt: seite === "d1" ? panelD1Revealed : panelD2Revealed,
                 gewertet: scoringProgress?.[seite].scored ?? false,
                 buchung: commitStateByDiscipline[matchdayPanel[seite]?.disciplineId ?? ""] ?? null,
               })),
-            })}
-            teamMetaById={teamMetaById}
-            ownTeamId={ownTeamId}
-            onOpenTeam={(teamId) => openDrawerPinned({ kind: "team", teamId })}
-            onHoverTeam={previewTeam}
-            mutatorByTeam={matchdayPanel.mutatorByTeam}
-            modifierBaseByTeam={matchdayPanel.modifierBaseByTeam}
-            playersByTeam={matchdayPanel.playersByTeam}
-            modifiersByTeam={matchdayPanel.modifiersByTeam}
-            injuryMarksByTeam={matchdayInjuryMarks}
-            leagueByTeam={wertungsTeamInfo.leagueByTeam}
-            humanLabelByTeam={wertungsTeamInfo.humanLabelByTeam}
-          />
-        </div>
-      ) : mode === "real" ? (
+            }),
+            teamMetaById,
+            ownTeamId,
+            mutatorByTeam: matchdayPanel.mutatorByTeam,
+            playersByTeam: matchdayPanel.playersByTeam,
+            modifiersByTeam: matchdayPanel.modifiersByTeam,
+            leagueByTeam: wertungsTeamInfo.leagueByTeam,
+            humanLabelByTeam: wertungsTeamInfo.humanLabelByTeam,
+          }}
+          weiter={onAdvanceMatchday ? { onWeiter: () => void spieltagWeiter(), gesperrt: arenaGuestLocked, laeuft: advancing } : null}
+          onErgebnis={(id) => {
+            setWertungWahl({ matchdayId: matchdayId ?? null, offen: false });
+            setDisciplineId(id);
+            setErgebnisWunsch((alt) => ({ disziplin: id, nummer: (alt?.nummer ?? 0) + 1 }));
+            scrollArenaIntoView();
+          }}
+          onSchliessen={() => setWertungWahl({ matchdayId: matchdayId ?? null, offen: false })}
+          onTeam={(teamId) => openDrawerPinned({ kind: "team", teamId })}
+          tastaturGesperrt={drawerTarget != null}
+        />
+      ) : mode === "real" && !wertungVerfuegbar ? (
         <div style={{ marginTop: 14 }}>
           <VeloPendingRanking
             eyebrow="Spieltags-Wertung"
             title="Wertung folgt"
-            note="Die Wertung aller Teams erscheint mit dem ersten gewerteten Ergebnis — beide Disziplinen gemeinsam, Rang vor → nach dem Spieltag. Bis dahin steht hier bewusst keine Reihenfolge."
+            note="Die Wertung aller Teams erscheint, sobald beide Disziplinen gewertet sind. Bis dahin steht hier bewusst keine Reihenfolge."
             meta={`${leagueLineupReadiness.totalCount} Teams gemeldet · ${leagueLineupReadiness.readyCount} Taktiken bereit`}
             data-testid="arena-stage-pending-ranking"
           />
@@ -4374,6 +4396,21 @@ export default function DisciplineStageArena({
             }
             // Audit-Punkt 4: gleiche Sperre fuer den Spieltags-Abschluss.
             const finishLocked = arenaGuestLocked;
+            // Mit Spieltagswertung sitzt der EINE Weiter-Knopf oben auf ihr; hier fuehrt nur der Weg dorthin zurueck.
+            if (wertungVerfuegbar) {
+              return wertungOffen ? null : (
+                <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                  <button
+                    type="button"
+                    data-testid="spieltagswertung-oeffnen"
+                    onClick={() => setWertungWahl({ matchdayId: matchdayId ?? null, offen: true })}
+                    style={{ padding: "11px 22px", fontWeight: 800, fontSize: 14, border: 0, borderRadius: 10, cursor: "pointer", color: "var(--nl-ink)", background: "var(--nl-accent)" }}
+                  >
+                    Zur Spieltagswertung →
+                  </button>
+                </div>
+              );
+            }
             return onAdvanceMatchday ? (
               <div
                 className={finishLocked ? "nl-arena-phase-controls is-locked" : undefined}
@@ -4391,17 +4428,9 @@ export default function DisciplineStageArena({
                   data-testid="arena-finish-matchday"
                   disabled={advancing || finishLocked}
                   title={finishLocked ? "Der Host steuert die gemeinsame Anzeige" : undefined}
-                  onClick={async () => {
+                  onClick={() => {
                     if (finishLocked) return;
-                    if (advancingRef.current) return;
-                    advancingRef.current = true;
-                    setAdvancing(true);
-                    try {
-                      await onAdvanceMatchday();
-                    } finally {
-                      advancingRef.current = false;
-                      setAdvancing(false);
-                    }
+                    void spieltagWeiter();
                   }}
                   style={{
                     padding: "11px 22px",

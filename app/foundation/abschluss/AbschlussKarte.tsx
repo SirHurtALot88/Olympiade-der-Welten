@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useAbschlussBewertung } from "@/app/foundation/abschluss/AbschlussBewertungen";
 import AbschlussNetz from "@/app/foundation/abschluss/AbschlussNetz";
+import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
 import { SpanneKaestchen } from "@/app/foundation/spielerprofil/stufen-anzeige";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { betragC } from "@/app/foundation/transfermarkt-modern/tm-format";
@@ -52,7 +53,7 @@ export function AbschlussProfilKarte({ profil }: { profil: AbschlussProfil }) {
           </Wert>
           {profil.staerke ? (
             <Wert titel="Stärke">
-              <SpanneKaestchen spanne={{ ...profil.staerke, exakt: profil.staerke.von === profil.staerke.bis }} skala="fest" feld={undefined} feldName="Fest 0 bis 100" />
+              <SpanneKaestchen spanne={{ ...profil.staerke, exakt: profil.staerke.von === profil.staerke.bis }} skala="liga" feld={bewertung.staerkeFeld} feldName="Liga" />
             </Wert>
           ) : null}
           <Wert titel="PPs">
@@ -135,9 +136,12 @@ export function AbschlussKarte({
         <i aria-hidden>→</i>
         <span>{ansicht.klubNach}</span>
       </div>
+      {/* Über den Zahlen, damit er ohne Scrollen zu sehen ist. */}
+      <ApronHinweis warnung={ansicht.apron} />
       <div className="abk-fakten">
         <Zeile
-          was={verkauf ? "Du bekommst" : "Ablöse"}
+          // Vereinslose mit Preis gibt es nur in laufenden Spielen mit der alten Regel; Wortlaut wie im Verhandlungstisch.
+          was={verkauf ? "Du bekommst" : ansicht.klubVon === "vereinslos" && ansicht.abloese > 0 ? "Ablöse = Marktwert" : "Ablöse"}
           wert={ansicht.abloese > 0 ? `${betragC(ansicht.abloese)}${ansicht.zahlweise && /Rate/.test(ansicht.zahlweise) ? ` (${ansicht.zahlweise})` : ""}` : "ablösefrei"}
           ton={verkauf ? "plus" : undefined}
         />
