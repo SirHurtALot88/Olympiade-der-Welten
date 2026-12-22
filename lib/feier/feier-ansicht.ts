@@ -203,7 +203,12 @@ function zeilenLive(gameState: GameState, seasonId: string): { zeilen: Rueckblic
         kader.length > 0
           ? rundung(
               kader.reduce(
-                (summe, r) => summe + (resolvePlayerEconomyContract({ player: spielerNachId.get(r.playerId) ?? null, rosterEntry: r }).marketValue ?? 0),
+                (summe, r) =>
+                  summe +
+                  // Dieselbe Zahl wie in Kopfzeile und Teamkarten: der gezeigte Marktwert, sonst der Kontraktwert.
+                  (spielerNachId.get(r.playerId)?.marktwertAnzeige?.von ??
+                    resolvePlayerEconomyContract({ player: spielerNachId.get(r.playerId) ?? null, rosterEntry: r }).marketValue ??
+                    0),
                 0,
               ),
             )

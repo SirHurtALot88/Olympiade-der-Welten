@@ -38,7 +38,8 @@
  * dort eine Begründung mitsteht („weil ich ja real in S1 verkaufe und die anderen teams beim
  * saisonübergang") und weil es die Regel ist, die im Code schon dokumentiert war. Was in der
  * S1-Ansicht wie „die Verkäufe der anderen" aussieht, sind die 96 `contract_exit`-Zeilen —
- * auslaufende und aufgelöste Verträge, keine Verkäufe. Sie bleiben, wo sie sind.
+ * auslaufende und aufgelöste Verträge. Seit 22.12. (Fehler-Rundgang 3, W2) gehören auch sie ins Fenster der Folgesaison,
+ * sonst stand im „Fenster vor Saison 2" „Abgänge: 0".
  */
 import { describe, expect, it } from "vitest";
 
@@ -135,21 +136,20 @@ describe("Der Saisonfilter der Transferhistorie schneidet nach dem Fenster", () 
     expect(ausgabe("season-1").kaeufe).toBe(5);
   });
 
-  it("auslaufende Verträge bleiben bei ihrer Saison", () => {
-    // Gleicher Spieltag wie die Verkäufe, aber `phase: "contract_renewal"`. Ein auslaufender
-    // Vertrag ist kein Transfer und erzeugt keine Einnahme.
-    expect(fensterSaison("exit-0")).toBe("season-1");
-    expect(ausgabe("season-1").exits).toBe(4);
-    expect(ausgabe("season-2").exits).toBe(0);
+  it("auslaufende Verträge vom Saisonende wandern mit ins Fenster der Folgesaison", () => {
+    // Gleicher Spieltag wie die Verkäufe, `phase: "contract_renewal"`. In die Transferbilanz zählen sie nicht.
+    expect(fensterSaison("exit-0")).toBe("season-2");
+    expect(ausgabe("season-1").exits).toBe(0);
+    expect(ausgabe("season-2").exits).toBe(4);
   });
 
-  it("die Saison-1-Ansicht verliert genau diese drei Zeilen — nichts sonst", () => {
+  it("die Saison-1-Ansicht verliert genau die Abschlusszeilen — nichts sonst", () => {
     // Die Gegenrichtung: der Eingriff darf nicht mehr wegnehmen, als er verschiebt.
     const alt = ausgabeAlt("season-1");
     const neu = ausgabe("season-1");
     expect(alt.verkaeufe - neu.verkaeufe).toBe(3);
     expect(neu.kaeufe).toBe(alt.kaeufe);
-    expect(neu.exits).toBe(alt.exits);
+    expect(alt.exits - neu.exits).toBe(4);
   });
 
   it("kein Eintrag geht verloren und keiner erscheint doppelt", () => {

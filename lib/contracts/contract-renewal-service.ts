@@ -201,6 +201,8 @@ export type ContractActionPreview = {
   action: ContractRenewalAction;
   confirmToken: string;
   negotiationPreview: ContractNegotiationPreview | null;
+  /** Nur bei `release`: die Abloese, die die Freigabe bucht (`buildContractExitValue`, gezeigt = gebucht); 0 = ablösefrei. */
+  exitValue?: number | null;
   morale: ContractRenewalPreviewRow["morale"];
   moraleAdjustedExpectedSalary: number | null;
   /** Vertragswert-Anzeige (Stempel `vertragsPlan`): Erwartung besser/gleich/schlechter und Formkarten-Beitrag (eigener Spieler: gescoutet). */
@@ -2488,6 +2490,7 @@ export function previewContractRenewalAction(input: {
     action: input.action,
     confirmToken: buildContractActionToken(input),
     negotiationPreview,
+    ...(input.action === "release" ? { exitValue: buildContractExitValue(input.save.gameState, player, rosterEntry).exitValue } : {}),
     morale: morale
       ? {
           morale: morale.morale,

@@ -6,7 +6,6 @@ import type { TeamObjectiveOverview } from "@/lib/board/team-season-objectives-s
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { resolvePlayerDisciplinePoints } from "@/lib/foundation/discipline-points-source";
-import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import {
   buildSeasonDisciplinePlayerCountDisplayMap,
@@ -460,12 +459,13 @@ export function useFoundationCrossTabTeamsRoster(input: {
         continue;
       }
       for (const team of eintrag.teams) {
-        addiere(team.teamId, teamPpAusSaison(eintrag, team.teamId) ?? team.disciplinePoints);
+        // Nie die Tabellenpunkte als Ersatz: eine Saison ohne Spielerzeilen zählt nicht mit.
+        addiere(team.teamId, teamPpAusSaison(eintrag, team.teamId));
       }
     }
     for (const zeile of liveSeasonStandRows) {
       const ausSpielern = input.seasonPointsLedger?.teamSummariesByTeamId.get(zeile.teamId)?.playerDerivedTotal ?? 0;
-      addiere(zeile.teamId, ausSpielern > 0 ? Math.round(ausSpielern * 10) / 10 : zeile.ppsTotal);
+      addiere(zeile.teamId, Math.round(ausSpielern * 10) / 10);
     }
 
     const rangfolge = [...summen.entries()].sort((links, rechts) => rechts[1] - links[1]);
@@ -672,7 +672,7 @@ export function useFoundationCrossTabTeamsRoster(input: {
               leagueTier: historicalLeagueTierOf(eintrag.seasonId, team.teamId),
               rank: teamEintrag.rank,
               points: teamEintrag.points,
-              pps: teamPpAusSaison(eintrag, team.teamId) ?? teamEintrag.disciplinePoints,
+              pps: teamPpAusSaison(eintrag, team.teamId),
               ppPow: teamEintrag.disciplinePointsByArea.pow,
               ppSpe: teamEintrag.disciplinePointsByArea.spe,
               ppMen: teamEintrag.disciplinePointsByArea.men,
@@ -766,7 +766,7 @@ export function useFoundationCrossTabTeamsRoster(input: {
             leagueTier: historicalLeagueTierOf(snapshot.seasonId, team.teamId),
             rank: teamSnapshot.rank ?? null,
             points: teamSnapshot.points ?? null,
-            pps: teamPpAusSaison(allTimePpsByTeamId.historieJeSaison.get(snapshot.seasonId) ?? { players: [] }, team.teamId) ?? teamSnapshot.disciplinePoints ?? null,
+            pps: teamPpAusSaison(allTimePpsByTeamId.historieJeSaison.get(snapshot.seasonId) ?? { players: [] }, team.teamId),
             ppPow: resolveSeasonDisciplineAreaTotal(disciplineValues, "pow", areaPoints.pow),
             ppSpe: resolveSeasonDisciplineAreaTotal(disciplineValues, "spe", areaPoints.spe),
             ppMen: resolveSeasonDisciplineAreaTotal(disciplineValues, "men", areaPoints.men),
@@ -846,11 +846,7 @@ export function useFoundationCrossTabTeamsRoster(input: {
         leagueTier: historicalLeagueTierOf(input.gameState.season.id, team.teamId),
         rank: liveSeasonOverviewRow?.rank ?? null,
         points: liveSeasonOverviewRow?.points ?? null,
-        pps:
-          (currentTeamPointsSummary?.playerDerivedTotal ?? 0) > 0
-            ? roundViewNumber(currentTeamPointsSummary!.playerDerivedTotal!, 1)
-            : liveSeasonOverviewRow?.ppsTotal ??
-              (currentTeamPointsSummary?.totalPoints != null ? roundViewNumber(currentTeamPointsSummary.totalPoints, 1) : null),
+        pps: currentTeamPointsSummary?.playerDerivedTotal != null ? roundViewNumber(currentTeamPointsSummary.playerDerivedTotal, 1) : null,
         ppPow: resolveSeasonDisciplineAreaTotal(
           liveSeasonOverviewRow?.disciplineValues,
           "pow",
@@ -1103,8 +1099,7 @@ export function useFoundationCrossTabTeamsRoster(input: {
           if ((entry.contractLength ?? 0) <= 1) {
             issueTags.push("läuft aus");
           }
-          const economy = resolvePlayerEconomyContract({ playerId: player.id, player, rosterEntry: entry });
-          const marketValue = economy.marketValue;
+          const marketValue = getRosterEntryDisplayMarketValue(entry, player);
           const marketValueDelta = getPlayerDisplayMarketValueDelta(player, entry, input.gameState);
           const sale = saleByPlayerId.get(player.id) ?? null;
           // VK nur fuer eigene Spieler (Marktwert ist exakt sichtbar, der VK gilt fuer das eigene Team);
@@ -1112,7 +1107,7 @@ export function useFoundationCrossTabTeamsRoster(input: {
           const vkSichtbar = false; // VK entfaellt in der Oberflaeche (Chris 21.12.)
           const saleValue = vkSichtbar ? sale?.exitValue ?? null : null;
           // Basis des Aufschlags ist `marketValueAtExit` (der Marktwert, gegen den der
-          // Verkaufsfaktor gerechnet hat), nicht `economy.marketValue` — sonst stünde in der
+          // Verkaufsfaktor gerechnet hat), nicht der Karten-Marktwert — sonst stünde in der
           // Differenz auch noch der Unterschied zwischen zwei Marktwert-Quellen.
           const saleValueVsMarketValue =
             saleValue != null && sale?.marketValueAtExit != null

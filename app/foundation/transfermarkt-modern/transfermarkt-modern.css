@@ -665,6 +665,14 @@
 .tmk :is(.pan, #l-ich, #m-fokus, #v-fokus) .buehne-f.mit-bild .por { right: calc(1.2 * var(--u)); bottom: 3cqh; top: auto; height: 94cqh; width: 75cqh; object-fit: cover; object-position: center 12%; border-radius: calc(.3 * var(--u)); box-shadow: 0 calc(.4 * var(--u)) calc(1 * var(--u)) rgba(0, 0, 0, .6); z-index: 1; }
 .tmk :is(.pan, #l-ich, #m-fokus, #v-fokus) .buehne-f.mit-bild .fig.klein { right: calc(1.2 * var(--u) + 72cqh); left: auto; bottom: 3cqh; height: 44cqh; width: 44cqh; z-index: 2; }
 .tmk :is(.pan, #l-ich, #m-fokus, #v-fokus) .buehne-f.mit-bild .txt { right: calc(1.2 * var(--u) + 118cqh); }
+/* Kopf lesbar (22.12.): dunkler Grund hinter Schildchen und Klassen-Abzeichen, Potenzial neben „Profil“ statt darunter, ohne Pixel-Figur mehr Platz für den Text. */
+.tmk .buehne-f.mit-bild::before { background: linear-gradient(180deg, rgba(6,8,12,.35) 0%, rgba(6,8,12,.2) 45%, rgba(6,8,12,.92) 100%), linear-gradient(90deg, rgba(6,8,12,.9) 0%, rgba(6,8,12,.72) 52%, transparent 74%); }
+.tmk .buehne-f.mit-bild .ov { max-width: calc(100% - 2.6 * var(--u) - 75cqh); }
+.tmk .buehne-f.mit-bild .ov .tag, .tmk .buehne-f.mit-bild .pf { background-color: rgba(6, 8, 12, .85); }
+.tmk .buehne-f.mit-bild .txt em [data-testid="klasse-farbe"] { box-shadow: inset 0 0 0 3em rgba(6, 8, 12, .72); }
+.tmk .buehne-f.mit-bild .txt em { letter-spacing: .08em; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
+.tmk .buehne-f.klickbar .gr { left: calc(5.6 * var(--u)); }
+.tmk :is(.pan, #l-ich, #m-fokus, #v-fokus) .buehne-f.mit-bild:not(:has(.fig.klein)) .txt { right: calc(2 * var(--u) + 75cqh); }
 
 .tmk .ks-leiste { display: flex; align-items: center; gap: calc(.5 * var(--u)); padding: calc(.2 * var(--u)) calc(.8 * var(--u)) calc(.25 * var(--u)); flex: none; }
 .tmk .kg { font-size: calc(.78 * var(--u)); }
@@ -748,6 +756,9 @@
 .tmk .mz .team b{font-weight:600}
 .tmk .mz .team i{font-style:normal;color:var(--leise)}
 .tmk .mz .team{display:flex;flex-direction:column;justify-content:center}
+/* Lange Teamnamen brechen in zwei Zeilen um statt „Terrible Teach…“; in der schmalen Liste zusätzlich engere Spaltenabstände. */
+.tmk .mz .team b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;line-height:1.05;overflow-wrap:anywhere}
+.tmk .mt.sl.sl.eng .mz{gap:calc(.35 * var(--u))}
 .tmk .mz .team .vt{display:block;overflow:hidden;text-overflow:ellipsis;font-size:calc(.7 * var(--u));color:var(--stumm);font-variant-numeric:tabular-nums}
 .tmk .mz .team .vt.aus{color:var(--acht);font-weight:600}
 .tmk .mz .team .vt.frei{color:var(--leise);font-style:italic}

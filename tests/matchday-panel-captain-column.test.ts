@@ -86,7 +86,7 @@ describe("Spieltags-Wertung: Captain als eigene Spalte", () => {
    * würde behaupten, der Captain habe nichts bewirkt — dabei stand oft gar keiner in der Diszi.
    */
   it("zeigt einen Strich statt einer 0, wenn kein Captain gesetzt war", () => {
-    expect(PANEL).toContain('"Kein Captain in den aufgedeckten Disziplinen"');
+    expect(PANEL).toContain('"Kein Kapitän in den aufgedeckten Disziplinen"');
     // Bewusst ohne Einrückung im Muster: die exakte Formatierung ist Sache des Formatierers,
     // die Aussage ist "unter der Schwelle steht ein Strich, keine 0".
     expect(PANEL.replace(/\s+/g, " ")).toContain("Math.abs(row.captainPp) < 0.05 ? \"–\"");
