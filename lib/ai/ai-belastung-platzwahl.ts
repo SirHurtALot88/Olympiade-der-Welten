@@ -14,6 +14,9 @@
  * Buchung (`berechneEinsatzLast`). Mit dem kleinen Gewicht (0,25) kostet ein Punkt Platzwert so viel
  * wie vier Punkte Last — die Resistenz entscheidet nur, wo der Platzwert fast gleich ist.
  *
+ * Mit der Regel `kiKraefte` (22.12., `lib/ai/ki-kraefte-schonen.ts`) kommen je Spieler Kosten für das Verletzungsrisiko dazu (`lastKosten`): Müde bekommen
+ * die leichten Plätze, auch wenn das ein paar Punkte kostet.
+ *
  * Unter der alten Regel wird diese Funktion nicht gerufen: die laufende Saison bestehender Spielstände
  * bleibt bit-identisch.
  */
@@ -34,6 +37,8 @@ export type PlatzwahlSpieler = {
   attributeStats: PlayerAttributeSheetStats | null | undefined;
   /** Trait-Multiplikator der Last (`getPlayerFatigueLoadMultiplier`), 1 ohne Traits. */
   lastFaktor: number;
+  /** Zusätzliche Kosten einer Last in Stärkepunkten (Regel `kiKraefte`); fehlt = keine. */
+  lastKosten?: (last: number) => number;
 };
 
 /** Wert eines Spielers auf einem Platz für die KI: Rollen-Aufschlag minus gewichtete Last (Einsatz „Normal“). */
@@ -63,7 +68,7 @@ export function kiPlatzwert(input: {
     },
   });
   const gewicht = input.lastGewicht ?? BELASTUNG_KI_LASTGEWICHT;
-  return { wert: rollenAufschlag - gewicht * last, rollenAufschlag, last };
+  return { wert: rollenAufschlag - gewicht * last - (input.spieler.lastKosten?.(last) ?? 0), rollenAufschlag, last };
 }
 
 function permutationen(n: number): number[][] {

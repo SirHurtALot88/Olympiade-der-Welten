@@ -19,13 +19,17 @@ import { seededFormJitter } from "@/lib/lineups/legacy-lineup-modifiers";
 import { scoreLegacyLineupDisciplineSide } from "@/lib/lineups/legacy-score-engine";
 import type { DisciplineSide, LegacyLineupEntryInput, LegacyLineupLoadedContext } from "@/lib/lineups/legacy-lineup-types";
 import { validateLegacyLineupContext } from "@/lib/lineups/legacy-lineup-validator";
-import { ordneSpielerAufPlaetze } from "@/lib/ai/ai-belastung-platzwahl";
+import { kiPlatzwert, ordneSpielerAufPlaetze } from "@/lib/ai/ai-belastung-platzwahl";
+import { KI_KRAEFTE, kiErschoepfungsVorschau, kiManagerGuete, kiRisikoKosten } from "@/lib/ai/ki-kraefte-schonen";
 import {
   istTauschEignungsverlustKlein,
   KI_TAUSCH_MIN_FRISCHE_VORTEIL,
   KI_TAUSCH_STARTER_FATIGUE,
 } from "@/lib/ai/ki-schonung-reha-regeln";
 import { belastungsRegelFuer } from "@/lib/fatigue/belastung-regel-stempel";
+import { projiziereEinsatzErschoepfung } from "@/lib/fatigue/belastung-regel";
+import { resolveSlotRolesForDiscipline } from "@/lib/lineups/matchday-slot-roles";
+import { kiKraefteAktivFuer } from "@/lib/resolve/ki-kraefte";
 import { MATCHDAY_FATIGUE_LOAD } from "@/lib/fatigue/fatigue-injury-service";
 import { getPlayerFatigueLoadMultiplier } from "@/lib/traits/cosmetic-trait-soft-effects";
 
@@ -722,8 +726,11 @@ export function ordneKiSpielerAufPlaetze(input: {
   slotCount: number;
   playerIds: readonly string[];
   platzNummern?: readonly number[];
+  /** Seitengewicht der Disziplin (Regel `kiKraefte`: in der wichtigeren Disziplin zählt die Stärke mehr). */
+  wichtigkeit?: number;
 }): string[] {
   const rosterById = new Map((input.context.rosterPlayers ?? []).map((player) => [player.id, player] as const));
+  const kostenFuer = kiKraefteKosten(input.context, input.wichtigkeit ?? 1);
   return ordneSpielerAufPlaetze({
     disciplineId: input.disciplineId,
     disciplineName: getDisciplineName(input.context, input.disciplineId),
@@ -739,9 +746,74 @@ export function ordneKiSpielerAufPlaetze(input: {
           traitsPositive: roster?.traitsPositive ?? [],
           traitsNegative: roster?.traitsNegative ?? [],
         }),
+        lastKosten: kostenFuer?.(playerId),
       };
     }),
   });
+}
+
+/** Regel `kiKraefte`: je Spieler die Risiko-Kosten einer Last, sonst `null` (dann nur das feste 0,25 × Last). */
+function kiKraefteKosten(context: LegacyLineupLoadedContext, wichtigkeit: number): ((playerId: string) => (last: number) => number) | null {
+  const gameState = context.gameState;
+  if (!gameState || !kiKraefteAktivFuer(gameState, context.matchdayId)) return null;
+  const spieltageGesamt = gameState.season?.matchdayIds?.length ?? 20;
+  const spieltag = Math.max(1, (gameState.season?.matchdayIds?.indexOf(context.matchdayId) ?? -1) + 1);
+  const managerGuete = kiManagerGuete(gameState, context.teamId);
+  return (playerId) =>
+    kiRisikoKosten({
+      heute: getRosterHealth(context, playerId).fatigue,
+      aktiveErholung: context.rosterPlayers?.find((entry) => entry.id === playerId)?.belastungsBasis?.aktiveErholung ?? 0,
+      vorschau: kiErschoepfungsVorschau(gameState, playerId),
+      spieltag,
+      spieltageGesamt,
+      wichtigkeit,
+      managerGuete,
+    });
+}
+
+/**
+ * „Erst umstellen, dann ersetzen“ (Chris 22.12.): Plätze der Seite mit den heute Gewählten neu verteilen; reicht das (der Müde geht mit höchstens
+ * `umstellenReichtBis` Erschöpfung aus dem Spieltag), wird er nicht gegen die Bank getauscht.
+ */
+function umstellenReicht(input: {
+  context: LegacyLineupLoadedContext;
+  disciplineId: string;
+  slotCount: number;
+  gewaehlt: readonly string[];
+  starterId: string;
+  starterFatigue: number;
+  wichtigkeit: number;
+}): boolean {
+  if (input.gewaehlt.length < 2 || !kiKraefteAktivFuer(input.context.gameState, input.context.matchdayId)) return false;
+  const reihe = ordneKiSpielerAufPlaetze({
+    context: input.context,
+    disciplineId: input.disciplineId,
+    slotCount: input.slotCount,
+    playerIds: input.gewaehlt,
+    wichtigkeit: input.wichtigkeit,
+  });
+  const role = resolveSlotRolesForDiscipline(
+    input.disciplineId,
+    getDisciplineName(input.context, input.disciplineId),
+    Math.max(input.slotCount, reihe.length),
+  )[reihe.indexOf(input.starterId)];
+  const roster = input.context.rosterPlayers?.find((entry) => entry.id === input.starterId);
+  if (!role || !roster) return false;
+  const { last } = kiPlatzwert({
+    role,
+    altGrundlast: MATCHDAY_FATIGUE_LOAD,
+    spieler: {
+      playerId: input.starterId,
+      attributeStats: roster.attributeStats ?? null,
+      lastFaktor: getPlayerFatigueLoadMultiplier({ traitsPositive: roster.traitsPositive ?? [], traitsNegative: roster.traitsNegative ?? [] }),
+    },
+  });
+  const danach = projiziereEinsatzErschoepfung({
+    aktuelleFatigue: input.starterFatigue,
+    last,
+    aktiveErholung: roster.belastungsBasis?.aktiveErholung ?? 0,
+  });
+  return danach <= KI_KRAEFTE.umstellenReichtBis;
 }
 
 /**
@@ -754,13 +826,16 @@ export function ordneKiSpielerAufPlaetze(input: {
  * `KI_TAUSCH_MAX_EIGNUNGSVERLUST_ANTEIL` unter der des Starters liegt. Getauscht wird nur gegen Spieler, die an diesem
  * Spieltag auf keiner Seite stehen (kein Dreieckstausch), der Muedeste zuerst. Aendert die Zuteilung in place.
  *
- * Belastungsregel v2 (`ordneKiSpielerAufPlaetze`) laeuft danach unveraendert ueber die gewaehlten Spieler.
+ * Belastungsregel v2 (`ordneKiSpielerAufPlaetze`) laeuft danach unveraendert ueber die gewaehlten Spieler. Regel `kiKraefte`: erst umstellen, dann ersetzen
+ * (`umstellenReicht`).
  */
 function tauscheMuedeStarterGegenFrischeren(input: {
   context: LegacyLineupLoadedContext;
   allocation: { d1: string[]; d2: string[] };
   candidateByPlayerId: Map<string, { playerId: string; d1: SideCandidate | null; d2: SideCandidate | null }>;
   sides: Array<{ side: "d1" | "d2"; plan: SideAllocationPlan }>;
+  /** Nur unter Belastungsregel v2 (sonst gibt es keine Plätze mit verschiedener Last). */
+  belastungsKontext: LegacyLineupLoadedContext | null;
 }): number {
   const { allocation, candidateByPlayerId } = input;
   const eingesetzt = new Set([...allocation.d1, ...allocation.d2]);
@@ -775,6 +850,19 @@ function tauscheMuedeStarterGegenFrischeren(input: {
     for (const starter of nachMuedigkeit) {
       const starterKandidat = candidateByPlayerId.get(starter.playerId)?.[side];
       if (!starterKandidat || !starterKandidat.hasScore) continue;
+      if (
+        input.belastungsKontext &&
+        umstellenReicht({
+          context: input.belastungsKontext,
+          disciplineId: plan.disciplineId,
+          slotCount: plan.playerCount,
+          gewaehlt,
+          starterId: starter.playerId,
+          starterFatigue: starter.fatigue,
+          wichtigkeit: plan.weight,
+        })
+      )
+        continue;
       let bester: SideCandidate | null = null;
       for (const [playerId, kandidat] of candidateByPlayerId) {
         if (eingesetzt.has(playerId)) continue;
@@ -839,6 +927,7 @@ function buildSideResult(input: {
       disciplineId,
       slotCount: plan.playerCount,
       playerIds: picked.map((player) => player.playerId),
+      wichtigkeit: plan.weight,
     });
     const byId = new Map(picked.map((player) => [player.playerId, player] as const));
     picked.splice(0, picked.length, ...reihenfolge.map((id) => byId.get(id)!));
@@ -928,8 +1017,12 @@ export function buildAiLegacyLineupSuggestion(context: LegacyLineupLoadedContext
   });
 
   const candidateByPlayerId = new Map(allocationPlayers.map((player) => [player.playerId, player]));
+  // Belastungsregel v2 (Saison-Stempel): die KI kennt die Resistenz. Alte Regel: null, alles wie bisher.
+  const belastungsRegel = context.belastungsRegel ?? (context.gameState ? belastungsRegelFuer(context.gameState) : "alt");
+  const belastungsKontext = belastungsRegel === "v2" ? context : null;
   // R3 (KI-Schonung 21.11.): muede Starter gegen frischeren Ersatz tauschen, wenn die Eignung kaum leidet.
   tauscheMuedeStarterGegenFrischeren({
+    belastungsKontext,
     context,
     allocation,
     candidateByPlayerId,
@@ -938,9 +1031,6 @@ export function buildAiLegacyLineupSuggestion(context: LegacyLineupLoadedContext
       { side: "d2", plan: d2Plan },
     ],
   });
-  // Belastungsregel v2 (Saison-Stempel): die KI kennt die Resistenz. Alte Regel: null, alles wie bisher.
-  const belastungsRegel = context.belastungsRegel ?? (context.gameState ? belastungsRegelFuer(context.gameState) : "alt");
-  const belastungsKontext = belastungsRegel === "v2" ? context : null;
   const d1 = buildSideResult({
     plan: d1Plan,
     pickedCandidates: allocation.d1
