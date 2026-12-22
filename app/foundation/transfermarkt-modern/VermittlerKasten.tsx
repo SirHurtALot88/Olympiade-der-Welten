@@ -92,9 +92,12 @@ export default function VermittlerKasten(props: {
               : `${pr.Er} wechselt im Transferfenster zu diesem Betrag.`
             : `${umfrageSatz(auftrag, pr)} Er fragt wieder nach jedem Spieltag.`}
         </small>
-        <div className="akt">
-          <button type="button" className="knopf" disabled={!props.darfVerwalten || props.busy} onClick={props.onZurueck} data-testid="tm-vermittler-zurueck">Auftrag zurücknehmen</button>
-        </div>
+        {/* Eine Zusage steht: die laesst sich nicht mehr zuruecknehmen. */}
+        {da?.status === "angenommen" ? null : (
+          <div className="akt">
+            <button type="button" className="knopf" disabled={!props.darfVerwalten || props.busy} onClick={props.onZurueck} data-testid="tm-vermittler-zurueck">Auftrag zurücknehmen</button>
+          </div>
+        )}
       </div>
     );
   }

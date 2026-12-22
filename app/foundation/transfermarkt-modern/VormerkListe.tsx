@@ -119,7 +119,7 @@ export default function VormerkListe(props: {
                       Ablehnen
                     </button>
                   </>
-                ) : (
+                ) : z.fest ? null : (
                   <button type="button" className="knopf klein" disabled={!props.darfVerwalten || busy === z.id} onClick={() => void storno(z)} data-testid="tm-vormerk-storno">
                     {z.art === "angebot" ? "Zurücknehmen" : "Stornieren"}
                   </button>
