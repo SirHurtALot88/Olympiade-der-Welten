@@ -52,7 +52,7 @@ export function AbschlussProfilKarte({ profil }: { profil: AbschlussProfil }) {
           </Wert>
           {profil.staerke ? (
             <Wert titel="Stärke">
-              <SpanneKaestchen spanne={{ ...profil.staerke, exakt: profil.staerke.von === profil.staerke.bis }} skala="fest" feld={undefined} feldName="Fest 0 bis 100" />
+              <SpanneKaestchen spanne={{ ...profil.staerke, exakt: profil.staerke.von === profil.staerke.bis }} skala="liga" feld={bewertung.staerkeFeld} feldName="Liga" />
             </Wert>
           ) : null}
           <Wert titel="PPs">
