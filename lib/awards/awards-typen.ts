@@ -37,6 +37,12 @@ export type AwardsZeile = {
   farbe?: AwardsFarbe;
 };
 
+/**
+ * Rangfolge eines Awards ueber das Podest hinaus (22.12., Reiter „Awards“): nur die Spieler-IDs in Rangfolge (hoechstens die besten
+ * `AWARDS_RANG_MAX`), dazu die Werte von Platz 1 und 2. Reine Anzeige; Vergabe, Punkte und Wirkung lesen sie nicht.
+ */
+export type AwardsRangListe = { ids: string[]; w1?: number; w2?: number };
+
 export type AwardsVergabe = {
   seasonId: string;
   spieler: AwardsZeile[];
@@ -46,6 +52,11 @@ export type AwardsVergabe = {
   tage: Record<string, { tag: number; team: number }>;
   /** Rohes OVR (`Player.ovr`) aller gewerteten Spieler bei der Vergabe: Basis fuer den Most Improved Player der Folgesaison. */
   ovrRoh?: Record<string, number>;
+  /**
+   * Je Award die Rangfolge (Schluessel = Award-ID, All-Star je Farbe als „allstar-spe“). Fehlt bei Vergaben vor dem 22.12.; nichts wird
+   * nachtraeglich geschaetzt.
+   */
+  rang?: Record<string, AwardsRangListe>;
   /** Moral/Werbewert je Spieler aus dieser Vergabe (mit Deckel). */
   wirkung: Record<string, AwardsWirkung>;
   gebuchtAm: string;

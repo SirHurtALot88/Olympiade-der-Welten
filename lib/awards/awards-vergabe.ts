@@ -38,6 +38,9 @@ export function saisonNummerVon(seasonId: string): number {
 
 type Roh = { id: string; wert: number; zweit?: number };
 
+/** Volle Rangfolge je Schlüssel (Award-ID, All-Star je Farbe „allstar-spe“). Optionaler Ausgang von `berechneAwards`, wird nie gespeichert. */
+export type AwardsRangfolge = Record<string, Array<{ id: string; wert: number }>>;
+
 /** So weit reicht die gespeicherte Rangliste je Award (die Ehrung bleibt bei den besten drei). */
 const RANGLISTE_LAENGE = 25;
 
@@ -54,7 +57,7 @@ export type AwardsEingang = {
 };
 
 /** Rechnet die Spieler-Awards einer Saison. Rein, ohne zu buchen. */
-export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<AwardsVergabe, "seasonId" | "gebuchtAm" | "wirkung"> {
+export function berechneAwards({ gameState, modell: m }: AwardsEingang, opts?: { rang?: AwardsRangfolge }): Omit<AwardsVergabe, "seasonId" | "gebuchtAm" | "wirkung"> {
   const seasonId = gameState.seasonState?.seasonId ?? gameState.season.id;
   const nummer = saisonNummerVon(seasonId);
   const teamVon = new Map(m.spieler.map((s) => [s.id, s.teamId] as const));
@@ -83,6 +86,7 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
   /** Merkt die Rangliste des Awards und gibt die besten drei zurück. */
   const top3 = (awardId: string, liste: readonly Roh[]): Array<Roh & { stufe: AwardsStufe }> => {
     const alle = sortiert(liste);
+    if (opts?.rang) opts.rang[awardId] = alle.map((x) => ({ id: x.id, wert: x.wert }));
     if (alle.length > 0) ranglisten[awardId] = alle.slice(0, RANGLISTE_LAENGE).map((x) => [x.id, r2(x.wert)]);
     return alle.slice(0, 3).map((x, i) => ({ ...x, stufe: (i + 1) as AwardsStufe }));
   };
@@ -119,6 +123,17 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
       belegt.add(k.id);
       const stufe = (Math.floor(n / 2) + 1) as AwardsStufe;
       neu("allstar", k.id, stufe, k.wert, `${stufe === 1 ? "First" : stufe === 2 ? "Second" : "Third"} Team ${FARB_NAME[k.f]} · ${r1(k.wert)} PP`, { farbe: k.f });
+    }
+    // Rangfolge je Farbe: erst die Sitze (Reihenfolge der Vergabe), dann alle übrigen nach ihrer stärksten Farbe.
+    const rang = opts?.rang;
+    if (rang) {
+      for (const f of FARBEN) rang[`allstar-${f}`] = aus.filter((z) => z.awardId === "allstar" && z.farbe === f).map((z) => ({ id: z.playerId, wert: farbe.get(z.playerId)?.[f] ?? 0 }));
+      const gesehen = new Set<string>();
+      for (const k of kandidaten) {
+        if (gesehen.has(k.id)) continue;
+        gesehen.add(k.id);
+        if (k.wert > 0 && !belegt.has(k.id)) rang[`allstar-${k.f}`]!.push({ id: k.id, wert: k.wert });
+      }
     }
   }
 
