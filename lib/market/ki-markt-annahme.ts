@@ -9,7 +9,9 @@ import type { GameState, TeamGeneralManagerArchetype } from "@/lib/data/olyDataT
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { abloeseFuer } from "@/lib/market/abloese-modell";
 import { listenEintragFuer } from "@/lib/market/transferliste";
+import { VERMITTLER_GEBUEHR, VERMITTLER_VW_SCHAETZUNG } from "@/lib/market/verkaufs-chance";
 import { kiMarktListeAktivFuer } from "@/lib/resolve/ki-markt-liste";
 
 /** Wie viel Risiko und Verlust ein Manager-Typ beim Verkaufen hinnimmt (1 = neutral; Auslandsklubs haben noch keine Manager und sind neutral). */
@@ -37,6 +39,8 @@ export const KI_MARKT = {
   nachlassHochImKurs: 0.05,
   /** Erwarteter Aufpreis fuer den Ersatz (Anteil vom Marktwert), wenn der Kader danach unter dem Wunschkader laege. */
   ersatzAufpreis: 0.15,
+  /** Ab dieser Vermittler-Chance nimmt der Klub nicht weniger, als der Vermittler ihm netto braechte. */
+  vermittlerSicherAb: 0.6,
 } as const;
 
 export function gmVerkaufslust(gameState: GameState, teamId: string): number {
@@ -86,6 +90,12 @@ export function listenAnnahmeAb(gameState: GameState, teamId: string, playerId: 
   const gezahlt = platz?.purchasePrice;
   if (typeof gezahlt === "number" && gezahlt > 0) {
     grenze = Math.max(grenze, gezahlt * (1 - Math.min(0.6, 0.15 + drang * lust * 0.5)));
+  }
+  // Die Alternative: findet der Vermittler sehr wahrscheinlich jemanden, unterschreitet der Klub nicht dessen Nettoerloes (Preise der Verkaufswege).
+  if (platz && (eintrag.chance ?? 0) >= KI_MARKT.vermittlerSicherAb) {
+    const spieler = gameState.players.find((p) => p.id === playerId);
+    const vw = spieler ? abloeseFuer(gameState, spieler, platz, { ohneStempel: true })?.richtpreis : null;
+    if (vw != null) grenze = Math.max(grenze, vw * VERMITTLER_VW_SCHAETZUNG * (1 - VERMITTLER_GEBUEHR));
   }
   return Math.round(Math.min(ausgeschrieben, grenze) * 100) / 100;
 }

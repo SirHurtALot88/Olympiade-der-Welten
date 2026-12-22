@@ -9,7 +9,7 @@ Konzept: `/mnt/project-files/transferwelt/gesamtkonzept.md` Abschnitt 8b (Chris 
 - **Knopf und Marke** (`app/foundation/transferliste/`): „Auf die Transferliste“ bzw. „Liste ändern“ im Spielerprofil (Kopf, Reiter Vertrag, Kurzprofil), in der Team-Ansicht (Kader-Karten, Liste, Verträge) und im Transfermarkt unter „Mein Kader“. Ein gemeinsames Fenster setzt, ändert den Preis oder nimmt herunter. Gelistete tragen die Marke „Zu verkaufen · 12,0 C“ (ohne Preis „Zu verkaufen“). Zur Abgrenzung: Transferliste heißt „zu verkaufen“, nicht „Vertrag läuft aus“.
 - **Transfermarkt:** Die gelisteten Spieler **fremder** Teams stehen als Zeilen in der Marktsuche (Tag „Liste“, Hover mit Team, Datum, Grund). Neue **Spalte „Schnäppchen“** hinter der Ablöse, sortierbar, günstigstes zuerst.
 - **Filter „Wird angeboten“** (22.12.; Chris: „auf dem Transfermarkt brauchen wir auf jeden Fall einen Filter für Spieler, die auf dem Transfermarkt aktuell angeboten werden“): neben „★ Merkliste“, mit Anzahl. Ist er an, entfällt der Tag „Liste“ an den Zeilen (jede ist gelistet) und ein zweiter Knopf wählt das Land (alle Länder, unsere Liga oder eines der Auslandsländer; nur, wenn Auslandsklubs etwas anbieten). Unter „Zu zahlen“ steht bei gelisteten Spielern „Wunschpreis“ oder „Preis offen“, das Handgeld bleibt im Hover.
-- **Auslandsklubs in derselben Liste** (22.12.): ein Eintrag mit `teamId` = Klub und `activePlayerId` = `ausland:<klub>:<spieler>` gilt, solange der Vertrag dort läuft und der Auslands-Direktkauf offen ist. Die Zeile zeigt Klub und Land, „Verhandeln“ geht wie bei jedem Auslandsvertrag. Die KI der Auslandsklubs trägt noch nichts ein (zweiter Schritt).
+- **Auslandsklubs in derselben Liste** (22.12.): ein Eintrag mit `teamId` = Klub und `activePlayerId` = `ausland:<klub>:<spieler>` gilt, solange der Vertrag dort läuft und der Auslands-Direktkauf offen ist. Die Zeile zeigt Klub und Land, „Verhandeln“ geht wie bei jedem Auslandsvertrag. Wann die KI beider Welten einträgt, steht in `docs/regeln/ki-markt-liste.md`.
 - **Schnäppchen = Richtpreis ÷ Marktwert** (`abloeseFuer`, `lib/market/transferliste-markt.ts`). Unter 1,00 ist der Spieler günstiger als sein Marktwert (grün ab 0,85 und darunter), über 1,05 rot. Darunter steht der Richtpreis in C, alle Faktoren im Hover (Bracket, Vertrag, Nachfrage, Wechselwunsch). Freie Spieler kosten den Marktwert und zeigen einen Strich. **Marktwert: eigene Spieler exakt, Fremde mit neuem Marktwert als Spanne** (Chris, 21.12.), nichts Verdecktes wird verraten.
 
 ## Wunschpreis (freiwillig, nur Menschen)
@@ -29,9 +29,11 @@ Ein Mensch kann einem Auslandsklub nicht direkt anbieten. Gelistete Spieler beko
 - Ohne die Deckel gegen das Ausbluten (nur beste 35 %, 1 Verkauf und 2 Angebote je Team, Liga- und Volumengrenze). Kasse, Kader und Passung des Klubs gelten weiter.
 - Wunschpreis: bis zum 1,15-fachen seiner Schätzung zahlt der Klub ihn, bis zum 1,5-fachen bietet er nur seine Schätzung, darüber gar nichts.
 - Derselbe Klubpreis gilt für den Spielervermittler (`docs/regeln/spielervermittler.md`).
-- Nur Menschen-Listen; die KI-Liste öffnet keinen zusätzlichen Auslandsweg.
+- Ohne `kiMarktListe` nur Menschen-Listen; mit der Regel bieten Auslandsklubs auch auf KI-Einträge (`docs/regeln/ki-markt-liste.md`).
 
 ## KI trägt ein (nie beim Klick)
+
+Neue Spiele nutzen `docs/regeln/ki-markt-liste.md` (alle 200 Klubs). Was folgt, gilt für Spiele ohne diesen Stempel.
 
 Im **Spieltagsabschluss** (`lib/season/matchday-progress-service.ts`, `fuehreKiTransferlisteAus`) rechnet jedes **KI-gesteuerte** Team seine Wunschliste neu (`kiListenKandidaten`, gerechnet, nie gewürfelt). Sie listet nur, wen sie wirklich abgeben will:
 

@@ -5892,6 +5892,8 @@ export type SeasonState = {
     grund?: "ueberzaehlig" | "letztes-jahr" | "leistung" | "gehalt" | "geld" | "hoch-im-kurs" | "ersatz" | "fehlkauf" | null;
     /** KI_MARKT_LISTE: wie dringend der Klub ihn los sein will (0 bis 1); nur KI-Eintraege. */
     drang?: number | null;
+    /** KI_MARKT_LISTE: Chance, dass der Vermittler einen Kaeufer findet (`verkaufs-chance.ts`), beim Listen gerechnet; nur unsere KI-Klubs. */
+    chance?: number | null;
     /** WUNSCHPREIS (22.12., freiwillig, C): so viel Abloese will der Manager haben. Ohne Wert: „Preis offen“, die Bieter schaetzen selbst. */
     wunschpreis?: number | null;
   }> | null;

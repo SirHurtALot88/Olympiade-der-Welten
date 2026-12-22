@@ -20,7 +20,9 @@ import { VERMITTLER_VW_MAX, VERMITTLER_VW_MIN, VERMITTLER_VW_SCHAETZUNG } from "
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { abloeseFuer, restSaisonenMitBruchteil, inGeldnot } from "@/lib/market/abloese-modell";
 import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
-import { kiListenKandidaten, steuertKiTeam } from "@/lib/market/transferliste";
+import { alleTransferlisten, kiListenKandidaten, steuertKiTeam } from "@/lib/market/transferliste";
+import { spieltageSeit } from "@/lib/market/ki-markt-annahme";
+import { kiMarktListeAktivFuer } from "@/lib/resolve/ki-markt-liste";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
@@ -201,6 +203,7 @@ export function bucheVermittler(
  */
 export function kiVermittlerAbschluss(gameState: GameState, matchdayId?: string | null): GameState {
   if (!vermittlerAktiv(gameState, matchdayId) || isTransferSellPhaseOpen(gameState)) return gameState;
+  if (kiMarktListeAktivFuer(gameState, matchdayId)) return kiVermittlerAusDerListe(gameState);
   let stand = gameState;
   for (const team of gameState.teams) {
     if (!steuertKiTeam(stand, team.teamId)) continue;
@@ -209,6 +212,34 @@ export function kiVermittlerAbschluss(gameState: GameState, matchdayId?: string 
       const ergebnis = bucheVermittler(stand, { teamId: team.teamId, activePlayerId: kandidat.activePlayerId, quelle: "ki" });
       if (ergebnis.ok) stand = ergebnis.gameState;
     }
+  }
+  return stand;
+}
+
+/** Ab dieser Dringlichkeit geht der Klub sofort zum Vermittler; darunter erst nach einigen erfolglosen Spieltagen (etwa ab Spieltag 9). */
+export const KI_VERMITTLER = { sofortAb: 0.75, spaeterAb: 0.45, abSpieltag: 9, wartezeit: 4 } as const;
+
+/**
+ * KI_MARKT_LISTE (Chris 22.12.: „erstmal auf die Transferliste … wenn das nicht funktioniert … Spielervermittler an Spieltag 9 oder 10“):
+ * je Klub hoechstens EINEN Spieler je Abschluss, den dringendsten; wer viel Risiko sieht, gibt also einen ab und behaelt die uebrigen auf der Liste.
+ */
+function kiVermittlerAusDerListe(gameState: GameState): GameState {
+  const spieltag = (gameState.season.matchdayIds ?? []).indexOf(gameState.matchdayState.matchdayId ?? "") + 1;
+  const umworben = new Set((gameState.seasonState.angebote ?? []).filter((a) => a.seasonId === gameState.season.id && (a.status === "offen" || a.status === "angenommen")).map((a) => a.playerId));
+  const faellig = alleTransferlisten(gameState)
+    .filter((e) => e.quelle === "ki" && steuertKiTeam(gameState, e.teamId) && !umworben.has(e.playerId))
+    .filter((e) => {
+      const drang = e.drang ?? 0;
+      return drang >= KI_VERMITTLER.sofortAb || (drang >= KI_VERMITTLER.spaeterAb && spieltag >= KI_VERMITTLER.abSpieltag && spieltageSeit(gameState, e.seit, e.seasonId) >= KI_VERMITTLER.wartezeit);
+    })
+    .sort((a, b) => (b.drang ?? 0) - (a.drang ?? 0) || (b.chance ?? 0) - (a.chance ?? 0) || a.activePlayerId.localeCompare(b.activePlayerId));
+  let stand = gameState;
+  const versorgt = new Set<string>();
+  for (const eintrag of faellig) {
+    if (versorgt.has(eintrag.teamId)) continue;
+    const ergebnis = bucheVermittler(stand, { teamId: eintrag.teamId, activePlayerId: eintrag.activePlayerId, quelle: "ki" });
+    if (ergebnis.ok || ergebnis.grund === "schon_beauftragt") versorgt.add(eintrag.teamId);
+    if (ergebnis.ok) stand = ergebnis.gameState;
   }
   return stand;
 }

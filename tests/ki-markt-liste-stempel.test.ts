@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { kiMarktListeFuer, kiMarktListeSchalter, stempleKiMarktListe, stempleKiMarktListeNeuesSpiel } from "@/lib/resolve/ki-markt-liste";
 
 const ENV = ["OLY_KI_MARKT_LISTE", "NEXT_PUBLIC_OLY_KI_MARKT_LISTE"] as const;
@@ -14,7 +15,7 @@ function spielstand(gewertet: string[] = [], saison = 1, rest: Record<string, un
       matchdayResults: gewertet.map((matchdayId) => ({ seasonId: id, matchdayId })),
       ...rest,
     },
-  } as never;
+  } as unknown as GameState;
 }
 
 describe("kiMarktListe: Stempel, nur neue Spiele, Rueckweg", () => {
@@ -79,12 +80,12 @@ describe("kiMarktListe: Stempel, nur neue Spiele, Rueckweg", () => {
   it("Rueckweg mitten in der Saison: Gebuchtes bleibt neu, ab dem naechsten Spieltag alt; danach wieder neu", () => {
     const gs = stempleKiMarktListeNeuesSpiel(spielstand());
     process.env.OLY_KI_MARKT_LISTE = "alt";
-    const zurueck = stempleKiMarktListe({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "season-1-md-1" }] } } as never);
+    const zurueck = stempleKiMarktListe({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "season-1-md-1" }] } } as unknown as GameState);
     expect(kiMarktListeFuer(zurueck, "season-1-md-1")).toBe("neu");
     expect(kiMarktListeFuer(zurueck, "season-1-md-2")).toBe("alt");
     expect(zurueck.seasonState.kiMarktListe?.ursprung).toBe("neu");
     delete process.env.OLY_KI_MARKT_LISTE;
-    const wieder = stempleKiMarktListe({ ...zurueck, seasonState: { ...zurueck.seasonState, matchdayResults: [...zurueck.seasonState.matchdayResults, { seasonId: "season-1", matchdayId: "season-1-md-2" }] } } as never);
+    const wieder = stempleKiMarktListe({ ...zurueck, seasonState: { ...zurueck.seasonState, matchdayResults: [...(zurueck.seasonState.matchdayResults ?? []), { seasonId: "season-1", matchdayId: "season-1-md-2" }] } } as unknown as GameState);
     expect(kiMarktListeFuer(wieder, "season-1-md-2")).toBe("alt");
     expect(kiMarktListeFuer(wieder, "season-1-md-3")).toBe("neu");
   });
