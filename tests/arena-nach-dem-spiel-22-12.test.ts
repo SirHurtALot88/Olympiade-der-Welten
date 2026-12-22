@@ -202,6 +202,18 @@ describe("Live-Tabelle im Ergebnis-Bild: Gleichstand wie gebucht", () => {
     expect(baueLiveTabelle({ tabelle, spieltag: duell("dieses"), bereitsGewertet: false }).find((z) => z.teamId === "WD")!.verhaeltnis).toBe(-5);
   });
 
+  it("Bewegung und „Heute“ zaehlen gegen den Stand vor dem Spieltag, nicht vor der Disziplin", () => {
+    // WD: vor dem Spieltag Platz 2 mit 4 Punkten, nach Disziplin 1 Platz 3 mit 5, jetzt 7.
+    const mitVorher = [
+      { ...zeile("CD", 1, 7, -2), vorSpieltag: { rang: 1, punkte: 7 } },
+      { ...zeile("GG", 2, 6, -7), vorSpieltag: { rang: 3, punkte: 3 } },
+      { ...zeile("WD", 3, 5, -5), vorSpieltag: { rang: 2, punkte: 4 } },
+    ];
+    const t = baueLiveTabelle({ tabelle: mitVorher, spieltag: duell("fertig"), bereitsGewertet: false });
+    const wd = t.find((z) => z.teamId === "WD")!;
+    expect([wd.platz, wd.rang, wd.punkte, wd.plus, wd.jetzt]).toEqual([1, 2, 4, 3, 7]);
+  });
+
   it("nach der Buchung: nichts doppelt, aber „Heute“ und Bewegung bleiben stehen", () => {
     const gebuchteTabelle = [zeile("WD", 1, 7, 1), zeile("CD", 2, 7, -2), zeile("GG", 3, 5, -13)];
     const spieltag = duell("fertig");

@@ -335,7 +335,7 @@ export function BlattTabelleLive({ liveTabelle, ownTeamId, ligaName, bereitsGewe
           ["dif", "live", false],
           ["team", "Team", false],
           ["vorher", "vorher", true],
-          ["plus", "jetzt", true],
+          ["plus", "heute", true],
           ["jetzt", "Punkte", true],
         ],
         s,
@@ -351,8 +351,8 @@ export function BlattTabelleLive({ liveTabelle, ownTeamId, ligaName, bereitsGewe
         <span className={`t ${dif > 0 ? "plus" : dif < 0 ? "minus" : "null"}`}>{dif > 0 ? `▲${dif}` : dif < 0 ? `▼${-dif}` : "–"}</span>
         <span><Wappen teamId={x.teamId} kurz={x.kurz} />{x.name}</span>
         <span className="r t">{x.punkte}</span>
-        <span className={`r t ${x.status === "offen" || x.status == null ? "null" : x.plus === 2 ? "plus" : x.plus === 1 ? "acht" : "null"}`} title={x.status === "laeuft" || x.status === "dieses" ? "Zwischenstand: Punkte, wenn es jetzt endete" : undefined}>
-          {bereitsGewertet ? (x.plus > 0 ? `+${x.plus}` : "0") : x.status === "offen" || x.status == null ? "offen" : `+${x.plus}${x.status === "laeuft" || x.status === "dieses" ? "…" : ""}`}
+        <span className={`r t ${x.plus >= 2 ? "plus" : x.plus === 1 ? "acht" : "null"}`} title={x.status === "laeuft" || x.status === "dieses" ? "Zwischenstand: Punkte, wenn es jetzt endete" : undefined}>
+          {!bereitsGewertet && x.plus === 0 && (x.status === "offen" || x.status == null) ? "offen" : `${x.plus > 0 ? "+" : ""}${x.plus}${!bereitsGewertet && (x.status === "laeuft" || x.status === "dieses") ? "…" : ""}`}
         </span>
         <span className="r"><b className="t gross">{x.jetzt}</b></span>
       </div>

@@ -169,7 +169,7 @@ export function baueLiveSpieltag(input: {
 }
 
 export type LiveZeile = ArenaHudTabellenZeile & {
-  /** Punkte aus dieser Disziplin mit dem Stand jetzt (0 bei „offen“). */
+  /** Punkte heute (seit dem Stand vor dem Spieltag), mit dem Stand jetzt. */
   plus: number;
   jetzt: number;
   status: LiveStatus | null;
@@ -256,11 +256,12 @@ export function baueLiveTabelle(input: { tabelle: ArenaHudTabellenZeile[]; spiel
   return zeilen
     .map((x) => ({
       ...x.zeile,
-      rang: rangVor.get(x.zeile.teamId) ?? x.zeile.rang,
-      punkte: x.vor.punkte,
+      // „Vorher“ ist der Stand vor dem Spieltag (ohne Buchung dieses Spieltags: der Stand jetzt), „Heute“ alles seitdem.
+      rang: x.zeile.vorSpieltag?.rang ?? rangVor.get(x.zeile.teamId) ?? x.zeile.rang,
+      punkte: x.zeile.vorSpieltag?.punkte ?? x.vor.punkte,
       verhaeltnis: x.nach.verhaeltnis,
       erzielt: x.nach.erzielt,
-      plus: x.p,
+      plus: x.nach.punkte - (x.zeile.vorSpieltag?.punkte ?? x.vor.punkte),
       jetzt: x.nach.punkte,
       status: status.get(x.zeile.teamId) ?? null,
       platz: rangNach.get(x.zeile.teamId) ?? x.zeile.rang,
