@@ -117,6 +117,8 @@ import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielsta
 import { LAUFZEIT_PLAN, waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
 import { kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-spielstand";
 import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
+import { mitGescheiterterVerlaengerung, scheiterGrundDerZeile } from "@/lib/contracts/verlaengerung-scheitern";
+import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
 import { baueVerhandlungsInfo, type VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { annehmbareLaufzeiten, naechsteAnnehmbareLaufzeit } from "@/lib/contracts/laufzeit-forderung";
 
@@ -1242,7 +1244,9 @@ function buildPreviewRow(input: {
   }
   if (player && vertragsPlanAktiv(save.gameState)) {
     // Gelaender „Kasse eng“ (Konzept Abschnitt 7): hoechstens 2 Jahre.
-    const maxVerlaengerung = kasseEngFuerVerlaengerung(save.gameState, entry.teamId, team?.cash ?? null) ? 2 : 5;
+    // VERLAENGERUNG-PLAN: mitten in der Saison zaehlt die laufende mit, darum dort eine Saison mehr (sonst waere „Kasse eng“ nur eine kommende Saison).
+    const laufendMit = verlaengerungPlanAktivFuer(save.gameState) && istInSaisonModus(save.gameState) ? 1 : 0;
+    const maxVerlaengerung = kasseEngFuerVerlaengerung(save.gameState, entry.teamId, team?.cash ?? null) ? 2 + laufendMit : 5;
     vertragswertKontext = vertragswertSpieler(save.gameState, entry.teamId, player, {
       leistungsFaktor: bracketLeistungsFaktor(save.gameState, player, entry),
       bekannt: true,
@@ -1902,6 +1906,7 @@ export function computeSeasonEndContractTick(
   const MAX_RELEASES_PER_TEAM_PER_TICK = ohneKadergroessenBremse(sourceState) ? Number.POSITIVE_INFINITY : 3;
 
   const nichtHaltbar = bestimmeNichtHaltbareVerlaengerungen(sourceState, rowsByRosterId, kiVerkaufsabsicht, playersById);
+  const gescheitert: Array<{ teamId: string; playerId: string; grund: string }> = [];
   // VORVERTRAG (22.12.): wer woanders zugesagt hat, wechselt hier direkt; er wird nie verlaengert, nie freigegeben und ist nie vereinslos.
   const vorvertragVollzogen: VorvertragVollzug[] = [];
   // KADER_SICHERUNG (22.12., Stempel `kaderSicherung`): faellt ein KI-Team durch auslaufende Vertraege unter 11, werden die guenstigsten um ein Jahr verlaengert.
@@ -2073,6 +2078,8 @@ export function computeSeasonEndContractTick(
       }
 
       if (!verkaufGeplant) teamReleaseCounts.set(entry.teamId, releaseCount + 1);
+      const scheiterGrund = row?.controlMode === "ai" && !verkaufGeplant ? scheiterGrundDerZeile(row.renewalBlockReason) : null;
+      if (scheiterGrund) gescheitert.push({ teamId: entry.teamId, playerId: entry.playerId, grund: scheiterGrund });
 
       const exit = buildContractExitValue(sourceState, playerForExit, entry);
       const source: ContractEventRecord["source"] = row?.controlMode === "ai" ? "ai_contract_expiry" : "manual_contract_expiry";
@@ -2159,7 +2166,11 @@ export function computeSeasonEndContractTick(
       ...sourceState.logs,
     ],
   };
-  let gameStateMitVorvertraegen = vorvertraegeAbschliessen(gameState, vorvertragVollzogen);
+  // VERLAENGERUNG-PLAN: auch was erst beim Saisonwechsel scheitert, zaehlt (einmal je Saison und Spieler).
+  const gezaehlt = verlaengerungPlanAktivFuer(sourceState)
+    ? gescheitert.reduce((zustand, f) => mitGescheiterterVerlaengerung(zustand, { ...f, spieltag: null }), gameState)
+    : gameState;
+  let gameStateMitVorvertraegen = vorvertraegeAbschliessen(gezaehlt, vorvertragVollzogen);
   if (vorvertragVollzogen.some((v) => v.eintrag)) {
     gameStateMitVorvertraegen = applyDefaultTrainingFieldsToRosteredPlayers(gameStateMitVorvertraegen);
     for (const v of vorvertragVollzogen) {

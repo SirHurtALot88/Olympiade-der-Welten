@@ -5,9 +5,11 @@
 import { getTransferControlSettings } from "@/lib/ai/ki-delegierte-transfers";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { LAUFZEIT_PLAN, laufzeitBand, waehleStaffelLaufzeit, type LaufzeitBand, type LaufzeitPlanSpieler } from "@/lib/contracts/laufzeit-plan";
+import { istInSaisonModus } from "@/lib/contracts/verlaengerung-in-saison";
 import { potenzialAbstand, vertragsPlanAktiv, vertragswertSpieler } from "@/lib/contracts/vertragswert-spielstand";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { laufzeitPlanAktivFuer } from "@/lib/resolve/laufzeit-plan";
+import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 
 export type KiLaufzeitPlan = { band: LaufzeitBand; enden: ReadonlyMap<number, number> };
@@ -60,6 +62,18 @@ export function kiLaufzeitPlanFuerKauf(
 const planJeStand = new WeakMap<GameState, Map<string, Map<string, KiLaufzeitPlan>>>();
 
 /**
+ * VERLAENGERUNG-PLAN (Stempel `verlaengerungPlan`): wer waehrend der Saison verlaengert, unterschreibt „laufende Saison plus“. Die Spanne meint die Saisons DANACH,
+ * darum eine Saison mehr (hoechstens 5). Sonst waere ein 4-Jahres-Vertrag mitten in der Saison nur drei kommende Saisons und ein Alter ab 34 gar nicht verlaengerbar.
+ */
+function bandFuerZeitpunkt(gameState: GameState, band: LaufzeitBand): LaufzeitBand {
+  if (!verlaengerungPlanAktivFuer(gameState) || !istInSaisonModus(gameState)) return band;
+  const plus = (n: number) => Math.min(5, n + 1);
+  // Nur die Alten bekommen mitten in der Saison bloss eine kommende Saison; alle anderen mindestens zwei, sonst laufen am naechsten Saisonende wieder zu viele aus.
+  const min = band.rolle === "alt" ? plus(band.min) : Math.max(3, plus(band.min));
+  return { ...band, min, ziel: Math.max(min, plus(band.ziel)), max: Math.max(min, plus(band.max)) };
+}
+
+/**
  * Verlaengerung: die auslaufenden Vertraege eines Klubs werden in der Reihenfolge ihres Rangs verteilt, jeder sieht die schon vergebenen Endsaisons.
  * Dieselbe Funktion fuer die Verlaengerung in der Saison, den Saisonwechsel und das Transferfenster.
  */
@@ -87,12 +101,12 @@ export function kiLaufzeitPlanFuerVerlaengerung(gameState: GameState, teamId: st
     plan = new Map();
     for (const entry of [...laufend].sort((a, b) => rang.get(a.playerId)! - rang.get(b.playerId)!)) {
       const player = spieler.get(entry.playerId);
-      const band = laufzeitBand({
+      const band = bandFuerZeitpunkt(gameState, laufzeitBand({
         alter: alterVonSpieler(gameState, entry.playerId),
         rang: rang.get(entry.playerId)!,
         klaresPotenzial: player ? hatKlaresPotenzial(gameState, player) : false,
         erwartung: player && mitErwartung ? vertragswertSpieler(gameState, teamId, player, { bekannt: true }).erwartung.stufe : null,
-      });
+      }));
       plan.set(entry.playerId, { band, enden: new Map(enden) });
       mitSaison(enden, waehleStaffelLaufzeit(band, enden));
     }

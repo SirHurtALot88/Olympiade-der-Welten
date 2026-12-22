@@ -164,7 +164,11 @@ function createGameState(input?: {
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { ermittleKiKandidatenInSaison, fuehreKiVerlaengerungenInSaisonAus } from "@/lib/contracts/ki-verlaengerung-in-saison";
 import { stempleDraftPicksS1 } from "@/lib/contracts/draft-pick-markierung";
-import { gespielteSpieltage, kiPruefSpieltag } from "@/lib/contracts/verlaengerung-in-saison";
+import { gespielteSpieltage, kiPruefSpieltag, kiPruefSpieltagNachRang } from "@/lib/contracts/verlaengerung-in-saison";
+import { kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { mitGescheiterterVerlaengerung, scheiterGrundDerZeile } from "@/lib/contracts/verlaengerung-scheitern";
+import { stempleLaufzeitPlanNeuesSpiel } from "@/lib/resolve/laufzeit-plan";
+import { stempleVerlaengerungPlan, stempleVerlaengerungPlanNeuesSpiel, verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
 import { getTeamActualSalaryTotal } from "@/lib/sponsor/sponsor-team-salary-display";
 
 afterEach(() => {
@@ -438,5 +442,59 @@ describe("Verlaengerung waehrend der Saison", () => {
     } else {
       expect(roster!.contractLength).toBe(1);
     }
+  });
+});
+
+describe("Verlaengerung-Plan (Stempel verlaengerungPlan, Chris 22.12.)", () => {
+  const mitPlan = (save: PersistedSaveGame): PersistedSaveGame => ({
+    ...save,
+    gameState: stempleVerlaengerungPlanNeuesSpiel(save.gameState),
+  });
+
+  it("nur neue Spiele: Laden schaltet nie auf neu, der Rueckweg gilt", () => {
+    const save = inSaison({ gespielt: 4, players: [createPlayer("p1")], rosters: [createRosterEntry("p1", { contractLength: 1 })] });
+    expect(verlaengerungPlanAktivFuer(stempleVerlaengerungPlan(save.gameState))).toBe(false);
+    expect(verlaengerungPlanAktivFuer(mitPlan(save).gameState)).toBe(true);
+    process.env.OLY_VERLAENGERUNG_PLAN = "alt-sofort";
+    expect(verlaengerungPlanAktivFuer(mitPlan(save).gameState)).toBe(false);
+    delete process.env.OLY_VERLAENGERUNG_PLAN;
+  });
+
+  it("Saison 1: auch Draft-Picks duerfen waehrend der Saison verlaengert werden", () => {
+    const save = mitPlan(
+      inSaison({ gespielt: 4, seasonId: "season-1", players: [createPlayer("p1")], rosters: [createRosterEntry("p1", { contractLength: 1, draftPickS1: true })] }),
+    );
+    const vorschau = previewContractRenewalAction({ save, teamId: "A-A", playerId: "p1", action: "renew", contractLength: 2, offeredSalary: 8 });
+    expect(vorschau.blockingReasons).not.toContain("in_season_renewal_draft_s1");
+  });
+
+  it("wichtige zuerst: Rang 1 kommt am fruehesten dran, alle zwischen Spieltag 2 und Gesamt-3", () => {
+    const tage = Array.from({ length: 14 }, (_, i) => kiPruefSpieltagNachRang(i + 1, 14, GESAMT));
+    expect(tage[0]).toBe(2);
+    expect(tage).toEqual([...tage].sort((a, b) => a - b));
+    expect(Math.max(...tage)).toBeLessThanOrEqual(GESAMT - 3);
+    const players = [createPlayer("klein", { marketValue: 5 }), createPlayer("star", { marketValue: 90 })];
+    const rosters = [createRosterEntry("klein", { contractLength: 1 }), createRosterEntry("star", { contractLength: 1 })];
+    const frueh = mitPlan(inSaison({ gespielt: 2, players, rosters }));
+    expect(ermittleKiKandidatenInSaison(frueh).map((e) => e.playerId)).toEqual(["star"]);
+  });
+
+  it("die Spanne zaehlt die Saisons NACH der laufenden: auch ein Alter ab 34 ist noch um ein Jahr verlaengerbar", () => {
+    const players = [createPlayer("p1")];
+    const rosters = [createRosterEntry("p1", { contractLength: 1 })];
+    const save = mitPlan(inSaison({ gespielt: 4, players, rosters }));
+    const gameState = stempleLaufzeitPlanNeuesSpiel(save.gameState);
+    // Rang 1 ohne Altersangabe: Leistungstraeger 4-5 Saisons danach, also 5 (Deckel).
+    expect(kiLaufzeitPlanFuerVerlaengerung(gameState, "A-A", "p1")?.band).toMatchObject({ min: 5, ziel: 5, max: 5 });
+    expect(kiLaufzeitPlanFuerVerlaengerung(stempleLaufzeitPlanNeuesSpiel(inSaison({ gespielt: 4, players, rosters }).gameState), "A-A", "p1")?.band).toMatchObject({ min: 4, ziel: 4, max: 5 });
+  });
+
+  it("gescheiterte Verlaengerungen zaehlen je Saison und Spieler nur einmal, nur Geld- und Spielergruende", () => {
+    const save = inSaison({ gespielt: 4, players: [createPlayer("p1")], rosters: [createRosterEntry("p1")] });
+    const einmal = mitGescheiterterVerlaengerung(save.gameState, { teamId: "A-A", playerId: "p1", spieltag: 4, grund: "cash_gate" });
+    expect(mitGescheiterterVerlaengerung(einmal, { teamId: "A-A", playerId: "p1", spieltag: null, grund: "morale" })).toBe(einmal);
+    expect(einmal.seasonState.gescheiterteVerlaengerungen).toHaveLength(1);
+    expect(scheiterGrundDerZeile("heuristic")).toBeNull();
+    expect(scheiterGrundDerZeile("cash_gate")).toBe("cash_gate");
   });
 });

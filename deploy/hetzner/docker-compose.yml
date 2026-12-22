@@ -526,6 +526,8 @@ services:
       # kauf-haltbar (lib/resolve/kauf-haltbar.ts): leer = neue Regel (nur neue Spiele), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_KAUF_HALTBAR: ${OLY_KAUF_HALTBAR:-}
       OLY_LAUFZEIT_PLAN: ${OLY_LAUFZEIT_PLAN:-}
+      # verlaengerung-plan (lib/resolve/verlaengerung-plan.ts): leer = neue Regel (nur neue Spiele), "alt" = Rueckweg.
+      OLY_VERLAENGERUNG_PLAN: ${OLY_VERLAENGERUNG_PLAN:-}
       # abgabe-aufloesung (lib/resolve/abgabe-aufloesung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ABGABE_AUFLOESUNG: ${OLY_ABGABE_AUFLOESUNG:-}
       # geld-gebiet (lib/resolve/geld-gebiet.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

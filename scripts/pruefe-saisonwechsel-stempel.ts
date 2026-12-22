@@ -153,6 +153,8 @@ import { abgangsRegelnFuer } from "@/lib/resolve/abgangs-regeln";
 import { aufloesungOhneMarktwertFuer } from "@/lib/resolve/aufloesung-ohne-marktwert";
 import { ereignisseFuer } from "@/lib/resolve/ereignisse";
 import { vertragsendeOhneGeldFuer } from "@/lib/resolve/vertragsende-ohne-geld";
+import { laufzeitPlanFuer } from "@/lib/resolve/laufzeit-plan";
+import { verlaengerungPlanFuer } from "@/lib/resolve/verlaengerung-plan";
 import { vorvertragFuer } from "@/lib/resolve/vorvertrag";
 import { tvGeldSpieltagFuer } from "@/lib/resolve/tv-geld-spieltag";
 import { vkWegFuer } from "@/lib/resolve/vk-weg";
@@ -355,6 +357,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vorvertrag", "vorvertrag", vorvertragFuer(gs, md)),
     z("tvGeldSpieltag", "tvGeldSpieltag", tvGeldSpieltagFuer(gs, md)),
     z("ereignisse", "ereignisse", ereignisseFuer(gs, md)),
+    z("laufzeitPlan", "laufzeitPlan", laufzeitPlanFuer(gs, md)),
+    z("verlaengerungPlan", "verlaengerungPlan", verlaengerungPlanFuer(gs, md)),
     z("vkWeg", "vkWeg", vkWegFuer(gs, md)),
     z("kaufHaltbar", "kaufHaltbar", kaufHaltbarFuer(gs, md)),
     z("kiAngebote", "kiAngebote", kiAngeboteFuer(gs, md)),
