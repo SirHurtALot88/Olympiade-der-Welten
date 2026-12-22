@@ -4,6 +4,8 @@
  * „Spieler will weg“ (22.12.): die Angebote zur Vertragsaufloesung. Die Karte steht nur da, wenn wirklich jemand gehen will; ohne Angebot rendert sie nichts.
  * Preise rechnet der Server (`/api/contracts/dissolution`), hier wird nur gezeigt. Jede Folge, die hier steht, hat der Code auch.
  */
+import { useState } from "react";
+
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { NamenLink } from "@/components/foundation/broadcast";
 import type { ContractDissolutionOffer } from "@/lib/morale/contract-dissolution-service";
@@ -23,6 +25,8 @@ export type TeamAufloesungProps = {
 };
 
 export default function TeamAufloesung({ gameState, angebote, beschaeftigt, portraitVon, onEntscheiden, onOpenSpieler }: TeamAufloesungProps) {
+  // Aufloesen ist endgueltig: erst die Nachfrage, dann wird gebucht.
+  const [nachfrage, setNachfrage] = useState<string | null>(null);
   if (angebote.length === 0) return null;
   return (
     <section className="tsa" data-testid="team-aufloesung">
@@ -41,6 +45,8 @@ export default function TeamAufloesung({ gameState, angebote, beschaeftigt, port
           const kostet = angebot.ohneMarktwert || netto < 0;
           const laeuft = beschaeftigt === angebot.playerId;
           const Er = `${pr.er.slice(0, 1).toUpperCase()}${pr.er.slice(1)}`;
+          const betrag = de(Math.abs(angebot.ohneMarktwert ? angebot.payableBuyout : netto));
+          const fragt = nachfrage === angebot.playerId && !zuWenig;
           return (
             <li key={angebot.playerId} className="tsa-zeile" data-testid="team-aufloesung-zeile" data-player-id={angebot.playerId}>
               <span className="tsa-bild" aria-hidden="true">
@@ -64,34 +70,62 @@ export default function TeamAufloesung({ gameState, angebote, beschaeftigt, port
               </div>
               <div className="tsa-geld">
                 <small>{kostet ? "Auflösen kostet dich" : "Auflösen bringt dir"}</small>
-                <strong className="bc-t">{de(Math.abs(angebot.ohneMarktwert ? angebot.payableBuyout : netto))} C</strong>
-                <span>
-                  {angebot.ohneMarktwert
-                    ? `Kein Erlös. ${Er} erlässt ${de(angebot.waivedBuyout)} von ${de(angebot.openBuyout)} C Restgehalt.`
-                    : `Preis ${de(angebot.salePrice)} C minus ${de(angebot.payableBuyout)} C Restgehalt.`}
-                </span>
+                <strong className="bc-t">{betrag} C</strong>
+                {fragt ? (
+                  <span className="tsa-frage" data-testid="team-aufloesung-nachfrage">
+                    {angebot.playerName} verlässt das Team, du {kostet ? "zahlst" : "bekommst"} {betrag} C. Das lässt sich nicht zurücknehmen.
+                  </span>
+                ) : (
+                  <span>
+                    {angebot.ohneMarktwert
+                      ? `Kein Erlös. ${Er} erlässt ${de(angebot.waivedBuyout)} von ${de(angebot.openBuyout)} C Restgehalt.`
+                      : `Preis ${de(angebot.salePrice)} C minus ${de(angebot.payableBuyout)} C Restgehalt.`}
+                  </span>
+                )}
                 {zuWenig ? <span className="tsa-warn" data-testid="team-aufloesung-kasse">Deine Kasse reicht dafür nicht.</span> : null}
               </div>
               <div className="tsa-knoepfe">
-                <button
-                  type="button"
-                  className="tsm-knopf haupt"
-                  disabled={beschaeftigt != null || zuWenig}
-                  title={zuWenig ? "Die Kasse reicht nicht" : `${Er} verlässt das Team sofort`}
-                  onClick={() => onEntscheiden(angebot.playerId, "accepted")}
-                  data-testid="team-aufloesung-annehmen"
-                >
-                  {laeuft ? "…" : "Auflösen"}
-                </button>
-                <button
-                  type="button"
-                  className="tsm-knopf"
-                  disabled={beschaeftigt != null}
-                  onClick={() => onEntscheiden(angebot.playerId, "declined")}
-                  data-testid="team-aufloesung-ablehnen"
-                >
-                  Ablehnen
-                </button>
+                {fragt ? (
+                  <>
+                    <button
+                      type="button"
+                      className="tsm-knopf tsa-endgueltig"
+                      disabled={beschaeftigt != null}
+                      onClick={() => {
+                        setNachfrage(null);
+                        onEntscheiden(angebot.playerId, "accepted");
+                      }}
+                      data-testid="team-aufloesung-bestaetigen"
+                    >
+                      Ja, auflösen
+                    </button>
+                    <button type="button" className="tsm-knopf" onClick={() => setNachfrage(null)} data-testid="team-aufloesung-abbrechen">
+                      Abbrechen
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="tsm-knopf"
+                      disabled={beschaeftigt != null || zuWenig}
+                      title={zuWenig ? "Die Kasse reicht nicht" : "Fragt noch einmal nach"}
+                      onClick={() => setNachfrage(angebot.playerId)}
+                      data-testid="team-aufloesung-annehmen"
+                    >
+                      {laeuft ? "…" : "Auflösen"}
+                    </button>
+                    <button
+                      type="button"
+                      className="tsm-knopf"
+                      disabled={beschaeftigt != null}
+                      onClick={() => onEntscheiden(angebot.playerId, "declined")}
+                      data-testid="team-aufloesung-ablehnen"
+                    >
+                      Ablehnen
+                    </button>
+                  </>
+                )}
               </div>
             </li>
           );

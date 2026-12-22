@@ -872,6 +872,8 @@ export default function TeamModern(props: TeamModernProps) {
         )}
       />
 
+      {/* Steht die Karte darueber, behaelt der Koerper seine volle Hoehe und dieser Bereich scrollt (die Kacheln werden nicht flacher). */}
+      <div className="tsm-lauf">
       {darfVerwalten && (reiterTab === "roster" || reiterTab === "contracts") && props.onAufloesungEntscheiden ? (
         <TeamAufloesung
           gameState={gameState}
@@ -1201,6 +1203,7 @@ export default function TeamModern(props: TeamModernProps) {
             startSort={ligaStart}
           />
         ) : null}
+      </div>
       </div>
 
       {profilAktiv ? (

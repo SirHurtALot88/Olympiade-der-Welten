@@ -1,7 +1,17 @@
 /*
- * „Spieler will weg“: die Karte steht nur bei offenen Angeboten. Sie ist bewusst flach (Titel links, die Spieler nebeneinander),
- * damit die Kaderkarten darunter auch bei 1920x1080 ganz bleiben und die Seite nicht scrollt.
+ * „Spieler will weg“: die Karte steht nur bei offenen Angeboten, flach (Titel links, die Spieler nebeneinander).
+ * Die Kaderkacheln darunter behalten ihre normale Hoehe; der Bereich unter den Reitern scrollt um die Hoehe der Karte, die Seite nicht.
  */
+.tsm-lauf {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.tsm-lauf > .tsm-koerper {
+  flex: 1 0 100%;
+}
 .tsm .tsa {
   flex: none;
   display: flex;
@@ -96,6 +106,13 @@
   font-size: 1.7em;
   line-height: 1.1;
   color: var(--bc-gold);
+}
+.tsa-frage {
+  font-weight: 700;
+}
+.tsm .tsa-endgueltig {
+  border-color: var(--bc-acht);
+  color: var(--bc-acht);
 }
 .tsa-warn {
   color: var(--bc-acht);
