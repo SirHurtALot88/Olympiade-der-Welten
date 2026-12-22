@@ -29,6 +29,23 @@ export type WarumTeamDaten = {
   spieler: WarumSpieler[];
 };
 
+/** Die an diesem Spieltag auf einer Seite gelegten Formkarten eines Teams (selbst gelegt oder aus dem Plan). */
+export function kartenVonTeam(gameState: Pick<GameState, "seasonState" | "season">, teamId: string, matchdayId: string, seite: "d1" | "d2"): WarumKarte[] {
+  const zustand = gameState.seasonState;
+  const entwurf = (zustand?.lineupDrafts ?? []).find((d) => d.teamId === teamId && d.matchdayId === matchdayId) ?? null;
+  const modifiers = resolveEffectiveLineupModifiers({
+    modifiers: entwurf?.modifiers,
+    formCardPlans: zustand?.formCardPlans,
+    seasonId: gameState.season?.id ?? null,
+    teamId,
+    matchdayId,
+  });
+  return [modifiers[seite]?.primaryFormCardId, modifiers[seite]?.secondaryFormCardId].flatMap((id) => {
+    const k = id ? (zustand?.formCards ?? []).find((x) => x.id === id) : null;
+    return k ? [{ farbe: k.cardColor, wert: k.cardValue, spieler: k.playerName }] : [];
+  });
+}
+
 export function baueWarumDaten(input: {
   gameState: Pick<GameState, "seasonState" | "season"> & Partial<Pick<GameState, "players" | "rosters">>;
   preview: LegacyMatchdayResolvePreview | null | undefined;
@@ -62,7 +79,6 @@ export function baueWarumDaten(input: {
     (r) => r.disciplineId === disciplineId && r.matchdayResultId.endsWith(`__${matchdayId}`) && (!seasonId || r.matchdayResultId.includes(`__${seasonId}__`)),
   );
   const vorschau = preview?.disciplinePreviews.find((d) => d.disciplineId === disciplineId) ?? null;
-  const karteVon = new Map((zustand?.formCards ?? []).map((k) => [k.id, k] as const));
   for (const teamId of teamIds) {
     const zeile = gebucht.find((r) => r.teamId === teamId) ?? null;
     const vz = vorschau?.teamResults.find((z) => z.teamId === teamId) ?? null;
@@ -76,17 +92,7 @@ export function baueWarumDaten(input: {
     if (!teile && !alt) continue;
     const seite = zeile?.disciplineSide ?? vz?.disciplineSide ?? "d1";
     const entwurf = (zustand?.lineupDrafts ?? []).find((d) => d.teamId === teamId && d.matchdayId === matchdayId) ?? null;
-    const modifiers = resolveEffectiveLineupModifiers({
-      modifiers: entwurf?.modifiers,
-      formCardPlans: zustand?.formCardPlans,
-      seasonId,
-      teamId,
-      matchdayId,
-    });
-    const karten = [modifiers[seite]?.primaryFormCardId, modifiers[seite]?.secondaryFormCardId].flatMap((id) => {
-      const k = id ? karteVon.get(id) : null;
-      return k ? [{ farbe: k.cardColor, wert: k.cardValue, spieler: k.playerName }] : [];
-    });
+    const karten = kartenVonTeam(gameState, teamId, matchdayId, seite);
     const aufstellung = vz?.entries.length
       ? vz.entries
       : (entwurf?.entries ?? []).filter((e) => e.disciplineSide === seite);
