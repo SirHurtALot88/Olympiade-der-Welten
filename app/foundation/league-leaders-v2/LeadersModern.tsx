@@ -695,7 +695,7 @@ export default function LeadersModern(props: LeadersModernProps) {
       {hero}
       {fremd && gameState ? (
         <div className="wlt-seite" data-testid="leaders-welt">
-          <WeltBestenliste gameState={gameState} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" />
+          <WeltBestenliste gameState={gameState} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" onSpieler={onOpenPlayer} />
           <WeltTabelle gameState={gameState} kontinent={fremd} stufe={weltWahl.stufe} saisonText={zeitName} />
         </div>
       ) : hatDaten ? (

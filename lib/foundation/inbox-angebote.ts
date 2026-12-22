@@ -8,6 +8,7 @@
  * Alles ist reine Info-Schwere und haelt nie einen Spieltag auf. Rein, schwere Rechnungen (Richtpreis) gibt es hier nicht: der Vorschlag fuer eine
  * Gegenforderung kommt aus Gebot und Marktwert. Kein React.
  */
+import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import type { AngebotVorgangRecord, GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_QUELLE, ANGEBOT_STATUS_TEXT, angebotGrundText, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
@@ -24,7 +25,7 @@ function zahl(wert: number): string {
 }
 
 function teamName(gameState: GameState, teamId: string): string {
-  return gameState.teams.find((t) => t.teamId === teamId)?.name ?? teamId;
+  return vereinsName(gameState, teamId);
 }
 
 function basis(input: Eingabe) {

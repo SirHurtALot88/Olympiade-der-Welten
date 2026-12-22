@@ -78,6 +78,24 @@ describe("Kapitaens-Binde: Mensch und KI waehlen mit derselben Funktion", () => 
     expect(binde.kapitaen.id).toBe(v.kapitaen.id);
   });
 
+  it("am laufenden Spieltag verletzt: die Binde bleibt; aus einem frueheren Spieltag verletzt: sie wechselt", () => {
+    const g = kapitaensStand();
+    const erster = kapitaensVorschlag(g, "T-H1")!.kapitaen;
+    const md = g.season.matchdayIds[0]!;
+    const verletzt = (seit: string, stand: GameState): GameState =>
+      ({
+        ...stand,
+        seasonState: {
+          ...stand.seasonState,
+          playerAvailabilityState: [{ playerId: erster.id, teamId: "T-H1", injuryStatus: "injured", injuredAtSeasonId: stand.season.id, injuredAtMatchdayId: seit }],
+        },
+      }) as unknown as GameState;
+    expect(kapitaensVorschlag(verletzt(md, g), "T-H1")!.kapitaen.id).toBe(erster.id);
+    // Spieltag 1 gebucht: die Verletzung von dort zaehlt am Spieltag 2 wie bisher.
+    const spaeter = { ...g, seasonState: { ...g.seasonState, matchdayResults: [{ id: "mr", saveId: "sv", seasonId: g.season.id, matchdayId: md, status: "preview_applied" }] } } as unknown as GameState;
+    expect(kapitaensVorschlag(verletzt(md, spaeter), "T-H1")!.kapitaen.id).not.toBe(erster.id);
+  });
+
   it("Regel alt: keine Binde, Wirkorte neutral", () => {
     const g = kapitaensStand({ regel: "alt" });
     expect(kapitaensBindeFuer(g, "T-H1")).toBeNull();

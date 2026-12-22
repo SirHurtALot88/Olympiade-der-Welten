@@ -90,12 +90,15 @@ export function StartLeistung({
   modell,
   felder,
   leistung,
+  leer,
   onTab,
 }: {
   modell: SpielerprofilModell;
   felder: StartFelder;
   leistung: LeistungStart | null;
   onTab: (tab: "performance") => void;
+  /** Abweichender Text der leeren Kachel (Auslandsspieler). */
+  leer?: string;
 }) {
   const raenge = modell.raenge;
   const ligaName = modell.liga?.name ?? "Liga";
@@ -121,7 +124,7 @@ export function StartLeistung({
     >
       {!leistung ? (
         <div className="sps-leer" data-testid="spielerprofil-leistung-leer">
-          Noch kein Einsatz in dieser Saison.
+          {leer ?? "Noch kein Einsatz in dieser Saison."}
         </div>
       ) : (
         <div className="sps-lbreit">

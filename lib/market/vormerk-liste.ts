@@ -3,6 +3,7 @@
  * jede Zeile mit dem Fenster, in dem sie laeuft, und stornierbar. Dazu die Reservierung: der Preis vorgemerkter Kaeufe zaehlt schon gegen das
  * Budget, gebucht wird erst bei der Ausfuehrung. Rein (Anzeige und Route lesen dieselbe Funktion).
  */
+import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { verlaengerungVormerkungenFuer } from "@/lib/contracts/verlaengerung-vormerkung";
 import type { AngebotStatus, GameState } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
@@ -112,7 +113,7 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
   }
   // ANGEBOTE AN ANDERE TEAMS (Stempel `angebotVorgang`): lebendige Vorgaenge des Teams als Kaeufer, in derselben Liste, stornierbar.
   for (const a of angeboteVonKaeufer(gameState, teamId).filter(angebotLebt)) {
-    const verkaeufer = gameState.teams.find((team) => team.teamId === a.verkaeuferTeamId)?.name ?? a.verkaeuferTeamId;
+    const verkaeufer = vereinsName(gameState, a.verkaeuferTeamId);
     zeilen.push({
       id: a.id,
       art: "angebot",

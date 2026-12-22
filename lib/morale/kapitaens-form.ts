@@ -95,11 +95,22 @@ export function kapitaensKarteFuer(gameState: GameState, teamId: string, matchda
   return ergebnis;
 }
 
+/**
+ * Die saveId des Spielstands, wie sie die Aufstellungen dieses Spieltags tragen. Die Vierergruppen der Pod-Tage sind mit ihr gelost
+ * (`getPodsForMatchday`): ohne sie entstehen vor dem Buchen ANDERE Gruppen als gewertet -- dann zaehlte die Nervenstaerke gegen falsche
+ * Gegner, und nach der Buchung der ersten Disziplin passte der Arena-Vorlauf der zweiten nicht mehr (`arena_eingabe_divergenz`).
+ */
+function saveIdAusEntwuerfen(gameState: GameState, teamId: string, matchdayId: string): string | null {
+  return entwurfVon(gameState, teamId, matchdayId)?.saveId
+    ?? (gameState.seasonState?.lineupDrafts ?? []).find((d) => d.matchdayId === matchdayId)?.saveId
+    ?? null;
+}
+
 /** Rivalen-Duell? Ein Gegner dieser Seite ist ein Rivale (Beziehungstabelle). */
 function gegnerUndRivale(gameState: GameState, teamId: string, matchdayId: string, side: LineupDisciplineSide) {
   let gegnerTeamIds: string[] = [];
   try {
-    gegnerTeamIds = getSpieltagsGegnerFuerTeam(gameState, teamId, matchdayId).find((s) => s.disciplineSide === side)?.gegnerTeamIds ?? [];
+    gegnerTeamIds = getSpieltagsGegnerFuerTeam(gameState, teamId, matchdayId, { saveId: saveIdAusEntwuerfen(gameState, teamId, matchdayId) }).find((s) => s.disciplineSide === side)?.gegnerTeamIds ?? [];
   } catch {
     gegnerTeamIds = [];
   }

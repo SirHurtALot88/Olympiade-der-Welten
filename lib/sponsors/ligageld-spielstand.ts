@@ -4,6 +4,7 @@
  * Ohne Stempel `neu` (oder ohne Sponsor-Topf) ist alles 0 bzw. 1 und das Verhalten bit-identisch zu vorher.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { tvGeldBuchungsStand } from "@/lib/finance/finanzen-je-spieltag";
 import { ligageldFuer, ligageldGilt } from "@/lib/resolve/ligageld";
 import { einnahmenFaktorFuer, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { getLeagueLevel } from "@/lib/season/league-history";
@@ -209,6 +210,9 @@ export function ligageldVorjahreRang(gameState: GameState, teamId: string): numb
 export function ligageldLaufendJahr(gameState: GameState, teamId: string): number {
   const t = ligageldTeam(gameState, teamId);
   if (!t) return 0;
+  // TV-KORREKTUR (Stempel `tvGeldSpieltag`): ist die Korrektur des letzten Spieltags gebucht, steht das TV-Geld der Saison fest (gezeigt = gebucht, die Saisonabrechnung rechnet es nicht neu).
+  const stand = tvGeldBuchungsStand(gameState, teamId);
+  if (stand.korrektur != null) return Math.round((stand.summe + stand.korrektur) * 10) / 10;
   if (!ligageldWertungAktiv(gameState)) return t.sockel;
   const rang = ligageldWertungsRang(gameState, teamId) ?? (t.ligaGroesse + 1) / 2;
   return ligageldGesamt(t.mitte, rang, t.ligaGroesse);

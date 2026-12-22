@@ -1,6 +1,7 @@
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
+import { fuehreVorvertraegeAus } from "@/lib/market/vorvertrag";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
 import { legeKiAngeboteImAbschluss } from "@/lib/market/ki-kaeufer-ablauf";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
@@ -594,6 +595,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     }
   }
 
+  // VORVERTRAG (22.12., lib/market/vorvertrag.ts, Stempel `vorvertrag`): auslaufende Spieler werden ab Saisonmitte direkt angesprochen; Bedenkzeit, Gegenangebot
+  // des eigenen KI-Klubs, Entscheidung und neue KI-Angebote. Auch beim letzten Spieltag (dann entscheiden alle offenen). Ohne Regel ein No-Op.
+  try {
+    fuehreVorvertraegeAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben: der Spieltagswechsel steht bereits.
+  }
   // KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): ist die Saisonmitte (Spieltag 10) gebucht, entscheiden die Charaktere mit erreichtem Karriereende-Alter, ob sie noch ein Jahr
   // dranhaengen (je Saison einmal, vor dem Fenster zur Saisonmitte, Verkauf bleibt erlaubt). Ohne Regel ein No-Op; ein Fehler kippt den Spieltagswechsel nicht.
   try {

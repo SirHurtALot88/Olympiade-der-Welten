@@ -54,7 +54,7 @@ function Plakette({ station }: { station: KarriereStation }) {
  * 19.12. 23:22: „da wo Stationen und Medaillen sind, kommen auch Season Awards rein“): eine Zeile je Saison, Laufbahn gesamt mit
  * Zeichen, darunter die Stationen als Plaketten. Alles aus gebuchten Daten; in der ersten Saison ist die Tafel noch fast leer.
  */
-export function StartKarriere({ modell, karriere, onTab }: { modell: SpielerprofilModell; karriere: KarriereStart | null; onTab: (tab: "career") => void }) {
+export function StartKarriere({ modell, karriere, onTab, ohneLigaDaten = false }: { modell: SpielerprofilModell; karriere: KarriereStart | null; onTab: (tab: "career") => void; ohneLigaDaten?: boolean }) {
   const gesamt = karriere?.gesamt;
   const stationen = karriere?.stationen ?? [];
   const sichtbar = stationen.slice(0, STATIONEN_AUF_STARTSEITE);
@@ -127,10 +127,10 @@ export function StartKarriere({ modell, karriere, onTab }: { modell: Spielerprof
           <h3>Laufbahn gesamt</h3>
           <div className="sps-lauf" data-testid="spielerprofil-laufbahn">
             <span>
-              <b>{gesamt.einsaetze}</b>Eins.
+              <b>{ohneLigaDaten && gesamt.einsaetze === 0 ? "–" : gesamt.einsaetze}</b>Eins.
             </span>
             <span>
-              <b>{zahl(gesamt.pp, 1)}</b>PP
+              <b>{ohneLigaDaten && gesamt.einsaetze === 0 ? "–" : zahl(gesamt.pp, 1)}</b>PP
             </span>
             <HoverKarte<HTMLSpanElement>
               ausrichtung="mitte"
