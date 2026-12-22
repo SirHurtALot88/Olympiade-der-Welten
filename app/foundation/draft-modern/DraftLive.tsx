@@ -1022,6 +1022,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
           pflicht={a.regeln.minKader}
           wunsch={mein.kaderOpt ?? null}
           max={a.regeln.maxPicksJeTeam}
+          entwicklungsPlaetze={a.entwicklungsPlaetze}
           onProfil={k.profil}
         />
         <KartenfarbenLeiste klassen={k.meinKader.map((s) => s.className)} kandidatKlasse={z && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? z.item.className : null} lage={k.kartenfarbenLage} />

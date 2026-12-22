@@ -38,6 +38,7 @@ import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { angebotAmTisch } from "./tisch-angebot";
 import { bisEinschlText, laufzeitAuswahlText, laufzeitKlammerText, neuerVertragEndSaison } from "@/lib/contracts/vertragsende";
+import { IN_SAISON_MINDEST_LAUFZEIT } from "@/lib/contracts/verlaengerung-in-saison";
 
 /**
  * VERHANDLUNGSTISCH (Mockup 18.11.): EIN Dialog für Kauf und Verlängerung. Drei Spalten — der Spieler und warum er so
@@ -367,7 +368,9 @@ export default function VerhandlungsTisch(props: TischProps) {
         if (neu?.neg.contractPreference) {
           const wunsch = neu.neg.contractPreference;
           const ersteLaenge = neu.laufzeit?.wunsch ?? wunsch.idealLength;
-          if (laenge == null && typeof ersteLaenge === "number") setLaenge(ersteLaenge);
+          // Mitten in der Saison zählt die laufende mit: seine Wunschlaufzeit 1 wäre nicht unterschreibbar, also nie vorwählen.
+          const mindest = modus === "verl" && neu.inSaison ? IN_SAISON_MINDEST_LAUFZEIT : 1;
+          if (laenge == null && typeof ersteLaenge === "number") setLaenge(Math.max(mindest, ersteLaenge));
           if (form == null && wunsch.shapePreference) setForm(wunsch.shapePreference);
         }
         setFehler(!neu && (!ok || daten?.error) ? marktGrundText(daten?.error) ?? "Vorschau konnte nicht geladen werden." : null);
@@ -624,6 +627,8 @@ export default function VerhandlungsTisch(props: TischProps) {
 
   // 5-Jahres-Vertraege fuer jeden Spieler (Chris 25.11.), keine Sperre nach Rolle oder Rang.
   const maxLaenge = 5;
+  // Verlängerung mitten in der Saison: kürzer als zwei Saisons lässt der Dienst nicht zu.
+  const mindestLaengeJetzt = modus === "verl" && stand?.inSaison ? IN_SAISON_MINDEST_LAUFZEIT : 1;
   const chancen = [neg.acceptChance ?? 0, neg.counterChance ?? 0, neg.rejectChance ?? 0];
   const summe = Math.max(1, chancen[0] + chancen[1] + chancen[2]);
   const plan = neg.yearlySalarySchedule ?? [];
@@ -867,15 +872,16 @@ export default function VerhandlungsTisch(props: TischProps) {
                       const b = stand?.laufzeit ? bewerteLaufzeit(stand.laufzeit, n) : null;
                       // Ueber dem Moral-Limit ist eine Laufzeit nicht unterschreibbar: gesperrt, und dort steht auch kein „sein Wunsch“.
                       const ueberMoral = stand?.moralLimit != null && n > stand.moralLimit;
-                      const marke = ueberMoral ? "zu lang" : b?.abgelehnt ? "nein" : b && b.aufschlagPct > 0 ? `+${Math.round(b.aufschlagPct * 100)} %` : null;
+                      const zuKurz = n < mindestLaengeJetzt;
+                      const marke = zuKurz ? "zu kurz" : ueberMoral ? "zu lang" : b?.abgelehnt ? "nein" : b && b.aufschlagPct > 0 ? `+${Math.round(b.aufschlagPct * 100)} %` : null;
                       return (
                         <button
                           key={n}
                           type="button"
-                          className={`${(laenge ?? wunschLaenge) === n ? "an" : ""} ${wunschLaenge === n && !ueberMoral ? "wunsch" : ""} ${ueberMoral ? "gesp" : b?.abgelehnt ? "lz-nein" : marke ? "lz-auf" : ""}`}
+                          className={`${(laenge ?? wunschLaenge) === n ? "an" : ""} ${wunschLaenge === n && !ueberMoral && !zuKurz ? "wunsch" : ""} ${ueberMoral || zuKurz ? "gesp" : b?.abgelehnt ? "lz-nein" : marke ? "lz-auf" : ""}`}
                           onClick={() => { setLaenge(n); setAntwort(null); }}
-                          disabled={beschaeftigt || ueberMoral}
-                          title={ueberMoral ? `Wegen ${pr.sein("er")} Moral will ${pr.er} höchstens ${laufzeitKlammerText(gameState, stand?.moralLimit ?? 1)} unterschreiben — ${laufzeitKlammerText(gameState, n)} ist nicht unterschreibbar.` : `${laufzeitAuswahlText(gameState, n)}${b ? ` · ${laufzeitForderungSatz(b, gameState)}` : ""}`}
+                          disabled={beschaeftigt || ueberMoral || zuKurz}
+                          title={zuKurz ? `Mitten in der Saison zählt die laufende mit: eine Verlängerung braucht mindestens ${IN_SAISON_MINDEST_LAUFZEIT} Saisons.` : ueberMoral ? `Wegen ${pr.sein("er")} Moral will ${pr.er} höchstens ${laufzeitKlammerText(gameState, stand?.moralLimit ?? 1)} unterschreiben — ${laufzeitKlammerText(gameState, n)} ist nicht unterschreibbar.` : `${laufzeitAuswahlText(gameState, n)}${b ? ` · ${laufzeitForderungSatz(b, gameState)}` : ""}`}
                           data-testid={`tisch-laufzeit-${n}`}
                         >
                           {n}<small>{marke ?? (n === 1 ? "Saison" : "Saisons")}</small>
@@ -889,6 +895,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   {stand?.laufzeit ? (
                     <div className={`lz-satz ${stand.laufzeit.abgelehnt ? "w" : stand.laufzeit.aufschlagPct > 0 ? "a" : ""}`} data-testid="tisch-laufzeit-forderung">
                       {laufzeitForderungSatz(stand.laufzeit, gameState)}
+                      {mindestLaengeJetzt > 1 ? <> Mitten in der Saison gehen mindestens {mindestLaengeJetzt} Saisons.</> : null}
                       <small> {stand.laufzeit.haltung === "fest" ? `Besteht auf ${pr.sein("er")} Länge.` : stand.laufzeit.haltung === "flexibel" ? "Bei der Länge flexibel." : ""}</small>
                     </div>
                   ) : null}
@@ -1000,7 +1007,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   {fest ? (
                     <div className="z" data-testid="tisch-feste-verkaeufe"><span>Fest verkauft: {fest.namen.join(", ")}</span><b className="t">+{betragC(fest.erloes)}</b></div>
                   ) : null}
-                  <div className="z"><span>Ablöse</span><b className="t minus">−{betragC(stand?.purchasePrice ?? null).replace("−", "")}</b></div>
+                  <div className="z"><span>Ablöse</span><b className="t minus">{(stand?.purchasePrice ?? 0) > 0 ? "−" : ""}{betragC(stand?.purchasePrice ?? null).replace("−", "")}</b></div>
                   {stand?.neg.handgeld && stand.neg.handgeld.betrag > 0 ? (
                     <div className="z" data-testid="tisch-handgeld" title={handgeldHoverText(stand.neg.handgeld, gameState ? neuerVertragEndSaison(gameState, stand.neg.handgeld.laufzeit) : null)}>
                       <span>Handgeld bei Unterschrift</span>

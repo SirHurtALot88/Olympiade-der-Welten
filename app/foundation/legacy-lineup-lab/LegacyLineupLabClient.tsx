@@ -1106,6 +1106,8 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   const [isBusy, setIsBusy] = useState(false);
   // Abgabe laeuft: Sofort-Rueckmeldung am Knopf + Doppelklick-Schutz (der Ref greift noch vor dem naechsten Render).
   const [isSavingLineup, setIsSavingLineup] = useState(false);
+  // Solange die Rueckfrage "Aufstellung abgeben?" offen ist, speichert noch nichts: Kopf und Knopf sagen dann nicht "Speichert …".
+  const [abgabeWartetAufJa, setAbgabeWartetAufJa] = useState(false);
   const speichertAbgabeRef = useRef(false);
   // Eigener Riegel statt `isBusy` (F14/#43): die Sammel-Abgabe laeuft ueber MEHRERE Teams und darf
   // die Bedienung des gerade geoeffneten Teams nicht mitsperren.
@@ -4010,8 +4012,8 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       saved = await saveEntries(
         entries,
         lineupMiniAudit.status === "warning"
-          ? "Mini-Audit mit Hinweisen bestanden. Draft gespeichert."
-          : "Mini-Audit sauber. Draft gespeichert.",
+          ? "Aufstellung gespeichert, mit Hinweisen."
+          : "Aufstellung gespeichert.",
         { skipContextReload: source === "sqlite" },
       );
     } finally {
@@ -4185,6 +4187,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
               commitment?.hasFormCards ? "Formkarte(n) gesetzt" : "keine Formkarte",
               commitment?.hasCaptain ? "Kapitän gesetzt" : "kein Kapitän",
             ].join(" · ");
+        setAbgabeWartetAufJa(true);
         const confirmed = await abgabeFrage.frage({
           titel: "Aufstellung abgeben?",
           zeilen: [einsatz],
@@ -4195,6 +4198,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
             "Danach lassen sich Aufstellung, Kapitän und Formkarten für diesen Spieltag nicht mehr ändern.",
           jaText: "Abgeben und festlegen",
         });
+        setAbgabeWartetAufJa(false);
         if (!confirmed) {
           setMessage("");
           setWarnings([]);
@@ -6573,7 +6577,8 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         onOpenPlayer={(playerId, activePlayerId) => openPlayerDetails(playerId, activePlayerId)}
         isReadOnly={isReadOnly}
         isBusy={isBusy}
-        isSavingLineup={isSavingLineup}
+        isSavingLineup={isSavingLineup && !abgabeWartetAufJa}
+        festgelegt={draft?.status === "locked" || draft?.status === "resolved"}
         matchdayPreviewCards={matchdayPreviewCards}
         lineupFlowSummary={lineupFlowSummary}
         lineupSaveCta={lineupSaveCta}

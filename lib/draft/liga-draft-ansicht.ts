@@ -13,6 +13,7 @@
  * „gefragt“ zaehlt deshalb ueber diese Teams, nicht ueber alle 32.
  */
 import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, LigaDraftEintrag, LigaDraftZustand } from "@/lib/data/olyDataTypes";
 import { bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
@@ -129,6 +130,8 @@ export type LigaDraftAnsicht = {
   saveId: string;
   status: LigaDraftZustand["status"];
   regeln: LigaDraftZustand["regeln"];
+  /** Nachwuchsplaetze zusaetzlich zu `regeln.maxPicksJeTeam` (0 oder 2, bis 23 Jahre). Nur Anzeige: im Draft selbst gilt das Pick-Limit. */
+  entwicklungsPlaetze?: number;
   runde: number;
   /** Zahl der gebuchten Picks (ohne Auslassen/Ausstieg). */
   picks: number;
@@ -451,6 +454,7 @@ export function baueLigaDraftAnsicht(input: {
     saveId,
     status: draft.status,
     regeln: draft.regeln,
+    entwicklungsPlaetze: entwicklungsplaetzeAnzahl(gameState),
     runde: draft.runde,
     picks: draft.verlauf.filter((eintrag) => eintrag.art === "pick").length,
     sonderPick,

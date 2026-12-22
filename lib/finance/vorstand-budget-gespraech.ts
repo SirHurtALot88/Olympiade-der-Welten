@@ -289,6 +289,19 @@ function schaetzeStartZielRang(gameState: GameState, teamId: string): number | n
 
 /* ============================================================== Zustand */
 
+/**
+ * Was das Office-Gespraech mit dem Vorstand in dieser Saison schon ZUGESAGT hat (Stufe angehoben, Ruecklage angezapft, „Alles“). Das Gespraech ist
+ * verbraucht, deshalb darf das Budget-Gespraech diese Zusagen beim Neuverhandeln nicht zuruecksetzen (vorher verschwand das angezapfte Geld).
+ */
+function officeZugestaendnisse(gameState: GameState, teamId: string, z: VorstandBudgetZustand): Partial<VorstandBudgetZustand> {
+  const bekommen = new Set(lesVorstandGespraech(gameState, teamId).protokoll.filter((p) => p.ausgang === "zustimmung").map((p) => p.bitte));
+  return {
+    ...(bekommen.has("stufe") ? { stufenAnhebung: z.stufenAnhebung } : {}),
+    ...(bekommen.has("anzapf") ? { ruecklageAngezapft: z.ruecklageAngezapft, vertrauensKosten: z.vertrauensKosten } : {}),
+    ...(bekommen.has("alles") ? { alleAufEineKarte: z.alleAufEineKarte } : {}),
+  };
+}
+
 /** Der Zustand ohne jede Wahl dieses Gespraechs (Ruecklage, Umschichten, Stufen, „Alles“ zurueck), Protokoll bleibt. */
 function ohneWahl(gameState: GameState, teamId: string): GameState {
   const z = lesVorstandZustand(gameState, teamId);
@@ -309,6 +322,7 @@ function ohneWahl(gameState: GameState, teamId: string): GameState {
     investitionAnteil: 0,
     investitionBetrag: 0,
     letzterAntragAbgelehnt: null,
+    ...officeZugestaendnisse(gameState, teamId, z),
   };
   const alt = gameState.seasonState.budgetVereinbarung?.[teamId];
   let gs: GameState = {
