@@ -152,7 +152,9 @@ describe("Aufbau der Seite", () => {
     expect(SEITE).toContain('traits: { key: "traits"');
     expect(CSS).toContain(".spm-traits { display: flex; flex-direction: column");
     expect(SEITE).toMatch(/eig: \["ov", "e20", "pps"\]/);
-    expect(SEITE).toMatch(/attr: \["ov", "a12", "pot", "pps"\]/);
+    expect(SEITE).toMatch(/attr: \["ov", "a12", "st", "pot", "pps"\]/);
+    // Chris 22.12.: neben dem Potenzial steht die Stärke auf derselben Skala (der Gesamtwert ist etwas anderes).
+    expect(SEITE).toMatch(/train: \["ov", "st", "pot"/);
   });
 
   it("zeigt alle 20 Disziplinen und alle 12 Attribute als Waermefeld", () => {

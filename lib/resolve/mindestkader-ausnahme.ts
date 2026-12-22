@@ -11,6 +11,7 @@
  * NUR NEUE SPIELE: nur der Weg „neues Spiel“ (`stempleMindestkaderAusnahmeNeuesSpiel`) stempelt `neu`; Laden, Saisonwechsel und Spieltag fuehren den Wert fort und schalten nie von `alt` auf `neu`.
  * Rueckweg `OLY_MINDESTKADER_AUSNAHME=alt` (ab dem naechsten gewerteten Spieltag), Notbremse `alt-sofort`. Abfrage nur `mindestkaderAusnahmeAktivFuer(gameState)`.
  */
+import { MINDESTKADER } from "@/lib/resolve/kader-regel";
 import { resolveSpitzenbedarf } from "@/lib/ai/ki-schonung-reha-regeln";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
@@ -145,7 +146,7 @@ export function mindestkaderAusnahmeFaelle(): ReadonlyArray<{ teamId: string; fe
 }
 
 /** Unter dieser Kadergroesse hebt die Ausnahme auch die globale Verkaufssperre (Vertragsende) fuer Vereinslose auf (Chris 22.12. an den PM delegiert; fuer den letzten Verein des Spielers bleibt die Sperre). */
-export const MINDESTKADER_AUSNAHME_SPERRE_UNTER = 12;
+export const MINDESTKADER_AUSNAHME_SPERRE_UNTER = MINDESTKADER;
 
 /** Darf der Kauf die Verkaufssperre umgehen? Regel aktiv, Vereinsloser bis MW 15, Kader unter 12. Den Verein des Abgangs schliesst der Aufrufer weiter aus (`fromTeamId`). */
 export function mindestkaderSperreFrei(gameState: GameState, teamId: string, rosterBefore: number, vereinslosMarktwert: number | null): boolean {

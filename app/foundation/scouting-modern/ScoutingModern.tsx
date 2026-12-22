@@ -57,8 +57,8 @@ const POTENTIAL_BAND_LABEL: Record<string, string> = { elite: "Elite", high: "Ho
 const KOPF_TIPP: Partial<Record<string, string>> = {
   intel: "Scouting-Fortschritt für diesen Spieler: 100 % = vollständig gescoutet, echte Werte statt Stufen.",
   stufe: "Erkenntnisstufe 0 bis 5 (Büro-Stufe plus Intel / 25).",
-  ca: "CA = Current Ability, das Können heute (gestuft nach Scouting-Stand).",
-  po: "PO-Decke = Potenzial, wie weit die Entwicklung reicht (gestuft nach Scouting-Stand).",
+  ca: "Stärke heute (gestuft nach Scouting-Stand), dieselbe Skala wie im Profil.",
+  po: "Potenzial, wie weit die Entwicklung reicht (gestuft nach Scouting-Stand). 100 = Attribut-Schnitt 78.",
   fee: "Marktwert, immer exakt sichtbar.",
 };
 
@@ -434,8 +434,8 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
               {kopf("status", "Status")}
               {kopf("intel", "Intel")}
               {kopf("stufe", "Stufe")}
-              {kopf("ca", "CA", true)}
-              {kopf("po", "PO-Decke", true)}
+              {kopf("ca", "Stärke", true)}
+              {kopf("po", "Potenzial", true)}
               <span>Note</span>
               {kopf("fee", "Marktwert", true)}
               <span className="r">Top-6</span>
@@ -711,14 +711,14 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
             {achsenBlock(reportGewaehlt)}
             <div className="scm-kas3">
               <div className="ka">
-                <small>CA</small>
+                <small>Stärke</small>
                 <strong className="bc-t wrap">{targets.get(gewaehlt.playerId)?.caDisplay ?? reportGewaehlt?.caDisplay ?? "—"}</strong>
-                <small>Können heute</small>
+                <small>Heute</small>
               </div>
               <div className="ka">
-                <small>PO-Decke</small>
-                <strong className="bc-t wrap">{targets.get(gewaehlt.playerId)?.poDisplay ?? reportGewaehlt?.poDisplay ?? "—"}</strong>
                 <small>Potenzial</small>
+                <strong className="bc-t wrap">{targets.get(gewaehlt.playerId)?.poDisplay ?? reportGewaehlt?.poDisplay ?? "—"}</strong>
+                <small>Erreichbar</small>
               </div>
               <div className="ka">
                 <small>Marktwert</small>
@@ -832,16 +832,16 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                   </div>
                   <div>
                     <div className="scm-ab">
-                      <b>Können und Potenzial</b>
+                      <b>Stärke und Potenzial</b>
                     </div>
                     <div className="scm-kas2">
                       <div className="ka">
-                        <small>CA · Können heute</small>
+                        <small>Stärke heute</small>
                         <strong className="bc-t wrap">{r.caDisplay ?? "—"}</strong>
                         <small>{r.isFullyScouted ? "exakt" : "gestuft nach Intel"}</small>
                       </div>
                       <div className="ka">
-                        <small>PO-Decke</small>
+                        <small>Potenzial</small>
                         <strong className="bc-t wrap">{r.poDisplay ?? "—"}</strong>
                         <small>{r.potentialBand ? `Einstufung ${POTENTIAL_BAND_LABEL[r.potentialBand] ?? r.potentialBand}` : "Potenzial"}</small>
                       </div>

@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { buildTeamPlayerTrainingLoadPlanMap, type AiPlayerTrainingLoadPlan } from "@/lib/ai/ai-player-training-load-service";
 import type { GameState, Team, TeamFacilityCollection } from "@/lib/data/olyDataTypes";
 import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
+import { effektMitReha, rehaZusatzFuer } from "@/lib/facilities/reha-wirkung-anzeige";
 import { FANARTIKEL_BESCHREIBUNG } from "@/lib/resolve/gebaeude-arten";
 import { calculateFacilityMaintenanceCost, getFacilityConditionStatus } from "@/lib/facilities/facility-condition";
 import {
@@ -406,8 +407,9 @@ export function useFoundationCrossTabTraining(input: {
             ? ("ready" as const)
             : ("preview_only" as const),
         sourceStatus: state?.disabledReason ?? (level > 0 ? "save_state" : "not_built"),
-        currentEffect: (level > 0 ? facilityEffectText(input.selectedTeamFacilityState, facility.facilityId, level) : null) ?? currentLevel?.effectDescription ?? "Level 0: kein Effekt",
-        nextLevelEffect: (nextLevelDefinition ? facilityEffectText(input.selectedTeamFacilityState, facility.facilityId, nextLevel) : null) ?? "Max Level erreicht",
+        currentEffect: currentLevel ? effektMitReha(input.gameState, facility.facilityId, level, facilityEffectText(input.selectedTeamFacilityState, facility.facilityId, level) ?? currentLevel.effectDescription) : "Level 0: kein Effekt",
+        nextLevelEffect: nextLevelDefinition ? effektMitReha(input.gameState, facility.facilityId, nextLevel, facilityEffectText(input.selectedTeamFacilityState, facility.facilityId, nextLevel) ?? nextLevelDefinition.effectDescription) : "Max Level erreicht",
+        rehaAktiv: rehaZusatzFuer(input.gameState, facility.facilityId, 1) !== "",
         variant: facility.facilityId === "specialist_wing" && level > 0 ? (state?.activeVariant ?? null) : null,
         bauzeitAktiv: bauzeitAn,
         bau: (() => {

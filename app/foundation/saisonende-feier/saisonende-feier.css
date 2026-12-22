@@ -220,6 +220,19 @@ img.sfe-emb{image-rendering:pixelated;object-fit:contain;flex:none}
 .sfe-seite.sfe-rue{grid-template-columns:calc(35 * var(--spu)) calc(35 * var(--spu)) minmax(0,1fr) calc(21 * var(--spu));grid-template-rows:minmax(0,1fr)}
 .sfe-rue .sfe-sp2{display:grid;gap:calc(.72 * var(--spu));min-height:0;min-width:0}
 .sfe-rue .sfe-sp2.sfe-a{grid-template-rows:minmax(0,1fr) calc(15.6 * var(--spu))}
+.sfe-po{display:grid;grid-template-rows:1fr 1fr;flex:1;min-height:0}
+.sfe-po-duell{display:grid;align-content:center;gap:calc(.35 * var(--spu));padding:0 calc(.9 * var(--spu));border-top:1px solid rgba(244,230,196,.06);min-height:0}
+.sfe-po-par{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:calc(.5 * var(--spu));align-items:center}
+.sfe-po-team{display:grid;grid-template-columns:calc(1.9 * var(--spu)) minmax(0,1fr);gap:calc(.4 * var(--spu));align-items:center;min-width:0;opacity:.62}
+.sfe-po-team>span{display:grid;min-width:0}
+.sfe-po-team>.sfe-wap{display:grid;place-items:center;width:calc(1.9 * var(--spu));height:calc(1.9 * var(--spu));font-size:calc(.65 * var(--spu))}
+.sfe-po-team b{font-size:calc(.95 * var(--spu));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sfe-po-team small{font-size:calc(.75 * var(--spu));color:var(--bc-stumm)}
+.sfe-po-team.sfe-po-sieger{opacity:1}
+.sfe-po-team.sfe-po-ich b{color:var(--bc-heim)}
+.sfe-po-stand{font-size:calc(1.5 * var(--spu))}
+.sfe-po-spiele{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(.2 * var(--spu)) calc(.9 * var(--spu));font-size:calc(.82 * var(--spu));color:var(--bc-leise)}
+.sfe-po-spiele b{color:var(--bc-tinte)}
 .sfe-rue .sfe-sp2.sfe-b{grid-template-rows:auto minmax(0,1fr)}
 .sfe-rue .sfe-tz{gap:calc(.4 * var(--spu))}
 .sfe-tz .sfe-tn{display:flex;align-items:center;gap:calc(.45 * var(--spu));min-width:0}

@@ -6,7 +6,7 @@
  *
  * Fassung „gestreckt“ (21.12., Anker mit `knoten`): rangtreue, stückweise lineare Streckung nach oben UND unten. Die Mitte bleibt bei 60, die
  * breite Mitte wird etwa doppelt so steil (p25 → 50, p75 → 70, p10 → 40, p90 → 80), die Ränder laufen flacher aus (Schwächster → 6,
- * Bester → 98). Jenseits der Ränder geht die Gerade weiter, ohne Kappung. Rang und Abstand der Spieler untereinander bleiben, nur die Skala
+ * Bester → 98). Oberhalb des Besten geht es linear auf 100 beim echten Schnitt 78 (absolute Grenze, 22.12.), mehr zeigt niemand. Rang und Abstand der Spieler untereinander bleiben, nur die Skala
  * ist anders; Attribute, Training, Eignung und Marktwert merken nichts davon. `OLY_STAERKE_SKALA=alt` stempelt wieder die alte, lineare
  * Fassung (Mitte 60, Bester 100, ohne Knoten).
  *
@@ -19,6 +19,9 @@ import { attributSkalaAktivFuer } from "@/lib/resolve/attribut-skala";
 
 export const STAERKE_ANKER_MITTE = 60;
 export const STAERKE_ANKER_BESTER = 100;
+/** ABSOLUTE GRENZE (Chris, 22.12.: „78 ist im AVG die absolute grenze“): dieser echte Schnitt ist in der Anzeige 100, mehr zeigt niemand. */
+export const STAERKE_GRENZE_SCHNITT = 78;
+export const STAERKE_ANZEIGE_MAX = 100;
 
 /** Stellen der Welt (Anteil der Spieler darunter), an denen die Knoten gemessen werden: Schwächster, p1, p10, p25, Mitte, p75, p90, p99, Bester. */
 export const STAERKE_KNOTEN_ANTEILE = [0, 0.01, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99, 1] as const;
@@ -117,17 +120,26 @@ export function staerkeAnkerFuer(gameState: Pick<GameState, "players" | "season"
 }
 
 /**
- * Rohmittel auf die Skala der Stärke. Mit Knoten (gestreckte Fassung): stückweise linear durch die Knoten, jenseits der Ränder mit der Steigung
- * des Randstücks weiter, ohne Kappung. Ohne Knoten (alte Fassung): Mitte 60, Bester 100, linear, ohne Kappung.
+ * Rohmittel auf die Skala der Stärke. Mit Knoten (gestreckte Fassung): stückweise linear durch die Knoten, unterhalb des Schwächsten mit der
+ * Steigung des Randstücks weiter. Oberhalb des Besten linear auf 100 beim Schnitt `STAERKE_GRENZE_SCHNITT`. Ohne Knoten (alte Fassung):
+ * Mitte 60, Bester 100, linear. Nach oben immer bei 100 zu Ende (22.12.).
  */
 export function staerkeAufSkala(roh: number, anker: Pick<StaerkeAnker, "median" | "best"> & { knoten?: readonly number[] | null }): number {
+  return Math.min(STAERKE_ANZEIGE_MAX, ungekappt(roh, anker));
+}
+
+function ungekappt(roh: number, anker: Pick<StaerkeAnker, "median" | "best"> & { knoten?: readonly number[] | null }): number {
   const knoten = anker.knoten;
   if (knotenGueltig(knoten)) {
     const z = STAERKE_KNOTEN_ZIELE;
     const n = knoten.length;
+    const bester = knoten[n - 1]!;
+    if (roh > bester && bester < STAERKE_GRENZE_SCHNITT) {
+      return z[n - 1]! + ((roh - bester) * (STAERKE_ANZEIGE_MAX - z[n - 1]!)) / (STAERKE_GRENZE_SCHNITT - bester);
+    }
     // Stück suchen: i ist das untere Ende; außerhalb zählt das Randstück
     let i = 0;
-    if (roh >= knoten[n - 1]!) i = n - 2;
+    if (roh >= bester) i = n - 2;
     else if (roh > knoten[0]!) while (i < n - 2 && roh >= knoten[i + 1]!) i++;
     return z[i]! + ((roh - knoten[i]!) * (z[i + 1]! - z[i]!)) / (knoten[i + 1]! - knoten[i]!);
   }

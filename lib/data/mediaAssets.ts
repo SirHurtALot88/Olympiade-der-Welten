@@ -2,6 +2,7 @@ import playerPortraitIds from "@/data/generated/player-portrait-ids.json";
 import portraitFileIndex from "@/data/generated/portrait-files.json";
 import teamLogoFileIndex from "@/data/generated/team-logo-files.json";
 import teamLogoMap from "@/data/generated/team-logo-map.json";
+import { kleinesTeamLogoDateiname, TEAM_LOGO_KLEIN_ORDNER } from "@/lib/data/team-logo-klein";
 import type { Player, Team } from "@/lib/data/olyDataTypes";
 import { PLAYER_PORTRAIT_OVERRIDES } from "@/lib/data/playerPortraitOverrides";
 import {
@@ -103,17 +104,16 @@ for (const filename of teamLogoFileBasenames) {
   }
 }
 
-export function getStaticTeamLogoUrl(teamId: string): string | null {
-  if (teamLogoFileByKey.size === 0) {
+/** Ohne Angabe die kleine Datei (team-logo-klein.ts); nur wer das Wappen gross zeigt, verlangt "full". */
+export function getStaticTeamLogoUrl(teamId: string, variant?: MediaImageVariant): string | null {
+  const byId = teamLogoFileByKey.get(teamId.toLowerCase());
+  if (!byId) {
     return null;
   }
 
-  const byId = teamLogoFileByKey.get(teamId.toLowerCase());
-  if (byId) {
-    return `${TEAM_LOGO_STATIC_DIR}/${byId}`;
-  }
-
-  return null;
+  return variant === "full"
+    ? `${TEAM_LOGO_STATIC_DIR}/${byId}`
+    : `${TEAM_LOGO_STATIC_DIR}/${TEAM_LOGO_KLEIN_ORDNER}/${kleinesTeamLogoDateiname(byId)}`;
 }
 
 export type MediaBrowserUrlOptions = {
@@ -162,18 +162,12 @@ export function getPlayerPortraitBrowserUrl(
 export function getTeamLogoBrowserUrl(teamId: string, logoPath?: string | null, options?: MediaBrowserUrlOptions) {
   const variant = options?.variant ?? "default";
 
-  if (logoPath?.startsWith("/") && !logoPath.startsWith("/Users/")) {
+  if (logoPath?.startsWith("/") && !logoPath.startsWith("/Users/") && !logoPath.startsWith(`${TEAM_LOGO_STATIC_DIR}/`)) {
     return appendMediaImageVariant(logoPath, variant);
   }
 
-  const staticTeamLogoUrl = getStaticTeamLogoUrl(teamId);
+  const staticTeamLogoUrl = getStaticTeamLogoUrl(teamId, variant);
   if (staticTeamLogoUrl) {
-    // Die Wappen sind 1024 px gross (rund 280 KB). In Tabellen mit 20 bis 40 Zeilen kamen sie nicht schnell genug an und
-    // die Zellen blieben leer (Sichtung 20.12.): wer eine kleine Stufe will, bekommt sie ueber die Medien-Route
-    // (64 px bzw. 280 px, WebP, gecacht); ohne Stufe bleibt es bei der statischen Datei.
-    if (variant === "thumb" || variant === "preview") {
-      return appendMediaImageVariant(`/api/media/team-logo/${encodeURIComponent(teamId)}`, variant);
-    }
     return staticTeamLogoUrl;
   }
 

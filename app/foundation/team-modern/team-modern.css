@@ -597,6 +597,19 @@
   width: 1.25em;
   height: 1.25em;
 }
+/* Benannte Verletzung auf der Karte (Name · Restdauer), höchstens zwei Zeilen. */
+.tsm-verlzeile {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0.15em 0.45em;
+  border: 1px solid rgba(255, 96, 88, 0.55);
+  border-radius: 0.2em;
+  background: rgba(60, 8, 10, 0.82);
+  color: var(--bc-warn);
+  font-weight: 700;
+  font-size: 0.95em;
+  line-height: 1.15;
+}
 .tsm-un h3 {
   margin: 0;
   font: 400 1.5em/1.02 var(--bc-haus);

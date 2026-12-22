@@ -230,10 +230,10 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
             label="Gesundheit"
             farbe={verletzung.verletzt ? "rot" : verletzung.genesend ? "gelb" : "gruen"}
             wert={verletzung.verletzt ? "verletzt" : verletzung.genesend ? "erholt sich" : "fit"}
-            sub={verletzung.verletzt && verletzung.nochSpieltage != null ? `noch ${verletzung.nochSpieltage} ${verletzung.nochSpieltage === 1 ? "Spieltag" : "Spieltage"}` : verletzung.verletzt ? "nicht einsetzbar" : "einsetzbar"}
+            sub={verletzung.angabe ? verletzung.angabe.kurz : verletzung.verletzt && verletzung.nochSpieltage != null ? `noch ${verletzung.nochSpieltage} ${verletzung.nochSpieltage === 1 ? "Spieltag" : "Spieltage"}` : verletzung.verletzt ? "nicht einsetzbar" : "einsetzbar"}
             wort
             titel="Einsetzbar?"
-            text="Wer verletzt ist, ist nicht einsetzbar und zählt in der Verletzungs-Disziplin nur halb."
+            text={verletzung.angabe ? `${verletzung.angabe.satz}. Wer verletzt ist, ist nicht einsetzbar.` : "Wer verletzt ist, ist nicht einsetzbar und zählt in der Verletzungs-Disziplin nur halb."}
           />
         </div>
 

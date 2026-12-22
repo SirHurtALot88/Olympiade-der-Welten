@@ -29,6 +29,7 @@ import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { ensureLocalFormCardsForSeason } from "@/lib/lineups/legacy-lineup-modifiers";
 import { LOCAL_TRANSFER_WINDOW_PHASE } from "@/lib/market/transfer-window-policy";
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import {
   createLocalTransfermarktRunContext,
@@ -871,6 +872,7 @@ function applyFastLocalSell(input: {
   const player = gameState.players.find((entry) => entry.id === input.rosterEntry.playerId) ?? null;
   const team = gameState.teams.find((entry) => entry.teamId === input.teamId) ?? null;
   if (!player || !team || input.rosterEntry.teamId !== input.teamId) return false;
+  if (istUnverkaeuflich(gameState, player.id)) return false;
   const economy = resolvePlayerEconomyContract({ player, rosterEntry: input.rosterEntry });
   const saleFactorBreakdown = buildTransfermarktSaleFactorBreakdown(gameState, player, input.rosterEntry);
   const salePrice = normalizeVisibleRosterMoney(saleFactorBreakdown.salePrice, economy.marketValue) ?? 0;

@@ -61,6 +61,8 @@ export type AushaengeschildAnsichtProps = {
   onOpenPlayer?: (playerId: string) => void;
 };
 
+const moralText = (x: number) => (x > 0 ? `+${x}` : x < 0 ? `−${Math.abs(x)}` : "±0");
+
 export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, kannSchreiben, startWahl = null, onOpenPlayer }: AushaengeschildAnsichtProps) {
   const aktiv = werbeklauselAktiv(gameState);
   const stempel = gueltigerMarketingStempel(gameState);
@@ -185,12 +187,14 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
                   </span>
                   <Gr gross={String(Math.round(k.jetzt.marketability))} />
                   <Gr gross={C1(k.jetzt.werbegeld)} klein={`${z2(k.jetzt.werbegeld / SPT)} C / Spieltag`} />
-                  <Gr gross={`${k.jetzt.teamAnteilProzent} %`} klein={k.jetzt.netzGreift ? <span className="ag-netz">Netz greift</span> : undefined} />
+                  <Gr gross={`${k.jetzt.teamAnteilProzent} %`} klein={k.jetzt.netzGreift ? <span className="ag-netz">{k.jetzt.star ? "gedeckelt" : "Netz greift"}</span> : undefined} />
                   <Gr gross={C1(k.alsGesicht.werbegeld)} klein={`${vz2(k.alsGesicht.werbegeld - k.jetzt.werbegeld)} C`} />
                   <Gr
                     gross={`${k.alsGesicht.teamAnteilProzent} %`}
                     klein={
-                      k.alsGesicht.teamAnteilRoh > k.alsGesicht.teamAnteilGrenze && k.jetzt.teamAnteilRoh >= k.jetzt.teamAnteilGrenze ? (
+                      k.alsGesicht.star ? (
+                        "Satz bleibt gleich"
+                      ) : k.alsGesicht.teamAnteilRoh > k.alsGesicht.teamAnteilGrenze && k.jetzt.teamAnteilRoh >= k.jetzt.teamAnteilGrenze ? (
                         <span className="ag-netz">Grenze {k.alsGesicht.teamAnteilGrenze} %: +8 ohne Wirkung</span>
                       ) : (
                         `${k.alsGesicht.teamAnteilProzent - k.jetzt.teamAnteilProzent >= 0 ? "+" : MINUS}${Math.abs(k.alsGesicht.teamAnteilProzent - k.jetzt.teamAnteilProzent)} Pkt`
@@ -206,16 +210,16 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
                       </>
                     }
                   />
-                  <Gr gross={`+${k.alsGesicht.moralZuschlag}`} klein={k.alsGesicht.moralZuschlag !== k.jetzt.moralZuschlag ? `vorher +${k.jetzt.moralZuschlag}` : "unverändert"} />
+                  <Gr gross={moralText(k.alsGesicht.moralZuschlag)} klein={k.alsGesicht.moralZuschlag !== k.jetzt.moralZuschlag ? `vorher ${moralText(k.jetzt.moralZuschlag)}` : "unverändert"} />
                 </button>
               );
             })}
           </div>
         </div>
         <div className="fin-kf">
-          <span>„jetzt“ = ohne Markenbotschafter, „als Markenbotschafter“ = Werbegeld +25 % und Team-Anteil +8 Punkte. Spieltagswerte klein darunter.</span>
+          <span>„jetzt“ = ohne Markenbotschafter, „als Markenbotschafter“ = Werbegeld +25 %{aktuell.jetzt.star ? "; der Satz fürs Team bleibt gleich, ein hoher Satz ärgert ihn nur halb so stark" : " und Team-Anteil +8 Punkte"}. Spieltagswerte klein darunter.</span>
           <span className="fin-sp" />
-          <span>Sicherheitsnetz (22 / 25 / 28 % des Gehalts je Klausel) und Grenze {teamAnteilMaxFuer(gameState)} % gelten weiter.</span>
+          <span>{aktuell.jetzt.star ? "Grenze vom Gehalt: 15 / 20 / 24 % je Werbesatz, mal Form, nie über 25 %." : `Sicherheitsnetz (22 / 25 / 28 % des Gehalts je Klausel) und Grenze ${teamAnteilMaxFuer(gameState)} % gelten weiter.`}</span>
         </div>
       </section>
       <aside className="fin-pan" aria-label="Vorschau und Bestätigen">
@@ -229,21 +233,29 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
             <div className="mk-frage">
               <h4>{C1(aktuell.jetzt.werbegeld)} → {C1(aktuell.alsGesicht.werbegeld)} Werbegeld</h4>
               <p className="mk-klein">
-                +25 % je Saison · Team-Anteil {aktuell.jetzt.teamAnteilProzent} → {aktuell.alsGesicht.teamAnteilProzent} %
+                +25 % je Saison · {aktuell.jetzt.star ? `Satz ${aktuell.jetzt.teamAnteilProzent} %, bei allen gleich` : `Team-Anteil ${aktuell.jetzt.teamAnteilProzent} → ${aktuell.alsGesicht.teamAnteilProzent} %`}
                 {dTeamText(aktuell.alsGesicht.ansTeam - aktuell.jetzt.ansTeam)}
               </p>
             </div>
-            <div className="mk-frage">
-              <h4>Team-Anteil mit Wahl</h4>
-              <div className="mk-zl"><span>Ausgangswert</span><b className="bc-t">{MARKETING_KONFIG.teamAnteilBasis} %</b></div>
-              {aktuell.alsGesicht.bausteine.map((b) => (
-                <div className={`mk-zl${b.id === "gesicht" ? " ag-neu" : ""}`} key={b.id}>
-                  <span>{b.label}: {b.text}</span>
-                  <b className={`bc-t ${ton(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte).toLocaleString("de-DE")}`}</b>
-                </div>
-              ))}
-              <div className="mk-zl is-su"><span>Team-Anteil (begrenzt auf 15 bis {aktuell.alsGesicht.teamAnteilGrenze} %)</span><b className="bc-t">{aktuell.alsGesicht.teamAnteilProzent} %</b></div>
-            </div>
+            {aktuell.jetzt.star ? (
+              <div className="mk-frage">
+                <h4>Moral durch den Satz</h4>
+                <div className="mk-zl"><span>jetzt</span><b className="bc-t">{moralText(aktuell.jetzt.satzMoral)}</b></div>
+                <div className="mk-zl ag-neu"><span>als Markenbotschafter</span><b className="bc-t">{moralText(aktuell.alsGesicht.satzMoral)}</b></div>
+              </div>
+            ) : (
+              <div className="mk-frage">
+                <h4>Team-Anteil mit Wahl</h4>
+                <div className="mk-zl"><span>Ausgangswert</span><b className="bc-t">{MARKETING_KONFIG.teamAnteilBasis} %</b></div>
+                {aktuell.alsGesicht.bausteine.map((b) => (
+                  <div className={`mk-zl${b.id === "gesicht" ? " ag-neu" : ""}`} key={b.id}>
+                    <span>{b.label}: {b.text}</span>
+                    <b className={`bc-t ${ton(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte).toLocaleString("de-DE")}`}</b>
+                  </div>
+                ))}
+                <div className="mk-zl is-su"><span>Team-Anteil (begrenzt auf 15 bis {aktuell.alsGesicht.teamAnteilGrenze} %)</span><b className="bc-t">{aktuell.alsGesicht.teamAnteilProzent} %</b></div>
+              </div>
+            )}
             <div className="mk-frage ag-kachel" data-testid="ag-vorlieben">
               <h4>Vorlieben wachsen</h4>
               <p className="mk-klein">

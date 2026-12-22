@@ -243,7 +243,8 @@ function getTopDiscipline(player: DemandPlayerLike, disciplines: DemandDisciplin
     .sort((left, right) => right.score - left.score)[0] ?? null;
 }
 
-function rankPlayersForDiscipline(players: DemandPlayerLike[], disciplineId: string) {
+/** Rang im Kader nach Eignung (1 = bester). EINE Rechnung fuer Forderungen und die Einsatz-Zusage im Brief. */
+export function rankPlayersForDiscipline(players: ReadonlyArray<Pick<DemandPlayerLike, "id" | "disciplineRatings">>, disciplineId: string) {
   return [...players]
     .sort((left, right) => (right.disciplineRatings[disciplineId] ?? 0) - (left.disciplineRatings[disciplineId] ?? 0))
     .map((player, index) => [player.id, index + 1] as const);
