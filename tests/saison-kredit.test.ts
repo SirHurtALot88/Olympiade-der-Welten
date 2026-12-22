@@ -4,12 +4,19 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
+import { kiBauKreditGrenze, kiKaufOhneKreditTragbar, offeneSaisonKredite } from "@/lib/ai/ki-kredit-sperre";
+import { resolveAiLoanDecision } from "@/lib/ai/ai-loan-decision-service";
 import { ganzeMillionen, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
 import { baueKreditVorschau } from "@/lib/finance/kredite-seite-modell";
 import { originateLoan } from "@/lib/finance/loan-service";
 import { kassenPrognose, saisonKreditVorschlag, sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { buildSaisonKreditWarnung } from "@/lib/foundation/inbox-neue-meldungen";
 import { stempleSaisonKreditNeuesSpiel } from "@/lib/resolve/saison-kredit";
+import { ausbauJahr } from "@/lib/schatten/auslands-ausbau";
+import { sichereAuslandsKader } from "@/lib/schatten/schatten-kader-sicherung";
+import { gehaltZiel } from "@/lib/schatten/schatten-kern";
+import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
+import type { SchattenTeam, SchattenWeltDaten } from "@/lib/schatten/schatten-typen";
 
 const ENV = ["OLY_SAISON_KREDIT", "NEXT_PUBLIC_OLY_SAISON_KREDIT"] as const;
 const gemerkt: Record<string, string | undefined> = {};
@@ -135,5 +142,95 @@ describe("saison-kredit: ein Kredit bis Saisonende", () => {
     const basis = stand(false);
     expect(sichereKiZahlungsfaehigkeit(basis).gameState).toBe(basis);
     expect(saisonKreditVorschlag(basis, "N-N")).toBeNull();
+  });
+});
+
+/** Derselbe Stand in Saison 2 (in Saison 1 sperrt nichts). */
+function saison2(basis: GameState): GameState {
+  return { ...basis, season: { ...basis.season, id: "season-2" }, seasonState: { ...basis.seasonState, seasonId: "season-2" } } as GameState;
+}
+
+const mitKasse = (basis: GameState, cash: number) => ({ ...basis, teams: basis.teams.map((t) => ({ ...t, cash, budget: cash })) }) as GameState;
+
+describe("saison-kredit: Kreditgeld ist kein Baugeld", () => {
+  it("mit offenem Saison-Kredit ist das Baugeld null, ohne die Regel gibt es keine Grenze", () => {
+    const nachKredit = sichereKiZahlungsfaehigkeit(stand()).gameState;
+    expect(offeneSaisonKredite(nachKredit, "N-N")).toHaveLength(1);
+    expect(kiBauKreditGrenze(nachKredit, "N-N")).toBe(0);
+    expect(kiBauKreditGrenze(stand(false), "N-N")).toBeNull();
+  });
+
+  it("ohne Kredit ist es hoechstens, was die Vorschau bis Saisonende uebrig laesst", () => {
+    const reich = stand(true, "ai", 500);
+    expect(kiBauKreditGrenze(reich, "N-N")).toBeCloseTo(kassenPrognose(reich, "N-N").tief, 5);
+  });
+});
+
+describe("saison-kredit: hoechstens ein Kredit je Saison", () => {
+  it("faellt die Kasse danach ins Minus, wird derselbe Kredit aufgestockt", () => {
+    const erst = sichereKiZahlungsfaehigkeit(stand());
+    const vorher = offeneSaisonKredite(erst.gameState, "N-N")[0]!;
+    const minus = sichereKiZahlungsfaehigkeit(mitKasse(erst.gameState, -20));
+    const danach = offeneSaisonKredite(minus.gameState, "N-N");
+    expect(danach).toHaveLength(1);
+    expect(danach[0]!.loanId).toBe(vorher.loanId);
+    expect(danach[0]!.principalOutstanding).toBeGreaterThan(vorher.principalOutstanding);
+    expect(minus.gameState.teams[0]!.cash).toBeGreaterThanOrEqual(0);
+  });
+
+  it("die KI nimmt daneben keinen Kauf- oder Liquiditaetskredit", () => {
+    const basis = saison2(stand(true, "ai", -5));
+    expect(resolveAiLoanDecision(basis, "N-N").reason).toBe("saison_kredit_ist_der_einzige");
+  });
+});
+
+describe("saison-kredit: teure Vertraege nur ohne weiteren Kredit", () => {
+  const kauf = { fee: 100, gehalt: 10, kaderVorher: 12, vertragslos: false };
+
+  it("sperrt, was die Vorschau nicht traegt, und laesst durch, was sie traegt", () => {
+    const basis = saison2(stand(true, "ai", 60));
+    expect(kiKaufOhneKreditTragbar(basis, "N-N", kauf)).toBe(false);
+    expect(kiKaufOhneKreditTragbar(saison2(stand(true, "ai", 500)), "N-N", kauf)).toBe(true);
+  });
+
+  it("Vertragslose, der Pflichtkader, Menschen und Staende ohne Regel bleiben frei", () => {
+    const basis = saison2(stand(true, "ai", 1));
+    expect(kiKaufOhneKreditTragbar(basis, "N-N", { ...kauf, vertragslos: true })).toBe(true);
+    expect(kiKaufOhneKreditTragbar(basis, "N-N", { ...kauf, kaderVorher: 7 })).toBe(true);
+    expect(kiKaufOhneKreditTragbar(saison2(stand(true, "manual", 1)), "N-N", kauf)).toBe(true);
+    expect(kiKaufOhneKreditTragbar(saison2(stand(false, "ai", 1)), "N-N", kauf)).toBe(true);
+  });
+});
+
+describe("saison-kredit: im Ausland gilt dasselbe", () => {
+  const klub = (kasse: number, mws: Map<string, number>): SchattenTeam => ({
+    id: "BRU-2-01",
+    k: "BRU",
+    liga: 2,
+    kasse,
+    spieler: Array.from({ length: 12 }, (_, i) => {
+      mws.set(`x${i}`, 30);
+      return { p: `x${i}`, g: gehaltZiel(30, "BRU") * 3, e: 9 };
+    }),
+  });
+  const welt = (teams: SchattenTeam[]): SchattenWeltDaten => ({ version: 1, angelegtNach: 0, letzterAbschluss: 0, teams, verlauf: [] });
+  const sichern = (w: SchattenWeltDaten, mws: Map<string, number>) =>
+    sichereAuslandsKader({ welt: w, stamm: SCHATTEN_STAMM, mwVon: (id) => mws.get(id), freiePool: [], saison: 1, kennung: "1:ende", seed: "t", saisonKredit: true, deckt: 2 });
+
+  it("je gedeckter Saison ein Kredit; ein zweiter Lauf stockt nur bei Kasse im Minus auf", () => {
+    const mws = new Map<string, number>();
+    const erst = sichern(welt([klub(0, mws)]), mws);
+    expect(erst.welt.teams[0]!.kredite).toHaveLength(1);
+    expect(sichern(erst.welt, mws).kredite).toHaveLength(0);
+    const minus = welt(erst.welt.teams.map((t) => ({ ...t, kasse: -10 })));
+    const zweit = sichern(minus, mws).welt.teams[0]!;
+    expect(zweit.kredite).toHaveLength(1);
+    expect(zweit.kredite![0]!.rest).toBeGreaterThan(erst.welt.teams[0]!.kredite![0]!.rest);
+  });
+
+  it("mit offenem Kredit baut der Klub nicht", () => {
+    const team = { ...klub(400, new Map()), kredite: [{ rest: 10, zins: 0.1, rate: 3, raten: 4 }] } as SchattenTeam;
+    expect(ausbauJahr(team, 3, "neu", null).ausbau ?? 0).toBeGreaterThan(0);
+    expect(ausbauJahr(team, 3, "neu", 0).ausbau ?? 0).toBe(0);
   });
 });

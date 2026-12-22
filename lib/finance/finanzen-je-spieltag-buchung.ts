@@ -9,7 +9,8 @@
  * IDEMPOTENT je (Saison, Spieltag, Team): eine zweite Buchung desselben Spieltags findet ihre Zeile im Ledger
  * `seasonState.spieltagFinanzen` und tut nichts. Replay und Re-Apply buchen damit nie doppelt.
  *
- * KASSE = SUMME DER BUCHUNGEN: `team.cash` wird um genau `cashDelta` der Ledger-Zeile veraendert (beide auf 0,1 gerundet).
+ * KASSE = SUMME DER BUCHUNGEN: `team.cash` wird um genau `cashDelta` der Ledger-Zeile veraendert. Die Posten sind auf 0,1 gerundet, die Kasse nur auf
+ * 0,01 (Transfers buchen auf 0,01): eine Kassen-Rundung auf 0,1 liess sonst je Spieltag bis zu 0,05 C ungebucht (22.12.).
  * Es gibt keine Saisonpause-Buchung: die Pause nach Spieltag 10 ist kein Spieltag im Spielplan (`season.matchdayIds`).
  */
 import type { GameState, SpieltagFinanzBuchung } from "@/lib/data/olyDataTypes";
@@ -104,7 +105,7 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
     const ticketsRoh = (arenaTeil?.tickets ?? 0) + (rest0.tickets ?? 0);
     const ticketsBetrag = arena ? runde1(ticketsRoh) : 0;
     const ticketsRest = arena ? ticketsRoh - ticketsBetrag : (rest0.tickets ?? 0);
-    const dauerkarten = arenaTeil?.dauerkarten ?? 0;
+    const dauerkarten = runde1(arenaTeil?.dauerkarten ?? 0);
     const delta = runde1(-gehalt.betrag + sponsor.betrag + einnahme.betrag - unterhalt.betrag + rangAbschlag + marketing.betrag + ticketsBetrag + dauerkarten);
     neue.push({
       id: spieltagBuchungsId(seasonId, matchdayId, team.teamId),
@@ -175,7 +176,7 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
     teams: gameState.teams.map((team) => {
       const delta = cashDelta.get(team.teamId);
       const direkt = kreditBuchung.direkterEingang.get(team.teamId) ?? 0;
-      return delta == null && direkt === 0 ? team : { ...team, cash: runde1(team.cash + (delta ?? 0) + direkt) };
+      return delta == null && direkt === 0 ? team : { ...team, cash: Math.round((team.cash + (delta ?? 0) + direkt) * 100) / 100 };
     }),
     seasonState: {
       ...gameState.seasonState,
