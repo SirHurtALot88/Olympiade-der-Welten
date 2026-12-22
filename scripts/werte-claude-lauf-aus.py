@@ -56,6 +56,28 @@ for a, b in zip(zeilen, zeilen[1:]):
             t1, g1, _ = a["orte"][pid]
             wechsel.append({"saison": b["saison"], "spieltag": b["spieltag"], "label": b["label"], "pid": pid, "von": t1, "nach": t2, "alt": g1, "neu": g2})
 
+# Kaeufe je Fenster und Liga: aus den Ortswechseln, dazu die Verpflichtung Vereinsloser.
+liga_von = {}
+for z in zeilen:
+    for t, (_, _, liga) in list(z["teams"].items()) + list(z["klubs"].items()):
+        liga_von[t] = liga
+
+
+def fenster(label, spieltag):
+    if "-spieltag-" not in label:
+        return "nach dem Draft" if label == "claude-start" else "Saisonwechsel"
+    return "Winter (ST 10-11)" if spieltag in (10, 11) else ("Spieltag 1-9" if spieltag < 10 else "Spieltag 12-20")
+
+
+kaeufe = Counter()
+for a, b in zip(zeilen, zeilen[1:]):
+    for pid, (t2, _, _) in b["orte"].items():
+        t1 = a["orte"].get(pid, [None])[0]
+        if t1 == t2:
+            continue
+        art = "vereinslos" if t1 is None else ("von uns" if t1 in unsere else "vom Ausland")
+        kaeufe[(b["saison"], fenster(b["label"], b["spieltag"]), liga_von.get(t2, "?"), art)] += 1
+
 for s in saisons:
     snaps = [z for z in zeilen if z["saison"] == s]
     aus += [f"## Saison {s}", ""]
@@ -121,6 +143,19 @@ for s in saisons:
         if r:
             reihen.append([f"{weg[0]} → {weg[1]}", len(r), median(r), f"{100*sum(1 for x in r if x >= 1.15)/len(r):.0f} %", f"{100*sum(1 for x in r if x < 1)/len(r):.0f} %"])
     aus += ["### Gehalt neu zu alt beim Wechsel", tab(["Weg", "Wechsel", "Median", "mind. +15 %", "weniger als vorher"], reihen), ""]
+
+    # Kaeufe je Fenster und Liga (Saisonwechsel = der Wechsel VOR dieser Saison)
+    reihen = []
+    for fen, liga in sorted({(k[1], k[2]) for k in kaeufe if k[0] == s}):
+        reihen.append([fen, liga, kaeufe[(s, fen, liga, "von uns")], kaeufe[(s, fen, liga, "vom Ausland")], kaeufe[(s, fen, liga, "vereinslos")]])
+    aus += ["### Zugänge je Fenster und Liga", tab(["Fenster", "Liga", "von unseren Teams", "von Auslandsklubs", "Vereinslose"], reihen), ""]
+
+    reihen = []
+    for z in snaps:
+        for liga, e in sorted((z.get("ziele") or {}).items()):
+            g = e["gruende"]
+            reihen.append([z["label"], liga, e["klubs"], e["ohne"], g.get("gehalt", 0), g.get("kasse", 0), g.get("kader_voll", 0), g.get("passung", 0), round(e["erlaubt"] / e["klubs"])])
+    aus += ["### Auslandsklubs ohne Ziel in unseren Ligen", tab(["Stand", "Liga", "Klubs", "ohne Ziel", "Gehaltsgrenze", "Kasse", "Kader voll", "Passung", "erlaubte Spieler im Schnitt"], reihen), "(Grund je Klub ohne Ziel: Gehaltsgrenze oder Kasse zählen vor Passung. Während der Saison rechnet das Spiel die Einnahmen nach der freien Formel, beim Saisonwechsel nach dem Sponsor-Topf.)", ""]
 
     # Kader, freie Spieler, Figuren, Stars
     reihen = []

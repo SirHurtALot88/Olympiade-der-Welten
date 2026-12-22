@@ -11,11 +11,69 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
 import { sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
+import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
+import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
+import { angebotsGehaltJeLand } from "@/lib/schatten/auslands-angebote";
+import { bereiteKaeufer, pruefeKaufMitSicht } from "@/lib/schatten/auslands-kern";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
+import { auslandsPreisFuerSpieler } from "@/lib/schatten/auslands-preis";
+import { auslandsEinnahmen } from "@/lib/schatten/schatten-kern";
+import { mitLohnKlassen } from "@/lib/schatten/schatten-lohn";
+import { SCHATTEN_STAMM, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";
 import { getLeagueOf } from "@/lib/season/league-split";
 
 type Zeile = Record<string, any>;
 const r2 = (x: number) => Math.round(x * 100) / 100;
+
+/** Zeitpunkte, an denen gezaehlt wird, welche Auslandsklubs ueberhaupt einen Ligaspieler holen duerften. */
+const ZIEL_PUNKTE = /^(nach-draft|s\d+-spieltag-(3|10)|s\d+-nach-verlaengern)$/;
+
+/**
+ * KLUBS OHNE ZIEL je Auslandsliga, mit derselben Pruefung wie das Spiel (Rolle, Gehaltsforderung). Waehrend der Saison rechnet das Spiel die Einnahmen nach der
+ * freien Formel, beim Saisonwechsel (`wechsel`) nach dem Sponsor-Topf. Grund je Klub ohne Ziel: Geld vor Passung, denn wer an Gehalt oder Kasse scheitert,
+ * haette den Spieler gebrauchen koennen.
+ */
+function zaehleZiele(gs: any, wechsel: boolean) {
+  const welt = gs.schattenWelt;
+  if (!welt) return null;
+  return mitLohnKlassen(gs, () => {
+    const mw = new Map<string, number>(gs.players.map((p: any) => [p.id, p.marketValue]));
+    const spieler = new Map<string, any>(gs.players.map((p: any) => [p.id, p]));
+    const gehalt = new Map<string, ReturnType<typeof angebotsGehaltJeLand>>();
+    for (const r of gs.rosters) if (spieler.has(r.playerId)) gehalt.set(r.playerId, angebotsGehaltJeLand(gs, spieler.get(r.playerId), r));
+    const stammVon = new Map(SCHATTEN_STAMM.map((x) => [x.id, x] as const));
+    const plan = wechsel && auslandBuchungFuer(gs) === "neu" ? auslandsEinnahmen({ teams: welt.teams, stammVon, faktor: 1, topfAlt: welt.topf, modus: "neu", ligageld: welt.ligageld ? {} : null }).plan : null;
+    const bezug = unserBestes6Von(gs);
+    const bremse = schattenBremseFuer(gs);
+    const markt = auslandMarktAktivFuer(gs);
+    const vkWeg = vkWegAktivFuer(gs);
+    const je: Record<string, { klubs: number; ohne: number; erlaubt: number; gruende: Record<string, number> }> = {};
+    for (const klub of welt.teams) {
+      const stamm = stammVon.get(klub.id);
+      if (!stamm) continue;
+      const sicht = bereiteKaeufer({ team: klub, stamm, mwVon: (id) => mw.get(id), unserBestes6: bezug, bremse, markt, einnahmenPlan: plan?.get(klub.id) });
+      const gruende: Record<string, number> = {};
+      let erlaubt = 0;
+      for (const r of gs.rosters) {
+        const wert = mw.get(r.playerId) ?? 0;
+        const x = pruefeKaufMitSicht(sicht, wert, auslandsPreisFuerSpieler(wert, klub.k, 0, vkWeg), gehalt.get(r.playerId)?.(klub.k), r.playerId);
+        if (x.ok) erlaubt += 1;
+        else gruende[x.grund] = (gruende[x.grund] ?? 0) + 1;
+      }
+      const e = (je[`${klub.k}-L${klub.liga}`] ??= { klubs: 0, ohne: 0, erlaubt: 0, gruende: {} });
+      e.klubs += 1;
+      e.erlaubt += erlaubt;
+      if (erlaubt) continue;
+      e.ohne += 1;
+      const geld = (["gehalt", "kasse"] as const).filter((g) => gruende[g]).sort((a, b) => gruende[b]! - gruende[a]!)[0];
+      const grund = geld ?? Object.entries(gruende).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "-";
+      e.gruende[grund] = (e.gruende[grund] ?? 0) + 1;
+    }
+    return je;
+  });
+}
 
 export function erstelleZaehler(saveId: string, ordner: string) {
   const datei = path.join(ordner, "zaehl.jsonl");
@@ -110,6 +168,7 @@ export function erstelleZaehler(saveId: string, ordner: string) {
       klubs,
       orte,
       neu,
+      ziele: ZIEL_PUNKTE.test(label) ? zaehleZiele(gs, label.endsWith("nach-verlaengern")) : undefined,
     };
     fs.appendFileSync(datei, `${JSON.stringify(zeile)}\n`);
     vorher = gameState;
