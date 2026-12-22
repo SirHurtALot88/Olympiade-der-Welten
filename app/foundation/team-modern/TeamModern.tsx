@@ -795,10 +795,10 @@ export default function TeamModern(props: TeamModernProps) {
       ? [
           {
             id: "frei-vormerk",
-            label: "Frei nach Vormerkung",
+            label: "Frei nach Zusagen",
             gross: de(vormerk.frei ?? 0),
             klein: `reserviert ${de(vormerk.reserviert)}`,
-            titel: "Kasse minus den Betrag, der für vorgemerkte Käufe reserviert ist. Klick öffnet die Transfers.",
+            titel: "Kasse minus den Betrag, der für zugesagte und geplante Käufe reserviert ist. Klick öffnet die Transfers.",
             onKlick: () => props.onTab("transfer"),
             testId: "team-kachel-frei-vormerk",
           },
@@ -875,7 +875,7 @@ export default function TeamModern(props: TeamModernProps) {
             depth: { wert: kaderLage.verletzt, note: "verletzt" },
             einsaetze: { wert: "Saison", note: "wer spielt" },
             contracts: { wert: kaderLage.laufenAus, note: "laufen aus" },
-            transfer: vormerkTransfers > 0 ? { wert: vormerkTransfers, note: "vorgemerkt" } : { wert: "→", note: "Chronik" },
+            transfer: vormerkTransfers > 0 ? { wert: vormerkTransfers, note: "zugesagt" } : { wert: "→", note: "Chronik" },
             profile: { wert: meinLiga ? `${meinLiga.totalRank}.` : "—", note: ligaName ?? "Liga" },
             kapitaen: eigenesTeam ? { wert: aktuellerKapitaen ? aktuellerKapitaen.playerName : "—", note: aktuellerKapitaen ? "gewählt" : "offen" } : { wert: "→", note: "ansehen" },
             liga: { wert: meinAlle ? `${meinAlle.totalRank}.` : "—", note: `von ${rangAlle.size}` },
@@ -1149,7 +1149,7 @@ export default function TeamModern(props: TeamModernProps) {
                 ? (k) =>
                     kopfZeile([
                       ...k,
-                      { id: "vorgemerkt", label: "Vorgemerkt", gross: vormerkTransfers, klein: "Wechsel", titel: "Vorgemerkte Käufe und Verkäufe, ausgeführt im nächsten Fenster.", testId: "team-kachel-vorgemerkt" },
+                      { id: "vorgemerkt", label: "Zugesagt", gross: vormerkTransfers, klein: "Wechsel", titel: "Zugesagte und geplante Wechsel, ausgeführt im nächsten Fenster.", testId: "team-kachel-vorgemerkt" },
                     ])
                 : undefined
             }

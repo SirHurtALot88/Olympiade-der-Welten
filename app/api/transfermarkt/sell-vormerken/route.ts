@@ -102,6 +102,6 @@ export async function POST(request: Request) {
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : "Vormerken fehlgeschlagen." }, { status: 500 });
+    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : "Speichern fehlgeschlagen." }, { status: 500 });
   }
 }

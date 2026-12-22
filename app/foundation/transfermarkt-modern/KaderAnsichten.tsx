@@ -206,9 +206,9 @@ export default function KaderAnsichten(props: Props) {
         ),
       );
       setVormerk(daten);
-      if (aktion !== "lesen" && daten.success === false) setVorschauFehler(marktGrundText(daten.error) ?? "Vormerken hat nicht geklappt.");
+      if (aktion !== "lesen" && daten.success === false) setVorschauFehler(marktGrundText(daten.error) ?? "Die Zusage hat nicht geklappt.");
     } catch {
-      setVorschauFehler("Vormerken hat nicht geklappt.");
+      setVorschauFehler("Die Zusage hat nicht geklappt.");
     }
   }
 
@@ -432,8 +432,8 @@ export default function KaderAnsichten(props: Props) {
                       <b>{vormerkSatz({ vorgemerkt, fenster: vormerk.naechstesFenster === "wechsel" ? "zum Saisonwechsel" : "zur Saisonmitte", aufloesung: Boolean(vorschau.aufloesung) })}</b>
                       <div className="akt">
                         {vorgemerkt
-                          ? <button type="button" className="knopf" onClick={() => void ladeVormerkung("zuruecknehmen", gewaehlt.activePlayerId)} data-testid="tm-vormerken-zurueck">Vormerkung zurücknehmen</button>
-                          : <button type="button" className="knopf haupt" disabled={!props.darfVerwalten} onClick={() => void ladeVormerkung("vormerken", gewaehlt.activePlayerId)} data-testid="tm-vormerken">{vorschau.aufloesung ? "Auflösung vormerken" : "Zum nächsten Fenster vormerken"}</button>}
+                          ? <button type="button" className="knopf" onClick={() => void ladeVormerkung("zuruecknehmen", gewaehlt.activePlayerId)} data-testid="tm-vormerken-zurueck">Zusage zurücknehmen</button>
+                          : <button type="button" className="knopf haupt" disabled={!props.darfVerwalten} onClick={() => void ladeVormerkung("vormerken", gewaehlt.activePlayerId)} data-testid="tm-vormerken">{vorschau.aufloesung ? "Auflösung zum nächsten Fenster zusagen" : "Verkauf zum nächsten Fenster zusagen"}</button>}
                       </div>
                     </div>
                   );

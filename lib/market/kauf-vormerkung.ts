@@ -285,10 +285,10 @@ export function fuehreKaufVormerkungenAus(input: {
             ? `Neuzugang wie vereinbart: ${wer}${e.preis != null ? ` (Ablöse ${e.preis.toFixed(1)} C)` : ""}.`
             : `Zugesagter Wechsel geplatzt: ${wer}, ${vormerkGrundText(e.grund)}.`
           : e.ergebnis === "gekauft"
-            ? `Vorgemerkter Kauf ausgefuehrt: ${wer}${e.preis != null ? ` (Preis ${e.preis.toFixed(1)} C)` : ""}.`
+            ? `Geplanter Kauf ausgeführt: ${wer}${e.preis != null ? ` (Preis ${e.preis.toFixed(1)} C)` : ""}.`
             : transferImmerAktiv(nachher.gameState)
-              ? `Vorgemerkter Kauf entfallen: ${wer}, ${vormerkGrundText(e.grund)}.`
-              : `Vorgemerkter Kauf nicht moeglich: ${wer} (${e.grund ?? "unbekannt"}).`,
+              ? `Geplanter Kauf entfallen: ${wer}, ${vormerkGrundText(e.grund)}.`
+              : `Geplanter Kauf nicht möglich: ${wer} (${e.grund ?? "unbekannt"}).`,
         createdAt: new Date().toISOString(),
       };
     });

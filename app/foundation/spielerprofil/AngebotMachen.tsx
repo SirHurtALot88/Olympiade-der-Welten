@@ -41,7 +41,7 @@ const ANLEGEN_GRUND: Record<string, string> = {
   vertrag_endet: "Der Vertrag läuft aus, der Spieler wird ablösefrei. Warte aufs Fenster.",
   schon_offen_fuer_spieler: "Du hast für den Spieler schon ein Angebot laufen.",
   zu_viele_offene: "Höchstens drei Angebote gleichzeitig.",
-  budget_reicht_nicht: "Das Budget reicht nicht (abzüglich Vormerkungen und anderer Angebote).",
+  budget_reicht_nicht: "Das Budget reicht nicht (abzüglich Zusagen, Pläne und anderer Angebote).",
   vorstand_budget: "Der Vorstand gibt dafür nicht genug Transferbudget frei.",
   unverkaeuflich: UNVERKAEUFLICH_TEXT,
   player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang noch gesperrt, bis zum Fenster der nächsten Saison.",
@@ -388,7 +388,7 @@ export function AngebotMachen({
       {laufend && !verhandlung ? (
         <div data-testid="spielerprofil-angebot-laufend">
           Dein Angebot: <b>{(laufend.status === "gegenforderung" ? gegenText(laufend, ohneC) : null) ?? gebotText(laufend, ohneC)}</b>, {ANGEBOT_STATUS_TEXT[laufend.status]}
-          {laufend.status === "gegenforderung" ? ". Antworte unter „Vorgemerkt“ im Transfermarkt oder im Postfach." : "."}
+          {laufend.status === "gegenforderung" ? ". Antworte unter „Zugesagt“ im Transfermarkt oder im Postfach." : "."}
           {!vorstandGehaltOk ? <span className="is-minus"> {VORSTAND_SCHEITERT_TEXT}</span> : null}
         </div>
       ) : (

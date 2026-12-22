@@ -216,14 +216,14 @@ type KaufVormerkAntwort = {
 };
 
 const KAUF_VORMERK_GRUND: Record<string, string> = {
-  regel_aus: "Vormerken ist in diesem Spielstand nicht eingeschaltet.",
+  regel_aus: "Vorab planen ist in diesem Spielstand nicht eingeschaltet.",
   fenster_offen_direkt_kaufen: "Das Fenster ist offen: Du kannst direkt verhandeln.",
   kein_kauffenster_mehr_in_dieser_saison: "In dieser Saison kommt kein Kauffenster mehr. Gekauft wird wieder zum Saisonstart.",
   spieler_nicht_frei: "Der Spieler ist nicht mehr frei.",
-  schon_vorgemerkt: "Der Spieler ist schon vorgemerkt.",
+  schon_vorgemerkt: "Der Spieler ist schon eingeplant.",
   unverkaeuflich: "Unverkäuflich: Project Suicide gibt Nula nie her.",
   player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang noch gesperrt, bis das Fenster der nächsten Saison offen ist.",
-  budget_reicht_nicht: "Das Budget reicht nicht: Preis von heute, abzüglich dessen, was für andere Vormerkungen schon reserviert ist.",
+  budget_reicht_nicht: "Das Budget reicht nicht: Preis von heute, abzüglich dessen, was für andere Zusagen und Pläne schon reserviert ist.",
   [ZUGESAGT_ANDERSWO_GRUND]: "Er hat sich schon mit einem anderen Klub geeinigt.",
 };
 
@@ -292,12 +292,12 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       );
       setKaufVormerk(daten);
       void zaehleVormerkungen();
-      const meldung = aktion !== "lesen" && daten.success === false ? (KAUF_VORMERK_GRUND[daten.error ?? ""] ?? (vertrag ? marktGrundText(daten.error) ?? "Die Einigung hat nicht geklappt." : "Vormerken hat nicht geklappt.")) : null;
+      const meldung = aktion !== "lesen" && daten.success === false ? (KAUF_VORMERK_GRUND[daten.error ?? ""] ?? (vertrag ? marktGrundText(daten.error) ?? "Die Einigung hat nicht geklappt." : "Das Einplanen hat nicht geklappt.")) : null;
       setKaufVormerkFehler(meldung);
       return meldung;
     } catch {
-      setKaufVormerkFehler("Vormerken hat nicht geklappt.");
-      return "Vormerken hat nicht geklappt.";
+      setKaufVormerkFehler("Das Einplanen hat nicht geklappt.");
+      return "Das Einplanen hat nicht geklappt.";
     }
   }
   useEffect(() => {
@@ -707,7 +707,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 ["markt", "Markt"],
                 ["verkauf", "Verkauf"],
                 ["vertraege", "Verträge"],
-                ["vorgemerkt", "Vorgemerkt"],
+                ["vorgemerkt", "Zugesagt"],
               ] as Array<[Ansicht, string]>
             ).map(([id, label]) => (
               <button key={id} type="button" className={ansicht === id ? "an" : ""} onClick={() => setAnsicht(id)} data-testid={`tm-reiter-${id}`}>
@@ -1366,18 +1366,18 @@ function FokusSpieler(props: {
           <button type="button" className={`knopf haupt${props.kannKaufen ? "" : " zu"}`} disabled={!props.kannKaufen} onClick={props.onVerhandeln} data-testid="tm-verhandeln-oeffnen">Verhandeln</button>
           {props.vormerkenMoeglich ? (
             props.vorgemerkt ? (
-              <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Nimmt den Spieler wieder von der Vormerkliste." data-testid="tm-kauf-vormerken-zurueck">Vormerkung zurücknehmen</button>
+              <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Nimmt den geplanten Kauf wieder heraus." data-testid="tm-kauf-vormerken-zurueck">Plan zurücknehmen</button>
             ) : vormerkFrageFuer === it.playerId ? (
               <span className="vorst" data-testid="tm-vormerk-preisfrage">
                 <b>Heute kostet {it.name} {betragC(heutePreis)}.</b>
                 <small>Bezahlt wird zum Preis im Fenster, er kann abweichen.</small>
                 <span className="akt">
                   <button type="button" className="knopf klein" onClick={() => setVormerkFrageFuer(null)} data-testid="tm-vormerk-abbrechen">Abbrechen</button>
-                  <button type="button" className="knopf klein haupt" onClick={() => { setVormerkFrageFuer(null); props.onVormerken(); }} data-testid="tm-vormerk-ja">Vormerken</button>
+                  <button type="button" className="knopf klein haupt" onClick={() => { setVormerkFrageFuer(null); props.onVormerken(); }} data-testid="tm-vormerk-ja">Einplanen</button>
                 </span>
               </span>
             ) : (
-              <button type="button" className="knopf haupt" onClick={vormerkKlick} title={`Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub noch holen, dann entfällt die Vormerkung. Gekauft wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.`} data-testid="tm-kauf-vormerken">{props.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel vormerken" : "Zur Saisonmitte vormerken"}</button>
+              <button type="button" className="knopf haupt" onClick={vormerkKlick} title={`Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub noch holen, dann entfällt der Plan. Gekauft wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.`} data-testid="tm-kauf-vormerken">{props.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel einplanen" : "Zur Saisonmitte einplanen"}</button>
             )
           ) : null}
           {props.zusage?.art === "eigene" ? (
@@ -1388,7 +1388,7 @@ function FokusSpieler(props: {
           <button type="button" className="knopf" onClick={props.onMerken}>{props.gemerkt ? "★ Gescoutet" : "★ Scouten"}</button>
         </div>
         {props.zusage ? <div className="hin" data-testid="tm-zusage-satz">{props.zusage.satz}</div> : null}
-        {props.vorgemerkt && props.zusage?.art !== "eigene" ? <div className="hin" title={`Noch nicht zugesagt. Der Kauf läuft im Fenster ${props.vormerkFenster}, zum Preis von dann. Bis dahin wird nichts bezahlt; holt ein anderer Klub den Spieler vorher, entfällt die Vormerkung.`} data-testid="tm-kauf-vormerk-hinweis">{props.vormerkFenster === "zum Saisonwechsel" ? "Vorgemerkt für den Saisonwechsel" : "Vorgemerkt für die Saisonmitte"}</div> : null}
+        {props.vorgemerkt && props.zusage?.art !== "eigene" ? <div className="hin" title={`Noch nicht zugesagt. Der Kauf läuft im Fenster ${props.vormerkFenster}, zum Preis von dann. Bis dahin wird nichts bezahlt; holt ein anderer Klub den Spieler vorher, entfällt der Plan.`} data-testid="tm-kauf-vormerk-hinweis">{props.vormerkFenster === "zum Saisonwechsel" ? "Geplant für den Saisonwechsel" : "Geplant für die Saisonmitte"}</div> : null}
         {props.vormerkFehler ? <div className="hin w">{props.vormerkFehler}</div> : null}
         <WirkungAufKader wirkungen={props.wirkungen} namen={disziplinNamen} />
         <MeinKaderListe

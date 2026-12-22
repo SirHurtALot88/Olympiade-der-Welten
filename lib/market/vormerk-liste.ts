@@ -107,7 +107,7 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       reserviert: null,
       detail: aufloesung
         ? `Kein Käufer: Vertrag wird aufgelöst, kein Erlös, Abfindung etwa ${deZahl(aufloesung.abfindung)} C`
-        : v.marktwertDamals != null ? `Wert beim Vormerken ${deZahl(v.marktwertDamals)} C` : null,
+        : v.marktwertDamals != null ? `Wert bei der Planung ${deZahl(v.marktwertDamals)} C` : null,
       vorgemerktAm: v.vorgemerktAm,
     });
   }

@@ -84,20 +84,20 @@ export default function VormerkListe(props: {
   const reserviert = daten?.reserviert ?? 0;
   return (
     <div className="vml" data-testid="tm-vormerkliste">
-      <section className="pan" aria-label="Vorgemerkt">
+      <section className="pan" aria-label="Zugesagt">
         <div className="pk">
-          <h2>Vorgemerkt</h2>
+          <h2>Zugesagt</h2>
           <span className="sp" />
           <span className="gk">{zeilen.length} {zeilen.length === 1 ? "Vorgang" : "Vorgänge"}</span>
         </div>
         <div className="vml-kopf">
           <div title="Aktuelle Kasse des Teams"><span>Kasse</span><b className="t">{betragC(daten?.kasse ?? null)}</b></div>
-          <div title="Preise vorgemerkter Käufe und Angebote an andere Teams zählen schon jetzt gegen das Budget. Gebucht wird erst bei der Ausführung im Fenster."><span>Reserviert für Käufe und Angebote</span><b className="t">{reserviert > 0 ? `−${betragC(reserviert).replace("−", "")}` : betragC(0)}</b></div>
+          <div title="Preise zugesagter und geplanter Käufe und Angebote an andere Teams zählen schon jetzt gegen das Budget. Gebucht wird erst bei der Ausführung im Fenster."><span>Reserviert für Käufe und Angebote</span><b className="t">{reserviert > 0 ? `−${betragC(reserviert).replace("−", "")}` : betragC(0)}</b></div>
           <div title="Kasse minus Reservierung"><span>Frei</span><b className={`t${(daten?.frei ?? 0) < 0 ? " minus" : ""}`}>{betragC(daten?.frei ?? null)}</b></div>
         </div>
         {zeilen.length === 0 ? (
           <div className="hin" data-testid="tm-vormerkliste-leer" title="Kauf, Verkauf und Verlängerung gehen jederzeit: ist gerade kein Fenster offen, läuft es im nächsten Fenster (Saisonmitte, Saisonwechsel), ohne Abschlag. Wer schon verhandelt hat, kommt genau zu den vereinbarten Konditionen.">
-            Nichts vorgemerkt.
+            Nichts zugesagt.
           </div>
         ) : (
           <ul className="vml-liste">

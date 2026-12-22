@@ -189,7 +189,7 @@ export function vormerkMarkerNachEintrag(anzeige: VormerkAnzeige, gameState: Gam
     karte.set(l.activePlayerId, {
       art: "verlaengert",
       text: "bleibt",
-      titel: `Verlängerung vorgemerkt: ${laufzeitAuswahlText(gameState, l.laufzeit, naechsteSaisonNummer(gameState))}; läuft mit den Verträgen zum Saisonende.`,
+      titel: `Verlängerung zugesagt: ${laufzeitAuswahlText(gameState, l.laufzeit, naechsteSaisonNummer(gameState))}; läuft mit den Verträgen zum Saisonende.`,
     });
   }
   for (const v of anzeige.verkaeufe) {
@@ -199,8 +199,8 @@ export function vormerkMarkerNachEintrag(anzeige: VormerkAnzeige, gameState: Gam
       titel: v.vermittler
         ? `Vermittler beauftragt: geht ${v.fensterText}, wenn sich ein Team findet (kein garantierter Verkauf).`
         : v.aufloesung
-          ? `Auflösung vorgemerkt: geht ${v.fensterText} ohne Erlös, Abfindung etwa ${v.aufloesung.abfindung.toFixed(1).replace(".", ",")} C. Bis dahin spielt er weiter.`
-          : `Verkauf vorgemerkt: geht ${v.fensterText} zum dann gültigen Wert. Bis dahin spielt er weiter.`,
+          ? `Auflösung zugesagt: geht ${v.fensterText} ohne Erlös, Abfindung etwa ${v.aufloesung.abfindung.toFixed(1).replace(".", ",")} C. Bis dahin spielt er weiter.`
+          : `Verkauf zugesagt: geht ${v.fensterText} zum dann gültigen Wert. Bis dahin spielt er weiter.`,
     });
   }
   return karte;

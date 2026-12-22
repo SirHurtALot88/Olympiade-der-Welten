@@ -163,9 +163,9 @@ export function fuehreVerkaufsVormerkungenAus(input: {
         type: "transfer" as const,
         message:
           e.ergebnis !== "verkauft"
-            ? `Vorgemerkter Verkauf entfallen: ${spieler?.name ?? "Spieler"} (${team?.name ?? e.teamId}), ${vormerkGrundText(e.ergebnis === "entfallen" ? "spieler_nicht_im_team" : e.grund)}.`
-            : `Vorgemerkter Verkauf ausgefuehrt: ${spieler?.name ?? "Spieler"} verlaesst ${team?.name ?? e.teamId}${
-          e.erloes != null ? ` (Erloes ${e.erloes.toFixed(1)} C)` : ""
+            ? `Zugesagter Verkauf geplatzt: ${spieler?.name ?? "Spieler"} (${team?.name ?? e.teamId}), ${vormerkGrundText(e.ergebnis === "entfallen" ? "spieler_nicht_im_team" : e.grund)}.`
+            : `Zugesagter Verkauf ausgeführt: ${spieler?.name ?? "Spieler"} verlässt ${team?.name ?? e.teamId}${
+          e.erloes != null ? ` (Erlös ${e.erloes.toFixed(1)} C)` : ""
         }.`,
         createdAt: new Date().toISOString(),
       };
