@@ -15,7 +15,7 @@ import path from "node:path";
 
 import { erzeugeLebenslaeufe } from "@/lib/alter/lebenslauf";
 import { abloeseKern } from "@/lib/market/abloese-modell";
-import { ABFINDUNG_FAKTOR } from "@/lib/schatten/schatten-parameter";
+import { ABFINDUNG_ANTEIL_AUFLOESUNG } from "@/lib/schatten/schatten-parameter";
 import { getTransfermarktBracket } from "@/lib/market/transfermarkt-fit";
 import { verkaufsfaktorFuerRang } from "@/lib/market/verkaufsfaktor-kern";
 import { berechneHandgeld } from "@/lib/contracts/handgeld";
@@ -53,6 +53,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Weltfaktor (Salary-Faktor) und Welt-Börse: Würfel, Ausblick, Fans/Marketing voll elastisch", art: "echt", quelle: "lib/season/welt-boerse.ts (boerseSchritt, marktIndexNach, BOERSE); Würfel `spiel` (0,82 bis 1,24 gleichverteilt, Stempel weltBoerse = alt) nachgebaut aus lib/season/season-economy-factors.ts; Elastizität Sponsor 1, Fans/Marketing 1 (alt 0,7, Spiel 0,8/0,6). Angriff (B) ist Schalter `angriff` (im Spiel: leichte Näherung in kiHebelWahl)" },
   { baustein: "Notreserve statt Rücklage plus Puffer, Überhang als Budget, Gehälter folgen der Konjunktur", art: "echt", quelle: "Stempel `notReserve` (`lib/resolve/not-reserve.ts`, Regel `docs/regeln/not-reserve.md`); das Modell bildet sie mit den Schaltern `ruecklageFaktor`, `tbAnteil`, `angriff`, `lohnKonjunktur` nach, Messung `scripts/wirtschafts-benchmark/horten.ts`" },
   { baustein: "Ligageld (Stempel `ligageld`: `laufend` = laufende Saison plus vier Vorjahre, `wertung` = Vorjahre, `neu` = Preisgeld): Verteilung INNERHALB einer Liga nach Wertung", art: "schalter", quelle: "lib/sponsors/ligageld-spielstand.ts (ligageldWertungsRang); das Modell hält die Einnahmen je Klub fest (`olyEinnahmen`/`sponsor`), die Summe je Liga ist bei allen Fassungen gleich (Summe der Ränge n(n+1)/2), also keine Wirkung auf die Weltsummen; Fahrstuhl-Check: scripts/miss-ligageld-laufend.mjs" },
+  { baustein: "Liga-1-zu-2-Schere je Land, TV-Vielfaches Aurelien, KI-Gebäude als Luxus, Ausbaustufe der Auslandsklubs (Stempel `geldVerteilung`, 22.12.)", art: "fehlt", quelle: "lib/resolve/geld-verteilung.ts, Regel docs/regeln/geld-verteilung.md; im Spiel gebaut, das Modell rechnet noch mit 2:1 und ohne Gebäude" },
   { baustein: "Ablöse in Raten, Weiterverkaufsbeteiligung, Leihe, Vorvertrag", art: "fehlt", quelle: "Konzept FM-Bausteine, nicht modelliert" },
 ];
 
@@ -84,7 +85,7 @@ export type Parameter = {
   apronProtokoll: boolean;
   /** Anteil des Marktwerts, den ein Klub bekommt, wenn er einen Spieler MIT laufendem Vertrag an den freien Pool abgibt (Rückfederung über der Top-6-Kappe, Notverkauf im Minus, Ersetzen beim Kauf). Rückweg `OLY_GELD_KREISLAUF=alt`: 0,36 (Geld aus dem Nichts). Standard 0 = Abfindung (W1). */
   poolErloes: number;
-  /** Neu (Standard, `poolErloes` = 0): Abfindung = Faktor × Jahresgehalt × Restjahre (mindestens ein halbes Jahr), wer einen Spieler mit laufendem Vertrag an den Pool abgibt; an niemanden gezahlt (Senke). Der Faktor ist `ABFINDUNG_FAKTOR` des Spiels. */
+  /** Neu (Standard, `poolErloes` = 0): Abfindung = Faktor × Jahresgehalt × Restjahre (mindestens ein halbes Jahr), wer einen Spieler mit laufendem Vertrag an den Pool abgibt; an niemanden gezahlt (Senke). Der Faktor ist `ABFINDUNG_ANTEIL_AUFLOESUNG` (neue Spiele, Stempel `vertragAufloesen`). */
   poolAbfindung: number;
   /** Vertragsende unserer Teams: `vk` = Verkaufswert (MW × Verkaufsfaktor) wird gutgeschrieben (Regel 07.12.), `null` = ablösefrei, 0 (Chris 20.12.). */
   vertragsendeErloes: "null" | "vk";
@@ -240,7 +241,7 @@ export const STANDARD: Parameter = {
   poolErloes: 0,
   poolAbloese: 0,
   schattenBremse: "neu",
-  poolAbfindung: ABFINDUNG_FAKTOR,
+  poolAbfindung: ABFINDUNG_ANTEIL_AUFLOESUNG,
   vertragsendeErloes: "null",
   alter: true,
   einsatz: true,

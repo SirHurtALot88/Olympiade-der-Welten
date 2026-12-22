@@ -47,7 +47,7 @@ import {
   type ChronikSaison,
 } from "@/lib/foundation/transfer-chronik";
 import { buildFinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
-import { buildFinancesViewModel } from "@/lib/foundation/finances/use-finances-view-model";
+import { buildFinancesViewModel } from "@/lib/foundation/finances/finances-view-model";
 import { leseSaisonHistorie, type FoundationSeasonHistoryPlayerEntry } from "@/lib/persistence/foundation-season-history-projection";
 import { getSeasonPointsLedger } from "@/lib/foundation/get-season-derivations";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
@@ -55,6 +55,7 @@ import { formatLeagueTierLabel } from "@/lib/season/league-history";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import type { UeberblickKaderZeile } from "@/lib/foundation/team-ueberblick-modell";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 
 const endlich = (x: unknown): x is number =>
   typeof x === "number" && Number.isFinite(x);
@@ -382,6 +383,8 @@ export type KdVertrag = {
   playerId: string;
   name: string;
   restSaisons: number | null;
+  /** Letzte Vertragssaison (Anzeige „bis einschl. S4“). */
+  vertragBis: number | null;
   /** Gehalt je Saison als Text (exakt nur bei Stufe 2, sonst 4er-Stufe). */
   gehaltText: string | null;
   gehaltSort: number | null;
@@ -565,6 +568,7 @@ export function baueKaderDisziplinen(
         playerId: k.playerId,
         name: k.name,
         restSaisons: k.restSaisons,
+        vertragBis: vertragsEndSaisonFuerSpieler(gameState, k.playerId, teamId),
         gehaltText: k.gehaltText,
         gehaltSort:
           data.players.find((p) => p.playerId === k.playerId)?.salary ?? null,

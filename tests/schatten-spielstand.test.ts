@@ -62,6 +62,18 @@ describe("Schatten-Welt im Spielstand", () => {
     expect(gs2.schattenWelt?.verlauf[0]?.faktor).toBe(1);
   });
 
+  it("Ausbau am Saisonende nur mit Stempel geldVerteilung", () => {
+    const lauf = (rest: Record<string, unknown>) => {
+      const start = spielstand();
+      const gs1 = schattenSaisonende({ ...start, seasonState: { ...start.seasonState, ...rest } } as never);
+      const reich = { ...gs1.schattenWelt!, teams: gs1.schattenWelt!.teams.map((t) => ({ ...t, kasse: 500 })) };
+      const gs2 = schattenSaisonende({ ...gs1, schattenWelt: reich, season: { ...gs1.season, id: "season-4" }, seasonState: { ...gs1.seasonState, seasonId: "season-4" } } as never);
+      return gs2.schattenWelt!.teams.filter((t) => (t.ausbau ?? 0) > 0).length;
+    };
+    expect(lauf({})).toBe(0);
+    expect(lauf({ geldVerteilung: { seasonId: "season-3", wechsel: [{ abSaison: 1, abSpieltag: 1, wert: "neu" }], ursprung: "neu" } })).toBeGreaterThan(0);
+  });
+
   it("Rueckweg: bei alt wird die Welt am Saisonwechsel aufgeloest, ihre Spieler sind wieder frei", () => {
     const gs1 = schattenSaisonende(spielstand());
     expect(gs1.schattenWelt).toBeTruthy();

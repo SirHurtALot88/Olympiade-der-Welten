@@ -2,6 +2,7 @@
 
 import { pronomen } from "@/lib/text/pronomen";
 import { betragC, de } from "./tm-format";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 /**
  * SPIELERVERMITTLER (Chris 19.12., Stempel `spielervermittler`): zeigt die Preisspanne am unteren Ende des Marktwerts und beauftragt den Vermittler.
@@ -44,6 +45,8 @@ export default function VermittlerKasten(props: {
   /** Geschlecht des Spielers für die Pronomen in den Texten. */
   gender?: string | null;
   angebot: VermittlerAngebotAnzeige | null;
+  /** Letzte Vertragssaison (Anzeige „bis einschl. S4“). */
+  vertragBis: number | null;
   auftrag: VermittlerAuftragAnzeige | null;
   anzahl: number;
   max: number;
@@ -82,7 +85,7 @@ export default function VermittlerKasten(props: {
     <div className="vorst vermittler" data-testid="tm-vermittler" title={`Der Vermittler bietet ${props.name} im nächsten Fenster (Saisonmitte oder Saisonende) den KI-Teams an, zu einem Preis am unteren Ende des Marktwerts (heute ${betragC(angebot.mwFix)}). ${pr.Er} geht nur zu einem Team, das Bedarf UND Geld hat und ${pr.ihn} wirklich kauft. Keine Garantie: Findet sich keins, bleibt der Spieler.`}>
       <b>Spielervermittler: {betragC(angebot.preisMin)} bis {betragC(angebot.preisMax)}</b>
       <small>
-        {prozent(angebot.faktorMin)} bis {prozent(angebot.faktorMax)} % des Marktwerts ({de(angebot.restSaisons, 0)} {angebot.restSaisons === 1 ? "Saison" : "Saisons"} Vertrag). Sucht im nächsten Fenster ein Team, das ihn wirklich nimmt. Keine Garantie.
+        {prozent(angebot.faktorMin)} bis {prozent(angebot.faktorMax)} % des Marktwerts (Vertrag <VertragsEnde saison={props.vertragBis} />). Sucht im nächsten Fenster ein Team, das ihn wirklich nimmt. Keine Garantie.
       </small>
       <div className="akt">
         <button

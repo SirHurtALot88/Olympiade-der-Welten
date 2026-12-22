@@ -10,6 +10,8 @@
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import type { GameState, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { auslandDirektkaufAktivFuer } from "@/lib/resolve/ausland-direktkauf";
+import { gelaufenerGehaltsAnteil } from "@/lib/schatten/gehalt-anteil";
+import { bucheKonto, kontoSaison } from "@/lib/schatten/kontobuch";
 import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import type { SchattenTeam, SchattenTeamStamm, SchattenVertrag, SchattenWeltDaten } from "@/lib/schatten/schatten-typen";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
@@ -118,12 +120,16 @@ export function mitAuslandKasse(gameState: GameState, delta: ReadonlyMap<string,
 export function verlasseAuslandsKlub(gameState: GameState, klubId: string, playerId: string, barBetrag: number): GameState {
   const welt = gameState.schattenWelt;
   if (!welt) return gameState;
+  // Den schon gespielten Teil der Saison zahlt der Klub noch selbst (am Saisonende steht der Spieler nicht mehr in seinem Kader).
+  const anteilGehalt = r2((welt.teams.find((klub) => klub.id === klubId)?.spieler.find((vertrag) => vertrag.p === playerId)?.g ?? 0) * gelaufenerGehaltsAnteil(gameState));
+  kontoSaison(parseSeasonNumber(gameState.season.id));
+  bucheKonto(klubId, "gehalt", -anteilGehalt);
   return {
     ...gameState,
     schattenWelt: {
       ...welt,
       teams: welt.teams.map((klub) =>
-        klub.id === klubId ? { ...klub, kasse: r2(klub.kasse + barBetrag), spieler: klub.spieler.filter((vertrag) => vertrag.p !== playerId) } : klub,
+        klub.id === klubId ? { ...klub, kasse: r2(klub.kasse + barBetrag - anteilGehalt), spieler: klub.spieler.filter((vertrag) => vertrag.p !== playerId) } : klub,
       ),
     },
   };

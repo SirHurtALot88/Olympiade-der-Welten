@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 
+import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
+import { fuehreAuslandsKaufRunde } from "@/lib/ai/ki-ausland-runde";
+import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
+import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
+import { fuehreAuslandsWechselFensterAus } from "@/lib/schatten/auslands-angebote";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreVerlaengerungVormerkungenAus } from "@/lib/contracts/verlaengerung-vormerkung";
@@ -770,8 +775,17 @@ export async function advanceSeasonTransitionStep(
     try {
       const ausfuehrungen = fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
       // ANGEBOTE ZWISCHEN TEAMS (20.12., Stempel `angebotVorgang`): im Fenster zum Saisonwechsel laufen die angenommenen Wechsel nach den Kaeufen der Vormerkliste.
-      const angebotsWechsel = fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false });
-      if (ausfuehrungen.length > 0 || angebotsWechsel.length > 0) {
+      const angebotsWechsel = [...fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false }), ...fuehreNachrueckRunden({ saveId: save.saveId, persistence })];
+      // AUSLAND_MARKT (22.12.): wie im Spieltagsabschluss schauen danach die KI-Klubs ins Ausland, und die Auslandsklubs bieten fuer unsere Spieler.
+      let auslandsWechsel = 0;
+      const stand = persistence.getSaveById(save.saveId)?.gameState;
+      if (stand && auslandMarktAktivFuer(stand)) {
+        gesammeltSpeichern(save.saveId, () => {
+          auslandsWechsel += fuehreAuslandsKaufRunde({ saveId: save.saveId, persistence }).length;
+          auslandsWechsel += fuehreAuslandsWechselFensterAus({ saveId: save.saveId, persistence }).neu;
+        });
+      }
+      if (ausfuehrungen.length > 0 || angebotsWechsel.length > 0 || auslandsWechsel > 0) {
         gameStateNachFensterOeffnung = persistence.getSaveById(save.saveId)?.gameState ?? gameStateVorVerkaeufen;
       }
     } catch {

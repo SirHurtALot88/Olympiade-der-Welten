@@ -88,7 +88,7 @@ export function planeKiVormerkungen(
     for (const ziel of freieWunschziele) {
       if (neuHier >= KI_VORMERKEN_NEU_JE_LAUF || eigene.length >= KI_VORMERKEN_OFFEN_MAX || pruefen >= KI_VORMERKEN_PRUEFEN_MAX) break;
       if (schonDa.has(ziel.playerId)) continue;
-      if (getSoldPlayerSeasonBan({ gameState, playerId: ziel.playerId })) continue;
+      if (getSoldPlayerSeasonBan({ gameState, playerId: ziel.playerId, teamId: team.teamId })) continue;
       pruefen += 1;
       geprueft += 1;
       const preis = preisFuer(team.teamId, ziel.playerId);
@@ -117,7 +117,7 @@ export function planeKiVormerkungen(
       let entwPruefen = 0;
       for (const playerId of wuensche) {
         if (entwPruefen >= KI_ENTWICKLUNG_PRUEFEN_MAX || pruefen >= KI_VORMERKEN_PRUEFEN_MAX + KI_ENTWICKLUNG_PRUEFEN_MAX) break;
-        if (schonDa.has(playerId) || getSoldPlayerSeasonBan({ gameState, playerId })) continue;
+        if (schonDa.has(playerId) || getSoldPlayerSeasonBan({ gameState, playerId, teamId: team.teamId })) continue;
         entwPruefen += 1;
         pruefen += 1;
         geprueft += 1;

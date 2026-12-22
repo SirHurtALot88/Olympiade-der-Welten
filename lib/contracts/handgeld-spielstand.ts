@@ -8,6 +8,7 @@ import { berechneHandgeld, type HandgeldInfo } from "@/lib/contracts/handgeld";
 import { spielerWirtschaftGemerkt } from "@/lib/foundation/player-economy-contract";
 import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
 import { handgeldAktivFuer } from "@/lib/resolve/handgeld-regel";
+import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
 import { handgeldNurFreiAktivFuer } from "@/lib/resolve/handgeld-nur-frei";
 
 // Marktwerte der ganzen Spielerliste, aufsteigend, je Liste (Identitaet) gemerkt.
@@ -63,13 +64,14 @@ export function marktwertPerzentilListe(gameState: Pick<GameState, "players"> & 
 export function handgeldFuerKauf(
   gameState: GameState | null | undefined,
   player: Player | null | undefined,
-  vertrag: { jahresgehalt: number | null | undefined; laufzeit: number; mitAbloese?: boolean },
+  vertrag: { jahresgehalt: number | null | undefined; laufzeit: number; mitAbloese?: boolean; aufschlag?: number | null },
 ): HandgeldInfo | null {
   if (!gameState || !player || !handgeldAktivFuer(gameState)) return null;
   // HANDGELD-NUR-FREI (Chris 21.12.: „keine Ablöse, kein Handgeld“): wer noch in einem Kader steht, wird gekauft (Ablöse), dann gibt es kein Handgeld obendrauf. Nur Vertragslose bekommen es.
   // Beim Vollzug ist der Verkauf schon gebucht und der Spieler in keinem Kader mehr: dann sagt es der Aufrufer (`mitAbloese`).
   if (handgeldNurFreiAktivFuer(gameState) && (vertrag.mitAbloese || gameState.rosters?.some((eintrag) => eintrag.playerId === player.id))) return null;
-  return berechneHandgeld({ perzentil: marktwertPerzentilListe(gameState, player), jahresgehalt: vertrag.jahresgehalt, laufzeit: vertrag.laufzeit });
+  const aufschlag = vertrag.aufschlag && handgeldAufschlagAktivFuer(gameState) ? vertrag.aufschlag : 0;
+  return berechneHandgeld({ perzentil: marktwertPerzentilListe(gameState, player), jahresgehalt: vertrag.jahresgehalt, laufzeit: vertrag.laufzeit, aufschlag });
 }
 
 /** Was auf den Kadereintrag und in die Transferhistorie kommt (schlank). */

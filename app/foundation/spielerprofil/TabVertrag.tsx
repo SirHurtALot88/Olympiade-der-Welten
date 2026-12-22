@@ -6,6 +6,8 @@ import type { AngebotKlauseln } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { SPIELTAGE_JE_SAISON, gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import { gehaltAusJahresplan } from "@/lib/foundation/player-economy-contract";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { istOffeneForderung, offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
@@ -27,7 +29,7 @@ export type AngebotWeg = {
   vorvertrag?: (
     playerId: string,
     aktion: "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck",
-    daten?: { gehalt?: number; laufzeit?: number; angebotId?: string },
+    daten?: { gehalt?: number; laufzeit?: number; angebotId?: string; handgeldAufschlag?: number },
   ) => Promise<{ ok: boolean; reason: string | null; erwartet?: number | null; ansicht: import("@/lib/market/vorvertrag-ansicht").VorvertragAnsicht | null }>;
   biete: (playerId: string, betrag: number, raten?: { raten: number; sofort: number }, klauseln?: AngebotKlauseln | null) => Promise<{ ok: boolean; reason: string | null }>;
   /** VERHANDLUNG-GEDULD (21.12.): Wunschvorschlag des Verkaeufers (nur lesen); fehlt der Weg oder liefert er `null`, bleibt der Kasten bei der einen Runde. */
@@ -36,7 +38,7 @@ export type AngebotWeg = {
   spieler?: (
     angebotId: string,
     aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard",
-    daten?: { gehalt: number; laufzeit: number; rolle: string; klausel?: boolean },
+    daten?: { gehalt: number; laufzeit: number; rolle: string; form?: string; klausel?: boolean; klauselVielfaches?: number },
   ) => Promise<{ ok: boolean; reason: string | null; gespraech: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht | null }>;
   /** VERHANDLUNG-GEDULD: Gegenforderung annehmen oder ablehnen, Angebot zuruecknehmen, nachbessern (neue Runde mit Betrag und Zahlweise). */
   antworte?: (
@@ -137,8 +139,10 @@ export function TabVertrag({
           ))}
         </div>
         <div className="spr-zeile">
-          <span>Restlaufzeit</span>
-          <strong className="spr-t">{data.contractLength != null ? `${data.contractLength} ${data.contractLength === 1 ? "Saison" : "Saisons"}` : "—"}</strong>
+          <span>Vertrag</span>
+          <strong className="spr-t">
+            <VertragsEnde saison={vertragsEndSaisonFuerSpieler(modell.gameState, data.playerId, data.teamId)} />
+          </strong>
         </div>
         <div className="spr-zeile">
           <span>Vertragsform</span>

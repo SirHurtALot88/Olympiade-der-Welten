@@ -22,6 +22,8 @@ const UEBERGANG = readFileSync(join(process.cwd(), "lib/season/season-transition
 const NACHZIEHER = readFileSync(join(process.cwd(), "lib/contracts/vertragsalterung-nachziehen.ts"), "utf8");
 const ROUTE = readFileSync(join(process.cwd(), "app/api/contracts/renewal/route.ts"), "utf8");
 const DIENST = readFileSync(join(process.cwd(), "lib/contracts/contract-renewal-service.ts"), "utf8");
+// Die Erkennung liegt client-sicher neben der Anzeige (`vertragsende.ts`), damit beide dieselbe nutzen.
+const VERTRAGSENDE = readFileSync(join(process.cwd(), "lib/contracts/vertragsende.ts"), "utf8");
 
 describe("Die Alterung läuft beim Betreten der Saisonende-Phase", () => {
   it("fährt den Tick im Schritt, der auf season_end_management schaltet", () => {
@@ -83,24 +85,18 @@ describe("Spielstände, die schon in der Phase stehen, holen die Alterung nach",
 });
 
 /**
- * DIE AUSNAHME, DIE WEG MUSSTE.
+ * DIE EINE AUSNAHME: EINE UNTERSCHRIFT VOR DER ALTERUNG.
  *
- * Mit der Freigabe der Verlängerung in der letzten Vertragssaison kam ein Schutz für „frisch
- * unterschriebene" Verträge: sie sollten beim Tick kein Jahr verlieren. Seit die Alterung beim
- * Betreten der Phase läuft, liegt jede Verlängerung dahinter — es gibt nichts zu schützen.
- *
- * Stehen bleiben durfte der Schutz trotzdem nicht: am gemeldeten Spielstand trug Xelara zwei
- * Verlängerungs-Ereignisse aus der kaputten Zwischenzeit und wurde deshalb von der Alterung
- * ausgenommen. Sie blieb als EINZIGE ihres Teams auf Laufzeit 1 „auslaufend" stehen, während die
- * anderen drei sauber alterten — genau der Zustand, aus dem Chris nicht herauskam.
+ * Ein frueherer, grober Schutz (jedes Verlaengerungs-Ereignis) hielt Xelara auf „auslaufend" fest und flog raus. Die Annahme „jede
+ * Verlaengerung liegt hinter dem Tick" stimmt aber nicht: der Vertragsdienst laesst sich nach dem Saisonabschluss vorher aufrufen
+ * (22.12., Testlauf C). Ausgenommen ist jetzt nur, was Ereignis dieser Saison UND passende Endsaison traegt — siehe
+ * `tests/verlaengerung-vor-alterung.test.ts`.
  */
-describe("Die Alterung nimmt niemanden aus", () => {
-  it("kennt keine Ausnahme für frisch unterschriebene Verträge", () => {
-    expect(DIENST).not.toContain("frischUnterschrieben");
-  });
-
-  it("erklärt im Quelltext, warum es die Ausnahme nicht mehr gibt", () => {
-    // Ohne die Begründung baut sie der nächste Durchgang wieder ein.
-    expect(DIENST).toContain('HIER STAND EIN SCHUTZ FUER „FRISCH UNTERSCHRIEBENE" VERTRAEGE');
+describe("Die Alterung nimmt nur den gerade unterschriebenen Vertrag aus", () => {
+  it("verlangt Ereignis dieser Saison UND eine Endsaison, die ab der kommenden Saison zaehlt", () => {
+    expect(VERTRAGSENDE).toContain("ende < laufend + laufzeit");
+    expect(VERTRAGSENDE).toContain("event.seasonId === gameState.season.id");
+    expect(DIENST).toContain('import { istVorDerAlterungUnterschrieben } from "@/lib/contracts/vertragsende"');
+    expect(DIENST).toContain("if (istVorDerAlterungUnterschrieben(sourceState, entry))");
   });
 });

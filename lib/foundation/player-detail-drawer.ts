@@ -179,6 +179,7 @@ import {
 } from "@/lib/training/training-levelup-service";
 import type { PlayerProgressionForecast } from "@/lib/training/training-plan-types";
 import { achsenWert } from "@/lib/foundation/achsen-schnitt";
+import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 
 type PlayerDrawerAxisCard = {
   id: "pow" | "spe" | "men" | "soc";
@@ -389,7 +390,7 @@ export type PlayerDetailDrawerData = {
     isUnavailable: boolean;
     blocker: "player_injured_unavailable" | null;
     /** Karten-Sperre (16.12., lib/resolve/schiri-karten.ts): gesetzt, wenn der Spieler wegen Rot oder fuenf Gelber gesperrt ist (nicht verletzt). */
-    gesperrt?: { grund: "rot" | "gelb5" } | null;
+    gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" } | null;
     lastRoll: {
       fatigueBefore: number;
       riskPercent: number;
@@ -2818,7 +2819,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
       // Richtpreis der Ablöse (P1a). `team` ist der Verein des Spielers, die Zeile steht also auch bei Fremden; im Marktwert-Nebel darum als Spanne.
       abloese:
         rosterEntry && team?.teamId && rosterEntry.teamId === team.teamId
-          ? abloeseImNebel(abloeseAnzeige(abloeseFuer(input.gameState, player, rosterEntry)), player.marktwertAnzeige)
+          ? abloeseImNebel(abloeseAnzeige(abloeseFuer(input.gameState, player, rosterEntry), vertragsEndSaison(input.gameState, rosterEntry)), player.marktwertAnzeige)
           : null,
     },
     transferHistory: buildTransferHistory(input.gameState, player.id),

@@ -117,6 +117,11 @@ export type GeldKreislaufModus = "alt" | "neu";
  * Spieler; W1 nimmt die Mitte, die Verhandlung je Spieler kommt mit W3. Das Geld verlaesst die Welt (Senke, kein Gegenueber).
  */
 export const ABFINDUNG_FAKTOR = 0.5;
+/**
+ * Stempel `vertragAufloesen` (Chris 22.12.: "der standard wäre 80%"): Abfindung = dieser Anteil des GESAMTEN Restgehalts, bei uns und im Ausland; der Spieler ist dafuer sofort frei.
+ * Die EINE Zahl; `ABFINDUNG_FAKTOR` gilt nur noch fuer Spielstaende ohne den Stempel.
+ */
+export const ABFINDUNG_ANTEIL_AUFLOESUNG = 0.8;
 /** Bei der Erstverteilung und beim Nachfuellen darf die Gehaltssumme diesen Anteil der Einnahmen (Faktor 1) nicht ueberschreiten. */
 export const GEHALT_ANTEIL_START = 0.88;
 /** Startkasse = Ruecklage-Anteil x Gehaltssumme + dieser Anteil x Einnahmen. */
@@ -183,6 +188,22 @@ export const AUSLAND_NUR_BESTE_ANTEIL = 0.35;
 export const AUSLAND_KADER_MIN_NACH_VERKAUF = MINDESTKADER;
 /** Stempel `abgangsRegeln`: ein Mensch darf immer verkaufen, unter so vielen Spielern wird nur gewarnt. */
 export const AUSLAND_KADER_WARNUNG_UNTER = MINDESTKADER;
+/**
+ * MUTIGE AUSLANDSKLUBS (Stempel `kiDirektAusland`, Chris 22.12.: „gerade von auslands teams erwarte ich aggressiveres bieten weil nu dafuer sind die da“, „die Wirtschaft muss nur
+ * in sich geschlossen sein“). Kein Deckel fuer die Liga und das Volumen mehr: die Kasse der Klubs ist die Bremse. Sie bieten ueber Marktwert und legen nach einer Absage nach.
+ * Der Mindestkader (`MINDESTKADER`) kommt aus der Regel selbst.
+ */
+export const AUSLAND_MUT = {
+  welleMax: 24,
+  verkaufJeTeam: 3,
+  angeboteJeTeam: 6,
+  nurBesteAnteil: 0.7,
+  /** Erstes Gebot mindestens dieses Vielfache des Marktwerts (wenn der Klub es bezahlen kann). */
+  preisBodenMw: 1.1,
+  /** Nach einer Absage so oft nachlegen, je um diesen Anteil. */
+  nachlegenMax: 2,
+  nachlegenSchritt: 0.15,
+} as const;
 
 /** Ein einzelner Kauf darf hoechstens diesen Anteil der freien Kasse (nach Ruecklage) des Klubs kosten. */
 export const AUSLAND_KASSE_ANTEIL_MAX = 0.5;
@@ -309,6 +330,18 @@ export const AUSLAND_TV_VIELFACHES: Record<KontinentId, number> = { AUR: 2.1, SO
  * Lohn je Gebiet (Hoehe und Aufschlag) die Gehaelter an dieses Geld bindet.
  */
 export const AUSLAND_TV_GEBIET: Record<KontinentId, number> = { AUR: 3.3, SOL: 2.0, BRU: 0.55, VES: 0.3 };
+/**
+ * TV-GELD ZUM LOHN JE LAND (22.12., Stempel `auslandLohn`): die Loehne sind jetzt unsere Forderung mal Landesfaktor (`lohn-land.ts`), also deutlich hoeher als vorher.
+ * Ohne mehr Geld gehen im Modell 7 bis 8 Klubs je Saison pleite. Ersetzt die TV-Vielfachen der anderen Stufen, solange die Regel gilt.
+ */
+// @stellschraube
+export const AUSLAND_TV_LANDLOHN: Record<KontinentId, number> = { AUR: 4.5, SOL: 2.8, BRU: 0.75, VES: 0.5 };
+/** ABSAGE BEI DER VERLAENGERUNG (Stempel `auslandLohn`): ab diesem Vielfachen des Schnitts der besten sechs seines Klubs ist ein Spieler ihm "deutlich voraus". */
+// @stellschraube
+export const LAND_ABSAGE_UEBER_KLUB = 1.25;
+/** BREITE (Stempel `auslandLohn`, Chris 22.12.: die Topligen machen ihre Plaetze voll, 16+ im Schnitt): beim Nachruecken darf die Gehaltssumme um diesen Anteil ueber dem ueblichen Rahmen liegen. Gemessen: `docs/regeln/ausland-lohn.md`. */
+// @stellschraube
+export const LAND_BREITE_ZUSCHLAG: Record<KontinentId, number> = { AUR: 0.15, SOL: 0.15, BRU: 0, VES: 0 };
 /** Eigene Sponsoren: C je Klub (Mittel beider Ligen) bei Weltfaktor 1, fuer ALLE Kontinente gleich (unser fester Topf: `festerEigenerTopf` 18 C je Klub). Liga 2 bekommt die Haelfte, Verteilung nach Ruf-Gewicht. */
 export const AUSLAND_SPONSOR_MITTE = 18;
 /** Fans, Marketing, Bande: Puffer je Klub (Liga 1, bei Weltfaktor 1), fuer alle Kontinente gleich, Liga 2 mal `LIGA2_EINNAHMEN_FAKTOR`. Zaehlt NICHT zum Gehaltsrahmen (wie bei uns). */

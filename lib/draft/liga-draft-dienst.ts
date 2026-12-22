@@ -694,6 +694,46 @@ export type LigaDraftMenschPickErgebnis = {
   kauf: Omit<TransfermarktBuyExecuteResult, "gameStateAfter">;
 };
 
+/**
+ * Preisauskunft vor dem Pick: unter dem Marktwert-Nebel sieht ein Mensch die Ablöse nur als Spanne. Bevor er verbindlich pickt, nennt ihm
+ * der Verkäufer den genauen Preis und die Kasse danach; die Auskunft bleibt für dieses Team sichtbar. Nur wer gerade picken darf, fragt.
+ */
+export function frageDraftPreis(input: {
+  persistence: PersistenceService;
+  saveId: string;
+  teamId: string;
+  playerId: string;
+}): { preis: number; kasseDanach: number } {
+  return mitFrischemStand(input.persistence, input.saveId, (ctx) => {
+    const draft = draftAusKontext(ctx);
+    if (wartetAufStartWahl(draft)) throw new LigaDraftFehler("draft_wartet_auf_start");
+    const team = pruefeMenschTeam(draft, input.teamId);
+    const gameState = ctx.save.gameState;
+    pruefeDarfPicken(draft, team, input.teamId);
+    const spieler = gameState.players.find((eintrag) => eintrag.id === input.playerId);
+    if (!spieler) throw new LigaDraftFehler("spieler_unbekannt", 404);
+    if (gameState.rosters.some((eintrag) => eintrag.playerId === input.playerId)) throw new LigaDraftFehler("spieler_vergeben");
+    const preis = preisWertFuer(gameState, spieler);
+    const kasse = gameState.teams.find((eintrag) => eintrag.teamId === input.teamId)?.cash ?? 0;
+    const bekannt = team.preisAuskunft ?? [];
+    if (!bekannt.includes(input.playerId)) {
+      setzeDraftImKontext(ctx, { ...draft, teams: { ...draft.teams, [input.teamId]: { ...team, preisAuskunft: [...bekannt, input.playerId] } } });
+    }
+    return { preis: Math.round(preis * 100) / 100, kasseDanach: Math.round((kasse - preis) * 100) / 100 };
+  });
+}
+
+/** Am eigenen Platz (geordnete Phase, ohne Auto-Pick) oder im Nachzug. */
+function pruefeDarfPicken(draft: LigaDraftZustand, team: LigaDraftTeamZustand, teamId: string): void {
+  if (team.status === "nachzug") {
+    if (draft.status !== "nachzug") throw new LigaDraftFehler("nachzug_erst_nach_dem_draft");
+    return;
+  }
+  const zug = werIstDran(draft);
+  if (!zug || zug.teamId !== teamId) throw new LigaDraftFehler("nicht_am_zug");
+  if (team.autoPick) throw new LigaDraftFehler("auto_pick_ist_an");
+}
+
 /** Mensch-Pick: am eigenen Platz (geordnete Phase) oder im Nachzug. Kauf ueber den Produktionsweg der Kauf-Route. */
 export function bucheMenschPick(input: {
   persistence: PersistenceService;
@@ -710,13 +750,7 @@ export function bucheMenschPick(input: {
     const team = pruefeMenschTeam(draft, input.teamId);
     const gameState = ctx.save.gameState;
     const imNachzug = team.status === "nachzug";
-    if (imNachzug) {
-      if (draft.status !== "nachzug") throw new LigaDraftFehler("nachzug_erst_nach_dem_draft");
-    } else {
-      const zug = werIstDran(draft);
-      if (!zug || zug.teamId !== input.teamId) throw new LigaDraftFehler("nicht_am_zug");
-      if (team.autoPick) throw new LigaDraftFehler("auto_pick_ist_an");
-    }
+    pruefeDarfPicken(draft, team, input.teamId);
     if (kaderGroesse(gameState, input.teamId) >= rosterMaxFuer(gameState, input.teamId)) {
       throw new LigaDraftFehler("kader_voll");
     }

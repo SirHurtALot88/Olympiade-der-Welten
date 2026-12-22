@@ -16,6 +16,7 @@ import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { applyContractRenewalAction, previewContractRenewalAction } from "@/lib/contracts/contract-renewal-service";
 import { transferImmerAktiv, vertragsFensterLiegtVoraus, vormerkGrundText } from "@/lib/market/vormerk-regel";
 import type { PersistenceService } from "@/lib/persistence/types";
+import { bisEinschlText, vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 
 export { vertragsFensterLiegtVoraus };
 
@@ -172,7 +173,7 @@ export function fuehreVerlaengerungVormerkungenAus(input: { saveId: string; pers
         type: "transfer" as const,
         message:
           e.ergebnis === "verlaengert"
-            ? `Vorgemerkte Verlängerung ausgeführt: ${wer}, ${vormerkung?.laufzeit ?? "?"} Saison(s).`
+            ? `Vorgemerkte Verlängerung ausgeführt: ${wer}, ${bisEinschlText(vertragsEndSaisonFuerSpieler(nachher.gameState, e.playerId, e.teamId))}.`
             : `Vorgemerkte Verlängerung entfallen: ${wer}, ${vormerkGrundText(e.grund)}.`,
         createdAt: new Date().toISOString(),
       };

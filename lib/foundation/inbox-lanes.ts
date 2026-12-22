@@ -92,6 +92,9 @@ const ACT_SOURCES = new Set<string>([
   "vorvertrag",
   // Kasse im Minus (22.12.): der Weg zum Kredit.
   "kasse_minus",
+  // Angebote zwischen Teams (22.12., Chris: „gelb, nicht nur Info“): ein Angebot für den eigenen Spieler, eine Gegenforderung oder Konkurrenz beim
+  // eigenen Angebot sind offen Aufgaben. Erledigtes ist `done` und fällt oben raus. Haelt nie auf (nur Info-Schwere).
+  "angebot_vorgang",
   "player_health_injury",
   "lineup_drafts",
   "season_formcards",

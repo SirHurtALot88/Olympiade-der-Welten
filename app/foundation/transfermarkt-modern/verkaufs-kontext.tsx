@@ -15,6 +15,8 @@ import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 import { pronomen } from "@/lib/text/pronomen";
 import { betragC, jeSpieltag, rangText } from "./tm-format";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 
 /**
  * GEMEINSAME LESE-SEITE von Verkaufsfenster (`VerkaufsTisch`) und Verkaufs-Einschätzung (`VerkaufsEinschaetzung`, 07.12.): beide zeigen
@@ -44,6 +46,7 @@ export function useVerkaufsKontext(args: {
     bild,
     gehalt: preview?.activePlayer?.salary ?? eintrag?.salary ?? null,
     laufzeit: preview?.activePlayer?.contractLength ?? eintrag?.contractLength ?? null,
+    vertragBis: vertragsEndSaisonFuerSpieler(gameState, subject.playerId, teamId),
     mw: preview?.marketValueReference ?? null,
     preis: preview?.salePrice ?? null,
   };
@@ -56,6 +59,8 @@ export function VerkaufsSpielerSpalte(props: {
   bild: string | null;
   gehalt: number | null;
   laufzeit: number | null;
+  /** Letzte Vertragssaison (Anzeige „bis einschl. S4“). */
+  vertragBis: number | null;
   mw: number | null;
   mwAktuell: number | null;
   preis: number | null;
@@ -75,7 +80,7 @@ export function VerkaufsSpielerSpalte(props: {
       <div className="dsp">
         <h4>Vertrag heute</h4>
         <div className="gz"><span>Gehalt je Saison</span><b className="t">{betragC(props.gehalt)}<small>{betragC(jeSpieltag(props.gehalt), 2)} je Spieltag</small></b></div>
-        <div className="gz"><span>Restlaufzeit</span><b className="t">{laufzeit == null ? "—" : vertragLaeuftAus(laufzeit) ? "läuft aus" : `${laufzeit} ${laufzeit === 1 ? "Saison" : "Saisons"}`}</b></div>
+        <div className="gz"><span>Vertrag</span><b className="t"><VertragsEnde saison={props.vertragBis} />{laufzeit != null && vertragLaeuftAus(laufzeit) ? <small>läuft aus</small> : null}</b></div>
         {/* Zwei Marktwerte, zwei Namen (Chris-Meldung zuxbr3): der Verkauf rechnet gegen den zum Saisonende EINGEFRORENEN Saison-MW, das Profil zeigt den laufenden. */}
         <div className="gz" title={SAISON_MW_ERKLAERUNG} data-testid="tm-verkauf-saison-mw"><span>Saison-MW</span><b className="t">{betragC(props.mw)}</b></div>
         <div className="gz"><span>MW aktuell</span><b className="t">{betragC(props.mwAktuell ?? props.mw)}</b></div>

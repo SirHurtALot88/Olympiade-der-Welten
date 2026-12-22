@@ -44,6 +44,8 @@ export type LineupBoardRosterCard = {
   availabilityBlocker?: string | null;
   /** Karten-Sperre (16.12.): gesperrt, nicht verletzt; nur fuer den Text. */
   gesperrt?: boolean;
+  /** Neu verpflichtet, erst ab dem nächsten Spieltag (Regel `vereinslosSofort`); nur für den Text, immer zusammen mit `gesperrt`. */
+  neuzugang?: boolean;
   fatigueCount?: number | null;
   selectedSides?: Array<"d1" | "d2">;
   traitsPositive?: string[];

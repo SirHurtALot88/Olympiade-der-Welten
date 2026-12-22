@@ -36,7 +36,7 @@ import { DraftProfil } from "./DraftProfil";
 import { useHistorienUnterzustand } from "@/lib/foundation/history-unterzustand";
 import { getTeamTransferWishlistEntries } from "@/lib/scouting/scouting-wishlist-slots";
 import { AmZug, DanachAmZug, DraftBrett, Kopfleiste, LiveTicker, MeinDraft } from "./DraftLive";
-import { AbbruchDialog, AuslassenDialog, FertigDialog, NachzugPanel, PickTafel, SkipDialog } from "./DraftAnsichten";
+import { AbbruchDialog, AuslassenDialog, FertigDialog, NachzugPanel, PickTafel, PreisDialog, SkipDialog } from "./DraftAnsichten";
 import { ErgebnisSeite } from "./DraftErgebnis";
 import { baueDraftErgebnis } from "./draft-ergebnis";
 import { useLigaDraft } from "./draft-daten";
@@ -45,9 +45,11 @@ import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/fi
 import { betragC, de, draftSperre, draftKopfSchluessel, naechsterPickText } from "./draft-format";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
+import { mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
 import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
 import "./draft-modern.css";
 import "./draft-ergebnis.css";
+import { laufzeitAuswahlText } from "@/lib/contracts/vertragsende";
 
 export type DraftTaktZustand = { label: string; title: string; statusClass: string; onClick: () => void };
 
@@ -74,7 +76,8 @@ export default function LigaDraftSeite({
   const { gameState, activeSaveId, activeManagerTeamId, roomContext } = hostProps;
   const teamId = activeManagerTeamId ?? null;
   const nebelAus = isScoutingNebelAus(gameState);
-  const draft = useLigaDraft({ saveId: activeSaveId, teamId, roomContext });
+  const draftVertrag = laufzeitAuswahlText(gameState, 1);
+  const draft = useLigaDraft({ saveId: activeSaveId, teamId, roomContext, draftVertrag });
   const { ansicht, aktionen } = draft;
 
   // Höhe wie die Markt-Seite: Fensterhöhe minus Abstand von oben, damit nichts scrollt.
@@ -96,9 +99,13 @@ export default function LigaDraftSeite({
     messen();
     window.addEventListener("resize", messen);
     const t = window.setTimeout(messen, 600);
+    // Beim ersten Laden kommt der Innenabstand der Shell manchmal erst nach der Messung an; dann nachmessen, sonst scrollt die Seite.
+    const beobachter = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => messen()) : null;
+    beobachter?.observe(document.body);
     return () => {
       window.removeEventListener("resize", messen);
       window.clearTimeout(t);
+      beobachter?.disconnect();
     };
   }, []);
 
@@ -180,13 +187,27 @@ export default function LigaDraftSeite({
       feed.items.map((roh) => {
         const spieler = spielerById.get(roh.playerId);
         const salary = spieler ? draftGehaltFuer(gameState, spieler, ansicht?.gehaltNorm) : null;
-        const item = salary != null ? { ...roh, salary } : roh;
+        const mitGehalt = salary != null ? { ...roh, salary } : roh;
+        // Erfragter Preis (Preisauskunft vor dem Pick) zeigt sich diesem Team genau, alles andere bleibt Spanne.
+        const erfragt = ansicht?.mein?.preisAuskunft?.[roh.playerId];
+        const item = erfragt != null ? { ...mitGehalt, marketValue: erfragt, marktwertSpanne: { von: erfragt, bis: erfragt, exakt: true as const } } : mitGehalt;
         return { item, sicht: baueSpielerSicht(item, { nebelAus }) };
       }),
-    [feed.items, nebelAus, spielerById, gameState, ansicht?.gehaltNorm],
+    [feed.items, nebelAus, spielerById, gameState, ansicht?.gehaltNorm, ansicht?.mein?.preisAuskunft],
   );
   const zeilen = useMemo(() => alleZeilen.filter((z) => !gepickt.has(z.item.playerId)), [alleZeilen, gepickt]);
   const zeilenById = useMemo(() => new Map(alleZeilen.map((z) => [z.item.playerId, z])), [alleZeilen]);
+  // Verdeckte Ablöse: vor dem verbindlichen Pick nennt der Verkäufer den genauen Preis, erst die Bestätigung bucht.
+  const [preisFrage, setPreisFrage] = useState<{ playerId: string; name: string; preis: number; kasseDanach: number } | null>(null);
+  const pickMitPreisfrage = async (playerId: string, name: string) => {
+    const roh = feed.items.find((i) => i.playerId === playerId);
+    if (!roh || !mwVerschleiert(roh.marktwertSpanne)) return aktionen.pick(playerId, name);
+    setProfilId(null);
+    const auskunft = await aktionen.preisFragen(playerId);
+    if (auskunft) setPreisFrage({ playerId, name, ...auskunft });
+    return false;
+  };
+  const aktionenMitFrage = { ...aktionen, pick: pickMitPreisfrage };
   const teamsById = useMemo(() => new Map(gameState.teams.map((t) => [t.teamId, t])), [gameState.teams]);
 
   // Bug J (19.11.): `transferWishlistEntriesForMarketV2` wird nur in der Transfermarkt-Ansicht gebaut — hier war die Liste leer, der
@@ -261,6 +282,7 @@ export default function LigaDraftSeite({
   const kontext: DraftKontext | null = ansicht
     ? {
         saveId: activeSaveId,
+        draftVertrag,
         ansicht,
         hintergrund: draft.hintergrund,
         zeilen,
@@ -350,7 +372,7 @@ export default function LigaDraftSeite({
       const z = wahl ? zeilenById.get(wahl) : undefined;
       const ok = z && !draftSperre(mein, z.item.marketValue ?? 0, z.item.salary ?? 0);
       return ok && z
-        ? { label: `${z.item.name} picken`, title: `Du bist dran · kein Zeitlimit · ${betragC(z.item.marketValue)}`, statusClass: "is-ready", onClick: () => void aktionen.pick(z.item.playerId, z.item.name) }
+        ? { label: `${z.item.name} picken`, title: `Du bist dran · kein Zeitlimit · ${mwVerschleiert(z.item.marktwertSpanne) ? `${mwSpanneText(z.item.marketValue ?? 0, z.item.marktwertSpanne)} C` : betragC(z.item.marketValue)}`, statusClass: "is-ready", onClick: () => void pickMitPreisfrage(z.item.playerId, z.item.name) }
         : { label: "Spieler wählen", title: "Du bist dran · kein Zeitlimit", statusClass: "is-blocked", onClick: () => {} };
     }
     if (mein?.autoPick && mein.status === "aktiv") return { label: "Auto-Draft läuft", title: "Dein GM pickt an deinem Platz", statusClass: "is-blocked", onClick: () => {} };
@@ -456,8 +478,8 @@ export default function LigaDraftSeite({
             {mein?.status === "nachzug" && !schau ? <NachzugPanel k={kontext} /> : <AmZug k={kontext} zeig={draft.zeig} />}
             <DanachAmZug k={kontext} />
           </div>
-          <DraftBrett k={kontext} aktionen={aktionen} tastenAktiv={!profilId && !skipOffen && !abbruchOffen && !auslassenOffen && !fertigOffen && mein?.startWahl !== "offen"} />
-          <MeinDraft k={kontext} aktionen={aktionen} onAuslassen={() => setAuslassenOffen(true)} onFertig={() => setFertigOffen(true)} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} />
+          <DraftBrett k={kontext} aktionen={aktionenMitFrage} tastenAktiv={!profilId && !preisFrage && !skipOffen && !abbruchOffen && !auslassenOffen && !fertigOffen && mein?.startWahl !== "offen"} />
+          <MeinDraft k={kontext} aktionen={aktionenMitFrage} onAuslassen={() => setAuslassenOffen(true)} onFertig={() => setFertigOffen(true)} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} />
           <LiveTicker k={kontext} zeig={draft.zeig} />
         </div>
       )}
@@ -471,7 +493,7 @@ export default function LigaDraftSeite({
             <div className="drf-start-wahl">
               <button type="button" className="drf-start-opt haupt" onClick={() => void aktionen.startWahl("spielen")} disabled={draft.busy} data-testid="draft-start-spielen">
                 <b>Draft spielen</b>
-                <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick wählst du einen Spieler — Draft-Vertrag: 1 Saison, Gehalt wie angezeigt. „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
+                <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick wählst du einen Spieler — Draft-Vertrag: {draftVertrag}, Gehalt wie angezeigt. „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
               </button>
               <button type="button" className="drf-start-opt" onClick={() => void aktionen.startWahl("selbst")} disabled={draft.busy} data-testid="draft-start-selbst">
                 <b>Selbst kaufen</b>
@@ -506,7 +528,7 @@ export default function LigaDraftSeite({
           playerId={profilId}
           draftGehalt={ansicht?.verlauf.find((e) => e.art === "pick" && e.playerId === profilId)?.gehalt ?? kontext.zeilenById.get(profilId)?.item.salary ?? null}
           darfPicken={Boolean(mein?.darfPicken && kontext.zeilenById.has(profilId))}
-          onPicken={(id, name) => aktionen.pick(id, name)}
+          onPicken={(id, name) => pickMitPreisfrage(id, name)}
           onWechsel={(id) => setProfilId(id)}
           onZu={() => setProfilId(null)}
         />
@@ -531,6 +553,19 @@ export default function LigaDraftSeite({
           onJa={() => {
             setAuslassenOffen(false);
             void aktionen.auslassen();
+          }}
+        />
+      ) : null}
+
+      {preisFrage ? (
+        <PreisDialog
+          {...preisFrage}
+          busy={draft.busy}
+          onZu={() => setPreisFrage(null)}
+          onJa={() => {
+            const { playerId, name } = preisFrage;
+            setPreisFrage(null);
+            void aktionen.pick(playerId, name);
           }}
         />
       ) : null}

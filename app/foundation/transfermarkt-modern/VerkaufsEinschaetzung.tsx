@@ -99,7 +99,7 @@ export function VerkaufsEinschaetzungFenster({
 }: Omit<VerkaufsEinschaetzungProps, "subject"> & { subject: TransfermarktSellPreviewSubject; rahmenRef: React.RefObject<HTMLDivElement | null> }) {
   // Team des Spielers aus dem Spielstand (Mehrspieler: nie ein festes Team), die Vorschau nennt es meist auch.
   const teamId = preview?.team?.id ?? gameState.rosters.find((r) => r.playerId === subject.playerId)?.teamId ?? "";
-  const { info, besteDisziplin, bild, gehalt, laufzeit, mw, preis } = useVerkaufsKontext({ subject, preview, gameState, teamId });
+  const { info, besteDisziplin, bild, gehalt, laufzeit, vertragBis, mw, preis } = useVerkaufsKontext({ subject, preview, gameState, teamId });
 
   const coaching = preview?.coaching ?? null;
   const sperrGrund =
@@ -127,7 +127,7 @@ export function VerkaufsEinschaetzungFenster({
           </div>
           <div className="dg">
             <div>
-              <VerkaufsSpielerSpalte subject={subject} besteDisziplin={besteDisziplin} bild={bild} gehalt={gehalt} laufzeit={laufzeit} mw={mw} mwAktuell={info?.marktwert ?? null} preis={preis} vkWeg />
+              <VerkaufsSpielerSpalte subject={subject} besteDisziplin={besteDisziplin} bild={bild} gehalt={gehalt} laufzeit={laufzeit} vertragBis={vertragBis} mw={mw} mwAktuell={info?.marktwert ?? null} preis={preis} vkWeg />
               <PassungsKacheln info={info} gameState={gameState as unknown as GameState} teamId={teamId} playerId={subject.playerId} />
             </div>
             <div>

@@ -29,6 +29,7 @@ import { CHARAKTER_NAME, CHARAKTER_ZEILE, gesamtSatz, urteilsSatz, vertrauenSatz
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 
 import "./transfer-bilanz.css";
+import { bisEinschlText } from "@/lib/contracts/vertragsende";
 
 type Ansicht = "bilanz" | "detail";
 export type TransferBilanzSpielerAktion = (aktion: "profil" | "einsatzliste" | "verkaufen", playerId: string) => void;
@@ -634,7 +635,7 @@ function DetailSicht({
   ];
   const balkenKlasse = (v: number) => (v >= 58 ? "g" : v >= 45 ? "" : v >= 30 ? "a" : "w");
   const gespielteLieblinge = z.lieblinge.filter((l) => l.einsaetze > 0).length;
-  const vertragText = z.vertragBisSaison != null ? `bis Ende Saison ${z.vertragBisSaison}` : "–";
+  const vertragText = z.vertragBisSaison != null ? bisEinschlText(z.vertragBisSaison) : "–";
   const KUERZEL = "Spieltag";
 
   return (

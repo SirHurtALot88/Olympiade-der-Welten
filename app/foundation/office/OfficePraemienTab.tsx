@@ -16,6 +16,7 @@ import type { OfficeModell, OfficeSpielerZeile } from "@/lib/finance/office-mode
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import { SIEG_STUFEN, TREUE_STUFEN } from "@/lib/finance/vorstand-praemien";
 import { C, zahl } from "./office-format";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 type Spalte = "name" | "gesamt" | "moral" | "gehalt" | "bis" | "kosten";
 
@@ -179,7 +180,7 @@ export function OfficePraemienTab({
                   <b className="bc-t">{C(z.gehaltSaison)}</b>
                   <small className="bc-t">{C(z.gehaltSpieltag)} je Spieltag</small>
                 </td>
-                <td className="bc-t">Ende Saison {z.vertragBisSaison ?? "—"}{z.auslaufend ? <small className="is-acht">läuft aus</small> : null}</td>
+                <td className="bc-t"><VertragsEnde saison={z.vertragBisSaison} />{z.auslaufend ? <small className="is-acht">läuft aus</small> : null}</td>
                 <td className="is-zahl">{z.auslaufend && treue ? <b className="bc-t">{C(z.treueKosten)}</b> : <span className="off-leer">–</span>}</td>
                 <td className="is-zahl">{z.auslaufend && treue ? <b className="bc-t is-plus">Moral +{z.treueMoral}</b> : <span className="off-leer">–</span>}</td>
               </tr>

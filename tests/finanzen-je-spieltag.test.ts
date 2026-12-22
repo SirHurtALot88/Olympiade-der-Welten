@@ -161,9 +161,19 @@ describe("Buchung je Spieltag", () => {
     expect(nach.seasonState.spieltagFinanzen).toHaveLength(gemischt.teams.length);
     for (const team of gemischt.teams) {
       const zeile = nach.seasonState.spieltagFinanzen!.find((z) => z.teamId === team.teamId)!;
-      expect(cashVon(nach, team.teamId)).toBeCloseTo(Math.round((team.cash + zeile.cashDelta) * 10) / 10, 9);
+      expect(cashVon(nach, team.teamId)).toBeCloseTo(team.cash + zeile.cashDelta, 9);
       const kader = gemischt.rosters.filter((r) => r.teamId === team.teamId).reduce((s, r) => s + (r.salary ?? 0), 0);
       expect(zeile.gehalt).toBeCloseTo(-Math.round((kader / gemischt.season.matchdayIds.length) * 10) / 10, 9);
+    }
+  });
+
+  it("eine Kasse mit Cent-Betrag (nach Transfers) verliert beim Buchen nichts", () => {
+    const { neu } = fixture();
+    const krumm = { ...neu, teams: neu.teams.map((t) => ({ ...t, cash: 100.07 })) };
+    const nach = bucheSpieltagFinanzen(krumm, krumm.season.matchdayIds[0]!);
+    for (const team of krumm.teams) {
+      const zeile = nach.seasonState.spieltagFinanzen!.find((z) => z.teamId === team.teamId)!;
+      expect(cashVon(nach, team.teamId) - 100.07).toBeCloseTo(zeile.cashDelta, 9);
     }
   });
 

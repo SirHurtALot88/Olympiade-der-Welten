@@ -106,6 +106,8 @@ export type TrainingPlayerRowView = {
     salary: number | null;
     /** Restlaufzeit in Saisons. */
     contractLength: number | null;
+    /** Letzte Vertragssaison (Anzeige „bis einschl. S4“). */
+    vertragBisSaison?: number | null;
     contractShape: ContractShape | null;
   };
   traitBoosts: Array<{

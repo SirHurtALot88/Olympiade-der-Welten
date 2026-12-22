@@ -18,6 +18,7 @@ import { leseOvrLiga } from "@/lib/season/ovr-liga-festschreiben";
 import { SCHATTEN_KONTINENTE } from "@/lib/schatten/schatten-spielstand";
 import { weltKlub } from "@/lib/schatten/schatten-anzeige";
 import type { KontinentId } from "@/lib/schatten/schatten-typen";
+import { extractSeasonNumber } from "@/lib/foundation/season-history-clamp";
 
 export type KarriereWelt = "OLY" | KontinentId | "ohne";
 
@@ -51,6 +52,8 @@ export type KarriereendenZeile = {
   medaillen: { gold: number; silber: number; bronze: number };
   /** Restjahre des Vertrags NACH dieser Saison (0 = lief aus); `null` = nicht bekannt (Ausland, Pool, Bleibt). */
   vertragRest: number | null;
+  /** Letzte Vertragssaison laut Karriereende-Buchung (Anzeige „bis einschl. S4“). */
+  vertragBis: number | null;
   /** Nur bei eigenen Spielern gefüllt. */
   chance: number | null;
   zusatzJahre: number | null;
@@ -117,6 +120,12 @@ function klubVon(gameState: GameState, e: KarriereEndeEntscheidung) {
   return { welt: "ohne" as const, teamId: null, name: null as string | null, kurz: null as string | null, logoUrl: null, farbe: null as string | null, liga: null };
 }
 
+/** Letzte Saison eines Vertrags mit `laufzeit` Saisons, gezählt ab der Saison der Buchung (diese mitgezählt). */
+function vertragsEndeAbBuchung(seasonId: string, laufzeit: number): number | null {
+  const saison = extractSeasonNumber({ seasonId });
+  return saison == null ? null : saison + Math.max(0, laufzeit - 1);
+}
+
 export function baueKarriereendenUebersicht(gameState: GameState, activeTeamId: string | null): KarriereendenUebersicht | null {
   const buch = karriereBuchVon(gameState);
   if (!buch) return null;
@@ -165,6 +174,7 @@ export function baueKarriereendenUebersicht(gameState: GameState, activeTeamId: 
       saisons: achievements.laufbahn.length,
       medaillen: achievements.gesamt,
       vertragRest: ereignis && ereignis.oldLength != null ? Math.max(0, ereignis.oldLength - 1) : null,
+      vertragBis: ereignis && ereignis.oldLength != null ? vertragsEndeAbBuchung(ereignis.seasonId, ereignis.oldLength) : null,
       chance: eigen ? e.chance : null,
       zusatzJahre: eigen ? e.zusatzJahre : null,
     });

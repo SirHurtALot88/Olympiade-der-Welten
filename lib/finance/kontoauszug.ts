@@ -33,6 +33,8 @@ export type KontoauszugArt =
   | "transfer_verkauf"
   /** Rate einer Ablöse (Stempel `abloeseRaten`): Kaeufer −, Verkaeufer +, gebucht zur Saisonmitte; die Anzahlung steht als `transfer_kauf`/`transfer_verkauf`. */
   | "abloese_rate"
+  /** Rate eines aufgeloesten Vertrags (Stempel `vertragAufloesen`), je Spieltag. */
+  | "abfindung_rate_spieltag"
   /** Klauseln (Stempel `verhandlungKlauseln`): Weiterverkaufsanteil (Gewinn-Anteil an den frueheren Verkaeufer), Einsatz-Bonus (an den Verkaeufer), Einsatzpraemie (an den Spieler, Senke). */
   | "weiterverkauf_anteil"
   | "einsatz_bonus"
@@ -184,11 +186,11 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
   for (const g of gebuchteKlauseln(gameState)) {
     const v = g.vertrag;
     const spieler = v.playerName ?? spielerNamen.get(v.playerId) ?? "Spieler";
-    const art = v.art === "weiterverkauf" ? "weiterverkauf_anteil" : v.art === "einsatz_bonus" ? "einsatz_bonus" : "einsatz_praemie";
+    const art = v.art === "weiterverkauf" ? "weiterverkauf_anteil" : v.art === "einsatz_praemie" ? "einsatz_praemie" : "einsatz_bonus";
     const basis = { seasonId: g.seasonId, matchdayId: g.matchdayId, phase: "saison" as const, art, quelle: "klauselVertraege", zeit: g.createdAt } as const;
     const wohin = teamName(v.empfaengerTeamId ?? "") ?? "ein Team";
     const woher = teamName(v.zahlerTeamId) ?? "einem Team";
-    const nenner = v.art === "weiterverkauf" ? `Weiterverkaufsanteil für ${spieler}` : v.art === "einsatz_bonus" ? `Einsatz-Bonus für ${spieler}` : `Einsatzprämie für ${spieler}`;
+    const nenner = v.art === "weiterverkauf" ? `Weiterverkaufsanteil für ${spieler}` : v.art === "einsatz_bonus" ? `Einsatz-Bonus für ${spieler}` : v.art === "spieltag_bonus" ? `Spieltags-Bonus für ${spieler}` : `Einsatzprämie für ${spieler}`;
     add(v.zahlerTeamId, { ...basis, text: v.art === "einsatz_praemie" ? `${nenner} (an den Spieler)` : `${nenner} an ${wohin}`, betrag: -g.betrag });
     if (v.empfaengerTeamId) add(v.empfaengerTeamId, { ...basis, text: `${nenner} von ${woher}`, betrag: g.betrag });
   }
@@ -241,7 +243,12 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     }
     // ARENA (22.11.): Tageskasse des Heimspiels und Dauerkarten-Standard (Spieltag 1), je eine Zeile.
     if ((b.tickets ?? 0) !== 0) {
-      add(b.teamId, { ...basis, art: "tickets_spieltag", text: `Ticket-Einnahmen Heimspiel Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.tickets ?? 0 });
+      // Am Auswärtsspieltag gibt es keine Tageskasse: gebucht wird dann nur der Rundungsrest (höchstens 0,1) des letzten Heimspiels.
+      const nurRundung =
+        Math.abs(b.tickets ?? 0) <= 0.1 + 1e-9 &&
+        (gameState.seasonState.schedule ?? []).some((f) => f.matchdayId === b.matchdayId && f.awayTeamId === b.teamId);
+      const tageskasse = nurRundung ? "Rundung Ticket-Einnahmen" : "Ticket-Einnahmen Heimspiel";
+      add(b.teamId, { ...basis, art: "tickets_spieltag", text: `${tageskasse} Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.tickets ?? 0 });
     }
     if ((b.dauerkarten ?? 0) !== 0) {
       add(b.teamId, { ...basis, art: "dauerkarten", text: "Dauerkarten (Standard, vor Spieltag 1 nicht gewählt)", betrag: b.dauerkarten ?? 0 });
@@ -249,6 +256,7 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     // KREDITRATEN JE SPIELTAG (22.11.): Zins und Tilgung des Kreditnehmers, Rueckfluss beim Geber eines Team-Kredits.
     add(b.teamId, { ...basis, art: "kredit_zins_spieltag", text: `Kreditzins Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.kreditZins ?? 0 });
     add(b.teamId, { ...basis, art: "kredit_tilgung_spieltag", text: `Kredittilgung Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.kreditTilgung ?? 0 });
+    add(b.teamId, { ...basis, art: "abfindung_rate_spieltag", text: `Rate für aufgelöste Verträge Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.abfindungRate ?? 0 });
     add(b.teamId, { ...basis, art: "kredit_eingang_spieltag", text: `Kreditrückfluss Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.kreditEingang ?? 0 });
   }
 

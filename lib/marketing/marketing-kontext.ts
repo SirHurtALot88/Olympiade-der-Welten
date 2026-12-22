@@ -21,6 +21,7 @@ import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeKurveFuer, werbeklau
 import { kapitaensStrahlkraft } from "@/lib/morale/kapitaens-binde";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { LEAGUE_SIZE, getLeagueOf } from "@/lib/season/league-split";
+import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 
 /** Fanprofil eines Teams; ein Team ohne Eintrag (Testkader) bekommt ein neutrales Profil. */
 export function fanProfilFuer(gameState: Pick<GameState, "seasonState" | "season">, teamId: string): FanProfil {
@@ -324,6 +325,7 @@ export function marketingSpielerFuer(
       gehalt: jahresgehalt(player, entry),
       moralOhne,
       restlaufzeit: Number.isFinite(entry.contractLength) ? entry.contractLength : null,
+      vertragBis: vertragsEndSaison(gameState, entry),
       // Star-Kurve: ein Satz fuers ganze Team statt der Klausel je Vertrag.
       klausel: werbeKurveFuer(gameState) ? werbesatzFuer(gameState, teamId) : (entry.marketingKlausel ?? 0),
       // Verletzte zaehlen zur Haelfte; der Verfuegbarkeitsstatus steht im Kader-Hash des Dauer-Caches (marketing-team.ts).

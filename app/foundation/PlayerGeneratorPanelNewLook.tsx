@@ -383,6 +383,7 @@ export default function PlayerGeneratorPanelNewLook({
   readSourceLabel,
   onSaveDrafts,
   onCommitDraft,
+  laufzeitText,
 }: {
   players: Player[];
   disciplines: Discipline[];
@@ -393,6 +394,8 @@ export default function PlayerGeneratorPanelNewLook({
   readSourceLabel: string;
   onSaveDrafts: (nextDrafts: PlayerGeneratorDraft[]) => void;
   onCommitDraft?: PlayerGeneratorCommitHandler;
+  /** Laufzeit als „N Saisons (bis einschl. S..)“ (`laufzeitKlammerText`). */
+  laufzeitText?: (laufzeit: number) => string;
 }) {
   const catalog = useMemo(() => buildPlayerGeneratorCatalog(players), [players]);
   const [form, setForm] = useState<PlayerGeneratorInput>(() => ({
@@ -1184,7 +1187,7 @@ export default function PlayerGeneratorPanelNewLook({
                     </ul>
                     <div className="nl-gen-mini-metrics">
                       <span>{economyProjection?.contractMode ?? "balanced"}</span>
-                      <span>LZ {economyProjection?.recommendedContractLength ?? "—"}</span>
+                      <span>Vertrag {economyProjection?.recommendedContractLength != null ? (laufzeitText?.(economyProjection.recommendedContractLength) ?? `${economyProjection.recommendedContractLength} Saisons`) : "—"}</span>
                       <span>Ratio {formatValue(economyProjection?.valueRatio, 2)}</span>
                       <span>Druck {economyProjection?.salaryPressure ?? "unknown"}</span>
                     </div>

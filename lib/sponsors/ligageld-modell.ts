@@ -42,18 +42,19 @@ export function preisgeldGewicht(platz: number, ligaGroesse: number): number {
 }
 
 /**
- * Das Ligageld-Mittel (C je Klub und Saison) einer Liga: `summeJeKlub` x Klubzahl, verteilt so, dass Liga 2 die Haelfte von Liga 1 je Klub bekommt, mal Weltfaktor mal
+ * Das Ligageld-Mittel (C je Klub und Saison) einer Liga: `summeJeKlub` x Klubzahl, verteilt so, dass Liga 2 `liga2Anteil` (sonst die Haelfte) von Liga 1 je Klub bekommt (die Summe bleibt), mal Weltfaktor mal
  * Geldkraft. `n1` und `n2` sind die Klubzahlen der beiden Ligen DESSELBEN Geldraums (unsere Welt: 20/20; ein Auslands-Kontinent: seine zwei Ligen).
  */
-export function ligageldMitte(input: { liga: LigageldLiga; n1: number; n2: number; faktor: number; geldkraft?: number }): number {
+export function ligageldMitte(input: { liga: LigageldLiga; n1: number; n2: number; faktor: number; geldkraft?: number; liga2Anteil?: number }): number {
   const n1 = Math.max(0, input.n1);
   const n2 = Math.max(0, input.n2);
-  const nenner = n1 + LIGAGELD.liga2Anteil * n2;
+  const anteil = input.liga2Anteil ?? LIGAGELD.liga2Anteil;
+  const nenner = n1 + anteil * n2;
   if (!(nenner > 0)) return 0;
   const faktor = Number.isFinite(input.faktor) && input.faktor > 0 ? input.faktor : 1;
   const kraft = Number.isFinite(input.geldkraft) && (input.geldkraft as number) > 0 ? (input.geldkraft as number) : LIGAGELD_GELDKRAFT_UNSERE_LIGA;
   const liga1 = (LIGAGELD.summeJeKlub * (n1 + n2)) / nenner;
-  return liga1 * (input.liga === 2 ? LIGAGELD.liga2Anteil : 1) * faktor * kraft;
+  return liga1 * (input.liga === 2 ? anteil : 1) * faktor * kraft;
 }
 
 /** Der Sockel je Klub und Saison (gleich fuer alle Klubs der Liga), auf 0,1 gerundet. */

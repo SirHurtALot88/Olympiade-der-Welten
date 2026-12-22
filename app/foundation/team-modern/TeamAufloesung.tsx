@@ -14,6 +14,8 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 
 import { de } from "../transfermarkt-modern/tm-format";
 import "./aufloesung.css";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 
 export type TeamAufloesungProps = {
   gameState: GameState;
@@ -39,7 +41,6 @@ export default function TeamAufloesung({ gameState, angebote, beschaeftigt, port
           const spieler = gameState.players.find((p) => p.id === angebot.playerId) ?? null;
           const pr = pronomen(spieler);
           const portrait = portraitVon(angebot.playerId);
-          const rest = Math.max(0, angebot.remainingContractLength - 1);
           const zuWenig = angebot.kasseReicht === false;
           const netto = angebot.salePrice - angebot.payableBuyout;
           const kostet = angebot.ohneMarktwert || netto < 0;
@@ -60,7 +61,7 @@ export default function TeamAufloesung({ gameState, angebote, beschaeftigt, port
                   </NamenLink>
                 </b>
                 <span>
-                  Noch {rest} {rest === 1 ? "Saison" : "Saisons"} Vertrag nach dieser
+                  Vertrag <VertragsEnde saison={vertragsEndSaisonFuerSpieler(gameState, angebot.playerId, angebot.teamId)} />
                   {angebot.previouslyDeclined ? " · fragt erneut" : ""}
                   {angebot.gruende?.length ? ` · Grund: ${angebot.gruende.join(", ")}` : ""}
                 </span>
@@ -83,6 +84,7 @@ export default function TeamAufloesung({ gameState, angebote, beschaeftigt, port
                   </span>
                 )}
                 {zuWenig ? <span className="tsa-warn" data-testid="team-aufloesung-kasse">Deine Kasse reicht dafür nicht.</span> : null}
+                {angebot.inRaten ? <span data-testid="team-aufloesung-raten">Die Kasse reicht nicht: du zahlst in Raten je Spieltag, verteilt auf die restlichen Vertragsjahre.</span> : null}
               </div>
               <div className="tsa-knoepfe">
                 {fragt ? (
