@@ -63,9 +63,10 @@ export function TransferlisteDialog({
   const roster = gameState.rosters.find((r) => r.playerId === playerId);
   if (!stand || !spieler || !roster) return null;
 
-  const marktwert = marktwertFuer(gameState, spieler);
+  // Im Browser fehlt das Marktwert-Buch: der gezeigte Wert kommt vom Server (`marktwertAnzeige`), dieselbe Zahl wie in der Vertragsliste.
+  const marktwert = spieler.marktwertAnzeige?.von ?? marktwertFuer(gameState, spieler);
   const auslandBietet = Boolean(gameState.schattenWelt) && auslandsAngeboteFuer(gameState) === "neu";
-  const abloese = abloeseFuer(gameState, spieler, roster, { ohneStempel: true });
+  const abloese = abloeseFuer(gameState, spieler, roster, { ohneStempel: true, marktwert: spieler.marktwertAnzeige?.von });
   const ueblich = abloese && !abloese.abloesefrei ? abloese.richtpreis : null;
   const preis = wunschpreisAusEingabe(eingabe);
   const vielZuHoch = typeof preis === "number" && marktwert > 0 && preis > marktwert * 1.5;

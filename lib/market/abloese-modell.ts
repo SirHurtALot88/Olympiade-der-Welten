@@ -213,7 +213,7 @@ export function abloeseFuer(
   gameState: GameState,
   player: Player,
   rosterEntry: RosterEntry,
-  options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean | number; ohneStempel?: boolean; abgabedruck?: number },
+  options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean | number; ohneStempel?: boolean; abgabedruck?: number; marktwert?: number | null },
 ): AbloeseErgebnis | null {
   return abloeseFuerMitStufe(gameState, player, rosterEntry, options)?.ergebnis ?? null;
 }
@@ -226,11 +226,12 @@ export function abloeseFuerMitStufe( // @stellschraube transfer.preise
   gameState: GameState,
   player: Player,
   rosterEntry: RosterEntry,
-  options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean | number; ohneStempel?: boolean; abgabedruck?: number },
+  options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean | number; ohneStempel?: boolean; abgabedruck?: number; marktwert?: number | null },
 ): { ergebnis: AbloeseErgebnis; stufe: number | null } | null {
   if (!options?.ohneStempel && !abloeseAnzeigeAktiv(gameState)) return null;
   const economy = preisVertragFuer(gameState, player, rosterEntry);
-  const marktwert = economy.marketValue;
+  // `marktwert`: der gezeigte Wert. Der Browser bekommt das Marktwert-Buch nicht und wuerde sonst neu (und anders) rechnen.
+  const marktwert = options?.marktwert ?? economy.marketValue;
   if (marktwert == null || marktwert <= 0) return null;
   const rest = restSaisonenMitBruchteil(gameState, rosterEntry);
   if (rest == null) return null;
