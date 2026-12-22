@@ -561,7 +561,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const eigeneFuerPanelAnzahl = eigeneFuerPanel.length;
   const kasseAnsicht = baueKasseMarkt({
     frei: geld ? Math.max(0, geld.daten.transfer.frei) : Math.max(0, cash ?? 0),
-    preis: fokus ? abloeseFuerKauf(fokus.item) : null,
+    // Verschleierter Preis (fremder Spieler): kein „frei nach Kauf“, die Differenz nennte die genaue Zahl.
+    preis: fokus && !mwVerschleiert(fokus.item.marktwertSpanne) ? abloeseFuerKauf(fokus.item) : null,
   });
 
   const disziplinNamen = officialDisciplineWeightLabels as Record<string, string>;
@@ -1221,7 +1222,7 @@ function FokusSpieler(props: {
               )
             ) : null}
           </div>
-        ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> es fehlen {betragC((abloeseFuerKauf(it) ?? 0) - (props.cash ?? 0))}.</div> : <div className="hin">{props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
+        ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> {mwVerschleiert(it.marktwertSpanne) ? "den genauen Preis nennt die Verhandlung." : <>es fehlen {betragC((abloeseFuerKauf(it) ?? 0) - (props.cash ?? 0))}.</>}</div> : <div className="hin">{props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
         <div className="akt">
           <button type="button" className={`knopf haupt${props.kannKaufen ? "" : " zu"}`} disabled={!props.kannKaufen} onClick={props.onVerhandeln} data-testid="tm-verhandeln-oeffnen">Verhandeln</button>
           {props.vormerkenMoeglich ? (

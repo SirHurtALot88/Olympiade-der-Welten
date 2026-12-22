@@ -1,4 +1,5 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import {
   buildScoutPipelineSummary,
   getEffectiveScoutingLevel,
@@ -14,7 +15,6 @@ import {
 } from "@/lib/scouting/scouting-wishlist-slots";
 import { syncWishlistToScoutingWatchlist } from "@/lib/scouting/scouting-watchlist-service";
 import { teamNameDesSpielers } from "@/lib/scouting/scout-spieler-team";
-import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 
 export type ScoutingHubTargetDraft = {
   playerId: string;
@@ -78,7 +78,7 @@ export function buildScoutingHubTargetSections(input: {
       playerId,
       playerName: player?.name ?? marketEntry?.playerName ?? playerId,
       className: player?.className ?? marketEntry?.className ?? "—",
-      marketValue: marketEntry?.marketValue ?? (player?.marketValue != null ? formatTransfermarktCurrency(player.marketValue) : "—"),
+      marketValue: player ? marktwertSichtText(marktwertSichtVon(input.gameState, input.teamId, player)) : (marketEntry?.marketValue ?? "—"),
       baseInfoSummary:
         scoutStatus === "active"
           ? certainty != null
@@ -167,7 +167,7 @@ export function buildScoutingQueueEntries(input: {
         playerName: player?.name ?? marketEntry?.playerName ?? entry.playerId,
         className: player?.className ?? marketEntry?.className ?? entry.className ?? "—",
         race: player?.race ?? marketEntry?.race ?? entry.race ?? "—",
-        marketValue: marketEntry?.marketValue ?? (player?.marketValue != null ? formatTransfermarktCurrency(player.marketValue) : "—"),
+        marketValue: player ? marktwertSichtText(marktwertSichtVon(gameState, teamId, player)) : (marketEntry?.marketValue ?? "—"),
         certainty,
         effectiveScoutingLevel,
         isActiveSlot: queue.stateByPlayerId.get(entry.playerId) === "active",

@@ -179,7 +179,7 @@ export const SEITEN_INFO = {
       },
       {
         titel: "Scouting-Nebel",
-        absaetze: ["Fremde Werte stehen als Stufen: 10er ungescoutet, 5er beobachtet, exakt erst gescoutet. Der Marktwert ist immer exakt."],
+        absaetze: ["Fremde Werte stehen als Stufen: 10er ungescoutet, 5er beobachtet, exakt erst gescoutet. Den Marktwert Fremder siehst du in neuen Spielen nur als Spanne."],
       },
     ],
   },

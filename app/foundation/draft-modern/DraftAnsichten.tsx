@@ -6,6 +6,7 @@
  */
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import type { DraftKontext } from "./draft-kontext";
+import { mwSortWert, mwSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { betragC, de, fertigGrundText, naechsterPickText, rundePick, sitzKlasse, sitzName } from "./draft-format";
 
 function Wappen({ url, kuerzel }: { url: string | null; kuerzel: string }) {
@@ -23,7 +24,8 @@ export function NachzugPanel({ k }: { k: DraftKontext }) {
   const kiFertig = a.status === "nachzug";
   const picks = a.verlauf.filter((e) => e.art === "pick");
   const teuer = picks.reduce<(typeof picks)[number] | null>((m, e) => (!m || (e.abloese ?? 0) > (m.abloese ?? 0) ? e : m), null);
-  const besterRest = k.zeilen.reduce((m, z) => Math.max(m, z.item.marketValue ?? 0), 0);
+  // Wie das Brett: nach dem Sortierwert (bei einer Spanne der untere Rand), und bei Fremden die Spanne statt der genauen Zahl.
+  const besterRest = k.zeilen.reduce<(typeof k.zeilen)[number] | null>((m, z) => (!m || (mwSortWert(z.item.marketValue, z.item.marktwertSpanne) ?? 0) > (mwSortWert(m.item.marketValue, m.item.marktwertSpanne) ?? 0) ? z : m), null);
   const leistbar = mein ? k.zeilen.filter((z) => (z.item.marketValue ?? 0) <= mein.maxAbloese + 1e-9).length : 0;
   return (
     <section className="pan" id="l-zug" data-testid="draft-nachzug">
@@ -37,7 +39,7 @@ export function NachzugPanel({ k }: { k: DraftKontext }) {
             </p>
             <div className="lv3">
               <div><small>teuerster Pick</small><strong className="t">{de(teuer?.abloese ?? 0)}</strong><em>{teuer?.playerId ? (k.ansicht.spieler[teuer.playerId]?.name ?? "") : ""} · {teuer ? k.teamKuerzel(teuer.teamId) : ""}</em></div>
-              <div><small>bester Rest</small><strong className="t">{de(besterRest)}</strong><em>C Ablöse</em></div>
+              <div><small>bester Rest</small><strong className="t">{mwSpanneText(besterRest?.item.marketValue ?? 0, besterRest?.item.marktwertSpanne)}</strong><em>C Ablöse</em></div>
               <div><small>für dich leistbar</small><strong className="t">{leistbar}</strong><em>Spieler</em></div>
             </div>
             <p style={{ maxWidth: "none" }}>Fertig bist du ab <b>{a.regeln.minKader} Spielern</b>. Wer danach noch frei ist, bleibt als freier Spieler auf dem Transfermarkt.</p>

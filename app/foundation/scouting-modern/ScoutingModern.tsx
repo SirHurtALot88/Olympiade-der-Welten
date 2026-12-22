@@ -9,7 +9,7 @@
  * (Wunschliste | Bericht | Einordnung im Kader). Der dritte Reiter „Merkliste“ gehoert der Merkliste-Seite.
  * Gezeigt = gebucht: alle Zahlen kommen aus den Props der Shell (Scouting-Pipeline, Wunschliste mit Urteil, Scouting-Report des
  * gewaehlten Spielers). SCOUTING-NEBEL: Intel, Stufe, CA/PO und Spannen kommen schon vom Server gestuft (nie ein verdeckter Wert); sortiert
- * wird nach der SICHTBAREN Stufe, bei Gleichstand nach Name. Marktwert ist immer exakt sichtbar.
+ * wird nach der SICHTBAREN Stufe, bei Gleichstand nach Name. Marktwert: eigene genau, Fremde je nach Wissen als Spanne (sortiert nach dem unteren Rand).
  * Mehrspieler: Team, Wunschliste und Pipeline gehoeren dem aktiven Manager-Team (kommt vom Aufrufer), nichts ist fest verdrahtet.
  */
 import { useMemo, useState } from "react";
@@ -59,7 +59,7 @@ const KOPF_TIPP: Partial<Record<string, string>> = {
   stufe: "Erkenntnisstufe 0 bis 5 (Büro-Stufe plus Intel / 25).",
   ca: "CA = Current Ability, das Können heute (gestuft nach Scouting-Stand).",
   po: "PO-Decke = Potenzial, wie weit die Entwicklung reicht (gestuft nach Scouting-Stand).",
-  fee: "Marktwert, immer exakt sichtbar.",
+  fee: "Marktwert. Bei fremden Spielern je nach Scouting eine Spanne, sortiert nach dem unteren Wert.",
 };
 
 type SortKey = "rang" | "name" | "status" | "intel" | "stufe" | "ca" | "po" | "fee";
@@ -74,7 +74,8 @@ function fuehrendeZahl(text: string | null | undefined): number | null {
 }
 function geldZahl(text: string | null | undefined): number | null {
   if (!text || text === "—") return null;
-  const bereinigt = text.replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".");
+  // Eine Spanne („6 bis 12 C“) sortiert nach dem unteren Wert.
+  const bereinigt = text.split(" bis ")[0].replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".");
   const n = Number(bereinigt);
   return Number.isFinite(n) ? n : null;
 }
@@ -606,7 +607,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                       <b className="bc-t">{scoutingNebelAus ? "exakt" : `${g.certainty} %`}</b>
                     </span>
                     <St5 n={scoutingNebelAus ? 5 : g.effectiveScoutingLevel} />
-                    <span className="z bc-t">{g.marketValue != null ? formatTransfermarktCurrency(g.marketValue) : "—"}</span>
+                    <span className="z bc-t">{g.marketValueText}</span>
                   </div>
                 );
               })}
@@ -812,7 +813,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
         <>
           {kopfProfil(
             gewaehlt,
-            r ? <small className="scm-sub">Marktwert {formatTransfermarktCurrency(r.marketValue)}{r.ageLabel ? ` · ${r.ageLabel}` : ""}</small> : null,
+            r ? <small className="scm-sub">Marktwert {r.marketValueText}{r.ageLabel ? ` · ${r.ageLabel}` : ""}</small> : null,
           )}
           <div className="scm-pb">
             {nebelBand}
@@ -852,8 +853,8 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                     <div className="scm-kas2">
                       <div className="ka">
                         <small>Marktwert</small>
-                        <strong className="bc-t">{formatTransfermarktCurrency(r.marketValue)}</strong>
-                        <small>immer exakt</small>
+                        <strong className="bc-t">{r.marketValueText}</strong>
+                        <small>{r.marketValueExakt ? "genau bekannt" : "Spanne, Scouten macht sie enger"}</small>
                       </div>
                       <div className="ka">
                         <small>Gehaltsforderung</small>
