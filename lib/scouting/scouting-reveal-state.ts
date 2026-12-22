@@ -1,5 +1,8 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
+import { scoutKraftProzent } from "@/lib/scouting/scout-kraft";
+import { scoutStufeAusWissen } from "@/lib/scouting/scout-spanne";
 import { scoutDuellSicherheit } from "@/lib/scouting/scout-duell-wissen";
 import { scoutEhemaligenStufe, scoutRecordSicherheit, scoutWissenAktivFuer } from "@/lib/scouting/scout-wissen";
 
@@ -27,6 +30,8 @@ export function getPlayerScoutCertainty(gameState: GameState, teamId: string, pl
   if (rosterEntry) {
     return 100;
   }
+  // SCOUT-KRAFT (22.12.): ein einziges Wissen aus Punkten, Vergessen und Duellen; die alten Records zählen dann nicht mehr.
+  if (scoutKraftAktivFuer(gameState)) return scoutKraftProzent(gameState, teamId, playerId);
   const record = getTeamScoutIntelRecords(gameState, teamId).find((entry) => entry.playerId === playerId) ?? null;
   // Wissen für alle Gesichteten (14.12.): Records der Aufträge verblassen und gelten über die Saisongrenze hinaus (nur mit Stempel „neu“).
   // KENNENLERNEN IM DUELL (21.12.): was das Team in Duellen über den Spieler gesehen hat; das Größere zählt (stapelt nicht), nur mit Stempel.
@@ -54,6 +59,8 @@ export function getPlayerRevealConfidence(gameState: GameState, playerId: string
  */
 export function getEffectiveRevealConfidence(gameState: GameState, teamId: string, playerId: string): number {
   const certainty = getPlayerScoutCertainty(gameState, teamId, playerId);
+  // Mit Scout-Kraft deckt sich nichts mehr von selbst mit der Zeit auf.
+  if (scoutKraftAktivFuer(gameState)) return certainty;
   return Math.max(certainty, getPlayerRevealConfidence(gameState, playerId));
 }
 
@@ -64,6 +71,8 @@ export function getScoutingOfficeLevel(gameState: GameState, teamId: string) {
 export function getEffectiveScoutingLevel(gameState: GameState, teamId: string, playerId: string) {
   const facilityLevel = getScoutingOfficeLevel(gameState, teamId);
   const certainty = getEffectiveRevealConfidence(gameState, teamId, playerId);
+  // Scout-Kraft: die Stufe folgt allein aus dem Wissen; das Büro gibt Punkte statt Aufdeckung.
+  if (scoutKraftAktivFuer(gameState)) return scoutStufeAusWissen(certainty);
   // Früher eigene Spieler: zunächst exakt bekannt, die Stufe verblasst langsam (14.12.).
   return clamp(Math.max(facilityLevel + Math.floor(certainty / 25), scoutEhemaligenStufe(gameState, teamId, playerId)), 0, 5);
 }
@@ -94,6 +103,7 @@ export function getScoutingProgressPercent(gameState: GameState, teamId: string,
   if (isPlayerFullyScouted(gameState, teamId, playerId)) {
     return 100;
   }
+  if (scoutKraftAktivFuer(gameState)) return clamp(Math.floor(getEffectiveRevealConfidence(gameState, teamId, playerId)), 0, 99);
   const threshold = getFullRevealCertaintyThreshold(getScoutingOfficeLevel(gameState, teamId));
   if (threshold <= 0) {
     return 100;

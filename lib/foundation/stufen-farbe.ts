@@ -150,11 +150,11 @@ export function ligaStufenGrenzen7FuerMarkt(
 
 /** Klasse fuer einen Nebel-Wert der Markt-Sicht (`SichtWert`): Untergrenze `von`, exakt ist `von === bis`. */
 export function stufenKlasseFuerSichtWert(
-  wert: { von: number | null } | null | undefined,
+  wert: { von: number | null; schaetzung?: number | null; ausSpanne?: boolean } | null | undefined,
   spalte: string,
   schwellen: StufenSchwellen | null | undefined,
 ): string {
-  return stufenKlasseFuer(wert?.von, spalte, schwellen);
+  return stufenKlasseFuer(wert?.ausSpanne ? wert.schaetzung : wert?.von, spalte, schwellen);
 }
 
 /* ========================================================================================================================

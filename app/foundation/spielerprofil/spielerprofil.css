@@ -666,3 +666,5 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 
 /* V3: Name der Verletzung in der Karriere-Liste */
 .spr-verl-name { color: var(--bc-warn); font-weight: 700; }
+/* Scouting-Spannen: eine weite Spanne ist blass, eine enge steht klar. */
+.spr-spanne-blass { opacity: 0.58; }

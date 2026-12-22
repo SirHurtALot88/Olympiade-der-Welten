@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import {
   GESCHLECHTER,
   MINDEST_NOTEN,
+  mindestAchsenZahlLabel,
   setzeAttributFilterZurueck,
   type GeschlechtKey,
   type WeitereFilter,
@@ -105,7 +106,7 @@ export function GeschlechtChips({ filter, onChange }: { filter: WeitereFilter; o
 }
 
 /** Die aufklappbaren Standardfilter des Transfermarkts: Marktwert, Gehalt, Value, Kartenfarbe, Mindestnote je Attribut. */
-export default function WeitereFilterPanel({ filter, onChange, ohneGeschlecht = false }: { filter: WeitereFilter; onChange: (f: WeitereFilter) => void; ohneGeschlecht?: boolean }) {
+export default function WeitereFilterPanel({ filter, onChange, ohneGeschlecht = false, alsZahl = false }: { filter: WeitereFilter; onChange: (f: WeitereFilter) => void; ohneGeschlecht?: boolean; /** Scouting-Spannen: Mindestwert als Zahl statt Note F bis S+. */ alsZahl?: boolean }) {
   return (
     <div className="fl" style={{ flexWrap: "wrap", whiteSpace: "normal", overflow: "visible", rowGap: "calc(.4 * var(--u))" }} data-testid="tm-weitere-panel">
       <span className="gk">Kartenfarbe</span>
@@ -134,7 +135,7 @@ export default function WeitereFilterPanel({ filter, onChange, ohneGeschlecht = 
       <ZahlFeld wert={filter.valueMin} onChange={(w) => onChange({ ...filter, valueMin: w })} label="Wert/Gehalt mindestens" platz="min" titel="Wert/Gehalt = Marktwert ÷ Gehalt. Komma erlaubt (z. B. 1,5), Pfeil hoch/runter oder ± in 0,5er-Schritten." />
       <span className="sp" />
       <span className="gk" style={{ flexBasis: "100%", display: "flex", alignItems: "center", gap: "calc(.6 * var(--u))" }}>
-        Mindestnote je Attribut (nur sichtbare Werte)
+        {alsZahl ? "Mindestwert" : "Mindestnote"} je Attribut (nur sichtbare Werte)
         {Object.keys(filter.attributMin).length > 0 ? (
           <button
             type="button"
@@ -151,10 +152,10 @@ export default function WeitereFilterPanel({ filter, onChange, ohneGeschlecht = 
         const meta = TRANSFERMARKT_ATTRIBUTE_META[key];
         const wert = filter.attributMin[key];
         return (
-          <label key={key} style={{ display: "inline-flex", alignItems: "center", gap: "calc(.25 * var(--u))" }} title={`Mindestnote. ${kuerzelTitel(meta.abbr, meta.label) ?? ""}`.trim()}>
+          <label key={key} style={{ display: "inline-flex", alignItems: "center", gap: "calc(.25 * var(--u))" }} title={`${alsZahl ? "Mindestwert" : "Mindestnote"}. ${kuerzelTitel(meta.abbr, meta.label) ?? ""}`.trim()}>
             <small><KuerzelHover kuerzel={meta.abbr} /></small>
             <select
-              aria-label={`${meta.label} Mindestnote`}
+              aria-label={`${meta.label} ${alsZahl ? "Mindestwert" : "Mindestnote"}`}
               value={wert ?? ""}
               style={{ ...feld, width: "calc(4 * var(--u))", padding: 0 }}
               onChange={(e) => {
@@ -166,7 +167,7 @@ export default function WeitereFilterPanel({ filter, onChange, ohneGeschlecht = 
             >
               <option value="">–</option>
               {MINDEST_NOTEN.map((n) => (
-                <option key={n.index} value={n.index}>≥ {n.label}</option>
+                <option key={n.index} value={n.index}>≥ {alsZahl ? mindestAchsenZahlLabel(n.index) : n.label}</option>
               ))}
             </select>
           </label>

@@ -2172,6 +2172,20 @@ export type TeamSponsorContract = {
 
 export type ScoutIntelSource = "watchlist" | "wishlist_mirror" | "passive_need" | "roster" | "auftrag";
 
+export type ScoutWissenStand = {
+  /** Verzeichnis der Spieler, die irgendein Team kennt; die Einträge verweisen auf die Stelle darin. */
+  ids: string[];
+  /** Je Team `nummer.prozent.tag[.folge]`, getrennt durch `;`. */
+  teams: Record<string, string>;
+  /** Spieltag-Schlüssel des letzten Scout-Laufs bzw. der letzten Duelle (nie zweimal je Spieltag). */
+  gelaufen?: string;
+  duelle?: string;
+  /** Je Team Spieler, die der Mensch auffrischen will; sie kommen beim nächsten Lauf zuerst dran. */
+  /** Fertige Suchprofile der Manager je Team und Auftrag (je Profil einmal; `sig` = Profil, für das gemeldet wurde). */
+  fertig?: Record<string, Record<string, { sig: string; schluessel: string; saisonId: string; grund: "ziel" | "leer" }>>;
+  auffrischen?: Record<string, string[]>;
+};
+
 export type PlayerScoutIntelRecord = {
   playerId: string;
   teamId: string;
@@ -2269,6 +2283,11 @@ export type ScoutAuftrag = {
   staerken: ScoutAuftragStaerke[];
   filter: ScoutAuftragFilter;
   pausiert?: boolean;
+  /** SCOUT-KRAFT (22.12.): Anteil an der Scout-Kraft (1 wenig, 2 normal, 3 viel; fehlt = normal) und Regler 0 (tief) bis 1 (breit; fehlt = 2/3). */
+  anteil?: number;
+  breite?: number;
+  /** Bis wohin das Profil aufdeckt (fehlt = ganz). Ist alles Passende so weit, meldet es sich einmal im Postfach. */
+  ziel?: "halb" | "ganz";
   /**
    * SCOUT_TRUPP (19.12.): so viele Scouts des Trupps sind diesem Auftrag zugeteilt (0 bis Trupp-Größe). Fehlt der Wert, gilt die Standardzuteilung
    * (so viele Scouts, wie das alte Tempo der Office-Stufe an Sichtungen brachte); ein Auftrag ohne Scout sichtet nichts. Ohne Stempel ohne Wirkung.
@@ -5355,6 +5374,8 @@ export type SeasonState = {
   rehaVerletzung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_KLUB_WISSEN (22.12., `lib/resolve/ki-klub-wissen.ts`): KI-Klubs rechnen ihre Gebote mit ihrem Scouting-Wissen. */
   kiKlubWissen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** SCOUT_SPANNEN (22.12., lib/resolve/scout-spannen.ts): Wechselliste der laufenden Saison. */
+  scoutSpannen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** EREIGNISSE (22.12., lib/resolve/ereignisse.ts): Wechselliste der laufenden Saison. */
   ereignisse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EREIGNISSE: die Briefe und ihre Antworten (lib/ereignisse/typen.ts). */
@@ -5415,6 +5436,10 @@ export type SeasonState = {
   geldGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SCOUT_DUELL (21.12., lib/resolve/scout-duell.ts): Wechselliste der laufenden Saison. */
   scoutDuell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SCOUT-KRAFT (22.12.): Regel-Stempel (`lib/resolve/scout-kraft.ts`). */
+  scoutKraft?: import("@/lib/resolve/scout-kraft").ScoutKraftStempel | null;
+  /** SCOUT-KRAFT: Wissen je Team, kurz gespeichert (`lib/scouting/scout-kraft.ts`). */
+  scoutWissen?: ScoutWissenStand;
   /**
    * KENNENLERNEN IM DUELL (21.12., lib/scouting/scout-duell-wissen.ts): je Team (Schluessel `teamId`) die Spieler seiner Gegner, die es an einem Spieltag im Einsatz gesehen hat:
    * `[Sicherheit, Saison-Nummer, Spieltag]` der letzten Begegnung. Verblasst wie eine Sichtung, faellt bei 0 weg, hoechstens `SCOUT_DUELL_JE_TEAM_MAX` je Team. Nur mit Stempel `scoutDuell` „neu“.

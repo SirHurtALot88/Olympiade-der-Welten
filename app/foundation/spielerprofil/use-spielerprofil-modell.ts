@@ -45,6 +45,8 @@ export type SpielerprofilModell = {
   nebel: boolean;
   /** Breite der Bereiche im Nebel: 10 unbekannt, 5 beobachtet. */
   nebelBreite: 0 | 5 | 10;
+  /** Scouting-Spannen eines fremden Spielers (Stempel `scoutSpannen`); dann zeigen Disziplinen, Stärke und Potenzial diese statt Zahlen. */
+  spannen: PlayerDetailDrawerData["scoutSpannen"];
   verletzung: VerletzungsAnzeige;
   raenge: SpielerRaenge | null;
   /** Vergleichsfelder „Liga“ fuer die Stufenfarben (Farbkonzept); `null` ohne Spielstand. */
@@ -147,7 +149,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
     // Kopfzahlen des Potenzials aus der gemeinsamen Anzeige (`potenzial-anzeige.ts`), damit Profil und Listen dasselbe zeigen.
     const anzeige = gameState ? potenzialAnzeigeFuer(gameState, data.playerId) : null;
     const potenzialKopf = anzeige && potenzialRoh ? anzeige.potenzialSpanne(potenzialRoh.von, potenzialRoh.bis) : null;
-    const staerkePotenzial: StaerkePotenzial = nebel
+    const staerkePotenzial: StaerkePotenzial = nebel || data.scoutSpannen
       ? { staerke: null, staerkeRoh: null, potenzialRoh: null, potenzial: null, potenzialBis: null, luft: null, skala: null, bereiche: [] }
       : mitPotenzialKopf(baueStaerkePotenzial(werte, data.attributeCeilingPreview, staerkeSkala, potenzialWert), potenzialKopf, anzeige?.potenzial ?? null);
     // Die Reiter Entwicklung und Kurzprofil zeigen dieselben Zahlen wie der Kopf; im Nebel Bereich statt Zahl.
@@ -180,8 +182,10 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       marktwertSpanneSaison: (wert: number | null | undefined, laeuft: boolean) => marktwertSpanneDerSaison(marktwertSicht, wert, laeuft),
       nebel,
       nebelBreite: breite,
+      spannen: data.scoutSpannen ?? null,
+      // Unter den Spannen verriete jeder Rang (auch grob) mehr als die Spanne selbst.
       verletzung,
-      raenge,
+      raenge: data.scoutSpannen && nebel ? null : raenge,
       liga,
       ppReihe,
       form,

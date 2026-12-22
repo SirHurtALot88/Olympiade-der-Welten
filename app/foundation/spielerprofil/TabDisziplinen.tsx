@@ -11,12 +11,12 @@ import {
   ATTRIBUT_LABEL,
   beitraegeJeAttribut,
   bestimmeWeg,
-  grobBereich,
   grobeRangStufe,
 } from "@/lib/foundation/spielerprofil-modell";
 import { Tafel, achseKlasse, kategorieAchse, kulisseStil, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
+import { disziplinText, spanneText, spanneUnsicher } from "./stufen-anzeige";
 
 type Zeile = PlayerDetailDrawerData["disciplineValues"][number];
 
@@ -46,7 +46,7 @@ function Kachel({
     >
       {top && !nebel ? <span className="spr-hz">TOP</span> : null}
       <b className="n"><DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.4em" />{zeile.label}</b>
-      <strong className="spr-t">{nebel ? (grobBereich(zeile.value, modell.nebelBreite) ?? "?") : zahl(zeile.value, 0)}</strong>
+      <strong className={`spr-t${modell.spannen?.disziplinen[zeile.id] && spanneUnsicher(modell.spannen.disziplinen[zeile.id]!) ? " spr-spanne-blass" : ""}`}>{disziplinText(modell, zeile.id, zeile.value)}</strong>
       <span className="spr-kr">
         {rang ? (
           nebel ? (
@@ -126,7 +126,7 @@ function Erklaerung({ data, modell, zeile }: { data: PlayerDetailDrawerData; mod
             {nebel ? "" : weg.primaerAttribut ? ` · zählt am meisten: ${ATTRIBUT_LABEL[weg.primaerAttribut]}` : ""}
           </small>
         </div>
-        <strong className="spr-t">{nebel ? (grobBereich(zeile.value, modell.nebelBreite) ?? "?") : zahl(zeile.value, 0)}</strong>
+        <strong className="spr-t">{disziplinText(modell, zeile.id, zeile.value)}</strong>
       </div>
       <div className={achseKlasse(achse)} style={{ display: "flex", flexDirection: "column" }}>
         <div className="spr-mz is-kopf">
@@ -140,6 +140,9 @@ function Erklaerung({ data, modell, zeile }: { data: PlayerDetailDrawerData; mod
           /* Balken = echter Attributwert auf 0–100, Farbe = Standard-Stufenfarbe. Im Nebel kein Wert, also kein Balken und keine Farbe. */
           const farbe = nebel ? null : stufenFarbe(eintrag.wert, ABSOLUT_SCHWELLEN);
           const breite = nebel || eintrag.wert == null ? 0 : Math.min(100, Math.max(0, eintrag.wert));
+          // Scouting-Spannen: ein schon aufgedecktes Attribut steht mit Wert oder Spanne da.
+          const bekannt = modell.spannen ? data.attributeStats.find((stat) => stat.key === eintrag.attribut) : null;
+          const nebelText = bekannt?.rangeLabel ?? (bekannt?.value != null ? zahl(bekannt.value, 0) : "?");
           return (
             <div key={eintrag.attribut} className={`spr-mz${!nebel && weg.tragendesAttribut === eintrag.attribut ? " is-trag" : ""}`}>
               <span>
@@ -150,13 +153,17 @@ function Erklaerung({ data, modell, zeile }: { data: PlayerDetailDrawerData; mod
               <span className={`spr-bn${stufenKlasse(farbe) ? ` ${stufenKlasse(farbe)}` : ""}`} data-testid="spielerprofil-diszi-attributbalken">
                 <i style={{ width: `${breite}%`, background: farbe ? "var(--sf-farbe)" : undefined }} />
               </span>
-              <span className={stufenKlasse(farbe) || undefined}>{nebel ? "?" : zahl(eintrag.wert, 0)}</span>
+              <span className={stufenKlasse(farbe) || undefined}>{nebel ? nebelText : zahl(eintrag.wert, 0)}</span>
               <span>{nebel ? "?" : zahl(eintrag.beitrag, 1)}</span>
             </div>
           );
         })}
       </div>
-      {nebel ? (
+      {nebel && modell.spannen ? (
+        <div className="spr-hinweis">
+          Die <b>Gewichte</b> sind für alle gleich und offen. Je mehr Attribute mit hohem Gewicht du kennst, desto enger ist die Spanne.
+        </div>
+      ) : nebel ? (
         <div className="spr-hinweis">
           Die <b>Gewichte</b> sind für alle gleich und offen. {pronomen(data.gender).Sein("e")} Attributwerte und die Beiträge sind ohne Scouting verdeckt.
         </div>
@@ -229,7 +236,7 @@ export function TabDisziplinen({
     <div className="spr-tab spr-t-disziplinen" data-testid="spielerprofil-tab-disziplinen">
       <Tafel
         titel="20 Disziplinen"
-        klein={modell.nebel ? "grobe Bereiche, Ränge nur als Einordnung" : "Eignung · Rang in der Liga · Rang unter allen aktiven Spielern"}
+        klein={modell.spannen && modell.nebel ? "Spannen aus den bekannten Attributen, blass = noch unsicher" : modell.nebel ? "grobe Bereiche, Ränge nur als Einordnung" : "Eignung · Rang in der Liga · Rang unter allen aktiven Spielern"}
         koerperClass="spr-d4-huelle"
       >
         <div className="spr-d4">
@@ -240,7 +247,7 @@ export function TabDisziplinen({
               <div key={achse.id} className={`spr-dsp ${achseKlasse(achse.id)}`}>
                 <h4>
                   {achse.label}
-                  <b>{modell.nebel ? "?" : zahl(mittel, 0)}</b>
+                  <b>{modell.spannen?.achsen[achse.id] ? spanneText(modell.spannen.achsen[achse.id]!) : modell.nebel ? "?" : zahl(mittel, 0)}</b>
                 </h4>
                 {zeilen.map((zeile) => (
                   <Kachel

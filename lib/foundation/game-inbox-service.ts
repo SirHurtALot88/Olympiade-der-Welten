@@ -57,6 +57,7 @@ import {
 } from "@/lib/foundation/inbox-bundling";
 import { buildAusfallPflichtMeldungen } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { buildEreignisMeldungen } from "@/lib/ereignisse/meldungen";
+import { buildScoutFertigMeldungen } from "@/lib/foundation/inbox-scout-fertig";
 import { buildNeueMeldungenFuerTeam } from "@/lib/foundation/inbox-neue-meldungen";
 import { transferBilanzenDesTeams } from "@/lib/board/transfer-bilanz-ziel";
 import { meldungTexte } from "@/lib/board/transfer-bilanz-texte";
@@ -1241,6 +1242,8 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       }),
       // EREIGNISSE (22.12.): die Briefe des Teams aus dem Ereignisbuch; Pflicht-Briefe sind kritisch.
       ...buildEreignisMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
+      // SCOUT-KRAFT (22.12.): fertige Suchprofile, ungelesen rot.
+      ...buildScoutFertigMeldungen({ saveId: input.saveId, gameState: input.gameState, team, controlMode, createdAt }),
       // Postfach 21.11.: Wieder einsetzbar, Moral gekippt, Vorstand-Freigabe.
       ...buildNeueMeldungenFuerTeam({
         saveId: input.saveId,

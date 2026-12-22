@@ -10,7 +10,8 @@ import { betragC, de, jeSpieltag, rangText } from "./tm-format";
 import { forderungAnzeige } from "./tm-team";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
-import { spalteDisziplin } from "@/lib/foundation/stufen-farbe";
+import { absoluteStufenKlasse, spalteDisziplin } from "@/lib/foundation/stufen-farbe";
+import { spanneMitte } from "@/lib/scouting/scout-spanne";
 
 type Zeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht };
 
@@ -33,6 +34,8 @@ type ReihenDef = {
   balken?: (z: Zeile) => { farbe: number | null; laenge: number | null };
   rang?: (z: Zeile) => ReturnType<typeof wirkungMitKandidat> | null;
   disziplinId?: string;
+  /** Stufenfarbe für Zeilen ohne Kästchen (Potenzial aus den Scouting-Spannen). */
+  farbe?: (z: Zeile) => string;
 };
 
 export default function VergleichDialog(props: {
@@ -64,6 +67,7 @@ export default function VergleichDialog(props: {
       schluessel: "potenzial",
       label: "Potenzial",
       zahl: (z) => (z.item.potentialRange ? (z.item.potentialRange.min + z.item.potentialRange.max) / 2 : null),
+      farbe: (z) => (z.item.scoutSpannen?.potenzial ? absoluteStufenKlasse(spanneMitte(z.item.scoutSpannen.potenzial)) : ""),
       besser: "hoch",
       text: (z) => (z.item.potentialRange ? `${z.item.potentialRange.min}–${z.item.potentialRange.max}` : "—"),
     },
@@ -153,7 +157,7 @@ export default function VergleichDialog(props: {
                       {st ? (
                         <WertKaestchen wert={st.wert} text={r.text?.(z)} nebel={st.nebel} skala="liga" grenzen={props.stufenGrenzen?.[st.spalte] ?? null} feldName="deiner Liga" />
                       ) : (
-                        <b className="t">{r.text?.(z)}</b>
+                        <b className={`t ${r.farbe?.(z) ?? ""}`.trim()}>{r.text?.(z)}</b>
                       )}
                       {b && (
                         <span className="bal">

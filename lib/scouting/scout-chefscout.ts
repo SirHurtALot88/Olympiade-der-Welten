@@ -24,6 +24,7 @@
 import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
 import { LORE_MARKT, loreMarktAktiv, loreMarktPassung } from "@/lib/ai/organic-squad/draft-story";
 import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
+import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import type {
   GameState,
   Player,
@@ -163,6 +164,7 @@ function bedarfFilter(bedarf: ScoutBedarf) {
 function bereiteTeamVor(gameState: GameState, teamId: string, schluessel: string, jetzt: string): GameState {
   const stand = scoutAuftragStand(gameState, teamId);
   if (stand.letzterSpieltag === schluessel) return gameState;
+  if (!scoutAuftraegeAktivFuer(gameState)) return gameState;
   const auto = chefscoutAktiv(gameState, teamId, stand);
   const frei = scoutChefscoutPlaetze(gameState, teamId) - stand.auftraege.length;
   const braucht = (auto && frei > 0) || hatBedarfsAuftrag(stand);
@@ -336,7 +338,8 @@ function gewarnt(schritt: string, gameState: GameState, arbeit: () => GameState)
  * Spielstand zurück (Referenz). Idempotent je (Saison, Spieltag, Team) über den Kern.
  */
 export function fuehreScoutAuftraegeMitChefscout(gameState: GameState, optionen: ScoutSpieltagOptionen = {}): GameState {
-  if (!scoutAuftraegeAktivFuer(gameState, optionen.matchdayId)) return gameState;
+  // Scout-Kraft läuft auch ohne die Auftrags-Regel: das Büro bringt seine Punkte immer.
+  if (!scoutAuftraegeAktivFuer(gameState, optionen.matchdayId) && !scoutKraftAktivFuer(gameState)) return gameState;
   const schluessel = scoutSpieltagSchluessel(gameState, optionen.matchdayId);
   const jetzt = optionen.jetzt ?? new Date().toISOString();
   const teamIds = optionen.teamIds ?? gameState.teams.map((t) => t.teamId);

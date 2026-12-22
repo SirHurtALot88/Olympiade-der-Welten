@@ -22,6 +22,7 @@ import { figurEinpassen, useFigurHuelle } from "../figur-huelle";
 import { geld, marktwertZahl, zahl, useKastenGroesse } from "../bausteine";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { FeldKaestchen, type StartFelder } from "./start-felder";
+import { SpanneKaestchen } from "../stufen-anzeige";
 
 const ABSICHT: Record<string, string> = {
   willing_to_extend: "verlängerungsbereit",
@@ -196,7 +197,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
               <DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.2em" />
               <span className="n">{zeile.label}</span>
               {!nebel && rang?.kaderRang != null ? <span className="is-stumm">Nr. {rang.kaderRang} {modell.fremdesTeam ? `bei ${modell.fremdesTeam.kurz}` : "im Kader"}</span> : null}
-              <FeldKaestchen wert={zeile.value} feld={felder.disziplin(zeile.id)} felder={felder} modell={modell} stellen={1} />
+              <FeldKaestchen wert={zeile.value} spanne={modell.spannen?.disziplinen[zeile.id]} feld={felder.disziplin(zeile.id)} felder={felder} modell={modell} stellen={1} />
             </div>
           );
         })}
@@ -206,9 +207,18 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
       <div className="sps-kz" data-testid="spielerprofil-kennzahlen">
         <Kennzahl
           klein="Stärke · Potenzial"
-          unter={ligaPlatz ? <span title={`OVR: aus der Leistung genormt, verglichen mit den anderen Spielern (${felder.skala === "liga" ? felder.feldName : (modell.liga?.name ?? "Liga")}, die besten 6 Spieler jedes Kaders). Die Stärke daneben kommt nur aus den zwölf Attributen.`}>OVR {zahl(ovr, 1)} · {ligaPlatz.platz <= ligaPlatz.von ? <><b>Platz {ligaPlatz.platz}</b> von {ligaPlatz.von}</> : <>außerhalb der besten {ligaPlatz.von}</>}</span> : nebel ? "grob gescoutet" : null}
+          unter={ligaPlatz ? <span title={`OVR: aus der Leistung genormt, verglichen mit den anderen Spielern (${felder.skala === "liga" ? felder.feldName : (modell.liga?.name ?? "Liga")}, die besten 6 Spieler jedes Kaders). Die Stärke daneben kommt nur aus den zwölf Attributen.`}>OVR {zahl(ovr, 1)} · {ligaPlatz.platz <= ligaPlatz.von ? <><b>Platz {ligaPlatz.platz}</b> von {ligaPlatz.von}</> : <>außerhalb der besten {ligaPlatz.von}</>}</span> : modell.spannen && nebel ? "Spanne nach deinem Wissen" : nebel ? "grob gescoutet" : null}
         >
-          {sp.staerke != null ? (
+          {modell.spannen?.staerke ? (
+            <>
+              <FeldKaestchen wert={null} spanne={modell.spannen.staerke} feld={felder.staerke} felder={felder} modell={modell} gross tip="Stärke: Spanne aus den bekannten Attributen" />
+              {modell.spannen.potenzial ? (
+                <em className="sps-bis" data-testid="spielerprofil-potenzial-bis" title="Potenzial: Spanne aus den bekannten Attributen">
+                  Potenzial <SpanneKaestchen spanne={modell.spannen.potenzial} skala={felder.skala} feld={felder.staerke} feldName={felder.feldName} />
+                </em>
+              ) : null}
+            </>
+          ) : sp.staerke != null ? (
             <FeldKaestchen wert={sp.staerke} feld={felder.staerke} felder={felder} modell={modell} stellen={1} gross tip="Mittel der zwölf Attribute, am Feld aller Spieler gemessen" />
           ) : (
             <FeldKaestchen wert={nebel ? data.ovr : ovr} feld={felder.ovr} felder={felder} modell={modell} stellen={1} gross />

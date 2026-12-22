@@ -43,6 +43,13 @@ import type {
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
+import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
+import { attributSpanne, attributWissenFuerAnteil, disziplinSpanne, scoutStufeAusWissen, type AttributWissen } from "@/lib/scouting/scout-spanne";
+import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
+import { disziplinAttribute, oeffneScoutMappe, schreibeScoutEintraege, scoutKraftJeSpieltag, verteileScoutKraft, type ScoutEintrag } from "@/lib/scouting/scout-kraft";
+import { SCOUT_KRAFT_ANTEIL, SCOUT_KRAFT_PROFILE_MAX, SCOUT_KRAFT_REGLER, SCOUT_PROFIL_ZIEL } from "@/lib/scouting/scout-kraft-zahlen";
+import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
+import { scoutNurSpannen, scoutWissenProzentFuer } from "@/lib/scouting/scout-sicht";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
 import { scoutTempoFuer } from "@/lib/resolve/scout-tempo";
 import { scoutTruppFuer } from "@/lib/resolve/scout-trupp";
@@ -64,7 +71,7 @@ import {
   scoutTruppGroesse,
   type ScoutTempoModus,
 } from "@/lib/scouting/scout-auftrag-tabelle";
-import { getPlayerRevealConfidence, getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
+import { getEffectiveScoutingLevel, getPlayerRevealConfidence, getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
 import { scoutDuellSicherheit } from "@/lib/scouting/scout-duell-wissen";
 import { scoutEhemaligenStufe, scoutSichtStempel, scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
 
@@ -100,7 +107,8 @@ export function scoutTempoModusFuer(gameState: GameState, matchdayId?: string | 
  * mit den Aufträgen. Ohne Stempel (roher Stand, Werkzeuge, alte Tests) bleiben Plätze, Tempo und Gebühr je Auftrag wie vorher.
  */
 export function scoutTruppAktivFuer(gameState: GameState, matchdayId?: string | null): boolean {
-  if (!gameState.seasonState?.scoutTrupp) return false;
+  // Scout-Kraft (22.12.): kein Trupp, keine Zuteilung, keine Gebühren.
+  if (!gameState.seasonState?.scoutTrupp || scoutKraftAktivFuer(gameState)) return false;
   return scoutAuftraegeAktivFuer(gameState, matchdayId) && scoutTruppFuer(gameState, matchdayId) === "neu";
 }
 
@@ -142,6 +150,7 @@ function mitStand(gameState: GameState, teamId: string, stand: ScoutAuftragTeamS
 
 /** Wie viele Aufträge dieses Team gleichzeitig haben darf: mit Trupp höchstens 5 (egal welche Stufe), sonst nach Office-Stufe (auch ohne Office einen). */
 export function scoutAuftragPlaetze(gameState: GameState, teamId: string): number {
+  if (scoutKraftAktivFuer(gameState)) return SCOUT_KRAFT_PROFILE_MAX;
   if (scoutTruppAktivFuer(gameState)) return SCOUT_AUFTRAEGE_MAX;
   return scoutAuftragStufe(getScoutingOfficeLevel(gameState, teamId)).plaetze;
 }
@@ -556,6 +565,7 @@ export function sichtbarerBereich(wahr: number, stufe: number, nebelAus: boolean
 }
 
 function wissensStufeNach(gameState: GameState, teamId: string, playerId: string, sicherheit: number, buero: number): number {
+  if (scoutKraftAktivFuer(gameState)) return getEffectiveScoutingLevel(gameState, teamId, playerId);
   const effektiv = Math.max(sicherheit, getPlayerRevealConfidence(gameState, playerId));
   return Math.min(5, Math.max(0, buero + Math.floor(effektiv / 25), scoutEhemaligenStufe(gameState, teamId, playerId)));
 }
@@ -577,18 +587,40 @@ export type ScoutZielAnzeige = {
 export function scoutZielAnzeigen(gameState: GameState, teamId: string, auftrag: Pick<ScoutAuftrag, "bereich" | "staerken"> & Partial<Pick<ScoutAuftrag, "filter">>, player: Player): ScoutZielAnzeige[] {
   const stufe = scoutFundWissensStufe(gameState, teamId, player.id);
   const nebelAus = isScoutingNebelAus(gameState);
+  const spannen = spannenWissen(gameState, teamId, player.id, 0);
   return verdeckteZiele(auftrag.bereich, auftrag.staerken, auftrag.filter).map((ziel) => ({
     art: ziel.art,
     schluessel: ziel.schluessel,
     schwelle: ziel.schwelle,
-    bereich: sichtbarerBereich(wahrerWert(player, ziel), stufe, nebelAus),
+    bereich: zielBereich(player, ziel, stufe, nebelAus, spannen),
   }));
+}
+
+/** Unter den Scouting-Spannen (Regel `scoutSpannen`): das Attribut-Wissen dieses Teams, ohne Büro; `null` = alte Bereiche. */
+type SpannenWissen = { saat: string; wissen: AttributWissen } | null;
+
+function spannenWissen(gameState: GameState, teamId: string, playerId: string, sicherheit: number): SpannenWissen {
+  if (isScoutingNebelAus(gameState) || !scoutNurSpannen(gameState, teamId, playerId)) return null;
+  const prozent = Math.max(sicherheit, scoutWissenProzentFuer(gameState, teamId, playerId));
+  return { saat: teamId, wissen: attributWissenFuerAnteil(prozent, playerId, teamId) };
+}
+
+/** Der gezeigte Bereich eines Ziels: unter den Spannen dieselbe Rechnung wie in Profil und Markt. */
+function zielBereich(player: Player, ziel: VerdecktesZiel, stufe: number, nebelAus: boolean, spannen: SpannenWissen): SichtbarerBereich {
+  if (!spannen) return sichtbarerBereich(wahrerWert(player, ziel), stufe, nebelAus);
+  if (ziel.art === "disziplin") {
+    const wert = player.currentDisciplineValues?.[ziel.schluessel] ?? wahrerWert(player, ziel);
+    return disziplinSpanne({ playerId: player.id, saat: spannen.saat, disziplinId: ziel.schluessel, wert, wissen: spannen.wissen });
+  }
+  const attribut = ziel.schluessel as PlayerGeneratorAttributeKey;
+  const spanne = attributSpanne({ playerId: player.id, saat: spannen.saat, attribut, wert: wahrerWert(player, ziel), stand: spannen.wissen[attribut] ?? "unbekannt" });
+  return spanne ?? { von: 0, bis: 100, exakt: false };
 }
 
 type Bewertung = { art: "fund" | "knapp" | "nein"; note: number; grund?: string };
 
 /** Entscheidet nach dem GEZEIGTEN Bereich: obere Grenze auf oder über der Schwelle = Fund, höchstens 10 darunter = knapp daneben. */
-function bewerte(player: Player, alleZiele: readonly VerdecktesZiel[], stufe: number, nebelAus: boolean): Bewertung {
+function bewerte(player: Player, alleZiele: readonly VerdecktesZiel[], stufe: number, nebelAus: boolean, spannen: SpannenWissen = null): Bewertung {
   if (alleZiele.length === 0) return { art: "fund", note: 0 };
   // Eine Gruppe (mehrere gewählte Disziplinen) zählt als EIN Ziel: das mit dem höchsten gezeigten Bereich entscheidet („eine davon“).
   const ziele: VerdecktesZiel[] = [];
@@ -596,13 +628,13 @@ function bewerte(player: Player, alleZiele: readonly VerdecktesZiel[], stufe: nu
   for (const ziel of alleZiele) {
     if (!ziel.gruppe) { ziele.push(ziel); continue; }
     const bisher = besteJeGruppe.get(ziel.gruppe);
-    if (!bisher || sichtbarerBereich(wahrerWert(player, ziel), stufe, nebelAus).bis > sichtbarerBereich(wahrerWert(player, bisher), stufe, nebelAus).bis) besteJeGruppe.set(ziel.gruppe, ziel);
+    if (!bisher || zielBereich(player, ziel, stufe, nebelAus, spannen).bis > zielBereich(player, bisher, stufe, nebelAus, spannen).bis) besteJeGruppe.set(ziel.gruppe, ziel);
   }
   ziele.push(...besteJeGruppe.values());
   let knapp = false;
   let summeVon = 0;
   for (const ziel of ziele) {
-    const bereich = sichtbarerBereich(wahrerWert(player, ziel), stufe, nebelAus);
+    const bereich = zielBereich(player, ziel, stufe, nebelAus, spannen);
     summeVon += bereich.von;
     if (bereich.bis >= ziel.schwelle) continue;
     if (bereich.bis >= ziel.schwelle - SCOUT_KNAPP_ABSTAND) knapp = true;
@@ -717,6 +749,8 @@ export type ScoutAuftragLaufOptionen = {
  * oder ohne Aufträge gibt die Funktion denselben Spielstand zurück (Referenz).
  */
 export function fuehreScoutAuftraegeAus(gameState: GameState, optionen: ScoutAuftragLaufOptionen = {}): GameState {
+  // SCOUT-KRAFT (22.12.): Punkte statt Scouts und Gebühren, für alle Teams, auch ohne eigenen Auftrag.
+  if (scoutKraftAktivFuer(gameState)) return laufeScoutKraft(gameState, optionen);
   if (!scoutAuftraegeAktivFuer(gameState, optionen.matchdayId)) return gameState;
   const staende = gameState.seasonState.scoutAuftraegeByTeamId;
   if (!staende) return gameState;
@@ -824,7 +858,7 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
       for (const fund of [...auftrag.funde, ...auftrag.knappDaneben]) {
         const player = spielerNach.get(fund.playerId);
         if (!player) continue;
-        const urteil = bewerte(player, ziele, stufeVon(fund.playerId), nebelAus);
+        const urteil = bewerte(player, ziele, stufeVon(fund.playerId), nebelAus, spannenWissen(gameState, teamId, player.id, 0));
         if (urteil.art === "fund") funde.push({ ...fund, note: urteil.note });
         else if (urteil.art === "knapp") knapp.push({ ...fund, note: urteil.note });
       }
@@ -861,7 +895,7 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
       const alt = records.find((r) => r.playerId === player.id);
       const bisher = alt ? scoutWissenSicherheit(gameState, alt) : 0;
       const neueSicherheit = Math.max(bisher, stufe.sichtSicherheit);
-      const urteil = bewerte(player, ziele, wissensStufeNach(gameState, teamId, player.id, neueSicherheit, buero), nebelAus);
+      const urteil = bewerte(player, ziele, wissensStufeNach(gameState, teamId, player.id, neueSicherheit, buero), nebelAus, spannenWissen(gameState, teamId, player.id, neueSicherheit));
       records = upsertRecord(
         records,
         {
@@ -900,4 +934,157 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
       scoutIntelByTeamId: { ...(gebucht.seasonState.scoutIntelByTeamId ?? {}), [teamId]: records },
     },
   };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// SCOUT-KRAFT (22.12.): die Aufträge sind die Suchprofile, das Büro bringt Punkte (`scout-kraft.ts`)
+// ---------------------------------------------------------------------------------------------------------------------------------
+
+/** Die bis zu drei Profile, die laufen: nicht pausiert, die des Menschen zuerst. */
+function laufendeProfile(stand: ScoutAuftragTeamStand): ScoutAuftrag[] {
+  return [...stand.auftraege.filter((a) => !a.pausiert && a.quelle === "mensch"), ...stand.auftraege.filter((a) => !a.pausiert && a.quelle !== "mensch")].slice(0, SCOUT_KRAFT_PROFILE_MAX);
+}
+
+/** Alle Spieler im Suchfeld eines Auftrags (nur öffentliche Kriterien), ohne eigenen Kader und „Passt nicht“. */
+export function scoutSuchfeldIds(gameState: GameState, teamId: string, auftrag: ScoutAuftrag): string[] {
+  const bereich = loeseScoutBereichAuf(scoutAuftragStand(gameState, teamId), auftrag);
+  if (!bereich) return [];
+  const kontext = baueSuchfeldKontext(gameState, teamId);
+  const abgelehnt = new Set(auftrag.abgelehnt);
+  return gameState.players
+    .filter((player) => !abgelehnt.has(player.id) && erfuelltOeffentliches(player, bereich, auftrag.staerken, auftrag.filter, kontext))
+    .map((player) => player.id);
+}
+
+/** Nach dem ersten Eindruck geordnet: der vielversprechendste zuerst. */
+function nachEindruck(spieler: readonly Player[], bereich: ScoutAuftragBereich, ziele: readonly VerdecktesZiel[], sicht: KiSichtKontext | null, zusatz?: (player: Player) => number): string[] {
+  return spieler
+    .map((player) => ({ id: player.id, wert: suchzielWert(player, bereich, ziele, sicht) + (zusatz?.(player) ?? 0), markt: player.marketValue ?? 0 }))
+    .sort((a, b) => b.wert - a.wert || a.markt - b.markt || (a.id < b.id ? -1 : 1))
+    .map((eintrag) => eintrag.id);
+}
+
+/** Welche Attribute ein Profil zuerst ansehen will: die seiner gesuchten Stärken und Disziplinen. */
+function profilAttribute(ziele: readonly VerdecktesZiel[]): PlayerGeneratorAttributeKey[] {
+  const attribute = ziele.flatMap((ziel) => (ziel.art === "attribut" ? [ziel.schluessel as PlayerGeneratorAttributeKey] : disziplinAttribute(ziel.schluessel)));
+  return [...new Set(attribute)];
+}
+
+function laufeScoutKraft(gameState: GameState, optionen: ScoutAuftragLaufOptionen): GameState {
+  const schluessel = scoutSpieltagSchluessel(gameState, optionen.matchdayId);
+  if (gameState.seasonState.scoutWissen?.gelaufen === schluessel) return gameState;
+  const jetzt = gameState.seasonState.scoutWissen;
+  const nebelAus = isScoutingNebelAus(gameState);
+  const spielerNach = new Map<string, Player>(gameState.players.map((p) => [p.id, p] as const));
+  const teamIds = optionen.teamIds ?? gameState.teams.map((t) => t.teamId);
+  const mappen = new Map<string, ReadonlyMap<string, ScoutEintrag>>();
+  let next = gameState;
+  let fertig = jetzt?.fertig ?? {};
+
+  for (const teamId of teamIds) {
+    const stand = scoutAuftragStand(gameState, teamId);
+    const mappe = oeffneScoutMappe(gameState, teamId);
+    const sicht = baueKiSichtKontext(gameState, teamId);
+    const kontext = baueSuchfeldKontext(gameState, teamId);
+    const fremde = gameState.players.filter((p) => !kontext.eigeneIds.has(p.id));
+
+    const profile = laufendeProfile(stand).flatMap((auftrag) => {
+      const bereich = loeseScoutBereichAuf(stand, auftrag);
+      if (!bereich) return [];
+      const ziele = verdeckteZiele(bereich, auftrag.staerken, auftrag.filter);
+      const abgelehnt = new Set(auftrag.abgelehnt);
+      const feld = gameState.players.filter((p) => !abgelehnt.has(p.id) && erfuelltOeffentliches(p, bereich, auftrag.staerken, auftrag.filter, kontext));
+      const lore = auftrag.quelle === "mensch" || !optionen.loreSichtung ? undefined : (player: Player) => optionen.loreSichtung!(teamId, player);
+      return [
+        {
+          auftrag,
+          bereich,
+          ziele,
+          offen: feld.filter((p) => !kontext.eigeneIds.has(p.id)),
+          lauf: {
+            id: auftrag.id,
+            anteil: auftrag.anteil ?? SCOUT_KRAFT_ANTEIL.normal,
+            breite: auftrag.breite ?? SCOUT_KRAFT_REGLER.standard,
+            ziel: SCOUT_PROFIL_ZIEL[auftrag.ziel ?? "ganz"],
+            kandidaten: nachEindruck(feld, bereich, ziele, sicht, lore),
+            zuerst: profilAttribute(ziele),
+            funde: auftrag.funde.map((f) => f.playerId),
+          },
+        },
+      ];
+    });
+    const allgemein: ScoutAuftragBereich = { art: "bedarf" };
+    const aehnliche = () => nachEindruck(fremde, allgemein, [], sicht);
+    // Ohne Profil sieht sich der Chefscout allgemein um, damit keine Punkte verfallen.
+    const laeufe = profile.length > 0 ? profile.map((p) => p.lauf) : [{ id: "allgemein", anteil: 1, breite: SCOUT_KRAFT_REGLER.standard, kandidaten: aehnliche() }];
+    const favoriten = [...new Set([
+      ...(gameState.seasonState.transferWishlist ?? []).filter((e) => e.teamId === teamId).map((e) => e.playerId),
+      ...getScoutingWatchlistForTeam(gameState, teamId).map((e) => e.playerId),
+    ])].filter((id) => !kontext.eigeneIds.has(id));
+    const ergebnis = verteileScoutKraft({
+      mappe,
+      punkte: scoutKraftJeSpieltag(getScoutingOfficeLevel(gameState, teamId)),
+      profile: laeufe,
+      auffrischen: (jetzt?.auffrischen?.[teamId] ?? []).filter((id) => !kontext.eigeneIds.has(id)),
+      favoriten,
+      aehnliche,
+    });
+    mappen.set(teamId, mappe.eintraege);
+
+    // Fertige Suchprofile des Managers (Chris 22.12.: „inbox benachrichtigung als blocker“): je Profil einmal. KI-Aufträge lösen sich selbst,
+    // ihre freien Punkte fließen oben schon weiter.
+    for (const { auftrag, offen, lauf } of profile) {
+      if (auftrag.quelle !== "mensch") continue;
+      const sig = scoutProfilSignatur(auftrag);
+      if (fertig[teamId]?.[auftrag.id]?.sig === sig) continue;
+      if (!offen.every((p) => mappe.wissen(p.id) >= lauf.ziel)) continue;
+      const eintrag = { sig, schluessel, saisonId: gameState.season.id, grund: offen.length === 0 ? ("leer" as const) : ("ziel" as const) };
+      fertig = { ...fertig, [teamId]: { ...fertig[teamId], [auftrag.id]: eintrag } };
+    }
+
+    if (stand.auftraege.length === 0) continue;
+    const auftraege = stand.auftraege.map((auftrag) => {
+      const profil = profile.find((p) => p.auftrag.id === auftrag.id);
+      if (!profil) return { ...auftrag, saisonId: gameState.season.id, gesichtet: [], letzterLauf: { schluessel, ruhte: true } };
+      const seit = new Map([...auftrag.funde, ...auftrag.knappDaneben].map((f) => [f.playerId, f.seit] as const));
+      let funde: ScoutFund[] = [];
+      let knapp: ScoutFund[] = [];
+      for (const playerId of new Set([...seit.keys(), ...(ergebnis.angesehen.get(auftrag.id) ?? [])])) {
+        const player = spielerNach.get(playerId);
+        const prozent = mappe.wissen(playerId);
+        if (!player || prozent <= 0 || auftrag.abgelehnt.includes(playerId) || kontext.eigeneIds.has(playerId)) continue;
+        const urteil = bewerte(player, profil.ziele, scoutStufeAusWissen(prozent), nebelAus);
+        if (urteil.art === "nein") continue;
+        (urteil.art === "fund" ? funde : knapp).push({ playerId, note: urteil.note, seit: seit.get(playerId) ?? schluessel });
+      }
+      funde = ordneFunde(funde, spielerNach).slice(0, SCOUT_FUNDE_MAX);
+      knapp = ordneFunde(knapp, spielerNach).slice(0, SCOUT_KNAPP_MAX);
+      return { ...auftrag, saisonId: gameState.season.id, gesichtet: [], funde, knappDaneben: knapp, letzterLauf: { schluessel, ruhte: false }, aufgeloest: bereichSchluessel(profil.bereich) };
+    });
+    next = mitStand(next, teamId, { ...stand, auftraege, letzterSpieltag: schluessel });
+  }
+  return schreibeScoutEintraege(next, mappen, { gelaufen: schluessel, auffrischen: {}, fertig });
+}
+
+/** Woran sich ein Profil wiedererkennt: ändert der Manager Suche oder Ziel, darf es sich neu melden. */
+export function scoutProfilSignatur(auftrag: ScoutAuftrag): string {
+  return JSON.stringify([auftrag.bereich, auftrag.staerken, auftrag.filter, auftrag.ziel ?? "ganz"]);
+}
+
+/** Profil-Einstellungen: Anteil (1 wenig, 2 normal, 3 viel), tief bis breit, und das Ziel. */
+export function setzeScoutProfil(gameState: GameState, teamId: string, auftragId: string, profil: { anteil?: number; breite?: number; ziel?: ScoutAuftrag["ziel"] }): ScoutAuftragErgebnis {
+  const stand = scoutAuftragStand(gameState, teamId);
+  if (!stand.auftraege.some((a) => a.id === auftragId)) return { ok: false, fehler: "unbekannter_auftrag" };
+  const anteil = profil.anteil == null ? undefined : Math.min(SCOUT_KRAFT_ANTEIL.viel, Math.max(SCOUT_KRAFT_ANTEIL.wenig, Math.round(profil.anteil)));
+  const auftraege = stand.auftraege.map((a) => (a.id === auftragId ? { ...a, ...(anteil != null ? { anteil } : {}), ...(profil.breite != null && Number.isFinite(profil.breite) ? { breite: Math.max(0, Math.min(1, profil.breite)) } : {}), ...(profil.ziel === "halb" || profil.ziel === "ganz" ? { ziel: profil.ziel } : {}) } : a));
+  return { ok: true, gameState: mitStand(gameState, teamId, { ...stand, auftraege }), auftragId };
+}
+
+/** „Auffrischen“: der Spieler kommt beim nächsten Lauf zuerst dran (bis 100 %, aus den Punkten dieses Spieltags). */
+export function merkeScoutAuffrischen(gameState: GameState, teamId: string, playerId: string): GameState {
+  if (!scoutKraftAktivFuer(gameState)) return gameState;
+  const stand = gameState.seasonState.scoutWissen ?? { ids: [], teams: {} };
+  const liste = stand.auffrischen?.[teamId] ?? [];
+  if (liste.includes(playerId)) return gameState;
+  return { ...gameState, seasonState: { ...gameState.seasonState, scoutWissen: { ...stand, auffrischen: { ...stand.auffrischen, [teamId]: [...liste, playerId] } } } };
 }

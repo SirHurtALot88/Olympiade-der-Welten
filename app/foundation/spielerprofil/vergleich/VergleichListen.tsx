@@ -19,7 +19,7 @@ import {
 import { marktwertGeld, Tafel, geld, zahl } from "../bausteine";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
-import { AttributWert, untergrenzeAusBereich } from "../stufen-anzeige";
+import { AttributWert, attributFarbWert } from "../stufen-anzeige";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { FeldKaestchen, type StartFelder } from "../start/start-felder";
 
@@ -124,7 +124,7 @@ function attributZeilen(a: Spieler, b: Spieler): Zeile[] {
     for (const attribut of achse.attribute) {
       const ra = za.get(attribut);
       const rb = zb.get(attribut);
-      const zelle = (z: typeof ra) => <AttributWert wert={z?.value ?? null} unten={untergrenzeAusBereich(z?.rangeLabel)} text={z?.rangeLabel ?? z?.ratingLabel ?? "?"} />;
+      const zelle = (z: typeof ra) => <AttributWert wert={z?.value ?? null} unten={attributFarbWert(z)} text={z?.rangeLabel ?? z?.ratingLabel ?? "?"} />;
       zeilen.push({
         id: attribut,
         label: ATTRIBUT_LABEL[attribut],
@@ -153,8 +153,8 @@ function disziplinZeilen(a: Spieler, b: Spieler, felder: StartFelder): Zeile[] {
         label,
         icon: id,
         gruppe: gruppe.id,
-        a: <FeldKaestchen wert={ra?.value ?? null} feld={feld} felder={felder} modell={a.modell} />,
-        b: <FeldKaestchen wert={rb?.value ?? null} feld={feld} felder={felder} modell={b.modell} />,
+        a: <FeldKaestchen wert={ra?.value ?? null} spanne={a.modell.spannen?.disziplinen[ra?.id ?? ""]} feld={feld} felder={felder} modell={a.modell} />,
+        b: <FeldKaestchen wert={rb?.value ?? null} spanne={b.modell.spannen?.disziplinen[rb?.id ?? ""]} feld={feld} felder={felder} modell={b.modell} />,
         diff: nebel ? null : vergleichDiff(ra?.value, rb?.value),
         tip: `${label} · Gruppe ${gruppe.name}`,
       });
@@ -182,7 +182,9 @@ function leistungZeilen(a: Spieler, b: Spieler, felder: StartFelder): Zeile[] {
   const moralA = a.modell.form?.moral ?? a.data.morale?.morale ?? null;
   const moralB = b.modell.form?.moral ?? b.data.morale?.morale ?? null;
   const pot = (s: Spieler) =>
-    s.modell.nebel || potenzial(s) == null ? (
+    s.modell.spannen?.potenzial ? (
+      <FeldKaestchen wert={null} spanne={s.modell.spannen.potenzial} feld={felder.staerke} felder={felder} modell={s.modell} />
+    ) : s.modell.nebel || potenzial(s) == null ? (
       <b className="vgl-zahl is-stumm">{s.modell.nebel ? "?" : "—"}</b>
     ) : (
       <FeldKaestchen wert={potenzial(s)} feld={felder.staerke} felder={felder} modell={s.modell} stellen={1} />
@@ -191,8 +193,8 @@ function leistungZeilen(a: Spieler, b: Spieler, felder: StartFelder): Zeile[] {
     {
       id: "staerke",
       label: "Stärke",
-      a: <FeldKaestchen wert={staerke(a)} feld={staerkeFeld(a)} felder={felder} modell={a.modell} stellen={1} />,
-      b: <FeldKaestchen wert={staerke(b)} feld={staerkeFeld(b)} felder={felder} modell={b.modell} stellen={1} />,
+      a: <FeldKaestchen wert={staerke(a)} spanne={a.modell.spannen?.staerke} feld={a.modell.spannen ? felder.staerke : staerkeFeld(a)} felder={felder} modell={a.modell} stellen={1} />,
+      b: <FeldKaestchen wert={staerke(b)} spanne={b.modell.spannen?.staerke} feld={b.modell.spannen ? felder.staerke : staerkeFeld(b)} felder={felder} modell={b.modell} stellen={1} />,
       diff: nebel ? null : vergleichDiff(staerke(a), staerke(b), { stellen: 1 }),
     },
     { id: "potenzial", label: "Potenzial", a: pot(a), b: pot(b), diff: nebel ? null : vergleichDiff(potenzial(a), potenzial(b), { stellen: 1 }) },

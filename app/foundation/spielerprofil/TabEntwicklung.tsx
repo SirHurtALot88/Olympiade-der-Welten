@@ -10,7 +10,7 @@ import type {
 import { ACHSEN, ATTRIBUT_LABEL, achseVonAttribut } from "@/lib/foundation/spielerprofil-modell";
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { NebelBand, Tafel, achseKlasse, zahl } from "./bausteine";
-import { AttributWert, untergrenzeAusBereich } from "./stufen-anzeige";
+import { AttributWert, attributFarbWert, SpanneKaestchen } from "./stufen-anzeige";
 import { deltaKlasse } from "@/components/foundation/broadcast/Delta";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { saisonAnzeige } from "@/lib/season/season-label";
@@ -95,13 +95,13 @@ export function TabEntwicklung({
     <div className="spr-tab spr-t-entwicklung" data-testid="spielerprofil-tab-entwicklung">
       <Tafel titel="Potenzial" klein={nebel ? "geschätzt" : "Scouting-Einschätzung"} testId="spielerprofil-potenzial">
         <div className="spr-pot">
-          <strong className="spr-t">{modell.potenzialReiter.staerke ?? "?"}</strong>
+          <strong className="spr-t">{modell.spannen ? (modell.spannen.staerke ? <SpanneKaestchen spanne={modell.spannen.staerke} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" gross /> : "?") : (modell.potenzialReiter.staerke ?? "?")}</strong>
           <div>
-            <small title="Stärke: Mittel der zwölf Attribute, dieselbe Skala wie das Potenzial. Der OVR im Kopf und im Kader ist dagegen auf die Liga bezogen.">Stärke heute</small>
+            <small title={modell.spannen ? "Stärke aus den bekannten Attributen" : "Stärke: Mittel der zwölf Attribute, dieselbe Skala wie das Potenzial. Der OVR im Kopf und im Kader ist dagegen auf die Liga bezogen."}>Stärke heute</small>
             <small>
               Potenzial{" "}
               <b className="is-ziel" style={{ color: "var(--bc-gold)" }}>
-                {modell.potenzialReiter.potenzial ?? "unbekannt"}
+                {modell.spannen ? (modell.spannen.potenzial ? <SpanneKaestchen spanne={modell.spannen.potenzial} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" /> : "unbekannt") : (modell.potenzialReiter.potenzial ?? "unbekannt")}
               </b>
             </small>
           </div>
@@ -156,7 +156,7 @@ export function TabEntwicklung({
                 <span>{ATTRIBUT_LABEL[schluessel as PlayerGeneratorAttributeKey]}</span>
                 {startBekannt ? <span className="is-r">{nebel ? <AttributWert wert={null} text="?" /> : <AttributWert wert={start} text={start != null ? zahl(start, 0) : "—"} />}</span> : null}
                 <span className="is-r spr-heute">
-                  <AttributWert wert={heute} unten={untergrenzeAusBereich(stat?.rangeLabel)} text={stat?.rangeLabel ?? stat?.ratingLabel ?? "?"} />
+                  <AttributWert wert={heute} unten={attributFarbWert(stat)} text={stat?.rangeLabel ?? stat?.ratingLabel ?? "?"} />
                   {!nebel && delta != null ? <small className={`spr-delta ${deltaTonKlasse}`}>{vorzeichen(delta, 1)}</small> : null}
                 </span>
                 <SaisonBalken

@@ -1,6 +1,7 @@
 import { spielberechtigungFuerNeuzugang, vereinslosSofortLage } from "@/lib/market/vereinslos-sofort-kauf";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
+import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
 import { forderungMarktHoverText } from "@/lib/market/forderung-markt-text";
 import { forderungVerhaeltnisFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
@@ -41,6 +42,7 @@ import { kaderVollFuerKauf } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { applyDefaultTrainingFieldsToRosteredPlayers } from "@/lib/training/player-training-backfill";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { scoutListenSichtFuer, scoutNurSpannen } from "@/lib/scouting/scout-sicht";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { marktwertAnzeigeFuerTeam } from "@/lib/marktwert/marktwert-sicht";
 import { getEffectiveScoutingLevel } from "@/lib/scouting/facility-scout-pipeline-service";
@@ -2349,6 +2351,28 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
         .filter(Boolean)
         .slice(0, 4)
     : [];
+  // SCOUTING-SPANNEN (Chris 22.12.): Disziplinen, POW bis SOC, Attribute und Potenzial als Spannen dieses Teams. Alte Sterne und
+  // Potenzial-Bandbreiten fallen weg, sie lägen um den wahren Wert herum und hingen am Büro.
+  const mitScoutSpannen = (teamId: string, player: Player | null, item: TransfermarktFreeAgentItem): TransfermarktFreeAgentItem => {
+    if (!player || isScoutingNebelAus(gameState) || !scoutNurSpannen(gameState, teamId, player.id)) {
+      return item;
+    }
+    const scoutSpannen = scoutListenSichtFuer(gameState, teamId, player, { potenzial: scoutPotenzialWert(gameState, player) });
+    return {
+      ...item,
+      scoutSpannen,
+      // Die Büro-Stufe zählt bei den Spannen nicht, die Markierung „ungescoutet“ folgt dem Wissen.
+      scoutingLevel: scoutSpannen.stufe,
+      potentialRange: scoutSpannen.potenzial ? { min: scoutSpannen.potenzial.von, max: scoutSpannen.potenzial.bis } : null,
+      potentialTier: null,
+      axisStarsDisplay: null,
+      axisStarsOverall: null,
+      axisStarsPow: null,
+      axisStarsSpe: null,
+      axisStarsMen: null,
+      axisStarsSoc: null,
+    };
+  };
   const applyTeamOverlay = (baseItem: TransfermarktFreeAgentItem): TransfermarktFreeAgentItem => {
     if (!selectedTeam) {
       return baseItem;
@@ -2394,7 +2418,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
             }).map((entry) => [entry.disciplineId, entry.displayedScore] as const),
           )
         : undefined;
-      return {
+      return mitScoutSpannen(selectedTeam.teamId, player, {
         ...baseItem,
         scoutingLevel: playerScoutingLevel,
         // MARKTWERT-NEBEL (Chris 21.12.): Fremde zeigen den Marktwert als Spanne nach der Wissensstufe dieses Teams; `marketValue` bleibt die wahre Zahl (Kauf, Buchung), die Liste liest die Spanne.
@@ -2432,7 +2456,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
         // Team context (selectedTeam) is available here, matching the
         // "local_approximation_not_golden_master" branch used elsewhere in this file.
         fitSource: "local_approximation_not_golden_master",
-      };
+      });
     }
 
     const playerScoutingLevel = getEffectiveScoutingLevel(gameState, selectedTeam.teamId, baseItem.playerId);
@@ -2550,7 +2574,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
             saveId: save.saveId,
           });
 
-    return {
+    return mitScoutSpannen(selectedTeam.teamId, player, {
       ...baseItem,
       marktwertSpanne: player ? marktwertAnzeigeFuerTeam(gameState, selectedTeam.teamId, player) : null,
       // MARKETABILITY (22.11.): auch im vollen Pfad, gleiche Stufe nach Scouting wie in der Kompaktliste.
@@ -2644,7 +2668,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       fitDisplay: baseItem.mercenary ? `${fitBreakdown.teamFit ?? 0} · Mercenary` : `${fitBreakdown.teamFit ?? 0}`,
       fitSource: "local_approximation_not_golden_master",
       ...needMatch,
-    };
+    });
   };
 
   const search = input.search?.trim().toLowerCase() ?? "";
