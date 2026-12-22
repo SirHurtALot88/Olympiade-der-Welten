@@ -87,7 +87,7 @@ export function saisonKreditVorschlag(gameState: GameState, teamId: string, prog
 }
 
 /** Der Saison-Kredit dieser Saison, der noch läuft (den erhöht die KI, statt einen zweiten zu nehmen). */
-function laufenderSaisonKredit(gameState: GameState, teamId: string): LoanRecord | null {
+export function laufenderSaisonKredit(gameState: GameState, teamId: string): LoanRecord | null {
   return saisonKrediteDerSaison(gameState, teamId).find((loan) => loan.status !== "paid") ?? null;
 }
 

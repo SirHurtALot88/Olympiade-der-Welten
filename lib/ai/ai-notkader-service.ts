@@ -9,7 +9,8 @@ import { calculateFacilityUpkeep, getTeamFacilityState } from "@/lib/facilities/
 import { auffuellKreditBetrag } from "@/lib/finance/auffuell-kredit";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 import { pruefeKreditAufnahme } from "@/lib/finance/kredit-pruefung";
-import { buildLoanOffers, getTeamAnnualLoanInstallment, INSOLVENCY_BACKSTOP_TERM_SEASONS, originateLoan } from "@/lib/finance/loan-service";
+import { buildLoanOffers, getTeamAnnualLoanInstallment, INSOLVENCY_BACKSTOP_TERM_SEASONS, originateLoan, stockeSaisonKreditAuf } from "@/lib/finance/loan-service";
+import { laufenderSaisonKredit } from "@/lib/finance/saison-kredit";
 import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { executeLocalTransfermarktBuy, previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import { vereinslosKaufpreis } from "@/lib/market/vereinslos-kaufpreis";
@@ -121,6 +122,14 @@ function nimmAuffuellKredit(saveId: string, teamId: string, betrag: number): AiN
   // SAISON_KREDIT (22.12.): Kader und Gehaelter sperrt kein Rahmen; die Bank leiht in ganzen C, ueber dem Rahmen teurer.
   if (saisonKreditAktivFuer(state)) {
     const ganz = ganzeMillionen(betrag);
+    // Hoechstens ein Saison-Kredit je Saison: laeuft schon einer, wird er aufgestockt.
+    const laufend = laufenderSaisonKredit(state, teamId);
+    if (laufend) {
+      const mehr = stockeSaisonKreditAuf(state, laufend.loanId, ganz);
+      if (!mehr.ok) return null;
+      persistence.saveSingleplayerState(saveId, mehr.gameState);
+      return { art: "kredit", betrag: ganz };
+    }
     const saison = originateLoan(state, { borrowerTeamId: teamId, principal: ganz, termSeasons: AUFFUELL_KREDIT_SAISONS, lenderType: "bank" }, { execute: true, saison: true });
     if (!saison.ok) return null;
     persistence.saveSingleplayerState(saveId, saison.gameState);

@@ -19,6 +19,7 @@
   gebuchten Spieltag.
 - **Höchstens ein Kredit je Saison.** Es gibt keinen zweiten. Stünde die Kasse jetzt oder nach dem nächsten Spieltag im Minus (oder ist kein Spieltag mehr
   offen), wird der laufende Saison-Kredit **aufgestockt** (`stockeSaisonKreditAuf`). Eine bloß schlechtere Vorschau löst nichts aus.
+  Auch das Auffüllen auf den Mindestkader stockt einen laufenden Saison-Kredit auf, statt einen zweiten zu nehmen.
 - **Kein Kauf- oder Liquiditätskredit der KI** daneben (`resolveAiLoanDecision` sagt unter der Regel immer nein). Als letzte Reserve bleibt der
   Kassensturz-Ausgleich.
 - **Kein Bau mit Kreditgeld** (`lib/ai/ki-kredit-sperre.ts`, gilt für jeden Bauweg der KI): mit offenem Saison-Kredit baut ein KI-Team gar nicht. Ohne
