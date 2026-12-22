@@ -18,6 +18,6 @@ export function gehaltsbudgetNachDraft(gameState: GameState, teamId: string): nu
 /** Der eine Satz fuer beide Stellen. */
 export function nachDraftSatz(bisher: number, betrag: (wert: number) => string): string {
   return bisher > 0
-    ? `Nach dem Draft darfst du mindestens ${betrag(bisher)} Gehalt je Saison zahlen, so viel kosten deine Draft-Spieler bisher.`
-    : "Nach dem Draft darfst du mindestens so viel Gehalt je Saison zahlen, wie deine Draft-Spieler kosten.";
+    ? `Nach dem Draft mindestens ${betrag(bisher)} je Saison (deine Draft-Gehälter).`
+    : "Nach dem Draft mindestens deine Draft-Gehälter.";
 }

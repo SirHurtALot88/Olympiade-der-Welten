@@ -321,7 +321,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <h3>Gehaltstopf<span className="sp" /><span className="marke" style={{ background: "var(--gast)" }}>Verträge</span></h3>
             <div className="unter">
               {v0.stand.herleitung.festeEinnahmen != null
-                ? "Basis sind die festen Einnahmen. Das Gehalt eines vollen Kaders hebt sie höchstens um 10 %. Gekürzt wird höchstens auf 75 %."
+                ? nachDraft != null
+                  ? "Feste Einnahmen, voller Kader höchstens +10 %, gekürzt höchstens auf 75 %."
+                  : "Basis sind die festen Einnahmen. Das Gehalt eines vollen Kaders hebt sie höchstens um 10 %. Gekürzt wird höchstens auf 75 %."
                 : `Tragbar ist das Höhere aus den erwarteten Einnahmen (${v0.stand.herleitung.tvErwartung != null ? "TV-Gelder und Sponsor" : "Sponsor"}) und dem Gehalt eines vollen Kaders. Gekürzt wird höchstens auf 75 %.`}
               {v0.stand.herleitung.ohneEinnahmen ? <b data-testid="bg-gehalt-vorlaeufig"> Vorläufig: ohne Sponsor. Nach der Sponsorwahl rechnet der Vorstand mit den festen Einnahmen neu.</b> : null}
               {nachDraft != null ? <b data-testid="bg-gehalt-nach-draft"> {nachDraftSatz(nachDraft, (v) => C(v, 1))}</b> : v0.stand.herleitung.draftGeldFaktor ? <b data-testid="bg-gehalt-startgeld"> Mit Startgeld: gilt nur im Draft, danach wird ohne den Faktor neu gerechnet.</b> : null}

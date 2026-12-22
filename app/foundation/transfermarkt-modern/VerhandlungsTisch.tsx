@@ -615,7 +615,10 @@ export default function VerhandlungsTisch(props: TischProps) {
   // Gehalt des Teams nach dem Kauf: mit dem Betrag des ersten Vertragsjahres (bei vorne oder hinten schwerer Form nicht der Schnitt).
   // Beim Kauf zeigt die Geld-Spalte auch bei gesperrtem Abschluss, was der Deal bewirken würde; die Sperre steht rot darunter.
   const zeigtWirkung = modus === "kauf" || stand?.canDo === true;
-  const teamGehaltNachher = zeigtWirkung && stand?.salaryBefore != null && plan[0]?.salary != null ? stand.salaryBefore + plan[0].salary : (stand?.salaryAfter ?? null);
+  // Verlängerung: die Vorschau liefert keine Teamsummen. Gebucht wird das Gehalt des ersten Vertragsjahres (mitten in der Saison nennt es die Vorschau selbst).
+  const verlGehaltNeu = modus === "verl" && stand ? (stand.inSaison?.neuesGehaltSaison ?? plan[0]?.salary ?? kaufGehalt) : null;
+  const verlTeamGehalt = verlGehaltNeu != null && props.teamGehalt != null && props.aktuellesGehalt != null ? props.teamGehalt - props.aktuellesGehalt + verlGehaltNeu : null;
+  const teamGehaltNachher = modus === "verl" ? verlTeamGehalt : zeigtWirkung && stand?.salaryBefore != null && plan[0]?.salary != null ? stand.salaryBefore + plan[0].salary : (stand?.salaryAfter ?? null);
   const kasseNachher =
     stand && !stand.canDo && props.cash != null && stand.purchasePrice != null ? props.cash - stand.purchasePrice - (stand.neg.handgeld?.betrag ?? 0) : (stand?.cashAfter ?? null);
   const kaderNachher = stand && !stand.canDo && stand.rosterBefore != null ? stand.rosterBefore + 1 : (stand?.rosterAfter ?? null);
@@ -624,6 +627,9 @@ export default function VerhandlungsTisch(props: TischProps) {
       ? { fee: stand?.purchasePrice ?? null, salary: kaufGehalt, playerId }
       : { fee: 0, salary: Math.max(0, (kaufGehalt ?? 0) - (props.aktuellesGehalt ?? 0)), playerId, verlaengerung: true };
   const geldPruefung = props.geld && stand && (modus === "verl" || stand.purchasePrice != null) ? props.geld.pruefe(geldEingabe) : null;
+  // Der Hinweis „über dem Budget“ rechnet mit demselben Gehalt wie die Teamsumme daneben.
+  const gehaltHinweis =
+    modus === "verl" && geldPruefung?.hinweis && verlGehaltNeu != null ? (props.geld?.pruefe({ ...geldEingabe, salary: Math.max(0, verlGehaltNeu - (props.aktuellesGehalt ?? 0)) }).hinweis ?? null) : (geldPruefung?.hinweis ?? null);
   const verlGrund =
     modus === "verl" && geldPruefung && !geldPruefung.passt && geldPruefung.art === "gehalt"
       ? `Die Gehaltserhöhung von ${betragC(geldEingabe.salary)} passt nicht in den Gehaltstopf: frei sind ${betragC(Math.max(0, props.geld?.daten.gehalt.frei ?? 0))}.`
@@ -984,7 +990,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   )}
                 </>
               )}
-              {!gesperrt && geldPruefung?.hinweis ? <div className="hin w" data-testid="tisch-gehalt-hinweis">{geldPruefung.hinweis}</div> : null}
+              {!gesperrt && gehaltHinweis ? <div className="hin w" data-testid="tisch-gehalt-hinweis">{gehaltHinweis}</div> : null}
               {gesperrt && (
                 <div className="vorst rot">
                   <b>Abschluss gesperrt.</b>
