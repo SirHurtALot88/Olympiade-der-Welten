@@ -49419,7 +49419,8 @@
   const SCI=Object.freeze({T:115,S:2.2,TISCH:0.45,RAND:0.45,AB:6.2,ABY:7.4,WAND:4.3,WANDH:3.1,FIG:1.55,BLICK:0.67,
     WX:-0.35,WY:2.45,BX:0.35,BY:-2.45});   // Weiss- und Schwarz-Spieler relativ zur Tischmitte
   let sciWunsch=null;                        // Sonde/QA: "iso" | "alt" | null (= Schalter aus Adresse bzw. localStorage)
-  const sciSt={bilder:Object.create(null),gestartet:false,bake:null,bakeS:"",kam:null,letzteT:null,fokus:0};
+  const sciSt={bilder:Object.create(null),gestartet:false,bake:null,bakeS:"",kam:null,letzteT:null,
+    zug:new Map(),blatt:new Map(),ende:new Map(),brettEnde:new Map()};   // nur Anzeige: wann welche Aktion zuerst gesehen wurde (buehneT)
   const SCI_BILDER=Object.freeze({
     boden:"../sprites/arena/boden_pflaster.png", stein:"../sprites/arena/boden_stein.png", uhr:"../sprites/arena/schach/schachuhr.png",
     pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png"});
@@ -49526,16 +49527,17 @@
 
   // ---------------- Figuren ----------------
   const sciMass=(u)=>{ const g=groesseFaktor(u.groesse); return g>1.12?1.12/g:1; };
-  // Weiss blickt nach hinten rechts (Nordost im Bild), Schwarz nach vorn links (Suedwest); ohne Diagonal-Streifen Ost bzw. West.
-  function sciFigur(u,px,py,weiss,ring,alpha){
+  // Blick k8: 0 = Ost (Weiss am Brett, seitlich zum Brett), 3 = Suedwest (Schwarz), 1 = Suedost (Zuschauer Heim). jubel: Huepfer des Siegers.
+  function sciFigur(u,px,py,k8,ring,jubel){
     const k=SCI.FIG*sciMass(u);
     ctx.fillStyle="rgba(0,0,0,.36)"; ctx.beginPath(); ctx.ellipse(px,py,18*k,7*k,0,0,6.2832); ctx.fill();
     ctx.strokeStyle=ring; ctx.lineWidth=2.6; ctx.beginPath(); ctx.ellipse(px,py,20*k,8*k,0,0,6.2832); ctx.stroke();
-    const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,blick8:u.vizBlick8};
-    u.vx=weiss?2.9:-2.9; u.vy=0; u.lunge=0; u.tgt=null; u.vizBlick8=weiss?7:3;
-    ctx.save(); ctx.globalAlpha=alpha==null?1:alpha; ctx.translate(px,py); ctx.scale(k,k);
+    const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,blick8:u.vizBlick8,blick:u.vizBlick,jubel:u.vizJubel};
+    u.vx=(k8===0||k8===1||k8===7)?2.9:-2.9; u.vy=0; u.lunge=0; u.tgt=null; u.vizBlick8=k8; u.vizBlick=undefined; u.vizJubel=!!jubel;
+    ctx.save(); ctx.translate(px,py); ctx.scale(k,k);
     try{ zeichneSprite(ctx,u,0,-19,false); }
-    finally{ ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; if(alt.blick8===undefined)delete u.vizBlick8; else u.vizBlick8=alt.blick8; }
+    finally{ ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt;
+      for(const [f,v] of [["vizBlick8",alt.blick8],["vizBlick",alt.blick],["vizJubel",alt.jubel]]){ if(v===undefined)delete u[f]; else u[f]=v; } }
   }
 
   // ---------------- Tisch, Brett, Steine, Uhr ----------------
@@ -49558,24 +49560,71 @@
     }
     sciPoly(ctx,[P(t.x-a,t.y-a,h),P(t.x+a,t.y-a,h),P(t.x+a,t.y+a,h),P(t.x-a,t.y+a,h)],null,"#d9a94a",2.2);
   }
-  function sciSteine(t,P,stand){
-    const h=SCI.TISCH, liste=[];
-    for(let fy=0;fy<8;fy++)for(let fx=0;fx<8;fx++){ const p=stand.B[fy][fx]; if(p)liste.push({p,fx,fy}); }
+  const sciStein=(p,q,g,winkel)=>{
+    const blatt=p[0]==="w"?"schach_weiss":"schach_schwarz";
+    ctx.save(); ctx.translate(q[0],q[1]); if(winkel){ ctx.translate(g*0.2,0); ctx.rotate(winkel); ctx.translate(-g*0.2,0); }
+    if(sbDa(blatt))ctx.drawImage(sbBild[blatt],SCHACH_IDX[p[1]]*48,0,48,48,-g/2,-g*0.86,g,g);
+    else { ctx.fillStyle=p[0]==="w"?"#fff6e6":"#26221f"; ctx.beginPath(); ctx.arc(0,-g*0.2,g*0.24,0,6.2832); ctx.fill(); }
+    ctx.restore();
+  };
+  // gleit: {p 0..1, x0,y0,x1,y1, opfer} -- die gezogene Figur wandert im Bogen, ein geschlagener Stein bleibt bis kurz vor der Ankunft liegen.
+  // kippt: {farbe "w"|"b", p} -- der Koenig des Verlierers faellt um.
+  function sciSteine(t,P,stand,gleit,kippt){
+    const h=SCI.TISCH, liste=[], laeuft=gleit&&gleit.p<1?gleit:null;
+    for(let fy=0;fy<8;fy++)for(let fx=0;fx<8;fx++){
+      let p=stand.B[fy][fx];
+      if(laeuft&&fx===laeuft.x1&&fy===laeuft.y1)p=(laeuft.opfer&&laeuft.p<0.85)?laeuft.opfer:null;
+      if(p)liste.push({p,fx,fy});
+    }
     liste.sort((x,y)=>(x.fx+x.fy)-(y.fx+y.fy));
     const g=SCI.T*SCI.S/8*1.12;
+    const schatten=(q,w)=>{ ctx.fillStyle="rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(q[0],q[1]+2,g*0.28*w,g*0.14*w,0,0,6.2832); ctx.fill(); };
     for(const s of liste){
-      const w=sciFeld(t,s.fx,s.fy), q=P(w[0],w[1],h), blatt=s.p[0]==="w"?"schach_weiss":"schach_schwarz";
-      ctx.fillStyle="rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(q[0],q[1]+2,g*0.28,g*0.14,0,0,6.2832); ctx.fill();
-      if(sbDa(blatt))ctx.drawImage(sbBild[blatt],SCHACH_IDX[s.p[1]]*48,0,48,48,q[0]-g/2,q[1]-g*0.86,g,g);
-      else { ctx.fillStyle=s.p[0]==="w"?"#fff6e6":"#26221f"; ctx.beginPath(); ctx.arc(q[0],q[1]-g*0.2,g*0.24,0,6.2832); ctx.fill(); }
+      const w=sciFeld(t,s.fx,s.fy), q=P(w[0],w[1],h);
+      schatten(q,1);
+      const faellt=kippt&&s.p[0]===kippt.farbe&&s.p[1]==="k";
+      sciStein(s.p,q,g,faellt?(Math.PI/2)*Math.min(1,kippt.p)*(kippt.farbe==="w"?-1:1):0);
+    }
+    if(laeuft){
+      const zieht=stand.B[laeuft.y1][laeuft.x1];
+      if(zieht){
+        const e=laeuft.p*laeuft.p*(3-2*laeuft.p);
+        const w0=sciFeld(t,laeuft.x0,laeuft.y0), w1=sciFeld(t,laeuft.x1,laeuft.y1);
+        // Zugbogen vom Start- zum Zielfeld, damit man sieht, welche Figur gerade wandert
+        const z0=P(w0[0],w0[1],h), z1=P(w1[0],w1[1],h);
+        ctx.save(); ctx.strokeStyle="#ffd66b"; ctx.lineWidth=3; ctx.setLineDash([6,5]); ctx.beginPath(); ctx.moveTo(z0[0],z0[1]); ctx.quadraticCurveTo((z0[0]+z1[0])/2,(z0[1]+z1[1])/2-g*1.5,z1[0],z1[1]); ctx.stroke(); ctx.restore();
+        const q=P(w0[0]+(w1[0]-w0[0])*e,w0[1]+(w1[1]-w0[1])*e,h);
+        schatten(q,1.2);
+        sciStein(zieht,[q[0],q[1]-Math.sin(Math.PI*e)*g*0.75],g*1.25,0);
+      }
     }
   }
-  function sciUhr(t,P,a,b,zug){
-    const h=SCI.TISCH, q=P(t.x+SCI.S/2+0.24,t.y+0.1,h), im=sciBild("uhr");
-    if(im)ctx.drawImage(im,q[0]-26,q[1]-33,52,39);
-    // Knopf oben auf der Seite, deren Uhr laeuft
-    ctx.fillStyle=zug===0?"#ffd66b":"#6b7280"; ctx.fillRect(q[0]-17,q[1]-36,10,5);
-    ctx.fillStyle=zug===1?"#ffd66b":"#6b7280"; ctx.fillRect(q[0]+7,q[1]-36,10,5);
+  // Uhrenbrett: ein Ansatz am rechten Holzrand, damit die Uhr kein Feld verdeckt.
+  function sciUhrbrett(t,P){
+    const h=SCI.TISCH, x0=t.x+SCI.S/2+SCI.RAND, x1=x0+0.62, y0=t.y-0.48, y1=t.y+0.48;
+    sciPoly(ctx,[P(x0,y1,h-0.14),P(x1,y1,h-0.14),P(x1,y1,h),P(x0,y1,h)],"#4a2f18","#2a1a0c",1.5);
+    sciPoly(ctx,[P(x1,y0,h-0.14),P(x1,y1,h-0.14),P(x1,y1,h),P(x1,y0,h)],"#362210","#2a1a0c",1.5);
+    sciPoly(ctx,[P(x0,y0,h),P(x1,y0,h),P(x1,y1,h),P(x0,y1,h)],"#7a5230","#a8793f",2);
+  }
+  const sciUhrOrt=(t,P)=>P(t.x+SCI.S/2+SCI.RAND+0.3,t.y,SCI.TISCH);
+  // dran: Seite, deren Uhr laeuft (0/1, -1 keine). druck: {seite, p 0..1} beim Druecken. blatt: [p|null,p|null] gefallenes Blaettchen je Seite.
+  function sciUhr(t,P,dran,druck,blatt){
+    const q=sciUhrOrt(t,P), im=sciBild("uhr"), oben=q[1]-31;
+    if(im)ctx.drawImage(im,q[0]-35,q[1]-39,70,52);
+    else { ctx.fillStyle="#7a5230"; ctx.fillRect(q[0]-22,oben,44,37); }
+    for(const s of [0,1]){
+      const kx=q[0]+(s?12:-12), gedrueckt=druck&&druck.seite===s, hoch=gedrueckt?2:dran===s?9:4;
+      ctx.fillStyle="#2a1a0c"; ctx.fillRect(kx-7,oben-hoch-1,14,hoch+2);
+      ctx.fillStyle=dran===s?"#ffd66b":"#b98a4e"; ctx.fillRect(kx-6,oben-hoch,12,Math.min(hoch,4));
+      if(gedrueckt){ ctx.strokeStyle="rgba(255,226,140,"+(1-druck.p*0.7)+")"; ctx.lineWidth=4; ctx.beginPath(); ctx.ellipse(kx,oben-2,16+28*druck.p,9+15*druck.p,0,0,6.2832); ctx.stroke(); sciText("klack",kx,q[1]+17,"#ffe28c",18); }
+    }
+    for(const s of [0,1]){
+      if(blatt[s]==null)continue;
+      // rotes Blaettchen am Zifferblatt: steht senkrecht und faellt
+      const zx=q[0]+(s?10:-10), zy=q[1]-18, w=-Math.PI/2+Math.min(1,blatt[s])*Math.PI;
+      ctx.strokeStyle="#ff3b30"; ctx.lineWidth=3.5; ctx.beginPath(); ctx.moveTo(zx,zy); ctx.lineTo(zx+Math.cos(w)*11,zy+Math.sin(w)*11); ctx.stroke();
+      ctx.fillStyle="#ff3b30"; ctx.beginPath(); ctx.arc(zx+Math.cos(w)*11,zy+Math.sin(w)*11,3.5,0,6.2832); ctx.fill();
+    }
   }
 
   // ---------------- Stand je Brett (spoilerfrei: nur bereits enthuellte Zuege) ----------------
@@ -49612,20 +49661,20 @@
       ctx.fillStyle=farben[s]; ctx.fillRect(x+8,yy-14,6,29);
       sciText(sciName(u,18),x+22,yy-5,"#f2efe6",19,"left");
       const pp=st.match?(s===0?st.punkte.pa:st.punkte.pb):null;
-      sciText(f+(st.match?" · "+sciPkt(pp)+(pp===1?" Partiepunkt":" Partiepunkte"):" · "+u.summe+" Punkte"),x+22,yy+11,"#8f99ab",12,"left");
-      const dran=!st.fertig&&st.amZug===s, knapp=rest<30;
+      const gefallen=schachUhrWert(u,art)<=0;
+      sciText(f+(st.match?" · "+sciPkt(pp)+(pp===1?" Partiepunkt":" Partiepunkte"):" · "+u.summe+" Punkte")+(gefallen?" · Zeit abgelaufen":""),x+22,yy+11,gefallen?"#ff8a7c":"#8f99ab",12,"left");
+      const dran=!st.fertig&&st.amZug===s, knapp=gefallen||rest<30;
       ctx.fillStyle=knapp?"#3a1414":dran?"#f2e9d8":"#232839"; ctx.fillRect(x+w-92,yy-14,80,29);
       ctx.strokeStyle=knapp?"#ff6b5c":dran?"#ffd66b":"rgba(255,255,255,.18)"; ctx.lineWidth=1.5; ctx.strokeRect(x+w-92,yy-14,80,29);
-      sciText(sciZeit(rest),x+w-52,yy+1,knapp?"#ff8a7c":dran?"#111":"#9aa3b3",22);
+      sciText(sciZeit(gefallen?0:rest),x+w-52,yy+1,knapp?"#ff8a7c":dran?"#111":"#9aa3b3",22);
     });
-    // Vorteil: Balken von der Mitte zur fuehrenden Seite
-    const maxV=Math.max(60,...TEILNEHMER.map(u=>Math.abs(u.vorteil||0))), anteil=Math.max(-1,Math.min(1,st.v/maxV));
-    const bx=x+10, bw=w-20, by=y+hh-22;
-    ctx.fillStyle="#232839"; ctx.fillRect(bx,by,bw,14);
-    ctx.fillStyle=st.v>=0?farben[0]:farben[1];
-    if(anteil>0)ctx.fillRect(bx+bw/2-anteil*bw/2,by,anteil*bw/2,14); else ctx.fillRect(bx+bw/2,by,-anteil*bw/2,14);
-    ctx.fillStyle="rgba(255,255,255,.5)"; ctx.fillRect(bx+bw/2-1,by-2,2,18);
-    sciText(st.v===0?"ausgeglichen":sciName(st.v>0?a:b,16)+(Math.abs(anteil)>0.6?" steht klar besser":" steht besser"),bx+bw/2,by+7,"#f2efe6",12);
+    // Vorteil: ein Anteilsbalken in beiden Farben; die Heimfarbe waechst mit dem Vorsprung. Balken und Text kommen aus demselben Wert.
+    const anteil=st.v/(Math.abs(st.v)+150), bx=x+10, bw=w-20, by=y+hh-22, teil=bw*(0.5+anteil/2);
+    ctx.fillStyle=farben[0]; ctx.fillRect(bx,by,teil,14);
+    ctx.fillStyle=farben[1]; ctx.fillRect(bx+teil,by,bw-teil,14);
+    ctx.fillStyle="rgba(255,255,255,.85)"; ctx.fillRect(bx+bw/2-1,by-3,2,20);
+    const wie=Math.abs(anteil)<0.2?" steht leicht besser":Math.abs(anteil)<0.55?" steht besser":" steht klar besser";
+    sciText(st.v===0?"ausgeglichen":sciName(st.v>0?a:b,16)+wie,bx+bw/2,by+7,"#f2efe6",13);
   }
   // Rechts: alle Bretter mit Ergebnis bzw. laufendem Vorteil; unten der Mannschaftsstand.
   function sciBrettListe(art,plan,paare,farben){
@@ -49644,6 +49693,57 @@
       sciText(t,x+w-10,yy,st.fertig?"#ffd66b":st.begonnen?"#dfe6ef":"#7b8496",13,"right");
     });
     sciText("MANNSCHAFT "+buehneDuellStandText(),x+w/2,y+h-9,"#ffd66b",13);
+  }
+
+  // ---------------- Aktionen (nur Anzeige: aus den enthuellten Runden, Zeiten aus buehneT) ----------------
+  const SCI_ZUG_S=0.5, SCI_ENDE_S=3.2;
+  // Fortschritt seit dem ersten Sehen von `key`; steht die Buehne, ist alles fertig.
+  function sciSeit(map,key,dauer){
+    let t0=map.get(key); if(t0===undefined){ t0=running?buehneT:buehneT-dauer; map.set(key,t0); }
+    return Math.max(0,(buehneT-t0)/dauer);
+  }
+  // Der letzte Halbzug dieses Bretts: 0 = gerade enthuellt, 1 = ausgefuehrt und Uhr gedrueckt.
+  function sciZugAktion(i,st){
+    let e=sciSt.zug.get(i);
+    if(!e||e.partie!==st.partieNr||e.halb!==st.halb){
+      const neu=running&&(e?(e.partie===st.partieNr?st.halb>e.halb:st.halb<=2):st.halb<=1);
+      e={partie:st.partieNr,halb:st.halb,t0:neu?buehneT:buehneT-SCI_ZUG_S}; sciSt.zug.set(i,e);
+    }
+    if(!st.letzter)return null;
+    const p=Math.min(1,Math.max(0,(buehneT-e.t0)/SCI_ZUG_S)), seite=st.halb%2===1?0:1;
+    let opfer=null;
+    if(st.letzter.schlag){ const vor=schachStellung(st.partie,st.halb-1); opfer=vor.B[st.letzter.y1][st.letzter.x1]; }
+    return {p,seite,zieh:Math.min(1,p/0.65),druck:p>0.65&&p<1?(p-0.65)/0.35:null,opfer};
+  }
+  // ! / ?! bzw. !! / ?? am Zielfeld: dieselbe Regel wie in der alten Ansicht (46-06), nur aus bereits enthuellten Werten.
+  function sciNote(art,st,a,b){
+    const u=st.halb%2===1?a:b, r=u.runden[u.aktuell]; if(!st.letzter||!r)return null;
+    const gut=r.ereignis===art.erfolgWort;
+    const nach=u.verlauf?u.verlauf[u.aktuell]:0, vor=(u.aktuell>0&&u.verlauf)?u.verlauf[u.aktuell-1]:0;
+    const kippt=u.aktuell>0&&bnLokal(art,u.aktuell)>0&&Math.sign(nach)!==Math.sign(vor);
+    return {text:kippt?(gut?"!!":"??"):(gut?"!":"?!"),gut};
+  }
+  // Partie zu Ende (beide haben den letzten Zug enthuellt): wer gewann und wie. Sonst null.
+  function sciPartieEnde(art,a,b,st){
+    if(st.halb<2*(st.match?bnBlockN(art):art.rundenN))return null;
+    if(st.match){
+      const pt=a.partien&&a.partien[st.partieNr]; if(!pt)return null;
+      return {sieger:pt.ergebnis>0.5?0:pt.ergebnis<0.5?1:-1,wie:pt.wie,stand:pt.stand,nr:st.partieNr+1};
+    }
+    const p=duellBrettPunkte(art,a);
+    return {sieger:p>0.5?0:p<0.5?1:-1,wie:a.zeitSieg!=null?"zeit":a.schachRemis?"remis":"vorteil",stand:[p,duellBrettPunkte(art,b)],nr:1};
+  }
+  const sciEndeText=(e,a,b)=>e.sieger<0?(e.wie==="remis"?"Remis vereinbart":"Remis"):sciName(e.sieger?b:a,20)+" gewinnt"+(e.wie==="zeit"?" auf Zeit":"");
+  const sciBreite=(text,px)=>{ ctx.font="800 "+px+"px 'RaniraSeason',Georgia,serif"; return ctx.measureText(text).width; };
+  // Linke Kante der Ergebnis-Karten: rechts neben der Weiss-Figur vor dem Tisch, nie ueber der Brett-Tafel.
+  const sciKartenKante=(tischX)=>Math.max(372,tischX-112);
+  function sciKarte(x,cy,oben,haupt,unten,farbe,p){
+    const w=Math.max(250,sciBreite(haupt,24)+44), h=74, cx=x+w/2, y=cy-h/2+(1-Math.min(1,p*6))*16;
+    ctx.fillStyle="#0c101a"; ctx.fillRect(x,y,w,h); sciTafel(x,y,w,h,farbe);
+    ctx.fillStyle=farbe; ctx.fillRect(x,y,w,4);
+    sciText(oben,cx,y+17,"#aab3c4",13);
+    sciText(haupt,cx,y+39,farbe,24,"center","'RaniraSeason',Georgia,serif");
+    sciText(unten,cx,y+61,"#f2efe6",14);
   }
 
   // ---------------- Das Bild ----------------
@@ -49670,7 +49770,9 @@
     const bake=sciSaalBacken(plan,farben,kurz);
     // Kamera: weich zum gezeigten Tisch, stehende Bilder springen direkt hin
     const ziel=plan.tische[schachFokus]||plan.tische[0], zx=sciBx(ziel.x,ziel.y), zy=sciBy(ziel.x,ziel.y,0);
-    const dt=sciSt.letzteT==null?1:buehneT-sciSt.letzteT, sanft=!running||dt<0||dt>1?1:1-Math.exp(-4*dt);
+    const dt=sciSt.letzteT==null?1:buehneT-sciSt.letzteT;
+    if(dt<0){ sciSt.zug.clear(); sciSt.blatt.clear(); sciSt.ende.clear(); sciSt.brettEnde.clear(); }
+    const sanft=!running||dt<0||dt>1?1:1-Math.exp(-4*dt);
     const c=sciSt.kam||{x:zx,y:zy};
     sciSt.kam={x:c.x+(zx-c.x)*sanft,y:c.y+(zy-c.y)*sanft}; sciSt.letzteT=buehneT;
     const ex=W/2-sciSt.kam.x, ey=H*SCI.BLICK-sciSt.kam.y;
@@ -49679,14 +49781,15 @@
     ctx.fillStyle="#0e1017"; ctx.fillRect(0,0,W,H);
     ctx.drawImage(bake.c,Math.round(ex+bake.minX),Math.round(ey+bake.minY));
 
-    // Wer kein Gegenueber hat (ungleiche Aufstellung), schaut am ersten Tisch zu: Heim hinten links, Gast hinten rechts
+    // Wer kein Gegenueber hat (ungleiche Aufstellung), schaut am ersten Tisch zu: je eine Reihe mit Abstand, Heim hinten links, Gast hinten rechts
     const schilder=[];
     { const t0=plan.tische[0], n=[0,0];
       for(const u of TEILNEHMER){
         if(u.brett!=null&&paare[u.brett]&&gueltig(u.brett))continue;
-        const i=n[u.side]++, weit=2.9+0.9*Math.floor(i/4), lang=-1.3+1.15*(i%4);
-        const q=u.side===0?P(t0.x-weit,t0.y+lang,0):P(t0.x+lang,t0.y-weit,0);
-        sciFigur(u,q[0],q[1],u.side===0,farben[u.side]);
+        const i=n[u.side]++;
+        // Heim beginnt weit hinten, damit die Reihe nicht unter der Brett-Tafel unten links verschwindet
+        const q=u.side===0?P(t0.x-2.9,t0.y-2.6+1.2*i,0):P(t0.x+1.9+1.5*i,t0.y-2.9,0);
+        sciFigur(u,q[0],q[1],u.side===0?1:3,farben[u.side]);
         schilder.push({x:q[0],y:q[1]+16,text:kernKuerzel(u),farbe:farben[u.side]});
       }
     }
@@ -49696,13 +49799,32 @@
       const mitte=P(t.x,t.y,SCI.TISCH);
       if(mitte[0]<-360||mitte[0]>W+360||mitte[1]<-260||mitte[1]>H+320)continue;
       const st=sciStand(art,a,b), fok=t.i===schachFokus;
-      const wp=P(t.x+SCI.WX,t.y+SCI.WY,0), sp=P(t.x+SCI.BX,t.y+SCI.BY,0);
-      sciFigur(b,sp[0],sp[1],false,farben[1]);
+      const zug=fok?sciZugAktion(t.i,st):null, ende=sciPartieEnde(art,a,b,st);
+      const endeP=!ende?0:fok?sciSeit(sciSt.ende,t.i+":"+st.partieNr,SCI_ENDE_S):1;
+      const wp=P(t.x+SCI.WX,t.y+SCI.WY,0), sp=P(t.x+SCI.BX,t.y+SCI.BY,0), uhr=sciUhrOrt(t,P);
+      // Wer zieht, beugt sich zum Brett und greift danach zur Uhr
+      const geste=(seite,o)=>{
+        if(!zug||zug.seite!==seite||zug.p>=1)return o;
+        const zu=(z,w)=>{ const dx=z[0]-o[0], dy=z[1]-o[1], l=Math.hypot(dx,dy)||1; return [o[0]+dx/l*w,o[1]+dy/l*w]; };
+        // Schwarz steht hinter dem Tisch: nur seitlich und etwas hoeher, sonst verschwindet die Figur hinter der Platte
+        if(seite===1){ const w=zug.druck!=null?Math.sin(Math.PI*zug.druck):Math.sin(Math.PI*zug.zieh); return [o[0]-(zug.druck!=null?30:20)*w,o[1]-6*w]; }
+        return zug.druck!=null?zu(uhr,48*Math.sin(Math.PI*zug.druck)):zu(mitte,36*Math.sin(Math.PI*zug.zieh));
+      };
+      const wq=geste(0,wp), sq=geste(1,sp), jubel=(seite)=>!!ende&&ende.sieger===seite&&endeP<1&&running;
+      sciFigur(b,sq[0],sq[1],3,farben[1],jubel(1));
       sciTisch(t,P,st);
-      sciUhr(t,P,a,b,st.fertig?-1:st.amZug);
-      sciSteine(t,P,st);
-      sciFigur(a,wp[0],wp[1],true,farben[0]);
-      schilder.push({x:sp[0],y:sp[1]+16,text:kernKuerzel(b),farbe:farben[1]},{x:wp[0],y:wp[1]+16,text:kernKuerzel(a),farbe:farben[0]});
+      sciUhrbrett(t,P);
+      // Blaettchen: je Seite, sobald die enthuellte Uhr auf null steht
+      const blatt=[a,b].map((u,i)=>{ const key=t.i+":"+st.partieNr+":"+i; if(schachUhrWert(u,art)>0){ sciSt.blatt.delete(key); return null; } return fok?sciSeit(sciSt.blatt,key,0.6):1; });
+      sciUhr(t,P,st.fertig||ende?-1:st.amZug,zug&&zug.druck!=null?{seite:zug.seite,p:zug.druck}:null,blatt);
+      sciSteine(t,P,st,zug?{p:zug.zieh,x0:st.letzter.x0,y0:st.letzter.y0,x1:st.letzter.x1,y1:st.letzter.y1,opfer:zug.opfer}:null,
+        ende&&ende.sieger>=0?{farbe:ende.sieger===0?"b":"w",p:endeP*4}:null);
+      sciFigur(a,wq[0],wq[1],0,farben[0],jubel(0));
+      schilder.push({x:sp[0],y:sp[1]+16,text:kernKuerzel(b),farbe:farben[1]},{x:wp[0],y:wp[1]+16,text:kernKuerzel(a),farbe:farben[0]});   // Schilder stehen still, nur die Figur beugt sich
+      const note=zug&&zug.zieh>=1?sciNote(art,st,a,b):null;
+      if(note){ const w=sciFeld(t,st.letzter.x1,st.letzter.y1), q=P(w[0],w[1],SCI.TISCH); sciText(note.text,q[0]+16,q[1]-30,note.gut?"#8cf28a":"#ff7a6b",22); }
+      // Blaettchen-Ruf an der Uhr, solange es gerade faellt
+      [a,b].forEach((u,i)=>{ if(fok&&blatt[i]!=null&&blatt[i]<4&&running&&!ende)sciText("Blättchen gefallen!",uhr[0]+20,uhr[1]+38+i*22,"#ff8a7c",20); });   // unter der Uhr, dort steht kein Schild
       // Tischschild an der vorderen Ecke: Brettnummer und Stand
       const e=P(t.x+SCI.S/2+SCI.RAND,t.y+SCI.S/2+SCI.RAND,0);
       const txt="Brett "+(t.i+1)+(st.fertig?" · "+sciPkt(duellBrettPunkte(art,a))+" : "+sciPkt(duellBrettPunkte(art,b)):st.begonnen?(st.match?" · "+sciPkt(st.punkte.pa)+" : "+sciPkt(st.punkte.pb):""):" · wartet");
@@ -49719,14 +49841,35 @@
       sciBrettTafel(art,plan,fa,fb,st,farben);
     }
     if(!fiImHud())sciBrettListe(art,plan,paare,farben);
+    // Partie-Ende: Karte vor dem Tisch (in der Pause vor der naechsten Partie); am Kampfende steht sie im Schlussbild
+    if(fa&&fb&&!alleFertig){
+      const st=sciStand(art,fa,fb), e=sciPartieEnde(art,fa,fb,st), tisch=plan.tische[schachFokus];
+      if(e&&tisch){
+        const p=sciSeit(sciSt.ende,schachFokus+":"+st.partieNr,SCI_ENDE_S), m=P(tisch.x,tisch.y,SCI.TISCH);
+        sciKarte(sciKartenKante(m[0]),Math.min(H-42,m[1]+136),"BRETT "+(schachFokus+1)+(st.match?" · PARTIE "+e.nr+" VON "+bnBloecke(art):"")+" BEENDET",sciEndeText(e,fa,fb),
+          "Stand am Brett "+sciPkt(e.stand[0])+" : "+sciPkt(e.stand[1]),e.sieger<0?"#dfe6ef":farben[e.sieger],p);
+      }
+    }
+    // Die Regie faehrt sofort zum naechsten Brett; das Ergebnis des alten steht noch kurz ueber der Brett-Tafel
+    paare.forEach(([a,b],i)=>{
+      if(!a||!b||!(fertig(a)&&fertig(b))){ sciSt.brettEnde.delete(i); return; }
+      const p=sciSeit(sciSt.brettEnde,i,SCI_ENDE_S);
+      if(i===schachFokus||p>=1)return;
+      const p0=duellBrettPunkte(art,a), g=p0>0.5?0:p0<0.5?1:-1, pa=schachMatchStandLaufend(art,a);
+      sciKarte(12,H-190,"BRETT "+(i+1)+" ENTSCHIEDEN",g<0?"Remis":sciName(g?b:a,20)+" gewinnt",
+        bnBloecke(art)>1?"Partien "+sciPkt(pa.pa)+" : "+sciPkt(pa.pb):sciPkt(p0)+" : "+sciPkt(duellBrettPunkte(art,b)),g<0?"#dfe6ef":farben[g],p);
+    });
     if(alleFertig){
       let p0=0,p1=0; for(const [a,b] of paare)if(a&&b){ p0+=duellBrettPunkte(art,a); p1+=duellBrettPunkte(art,b); }
       const g=p0>p1?0:p1>p0?1:-1;
       if(g>=0&&!schachMattGehoert){ schachMattGehoert=true; sfx("speed-schach","matt"); }
-      const bw=420, bx=W/2-bw/2+60, by=H-72;
-      sciTafel(bx,by,bw,60,g<0?"#dfe6ef":farben[g]);
-      sciText(g<0?"Unentschieden":kurz[g]+" gewinnt den Mannschaftskampf",bx+bw/2,by+22,g<0?"#dfe6ef":farben[g],24,"center","'RaniraSeason',Georgia,serif");
+      const letzt=fa&&fb?sciPartieEnde(art,fa,fb,sciStand(art,fa,fb)):null;
+      const titel=g<0?"Unentschieden":kurz[g]+" gewinnt den Mannschaftskampf", tp=plan.tische[schachFokus]||plan.tische[0];
+      const bw=Math.max(340,sciBreite(titel,24)+44), bh=letzt?80:60, bx=sciKartenKante(P(tp.x,tp.y,SCI.TISCH)[0]), by=H-bh-8;
+      ctx.fillStyle="#0c101a"; ctx.fillRect(bx,by,bw,bh); sciTafel(bx,by,bw,bh,g<0?"#dfe6ef":farben[g]);
+      sciText(titel,bx+bw/2,by+22,g<0?"#dfe6ef":farben[g],24,"center","'RaniraSeason',Georgia,serif");
       sciText(kurz[0]+" "+sciPkt(p0)+" : "+sciPkt(p1)+" "+kurz[1],bx+bw/2,by+45,"#f2efe6",16);
+      if(letzt)sciText("Letzte Partie: "+sciEndeText(letzt,fa,fb),bx+bw/2,by+66,"#aab3c4",14);
     }
     ctx.restore();
   }
