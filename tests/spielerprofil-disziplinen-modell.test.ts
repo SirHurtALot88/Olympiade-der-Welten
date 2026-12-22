@@ -9,12 +9,14 @@ import { NETZ_DISZIPLIN_IDS } from "@/lib/foundation/disziplin-netz-modell";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { berechneSpielerRaenge, baueLigaFelder, grobBereich, type SpielerRaenge } from "@/lib/foundation/spielerprofil-modell";
 import {
+  EIGNUNG_ANKER,
   baueDisziplinenModell,
   fasseZusammen,
   laufbahnZeile,
   sortiereZeilen,
   type DisziplinenEingabe,
 } from "@/lib/foundation/spielerprofil-disziplinen-modell";
+import { mapRankToDisciplineStat } from "@/lib/player-formulas/discipline-rating-engine";
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
 
 const DISZIPLINEN = NETZ_DISZIPLIN_IDS.map((id) => ({ id, name: id, category: "power", playerCount: id === "basketball" ? 6 : 2 }));
@@ -101,6 +103,10 @@ function nebelEingabe(ichBasis: number, raenge: SpielerRaenge): DisziplinenEinga
 
 describe("Disziplinen-Modell: eigener Spieler", () => {
   const modell = baueDisziplinenModell(eingabe(60));
+
+  it("die im Hover genannten Stützstellen stimmen mit der Platz-Tabelle der Eignung überein", () => {
+    for (const anker of EIGNUNG_ANKER) expect(mapRankToDisciplineStat(anker.platz)).toBe(anker.wert);
+  });
 
   it("führt alle 20 Disziplinen und die acht Ecken", () => {
     expect(modell.zeilen).toHaveLength(20);
@@ -241,5 +247,70 @@ describe("Disziplinen-Modell: Scouting-Spannen", () => {
     expect(m.kaderListe).toBeNull();
     expect(m.ecken[0]!.wert.von).toBe(41);
     expect(m.ecken[0]!.wert.bis).toBe(61);
+  });
+});
+
+/**
+ * Scouting-Spannen (Stempel `scoutSpannen`, nur neue Spiele): das Profil liefert je Disziplin eine Spanne (dieselbe wie im Überblick), als Wert
+ * nur noch deren Mitte, und Attribute als Bereich oder unbekannt. Der Reiter zeigt genau das und sonst nichts.
+ */
+describe("Disziplinen-Modell: Scouting-Spannen eines fremden Spielers", () => {
+  const SPANNEN = {
+    stufe: 2,
+    disziplinen: Object.fromEntries(NETZ_DISZIPLIN_IDS.map((id, i) => [id, { von: 30 + i, bis: 45 + i }])),
+  } as unknown as NonNullable<DisziplinenEingabe["spannen"]>;
+  const raenge = berechneSpielerRaenge(zustand(61), "ich", NETZ_DISZIPLIN_IDS as string[]);
+  const bekannt = playerGeneratorAttributeKeys[0]!;
+
+  function spannenEingabe(ichBasis: number): DisziplinenEingabe {
+    const e = eingabe(ichBasis, { nebel: true, nebelBreite: 10, spannen: SPANNEN, werte: {}, raenge: null, eigen: false }, raenge);
+    e.raenge = null;
+    // Wie im Profil: Wert = Mitte der Spanne, Attribute als Bereich oder unbekannt.
+    e.data.disciplineValues = e.data.disciplineValues.map((z) => {
+      const spanne = SPANNEN.disziplinen[z.id]!;
+      return { ...z, value: Math.round((spanne.von + spanne.bis) / 2), disciplineDelta: null, rank: null };
+    });
+    e.data.attributeStats = e.data.attributeStats.map((s) => ({ ...s, value: null, rangeLabel: s.key === bekannt ? "55–75" : null }));
+    e.wertText = (id) => `${SPANNEN.disziplinen[id]!.von}–${SPANNEN.disziplinen[id]!.bis}`;
+    return e;
+  }
+
+  const modell = baueDisziplinenModell(spannenEingabe(60));
+
+  it("Eignung je Disziplin ist genau die Spanne des Profils", () => {
+    for (const z of modell.zeilen) {
+      const spanne = SPANNEN.disziplinen[z.id]!;
+      expect(z.wert).toEqual({ art: "nebel", von: spanne.von, bis: spanne.bis, text: `${spanne.von}–${spanne.bis}` });
+    }
+  });
+
+  it("Attribute stehen als Bereich oder „?“, ohne Zahl und Beitrag", () => {
+    const attribute = modell.zeilen.flatMap((z) => z.traegt);
+    expect(attribute.some((a) => a.attribut === bekannt && a.wertText === "55–75")).toBe(true);
+    for (const a of attribute) {
+      expect(a.wertText).toBe(a.attribut === bekannt ? "55–75" : "?");
+      expect(a.wert).toBeNull();
+      expect(a.beitrag).toBeNull();
+    }
+  });
+
+  it("Netz mittelt nur die Spannen; keine Ränge, kein „Im Kader“, keine Ergebnisse", () => {
+    for (const e of modell.ecken) {
+      const unten = e.disziplinen.reduce((s, id) => s + SPANNEN.disziplinen[id]!.von, 0) / e.disziplinen.length;
+      const oben = e.disziplinen.reduce((s, id) => s + SPANNEN.disziplinen[id]!.bis, 0) / e.disziplinen.length;
+      expect([e.wert.art, e.wert.von, e.wert.bis]).toEqual(["nebel", Math.round(unten), Math.round(oben)]);
+      expect([e.kaderRang, e.ligaRang, e.kaderSchnitt, e.ligaMittel, e.pp]).toEqual([null, null, null, null, null]);
+    }
+    expect(modell.kaderListe).toBeNull();
+    for (const z of modell.zeilen) {
+      expect(z.kader).toEqual({ rang: null, von: null, stamm: false });
+      expect([z.liga.rang, z.liga.eigenRang, z.liga.grob, z.delta, z.ligaDelta, z.saison.pp, z.laufbahn.pp]).toEqual([null, null, null, null, null, null, null]);
+    }
+  });
+
+  it("der wahre Wert ändert nichts an der Ansicht", () => {
+    const anders = baueDisziplinenModell(spannenEingabe(78));
+    const ansicht = (m: typeof modell) => ({ zeilen: m.zeilen, ecken: m.ecken.map((e) => ({ ...e, feldAbsolut: undefined })), zusammen: fasseZusammen(m).oeWert });
+    expect(ansicht(anders)).toEqual(ansicht(modell));
   });
 });

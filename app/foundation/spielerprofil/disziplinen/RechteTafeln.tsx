@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
-import type { DisziplinZeile } from "@/lib/foundation/spielerprofil-disziplinen-modell";
+import { EIGNUNG_ERKLAERUNG, type DisziplinZeile } from "@/lib/foundation/spielerprofil-disziplinen-modell";
 import { Ach, Tip, de, type HoverKontext } from "./hover";
 import { WertZelle, nix } from "./zellen";
 
@@ -76,7 +76,7 @@ export function EignungTafel({ ktx, zeile }: { ktx: HoverKontext; zeile: Diszipl
                 { name: "Eignung", wert: zeile.wert.text, summe: true },
                 ...(zeile.ligaMittel != null ? [{ name: `${ktx.liga}, Mitte`, wert: de(zeile.ligaMittel) }] : []),
               ],
-              fuss: "Die Eignung steht auf der Skala des Spiels; sie ist nicht genau die Summe der Beiträge.",
+              fuss: EIGNUNG_ERKLAERUNG,
             }}
           >
             Eignung

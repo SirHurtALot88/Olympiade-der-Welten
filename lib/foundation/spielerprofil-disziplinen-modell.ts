@@ -51,6 +51,20 @@ export const ECKE_BEREICH: Record<NetzGruppeId, AchseId> = {
   antritt: "spe",
 };
 
+/**
+ * Warum die Eignung nicht die Summe Gewicht × Wert ist: nach dieser Summe werden alle Spieler gereiht, die Eignung ist der feste Wert zum Platz
+ * (`references/formulas/rank-to-discipline-stat.json`, `discipline-rating-engine.ts`). Die Stützstellen prüft der Test gegen die Tabelle.
+ */
+export const EIGNUNG_ANKER = [
+  { platz: 1, wert: 100 },
+  { platz: 100, wert: 76 },
+  { platz: 1800, wert: 40 },
+] as const;
+
+export const EIGNUNG_ERKLAERUNG = `Warum nicht gleich der Summe? Nach der Summe werden alle Spieler des Spiels in dieser Disziplin gereiht. Die Eignung ist der feste Wert zum Platz: ${EIGNUNG_ANKER.map(
+  (a) => `Platz ${a.platz.toLocaleString("de-DE")} = ${a.wert}`,
+).join(", ")}.`;
+
 /** Ein angezeigter Wert: genaue Zahl, Bereich (Nebel, Spanne) oder unbekannt. `von`/`bis` sind nie der wahre Wert, wenn verdeckt. */
 export type WertAnzeige = {
   art: "exakt" | "nebel" | "unbekannt";

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
-import type { DisziplinenModell, DisziplinZeile, KaderEintrag } from "@/lib/foundation/spielerprofil-disziplinen-modell";
+import { EIGNUNG_ERKLAERUNG, type DisziplinenModell, type DisziplinZeile, type KaderEintrag } from "@/lib/foundation/spielerprofil-disziplinen-modell";
 import { HoverListe, type HoverZeile } from "../gemeinsam/HoverListe";
 
 /** Hover-Auflistung (Mockup: `tip(titel, zeilen, fuß)`). Ohne Zeilen und Fuß bleibt die Karte weg. */
@@ -66,7 +66,7 @@ export function tipEignung(k: HoverKontext, z: DisziplinZeile): TipInhalt {
       { name: "Eignung", wert: z.wert.text, summe: !exakt },
       ...(z.ligaMittel != null ? [{ name: `${k.liga}, Mitte`, wert: de(z.ligaMittel) }] : []),
     ],
-    fuss: exakt ? "Die Eignung steht auf der Skala des Spiels, Trait und Form kommen am Spieltag dazu." : "Die Gewichte sind offen, Attribute und Beiträge ohne Scouting verdeckt.",
+    fuss: exakt ? `${EIGNUNG_ERKLAERUNG} Trait und Form kommen am Spieltag dazu.` : "Die Gewichte sind offen, Attribute und Beiträge ohne Scouting verdeckt.",
   };
 }
 

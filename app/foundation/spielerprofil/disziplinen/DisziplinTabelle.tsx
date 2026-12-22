@@ -114,7 +114,8 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
       k: "traegt",
       kopf: "getragen von",
       align: "li",
-      fr: 12.7,
+      // Unter Spannen stehen Bereiche („Intelligence 15–35“) statt Zahlen; die Nachbarspalten sind dann leer und geben Platz ab.
+      fr: modell.verdeckt ? 19 : 12.7,
       zelle: (d) => (
         <Tip inhalt={tipTraegt(d)} className="spd-tr">
           {d.traegt.slice(0, 2).map((x) => (

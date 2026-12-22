@@ -22,7 +22,7 @@ const fest = ["/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-she
 const browser = await chromium.launch({ ...(fest ? { executablePath: fest } : {}), args: ["--disable-dev-shm-usage", "--disable-gpu"] });
 
 /** Das Profil öffnet sich nur über die Spielerliste: suchen, Zeile anklicken, im Kurzprofil „ganzes Profil“, dann Reiter. */
-async function oeffneReiter(page, spieler) {
+async function oeffneProfil(page, spieler) {
   await page.goto(`http://localhost:${PORT}/foundation?view=players&saveId=${SAVE}`, { waitUntil: "domcontentloaded", timeout: 600000 });
   await page.getByTestId("spieler-suche").fill(spieler.name ?? spieler.id);
   const zeile = page.locator(`[data-testid=spieler-zeile][data-player-id="${spieler.id}"]`);
@@ -38,6 +38,10 @@ async function oeffneReiter(page, spieler) {
   await profil.or(ganzes).first().waitFor();
   if (await ganzes.isVisible()) await ganzes.click();
   await profil.waitFor();
+}
+
+async function oeffneReiter(page, spieler) {
+  await oeffneProfil(page, spieler);
   await page.locator(".foundation-shell-subnav").getByText(REITER, { exact: true }).click();
   await page.getByTestId("spielerprofil-tab-disziplinen").waitFor();
   // Ränge und Laufbahn fremder wie eigener Spieler kommen nachgeladen vom Server.
@@ -102,6 +106,19 @@ async function mitFenster(w, h, arbeit) {
 }
 
 try {
+  // Scouting-Spannen: an einer Kopie mit `seasonState.scoutSpannen` = neu, Überblick und Reiter des fremden Spielers zum Vergleich.
+  if (process.env.PA_NUR === "spannen") {
+    await mitFenster(1920, 1080, async (page, bild) => {
+      await oeffneProfil(page, FREMD);
+      await page.waitForLoadState("networkidle").catch(() => {});
+      await page.waitForTimeout(3000);
+      await bild("7-fremd-spannen-ueberblick");
+      await oeffneReiter(page, FREMD);
+      await bild("8-fremd-spannen");
+      await page.locator("[data-testid^=spielerprofil-diszi-zeile-] .spd-tip").nth(1).hover();
+      await bild("9-fremd-spannen-hover", true);
+    });
+  } else
   // Nebel: Dev-Server zusätzlich mit NEXT_PUBLIC_DEBUG_PLAYER_ATTRIBUTES=0 starten (sonst zeigt die Bauphase alles exakt).
   if (process.env.PA_NUR === "nebel") {
     await mitFenster(1920, 1080, async (page, bild) => {
