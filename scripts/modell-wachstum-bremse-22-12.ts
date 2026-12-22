@@ -6,7 +6,7 @@
  *
  * "Normale" = nie wiedergeboren (erstes Leben). Mit `--verlauf 99` bekommen die Wiedergeborenen des ERSTEN Wechsels alle dieses Potenzial; ausgegeben wird ihr Weg von 18 an.
  *
- *   OLY_APP_SQLITE_PATH=/tmp/x.sqlite npx tsx scripts/modell-wachstum-bremse-22-12.ts --save <id> [--saisons 8] [--verlauf 99] [--variante alt|neu] [--start-von 0.62 --start-bis 0.68]
+ *   OLY_APP_SQLITE_PATH=/tmp/x.sqlite npx tsx scripts/modell-wachstum-bremse-22-12.ts --save <id> [--saisons 8] [--verlauf 99] [--variante alt|neu] [--gestreckt] [--start-von 0.58 --start-bis 0.63]
  */
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -29,6 +29,8 @@ function arg(name: string, standard: string): string {
   return i >= 0 ? (process.argv[i + 1] ?? standard) : standard;
 }
 
+/** Klubs nehmen Junge mit Luft lieber: Bonus auf die Rangfolge. */
+const jung = (g: GameState, p: Player) => Math.max(0, 24 - (alterVonSpieler(g, p.id) ?? 30)) * 24;
 const summe12 = (p: Player) => ATTR.reduce((s, a) => s + ((p.attributeSheetStats as unknown as Record<string, number>)?.[a] ?? 0), 0);
 const mittel = (l: number[]) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
 const quantil = (l: number[], q: number) => [...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(q * l.length))] ?? 0;
@@ -47,6 +49,16 @@ function main() {
   if (!save) throw new Error(`Spielstand ${saveId} nicht gefunden`);
   let g = save.gameState;
   const saisons = Number(arg("--saisons", "8"));
+  // Ohne `--gestreckt` ein neues Spiel ohne Streckung (Chris, 22.12.): Grundwerte der Datenbank als Start, kein Anker.
+  if (!process.argv.includes("--gestreckt")) {
+    const grund = new Map((g.playerBaselines ?? []).map((b) => [b.playerId, b.attributes] as const));
+    g = {
+      ...g,
+      players: g.players.map((p) => ({ ...p, attributeSheetStats: { ...p.attributeSheetStats, ...grund.get(p.id) } as Player["attributeSheetStats"] })),
+      playerPotential: (g.playerPotential ?? []).map(({ hiddenAttributeCeiling: _d, ...r }) => r),
+      seasonState: { ...g.seasonState, attributSkalaAnker: null },
+    };
+  }
   // Variante "neu" setzt den Stempel wie beim Anlegen eines neuen Spiels; die Regler lassen sich zum Eichen ueberschreiben (nur in diesem Prozess).
   const variante = arg("--variante", "alt");
   const karriere = KARRIERE_ZAHLEN.wachstumsBremse as { startVon: number; startBis: number };
@@ -78,15 +90,27 @@ function main() {
   const verteilung: number[][] = [];
   const messe = (s: GameState) => {
     const l = s.players.map((p) => summe12(p) / 12);
-    verteilung.push([r(mittel(l)), r(Math.max(...l)), l.filter((x) => x >= 70).length, l.filter((x) => x >= 75).length, l.filter((x) => x >= 75 && x <= 80).length, l.filter((x) => x > 80).length]);
+    verteilung.push([r(mittel(l)), r(Math.max(...l), 2), l.filter((x) => x > 70).length, l.filter((x) => x > 73).length, l.filter((x) => x > 75).length, l.filter((x) => x > 78.05).length]);
   };
   messe(g);
+  const plaetzeKader = g.rosters.length;
+  const plaetzeAusland = schattenSpielerIds(g).size;
   for (let k = 0; k < saisons; k += 1) {
     const vorher = new Map(g.players.map((p) => [p.id, summe12(p)] as const));
     const alterVorher = new Map(g.players.map((p) => [p.id, alterVonSpieler(g, p.id) ?? 0] as const));
     g = fuehreKarriereEndenAus(saveId, entscheideKarriereEnden(saveId, g, { erzwingen: true }));
     const enden = new Set((g.seasonState.karriereBuch?.entscheidungen ?? []).filter((e) => e.ende).map((e) => e.playerId));
-    g = entwickleOhneKaderNeu(g, enden, schattenSpielerIds(g)).gameState;
+    // Die Klubs fuellen ihre Plaetze jede Saison neu (sonst leeren sich Kader und Ausland ueber die Karriereenden): die Staerksten in den Kader, die naechsten ins Ausland, der Rest ist vereinslos.
+    // Kaderspieler haben Einsaetze (je ein Drittel viel / mittel / wenig; `--einsatz viel` = alle viel, der Ernstfall fuer die Grenze 78), das Ausland zaehlt wie mittel.
+    const rang = [...g.players].sort((a, b) => summe12(b) + jung(g, b) - (summe12(a) + jung(g, a))).map((p) => p.id);
+    const kader = new Set(rang.slice(0, plaetzeKader));
+    const ausland = rang.slice(plaetzeKader, plaetzeKader + plaetzeAusland);
+    const einsatzAlle = arg("--einsatz", "");
+    const einsaetze = (id: string) => (einsatzAlle === "viel" ? 9 : [9, 5, 1][[...id].reduce((s, c) => s + c.charCodeAt(0), 0) % 3]!);
+    const saisonNr = Number(/\d+$/.exec(g.season.id)![0]);
+    g = { ...g, seasonState: { ...g.seasonState, entfaltungEinsatz: { seasonId: g.season.id, wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } } as never, schattenWelt: { ...(g.schattenWelt ?? {}), wertung: { saison: saisonNr, bisSpieltag: 10, spieler: [...[...kader].map((id) => [id, 0, einsaetze(id)]), ...ausland.map((id) => [id, 0, 6])] } } as never };
+    g = entwickleOhneKaderNeu(g, enden, new Set([...kader, ...ausland])).gameState;
+    if (k === 0) console.log("Plaetze Kader", plaetzeKader, "Ausland", plaetzeAusland, "vereinslos", g.players.length - plaetzeKader - plaetzeAusland);
     g = naechsteSaison(g);
     if (entwicklungAlterStufeFuer(g) !== "neu8") throw new Error("Stempel entwicklungsRegel ging beim Saisonwechsel verloren");
     if (verlaufPotenzial && k === 0) Object.assign(wunder, { chance: 1, von: verlaufPotenzial, bis: verlaufPotenzial });
@@ -119,8 +143,8 @@ function main() {
         `${r((100 * zuwachs.filter((x) => x > 30).length) / zuwachs.length, 0)}%`, `${r((100 * zuwachs.filter((x) => x > 50).length) / zuwachs.length, 0)}%`, enden.size, r(verlust, 0)].join(" | "),
     );
   }
-  console.log("Schnitt der zwoelf Attribute je Spieler: Wechsel | Weltschnitt | hoechster | ab 70 | ab 75 | 75 bis 80 | ueber 80");
-  verteilung.forEach((z, i) => [0, 1, 5, 10, 20, 25, 30, 35, 40, 45, 50, 60].includes(i) && console.log([i, ...z].join(" | ")));
+  console.log("Schnitt der zwoelf Attribute je Spieler: Wechsel | Weltschnitt | hoechster | ueber 70 | ueber 73 | ueber 75 | ueber 78");
+  verteilung.forEach((z, i) => [0, 1, 5, 10, 20, 30, 40].includes(i) && console.log([i, ...z].join(" | ")));
   console.log("Normale (nie wiedergeboren): Schnitt | <=20 | 21-23 | 24-27 | 28-30 | 31-32 | 33+ | Anzahl");
   normal.forEach((z, i) => console.log(`Wechsel ${i + 1} | ${z.join(" | ")}`));
   if (weg.length) console.log(`Verlauf Potenzial ${verlaufPotenzial} (${kohorte.length} Spieler): Alter | Staerke (Potenzial-Skala) Mittel | p10 | p90 | angezeigte Staerke; Potenzial ${verlaufPotenzial} wird angezeigt als ${r(gesamtwertAufNeueSkala(g, verlaufPotenzial))}\n${weg.join("\n")}`);

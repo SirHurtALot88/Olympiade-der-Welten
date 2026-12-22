@@ -8,7 +8,9 @@ import { KARRIERE_ZAHLEN,
   neueAttribute,
   originalForm,
   weiterChance, } from "@/lib/alter/karriere-ende";
+import { schnittAufEchteSkala } from "@/lib/resolve/attribut-skala";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
+import { reinerSchnitt } from "@/lib/training/wachstums-kurve";
 import type { GameState, Player, PlayerLifecycleRecord } from "@/lib/data/olyDataTypes";
 
 const ATTR = ["power", "health", "determination", "stamina", "intelligence", "awareness", "speed", "dexterity", "charisma", "will", "spirit", "torment"] as const;
@@ -314,9 +316,9 @@ describe("karriere-ende: Wiedergeburt zum Saisonwechsel", () => {
       }
     });
 
-    it("Stempel wachstumsBremse: Start bei 62 bis 68 % des Grundschnitts aus der Datenbank, Profil +-5 % (Chris 22.12.)", () => {
+    it("Stempel wachstumsBremse: Start bei 58 bis 63 % des Grundschnitts aus der Datenbank, Profil +-5 % (Chris 22.12.)", () => {
       const grund = Object.fromEntries(ATTR.map((a, i) => [a, 60 + (i % 3) * 12])) as Record<(typeof ATTR)[number], number>;
-      const grundSchnitt = gesamtwertAusAttributen(grund as never);
+      const grundSchnitt = reinerSchnitt(grund);
       const basis = neu8Saison("neu8");
       const N = 200;
       const ids = Array.from({ length: N }, (_, i) => `g${i}`);
@@ -339,14 +341,48 @@ describe("karriere-ende: Wiedergeburt zum Saisonwechsel", () => {
       let summe = 0;
       for (const id of geboren) {
         const sheet = gameState.players.find((p) => p.id === id)!.attributeSheetStats as Record<string, number>;
-        const anteil = gesamtwertAusAttributen(sheet as never) / grundSchnitt;
+        const anteil = reinerSchnitt(sheet) / grundSchnitt;
         expect(anteil).toBeGreaterThanOrEqual(startVon - 0.005);
         expect(anteil).toBeLessThanOrEqual(startBis + 0.005);
         summe += anteil;
         // Profil: jedes Attribut bleibt beim Anteil des Spielers, +-5 % (nach dem Nachziehen auf den Schnitt hoechstens doppelt).
         for (const a of ATTR) expect(Math.abs(sheet[a]! / grund[a] / anteil - 1)).toBeLessThan(0.11);
       }
-      expect(summe / geboren.length).toBeCloseTo(0.65, 2);
+      expect(summe / geboren.length).toBeCloseTo(0.605, 2);
+    });
+
+    it("gestreckter Spielstand: die Wiedergeburt liegt in ECHTEN Werten bei 58 bis 63 % des Grundschnitts", () => {
+      const grund = Object.fromEntries(ATTR.map((a, i) => [a, 66 + (i % 3) * 6])) as Record<(typeof ATTR)[number], number>;
+      const grundSchnitt = 72;
+      const mittelAlt = [14, 32, 40, 43, 50, 56, 60, 67, 75];
+      const mittelNeu = [4, 20, 34, 43, 51, 59, 68, 82, 96];
+      const anker = { mittelAlt, mittelNeu, gesamtAlt: mittelAlt, gesamtNeu: mittelNeu, faktor: 1.707 };
+      const basis = neu8Saison("neu8");
+      const ids = Array.from({ length: 100 }, (_, i) => `s${i}`);
+      const mit = {
+        ...basis,
+        players: [...basis.players, ...ids.map((id) => spieler(id, 90))],
+        playerLifecycle: [...basis.playerLifecycle!, ...ids.map((id) => lauf(id, 36, 34))],
+        playerPotential: [...basis.playerPotential!, ...ids.map((id) => ({ playerId: id, potentialBand: "medium", hiddenPotentialScore: 70, confidence: 1, source: "generated" }))],
+        playerBaselines: ids.map((playerId) => ({ playerId, attributes: grund })),
+        seasonState: {
+          ...basis.seasonState,
+          attributSkala: { seasonId: "season-2", wechsel: [{ ab: null, format: "gestreckt" }], ursprung: "gestreckt" },
+          attributSkalaAnker: anker,
+          wachstumsBremse: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" },
+          karriereBuch: { ...basis.seasonState.karriereBuch!, entscheidungen: ids.map((playerId) => ({ playerId, ende: true, alter: 36, teamId: null })) },
+        },
+      } as unknown as GameState;
+      expect(schnittAufEchteSkala(mit, 96)).toBeCloseTo(75, 5);
+      const { gameState, ids: alle } = gebeWiedergeburten("save-a", mit);
+      const geboren = ids.filter((id) => alle.includes(id));
+      expect(geboren.length).toBeGreaterThan(50);
+      for (const id of geboren) {
+        const gespeichert = reinerSchnitt(gameState.players.find((p) => p.id === id)!.attributeSheetStats as never);
+        const echt = schnittAufEchteSkala(mit, gespeichert);
+        expect(echt / grundSchnitt).toBeGreaterThanOrEqual(KARRIERE_ZAHLEN.wachstumsBremse.startVon - 0.005);
+        expect(echt / grundSchnitt).toBeLessThanOrEqual(KARRIERE_ZAHLEN.wachstumsBremse.startBis + 0.005);
+      }
     });
 
     it("Wunderkinder: etwa 0,4 % der Wiedergeburten mit Potenzial 90 bis 99, alle anderen eng, unter neu7 nie", () => {
