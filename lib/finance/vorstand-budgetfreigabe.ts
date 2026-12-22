@@ -44,6 +44,7 @@ import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
 import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { startVertrauenNeutralFuer } from "@/lib/resolve/start-vertrauen";
 import { budgetHebelNotbremse } from "@/lib/resolve/budget-hebel";
+import { teamPlanPosten } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { GEHALTSRAHMEN_ANTEIL, QUOTEN_LEITER, ruecklageAnteilVoll, VORGRIFF_QUOTE } from "@/lib/finance/budget-hebel-tabellen";
 import { KADER_BASIS, kaderFuelltBisOpt, kaderMinPlusFuer, kaderPlusFuer, MINDESTKADER } from "@/lib/resolve/kader-regel";
 import type { GameState, VorstandBudgetZustand, VorstandKassensturzEintrag } from "@/lib/data/olyDataTypes";
@@ -328,6 +329,8 @@ export type VorstandHebelStand = {
   gebunden: number;
   gebundenAusgegeben: number;
   gebundenOffen: number;
+  /** Wirksamer Anteil des Transfertopfs (Saison 1 ein Drittel der Zusage). */
+  anteil?: number;
 };
 
 export type VorstandHerleitung = {
@@ -893,8 +896,8 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   let transferFreiVorUmschicht = transferFreiFuer(transferGesamt + umschicht * verhaeltnis);
   // GEHALT_PUFFER (nur KI-Klubs): was die laufenden Vertraege in DIESER Saison ueber den festen Einnahmen kosten, ist im Puffer schon vergeben (jeder Coin nur einmal). Der Kaderpflicht-Boden unten bleibt davon unberuehrt.
   const pufferAktiv = pufferRegel && gedeckelt;
-  // Im Draft zaehlen als „sicher“ die echten festen Einnahmen, nicht die um das Draft-Geld erhoehten: alles darueber muss die Kasse tragen.
-  const pufferBasis = pufferAktiv ? (draftPuffer ? festeEinnahmenFuer(gameState, teamId) : Math.min(gehaltBudget0, basisNeu!.einnahmen)) : 0;
+  // Im Draft zaehlen als „sicher“ die echten festen Einnahmen (nicht die um das Draft-Geld erhoehten) plus vorsichtig Marketing und Tickets (Koordinator 22.12.): alles darueber muss die Kasse tragen.
+  const pufferBasis = pufferAktiv ? (draftPuffer ? festeEinnahmenFuer(gameState, teamId) + vorsichtigeNebenEinnahmenFuer(gameState, teamId) : Math.min(gehaltBudget0, basisNeu!.einnahmen)) : 0;
   const pufferGebunden = pufferAktiv ? Math.max(0, gehaltsSumme - pufferBasis) : 0;
   const pufferRoh = transferFrei;
   // Kreditraten und Gebaeudeunterhalt DIESER Saison (gebucht plus offen): beides laeuft ueber die Kasse je Spieltag und steckt nicht im Topf. Nur Kaeufe mit Abloese ziehen es ab (`abloeseGrenze`),
@@ -1008,7 +1011,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // BUDGET-HEBEL, Investitionen: ein Anteil des Transfertopfs (zu Fensterbeginn, ohne Verkaufserloese) ist fuer Arena und Gebaeude gebunden und
   // fuer Abloesen nicht frei. Gebaeude und Arena duerfen ihn ausgeben (`gebaeude` zaehlt beide); nicht Ausgegebenes bleibt in der Kasse.
   // KI_GELD_NUTZEN: im Startdraft der KI ist auch fuer Gebaeude nichts gesperrt („alles bis auf den Sicherheitsanteil“); gebaut wird aus dem, was spaeter uebrig ist.
-  const bindAnteil = gedeckelt && hebelWirkt && !(draftPuffer && gmRuecklage != null) ?Math.max(0, Math.min(0.15, zustand.investitionAnteil ?? 0)) : 0;
+  const bindAnteil = gedeckelt && hebelWirkt ? investitionAnteilWirksam(gameState, Math.max(0, Math.min(0.15, zustand.investitionAnteil ?? 0))) : 0;
   const gebunden = bindAnteil > 0 ? r2(bindAnteil * Math.max(0, transferGesamt - verkaeufe)) : 0;
   const gebundenOffen = Math.max(0, gebunden - Math.max(0, gebaeudeImTopf - bauVerbaut));
   const freiAbloese = Math.max(0, transferFrei - gebundenOffen);
@@ -1021,6 +1024,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
     gebunden,
     gebundenAusgegeben: r2(Math.min(gebunden, Math.max(0, gebaeudeImTopf - bauVerbaut))),
     gebundenOffen: r2(gebundenOffen),
+    anteil: bindAnteil,
   };
 
   // BAUFREIGABE: nutzbar ist sie nur aus dem Geld, das der Vorstand sonst gesperrt haelt, und nie unter den Sicherheitsboden (Ruecklage + Gehaltspuffer).
@@ -1280,6 +1284,23 @@ export type ApronLinien = { line1: number; line2: number; faktor: number };
 function apronLinienFuer(gameState: GameState, teamId: string): ApronLinien {
   const linien = resolveSeasonApronLinesForTeam(gameState, teamId);
   return { line1: linien.line1, line2: linien.line2, faktor: resolveApronSalaryFactor(gameState) };
+}
+
+/**
+ * KI_GELD_NUTZEN (Chris 22.12.: „in Season 1 sind es dann halt 5 % oder so“): in Saison 1 steckt die ganze Draft-Kasse im Topf, darum bindet jede Zusage für Arena
+ * und Gebäude nur ein Drittel (15 → 5 %, 10 → 3 %), Mensch wie KI. Ab Saison 2 gilt der volle Prozentsatz.
+ */
+export function investitionAnteilWirksam(gameState: GameState, anteil: number): number {
+  return kiGeldNutzenAktivFuer(gameState) && Number(gameState.season?.id?.match(/(\d+)/)?.[1] ?? 1) <= 1 ? anteil / 3 : anteil;
+}
+
+/** KI_GELD_NUTZEN: so viel von den erwarteten Marketing- und Ticketeinnahmen zaehlt im Startdraft als sicher. Siegpraemien zaehlen nie. */
+export const NEBEN_EINNAHMEN_SICHER_ANTEIL = 0.75;
+
+/** Vorsichtiger Teil der Nebeneinnahmen, die auch ein Mensch in der Finanzplanung seines Klubs sieht (Marketing, Tickets). */
+export function vorsichtigeNebenEinnahmenFuer(gameState: GameState, teamId: string): number {
+  const zeilen = teamPlanPosten(gameState, teamId).zeilen;
+  return NEBEN_EINNAHMEN_SICHER_ANTEIL * (Math.max(0, zeilen.tickets ?? 0) + Math.max(0, zeilen.marketing ?? 0));
 }
 
 /** Zusaetzliche Apron-Abgabe, wenn zur Gehaltssumme `summe` noch `salary` kommt. 0 ohne Linien. */

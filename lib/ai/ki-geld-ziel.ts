@@ -8,6 +8,9 @@ import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { GELD_VERTEILUNG } from "@/lib/resolve/geld-verteilung";
 import { kiGeldNutzenAktivFuer } from "@/lib/resolve/ki-geld-nutzen";
+import { getLeagueOf } from "@/lib/season/league-split";
+import { apronLinienFaktoren } from "@/lib/season/apron-service";
+import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 
 /** Kaderziel eines KI-Klubs (Chris 22.12.: 16 Spieler plus 2 junge Nachwuchsspieler), wenn Geld und Gehalt es tragen. */
 export const KI_KADER_VOLL = 16;
@@ -57,6 +60,25 @@ export function kiGeldSterne(gameState: GameState, teamId: string): number {
   const ehrgeiz = gameState.teamIdentities?.find((i) => i.teamId === teamId)?.ambition ?? 5;
   if (gm === "star_chaser" || ehrgeiz >= 8.5) return 3;
   return ehrgeiz >= 7 || gm === "elite_curator" || gm === "risk_gambler" ? 1 : 0;
+}
+
+/** Abstand zur geschätzten Linie: der Gehalts-Median der Liga liegt am Draftende etwas unter den sicheren Einnahmen, gebuchte Gehälter leicht über den Draft-Preisen. */
+const SPARER_LINIEN_ABSTAND = 0.9;
+
+/**
+ * Sparer-GMs (Chris 22.12. zu den Cash Creators: „die versuchen, nicht über den zweiten Apron zu kommen und lieber dann noch ein bisschen Geld auf die hohe Kante legen“):
+ * Gehaltsgrenze im Startdraft. Während des Drafts steht die Apron-Linie noch nicht (die Gehälter wachsen mit jedem Pick), darum die Schätzung aus den sicheren
+ * Einnahmen der eigenen Liga mal dem Faktor der 2. Linie. `undefined` = keine Grenze.
+ */
+export function kiGeldGehaltsGrenze(gameState: GameState, teamId: string): number | undefined {
+  if (archetypVon(gameState, teamId) !== "bargain_hunter") return undefined;
+  const liga = getLeagueOf(gameState, teamId);
+  const einnahmen = gameState.teams
+    .filter((t) => getLeagueOf(gameState, t.teamId) === liga)
+    .map((t) => festeEinnahmenFuer(gameState, t.teamId))
+    .sort((a, b) => a - b);
+  const median = einnahmen.length ? einnahmen[Math.floor(einnahmen.length / 2)]! : 0;
+  return median > 0 ? apronLinienFaktoren(gameState).line2 * median * SPARER_LINIEN_ABSTAND : undefined;
 }
 
 /** Rücklage in C nach GM-Charakter und Finanzwert; `null` = Regel gilt für dieses Team nicht (dann die alte Rücklage). */

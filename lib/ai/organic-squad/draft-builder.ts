@@ -219,6 +219,8 @@ export type OrganicSquadPlanInput = {
      * Kein Deckel: wer nichts Teureres bezahlen kann, kauft wie sonst.
      */
     ausgabeAnspruch?: { ruecklage: number; feste: number; sterne: number };
+    /** KI_GELD_NUTZEN, Sparer im Startdraft: so hoch darf die Gehaltssumme höchstens werden (geschätzte 2. Apron-Linie); billige Plätze zählen mit. */
+    gehaltsGrenze?: number;
     haltbarKauf?: { feste: number; laufzeit: number; /** nur das laufende Jahr zaehlt (Puffer-Klubs, Stempel `kiGeldNutzen`). */ nurJahr?: boolean; /** Apron-Abgabe, die das neue Gehalt zusaetzlich kostet. */ abgabeMehr?: (summe: number, salary: number) => number };
     /**
      * ANPASSUNG SALCEIL (flag-gated OLY_SALARY_CEILING_V2 — see draft-adapter.ts wiring / salary-ceiling.ts
@@ -356,6 +358,9 @@ function billigeReserve(sortiert: readonly number[], count: number, wettbewerb =
   }
   return sum;
 }
+
+/** Sparer im Startdraft: Anteil des Gehalts-Schnitts, der je weiterem offenen Platz zurückgehalten wird. */
+const GEHALT_PLATZ_RESERVE_ANTEIL = 0.6;
 
 /** Gehalt der `count` billigsten (nach Preis) Spieler: die Gehalts-Seite der Pflichtplatz-Reserve. */
 function cheapestSalarySum(pool: OrganicPlayerView[], count: number): number {
@@ -825,9 +830,13 @@ export function organicBuyStep(
   };
 
   const mindestPreis = belowOpt ? anspruchMindestPreis(input, step, planBoden + reserveForPlan) : 0;
+  // Sparer: von dem, was bis zur Gehaltsgrenze noch frei ist, bleibt für jeden weiteren offenen Platz ein Teil des Platz-Schnitts liegen.
+  const offenePlaetze = Math.max(1, input.economy.weights.optTarget - squad.length);
+  const gehaltJetzt = input.economy.gehaltsGrenze != null ? (input.economy.gehaltsGrenze - salaryTotal) * (1 - GEHALT_PLATZ_RESERVE_ANTEIL * ((offenePlaetze - 1) / offenePlaetze)) : null;
+  const ueberGehaltsGrenze = (candidate: OrganicPlayerView) => gehaltJetzt != null && Math.max(0, candidate.salary) > gehaltJetzt;
   const hauptDurchgang = (mitFuellerSperre: boolean, ab = 0) => {
     for (const candidate of pool) {
-      if (price(candidate) < ab) continue;
+      if (price(candidate) < ab || ueberGehaltsGrenze(candidate)) continue;
       if (cash - kaufKosten(candidate) - reserveForPlan < planBoden) continue;
       if (mitFuellerSperre && price(candidate) < KADERPLAN_PLATZ_MIN_MW) continue;
       // Mit Kaderplan plant der Topf dieselben Plaetze wie die Kasse (Chris: gegen den echten Rahmen planen, nicht gegen die Kasse).
@@ -864,8 +873,16 @@ export function organicBuyStep(
   // offenen Plätze bis zum Ziel billige Spieler aus der Kasse; die Rücklage bleibt stehen.
   if (!best && belowOpt && input.economy.ausgabeAnspruch) {
     for (const candidate of pool) {
-      if (price(candidate) > KADERPLAN_PLATZ_MIN_MW || cash - kaufKosten(candidate) < input.economy.ausgabeAnspruch.ruecklage) continue;
+      if (price(candidate) > KADERPLAN_PLATZ_MIN_MW || cash - kaufKosten(candidate) < input.economy.ausgabeAnspruch.ruecklage || ueberGehaltsGrenze(candidate)) continue;
       score(candidate);
+    }
+    // Kein billiger Spieler passt mehr unter die Gehaltsgrenze: 16 Spieler gehen vor, dann die kleinsten Gehälter.
+    if (!best && input.economy.gehaltsGrenze != null) {
+      pool
+        .filter((c) => cash - kaufKosten(c) >= input.economy.ausgabeAnspruch!.ruecklage)
+        .sort((a, b) => a.salary - b.salary)
+        .slice(0, 10)
+        .forEach(score);
     }
   }
 
