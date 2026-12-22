@@ -30,4 +30,4 @@ Alle Zahlen stehen in `WICHTIGKEIT`. Probe: `scripts/probe-verkaeufer-wichtigkei
 | Ergänzung | 62 von 63 | 53 von 61 |
 | alle Klub-Angebote | 96 % | 77 % |
 
-Direktwechsel in den zwei Fenstern: 128 ohne, 108 mit Regel. Das Ziel 40 bis 50 % ist nicht erreicht: zwei Drittel der KI-Gebote gehen auf Ergänzungsspieler, und die Käufer zahlen dafür im Mittel bis zum 1,7-fachen des Richtpreises. Weiter runter geht es nur mit teureren Ergänzungsspielern oder sparsameren KI-Käufern (offene Entscheidung).
+Direktwechsel in den zwei Fenstern: 128 ohne, 108 mit Regel. Zwei Drittel der KI-Gebote gehen auf Ergänzungsspieler; dass die leicht zu haben sind, ist so gewollt (PM, 22.12.).

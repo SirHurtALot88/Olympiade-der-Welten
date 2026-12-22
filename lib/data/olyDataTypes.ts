@@ -5216,6 +5216,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ANGEBOTS_STREUUNG (22.12., lib/resolve/angebots-streuung.ts): Wechselliste der laufenden Saison. */
+  angebotsStreuung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** ANGEBOTS_STREUUNG: jeder Angebotsversuch der Saison mit Spieltag und Ausgang (die Vorgaenge selbst werden gekappt). */
+  angebotVersuche?: { seasonId: string; liste: Array<{ id: string; spieltag: string | null; ausgang: AngebotVorgangRecord["status"]; grund?: string | null }> } | null;
   /** SAISON_KREDIT (22.12., lib/resolve/saison-kredit.ts): Wechselliste der laufenden Saison. */
   saisonKredit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** AUSLAND_DIREKTKAUF (22.12., lib/resolve/ausland-direktkauf.ts): Wechselliste der laufenden Saison. */

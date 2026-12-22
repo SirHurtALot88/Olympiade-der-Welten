@@ -67,6 +67,7 @@ import { ausstiegGilt, klauselFaktor, mitGewaehrterForderung, spielerForderungFu
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
 import { verkaeuferWichtigkeitAktivFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
 import { istGelistet } from "@/lib/market/transferliste";
+import { merkeAngebotVersuche } from "@/lib/market/angebot-versuche";
 import { kiKaeuferAktivFuer } from "@/lib/resolve/ki-kaeufer";
 import { kiKaeuferEntscheidung } from "@/lib/market/ki-kaeufer";
 
@@ -859,6 +860,12 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
     if (angebot !== eintrag) geaendert = true;
     neu.push(angebot);
   }
+  // ANGEBOTS_STREUUNG: Spieltag und Ausgang jedes Versuchs festhalten, bevor gekappt wird.
+  const mitVersuchen = merkeAngebotVersuche(arbeit, neu);
+  if (mitVersuchen !== arbeit) {
+    arbeit = mitVersuchen;
+    geaendert = true;
+  }
   // Ueberhang an Erledigten kappen (die juengsten bleiben).
   const erledigt = neu.filter((eintrag) => !angebotLebt(eintrag));
   const behalten = new Set(erledigt.slice(-ANGEBOT_ARCHIV_MAX));
@@ -950,7 +957,7 @@ export function fuehreAngeboteAus(input: { saveId: string; persistence: Persiste
   });
   input.persistence.saveSingleplayerState(
     input.saveId,
-    { ...ersetzeAngebote(stand.gameState, neueListe), logs: [...stand.gameState.logs, ...zeilen] },
+    { ...merkeAngebotVersuche(ersetzeAngebote(stand.gameState, neueListe), neueListe), logs: [...stand.gameState.logs, ...zeilen] },
     { status: stand.status },
   );
   return ergebnisse;
