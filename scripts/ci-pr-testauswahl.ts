@@ -64,6 +64,8 @@ const ANDERSWO = new Set([
 function sammle(ordner: string): string[] {
   const treffer: string[] = [];
   for (const eintrag of readdirSync(ordner)) {
+    // Kurzlebige Probedateien aus tests/ci-auswahlen-wachsen-mit: sie koennen zwischen Auflisten und Lesen verschwinden.
+    if (eintrag.startsWith("zzz-ci-auswahl-probe-")) continue;
     const pfad = join(ordner, eintrag);
     if (statSync(pfad).isDirectory()) {
       treffer.push(...sammle(pfad));
@@ -93,7 +95,7 @@ if (basis && !/^0+$/.test(basis)) {
     betroffen = ausgabe
       .split("\n")
       .map((zeile) => zeile.trim())
-      .filter((zeile) => /^tests\/.*\.test\.tsx?$/.test(zeile));
+      .filter((zeile) => inhalt.has(zeile));
   } catch (fehler) {
     console.error(`vitest list --changed ${basis} fehlgeschlagen, es laeuft die volle Liste:`, fehler);
   }
