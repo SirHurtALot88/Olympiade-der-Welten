@@ -7,7 +7,7 @@
  * Alle Grenzen haengen an den festen Einnahmen des Klubs (wachsen mit, keine festen C-Deckel).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { geldverleiherAktivFuer } from "@/lib/resolve/geldverleiher";
 
@@ -62,7 +62,7 @@ export function verliehenOffen(gameState: GameState, geberTeamId: string, schuld
 export type VerleihRahmen = { gesamt: number; jeSchuldner: number };
 
 export function verleihRahmenFuer(gameState: GameState, teamId: string): VerleihRahmen {
-  const feste = Math.max(0, festeEinnahmenFuer(gameState, teamId));
+  const feste = Math.max(0, erwarteterSponsorFuerPlanung(gameState, teamId));
   return { gesamt: feste * GELDVERLEIHER.rahmenGesamt, jeSchuldner: feste * GELDVERLEIHER.rahmenJeSchuldner };
 }
 
@@ -72,6 +72,6 @@ export function verleihRahmenFuer(gameState: GameState, teamId: string): Verleih
  */
 export function verleihPufferFuer(gameState: GameState, teamId: string): number {
   if (!istGeldverleiher(gameState, teamId)) return 0;
-  const ziel = Math.max(0, festeEinnahmenFuer(gameState, teamId)) * GELDVERLEIHER.puffer;
+  const ziel = Math.max(0, erwarteterSponsorFuerPlanung(gameState, teamId)) * GELDVERLEIHER.puffer;
   return Math.round(Math.max(0, ziel - verliehenOffen(gameState, teamId)) * 10) / 10;
 }
