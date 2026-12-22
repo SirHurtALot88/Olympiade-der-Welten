@@ -183,9 +183,9 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       nebel,
       nebelBreite: breite,
       spannen: data.scoutSpannen ?? null,
-      // Unter den Spannen verriete jeder Rang (auch grob) mehr als die Spanne selbst.
+      // Unter den Spannen verriete jeder Disziplin-Rang (auch grob) mehr als die Spanne selbst; PP-Raenge sind Ergebnisse und bleiben.
       verletzung,
-      raenge: data.scoutSpannen && nebel ? null : raenge,
+      raenge: data.scoutSpannen && nebel && raenge ? { ...raenge, disziplinen: new Map(), kaderStaerkeBeste6: new Map() } : raenge,
       liga,
       ppReihe,
       form,

@@ -169,7 +169,7 @@ describe("Disziplinen-Modell: Scouting-Nebel", () => {
     expect(ansicht(zwei)).toEqual(ansicht(eins));
   });
 
-  it("keine Ränge, Attribute, Beiträge, Kaderliste, Ergebnisse oder Laufbahn", () => {
+  it("keine Eignungs-Ränge, Attribute, Beiträge oder Kaderliste; Ergebnisse und Laufbahn bleiben sichtbar", () => {
     const m = baueDisziplinenModell(nebelEingabe(60, raenge));
     expect(m.kaderListe).toBeNull();
     for (const z of m.zeilen) {
@@ -182,10 +182,9 @@ describe("Disziplinen-Modell: Scouting-Nebel", () => {
       expect(z.kader).toEqual({ rang: null, von: null, stamm: false });
       expect(z.liga.rang).toBeNull();
       expect(z.liga.eigenRang).toBeNull();
-      expect(z.saison.termine).toBeNull();
-      expect(z.saison.pp).toBeNull();
-      expect(z.saison.ppRang).toBeNull();
-      expect(z.laufbahn).toMatchObject({ einsaetze: null, pp: null, gold: null, oePlatz: null });
+      // Was auf dem Platz passiert ist, konnte jeder sehen (22.12.): Spieltage und Laufbahn stehen da.
+      expect(z.saison.einsaetze).toBe(0);
+      expect(z.laufbahn).toMatchObject({ einsaetze: 4, pp: 12.5, gold: 1, oePlatz: 5 });
       for (const a of z.traegt) {
         expect(a.wert).toBeNull();
         expect(a.beitrag).toBeNull();
@@ -200,13 +199,12 @@ describe("Disziplinen-Modell: Scouting-Nebel", () => {
       expect(e.ligaRang).toBeNull();
       expect(e.kaderSchnitt).toBeNull();
       expect(e.ligaMittel).toBeNull();
-      expect(e.pp).toBeNull();
     }
     const z = fasseZusammen(m);
     expect(z.stamm).toEqual([]);
     expect(z.top50).toBeNull();
-    expect(z.bestritten).toBeNull();
-    expect(z.laufbahn.gold).toBeNull();
+    expect(z.bestritten).toEqual([]);
+    expect(z.laufbahn.gold).toBe(20);
   });
 
   it("Sortieren nach dem Wert nutzt nur das Gezeigte (gleiche Bereiche: nach Name), nie den wahren Wert", () => {
@@ -243,7 +241,7 @@ describe("Disziplinen-Modell: Scouting-Spannen", () => {
     const tdm = m.zeilen.find((z) => z.id === "tdm")!;
     expect([tdm.wert.von, tdm.wert.bis]).toEqual([40, 60]);
     expect(tdm.kader.rang).toBeNull();
-    expect(tdm.laufbahn.pp).toBeNull();
+    expect(tdm.laufbahn.pp).toBe(12.5);
     expect(m.kaderListe).toBeNull();
     expect(m.ecken[0]!.wert.von).toBe(41);
     expect(m.ecken[0]!.wert.bis).toBe(61);
@@ -299,12 +297,13 @@ describe("Disziplinen-Modell: Scouting-Spannen eines fremden Spielers", () => {
       const unten = e.disziplinen.reduce((s, id) => s + SPANNEN.disziplinen[id]!.von, 0) / e.disziplinen.length;
       const oben = e.disziplinen.reduce((s, id) => s + SPANNEN.disziplinen[id]!.bis, 0) / e.disziplinen.length;
       expect([e.wert.art, e.wert.von, e.wert.bis]).toEqual(["nebel", Math.round(unten), Math.round(oben)]);
-      expect([e.kaderRang, e.ligaRang, e.kaderSchnitt, e.ligaMittel, e.pp]).toEqual([null, null, null, null, null]);
+      expect([e.kaderRang, e.ligaRang, e.kaderSchnitt, e.ligaMittel]).toEqual([null, null, null, null]);
     }
     expect(modell.kaderListe).toBeNull();
     for (const z of modell.zeilen) {
       expect(z.kader).toEqual({ rang: null, von: null, stamm: false });
-      expect([z.liga.rang, z.liga.eigenRang, z.liga.grob, z.delta, z.ligaDelta, z.saison.pp, z.laufbahn.pp]).toEqual([null, null, null, null, null, null, null]);
+      expect([z.liga.rang, z.liga.eigenRang, z.liga.grob, z.delta, z.ligaDelta]).toEqual([null, null, null, null, null]);
+      expect(z.laufbahn.pp).toBe(12.5);
     }
   });
 

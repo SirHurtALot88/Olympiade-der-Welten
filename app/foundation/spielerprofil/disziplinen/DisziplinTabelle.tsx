@@ -31,7 +31,6 @@ const MEDAILLE = ["gold", "silber", "bronze"] as const;
 
 function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) => void): Array<Spalte | null> {
   const { modell } = ktx;
-  const saisonVerdeckt = modell.verdeckt;
   const oe = z.oeWert;
   return [
     {
@@ -171,17 +170,14 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
       kopf: "Einsätze",
       align: "mi",
       fr: 4,
-      zelle: (d) =>
-        d.saison.termine ? (
-          <Tip inhalt={tipSaison(ktx, d)} className="spd-pkt">
-            {d.saison.termine.map((t) => (
-              <i key={t.spieltag} className={t.status === "gespielt" ? "is-da" : t.status === "verletzt" ? "is-weg" : t.status === "gesetzt" ? "is-kommt" : undefined} />
-            ))}
-          </Tip>
-        ) : (
-          nix
-        ),
-      fuss: z.einsaetze != null ? <b>{z.einsaetze}</b> : nix,
+      zelle: (d) => (
+        <Tip inhalt={tipSaison(ktx, d)} className="spd-pkt">
+          {d.saison.termine.map((t) => (
+            <i key={t.spieltag} className={t.status === "gespielt" ? "is-da" : t.status === "verletzt" ? "is-weg" : t.status === "gesetzt" ? "is-kommt" : undefined} />
+          ))}
+        </Tip>
+      ),
+      fuss: <b>{z.einsaetze}</b>,
     },
     {
       k: "pp",
@@ -301,7 +297,7 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
       zelle: (d) => {
         const n = d.naechster;
         if (!n) return <span className="spd-leise">durch</span>;
-        const inhalt = saisonVerdeckt ? null : tipSaison(ktx, d);
+        const inhalt = tipSaison(ktx, d);
         return (
           <Tip inhalt={inhalt} className={`spd-kom${n.heute && n.gesetzt ? " is-heute" : n.gesetzt ? " is-ja" : ""}`}>
             {n.heute ? "heute" : `ST ${n.spieltag}`}

@@ -87,17 +87,15 @@ export function disziplinKacheln(ktx: HoverKontext, z: Zusammenfassung): KopfKac
     {
       id: "saison",
       titel: `Saison ${saison}`,
-      wert: z.bestritten ? z.bestritten.length : strich,
-      klein: z.bestritten ? `/ 20 · ${de(z.saisonPp ?? 0)} PP` : modell.verdeckt ? "verdeckt" : undefined,
-      hover: z.bestritten
-        ? liste(`Bestrittene Disziplinen in Saison ${saison}`, z.bestritten.map((d) => ({ name: d.name, wert: `${d.saison.einsaetze} × · ${de(d.saison.pp)} PP` })))
-        : null,
+      wert: z.bestritten.length,
+      klein: `/ 20 · ${de(z.saisonPp ?? 0)} PP`,
+      hover: liste(`Bestrittene Disziplinen in Saison ${saison}`, z.bestritten.map((d) => ({ name: d.name, wert: `${d.saison.einsaetze} × · ${de(d.saison.pp)} PP` }))),
     },
     {
       id: "medaillen",
       titel: "Medaillen Laufbahn",
       wert:
-        !modell.verdeckt && laufbahn.gold != null ? (
+        laufbahn.gold != null ? (
           <span className="spd-mz spd-mz--kopf">
             {medaillen.map(([art, n]) => (
               <span key={art} className={n ? undefined : "is-leer"}>
@@ -109,10 +107,8 @@ export function disziplinKacheln(ktx: HoverKontext, z: Zusammenfassung): KopfKac
         ) : (
           strich
         ),
-      klein: !modell.verdeckt && laufbahn.gold != null ? <Zweizeilig oben={laufbahn.mitMedaille.length} unten="Disz." /> : modell.verdeckt ? "verdeckt" : undefined,
-      hover: modell.verdeckt
-        ? null
-        : liste(
+      klein: laufbahn.gold != null ? <Zweizeilig oben={laufbahn.mitMedaille.length} unten="Disz." /> : undefined,
+      hover: liste(
             "Medaillen nach Disziplin",
             [...laufbahn.mitMedaille]
               .sort((a, b2) => (b2.laufbahn.gold ?? 0) - (a.laufbahn.gold ?? 0))

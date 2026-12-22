@@ -8,6 +8,7 @@ import { ACHSEN, SPIELTAGE_JE_SAISON, type AchseId } from "@/lib/foundation/spie
 import { stufeFuer } from "@/lib/foundation/stufen-farbe";
 import { saisonAnzeige } from "@/lib/season/season-label";
 import { Tafel, achseKlasse, zahl } from "../bausteine";
+import { DisziplinWert, disziplinText } from "../stufen-anzeige";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { FeldKaestchen, type StartFelder } from "./start-felder";
 import { MedailleZeichen, MedaillenReihe } from "./Zeichen";
@@ -17,7 +18,20 @@ const BEREICH_KURZ: Record<AchseId, string> = { pow: "Pow", spe: "Spe", men: "Me
 const de1 = (wert: number | null | undefined) => (wert == null ? "–" : zahl(wert, 1));
 
 /** Säulen je Spieltag: eine Säule je Einsatz (höchstens zwei je Tag), Farbe = Stufe der PP unter allen Einsätzen der Liga. */
-function SpieltagSaeulen({ leistung, modell, aktuell, disziplinLabel }: { leistung: LeistungStart; modell: SpielerprofilModell; aktuell: number | null; disziplinLabel: (id: string) => string }) {
+function SpieltagSaeulen({
+  leistung,
+  modell,
+  aktuell,
+  disziplinLabel,
+  eignungVerdeckt,
+}: {
+  leistung: LeistungStart;
+  modell: SpielerprofilModell;
+  aktuell: number | null;
+  disziplinLabel: (id: string) => string;
+  /** Bei fremden Spielern ohne volles Scouting: Spanne bzw. Bereich statt der gebuchten Eignung. */
+  eignungVerdeckt: (disziplinId: string) => string | null;
+}) {
   const tage = Array.from({ length: SPIELTAGE_JE_SAISON }, (_, index) => index + 1);
   const maximum = Math.max(5 * 1.25, ...leistung.einsatzListe.map((e) => e.pp));
   const ligaName = modell.liga?.name ?? "Liga";
@@ -44,7 +58,7 @@ function SpieltagSaeulen({ leistung, modell, aktuell, disziplinLabel }: { leistu
                         </div>
                         <div>{zahl(e.pp, 2)} PP{erg ? ` · ${erg.name}` : ""}</div>
                         {e.platz != null ? <div className="bc-hk__klein">Platz {e.platz} von {e.feld} in der Disziplin</div> : null}
-                        {e.eignung != null ? <div className="bc-hk__klein">Eignung {zahl(e.eignung, 1)}</div> : null}
+                        {e.eignung != null ? <div className="bc-hk__klein">Eignung {eignungVerdeckt(e.disziplinId) ?? zahl(e.eignung, 1)}</div> : null}
                       </>
                     }
                   >
@@ -84,18 +98,22 @@ function PlatzZelle({ einsatz }: { einsatz: LeistungEinsatz }) {
 /**
  * Leistung (Mockup 19.12.): Player Points der Saison mit Platz in Liga und Kader, sechs Kennzahlen, Punkte je Bereich als Balken,
  * Punkte je Spieltag und die letzten Einsätze mit Eignung, PP und Platz. Alles gebucht (Ledger), nichts neu gerechnet; Punkte und Ränge
- * sind immer Liga-Werte. Gewertet wird öffentlich, darum gibt es hier keinen Scouting-Nebel.
+ * sind immer Liga-Werte. Gewertet wird öffentlich: PP und Plätze stehen auch bei Fremden da. Die Eignung dagegen nicht; unter Nebel oder
+ * Spannen zeigt die Spalte dieselbe Spanne wie der Rest des Profils, nie die gebuchte Zahl.
  */
 export function StartLeistung({
   modell,
   felder,
   leistung,
   leer,
+  disziplinWert,
   onTab,
 }: {
   modell: SpielerprofilModell;
   felder: StartFelder;
   leistung: LeistungStart | null;
+  /** Heutiger Disziplinwert aus dem Profil (bei Verdecktem nur die Mitte der Spanne); Grundlage für die verdeckte Anzeige. */
+  disziplinWert: (disziplinId: string) => number | null | undefined;
   onTab: (tab: "performance") => void;
   /** Abweichender Text der leeren Kachel (Auslandsspieler). */
   leer?: string;
@@ -107,6 +125,7 @@ export function StartLeistung({
   const ppFeld = leistung?.feldPpSaison;
   const erg = leistung ? stufeFuer({ wert: leistung.pp, skala: "liga", feld: ppFeld }) : null;
   const maxBereich = Math.max(1, ...(leistung?.bereiche ?? []).flatMap((b) => b.feld));
+  const eignungVerdeckt = (id: string) => (modell.nebel ? disziplinText(modell, id, disziplinWert(id)) : null);
   return (
     <Tafel
       titel="Leistung"
@@ -156,7 +175,7 @@ export function StartLeistung({
               </HoverKarte>
               <div className="sps-neb">
                 <span>
-                  {ligaName}: <b>Platz {raenge?.ppGesamtLigaRang ?? "–"}</b> von {raenge?.ppGesamtLigaVon ?? "–"} mit Einsatz
+                  {ligaName}: <b>Platz {raenge?.ppGesamtLigaRang ?? "–"}</b> von {raenge?.ppGesamtLigaVon ?? "–"}
                 </span>
                 <span>
                   {modell.fremdesTeam ? `bei ${modell.fremdesTeam.kurz}` : "im Kader"} <b>Nr. {leistung.kaderPlatz?.platz ?? "–"}</b>
@@ -214,7 +233,7 @@ export function StartLeistung({
           <div className="sps-lsp">
             <h3>Punkte je Spieltag</h3>
             <div className="sps-vwrap">
-              <SpieltagSaeulen leistung={leistung} modell={modell} aktuell={aktuell} disziplinLabel={modell.disziplinLabel} />
+              <SpieltagSaeulen leistung={leistung} modell={modell} aktuell={aktuell} disziplinLabel={modell.disziplinLabel} eignungVerdeckt={eignungVerdeckt} />
             </div>
             <h3>Letzte Einsätze</h3>
             <table className="sps-eins" data-testid="spielerprofil-letzte-einsaetze">
@@ -241,7 +260,11 @@ export function StartLeistung({
                         </span>
                       </td>
                       <td>
-                        <FeldKaestchen wert={e.eignung} feld={felder.disziplin(e.disziplinId)} felder={felder} modell={{ nebel: false, nebelBreite: 0 }} />
+                        {modell.nebel ? (
+                          <DisziplinWert wert={disziplinWert(e.disziplinId)} disziplinId={e.disziplinId} modell={modell} />
+                        ) : (
+                          <FeldKaestchen wert={e.eignung} feld={felder.disziplin(e.disziplinId)} felder={felder} modell={{ nebel: false, nebelBreite: 0 }} />
+                        )}
                       </td>
                       <td>
                         <WertKaestchen wert={e.pp} skala="liga" feld={leistung.feldPpEinsatz} feldName={ligaName} text={zahl(e.pp, 1)} />

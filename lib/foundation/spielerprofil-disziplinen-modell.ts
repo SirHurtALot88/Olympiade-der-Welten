@@ -4,9 +4,10 @@
  *
  * REINE ANZEIGE, React-frei. Nichts hier schreibt in den Spielstand.
  *
- * SICHTBARKEIT (Scouting-Nebel und Spannen, wie in der alten Fassung): Unter Nebel enthält das Modell an keiner Stelle den wahren Wert, keinen
- * Rang, keine Attributwerte, keine Beiträge, keine Ergebnisse und keine Kaderliste. Alles, was verdeckt ist, steht als `null` im Modell; deshalb
- * verraten auch Sortieren und Hover nichts. Gewichte der Matrix sind offen, der Spielplan auch.
+ * SICHTBARKEIT (Scouting-Nebel und Spannen): Unter Nebel enthält das Modell an keiner Stelle den wahren Wert, keinen Eignungs-Rang, keine
+ * Attributwerte, keine Beiträge und keine Kaderliste. Alles, was verdeckt ist, steht als `null` im Modell; deshalb verraten auch Sortieren und
+ * Hover nichts. Offen sind die Gewichte der Matrix, der Spielplan und alles, was auf dem Platz passiert ist (Einsätze, PP, Plätze, Medaillen,
+ * PP-Ränge, Verletzungen): jeder konnte zuschauen (22.12.).
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import {
@@ -131,7 +132,7 @@ export type DisziplinZeile = {
   /** Rang unter allen aktiven Spielern beider Ligen (Mockup 22.12.); `eigenRang` nur in der eigenen Liga, für den Hover. */
   liga: { rang: number | null; von: number | null; eigenRang: number | null; eigenVon: number | null; grob: string | null };
   saison: {
-    termine: Termin[] | null;
+    termine: Termin[];
     einsaetze: number | null;
     pp: number | null;
     oePlatz: number | null;
@@ -403,9 +404,7 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
       if (slot < 0) continue;
       vorkommen.push({ tag: eintrag.matchdayIndex, matchdayId: eintrag.matchdayId, andere: slots[slot === 0 ? 1 : 0]?.disciplineId ?? null });
     }
-    const termine: Termin[] | null = nebel
-      ? null
-      : vorkommen.map((v) => {
+    const termine: Termin[] = vorkommen.map((v) => {
           const einsatz = meine.find((e) => e.matchdayId === v.matchdayId && e.disciplineId === id);
           const vorbei = gespielteTage.has(v.matchdayId) || v.tag < aktuell;
           const basis: Termin = { spieltag: v.tag, status: "offen", heute: !vorbei && v.tag === aktuell, platz: null, pp: null, feld: null, andere: null };
@@ -427,7 +426,7 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
           }
           return gesetzt.has(`${v.matchdayId}::${id}`) ? { ...basis, status: "gesetzt" } : basis;
         });
-    const gespielt = (termine ?? []).filter((t) => t.status === "gespielt");
+    const gespielt = termine.filter((t) => t.status === "gespielt");
     const plaetzeSaison = gespielt.map((t) => t.platz).filter(endlich);
     const felder = gespielt.map((t) => t.feld).filter(endlich);
 
@@ -459,15 +458,15 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
       },
       saison: {
         termine,
-        einsaetze: nebel ? null : gespielt.length,
-        pp: nebel ? null : gespielt.length ? rund1(gespielt.reduce((s, t) => s + (t.pp ?? 0), 0)) : null,
+        einsaetze: gespielt.length,
+        pp: gespielt.length ? rund1(gespielt.reduce((s, t) => s + (t.pp ?? 0), 0)) : null,
         oePlatz: plaetzeSaison.length ? rund1(mittel(plaetzeSaison)!) : null,
         bester: plaetzeSaison.length ? Math.min(...plaetzeSaison) : null,
         feld: felder.length ? Math.round(mittel(felder)!) : null,
-        ppRang: nebel || !gespielt.length ? null : zeile?.seasonPointsRank ?? null,
-        ppVon: nebel ? null : ppSpielerJeDisziplin.get(id)?.size ?? null,
+        ppRang: !gespielt.length ? null : zeile?.seasonPointsRank ?? null,
+        ppVon: ppSpielerJeDisziplin.get(id)?.size ?? null,
       },
-      laufbahn: laufbahnZeile(nebel ? undefined : zeile),
+      laufbahn: laufbahnZeile(zeile),
       naechster: offen ? { spieltag: offen.tag, heute: offen.tag === aktuell, gesetzt: gesetzt.has(`${offen.matchdayId}::${id}`) } : null,
     } satisfies DisziplinZeile;
   });
@@ -522,7 +521,7 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
       kaderRang: !nebel && teamId && mengen && eigenWert != null ? hypothetischerRang(eigenWert, mengen.kaderIds.filter((id) => id !== data.playerId), wertVon) : null,
       ligaRang: !nebel && teamId && mengen && eigenWert != null ? hypothetischerRang(eigenWert, ligaAndere, wertVon) : null,
       ligaVon: !nebel && teamId && mengen ? ligaAndere.length + 1 : null,
-      pp: nebel ? null : rund1(ppEintraege.reduce((s, x) => s + x, 0)),
+      pp: rund1(ppEintraege.reduce((s, x) => s + x, 0)),
       feldAbsolut: netzFelder?.absolut.get(gruppe.id) ?? [],
     };
   });
@@ -646,9 +645,9 @@ export type Zusammenfassung = {
   schwaechsteEcke: EckeZeile | null;
   top50: DisziplinZeile[] | null;
   ligaVon: number | null;
-  bestritten: DisziplinZeile[] | null;
+  bestritten: DisziplinZeile[];
   saisonPp: number | null;
-  einsaetze: number | null;
+  einsaetze: number;
   oePlatzSaison: number | null;
   besterSaison: number | null;
   laufbahn: { einsaetze: number | null; pp: number | null; gold: number | null; silber: number | null; bronze: number | null; podium: number | null; top10: number | null; oePlatz: number | null; mitMedaille: DisziplinZeile[] };
@@ -693,9 +692,9 @@ export function fasseZusammen(modell: DisziplinenModell): Zusammenfassung {
     schwaechsteEcke: eckenSortiert.length > 1 && eckenSortiert.length === ecken.length ? eckenSortiert[eckenSortiert.length - 1]! : null,
     top50: modell.verdeckt || !mitRang.length ? null : sortiereZeilen(mitRang.filter((z) => z.liga.rang! <= 50), "liga"),
     ligaVon: mitRang.length ? Math.max(...mitRang.map((z) => z.liga.von ?? 0)) : null,
-    bestritten: modell.verdeckt ? null : sortiereZeilen(zeilen.filter((z) => (z.saison.einsaetze ?? 0) > 0), "pp"),
+    bestritten: sortiereZeilen(zeilen.filter((z) => (z.saison.einsaetze ?? 0) > 0), "pp"),
     saisonPp: summe(zahlen((z) => z.saison.pp)),
-    einsaetze: modell.verdeckt ? null : zahlen((z) => z.saison.einsaetze).reduce((s, x) => s + x, 0),
+    einsaetze: zahlen((z) => z.saison.einsaetze).reduce((s, x) => s + x, 0),
     oePlatzSaison: gewichtet(saisonPlaetze),
     besterSaison: bester.length ? Math.min(...bester) : null,
     laufbahn: {

@@ -126,7 +126,7 @@ export function tipKader(k: HoverKontext, z: DisziplinZeile): TipInhalt {
   };
 }
 
-const terminText = (z: DisziplinZeile, t: NonNullable<DisziplinZeile["saison"]["termine"]>[number]): HoverZeile => {
+const terminText = (z: DisziplinZeile, t: DisziplinZeile["saison"]["termine"][number]): HoverZeile => {
   if (t.status === "gespielt") return { name: `Spieltag ${t.spieltag}: Platz ${t.platz ?? "–"}${t.feld ? ` von ${t.feld}` : ""}`, wert: `${de(t.pp)} PP` };
   const wort =
     t.status === "verletzt"
@@ -143,7 +143,6 @@ const terminText = (z: DisziplinZeile, t: NonNullable<DisziplinZeile["saison"]["
 
 export function tipSaison(k: HoverKontext, z: DisziplinZeile): TipInhalt {
   const saison = k.modell.saisonNummer ?? "";
-  if (!z.saison.termine) return { titel: `${z.name} in Saison ${saison}`, fuss: VERDECKT };
   return {
     titel: `${z.name} in Saison ${saison}`,
     zeilen: z.saison.termine.map((t) => terminText(z, t)),
@@ -153,7 +152,6 @@ export function tipSaison(k: HoverKontext, z: DisziplinZeile): TipInhalt {
 
 export function tipLaufbahn(k: HoverKontext, z: DisziplinZeile): TipInhalt {
   const l = z.laufbahn;
-  if (k.modell.verdeckt) return { titel: `${z.name}: Laufbahn`, fuss: VERDECKT };
   return {
     titel: `${z.name}: Laufbahn`,
     zeilen: [
