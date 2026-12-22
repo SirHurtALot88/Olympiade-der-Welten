@@ -35,7 +35,7 @@ describe("transfer-sold-cooldown", () => {
       transferHistory: [createSellEntry()],
     } as GameState;
 
-    expect(isPlayerTransferBuyBlocked({ gameState, playerId: "player-1" })).toBe(true);
+    expect(isPlayerTransferBuyBlocked({ gameState, playerId: "player-1", teamId: "B-B" })).toBe(true);
     expect(SOLD_PLAYER_SEASON_COOLDOWN_BLOCKER).toBe("player_sold_this_season_unavailable");
   });
 
@@ -45,7 +45,7 @@ describe("transfer-sold-cooldown", () => {
       transferHistory: [createSellEntry({ seasonId: "season-2" })],
     } as GameState;
 
-    expect(isPlayerTransferBuyBlocked({ gameState, playerId: "player-1" })).toBe(false);
+    expect(isPlayerTransferBuyBlocked({ gameState, playerId: "player-1", teamId: "B-B" })).toBe(false);
   });
 
   it("tracks the latest sell per player in a season", () => {
@@ -70,14 +70,15 @@ describe("Vertragsende sperrt nicht (Chris 22.12.)", () => {
 
   it("auch eine aeltere Verkaufs-Sperre faellt, wenn der Vertrag danach ausgelaufen ist; ein neuer Verkauf sperrt wieder", () => {
     const verkauf = createSellEntry({ happenedAt: "2027-01-01T00:00:00.000Z" });
-    expect(isPlayerTransferBuyBlocked({ gameState: stand("season-2", [ende(), verkauf]), playerId: "player-1" })).toBe(false);
+    expect(isPlayerTransferBuyBlocked({ gameState: stand("season-2", [ende(), verkauf]), playerId: "player-1", teamId: "B-B" })).toBe(false);
     const wiederVerkauft = createSellEntry({ id: "sell-neu", happenedAt: "2027-04-01T00:00:00.000Z" });
-    expect(isPlayerTransferBuyBlocked({ gameState: stand("season-2", [wiederVerkauft, ende(), verkauf]), playerId: "player-1" })).toBe(true);
+    expect(isPlayerTransferBuyBlocked({ gameState: stand("season-2", [wiederVerkauft, ende(), verkauf]), playerId: "player-1", teamId: "B-B" })).toBe(true);
   });
 
-  it("eine Aufloesung ist kein Auslaufen (Kennung wie im Aufloesungs-Dienst) und sperrt weiter", () => {
+  it("eine Aufloesung ist kein Auslaufen (Kennung wie im Aufloesungs-Dienst) und sperrt nur den alten Klub", () => {
     const aufgeloest = ende({ source: CONTRACT_DISSOLUTION_TRANSFER_SOURCE, phase: CONTRACT_DISSOLUTION_TRANSFER_PHASE });
-    expect(isPlayerTransferBuyBlocked({ gameState: stand("season-2", [aufgeloest]), playerId: "player-1" })).toBe(true);
+    expect(isPlayerTransferBuyBlocked({ gameState: stand("season-2", [aufgeloest]), playerId: "player-1", teamId: "A-A" })).toBe(true);
+    expect(isPlayerTransferBuyBlocked({ gameState: stand("season-2", [aufgeloest]), playerId: "player-1", teamId: "B-B" })).toBe(false);
     expect(rueckkehrMindestAbloese(stand("season-2", [aufgeloest]), "player-1", "A-A")).toBe(0);
   });
 

@@ -65,7 +65,7 @@ export function vormerkGrundText(grund: string | null | undefined): string {
   if (code === "kein_fenster_mehr_in_dieser_saison" || code === "kein_kauffenster_mehr_in_dieser_saison") return "in dieser Saison kommt kein Fenster mehr";
   if (code === "verkauf_nicht_moeglich") return "der Verkauf ging nicht";
   if (code === "kauf_nicht_moeglich") return "der Kauf ging nicht";
-  if (code.startsWith("player_sold_this_season_unavailable")) return "der Spieler ist nach Verkauf oder Auflösung für alle Teams gesperrt (bis zum Fenster der nächsten Saison)";
+  if (code.startsWith("player_sold_this_season_unavailable")) return "der Spieler ist nach dem Abgang noch gesperrt (bis zum Fenster der nächsten Saison)";
   if (code.startsWith("phase_blocked:")) return "das Fenster war gerade nicht offen";
   if (code.includes("cash") || code.includes("budget") || code.includes("insufficient")) return "die Kasse reicht nicht";
   if (code.includes("roster_full") || code.includes("roster_max")) return "der Kader ist voll";

@@ -525,8 +525,10 @@ export function formatNegotiationSignalLabel(value: string) {
   const sperre = /^player_sold_this_season_unavailable:(sell|contract_exit):([^:]+):([^:]+)$/.exec(value);
   if (sperre) {
     const nr = (id: string) => /(\d+)\s*$/.exec(id)?.[1] ?? id;
-    const art = sperre[1] === "contract_exit" ? "Vertrag aufgelöst" : "Verkauft";
-    return `${art} in Saison ${nr(sperre[2]!)} — erst wieder ab Transferfenster Saison ${nr(sperre[3]!)} verfügbar.`;
+    if (sperre[1] === "contract_exit") {
+      return `Ihr habt den Vertrag in Saison ${nr(sperre[2]!)} aufgelöst — erst wieder ab Transferfenster Saison ${nr(sperre[3]!)} für euch verfügbar.`;
+    }
+    return `Verkauft in Saison ${nr(sperre[2]!)} — erst wieder ab Transferfenster Saison ${nr(sperre[3]!)} verfügbar.`;
   }
   const label = NEGOTIATION_SIGNAL_LABELS[value];
   if (label) {
