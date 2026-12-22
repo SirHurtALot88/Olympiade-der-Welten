@@ -12,8 +12,9 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 
 /**
  * ALLGEMEINE KENNZAHLEN der ersten Kopfzeile (Chris 21.12.): Kaderstärke (Rang), Kaderwert MW, Gehälter je Saison und Cash des eigenen
- * Teams stehen in JEDEM Reiter, außer in der Arena (die Shell blendet den Baustein dort mit dem ganzen Band aus). Dazu klein, was im
- * Transfer- und im Gehaltstopf noch offen ist. Ersetzt die drei Kopfkacheln der Team-Seite und den Kassen-Chip.
+ * Teams stehen in JEDEM Reiter, außer in der Arena (die Shell blendet den Baustein dort mit dem ganzen Band aus). Schmal in einer Zeile
+ * (Mockup office-neu-22-12, 22.12.); was im Transfer- und Gehaltstopf offen ist, steht in der Cash-Karte, nur ein überzogenes
+ * Gehaltsbudget bleibt sichtbar. Ersetzt die drei Kopfkacheln der Team-Seite und den Kassen-Chip.
  * Hover zeigt die Spieler mit Wert (Gehalt: Farbe nach Gehalt im Verhältnis zur Leistung), bei Cash die Mini-GuV der Saison.
  */
 export type FoundationKopfKennzahlenProps = {
@@ -60,28 +61,34 @@ export default function FoundationKopfKennzahlen({ gameState, teamId, playerRati
         .filter(Boolean)
         .join(" ");
 
+  // Die schmale Zeile 1 zeigt nur die Zahl und ein kurzes Wort; was früher als zweite Zeile darunter stand, steht in der Hover-Karte.
+  const staerke = kaderstaerkeKarte({ zeilen: k.ovrZeilen, rang: k.rangLiga, feld: k.feldOvr, feldName, laedt });
+  const alleTeams = k.rangAlle != null ? `Unter allen Teams: ${k.rangAlle}. von ${k.alleGroesse}. ` : "";
+  const wert = marktwertKarte({ zeilen: k.mwZeilen, summe: k.mwSumme, feld: k.feldMw, feldName });
+  const schnitt = anzahl > 0 ? `Im Schnitt ${de(k.mwSumme / anzahl)} je Spieler. ` : "";
+
   return (
-    <div className="bc fb-kz" data-testid="foundation-kopf-kennzahlen">
+    <div className="bc fb-kz fb-kz--kopf" data-testid="foundation-kopf-kennzahlen">
       <KennzahlKachel
         label="Kaderstärke"
         gross={k.rangLiga != null ? `${k.rangLiga}.` : "—"}
-        klein={`${k.ligaName ?? "Liga"} · ${k.rangAlle != null ? `${k.rangAlle}./${k.alleGroesse}` : "—"}`}
+        klein={feldName}
         titel="Kaderstärke = Mittel der besten 6 je Disziplin, Rang in der eigenen Liga, klein gegen alle Teams (Rang 1 ist der beste). Klick öffnet die Spieler-Ranks."
-        karte={kaderstaerkeKarte({ zeilen: k.ovrZeilen, rang: k.rangLiga, feld: k.feldOvr, feldName, laedt })}
+        karte={{ ...staerke, fuss: `${alleTeams}${staerke.fuss ?? ""}` }}
         onKlick={onOpenRanks}
         testId="kopf-kachel-staerke"
       />
       <KennzahlKachel
-        label="Kaderwert MW"
+        label="Kaderwert"
         gross={de(k.mwSumme)}
-        klein={anzahl > 0 ? `Ø ${de(k.mwSumme / anzahl)} je Spieler` : "kein Kader"}
+        klein={anzahl > 0 ? null : "kein Kader"}
         titel="Kaderwert: Summe der Marktwerte. Klick öffnet die Kaderwerte aller Teams."
-        karte={marktwertKarte({ zeilen: k.mwZeilen, summe: k.mwSumme, feld: k.feldMw, feldName })}
+        karte={{ ...wert, fuss: `${schnitt}${wert.fuss ?? ""}` }}
         onKlick={onOpenAlleTeams ? () => onOpenAlleTeams("kaderwert", "ab") : undefined}
         testId="kopf-kachel-kaderwert"
       />
       <KennzahlKachel
-        label="Gehälter / Saison"
+        label="Gehälter"
         gross={de(k.gehaltSumme)}
         klein={`${de(gehaltJeSpieltag(k.gehaltSumme) ?? 0, 2)} je ST`}
         titel="Gehälter des Kaders: groß je Saison, klein je Spieltag. Klick öffnet die Gehälter aller Teams (günstigstes zuerst, Rang 1 ist das günstigste)."
@@ -95,16 +102,7 @@ export default function FoundationKopfKennzahlen({ gameState, teamId, playerRati
           klasse="fb-kz-cash"
           gut
           gross={kasseLabel}
-          klein={
-            offen ? (
-              <span className="fb-kz-toepfe">
-                {k.transferFrei != null ? <em>Transfer {de(Math.max(0, k.transferFrei))}</em> : null}
-                {k.gehaltUeber != null ? <em className="is-ueber">Gehalt {de(k.gehaltUeber)} darüber</em> : k.gehaltFrei != null ? <em>Gehalt {de(Math.max(0, k.gehaltFrei))}</em> : null}
-              </span>
-            ) : (
-              "kein Deckel"
-            )
-          }
+          klein={k.gehaltUeber != null ? <span className="fb-kz-ueber">Gehalt {de(k.gehaltUeber)} darüber</span> : null}
           titel="Cash des eigenen Teams mit Mini-GuV der Saison. Klick öffnet die Finanzen."
           hover={<CashGuvKarte gameState={gameState} teamId={teamId} toepfe={toepfe} />}
           hoverKlasse="kz-hk-guv"

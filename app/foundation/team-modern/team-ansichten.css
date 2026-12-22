@@ -4,13 +4,12 @@
  * `--bc-haus` (Überschriften, Namen) und `--bc-zahl` (Fließtext, Zahlen, Labels).
  */
 
-/* Das eigenständige Profil sitzt in der Seitenfläche `.foundation-team-profile-panel` (Rand und Innenabstand): etwas niedriger, kein Seitenscroll. */
+/* Das eigenständige Profil: Höhe wie jede Seite (`--fb-seiten-h`, gemessen; die zweite Kopfzeile ist darin schon abgezogen). */
 .tsm.tsm-solo {
-  height: max(640px, calc(100dvh - 158px - max(0px, (100vw - 1700px) * 0.04) - 34px));
+  height: max(640px, var(--fb-seiten-h, calc(100dvh - 192px)));
 }
-/* Mit den Kennzahlen in der zweiten Kopfzeile ist das Band höher (nicht beim Überblick fremder Teams, der keine hat). */
 .tsm.tsm-solo:not(.tue) {
-  height: max(600px, calc(100dvh - 158px - 5.7 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.04) - 34px));
+  height: max(600px, var(--fb-seiten-h, calc(100dvh - 192px - 5.7 * var(--fb-u, 16px))));
 }
 
 /* ---------- Verträge und Transfers: Haupttafel links, zwei Tafeln rechts ---------- */

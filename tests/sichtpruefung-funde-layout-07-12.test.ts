@@ -38,7 +38,7 @@ describe("Sichtprüfung 07.12.: Layout", () => {
 
   it("Saisonstand: Höhe hängt am Fenster unter dem Band (kein Seitenscroll)", () => {
     const css = lies("app/foundation/season-v2/saisonstand-modern.css");
-    expect(css).toContain("calc(100dvh - 81px - var(--ssm-u)");
+    expect(css).toContain("height: max(600px, var(--fb-seiten-h,");
     expect(css).not.toContain("calc(100vh - 215px)");
   });
 

@@ -547,7 +547,7 @@
 }
 /* Die Seite reicht bis zum unteren Rand (die gemeinsame .fin-Höhe lässt hier 90 bis 130 px frei). */
 .mk.fin {
-  height: max(600px, calc(100dvh - 62px - 5.7 * var(--fb-u, 16px)));
+  height: max(600px, var(--fb-seiten-h, calc(100dvh - 62px - 5.7 * var(--fb-u, 16px))));
 }
 .mk-klein {
   font-size: var(--fin-klein) !important;

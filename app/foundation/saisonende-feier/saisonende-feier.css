@@ -15,7 +15,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: max(640px, calc(100dvh - 158px - max(0px, (100vw - 1700px) * 0.04) - var(--sfe-zeile2, 0px)));
+  height: max(640px, var(--fb-seiten-h, calc(100dvh - 158px)));
   border: 1px solid var(--bc-linie);
   border-radius: var(--bc-r);
   overflow: hidden;
@@ -24,8 +24,6 @@
   font-family: var(--bc-zahl);
   color: var(--bc-tinte);
 }
-/* Erinnerungsfotos steht unter Historie: dort liegen die Reiter in einer zweiten Kopfzeile, die von der Höhe abgehen muss (sonst Seitenscroll). */
-.foundation-shell:has(.fb-reiter.is-unten) .sfe { --sfe-zeile2: calc(var(--fb-u, 16px) * 2.6); }
 .sfe button { font-family: inherit; cursor: pointer; }
 .sfe a { color: inherit; text-decoration: none; }
 .sfe .sfe-t { font-variant-numeric: tabular-nums; }

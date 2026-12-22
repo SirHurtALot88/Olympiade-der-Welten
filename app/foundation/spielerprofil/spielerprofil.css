@@ -13,15 +13,15 @@
   font-size: var(--spr-u);
   display: flex;
   flex-direction: column;
-  /* Höhe = Fenster minus Kopfzeile samt Spielerleiste, Panel-Polster (16 px) und Schalen-Fuß (32 px). Nachgemessen am 22.12. (feste Kopfzeile) bei 1440, 1710, 1920 und 2560: Dokument = Fenster. */
-  height: calc(100vh - var(--fb-u, 16px) * 9.2 - 96px);
+  /* Höhe unter dem gemessenen Kopf samt Spielerleiste (`--fb-seiten-h`, rahmen.css). */
+  height: var(--fb-seiten-h, calc(100vh - var(--fb-u, 16px) * 9.2 - 96px));
   min-height: 40em;
   gap: 0.72em;
   position: relative;
   line-height: 1.2;
 }
 /* Auf dem Überblick ist die Kopfzeile ohne Spielerleiste flacher: die Seite darf entsprechend höher sein. */
-.spr.spr--start { height: calc(100vh - var(--fb-u, 16px) * 7.9 - 100px); }
+.spr.spr--start { height: var(--fb-seiten-h, calc(100vh - var(--fb-u, 16px) * 7.9 - 100px)); }
 .spr button,
 .spr a {
   font: inherit;

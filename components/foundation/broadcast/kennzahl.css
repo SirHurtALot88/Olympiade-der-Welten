@@ -63,27 +63,67 @@
 .fb-kz .fb-kz-kachel > span b {
   font-weight: 700;
 }
-/* Cash: groß die Kasse, klein darunter, was in den beiden Töpfen noch offen ist. */
-.fb-kz .fb-kz-cash {
-  border-top-color: var(--bc-gut);
-}
-.fb-kz .fb-kz-toepfe {
-  display: flex;
-  gap: 0.7em;
-}
-.fb-kz .fb-kz-toepfe em {
-  font-style: normal;
-}
-/* Gehälter über dem Budget: rot, wie auf der Finanzseite. */
-.fb-kz .fb-kz-toepfe em.is-ueber {
-  color: var(--bc-warn);
-  font-weight: 700;
-}
-/* Die vierte Kachel (Cash mit beiden Töpfen) ist breiter, in Zeile 2 die vierte ebenso, damit die Kanten bündig bleiben. */
-.fb-kz .fb-kz-cash,
+/* Die vierte Kachel der Zeile 2 ist breiter (Namen, lange Werte). */
 .fb-kz--seite .fb-sk-kacheln > .fb-kz-kachel:nth-child(4) {
   flex-basis: 13.6em;
   width: 13.6em;
+}
+
+/*
+ * ZEILE 1, SCHMAL (Mockup office-neu-22-12, Chris 22.12.): die vier Teamwerte als EIN Kasten in der Kopfzeile, je Wert oben das Wort,
+ * darunter Zahl und kurzer Zusatz. Dieselbe Kachel und dieselbe Hover-Karte, nur flach.
+ */
+.fb-kz.bc.fb-kz--kopf {
+  gap: 0;
+  height: 3.1em;
+  border: 1px solid var(--bc-linie);
+  border-radius: 0.45em;
+  background: rgba(244, 230, 196, 0.025);
+}
+.fb-kz--kopf .fb-kz-kachel {
+  flex: 0 0 auto;
+  width: auto;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  justify-content: start;
+  align-content: center;
+  align-items: baseline;
+  column-gap: 0.4em;
+  padding: 0 0.8em;
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--bc-linie);
+  clip-path: none;
+}
+.fb-kz--kopf .fb-kz-kachel:first-child {
+  border-left: 0;
+}
+.fb-kz--kopf button.fb-kz-kachel:hover,
+.fb-kz--kopf button.fb-kz-kachel:focus-visible {
+  background: rgba(26, 34, 49, 0.95);
+}
+.fb-kz--kopf .fb-kz-kachel small {
+  grid-column: 1 / -1;
+  font-size: 0.62em;
+  line-height: 1.3;
+}
+.fb-kz--kopf .fb-kz-kachel strong {
+  font-size: 1.25em;
+  line-height: 1.15;
+  color: var(--bc-tinte);
+}
+.fb-kz--kopf .fb-kz-kachel > span {
+  font-size: 0.76em;
+}
+.fb-kz--kopf .fb-kz-cash {
+  box-shadow: inset 0 2px 0 var(--bc-gut);
+  border-radius: 0 0.45em 0.45em 0;
+}
+/* Gehälter über dem Budget: rot, wie auf der Finanzseite. */
+.fb-kz--kopf .fb-kz-ueber {
+  color: var(--bc-warn);
+  font-weight: 700;
 }
 
 /*
